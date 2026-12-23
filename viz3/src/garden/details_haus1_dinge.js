@@ -482,6 +482,72 @@ export const HD = (() => {
     const r = T.b(0.02, w - 0.02, 0.05, 0.085, a, a + 0.032, m);
     r.rotation.x = 0.35;
     beschlag(T, w, h, F(0x3b3631, 0.45, 0.6));
+    // a wreath of dried flowers hangs before the panes from a ribbon over the leaf's upper edge
+    {
+      const K = new THREE.Group(),
+        R = rng(2512),
+        r = 0.118;
+      K.position.set(w / 2, 1.42, a + 0.03);
+      T.G.add(K);
+      const an = (geo, m, x, y, z, rot = [0, 0, 0], s = [1, 1, 1]) => {
+        const me = new THREE.Mesh(geo, m);
+        me.position.set(x, y, z);
+        me.rotation.set(...rot);
+        me.scale.set(...s);
+        me.receiveShadow = true;
+        K.add(me);
+      };
+      an(new THREE.TorusGeometry(r, 0.0165, 6, 26), F(0x7d6a48, 1), 0, 0, 0);
+      const bl = new THREE.Shape();
+      bl.moveTo(0, 0);
+      bl.quadraticCurveTo(0.42, 0.4, 0, 1);
+      bl.quadraticCurveTo(-0.42, 0.4, 0, 0);
+      const BL = new THREE.ShapeGeometry(bl, 2),
+        G1 = [0x7d8a58, 0x97a070, 0x6b7648, 0xa9a878].map(c => F(c, 0.95, 0, true));
+      for (let i = 0; i < 74; i++) {
+        const t = (i / 74) * Math.PI * 2,
+          q = r + (R() - 0.5) * 0.034;
+        an(
+          BL,
+          G1[i % 4],
+          Math.cos(t) * q,
+          Math.sin(t) * q,
+          0.008 + R() * 0.012,
+          [0.35 + R() * 0.5, (R() - 0.5) * 0.9, t + (R() - 0.5) * 1.5],
+          [0.045, 0.05 + R() * 0.02, 0.05]
+        );
+      }
+      const kopf = new THREE.SphereGeometry(1, 7, 5);
+      for (let i = 0; i < 22; i++) {
+        const t = i * 2.4 + R(),
+          q = r + (R() - 0.5) * 0.03,
+          k = 0.0085 + R() * 0.008;
+        an(
+          kopf,
+          F([0xc9707a, 0xe0b35a, 0xf0e6d0, 0x8a6aa0, 0xb5553a][i % 5], 0.95),
+          Math.cos(t) * q,
+          Math.sin(t) * q,
+          0.02 + R() * 0.006,
+          [0, 0, 0],
+          [k, k, k * 0.7]
+        );
+      }
+      // the ribbon and its bow
+      T.b(w / 2 - 0.009, w / 2 + 0.009, 1.42 + r, h - 0.002, a + 0.001, a + 0.0035, F(0x8c2f3a, 0.8), N);
+      T.b(w / 2 - 0.009, w / 2 + 0.009, h - 0.003, h + 0.0005, -a, a + 0.0035, F(0x8c2f3a, 0.8), N);
+      for (const s of [-1, 1]) {
+        an(
+          new THREE.TorusGeometry(0.018, 0.0045, 4, 12),
+          F(0x8c2f3a, 0.8),
+          s * 0.019,
+          r + 0.012,
+          0.014,
+          [0, 0, s * 0.4],
+          [1.25, 0.72, 1]
+        );
+        an(BL, F(0x8c2f3a, 0.8, 0, true), 0, r + 0.008, 0.016, [0.1, 0, Math.PI - s * 0.45], [0.05, 0.075, 1]);
+      }
+    }
     return T.G;
   }
   // a door of boards with ledges and a brace inside, a flap for the cat

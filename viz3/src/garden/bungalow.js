@@ -1390,13 +1390,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   ])
     gB(g, bx0 + 0.06, bx1 - 0.06, y0, y1, zf + 0.14, zf + 0.36, BW.wood, { bevel: 0.006 });
   soft(g, bx0 + 0.07, bx1 - 0.07, by0 + 0.04, by1 - 0.04, zf + 0.26, bm, 0.05, MAT.linen);
-  soft(g, bx0 + 0.42, bx1 - 0.05, by0 + 0.02, by1 - 0.02, bm - 0.02, bm + 0.11, 0.05, KM.duvet, { puff: 0.03 });
-  soft(g, bx0 + 0.4, bx0 + 0.58, by0 + 0.03, by1 - 0.03, bm + 0.04, bm + 0.13, 0.04, MAT.linen);
-  for (const [y0, y1] of [
-    [by0 + 0.08, by0 + 0.76],
-    [by0 + 0.84, by1 - 0.08],
-  ])
-    soft(g, bx0 + 0.08, bx0 + 0.45, y0, y1, bm - 0.01, bm + 0.15, 0.06, MAT.linen, { puff: 0.03 });
+  // (natur-haus1: quilt, sheet and pillows: garden/details_haus1_bungalow.js)
   // ---- the annex's north end: reading chair by the window, floor lamp, low book shelf, side table with a mug, basket ----
   armchair(g, 0.24, 1.0, AY0 + 0.14, AY0 + 0.94, zf, KM.velvet, '-y');
   lcol(r, 0.24, 1.0, AY0 + 0.14, AY0 + 0.94, zf, zf + 0.95, 'chair');
@@ -2306,6 +2300,8 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   // natur-haus1: the room lived in (garden/details_haus1_bungalow.js)
   WOHNEN.bungalow({
     g,
+    b,
+    inside,
     r,
     R,
     H,
@@ -2362,7 +2358,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
         g,
         Wd,
         Wd.ops.find(o => o.id === id),
-        lampen,
+        Wd === WAE || Wd === WAN ? lampen : [...lampen, ['kerzen', 0.35], ['ofen', 0.4]],
         vorhang
       )
     );
@@ -2380,6 +2376,10 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   INSIDE.push({ b, hx: ANX.hx, hy: ANX.hy, ox: ANX.ox, oy: ANX.oy, z0: 0, z1: zaw + 0.6, name: 'Bungalow – Anbau' });
   FOOT.push({ b, hx: hx + 0.1, hy: hy + 0.1, ox: 0, oy: 0 });
   FOOT.push({ b, hx: ANX.hx + 0.1, hy: ANX.hy + 0.1, ox: ANX.ox, oy: ANX.oy });
+  // natur-haus1: nothing grows through the slabs before the doors, nor where the wood is split
+  FOOT.push({ b, hx: 0.8, hy: 1.32, ox: hx + 0.82, oy: 0 });
+  FOOT.push({ b, hx: 0.32, hy: 0.52, ox: -hx - 0.32, oy: 0 });
+  FOOT.push({ b, hx: 0.4, hy: 0.4, ox: -hx - 0.95, oy: -1.62 });
   keysEnd();
   interiorNoShadow(
     g,

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { MAT } from '../core/mats.js';
 import { gB, MATS, SINK } from './site_base.js';
-import { KM, leaf, plant, pot, put, rng, soft } from './garten_kit.js';
+import { GACTS, GLAMPS, KM, leaf, plant, pot, put, rng, soft } from './garten_kit.js';
 import { HAUS1 } from './details_haus1.js';
 import { HD } from './details_haus1_dinge.js';
 import { HS } from './details_haus1_stoff.js';
@@ -17,6 +17,173 @@ export const WOHNEN = (() => {
     N = { cast: false },
     D = (c, r = 0.85, m = 0) => F(c, r, m, true),
     da = (k, n) => merke('bungalow', k, n);
+  // ---------------- candles one can light ----------------
+  // all flames of the room share one material: out of the picture while they are out (kerzen() below)
+  const FLAMME = new THREE.MeshBasicMaterial({ color: 0xffc46a });
+  FLAMME.visible = false;
+  const flamme = (g, x, y, z, s = 1) => {
+    const me = put(
+      g,
+      lathe(
+        [
+          [0, 0],
+          [0.0036, 0.004],
+          [0.005, 0.01],
+          [0.0034, 0.019],
+          [0.0012, 0.026],
+          [0, 0.031],
+        ],
+        8
+      ),
+      FLAMME,
+      x,
+      y,
+      z,
+      { s: [s, s, s], cast: false }
+    );
+    me.receiveShadow = false;
+    return me;
+  };
+  // the lamp they are for the garden's one light (garden/garten_in.js), lit and blown out by hand; the light trembles a little
+  function kerzen({ b, inside }) {
+    GLAMPS.push({
+      key: 'kerzen',
+      b,
+      lx: 0.7,
+      ly: -1.6,
+      z: 1.22,
+      mat: null,
+      glow: 0,
+      dist: 3.6,
+      inten: 2.1,
+      color: 0xffa650,
+      sw: null,
+      label: 'Kerzen',
+      room: inside,
+      r: 1,
+    });
+    GACTS.push({
+      key: 'kerzen',
+      b,
+      lx: 0.7,
+      ly: -1.55,
+      z: 1.0,
+      r: 1.15,
+      room: inside,
+      label: st => (st.k ? 'Kerzen ausblasen' : 'Kerzen anzünden'),
+      run: st => {
+        st.k = st.k ? 0 : 1;
+        FLAMME.visible = !!st.k;
+        if (st.k) st.think('Den Docht auf einen halben Zentimeter kürzen, dann rußt die Kerze nicht und brennt ruhig.');
+        st.lamp('kerzen', !!st.k);
+        st.dirty();
+      },
+      tick: (dt, st) => {
+        if (!st.k) return false;
+        st.t = (st.t || 0) + dt;
+        const f = 0.9 + 0.1 * Math.sin(st.t * 9.1) * Math.sin(st.t * 5.3 + 1.1) + 0.05 * Math.sin(st.t * 1.7);
+        FLAMME.color.setRGB(1.9 * f, 1.12 * f, 0.38 * f);
+        st.flicker('kerzen', f);
+        return true;
+      },
+    });
+    da('kerzen', 'Kerzen auf Tisch und Fensterbänken zum Anzünden');
+  }
+  // ---------------- what the bulb and the lamps hang on: cables on the wall as they were laid in the seventies, sockets ----------------
+  function elektrik({ g, H, W, zf, xi0, xi1, zw, AX }) {
+    const c = F(0xe6dfcd, 0.55),
+      zc = zw - 0.02,
+      schelle = (G, x, y, z, dx, dy, dz) => gB(G, x - dx, x + dx, y - dy, y + dy, z - dz, z + dz, c, N),
+      // a round socket on a wall across x = c0 (its face towards dir), its middle at y, z
+      dose = (G, c0, dir, y, z, stecker) => {
+        hier(G, c0, y, z, dir > 0 ? 0 : 180, q => {
+          for (const [r, x0, x1, m] of [
+            [0.037, 0, 0.012, KM.porcelain],
+            [0.031, 0.012, 0.0165, KM.porcelain],
+            [0.0225, 0.0166, 0.0169, F(0xcfc9ba, 0.5)],
+          ]) {
+            const s = zyl(q, 0, 0, 0, x1 - x0, r, m, 22);
+            s.rotation.z = Math.PI / 2;
+            s.position.x = (x0 + x1) / 2;
+            s.position.y = 0;
+          }
+          if (stecker) {
+            stab(q, [0.016, 0, 0], [0.043, 0, 0], 0.0195, KM.bakelite, 14, 0.015, N);
+            stab(q, [0.043, 0, 0], [0.052, 0, -0.004], 0.006, KM.bakelite, 8, 0.0045, N);
+          } else
+            for (const s of [-1, 1]) {
+              const l = zyl(q, 0, 0, 0, 0.001, 0.0032, F(0x1d1b19, 0.8), 8);
+              l.rotation.z = Math.PI / 2;
+              l.position.copy(V(0.0172, s * 0.0095, 0));
+            }
+        });
+      };
+    nah(
+      g,
+      0.1,
+      G => {
+        // from the rose under the ceiling to the wall, along it to the corner of the door's casing
+        const y0 = -0.15,
+          ya = -0.578,
+          x1 = xi1 - 0.03;
+        stab(G, [0.13, y0, zc - 0.005], [x1, y0, zc - 0.005], 0.0046, c, 6, 0.0046, N);
+        stab(G, [x1, y0, zc - 0.005], [x1, ya, zc - 0.005], 0.0046, c, 6, 0.0046, N);
+        for (const x of [0.5, 0.95, 1.4, 1.85, 2.25]) schelle(G, x, y0, zc - 0.005, 0.005, 0.009, 0.0062);
+        // the radio's flex and its plug, the reading lamp's across the floor
+        dose(G, xi0, 1, 1.405, zf + 0.3, true);
+        draht(
+          G,
+          [
+            [xi0 + 0.05, 1.405, zf + 0.296],
+            [xi0 + 0.075, 1.4, zf + 0.25],
+            [xi0 + 0.07, 1.37, zf + 0.22],
+            [xi0 + 0.03, 1.33, zf + 0.3],
+            [xi0 + 0.014, 1.31, zf + 0.42],
+          ],
+          0.0034,
+          F(0x4a3a2c, 0.8),
+          16,
+          5
+        );
+        dose(G, AX, -1, -3.56, zf + 0.22, true);
+        draht(
+          G,
+          [
+            [AX - 0.05, -3.56, zf + 0.216],
+            [AX - 0.075, -3.565, zf + 0.12],
+            [AX - 0.06, -3.6, zf + 0.012],
+            [AX - 0.1, -3.7, zf + 0.0045],
+            [AX - 0.075, -3.64, zf + 0.0045],
+            [AX - 0.12, -3.64, zf + 0.0045],
+          ],
+          0.0034,
+          F(0x4a3a2c, 0.8),
+          22,
+          5
+        );
+      },
+      { cast: false }
+    );
+    // down beside the door to the two switches
+    H.haengt(W.WN, [[-0.6, -0.55, 1.05, 2.13]], () =>
+      nah(
+        g,
+        0.1,
+        G => {
+          const x = xi1 - 0.0055;
+          for (const y of [-0.572, -0.584]) stab(G, [x, y, 1.12], [x, y, zc - 0.012], 0.0046, c, 6, 0.0046, N);
+          for (const z of [1.22, 1.5, 1.8, 2.06]) schelle(G, x, -0.578, z, 0.0062, 0.017, 0.005);
+          stab(G, [x, -0.572, 1.12], [x, -0.63, 1.12], 0.0046, c, 6, 0.0046, N);
+          stab(G, [x, -0.584, 1.06], [x, -0.77, 1.06], 0.0046, c, 6, 0.0046, N);
+          stab(G, [x, -0.584, 1.12], [x, -0.584, 1.06], 0.0046, c, 6, 0.0046, N);
+          stab(G, [x, -0.8, 1.06], [x, -0.8, 1.095], 0.0046, c, 6, 0.0046, N);
+          stab(G, [x, -0.77, 1.06], [x, -0.8, 1.06], 0.0046, c, 6, 0.0046, N);
+        },
+        { cast: false }
+      )
+    );
+    da('leitungen', 'Aufputzleitungen, Steckdosen, Stecker an Radio und Leselampe');
+  }
   // ---------------- the woodwork that ends a room: skirting, casings, a strip under the ceiling, curtain rods ----------------
   function holzwerk({ g, H, W, zf, xi0, xi1, yi1, AX, AY, zw, za }) {
     const S = MATS.white,
@@ -80,6 +247,15 @@ export const WOHNEN = (() => {
             Object.assign({ grain: 'z' }, o)
           );
         gB(g, x0, x1, -a - 0.068, a + 0.068, h, Math.min(h + 0.066, zo - 0.012), S, Object.assign({ grain: 'y' }, o));
+        // the reveal behind them is lined, up to the leaf
+        const r0 = Math.min(x + dir * 0.002, x - dir * 0.0455),
+          r1 = Math.max(x + dir * 0.002, x - dir * 0.0455);
+        for (const s of [-1, 1])
+          gB(g, r0, r1, Math.min(s * (a - 0.014), s * a), Math.max(s * (a - 0.014), s * a), zf, h, S, {
+            grain: 'z',
+            cast: false,
+          });
+        gB(g, r0, r1, -a, a, h - 0.013, h + 0.001, S, { grain: 'y', cast: false });
       });
     tuer('N0', xi1, -1, 0.452, 2.022);
     tuer('S0', xi0, 1, 0.402, 2.022);
@@ -776,6 +952,11 @@ export const WOHNEN = (() => {
           );
           zyl(q, -0.062, 0, 0.0005, 0.009, 0.019, HD.STIEL, 16);
         });
+        // a candle in its holder
+        hier(G, 0.7, -1.69, t, 60, q => {
+          HD.kerze(q, 0.11);
+          flamme(q, 0, 0, 0.133);
+        });
         // matches, one of them out of the box
         hier(G, 0.56, -1.66, t, -20, q => {
           gB(q, -0.027, 0.027, -0.018, 0.018, 0, 0.014, F(0x8a5a34, 0.9), N);
@@ -1065,6 +1246,97 @@ export const WOHNEN = (() => {
     zyl(g, 0, 0, 0, 0.009, 0.019, d, 14);
   }
   // ---------------- the bed corner ----------------
+  // the quilt over the mattress x0 … x1, y0 … y1 (its top at z): thick, in soft folds, hanging over the two long sides; and the pillows
+  function bettzeug(g, x0, x1, y0, y1, z, m, leinen) {
+    const nx = 30,
+      ny = 26,
+      w = y1 - y0,
+      l = x1 - x0,
+      R = rng(77),
+      f = [R() * 6, R() * 6, R() * 6, R() * 6],
+      geo = HS.flaeche(
+        nx,
+        ny,
+        (u, v) => {
+          const a = v * 2 - 1,
+            // over the edge it turns down
+            q = Math.max(0, (Math.abs(a) - 0.93) / 0.07),
+            falten =
+              0.013 * Math.sin(u * 7 + a * 2.6 + f[0]) * (1 - u * 0.4) +
+              0.01 * Math.sin(u * 15 - a * 5 + f[1]) * Math.max(0, 1 - Math.abs(a)) +
+              0.008 * Math.sin(a * 9 + u * 4 + f[2]) +
+              0.006 * Math.sin(u * 31 + a * 11 + f[3]) * Math.abs(a),
+            rand = Math.min(1, Math.min(u, 1 - u) / 0.05),
+            dick = 0.105 * Math.pow(rand, 0.4) + falten * rand;
+          return [
+            x0 + l * u,
+            y0 +
+              w * v +
+              Math.sign(a) * 0.018 * Math.sin(Math.min(1, q) * Math.PI * 0.5) +
+              0.006 * Math.sin(u * 21 + f[1]) * q,
+            z + dick * (1 - q) + (0.012 - 0.115 * q) * (q > 0 ? 1 : 0) * Math.min(1, q * 1.4),
+          ];
+        },
+        null,
+        true
+      ),
+      uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * l, uv.getY(i) * w);
+    put(g, geo, m, 0, 0, 0, N);
+    // the sheet turned down over its upper edge
+    HS.decke(
+      g,
+      [
+        [x0 + 0.01, y0 + 0.03, z + 0.108],
+        [x0 + 0.0, y0 + w * 0.3, z + 0.122],
+        [x0 + 0.012, y0 + w * 0.66, z + 0.12],
+        [x0 + 0.004, y1 - 0.03, z + 0.108],
+      ],
+      0.2,
+      [1, 0],
+      'leinen',
+      { m: leinen, amp: 0.006, dick: 0.012, falten: 1.2, nu: 6, nv: 22, seed: 3, wind: 0.01 }
+    );
+  }
+  // little flags on a cord from a to b (points), n of them, hanging d deep in the middle; quer: which way they look
+  function wimpel(g, a, b, n, d, quer) {
+    const P = t => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      a[2] + (b[2] - a[2]) * t - d * 4 * t * (1 - t) - 0.012 * Math.abs(Math.sin(t * Math.PI * 3)),
+    ];
+    const K = [];
+    for (let i = 0; i <= 24; i++) K.push(P(i / 24));
+    draht(g, K, 0.0018, F(0xe9dfc8, 0.9), 40, 3);
+    const F2 = ['bunt', 'tuch1', 'strick2', 'plaid', 'frottee', 'flanell', 'kreuz', 'jeans'];
+    for (let i = 0; i < n; i++) {
+      const t0 = (i + 0.14) / n,
+        t1 = (i + 0.86) / n,
+        p = P(t0),
+        q = P(t1),
+        m = P((t0 + t1) / 2),
+        s = 0.012 * Math.sin(i * 2.3);
+      HS.netz(
+        g,
+        HS.flaeche(
+          4,
+          4,
+          (u, v) => {
+            const k = (u - 0.5) * (1 - v) + 0.5,
+              x = p[0] + (q[0] - p[0]) * k,
+              y = p[1] + (q[1] - p[1]) * k,
+              z = p[2] + (q[2] - p[2]) * k - v * 0.155 - (1 - v) * 0.003;
+            return [
+              x + quer[0] * (s * v + 0.004 * Math.sin(u * 6 + i)),
+              y + quer[1] * (s * v + 0.004 * Math.sin(u * 6 + i)),
+              Math.min(z, m[2] + 0.02),
+            ];
+          },
+          F2[i % F2.length]
+        )
+      );
+    }
+  }
   function schlafen({ g, H, W, zf, xi0, AY }) {
     const bm = zf + 0.46;
     nah(
@@ -1098,6 +1370,16 @@ export const WOHNEN = (() => {
             fm: F(0xc9a04a, 0.95),
           }
         );
+        hier(G, -0.76, AY + 0.98, bm + 0.166, 152, q => katze(q));
+        bettzeug(G, xi0 + 0.42, xi0 + 1.94, AY + 0.005, AY + 1.615, bm - 0.008, KM.duvet, MAT.linen);
+        // pillows, dented where a head lay
+        for (const [y, k, s] of [
+          [AY + 0.42, 0.18, 31],
+          [AY + 1.17, 0.1, 32],
+        ])
+          hier(G, xi0 + 0.255, y, bm + 0.062, 90 + (s === 31 ? 3 : -2), q =>
+            HS.kissen(q, 0.7, 0.42, 0.17, null, { m: MAT.linen, m2: MAT.linen, seed: s, knick: k, n: 12 })
+          );
         // cushions at the head, a bear that has always slept here
         HS.kissenAn(G, xi0 + 0.33, AY + 0.52, bm + 0.13, 270, 24, 0.42, 0.4, 0.15, 'kreuz', {
           seed: 11,
@@ -1190,9 +1472,150 @@ export const WOHNEN = (() => {
           { cast: false }
         )
     );
+    // little flags under the beam between the room and the annex
+    nah(g, 0.16, G => wimpel(G, [-2.36, -2.425, 2.088], [1.36, -2.425, 2.088], 15, 0.045, [0, 1]), { cast: false });
+    da('wimpel', 'Wimpelkette aus Stoffresten am Balken zum Anbau');
+    da('katze', 'Katze, die auf dem Plaid schläft');
     da('plaid', 'Wollplaid am Fußende');
     da('baer', 'Teddybär auf dem Bett');
     da('wecker', 'Wecker mit Glocken');
+  }
+  // a tabby cat asleep, curled up: its middle at 0, 0, 0, the head towards −y
+  function katze(g) {
+    const W = t => (200 - 272 * t) * (Math.PI / 180),
+      rad = t => {
+        const L = [
+          [0, 0.02],
+          [0.05, 0.05],
+          [0.14, 0.071],
+          [0.3, 0.078],
+          [0.5, 0.072],
+          [0.7, 0.066],
+          [0.84, 0.056],
+          [0.94, 0.043],
+          [1, 0.034],
+        ];
+        let i = 0;
+        while (i < L.length - 2 && L[i + 1][0] < t) i++;
+        const q = (t - L[i][0]) / (L[i + 1][0] - L[i][0]);
+        return L[i][1] + (L[i + 1][1] - L[i][1]) * q * q * (3 - 2 * q);
+      },
+      rho = 0.084;
+    // the body: a thick crescent; it lies on its side, flat below
+    HS.netz(
+      g,
+      HS.flaeche(
+        26,
+        14,
+        (u, v) => {
+          const a = W(u),
+            r = rad(u),
+            b = (v - 0.25) * Math.PI * 2, // (the seam at the belly, below)
+            q = rho + Math.sin(b) * r * 0.98,
+            z = Math.max(0.002, r * 0.78 - Math.cos(b) * r * 0.92);
+          return [Math.cos(a) * q, Math.sin(a) * q, z];
+        },
+        'fell'
+      )
+    );
+    // thigh and shoulder show under the fur (the picture's pale edges – the belly – are left out here)
+    const fell = geo => {
+        const uv = geo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setY(i, 0.5 + (uv.getY(i) - 0.5) * 0.6);
+        return HAUS1.aufFeld(geo, 'fell', HS.SN, HS.SF);
+      },
+      F1 = (x, y, z, r, s, d) =>
+        put(g, fell(new THREE.SphereGeometry(r, 14, 9).rotateX(Math.PI / 2)), HS.stoff(), x, y, z, {
+          s,
+          ry: d,
+          cast: false,
+        });
+    F1(-0.088, -0.012, 0.055, 0.062, [1.15, 0.95, 1.0], 0.5);
+    F1(0.066, -0.05, 0.052, 0.047, [1.1, 0.95, 1], 0.2);
+    // (she is curled up tight: no hole in the middle)
+    F1(-0.004, -0.02, 0.04, 0.072, [1.05, 1.0, 0.86], 1.1);
+    // the head on the paws: broad, a short muzzle, closed eyes, ears that listen
+    const K = hier(g, 0.012, -0.112, 0.05, -112, q => {
+      q.scale.setScalar(1.14);
+      q.rotation.z = -0.1;
+      put(q, fell(new THREE.SphereGeometry(0.044, 18, 12).rotateZ(Math.PI / 2)), HS.stoff(), 0, 0, 0, {
+        s: [1, 0.86, 1.06],
+        cast: false,
+      });
+      const hell = F(0xe6dcc9, 0.95),
+        dk = F(0x2a221c, 0.8);
+      kugel(q, 0.034, 0, -0.011, 0.0185, hell, [0.95, 1.15, 0.8], 11);
+      kugel(q, 0.0505, 0, -0.0045, 0.0046, F(0xb8766a, 0.6), [0.7, 1.2, 0.8], 7);
+      for (const s of [-1, 1]) {
+        const e = put(
+          q,
+          new THREE.ConeGeometry(0.0165, 0.032, 4, 1),
+          F(0x6b5844, 0.95, 0, true),
+          0.002,
+          s * 0.0265,
+          0.043,
+          { rx: s * -0.32, ry: 0.78, s: [1, 1, 0.45], cast: false }
+        );
+        e.receiveShadow = true;
+        put(q, new THREE.ConeGeometry(0.0105, 0.023, 4, 1), F(0xc79a8c, 0.9, 0, true), 0.0055, s * 0.0262, 0.0405, {
+          rx: s * -0.32,
+          ry: 0.78,
+          s: [1, 1, 0.4],
+          cast: false,
+        });
+        draht(
+          q,
+          [
+            [0.0375, s * 0.011, 0.0065],
+            [0.0392, s * 0.0175, 0.0042],
+            [0.0352, s * 0.0245, 0.0068],
+          ],
+          0.0011,
+          dk,
+          6,
+          3
+        );
+        for (let i = 0; i < 3; i++)
+          stab(
+            q,
+            [0.043, s * 0.01, -0.01],
+            [0.05 - i * 0.006, s * (0.05 + i * 0.003), -0.004 - i * 0.008],
+            0.0004,
+            hell,
+            3,
+            0.0002,
+            N
+          );
+      }
+    });
+    K.name = 'katzenkopf';
+    // paws and the tail laid round her
+    for (const [x, y, d] of [
+      [0.066, -0.142, 0.9],
+      [0.034, -0.158, 1.2],
+    ])
+      F1(x, y, 0.018, 0.0195, [1.5, 0.85, 1], d);
+    const S = [];
+    for (let i = 0; i <= 12; i++) {
+      const a = (206 + i * 11.5) * (Math.PI / 180),
+        q = 0.166 + 0.006 * Math.sin(i * 0.7) - (i > 7 ? (i - 7) * 0.006 : 0);
+      S.push([Math.cos(a) * q, Math.sin(a) * q, 0.0155 + 0.002 * Math.sin(i)]);
+    }
+    const SK = new THREE.CatmullRomCurve3(S.map(p => new THREE.Vector3(...p)));
+    HS.netz(
+      g,
+      fell(
+        HS.flaeche(26, 8, (u, v) => {
+          const p = SK.getPoint(u),
+            t = SK.getTangent(u),
+            r = (0.0165 - 0.005 * u) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, u - 0.9) / 0.1, 2))),
+            w = v * Math.PI * 2,
+            l = Math.hypot(t.x, t.y) || 1;
+          return [p.x + (-t.y / l) * Math.cos(w) * r, p.y + (t.x / l) * Math.cos(w) * r, p.z + Math.sin(w) * r];
+        })
+      )
+    );
+    HI.rund(g, 0, 0, 0.17, 0.0005, 0.05, 1);
   }
   // a bear sitting, looking to +x
   function baer(g) {
@@ -1431,6 +1854,7 @@ export const WOHNEN = (() => {
         zyl(G, x, y, z, z + 0.004, 0.028, c, 14);
         zyl(G, x, y, z + 0.004, z + 0.02, 0.019, F(0xf1ead6, 0.6), 12);
         stab(G, [x, y, z + 0.02], [x, y, z + 0.028], 0.0009, F(0x1d1a18, 1), 4, 0.0009, N);
+        flamme(G, x, y, z + 0.025, 0.72);
       },
       kiesel = (G, L, z) =>
         L.forEach(([x, y, r, c], i) => kugel(G, x, y, z + r * 0.5, r, F(c, 0.85), [1.25, 0.95, 0.6], 8).rotateY(i));
@@ -1473,7 +1897,10 @@ export const WOHNEN = (() => {
             plant(q, 0, 0, zz, 0.125, 'geranium', R);
           });
           hier(G, x, 1.17, z, 0, q => HI.topf(q, 0.044, 0.075, 'petersilie', 4));
-          hier(G, x + 0.004, 0.985, z, 0, q => HD.kerze(q, 0.075));
+          hier(G, x + 0.004, 0.985, z, 0, q => {
+            HD.kerze(q, 0.075);
+            flamme(q, 0, 0, 0.098);
+          });
         },
         { cast: false }
       )
@@ -1550,7 +1977,10 @@ export const WOHNEN = (() => {
         G => {
           const y = AY + 0.066,
             z = 1.05;
-          hier(G, -1.4, y, z, 90, q => HD.kerze(q, 0.06));
+          hier(G, -1.4, y, z, 90, q => {
+            HD.kerze(q, 0.06);
+            flamme(q, 0, 0, 0.083);
+          });
           hier(G, -1.2, y + 0.005, z, 88, q =>
             HI.stapel(
               q,
@@ -1670,6 +2100,8 @@ export const WOHNEN = (() => {
     );
     fensterbank(K);
     teppiche(K);
+    elektrik(K);
+    kerzen(K);
   }
   // ---------------- the sofa corner of the style „Wie heute“ (garden/stil_bauten.js) ----------------
   // piping round the top of an upholstered block: the way round a rounded rectangle

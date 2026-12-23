@@ -392,22 +392,24 @@ export const HAUS1 = (() => {
           rausch(x / 32, y / 24, 1, 16) * 0.55 +
           rausch(x / 8, y / 8, 2, 64) * 0.3 +
           rausch(x / 2.67, y / 2.67, 3, 192) * 0.15,
-        a = glatt(0.95, 0.05, z + (0.5 - n) * 0.75) * 0.72,
+        a = glatt(0.95, 0.05, z + (0.5 - n) * 0.75) * 0.62,
         d = rausch(x / 2, y / 2, 4, 256) > 0.86 + z * 0.1 ? 0.45 * (1 - z) : 0,
         gr = glatt(0.5, 0.72, rausch(x / 21.33, y / 20, 5, 24)) * glatt(0.6, 0.1, z);
       return [Math.max(a, d) * glatt(0, 0.06, 1 - z), 98 - gr * 30, 84 + gr * 6, 62 - gr * 22];
     });
     // a green film in patches, thicker below
     feld('algen', [74, 92, 52], (x, y, w, h) => {
-      const n = rausch(x / 34, y / 26, 11) * 0.5 + rausch(x / 11, y / 13, 12) * 0.3 + rausch(x / 3.5, y / 4, 13) * 0.2,
-        r = Math.min(x, w - 1 - x, y, h - 1 - y) / 22;
-      return Math.min(1, r) * glatt(0.42, 0.75, n + ((y / h) * 0.42 - 0.12)) * 0.6;
+      // (it creeps up along the joints of the boards: drawn out upwards, no clouds)
+      const n =
+          rausch(x / 9, y / 46, 11) * 0.42 + rausch(x / 4.2, y / 13, 12) * 0.33 + rausch(x / 1.9, y / 3, 13) * 0.25,
+        r = Math.min(x, w - 1 - x, y, h - 1 - y) / 24;
+      return Math.min(1, r) * glatt(0.4, 0.86, n + ((y / h) * 0.5 - 0.2)) * 0.5;
     });
     // bleached by sun and rain: pale streaks down the boards
     feld('bleich', [214, 212, 200], (x, y, w, h) => {
       const n = rausch(x / 3.2, y / 60, 21) * 0.6 + rausch(x / 9, y / 24, 22) * 0.4,
         r = Math.min(x, w - 1 - x, y, h - 1 - y) / 26;
-      return Math.min(1, r) * glatt(0.35, 0.85, n) * 0.5;
+      return Math.min(1, r) * glatt(0.35, 0.9, n) * 0.3;
     });
     // trodden earth, soft at its edges
     feld('erde', [96, 80, 58], (x, y, w, h) => {

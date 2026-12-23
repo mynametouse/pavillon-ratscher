@@ -96,6 +96,8 @@ with lib.browser() as b:
             ('innen_garderobe', 'bungalow', [0.9, -0.35, 1.5], [2.0, -2.3, 1.1], 64),
             ('innen_regal', 'bungalow', [0.1, -2.0, 1.45], [1.35, -2.95, 0.72], 62),
             ('innen_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66),
+            ('innen_katze', 'bungalow', [-0.1, -2.0, 1.4], [-0.78, -2.95, 0.72], 34),
+            ('innen_nordwand', 'bungalow', [0.4, -0.9, 1.55], [2.4, -0.75, 1.35], 62),
             ('innen_radio', 'bungalow', [-0.95, 0.35, 1.45], [-2.35, 1.0, 1.0], 58),
             ('innen_ofen', 'bungalow', [-0.4, 0.5, 1.4], [0.15, 2.2, 0.75], 60),
             ('gewaechshaus_nah', 'greenhouse', [0.62, 0.05, 1.5], [-0.85, -0.05, 0.72], 62),
@@ -106,7 +108,17 @@ with lib.browser() as b:
         bild('abend_vorn', 'bungalow', [7.4, 3.0, 1.65], [2.4, 0.2, 1.5], 60)
         # late in the evening with the lamps on: the light in the windows, the room by lamplight, by the fire
         uhr(22.2)
-        E("GARTEN.set('bungalow', true, true); GAME.step(0.4)")
+        an = lambda: J("FENSTERLICHT.L.filter(e => e.me.visible).length")
+        E('GAME.step(0.4); GAME.step(0.4)')
+        aus0 = an()
+        E("GARTEN.set('bungalow', true, true); GAME.step(0.4); GAME.step(0.4)")
+        an1 = an()
+        E("PLAY.acts().find(a => a.id === 'garten:vorhang:sofa').run()")
+        for _ in range(6): E('GAME.step(0.4)')
+        zu = J("(() => { const h = e => e.me.visible ? e.me.material.color.r : 0, L = FENSTERLICHT.L; return { sofa: h(L.find(e => e.vorhang === 'sofa')), hinten: h(L.find(e => e.vorhang === 'hinten')) }; })()")
+        E("PLAY.acts().find(a => a.id === 'garten:vorhang:sofa').run()")
+        for _ in range(6): E('GAME.step(0.4)')
+        ck('at night the lamp’s light falls out of the windows, by day and without a lamp none does; drawn curtains keep it in', aus0 == 0 and an1 >= 7 and 0 < zu['hinten'] and zu['sofa'] < zu['hinten'] * 0.25, json.dumps([aus0, an1, zu]))
         for v in [
             ('nacht_vorn', 'bungalow', [7.0, 4.6, 1.65], [2.2, 0.6, 1.3], 60),
             ('nacht_west', 'bungalow', [1.4, 7.0, 1.65], [0.2, 2.5, 1.0], 62),
@@ -114,7 +126,17 @@ with lib.browser() as b:
             ('nacht_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.72], 60),
             ('nacht_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64),
         ]: bild(*v)
-        E("GARTEN.set('bungalow', false, true); GAME.step(0.1)")
+        # candles only: the table, the sills
+        E("GARTEN.set('bungalow', false, true); PLAY.acts().find(a => a.id === 'garten:kerzen').run(); GAME.step(0.4); GAME.step(0.4)")
+        for v in [
+            ('nacht_kerzen', 'bungalow', [-0.1, -0.5, 1.45], [0.78, -1.55, 0.98], 60),
+            ('nacht_vorn_kerzen', 'bungalow', [6.2, -2.6, 1.6], [2.4, -0.6, 1.2], 58),
+        ]: bild(*v)
+        E("PLAY.acts().find(a => a.id === 'garten:kerzen').run()")
+        # the lanterns before the door
+        E("GARTEN.set('sturmlaterne', true, true); GARTEN.set('lichterkette', true, true); GAME.step(0.4); GAME.step(0.4)")
+        bild('nacht_terrasse', 'bungalow', [6.0, 2.2, 1.6], [2.8, 0.5, 1.0], 62)
+        E("GARTEN.set('sturmlaterne', false, true); GARTEN.set('lichterkette', false, true); GAME.step(0.1)")
         E('GAME.setPhase(30)')
         uhr(14.5)
         bild('spaeter_vorn', 'bungalow', [8.2, 2.4, 1.65], [2.4, 0.0, 1.6], 58)

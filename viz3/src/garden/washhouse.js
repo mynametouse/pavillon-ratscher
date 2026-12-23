@@ -348,6 +348,10 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
   });
   INSIDE.push({ b, hx, hy, ox: 0, oy: 0, z0: 0, z1: zh + 0.3, name: 'Waschhaus' });
   FOOT.push({ b, hx: hx + 0.1, hy: hy + 0.1, ox: 0, oy: 0 });
+  // natur-haus1: nor through its step, the barrel's stones and the stack of wood
+  FOOT.push({ b, hx: 0.36, hy: 0.52, ox: -hx - 0.36, oy: 0 });
+  FOOT.push({ b, hx: 0.3, hy: 0.28, ox: 0.5, oy: hy + 0.4 });
+  FOOT.push({ b, hx: 0.84, hy: 0.2, ox: -0.12, oy: -hy - 0.2 });
   paletteize(g, []); // natur-haus1
 }
 bldEnd(BLD.washhouse);

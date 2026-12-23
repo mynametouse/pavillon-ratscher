@@ -32,6 +32,7 @@ export const HS = (() => {
       frottee: [220, 406, 104, 104], // terry towel, sage
       saum: [470, 0, 42, 240], // a woven ribbon (borders, straps)
       sofa: [326, 440, 72, 72], // coarse upholstery, nearly white: multiplied by the sofa's colour
+      fell: [0, 462, 160, 50], // a tabby cat's fur: along the body to the right, the belly at both edges
     };
   const HA = (x, y, s) => {
     let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177);
@@ -199,6 +200,18 @@ export const HS = (() => {
       return mal(e > 9 && e < 15 ? rgb(0xe6dfca) : rgb(0x8fa38a), 0.78 + 0.34 * HA(x, y, 24));
     });
     feld('saum', (x, y) => mal((x + (y % 12 < 6 ? y : -y)) % 12 < 4 ? rgb(0xb8433a) : creme, webe(x, y, 25)));
+    feld('fell', (x, y, w, h) => {
+      // (stripes run round the body, darker along the back, pale at the belly; single hairs)
+      const v = Math.abs(y / h - 0.5) * 2,
+        t = x + 5 * Math.sin(y * 0.21 + x * 0.05) + 3 * HAUS1.rausch(x / 9, y / 7, 41),
+        str = Math.pow(0.5 + 0.5 * Math.sin(t * 0.52), 2.2) * (1 - 0.55 * v),
+        c = misch(
+          misch(rgb(0x9a8468), rgb(0x3f342a), Math.min(1, str * 0.85 + (v < 0.12 ? 0.35 : 0))),
+          rgb(0xe3d8c4),
+          v > 0.8 ? 0.7 : v * 0.25
+        );
+      return mal(c, 0.82 + 0.3 * HA(x >> 1, y, 42) + 0.08 * HA(x, y, 43));
+    });
     feld('sofa', (x, y) =>
       mal(
         [255, 255, 255],
