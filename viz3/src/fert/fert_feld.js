@@ -232,7 +232,8 @@ export const FFELD = (() => {
       nor[o + 1] = (seite === 'A' ? nzz : -nzz) / l;
       nor[o + 2] = -nyy / l;
       const st = ZUST[seite][v],
-        r = FBRETT.h01(v, 3, 1);
+        // (a shade of its own for every patch of a finger's breadth, not for every line: near the edges they lie close)
+        r = FBRETT.h01(Math.round(PX[v] / 13), Math.round(PY[v] / 13), 1);
       let f = st === 0 ? FARB.roh : st === 1 ? FARB.plan : FARB.schnitt,
         t = 1;
       if (wand) {
