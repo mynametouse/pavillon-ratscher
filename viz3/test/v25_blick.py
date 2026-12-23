@@ -3,6 +3,7 @@
 #   g   what is laid out: '' the garden of today, a ready-made garden (GGFERTIG), 'stil:<id>' a style garden (GBIDEEN.erzeuge), 'bau:<types>' things set on the free lawn
 #   p, z   the eye and what it looks at: [x, y, metres above the ground there] on the site · 'platz:<n>', 'weg:<share>' a garden's own place, its main path at a share of its
 #   length · 'orbit:az,el,r[,x,y]' from above · 'bau:<i>' in the frame of thing i (p, z then x right, y out of the front, z up)
+#   js a line run in the page before the picture – it must come out true ·
 #   f the vertical field of view · h the hour · j the season (sommer; winter: December without snow) · t the mood of the menu (GGSTIMMUNG: abend, lampen, schnee …)
 # Pictures: out/v25_blick/<name>.jpg; each one's draw calls and triangles stand in the log and in out/v25_blick/kosten.json.
 #   python3 viz3/test/run.py --serve v25_blick            (:heute, :gaerten, :bauten  one part)
@@ -114,6 +115,7 @@ with lib.browser() as b:
                 E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p[0]}, y: {p[1]} }}); 0")
                 js = f'VB.blick({json.dumps(p)}, {json.dumps(z)}, {f})'
             E('GAME.setView3 && GAME.setView3(false); 0')
+        if v.get('js'): ck(v['n'] + ': ' + v['js'][:90], bool(E(v['js'])), E("JSON.stringify([window.LAUBFALL && LAUBFALL.S, WXWIND.S.a, WXWIND.S.g])"))
         E(js + '; 0'); steps(22); time.sleep(0.4); E(js + '; 0'); steps(6); E(js + '; 0')  # (the maps of the lawn, the leaves of trees come within a second)
         E("document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
         KOSTEN[v['n']] = k = J('VB.zaehle()')
