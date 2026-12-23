@@ -15,6 +15,7 @@ import { cam, scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
 import { sun, sunDir } from '../garden/env.js';
+import { GRASS } from '../garden/grass.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
@@ -185,6 +186,8 @@ export const STIMDINGE = (() => {
     });
   const flach = t => new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0, depthWrite: false });
   // ---------------- built on first need ----------------
+  // what the plan has changed since it was built (each thing is built anew when its weather needs it)
+  const ALT = { netze: true, pf: true, traufe: true, dampf: true };
   let TAU = null,
     TROPF = null,
     NETZ = null,
@@ -198,11 +201,24 @@ export const STIMDINGE = (() => {
     for (let i = 0; i < n * 4; i++) s.push(rnd());
     return (TAU = punkte(new Array(n * 3).fill(0), s, punktMat(), 'stimmung-tau'));
   }
-  // where a web or a grain may lie: open grass, no building, no trodden way
-  function frei(x, y) {
+  // what is planned and shown (hidden by „Vorher“ it drips, steams and wets nothing)
+  const geplant = () =>
+    [...GB3D.LIVE.values()].filter(l => l.it && l.group && l.group.visible && l.group.parent?.visible !== false);
+  // where a web may lie: open grass, no building, no trodden way, nothing planned
+  function frei(x, y, L) {
     const st = GPLAN.site();
     if (!st) return false;
     for (const b of st.buildings || []) if (b.foot && innen(x, y, b.foot, 0.6)) return false;
+    for (const l of L) {
+      const o = l.it.o || {},
+        dx = x - l.r.cx,
+        dy = y - l.r.cy;
+      if (
+        Math.abs(dx * l.r.c + dy * l.r.s) < (o.w || 1) / 2 + 0.3 &&
+        Math.abs(-dx * l.r.s + dy * l.r.c) < (o.d || 1) / 2 + 0.3
+      )
+        return false;
+    }
     return !weg(x, y, 0.7);
   }
   function innen(x, y, F, rand) {
@@ -228,12 +244,14 @@ export const STIMDINGE = (() => {
       p.some((q, i) => i && strecke(x, y, p[i - 1][0], p[i - 1][1], q[0], q[1]) < r)
     );
   function netze() {
-    if (NETZ) return NETZ;
-    const L = [];
+    ALT.netze = false;
+    const L = [],
+      da = geplant();
+    seed = 5501;
     for (let i = 0; i < 260 && L.length < 46; i++) {
       const x = -15 + rnd() * 30,
         y = -34 + rnd() * 56;
-      if (!frei(x, y)) continue;
+      if (!frei(x, y, da)) continue;
       const g = new THREE.PlaneGeometry(1, 1),
         d = 0.14 + 0.16 * rnd();
       g.rotateX(-Math.PI / 2);
@@ -245,11 +263,17 @@ export const STIMDINGE = (() => {
       g.translate(p.x, p.y, p.z);
       L.push(g);
     }
+    const m = NETZ && NETZ.material;
+    if (NETZ) {
+      G.remove(NETZ);
+      NETZ.geometry.dispose();
+      NETZ = null;
+    }
+    S.netze = L.length;
     if (!L.length) return null;
-    NETZ = still(new THREE.Mesh(BufferGeometryUtils.mergeGeometries(L), flach(netzBild())));
+    NETZ = still(new THREE.Mesh(BufferGeometryUtils.mergeGeometries(L), m || flach(netzBild())));
     NETZ.name = 'stimmung-netze';
     NETZ.renderOrder = 5;
-    S.netze = L.length;
     G.add(NETZ);
     return NETZ;
   }
@@ -276,8 +300,12 @@ export const STIMDINGE = (() => {
   }
   // puddles: an uneven round outline, its water level a hair above the way
   function pfuetzen() {
+    ALT.pf = false;
+    seed = 7717;
     const L = [],
-      lache = (x, y, z, r) => {
+      lachen = [],
+      lache = (x, y, z, r, plan = 0) => {
+        lachen.push({ x, y, z, r, plan });
         const s = new THREE.Shape(),
           n = 22,
           a0 = rnd() * 6.28,
@@ -297,7 +325,15 @@ export const STIMDINGE = (() => {
         L.push(g);
       };
     const st = GPLAN.site() || {};
-    for (const p of st.paths || [])
+    // the trodden tracks of today – with a net of ways in the draft they have grown over (garden/boden_echt.js counts the same way)
+    let angelegt = 0;
+    for (const q of GRASS.kahl ? GRASS.kahl() : [])
+      if (q.weg)
+        for (const F of q.PP || (q.P ? [q.P] : []))
+          F.forEach(
+            (p, i) => (angelegt += Math.hypot(p[0] - F[(i + 1) % F.length][0], p[1] - F[(i + 1) % F.length][1]) / 2)
+          );
+    for (const p of angelegt > 20 ? [] : st.paths || [])
       for (let i = 1; i < p.length; i++) {
         const n = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) / 3.2;
         for (let k = 0; k < n; k++) {
@@ -309,26 +345,50 @@ export const STIMDINGE = (() => {
           lache(x, y, boden(x, y) + 0.018, 0.2 + 0.34 * rnd() * rnd());
         }
       }
-    // planned gravel and stone
-    const bx = new THREE.Box3();
-    for (const l of GB3D.LIVE.values()) {
-      const it = l.it;
-      if (!it || !/kies|splitt|platz|weg|hof/.test(it.typ + ' ' + ((it.o && it.o.belag) || '')) || !l.group) continue;
-      if (/mulch|gras|rasen|holz|bohlen/.test((it.o && it.o.belag) || it.typ)) continue;
+    // planned gravel and stone: where a ray from above meets the thing itself, near the ground and level, all round the puddle – so it lies
+    // on a drawn way however it winds, and at its height
+    const bx = new THREE.Box3(),
+      ray = new THREE.Raycaster(),
+      runter = new THREE.Vector3(0, -1, 0);
+    ray.camera = cam;
+    let versuche = 160;
+    for (const l of geplant()) {
+      const o = l.it.o || {},
+        was = l.it.typ + ' ' + (o.belag || '');
+      if (!/kies|splitt|platz|weg|hof/.test(was) || /mulch|gras|rasen|holz|bohlen/.test(was)) continue;
       bx.setFromObject(l.group);
-      if (bx.isEmpty() || bx.max.y - l.gz > 0.4) continue; // (a seat with its table: no level to trust)
-      const w = (it.o && it.o.w) || 2,
-        d = (it.o && it.o.d) || 2,
-        n = Math.min(9, Math.max(1, Math.round((w * d) / 5)));
-      for (let k = 0; k < n; k++) {
-        const q = GB3D.toSite(l.r, (rnd() - 0.5) * w * 0.7, (rnd() - 0.5) * d * 0.7);
-        lache(q[0], q[1], bx.max.y + 0.004, Math.min(0.16 + 0.34 * rnd(), Math.min(w, d) * 0.28));
+      if (bx.isEmpty()) continue;
+      const w = o.w || 2,
+        d = o.d || 2,
+        hoehe = (lx, ly) => {
+          const q = GB3D.toSite(l.r, lx, ly);
+          ray.set(V(q[0], q[1], 0).setY(bx.max.y + 1), runter);
+          const h = ray.intersectObject(l.group, true)[0];
+          return h && h.point.y - bx.min.y < 0.35 && h.face && h.face.normal.y > 0.9 ? h.point.y : null;
+        };
+      for (
+        let k = Math.min(6, Math.max(1, Math.round((w * d) / 6))), n = 5 * k;
+        k > 0 && n > 0 && versuche > 0;
+        n--, versuche--
+      ) {
+        const lx = (rnd() - 0.5) * w,
+          ly = (rnd() - 0.5) * d,
+          r = 0.14 + 0.3 * rnd() * rnd(),
+          z = hoehe(lx, ly);
+        if (z === null) continue;
+        const R = [hoehe(lx + r, ly), hoehe(lx - r, ly), hoehe(lx, ly + r), hoehe(lx, ly - r)];
+        if (R.some(v => v === null || Math.abs(v - z) > 0.03)) continue;
+        const q = GB3D.toSite(l.r, lx, ly);
+        lache(q[0], q[1], Math.max(z, ...R) + 0.004, r, l.it.id);
+        k--;
       }
     }
     if (PF) {
       G.remove(PF);
       PF.geometry.dispose();
     }
+    S.pfuetzen = L.length;
+    S.lachen = lachen; // (tests: where they lie, plan: the id of the planned thing or 0)
     if (!L.length) return (PF = null);
     PF = still(
       new THREE.Mesh(
@@ -339,7 +399,6 @@ export const STIMDINGE = (() => {
     PF.receiveShadow = true;
     PF.name = 'stimmung-pfuetzen';
     PF.renderOrder = 2;
-    S.pfuetzen = L.length;
     G.add(PF);
     return PF;
   }
@@ -387,10 +446,9 @@ export const STIMDINGE = (() => {
           b.key === 'pavillon' ? 0.13 : 0.32
         );
     }
-    for (const l of GB3D.LIVE.values()) {
-      const it = l.it,
-        o = (it && it.o) || {},
-        T = it && GBKAT.typ(it.typ);
+    for (const l of geplant()) {
+      const o = l.it.o || {},
+        T = GBKAT.typ(l.it.typ);
       if (!T || (T.kind !== 'haus' && T.kind !== 'offen') || o.dach === 'pergola') continue;
       const u = o.ueb || 0.2,
         x = (o.w || 3) / 2 + u,
@@ -407,6 +465,7 @@ export const STIMDINGE = (() => {
     return L;
   }
   function traufen() {
+    ALT.traufe = false;
     const pos = [],
       s = [];
     for (const [ax, ay, bx, by, z] of kanten()) {
@@ -423,16 +482,17 @@ export const STIMDINGE = (() => {
       G.remove(TROPF);
       TROPF.geometry.dispose();
     }
+    S.tropfen = pos.length / 3;
+    S.traufe = pos;
     if (!pos.length) return (TROPF = null);
     TROPF = punkte(pos, s, (TM = TM || punktMat()), 'stimmung-tropfen');
     TM.uniforms.uBox.value = 0;
-    S.tropfen = pos.length / 3;
-    S.traufe = pos;
     return TROPF;
   }
   let TM = null;
   // steam: three clouds one over the other above each warm thing
   function dampf() {
+    ALT.dampf = false;
     const alt = DAMPF;
     if (alt) G.remove(alt.g);
     DAMPF = {
@@ -450,8 +510,8 @@ export const STIMDINGE = (() => {
           DAMPF.L.push({ m, x, y, z, r, k: k / 4 });
         }
       };
-    for (const l of GB3D.LIVE.values()) {
-      const t = l.it && l.it.typ;
+    for (const l of geplant()) {
+      const t = l.it.typ;
       if (t !== 'badezuber' && t !== 'kompost') continue;
       bx.setFromObject(l.group);
       if (!bx.isEmpty())
@@ -475,9 +535,12 @@ export const STIMDINGE = (() => {
     }
   }
   // ---------------- a few times a second: what of it is there now ----------------
-  let neu = true,
-    t = 0;
-  for (const e of ['gbau:geaendert', 'gplan:geaendert', 'phase']) KERN.on(e, () => (neu = true));
+  let t = 0,
+    zt = 0;
+  for (const e of ['gbau:geaendert', 'gplan:geaendert', 'phase', 'gg:vorher'])
+    KERN.on(e, () => {
+      for (const k of Object.keys(ALT)) ALT[k] = true;
+    });
   function schau(m, an) {
     if (m && m.visible !== an) {
       m.visible = an;
@@ -493,7 +556,6 @@ export const STIMDINGE = (() => {
       S.an = an;
       G.visible = an;
       S.acc = 1;
-      neu = true;
     }
     if (!an) return;
     const walk = P.mode === 'walk',
@@ -507,7 +569,7 @@ export const STIMDINGE = (() => {
         warmUp(G);
       }
       const innenraum = !!(window.inHouseNow && window.inHouseNow()),
-        nah = walk || P.r < 26,
+        nah = walk || P.r < 10,
         rain = WETTER.S.cur.rain,
         nass = WETTER.S.wet * (1 - WETTER.S.snowC);
       // dew and webs
@@ -530,7 +592,7 @@ export const STIMDINGE = (() => {
       // webs: only with the dew, and only once the morning lights them
       const licht = Q.tau * sst(-5, 3, DN.state ? DN.state.sunEl : -90) * (DN.state && DN.state.sunAz < 180 ? 1 : 0),
         tn = td && licht > 0.15;
-      if (tn) netze();
+      if (tn && ALT.netze) netze();
       schau(NETZ, tn);
       if (tn && NETZ) {
         NETZ.material.opacity = 0.5 * licht;
@@ -546,12 +608,12 @@ export const STIMDINGE = (() => {
       }
       // puddles
       const pn = nass > 0.45;
-      if (pn && (neu || !PF)) pfuetzen();
+      if (pn && ALT.pf) pfuetzen();
       schau(PF, pn);
       if (PF && pn) PFM.opacity = 0.62 * sst(0.45, 0.8, nass);
       // drips
       const tr = walk && nass > 0.35 && (rain > 0.1 || nass > 0.5);
-      if (tr && (neu || !TROPF)) traufen();
+      if (tr && ALT.traufe) traufen();
       let nahT = false;
       if (tr && TROPF)
         for (let i = 0; i < S.traufe.length && !nahT; i += 15)
@@ -568,23 +630,26 @@ export const STIMDINGE = (() => {
       const w = WETTER.S.w,
         kalt = (w && Number.isFinite(w.temp) && w.temp < 9) || Q.nebel > 0.25,
         da = kalt && rain < 0.1;
-      if (da && (neu || !DAMPF)) dampf();
+      if (da && ALT.dampf) dampf();
       if (DAMPF) schau(DAMPF.g, da && DAMPF.L.length > 0);
       if (DAMPF && da) {
         DAMPF.m.opacity = 0.42;
         DAMPF.m.color.setScalar(0.3 + 0.8 * hell());
       }
-      neu = false;
     }
-    // what moves: only near the walker; the mist banks and the steam seen from afar turn with the eye
+    // what moves: only near the walker, fifteen pictures a second are enough for it (while it rains every one is drawn anyway); the mist
+    // banks and the steam seen from afar turn with the eye
+    zt += dt;
+    const nun = zt > 1 / 15;
+    if (nun) zt = 0;
     if (S.nahT && TROPF && TROPF.visible) {
-      TM.uniforms.uT.value = t % 3600;
-      markDirty();
+      if (nun || WETTER.S.cur.rain > 0.1) TM.uniforms.uT.value = t % 3600;
+      if (nun) markDirty();
     }
     if (DAMPF && DAMPF.g.visible && DAMPF.L.length) {
       const nahD = walk && DAMPF.L.some(q => Math.hypot(q.x - P.x, q.y - P.y) < 14);
       dampfen(nahD ? t : 3.7);
-      if (nahD) markDirty();
+      if (nahD && nun) markDirty();
     }
     if (SCHW && SCHW.g.visible)
       for (const m of SCHW.L) m.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z);
@@ -597,6 +662,10 @@ export const STIMDINGE = (() => {
     if (TM) TM.uniforms.uPx.value = f;
     takt(dt);
   }, 'render/stimmung_dinge');
-  return { S, G, state: () => ({ ...S, traufe: undefined, sicht: G.children.map(c => [c.name, c.visible]) }) };
+  return {
+    S,
+    G,
+    state: () => ({ ...S, traufe: undefined, lachen: undefined, sicht: G.children.map(c => [c.name, c.visible]) }),
+  };
 })();
 window.STIMDINGE = STIMDINGE;

@@ -182,10 +182,17 @@ export const STIMMUNG = (() => {
   const vorher = DN.hook.look;
   function blick(L, s) {
     if (vorher) vorher(L, s);
-    if (!aktiv()) {
+    // (an error here must not take the weather with it: time/daynight.js lets go of a hook that throws)
+    try {
+      if (aktiv()) stimme(L, s);
+      else neutral();
+    } catch (e) {
+      console.warn('Stimmung', e);
+      S.an = false;
       neutral();
-      return;
     }
+  }
+  function stimme(L, s) {
     const q = STIMREIN.lage(frage(s));
     S.L = q;
     L.sunC.r *= q.sonne[0];
@@ -278,14 +285,15 @@ export const STIMMUNG = (() => {
     if (!an) return;
     // the mist drifts a hand's breadth a second with the air – seen in the pictures drawn anyway, it never asks for one
     if (S.dichte) N[3] = (N[3] + Math.min(vt, 1) * 0.016) % 628.3;
-    // wet: not indoors (what one stands in is dry), not under snow
-    const n = (audio.inside && audio.inside()) || P.mode === 'top' ? 0 : WETTER.S.wet * (1 - WETTER.S.snowC);
-    const sn = P.mode === 'top' ? 0 : WETTER.S.snowC;
+    // wet: not indoors (what one stands in is dry), not under snow; snow on what is high up: not indoors either (an upper floor stays bare)
+    const drin = !!(audio.inside && audio.inside()),
+      n = drin ? 0 : WETTER.S.wet * (1 - WETTER.S.snowC),
+      sn = WETTER.S.snowC;
     if (Math.abs(sn - N[1]) > 0.015 || (sn === 0 && N[1] > 0)) {
       N[1] = sn;
       markDirty();
     }
-    N[2] = (Number.isFinite(S.boden) ? S.boden : 0) + 2.35;
+    N[2] = drin ? 1e5 : (Number.isFinite(S.boden) ? S.boden : 0) + 2.35;
     if (Math.abs(n - N[0]) > 0.015 || (n === 0 && N[0] > 0)) {
       N[0] = n;
       S.nass = n;

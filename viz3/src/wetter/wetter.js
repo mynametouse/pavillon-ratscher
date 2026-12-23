@@ -163,7 +163,7 @@ export const WETTER = (() => {
     if (S.preset) {
       rec = WXDATA.PRESETS[S.preset];
       src = 'probe';
-      label = 'Ausprobiert: ' + (PNAME[S.preset] || S.preset);
+      label = 'Ausprobiert: ' + (PNAME[S.preset] || rec.NAME || S.preset); // (natur-stimmung: NAME)
     } else if (S.mode === 'live') {
       const now = Date.now() / 1000,
         u = gameU(),
