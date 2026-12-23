@@ -75,6 +75,10 @@ nachts 505 Aufrufe, 1,9 Mio. Dreiecke im ganzen Bild.
 `:zeichnung` (alte Lage), `:bilder` (Kartenbilder 400 × 300 nach `out/natur_bach/bau-….jpg`, `vorlage-….jpg`; einspielen in `viz3/extra/garten-bilder/dist/gbau/bilder`, dann
 `python3 tools/garten/bilder.py --index`). Einheitentests: `viz3/test/unit/natur_bach.test.mjs`.
 
+Stand 23.12., 03:10: letzter Lauf auf GitHub 51213965339 (Commit 96fbdc9): Abend 9/9, Karten und `garten_wasser2` grün; am Tag und in der alten Lage je 55/56 – die Wurzeln des
+Stumpfs hingen am Ansatz in der Luft, behoben. Alles danach (dichte Wiese an der Böschung, Schaum, Glühwürmchen, Lichthof, frischeres Grün, Schatten der Büschel) ist mit lint und
+Einheitentests geprüft und in einem kleinen Software-Bild angesehen, aber noch nicht im Browser gelaufen.
+
 ## Für den Lead
 
 - Kleine Haken in geteilten Dateien, alle mit `// natur-bach`: `gb_3d.js`, `gb_modus.js`, `gb_katalog.js` (`vorlage`), `gb_mehr.js` (`gruppen`), `gb_regeln.js`, `gb_liste.js`,
