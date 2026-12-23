@@ -21,6 +21,7 @@
 //       ziel (setzen, legen; may be left out): [x, y, z] where the middle of the part ends – the figure steps up to it, a platform gets its height
 //       → { treffer: how many blows so far, tief: 0…1 how far the tool is in, rel: [dx, dy, dz] a part being set is still away from its place }
 //   F.ruhe([x, y, z]?)        stands and looks there
+//   F.behalte(on)             the tool of the last grip stays in the hand meanwhile (between two places of the same work; before F.takt, every picture)
 //   F.takt(dt)                works out the picture
 //   GGHAND.schlaege(art, dauer?) → { takt: seconds of one round, bei: [seconds of the blows in a round] }  (sounds). With dauer – the length of the
 //       grip as in F.griff – as the grip is then played: rounds are fitted into that time, a short grip plays the essential part of one round
@@ -32,6 +33,7 @@ import { GGRIG } from './gg_hand_rig.js';
 import { GGWERKZEUG } from './gg_werkzeug.js';
 import { GGGRIFFE } from './gg_hand_griffe.js';
 import './gg_hand_gesten.js'; // natur-trupp: drinking, signs (they join GGGRIFFE.ART)
+import { GGDABEI } from './gg_hand_dabei.js'; // natur-trupp: the tool comes along in the hand
 export const GGHAND = (() => {
   const { clamp, glatt, SEITEN } = GGRIG;
   const V3 = THREE.Vector3,
@@ -202,6 +204,7 @@ export const GGHAND = (() => {
     const erg = { treffer: 0, tief: 0, rel: [0, 0, 0] };
     const BK = { g: null, h: 0, x: 0, y: 0, z: 0, az: 0, an: false }; // the working platform under one's feet
     let schr = null; // the screw or nail that is being driven
+    const DB = GGDABEI.neu(); // natur-trupp: the tools in the hands
     // whoever hides the figure hides the platform too, even if no picture is worked out any more
     let zuSehen = true;
     Object.defineProperty(g, 'visible', {
@@ -1369,6 +1372,9 @@ export const GGHAND = (() => {
         S.art = null;
         S.blick = blick || null;
       },
+      behalte(an) {
+        S.behalte = !!an;
+      },
       takt(dt) {
         if (!R) return;
         S.t += Math.max(0, dt);
@@ -1384,6 +1390,7 @@ export const GGHAND = (() => {
           Kkey = '';
           K = null;
           for (const k in wz) wz[k].g.visible = false;
+          DB.weg();
           if (schr) schr.visible = false;
           BK.an = false;
           bockWeg();
@@ -1443,7 +1450,9 @@ export const GGHAND = (() => {
           else rahmen(S.x, S.y, S.z, S.az);
           haltungLeer(H);
           geher(dt);
+          DB.faust(S.behalte && !T);
         }
+        if (K) DB.vor(R, H, K);
         uebergang(dt);
         if (T && UE.w >= 1) T.fest = true;
         if (!BK.an && UE.w >= 1) bockWeg();
@@ -1455,6 +1464,9 @@ export const GGHAND = (() => {
         T = Tganz;
         if (K && K.W) K.W.g.visible = true;
         if (K && K.W2) K.W2.g.visible = true;
+        // natur-trupp: on the way the tool goes with the hand, and a nail is there when the hand is
+        DB.nach(K, UE.w, S.behalte && !T);
+        if (K && schr && UE.w < 0.8) schr.visible = false;
         U.dirty();
       },
       _: {
@@ -1468,6 +1480,7 @@ export const GGHAND = (() => {
           return T;
         },
         wz,
+        DB,
       },
     };
     // both places further away than arms and a bent back go (a little less once it is in the hands)

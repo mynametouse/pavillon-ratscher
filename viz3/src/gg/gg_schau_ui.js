@@ -257,10 +257,27 @@ export const GGSCHUI = (() => {
     // the names over the heads, quiet: only while there is something to see of the people
     const _k = [0, 0, 0],
       _p = [0, 0, 0];
+    // natur-trupp: two heads close together in the picture – the name of the one behind goes up a line instead of lying on the nearer one's
+    const ORD = [];
+    function stapeln() {
+      ORD.sort((a, b) => a.q - b.q);
+      for (let i = 0; i < ORD.length; i++) {
+        const n = ORD[i];
+        let y = n.y0;
+        for (let k = 0; k < i; k++)
+          for (let j = 0; j < i; j++) {
+            const m = ORD[j];
+            if (Math.abs(n.x - m.x) < (n.b + m.b) / 2 + 3 && Math.abs(y - m.ys) < 21) y = m.ys - 21;
+          }
+        n.ys = y;
+        n.hub += (n.y0 - y - n.hub) * 0.2;
+      }
+    }
     function namen() {
       if (!o.punkt) return;
       const w = host.clientWidth,
         h = host.clientHeight;
+      ORD.length = 0;
       NAMEN.forEach((n, i) => {
         o.punkt(B.kopf(i, _k), _p);
         const da =
@@ -272,16 +289,25 @@ export const GGSCHUI = (() => {
             _p[1] < h - 90 &&
             !!B.LEUTE[i] &&
             B.LEUTE[i].sichtbar,
-          x = Math.round(_p[0]),
-          y = Math.round(_p[1]),
           s = da ? (_p[2] > 18 ? 0.55 : 0.9) : 0;
         if (n.o !== s) n.e.style.opacity = n.o = s;
-        if (da && (n.x !== x || n.y !== y)) {
-          n.x = x;
-          n.y = y;
-          n.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
-        }
+        n.da = da;
+        if (!da) return;
+        n.x = Math.round(_p[0]);
+        n.y0 = Math.round(_p[1]);
+        n.q = _p[2];
+        n.b ||= n.e.offsetWidth;
+        n.hub ||= 0;
+        ORD.push(n);
       });
+      stapeln();
+      for (const n of ORD) {
+        const y = Math.round(n.y0 - n.hub);
+        if (n.x1 === n.x && n.y1 === y) continue;
+        n.x1 = n.x;
+        n.y1 = y;
+        n.e.style.transform = `translate(${n.x}px,${y}px) translate(-50%,-100%)`;
+      }
     }
     el.addEventListener('click', e => {
       const b = e.target.closest('button');

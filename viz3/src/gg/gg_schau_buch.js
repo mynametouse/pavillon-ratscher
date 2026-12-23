@@ -1102,10 +1102,14 @@ export const GGSCHBUCH = (() => {
         raum = clamp(T.m.l[0] / 2 + 0.35, 0.8, 1.7); // (natur-trupp: what is taken up swings round)
       let t0, t1;
       if (!paar) {
-        t0 = geh(a, A[0], nacheinander([a], A, ab, auf, raum)[0]);
-        tu(a, { art: 'holen', an, teil: T.id, gerade: true }, t0, auf, { trag: L });
         const weg = Math.hypot(A[0].x - Z[0].x, A[0].y - Z[0].y) / v + 0.4,
-          los = freiAb(Z, t0 + auf + weg, 1.8, [a]) - weg;
+          // (natur-trupp: is the place at the building still taken when he would be there? He waits before he goes for it, not at the stack
+          // with the boards on his shoulder, where the next one wants to be)
+          ab0 = Math.max(cur[a].t, ab),
+          da = ab0 + Math.hypot(cur[a].x - A[0].x, cur[a].y - A[0].y) / GEH + 0.4 + auf + weg;
+        t0 = geh(a, A[0], nacheinander([a], A, ab0 + Math.max(0, freiAb(Z, da, 1.8, [a]) - da), auf, raum)[0]);
+        tu(a, { art: 'holen', an, teil: T.id, gerade: true }, t0, auf, { trag: L });
+        const los = freiAb(Z, t0 + auf + weg, 1.8, [a]) - weg;
         warte(a, los, { trag: L });
         t1 = geh(a, Z[0], 0, v, L);
       } else {
@@ -1439,9 +1443,16 @@ export const GGSCHBUCH = (() => {
         neig = Math.asin(clamp((m.c[2] - tief) / (2 * q.h), 0.05, 0.95));
       X.schief = { e: q.e, h: q.h, w: neig, n: [q.n[0] * 0.16, q.n[1] * 0.16] };
       D.orte.set('setz:' + X.id, { Z: q.Z, X });
+      const haelter = gabel(m, q);
       tu(w, { art: 'setzen', an: an(1), n: null, teil: X.id }, t, d, { trag: rest, setzt: X });
       teilSeg(X.id, { art: 'setzen', a: t, b: t + d * 0.92, X, zu: 0 });
-      text(t, t + d + 1, satz(P, u.crew, 'setzen', X.id), 'erst das eine Ende', u.crew);
+      text(
+        t,
+        t + d + 1,
+        satz(P, u.crew, 'setzen', X.id),
+        'erst das eine Ende' + (haelter ? ', zwei Brettchen halten es' : ''),
+        u.crew
+      );
       const b = geh(w, q.Z[1], 0, GEH);
       tu(w, { art: 'setzen', an: an(-1), n: null, teil: X.id }, b, d, { setzt: X, trag: [X] });
       teilSeg(X.id, { art: 'kippen', a: b + 0.1, b: b + d * 0.92, X });
@@ -1452,6 +1463,40 @@ export const GGSCHBUCH = (() => {
       H.k++;
       if (H.k >= H.L.length) haende.delete(u.crew.join());
       return b + d;
+    }
+    // two bits of board screwed to the post under the end that is set first: a fork, so that it does not roll off while he walks over
+    function gabel(m, q) {
+      const u = m.box[4],
+        s = [-q.e[1], q.e[0]];
+      let best = null;
+      for (const T of P.W.teile) {
+        if (T.hilf || !(stehtVor(P, T.id, i) || fertig.has(T.id))) continue;
+        const k = Mz(T.id);
+        if (Math.abs(k.box[5] - u) > 0.06 || k.box[5] - k.box[4] < 0.6) continue;
+        const dx = k.c[0] - m.c[0],
+          dy = k.c[1] - m.c[1],
+          v = dx * q.e[0] + dy * q.e[1];
+        if (v > q.h * 0.4 && v < q.h + 0.05 && Math.abs(dx * s[0] + dy * s[1]) < 0.12) best = v;
+      }
+      if (best == null) return false;
+      let halb = 0,
+        hoch = 0;
+      for (const i of [1, 2]) {
+        halb += (Math.abs(m.a[i][0] * s[0] + m.a[i][1] * s[1]) * m.l[i]) / 2;
+        hoch += Math.abs(m.a[i][2]) * m.l[i];
+      }
+      D.hilfen.push({
+        art: 'gabel',
+        a: 0,
+        b: 1e9,
+        x: m.c[0] + q.e[0] * best,
+        y: m.c[1] + q.e[1] * best,
+        z: u,
+        az: azVon(q.e[0], q.e[1]),
+        l: halb,
+        h: hoch,
+      });
+      return true;
     }
     function sitztJetzt(id, t) {
       fertig.add(id);
@@ -2250,6 +2295,7 @@ export const GGSCHBUCH = (() => {
       (D.rast ? 7 : 0);
     D.film = filmzeit(D);
     if (s !== SCHLUSS) leben(D, i);
+    inDerHand(D);
     D.dauer = D.film.t[D.film.t.length - 1];
     P.geister += D.geister;
     return D;
@@ -2399,13 +2445,19 @@ export const GGSCHBUCH = (() => {
         // a long part is set by two close by: he shows them how far
         const g = setzen.find(e => {
           const d = Math.hypot(e.an[0] - q.x, e.an[1] - q.y);
-          return !gewiesen.has(e) && e.a > a && e.b < b && d > 1.3 && d < 6.5 && film(e.b) - film(e.a) > 0.75;
+          return (
+            !gewiesen.has(e) &&
+            d > 1.2 &&
+            d < 7 &&
+            Math.min(film(e.b), film(b)) - Math.max(film(e.a) - 1.5, fa) > 1.6 &&
+            film(e.b) - film(e.a) > 0.4
+          );
         });
-        if (g && film(g.a) - fa > 0.9) {
+        if (g) {
           gewiesen.add(g);
           const an = [g.an[0], g.an[1], clamp(g.an[2], 1, 2.4)],
             f0 = Math.max(fa + 0.1, film(g.a) - 1.5),
-            f1 = film(g.a) + (film(g.b) - film(g.a)) * 0.7;
+            f1 = Math.min(film(b) - 0.1, film(g.a) + (film(g.b) - film(g.a)) * 0.7);
           tue('winken', an, f0, f1);
           const ende = film(b);
           if (ende - f1 > 1.7) tue('daumen', an, f1 + 0.05, Math.min(ende - 0.1, f1 + 1.75));
@@ -2448,6 +2500,21 @@ export const GGSCHBUCH = (() => {
         if (q.b - t > 0.01) O.push({ ...q, a: t, b: q.b, az, az1: q.az1 });
         L.splice(k, 1, ...O);
         k += O.length - 1;
+      }
+    }
+  }
+  // natur-trupp: between two places of the same work the tool stays in the hand (gg/gg_hand_dabei.js); long ones are put down
+  const HANDZEUG = new Set(['schrauben', 'bohren', 'haemmern', 'klopfen', 'schneiden', 'streichen', 'saegen']);
+  function inDerHand(D) {
+    for (const L of D.leute) {
+      let vor = -1;
+      for (let k = 0; k < L.length; k++) {
+        const q = L[k];
+        if ((q.trag && q.trag.length) || q.karre != null || q.art === 'richten') vor = -1;
+        if (!q.g) continue;
+        if (vor >= 0 && L[vor].g.art === q.g.art && q.a - L[vor].b < 15)
+          for (let j = vor + 1; j < k; j++) L[j].werk = true;
+        vor = HANDZEUG.has(q.g.art) ? k : -1;
       }
     }
   }

@@ -291,7 +291,22 @@ export const GGSCHKERN = (() => {
       }
     } else if (e.art === 'latte')
       L.push({ t: 'box', m: 'schal', a: [-0.03, 0.03, -e.l / 2 + 0.1, e.l / 2 - 0.1, 0, e.h] });
-    else if (e.art === 'zwinge') {
+    else if (e.art === 'gabel') {
+      // on both sides of the post and a hand higher than its top
+      for (const s of [-1, 1])
+        L.push({
+          t: 'box',
+          m: 'schal',
+          a: [
+            s > 0 ? e.l + 0.004 : -e.l - 0.028,
+            s > 0 ? e.l + 0.028 : -e.l - 0.004,
+            -0.05,
+            0.05,
+            -0.24,
+            Math.min(0.12, e.h * 0.8),
+          ],
+        });
+    } else if (e.art === 'zwinge') {
       // a screw clamp: the bar upright beside the timbers, two jaws across, the spindle with its wooden grip
       L.push({ t: 'box', m: 'stahl', a: [0.052, 0.062, -0.012, 0.012, -0.13, 0.16] });
       L.push({ t: 'box', m: 'stahl', a: [-0.05, 0.062, -0.011, 0.011, 0.078, 0.1] });
@@ -688,6 +703,7 @@ export const GGSCHKERN = (() => {
         else if (o.blick) f.ruhe(zuWelt(o.blick, _bl));
         else f.ruhe();
       }
+      if (f.behalte) f.behalte(!!(o.seg && o.seg.werk)); // natur-trupp: the hammer stays in the hand from nail to nail
       f.takt(dt);
     }
     // ---- the parts as they are before step i ----

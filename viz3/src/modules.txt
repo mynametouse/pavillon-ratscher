@@ -323,6 +323,7 @@ gg/gg_werkzeug.js           # echt-bauen hand the tools in the builders' hands (
 gg/gg_hand_rig.js           # echt-bauen hand the skeleton of a builder: poses from clips, arms and legs that reach (GGRIG)
 gg/gg_hand_griffe.js        # echt-bauen hand what the hands do, per kind of handle (GGGRIFFE)
 gg/gg_hand_gesten.js        # natur-trupp what the hands do between two handles: a sip of water, a sign to the others (joins GGGRIFFE.ART)
+gg/gg_hand_dabei.js         # natur-trupp the tool comes along in the hand, to its work and between two places (GGDABEI)
 gg/gg_hand.js               # echt-bauen hand the people who build: stand, walk, carry, work (GGHAND)
 gg/gg_schau_rein.js         # echt-bauen schau the building site: measures of the parts, stacks on free ground, a grid for the ways – pure (GGSCHREIN)
 gg/gg_schau_buch.js         # echt-bauen schau the screenplay of a step: who fetches, carries, sets and fixes what when, the film's time, the best view – pure (GGSCHBUCH)
