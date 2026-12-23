@@ -3,7 +3,9 @@
 // bought on top of today's workshop, in the order of the wood – from the left of the one who stands before it to the right –, the router in the middle where
 // one sees it. Places are fixed by hand (one looks at them), only the spot in the garden is searched: near the workshop, clear of buildings, trunks, the
 // planned things and three metres of the boundary, its open side to the light.
-//   FPLATZ.finde(site, { w, d, vor, nahe, items, az, rand })   → { x, y, az } or null           (site: GPLAN.site(); items: outlines [[x, y] …] to keep clear of)
+//   FPLATZ.finde(site, { w, d, vor, nahe, items, klein, az, rand })   → { x, y, az } or null
+//                               (site: GPLAN.site(); items: outlines [[x, y] …] to keep clear of; klein: today's small things, better not under the roof)
+//   FPLATZ.blick(site, P, { w, d, r, seite })                  → { az, el, r, zu, tgt }         from where one sees into it, past crowns and houses
 //   FPLATZ.aufstellung(stufe)   { w, d, L: [[typ, x, y, turn, o] …], blick }     the layout in the roof's frame (x along the front, +y the open side)
 //   FPLATZ.setze(stufe, P, { halle, da })     → [{ typ, x, y, az, o }] for WPLATZ.setzeAlle
 //   FPLATZ.weg(L)               the way of the wood through the list, points in the garden
@@ -36,7 +38,7 @@ export const FPLATZ = (() => {
         d = min(d, seg(A[i], B[j], B[(j + 1) % B.length]), seg(B[j], A[i], A[(i + 1) % A.length]));
     return d;
   }
-  function finde(S, { w, d, vor = 4, nahe, items = [], az = [270, 180, 0, 90], rand = 3, weit = 26 }) {
+  function finde(S, { w, d, vor = 4, nahe, items = [], klein = [], az = [270, 180, 0, 90], rand = 3, weit = 26 }) {
     const bau = (S.buildings || []).map(b => b.foot).filter(Boolean),
       G = S.boundary || null,
       // (trunks: [x, y, half the crown's breadth, …])
@@ -67,6 +69,9 @@ export const FPLATZ = (() => {
       if (S.brook && K.some(p => S.brook(p[0], p[1]) < 5)) return;
       if (bau.some(B => abstand(K, B) < 0.8 || abstand(V, B) < 0.2)) return;
       if (items.some(B => abstand(K, B) < 0.4 || abstand(V, B) < 0.1)) return;
+      // (a young tree, a planting hole, a bench of today: it could be moved, but it is better left where it is)
+      for (const B of klein) wert += abstand(K, B) < 0.3 ? 9 : abstand(V, B) < 0.1 ? 2 : 0;
+      if (best && wert >= best.wert) return;
       for (const L of S.paths || [])
         for (let e = 0; e + 1 < L.length; e++)
           if (K.some((p, j) => kreuzt(p, K[(j + 1) % 4], L[e], L[e + 1]))) wert += 6;
@@ -91,14 +96,92 @@ export const FPLATZ = (() => {
     const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
     return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
   };
+  // From where one looks at it: before the open side, half from above. Rays go from the eye to what stands under the roof; crowns (egg-shaped, the
+  // lowest fifth is stem), houses and the hall's own three walls stop them. The usual place first, another only where that sees clearly more.
+  // seite: how far the picture's middle is moved to the side for the sheet, as a share of r.
+  function blick(S, P, { w, d, r, seite = 0, hoch = 2.3 }) {
+    const RAD = PI / 180,
+      Z = [];
+    for (const [u, v, z] of [
+      [-0.4, 0.3, 0.6],
+      [-0.4, -0.25, 1.2],
+      [-0.2, 0.1, 0.9],
+      [0, -0.25, 1.2],
+      [0, 0.3, 0.4],
+      [0.2, 0.1, 0.9],
+      [0.4, 0.3, 0.6],
+      [0.4, -0.25, 1.2],
+      [-0.2, -0.3, 1.4],
+      [0.2, -0.3, 1.4],
+    ]) {
+      const p = WPREIN.welt(P, u * w, v * d);
+      Z.push([p[0], p[1], z]);
+    }
+    const nah = 3 * r,
+      T = (S.trees || []).filter(t => hypot(t[0] - P.x, t[1] - P.y) < nah),
+      H = (S.buildings || []).filter(b => b.foot && b.foot.some(p => hypot(p[0] - P.x, p[1] - P.y) < nah));
+    // 1: free · 0: something stands in the way · between: a stem, a narrow one
+    const frei = (a, b) => {
+      const D = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      let f = 1;
+      for (const t of T) {
+        const h = t[3] || 6,
+          c = [t[0], t[1], h * 0.61],
+          e = [(t[2] || 2) * 1.08, h * 0.41],
+          q = [(a[0] - c[0]) / e[0], (a[1] - c[1]) / e[0], (a[2] - c[2]) / e[1]],
+          g = [D[0] / e[0], D[1] / e[0], D[2] / e[1]],
+          A = g[0] * g[0] + g[1] * g[1] + g[2] * g[2],
+          B = q[0] * g[0] + q[1] * g[1] + q[2] * g[2],
+          C = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] - 1,
+          W = B * B - A * C;
+        if (C < 0) return 0;
+        if (W > 0) {
+          const k = (-B - Math.sqrt(W)) / A;
+          if (k > 0 && k < 1) return 0;
+        }
+        if (seg([t[0], t[1]], a, b) < 0.25) f = min(f, 0.6);
+      }
+      for (let i = 1; i < 40; i++) {
+        const p = [a[0] + (D[0] * i) / 40, a[1] + (D[1] * i) / 40],
+          z = a[2] + (D[2] * i) / 40,
+          l = WPREIN.lokal(P, p[0], p[1]);
+        for (const b of H) if (z < (b.h || 3) && drin(p, b.foot)) return 0;
+        if (abs(l[0]) < w / 2 + 0.2 && abs(l[1]) < d / 2 + 0.2 && z < hoch) {
+          // it enters over the open side, or through a wall
+          if (l[1] < d / 2 - 0.5 && abs(l[0]) > w / 2 - 0.25) return 0;
+          break;
+        }
+      }
+      return f;
+    };
+    let best = null;
+    const front = P.az - 90;
+    for (const [i, k] of [1, 0.86, 1.12].entries())
+      for (const [j, el] of [26, 19, 13, 34].entries())
+        for (const [m, da] of [24, -24, 8, -8, 40, -40].entries()) {
+          const az = WPREIN.n360(front + da),
+            R = r * k,
+            s = sin(az * RAD),
+            c = cos(az * RAD),
+            o = WPREIN.welt(P, 0, d * 0.12),
+            tgt = [o[0] + c * seite * R, o[1] - s * seite * R, 0.6],
+            auge = [tgt[0] + s * cos(el * RAD) * R, tgt[1] + c * cos(el * RAD) * R, tgt[2] + sin(el * RAD) * R],
+            zu = 1 - Z.reduce((q, z) => q + frei(auge, z), 0) / Z.length,
+            wert = zu * 10 + i * 0.5 + j * 0.45 + m * 0.3;
+          if (!best || wert < best.wert - 1e-9) best = { az, el, r: R, zu, tgt, wert };
+        }
+    return best;
+  }
   // ---------------------------------------------------------------- the layouts ----------------------------------------------------------------
   // turn 0: the machine's front looks to the open side, 90: to +x (the left of the one who looks in), 270: to −x
   // how arm and magazine stand to the router, in its frame: near enough to reach both places under the hood (gg/gg_fertigung_arm.js looks for just this)
   const ZELLE = { arm: [-0.55, 1.055], magazin: [-1.75, 1.055] };
   const AUF = {
+    // stark: what the hall needs to bear the snow and the gusts of the place (rafters in cm, braces across), as the adviser's sums say (gbau/gb_last_hilf.js)
     halb: {
       w: 9.4,
       d: 5,
+      stark: { q: 1, s: [8, 18] },
       fraese: [-0.9, -1.62],
       L: [
         ['ws-kappsaege', 2.55, -1.92, 0, {}],
@@ -113,6 +196,7 @@ export const FPLATZ = (() => {
     zelle: {
       w: 11,
       d: 5.4,
+      stark: { q: 1, s: [8, 20] },
       fraese: [-0.35, -1.8],
       L: [
         ['ws-kappsaege', 3.35, -2.1, 0, {}],
@@ -130,6 +214,7 @@ export const FPLATZ = (() => {
     linie: {
       w: 12,
       d: 5.5,
+      stark: { q: 1, s: [8, 20] },
       fraese: [0.75, -1.85],
       L: [
         ['ws-kappsaege', 3.95, -2.15, 0, {}],
@@ -146,7 +231,13 @@ export const FPLATZ = (() => {
       ],
     },
     // the router alone, a roof of its own over it
-    fraese: { w: 3.6, d: 3.2, fraese: [-0.35, -0.6], L: [['fert-fraese', -0.35, -0.6, 0, {}]] },
+    fraese: {
+      w: 3.6,
+      d: 3.2,
+      stark: { q: 1 },
+      fraese: [-0.35, -0.6],
+      L: [['fert-fraese', -0.35, -0.6, 0, {}]],
+    },
   };
   const aufstellung = id => AUF[id] || null;
   function setze(id, P, { halle = null, da = [] } = {}) {
@@ -186,6 +277,6 @@ export const FPLATZ = (() => {
     }
     return P;
   }
-  return { ZELLE, finde, aufstellung, setze, weg, abstand, drin, AUF, REIHE, cos, sin, PI, abs };
+  return { ZELLE, finde, blick, aufstellung, setze, weg, abstand, drin, AUF, REIHE };
 })();
 if (typeof window !== 'undefined') window.FPLATZ = FPLATZ;

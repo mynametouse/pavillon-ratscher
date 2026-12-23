@@ -581,7 +581,8 @@ export const GGFRAESE = (() => {
         h = glatt((u - 0.7) / 1.4),
         r = max(0, u - 2.4) % 17,
         kipp = 0.42 - 1.62 * (glatt((r - 3.2) / 3.2) - glatt((r - 11) / 3.4));
-      p = [WAG.x, WAG.y + 0.16 * h, WAG.z + 0.3 * h];
+      // (before the control panel, near the eyes)
+      p = [WAG.x + 0.12 * h, WAG.y + 0.42 * h, WAG.z + 0.34 * h];
       k = kipp * h; // (the one who looks stands at −z: + turns the upper face to him, − lifts the front edge)
       gier = h * 0.3 * sin(max(0, u - 1.4) * 0.32);
     } else if (f > 0) {
@@ -652,8 +653,8 @@ export const GGFRAESE = (() => {
       K.fov = 40;
     } else if (art === 'schluss') {
       const b = N.o.position;
-      K.sz.set(b.x, b.y - 0.012, b.z);
-      ort(WAG.x - 0.16, WAG.y + 0.98, WAG.z + 0.72, K.sp);
+      K.sz.set(b.x - 0.03, b.y - 0.045, b.z); // (the numbers stand below it)
+      ort(WAG.x - 0.05, WAG.y + 1.03, WAG.z + 0.83, K.sp);
       K.fov = 40;
     } else if (art === 'traegt') {
       // the eyes of the one who carries it: they go with the board, near enough for both hands

@@ -20,7 +20,8 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - **Mit Magazin und Greifarm** (Stufe Zelle oder Linie eingerichtet) legt niemand mehr ein: Der Arm hebt den obersten Rohling vom Stapel, schwenkt, legt ein, wendet und stellt das fertige Brett ab.
 - **Das Brett entwerfen:** Größe, Holz, Muster, Saftrille (Radius, Abstand), Kanten, Schweizer Kante (Winkel, Höhe), Ecken. Das Brett hängt dabei im Bild und dreht sich zu dem, was man gerade ändert.
   Was hier steht, fräst die Fräse. **Rüstblatt** zum Drucken: Rohling, Maßbild, Werkzeugplätze, Ablauf mit Zeiten, Punkte vor dem Start.
-- **Einrichten:** stellt eine Stufe in einem Schritt in den Garten: Dach, Maschinen in der Reihenfolge des Holzes, Pfeile am Boden für seinen Weg. Eine andere Stufe ersetzt die vorige, „Rückgängig“ nimmt alles zurück.
+- **Einrichten:** stellt eine Stufe in einem Schritt in den Garten: eine Halle, die Schnee und Sturm am Ort trägt, die Maschinen in der Reihenfolge des Holzes, Pfeile am Boden für seinen Weg. Das Dach ist offen,
+  solange das Blatt offen ist, und der Blick kommt von dort, wo keine Baumkrone davorsteht. Eine andere Stufe ersetzt die vorige, „Rückgängig“ nimmt alles zurück.
 - **Acht neue Typen** in „Technik“ → Werkstatt: Tisch-CNC mit Werkzeugwechsler, Magazin, Greifarm auf Säule, Tauchbad, Trockenwagen, Laser (ein Brett oder vier), Leimstation (Zukunft), Prüfplatz mit
   Kamera (Zukunft). Jeder mit Kartenbild, Preis, Strom, freier Fläche und Aufbau in Schritten.
 
@@ -41,6 +42,9 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, Eilgang höchstens 3 m/min. **Alle anderen Minuten, Wartezeiten und Preise sind angenommen** (23.12.2026) und heißen im Blatt auch so. Die Websuche gab in
   dieser Nacht nur Titel ohne Text, damit ließ sich nichts belegen. Die Daten der Fräse (Arbeitsraum, Spindel, Vorschub, etwa 3.700 €) stammen aus dem Auftrag, Stand September 2026; Schrank, Haube und Spannzeug sind dazu angenommen.
 - Der Platz unter der Fräse, das Dach und die Maschinen kommen über `WPLATZ.setzeAlle` in einem Schritt. Hat der Katalog den Typ `werkschuppen` (natur-werkstatt), steht alles darunter, sonst auf einem gepflasterten Platz.
+- Der Platz: 3 m zur Grenze, 0,8 m zu Gebäuden, nichts auf Stämmen, junge Bäume, Pflanzlöcher und Bänke von heute werden gemieden. Die Sparren und Kopfbänder jeder Halle sind mit `GBLASTHILF` gerechnet und stehen
+  in `FPLATZ.AUF` (`stark`), ein Einheitentest hält sie fest. Das Dach öffnet `GGWERK` (natur-werkstatt), gefragt wird `GGFPLATZ.auf()`.
+- Solange das Blatt offen ist, baut es in den Pausen vor, was die gewählte Stufe braucht (eine Maschine alle halbe Sekunde). Das erste „Einrichten“ und das erste Zusehen gehen dann ohne Warten.
 - Der Arm arbeitet nur, wenn Arm und Magazin so zur Fräse stehen, wie „Einrichten“ sie setzt (30 cm Spiel). Sonst legen die eigenen Hände ein.
 
 ## Kosten

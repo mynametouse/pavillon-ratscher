@@ -6,9 +6,12 @@ import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { toast } from '../audio/audio.js';
 import { P } from '../game/walkable.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBBAU } from '../gbau/gb_bau.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { WPREIN } from '../werk/platz_rein.js';
 import { WPLATZ } from '../werk/platz.js';
+import { FPLATZ } from '../fert/fert_platz.js';
 import { GGFRAESE } from './gg_fertigung_fraese.js';
 import { GGFKETTE } from './gg_fertigung_kette.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
@@ -106,6 +109,23 @@ export const GGFERTIGUNG = (() => {
       if (q) q.focus({ preventScroll: true });
     }
   }
+  // What a stage needs is built in the pauses while one reads, a machine at a time: the first „Einrichten“ and the first look at the router then come at once.
+  const DA = new Set();
+  let wartet = 0;
+  function vorbau() {
+    clearTimeout(wartet);
+    const A = U.an && FPLATZ.aufstellung(K.Z.stufe === 'eigen' ? 'halb' : K.Z.stufe),
+      L = [['fert-fraese', 0, 0, 0, {}], ...((A && A.L) || [])],
+      q = U.an && L.find(e => /^fert-/.test(e[0]) && !DA.has(e[0] + JSON.stringify(e[4])));
+    if (!q) return;
+    const tu = () => {
+      if (!U.an) return;
+      DA.add(q[0] + JSON.stringify(q[4]));
+      if (GBKAT.typ(q[0])) GBBAU.build(q[0], GBKAT.opts(q[0], q[4]));
+      wartet = setTimeout(vorbau, 350);
+    };
+    wartet = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(tu, { timeout: 4000 }) : tu()), 500);
+  }
   function zeige(v = !U.an) {
     U.an = !!v;
     neu();
@@ -115,6 +135,7 @@ export const GGFERTIGUNG = (() => {
     GGFPLATZ.linie(U.an && !!GGFPLATZ.steht());
     GGFPLATZ.dach(U.an);
     if (!U.an) GGFBRETT.an(false);
+    vorbau();
     const R = rahmen();
     if (R && R.neu) R.neu();
   }

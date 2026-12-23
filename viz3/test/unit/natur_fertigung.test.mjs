@@ -14,6 +14,9 @@ import { WPREIN } from '../../src/werk/platz_rein.js';
 import fs from 'node:fs';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBLAST } from '../../src/gbau/gb_last.js';
+import { GBLASTHILF } from '../../src/gbau/gb_last_hilf.js';
+import '../../src/gbau/gb_innen.js'; // (loose furniture is a list, no parts of the building)
 const fraes = (B, bis) => {
   const F = FFELD.neu(B),
     P = FBAHN.programm(B);
@@ -326,4 +329,42 @@ test('any mixture of ways gives sound numbers: nothing negative, nothing endless
     );
     if (J.cnc) assert.ok(J.cnc.min > 2 && J.cnc.min < 60, tag + ' ' + J.cnc.min);
   }
+});
+
+test('every hall bears the snow and the gusts of the place, with the rafters and braces that are written down', () => {
+  for (const id of ['fraese', 'halb', 'zelle', 'linie']) {
+    const A = FPLATZ.aufstellung(id),
+      [h] = FPLATZ.setze(id, { x: 0, y: 0, az: 270 }, { halle: { typ: 'werkschuppen', o: { h: 2.6, zu: 'drei', licht: 'halb', boden: 'beton', stark: A.stark } } });
+    assert.equal(GBLASTHILF.befund(GBLAST.pruefe(GBBAU.build(h.typ, h.o))), '', id);
+    // … and without them it would not, or they would be paid for nothing
+    assert.notEqual(GBLASTHILF.befund(GBLAST.pruefe(GBBAU.build(h.typ, Object.assign({}, h.o, { stark: null })))), '', id);
+  }
+});
+
+test('the real garden: no young tree or planting hole under the roof, and a view into it that no crown stands before', () => {
+  const S = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site_echt.json', import.meta.url), 'utf8')),
+    KL = S.klein.map(k => k.P);
+  for (const nahe of [
+    [-1, -26],
+    [-2, -9],
+    [-8, -14],
+  ])
+    for (const id of ['halb', 'zelle', 'linie']) {
+      const A = FPLATZ.aufstellung(id),
+        P = FPLATZ.finde(S, { w: A.w, d: A.d, nahe, klein: KL });
+      assert.ok(P, id);
+      const K = WPREIN.viereck(P, [-A.w / 2, A.w / 2, -A.d / 2, A.d / 2]);
+      for (const k of KL) assert.ok(FPLATZ.abstand(K, k) > 0.29, `${id} ${nahe}`);
+      const b = FPLATZ.blick(S, P, { w: A.w, d: A.d, r: Math.max(9.5, A.w * 1.22), seite: 0.31 });
+      assert.ok(b.zu < 0.21, `${id} ${nahe}: ${b.zu} hidden`);
+      assert.ok(b.r > 8 && b.r < 18 && b.el >= 13 && b.el <= 34, id);
+    }
+  // a tree right before the open side: another angle, or beneath the crown
+  const P = { x: 0, y: 0, az: 270 },
+    frei = FPLATZ.blick({}, P, { w: 11, d: 5.4, r: 13 }),
+    a = (frei.az * Math.PI) / 180,
+    baum = [Math.sin(a) * 9, Math.cos(a) * 9, 3.4, 8],
+    um = FPLATZ.blick({ trees: [baum] }, P, { w: 11, d: 5.4, r: 13 });
+  assert.equal(frei.zu, 0);
+  assert.ok(um.zu < 0.15 && (um.az !== frei.az || um.el !== frei.el), JSON.stringify(um));
 });

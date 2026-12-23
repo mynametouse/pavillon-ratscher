@@ -449,7 +449,8 @@ export const GGWERK = (() => {
   function nach() {
     const s = GGr && GGr.on ? GGr.sel : null;
     WSTUECK.dach(VON_OBEN() && (imBau(s) || !!stueck(s)));
-    neuDach(VON_OBEN() && (neuBau(s) || !!key(s)));
+    // (v25-fertigung: a hall just set up is looked into from above while its sheet is open)
+    neuDach(VON_OBEN() && (neuBau(s) || !!key(s) || !!(window.GGFPLATZ && window.GGFPLATZ.auf())));
     zeichne();
   }
   (window.GGQ = window.GGQ || []).push(GG => {
