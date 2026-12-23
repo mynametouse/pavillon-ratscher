@@ -1,5 +1,7 @@
 # Gäste und Gartenfest (`feat/natur-gaeste`)
 
+> Seit V26 unter „Werkzeuge“: **Genießen: Gäste** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 22.12.2026, 23:32: „Gäste und Gartenfest – bis zwölf Leute kommen, nehmen deine Wege, sitzen, grillen. Du siehst, ob Platz und Wege reichen.“
 In der Nacht zum 23.12. dazu: „stimmungsvolle Effekte mit Gästen oder Lichter am Abend und lustige Interaktionen, aber auch realistische Simulationen bei
 typischen Partys wie Toilettenbedarfe, Essen mitbringen, kochen, grillen, Lagerfeuer, Musik, parken, anreisen, abreisen, übernachten“ und „wirkliche

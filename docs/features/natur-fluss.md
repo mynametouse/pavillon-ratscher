@@ -3,7 +3,33 @@
 Falko, 23.12.2026, 05:44: „Natürlich muss es immer noch flüssig laufen.“ Hier steht, was ein Bild und was der Start kosten, wie man es misst und was dagegen getan wurde. Alles hier soll man **nicht sehen** –
 bis auf eines: Ein Garten, der auf einen Klick kommt, entsteht jetzt vor den Augen, vom Haus nach außen.
 
-## Was neu ist
+## V26: Es bleibt nie stehen
+
+Falko, 23.12.2026, 12:49: „Schön glätten, zusammenführen, Ordnung reinbringen.“ Gemessen wird gegen V25b (038b0b80), auf demselben Rechner.
+
+- **Ein Klick auf einen fertigen Garten hält das Bild nicht mehr an.** Den Entwurf rechnet jetzt ein eigener Faden neben der Seite, und er baut auch die Dinge selbst (ein langer Weg oder ein eingerichtetes Baumhaus braucht bis zu
+  einer halben Sekunde, das Auspacken auf der Seite einige Millisekunden). Es ist **derselbe Garten**: Alle zehn sind Zeichen für Zeichen gleich, ob im Faden oder auf der Seite gerechnet (Lauf 51332247487, `natur_fluss:stehen`).
+  Ruht der Zeiger auf einer Karte, rechnet der Faden diesen Garten schon voraus. Dasselbe gilt für Stil-Gärten, „Noch eine“ und die Bilder im Regal „Ideen“.
+- **Man sieht ihn entstehen:** erst Boden und Wege, dann was gebaut wird, dann was wächst. Jede Stufe blendet weich über die vorige. Braucht ein Bild länger als 90 ms, bleibt es bei einer Überblendung.
+- **Weniger Zeichenaufrufe im fertigen Garten**, ohne dass etwas fehlt: Bäume, Hecken und Autos derselben Art kommen in einem Aufruf statt einem je Zelle; die Einrichtung geschlossener Häuser und des Wohnwagens bleibt von weit oben weg.
+- **Tisch-CNC 32.572 → 11.964 Dreiecke.** Rundungen, Fasen und Schrauben sind jetzt so fein, wie man sie aus Armlänge sieht. Keine Maschine der Fertigung hat mehr als 12.000.
+- **Ruhiger Ladebildschirm** (von `natur-laden`): ein Bild des Gartens, ein Balken, ein Satz. Das Protokoll steckt hinter einem Knopf. Auf dem Windows-Rechner kostet er nichts (unten).
+
+| Datei | Aufgabe |
+|---|---|
+| `lazy/entwurf.js` (neu) | der Faden: Entwurf, Standplätze, Bauten, Halme der Wiesen, die gemalten Blätter. Der angeklickte Garten geht vor; ein vorausgerechneter wird aufgegeben, sobald ein anderer gefragt ist |
+| `gbau/gb_entwurf.js` (neu) | `GBENTWURF`: die Seite dazu. `GBIDEEN.erzeugeLangsam` fragt zuerst hier; ohne Worker rechnet die Seite wie bisher. Zwei Minuten nach dem letzten Garten wird der Faden beendet |
+| `render/instanzen.js` (neu) | `INSTANZEN`: gleiche Form, gleiches Material, gleicher Zustand → ein Aufruf; die Zellen selbst bleiben, wie sie sind (aus mit `?noinstanzen`) |
+| `render/fern.js`, `render/fern_rein.js`, `core/assets.js` | von oben: Netze ganzer Räume gehen mit ihrem geschlossenen Haus, auch wenn es schräg zur Welt steht; Grenze 1,9 statt 1,5 Punkte Radius; nicht brennende Lampen zählen bei Tag wie jedes andere Ding |
+| `gbau/gb_3d.js`, `gg/gg_ideen.js` | `vorbau` holt die Bauten aus dem Faden und setzt Netze Teil für Teil zusammen; `steige` in drei Stufen |
+| `gbau/gb_buendel.js`, `gbau/gb_weg3d.js`, `garden/boden_echt.js`, `garden/boden_rein.js`, `bewuchs/bw_karte.js`, `gg/gg_bachrand.js`, `gbau/gb_haus_bunt.js`, `game/walkable.js` | was nach dem Hinstellen folgt, in kleinen Schritten |
+| `fert/fert_netz.js`, `fert/fert_mod_fraese.js` | Feinheit nach sichtbarer Größe |
+| `boot/laden_bild.js` (neu), `shell/css/laden.css` (neu), `boot/boot.js` | der Ladebildschirm |
+
+**Zwei Fallen, falls jemand am Faden weiterbaut:** Was ein Modul erst auf der Seite anmeldet, kennt der Faden nicht (die Pflanzen am Wegrand meldet `gb_weg3d.js` an; ohne sie blieben die Wege kahl – jetzt steht die Anmeldung auch in
+`lazy/entwurf.js`, und Unbekanntes baut die Seite). Und: Dinge am Bach und lose Dinge (`ding`) baut weiter die Seite, sie brauchen den Bach und das geladene Modell.
+
+## Was in V25 neu war
 
 - **Ein fertiger Garten hält die Seite nicht mehr an.** Bisher stand sie dabei bis zu 2,8 Sekunden. Jetzt werden Bauten, Beete, Bäume und gemalte Oberflächen vorab in Häppchen von 12 ms gebaut, danach erscheinen je Bild ein
   paar Dinge, vom Bungalow nach außen, dazu die Zeile „Der Garten entsteht … 12 von 56“. Am Ende steht derselbe Garten da wie vorher.
@@ -95,16 +121,9 @@ zweiseitige Flächen; 15 hatten denselben Text unter eigenem Schlüssel. Was jet
 
 ## Noch offen
 
-- **Fertiger Garten in V25b:** Beim ersten Klick auf einen Garten steht die Seite wieder zwei- bis dreimal gut 1,7 s (Lauf 51288307593; mit Software-Grafik steht er erst nach 83 s, vorher 14 s). Das Hinstellen ist es nicht (Schritte von
-  12 bis 52 ms), sondern das **Zeichnen des Gartens davor**: `erzeugeLangsam` in `gbau/gb_ideen.js` arbeitet in Scheiben, aber einzelne Scheiben sind zu groß. Im node-Nachbau nach Aufrufern zerlegt: `rueckzug`
-  (`gb_ideen_natur3.js`) baut für die Platzsuche ein ganzes, eingerichtetes Baumhaus (`gb_haus_baum.js`, `wohnlich`), `zugang` und `rueckgrat` (`gb_ideen_natur.js`) laufen am Stück, ebenso das Lesen der Sonne (`lies`, `sonne`).
-  Abhilfe: für die Platzsuche ohne Einrichtung bauen und zwischen den Teilen eine Atempause (`yield`). Es geschieht einmal je Garten und Besuch.
 - Rechenzeit der Seite je Bild in V25b neben V24: im Mittel +4 %, im fertigen Garten abends +37 % (12,3 → 16,8 ms).
 - **Nachmessen am echten Laptop**, mit eingeschaltetem Bildschirm und dem Fenster im Vordergrund. Die 49 s vom Morgen (V23c) entstanden bei dunklem Bildschirm. Für unsichtbare Seiten streckt Chrome jede kleine Wartezeit auf eine Sekunde; vermutlich war das ein großer Teil davon.
 - Vor dem ersten Shader liegt jetzt der größere Teil des Starts: das Laden und Bauen der 836 Module (auf dem Windows-Rechner beim zweiten Besuch 16 von 31 s). Am teuersten: Bäume, Bungalow, Atelier, Gewächshaus, Fahrzeuge.
-- Beim Vorbauen eines fertigen Gartens bleiben einzelne Stücke über 50 ms: das Bild der Wiesenblumen und des Grüns (einmal je Besuch gemalt), der lange Mulchweg (jeder Span wird gesetzt, einmal für 3D und einmal für den Plan),
-  das Baumhaus.
-- Planer 506 und fertiger Garten im Planer rund 640 Aufrufe, das Budget sind 450. Was bleibt: 98 Netze der festen Häuser mit 76 Materialien, 60 Baumgruppen, 40 ferne Bäume.
 - Den Planer öffnen kostet einmal 0,2 bis 0,4 s am Stück (Umbauten, Schatten am Boden, Maßlinien, Leiste).
 
 ## Am Laptop messen
@@ -118,12 +137,13 @@ Zeichnen, Zeit der Grafikkarte (wo der Browser sie nennt), Zeichenaufrufe, Dreie
 
 - `viz3/test/natur_fluss.py` benutzt dieselbe Messdatei auf GitHub. Dort zeichnet der Prozessor, darum zählen Aufrufe, Dreiecke, Rechenzeit der Seite und lange Stücke. `:zahlen` (Budget), `:vergleich` (neben den Ständen aus
   `viz3/extra/natur-fluss/basis.txt`), `:bilder` (fünf Ansichten, zwei Stufen, neben dem Stand davor), `:programme` (Programme nebenher; der Testbrowser kann das nicht, der Test spielt es nach), `:entsteht` (der Garten vom Haus nach
-  außen, drei Bilder unterwegs, am Ende derselbe wie in einem Zug), `:verdeckt` (Start in einem Tab, den niemand sieht), `:profil`, `:wer`, `:laptop`.
+  außen, drei Bilder unterwegs, am Ende derselbe wie in einem Zug; dann der nächste in drei Stufen), `:stehen` (vom Klick bis der Garten steht: jedes Rechenstück über 60 ms mit seinen Verursachern; alle zehn Gärten und ihre Dinge im
+  Faden und auf der Seite gerechnet), `:verdeckt` (Start in einem Tab, den niemand sieht), `:profil`, `:wer`, `:laptop`.
 - `viz3/test/natur_direct3d.py` läuft nur unter Windows, siehe `natur-fluss-direct3d.md`.
 
 ## Für den Lead
 
-- Schalter, falls etwas auffällt: `?noprogramme` (alle Programme vor dem ersten Bild, wie früher), `?noladetakt`, `?nowerte`, `?nobuendelplan`.
+- Schalter, falls etwas auffällt: `?noprogramme` (alle Programme vor dem ersten Bild, wie früher), `?noladetakt`, `?nowerte`, `?nobuendelplan`, `?noinstanzen` (V26), `?nobuendelfern`.
 - Fremde Dateien mit kleinen Eingriffen (Marke `v25-fluss`): `bewuchs/bw_halm.js`, `bewuchs/bw_blume.js`, `bewuchs/bw_ferne.js`, `core/head.js`, `core/assets.js`, `core/detail.js`, `core/matrizen.js`, `foto/schatten_glsl.js`, `garden/baum_licht.js`, `garden/grass.js`, `gbau/gb_3d.js`,
   `gbau/gb_buendel.js`, `gbau/gb_modus.js`, `gbau/gb_staude.js`, `gg/gg_dinge.js`, `gg/gg_fertig.js`, `gg/gg_ideen.js`, `gg/gg_rahmen.js`, `gplan/gplan_3d.js`, `render/farb_buendel.js`, `render/render.js`, `render/werte.js`,
   `render/zmerge.js`, `boot/boot.js`, `boot/laden_shader.js`, `build.py`.

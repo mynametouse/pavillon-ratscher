@@ -1,5 +1,7 @@
 # Vom Beet auf den Teller, dazu der Blühkalender (Zweig `feat/natur-ernte`, 23.12.2026)
 
+> Seit V26 unter „Werkzeuge“: **Gartenjahr: Blüte** und **Gartenjahr: Ernte** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 23.12.2026, 0:06, angekreuzt: „Vom Beet auf den Teller – Kräuter und Gemüse ernten, trocknen, einkochen, am Feuer kochen“ und „Blühkalender – was wann
 blüht, wo Lücken sind, welche Pflanze sie füllt“.
 

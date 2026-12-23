@@ -512,14 +512,107 @@ export const GGFAM = (() => {
   // what stands small on the card (an apple has sorts)
   const arten = (n, f) =>
     n + (f && f.platz.startsWith('pflanzen/') ? (n === 1 ? ' Sorte' : ' Sorten') : n === 1 ? ' Art' : ' Arten');
-  // a long name may break where it is put together (the pictures of the strip are 70 px wide): „Kastanien-staketen“
-  const FUGE =
-    /(?<=[A-Za-zäöüÄÖÜß]{4})(?=(?:zaun|laube|schutz|staketen|laterne|leuchte|lampe|kette|kübel|kasten|ampel|stuhl|sessel|bank|hocker|tisch|liege|matte|regal|teppich|kissen|decke|kerze|licht|ständer|haus|hütte|tränke|stein|stufe|brücke|ofen|grill|schale|korb|feuer|tonne|tank|platz|pflaster|garten|beet|weg|hecke|mauer|teich|wiese|hügel|treppe|baum|strauß|bild|rose|schrank|bett|veranda|dach|draht|leisten|schaukel|wagen|pumpe|dusche|sauna|maschine|säge|kiste|topf|vase|figur|speicher|modul)[a-zäöüß]*)/g;
-  const weich = name =>
-    String(name)
-      .split(' ')
-      .map(w => (w.length > 8 ? w.replace(FUGE, '\u00ad') : w))
-      .join(' ');
-  return { FAMILIEN, ALT, weich, familie: id => NACH.get(id) || null, von, alt, key, lies, karten, karte, arten };
+  // what stands under the picture of a variant and on the second line of its card: what makes it different, without the word of the card. The full name stays in
+  // the search, the lists and the heading of the properties. „key=name“, one line per family; one that is missing has its own name
+  const KURZ = new Map(
+    [
+      'weg-frei:kies=Kies|weg-frei:kies-stein=Kies und Steine|weg-frei:splitt=Splitt, Stahl|weg-frei:mulch=Rindenmulch|weg-frei:platten=Naturstein|weg-frei:tritt=Trittsteine|weg-frei:bohlen=Bohlen|weg-frei:gras=Gemäht|weg-frei:hirnholz=Baumscheiben|weg-frei:holzpflaster=Holzpflaster',
+      'platz-frei:platten=Naturstein|platz-frei:kies=Kies|platz-frei:splitt=Splitt|platz-frei:holz=Holz im Bogen|holzdeck=Holz, eckig|hirnplatz=Hirnholz',
+      'rasen-frei:kraeuter=Mit Blumen|rasen-frei:stahl=Mit Stahlkante',
+      'wiese-frei:bunt=Bunt|wiese-frei:margerite=Margeriten|wiese-frei:mohn=Mohn|wiese-frei:hoch=Hohes Gras',
+      'beet-frei:stauden=Stauden|beet-frei:rosen=Rosen|beet-frei:bauern=Bauerngarten|beet-frei:falter=Für Falter|beet-frei:praerie=Prärie|beet-frei:graeser=Gräser|beet-frei:weiss=Weiße Blüten|beet-frei:schatten=Schatten|beet-frei:kraeuter=Kräuter|beet-frei:steingarten=Steingarten|beet-frei:gemuese=Gemüse',
+      'kompost=Zwei Kammern|pf-trommel=Trommel',
+      'teich-frei:natur=Naturnah|teich-frei:kies=Mit Kiesufer|teich-frei:wild=Wild|zinkwannenteich=Zinkwanne',
+      'staustufe=Feldsteine|ufer-stufe=Kleiner Bogen',
+      'ufer-bruecke=Bohlenbrücke|ufer-tritte=Trittsteine|holzsteg=Holzsteg',
+      'ufer-kraeuter=Kräuterstufen|ufer-steingarten=Steingarten|ufer-wild=Wilde Kräuter|ufer-wurzel=Wurzelstock',
+      'hecke-frei:schnitt=Geschnitten|hecke-frei:wild=Blühend|hecke-frei:wolke=Wolken|hecke-frei:buchs=Buchs|hecke-frei:lavendel=Lavendel|hecke-frei:benjes=Aus Reisig',
+      'zaun-frei:kastanie=Kastanie|zaun-frei:zaun=Staketen|zaun-frei:lattenzaun=Latten|zaun-frei:jaegerzaun=Jägerzaun|zaun-frei:weidenzaun=Weide|zaun-frei:haselzaun=Hasel|zaun-frei:koppelzaun=Koppel|zaun-frei:spaltzaun=Spaltholz|zaun-frei:astzaun=Äste|zaun-frei:rosen=Kletterrosen|zaun-frei:sichtschutz=Leisten|zaun-frei:maschendraht=Maschendraht|stabmatte=Stabmatten',
+      'gartentor=Für Leute|einfahrtstor=Für das Auto',
+      'mauer-frei:trocken=Trocken gesetzt|mauer-frei:sitz=Zum Sitzen|mauer-frei:kalk=Weinberg|mauer-frei:hang=Mit Hangbeet|mauer-frei:friesen=Friesenwall|mauer-frei:efeu=Alt, mit Efeu',
+      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',
+      'laube=Ohne Veranda|laube-veranda=Mit Veranda',
+      'sauna=Saunahaus|sauna-veranda=Mit Veranda|fass-sauna=Fass',
+      'dusche=Mit Holzrost|vs-dusche=Solarsäule',
+      'gartenbank=Lärche|sz-gartenbank=Alt und grau|bank=Holz|steinbank=Stein|stammbank=Auf Klötzen|halbstammbank=Halber Stamm|baumbank=Um den Baum|truhenbank=Truhe',
+      'holzstuhl=Holz|gartenstuhl=Kunststoff|bauernstuhl=Bauernstuhl|schaukelstuhl=Schaukelstuhl',
+      'lehnsessel=Holz, breit|sessel=Gepolstert|fellsessel=Mit Schaffell',
+      'sofa-klein=Klein|strohsofa=Strohballen',
+      'hocker=Holz|klapphocker=Klappbar|schemel=Schemel|dreibein=Melkschemel|fussbank=Fußbank|sitzkloetze=Drei Klötze|drechselhocker=Gedrechselt|skulptursitz=Aus dem Stamm',
+      'haengematte=Im Gestell|haengesessel=Hängesessel|haengetuch=Sitz aus Tuch',
+      'sonnenliege=Holz, Polster|liegestuhl=Liegestuhl',
+      'saunabank=Zwei Stufen|saunabank-kurz=1,50 m',
+      'gartengarnitur=Zwei Stühle|sitzplatz=Sitzplatz|picknicktisch=Picknicktisch|tafel=Tafel für sechs',
+      'tisch-holz=Holz|tisch-rund=Rund|stirntisch=Hirnholz|baumtisch=Baumtisch|bocktisch=Auf Böcken',
+      'beistelltisch=Klein|baumscheibe=Baumscheibe|sz-klotz=Holzklotz|tisch-niedrig=Niedrig|nachttisch=Nachttisch|blumenhocker=Für Blumen|saunahocker=Für die Sauna',
+      'pflanztisch=Zum Pflanzen|schreibtisch=Zum Schreiben|wandklapptisch=Klappbar',
+      'lichterkette-frei:birnen=Birnen|lichterkette-frei:punkte=Feine Punkte|lichterkette-frei:lampions=Lampions|lichterkette-frei:laternen=Laternen|lichterkette-frei:baum=Im Baum|lichterkette-frei:laub=Mit Rosen|lichterkette-pfosten=An Pfosten|lichterkette=Zwei Bögen',
+      'laterne=Holz|sturmlaterne=Sturmlaterne|laternen-gruppe=Drei Stück|laterne-haken=Am Haken|wandlaterne=An der Wand|petroleumlampe=Petroleum|sz-rotlicht=Rotes Licht',
+      'wegleuchten=Drei Stück|leuchtkugeln=Kugeln|leuchtgraeser=Gräser|bodenstrahler=Strahler|fackeln=Fackeln|lichterbogen=Weidenbogen|stammlampe=Aus dem Stamm',
+      'glaeser-licht=Einmachgläser|kerze=Im Leuchter|windlichter=Drei im Glas|kerzenkranz=Kranz|lichterglas=Lichterglas|wasserschale=Schwimmend',
+      'papierlampe=Papier|korblampe=Korb|glaslampe=Glas|wandlampe=Mit Gelenkarm|wandleuchte=An der Wand|werkstattlampe=Werkstatt|saunalampe=Sauna',
+      'feuerstelle=Steinring|feuerschale=Schale|feuerkorb=Korb|lagerfeuer=Lagerfeuer|schwedenfeuer=Schwedenfeuer|kesselfeuer=Mit Kessel',
+      'grill=Klinker|d/grill=Kugelgrill|steingrill=Naturstein',
+      'hirnkueche=Gerade|hirnkueche-ecke=Über Eck|hirnkueche-bogen=Im Bogen|kuechenmodul=Ein Modul',
+      'geschirrreihe=Schalen, Tassen|becher=Zwei Becher',
+      'kuechenzeile=Kleine Küche|waschtisch=Waschtisch',
+      'sz-fruehstueck=Frühstück|sz-wein=Wein|picknick=Picknick|teetablett=Tee|brotbrett=Brot|apfelschale=Äpfel',
+      'bett-einzel=Einzelbett|bett-doppel=Doppelbett|etagenbett=Etagenbett|tagesbett-kissen=Mit Kissen|tagesbett=Tagesbett|schlafmatte=Matratze',
+      'kissen-decke=Mit Decke|kissen=Zwei Stück|sz-kissen=Salbeigrün|sz-kissen-rost=Rostrot|sz-kissen-leinen=Leinen|bodenkissen=Für den Boden|sitzpuff=Gestrickt',
+      'sz-wolldecke=Gefaltet|deckenstapel=Stapel|sz-wiesendecke=Im Gras',
+      'teppich=Flicken|kelim=Gewebt|rundteppich=Rund|rundteppich-klein=Rund, klein|schaffell=Fell am Boden|sz-schaffell=Auf den Stuhl',
+      'vorhang-leinen=Leinen|vorhang=Kariert|vorhang-kurz=Leinen, kurz',
+      'handtuch=Hakenleiste|badetuecher=Badetücher|bademantel=Bademantel',
+      'bild-wald=Waldrand|bild-see=Bergsee|bild-winter=Dorf im Schnee|bilder-klein=Fünf kleine|bild=Im Holzrahmen',
+      'strauss-wiese=Wiese, Kanne|strauss-rosen=Rosen|strauss-dahlien=Dahlien|sonnenblumen-eimer=Sonnenblumen|krug=Tulpen|wiesenstrauss=Wiese, Krug|vase=Vase',
+      'tuerkranz=Mit Rosen|trockenkranz=Getrocknet',
+      'lichterkette-frei:wimpel=Selbst gespannt|sz-wimpelkette=An Pfosten|wimpelkette=Zwei Meter',
+      'sz-gitarre=Für draußen|gitarre=Dunkler Hals',
+      'sz-buch=Mit Brille|lesezeug=Aufgeschlagen|buecher=Alte Bände|buecherreihe=Mit Topf',
+      'plattenspieler=Plattenspieler|klimamesser=Thermometer',
+      'staffelei=Staffelei|leinwaende=Leinwände|farbeimer=Farben, Pinsel',
+      'rosenbogen-alt=Voller Rosen|rosenbogen=Über dem Weg',
+      'zitrone=Zitrone|olive=Olive|lorbeer=Lorbeer|feige=Feige|fasshortensie=Hortensie|blumenkarre=Holzkarre|stiefelblumen=Gummistiefel',
+      'fensterblatt=Groß|topfpflanze=Im Topf|haengepflanze=Hängend|kakteen=Kakteen',
+      'blumenkasten=Lärchenkasten|geranien=Tonkasten|blumenampel=Ampel am Haken|wandampel=Ampel am Haus',
+      'pflanzkasten=Alte Bretter|pflanzkasten-hoch=Auf Beinen|hohlstamm=Hohler Stamm',
+      'kraeuter=Töpfe|kraeuterkisten=Kistentreppe|sz-kraeuterspirale=Spirale|fensterkraeuter=Am Fenster|kraeuterleiste=Zum Trocknen|sz-kraeuterkorb=Erntekorb',
+      'tomatendach=Tomatendach|tomate=Tomate',
+      'terrakotta-gruppe=Viele Größen|tontopf=Einer|topfstapel=Gestapelt',
+      'anzuchtschalen=Keimlinge|saatkasten=Saatgut',
+      'insektenhaus=Schindeldach|insektenhotel=Selbst bauen',
+      'steinhaufen=Steinhaufen',
+      'sz-bienenstock=Drei Zargen|sz-bienenstock-ocker=Ocker|sz-bienenstock-blau=Zwei Zargen|sz-smoker=Smoker',
+      'schaukel=Zwei Sitze|riesenschaukel=Riesig|schwebebank=Bank am Balken',
+      'sandkasten=Kasten|sz-sandspielzeug=Spielzeug',
+      'sz-tipi=Für Kinder|kinderzelt=Spielzelt',
+      'bauklotz=Bauklötze|brettspiel=Mühle',
+      'regal-klein=Klein|buecherregal=Bücher|regal-faecher=Mit Fächern|regal-vorrat=Vorräte|kistenregal=Obstkisten|regal-stahl=Stahl und Holz|wandregal-buecher=An der Wand|wandregal-kueche=Küchenbord',
+      'saunakuebel=Saunakübel',
+      'sz-hackklotz=Mit Axt|hackklotz=Auf Beinen',
+      'leiter=Zum Anlegen|stehleiter=Zum Aufstellen',
+      'schlauch=Schlauch',
+      'werkzeugkasten=Kasten|werkzeugkiste=Kiste|werkzeugwand=Wand|schraubenglaeser=Schrauben',
+      'vs-modul=Fest|vs-falt=Faltbar',
+      'vs-brunnen=Mit Pumpe|schwengelpumpe=Mit Schwengel',
+      'vs-regentank=Am Fallrohr|wassertank=Auf Podest|vs-erdtank=In der Erde|vs-wassertank=Im Haus',
+      'vs-filter=An der Wand|vs-tischfilter=Auf dem Tisch',
+      'vs-tropf=Tropfrohr|vs-regner=Regner|pf-mikro=Sprüher',
+      'vs-ofen=Kaminofen|vs-ofenbank=Mit Bank|vs-herd=Holzherd|vs-wasserofen=Wassertasche|holzofen=Klein und rund|kaminofen=Sichtfenster|saunaofen=Saunaofen',
+      'vs-holzhausen=Holzhausen|holzkiste=Kiste',
+      'ws-tischkreissaege=Tischsäge|ws-formatsaege=Formatsäge|ws-kappsaege=Kappsäge|ws-blockbandsaege=Für Stämme',
+      'ws-trommelschleifer=Trommel|ws-breitband=Breitband|ws-kantenschleifer=Kanten',
+      'ws-absaugung=Gerät|ws-rohr=Rohr',
+      'ws-leimtisch=Mit Zwingen|ws-presse=Presse|fert-leimstation=Warme Presse',
+      'ws-kragarm=Kragarme|ws-trockenregal=Zum Trocknen|ws-plattenwagen=Plattenwagen|fert-wagen=Trockenwagen|fert-magazin=Magazin',
+      'ws-hobelbank=Hobelbank|sz-hobelbank=Mit Werkzeug|werkbank=In Gebrauch',
+    ]
+      .join('|')
+      .split('|')
+      .map(q => q.split('='))
+  );
+  // (a sort of fruit: the name of the sort)
+  const kurz = (k, name, sorte) => KURZ.get(k) || sorte || name;
+  return { FAMILIEN, ALT, KURZ, kurz, familie: id => NACH.get(id) || null, von, alt, key, lies, karten, karte, arten };
 })();
 if (typeof window !== 'undefined') window.GGFAM = GGFAM;

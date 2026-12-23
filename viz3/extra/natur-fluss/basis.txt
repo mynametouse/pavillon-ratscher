@@ -1,3 +1,2 @@
-# natur_fluss:vergleich builds and measures these beside this state, natur_fluss:bilder draws the last one's pictures: name commit
-# (V22h ba8cd5aa36d06a8d229d23dd3c7ae9c3dd92ba16 and V23b f55192385acb5d1e470ef31bbf9d29c766dc2dd1 were measured on 23.12., docs/features/natur-fluss.md)
-V24 b45fbbe461339cec05b7dae10eba906333132425
+# the state live before V26 (V25b, 23.12., 10:58)
+V25b 038b0b805376e5694a6dd90d117af3d33b893b94

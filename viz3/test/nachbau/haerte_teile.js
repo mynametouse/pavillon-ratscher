@@ -971,6 +971,39 @@
       zeile('Gute Aufstellung und Rückgängig: ' + H.funde.length + ' Funde');
       H.pruefe('Gute Aufstellung');
     }
+    // ---- a ready garden on its way: „Rückgängig“ stops it and takes nothing else back, and the next card can be clicked at once
+    await H.neuAnfang();
+    {
+      const K = await H.regale('gaerten'),
+        karte = async i => {
+          const c = await H.karteVon(K[i]);
+          H.tu('Garten ' + K[i].name);
+          c.click();
+        };
+      GBAU.add('gartenbank', O[0][0], O[0][1], {});
+      await H.ruhe(2);
+      const v = H.stand();
+      for (const i of [0, 1]) {
+        await karte(i);
+        await H.warte(i ? 400 : 20);
+        const da = H.stand() !== v; // (a fast machine: it stands already, and goes as one step)
+        GG.verlauf.zurueck();
+        await H.warte(2500);
+        gleich(v, H.stand(), `${K[i].name}, ${da ? 'dann' : 'mittendrin'} Rückgängig: der Plan ist ein anderer`);
+      }
+      await karte(2);
+      await H.warte(200);
+      GG.verlauf.zurueck();
+      await karte(3);
+      if (!(await bis(() => H.stand() !== v, 60000)))
+        H.fund('Angehalten, und der nächste Garten kommt nicht', K[3].name);
+      await H.gartenDa(v);
+      GG.verlauf.zurueck();
+      await H.ruhe(3);
+      gleich(v, H.stand(), 'Fertiger Garten, dann Rückgängig: der Plan ist ein anderer');
+      zeile('Fertiger Garten und Rückgängig: ' + H.funde.length + ' Funde');
+      H.pruefe('Fertiger Garten');
+    }
     // ---- herbs are cut from the herb bed, and grow again
     await H.neuAnfang();
     if (window.GGERNTE) {
@@ -1208,6 +1241,50 @@
     }
     if (H.stand() !== anfang) H.fund('am Ende ist der Plan ein anderer', wer, H.erst(anfang, H.stand()));
   }
+  // v26-haerte: one change in a large plan (V25b's, 403 things) builds what has changed, not everything anew: stores for 200 and 300 built things were
+  // emptied in the middle of every round by a plan with more of them, and each click then took seconds. Counted, not timed: the same on every machine
+  TEILE.gross = async ({ zeile }) => {
+    const alt = GBBAU.build,
+      wer = new Map();
+    let n = 0;
+    GBBAU.build = (...a) => {
+      n++;
+      wer.set(a[0], (wer.get(a[0]) || 0) + 1);
+      return alt(...a);
+    };
+    for (const typ of ['gartenbank', 'hochbeet', 'laube', 'vs-modul', 'weg-frei']) {
+      const it = GBAU.state.items.find(e => e.typ === typ);
+      if (!it) continue;
+      for (const runde of [1, 2]) {
+        n = 0;
+        wer.clear();
+        const v = H.stand(),
+          t = performance.now();
+        GG.waehle('bau', it.id);
+        await H.ruhe(2);
+        GBAU.setze(it.id, { x: it.x + 0.4, y: it.y + 0.2 });
+        for (let i = 0; i < 2; i++) {
+          await H.ruhe(2);
+          await H.warte(250);
+        }
+        const schieben = Math.round(performance.now() - t);
+        GG.verlauf.zurueck();
+        for (let i = 0; i < 2; i++) {
+          await H.ruhe(2);
+          await H.warte(250);
+        }
+        zeile(
+          `großer Plan (${GBAU.state.items.length} Dinge), ${typ} ${it.id} gewählt und geschoben, Runde ${runde}: ${n} Bauten neu, ${schieben} ms, zurück ${Math.round(performance.now() - t - schieben)} ms`
+        );
+        if (runde === 2 && n > 40)
+          H.fund('Ein Klick baut den ganzen Plan neu', typ, n + ' Bauten: ' + JSON.stringify([...wer].slice(0, 12)));
+        if (H.stand() !== v)
+          H.fund('Rückgängig gibt etwas anderes zurück', 'großer Plan, ' + typ, H.erst(v, H.stand()));
+      }
+    }
+    GBBAU.build = alt;
+    H.pruefe('großer Plan');
+  };
   TEILE.alt = async ({ wahl, zeile }) => {
     const P = JSON.parse(wahl),
       I = GBAU.state.items,

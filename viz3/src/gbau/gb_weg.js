@@ -116,18 +116,29 @@ export const GBWEG = (() => {
       [5, 541, 3],
     ].forEach(([m0, k, oktaven], c) => {
       const W = new Float32Array(n * n);
-      for (let o = 0, g = 1, m = m0; o < oktaven; o++, g *= 0.52, m *= 2)
-        for (let j = 0; j < n; j++)
+      for (let o = 0, g = 1, m = m0; o < oktaven; o++, g *= 0.52, m *= 2) {
+        // (v26-fluss: each value of the lattice once, each column's place once – the picture was painted in the first frame with a path, and held it up)
+        const Z = new Float64Array(m * m),
+          A = new Uint8Array(n),
+          FU = new Float64Array(n);
+        for (let i = 0; i < m * m; i++) Z[i] = rnd(i, k + o);
+        for (let i = 0; i < n; i++) {
+          const u = (i / n) * m;
+          A[i] = Math.floor(u);
+          FU[i] = glatt(0, 1, u - A[i]);
+        }
+        for (let j = 0; j < n; j++) {
+          const b0 = (A[j] % m) * m,
+            b1 = ((A[j] + 1) % m) * m,
+            fv = FU[j];
           for (let i = 0; i < n; i++) {
-            const u = (i / n) * m,
-              v = (j / n) * m,
-              a = Math.floor(u),
-              b = Math.floor(v),
-              fu = glatt(0, 1, u - a),
-              fv = glatt(0, 1, v - b),
-              z = (p, q) => rnd((p % m) + (q % m) * m, k + o);
-            W[j * n + i] += g * mix(mix(z(a, b), z(a + 1, b), fu), mix(z(a, b + 1), z(a + 1, b + 1), fu), fv);
+            const a0 = A[i] % m,
+              a1 = (A[i] + 1) % m,
+              fu = FU[i];
+            W[j * n + i] += g * mix(mix(Z[a0 + b0], Z[a1 + b0], fu), mix(Z[a0 + b1], Z[a1 + b1], fu), fv);
           }
+        }
+      }
       let lo = 1e9,
         hi = -1e9;
       for (const w of W) {

@@ -1,5 +1,7 @@
 # Sonnenkarte – Sonnenstunden je Stelle (feat/garten-sonne, Stufe E)
 
+> Seit V26 unter „Werkzeuge“: **Sonne und Platz: Sonne** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 3.12.2026 (Konzept „Garten gestalten“, „alle Vorschläge“): „**Sonnenkarte:** Sonnenstunden je Stelle für Juni, März,
 Dezember, mit den geplanten Bauten und den Bäumen in 10 und 20 Jahren“ und „Jahreszeit und Abendlicht mit einem Klick“. Nutzen im
 echten Garten: Wo bekommt das Gemüsebeet im Juni 6 Stunden Sonne, wo ist die Terrasse abends noch sonnig, was beschattet die geplante

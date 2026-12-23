@@ -111,7 +111,7 @@ export const GGERNTE = (() => {
       g.key = vor(it) + g.art + ':' + g.n[0];
       for (const n of g.n) q.von.set(n, g);
     }
-    if (GR.size > 80) GR.clear();
+    if (GR.size > 400) GR.clear(); // (v26-haerte: more beds than a plan holds)
     GR.set(it.id, q);
     return q;
   }

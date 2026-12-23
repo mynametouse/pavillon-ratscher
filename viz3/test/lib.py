@@ -105,7 +105,8 @@ def karte(pg, name):
 def art(pg, familie, name, timeout=60000):
     """… a variant with two real clicks: „13 Arten“ on the kind's card (its group is open), then its picture in the strip."""
     pg.click(f'#ggbib .gg-grid:not([hidden]) .gg-card:has(b:text-is("{familie}")) [data-arten]', timeout=timeout)
-    pg.click(f'#ggbib .gg-arten .gg-art:has(b:text-is("{name}"))', timeout=timeout)
+    # (under the picture stands only what makes it different; its full name is the label)
+    pg.click(f'#ggbib .gg-arten .gg-art[aria-label="{name}"]', timeout=timeout)
 
 def settle_light(pg, tries=80):
     """After changing the clock or the light mode: wait until the day/night textures (sky, image light, baked GI mix) are there."""

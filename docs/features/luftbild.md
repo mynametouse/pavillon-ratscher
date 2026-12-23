@@ -1,5 +1,7 @@
 # Luftbild im Plan: Häuser, Zäune und Grenze danach richtigstellen (V22f, V22g)
 
+> Seit V26 unter „Werkzeuge“: **Vergleichen: Luftbild** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 22.12.2026, 20:39: „Bzgl. Karten und Gebäudeanordnung Vergleich mit Karten und Satelliten Daten bzw. ermögliche leichtes korrigieren später im Planer.“
 21:24: „Ich brauche eine Möglichkeit Gebäude zu verschieben und auch Zäune. Die Grundstückgrenze selbst allerdings auch um sie genau zu korrigieren.“
 Und um 18:54: der Pavillon „ist nur eine Zukunftsvision und soll in der Standardvariante bei Start nicht stehen, sondern die Garage, wie sie bisher steht“.

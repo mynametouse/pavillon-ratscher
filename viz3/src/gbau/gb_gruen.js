@@ -78,8 +78,10 @@ export const GBGRUEN = (() => {
       streu: [448, 384, 64, 128], // dry leaves, crumbs (what lies on a bed)
     };
   let ATLAS = null;
-  function atlas() {
+  // (da: painted already, beside the page – v26-fluss, gbau/gb_entwurf.js)
+  function atlas(da) {
     if (ATLAS) return ATLAS;
+    if (da) return (ATLAS = da);
     const A = new Float32Array(N * N * 4);
     for (let i = 0; i < N * N; i++) A[i * 4] = A[i * 4 + 1] = A[i * 4 + 2] = 0.82;
     let O = null; // the cell being drawn
