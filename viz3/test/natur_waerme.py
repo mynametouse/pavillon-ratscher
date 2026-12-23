@@ -27,6 +27,26 @@ with lib.browser() as b:
         for _ in range(3):
             E("new Promise(r => requestAnimationFrame(() => r()))")
 
+    PROG = {'n': 0}
+
+    def ruhe():
+        """until the garden round it has loaded what it still loads: the number of shader programs rests"""
+        alt, k = -1, 0
+        for _ in range(60):
+            steps(3); time.sleep(.15)
+            n = E('GAME.R.info.programs.length')
+            k = k + 1 if n == alt else 0
+            alt = n
+            if k >= 4:
+                break
+        return alt
+
+    def klick(js):
+        """one of our own clicks: how many shader programs come with it"""
+        n = ruhe()
+        E(js); steps(6); time.sleep(.3); steps(2)
+        PROG['n'] += E('GAME.R.info.programs.length') - n
+
     try:
         E("KERN.scenario('gartenbau').run()")
         steps(10)
@@ -44,7 +64,6 @@ with lib.browser() as b:
         # (a free place on the meadow, given as it was drawn)
         a = E("(p => GBAU.add('blockhaus', p[0], p[1], { az: LAGE.az(270), genau: true, o: { w: 4.6, d: 3.4 } }))(LAGE.nach(8, -29))")
         steps(4)
-        p0 = E('GAME.R.info.programs.length')
         t0 = ''
         for _ in range(60):
             zeige('bau', a)
@@ -55,13 +74,13 @@ with lib.browser() as b:
         if not t0:
             print('   state:', E("JSON.stringify({ on: !!(window.GG && GG.on), act: window.GBAU && GBAU.active, eig: !!document.getElementById('ggeig'), n: GBAU.state.items.length, sel: GG.sel || null })"))
         ck('the house shows its section „Wärme“ with where the heat goes and a stove to set in', 'Wo die Wärme hingeht' in t0 and 'Ofen hineinstellen' in t0, t0[:200])
-        E("document.querySelector('[data-wa=ofen]').click()"); steps(4); time.sleep(.4); steps(2)
+        klick("document.querySelector('[data-wa=ofen]').click()")
         st = J("(() => { const o = GBAU.state.items.find(i => i.typ === 'vs-ofen'), h = GBAU.state.items[0]; return { o: o && o.o, id: o && o.id, first: GBAU.built(h).facts.first, warn: GBAU.warnings.filter(w => /^ueber/.test(w.k)).length, drin: o && Math.hypot(o.x - h.x, o.y - h.y) }; })()")
         ck('one click: the stove stands inside on the floor, its chimney ends 40 cm over the ridge, the adviser has nothing against the place',
            st['o'] and abs(st['o']['zb'] - 0.25) < 0.02 and 0.2 < st['o']['zk'] - st['first'] < 0.6 and st['warn'] == 0 and st['drin'] < 2.2, json.dumps(st))
         v0 = E(f"VSWHAUS.verlust(GGWAERME.lage({{ art: 'bau', id: {a} }}).S).h")
         zeige('bau', a)
-        E("document.querySelector('[data-wa=cm][data-v=\"16\"]').click()"); steps(4); time.sleep(.4)
+        klick("document.querySelector('[data-wa=cm][data-v=\"16\"]').click()")
         v1 = E(f"VSWHAUS.verlust(GGWAERME.lage({{ art: 'bau', id: {a} }}).S).h")
         haut = E(f"!!GBAU.built(GBAU.state.items.find(i => i.id === {a})).o.innenhaut")
         ck('insulation by one click: less than a third of the loss, the house is boarded inside', v1 < v0 / 3 and haut, f'{v0:.0f} -> {v1:.0f} W/K')
@@ -88,12 +107,27 @@ with lib.browser() as b:
         E(f'GAME.view({x}, {y}, 1.98, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(2)
         akt = J("(KERN.acts() || []).filter(a => a && /^gg-waerme:/.test(a.id)).map(a => typeof a.label === 'function' ? a.label() : a.label)")
         E(f"(KERN.acts().find(a => a.id === 'gg-waerme:{o}') || {{ run() {{}} }}).run()"); steps(4)
-        E(f"(KERN.acts().find(a => a.id === 'gg-waerme:{o}') || {{ run() {{}} }}).run()"); steps(20)
+        klick(f"(KERN.acts().find(a => a.id === 'gg-waerme:{o}') || {{ run() {{}} }}).run()"); steps(20)
         warm = J(sicht)
         ck('the stove: lay wood, light it – the flames show only while it burns', akt and 'Holz einlegen' in (akt[0] or '') and kalt == [False] and warm == [True], json.dumps([akt, kalt, warm]))
         E(f'GAME.view({x}, {y}, 1.98, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(1)
         lib.shot(pg, OUT, 'b_feuer')
-        ck('no more than a dozen new programs', E('GAME.R.info.programs.length') - p0 <= 14, str(E('GAME.R.info.programs.length') - p0))
+        ck('stove, insulation and fire bring at most one new shader program', PROG['n'] <= 1, str(PROG['n']))
+        # ---- watching how the stove is put up: the house opens to its floor, people walk on it, afterwards all is there again ----
+        ganz = f"(() => {{ const g = GB3D.LIVE.get({a}).group; return g.children.filter(c => !(c.name || '').startsWith('gginnen:')).map(c => c.visible); }})()"  # (the furniture comes and goes with the distance)
+        vorher = J(ganz)
+        E("GBAU.view('3d')"); steps(4)
+        E(f"GBAU.select({o}); GGSCHAU.starte({o}, {{ art: 'zuschauen' }})")
+        for _ in range(40):
+            steps(6); time.sleep(.1)
+            if E("GGSCHAU.an && !!GGSCHAU.B"):
+                break
+        steps(60)
+        S = J(f"(() => {{ const P = GGSCHAU.B.P, G = P.G; let hoch = 0; for (const h of G.innen || []) if (h > 0.2) hoch++; return {{ an: GGSCHAU.an, offen: GB3D.LIVE.get({a}).group.children.filter(c => !c.visible).length, hoch }}; }})()")
+        ck('watching: the house shows its floor only, and one walks on it', S['an'] and S['offen'] >= 3 and S['hoch'] > 100, json.dumps(S))
+        lib.shot(pg, OUT, 'c_zuschauen')
+        E('GGSCHAU.ende()'); steps(8); time.sleep(.6); steps(4)
+        ck('… afterwards the house is whole again', J(ganz) == vorher, json.dumps([vorher, J(ganz)]))
         for i in J('GBAU.state.items.map(i => i.id)'):
             E(f'GBAU.remove({i})')
         steps(10)
