@@ -382,8 +382,8 @@ if (TEILE.includes('haeuser')) {
     await zurueck();
     pr(
       `${name}: „Rückgängig“ bringt alles zurück`,
-      nah(J(`BE.mitte(${k})`).m, v.m, 0.005) && J(`BE.anders(BE.kol(), ${JSON.stringify(kol0)})`) === 0 && J(`BE.anders(BE.waende(), ${JSON.stringify(wand0)})`) === 0,
-      { ist: J(`BE.mitte(${k})`).m, soll: v.m, kanten: J(`BE.welche(BE.kol(), ${JSON.stringify(kol0)})`), waende: J(`BE.welche(BE.waende(), ${JSON.stringify(wand0)})`), ding: J(`BE.heute().ding || {}`) }
+      nah(J(`BE.mitte(${k})`).m, v.m, 0.005) && J(`BE.anders(BE.ort(BE.kol()), BE.ort(${JSON.stringify(kol0)}))`) === 0 && J(`BE.anders(BE.waende(), ${JSON.stringify(wand0)})`) === 0,
+      { ist: J(`BE.mitte(${k})`).m, soll: v.m, kanten: J(`BE.welche(BE.ort(BE.kol()), BE.ort(${JSON.stringify(kol0)}))`), waende: J(`BE.welche(BE.waende(), ${JSON.stringify(wand0)})`), ding: J(`BE.heute().ding || {}`) }
     );
   }
   // two of them stay put right for the start anew
