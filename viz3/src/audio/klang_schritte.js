@@ -61,6 +61,7 @@ export const KLANGSCHRITT = (() => {
       const L = o.l;
       stoss(R, x, 0, o.kg, 0.34);
       knirsch(x, R, 0, L, { n: 150, d: 0.0045, dichte: rolle(o.b), f: zw(R, 1500, 2100), q: 0.42, a: 1 });
+      knirsch(x, R, 0, L, { n: 80, d: 0.008, dichte: rolle(o.b), f: zw(R, 430, 640), q: 0.55, a: 1.15, hoch: 1500 }); // the bed of it, deeper
       knirsch(x, R, 0.002, L, { n: 210, d: 0.0016, dichte: rolle(o.b, 1), art: 'hp', f: 3600, q: 0.6, a: 0.5 });
       T.koerner(x, R, 0.004, L * 0.95, 42, { dichte: rolle(o.b), f: [1300, 5200], a: 0.24, d: [0.004, 0.012] });
       // one or two stones roll on
@@ -84,10 +85,13 @@ export const KLANGSCHRITT = (() => {
         const g = f * zw(R, 0.95, 1.06);
         T.mode(x, t, g, 0.9 * v, 0.24, 0.0022);
         T.mode(x, t, g * 1.94, 0.62 * v, 0.17, 0.0012);
-        T.mode(x, t, g * 3.3, 0.42 * v, 0.1, 0.0008);
-        T.mode(x, t, g * 5.1, 0.26 * v, 0.07, 0.0006);
-        T.koerper(x, R, t, g * 6, 2700, 10, 0.2 * v, 0.05, 0.018, 0.5, 0.0006);
-        T.rauschen(x, R, t, 0.02, { f: 1500, q: 0.6, a: 0.42 * v, env: u => Math.exp(-6 * u) });
+        T.mode(x, t, g * 3.3, 0.6 * v, 0.09, 0.0008);
+        T.mode(x, t, g * 5.1, 0.85 * v, 0.055, 0.0006);
+        T.mode(x, t, g * 7.6, 0.4 * v, 0.045, 0.0005);
+        T.koerper(x, R, t, g * 6, 3400, 12, 0.62 * v, 0.04, 0.014, 0.35, 0.0005);
+        // the sole itself, dry on the wood
+        T.rauschen(x, R, t, 0.03, { f: 1400, q: 0.4, a: 1.5 * v, env: u => Math.exp(-6 * u) });
+        T.rauschen(x, R, t, 0.012, { art: 'hp', f: 2600, q: 0.6, a: 0.8 * v, env: u => Math.exp(-5 * u) });
       }
       // sand between sole and board
       knirsch(x, R, z * 0.4, z, { n: 16, d: 0.001, art: 'hp', f: 3200, q: 0.7, a: 0.07 });
@@ -133,8 +137,9 @@ export const KLANGSCHRITT = (() => {
       }
     },
     gras(R, o, x) {
-      stoss(R, x, 0, o.kg, 0.4, 78);
+      stoss(R, x, 0, o.kg, 0.24, 78);
       const H = rolle(o.b);
+      T.rauschen(x, R, 0, o.l, { f: 420, q: 0.6, a: 0.4, env: H, unr: [40, 0.6], hoch: 1500 });
       T.rauschen(x, R, 0, o.l * 1.05, {
         f: u => 2100 + 900 * u,
         q: 0.45,
@@ -165,6 +170,16 @@ export const KLANGSCHRITT = (() => {
       stoss(R, x, 0, o.kg, 0.22, 80);
       const H = rolle(o.b, 1);
       knirsch(x, R, 0, o.l * 1.2, { n: 120, d: 0.0042, dichte: H, f: zw(R, 2300, 3100), q: 0.5, a: 1, zahn: 5 });
+      knirsch(x, R, 0, o.l * 1.2, {
+        n: 60,
+        d: 0.007,
+        dichte: H,
+        f: zw(R, 480, 800),
+        q: 0.5,
+        a: 0.75,
+        hoch: 1800,
+        zahn: 5,
+      });
       knirsch(x, R, 0, o.l * 1.25, { n: 170, d: 0.0014, dichte: H, art: 'hp', f: 4200, q: 0.6, a: 0.7, zahn: 5 });
       // the foot pushes them along
       T.rauschen(x, R, 0.03, o.l, {
@@ -179,7 +194,8 @@ export const KLANGSCHRITT = (() => {
     schnee(R, o, x) {
       stoss(R, x, 0, o.kg, 0.2, 74);
       // crystals break against each other: a dry creak that rises while the weight comes on
-      const f = lw(R, 820, 1250),
+      // (its middle lies between 500 Hz and 1.4 kHz, viz3/extra/natur-klang/QUELLE.md)
+      const f = lw(R, 640, 980),
         am = zw(R, 130, 210);
       for (const [t, v, k] of [
         [0, 1, 1],
@@ -188,15 +204,16 @@ export const KLANGSCHRITT = (() => {
         const d = o.l * 0.62;
         T.rauschen(x, R, t, d, {
           f: u => f * k * (0.86 + 0.5 * u),
-          q: 2.6,
-          a: 0.95 * v,
+          q: 1.5,
+          a: 1.2 * v,
           env: u =>
             Math.min(1, u / 0.12) *
             Math.pow(1 - u, 0.8) *
             (0.35 + 0.65 * Math.pow(Math.abs(Math.sin(Math.PI * am * u * d)), 2)),
           unr: [120, 0.7],
         });
-        knirsch(x, R, t, d, { n: 130, d: 0.002, dichte: u => 1 - 0.7 * u, f: 2900 * k, q: 0.6, a: 0.42, hoch: 7000 });
+        knirsch(x, R, t, d, { n: 90, d: 0.005, dichte: u => 1 - 0.7 * u, f: 560 * k, q: 0.6, a: 0.7, hoch: 1700 });
+        knirsch(x, R, t, d, { n: 130, d: 0.002, dichte: u => 1 - 0.7 * u, f: 2300 * k, q: 0.5, a: 0.3, hoch: 8000 });
       }
     },
     // soaked soil: it gives way, and lets go again

@@ -290,15 +290,16 @@ const mitte = x => {
   for (let i = 1; i < x.length; i++) if (x[i - 1] < 0 !== x[i] < 0) n++;
   return (n * R.SR) / (2 * x.length);
 };
-test('every covering has its own sound: glass bright, tiles hiss, shingles dull, a tarpaulin deep', () => {
+// (taut cloth is bright and dry, not deep: 500 Hz to 2 kHz in two recordings from inside a tent, viz3/extra/natur-klang/QUELLE.md)
+test('every covering has its own sound: glass bright, tiles hiss, shingles dull, cloth dry', () => {
   const f = Object.fromEntries(['glas', 'ziegel', 'blech', 'schindel', 'plane'].map(a => [a, mitte(R.ganz(a, 1))]));
   assert.ok(
     f.glas > 2300 &&
       f.glas > f.blech &&
       f.ziegel > f.schindel &&
       f.blech > f.schindel &&
-      f.schindel > f.plane &&
-      f.plane < 700,
+      f.plane > f.schindel &&
+      f.plane < f.ziegel,
     JSON.stringify(f)
   );
 });

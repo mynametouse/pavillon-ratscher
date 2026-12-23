@@ -3,7 +3,6 @@
 // to be heard right now, and below it „Reinhören“: a morning in May, an evening in June, steady rain, a storm in October … Only the sound changes, the
 // garden stays as it is. After three minutes, or when somebody turns the clock, it is now again.
 //   KLANGPROBE.waehle(id)   'jetzt' | 'mai' | 'juni' | 'regen' | 'sturm' | 'nacht' | 'schnee'     KLANGPROBE.SZENEN, .aktiv()
-import { LATE } from '../core/late.js';
 import { CLOCK } from '../time/clock.js';
 import { audio, setSound } from './audio.js';
 import { KLANG } from './klang.js';
@@ -106,8 +105,6 @@ export const KLANGPROBE = (() => {
       if (b.getAttribute('aria-pressed') !== s) b.setAttribute('aria-pressed', s);
     }
   }
-  const API = { SZENEN, waehle, zeile, aktiv: () => an };
-  LATE.KLANGPROBE = API;
-  return API;
+  return { SZENEN, waehle, zeile, aktiv: () => an };
 })();
 window.KLANGPROBE = KLANGPROBE;

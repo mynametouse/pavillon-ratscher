@@ -32,6 +32,20 @@ am 23.12.2026 angesehen:
 
 Kohlmeise, Buchfink, Buntspecht und Rabenkrähe wurden mit den Aufnahmen verglichen, die schon auf der Website liegen (`snd/`).
 
+Für Regen, Schritte, Wind, Bach und Feuer wurde das Spektrum (Terzbänder von 63 Hz bis 11 kHz) mit CC0-Aufnahmen von freesound.org verglichen, auch hier nichts kopiert:
+
+| Klang | Aufnahmen |
+| --- | --- |
+| Regen auf Blech | [771981](https://freesound.org/s/771981/), [509113](https://freesound.org/s/509113/), [607074](https://freesound.org/s/607074/) |
+| Regen auf Zelttuch | [816110](https://freesound.org/s/816110/), [581854](https://freesound.org/s/581854/) |
+| Schritte auf Kies | [509253](https://freesound.org/s/509253/) und die Aufnahmen der Website (`snd/step_gravel_*`, `step_grass_*`, `step_deck_*`) |
+| Schritte im Schnee | [261615](https://freesound.org/s/261615/), [553122](https://freesound.org/s/553122/) |
+| Schritte im Laub | [179339](https://freesound.org/s/179339/), [683958](https://freesound.org/s/683958/) |
+| Feuer | [868895](https://freesound.org/s/868895/), [809834](https://freesound.org/s/809834/), [163996](https://freesound.org/s/163996/) |
+| Bach | [826443](https://freesound.org/s/826443/), [556807](https://freesound.org/s/556807/) |
+| Wind in Kiefern | [843928](https://freesound.org/s/843928/), [843926](https://freesound.org/s/843926/) |
+| Wind in Birken und Laub | [482261](https://freesound.org/s/482261/), [548235](https://freesound.org/s/548235/), [706661](https://freesound.org/s/706661/), [347557](https://freesound.org/s/347557/) |
+
 Uhrzeiten der Vögel (Minuten vor Sonnenaufgang): NABU-Vogeluhr, nach
 [fuersie.de](https://www.fuersie.de/lifestyle/vogeluhr-welche-voegel-zwitschern-wann-6700.html) und
 [l-iz.de](https://www.l-iz.de/melder/wortmelder/2016/05/die-nabu-vogeluhr-gibt-einen-ueberblick-ueber-die-zeitliche-abfolge-des-vogelgesangs-137922).

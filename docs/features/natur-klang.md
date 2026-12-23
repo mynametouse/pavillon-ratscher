@@ -38,11 +38,13 @@ gerechnet, keine neue Aufnahme, kein Download.
 
 ### Regen
 - **Heute (Bauphase 0):** auf der alten Garage und unter dem Carport trommelt es auf Blech.
-- Je Dach: Blech prasselt, Ziegel rauschen, Glas klingt hell, Schindeln und Pappe dumpf, Gründach leise, Zelt und Tuch tief. Heute: Bungalow, Holzhaus und Waschhaus
+- Je Dach: Blech prasselt, Ziegel rauschen, Glas klingt hell, Schindeln und Pappe dumpf, Gründach leise, Zelt und Tuch trocken und hell. Heute: Bungalow, Holzhaus und Waschhaus
   dumpf, Gewächshaus hell, Carport und die alte Garage Blech; geplante Bauten nach ihrer Dachdeckung. Drei Stufen: einzelne Tropfen, Landregen, Guss.
 - Steht man darunter, kommt es von oben, sonst vom nächsten Dachrand. Dazu Regen auf Laub und auf dem Bach.
 - An der Traufe tropft jede Stelle in ihrem eigenen Takt, das Fallrohr gluckert, unter Bäumen tropft es nach – noch einige Minuten nach dem Regen, immer langsamer.
 - Taut der Schnee, tropft es von allen Dächern. Frischer Schnee schluckt den Hall.
+
+- Blech und Tuch, Kies, Steg, Schnee, Laub, Bach, Feuer und der Wind in Birken und Kiefern wurden mit CC0-Aufnahmen verglichen, Band für Band (`viz3/extra/natur-klang/QUELLE.md`).
 
 ### Wind und Bach
 - Die vier wichtigsten Kronen ringsum klingen nach ihrer Art: Espe, Birke und Weide flirren, Eiche, Esche und Obstbäume rauschen, Nadelbäume summen dunkel, Eichenlaub

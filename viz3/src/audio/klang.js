@@ -1159,7 +1159,7 @@ export const KLANG = (() => {
         FEUER.delete(id);
         continue;
       }
-      halte('feuer' + id, f.art, 1, f.p, f.art === 'ofen' ? 1.1 : 1.3, { ref: 2.4, drinnen });
+      halte('feuer' + id, f.art, 1, f.p, f.art === 'ofen' ? 1.1 : 1.6, { ref: 2.4, drinnen });
       if (f.t > S.t) continue;
       f.t = S.t + lw(0.5, 5);
       const b = knack('feuer');

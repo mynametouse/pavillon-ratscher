@@ -1,6 +1,6 @@
 // ===================== natur-klang 3: rain, wind, water and fire as numbers (KLANGWETTER, pure) =====================
 // Falko, 22.12.2026 (ticked): „Regen je Dach, Wind je Baum“. What rain sounds like is what it falls on: a sheet of tin rings and drums, tiles hiss, glass
-// is bright, a tarpaulin thuds, shingles are dull; and every kind of crown has its own wind: an aspen’s leaves flutter, needles hum, the oak’s dry leaves rattle.
+// is bright, taut cloth pats dryly, shingles are dull; and every kind of crown has its own wind: an aspen’s leaves flutter, needles hum, the oak’s dry leaves rattle.
 // Each sound is a loop of some seconds without a seam, made once of thousands of drops, leaves, bubbles – in slices, so that no picture waits.
 //   KLANGWETTER.schleife(art, dichte)   → { x: Float32Array, weiter(ms) → true when done }    dichte 0 single drops · 1 steady rain · 2 a downpour (rain only)
 //   KLANGWETTER.tropfen(auf, R)         one drop falling from the eaves: auf 'stein' | 'boden' | 'wasser' | 'laub' | 'blech' → Float32Array
@@ -102,14 +102,17 @@ export const KLANGWETTER = (() => {
     wasser: [16, 130, 380],
   };
   const TROPF = {
-    // corrugated sheet on battens: a hard tick, the sheet's own ringing, the drum of the field between two battens
+    // corrugated sheet on battens: a hard tick, the sheet's own ringing, the drum of the field between two battens – every field another one
+    // (its spectrum after real rain on tin roofs: broad from 250 Hz to 3 kHz, viz3/extra/natur-klang/QUELLE.md)
     blech(x, R, t) {
       const a = schwer(R, 2.6) * sgn(R),
         f = lw(R, 0.82, 1.24);
-      T.mode(x, t, 270 * f, 0.34 * a, 0.055, 0.0012);
-      T.mode(x, t, 1130 * f, 0.3 * a, 0.03, 0.0004);
-      T.mode(x, t, 2350 * lw(R, 0.75, 1.3), 0.34 * a, 0.02, 0.0002);
-      T.mode(x, t, lw(R, 3300, 6400), 0.3 * a, 0.011, 0.0001);
+      T.mode(x, t, lw(R, 170, 420), 0.17 * a, 0.045, 0.0012);
+      T.mode(x, t, lw(R, 420, 1000), 0.3 * a, 0.026, 0.0006);
+      T.mode(x, t, 1130 * f, 0.26 * a, 0.03, 0.0004);
+      T.mode(x, t, 2350 * lw(R, 0.75, 1.3), 0.3 * a, 0.018, 0.0002);
+      T.mode(x, t, lw(R, 3300, 6400), 0.3 * a, 0.009, 0.0001);
+      T.mode(x, t, lw(R, 6400, 12500), 0.34 * a, 0.004, 0.00005);
     },
     ziegel(x, R, t) {
       const a = schwer(R, 3) * sgn(R);
@@ -132,12 +135,14 @@ export const KLANGWETTER = (() => {
       T.mode(x, t, lw(R, 560, 1150), 0.26 * a, 0.014, 0.0009);
       T.mode(x, t, lw(R, 1700, 2900), 0.1 * a, 0.004, 0.0004);
     },
+    // taut cloth: a dry pat, brighter than one thinks, and a soft thud below it
     plane(x, R, t) {
-      const a = schwer(R, 2.4) * sgn(R),
-        f = lw(R, 95, 180);
-      T.mode(x, t, f, 0.6 * a, 0.055, 0.003, -0.12);
-      T.mode(x, t, f * 2.3, 0.4 * a, 0.03, 0.0015, -0.1);
-      T.mode(x, t, lw(R, 700, 1500), 0.2 * a, 0.007, 0.0006);
+      const a = schwer(R, 2.4) * sgn(R);
+      T.mode(x, t, lw(R, 100, 190), 0.05 * a, 0.05, 0.003, -0.12);
+      T.mode(x, t, lw(R, 280, 800), 0.3 * a, 0.016, 0.0012, -0.08);
+      T.mode(x, t, lw(R, 800, 2100), 0.36 * a, 0.009, 0.0005);
+      T.mode(x, t, lw(R, 2100, 5600), 0.3 * a, 0.005, 0.0002);
+      T.mode(x, t, lw(R, 5600, 10500), 0.2 * a, 0.0025, 0.0001);
     },
     wagen(x, R, t) {
       const a = schwer(R, 2.6) * sgn(R),
@@ -169,8 +174,8 @@ export const KLANGWETTER = (() => {
     blech: [
       0.09,
       [
-        ['hp', 700, 0.6],
-        ['lp', 6200, 0.6],
+        ['hp', 420, 0.6],
+        ['lp', 7000, 0.6],
       ],
     ],
     ziegel: [
@@ -189,10 +194,10 @@ export const KLANGWETTER = (() => {
       ],
     ],
     plane: [
-      0.12,
+      0.07,
       [
-        ['lp', 620, 0.6],
-        ['hp', 90, 0.7],
+        ['bp', 1100, 0.35],
+        ['lp', 5200, 0.6],
       ],
     ],
     wagen: [0.1, [['bp', 700, 0.5]]],
@@ -236,6 +241,8 @@ export const KLANGWETTER = (() => {
         welle(R, len, 0.42, 2, 9),
         len
       );
+      // (the crown as a whole, below the leaves)
+      yield* bett(x, R, 0.2, [['bp', welle2(R, len, 560, 0.2), 0.6]], welle(R, len, 0.42, 2, 9), len);
       yield* streue(Math.round(620 * len), len, R, t =>
         T.mode(x, t, lw(R, 1700, 5600), 0.24 * schwer(R, 3) * sgn(R), lw(R, 0.003, 0.011), 0.0008)
       );
@@ -261,6 +268,7 @@ export const KLANGWETTER = (() => {
         yield;
       }
       yield* bett(x, R, 0.075, [['bp', welle2(R, len, 4300, 0.16), 0.55]], welle(R, len, 0.5, 3, 11), len);
+      yield* bett(x, R, 0.1, [['bp', welle2(R, len, 900, 0.2), 0.45]], welle(R, len, 0.45, 2, 9), len);
     },
     // needles: no leaf that slaps – the air itself hums, now higher, now lower, like a far sea
     *nadel(x, R, len) {
@@ -374,9 +382,9 @@ export const KLANGWETTER = (() => {
       yield* bett(
         x,
         R,
-        0.9,
+        0.7,
         [
-          ['lp', 210, 0.8],
+          ['lp', 170, 0.8],
           ['hp', 45, 0.7],
         ],
         w,
@@ -384,35 +392,36 @@ export const KLANGWETTER = (() => {
       );
       yield* bett(x, R, 0.09, [['bp', 760, 0.6]], w, len);
       yield* streue(Math.round(7 * len), len, R, t =>
-        T.mode(x, t, lw(R, 900, 4200), 0.55 * schwer(R, 2.4), lw(R, 0.003, 0.012), 0.0002)
+        T.mode(x, t, lw(R, 1400, 8800), 1.1 * schwer(R, 2.4) * sgn(R), lw(R, 0.002, 0.01), 0.0001)
       );
     },
-    // an open fire: the flames flap, sparks crackle in bursts
+    // an open fire: the flames flap low, and bright sparks crackle in bursts – between the two there is little
     *lagerfeuer(x, R, len) {
       const w = welle(R, len, 0.5, 3, 18);
       yield* bett(
         x,
         R,
-        0.8,
+        0.62,
         [
-          ['lp', 330, 0.7],
-          ['hp', 60, 0.7],
+          ['lp', 210, 0.7],
+          ['hp', 55, 0.7],
         ],
         w,
         len
       );
-      yield* bett(x, R, 0.05, [['bp', 1300, 0.5]], w, len);
-      for (let k = 0; k < len * 1.6; k++) {
+      yield* bett(x, R, 0.035, [['bp', 900, 0.4]], w, len);
+      for (let k = 0; k < len * 2.6; k++) {
         const t0 = R() * len,
-          n = Math.round(zw(R, 2, 14));
+          n = Math.round(zw(R, 2, 13)),
+          v = 0.5 + 0.9 * R();
         for (let i = 0; i < n; i++)
           T.mode(
             x,
             t0 + Math.pow(R(), 1.6) * 0.35,
-            lw(R, 1100, 6200),
-            1.1 * schwer(R, 2.6) * sgn(R),
-            lw(R, 0.002, 0.011),
-            0.0001
+            R() < 0.12 ? lw(R, 480, 1500) : lw(R, 2400, 12800),
+            1.5 * v * schwer(R, 2.6) * sgn(R),
+            lw(R, 0.0014, 0.008),
+            0.00005
           );
         yield;
       }
@@ -442,7 +451,7 @@ export const KLANGWETTER = (() => {
     gurgel: { s: 7, db: -24 },
     rinne: { s: 6, db: -26 },
     ofen: { s: 8, db: -26 },
-    lagerfeuer: { s: 9, db: -22 },
+    lagerfeuer: { s: 9, db: -24 },
   };
   function schleife(art, dichte = 1, seed = 1) {
     const A = ARTEN[art];
