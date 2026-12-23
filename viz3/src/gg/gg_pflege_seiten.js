@@ -83,15 +83,15 @@ export const GGPFSEITEN = (() => {
       const v = versorgung(),
         L = U.E.geraete || [],
         aus1 = k => {
-          const Q = L.filter(e => e.key === k);
+          const Q = L.filter(e => k.has(e.key));
           return Q.length > 0 && Q.every(e => /^(kein|Leitung)/.test(laeuft(e)[1]));
         };
       U.V = PFURLAUB.rechne(U.E, U.R, {
         m: u.m,
         wochen: u.wochen,
         trocken: u.trocken,
-        strom: aus1('maehroboter') ? 0 : v.strom(u.m),
-        wasser: aus1('giessuhr') ? { art: 'keins', trocken: true } : v.wasser,
+        strom: aus1(new Set(['maehroboter'])) ? 0 : v.strom(u.m),
+        wasser: aus1(PFPLAN.UHR) ? { art: 'keins', trocken: true } : v.wasser,
       });
       // where the mower goes
       const M = U.V.mit.robo ? (U.E.geraete || []).filter(e => e.key === 'maehroboter' && e.it) : [];
@@ -248,7 +248,7 @@ export const GGPFSEITEN = (() => {
       return null;
     }
     // (a clock at a tap and a drip line work without anything to be seen)
-    const STILL = new Set(['giessuhr', 'tropfrohr']);
+    const STILL = new Set(['tropfrohr', 'fuehlermast', ...PFPLAN.UHR]);
     // of these things of the draft the first one that can be watched
     const schaubar = ids => {
       const W = safe(() => PFPLAN.woche(PFPLAN.tag().m), []) || [],
@@ -313,8 +313,8 @@ export const GGPFSEITEN = (() => {
       if (B.includes('wasser')) {
         if (v.wasser.art === 'keins')
           return ['bad', 'kein Wasser', 'Es fehlt ein Regenspeicher oder eine Pumpe mit Druckkessel.'];
-        if (e.key === 'tropfrohr') {
-          const H1 = (U.E.geraete || []).filter(q => q.key === 'giessuhr');
+        if (e.key === 'tropfrohr' || e.key === 'mikrosprueher') {
+          const H1 = (U.E.geraete || []).filter(q => PFPLAN.UHR.has(q.key));
           if (!H1.length) return ['warn', 'von Hand', 'Ohne Uhr am Hahn muss es jemand aufdrehen.'];
           // (it is as good as its tap)
           if (H1.every(q => laeuft(q)[0] !== 'ok'))

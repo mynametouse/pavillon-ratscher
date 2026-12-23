@@ -13,6 +13,7 @@
 import { VSWETTER } from '../vs/vs_wetter.js';
 import { GPJAHRE as J } from '../gplan/gp_jahre.js';
 import { GPJDAT as D } from '../gplan/gp_jahre_daten.js';
+import { PFPLAN } from './pf_plan.js';
 import { PFAUF } from './pf_aufwand.js';
 export const PFURLAUB = (() => {
   const { max, min, round } = Math,
@@ -95,8 +96,8 @@ export const PFURLAUB = (() => {
           t0: 0,
         });
       }),
-      uhr = hat('giessuhr'),
-      rohre = helfer ? (E.items || []).filter(it => it.typ === 'vs-tropf') : [],
+      uhr = [...PFPLAN.UHR].some(hat),
+      rohre = helfer ? (E.items || []).filter(it => it.typ === 'vs-tropf' || it.typ === 'pf-mikro') : [],
       quelle = (o.wasser && o.wasser.art) || 'keins',
       luft = helfer && (gewohnt('oeffner') || tut('lueften')),
       glashaus = B.some(b => b.art === 'glas'),
@@ -112,9 +113,8 @@ export const PFURLAUB = (() => {
           b.art !== 'topf' &&
           (E.geraete || []).some(
             e =>
-              e.key !== 'giessuhr' &&
-              e.key !== 'tropfrohr' &&
-              e.key !== 'sprenger' &&
+              !PFPLAN.UHR.has(e.key) &&
+              !PFPLAN.KREIS.has(e.key) &&
               e.R.tut.includes('giessen') &&
               Number.isFinite(e.it && e.it.x) &&
               Math.hypot(e.it.x - b.x, e.it.y - b.y) < 2.5

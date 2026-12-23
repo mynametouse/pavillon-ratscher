@@ -276,13 +276,14 @@ export const GGPFLEGE = (() => {
     );
   }
   function monate(R) {
-    const top = Math.max(1, ...R.wochen);
+    const top = Math.max(1, ...R.wochen),
+      nun = PFPLAN.tag().m - 1; // (this month's letter stands out)
     return (
       '<div class="gg-pf-ms" role="group" aria-label="Stunden in der Woche, Monat für Monat">' +
       R.wochen
         .map(
           (v, m) =>
-            `<button type="button" class="gg-pf-m${U.monat === m ? ' an' : ''}" data-monat="${m}" aria-pressed="${U.monat === m}" title="${VSWETTER.NAME[m]}: ${esc(PFAUF.wort(v))} in der Woche"><span><i style="height:${Math.max(4, (100 * v) / top).toFixed(0)}%"></i></span><em>${VSWETTER.KURZ[m][0]}</em></button>`
+            `<button type="button" class="gg-pf-m${U.monat === m ? ' an' : ''}${m === nun ? ' nun' : ''}" data-monat="${m}" aria-pressed="${U.monat === m}" title="${VSWETTER.NAME[m]}: ${esc(PFAUF.wort(v))} in der Woche"><span><i style="height:${Math.max(4, (100 * v) / top).toFixed(0)}%"></i></span><em>${VSWETTER.KURZ[m][0]}</em></button>`
         )
         .join('') +
       '</div>'

@@ -13,6 +13,7 @@
 //   K: pflege/pf_kit.js PFKIT.neu
 import { PFAUF } from './pf_aufwand.js';
 import { PFGERAET } from './pf_geraete.js';
+import { PFPLAN } from './pf_plan.js';
 import { PFORT } from './pf_ort.js';
 export const PFWEGE = (() => {
   const RANG = { natur: 0, klein: 1, technik: 2 };
@@ -339,10 +340,18 @@ export const PFWEGE = (() => {
   // a device of pf_geraete.js the catalogue knows, for a kind of work
   const geraet = (K, tut) =>
     Object.entries(PFGERAET).find(([k, g]) => g.tut.includes(tut) && !EIGEN.has(k) && K.kennt([].concat(g.typ)[0]));
-  const EIGEN = new Set(['maehroboter', 'giessuhr', 'tropfrohr', 'sprenger']),
+  // (micro sprinklers do what „Tropfrohr mit Uhr“ does, only wetter)
+  const EIGEN = new Set(['maehroboter', 'giessuhr', 'tropfrohr', 'sprenger', 'mikrosprueher']),
+    // some are of use only beside others
+    ERST = {
+      ventilkasten: E => E.items.filter(it => /^(vs-tropf|vs-regner|pf-mikro)$/.test(it.typ)).length >= 3,
+      fuehlermast: E => (E.geraete || []).some(e => PFPLAN.UHR.has(e.key)),
+    },
     ZU = {
       rasen: 'rasen',
       giessen: 'giessen',
+      steuern: 'giessen',
+      messen: 'giessen',
       jaeten: 'gemuese',
       ernten: 'ernten',
       laub: 'laub',
@@ -354,7 +363,7 @@ export const PFWEGE = (() => {
     const out = [];
     for (const [key, g] of Object.entries(PFGERAET)) {
       const typ = [].concat(g.typ)[0];
-      if (EIGEN.has(key) || !K.kennt(typ) || g.anbieten === false) continue;
+      if (EIGEN.has(key) || !K.kennt(typ) || g.anbieten === false || (ERST[key] && !ERST[key](E))) continue;
       const zu = g.zu || ZU[g.tut[0]] || 'gemuese';
       if (!(std(R, zu) > 0.4)) continue;
       out.push({

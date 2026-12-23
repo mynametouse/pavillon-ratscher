@@ -30,6 +30,7 @@ body[data-ggpflege="1"] #ggbib,body[data-ggpflege="1"] .gg-griff-schnell{display
 .gg-pf-m i{display:block;width:100%;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--pf) 62%,var(--paper));transition:height .35s ease}
 .gg-pf-m:hover i,.gg-pf-m.an i{background:var(--pf)}
 .gg-pf-m em{padding-top:3px;border-top:1px solid var(--line);font:500 10.5px/1.2 var(--f-body);font-style:normal;text-align:center}
+.gg-pf-m.nun em{color:var(--ink);font-weight:700}
 .gg-pf-m.an em{color:var(--ink);font-weight:700;border-color:var(--pf)}
 .gg-pf-mz{margin-top:-6px;padding:9px 11px;border-radius:10px;background:var(--pf-hell);font-size:12.5px}
 .gg-pf-mz b{font-weight:600}
