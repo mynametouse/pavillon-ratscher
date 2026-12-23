@@ -2112,6 +2112,23 @@ export const INSREIN = (() => {
     heuschrecke: huepfer,
   };
   // it touches something: no wings, the legs carry it
+  // a place on the outside of a crown, where one can still see who flies there: t { x, y, h, r } a tree (over 2.5 m high) or a shrub, i its number →
+  // [x, y, z over the ground, the way out]
+  function krone(t, i) {
+    const h01 = (a, b, c = 0) => {
+        const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+        return s - Math.floor(s);
+      },
+      a = h01(i, t.x) * TAU,
+      v = h01(i, t.y, 1),
+      z = t.h > 2.5 ? Math.min(t.h * 0.75, 1.5 + v * 2.6) : t.h * (0.35 + 0.55 * v),
+      q =
+        t.r *
+        (0.7 + 0.24 * h01(i, t.x, 2)) *
+        Math.sqrt(Math.max(0.15, 1 - Math.pow(Math.abs(z / t.h - 0.55) * 1.5, 2)));
+    return [t.x + Math.cos(a) * q, t.y + Math.sin(a) * q, z, [Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5]];
+  }
+
   // the upright panes in a net of quads, two triangles each: P (three's attribute), X its index or null, m the 16 numbers of the mesh's matrix →
   // [{ x, y, z (the middle, garden axes), n (outwards, by the way the triangles run), b, h (width, height) }]; what lies flat (light on the ground) is none
   function scheiben(P, X, m) {
@@ -2347,6 +2364,7 @@ export const INSREIN = (() => {
     strasseSchritt,
     strasseOrt,
     schnitt,
+    krone,
     scheiben,
     karte,
     RUHT,

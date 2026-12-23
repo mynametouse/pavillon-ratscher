@@ -23,8 +23,8 @@ HELP = r"""window.NF = {
     for (let i = 0; i < P.length; i += 3) { const a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (!GBFORM.drin(P, a[0] + nx * 0.05, a[1] + ny * 0.05)) { nx = -nx; ny = -ny; } o.push(BWKARTE.codeAt(a[0] + nx * ein, a[1] + ny * ein) & 31); } return o; },
   // the picture as it is now, looked at place by place: inside an outline (further than ein metres) and round it (further than aus, up to 1.6 m) → for each
   // [places, median brightness 0 … 255, median blue − green, share of bright or coloured places – flowers]
-  farben(id, ein, aus, tief = 0) { const L = GB3D.LIVE.get(id), P = GBFORM.welt(L.it, L.B.foot.form), K = GBFORM.kasten(P), r = [[], []]; GAME.shot(); GAME.cam.updateMatrixWorld();
-    const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = c.width; k.height = c.height; g.drawImage(c, 0, 0); const D = g.getImageData(0, 0, k.width, k.height).data, st = Math.max(0.13, Math.sqrt((K[1] - K[0]) * (K[3] - K[2])) / 40);
+  farben(id, ein, aus, tief = 0) { const L = GB3D.LIVE.get(id), P = GBFORM.welt(L.it, L.B.foot.form), K = GBFORM.kasten(P), r = [[], []], tv = TREEG.visible; TREEG.visible = false; GAME.shot(); GAME.cam.updateMatrixWorld(); // (without the trees: their crowns hide half of it from above)
+    const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = c.width; k.height = c.height; g.drawImage(c, 0, 0); TREEG.visible = tv; const D = g.getImageData(0, 0, k.width, k.height).data, st = Math.max(0.13, Math.sqrt((K[1] - K[0]) * (K[3] - K[2])) / 40);
     for (let X = K[0] - 1.6; X < K[1] + 1.6; X += st) for (let Y = K[2] - 1.6; Y < K[3] + 1.6; Y += st) { const d = GBFORM.abstand(P, X, Y); if (d < ein && (d > -aus || d < -1.6)) continue;
       const v = new THREE.Vector3(X, KERN.ground(X, Y, -100) - (d > 0 ? tief : 0), -Y).project(GAME.cam); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
       const o = (Math.floor((1 - v.y) / 2 * k.height) * k.width + Math.floor((v.x + 1) / 2 * k.width)) * 4; r[d > 0 ? 0 : 1].push([(D[o] + D[o + 1] + D[o + 2]) / 3, D[o + 2] - D[o + 1], D[o + 2] > D[o + 1] * 0.78 || D[o] > D[o + 1] * 1.12 ? 1 : 0]); }
@@ -75,7 +75,7 @@ with lib.browser() as b:
         it = J(f"GBAU.state.items.find(q => q.id === {i})"); B = J(f"(() => {{ const L = GB3D.LIVE.get({i}); return {{ n: L.B.foot.form && L.B.foot.form.length, info: L.B.extra, grund: L.B.facts.grund, w: L.B.o.w, d: L.B.o.d }}; }})()")
         c = J("NF.zaehle()"); print('     ', json.dumps([a, c, J("NF.dinge()"), J("GBGRUEN3D.S"), J("GB3D.S")]), flush=True)
         ck('one add sets a finished bed: an outline of its own, planted', it and B['n'] and B['n'] > 20 and B['info']['pflanzen'] > 30 and len(B['info']['arten']) >= 8, json.dumps(B))
-        ck('few new programs (the soil of the ways, the plants and their shadow), a handful of draw calls', c['programs'] - a['programs'] <= 5 and c['calls'] - a['calls'] <= 8, json.dumps([a, c]))
+        ck('few new programs (the soil of the ways, the plants and their shadow), a handful of draw calls', c['programs'] - a['programs'] <= 5 and c['calls'] - a['calls'] <= 10, json.dumps([a, c]))  # (V23b: 9 – soil, mulch, rim and plants, the lawn's photo behind them drawn anew)
         # (the vegetation's map follows in slices: waited for, and said how long it took)
         for k in range(40):
             inn, aus = J(f"NF.rand({i}, 0.3)"), J(f"NF.rand({i}, -0.35)")
