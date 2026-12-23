@@ -96,8 +96,5 @@ Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.
 `viz3/test/unit/natur_waerme.test.mjs` (15), `viz3/test/natur_waerme.py` (19 Prüfungen: Ofen und Dämmung mit einem Klick, Rohr zwischen den Sparren, Feuer und sein Licht, Zuschauen im
 geplanten Haus und im Holzhaus, alles wieder zu).
 
-Stand 23.12.2026, 06:55, auf `feat/natur-v24` 8b7d966b4 (V24-Kandidat), auf dem eigenen Rechner: `natur_waerme` 19 von 19, `garten_innen` 24 von 24, `natur_strom_anlage` 27 von 27, `garten_versorgung` 36 von 36 (mit `nogeo=1`: Mit der weiten
-Landschaft braucht die Seite im Software-Renderer über 7 GB, dann beendet der 8-GB-Rechner den Grafikprozess).
-
-Lauf 51257794820 (8691d2b5f): `natur_waerme` und `natur_strom` grün. Rot: `natur_strom_anlage` 24 von 27 – einmal zeigte das Messgerät noch auf den vorigen Punkt (hier zweimal nicht nachstellbar), und zwei
-Programme des Bachufers zählten mit (Zählung berichtigt). `smoke`: ein Zeittest des Platz-Finders über 150 ms (`garten_zonen`, langsamer Rechner).
+Stand 23.12.2026, 07:10: Lauf 51261575741 (944c45b5e, auf dem V24-Kandidaten 8b7d966b4) ist grün: Einzeltests, `smoke`, `natur_waerme` 19 von 19, `natur_strom_anlage`, `garten_innen`. Auf dem eigenen Rechner dazu
+`garten_versorgung` 36 von 36, mit `nogeo=1`: Mit der weiten Landschaft braucht die Seite im Software-Renderer über 7 GB, dann beendet der 8-GB-Rechner den Grafikprozess, und Tests werden aus diesem Grund rot.
