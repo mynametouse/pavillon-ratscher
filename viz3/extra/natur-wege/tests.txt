@@ -1,5 +1,4 @@
-# natur-wege: ways drawn by hand (gg/gg_zeichnen.js), their coverings (gbau/gb_weg.js), what grows at them (gbau/gb_weg_gruen.js) and the neighbours
-# that lie on the same coverings
+# natur-wege: ways drawn by hand (gg/gg_zeichnen.js), their coverings (gbau/gb_weg.js), what grows at them (gbau/gb_weg_gruen.js)
 natur_wege
 natur_wege_bilder
-natur_flaechen
+garten_griff3

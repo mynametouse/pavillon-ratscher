@@ -16,6 +16,7 @@
 //   GGZEICHNEN.ruhiger(id) · .geschwungener(id)
 //   GGZEICHNEN.fuehrt              true while the tool has the pointer (a free type is armed, a stroke or a point is under way)
 //   GGZEICHNEN.eben                a press was its own less than 0.7 s ago (gg/gg_ansicht.js: the double click that ended a line does not walk there)
+//   GGZEICHNEN.tueren              the doors a way may lead up to
 //   GGZEICHNEN.faengt(e)           will this press be its own (gg/gg_griff.js asks before it takes a thing)
 //   GGZEICHNEN.S                   its state (tests)
 // What is drawn over the picture is one group in the layer of gg/gg_geist.js, written only when the pointer or the camera moved; while a stroke is under way
@@ -506,6 +507,7 @@ export const GGZEICHNEN = (() => {
     it.x = r.x;
     it.y = r.y;
     it.o = Object.assign({}, g.war.o, r.o);
+    GBWEG.leicht = g.id;
     GB3D.sync(GBAU.state.items);
     g.t = performance.now();
     g.dauer = g.t - now;
@@ -515,6 +517,11 @@ export const GGZEICHNEN = (() => {
     const g = S.zug;
     S.zug = null;
     if (!g) return;
+    // (with everything on it again: what was built light in between is not kept)
+    if (GBWEG.leicht) {
+      GBWEG.leicht = 0;
+      GBAU.ui.built.delete(g.id);
+    }
     const it = item(g.id);
     if (!it) return;
     // (as it was, then in one step as it shall be)
@@ -557,6 +564,7 @@ export const GGZEICHNEN = (() => {
       S.wahl = g.wie === 'punkt' ? { id: g.id, i: g.i } : null;
       setze(g.id, g.p, x);
     }
+    if (g.los) GB3D.sync(GBAU.state.items); // (nothing changed in the end: what was built light is completed)
     neuBild();
   }
   // the chosen point: { F, i } or null
@@ -1444,6 +1452,10 @@ export const GGZEICHNEN = (() => {
     ecke,
     punktWeg,
     griffBei: (x, y) => (applyCam(), griffBei(x, y)),
+    // the doors a way may lead up to: [{ id, p: on the wall's face, v: the way out of it }] in site metres
+    get tueren() {
+      return tueren('weg-frei');
+    },
     // for the tests: where the handles of the chosen form stand on the page
     griffe() {
       applyCam();

@@ -263,3 +263,18 @@ test('before a door: straight up to it, a broad step, nothing grows on it', () =
   // boards and a mown path have none
   assert.ok(!GBBAU.build('weg-frei', { belag: 'bohlen', f: S, tuer: 'ende' }).list.some(l => /Antrittsplatte/.test(JSON.stringify(l))));
 });
+
+test('while a point is dragged a way is built light: no plants, no loose stones, but the same way and the same list', () => {
+  for (const belag of ['kies', 'platten', 'tritt']) {
+    const f = Object.assign({}, S, belag === 'tritt' ? { b: 0.5 } : {}),
+      A = GBBAU.build('weg-frei', { belag, f });
+    GBWEG.leicht = 7;
+    const B = GBBAU.build('weg-frei', { belag, f });
+    GBWEG.leicht = 0;
+    assert.ok(A.parts.some(p => p.t === 'gruen' && p.liste.length > 20) && !B.parts.some(p => p.t === 'gruen' && p.liste.length), belag);
+    assert.ok(!B.parts.some(p => p.m === 'weg_lose'), belag + ' nothing loose');
+    assert.deepEqual(B.foot.form, A.foot.form);
+    assert.deepEqual(B.facts, A.facts);
+    assert.equal(GBLISTE.summe(B).alles, GBLISTE.summe(A).alles);
+  }
+});

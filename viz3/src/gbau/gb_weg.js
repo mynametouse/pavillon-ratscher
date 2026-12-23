@@ -16,12 +16,14 @@
 //   GBWEG.randListe(K, m, art)  … and what it takes, for the list
 //   GBWEG.platten(K, L, o) .tritte(K, L, o) .bohlen(K, L, o)   slabs, stepping stones, boards along a line
 //   GBWEG.RAENDER               the choices of o.rand for a type's wahl
+//   GBWEG.leicht                the id of a thing one of whose points is being dragged (gg/gg_zeichnen.js): built without plants and loose stones
 // The triangles of small loose things are collected into one part each (K.netz), so a way costs three or four draw calls, however long it is.
 import { GBFORM } from './gb_form.js';
 import { GBGEL } from './gb_gelaende.js';
 import { GBWEGGRUEN } from './gb_weg_gruen.js';
 export const GBWEG = (() => {
-  const F = GBFORM,
+  const SELBST = { leicht: 0 }, // what becomes GBWEG
+    F = GBFORM,
     rnd = F.rnd,
     TAU = Math.PI * 2,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -492,7 +494,7 @@ export const GBWEG = (() => {
       L = [...P, P[0]],
       Z = zug(L),
       A = F.inhalt(P),
-      kl = clamp(o.lose ?? 1, 0, 1),
+      kl = SELBST.leicht ? 0 : clamp(o.lose ?? 1, 0, 1),
       stein = (x, y, z, r, i) => {
         const g = mix(B.g[0], B.g[1], Math.pow(rnd(i, k + 51), 2.2)) * (r || 1),
           c = ton(B.c, rnd(i, k + 52)).map(v => v * (0.85 + 0.3 * rnd(i, k + 53)));
@@ -1246,7 +1248,7 @@ export const GBWEG = (() => {
           P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) < 0
             ? P.slice().reverse()
             : P;
-        return frei(GBWEGGRUEN.saum(zug([...q, q[0]]), { k, wie, dicht, weg }));
+        return SELBST.leicht ? [] : frei(GBWEGGRUEN.saum(zug([...q, q[0]]), { k, wie, dicht, weg }));
       };
     if (art === 'gras') {
       // the vegetation template mows it: short lawn along the way, whatever grows beside it; a trace of bare earth where one walks
@@ -1285,7 +1287,8 @@ export const GBWEG = (() => {
         belag(K, M, 'erde', { rand: 'weich', k: q.k, lose: 0, gras: 0, hoch: 0.008, zelle: 0.3 });
         B.bareForm.push(q.P);
         K.W.push([-q.a * 0.8, q.a * 0.8, -q.e * 0.8, q.e * 0.8, 0.026, { x: q.x, y: q.y, w: q.w }, 'stone']);
-        gr.push(...GBWEGGRUEN.saum(zug([...M, M[0]]), { k: q.k + i * 7, wie: 'tritt', dicht: 0.62, weg: 0.07 }));
+        if (!SELBST.leicht)
+          gr.push(...GBWEGGRUEN.saum(zug([...M, M[0]]), { k: q.k + i * 7, wie: 'tritt', dicht: 0.62, weg: 0.07 }));
       });
       ablegen3(K, T);
       K.P.push(GBWEGGRUEN.teil(frei(gr)));
@@ -1311,7 +1314,7 @@ export const GBWEG = (() => {
         belag(K, R.P, kante ? 'splitt' : 'erde', { rand: rd, k, lose: 0.5, gras: 0, hoch: 0.022, zelle: 0.4 });
         const weit = Lp === L || !vorn ? weite : s => weite(s + 0.52),
           Q = platten(K, Lp, { b: b - (kante ? 0.05 : 0.02), k, weite: weit, kante, fuge: kante ? 0.028 : 0.042 });
-        fuge = frei(GBWEGGRUEN.fugen(fugen(Lp, b * 0.94, Q, k), { k, z: 0.016 }));
+        fuge = SELBST.leicht ? [] : frei(GBWEGGRUEN.fugen(fugen(Lp, b * 0.94, Q, k), { k, z: 0.016 }));
         B.info = { weg: { lang: r1(G), breit: b, platten: Q.length } };
         K.fl('Garten', 'Natursteinplatten 3–5 cm, unregelmäßig gebrochen', r1(A * 0.92), 'm²');
         K.fl('Garten', 'Wegesplitt 2/5 als Bett, 4 cm', r2(A * 0.04), 'm³');
@@ -1527,7 +1530,7 @@ export const GBWEG = (() => {
     klein: { 'weg-frei': weg },
     ganz: {},
   };
-  return {
+  return Object.assign(SELBST, {
     SORTEN,
     BELAEGE,
     RAENDER,
@@ -1557,6 +1560,6 @@ export const GBWEG = (() => {
     sammler,
     ablegen,
     bogen,
-  };
+  });
 })();
 if (typeof window !== 'undefined') window.GBWEG = GBWEG;

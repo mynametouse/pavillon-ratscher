@@ -23,6 +23,7 @@ import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the y
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences, walls along a curve
 import { GBFORM } from './gb_form.js'; // natur-wege
+import { GBWEG } from './gb_weg.js'; // natur-wege
 import { GBWEG3D } from './gb_weg3d.js'; // natur-wege: gravel, mulch, slabs … of free forms
 export const GB3D = (() => {
   const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
@@ -1003,7 +1004,8 @@ export const GB3D = (() => {
     it.typ +
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
-    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '');
+    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
+    (GBWEG.leicht === it.id ? '|leicht' : ''); // natur-wege
   const rotOf = it => {
     const a = (it.az * Math.PI) / 180;
     return { cx: it.x, cy: it.y, c: Math.sin(a), s: Math.cos(a) };
@@ -1159,6 +1161,8 @@ export const GB3D = (() => {
   function add(it) {
     const B = GBBAU.build(it.typ, it.o);
     if (!B) return null;
+    // natur-wege: while one of its points is dragged a free form is drawn without what is small on it (plants, loose stones) – it follows the hand
+    if (GBWEG.leicht === it.id) B.parts = B.parts.filter(p => p.t !== 'gruen' && p.m !== 'weg_lose');
     const key = keyOf(it),
       own = !!B.foot.drape,
       G = own ? merged(B) : geos(B, key),

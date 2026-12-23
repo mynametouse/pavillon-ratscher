@@ -343,7 +343,7 @@ vec2 wgU2 = vec2( 0.0 );
     });
   }
   // Two ways that meet become one: edging stones, blades and loose stones of the one do not stand on the other. Of two different coverings one gives way –
-  // the way that ends on the other, else the softer one –: its cover thins out over the other's edge like into a lawn, its slabs and boards stop there.
+  // the way that ends on the other, else the softer one, and any way to a place –: its cover thins out over the other's edge like into a lawn, its slabs and boards stop there.
   // And what grows in a bed or a meadow does not grow on a way that leads through it.
   const WEG = /^weg_(rand|feld|lose)/,
     PLATTE = /^weg_platte/,
@@ -351,7 +351,8 @@ vec2 wgU2 = vec2( 0.0 );
   const drin = (P, K, x, y, r = 0) =>
     x > K[0] - r && x < K[1] + r && y > K[2] - r && y < K[3] + r ? GBFORM.abstand(P, x, y) : -1e9;
   function weicht(d, o) {
-    if (!d.art || !o.art) return false;
+    if (!d.art) return false;
+    if (!o.art) return o.platz; // a way ends at the edge of a place, whatever lies there
     const a = d.E.some(q => drin(o.P, o.K, q[0], q[1]) > 0),
       b = o.E.some(q => drin(d.P, d.K, q[0], q[1]) > 0);
     if (a !== b) return a;
@@ -392,6 +393,8 @@ vec2 wgU2 = vec2( 0.0 );
           P,
           K: GBFORM.kasten(P),
           art: weg ? o.belag : '',
+          stoff: o.belag || '',
+          platz: /^platz/.test(L.it.typ),
           E: weg ? site([p[0], p[p.length - 1]]) : [],
           deckt:
             (L.own.some(e => FLUR[e.m] && e.m !== 'weg_erde') || !!L.B.deckt) &&
@@ -455,7 +458,7 @@ vec2 wgU2 = vec2( 0.0 );
         if (weg) fertig(e);
       }
       // the cover of the way that gives way thins out over the other's edge and dips under it (the same covering runs on without a seam)
-      const andere = vor.filter(o => o.art !== d.art);
+      const andere = vor.filter(o => o.stoff !== d.stoff);
       if (andere.length)
         for (const e of flur) {
           const p = e.g.attributes.position,
