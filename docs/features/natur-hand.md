@@ -30,8 +30,8 @@ Holz, noch einmal ausrichten, zweites Loch daneben, dickere Schraube, krummen Na
 
 **Echte Dinge.** Die Waage liegt auf dem Teil, um das es im Schritt geht: Lagerholz (mit Klotz und Keil), Fundamentstein (Latte von Stein zu
 Stein, Kies unterfüllen oder tiefer klopfen), Fensterbrett, Pfosten, Türfutter, Eckbrett, Fallrohr, die ganze aufgerichtete Wand mit ihren
-Stützen. Was zu hoch liegt, macht man von Bohlen auf zwei Böcken. Über alle Baupläne hat die Waage in 249 von 273 Schritten ein passendes
-Teil, wo keins passt (Schotter, Teichmulde), wird sie nicht angeboten.
+Stützen. Was zu hoch liegt, macht man von Bohlen auf zwei Böcken. Über alle Baupläne hat die Waage in 241 von 273 Schritten ein passendes
+Teil, wo keins passt (Schotter, Teichmulde, Eckbank), wird sie nicht angeboten.
 
 ## Technik
 
