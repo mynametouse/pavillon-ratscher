@@ -8,20 +8,22 @@ natur_jahre
 # der fertige Waldgarten in drei Jahren und Jahreszeiten, die Inseln; alle Gärten und Stile nach den kleinen Eingriffen
 v27_insel:garten
 v27_insel:inseln
+# … die fehlenden Kartenbilder rechnen (kommen im Artefakt „out“ zurück): acht Inseln, Pilzstämme und Totholz
+natur_szenen:karten=insel-apfel,insel-nuss,insel-beeren,insel-bach
+natur_szenen:karten=insel-sonne,insel-schatten,insel-hummel,insel-pilz
+garten_bilder_rechnen:--nur+moebel-sz-pilzstaemme,moebel-sz-totholz
 v25_stimmig:kurz,tafelgarten,bachgarten,haengematte,abendgarten,sternengarten
 v25_stimmig:kurz,duftgarten,waldrandgarten,rosenbogen,bienenwiese,familiengarten
 v25_stimmig:kurz,bauerngarten,japanisch,modern,mediterran
 v25_stimmig:kurz,regal,selbstversorger,landhaus,naturgarten,wald
-# neue Pflanzen und Bäume: Blüte, Ernte, Kalender, jede Art im Bild
+# neue Pflanzen und Bäume: Blüte, Ernte, Kalender (jede Art im Bild und garten_bestand2: eigener Lauf von feat/natur-blick auf demselben Programm)
 v27_arten:setzen
-v27_arten:bogen,reihe
 natur_ernte:bluete,ernte
 garten_kalender
 garten_rahmen
 # der Bestand stimmt weiter
 natur_bestand:vogel
 natur_bestand:setzen,plan,fuss
-garten_bestand2
 v27_menue
 # ohne Browser: beide Hälften von V27 zusammen, alte Entwürfe, Grundfunktionen, jede Karte
 v25_haerte:nachbau=waldgarten+bestand

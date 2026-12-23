@@ -598,16 +598,46 @@ test('Schnell genug: achtzig Pflanzen, wenn die Seite warmgelaufen ist', () => {
       const c = process.cpuUsage();
       return (c.user + c.system) / 1000;
     },
-    ms = [];
+    // (v27-zusammen: the machines on GitHub took 129 ms where this one takes sixty – so a yardstick runs beside it: work of the same kind, small objects,
+    // distances, a map, of a fixed size; it takes 20 ms where the ninety were measured, and a machine that needs longer for it may need longer here)
+    latte = () => {
+      let z = 1,
+        s = 0;
+      const rnd = () => (z = (z * 16807) % 2147483647) / 2147483647,
+        O = Array.from({ length: 700 }, (_, j) => ({ id: 'p' + j, x: rnd() * 40, y: rnd() * 40, r: rnd() * 3 })),
+        M = new Map(O.map(q => [q.id, q]));
+      for (const a of O) {
+        const N = [];
+        for (const b of O) {
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < a.r + b.r + 2) N.push({ b: b.id, d, w: d * 0.5 });
+        }
+        N.sort((p, q) => p.d - q.d);
+        for (const n of N) s += M.get(n.b).r * n.w;
+      }
+      return s;
+    },
+    ms = [],
+    lat = [];
   for (let k = 0; k < 16; k++) {
     const pflanzen = Array.from({ length: 80 }, (_, j) =>
-        pf(ids[Math.floor(zu() * ids.length)], -10 + zu() * 20, -38 + zu() * 58, { key: 'p' + j })
-      ),
-      c = cpu();
+      pf(ids[Math.floor(zu() * ids.length)], -10 + zu() * 20, -38 + zu() * 58, { key: 'p' + j })
+    );
+    let c = cpu();
     GPWALD.rechne({ daten: D, site: SITE, pflanzen, bauten: [], jahr: 5 });
     ms.push(cpu() - c);
+    c = cpu();
+    assert.ok(latte() > 0);
+    lat.push(cpu() - c);
   }
   // the second best of ten: what the code needs – the rest is what else runs on the machine (fifty on a laptop; the one that tests is slower)
-  const m = ms.slice(6).sort((a, b) => a - b)[1];
-  assert.ok(m < 90, `${m.toFixed(0)} ms; alle: ${ms.map(v => v.toFixed(0)).join(' ')}`);
+  const zweit = L => L.slice(6).sort((a, b) => a - b)[1],
+    m = zweit(ms),
+    e = zweit(lat),
+    bis = 90 * Math.max(1, e / 20);
+  assert.ok(
+    m < bis,
+    `${m.toFixed(0)} ms, bis ${bis.toFixed(0)} (Messlatte ${e.toFixed(0)}); alle: ${ms.map(v => v.toFixed(0)).join(' ')}`
+  );
+  console.log(`# achtzig Pflanzen: ${m.toFixed(0)} ms, Messlatte ${e.toFixed(0)} ms, erlaubt ${bis.toFixed(0)}`);
 });
