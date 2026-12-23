@@ -3,6 +3,10 @@
 // laws of all plans, its lists have a price. Pure, no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { canonBone } from '../../src/core/rig.js';
+import { GGSPHAND } from '../../src/gg/gg_spass_hand.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
@@ -581,4 +585,105 @@ test('every thing has a plan of its own that keeps the laws of all plans (gb_wer
           `${tag}${p.name}: ${p.text.length} ${p.text}`
         );
     }
+});
+
+// a figure's skeleton as its file has it (standing, arms a little spread), without a browser
+function figur() {
+  const j = JSON.parse(
+      readFileSync(new URL('../../extra/figuren/dist/chars/player_christoph.json', import.meta.url), 'utf8')
+    ),
+    O = j.nodes.map(n => {
+      const o = new THREE.Bone();
+      o.name = n.name || '';
+      if (n.translation) o.position.fromArray(n.translation);
+      if (n.rotation) o.quaternion.fromArray(n.rotation);
+      if (n.scale) o.scale.fromArray(n.scale);
+      return o;
+    }),
+    g = new THREE.Group(),
+    innen = new THREE.Group(),
+    B = {};
+  j.nodes.forEach((n, i) => (n.children || []).forEach(c => O[i].add(O[c])));
+  innen.rotation.y = Math.PI;
+  g.add(innen);
+  for (const r of j.scenes[0].nodes) innen.add(O[r]);
+  for (const o of O) {
+    const c = canonBone(o.name);
+    if (c && !B[c]) B[c] = o;
+  }
+  g.updateMatrixWorld(true);
+  return { g, B, sv: new Map() };
+}
+const HAELT = {
+  l: true,
+  r: true,
+  L: null,
+  R: null,
+  dl: null,
+  dr: null,
+  zu: 1,
+  vor: 0,
+  ell: null,
+  ball: null,
+  beuge: 0,
+};
+
+test('the hands: fingers close round a rope, a bar and the handles of the winch, a ball lies in the palm, the back bends, the feet stay', () => {
+  const v = new THREE.Vector3(),
+    V3 = (x, y, z) => new THREE.Vector3(x, y, z),
+    // how far the last bones of the fingers are from the line through z along r
+    weg = (F, s, z, r) =>
+      ['Index', 'Middle', 'Ring', 'Pinky'].map(n => {
+        F.B[s + 'Hand' + n + '3'].getWorldPosition(v).sub(z);
+        if (r) v.addScaledVector(r, -v.dot(r));
+        return v.length();
+      });
+  for (const [name, x, y, z, dl, dr, o] of [
+    ['the ropes of the swing', 0.27, 1.28, -0.06, V3(0, 1, 0), V3(0, 1, 0), { vor: 0.8, ell: [0.42, 1, 0.45] }],
+    ['the bar of the zip line', 0.19, 1.92, -0.12, V3(1, 0, 0), V3(-1, 0, 0), { vor: 0.2 }],
+    [
+      'the winch',
+      0.2,
+      0.9,
+      -0.5,
+      V3(0, 0.8, -0.6),
+      V3(0, 0.8, -0.6),
+      { vor: 0.35, ell: [0.55, 0.8, 0.3], beuge: 0.38 },
+    ],
+  ]) {
+    const F = figur(),
+      fuss = F.B.LeftFoot.getWorldPosition(V3(0, 0, 0)),
+      L = V3(-x, y, z),
+      Rr = V3(x, y, z);
+    GGSPHAND.halte(F, Object.assign({}, HAELT, { L, R: Rr, dl, dr }, o));
+    F.g.updateMatrixWorld(true);
+    for (const [s, ziel, r] of [
+      ['Left', L, dl],
+      ['Right', Rr, dr],
+    ]) {
+      const w = weg(F, s, ziel, r);
+      assert.ok(Math.max(...w) < 0.04 && Math.min(...w) > 0.01, `${name}, ${s}: ${w.map(q => q.toFixed(3))}`);
+      // the thumb lies on the other side of it
+      F.B[s + 'HandThumb3'].getWorldPosition(v).sub(ziel);
+      v.addScaledVector(r, -v.dot(r));
+      assert.ok(v.length() < 0.05, `${name}, ${s}: thumb ${v.length().toFixed(3)}`);
+    }
+    assert.ok(F.B.LeftFoot.getWorldPosition(v).distanceTo(fuss) < 1e-6, name + ': the feet stay where they are');
+    assert.ok(F.sv.size > 20, 'every bone that was turned is noted');
+  }
+  // a boule of 74 mm in the right hand, the arm swung back
+  const F = figur();
+  let m = null;
+  GGSPHAND.halte(
+    F,
+    Object.assign({}, HAELT, {
+      l: false,
+      R: V3(0.25, 0.98, 0.42),
+      zu: 0.42,
+      ball: { r: 0.037, setze: c => (m = V3(c[0], c[2], -c[1])) },
+    })
+  );
+  F.g.updateMatrixWorld(true);
+  const w = weg(F, 'Right', m, null);
+  assert.ok(Math.min(...w) > 0.034 && Math.max(...w) < 0.055, 'fingers round the ball ' + w.map(q => q.toFixed(3)));
 });

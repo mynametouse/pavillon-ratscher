@@ -37,7 +37,7 @@ Rippen, Stiel und Sommersprossen, Stroh, ein altes Segel mit Nähten und Ösen, 
   Walze läuft über 32 Zapfen an 8 Stäben viermal langsamer; 46 Stifte sind das Lied.
 - Film: eine Leinwand von 320 × 192 Punkten, 16 Bilder je Sekunde, nur solange er läuft; er liegt als Licht auf dem Segel, der Schein auf den
   Zuschauern ist das **geliehene** Gartenlicht (`KERN.lights.borrow`).
-- Hände: `GGSPASS.arme(l, r, { l, r, zu, vor, ell, ball, beuge })` legt die Hände der Figur an zwei Punkte und schließt Finger und Daumen um das, was
+- Hände (`gg/gg_spass_hand.js`, `GGSPHAND`): `GGSPASS.arme(l, r, { l, r, zu, vor, ell, ball, beuge })` legt die Hände der Figur an zwei Punkte und schließt Finger und Daumen um das, was
   dort verläuft (Schaukelseile, Haltegriff, Griffe der Winde) oder um eine Kugel; `beuge` neigt den Oberkörper. Rechnet am Skelett, gilt für alle Figuren.
 - Kübel des Wasserrads: Wie viel einer hält, folgt aus seiner Form (`fasst`), der Wasserspiegel liegt waagerecht darin (`pegel`).
 - Rings um die Dinge bleibt die Wiese kurz (`foot.bare`), außer unter Seilbahn und Wackelbrücke.
@@ -72,5 +72,8 @@ Rippen, Stiel und Sommersprossen, Stroh, ein altes Segel mit Nähten und Ösen, 
 
 ## Für den Lead
 
+- `GGSPHAND.halte(F, …)` schließt die Hände jeder Figur um ein Seil, einen Griff, einen Stiel oder eine Kugel (am Skelett gerechnet, Unit-Test) – für
+  Tassen, Bücher, Werkzeuge bei `verweilen` und `hand` ebenso brauchbar.
+- `shell/css/gg_griff.css`: Der E-Knopf war zu Fuß im Garten hinter „Messen · Platz-Finder · Jahr“ verdeckt, jetzt steht er darüber – gilt für alles.
 - `holz(p)` aus `gb_spass_form.js` macht aus jedem Balken des Baukastens einen mit gebrochenen Kanten und richtiger Maserung: Teile mit `p.fase = 1`.
   Bisher nur an den Dingen dieses Regals; für alle Bauten wäre es eine Zeile in `gb_frei.js`/`gb_bau.js` (etwa 28 statt 12 Dreiecke je Balken).

@@ -522,6 +522,7 @@ gg/gg_selbst.js             # natur-hand „Selbst machen“ in the app: camera,
 gg/gg_schau_spiel.js        # echt-bauen spiel the two connected to the app: eye, sound engine, weather, hour, dog, KERN (GGSPIEL)
 # natur-spass: using the funny things – zip line, trebuchet … (after the sounds of the building site, whose building blocks it uses)
 gg/gg_spass_klang.js       # natur-spass what they sound like: ratchet, whirr of the trolley, a pumpkin on the grass – computed (GGSPKLANG)
+gg/gg_spass_hand.js        # natur-spass hands that hold: arms, fingers and thumb of any figure round a rope, a handle, a ball (GGSPHAND)
 gg/gg_spass.js             # natur-spass what they share: the action at a thing, one use at a time, Esc, moving parts, the figure's hands, the shelf (GGSPASS)
 gg/gg_spass_seil.js        # natur-spass riding the zip line (GGSPSEIL)
 gg/gg_spass_wurf.js        # natur-spass loading, aiming, letting go; the burst, the flag (GGSPWURF)
