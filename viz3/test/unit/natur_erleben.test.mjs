@@ -149,6 +149,13 @@ function pruefe(name, W) {
     const v = R.sicht(abend.kam(0.5).p, abend.gruppe, W);
     assert.ok(v > 0.6, `${name}: the evening's place is hidden (${v.toFixed(2)})`);
   }
+  // no trunk, bush or wall right beside one takes up the picture (up to two thirds of it before 23.12.2026, 09:30)
+  for (const q of L)
+    if (q.gruppe) {
+      const c = q.kam(0.5),
+        v = R.voll(c.p, 1.6, R.kompass(c.p, c.b), weit(c.p, [q.gruppe.x, q.gruppe.y]), W);
+      assert.ok(v < 0.4, `${name}/${q.art}: ${(v * 100).toFixed(0)} % of the picture is something near`);
+    }
   // the day goes on, never back
   L.reduce((a, q) => (assert.ok(q.min > a, `${name}: ${q.art} at ${q.min}`), q.min), -1);
   for (const q of L) {
@@ -265,4 +272,26 @@ test('the light one plans by: the sun half high, beside the one who looks – ne
   assert.equal(R.schoenste(L, 274), 970, 'from the west: the afternoon');
   assert.ok([540, 600].includes(R.schoenste(L, 90)), 'from the east: the morning');
   assert.equal(R.schoenste([], 274), null);
+});
+test('how much of the picture something near fills', () => {
+  const leer = { koerper: [], kronen: [], staemme: [] },
+    v = W => R.voll([0, 0], 1.6, 0, 6, Object.assign({}, leer, W));
+  assert.equal(v({}), 0);
+  // a trunk 1.2 m away, just beside the line of sight: about a third; the same one behind what one looks at, or behind one's back: nothing
+  const nah = v({ staemme: [[0.6, 1.04, 0.35]] });
+  assert.ok(nah > 0.25 && nah < 0.5, String(nah));
+  assert.equal(v({ staemme: [[0.6, 7, 0.35]] }), 0);
+  assert.equal(v({ staemme: [[0.6, -1.04, 0.35]] }), 0);
+  // a bush counts, a crown high over one's head does not
+  assert.ok(v({ kronen: [{ x: 1.6, y: 2.2, z: 1.4, rh: 1.3, rv: 1.4 }] }) > 0.3);
+  assert.equal(v({ kronen: [{ x: 1.6, y: 2.2, z: 7, rh: 1.3, rv: 2 }] }), 0);
+  // the wall one stands against
+  const wand = [
+    [0.8, -1],
+    [0.8, 5],
+    [4, 5],
+    [4, -1],
+  ];
+  assert.ok(v({ koerper: [{ poly: wand, z0: 0, z1: 2.4 }] }) > 0.2);
+  assert.equal(v({ koerper: [{ poly: wand, z0: 0, z1: 0.6 }] }), 0);
 });
