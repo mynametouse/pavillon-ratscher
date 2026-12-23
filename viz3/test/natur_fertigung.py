@@ -121,6 +121,15 @@ with lib.browser() as b:
         E("GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'stapel').t0 + 5.6); GGFBLOCK.lauf(true); 0"); steps(20); klick('#ggfblock [data-holz="raeucher"]'); warte(1.6, 14); a = J("[GGFBLOCK.S.an, GGFBLOCK.S.B.holz, GGFBLOCK.wo.s.kap, GGFKETTE.Z.B.holz]"); ck('… unless one wants it smoked: on it goes at the box, and the sheet knows', a == [True, 'raeucher', 'rauch', 'raeucher'], json.dumps(a)); pg.keyboard.press('Escape'); steps(4); warte(0.8, 6)
         # the shopping list
         oeffne(); klick('#ggfertigung [data-falt="block"]'); pg.fill('#ggfertigung input[data-bedarf="gross"]', '10'); pg.keyboard.press('Tab'); warte(0.3, 4); t = E("document.querySelector('#ggfertigung .gg-inhalt').innerText"); E("document.querySelector('#ggfertigung [data-falt=\"block\"]').scrollIntoView(); 0"); seite('block_einkauf'); ck('the block in numbers, what to buy for so many boards', '14 Platten' in t and '40 × 80 × 1,8 cm' in t and '17 Platten' in t and '4 Stunden' in t, t[-1800:]); klick('#ggfertigung [data-falt="block"]')
+        # a garden that is full (Falko, 24.12.2026: „Da steht immer es wäre nicht genug Platz neben der Werkstatt“): the story opens all the same
+        E("window.__i = null; GGIDEEN.neu({ gestalt: 'bauerngarten', seed: 3, bestand: true }).then(i => { window.__i = i; }); 0")
+        for _ in range(300):
+            if E("!!window.__i"): break
+            steps(1); time.sleep(0.2)
+        E("GGIDEEN.zeige(window.__i); 0"); warte(1.0, 20); n1 = J("GBAU.state.items.length"); ck('a full garden: no room for the yard in it', n1 > n0 + 20 and E("GGFPLATZ.suche('block', []) === null"), str([n0, n1]))
+        oeffne(); klick('#ggfertigung [data-akt="block"]'); warte(1.2, 14); a = J("[GGFBLOCK.S.an, GGFBLOCK.S.ort]"); E("GGFBLOCK.S.kam = 'ganz'; GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'scheibe-9').t0 + 0.4); 0"); steps(40); seite('block_voll'); ck('… it stands on the meadow beside it, and nothing of it in the draft', a[0] and bool(a[1].get('draussen')) and J("GBAU.state.items.length") == n1, json.dumps(a))
+        E("GGFBLOCK.kapitel('fraesen'); 0"); warte(1.4, 14); a = J("[GGFRAESE.S.an, GGFPLATZ.geliehen()]"); steps(20); seite('block_voll_fraese'); ck('the router is lent for it', a == [True, True], json.dumps(a))
+        E("GGFRAESE.springe(GGFRAESE.S.prog.t); 0"); steps(6); klick('#ggfraese [data-f="weiter"]'); warte(1.4, 12); a = J("[GGFBLOCK.S.an, GGFRAESE.S.an, GGFPLATZ.geliehen(), GBAU.state.items.length]"); ck('… and goes again when the story goes on', a == [True, False, False, n1], json.dumps(a)); pg.keyboard.press('Escape'); steps(4); warte(0.8, 6)
         E("while (GBAU.state.items.length > " + str(n0) + " && GG.verlauf.zurueck()) ; 0"); pg.keyboard.press('Escape'); steps(3)
 
     # ---- the chain: one number, where it jams, the ways, one’s own numbers ----

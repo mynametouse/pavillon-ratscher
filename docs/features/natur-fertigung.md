@@ -27,6 +27,8 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - **V28a, näher dran:** Größe (Klein, Mittel, Groß) und Holz (Eiche, geräuchert) stehen direkt über „Vom Block zum Brett“ (`GGFBRETT.wahl`). Ist die Eiche hell, bietet die Geschichte nach dem Sägen „Räuchern“ an und rechnet dann überall damit. Bei den ersten drei Platten und beim Ölen steht man am Tisch und sieht
   die eigenen Hände an Rolle, Platte und Lappen. `GGFHAND` zeigt sie mit `nah` nur, wo ein Arm wirklich hinreicht: Der Rumpf bleibt aufrecht, nur der Kopf sieht nach unten (`GGERNTEHAND.rumpf`); sonst griffen sie ins Leere. Leim quillt als Raupe aus den Fugen, einzelne Tropfen laufen herunter. Geölte Räuchereiche
   ist dunkelbraun statt rötlich.
+- **V28b, immer ein Platz** (Falko, 24.12., 00:29: „Da steht immer es wäre nicht genug Platz neben der Werkstatt bzw. Es passiert nichts bei Klick“): In einem vollen Garten fand die Suche neben der Werkstatt nichts, die Geschichte ging nicht auf. Jetzt sucht `GGFPLATZ.draussen` in diesem Fall die nächste ebene Wiese außerhalb
+  des Grundstücks (keine Häuser, Bäume, Wege, 4 m vom Bach), mit dem Garten im Hintergrund; gefunden in rund 20 ms, danach gemerkt. Die Fräse wird dort nur geliehen und beim Schließen wieder weggeräumt. Im Hof und in der Schale wächst solange kein Gras (`GRASS.bare`). Geht doch einmal etwas schief, steht dort ein Satz statt gar nichts.
 - Angenommen sind Sägeschnitt, erster Schnitt, Rest im Rahmen, alle Handzeiten und wie schnell das Ammoniak eindringt (4,2 mm × Wurzel der Stunden, passend zu „bis zu 1,5 cm“).
 
 ## Was neu ist

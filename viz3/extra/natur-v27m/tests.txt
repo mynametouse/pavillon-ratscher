@@ -1,5 +1,5 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V28b: Themen, deren Prüfung nachgezogen wurde (24.12.2026); dazu das Gartentor
-garten_stile
-garten_bilder
-nachbarn
-fotorealismus:ferne
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V28b: die Vorführung findet auch im vollen Garten Platz; Fräse, Kette, Aufstellen
+natur_fertigung:block
+natur_fertigung:fraese
+natur_fertigung:kette,brett
+natur_fertigung:einrichten
