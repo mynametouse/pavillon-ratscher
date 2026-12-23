@@ -17,6 +17,13 @@ with lib.browser() as b:
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
+    class Teil:  # one part: what goes wrong in it is its own failure, the next part still runs
+        def __init__(self, name): self.name = name
+        def __enter__(self): return self
+        def __exit__(self, art, ex, tb):
+            if ex is None or not isinstance(ex, Exception): return False
+            ck('„' + self.name + '“ ran to its end', False, repr(ex)[:400]); return True
+
     def steps(n=4):
         for _ in range(n):
             E("GAME.step(0.05)")
@@ -54,111 +61,118 @@ with lib.browser() as b:
         ck('a work says what it comes from, „Woher?“ names the page', 'Rasen von heute' in t and 'Zeit für Grün' in t, t)
         n0 = E('GBAU.state.items.length')
         if 'arbeit' in SEC:
-            # ways to less of it: nature first, one click builds, one takes it back
-            ck('the ways are found', warte("!!GGPFLEGE.stand.L", 90), '')
-            E("document.querySelector('#ggpflege .gg-pf-w').open = false"); steps(1)
-            W = J("GGPFLEGE.stand.L.filter(w => w.zu === 'rasen').map(w => [w.id, w.art, +w.h.toFixed(1), w.preis])")
-            print('note ways', json.dumps(J("GGPFLEGE.stand.L.map(w => [w.id, w.zu, w.art, +w.h.toFixed(1), w.preis])")), 'longest piece', J("+GGPFLEGE.stand.msTeil.toFixed(1)"), 'ms', flush=True)
-            ck('three ways to less mowing, nature first', len(W) >= 3 and W[0][1] == 'natur' and W[-1][1] == 'technik', json.dumps(W))
-            shot('2_arbeit')
-            r0 = J("GGPFLEGE.stand.R.woche"); h0 = J("GGPFLEGE.stand.R.h")
-            pg.click('#ggpflege [data-weg="wiese"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(25)
-            h1 = J("GGPFLEGE.stand.R.h"); m = J("GBAU.state.items.filter(i => i.typ === 'wiese-frei').length")
-            ck('„Einbauen“: the meadow lies in the draft, the hours are fewer', m >= 1 and h1 < h0 - 1, json.dumps([n0, m, h0, h1]))
-            ck('the adviser has nothing against it', J("GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.text)") == [], json.dumps(J("GBAU.warnings.map(w => w.lvl + ' ' + w.text)"), ensure_ascii=False))
-            # the camera looks at the largest piece from near, and what was planted has grown in
-            KAM = "({ m: P.mode, r: +P.r.toFixed(1), d: +Math.min(...GBAU.state.items.filter(i => i.typ !== 'leitung').map(i => Math.hypot(i.x - P.tgt[0], i.y - P.tgt[1]))).toFixed(1) })"
-            warte("GGPFBILD.stand.wuchs[0] === 0", 40); steps(10)
-            k = J(KAM); w = J("GGPFBILD.stand.wuchs"); y = J("GBAU.state.items.filter(i => i.typ === 'wiese-frei').map(i => (GB3D.LIVE.get(i.id) || { group: { children: [] } }).group.children.map(m => [+m.scale.y.toFixed(3), +m.position.y.toFixed(3)]))")
-            ck('the camera looks at the new meadow from near, it has grown in', k['m'] == 'orbit' and k['d'] < 2 and k['r'] < 40 and w[1] >= m and all(abs(a - 1) < 0.01 and abs(b) < 0.02 for L in y for a, b in L), json.dumps([k, w, y]))
-            shot('5_wiese')
-            pg.click('#ggpflege [data-zurueck="wiese"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(4)
-            ck('„Zurücknehmen“: as before', E('GBAU.state.items.length') == n0 and abs(J("GGPFLEGE.stand.R.h") - h0) < 0.01, json.dumps([E('GBAU.state.items.length'), J("GGPFLEGE.stand.R.h"), h0]))
-            # so much time we have
-            pg.click('#ggpflege [data-seite="zeit"]', timeout=20000); steps(1)
-            E("(() => { const t = document.querySelector('#ggpflege [data-ziel]'); t.value = 1; for (const k of ['input', 'change']) t.dispatchEvent(new Event(k, { bubbles: true })); })()"); steps(1)
-            F = J("({ r: GGPFLEGE.stand.F.reicht, w: GGPFLEGE.stand.F.woche, L: GGPFLEGE.stand.F.L.map(w => w.name), p: GGPFLEGE.stand.F.preis })")
-            ck('one hour a week: a bundle that is enough, or honestly how far it goes', len(F['L']) >= 1 and (F['w'] <= 1.03 if F['r'] else F['w'] > 1), json.dumps(F, ensure_ascii=False))
-            shot('6_zeit')
-            g0 = E('GG.verlauf ? 1 : 0')
-            pg.click('#ggpflege [data-pf="buendel"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(20)
-            w1 = J("GGPFLEGE.stand.R.woche")
-            ck('„Alles übernehmen“: the garden asks for no more than was said', abs(w1 - F['w']) < 0.12, json.dumps([w1, F['w'], J("GGPFLEGE.stand.gewohnt")]))
-            JZ = J("[...document.querySelectorAll('#ggpflege .gg-pf-jz li')].map(l => l.innerText.replace(/\\s+/g, ' '))")
-            ck('it says what is left to do through the year, what has been taken over, and leads on to the holiday', len(JZ) == 4 and JZ[0].startswith('Frühling') and E("document.querySelectorAll('#ggpflege [data-zurueck]').length") == len(F['L']) and E("!!document.querySelector('#ggpflege .gg-pf-weiter')"), json.dumps(JZ, ensure_ascii=False))
-            shot('7_uebernommen')
-            E("GG.verlauf.zurueck()"); steps(6); warte("!!GGPFLEGE.stand.L", 90)
-            ck('one step back: everything as it was, habits too', E('GBAU.state.items.length') == n0 and J("GGPFLEGE.stand.gewohnt") == [] and abs(J("GGPFLEGE.stand.R.h") - h0) < 0.01, json.dumps([E('GBAU.state.items.length'), J("GGPFLEGE.stand.gewohnt"), J("GGPFLEGE.stand.R.h"), h0]))
+            with Teil('Wege'):
+                # ways to less of it: nature first, one click builds, one takes it back
+                ck('the ways are found', warte("!!GGPFLEGE.stand.L", 90), '')
+                E("document.querySelector('#ggpflege .gg-pf-w').open = false"); steps(1)
+                W = J("GGPFLEGE.stand.L.filter(w => w.zu === 'rasen').map(w => [w.id, w.art, +w.h.toFixed(1), w.preis])")
+                print('note ways', json.dumps(J("GGPFLEGE.stand.L.map(w => [w.id, w.zu, w.art, +w.h.toFixed(1), w.preis])")), 'longest piece', J("+GGPFLEGE.stand.msTeil.toFixed(1)"), 'ms', flush=True)
+                ck('three ways to less mowing, nature first', len(W) >= 3 and W[0][1] == 'natur' and W[-1][1] == 'technik', json.dumps(W))
+                shot('2_arbeit')
+                r0 = J("GGPFLEGE.stand.R.woche"); h0 = J("GGPFLEGE.stand.R.h")
+                pg.click('#ggpflege [data-weg="wiese"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(25)
+                h1 = J("GGPFLEGE.stand.R.h"); m = J("GBAU.state.items.filter(i => i.typ === 'wiese-frei').length")
+                ck('„Einbauen“: the meadow lies in the draft, the hours are fewer', m >= 1 and h1 < h0 - 1, json.dumps([n0, m, h0, h1]))
+                ck('the adviser has nothing against it', J("GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.text)") == [], json.dumps(J("GBAU.warnings.map(w => w.lvl + ' ' + w.text)"), ensure_ascii=False))
+                # the camera looks at the largest piece from near, and what was planted has grown in
+                KAM = "({ m: GAME.P.mode, r: +GAME.P.r.toFixed(1), d: +Math.min(...GBAU.state.items.filter(i => i.typ !== 'leitung').map(i => Math.hypot(i.x - GAME.P.tgt[0], i.y - GAME.P.tgt[1]))).toFixed(1) })"
+                warte("GGPFBILD.stand.wuchs[0] === 0", 40); steps(10)
+                k = J(KAM); w = J("GGPFBILD.stand.wuchs"); y = J("GBAU.state.items.filter(i => i.typ === 'wiese-frei').map(i => (GB3D.LIVE.get(i.id) || { group: { children: [] } }).group.children.map(m => [+m.scale.y.toFixed(3), +m.position.y.toFixed(3)]))")
+                ck('the camera looks at the new meadow from near, it has grown in', k['m'] == 'orbit' and k['d'] < 2 and k['r'] < 40 and w[1] >= m and all(abs(a - 1) < 0.01 and abs(b) < 0.02 for L in y for a, b in L), json.dumps([k, w, y]))
+                shot('5_wiese')
+                pg.click('#ggpflege [data-zurueck="wiese"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(4)
+                ck('„Zurücknehmen“: as before', E('GBAU.state.items.length') == n0 and abs(J("GGPFLEGE.stand.R.h") - h0) < 0.01, json.dumps([E('GBAU.state.items.length'), J("GGPFLEGE.stand.R.h"), h0]))
+            with Teil('Unsere Zeit'):
+                # so much time we have
+                pg.click('#ggpflege [data-seite="zeit"]', timeout=20000); steps(1)
+                E("(() => { const t = document.querySelector('#ggpflege [data-ziel]'); t.value = 1; for (const k of ['input', 'change']) t.dispatchEvent(new Event(k, { bubbles: true })); })()"); steps(1)
+                F = J("({ r: GGPFLEGE.stand.F.reicht, w: GGPFLEGE.stand.F.woche, L: GGPFLEGE.stand.F.L.map(w => w.name), p: GGPFLEGE.stand.F.preis })")
+                ck('one hour a week: a bundle that is enough, or honestly how far it goes', len(F['L']) >= 1 and (F['w'] <= 1.03 if F['r'] else F['w'] > 1), json.dumps(F, ensure_ascii=False))
+                shot('6_zeit')
+                g0 = E('GG.verlauf ? 1 : 0')
+                pg.click('#ggpflege [data-pf="buendel"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(20)
+                w1 = J("GGPFLEGE.stand.R.woche")
+                ck('„Alles übernehmen“: the garden asks for no more than was said', abs(w1 - F['w']) < 0.12, json.dumps([w1, F['w'], J("GGPFLEGE.stand.gewohnt")]))
+                JZ = J("[...document.querySelectorAll('#ggpflege .gg-pf-jz li')].map(l => l.innerText.replace(/\\s+/g, ' '))")
+                ck('it says what is left to do through the year, what has been taken over, and leads on to the holiday', len(JZ) == 4 and JZ[0].startswith('Frühling') and E("document.querySelectorAll('#ggpflege [data-zurueck]').length") == len(F['L']) and E("!!document.querySelector('#ggpflege .gg-pf-weiter')"), json.dumps(JZ, ensure_ascii=False))
+                shot('7_uebernommen')
+                E("GG.verlauf.zurueck()"); steps(6); warte("!!GGPFLEGE.stand.L", 90)
+                ck('one step back: everything as it was, habits too', E('GBAU.state.items.length') == n0 and J("GGPFLEGE.stand.gewohnt") == [] and abs(J("GGPFLEGE.stand.R.h") - h0) < 0.01, json.dumps([E('GBAU.state.items.length'), J("GGPFLEGE.stand.gewohnt"), J("GGPFLEGE.stand.R.h"), h0]))
             pg.click('#ggpflege [data-seite="arbeit"]', timeout=20000); steps(1)
         if 'urlaub' in SEC:
             warte("!!GGPFLEGE.stand.L", 90)
-            # what works by itself: a mower, its week by day only, does it run; a vegetable bed and a raised bed that will need water
-            for typ, w, d, o in (('gemuese', 6.4, 2, "{ w: 6, d: 1.6 }"), ('hochbeet', 2.4, 1.6, "{}")):
-                E("(() => { const p = PFORT.ecke(GGPFLEGE.stand.K.raster(), %s, %s, {}); window.__hb = p ? GBAU.ersetze([], [{ typ: '%s', x: p.x, y: p.y, az: p.az, o: %s }])[0] : 0; })()" % (w, d, typ, o))
-                steps(6); time.sleep(0.4); warte("!!GGPFLEGE.stand.L", 90); steps(6)
-            ck('two beds have found a place', E('GBAU.state.items.length') == n0 + 2, str(E('GBAU.state.items.length')))
-            steps(12)
-            pg.click('#ggpflege [data-weg="maeher"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(20)
-            pg.click('#ggpflege [data-seite="automatik"]', timeout=20000); steps(2)
-            A = J("({ z: document.querySelector('#ggpflege .gg-pf-z b').textContent, d: [...document.querySelectorAll('#ggpflege .gg-pf-team li')].map(l => l.innerText.replace(/\\s+/g, ' ').slice(0, 220)), n: document.querySelectorAll('#ggpflege .gg-pf-st .z').length })")
-            r = J("PFPLAN.woche(7).map(w => [w.key, w.tage])")
-            ck('„Automatik“: the mower, whether it runs, its week in stripes', len(A['d']) >= 1 and 'Mähroboter' in A['d'][0] and A['n'] >= 3 and A['z'] != '', json.dumps(A, ensure_ascii=False))
-            ck('… and only between two hours after sunrise and two before dusk', all(t is None or (t[0] >= 7 and t[1] <= 19.5) for w in r if w[0] == 'maehroboter' for t in w[1]), json.dumps(r))
-            print('note adviser', json.dumps(J("GBAU.warnings.map(w => w.lvl + ' ' + w.text)"), ensure_ascii=False), 'product', J("GBAU.state.items.filter(i => i.typ === 'vs-maeher').map(i => i.o)"), 'camera', J("({ m: P.mode, r: +P.r.toFixed(1) })"), flush=True)
-            shot('8_automatik')
-            # „Zuschauen“: the clock goes to where it begins, once more and it is back
-            u0 = J("CLOCK.t"); pg.click('#ggpflege [data-schau]', timeout=20000); steps(30)
-            Z = J("({ t: +CLOCK.t.toFixed(0), an: (GBAU.state.items.filter(i => i.typ === 'vs-maeher').map(i => PFPLAN.fuer(i.id)))[0], r: +P.r.toFixed(1) })")
-            ck('„Zuschauen“: the clock stands where the mower begins, the camera is near', Z['t'] % 1440 >= 600 and (Z['an'] or {}).get('warum') is not None and Z['r'] < 20, json.dumps(Z, ensure_ascii=False))
-            shot('8_zuschauen')
-            pg.click('#ggpflege [data-schau]', timeout=20000); steps(2)
-            ck('… and once more puts the clock back', abs(J("CLOCK.t") - u0) < 5, json.dumps([u0, J("CLOCK.t")]))
-            # a drip line with a clock: its line comes with it, the pressure it lacks with one click more – then everything runs
-            LI = "[...document.querySelectorAll('#ggpflege .gg-pf-team li')].map(l => [l.querySelector('b').textContent, l.querySelector('.gg-chip').textContent])"
-            print('note tropf', json.dumps(J("(w => w && [w.id, +w.h.toFixed(2), w.preis, w.tun.dazu.map(d => d.typ)])((GGPFLEGE.stand.L || []).find(w => w.id === 'tropf'))")), flush=True)
-            E("GGPFLEGE.tue('tropf')"); steps(4); warte("!!GGPFLEGE.stand.L", 90); steps(20)
-            L1 = J(LI); ln = J("GBAU.state.items.filter(i => i.typ === 'leitung').map(i => [i.o.netz, i.o.von && i.o.von[0], i.o.nach && i.o.nach[0]])")
-            ck('a drip line with a clock: the clock has its water line, what is missing is said', any('Gießuhr' in n and w == 'Druck fehlt' for n, w in L1) and any(x[0] == 'kalt' for x in ln), json.dumps([L1, ln], ensure_ascii=False))
-            pg.click('#ggpflege [data-fix^="druck"]', timeout=20000); steps(4); warte("!!GGPFLEGE.stand.L", 90); steps(20)
-            L2 = J(LI); z = E("document.querySelector('#ggpflege .gg-pf-z b').textContent")
-            ck('„Druckstation dazu“: everything runs', all(w == 'läuft' for _, w in L2) and z == 'Alles läuft', json.dumps([z, L2, J("GBAU.state.items.map(i => i.typ)")], ensure_ascii=False))
-            shot('8_alles_laeuft')
-            # nobody is there for four weeks in a hot July: once without and once with helpers, day by day in the garden, and everything back afterwards
-            ZU = "({ t: Math.round(CLOCK.t), e0: DN.e0, nah: GBSTAUDE.S.an, kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').length })"
-            vor = J(ZU)
-            pg.click('#ggpflege [data-seite="urlaub"]', timeout=20000); warte("!!GGPFLEGE.stand.V", 30); steps(1)
-            pg.click('#ggpflege [data-wochen="4"]', timeout=20000); steps(1)
-            pg.click('#ggpflege [data-wetter="true"]', timeout=20000); steps(1)
-            K = J("[...document.querySelectorAll('#ggpflege .gg-pf-karte')].map(k => k.innerText.replace(/\\n+/g, ' | '))")
-            G = J("[...document.querySelectorAll('#ggpflege .gg-pf-gesch p')].map(p => p.textContent)")
-            ck('„Urlaub“: without and with helpers side by side, a story in whole sentences', len(K) == 2 and 'Ohne Helfer' in K[0] and 'welk' in K[0] and all(g.endswith('.') for g in G) and len(G) >= 2, json.dumps([K, G], ensure_ascii=False))
-            gleich = lambda a, b: abs(a['t'] - b['t']) <= 20 and all(a[k] == b[k] for k in ('e0', 'nah', 'kl'))
-            ck('nothing changes in the garden before one asks for it', gleich(J(ZU), vor))
-            E("(() => { const it = GBAU.state.items.find(q => q.id === window.__hb); GG.ansicht('vogel', { fokus: { x: it.x, y: it.y, gr: 3.4, h: 0.8, klein: true } }); })()"); steps(30)
-            TAG = "(d => { const t = document.querySelector('#ggpflege [data-tag]'); t.value = d; for (const k of ['input', 'change']) t.dispatchEvent(new Event(k, { bubbles: true })); })(%d)"
-            E(TAG % 1); steps(6); shot('9_tag1')
-            E(TAG % 28); steps(20)
-            S = J("({ s: GGPFBILD.stand, kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').map(k => [k.k, k.rang]), m: new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, wort: document.querySelector('#ggpflege [data-tagwort]').textContent })")
-            ck('the garden shows it: the grass of that day, the raised bed hangs, the calendar stands in July', S['m'] == 7 and any(r == -1 for _, r in S['kl']) and len(S['s']['welk']) >= 1, json.dumps(S, ensure_ascii=False))
-            shot('9_urlaub_ohne')
-            pg.click('#ggpflege [data-wer="mit"]', timeout=20000); steps(20)
-            S = J("({ kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').map(k => [k.k, k.rang]) })")
-            W2 = J("GGPFBILD.stand.welk")
-            ck('… with helpers it stays short where the mower goes, the raised bed is fresh', any(r == -0.5 and k == 17 for k, r in S['kl']) and W2 == [], json.dumps([S, W2]))
-            shot('10_urlaub_mit')
-            ms = J("(() => { const L = []; for (let d = 1; d <= 28; d++) { const t = performance.now(); GGPFLEGE.zeigTag(d); L.push(+(performance.now() - t).toFixed(1)); } return L; })()")
-            print('note a day shown costs ms', json.dumps(ms), 'probe', J("(() => { const t = performance.now(); GGPFLEGE.urlaub({ m: 6 }); return +(performance.now() - t).toFixed(1); })()"), flush=True)
-            E("GGPFLEGE.urlaub({ m: 7 }); GGPFLEGE.zeigTag(28)")
-            pg.click('#ggpflege [data-pf="spiel"]', timeout=20000)
-            t0 = time.time()
-            while time.time() - t0 < 25 and not E("GGPFLEGE.stand.ur.tag >= 4 && GGPFLEGE.stand.ur.tag < 28"): steps(1); time.sleep(0.05)
-            ck('„Im Garten ansehen“ plays the days', E("GGPFLEGE.stand.ur.tag") >= 4, str(E("GGPFLEGE.stand.ur.tag")))
-            E("GGPFLEGE.spiele(false)"); shot('11_spiel')
-            pg.click('#ggpflege [data-seite="arbeit"]', timeout=20000); steps(4)
-            nach = J(ZU)
-            ck('leaving the page puts date, light, lawn and plants back', gleich(nach, vor) and J("GGPFBILD.stand.welk.length") == 0, json.dumps([vor, nach]))
-            E("for (let i = 0; i < 20 && GBAU.state.items.length > %d; i++) GG.verlauf.zurueck()" % n0); steps(6); warte("!!GGPFLEGE.stand.L", 90)
-            ck('undone step by step, the draft is empty again', E('GBAU.state.items.length') == n0, str(E('GBAU.state.items.length')))
+            with Teil('Automatik'):
+                # what works by itself: a mower, its week by day only, does it run; a vegetable bed and a raised bed that will need water
+                for typ, w, d, o in (('gemuese', 6.4, 2, "{ w: 6, d: 1.6 }"), ('hochbeet', 2.4, 1.6, "{}")):
+                    E("(() => { const p = PFORT.ecke(GGPFLEGE.stand.K.raster(), %s, %s, {}); window.__hb = p ? GBAU.ersetze([], [{ typ: '%s', x: p.x, y: p.y, az: p.az, o: %s }])[0] : 0; })()" % (w, d, typ, o))
+                    steps(6); time.sleep(0.4); warte("!!GGPFLEGE.stand.L", 90); steps(6)
+                ck('two beds have found a place', E('GBAU.state.items.length') == n0 + 2, str(E('GBAU.state.items.length')))
+                steps(12)
+                pg.click('#ggpflege [data-weg="maeher"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(20)
+                pg.click('#ggpflege [data-seite="automatik"]', timeout=20000); steps(2)
+                A = J("({ z: document.querySelector('#ggpflege .gg-pf-z b').textContent, d: [...document.querySelectorAll('#ggpflege .gg-pf-team li')].map(l => l.innerText.replace(/\\s+/g, ' ').slice(0, 220)), n: document.querySelectorAll('#ggpflege .gg-pf-st .z').length })")
+                r = J("PFPLAN.woche(7).map(w => [w.key, w.tage])")
+                ck('„Automatik“: the mower, whether it runs, its week in stripes', len(A['d']) >= 1 and 'Mähroboter' in A['d'][0] and A['n'] >= 3 and A['z'] != '', json.dumps(A, ensure_ascii=False))
+                ck('… and only between two hours after sunrise and two before dusk', all(t is None or (t[0] >= 7 and t[1] <= 19.5) for w in r if w[0] == 'maehroboter' for t in w[1]), json.dumps(r))
+                print('note adviser', json.dumps(J("GBAU.warnings.map(w => w.lvl + ' ' + w.text)"), ensure_ascii=False), 'product', J("GBAU.state.items.filter(i => i.typ === 'vs-maeher').map(i => i.o)"), 'camera', J("({ m: GAME.P.mode, r: +GAME.P.r.toFixed(1) })"), flush=True)
+                shot('8_automatik')
+                # „Zuschauen“: the clock goes to where it begins, once more and it is back
+                u0 = J("CLOCK.t"); pg.click('#ggpflege [data-schau]', timeout=20000); steps(30)
+                Z = J("({ t: +CLOCK.t.toFixed(0), an: (GBAU.state.items.filter(i => i.typ === 'vs-maeher').map(i => PFPLAN.fuer(i.id)))[0], r: +GAME.P.r.toFixed(1) })")
+                ck('„Zuschauen“: the clock stands where the mower begins, the camera is near', Z['t'] % 1440 >= 600 and (Z['an'] or {}).get('warum') is not None and Z['r'] < 20, json.dumps(Z, ensure_ascii=False))
+                shot('8_zuschauen')
+                pg.click('#ggpflege [data-schau]', timeout=20000); steps(2)
+                ck('… and once more puts the clock back', abs(J("CLOCK.t") - u0) < 5, json.dumps([u0, J("CLOCK.t")]))
+            with Teil('Tropfrohr und Druck'):
+                # a drip line with a clock: its line comes with it, the pressure it lacks with one click more – then everything runs
+                pg.click('#ggpflege [data-seite="automatik"]', timeout=20000); steps(1)
+                LI = "[...document.querySelectorAll('#ggpflege .gg-pf-team li')].map(l => [l.querySelector('b').textContent, l.querySelector('.gg-chip').textContent])"
+                print('note tropf', json.dumps(J("(w => w && [w.id, +w.h.toFixed(2), w.preis, w.tun.dazu.map(d => d.typ)])((GGPFLEGE.stand.L || []).find(w => w.id === 'tropf'))")), flush=True)
+                E("GGPFLEGE.tue('tropf')"); steps(4); warte("!!GGPFLEGE.stand.L", 90); steps(20)
+                L1 = J(LI); ln = J("GBAU.state.items.filter(i => i.typ === 'leitung').map(i => [i.o.netz, i.o.von && i.o.von[0], i.o.nach && i.o.nach[0]])")
+                ck('a drip line with a clock: the clock has its water line, what is missing is said', any('Gießuhr' in n and w == 'Druck fehlt' for n, w in L1) and any(x[0] == 'kalt' for x in ln), json.dumps([L1, ln], ensure_ascii=False))
+                pg.click('#ggpflege [data-fix^="druck"]', timeout=20000); steps(4); warte("!!GGPFLEGE.stand.L", 90); steps(20)
+                L2 = J(LI); z = E("document.querySelector('#ggpflege .gg-pf-z b').textContent")
+                ck('„Druckstation dazu“: everything runs', all(w == 'läuft' for _, w in L2) and z == 'Alles läuft', json.dumps([z, L2, J("GBAU.state.items.map(i => i.typ)")], ensure_ascii=False))
+                shot('8_alles_laeuft')
+            with Teil('Urlaub'):
+                # nobody is there for four weeks in a hot July: once without and once with helpers, day by day in the garden, and everything back afterwards
+                ZU = "({ t: Math.round(CLOCK.t), e0: DN.e0, nah: GBSTAUDE.S.an, kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').length })"
+                vor = J(ZU)
+                pg.click('#ggpflege [data-seite="urlaub"]', timeout=20000); warte("!!GGPFLEGE.stand.V", 30); steps(1)
+                pg.click('#ggpflege [data-wochen="4"]', timeout=20000); steps(1)
+                pg.click('#ggpflege [data-wetter="true"]', timeout=20000); steps(1)
+                K = J("[...document.querySelectorAll('#ggpflege .gg-pf-karte')].map(k => k.innerText.replace(/\\n+/g, ' | '))")
+                G = J("[...document.querySelectorAll('#ggpflege .gg-pf-gesch p')].map(p => p.textContent)")
+                ck('„Urlaub“: without and with helpers side by side, a story in whole sentences', len(K) == 2 and 'Ohne Helfer' in K[0] and 'welk' in K[0] and all(g.endswith('.') for g in G) and len(G) >= 2, json.dumps([K, G], ensure_ascii=False))
+                gleich = lambda a, b: abs(a['t'] - b['t']) <= 20 and all(a[k] == b[k] for k in ('e0', 'nah', 'kl'))
+                ck('nothing changes in the garden before one asks for it', gleich(J(ZU), vor))
+                E("(() => { const it = GBAU.state.items.find(q => q.id === window.__hb); GG.ansicht('vogel', { fokus: { x: it.x, y: it.y, gr: 3.4, h: 0.8, klein: true } }); })()"); steps(30)
+                TAG = "(d => { const t = document.querySelector('#ggpflege [data-tag]'); t.value = d; for (const k of ['input', 'change']) t.dispatchEvent(new Event(k, { bubbles: true })); })(%d)"
+                E(TAG % 1); steps(6); shot('9_tag1')
+                E(TAG % 28); steps(20)
+                S = J("({ s: GGPFBILD.stand, kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').map(k => [k.k, k.rang]), m: new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, wort: document.querySelector('#ggpflege [data-tagwort]').textContent })")
+                ck('the garden shows it: the grass of that day, the raised bed hangs, the calendar stands in July', S['m'] == 7 and any(r == -1 for _, r in S['kl']) and len(S['s']['welk']) >= 1, json.dumps(S, ensure_ascii=False))
+                shot('9_urlaub_ohne')
+                pg.click('#ggpflege [data-wer="mit"]', timeout=20000); steps(20)
+                S = J("({ kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').map(k => [k.k, k.rang]) })")
+                W2 = J("GGPFBILD.stand.welk")
+                ck('… with helpers it stays short where the mower goes, the raised bed is fresh', any(r == -0.5 and k == 17 for k, r in S['kl']) and W2 == [], json.dumps([S, W2]))
+                shot('10_urlaub_mit')
+                ms = J("(() => { const L = []; for (let d = 1; d <= 28; d++) { const t = performance.now(); GGPFLEGE.zeigTag(d); L.push(+(performance.now() - t).toFixed(1)); } return L; })()")
+                print('note a day shown costs ms', json.dumps(ms), 'probe', J("(() => { const t = performance.now(); GGPFLEGE.urlaub({ m: 6 }); return +(performance.now() - t).toFixed(1); })()"), flush=True)
+                E("GGPFLEGE.urlaub({ m: 7 }); GGPFLEGE.zeigTag(28)")
+                pg.click('#ggpflege [data-pf="spiel"]', timeout=20000)
+                t0 = time.time()
+                while time.time() - t0 < 25 and not E("GGPFLEGE.stand.ur.tag >= 4 && GGPFLEGE.stand.ur.tag < 28"): steps(1); time.sleep(0.05)
+                ck('„Im Garten ansehen“ plays the days', E("GGPFLEGE.stand.ur.tag") >= 4, str(E("GGPFLEGE.stand.ur.tag")))
+                E("GGPFLEGE.spiele(false)"); shot('11_spiel')
+                pg.click('#ggpflege [data-seite="arbeit"]', timeout=20000); steps(4)
+                nach = J(ZU)
+                ck('leaving the page puts date, light, lawn and plants back', gleich(nach, vor) and J("GGPFBILD.stand.welk.length") == 0, json.dumps([vor, nach]))
+            with Teil('Rückgängig'):
+                E("for (let i = 0; i < 20 && GBAU.state.items.length > %d; i++) GG.verlauf.zurueck()" % n0); steps(6); warte("!!GGPFLEGE.stand.L", 90)
+                ck('undone step by step, the draft is empty again', E('GBAU.state.items.length') == n0, str(E('GBAU.state.items.length')))
         if 'arbeit' in SEC:
             # a ready garden: more to do, other works; the numbers follow the draft by themselves
             ids = J('GGFERTIG.liste.map(g => g.id)')
