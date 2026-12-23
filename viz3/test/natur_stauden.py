@@ -38,7 +38,8 @@ with lib.browser() as b:
         steps(4)
         ok = E("Promise.race([GBSTAUDE.fertig(), new Promise(f => setTimeout(() => f(false), 90000))])"); steps(4); return ok
     def bild(name, v):
-        E(v + '; 0'); steps(3); E(v + '; 0'); E("GBSTAUDE.waehle(true); GAME.R.shadowMap.needsUpdate = true; 0"); steps(2); E(v + '; 0'); lib.shot(pg, OUT, name); print('shot', name, round(time.time() - T0), 's', json.dumps(J("({ nah: GBSTAUDE.S.nah, tris: GBSTAUDE.S.tris, ms: GBSTAUDE.S.ms })")), flush=True)
+        # (nine steps at rest: only then the band of noise between model and picture is closed, as for someone who stands and looks)
+        E(v + '; 0'); steps(3); E(v + '; 0'); E("GBSTAUDE.waehle(true); GAME.R.shadowMap.needsUpdate = true; 0"); steps(9); E(v + '; 0'); lib.shot(pg, OUT, name); print('shot', name, round(time.time() - T0), 's', json.dumps(J("({ nah: GBSTAUDE.S.nah, tris: GBSTAUDE.S.tris, ms: GBSTAUDE.S.ms })")), flush=True)
     def fuss(x, y, yaw, pitch, fov=60, h=1.6): return f"GAME.view({x}, {y}, KERN.ground({x}, {y}) + {h}, {yaw}, {pitch}, {fov})"
     def ansicht(v, x=None, y=None):
         E(f"GGANSICHT.geh('{v}', {{ sofort: true{'' if x is None else f', x: {x}, y: {y}'}, ganz: true }}); GAME.setView3 && GAME.setView3(false); 0"); steps(6)

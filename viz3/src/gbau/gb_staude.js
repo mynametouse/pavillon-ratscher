@@ -174,7 +174,7 @@ varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo; varying
       if ( abs( vZu.w ) < 1.5 && ( stR >= stNah || ( vZu.w >= 0.0 && ( vZu.z >= 0.0 ? stR >= stF : stR < stF ) ) ) ) discard;
     } else {
       float stS = abs( dot( stQ, normalize( vNo ) ) ) / length( stQ );
-      if ( stR < stNah * vZu.z || stR >= ( vZu.w > 0.5 ? smoothstep( 0.3, 0.62, stS ) : smoothstep( 0.08, 0.34, stS ) ) ) discard;
+      if ( stR < stNah * vZu.z || stR >= ( vZu.w > 0.5 ? smoothstep( 0.66, 0.78, stS ) : smoothstep( 0.08, 0.34, stS ) ) ) discard;
     } }`;
   const WAHL_TIEFE = `
   { float stD = uKarte < 0.5 ? distance( uAuge, vFu ) : distance( uAuge, vOrt ) + 0.3;

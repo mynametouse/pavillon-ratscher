@@ -584,10 +584,10 @@ const E = {
       h: 0.7,
       fuss: 0.13,
       neig: 0.42,
-      dick: 0.0046,
-      sc: '#7f7248',
+      dick: 0.0037,
+      sc: '#7b8348',
       grob: 0.4,
-      blatt: { n: 6, l: 0.2, b: 0.1, zelle: 'pfi_blatt', von: 0.24, bis: 0.92, el: 0.4, bog: 0.6, klein: 0.75 },
+      blatt: { n: 9, l: 0.21, b: 0.105, zelle: 'pfi_blatt', von: 0.14, bis: 0.95, el: 0.4, bog: 0.6, klein: 0.75 },
       kopf: (P, a, i, w) => {
         const n = norm(add3(P.t, [cos(a) * 0.3, 0.35, sin(a) * 0.3])),
           f = ton(F, R.v(0.94, 1.08));

@@ -422,9 +422,9 @@ ATLAS.melde('sed_blatt', 96, 144, (Z, R) => {
     prof: t => pow(sin(PI * pow(t * 0.97 + 0.03, 0.95)), 0.72),
     zahn: (t, q) => 1 - (t > 0.3 ? 0.07 * abs(sin(t * 16 + (q < 0 ? 0.8 : 0))) : 0),
     far: laub({
-      c0: '#7e9a78',
-      c1: '#8fab85',
-      ader: '#a6bd98',
+      c0: '#6f9160',
+      c1: '#84a572',
+      ader: '#9dba8a',
       n: 3,
       auf: 0.5,
       k: 0.22,
@@ -540,7 +540,7 @@ function fetthenne(B, s) {
         l: 0.062 * misch(0.6, 1, g),
         b: 0.019 * misch(0.6, 1, g),
         zelle: 'sed_blatt',
-        f: () => (R() < s.gelb ? [1.55, 1.12, 0.55, 1] : wie(R, 0.11)),
+        f: () => (R() < s.gelb ? [1.55, 1.12, 0.55, 1] : mal(wie(R, 0.13), 0.9)),
         el: 0.42,
         bog: 0.35,
         falte: 0,
@@ -549,7 +549,22 @@ function fetthenne(B, s) {
         paar: true,
         a0: a,
       });
-    if (R() > anteil(s)) continue;
+    if (R() > anteil(s)) {
+      // no flowers yet: the shoot ends in a tuft of young leaves, not in a bare stalk
+      if (!dur)
+        for (let j = 0; j < (fein > 0.7 ? 6 : 3); j++)
+          B.blatt({
+            p: P[3],
+            d: richt(a + j * 2.39996, j < 2 ? 1.35 : 0.75),
+            l: 0.036 * R.v(0.75, 1.1) * misch(0.6, 1, g),
+            b: 0.0125 * misch(0.6, 1, g),
+            zelle: 'sed_blatt',
+            f: mal(wie(R, 0.1), 0.98),
+            seg: 1,
+            bog: 0.3,
+          });
+      continue;
+    }
     const w = wahl(s),
       f = ton(vonV(T[w], s.v), R.v(0.92, 1.08)),
       kopf = P[3],

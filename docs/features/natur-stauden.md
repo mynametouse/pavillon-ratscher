@@ -61,4 +61,18 @@ füllt sich, sobald die Modelle da sind (Bruchteil einer Sekunde nach dem Setzen
 - Stufen: `hoch` fein bis 2,5 m, Modell bis 8 m; `mittel` 2,1 und 7 m; `schnell` nur Karten (die neuen, schärfer).
 - Kein Licht dazu, keine fremden Modelle oder Bilder: alles in diesem Zweig gezeichnet.
 
-@@KOSTEN@@
+## Kosten
+
+Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet, Auge auf 1,55 m davor. GitHub rechnet die Grafik auf dem Prozessor: Die Zeit je Bild sagt nichts über den Laptop, Aufrufe und Dreiecke schon.
+
+| | mit nahen Modellen | nur Karten |
+|---|---|---|
+| Zeichenaufrufe Bild / Sonnenschatten | 453 / 163 | 454 / 163 |
+| Dreiecke im Bild | 1 559 501 | 1 565 193 |
+| Shader-Programme | 189 | 189 |
+| nahe Pflanzen, ihre Dreiecke | 75, 41 560 (Grenze 60 000) | – |
+
+- Wählen, wer nah ist: 53 ms beim ersten Mal, danach um 3 ms, und nur wenn das Auge sich bewegt hat. Modelle und Bilder für 16 Arten: 2,6 s im Hintergrund-Rechner, die Seite läuft weiter.
+- **Auf dem Laptop (Latitude 7290) ist nichts davon gemessen.** Das geht nur dort.
+
+@@REST@@
