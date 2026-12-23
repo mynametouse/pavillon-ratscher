@@ -519,6 +519,7 @@ export const GGDATEN = (() => {
     },
     {
       id: 'holzofen',
+      rohr: { at: [0, -0.085], r: 0.05, z: 1.9 }, // natur-innen: its pipe – it goes on through the roof (gbau/gb_innen_raum.js rohr)
       name: 'Kleiner Holzofen',
       text: 'Runder Gussofen auf drei Füßen mit Kochloch – wärmt die Laube und kocht das Teewasser.',
       kat: 'ofen',
@@ -616,6 +617,7 @@ export const GGDATEN = (() => {
     },
     {
       id: 'saunaofen',
+      rohr: { at: [0, -0.2], r: 0.058, z: 1.95 }, // natur-innen
       name: 'Saunaofen mit Steinen',
       text: 'Holzofen aus Stahl auf einer Steinplatte, obenauf der Korb mit Saunasteinen, ringsum ein Schutzgeländer.',
       kat: 'ofen',

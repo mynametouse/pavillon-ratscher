@@ -301,5 +301,60 @@ export const GBINNENRAUM = (() => {
     return D;
   }
   const istFlach = id => !!(hat(DECKE, id) || {}).flach;
-  return { WAND, DECKE, BODEN, look, kann, baue, istFlach, D };
+  // the flue of a stove that stands in the room: from its own pipe (q: { r, z } – radius and top, z above the floor) at x, y straight up through ceiling and
+  // roof, a sheet where it goes in, a flashing with a collar on the covering, doubled above it, a rain cap on three struts. Its mouth stands 40 cm over the
+  // ridge or a metre off the roof's skin, whichever is lower (Feuerungsverordnung § 9), 60 cm at least. zD: a flat ceiling's underside, or null
+  // → [x, y, height of the mouth above the floor], or null where there is no roof
+  function rohr(K, B, x, y, q, zD) {
+    const F = B.RF,
+      R = B.R;
+    if (!F || !R) return null;
+    const quer = R.ax === 'x',
+      [a, b] = quer ? [x, y] : [y, x],
+      zo = F.top(b),
+      tan = (F.top(b + 0.01) - F.top(b - 0.01)) / 0.02,
+      first = Math.max(...(R.kind === 'sattel' ? [0] : [R.b0, R.b1]).map(F.top)),
+      zM = Math.max(zo + 0.6, Math.min(first + 0.4, zo + Math.hypot(1, tan))),
+      zA = B.zf + q.z - 0.04,
+      still = { cast: false },
+      // a sheet along the roof, h: half its side, z(b): its lower face, d: its thickness
+      blech = (m, h, z, d, o) =>
+        K.prism(
+          m,
+          R.ax,
+          a - h,
+          a + h,
+          [
+            [b - h, z(b - h)],
+            [b + h, z(b + h)],
+            [b + h, z(b + h) + d],
+            [b - h, z(b - h) + d],
+          ],
+          o
+        );
+    K.phase(8);
+    K.teil('Ofenrohr');
+    K.pipe('ofen', 'z', [x, y, (zA + zo) / 2], zo - zA, q.r + 0.003, still);
+    K.pipe('ofen', 'z', [x, y, (zo - 0.04 + zM) / 2], zM - zo + 0.04, q.r + 0.028);
+    K.teil('Dachdurchführung');
+    if (zD === null) blech('ofen', 0.17, v => F.under(v) - 0.005, 0.005, { decke: true, cast: false });
+    else K.box('ofen', x - 0.17, x + 0.17, y - 0.17, y + 0.17, zD - 0.005, zD, 'x', { decke: true, cast: false });
+    blech('zink', 0.21, F.top, 0.006, still);
+    K.pipe('zink', 'z', [x, y, zo + 0.07], 0.15, q.r + 0.075, { r2: q.r + 0.031 });
+    K.teil('Regenhaube');
+    for (const w of [0.3, 2.4, 4.5]) {
+      const u = x + Math.cos(w) * (q.r + 0.02),
+        v = y + Math.sin(w) * (q.r + 0.02);
+      K.box('ofen', u - 0.004, u + 0.004, v - 0.004, v + 0.004, zM - 0.02, zM + 0.09, 'z', still);
+    }
+    K.pipe('ofen', 'z', [x, y, zM + 0.11], 0.05, q.r + 0.075, { r2: 0.03, cap: true });
+    K.fl(
+      'Innenausbau',
+      'Ofenrohr doppelwandig mit Dachdurchführung und Regenhaube',
+      Math.round((zM - zA) * 100) / 100,
+      'm'
+    );
+    return [x, y, Math.round((zM - B.zf + 0.03) * 100) / 100];
+  }
+  return { WAND, DECKE, BODEN, look, kann, baue, rohr, istFlach, D };
 })();

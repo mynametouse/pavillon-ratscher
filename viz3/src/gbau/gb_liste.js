@@ -84,6 +84,7 @@ export const GBLISTE = (() => {
       if (b.startsWith('Betonplatte')) return [r.m2 * 95, false];
       return [r.m2 * (f ? f.eur : 12), false];
     }
+    if (r.kat === 'Innenausbau' && b.startsWith('Ofenrohr')) return [r.m2 * PREIS.ofenrohr_m + 180, false]; // natur-innen: as the sauna's
     if (r.kat === 'Dach') {
       if (b.startsWith('Dachschalung')) return [r.m2 * PREIS.bretter_m2, true];
       if (b.startsWith('Firstabdeckung')) return [r.m2 * 9, false];

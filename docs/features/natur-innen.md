@@ -46,6 +46,9 @@ Jedes hält einen Blick aus einem halben Meter aus. Hängelampen hängen am Kabe
 **Am Abend von außen:** Die Fenster eingerichteter Häuser leuchten, ihr Licht fällt aufs Gras davor; steht die Tür offen, fällt es auch dort hinaus und man sieht den Ofen brennen.
 Glashäuser scheinen rundum. Auch von weitem und im Vogelblick sind die Fenster warm. Vorher schien die Lampe durch die Wände auf Wiese, Traufe und Baum.
 
+**Der Ofen hat ein Rohr durchs Dach:** Blech an der Decke, Manschette auf der Deckung, doppelwandiges Rohr, Regenhaube; die Mündung steht 40 cm über dem First oder einen Meter von der
+Dachhaut, dort kommt auch der Rauch heraus. Der Preis steht in der Liste, der Berater erinnert an den Schornsteinfeger. Vorher endete das Rohr an der Decke.
+
 **Zum Tun (E):** eine Seite lesen, die Katze streicheln, Gitarre, Platte auflegen, Mühle, stricken, malen, Tee eingießen, hobeln … – kurze Sätze, erzeugte Klänge.
 
 ## Innen und außen verglichen
@@ -73,7 +76,7 @@ ein Anbau ließ sich gar nicht einrichten.
 | `gg/gg_dinge_innen*.js` | die 82 Dinge (`INNEN2`, rein): `_werk` Helfer, `_a` Sitzen und Schlafen, `_b` Regale, Küche, Ofen, Lampen, Sauna, `_c` Bilder, Pflanzen, Werkstatt, Spiel; Stoffe und Bauteile tragen `i_…` |
 | `gg/gg_dinge_innen_bild.js` | gemalte Tücher und Bilder (`INNENBILD`), gefärbte Zwillinge der Fotomaterialien (`INNENMAT`), die Farbwelten (`INNENWELT`) |
 | `gbau/gb_innen_saetze.js` `GBRAEUME` | die fertigen Räume als Wunschlisten (rein) |
-| `gbau/gb_innen_raum.js` `GBINNENRAUM`, `gb_innen_mat.js` | Wände, Decke, Boden, Leisten, Schalter (rein) und ihre Materialien |
+| `gbau/gb_innen_raum.js` `GBINNENRAUM`, `gb_innen_mat.js` | Wände, Decke, Boden, Leisten, Schalter, das Ofenrohr durchs Dach (rein) und ihre Materialien |
 | `gg/gg_innen_raum.js` `GGINNENRAUM` | der Abschnitt in den Eigenschaften, Kabel der Hängelampen, Licht bei Tag, Abendlicht (`lampe`, `ofen`), `kann` |
 | `gg/gg_innen_buendel.js` | ein Netz je Material und Raum, Kleines nur aus der Nähe, nichts hinter geschlossenen Wänden |
 | `gg/gg_innen_schatten.js` | weiche Schatten, ein Netz je Raum (Bild und Material von natur-haus1) |
@@ -111,6 +114,7 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 - `gg/gg_feuer.js`: das Licht eines Ofens blieb stehen, wenn sein Gebäude entfernt wurde.
 - Lampen und Öfen in Planungshäusern schienen von außen durch die Wände.
 - Stand ein Baum am Haus, sah man beim Einrichten von oben nur seine Krone.
+- Der Rauch eines Ofens stieg aus dem geschlossenen Dach.
 - In der Sauna standen Kerzen in der Hitze – sie stehen jetzt draußen auf der Veranda.
 - `tools/garten/bilder.py`: kleine Dinge wurden leer fotografiert. Ursache ist `core/matrizen.js`, siehe unten.
 
@@ -137,7 +141,8 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 - Kleine markierte Stellen (`// natur-innen`): `gbau/gb_innen.js`, `gb_katalog.js`, `gb_3d.js`, `gg/gg_dinge.js`, `gg_dinge_daten.js`, `gg_einrichten.js`, `gg_innen.js`, `gg_nutzen.js`, `gg_feuer.js`,
   `garden/bungalow.js`, `details_haus1_bungalow.js` (Kabel, Leisten und Schatten unter der alten Decke), `stil_bauten.js` (Farbe der Balken je Stil), `tools/garten/bilder.py`, `modules.txt`;
   für das Licht von außen je eine Stelle in `garden/garten_in.js` (`decay`), `gg/gg_dinge_abend.js` (`hinterWand`), `garden/details_haus1_licht.js` (`stoff` nach außen gegeben);
-  für den freien Blick beim Einrichten `gbau/gb_bestand.js` (`luft`: Bäume eine Weile nicht zeichnen), `gg/gg_griff.js`, `gg_masse.js`, `gg_zonen.js` (je eine Abfrage `GGEINR.id`).
+  für den freien Blick beim Einrichten `gbau/gb_bestand.js` (`luft`: Bäume eine Weile nicht zeichnen), `gg/gg_griff.js`, `gg_masse.js`, `gg_zonen.js` (je eine Abfrage `GGEINR.id`);
+  für das Ofenrohr `gbau/gb_bau.js` (`facts.ofen`), `gb_regeln.js` (Hinweis), `gb_liste.js` (Preis).
 - Vorschlag für „Was ist neu?“ (`gg/gg_neu.js`): „Fertige Räume – ein Klick richtet die Laube ein, dazu Stoffe und Abendlicht wählen.“
 - Neue Fenster-Namen: `GGINNENRAUM`, `GGINNENBUENDEL`, `GGINNENSCHATTEN`, `GGINNENTUN`, `GGINNENFENSTER`. Kein neuer Speicher-Schlüssel.
 - Beim Pulthaus sieht man außen unter dem Dachrand der Seitenwand eine feine helle Fuge (`gbau/gb_bau.js`, nicht angefasst).

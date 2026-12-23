@@ -180,3 +180,34 @@ test('a lit room from outside: the light lies before its windows, never in the h
     }
   }
 });
+
+test('a stove in a room: its flue goes on through ceiling and roof, high enough, with a price; the smoke comes out at its mouth', () => {
+  let n = 0;
+  for (const T of TYPEN.filter(q => GBINNEN.raeume(q.id).some(r => r.id === 'winterabend')))
+    for (const ik of ['roh', 'flach']) {
+      const B = GBBAU.build(T.id, { einr: 'winterabend', ik }),
+        I = B.innen,
+        P = b => B.parts.filter(p => p.bt === b);
+      I.liste.forEach((e, i) => {
+        const q = GBINNEN.ding(e.d).rohr;
+        if (!q) return assert.ok(!(i in I.rohre));
+        n++;
+        const [x, y, z] = I.rohre[i],
+          innen = P('Ofenrohr')[0],
+          oben = Math.max(
+            ...P('Dachdurchführung')
+              .filter(p => p.t === 'prism' && p.m === 'zink')
+              .flatMap(p => p.poly.map(v => v[1]))
+          );
+        // it slips over the stove's own pipe …
+        assert.ok(innen.c[2] - innen.len / 2 < I.raum.zf + q.z && innen.r > q.r, T.id);
+        // … and ends well over the covering, not as a mast
+        assert.ok(z + I.raum.zf > oben + 0.4 && z + I.raum.zf < B.facts.first + 1.1, `${T.id}: ${z}`);
+        assert.ok(Math.abs(x) < I.raum.hw && Math.abs(y) < I.raum.hd);
+        assert.equal(P('Regenhaube').length, 4);
+        assert.ok(B.facts.ofen && B.list.some(r => r.bez.startsWith('Ofenrohr') && r.m2 > 0.6 && r.m2 < 3), T.id);
+      });
+    }
+  assert.ok(n >= 8, String(n));
+  assert.ok(!GBBAU.build('laube', { einr: 'leseecke' }).facts.ofen);
+});
