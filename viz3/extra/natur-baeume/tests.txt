@@ -2,6 +2,6 @@
 # Own checks, pictures from fixed places through the year, and the neighbours that draw with the tree kit
 natur_baeume
 natur_baeume_blick:name=mittag,bild=juni-13
-natur_baeume_blick:name=jahr,bild=116-13+126-13+262-13+291-15+juni-19.4,nur=reihe+straeucher+apfel+kirsche+hecke+gegen+vogel_tief
+natur_baeume_blick:name=jahr,bild=116-13+126-13+262-13+308-14+winter-13+juni-19.4,nur=reihe+straeucher+apfel+kirsche+hecke+vogel_tief
 garten_laub
-garten_jahr
+garten_bestand2

@@ -330,7 +330,9 @@ export const LAUBJAHR = (() => {
         B = A.K ? LAUBREIN.bild(d, A.art) : null; // natur-baeume: blossom, fruit
       if (B && B.voll && Z.sichtbar) {
         Z.anteil = Math.max(Z.anteil, B.voll);
-        for (let i = 0; i < 3; i++) f[i] = B.farbe[i];
+        // (white petals on cards that are tinted for leaves: the tint is taken out again)
+        const c = A.K.leaf.color;
+        [c.r, c.g, c.b].forEach((v, i) => (f[i] = B.farbe[i] / Math.max(0.2, v)));
       }
       if (A.K && Z.sichtbar && zeige(A, B ? B.bild : null)) neu = true;
       const anders = !A.f || Math.abs(A.f[0] - f[0]) + Math.abs(A.f[1] - f[1]) + Math.abs(A.f[2] - f[2]) > 1e-4;

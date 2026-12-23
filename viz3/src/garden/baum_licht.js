@@ -77,7 +77,9 @@ float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return
     float nbV = saturate( - dot( geometryViewDir, directLight.direction ) ), nbN = saturate( 0.35 - dot( normal, directLight.direction ) );
     // (towards the sun one looks at the leaves' unlit side: less thrown back, more come through)
     reflectedLight.directDiffuse *= 1.0 - 0.55 * nbV;
-    reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3( 1.22, 1.16, 0.22 ) * ( 0.4 * nbV * nbV * nbV + 0.22 * nbN ) * RECIPROCAL_PI;
+    // (a green or a yellow leaf lets yellow-green light through, a white petal white light)
+    float lbB = clamp( 1.5 * ( diffuseColor.g - diffuseColor.b ) / max( diffuseColor.g, 0.02 ) - 0.2, 0.0, 1.0 );
+    reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * mix( vec3( 1.0, 0.97, 0.94 ), vec3( 1.22, 1.16, 0.22 ), lbB ) * ( 0.4 * nbV * nbV * nbV + 0.22 * nbN ) * RECIPROCAL_PI;
   }
 #endif
   reflectedLight.indirectDiffuse *= vec3( 1.36, 1.4, 1.24 );

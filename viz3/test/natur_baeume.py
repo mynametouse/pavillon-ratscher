@@ -81,8 +81,11 @@ with lib.browser() as b:
            J("""Object.entries(LAUBJAHR.kit()).filter(([k, K]) => K.items.length).every(([k, K]) => [K.lg, K.lgFar].every((g, i) => { const a = g.attributes.karte; if (!a) return false; let auf = 0, weg = 0; for (let q = 0; q < a.count; q += 4) a.getW(q) > 0 ? auf++ : weg++; return auf > 0 && weg > 0 && Math.abs(a.getW(0)) === i + 1; }))"""), '')
         # the old apple trees: a crown of sprays on the model's own boughs, the model's large single leaves are gone
         AP = J("""(() => { let k = null, blatt = [], holz = 0; TREEG.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (o.name === 'apple crowns') k = { baeume: o.count, karten: o.geometry.index.count / 6 }; if (/island_tree_02_leaves/i.test(m.name || '')) blatt.push([m.visible, o.geometry.index.count]); if (/^island_tree_02$/i.test(m.name || '')) holz += o.count; });
-          return { k, blatt, holz }; })()""")
-        ck('each old apple tree wears a crown of leaf sprays on its own boughs; the model’s large loose leaves are not drawn', AP['k'] and AP['k']['baeume'] == AP['holz'] > 0 and 600 < AP['k']['karten'] < 1400 and all(not v[0] for v in AP['blatt']), json.dumps(AP))
+          // every part of a tree stands turned the same way: trunk, boughs, crown (their matrices without size)
+          const W = im => i => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(); im.getMatrixAt(i, m); m.decompose(p, q, s); return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z)); };
+          let schief = 0; for (const R of BAUMREG.values()) { const L = R.inst.filter(([im]) => /island_tree_02/i.test(((Array.isArray(im.material) ? im.material[0] : im.material) || {}).name || '') || im.name === 'apple crowns').map(([im, i]) => W(im)(i)); if (L.length < 3) continue; for (const a of L) schief = Math.max(schief, Math.abs(Math.sin((a - L[0]) / 2))); }
+          return { k, blatt, holz, schief: +schief.toFixed(4) }; })()""")
+        ck('each old apple tree wears a crown of leaf sprays on its own boughs – trunk, boughs and crown turned the same way; the model’s large loose leaves are not drawn', AP['k'] and AP['k']['baeume'] == AP['holz'] > 0 and 600 < AP['k']['karten'] < 1400 and all(not v[0] for v in AP['blatt']) and AP['schief'] < 0.01, json.dumps(AP))
         # a crown in the picture: the sun from the left – the left side light, the right side in the shade; green, not grey
         B = {k: J(f"NB.bild('{k}', 0, [-0.8, 0.55, 0.35])") for k in ['oakA', 'ash', 'alder']}
         hell = lambda c: 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]

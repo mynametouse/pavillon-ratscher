@@ -286,13 +286,21 @@ function addTreeInst(kind, x, y, h, r, phEnd, idx) {
     return;
   }
   if (kind === 'pine' && MODELS.fir) {
-    GLBT.fir.push({ x, y, s: (h / 14.08) * rr(0.95, 1.05), inst: reg && reg.inst });
+    GLBT.fir.push({ x, y, rot: eigenheit(x, y, 4) * 6.283, s: (h / 14.08) * rr(0.95, 1.05), inst: reg && reg.inst });
     treeTrunks.push([x, y, 0.2, undefined, idx]);
     return;
   }
   if (kind === 'apple' && MODELS.smalltree) {
     const s = Math.min(h / 3.4, 1.9) * rr(0.9, 1.05);
-    GLBT.smalltree.push({ x, y, s: [s * rr(0.9, 1.1), s, s * rr(0.9, 1.1)], inst: reg && reg.inst });
+    // natur-baeume: one turn for the whole tree (rot) – without it instanceVariants throws the dice for every part of a model: trunk, boughs and
+    // leaves each stood turned their own way, the boughs never met the trunk
+    GLBT.smalltree.push({
+      x,
+      y,
+      rot: eigenheit(x, y, 4) * 6.283,
+      s: [s * rr(0.9, 1.1), s, s * rr(0.9, 1.1)],
+      inst: reg && reg.inst,
+    });
     treeTrunks.push([x, y, 0.16, undefined, idx]);
     return;
   }

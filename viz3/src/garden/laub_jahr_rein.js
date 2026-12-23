@@ -149,13 +149,13 @@ export const LAUBREIN = (() => {
     return { phase: 'herbst', f, sichtbar: true, anteil: 1 - 0.9 * fall, farbe, gelb };
   }
   // what the kind's twigs wear on that day → { was, bild, voll, farbe } | null: fruit trees bloom while their leaves are only coming (voll: this
-  // share of the cards at least; farbe: white stays white on cards that are tinted for leaves)
+  // share of the cards at least; farbe: the light on them, the kind's green tint taken out – garden/laub_jahr.js)
   function bild(doy, art) {
     const d = ((Math.round(doy) - 1 + 366) % 366) + 1,
       B = (BILDER[art] || []).find(b => d >= b.von && d < b.bis);
     if (!B) return null;
     const obst = B.bild === 'laub_bluete';
-    return { was: B.was, bild: B.bild, voll: obst ? 0.92 : 0, farbe: obst ? [1.02, 0.98, 1.34] : null };
+    return { was: B.was, bild: B.bild, voll: obst ? 0.92 : 0, farbe: obst ? [0.9, 0.86, 1.0] : null };
   }
   // natur-baeume: what lies under the garden's trees (garden/baum_boden.js): the day on which the share u of a kind's leaves has fallen, and
   // how much of the bright litter and of the old brown one is there on a day (0…1)
