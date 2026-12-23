@@ -271,7 +271,7 @@ export const GGD_DEKO = {
       kat: 'pflanze',
       bau: 'rosenbogenalt',
       gross: true,
-      mass: [1.9, 2.45, 0.82],
+      mass: [2.11, 2.62, 1.08],
       passt: [D],
       such: 'Rosenbogen Rose Kletterrose Pergola Eingang Durchgang Bogen',
       preis: 240,
@@ -1374,24 +1374,18 @@ export const GGD_DEKO = {
       for (const y of [-t, t]) {
         const p = [];
         for (let i = 0; i <= 26; i++) p.push(A(i / 26, y));
-        K.rohr(E, p, 0.0085, { seg: 32, rad: 5 });
+        K.rohr(E, p, 0.0085, { seg: 30, rad: 4 });
       }
-      for (let i = 1; i < 14; i++) K.rund(E, A(i / 14, -t), A(i / 14, t), 0.005, { seg: 5 });
+      for (let i = 1; i < 14; i++) K.rund(E, A(i / 14, -t), A(i / 14, t), 0.005, { seg: 4 });
       // two crossed bars and a scroll on each side
       for (const s of [-1, 1]) {
         K.rund(E, [s * w, -t, 0.35], [s * w, t, 0.95], 0.004, { seg: 4 });
         K.rund(E, [s * w, t, 0.35], [s * w, -t, 0.95], 0.004, { seg: 4 });
       }
-      const Bl = { blatt: [], blattdunkel: [], blatthell: [] },
-        leg = (p, a, g) =>
-          Bl[['blatt', 'blattdunkel', 'blattdunkel', 'blatthell'][Math.floor(R() * 4)]].push([
-            ...p,
-            a + R.r(-50, 50),
-            R.r(-35, 40),
-            g,
-            R.r(-25, 25),
-          ]);
-      const Rs = [];
+      const Bg = [],
+        Bb = [],
+        Rs = [],
+        M = [0, 0, 1.35];
       for (const s of [0, 1])
         for (let k = 0; k < 3; k++) {
           // a stem: up one side and over the top, weaving in and out of the bars
@@ -1406,44 +1400,44 @@ export const GGD_DEKO = {
             },
             pts = [];
           for (let i = 0; i <= 12; i++) pts.push(St(i / 12));
-          K.rohr(k ? 'zweigbraun' : 'rinde', pts, 0.0105 - k * 0.0022, { seg: 20, rad: 4 });
-          for (let i = 0; i < 27; i++) {
-            const q = 0.08 + 0.92 * ((i + R()) / 27),
+          K.rohr(k ? 'zweigbraun' : 'rinde', pts, 0.0105 - k * 0.0022, { seg: 17, rad: 4 });
+          // sprays of leaves all round it, thin near the ground, a thick coat from the knee up
+          for (let i = 0; i < 46; i++) {
+            const q = 0.05 + 0.95 * Math.pow((i + R()) / 46, 0.86),
               p = St(q),
-              aus = R.r(0.03, 0.16) * (0.6 + 0.6 * q),
+              dicht = Math.min(1, 0.35 + q * 1.6),
               win = R() * TAU,
-              d = [Math.cos(win) * aus, Math.sin(win) * aus * 1.1, R.r(-0.09, 0.08)],
-              c = [p[0] + d[0], p[1] + d[1], Math.max(0.05, p[2] + d[2])],
-              ya = 90 - (win * 180) / Math.PI;
-            // five leaflets of one leaf
-            for (let j = 0; j < 4; j++)
-              leg(
-                [c[0] + R.r(-0.025, 0.025), c[1] + R.r(-0.025, 0.025), c[2] + R.r(-0.02, 0.02)],
-                ya + (j - 1.5) * 45,
-                R.r(0.05, 0.078)
-              );
-            if (i % 4 === 2 && q > 0.2) Rs.push([c, d, q]);
+              aus = R.r(0.02, 0.17) * dicht,
+              v = R.r(-0.03, 0.15) * dicht, // outwards from the arch
+              n = A(s ? 1 - q * ende : q * ende, 0, 1),
+              n0 = A(s ? 1 - q * ende : q * ende, 0, 0),
+              c = [
+                p[0] + (n[0] - n0[0]) * v + Math.cos(win) * aus * 0.3,
+                p[1] + Math.sin(win) * aus * 1.35,
+                Math.max(0.09, p[2] + (n[2] - n0[2]) * v + Math.cos(win) * aus * 0.6),
+              ];
+            (i % 3 ? Bg : Bb).push([
+              ...c,
+              R.r(0, 360),
+              R.r(-30, 85),
+              (i % 3 ? R.r(0.15, 0.205) : R.r(0.17, 0.23)) * (0.75 + 0.25 * dicht),
+              R.r(-40, 40),
+              R.r(0, 360),
+            ]);
+            if (i % 4 === 1 && q > 0.16) Rs.push([c, [n[0] - n0[0], Math.sin(win) * 1.1, n[2] - n0[2]], q]);
           }
         }
-      for (const mm of Object.keys(Bl)) K.blatt(mm, 'laub', Bl[mm]);
-      Rs.slice(0, 32).forEach(([c, d], i) => {
-        const aus = H.norm([d[0] + c[0] * 0.25, d[1] * 1.4, d[2] + 0.12]),
-          p = H.plus(c, aus, 0.045);
-        if (i % 6 === 5) B.kopf(K, R, 'knospe', p, aus, R.r(0.012, 0.016), ['rosa3', 'rosa2'], { gruen: 'blatt' });
-        else B.kopf(K, R, 'roeschen', p, aus, R.r(0.032, 0.046), i % 3 ? ROSA : CREME);
+      K.karte('laubkarte', H.LAUB.gross, Bg, { mitte: M });
+      K.karte('laubkarte', H.LAUB.busch, Bb, { mitte: M });
+      // the roses, most of them in twos and threes, looking out of the leaves
+      Rs.filter((_, i) => i % 4 !== 3).forEach(([c, d], i) => {
+        const aus = H.norm([d[0] + R.r(-0.35, 0.35), d[1], d[2] + 0.25]),
+          p = H.plus(c, aus, 0.06);
+        if (i % 7 === 5) B.kopf(K, R, 'knospe', p, aus, R.r(0.013, 0.018), ['rosa3', 'rosa2'], { gruen: 'blatt' });
+        else B.kopf(K, R, 'roeschen', p, aus, R.r(0.038, 0.054), i % 3 ? ROSA : CREME);
       });
       for (const s of [-1, 1]) {
-        K.dreh(
-          'erde',
-          [s * w, 0, 0],
-          [
-            [0.34, 0],
-            [0.26, 0.03],
-            [0.1, 0.045],
-            [0, 0.047],
-          ],
-          { seg: 14, s: [0.7, 1.15] }
-        );
+        H.fleck(K, 'erde', [s * w, 0, 0.002], 0.3, 0.04, R, { n: 20, oval: 1.25, wild: 0.3 });
         H.halme(K, 'halmgruen', [s * w, 0.28, 0], 0.08, 12, 0.08, 0.2, R);
         H.halme(K, 'halmgruen', [s * w, -0.28, 0], 0.08, 12, 0.08, 0.2, R);
       }

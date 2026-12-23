@@ -432,7 +432,13 @@ export const GGDINGE = (() => {
     else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
     else if (art === 'pal') m = st.zwei ? PAL.M.double : PAL.M.front;
     else if (st.mat) m = (FOTO[st.mat] || (() => MAT.kvh))();
-    else if (st.bild) m = plain({ map: bild(st.bild), roughness: st.r ?? 0.9, side });
+    else if (st.bild)
+      m = plain(
+        Object.assign(
+          { map: bild(st.bild), roughness: st.r ?? 0.9, side },
+          st.schnitt ? { alphaTest: st.schnitt, color: st.ton ?? 0xffffff } : null // natur-aussen: leaves and flowers cut out of their picture
+        )
+      );
     else m = plain({ color: st.c, roughness: st.r ?? 0.85, metalness: st.me || 0, side });
     SMAT.set(key, m);
     return m;

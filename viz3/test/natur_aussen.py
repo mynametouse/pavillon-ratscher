@@ -10,7 +10,7 @@
 #   nur=a+b  only these things: by day and lit (t_…, l_…);   neu=licht+feuer   only the things of these kinds
 # Pictures in out/natur_aussen/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9212 --serve natur_aussen[:abend]
-import sys, os, time, json, math
+import sys, os, time, json, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -79,7 +79,12 @@ def main():
 
         SEC = ARG if ARG in ('abend', 'haus', 'nah', 'kette') else 'stehen'
 
+        def karte():
+            """the map of where grass grows is worked out a few milliseconds a frame after every change: here at once"""
+            E("(() => { let n = 0; while (window.BWKARTE && BWKARTE.site && BWKARTE.site.job && n < 20000) { BWKARTE.tick(); n++; } return n; })()")
+
         def bild(name, x, y, z, von, el, r, fov=50):
+            karte()
             E(f"NA.blick({x}, {y}, {z}, {von}, {el}, {r}, {fov})")
             steps(1, 0.04)
             E(f"NA.blick({x}, {y}, {z}, {von}, {el}, {r}, {fov})")
@@ -90,6 +95,8 @@ def main():
             E(f"""(() => {{ const zx = (KERN.ground({x}, {y}) || 0) + {h}, zt = (KERN.ground({tx}, {ty}) || 0) + {tz}, dx = {tx} - {x}, dy = {ty} - {y}; window.FOVX = {fov};
               GAME.view({x}, {y}, zx, (Math.atan2(dx, dy) * 180) / Math.PI, (Math.atan2(zt - zx, Math.hypot(dx, dy)) * 180) / Math.PI, {fov}); DIRTY.shadow = true; DIRTY.frame = true; }})()""")
             steps(1, 0.04)
+            karte()
+            E('window.GGABEND && GGABEND.sofort && GGABEND.sofort()')
             lib.shot(pg, OUT, name)
 
         def fuss(x, y, yaw=0, pitch=-8):
@@ -157,6 +164,10 @@ def main():
                     m = d['mass']
                     rad = math.hypot(m[0], m[1], m[2]) / 2
                     bild('t_' + d['id'], X, Y, GZ + m[1] * 0.48, 200 + 32, 14 if m[1] > 0.5 else 26, rad / math.sin(math.radians(17)) * 0.98 + 0.05, 34)
+                    if d['id'] == 'blumenampel':
+                        # the two sheets of leaves and flowers the plants wear
+                        for i, u in enumerate(E("(() => { const o = new Map(); GAME.scene.traverse(m => { const c = m.isMesh && m.material && m.material.alphaTest > 0.3 && m.material.map && m.material.map.image; if (c && c.width === 512 && c.toDataURL && !o.has(c)) o.set(c, c.toDataURL('image/png')); }); return [...o.values()].slice(0, 4); })()")):
+                            open(os.path.join(OUT, f'bogen_{i}.png'), 'wb').write(base64.b64decode(u.split(',')[1]))
                     E(f"GBAU.remove({iid})")
                     steps(2)
                 ck('every thing stands on the lawn: loaded, called by its name, with its shadow and its soft shade on the ground', not schlecht, json.dumps(schlecht)[:900])
@@ -265,7 +276,7 @@ def main():
                 for name, k, ding, a, b_ in (
                     ('links', 'bungalow', 'wandlaterne', (8.5, 1.5, 1.7), (2.0, 1.5, 1.9)),
                     ('rechts', 'bungalow', 'wandlaterne', (8.5, -1.7, 1.7), (2.0, -1.7, 1.9)),
-                    ('kranz', 'bungalow', 'tuerkranz', (8.5, 0.55, 1.6), (2.0, 0.55, 1.6)),
+                    ('kranz', 'bungalow', 'tuerkranz', (8.5, -0.1, 1.75), (2.0, -0.1, 1.75)),
                     ('holz1', 'holzhaus', 'wandleuchte', (7.5, 1.0, 1.7), (0.0, 1.0, 1.9)),
                     ('holz2', 'holzhaus', 'wandleuchte', (7.5, -1.0, 1.7), (0.0, -1.0, 1.9)),
                 ):
@@ -277,9 +288,9 @@ def main():
                 ck('the adviser does not complain that they touch the house', not [k for k in warn if k.startswith('ueber')], json.dumps(warn))
                 fr = E("(NA.az('bungalow') + 0) % 360")
                 for d, x, y, f in (
-                    ('tafel', 7.2, -0.6, fr + 90), ('rosenbogen-alt', 10.6, 2.2, fr), ('lichterbogen', 10.4, -4.0, fr), ('sonnenblumen-eimer', 4.4, 1.9, fr), ('stiefel', 0, 0, 0),
-                    ('laternen-gruppe', 4.3, -1.9, fr), ('insektenhaus', 6.6, 5.0, fr - 60), ('windspiel', 5.0, 3.4, fr), ('strauss-wiese', 5.1, 1.2, fr), ('leuchtgraeser', 8.7, 3.9, fr), ('bodenstrahler', 9.6, -6.4, fr + 180),
-                    ('lagerfeuer', 12.4, -0.8, fr), ('picknick', 13.6, 3.0, fr + 180), ('kerzenkranz', 5.4, -1.0, fr),
+                    ('tafel', 7.2, -0.6, fr + 90), ('rosenbogen-alt', 10.6, 2.2, fr), ('sonnenblumen-eimer', 4.4, 1.9, fr), ('fasshortensie', 4.3, -2.9, fr), ('blumenampel', 4.7, 2.7, fr),
+                    ('laternen-gruppe', 4.3, -1.7, fr), ('insektenhaus', 6.6, 5.0, fr - 60), ('kraeuterkisten', 4.5, 3.6, fr), ('strauss-wiese', 5.1, 1.2, fr), ('leuchtgraeser', 9.4, 4.0, fr),
+                    ('lagerfeuer', 8.4, 2.2, fr), ('sitzkloetze', 9.6, 2.9, fr + 200), ('stammbank', 7.0, 2.6, fr + 90), ('kerzenkranz', 5.4, -1.0, fr), ('terrakotta-gruppe', 4.5, 0.75, fr), ('stiefelblumen', 5.3, 1.75, fr),
                 ):
                     if not E(f"!!GGDINGE.finde('{d}')"):
                         continue
@@ -289,7 +300,7 @@ def main():
                 steps(6)
                 sicht = {
                     'vorn': ((13.6, 0.6), (4.0, 0.0, 1.3), 58), 'seite': ((10.2, 5.6), (4.6, -0.6, 1.1), 60), 'tisch': ((9.6, -2.6), (6.9, -0.4, 0.8), 58), 'bogen': ((13.8, 3.0), (10.4, 2.1, 1.3), 56),
-                    'tuer': ((6.4, 0.9), (3.0, 0.3, 1.6), 62), 'feuer': ((15.4, -2.4), (11.6, -0.4, 0.5), 60), 'licht': ((13.6, -5.4), (10.2, -4.2, 1.2), 58),
+                    'tuer': ((6.4, 0.9), (3.0, 0.3, 1.6), 62), 'feuer': ((10.6, 4.4), (8.0, 1.9, 0.45), 60), 'topf': ((6.6, 3.0), (4.4, 1.7, 0.55), 62),
                 }
                 p = G('bungalow', 9.0, 0.5)
                 fuss(p[0] + 30, p[1])

@@ -1,8 +1,6 @@
 # natur-aussen: the things for outside (gg/gg_dinge_*.js) on the lawn, by day and in the evening, used with E; at the houses; the neighbours that place and
 # use things; natur_aussen_bilder renders the library's pictures that are missing (artifact out/natur_aussen_bilder) – it goes when all are there
 natur_aussen
-natur_aussen:abend
 natur_aussen:haus
-natur_aussen:nah
 natur_aussen:kette
 natur_aussen_bilder
