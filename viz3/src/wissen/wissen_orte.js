@@ -179,8 +179,12 @@ export const WORTE = (() => {
   }
   function build() {
     if (S.ready || !VPROPS.ready || !VPROPS.kit || !VPROPS.mat || !VPROPS.mat.paint) return false;
-    const K = VPROPS.kit();
+    // v26-blick: the board by the brook stands in the garden itself, a mesh of its own: while the garden is planned (GG.on) it is not there – the real garden has none
+    const rest = VPROPS.kit(),
+      bach = VPROPS.kit(),
+      geplant = () => !!(window.GG && window.GG.on);
     for (const b of D.BOARDS) {
+      const K = b.at === 'bach' ? bach : rest;
       let w = null;
       try {
         w = where(b.at);
@@ -200,19 +204,29 @@ export const WORTE = (() => {
         id: 'wi:tafel:' + b.id,
         r: 2.4,
         prio: 0.02,
-        label: () => (P.mode === 'walk' ? 'Tafel lesen: ' + b.title : null),
+        label: () => (P.mode === 'walk' && !(b.at === 'bach' && geplant()) ? 'Tafel lesen: ' + b.title : null),
         pos: () => [B.x + B.n[0] * 0.6, B.y + B.n[1] * 0.6, B.z + 1.3],
         run: () => read(b.id),
       });
     }
-    if (!K.empty()) {
+    for (const [K, name] of [
+      [rest, 'wissen-tafeln'],
+      [bach, 'wissen-tafel-bach'],
+    ]) {
+      if (K.empty()) continue;
       const me = new THREE.Mesh(K.geo(), VPROPS.mat.paint);
       me.userData.noMerge = true;
       me.castShadow = false;
       me.receiveShadow = false;
-      me.name = 'wissen-tafeln';
+      me.name = name;
       scene.add(me);
-      S.mesh = me;
+      if (K === rest) S.mesh = me;
+      else
+        KERN.tick(() => {
+          if (me.visible !== geplant()) return;
+          me.visible = !me.visible;
+          markDirty();
+        }, 'wissen/bach');
       markDirty(true);
     }
     S.ready = true;

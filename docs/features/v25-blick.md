@@ -56,6 +56,7 @@ Garten daneben schon der neu angelegte aus V25a.
 | Pflanztisch am Tor | neongrüner Kasten mit orangen Bechern | alter grüner Lack, Blechplatte, Becken, Tontöpfe, blaue Schüssel | Quader mit einer Farbe |
 | Bank, Tisch und Stuhl am Bach | glatte grüne Kästen | gestrichene Bretter mit Kanten, leicht verzogen, Farbe an den Kanten abgewetzt; Stuhl aus einer Schale auf gebogenem Rohr | Quader mit einer Farbe |
 | Topf, Laterne, Grablichter | Zylinder | Tontopf mit Rand und Erde, Laterne mit Blechdach und Kerze, Lichter mit Deckel | Zylinder |
+| Braunes Brett am Baum beim Tor | die Infotafel des Entdeckerbuchs, von hinten eine braune Fläche | beim Planen ist sie nicht da, im Spiel steht sie weiter | in Falkos Garten gibt es keine |
 | Morgennebel am Tor | der Nebel im Graben sah aus wie eine weiße Straße | er löst sich auf, je näher man kommt (20 bis 6 m) | eine Fläche, deren Kante man sah |
 | Böschung neben den Bachstufen | ein dunkler Strich im Gras; neben der obersten Stufe brach das Gelände 13 cm ab | eine flache Mulde, die zum Rasen ansteigt | die Seiten fielen mit 43° ab, vom Weg aus schaute man an ihnen entlang |
 | Geplante Wiesen im Schnee | die Grasnarbe lag grau auf dem Schnee | weiß, nur Halme und Samenstände schauen heraus | die Narbe liegt höher als die Schneedecke |
