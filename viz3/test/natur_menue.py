@@ -221,7 +221,7 @@ with lib.browser() as b:
             tafel, rot, escrot, ohne = [], [], [], []
             for w in werk:
                 frei()
-                if w['id'] in ('messen', 'zonen', 'musik'):  # (no window: a tool in the picture, a sound)
+                if w['id'] in ('messen', 'zonen', 'musik', 'rundgang'):  # (no window: a tool in the picture, a sound, a film that has the page to itself – natur_erleben:rundgang)
                     continue
                 try:
                     vorher = J("MN.offen()")
@@ -282,7 +282,7 @@ with lib.browser() as b:
             for (w, h) in ((1536, 730), (1920, 950)):
                 groesse(w, h); rot = []
                 for q in werk:
-                    if q['id'] in ('messen', 'zonen', 'musik', 'tagebuch', 'verweilen', 'neu', 'schau', 'selbst'): continue
+                    if q['id'] in ('messen', 'zonen', 'musik', 'rundgang', 'tagebuch', 'verweilen', 'neu', 'schau', 'selbst'): continue
                     frei()
                     try: oeffne(q['id']); settle(5)
                     except Exception as ex: rot.append([q['id'], repr(ex)[:60]]); continue
