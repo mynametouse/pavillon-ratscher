@@ -880,7 +880,8 @@ export const GGIDEEN = (() => {
         ...(klein ? [klein === 1 ? 'ein kleines Ding weggeräumt' : klein + ' kleine Dinge weggeräumt'] : []),
       ];
     toast(
-      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${was.length ? ', ' + undListe(was) : ''} (Bauphase 0: ${idee.best && idee.best.garage ? 'die Platte der Garage bleibt' : 'die alte Garage steht auf der Platte'}).`,
+      // (v25-stimmig: said plainly)
+      `„${idee.name}“ liegt jetzt in Entwurf ${r.entwurf}, auf dem Garten von heute${was.length ? ': ' + undListe(was) : ''}. ${idee.best && idee.best.garage ? 'Die Platte der Garage bleibt.' : 'Die Garage bleibt auf ihrer Platte.'}`,
       5200
     );
     return r;

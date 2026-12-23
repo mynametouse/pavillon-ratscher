@@ -1503,7 +1503,7 @@ export const WERK = (() => {
     [
       'glue1',
       'Verleimen: Leim, zusammenschieben, Zwingen, Zulagen',
-      'D3-Leim (wasserfest) dünn und deckend mit Rolle oder Pinsel. Offene Zeit ca. 12 min bei 15 °C. Zwingen abwechselnd unten und oben, handfest. Zulagen oben und unten (Ober-/Niederhalter) halten die Kanteln bündig.',
+      'D3-Leim (wasserfest) dünn und deckend mit Rolle oder Pinsel. Offene Zeit etwa 12 min bei 15 °C. Zwingen abwechselnd unten und oben, handfest. Zulagen oben und unten (Ober-/Niederhalter) halten die Kanteln bündig.',
     ],
     ['dry1', 'Trocknen lassen', 'Mindestens 30 min in den Zwingen, bis zum Hobeln 2 h (über Nacht ist besser).'],
     [
@@ -2282,7 +2282,7 @@ export const WERK = (() => {
             ['brush', 'Pinsel'],
           ],
           val: p.tool,
-          hint: 'Die Rolle ist schneller – die offene Zeit des Leims ist begrenzt (ca. 12 min).',
+          hint: 'Die Rolle ist schneller – die offene Zeit des Leims ist begrenzt (etwa 12 min).',
         },
       ],
       checks: [
@@ -2758,7 +2758,7 @@ export const WERK = (() => {
         faceTxt(wp, 0) +
         ' · Unterseite: ' +
         faceTxt(wp, 1) +
-        (wp.stainC ? ' · Eisenflecken müssen raus (ca. 1 mm).' : ''),
+        (wp.stainC ? ' · Eisenflecken müssen raus (etwa 1 mm).' : ''),
       gear: { req: DUST, ng: true },
       go: 'Einstellen',
       onGo: v => {

@@ -382,7 +382,7 @@ test('in January something stands in every bed: grasses, seed heads, evergreens,
         alle += f;
         if (s && s.g > 0.3) da += f;
       }
-    assert.ok(da / alle > 0.27, `${st}: ${Math.round((100 * da) / alle)} % stand in January`);
+    assert.ok(da / alle > 0.33, `${st}: ${Math.round((100 * da) / alle)} % stand in January`);
   }
   // a rose is a shrub: canes with hips all winter, no leap when the leaves come
   for (const d of [15, 60, 80, 95, 110]) assert.ok(GBGRUEN.stufe('rose', d, 3).g >= 0.86, 'rose, day ' + d);

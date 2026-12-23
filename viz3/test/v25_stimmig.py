@@ -173,7 +173,7 @@ with lib.browser() as b:
             E("GGFERTIG.abend(false); GGSONNE.jahreszeit('winter'); VS25.uhr(12.4); 0"); steps(10); raf(2); time.sleep(0.5); steps(10)
             if p:
                 bild(gid + '_7_winter', zu_fuss(p))
-            lav = J("GBAU.state.items.filter(i => i.typ === 'hecke-frei' && i.o.hecke === 'lavendel').map(i => GB3D.keyOf(i).includes('|w' + GBKARTEN.woche()))")
+            lav = J("GBAU.state.items.filter(i => i.typ === 'hecke-frei' && i.o.hecke === 'lavendel').map(i => GB3D.keyOf(i).includes('|h' + (GBKARTEN.woche() >> 1)))")
             if lav:
                 ck(f'{gid}: the lavender along the path has its winter too', all(lav), json.dumps(lav))
             neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]

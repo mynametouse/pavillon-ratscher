@@ -35,7 +35,8 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
   drei Arten Feuer machen die Gärten unterscheidbar.
 - **Aufgeräumt.** In einem fertigen Garten sind die zwei Pflanzlöcher von heute verfüllt. Wäschestange, Plastikstuhl, Wassertank, Bretterstapel und die alte Feuerstelle weichen im Entwurf nur dort, wo man hinschaut.
   Holzhaus, Bungalow, Wohnwagen mit Carport, Garage und Platte bleiben. Die Projektliste nennt zuerst, was aufzuräumen ist, mit Minuten.
-- **Winter.** In jeder Pflanzung steht im Januar mehr als ein Viertel: Gräser, Samenstände, graues Laub, die Triebe der Rosen mit Hagebutten. Lavendel am Weg blüht nicht mehr im Januar. Der Text sagt, was als Erstes
+- **Winter.** In jeder Pflanzung steht im Januar mehr als ein Drittel: Gräser, die Samenstände von Salbei, Phlox und Fetthenne, graues Laub, die Triebe der Rosen mit Hagebutten. So hält es auch ein
+  Naturgarten: geschnitten wird erst im Frühjahr. Lavendel am Weg blüht nicht mehr im Januar. Der Text sagt, was als Erstes
   blüht und was im Winter bleibt.
 - **Drei Dinge, nach denen niemand gefragt hat:**
   1. **Alle Häuser in einem Ton.** Heute tragen sechs Häuser fünf Farben. Ein Knopf im Regal streicht sie im Entwurf in der Farbe, die zum Garten passt, mit Preis, ein Schritt mit „Rückgängig“.
@@ -54,7 +55,7 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 | `gbau/gb_projekte.js`, `gg/gg_projekte.js` | `raeumen(best)` (eine Zeile „Zuerst aufräumen: …“), `etappen(items)` (drei Jahre) |
 | `gbau/gb_3d.js` | `hecke-frei` mit Lavendel und `mauer-frei` werden mit der Woche des Jahres neu gezeichnet wie die Beete |
 | `gbau/gb_weg3d.js` | Das Erdbett zwischen Platten wird nicht mehr nach der Neigung zum Auge gezogen: ab zehn Metern verdeckte es die Steine, ein Plattenweg sah von oben aus wie Rindenmulch |
-| `gbau/gb_gruen.js`, `gb_gruen_arten.js`, `gb_pflanzung.js` | `wi: 'holz'` (Triebe stehen, bis neues Laub kommt; die Rosen), Mischungen mit Winterstand, neue Pflanzung `feucht` |
+| `gbau/gb_gruen.js`, `gb_gruen_arten.js`, `gb_pflanzung.js` | `wi: 'holz'` (Triebe stehen, bis neues Laub kommt; die Rosen), Salbei, Phlox und Oregano stehen trocken bis Ende Februar, Mischungen mit Winterstand, neue Pflanzung `feucht` |
 | `gg/gg_ideen.js`, `gg/gg_fertig.js` | `site.busch` (die Hecke von heute für den Generator), Aufräumen beim Anlegen, zwei Standpunkte je Garten, Anstrich |
 
 - Ein Standpunkt gilt bei Tag und am Abend: ein Ort zu zwei Stunden sagt mehr als zwei Orte. Gegen die Sonne um zehn nach vier im Juni (250°, dann öffnet der Planer) kostet Punkte.

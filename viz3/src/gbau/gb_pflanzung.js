@@ -16,7 +16,7 @@ export const GBPFLANZUNG = (() => {
     clamp = (v, a, b) => max(a, min(b, v));
   // roles: struktur – single plants or threes, seen from everywhere; hoch, mitte, vorn – the drifts by their place between middle and
   // edge; saum – along the edge, over the edging; streu – single light ones through all
-  // (v25-stimmig: more than a quarter of every planting stands in January – grasses, seed heads, evergreens, the canes of the roses –, else a bed is bare soil
+  // (v25-stimmig: more than a third of every planting stands in January – grasses, seed heads, evergreens, the canes of the roses –, else a bed is bare soil
   // for five months)
   const STILE = {
     stauden: {
