@@ -758,7 +758,7 @@ export const BACHSPIEL = h => {
         },
       ],
       bau: rad,
-      ufer: { quer: true, rand: 0.6, karte: [-1.35, 0.8, 0.12, 0.75, -0.18, -0.52, 42] },
+      ufer: { quer: true, rand: 0.6, karte: [-1.45, 0.95, 0.02, 1.5, -0.1, -0.46, 44, 1] },
       rat: (B, quelle) => [
         [
           'tipp',

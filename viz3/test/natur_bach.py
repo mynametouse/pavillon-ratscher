@@ -51,8 +51,10 @@ with lib.browser() as b:
     J = lambda s: json.loads(E('JSON.stringify(' + s + ')') or 'null')
     def steps(n=5):
         for _ in range(n): E('GAME.step(0.05)')
+    # (the walker stands on the ground: his eye is 1.62 m above it, whatever h says – with an eighth number the eye really goes down to h)
     def blick(*q):
-        E('NB.ruhig(); NB.blick(' + ', '.join('undefined' if v is None else str(v) for v in q) + ')'); steps(4); time.sleep(0.4); steps(2)
+        E('NB.ruhig(); NB.blick(' + ', '.join('undefined' if v is None else str(v) for v in q[:7]) + ')'); steps(4); time.sleep(0.4); steps(2)
+        if len(q) > 7 and q[7]: E(f'GAME.P.feet = {q[2]} - 1.62')
     def bild(name, *q): blick(*q); lib.shot(pg, OUT, name + SUF)
     def warte(s=0.6): time.sleep(s); steps(3)
     def uhr(h):
@@ -70,14 +72,24 @@ with lib.browser() as b:
         TYP = J("GBKAT.TYPEN.filter(T => T.ufer).map(T => ({ id: T.id, w: T.def.w, d: T.def.d, quer: T.ufer.quer || '', karte: T.ufer.karte || null }))")
         if BILDER:
             for _ in range(24): E('GAME.step(0.3)')   # the brook's own edge first: it is on every card
-            for T in [q for q in TYP if not NUR or q['id'] in NUR]:
+            for T in [q for q in TYP if (not NUR or q['id'] in NUR) and q['id'] != 'ufer-lichter']:
                 # (bench and stump under the old trees, the rest in the sun)
                 i = E(f"NB.setze('{T['id']}', {t1 if T['id'] in ('ufer-bank', 'ufer-wurzel') else t2}, {{}}, 1.6)"); warte(); q = J(f'NB.lage({i})')
                 blick_auf(T, q['t'], 'gross-' + T['id']); d = E('NB.karte()'); open(os.path.join(OUT, 'bau-' + T['id'] + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1])); print('karte', T['id'], len(d), json.dumps(q), flush=True)
                 E(f'GBAU.remove({i})'); warte(0.2)
-            for V in J("GGBACH.gruppen().map(V => ({ id: V.id, breit: V.ufer.breit }))") if not NUR else []:
+            for V in [q for q in J("GGBACH.gruppen().map(V => ({ id: V.id, breit: V.ufer.breit }))") if not NUR and q['id'] != 'bach-abend']:
                 ids = J(f"GBAU.addGroup('{V['id']}', ...STREAM.wpt({t2}, STREAM.cOff({t2}) + 3))"); warte(); steps(6); m = sum(J(f'NB.lage({i})')['t'] for i in ids) / len(ids)
                 bild('gross-' + V['id'], m - 4.3, -1.45, 1.0, 4.6, 1.15, -0.3, 54); d = E('NB.karte()'); open(os.path.join(OUT, 'vorlage-' + V['id'] + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1])); print('karte', V['id'], len(d), flush=True)
+                for i in ids: E(f'GBAU.remove({i})')
+                warte(0.2)
+            # what is made for the evening has its picture taken in the evening: the lights along the brook, the evening corner
+            uhr(22.2); E(HELP + '; 0')
+            for vid in ('ufer-lichter', 'bach-abend'):
+                if NUR and vid not in NUR: continue
+                if vid == 'ufer-lichter': ids, name, w = [E(f"NB.setze('{vid}', {t2}, {{}}, 1.6)")], 'bau-', (-4.4, 0.25, 0.7, 4.5, 0.05, -0.42, 46)
+                else: ids, name, w = J(f"GBAU.addGroup('{vid}', ...STREAM.wpt({t2}, STREAM.cOff({t2}) + 3))"), 'vorlage-', (-4.6, -1.35, 0.9, 5.0, 1.45, -0.3, 54)
+                warte(); steps(16); m = sum(J(f'NB.lage({i})')['t'] for i in ids) / len(ids)
+                bild('gross-' + vid, m + w[0], *w[1:]); d = E('NB.karte()'); open(os.path.join(OUT, name + vid + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1])); print('karte', vid, len(d), flush=True)
                 for i in ids: E(f'GBAU.remove({i})')
                 warte(0.2)
             ck('a card for every type', all(os.path.getsize(os.path.join(OUT, 'bau-' + T['id'] + '.jpg')) > 6000 for T in TYP if not NUR or T['id'] in NUR), str(len(TYP)))
