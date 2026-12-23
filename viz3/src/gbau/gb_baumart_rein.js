@@ -801,3 +801,4 @@ export const GBBAUMREIN = (() => {
   }
   return { LOOK, BAU, MITTEL, SATT, linear, stofffarbe };
 })();
+if (typeof window !== 'undefined') window.GBBAUMREIN = GBBAUMREIN; // (the tool of the card pictures and the tests ask it)
