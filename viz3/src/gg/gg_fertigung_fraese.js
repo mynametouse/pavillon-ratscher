@@ -21,6 +21,7 @@ import { FFELD } from '../fert/fert_feld.js';
 import { FFRAESE } from '../fert/fert_mod_fraese.js';
 import { FTEILE } from '../fert/fert_mod_fraese_teile.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
+import { FLEIT } from '../fert/fert_leitung.js';
 import { FSPAENE } from '../fert/fert_spaene.js';
 import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
@@ -105,11 +106,19 @@ export const GGFRAESE = (() => {
     const p = FBAHN.platz(B)[0];
     ort(p[0], p[1], Z0, o.position);
     G.add(o);
-    g.schlauch = FSPAENE.schlauch(0.022);
-    G.add(g.schlauch.m);
+    // hoses and cables hang in bows that follow every move (fert/fert_leitung.js)
+    g.leitung = FLEIT.neu();
+    g.leit = FSTOFF.gruppe(g.leitung.netze, 'leit');
+    g.leit.traverse(m => {
+      if (!m.isMesh) return;
+      m.frustumCulled = false;
+      for (const k of ['position', 'normal']) m.geometry.attributes[k].setUsage(THREE.DynamicDrawUsage);
+    });
+    G.add(g.leit);
     g.wagen = wagen();
     G.add(g.wagen);
     R = g;
+    lage = '';
     brett(B);
     if (SP) SP.m.dispose();
     SP = FSPAENE.neu(B);
@@ -119,8 +128,7 @@ export const GGFRAESE = (() => {
   }
   // a small table on castors left of the machine: the blank waits there, the finished board comes to lie there
   const WAG = { x: 0.98, y: 0.34, z: M.TISCH.h },
-    WAG_HAND = [0.98, 0.34],
-    WAG_ARM = [0.95, 0.98];
+    WAG_HAND = [0.98, 0.34];
   function wagen() {
     const o = FSTOFF.gruppe(M.beistell(), 'wagen');
     o.position.copy(ort(WAG.x, WAG.y, 0));
@@ -129,7 +137,7 @@ export const GGFRAESE = (() => {
   // ---- the workpiece ----
   function brett(B) {
     S.B = B;
-    S.prog = FBAHN.programm(B, { mass: S.mass });
+    S.prog = FBAHN.programm(B, { mass: S.mass, arm: !!S.arm });
     S.feld = FFELD.neu(B);
     S.t = 0;
     S.fertig = false;
@@ -238,27 +246,15 @@ export const GGFRAESE = (() => {
         ? W.HB
         : 0;
   }
-  // ---------------------------------------------------------------- the hose ----------------------------------------------------------------
-  // from the stub on the shoe up to a holder on the beam, over the machine to the back and down to the extraction
-  const HP = Array.from({ length: 8 }, () => v3()),
-    BOGEN = M.BOGEN || [-0.13, -0.05, 1.21],
-    SAUGER = FTEILE.SAUGER || [-0.16, -0.62, 0.5];
-  function biege(wo) {
-    const x = wo.x + W.DUESE[0],
-      y = wo.y + W.DUESE[1],
-      z = Z0 + wo.absaug + (M.STUTZEN || 0.075),
-      py = wo.y - W.VOR,
-      [bx, by, bz] = BOGEN,
-      [sx, sy, sz] = SAUGER;
-    ort(x, y, z, HP[0]);
-    ort(x - 0.004, y - 0.004, z + 0.09, HP[1]);
-    ort(x + (bx - x) * 0.45 - 0.05, y + (py + by - y) * 0.35 + 0.02, max(z + 0.2, bz - 0.02), HP[2]);
-    ort(bx, py + by, bz, HP[3]);
-    ort(bx + (sx - bx) * 0.4, (py + by + sy) / 2 - 0.05, bz - 0.03, HP[4]);
-    ort(sx, min(sy, py + by - 0.1) - 0.05, sz + (bz - sz) * 0.62, HP[5]);
-    ort(sx, sy - 0.012, sz + 0.14, HP[6]);
-    ort(sx, sy, sz, HP[7]);
-    R.schlauch.biege(HP);
+  // ---------------------------------------------------------------- hoses and cables ----------------------------------------------------------------
+  let lage = '';
+  function biege(w) {
+    const key = [w.x, w.y, w.n, w.absaug].map(v => v.toFixed(4)).join();
+    if (key === lage) return; // (nothing moved)
+    lage = key;
+    R.leitung.biege({ x: w.x, y: w.y, n: w.n, b: Z0 + w.absaug });
+    for (const m of R.leit.children)
+      m.geometry.attributes.position.needsUpdate = m.geometry.attributes.normal.needsUpdate = true;
   }
   const _t = v3(),
     _n1 = v3(),
@@ -790,7 +786,7 @@ export const GGFRAESE = (() => {
   }
   function ereignis(s) {
     if (!S.lauf) return;
-    if (s.art === 'spannen' || s.art === 'loesen') FTON.klang('ratsche', 0.7);
+    if (s.art === 'spannen' || s.art === 'loesen') FTON.klang(s.arm ? 'luft' : 'ratsche', 0.7);
     // what lies on the table goes into the vacuum before the board is turned
     if (s.id === 'wenden' || s.id === 'entnehmen') SP.weg([-0.36, 0.36, Z0 - 0.02, Z0 + 0.2, -0.47, 0.47]);
     if (s.art === 'mensch') FTON.klang('holz', 0.8);
@@ -816,7 +812,7 @@ export const GGFRAESE = (() => {
     const s = w.s,
       P = s.P,
       q = P && P[min(w.k + 1, P.length - 1)];
-    if (s.hand) return S.arm && s.art !== 'mensch' ? 'Druckluft drückt die Spanner an' : s.tun;
+    if (s.tun) return s.tun;
     if (s.art === 'start')
       return w.k < 4 ? 'Erst z ganz nach oben' : w.k < 8 ? 'dann x nach links' : 'dann y ganz nach hinten';
     if (s.art === 'heim') return w.rpm > 200 ? 'Der Motor läuft aus' : 'Gleich ist der Tisch frei';
@@ -989,7 +985,7 @@ export const GGFRAESE = (() => {
       S.fertig ? 'Danach schleifen, wässern, ölen' : tut(WO.s ? WO : { s, k: 0, rpm: 0 })
     );
     setz(EL.querySelector('.ggf-was i'), S.fertig ? '' : technik(s));
-    EL.querySelector('.ggf-was').classList.toggle('hand', !S.fertig && !!s.hand && !S.arm);
+    EL.querySelector('.ggf-was').classList.toggle('hand', !S.fertig && !!s.hand);
     EL.querySelector('.ggf-zeit i').style.left = ((S.t / P.t) * 100).toFixed(2) + '%';
     setz(EL.querySelector('.ggf-uhr'), minsek(S.t) + ' / ' + minsek(P.t));
     const b = EL.querySelector('[data-f="lauf"]'),
@@ -1040,9 +1036,9 @@ export const GGFRAESE = (() => {
     if (R) FSTOFF.frei(R.G);
     N = null;
     WZG = {};
-    const wer = o.arm === false ? null : GGFARM.da(id);
+    const wer = o.arm === false ? null : GGFARM.da(id, B);
     S.arm = !!wer;
-    [WAG.x, WAG.y] = wer ? WAG_ARM : WAG_HAND;
+    [WAG.x, WAG.y] = wer ? wer.tisch : WAG_HAND;
     const G = bau(B);
     G.position.copy(L.group.position);
     G.quaternion.copy(L.group.quaternion);

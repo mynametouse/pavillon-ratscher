@@ -12,8 +12,9 @@ export const FBRETT = (() => {
   const { min, max, round, floor, ceil, sin, cos, hypot, atan2, abs, PI, sqrt } = Math,
     clamp = (v, a, b) => max(a, min(b, v)),
     SPANN = 13; // mm over the table: below that stand the stop and the side clamps
-  // what the brief calls the boards of today: up to 50 × 30 × 3.5 cm, juice groove with a round-nose cutter of 6 or 8 mm radius, edges rounded by 6 mm, the
-  // underside bevelled so that fingers get under it (V27c: the router cuts no outline any more – the corners come from the saw, a wider curve from sanding)
+  // the board he makes today: up to 50 × 30 × 3.5 cm, juice groove with a round-nose cutter of 6 or 8 mm radius, the underside bevelled so that fingers get
+  // under it. (V27c: „Planfräsen, Saftrille, Schweizer Kante und Anfasen“ – the upper edge is chamfered; the router cuts no outline any more: the corners come
+  // from the saw, a wider curve from sanding)
   const VOR = {
     l: 500,
     b: 300,
@@ -25,7 +26,7 @@ export const FBRETT = (() => {
     rr: 6,
     ra: 22,
     rt: 5,
-    kante: 'fase', // (Falko, 23.12.2026: „Planfräsen, Saftrille, Schweizer Kante und Anfasen“)
+    kante: 'fase',
     unten: 'schweizer',
     winkel: 45,
     tief: 14,

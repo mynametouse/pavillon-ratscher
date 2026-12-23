@@ -64,7 +64,7 @@ export const FERTIGUNG = (() => {
     const M = FFRAESE,
       F = FMASS,
       N = M.bau().netze,
-      w = { x: 0.03, y: -0.04, n: F.Z0 + 0.135, b: 0 };
+      w = { x: 0.03, y: 0.02, n: F.Z0 + 0.135, b: 0 };
     w.b = Math.max(F.Z0, w.n + F.ABS.tief);
     const S = M.stelle(w).map(([t, p]) => [N, t, p]);
     S.push([FLEIT.netze(w), 'leit']);
