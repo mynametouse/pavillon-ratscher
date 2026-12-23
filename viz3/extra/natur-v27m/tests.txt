@@ -1,0 +1,2 @@
+# feat/natur-v27m: die Karten der Nachbarn im Browser, mit dem berichtigten Test (Programm = a95cc5d84)
+v27_menue:nachbarn
