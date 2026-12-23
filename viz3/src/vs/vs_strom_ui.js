@@ -166,7 +166,7 @@ export const VSSUI = (() => {
         h +=
           `<div class="vs-gross"><span><b>${de(E.jahr)}</b> kWh im Jahr</span><span><b>${de(E.dez, E.dez < 9.5 ? 1 : 0)}</b> im Dezember</span></div>` +
           balken(E.monat, 'Ertrag je Monat in Kilowattstunden') +
-          `<p class="vs-wo">${{ dach: 'Auf dem Dach', wand: 'An der Wand', boden: 'Auf dem Gestell' }[E.ort] || 'Aufgestellt'}, ${de(E.neig || 40)}° geneigt, schaut nach ${VSSONNE.richtung(E.front)}${E.frei < 0.97 ? `. Schatten nimmt ${de((1 - E.frei) * 100)} %` : ', kein Schatten'}.</p>`;
+          `<p class="vs-wo">${{ dach: 'Auf dem Dach', wand: 'An der Wand', boden: 'Auf dem Gestell' }[E.ort] || 'Aufgestellt'}, ${de(E.neig || 40)}° geneigt, schaut nach ${VSSONNE.richtung(E.front)}${E.frei < 0.97 ? `. Schatten nimmt ${de((1 - E.frei) * 100)} %` : ', kein Schatten'}.${E.reihe > 0.04 ? ` Im Dezember nimmt die Reihe davor ${de(E.reihe * 100)} %. Ab ${de(E.weit)} m Abstand stehen beide in der Sonne.` : ''}</p>`;
       const s = k && VSTROM.schaltung(N, k);
       if (s) h += plan(s);
       if (m) h += satz(m.lv, m.text, m.warum) + tafel(m.werte);

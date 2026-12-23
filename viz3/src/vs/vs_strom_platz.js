@@ -6,6 +6,7 @@
 //   VSPLATZ.setze({ typ, o }, N, frei)     { typ, x, y, az, o } or null – frei(P): does the caller's search leave this outline free (gg/gg_versorgung_ort.js)
 //   VSPLATZ.anlehnen(it, items)            a switchboard drawn near a wall stands with its back to it; out of a closed room it gets its cupboard (changes it)
 //   VSPLATZ.klein(rand)                    the small things of today and the doors as outlines, that nothing is set on them
+//   VSPLATZ.geplant(items, ohne)           what is planned as outlines (houses only by their walls)
 //   VSPLATZ.S                              { ms, L, nein }: what the last search cost, its best places, why the others fell out (tests)
 import { COL, DOORS } from '../core/geo.js';
 import { phOk, toWorld } from '../game/walkable.js';
@@ -333,6 +334,51 @@ export const VSPLATZ = (() => {
     S.L = L.slice(0, 60);
     return L[0] || null;
   }
+  // ---------------------------------------------------------------- a lamp ----------------------------------------------------------------
+  // beside the path, from the gate towards the house, left and right in turn; the next one where it is still dark
+  function leuchte(N, frei = () => true) {
+    const site = GPLAN.site(),
+      W = (site.paths || []).map(p => p.pts || p).filter(w => Array.isArray(w) && w.length > 1),
+      G = geplant(N.items),
+      KL = klein(0.1, true),
+      ab = (site.pathW || 0.9) / 2 + 0.3,
+      da = N.items.filter(it => it.typ === 'vs-licht').map(it => [it.x, it.y]);
+    S.L = [];
+    for (const w of W) {
+      let s = 0,
+        soll = 1.4,
+        seite = 1;
+      for (let i = 1; i < w.length; i++) {
+        const l = Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]),
+          u = [(w[i][0] - w[i - 1][0]) / l, (w[i][1] - w[i - 1][1]) / l];
+        for (; soll < s + l; soll += 0.5) {
+          const t = soll - s;
+          for (const q of [seite, -seite]) {
+            const x = w[i - 1][0] + u[0] * t - u[1] * ab * q,
+              y = w[i - 1][1] + u[1] * t + u[0] * ab * q,
+              P = recht(x, y, 0, 0.3, 0.3);
+            if (da.some(e => Math.hypot(e[0] - x, e[1] - y) < 3.4) || !frei(recht(x, y, 0, 3.6, 3.6))) continue;
+            if (!GBFORM.drin(site.boundary, x, y) || GBFORM.abstand(site.boundary, x, y) < 0.4) continue;
+            if (
+              site.buildings.some(b => GBFORM.abstand(b.foot, x, y) > -0.35) ||
+              site.trees.some(b => Math.hypot(b[0] - x, b[1] - y) < 0.7)
+            )
+              continue;
+            if (W.some(R => R.some((e, k) => k && GBFORM.fuss([x, y], R[k - 1], e).d < ab - 0.15))) continue;
+            if (
+              [...G, ...KL].some(g => trifft(P, g)) ||
+              kaesten(x, y, 0.5).some(k => k.tag !== 'base' && k.z0 < 0.6 && trifft(P, k.P))
+            )
+              continue;
+            return { x, y, az: (kompass(u[1] * q, -u[0] * q) + 90) % 360, art: 'weg' };
+          }
+          if (Math.floor(soll / 3.5) % 2 !== (seite > 0 ? 0 : 1)) seite = -seite;
+        }
+        s += l;
+      }
+    }
+    return null;
+  }
   // ---------------------------------------------------------------- what is there today ----------------------------------------------------------------
   // small things of today as outlines (the fire place keeps its distance), and the ground before every door
   function klein(rand = 0.3, nurDinge = false) {
@@ -365,7 +411,14 @@ export const VSPLATZ = (() => {
   // ---------------------------------------------------------------- set, drawn ----------------------------------------------------------------
   function setze(d, N, frei) {
     const t0 = performance.now(),
-      p = d.typ === 'vs-zentrale' ? zentrale(N, frei) : d.typ === 'vs-maeher' ? dock(N, frei) : null;
+      p =
+        d.typ === 'vs-zentrale'
+          ? zentrale(N, frei)
+          : d.typ === 'vs-maeher'
+            ? dock(N, frei)
+            : d.typ === 'vs-licht'
+              ? leuchte(N, frei)
+              : null;
     S.ms = Math.round(performance.now() - t0);
     if (!p) return null;
     const o = Object.assign({}, d.o);
@@ -435,6 +488,7 @@ export const VSPLATZ = (() => {
     dock,
     anlehnen,
     klein,
+    geplant,
     trifft,
     recht,
     kaesten,

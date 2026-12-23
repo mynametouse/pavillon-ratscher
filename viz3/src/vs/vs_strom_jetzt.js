@@ -115,13 +115,17 @@ export const VSJETZT = (() => {
           : `noch ${n} Stunden`;
   const watt = w => (w >= 995 ? `${de(w / 1000, 1)} Kilowatt` : `${de(w)} Watt`);
   function punkt(D, k, pid, h) {
-    if (pid === 'module') {
-      // at the switchboard: all fields that end there, else the field itself
+    if (pid === 'module' || pid === 'module2') {
+      const ein = pid === 'module2' ? 'pv2' : 'pv';
+      // at the switchboard: all fields that end at this controller, else the field itself
       const L =
         k.art === 'modul'
           ? [k]
           : D.N.kanten
-              .filter(e => e.netz === 'pv' && (e.von[0] === k.id || e.nach[0] === k.id))
+              .filter(
+                e =>
+                  e.netz === 'pv' && [e.von, e.nach].some(v => v[0] === k.id && (v[1] === 'pv2' ? 'pv2' : 'pv') === ein)
+              )
               .map(e => D.N.knoten.get(e.von[0] === k.id ? e.nach[0] : e.von[0]))
               .filter(q => q && q.w && q.w.produkt);
       if (!L.length)
@@ -130,7 +134,10 @@ export const VSJETZT = (() => {
           einheit: 'V',
           art: 'V=',
           titel: 'Kabel von den Modulen',
-          satz: '0 Volt: Hier hängt noch kein Modul. Ohne Sonne von draußen ist der Akku bald leer.',
+          satz:
+            ein === 'pv2'
+              ? '0 Volt: Der zweite Regler wartet noch auf sein Feld. So können Module nach Süden und nach Westen beide ihr Bestes geben.'
+              : '0 Volt: Hier hängt noch kein Modul. Ohne Sonne von draußen ist der Akku bald leer.',
         };
       const F = L.map(q => feld(D, q, h)).filter(Boolean),
         f = F[0],

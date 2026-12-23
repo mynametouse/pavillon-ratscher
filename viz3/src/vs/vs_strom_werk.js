@@ -154,10 +154,24 @@ export const VSSWERK = (() => {
               leute: 2,
             }
           ),
+          ...(o.traeger === 'holz'
+            ? [
+                s(
+                  1,
+                  'Böcke aus Kantholz bauen',
+                  'Schwelle, zwei Pfosten und ein schräger Balken, mit Schlossschrauben verbunden. Eine Latte schräg dazwischen macht das Dreieck steif. Am einfachsten zuerst einen Bock als Muster bauen, die anderen danach auflegen und anzeichnen.',
+                  'Alle Böcke deckungsgleich aufeinander gelegt, nichts steht über.',
+                  'Nur nageln. Wind rüttelt jeden Tag daran, Schlossschrauben mit Scheibe halten.',
+                  { werkzeug: ['Kappsäge', 'Bohrmaschine', 'Winkel'], minuten: 120, leute: 1 }
+                ),
+              ]
+            : []),
           s(
             1,
             'Böcke aufstellen',
-            'Die Dreiecke auf die Platten dübeln. Das flache Kreuz hinten hält sie, wenn der Wind von der Seite drückt.',
+            o.traeger === 'holz'
+              ? 'Die Dreiecke mit Winkeln auf die Platten dübeln, so bleibt das Holz vom nassen Boden weg. Auf jede Schwelle kommt eine Platte als Ballast, hinten ein Kreuz aus Latten gegen den Wind von der Seite.'
+              : 'Die Dreiecke auf die Platten dübeln. Das flache Kreuz hinten hält sie, wenn der Wind von der Seite drückt.',
             'Zwei gleich lange Diagonalen bedeuten: Alles steht rechtwinklig.',
             'Am Ballast sparen. Der Wind fasst unter die Module wie unter ein Segel.',
             { werkzeug: ['Bohrhammer', 'Schraubenschlüssel'], minuten: 70, teile: ['Bock', 'Kreuz'], leute: 2 }

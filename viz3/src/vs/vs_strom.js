@@ -30,7 +30,7 @@ export const VSTROM = (() => {
   const NICHTS = new Proxy({}, { get: () => () => {} }),
     MASS = new Map();
   function feldMass(o) {
-    const k = [o.ort, o.anz, o.produkt, o.neig, o.hoch].join('|');
+    const k = [o.ort, o.anz, o.produkt, o.neig, o.hoch, o.traeger].join('|');
     if (!MASS.has(k))
       MASS.set(k, BAU[o.ort === 'dach' ? 'dach' : o.ort === 'wand' ? 'wand' : 'gestell'](NICHTS, o, MODUL[o.produkt]));
     return MASS.get(k);
@@ -42,7 +42,15 @@ export const VSTROM = (() => {
     if (typ === 'vs-zentrale') {
       const s = SYS[o.sys],
         r = REGLER[s.regler];
-      return [{ id: 'pv1', name: 'Laderegler', v: r.v, a: r.a, hart: r.hart, p: r.p[s.u], start: AKKU[s.akku].u + 5 }];
+      return (o.regler === '2' ? ['Laderegler links', 'Laderegler rechts'] : ['Laderegler']).map((name, i) => ({
+        id: 'pv' + (i + 1),
+        name,
+        v: r.v,
+        a: r.a,
+        hart: r.hart,
+        p: r.p[s.u],
+        start: AKKU[s.akku].u + 5,
+      }));
     }
     return [];
   };
@@ -74,7 +82,16 @@ export const VSTROM = (() => {
         1.2,
         1.9,
         {
-          def: { produkt: 'm440', anz: '2', ort: 'boden', winkel: 'winter', schalt: 'auto', neig: 60, hoch: 0 },
+          def: {
+            produkt: 'm440',
+            anz: '2',
+            ort: 'boden',
+            winkel: 'winter',
+            schalt: 'auto',
+            traeger: 'holz',
+            neig: 60,
+            hoch: 0,
+          },
           lim: { w: [0.4, 16], d: [0.1, 12], h: [0.1, 9] },
           wahl: [
             wahl(
@@ -87,6 +104,10 @@ export const VSTROM = (() => {
               ['jahr', '35°', 'am meisten übers Jahr'],
               ['winter', '60°', 'am meisten im Winter, Schnee rutscht ab'],
               ['wand', '80°', 'fast senkrecht, als Sichtschutz'],
+            ]),
+            wahl('traeger', 'Gestell', [
+              ['holz', 'Holz', 'selbst gebaut aus Kanthölzern, kostet ein Drittel'],
+              ['stahl', 'Stahl', 'verzinkt, zum Verstellen, kommt fertig'],
             ]),
             wahl('schalt', 'Verkabelt', [
               ['auto', 'passend', 'wie es zum Gerät am besten passt'],
@@ -103,6 +124,7 @@ export const VSTROM = (() => {
               for (const [k, L] of [
                 ['anz', ['1', '2', '3', '4', '6', '8']],
                 ['winkel', Object.keys(WINKEL)],
+                ['traeger', ['stahl', 'holz']],
               ])
                 if (L.includes(o[k])) r[k] = o[k];
               if (r.ort === 'boden') {
@@ -212,7 +234,7 @@ export const VSTROM = (() => {
         0.5,
         2,
         {
-          def: { sys: '48' },
+          def: { sys: '48', regler: '1' },
           lim: { w: [1.3, 1.42], d: [0.5, 0.56], h: [2, 2.08] },
           wahl: [
             wahl('sys', 'Größe', [
@@ -220,22 +242,27 @@ export const VSTROM = (() => {
               ['48', '48 V · 4,8 kWh', 'dazu Kühlschrank und Maschinen'],
               ['48x2', '48 V · 9,6 kWh', 'auch zwei trübe Tage'],
             ]),
+            wahl('regler', 'Laderegler', [
+              ['1', 'einer', 'für ein Feld Module'],
+              ['2', 'zwei', 'für zwei Felder, die verschieden zur Sonne stehen'],
+            ]),
           ],
           vs: {
             ok: (o, r) => {
               r.sys = SYS[o.sys] ? o.sys : '48';
+              r.regler = o.regler === '2' ? '2' : '1';
               // outside a room it stands in a cupboard of its own (vs/vs_strom_platz.js decides)
               r.schrank = o.schrank === true;
               [r.w, r.d, r.h] = r.schrank ? [1.42, 0.56, 2.08] : [1.3, 0.5, 2];
             },
             anschl: o => [
-              {
-                id: 'pv',
+              ...(o.regler === '2' ? [0.42, 0.205] : [0.42]).map((x, i) => ({
+                id: i ? 'pv2' : 'pv',
                 netz: 'pv',
-                p: [0.42, o.schrank ? -0.2 : -0.13, 1.93],
+                p: [x, o.schrank ? -0.2 : -0.13, 1.93],
                 ein: true,
                 max: REGLER[SYS[o.sys].regler].p[SYS[o.sys].u],
-              },
+              })),
               { id: 'wind', netz: SYS[o.sys].u === 12 ? 'dc12' : 'dc48', p: [0.6, -0.1, 0.9], ein: true, max: 400 },
               { id: 'ac', netz: 'ac230', p: [-0.55, -0.09, 0.09], ein: false, max: WR[SYS[o.sys].wr].ac },
               { id: 'dc', netz: SYS[o.sys].u === 12 ? 'dc12' : 'dc48', p: [-0.1, -0.1, 0.83], ein: false, max: 600 },
@@ -248,7 +275,7 @@ export const VSTROM = (() => {
                 kwh: (a.wh * s.n) / 1000,
                 dod: a.nutz,
                 eta: w.wg * 0.96,
-                pv: REGLER[s.regler].p[s.u],
+                pv: REGLER[s.regler].p[s.u] * (o.regler === '2' ? 2 : 1),
                 ac: w.ac,
                 spitze: w.spitze,
                 tragbar: false,
@@ -391,8 +418,10 @@ export const VSTROM = (() => {
         q = BAU[o.ort === 'dach' ? 'dach' : o.ort === 'wand' ? 'wand' : 'gestell'](K, o, M);
       K.phase(1);
       if (o.ort === 'boden') {
-        stueck(K, 'Bodenständer für ein Modul, verzinkt, verstellbar', n);
-        stueck(K, 'Gehwegplatten 40 × 40 als Ballast', 2 * Math.max(2, Math.round(q.b / 1.7) + 1));
+        const b = Math.max(2, Math.round(q.b / 1.7) + 1);
+        if (o.traeger === 'holz') stueck(K, 'Kanthölzer, Latten, Schlossschrauben für einen Bock', b);
+        else stueck(K, 'Bodenständer für ein Modul, verzinkt, verstellbar', n);
+        stueck(K, 'Gehwegplatten 40 × 40 als Ballast', (o.traeger === 'holz' ? 3 : 2) * b);
       } else stueck(K, (o.ort === 'dach' ? 'Dachhaken' : 'Wandkonsole') + ', Schienen und Klemmen je Modul', n, 'Satz');
       K.phase(2);
       stueck(K, M.name, n);
@@ -427,7 +456,8 @@ export const VSTROM = (() => {
       }
       stueck(K, o.schrank ? 'Tafel aus Faserzement, im Schrank' : 'Tafel aus Faserzement mit zwei Pfosten');
       K.phase(2);
-      stueck(K, REGLER[s.regler].name);
+      stueck(K, REGLER[s.regler].name, o.regler === '2' ? 2 : 1);
+      if (o.regler === '2') stueck(K, 'Modulschalter und Sicherung für das zweite Feld', 1, 'Satz');
       stueck(K, AKKU[s.akku].name, s.n);
       stueck(K, WR[s.wr].name);
       stueck(K, 'Modulschalter, Hauptsicherungen, Sammelschienen', 1, 'Satz');
@@ -707,7 +737,9 @@ export const VSTROM = (() => {
     return { u, i: w / u, w };
   }
   function quer(N, netz, von, nach, laenge) {
-    const f = fluss(N, { netz, von, nach }),
+    // (as it will be once the line lies there: how modules are joined depends on what they hang on)
+    const kante = { id: 0, netz, von, nach },
+      f = fluss(Object.assign({}, N, { kanten: N.kanten.concat(kante) }), kante),
       L = { pv: [4, 6, 10], dc12: [6, 10, 16, 25, 35], dc48: [16, 25, 35, 50], ac230: [1.5, 2.5, 4, 6, 10] }[netz];
     if (!L) return null;
     const best =
@@ -989,13 +1021,13 @@ export const VSTROM = (() => {
         X = x => -x,
         y = -0.11 + dy;
       return [
-        {
-          id: 'module',
-          name: 'Kabel von den Modulen',
+        ...(o.regler === '2' ? [-0.42, -0.205] : [-0.42]).map((x, i) => ({
+          id: i ? 'module2' : 'module',
+          name: i ? 'Kabel vom zweiten Feld' : 'Kabel von den Modulen',
           art: 'V=',
-          p: [X(-0.432), y + 0.016, 1.69],
-          q: [X(-0.408), y + 0.016, 1.69],
-        },
+          p: [X(x - 0.012), y + 0.016, 1.69],
+          q: [X(x + 0.012), y + 0.016, 1.69],
+        })),
         {
           id: 'sicherung',
           name: 'Hauptsicherung',

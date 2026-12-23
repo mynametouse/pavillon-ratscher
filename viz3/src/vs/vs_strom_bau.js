@@ -100,7 +100,8 @@ export const VSSBAU = (() => {
     return { F, at, n };
   }
   // ---------------------------------------------------------------- modules ----------------------------------------------------------------
-  // on the ground: triangles of galvanised steel on slabs, the lower edge half a metre over the grass (snow slides off, no blade throws shade)
+  // on the ground: triangles of galvanised steel or of timber (o.traeger) on slabs, the lower edge half a metre over the grass (snow slides off, no blade
+  // throws shade)
   const UNTEN = 0.5;
   function gestell(K, o, M) {
     const L = lage(+o.anz),
@@ -112,14 +113,29 @@ export const VSSBAU = (() => {
     K.phase(1);
     const nB = max(2, Math.round(F.b / 1.7) + 1),
       xs = Array.from({ length: nB }, (_, i) => -F.b / 2 + 0.22 + (i * (F.b - 0.44)) / (nB - 1));
-    const q = [0.04, 0.04],
+    const holz = o.traeger === 'holz',
+      q = [0.04, 0.04],
       A = (x, t, ab) => [x, yF - t * c + ab * s, UNTEN + t * s + ab * c];
     xs.forEach((x, i) => {
       K.teil('Platte', String(i + 1));
       for (const y of [yF - 0.02, -yF + 0.02]) K.box('beton', x - 0.2, x + 0.2, y - 0.2, y + 0.2, -0.01, 0.05, 'x');
       K.teil('Bock', String(i + 1));
-      const u = A(x, 0.06, -0.066),
-        ob = A(x, F.h - 0.06, -0.066);
+      const u = A(x, 0.06, holz ? -0.085 : -0.066),
+        ob = A(x, F.h - 0.06, holz ? -0.085 : -0.066);
+      if (holz) {
+        // built at home from squared timber: rafter, two posts, a sleeper with a third slab on it, a brace; bolts, and angles on the slabs
+        K.stab('holz', A(x, -0.02, -0.085), A(x, F.h + 0.02, -0.085), [0.06, 0.08], { n: [0, s, c] });
+        for (const e of [u, ob]) K.stab('holz', [x + 0.06, e[1], 0.055], [x + 0.06, e[1], e[2] + 0.05], [0.06, 0.06]);
+        K.stab('holz', [x - 0.0, yF + 0.08, 0.1], [x - 0.0, -yF - 0.08, 0.1], [0.06, 0.08]);
+        if (zO > 1.1) K.stab('holz', [x - 0.045, u[1] - 0.06, 0.12], [x - 0.045, ob[1], ob[2] * 0.6], [0.03, 0.06]);
+        K.box('beton', x - 0.2, x + 0.2, -0.2, 0.2, 0.142, 0.192, 'x');
+        for (const e of [u, ob])
+          for (const z of [0.1, e[2] - 0.02])
+            K.pipe('stahl', 'x', [x + 0.092, e[1], z], 0.012, 0.011, { cap: true, seg: 6, cast: false });
+        for (const y of [u[1], ob[1]])
+          K.box('stahl', x + 0.03, x + 0.034, y - 0.03, y + 0.03, 0.05, 0.11, 'z', { cast: false });
+        return;
+      }
       K.stab('stahl', u, ob, q, { n: [0, s, c] });
       K.stab('stahl', [x, u[1], 0.05], [x, u[1], u[2]], q);
       K.stab('stahl', [x, ob[1], 0.05], [x, ob[1], ob[2]], q);
@@ -128,13 +144,18 @@ export const VSSBAU = (() => {
       for (const y of [u[1], ob[1]])
         K.box('stahl', x - 0.05, x + 0.05, y - 0.05, y + 0.05, 0.05, 0.058, 'x', { cast: false });
     });
-    // one cross of flat steel behind: the wind pushes sideways, too
+    // one cross behind: the wind pushes sideways, too
     if (F.b > 1.6) {
-      const y = A(0, F.h - 0.06, -0.066)[1] - 0.025,
+      const y = A(0, F.h - 0.06, -0.066)[1] - (holz ? 0.045 : 0.025),
         z1 = zO - 0.15;
       K.teil('Kreuz');
-      K.stab('stahl', [xs[0], y, 0.12], [xs[1], y, z1], [0.03, 0.005]);
-      K.stab('stahl', [xs[1], y - 0.008, 0.12], [xs[0], y - 0.008, z1], [0.03, 0.005]);
+      if (holz) {
+        K.stab('moebel', [xs[0], y, 0.14], [xs[1], y, z1], [0.024, 0.048], { n: [0, 1, 0] });
+        K.stab('moebel', [xs[1], y - 0.025, 0.14], [xs[0], y - 0.025, z1], [0.024, 0.048], { n: [0, 1, 0] });
+      } else {
+        K.stab('stahl', [xs[0], y, 0.12], [xs[1], y, z1], [0.03, 0.005]);
+        K.stab('stahl', [xs[1], y - 0.008, 0.12], [xs[0], y - 0.008, z1], [0.03, 0.005]);
+      }
     }
     K.phase(2);
     const G = module(K, M, L, o.neig, yF, UNTEN);
@@ -673,35 +694,37 @@ export const VSSBAU = (() => {
     if (!o.schrank) K.box('moebel', -B / 2, B / 2, y0 - 0.02, y0 + 0.36, 0.06, 0.085, 'x');
     const f = y0;
     K.phase(2);
-    // charge controller, left at the top: cooling fins above and below, a small light
-    K.teil('Laderegler');
+    // charge controller, left at the top: cooling fins above and below, a small light; a second one beside it for a second field (its own light, its own volts)
     const rx = -0.42,
       rz = 1.42,
-      rw = gross ? 0.2 : 0.14,
-      rh = gross ? 0.22 : 0.13;
-    gehaeuse(K, 'vs_regler', rx - rw / 2, rx + rw / 2, f, f + 0.075, rz, rz + rh, 0.01);
-    for (let i = 0; i < 7; i++)
-      K.box(
-        'vs_regler',
-        rx - rw / 2 + 0.008 + (i * (rw - 0.02)) / 6,
-        rx - rw / 2 + 0.012 + (i * (rw - 0.02)) / 6,
-        f + 0.075,
-        f + 0.082,
-        rz + 0.045,
-        rz + rh - 0.01,
-        'z',
-        { cast: false }
-      );
-    K.box('sack', rx - rw / 2 + 0.008, rx + rw / 2 - 0.008, f + 0.06, f + 0.0765, rz + 0.004, rz + 0.034, 'x', {
-      cast: false,
-    });
-    K.pipe('vs_gruen', 'y', [rx + rw * 0.3, f + 0.084, rz + rh - 0.025], 0.003, 0.004, { cap: true, cast: false });
-    // the modules' switch: red knob on yellow
-    K.teil('Modulschalter');
-    K.box('vs_weiss', rx - 0.045, rx + 0.045, f, f + 0.055, 1.74, 1.86, 'z');
-    K.box('vs_gelb', rx - 0.034, rx + 0.034, f + 0.055, f + 0.058, 1.766, 1.834, 'z', { cast: false });
-    K.pipe('tomate', 'y', [rx, f + 0.066, 1.8], 0.018, 0.02, { cap: true });
-    K.box('tomate', rx - 0.006, rx + 0.006, f + 0.07, f + 0.084, 1.777, 1.823, 'z', { cast: false });
+      rh = gross ? 0.22 : 0.13,
+      REG = [[rx, gross ? 0.2 : 0.14]].concat(o.regler === '2' ? [[-0.205, gross ? 0.165 : 0.14]] : []);
+    for (const [cx, rw] of REG) {
+      K.teil('Laderegler');
+      gehaeuse(K, 'vs_regler', cx - rw / 2, cx + rw / 2, f, f + 0.075, rz, rz + rh, 0.01);
+      for (let i = 0; i < 7; i++)
+        K.box(
+          'vs_regler',
+          cx - rw / 2 + 0.008 + (i * (rw - 0.02)) / 6,
+          cx - rw / 2 + 0.012 + (i * (rw - 0.02)) / 6,
+          f + 0.075,
+          f + 0.082,
+          rz + 0.045,
+          rz + rh - 0.01,
+          'z',
+          { cast: false }
+        );
+      K.box('sack', cx - rw / 2 + 0.008, cx + rw / 2 - 0.008, f + 0.06, f + 0.0765, rz + 0.004, rz + 0.034, 'x', {
+        cast: false,
+      });
+      K.pipe('vs_gruen', 'y', [cx + rw * 0.3, f + 0.084, rz + rh - 0.025], 0.003, 0.004, { cap: true, cast: false });
+      // the modules' switch: red knob on yellow
+      K.teil('Modulschalter');
+      K.box('vs_weiss', cx - 0.045, cx + 0.045, f, f + 0.055, 1.74, 1.86, 'z');
+      K.box('vs_gelb', cx - 0.034, cx + 0.034, f + 0.055, f + 0.058, 1.766, 1.834, 'z', { cast: false });
+      K.pipe('tomate', 'y', [cx, f + 0.066, 1.8], 0.018, 0.02, { cap: true });
+      K.box('tomate', cx - 0.006, cx + 0.006, f + 0.07, f + 0.084, 1.777, 1.823, 'z', { cast: false });
+    }
     // main fuses between battery and everything else, plus and minus rail under clear covers
     K.teil('Sicherung');
     for (const [k, x] of [
@@ -820,29 +843,24 @@ export const VSSBAU = (() => {
     const y = f + 0.012,
       dick = gross ? 0.0065 : 0.0055,
       zP = 0.1 + (nA - 1) * 0.185 + 0.05; // the poles of the upper block
-    for (const [mm, dx] of [
-      ['tomate', -0.012],
-      ['sack', 0.012],
-    ]) {
-      kabel(
-        K,
-        [
-          [rx + dx, y, zt],
-          [rx + dx, y, 1.86],
-        ],
-        0.0034,
-        mm
-      ); // from the roof
-      kabel(
-        K,
-        [
-          [rx + dx, y, 1.74],
-          [rx + dx, y, rz + rh],
-        ],
-        0.0034,
-        mm
-      );
-    }
+    for (const [cx] of REG)
+      for (const [mm, dx] of [
+        ['tomate', -0.012],
+        ['sack', 0.012],
+      ])
+        for (const [z1, z0] of [
+          [zt, 1.86], // from the roof
+          [1.74, rz + rh],
+        ])
+          kabel(
+            K,
+            [
+              [cx + dx, y, z1],
+              [cx + dx, y, z0],
+            ],
+            0.0034,
+            mm
+          );
     const ek = (P, mm, r = dick) => kabel(K, P, r, mm);
     ek(
       [
@@ -864,6 +882,24 @@ export const VSSBAU = (() => {
       'sack',
       0.004
     );
+    // … the second one's pair beside the first one's down to the same rails
+    if (REG[1])
+      for (const [mm, dx, xs, zq, zr] of [
+        ['tomate', -0.03, -0.375, 1.31, 0.943],
+        ['sack', 0.02, -0.358, 1.285, 0.817],
+      ])
+        ek(
+          [
+            [REG[1][0] + dx, y + 0.03, rz],
+            [REG[1][0] + dx, y + 0.012, rz - 0.05],
+            [REG[1][0] + dx, y + 0.012, zq],
+            [xs, y + 0.012, zq],
+            [xs, y + 0.012, zr],
+            [-0.3, y + 0.012, zr],
+          ],
+          mm,
+          0.004
+        );
     ek(
       [
         [-0.17, y + 0.02, 1.02],
