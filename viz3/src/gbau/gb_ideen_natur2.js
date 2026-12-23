@@ -7,7 +7,7 @@
 //   kiesgarten   gravel in the form of a kidney, planted shores with boulders at its edges
 // and what a recipe still lays in straight pieces (a kitchen garden's beds, a yard) gets its gentle outline at the end: nachziehen().
 export const GBIDNATUR2 = X => {
-  const { N, F, clamp, r1, n360, de, weit, richt, ort, inP, edgeDist, feld, satz, himmel, raumFuer, platz, ziel } = X,
+  const { N, F, clamp, r1, n360, de, weit, ort, inP, edgeDist, feld, satz, raumFuer, platz, ziel } = X,
     { setz, suche, suchePfl, pflanz, rundum, legForm, passtForm, umwelt, beetGrund, wolke, istBaum, endBreite } = X,
     rnd = F.rnd,
     STUECK = {};
@@ -293,8 +293,7 @@ export const GBIDNATUR2 = X => {
   // ---------------- a clearing in the wood ----------------
   STUECK.lichtung = W => {
     if (!W.db) return false;
-    const L = W.L,
-      O = W.organ,
+    const O = W.organ,
       pal = W.pal || {},
       GR =
         W.dichte > 0.6

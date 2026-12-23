@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { GBFORM as F } from '../../src/gbau/gb_form.js';
 import { GBNATUR as N } from '../../src/gbau/gb_natuerlich.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBIDEEN as G } from '../../src/gbau/gb_ideen.js';
 import { GBIDBLICK as B } from '../../src/gbau/gb_ideen_blick.js';
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
@@ -84,6 +86,25 @@ test('ten gardens, each with its own idea, a reason, a price and a place to look
         namen.every(n => da.includes(n)) && da.filter(n => namen.includes(n)).length >= (+obst[1] || 1),
         S.id + ': ' + obst[0] + ' – ' + da.join(', ')
       );
+    }
+    // (… nor does it promise the fire more room than it has, with the tree house and the trees the garden brings itself)
+    const feuer = /(\d+) m vom nächsten Bau und (\d+) m von der nächsten Krone/.exec(g.text);
+    if (feuer) {
+      const f = g.items.find(it => it.typ === 'ding' && it.o.moebel && /feuer/.test(it.o.moebel[0].d)),
+        ecken = it => {
+          const b = GBBAU.build(it.typ, it.o);
+          return b.facts.geschlossen ? GBREGELN.corners(it, [-b.foot.hx, b.foot.hx, -b.foot.hy, b.foot.hy]) : null;
+        },
+        weit = P => Math.min(...P.map(p => Math.hypot(p[0] - f.x, p[1] - f.y))), // (to a corner: never less than to the wall)
+        bau = Math.min(...[...ECHT.buildings.map(b => b.foot), ...g.items.map(ecken).filter(Boolean)].map(weit)),
+        krone = Math.min(
+          ...ECHT.trees.map(t => Math.hypot(t[0] - f.x, t[1] - f.y) - t[2]),
+          ...g.pflanzen
+            .filter(q => GPMODEL.isTree(DB.byId.get(q.id)))
+            .map(q => Math.hypot(q.x - f.x, q.y - f.y) - GPMODEL.finalSize(DB.byId.get(q.id)).w / 2)
+        );
+      assert.ok(+feuer[1] <= bau + 1, `${S.id}: ${feuer[0]} – ${bau.toFixed(1)} m`);
+      assert.ok(+feuer[2] <= krone + 1.5, `${S.id}: ${feuer[0]} – ${krone.toFixed(1)} m`);
     }
     // (the card says about what it costs and how many lights it has before it is drawn)
     assert.ok(
