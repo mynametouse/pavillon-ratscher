@@ -216,7 +216,8 @@ test('every type of the catalogue can be asked about a place without an error', 
     assert.ok([0, 1, 2].includes(S.lv) && typeof S.text === 'string' && Array.isArray(S.richtung), T.id);
   }
   // 40 things in the plan: asking for one candidate stays far below a frame
-  const many = GBKAT.TYPEN.map((T, i) => ({
+  // (v26-zusammen: forty again, every fifth of the catalogue – it had forty kinds when this was written and has 195 now)
+  const many = GBKAT.TYPEN.filter((T, i) => i % Math.ceil(GBKAT.TYPEN.length / 40) === 0).map((T, i) => ({
     id: i + 1,
     typ: T.id,
     x: -15 + (i % 8) * 4,
