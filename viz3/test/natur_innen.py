@@ -79,7 +79,7 @@ class Seite:
             s.schwarz.append(name)
 
     def haus(s, typ, o):
-        return s.E(f"GBAU.add('{typ}', -6, -24, {{ az: 180, o: {json.dumps(o)} }})")
+        return s.E(f"GBAU.add('{typ}', -2, -18, {{ az: 180, o: {json.dumps(o)} }})")
 
 
 def raum(S):
