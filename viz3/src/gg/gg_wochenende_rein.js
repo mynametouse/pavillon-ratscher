@@ -138,16 +138,18 @@ export const GGWOREIN = (() => {
       kurz = (t.m === 12 && (t.d === 24 || t.d === 31)) || false; // (Christmas Eve, New Year's Eve: till two)
     return { tag: t, kurz, text: `${t.name}, ${t.d}. ${MO[t.m - 1]}${kurz ? ', 14 Uhr' : ''}` };
   }
-  // Saturday and Sunday from a day on; holidays that touch them make them longer
-  function wochenenden(heute, k = 4) {
+  // Saturday and Sunday from a day on; holidays that touch them make them longer. bis: the days up to this one (since 1970) are done with
+  function wochenenden(heute, k = 4, bis = 0) {
     const n0 = zahl(heute),
       w0 = new Date(n0 * TAG).getUTCDay(),
       L = [];
     let sa = w0 === 0 ? n0 - 1 : n0 + 6 - w0;
-    for (let i = 0; i < k; i++, sa += 7) {
-      const T = [sa, sa + 1];
+    for (let i = 0; L.length < k; i++, sa += 7) {
+      let T = [sa, sa + 1];
       while (T.length < 5 && feiertag(T[0] - 1)) T.unshift(T[0] - 1);
       while (T.length < 5 && feiertag(T[T.length - 1] + 1)) T.push(T[T.length - 1] + 1);
+      T = T.filter(n => n > bis);
+      if (!T.length) continue;
       const tage = T.map(tagVon),
         a = tage[0],
         b = tage[tage.length - 1],
@@ -163,12 +165,21 @@ export const GGWOREIN = (() => {
         id: a.iso,
         tage,
         name: i === 0 ? 'Dieses Wochenende' : i === 1 ? 'Nächstes Wochenende' : `Wochenende ab ${a.d}. ${MO[a.m - 1]}`,
-        text: `${a.kurz} ${a.d}.${a.m !== b.m ? ' ' + MO[a.m - 1] : ''} bis ${b.kurz} ${b.d}. ${MO[b.m - 1]}`,
+        text:
+          a === b
+            ? `${a.name}, ${a.d}. ${MO[a.m - 1]}`
+            : `${a.kurz} ${a.d}.${a.m !== b.m ? ' ' + MO[a.m - 1] : ''} bis ${b.kurz} ${b.d}. ${MO[b.m - 1]}`,
         fest,
         einkauf: einkaufsTag(a.n),
       });
     }
     return L;
+  }
+  // over the shopping list: till when the shops are open – on the Saturday itself they still are, on Sunday it is too late
+  function kaufTitel(we, heute) {
+    if (!heute || heute <= we.einkauf.tag.n) return `Einkaufen bis ${we.einkauf.text}`;
+    const t = tagVon(heute);
+    return t.ruhe ? 'Das braucht ihr, die Läden sind heute zu' : 'Heute noch einkaufen';
   }
   // ---------------------------------------------------------------- the weather ----------------------------------------------------------------
   // H: Map of unix hours → { T, P (mm in the hour before), SN (cm), G (gusts km/h), WC, H (%), C (%) } as wetter/wx_data.js reads them
@@ -686,7 +697,18 @@ export const GGWOREIN = (() => {
     // what got done in these days, those pulled ahead too
     const G = [...P.wann.keys()].sort((x, y) => x - y),
       getan = `Schritt ${reihe(G.map(i => S[i].nr))} von ${S.length} sind getan.`,
-      zuletzt = P.wann.get(P.bis - 1) || P.wann.get(G[G.length - 1]);
+      zuletzt = P.wann.get(P.bis - 1) || P.wann.get(G[G.length - 1]),
+      // … and what waits under a roof for its turn
+      k = G.filter(i => i >= P.bis && /liegend/i.test(S[i].titel)).length,
+      voraus = [
+        k
+          ? `${k === 1 ? 'Eine Wand liegt' : `${['', '', 'Zwei', 'Drei', 'Vier'][k] || k} Wände liegen`} fertig unter Dach`
+          : '',
+        G.some(i => i >= P.bis && /vorstreich/i.test(S[i].titel)) ? 'die Fassadenbretter sind gestrichen' : '',
+      ]
+        .filter(Boolean)
+        .join(', ')
+        .replace(/^d/, 'D');
     if (P.fertig && zuletzt) return `${wannText(zuletzt)} ist „${P.name}“ fertig.`;
     if (S.length > 8 && !P.W.ohne)
       for (const p of [7, 6, 5, 4, 3, 2, 1]) {
@@ -698,6 +720,7 @@ export const GGWOREIN = (() => {
       const s = S.find(q => q.nr === P.nrn[0]);
       return `Schritt ${s.nr}, „${s.titel}“, wird angefangen.`;
     }
+    if (voraus) return `${voraus}. ${getan}`;
     return G.length === 1 ? `Schritt ${S[G[0]].nr} von ${S.length} ist getan: „${S[G[0]].titel}“.` : getan;
   }
   // 1, 2, 3, 4, 9, 11 → „1 bis 4, 9 und 11“
@@ -853,7 +876,7 @@ export const GGWOREIN = (() => {
         EK.fracht.text = `Zusammen etwa ${GBKAUF.kgText(EK.fracht.kg)}, das sind ${n} Fahrten mit dem Autoanhänger (rund ${GBKAUF.LADUNG} kg Ladung).`;
       } else L.push(`${was} bis ${vor2.name} bestellen, für ${da.name} liefern lassen.`);
     }
-    if (we.einkauf.kurz || we.tage[0].feiertag)
+    if ((we.einkauf.kurz || we.tage[0].feiertag) && !(o.heute > we.einkauf.tag.n))
       L.push(`Läden: Vor diesen Tagen ist zuletzt am ${we.einkauf.text.replace(', 14 Uhr', ' bis 14 Uhr')} offen.`);
     return [...new Set(L)];
   }
@@ -1153,6 +1176,7 @@ export const GGWOREIN = (() => {
     D.saetze = saetze(P);
     D.schritte = dran.flatMap(q => q.P.W.schritte.filter(s => q.P.nrn.includes(s.nr)));
     D.einkauf = EK;
+    D.kaufTitel = kaufTitel(o.we, o.heute);
     D.werkzeug = GBHEFT.werkzeug({ schritte: D.schritte });
     D.daheim = [...new Set(dran.flatMap(q => daheim(q.E, q.P.nrn)))];
     D.strom = dran.map(q => strom(q.P.W, q.P.nrn)).reduce((a, b) => ({ wh: a.wh + b.wh }), { wh: 0 });
@@ -1256,7 +1280,7 @@ export const GGWOREIN = (() => {
       if (D.klaeren.length) L.push('Vorher klären', ...D.klaeren.map(t => '  [ ] ' + t), '');
       if (D.einkauf.kaufen.length)
         L.push(
-          `Einkaufen bis ${D.we.einkauf.text}, etwa ${GBHEFT.eur(round(D.einkauf.eur / 5) * 5)}`,
+          `${D.kaufTitel}, etwa ${GBHEFT.eur(round(D.einkauf.eur / 5) * 5)}`,
           ...D.einkauf.kaufen.map(z => `  [ ] ${`${z.menge} ${z.was}`.trim()}`),
           ...(D.einkauf.fracht.text ? ['  ' + D.einkauf.fracht.text] : []),
           ''

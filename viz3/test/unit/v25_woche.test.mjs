@@ -333,7 +333,7 @@ test('the steps in words: runs, single ones, those pulled ahead', () => {
   const f = R.reihe;
   assert.deepEqual([f([3]), f([3, 4]), f([1, 2, 3]), f([1, 2, 3, 4, 9, 11, 13, 15]), f([1, 2, 5, 6, 7])], ['3', '3 und 4', '1 bis 3', '1 bis 4, 9, 11, 13 und 15', '1, 2 und 5 bis 7']);
   const D = blatt([vorhaben('schuppen')], '2027-04-21', { n: 3, wetter: [{ nacht: 5, vm: { T: 9, P: 9 }, nm: { T: 9, P: 9 } }, SCHOEN] });
-  assert.match(D.saetze[0], /^Schritt 1 bis \d+, 9, .* und 15 von 39 sind getan\.$/, D.saetze[0]);
+  assert.match(D.saetze[0], /^Vier Wände liegen fertig unter Dach\. Schritt 1 bis \d+, 9, .* und 15 von 39 sind getan\.$/, D.saetze[0]);
   // one line across the break at noon
   for (const t of D.P.tage) t.zeilen.forEach((z, i) => i && z.art === 'schritt' && assert.ok(z.i !== t.zeilen[i - 1].i || z.p !== t.zeilen[i - 1].p, z.titel));
 });
@@ -344,4 +344,20 @@ test('before one begins: the building office, the lines in the ground, the helpe
   assert.ok(!/Helfer/.test(k('schuppen', 0, 1)), 'alone: nobody to insure');
   assert.ok(!/Helfer|Bauamt/.test(k('schuppen', 12, 3)), 'later: it is done');
   assert.ok(!/Helfer|Bauamt/.test(k('hochbeet', 0, 3)), 'a raised bed is a favour');
+});
+
+test('on the days themselves: Saturday the shops are still open, what is done is done, on Sunday one goes on from there', () => {
+  const we = R.wochenenden('2027-04-21', 1)[0],
+    titel = tag => R.blatt({ we, H: null, n: 2, eigen: true, vor: [vorhaben('schuppen')], heute: R.zahl(tag) }).kaufTitel;
+  assert.equal(titel('2027-04-21'), 'Einkaufen bis Freitag, 23. April');
+  assert.equal(titel('2027-04-24'), 'Heute noch einkaufen');
+  assert.match(titel('2027-04-25'), /Läden sind heute zu/);
+  // Saturday is in the diary: the weekend that is left is its Sunday, and when that is done too the next one
+  const sa = R.zahl('2027-04-24'),
+    W1 = R.wochenenden('2027-04-24', 2, sa),
+    W2 = R.wochenenden('2027-04-25', 1, sa + 1);
+  assert.deepEqual(W1.map(w => [w.name, w.text]), [['Dieses Wochenende', 'Sonntag, 25. April'], ['Nächstes Wochenende', 'Sa 1. bis So 2. Mai']]);
+  assert.equal(W1[0].einkauf.text, 'Samstag, 24. April');
+  assert.deepEqual([W2[0].name, W2[0].text], ['Nächstes Wochenende', 'Sa 1. bis So 2. Mai']);
+  assert.equal(R.wochenenden('2027-04-21', 54).length, 54);
 });
