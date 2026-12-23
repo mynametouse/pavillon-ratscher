@@ -91,12 +91,12 @@ export const MODSCHLEIF = (() => {
     S.los('trommel', () => {
       S.zyl('schleif', [xc - B / 2, 0, zt], 0.066, B, { ax: 'x', seg: 26, k: 0 });
       for (const s of [-1, 1]) S.zyl('alu', [xc + (s * B) / 2, 0, zt], 0.058, 0.012, { ax: [s, 0, 0], seg: 18 });
-      S.zyl('stahl', [xc - B / 2 - 0.04, 0, zt], 0.014, B + 0.08, { ax: 'x', seg: 10 }); // v25-sinn: the axles
     });
     for (const s of [-1, 1]) {
       S.zyl('gummi', [xc - B / 2, s * 0.1, z + 0.06], 0.019, B, { ax: 'x', seg: 12 });
-      S.zyl('stahl', [xc - B / 2 - 0.04, s * 0.1, z + 0.06], 0.006, B + 0.08, { ax: 'x', seg: 6 });
+      S.zyl('stahl', [xl - 0.004, s * 0.1, z + 0.06], 0.007, xr - xl + 0.008, { ax: 'x', seg: 6, k: 0 });
     }
+    S.zyl('stahl', [xl - 0.004, 0, zt], 0.014, xr - xl + 0.008, { ax: 'x', seg: 10, k: 0 }); // the shaft in its bearings
     S.teil('Haube');
     const h0 = z + 0.075,
       h1 = z + 0.255,
@@ -213,7 +213,10 @@ export const MODSCHLEIF = (() => {
     for (const s of [-1, 1]) {
       S.zyl('zink', [xl + 0.01, s * D * 0.76, z - 0.03], 0.027, xr - xl - 0.02, { ax: 'x', seg: 14 });
       for (let i = 0; i < 2; i++)
-        for (const [r, u] of [[0.0165, 0], [0.005, 0.03]]) S.zyl('blank', [xc - B / 2 - u, s * (D * 0.86 + i * 0.075), z - 0.018], r, B + 2 * u, { ax: 'x', seg: r > 0.01 ? 12 : 6 }); // prettier-ignore
+        S.zyl('blank', [xl + 0.02, s * (D * 0.86 + i * 0.075), z - 0.018], 0.0165, xr - xl - 0.04, {
+          ax: 'x',
+          seg: 12,
+        });
       for (const a of [xl + 0.015, xr - 0.015])
         S.kasten('blaugrau', a - 0.008, a + 0.008, s * D * 0.7, s * (D - 0.005), z - 0.06, z - 0.01, { k: 0 });
     }
@@ -338,8 +341,7 @@ export const MODSCHLEIF = (() => {
       S.notaus([0.1, 0.046, 0.02]);
     });
     S.teil('Absaugstutzen');
-    S.zyl('schwarz', [-l - R - 0.022, yc, z + hB * 0.5], 0.06, 0.045, { ax: 'x', seg: 18 }); // (v25-sinn: up to the cover)
-    S.dreh('schwarz', [-l - R - 0.02, yc, z + hB * 0.5], [[0.075, 0], [0.07, 0.014], [0.053, 0.03], [0.052, 0.07]], { ax: [-1, 0, 0], seg: 18 }); // prettier-ignore
+    S.dreh('schwarz', [-l - R + 0.003, yc, z + hB * 0.5], [[0.075, 0], [0.075, 0.023], [0.07, 0.037], [0.053, 0.053], [0.052, 0.093]], { ax: [-1, 0, 0], seg: 18 }); // prettier-ignore
     S.teil('Brett');
     S.in({ t: [0.1, yb + 0.006, z + 0.0005], r: ['z', 0] }, () => brett(S, -0.25, 0.25, 0, 0.3, 0));
     S.teil('Kabel');

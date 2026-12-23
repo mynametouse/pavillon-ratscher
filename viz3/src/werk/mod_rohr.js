@@ -208,6 +208,7 @@ export const MODROHR = (() => {
     gruppe: 'Werkstatt',
     kind: 'klein',
     frei: 'linie',
+    eckig: true, // straight pipes and elbows: nothing to round (gg/gg_zeichnen.js)
     luft: true, // it hangs over heads: no rule about what stands where concerns it
     text: 'Blechrohr von der Absaugung zu den Maschinen, Punkt für Punkt gezeichnet, mit Schiebern an den Abgängen.',
     such: 'rohr leitung schlauch absaugung späne staub werkstatt holz',
