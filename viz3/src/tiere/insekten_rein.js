@@ -2112,6 +2112,10 @@ export const INSREIN = (() => {
     heuschrecke: huepfer,
   };
   // it touches something: no wings, the legs carry it
+  // a flower of lawn and meadow is two cards that stand square to each other (bewuchs/bw_blume.js flPlant: the second turned by half a turn, then by a
+  // quarter): which way the picture runs on the first (s 0) or the second (s 1), from the first one's direction
+  const karte = (ux, uy, s) => (s ? [uy, -ux] : [ux, uy]);
+
   // ---------------- a ray against what is drawn ----------------
   // the triangles round a point, cut out of the drawn meshes in slices of a millisecond (a house is one mesh of a hundred thousand of them: a ray against the
   // whole would be felt). L: [{ P, X, m, c, r, von, bis, beide }] – P, X three's attributes, m the 16 numbers of the mesh's matrix, c and r the ball in
@@ -2296,6 +2300,7 @@ export const INSREIN = (() => {
     strasseSchritt,
     strasseOrt,
     schnitt,
+    karte,
     RUHT,
   };
 })();

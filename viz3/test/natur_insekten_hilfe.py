@@ -4,9 +4,10 @@ import os, base64, time
 
 HELP = """window.NI = {
   tag(m, d, h, min = 0) { if (!DN.active) GAME.setMode('auto'); DN.e0 = Math.floor(Date.UTC(2026, m - 1, d) / 864e5) - Math.floor(CLOCK.t / 1440); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60 + min; DN.update(true); },
-  // the camera set by hand: at (x, y, z) looking at (a, b, c), site metres; the insects drawn again for it, one full picture
+  // the camera set by hand: at (x, y, z) looking at (a, b, c), site metres; the insects drawn again for it, one full picture (grass and flowers are
+  // drawn for the squares in view alone: listed again)
   bild(x, y, z, a, b, c, fov, q = 0.9) { const k = GAME.cam; k.near = 0.02; k.fov = fov; k.updateProjectionMatrix(); k.position.set(x, z, -y); k.up.set(0, 1, 0); k.lookAt(a, c, -b); k.updateMatrixWorld(true);
-    if (window.VEG) VEG.update(k.position); INSEKTEN.debug.zeichne(); GAME.RENDER.composer.render(); const u = document.querySelector('#stage canvas').toDataURL('image/jpeg', q); k.near = 0.1; k.updateProjectionMatrix(); return u; },
+    if (window.VEG) VEG.update(k.position); if (window.BWHALM) BWHALM.update(true, 0.016); INSEKTEN.debug.zeichne(); GAME.RENDER.composer.render(); const u = document.querySelector('#stage canvas').toDataURL('image/jpeg', q); k.near = 0.1; k.updateProjectionMatrix(); return u; },
   // the studio: a renderer of its own, a plain green, the sun from the left
   studio(art, teil = 0) { if (!NI.st) { const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(1280, 760); R.toneMapping = THREE.AgXToneMapping; R.toneMappingExposure = 1.22;
       const S = new THREE.Scene(); S.background = new THREE.Color(0x6f8550); const I = INSBILD.neu({ nah: 64, fern: 300 }); S.add(I.nah, I.fern); NI.st = { R, S, I, cam: new THREE.PerspectiveCamera(30, 1280 / 760, 0.005, 50) }; }

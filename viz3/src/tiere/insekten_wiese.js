@@ -15,6 +15,7 @@ import { R } from '../core/head.js';
 import { BWBLUME } from '../bewuchs/bw_blume.js';
 import { BWHALM } from '../bewuchs/bw_halm.js';
 import { INSORTE } from './insekten_orte.js';
+import { INSREIN } from './insekten_rein.js';
 export const INSWIESE = (() => {
   const S = { geht: true, gefragt: 0, pflanzen: 0, orte: 0, ms: 0, err: '', laeuft: false, L: null, H: [] },
     KANTE = 15, // squares of a metre each way
@@ -261,8 +262,7 @@ void main() {
         for (let k = 0; k < m; k++) {
           const p = K[(k * 3 + f + t) % K.length],
             s = (f + k) % 2 ? 1 : 0,
-            vx = s ? -uy : ux,
-            vy = s ? ux : uy,
+            [vx, vy] = INSREIN.karte(ux, uy, s),
             q = (p.u - 0.5) * H,
             seite = (t + k) % 2 ? 1 : -1;
           L.push({

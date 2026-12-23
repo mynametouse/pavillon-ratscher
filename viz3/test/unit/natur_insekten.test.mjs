@@ -220,3 +220,23 @@ test('every kind has its page in the book: a name, one plain sentence, where and
     assert.ok(A.text.length < 130 && /[.!]$/.test(A.text), id + ': ' + A.text);
   }
 });
+
+test("the two cards of a lawn flower: the picture runs on each of them as the flowers' own program turns it", () => {
+  // bewuchs/bw_blume.js: a = ( aQ.z + th ) · π, dir = ( cos a, sin a ); aQ.z >= 1: dir = ( − dir.y, dir.x ); aQ.z = card (0, 1) + rot / 2
+  const dir = (z, th) => {
+    const a = (z + th) * Math.PI,
+      d = [Math.cos(a), Math.sin(a)];
+    return z >= 1 ? [-d[1], d[0]] : d;
+  };
+  for (const [rot, th] of [
+    [0.1, 0.3],
+    [0.9, 0.77],
+    [0.45, 0.02],
+  ])
+    for (const s of [0, 1]) {
+      const u = dir(rot * 0.5, th),
+        soll = dir(s + rot * 0.5, th),
+        ist = INSREIN.karte(u[0], u[1], s);
+      assert.ok(Math.hypot(soll[0] - ist[0], soll[1] - ist[1]) < 1e-9, 'card ' + s + ': ' + ist + ' for ' + soll);
+    }
+});
