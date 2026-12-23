@@ -81,12 +81,16 @@ with lib.browser() as b:
           for (const im of R.mid) { const c = im.instanceColor; if (!c || seen.has(c) || !im.material.map) continue; const bark = !im.customDepthMaterial && !im.material.alphaTest; if (bark) continue; seen.add(c);
             let r = 0, g = 0, b = 0; for (let i = 0; i < c.count; i++) { r += c.getX(i); g += c.getY(i); b += c.getZ(i); }
             (/aspen_color/i.test(im.material.map.image.src || '') ? nah : andere).push([+(r / c.count).toFixed(2), +(g / c.count).toFixed(2), +(b / c.count).toFixed(2)]); }
-          return { fern, alle, nah, andere: andere.slice(0, 4) }; })()""")
+          // natur-baeume: the yellow picture as the leaf material shows it under the kind's tint
+          const E = LAUBJAHR.kit().aspen.leaf, B = LAUBJAHR.bildMittel(E.map, E.color), bild = [B.roh[0] * E.color.r, B.roh[1] * E.color.g, B.roh[2] * E.color.b];
+          return { fern, alle, nah, bild, andere: andere.slice(0, 4) }; })()""")
         ck('the village’s far aspens are drawn with the pictures of its other broadleaf trees (a card is bark and leaves in one – no tint): none wears the yellow picture',
            D['fern'] > 100 and V['fern'] == 0 and V['alle'] > D['fern'] and D['art'] not in D['ersatz'] and len(D['ersatz']) >= 2, json.dumps([D, V['fern'], V['alle']]))
-        # (natur-baeume, 23.12.2026: a little less green in the tint, their leaves let light through now)
-        ck('the village’s 3D aspens are tinted to summer green on their leaves, its other trees keep their colours',
-           (D['nah'] == 0 or (len(V['nah']) > 0 and all(c[1] > c[0] * 2.2 for c in V['nah']))) and all(abs(c[0] - c[1]) < 0.02 and abs(c[1] - c[2]) < 0.02 for c in V['andere']), json.dumps([D['nah'], V['nah'], V['andere']]))
+        # (natur-baeume, 23.12.2026: asked is the colour that shows – picture × factor –, not the factor alone. The leaf material takes part of the yellow out
+        # of the picture itself, so that a smaller factor makes the same green: green over red was 3.3, now it is 2.5)
+        wirkt = [[V['bild'][i] * c[i] for i in range(3)] for c in V['nah']]
+        ck('the village’s 3D aspens are tinted to summer green on their leaves – yellow the picture, green what shows –, its other trees keep their colours',
+           (D['nah'] == 0 or (len(V['nah']) > 0 and V['bild'][0] > V['bild'][1] and all(c[1] > c[0] * 2 for c in V['nah']) and all(w[1] > 1.4 * w[0] and w[1] > 1.4 * w[2] for w in wirkt))) and all(abs(c[0] - c[1]) < 0.02 and abs(c[1] - c[2]) < 0.02 for c in V['andere']), json.dumps([D['nah'], V['nah'], V['bild'], wirkt[:2], V['andere']]))
         # ---- the old apple trees: a crown of leaves over the model's boughs
         Ap = J("LB.aepfel()")
         # (natur-baeume: the crown grows on the model's own boughs – it is as large as the model stands, not a kit tree scaled down)

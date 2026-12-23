@@ -308,7 +308,7 @@ export const BAUMKRONE = (() => {
         h = y / H;
       F.probe(x, y, z, q);
       // shade within the crown
-      const im = y > F.box[1] ? 0.5 + 0.5 * klemm(q[0] * 1.7, 0, 1) : 1,
+      const im = y > F.box[1] ? 0.7 + 0.3 * klemm(q[0] * 1.7, 0, 1) : 1,
         // moss: all round at the foot, further up on one side (each tree is turned its own way), patchy
         fl = 0.5 + 0.5 * rausch((x * 26) / H, (y * 26) / H, (z * 26) / H, 9),
         seite = 0.5 + 0.5 * (x / (Math.hypot(x, z) || 1)),
