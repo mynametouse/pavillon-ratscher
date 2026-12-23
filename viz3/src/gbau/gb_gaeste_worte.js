@@ -188,6 +188,7 @@ export const GBGAWORTE = (() => {
       ][m.i || 0];
     if (anlass === 'foto')
       return ['Alle mal herschauen!', 'Noch enger zusammen!', 'Und jetzt ein verrücktes!'][m.i || 0];
+    if (anlass === 'fotoWarte') return `Wartet, ${m.name} fehlt noch!`;
     if (anlass === 'heiss') return m.d > 2 ? 'Kalt! Ganz kalt!' : m.d > 1.1 ? 'Wärmer … wärmer!' : 'Heiß! Heiß!';
     if (anlass === 'zettel') return m.ort ? `Der nächste Hinweis: ${m.ort.name}!` : null;
     if (anlass === 'film') return ['Psst, es geht los!', 'Wer hat das ganze Popcorn gegessen?'][m.i || 0];

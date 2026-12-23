@@ -26,7 +26,7 @@ export const GGGASPIEL = (() => {
   let box = null,
     letzt = -9;
   const BL = []; // { el, i, bis, w }
-  const WICHTIG = new Set(['prost', 'flasche', 'foto', 'wurst', 'polonaise', 'singt', 'gewonnen', 'schatz', 'wespe', 'rede', 'danke', 'zettel', 'heiss', 'topf', 'regen', 'mussMal', 'nacht', 'antwort']); // prettier-ignore
+  const WICHTIG = new Set(['prost', 'flasche', 'foto', 'fotoWarte', 'wurst', 'polonaise', 'singt', 'gewonnen', 'schatz', 'wespe', 'rede', 'danke', 'zettel', 'heiss', 'topf', 'regen', 'mussMal', 'nacht', 'antwort']); // prettier-ignore
   function sag(i, text, w = 1) {
     if (!F || !text) return;
     if (!box) {
@@ -101,20 +101,45 @@ export const GGGASPIEL = (() => {
       setTimeout(() => f.remove(), 420);
     }
     if (e.nr) return; // (the second one, with arms up, is only for fun)
-    const G = window.GAME;
+    const G = window.GAME,
+      M = F.M;
     if (!G || !G.shot || !G.R || P.mode === 'top') return;
-    const zx = e.auf[0],
-      zy = e.auf[1],
-      dx = e.x - zx,
-      dy = e.y - zy,
-      z = O.boden(zx, zy),
-      alt = { mode: P.mode, tgt: P.tgt ? P.tgt.slice() : null, r: P.r, az: P.az, el: P.el };
+    // from where the photographer stands, at the height of his eyes, all of them in the picture
+    const dx = e.auf[0] - e.x,
+      dy = e.auf[1] - e.y,
+      l = Math.hypot(dx, dy) || 1,
+      x = e.x + (dx / l) * 0.32,
+      y = e.y + (dy / l) * 0.32,
+      z = O.boden(x, y) + 1.52,
+      C3 = window.CAM3 || {},
+      alt = { mode: P.mode, cam: P.cam, yaw: P.yaw, pitch: P.pitch, fov: window.FOVX, want: C3.want };
+    let breit = 0.3;
+    const L = O.figs(),
+      knipst = M && M.knipst !== undefined ? L[M.knipst] : null;
+    cam.position.copy(V(x, y, z)); // (how near one is decides how much a figure moves)
+    for (const a of F.G) {
+      const f = L[a.i],
+        ax = a.x - x,
+        ay = a.y - y,
+        r = Math.hypot(ax, ay) || 1;
+      if (a.tun && a.tun.M === M && f !== knipst) {
+        breit = Math.max(breit, Math.abs(Math.asin(Math.max(-1, Math.min(1, (ax * dy - ay * dx) / (l * r))))) + 0.34 / r); // prettier-ignore
+        if (a.zust === 'moment') {
+          a.az = (Math.atan2(-ax, -ay) * 180) / Math.PI;
+          a.schau = [x, y];
+        }
+      }
+      if (f && f !== knipst && !a.drin && r < 16) for (let i = 0; i < 7; i++) f.zeige(a, O.boden(a.x, a.y), 0.2, F);
+    }
+    const war = knipst && knipst.g.visible;
     try {
-      P.mode = 'orbit';
-      P.tgt = [zx, zy, z + 0.95];
-      P.r = Math.hypot(dx, dy) + 0.5;
-      P.az = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360;
-      P.el = 9;
+      if (knipst) knipst.g.visible = false;
+      P.mode = 'walk';
+      P.cam = { x, y, z };
+      P.yaw = (Math.atan2(dx, dy) * 180) / Math.PI;
+      P.pitch = (Math.atan2(O.boden(...e.auf) + 1 - z, l - 0.32) * 180) / Math.PI;
+      C3.want = false; // (through his eyes, not from behind him)
+      window.FOVX = Math.max(30, Math.min(64, (2 * Math.atan(Math.tan(breit + 0.05) / 1.5) * 180) / Math.PI));
       if (box) box.hidden = true;
       G.shot();
       const q = G.R.domElement,
@@ -130,11 +155,13 @@ export const GGGASPIEL = (() => {
       S.bild = '';
     } finally {
       if (box) box.hidden = false;
+      if (knipst) knipst.g.visible = war;
       P.mode = alt.mode;
-      if (alt.tgt) P.tgt = alt.tgt;
-      P.r = alt.r;
-      P.az = alt.az;
-      P.el = alt.el;
+      P.cam = alt.cam;
+      P.yaw = alt.yaw;
+      P.pitch = alt.pitch;
+      window.FOVX = alt.fov;
+      C3.want = alt.want;
       markDirty(true);
     }
     if (S.bild.length > 4000) zeigBild();

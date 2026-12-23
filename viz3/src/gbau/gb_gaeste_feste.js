@@ -26,7 +26,7 @@ export const GBGAFESTE = (() => {
     },
     offen: {
       name: 'Offener Garten',
-      kurz: 'Besucher kommen und gehen und schauen sich alles an',
+      kurz: 'Besucher kommen und gehen, um drei ist Führung',
       gruppe: 'tag',
       von: h(13, 30),
       bis: h(17),
@@ -37,7 +37,7 @@ export const GBGAFESTE = (() => {
       haus: ['kuchen', 'kaffee', 'torte'],
       einzeln: true,
       schauen: 3,
-      prog: [],
+      prog: [[h(15), 'rundgang', 'Führung durch den Garten']],
     },
     kinder: {
       name: 'Kindergeburtstag',
@@ -261,12 +261,7 @@ export const GBGAFESTE = (() => {
     }
     if (['kaffee', 'kinder', 'offen', 'geburtstag'].includes(fest)) {
       const st = Math.ceil(e * 1.6 + k * 1.5);
-      zu(
-        'Kaffeetafel',
-        'Kuchen und Torte',
-        `${st} Stücke (${Math.max(1, Math.ceil(st / 12))} ${st > 12 ? 'Kuchen' : 'Kuchen'})`,
-        st * 1.1
-      );
+      zu('Kaffeetafel', 'Kuchen und Torte', `${st} Stücke (${Math.max(1, Math.ceil(st / 12))} Kuchen)`, st * 1.1);
       zu('Kaffeetafel', 'Kaffee', `${rund(e * 16, 50)} g für ${e * 2} Tassen`, e * 0.5);
       zu('Kaffeetafel', 'Milch, Sahne, Zucker', 'je 1', 5);
     }

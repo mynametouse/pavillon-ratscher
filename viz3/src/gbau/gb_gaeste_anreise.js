@@ -228,6 +228,8 @@ export const GBGAANREISE = (() => {
           if (A.raus === A.leute.length) F.E.push({ art: 'tuer', x: A.x, y: A.y, auto: A.nr });
         }
       } else if (A.drin.length >= A.leute.length && A.t > 1.2 && !A.rad) {
+        // (a look over the shoulder: nobody comes along the lane)
+        if (F.autos.some(B => B !== A && (B.zust === 'kommt' || B.zust === 'faehrt') && B.s > A.s - 17 && B.s < A.s + 8)) continue; // prettier-ignore
         A.zust = 'faehrt';
         A.t = 0;
         F.E.push({ art: 'motor', x: A.x, y: A.y, auto: A.nr });

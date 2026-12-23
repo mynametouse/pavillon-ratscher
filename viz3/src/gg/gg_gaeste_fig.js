@@ -280,13 +280,24 @@ export const GGGAFIG = (() => {
       }
       return { hoch: s * 0.15 - (1 - s) * 0.03 };
     },
+    // arm in arm with the one beside him; whoever has nobody there waves or lets the arms hang
     foto(K) {
-      // close together, one hand on the neighbour's back
-      K.arm(K.i % 2 ? 'Left' : 'Right', -0.35, 0.3, 0.5, 0.2);
-      K.neig(0, 0, (K.i % 2 ? -1 : 1) * 0.05);
+      const e = K.um,
+        w = !e && K.i % 2;
+      if (e) K.arm(e, -0.32, 0.95);
+      if (e !== 'Left') K.arm('Left', 0, -0.13, 0.12);
+      if (w) K.arm('Right', 2.3 + Math.sin(K.t * 7) * 0.13, 0.3, 0.35);
+      else if (e !== 'Right') K.arm('Right', 0, -0.13, 0.12);
+      K.neig(0, 0, e === 'Left' ? -0.05 : e ? 0.05 : 0);
       K.dreh('Head', -0.03, 0, (K.i % 3) * 0.06 - 0.06);
     },
-    hockt: K => (K.neig(-0.62), K.dreh('Head', -0.28), beide(K, 0.42, 0.02, 0.62, 0.12, 0.2), null),
+    // on one knee in front of them: the right hand on the knee or up for a wave (the clip holds that elbow high)
+    hockt(K) {
+      K.neig(-0.62);
+      K.dreh('Head', -0.28);
+      K.arm('Right', 0.45, -0.75);
+      K.dreh('RightForeArm', 0, 0, K.i % 2 ? 1.3 + Math.sin(K.t * 7) * 0.16 : -1.1);
+    },
     knipst: K => (beide(K, 1.12, 0.12, 1.12, 0.3), { ding: 'telefon', x: 0, z: 0.87, v: -0.36 }),
     traegt: K => (beide(K, 0.3, 0.03, 1.12, 0.06), null),
     tanz(K) {
@@ -741,6 +752,7 @@ export const GGGAFIG = (() => {
         K.weg = weg;
         K.rutscht = !!a.kriechV;
         K.glas = !!a.glas;
+        K.um = (a.tun && a.tun.um) || null;
         const E =
           (p && (!laeuft || p === 'kette' || p === 'fuehrt' || p === 'traegt') && POSE[p] && POSE[p](K)) || null;
         const zielH = want === 'kneelIdle' ? -kn : (E && E.hoch) || 0;

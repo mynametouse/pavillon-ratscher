@@ -358,7 +358,11 @@ export const GBGAPROG = (() => {
               const [q] = O.splice(s, 1);
               O.splice(Math.floor(O.length / 2), 0, q);
             }
-            O.forEach((a, i) => hol(M, api, a, nahe(api.N, ...ort((i - (O.length - 1) / 2) * 0.62, v), 0.7) || ort(0, v), { blick, kniet })); // prettier-ignore
+            // (two by two arm in arm: um – the arm that lies round the neighbour)
+            O.forEach((a, i) => {
+              const um = kniet || a.kind ? null : i % 2 ? (O[i - 1].kind ? null : 'Left') : O[i + 1] && !O[i + 1].kind ? 'Right' : null; // prettier-ignore
+              hol(M, api, a, nahe(api.N, ...ort((i - (O.length - 1) / 2) * 0.62, v), 0.7) || ort(0, v), { blick, kniet, um }); // prettier-ignore
+            });
           };
         reihe(S, -2.1, false);
         reihe(vorn, -1.3, true);
@@ -378,6 +382,7 @@ export const GBGAPROG = (() => {
           if (!p || !T) continue;
           T.ziel = p;
           T.kniet = false;
+          T.um = null;
           const Q = T === a.tun && a.zust === 'geht' ? pfad(api.N, [a.x, a.y], p) : null;
           if (Q) {
             a.pfad = Q;
@@ -395,6 +400,12 @@ export const GBGAPROG = (() => {
         // (no picture without the one who takes it)
         if (k && !da(M, k) && u < 0.5 && (M.harrt = (M.harrt || 0) + api.dt) < 25) return void (M.u = 0.3);
         if (k && da(M, k)) api.pose(k, 'knipst');
+        // somebody is still on his way: they wait for him, a little while
+        const f = u > 4.4 && u < 5 && leute(M, F).find(a => !da(M, a) && a.tun && a.tun.M === M);
+        if (f && (M.wartet = (M.wartet || 0) + api.dt) < 11) {
+          if (!M.rief && (M.rief = true)) api.wort(k || hier(M, F)[0] || f, 'fotoWarte', { name: f.name });
+          return void (M.u = 4.4);
+        }
         if (api.jetzt(M, 0.6)) api.wort(k || leute(M, F)[0], 'foto', { i: 0 });
         if (api.jetzt(M, 3.4)) api.wort(k || leute(M, F)[0], 'foto', { i: 1 });
         if (api.jetzt(M, 6.7)) api.wort(k || leute(M, F)[0], 'foto', { i: 2 });

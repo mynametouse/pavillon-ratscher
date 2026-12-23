@@ -832,6 +832,9 @@ export const GBGAESTE = (() => {
         if (b === a || !da(b)) continue;
         const d = Math.hypot(b.x - x, b.y - y);
         if (d < m && d < Math.hypot(b.x - a.x, b.y - a.y) - 1e-6) return false;
+        // (the place where somebody who is getting up will stand in a moment)
+        const z = stehtAuf(b);
+        if (z && Math.hypot(z[0] - x, z[1] - y) < Math.min(m, Math.hypot(z[0] - a.x, z[1] - a.y) - 1e-6)) return false;
       }
       const w = F.wirt;
       if (w) {
@@ -840,6 +843,7 @@ export const GBGAESTE = (() => {
       }
       return true;
     }
+    const stehtAuf = b => (b.zust === 'auf' && b.t >= 0.05 && b.tun && b.tun.s ? b.tun.s.zuP : null);
     const WINKEL = [0, 22, -22, 45, -45, 70, -70, 100, -100];
     const TRAEGE = { getraenke: 0.75, zelt: 0.8, torteK: 0.7, torte: 0.85 }; // what is heavy or must not tip slows one down
     function denke(a) {
@@ -1171,9 +1175,11 @@ export const GBGAESTE = (() => {
           w = a.zust === 'setzt' ? u : 1 - u,
           s = T.s,
           e = w * w * (3 - 2 * w);
-        if (a.zust === 'auf' && a.t < 0.05 && !platzFrei0(s.zuP[0], s.zuP[1], a, NAH)) {
-          a.t = 0; // somebody stands in front of the seat: wait
-          return;
+        if (a.zust === 'auf' && a.t < 0.05) {
+          // somebody stands in front of the seat, or the neighbour is just getting up to the same place: wait
+          const [x, y] = s.zuP,
+            eng = b => b !== a && stehtAuf(b) && Math.hypot(b.tun.s.zuP[0] - x, b.tun.s.zuP[1] - y) < NAH;
+          if (!platzFrei0(x, y, a, NAH) || F.G.some(eng)) return void (a.t = 0);
         }
         a.x = s.zuP[0] + (s.x - s.zuP[0]) * e;
         a.y = s.zuP[1] + (s.y - s.zuP[1]) * e;

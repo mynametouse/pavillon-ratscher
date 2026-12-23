@@ -1,44 +1,107 @@
 # Gäste und Gartenfest (`feat/natur-gaeste`)
 
 Falko, 22.12.2026, 23:32: „Gäste und Gartenfest – bis zwölf Leute kommen, nehmen deine Wege, sitzen, grillen. Du siehst, ob Platz und Wege reichen.“
+In der Nacht zum 23.12. dazu: „stimmungsvolle Effekte mit Gästen oder Lichter am Abend und lustige Interaktionen, aber auch realistische Simulationen bei
+typischen Partys wie Toilettenbedarfe, Essen mitbringen, kochen, grillen, Lagerfeuer, Musik, parken, anreisen, abreisen, übernachten“ und „wirkliche
+Gäste-Szenarien, von denen es auch unterschiedliche geben kann … integriere es übersichtlich in das Spiel“.
 Auftrag: `docs/plans/auftraege/natur-gaeste.md`, gemeinsamer Teil `natur-gemeinsam.md`. Arbeitet in einer eigenen Sitzung mit eigenem Rechner.
 
 ## Was neu ist
 
-- Knopf **„Gäste“** oben im Gartenplaner: Kaffee am Nachmittag, Grillabend, Kindergeburtstag, Weinabend – für 2, 4, 8 oder 12.
-- Die Gäste kommen in kleinen Gruppen über die Brücke, winken, nehmen die Wege (auch geplante und freie), sehen sich an, was es zu sehen gibt, holen
-  sich Essen, sitzen, stehen im Kreis und reden, Kinder laufen, schaukeln (die Schaukel schwingt wirklich) und spielen im Sand, einer steht am Grill.
-  Niemand geht durch Wände, Beete, Wasser oder einen anderen; auf schmalen Wegen tritt einer zur Seite.
-- Tisch mit Essen, Grill (wenn der Garten keinen hat), Lichterkette und Laterne stehen nur während des Fests da. In der Dämmerung gehen die Lichter an, die
-  geplante Feuerstelle brennt.
-- Zusehen von oben, im Plan (jeder Gast ein Punkt) oder mittendrin. Die Uhr läuft durch den Abend, ein Grillabend dauert etwa sieben Minuten; „Gleich
-  auswerten“ rechnet ihn sofort zu Ende.
-- Danach **fünf Befunde** mit einer Nummer im Plan und, wo ein Klick hilft, dem Klick: Sitzplätze, Weg zu schmal für zwei, Engstelle, Schlange am Essen,
-  Sonne um vier, Plätze, die niemand nutzt, Lautstärke bei den Nachbarn, dunkler Heimweg.
+**Einladen.** Knopf „Gäste“ (im Fenster „Werkzeuge“ unter „Ansehen“), im Spielmenü die Szene „Gartenfest mit Freunden“. Neun Anlässe für 2, 4, 8 oder 12
+Gäste: Kaffee am Nachmittag, Offener Garten, Kindergeburtstag · Grillabend, Runder Geburtstag, Weinabend, Filmabend, Glühwein im Schnee, Sommerfest über
+Nacht. Auf Wunsch kommen Hubert und Ronald dazu (es gibt sie dann nur einmal), oder es regnet mittendrin. „Einkaufszettel“ rechnet aus, was man braucht und
+was es kostet.
+
+**Was sie tun.**
+
+- **Anreisen:** mit dem Auto, dem Rad oder zu Fuß den Weg am Bach entlang; sie parken hintereinander am Rand (3,05 m bleiben frei), steigen aus, holen
+  Salat, Kuchen, Getränkekiste, Zelt heraus und gehen über die Brücke. Steht man selbst im Garten, kommen sie zur Begrüßung zu einem.
+- **Essen:** Mitgebrachtes landet auf dem Tisch, Geschirr geht in die Küche. Der Grill braucht seine Zeit: anzünden, Flammen, nach einer Viertelstunde
+  Glut, wenden, die Fertigen rufen die Hungrigen.
+- **Müssen:** jeder ein paar Mal am Abend. Gibt es eine Toilette, stehen sie Schlange; sonst Haus oder Busch.
+- **Miteinander:** im Kreis stehen, sitzen, am Feuer wärmen, Kinder laufen, schaukeln, spielen im Sand.
+- **Programm nach Anlass:** Anstoßen, Ständchen mit Kerzen, Rede, Gruppenfoto, Tanz, Polonaise durch den Garten, Wikingerschach, Topfschlagen, Schatzsuche,
+  Gitarre und Stockbrot am Feuer, ein kleiner Stummfilm auf der Leinwand („Der Hase und der Mond“, selbst gezeichnet), Zelte aufbauen, schlafen, Frühstück,
+  Zelte einpacken, Rundgang. Fehlt der Platz dafür, steht das in der Auswertung.
+- **Schauer:** alle laufen unters nächste Dach, einer bleibt am Grill; bei tiefer Sonne steht danach ein Regenbogen.
+- **Abreisen:** verabschieden, Autos mit Licht, zuletzt die Räder. Wer über Nacht bleibt, schläft im Zelt, im Haus oder im Auto.
+
+**Stimmung.** Lichterkette an vier Pfosten, Laternen, Kerzen, Glut, Funken, Rauch, Zelte leuchten von innen; am Winterabend schimmert der Schnee im
+Feuerschein. Leise Stimmen, Lachen, Gläser, Zischen, eigene kleine Melodien – alles gerechnet, keine Aufnahmen; ein Radio mit gemeinfreier Musik.
+
+**Mittendrin.** „Dazugehen“: mit E reden, Würstchen wenden, sich eine nehmen, Holz auflegen, Stockbrot halten, beim Wikingerschach werfen. Tasten 1 bis 6:
+Anstoßen, Ständchen, Tanzen, Polonaise (man führt sie an), Gruppenfoto (eine Karte zum Speichern), Garten zeigen (sie kommen mit und sagen, was sie sehen).
+
+**Danach.** Fünf Befunde mit Nummer im Plan, weitere zum Aufklappen, und wo ein Klick hilft, der Klick: Sitzplätze, Weg zu schmal, Engstelle, Schlange am
+Essen, Toilette, Parken, Grill, Rauch zum Nachbarn, Schlafplätze, Dach bei Regen, Weg zur Küche, fehlende freie Fläche (Tanz, Spiel, Zelte), Sonne um vier,
+ungenutzte Plätze, Lautstärke beim Nachbarn, dunkler Heimweg. „Noch einmal“ holt dieselben Leute: So sieht man, ob eine Änderung hilft.
+
+Ein Grillabend dauert etwa sieben Minuten; Programmpunkte lassen sich anklicken (vor und zurück), „Gleich auswerten“ rechnet sofort zu Ende. Datum, Uhr und
+Wetter gehören zum Fest (Sommerfest im Juni, Glühwein im Dezember) und sind nach dem Schließen wie vorher.
 
 ## Technik
 
 | Datei | was |
 |---|---|
-| `gbau/gb_gaeste_rein.js` | der Garten als Raster (25 cm), Wegsuche, die Gäste und was sie tun – rein, ohne Seite prüfbar (`GBGAESTE`) |
-| `gbau/gb_gaeste_regeln.js` | was das Fest über den Garten sagt, Abhilfen, freie Plätze – rein (`GBGAREGELN`) |
-| `gg/gg_gaeste_fig.js` | Figuren: jede Datei einmal, geteilte Bewegungen, je Person 3 Zeichenaufrufe, Kinder mit eigenen Farben (`GGGAFIG`) |
-| `gg/gg_gaeste_ton.js` | leise Stimmen, Lachen, Gläser – gerechnet; kleines Radio mit gemeinfreier Musik (`GGGATON`) |
-| `gg/gg_gaeste_stimmung.js` | Tisch, Essen, Grill, Lichterkette, Laternen (`GGGASTIM`) |
-| `gg/gg_gaeste.js` | liest den Garten, zeigt das Fest, Fenster, Marken im Plan, Abhilfen (`GGGAESTE`) |
+| `gbau/gb_gaeste_feste.js` | die neun Anlässe, wer kommt, was sie mitbringen, Einkaufszettel – rein (`GBGAFESTE`) |
+| `gbau/gb_gaeste_netz.js` | der Garten als Raster (25 cm), Wegsuche, freie Flächen – rein (`GBGANETZ`) |
+| `gbau/gb_gaeste_platz.js` | wohin Tisch, Grill, Feuer, Lichterkette, Tanz, Spiel, Zelte, Leinwand kommen – rein (`GBGAPLATZ`) |
+| `gbau/gb_gaeste_anreise.js` | Autos und Räder auf dem Weg, parken, ein- und aussteigen – rein (`GBGAANREISE`) |
+| `gbau/gb_gaeste_programm.js` | die Programmpunkte – rein (`GBGAPROG`) |
+| `gbau/gb_gaeste_worte.js` | was sie sagen – rein (`GBGAWORTE`) |
+| `gbau/gb_gaeste_rein.js` | die Gäste selbst: gehen, ausweichen, anstehen, essen, müssen, schlafen – rein (`GBGAESTE`) |
+| `gbau/gb_gaeste_regeln.js` | Befunde und Abhilfen – rein (`GBGAREGELN`) |
+| `gg/gg_gaeste_welt.js` | liest den Garten und den Weg davor (`GGGAWELT`) |
+| `gg/gg_gaeste_dinge.js` | was sie tragen, halten, spielen, worin sie schlafen; der Stummfilm (`GGGADING`) |
+| `gg/gg_gaeste_fig.js` | Figuren: jede Datei einmal, geteilte Bewegungen, Haltungen, Kinder mit eigenen Farben (`GGGAFIG`) |
+| `gg/gg_gaeste_ton.js` | Stimmen, Geräusche, Melodien, Radio (`GGGATON`) |
+| `gg/gg_gaeste_stimmung.js` | Tisch, Grill, Feuer, Lichterkette, Rauch, Schneeschimmer (`GGGASTIM`) |
+| `gg/gg_gaeste_szene.js` | Autos, Räder, Zelte, Spiele, Leinwand, Konfetti (`GGGASZENE`) |
+| `gg/gg_gaeste_spiel.js` | Sprechblasen, Mitmachen zu Fuß, Gruppenfoto (`GGGASPIEL`) |
+| `gg/gg_gaeste_fenster.js` | das Fenster (`GGGAFEN`) |
+| `gg/gg_gaeste.js` | Steuerung: Tag und Wetter, Takt, Plan, Abhilfen (`GGGAESTE`) |
 
-Gleicher Startwert – gleiches Fest: „Noch einmal einladen“ holt dieselben Leute, so sieht man, ob eine Änderung hilft.
+Gleicher Startwert – gleiches Fest. Alle Zeiten, Mengen und Regeln sind ohne Seite prüfbar. Neue Lichtquellen gibt es nicht: Sind die kleinen Abendlichter
+von `natur-aussen` da (`GGSCHEIN.frei`), nutzt das Fest sie, sonst die eine gemeinsame Lampe der Gartenhäuser.
+
+**Annahmen mit Quelle** (stehen auch an der Stelle im Code): 3,05 m Fahrbahn müssen neben parkenden Autos frei bleiben (2,55 m + 2 × 25 cm, Merkblatt „Enge
+Straßenstelle“, portawestfalica.de). Sprechen 65 bis 75 dB(A), spielendes Kind 78 dB(A) (Freizeitlärmstudie Sachsen, umwelt.sachsen.de). 300 bis 400 g Fleisch
+je Erwachsenem, 150 bis 200 g je Kind, 200 g Salat, 150 g Brot (haus-garten-test.de). Holzkohle glüht nach 15 bis 25 Minuten (baur.de). Wikingerschach auf 5 × 8 m
+(t-online.de). Preise im Einkaufszettel sind Schätzungen.
 
 ## Kosten
 
-Zwölf Gäste: im Mittel 1,0 bis 1,4 ms Rechenzeit je Bild, höchstens 2,2 ms (gemessen auf dem Testrechner ohne Grafikkarte), 36 Zeichenaufrufe für die
-Figuren, etwa 95 000 Dreiecke. Raster des Gartens beim Einladen: 170 ms einmalig. Ohne Fest: nichts (kein Laden, keine Figur, kein Takt).
+Zwölf Gäste, gemessen auf dem Testrechner ohne Grafikkarte: im Mittel 1,5 bis 1,8 ms Rechenzeit je Bild, höchstens 5,1 ms (Grenze im Auftrag: 6 ms). Drei
+Zeichenaufrufe je Person, drei zusätzliche Zeichenprogramme. Raster des Gartens beim Einladen: 125 bis 170 ms einmalig. Stimmen und Melodien werden in
+Schritten von höchstens 3 ms je Bild vorausgerechnet. Nicht gemessen: ein Laptop mit eingebauter Grafik. Ohne Fest: nichts (kein Laden, keine Figur, kein
+Takt).
 
 ## Geänderte Stellen in fremden Dateien (markiert `natur-gaeste`)
 
-- `gbau/gb_innen.js`: Auf dem „Sitzplatz“ (Tisch und zwei Bänke auf Kies) konnte sich niemand setzen – er war in der Liste, seine Plätze wurden aber nie
-  eingetragen. Eine Zeile.
+- `gbau/gb_innen.js`: Auf dem „Sitzplatz“ (Tisch und zwei Bänke auf Kies) konnte sich niemand setzen. Eine Zeile.
+- `gg/gg_schnell.js`: Während eines Fests gehören die Zifferntasten dem Fest, die Leiste mit den acht Dingen macht Platz. Eine Zeile.
+- `modules.txt`, `shell/parts.txt`: eigene Zeilen.
+
+## Für den Lead
+
+- **Zusammenführen mit `feat/natur-zusammen`** (Stand a56cda097, geprüft am 23.12. um 5 Uhr): ein Konflikt, in `viz3/shell/parts.txt` – die Fassung von
+  `natur-zusammen` behalten, `css/gg_gaeste.css` steht dort schon. Danach baut es, die Gäste laufen darin mit den Abendlichtern, der Eintrag unter
+  „Werkzeuge → Ansehen → Gäste“ stimmt.
+- Von anderen Themen benutzt, immer mit Rückfall, wenn es fehlt: `GGSCHEIN.frei` (aussen), `GGFEUER` (Feuerstelle aus dem Plan), `GGMUSIK` (verweilen:
+  nie zwei Musiken zugleich), `VKMOD` (Autos des Verkehrs), `WETTER`, `LIFE`/`NPC` (Hubert und Ronald).
+- Schnee ist in `wetter/wx_boden.js` als Eigenleuchten gemalt; Lampen zeigen deshalb das Gras darunter. Das Fest legt am Winterabend einen warmen Schimmer
+  darüber. Eine Lösung im Bodenmaterial wäre für alle Abendlichter besser.
+
+## Noch offen
+
+- Die Geräusche sind nur auf Rechenfehler geprüft; gehört hat sie noch niemand.
+- Zwei Leute kommen sich selten zu nah: in 2 von 504 durchgerechneten Festen einmal unter 25 cm (Polonaise, Topfschlagen).
+- In Räder wird aufgestiegen, ohne dass man es sieht; die Kurbel dreht sich nicht mit.
+- Kein Handy: Das Fest braucht den Gartenplaner ab 900 × 500 Bildpunkten.
+- Beim Sonnenuntergang erscheint ein alter Hinweis des Spiels, in dem „der Pavillon“ vorkommt (nicht aus diesem Thema).
 
 ## Tests
 
-`viz3/test/unit/natur_gaeste.test.mjs` (27), `viz3/test/natur_gaeste.py` (Browser).
+`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (25), `viz3/test/natur_gaeste.py` (Browser). Themenliste
+`viz3/extra/natur-gaeste/tests.txt`.

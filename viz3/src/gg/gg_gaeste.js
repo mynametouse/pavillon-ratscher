@@ -6,7 +6,7 @@
 // guest a dot) or stands among them. Then plain findings with a mark in the plan and, where one click helps, the click. Nothing exists before the button is
 // pressed and nothing stays after „Schließen“: the clock, the date and the weather are put back.
 //   GGGAESTE.lade(fest, n, { k, still }) · .mach(id) a moment now · .sprung(i) to a point of the programme · .ende() (they all go) · .gleich() (worked out to the end)
-//   · .weg() · .hilf(i) · .S
+//   · .weg() · .hilf(i) · .S      KERN.scenario('gartenfest')
 import * as THREE from 'three';
 import { $, cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -266,6 +266,7 @@ export const GGGAESTE = (() => {
     SPIEL.weg();
     DING.weg();
     S.figs = [];
+    kino = false;
     trocken(false);
     nachbarnFort(false);
     tagZurueck();
@@ -426,7 +427,8 @@ export const GGGAESTE = (() => {
   // ---------------- a frame ----------------
   let hz = 0,
     zuPlan = 0,
-    musik = '';
+    musik = '',
+    kino = false;
   const KLANG = new Set(['zischen', 'zuenden', 'klotz', 'plumps', 'topf', 'klopf', 'konfetti', 'puste', 'blitz', 'zettel', 'schatz', 'rascheln', 'wespe', 'abstellen', 'klingel', 'tuer', 'klirren']); // prettier-ignore
   function hoeren(e) {
     const g = e.kind ? 'k' : e.g;
@@ -438,11 +440,7 @@ export const GGGAESTE = (() => {
     else if (e.art === 'tanzmusik') {
       musik = e.an ? (e.stueck === 'polonaise' ? 'polonaise' : 'tanz') : '';
       if (e.an && TON.S.radio) radio(); // (one music at a time)
-    } else if (e.art === 'film') {
-      const L = S.P0.leinwand;
-      if (L && TON.S.radio !== !!e.an) TON.radio(!!e.an, L.x, L.y, 'mapleleaf');
-    } else if (e.art === 'regen') regen(e.an);
-    else if (KLANG.has(e.art)) TON.spiele(e.art, e.x, e.y, 1);
+    } else if (KLANG.has(e.art)) TON.spiele(e.art, e.x, e.y, 1);
   }
   function takt(dt) {
     if (S.stand !== 'laeuft' || !(dt > 0)) return;
@@ -451,6 +449,13 @@ export const GGGAESTE = (() => {
       war = F.M && F.M.id;
     F.takt(Math.min(dt, 0.25));
     CLOCK.t = HOLE + F.min;
+    // (rain and the piano to the film by what is, not by what is told: a jump in the programme leaves that out)
+    if (!!F.regen !== nass) regen(!!F.regen);
+    const film = !!(F.film && F.M && F.M.id === 'film' && S.P0.leinwand);
+    if (film !== kino) {
+      kino = film;
+      if (TON.S.radio !== film) TON.radio(film, film ? S.P0.leinwand.x : 0, film ? S.P0.leinwand.y : 0, 'mapleleaf');
+    }
     schaukeln();
     const spaet = F.min > F.dunkel - 28 && F.min < F.hell;
     // who looks at whom: the one who speaks in one's circle, the host who speaks to him
@@ -771,6 +776,16 @@ export const GGGAESTE = (() => {
     if (!v) weg();
     zeichne();
   }
+  // a scene of the game's menu, and ?szenario=gartenfest: the garden as it is planned, friends come for the evening, and one stands among them
+  async function szenario() {
+    if (!GBAU.on) GBAU.enter();
+    await KERN.until(() => rahmen() && safe(() => GPLAN.site().buildings.length, 0) > 0, 20).catch(() => {});
+    if (!rahmen()) return void toast('Für ein Gartenfest ist das Fenster zu klein.', 3600);
+    schalte(true);
+    lade('grill', 8, { still: true });
+    dazu();
+  }
+  KERN.scenario('gartenfest', { label: 'Gartenfest mit Freunden', order: 12, run: () => szenario() });
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;
     if (GG.leiste && GG.leiste.knopf)
