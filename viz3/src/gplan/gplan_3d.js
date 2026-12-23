@@ -180,6 +180,7 @@ export const GP3D = (() => {
     scene.add(S.G);
     S.dotMat = plain({ roughness: 0.7 });
     S.dotGeo = new THREE.IcosahedronGeometry(1, 0);
+    S.dotGeo.setAttribute('normal', S.dotGeo.attributes.position.clone()); // v25-roboter: an apple is lit round, not cut like a stone (no triangle more)
     return true;
   }
   // an instanced mesh per slot, made anew with twice the room when more plants are planned
