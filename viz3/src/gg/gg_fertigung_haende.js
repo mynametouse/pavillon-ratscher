@@ -90,12 +90,17 @@ export const GGFHAND = (() => {
   function drehen(G, p, t, dt) {
     blick();
     const K = schluessel(),
-      // it comes down into the cam, goes round in three strokes, comes out again
+      // the hand comes with it from the side one stands on, puts it down into the cam, goes round in three strokes, takes it away again
+      fern = 1 - glatt(t / 0.1) + glatt((t - 0.92) / 0.08),
       hoch = 0.075 * (1 - glatt((t - 0.04) / 0.14) + glatt((t - 0.86) / 0.12)),
       w = t > 0.2 && t < 0.86 ? 0.62 * sin(((t - 0.2) / 0.66) * 3 * 2 * PI) : 0;
     if (K.parent !== G) G.add(K);
     K.visible = true;
-    K.position.set(p[0], p[2] + hoch, -p[1]);
+    K.position.set(p[0], p[2] + hoch + 0.06 * fern, -p[1]);
+    _b.copy(zu)
+      .multiplyScalar(0.34 * fern)
+      .addScaledVector(re, 0.12 * fern);
+    K.position.add(_b.applyQuaternion(G.getWorldQuaternion(_q).invert()));
     // the handle lies across before one's eyes, a little turned
     _a.copy(re).transformDirection(G.matrixWorld.clone().invert());
     K.rotation.y = Math.atan2(-_a.z, _a.x) + w;

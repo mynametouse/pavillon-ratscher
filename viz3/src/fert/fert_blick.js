@@ -59,7 +59,7 @@ export const FBLICK = (() => {
     if (kind === 'griff' && nocke) {
       // over the clamp one turns: near enough for the hand with the key
       const [x, y] = nocke;
-      return { z: [x + 0.02, y + 0.01, Z0 + 0.03], p: [min(LINKS, x - 0.12), y + 0.42, Z0 + 0.42], fov: 46 };
+      return { z: [x, y + 0.02, Z0 + 0.035], p: [min(LINKS, x + 0.03), y + 0.36, Z0 + 0.4], fov: 50 };
     }
     if (kind === 'person' || kind === 'griff')
       return { z: [p[0] * 0.6, p[1] + 0.02, Z0 + 0.03], p: [-0.12, 0.98, 1.5], fov: 48 };

@@ -911,11 +911,13 @@ export const GGFRAESE = (() => {
     }
     return '';
   }
+  // the small line below: with what it works
   const technik = s => {
     const q = FBAHN.WZ[s.wz];
-    return s.art === 'bahn' && !s.messen
-      ? `${wer(s.wz)} ${s.wz === 'kehl' ? 'R ' + S.B.rr : s.wz === 'fase' ? FBRETT.schraeg(S.B) + '°' : q.mass}, ${q.rpm.toLocaleString('de-DE')} je min, ${(q.vf / 1000).toFixed(1).replace('.', ',')} m/min`
-      : '';
+    if (s.messen) return 'Dafür braucht es ein eigenes Messprogramm';
+    if (s.art !== 'bahn') return '';
+    const mass = s.wz === 'kehl' ? 'R ' + S.B.rr : s.wz === 'fase' ? FBRETT.schraeg(S.B) + '°' : q.mass;
+    return `${wer(s.wz)} ${mass}, ${q.rpm.toLocaleString('de-DE')} je min, ${(q.vf / 1000).toFixed(1).replace('.', ',')} m/min`;
   };
   // ---------------------------------------------------------------- the strip ----------------------------------------------------------------
   let EL = null;
