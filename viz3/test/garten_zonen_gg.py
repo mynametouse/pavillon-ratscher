@@ -92,7 +92,7 @@ with lib.browser() as b:
             E("GAME.step(0.05)")
             k += 1
         settle()
-        sauna = E("[...document.querySelectorAll('#ggbib .gg-card')].findIndex(c => (c.querySelector('b') || {}).textContent === 'Saunahaus')")
+        sauna = E("[...document.querySelectorAll('#ggbib .gg-card')].findIndex(c => (c.querySelector('b') || {}).textContent === 'Sauna')")
         if sauna < 0:
             E("GG.arm('bau', 'sauna')")
         else:
