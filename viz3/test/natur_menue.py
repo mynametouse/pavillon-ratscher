@@ -8,6 +8,7 @@
 #   einstieg   the first two minutes: a finished garden, a house, a bench with the mouse alone
 #   schau      three ready-made gardens without the menus, by day, in the evening, in winter
 #   schmal     a laptop window pulled narrow: 712 × 1182, 900 × 700, 1100 × 631
+#   ding       what opens from a thing's properties: the test with snow and storm, watching, building oneself, the kit – free picture, Esc leads back
 # Pictures in out/natur_menue/ (page_shot: optional on machines without a graphics card).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9231 --serve natur_menue
 import sys, os, json, time
@@ -28,14 +29,18 @@ PLAN = {'v': 1, 'nid': 1, 'items': [], 'best': {}, 'entw': {'cur': 'A', 'namen':
 HELF = """window.MN = {
   host: () => document.getElementById('npcpanel').parentNode,
   // everything one sees over the picture: the children of the 3D view's panel, the handles' quick bar, the guests' window
-  teile: (alles) => {
+  // tief: a layer over the whole picture that holds cards of its own (watching, the test with snow) – its parts one by one
+  teile: (alles, tief) => {
     const h = MN.host(), H = h.getBoundingClientRect(), o = {};
     const nimm = (e, n) => {
       const c = getComputedStyle(e), r = e.getBoundingClientRect();
       if (e.hidden || c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.03 || r.width < 3 || r.height < 3) return;
       const b = [r.left - H.left, r.top - H.top, r.right - H.left, r.bottom - H.top].map(v => Math.round(v));
       // (a layer for drawing over the whole picture, through which every click goes)
-      if (!alles && c.pointerEvents === 'none' && r.width >= H.width * 0.95 && r.height >= H.height * 0.95) return;
+      if (!alles && c.pointerEvents === 'none' && r.width >= H.width * 0.95 && r.height >= H.height * 0.95) {
+        if (tief && e.tagName !== 'svg') for (const k of e.children) nimm(k, String(k.id || (k.className && k.className.baseVal === undefined ? k.className : '')).split(' ')[0] || k.tagName);
+        return;
+      }
       // (a row that is only a frame for buttons that are not there)
       if (!alles && c.pointerEvents === 'none' && ![...e.children].some(k => k.getClientRects().length)) return;
       while (o[n]) n += "'";
@@ -48,7 +53,7 @@ HELF = """window.MN = {
   },
   bild: () => { const r = MN.host().getBoundingClientRect(); return [0, 0, r.width, r.height]; },
   // pairs that lie on each other, the share of the picture that is covered
-  mass: () => { const t = MN.teile(); return { auf: GGFREIN.ueberlappt(t, 3), zu: Math.round(GGFREIN.bedeckt(MN.bild(), t) * 100) / 100, t }; },
+  mass: tief => { const t = MN.teile(false, tief); return { auf: GGFREIN.ueberlappt(t, 3), zu: Math.round(GGFREIN.bedeckt(MN.bild(), t) * 100) / 100, t }; },
   offen: () => GGFENSTER.offen().map(w => w.id),
 };"""
 # the buttons of the small bar at the chosen thing that one sees
@@ -216,7 +221,7 @@ with lib.browser() as b:
             tafel, rot, escrot, ohne = [], [], [], []
             for w in werk:
                 frei()
-                if w['id'] in ('messen', 'zonen', 'musik'):  # (no window: a tool in the picture, a sound)
+                if w['id'] in ('messen', 'zonen', 'musik', 'rundgang'):  # (no window: a tool in the picture, a sound, a film that has the page to itself – natur_erleben:rundgang)
                     continue
                 try:
                     vorher = J("MN.offen()")
@@ -277,7 +282,7 @@ with lib.browser() as b:
             for (w, h) in ((1536, 730), (1920, 950)):
                 groesse(w, h); rot = []
                 for q in werk:
-                    if q['id'] in ('messen', 'zonen', 'musik', 'tagebuch', 'verweilen', 'neu', 'schau', 'selbst'): continue
+                    if q['id'] in ('messen', 'zonen', 'musik', 'rundgang', 'tagebuch', 'verweilen', 'neu', 'schau', 'selbst'): continue
                     frei()
                     try: oeffne(q['id']); settle(5)
                     except Exception as ex: rot.append([q['id'], repr(ex)[:60]]); continue
@@ -331,10 +336,11 @@ with lib.browser() as b:
             E("(() => { const i = GBAU.state.items[1]; GG.ansicht('vogel', { x: i.x, y: i.y, r: 14, fokus: null }); })()"); lande()
             # (the camera's target a few metres beside the thing, so that it stands near the right edge)
             links = J("""(() => { const i = GBAU.state.items[1], t0 = GAME.P.tgt.slice(); let gut = null;
-              for (let g = 0; g < 360 && !gut; g += 15) { GAME.P.tgt = [i.x + Math.cos(g * Math.PI / 180) * 6, i.y + Math.sin(g * Math.PI / 180) * 6, t0[2]]; GAME.step(0.001); GG.waehle('bau', i.id); GAME.P.tgt = [i.x + Math.cos(g * Math.PI / 180) * 6, i.y + Math.sin(g * Math.PI / 180) * 6, t0[2]]; GAME.step(0.001);
-                const k = GGFENSTER.dingKasten(), b = MN.bild(); if (k && k[0] > b[2] - 330 && k[2] < b[2] - 6 && k[1] > 80 && k[3] < 420) gut = [g, k]; }
-              return gut; })()""")
-            settle(8); time.sleep(0.2); settle(6)
+              GG.waehle('bau', i.id);
+              for (let m = 5; m < 15 && !gut; m += 1) for (let g = 0; g < 360 && !gut; g += 10) { GAME.P.tgt = [i.x + Math.cos(g * Math.PI / 180) * m, i.y + Math.sin(g * Math.PI / 180) * m, t0[2]]; GAME.step(0.001);
+                const k = GGFENSTER.dingKasten(), b = MN.bild(); if (k && k[0] > b[2] - 320 && k[2] < b[2] - 6 && k[1] > 80 && k[3] < 430) gut = [m, g, k]; }
+              GG.waehle(null); return gut; })()""")
+            settle(3); E("GG.waehle('bau', GBAU.state.items[1].id)"); settle(8); time.sleep(0.2); settle(6)
             s1 = J("({ seite: GGFENSTER.seite, k: GGFENSTER.dingKasten(), eig: MN.teile().ggeig })"); bild('52_weicht')
             frei(); E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(6)
             s2 = J("GGFENSTER.seite")
@@ -399,7 +405,7 @@ with lib.browser() as b:
                         pg.mouse.click(q[0], q[1]); k += 1; settle(4); break
                 E("GG.arm(null)"); settle(2)
                 return k, E("GBAU.state.items.length") - n0
-            h = setze('bauten', 'Häuser', 'Gartenlaube'); b_ = setze('dinge', 'Sitzen', 'bank')
+            h = setze('bauten', 'Häuser', 'Gartenlaube'); b_ = setze('dinge', 'Sitzen', 'Gartenbank')
             bild('92_haus_und_bank')
             ck('four clicks each for a house and a bench, set where the preview is green', h[1] == 1 and b_[1] >= 1 and h[0] <= 4 and b_[0] <= 4, json.dumps([h, b_]))
             r = J("GG.funktionen().filter(f => /rundgang|verweilen/.test(f.id)).map(f => f.id)")
@@ -420,6 +426,32 @@ with lib.browser() as b:
                 pg.keyboard.press('g'); settle(6); time.sleep(0.4); bild(f'81_{gid}_nur')
                 pg.keyboard.press('g'); settle(4)
             E("GGSTIMMUNG.zurueck && GGSTIMMUNG.zurueck(); GGSONNE.jahreszeit('sommer'); 0"); settle(4)
+
+        if teil('ding'):
+            # what opens from the properties takes the picture for itself: nothing lies on anything, G does nothing meanwhile, one Esc leads back to where one was
+            frei()
+            E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(4)
+            iid = E("GBAU.state.items[0].id"); vor = J("MN.teile()"); rot = []
+            for (n, auf, da) in (('haertetest', f"void GGLAST.start({iid})", 'GGLAST.S.an'), ('zuschauen', f"void GGSCHAU.starte({iid}, {{ art: 'zuschauen', schritt: 9 }})", 'GGSCHAU.an'),
+                                 ('selbst', f"void GGSCHAU.starte({iid}, {{ art: 'selbst', schritt: 9 }})", 'GGSCHAU.an')):
+                E(auf); lib.until(pg, f"!!({da})", 60); settle(12); time.sleep(0.5); settle(8)
+                m = J("MN.mass(true)"); bild('95_' + n); print('from the properties', n, m['zu'], json.dumps(m['t']), flush=True)
+                fremd = [k for k in m['t'] if k.rstrip("'") in ('ggtop', 'ggbib', 'ggeig', 'gghebel', 'ggwerk', 'gghin', 'ggnur', 'ggamding', 'gg-ansicht-mini')]
+                pg.keyboard.press('g'); settle(3); nur = E("GGNUR.an")
+                pg.keyboard.press('Escape'); settle(4); time.sleep(0.4); lande(); settle(4)
+                z = J(f"({{ an: !!({da}), menu: !!HUD.open, sel: GG.sel && GG.sel.id, v: GG.ansichtNow(), t: Object.keys(MN.teile()) }})")
+                if schlecht(m) or fremd or nur or m['zu'] > 0.6: rot.append([n, schlecht(m), fremd, nur, m['zu']])
+                if z['an'] or z['menu'] or z['sel'] != iid or z['v'] != 'vogel' or not {'ggtop', 'ggbib', 'ggeig', 'gghebel'} <= set(z['t']): rot.append([n, 'back', z])
+                E("HUD.setMenu(false)")
+            ck('the test with snow and storm, watching, building oneself: the picture is theirs, nothing lies on anything, one Esc leads back to the same thing', not rot, json.dumps([rot, sorted(vor)], ensure_ascii=False)[:900])
+            # the kit: its bar stands in the free middle between the library and the properties
+            frei()
+            k = J("GBAU.addGroup('frei-podest', -3, -14, 270)")[0]; settle(4)
+            E("GG.ansicht('vogel', { x: -3, y: -14, r: 14, fokus: null })"); lande(); E(f"GG.waehle('bau', {k})"); lande(); E(f"void GGFREI.oeffne({k})"); settle(8); lande()
+            m = J("MN.mass(true)"); bild('96_baukasten')
+            pg.keyboard.press('Escape'); settle(4); offen = E("GGFREI.id || 0"); pg.keyboard.press('Escape'); settle(3)
+            ck('the kit: its bar stands between the library and the properties, Esc closes it', 'ggfrei' in m['t'] and not schlecht(m) and not offen and not E("!!HUD.open"), json.dumps([schlecht(m), m['zu'], m['t'].get('ggfrei'), offen]))
+            E(f"GBAU.remove && GBAU.remove({k}); HUD.setMenu(false); 0"); settle(3)
 
         if teil('schmal'):
             for (w, h) in ((712, 1182), (900, 700), (1100, 631)):

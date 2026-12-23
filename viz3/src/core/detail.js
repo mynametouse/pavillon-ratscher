@@ -91,6 +91,7 @@ export const GLCHECK = (() => {
     for (const p of R.info.programs || []) {
       const prog = p.program;
       if (!prog) continue;
+      if (p._pavReady !== true && window.PROGRAMME && PROGRAMME.S.an) continue; // v25-fluss: still being made – to ask it would be to wait for it
       out.programs++;
       if (p.diagnostics && p.diagnostics.runnable === false)
         out.broken.push(p.name + ' ' + (p.cacheKey || '').slice(0, 40));

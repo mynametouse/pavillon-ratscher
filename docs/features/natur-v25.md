@@ -6,20 +6,21 @@ Grundlage: V24 (live seit 23.12.2026, 07:15). Hier steht nur, was beim Zusammenf
 
 | Thema | Stand | Worum es geht |
 |---|---|---|
-| haerte | 176f30b0 | alles einmal benutzt: Kopien mit Kabeln und Rohren, genaue Orte, Rückgängig ohne Leerschritte, Nachbau in node |
-| menue | c1acf1e5 | eine Ordnung für alle Fenster, „Nur der Garten“ (G), Startseite, Knöpfe am gewählten Ding, leiser Platz-Finder |
-| sinn | 10ab82e0 | was schwebte oder ineinander steckte; Sträucher von heute weichen; Leitungen im Boden |
-| blick | cdbc40ba | Rasen, Wiesen, Erde, Felder, Kies, Abendton, Schnee auf allem, Eiche am Baumhaus, Nachbarhof |
-| roboter | 54390a93 | Mähroboter mit Streifen und Station, Beetroboter, Ventilkasten, Fühlermast, Mikrosprüher, Erntenetz, Gewächshaus lüftet sich selbst |
-| stimmig | f09c916e | ein Gedanke je Garten, Rücken für jeden Platz, eine Pflanzung, ein Ton für alle Häuser |
-| maschinen | 4f720830 | zwanzig Holzmaschinen im Regal „Technik“ |
+| haerte | 533191dd | alles einmal benutzt: Kopien mit Kabeln und Rohren, genaue Orte, Rückgängig ohne Leerschritte, Nachbau in node |
+| menue | 3ef89e63 | eine Ordnung für alle Fenster, „Nur der Garten“ (G), Startseite, Knöpfe am gewählten Ding, leiser Platz-Finder |
+| sinn | d1c1e786 | was schwebte oder ineinander steckte; Sträucher von heute weichen; Leitungen im Boden |
+| blick | fb83ca30 | Rasen, Wiesen, Erde, Felder, Kies, Abendton, Schnee auf allem, Eiche am Baumhaus, Nachbarhof |
+| roboter | 52bdda54 | Mähroboter mit Streifen und Station, Beetroboter, Ventilkasten, Fühlermast, Mikrosprüher, Erntenetz, Gewächshaus lüftet sich selbst |
+| stimmig | 958d0f27 | ein Gedanke je Garten, Rücken für jeden Platz, eine Pflanzung, ein Ton für alle Häuser |
+| maschinen | ecb3a89a | zwanzig Holzmaschinen im Regal „Technik“ |
 | werkstatt | 2cd13e35 | jede Maschine und Bank von heute lässt sich stellen, kürzen, wegstellen; Unterstand umbauen, neue Halle |
-| fertigung | 54ff4894 | die Fräse bei der Arbeit, die ganze Kette gerechnet, Magazin, Greifarm, Tauchbad, Laser |
-| pflege | 80c59011 | wie viel Arbeit der Garten macht, Wege zu weniger, Urlaubsprobe, Automatik |
-| praxis | 97cfaf4b | ehrliche Preise und Stunden, Einkaufsliste, „Dieses Wochenende“ |
-| erleben | 8e1bd97c | Rundgang, Hineingehen, Licht blendet über, der Planer öffnet im schönsten Licht |
-| drinnen | 1871bafd | jeder Raum mit eigenem Licht, Sonnenstrahl mit Staub, Spuren vom Wohnen |
+| fertigung | c47e7b56 | die Fräse bei der Arbeit, die ganze Kette gerechnet, Magazin, Greifarm, Tauchbad, Laser |
+| pflege | fd7157af | wie viel Arbeit der Garten macht, Wege zu weniger, Urlaubsprobe, Automatik |
+| praxis | bb2f8c31 | ehrliche Preise und Stunden, Einkaufsliste, „Dieses Wochenende“ |
+| erleben | a7ec80be | Rundgang, Hineingehen, Licht blendet über, der Planer öffnet im schönsten Licht |
+| drinnen | f80a6b43 | jeder Raum mit eigenem Licht, Sonnenstrahl mit Staub, Spuren vom Wohnen |
 | innen | e322bb2b | Ofenrohr durchs Dach, Licht aus Fenstern und Türen, Einrichten von oben, Ausbau als Schritte |
+| fluss | 436ee3a3 | der Ladebildschirm wartet nur auf die Programme des ersten Bildes, spätere halten kein Bild mehr an, Kleinteile gebündelt |
 | waerme, strom | 51b07331, 0980ef90 | Schornstein sitzt im Dach, Feuerlicht bleibt im Haus, Lampen beleuchten Gras und Wände, Perlen beim Messen |
 | gaeste | 97bed5c9 | neun Feste, Anreise, Programm, Mitmachen |
 
@@ -35,3 +36,5 @@ Grundlage: V24 (live seit 23.12.2026, 07:15). Hier steht nur, was beim Zusammenf
 - **Kleinteile in den Kosten** (`gb_liste.js`): je Bauart gezählt (`praxis`), auf fertig gekaufte Maschinen kommt nichts obendrauf (`maschinen`).
 - **Aufbau von Geräten** (`vs_werk.js`): drei Themen bringen ihre Schritte in derselben Form mit, als `vs`, `werk` oder `auf`.
 - **Licht in den Räumen:** Steht man in einem Raum, rechnet `drinnen/raumlicht.js` sein Licht; die gemalten Lichter von `gb_haus_schein.js` und die Tageslampe von `gg_innen_raum.js` treten so lange zurück. Außen bleiben die Laternen.
+- **Gewächshaus:** Die Lüftung von selbst (`roboter`) ist eine Wahl; ohne sie bleibt ein Plan von vorher in Bild und Preis, wie er war (die Prüfung „a plan from before is untouched“ hatte recht).
+- **Dach der Werkstatt** (`blick`): Schnee, Regen und Schatten fragen `WORKS.daecher()`; ist der Unterstand abgebaut (`werkstatt`), gibt es dort keins.

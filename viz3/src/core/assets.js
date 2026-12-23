@@ -795,19 +795,21 @@ export const FIGSH = {
   range: { value: 40 },
   bias: { value: 0.001 },
 };
+// (v25-fluss: textureLod – this map and the volumes below have one level. With screen derivatives Direct3D unrolled both loops in 94 shaders and ran them for
+// every pixel, also where no figure is near)
 const FIGSH_GLSL = `uniform sampler2D uFSMap; uniform mat4 uFSMat; uniform float uFSOn, uFSTexel, uFSWTexel, uFSRange, uFSBias;
 float figSh() {
   if ( uFSOn < 0.5 ) return 1.0;
   vec3 c = ( uFSMat * vec4( vSVW, 1.0 ) ).xyz;
   if ( c.x <= 0.004 || c.x >= 0.996 || c.y <= 0.004 || c.y >= 0.996 || c.z <= 0.0 || c.z >= 1.0 ) return 1.0;
-  if ( unpackRGBAToDepth( texture2D( uFSMap, vec2( 0.5 * uFSTexel ) ) ) < 0.99 ) return 1.0;   // its corner is always empty: a map that failed (low memory) casts nothing
+  if ( unpackRGBAToDepth( textureLod( uFSMap, vec2( 0.5 * uFSTexel ), 0.0 ) ) < 0.99 ) return 1.0;   // its corner is always empty: a map that failed (low memory) casts nothing
   float z = c.z - uFSBias, bs = 0.0, bn = 0.0;
   for ( int k = 0; k < 5; k ++ ) { vec2 o = k == 0 ? vec2( 0.0 ) : vec2( k == 1 ? 5.0 : ( k == 2 ? -5.0 : 0.0 ), k == 3 ? 5.0 : ( k == 4 ? -5.0 : 0.0 ) );
-    float d = unpackRGBAToDepth( texture2D( uFSMap, c.xy + o * uFSTexel ) ); if ( d < z ) { bs += d; bn += 1.0; } }
+    float d = unpackRGBAToDepth( textureLod( uFSMap, c.xy + o * uFSTexel, 0.0 ) ); if ( d < z ) { bs += d; bn += 1.0; } }
   if ( bn < 0.5 ) return 1.0;
   float r = clamp( ( 0.0047 * ( z - bs / bn ) * uFSRange + 0.004 ) / uFSWTexel, 1.0, 5.0 );
   float s = 0.0;
-  for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ ) s += step( z, unpackRGBAToDepth( texture2D( uFSMap, c.xy + vec2( float( i ), float( j ) ) * r * uFSTexel ) ) );
+  for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ ) s += step( z, unpackRGBAToDepth( textureLod( uFSMap, c.xy + vec2( float( i ), float( j ) ) * r * uFSTexel, 0.0 ) ) );
   return s / 9.0; }
 `;
 // the sun is the only directional light: its shadow term gets the figures' shadow as a second factor
@@ -972,12 +974,12 @@ export function patchSV(m) {
        if ( uGIOn > 0.5 && uRLK.x < 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
          if ( all( greaterThan( gt, vec3( 0.0 ) ) ) && all( lessThan( gt, vec3( 1.0 ) ) ) ) {
            vec3 nW = ${LGS ? 'lagN( normalize( inverseTransformDirection( geometryNormal, viewMatrix ) ) )' : 'normalize( inverseTransformDirection( geometryNormal, viewMatrix ) )'};
-           vec3 gA = exp2( mix( vec3( uGILo ), vec3( uGIHi ), texture( uGIA, gt ).rgb ) ); vec3 gB = ( texture( uGIB, gt ).rgb * 2.0 - 1.0 ) * 1.5;
+           vec3 gA = exp2( mix( vec3( uGILo ), vec3( uGIHi ), textureLod( uGIA, gt, 0.0 ).rgb ) ); vec3 gB = ( textureLod( uGIB, gt, 0.0 ).rgb * 2.0 - 1.0 ) * 1.5;
            vec3 ge = min( gt, 1.0 - gt ) * uGISize;   // V16a: the volume fades out over its last 1.5 m sideways (no rectangle on the lawn)
            giE = gA * max( 0.0, 1.0 + dot( gB, nW ) ) * uGIK * uGITint; giHit = smoothstep( 0.0, 1.5, min( ge.x, ge.z ) ); } }
        if ( uSVOn > 0.5 ) { vec3 st = ( ${SVP} - uSVMin ) / uSVSize;
          if ( all( greaterThan( st, vec3( 0.0 ) ) ) && all( lessThan( st, vec3( 1.0 ) ) ) ) {
-           float sv = texture( uSV, st ).r; sv = uSVFloor + ( 1.0 - uSVFloor ) * clamp( sv * uSVGain, 0.0, 1.0 );
+           float sv = textureLod( uSV, st, 0.0 ).r; sv = uSVFloor + ( 1.0 - uSVFloor ) * clamp( sv * uSVGain, 0.0, 1.0 );
            irradiance *= sv;
            #if defined( RE_IndirectSpecular )
              iblIrradiance = mix( iblIrradiance * sv, giE, giHit ); radiance *= sv;

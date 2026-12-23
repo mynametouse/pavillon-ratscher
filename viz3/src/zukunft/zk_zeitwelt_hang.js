@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { markDirty } from '../core/assets.js';
 import { warmUp } from '../render/render.js';
+import { BAUMKARTE } from '../garden/baum_karte.js'; // v25-blick
 import { scene } from '../core/head.js';
 
 export const ZKHANG = (() => {
@@ -145,8 +146,7 @@ export const ZKHANG = (() => {
       vs = vs.replace('( aKind + vMapUv.x )', '( zkKd + vMapUv.x )');
       vs = vs.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed *= zkSc;');
       sh.vertexShader = GLSL + VS_HEAD + vs;
-      sh.fragmentShader =
-        GLSL + FS_HEAD + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + FS_TINT);
+      sh.fragmentShader = GLSL + FS_HEAD + sh.fragmentShader.replace(BAUMKARTE.MARKE, FS_TINT); // v25-blick: once the picture is divided by its cover
       if (!/zkPrep\( aKind \)/.test(sh.vertexShader) || !/zkKd \+ vMapUv/.test(sh.vertexShader))
         S.err = 'cards: shader anchors not found';
     };

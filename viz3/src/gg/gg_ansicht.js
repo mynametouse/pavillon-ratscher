@@ -203,6 +203,9 @@ export const GGANSICHT = (() => {
           h: sel.h > 0 ? sel.h : 1.5,
           front: Number.isFinite(sel.front) ? sel.front : null,
           klein: !!sel.klein,
+          flach: !!sel.flach, // v25-pflege: a piece of ground, its own distance and height
+          r: sel.r,
+          el0: sel.el0,
         };
     } catch (e) {}
     return null;

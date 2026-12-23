@@ -10,6 +10,7 @@
 //   PFPLAN.fuer(id, datum?, stunde?) → E or null        (what a device asks for itself; cheap, the answer is kept for a few minutes of the clock)
 //   PFPLAN.woche(m, d?)             → [{ id, key, name, tut, tage: [[from, to] | null, … Monday first], satz }]
 //   PFPLAN.team(L)                  → the things of a draft that are devices: [{ id, key, R: row of PFGERAET, o }]
+//   PFPLAN.UHR, .KREIS              keys of what opens the water by the clock, and of what it is opened for
 //   PFPLAN.quelle                   what the pure part cannot know: { geraete(), jetzt(), wetter(), wer() } – pflege/pf_spiel.js sets it, a test its own
 import { PFGERAET } from './pf_geraete.js';
 export const PFPLAN = (() => {
@@ -111,6 +112,9 @@ export const PFPLAN = (() => {
     const tut = e.R.tut[0];
     return Object.assign({ tut }, REGELN[tut] || REGELN.lueften, e.R.zeit || {});
   }
+  // who opens the water, and what it opens it for
+  const UHR = new Set(['giessuhr', 'ventilkasten']),
+    KREIS = new Set(['tropfrohr', 'mikrosprueher', 'sprenger']);
   const cache = { key: '', L: null };
   // the week of a month: every device its days and hours
   function woche(m, d = 15) {
@@ -121,7 +125,7 @@ export const PFPLAN = (() => {
       key = [m, d, wer, L.map(e => e.id + e.key + JSON.stringify(e.o)).join()].join('|');
     if (cache.key === key) return cache.L;
     const nassTag = new Set(),
-      kreise = L.some(e => e.key === 'tropfrohr' || e.key === 'sprenger');
+      kreise = L.some(e => KREIS.has(e.key));
     let hahn = REGELN.giessen.von; // the next circle opens when the one before it is done
     const out = L.map(e => {
       const r = regel(e),
@@ -129,7 +133,7 @@ export const PFPLAN = (() => {
         ruht = m < r.mon[0] || m > r.mon[1];
       const E = { id: e.id, key: e.key, name: e.R.name, tut: r.tut, tage, ruht, r, immer: !!r.immer };
       if (ruht || r.immer) return E;
-      if (e.key === 'giessuhr' && kreise) return Object.assign(E, { oeffnet: true }); // (it opens for its circles: their hours, below)
+      if (UHR.has(e.key) && kreise) return Object.assign(E, { oeffnet: true }); // (it opens for its circles: their hours, below)
       let von = r.von,
         bis = r.bis;
       if (r.tut === 'giessen') {
@@ -169,7 +173,7 @@ export const PFPLAN = (() => {
             E.tage[t] = bis - von >= 0.5 ? [von, bis] : null;
             E.nach = true;
           }
-    const K = out.filter(E => !E.ruht && (E.key === 'tropfrohr' || E.key === 'sprenger'));
+    const K = out.filter(E => !E.ruht && KREIS.has(E.key));
     for (const E of out)
       if (E.oeffnet)
         for (let t = 0; t < 7; t++) {
@@ -299,6 +303,6 @@ export const PFPLAN = (() => {
     return out;
   }
   const fuer = (id, datum, stunde) => jetzt(datum, stunde).geraet[id] || null;
-  return { REGELN, WT, WTK, quelle, tag, sonne, team, woche, jetzt, fuer, uhr };
+  return { REGELN, WT, WTK, UHR, KREIS, quelle, tag, sonne, team, woche, jetzt, fuer, uhr };
 })();
 if (typeof window !== 'undefined') window.PFPLAN = PFPLAN;

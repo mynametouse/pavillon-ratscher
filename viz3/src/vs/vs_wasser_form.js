@@ -486,6 +486,7 @@ export const VSWFORM = (() => {
   function kit(K) {
     const F = { m: 'vsw' };
     const kasten_ = v => {
+      if (v.box) return v.box; // v25-roboter: known without a triangle (pflege/rob_form.js huelle)
       const B = dreiecke(v).pos,
         a = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
       for (let i = 0; i < B.length; i += 3)
