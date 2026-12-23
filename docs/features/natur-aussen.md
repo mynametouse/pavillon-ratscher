@@ -56,5 +56,4 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
 
 ## Noch offen
 
-- Lichterketten finden nur Bäume von heute, geplante Bäume noch nicht (dort steht ein Pfosten).
 - Der eingebaute Feuerplatz (`feuerstelle`) hat noch die alten Scheite.

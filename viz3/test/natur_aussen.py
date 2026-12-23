@@ -327,7 +327,7 @@ def main():
             if SEC == 'kette':
                 # ---- strings of lights from point to point (gbau/gb_kette.js, gg/gg_dinge_kette.js) ----
                 karte = J("(() => { const L = GG.regale.find(r => r.id === 'einrichtung').eintraege(), K = L.filter(e => String(e.id).startsWith('lichterkette-frei:')); if (!K.length) return null; K[0].klick(); const an = GGZEICHNEN.S.typ; GGZEICHNEN.legWeg(); return { n: K.length, an, gruppe: K[0].gruppe, zeile: K[0].zeile, neben: L[L.indexOf(K[0]) + K.length] && L[L.indexOf(K[0]) + K.length].gruppe }; })()")
-                ck('on the shelf „Einrichtung“ the strings stand with the lamps; a click on the card begins to draw one', bool(karte) and karte['n'] == 6 and karte['an'] == 'lichterkette-frei' and karte['neben'] == 'Licht', json.dumps(karte))
+                ck('on the shelf „Einrichtung“ the strings stand with the lamps; a click on the card begins to draw one', bool(karte) and karte['n'] == 7 and karte['an'] == 'lichterkette-frei' and karte['neben'] == 'Licht', json.dumps(karte))
                 # a wall of a house of today and a tree before it, a few metres apart
                 paar = J("""(() => { let best = null; const S = GPLAN.site(); for (const k of GBHUELLE.keys()) for (const w of GBHUELLE.waende(k)) { const m = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2];
                     if (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) < 2) continue; for (const t of S.trees) { const dx = t[0] - m[0], dy = t[1] - m[1], l = Math.hypot(dx, dy), c = (dx * w.n[0] + dy * w.n[1]) / l;
@@ -343,6 +343,11 @@ def main():
                     st = steht(ids['haus-baum'])
                     print('HOUSE TO TREE', json.dumps(st), flush=True)
                     ck('drawn from a house to a tree it hangs on a hook in the wall and on a rope round the trunk as it is', st['st'] and st['st'][0] == 'wand' and st['st'][-1] == 'baum' and st['um'][-1] > 8, json.dumps(st))
+                    # lanterns hung in the boughs of that tree
+                    ids['im-baum'] = zieh('baum', [[paar['t'][0] - 0.7, paar['t'][1] - 0.5], [paar['t'][0] + 0.8, paar['t'][1] + 0.4]])
+                    steps(14)
+                    st = steht(ids['im-baum'])
+                    print('IN THE TREE', json.dumps(st), flush=True)
                 # a table under strings that go to and fro over it, lampions, lanterns, a garland and pennants round it
                 R = min(4.2, max(3.0, C[2] - 0.6))
                 netz = [
@@ -359,7 +364,7 @@ def main():
                 steps(16)
                 L = {k: steht(i) for k, i in ids.items()}
                 print('STRINGS', json.dumps(L), flush=True)
-                ck('every string stands: held by posts, not too heavy', all(v['st'] and len(v['st']) >= 2 and 400 < v['tris'] < 9000 for v in L.values()), json.dumps({k: [v['st'], v['tris']] for k, v in L.items()})[:900])
+                ck('every string stands: held by posts, a wall, a tree, not too heavy', all(v['st'] and (len(v['st']) >= 2 or k == 'im-baum') and 400 < v['tris'] < 9000 for k, v in L.items()), json.dumps({k: [v['st'], v['tris']] for k, v in L.items()})[:900])
                 ck('by day they are out', E("[...GGKETTE.DA.values()].every(e => !e.an)"))
                 sicht = {'weit': ((-1.2, -9.2), (0.2, 0.6, 1.5), 58), 'tisch': ((-2.7, -4.0), (0.3, 0.4, 1.35), 66), 'unten': ((-1.9, -1.6), (1.6, 1.2, 1.75), 70), 'laub': ((0.2, 1.4), (-0.7, 3.8, 1.9), 52),
                          'wimpel': ((0.6, 1.2), (2.4, 2.9, 1.9), 52), 'lampions': ((-1.3, -1.6), (-4.0, 0.6, 1.95), 52), 'laternen': ((1.7, -0.2), (4.0, 0.3, 1.75), 50), 'punkte': ((0.0, -6.0), (0.4, -4.1, 1.9), 46)}
@@ -383,6 +388,7 @@ def main():
                         for s, w in ((1, 'a'), (-1, 'b')):
                             auge(f'k_{zeit}_haus_{w}', mx + s * dy / l * (2 + l * 0.7), my - s * dx / l * (2 + l * 0.7), mx, my, 1.9, 60)
                         if zeit != 'abend':
+                            auge(f'k_{zeit}_baum', paar['t'][0] + dy / l * 5.2 - dx / l * 1.5, paar['t'][1] - dx / l * 5.2 - dy / l * 1.5, paar['t'][0], paar['t'][1], 2.2, 60)
                             auge(f'k_{zeit}_stamm', paar['t'][0] - dx / l * 1.5, paar['t'][1] - dy / l * 1.5, paar['t'][0], paar['t'][1], 2.35, 40)
                             auge(f'k_{zeit}_wand', paar['m'][0] + paar['n'][0] * 1.6 + 0.4, paar['m'][1] + paar['n'][1] * 1.6, paar['m'][0], paar['m'][1], 2.2, 40)
                 ck('in the evening they shine by themselves and light the ground', E("GGABEND.an && [...GGKETTE.DA.values()].filter(e => e.LI).every(e => e.an)") and abend()['lampen'] > 20, json.dumps(abend()))

@@ -58,22 +58,39 @@ export const GGKETTE = (() => {
       if (!T || (T.kind !== 'haus' && T.kind !== 'offen') || !nah([L.it.x, L.it.y])) continue;
       rund(GBREGELN.corners(L.it, GBREGELN.wallRect(L.B)), Math.min(2.6, L.B.o.h || 2.3));
     }
+    // … and the trees the visitor planted, as big as they are in the year shown
+    if (GPLAN.state.show !== false)
+      for (const e of GPLAN.entries()) {
+        if (e.age === null || !['baum', 'kleinbaum'].includes(e.p.schicht) || !nah([e.x, e.y])) continue;
+        const g = GPLAN.M.sizeAt(e.p, e.age, e.seed);
+        if (g.h > 3.2) baeume.push([e.x, e.y, g.w / 2, g.h]);
+      }
     return { baeume, waende };
   }
   // ---- what the model really shows there: the trunk at that height, the board of the wall ----
   const M = new THREE.Matrix4(),
     RC = new THREE.Raycaster();
-  // a level slice through the bark of the tree of today at (x, y), z metres over the ground → { x, y, um: points round it, r } | null
-  function stamm(x, y, z) {
+  // a level slice through the bark of the tree at (x, y) at the height z: short lines [[x, y], [x, y]] within `weit` metres; stamm(): the trunk in it
+  function schnitt(x, y, z, weit = 1.1) {
     let best = null;
-    for (const e of (window.BAUMREG || new Map()).values())
-      for (const [im, i] of e.inst) {
+    const nimm = inst => {
+      for (const [im, i] of inst) {
         im.getMatrixAt(i, M);
         const d = Math.hypot(M.elements[12] - x, -M.elements[14] - y);
-        if (d < 0.6 && (!best || d < best.d - 1e-3)) best = { d, inst: e.inst };
+        if (d < 0.6 && (!best || d < best.d - 1e-3)) best = { d, inst };
       }
-    if (!best) return null;
+    };
+    for (const e of (window.BAUMREG || new Map()).values()) nimm(e.inst);
+    // (a planted one: the planner draws them, bark and leaves, as instances of its own)
+    if (GPLAN.G3 && GPLAN.G3.group)
+      GPLAN.G3.group.traverse(o => {
+        if (!o.isInstancedMesh || !o.visible) return;
+        const mt = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (mt.alphaTest > 0 || mt.transparent) return;
+        for (let i = 0; i < o.count; i++) nimm([[o, i]]);
+      });
     const S0 = [];
+    if (!best) return S0;
     for (const [im, i] of best.inst) {
       const mt = Array.isArray(im.material) ? im.material[0] : im.material,
         G = im.geometry,
@@ -105,10 +122,24 @@ export const GGKETTE = (() => {
           const t = hp / (hp - hq);
           s.push([W[p] + (W[q] - W[p]) * t, -(W[p + 2] + (W[q + 2] - W[p + 2]) * t)]);
         }
-        if (s.length === 2 && Math.hypot(s[0][0] - x, s[0][1] - y) < 1.1) S0.push(s);
+        if (s.length === 2 && Math.hypot(s[0][0] - x, s[0][1] - y) < weit) S0.push(s);
       }
     }
-    return S0.length ? REIN.scheibe(S0) : null;
+    return S0;
+  }
+  const stamm = (x, y, z) => REIN.scheibe(schnitt(x, y, z));
+  // the boughs one can reach with a ladder: what the tree shows at a few heights, away from its trunk → [{ x, y, z over the origin, r }]
+  function aeste(s, z0) {
+    const A = [];
+    for (const h of [2.15, 2.4, 2.65, 2.95, 3.3, 3.7]) {
+      const S0 = schnitt(s.x, s.y, s.zb + h, 2.4),
+        G = REIN.ringe(S0),
+        m = G.slice().sort((a, b) => b.r - a.r)[0];
+      for (const g of G)
+        if (g !== m && g.r > 0.012 && g.r < 0.09 && Math.hypot(g.c[0] - s.x, g.c[1] - s.y) > 0.45)
+          A.push({ x: g.c[0], y: g.c[1], z: s.zb + h - z0, r: g.r });
+    }
+    return A;
   }
   // the supports as the model has them; a wall that is none there becomes a post on the lawn
   function fein(St, h) {
@@ -152,7 +183,15 @@ export const GGKETTE = (() => {
     weg(id);
     const O = [L.it.x, L.it.y, boden(L.it.x, L.it.y)],
       o = GBKAT.opts(L.it.typ, L.it.o),
-      { g, LI } = GGDINGE.ausTeilen('kette', REIN.teile(St, o, O));
+      B = o.kette === 'baum' ? St.filter(s => s.art === 'baum') : [],
+      T = B.length
+        ? REIN.imBaum(
+            B,
+            B.map(s => aeste(s, O[2])),
+            O
+          )
+        : REIN.teile(St, o, O),
+      { g, LI } = GGDINGE.ausTeilen('kette', T);
     g.position.copy(V(O[0], O[1], O[2]));
     g.name = 'gg-kette:' + id;
     g.traverse(m => {
@@ -172,7 +211,8 @@ export const GGKETTE = (() => {
   }
   let neu = true,
     acc = 0;
-  for (const e of ['gbau:geaendert', 'gplan:geaendert', 'phase', 'gbau:entwurf']) KERN.on(e, () => (neu = true));
+  for (const e of ['gbau:geaendert', 'gplan:geaendert', 'gplan:zeitraffer', 'phase', 'gbau:entwurf'])
+    KERN.on(e, () => (neu = true));
   function pruefe() {
     neu = false;
     const da = new Set();

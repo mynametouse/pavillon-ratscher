@@ -37,6 +37,15 @@ export const GBKETTE = (() => {
       eur: 16,
       durch: 0.06,
     },
+    // (no cord: lanterns in the boughs of every tree the line passes)
+    baum: {
+      name: 'Laternen im Baum',
+      text: 'Glaslaternen mit Kerzen, verschieden hoch in die Äste gehängt. Eine kurze Linie durch die Krone ziehen.',
+      licht: true,
+      eur: 19,
+      stueck: 6,
+      durch: 0.06,
+    },
     wimpel: {
       name: 'Wimpelkette aus Stoff',
       text: 'Genähte Wimpel aus alten Stoffen, die sich im Wind drehen – für Geburtstag und Gartenfest.',
@@ -197,8 +206,11 @@ export const GBKETTE = (() => {
       ];
     let l = 0;
     for (let i = 1; i < p.length; i++) l += abst(p[i - 1], p[i]);
-    K.fl('Garten', 'Seil und Licht: ' + A.name, Math.round(l * 1.08 * 10) / 10, 'm');
-    K.fl('Garten', 'Pfosten für die Lichterkette', Math.max(2, Math.ceil(l / 5) + 1), 'Stück');
+    if (A.stueck) K.fl('Garten', 'Seil und Licht: ' + A.name, A.stueck, 'Stück');
+    else {
+      K.fl('Garten', 'Seil und Licht: ' + A.name, Math.round(l * 1.08 * 10) / 10, 'm');
+      K.fl('Garten', 'Pfosten für die Lichterkette', Math.max(2, Math.ceil(l / 5) + 1), 'Stück');
+    }
     B.top = o.h;
     B.bare = false;
     B.name = A.name;
