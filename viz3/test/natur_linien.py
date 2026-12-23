@@ -88,8 +88,8 @@ with lib.browser() as b:
             teuer.append([art, k['calls'], k['tris'], k['shCalls'], k['programs']])
             E(f"GBAU.remove({i})")
             steps(4)
-        ck('every kind of fence, hedge and wall stands: at most five meshes, each with colours of its own or a covering’s, pictures loaded',
-           all(T[a] and 1 <= T[a]['n'] <= 5 and all(q['bild'] for q in T[a]['teile'].values()) and any(q['farbe'] for q in T[a]['teile'].values()) for _, a, _, _ in ALLE), json.dumps(T)[:1500])
+        ck('every kind of fence, hedge and wall stands: at most five meshes (a flowering hedge: what flowers in one month is one – nine), each with colours of its own or a covering’s, pictures loaded',
+           all(T[a] and 1 <= T[a]['n'] <= (9 if a in ('wild', 'benjes') else 5) and all(q['bild'] for q in T[a]['teile'].values()) and any(q['farbe'] for q in T[a]['teile'].values()) for _, a, _, _ in ALLE), json.dumps({a: T[a] and [T[a]['n'], [q['bild'] for q in T[a]['teile'].values()]] for a in T}))
         ck('its length is the way’s, not its box’s', all(T[a] and abs(T[a]['lang'] - 11.7) < 0.3 for _, a, _, _ in ALLE), json.dumps({a: T[a] and T[a]['lang'] for _, a, _, _ in ALLE}))
         print('cost', json.dumps({'without': k0, 'with': teuer}), flush=True)
         # (two programs for wood, bark, stone and for leaves, two to three for the bark strip of natur-wege, one or two for the plants of natur-flaechen in the joints)
