@@ -57,6 +57,7 @@ Die zweite Sonnenkarte kostet beim ersten Garten-Vorschlag rund 40 ms, der Schne
 ## Noch offen
 
 - Kleinigkeiten unter 2 cm (Liste: `node tools/pruef/sinn.mjs`), vor allem Blätter an Uferpflanzen und Kleinkram auf Regalen.
+- Nur in der kleinsten oder größten Größe: Beim Wintergarten mit 2,20 m Breite geht die linke Tür 79° auf, dann kommt die Regentonne; die Treppe der größten Wackelbrücke hat keinen Handlauf.
 - 68 Dinge sind fertige Modelle aus Dateien; ihre Form sieht das Werkzeug nicht, nur ihre Maße.
 - Möbel in Räumen beurteilt `GBINNEN.pruefe` (der Berater der Räume); `--nur raum` fragt ihn für jedes Haus mit jeder Einrichtung.
 - „Wasser bergauf“ prüft es nicht: Die Höhen des Geländes stehen nur in den Geländedaten der Seite. Für Bachläufe sagt es der Berater im Planer.
