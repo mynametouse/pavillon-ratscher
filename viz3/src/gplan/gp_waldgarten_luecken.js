@@ -405,6 +405,29 @@ export const GPWALDLUECKEN = (() => {
       dazu('wasser', 2, 'Wasser', 'Es gibt kein flaches Wasser zum Trinken und Baden.', [
         bau('teich-frei', 'Naturteich', 'Ein flaches Ufer genügt: Frösche, Libellen und Vögel kommen von selbst.'),
       ]);
+    // a vegetable bed in the shade bears little: what grows there instead
+    const db = G.bed.filter(b => (G.bettH.get(b.e.key) ?? 9) < 4.6).sort((a, b) => b.m2 - a.m2)[0],
+      dh = db ? G.bettH.get(db.e.key) : 0;
+    if (db)
+      dazu(
+        'beet-dunkel',
+        2,
+        'Gemüse im Schatten',
+        `Ein Gemüsebeet hat im Juni nur ${T.stunden(dh)} Sonne am Tag, sechs sollten es sein. An einem hellen Platz trägt es ${dh < 4 ? 'mehr als' : 'fast'} doppelt so viel; hier wächst besser, was Schatten mag.`,
+        suche(
+          Z,
+          G,
+          (p, w) =>
+            essbar(p, w) &&
+            w.stockwerk !== 'strauch' &&
+            w.stockwerk !== 'krone' &&
+            (w.licht || {}).vertraegt_schatten >= 2 &&
+            p.form !== 'einjaehrig',
+          null,
+          2
+        ).map(([p, w]) => vorschlag(p, w, grund(p, w, '', ''))),
+        { keys: [db.e.key] }
+      );
     // those that stand in the dark: no gap to fill, but the first thing to put right
     const dkl = K.filter(k => k.licht === 'dunkel');
     if (dkl.length) {

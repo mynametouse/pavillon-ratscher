@@ -10,8 +10,8 @@ export const GPWALDESSEN = (() => {
   // a day of a man and a woman between 25 and 50, moderately active (reference values of the DGE: 2700 and 2100 kcal, 57 and 48 g, 110 and 95 mg)
   const BEDARF = { energie: 4800, eiweiss: 105, vitc: 205 };
   // what two people eat of a kind in a month at most, kg on the plate (assumed: a day 400 g of fruit, 500 g of vegetables, 400 g of potatoes, 60 g of nuts
-  // each …), and what makes a plate of it
-  const HOECHSTENS = { obst: 24, gemuese: 30, sattmacher: 24, nuss: 3.6, huelse: 6, kraut: 1.5, pilz: 3, ei: 5.4 },
+  // each, 10 g of herbs …), and what makes a plate of it
+  const HOECHSTENS = { obst: 24, gemuese: 30, sattmacher: 24, nuss: 3.6, huelse: 6, kraut: 0.6, pilz: 3, ei: 5.4 },
     TELLER = { obst: 0.2, gemuese: 0.2, sattmacher: 0.25, nuss: 0.03, huelse: 0.08, kraut: 0.02, pilz: 0.15, ei: 0.12 };
   const TAGE = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   // a small press: litres from a kilo, kcal in a litre (assumed)
@@ -36,7 +36,7 @@ export const GPWALDESSEN = (() => {
     if (k >= 450) return 'nuss';
     if (k >= 220 && (s.eiweiss_100g || 0) >= 15) return 'huelse';
     if (/^(kartoffel|topinambur|pastinake|esskastanie|edelkastanie)/.test((p && p.id) || '')) return 'sattmacher';
-    if (/gewürz|würze|tee\b|sirup|gerieben/i.test(s.teil || '')) return 'kraut';
+    if (/gewürz|würze|tee\b|sirup|gerieben|blüten|halme|triebe|sparsam/i.test(s.teil || '')) return 'kraut';
     if (f.includes('gewuerz') && !f.includes('ertrag') && !f.includes('bodendecker')) return 'kraut';
     if (/^(oregano|thymian|minze|salbei|rosmarin|suessdolde)/.test((p && p.id) || '')) return 'kraut';
     if (
@@ -71,7 +71,8 @@ export const GPWALDESSEN = (() => {
       }),
       KELLER = M.map((_, i) => Q.filter(q => q.lagert > 0 && q.monate.includes(i + 1)));
     let uebrig = 0,
-      obstUebrig = 0;
+      obstUebrig = 0,
+      krautUebrig = 0; // (herbs nobody needs are not picked: they go on growing and count as no harvest)
     // alter: months since it was picked
     const iss = (m, q, kg, frisch, zaehlt, alter = 0) => {
       if (!(kg > 1e-6) || !zaehlt) return;
@@ -101,6 +102,7 @@ export const GPWALDESSEN = (() => {
           if (zaehlt) {
             uebrig += (da * (1 - k)) / q.essbar;
             if (g === 'obst') obstUebrig += (da * (1 - k)) / q.essbar;
+            if (g === 'kraut') krautUebrig += (da * (1 - k)) / q.essbar;
           }
         }
         frei[g] -= S * k;
@@ -123,6 +125,7 @@ export const GPWALDESSEN = (() => {
           if (zaehlt) {
             uebrig += stock[i].kg / stock[i].q.essbar;
             if (stock[i].q.gruppe === 'obst') obstUebrig += stock[i].kg / stock[i].q.essbar;
+            if (stock[i].q.gruppe === 'kraut') krautUebrig += stock[i].kg / stock[i].q.essbar;
           }
           stock.splice(i, 1);
         }
@@ -148,11 +151,11 @@ export const GPWALDESSEN = (() => {
       })),
       // (more vitamin C in August than one needs does not help in February: the year is the mean of its months)
       mittel = k => r4(monate.reduce((s, z, i) => s + z.anteil[k] * TAGE[i], 0) / 365.25),
-      kg = Q.reduce((s, q) => s + q.kg, 0);
+      kg = Q.reduce((s, q) => s + q.kg, 0) - krautUebrig;
     return {
       kg: r2(kg),
       gegessen: r2(M.reduce((s, z) => s + z.kg, 0)),
-      uebrig: r2(uebrig),
+      uebrig: r2(Math.max(0, uebrig - krautUebrig)),
       // what the press makes of the fruit nobody can eat in time; more than half a litre a day each is not drunk
       ...(obstUebrig > 30
         ? (l => ({ saft: { liter: l, energie: r4((l * SAFT.kcal) / (BEDARF.energie * 365.25)) } }))(

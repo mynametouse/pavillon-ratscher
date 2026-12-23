@@ -359,6 +359,30 @@ test('Beete zum Essen: die essbaren zählen, das Falterbeet nicht; ein dichtes B
     v = kg(beet('essbar', { erdbeere: 400 }));
   assert.ok(e > 0.5 && v > e && v < e * 6, `${e} kg, ${v} kg`);
 });
+test('Beet im Schatten: es trägt weniger und wird genannt; Kräuter, die niemand braucht, sind keine Ernte', () => {
+  const hain = Array.from({ length: 25 }, (_, i) => ({ key: 'b:' + i, art: 'tree', x: ((i % 5) - 2) * 6 + 1, y: (Math.floor(i / 5) - 2) * 6 + 1, h: 14, r: 5.5 })); // prettier-ignore
+  const beet = {
+      key: 'g',
+      typ: 'beet-frei',
+      x: 0,
+      y: 0,
+      o: { w: 4, d: 2, pflanzung: 'gemuese' },
+      flaeche: 8,
+      arten: { salat: 8, moehre: 20 },
+    },
+    hell = garten([], { bauten: [beet], jahr: 3 }),
+    dunkel = garten([], { bauten: [beet], jahr: 3, bestand: hain }),
+    kg = R => R.essen.kg - R.essen.alt_kg;
+  assert.ok(kg(hell) > 5, String(kg(hell)));
+  assert.ok(kg(dunkel) < kg(hell) * 0.6, `${kg(dunkel)} statt ${kg(hell)} kg`);
+  assert.ok(!hell.luecken.some(l => l.id === 'beet-dunkel'));
+  const l = dunkel.luecken.find(q => q.id === 'beet-dunkel');
+  assert.deepEqual(l.keys, ['g']);
+  assert.match(l.satz, /nur .*Stunde.* Sonne am Tag/);
+  const kraut = n => ({ id: 'k', name: 'Schnittlauch', teil: 'Halme', kg: n, essbar: 1, kcal: 30, eiweiss: 3, vitc: 60, monate: [5, 6, 7], lagert: 0, gruppe: 'kraut' }), // prettier-ignore
+    E = EB.jahr([kraut(40)]);
+  assert.ok(E.kg === E.gegessen && E.kg < 3 && E.uebrig === 0, `${E.kg} kg`);
+});
 test('Vorsicht: die Warnungen stehen dort, wo wächst, wovon sie sprechen; alle zusammen in den Daten', () => {
   const W = {
       ...ROH.wald,

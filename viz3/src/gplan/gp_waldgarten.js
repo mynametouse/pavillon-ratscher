@@ -411,7 +411,11 @@ export const GPWALD = (() => {
         von: k,
       });
     });
-    const orte = K.slice(0, nP).map(k => ({ x: k.x, y: k.y, z: k.z, selbst: k.kr })),
+    const essbeete = Z.X.filter(isstDaraus),
+      orte = [
+        ...K.slice(0, nP).map(k => ({ x: k.x, y: k.y, z: k.z, selbst: k.kr })),
+        ...essbeete.map(b => ({ ...mitte(b), z: 0.3 })),
+      ],
       H = L.stunden(orte, kron, Z.kisten, Z.lauf);
     // roots: a plant's soil is shared with everybody who roots at the same depth there, by what each needs
     const boden = N.boden,
@@ -538,23 +542,39 @@ export const GPWALD = (() => {
       k.licht = k.sonne >= gut * 0.9 ? 'gut' : k.sonne >= mind ? 'knapp' : 'dunkel';
       const nurSchatten = !(k.p.licht || []).some(l => LICHT[l]);
       k.zuhell = nurSchatten && k.sonne > max(6, gut * 2);
-      const fl =
-        k.sonne >= gut * 0.9
-          ? 1
-          : k.sonne >= mind
-            ? 0.5 + (0.5 * (k.sonne - mind)) / max(0.1, gut - mind)
-            : max(0.1, (0.5 * k.sonne) / max(0.1, mind));
       k.partner = befruchtet(K, k);
       // (in this valley the blossom of the early ones freezes in some springs: reckoned with seven years out of ten)
       k.frost = !!(k.holz && k.p.bluete && k.p.bluete.spaetfrost === 'hoch');
       k.traegt =
-        fl * { satt: 1, knapp: 0.85, hungert: 0.6 }[k.naehr] * (k.partner ? k.partner.k : 1) * (k.frost ? 0.7 : 1);
+        hell(k.sonne, mind, gut) *
+        { satt: 1, knapp: 0.85, hungert: 0.6 }[k.naehr] *
+        (k.partner ? k.partner.k : 1) *
+        (k.frost ? 0.7 : 1);
     }
-    const R = { t, K, nP, kron, bed, kompost: topf0, rest: topf };
+    const bettH = new Map(essbeete.map((b, i) => [b.key, H.h[nP + i]])),
+      R = { t, K, nP, kron, bed, bettH, kompost: topf0, rest: topf };
     if (Z.J.size > 24) Z.J.clear();
     Z.J.set(t, R);
     return R;
   }
+  // how much of its fruit a plant bears with so many hours of sun
+  const hell = (h, mind, gut) =>
+    h >= gut * 0.9
+      ? 1
+      : h >= mind
+        ? 0.5 + (0.5 * (h - mind)) / max(0.1, gut - mind)
+        : max(0.1, (0.5 * h) / max(0.1, mind));
+  // the beds one eats from (a glass house stands in its own light) …
+  const isstDaraus = b =>
+      b.typ !== 'gewaechshaus' &&
+      Number.isFinite(b.x) &&
+      !!((b.g && b.g.art === 'gemuese') || (b.arten && KUECHE.test(b.o.pflanzung))),
+    mitte = b =>
+      b.P && b.P.length > 2
+        ? { x: b.P.reduce((s, p) => s + p[0], 0) / b.P.length, y: b.P.reduce((s, p) => s + p[1], 0) / b.P.length }
+        : { x: b.x, y: b.y },
+    // … and the sun vegetables want, hours on 21 June: the least, enough
+    GEMUESE_H = [4, 7];
   // pollination: null – it needs nobody; { k: what is left without, wer: node, d }
   function befruchtet(K, k) {
     const b = k.p.befruchtung;
@@ -1150,8 +1170,8 @@ export const GPWALD = (() => {
       bedeckt: r2(q),
       offen_m2: r1(m2),
       satz:
-        q > 0.75
-          ? `Unter Bäumen und Sträuchern ist der Boden zu ${T.prozent(q)} bewachsen: Er bleibt feucht, und Unkraut findet kaum Platz.`
+        q > 0.6
+          ? `Unter Bäumen und Sträuchern ist der Boden zu ${T.prozent(q)} bewachsen: Er bleibt feucht, und Unkraut findet ${q > 0.8 ? 'kaum' : 'wenig'} Platz.`
           : `Unter Bäumen und Sträuchern ${q < 0.05 ? `ist der Boden überall offen, rund ${T.zahl(m2, 0)} m²` : `sind rund ${T.zahl(m2, 0)} von ${T.zahl(ganz, 0)} m² offen`}. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.`,
     };
   }
@@ -1213,21 +1233,24 @@ export const GPWALD = (() => {
   // ---------------- food ----------------
   // how well each plant bears: reckoned in three years, between them on a line – so that every year of the slider belongs to the same story
   const ANKER = [1, 10, 20];
-  function traegt(Z, key, t) {
+  const zwischen = (Z, was, key, t, sonst) => {
     if (!Z.F) {
-      Z.F = new Map();
+      Z.F = { traegt: new Map(), sonne: new Map() };
+      const merke = (T, k, i, v) => ((T.get(k) || T.set(k, [null, null, null]).get(k))[i] = v);
       ANKER.forEach((a, i) => {
-        for (const k of jahrgang(Z, a).K.slice(0, jahrgang(Z, a).nP))
-          (Z.F.get(k.key) || Z.F.set(k.key, [null, null, null]).get(k.key))[i] = k.traegt;
+        const G = jahrgang(Z, a);
+        for (const k of G.K.slice(0, G.nP)) merke(Z.F.traegt, k.key, i, k.traegt);
+        for (const [k, h] of G.bettH) merke(Z.F.sonne, k, i, h);
       });
     }
-    const f = Z.F.get(key);
-    if (!f) return 1;
+    const f = Z.F[was].get(key);
+    if (!f) return sonst;
     const i = t <= 10 ? 0 : 1,
       a = f[i] ?? f[i + 1] ?? 1,
       b = f[i + 1] ?? a;
     return a + (b - a) * clamp((t - ANKER[i]) / (ANKER[i + 1] - ANKER[i]), 0, 1);
-  }
+  };
+  const traegt = (Z, key, t) => zwischen(Z, 'traegt', key, t, 1);
   // kilos of one plant at an age, by what one eats of it. The first is what pflanzen.json calls its harvest – the same kilos as „Jahre“ and „Ernte“ say
   function erntet(p, w, a, seed) {
     const out = [];
@@ -1351,14 +1374,17 @@ export const GPWALD = (() => {
             return s + n * (p ? (PI * ((p.breite_m[0] + p.breite_m[1]) / 2) ** 2) / 4 : 0.12);
           }, 0),
           f = min(1, b.m2 / max(0.1, breit)) * (t < 1 ? 0.3 : t < 2 ? 0.7 : 1);
-        for (const [p, w, s, kg] of A) dazu(p, w, s, kg * f, b.key);
+        const h = zwischen(Z, 'sonne', b.key, t, 12);
+        for (const [p, w, s, kg] of A)
+          dazu(p, w, s, kg * f * hell(h, ...((w.licht && w.licht.braucht_h) || [2, 5])), b.key);
         continue;
       }
       const G = GPJDAT.GEMUESE,
         soll =
           b.m2 *
           ({ hochbeet: G.hochbeet, gewaechshaus: G.glas, fruehbeet: G.fruehbeet }[b.typ] || G.beet * G.weg) *
-          (t < 1 ? 0.8 : 1),
+          (t < 1 ? 0.8 : 1) *
+          hell(zwischen(Z, 'sonne', b.key, t, 12), ...GEMUESE_H),
         roh = A.reduce((s, q) => s + q[3], 0);
       if (roh > 0) for (const [p, w, s, kg] of A) dazu(p, w, s, (kg / roh) * soll, b.key);
       else {

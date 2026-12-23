@@ -27,6 +27,14 @@ export const DATEN = GPWALD.daten({
   gilden: lies(PF + 'gilden.json'),
   wald: opt.wald ? lies(opt.wald) : da(WALD) ? lies(WALD) : null,
 });
+// the kinds a bed is made of, by their number (as gg/gg_bluete.js counts them in the page)
+function zaehle(B) {
+  const z = {};
+  for (const p of B.parts || [])
+    for (const q of p.t === 'pflanze' ? [p] : /^(gruen|bausatz|halme)$/.test(p.t) ? p.liste || [] : [])
+      if (q.art) z[q.art] = (z[q.art] || 0) + 1;
+  return z;
+}
 // a drawn garden → what GPWALD takes: outlines, and what grows in the beds
 export function eingabe(idee, jahr = 5) {
   const bauten = idee.items.map((it, i) => {
@@ -38,7 +46,7 @@ export function eingabe(idee, jahr = 5) {
         kraut = !!(it.o && /^(kraeuter|essbar|waldboden)$/.test(it.o.pflanzung)),
         B = !P || kueche || kraut ? GBBAU.build(it.typ, it.o) : null;
       if (B && !P) P = GBREGELN.grundriss(it, B);
-      if (B && kraut && !kueche) arten = (B.info && B.info.arten) || null;
+      if (B && kraut && !kueche) arten = zaehle(B);
       if (B && kueche) {
         arten = {};
         for (const q of GPKUECHE.pflanzen(B)) arten[q.art] = (arten[q.art] || 0) + 1;
