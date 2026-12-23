@@ -76,6 +76,16 @@ der Blütenbogen nutzt das der Stauden mit einem anderen Bild.
 - **Geändert:** `gbau.test.mjs` – ein gegrabener Teich darf tiefer als 0,7 m sein (80 cm und mehr, damit Frösche und Molche überwintern). `garten_listen.test.mjs` – „Jahr und
   Zustand bleiben“ vergleicht dasselbe `f`, weil eine freie Form ihre Größe aus dem Umriss nimmt. `garten_bilder.test.mjs` – zählt die Karten der freien Sorten mit.
 
+## Noch offen
+
+- **Vorläufige Kartenbilder:** Rosen-, Mond-, Schmetterlings-, Bauerngarten-, Gräserbeet und Blumenrasen sind mit einem eigenen kleinen Maler ohne Browser gerechnet und im Ton den
+  echten angeglichen. `natur_flaechen_bilder` rechnet sie auf GitHub neu; danach aus `out-natur_flaechen_bilder` übernehmen und `bilder.py --index`. „Rasen mit Stahlkante“ hat
+  noch keins (die Bibliothek zeigt eine Zeichnung). Die Bilder der Blumenwiesen zeigen noch die Fassung vor dem 23.12., 2 Uhr.
+- Die neuen großen Wiesen, der Blumenrasen und die fünf neuen Beete sind im eigenen Maler angesehen, in der App noch nicht (Test `natur_flaechen`, Bilder `wiese_gross_*`,
+  `neue_*`, `rasen_*`).
+- Stockrose und Dahlie sind einfache Fassungen, bis die Modelle von `stauden` da sind.
+- Die Teichpflanzen könnten nah die Modelle von `stauden` nehmen; sie müssten dann vor dem Boden gezeichnet werden.
+
 ## Für den Lead
 
 - `gb_3d.js`: in `geoOf` steht meine Zeile für `gruen` und `bausatz` vor der alten für `GBGRUEN3D`; die alte ist dadurch ohne Wirkung und bleibt nur stehen, damit `stauden`
