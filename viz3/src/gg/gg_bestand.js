@@ -1644,7 +1644,10 @@ export const GGBEST = (() => {
       toast(nein, 3200);
       return false;
     }
-    const [h, r] = setzMass(art);
+    const [h, r] = setzMass(art),
+      an = document.activeElement;
+    // (a click into the picture takes the keys along: Esc then puts the kind away, it does not leave the shelf's card first)
+    if (an && an !== document.body && an.blur) an.blur();
     GBBAUMART.geist(null);
     const idx = ergaenze(art, x, y, h, r, true);
     if (idx < 0) return false;
