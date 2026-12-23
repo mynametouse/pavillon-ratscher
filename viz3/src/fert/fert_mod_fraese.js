@@ -383,7 +383,7 @@ export const FFRAESE = (() => {
   }
   // ---- the box with the electronics, low at the back between the two motors ----
   function kasten(N) {
-    const { tafel, quader, blatt, scheibe, dreh, zyl, schraube } = N,
+    const { quader, blatt, scheibe, dreh, zyl, schraube } = N,
       h = HINTEN + 0.004,
       v = -YT - BL,
       z0 = HB + 0.009,
@@ -434,7 +434,6 @@ export const FFRAESE = (() => {
     quader(RE * 0.2 - 0.011, RE * 0.2 + 0.011, HINTEN, h, z0 + 0.012, z0 + 0.03, C.schwarz);
     quader(RE * 0.14 - 0.008, RE * 0.14 + 0.008, HINTEN + 0.001, h, z0 + 0.014, z0 + 0.028, '#8d9498');
     zyl('y', [LI * 0.2, 0, z0 + 0.021], 0.0085, HINTEN + 0.001, h, C.schwarz, { f: 0 });
-    void tafel;
   }
   // ---------------------------------------------------------------- the gantry ----------------------------------------------------------------
   function portal(N) {
@@ -780,7 +779,7 @@ export const FFRAESE = (() => {
   }
   // the milling motor, 81 mm thick, 250 long, before the box
   function fraesmotor(N) {
-    const { dreh, quader, rohr, blatt, schraube } = N,
+    const { dreh, quader, rohr, blatt } = N,
       A = [0, VOR, M0];
     N.stoff('metall');
     dreh(
@@ -889,8 +888,6 @@ export const FFRAESE = (() => {
     // the bracket on the box behind the motor: from here everything goes in one sleeve to the holder on the beam
     N.stoff('metall');
     quader(min(LI * 0.03, LI * 0.058), max(LI * 0.03, LI * 0.058), KV - 0.045, KV - 0.012, KO, KO + 0.004, C.alu2);
-    void schraube;
-    void quader;
   }
   // the small air cylinder that lifts the shoe, beside the clamp
   function heber(N) {
@@ -915,9 +912,9 @@ export const FFRAESE = (() => {
         [0.0165, 0.0012],
         [0.0165, -0.0001],
         [0.0122, -0.0001],
-        [0.0102, 0.018],
-        [0.0082, 0.04],
-        [0, 0.042],
+        [0.0104, 0.018],
+        [0.0078, 0.047],
+        [0, 0.049],
       ],
       ['#8f9599', '#cfd3d5', '#6d7377', '#4a4f53', '#24272a'],
       { seg: 20 }
@@ -930,7 +927,7 @@ export const FFRAESE = (() => {
   // its frame: z = 0 the tips of the bristles, the spindle's axis at y = VOR
   const STUTZEN = { p: [DUESE[0] + RE * 0.014, 0, ABS.borsten + 0.066], d: [RE * 0.2, 0, 0.98], r: 0.0225 };
   function absaug(N) {
-    const { ring, dreh, rohr, quader, zyl, schraube } = N,
+    const { ring, dreh, rohr, quader, zyl } = N,
       n = 48,
       [x0, x1] = ABS.x,
       r = ABS.y[1],
@@ -1034,7 +1031,6 @@ export const FFRAESE = (() => {
     for (const x of STAB) zyl('z', [x, yb, 0], 0.003, z1 + 0.008, z1 + 0.158, C.hell, { f: 0 });
     zyl('z', [ZYL[0], VOR + ZYL[1], 0], 0.0026, z1 + 0.008, z1 + 0.15, C.hell, { f: 0 });
     for (const x of [-0.012, 0.012]) zyl('z', [x, yb, 0], 0.0042, z1 + 0.008, z1 + 0.0105, C.stahl, { f: 0 });
-    void schraube;
   }
   const STAB = [LI * 0.034, RE * 0.031];
   // ---- where hose and cables leave the gantry: rings on the bendy holders (in the gantry's frame), and how they run there ----
