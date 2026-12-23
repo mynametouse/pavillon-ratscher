@@ -94,8 +94,8 @@ Takt).
 ## Für den Lead
 
 - **Zusammenführen:** `feat/natur-gaeste` enthält V24, wie es live ist (ce1f3256). Ein Merge von hier dorthin bringt nur die Gäste, ohne
-  Konflikt. Grün: ac08774b9 (Lauf 51269316913: smoke mit allen Unit-Tests, `natur_gaeste`), dazu von Hand `garten_innen_nutzen` 13/13 und `garten_klar`
-  48/48. Danach kamen die Gesichter, das dichtere Gruppenfoto und kleinere Behebungen.
+  Konflikt (auch nicht mit `src` und `kern/stil-umbau`, 23.12., 8:50). Der Lauf auf GitHub gehört zum letzten Commit dieses Zweigs; davor grün: ac08774b9
+  (Lauf 51269316913). Auf dem eigenen Rechner grün: `tools/check.sh`, `natur_gaeste` 31/31, `garten_innen_nutzen` 13/13, `garten_klar` 48/48.
 - In V23c und V24 steckt bisher nur der erste Stand (vier Feste, ohne Anreise, Programm und Nacht).
 - Das Fenster passt bei 1280 × 631 (Falkos Laptop) ohne Scrollen, der allgemeine Hinweis oben (`.toast`) rückt daneben.
 - **Auch für das Dorf brauchbar:** `GGGAGESICHT.neu(model)` geht mit allen Figuren `vk_*`, `dorf_*`, `hubert_rb`, `ronald_rb`, `player_*` (gleiche
