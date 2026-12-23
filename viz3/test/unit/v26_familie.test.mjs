@@ -77,8 +77,13 @@ test('every family: a name, a place on the shelves, a variant to begin with that
   const M = new Map(),
     ORT = new Set(Object.entries(GGORD.GRUPPE).flatMap(([f, G]) => Object.keys(G).map(g => f + '/' + g)));
   for (const f of GGFAM.FAMILIEN) {
-    assert.ok(f.name && f.name.length <= 22 && f.satz, f.id);
+    // (v27: a card over the whole width has room for more; one whose kinds are handed in names none here)
+    assert.ok(f.name && f.name.length <= (f.breit ? 28 : 22) && f.satz, f.id);
     assert.ok(ORT.has(f.platz), f.id + ' ' + f.platz);
+    if (f.alle) {
+      assert.deepEqual([f.karten, f.haupt], [[], ''], f.id);
+      continue;
+    }
     assert.ok(f.karten.length > 1 && f.haupt === f.karten[0], f.id);
     for (const k of f.karten) {
       assert.ok(!M.has(k), `${k} in ${f.id} and ${M.get(k)}`);
@@ -96,7 +101,7 @@ test('a short name under every picture: its own in the family, at most fifteen l
     assert.ok(M.has(k), k + ' is in no family');
     assert.ok(n && n.length <= 15 && n.split(' ').every(w => w.length <= 14), `${k}: ${n}`);
   }
-  for (const f of GGFAM.FAMILIEN.filter(f => !f.karten[0].startsWith('p/'))) {
+  for (const f of GGFAM.FAMILIEN.filter(f => !f.alle && !f.karten[0].startsWith('p/'))) {
     const N = f.karten.map(k => GGFAM.kurz(k, nach.get(k).name));
     assert.deepEqual(
       N.filter((n, i) => N.indexOf(n) !== i),
