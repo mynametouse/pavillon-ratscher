@@ -11,6 +11,8 @@
 //   from afar     a crown has three sets of cards (garden/trees.js treeLeafLevels: all near, not half of them but larger from 30 m, a fifth from
 //                 110 m). The cards that go shrink away and those that stay grow before the change comes (attribute karte: how far a corner lies
 //                 from its card's middle, and what becomes of the card), so nobody sees one crown turn into another
+//   white         the greens of a crown (its vertex colours, the kind's tint) are for leaves: what is white in a picture – blossom, the elder's umbels –
+//                 takes their light and dark but not their colour
 //   wood          the thin stems of a shrub lie in the mesh of its leaves (garden/trees.js einNetz – one draw call a kind and cell instead of
 //                 two); they are told by their place beside the picture (uv.x > 1.5) and painted here
 //   the normal    a card is seen from both sides, but the normal of a leaf is the crown's there (garden/baum_krone.js): three turned it round on
@@ -36,33 +38,41 @@ export const BAUMLICHT = (() => {
     transformed += karte.xyz * ( karte.w > 0.0 ? 0.4 * lbS : - lbS );
   }
 #endif`;
+  // (whole numbers in, 0…1 out – three multiplications, no sine)
   const HASH = `uniform float lbPx, lbFlach;
 uniform vec4 lbKorn;
-float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return fract( 1.0e4 * sin( 17.0 * p.x + 0.1 * p.y ) * ( 0.1 + abs( sin( 13.0 * p.y + p.x ) ) ) ); }
+float lbHash( vec2 p ) { uvec2 q = uvec2( ivec2( p ) ) * uvec2( 1597334673u, 3812015801u ); return float( ( q.x ^ q.y ) * 1597334673u ) * 2.3283064e-10; }
 `;
+  // Most of a card is empty: that part ends at once, before anything is worked out; the grain is only worked out where it shows.
   // lbL: how many texels of the card's picture one pixel covers (log2) – the size of the leaves on the screen, whatever the picture's own size
   const BILD = `float lbG = 0.0, lbT = 0.5, lbE = 1.0;
 #ifdef USE_MAP
   vec4 sampledDiffuseColor = texture2D( map, vMapUv, - 0.6 );
-  diffuseColor *= sampledDiffuseColor;
-  diffuseColor.rgb /= max( diffuseColor.a, 0.12 );
-  diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) ) ), diffuseColor.rgb, 0.8 );
-  {
-    vec2 lbX = dFdx( vMapUv ), lbY = dFdy( vMapUv );
+  vec2 lbX = dFdx( vMapUv ), lbY = dFdy( vMapUv );
+  vec3 lbN = cross( dFdx( vViewPosition ), dFdy( vViewPosition ) );
+  if ( vMapUv.x > 1.5 ) {
+    diffuseColor = vec4( vec3( 0.142, 0.114, 0.086 ) * ( 0.78 + 0.44 * lbHash( floor( vMapUv * vec2( 26.0, 2.0 ) ) ) ), 1.0 );
+  } else {
+    if ( sampledDiffuseColor.a < 0.02 ) discard;
+    diffuseColor *= sampledDiffuseColor;
+    diffuseColor.rgb /= max( diffuseColor.a, 0.12 );
+    diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) ) ), diffuseColor.rgb, 0.8 );
+    float lbW = clamp( 3.0 * ( min( sampledDiffuseColor.r, sampledDiffuseColor.b ) / max( sampledDiffuseColor.g, 0.004 ) - 0.55 ), 0.0, 1.0 );
+    if ( lbW > 0.0 ) {
+      vec3 lbC = max( vColor.rgb * diffuse, vec3( 0.02 ) );
+      diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( dot( lbC, vec3( 0.3, 0.6, 0.1 ) ) ) / lbC, lbW );
+    }
     float lbL = 0.5 * log2( lbPx * lbPx * max( dot( lbX, lbX ), dot( lbY, lbY ) ) + 1e-6 );
     lbG = smoothstep( lbKorn.z, lbKorn.w, lbL );
-    float lbK = max( lbL, 0.0 ) + 0.585, lbF = fract( lbK );
-    vec2 lbS = vMapUv * lbPx * exp2( - floor( lbK ) ), lbA = floor( lbS ), lbB = floor( lbS * 0.5 );
-    lbT = clamp( ( mix( lbHash( lbA ), lbHash( lbB ), lbF ) - 0.5 ) / sqrt( 1.0 - 2.0 * lbF + 2.0 * lbF * lbF ) + 0.5, 0.0, 1.0 );
-    float lbH = mix( lbHash( lbA + 71.0 ), lbHash( lbB + 71.0 ), lbF );
-    diffuseColor.rgb *= 1.0 + 0.7 * lbG * ( lbH - 0.5 );
-    vec3 lbN = cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ), lbV = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
-    lbE = max( lbFlach, smoothstep( 0.06, 0.34, abs( dot( lbN, lbV ) ) / max( length( lbN ), 1e-12 ) ) );
-    if ( vMapUv.x > 1.5 ) {
-      diffuseColor = vec4( vec3( 0.142, 0.114, 0.086 ) * ( 0.78 + 0.44 * lbHash( floor( vMapUv * vec2( 26.0, 2.0 ) ) ) ), 1.0 );
-      lbG = 0.0;
-      lbE = 1.0;
+    if ( lbG > 0.0 ) {
+      float lbK = max( lbL, 0.0 ) + 0.585, lbF = fract( lbK );
+      vec2 lbS = vMapUv * lbPx * exp2( - floor( lbK ) );
+      float lbA = lbHash( floor( lbS ) ), lbB = lbHash( floor( lbS * 0.5 ) );
+      lbT = clamp( ( mix( lbA, lbB, lbF ) - 0.5 ) / sqrt( 1.0 - 2.0 * lbF + 2.0 * lbF * lbF ) + 0.5, 0.0, 1.0 );
+      diffuseColor.rgb *= 1.0 + 0.7 * lbG * ( mix( fract( lbA * 61.7 ), fract( lbB * 61.7 ), lbF ) - 0.5 );
     }
+    vec3 lbV = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
+    lbE = max( lbFlach, smoothstep( 0.06, 0.34, abs( dot( lbN, lbV ) ) / max( length( lbN ), 1e-12 ) ) );
   }
 #endif`;
   const TEST = `#ifdef USE_ALPHATEST
@@ -88,13 +98,13 @@ float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return
   reflectedLight.indirectSpecular *= 0.34;
   reflectedLight.directSpecular *= 0.5;`;
   // the grain: [least, span] of the threshold that decides whether a leaf is there, [from, to] how small the leaves are when it takes over (log2 of
-  // the texels under a pixel). A bare twig is a few lines on an empty card: what it covers is what is seen of it, and that much earlier
-  const KORN = { laub: [0.16, 0.66, 2.2, 4.0], reisig: [0.01, 0.8, 0.3, 2.0] };
+  // the texels under a pixel). A bare twig is a few lines on an empty card, litter a few leaves on the lawn: what they cover is what is seen of them, and that much earlier
+  const KORN = { laub: [0.16, 0.66, 2.2, 4.0], reisig: [0.01, 0.8, 0.3, 2.0], streu: [0.01, 0.72, 0.4, 2.2] };
   const EINS = { value: 1 };
   function blatt(m, { px = 512, weit = EINS, flach = 0 } = {}) {
     const prev = m.onBeforeCompile,
       key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
-    const korn = { value: KORN.laub };
+    const korn = { value: flach ? KORN.streu : KORN.laub };
     m.userData.korn = korn;
     m.onBeforeCompile = (sh, r) => {
       if (prev) prev.call(m, sh, r);

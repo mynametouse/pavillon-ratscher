@@ -52,7 +52,26 @@ Einzelblätter, die frei in der Luft hingen.
 
 ## Kosten
 
-<!-- KOSTEN -->
+Gemessen auf GitHub mit demselben Dorf, Wald und Licht: **vorher** die veröffentlichte Seite (V22h), **nachher** dieser Zweig (Lauf 51207853295, Stand ecf915a).
+
+| Blick (1. Juni, 13 Uhr) | Aufrufe Bild | Dreiecke Bild | Aufrufe Gartenbäume | Dreiecke Gartenbäume | Dreiecke Schatten |
+|---|---|---|---|---|---|
+| Bäume am Bach, vom Rasen | 434 → 409 | 1780k → 1571k | 46 → 38 | 615k → 364k | 475k → 392k |
+| alter Apfelbaum, 9 m | 372 → 355 | 1497k → 1213k | 36 → 32 | 612k → 314k | 467k → 332k |
+| große Kirsche, 14 m | 368 → 361 | 1402k → 1154k | 23 → 21 | 445k → 223k | 409k → 320k |
+| Südende mit Hecken | 387 → 373 | 1642k → 1371k | 40 → 37 | 621k → 324k | 463k → 378k |
+| Hecke, 6 m | 301 → 283 | 1161k → 1040k | 17 → 14 | 250k → 136k | 395k → 322k |
+| unter den Bäumen am Bach | 338 → 324 | 1615k → 1444k | 36 → 33 | 603k → 364k | 560k → 466k |
+| Vogelblick | 552 → 521 | 1428k → 1270k | 79 → 67 | 405k → 233k | 750k → 572k |
+| Vogelblick, flach | 541 → 512 | 1624k → 1393k | 84 → 73 | 629k → 360k | 761k → 583k |
+| Vogelblick von Norden | 608 → 578 | 1824k → 1612k | 84 → 72 | 572k → 351k | 774k → 595k |
+
+Zusammen: 5 % weniger Aufrufe im ganzen Bild, Gartenbäume 13 % weniger Aufrufe und **44 % weniger Dreiecke**, Schattenkarte 22 % weniger Dreiecke – in keinem Blick mehr als vorher.
+
+<!-- ZEIT -->
+- Beim Laden: 14 Arten statt 9, dafür jede nur einmal erzeugt (vorher zweimal) – zusammen 675 ms auf dem langsamen Testrechner von GitHub.
+- Bilder: 14 WebP mit 512 px, zusammen etwa 1,2 MB; Blüte, Frucht, Reisig und Bodenlaub werden erst geladen, wenn ihre Jahreszeit kommt.
+- Shader: dieselben Programme wie vorher (der Blattstoff tritt an die Stelle des alten), dazu eines für den Schatten der Heckenstämme.
 
 ## Noch offen
 
@@ -64,7 +83,8 @@ Einzelblätter, die frei in der Luft hingen.
 - `viz3/test/natur_baeume.py`: im Browser – Arten, Stufen ohne Sprung, Apfelkrone, Licht- und Schattenseite, Jahreslauf, Kosten im Vogelblick.
 - `viz3/test/natur_baeume_blick.py`: Bilder von festen Plätzen, mit Kosten je Bild; `seite=live` misst dieselben Blicke auf der veröffentlichten Seite.
 - Geändert, weil die Erwartung nicht mehr stimmte: `garten_laub.py` (die Hecke hat eigene grüne Bilder statt des gelben Espenzweigs; die Apfelkrone
-  ist so groß wie das Modell, nicht ein verkleinerter Bausatzbaum), `garten_jahr.test.mjs` (die Hasel hat ein eigenes Herbstgelb, das gemeinsame Gold wird an der Espe geprüft).
+  ist so groß wie das Modell, nicht ein verkleinerter Bausatzbaum; im Winter zeigen die Karten Reisig statt nichts), `garten_bestand2.py` (die Bäume stehen
+  ein wenig schief: „so hoch wie vorher“ gilt auf 2 mm statt auf ein Millionstel), `garten_jahr.test.mjs` (die Hasel hat ein eigenes Herbstgelb, das gemeinsame Gold wird an der Espe geprüft).
 
 ## Für den Lead
 

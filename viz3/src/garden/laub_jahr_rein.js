@@ -62,7 +62,7 @@ export const LAUBREIN = (() => {
     // (natur-baeume: hazel, elder, hawthorn, dog rose)
     bushA: { aus: -7, herbst: 0, gold: [4.6, 1.75, 0.5], braun: [3.2, 1.05, 0.42] },
     bushB: { aus: -3, herbst: -3, gold: [5.0, 1.8, 0.6], braun: [3.2, 1.1, 0.5] },
-    bushC: { aus: -2, herbst: 4, gold: [5.0, 1.0, 0.5], braun: [3.4, 0.66, 0.4] },
+    bushC: { aus: -2, herbst: 4, gold: [4.1, 1.05, 0.5], braun: [2.9, 0.7, 0.4] },
     bushD: { aus: -1, herbst: 6, gold: [4.6, 1.35, 0.45], braun: [3.2, 0.9, 0.4] },
   };
   // garten-jahr: the village's looks – lime, maple and chestnut turn first and stand bare first; ash, alder and willow come late and
@@ -161,14 +161,14 @@ export const LAUBREIN = (() => {
     // (the last tenth hangs on until the tree is bare)
     return { phase: 'herbst', f, sichtbar: true, anteil: 1 - 0.9 * fall, farbe, gelb };
   }
-  // what the kind's twigs wear on that day → { was, bild, voll, farbe } | null: fruit trees bloom while their leaves are only coming (voll: this
-  // share of the cards at least; farbe: the light on them, the kind's green tint taken out – garden/laub_jahr.js)
+  // what the kind's twigs wear on that day → { was, bild, voll, hell } | null: fruit trees bloom while their leaves are only coming (voll: this
+  // share of the cards at least; hell: how bright they are, whatever the kind's tint)
   function bild(doy, art) {
     const d = ((Math.round(doy) - 1 + 366) % 366) + 1,
       B = (BILDER[art] || []).find(b => d >= b.von && d < b.bis);
     if (!B) return null;
     const obst = B.bild === 'laub_bluete';
-    return { was: B.was, bild: B.bild, voll: obst ? 0.92 : 0, farbe: obst ? [0.9, 0.86, 1.0] : null };
+    return { was: B.was, bild: B.bild, voll: obst ? 0.92 : 0, hell: obst ? 0.92 : 0 };
   }
   // natur-baeume: what lies under the garden's trees (garden/baum_boden.js): the day on which the share u of a kind's leaves has fallen, and
   // how much of the bright litter and of the old brown one is there on a day (0…1)

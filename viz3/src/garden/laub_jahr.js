@@ -45,7 +45,7 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
-import { blattStoff, TREEG, TREES } from './trees.js';
+import { TREEG, TREES } from './trees.js';
 import { leafTextureLater } from '../eztree/textures.js'; // natur-baeume
 import { BAUMAPFEL } from './baum_apfel.js'; // natur-baeume
 import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
@@ -356,9 +356,9 @@ export const LAUBJAHR = (() => {
       A.laub = f.slice();
       if (B && B.voll && Z.sichtbar) {
         Z.anteil = Math.max(Z.anteil, B.voll);
-        // (white petals on cards that are tinted for leaves: the tint is taken out again)
+        // (as bright whatever the kind's tint; its colour the leaf material keeps off the white petals – garden/baum_licht.js)
         const c = A.K.leaf.color;
-        [c.r, c.g, c.b].forEach((v, i) => (f[i] = B.farbe[i] / Math.max(0.2, v)));
+        f.fill(B.hell / Math.max(0.2, 0.3 * c.r + 0.6 * c.g + 0.1 * c.b));
       }
       if (A.K && zeige(A, !Z.sichtbar ? 'laub_reisig' : B ? B.bild : null)) neu = true;
       // (bare twigs: drawn as soon as their picture is there, in their own colour)

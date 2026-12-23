@@ -97,7 +97,7 @@ export const BAUMBODEN = (() => {
         A = [];
       for (const t of BAUMLISTE) {
         if (STILL[t.kind]) continue;
-        const n = strauch(t) ? 5 : Math.round(Math.min(150, 9 + 4 * t.r * t.r)),
+        const n = strauch(t) ? 7 : Math.round(Math.min(260, 14 + 6.5 * t.r * t.r)),
           ton = TON[t.kind] || [1, 1, 1];
         for (const [x, y] of unter(t, n, 1.25)) {
           const m = lege(x, y, 0.85 + 0.6 * z());
