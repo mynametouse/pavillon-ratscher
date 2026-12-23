@@ -74,8 +74,8 @@ export const INSTON = (() => {
     lp.connect(g);
     if (pn) {
       g.connect(pn);
-      pn.connect(r.amb);
-    } else g.connect(r.amb);
+      pn.connect(r.nat || r.amb);
+    } else g.connect(r.nat || r.amb);
     const f = grund(a);
     o1.frequency.value = f;
     o2.frequency.value = f * 1.009;
@@ -234,7 +234,7 @@ export const INSTON = (() => {
       g.gain.value = 0;
       s.connect(f);
       f.connect(g);
-      g.connect(r.amb);
+      g.connect(r.nat || r.amb);
       s.start(t, Math.random() * 7);
       S.summ = { s, g };
     }
@@ -281,8 +281,8 @@ export const INSTON = (() => {
       if (p) {
         p.pan.value = clamp((dx * ohr.rx + dy * ohr.ry) / (d || 1), -0.9, 0.9);
         g.connect(p);
-        p.connect(r.amb);
-      } else g.connect(r.amb);
+        p.connect(r.nat || r.amb);
+      } else g.connect(r.nat || r.amb);
       s.start();
     }
   }

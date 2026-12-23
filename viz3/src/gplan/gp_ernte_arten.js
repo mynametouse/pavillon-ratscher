@@ -272,8 +272,12 @@ export const GPKUECHE = (() => {
             hw: q.h,
             k: q.k,
           });
-      else if (p.t === 'pflanze')
-        out.push({ n: j++, art: p.art, x: p.c[0], y: p.c[1], z: p.c[2], h: p.h || 1, kind: ART[p.art], ...bau(p) });
+      else if (p.t === 'pflanze') {
+        const n = j++;
+        // (what grows on a roof – natur-haeuser's round house – is out of reach)
+        if (p.c[2] < 1.6)
+          out.push({ n, art: p.art, x: p.c[0], y: p.c[1], z: p.c[2], h: p.h || 1, kind: ART[p.art], ...bau(p) });
+      }
     }
     return out;
   }

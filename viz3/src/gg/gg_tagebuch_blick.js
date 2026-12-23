@@ -142,27 +142,29 @@ export const GGTBBLICK = (() => {
   // ---------------- the garden of today ----------------
   // A photo shows the garden as it stands: on the slab the old garage. The large house there is an idea one can try out (Falko, 23.12.2026) – no place
   // of this book is named after it, no plan here draws it, and while a photo lies over „today“ it is away.
-  const heute = () =>
-    GPLAN.site()
-      .buildings.filter(b => b.key !== 'garage')
-      .map(b =>
-        b.key !== 'pavillon'
-          ? b
-          : {
-              key: 'garage',
-              name: 'Garage',
-              g: 'f',
-              h: 2.4,
-              foot:
-                b.platte ||
-                GBLAGE.poly([
-                  [0, 0],
-                  [4, 0],
-                  [4, 4],
-                  [0, 4],
-                ]),
-            }
-      );
+  const heute = () => {
+    const B = GPLAN.site().buildings;
+    // (in building phase 0 the site itself names the old garage on the slab – or nothing, where a draft took it away)
+    if (!B.some(b => b.key === 'pavillon')) return B;
+    return B.filter(b => b.key !== 'garage').map(b =>
+      b.key !== 'pavillon'
+        ? b
+        : {
+            key: 'garage',
+            name: 'Garage',
+            g: 'f',
+            h: 2.4,
+            foot:
+              b.platte ||
+              GBLAGE.poly([
+                [0, 0],
+                [4, 0],
+                [4, 4],
+                [0, 4],
+              ]),
+          }
+    );
+  };
 
   // ---------------- the stage: where the photo lies ----------------
   const RAND = { finden: { l: 316, t: 58, b: 74 }, vergleich: { l: 0, t: 58, b: 144 } };

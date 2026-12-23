@@ -404,8 +404,9 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
       monat: monat(),
       klasse: K ? K.codeAt : null,
       tritt: (x, y) => {
-        const b = E && E.an(x, y);
-        return b ? b[1] : 0;
+        const b = E && E.an(x, y),
+          G = window.GRASS; // natur-pfade: … and the ones worn by one's own walking
+        return G && G.zertreten && G.zertreten(x, y) ? 1 : b ? b[1] : 0;
       },
       hoehe: (x, y) => KERN.ground(x, y) || 0,
       baeume: T.map(t =>
