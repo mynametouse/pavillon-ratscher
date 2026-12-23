@@ -41,7 +41,7 @@ export const GBBUDGET = (() => {
     veranda: 'Veranda',
     qHolz: 'Holz der Fassade',
     qBalken: 'Sparren',
-    qAnker: 'Erdanker',
+    qAnker: 'Windanker',
     qSockel: 'Sockel',
     qDeck: 'Ziegel',
     qBlech: 'Abdeckbleche',
@@ -56,6 +56,7 @@ export const GBBUDGET = (() => {
     qHahn: 'Wetterhahn',
     qVerb: 'Kopfbänder',
     qBank: 'Bank',
+    stark: 'Verstärkung',
   };
   const deckMin = id => (GBKAT.DECKUNG.find(e => e.id === id) || { min: 0, max: 90 }).min,
     deckMax = id => (GBKAT.DECKUNG.find(e => e.id === id) || { min: 0, max: 90 }).max,
@@ -66,7 +67,7 @@ export const GBBUDGET = (() => {
   function grund(T, o) {
     const d = T.def,
       r = { regen: false, fund: 'platten' };
-    if (o.deck !== 'glas') r.deck = traegt('pappe', o) ? 'pappe' : o.deck;
+    if (o.deck !== 'glas') r.deck = ['pappe', 'schindel', 'well', 'blech'].find(k => traegt(k, o)) || d.deck;
     r.ueb = Math.min(d.ueb, 0.2);
     r.tuer = d.tuer === 'doppel' ? 'doppel' : 'einfach';
     r.fenster = d.fenster === 'keine' ? 'keine' : 'eins';
@@ -75,8 +76,80 @@ export const GBBUDGET = (() => {
     for (const k of D.KEYS) r[k] = null;
     if (!glas(o)) r.qHolz = 'fichte';
     r.qAnker = 'erd';
+    if (haerte()) r.stark = null;
     r.qBank = 'rest'; // costs nothing, and the simplest house is a place to sit at once
     return r;
+  }
+  // ---------------------------------------------------------------- snow and storm ----------------------------------------------------------------
+  // Whether a building bears the snow and the gusts of the place is said by one sum in the whole planner: natur-last's (gbau/gb_last.js – every timber,
+  // the thrust of the roof, tipping, lifting, sliding), asked at run time. Its adviser (gb_last_hilf.js) finds the smallest strengthening, the option
+  // `stark`: here the simplest level gets what holds it down in a storm (its snow has to be swept off), „Solide“ the timbers for everything that may
+  // come on the roof later. Without it no word is said about centimetres and km/h; the rough sums further down only choose footing and rafters.
+  function haerte() {
+    const w = typeof window === 'undefined' ? null : window;
+    if (!w || !w.GBLAST || !w.GBLASTHILF || !w.GBLAST.FUND || !w.GBLASTHILF.plan) return null;
+    // strips of concrete, 30 × 80 cm, the floor bolted to them: at least 5 kN under every wall
+    if (!w.GBLAST.FUND.streifen)
+      w.GBLAST.FUND.streifen = { name: 'Streifenfundament', g: 5, zug: 0, reib: 0.001, quer: 5 };
+    return w;
+  }
+  const keys = () => (haerte() ? [...KEYS, 'stark'] : KEYS),
+    gleich = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null),
+    ohneAnker = s => {
+      const { a, ...r } = s || {};
+      return r;
+    };
+  // what it lacks to hold, over what it has: { f: [8, 16], a: 4 … } – {} when it holds as it is
+  function fehltIhm(typ, o) {
+    try {
+      const P = haerte().GBLASTHILF.plan(typ, Object.assign({}, o, { moebel: [] }));
+      return (P && P.patch && P.patch.stark) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  // the verdict for a building: { stufe 0 holds | 1 just about | 2 does not, cm, mehr, cmSoll, boe, boeSoll, ort }, null without natur-last
+  function wetter(typ, o) {
+    const w = haerte(),
+      e = w && bau(typ, voll(typ, o));
+    if (!e) return null;
+    try {
+      const R = w.GBLAST.von(e.B),
+        r = R.reserve,
+        h = R.last.hoch * 100,
+        kmh = v => Math.floor(v / 5) * 5;
+      return {
+        stufe: R.stufe,
+        cm: r.schnee == null ? null : Math.round(Math.min(2, r.schnee) * h),
+        mehr: r.schnee > 2,
+        cmSoll: Math.round(h),
+        boe: r.boe == null ? null : kmh(r.boe),
+        boeSoll: kmh(R.last.boe),
+        ort: w.GBLAST.ORT.name,
+      };
+    } catch (e2) {
+      return null;
+    }
+  }
+  const STUECK = ' ein zwei drei vier fünf sechs sieben acht neun zehn elf zwölf'.split(' ');
+  // the rung of the timbers in words: „Stärkere Sparren, ein Firstbalken und vier Windanker“
+  function tragWort(a, b) {
+    const s = b.stark || {},
+      v = a.stark || {},
+      neu = k => s[k] && !gleich(s[k], v[k]),
+      L = [
+        b.qBalken && !a.qBalken && 'stärkere Sparren',
+        neu('f') && 'ein Firstbalken',
+        neu('p') && 'dickere Balken auf den Pfosten',
+        neu('m') && 'ein Pfosten mehr',
+        neu('q') && 'Streben quer',
+        (neu('b') || neu('j')) && 'dickere Hölzer unter dem Boden',
+        neu('z') && 'ein starker Sturz über der Tür',
+        neu('a') && s.a > (v.a || 0) && `${STUECK[s.a] || s.a} Windanker`,
+      ].filter(Boolean);
+    if (!L.length || (L.length === 1 && L[0] === 'stärkere Sparren')) return 'Stärkere Sparren und Stürze';
+    const t = reihe(L);
+    return t.charAt(0).toUpperCase() + t.slice(1);
   }
   // ---------------------------------------------------------------- the ladder ----------------------------------------------------------------
   // g: the level a rung belongs to (1 Solide, 2 Hochwertig, 3 Besonders); o(T, o): what it sets on the options so far, or null; was: what one buys;
@@ -93,7 +166,7 @@ export const GBBUDGET = (() => {
     {
       id: 'sparren',
       g: 1,
-      was: 'Stärkere Sparren und Stürze',
+      was: tragWort,
       sonst: 'das Dach biegt sich auch unter schweren Ziegeln nicht',
       o: () => ({ qBalken: 'stark' }),
     },
@@ -338,39 +411,65 @@ export const GBBUDGET = (() => {
       o0 = Object.assign({}, o, gr);
     delete o0.budget;
     delete o0.moebel;
-    const key = typ + '|' + [...fest].sort() + '|' + (opt.ohne || []) + '|' + JSON.stringify(o0);
-    const da = L_CACHE.get(key);
-    if (da) return da;
     const nur = p => Object.fromEntries(Object.entries(p).filter(([k]) => !fest.has(k) && !(T.fest || []).includes(k)));
     // what is fixed keeps its value; the rest starts at the bottom
     let cur = voll(typ, o0, nur(grund(T, voll(typ, o0))));
+    // (whatever level it stands on now, the ladder is the same one)
+    const H = !!haerte() && !fest.has('stark'),
+      key = [typ, [...fest].sort(), opt.ohne || [], H, JSON.stringify(cur)].join('|'),
+      da = L_CACHE.get(key);
+    if (da) return da;
     // it must stand here, however simple: a high or light one gets the better footing at once, a wide one the stronger rafters
     for (const p of [{ fund: 'punkt' }, { fund: 'schraub' }])
       if ((sturm(typ, cur) || { kmh: 999 }).kmh < 100) cur = voll(typ, cur, nur(p));
     if ((schnee(typ, cur) || { fach: 9 }).fach < 1.2) cur = voll(typ, cur, nur({ qBalken: 'stark' }));
+    const ohne = new Set(opt.ohne || []),
+      mit = (q, ...S) => voll(typ, q, { stark: Object.assign({}, ...S) }),
+      // its footing holds it down by itself: strips, screws, a slab
+      sitzt = q => T.kind === 'haus' && q.fund !== 'platten' && q.fund !== 'punkt';
+    let trag = null; // the timbers for all that may come later, and the anchors on single blocks
+    if (H) {
+      // the storm: even the simplest one stands (anchors, braces across)
+      const w = fehltIhm(typ, cur);
+      cur = mit(cur, cur.stark, w.a && { a: w.a }, w.q && { q: w.q });
+      // where the rungs lead, without building them: at the end of „Solide“, and at the very end – one frames a house only once
+      const ziel = g =>
+          SPROSSEN.reduce((q, s) => {
+            const p = s.g > g || ohne.has(s.id) ? null : s.o(T, q);
+            return p ? voll(typ, q, nur(p)) : q;
+          }, cur),
+        z3 = ziel(3),
+        q3 = sitzt(z3) ? mit(z3, ohneAnker(z3.stark)) : z3,
+        s3 = Object.assign({}, q3.stark, fehltIhm(typ, q3)),
+        q1 = mit(ziel(1), cur.stark, ohneAnker(s3)),
+        s1 = Object.assign({}, q1.stark, fehltIhm(typ, q1));
+      if (!sitzt(z3)) s1.a = s3.a = Math.max(s1.a || 0, s3.a || 0);
+      trag = { s1, s3 };
+    }
     let E = bau(typ, cur);
     if (!E) return null;
     const S = [
-        {
-          id: 'grund',
-          g: 0,
-          was: 'Das Haus, wie es sein muss',
-          nutzen: 'steht, ist dicht und tut, was es soll',
-          o: cur,
-          eur: E.eur,
-          plus: 0,
-          E,
-        },
-      ],
-      ohne = new Set(opt.ohne || []);
+      {
+        id: 'grund',
+        g: 0,
+        was: 'Das Haus, wie es sein muss',
+        nutzen: 'steht, ist dicht und tut, was es soll',
+        o: cur,
+        eur: E.eur,
+        plus: 0,
+        E,
+      },
+    ];
     for (const s of SPROSSEN) {
       if (ohne.has(s.id)) continue;
       const p0 = s.o(T, cur);
       if (!p0) continue;
       const p = nur(p0);
+      if (trag && s.id === 'sparren') p.stark = trag.s1;
       if (!Object.keys(p).length) continue;
+      if (trag && cur.stark && !sitzt(cur) && sitzt(voll(typ, cur, p))) p.stark = trag.s3; // (bolts in the concrete, no anchors)
       const neu = voll(typ, cur, p);
-      if (Object.keys(p).every(k => (neu[k] ?? null) === (cur[k] ?? null))) continue;
+      if (Object.keys(p).every(k => gleich(neu[k], cur[k]))) continue;
       const N = bau(typ, neu);
       // (a type that builds itself may not know an option: nothing changes in what is built, nothing is sold)
       if (
@@ -385,7 +484,7 @@ export const GBBUDGET = (() => {
         id: s.id,
         g: s.g,
         was,
-        nutzen: s.nutzen || '',
+        nutzen: s.nutzen || (s.id === 'sparren' && trag && haeltAus(typ, neu)) || '',
         sonst: s.sonst,
         o: neu,
         eur: Math.max(N.eur, E.eur),
@@ -402,7 +501,14 @@ export const GBBUDGET = (() => {
     L_CACHE.set(key, L);
     return L;
   }
-  // why a rung is worth it, from what the building gains: years first, then snow
+  // what the timbers are for, when the sum says that they do it
+  function haeltAus(typ, o) {
+    const w = wetter(typ, o);
+    return w && w.stufe < 2
+      ? `hält ${w.cm == null ? '' : `${w.cmSoll} cm Schnee und `}Böen von ${w.boeSoll} km/h, wie sie in ${w.ort} vorkommen können`
+      : '';
+  }
+  // why a rung is worth it, from what the building gains: years first, then what the rafters bear
   function nutzenVon(typ, a, b) {
     const A = jahre(typ, a.o),
       B = jahre(typ, b.o),
@@ -416,7 +522,8 @@ export const GBBUDGET = (() => {
     if (N[0][1] >= 3) return `hält etwa ${N[0][1]} Jahre länger`;
     const s0 = schnee(typ, a.o),
       s1 = schnee(typ, b.o);
-    if (s1 && s0 && s1.fach > s0.fach * 1.15) return `trägt ${de(s1.traegt / s0.traegt, 1)}-mal so viel Schnee`;
+    if (s1 && s0 && s1.fach > s0.fach * 1.15)
+      return `Sparren und Stürze tragen ${de(s1.traegt / s0.traegt, 1)}-mal so viel`;
     return b.sonst || 'die bessere Ausführung';
   }
   // the levels: each ends on the last rung that belongs to it; one that adds nothing is left out (a pergola has two)
@@ -452,7 +559,7 @@ export const GBBUDGET = (() => {
   // what the ladder set in the finished options (null: „as ever“) – the plan remembers it (o.budget.v)
   const werte = (T, o, fest) => {
     const v = {};
-    for (const k of KEYS) if (!(T.fest || []).includes(k) && !fest.has(k)) v[k] = o[k] ?? null;
+    for (const k of keys()) if (!(T.fest || []).includes(k) && !fest.has(k)) v[k] = o[k] ?? null;
     return v;
   };
   function fuer(typ, o, eur, opt = {}) {
@@ -512,12 +619,13 @@ export const GBBUDGET = (() => {
       L = new Set((b && b.fest) || []),
       ist = voll(typ, o || {});
     if (b && b.v) {
-      const soll = voll(typ, o, b.v);
+      const soll = voll(typ, o, b.v),
+        K = keys();
       // (what does not fit any more – plain tiles under a roof of sheet metal – was not chosen by hand)
       for (const k of Object.keys(b.v))
-        if (KEYS.includes(k) && (ist[k] ?? null) !== (soll[k] ?? null) && !(D.PASST[k] && !D.PASST[k](T, ist)))
-          L.add(k);
-    } else for (const k of KEYS) if (o && k in o && (ist[k] ?? null) !== (T.def[k] ?? null)) L.add(k);
+        if (K.includes(k) && !gleich(ist[k], soll[k]) && !(D.PASST[k] && !D.PASST[k](T, ist))) L.add(k);
+      if (K.includes('stark') && ist.stark && !('stark' in b.v)) L.add('stark');
+    } else for (const k of keys()) if (o && k in o && !gleich(ist[k], T.def[k])) L.add(k);
     if (o && o.oeff) {
       // windows and doors set one by one (gbau/gb_oeffnung_rein.js): theirs is the last word
       L.add('fenster');
@@ -538,6 +646,7 @@ export const GBBUDGET = (() => {
     if (k === 'gr') return `${de(q.w)} × ${de(q.d)} m`;
     if (k === 'tuer' && o && o.oeff) return 'selbst gesetzt';
     if (k === 'fenster' && o && o.oeff) return 'selbst gesetzt';
+    if (k === 'stark') return q.stark ? 'selbst gewählt' : 'nein';
     if (N) return GBKAT.nameOf(N, q[k]).split(' (')[0];
     if (k === 'ueb') return Math.round(q.ueb * 100) + ' cm';
     if (k === 'veranda') return q.veranda > 0 ? de(q.veranda) + ' m tief' : 'keine';
@@ -620,8 +729,8 @@ export const GBBUDGET = (() => {
   }
   // ---- storm: at what gust the house would begin to lift on its windward side – the wind on its long wall and the pull on its roof against its
   // weight and what holds it in the ground, with a margin of one and a half
-  // kN each (assumed): a ground anchor screwed in 60 cm; a block of concrete by its weight; a ground screw; a post's footing 30 × 30 cm, 80 cm deep
-  const HALT = { erd: 2, punkt: 0.9, schraub: 2.6, pfosten: 1.9 };
+  // kN each (assumed): a ground anchor screwed in 80 cm (as in gb_last.js); a block of concrete by its weight; a ground screw; a post's footing 30 × 30 cm, 80 cm deep
+  const HALT = { erd: 2.5, punkt: 0.9, schraub: 2.6, pfosten: 1.9 };
   function sturm(typ, o) {
     const T = GBKAT.typ(typ),
       e = bau(typ, voll(typ, o));
@@ -724,6 +833,8 @@ export const GBBUDGET = (() => {
       if (q.deck === 'gruen') out.push('jeden Frühling das Dach jäten');
     }
     if (GBKAT.typ(typ).kind === 'haus' && q.fund === 'platten') out.push('zweimal das Haus neu ausrichten');
+    const w = wetter(typ, o);
+    if (w && w.cm != null && w.cm < w.cmSoll) out.push(`ab ${Math.floor(w.cm / 5) * 5} cm Schnee das Dach abkehren`);
     if (q.regen) out.push('jeden Herbst die Rinne leeren');
     if (q.qLaden) out.push('jeden Mai neue Blumen pflanzen');
     return out;
@@ -766,7 +877,9 @@ export const GBBUDGET = (() => {
           ? 'fund'
           : /^(Dämmung|Innenverkleidung)/.test(r.bez) || r.kat === 'Sauna'
             ? 'warm'
-            : r.kat === 'Regen' || r.bez.startsWith('Abdeckblech') || (r.kat === 'Dach' && r.bez !== 'Sparren')
+            : r.kat === 'Regen' ||
+                r.bez.startsWith('Abdeckblech') ||
+                (r.kat === 'Dach' && !/^(Sparren|Firstpf)/.test(r.bez))
               ? 'dach'
               : r.kat === 'Türen und Fenster' || r.kat === 'Glas'
                 ? 'auf'
@@ -794,6 +907,7 @@ export const GBBUDGET = (() => {
       quelle: quelle(typ, e.o),
       schnee: schnee(typ, e.o),
       sturm: sturm(typ, e.o),
+      wetter: wetter(typ, e.o),
       pflege: pflege(typ, e.o),
     };
   }
@@ -938,6 +1052,7 @@ export const GBBUDGET = (() => {
     jahre,
     schnee,
     sturm,
+    wetter,
     pflege,
     garten,
     verteile,

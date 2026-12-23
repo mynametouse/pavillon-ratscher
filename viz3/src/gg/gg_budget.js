@@ -147,7 +147,11 @@ export const GGBUDGET = (() => {
     const L = St.map(s => R.wie(it.typ, s.o)),
       z = (name, f, titel) =>
         `<tr${titel ? ` title="${esc(titel)}"` : ''}><th>${name}</th>${L.map((w, i) => `<td${St[i].id === jetzt ? ' class="on"' : ''}>${f(w)}</td>`).join('')}</tr>`,
-      Q = [...new Set(L.flatMap(w => Object.values(w.quelle)).filter(Boolean))];
+      Q = [...new Set(L.flatMap(w => Object.values(w.quelle)).filter(Boolean))],
+      wt = L[0].wetter,
+      // (less than the place asks for: marked)
+      zahl = (v, soll, mehr) =>
+        v == null ? '–' : `<span${v < soll ? ' class="nein"' : ''}>${mehr ? 'über ' : ''}${v}</span>`;
     return (
       balken(it.typ, it.o) +
       `<table class="gg-budget-tab"><tr><th></th>${St.map(s => `<td${s.id === jetzt ? ' class="on"' : ''}><i>${s.name === 'Hochwertig' ? 'Hochw.' : s.name === 'Besonders' ? 'Besond.' : s.name}</i></td>`).join('')}</tr>` +
@@ -161,25 +165,28 @@ export const GGBUDGET = (() => {
       z('Dach, Jahre', w => w.jahre.dach || '–', 'Bis es neu gedeckt werden muss') +
       z('Wände, Jahre', w => w.jahre.wand, 'Bis die Schalung neu muss') +
       z('Fundament, J.', w => w.jahre.fund, 'Bis es nachgerichtet werden muss') +
-      (L[0].schnee
+      // (both from „Schnee und Sturm“, GBBUDGET.wetter – where that is not built in, nothing is said about them)
+      (wt && wt.cm != null
         ? z(
             'Schnee, cm',
-            w => (w.schnee.cm >= 90 ? 'über 90' : w.schnee.cm),
-            'So hoch darf alter, nasser Schnee auf dem Dach liegen – überschlägig. In Ratscher rechnet man mit knapp 30 cm.'
+            ({ wetter: w }) => zahl(w && w.cm, w && w.cmSoll, w && w.mehr),
+            `So hoch darf gesetzter Schnee auf dem Dach liegen, überschlägig und mit Sicherheit. In ${wt.ort} rechnet man mit ${wt.cmSoll} cm.`
           )
         : '') +
-      z(
-        'Sturm, km/h',
-        w => w.sturm.kmh,
-        'Bis zu dieser Böe hebt es nicht ab – überschlägig, mit Sicherheit. Rechnen muss man hier mit 100.'
-      ) +
+      (wt && wt.boe != null
+        ? z(
+            'Sturm, km/h',
+            ({ wetter: w }) => zahl(w && w.boe, w && w.boeSoll),
+            `Böen, die der Bau aushält, überschlägig und mit Sicherheit. In ${wt.ort} rechnet man mit ${wt.boeSoll} km/h.`
+          )
+        : '') +
       z(
         'Pflege im Jahr',
         w => `${w.pflege.eur} €<br>${de(w.pflege.std, w.pflege.std % 1 ? 1 : 0)} Std.`,
         'Streichen, Rinne, Rücklage für Dach und Wände'
       ) +
       '</table>' +
-      `<details class="gg-budget-q"><summary>Preise: Stand ${esc(R.STAND)} – woher die Zahlen kommen</summary><p>Preise: grobe Richtwerte für Material mit Steuer. Vor dem Kauf Angebote holen. Stunden geschätzt. Jahre: ${esc(Q.join('; '))}. Schnee und Sturm überschlägig gerechnet – das ersetzt keinen Statiker.</p></details>`
+      `<details class="gg-budget-q"><summary>Preise: Stand ${esc(R.STAND)} – woher die Zahlen kommen</summary><p>Preise: grobe Richtwerte für Material mit Steuer. Vor dem Kauf Angebote holen. Stunden geschätzt. Jahre: ${esc(Q.join('; '))}. ${wt ? 'Schnee und Sturm überschlägig gerechnet, das ersetzt keinen Statiker.' : 'Für Schnee und Sturm braucht es bei großen Bauten einen Statiker.'}</p></details>`
     );
   }
   function html(id) {
@@ -201,7 +208,7 @@ export const GGBUDGET = (() => {
       h += `<p class="gg-note warn"><span>So, wie es jetzt dasteht, kostet es ${eur(W.eur)} – ${eur(W.eur - b.e)} mehr als das Budget.</span></p><div class="gg-akt"><button type="button" class="gg-btn sm" data-bg="passe">Einfacher bauen</button><button type="button" class="gg-btn sm" data-bg="folge">Budget erhöhen</button></div>`;
     if (fest.size)
       h += `<div class="gg-budget-f"><span>Von dir gewählt, bleibt so:</span>${[...fest].map(k => `<button type="button" data-bg="loese" data-k="${k}" title="Lösen – dann wählt wieder das Budget">${SCHLOSS}${esc(R.NAME[k] || k)}: ${esc(R.wertText(it.typ, it.o, k))}</button>`).join('')}</div>`;
-    h += `<details class="gg-falt gg-budget-d" data-falt="eig:budget-was"${offen ? ' open' : ''}><summary><span class="gg-falt-n">Was du dafür bekommst</span><span class="gg-falt-w">${W.jahre.dach ? `Dach ${W.jahre.dach} Jahre` : `Sturm bis ${W.sturm.kmh}`}</span></summary>${tabelle(it, St, jetzt)}</details></div>`;
+    h += `<details class="gg-falt gg-budget-d" data-falt="eig:budget-was"${offen ? ' open' : ''}><summary><span class="gg-falt-n">Was du dafür bekommst</span><span class="gg-falt-w">${W.jahre.dach ? `Dach ${W.jahre.dach} Jahre` : `Holz ${W.jahre.wand} Jahre`}</span></summary>${tabelle(it, St, jetzt)}</details></div>`;
     return h;
   }
   // the slider in the hand: the building and the words follow, the panel's elements stay

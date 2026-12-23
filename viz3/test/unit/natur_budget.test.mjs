@@ -136,6 +136,52 @@ test('every level stands: a covering its pitch can bear, snow and storm of Ratsc
   }
 });
 
+// „Schnee und Sturm“ (natur-last) is another branch: where it is built in, it decides about snow and storm, and what the money buys has to pass it
+const LAST = await Promise.all([import('../../src/gbau/gb_last.js'), import('../../src/gbau/gb_last_hilf.js')]).catch(
+  () => null
+);
+test('with „Schnee und Sturm“ in the planner: the simplest stands in the storm, from „Solide“ on everything holds', t => {
+  if (!LAST) {
+    // … and without it nothing is said about centimetres and km/h
+    assert.equal(G.wie('laube', {}).wetter, null);
+    for (const s of G.stufen('laube', {})) assert.doesNotMatch(G.satz('laube', s.o), /Schnee/);
+    return t.diagnostic('gb_last.js is not in this branch');
+  }
+  const vorher = globalThis.window;
+  globalThis.window = { GBLAST: LAST[0].GBLAST, GBLASTHILF: LAST[1].GBLASTHILF };
+  try {
+    for (const T of TYPEN) {
+      const L = G.leiter(T.id, {}).sprossen;
+      for (let i = 1; i < L.length; i++) assert.ok(L[i].eur >= L[i - 1].eur, `${T.id}: ${L[i].id}`);
+      for (const s of G.stufen(T.id, {})) {
+        const w = G.wetter(T.id, s.o),
+          nm = `${T.id} ${s.id}: ${JSON.stringify(w)}`;
+        assert.ok(w.boe == null || w.boe >= w.boeSoll, nm);
+        if (s.g) assert.ok(w.stufe < 2 && (w.cm == null || w.cm >= w.cmSoll), nm);
+        else if (w.cm != null && w.cm < w.cmSoll) assert.match(G.satz(T.id, s.o), /ab \d+ cm Schnee das Dach abkehren/);
+        assert.equal(Math.abs(preis(T.id, s.o) - s.eur) <= 40, true, `${T.id} ${s.id}: the list and the ladder`);
+      }
+    }
+    // what the budget made stronger is not taken for a choice by hand; what one strengthened oneself stays in every level
+    const F = G.fuer('laube', {}, G.stufen('laube', {})[1].eur),
+      { w, d, ...v } = F.vals,
+      o = GBKAT.opts('laube', Object.assign({}, F.vals, { budget: { e: F.eur, v } }));
+    assert.ok(w && d && o.stark && o.budget.v.stark, 'kept in the plan');
+    assert.deepEqual([...G.vonHand('laube', o)], []);
+    const z = Object.assign({}, o, { stark: { a: 12 } });
+    assert.deepEqual([...G.vonHand('laube', z)], ['stark']);
+    for (const s of G.stufen('laube', z, { fest: G.vonHand('laube', z) })) assert.equal(s.o.stark.a, 12);
+    // from whatever level one looks, the ladder is the same
+    assert.deepEqual(
+      G.stufen('laube', o).map(s => s.eur),
+      G.stufen('laube', {}).map(s => s.eur)
+    );
+  } finally {
+    if (vorher === undefined) delete globalThis.window;
+    else globalThis.window = vorher;
+  }
+});
+
 test('what was chosen by hand stays: a door, a roof – and is given back when its lock opens', () => {
   assert.deepEqual([...G.vonHand('laube', {})], []);
   assert.deepEqual(

@@ -14,7 +14,7 @@ export const GBBDAT = (() => {
       { id: 'laerche', name: 'Lärche, gehobelt' },
     ],
     qBalken: [{ id: 'stark', name: 'Sparren 8 × 16 cm, Pfosten 12 × 12 cm' }],
-    qAnker: [{ id: 'erd', name: 'Erdanker an den Ecken' }],
+    qAnker: [{ id: 'erd', name: 'Windanker an den Ecken' }],
     qSockel: [{ id: 'stein', name: 'Sockel aus Feldsteinen' }],
     qDeck: [{ id: 'biber', name: 'Biberschwanz, doppelt gedeckt' }],
     qBlech: [{ id: 'zink', name: 'Abdeckbleche über Fenstern und Tür' }],
@@ -63,7 +63,11 @@ export const GBBDAT = (() => {
       const v = {};
       for (const k of Object.keys(b.v).slice(0, 40)) {
         const w = b.v[k];
-        if (
+        if (k === 'stark' && w && typeof w === 'object') {
+          // the strengthening against snow and storm (gbau/gb_last_bau.js cleans it where it is used): numbers, or two in a row
+          const e = Object.entries(w).filter(([q, x]) => /^[a-z]$/.test(q) && [x].flat().every(Number.isFinite));
+          v.stark = Object.fromEntries(e.map(([q, x]) => [q, Array.isArray(x) ? x.slice(0, 2) : x]));
+        } else if (
           name(k) &&
           (w === null || typeof w === 'boolean' || Number.isFinite(w) || (typeof w === 'string' && w.length <= 24))
         )
@@ -134,7 +138,7 @@ export const GBBDAT = (() => {
     ['Natursteinsockel', 72, false, 2.6],
     ['Streifenfundament (Beton', 62, false, 1.5],
     ['Blockstufe aus Naturstein', 58, false, 1],
-    ['Erdanker 60 cm', 12, false, 0.4],
+    ['Windanker', 28, false, 0.4], // (as in gb_last_bau.js)
     ['Bank aus Resten', 0, true, 1.5],
     ['Biberschwanzziegel, doppelt gedeckt', 52, false, 0.35],
     ['Firstziegel in Mörtel', 17, false, 0.3],
@@ -225,23 +229,28 @@ export const GBBDAT = (() => {
     }),
     giessen: c => ({
       titel: 'Streifen bewehren und betonieren',
-      was: `Vier Stäbe Baustahl je Streifen auf Abstandhalter legen. Dann ${zahl(c.m3)} m³ Beton in einem Zug einfüllen, mit einer Latte stochern und oben abziehen. So viel fertig gemischt liefern lassen.`,
+      was: `Vier Stäbe Baustahl je Streifen auf Abstandhalter legen. Dann ${zahl(c.m3)} m³ Beton in einem Zug einfüllen, mit einer Latte stochern und oben abziehen. So viel fertig gemischt liefern lassen. In den frischen Beton alle 1,5 m eine Gewindestange stellen: Daran wird der Boden festgeschraubt.`,
       achten: 'Alle Streifen haben oben dieselbe Höhe, gemessen mit Schlauchwaage oder Laser.',
       fehler: 'An zwei Tagen gießen. An der Naht reißt der Streifen später.',
       sicher: 'Frischer Beton ätzt. Gummistiefel und Handschuhe tragen.',
       werkzeug: ['Schaufel', 'Abziehlatte', 'Bolzenschneider', 'Schlauchwaage'],
-      material: [`${zahl(c.m3)} m³ Beton C20/25`, `${Math.ceil(c.l * 4.2)} m Baustahl 10 mm`, 'Folie zum Abdecken'],
+      material: [
+        `${zahl(c.m3)} m³ Beton C20/25`,
+        `${Math.ceil(c.l * 4.2)} m Baustahl 10 mm`,
+        `${Math.max(4, Math.ceil(c.l / 1.5))} Gewindestangen M12`,
+        'Folie zum Abdecken',
+      ],
     }),
   };
   // What is built of this file, step by step (gbau/gb_werk.js rest): bt – the names of the parts, worte – what is said to a beginner
   const SCHRITTE = [
     {
-      id: 'erdanker',
+      id: 'windanker',
       ph: 2,
-      bt: ['Erdanker'],
+      bt: ['Windanker', 'Ankerband'],
       worte: {
-        titel: 'Vier Erdanker gegen den Sturm',
-        was: 'Neben jeder Ecke einen Anker 60 cm tief in die Erde drehen und mit einem Stahlband an den äußeren Bodenbalken schrauben. Auf Platten steht das Haus sonst nur durch sein Gewicht.',
+        titel: 'Vier Windanker gegen den Sturm',
+        was: 'Neben jeder Ecke eine Erdschraube von 80 cm ganz in die Erde drehen und mit einem Stahlband an den äußeren Bodenbalken schrauben. Auf Platten steht das Haus sonst nur durch sein Gewicht.',
         achten: 'Das Band ist straff, bevor die Wände stehen.',
         fehler: 'Den Anker in den Kies der Platten drehen. Halt gibt nur gewachsener Boden daneben.',
         werkzeug: ['Eisenstange zum Drehen', 'Akkuschrauber', 'Wasserwaage'],

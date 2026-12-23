@@ -8,7 +8,7 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 
 - **Abschnitt „Budget“** in den Eigenschaften jedes geplanten Hauses und offenen Baus (nach „Stil“, vor den Maßen): vier Stufen mit Preis (Einfach · Solide ·
   Hochwertig · Besonders), ein Regler, eine freie Zahl. Beim Ziehen baut sich das Haus im Garten mit; Loslassen ist ein Schritt von „Rückgängig“.
-- **Ein Satz je Stand:** was es kostet, wie lange es hält, was in zehn Jahren daran zu tun ist („Kostet 1.910 € Material und hält etwa 20 Jahre, dann braucht es ein
+- **Ein Satz je Stand:** was es kostet, wie lange es hält, was in zehn Jahren daran zu tun ist („Kostet 1.980 € Material und hält etwa 20 Jahre, dann braucht es ein
   neues Dach; in zehn Jahren musst du einmal streichen, zweimal die Dachpappe nachkleben und zweimal das Haus neu ausrichten.“). Beim Zeigen auf eine Stufe steht der
   Satz dieser Stufe da.
 - **Freie Summe:** das Modell klettert eine Leiter und lässt keine Sprosse aus – erst was trägt und trocken hält (Punktfundament, stärkere Sparren, Dach, Überstand,
@@ -16,15 +16,31 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
   Fenster, Glastür, Sprossen, Laterne), dann das Schöne (Stülpschalung, Schmiedebeschläge, Klappläden mit Blumenkästen, Schnitzwerk, Eichenboden, Veranda, Wetterhahn,
   Kupfer). Der Knopf „+ 240 € …“ sagt, was als Nächstes käme, und nimmt es dazu. Mehr Geld nimmt nie etwas weg. Reicht es nicht, wird das Haus kleiner – nie das Dach schlechter.
 - **Man sieht es am Haus:** Einfach – sägeraue Bretter, verschieden breit, unten ungleich lang, rohe Leisten statt weißer Kanten, Dachpappe in Bahnen mit Teernaht
-  und Nägeln unter Dachlatten, Gehwegplatten und Erdanker, eine Bank aus Resten. Solide – gehobelte Bretter, weiße Kanten, Schindeln mit eigener Dicke oder
+  und Nägeln unter Dachlatten, Gehwegplatten und Windanker, eine Bank aus Resten. Solide – gehobelte Bretter, weiße Kanten, Schindeln mit eigener Dicke oder
   Wellblech in echten Wellen, Zinkrinne. Oben – Sockel aus Feldsteinen auf Betonstreifen mit Kies ringsum, Ziegel mit runden
   Schwänzen, jeder in seinem Rot, Firstziegel in Mörtel, Bretter einzeln überlappt mit Schattenfuge, Gesims über Fenstern und Türen, Kupfer, Eichenfass, Hahn.
 - **Von Hand Gewähltes bleibt** und steht mit Schloss darunter; ein Klick löst es.
-- **„Was du dafür bekommst“** (aufklappen): wohin das Geld geht (ein Balken), die vier Stufen nebeneinander (Material, Stunden, mit Firma, Jahre je Bauteil, Schnee,
-  Sturm, Pflege), woher die Zahlen kommen, Stand der Preise.
+- **„Was du dafür bekommst“** (aufklappen): wohin das Geld geht (ein Balken), die vier Stufen nebeneinander (Material, Stunden, mit Firma, Jahre je Bauteil, Pflege, mit
+  `natur-last` auch Schnee und Sturm), woher die Zahlen kommen, Stand der Preise.
 - **„Dein Geld“** in „Plan & Listen“: eine Summe für den ganzen Garten – wie weit sie in der Reihenfolge des Bauens reicht, und „Geld verteilen“: Sprosse für Sprosse
   über alle Bauten, keiner bekommt Kupfer, solange ein anderer auf Platten steht.
 - **Neues Fundament „Streifenfundament“** im Katalog, auch einzeln wählbar, mit Bauschritten, Hinweis des Beraters und Preis je Meter.
+
+## Schnee und Sturm: eine Rechnung im ganzen Planer
+
+Ob ein Bau den Schnee und den Sturm von Ratscher aushält, sagt allein „Schnee und Sturm“ (`feat/natur-last`, `gb_last.js`). Dieser Zweig fragt es zur Laufzeit
+(`window.GBLAST`, `window.GBLASTHILF`) und importiert nichts davon: Beide Zweige laufen auch allein, zusammen brauchen sie keine Handarbeit.
+
+- **Zusammen:** Einfach bekommt so viele Windanker und Querstreben, dass der Sturm es nicht umwirft; trägt sein Dach den Schnee nicht, steht es im Satz („ab 25 cm Schnee
+  das Dach abkehren“) und in der Tabelle. Ab Solide hält jeder Bau alles: Die Sprosse der Sparren kauft gleich das Tragwerk für das schwerste Dach, das später kommen kann
+  (Firstbalken, dickere Hölzer unter dem Boden …), gesucht von `GBLASTHILF.plan`. Auf dem Streifenfundament fallen die Anker weg, dort halten Gewindestangen im Beton.
+  Gerechnet für alle 17 Bauten mit Stufen in Kataloggröße: Laube Einfach 25 cm und 105 km/h, Solide über 97 cm und 125 km/h, Hochwertig über 97 cm und 170 km/h. Gefordert sind
+  49 cm und 100 km/h.
+- **Allein:** kein Wort über Zentimeter und km/h. Die einfachen Formeln in `gb_budget.js` (`schnee`, `sturm`) wählen nur Fundament und Sparren; sie sehen den Schub des Dachs auf
+  die Wände und das Wegrutschen nicht und waren deshalb als Zahl für Menschen zu freundlich.
+- **Verstärken-Knopf von `natur-last`:** gilt als von Hand gewählt und bleibt in jeder Stufe, mit Schloss.
+- Das Streifenfundament kennt `gb_last.js` nicht; `gb_budget.js` trägt es in `GBLAST.FUND` nach (5 kN je Streifen, vorsichtig).
+- Die Anker heißen, kosten und zählen in beiden Zweigen gleich („Windanker (Erdschraube 80 cm, Stahlband)“, 28 €, Annahme von `natur-last`).
 
 ## Technik
 
@@ -34,7 +50,7 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 | `gbau/gb_budget_bau.js` GBBBAU | baut sie an das Haus von `gb_bau.js` (ein Aufruf `dazu`, dazu `streifen`) – rein |
 | `gbau/gb_budget_fein.js` GBBFEIN | die Oberfläche eines Teils Brett für Brett, Ziegel für Ziegel – rein, Dreiecke als Zahlenfelder |
 | `gbau/gb_budget_3d.js` GBB3D | Materialien (Fotos im gewählten Ton, vier kleine gemalte Bilder 512 px), Beschläge und Sprossen am Türblatt |
-| `gbau/gb_budget.js` GBBUDGET | Leiter, Stufen, freie Summe, Satz, Töpfe, Schnee und Sturm, ganzer Garten – rein |
+| `gbau/gb_budget.js` GBBUDGET | Leiter, Stufen, freie Summe, Satz, Töpfe, Tragwerk mit `natur-last`, ganzer Garten – rein |
 | `gg/gg_budget.js` GGBUDGET | die Tafel, Vorschau beim Ziehen, „Dein Geld“ |
 
 - **Ein Teil bleibt ein Teil.** `p.fein` ändert nur, wie `GB3D.geoOf` ein Teil zeichnet. Liste, Bauplan, Bauphasen, Kollision lesen weiter den Kasten oder das Prisma.
@@ -46,8 +62,8 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 ## Preise und Jahre
 
 Grobe Richtwerte für Material mit Steuer, Stand Dezember 2026, ohne Marken. Quellen stehen bei den Zahlen in `gb_budget_daten.js` (gelesen am 22. und 23.12.2026); was dort
-„Annahme“ heißt, ist unsere Schätzung – vor allem Fassadenholz, Dämmung, Beschläge, Schnitzwerk, die Rhythmen der Pflege. Schnee und Sturm sind überschlägig gerechnet und
-ersetzen keinen Statiker.
+„Annahme“ heißt, ist unsere Schätzung – vor allem Fassadenholz, Dämmung, Beschläge, Schnitzwerk, die Rhythmen der Pflege. Nichts davon ersetzt
+einen Statiker.
 
 ## Kosten beim Zeichnen
 
@@ -58,6 +74,8 @@ Zeile `note meshes and triangles` im Protokoll von `natur_budget_bilder`.
 ## Tests
 
 - `viz3/test/unit/natur_budget.test.mjs` – alte Pläne unverändert, Leiter, Reihenfolge, freie Summe, Statik je Stufe, Satz, Oberflächen bleiben bei ihrem Teil, Bauplan-Gesetze.
+- Der Test „with ‚Schnee und Sturm‘ in the planner“ prüft erst nach dem Zusammenführen mit `feat/natur-last` etwas: Ab Solide hält jeder Bau, Einfach hält den Sturm. Ohne den
+  Zweig prüft er, dass nichts über Schnee behauptet wird. Am Probe-Zusammenschluss (`git merge-tree`, Stand c98dc6f) gelaufen.
 - `viz3/test/natur_budget.py` – die Bedienung mit echter Maus. `viz3/test/natur_budget_bilder.py` – dieselben Häuser in allen Stufen nebeneinander und von nah
   (`?gg&lage=echt&modus=garten`), für das Auge.
 - Geänderte Erwartungen: ein Glashaus hat eine Sprosse weniger, weil Sockel und Streifenfundament zusammen gekauft werden; ein Schraubfundament darf die Stunden senken.

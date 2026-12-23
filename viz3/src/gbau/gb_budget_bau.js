@@ -152,14 +152,17 @@ export const GBBBAU = (() => {
     K.fl('Fundament', 'Streifenfundament (Beton, 80 cm tief)', r2(l), 'm');
   }
   // ---------------------------------------------------------------- anchors ----------------------------------------------------------------
-  // a house on loose slabs is held by four straps of steel, from its outer joists down to screws in the ground
+  // A house on loose slabs or single blocks is held by four straps of steel, from its outer joists down to screws in the ground. Named and priced like
+  // those of „Schnee und Sturm“ (gbau/gb_last_bau.js), whose sums count them; where that has set its own at the corners, these are not needed
   function anker(K, o) {
+    if (o.stark && o.stark.a) return;
     const x = o.w / 2 - CL,
       y = Math.max(0.2, o.d / 2 - 0.54);
     K.phase(2);
     for (const sx of [-1, 1])
       for (const sy of [-1, 1]) {
-        K.teil('Erdanker', (sx > 0 ? 'r' : 'l') + (sy > 0 ? 'v' : 'h'));
+        const k = (sx > 0 ? 'r' : 'l') + (sy > 0 ? 'v' : 'h');
+        K.teil('Ankerband', k);
         K.box(
           'stahl',
           Math.min(sx * x, sx * (x + 0.005)),
@@ -170,9 +173,10 @@ export const GBBBAU = (() => {
           0.215,
           'z'
         );
+        K.teil('Windanker', k);
         K.pipe('stahl', 'z', [sx * (x + 0.022), sy * y, 0.005], 0.05, 0.015, { cap: true });
       }
-    K.fl('Fundament', 'Erdanker 60 cm mit Winkel', 4, 'Stück');
+    K.fl('Fundament', 'Windanker (Erdschraube 80 cm, Stahlband)', 4, 'Stück');
   }
   // ---------------------------------------------------------------- windows and doors ----------------------------------------------------------------
   const fenster = B =>
