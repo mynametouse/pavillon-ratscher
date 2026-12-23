@@ -91,12 +91,22 @@ with lib.browser() as b:
         E("0")   # (garten-gestalt3) the page answers again first: on a slow runner the start held it past the click's 30 s twice
         pg.click('#ggbib [data-regal=flaechen]', timeout=120000)
         raf()
-        time.sleep(1.5)
+        # (natur: the free forms come first on this shelf; in a long shelf only the first group is open – opened all, a card gets its picture
+        # when it comes into view)
+        E("[...document.querySelectorAll('#ggbib h5[data-gruppe]')].map(h => h.dataset.gruppe).forEach(g => GG.falt.setze('bib:flaechen:' + g, true)); GG.neu()")
+        raf(); time.sleep(1.0)
+        for n in ('Gartenteich', 'Runder Teich', 'Langer Teich', 'Teich in freier Form', 'Bachlauf'):
+            E("n => { const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === n); if (c) c.scrollIntoView({ block: 'center' }); }", n)
+            raf()
+            # (a slow runner needs its time to load a picture – up to a minute)
+            for _ in range(60):
+                time.sleep(1.0)
+                if E("n => { const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === n), i = c && c.querySelector('.gg-bild img'); return !!(i && i.naturalWidth); }", n): break
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
         want = ['Gartenteich', 'Runder Teich', 'Langer Teich', 'Teich in freier Form', 'Bachlauf']
         got = [c for c in cards if c[0] in want]
         ck('the shelf „Flächen & Wege“ shows five waters, each with its picture from the model',
-           sorted(c[0] for c in got) == sorted(want) and all(c[1] and c[2] == 400 for c in got), json.dumps(cards, ensure_ascii=False)[:400])
+           sorted(c[0] for c in got) == sorted(want) and all(c[1] and c[2] == 400 for c in got), json.dumps([got, len(cards)], ensure_ascii=False))
         lib.page_shot(pg, OUT, 'a_regal')
         pa = J("['teich', 'teich-rund', 'teich-lang', 'teichfrei', 'wasserlauf', 'kies'].map(id => GGGRIFF.pflockArt({ art: 'bau', id }))")
         ck('a pond in any shape and a brook are staked out as lines, the other ponds as areas', pa == ['flaeche', 'flaeche', 'flaeche', 'linie', 'linie', 'flaeche'], json.dumps(pa))

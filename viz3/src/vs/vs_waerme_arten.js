@@ -3,7 +3,7 @@
 // screens, staves. Sizes from the same options, layers from their own material lists; what the lists do not say is an assumption and stands in `annahme`.
 //   VSWART.von(T, o)     S as VSWHAUS.vonO gives it, and: art (the type), ofen (the stove that is built in, or null), hilft [{ text, S }] what makes it
 //                        warmer – in place of boards of insulation, which none of them can take · sommer: why no stove belongs into it
-//   VSWART.mass(T, o)    { zb floor, traufe, first, halb, form: 'rund' | 'bogen' | 'dach', quer: the ridge runs along x } over the ground: where a stove stands, where its pipe comes out
+//   VSWART.mass(T, o)    { zb floor, traufe, first, halb, form: 'rund' | 'bogen' | 'dach', quer: the ridge runs along x, weich: a roof of cloth } over the ground: where a stove stands, where its pipe comes out
 // A type nobody has told it about: by its box, said so.
 export const VSWART = (() => {
   const RSI = 0.13,
@@ -134,6 +134,8 @@ export const VSWART = (() => {
           g: 0.8,
           cwirk: 10 * Math.PI * Ri * Ri * (o.h + hk * 0.4),
           ofen: eing(o) ? ofen('Kleiner Holzofen', 5, 70) : null,
+          // (Thüringer Feuerungsverordnung § 9 (1) Nr. 3: a roof that is not „hart“ – at the ridge and 80 cm over it)
+          rohr: 'Das Dach ist aus Tuch. Darum endet das Ofenrohr 80 cm über dem Kranz, so verlangt es die Thüringer Feuerungsverordnung (§ 9).',
           annahme: ['Eine Lage Filz, 10 mm', 'Kuppel aus einfachem Acrylglas', 'Luftwechsel 1,5 je Stunde'],
         }
       );
@@ -349,6 +351,7 @@ export const VSWART = (() => {
         first: t + (o.w / 2 - 0.055 - rK) * tan(o.neig || 30) + 0.35,
         halb: o.w / 2,
         form: 'rund',
+        weich: true,
       };
     },
     rundhaus: o => {

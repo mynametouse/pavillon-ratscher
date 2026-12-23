@@ -306,7 +306,8 @@ test('a stove set into a round or arched house finds floor, roof and the mouth o
       rand = VSWORT.geplant(T, o, M.quer ? 0 : o.w / 2 - 0.3, M.quer ? o.d / 2 - 0.3 : 0);
     assert.ok(M.zb > 0.2 && M.traufe > M.zb + 0.8 && M.first > M.traufe, id + JSON.stringify(M));
     assert.ok(Math.abs(mitte.zd - M.first) < 1e-6 && rand.zd < mitte.zd && rand.zd > M.traufe - 1e-6, id);
-    assert.ok(Math.abs(mitte.zk - M.first - 0.4) < 1e-6 && rand.zk === mitte.zk, id);
+    // 40 cm over the ridge, over a roof of cloth 80 cm (Thüringer Feuerungsverordnung § 9 (1))
+    assert.ok(Math.abs(mitte.zk - M.first - (id === 'jurte' ? 0.8 : 0.4)) < 1e-6 && rand.zk === mitte.zk, id);
   }
 });
 
@@ -324,4 +325,29 @@ test('what a bigger budget builds in counts: 6 cm in walls and roof, the floor s
   assert.ok(c < b && b < a * 0.62, [a, b, c].join(' '));
   // boards for the looks keep a little, too
   assert.ok(u(H.vonO(T, Object.assign({}, o, { iw: 'weiss' })), 'wand') < u(S0, 'wand'));
+});
+
+test('a stove in a building gets its air from outside: a pipe of 15 cm in the floor, a step of its own, in the list', () => {
+  for (const id of ['vs-ofen', 'vs-herd', 'vs-badeofen', 'vs-wasserofen', 'vs-ofenbank']) {
+    const drin = GBBAU.build(id, { zb: 0.25, zd: 2.9, zk: 3.9 }),
+      draus = GBBAU.build(id, {}),
+      z = drin.parts.filter(p => p.bt === 'Zuluft');
+    // 150 cm² into the open (Thüringer Feuerungsverordnung § 3 (2)), flush with the boards, down to the air under them
+    assert.ok(z.length >= 6 && Math.PI * 7.5 ** 2 > 150, id);
+    assert.ok(Math.max(...z.map(p => (p.t === 'box' ? p.a[5] : p.c[2] + p.len / 2))) < 0.25 + 0.02, id);
+    assert.ok(
+      z.some(p => p.m === 'zink' && p.c[2] - p.len / 2 < 0.05 && p.r >= 0.075),
+      id
+    );
+    assert.ok(
+      drin.list.some(r => /^Zuluftrohr DN 150/.test(r.bez)),
+      id
+    );
+    const titel = B => GBWERK.planVon(B).schritte.map(q => q.titel);
+    assert.ok(titel(drin).includes('Frische Luft holen'), id);
+    assert.ok(!titel(draus).includes('Frische Luft holen') && !draus.parts.some(p => p.bt === 'Zuluft'), id);
+    // beside the stove, not under it
+    const x = z[0].c[0];
+    assert.ok(x < -drin.o.w / 2 - 0.05, id + ' ' + x);
+  }
 });

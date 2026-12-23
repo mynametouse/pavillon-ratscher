@@ -7,11 +7,15 @@
 import * as THREE from 'three';
 import { GG } from './gg_rahmen.js';
 import { KERN } from '../core/kern.js';
+import { scene } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
+import { BUILD, COL, DOORS } from '../core/geo.js';
+import { cellItems, CG, phOk, toLocal } from '../game/walkable.js';
 import { PLAY } from '../game/play.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBFORM } from '../gbau/gb_form.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { VSKERN } from '../vs/vs_kern.js';
@@ -20,6 +24,7 @@ import { VSPROD } from '../vs/vs_produkte.js';
 import { VSWAERME } from '../vs/vs_waerme.js';
 import { VSWHAUS } from '../vs/vs_waerme_haus.js';
 import { VSWHOLZ } from '../vs/vs_waerme_holz.js';
+import { VSWORT } from '../vs/vs_waerme_ort.js';
 import { GGFEUER } from './gg_feuer.js';
 export const GGWAERME = (() => {
   const { esc } = GG,
@@ -265,6 +270,7 @@ export const GGWAERME = (() => {
     const Ta = -5,
       hh = (-S.cwirk / V.h) * Math.log((0 - Ta) / (18 - Ta));
     h += `<details class="gg-wa-mehr"><summary>Wenn niemand da ist</summary><p>Geht das Feuer bei −5 °C aus, friert es hier drinnen nach etwa <b>${de(hh)} Stunden</b>. Vor der Abfahrt Wasser ablassen: Pumpe, Filter, Boiler, Hähne.</p><p>Ein Akku darf unter 0 °C nicht geladen werden. Eine Kiste mit 5 cm Dämmung hält ihn mit rund ${de(VSWHAUS.frostfrei(1.7, 0.65, -10))} Watt auch bei −10 °C frostfrei. Einfacher: im Winter mit nach Hause nehmen.</p></details>`;
+    if (ofen && S.rohr) h += `<p class="gg-wa-satz">${esc(S.rohr)}</p>`;
     if (ofen && (S.art || ofen.moebel))
       h +=
         '<p class="gg-wa-satz">Vor dem ersten Feuer nimmt der Schornsteinfeger den Ofen ab. In den Raum gehört ein Kohlenmonoxid-Melder, er kostet um 40 €.</p>';
@@ -495,7 +501,7 @@ export const GGWAERME = (() => {
         h +=
           '<p class="gg-wa-satz">In ein Gebäude stellen: Dann bekommt der Ofen Schornstein und Hitzeschutz passend zum Dach.</p>';
       if (o.zk != null)
-        h += `<p class="gg-wa-satz">Schornstein: Mündung ${de(o.zk, 2)} m über dem Boden, ${de(o.zk - o.zd, 2)} m über der Dachhaut.</p>`;
+        h += `<p class="gg-wa-satz">Schornstein: Mündung ${de(o.zk, 2)} m über dem Boden, ${de(o.zk - o.zd, 2)} m über der Dachhaut.</p><p class="gg-wa-satz">Frische Luft kommt durch das Gitter im Boden daneben. 150 cm² ins Freie verlangt die Thüringer Feuerungsverordnung (§ 3), das ist ein Rohr von 15 cm.${k && k.w && k.w.zu ? ' Dieser Ofen lässt sich direkt daran anschließen.' : ''}</p>`;
     }
     if (h0 && h0.it && k.w && k.w.kw && moebelOfen(h0.it))
       h += `<p class="gg-note warn"><span>In der Einrichtung steht schon ein Ofen. Einer reicht: Nimm einen von beiden heraus.</span></p>`;
@@ -631,8 +637,9 @@ export const GGWAERME = (() => {
       ? 'Das Feuer brennt. An einem Januartag wird es hier trotzdem nicht 18 Grad: Es zieht durch die dünnen Wände.'
       : `Das Feuer brennt. An einem kalten Januarmorgen dauert es ${zeit(A)}, bis es warm ist.`;
   }
-  // while one watches how a device is put up in a planned house, the house shows only its floor: one looks into the room as into a doll's house
-  const OFFEN = { id: 0, weg: [] };
+  // while one watches how a device is put up in a building, planned or of today, it shows only its floor and what stands on it: one looks into the
+  // room as into a doll's house
+  const OFFEN = { id: 0, weg: [], dazu: [] };
   // a place in the frame of a planned house: how far inside its walls (negative: outside)
   function drin(q, x, y) {
     const o = GBKAT.opts(q.typ, q.o),
@@ -641,78 +648,179 @@ export const GGWAERME = (() => {
       dy = y - r.cy;
     return Math.min(o.w / 2 - Math.abs(dx * r.c + dy * r.s), o.d / 2 - Math.abs(-dx * r.s + dy * r.c));
   }
-  // the planned house a device of the supply stands in
-  function hausUm(it) {
+  // the room a device of the supply stands in: { id, it | key, zb: its floor over the ground, tief(x, y): metres inside its walls } | null
+  function raumUm(it) {
     const T = it && GBKAT.typ(it.typ);
     if (!T || !T.vs) return null;
-    return (
-      GBAU.state.items.find(q => {
-        const U = GBKAT.typ(q.typ);
-        return U && U.kind === 'haus' && drin(q, it.x, it.y) > 0;
-      }) || null
-    );
+    const S = GPLAN.site(),
+      w = VSWORT.wo(GBAU.state.items, S, it.x, it.y);
+    if (!w) return null;
+    const zb = (VSWORT.dach(GBAU.state.items, S, it.x, it.y) || {}).zb || 0;
+    if (w.it) return { id: w.it.id, it: w.it, zb, tief: (x, y) => drin(w.it, x, y) };
+    // (the bungalow's third rectangle is the open lean-to)
+    const F = S.buildings
+      .filter(b => b.key === w.key)
+      .slice(0, w.key === 'bungalow' ? 2 : 9)
+      .map(b => b.foot);
+    return { id: w.key, key: w.key, F, zb, tief: (x, y) => Math.max(...F.map(f => GBFORM.abstand(f, x, y))) };
   }
+  // for the camera (gg/gg_schau.js hindernis): the building it may look through
+  const hausVon = id => {
+    const R = raumUm(item(id));
+    return R ? R.id : null;
+  };
   // the furniture of a planned house: [{ g, b }], b its box in the world (THREE axes)
   const moebel = hid =>
     (window.GGINNEN ? window.GGINNEN.dinge(hid) : [])
       .filter(t => t.g)
       .map(t => ({ g: t.g, b: new THREE.Box3().setFromObject(t.g) }));
-  // for the show (gg/gg_schau.js): people walk on the floor of that house and round its furniture – (x, y) → height of the floor,
+  // for the show (gg/gg_schau.js): people walk on the floor of that room and round its furniture – (x, y) → height of the floor,
   // 0 in the strip where its walls are, -1 furniture, null outside
   function innenraum(id) {
     const it = item(id),
-      h = hausUm(it);
-    if (!h) return null;
-    const zb = (it.o && it.o.zb) || 0,
-      z0 = GB3D.LIVE.get(h.id) ? GB3D.LIVE.get(h.id).group.position.y : 0,
-      M = moebel(h.id)
-        .map(m => m.b)
-        .filter(b => b.max.y > z0 + zb + 0.15 && b.min.y < z0 + zb + 1);
+      R = raumUm(it),
+      l = GB3D.LIVE.get(id);
+    if (!R) return null;
+    const z0 = l ? l.gz : 0,
+      zf = z0 + R.zb,
+      M = R.it
+        ? moebel(R.id)
+            .map(m => m.b)
+            .filter(b => b.max.y > zf + 0.15 && b.min.y < zf + 1)
+        : [],
+      // today's furniture has colliders: what ends below a wall's height
+      steht = R.it
+        ? (x, y) => M.some(b => x > b.min.x - 0.12 && x < b.max.x + 0.12 && -y > b.min.z - 0.12 && -y < b.max.z + 0.12)
+        : (x, y) =>
+            cellItems(CG, x, y).some(i => {
+              const c = COL[i];
+              if (!phOk(c) || c[5] < zf + 0.15 || c[5] > zf + 1.75 || c[4] > zf + 1) return false;
+              const q = c[9] ? toLocal(c, x, y) : [x, y];
+              return q[0] > c[0] - 0.12 && q[0] < c[1] + 0.12 && q[1] > c[2] - 0.12 && q[1] < c[3] + 0.12;
+            });
     return (x, y) => {
-      const t = drin(h, x, y);
-      if (t < -0.6) return null;
-      if (M.some(b => x > b.min.x - 0.12 && x < b.max.x + 0.12 && -y > b.min.z - 0.12 && -y < b.max.z + 0.12))
-        return -1;
-      return t > 0 ? zb : 0;
+      const t = R.tief(x, y);
+      return t < -0.6 ? null : steht(x, y) ? -1 : t > 0 ? R.zb : 0;
     };
+  }
+  // what is taken away: of a planned house all but its floor and what lies under it …
+  function wegGeplant(R, z0) {
+    const l = GB3D.LIVE.get(R.id),
+      L = [];
+    if (!l) return L;
+    const boden = ['boden', 'beton', 'platte'].map(k => GB3D.mat(k, l.B.o)),
+      tief = c => {
+        if (boden.includes(c.material)) return true;
+        const g = c.geometry;
+        if (g && !g.boundingBox) g.computeBoundingBox();
+        return !!g && l.group.position.y + g.boundingBox.max.y < z0 + R.zb + 0.12;
+      };
+    for (const c of l.group.children) if (!(c.isMesh && tief(c)) && !(c.name || '').startsWith('gginnen:')) L.push(c);
+    // (what hangs on the walls and from the ceiling would float, a door without its wall stands in the way)
+    for (const m of moebel(R.id)) if (m.b.min.y > z0 + 1.2) L.push(m.g);
+    for (const k of l.doors || []) if (DOORS[k] && DOORS[k].group) L.push(DOORS[k].group);
+    return L;
+  }
+  // a mesh of many buildings' parts (merged by its material): the same without the triangles f(lowest, highest, x, y) takes, or null when it takes none
+  function ohneTeil(m, f) {
+    const g = m.geometry,
+      p = g.attributes.position,
+      ix = g.index,
+      n = ix ? ix.count : p.count,
+      v = new THREE.Vector3(),
+      bleibt = [];
+    if (n > 60000) return null;
+    let raus = 0;
+    for (let i = 0; i + 2 < n; i += 3) {
+      let lo = 1e9,
+        hi = -1e9,
+        x = 0,
+        y = 0;
+      const T = [0, 1, 2].map(k => (ix ? ix.getX(i + k) : i + k));
+      for (const k of T) {
+        v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld);
+        lo = Math.min(lo, v.y);
+        hi = Math.max(hi, v.y);
+        x += v.x / 3;
+        y -= v.z / 3;
+      }
+      if (f(lo, hi, x, y)) raus++;
+      else bleibt.push(...T);
+    }
+    if (!raus) return null;
+    const h = new THREE.BufferGeometry();
+    for (const k of Object.keys(g.attributes)) h.setAttribute(k, g.attributes[k]);
+    h.setIndex(bleibt);
+    const c = new THREE.Mesh(h, m.material);
+    c.matrixAutoUpdate = false;
+    c.matrix.copy(m.matrixWorld);
+    Object.assign(c, { castShadow: m.castShadow, receiveShadow: m.receiveShadow, renderOrder: m.renderOrder });
+    c.userData.noMerge = true;
+    return c;
+  }
+  // … of a building of today (many meshes of the garden, garden/*.js) what reaches higher than furniture, and what hangs or lies on something
+  function wegHeute(R, z0) {
+    const X = R.F.flat().map(p => p[0]),
+      Y = R.F.flat().map(p => p[1]),
+      K = [Math.min(...X) - 0.9, Math.max(...X) + 0.9, Math.min(...Y) - 0.9, Math.max(...Y) + 0.9],
+      zf = z0 + R.zb,
+      b = new THREE.Box3(),
+      hoch = (lo, hi) => hi > zf + 1.75 || (lo > zf + 0.36 && lo > z0 + 0.36),
+      L = [],
+      neu = [];
+    scene.traverseVisible(m => {
+      if (!m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || !m.geometry || (m.name || '').startsWith('farb:'))
+        return;
+      if (m.userData.gbau != null || !m.geometry.attributes.position) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      b.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
+      if (b.max.x < K[0] || b.min.x > K[1] || -b.min.z < K[2] || -b.max.z > K[3]) return;
+      if (b.min.x < K[0] || b.max.x > K[1] || -b.max.z < K[2] || -b.min.z > K[3]) {
+        // reaches farther than this building: only its triangles here
+        if (!m.userData.merged || b.max.y < zf + 0.4) return;
+        const c = ohneTeil(m, (lo, hi, x, y) => hoch(lo, hi) && R.tief(x, y) > -0.75);
+        if (c) {
+          L.push(m);
+          neu.push(c);
+        }
+        return;
+      }
+      if (R.tief((b.min.x + b.max.x) / 2, -(b.min.z + b.max.z) / 2) < -0.25 && b.max.y < zf + 1.5) return; // (a bench at its wall)
+      if (hoch(b.min.y, b.max.y)) L.push(m);
+    });
+    for (const c of neu) scene.add(c);
+    OFFEN.dazu = neu;
+    for (const q of (BUILD[R.key] || {}).doors || [])
+      if (DOORS[q.key] && DOORS[q.key].group) L.push(DOORS[q.key].group);
+    return L;
   }
   function aufklappen() {
     const H = window.GGSCHAU,
-      h = H && H.an && H.S ? hausUm(item(H.S.id)) : null,
-      hid = h ? h.id : 0;
-    if (hid === OFFEN.id) return;
+      it = H && H.an && H.S ? item(H.S.id) : null,
+      R = it ? raumUm(it) : null,
+      id = R ? R.id : 0;
+    if (id === OFFEN.id) return;
     for (const c of OFFEN.weg) c.visible = true;
+    for (const c of OFFEN.dazu) {
+      scene.remove(c);
+      // (its points belong to the mesh it stood for)
+      c.geometry.setIndex(null);
+      for (const k of Object.keys(c.geometry.attributes)) c.geometry.deleteAttribute(k);
+      c.geometry.dispose();
+    }
     OFFEN.weg = [];
-    OFFEN.id = hid;
-    const l = hid && GB3D.LIVE.get(hid);
+    OFFEN.dazu = [];
+    OFFEN.id = id;
     // (rooms drawn in one piece, gg/gg_innen_buendel.js, come apart while the house is open)
-    if (window.GGINNENBUENDEL && window.GGINNENBUENDEL.schalte) window.GGINNENBUENDEL.schalte(!hid);
+    if (window.GGINNENBUENDEL && window.GGINNENBUENDEL.schalte) window.GGINNENBUENDEL.schalte(!id);
+    const l = R && GB3D.LIVE.get(it.id);
     if (l) {
-      const boden = ['boden', 'beton', 'platte'].map(k => GB3D.mat(k, l.B.o)),
-        it = item(H.S.id),
-        zf = l.group.position.y + ((it.o && it.o.zb) || 0.25),
-        // the floor and what lies under it; whatever is higher goes
-        tief = c => {
-          if (boden.includes(c.material)) return true;
-          const b = c.geometry && (c.geometry.boundingBox || (c.geometry.computeBoundingBox(), c.geometry.boundingBox));
-          return !!b && l.group.position.y + b.max.y < zf + 0.12;
-        };
-      for (const c of l.group.children)
-        if (c.visible && !(c.isMesh && tief(c)) && !(c.name || '').startsWith('gginnen:')) {
-          c.visible = false;
-          OFFEN.weg.push(c);
-        }
-      // what hangs on the walls and from the ceiling would float
-      const z0 = l.group.position.y + 1.2;
-      for (const m of moebel(hid))
-        if (m.g.visible && m.b.min.y > z0) {
-          m.g.visible = false;
-          OFFEN.weg.push(m.g);
-        }
+      OFFEN.weg = (R.it ? wegGeplant : wegHeute)(R, l.gz).filter(c => c.visible);
+      for (const c of OFFEN.weg) c.visible = false;
     }
     markDirty(true);
   }
-  const S = { brennt: false, o: {} };
+  const S = { brennt: false, o: {}, buehne: null, glut: [] };
   let acc = 0,
     tt = 0;
   KERN.tick(dt => {
@@ -728,6 +836,19 @@ export const GGWAERME = (() => {
     acc = 0;
     S.brennt = false;
     aufklappen();
+    // in the show the fire comes with the last step, after the chimney sweep has been there
+    const H = window.GGSCHAU,
+      B = H && H.an ? H.B : null;
+    if (S.buehne !== B) {
+      S.buehne = B;
+      S.glut = [];
+      if (B && B.G) B.G.traverse(m => /^schau:(vsw_flamme|glut)$/.test(m.name) && S.glut.push(m));
+    }
+    for (const m of S.glut)
+      if (m.visible !== B.i >= B.N - 1) {
+        m.visible = B.i >= B.N - 1;
+        markDirty();
+      }
     const da = new Set();
     for (const it of L) {
       const l = GB3D.LIVE.get(it.id);
@@ -778,6 +899,6 @@ export const GGWAERME = (() => {
     G.eigenschaften.teil({ id: 'waerme-lager', order: 13, fuer: istLager, html: sicher(lagerHtml), klick });
     G.eigenschaften.teil({ id: 'waerme-geraet', order: 13, fuer: s => !!geraet(s), html: sicher(geraetHtml), klick });
   });
-  return { hausHtml, geraetHtml, netz, lage, nutzung, FEUER, morgen, flammen, innenraum };
+  return { hausHtml, geraetHtml, netz, lage, nutzung, FEUER, morgen, flammen, innenraum, hausVon, OFFEN };
 })();
 window.GGWAERME = GGWAERME;

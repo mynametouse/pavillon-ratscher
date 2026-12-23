@@ -154,7 +154,7 @@ export const VSPROD_WAERME = {
     ['Rauchrohr Stahl schwarz', 45, 'm'], // Annahme
     ['Funkenschutzplatte', 95, 'Stück'], // Annahme
     ['Hitzeschutzblech mit Luftspalt', 85, 'Stück'], // Annahme
-    ['Zuluftrohr DN 100 mit Klappe', 60, 'Satz'], // Annahme
+    ['Zuluftrohr DN 150 mit Klappe', 75, 'Satz'], // Annahme
     ['Kohlenmonoxid-Melder', 40, 'Stück'], // geizhals.de Ei208D 36–65 €, 19.10.2026
     ['Abnahme durch den Schornsteinfeger', 150, 'Satz'], // Annahme
     ['Thermische Ablaufsicherung und Sicherheitsgruppe', 220, 'Satz'], // Annahme

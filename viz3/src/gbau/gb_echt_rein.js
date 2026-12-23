@@ -93,6 +93,15 @@ export const GBECHTREIN = (() => {
       let q = null,
         z0 = 0,
         h = 0;
+      // natur-linien: a hedge, a fence, a wall along a curve says itself where it stands: discs [x, y, radius, how dark]
+      if (p.boden) {
+        for (const e of p.boden) {
+          nah.push([1, ...e]);
+          if (p.hoch) dach.push([1, e[0], e[1], e[2] * 1.25, 0.5]);
+        }
+        hoch = Math.max(hoch, p.hoch || 0);
+        continue;
+      }
       if (p.t === 'box') {
         q = [0, p.a[0], p.a[1], p.a[2], p.a[3], 0];
         z0 = p.a[4];

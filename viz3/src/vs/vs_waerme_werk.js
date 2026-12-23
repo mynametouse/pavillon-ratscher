@@ -1,5 +1,5 @@
 // ===================== versorgung waerme 4: how stoves, wood stacks and insulation are put up (VSWWERK, pure words – vs_werk.js makes the plan) =====================
-// phasen / schritte as vs/vs_werk.js reads them; `teile` are the names K.teil gives in vs_waerme_bau.js. Sources: Feuerungsverordnung (distances, plate, air),
+// phasen / schritte as vs/vs_werk.js reads them; `teile` are the names K.teil gives in vs_waerme_bau.js. Sources: Thüringer Feuerungsverordnung (distances, plate, air),
 // 1. BImSchV § 3 (dry wood), § 19 (mouth of the chimney), DIN EN 50291 (alarm).
 export const VSWWERK = (() => {
   const PH_PLATTE = [
@@ -37,6 +37,19 @@ export const VSWWERK = (() => {
       teile: ['Funkenschutzplatte'],
       art: 'legen',
       fest: null,
+    },
+    luft = {
+      ph: 1,
+      titel: 'Frische Luft holen',
+      was: 'Neben dem Platz des Ofens mit der Lochsäge ein Loch durch die Dielen schneiden. Das Zuluftrohr mit Klappe einsetzen, unten ein Mausgitter davor.',
+      achten:
+        'Der Raum braucht eine Öffnung ins Freie von 150 cm². Das ist ein Rohr von 15 cm, oder zwei Gitter mit je 75 cm².',
+      fehler: 'Auf die Ritzen der Tür vertrauen. In einem dichten Raum zieht der Ofen den Rauch zurück ins Zimmer.',
+      werkzeug: ['Lochsäge', 'Akkuschrauber'],
+      material: ['Zuluftrohr', 'Mausgitter'],
+      minuten: 45,
+      teile: ['Zuluft'],
+      art: 'legen',
     },
     blech = {
       ph: 2,
@@ -105,6 +118,8 @@ export const VSWWERK = (() => {
       },
       x
     );
+  // (only where a stove stands in a building: outside there is air enough)
+  const boden = (o, ...L) => (o.zk != null ? [...L, luft] : L);
   const beistell = ['Teekessel', 'Holzkiste', 'Kaminbesteck', 'Kochtopf'];
   const wasser = {
     ph: 3,
@@ -271,7 +286,7 @@ export const VSWWERK = (() => {
         kg = { 'ofen-stahl': 83, 'ofen-klein': 75, 'ofen-guss': 110 }[o.produkt];
       return [
         frage,
-        legen,
+        ...boden(o, legen),
         sp
           ? heben(
               'Der Speicherofen',
@@ -293,16 +308,16 @@ export const VSWWERK = (() => {
     },
     'vs-herd': (o, B) => [
       frage,
-      legen,
+      ...boden(o, legen),
       heben('Der Herd', 131, ['Herd']),
       ...(o.zk != null ? [blech] : []),
       rohr,
       dach,
       feuer(beistell),
     ],
-    'vs-badeofen': [
+    'vs-badeofen': o => [
       frage,
-      legen,
+      ...boden(o, legen),
       heben('Der Badeofen', 52, ['Feuerung', 'Kessel'], {
         was: 'Erst die Feuerung auf die Platte, dann den Kessel daraufsetzen und den Schacht dichten.',
         achten: 'Der Boden trägt 150 kg: hundert Liter Wasser kommen noch dazu.',
@@ -326,13 +341,24 @@ export const VSWWERK = (() => {
         fehler: 'Im Frost stehen lassen. Vor dem Winter Kessel und Rohre leer laufen lassen.',
       }),
     ],
-    'vs-wasserofen': (o, B) => [frage, legen, heben('Der Ofen', 160, ['Ofen']), rohr, wasser, dach, feuer([])],
-    'vs-ofenbank': [
+    'vs-wasserofen': (o, B) => [
+      frage,
+      ...boden(o, legen),
+      heben('Der Ofen', 160, ['Ofen']),
+      rohr,
+      wasser,
+      dach,
+      feuer([]),
+    ],
+    'vs-ofenbank': o => [
       Object.assign({}, frage, { titel: 'Ofenbauer und Schornsteinfeger fragen' }),
-      Object.assign({}, legen, {
-        titel: 'Klinkerboden legen',
-        was: 'Unter dem Boden vier Betonsteine setzen, darauf Klinker flach in Lehm verlegen.',
-      }),
+      ...boden(
+        o,
+        Object.assign({}, legen, {
+          titel: 'Klinkerboden legen',
+          was: 'Unter dem Boden vier Betonsteine setzen, darauf Klinker flach in Lehm verlegen.',
+        })
+      ),
       heben('Der Ofen', 550, ['Ofenkörper', 'Ofentür'], {
         titel: 'Ofen mauern',
         was: 'Die Steine lagenweise setzen, verfugen und mit Kalkputz überziehen. Die Kanten mit einem Schwamm runden.',
