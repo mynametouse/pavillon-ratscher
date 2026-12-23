@@ -487,30 +487,30 @@ export const GG = (() => {
     G.redo.length = 0;
     neu();
   }
-  function zurueck() {
-    const s = G.hist.pop();
-    if (!s) return void toast('Nichts zum Zurücknehmen.', 1600);
+  // v25-haerte: a step a planner no longer has (GBAU, GPLAN: false) is passed over – it was a click without effect, and it mixed up the order of what
+  // „Wiederholen“ brought back
+  function geh(von, nach, tu) {
+    let s;
     G.busy = true;
-    safe(() => un(s));
+    while ((s = von.pop())) if (safe(() => tu(s), null) !== false || typeof s !== 'string') break;
     G.busy = false;
-    G.redo.push(s);
+    if (s) nach.push(s);
     syncSel();
+    return !!s;
+  }
+  function zurueck() {
+    if (!geh(G.hist, G.redo, un)) toast('Nichts zum Zurücknehmen.', 1600);
   }
   function vor() {
-    const s = G.redo.pop();
-    if (!s) return;
-    G.busy = true;
-    safe(() => re(s));
-    G.busy = false;
-    G.hist.push(s);
-    syncSel();
+    geh(G.redo, G.hist, re);
   }
   // several changes as one step (fn changes through GBAU and GPLAN; undone in reverse order)
   function gruppe(name, fn) {
     const main = G.hist,
       got = [];
     G.hist = got;
-    safe(fn);
+    // (v25-haerte: each planner keeps one state for the whole of it – taking twenty things back is one rebuilding, not twenty)
+    safe(() => GBAU.alsEins(() => GPLAN.alsEins(fn)));
     G.hist = main;
     if (!got.length) return false;
     schritt({ name, zurueck: () => got.slice().reverse().forEach(un), vor: () => got.forEach(re) });
@@ -650,6 +650,18 @@ export const GG = (() => {
         // (garten-klar: the line of a fold-out likewise)
         const b = ev.detail > 0 && ev.target.closest ? ev.target.closest('button, summary') : null;
         if (b && document.activeElement === b) b.blur();
+      });
+    // v25-haerte: a number that was not taken as it was typed (an empty field, beyond the limits): what holds stands there again. The panels are
+    // written anew only when something changed – 99 m typed for a hut that had its largest size of 6 m already left the 99 standing.
+    for (const e of [G.el.eig, G.el.pop])
+      e.addEventListener('change', ev => {
+        const t = ev.target;
+        if (!t || t.type !== 'number') return;
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (t.isConnected && t.value !== t.defaultValue) t.value = t.defaultValue;
+          })
+        );
       });
     if (api.bibliothek.bind) api.bibliothek.bind(G.el.bib);
     if (api.eigenschaften.bind) api.eigenschaften.bind(G.el.eig);
@@ -1162,7 +1174,8 @@ export const GG = (() => {
     } else if (a === 'entwkopie') {
       const von = GBAU.state.entw.cur,
         k = entwurfNeu(GBAU.draftName(von), {
-          items: GBAU.state.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
+          // (v25-haerte: id – a cable or a pipe names the things at its two ends; without it the copy lost all of them)
+          items: GBAU.state.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
           pflanzen: GPLAN.plannedGet ? GPLAN.plannedGet() : [],
           // garten-richtig (V20v): with what the draft changes of the garden of today (a copy had left it out)
           best: JSON.parse(JSON.stringify(GBAU.state.best || {})),

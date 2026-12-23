@@ -974,7 +974,7 @@ export const BACHDINGE = h => {
         [
           'tipp',
           'ufer-bruecke',
-          `Bohlenbrücke: ${B.extra.ufer.bohlen} Bohlen, ${Math.round(B.extra.ufer.frei * 100)} cm Luft über dem Wasser, kein Pfosten im Bach.`,
+          `Bohlenbrücke: ${B.extra.ufer.bohlen} Bohlen, ${Math.round(B.extra.ufer.hoehe * 100)} cm Luft über dem Wasser, kein Pfosten im Bach.`,
           'Lärche oder Eiche ohne Rinde, die Rundhölzer auf Steine legen statt auf Erde, ein Finger Luft zwischen den Bohlen, damit es trocknet. Gegen Glätte die Bohlen quer rillen oder feinen Splitt in Leinöl aufstreuen. Ein Ende mit einer Kette an einem Baum sichern: Ein Hochwasser hebt sie sonst ab.',
         ],
         [
