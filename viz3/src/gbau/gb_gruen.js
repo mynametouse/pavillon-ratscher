@@ -729,20 +729,22 @@ export const GBGRUEN = (() => {
 
   // ------------------------------------------------ the year ------------------------------------------------
   // zeit: { auf: [first leaves, full height], bl: [[from, to, share] …] in bloom, sa: [from, to] seed heads, ab: [begins to die back, gone],
-  // wi: 'weg' nothing over the winter · 'steht' its dry stems stand till the end of February · 'gruen' evergreen } – days of the year for ~450 m
+  // wi: 'weg' nothing over the winter · 'steht' its dry stems stand till the end of February · 'gruen' evergreen · 'holz' (v25-stimmig) a shrub: its bare
+  // canes with their hips stand till the new leaves come } – days of the year for ~450 m
   function stufe(art, tag, k = 0) {
     const A = ARTEN[art];
     if (!A) return null;
     const T = A.zeit,
       R = zufall(k + 77),
       d = tag + (R() - 0.5) * 9,
-      gruen = T.wi === 'gruen';
+      gruen = T.wi === 'gruen',
+      holz = T.wi === 'holz';
     let g = glatt(T.auf[0], T.auf[1], d),
       tr = 0;
-    if (gruen) g = max(g, 0.86);
+    if (gruen || holz) g = max(g, 0.86);
     if (d > T.ab[0]) tr = glatt(T.ab[0], T.ab[1], d);
     if (d < T.auf[0] + 4 && !gruen) {
-      if (T.wi !== 'steht' || d > 62) return g > 0.03 ? { g, bl: 0, sa: 0, tr: 0, jung: 1 } : null;
+      if (!holz && (T.wi !== 'steht' || d > 62)) return g > 0.03 ? { g, bl: 0, sa: 0, tr: 0, jung: 1 } : null;
       g = 1;
       tr = 1;
     }
@@ -757,7 +759,7 @@ export const GBGRUEN = (() => {
           ? 1
           : 0
       : 0;
-    return { g, bl, sa: tr >= 1 && T.wi === 'steht' && T.sa ? 1 : sa, tr, jung: 1 - g };
+    return { g, bl, sa: tr >= 1 && (holz || T.wi === 'steht') && T.sa ? 1 : sa, tr, jung: 1 - g };
   }
 
   // ------------------------------------------------ how a plant is built ------------------------------------------------
@@ -1393,7 +1395,7 @@ export const GBGRUEN = (() => {
       gr = eigen(lin(A.gruen), R),
       gs = eigen(lin(A.spitzen || A.gruen), R),
       S = stengel(Q, R, A.triebe, A.fuss, Q.H * (0.55 + 0.45 * s.g), A.neig, { glieder: 3 }),
-      je = Math.round((z.n / A.triebe) * d * s.g * (1 - 0.7 * tr));
+      je = Math.round((z.n / A.triebe) * d * s.g * (1 - 0.92 * tr)); // (v25-stimmig: a last dry leaf here and there on the bare canes)
     for (const q of S) {
       stiel(G, Q, q.L, A.dick, A.dick * 0.5, lin(A.stielc));
       for (let i = 0; i < je; i++) {
@@ -1477,7 +1479,15 @@ export const GBGRUEN = (() => {
       cut = o.schnitt ? o.schnitt.filter(c => c <= tag) : [],
       jahr = LAUBREIN.boden(tag),
       nach = cut.length ? tag - cut[cut.length - 1] : 999,
-      wuchs = nach > 200 ? 1 : cut.length > 1 ? 0 : glatt(6, 58, nach);
+      // (v25-blick: cut at the end of September it goes short into the winter and grows again from the end of March – in January it stood as tall as in June)
+      wuchs =
+        o.schnitt && o.schnitt.length > 1 && tag < 150
+          ? glatt(80, 142, tag)
+          : nach > 200
+            ? 1
+            : cut.length > 1
+              ? 0
+              : glatt(6, 58, nach);
     for (const e of liste) {
       const A = ARTEN[e.art];
       if (!A) continue;

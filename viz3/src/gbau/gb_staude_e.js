@@ -246,6 +246,23 @@ dolde('sga_dolde_w', 224, {
   boden: '#878c6a',
   auge: '#b3a878',
 });
+// v25-blick: one of the small bunches a yarrow's flat head is put together from (near the eye the head is made of them)
+dolde('sga_teil', 104, {
+  n: 30,
+  r: 11,
+  b: 0.55,
+  farben: ['#a8861a', '#dcb830', '#f0d968'],
+  boden: '#7a6a28',
+  auge: '#8f7a1c',
+});
+dolde('sga_teil_w', 104, {
+  n: 30,
+  r: 11,
+  b: 0.55,
+  farben: ['#c4bfae', '#e8e4d8', '#f7f4ec'],
+  boden: '#878c6a',
+  auge: '#b3a878',
+});
 dolde('eis_dolde', 144, { n: 62, r: 11, farben: ['#5b3488', '#8457b4', '#a27ccc'], boden: '#4a2f52', auge: '#3d2460' });
 dolde('ste_dolde', 128, { n: 52, r: 10, bl: 4, farben: ['#c79a12', '#e8c224', '#f3da52'], boden: '#7f8a3a' });
 dolde('wol_dolde', 160, {
@@ -918,37 +935,61 @@ const E = {
                 : w === 'vb'
                   ? [0.72, 0.6, 0.6, 1]
                   : [0.42, 0.28, 0.35, 1],
-          r = R.v(0.036, 0.05),
-          m = fein > 0.7 ? 3 : 0;
-        for (let j = 0; j <= m; j++) {
-          const q = a + j * 2.094,
-            rr = j ? r * 0.55 : r,
-            c = j ? add3(P[3], [cos(q) * r * 0.95, -r * 0.12, sin(q) * r * 0.95]) : P[3],
-            n = norm(add3([0, 1, 0], P.t, 0.5));
-          B.teller({
-            c: add3(c, n, rr * 0.14),
-            n,
-            r: rr,
-            hoch: -0.16,
-            zelle: s.farben ? 'sga_dolde_w' : 'sga_dolde',
-            f,
-            f1: mal(f, 0.92, 0.85),
-            seg: j ? 7 : 9,
-            w0: R() * 6,
-            gl: 0.5,
-          });
-          if (fein > 0.7)
+          // v25-blick: eight to eleven centimetres broad, one in four a smaller side head; not a plate (seen from two metres it was a yellow pancake) but bunches,
+          // each a little dome, standing on a flat vault: lumpy on top, the rim ragged, a warm and a light yellow side by side
+          r = R() < 0.26 ? R.v(0.024, 0.034) : R.v(0.041, 0.054),
+          n = norm(add3([0, 1, 0], P.t, 0.5)),
+          e0 = norm(kreuz(n, [cos(a), 0.1, sin(a)])),
+          e1 = kreuz(n, e0),
+          nah = fein > 0.7,
+          welk = w !== 'bl';
+        // (the middle bunches first, then the ones round them, then the rim's; from farther off fewer and larger ones)
+        for (const [m, q, g, h] of nah
+          ? [
+              [1, 0, 0.36, 0.02],
+              [5, 0.42, 0.33, -0.03],
+              [r < 0.036 ? 5 : 9, 0.78, 0.26, -0.15],
+            ]
+          : [
+              [1, 0, 0.52, 0.02],
+              [r < 0.036 ? 4 : 6, 0.66, 0.4, -0.12],
+            ])
+          for (let j = 0; j < m; j++) {
+            const k = a + ((j + R.um(0, 0.22)) / m) * P2 + q,
+              qq = q * R.v(0.86, 1.1),
+              d = add3([e0[0] * cos(k), e0[1] * cos(k), e0[2] * cos(k)], e1, sin(k)),
+              nn = norm(add3(n, d, q * 0.42 + R.um(0, 0.14))),
+              hell = R();
+            B.teller({
+              c: add3(add3(P[3], d, r * qq), n, r * (0.14 + h + R.um(0, 0.05))),
+              n: nn,
+              r: r * g * R.v(0.82, 1.16),
+              hoch: -0.42,
+              zelle: s.farben ? 'sga_teil_w' : 'sga_teil',
+              f:
+                welk || s.farben
+                  ? mal(f, 0.92 + 0.14 * hell)
+                  : [f[0] * (1 + 0.04 * hell), f[1] * (0.86 + 0.2 * hell), f[2] * (0.5 + 0.9 * hell), f[3]], // warm … light yellow
+              f1: mal(f, 0.86, 0.8),
+              seg: nah ? 6 : 5,
+              w0: R() * 6,
+              gl: 0.3,
+            });
+          }
+        if (nah)
+          for (let j = 0; j < 3; j++) {
+            const k = a + j * 2.094;
             B.blatt({
-              p: add3(c, n, -rr * 0.42),
+              p: add3(P[3], n, -r * 0.34),
               d: n,
-              n: [cos(q + 1), 0, sin(q + 1)],
-              l: rr * 0.46,
-              b: rr * 0.88,
+              n: [cos(k + 1), 0, sin(k + 1)],
+              l: r * 0.46,
+              b: r * 0.8,
               zelle: 'sed_unten',
               f: [0.9, 0.9, 0.8, 0.6],
               gl: 0.4,
             });
-        }
+          }
         if (w === 'bl') B.offen(add3(P[3], P.t, 0.006), [0, 1, 0], r * 0.7);
       },
     });
@@ -1040,30 +1081,46 @@ const E = {
         }
         continue;
       }
-      // a globe: two domes with the picture of its face – near the eye they lie deeper, and stars stand on them all round; farther away three discs through
-      // it whose stars stand out of the outline
-      for (const q of [1, -1])
-        B.kuppel({
-          c,
-          n: [0, q, 0],
-          r: r * (nah ? 0.78 : 0.86),
-          h: r * (nah ? 0.78 : 0.86),
-          zelle: 'zla_kugel' + weiss,
-          f: nah && w !== 'kn' ? mal(f, 0.72, 0.8) : mal(f, 1.05, 0.95),
-          seg: nah ? 9 : 6,
-          ringe: 2,
-          w0: q,
-          gl: 0.6,
-        });
-      if (nah && w !== 'kn')
-        for (let j = 0, m = 84; j < m; j++) {
+      // a globe of stars on long rays, air between them. v25-blick: the domes with the picture of its face are only its dim inside now – the stars all round make the
+      // outline, near the eye and farther off (from three metres it was a smooth glass ball with a light on it); lighter below, where the youngest open
+      if (w === 'kn')
+        for (const q of [1, -1])
+          B.kuppel({
+            c,
+            n: [0, q, 0],
+            r: r * 0.86,
+            h: r * 0.86,
+            zelle: 'zla_kugel' + weiss,
+            f: mal(f, 1.05, 0.95),
+            seg: nah ? 9 : 6,
+            ringe: 2,
+            w0: q,
+            gl: 0.2,
+          });
+      else {
+        const m = nah ? 96 : 34;
+        for (const q of [1, -1])
+          B.kuppel({
+            c,
+            n: [0, q, 0],
+            r: r * (nah ? 0.6 : 0.68),
+            h: r * (nah ? 0.6 : 0.68),
+            zelle: 'zla_kugel' + weiss,
+            f: mal(f, 0.72, 0.9),
+            seg: nah ? 8 : 5,
+            ringe: nah ? 2 : 1,
+            w0: q,
+            gl: 0.1,
+          });
+        for (let j = 0; j < m; j++) {
           const y = 1 - (2 * (j + 0.5)) / m,
             q = sqrt(1 - y * y),
             e = j * 2.39996,
             n = norm([cos(e) * q + R.um(0, 0.16), y + R.um(0, 0.16), sin(e) * q + R.um(0, 0.16)]),
-            l = r * R.v(0.36, 0.44),
+            l = r * (nah ? R.v(0.32, 0.42) : R.v(0.46, 0.6)),
             d = norm(kreuz(n, abs(n[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0])),
-            o = add3(c, n, r * R.v(0.84, 1.02));
+            o = add3(c, n, r * R.v(0.8, 1.04)),
+            h = R.v(0.86, 1.12) * (1 - 0.2 * y);
           B.blatt({
             p: add3(o, d, -l),
             d,
@@ -1071,24 +1128,11 @@ const E = {
             l: 2 * l,
             b: l,
             zelle: 'zla_stern' + weiss,
-            f: mal(f, R.v(0.86, 1.14)),
-            gl: 0.7,
+            f: mal(f, h),
+            gl: 0.25,
           });
         }
-      else if (w !== 'kn')
-        for (let j = 0; j < 3; j++) {
-          const e = j * 1.05;
-          B.teller({
-            c,
-            n: [cos(e), 0.12, sin(e)],
-            r: r * 1.12,
-            zelle: 'zla_kugel' + weiss,
-            f,
-            seg: 8,
-            w0: j,
-            gl: 0.6,
-          });
-        }
+      }
       if (w === 'bl')
         for (let j = 0; j < 3; j++) {
           const n = norm([cos(j * 2.1), 0.7, sin(j * 2.1)]);

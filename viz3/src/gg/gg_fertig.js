@@ -7,6 +7,7 @@
 //   GGFERTIG.zeige(id)       draws it, lays it into a draft and shows it → { ok, … } (a promise)
 //   GGFERTIG.abend(v)        evening (half an hour after sunset, the lights on) or back to the clock as it was
 //   GGFERTIG.hin(n)          to the most beautiful place, on foot, looking at it     n: 0 the garden's own, 1 the second one
+//   GGFERTIG.streiche(v)     all houses of today in the garden's one colour, or as they were      GGFERTIG.ton() → { farbe, name, eur, an }
 //   GGFERTIG.ruhe()          … and lies down in the hammock, sits down by the fire or at the table (a promise)      GGFERTIG.sitz() which one
 // The photos: gaerten/<id>-tag.jpg and -abend.jpg beside the page (viz3/extra/natur-ideen/dist/gaerten/, taken by viz3/test/natur_gaerten.py, put there by
 // tools/garten/gaerten_karten.mjs --fotos).
@@ -18,16 +19,21 @@ import { markDirty } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { PLAY } from '../game/play.js';
+import { P } from '../game/walkable.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBIDBLICK } from '../gbau/gb_ideen_blick.js';
 import { GGIDEEN } from './gg_ideen.js';
 import { GGDATEN } from './gg_dinge_daten.js';
+import { BUILD } from '../core/geo.js'; // v25-stimmig: one coat for the houses of today
+import { GBBEST } from '../gbau/gb_bestand.js';
+import { GBUMBAU } from '../gbau/gb_umbau.js';
+import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 export const GGFERTIG = (() => {
   GBIDEEN.dinge = GGDATEN; // (the generator's loose things: lanterns, chairs, the hammock)
   const LISTE = GBIDEEN.D.GAERTEN || [],
-    DA = new Map(), // id → { site, idee, blick } the gardens drawn, each for the site it was drawn for
+    DA = new Map(), // id → { site, idee } the gardens drawn, each for the site it was drawn for (idee.blicke: the places to stand)
     R = { abend: false, gezeigt: null, vorher: null, laeuft: null, fehler: '' };
   const esc = s =>
     String(s == null ? '' : s).replace(
@@ -53,8 +59,11 @@ export const GGFERTIG = (() => {
     const i = await GBIDEEN.erzeugeLangsam({ gestalt: id, seed: g.beste[0] }, pause);
     if (!i) return null;
     i.fertig = id;
-    i.text = g.hier + ' ' + i.text;
-    DA.set(id, { site, idee: i, blick: {} });
+    i.text = [g.idee, g.hier, i.text].filter(Boolean).join(' '); // (v25-stimmig: first what it is about, then why here, then what is there)
+    // (v25-stimmig: the two places to stand – one picture by day and in the evening; what lies about in them gives way, gg/gg_ideen.js)
+    const auf = (zeig, sicht) => GBIDBLICK.platz(i, { site, db: GPLAN.data.db, zeig, sicht });
+    i.blicke = [auf(g.zeig[0], g.sicht || ''), auf(g.zeig[1], '')];
+    DA.set(id, { site, idee: i });
     return i;
   }
 
@@ -79,7 +88,7 @@ export const GGFERTIG = (() => {
     return 21.5 * 60;
   }
   // the camp fire of a garden burns in the evening (gg/gg_feuer.js knows a fire once its thing is there: asked again a little later)
-  const LAGERFEUER = new Set(['lagerfeuer', 'feuerkorb', 'schwedenfeuer', 'feuerschale']);
+  const LAGERFEUER = new Set(['lagerfeuer', 'feuerkorb', 'schwedenfeuer', 'feuerschale', 'kesselfeuer']); // (v25-stimmig: the kettle)
   function feuerAn() {
     const FE = window.GGFEUER,
       G = window.GBAU;
@@ -121,7 +130,18 @@ export const GGFERTIG = (() => {
     neu();
     try {
       const i = await idee(id),
-        r = i ? GGIDEEN.zeigeKarte(i) : { ok: false };
+        lege = () => GGIDEEN.zeigeKarte(i),
+        // v25-erleben: it comes up out of the garden there is, instead of jumping in piece by piece (render/blende.js)
+        r = !i
+          ? { ok: false }
+          : window.BLENDE
+            ? window.BLENDE.ueber(lege, {
+                ms: 1400,
+                min: 0.7,
+                max: 2.6,
+                fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
+              })
+            : lege();
       if (r && r.ok) {
         R.gezeigt = id;
         if (R.abend) feuerBald();
@@ -136,19 +156,13 @@ export const GGFERTIG = (() => {
       neu();
     }
   }
-  // the place to stand, in the garden as it lies: n 0 before the piece that carries it (by day or in the evening), 1 before the second one
+  // the place to stand, in the garden as it lies: n 0 before the piece that carries it, 1 before the second one
   function platz(n = 0) {
     const g = finde(R.gezeigt),
       da = g && DA.get(g.id);
     if (!da) return null;
-    const k = n ? 'zwei' : R.abend ? 'abend' : 'tag';
-    if (da.blick[k] === undefined) {
-      const o = { site: da.site, db: GPLAN.data.db, abend: !!n || R.abend },
-        [a, b] = g.zeig,
-        auf = zeig => GBIDBLICK.platz(da.idee, Object.assign({ zeig, sicht: zeig === a ? g.sicht : '' }, o));
-      da.blick[k] = n ? auf(b) : auf(a) || auf(b);
-    }
-    const p = da.blick[k];
+    const [a, b] = da.idee.blicke,
+      p = n ? b : a || b;
     if (!p) return null;
     const [x, y] = LAGE.nach(p.x, p.y);
     return { x, y, yaw: LAGE.az(p.yaw) };
@@ -213,6 +227,50 @@ export const GGFERTIG = (() => {
     return true;
   }
 
+  // ---------------- one colour for the houses of today ----------------
+  // (v25-stimmig) Six houses in five colours are the loudest thing in every picture of this garden. A garden that lies there offers one coat of paint for all of
+  // them, in the colour that goes with its idea (gb_ideen_gaerten.js haus.farbe) – a change of the draft like any other (gb_umbau.js): priced, in the list of
+  // jobs, one step of „Rückgängig“.
+  function ton() {
+    const g = finde(R.gezeigt),
+      farbe = g && g.haus && g.haus.farbe,
+      G = window.GBAU;
+    if (!farbe || !G || !G.state) return null;
+    try {
+      const S = GBUMBAUREIN.stil(
+          { farbe },
+          (k, a) => a === 'farbe',
+          k => (!BUILD[k] || GBBEST.fehlt(k) ? null : GBUMBAU.fakten(k))
+        ),
+        U = (G.state.best || {}).umbau || {},
+        K = Object.keys(S.umbau || {});
+      if (K.length < 2) return null;
+      return {
+        farbe,
+        name: S.worte[0] ? S.worte[0].replace(/^.* in /, '') : farbe,
+        umbau: S.umbau,
+        eur: S.eur,
+        an: K.every(k => (U[k] || {}).farbe === farbe),
+      };
+    } catch (e) {
+      console.warn('GGFERTIG: Ton', e);
+      return null;
+    }
+  }
+  function streiche(v) {
+    const T = ton();
+    if (!T || T.an === !!v) return false;
+    const U = Object.assign({}, (window.GBAU.state.best || {}).umbau || {});
+    for (const [k, c] of Object.entries(T.umbau)) {
+      const q = Object.assign({}, U[k]);
+      if (v) q.farbe = c.farbe;
+      else delete q.farbe;
+      if (q.farbe || q.dach) U[k] = q;
+      else delete U[k];
+    }
+    return window.GBAU.bestand('umbau', Object.keys(U).length ? U : null);
+  }
+
   // ---------------- on the shelf „Ideen“ ----------------
   const bild = g => {
     // (no photos yet: the plan – as drawn on the plot of now, before that the one of tools/garten/gaerten_karten.mjs)
@@ -239,7 +297,7 @@ export const GGFERTIG = (() => {
       name: g.name,
       bild: bild(g),
       zeile: R.laeuft === g.id ? 'wird angelegt …' : `${zahlen(g)} · ${g.charakter}`, // (a narrow card cuts the end off)
-      text: `${g.kurz}. ${g.hier} ${g.text}`,
+      text: `${g.idee || g.kurz + '.'} ${g.hier} ${g.text}`,
       gruppe: 'Zum Wohlfühlen',
       such:
         'garten fertig gemütlich abend nacht licht beleuchtung laterne kerze lichterkette lagerfeuer ruhe ' +
@@ -251,11 +309,21 @@ export const GGFERTIG = (() => {
       an: () => R.gezeigt === g.id && GGIDEEN.regal.gezeigt === g.name,
       klick: () => zeige(g.id),
     }));
+  // (v25-stimmig: the button says where it leads)
+  const ZWEI = {
+    tafelrund: 'Zum Tisch',
+    feuerrund: 'Zum Feuer',
+    rueckzug: 'Zum Wagen',
+    bachufer: 'Zur Bank am Bach',
+    ruhebaum: 'Zur Rundbank',
+    teichplatz: 'Zum Teich',
+  };
   function kopf() {
     if (!LISTE.length) return '';
     const g = finde(R.gezeigt),
       da = g && GGIDEEN.regal.gezeigt === g.name,
-      s = da && sitz();
+      s = da && sitz(),
+      T = da && ton(); // (v25-stimmig)
     const chip = (v, t) =>
       `<button type="button" class="gg-chip sm${R.abend === v ? ' on' : ''}" data-fertig="${v ? 'abend' : 'tag'}" aria-pressed="${R.abend === v}">${t}</button>`;
     const wird = R.laeuft && finde(R.laeuft);
@@ -265,10 +333,16 @@ export const GGFERTIG = (() => {
       (wird || R.fehler
         ? `<p class="gg-fertig-hier" role="status">${wird ? `„${esc(wird.name)}“ wird angelegt …` : esc(R.fehler)}</p>`
         : da
-          ? `<p class="gg-fertig-hier"><b>${esc(g.name)}</b> ${esc(g.hier)}</p>` +
-            '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="hin">Hineingehen</button>' +
-            '<button type="button" class="gg-btn sm" data-fertig="hin2">Zum zweiten Platz</button>' +
+          ? // (v25-stimmig: its idea in one sentence; why it suits this plot says the card's own text)
+            `<p class="gg-fertig-hier" title="${esc(g.hier)}"><b>${esc(g.name)}</b> ${esc(g.idee || g.hier)}</p>` +
+            // v25-erleben: the garden shows itself; then one's own ways into it: to its first place, to its second (v25-stimmig: the button says where it leads)
+            '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="rundgang" title="Ein ganzer Tag in einer Minute: vom Tor bis in die Nacht">Rundgang</button>' +
+            '<button type="button" class="gg-btn sm" data-fertig="hin">Hineingehen</button>' +
+            `<button type="button" class="gg-btn sm" data-fertig="hin2">${esc(ZWEI[g.zeig[1]] || 'Zum zweiten Platz')}</button>` +
             (s ? `<button type="button" class="gg-btn sm" data-fertig="ruhe">${esc(s.text)}</button>` : '') +
+            (T
+              ? `<button type="button" class="gg-chip sm${T.an ? ' on' : ''}" data-fertig="ton" aria-pressed="${T.an}" title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben. Ein gemeinsamer Anstrich bringt am meisten Ruhe in den Garten: rund ${eur(T.eur)} Farbe.">Alle Häuser in ${esc(T.name)}</button>`
+              : '') +
             '</div>'
           : '') +
       '</div>'
@@ -278,8 +352,13 @@ export const GGFERTIG = (() => {
     const b = t.closest('[data-fertig]');
     if (!b) return false;
     const a = b.dataset.fertig;
-    if (a === 'tag' || a === 'abend') abend(a === 'abend');
-    else if (a === 'ruhe') ruhe();
+    if (a === 'tag' || a === 'abend') {
+      // v25-erleben: the evening dissolves in
+      if (window.BLENDE && (a === 'abend') !== R.abend && P.mode !== 'top') window.BLENDE.ueber(null, { ms: 1100 });
+      abend(a === 'abend');
+    } else if (a === 'ruhe') ruhe();
+    else if (a === 'ton') streiche(!(ton() || {}).an);
+    else if (a === 'rundgang') return (window.GGRUNDGANG && window.GGRUNDGANG.start(), true);
     else hin(a === 'hin2' ? 1 : 0);
     neu();
     return true;
@@ -294,6 +373,8 @@ export const GGFERTIG = (() => {
     platz,
     sitz,
     ruhe,
+    ton,
+    streiche,
     karten,
     kopf,
     klick,

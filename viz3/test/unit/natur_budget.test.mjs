@@ -20,32 +20,34 @@ const TYPEN = GBKAT.TYPEN.filter(T => G.geht(T.id)),
 test('a plan from before is untouched: no new option without a wish, the same price', () => {
   for (const T of TYPEN)
     for (const k of [...GBBDAT.KEYS, 'budget']) assert.ok(!(k in GBKAT.opts(T.id, {})), T.id + ' ' + k);
-  // the prices of 22.12.2026, before there was a budget
+  // the prices without a budget (v25-praxis, 23.12.2026: 11 to 47 % higher than the day before – gravel, screws, underlay and paint of the steps are counted
+  // now instead of 8 % for all of them: gbau/gb_kauf.js; v25-sinn: a roof with two gutters has two downpipes and two rain butts, the flue of a sauna with a
+  // saddle roof ends 40 cm above the ridge)
   const VOR = {
-    laube: 2670,
-    'laube-veranda': 3800,
-    pulthaus: 3670,
-    kubus: 3230,
-    blockhaus: 3380,
-    schuppen: 1470,
-    sauna: 5270,
-    'sauna-veranda': 5750,
+    laube: 3340,
+    'laube-veranda': 4760,
+    pulthaus: 4180,
+    kubus: 3760,
+    blockhaus: 3860,
+    schuppen: 1870,
+    sauna: 5710,
+    'sauna-veranda': 6410,
   };
   Object.assign(VOR, {
-    gewaechshaus: 3120,
-    orangerie: 4830,
-    pergola: 380,
-    sitzpavillon: 1200,
-    'anbau-vordach': 840,
-    'anbau-veranda': 1900,
+    gewaechshaus: 3500,
+    orangerie: 5210,
+    pergola: 560,
+    sitzpavillon: 1660,
+    'anbau-vordach': 990,
+    'anbau-veranda': 2330,
   });
-  Object.assign(VOR, { 'anbau-raum': 2560, 'anbau-wintergarten': 3430, holzlager: 530 });
+  Object.assign(VOR, { 'anbau-raum': 2900, 'anbau-wintergarten': 3750, holzlager: 700 });
   for (const [typ, e] of Object.entries(VOR)) assert.equal(preis(typ, {}), e, typ);
   // and no row of theirs is taken for one of the new ones
   for (const T of GBKAT.TYPEN)
     for (const r of GBBAU.build(T.id, {}).list)
       if (!r.q) assert.equal(GBBDAT.preis(Object.assign({ m2: 1 }, r), {}), null, `${T.id}: ${r.bez}`);
-  assert.equal(GBPROJ.arbeit(GBBAU.build('laube', {})), 86);
+  assert.equal(GBPROJ.arbeit(GBBAU.build('laube', {})), 170); // (v25-praxis: the hours of its work plan, not 12 per m²)
   // nonsense does not get into a plan
   const o = GBKAT.opts('laube', { qHolz: 'gold', qSockel: 7, budget: { e: 'viel' }, qZier: 'schnitt', dach: 'pult' });
   assert.ok(!('qHolz' in o) && !('qSockel' in o) && !('budget' in o) && !('qZier' in o));
@@ -90,8 +92,8 @@ test('more money never takes anything away, and no sum is spent beyond', () => {
 });
 
 test('a small sum buys a smaller house, never a bad roof; far too little says what is missing; too much stays over', () => {
-  const F = G.fuer('laube', {}, 1400);
-  assert.ok(F.kleiner && F.kleiner.w < 3 && F.kleiner.statt.w === 3 && F.eur <= 1400 && !F.fehlt);
+  const F = G.fuer('laube', {}, 1700); // (v25-praxis: 1400 € before the small things were counted)
+  assert.ok(F.kleiner && F.kleiner.w < 3 && F.kleiner.statt.w === 3 && F.eur <= 1700 && !F.fehlt);
   assert.ok(['pappe', 'schindel'].includes(F.o.deck));
   const q = GBKAT.opts('laube', F.o),
     dk = GBKAT.DECKUNG.find(e => e.id === q.deck);
@@ -99,7 +101,7 @@ test('a small sum buys a smaller house, never a bad roof; far too little says wh
   assert.ok(G.fuer('laube', {}, 200).fehlt > 300);
   assert.ok(G.fuer('laube', {}, 20000).rest > 5000 && G.fuer('laube', {}, 20000).naechste === null);
   // the size is fixed: then the money does not reach, it says so
-  assert.ok(G.fuer('laube', {}, 1400, { fest: ['gr'] }).fehlt > 0);
+  assert.ok(G.fuer('laube', {}, 1700, { fest: ['gr'] }).fehlt > 0);
 });
 
 test('every level stands: a covering its pitch can bear, snow and storm of Ratscher, better from level to level', () => {
@@ -120,7 +122,10 @@ test('every level stands: a covering its pitch can bear, snow and storm of Ratsc
           `${T.id} ${s.id}: years`
         );
         // (screws in the ground are turned in within minutes: with them a house takes a few hours less than on blocks – so it is)
-        const schraub = o.fund === 'schraub' && vor.fund !== 'schraub' ? 3 : 0;
+        // (v25-praxis: … and sheets of corrugated steel lie sooner than underlay and felt glued strip by strip: the hours are those of the steps now)
+        const schraub =
+          (o.fund === 'schraub' && vor.fund !== 'schraub' ? 3 : 0) +
+          (o.deck === 'well' && vor.deck === 'pappe' ? 6 : 0);
         assert.ok(w.eur >= vor.eur && w.std >= vor.std - 1 - schraub, `${T.id} ${s.id}: money and hours`);
         // (over 150 km/h a bigger roof may cost a little of it)
         assert.ok(
@@ -133,7 +138,7 @@ test('every level stands: a covering its pitch can bear, snow and storm of Ratsc
             `${T.id} ${s.id}: snow ${vor.schnee.cm} → ${w.schnee.cm} cm`
           );
       }
-      vor = Object.assign({ fund: o.fund }, w);
+      vor = Object.assign({ fund: o.fund, deck: o.deck }, w);
     }
   }
 });
@@ -315,7 +320,7 @@ test('the whole garden: the shed before the sauna, as far as the money goes; wha
       { id: 3, typ: 'laube', o: {} },
       { id: 4, typ: 'kies', o: {} },
     ],
-    R = G.garten(L, 4000);
+    R = G.garten(L, 4700); // (v25-praxis: 4000 € before)
   assert.deepEqual(
     R.zeilen.map(z => z.typ),
     ['schuppen', 'laube', 'sauna']

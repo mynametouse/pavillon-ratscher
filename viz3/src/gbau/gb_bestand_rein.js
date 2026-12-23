@@ -167,7 +167,9 @@ export const GBBESTREIN = (() => {
         da = winkel(c.da);
       if (Math.abs(dx) > RAND || Math.abs(dy) > RAND) continue;
       // (the fence and the stepping stones are never moved)
-      if (!fest.has(k) && (dx || dy || da)) Z.lage[k] = { dx, dy, da };
+      // (v25-werkstatt: a machine or a bench of the workshop also has its real size, c.o – o.groesse(k, c.o) knows what there is)
+      const q = c.o && o.groesse ? o.groesse(k, c.o) : null;
+      if (!fest.has(k) && (dx || dy || da || q)) Z.lage[k] = q ? { dx, dy, da, o: q } : { dx, dy, da };
       if (c.weg === true) Z.fehlt.push(k);
     }
     for (const k of o.bauten || []) {
@@ -182,6 +184,7 @@ export const GBBESTREIN = (() => {
     for (const k of [...new Set([...Object.keys(Z.lage || {}), ...F])].sort()) {
       const g = (Z.lage || {})[k] || { dx: 0, dy: 0, da: 0 };
       out[k] = { dx: g.dx, dy: g.dy, da: g.da };
+      if (g.o) out[k].o = g.o;
       if (F.has(k)) out[k].weg = true;
     }
     for (const k of [...(Z.bau || [])].sort()) out['bau:' + k] = { weg: true };

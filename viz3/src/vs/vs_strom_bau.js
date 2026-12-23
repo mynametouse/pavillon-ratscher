@@ -875,133 +875,118 @@ export const VSSBAU = (() => {
             mm
           );
     const ek = (P, mm, r = dick) => kabel(K, P, r, mm);
-    ek(
+    // the same wires once more as ways of the current, for the one who measures (vs/vs_strom_fluss.js): f which flow, r: how thick it is, from the first point to the last,
+    // in the frame of the device (behind the mirror above)
+    const wege = [],
+      dy = o.schrank ? -0.1 : -0.035,
+      weg = (f, P, rk = 0.004) => wege.push({ f, r: rk, P: P.map(p => [-p[0], p[1] + dy, p[2]]) }),
+      zurueck = P => P.slice().reverse(),
+      ys = f + 0.032; // (on the brass of a rail)
+    REG.forEach(([cx], i) => {
+      weg(i ? 'pv2' : 'pv', [[cx - 0.012, y, zt], [cx - 0.012, y, rz + rh]]); // prettier-ignore
+      weg(i ? 'pv2' : 'pv', [[cx + 0.012, y, rz + rh], [cx + 0.012, y, zt]]); // prettier-ignore
+    });
+    // from the controller down to the rails; the second one's pair beside the first one's
+    const paar = [
       [
-        [rx - 0.02, y + 0.03, rz],
-        [rx - 0.02, y, rz - 0.06],
-        [rx - 0.02, y, 0.93],
-        [-0.3, y, 0.93],
+        'pv',
+        [
+          [rx - 0.02, y + 0.03, rz],
+          [rx - 0.02, y, rz - 0.06],
+          [rx - 0.02, y, 0.93],
+          [-0.3, y, 0.93],
+        ],
+        [
+          [rx + 0.03, y + 0.03, rz],
+          [rx + 0.03, y, rz - 0.08],
+          [rx + 0.03, y, 0.83],
+          [-0.3, y, 0.83],
+        ],
       ],
-      'tomate',
-      0.004
-    );
-    ek(
-      [
-        [rx + 0.03, y + 0.03, rz],
-        [rx + 0.03, y, rz - 0.08],
-        [rx + 0.03, y, 0.83],
-        [-0.3, y, 0.83],
-      ],
-      'sack',
-      0.004
-    );
-    // … the second one's pair beside the first one's down to the same rails
+    ];
     if (REG[1])
-      for (const [mm, dx, xs, zq, zr] of [
-        ['tomate', -0.03, -0.375, 1.31, 0.943],
-        ['sack', 0.02, -0.358, 1.285, 0.817],
-      ])
-        ek(
-          [
-            [REG[1][0] + dx, y + 0.03, rz],
-            [REG[1][0] + dx, y + 0.012, rz - 0.05],
-            [REG[1][0] + dx, y + 0.012, zq],
-            [xs, y + 0.012, zq],
-            [xs, y + 0.012, zr],
-            [-0.3, y + 0.012, zr],
-          ],
-          mm,
-          0.004
-        );
-    ek(
-      [
-        [-0.17, y + 0.02, 1.02],
-        [-0.17, y + 0.01, 0.955],
+      paar.push([
+        'pv2',
+        ...[
+          [-0.03, -0.375, 1.31, 0.943],
+          [0.02, -0.358, 1.285, 0.817],
+        ].map(([dx, xs, zq, zr]) => [
+          [REG[1][0] + dx, y + 0.03, rz],
+          [REG[1][0] + dx, y + 0.012, rz - 0.05],
+          [REG[1][0] + dx, y + 0.012, zq],
+          [xs, y + 0.012, zq],
+          [xs, y + 0.012, zr],
+          [-0.3, y + 0.012, zr],
+        ]),
+      ]);
+    for (const [id, plus, minus] of paar) {
+      ek(plus, 'tomate', 0.004);
+      ek(minus, 'sack', 0.004);
+      weg(id, plus);
+      weg(id, zurueck(minus));
+    }
+    weg('pvs', [[-0.3, ys, 0.93], [-0.17, ys, 0.93]]); // prettier-ignore
+    weg('wr', [[-0.17, ys, 0.93], [-0.06, ys, 0.93]]); // prettier-ignore
+    weg('wr', [[0.07, ys, 0.83], [0.03, ys, 0.83]]); // prettier-ignore
+    weg('pvs', [[0.03, ys, 0.83], [-0.3, ys, 0.83]]); // prettier-ignore
+    // rail – fuse – battery, and back; rail – fuse – inverter, and back
+    const fuss = x => [
+        [x, y + 0.02, 1.02],
+        [x, y + 0.01, 0.955],
       ],
-      'tomate'
-    );
-    ek(
-      [
-        [-0.17, y + 0.02, 1.17],
-        [-0.17, y, 1.23],
-        [-0.33, y, 1.23],
-        [-0.33, y, 0.62],
-        ...(gross
+      durch = x => [[x, ys, 0.93], ...zurueck(fuss(x)), [x, f + 0.05, 1.095]],
+      pol = (s, xp) =>
+        gross
           ? [
-              [-0.27, f + 0.03, 0.5],
-              [-0.27, f + 0.06, zP + 0.05],
-              [-0.262, f + 0.39, zP - 0.012],
-              [0.1, f + 0.385, zP],
+              [s * 0.27, f + 0.03, 0.5],
+              [s * 0.27, f + 0.06, zP + 0.05],
+              [s * 0.262, f + 0.39, zP - 0.012],
+              [xp, f + 0.385, zP],
             ]
-          : [[-0.12, f + 0.146, 0.322]]),
-      ],
-      'tomate'
-    );
-    ek(
+          : [[s * 0.12, f + 0.146, 0.322]],
+      akkuP = [[-0.17, y + 0.02, 1.17], [-0.17, y, 1.23], [-0.33, y, 1.23], [-0.33, y, 0.62], ...pol(-1, 0.1)], // prettier-ignore
+      akkuM = [[0.03, y, 0.81], [0.03, y, 0.6], ...pol(1, 0.14)], // prettier-ignore
+      wrP = [[-0.06, y + 0.02, 1.17], [-0.06, y, 1.24], [ix - 0.05, y + 0.02, iz]], // prettier-ignore
+      wrM = [[0.07, y, 0.85], [0.07, y, 1.24], [ix + 0.04, y + 0.02, iz]]; // prettier-ignore
+    for (const x of [-0.17, -0.06]) ek(fuss(x), 'tomate');
+    ek(akkuP, 'tomate');
+    ek(akkuM, 'sack');
+    ek(wrP, 'tomate');
+    ek(wrM, 'sack');
+    weg('akku', [...durch(-0.17), ...akkuP], dick);
+    weg('akku', zurueck([[0.03, ys, 0.83], ...akkuM]), dick);
+    weg('wr', [...durch(-0.06), ...wrP], dick);
+    weg('wr', zurueck([[0.07, ys, 0.83], ...wrM]), dick);
+    // 230 volts: inverter – breakers – sockets, and out to the houses
+    for (const [P, r] of [
       [
-        [0.03, y, 0.81],
-        [0.03, y, 0.6],
-        ...(gross
-          ? [
-              [0.27, f + 0.03, 0.5],
-              [0.27, f + 0.06, zP + 0.05],
-              [0.262, f + 0.39, zP - 0.012],
-              [0.14, f + 0.385, zP],
-            ]
-          : [[0.12, f + 0.146, 0.322]]),
+        [
+          [ix + iw / 2 - 0.03, y + 0.03, iz],
+          [ix + iw / 2 - 0.03, y + 0.02, iz - 0.05],
+          [vx - 0.1, y, iz - 0.05],
+          [vx - 0.1, y, vz],
+        ],
+        0.005,
       ],
-      'sack'
-    );
-    ek(
       [
-        [-0.06, y + 0.02, 1.02],
-        [-0.06, y + 0.01, 0.955],
+        [
+          [vx, y, vz],
+          [vx, y, 1.21],
+        ],
+        0.005,
       ],
-      'tomate'
-    );
-    ek(
       [
-        [-0.06, y + 0.02, 1.17],
-        [-0.06, y, 1.24],
-        [ix - 0.05, y + 0.02, iz],
+        [
+          [vx + 0.11, y, vz],
+          [vx + 0.11, y, 0.6],
+          [vx + 0.11, f + 0.02, 0.09],
+        ],
+        0.0055,
       ],
-      'tomate'
-    );
-    ek(
-      [
-        [0.07, y, 0.85],
-        [0.07, y, 1.24],
-        [ix + 0.04, y + 0.02, iz],
-      ],
-      'sack'
-    );
-    ek(
-      [
-        [ix + iw / 2 - 0.03, y + 0.03, iz],
-        [ix + iw / 2 - 0.03, y + 0.02, iz - 0.05],
-        [vx - 0.1, y, iz - 0.05],
-        [vx - 0.1, y, vz],
-      ],
-      m,
-      0.005
-    );
-    ek(
-      [
-        [vx, y, vz],
-        [vx, y, 1.21],
-      ],
-      m,
-      0.005
-    );
-    ek(
-      [
-        [vx + 0.11, y, vz],
-        [vx + 0.11, y, 0.6],
-        [vx + 0.11, f + 0.02, 0.09],
-      ],
-      m,
-      0.0055
-    );
+    ]) {
+      ek(P, m, r);
+      weg('ac', P, r);
+    }
     // earth: green-yellow from the inverter to the rail at the bottom and to the rod outside
     ek(
       [
@@ -1025,7 +1010,7 @@ export const VSSBAU = (() => {
     );
     K.box('messing', 0.23, 0.35, f, f + 0.012, 0.75, 0.77, 'x', { cast: false });
     if (!o.schrank) K.col(-B / 2, B / 2, y0 - 0.1, y0 + 0.38, 0, 1.98);
-    return o.schrank ? { top: SCHRANK.h, b: SCHRANK.b, t: SCHRANK.t, dreh } : { top: 2, b: B, t: 0.5 };
+    return o.schrank ? { top: SCHRANK.h, b: SCHRANK.b, t: SCHRANK.t, dreh, wege } : { top: 2, b: B, t: 0.5, wege };
   }
   // ---------------------------------------------------------------- outside: sockets, light ----------------------------------------------------------------
   function dosensaeule(K) {

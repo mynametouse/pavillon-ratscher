@@ -26,7 +26,7 @@ import { DN } from '../time/daynight.js';
 import { HOLZ } from './holz.js';
 import { HOLZSAW } from './holz_saw.js';
 import { KERN } from '../core/kern.js';
-import { SAW_PH } from '../garden/workshop.js';
+import { SAW_PH, WORKS } from '../garden/workshop.js';
 // feat/strategie: exported (strategie/st_holz.js stacks and reads the drying from above)
 export const HOLZDRY = (() => {
   const de = (v, d = 1) => Number(v).toFixed(d).replace('.', ','),
@@ -689,8 +689,10 @@ export const HOLZDRY = (() => {
     });
     G.add(g);
     SMESH = g;
+    WORKS.mit(g, 'bank-hinten'); // v25-werkstatt: under the bench, wherever a draft has it
     markDirty(true);
   }
+  WORKS.onLayout.push(() => SMESH && WORKS.mit(SMESH, 'bank-hinten'));
   function shedDays() {
     const bs = inKiln().map(b => Object.assign({}, b));
     let t = CLOCK.t;
