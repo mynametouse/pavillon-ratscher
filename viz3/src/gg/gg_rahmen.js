@@ -1081,7 +1081,8 @@ export const GG = (() => {
         // garten-richtig (V20v): drafts as files (gg/gg_datei.js)
         (window.GGDATEI
           ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
-          : '');
+          : '') +
+        (window.GGSTAENDE ? safe(() => window.GGSTAENDE.html(), '') : ''); // v25-haerte
     }
     el.dataset.k = G.pop;
     fill(
@@ -1163,6 +1164,8 @@ export const GG = (() => {
       pop(G.pop);
       window.GGNEU.zeige();
     } else if (b.dataset.akt.startsWith('jahre:')) safe(() => window.GGJAHRE.klick(b.dataset.akt.slice(6)));
+    else if (b.dataset.akt.startsWith('stand:'))
+      safe(() => window.GGSTAENDE.hole(+b.dataset.akt.slice(6))); // v25-haerte
     else if (a === 'massplan') fenster(GBAU.massplan());
     else if (a === 'gartenplan')
       window.GGGARTENPLAN && window.GGGARTENPLAN.drucke(); // garten-listen
@@ -1183,6 +1186,7 @@ export const GG = (() => {
         });
       if (k) toast(`Entwurf ${k} ist eine Kopie von ${von} – hier weiter verändern.`, 3200);
     } else if (a === 'entwweg') {
+      safe(() => window.GGSTAENDE && window.GGSTAENDE.merke()); // v25-haerte
       if (
         gruppe('Entwurf leeren', () => {
           GBAU.clear();

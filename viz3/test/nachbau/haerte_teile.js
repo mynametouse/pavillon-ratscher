@@ -756,6 +756,52 @@
     if (JSON.parse(text(K)).items.length !== 3) H.fund('Hier geplantes wird nicht gespeichert', text(K).slice(0, 200));
     await H.rund(vor, 'nach dem anderen Fenster', true);
     await H.neuAnfang();
+    // earlier states, kept by themselves: emptied by mistake, taken back out of the drafts' menu – as a draft of its own
+    if (!window.GGSTAENDE) return;
+    H.tu('frühere Stände: planen, leeren, zurückholen');
+    localStorage.removeItem(GGSTAENDE.KEY);
+    SAVE.del(GGSTAENDE.KEY);
+    GBAU.mehrere(add => {
+      add({ typ: 'laube', x: O[0][0], y: O[0][1], az: 113.457, o: { farbe: 'rot' } });
+      add({ typ: 'gartenbank', x: O[1][0], y: O[1][1], az: 30, o: {} });
+    });
+    GPLAN.add(GPLAN.data.db.list[3].id, O[2][0], O[2][1]);
+    await H.warte(300);
+    await H.ruhe(2);
+    const plan = () =>
+        JSON.stringify([
+          GBAU.state.items.map(it => [it.typ, +it.x.toFixed(3), +it.y.toFixed(3), +it.az.toFixed(3), it.o]),
+          GPLAN.plannedGet().map(q => [q.id, +q.x.toFixed(2), +q.y.toFixed(2)]),
+        ]),
+      soll = plan(),
+      menue = async () => {
+        if (!H.q('#ggpop') || H.q('#ggpop').hidden || H.q('#ggpop').dataset.k !== 'entwplus')
+          H.klick('[data-gg=entwplus]');
+        await H.ruhe(2);
+      };
+    await menue();
+    H.klick('[data-akt=entwweg]');
+    await H.ruhe(3);
+    if (GBAU.state.items.length) H.fund('Entwurf leeren leert nicht', GBAU.state.items.length);
+    await menue();
+    const K1 = H.qa('#ggpop [data-akt^="stand:"]');
+    zeile(
+      'aufgehoben: ' +
+        GGSTAENDE.liste()
+          .map(e => [e.wann, e.name, e.inhalt].join(' · '))
+          .join(' | ')
+    );
+    if (K1.length !== 1) H.fund('Der frühere Stand steht nicht im Menü', K1.length, (H.q('#ggpop') || {}).textContent);
+    else {
+      K1[0].click();
+      await H.ruhe(4);
+      H.pruefe('früherer Stand');
+      if (GBAU.state.entw.cur !== 'B' || plan() !== soll)
+        H.fund('Der frühere Stand kommt anders zurück', GBAU.state.entw.cur, H.erst(soll, plan()));
+      zeile('zurück als Entwurf ' + GBAU.state.entw.cur + ' „' + GBAU.draftName(GBAU.state.entw.cur) + '“');
+      if (GGSTAENDE.merke()) H.fund('Derselbe Stand wird zweimal aufgehoben', GGSTAENDE.liste().length);
+    }
+    await H.neuAnfang();
   };
   TEILE.alt = async ({ wahl, zeile }) => {
     const P = JSON.parse(wahl),
