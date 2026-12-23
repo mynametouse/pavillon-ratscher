@@ -163,6 +163,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
     alle.length,
     GBKAT.TYPEN.length +
       GBKAT.VORLAGEN.length +
+      GBMEHR.gruppen.length +
       ARTEN.length +
       GILDEN.length +
       BESTAND.length +
