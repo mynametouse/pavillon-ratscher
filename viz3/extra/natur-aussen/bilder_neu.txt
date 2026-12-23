@@ -32,3 +32,4 @@ moebel-terrakotta-gruppe
 moebel-tomatendach
 moebel-tuerkranz
 moebel-wasserschale
+moebel-radio  # natur-verweilen: das Bild im Ordner ist vorläufig
