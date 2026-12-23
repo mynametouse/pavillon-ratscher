@@ -9,10 +9,10 @@
 //   GBAUFBAU.zuschnitt(typ, o) → { gruppen: [{ q, name, stuecke, n, lfm, plan: { staebe, zahl, lfm, rest } }], lfm, kauf, rest, bretter }
 //   GBAUFBAU.text(typ, o)      → the cutting list as text; GBAUFBAU.blatt(typ, o) → a sheet to print (phases, cutting list, sketches)
 //   GBAUFBAU.zeige(id, n)      → the planned thing with this id built up to its phase n (null: whole again) – drawn by gg/gg_aufbau.js
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
-import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 export const GBAUFBAU = (() => {
   const de = GBLISTE.de;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

@@ -10,6 +10,7 @@
 //     there (§ 29 (3)), nothing stored that floods carry away (Umweltbundesamt, overview of the Länder, October 2022).
 // check(items, site, x) → [{ id, lvl: 'warn' | 'hint' | 'gut', k, text, grund }] – id: the building (or null for the whole plan).
 //   items: [{ id, typ, x, y, az, B }] with B = GBBAU.build(...); site: GPLAN.site(); x: { inPoly, edgeDist, plants: [{ x, y, r, tree, name }] }
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBFORM } from './gb_form.js'; // natur-wege
@@ -18,7 +19,6 @@ import { GBFLAECHE } from './gb_flaeche.js'; // natur-flaechen: its words on bed
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 import { GBLINIE } from './gb_linie.js'; // natur-linien
-import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
   const ZAUN_TIPP = {
@@ -1107,6 +1107,7 @@ export const GBREGELN = (() => {
           'Sandkasten: halbschattig stellen und abdecken.',
           'Eine Plane oder ein Deckel hält Katzen und Laub fern; den Sand alle ein bis zwei Jahre wechseln. Unter den Sand ein Vlies, damit er sich nicht mit der Erde mischt.'
         );
+      for (const q of TIERE2.rat(typeOf(it), B.o, GPSUN.wahr(frontDeg(it)))) add(it.id, ...q); // natur-tierchen: nest box, feeder, leaves, stones
       if (typeOf(it) === 'rosenbogen')
         add(
           it.id,
@@ -1142,7 +1143,6 @@ export const GBREGELN = (() => {
               : 'Die offene Seite nach Südost bis Süd drehen; im Schatten und bei Wetterseite bleibt es leer.'
           );
       }
-      for (const q of TIERE2.rat(typeOf(it), B.o, GPSUN.wahr(frontDeg(it)))) add(it.id, ...q); // natur-tierchen: nest box, feeder, leaves, stones
       // ---- the tub: water, heating, emptying ----
       if (B.extra && B.extra.liter)
         add(

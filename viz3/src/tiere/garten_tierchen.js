@@ -601,7 +601,9 @@ export const GTIERCHEN = (() => {
             const m = nah ? { x: g ? S.grab.x : ich.x, y: g ? S.grab.y : ich.y } : null,
               w = m && hyp(m.x - a.x, m.y - a.y) > 2.4 ? azZu(a, m.x, m.y) * RAD + rnd(-0.5, 0.5) : rnd(0, TAU),
               d = rnd(0.25, 0.9);
-            yield* geh(a, a.x + Math.sin(w) * d, a.y + Math.cos(w) * d, 0.9, { dreh: 900 });
+            // (a step that would bring it too close goes the other way)
+            const s2 = hyp(a.x + Math.sin(w) * d - ich.x, a.y + Math.cos(w) * d - ich.y) < 1.8 ? -1 : 1;
+            yield* geh(a, a.x + Math.sin(w) * d * s2, a.y + Math.cos(w) * d * s2, 0.9, { dreh: 900 });
           }
           kopf(a);
           const kn = Math.random();
@@ -1895,7 +1897,15 @@ export const GTIERCHEN = (() => {
       const W2 = WESEN[a.id];
       a.dt = dt;
       a.zeit += dt;
-      if (a.tut !== 'flucht' && W2.scheu && W2.flucht && a.zeit > 0.6 && !a.luft && !(a.zeit < a.mut)) {
+      if (
+        a.tut !== 'flucht' &&
+        W2.scheu &&
+        W2.flucht &&
+        a.zeit > 0.6 &&
+        !a.luft &&
+        !(a.zeit < a.mut) &&
+        !(a.mut && ich.still > 7)
+      ) {
         // running frightens from further off, creeping lets one come close; a long look is not yet a threat
         const f =
           W2.scheu * (ich.v > 3.4 ? 1.5 : ich.v < 0.25 ? 0.62 : 1) * (P.stance && P.stance !== 'stand' ? 0.65 : 1);

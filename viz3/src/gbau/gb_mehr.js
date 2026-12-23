@@ -6,14 +6,15 @@
 //                                      list), B what the rest of the program reads (top, info, bareL, walks …) – called by klein() of gb_bau.js
 //     ganz: { id: (K, T0, o) => G } }  a whole building that is not a box with a roof: hands back everything build() does (as gb_wg.js)
 // A type with a free form says frei: 'linie' | 'flaeche' (gb_form.js); GBKAT.opts then keeps o.f and sets o.w, o.d to its box.
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { FORMEN } from './gb_mehr_formen.js';
 import { HAEUSER2 } from './gb_mehr_haeuser.js';
 import { AUSSEN2 } from './gb_mehr_aussen.js';
 import { BACH2 } from './gb_mehr_bach.js';
-import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 export const GBMEHR = (() => {
-  const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2, TIERE2], // natur-tierchen: TIERE2
+  const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2],
     alle = k => Object.assign({}, ...L.map(m => m[k] || {}));
+  L.push(TIERE2); // natur-tierchen
   return {
     typen: (H, KLEIN) => L.flatMap(m => (m.typen ? m.typen(H, KLEIN) : [])),
     klein: alle('klein'),

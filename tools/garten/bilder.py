@@ -58,6 +58,8 @@ ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they a
 def rezept(e):
     """How an entry is set and seen: dreh – the camera stands so many degrees right of the thing's front; el – its elevation;
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
+    if e['id'] in ('nistkasten', 'futterhaus'):
+        return dict(dreh=30, el=12 if e['id'] == 'nistkasten' else 14, fov=30, oben=0.7)   # natur-tierchen: what matters stands on a post
     if e['art'] == 'bestand':
         return dict(el=20, fov=30)
     if e['art'] == 'heute':
@@ -86,8 +88,6 @@ def rezept(e):
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
-    if e['id'] in ('nistkasten', 'futterhaus'):
-        return dict(dreh=30, el=12 if e['id'] == 'nistkasten' else 14, fov=30, oben=0.7)   # natur-tierchen: what matters stands on a post
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -368,9 +368,7 @@ window.BT = (() => {
     if (cv().width !== W || cv().height !== H) throw new Error('Bildfläche ' + cv().width + ' × ' + cv().height + ' statt ' + W + ' × ' + H);
     P.mode = 'walk'; P.x = K.C[0]; P.y = K.C[1]; P.feet = K.C[2] - P.eyeH; P.yaw = K.blick; P.pitch = -K.el; P.body = K.blick;
     window.FOVX = K.fov;
-    // (natur-tierchen: the model view keeps five metres off; from nearer – a small low thing – its camera was still in force in the third picture)
-    GAME.view(K.C[0], K.C[1], K.C[2], K.blick, -K.el, K.fov);
-    cam.updateMatrixWorld(true);
+    delete cam._ort; // natur-innen: core/matrizen.js keeps the camera's old matrix when it comes back to the same place from the model view (lookAt left it half made)
     try { GAME.shot(); } finally {
       const c = S.pic[slot] || (S.pic[slot] = Object.assign(document.createElement('canvas'), { width: W, height: H }));
       c.getContext('2d', { willReadFrequently: true }).drawImage(cv(), 0, 0, W, H);

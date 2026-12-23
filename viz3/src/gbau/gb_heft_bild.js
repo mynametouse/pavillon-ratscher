@@ -268,30 +268,27 @@ export const GBHEFTBILD = (() => {
     for (const e of K.E) e[4] = 0;
     return K;
   }
-  // natur-tierchen: a mesh (gbau/gb_bau.js K.netz) with its own triangles, its points welded. p.blatt: loose leaves, seeds, twigs – seen from both
-  // sides, without lines of their own (the fine line where another thing begins is enough)
-  function masche(p) {
-    const M = new Map(),
-      V = [],
-      I = [],
-      F = [];
+  // natur-hirnholz: a piece of a trunk (gb_bau.js K.netz) – its triangles, corners at the same place joined
+  function netz(p) {
+    const V = [],
+      M = new Map(),
+      I = [];
     for (let i = 0; i < p.pos.length; i += 3) {
-      const k = [0, 1, 2].map(j => Math.round(p.pos[i + j] * 5e3)).join();
+      const q = [p.pos[i], p.pos[i + 1], p.pos[i + 2]],
+        k = q.map(v => Math.round(v * 2000)).join();
       if (!M.has(k)) {
         M.set(k, V.length);
-        V.push([p.pos[i], p.pos[i + 1], p.pos[i + 2]]);
+        V.push(q);
       }
       I.push(M.get(k));
     }
+    const F = [];
     for (let i = 0; i < p.tri.length; i += 3) {
-      const v = [I[p.tri[i]], I[p.tri[i + 1]], I[p.tri[i + 2]]],
-        q = kreuz(sub(V[v[1]], V[v[0]]), sub(V[v[2]], V[v[0]]));
-      if (Math.hypot(...q) > 1e-10) F.push({ v, n: norm(q), tri: [v] });
+      const v = [I[p.tri[i]], I[p.tri[i + 1]], I[p.tri[i + 2]]];
+      if (v[0] === v[1] || v[1] === v[2] || v[2] === v[0]) continue;
+      F.push({ v, n: norm(kreuz(sub(V[v[1]], V[v[0]]), sub(V[v[2]], V[v[0]]))) });
     }
-    if (!F.length) return null;
-    const K = fertig(V, F, { blatt: p.blatt });
-    if (p.blatt) K.E = [];
-    return K;
+    return F.length ? fertig(V, F) : null;
   }
   function koerper(p) {
     let K = KOERPER.get(p);
@@ -330,6 +327,8 @@ export const GBHEFTBILD = (() => {
         K = fertig(V, [{ v: V.map((_, i) => i), n: [0, 0, 1] }], { blatt: true });
       } else K = rohr(p);
     } else if (p.t === 'ball') K = kugel(p);
+    else if (p.t === 'netz')
+      K = netz(p); // natur-hirnholz
     else if (p.t === 'pflanze')
       // a plant of a bed is a picture in the app: here a slender bush of its height
       K = kugel({
@@ -338,8 +337,6 @@ export const GBHEFTBILD = (() => {
         sz: (p.h * 0.42) / Math.min(0.15, p.h * 0.22),
       });
     else if (p.t === 'huelle') K = koerper({ t: 'box', a: p.a });
-    else if (p.t === 'netz')
-      K = masche(p); // natur-tierchen
     else if (p.t === 'plane') {
       const [x0, x1, y0, y1] = p.a;
       K = fertig(
@@ -352,6 +349,11 @@ export const GBHEFTBILD = (() => {
         [{ v: [0, 1, 2, 3], n: [0, 0, 1] }],
         { blatt: true }
       );
+    }
+    // natur-tierchen: loose leaves, seeds, twigs – seen from both sides, without lines of their own (where another thing begins there is a fine one)
+    if (K && p.blatt) {
+      K.blatt = true;
+      K.E = [];
     }
     KOERPER.set(p, K);
     return K;
@@ -485,6 +487,7 @@ export const GBHEFTBILD = (() => {
     if (art === 'haus') return HAUS;
     if (art === 'boden') return GRUND;
     if (DURCH[m]) return GLASFARBE[m];
+    if (m && m.startsWith('hirn_')) m = m.startsWith('hirn_rinde') ? 'stamm' : 'moebel'; // natur-hirnholz
     return (
       (art === 'kraft' && KRAFT[m]) || HELL[m] || (m && m.startsWith('w_stein') ? [205, 203, 196] : [228, 224, 214])
     );

@@ -42,19 +42,18 @@ export const GGSCHKERN = (() => {
       for (const e of L) n += e.g.attributes.position.count;
       const pos = new Float32Array(n * 3),
         nor = new Float32Array(n * 3),
-        uv = new Float32Array(n * 2),
-        // natur-tierchen: a mesh with colours of its own per point (gbau/gb_bau.js K.netz: bark, leaves, stones) keeps them
-        farb = L.some(e => e.g.attributes.color) ? new Float32Array(n * 3).fill(1) : null;
+        uv = new Float32Array(n * 2);
+      // natur-hirnholz: pieces with a tone per point keep it
+      const fk = (L.find(e => e.g.attributes.color) || { g: { attributes: {} } }).g.attributes.color,
+        col = fk ? new Float32Array(n * fk.itemSize).fill(1) : null;
       const N = { m, lo: 1e9, hi: -1, voll: false, pos: null, nor: null, mesh: null };
       let v = 0;
       for (const { E, g } of L) {
         const c = g.attributes.position.count;
         pos.set(g.attributes.position.array.subarray(0, c * 3), v * 3);
         nor.set(g.attributes.normal.array.subarray(0, c * 3), v * 3);
+        if (col && g.attributes.color) col.set(g.attributes.color.array.subarray(0, c * fk.itemSize), v * fk.itemSize);
         if (g.attributes.uv) uv.set(g.attributes.uv.array.subarray(0, c * 2), v * 2);
-        if (farb && g.attributes.color)
-          for (let i = 0; i < c; i++)
-            for (let k = 0; k < 3; k++) farb[(v + i) * 3 + k] = g.attributes.color.getComponent(i, k); // natur-tierchen
         E.stuecke.push({ N, v, n: c, bp: pos.slice(v * 3, (v + c) * 3), bn: nor.slice(v * 3, (v + c) * 3) });
         v += c;
         g.dispose();
@@ -66,7 +65,7 @@ export const GGSCHKERN = (() => {
       geo.setAttribute('position', N.pos);
       geo.setAttribute('normal', N.nor);
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      if (farb) geo.setAttribute('color', new THREE.BufferAttribute(farb, 3)); // natur-tierchen
+      if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, fk.itemSize));
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 40);
       const mesh = (N.mesh = new THREE.Mesh(geo, U.mat(m))),
         glas = GLAS.has(m);

@@ -105,6 +105,7 @@ export const GBWERK = (() => {
   const anzahl = (lo, hi, b) => Math.max(1, Math.round((hi - lo) / b));
   const strecke = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const vol = p => {
+    if (p.t === 'netz') return p.vol || 0; // natur-hirnholz: a piece of a trunk brings its volume along
     if (p.t === 'box') return (p.a[1] - p.a[0]) * (p.a[3] - p.a[2]) * (p.a[5] - p.a[4]);
     if (p.t === 'prism') return inhalt(p.poly) * (p.a1 - p.a0);
     if (p.t === 'stab') return p.q[0] * p.q[1] * strecke(p.von, p.bis);
@@ -134,7 +135,7 @@ export const GBWERK = (() => {
     }
     let h;
     if (p.t === 'box' || p.t === 'huelle' || p.t === 'stein' || (p.t === 'netz' && p.a))
-      h = p.a; // (echt-bauen gelaende: a stone brings its box along; natur-tierchen: a mesh too)
+      h = p.a; // (echt-bauen gelaende: a stone brings its box along)
     else if (p.t === 'pipe') {
       const R = Math.max(p.r, p.r2 || 0),
         d = 'xyz'.split('').map(a => (a === p.ax ? p.len / 2 : R));

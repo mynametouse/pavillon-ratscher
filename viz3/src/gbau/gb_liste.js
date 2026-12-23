@@ -3,8 +3,8 @@
 // „Kostenschätzung“. The list is what gbau/gb_bau.js builds: every timber of the drawn frame with cross-section, length and count; the
 // areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
 // builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
-import { GBKAT } from './gb_katalog.js';
 import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
+import { GBKAT } from './gb_katalog.js';
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;

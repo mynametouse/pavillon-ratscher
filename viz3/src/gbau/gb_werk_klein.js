@@ -2,8 +2,8 @@
 // A raised bed, a compost, a fire place, a swing … : three to eight steps each, every one with its own order, texts and helpers. The parts
 // are taken by their names (gbau/gb_bau.js: K.teil); the tools – components, grips, helper pieces – come from gbau/gb_werk.js, which
 // calls GBWKLEIN.plan(W, K). What the model does not draw (ground sleeves, fleece, a foundation) is said in the text („nicht gezeichnet“).
-import { GBWTEXT } from './gb_werk_texte.js';
 import { TIERWERK } from './gb_werk_tierchen.js'; // natur-tierchen
+import { GBWTEXT } from './gb_werk_texte.js';
 export const GBWKLEIN = (() => {
   const { S, de, m, cm, zahl, Zahl, kg, m3 } = GBWTEXT;
   const BAND = 'Maßband',
