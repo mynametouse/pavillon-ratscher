@@ -12,6 +12,9 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - Am Ende steht das letzte Bild und fragt: **Hier bleiben** (man sitzt abends am schönsten Platz, die Bedienteile bleiben weg) · **Ein Jahr ansehen** · **Noch einmal** · **Zurück**.
 - **„Ein Jahr ansehen“:** derselbe Platz an acht Tagen von der Kirschblüte bis in den Januarschnee, die Kamera steht fast, nur das Jahr geht weiter; am letzten Abend gehen Feuer und Laternen im
   Schnee an – eine halbe Minute.
+- **„Als Film sichern“** (leiser Knopf am Ende des Rundgangs und des Jahres): Der Rundgang läuft noch einmal, so fein wie der Rechner zeichnen kann, und wird Bild für Bild in eine MP4-Datei geschrieben
+  (1280 Punkte breit, 30 Bilder je Sekunde, rund 30 MB), mit dem Namen des Gartens am Anfang und den Orten und Uhrzeiten. Zum Verschicken an alle, die keinen Rechner haben, um selbst hindurchzugehen.
+  Alles entsteht im eigenen Browser, nichts wird irgendwohin geschickt. Ohne Ton. Kann ein Browser das nicht, fehlt der Knopf.
 - **Hineingehen:** Der Weg hinunter in den Garten dauert 1,65 s statt 0,6 s (gleich danach noch einmal: 0,95 s), führt über die Kronen statt hindurch, die Figur geht die letzten Schritte zu ihrem
   Platz, man hört sie auf dem Belag, der dort liegt, und der Klang des Gartens öffnet sich. Ein Klick oder eine Taste beendet es sofort.
 - **Gehen statt joggen:** Im Garten, den man plant, geht man die ersten drei Sekunden mit 1,65 m je Sekunde los und kommt erst auf längeren Wegen in den gewohnten Schritt (2,5 m je Sekunde, das sind
@@ -36,6 +39,8 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - `gg/gg_rundgang.js` (GGRUNDGANG) liest Häuser, Bäume, kleine Dinge, Entwurf und Pflanzen, fährt die Kamera über `CAMSET.fn`, leiht sich Uhr, Tag, Wetter, Musik und Ansicht und gibt sie zurück.
   Die Figur geht unsichtbar mit, damit Gras, Tiere, Tropfen und Töne dort entstehen, wo man ist. `body[data-rundgang="1"]` blendet alles außer dem Garten aus. Während des Gangs passt die
   Seite die Feinheit des Bildes nur unter dem Übergang an und zielt auf 30 statt 50 Bilder je Sekunde: das Bild ist feiner, die Bewegung langsam.
+- `gg/gg_film.js` (GGFILM) und `gg/gg_film_rein.js` (GGFILMREIN): der Film. Die Schleife der Seite (`game/game.js`) zählt solange 1/30 s je gezeichnetem Bild und ruft danach `GGFILM.bild()`; WebCodecs
+  (`VideoEncoder`, H.264, sonst VP9) verschlüsselt, der eigene MP4-Behälter schreibt den Index nach vorn. Fremder Code: keiner.
 - `render/blende.js` (BLENDE): hält das jetzige Bild auf einer Zeichenfläche über der Ansicht, darunter ändert sich Licht oder Ort, dann blendet es aus, sobald Himmel und Licht fertig sind
   (`DN.ready`). `BLENDE.ueber(fn, { ms, min, max, fertig })` für alle, die etwas auf einmal ändern.
 - `gg/gg_hinein.js` (GGHINEIN): Landung (hört auf `gg:flug`, verlängert den Flug, `flug(…, steil)` sucht den Weg ohne Kronen und Häuser), Übergang beim Plan (`vor`), Ankommen am Tor, `senken()` (der
@@ -51,7 +56,9 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 ## Tests
 - `viz3/test/unit/natur_erleben.test.mjs`: der Tag und das Jahr für alle zehn fertigen Gärten und den Garten von heute – keine Kamera in Haus oder Krone, nie über den Zaun, höchstens 1,7 m je Sekunde
   zu Fuß, die Stunden in ihrer Reihenfolge; der steilere Weg hinunter; das Licht, in dem man plant.
-- `viz3/test/natur_erleben.py`: `rundgang` (echte Klicks, Bild von jedem Platz, Ende, Zurück, Hierbleiben, Jahr), `heute`, `wechsel`, `licht`, `ton` (Pegel an Plan, Vogelblick, Wiese, auf dem Weg
+- `viz3/test/unit/natur_erleben_film.test.mjs`: die MP4-Datei wird Kasten für Kasten zurückgelesen (einmal auch mit echtem H.264 gegen ffprobe und ffmpeg geprüft).
+- `viz3/test/natur_erleben.py`: `rundgang` (echte Klicks, Bild von jedem Platz, Ende, Zurück, Hierbleiben, Jahr), `mehr` (ein zweiter fertiger Garten, ein Stil-Garten), `film` (schreibt und spielt die
+  Datei ab; der Browser der Tests kann nur VP9, H.264 ist erst auf einem echten Rechner zu sehen), `heute`, `wechsel`, `licht`, `ton` (Pegel an Plan, Vogelblick, Wiese, auf dem Weg
   hinunter), `tag` (Tor am Morgen, Mittag, Abend, Nacht, Regen, Schnee, acht Gäste – Bild und Pegel), `weg` (vom Tor über jeden Weg, bleibt jemand hängen?).
 - Geänderte Erwartungen, weil der Planer jetzt eigenes Licht und Wetter hat: `viz3/test/garten_sonne.py` und `viz3/test/natur_stimmung.py`, jeweils nach „Beenden“ – zurück kommen Stunde und Wetter des
   Spiels, nicht die des Planers.

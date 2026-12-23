@@ -69,7 +69,9 @@ export function frame(now) {
   }
 }
 function frame0(now) {
-  const dt = Math.min(0.12, (now - last) / 1000);
+  // (v25-erleben: while the walk is written into a film every picture lasts a thirtieth of a second – gg/gg_film.js)
+  const film = !!window.GGFILM && window.GGFILM.an,
+    dt = Math.min(film ? 1 / 30 : 0.12, (now - last) / 1000);
   last = now; // slow frames are split into substeps below, so walking keeps its real speed
   if (P3D.hidden || window.FREEZE) {
     P3D.away = !window.FREEZE;
@@ -147,6 +149,7 @@ function frame0(now) {
       }
       if (window.VEG) VEG.update(cam.position);
       renderFrame('motion');
+      if (film) window.GGFILM.bild();
       if (window.STANDBILD) STANDBILD.halt(); // standbild (render/standbild.js): the view moves – the average starts anew
       DIRTY.frame = DIRTY.echt = false;
       MOTION.stillDue = true;
