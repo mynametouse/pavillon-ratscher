@@ -208,6 +208,7 @@ export const GB3D = (() => {
     vsw: () => VSWBILD.fest(),
     vsw_klar: () => VSWBILD.klar(),
     vsw_nass: () => VSWBILD.nass(),
+    vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
   };
   // natur-strom: the face of a module – 6 × 18 half cells, almost black, a hair of blue that differs from cell to cell, ten fine wires on each,
   // the gap in the middle, the pale corners of the cells; u runs along the module's long side

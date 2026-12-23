@@ -14,6 +14,9 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { DN } from '../time/daynight.js';
+import { CLOCK } from '../time/clock.js';
+import { VSWETTER } from '../vs/vs_wetter.js';
 import { VSWASSER } from '../vs/vs_wasser.js';
 import { VSWTEXT } from '../vs/vs_wasser_text.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
@@ -272,6 +275,11 @@ export const GGWASSER = (() => {
     sprenger: { an: 'Sprenger an', aus: 'Sprenger aus', dauer: 180, text: '' },
   };
   const spritz = l => (l.B && l.B.extra && l.B.extra.wasser && l.B.extra.wasser.strahl) || null;
+  // the lever turned about its bolt: [y, z] in the thing's frame
+  function hebel(m, [y, z], a) {
+    m.rotation.x = a;
+    m.position.set(0, z - (z * Math.cos(a) + y * Math.sin(a)), -y - (z * Math.sin(a) - y * Math.cos(a)));
+  }
   const lebt = id => {
     const l = GB3D.LIVE.get(id);
     return l && spritz(l) ? l : null;
@@ -280,13 +288,30 @@ export const GGWASSER = (() => {
     const w = AN.get(id);
     if (!w) return;
     if (w.g.parent) w.g.parent.remove(w.g);
+    if (w.lose && w.art === 'pumpe') hebel(w.lose, [0, 0], 0);
     AN.delete(id);
     markDirty();
+  }
+  // In the frost months what stands outdoors is shut off and empty – the same rule as the hourly reckoning (vs/vs_wasser.js rechne)
+  function leer(l) {
+    try {
+      const m = new Date((DN.jdOf(CLOCK.t) - 2440587.5) * 864e5).getUTCMonth();
+      if (VSWETTER.M[m].Tmin >= 0.5) return false;
+      const N = window.GGVS && window.GGVS.graph(),
+        k = N && N.knoten.get(l.it.id);
+      return !(k && (k.im || (k.w && k.w.frost)));
+    } catch (e) {
+      return false;
+    }
   }
   function auf(id) {
     const l = lebt(id);
     if (!l) return false;
     zu(id);
+    if (leer(l)) {
+      if (PLAY.think) PLAY.think('Im Winter ist das Wasser hier draußen abgestellt, Rohr und Hahn sind leer. Sonst sprengt der Frost sie auf.'); // prettier-ignore
+      return false;
+    }
     const s = spritz(l),
       a = ART[s.art],
       g = new THREE.Group(),
@@ -304,6 +329,7 @@ export const GGWASSER = (() => {
       w.s = haenge(g, strahl(w.h), s.p);
       w.r = haenge(g, ringe(), [s.p[0], s.p[1], s.bis]);
     }
+    w.lose = l.group.children.find(m => m.material && m.material.name === 'vsw_lose') || null; // the lever, the head
     l.group.add(g);
     AN.set(id, w);
     if (s.art === 'pumpe') SFX.clunk();
@@ -327,7 +353,7 @@ export const GGWASSER = (() => {
       const l = lebt(id),
         a = ART[w.art];
       w.t += dt;
-      const o = KERN.where ? KERN.where() : null;
+      const o = P.mode === 'walk' && KERN.where ? KERN.where() : null;
       if (!l || l !== w.L || !w.g.parent || w.t > a.dauer || (o && Math.hypot(o[0] - l.it.x, o[1] - l.it.y) > 60)) {
         zu(id);
         continue;
@@ -336,6 +362,7 @@ export const GGWASSER = (() => {
         // the hammer beats it on, step by step; the throw flickers between three shapes
         const k = Math.floor(w.t / 0.16);
         w.d.rotation.y = Math.PI / 2 + k * 0.075;
+        if (w.lose) w.lose.rotation.y = k * 0.075;
         w.w.forEach((m, i) => (m.visible = i === k % 3));
         if (k !== w.k)
           SFX.click && w.t - w.ton > 0.31 && ((w.ton = w.t), GGFEUER.klang('wasser', GB3D.toSite(l.r, 0, 0), 0.12));
@@ -343,7 +370,8 @@ export const GGWASSER = (() => {
       } else if (w.b) w.b.position.y = w.z0 - ((w.t * 3.2) % STUFE);
       else {
         // a hand pump gives water with each stroke
-        const v = w.art === 'pumpe' ? Math.max(0, Math.sin(w.t * 6)) : 1;
+        const v = w.art === 'pumpe' ? Math.max(0, -Math.sin(w.t * 6)) : 1; // on the way down
+        if (w.lose && spritz(l).dreh) hebel(w.lose, spritz(l).dreh, -0.32 * (1 - Math.cos(w.t * 6)));
         w.s.visible = w.r.visible = v > 0.12;
         w.s.scale.set(0.8 + v * 0.7 * (w.art === 'pumpe' ? 1.8 : 1), 1, 0.9 + 0.1 * Math.sin(w.t * 31));
         w.s.rotation.y = w.t * 9;
