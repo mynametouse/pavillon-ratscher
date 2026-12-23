@@ -395,6 +395,25 @@ test('the snow: a rounded slab, full height in the middle, all its faces outward
   assert.ok(Math.abs(V) > 3 * 1.8 * 0.82 && Math.abs(V) < 3 * 1.8 * 1.05, 'volume ' + V);
 });
 
+test('icicles hang from the eave, a cap of snow sits on the barrel', () => {
+  const Z = R0.zapfen({ a0: -1.5, a1: 1.5, b: 1.9, z: 2.2, k: 3 }),
+    n = Z.P.length / 3;
+  assert.ok(n > 60 && n % 15 === 0 && Z.L.length === n && Z.N.length === 3 * n);
+  for (let i = 0; i < n; i++) {
+    assert.ok(Math.abs(Z.P[3 * i]) <= 1.5 && Math.abs(Z.P[3 * i + 1] - 1.9) < 0.03 && Z.P[3 * i + 2] === 2.2);
+    assert.ok(i % 3 === 1 ? Z.L[i] >= 0.05 && Z.L[i] <= 0.29 : Z.L[i] === 0); // the middle corner is the tip
+  }
+  const C = R0.haube(2, -1, 0.95, 0.31);
+  assert.equal(Math.max(...C.I), C.P.length / 3 - 1);
+  // every face that lies under the open sky looks up
+  const q = i => [C.P[3 * i], C.P[3 * i + 1], C.P[3 * i + 2] + 0.2 * C.H[i]];
+  for (let i = 0; i < C.I.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => q(C.I[i + k])),
+      nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    assert.ok(nz > -1e-9, 'face ' + i);
+  }
+});
+
 test('the storm: three gusts, each harder, the last one full; what holds stays', () => {
   const V = R0.STOSS.map(([t]) => R0.boe(t));
   assert.ok(V[0] < V[1] && V[1] < V[2] && V[2] > 0.97 && V[2] <= 1);

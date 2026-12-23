@@ -20,6 +20,8 @@ export const GGLAST3D = (() => {
     schnee = () => mat('schnee', { color: 0xf3f6fa, roughness: 0.97 }),
     schneeKlar = () =>
       mat('schneeKlar', { color: 0xf3f6fa, roughness: 0.9, transparent: true, opacity: 0.36, depthWrite: false });
+  const eis = () =>
+    mat('eis', { color: 0xdcebf6, roughness: 0.12, transparent: true, opacity: 0.74, depthWrite: false });
   const S = { builds: 0, ms: 0, msBild: 0, punkte: 0, netze: 0 };
   const GOLD = 0xffa52c; // what is new glows
   const V3 = THREE.Vector3;
@@ -203,20 +205,22 @@ export const GGLAST3D = (() => {
     const SCHNEE = [],
       OBEN = [], // where snow lies: { a0, a1, b0, b1, zo }
       ax = R.form.ax,
-      leg = (E, bg) => {
+      // st: it lies on something on the ground (a barrel, a step) – that does not move, a and b are x and y; f: how high there
+      leg = (E, bg, { st = false, f = 1 } = {}) => {
         const T = topf(),
           up = [];
         for (let i = 0; i < E.P.length; i += 3) {
           const a = E.P[i],
             b = E.P[i + 1],
             z = E.P[i + 2],
-            x = ax === 'x' ? a : b,
-            y = ax === 'x' ? b : a;
+            x = st || ax === 'x' ? a : b,
+            y = st || ax === 'x' ? b : a;
           T.P.push(x, z, -y);
-          F({ ph: 5, bt: 'Deckung', bg }, x, y, z, out);
+          if (st) out[0] = out[1] = out[2] = 0;
+          else F({ ph: 5, bt: 'Deckung', bg }, x, y, z, out);
           T.D.push(out[0] * U.f, out[2] * U.f, -out[1] * U.f);
-          T.h.push(R0.klemm((z - z0) / (hT - z0), 0, 1.5));
-          up.push(E.H[i / 3]);
+          T.h.push(st ? 0 : R0.klemm((z - z0) / (hT - z0), 0, 1.5));
+          up.push(E.H[i / 3] * f);
           T.U.push(a, b);
         }
         T.N = new Array(T.P.length).fill(0);
@@ -233,6 +237,47 @@ export const GGLAST3D = (() => {
         mesh.geometry.computeVertexNormals();
         for (let i = 0; i < up.length; i++) p.setY(i, T.P[3 * i + 1]);
         mesh.visible = false;
+        (st ? group : kipp).add(mesh);
+        SCHNEE.push({
+          mesh,
+          basis: new Float32Array(T.P),
+          D: new Float32Array(T.D),
+          h: new Float32Array(T.h),
+          up: new Float32Array(up),
+          st,
+        });
+      },
+      // icicles at the lower edge of a face – at the gutter, where there is one
+      eisig = (p, b, z) => {
+        const ri = B.parts.find(
+            q =>
+              q.bt === 'Dachrinne' && q.t === 'pipe' && Math.abs(q.c[ax === 'x' ? 1 : 0] - b) < 0.2 && q.c[2] < z + 0.1
+          ),
+          s = Math.sign(b) || 1,
+          E = R0.zapfen({
+            a0: p.a0,
+            a1: p.a1,
+            b: ri ? ri.c[ax === 'x' ? 1 : 0] + s * (ri.r - 0.008) : b,
+            z: ri ? ri.c[2] : z - 0.02,
+            k: (L.it.id % 7) + s,
+          }),
+          T = topf(),
+          up = [];
+        if (!E.P.length) return;
+        for (let i = 0; i < E.P.length; i += 3) {
+          const [a, c, y] = [E.P[i], E.P[i + 1], E.P[i + 2]],
+            [na, nb, nz] = [E.N[i], E.N[i + 1], E.N[i + 2]],
+            q = ax === 'x' ? [a, c] : [c, a];
+          T.P.push(q[0], y, -q[1]);
+          T.N.push(ax === 'x' ? na : nb, nz, -(ax === 'x' ? nb : na));
+          F({ ph: 5, bt: 'Deckung', bg: p.bg }, q[0], q[1], y, out);
+          T.D.push(out[0] * U.f, out[2] * U.f, -out[1] * U.f);
+          T.h.push(R0.klemm((y - z0) / (hT - z0), 0, 1.5));
+          T.U.push(0, 0);
+          up.push(-E.L[i / 3] / R.last.hoch);
+        }
+        const mesh = netz(T, eis(), { schatten: false, reihe: 1 });
+        mesh.visible = false;
         kipp.add(mesh);
         SCHNEE.push({
           mesh,
@@ -240,6 +285,7 @@ export const GGLAST3D = (() => {
           D: new Float32Array(T.D),
           h: new Float32Array(T.h),
           up: new Float32Array(up),
+          eis: true,
         });
       };
     if (R.last.hoch > 0.01) {
@@ -263,6 +309,14 @@ export const GGLAST3D = (() => {
           }),
           p.bg
         );
+        eisig(p, u < v ? b0 : b1, Math.min(u, v));
+      }
+      // snow on the rain barrel and on the step before the door too
+      const fass = B.parts.filter(p => p.bt === 'Regentonne' && p.t === 'pipe').sort((a, b) => b.c[2] - a.c[2])[0];
+      if (fass) leg(R0.haube(fass.c[0], fass.c[1], fass.c[2] + fass.len / 2, fass.r), '', { st: true, f: 0.34 });
+      for (const p of B.parts.filter(q => q.bt === 'Trittstufe' && q.t === 'box').slice(0, 3)) {
+        const [a0, a1, b0, b1, , z] = p.a;
+        leg(R0.decke({ a0, a1, b0, b1, zo: () => z, q: 0.1, r: 0.09, k: a0 }), '', { st: true, f: 0.24 });
       }
       if (!D.length)
         for (const p of B.parts.filter(q => q.bt === 'Auflageholz')) {
@@ -310,7 +364,7 @@ export const GGLAST3D = (() => {
     // the translucent look and the snow compiled before they are first seen
     const probe = new THREE.Group(),
       box = new THREE.BoxGeometry(0.1, 0.1, 0.1);
-    for (const m of [klar(), schnee(), schneeKlar(), ...FARB.map(f => f.m).slice(0, 1)]) {
+    for (const m of [klar(), schnee(), schneeKlar(), eis(), ...FARB.map(f => f.m).slice(0, 1)]) {
       const x = new THREE.Mesh(box, m);
       x.castShadow = x.receiveShadow = true;
       probe.add(x);
@@ -374,8 +428,10 @@ export const GGLAST3D = (() => {
         for (const X of BEWEGT) setze(X, s, sw, dW[0], dW[1], t, fl, 0);
       }
       for (const X of SCHNEE) {
-        X.mesh.visible = s > 0.012;
-        if (X.mesh.visible) setze(X, s, sw, dW[0], dW[1], t, 0, R.last.hoch * s);
+        // (icicles come when it has lain a while)
+        const k = X.eis ? R0.klemm((s - 0.4) / 0.6, 0, 1) : s;
+        X.mesh.visible = k > 0.012;
+        if (X.mesh.visible) setze(X, s, sw, dW[0], dW[1], t, 0, R.last.hoch * k);
       }
       // the skin translucent or not
       const holz = !!st.holz;
@@ -389,17 +445,19 @@ export const GGLAST3D = (() => {
             X.mesh.renderOrder = holz ? 3 : 0;
           }
         for (const X of SCHNEE) {
+          if (X.eis || X.st) continue;
           X.mesh.material = holz ? schneeKlar() : schnee();
           X.mesh.castShadow = X.mesh.receiveShadow = !holz;
           X.mesh.renderOrder = holz ? 4 : 0;
         }
       }
       // colours: from bare wood to what the timber has to bear; what has just been built in glows, breathing
-      const glut = (st.neu || 0) * (0.55 + 0.3 * Math.sin(t * 5.5));
+      const glut = (st.neu || 0) * (0.6 + 0.35 * Math.sin(t * 5.5));
       for (const f of FARB) {
         const e = R0.genutzt(f.L, s, v);
         C.setHex(R0.hex(R0.farbe(e)));
         f.m.color.copy(HOLZ).lerp(C, (st.farbe ?? 1) * (e > 0 ? 1 : 0.35));
+        if (f.neu && glut) f.m.color.lerp(C.setHex(GOLD), 0.8 * st.neu);
         f.m.emissiveIntensity = f.neu ? glut : 0;
       }
       if (anker) {
@@ -450,7 +508,7 @@ export const GGLAST3D = (() => {
     // a place of the building (its own frame) now, as a site point
     function wo(q) {
       _p.set(q[0], q[2], -q[1]);
-      kipp.updateMatrixWorld(true);
+      kipp.updateWorldMatrix(true, false);
       _p.applyMatrix4(kipp.matrixWorld);
       return [_p.x, -_p.z, _p.y];
     }
@@ -700,7 +758,7 @@ export const GGLAST3D = (() => {
           h = 0.15 + 2.9 * Z(i, 4) ** 1.6 + 0.35 * Math.sin(t * 3.3 + i * 1.7),
           x = w[0] * a + q[0] * c,
           z = w[1] * a + q[1] * c,
-          r = 0.022 + 0.03 * Z(i, 5),
+          r = 0.016 + 0.02 * Z(i, 5),
           al = t * (5 + 7 * Z(i, 6)) + i,
           ca = Math.cos(al) * r,
           sa = Math.sin(al) * r,

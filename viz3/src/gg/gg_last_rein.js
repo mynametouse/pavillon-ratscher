@@ -261,6 +261,60 @@ export const GGLASTREIN = (() => {
     });
     return { P, H, I };
   }
+  // icicles along an eave from a0 to a1: { P: [a, b, z, …] (the tips at their root), L: [how far each point hangs down, metres], N: [normals a, b, z] },
+  // three points a triangle; b: the eave's edge, z: its height, k: another hand of cards
+  function zapfen({ a0, a1, b, z, k = 0 }) {
+    const P = [],
+      L = [],
+      N = [],
+      M = 5;
+    for (let a = a0 + 0.06, i = 0; a < a1 - 0.05; i++) {
+      const w = rausch(i * 1.31 + k, 4.7),
+        lang = 0.05 + 0.24 * w * w,
+        r = 0.007 + 0.045 * lang;
+      if (welle(a * 2.1 + k * 5, k * 3.3) > 0.34)
+        for (let j = 0; j < M; j++) {
+          const u = (j / M) * 2 * PI,
+            v = ((j + 1) / M) * 2 * PI;
+          P.push(a + r * Math.cos(u), b + r * sin(u), z, a, b, z, a + r * Math.cos(v), b + r * sin(v), z);
+          L.push(0, lang, 0);
+          for (const t of [u, (u + v) / 2, v]) N.push(Math.cos(t), sin(t), 0.12);
+        }
+      a += 0.07 + 0.13 * rausch(i * 2.17 + k, 9.1);
+    }
+    return { P, L, N };
+  }
+  // a cap of snow on something round (a rain barrel): as decke, H the share of its height
+  function haube(x, y, z, r) {
+    const n = 16,
+      ringe = [
+        [1, 0],
+        [1, 0.3],
+        [0.93, 0.68],
+        [0.74, 0.92],
+        [0.4, 1],
+      ],
+      P = [],
+      H = [],
+      I = [];
+    for (const [q, h] of ringe)
+      for (let i = 0; i < n; i++) {
+        P.push(x + r * q * Math.cos((i / n) * 2 * PI), y + r * q * sin((i / n) * 2 * PI), z);
+        H.push(h);
+      }
+    P.push(x, y, z);
+    H.push(1.02);
+    for (let k = 0; k + 1 < ringe.length; k++)
+      for (let i = 0; i < n; i++) {
+        const a = k * n + i,
+          b = k * n + ((i + 1) % n);
+        I.push(a, b, a + n, b, b + n, a + n);
+      }
+    const o = (ringe.length - 1) * n,
+      m = P.length / 3 - 1;
+    for (let i = 0; i < n; i++) I.push(o + i, o + ((i + 1) % n), m);
+    return { P, H, I };
+  }
   // ---------------------------------------------------------------- colours ----------------------------------------------------------------
   // from calm to critical: [share of what it can take, r, g, b] (sRGB 0 … 255)
   const FARBEN = [
@@ -408,6 +462,8 @@ export const GGLASTREIN = (() => {
     feiner,
     schritt,
     decke,
+    zapfen,
+    haube,
     schulter,
     welle,
     farbe,

@@ -32,7 +32,7 @@ body[data-gglast] #ggtop,body[data-gglast] #ggbib,body[data-gglast] #ggeig,body[
 .gg-last-urteil.nein{color:var(--gg-bad)}
 /* two bars: how much it holds; the line in the middle is what the place asks for */
 .gg-last-latten{margin-top:12px;font-size:12.5px}
-.gg-last-latten>div{display:grid;grid-template-columns:50px 1fr 82px;align-items:center;gap:8px;margin-top:5px}
+.gg-last-latten>div{display:grid;grid-template-columns:50px 1fr 88px;align-items:center;gap:8px;margin-top:5px}
 .gg-last-latten i{position:relative;height:12px;border-radius:3px;background:var(--line);overflow:hidden}
 .gg-last-latten i b{position:absolute;left:0;top:0;bottom:0;border-radius:3px 0 0 3px;background:var(--gg-ok)}
 .gg-last-latten .knapp i b{background:var(--gg-warn)}

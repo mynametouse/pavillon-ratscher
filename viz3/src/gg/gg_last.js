@@ -587,6 +587,8 @@ export const GGLAST = (() => {
     return true;
   }
   // ---------------------------------------------------------------- per frame ----------------------------------------------------------------
+  // who wants little motion gets a camera that stands still
+  const ruhig = () => safe(() => matchMedia('(prefers-reduced-motion: reduce)').matches, false);
   // the camera goes round slowly, lower when one looks into the timber; taken by hand it is the user's
   function kamera(dt, ph) {
     if (P.mode !== 'orbit' || S.hand || document.body.dataset.ggFlug) {
@@ -609,7 +611,7 @@ export const GGLAST = (() => {
       a = (P.az * Math.PI) / 180;
     P.r += (zielR - P.r) * f;
     P.el += (zielEl - P.el) * f;
-    P.az += dt * (ph === 'ergebnis' ? 0.6 : 1.7);
+    if (!ruhig()) P.az += dt * (ph === 'ergebnis' ? 0.6 : 1.7);
     // the card covers the right edge (342 px): the building in the middle of what is left (45° upright, applyCam)
     const s = stage.clientWidth > 900 ? (Math.tan(Math.PI / 8) * P.r * 342) / Math.max(400, stage.clientHeight) : 0,
       zx = S.L.it.x - Math.cos(a) * s,

@@ -9,11 +9,12 @@ seiner Familie wirklich bauen. Zweig `feat/natur-last`, Basis `0a8e495`.
 
 - **Knopf „Härtetest“** in den Eigenschaften jedes geplanten Baus mit Dach (Häuser, Sauna, Glashäuser, Pavillon, Pergola, Anbauten, Wintergarten,
   Holzlager). Daneben steht, ob er hält oder wie viele schwache Stellen er hat. Ist etwas schwach, steht der Abschnitt weit oben, sonst unter „Echt bauen“.
-- **Der Film (30 Sekunden):** Der Himmel zieht zu, Schnee wächst auf dem Dach bis zur gerechneten Höhe. Dann schaut man ins Holz: Schalung und Deckung
-  durchscheinend, die Balken biegen sich (überhöht, der Faktor steht dabei) und wechseln von ruhigem Grün über Gelb bis Rot. Dann der Sturm: Der Schnee
-  verweht, drei Böen, jede stärker, bis zur größten des Orts. Der Bau zittert, die Deckung flattert, der Windsack steht waagerecht, Laub fliegt, an
-  offenen Bauten schlägt eine Plane. Was nicht hält, rutscht, kippt oder hebt sich in der Böe und steht danach wieder. Nichts bleibt zerstört. Ist der
-  Ton an, hört man die Böen anschwellen und schwaches Holz knarzen.
+- **Der Film (30 Sekunden):** Der Himmel zieht zu, der Garten wird weiß, Schnee wächst auf dem Dach bis zur gerechneten Höhe, an der Rinne hängen
+  Eiszapfen. Dann schaut man ins Holz: Schalung, Deckung und Blenden durchscheinend, die Balken biegen sich (überhöht, der Faktor steht dabei) und
+  wechseln von ruhigem Grün über Gelb bis Rot. Dann der Schneesturm: Der Schnee stiebt vom Dach, drei Böen, jede stärker, bis zur größten des Orts. Der
+  Bau zittert, die Deckung flattert, der Windsack steht waagerecht, Laub fliegt, an offenen Bauten schlägt eine Plane. Was nicht hält, rutscht, kippt
+  oder hebt sich in der Böe samt Möbeln und steht danach wieder. Nichts bleibt zerstört. Ist der Ton an, hört man die Böen anschwellen und schwaches Holz
+  knarzen. Hält der Bau den Schnee, kommt am Ende die Sonne zurück, sonst steht er noch einmal im Schnee.
 - **Das Urteil:** „Hält.“ mit der Reserve, oder die schwachen Stellen mit dem, was hilft. Zwei Balken zeigen, wie viel Schnee und Sturm der Bau trägt,
   der Strich in der Mitte ist, was der Ort verlangt.
 - **„So ist gerechnet“** (zugeklappt): alle Lasten, Holz für Holz Querschnitt, Stützweite, Moment, Spannung, Durchbiegung. Für den Zimmermann, der
@@ -90,6 +91,13 @@ Satteldächern aus Holz fehlt ein Firstbalken, offenen Bauten jeder Halt von vor
 Haken, alle mit `// natur-last`: `gb_katalog.js` (Option behalten), `gb_bau.js` (am Ende von `build`), `gb_liste.js` (Preis der Anker), `gb_regeln.js` und
 `gb_modus.js` (ein Satz, nur wenn der Planer selbst fragt: `last: true`; Platz-Finder und Ideen wägen ihn nicht), `gb_werk.js` (Texte der neuen Schritte).
 
+## Kosten
+
+Vor dem Klick: nichts als die Rechnung des Beraters (1 bis 5 ms je Bau, einmal nach jeder Änderung). Die Suche nach Verstärkungen baut den Bau zehn- bis
+dreißigmal, darum läuft sie nebenher, höchstens 5 ms je Bild. Während des Films (Laube 3,0 × 2,4 m, Lauf 51209934893): 22 Netze statt der 14 des Baus,
+keine neuen Schattierungsprogramme (189 vorher und nachher), keine neuen Lichter. Alle Punkte rechnet der Prozessor: 72 000 kosteten 0,8 ms je Bild,
+inzwischen sind es noch 32 000. Der Aufbau beim Start dauert einmal 50 bis 200 ms Rechenzeit. Am Ende ist alles freigegeben.
+
 ## Noch offen
 
 - Eigene Bauten aus dem Baukasten: Der hat seine eigene Rechnung mit denselben Lasten und „Reparieren“, den Film zeigt der Härtetest dort noch nicht.
@@ -99,8 +107,14 @@ Haken, alle mit `// natur-last`: `gb_katalog.js` (Option behalten), `gb_bau.js` 
 
 ## Tests
 
-Unit: `viz3/test/unit/natur_last.test.mjs` (21). Browser: `viz3/test/natur_last.py`, Bilder in `out/natur_last/`.
+Unit: `viz3/test/unit/natur_last.test.mjs` (22). Browser: `viz3/test/natur_last.py`, Bilder in `out/natur_last/`.
 
 ## Für den Lead
 
+- **Fund in `wetter/wetter.js` (nicht meine Datei, nicht geändert):** Über etwa 33 Bildern je Sekunde wird der Boden nach einem Wetterwechsel nie weiß
+  oder nass. `S.snowC += … * (1 - exp(-dt / 6))` wächst dann je Bild um weniger als 0,005, und die nächste Zeile setzt alles unter 0,005 auf 0 (ebenso
+  `S.wet`, `S.frostC`). Abhilfe: nur beim Abnehmen auf 0 setzen, etwa `if (S.snowC < 0.005 && !S.snowWant) S.snowC = 0`. Der Härtetest umgeht das, indem
+  er `WETTER.S.snowC` im Takt des Dachs mitführt.
+- Der Schneesturm ist ein eigenes Wetter zum Ausprobieren (`WETTER.data.PRESETS.haertetest`), es steht nur während des Films dort.
+- Der Wintergarten am Giebel hat eine feste Firstpfette 8 × 16 (`gb_wg.js`, `PFETTE`): ab etwa 4 × 4 m reicht sie für den Schnee nicht.
 - **Vorschlag:** Firstbalken und Kopfbänder quer gleich in den Katalog (`gb_bau.js`), dann hält jeder neue Bau dem Schnee stand, bevor jemand testet.
