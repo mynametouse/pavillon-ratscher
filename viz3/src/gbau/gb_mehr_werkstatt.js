@@ -17,6 +17,8 @@ import { MODSAEGE } from '../werk/mod_saege.js';
 import { MODZUSCHNITT } from '../werk/mod_zuschnitt.js';
 import { MODSCHLEIF } from '../werk/mod_schleif.js';
 import { MODNEBEN } from '../werk/mod_neben.js';
+import { MODMOEBEL } from '../werk/mod_moebel.js';
+import { MODGROSS } from '../werk/mod_gross.js';
 export const WSMASCH = (() => {
   const TAG = '23.12.2026',
     QU = {
@@ -1252,6 +1254,20 @@ export const WSMASCH = (() => {
     'ws-absaugung': (S, { o, m }) => MODNEBEN.absaugung(S, { groesse: saugO(o) }, m),
     'ws-kompressor': (S, { o, m }) => MODNEBEN.kompressor(S, { kessel: kesselO(o) }, m),
     'ws-bohrmaschine': (S, { o, m }) => MODNEBEN.bohr(S, { tisch: bohrO(o) }, m),
+    'ws-bandsaege': (S, { o, m }) => {
+      const B = BAND[bandO(o)];
+      return MODGROSS.bandsaege(S, B, bandB(B), m);
+    },
+    'ws-hobel': (S, { o, m }) => MODGROSS.hobel(S, { breite: hobelO(o) }, m),
+    'ws-formatsaege': (S, { o, m }) => MODGROSS.format(S, { s: formatO(o), bl: FORMAT[formatO(o)].bl }, m),
+    'ws-hobelbank': (S, { o, m }) => MODMOEBEL.hobelbank(S, { l: bankO(o) }, m),
+    'ws-leimtisch': (S, { o, m }) => MODMOEBEL.leimtisch(S, leimO(o), m),
+    'ws-presse': (S, { o, m }) => MODMOEBEL.presse(S, pressO(o), m),
+    'ws-kragarm': (S, { o, m }) => MODMOEBEL.kragarm(S, kragO(o), m),
+    'ws-plattenwagen': (S, { m }) => MODMOEBEL.plattenwagen(S, m),
+    'ws-trockenregal': (S, { o, m }) => MODMOEBEL.trockenregal(S, { boeden: trockO(o) }, m),
+    'ws-packtisch': (S, { o, m }) => MODMOEBEL.packtisch(S, { l: packO(o) }, m),
+    'ws-trockenkammer': (S, { o, m }) => MODMOEBEL.kammer(S, { inhalt: kammerO(o) }, m),
   };
   function klein(K, T0, o, B) {
     const M = BY.get(T0.id),

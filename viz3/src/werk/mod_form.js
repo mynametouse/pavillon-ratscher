@@ -117,6 +117,8 @@ export const MODFORM = (() => {
       stirn: [0, 288, 160, 160], // a log's end: rings, cracks
       brettstirn: [160, 288, 128, 48], // … a board's
       stirnbrett: [160, 336, 192, 116], // an end-grain board from above
+      leim: [352, 288, 96, 64],
+      oel: [352, 352, 96, 48],
     };
   const { sin, cos, PI, hypot, max, min, abs, floor, round, sqrt, atan2, ceil } = Math,
     TAU = 2 * PI;
@@ -990,13 +992,13 @@ export const MODFORM = (() => {
       haufen(c, R, h, x = {}) {
         const z = zufall(x.saat ?? saat++ * 17 + 5),
           e = stoff('span'),
-          n = x.seg || 16,
+          n = x.seg || 20,
           m = 4,
           F = [z() * 6, z() * 6, z() * 6],
           sx = x.sx || 1,
           sy = x.sy || 1,
           H = (q, f) => h * (1 - q * q) ** 1.5 * (1 + 0.22 * sin(f * 3 + F[0]) * q + 0.12 * sin(f * 5 + F[1] + q * 4)),
-          RR = f => R * (1 + 0.16 * sin(f * 2 + F[2]) + 0.1 * sin(f * 5 + F[0])),
+          RR = f => R * (1 + 0.16 * sin(f * 2 + F[2]) + 0.1 * sin(f * 5 + F[0]) + 0.05 * sin(f * 9 + F[1])),
           p = (i, j) => {
             const f = (i / n) * TAU,
               q = j / m,
@@ -1029,6 +1031,28 @@ export const MODFORM = (() => {
             if (j) vier(V(i, j), V(i, j + 1), V(i + 1, j + 1), V(i + 1, j), e);
             else tri(V(i, 0), V(i, 1), V(i + 1, 1), e);
           }
+        // its edge runs out into single chips
+        const k = min(40, round(R * 130 * max(sx, sy)));
+        for (let i = 0; i < k; i++) {
+          const f = z() * TAU,
+            r = RR(f) * (0.9 + 0.55 * z() * z()),
+            c1 = c[0] + cos(f) * r * sx,
+            c2 = c[1] + sin(f) * r * sy,
+            l = 0.004 + 0.012 * z() * z(),
+            b = 0.002 + 0.004 * z(),
+            w = z() * TAU,
+            P = (s, t_) => ({
+              p: [
+                c1 + cos(w) * l * s - sin(w) * b * t_,
+                c2 + sin(w) * l * s + cos(w) * b * t_,
+                c[2] + 0.0014 + 0.0004 * (i % 4),
+              ],
+              n: [0, 0, 1],
+              u: [s * l + i, t_ * b],
+              g: 0.8 + 0.35 * z(),
+            });
+          vier(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), e);
+        }
         return S;
       },
       fertig() {

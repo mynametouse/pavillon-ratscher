@@ -1,3 +1,4 @@
-# V25 maschinen: the machines of the workshop as they stand in the garden, near and far; their cards
+# V25 maschinen: the machines of the workshop as they stand in the garden, near and far; a whole workshop; their cards
 v25_maschinen
+v25_maschinen:werkstatt
 v25_maschinen_bilder

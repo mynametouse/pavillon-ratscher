@@ -37,7 +37,7 @@ export const MODZUSCHNITT = (() => {
   function kapp(S) {
     S.teil('Kappsäge');
     // base and turntable
-    S.profil('kunstgrau', 'z', 0.0, 0.07, rund([[-0.4, -0.11], [0.4, -0.11], [0.4, 0.07], [0.2, 0.12], [-0.2, 0.12], [-0.4, 0.07]], 0.03, 3), { k: 0.006 }); // prettier-ignore
+    S.profil('kunstgrau', 'z', 0.0, 0.07, rund([[-0.4, -0.11], [0.4, -0.11], [0.4, 0.07], [0.17, 0.2], [-0.17, 0.2], [-0.4, 0.07]], 0.03, 3), { k: 0.006 }); // prettier-ignore
     S.zyl('alu', [0, 0.005, 0.066], 0.155, 0.012, { seg: 30 });
     for (const s of [-1, 1]) S.kasten('alu', s * 0.165, s * 0.395, -0.1, 0.06, 0.068, 0.0785, { k: 0.002 });
     S.kasten('kunstrot', -0.008, 0.008, -0.12, 0.27, 0.0781, 0.0792, { k: 0 }); // the slot's insert

@@ -3,7 +3,7 @@
 // the right (the catalogue changes left and right over once). The wood runs from the front (+y) to the back. S: werk/mod_form.js.
 import { MODFORM } from './mod_form.js';
 export const MODSCHLEIF = (() => {
-  const { max, min, round, cos, sin, PI } = Math,
+  const { cos, sin, PI } = Math,
     rund = MODFORM.rund;
   // an end-grain board from above: x0 … x1, y0 … y1, its underside at z
   function brett(S, x0, x1, y0, y1, z, d = 0.035) {
@@ -303,7 +303,6 @@ export const MODSCHLEIF = (() => {
       k: 0.002,
     });
     S.kasten('blaugrau', l + R + 0.018, l + R + 0.028, yc - R - 0.03, yc + 0.03, z - 0.1, z1 + 0.02, { k: 0.002 });
-    S.bild('pfeil', [0, yb - 0.0115 - 0.0, z1 + 0.0], 0.001, 0.001);
     // the motor stands upright behind
     S.teil('Motor');
     S.motor([l, yc, z - 0.4], 'z', gross ? 0.095 : 0.075, 0.28, { st: 'blaugrau' });
@@ -332,9 +331,6 @@ export const MODSCHLEIF = (() => {
     S.teil('Späne');
     S.haufen([-0.1, 0.2, 0], 0.25, 0.022, { sx: 1.4, sy: 0.6, seg: 18, saat: 71 });
     S.spaene([0, 0.2, z], [W - 0.25, 0.16], 40, { saat: 72, gross: 0.004 });
-    void min;
-    void max;
-    void round;
     return { cols: [[-W, W, -D, 0.12, 0, m.h], [-W + 0.2, W - 0.2, 0, D, z - 0.1, z]] }; // prettier-ignore
   }
   return { trommel, breitband, kanten, brett, gestell };

@@ -1,0 +1,182 @@
+# V25 maschinen (Falko, 23.12.2026: „Detailverliebtheit ist wirklich enorm wichtig“; „die Blockbandsäge … würde ich gern individuell einstellen können, so wie
+# alle anderen Geräte“): the machines of gbau/gb_mehr_werkstatt.js in the garden of today (?modus=garten, phase 0), set as a visitor sets them.
+#   stehen     (default) every machine alone on the lawn: on the shelf, inside its box, few triangles, few meshes, a picture from near (t_…) and one from very near (n_…)
+#   werkstatt  a whole workshop side by side: draw calls and triangles with it and without it, pictures from far, at eye level, in the evening (w_…)
+#   nur=a+b    only these machines;   saege   the band sawmill in its lengths and stands (s_…)
+# Pictures in out/v25_maschinen/.
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9212 --serve v25_maschinen[:werkstatt]
+import sys, os, time, json, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+ARG = sys.argv[2] if len(sys.argv) > 2 else ''
+OUT = lib.out('v25_maschinen')
+ck = lib.Checks('v25_maschinen')
+W, H = 1100, 700
+
+HELF = """window.MA = {
+  // the front of the machine looks to the compass direction `front`
+  setz(id, x, y, front, o) { const r1 = v => Math.round(v * 10) / 10; return GBAU.add(id, r1(x), r1(y), { az: (((Math.round(front) + 90) % 360) + 360) % 360, o: o || {} }); },
+  // the freest spot of the lawn: far from buildings, trees, the brook and the boundary
+  frei() { const S = GPLAN.site(), R = GPLAN.RULES, b = S.boundary; let best = null, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of b) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    for (let x = x0; x <= x1; x += 0.5) for (let y = y0; y <= y1; y += 0.5) { if (!R.inPoly(x, y, b)) continue;
+      let d = R.edgeDist(x, y, b) - 0.5;
+      for (const h of S.buildings) d = Math.min(d, R.inPoly(x, y, h.foot) ? -1 : R.edgeDist(x, y, h.foot));
+      for (const t of S.trees) d = Math.min(d, Math.hypot(x - (t.x ?? t[0]), y - (t.y ?? t[1])) - 0.6);
+      if (S.brook) d = Math.min(d, S.brook(x, y) - 2);
+      if (!best || d > best[2]) best = [x, y, +d.toFixed(2)]; }
+    return best; },
+  // a look at (x, y, z) from the compass direction `von`, `el` degrees above, r metres away
+  blick(x, y, z, von, el, r, fov) { const a = (von * Math.PI) / 180, e = (el * Math.PI) / 180, X = x + Math.sin(a) * Math.cos(e) * r, Y = y + Math.cos(a) * Math.cos(e) * r, Z = z + Math.sin(e) * r;
+    window.FOVX = fov; GAME.view(X, Y, Math.max(Z, (KERN.ground(X, Y) || 0) + 0.12), (von + 180) % 360, (-Math.atan2(Z - z, Math.hypot(X - x, Y - y)) * 180) / Math.PI, fov); DIRTY.shadow = true; DIRTY.frame = true; },
+  zeit(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); },
+  info(id) { const L = GB3D.LIVE.get(id), M = []; let tris = 0; L.group.traverse(m => { if (m.isMesh && m.userData.gbau) { const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n; M.push((m.material.name || m.material.type) + ' ' + n + (m.castShadow ? ' S' : '')); } });
+    const b = new THREE.Box3(); L.group.traverse(m => { if (m.isMesh && m.userData.gbau && !/klar/.test(m.material.name || '')) b.expandByObject(m); }); const s = b.getSize(new THREE.Vector3());
+    return { tris, M, gross: [s.x, s.y, s.z].map(v => +v.toFixed(2)), h: +L.B.o.h, name: L.B.facts.name, echt: L.group.children.filter(c => c.userData && c.userData.echt).length }; },
+  zahl() { GAME.step(0.02); GAME.shot(); const R = GAME.R.info; return { calls: R.render.calls, tris: R.render.triangles, progs: (R.programs || []).length }; },
+}; 0"""
+
+# the whole workshop: (type, x, y, front looks to 0 … 360 as turned from the row, choices)
+REIHE = [
+    ('ws-kragarm', -5.2, -2.6, 0, {'l': 3}),
+    ('ws-kappsaege', -1.4, -2.7, 0, {'links': 2, 'rechts': 1}),
+    ('ws-bandsaege', 1.6, -2.6, 0, {'rolle': 50}),
+    ('ws-absaugung', 3.2, -2.8, 0, {}),
+    ('ws-hobel', 5.4, -2.5, 0, {}),
+    ('ws-tischkreissaege', -3.6, 1.2, 180, {}),
+    ('ws-leimtisch', -0.8, 1.6, 180, {'zwingen': 6, 'l': 2}),
+    ('ws-trommelschleifer', 2.0, 1.4, 180, {}),
+    ('ws-hobelbank', 4.6, 1.7, 180, {}),
+    ('ws-trockenregal', 6.8, 1.6, 180, {}),
+    ('ws-packtisch', 6.9, -0.6, 270, {}),
+    ('ws-kompressor', -5.9, 1.3, 180, {}),
+]
+
+
+def main():
+    with lib.browser() as b:
+        errs = []
+        pg = lib.page(b, W, H, errs, tier=os.environ.get('TIER', 'mittel'))
+        lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0')
+        E = pg.evaluate
+        J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+        def steps(n=4, dt=0.05):
+            for _ in range(n):
+                E(f"GAME.step({dt})")
+
+        def karte():
+            """the map of where grass grows is worked out a few milliseconds a frame after every change: here at once"""
+            E("(() => { let n = 0; while (window.BWKARTE && BWKARTE.site && BWKARTE.site.job && n < 20000) { BWKARTE.tick(); n++; } return n; })()")
+
+        def bild(name, x, y, z, von, el, r, fov=40):
+            karte()
+            for _ in range(2):
+                E(f"MA.blick({x}, {y}, {z}, {von}, {el}, {r}, {fov})")
+                steps(1, 0.04)
+            E(f"MA.blick({x}, {y}, {z}, {von}, {el}, {r}, {fov})")
+            lib.shot(pg, OUT, name)
+
+        try:
+            E("localStorage.removeItem('pav-gbau-v1')")
+            steps(10)
+            time.sleep(1.0)
+            E(HELF)
+            E("document.querySelectorAll('.ov,#doorbtn,#act2,#joy,header,#ppanel,#talkbtn,#npcsub,#toast').forEach(e => e.style.visibility = 'hidden'); window.GGZONEN && GGZONEN.schalte && GGZONEN.schalte(false)")
+            E("MA.zeit(14.6); CLOCK.setRate && CLOCK.setRate('stop')")
+            lib.settle_light(pg)
+            E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); GAME.setView3 && GAME.setView3(false)")
+            steps(4)
+            T = J("GBKAT.TYPEN.filter(t => t.gruppe === 'Werkstatt').map(t => ({ id: t.id, name: t.name, w: t.def.w, d: t.def.d, h: t.def.h, karte: !t.ohneKarte }))")
+            C = J("MA.frei()")
+            X, Y = C[0], C[1]
+            GZ = E(f"KERN.ground({X}, {Y}) || 0")
+            print('the freest spot', C, 'ground', GZ, '· machines', len(T), '· phase', E('window.PHASE'), flush=True)
+
+            def nah(t, name, von, o=None, x=X, y=Y):
+                """a machine alone: from a few steps away, then from a metre and a half"""
+                iid = E(f"MA.setz('{t['id']}', {x}, {y}, {von - 24}, {json.dumps(o or {})})")
+                steps(6)
+                r = J(f"MA.info({iid})")
+                w, d, h = r['gross'][0], r['gross'][2], r['gross'][1]
+                gz = E(f"KERN.ground({x}, {y}) || 0")
+                rad = math.hypot(max(w, d), h) / 2
+                bild('t_' + name, x, y, gz + h * 0.46, von, 17, rad / math.sin(math.radians(20)) * 0.98 + 0.3)
+                bild('n_' + name, x, y, gz + min(1.0, h * 0.62), von + 10, 24, max(1.7, rad * 1.15), 44)
+                return iid, r
+
+            if ARG == 'saege':
+                t = next(q for q in T if q['id'] == 'ws-blockbandsaege')
+                for name, o in (('kurz', {'l': 2.5, 'durch': 50}), ('vier', {'l': 4}), ('heute', {'l': 7}), ('fuesse', {'l': 5.5, 'stand': 'fuesse', 'antrieb': 'strom'}), ('wagen', {'l': 5, 'stand': 'fahrgestell', 'durch': 90})):
+                    iid, r = nah(t, 'saege_' + name, 200, o)
+                    print('SAEGE', name, json.dumps(r, ensure_ascii=False), flush=True)
+                    ck('the sawmill ' + name + ' stands with few triangles', r['tris'] <= 15000, r['tris'])
+                    E(f"GBAU.remove({iid})")
+            elif ARG != 'werkstatt':
+                nur = ARG[4:].split('+') if ARG.startswith('nur=') else None
+                v0 = J('MA.zahl()')
+                print('BEFORE', json.dumps(v0), flush=True)
+                schlecht, liste = [], {}
+                for t in T:
+                    if nur and t['id'] not in nur:
+                        continue
+                    iid, r = nah(t, t['id'][3:], 200)
+                    liste[t['id']] = {'tris': r['tris'], 'M': r['M'], 'gross': r['gross']}
+                    if r['tris'] > 12500 or len([m for m in r['M'] if 'mw' in m]) > 5 or r['name'] != t['name'] or not any(m.endswith('S') for m in r['M']):
+                        schlecht.append([t['id'], r])
+                    # it is as large as it says (chips on the floor and a cable may lie beside it)
+                    if abs(r['gross'][1] - t['h']) > 0.32:
+                        schlecht.append([t['id'], 'height', r['gross'], t['h']])
+                    E(f"GBAU.remove({iid})")
+                    steps(3)
+                v1 = J('MA.zahl()')
+                print('LISTE', json.dumps(liste, ensure_ascii=False), flush=True)
+                print('AFTER', json.dumps(v1), flush=True)
+                ck('every machine stands: its name, its size, few triangles, few meshes, a shadow', not schlecht, json.dumps(schlecht, ensure_ascii=False)[:1500])
+                ck('all machines together brought at most three new programs', v1['progs'] - v0['progs'] <= 3, [v0['progs'], v1['progs']])
+                ck('those with a model are on the shelf', all(t['karte'] for t in T if t['id'] in ('ws-blockbandsaege', 'ws-kappsaege', 'ws-tischkreissaege', 'ws-trommelschleifer', 'ws-absaugung', 'ws-leimtisch', 'ws-hobelbank')), [t['id'] for t in T if not t['karte']])
+            else:
+                ohne = J('MA.zahl()')
+                A = 200  # the open side looks to the camera
+                a = math.radians(A)
+                ids = []
+                for typ, dx, dy, fr, o in REIHE:
+                    # dx along the row, dy towards the camera
+                    x = X + dx * math.cos(a) + dy * math.sin(a)
+                    y = Y - dx * math.sin(a) + dy * math.cos(a)
+                    ids.append(E(f"MA.setz('{typ}', {x}, {y}, {A + fr}, {json.dumps(o)})"))
+                steps(12)
+                bild('w_weit', X, Y, GZ + 0.7, A, 24, 13.5, 46)
+                mit = J('MA.zahl()')
+                for i in ids:
+                    E(f"GB3D.LIVE.get({i}) && (GB3D.LIVE.get({i}).group.visible = false)")
+                steps(6)
+                ohne2 = J('MA.zahl()')
+                for i in ids:
+                    E(f"GB3D.LIVE.get({i}) && (GB3D.LIVE.get({i}).group.visible = true)")
+                steps(6)
+                print('WORKSHOP', json.dumps({'ohne': ohne, 'mit': mit, 'ausgeblendet': ohne2, 'dinge': len(ids)}), flush=True)
+                ck('a whole workshop costs few draw calls', mit['calls'] - ohne2['calls'] <= 40, [mit['calls'], ohne2['calls']])
+                bild('w_links', X - 2.6 * math.cos(a), Y + 2.6 * math.sin(a), GZ + 0.8, A - 34, 10, 6.4, 52)
+                bild('w_rechts', X + 3.0 * math.cos(a), Y - 3.0 * math.sin(a), GZ + 0.8, A + 32, 11, 6.4, 52)
+                bild('w_oben', X, Y, GZ + 0.3, A, 58, 14, 46)
+                E("MA.zeit(20.6)")
+                lib.settle_light(pg)
+                steps(4)
+                bild('w_abend', X, Y, GZ + 0.8, A - 14, 12, 9.5, 50)
+        except Exception as ex:
+            import traceback
+
+            traceback.print_exc()
+            ck('the test ran to its end', False, repr(ex)[:300])
+            try:
+                lib.shot(pg, OUT, 'x_fehler')
+            except Exception:
+                pass
+        ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))
+
+
+main()
+sys.exit(ck.done())

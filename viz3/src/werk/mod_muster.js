@@ -337,6 +337,21 @@ export const MODMUSTER = (() => {
       wort('STIRNHOLZ', w / 2, 13, 10, '#4a321d', 700);
       wort('Eiche · geölt', w / 2, 27, 8, '#4a321d', 500);
     });
+    in_('leim', (w, h) => {
+      grund(w, h, '#f4f2ea');
+      q.fillStyle = '#b3261c';
+      q.fillRect(0, 0, w, 20);
+      wort('HOLZLEIM', w / 2, 10.5, 12, '#f4f2ea', 800);
+      wort('D3', w / 2, 36, 21, '#24282b', 800);
+      wort('wasserfest', w / 2, 54, 9, '#24282b', 600);
+      alt(w, h, 14, 19);
+    });
+    in_('oel', (w, h) => {
+      grund(w, h, '#3d5a3f');
+      wort('HOLZÖL', w / 2, 17, 15, '#efe9d2', 800);
+      wort('für Schneidbretter', w / 2, 35, 8.4, '#efe9d2', 600);
+      alt(w, h, 14, 21);
+    });
     in_('korn', (w, h) => {
       grund(w, h, '#6d3826');
       wort('80', w / 2, h / 2, 15, '#e8ddd0', 700);

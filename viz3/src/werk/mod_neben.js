@@ -221,7 +221,6 @@ export const MODNEBEN = (() => {
       S.schalter([0, 0.045, 0]);
       S.notaus([0, 0.042, 0.105]);
     });
-    S.bild('schild', [x0, 0.2292, 1.5], 0.0001, 0.0001);
     S.kabel([[x0 + 0.27, 0.25, 1.24], [x0 + 0.29, 0.1, 0.9], [x0 + 0.3, -0.3, 0.02], [W - 0.05, -0.36, 0.008]]); // prettier-ignore
     S.stecker([W - 0.05, -0.36, 0], -10);
     return { cols: [[-W, W, -m.d / 2, m.d / 2, 0, m.h]] };
