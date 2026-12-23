@@ -43,7 +43,11 @@ const VORLAGE = ['rasen', 'wiese'];
 // natur-wege: a free form (T.frei) packs what it is made of into a few parts with many triangles (gb_bau.js K.netz). Counted are its triangles, not
 // its parts; its surface must be cut finely enough to follow the ground, as the cells of a 'plane' are
 const dreiecke = B =>
-  B.parts.reduce((s, p) => s + (p.t === 'netz' ? p.tri.length / 3 : p.t === 'linie' ? p.pos.length / 9 : 12), 0);
+  B.parts.reduce(
+    (s, p) =>
+      s + (p.mw ? p.mw.pos.length / 9 : p.t === 'netz' ? p.tri.length / 3 : p.t === 'linie' ? p.pos.length / 9 : 12),
+    0
+  ); // (v25-maschinen: mw – a named piece of many faces)
 const kanteMax = p => {
   let m = 0;
   for (let i = 0; i < p.tri.length; i += 3)

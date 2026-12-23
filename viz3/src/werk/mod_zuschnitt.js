@@ -25,7 +25,7 @@ export const MODZUSCHNITT = (() => {
     const B = x1 - x0 > 1.5 ? [x0 + 0.14, x1 - 0.14] : [x.fuss === 'l' ? x0 + 0.14 : x1 - 0.14];
     for (const a of B) {
       for (const y of [y0 + 0.012, y1 - 0.012]) {
-        S.kasten('blaugrau', a - 0.02, a + 0.02, y - 0.02, y + 0.02, 0.06, z - 0.085, { k: 0.003 });
+        S.kasten('blaugrau', a - 0.02, a + 0.02, y - 0.02, y + 0.02, 0.06, z - 0.0895, { k: 0.003 });
         S.fuss(a, y, 0.065, 0.03);
       }
       S.kasten('blaugrau', a - 0.015, a + 0.015, y0 + 0.03, y1 - 0.03, 0.2, 0.23, { k: 0 });
@@ -103,13 +103,13 @@ export const MODZUSCHNITT = (() => {
     const zt = z - 0.08;
     for (const a of [s - 0.38, s + 0.38])
       for (const y of [-0.3, 0.24]) {
-        S.kasten('blaugrau', a - 0.02, a + 0.02, y - 0.02, y + 0.02, 0.06, zt - 0.03, { k: 0.003 });
+        S.kasten('blaugrau', a - 0.019, a + 0.019, y - 0.019, y + 0.019, 0.06, zt - 0.031, { k: 0.003 });
         S.fuss(a, y, 0.065, 0.03);
       }
     for (const y of [-0.3, 0.24])
       S.kasten('blaugrau', s - 0.4, s + 0.4, y - 0.02, y + 0.02, zt - 0.07, zt - 0.03, { k: 0.003 });
     for (const a of [s - 0.38, s + 0.38])
-      S.kasten('blaugrau', a - 0.02, a + 0.02, -0.3, 0.24, zt - 0.07, zt - 0.03, { k: 0 });
+      S.kasten('blaugrau', a - 0.0195, a + 0.0195, -0.281, 0.221, zt - 0.069, zt - 0.031, { k: 0 });
     S.kasten('multiplex', s - 0.42, s + 0.42, -0.33, 0.27, zt - 0.03, zt, { k: 0.002, lang: 'x' });
     S.kasten('multiplex', s - 0.36, s + 0.36, -0.28, 0.22, 0.28, 0.298, { k: 0, lang: 'x' });
     for (const y of [-0.3, 0.24]) S.kasten('blaugrau', s - 0.38, s + 0.38, y - 0.012, y + 0.012, 0.25, 0.28, { k: 0 });
@@ -252,7 +252,7 @@ export const MODZUSCHNITT = (() => {
       S.teil('Verbreiterung');
       const e = m.w / 2 - 0.02;
       S.kasten('siebdruck', xr + 0.004, e, -yT, yT, z - 0.03, z - 0.001, { k: 0.002 });
-      S.kasten('multiplex', xr + 0.004, e + 0.0008, -yT - 0.0008, yT + 0.0008, z - 0.027, z - 0.004, { k: 0 });
+      S.kasten('multiplex', xr + 0.005, e + 0.0008, -yT - 0.0008, yT + 0.0008, z - 0.027, z - 0.004, { k: 0 });
       for (const y of [-yT + 0.05, yT - 0.05]) {
         S.kasten('blaugrau', e - 0.07, e - 0.03, y - 0.02, y + 0.02, 0.06, z - 0.03, { k: 0.003 });
         S.fuss(e - 0.05, y, 0.065, 0.028);
