@@ -196,7 +196,7 @@ export const FPLATZ = (() => {
   // turn 0: the machine's front looks to the open side, 90: to +x (the left of the one who looks in), 270: to −x
   // How arm and magazine stand to the router, in the frame of its box (gg/gg_fertigung_arm.js looks for just this). The router is open and small: the arm's column stands
   // right of the one who works at it, the magazine behind the arm at the wall. The arm comes in over the table from the right and the front; the gantry waits at the
-  // back. tisch: where the finished board comes to lie. Behind the router 35 cm stay free: there its hose swings.
+  // back. tisch: where the finished board comes to lie (where hands lay the board in, a little table stands right of the router: 75 cm are kept for it). Behind the router 35 cm stay free: there its hose swings.
   const ZELLE = { arm: [-0.9, 0.5], magazin: [-1.25, -0.25], tisch: [-1.7, 0.6] };
   const AUF = {
     // stark: what the hall needs to bear the snow and the gusts of the place (rafters in cm, braces across), as the adviser's sums say (gbau/gb_last_hilf.js)
@@ -257,8 +257,8 @@ export const FPLATZ = (() => {
       w: 3.6,
       d: 3.2,
       stark: { q: 1 },
-      fraese: [-0.35, -0.55],
-      L: [['fert-fraese', -0.35, -0.55, 0, {}]],
+      fraese: [-0.1, -0.55],
+      L: [['fert-fraese', -0.1, -0.55, 0, {}]],
     },
   };
   const aufstellung = id => AUF[id] || null;

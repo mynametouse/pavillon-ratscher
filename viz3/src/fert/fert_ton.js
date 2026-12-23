@@ -104,9 +104,9 @@ export const FTON = (() => {
     zu(K.luft.a.gain, o.sauger ? 0.16 : 0, 0.3);
     zu(K.motor.o.frequency, 60 + (o.v || 0) * 0.13);
     zu(K.motor.a.gain, o.v ? 0.006 : 0, 0.02);
-    zu(K.pumpe.a.gain, o.pumpe ? 0.03 : 0, 0.25);
-    zu(K.stoss.a.gain, o.pumpe ? 0.13 : 0, 0.25);
-    zu(K.hubA.gain, o.pumpe ? 0.1 : 0, 0.25);
+    zu(K.pumpe.a.gain, o.pumpe ? 0.018 : 0, 0.25); // (a quiet one)
+    zu(K.stoss.a.gain, o.pumpe ? 0.075 : 0, 0.25);
+    zu(K.hubA.gain, o.pumpe ? 0.06 : 0, 0.25);
     zu(K.g.gain, 0.8 * (o.nah ?? 1), 0.12);
     S.an = true;
     return true;

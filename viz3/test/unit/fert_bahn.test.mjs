@@ -7,6 +7,7 @@ import { FFELD } from '../../src/fert/fert_feld.js';
 import { FBAHN } from '../../src/fert/fert_bahn.js';
 import { FFRAESE } from '../../src/fert/fert_mod_fraese.js';
 import { FBLICK } from '../../src/fert/fert_blick.js';
+import { FWORT } from '../../src/fert/fert_wort.js';
 const WUNSCH = [
   {},
   { l: 600, b: 400, h: 60, tief: 18, rr: 8, rt: 6 },
@@ -341,7 +342,13 @@ test('the eye: the screen front left never stands between it and the tool, the e
   for (const { o, mass, P } of programme)
     for (const w of gang(P, 0.6)) {
       const kind = FBLICK.art(w.s),
-        p = P.platz[0];
+        p = P.platz[0],
+        arm = FBLICK.auge(FBLICK.art(w.s, { arm: true }), w, P);
+      if (kind === 'nah') {
+        const q = FBLICK.auge('schnitt', w, P, { uhr: 14 });
+        assert.ok(FBLICK.frei(q.p, q.z) && q.p[2] > q.z[2] + 0.1, 'right at the cutter: ' + w.s.id + ' ' + q.p);
+      }
+      assert.ok(FBLICK.frei(arm.p, arm.z) && FBLICK.frei(arm.p, [p[0], p[1], M.Z0 + 0.2]), 'with the arm: ' + w.s.id);
       for (const uhr of [0, 22, 67]) {
         const wo = JSON.stringify([o, mass, w.s.id, kind, uhr]);
         // a board on its way: over its place, over the table at the right
@@ -362,4 +369,40 @@ test('the eye: the screen front left never stands between it and the tool, the e
         }
       }
     }
+});
+
+test('the strip: at any moment one short German sentence, and it tells the change of tools in its order', () => {
+  for (const { o, mass, P } of programme) {
+    const W = [],
+      w = {};
+    for (let t = 0; t <= P.t; t += 0.18) {
+      FBAHN.stelle(P, t, w);
+      const a = FWORT.tut(w, P.B),
+        b = FWORT.technik(w.s, P.B),
+        wo = JSON.stringify([o, mass, w.s.id, w.k, a, b]);
+      assert.ok(a && a.length <= 72 && !/undefined|NaN|null/.test(a + b), wo);
+      assert.ok(b.length <= 62, wo);
+      if (W[W.length - 1] !== w.s.id + ': ' + a) W.push(w.s.id + ': ' + a);
+    }
+    const kehl = W.filter(q => q.startsWith('wechsel-kehl')).map(q => q.slice(14));
+    if (P.B.rille)
+      assert.deepEqual(
+        kehl.filter((q, i) => kehl.indexOf(q) === i),
+        [
+          'Der Motor läuft aus',
+          'Druckluft hebt die Absaugung',
+          'Planfräser zurück auf Platz 1',
+          'Druckluft öffnet: Der Halter ist frei',
+          'Weiter zu Platz 2: Hohlkehlfräser',
+          'Druckluft weg: Der Halter sitzt fest',
+          'Der Sensor misst, wie weit der Fräser herausschaut',
+          'Die Absaugung senkt sich',
+        ],
+        JSON.stringify([o, mass])
+      );
+    if (mass === 'taster')
+      for (const q of ['vorn', 'links', 'rechts', 'hinten', 'oben'])
+        assert.ok(W.includes(`tasten: Die Kugel tastet ${q} an`), q);
+    assert.ok(W.some(q => /planen-A: Grob, Bahn 1 von/.test(q)) && W.some(q => /planen-A: Fein, Bahn 1 von/.test(q)));
+  }
 });

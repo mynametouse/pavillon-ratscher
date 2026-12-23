@@ -21,7 +21,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
   auf Länge und Breite gesägt zu ihr. „Auf Maß sägen“ ist deshalb ein eigener Schritt der Kette (Handkreissäge an der Schiene, Tischkreissäge mit Schlitten, Formatkreissäge). Größtes Brett 60 × 40 cm.
 - **Die Fräse bei der Arbeit:** Referenzfahrt, Rohling in die Ecke am festen Anschlag vorn links, Spanner anziehen, Länge, Breite und Dicke eintippen, planen, Saftrille, Kante anfasen, Spindel wartet hinten, wenden in derselben Ecke, planen, Schweizer Kante,
   herausnehmen: 23 Minuten Maschine und knapp 2 Minuten Hand, in echter Zeit, zehnfach oder sechzigfach. Das Brett ist ein Höhenfeld, in das jedes Werkzeug wirklich schneidet. Die Werkzeuge hängen im Magazin hinten im Tisch und wechseln mit Druckluft, ein
-  Sensor misst ihre Länge, die Absaugung schwimmt mit ihren Borsten auf dem Holz. Am Ende hängt genau dieses Brett im Licht: erst die Rille, dann die Schweizer Kante, mit den Minuten daneben und den Tagen, die Leim und Öl brauchen.
+  Sensor misst ihre Länge, die Absaugung schwimmt mit ihren Borsten auf dem Holz. Der Knopf **„Schnitt“** nimmt die Absaugung weg und geht ganz nah an den Fräser; „Folgt“ und „Ganz“ wie bisher. Am Ende hängt genau dieses Brett im Licht: erst die Rille, dann die Schweizer Kante, mit den Minuten daneben und den Tagen, die Leim und Öl brauchen.
 - **Mit Magazin und Greifarm** (Stufe Zelle oder Linie eingerichtet) legt niemand mehr ein: Der Arm steht rechts neben der Fräse, das Magazin dahinter an der Wand. Ein Bügel fasst das Brett an beiden Schmalseiten, über Anschlag und Spannern. Der Arm hebt den
   obersten Rohling vom Stapel, legt ihn in die Ecke, dreht ihn in der Luft um und legt das fertige Brett auf den kleinen Tisch, solange das Portal hinten wartet. Er trägt 7 kg mit Greifer: Ist ein Brett schwerer, länger als 53 cm oder zu dünn, legen die
   Hände ein, und das Blatt sagt es. Um Arm und offene Fräse gehört ein Zaun; um zehn Uhr abends ist Schluss, sie ist laut.
@@ -42,9 +42,9 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 | Datei | Was |
 |---|---|
-| `fert/fert_netz.js` (FNETZ) | Formen für Maschinen: Quader mit gebrochenen Kanten, Drehteile, Schläuche, Platten |
+| `fert/fert_netz.js` (FNETZ) | Formen für Maschinen: Quader mit gebrochenen Kanten, Drehteile, Schläuche, Platten. `FNETZ.grob(fn)`: Was darin gebaut wird, ist grob (weniger Seiten, Schrauben als Punkt) – für das Stillbild, beim Zusehen ist dieselbe Maschine fein |
 | `fert/fert_mass.js` (FMASS) | das Maßblatt der Fräse: Wege, Tisch, Anschlag, Magazin, Halter, Absaugung, Eilgang, größtes Brett. Rechtshändiger Rahmen: Für den, der davor steht, ist **+x links** |
-| `fert/fert_mod_fraese.js` (FFRAESE), `fert_mod_fraese_teile.js` (FTEILE), `fert_mod_fraese_gestell.js`, `fert_kleinteile.js`, `fert_leitung.js` | die Maschine; Werkzeuge in ihren Haltern, Anschlag und Spanner; Gestell mit Kompressor, Sauger, Bildschirm; Schläuche und Kabel |
+| `fert/fert_mod_fraese.js` (FFRAESE), `fert_mod_fraese_teile.js` (FTEILE), `fert_mod_fraese_gestell.js`, `fert_kleinteile.js`, `fert_leitung.js` | die Maschine; Werkzeuge in ihren Haltern, Anschlag und Spanner; Gestell mit Kompressor, Sauger, Bildschirm; Schläuche und Kabel (FLEIT): Bögen fester Länge, die jeder Bewegung folgen |
 | `fert/fert_mod_zelle.js` (FZELLE), `fert_arm.js` (FARM) | Magazin, Greifarm mit Bügel, Tauchbad, Laser …; die Wege der Hand vom Stapel in die Ecke, über Kopf und hinaus |
 | `fert/fert_brett.js` (FBRETT), `fert_form.js` (FFORM) | das Brett: Leisten, Maserung, Umriss; seine fertige Form sofort, Schnittbild, Draufsicht |
 | `fert/fert_feld.js` (FFELD), `fert_bahn.js` (FBAHN) | Höhenfeld aus zwei Blättern, in das die Werkzeuge schneiden; das Fräsprogramm mit Vorschüben und Zeiten |
@@ -53,11 +53,16 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 | `fert/fert_platz.js` (FPLATZ) | Aufstellungen der Stufen, Suche nach einem freien Platz (Grenze 3 m, Gebäude, Stämme, Geplantes) |
 | `fert/fert_weg.js` (FWEG) | der Gang durch die Halle: welcher Schritt an welcher Maschine, wo man steht (freie Sicht), der Weg dazwischen |
 | `fert/fert_typen.js` (FERTIGUNG), `fert_stoff.js`, `fert_ton.js` | Typen für den Katalog, Stoffe, Ton |
+| `fert/fert_blick.js` (FBLICK), `fert_wort.js` (FWORT), `fert_spaene.js` (FSPAENE) | von wo man der Fräse zusieht (nie durch ihren Bildschirm, ein Einheitentest hält es fest); was sie gerade tut, in einem Satz; Späne im Wirbel der Bürste |
+| `gg/gg_fertigung_haende.js` (GGFHAND), `gg_fertigung_schirm.js` (GGFSCHIRM) | die eigenen Hände: tragen, Spanner mit dem Schlüssel drehen, tippen; der Bildschirm mit Achsen, Schritt, Weg auf dem Brett und den Feldern zum Eintippen |
 | `gg/gg_fertigung.js` | Werkzeug und Fenster `#ggfertigung` (Regel von `natur-menue`: `GG.melde`), Aktionen zu Fuß |
 | `gg/gg_fertigung_kette.js`, `_platz.js`, `_weg.js`, `_brett.js`, `_fraese.js`, `_arm.js` | Blatt, Einrichten, Dem Holz folgen, Entwurf, Fräse bei der Arbeit, Greifarm |
 
 - Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel mit Längenmessung, Eilgang 5 m/min. **Alle anderen Minuten, Wartezeiten und Preise sind angenommen** (23.12.2026) und heißen im Blatt auch so. Die Websuche gab in
   dieser Nacht nur Titel ohne Text, damit ließ sich nichts belegen. Die Maße der Fräse stehen in `FMASS`; ihr Preis ist mit allem Zubehör aus Listenpreisen angenommen (Dezember 2026).
+- **Die Leistung reicht.** Ein Schnitt braucht Querschnitt × Vorschub × Schnittkraft; für Stirnholz Eiche sind 120 N/mm² angenommen, auf der sicheren Seite (`FBAHN.KC`). Planen: 18 mm breit, 1 mm tief, 3 m/min ergibt 108 Watt an der Spindel, die Saftrille 79,
+  die Schweizer Kante höchstens 158. Wo eine Leiste 1,5 mm zu hoch steht, sind es kurz rund 215. Der Motor gibt 750 Watt ab (`FBAHN.leistung`, im Einheitentest gegen das wirklich weggenommene Holz gerechnet).
+- Ein Werkzeugwechsel dauert rund 25 Sekunden: Motor aus, heben, Absaugung hoch, Halter in seinen Block, Luft, zum neuen Platz, Luft weg, zweimal am Längensensor tasten, Absaugung herunter.
 - Auf dem Tisch ist **ein** Platz: Solange Hände am Brett sind, steht die Fräse. Mit dem Arm läuft sie nach Feierabend weiter, bis das Magazin leer ist, höchstens bis zehn Uhr abends (`FABLAUF.VOR.bis`).
 - Runde Ecken (über 3 mm) schleift man vor dem Fräsen am Tellerschleifer: 2,5 Minuten mehr beim Sägen auf Maß.
 - Der Platz unter der Fräse, das Dach und die Maschinen kommen über `WPLATZ.setzeAlle` in einem Schritt. Hat der Katalog den Typ `werkschuppen` (natur-werkstatt), steht alles darunter, sonst auf einem gepflasterten Platz.
@@ -70,7 +75,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 ## Kosten
 
 - Vor dem Öffnen läuft nichts. `KERN.tick` nur für Kamerafahrt und Entwurf, beides kehrt sofort um, wenn nichts offen ist.
-- Fräse bei der Arbeit: 35.600 Dreiecke für das Brett, rund 23.000 für die Maschine, ein Netz für alle Späne; 0,2 ms je Bild im Mittel. Sechs neue Shader-Programme beim ersten Zusehen (Lack, Metall, matt, Glas, Licht, Holz mit Maserung).
+- Fräse bei der Arbeit: 28.400 Dreiecke für das Brett, rund 35.000 für Maschine, Gestell, Werkzeuge und Spanner, ein Netz für alle Späne. Je Bild 0,35 ms Rechenzeit (im Nachbau ohne Browser gemessen), davon 0,15 ms für Schläuche und Kabel. Im Stand ist sie ein grobes Netz mit 18.700 Dreiecken (`v26_fluss.test.mjs` erlaubt ihr 20.000, allen anderen Maschinen 12.000). Sechs neue Shader-Programme beim ersten Zusehen (Lack, Metall, matt, Glas, Licht, Holz mit Maserung).
 - Licht: zwei Lampen aus dem Vorrat (`KERN.lights.borrow`), keine neuen. Solange die Fräse läuft oder man durch die Halle geht, liegt der Schattenkasten der Sonne nur um die Halle (`CAMSET.schatten`, 16 × 16 m): feinere
   Schatten, weniger zu zeichnen.
 - Einrichten: 0,5 s auf der langsamen Testmaschine (vorher 4,5 s beim ersten Mal). Halle mit Linie: rund 310 Zeichenaufrufe im ganzen Bild. Der Gang braucht keine neuen Programme, je Halt einmal 5 bis 10 ms.
@@ -79,15 +84,19 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 - Eigene Zahlen von Falko: eine Woche mitmessen, dann stimmt die Rechnung für ihn.
 - Frage an Falko: Werden die Leisten aus einer vorher verleimten Platte gesägt? Dann kommt eine zweite Leimzeit dazu, sie ist nicht eingerechnet.
-- Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht.
+- Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht. Ein Messprogramm für den Funk-Taster ebenso wenig, das steht auch so im Blatt.
+- Um Arm und offene Fräse gehört in echt ein Zaun oder ein Lichtvorhang. Die Texte sagen es, gezeichnet ist er nicht.
+- Die Handzeiten der neuen Schritte (auf Maß sägen 5 Minuten, einlegen und wenden 2,2 Minuten, Rüsten der Fräse 6 Minuten am Tag) sind angenommen wie die anderen.
 - Gravur und Tauchen sind Schritte der Rechnung, zu sehen sind Laser und Tauchbad nur als Maschinen. In Bewegung sind bisher Fräse und Greifarm, im Gang auch
   Kappsäge und Trockenkammer.
 - Der Ton der Fräse ist gerechnet und noch von niemandem gehört (im Prüfstand gibt es keinen).
 
 ## Tests
 
-`viz3/test/natur_fertigung.py` mit den Teilen `fraese`, `kette`, `brett`, `einrichten` (mit Greifarm und dem Gang durch die Halle); Einheitentests `viz3/test/unit/natur_fertigung.test.mjs` (Maße des fertigen Bretts, Zeiten, Kette, Zelle, Aufstellungen, Platzsuche und
-freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs).
+Im Browser: `viz3/test/natur_fertigung.py` mit den Teilen `fraese`, `kette`, `brett` (Grenzen, Eintippen, Rüstblatt auch als PDF), `einrichten` (mit Greifarm und dem Gang durch die Halle).
+
+Einheitentests in `viz3/test/unit/`: `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle: Maße auf den Millimeter, kein Teil steckt in einem anderen, nichts schwebt), `fert_fraese_lauf` (das ganze Programm gegen die Körper: vom ersten bis zum letzten Weg stößt nichts an),
+`fert_blatt` (Grenzen in Sätzen, Rüstblatt, Lageskizze), `fert_arm` (Reichweite, das Brett kommt genau in die Ecke, nichts stößt an Portal, Tisch, Magazin oder Säule).
 
 ## Für den Lead
 
