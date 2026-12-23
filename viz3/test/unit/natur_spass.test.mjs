@@ -14,6 +14,7 @@ import { GBSPASS } from '../../src/gbau/gb_spass.js';
 import { GBSPREIN as R } from '../../src/gbau/gb_spass_rein.js';
 import { GBSPMURMEL as M } from '../../src/gbau/gb_spass_murmel.js';
 import { GBSPFORM } from '../../src/gbau/gb_spass_form.js';
+import { GBSPRAD as W } from '../../src/gbau/gb_spass_rad.js';
 
 const nah = (a, b, tol, m = '') => assert.ok(Math.abs(a - b) <= tol * Math.max(1e-9, Math.abs(b)), `${m} ${a} ≠ ${b}`);
 const TYPEN = GBKAT.TYPEN.filter(T => T.spass),
@@ -325,6 +326,69 @@ test('the marble run: one ball finds its way by itself, never leaves the wood, a
   assert.deepEqual([Math.min(...H), Math.max(...H)], [-7, 10]);
   nah(M.hz('A4'), 440, 1e-9);
   nah(M.stab('D4') / M.stab('D5'), Math.SQRT2, 1e-6, 'an octave: √2 in length');
+});
+
+test('the water wheel: it hesitates, then settles; it never gives more than the water falls; the tap closed it stops, its buckets empty', () => {
+  for (const h of [2, 2.2, 2.5]) {
+    const P = W.plan({ h }),
+      S = W.neu(P.R),
+      tag = `${h} m: `;
+    let t = 0,
+      los = null,
+      weg = 0;
+    while (t < 40) {
+      W.schritt(S, 0.02, W.QN);
+      weg += S.weg;
+      t += 0.02;
+      if (los === null && S.w > 0.01) los = t;
+      for (const m of S.m) assert.ok(m >= 0 && m <= S.voll + 1e-9, tag + 'no bucket holds more than it can');
+    }
+    assert.ok(los > 1 && los < 6, tag + 'it starts after ' + los);
+    // no water is lost: what ran in is in the buckets or ran out
+    nah([...S.m].reduce((a, b) => a + b, 0) + weg, W.QN * t, 1e-6, tag + 'water');
+    const th = S.th;
+    for (let i = 0; i < 1500; i++) W.schritt(S, 0.02, W.QN);
+    const w = (S.th - th) / 30;
+    assert.ok((w * 60) / 6.283 > 7.5 && (w * 60) / 6.283 < 12.5, tag + (w * 60) / 6.283 + ' turns a minute');
+    // what bearings, brake and cogs take is less than what the water brings (Q kg/s · g · the wheel's height)
+    assert.ok((2.5 + 0.95 * w) * w < W.QN * R.G * 2 * P.R, tag + 'power');
+    // a quarter note lasts as long as one hums it
+    const schlag = (W.TEIL * W.TRIEB) / w;
+    assert.ok(schlag > 0.34 && schlag < 0.55, tag + schlag);
+    let aus = 0;
+    for (let i = 0; i < 1500; i++) {
+      W.schritt(S, 0.02, 0);
+      if (S.w) aus = i * 0.02;
+    }
+    assert.ok(S.w === 0 && aus < 12, tag + 'stops after ' + aus);
+  }
+});
+
+test('the drum: a pin for every note, each lifts its hammer and lets it fall in the order of the tune; pinion and cogs mesh', () => {
+  assert.equal(W.SCHRITTE, 56);
+  assert.equal(
+    W.FAELLT.reduce((s, f) => s + f.length, 0),
+    W.LIED.filter(n => n !== '-').length
+  );
+  const gehoert = [],
+    war = W.REIHE.map(() => 9);
+  for (let a = 0; a < 6.2832; a += 0.004)
+    W.REIHE.forEach((n, k) => {
+      const h = W.hammer(a, k);
+      assert.ok(h.hub >= 0 && h.hub <= 1);
+      if (h.seit < war[k] - 1e-9 && h.seit < 0.02) gehoert.push(n);
+      war[k] = h.seit;
+    });
+  assert.deepEqual(
+    gehoert,
+    W.LIED.filter(n => n !== '-')
+  );
+  // 32 cogs at 26 cm, eight staves at 6,5 cm: the same distance from tooth to tooth, and the shafts just as far apart
+  const P = W.plan({ h: 2.2 });
+  nah((2 * Math.PI * 0.26) / 32, (2 * Math.PI * 0.065) / 8, 1e-9);
+  nah(P.zD - P.zA, 0.26 + 0.065, 1e-9);
+  // the tubes: an octave higher is 1/√2 of the length
+  nah(W.rohr(0) / W.rohr(6), Math.SQRT2, 1e-9);
 });
 
 test('seen from near: timber and trunks keep the place the kit gave them, every triangle is whole, their edges are broken', () => {

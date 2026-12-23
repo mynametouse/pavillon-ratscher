@@ -377,7 +377,7 @@ export const GBSPFORM = (() => {
     if (p.fase === 1) return timber(p);
     if (p.fase === 2 || p.fase === 3) {
       const [a, b, r] = enden(p);
-      return stamm(a, b, r, { hirn: p.fase === 3 });
+      return stamm(a, b, r, { hirn: p.fase === 3, gerade: p.gerade, zopf: p.gerade ? 0 : undefined });
     }
     return null;
   }
@@ -546,22 +546,21 @@ export const GBSPFORM = (() => {
         7,
         false
       );
-      for (const s of [-1, 1]) {
-        const l = 0.1 + 0.05 * wurf(k, s + 8);
+      // the two arms of the fork end just below what lies on the pole
+      for (const s of [-1, 1])
         schlauch(
           S,
           [
             [x, y, h - 0.05],
-            [x + z(5 + s, 0.01), y + s * 0.024, h - 0.012],
-            [x + z(9 + s, 0.02), y + s * 0.036, h + l * 0.5],
-            [x + z(12 + s, 0.05), y + s * (0.036 + 0.026 * wurf(k, s + 20)), h + l],
+            [x + z(5 + s, 0.008), y + s * 0.023, h - 0.014],
+            [x + z(9 + s, 0.014), y + s * 0.034, h + 0.012],
+            [x + z(12 + s, 0.02), y + s * (0.036 + 0.008 * wurf(k, s + 20)), h + 0.03 + 0.006 * wurf(k, s + 8)],
           ],
-          t => p.r * (0.86 - 0.3 * t),
+          t => p.r * (0.86 - 0.24 * t),
           6
         );
-      }
     },
-    // rope wound crosswise round two poles that cross at c (one upright, one along y): r their thickness together
+    // rope wound crosswise round two poles that cross at c in the plane y–z (quer: in the plane x–z): r their thickness together
     bund(S, p) {
       for (const s of [-1, 1])
         for (let i = 0; i < 3; i++) {
@@ -570,11 +569,9 @@ export const GBSPFORM = (() => {
           for (let j = 0; j <= 12; j++) {
             const a = (j / 12) * 2 * Math.PI,
               q = Math.sin(a) * p.r * 1.06;
-            L.push([
-              p.c[0] + Math.cos(a) * (p.r * 0.86 + 0.002 * i),
-              p.c[1] + ((q + o) * s) / Math.SQRT2,
-              p.c[2] + (q - o) / Math.SQRT2,
-            ]);
+            const n = Math.cos(a) * (p.r * 0.86 + 0.002 * i),
+              e = ((q + o) * s) / Math.SQRT2;
+            L.push([p.c[0] + (p.quer ? e : n), p.c[1] + (p.quer ? n : e), p.c[2] + (q - o) / Math.SQRT2]);
           }
           schlauch(S, L, 0.0045, 4, false, 8);
         }
@@ -749,6 +746,49 @@ export const GBSPFORM = (() => {
             n = [Math.cos(t) * Math.cos(a), Math.cos(t) * Math.sin(a), Math.sin(t)];
           L.push([add(p.c, mul(n, p.r)), n, [(j / nw) * 2, i / nu]]);
         }
+        R.push(L);
+      }
+      S.ringe(R);
+    },
+    // a metal pipe through points
+    rohr(S, p) {
+      schlauch(S, p.p, p.r, p.nw || 9);
+    },
+    // water running in a flume along y: b wide, from (y0, z0) to (y1, z1); its picture runs with it (as a brook's piece, gb_bau.js)
+    lauf(S, p) {
+      const n = 14,
+        at = (i, s) => {
+          const t = i / n,
+            y = p.y0 + (p.y1 - p.y0) * t;
+          return [p.c[0] + (s * p.b) / 2, y, p.z0 + (p.z1 - p.z0) * t + 0.004 * Math.sin(y * 17 + s) * (1 - t * 0.4)];
+        },
+        uv = q => [-q[1] / 0.7, q[0] / 0.7];
+      for (let i = 0; i < n; i++) {
+        const q = [at(i, -1), at(i, 1), at(i + 1, 1), at(i + 1, -1)];
+        S.viereck(...q, [0, 0, 1], ...q.map(uv));
+      }
+    },
+    // the sheet of water over the flume's lip: c the middle of the lip, v its speed, tief how far it falls; it draws together
+    fall(S, p) {
+      const n = 9,
+        m = 6,
+        T = Math.sqrt((2 * p.tief) / 9.81),
+        at = (i, j) => {
+          const t = (T * i) / n,
+            u = j / m - 0.5;
+          return [
+            p.c[0] + u * p.b * (1 - 0.3 * (i / n) * (i / n)) + 0.004 * Math.sin(i * 1.7 + j * 2.1),
+            p.c[1] + p.v * t + 0.006 * Math.cos(j * 1.9),
+            p.c[2] - 4.905 * t * t + 0.004 * Math.cos(j * 2.7 + i),
+          ];
+        };
+      const R = [];
+      for (let i = 0; i <= n; i++) {
+        const L = [],
+          t = (T * i) / n,
+          nr = eins([0, 9.81 * t, p.v]);
+        for (let j = 0; j <= m; j++)
+          L.push([at(i, j), eins(add(nr, [0.25 * Math.sin(j * 2.3), 0, 0])), [j / m, i / n]]);
         R.push(L);
       }
       S.ringe(R);

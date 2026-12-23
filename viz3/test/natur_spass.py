@@ -431,6 +431,54 @@ with lib.browser() as b:
             E("TS.leer()")
             steps(6)
 
+        # ------------------------------------------------------------------ the water wheel with its chimes ------------------------------------------------------------------
+        if teil('rad'):
+            i, sp = stelle('glockenrad', {}, [90, 270, 0, 180], (-5, 3, -15, -6))
+            pl, ha = sp['plan'], sp['hahn']
+            C = [pl['xw'], pl['yA'], pl['zA']]
+            rund(i, [0, 0.2, 1.05], 4.6, 1.75, [60, 45, 75, 120, 135, 105], '80_rad', 55, [[pl['xw'], pl['yA'] + 0.6, 0.9], [0.5, pl['yA'], 1.6]])
+            rund(i, C, 2.1, 1.3, [160, 140, 175, 125], '81_rad_nah', 52)
+            rund(i, [0.35, pl['yA'], pl['zD'] + 0.2], 1.55, 1.75, [70, 90, 50, 110], '82_rad_walze', 48)
+            rund(i, [pl['xg'], pl['yA'], pl['zD'] - 0.12], 0.95, 1.2, [115, 95, 80, 60], '83_rad_kammrad', 46)
+            E(f"TS.hin({i}, {ha[0] - 0.75}, {ha[1] - 0.25}, {ha[0]}, {ha[1]}, 0)")
+            steps(8)
+            l0 = E("TS.taste()")
+            n0 = J("GAME.R.info.programs.length")
+            pg.keyboard.press('e')
+            spur = []
+            for n in range(44):
+                steps(5)
+                spur.append(J(f"(() => {{ const Z = TS.X({i}).z; return [+Z.front.toFixed(2), +Z.S.w.toFixed(2), GGSPRAD.S.toene]; }})()"))
+                if n in (6, 12, 13, 14, 15):
+                    von_aussen(i, [C[0] - 1.25, C[1] + 1.75, 1.35], [C[0], C[1] + 0.15, 0.95], f'84_rad_laeuft_{n}', 50)
+            print('wheel', json.dumps(spur), flush=True)
+            w = [q[1] for q in spur]
+            los = next((k for k, q in enumerate(spur) if q[1] > 0.02), None)
+            da = next((k for k, q in enumerate(spur) if q[0] >= 1), None)
+            ck('E opens the tap: water down the flume, the wheel hesitates, then settles at its own pace, the hammers play',
+               l0 == 'Wasser aufdrehen' and da is not None and los is not None and da < los and 0.85 < w[-1] < 1.2 and abs(w[-1] - w[-8]) < 0.05 and spur[-1][2] > 6, json.dumps([l0, da, los, w[-1], spur[-1][2]]))
+            t = J("GGSPRAD.S.gespielt")
+            soll = 'C D E F G G G G A F c A G'.split()
+            ck('it is the tune, from its beginning', t[:min(len(t), 13)] == soll[:min(len(t), 13)], ' '.join(t))
+            for n in range(4):
+                von_aussen(i, [0.95, pl['yA'] + 0.95, pl['zD'] + 0.62], [0.36, pl['yA'], pl['zD'] + 0.36], f'85_rad_haemmer_{n + 1}', 42)
+                steps(2, 0.045)
+            von_aussen(i, [C[0] - 0.95, C[1] + 0.2, pl['zL'] + 0.42], [C[0], C[1] - 0.05, pl['zL'] - 0.05], '86_rad_rinne', 46)
+            von_aussen(i, [C[0] - 0.7, C[1] + 1.35, 0.75], [C[0], C[1] + 0.45, 0.5], '87_rad_tropfen', 46)
+            n1 = J("GAME.R.info.programs.length")
+            r = vor('x')
+            ck('no new shader program while it runs', n1 - n0 <= 1, json.dumps([n0, n1, r]))
+            steps(6)
+            l1 = E("TS.taste()")
+            pg.keyboard.press('e')
+            warte("GGSPASS.LAUF.size === 0", 60)
+            ck('the tap closed it runs dry, stops, and nothing runs any more', l1 == 'Wasser abdrehen' and E("GGSPASS.LAUF.size") == 0 and E(f"TS.X({i}).z.S.w") == 0 and E(f"TS.X({i}).teile('lauf').every(m => !m.visible)"), str(l1))
+            E("GG.ansicht('plan')")
+            steps(20)
+            seite('8a_rad_plan')
+            E("TS.leer()")
+            steps(6)
+
         # ------------------------------------------------------------------ the pumpkin trebuchet ------------------------------------------------------------------
         if teil('katapult'):
             q = J("TS.platz('katapult', {}, [270, 90, 180, 0], -6, 2, -16, -5)")

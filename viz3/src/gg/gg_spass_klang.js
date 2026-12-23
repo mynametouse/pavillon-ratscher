@@ -238,6 +238,40 @@ export const GGSPKLANG = (() => {
         return x;
       },
     ],
+    // a copper tube struck by a small wooden head (c³; the others with its speed): free bar, 1 : 2,76 : 5,4 : 8,9
+    rohr: [
+      2,
+      -21,
+      0.24,
+      R => {
+        const x = leer(2.6);
+        mode(x, 0, 1046.5, 0.5, 2.3, 0.0006);
+        mode(x, 0, 1048.1, 0.26, 2.1, 0.0006); // (never quite round: it beats slowly)
+        mode(x, 0, 1046.5 * 2.756, 0.3, 1.2, 0.0004);
+        mode(x, 0, 1046.5 * 5.404, 0.12, 0.5);
+        mode(x, 0, 1046.5 * 8.93, 0.05, 0.22);
+        rauschen(x, R, 0, 0.004, { f: 4200, q: 0.7, a: 0.12 });
+        return x;
+      },
+    ],
+    // water running from a wooden flume into buckets and from them into a trough, repeating
+    wasserrad: [
+      1,
+      -25,
+      0,
+      R => {
+        const x = leer(2.9);
+        rauschen(x, R, 0, 2.9, { f: 1150, q: 0.6, a: 0.32, env: () => 1, unr: [7, 0.35] });
+        rauschen(x, R, 0, 2.9, { f: 3300, q: 0.8, a: 0.1, env: () => 1, unr: [13, 0.5] });
+        // bubbles: every one a short rising tone
+        for (let i = 0; i < 190; i++) {
+          const t = zw(R, 0, 2.8),
+            f = 380 * Math.pow(5.5, R());
+          mode(x, t, f, 0.16 * Math.pow(R(), 1.6) * Math.pow(500 / f, 0.35), zw(R, 0.02, 0.07), 0.002, zw(R, 0.1, 0.5));
+        }
+        return schliesse(x);
+      },
+    ],
     // a wooden ball in a zinc pail
     eimer: [
       2,

@@ -14,8 +14,8 @@ export const GGSPMURMEL = (() => {
     warten = X => X.z.K.filter(k => k.st === 'wartet'),
     rollen = X => X.z.K.filter(k => k.st === 'rollt'),
     liegen = X => X.z.K.filter(k => k.st === 'liegt');
-  // the ball i set at a place of the thing's frame, turned by w
-  const setze = (X, i, p, w = 0, skala = 1) => X.dreh(name(i), M.wartet(X.sp.plan, i), p, w, 'y', skala);
+  // the ball i set at a place of the thing's frame, rolled on by w (its top goes ahead)
+  const setze = (X, i, p, w = 0, skala = 1) => X.dreh(name(i), M.wartet(X.sp.plan, i), p, -w, 'y', skala);
   // the waiting ones: u counts places behind the gate (0: the next to go), beyond the log's end they are still in the pail
   function reihe(X, k) {
     if (k.u > 6.6) return void setze(X, k.i, M.wartet(X.sp.plan, 6), 0, 0.001);

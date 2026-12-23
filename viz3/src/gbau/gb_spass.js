@@ -10,6 +10,7 @@ import { GBFREIBSP as BSP } from './gb_frei_beispiele.js';
 import { GBSPREIN as R } from './gb_spass_rein.js';
 import { GBSPFORM } from './gb_spass_form.js';
 import { GBSPMURMEL } from './gb_spass_murmel.js';
+import { GBSPRAD } from './gb_spass_rad.js';
 export const GBSPASS = (() => {
   const T = -0.8, // footings reach 80 cm down …
     O = 0.06; // … and 6 cm out of the ground
@@ -75,7 +76,7 @@ export const GBSPASS = (() => {
   }
   // how it looks from half a metre (gb_spass_form.js): timber with broken edges and its grain running along it, trunks peeled, tapering, their
   // sawn ends with rings. Place and size of a part stay what they are – only its picture changes (gb_3d.js reads fase)
-  const HOLZ = new Set(['holz', 'moebel', 'kiste', 'boden', 'fun_esche']);
+  const HOLZ = new Set(['holz', 'moebel', 'kiste', 'boden', 'fun_esche', 'fun_nass']);
   function vonNah(P) {
     for (const p of P.slice()) {
       const i = p.m.lastIndexOf(':') + 1,
@@ -1334,6 +1335,8 @@ export const GBSPASS = (() => {
     balken: (a, b, q) => teil('balken', a, b, { q }),
   };
   const murmelbahn = (K, T0, o) => GBSPMURMEL.bau(HILF, K, T0, o);
+  // ---------------------------------------------------------------- 8. the water wheel with its chimes ----------------------------------------------------------------
+  const glockenrad = (K, T0, o) => GBSPRAD.bau(HILF, K, T0, o);
   // ---------------------------------------------------------------- shapes the kit does not have ----------------------------------------------------------------
   // triangles of { t: 'form', art, c, r, … } as the 3D garden draws them (x, up, −y): { pos, nor, uv }
   function netz(p) {
@@ -1530,6 +1533,8 @@ export const GBSPASS = (() => {
         ...(x.plants || []).filter(q => q.tree).map(q => ({ x: q.x, y: q.y, r: q.r || 1.6, name: q.name })),
       ];
     if (B.spass.art === 'murmelbahn') out.push(...GBSPMURMEL.rat(B));
+    else if (B.spass.art === 'glockenrad')
+      out.push(...GBSPRAD.rat(B, { bach: !!(site && site.brook && site.brook(it.x, it.y) < 9) }));
     else if (B.spass.art === 'seilbahn') {
       const S = B.spass,
         I = B.extra;
@@ -1699,6 +1704,7 @@ export const GBSPASS = (() => {
         return strich(zug(L, true), 1, f);
       };
     if (S.art === 'murmelbahn') return GBSPMURMEL.bild({ strich, zug, kreis }, B);
+    if (S.art === 'glockenrad') return GBSPRAD.bild({ strich, zug, kreis }, B);
     if (S.art === 'seilbahn') {
       const [x] = S.a,
         e = x + S.l,
@@ -1984,6 +1990,7 @@ export const GBSPASS = (() => {
   const typen = (H, KLEIN) =>
     [
       GBSPMURMEL.TYP,
+      GBSPRAD.TYP,
       {
         id: 'seilbahn',
         name: 'Seilbahn',
@@ -2103,6 +2110,7 @@ export const GBSPASS = (() => {
   // what the extras cost (rough prices of 2026, assumed): [beginning of the row, € per piece]
   const PREISE = [
     ...GBSPMURMEL.PREISE,
+    ...GBSPRAD.PREISE,
     ['Laufrolle', 95],
     ['Sitzscheibe', 45],
     ['Bremsfeder', 60],
@@ -2132,7 +2140,7 @@ export const GBSPASS = (() => {
     eintrag: {
       typen,
       klein: {},
-      ganz: { murmelbahn, seilbahn, katapult, riesenschaukel, freiluftkino, boulebahn, wackelbruecke },
+      ganz: { murmelbahn, glockenrad, seilbahn, katapult, riesenschaukel, freiluftkino, boulebahn, wackelbruecke },
     },
     netz,
     tuch,

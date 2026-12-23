@@ -272,6 +272,19 @@ export const GBSPSTOFF = (() => {
     // ash: pale, tight – the arm of the trebuchet, seats, handles
     fun_esche: () =>
       grime(pbrMat('larch', { fallback: 0xd9c193, color: 0xfff0d2, nrm: 0.35, rough: 0.7, env: 0.7 }), 0.2, 0.4, 0.05),
+    // larch that is always wet: dark, a little shine – the water wheel
+    fun_nass: () =>
+      grime(pbrMat('larch', { fallback: 0x7a5a3c, color: 0xa07a56, nrm: 0.7, rough: 0.42, env: 0.9 }), 0.2, 0.6, 0.1),
+    // water in the air
+    fun_strahl: () =>
+      plain({
+        color: 0xe3f0f3,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.46,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
     // the bars that sing: robinia, oiled
     fun_klang: () =>
       grime(pbrMat('larch', { fallback: 0xb07a42, color: 0xd79a58, nrm: 0.4, rough: 0.55, env: 0.8 }), 0.12, 0.3, 0.04),
