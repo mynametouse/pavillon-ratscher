@@ -404,7 +404,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
         (an || !window.GGLUFT
           ? ''
           : `<button type="button" class="gg-heute-luft" data-heute="luft"><img src="${esc(BASE)}luftbild/garten.jpg" alt="" loading="lazy" decoding="async"><span><b>Stimmt hier alles?</b><small>Luftbild auflegen, Bäume und Häuser an ihren Platz ziehen</small></span></button>`) +
-        '<p class="gg-leise">Gebäude und Kleines änderst du im Entwurf. Bäume und Nachbarn stellst du richtig, das gilt überall.</p>'
+        '<p class="gg-leise">Ziehen gilt bei Bäumen und Nachbarn überall, bei allem anderen nur im Entwurf.</p>'
       );
     },
     klick: t => {
@@ -544,7 +544,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           art: 'weg',
           name: 'Bäume umsetzen',
           bild: BASE + 'luftbild/garten.jpg',
-          zeile: 'mit dem Luftbild daneben',
+          zeile: 'auf dem Luftbild',
           text: 'Das Luftbild unter den Plan legen: Jede Krone lässt sich an ihren echten Platz ziehen, auch bei den Nachbarn.',
           such: 'versetzen richtigstellen bestand bestehend luftbild krone nachbar',
           frage: [
