@@ -12,6 +12,7 @@ import { VSWETTER } from '../vs/vs_wetter.js';
 import { VSNUTZ } from '../vs/vs_nutzung.js';
 import { VSKERN } from '../vs/vs_kern.js';
 import { PFPLAN } from '../pflege/pf_plan.js';
+import { PFAUF } from '../pflege/pf_aufwand.js';
 import { PFORT } from '../pflege/pf_ort.js';
 import { PFURLAUB } from '../pflege/pf_urlaub.js';
 import { GGPFBILD } from './gg_pflege_bild.js';
@@ -378,17 +379,24 @@ export const GGPFSEITEN = (() => {
           ruht: m < 4 || m > 10,
           satz: 'Eine Wachspatrone drückt das Fenster auf, sobald es warm wird. Ganz ohne Strom.',
         });
-      const auf = k => L.reduce((q, e) => q + (+(typeof e.R[k] === 'function' ? e.R[k](e.o || {}) : e.R[k]) || 0), 0),
+      const grob = v => (v < 10 ? Math.round(v) : Math.round(v / 10) * 10),
+        auf = k => L.reduce((q, e) => q + (+(typeof e.R[k] === 'function' ? e.R[k](e.o || {}) : e.R[k]) || 0), 0),
         wh = auf('wh'),
         l = auf('liter'),
         brauch = [
           wh >= 1
-            ? `${wh < 950 ? `${Math.round(wh / 10) * 10} Wattstunden` : `${(wh / 1000).toFixed(1).replace('.', ',')} Kilowattstunden`} Strom`
+            ? `${wh < 950 ? `${grob(wh)} Wattstunden` : `${(wh / 1000).toFixed(1).replace('.', ',')} Kilowattstunden`} Strom`
             : '',
-          l >= 1 ? `${Math.round(l / 10) * 10} Liter Wasser` : '',
-        ].filter(Boolean);
+          l >= 1 ? `${grob(l)} Liter Wasser` : '',
+        ].filter(Boolean),
+        // what they take over, their own care taken off: the garden without them beside it
+        nimmt =
+          PFAUF.rechne(
+            Object.assign({}, U.E, { geraete: [], items: U.E.items.filter(it => !L.some(e => e.id === it.id)) })
+          ).h - U.R.h,
+        wer = L.length === 1 ? 'Ein Helfer' : `${L.length} Helfer`;
       let h =
-        `<div class="gg-pf-z"><b>${gut === L.length ? (gut === 1 ? 'Es läuft' : 'Alles läuft') : gut ? `${gut} von ${L.length} ${gut === 1 ? 'läuft' : 'laufen'}` : 'Es fehlt noch etwas'}</b><span>${L.length === 1 ? 'Ein Helfer' : `${L.length} Helfer`} im Entwurf${brauch.length ? `, an einem Arbeitstag rund ${brauch.join(' und ')}` : ''}</span></div>` +
+        `<div class="gg-pf-z"><b>${gut === L.length ? (gut === 1 ? 'Es läuft' : 'Alles läuft') : gut ? `${gut} von ${L.length} ${gut === 1 ? 'läuft' : 'laufen'}` : 'Es fehlt noch etwas'}</b><span>${nimmt >= 0.75 ? `${wer} ${L.length === 1 ? 'nimmt' : 'nehmen'} euch rund ${esc(PFAUF.wort(nimmt))} im Jahr ab${gut < L.length ? ', sobald alles läuft' : ''}` : `${wer} im Entwurf`}</span>${brauch.length ? `<small>An einem Arbeitstag rund ${brauch.join(' und ')}</small>` : ''}</div>` +
         `<div class="gg-pf-kopf"><span class="gg-mono">Eine Woche im ${VSWETTER.NAME[m - 1]}</span>${monate('am', m)}</div>` +
         `<div class="gg-pf-wt" aria-hidden="true">${PFPLAN.WTK.map(t => `<span>${t}</span>`).join('')}</div><ul class="gg-pf-team">`;
       for (const E of W) {
