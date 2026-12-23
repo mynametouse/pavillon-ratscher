@@ -1,17 +1,56 @@
-# V25a, the follow-up: only what was red in run 51274110663 (forty-three topics, thirty-two of them green), what the repairs touch, and two windows at once.
-# In this order every one of the five machines has about thirteen minutes (rest[i::k] in feat.yml).
-natur_erleben:wechsel,licht,weg
-natur_drinnen:geplant
+# V25b, the first complete state of the second load: fifteen helpers' newest states together on top of V25a. In this order every one of the eighteen machines
+# has about fourteen minutes (rest[i::k] in feat.yml). Not here, green in the helpers' own rounds on nearly this state: v25_stimmig, garten_zonen_gg,
+# v25_blick:gaerten,bauten, natur_roboter_bilder, garten_heft, v25_maschinen_bilder.
+v25_blick:heute
+farb_buendel
+natur_erleben:rundgang
+natur_roboter:beet+wasser
+natur_drinnen:neu
 natur_menue:fenster
-natur_menue:einstieg,schau,schmal
-natur_menue:nur,weg,fuss
-modus
-natur_pflege:arbeit
+natur_drinnen:heute
+natur_fluss:entsteht,programme
+natur_hand:bau
+natur_roboter:huehner+ernte+glas
+natur_drinnen:geplant
 natur_werkstatt
-natur_budget
+natur_erleben:film
+natur_menue:einstieg,schmal,eig
+natur_erleben:wechsel,licht,weg
+garten_innen
+natur_menue:nur,weg,ding
+natur_erleben:heute,ton,tag
+menu
+v25_praxis
 natur_pflege:urlaub
+v25_maschinen:fenster
+v25_haerte:nachbau=wechsel+speichern+fremd+zwei
+natur_gaeste
+natur_fertigung:kette,brett
+natur_roboter:maeher
+natur_fertigung:fraese
+v25_teilen
+garten_aufbau
+modus
+natur_sinn:maschinen,gaerten
+natur_ordnung
+natur_gaerten:abendgarten,rosenbogen
+natur_drinnen:winter
+natur_stimmung
+natur_haeuser:baumhaus+fass-sauna
+bewuchs:rasen,maehen,wiese
 werkstatt_heute:nogeo=1
+natur_wasser
+natur_boden
+natur_waerme
 garten_ansicht_gg
+natur_strom
+v25_maschinen:halle
+garten_klar
+natur_szenen
+garten_versorgung
+natur_fertigung:einrichten
 garten_listen
-v25_maschinen:werkstatt
-v25_haerte:nachbau=speichern+zwei+alt+laden
+natur_pflege:arbeit
+natur_budget
+garten_innen_ein
+garten_innen_nutzen
