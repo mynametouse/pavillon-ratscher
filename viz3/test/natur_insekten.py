@@ -200,6 +200,21 @@ with lib.browser() as b:
     ck('nobody flies through a wall', drin == 0, f"{drin} of {E('INSEKTEN.debug.tiere().length') * 60} looks")
     E("for (const k of ['biene', 'weissling', 'hummel']) INSEKTEN.debug.zwinge(k, null); 0")
 
+    # ---- early May: the garden's own cherry and apple trees in blossom hum ----
+    E('NI.tag(5, 3, 12, 30); LAUBJAHR.setze(); INSEKTEN.debug.lage({ T: 18, wind: 0.5, regen: 0, wolken: 0 }); 0')
+    o = J('''(() => { const J = LAUBJAHR.jetzt().traegt, c = LAGE.C, w = t => Math.hypot(t.x - c[0], t.y - c[1]),
+      B = (window.BAUMLISTE || []).filter(t => /^(apple|kirsche)$/.test(t.kind) && J[t.kind] === 'bluete' && !(t.phEnd != null && (window.PHASE | 0) >= t.phEnd)).sort((a, b) => w(a) - w(b));
+      return { traegt: J, baeume: (window.BAUMLISTE || []).length, bluehen: B.length, t: B[0] ? [B[0].kind, B[0].x, B[0].y, B[0].h, B[0].r] : null }; })()''')
+    ck("today's fruit trees say that they blossom", bool(o['t']), json.dumps(o)[:260])
+    if o['t']:
+        _, tx, ty, th, tr = o['t']
+        E(f"GAME.view({tx}, {ty - tr - 1.6}, 1.62, 0, 14, 60); INSEKTEN.debug.neu(); 0")
+        da = bis(E, "INSEKTEN.S.orte.some(o => o.art === 'apfel' || o.art === 'kirsche') && INSEKTEN.S.tiere.filter(a => a.id === 'biene').length > 2", 120, 15)
+        ck('bees in the blossoming tree', da, json.dumps(J("[INSEKTEN.S.orte.filter(o => o.art === 'apfel' || o.art === 'kirsche').length, INSEKTEN.stand().zahl]")))
+        lib.shot(pg, OUT, '37_obstbaum')
+        nah('38_biene_obstbluete', "t.id === 'biene' && t.st === 'sitz' && (t.art === 'apfel' || t.art === 'kirsche')", 0.2, 34)
+    E('INSEKTEN.debug.lage(null); 0')
+
     # ---- April: mason bees at an insect hotel, at the holes that are really drawn (felt out by rays) ----
     hx, hy = r[0] + 0.2, r[1] + 1.9
     E(f"NI.tag(4, 22, 12, 30); GBAU.add('insektenhotel', {hx}, {hy}, {{ az: 270 }}); GBAU.select(0); GAME.view({r[0]}, {r[1]}, 1.62, 0, -14, 50); INSEKTEN.debug.zwinge('mauerbiene', 6); INSEKTEN.debug.neu(); 0")

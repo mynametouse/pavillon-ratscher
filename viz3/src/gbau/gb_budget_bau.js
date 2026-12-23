@@ -776,7 +776,7 @@ export const GBBBAU = (() => {
       };
     K.phase(7);
     st('h', -hw - TRAUF, hw + TRAUF, -hd - TRAUF, -hd);
-    st('v', -hw - TRAUF, hw + TRAUF, y1, y1 + TRAUF);
+    st('v', -hw - TRAUF, hw + TRAUF, y1, y1 + TRAUF + 0.004); // (a hair wider than the stone step on it)
     st('l', -hw - TRAUF, -hw, -hd, y1);
     st('r', hw, hw + TRAUF, -hd, y1);
     K.fl('Fundament', 'Traufstreifen aus Kies, 30 cm breit', r2(2 * (o.w + y1 + hd) + 4 * TRAUF), 'm');

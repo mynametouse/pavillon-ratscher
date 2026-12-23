@@ -74,8 +74,12 @@ def regal(pg, fach, gruppe=None, timeout=60000):
     """… one of the seven shelves by a real click on its sign, and one of its groups by a click on its tile (a long shelf shows its groups first)."""
     pg.click(f'#ggbib .gg-regale [data-fach={fach}]', timeout=timeout)
     if gruppe:
-        pg.wait_for_selector(f'#ggbib h5[data-gruppe="{gruppe}"]', timeout=timeout)
-        if pg.evaluate("s => document.querySelector(s).classList.contains('zu')", f'#ggbib h5[data-gruppe="{gruppe}"]'): pg.click(f'#ggbib h5[data-gruppe="{gruppe}"]', timeout=timeout)
+        h = f'#ggbib h5[data-gruppe="{gruppe}"]'
+        pg.wait_for_selector(h, timeout=timeout, state='attached')
+        # (another group stands open there from last time: a second click on the sign leads back to all of them)
+        if not pg.evaluate("s => document.querySelector(s).getClientRects().length", h): pg.click(f'#ggbib .gg-regale [data-fach={fach}]', timeout=timeout)
+        pg.wait_for_selector(h, timeout=timeout)
+        if pg.evaluate("s => document.querySelector(s).classList.contains('zu')", h): pg.click(h, timeout=timeout)
 
 def settle_light(pg, tries=80):
     """After changing the clock or the light mode: wait until the day/night textures (sky, image light, baked GI mix) are there."""

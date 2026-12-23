@@ -1583,7 +1583,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       ly: 0.78,
       z: 1.92,
       mat: porchMat,
-      glow: 26, // natur-insekten: brighter than the wall it lights – at 2.2 the bulb looked like a grey ball beside it
+      glow: 5, // brighter than the wall it lights (it had looked like a grey ball: render/farb_buendel.js drew lit bulbs without their glow)
       dist: 6,
       inten: 1.7, // natur-insekten: a third of before – door and wall were burnt out to white
       color: 0xffd9a8,

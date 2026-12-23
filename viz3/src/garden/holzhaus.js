@@ -501,6 +501,8 @@ bldBegin('holzhaus', 'Holzhaus', BLD.holzhaus.c, { short: 'Holzhaus', pad: 0.25 
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), w < 0.2 ? MAT.black : MAT.alu);
       m.position.set(x, -0.03, z);
       m.castShadow = true;
+      // natur-szenen: they come and go with their panel – merged without its phase (render/zmerge.js) they hung in the air today
+      Object.assign(m.userData, panel.userData);
       panel.add(m);
     }
     for (const sx of [-1, 1]) {

@@ -107,7 +107,7 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 
 ## Behobene Fehler, die dabei auffielen
 
-- `gg/gg_einrichten.js`: nach dem Setzen eines Möbels drehte sich die Ansicht mit der Maus weiter (die Kamera erfuhr nicht, dass die Taste los ist).
+- `gg/gg_einrichten.js`: nach dem Setzen eines Möbels drehte sich die Ansicht mit der Maus weiter (natur-ordnung hat denselben Fehler behoben; es gilt dessen Fassung).
 - `gg/gg_feuer.js`: das Licht eines Ofens blieb stehen, wenn sein Gebäude entfernt wurde.
 - Lampen und Öfen in Planungshäusern schienen von außen durch die Wände.
 - Stand ein Baum am Haus, sah man beim Einrichten von oben nur seine Krone.
@@ -131,7 +131,7 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 
 ## Für den Lead
 
-- Der Zweig enthält `feat/natur-aussen` und `feat/natur-haus1`; am besten nach diesen beiden zusammenführen.
+- Der Zweig enthält `feat/natur-aussen` (mit V23b, Stand 82b961485) und `feat/natur-haus1`; er lässt sich nach diesen beiden ohne Konflikte zusammenführen.
 - **`core/matrizen.js`** (nicht angefasst): nach `lookAt` bleibt bei der Kamera eine halb gerechnete Matrix liegen, wenn sie genau in die gemerkte Stellung zurückkehrt; `matrix` wird dann nicht neu
   zusammengesetzt, obwohl `matrixWorldNeedsUpdate` steht. Eine Zeile dort würde genügen; in `tools/garten/bilder.py` steht als Umweg `delete cam._ort`.
 - Kleine markierte Stellen (`// natur-innen`): `gbau/gb_innen.js`, `gb_katalog.js`, `gb_3d.js`, `gg/gg_dinge.js`, `gg_dinge_daten.js`, `gg_einrichten.js`, `gg_innen.js`, `gg_nutzen.js`, `gg_feuer.js`,

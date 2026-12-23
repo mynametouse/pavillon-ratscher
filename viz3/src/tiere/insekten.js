@@ -542,10 +542,27 @@ export const INSEKTEN = (() => {
       an = id => (S.zwang[id] !== undefined ? S.zwang[id] : I.aktiv(id, S.L)) > 0,
       am = ['mosaik', 'pracht', 'azur', 'zuckmuecke', 'stechmuecke', 'leucht'].some(an);
     U.nass = am ? INSORTE.wasser(x, y, 20) : [];
-    U.halm =
-      U.nass.length && (an('pracht') || an('azur'))
-        ? INSORTE.amWasser(U.nass, INSWIESE.halme(), x, y, 12).concat(INSORTE.halme(U.nass, x, y, 12, !INSWIESE.geht()))
-        : [];
+    U.halm = [];
+    if (U.nass.length && (an('pracht') || an('azur'))) {
+      let wart = false;
+      // (what of the tufts' pictures is to be seen, the graphics card says, a moment after it was asked; many tufts share one picture)
+      const G = new Map(),
+        deck = map => {
+          if (!G.has(map))
+            G.set(
+              map,
+              INSWIESE.deckung(map, () => {
+                S.neu = true;
+                S.takt = 0;
+              })
+            );
+          if (G.get(map) === null) wart = true;
+          return G.get(map);
+        };
+      const H = INSORTE.halme(U.nass, x, y, 12, deck);
+      U.halm = INSORTE.amWasser(U.nass, INSWIESE.halme(), x, y, 12).concat(H);
+      if (wart || H.mehr) S.nochmal = 1;
+    }
     U.nist = INSORTE.nisthilfen(x, y, 9);
     U.dung = an('fliege') || an('wespe') ? tische(INSORTE.dung(x, y, 9)) : [];
     U.gras = 0;
@@ -796,7 +813,7 @@ export const INSEKTEN = (() => {
   }
   function bestand() {
     const da = {};
-    for (const a of S.tiere) da[a.id] = (da[a.id] || 0) + 1;
+    for (const a of S.tiere) if (!I.gast(a, S.L)) da[a.id] = (da[a.id] || 0) + 1;
     for (const id of Object.keys(A)) {
       // (the midges dance by the dozen, the ants walk their road: they are no single insects)
       if (TANZT.includes(id) || id === 'ameise') continue;
@@ -812,7 +829,7 @@ export const INSEKTEN = (() => {
       } else if (n < s && R() < Math.min(0.6, (s - n) * (I.istFalter(id) ? 0.09 : 0.3))) herein(id, false);
       else if (n > s + 1.6 || (n && s < 0.05)) {
         // too many (the weather turns, evening comes): one after the other flies home, the light of a glow-worm goes out
-        const a = S.tiere.find(q => q.id === id && q.st !== 'weg');
+        const a = S.tiere.find(q => q.id === id && q.st !== 'weg' && !I.gast(q, S.L));
         if (a) a.satt = 0;
         if (a && s < 0.05 && R() < 0.5) {
           I.frei(a);
@@ -1211,7 +1228,7 @@ export const INSEKTEN = (() => {
     } else if (Q.stufe < 2) {
       const m = Q.stufe++ ? Q.B.fern : Q.B.nah;
       m.visible = true;
-      warmUp(m);
+      warmUp(m, true); // (it comes at a time of its own, made here and not in the frame that shows it)
       m.visible = false;
       Q.wart = 0;
     } else {

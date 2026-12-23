@@ -13,7 +13,7 @@ import { KERN } from '../core/kern.js';
 import { ANISO, b64bytes, cellsOf, GI, LM, markDirty, SV, VEG, vegReady, whenLoaded } from '../core/assets.js';
 import { COL } from '../core/geo.js';
 import { STREAM } from '../garden/stream_geo.js';
-import { FAKEENV, FIELD_GLSL, FIELDU, GEO_REAL, GEOGU, S0 } from '../garden/env.js';
+import { FAKEENV, FIELD_GLSL, FIELDU, GEO_REAL, GEOGU, landErsatz, S0 } from '../garden/env.js';
 import { TREES, treeLeafLevels } from '../garden/trees.js';
 import { GRADE } from '../render/render.js';
 import { P, rebuildGrids } from '../game/walkable.js';
@@ -935,6 +935,7 @@ export const RATSCHER = (() => {
   whenLoaded(() => {
     if (!bin.terrain) {
       console.warn('Geodaten fehlen');
+      landErsatz(); // laden: the made-up land, only now that it is needed (garden/env.js)
       return;
     }
     try {
