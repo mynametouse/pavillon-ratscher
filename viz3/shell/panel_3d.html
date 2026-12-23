@@ -1,17 +1,5 @@
   <section class="panel" id="p-3d" role="tabpanel" aria-labelledby="tab-3d" style="overflow:hidden">
     <div id="stage"></div>
-    <!-- laden: what one sees while the model loads (css/laden.css, boot/laden_bild.js); #loading is the technical line behind it -->
-    <div id="ladebild" style="background-image:url(data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAADQAwCdASocABAAPu1kqk4ppaQiMAgBMB2JYgCdABSb+SaFZ98qIogA3kfx+vcWfnWN61ImfJ2zc19tEwMe1VkTbT36nn4tSZSKSt7UPAaHvcnj9miCTLPp3uTBEr4Dsjkz6ER4DL7GagMb9o9P2QvpU1sFHNxwKWypjkwA)">
-      <img src="laden/garten.webp" alt="" fetchpriority="high" onerror="this.remove()">
-      <div class="lb-unten" role="status"><p class="lb-satz" id="lb-satz"><span class="erst">Der Garten wird geholt …</span><span class="zweit">Häuser, Zäune und Wege werden aufgebaut …</span></p><div class="lb-balken" aria-hidden="true"><i id="lb-bar"></i></div></div>
-      <button type="button" id="lb-prot" hidden>Protokoll</button>
-    </div>
-    <script>
-    // laden: the bar starts at once, before any of the model's code is here – as long as the last start on this machine took (pav-loadlog, z)
-    (function(){var g=45000,c=4000;try{var z=(JSON.parse(localStorage.getItem('pav-loadlog')||'{}')||{}).z;if(z&&z.g>4000){g=Math.min(180000,z.g);if(z.a&&z.a[0]&&z.a[0][1]>300)c=Math.min(30000,z.a[0][1])}}catch(e){}
-    var b=document.getElementById('lb-bar'),l=document.getElementById('ladebild');l.style.setProperty('--lb-code',c+'ms');window.LB0={g:g,z:z||null};
-    requestAnimationFrame(function(){requestAnimationFrame(function(){b.style.transition='transform '+g+'ms cubic-bezier(.3,.5,.5,1)';b.style.transform='scaleX(.93)'})})})();
-    </script>
     <div id="loading">3D-Modell wird geladen …</div>
     <div class="ov where" aria-live="polite"><span id="where">Modellansicht</span><small>Entwurfsstudie, vereinfacht</small></div>
     <div class="ov" id="hudtr">
