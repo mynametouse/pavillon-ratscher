@@ -11,12 +11,7 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 const ALT = JSON.parse(fs.readFileSync(new URL('./fixtures/entwuerfe_alt.json', import.meta.url), 'utf8')),
   SITE = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site_echt.json', import.meta.url), 'utf8'));
 // what GBAU keeps of a thing: only the options that differ from the type's own – and as text in the browser's store
-const sparsam = (typ, full) => {
-    const def = GBKAT.typ(typ).def,
-      r = {};
-    for (const k of Object.keys(full)) if (full[k] !== def[k]) r[k] = full[k];
-    return JSON.parse(JSON.stringify(r));
-  },
+const sparsam = (typ, full) => JSON.parse(JSON.stringify(GBKAT.knapp(typ, full))),
   // chance, the same every time (mulberry32)
   zufall = (a => () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -113,4 +108,22 @@ test('what the adviser and the lists say about a thing has no hole in it', () =>
     for (const w of W) assert.ok(w.text && !LOCH.test(w.text + ' ' + (w.grund || '')), `${T.id}: ${w.text} ${w.grund}`);
     assert.ok(!LOCH.test(GBLISTE.text([{ B }], { datum: '1.1.2027' })), T.id + ': its list');
   }
+});
+
+test('what the test found by chance stays mended', () => {
+  // the type's own pitch on another roof, the type's own height with another kind of fence: dropped as „the usual“ and back as something else
+  for (const [typ, o, k] of [
+    ['laube', { dach: 'pult', neig: 25 }, 'neig'],
+    ['sitzpavillon', { dach: 'pult', neig: 25 }, 'neig'],
+    ['zaun-frei', { h: 1.05 }, 'h'],
+  ]) {
+    const full = GBKAT.opts(typ, o);
+    assert.equal(GBKAT.opts(typ, sparsam(typ, full))[k], full[k], typ + '.' + k);
+    assert.equal(full[k], o[k]);
+  }
+  assert.deepEqual(GBKAT.knapp('laube', GBKAT.opts('laube', {})), {}, 'a hut as it comes keeps nothing');
+  // a narrow wagon with a wide overhang had no roof edge (asin beyond 1)
+  for (const w of [2, 2.5])
+    for (const p of GBBAU.build('schaeferwagen', { w, ueb: 0.6 }).parts)
+      assert.ok(!(p.P || []).flat().some(v => typeof v === 'number' && !Number.isFinite(v)), 'the wagon, ' + w + ' m');
 });

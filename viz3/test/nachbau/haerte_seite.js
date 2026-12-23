@@ -4,7 +4,15 @@
 // is what is saved what one sees, does „Rückgängig“ give back exactly what was there and „Wiederholen“ what came after?
 // Every find carries the last steps before it (weg), so that it can be done again.
 window.HAERTE = (() => {
-  const H = { log: [], funde: [], n: 0, karten: [], extern: () => [], teuer: [] },
+  const H = {
+      log: [],
+      funde: [],
+      n: 0,
+      karten: [],
+      extern: () => [],
+      teuer: [],
+      gesagt: () => [(document.getElementById('toast') || {}).textContent || ''],
+    },
     q = (s, w = document) => w.querySelector(s),
     qa = (s, w = document) => [...w.querySelectorAll(s)],
     warte = ms => new Promise(r => setTimeout(r, ms)),
@@ -64,6 +72,8 @@ window.HAERTE = (() => {
       GBAU.state.items,
       GBAU.state.best || {},
       (GPLAN.plannedGet ? GPLAN.plannedGet() : []).map(e => [e.id, +e.x.toFixed(3), +e.y.toFixed(3), e.jahr]),
+      // the garden of today put right (a tree added, felled, a shed moved): saved by itself, on the same „Rückgängig“
+      SITEPLAN.siteState(),
     ]);
   const erst = (a, b) => {
     let i = 0;
@@ -121,10 +131,15 @@ window.HAERTE = (() => {
   const schritt = (n = 1, dt = 0.05) => {
     for (let i = 0; i < n; i++) GAME.step(dt);
   };
+  // (a real browser writes its panels anew with the next picture: that is waited for, too)
+  const bildDa = () =>
+    window.NACHBAU
+      ? warte(6)
+      : Promise.race([new Promise(r => requestAnimationFrame(() => setTimeout(r, 4))), warte(500)]);
   async function ruhe(n = 2) {
     for (let i = 0; i < n; i++) {
       schritt(1);
-      await warte(6);
+      await bildDa();
     }
   }
   // until no flight of the camera is under way
@@ -223,6 +238,9 @@ window.HAERTE = (() => {
     return L;
   }
   let RUHIG = null;
+  // what belongs to a view (the small map on foot, the plan's scale) and hints that go by themselves: no windows
+  const NEBENHER =
+    /toast|hint|npcsub|winote|ggeig|gghin|ggwerk|gggriff|qtrack|ortinfo|gg-ansicht-mini|topsvg|topscale|sitebar|widaten|stancetag|ggleben/i;
   // back to the plain workplace: nothing in the hand, nothing chosen, no window – with Esc alone, as a person would do it
   async function esc(wo, max = 7) {
     const fertig = () =>
@@ -231,9 +249,14 @@ window.HAERTE = (() => {
       !GG.armiert &&
       !GG.sel &&
       !HUD.open &&
-      ![...offen()].some(k => RUHIG && !RUHIG.has(k) && !/toast|hint|npcsub|ggeig|gghin|ggwerk|gggriff/i.test(k));
+      ![...offen()].some(k => RUHIG && !RUHIG.has(k) && !NEBENHER.test(k));
     for (let i = 0; i < max; i++) {
       if (fertig()) return true;
+      // (on foot Esc is the game's menu, as in games; what is chosen stays – so back up into the air first)
+      if (GG.on && GG.sel && !GG.fenster && GG.ansichtNow() === 'fuss') {
+        GG.ansicht('vogel');
+        await lande();
+      }
       taste('Escape');
       await ruhe(1);
       await lande();
@@ -245,9 +268,7 @@ window.HAERTE = (() => {
       }
     }
     if (fertig()) return true;
-    const steht = [...offen()].filter(
-      k => RUHIG && !RUHIG.has(k) && !/toast|hint|npcsub|ggeig|gghin|ggwerk|gggriff/i.test(k)
-    );
+    const steht = [...offen()].filter(k => RUHIG && !RUHIG.has(k) && !NEBENHER.test(k));
     fund(
       'bleibt nach Esc offen: ' +
         (steht.join(' ') || (GG.sel ? 'Auswahl' : GG.armiert ? 'in der Hand' : GG.fenster || '?')),
@@ -258,6 +279,10 @@ window.HAERTE = (() => {
         armiert: GG.armiert,
         sel: GG.sel,
         menue: HUD.open,
+        ansicht: GG.ansichtNow(),
+        buehne: window.GGSCHAU
+          ? [GGSCHAU.S.an, GGSCHAU.S.art, !!(window.GGSELBST && GGSELBST.an), document.body.dataset.ggFlug || '']
+          : 0,
         da: [...offen()].filter(k => RUHIG && !RUHIG.has(k)),
       })
     );
@@ -288,6 +313,7 @@ window.HAERTE = (() => {
     }
     if (GPLAN.plannedClear) GPLAN.plannedClear();
     GBAU.clear();
+    if (HEUTE && JSON.stringify(SITEPLAN.siteState()) !== HEUTE) SITEPLAN.applySite(JSON.parse(HEUTE));
     GBAU.ui.undo.length = GBAU.ui.redo.length = 0;
     await ruhe(1);
     if (ort) await schau(ort);
@@ -504,6 +530,9 @@ window.HAERTE = (() => {
           f.dispatchEvent(new Event('change', { bubbles: true }));
           await ruhe(1);
           pruefe(wo + ' ' + name(e) + ' = ' + w);
+          // (what was not a number is written over two pictures later: gg/gg_rahmen.js)
+          for (let i = 0; i < 12 && !(parseFloat((finde(q('#ggeig'), k) || {}).value) >= lo - 1e-6); i++)
+            await bildDa();
           const g = finde(q('#ggeig'), k);
           // (the field shows a number inside its limits again; one with a word in it, „eigene Summe“, may be empty)
           if (g && Number.isFinite(lo) && Number.isFinite(hi) && !(g.value === '' && g.placeholder)) {
@@ -537,7 +566,7 @@ window.HAERTE = (() => {
         !GG.on ||
         HUD.open ||
         GG.armiert ||
-        [...offen()].some(x => !RUHIG.has(x) && !/toast|hint|npcsub|ggeig|gghin|ggwerk|gggriff|ggpop/i.test(x))
+        [...offen()].some(x => !RUHIG.has(x) && !NEBENHER.test(x) && x !== 'ggpop')
       ) {
         await lande();
         pruefe(wo + ' ' + name(e) + ' (offen)');
@@ -574,6 +603,66 @@ window.HAERTE = (() => {
     ((e.closest('[data-teil]') || { dataset: {} }).dataset.teil || '');
   const finde = (box, k) => (box ? schalterVon(box).find(x => schluessel(x) === k) : null);
 
+  // a ready garden is worked out in slices and comes a moment later, whatever one does meanwhile
+  async function gartenDa(vor) {
+    for (let i = 0; i < 600 && stand() === vor && !GG.sel && !GG.fenster; i++) await warte(100);
+    await lande();
+  }
+  const sagNichts = () => {
+    const t = q('#toast');
+    if (t) t.textContent = '';
+    H.gesagt().length = 0;
+  };
+  // a thing for indoors in the hand: a hut is put there first, the thing set into it, pushed, turned, everything in its properties once, taken out again
+  async function imHaus(ort, wo, opt, K) {
+    const d = GG.armiert.id,
+      id = GBAU.add('laube', ort[0], ort[1], { o: { w: 4.6, d: 4 } }),
+      liste = () => (item(id) && GBAU.built(item(id)).innen ? GBAU.built(item(id)).innen.liste : []);
+    await ruhe(3);
+    await schau(ort);
+    if (!GG.armiert || GG.armiert.id !== d) GG.arm('moebel', d);
+    await ruhe(1);
+    const n0 = liste().length,
+      v0 = stand(),
+      z = GB3D.LIVE.get(id).group.position.y + GBAU.built(item(id)).innen.raum.zf;
+    tu('ins Haus setzen');
+    klickBild(pix(ort[0] + 0.7, ort[1] + 0.4, z));
+    await ruhe(2);
+    pruefe(wo + ' im Haus');
+    if (liste().length !== n0 + 1)
+      return void fund('lässt sich auch im Haus nicht setzen', wo, n0 + ' → ' + liste().length);
+    K.haus = 1;
+    await rund(v0, 'ins Haus setzen: ' + wo);
+    taste('Escape');
+    await ruhe(1);
+    const i = liste().findIndex((e, j) => j === liste().length - 1 && e.d === d);
+    if (i < 0) return void fund('steht nicht als Letztes in der Liste', wo);
+    const wahl = async () => {
+      GG.waehle('moebel', id + ':' + i);
+      await ruhe(1);
+    };
+    for (const t of ['r', 'ArrowLeft', 'ArrowUp']) {
+      await wahl();
+      const v = stand();
+      tu('im Haus: Taste ' + t);
+      taste(t);
+      await ruhe(1);
+      pruefe(wo + ' im Haus, Taste ' + t);
+      if (liste().length !== n0 + 1) fund('verschwindet im Haus', wo + ', Taste ' + t);
+      await rund(v, 'im Haus, Taste ' + t + ': ' + wo);
+    }
+    await wahl();
+    if (GG.sel && GG.sel.art === 'moebel') K.n += await knoepfe(ort, wo + ' (im Haus)', { ...opt, max: 16 });
+    if (liste().length > n0) {
+      await wahl();
+      const v = stand();
+      tu('im Haus: Entf');
+      taste('Delete');
+      await ruhe(1);
+      if (liste().length !== n0) fund('Entf nimmt es nicht aus dem Haus', wo, n0 + ' ≠ ' + liste().length);
+      await rund(v, 'aus dem Haus nehmen: ' + wo);
+    }
+  }
   async function karte(e, ort, opt = {}) {
     const wo = [e.fach, e.ort, e.gruppe, e.name].filter(Boolean).join(' / ');
     const K = { ...e, n: 0 };
@@ -585,6 +674,7 @@ window.HAERTE = (() => {
     tu('Karte ' + wo);
     klick(c);
     await ruhe(2);
+    if (e.fach === 'gaerten') await gartenDa(leer);
     pruefe(wo);
     K.art = GG.armiert
       ? GG.armiert.art + ':' + GG.armiert.id
@@ -597,12 +687,20 @@ window.HAERTE = (() => {
     if (GG.armiert) {
       await schau(ort);
       tu('setzen bei ' + ort.slice(0, 2).join(' / '));
+      sagNichts();
       ids = await setzeHin(ort, wo);
       await lande();
       pruefe(wo + ' gesetzt');
       K.gesetzt = Array.isArray(ids) ? ids.length : ids;
-      if (stand() === leer) fund('lässt sich nicht setzen', wo, K.art);
-      else await rund(leer, 'setzen: ' + wo);
+      if (stand() !== leer) await rund(leer, 'setzen: ' + wo);
+      else {
+        // (what belongs on a wall, a ceiling, into a room says so)
+        K.gesagt = H.gesagt()
+          .filter(t => t)
+          .slice(-1)[0];
+        if (!K.gesagt) fund('lässt sich nicht setzen, und niemand sagt warum', wo, K.art);
+        if (GG.armiert && GG.armiert.art === 'moebel') await imHaus(ort, wo, opt, K);
+      }
       taste('Escape');
       await ruhe(1);
       if (GG.armiert) {
@@ -670,8 +768,16 @@ window.HAERTE = (() => {
         taste('Delete');
         await ruhe(1);
         pruefe(wo + ' gelöscht');
-        if (item(it.id)) fund('Entf löscht nicht', wo);
-        else await rund(v3, 'löschen: ' + wo);
+        // (a corner of the line was chosen: that goes first, the line with the next)
+        let mal = 1;
+        for (; mal < 4 && item(it.id) && stand() !== v3; mal++) {
+          GG.waehle(null);
+          GG.waehle('bau', it.id);
+          taste('Delete');
+          await ruhe(1);
+        }
+        if (item(it.id)) fund('Entf löscht nicht', wo, JSON.stringify([GG.sel, GG.ansichtNow(), item(it.id)]));
+        else if (mal === 1) await rund(v3, 'löschen: ' + wo);
       }
     } else if (GG.sel && opt.auswahl !== false) K.n += await knoepfe(ort, wo, opt);
     else if (GPLAN.state.items.length && GPLAN.ui.sel >= 0) K.n += await knoepfe(ort, wo, opt);
@@ -685,7 +791,7 @@ window.HAERTE = (() => {
   const LASS = /drucken|herunterladen|als datei|sichern|datei|beenden|hauptmen|vollbild/i;
   const fensterDa = () =>
     [...offen()]
-      .filter(k => !RUHIG.has(k) && !/toast|hint|npcsub|gghin|ggwerk|gggriff/i.test(k))
+      .filter(k => !RUHIG.has(k) && (k === 'ggeig' || !NEBENHER.test(k)))
       .map(k => (k.includes('.') ? null : document.getElementById(k)))
       .filter(Boolean);
   async function fenster(auf, wo, opt = {}) {
@@ -776,6 +882,8 @@ window.HAERTE = (() => {
       elemente: qa('*').length,
     };
   }
+  // the garden of today as it was when the test began
+  let HEUTE = '';
   // lass: the plan that was loaded stays
   async function start(lass = false) {
     if (!GG.on) KERN.scenario('gartenbau').run();
@@ -788,6 +896,7 @@ window.HAERTE = (() => {
       if (GGNEU.offen) fund('„Was ist neu?“ geht mit Esc nicht zu', 'beim Start');
       GGNEU.zu();
     }
+    HEUTE = lass ? '' : JSON.stringify(SITEPLAN.siteState());
     if (!lass) await neuAnfang();
     await ruhe(3);
     RUHIG = offen();
@@ -821,6 +930,9 @@ window.HAERTE = (() => {
     karteVon,
     karte,
     knoepfe,
+    imHaus,
+    gartenDa,
+    erst,
     offen,
     zaehl,
     fund,

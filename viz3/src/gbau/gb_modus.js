@@ -449,8 +449,7 @@ export const GBAU = (() => {
       }
       const full = GBKAT.opts(it.typ, o),
         vor = it.o.budget ? GBKAT.opts(it.typ, it.o) : null;
-      it.o = {};
-      for (const q of Object.keys(full)) if (full[q] !== T.def[q]) it.o[q] = full[q];
+      it.o = GBKAT.knapp(it.typ, full);
       // natur-budget: the wall gave it another measure
       if (vor)
         it.o = GBBUDGET.bleibt(
@@ -585,6 +584,15 @@ export const GBAU = (() => {
   // so it is no step of „Rückgängig“ either (one pressed Strg+Z and nothing happened)
   const wieEs = it =>
     JSON.stringify([it.x, it.y, it.az, ...Object.entries(it.o).sort((a, b) => (a[0] < b[0] ? -1 : 1))]);
+  const merke = it => ({ t: wieEs(it), o: JSON.parse(JSON.stringify(it.o)) });
+  // (a lean-to takes measures from its wall, what belongs to the brook its turn from the bank: only after that it is clear whether anything changed)
+  function anders(it, war) {
+    const T = GBKAT.typ(it.typ);
+    if (T && (T.anbau || T.anWand || T.ufer)) anbauten();
+    if (wieEs(it) !== war.t) return true;
+    it.o = war.o; // the very same as in the store, down to the order
+    return false;
+  }
   function remove(id) {
     const i = ST.items.findIndex(it => it.id === id);
     if (i < 0) return false;
@@ -598,7 +606,7 @@ export const GBAU = (() => {
     const it = item(id);
     if (!it) return false;
     const vor = schnapp(),
-      w0 = wieEs(it);
+      w0 = merke(it);
     if (k === 'az') it.az = GBLAGE.azRund(v);
     else if ((k === 'x' || k === 'y') && LAGE.an) [it.x, it.y] = ort1(k === 'x' ? v : it.x, k === 'y' ? v : it.y);
     else if (k === 'x' || k === 'y') it[k] = r1(v);
@@ -624,13 +632,10 @@ export const GBAU = (() => {
         }
       }
       // keep only what the catalogue accepts (limits, combinations)
-      const full = GBKAT.opts(it.typ, it.o),
-        def = GBKAT.typ(it.typ).def;
-      it.o = {};
-      for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+      it.o = GBKAT.knapp(it.typ, GBKAT.opts(it.typ, it.o));
       it.o = GBBUDGET.bleibt(it.typ, it.o, [k]); // natur-budget: what stands in „Solide“ stays solid
     }
-    if (wieEs(it) === w0) return true; // v25-haerte
+    if (!anders(it, w0)) return true; // v25-haerte
     snap(vor);
     changed();
     return true;
@@ -699,18 +704,15 @@ export const GBAU = (() => {
     const it = item(id);
     if (!it) return false;
     const vor = schnapp(),
-      w0 = wieEs(it);
+      w0 = merke(it);
     for (const k of Object.keys(vals)) {
       if (k === 'az') it.az = ((vals.az % 360) + 360) % 360;
       else if (k === 'x' || k === 'y') it[k] = Math.round(vals[k] * 1e4) / 1e4;
       else it.o[k] = vals[k];
     }
-    const full = GBKAT.opts(it.typ, it.o),
-      def = GBKAT.typ(it.typ).def;
-    it.o = {};
-    for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+    it.o = GBKAT.knapp(it.typ, GBKAT.opts(it.typ, it.o));
     it.o = GBBUDGET.bleibt(it.typ, it.o, Object.keys(vals)); // natur-budget: what stands in „Solide“ stays solid
-    if (wieEs(it) === w0) return true; // v25-haerte
+    if (!anders(it, w0)) return true; // v25-haerte
     snap(vor);
     changed();
     return true;
@@ -2016,12 +2018,12 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     else if (d.gr && it) {
       const [w, dd, hh] = d.gr.split(',').map(Number),
         vor = schnapp(),
-        w0 = wieEs(it);
+        w0 = merke(it);
       it.o.w = w;
       if (hh) it.o.h = hh;
       setOptQuiet(it, 'd', dd);
       it.o = GBBUDGET.bleibt(it.typ, it.o, ['w', 'd', 'h']); // natur-budget
-      if (wieEs(it) !== w0) {
+      if (anders(it, w0)) {
         // v25-haerte
         snap(vor);
         changed();
@@ -2069,10 +2071,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
   }
   function setOptQuiet(it, k, v) {
     it.o[k] = v;
-    const full = GBKAT.opts(it.typ, it.o),
-      def = GBKAT.typ(it.typ).def;
-    it.o = {};
-    for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+    it.o = GBKAT.knapp(it.typ, GBKAT.opts(it.typ, it.o));
   }
   function onChange(e) {
     const t = e.target,

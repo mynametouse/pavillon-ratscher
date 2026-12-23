@@ -85,7 +85,8 @@ for (const f of ['haerte_seite.js', 'haerte_teile.js'])
 const H = window.HAERTE;
 H.extern = () => T.FEHLER.splice(0);
 H.speicher = () => Math.round(process.memoryUsage().rss / 1e6) + ' MB';
-H.hoerer = () => T.HOERER.an - T.HOERER.ab;
+H.hoerer = () => T.HOERER.da();
+H.gesagt = () => T.GESAGT;
 // (what was said while the page started counts too when a plan was loaded with it)
 const beimStart = Object.keys(speicher).length ? [...T.KONSOLE.map(e => e.art + ': ' + e.t), ...T.FEHLER] : [];
 await T.ruhe(800);

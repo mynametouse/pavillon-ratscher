@@ -21,6 +21,7 @@ import { markDirty, plain } from '../core/assets.js';
 import { P } from '../game/walkable.js';
 import { applyCam, topAz } from '../game/camera.js';
 import { PLAY } from '../game/play.js';
+import { toast } from '../audio/audio.js'; // v25-haerte
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -53,16 +54,41 @@ export const GGEINR = (() => {
   };
   const draussen = d => {
     const t = GBINNEN.ding(d);
-    // natur-aussen: also what usually leans on a wall but stands on its own (a bench), and small things marked boden (a lantern, a can)
+    // natur-aussen: also what usually leans on a wall but stands on its own (a bench)
+    // (v25-haerte: and every small thing for outdoors, not only those marked boden – a watering can, a bucket, a flower pot, a basket, a cushion lay on the
+    // shelf „draußen“, and a click on the lawn did nothing)
     return (
       !!t &&
       Array.isArray(t.passt) &&
       t.passt.includes('draussen') &&
       (!(t.wand && (t.hoch || t.lehnt)) || GGWAND.haengt(t)) && // natur-aussen: a lamp, a wreath on the wall of a house
-      !t.decke &&
-      (!t.klein || !!t.boden)
+      !t.decke
     );
   };
+  // v25-haerte: a click that cannot set the thing says where it goes instead of doing nothing
+  function sagWo(d) {
+    const t = GBINNEN.ding(d);
+    if (!t) return;
+    const wo = t.decke
+        ? 'hängt an der Decke'
+        : t.lehnt
+          ? 'lehnt an einer Wand'
+          : t.wand && t.hoch
+            ? 'hängt an der Wand'
+            : t.klein
+              ? 'steht auf Tisch, Regal oder Bank'
+              : 'steht im Haus',
+      haus = [...GB3D.LIVE.keys()].some(id => !frei(id) && innen(id));
+    toast(
+      `${t.name}: ${wo}. ` +
+        (GGWAND.haengt(t)
+          ? 'Auf eine Hauswand klicken.'
+          : haus
+            ? 'In einen geplanten Raum klicken.'
+            : 'Dafür zuerst ein Haus aus dem Regal „Bauten“ setzen, dann hineinklicken.'),
+      4200
+    );
+  }
   // where a ray meets the ground: [x, y, z] in the plan's frame, or null
   const bodenHoehe = (x, y) => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
@@ -600,7 +626,7 @@ export const GGEINR = (() => {
           return;
         }
         // with a thing armed: a click sets the preview
-        if (!ST.geist || !ST.geist.p) return;
+        if (!ST.geist || !ST.geist.p) return void (ST.geist && !ST.geist.wait && sagWo(d)); // v25-haerte
         const q = ST.geist.p;
         if (q.frei)
           setzeFrei(d, q.x, q.y, q.az, q.wand); // natur-aussen: wand
@@ -688,7 +714,7 @@ export const GGEINR = (() => {
         if (!B) {
           // feat/einrichtung-draussen: a thing for outdoors on free ground stands there on its own
           const g = draussen(d) ? ort(d, rc) : null; // natur-aussen: ort
-          if (!g) return;
+          if (!g) return sagWo(d); // v25-haerte
           const cp = cam.position;
           setzeFrei(
             d,
@@ -789,7 +815,9 @@ export const GGEINR = (() => {
           (dd ? dd.name : 'Ding') +
             (sicht() === 'fuss'
               ? ': Klick setzt es dort, wo du hinschaust · Mausrad dreht · Esc beendet'
-              : ': in den Raum klicken setzt es · bleibt gewählt für mehr · Esc beendet')
+              : draussen(d) && !ST.id // v25-haerte
+                ? `: Klick ${GGWAND.haengt(dd) ? 'auf eine Hauswand' : 'in den Garten oder in einen Raum'} setzt es · bleibt gewählt für mehr · Esc beendet`
+                : ': in den Raum klicken setzt es · bleibt gewählt für mehr · Esc beendet')
         );
         ST.hin = true;
       } else if (ST.hin) {
