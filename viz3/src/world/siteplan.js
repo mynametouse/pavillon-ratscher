@@ -8,6 +8,7 @@ import { markDirty } from '../core/assets.js';
 import { bldRects, bldSet, BUILD, inRect, rectCorners } from '../core/geo.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { dirFromAz, placeSun, S0, setSunDir, sun, sunC } from '../garden/env.js';
+import { KERN } from '../core/kern.js';
 import { FENCE_DEFAULT, FENCE_KINDS, FENCES, mkFence, rmFence } from '../garden/fences.js';
 import { TREEG } from '../garden/trees.js';
 import { footHideApply, inPoly } from '../garden/grass.js';
@@ -130,13 +131,16 @@ export const SITEPLAN = (() => {
       } catch (e) {}
     // garten-umbau2: the look of a building taken over as today – paint, roof covering (gbau/gb_umbau.js keeps and applies it)
     const umbau = window.GBUMBAU && GBUMBAU.grundState ? GBUMBAU.grundState() : null;
-    const hat = (baum && baum.length) || (ding && Object.keys(ding).length) || umbau;
+    const grenze = GBLAGE.grenzen(); // luftbild: the plot's border put right
+    const hat = (baum && baum.length) || (ding && Object.keys(ding).length) || umbau || grenze;
     if (hat) {
       st.heute = {};
       if (baum && baum.length) st.heute.baum = baum;
       if (ding && Object.keys(ding).length) st.heute.ding = ding;
       if (umbau) st.heute.umbau = umbau;
+      if (grenze) st.heute.grenze = grenze;
     }
+    if (S.bldAnders) st.bldAnders = S.bldAnders; // lage: what was put right at the garden's other place
     return Object.assign(st, GBLAGE.marke()); // lage: in which frame its numbers are (gbau/gb_rahmen.js)
   }
   // garten-richtig (V20v): the plan of the site kept in this browser as it is now (a tree put right in the garden mode)
@@ -182,6 +186,8 @@ export const SITEPLAN = (() => {
     st = st && st.v === 1 ? GBRAHMEN.lageplan(st, LAGE) : { v: 1, bld: {}, fences: null };
     // broken stored plans (test/savefuzz.py: "fences": 3 stopped the start) – only entries of the right shape count
     const bld = st.bld && typeof st.bld === 'object' && !Array.isArray(st.bld) ? st.bld : {};
+    S.bldAnders =
+      st.bldAnders && typeof st.bldAnders === 'object' && Object.keys(st.bldAnders).length ? st.bldAnders : null;
     const okPt = p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
     const fences = Array.isArray(st.fences)
       ? st.fences.filter(
@@ -213,6 +219,7 @@ export const SITEPLAN = (() => {
       if (GBBEST.grundDing) GBBEST.grundDing(h.ding);
       // garten-umbau2: only a plan that has such looks lays them on (one without says nothing about them – they stay)
       if (h.umbau && window.GBUMBAU && GBUMBAU.grund) GBUMBAU.grund(h.umbau);
+      if (GBLAGE.grenzenSetze(h.grenze)) KERN.emit('grundstueck');
     }
     after(save);
   }
@@ -710,9 +717,18 @@ export const SITEPLAN = (() => {
     };
     for (const [k, cls] of L) {
       if (k === '_pav') {
-        put(pr(...LAGE.nach(2.2, 2), 7.5), 'Pavillon', cls);
+        // (22.12.2026: in today's garden it is the garage that stands there, or the bare slab where a draft moved it away)
+        const G = window.GARAGE,
+          heute = !((window.PHASE | 0) > 0);
+        put(
+          pr(...LAGE.nach(heute ? 2 : 2.2, 2), heute ? 2.4 : 7.5),
+          heute ? (G && G.stand ? 'Platte' : 'Garage') : 'Pavillon',
+          cls
+        );
         continue;
       }
+      // … and the garage by the workshop stands only with the pavilion, or where a draft put it
+      if (k === 'garage' && !((window.PHASE | 0) > 0) && !(window.GARAGE && window.GARAGE.stand === 'neu')) continue;
       const B = BUILD[k],
         R = B.weg ? [] : bldRects(B); // garten-bestand: one taken away in the draft has no label
       if (R.length) put(pr(R[0].c[0], R[0].c[1], 2.6), B.short, cls);
@@ -1318,6 +1334,7 @@ export const SITEPLAN = (() => {
     setTrees,
     publish,
     hooks: HOOKS,
+    zaeune: () => FENCES.map(fenceSpec), // luftbild: the fences of today as the plan keeps them
     ground, // feat/gartenbau: the ground point under a pointer event (the ghost of a building being placed)
     wpp, // garten-tempo (V20u): metres per pixel of the plan, from the kept size of the stage (no question to the layout)
     heim, // lage: { dx, dy, da } a building's place of today against the one it was built at (0 – unless its module turned it)

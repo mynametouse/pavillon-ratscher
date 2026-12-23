@@ -18,6 +18,7 @@
 //   GBLAGE.site()              this browser's plan of the site in the frame of now       GBLAGE.marke()  the mark for what is saved now
 import { SAVE } from '../core/save.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { SITELAGE } from '../garden/site_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
 export const GBLAGE = (() => {
   const an = LAGE.an,
@@ -60,6 +61,39 @@ export const GBLAGE = (() => {
     if (!G || G.von !== S.garden) G = { von: S.garden, P: poly(S.garden || []) };
     return G.P;
   };
+  // luftbild: the border put right (gg/gg_luftbild.js) – P in world coordinates, null: as the site has it. The lists that hold the border stay
+  // the same objects (SITE.garden, STREAM.GARTEN, garten()), so whoever asks has the new one at once; the lawn, the hedges and what else was
+  // painted and planted along it at the start follow when the page is loaded anew (garden/site_lage.js).
+  let grenzeN = 0;
+  const fuelle = (L, P) => L.splice(0, L.length, ...P.map(p => [p[0], p[1]])),
+    r3 = v => Math.round(v * 1000) / 1000;
+  function auffrischen() {
+    const S = window.SITE,
+      W = garten();
+    fuelle(S.garden, SITELAGE.fix[SITELAGE.art] || SITELAGE.grund);
+    if (an) {
+      const w = poly(S.garden),
+        B = window.STREAM && window.STREAM.GARTEN;
+      fuelle(W, w);
+      if (B && B !== W) fuelle(B, w);
+    }
+    grenzeN++;
+  }
+  function grenze(P) {
+    if (P) SITELAGE.fix[SITELAGE.art] = polyZ(P).map(p => [r3(p[0]), r3(p[1])]);
+    else delete SITELAGE.fix[SITELAGE.art];
+    auffrischen();
+  }
+  // … as the plan of the site keeps it (null: nothing was put right), and from there back → true when it changed
+  const grenzen = () => (Object.keys(SITELAGE.fix).length ? JSON.parse(JSON.stringify(SITELAGE.fix)) : null);
+  function grenzenSetze(v) {
+    const o = SITELAGE.lies(v);
+    if (JSON.stringify(o) === JSON.stringify(SITELAGE.fix)) return false;
+    for (const k of Object.keys(SITELAGE.fix)) delete SITELAGE.fix[k];
+    Object.assign(SITELAGE.fix, o);
+    auffrischen();
+    return true;
+  }
   const baum = t => (an && t ? [...LAGE.nach(t[0], t[1]), ...t.slice(2)] : t);
   // ---------------- computing in the drawing ----------------
   const HOER = [];
@@ -125,6 +159,12 @@ export const GBLAGE = (() => {
     rectZ,
     get garten() {
       return garten();
+    },
+    grenze, // luftbild
+    grenzen,
+    grenzenSetze,
+    get grenzeKey() {
+      return grenzeN;
     },
     baum,
     bei,

@@ -462,9 +462,10 @@ function hedges() {
       const [t, o] = STREAM.loc(x, y);
       return Math.abs(o - STREAM.pathOff(t)) < 2.6;
     };
-  for (let i = 0; i < P.length - 1; i++) {
+  // (all sides, the closing one, too: a border put right in the plan may begin anywhere)
+  for (let i = 0; i < P.length; i++) {
     const [x0, y0] = P[i],
-      [x1, y1] = P[i + 1],
+      [x1, y1] = P[(i + 1) % P.length],
       L = Math.hypot(x1 - x0, y1 - y0);
     if (L < 0.5) continue;
     // inward normal: the side the polygon lies on

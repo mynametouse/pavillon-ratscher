@@ -21,7 +21,7 @@ import { LOAD, LOADLOG, markDirty, whenLoaded } from '../core/assets.js';
 import { COL } from '../core/geo.js';
 import { GEO_REAL, sunFollow } from '../garden/env.js';
 import { MOTION } from '../render/render.js';
-import { blocked, cellItems, CG, P, phOk, toWorld } from '../game/walkable.js';
+import { blocked, cellItems, CG, ORT, P, phOk, toWorld } from '../game/walkable.js';
 import { CAM3, go } from '../game/player.js';
 import { FAR0 } from '../game/camera.js';
 import { joy, keys } from '../game/input.js';
@@ -41,10 +41,19 @@ export const VEH = (() => {
     saved = JSON.parse(SAVE.raw(LS) || '{}') || {};
   } catch (e) {}
   if (saved.lights === 'on' || saved.lights === 'off' || saved.lights === 'auto') S.lights = saved.lights;
+  // lage: like everything kept about the garden, where a vehicle was left is kept in the drawing's coordinates (game/walkable.js ORT.merke / lies:
+  // [x, y, turn in degrees counter-clockwise]; psi runs clockwise) – a car left by the gate before the garden lay at its real place is by the
+  // gate again and not across the track. Turned garden off, or far from it: the numbers themselves
+  const orts = (f, x, y, psi) => {
+    const [a, b, w] = f(x, y);
+    return [a, b, w ? psi - (w * Math.PI) / 180 : psi];
+  };
   function save() {
     const o = { lights: S.lights };
-    for (const v of S.list)
-      o[v.id] = [+v.st.x.toFixed(2), +v.st.y.toFixed(2), +v.st.psi.toFixed(4), ...(v.model.save ? v.model.save() : [])];
+    for (const v of S.list) {
+      const q = orts(ORT.merke, v.st.x, v.st.y, v.st.psi);
+      o[v.id] = [+q[0].toFixed(2), +q[1].toFixed(2), +q[2].toFixed(4), ...(v.model.save ? v.model.save() : [])];
+    }
     try {
       SAVE.setRaw(LS, JSON.stringify(o));
     } catch (e) {}
@@ -145,9 +154,7 @@ export const VEH = (() => {
       sv[1] > B[1] &&
       sv[1] < B[3]
     ) {
-      v.st.x = sv[0];
-      v.st.y = sv[1];
-      v.st.psi = sv[2];
+      [v.st.x, v.st.y, v.st.psi] = orts(ORT.lies, sv[0], sv[1], sv[2]);
       if (typeof model.load === 'function') model.load(sv.slice(3));
       v.placed = true;
     } // V16b4: the car's model.load is its load space (an object, since V16b1) – calling it threw as soon as a position was saved and stopped the whole start
@@ -1532,6 +1539,7 @@ export const VEH = (() => {
   S.toW = toW;
   S.toL = toL;
   S.save = save;
+  S.orts = orts; // (the trailer keeps its place the same way)
   S.toggleLights = toggleLights;
   S.boxHits = boxHits;
   S.resolve = resolve; // feat/verkehr-real: the knock between two traffic cars (bodies { spec: { mass, Iz }, st })

@@ -128,6 +128,24 @@ test('the plan of the site: fences, trees put right and added, small things', ()
   assert.equal(R.lageplan({ v: 1, bld: {}, fences: null }, AN).fences, null);
 });
 
+test('a house put right counts where it was put right: the garden’s two places keep their own (V22g)', () => {
+  const vor = kopie(SITE),
+    n = R.lageplan(SITE, AN);
+  assert.deepEqual(SITE, vor);
+  assert.deepEqual(n.bld, {}); // measured at the real place: what was moved in the drawing says nothing here
+  assert.deepEqual(n.bldAnders, SITE.bld); // … and is not lost
+  const da = { ...kopie(n), bld: { bungalow: { dx: 0.3, dy: -0.1, da: 1 } } }; // put right at the real place
+  const z = R.lageplan(da, AUS);
+  assert.deepEqual(z.bld, SITE.bld);
+  assert.deepEqual(z.bldAnders, da.bld);
+  assert.deepEqual(R.lageplan(z, AN).bld, da.bld);
+  // from one measuring of the real place to the next it is an offset that turns along
+  const neu = { ...AN, an: true, PHI: AN.PHI + 1 },
+    m = R.lageplan(da, neu);
+  near(Math.hypot(m.bld.bungalow.dx, m.bld.bungalow.dy), Math.hypot(0.3, 0.1), 1e-5);
+  assert.deepEqual(m.bldAnders, SITE.bld);
+});
+
 test('a pot at the nursery stays at the nursery, one in the garden goes with it', () => {
   const n = R.pflanzen(GP, AN);
   near(n.kuebel[0].x, AN.nach(5, 5)[0]);

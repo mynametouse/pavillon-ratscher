@@ -276,9 +276,8 @@ export const GGBEST = (() => {
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     return true;
   }
-  function uebernehme(k) {
-    const c = GBBEST.aend(k);
-    if (!c || c.weg || !(c.dx || c.dy || c.da) || istBaum(k) || !gibt(k) || GBBEST.fest(k)) return false;
+  // the plan of the site with c = { dx, dy, da } more on a building's or small thing's place of today
+  function grundMit(k, c) {
     const neu = SITEPLAN.siteState(),
       g = GBBEST.basis(k),
       // (lage: a building's offsets count from where it stands today – its module may have put it there turned)
@@ -286,11 +285,56 @@ export const GGBEST = (() => {
       rV = GBLAGE.an ? v => Math.round(v * 1e6) / 1e6 : r2,
       ziel = { dx: rV(g.dx - h.dx + c.dx), dy: rV(g.dy - h.dy + c.dy), da: r2(g.da - h.da + c.da) };
     if (istDing(k)) {
-      neu.heute = neu.heute || {};
-      neu.heute.ding = Object.assign({}, neu.heute.ding, { [k.slice(2)]: ziel });
+      neu.heute = Object.assign({}, neu.heute);
+      neu.heute.ding = Object.assign({}, neu.heute.ding, {
+        [k.slice(2)]: Object.assign({}, (neu.heute.ding || {})[k.slice(2)], ziel),
+      });
     } else neu.bld = Object.assign({}, neu.bld, { [k]: ziel });
-    return planSchritt(GBBEST.name(k) + ' als Heute übernommen', neu, () => GBAU.bestand(k, null));
+    return neu;
   }
+  function uebernehme(k) {
+    const c = GBBEST.aend(k);
+    if (!c || c.weg || !(c.dx || c.dy || c.da) || istBaum(k) || !gibt(k) || GBBEST.fest(k)) return false;
+    return planSchritt(GBBEST.name(k) + ' als Heute übernommen', grundMit(k, c), () => GBAU.bestand(k, null));
+  }
+  // luftbild (22.12.2026): while the aerial photo lies over the plan (gg/gg_luftbild.js), a move or a turn says where the thing really
+  // stands – straight into the garden of today; what the draft changed of it stays on top. Pushes that follow at once are one step.
+  const foto = () => !!(window.GGLUFT && window.GGLUFT.richtig);
+  const FOTO_SATZ =
+    'Verschieben und Drehen sagt jetzt, wie es wirklich steht. Das gilt überall: in jedem Entwurf und im Spiel.';
+  let letzterG = null;
+  function richtigOrt(k, c, c0) {
+    const d = { dx: c.dx - c0.dx, dy: c.dy - c0.dy, da: c.da - c0.da };
+    if (!gibt(k) || GBBEST.fest(k) || !(d.dx || d.dy || d.da)) return false;
+    const war = JSON.stringify(SITEPLAN.siteState()),
+      neu = grundMit(k, d),
+      t = performance.now();
+    if (letzterG && letzterG.k === k && t - letzterG.t < 1500 && letzterG.war === war) letzterG.s.nach = neu;
+    else {
+      const s = {
+        name: GBBEST.name(k) + ' richtiggestellt',
+        vor0: JSON.parse(war),
+        nach: neu,
+        zurueck() {
+          SITEPLAN.applySite(this.vor0);
+        },
+        vor() {
+          SITEPLAN.applySite(this.nach);
+        },
+      };
+      if (GGr && GGr.verlauf) GGr.verlauf.schritt(s);
+      letzterG = { k, s };
+    }
+    SITEPLAN.applySite(neu);
+    letzterG.t = t;
+    letzterG.war = JSON.stringify(SITEPLAN.siteState());
+    S.n++;
+    if (GGr) GGr.neu();
+    if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
+    return true;
+  }
+  // a place or a turn worked out against the draft: the draft's change – or, with the photo, how it really is
+  const ort = (k, c, c0 = aendOf(k)) => (foto() && !istBaum(k) ? richtigOrt(k, c, c0) : setze(k, c));
   // a small thing of today back where the site has it (a building's base is moved in the Draufsicht or here by „Als Heute übernehmen“)
   // (garten-bestand2: a tree – its place and its size; a building – where the model has it)
   function grundZurueck(k) {
@@ -353,8 +397,8 @@ export const GGBEST = (() => {
   function drehe(k, grad) {
     if (!gibt(k) || GBBEST.fest(k) || istBaum(k)) return false;
     const c = aendOf(k);
-    c.da += grad;
-    return setze(k, c);
+    c.da += foto() && Math.abs(grad) === 15 ? grad / 15 : grad; // (against the photo a degree at a time, with Umschalt five)
+    return ort(k, c);
   }
   // garten-tempo (V20u): pushed by d = [dx, dy] metres (the arrow keys of the frame); s: the frame's choice
   function schiebe(s, d) {
@@ -362,7 +406,7 @@ export const GGBEST = (() => {
     if (!k || !gibt(k) || GBBEST.weg(k) || GBBEST.fest(k) || GBBEST.fehlt(k)) return false;
     const c = aendOf(k);
     [c.dx, c.dy] = GBLAGE.schub(c.dx + d[0], c.dy + d[1], v => Math.round(v * 20) / 20);
-    return setze(k, c);
+    return ort(k, c);
   }
   function abreissen(k, aus = true) {
     if (!gibt(k) || (aus && !GBBEST.wegOk(k))) return false;
@@ -436,9 +480,11 @@ export const GGBEST = (() => {
         ? GBBEST.name(k) +
             (istBaum(k)
               ? ': ziehen stellt ihn richtig · Pfeiltasten 10 cm · gilt überall, nicht nur im Entwurf'
-              : ': ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf ' +
-                (istDing(k) ? 'entfernt' : 'reißt ab') +
-                ' · alles nur in diesem Entwurf')
+              : foto()
+                ? ': an den echten Platz ziehen · Pfeiltasten 10 cm · R dreht um 1° · gilt überall, nicht nur im Entwurf'
+                : ': ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf ' +
+                  (istDing(k) ? 'entfernt' : 'reißt ab') +
+                  ' · alles nur in diesem Entwurf')
         : null
     );
   }
@@ -476,7 +522,7 @@ export const GGBEST = (() => {
     if (istBaum(Z.key)) {
       // garten-richtig (V20v): the tree on its way – shown only, kept when it is let go
       GBBEST.baumProbe(+Z.key.slice(2), [c.dx, c.dy], { schatten: sch });
-    } else GBBEST.setze(Object.assign({}, GBAU.state.best, { [Z.key]: c }), { leicht: true, schatten: sch });
+    } else GBBEST.probe(Z.key, c, { leicht: true, schatten: sch });
     if (GGr) GGr.hinweis(GBBEST.name(Z.key) + ': ' + de(Math.hypot(c.dx - Z.c0.dx, c.dy - Z.c0.dy)) + ' m verschoben');
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     markDirty(sch);
@@ -486,7 +532,7 @@ export const GGBEST = (() => {
     S.zieht = null;
     delete document.body.dataset.ggBestZieht;
     if (!Z) return;
-    if (!abbruch && Z.c) setze(Z.key, Z.c);
+    if (!abbruch && Z.c) ort(Z.key, Z.c, Z.c0); // (the drag shows the draft's change on its way – counted from where it began)
     // nothing kept from the drag that the draft does not have (a cancel, or no change)
     GBBEST.setze(GBAU.state.best);
     if (istBaum(Z.key)) GBBEST.grund(GBBEST.grundState());
@@ -727,7 +773,7 @@ export const GGBEST = (() => {
     else if (c && (c.dx || c.dy)) st = `In diesem Entwurf ${de(Math.hypot(c.dx, c.dy))} m verschoben.`;
     else if (c && c.da) st = `In diesem Entwurf um ${de(Math.abs(c.da), 0)}° gedreht.`;
     else st = 'Steht, wo es heute steht.';
-    let h = `<h4>Im Entwurf verändern</h4><p class="gg-note">${ic('haus', 14)}<span>${esc(st)} Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.</span></p><div class="gg-akt">`;
+    let h = `<h4>${foto() ? 'Nach dem Luftbild richtigstellen' : 'Im Entwurf verändern'}</h4><p class="gg-note">${ic('haus', 14)}<span>${esc(foto() ? FOTO_SATZ : st + ' Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.')}</span></p><div class="gg-akt">`;
     if (weg) h += kn('data-gbest="auf"', 'haus', 'Wieder aufbauen', 'Steht wieder (an seinem Platz in diesem Entwurf)');
     else {
       h += kn(
@@ -737,9 +783,9 @@ export const GGBEST = (() => {
         'An: im Plan oder im Vogelblick ziehen, Pfeiltasten schieben 10 cm, R dreht. Aus: ein Zug darauf dreht die Ansicht',
         S.an === k
       );
-      h += kn('data-gbest="l"', 'rotl', '', 'Um 15° nach links drehen');
-      h += kn('data-gbest="r"', 'rotr', '', 'Um 15° nach rechts drehen');
-      if (GBBEST.wegOk(k)) {
+      h += kn('data-gbest="l"', 'rotl', '', `Um ${foto() ? 1 : 15}° nach links drehen`);
+      h += kn('data-gbest="r"', 'rotr', '', `Um ${foto() ? 1 : 15}° nach rechts drehen`);
+      if (GBBEST.wegOk(k) && !foto()) {
         h += kn('data-gbest="weg"', 'trash', 'Abreißen', 'In diesem Entwurf abreißen');
         h += kn('data-gbest="ers"', 'copy', 'Ersetzen …', 'Ein neues Gebäude an seine Stelle', S.ersetzen === k);
       }
@@ -768,8 +814,11 @@ export const GGBEST = (() => {
     // (a building too says when the plan of the site has it elsewhere than the model – moved in the Draufsicht or taken over)
     const { ic } = GGr,
       c = GBBEST.aend(k),
-      g = GBBEST.basis(k),
-      richtig = !!g && !!(g.dx || g.dy || g.da);
+      // (lage: at the real place a building's module has turned it already – put right is what goes beyond that)
+      b = GBBEST.basis(k),
+      h0 = !istDing(k) && SITEPLAN.heim ? SITEPLAN.heim(k) : { dx: 0, dy: 0, da: 0 },
+      g = { dx: r2(b.dx - h0.dx), dy: r2(b.dy - h0.dy), da: r2(b.da - h0.da) },
+      richtig = !!(g.dx || g.dy || g.da);
     let h = '';
     if (!GBBEST.fest(k)) {
       if (c && (c.dx || c.dy || c.da))
@@ -981,7 +1030,7 @@ export const GGBEST = (() => {
     const gr = `Etwa ${de(d.r.hx * 2)} × ${de(d.r.hy * 2)} m.`;
     let h =
       `<header class="gg-eh"><div><b>${esc(d.name)}</b><small>${d.weg ? 'im Entwurf entfernt' : c ? 'im Entwurf verändert' : 'steht heute im Garten'}</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
-      `<h4>Im Entwurf verändern</h4><p class="gg-note">${ic(DING_IC[d.art] || 'haus', 14)}<span>${esc(gr)} ${esc(st)}${d.fest ? ' Lässt sich nur entfernen.' : ''} Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.</span></p><div class="gg-akt">`;
+      `<h4>${foto() ? 'Nach dem Luftbild richtigstellen' : 'Im Entwurf verändern'}</h4><p class="gg-note">${ic(DING_IC[d.art] || 'haus', 14)}<span>${foto() ? esc(gr + ' ' + FOTO_SATZ) : `${esc(gr)} ${esc(st)}${d.fest ? ' Lässt sich nur entfernen.' : ''} Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.`}</span></p><div class="gg-akt">`;
     if (d.weg)
       h += kn('data-gbest="auf"', 'haus', 'Wieder hinstellen', 'Steht wieder (an seinem Platz in diesem Entwurf)');
     else {
@@ -993,16 +1042,23 @@ export const GGBEST = (() => {
           'An: im Plan oder im Vogelblick ziehen, Pfeiltasten schieben 10 cm, R dreht. Aus: ein Zug darauf dreht die Ansicht',
           S.an === k
         );
-        h += kn('data-gbest="l"', 'rotl', '', 'Um 15° nach links drehen');
-        h += kn('data-gbest="r"', 'rotr', '', 'Um 15° nach rechts drehen');
+        h += kn('data-gbest="l"', 'rotl', '', `Um ${foto() ? 1 : 15}° nach links drehen`);
+        h += kn('data-gbest="r"', 'rotr', '', `Um ${foto() ? 1 : 15}° nach rechts drehen`);
       }
-      h += kn('data-gbest="weg"', 'trash', 'Entfernen', 'In diesem Entwurf entfernen');
+      if (!foto()) h += kn('data-gbest="weg"', 'trash', 'Entfernen', 'In diesem Entwurf entfernen');
     }
     if (c && (c.dx || c.dy || c.da)) h += kn('data-gbest="zur"', 'undo', 'Zurück', 'An seinen Platz von heute');
     return h + '</div>';
   }
   // Entf / Rücktaste on what stands today (gg/gg_rahmen.js): a building taken away, a small thing removed, a tree felled – as the buttons
   function entferne(art, id) {
+    // luftbild: against the photo it means that the thing does not stand there in reality
+    if (foto()) {
+      const f = art === 'baum' ? 'b:' + id : art === 'heute' ? 'h:' + id : art === 'bestand' ? id : null;
+      if (!f || !stehtNicht(f, true)) return false;
+      toast(GBBEST.name(f) + ' steht nicht (mehr) – gilt überall. „Rückgängig“ holt es zurück.', 3200);
+      return true;
+    }
     if (art === 'baum')
       return faelle(id, true) ? (toast(GBBEST.baum(id).name + ' ist in diesem Entwurf gefällt.', 2200), true) : false;
     const k = art === 'heute' ? 'h:' + id : art === 'bestand' ? id : null;

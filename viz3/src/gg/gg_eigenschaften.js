@@ -214,12 +214,16 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
     } catch (er) {}
     return name ? { name, wert: txt(t.falt.wert), fest } : null;
   }
+  const HEUTE_TEILE = new Set(['bestand', 'bestand-aendern', 'heute', 'heute-richtig', 'heute-fehlt', 'baum-heute']);
   function render(el, fill) {
     if (!E.el) return;
     const s = GG.sel;
     let h = '';
+    // luftbild: against the aerial photo only what stands today counts – the sections that change the draft wait
+    const heute = !!(window.GGLUFT && window.GGLUFT.richtig);
     if (s)
       for (const t of GG.teile) {
+        if (heute && !HEUTE_TEILE.has(t.id)) continue;
         let on = false,
           th = '';
         try {

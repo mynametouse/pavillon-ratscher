@@ -300,6 +300,20 @@ for (const k of ['hatch', 'roofhatch', 'eg']) {
     c = LAGE.zurueck(b.c[0], b.c[1]);
   aus.garage.platz = [r3(c[0]), r3(c[1]), +((((b.az + LAGE.PHI) % 360) + 360.0001) % 360).toFixed(1)];
 }
+// what the browser keeps about places (ORT.merke / lies): every 0.7 m in a square of 160 m around the garden, rounded as the modules do it
+{
+  let weit = 0,
+    gleich = true;
+  for (const st of [0.01, 0.1])
+    for (let y = -80; y <= 80; y += 0.7)
+      for (let x = -80; x <= 80; x += 0.7) {
+        const a = W.ORT.merke(x, y),
+          b = W.ORT.lies(Math.round(a[0] / st) * st, Math.round(a[1] / st) * st);
+        gleich &&= a[0] === x && a[1] === y && a[2] === 0;
+        weit = Math.max(weit, Math.hypot(b[0] - x, b[1] - y), Math.abs(a[2] + b[2])); // (the turns cancel out)
+      }
+  aus.merken = { weit: r3(weit), gleich, auto: W.ORT.lies(8.6, 33.4).map(r3) };
+}
 // one point outside the drawing's coordinates: that the turned state is really turned
 aus.welt = LAGE.nach(4, 4).map(r3);
 aus.gedreht = heim(BUILD.pavillon ? BUILD.pavillon.root.position : new THREE.Vector3(2, 0, -2));

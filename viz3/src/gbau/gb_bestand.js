@@ -946,6 +946,8 @@ export const GBBEST = (() => {
     LAST = JSON.parse(JSON.stringify(best && typeof best === 'object' ? best : {}));
     return anwenden(VOR ? {} : LAST, o);
   }
+  // luftbild: one building or small thing at c on its way (a drag), nothing kept – against the garden shown now (in „Vorher“ today's)
+  const probe = (k, c, o) => anwenden(Object.assign({}, VOR ? {} : LAST, { [k]: c }), o);
   function anwenden(want, o = {}) {
     const t0 = performance.now(),
       keys = [];
@@ -1199,6 +1201,7 @@ export const GBBEST = (() => {
     S,
     zurueck,
     vorher,
+    probe, // luftbild
     baum,
     baumWeg,
     grund,

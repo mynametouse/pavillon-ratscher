@@ -354,6 +354,23 @@ function build() {
           r() < 0.55 ? '92,98,58' : '112,102,72',
           0.35
         );
+      // … running out into the meadow and into the track's gravel without an edge (the fill's own end is a straight one)
+      for (const [o, aus] of [
+        [o1, 1],
+        [o0, -1],
+      ])
+        for (let i = 0; i < 260; i++) {
+          const weg = r() * r() * 0.95 - 0.35, // metres beyond the end
+            br = 1 - 0.45 * Math.max(0, weg); // … narrower the further out
+          blob(
+            cw / 2 + (r() - 0.5) * ((w - 0.7) / w) * cw * br,
+            yOf(o + aus * weg),
+            10 + r() * 20,
+            9 + r() * 16,
+            r() < 0.6 ? '104,92,66' : r() < 0.5 ? '92,98,58' : '118,106,78',
+            0.75 - 0.5 * Math.max(0, weg)
+          );
+        }
       for (const s of [-1, 1])
         for (let i = 0; i < 330; i++) {
           const y = r() * ch,
