@@ -362,11 +362,7 @@ with lib.browser() as b:
         E("GAME.shot()")
         p0 = progs()
         after = J("({ ph: STBAU.built(), world: window.PHASE, eur: STRAT.S.eur, gen: !!STBAU.st().gen, trees: GPLAN.state.items.filter(i => i.st === 'gepflanzt').length, obst: STGARTEN.obstKg() })")
-        heute = after['world']
-        E("STRAT.start({ keepView: true })")
-        steps(0.5)
-        after['world'] = E("window.PHASE")
-        ck('after a reload (with ?bauphase=0) the world is the garden of today; in the mode the project and the world are in the same phase again, the cash kept', heute == 0 and after['ph'] == before['ph'] and after['world'] == before['ph'] and abs(after['eur'] - before['eur']) < 0.01 and after['gen'], f'{before} → {after}')
+        ck('after a reload within the mode (the scene starts it): the project and the world are in the same phase again, the cash kept', after['ph'] == before['ph'] and after['world'] == before['ph'] and abs(after['eur'] - before['eur']) < 0.01 and after['gen'], f'{before} → {after}')
         ck('… the planted trees and the fruit in the stock are still there', after['trees'] == before['trees'] and abs(after['obst'] - before['obst']) < 0.05, f'{before} → {after}')
     ck('no new shader programs', progs() <= p0 + 0, f'{p0} → {progs()}')
     te = tick_errors()
