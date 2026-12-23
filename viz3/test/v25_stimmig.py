@@ -15,7 +15,7 @@ KARTEN = os.path.join(OUT, 'karten'); os.makedirs(KARTEN, exist_ok=True)
 ck = lib.Checks('v25_stimmig')
 MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall'}  # (notes that come with a thing itself, as in gb_ideen.js ERLAUBT)
 PFL_MIT = {'frost', 'boden', 'schutz'}
-T0 = time.time()
+T0 = time.time(); PROJ = []
 HELP = r"""window.VS25 = {
   uhr(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + Math.round(h * 60); DN.update(true); },
   sonne: () => DN.sky(DN.jdOf(CLOCK.t)).sunEl,
@@ -83,9 +83,9 @@ with lib.browser() as b:
         if not NUR or 'regal' in NUR:
             # the shelf: what it is about under every name, the photos as they are in the repository
             E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); time.sleep(1.5); steps(4)
-            txt = E("(document.querySelector('#ggbib') || {}).innerText || ''")
-            fehlt = [i for i in J('GGFERTIG.liste.map(g => g.idee)') if i.split(':')[0][:30] not in txt]
-            ck('the shelf: every garden says its idea', not fehlt, json.dumps(fehlt[:3], ensure_ascii=False))
+            txt = E("[...document.querySelectorAll('#ggbib .gg-card')].map(e => e.title).join(' | ')")
+            fehlt = [i for i in J('GGFERTIG.liste.map(g => g.idee)') + J('GBIDEEN.D.GESTALT.map(g => g.idee)') if i not in txt]
+            ck('the shelf: the card of every garden and style says its idea first', not fehlt, json.dumps(fehlt[:3], ensure_ascii=False))
             pg.screenshot(path=os.path.join(OUT, 'regal_1.jpg'), type='jpeg', quality=88)
             E("(e => e && e.scrollBy(0, 620))([...document.querySelectorAll('#ggbib, #ggbib *')].find(e => e.scrollHeight > e.clientHeight + 200 && getComputedStyle(e).overflowY !== 'visible')); 0"); raf(3); time.sleep(0.8)
             pg.screenshot(path=os.path.join(OUT, 'regal_2.jpg'), type='jpeg', quality=88)
@@ -118,6 +118,22 @@ with lib.browser() as b:
             ck(f'{gid}: laid, the advisers content', bool(r.get('ok')) and E('GBAU.state.items.length') > 20 and not bad, json.dumps({'s': round(time.time() - t0, 1), 'Teile': E('GBAU.state.items.length'), 'Berater': bad[:4]}, ensure_ascii=False))
             weg = J("Object.entries(GBAU.state.best || {}).filter(([k, c]) => k.startsWith('h:') && c.weg).map(([k]) => k)")
             ck(f'{gid}: the two planting holes of today are filled in the draft, the project list says so', 'h:pflanzloecher' in weg and 'Pflanzlöcher verfüllen' in J('(GBPROJ.raeumen(GBAU.state.best) || {}).satz || ""'), json.dumps(weg))
+            if gid in fertig and not PROJ:
+                # the project list of the first garden: what is cleared away first, the garden over three years with one click and back with one step
+                PROJ.append(gid); E('GGPROJEKTE.oeffne(); 0'); raf(3); time.sleep(0.3)
+                t, u0 = E("document.querySelector('#ggproj').innerText"), E('GBAU.ui.undo.length')
+                pg.screenshot(path=os.path.join(OUT, 'projekte_1.jpg'), type='jpeg', quality=88)
+                E("document.querySelector('#ggproj [data-proj=etappen]').click(); 0"); steps(8); raf(3); time.sleep(0.4)
+                j, u1 = J('GBAU.state.items.map(i => GBPROJ.jahrOf(i, 0))'), E('GBAU.ui.undo.length')
+                pg.screenshot(path=os.path.join(OUT, 'projekte_2.jpg'), type='jpeg', quality=88)
+                n = [j.count(y) for y in sorted(set(j))]
+                ck('the project list: holes to fill first, the garden over three years with one click', 'Pflanzlöcher verfüllen' in t and len(n) == 3 and min(n) >= 2 and u1 == u0 + 1, json.dumps({'Jahre': sorted(set(j)), 'n': n, 'Schritte': u1 - u0}))
+                E('GBAU.undo(); 0'); steps(6); ck('… and back with one step', len(set(J('GBAU.state.items.map(i => GBPROJ.jahrOf(i, 0))'))) == 1)
+                E('GGPROJEKTE.zu(); 0'); raf(2)
+                E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); time.sleep(0.4)
+                k = E("(document.querySelector('#ggbib .gg-fertig') || {}).innerText || ''")
+                ck('the shelf says what the garden shown is about, and where its buttons lead', J(f"GGFERTIG.liste.find(g => g.id === '{gid}').idee") in k and 'Hineingehen' in k and 'Alle Häuser in' in k, k[:300].replace('\n', ' · '))
+                pg.screenshot(path=os.path.join(OUT, 'regal_3.jpg'), type='jpeg', quality=88)
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             bild(gid + '_1_oben', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
             p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else (J('VS25.auf(0.3)'), J('VS25.auf(0.62)'))
@@ -141,10 +157,13 @@ with lib.browser() as b:
             if gid in fertig:
                 E("GGFERTIG.abend(false); GG.bibliothek.zeige('ideen'); GG.neu(); 0"); steps(6); raf(3)
                 T, u0 = J('(t => t && ({ name: t.name, eur: t.eur, an: t.an }))(GGFERTIG.ton())'), E('GBAU.ui.undo.length')
+                # (from the garden's middle, low enough to see the walls)
+                h = J('LAGE.nach(3, 4)'); haus = f'GAME.orbit(203, 24, 34, [{h[0]}, {h[1]}, 1])'
+                E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
+                bild(gid + '_8_haeuser', haus)
                 pg.evaluate("document.querySelector('#ggbib [data-fertig=ton]').click()"); steps(12); raf(3); time.sleep(0.6); steps(12)
                 an, u1 = J('GGFERTIG.ton().an'), E('GBAU.ui.undo.length')
-                E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
-                bild(gid + '_8_ein_ton', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
+                bild(gid + '_9_ein_ton', haus)
                 E('GBAU.undo(); 0'); steps(8); raf(2)
                 ck(f'{gid}: all houses in one colour with one click, and back with one step', bool(T) and not T['an'] and an and u1 == u0 + 1 and not J('GGFERTIG.ton().an'), json.dumps({'Ton': T, 'an': an, 'Schritte': u1 - u0}, ensure_ascii=False))
             # the bones of the garden: a clear noon in January

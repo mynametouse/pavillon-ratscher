@@ -1,5 +1,6 @@
 # v25-stimmig: the ten ready-made gardens and the eight styles as a landscape architect walks through them (viz3/test/v25_stimmig.py)
-v25_stimmig:regal,blick,waldrandgarten,bachgarten,rosenbogen
-v25_stimmig:haengematte,bienenwiese,familiengarten,tafelgarten
-v25_stimmig:duftgarten,sternengarten,abendgarten,modern
-natur_gaerten:tafelgarten,bachgarten
+v25_stimmig:regal,tafelgarten,bachgarten,rosenbogen,haengematte
+v25_stimmig:bienenwiese,waldrandgarten,familiengarten,sternengarten,abendgarten,duftgarten
+v25_stimmig:mediterran,modern,japanisch,bauerngarten
+natur_gaerten:bachgarten
+garten_listen

@@ -317,7 +317,21 @@ export const GBIDRAUM = X => {
   // what begins it, how long the beds go on, what is left in winter – only what is sure: the woody plants and bulbs that stand there, the beds' promise of
   // something in bloom until September (gb_pflanzung.js wahl), the kinds of a planting that stay up all winter → a sentence, or '' where nothing begins it
   const MONAT = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober'],
-    STEHT = new Set(['graeser', 'praerie', 'stauden', 'weiss', 'falter']), // (their grasses stand until February)
+    // what of a planting is left to look at in January (gb_pflanzung.js: more than a quarter of each)
+    GRAS = ['Gräser', 'Samenstände'],
+    GRAU = 'das graue Laub des Lavendels',
+    STEHT = {
+      graeser: GRAS,
+      praerie: GRAS,
+      stauden: GRAS,
+      weiss: GRAS,
+      falter: GRAS,
+      feucht: GRAS,
+      bauern: ['Samenstände', GRAU],
+      rosen: ['Hagebutten', GRAU],
+      kraeuter: [GRAU],
+      steingarten: ['Gräser', GRAU],
+    },
     HIMMELAN = new Set(['waldkiefer']);
   const artikel = name => (/^(Apfel|Wildapfel|Holunder|Weißdorn|Feldahorn)|schneeball$/.test(name) ? 'der' : 'die');
   function jahr(W) {
@@ -328,28 +342,30 @@ export const GBIDRAUM = X => {
         m = p && p.bluete && p.bluete.monate;
       if (m && (!erste || m[0] < erste.m)) erste = { m: m[0], name: p.name.replace(/ [„'‚].*$/, '') };
     }
-    const B = W.items.filter(it => it.typ === 'beet-frei'),
-      winter = [];
-    if (B.some(it => STEHT.has(it.o.pflanzung))) winter.push('Gräser und Samenstände');
-    if (W.pflanzen.some(q => q.id === 'hundsrose')) winter.push('Hagebutten');
-    if (W.pflanzen.some(q => q.id === 'gemeiner-schneeball')) winter.push('rote Beeren');
-    if (W.items.some(it => it.typ === 'hecke-frei' && ['buchs', 'wolke'].includes(it.o.hecke)))
-      winter.push('die Form der Hecke');
-    if (
-      W.items.some(it => it.typ === 'hecke-frei' && it.o.hecke === 'lavendel') ||
-      B.some(it => ['steingarten', 'kraeuter'].includes(it.o.pflanzung))
-    )
-      winter.push('graues Laub von Lavendel und Salbei');
-    if (W.pflanzen.some(q => HIMMELAN.has(q.id))) winter.push('das Grün der Kiefer');
-    return { erste, beete: B.length > 0, winter: winter.slice(0, 2) };
+    // the garden's own planting first, then what else stands in it
+    const B = W.items.filter(it => it.typ === 'beet-frei').map(it => it.o.pflanzung),
+      eigen = (W.organ.beet || [])[0],
+      hecke = arten => W.items.some(it => it.typ === 'hecke-frei' && arten.includes(it.o.hecke)),
+      winter = new Set([
+        ...(B.includes(eigen) ? STEHT[eigen] || [] : []),
+        ...(hecke(['buchs', 'wolke']) ? ['die Form der Hecke'] : []),
+        ...(W.pflanzen.some(q => q.id === 'hundsrose') ? ['Hagebutten'] : []),
+        ...(W.pflanzen.some(q => q.id === 'gemeiner-schneeball') ? ['rote Beeren'] : []),
+        ...(hecke(['lavendel']) ? [GRAU] : []),
+        ...(W.pflanzen.some(q => HIMMELAN.has(q.id)) ? ['das Grün der Kiefer'] : []),
+        ...B.flatMap(b => STEHT[b] || []),
+      ]);
+    return { erste, beete: B.length > 0, winter: [...winter].slice(0, 3) };
   }
   function jahrSatz(W) {
     const J = jahr(W);
     if (!J || !J.erste) return '';
+    const L = J.winter,
+      was = L.length > 1 ? L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1] : L[0];
     return (
       `Im ${MONAT[J.erste.m - 1]} blüht als Erstes ${artikel(J.erste.name)} ${J.erste.name}` +
       (J.beete ? ', in den Beeten blüht es bis in den September' : '') +
-      (J.winter.length ? `; im Winter bleiben ${J.winter.join(' und ')}.` : '.')
+      (L.length ? `; im Winter ${L.length === 1 && /^(die|das) /.test(was) ? 'bleibt' : 'bleiben'} ${was}.` : '.')
     );
   }
   return { STUECK, unruhe, trifft, plaetze, jahr, jahrSatz };

@@ -200,7 +200,7 @@ export const GBGAERTEN = [
     zeig: ['teichplatz', 'bachufer'],
     bild: true,
     sicht: 'hinten',
-    etwa: [7300, 16],
+    etwa: [7000, 16],
     name: 'Bachgarten',
     idee: 'Vorn der Bach, hinten der Teich, dazwischen ein Weg: In diesem Garten kommt man immer ans Wasser.',
     kurz: 'Uferwiese, Teich, Plätze am Wasser',
