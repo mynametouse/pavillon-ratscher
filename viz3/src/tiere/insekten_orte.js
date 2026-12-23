@@ -142,41 +142,63 @@ export const INSORTE = (() => {
     SPITZ.set(g, L);
     return L;
   }
-  // the tufts of grass on the brook's banks (garden/grass.js, instanced): looked for once
-  let BUSCH = null;
+  // the same where the blades are pictures on strips: D says what of the picture is to be seen (tiere/insekten_wiese.js deckung)
+  const BILDSP = new WeakMap();
+  function bildspitzen(g, D) {
+    let L = BILDSP.get(g);
+    if (!L) {
+      const q = g.attributes;
+      BILDSP.set(g, (L = q.position && q.uv ? INSREIN.spitzen(q.position, q.uv, g.index, D, 6) : []));
+    }
+    return L;
+  }
+  // the tufts of grass and the ferns on the brook's banks (garden/grass.js buildDetailPlants, instanced; each looked at once, they are loaded one by one)
+  const KENN = new WeakMap();
+  let BUSCH = [],
+    kinder = -1;
   function buesche() {
-    if (BUSCH) return BUSCH;
-    BUSCH = [];
-    scene.traverse(o => {
-      if (!o.isInstancedMesh || !o.geometry || !o.material || o.count < 4 || o.count > 6000) return;
-      const m = Array.isArray(o.material) ? o.material[0] : o.material;
-      if (!(m.alphaTest > 0) && !m.transparent) return;
-      const a = o.instanceMatrix.array,
-        n = Math.min(o.count, 400);
-      let am = 0;
+    if (kinder === scene.children.length) return BUSCH;
+    kinder = scene.children.length;
+    BUSCH = scene.children.filter(o => {
+      if (!o.isInstancedMesh || !o.geometry || !o.material || o.count < 4 || o.count > 6000) return false;
+      if (KENN.has(o)) return KENN.get(o);
+      const m = Array.isArray(o.material) ? o.material[0] : o.material,
+        a = o.instanceMatrix.array,
+        n = m.alphaTest > 0 || m.transparent ? Math.min(o.count, 150) : 0;
+      let am = 0,
+        gr = 0;
       for (let i = 0; i < n; i++) {
         const j = Math.floor((i * o.count) / n) * 16;
         if (STREAM.inDitch(a[j + 12], -a[j + 14], 0.3)) am++;
+        // (hidden ones are scaled away)
+        gr = Math.max(gr, hyp(a[j + 4], a[j + 5], a[j + 6]));
       }
-      // (at least a fifth of them stand on the banks: the tufts and the ferns)
-      if (am < n * 0.2) return;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      const h = o.geometry.boundingBox.max.y * hyp(a[4], a[5], a[6]);
-      if (h > 0.12 && h < 1.6) BUSCH.push(o);
+      // (at least a fifth of them stand on the banks)
+      let gut = n > 0 && am >= n * 0.2;
+      if (gut) {
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        const h = o.geometry.boundingBox.max.y * gr;
+        gut = h > 0.12 && h < 1.6;
+      }
+      KENN.set(o, gut);
+      return gut;
     });
     return BUSCH;
   }
-  // bach: false – the tufts on the brook's banks are left out (they are flat pictures, their highest corners hang in the air: only where the
-  // graphics card cannot say where the real plants stand)
-  function halme(ws, x, y, r, bach = true) {
+  // deck(map): what of a picture is to be seen, null: not known yet (then these tufts are left out for now), undefined: nobody can tell (then the highest
+  // corners of the strips have to do). The list says .mehr where not all of them have been looked at yet
+  function halme(ws, x, y, r, deck) {
     const L = [];
+    let neu = 0;
     for (const w of ws) {
       if (w.art === 'bach') {
-        if (!bach) continue;
         for (const o of buesche()) {
           const a = o.instanceMatrix.array,
-            S = spitzen(o.geometry, 5),
-            n = (o.userData.n0 ?? o.count) | 0;
+            n = (o.userData.n0 ?? o.count) | 0,
+            map = (Array.isArray(o.material) ? o.material[0] : o.material).map,
+            D = map && deck ? deck(map) : undefined;
+          if (D === null) continue;
+          let S = null;
           for (let i = 0; i < n && L.length < 160; i++) {
             const j = i * 16,
               X = a[j + 12],
@@ -184,11 +206,21 @@ export const INSORTE = (() => {
             if (hyp(X - x, Y - y) > r || !STREAM.inDitch(X, Y, 0.1)) continue;
             // (hidden under a building or cut: scaled away)
             if (hyp(a[j + 4], a[j + 5], a[j + 6]) < 1e-4 || Math.abs(STREAM.across(X, Y)) > 1.5) continue;
-            const q = S[Math.floor(h01(i, o.id) * S.length)];
-            if (!q) continue;
-            _v.set(q[0], q[1], q[2]).applyMatrix4(_m.fromArray(a, j));
-            if (o.matrixWorld) _v.applyMatrix4(o.matrixWorld);
-            L.push({ x: _v.x, y: -_v.z, z: _v.y, n: [0, 0, 1], w: w.z, art: 'bach', frei: 0 });
+            // (a new kind of tuft takes a millisecond: three at a time, the others in the next breath)
+            if (!S && D && !BILDSP.has(o.geometry) && ++neu > 3) {
+              L.mehr = true;
+              break;
+            }
+            if (!S) S = D ? bildspitzen(o.geometry, D) : spitzen(o.geometry, 5);
+            // (of its tips the one furthest out over the water, well above it)
+            let b = null;
+            _m.fromArray(a, j).premultiply(o.matrixWorld);
+            for (const q of S) {
+              _v.set(q[0], q[1], q[2]).applyMatrix4(_m);
+              const am = Math.abs(STREAM.across(_v.x, -_v.z));
+              if (_v.y > w.z + 0.12 && (!b || am < b.am)) b = { am, x: _v.x, y: -_v.z, z: _v.y };
+            }
+            if (b) L.push({ x: b.x, y: b.y, z: b.z, n: [0, 0, 1], w: w.z, art: 'bach', frei: 0 });
           }
         }
       } else if (w.e) {

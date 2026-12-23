@@ -536,3 +536,52 @@ test('the panes that shine: middle, size and outward side; light on the ground, 
   assert.ok(Math.hypot(w.x - 12, w.y - 1.5, w.z - 1.5) < 1e-9, JSON.stringify(w));
   assert.ok(Math.abs(w.n[0] - 1) < 1e-9, 'its side turns with it: ' + w.n);
 });
+
+test('the tips of a tuft: what of its picture is to be seen, not the corners of its strips', () => {
+  // on the picture (v = 0 above, as in the models) one blade, a tenth wide, from the foot up to seven tenths, and one leaning to the side, up to half. Each
+  // on a strip of its own, as the tufts of the garden are made; the strips are larger than what is to be seen of them
+  const n = 100,
+    A = new Uint8Array(n * n),
+    hoch = (i, j) => (i >= 45 && i < 55 && j >= 30) || (j >= 50 && Math.abs(i - 55 - (100 - j) * 0.7) < 4);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) A[j * n + i] = hoch(i, j) ? 255 : 0;
+  const ecken = [],
+    bild = [],
+    ix = [];
+  for (const [x0, x1, y1, z] of [
+    [0, 0.56, 1, 0],
+    [0.56, 1, 0.55, 0.4],
+  ]) {
+    const e = ecken.length;
+    ecken.push([x0, 0, z], [x1, 0, z], [x1, y1, z], [x0, y1, z]);
+    bild.push([x0, 1], [x1, 1], [x1, 1 - y1], [x0, 1 - y1]);
+    ix.push(e, e + 1, e + 2, e, e + 2, e + 3);
+  }
+  const at = Q => ({ count: Q.length, getX: i => Q[i][0], getY: i => Q[i][1], getZ: i => Q[i][2] }),
+    X = { count: ix.length, getX: i => ix[i] },
+    L = INSREIN.spitzen(at(ecken), at(bild), X, { n, A }, 6);
+  assert.ok(L.some(p => p[2] === 0) && L.some(p => p[2] === 0.4), 'both blades: ' + JSON.stringify(L));
+  for (const p of L) {
+    assert.ok(hoch(Math.min(99, Math.floor(p[0] * n)), Math.min(99, Math.floor((1 - p[1]) * n))), 'on a blade: ' + p);
+    assert.ok(p[2] === 0 || p[2] === 0.4, 'on a strip: ' + p);
+  }
+  assert.ok(
+    Math.abs(L[0][1] - 0.7) < 0.03 && Math.abs(L[0][0] - 0.5) < 0.06,
+    'the tip of the tallest blade first: ' + L[0]
+  );
+  // without an index, and a strip on which nothing is drawn
+  const E = ix.map(i => ecken[i]),
+    B = ix.map(i => bild[i]);
+  assert.deepEqual(INSREIN.spitzen(at(E), at(B), null, { n, A }, 6), L);
+  assert.deepEqual(INSREIN.spitzen(at(E), at(B), null, { n, A: new Uint8Array(n * n) }, 6), []);
+});
+
+test('who visits somebody at rest stays, though nothing blooms there; not in the rain, and not once it is over', () => {
+  const tag = L(200, { T: 24, wind: 0.5 }),
+    a = { id: 'weissling', besuch: true, site: { art: 'besuch' } };
+  assert.ok(INSREIN.gast(a, tag), 'on its way or sitting there');
+  assert.ok(!INSREIN.gast(a, L(200, { T: 24, regen: 1 })), 'it rains');
+  assert.ok(!INSREIN.gast(a, L(200, { T: 14, el: -12, min: 1380 })), 'night has come');
+  assert.ok(!INSREIN.gast({ ...a, site: { art: 'klee' } }, tag), 'it has flown on to a flower');
+  assert.ok(!INSREIN.gast({ ...a, site: null }, tag), 'it has left');
+  assert.ok(!INSREIN.gast({ id: 'weissling', site: { art: 'besuch' } }, tag), 'no visitor');
+});
