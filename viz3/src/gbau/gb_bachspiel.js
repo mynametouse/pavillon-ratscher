@@ -120,19 +120,41 @@ export const BACHSPIEL = h => {
         'schaum',
         1.05,
       ]);
-    for (let i = 0; i < 17; i++) {
-      const t = Math.pow((i + 0.5) / 17, 0.8);
+    // (a flake lies flat round its middle, turned any way)
+    const flocke = (x, y, w, l, b, f, i) =>
       F.push([
-        bogen(0) - 0.13 - t * (hw + xs - 0.35),
-        (rnd(i, k + 5) - 0.5) * mix(0.42, 0.8, t),
-        0.007 + (i % 4) * 0.0016,
-        PI + (rnd(i, k + 6) - 0.5) * 0.5,
+        x - (Math.cos(w) * l) / 2,
+        y - (Math.sin(w) * l) / 2,
+        0.007 + (i % 5) * 0.0015,
+        w,
         PI / 2,
-        mix(0.3, 0.2, t),
-        mix(0.2, 0.09, t),
+        l,
+        b,
         'schaum',
-        mix(1, 0.8, t),
+        f,
       ]);
+    // froth where it falls in, one flake over the other; farther down single ones, smaller and greyer
+    for (let i = 0; i < 10; i++)
+      flocke(
+        bogen(0) - 0.17 - 0.24 * Math.pow(rnd(i, k + 20), 1.3),
+        (rnd(i, k + 21) - 0.5) * 0.46,
+        rnd(i, k + 22) * 6.28,
+        0.17 + 0.1 * rnd(i, k + 23),
+        0.13 + 0.08 * rnd(i, k + 24),
+        0.98,
+        i
+      );
+    for (let i = 0; i < 11; i++) {
+      const t = (i + 0.6 * rnd(i, k + 25)) / 11;
+      flocke(
+        bogen(0) - 0.42 - t * Math.max(0.2, hw + xs - 0.6),
+        (rnd(i, k + 5) - 0.5) * mix(0.5, 0.86, t),
+        PI + (rnd(i, k + 6) - 0.5) * 2.2,
+        mix(0.17, 0.09, t) * (0.8 + 0.5 * rnd(i, k + 26)),
+        mix(0.12, 0.055, t),
+        mix(0.86, 0.62, t),
+        i
+      );
     }
     Z.teil('u_gruen', 'karten', [0, 0, 0], 0.6, { L: F, wasser: true });
     // a pool with a few stones, a spit of pebbles on the inner side
