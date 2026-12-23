@@ -296,7 +296,8 @@ teppich(g, AM.rug, -0.32, 0.5, -0.62, 0.72, FZ); // natur-haus2: a woven cloth w
 const LP = { x: -0.25, y: -0.12, z: FZ + 1.82 };
 const lampM = bulbMat(0xfff2d6);
 {
-  const zc = zTop(LP.x) + 0.04;
+  const zc = zTop(LP.x) + 0.1185; // natur-haus2: up to the boards of the roof (the flex ended 8 cm below them), a rose where it goes in
+  put(g, new THREE.CylinderGeometry(0.03, 0.036, 0.022, 14), KM.bakelite, LP.x, LP.y, zc - 0.011, { cast: false });
   put(g, new THREE.CylinderGeometry(0.004, 0.004, zc - LP.z - 0.06, 5), KM.cord, LP.x, LP.y, (zc + LP.z + 0.06) / 2, {
     cast: false,
   });
