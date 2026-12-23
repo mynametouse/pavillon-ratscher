@@ -110,7 +110,7 @@ export const BAUMARTEN = (() => {
           gnarliness: { 0: 0.03, 1: 0.08, 2: 0.07, 3: 0.04 },
           force: kraft(-0.034, -0.25),
         });
-        karten(o, 'laub_birke', 4, 4.4, 0.4, 0.05, 14);
+        karten(o, 'laub_birke', 3, 4.6, 0.4, 0.05, 14);
         o.leaves.kahl = 0.03;
       },
     },
@@ -180,7 +180,7 @@ export const BAUMARTEN = (() => {
           gnarliness: { 0: 0.06, 1: 0.14, 2: 0.08, 3: 0.03 },
           force: kraft(-0.045, 0),
         });
-        karten(o, 'laub_weide', 6, 7, 0.4, 0, 14);
+        karten(o, 'laub_weide', 5, 7, 0.4, 0, 14);
         o.leaves.kahl = 0.04;
         borke(o, 2, 3, 'willow');
       },
@@ -238,7 +238,7 @@ export const BAUMARTEN = (() => {
           start: { 1: 0.24 },
           gnarliness: { 1: 0.05 },
         });
-        karten(o, 'laub_rund', 9, 5.3, 0.45, 0);
+        karten(o, 'laub_rund', 7, 5.5, 0.45, 0);
         o.leaves.kahl = 0.04;
       },
     },
