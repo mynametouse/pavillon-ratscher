@@ -588,14 +588,24 @@ window.HAERTE = (() => {
         }
       } else if (e.localName === 'select') {
         for (const o of qa('option', e).slice(0, 4)) {
-          const f = finde(q('#ggeig'), k);
+          const f = finde(q('#ggeig'), k),
+            v0 = stand();
           if (!f) break;
           f.value = o.value;
           f.dispatchEvent(new Event('change', { bubbles: true }));
           await ruhe(1);
           pruefe(wo + ' ' + name(e) + ' = ' + o.value);
+          if (stand() !== v0) await rund(v0, wo + ' ' + name(e) + ' = ' + o.value, true); // (each choice is a step)
         }
       } else e.click();
+      // (worked out for a moment, then every machine stands elsewhere: a person sees that and waits)
+      if (e.dataset.gw === 'gut')
+        for (
+          let i = 0;
+          i < 150 && stand() === vor && !H.gesagt().some(t => /Reihenfolge der Arbeit|schon gut/.test(t));
+          i++
+        )
+          await warte(100);
       await ruhe(1);
       const ms = performance.now() - t0;
       if (ms > 1500) H.teuer.push([Math.round(ms), wo + ' ' + name(e)]);
