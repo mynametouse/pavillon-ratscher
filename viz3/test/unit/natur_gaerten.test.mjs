@@ -73,7 +73,7 @@ test('ten gardens, each with its own idea, a reason, a price and a place to look
       [S.zeig[0], true],
       [S.zeig[1], true],
     ]) {
-      const p = B.platz(g, { site: ECHT, db: DB, zeig, abend });
+      const p = B.platz(g, { site: ECHT, db: DB, zeig, abend, sicht: zeig === S.zeig[0] ? S.sicht : '' });
       assert.ok(p, `${S.id}: a place to look at „${zeig}“ from`);
       assert.ok(F.drin(ECHT.boundary, p.x, p.y) && !ECHT.buildings.some(b => F.drin(b.foot, p.x, p.y)), S.id);
     }
