@@ -1,6 +1,7 @@
-# menus that are not in the way (natur-menue): the fifth state, on feat/natur-v25 – every window, the properties of every thing, narrow windows; the kit folds the library
-natur_menue:fenster,ding
-natur_menue:einstieg,schmal
+# menus that are not in the way (natur-menue): the fifth state, on feat/natur-v25 – the properties of every thing, the kit that folds the library, watching;
+# (natur_menue:fenster, nur, weg, fuss, einstieg, schau, schmal ran on feat/natur-v25 at 09:00)
+natur_menue:ding,fenster
 natur_menue:eig
-natur_menue:nur,weg,fuss
 garten_frei
+garten_schau
+natur_strom
