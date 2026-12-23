@@ -103,19 +103,27 @@ void lbLampe( const in IncidentLight l, const in vec3 p, const in vec3 n, const 
   r.directDiffuse += saturate( dot( n, l.direction ) ) * RECIPROCAL_PI * l.color * m.diffuseColor;
 }
 void lbHimmel( const in vec3 g, const in vec3 e, const in vec3 k, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 c, const in PhysicalMaterial m, inout ReflectedLight r ) {
-  r.indirectDiffuse += 0.96 * RECIPROCAL_PI * e * m.diffuseColor;
+  // light from the sky, thrown on from leaf to leaf: two thirds more of it. (The page's picture of the sky stands on brown ground: from below it lit
+  // the leaves olive and the blossom salmon; here it is a lawn.) Only the sky's: a camp fire's light comes by lbRund, as strong as on the grass beside it
+  r.indirectDiffuse += 0.96 * RECIPROCAL_PI * e * m.diffuseColor * mix( vec3( 1.47, 1.94, 1.58 ), vec3( 1.8, 1.78, 1.42 ), smoothstep( - 0.9, 0.5, dot( n, viewMatrix[ 1 ].xyz ) ) );
   r.indirectSpecular += 0.012 * RECIPROCAL_PI * e;
+}
+void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 c, const in PhysicalMaterial m, inout ReflectedLight r ) {
+  float s = 1.0;
+#ifdef USE_ENVMAP
+  // (an arm's length from a fire the leaves are brighter than any picture can show: they glow, they do not burn out)
+  s += 0.035 * max( max( e.r, max( e.g, e.b ) ) - 3.0, 0.0 );
+#endif
+  r.indirectDiffuse += e / s * RECIPROCAL_PI * m.diffuseColor;
 }
 #undef RE_Direct
 #define RE_Direct lbLampe
 #undef RE_IndirectSpecular
 #define RE_IndirectSpecular lbHimmel
+#undef RE_IndirectDiffuse
+#define RE_IndirectDiffuse lbRund
 #define getIBLRadiance( a, b, c ) vec3( 0.0 )`;
   const DURCH = `#include <lights_fragment_end>
-#ifdef USE_ENVMAP
-  // (the page's picture of the sky stands on brown ground: from below it lit the leaves olive and the blossom salmon; here it is a lawn)
-  reflectedLight.indirectDiffuse *= mix( vec3( 1.4, 1.85, 1.5 ), vec3( 1.72, 1.7, 1.35 ), smoothstep( - 0.9, 0.5, dot( normal, viewMatrix[ 1 ].xyz ) ) );
-#endif
 #if NUM_DIR_LIGHTS > 0
   { // the sun is the last light three goes through: directLight holds its direction and what the shadows leave of it
     float nbL = dot( normal, directLight.direction ), nbV = saturate( - dot( geometryViewDir, directLight.direction ) ), nbN = saturate( 0.35 - nbL );
