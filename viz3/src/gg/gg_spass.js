@@ -357,6 +357,20 @@ export const GGSPASS = (() => {
     drehe(F, rumpf(F), quer, -w);
     drehe(F, F.B.Neck, quer, w * 0.35);
   }
+  // how much too short the arms are for what the hands should hold
+  function fehlt(F) {
+    let m = -1;
+    for (const [seite, ziel] of [
+      ['Left', ARM.l && ARM.L],
+      ['Right', ARM.r && ARM.R],
+    ]) {
+      const [a, b, c, d] = ['Arm', 'ForeArm', 'Hand', 'HandMiddle1'].map(n => F.B[seite + n]);
+      if (!ziel || !a || !b || !c || !d) continue;
+      const [A, U, E, K] = [a, b, c, d].map(k => k.getWorldPosition(new THREE.Vector3()));
+      m = Math.max(m, A.distanceTo(ziel) - A.distanceTo(U) - U.distanceTo(E) - 0.6 * E.distanceTo(K));
+    }
+    return m;
+  }
   const _a = new THREE.Vector3(),
     _b = new THREE.Vector3(),
     _c = new THREE.Vector3(),
@@ -477,7 +491,11 @@ export const GGSPASS = (() => {
       if (!F || !F.g.visible || !F.B || !F.sv) return;
       safe(() => {
         if (KIPP.an && PLAY.seat) kippe(F);
-        else if (ARM.beuge) beuge(F, ARM.beuge);
+        else if (ARM.beuge) {
+          // so far as asked, and on until the hands reach what they hold (the figure's own movement may bend it already)
+          beuge(F, ARM.beuge);
+          for (let i = 0; i < 8 && fehlt(F) > 0; i++) beuge(F, ARM.beuge * 0.2);
+        }
         // (the figure looks along −z of its group: its left is −x)
         if (ARM.l) hand(F, 'Left', ARM.L, -1, ARM.dl);
         if (ARM.r) hand(F, 'Right', ARM.R, 1, ARM.dr);

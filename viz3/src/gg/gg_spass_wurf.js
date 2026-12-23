@@ -128,7 +128,7 @@ export const GGSPWURF = (() => {
       zu: 1 - 0.55 * H.auf,
       vor: 0.35,
       ell: [0.55, 0.8, 0.3],
-      beuge: 0.52 * weich(0, 0.06, k) * (1 - weich(0.97, 1, k)),
+      beuge: 0.38 * weich(0, 0.06, k) * (1 - weich(0.97, 1, k)),
     });
   }
   const kugelBei = (X, a, b) => {
