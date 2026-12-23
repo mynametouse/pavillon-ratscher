@@ -638,7 +638,7 @@ export const GGWAERME = (() => {
   }
   // while one watches how a device is put up in a building, planned or of today, it shows only its floor and what stands on it: one looks into the
   // room as into a doll's house
-  const OFFEN = { id: 0, weg: [] };
+  const OFFEN = { id: 0, weg: [], dazu: [] };
   // a place in the frame of a planned house: how far inside its walls (negative: outside)
   function drin(q, x, y) {
     const o = GBKAT.opts(q.typ, q.o),
@@ -715,9 +715,47 @@ export const GGWAERME = (() => {
         return !!g && l.group.position.y + g.boundingBox.max.y < z0 + R.zb + 0.12;
       };
     for (const c of l.group.children) if (!(c.isMesh && tief(c)) && !(c.name || '').startsWith('gginnen:')) L.push(c);
-    // (what hangs on the walls and from the ceiling would float)
+    // (what hangs on the walls and from the ceiling would float, a door without its wall stands in the way)
     for (const m of moebel(R.id)) if (m.b.min.y > z0 + 1.2) L.push(m.g);
+    for (const k of l.doors || []) if (DOORS[k] && DOORS[k].group) L.push(DOORS[k].group);
     return L;
+  }
+  // a mesh of many buildings' parts (merged by its material): the same without the triangles f(lowest, highest, x, y) takes, or null when it takes none
+  function ohneTeil(m, f) {
+    const g = m.geometry,
+      p = g.attributes.position,
+      ix = g.index,
+      n = ix ? ix.count : p.count,
+      v = new THREE.Vector3(),
+      bleibt = [];
+    if (n > 60000) return null;
+    let raus = 0;
+    for (let i = 0; i + 2 < n; i += 3) {
+      let lo = 1e9,
+        hi = -1e9,
+        x = 0,
+        y = 0;
+      const T = [0, 1, 2].map(k => (ix ? ix.getX(i + k) : i + k));
+      for (const k of T) {
+        v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld);
+        lo = Math.min(lo, v.y);
+        hi = Math.max(hi, v.y);
+        x += v.x / 3;
+        y -= v.z / 3;
+      }
+      if (f(lo, hi, x, y)) raus++;
+      else bleibt.push(...T);
+    }
+    if (!raus) return null;
+    const h = new THREE.BufferGeometry();
+    for (const k of Object.keys(g.attributes)) h.setAttribute(k, g.attributes[k]);
+    h.setIndex(bleibt);
+    const c = new THREE.Mesh(h, m.material);
+    c.matrixAutoUpdate = false;
+    c.matrix.copy(m.matrixWorld);
+    Object.assign(c, { castShadow: m.castShadow, receiveShadow: m.receiveShadow, renderOrder: m.renderOrder });
+    c.userData.noMerge = true;
+    return c;
   }
   // … of a building of today (many meshes of the garden, garden/*.js) what reaches higher than furniture, and what hangs or lies on something
   function wegHeute(R, z0) {
@@ -726,17 +764,31 @@ export const GGWAERME = (() => {
       K = [Math.min(...X) - 0.9, Math.max(...X) + 0.9, Math.min(...Y) - 0.9, Math.max(...Y) + 0.9],
       zf = z0 + R.zb,
       b = new THREE.Box3(),
-      L = [];
+      hoch = (lo, hi) => hi > zf + 1.75 || (lo > zf + 0.36 && lo > z0 + 0.36),
+      L = [],
+      neu = [];
     scene.traverseVisible(m => {
       if (!m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || !m.geometry || (m.name || '').startsWith('farb:'))
         return;
       if (m.userData.gbau != null || !m.geometry.attributes.position) return;
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       b.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
-      if (b.min.x < K[0] || b.max.x > K[1] || -b.max.z < K[2] || -b.min.z > K[3]) return;
-      if (R.tief((b.min.x + b.max.x) / 2, -(b.min.z + b.max.z) / 2) < -0.25 && b.max.y < zf + 1.9) return; // (a bench at its wall)
-      if (b.max.y > zf + 1.75 || (b.min.y > zf + 0.36 && b.min.y > z0 + 0.36)) L.push(m);
+      if (b.max.x < K[0] || b.min.x > K[1] || -b.min.z < K[2] || -b.max.z > K[3]) return;
+      if (b.min.x < K[0] || b.max.x > K[1] || -b.max.z < K[2] || -b.min.z > K[3]) {
+        // reaches farther than this building: only its triangles here
+        if (!m.userData.merged || b.max.y < zf + 0.4) return;
+        const c = ohneTeil(m, (lo, hi, x, y) => hoch(lo, hi) && R.tief(x, y) > -0.75);
+        if (c) {
+          L.push(m);
+          neu.push(c);
+        }
+        return;
+      }
+      if (R.tief((b.min.x + b.max.x) / 2, -(b.min.z + b.max.z) / 2) < -0.25 && b.max.y < zf + 1.5) return; // (a bench at its wall)
+      if (hoch(b.min.y, b.max.y)) L.push(m);
     });
+    for (const c of neu) scene.add(c);
+    OFFEN.dazu = neu;
     for (const q of (BUILD[R.key] || {}).doors || [])
       if (DOORS[q.key] && DOORS[q.key].group) L.push(DOORS[q.key].group);
     return L;
@@ -748,7 +800,15 @@ export const GGWAERME = (() => {
       id = R ? R.id : 0;
     if (id === OFFEN.id) return;
     for (const c of OFFEN.weg) c.visible = true;
+    for (const c of OFFEN.dazu) {
+      scene.remove(c);
+      // (its points belong to the mesh it stood for)
+      c.geometry.setIndex(null);
+      for (const k of Object.keys(c.geometry.attributes)) c.geometry.deleteAttribute(k);
+      c.geometry.dispose();
+    }
     OFFEN.weg = [];
+    OFFEN.dazu = [];
     OFFEN.id = id;
     // (rooms drawn in one piece, gg/gg_innen_buendel.js, come apart while the house is open)
     if (window.GGINNENBUENDEL && window.GGINNENBUENDEL.schalte) window.GGINNENBUENDEL.schalte(!id);
@@ -759,7 +819,7 @@ export const GGWAERME = (() => {
     }
     markDirty(true);
   }
-  const S = { brennt: false, o: {} };
+  const S = { brennt: false, o: {}, buehne: null, glut: [] };
   let acc = 0,
     tt = 0;
   KERN.tick(dt => {
@@ -775,6 +835,19 @@ export const GGWAERME = (() => {
     acc = 0;
     S.brennt = false;
     aufklappen();
+    // in the show the fire comes with the last step, after the chimney sweep has been there
+    const H = window.GGSCHAU,
+      B = H && H.an ? H.B : null;
+    if (S.buehne !== B) {
+      S.buehne = B;
+      S.glut = [];
+      if (B && B.G) B.G.traverse(m => /^schau:(vsw_flamme|glut)$/.test(m.name) && S.glut.push(m));
+    }
+    for (const m of S.glut)
+      if (m.visible !== B.i >= B.N - 1) {
+        m.visible = B.i >= B.N - 1;
+        markDirty();
+      }
     const da = new Set();
     for (const it of L) {
       const l = GB3D.LIVE.get(it.id);

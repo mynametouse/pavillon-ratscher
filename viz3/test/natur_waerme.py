@@ -128,9 +128,27 @@ with lib.browser() as b:
         steps(60)
         S = J(f"(() => {{ const P = GGSCHAU.B.P, G = P.G; let hoch = 0; for (const h of G.innen || []) if (h > 0.2) hoch++; return {{ an: GGSCHAU.an, offen: GB3D.LIVE.get({a}).group.children.filter(c => !c.visible).length, hoch }}; }})()")
         ck('watching: the house shows its floor only, and one walks on it', S['an'] and S['offen'] >= 3 and S['hoch'] > 100, json.dumps(S))
+        glut = J("(L => (GGSCHAU.B.G.traverse(m => /^schau:(vsw_flamme|glut)$/.test(m.name) && L.push(m.visible)), L))([])")
+        ck('… no fire before the chimney stands', len(glut) == 2 and not any(glut), json.dumps(glut))
         lib.shot(pg, OUT, 'c_zuschauen')
         E('GGSCHAU.ende()'); steps(8); time.sleep(.6); steps(4)
         ck('… afterwards the house is whole again', J(ganz) == vorher, json.dumps([vorher, J(ganz)]))
+        # ---- the same in a building of today: roof and walls of the wooden house go, and come back ----
+        holz = "GPLAN.site().buildings.find(b => b.key === 'holzhaus').foot"
+        hx = J(f"(f => [0, 1].map(k => f.reduce((s, p) => s + p[k] / f.length, 0)))({holz})")
+        oh = E(f"GBAU.add('vs-ofen', {hx[0]}, {hx[1]}, {{ az: LAGE.az(90), genau: true, o: {{ produkt: 'ofen-klein' }} }})"); steps(6); time.sleep(.3); steps(2)
+        E(f"GBAU.select({oh}); GGSCHAU.starte({oh}, {{ art: 'zuschauen' }})")
+        for _ in range(40):
+            steps(6); time.sleep(.1)
+            if E("GGSCHAU.an && !!GGSCHAU.B && GGWAERME.OFFEN.weg.length"):
+                break
+        steps(40)
+        S = J("({ an: GGSCHAU.an, id: GGWAERME.OFFEN.id, weg: GGWAERME.OFFEN.weg.length, zu: GGWAERME.OFFEN.weg.filter(c => c.visible).length })")
+        ck('… a building of today opens as well', S['an'] and S['id'] == 'holzhaus' and S['weg'] > 12 and S['zu'] == 0, json.dumps(S))
+        E("window.__weg = GGWAERME.OFFEN.weg.slice(); 0")
+        lib.shot(pg, OUT, 'd_holzhaus')
+        E('GGSCHAU.ende()'); steps(8); time.sleep(.6); steps(4)
+        ck('… and closes again, nothing stays away', E("GGWAERME.OFFEN.weg.length === 0 && GGWAERME.OFFEN.dazu.length === 0 && window.__weg.every(c => c.visible)"))
         for i in J('GBAU.state.items.map(i => i.id)'):
             E(f'GBAU.remove({i})')
         steps(10)
