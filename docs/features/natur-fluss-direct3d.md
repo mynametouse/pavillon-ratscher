@@ -4,10 +4,10 @@ Eine Änderung an dieser Datei lässt `.github/workflows/fluss-direct3d.yml` auf
 Direct3D 11 mit der Software-Grafik von Windows, die Seite, wie sie live ist, und die dieses Zweigs. Was gemessen wird, steht in `viz3/test/natur_direct3d.py`; die Ergebnisse in `natur-fluss.md`.
 
 ```
-lauf=10
-nur=jetzt
+lauf=11
+nur=live,jetzt
 zusatz=
-was=fertig
+was=besuche
 ```
 
 - Lauf 1 (51263324512): live gegen diesen Zweig, jedes Programm einzeln gestoppt.
@@ -28,3 +28,4 @@ was=fertig
 - Lauf 9: V25b mit und ohne das neue Raumlicht – was kostet es je Bild. Ergebnis: nichts Messbares (412 bis 426 ms mit, 408 bis 424 ohne).
 - Lauf 10: ein Klick auf einen fertigen Garten in V25b unter dem Profiler – was hält die Seite dort 1,7 s an? Ergebnis: Der Garten steht nach 30 s; viele Aufgaben hintereinander, keine einzelne Wartezeit
   auf die Grafik sticht heraus (am größten `getProgramParameter` mit 0,6 s). Das Profil trennt einzelne Aufgaben nicht, die Frage bleibt offen.
+- Lauf 11 (V26): Start mit dem ruhigen Ladebildschirm (`boot/laden_bild.js`) und dem Rechenfaden gegen V25b live – kostet er etwas?
