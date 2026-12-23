@@ -5,6 +5,7 @@
 //   PFORT.raster(S, belegt, o)      → R     S: the site (GPLAN.site(): boundary, buildings, paths, pathW, brook, trees), belegt: [{ P: outline, rand: m, ort: one
 //                                         goes there }], o: { orte: [[x, y, r] …] seats, doors, the gate: kept clear by r }; R.gras: m² of lawn
 //   PFORT.wiesen(R, anteil, n)      → [{ x, y, az, o: { w, d, f }, m2 }]     anteil: the share of the lawn that may become meadow
+//   PFORT.umkreis(R, x, y, m2)      → [outline] of the lawn a mower reaches first from there
 //   PFORT.ecke(R, w, d, o)          → { x, y, az } or null: the quietest free place for a thing of w × d metres      o: { nah: [x, y] instead: the nearest }
 import { GBFORM } from '../gbau/gb_form.js';
 export const PFORT = (() => {
@@ -112,7 +113,7 @@ export const PFORT = (() => {
       n += frei[k];
     }
     // gras: m² that are mown today
-    return { S, x0, y0, nx, ny, q: Q, frei, nah, m2: n * Q * Q, gras: g * Q * Q };
+    return { S, x0, y0, nx, ny, q: Q, grund, frei, nah, m2: n * Q * Q, gras: g * Q * Q };
   }
   // inside distance to an outline
   function rnd(P, x, y) {
@@ -261,6 +262,33 @@ export const PFORT = (() => {
       }
     return best;
   }
-  return { vorbereiten, raster, wiesen, ecke, zu };
+  // the m² of lawn a mower reaches first from its station: outlines
+  function umkreis(R, x, y, m2) {
+    const da = new Uint8Array(R.grund.length),
+      soll = m2 / (R.q * R.q);
+    let s = -1,
+      d0 = 36;
+    for (let k = 0; k < R.grund.length; k++) {
+      if (!R.grund[k]) continue;
+      const i = k % R.nx,
+        d = Math.hypot(R.x0 + (i + 0.5) * R.q - x, R.y0 + ((k - i) / R.nx + 0.5) * R.q - y);
+      if (d < d0) [s, d0] = [k, d];
+    }
+    if (s < 0) return [];
+    const L = [s];
+    da[s] = 1;
+    for (let h = 0; h < L.length && L.length < soll; h++) {
+      const k = L[h],
+        i = k % R.nx;
+      for (const n of [i > 0 ? k - 1 : -1, i + 1 < R.nx ? k + 1 : -1, k - R.nx, k + R.nx])
+        if (n >= 0 && n < da.length && R.grund[n] && !da[n]) {
+          da[n] = 1;
+          L.push(n);
+        }
+    }
+    const P = GBFORM.strich(rand(R, L), 0.4, true);
+    return P && P.length > 3 ? [P.map(q => [q[0], q[1]])] : [];
+  }
+  return { vorbereiten, raster, wiesen, ecke, umkreis, zu };
 })();
 if (typeof window !== 'undefined') window.PFORT = PFORT;

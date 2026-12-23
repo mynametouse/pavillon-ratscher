@@ -172,12 +172,17 @@ export const PFURLAUB = (() => {
     return { gras, robo, beete: B, glas, heiss, tank: tankL, leer, liter, fahrten, luft };
   }
   // what gets ripe while nobody picks it
-  function reif(E, o) {
+  function reif(E, o, V) {
     const pl = J.plan(E.items || [], E.plants || [], {}),
       L = J.ernte(pl, 2, 'normal').filter(q => q.gruppe !== 'baum');
     if (E.heute && E.heute.glas) L.push({ name: 'Tomaten', kg: E.heute.glas * D.GEMUESE.glas, mon: [6, 10] });
+    // what has dried up bears nothing any more: the share of the vegetables' ground that is still alive
+    const Q = V.beete.filter(b => b.art === 'gemuese' || b.art === 'hochbeet' || b.art === 'glas'),
+      m2 = Q.reduce((s, b) => s + b.m2, 0),
+      lebt = m2 ? Q.reduce((s, b) => s + (b.trocken ? 0 : b.m2), 0) / m2 : 1;
     const out = [];
     for (const q of L) {
+      if (q.gruppe === 'gemuese' || !q.gruppe) q.kg *= lebt;
       const [a, b] = q.mon || [6, 10],
         n = (b >= a ? b - a : b + 12 - a) + 1;
       let k = 0;
@@ -220,13 +225,14 @@ export const PFURLAUB = (() => {
       );
     else S.push('Das Gras wächst kaum.');
     // beds of a kind together, the first to suffer leads
-    const L = new Map();
+    const L = new Map(),
+      ruht = WACHS[o.m - 1] < 0.05;
     for (const b of V.beete) {
       const q = L.get(b.art);
       if (!q || (b.haengt || 99) < (q.haengt || 99)) L.set(b.art, b);
     }
     const leid = [...L.values()].filter(b => b.haengt).sort((a, b) => a.haengt - b.haengt),
-      gut = [...L.values()].filter(b => !b.haengt);
+      gut = [...L.values()].filter(b => !b.haengt && b.art !== 'glas');
     for (const b of leid.slice(0, 3))
       S.push(
         `${ORT[b.art][0].toUpperCase() + ORT[b.art].slice(1)} hängen ab dem ${b.haengt}. Tag die Blätter${b.trocken && b.trocken > b.haengt ? `, ab dem ${b.trocken}. ist nichts mehr zu retten` : ''}.`
@@ -235,7 +241,8 @@ export const PFURLAUB = (() => {
       S.push(
         `Die Uhr gibt den Beeten zusammen ${round(V.liter / 10) * 10} Liter${V.leer ? `, am ${V.leer}. Tag ist der Speicher leer` : ', das Wasser reicht'}.`
       );
-    else if (gut.length && !leid.length && L.size) S.push('Die Beete kommen mit dem Regen aus.');
+    else if (ruht && L.size) S.push('In den Beeten ruht alles.');
+    else if (gut.length && !leid.length) S.push('Die Beete kommen mit dem Regen aus.');
     if (V.glas) {
       if (V.heiss >= 2)
         S.push(
@@ -253,7 +260,6 @@ export const PFURLAUB = (() => {
   function rechne(E, R, o0) {
     const o = Object.assign({ m: 7, wochen: 3, trocken: false, strom: 1, wasser: { art: 'keins' } }, o0),
       W = wetter(o.m - 1, o.wochen * 7, o.trocken),
-      ernte = reif(E, o),
       kahl = Object.assign({}, E, { geraete: [], gewohnt: (E.gewohnt || []).filter(g => g !== 'oeffner') }),
       R0 = PFAUF.rechne(kahl),
       woche = Q => {
@@ -267,7 +273,7 @@ export const PFURLAUB = (() => {
       ['mit', true],
     ]) {
       const V = lauf(helfer ? E : kahl, R, o, W, helfer);
-      V.ernte = ernte;
+      V.ernte = reif(E, o, V);
       // (what one would have done meanwhile waits; tall grass takes longer, watering and airing are past)
       const Q = helfer ? R : R0,
         weg = ['giessen', 'lueften', 'ernten'].reduce(

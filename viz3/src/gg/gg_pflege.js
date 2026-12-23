@@ -6,6 +6,7 @@
 //   „Unsere Zeit“  a slider: so much time we have – the cheapest bundle of ways that is enough, and honestly what stays
 // The sums are pure (pflege/pf_aufwand.js, pf_wege.js); nothing is reckoned before the panel opens, afterwards a moment after the plan changed; ways are looked
 // for in small steps, never longer than a few milliseconds at a time.
+//   „Urlaub“, „Automatik“   gg/gg_pflege_seiten.js
 //   GGPFLEGE.zeige(v?) · .seite(id) · .auf(id) opens a work · .tue(id) · .zurueck(id) · .stand → { R, E, L, T, ms } (tests)
 import { stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -27,6 +28,7 @@ import { PFAUF } from '../pflege/pf_aufwand.js';
 import { PFWEGE } from '../pflege/pf_wege.js';
 import { PFKIT } from '../pflege/pf_kit.js';
 import { PFORT } from '../pflege/pf_ort.js';
+import { GGPFSEITEN } from './gg_pflege_seiten.js';
 import { GGJAHREHEUTE } from './gg_jahre_heute.js';
 export const GGPFLEGE = (() => {
   const KEY = SAVE.key('pav-pflege-v1', {
@@ -56,6 +58,8 @@ export const GGPFLEGE = (() => {
     html: '',
     ms: 0,
     msTeil: 0,
+    V: null, // the holiday's reckoning
+    N: null, // the supply's graph, asked for by the pages that need it
   };
   let G = null;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -219,7 +223,7 @@ export const GGPFLEGE = (() => {
     U.K = neuesK();
     U.E = lies();
     U.R = PFAUF.rechne(U.E);
-    U.L = U.T = U.F = null;
+    U.L = U.T = U.F = U.V = U.N = null;
     U.ms = performance.now() - t0;
     zeichne();
     suche();
@@ -407,10 +411,53 @@ export const GGPFLEGE = (() => {
         O.weg || [],
         O.dazu.map(d => ({ typ: d.typ, x: d.x, y: d.y, az: d.az, o: d.o || {} }))
       );
+    if (ids.length && !O.ruf) ids = ids.concat(safe(() => anschliessen(ids), []));
     if (O.gewohnt) gewohnheit(O.gewohnt, true);
     if (ids.length)
       U.getan.set(w.id, { ids, alt, name: w.name, art: w.art, zu: w.zu, auch: w.auch, gewohnt: O.gewohnt });
     return ids;
+  }
+  // what a new device asks for reaches it, if something gives it: water from the pump or the tank, power from the store, the station or the house
+  // (drip lines hang on the clock's hose; the mower brings its own lines, GGVS.einbauen)
+  const GIBT = {
+    kalt: ['druck', 'pumpe', 'regen', 'tank'],
+    ac230: ['speicher', 'station', 'zentrale', 'haus'],
+    dc12: ['station', 'zentrale', 'speicher'],
+    dc48: ['station', 'zentrale', 'speicher'],
+  };
+  function anschliessen(ids) {
+    const GV = window.GGVS,
+      neu = [];
+    if (!GV || !GV.verbinde || !GV.graph) return neu;
+    for (const id of ids) {
+      const it = GBAU.state.items.find(q => q.id === id);
+      if (!it || it.typ === 'leitung' || it.typ === 'vs-tropf') continue;
+      const k = GV.graph().knoten.get(id);
+      if (!k || !k.anschl) continue;
+      let strom = false;
+      for (const a of k.anschl.filter(q => q.ein && GIBT[q.netz])) {
+        const N = GV.graph(),
+          da = N.kanten.some(
+            e => (e.von && e.von[0] === id && e.von[1] === a.id) || (e.nach && e.nach[0] === id && e.nach[1] === a.id)
+          );
+        if (da || (a.netz !== 'kalt' && strom)) continue;
+        const gibt = q =>
+            q.id !== id &&
+            ((q.haus && a.netz === 'ac230' && N.wohnen && q.id === N.wohnen.id) ||
+              (!q.haus && !(q.w && q.w.hand) && (q.anschl || []).some(s => s.netz === a.netz && !s.ein))),
+          z = GIBT[a.netz]
+            .map(art => [...N.knoten.values()].find(q => (art === 'haus' ? q.haus : q.art === art) && gibt(q)))
+            .find(Boolean);
+        if (!z) continue;
+        const l = GV.verbinde(id, a.id, z.id);
+        if (l) {
+          neu.push(l);
+          if (a.netz !== 'kalt') strom = true;
+        }
+      }
+    }
+    if (neu.length) GBAU.select(0);
+    return neu;
   }
   // a habit is no thing of the draft, but one step of „Rückgängig“ all the same
   function gewohnheit(g, an) {
@@ -502,6 +549,8 @@ export const GGPFLEGE = (() => {
   const SEITEN = [
     ['arbeit', 'Arbeit'],
     ['zeit', 'Unsere Zeit'],
+    ['urlaub', 'Urlaub'],
+    ['automatik', 'Automatik'],
   ];
   function arbeitHtml() {
     const R = U.R,
@@ -528,7 +577,20 @@ export const GGPFLEGE = (() => {
         : '')
     );
   }
-  const SEITE = { arbeit: arbeitHtml, zeit: zeitHtml };
+  const WEITER = GGPFSEITEN.neu({
+    U,
+    esc,
+    std,
+    zeichen,
+    preisWort,
+    weg,
+    getan,
+    neu: () => {
+      U.html = '';
+      zeichne();
+    },
+  });
+  const SEITE = { arbeit: arbeitHtml, zeit: zeitHtml, urlaub: WEITER.urlaub, automatik: WEITER.automatik };
   function html() {
     if (!U.R) return '<p class="gg-leise">Ich sehe mir den Garten an …</p>';
     return (SEITE[U.seite] || arbeitHtml)();
@@ -547,6 +609,7 @@ export const GGPFLEGE = (() => {
   }
   function seite(id) {
     if (!SEITE[id]) return U.seite;
+    if (U.seite === 'urlaub' && id !== 'urlaub') WEITER.aus();
     U.seite = id;
     for (const b of U.el ? U.el.querySelectorAll('[data-seite]') : [])
       b.setAttribute('aria-selected', String(b.dataset.seite === id));
@@ -563,9 +626,11 @@ export const GGPFLEGE = (() => {
     if ((b = hat('pf'))) {
       if (b.dataset.pf === 'zu') return void zeige(false);
       if (b.dataset.pf === 'buendel') return void safe(buendel);
+      if (b.dataset.pf === 'spiel') return void safe(() => WEITER.spiele());
       if (b.dataset.pf === 'alle') U.alle = !U.alle;
       return zeichne();
     }
+    if (WEITER.klick(hat)) return;
     if ((b = hat('weg'))) return void safe(() => tue(b.dataset.weg));
     if ((b = hat('zurueck'))) return void safe(() => zurueck(b.dataset.zurueck));
     if ((b = hat('monat'))) {
@@ -587,6 +652,7 @@ export const GGPFLEGE = (() => {
   // the slider in the hand: the words follow, the slider stays the same element
   function eingabe(e) {
     const t = e.target;
+    if (t.dataset && t.dataset.tag !== undefined) return void safe(() => WEITER.tag(+t.value));
     if (!t.dataset || t.dataset.ziel === undefined) return;
     U.ziel = Math.max(0.5, Math.min(8, +t.value || 2));
     const w = U.el.querySelector('[data-zielwort]'),
@@ -603,9 +669,11 @@ export const GGPFLEGE = (() => {
   function panel() {
     if (U.el) return;
     const el = document.createElement('aside');
-    el.id = 'ggpf';
+    el.id = 'ggpflege';
+    el.className = 'gg-fenster';
+    el.dataset.platz = 'links';
     el.setAttribute('aria-label', 'Pflege: wie viel Arbeit dieser Garten macht');
-    el.innerHTML = `<header class="gg-pf-t">${ic(18)}<b>Pflege</b><button type="button" class="gg-sq sm" data-pf="zu" title="Schließen (Esc)" aria-label="Schließen">×</button></header><div class="gg-pf-n" role="tablist">${SEITEN.map(([id, n]) => `<button type="button" role="tab" data-seite="${id}" aria-selected="${id === U.seite}">${n}</button>`).join('')}</div><div class="gg-pf-b"></div>`;
+    el.innerHTML = `<header class="gg-pf-t">${ic(18)}<b>Pflege</b><button type="button" class="gg-sq sm" data-pf="zu" title="Schließen (Esc)" aria-label="Schließen">×</button></header><div class="gg-pf-n" role="tablist">${SEITEN.map(([id, n]) => `<button type="button" role="tab" data-seite="${id}" aria-selected="${id === U.seite}">${n}</button>`).join('')}</div><div class="gg-pf-b gg-inhalt"></div>`;
     (G && G.el && G.el.bib ? G.el.bib : stage.lastChild).after(el);
     U.el = el;
     el.addEventListener('click', klick);
@@ -627,7 +695,7 @@ export const GGPFLEGE = (() => {
       U.an = true;
       U.html = '';
       U.el.hidden = false;
-      document.body.dataset.ggpf = '1';
+      document.body.dataset.ggpflege = '1';
       if (G) {
         G.arm(null);
         G.waehle(null);
@@ -638,10 +706,11 @@ export const GGPFLEGE = (() => {
       if (L) haeppchen(L, () => safe(rechne));
       else safe(rechne);
     } else {
+      WEITER.aus();
       U.an = false;
       clearTimeout(U.t);
       U.el.hidden = true;
-      document.body.dataset.ggpf = '';
+      document.body.dataset.ggpflege = '';
       if (G) G.neu();
     }
     return U.an;
@@ -650,7 +719,17 @@ export const GGPFLEGE = (() => {
     if (!GG) return;
     G = GG;
     if (GG.werkzeug) GG.werkzeug({ id: 'pflege', name: 'Pflege', order: 24, an: () => U.an, schalte: v => zeige(v) });
-    if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an });
+    // natur-menue: its place, Esc, „Nur der Garten“ and stepping back while something is dragged come from the frame; without it our own Esc
+    if (GG.melde)
+      GG.melde({
+        id: 'ggpflege',
+        name: 'Pflege',
+        platz: 'links',
+        el: () => U.el,
+        offen: () => U.an,
+        zu: () => zeige(false),
+      });
+    else if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an });
     if (GG.hilfe)
       GG.hilfe.zeile({
         id: 'pflege',
@@ -679,6 +758,16 @@ export const GGPFLEGE = (() => {
     tue,
     zurueck,
     buendel,
+    // the holiday test from outside: { m, wochen, trocken, wer }
+    urlaub(o) {
+      Object.assign(U.ur, o || {});
+      U.V = null;
+      U.html = '';
+      zeichne();
+      return WEITER.probe();
+    },
+    zeigTag: WEITER.zeigTag,
+    spiele: WEITER.spiele,
     ziel(z) {
       U.ziel = z;
       reicht();
@@ -704,6 +793,9 @@ export const GGPFLEGE = (() => {
         msTeil: U.msTeil,
         gewohnt: U.gewohnt.slice(),
         seite: U.seite,
+        K: U.K,
+        V: U.V,
+        ur: Object.assign({}, U.ur, { spielt: !!U.ur.spielt }),
       };
     },
   };

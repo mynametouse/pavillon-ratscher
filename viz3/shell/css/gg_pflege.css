@@ -1,16 +1,16 @@
-/* v25-pflege: the tool „Pflege“ (#ggpf, viz3/src/gg/gg_pflege.js) in the library's place: one large number, twelve months, the five largest works; the rest
+/* v25-pflege: the tool „Pflege“ (#ggpflege, viz3/src/gg/gg_pflege.js) in the library's place: one large number, twelve months, the five largest works; the rest
    opens when asked for. The .gg-* pieces come from gestalten.css. */
 :root{--pf:#4d7c3f;--pf-hell:#dfe9d6}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--pf:#8fbf7c;--pf-hell:#2a3524} }
 :root[data-theme="dark"]{--pf:#8fbf7c;--pf-hell:#2a3524}
-#ggpf{position:absolute;z-index:6;top:72px;left:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 74px);width:372px;display:flex;flex-direction:column;box-sizing:border-box;padding:12px 0 0;background:var(--paper);background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten);font:400 13px/1.42 var(--f-body);overflow:hidden}
-@media (min-width:1180px){#ggpf{bottom:max(14px,env(safe-area-inset-bottom,0px))}}
-#ggpf[hidden],#ggpf [hidden]{display:none}
-body[data-ggpf="1"] #ggbib,body[data-ggpf="1"] .gg-griff-schnell{display:none!important}
-#ggpf button{font-family:var(--f-body)}
-#ggpf button:focus-visible,#ggpf summary:focus-visible,#ggpf [role=button]:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
-#ggpf p,#ggpf ul,#ggpf h5{margin:0;padding:0}
-#ggpf ul{list-style:none}
+#ggpflege{position:absolute;z-index:6;top:72px;left:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 74px);width:372px;display:flex;flex-direction:column;box-sizing:border-box;padding:12px 0 0;background:var(--paper);background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten);font:400 13px/1.42 var(--f-body);overflow:hidden}
+@media (min-width:1180px){#ggpflege{bottom:max(14px,env(safe-area-inset-bottom,0px))}}
+#ggpflege[hidden],#ggpflege [hidden]{display:none}
+body[data-ggpflege="1"] #ggbib,body[data-ggpflege="1"] .gg-griff-schnell{display:none!important}
+#ggpflege button{font-family:var(--f-body)}
+#ggpflege button:focus-visible,#ggpflege summary:focus-visible,#ggpflege [role=button]:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+#ggpflege p,#ggpflege ul,#ggpflege h5{margin:0;padding:0}
+#ggpflege ul{list-style:none}
 .gg-pf-t{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 10px 14px;border-bottom:1px solid var(--line);color:var(--pf)}
 .gg-pf-t b{flex:1;font:700 18px/1.1 var(--f-display);color:var(--ink)}
 .gg-pf-b{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 16px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
@@ -54,17 +54,17 @@ body[data-ggpf="1"] #ggbib,body[data-ggpf="1"] .gg-griff-schnell{display:none!im
 .gg-pf-w>summary{width:max-content;cursor:pointer;list-style:none;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
 .gg-pf-w>summary::-webkit-details-marker{display:none}
 .gg-pf-w p+p,.gg-pf-w summary+p{margin-top:4px!important}
-#ggpf .gg-pf-mehr{align-self:flex-start;padding:3px 0;border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer}
-#ggpf .gg-pf-mehr:hover{color:var(--ink)}
+#ggpflege .gg-pf-mehr{align-self:flex-start;padding:3px 0;border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer}
+#ggpflege .gg-pf-mehr:hover{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.gg-pf-m i,.gg-pf-k u{transition:none}}
 /* its pages */
 .gg-pf-n{flex:none;display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
-#ggpf .gg-pf-t{border-bottom:0;padding-bottom:2px}
-#ggpf .gg-pf-n button{flex:0 1 auto;padding:7px 9px 8px;border:0;border-bottom:2.5px solid transparent;background:none;color:var(--muted);font-size:13px;cursor:pointer}
-#ggpf .gg-pf-n button:hover{color:var(--ink)}
-#ggpf .gg-pf-n button[aria-selected="true"]{color:var(--ink);font-weight:600;border-color:var(--pf)}
+#ggpflege .gg-pf-t{border-bottom:0;padding-bottom:2px}
+#ggpflege .gg-pf-n button{flex:0 1 auto;padding:7px 9px 8px;border:0;border-bottom:2.5px solid transparent;background:none;color:var(--muted);font-size:13px;cursor:pointer}
+#ggpflege .gg-pf-n button:hover{color:var(--ink)}
+#ggpflege .gg-pf-n button[aria-selected="true"]{color:var(--ink);font-weight:600;border-color:var(--pf)}
 /* ways to less */
-#ggpf h6{margin:0;font:600 12.5px/1.3 var(--f-body)}
+#ggpflege h6{margin:0;font:600 12.5px/1.3 var(--f-body)}
 .gg-pf-wege{display:flex;flex-direction:column;gap:0}
 .gg-pf-wege>li{padding:8px 0;border-top:1px solid var(--line)}
 .gg-pf-wege>li:last-child{padding-bottom:4px;border-bottom:1px solid var(--line)}
@@ -77,7 +77,7 @@ body[data-ggpf="1"] #ggbib,body[data-ggpf="1"] .gg-griff-schnell{display:none!im
 .gg-pf-r{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
 .gg-pf-wege .gg-pf-r{margin-left:22px}
 .gg-pf-r>span{color:var(--muted);line-height:1.3}
-#ggpf .gg-pf-r .gg-btn{flex:none}
+#ggpflege .gg-pf-r .gg-btn{flex:none}
 .gg-pf-wege .an b{color:var(--gg-okfg)}
 /* so much time we have */
 .gg-pf-regler{display:grid;grid-template-columns:1fr 1fr;font-size:11.5px;color:var(--muted)}
@@ -91,3 +91,50 @@ body[data-ggpf="1"] #ggbib,body[data-ggpf="1"] .gg-griff-schnell{display:none!im
 .gg-pf-bund i{flex:none;font-style:normal;color:var(--muted)}
 [data-reicht] .gg-pf-r{margin-top:0}
 [data-reicht] .gg-pf-r b{font-size:14.5px}
+/* the holiday */
+.gg-pf-wahl{display:flex;flex-direction:column;gap:7px}
+#ggpflege .gg-pf-wahl .gg-row{gap:5px}
+.gg-pf-mw{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+#ggpflege .gg-pf-mw button{height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);font-size:12px;cursor:pointer}
+#ggpflege .gg-pf-mw button:hover{background:var(--plate);color:var(--ink)}
+#ggpflege .gg-pf-mw button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:600}
+.gg-pf-film{display:grid;grid-template-columns:32px 1fr;gap:2px 9px;align-items:center}
+.gg-pf-film span{grid-column:2;font-size:12px;color:var(--muted)}
+.gg-pf-tage .st{display:flex;gap:1px;height:9px;margin:0 7px;border-radius:3px;overflow:hidden}
+.gg-pf-tage .st i{flex:1;background:#d8c98c}
+.gg-pf-tage .st i.sonne{background:#f0b93a}
+.gg-pf-tage .st i.trueb{background:#a9b4b8}
+.gg-pf-tage .st i.regen{background:#6d9fc4}
+.gg-pf-tage input{display:block;width:100%;margin:1px 0 0;accent-color:var(--pf);cursor:pointer}
+.gg-pf-paar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ggpflege .gg-pf-karte{display:block;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld);color:var(--ink);text-align:left;cursor:pointer}
+#ggpflege .gg-pf-karte[aria-pressed="true"]{outline:2px solid var(--pf);outline-offset:-1px}
+#ggpflege .gg-pf-karte.leer{border-style:dashed;background:none;color:var(--muted);cursor:default;font-size:12px}
+.gg-pf-karte b{display:block;margin-bottom:4px;font:600 12.5px/1.3 var(--f-body)}
+.gg-pf-karte li{display:flex;justify-content:space-between;gap:6px;padding:1.5px 0;font-size:12px}
+.gg-pf-karte li span{color:var(--muted)}
+.gg-pf-karte li i{font-style:normal;font-weight:500;text-align:right}
+.gg-pf-karte li.bad i{color:var(--gg-bad)}
+.gg-pf-gesch{display:flex;flex-direction:column;gap:5px;line-height:1.45}
+.gg-pf-bund small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+#ggpflege .gg-pf-bund .gg-btn{flex:none;align-self:center}
+/* who does what when */
+.gg-pf-kopf{display:flex;flex-direction:column;gap:5px}
+.gg-pf-wt{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:-10px;font-size:11px;color:var(--muted)}
+.gg-pf-team>li{padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.gg-pf-team>li:last-child{border-bottom:1px solid var(--line)}
+.gg-pf-team p:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.gg-pf-team b{font-weight:600;font-size:13px}
+.gg-pf-team .gg-chip{height:20px;padding:0 8px;font-size:11.5px;cursor:inherit}
+.gg-pf-team .s{margin-top:5px;font-size:12.5px}
+.gg-pf-team .j{font-size:12px;color:var(--muted)}
+.gg-pf-st{position:relative;height:13px;border-radius:4px;background:#e9ecd9;overflow:hidden}
+.gg-pf-st i{position:absolute;top:0;bottom:0}
+.gg-pf-st .n{background:rgba(52,62,84,.2)}
+.gg-pf-st .z{top:2px;bottom:2px;border-radius:2px;background:var(--pf)}
+.gg-pf-st .z.w{background:#2f7fc0}
+.gg-pf-regeln{display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.gg-pf-regeln li{position:relative;padding-left:14px}
+.gg-pf-regeln li::before{content:"";position:absolute;left:2px;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--pf)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gg-pf-st{background:#33372a}}
+:root[data-theme="dark"] .gg-pf-st{background:#33372a}
