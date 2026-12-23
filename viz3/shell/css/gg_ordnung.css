@@ -72,6 +72,8 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 .gg-art:focus-visible{outline:2.5px solid var(--ink);outline-offset:0}
 .gg-card.auf{border-color:var(--muted)}
 .gg-card small i{display:block;font-style:normal;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+/* (a card with kinds has a line more: the 4:3 pictures give eleven pixels, so that two rows stand in a window of 631 px; the photos of gardens and corners are flatter anyway) */
+.gg-card .gg-bild{max-height:88px;overflow:hidden}
 #ggeig .gg-aus{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px}
 #ggeig .gg-aus h5{margin:0}
 .gg-aus-n{display:inline-flex;align-items:center;gap:5px;min-height:20px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--gg-feld);color:var(--ink);font:500 11px/1 var(--f-body);cursor:pointer}
