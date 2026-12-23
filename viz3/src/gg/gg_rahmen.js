@@ -1340,6 +1340,18 @@ export const GG = (() => {
     'alt',
     'meta',
   ]);
+  // v26: a click into the garden takes the writing mark out of a field. The browser would do that by itself, but the tools that draw and grab keep it from it
+  // (preventDefault) – after looking for a card in the search, Strg+Z, Entf and Esc went to the search and not to the garden
+  window.addEventListener(
+    'pointerdown',
+    e => {
+      const a = document.activeElement,
+        t = e.target;
+      if (!G.on || !a || !['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) || !t || !t.closest) return;
+      if (t.tagName === 'CANVAS' || (t.closest('svg') && !t.closest('button, label, a, [role=button]'))) a.blur();
+    },
+    true
+  );
   window.addEventListener(
     'keydown',
     e => {
