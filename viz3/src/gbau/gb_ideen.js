@@ -1503,6 +1503,9 @@ export const GBIDEEN = (() => {
     }
     // natur-ideen: off the swinging ways – a tree so far that nobody ducks under its lowest boughs, a shrub with its whole width
     if (W.wegD && W.wegD[k] < (tree ? clamp(0.62 * R, 0.9, 2.3) : woody ? clamp(R, 0.7, 1.7) : 0.3)) return false;
+    // (v27-insel: a small fruit tree is grown after ten years: with all of its crown off the way)
+    if (tree && W.wegD && W.organ && W.organ.inseln && W.wegD[k] < Math.min(2.4, GPMODEL.sizeAt(p, 10).w / 2 - 0.3))
+      return false;
     for (const a of W.flaechen) {
       if (a.weg && a.form) continue;
       if (Math.hypot(a.cx - x, a.cy - y) > a.rad + R + 1) continue;
@@ -4154,6 +4157,7 @@ export const GBIDEEN = (() => {
     'bienenhuegel',
     'bachufer',
     // (v27-insel, gb_ideen_insel.js: right after the way, before all that fills – first the one that has only one place, then the largest)
+    'lichtungsbaeume',
     'insel-schatten',
     'insel-apfel',
     'insel-sonne',

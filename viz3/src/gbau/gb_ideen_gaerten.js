@@ -68,6 +68,7 @@ export const GBGAERTEN = [
     },
     stuecke: [
       ['waldlichtung', 1, 0],
+      ['lichtungsbaeume', 1, 0],
       ['tafelrund', 1, 0],
       ['bachufer', 1, 0],
       ['insel-schatten', 1, 0],
