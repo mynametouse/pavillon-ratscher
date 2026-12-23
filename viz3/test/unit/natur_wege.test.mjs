@@ -216,7 +216,8 @@ test('what grows at a way stands at its edges, is known to the plants’ builder
     if (belag !== 'platten' && belag !== 'tritt') {
       // (round its two ends green comes close, as everywhere where a way runs out)
       const L = GBFORM.kurve(S.p, false, 0.1).slice(6, -6);
-      for (const e of T[0].liste)
+      // (fallen leaves do not grow, they lie where the wind left them)
+      for (const e of T[0].liste.filter(e => !/^weg_laub/.test(e.art)))
         assert.ok(Math.min(...L.map(q => Math.hypot(q[0] - e.x, q[1] - e.y))) > 0.22, belag + ': nothing where feet go');
     }
     for (const tag of [20, 120, 175, 250]) {
@@ -306,5 +307,36 @@ test('a path mown through a meadow has uncut tufts at both sides, none where one
   const T = GBBAU.build('weg-frei', { belag: 'gras', f: S }).parts.filter(p => p.t === 'gruen'),
     L = GBFORM.kurve(S.p, false, 0.1).slice(6, -6);
   assert.ok(T.length === 1 && T[0].liste.length > 40 && T[0].liste.some(e => e.art === 'weg_gras_hoch'));
-  for (const e of T[0].liste) assert.ok(Math.min(...L.map(q => Math.hypot(q[0] - e.x, q[1] - e.y))) > 0.22);
+  // (leaves do not grow there, they lie where the wind left them)
+  for (const e of T[0].liste.filter(e => !/^weg_laub/.test(e.art)))
+    assert.ok(Math.min(...L.map(q => Math.hypot(q[0] - e.x, q[1] - e.y))) > 0.22);
+});
+
+test('where one walks on a mown path the sod is worn in patches, never a line', () => {
+  const p = [[-8, -1], [-3, 0.6], [2, -0.5], [8, 0.8]],
+    E = GBBAU.build('weg-frei', { belag: 'gras', f: { p, b: 1.2 } }).parts.filter(q => q.m === 'weg_erde'),
+    L = GBFORM.kurve(p, false, 0.1),
+    nah = (q, r) => E.some(e => e.pos.some((x, i) => i % 3 === 0 && Math.hypot(x - q[0], e.pos[i + 1] - q[1]) < r));
+  assert.ok(E.length >= 3, `${E.length} patches`);
+  // how much of the way's middle lies on one of them
+  const auf = L.filter(q => nah(q, 0.16)).length / L.length;
+  assert.ok(auf > 0.25 && auf < 0.85, `${(auf * 100).toFixed(0)} %`);
+  for (const e of E)
+    for (let i = 0; i < e.pos.length; i += 3)
+      assert.ok(Math.min(...L.map(q => Math.hypot(q[0] - e.pos[i], q[1] - e.pos[i + 1]))) < 0.55, 'near the middle');
+});
+
+test('leaves lie on the ways from October to April, in summer none; at New Year the same places go on', () => {
+  Object.assign(GBGRUEN.ARTEN, GBWEGGRUEN.ARTEN);
+  for (const belag of ['kies', 'mulch', 'platten', 'tritt', 'gras']) {
+    const Q = GBBAU.build('weg-frei', { belag, f: S }).parts.filter(p => p.t === 'gruen').flatMap(p => p.liste),
+      neu = Q.filter(e => e.art === 'weg_laub'),
+      alt = Q.filter(e => e.art === 'weg_laub_alt'),
+      da = tag => GBGRUEN.netz([...neu, ...alt], { tag, fein: 0.6 }).idx.length / 48; // (a place is 16 triangles)
+    assert.ok(neu.length > 6 && alt.length > 2, `${belag}: ${neu.length}, ${alt.length}`);
+    for (const e of alt) assert.ok(neu.some(q => q.x === e.x && q.y === e.y && q.k === e.k), belag + ': same places');
+    assert.deepEqual([da(150), da(200), da(255)], [0, 0, 0], belag + ' in summer');
+    assert.equal(da(330), neu.length, belag + ' in November');
+    assert.equal(da(30), alt.length, belag + ' in January');
+  }
 });
