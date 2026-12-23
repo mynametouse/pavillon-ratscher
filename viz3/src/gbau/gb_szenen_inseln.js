@@ -46,6 +46,7 @@ export const GBSZINSELN = (() => {
       kurz: 'Zwei Apfelbäume, darunter Beeren und Kräuter',
       gut: 'Zwei Sorten, die einander befruchten, Beeren im lichten Schatten, Beinwell zum Mulchen – und mittendrin eine Bank.',
       sucht: 'sued',
+      hell: 2,
       nah: 0.2,
       baue(K) {
         const H = hand(K, K.gr(0.88, 1, 1.12));
@@ -109,6 +110,7 @@ export const GBSZINSELN = (() => {
       kurz: 'Drei Haseln im Halbrund, eine Bank darin',
       gut: 'Haselnüsse im September, Bärlauch im April, Waldmeister im Mai – und im Sommer der kühlste Sitz im Garten.',
       sucht: 'sued',
+      hell: 2,
       nah: 0.1,
       baue(K) {
         const H = hand(K, K.gr(0.92, 1, 1.12)),
@@ -117,22 +119,24 @@ export const GBSZINSELN = (() => {
         // a half-moon that opens to the sun: the hazels stand in its back, their floor is a wood's
         H.beet(
           [
-            [3.1, 1.0],
-            [4.3, -0.5],
+            [3.35, 1.4],
+            [4.3, -0.4],
             [4.1, -2.6],
             [2.6, -4.1],
             [0.2, -4.7],
             [-2.3, -4.1],
             [-4.0, -2.5],
-            [-4.2, -0.6],
-            [-3.3, 0.9],
-            [-2.2, 0.4],
+            [-4.3, -0.5],
+            [-4.0, 1.0],
+            [-2.9, 1.8],
+            [-1.7, 1.5],
+            [-1.75, 0.35],
             [-1.9, -0.9],
             [-1.3, -1.75],
             [0.1, -2.15],
             [1.4, -1.7],
             [1.95, -0.7],
-            [2.2, 0.4],
+            [2.15, 0.85],
           ],
           'waldboden'
         );
@@ -154,13 +158,13 @@ export const GBSZINSELN = (() => {
           H.baum('hasel', p[0], p[1]);
         }
         // at the tips of the moon there is sun: berries
-        H.setz('johannisbeere-rot', 3.15, 0.1);
-        H.setz('himbeere-herbst', -3.05, 0.25);
-        if (K.g > 0) H.setz('himbeere-herbst', -2.45, 0.35);
+        H.setz('johannisbeere-rot', 3.2, 0.6);
+        H.setz('himbeere-herbst', -3.2, 0.95);
+        if (K.g > 0) H.setz('himbeere-herbst', -2.2, 1.15);
         if (K.g > 1) H.baum('kornelkirsche', 6.1, -2.3);
         if (K.g > 1) H.baum('hasel', -5.6, -3.4);
         H.um(['schluesselblume', 'lungenkraut', 'waldmeister'], K.gr(4, 6, 9), 0, 0, 2.4, 2.95, 110, 250);
-        if (K.g > 0) H.stell(['insektenhaus', 'vogeltraenke'], -1.95, 1.75, 30);
+        if (K.g > 0) H.stell(['insektenhaus', 'vogeltraenke'], -1.75, 2.75, 30);
         if (K.g > 0) H.bau(['laubhaufen'], 2.7, -4.9, 20, { w: 1.3, d: 1.1 });
         H.stell(LICHT, 1.75, 1.5, 0);
       },
@@ -171,6 +175,7 @@ export const GBSZINSELN = (() => {
       kurz: 'Ein langes Beet voller Beeren, ein Weg hindurch',
       gut: 'Von den Erdbeeren im Juni bis zu den Himbeeren im Oktober: hinten hoch, vorn niedrig, ein Weg zum Pflücken dazwischen.',
       sucht: 'sued',
+      hell: 2,
       nah: 0.8,
       baue(K) {
         const H = hand(K, K.gr(0.82, 1, 1.14)),
@@ -266,6 +271,7 @@ export const GBSZINSELN = (() => {
       kurz: 'Holunder, Maibeeren und Mädesüß am Wasser',
       gut: 'Was nasse Füße mag und trotzdem schmeckt: Holunderblüten, Maibeeren im Juni, Minze. Die Wurzeln halten das Ufer.',
       sucht: 'bach',
+      hell: 3,
       nah: 0,
       baue(K) {
         const H = hand(K, K.gr(0.86, 1, 1.14)),
@@ -309,13 +315,13 @@ export const GBSZINSELN = (() => {
         H.stell(['steinbank', 'stammbank', 'bank'], 0.02, 0.15, K.r(-7, 7), { kern: true });
         H.baum('holunder', -3.9 * f, 0.7 * f);
         // (half shade under the alders: no willow, it wants the sun; the brimstone lays its eggs on nothing but this one)
-        if (K.g > 0) H.baum('faulbaum', -6.0, 1.9);
+        if (K.g > 0) H.baum('faulbaum', -6.65 * f, 1.5 * f);
         if (K.g > 1) H.baum('schwarzerle', 6.6, 1.9);
         H.setz('maibeere', 3.6, 0.95);
         H.setz('maibeere', 2.55, -0.45);
         H.um(['beinwell-bocking-14'], K.gr(1, 2, 3), 4.6, 0.6, 0.3, 0.9, 20, 160);
         H.um(['minze'], K.gr(2, 3, 5), 1.9, 1.2, 0.2, 0.7);
-        H.um(['maedesuess'], K.gr(1, 2, 3), -2.6, 2.0, 0.2, 0.9, 60, 300);
+        H.um(['maedesuess'], K.gr(1, 2, 3), -1.6, 1.7, 0.15, 0.5, 20, 200);
         H.stell(['wasserschale', 'vogeltraenke'], 1.35, -1.5, 0);
         H.stell(KLOTZ, -1.25, -0.35, 0, { auf: [[KORB, 0, 0, K.r(-30, 30)]] });
         H.stell(LICHT, -1.75, -1.65, 0);
@@ -329,6 +335,7 @@ export const GBSZINSELN = (() => {
       kurz: 'Ein Beet wie ein Hufeisen, alles in Reichweite',
       gut: 'Rhabarber, Ewiger Kohl, Guter Heinrich und Topinambur kommen jedes Jahr wieder. Von innen reicht man überall hin.',
       sucht: 'sued',
+      hell: 2,
       nah: 1,
       baue(K) {
         const H = hand(K, K.gr(0.9, 1, 1.1)),
@@ -376,12 +383,20 @@ export const GBSZINSELN = (() => {
         );
         H.stell(['sz-klotz', 'klapphocker'], 0.55, -0.45, 0, { kern: true, auf: [[KORB, 0, 0, K.r(-30, 30)]] });
         H.stell(['giesskanne'], -0.6, -0.35, 70);
-        // the tall ones behind, on the north side: they shade the lawn, not the herbs
-        H.um(['sonnenblume', 'topinambur'], K.gr(4, 6, 8), 0, 0, 2.75, 3.0, 150, 238);
-        H.setz('liebstoeckel', -2.55, -1.55);
+        // the tall ones behind, on the north side: they shade the lawn, not the herbs; the sunflowers have the flank to themselves
+        H.um(['topinambur'], K.gr(3, 4, 5), 0, 0, 2.8, 3.0, 160, 214);
+        for (const [x, y] of [
+          [2.95, 1.05],
+          [3.1, 0.15],
+          [3.0, -0.75],
+          [2.65, 1.9],
+        ].slice(0, K.gr(2, 3, 4)))
+          H.setz('sonnenblume', x, y);
+        H.setz('liebstoeckel', -2.65, -1.35);
         H.setz('rhabarber', -2.6, 0.35);
         // (kale that stays for years, good King Henry, bunching onions: what a kitchen garden has without sowing)
-        H.um(['ewiger-kohl'], K.gr(1, 2, 2), 0, 0, 2.0, 2.2, 200, 228);
+        H.setz('ewiger-kohl', -1.45, -1.75);
+        if (K.g > 0) H.setz('ewiger-kohl', -0.1, -1.95);
         H.um(['guter-heinrich', 'winterheckenzwiebel'], K.gr(2, 3, 4), 0, 0, 1.75, 2.1, 288, 318);
         if (K.g > 0) H.setz('kapuzinerkresse', -2.15, 1.85);
         H.stell(['insektenhaus', 'vogeltraenke'], 2.45, -2.75, -20);
@@ -474,6 +489,7 @@ export const GBSZINSELN = (() => {
       kurz: 'Blüten von Februar bis Oktober, Totholz daneben',
       gut: 'Kornelkirsche und Weide, wenn sonst nichts blüht, im Oktober noch Astern: Wer Hummeln hat, hat Äpfel und Beeren.',
       sucht: 'morgen',
+      hell: 2,
       nah: 0,
       baue(K) {
         const H = hand(K, K.gr(0.86, 1, 1.14)),
@@ -521,7 +537,16 @@ export const GBSZINSELN = (() => {
         H.setz('maibeere', 1.35, -2.1);
         if (K.g > 1) H.baum('felsenbirne', 5.9, -2.4);
         if (K.g > 0) H.setz('johannisbeere-gold', -0.75, -0.75);
-        H.um(['narzisse', 'lungenkraut', 'akelei', 'schluesselblume'], K.gr(5, 8, 12), 0.3, -1.2, 0.5, 1.2, 90, 330);
+        H.um(['lungenkraut', 'schluesselblume'], K.gr(3, 5, 7), 0.3, -1.5, 0.5, 1.1, 90, 300);
+        for (const [id, x, y] of [
+          ['akelei', 0.35, -1.2],
+          ['narzisse', 0.75, -1.05],
+          ['narzisse', -0.6, 1.25],
+          ['akelei', 2.4, -1.05],
+          ['narzisse', 3.05, -0.35],
+          ['narzisse', 3.65, -0.45],
+        ].slice(0, K.gr(3, 5, 6)))
+          H.setz(id, x, y);
         H.um(['fetthenne', 'taubnessel'], K.gr(2, 3, 5), -0.9, 0.7, 0.2, 0.6);
         H.um(['rotklee', 'zaunwicke'], K.gr(2, 4, 6), -3.6, 0.1, 0.4, 1.4);
         H.stell(BANK, 1.75, -0.05, K.r(-7, 7), { kern: true });

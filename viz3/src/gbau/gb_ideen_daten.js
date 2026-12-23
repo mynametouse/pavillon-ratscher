@@ -182,6 +182,7 @@ export const GBIDAT = (() => {
     ruhebaum: { name: 'Rundbank am Obstbaum', typen: [] },
     // v27-insel
     waldlichtung: { name: 'Lichtung', typen: ['wiese'] },
+    lichtungsbaeume: { name: 'Obst um die Lichtung', typen: [] },
     'insel-apfel': { name: 'Apfel-Insel', typen: [] },
     'insel-nuss': { name: 'Nuss-Insel', typen: [] },
     'insel-beeren': { name: 'Beeren-Saum', typen: [] },

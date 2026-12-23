@@ -461,7 +461,8 @@ function flushTreeInst() {
       tint: 0xe8f0dc,
       cell: 24,
       parent: TREEG,
-      lod: { match: /twig/i, keep: 0.38, grow: 1.5, d: 30 },
+      lod: { match: /twig/i, keep: 0.38, grow: 1.5, d: 30, fern: { keep: 0.13, grow: 2.4, d: 120 } }, // (fern, holz: altlasten)
+      holz: { match: /^fir_tree_01_(bark|trunk_b)$/i, d: [60, 130], k: [80, 30] },
     });
   if (GLBT.smalltree.length)
     instanceVariants('smalltree', GLBT.smalltree, {
@@ -470,6 +471,7 @@ function flushTreeInst() {
       // natur-baeume: its few large leaves are not drawn (garden/laub_jahr.js grows a crown of sprays on its boughs: garden/baum_apfel.js)
       thin: { match: /leaves/i, keep: 0, grow: 1 },
       partD: [/branches/i, 45],
+      holz: { match: /^island_tree_02$/i, d: [60, 130], k: [40, 18] }, // altlasten: the trunk (6,000 triangles)
       parent: TREEG,
     });
 }

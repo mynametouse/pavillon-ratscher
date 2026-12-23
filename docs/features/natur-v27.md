@@ -71,6 +71,19 @@ Was rot war, und warum:
 - **Traktor und Carport, Weg im Unterstand:** siehe Läufe, beides älter als V27.
 - **Bäume, die andere Teile der Welt selbst zeichnen,** haben keine Nummer: der Wald an der Klinge, die Linden im Dorfkern, Stadtgrün. Ein Baum, der von weit draußen näher als 100 m rückt, bleibt eine gezeichnete Karte.
 
+## Online
+
+**Seit 23.12.2026, 19:41** (a95cc5d84): Prüfpaket 51401592713 und Prüfen 51401592802 grün. Im Feature-Lauf 51401600342 waren vier Themen in einzelnen Prüfungen rot; Falko hat um 19:33 trotzdem Ja gesagt („Ja dann bitte jetzt online nehmen“):
+
+| Rot | Woran es lag |
+|---|---|
+| `v27_menue` „nachbarn“ | Test am alten Platz des Gartens; berichtigt, grün in 51405020189 |
+| `v27_arten:setzen` „zweihundert Bäume“ | Test maß, während die 46 Netze noch entstanden (danach kostet ein Schritt dasselbe wie vorher); ein Shader-Programm kommt beim allerersten Baum dazu, das wird mit V27b beim Laden gewärmt |
+| `natur_nachbarn` „Zurück zum Grundstand“ | Programm, klein: Der Rasen vor einer zurückgestellten Scheune sah abgetreten aus, weil ihr alter Platz als kahle Stelle gemerkt blieb; behoben in 37dd93d64, kommt mit V27b |
+| `v25_haerte:nachbau=bestand` | Test: „Was ist neu?“ ging mitten im Test auf und nahm das erste Esc; Kollider von vier Modellen wurden als Kasten verglichen |
+
+Nachprüfung mit berichtigten Tests: Prüfpaket 51407722654, Prüfen 51407722507, Feature 51407730053 (bfdb841c7) – rot blieb nur der Rasen.
+
 # V27b: Waldgarten
 
 Falko, im selben Atemzug: „… dass du nochmal aus Waldgartenperspektive drüber schaust und aus Ökosystemperspektive, wie die Pflanzen untereinander interagieren, ein Ökosystem bilden können, sich nicht gegenseitig irgendwie
@@ -86,6 +99,7 @@ selbst erhalten können.“
 | **Fertiger Garten „Waldgarten“** für dieses Grundstück: Lichtung in der Sonne, Inseln ringsum, Bachrand, Waldboden unter alten Bäumen, wilde Ecke, Wein an der wärmsten Wand | Regal „Gärten“, erste Karte | `insel` |
 | **28 neue Pflanzen**, die satt machen oder anderen helfen (Ewiger Kohl, Topinambur, Guter Heinrich, Süßdolde …), zwei essbare Beetmischungen, Stämme mit Pilzen, Totholz | Regal „Pflanzen“, „Beet“, „Dinge“ | `wissen`, `insel`, `arten` (eigene Modelle) |
 | **Bäume, die schon dastehen, blühen und tragen** zur rechten Zeit; Blütenkalender, Ernte, Pflege und Berater kennen sie | überall | `arten` |
+| **Die Grenze ist zu finden:** eigene Gruppe „Grenze und Zäune“ mit zwei Karten, die Suche nach „Grenze“ führt hin (Falko: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden.“) | Regal „Heute“ | Lead |
 
 **Wer rechnet:** `gplan/gp_waldgarten*.js` (GPWALD, `netz`), rein und ohne Browser prüfbar: Paare, Licht heute und in zehn Jahren, Nährstoffe, acht Stockwerke, Lücken mit Vorschlag und Platz, Essen, Tiere, Arbeit. **Woher die Angaben kommen:**
 `viz3/extra/waldgarten/dist/gartenplaner/waldgarten.json` (`wissen`): 168 Arten, 170 Beziehungen, 35 Tiere, je mit Quelle oder dem Vermerk, dass es Gartenpraxis ist. Umstrittenes steht als umstritten da.
@@ -97,3 +111,18 @@ selbst erhalten können.“
 - **Sicherheit beim Essen:** Keine Narzissen, wo daneben geerntet wird; kein Maiglöckchen und kein Salomonssiegel neben Bärlauch; kein Stockschwämmchen (der tödliche Gift-Häubling sieht ihm gleich). Acht Warnungen stehen im Fenster, sobald ihre
   Pflanzen im Garten sind (Bärlauch, Farne, Doldenblütler, Bohnen, Pilze …).
 - **Nichts kostet vor dem ersten Öffnen Zeit:** Daten und Rechnung kommen erst mit dem Fenster.
+
+## Behoben auf dem Weg
+
+- **Der Rasen vor einer zurückgestellten Scheune blieb trocken.** `garden/boden_echt.js` zeichnet um jede Stelle, die `GRASS.bare` meldet, einen abgetretenen Ring; Ronalds Scheune blieb dort auch nach „Zurück zum Grundstand“ gemeldet. Jetzt ist der Eintrag
+  weg, sobald sie wieder steht, und solange sie versetzt ist, bleibt der Boden ringsum, wie er war (`gbau/gb_fernhaus.js`). Nachgemessen in node: vorher 665 von 2.912 Feldern der Bodenkarte anders, jetzt keines.
+- **Beim ersten gesetzten Baum kam ein Shader-Programm dazu** (einmal ein kurzer Ruck): Blüten und Früchte laufen jetzt im Programm der Blätter (`arten`).
+- **Der Faulbaum im Bach-Saum** stand 47 cm vor der Grenze, einer braucht nach Thüringer Nachbarrecht mindestens einen Meter.
+- **Ein Zeittest von `netz`** (80 Pflanzen in höchstens 90 ms) hing vom Rechner ab: Auf GitHub waren es 129 ms. Er misst jetzt eine feste Rechnung auf demselben Rechner mit und vergleicht damit; hier 53 ms bei erlaubten 107.
+
+## Prüfen von V27b
+
+- `node viz3/test/nachbau/waldgarten.mjs klick` (rund zweieinhalb Minuten, ohne Browser): Fenster auf, vier Seiten, eine Lücke füllen und zurück, alle acht Inseln setzen und zurück, den fertigen Waldgarten laden, dazu ein gesetzter alter Apfel; danach die Seite neu, alles noch da.
+- `node tools/pruef/wald.mjs` rechnet alle Gärten und Stile durch, eine Zeile je Garten; `node viz3/test/unit/fixtures/waldgarten_beispiel.mjs` rechnet das Beispiel der Einheitentests neu (nötig, wenn sich `waldgarten.json` ändert).
+- Auf GitHub: `v27_waldgarten`, `v27_insel:garten`, `v27_insel:inseln`, `v25_haerte:nachbau=waldgarten+bestand`.
+

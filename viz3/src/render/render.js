@@ -507,7 +507,7 @@ async function compileShown(say, vorBild) {
         L.push([o, m, o.geometry]);
       }
     });
-    PROGRAMME.rest(L, () => performance.now() - MOTION.lastMove > 400);
+    PROGRAMME.rest(L.concat(LADESHADER.DAZU), () => performance.now() - MOTION.lastMove > 400);
     PROGRAMME.S.offen0 = true; // (the first pictures go without what is not there yet)
     LOADLOG.note(
       'Shader: ' +
@@ -550,6 +550,15 @@ async function compileShown(say, vorBild) {
     // instead of one by one in the first picture
     LADESHADER.schatten(rt);
     LADESHADER.bild(bilder);
+    for (const mach of LADESHADER.DAZU) {
+      const n0 = progs().length;
+      try {
+        mach();
+      } catch (e) {
+        console.warn('compile', e);
+      }
+      await settle(progs().slice(n0), objs.length); // altlasten: what no thing of the scene has
+    }
     await settle(
       progs().filter(p => !p._pavReady), // laden: those asked for while the files came as well (LADESHADER.frueh)
       objs.length

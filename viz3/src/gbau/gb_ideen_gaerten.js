@@ -21,6 +21,7 @@ export const GBGAERTEN = [
   // v27-insel (Falko, 23.12.2026: „aus Waldgartenperspektive …“): the plot as a clearing with islands round it, each a small community of its own
   {
     id: 'waldgarten',
+    bild: true,
     beste: [32, 12, 18],
     zeig: ['waldlichtung', 'tafelrund'],
     sicht: 'vorn',
@@ -68,6 +69,7 @@ export const GBGAERTEN = [
     },
     stuecke: [
       ['waldlichtung', 1, 0],
+      ['lichtungsbaeume', 1, 0],
       ['tafelrund', 1, 0],
       ['bachufer', 1, 0],
       ['insel-schatten', 1, 0],

@@ -389,9 +389,10 @@ export function carportDinge(b, r) {
   G.kasten(-2.73, -2.35, -1.27, -0.9, -0.01, 0.035, 0x9d998f, { w: 0.004 });
   G.an({ x: -2.54, y: -1.08, z: 0.035 }, () => D.gasflasche(G));
   lcol(r, -2.7, -2.38, -1.24, -0.92, 0, 0.6, 'gas');
-  // ---- the bicycle leans with its top tube against the front post on the east side ----
-  G.an({ x: 2.962, y: 1.68, dreh: -90, kipp: 10 }, () => D.fahrrad(G));
-  lcol(r, 2.82, 3.12, 0.78, 2.56, 0, 1.0, 'fahrrad');
+  // ---- the bicycle leans with its top tube against the front post on the west side, by the drawbar (altlasten: it stood at the east post – right in the
+  // way of whoever drives in through the gate or out: between it and the hedge a tractor had half a metre less) ----
+  G.an({ x: -2.962, y: 1.68, dreh: 90, kipp: 10 }, () => D.fahrrad(G));
+  lcol(r, -3.12, -2.82, 0.78, 2.56, 0, 1.0, 'fahrrad');
   // ---- under the sheet: a pair of swallows built at a rafter in front of the door ----
   K.an({ x: 0.7275, y: 1.24, z: 3.225, dreh: -90 }, () => D.schwalbennest(K));
   // ---- where no mower gets: round the stack, along the drawbar, at the posts ----

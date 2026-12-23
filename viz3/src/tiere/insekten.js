@@ -29,6 +29,7 @@ import { sun, sunDir } from '../garden/env.js';
 import { GRASS } from '../garden/grass.js';
 import { MODE } from '../render/modes.js';
 import { warmUp } from '../render/render.js';
+import { LADESHADER } from '../boot/laden_shader.js'; // altlasten
 import { CSMU } from '../foto/schatten_glsl.js';
 import { P } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
@@ -1286,6 +1287,11 @@ export const INSEKTEN = (() => {
     S.baute = [+Q.ms.toFixed(1), +Q.max.toFixed(1)];
     return (S.bild = Q.B);
   }
+  // altlasten: without a graphics card nothing is made beside the page – there the two programs come with the page's others, not with the first bee
+  LADESHADER.dazu(() => {
+    if (!(window.GLINFO && window.GLINFO.soft) || !S.an || S.modus === 'aus') return;
+    for (let k = 0; k < 600 && !S.bild; k++) bild();
+  });
   function licht(B) {
     const U = B.U,
       Q = DN.LOOK,
