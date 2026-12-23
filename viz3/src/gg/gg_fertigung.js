@@ -22,6 +22,14 @@ export const GGFERTIGUNG = (() => {
     U = { an: false, el: null };
   const rahmen = () => (window.GG && window.GG.on ? window.GG : null);
   const meine = typ => (GBAU.state.items || []).find(q => q.typ === typ) || null;
+  // from the plan one goes into the picture first: its lines and names would lie over everything
+  function imBild(it, los) {
+    const R = rahmen();
+    if (P.mode !== 'top' || !R) return los();
+    R.ansicht('vogel', { x: it.x, y: it.y, r: 12 });
+    setTimeout(los, 1100);
+    return true;
+  }
   function fraese(o = {}) {
     let it = meine('fert-fraese');
     if (!it) {
@@ -39,7 +47,7 @@ export const GGFERTIGUNG = (() => {
     if (U.an) zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
-    return GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o));
+    return imBild(it, () => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o)));
   }
   // „Einrichten“, or away with it
   function einrichten() {
@@ -55,7 +63,10 @@ export const GGFERTIGUNG = (() => {
     zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
-    if (!GGFWEG.zeig(0)) zeige(true);
+    const s = GGFPLATZ.steht(),
+      it = s && GBAU.state.items.find(q => 'g:' + q.id === s.keys[0]);
+    if (!it) return void zeige(true);
+    imBild(it, () => GGFWEG.zeig(0) || zeige(true));
   }
   function mache() {
     if (U.el) return U.el;
