@@ -10,10 +10,11 @@ import * as THREE from 'three';
 import { clone as skelClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BASE, cam, QS, scene, V } from '../core/head.js';
-import { markDirty, plain } from '../core/assets.js';
+import { markDirty } from '../core/assets.js';
 import { canonBone, decodeClip } from '../core/rig.js';
 import { BLOBS } from '../npc/npc.js';
 import { boneTurn, CHL, fsAdd, prepModel } from '../npc/npc_real.js';
+import { GGGADING as DING } from './gg_gaeste_dinge.js';
 export const GGGAFIG = (() => {
   const S = { da: 0, geladen: 0, posen: 0, err: '' };
   const CH = window.CHARMAN || {},
@@ -22,7 +23,7 @@ export const GGGAFIG = (() => {
   const avail = () => !!PM.pclips_m && !QS.get('lowfig');
   const BASEN = new Map(), // file|colour → { gl, … }
     SETS = {}; // 'm' | 'f' → { name: { clip, speed } }
-  const CLIPS = ['idle', 'walk', 'jog', 'sit', 'talk', 'greet', 'kneelIdle', 'pour', 'nod'];
+  const CLIPS = ['idle', 'walk', 'jog', 'sit', 'talk', 'greet', 'kneelIdle', 'crawl'];
   const _v = new THREE.Vector3(),
     _s = new THREE.Vector3(),
     _q = new THREE.Quaternion(),
@@ -199,32 +200,250 @@ export const GGGAFIG = (() => {
     }
     return b;
   }
-  // ---- what they hold: a plate, a glass – one small geometry each, plain materials of the common kind
-  let DING = null;
-  const dinge = () =>
-    (DING = DING || {
-      teller: [new THREE.CylinderGeometry(0.105, 0.07, 0.016, 18), plain({ color: 0xf2efe6, roughness: 0.35 })],
-      kuchen: [new THREE.CylinderGeometry(0.045, 0.05, 0.045, 3), plain({ color: 0xc98a4b, roughness: 0.8 })],
-      glas: [new THREE.CylinderGeometry(0.031, 0.026, 0.11, 12), plain({ color: 0xd9b15a, roughness: 0.12 })],
-      wein: [new THREE.CylinderGeometry(0.03, 0.018, 0.075, 12), plain({ color: 0x6d1424, roughness: 0.15 })],
-    });
-  function halte(knochen, namen) {
-    const g = new THREE.Group();
-    let y = 0;
-    for (const n of namen) {
-      const [geo, m] = dinge()[n],
-        k = new THREE.Mesh(geo, m);
-      geo.computeBoundingBox();
-      k.position.y = y - geo.boundingBox.min.y;
-      y += geo.boundingBox.max.y - geo.boundingBox.min.y;
-      k.userData.noMerge = true;
-      k.receiveShadow = true;
-      g.add(k);
+  // ---------------------------------------------------------------- how they stand, sit, dance ----------------------------------------------------------------
+  // a pose is laid over the clip that runs: K = { t: seconds of the party, u: seconds in this pose, i, kind, sitzt, laeuft, boden, arm(e, forward, outward, bent, inward,
+  // forearm inward), dreh(bone, x, y, z), takt(bpm, phase) → −1 … 1 }; what it returns: { hoch: metres off the ground, ding: what is in the hands }
+  const beide = (K, ...w) => (K.arm('Left', ...w), K.arm('Right', ...w));
+  const schritte = (K, tempo, hub = 0.5) => {
+    for (const [e, p] of [
+      ['Left', 0],
+      ['Right', 0.5],
+    ]) {
+      const w = Math.max(0, Math.sin((K.t * tempo + p + K.i * 0.13) * 6.283));
+      K.dreh(e + 'UpLeg', -w * hub);
+      K.dreh(e + 'Leg', w * hub * 1.5);
     }
-    g.visible = false;
-    knochen.add(g);
-    return g;
-  }
+  };
+  const klatsch = (K, tempo, weite) => {
+    const w = Math.abs(Math.sin((K.t * tempo + K.i * 0.17) * 3.1416));
+    beide(K, 0.62, 0.04, 1.25, 0.28, 0.42 - w * weite);
+  };
+  const POSE = {
+    glas: K => (K.arm('Right', 0.42, 0.05, 1.2), { glas: true }),
+    prost: K => {
+      const w = Math.min(1, K.u * 1.6);
+      K.arm('Right', 0.42 + w * 1.12, 0.03, 1.2 - w * 0.85, w * 0.12);
+      return { glas: true };
+    },
+    trinkt: K => {
+      const w = Math.min(1, Math.sin(Math.min(1, K.u / 2.6) * 3.1416) * 1.7);
+      K.arm('Right', 0.42 + w * 0.42, 0.06, 1.2 + w * 0.85, 0.1, w * 0.35);
+      K.dreh('Head', -w * 0.24);
+      return { glas: true };
+    },
+    lacht(K) {
+      const w = Math.sin(K.t * 14) * 0.03;
+      K.dreh('Spine1', -0.1 + w);
+      K.dreh('Head', -0.16 - w);
+      return { glas: K.glas };
+    },
+    singt(K) {
+      const w = Math.sin(K.t * 3.1);
+      K.dreh('Spine', 0, 0, w * 0.055);
+      K.dreh('Head', -0.08, 0, -w * 0.06);
+      if (!K.sitzt || K.i % 2) klatsch(K, 1.55, 0.4);
+    },
+    klatscht: K => klatsch(K, 3.1, 0.42),
+    klatschtSanft: K => (K.t + K.i * 1.7) % 6 < 2 && klatsch(K, 2.4, 0.32),
+    ruft(K) {
+      beide(K, 1.02, 0.1, 2.05, 0.18, 0.25);
+      K.dreh('Spine1', 0.12);
+    },
+    hoert: K => K.dreh('Head', 0.03, 0, Math.sin(K.t * 0.5 + K.i) * 0.05),
+    freut(K) {
+      beide(K, 0.72, 0, 1.75, 0.22, 0.4);
+      K.dreh('Spine1', 0, 0, Math.sin(K.t * 3.1) * 0.03);
+    },
+    puste(K) {
+      const w = Math.min(1, K.u * 2.2);
+      K.dreh('Spine', w * 0.32);
+      K.dreh('Spine1', w * 0.22);
+      K.dreh('Head', -w * 0.12);
+      beide(K, 0.3, 0.05, 0.6);
+    },
+    jubelt(K) {
+      const w = Math.min(1, K.u * 3),
+        s = Math.sin(K.t * 8 + K.i);
+      K.arm('Left', w * (2.55 + s * 0.12), 0.3, 0.3);
+      K.arm('Right', w * (2.55 - s * 0.12), 0.3, 0.3);
+      return { hoch: K.sitzt ? 0 : Math.max(0, Math.sin(K.t * 8 + K.i * 0.7)) * (K.kind ? 0.13 : 0.05) };
+    },
+    huepft(K) {
+      const s = Math.max(0, Math.sin(K.t * 9 + K.i));
+      K.arm('Left', 1.9 + s, 0.45, 0.35);
+      K.arm('Right', 1.9 + s, 0.45, 0.35);
+      for (const e of ['Left', 'Right']) {
+        K.dreh(e + 'UpLeg', -(1 - s) * 0.35);
+        K.dreh(e + 'Leg', (1 - s) * 0.7);
+      }
+      return { hoch: s * 0.15 - (1 - s) * 0.03 };
+    },
+    foto(K) {
+      // an arm round the neighbour
+      K.arm(K.i % 2 ? 'Left' : 'Right', 0.1, 0.75, 0.55);
+      K.dreh('Head', -0.03, 0, (K.i % 3) * 0.05 - 0.05);
+    },
+    hockt: K => (beide(K, 0.55, 0.05, 0.9, 0.15), null),
+    knipst: K => (beide(K, 1.12, 0.12, 1.12, 0.3), { ding: 'telefon', x: 0, z: 0.87, v: -0.36 }),
+    traegt: K => (beide(K, 0.42, 0.02, 1.18, 0.05), null),
+    tanz(K) {
+      const s = Math.sin(K.t * 6.2 + K.i),
+        c = Math.cos(K.t * 6.2 + K.i);
+      schritte(K, 0.98, 0.42);
+      K.arm('Left', 0.75 + s * 0.6, 0.25, 1.25);
+      K.arm('Right', 0.75 - s * 0.6, 0.25, 1.25);
+      K.dreh('Hips', 0, s * 0.16, c * 0.05);
+      K.dreh('Spine1', 0, -s * 0.2, -c * 0.06);
+      K.dreh('Head', Math.sin(K.t * 12.4) * 0.05);
+      return { hoch: Math.abs(c) * 0.025 };
+    },
+    paar(K) {
+      const s = Math.sin(K.t * 3.1 + (K.i % 2) * 3.14);
+      schritte(K, 0.98, 0.3);
+      K.arm('Left', 1.05, 0.12, 0.55, 0.05);
+      K.arm('Right', 0.95, 0.12, 0.62, 0.05);
+      K.dreh('Hips', 0, 0, s * 0.05);
+      K.dreh('Spine1', 0, s * 0.08, -s * 0.05);
+      return { hoch: Math.abs(s) * 0.015 };
+    },
+    kette(K) {
+      beide(K, 1.32, 0.02, 0.18, 0.06);
+      K.dreh('Spine1', 0, 0, Math.sin(K.t * 5.6) * 0.07);
+      K.dreh('Head', -0.05, 0, Math.sin(K.t * 5.6) * 0.08);
+      if (!K.laeuft) schritte(K, 0.9, 0.3);
+    },
+    fuehrt(K) {
+      const s = Math.sin(K.t * 5.6);
+      K.arm('Right', 2.3 + s * 0.3, 0.2, 0.5);
+      K.arm('Left', 0.6 - s * 0.3, 0.2, 0.9);
+      K.dreh('Spine1', 0, 0, s * 0.08);
+      if (!K.laeuft) schritte(K, 0.9, 0.3);
+    },
+    // the arm goes back, comes through under the hip, the stick leaves the hand after a second
+    wirft(K) {
+      const u = K.u,
+        v = u < 0.75 ? -0.95 * Math.min(1, u / 0.5) : u < 1.02 ? -0.95 + ((u - 0.75) / 0.27) * 2.1 : Math.max(0, 1.15 - (u - 1.02) * 0.9); // prettier-ignore
+      K.arm('Right', v, 0.06, 0.12);
+      K.arm('Left', 0.25 - v * 0.3, 0.12, 0.3);
+      K.dreh('Spine', 0.16 + v * 0.05);
+      K.dreh('RightUpLeg', 0.22);
+      K.dreh('LeftUpLeg', -0.28);
+      K.dreh('LeftLeg', 0.3);
+      return { ding: u < 1 ? 'wurfholz' : null, hand: true, ab: -0.05 };
+    },
+    sucht(K) {
+      const w = 0.5 + 0.5 * Math.sin(K.t * 0.9 + K.i * 2);
+      K.dreh('Spine', 0.38 + w * 0.2);
+      K.dreh('Spine1', 0.18, Math.sin(K.t * 1.3 + K.i) * 0.25);
+      K.arm('Left', 0.75, 0.1, 0.45 + w * 0.3);
+      K.arm('Right', 0.85, 0.1, 0.35);
+      K.dreh('Head', -0.1, Math.sin(K.t * 1.6 + K.i) * 0.4);
+    },
+    gitarre(K) {
+      const s = Math.sin(K.t * 13.8) * 0.16;
+      K.arm('Left', 0.62, 0.5, 1.3, 0.1, 0.05);
+      K.arm('Right', 0.3, 0.42, 1.25 + s * 0.4, 0.15, 0.62 + s);
+      K.dreh('Head', 0.1, 0.12, Math.sin(K.t * 1.7) * 0.05);
+      K.dreh('Spine1', 0.05, 0, Math.sin(K.t * 1.7) * 0.03);
+      return { ding: 'gitarre', x: 0.02, z: 0.2, v: -0.21, rz: Math.PI + 0.28 };
+    },
+    warm(K) {
+      const s = Math.sin(K.t * 3.4 + K.i);
+      if ((K.t + K.i * 3) % 13 < 4)
+        beide(K, 0.72, 0, 1.45, 0.26, 0.42 + s * 0.06); // rubs them
+      else beide(K, 0.85, 0.02, 0.62 + s * 0.03, 0.08);
+      K.dreh('Spine', 0.07);
+    },
+    stock(K) {
+      K.arm('Right', 0.55, 0.06, 0.95, 0.12);
+      K.arm('Left', 0.62, 0.02, 0.85, 0.3);
+      return { ding: 'stockbrot', x: 0.1, z: 0.16, v: -0.34, ry: Math.sin(K.t * 0.8 + K.i) * 0.09, rx: 0.02 * Math.sin(K.t * 1.3) }; // prettier-ignore
+    },
+    kniet(K) {
+      const s = Math.sin(K.t * 4 + K.i);
+      K.dreh('Spine', 0.28);
+      K.arm('Left', 0.85 + s * 0.2, 0.05, 0.5);
+      K.arm('Right', 0.85 - s * 0.25, 0.05, 0.6);
+      K.dreh('Head', 0.12);
+    },
+    zieht(K) {
+      const s = Math.sin(K.t * 2.6 + K.i);
+      beide(K, 1 + s * 0.18, 0.05, 0.55 - s * 0.35);
+      K.dreh('Spine', -0.08 - s * 0.1);
+    },
+    hampelt(K) {
+      const s = Math.sin(K.t * 9 + K.i);
+      beide(K, 0.38, -0.05, 0.62, 0.35, 0.3);
+      K.dreh('Spine', 0.14);
+      K.dreh('LeftUpLeg', -0.16 - s * 0.14, 0, -0.1);
+      K.dreh('LeftLeg', 0.35 + s * 0.2);
+      K.dreh('RightUpLeg', -0.16 + s * 0.14, 0, 0.1);
+      K.dreh('RightLeg', 0.35 - s * 0.2);
+      return { hoch: Math.max(0, s) * 0.03 - 0.03 };
+    },
+    wedelt(K) {
+      K.arm('Right', 1.5, 0.15, 1.15 + Math.sin(K.t * 17) * 0.35, 0.1, Math.cos(K.t * 13) * 0.3);
+      K.arm('Left', 0.9, 0.1, 1.3 + Math.sin(K.t * 14) * 0.3);
+      K.dreh('Head', 0, Math.sin(K.t * 7) * 0.4);
+    },
+    doest(K) {
+      const s = Math.sin(K.t * 1.5) * 0.03;
+      K.dreh('Spine1', 0.1 + s);
+      K.dreh('Neck', 0.22);
+      K.dreh('Head', 0.3 + s, 0, 0.16);
+      beide(K, 0.2, -0.02, 0.62, 0.3, 0.35);
+    },
+    rad(K) {
+      beide(K, 0.98, 0.12, 0.28, 0.04);
+      K.dreh('Spine', 0.2);
+      K.dreh('Head', -0.18);
+      for (const [e, p] of [
+        ['Left', 0],
+        ['Right', 3.1416],
+      ]) {
+        const w = K.weg * 2.1 + p;
+        K.dreh(e + 'UpLeg', 0.75 - Math.sin(w) * 0.36);
+        K.dreh(e + 'Leg', -0.35 + Math.cos(w) * 0.35);
+      }
+    },
+    popcorn(K) {
+      const u = (K.t + K.i * 1.3) % 4.2,
+        w = Math.max(0, Math.sin(Math.min(1, u / 1.6) * 3.1416));
+      K.arm('Left', 0.35, 0.02, 1.05, 0.25);
+      K.arm('Right', 0.4 + w * 0.5, 0.05, 1 + w * 1.05, 0.2, 0.1 + w * 0.3);
+      K.dreh('Head', -0.1);
+      return { ding: 'teller-popcorn', x: 0, z: 0.1, v: -0.27 };
+    },
+    schautFilm: K => (K.dreh('Head', -0.1, 0, (K.i % 3) * 0.05 - 0.05), beide(K, 0.12, 0.1, 0.45, 0.2)),
+    streckt(K) {
+      const w = Math.sin(Math.min(1, K.u / 2.8) * 3.1416);
+      K.arm('Left', w * 2.7, 0.32, 0.4);
+      K.arm('Right', w * 2.7, 0.32, 0.25);
+      K.dreh('Spine1', -w * 0.18);
+      K.dreh('Head', -w * 0.25);
+    },
+    nass(K) {
+      K.arm('Right', 2.15, 0.1, 1.5, 0.2);
+      K.dreh('Spine', 0.12);
+      K.dreh('Head', 0.12);
+    },
+    zeigt(K) {
+      const w = Math.max(0, Math.sin((K.t * 0.32 + K.i) * 3.1416));
+      K.arm('Right', w * 1.35, 0.1, 0.12 + (1 - w) * 0.3);
+    },
+    kriecht: K => ({ ding: 'loeffel', hand: true, ab: 0.02, binde: true, K }),
+    grillt(K) {
+      const u = (K.t + K.i) % 9;
+      if (u < 4.5) {
+        const s = Math.sin(K.t * 3.3);
+        K.arm('Right', 0.82 + s * 0.08, 0.02, 0.55 + s * 0.12, 0.08);
+        K.dreh('Spine', 0.1);
+        K.dreh('Head', 0.16);
+      } else K.arm('Right', 0.25, 0.05, 1.3);
+      K.arm('Left', 0.12, 0.25, 0.9, 0.3);
+      return { ding: 'zange', hand: true, ab: 0 };
+    },
+  };
   function person(vorlage, set, q) {
     const model = skelClone(vorlage),
       g = new THREE.Group(), // (its turn first, then the leaning on the swing)
@@ -273,6 +492,9 @@ export const GGGAFIG = (() => {
       hf = -_v.z;
     nur('idle');
     mixer.update(0);
+    model.updateMatrixWorld(true);
+    B.Hips.getWorldPosition(_v);
+    const hs = _v.y; // … and standing
     model.traverse(o => {
       if (o.isSkinnedMesh) o.frustumCulled = true;
     });
@@ -280,16 +502,63 @@ export const GGGAFIG = (() => {
       geh = (set.walk && set.walk.speed ? set.walk.speed : 1.25) * s,
       renn = (set.jog && set.jog.speed ? set.jog.speed : 2.6) * s;
     let acc = 0,
-      n = q.i,
       bild = 0,
       kopf = 0,
       essen = 0,
       winkt = 0,
+      hoch = 0,
+      weg = 0, // metres on the bicycle (the pedals)
       lx = 0,
       lz = 0,
       hz = 0;
-    const T = B.LeftHand ? halte(B.LeftHand, ['teller', 'kuchen']) : null,
-      GL = {};
+    // ---- what he has in his hands: made when it is wanted, one of a kind
+    const HAT = {};
+    const hat = (platz, name) => {
+      let e = HAT[platz];
+      if (!name) {
+        if (e && e.o.visible) e.o.visible = false;
+        return null;
+      }
+      if (!e || e.name !== name) {
+        if (e) e.o.removeFromParent();
+        const o = DING.neu(name, q.i + (q.kind ? 3 : 0));
+        if (!o) return null;
+        e = HAT[platz] = { name, o };
+        g.add(o);
+      }
+      e.o.visible = true;
+      return e.o;
+    };
+    // … held upright by a hand: at the palm, in the person's own directions
+    const anHand = (o, knochen, vor, ab, seit = 0) => {
+      if (!o || !knochen) return;
+      knochen.getWorldPosition(_v);
+      g.worldToLocal(_v);
+      o.position.set(_v.x + seit, _v.y + ab, _v.z - vor);
+      o.rotation.set(0, 0, 0);
+    };
+    const K = {
+      i: q.i,
+      kind: q.kind,
+      t: 0,
+      u: 0,
+      weg: 0,
+      dreh(b, x, y = 0, z = 0) {
+        if (x) boneTurn(sv, _q, B[b], 1, 0, 0, x);
+        if (y) boneTurn(sv, _q, B[b], 0, 1, 0, y);
+        if (z) boneTurn(sv, _q, B[b], 0, 0, 1, z);
+      },
+      arm(e, vor, seit = 0, beuge = 0, ein = 0, ein2 = 0) {
+        const l = e === 'Left' ? 1 : -1,
+          o = B[e + 'Arm'],
+          u = B[e + 'ForeArm'];
+        if (seit) boneTurn(sv, _q, o, 0, 0, 1, l * seit);
+        if (vor) boneTurn(sv, _q, o, 1, 0, 0, -vor);
+        if (ein) boneTurn(sv, _q, o, 0, 1, 0, -l * ein);
+        if (beuge) boneTurn(sv, _q, u, 1, 0, 0, -beuge);
+        if (ein2) boneTurn(sv, _q, u, 0, 1, 0, -l * ein2);
+      },
+    };
     const fig = {
       g,
       q,
@@ -299,30 +568,38 @@ export const GGGAFIG = (() => {
       fsOn: false,
       walker: {},
       naehe: 1e9,
-      // a: the guest as gbau/gb_gaeste_rein.js has him; z: the ground under him; getraenk: 'glas' | 'wein' | ''
-      zeige(a, z, dt, F, getraenk) {
-        const da = a.zust !== 'draussen' && a.zust !== 'weg';
+      // a: the guest as gbau/gb_gaeste_rein.js has him; z: the ground under him
+      zeige(a, z, dt, F) {
+        const da = !a.drin && a.zust !== 'draussen' && a.zust !== 'weg';
         if (g.visible !== da) g.visible = da;
         if (!da) return;
         const sitzt = a.sitz > 0 ? a.sitz : 0,
+          st = sitzt && a.tun ? a.tun.s : null,
+          tief = !!st && st.art === 'boden',
+          faehrt = a.zust === 'faehrt',
+          boden = a.zust === 'boden' || (tief && sitzt > 0.5),
           r = (a.az * Math.PI) / 180;
         hz += (z - hz) * Math.min(1, dt * 9 + (Math.abs(z - hz) > 0.6 ? 1 : 0));
         let h = hz;
         lx = a.x;
         lz = a.y;
-        if (sitzt) {
-          const st = a.tun && a.tun.s,
-            top = st ? st.z + st.h : hz + 0.45,
+        if (sitzt && !boden) {
+          const top = st ? (st.z === undefined ? hz : st.z) + st.h : hz + 0.45,
             e = sitzt * (hy > 0 ? 1 : 0);
           h = hz + (top + 0.075 * (q.kind ? 0.75 : 1) - hy - hz) * e;
           lx -= Math.sin(r) * (hf + 0.03) * e;
           lz -= Math.cos(r) * (hf + 0.03) * e;
         }
-        // (on the grass: the legs lie, the hips are down)
-        const boden = a.zust === 'boden';
+        // (on the grass, on a blanket: the legs lie, the hips are down)
         if (boden) h = hz + 0.13 - hy;
-        fig.mode = sitzt > 0.5 || boden ? 'sit' : 'stand';
-        g.position.copy(V(lx, lz, h));
+        if (faehrt) {
+          h = hz + (q.kind ? 0.72 : 0.99) - hy;
+          lx -= Math.sin(r) * (hf + 0.2);
+          lz -= Math.cos(r) * (hf + 0.2);
+          weg += a.v * dt;
+        }
+        fig.mode = sitzt > 0.5 || boden || faehrt ? 'sit' : 'stand';
+        g.position.copy(V(lx, lz, h + hoch));
         g.rotation.y = -r;
         // on the swing: along the arc about the beam, leaning with the ropes
         const sw = a.zust === 'schaukelt' && a.tun.s.L ? a.tun.s : null;
@@ -339,20 +616,23 @@ export const GGGAFIG = (() => {
         acc += dt;
         bild++;
         const jede = d < 9 ? 1 : d < 22 ? 2 : d < 55 ? 4 : 0;
-        if (!jede || (bild + n) % jede) return;
+        if (!jede || (bild + q.i) % jede) return;
         S.posen++;
         const t = Math.min(acc, 0.25);
         acc = 0;
         // ---- which clip
-        const laeuft = a.v > 0.08;
+        const laeuft = a.v > 0.08 && !faehrt,
+          p = a.zust === 'grillt' ? 'grillt' : faehrt ? 'rad' : a.pose;
         let want = 'idle';
-        if (laeuft) want = a.v > 1.9 * (q.kind ? 0.8 : 1) ? 'jog' : 'walk';
-        else if (sitzt > 0.35 || boden) want = 'sit';
-        else if (a.zust === 'gruesst') want = 'greet';
-        else if (a.zust === 'grillt') want = F.s % 9 < 4 ? 'pour' : 'idle';
-        else if (a.redet) want = 'talk';
-        if (a.zust === 'gruesst' && !winkt) A.greet.time = 0;
-        winkt = a.zust === 'gruesst' ? 1 : 0;
+        if (p === 'kriecht') want = 'crawl';
+        else if (laeuft) want = a.v > 1.9 * (q.kind ? 0.8 : 1) ? 'jog' : 'walk';
+        else if (sitzt > 0.35 || boden || faehrt) want = 'sit';
+        else if (p === 'kniet' || p === 'hockt') want = 'kneelIdle';
+        else if (a.zust === 'gruesst' || a.zust === 'winkt') want = 'greet';
+        else if (p === 'redet' || (a.redet && !p)) want = 'talk';
+        const gr = a.zust === 'gruesst' || a.zust === 'winkt';
+        if (gr && !winkt && A.greet) A.greet.time = 0;
+        winkt = gr ? 1 : 0;
         if (!A[want]) want = 'idle';
         const k = Math.min(1, t * 5);
         let sum = 0;
@@ -371,11 +651,17 @@ export const GGGAFIG = (() => {
         }
         A.walk.timeScale = THREE.MathUtils.clamp(a.v / geh, 0.5, 1.7);
         if (A.jog) A.jog.timeScale = THREE.MathUtils.clamp(a.v / renn, 0.6, 1.5);
+        if (A.crawl) A.crawl.timeScale = a.kriechV ? 1.3 : 0.12;
         A.idle.timeScale = q.alter > 60 ? 0.75 : 0.9;
         for (const [b, o] of sv) b.quaternion.copy(o);
         sv.clear();
         mixer.update(t);
-        if (d > 22) return;
+        const haelt = a.traegt && !faehrt && !sitzt && p !== 'kniet';
+        if (d > 40 || (d > 22 && !p && !haelt)) {
+          for (const e in HAT) HAT[e].o.visible = false;
+          hoch *= 0.5;
+          return;
+        }
         model.updateMatrixWorld(true);
         model.getWorldQuaternion(_q).invert();
         if (boden)
@@ -383,60 +669,78 @@ export const GGGAFIG = (() => {
             boneTurn(sv, _q, B[e + 'UpLeg'], 1, 0, 0, 0.02);
             boneTurn(sv, _q, B[e + 'Leg'], 1, 0, 0, e === 'Left' ? -1.25 : -0.95);
           }
+        // ---- the pose over it
+        K.t = F.s;
+        K.u = F.s - a.pt;
+        K.sitzt = sitzt > 0.5 || boden;
+        K.laeuft = laeuft;
+        K.weg = weg;
+        K.glas = !!a.glas;
+        const E =
+          (p && (!laeuft || p === 'kette' || p === 'fuehrt' || p === 'traegt') && POSE[p] && POSE[p](K)) || null;
+        hoch += (((E && E.hoch) || 0) - hoch) * Math.min(1, t * 22);
+        const hh = K.sitzt ? hy : hs;
+        // ---- carried in front of him with both hands; a tent, a blanket under the arm looks the same from far
+        const trag = haelt ? hat('traegt', a.traegt) : hat('traegt', null);
+        if (trag) {
+          if (p !== 'traegt') POSE.traegt(K);
+          model.updateMatrixWorld(true);
+          B.LeftHand.getWorldPosition(_v);
+          B.RightHand.getWorldPosition(_s);
+          _v.add(_s).multiplyScalar(0.5);
+          g.worldToLocal(_v);
+          trag.position.set(0, _v.y + 0.035, _v.z - 0.09);
+        }
         // ---- the plate in the left hand, the glass in the right; now and then the hand goes to the mouth
-        const isst = a.teller && !laeuft && a.zust !== 'setzt' && a.zust !== 'auf',
-          trinkt = !isst && getraenk && (a.zust === 'sitzt' || (a.zust === 'steht' && a.tun && a.tun.Q)) && a.satt;
-        if (T) T.visible = !!a.teller;
-        if (getraenk && B.RightHand && !GL[getraenk] && trinkt) GL[getraenk] = halte(B.RightHand, [getraenk]);
-        for (const e in GL) GL[e].visible = !!trinkt && e === getraenk;
+        const ruhig = !laeuft && a.zust !== 'setzt' && a.zust !== 'auf',
+          isst = !!a.teller && ruhig && !p,
+          mitGlas = !!a.glas && !a.traegt && ((E && E.glas) || (!p && !a.teller && ruhig && (a.zust === 'sitzt' || (a.zust === 'steht' && a.tun && (a.tun.Q || a.tun.art === 'waermen'))))); // prettier-ignore
+        const T = hat('teller', a.teller && !p && !trag ? 'teller-' + a.teller : null),
+          GL = hat('glas', mitGlas ? 'glas-' + a.glas : null);
         const takt = (F.s + q.i * 2.3) % (isst ? 3.6 : 11),
-          zum = isst || trinkt ? Math.max(0, Math.sin(Math.min(1, takt / 1.8) * Math.PI)) : 0;
+          zum = isst || (mitGlas && !p) ? Math.max(0, Math.sin(Math.min(1, takt / 1.8) * Math.PI)) : 0;
         essen += (zum - essen) * Math.min(1, t * 7);
-        if (a.teller || trinkt) {
-          const st = sitzt > 0.5 || boden ? 0.15 : 0;
-          if (a.teller) {
-            boneTurn(sv, _q, B.LeftArm, 1, 0, 0, -0.42 + st);
-            boneTurn(sv, _q, B.LeftForeArm, 1, 0, 0, -1.05 + st * 2);
+        if (T || (GL && !p)) {
+          const sz = K.sitzt ? 0.15 : 0;
+          if (T) {
+            boneTurn(sv, _q, B.LeftArm, 1, 0, 0, -0.42 + sz);
+            boneTurn(sv, _q, B.LeftForeArm, 1, 0, 0, -1.05 + sz * 2);
           }
-          boneTurn(sv, _q, B.RightArm, 1, 0, 0, -0.3 - essen * 0.62 + st);
-          boneTurn(sv, _q, B.RightForeArm, 1, 0, 0, -0.95 - essen * 0.95 + st * 2);
+          boneTurn(sv, _q, B.RightArm, 1, 0, 0, -0.3 - essen * 0.62 + sz);
+          boneTurn(sv, _q, B.RightForeArm, 1, 0, 0, -0.95 - essen * 0.95 + sz * 2);
           boneTurn(sv, _q, B.RightForeArm, 0, 1, 0, essen * 0.4);
         }
-        // the things stay upright whatever the hand does
-        for (const [h0, o, dy, dx] of [
-          [B.LeftHand, T, 0.02, 0.05],
-          ...Object.values(GL).map(o => [B.RightHand, o, -0.05, 0.02]),
-        ]) {
-          if (!o || !o.visible) continue;
-          h0.updateMatrixWorld(true);
-          h0.getWorldScale(_s);
-          h0.getWorldQuaternion(_q).invert();
-          o.quaternion.copy(_q);
-          o.scale.setScalar(1 / Math.max(1e-4, _s.x));
-          // in front of the palm, in the world's directions
-          _v.set(-Math.sin(r + Math.PI) * 0.07, dy, Math.cos(r + Math.PI) * 0.07 + dx * 0);
-          _v.applyQuaternion(_q).multiplyScalar(1 / Math.max(1e-4, _s.x));
-          o.position.copy(_v);
-          o.updateMatrixWorld(true);
+        // ---- what belongs to the pose: a guitar, a stick, the tongs
+        const w = hat('zeug', E && E.ding);
+        if (T || GL || w || (E && E.binde)) model.updateMatrixWorld(true);
+        if (T) anHand(T, B.LeftHand, 0.07, 0.015);
+        if (GL) anHand(GL, B.RightHand, 0.06, -0.055);
+        if (w) {
+          if (E.hand) anHand(w, B.RightHand, 0.05, E.ab || 0);
+          else {
+            w.position.set(E.x || 0, E.z < 0.8 || K.sitzt ? hh + (E.z > 0.8 ? 0.62 : E.z) : q.h * E.z, E.v || 0);
+            w.rotation.set(E.rx || 0, E.ry || 0, E.rz || 0);
+          }
         }
         model.getWorldQuaternion(_q).invert();
         // ---- the head: to whoever speaks, a slow look round while walking
         let zu = 0;
         if (a.schau) {
-          const w = Math.atan2(a.schau[0] - a.x, a.schau[1] - a.y) - r;
-          zu = THREE.MathUtils.clamp(Math.atan2(Math.sin(w), Math.cos(w)), -0.95, 0.95);
-        } else if (laeuft) zu = Math.sin(F.s * 0.35 + q.i * 1.7) * 0.4;
+          const w2 = Math.atan2(a.schau[0] - a.x, a.schau[1] - a.y) - r;
+          zu = THREE.MathUtils.clamp(Math.atan2(Math.sin(w2), Math.cos(w2)), -0.95, 0.95);
+        } else if (p && p !== 'hoert') zu = 0;
+        else if (laeuft) zu = Math.sin(F.s * 0.35 + q.i * 1.7) * 0.4;
         else if (d < 4 && a.zust !== 'grillt') {
           // somebody close by is looked at
-          const w = Math.atan2(cam.position.x - a.x, -cam.position.z - a.y) - r;
-          const u = Math.atan2(Math.sin(w), Math.cos(w));
+          const w2 = Math.atan2(cam.position.x - a.x, -cam.position.z - a.y) - r;
+          const u = Math.atan2(Math.sin(w2), Math.cos(w2));
           zu = Math.abs(u) < 1.5 ? THREE.MathUtils.clamp(u, -0.9, 0.9) : 0;
         }
         kopf += (zu - kopf) * Math.min(1, t * 2.6);
         // (compass degrees run clockwise, the model's turn the other way)
         boneTurn(sv, _q, B.Neck, 0, 1, 0, -kopf * 0.4);
         boneTurn(sv, _q, B.Head, 0, 1, 0, -kopf * 0.6);
-        if (essen > 0.3) boneTurn(sv, _q, B.Head, 1, 0, 0, essen * 0.12);
+        if (essen > 0.3 && !p) boneTurn(sv, _q, B.Head, 1, 0, 0, essen * 0.12);
       },
     };
     g.visible = false;
@@ -572,6 +876,6 @@ export const GGGAFIG = (() => {
     BASEN.clear();
     markDirty(true);
   }
-  return { S, avail, lade, weg, schatten, fig: () => FIG };
+  return { S, POSE, avail, lade, weg, schatten, fig: () => FIG };
 })();
 window.GGGAFIG = GGGAFIG;

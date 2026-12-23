@@ -1,0 +1,274 @@
+// ===================== natur-gaeste 2: where everything goes for the party (GBGAPLATZ, pure) =====================
+// The host looks round the garden as it is and as it is planned: where do they sit, so where does the table with the food go, the grill, the four poles with the string of
+// lights, a fire if there is none, a lawn for Wikingerschach (5 × 8 m, else a small one), a place to dance, level grass for the tents, a sheet for the film – and, if there is
+// no toilet, which bush one would go behind. Everything on free ground, on no path, clear of the brook.
+//   GBGAPLATZ.richte(W, fest, n, o) → { N: the grid with it all, P0: { m, tisch, grill, pfosten, feuer, tanz, spiel, foto, zelte, leinwand, busch, laternen, ballons } }
+//     o: { klo: true } a hired toilet stands there for the party
+//     W as for GBGANETZ.netz, further: achse (heading of the garden's own „up“), grill, feuer, kino: what the plan has already; klos: [{ name, x, y, yaw }]; betten: beds there are
+import { GBGAFESTE } from './gb_gaeste_feste.js';
+import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
+export const GBGAPLATZ = (() => {
+  const { RAD, azVon, nahe, platz, ecken, schliesse, sieht, pfad } = NZ;
+  const blickAz = yaw => (((yaw + 270) % 360) + 360) % 360; // somebody looking along yaw looks at a thing's front: the thing's az
+  const kreis = (x, y, r) =>
+    Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * 0.7854) * r, y + Math.sin(i * 0.7854) * r]);
+  // the middle of the seats that lie together (what is planned counts more), else the first place on the way that is wide enough
+  function mitte(N) {
+    const W = N.W,
+      S = N.sitze.filter(s => s.art === 'sitzen' && !s.innen);
+    if (S.length) {
+      let best = S[0],
+        bn = -1;
+      for (const s of S) {
+        const L = S.filter(q => Math.hypot(q.x - s.x, q.y - s.y) < 6),
+          n = L.length + L.filter(q => q.plan).length * 0.6;
+        if (n > bn) {
+          bn = n;
+          best = s;
+        }
+      }
+      const L = S.filter(q => Math.hypot(q.x - best.x, q.y - best.y) < 6);
+      return [L.reduce((s, q) => s + q.x, 0) / L.length, L.reduce((s, q) => s + q.y, 0) / L.length];
+    }
+    const L = W.wege[0] ? W.wege[0].L : W.zugang;
+    return L[Math.min(L.length - 1, Math.floor(L.length * 0.6))].slice(0, 2);
+  }
+  // behind which bush: near something that hides, out of sight of the party, not at the water, not at the gate
+  function buesche(N, m) {
+    const W = N.W,
+      L = [];
+    for (let j = 2; j < N.ny - 2; j += 2)
+      for (let i = 2; i < N.nx - 2; i += 2) {
+        const c = j * N.nx + i;
+        if (!N.gut[c] || N.aussen[c] || N.weg[c] >= 0 || N.frei[c] > 0.8 || N.frei[c] < 0.24) continue;
+        const [x, y] = N.mitte(c),
+          d = Math.hypot(x - m[0], y - m[1]);
+        if (d < 9 || d > 40) continue;
+        if (NZ.zurLinie(W.zugang, x, y) < 5 || (W.bach && W.bach(x, y) < 5)) continue;
+        L.push([d, x, y, c]);
+      }
+    L.sort((a, b) => a[0] - b[0]);
+    const out = [];
+    for (const [d, x, y, c] of L) {
+      if (out.length >= 3) break;
+      if (out.some(q => Math.hypot(q.x - x, q.y - y) < 4) || sieht(N, m, [x, y])) continue;
+      // he looks at what he stands behind
+      let bx = 0,
+        by = 0;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, 1],
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+      ])
+        for (let k = 1; k < 5; k++) {
+          const z = c + dx * k + dy * k * N.nx;
+          if (z >= 0 && z < N.zu.length && N.zu[z]) {
+            bx += dx / k;
+            by += dy / k;
+            break;
+          }
+        }
+      const P = pfad(N, m, [x, y]);
+      if (!P) continue;
+      out.push({ x, y, yaw: azVon(bx || 1e-6, by), d });
+    }
+    return out;
+  }
+  function richte(W, fest, n, o = {}) {
+    const D = GBGAFESTE.FESTE[fest] || GBGAFESTE.FESTE.kaffee,
+      ach = W.achse || 0,
+      AZ = [90, 0, 45, 135].map(a => (a + ach) % 360),
+      N = NZ.netz(W);
+    const m0 = mitte(N),
+      m = nahe(N, m0[0], m0[1], 4) ? m0 : (N.sitze[0] || { zuP: W.zugang[W.zugang.length - 1] }).zuP;
+    const P0 = { fest, n, m, tisch: null, grill: null, pfosten: [], feuer: null, tanz: null, spiel: null, foto: null, zelte: [], leinwand: null, busch: [], laternen: [], ballons: [], dazu: [] }; // prettier-ignore
+    const weg = []; // [x, y, r] kept clear for something already placed
+    // ---- the table: a few steps from the seats, room to walk round it
+    const t =
+      platz(N, m, 2.7, 2.5, { az: AZ, min: 1.7, max: 14 }) || platz(N, m, 1.8, 1.7, { az: AZ, min: 1.2, max: 16 });
+    W.tisch = null;
+    if (t) {
+      const yaw = azVon(t.x - m[0], t.y - m[1]); // one comes from the seats
+      W.tisch = { x: t.x, y: t.y, yaw, vor: 0.8 };
+      P0.tisch = { x: t.x, y: t.y, az: blickAz(yaw) };
+      schliesse(N, [ecken(t.x, t.y, P0.tisch.az, 1.2, 0.74)]);
+      weg.push([t.x, t.y, 2.4]);
+    }
+    const tm = t ? [t.x, t.y] : m;
+    // ---- the grill: near the table, not in anybody's face
+    if (D.grill) {
+      let g = W.grill;
+      if (!g) {
+        const q = platz(N, tm, 1.7, 1.9, { az: AZ, min: 2.2, max: 12 });
+        if (q) {
+          g = W.grill = {
+            x: q.x,
+            y: q.y,
+            yaw: azVon(q.x - tm[0], q.y - tm[1]),
+            vor: 0.78,
+            rost: 10,
+            name: 'Kugelgrill',
+          };
+          schliesse(N, [kreis(q.x, q.y, 0.36)]);
+        }
+      }
+      if (g) {
+        P0.grill = { x: g.x, y: g.y, az: blickAz(g.yaw), da: !!g.da };
+        weg.push([g.x, g.y, 2]);
+      }
+    }
+    // ---- a fire: the plan's, else the host's bowl with blankets round it
+    if (D.feuer) {
+      const f = (W.feuer || [])
+        .slice()
+        .sort((a, b) => Math.hypot(a.x - m[0], a.y - m[1]) - Math.hypot(b.x - m[0], b.y - m[1]))[0];
+      if (f && Math.hypot(f.x - m[0], f.y - m[1]) < 30)
+        P0.feuer = { x: f.x, y: f.y, id: f.id, da: true, r: f.r || 1.75 };
+      else {
+        const q = platz(N, m, 4.4, 4.4, { az: AZ, min: 4, max: 24, meide: weg });
+        if (q) {
+          P0.feuer = { x: q.x, y: q.y, da: false, r: 1.6 };
+          if (!D.winter)
+            for (let i = 0; i < 6; i++) {
+              const a = 30 + i * 60,
+                x = q.x + Math.sin(a * RAD) * 1.6,
+                y = q.y + Math.cos(a * RAD) * 1.6;
+              N.sitze.push({ id: 'feuer:' + i, gr: 'feuer', name: 'Decke am Feuer', x, y, yaw: (a + 180) % 360, z: 0, h: 0.06, art: 'boden', feuer: true, gast: true, wer: null, mal: 0, zuP: nahe(N, x, y, 0.8) }); // prettier-ignore
+            }
+          schliesse(N, [kreis(q.x, q.y, 0.42)]);
+          N.sitze = N.sitze.filter(s => s.zuP);
+        }
+      }
+      if (P0.feuer) weg.push([P0.feuer.x, P0.feuer.y, 3.4]);
+    }
+    // ---- four poles round the place
+    const mi = t ? [(m[0] + t.x) / 2, (m[1] + t.y) / 2] : m,
+      wa = ach * RAD;
+    for (const [a, b] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      const x = mi[0] + a * 3.1 * Math.cos(wa) + b * 2.7 * Math.sin(wa),
+        y = mi[1] - a * 3.1 * Math.sin(wa) + b * 2.7 * Math.cos(wa),
+        q = nahe(N, x, y, 1.6, (u, v) => N.weg[N.zelle(u, v)] < 0 && P0.pfosten.every(p => Math.hypot(p[0] - u, p[1] - v) > 2.6), 0.2); // prettier-ignore
+      if (q) P0.pfosten.push(q);
+    }
+    schliesse(
+      N,
+      P0.pfosten.map(p => kreis(p[0], p[1], 0.05))
+    );
+    P0.mi = mi;
+    // ---- a place to dance (and for what is played in a circle): on a hard floor if there is one, under the lights, else near
+    const hart = W.plaetze
+      .filter(p => p.hart)
+      .map(p => [p.P.reduce((s, q) => s + q[0], 0) / p.P.length, p.P.reduce((s, q) => s + q[1], 0) / p.P.length]);
+    for (const h of hart)
+      if (!P0.tanz && Math.hypot(h[0] - mi[0], h[1] - mi[1]) < 14) {
+        const q = platz(N, h, 3.4, 3, { az: AZ, max: 2, meide: weg.slice(0, 2) });
+        if (q) P0.tanz = { x: q.x, y: q.y, r: 1.8, hart: true };
+      }
+    if (!P0.tanz) {
+      const q =
+        platz(N, mi, 4.4, 4.2, { az: AZ, max: 20, meide: weg }) ||
+        platz(N, mi, 3.2, 3, { az: AZ, max: 24, meide: weg });
+      if (q) P0.tanz = { x: q.x, y: q.y, r: 2 };
+    }
+    if (P0.tanz) weg.push([P0.tanz.x, P0.tanz.y, 2.6]);
+    // ---- Wikingerschach: the real field, else a small one
+    const spielt = D.prog.some(p => p[1] === 'spiel');
+    if (spielt || o.alles) {
+      const f = (w, d) =>
+          platz(N, m, w, d, { az: AZ, min: 3, max: 34, meide: weg.map(q => [q[0], q[1], q[2] + d / 2]) }),
+        g = f(9.2, 5.4),
+        k = g || f(6.6, 3.6);
+      if (k) {
+        P0.spiel = Object.assign({ w: g ? 8 : 5.6, d: g ? 5 : 3, klein: !g }, k);
+        weg.push([k.x, k.y, g ? 4.6 : 3.4]);
+      }
+    }
+    // ---- the picture of them all: two rows, the camera four metres in front
+    const fw = Math.max(3.2, Math.ceil(n / 2) * 0.62 + 1);
+    P0.foto = platz(N, mi, fw, 5.6, { az: AZ.concat(AZ.map(a => (a + 180) % 360)), max: 26, meide: weg.slice(0, 2) });
+    // ---- tents for those who find no bed: level grass, away from the fire
+    if (D.bett) {
+      const k = Math.max(0, Math.ceil((n - (W.betten || 0)) / 2));
+      for (let i = 0; i < k; i++) {
+        const q = platz(N, P0.feuer ? [P0.feuer.x, P0.feuer.y] : m, 3.1, 2.9, { az: AZ, min: 6, max: 38, meide: weg });
+        if (!q) break;
+        P0.zelte.push(q);
+        weg.push([q.x, q.y, 3.3]);
+      }
+      P0.zelteSoll = k;
+    }
+    // ---- the film: a sheet between two poles, blankets in front of it
+    if (D.leinwand) {
+      const A = Array.from({ length: 12 }, (_, i) => (i * 30 + ach) % 360),
+        q = W.kino ? null : platz(N, m, 5, 6.8, { az: A, max: 34, meide: weg.slice(0, 2) }) || platz(N, m, 4, 5.4, { az: A, max: 34, meide: weg.slice(0, 2) }); // prettier-ignore
+      let L = null;
+      if (W.kino) L = Object.assign({ da: true }, W.kino);
+      else if (q) {
+        // the thing's front is az − 90; the sheet stands at the back edge of the rectangle
+        const f = (q.az - 90) * RAD;
+        L = { x: q.x - Math.sin(f) * 2.9, y: q.y - Math.cos(f) * 2.9, az: q.az, da: false };
+      }
+      if (L) {
+        const f = (L.az - 90) * RAD,
+          r = L.az * RAD;
+        for (let i = 0; i < Math.max(8, n + 2); i++) {
+          const rei = Math.floor(i / 4),
+            u = ((i % 4) - 1.5) * 0.95 + (rei % 2 ? 0.35 : 0),
+            v = 2.5 + rei * 1.05,
+            x = L.x + Math.sin(f) * v + Math.sin(r) * u,
+            y = L.y + Math.cos(f) * v + Math.cos(r) * u,
+            zuP = nahe(N, x, y, 0.5);
+          if (zuP) N.sitze.push({ id: 'film:' + i, gr: 'film', name: 'Decke vor der Leinwand', x, y, yaw: (L.az + 90) % 360, z: 0, h: 0.06, art: 'boden', nur: 'film', gast: true, wer: null, mal: 0, zuP }); // prettier-ignore
+        }
+        if (!L.da) schliesse(N, [ecken(L.x, L.y, L.az, 2.9, 0.12)]);
+        P0.leinwand = L;
+      }
+    }
+    // ---- balloons at the gate and at the table
+    if (D.ballons) {
+      const e = W.zugang[W.zugang.length - 1],
+        g = nahe(N, e[0] + 1.1, e[1] - 0.6, 1.5, null, 0);
+      if (g) P0.ballons.push(g);
+      if (t) P0.ballons.push([t.x + Math.sin(P0.tisch.az * RAD) * 0.62, t.y + Math.cos(P0.tisch.az * RAD) * 0.62]);
+      if (P0.pfosten[0]) P0.ballons.push(P0.pfosten[0], P0.pfosten[2] || P0.pfosten[0]);
+    }
+    if (!(W.klos || []).length && o.klo) {
+      // a hired cabin, a little aside, its door towards the party
+      const q = platz(N, m, 1.7, 2.6, { az: AZ.concat(AZ.map(a => (a + 180) % 360)), min: 9, max: 28, meide: weg, ok: (x, y, az) => Math.abs(NZ.dreh((az + 270) % 360, azVon(m[0] - x, m[1] - y))) < 100 }); // prettier-ignore
+      if (q) {
+        const f = (q.az - 90) * RAD,
+          x = q.x - Math.sin(f) * 0.6,
+          y = q.y - Math.cos(f) * 0.6;
+        P0.klo = { x, y, az: q.az };
+        W.klos = [{ name: 'Mietklo', x, y, yaw: (q.az + 90) % 360, vor: 1.12 }];
+        schliesse(N, [ecken(x, y, q.az, 1.16, 1.16)]);
+      }
+    }
+    if (!(W.klos || []).length) P0.busch = buesche(N, m);
+    // the way home, a point every two metres
+    const H = pfad(N, nahe(N, mi[0], mi[1], 4) || m, W.zugang[0]) || [];
+    W.heimweg = [];
+    W.heimLang = 0;
+    let s = 0;
+    for (let i = 0; i + 1 < H.length; i++) {
+      const l = Math.hypot(H[i + 1][0] - H[i][0], H[i + 1][1] - H[i][1]);
+      for (; s < l; s += 2)
+        W.heimweg.push([H[i][0] + ((H[i + 1][0] - H[i][0]) * s) / l, H[i][1] + ((H[i + 1][1] - H[i][1]) * s) / l]);
+      s -= l;
+      W.heimLang += l;
+    }
+    return { N, P0 };
+  }
+  return { richte, mitte, buesche, blickAz, kreis };
+})();
+if (typeof window !== 'undefined') window.GBGAPLATZ = GBGAPLATZ;
