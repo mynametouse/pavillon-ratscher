@@ -310,10 +310,13 @@ export const MODUS = (() => {
     }
     const ld = $('loading'),
       f = LOAD.total ? Math.min(1, LOAD.done / LOAD.total) : 0;
-    box.querySelector('i').style.setProperty('--f', String(Math.max(0.04, f)));
-    box.querySelector('span').textContent =
-      (ld && ld.textContent ? ld.textContent.split('\n')[0].slice(0, 90) : 'Das Modell wird geladen …') +
-      (f ? ` (${Math.round(f * 100)} %)` : '');
+    // laden: the same calm sentence and the same bar as on the loading screen (boot/laden_bild.js)
+    const LB = window.LADEBILD && LADEBILD.S;
+    box.querySelector('i').style.setProperty('--f', String(Math.max(0.04, LB ? LB.anteil : f)));
+    box.querySelector('span').textContent = LB
+      ? LB.satz
+      : (ld && ld.textContent ? ld.textContent.split('\n')[0].slice(0, 90) : 'Das Modell wird geladen …') +
+        (f ? ` (${Math.round(f * 100)} %)` : '');
   }
   function makePicker() {
     if (U.el) return U.el;

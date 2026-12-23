@@ -40,19 +40,28 @@ import { LADENETZE } from '../boot/laden_netze.js'; // laden
     Array.isArray(o.material) && g.groups.length
       ? g.groups
       : [{ start: 0, count: g.index ? g.index.count : g.attributes.position.count, materialIndex: 0 }];
-  const baseKey = (o, m) =>
-    m.uuid +
-    (o.castShadow ? 'c' : 'n') +
-    (o.renderOrder || 0) +
-    '|' +
-    (o.userData.ph ?? '') +
-    '|' +
-    (o.userData.phEnd ?? '') +
-    '|' +
-    ((r => (r ? r.userData.bldRoot || r.userData.mergeRoot : ''))(rootOf(o)) || '');
+  // laden: looked up once per mesh (its variant, its building, what else its bucket depends on), not again for every group and pass
+  const INFO = new Map();
+  for (const o of meshes) {
+    const r = rootOf(o);
+    INFO.set(o, {
+      v: varOf(o),
+      r,
+      k:
+        (o.castShadow ? 'c' : 'n') +
+        (o.renderOrder || 0) +
+        '|' +
+        (o.userData.ph ?? '') +
+        '|' +
+        (o.userData.phEnd ?? '') +
+        '|' +
+        ((r ? r.userData.bldRoot || r.userData.mergeRoot : '') || ''),
+    });
+  }
+  const baseKey = (o, m) => m.uuid + INFO.get(o).k;
   const varKeys = new Set();
   for (const o of meshes) {
-    if (!varOf(o)) continue;
+    if (!INFO.get(o).v) continue;
     const ms = matsOf(o);
     const gs = Array.isArray(o.material) && o.geometry.groups.length ? o.geometry.groups : [{ materialIndex: 0 }];
     for (const gr of gs) if (ms[gr.materialIndex]) varKeys.add(baseKey(o, ms[gr.materialIndex]));
@@ -62,10 +71,10 @@ import { LADENETZE } from '../boot/laden_netze.js'; // laden
   for (const o of meshes) {
     // laden: which corners go where – written into the nets in one go below (boot/laden_netze.js), not unfolded and copied part by part
     const g = o.geometry,
-      rt = rootOf(o),
+      rt = INFO.get(o).r,
       m4 = rt ? toRoot(rt).clone().multiply(o.matrixWorld) : o.matrixWorld;
     const mats = matsOf(o),
-      v = varOf(o);
+      v = INFO.get(o).v;
     for (const gr of groupsOf(o, g)) {
       const m = mats[gr.materialIndex];
       if (!m) continue;

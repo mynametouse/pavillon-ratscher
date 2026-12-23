@@ -3,6 +3,7 @@
 // V16b4: every start step on its own – one that throws (a saved setting this version does not expect, a driver quirk) is logged and shown
 // under the loading text, the others and the GPU preparation still run (before, the rest of the start was skipped and the page stayed at
 // „Modell wird aufgebaut …“ for ever)
+import { LADEBILD } from './laden_bild.js';
 import { LADEZEIT } from './laden_zeit.js';
 import { LADESHADER } from './laden_shader.js';
 import { SAVE } from '../core/save.js';
@@ -117,6 +118,15 @@ const hideLoading = () => {
   startPhase();
   const ld = $('loading');
   if (ld) ld.hidden = true;
+  LADEBILD.fertig(); // laden: the picture fades out over the garden
+  // laden: the files this start asked for – the next one sends for them early (shell/vorladen.js)
+  if (window.PAV_LADEKEY !== undefined && !LOADLOG.errs.some(e => /Datei fehlt/.test(e)))
+    try {
+      SAVE.setRaw(
+        'pav-ladeliste-v1',
+        JSON.stringify({ b: (window.PAV_BUILD || {}).src, q: window.PAV_LADEKEY, l: LADEZEIT.liste() })
+      );
+    } catch (e) {}
   const li = $('loadinfo');
   if (li) li.remove();
   LOAD.ready = true;
@@ -149,23 +159,23 @@ const sayLoading = t => {
   const ld = $('loading');
   if (ld && !ld.hidden && ld.textContent !== t) ld.textContent = t;
 };
-// V16b4: under the loading text – the seconds since the start (when they stand still, one step keeps the page busy), where the last attempt
-// stopped if it did not finish (crash or hang), and after 25 s (or with ?diag=1) the last steps of the load log; „Protokoll“ shows all of it
+// V16b4: the seconds since the start, where the last attempt stopped if it did not finish (crash or hang), the steps of the load log.
+// laden (Falko, 23.12.2026: lines of source code ran under the loading text): all of it only behind the button „Protokoll“, in plain words; with
+// ?diag=1 it is open from the beginning
 {
   const ld = $('loading');
   if (ld && !OFFLINE) {
     const el = document.createElement('div'),
       t0 = performance.now(),
-      diag = /[?&]diag=1/.test(location.search);
-    let all = false;
+      knopf = $('lb-prot');
+    let auf = /[?&]diag=1/.test(location.search) || !knopf;
     el.id = 'loadinfo';
-    el.style.cssText =
-      'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;width:min(620px,calc(100% - 24px));max-height:46%;overflow:auto;font:400 11.5px/1.45 var(--f-mono);color:var(--muted);text-align:center';
+    el.classList.toggle('zu', !auf);
     ld.parentNode.appendChild(el);
     const line = (txt, strong) => {
       const d = document.createElement('div');
       d.textContent = txt;
-      if (strong) d.style.color = 'var(--ink)';
+      if (strong) d.className = 'stark';
       el.appendChild(d);
     };
     const P0 = LOADLOG.prev,
@@ -180,8 +190,24 @@ const sayLoading = t => {
             ' s.'
           : '';
     if (P0) LOADLOG.note('vorheriger Versuch offen: ' + (prev || '?'), true);
+    const knoepfe = () => {
+      const a = document.createElement('div');
+      a.className = 'acts';
+      const b = (txt, f) => {
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.textContent = txt;
+        x.onclick = f;
+        a.appendChild(x);
+      };
+      b('Bericht', () => REPORT.show()); // the whole report to copy or to report on GitHub (boot/report.js)
+      if (knopf) b('Schließen', () => zeige(false));
+      el.appendChild(a);
+    };
     const draw = () => {
-      const s = Math.round((performance.now() - t0) / 1000);
+      const s = Math.round((performance.now() - t0) / 1000),
+        oben = el.scrollTop,
+        unten = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
       el.textContent = '';
       line(s + ' s');
       if (prev) line(prev, true);
@@ -201,34 +227,37 @@ const sayLoading = t => {
           }
         }
       }
+      if (!auf) return;
       for (const e of LOADLOG.errs.slice(-3)) line('Fehler: ' + e.slice(0, 160), true);
-      if (diag || all || s > 25) {
-        const st = all ? LOADLOG.steps : LOADLOG.steps.slice(-6);
-        for (const x of st) line((x[0] / 1000).toFixed(1) + ' s  ' + x[1]);
-        if (all) for (const z of LADEZEIT.zeilen()) line(z); // laden: the sums per section
-        if (all) {
-          line(String(window.GLINFO ? GLINFO.renderer : '') + ' · ' + navigator.userAgent.slice(0, 110));
-        }
-        const b = document.createElement('button');
-        b.textContent = all ? 'weniger' : 'Protokoll';
-        b.style.cssText =
-          'margin-top:6px;border:1px solid var(--line);background:var(--plate);color:var(--ink);border-radius:999px;font:500 12px/1 var(--f-body);padding:7px 11px;cursor:pointer';
-        b.onclick = () => {
-          all = !all;
-          draw();
-        };
-        el.appendChild(b);
-        const rb = document.createElement('button'); // the whole report to copy or to report on GitHub (boot/report.js)
-        rb.textContent = 'Bericht';
-        rb.style.cssText = b.style.cssText + ';margin-left:6px';
-        rb.onclick = () => REPORT.show();
-        el.appendChild(rb);
+      for (const x of LOADLOG.steps) {
+        const d = document.createElement('div'),
+          b = document.createElement('b');
+        d.className = 'z';
+        b.textContent = (x[0] / 1000).toFixed(1).replace('.', ',') + ' s';
+        d.append(b, x[1]);
+        el.appendChild(d);
       }
+      for (const z of LADEZEIT.zeilen()) line(z);
+      line(String(window.GLINFO ? GLINFO.renderer : '') + ' · ' + navigator.userAgent.slice(0, 110));
+      knoepfe();
+      el.scrollTop = unten ? el.scrollHeight : oben;
     };
+    const zeige = an => {
+      auf = an;
+      el.classList.toggle('zu', !an);
+      if (knopf) knopf.setAttribute('aria-expanded', an ? 'true' : 'false');
+      draw();
+      if (an) el.scrollTop = el.scrollHeight;
+    };
+    if (knopf) {
+      knopf.hidden = false;
+      knopf.onclick = () => zeige(!auf);
+    }
     const iv = setInterval(() => {
       if (LOAD.ready || ld.hidden) {
         clearInterval(iv);
         el.remove();
+        if (knopf) knopf.hidden = true;
         return;
       }
       draw();
