@@ -150,7 +150,15 @@ export const NAHHEUTE = (() => {
     const L = [];
     const netze = [];
     root.traverse(o => {
-      if (o.isMesh && o.userData.merged && o.visible && STOFF[(o.material && o.material.name) || '']) netze.push(o);
+      // (v25-werkstatt: a machine or a bench taken out of the net stands somewhere else than its corners say)
+      if (
+        o.isMesh &&
+        o.userData.merged &&
+        !o.userData.wsStueck &&
+        o.visible &&
+        STOFF[(o.material && o.material.name) || '']
+      )
+        netze.push(o);
     });
     for (const o of netze) {
       const g = o.geometry,
@@ -185,7 +193,16 @@ export const NAHHEUTE = (() => {
         y,
         r: hyp(q.hx, q.hy),
         // (the construction phase says what of it stands: the garage at the south end only from phase 1 on – teile() reads what is shown)
-        sig: B.dx.toFixed(2) + ',' + B.dy.toFixed(2) + ',' + B.da.toFixed(1) + ',p' + (window.PHASE | 0),
+        // (v25-werkstatt: stand – how often a piece was taken out of its nets)
+        sig:
+          B.dx.toFixed(2) +
+          ',' +
+          B.dy.toFixed(2) +
+          ',' +
+          B.da.toFixed(1) +
+          ',p' +
+          (window.PHASE | 0) +
+          (B.stand ? ',' + B.stand() : ''),
         an: B.root.visible && !B.weg,
       });
     }
