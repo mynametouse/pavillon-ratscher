@@ -361,6 +361,59 @@ test('a garden over three years: every thing once, first the place that carries 
       );
   }
 });
+test('the project list: the same thing several times over is one line, with the sums of all of them', () => {
+  const S = L => L.reduce((s, r) => s + (r.alles ?? r.eur), 0);
+  let kurz = 0;
+  for (const g of ALLE) {
+    const D = DA.get(g.id),
+      R = GBPROJ.jahre(
+        D.items.map((it, i) => ({ id: i + 1, typ: it.typ, o: it.o, B: GBBAU.build(it.typ, it.o) })),
+        (D.pflanzen || []).map((p, i) => ({ i, jahr: 2026, fest: false, p: DB.byId.get(p.id) })).filter(p => p.p),
+        { heute: 2026 }
+      ),
+      G = GBPROJ.gleiche(R.ansteht),
+      namen = G.map(r => r.art + r.name);
+    assert.equal(new Set(namen).size, namen.length, g.id + ': one line per thing');
+    assert.equal(G.flatMap(r => r.mehr).length, R.ansteht.length, g.id + ': nothing lost');
+    assert.ok(Math.abs(S(G) - S(R.ansteht)) < 1e-6, g.id + ': the same money');
+    if (G.length < R.ansteht.length * 0.75) kurz++;
+    const t = GBPROJ.text(R)
+      .split('\n')
+      .filter(z => /^ {2}(geplant|pflanzen)/.test(z));
+    assert.equal(new Set(t).size, t.length, g.id + ': nor is a line said twice in the text');
+  }
+  assert.ok(kurz >= 12, `shorter by a quarter in ${kurz} of ${ALLE.length}`);
+  // another year or another state is another line; a job of the rebuilding stays one of its own
+  const r = (jahr, stand, art = 'bau') => ({
+    art,
+    name: 'Weg',
+    jahr,
+    stand,
+    alles: 10,
+    eigen: 5,
+    holzEur: 0,
+    m3: 0,
+    std: 2,
+  });
+  const L = GBPROJ.gleiche([
+    r(2026, 'geplant'),
+    r(2027, 'geplant'),
+    r(2026, 'geplant'),
+    r(2026, 'gebaut'),
+    r(2026, 'geplant', 'umbau'),
+    r(2026, 'geplant', 'umbau'),
+  ]);
+  assert.deepEqual(
+    L.map(q => [GBPROJ.malName(q), q.alles, q.std]),
+    [
+      ['2 × Weg', 20, 4],
+      ['Weg', 10, 2],
+      ['Weg', 10, 2],
+      ['Weg', 10, 2],
+      ['Weg', 10, 2],
+    ]
+  );
+});
 test('in January something stands in every bed: grasses, seed heads, evergreens, the canes of the roses', () => {
   const P = [
     [-3, -1.1],

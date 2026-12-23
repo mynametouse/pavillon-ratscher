@@ -10,6 +10,7 @@
 //   GBPROJ.pflanzEur(p)                                     rough price of one plant with its protection – an estimate, PFLANZE below
 //   GBPROJ.jahre(items, plants, { heute, von, bis })        the project list by year with sums (shape at the function)
 //   GBPROJ.text(L, o)                                       the project list as text (copy, print)
+//   GBPROJ.gleiche(rows), malName(row)                      the same thing several times over as one row (v25-stimmig), „8 × Gemähter Pfad“
 //   GBPROJ.raeumen(best)                                    { min, satz } what is to be cleared away first (v25-stimmig), or null
 //   GBPROJ.etappen(items, id)                               [[ids], [ids], [ids]] a good order over three years (v25-stimmig); id: a thing at the first place
 // garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
@@ -384,6 +385,26 @@ export const GBPROJ = (() => {
     R.ansteht.sort((a, b) => a.jahr - b.jahr || rang[a.art] - rang[b.art]);
     return R;
   }
+  // v25-stimmig: the same thing several times over is one line – eight mown paths are one job, four hazels one planting. rows as jahre()
+  // makes them → one row per kind, name, year and state, with the sums and mehr: [the rows], where the first of them stood
+  function gleiche(rows) {
+    const M = new Map(),
+      A = [];
+    for (const r of rows) {
+      const k = r.art === 'umbau' ? A.length : [r.art, r.name, r.jahr, r.stand || !!r.fest].join('|'),
+        g = M.get(k);
+      if (g) {
+        g.mehr.push(r);
+        for (const q of ['alles', 'eigen', 'holzEur', 'm3', 'std', 'eur']) if (q in g) g[q] += r[q];
+      } else {
+        A.push({ ...r, mehr: [r] });
+        M.set(k, A[A.length - 1]);
+      }
+    }
+    return A;
+  }
+  // „8 × Gemähter Pfad“
+  const malName = r => (r.mehr && r.mehr.length > 1 ? r.mehr.length + ' × ' : '') + r.name;
   // the years that have something (with the current one always), in order – what a list shows
   const belegt = R =>
     [R.frueher, ...R.jahre, R.spaeter].filter(F => F && (F.dinge.length || F.pflanzen.length || F.jahr === R.heute));
@@ -404,12 +425,12 @@ export const GBPROJ = (() => {
     const L = [(o.titel || 'Projekte nach Jahren – Garten bei Ratscher') + (o.datum ? ', ' + o.datum : ''), ''];
     for (const F of belegt(R)) {
       L.push(fachName(R, F));
-      for (const r of F.dinge)
+      for (const r of gleiche(F.dinge))
         L.push(
-          `  ${NAME[r.stand].padEnd(8)} ${r.name} – ${eur(r.alles)} gekauft, ${eur(r.eigen)} mit eigenem Holz, etwa ${r.std} Std.`
+          `  ${NAME[r.stand].padEnd(8)} ${malName(r)} – ${eur(r.alles)} gekauft, ${eur(r.eigen)} mit eigenem Holz, etwa ${r.std} Std.`
         );
-      for (const r of F.pflanzen)
-        L.push(`  ${(r.fest ? 'gepflanzt' : 'pflanzen').padEnd(8)} ${r.name} – etwa ${eur(r.eur)}`);
+      for (const r of gleiche(F.pflanzen))
+        L.push(`  ${(r.fest ? 'gepflanzt' : 'pflanzen').padEnd(8)} ${malName(r)} – etwa ${eur(r.eur)}`);
       if (!F.dinge.length && !F.pflanzen.length) L.push('  nichts geplant');
       if (F.summe.n)
         L.push(
@@ -448,6 +469,8 @@ export const GBPROJ = (() => {
     pflanzEur,
     jahre,
     belegt,
+    gleiche,
+    malName,
     de,
     eur,
     summeText,
