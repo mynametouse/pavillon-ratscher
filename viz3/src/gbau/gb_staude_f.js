@@ -1394,12 +1394,13 @@ const F = {
     }
     for (let i = 0; i < nf; i++) {
       const a = i * 2.39996 + 0.2,
-        P = bogen([cos(a) * 0.03, 0.02, sin(a) * 0.03], richt(a, 0.8), R.v(0.12, 0.17), 3, 1.7),
+        // (they hang out at the rim, over the straw: that is where one picks them)
+        P = bogen([cos(a) * 0.03, 0.02, sin(a) * 0.03], richt(a, 0.92), R.v(0.2, 0.255), 3, 1.6),
         reif = R() < 0.72;
       B.band({ P, r: 0.001, zelle: 'stiel', f: ton('#8aa35c') });
       B.band({
-        P: [P[3], add3(P[3], [cos(a) * 0.12, -1, sin(a) * 0.12], 0.028 * R.v(0.8, 1.15))],
-        r: 0.0115,
+        P: [P[3], add3(P[3], [cos(a) * 0.35, -1, sin(a) * 0.35], 0.031 * R.v(0.8, 1.12))],
+        r: 0.0145,
         zelle: 'erd_frucht',
         f: reif ? wie(R, 0.08) : [1.05, 7.5, 3.6, 1],
         v: [1, 0],

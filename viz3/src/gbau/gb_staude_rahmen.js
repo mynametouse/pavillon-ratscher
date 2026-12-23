@@ -88,4 +88,11 @@ export const RAHMEN = {
   stockrose: [0.44, 1.96],
   tagetes: [0.2, 0.28],
   geranie: [0.29, 0.36],
+  phlox_weiss: [0.41, 0.96],
+  rose_weiss: [0.71, 0.89],
+  aster_weiss: [0.45, 0.82],
+  rittersporn_weiss: [0.35, 1.52],
+  schafgarbe_weiss: [0.43, 0.65],
+  salbei_weiss: [0.36, 0.59],
+  zierlauch_weiss: [0.38, 1.05],
 };
