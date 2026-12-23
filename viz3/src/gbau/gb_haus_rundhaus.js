@@ -1270,8 +1270,9 @@ export const HRUNDHAUS = (() => {
         'bunt',
         'nuss',
         [
-          [-ro, ty * 0.6, zR - 0.1],
-          [ro, ty * 0.6, zR - 0.1],
+          // (v25-sinn: right above the lamp, from rim to rim)
+          [-Math.sqrt(ro * ro - ty * ty), ty, zR - 0.115],
+          [Math.sqrt(ro * ro - ty * ty), ty, zR - 0.115],
         ],
         0.014,
         7
