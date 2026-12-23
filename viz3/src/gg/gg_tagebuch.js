@@ -1527,6 +1527,23 @@ export const GGTAGEBUCH = (() => {
       E = A.filter(e => e.bau && R.schluessel(e.bau, p) === k);
     return { bau: b, S: R.summen(A, p).je.find(q => q.key === k) || null, E };
   }
+  // the diary's line in the properties of a building: a new page, what stands in it already
+  const teil = {
+    html(s) {
+      const B = L.art ? safe(() => fuerBau(s), null) : null;
+      if (!B) return '';
+      const n = B.E.length;
+      return `<div class="gg-tb-teil"><button type="button" class="gg-btn sm" data-tb-teil="neu">${ic('buch', 14)}Ins Tagebuch</button>${n ? `<button type="button" class="gg-tb-teil-l" data-tb-teil="zeig">${n} ${n === 1 ? 'Seite' : 'Seiten'} · ${R.de(B.S.stunden)} Std. · ${R.eur(B.S.kosten)}</button>` : ''}</div>`;
+    },
+    klick(t, s) {
+      const b = t.closest('[data-tb-teil]'),
+        B = b && fuerBau(s);
+      if (!B) return false;
+      if (b.dataset.tbTeil === 'neu') oeffne({ neu: { bau: R.bau(B.bau) } });
+      else oeffne({ seite: 'blatt', id: B.E[B.E.length - 1].id });
+      return true;
+    },
+  };
   (window.GGQ = window.GGQ || []).push(GG => {
     if (GG.leiste && GG.leiste.knopf)
       GG.leiste.knopf({
@@ -1536,24 +1553,14 @@ export const GGTAGEBUCH = (() => {
         klick: () => oeffne(),
         an: () => U.auf,
       });
+    // (a planned thing has it in its section „Wann“, gg/gg_projekte.js: when, how far, what was noted)
     if (GG.eigenschaften && GG.eigenschaften.teil)
       GG.eigenschaften.teil({
         id: 'tagebuch',
         order: 27,
-        fuer: s => !!s && (s.art === 'bau' || s.art === 'bestand') && !!L.art,
-        html: s => {
-          const B = safe(() => fuerBau(s), null);
-          if (!B) return '';
-          const n = B.E.length;
-          return `<div class="gg-tb-teil"><button type="button" class="gg-btn sm" data-tb-teil="neu">${ic('buch', 14)}Ins Tagebuch</button>${n ? `<button type="button" class="gg-tb-teil-l" data-tb-teil="zeig">${n} ${n === 1 ? 'Seite' : 'Seiten'} · ${R.de(B.S.stunden)} Std. · ${R.eur(B.S.kosten)}</button>` : ''}</div>`;
-        },
-        klick: (t, s) => {
-          const b = t.closest('[data-tb-teil]'),
-            B = b && fuerBau(s);
-          if (!B) return;
-          if (b.dataset.tbTeil === 'neu') oeffne({ neu: { bau: R.bau(B.bau) } });
-          else oeffne({ seite: 'blatt', id: B.E[B.E.length - 1].id });
-        },
+        fuer: s => !!s && (s.art === 'bestand' || (s.art === 'bau' && !window.GGPROJEKTE)) && !!L.art,
+        html: teil.html,
+        klick: teil.klick,
       });
   });
   // the store is opened a moment after the mode has started: the camera points in the garden and the sums need it
@@ -1584,6 +1591,7 @@ export const GGTAGEBUCH = (() => {
     alle,
     plan,
     fuerBau,
+    teil,
     drucke,
     dateiRaus,
     dateiRein,

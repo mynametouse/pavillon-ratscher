@@ -132,8 +132,9 @@ with lib.browser() as b:
             if p0 is None:
                 p0 = p
         # (screws and moss close to the eye, insects, small animals wake up when something stands there: other topics bring them, once for all things)
-        neu = [k for _, k in p if k not in {q for _, q in p0}]
-        fremd = [k for k in neu if re.search(r'(^|,)(nah|insekten[^,]*|tierchen[^,]*|stimmung[^,]*)(,|$)', k)]
+        # (and the word burnt into a bench is cut out of its ground: one program of its own the first time – in V23c nothing else in the garden is drawn like that any more)
+        neu = [(n, k) for n, k in p if k not in {q for _, q in p0}]
+        fremd = [k for _, k in neu if re.search(r'(^|,)(nah|insekten[^,]*|tierchen[^,]*|stimmung[^,]*)(,|$)', k)] + [k for n, k in neu if n == 'hirn_wort_x_x'][:1]
         ck('no further shader program after the first thing', len(neu) == len(fremd), [len(p0), len(p), lib.progs_neu(p0, p)])
         E(f"GG.waehle('bau', {i})")
         steps(2)
