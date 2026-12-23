@@ -169,9 +169,13 @@ export const GGFENSTER = (() => {
       if ((q[0] + q[2]) / 2 < H.width / 2) l = Math.max(l, q[2] + 12);
       else r = Math.max(r, H.width - q[0] + 12);
     }
+    // (the plan has its scale and its sources at the lower left, also when the library is folded; in a narrow window they lie along the lower edge)
+    if (GG.ansichtNow() === 'plan' && H.width >= 1000) l = Math.max(l, 324);
     if (H.width - l - r < 200) l = r = 12;
     // (signs instead of words in the lever, two lines for the hint)
     merkeAn('ggschmal', H.width - l - r < 470);
+    // (half of the lever, the legend of the place finder and a gap at each side of the middle)
+    merkeAn('ggleg', H.width - l - r < 612);
     l = Math.round(l);
     r = Math.round(r);
     if (l !== S.l || r !== S.r) {
@@ -288,7 +292,7 @@ export const GGFENSTER = (() => {
       S.sel = '';
       S.eng = false;
       if (!(d && d.on)) S.seite = 'rechts';
-      for (const k of ['ggeig', 'ggfl', 'gglinks', 'ggrechts', 'ggschmal']) document.body.dataset[k] = '';
+      for (const k of ['ggeig', 'ggfl', 'gglinks', 'ggrechts', 'ggschmal', 'ggleg']) document.body.dataset[k] = '';
     });
     KERN.on('gg:ansicht', () => (S.frag = !!(GG.on && GG.sel)));
   });

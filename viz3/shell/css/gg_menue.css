@@ -34,8 +34,8 @@ body:is([data-ggweg="zieht"],[data-ggweg="setzt"]) #ggamding{display:none}
 
 /* ---- something is dragged, turned, drawn: the windows are gone; something is in the hand: they only breathe ---- */
 body[data-gg="1"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster){transition:opacity .16s}
-body[data-ggweg="zieht"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster,.gg-ansicht-mini){opacity:0!important;pointer-events:none!important}
-body[data-ggweg="setzt"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster){opacity:.13!important}
+body[data-ggweg="zieht"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster,.gg-ansicht-mini),body[data-ggweg="zieht"] #gggaeste{opacity:0!important;pointer-events:none!important}
+body[data-ggweg="setzt"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster),body[data-ggweg="setzt"] #gggaeste{opacity:.13!important}
 body[data-ggweg="regelt"] #p-3d>#ggbib{opacity:.13}
 @media (prefers-reduced-motion:reduce){body[data-gg="1"] #p-3d>*,#ggnur,#ggschild{transition:none!important}}
 
@@ -67,14 +67,22 @@ body[data-ggschmal="1"] #gghin .gg-hin-t{display:-webkit-box;-webkit-box-orient:
 @media (max-width:1159px){body[data-ggrechts="1"] #p-3d>#ggeig{display:none}}
 @media (max-width:899px){body[data-gglinks="1"] #p-3d>#ggeig{display:none}}
 
+/* the legend of the place finder stands beside the lever; where there is no room for both, above it */
+body[data-ggleg="1"]:not([data-ggschnell="1"]) #p-3d>.gg-zonen-leg{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px)}
+/* the plan in a narrow window: the line with the sources along the lower edge, under the lever */
+@media (max-width:999px){
+body[data-gg="1"][data-ggv="plan"] #p-3d>#geoattr{left:0;bottom:0;width:auto;max-width:100%;padding:1px 8px;border-radius:0 6px 0 0;font-size:9.5px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-gg="1"][data-ggv="plan"] #p-3d>#topscale{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px)}
+}
+
 /* ---- the properties on the other side, when they would lie on the thing ---- */
 body[data-ggeig="links"] #p-3d>#ggeig{right:auto;left:324px}
 body[data-ggeig="links"] #p-3d>#ggbib.zu~#ggeig{left:12px;top:120px;max-height:calc(100% - 132px)}
-body[data-gg="1"][data-ggeig="links"] #p-3d>:is(#ggpop:not([data-k="entwplus"]):not([data-k="hilfe"]),#ggproj,#gggaeste){right:12px}
+body[data-gg="1"][data-ggeig="links"] #p-3d :is(#ggpop:not([data-k="entwplus"]):not([data-k="hilfe"]),#ggproj,#gggaeste){right:12px}
 
 /* ---- windows one reads: opaque (the names in the plan shone through), and at the right down to the edge – the lever keeps clear of them now ---- */
-body[data-gg="1"] #p-3d>:is(#ggpop,#ggproj,#gggaeste,#ggvs,#ggassi,#ggernte,#ggbluete){background:var(--paper)}
-body[data-gg="1"] #p-3d>:is(#ggpop:is([data-k="listen"],[data-k="hinweise"]),#ggproj,#gggaeste){max-height:calc(100% - 68px - max(14px,env(safe-area-inset-bottom,0px)))}
+body[data-gg="1"] #p-3d :is(#ggpop,#ggproj,#gggaeste,#ggvs,#ggassi,#ggernte,#ggbluete){background:var(--paper)}
+body[data-gg="1"] #p-3d :is(#ggpop:is([data-k="listen"],[data-k="hinweise"]),#ggproj,#gggaeste){max-height:calc(100% - 68px - max(14px,env(safe-area-inset-bottom,0px)))}
 /* a word of the program while a list hangs from the bar: beside the legend, not on it */
 body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>#ggpop:not([hidden])):has(>.gg-zonen-leg:not([hidden]))>.toast.toast{right:calc(var(--gg-r,12px) + 162px);max-width:min(440px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px) - 162px))}
 
@@ -87,7 +95,7 @@ body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>#ggpop:not([hidden])):has
 #ggeig.klein .gg-eh{margin:0}
 
 /* ---- guests and the properties stand beside each other, as „Projekte“ and „Plan & Listen“ do ---- */
-@media (min-width:1160px){body[data-gg="1"]:not([data-ggsel=""]):not([data-ggeig="links"]) #p-3d>#gggaeste{right:336px}}
+@media (min-width:1160px){body[data-gg="1"]:not([data-ggsel=""]):not([data-ggeig="links"]) #p-3d #gggaeste{right:336px}}
 
 /* ---- the small plan on foot: smaller where the window is low, and folded to its foot line when it is in the way ---- */
 .gg-ansicht-mini{padding-bottom:5px}
