@@ -10,7 +10,8 @@ import lib
 port = sys.argv[1]
 OUT = lib.out('garten_ideen_regal')
 ck = lib.Checks('garten_ideen_regal')
-MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost'}
+# (strauch-heute, since V25: a hedge says which wild shrub of today gives way for it – good to know, nothing wrong)
+MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'strauch-heute'}
 PFL_MIT = {'frost', 'boden', 'schutz'}
 WUNSCH = 'Platz für Feste mit Sauna, wenig Arbeit'
 
