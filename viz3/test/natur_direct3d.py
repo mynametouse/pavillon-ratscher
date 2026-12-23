@@ -4,11 +4,13 @@
 # site). Each is opened twice – the second time shows whether the browser had kept the finished programs. From the load log: when the shaders began, when
 # they were done, when the garden was there. Then every program is made once more by itself, its text marked so that no cache knows it: how many
 # milliseconds it takes and what the compiler had to say. The pictures are drawn by the processor here – how long they take says nothing.
-import sys, os, json, time, threading, http.server, urllib.request, urllib.error, urllib.parse, tempfile
+import sys, os, json, time, gzip, base64, threading, http.server, urllib.request, urllib.error, urllib.parse, tempfile
 from playwright.sync_api import sync_playwright
 LIVE = 'https://mynametouse.github.io/pavillon-ratscher/'; SEITE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else ''
 OUT = os.path.abspath(os.path.join('out', 'natur_direct3d')); os.makedirs(OUT, exist_ok=True); LAGER = tempfile.mkdtemp()
-OPT = dict(z.split('=', 1) for z in open(os.path.join('viz3', 'extra', 'natur-fluss', 'direct3d.txt'), encoding='utf-8').read().split('\n') if '=' in z and not z.startswith('#'))
+OPT = {}
+for f in (os.path.join('viz3', 'extra', 'natur-fluss', 'direct3d.txt'), os.path.join('docs', 'features', 'natur-fluss-direct3d.md')): # (the second one overrides: lines  key=value  between ```)
+    if os.path.exists(f): OPT.update(z.split('=', 1) for z in open(f, encoding='utf-8').read().split('\n') if '=' in z and z[0].isalpha() and ' ' not in z.split('=')[0])
 QUERY = OPT.get('query', '?bauphase=0&lage=echt').strip()
 ARGS = ['--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']
 # the page must take the way it takes on the laptop, not the one for machines without a graphics card
@@ -59,6 +61,23 @@ EINZELN = """(von, bis, marke) => { const c = window.__C || (window.__C = docume
       R.push([q.id, Math.round(ms), ok ? '' : String(gl.getProgramInfoLog(p) || gl.getShaderInfoLog(f) || gl.getShaderInfoLog(v)).slice(0, 200)]); gl.deleteProgram(p); gl.deleteShader(v); gl.deleteShader(f); } return JSON.stringify(R); }"""
 
 
+# what makes one program dear: the same text with one part at a time taken out, each made anew and timed; the parts are named as in the sources
+TEILE = r"""(async runden => { const gl = document.createElement('canvas').getContext('webgl2'), med = L => [...L].sort((a, b) => a - b)[L.length >> 1]; let nr = 0;
+  const koerper = (t, name, neu) => { const rx = new RegExp('\\b(?:void|float|vec2|vec3|vec4|mat3)\\s+' + name + '\\s*\\([^;{}()]*\\)\\s*\\{', 'g'); let m, out = '', i = 0; while ((m = rx.exec(t))) { let d = 0, j = m.index + m[0].length - 1; for (; j < t.length; j++) { if (t[j] === '{') d++; else if (t[j] === '}' && --d === 0) break; } out += t.slice(i, m.index + m[0].length) + neu; i = j; rx.lastIndex = j; } return out + t.slice(i); };
+  const eins = n => t => koerper(t, n, ' return 1.0; '), LAMPE = /for \( int i = 0; i < \d+; i \+\+ \) \{(\s*pointLight = )/g, kette = (...F) => t => F.reduce((x, f) => f(x), t);
+  const aus = { weit: eins('csmTile'), nah: eins('getShadow'), huegel: eins('sunLand'), figuren: eins('figSh'), himmel: t => koerper(t, 'textureCubeUV', ' return vec4( 0.5 ); '), lampen: t => t.replace(LAMPE, 'for ( int i = 0; i < 0; i ++ ) {$1'),
+    scheinwerfer: t => koerper(t, 'getSpotLightInfo', ' light.color = vec3( 0.0 ); light.direction = vec3( 0.0, 0.0, 1.0 ); light.visible = false; '), kleineLichter: t => t.replace('if ( uNahL[ 0 ].w > 0.0 )', 'if ( false )'), gebacken: t => t.replace('if ( uGIOn > 0.5 )', 'if ( false )').replace('if ( uSVOn > 0.5 )', 'if ( false )'),
+    luft: t => t.replace(/#define USE_FOG\n/, ''), naesse: t => t.replace('if ( stimN.x + stimN.y > 0.003 )', 'if ( false )').replace('if ( stimM.x > 0.0 )', 'if ( false )'), glanz: t => koerper(t, 'RE_Direct_Physical', ' ') };
+  const V = [['wie es ist', t => t], ['ohne weite Schattenkacheln (csmTile)', aus.weit], ['ohne nahen Sonnenschatten (getShadow)', aus.nah], ['ohne Hügelschatten (sunLand)', aus.huegel], ['ohne Figurenschatten (figSh)', aus.figuren], ['ohne alle vier Schatten', kette(aus.weit, aus.nah, aus.huegel, aus.figuren)],
+    ['ohne Himmelslicht (textureCubeUV)', aus.himmel], ['ohne Lampenschleife', aus.lampen], ['Lampenschleife mit einer Zahl von außen', t => t.replace(LAMPE, 'for ( int i = 0; i < pavN; i ++ ) {$1').replace(/(precision highp int;)/, '$1\nuniform int pavN;')], ['ohne Scheinwerfer', aus.scheinwerfer], ['ohne kleine Lichter (uNahL)', aus.kleineLichter],
+    ['ohne gebackenes Licht (uGI, uSV)', aus.gebacken], ['ohne Luft und Dunst (USE_FOG)', aus.luft], ['ohne Nässe und Bodennebel', aus.naesse], ['ohne direkte Beleuchtung (RE_Direct)', aus.glanz], ['ohne alles davon', kette(...Object.values(aus))], ['nur der Vertex-Teil', null]];
+  const lit = __Q.filter(q => q.f.includes('sunShadow(')).sort((a, b) => a.f.length - b.f.length), W = [...new Set([0.05, 0.25, 0.5, 0.75, 0.92, 1].map(x => lit[Math.min(lit.length - 1, Math.floor(x * lit.length))]))];
+  const mach = (v, f) => { const marke = '\n// t' + ++nr + '\nfloat pavT' + nr + '( ) { return 1.0; }\n', p = gl.createProgram(), a = performance.now(), S = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s + marke); gl.compileShader(x); gl.attachShader(p, x); return x; }); gl.linkProgram(p); const ok = gl.getProgramParameter(p, gl.LINK_STATUS), ms = performance.now() - a, log = ok ? '' : String(gl.getShaderInfoLog(S[1]) || gl.getShaderInfoLog(S[0]) || gl.getProgramInfoLog(p)).slice(0, 160); gl.deleteProgram(p); S.forEach(x => gl.deleteShader(x)); return [ms, log]; };
+  const E = V.map(([n]) => ({ n, ms: W.map(() => []), log: '' })), LEER = '#version 300 es\nprecision highp float;\nout highp vec4 pc_fragColor;\nvoid main() { pc_fragColor = vec4( 1.0 ); }';
+  for (let k = 0; k < runden; k++) for (let i = 0; i < V.length; i++) for (let w = 0; w < W.length; w++) { const f = V[i][1] ? V[i][1](W[w].f) : LEER; if (i && V[i][1] && f === W[w].f) { E[i].gleich = (E[i].gleich || 0) + 1; continue; } const [ms, log] = mach(W[w].v, f); if (log) E[i].log = log; else E[i].ms[w].push(ms); await new Promise(r => setTimeout(r, 0)); }
+  return JSON.stringify({ programme: W.map(q => [q.n, q.id, q.f.length, (q.f.match(/#define USE_\w+/g) || []).map(x => x.slice(12)).join(' ').slice(0, 160)]), teile: E.map(e => ({ n: e.n, ms: e.ms.map(L => (L.length ? Math.round(med(L)) : null)), gleich: e.gleich || 0, log: e.log })) }); })(%d)"""
+
+
 def auf(p, name, port, profil, extra=()):
     c = p.chromium.launch_persistent_context(profil, channel='chrome', headless=True, args=ARGS + list(extra), viewport={'width': 640, 'height': 360}); pg = c.pages[0] if c.pages else c.new_page(); pg.add_init_script(KARTE); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:200])); t0 = time.time(); pg.goto(f'http://127.0.0.1:{port}/index.html{QUERY}', timeout=300000, wait_until='domcontentloaded')
@@ -96,7 +115,25 @@ with sync_playwright() as p:
             hin = {k: sum(1 for q in Q if k in q[5]) for k in ('X3595', 'X3570', 'X4000', 'X3557', 'X3571', 'X4121')}
             print(f"   one by one: {sum(ms.values()) / 1000:.1f} s for {len(ms)} programs, the slowest: " + ', '.join(f"{q[0] or q[1]} {ms.get(q[1])}" for q in sorted(Q, key=lambda q: -ms.get(q[1], 0))[:12]), flush=True)
             print(f'   the compiler said: {hin}; HLSL {sum(q[4] for q in Q) / 1e6:.1f} million characters; not linked: {len(schlecht)} {schlecht[:2]}', flush=True)
-            c.close(); c, pg, E['zweiter'] = auf(p, name + ', second visit', port, prof); c.close()
+            gleich_vor = json.loads(pg.evaluate("JSON.stringify(__Q.map(x => x.v + '\\u0000' + x.f))"))
+            gzip.open(os.path.join(OUT, f'quellen_{name}.json.gz'), 'wt', encoding='utf-8').write(pg.evaluate('JSON.stringify(__Q.map(x => [x.n, x.id, x.v, x.f]))'))
+            if OPT.get('teile') and name == 'jetzt':
+                T = E['teile'] = json.loads(pg.evaluate(TEILE % int(OPT['teile']))); print('\n   what makes a program dear – ms for six lit programs, from the shortest text to the longest: ' + ' | '.join(f'{q[0] or q[1]} {q[2] // 1000}k' for q in T['programme']), flush=True); voll = T['teile'][0]['ms']
+                for z in T['teile']:
+                    a = [x for x in z['ms'] if x is not None]; b = [v for v, x in zip(voll, z['ms']) if x is not None and v]; print(f"   {z['n']:44s} " + ' '.join('     –' if x is None else f'{x:6d}' for x in z['ms']) + (f'   {(sum(a) / sum(b) - 1) * 100:+5.0f} %' if a and b else '') + ('   ' + z['log'] if z['log'] else ''), flush=True)
+            c.close(); c, pg, E['zweiter'] = auf(p, name + ', second visit', port, prof)
+            # does a program's text stay the same from start to start? (only then can the browser give back what it made the last time)
+            Z2 = json.loads(pg.evaluate(QUELLEN)); alt = set(gleich_vor); neu2 = json.loads(pg.evaluate("JSON.stringify(__Q.map(x => x.v + '\\u0000' + x.f))")); fremd = [i for i, t in enumerate(neu2) if t not in alt]
+            print(f'   second visit: {len(neu2) - len(fremd)} of {len(neu2)} programs have exactly a text of the first visit', flush=True)
+            for i in fremd[:3]:
+                v = min(alt, key=lambda t: abs(len(t) - len(neu2[i]))); k = next((j for j, (a, b) in enumerate(zip(v, neu2[i])) if a != b), 0); print('      other: ' + repr(v[max(0, k - 60):k + 60]) + ' / ' + repr(neu2[i][max(0, k - 60):k + 60]), flush=True)
+            E['gleiche'] = [len(neu2) - len(fremd), len(neu2)]
+            # a picture: is everything there once the programs made in the background are ready
+            t0 = time.time()
+            while time.time() - t0 < 90 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0))'): pg.wait_for_timeout(1000)
+            print('   background: ' + pg.evaluate("window.PROGRAMME ? JSON.stringify(PROGRAMME.S) : '–'") + f', {time.time() - t0:.0f} s after the opening; {pg.evaluate("GAME.R.info.programs.length")} programs', flush=True)
+            pg.evaluate("window.MODUS && MODUS.choosing && MODUS.close(); GAME.setMode && GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 840; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true); GAME.render(); 0"); pg.wait_for_timeout(12000)
+            open(os.path.join(OUT, f'bild_{name}.jpg'), 'wb').write(base64.b64decode(pg.evaluate("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.9); })()").split(',')[1])); c.close()
             if OPT.get('speicher'):
                 prof2 = tempfile.mkdtemp(); x = ['--gpu-program-cache-size-kb=' + OPT['speicher']]
                 c, pg, E['gross1'] = auf(p, name + f", first visit, {OPT['speicher']} kB for finished programs", port, prof2, x); c.close(); c, pg, E['gross2'] = auf(p, name + ', second visit with that', port, prof2, x); c.close()
