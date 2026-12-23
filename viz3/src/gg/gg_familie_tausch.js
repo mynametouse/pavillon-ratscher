@@ -135,6 +135,8 @@ export const GGTAUSCH = (() => {
     const s = stand(it);
     return (s && s.wahl) || '';
   }
+  // its year and whether it is an idea, planned or built stay with it
+  const zeit = o => Object.fromEntries(['jahr', 'stand'].filter(k => o && o[k]).map(k => [k, o[k]]));
   // another variant in its place
   function tausche(id, key) {
     const it = item(id),
@@ -143,7 +145,7 @@ export const GGTAUSCH = (() => {
     if (!a || key === s.jetzt) return false;
     if (ersatz(it)) return ausAlt(it, a);
     if (a.ding) {
-      const o = window.GGEINR.freiO(a.ding.id),
+      const o = Object.assign(window.GGEINR.freiO(a.ding.id), zeit(it.o)),
         m = it.typ === 'ding' && (it.o.moebel || [])[0];
       // (on its wall: exactly where the other hung)
       if (m) o.moebel = [Object.assign({}, m, { d: a.ding.id })];
@@ -151,7 +153,7 @@ export const GGTAUSCH = (() => {
     }
     if (a.T.frei) return GBAU.tausche(id, a.T.id, gezeichnet(it, a));
     // what was chosen on purpose stays where the other one knows it too (only what differs from the usual is kept in a plan)
-    const o = {};
+    const o = zeit(it.o);
     if (it.typ !== 'ding' && !a.T.vs)
       for (const [k, v] of Object.entries(it.o || {}))
         if (k in a.T.def && (klasse(a) === 'haus' || !['w', 'd', 'h'].includes(k))) o[k] = v;
@@ -168,7 +170,8 @@ export const GGTAUSCH = (() => {
     else delete o.h;
     for (const c of (GBKAT.typ(it.typ) || {}).karten || [])
       for (const k of Object.keys(c.o || {})) if (k !== 'h') delete o[k];
-    if (it.typ !== a.T.id) for (const k of Object.keys(o)) if (!['f', 'w', 'd'].includes(k)) delete o[k];
+    if (it.typ !== a.T.id)
+      for (const k of Object.keys(o)) if (!['f', 'w', 'd', 'jahr', 'stand'].includes(k)) delete o[k];
     return Object.assign(o, neu);
   }
   // a straight piece of the first time as a drawn form: a line from end to end, an area of the same size with soft corners – same place, same direction
@@ -186,7 +189,7 @@ export const GGTAUSCH = (() => {
           ? [[0, -d / 2], [0, d / 2]] // prettier-ignore
           : [[-w / 2, 0], [w / 2, 0]], // prettier-ignore
       r = GBFORM.legen(GBFORM.welt(it, P), { zu, b, az: it.az }),
-      o = r && Object.assign({}, r.o, a.karte ? a.karte.o : a.o);
+      o = r && Object.assign(zeit(it.o), r.o, a.karte ? a.karte.o : a.o);
     if (!r) return false;
     if (!zu && it.o.h && 'h' in T.def) o.h = it.o.h; // (its height was chosen)
     return GBAU.tausche(it.id, T.id, o, r);
@@ -210,11 +213,19 @@ export const GGTAUSCH = (() => {
       `</div><div class="gg-arten viele" role="group" aria-label="${wort}">` +
       L.map(
         a =>
-          `<button type="button" class="gg-art${a.key === jetzt ? ' on' : ''}" aria-pressed="${a.key === jetzt}" ${daten(a)} title="${esc(a.text || a.name)}"><span class="gg-bild">${bild(a.bild)}</span><b>${esc(a.name)}</b></button>`
+          `<button type="button" class="gg-art${a.key === jetzt ? ' on' : ''}" aria-pressed="${a.key === jetzt}" ${daten(a)} title="${esc(a.text || a.name)}"><span class="gg-bild">${bild(a.bild)}</span><b>${esc(GGFAM.weich(a.name))}</b></button>`
       ).join('') +
       '</div>'
     );
   };
+  // a house has so many sections that the row would push the last of them out of the window: „2 Arten“ beside its kind opens it
+  const haus = it => (GBKAT.typ(it.typ) || {}).kind === 'haus';
+  function pille(it) {
+    const S = haus(it) ? stand(it) : null;
+    return S
+      ? `<button type="button" class="gg-aus-n${offen === S.f.id ? ' on' : ''}" data-ausalle="${esc(S.f.id)}" aria-expanded="${offen === S.f.id}" title="Andere Ausführung">${GGFAM.arten(S.arten.length, S.f)}</button>`
+      : '';
+  }
   // → true when the click was meant for „13 Arten“
   function auf(t) {
     const b = t.closest('[data-ausalle]');
@@ -239,7 +250,11 @@ export const GGTAUSCH = (() => {
     G.eigenschaften.teil({
       id: 'ausfuehrung',
       order: 10.2,
-      fuer: s => s.art === 'bau' && !!item(s.id) && !!stand(item(s.id)),
+      fuer(s) {
+        const it = s.art === 'bau' ? item(s.id) : null,
+          S = it && stand(it);
+        return !!S && (!haus(it) || offen === S.f.id);
+      },
       html(s) {
         const S = stand(item(s.id));
         return reihe(S.f, S.arten, S.jetzt, a => `data-aus="${esc(a.key)}"`);
@@ -280,6 +295,6 @@ export const GGTAUSCH = (() => {
       },
     });
   });
-  return { stand, wahl, tausche, innen, auf, kennung, familie: it => (familie(it) || {}).id || '' };
+  return { stand, wahl, tausche, innen, pille, auf, kennung, familie: it => (familie(it) || {}).id || '' };
 })();
 window.GGTAUSCH = GGTAUSCH;

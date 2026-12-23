@@ -411,7 +411,7 @@ with lib.browser() as b:
             bild('k05b_regal_bauten')
             druck('#ggbib h5[data-gruppe="Häuser"]')
             g1 = J(GR)
-            haus = J("GGORD.ordne(GBKAT.TYPEN.filter(T => ['Häuser', 'Glashäuser'].includes(T.gruppe)).map(T => { const e = { regal: 'bauten', id: T.id, art: 'bau', name: T.name, typ: T }; e.platz = GGORD.platz(e); return e; }), '')[0].karten.map(e => e.name)")
+            haus = J("GGORD.ordne(['Häuser', 'Glashäuser'].flatMap(g => GBKAT.TYPEN.filter(T => T.gruppe === g)).map(T => { const e = { regal: 'bauten', id: T.id, art: 'bau', name: T.name, typ: T }; e.platz = GGORD.platz(e); return e; }), '')[0].karten.map(e => e.name)")
             k1 = J("[!document.querySelector('#ggbib h5[data-gruppe=\"Häuser\"] + .gg-grid').hidden, GG.bibliothek.gruppe, [...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).map(c => c.querySelector('b').textContent)]")
             ck('a click on „Häuser“ opens it: its cards in sight, the other tiles step back (all cards stay in the page)',
                not g1[0][2] and g1[0][4] and not any(g[4] for g in g1[1:]) and k1[0] and k1[1] == 'Häuser' and len(k1[2]) >= 4 and k1[2] == haus[:len(k1[2])] and E(ALLE) == a0, json.dumps([g1, k1], ensure_ascii=False))

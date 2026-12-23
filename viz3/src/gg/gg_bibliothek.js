@@ -482,7 +482,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
         .map(a => {
           const k = GGFAM.key(a),
             da = k === jetzt;
-          return `<button type="button" class="gg-art${da ? ' on' : ''}" role="option" aria-selected="${da}" data-e="${B.shown.push(a) - 1}" data-key="${esc(k)}" title="${esc([a.zeile, a.text].filter(Boolean).join(' – '))}"><span class="gg-bild">${bildchen(a.bild || '')}</span><b>${esc(a.name)}</b></button>`;
+          return `<button type="button" class="gg-art${da ? ' on' : ''}" role="option" aria-selected="${da}" data-e="${B.shown.push(a) - 1}" data-key="${esc(k)}" title="${esc([a.zeile, a.text].filter(Boolean).join(' – '))}"><span class="gg-bild">${bildchen(a.bild || '')}</span><b>${esc(GGFAM.weich(a.name))}</b></button>`;
         })
         .join('') +
       '</div>'

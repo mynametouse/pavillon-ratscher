@@ -65,10 +65,10 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 .gg-art{display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:8px;background:var(--gg-feld);color:var(--ink);font:inherit;text-align:center;overflow:hidden;cursor:pointer}
 .gg-art .gg-bild{display:block;width:100%;aspect-ratio:300/180;background:var(--plate);color:var(--muted)}
 .gg-art .gg-bild img,.gg-art .gg-bild svg{display:block;width:100%;height:100%;object-fit:cover}
-.gg-art b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.3em;margin:4px 3px 5px;font:400 10.5px/1.15 var(--f-body);hyphens:auto;overflow-wrap:anywhere}
+.gg-art b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.3em;margin:4px 2px 5px;font:400 10.5px/1.15 var(--f-body);hyphens:manual;overflow-wrap:break-word}
 .gg-art:hover{box-shadow:0 0 0 1px var(--muted)}
 .gg-art.on{outline:2px solid var(--larch);outline-offset:-1px}
-.gg-art.on b{font-weight:600}
+.gg-art.on b{font-weight:500}
 .gg-art:focus-visible{outline:2.5px solid var(--ink);outline-offset:0}
 .gg-card.auf{border-color:var(--muted)}
 .gg-card small i{display:block;font-style:normal;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
@@ -79,6 +79,8 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 .gg-aus-n.on::after{margin-top:3px;transform:rotate(225deg)}
 .gg-aus-n:hover{border-color:var(--muted)}
 .gg-aus-n:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+#ggeig .gg-eh small:has(+.gg-aus-n){display:inline-block;margin-right:8px;vertical-align:middle}
+#ggeig .gg-eh .gg-aus-n{min-height:19px;padding:0 7px;font-size:10.5px;vertical-align:middle}
 #ggeig .gg-arten{padding:0;background:none}
 #ggeig .gg-art{border:1px solid var(--line)}
 
