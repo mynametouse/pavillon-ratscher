@@ -66,6 +66,36 @@ test('each: as big as its data says, standing on the ground, few meshes, few tri
   assert.ok(summe / S.DINGE.length <= 2600, 'mean triangles ' + Math.round(summe / S.DINGE.length));
 });
 
+test('nothing lies inside out: a cloth of one-sided stuff shows its right side, a body of plates looks outwards', () => {
+  const A = new THREE.Vector3(),
+    B = new THREE.Vector3(),
+    C = new THREE.Vector3(),
+    N = new THREE.Vector3(),
+    schlecht = [];
+  for (const d of S.DINGE)
+    for (const p of D.teile(d.id)) {
+      if (p.an || D.STOFF[p.m].zwei || !['tuch', 'netz'].includes(p.t)) continue;
+      const g = D.geo(K, p),
+        q = (g.index ? g.toNonIndexed() : g).attributes.position,
+        m = new THREE.Box3().setFromBufferAttribute(q).getCenter(new THREE.Vector3());
+      let auf = 0,
+        ab = 0,
+        raum = 0;
+      for (let i = 0; i < q.count; i += 3) {
+        A.fromBufferAttribute(q, i).sub(m);
+        B.fromBufferAttribute(q, i + 1).sub(m);
+        C.fromBufferAttribute(q, i + 2).sub(m);
+        raum += A.dot(N.crossVectors(B, C)) / 6;
+        N.crossVectors(B.sub(A), C.sub(A));
+        if (N.y > 0) auf += N.length() / 2;
+        else ab += N.length() / 2;
+      }
+      // (a sheet that lies: what looks up outweighs; a body: its volume is positive; a flat face – a cut, the earth of a bed – looks up)
+      if (p.t === 'tuch' ? ab > auf * 1.05 && auf + ab > 0.004 : raum < -1e-9 && ab > auf * 0.1) schlecht.push(`${d.id}: ${p.t} of ${p.m}`);
+    }
+  assert.deepEqual(schlecht, []);
+});
+
 test('the same thing every time, and nothing of the adviser against one alone', () => {
   for (const id of ['sz-tipi', 'sz-kraeuterspirale', 'sz-hackklotz']) {
     const d = D.byId.get(id),

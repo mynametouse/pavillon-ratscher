@@ -245,7 +245,7 @@ export const GGD_TOPF = {
       text: 'Kokoskorb an drei Ketten, Petunien und Lobelien hängen weit über den Rand.',
       kat: 'pflanze',
       bau: 'blumenampel',
-      mass: [0.7, 1.95, 0.65],
+      mass: [0.68, 1.95, 0.65],
       passt: [D],
       such: 'Hängekorb Petunien Ampel Blumen Haken Terrasse',
       preis: 45,
@@ -304,7 +304,7 @@ export const GGD_TOPF = {
       text: 'Drei Pflanzen an Schnüren; das klare Dach hält den Regen ab, damit die Braunfäule nicht kommt.',
       kat: 'pflanze',
       bau: 'tomatendach',
-      mass: [1.99, 2.13, 1.0],
+      mass: [2.01, 2.14, 1],
       passt: [D],
       such: 'Tomatenhaus Tomate Gemüse Regenschutz Überdachung',
       preis: 95,
@@ -690,7 +690,7 @@ export const GGD_TOPF = {
             w = k * 1.35;
           v.push([p[0] + Math.cos(w) * 0.02, p[1] + Math.sin(w) * 0.02, p[2] + 0.01]);
         }
-        K.rohr('stiel', v, 0.0036, { seg: 20, rad: 3 });
+        K.rohr('stiel', v, 0.0036, { seg: 16, rad: 3 });
         for (let k = 0; k < 36; k++) {
           const t = (0.02 + (k + R()) / 36.5) * hoch,
             p = P(t),
@@ -713,7 +713,7 @@ export const GGD_TOPF = {
         }
       }
       K.karte('laubkarte', H.LAUB.bohne, BL, { fuss: true, mitte: [0, 0, 0.7] });
-      K.karte('bluetenkarte', H.BLUETE.bohnenbluete, F, { fuss: true, mitte: [0, 0, 0.7] });
+      K.karte('bluetenkarte', H.BLUETE.bohnenbluete, F, { fuss: true, mitte: [0, 0, 0.7], flach: true });
       for (const [x, y, z, w] of hu.slice(0, 16))
         K.rohr(
           'bohne',

@@ -159,8 +159,8 @@ with lib.browser() as b:
         steps(6)
         g5 = J(GAR)
         nah = lambda a, b, d=3.0: abs(a[0] - b[0]) < d and abs(a[1] - b[1]) < d
-        # (V23b: GPLAN.site() names the garage on its slab too)
-        ck('phase 0 as it is: the old garage on the slab, no other', g0['alt'] and not g0['neu'] and g0['wand'] and g0['site'] == [[2.0, 2.0]], json.dumps(g0))
+        # (natur-heute, 23.12.2026: the adviser's site knows today's garage on its slab)
+        ck('phase 0 as it is: the old garage on the slab, no other', g0['alt'] and not g0['neu'] and g0['wand'] and g0['site'] == [[2, 2]], json.dumps(g0))
         ck('the garage taken down: the slab is bare (phase 0)', not g1['alt'] and not g1['neu'] and not g1['wand'] and g1['site'] == [], json.dumps(g1))
         ck('the garage moved: gone from the slab, the same one standing at its new place in phase 0, known to the adviser, the mower in it',
            g2['alt'] and not g2['neu'] and not g2['wand'] and len(g2['site']) == 1 and nah(g2['site'][0], g2['c'], 0.3) and nah(g2['m'], g2['c']), json.dumps(g2))

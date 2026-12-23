@@ -3,9 +3,11 @@
 // takes hold of the wall under the pointer – of the houses of today and of the planned ones, at the height one points to –, its front looking away from it.
 //   GGWAND.unter(rc, d)   rc a THREE.Raycaster, d a thing with wand and hoch → [x, y, z of its foot] in site metres with .wand = { az, z, tief }, or null
 //   GGWAND.haengt(d)      does this thing belong on a wall outside
+// A shut door of such a house holds a wreath as well, and takes it along when it opens.
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
-import { bldRects, BUILD, inRect } from '../core/geo.js';
+import { bldRects, BUILD, DOORS, inRect } from '../core/geo.js';
+import { markDirty } from '../core/assets.js';
 import { GB3D } from '../gbau/gb_3d.js';
 export const GGWAND = (() => {
   const haengt = d => !!(d && d.wand && d.hoch && d.neu && Array.isArray(d.passt) && d.passt.includes('draussen'));
@@ -34,6 +36,11 @@ export const GGWAND = (() => {
       const f = l.B.foot;
       if (nah({ c: [l.it.x, l.it.y], az: l.it.az, hx: f.hx, hy: f.hy })) L.push(l.group);
     }
+    // … and their doors, when they are shut: each leaf is a group of its own
+    if (L.length)
+      for (const D of Object.values(DOORS))
+        if (D.kind === 'hinge' && D.group && D.t < 0.01 && da(D.group) && nah({ c: D.pos, az: 90, hx: 0.6, hy: 0.6 }))
+          L.push(D.group);
     return L;
   }
   const N = new THREE.Vector3(),
@@ -73,6 +80,52 @@ export const GGWAND = (() => {
     };
     return p;
   }
-  return { haengt, unter };
+  // ---- what hangs on a door goes with it: id of the planned thing → { D: the door's record, w: how far it is open (radians), g: the thing's group } ----
+  const AN = new Map();
+  let neu = true;
+  for (const e of ['gbau:geaendert', 'phase', 'gbau:entwurf']) KERN.on(e, () => (neu = true));
+  function suche() {
+    neu = false;
+    for (const id of AN.keys()) if (!GB3D.LIVE.has(id)) AN.delete(id);
+    for (const [id, l] of GB3D.LIVE) {
+      if (l.it.typ !== 'ding' || !l.B.innen || !l.B.innen.haengt) continue;
+      let gut = null;
+      for (const [key, D] of Object.entries(DOORS)) {
+        if (D.kind !== 'hinge' || !D.group || D.theta == null) continue;
+        const dx = l.it.x - D.hx,
+          dy = l.it.y - D.hy,
+          u = dx * Math.cos(D.theta) + dy * Math.sin(D.theta),
+          v = dy * Math.cos(D.theta) - dx * Math.sin(D.theta);
+        if (u > 0.05 && u < D.w - 0.05 && Math.abs(v) < (D.thick || 0.08) / 2 + 0.16) gut = key;
+      }
+      const q = AN.get(id);
+      if (!gut) AN.delete(id);
+      else if (!q || q.key !== gut) AN.set(id, { key: gut, w: 0, g: l.group });
+    }
+  }
+  KERN.tick(() => {
+    if (neu) suche();
+    for (const [id, q] of AN) {
+      const l = GB3D.LIVE.get(id),
+        D = DOORS[q.key];
+      if (!l || !D) continue;
+      const w = D.group.rotation.y - D.theta;
+      if (Math.abs(w - q.w) < 1e-4 && q.g === l.group) continue;
+      // (drawn on its own while it moves, as a thing one drags: gbau/gb_buendel.js)
+      if (window.GBBUENDEL) window.GBBUENDEL.zieht(id);
+      q.w = w;
+      q.g = l.group;
+      const c = Math.cos(w),
+        s = Math.sin(w),
+        dx = l.it.x - D.hx,
+        dy = l.it.y - D.hy;
+      l.group.position.x = D.hx + dx * c - dy * s;
+      l.group.position.z = -(D.hy + dx * s + dy * c);
+      l.group.rotation.y = (-(l.it.az - 90) * Math.PI) / 180 + w;
+      l.group.updateMatrixWorld(true);
+      markDirty(true);
+    }
+  }, 'gg/gg_dinge_wand');
+  return { haengt, unter, AN };
 })();
 window.GGWAND = GGWAND;

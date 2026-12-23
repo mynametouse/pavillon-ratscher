@@ -111,7 +111,7 @@ with lib.browser() as b:
         kn = J("[...document.querySelectorAll('#ggeig [data-gbest]')].map(q => q.dataset.gbest)")
         kopf = E("(document.querySelector('#ggeig') || {}).innerText || ''")
         ck('a click on it in the Vogelblick chooses the garage; it can be moved, turned, taken away, replaced and painted',
-           sel == {'art': 'bestand', 'id': 'garage'} and {'zieh', 'l', 'r', 'weg', 'ers'} <= set(kn) and 'Garage' in kopf and 'Umbauen' in kopf, json.dumps([sel, kn, kopf[:200]], ensure_ascii=False))
+           sel == {'art': 'bestand', 'id': 'garage'} and {'zieh', 'l', 'r', 'weg', 'ers'} <= set(kn) and 'garage' in kopf.lower() and 'umbauen' in kopf.lower(), json.dumps([sel, kn, kopf[:200]], ensure_ascii=False))
         g0, fk = J("HG.sitzt()"), J("GBUMBAU.fakten('garage')")
         ck('its outline is the 4 × 4 m of the slab, exactly under its walls – the advisers read the same', g0['w'] == 4 and g0['d'] == 4 and max(g0['ab'], g0['schief'], g0['fuss']) < 0.01, json.dumps(g0))
         ck('„Umbauen“ measures its own walls and names its own roof: no solar modules on it', 33 < fk['fassade'] < 37 and not fk['kannDach'] and 'Satteldach' in kopf and 'Solar' not in kopf, json.dumps([fk['fassade'], kopf[-400:]], ensure_ascii=False))

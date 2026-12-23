@@ -15,6 +15,7 @@ NUR = [a for a in NUR.replace(',', '+').split('+') if a]
 OUT = lib.out('natur_szenen')
 ck = lib.Checks('natur_szenen')
 T0 = time.time()
+NAH = {'winter', 'laternenweg', 'abendbank', 'kaffeetafel', 'kraeuterspirale', 'trockenmauer', 'kinderecke', 'werkbank'}  # cards taken from close by
 HELP = r"""window.NSZ = {
   // a corner set at its i-th best place (or at o) through the module itself
   setz(id, g = 1, k = 0, i = 0, o = null) { const U = GGSZENEN.umfeld(), L = GBSZENEN.baue(id, { g, k }), O = o ? [o] : GBSZENEN.plaetze(id, U, 3, L), q = O[Math.min(i, O.length - 1)]; if (!q) return null;
@@ -50,6 +51,9 @@ with lib.browser() as b:
             if E(f'NSZ.fertig({json.dumps(ids)})'): return True
             time.sleep(0.3)
         return False
+    def ruhe():
+        # the wild growth under what was just set goes a few moments later, near the eye first
+        steps(16); time.sleep(0.5); steps(8)
     def leer():
         E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); GPLAN.plannedClear && GPLAN.plannedClear(); GG.waehle(null); GG.arm(null); 0"); steps(4)
     def bild(name, q, a, r, h, z, fov):
@@ -141,7 +145,8 @@ with lib.browser() as b:
             for i in L:
                 q = J(f"NSZ.setz('{i}', 1, 0)")
                 if not q or not q['n']: ck(f'{i} is set', False, json.dumps(q, ensure_ascii=False)); continue
-                ok = warte(q['ids']); steps(20); r = q['r']; m = min(r, 3.6)
+                ok = warte(q['ids']); steps(10); r = q['r']; m = min(r, 3.6)
+                E(f"NSZ.blick({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, 28, {m + 1.1}, 1.6, 0.6, 54); 0"); ruhe()
                 if not ok: ck(f'{i}: all things there', False)
                 if nacht:
                     bild(f'{i}_abend', q, 28, m + 1.1, 1.6, 0.6, 54); bild(f'{i}_nacht', q, -24, max(2.1, m * 0.62), 1.45, 0.62, 58)
@@ -161,7 +166,9 @@ with lib.browser() as b:
                 q = J(f"NSZ.setz('{i}', 1, 0)")
                 if not q or not q['n']: ck(f'{i} is set', False, json.dumps(q, ensure_ascii=False)); continue
                 warte(q['ids']); steps(20)
-                r = min(q['r'], 4.6); v = f"NSZ.blick({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, 30, {r * 1.12 + 1.9}, {r * 0.5 + 1.35}, 0.35, 44); 0"; E(v); steps(3); E(v)
+                # (a card is small: close to it where the heart of the corner is a table, a bench, a fire – NAH –, else as one comes near)
+                m = min(q['r'], 3.6); b = (-24, max(2.1, m * 0.62), 1.5, 0.6, 58) if i in NAH else (28, m + 1.1, 1.62, 0.55, 54)
+                v = f"NSZ.blick({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, {b[0]}, {b[1]}, {b[2]}, {b[3]}, {b[4]}); 0"; E(v); ruhe(); E(v)
                 u = E("(() => { GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), W = c.width, H = Math.round(W * 0.6); k.width = 480; k.height = 288; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, (c.height - H) / 2, W, H, 0, 0, 480, 288); let q = 0.86, u; do { u = k.toDataURL('image/jpeg', q); q -= 0.04; } while ((u.length - 23) * 0.75 > 36000 && q > 0.45); return u; })()")
                 d = base64.b64decode(u.split(',')[1]); open(os.path.join(ziel, f"{i}-{'abend' if nacht else 'tag'}.jpg"), 'wb').write(d); gr.append(len(d)); print('card', i, nacht, len(d), round(time.time() - T0), 's', flush=True); leer()
         ck('two pictures for every card, none blank, at most 38 kB', len(gr) == 2 * len(L) and max(gr) <= 38000 and min(gr) >= 7000, json.dumps(gr))

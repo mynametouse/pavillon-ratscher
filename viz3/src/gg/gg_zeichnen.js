@@ -1447,6 +1447,7 @@ export const GGZEICHNEN = (() => {
         id: 'zeichnen',
         order: 14,
         ansicht: ['plan', 'vogel'],
+        // (one short word: the longest of them sets the width of its column, and the window must not scroll)
         was: 'Zeichnen',
         wie: 'Wege und Beete: Maus gedrückt halten und ziehen, sie werden von selbst rund.',
       });

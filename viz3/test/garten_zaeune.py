@@ -67,8 +67,8 @@ with lib.browser() as b:
         frei = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && T.frei).flatMap(T => T.karten.map(k => k.name))")
         soll = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !T.frei).map(T => T.name)")
         # (the browser fetches a card's picture when the card comes into view and a frame is drawn: on GitHub that took longer than a second and a half)
-        E("document.querySelectorAll('#ggbib .gg-card')[document.querySelectorAll('#ggbib .gg-card').length - 1].scrollIntoView()")
         for _ in range(30):
+            E("document.querySelectorAll('#ggbib .gg-card')[document.querySelectorAll('#ggbib .gg-card').length - 1].scrollIntoView()")
             raf()
             time.sleep(0.5)
             if E("[...document.querySelectorAll('#ggbib .gg-card')].slice(-4).every(c => (c.querySelector('.gg-bild img') || {}).naturalWidth >= 300)"):

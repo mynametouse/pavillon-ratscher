@@ -58,7 +58,7 @@ export const GGD_FEUER = {
       kat: 'feuer',
       bau: 'lagerfeuer',
       gross: true,
-      mass: [1.49, 0.57, 1.4],
+      mass: [1.52, 0.55, 1.38],
       passt: [D],
       nutzen: [{ art: 'feuer', at: [0, 0, 0.22] }],
       such: 'Feuerstelle Feuer Lager Glut Abend Funken Stockbrot',
@@ -96,7 +96,7 @@ export const GGD_FEUER = {
       text: 'Drei geschälte Stangen, eine Kette, der schwarze Kessel über dem Feuer – für Suppe, Punsch und Kartoffeln.',
       kat: 'feuer',
       bau: 'kesselfeuer',
-      mass: [1.3, 1.84, 1.19],
+      mass: [1.3, 1.82, 1.19],
       passt: [D],
       nutzen: [{ art: 'feuer', at: [0, 0, 0.16], h: 0.5 }],
       such: 'Gulaschkessel Feuerstelle Dreibein Suppe Kochen Lagerfeuer',
@@ -135,7 +135,7 @@ export const GGD_FEUER = {
     lagerfeuer: (K, par, { zufall }) => {
       const R = zufall(33);
       // trodden earth, ash and what fell out of the fire
-      H.fleck(K, 'erde', [0, 0, 0.002], 0.68, 0.014, R, { oval: 0.96 });
+      H.fleck(K, 'erde', [0, 0, 0.002], 0.68, 0.014, R, { oval: 0.96, kruemel: 14 });
       H.fleck(K, 'hellasche', [0.02, 0.01, 0.01], 0.4, 0.034, R, { wild: 0.34 });
       for (let k = 0; k < 26; k++) {
         const q = R() * TAU,

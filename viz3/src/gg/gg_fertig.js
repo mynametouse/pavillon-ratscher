@@ -192,7 +192,7 @@ export const GGFERTIG = (() => {
           w = kann(d) - 3 * i;
         if (!kann(d) || (best && best.w >= w)) continue;
         const [x, y] = LAGE.nach(it.x, it.y),
-          e = ST.items.find(q => q.typ === 'ding' && Math.hypot(q.x - x, q.y - y) < 0.05); // (moved since: not that one)
+          e = ST.items.find(q => q.typ === 'ding' && Math.hypot(q.x - x, q.y - y) < 0.12); // (moved since: not that one)
         if (e) best = { w, id: e.id, text: ruheText(d, st) };
       }
     return best;
@@ -225,19 +225,18 @@ export const GGFERTIG = (() => {
     return `<span class="gg-fertig-bild${R.abend ? ' abend' : ''}">${b('tag', 't')}${b('abend', 'a')}</span>`;
   };
   const eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + ' €';
-  // what it costs and how many lights: as drawn, before that about (as on the plot of today)
+  // what it costs and how many lights: as drawn, before that as on the plot of today (g.etwa)
   const zahlen = g => {
-    const da = DA.get(g.id);
-    return da
-      ? `${eur(da.idee.kosten.alles)} · ${GBIDBLICK.lichter(da.idee)} Lichter`
-      : `etwa ${eur(g.etwa[0])} · ${g.etwa[1]} Lichter`;
+    const da = DA.get(g.id),
+      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : g.etwa;
+    return `${eur(preis)} · ${licht} Lichter`;
   };
   const karten = () =>
     LISTE.map(g => ({
       id: 'fertig-' + g.id,
       name: g.name,
       bild: bild(g),
-      zeile: R.laeuft === g.id ? 'wird angelegt …' : `${g.charakter} · ${zahlen(g)}`,
+      zeile: R.laeuft === g.id ? 'wird angelegt …' : `${zahlen(g)} · ${g.charakter}`, // (a narrow card cuts the end off)
       text: `${g.kurz}. ${g.hier} ${g.text}`,
       gruppe: 'Zum Wohlfühlen – bei Tag und am Abend',
       such:
