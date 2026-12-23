@@ -119,6 +119,14 @@ test('the pages: a left and a right one each, every kind once, what blooms now f
   assert.deepEqual(P, ['Apfelbaum', 'Kirschbaum', 'Lavendel', 'Aster', 'Kürbis']);
   assert.equal(S.find(s => s.name === 'Lavendel').n, 8);
   assert.equal(S.filter(s => s.art === 'gedicht').length, T.gedichte.length);
+  // the month before all else: what blooms and what can be picked in this garden now
+  assert.equal(S[2].art, 'monat');
+  assert.equal(S[2].name, 'Juni');
+  assert.deepEqual(S[2].blueht, ['Lavendel']);
+  assert.deepEqual(S[2].reif, ['Kirschbaum']);
+  assert.equal(T.monate.length, 12);
+  for (const q of T.monate)
+    assert.ok(q.bild && q.text.length > 60 && q.text.length < 130 && !/ {2}|["'`]/.test(q.text), q.text);
   // an empty garden still has a book
   const L = B.seiten({ pflanzen: [], baeume: [], monat: 12, jahr: 2026 });
   assert.equal(L.length % 2, 0);
@@ -159,6 +167,8 @@ test('set on paper: nothing leaves the page, nothing runs into its foot, no kind
       assert.ok(e.px >= 13, `${s.name || s.titel}: ${e.px} px`);
       assert.ok(!/undefined|NaN|null|\[object/.test(e.t), e.t);
     }
+    if (s.art === 'monat')
+      assert.ok(Math.max(...c.texte.filter(e => e.y < 1000).map(e => e.y)) < 975, 'the month keeps clear of the foot');
     if (s.art === 'pflanze') {
       geprueft++;
       assert.ok(s.text.length > 20, s.name);

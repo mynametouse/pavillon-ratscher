@@ -19,7 +19,7 @@ zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei T
 - **Bis zum Abend (T):** Der Tag läuft in 30–60 Sekunden bis zur Dämmerung, am langsamsten, wenn das Licht am schönsten ist. Wenn die Sonne die Hügel
   berührt, geht das Feuer in der Nähe an, dann Kerzen und Laternen von nah nach fern, zuletzt die Lampen; die ersten Sterne stehen am Himmel. In
   der Nacht führt derselbe Knopf zum Morgen.
-- **Gartenbuch (B):** Zwei Hände halten ein aufgeschlagenes Buch. Für alles, was im Plan steht oder heute schon da ist, hat es eine Seite mit Zeichnung,
+- **Gartenbuch (B):** Zwei Hände halten ein aufgeschlagenes Buch. Zuerst der Monat: was hier gerade blüht und reif ist. Für alles, was im Plan steht oder heute schon da ist, hat es eine Seite mit Zeichnung,
   ein paar Sätzen, Blüte- und Erntezeit; dazwischen stehen Gedichte, die zur Jahreszeit passende zuerst. Blättern: Klick auf die rechte oder linke
   Seite, Seite mit der Maus ziehen, Pfeiltasten, ‹ ›. Das Blatt biegt sich, seine Länge bleibt, es wirft einen weichen Schatten, der Daumen lässt los.
   Wer hochschaut, sieht über das Buch hinweg in den Garten. Ab der Dämmerung brennt neben dem Leser eine Kerze, ihr Schein liegt auf den Seiten.
