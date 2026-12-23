@@ -548,7 +548,10 @@ window.HAERTE = (() => {
     const v = new Set(GBAU.state.items.map(e => e.id)),
       p0 = GPLAN.state.items.length,
       T = a.art === 'bau' ? GBKAT.typ(a.id) : null,
-      da = () => neuIds(v).length || GPLAN.state.items.length > p0;
+      // (v27-zusammen: a tree of today is no thing of the draft – not seen as set, it was set a second time beside it, and one „Rückgängig“ took back one of two)
+      heute = () => ((SITEPLAN.siteState().heute || {}).baum || []).length,
+      h0 = heute(),
+      da = () => neuIds(v).length || GPLAN.state.items.length > p0 || heute() > h0;
     klickBild(pix(ort[0], ort[1]));
     await ruhe(1);
     if (da()) return neuIds(v);
