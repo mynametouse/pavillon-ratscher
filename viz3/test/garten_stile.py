@@ -92,8 +92,8 @@ with lib.browser() as b:
         u = J(UI)
         ck('an arbour chosen: the section „Stil“ right after the thing\'s own, nine styles each with a small house, „wie im Katalog“, none on',
            u and len(u['chips']) == 9 and u['svg'] == 9 and u['on'] == [] and u['was'] == 'wie im Katalog'
-           # (echt-bauen: the assistant's „Stimmen diese Maße?“ – section 'assi' – stands between the two)
-           and [q for q in u['order'] if q != 'assi'][:2] == ['bau', 'stile'], json.dumps(u, ensure_ascii=False))
+           # (echt-bauen: the assistant's „Stimmen diese Maße?“ – section 'assi' – stands between the two; natur-ordnung: and the folded rest of the thing's own)
+           and [q for q in u['order'] if q not in ('assi', 'bau-rest')][:2] == ['bau', 'stile'], json.dumps(u, ensure_ascii=False))
         page_shot('01_stile_katalog')
         E(f"GBAU.view('3d')")
         settle(4)

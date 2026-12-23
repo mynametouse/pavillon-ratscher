@@ -84,8 +84,8 @@ export const GGSZENEN = (() => {
   function heutig(b) {
     const ph = window.PHASE | 0,
       e = { key: b.key, name: b.name, gen: b.gen, h: b.h, P: b.foot };
-    // (V23b: GPLAN.site() names the old garage itself as long as it stands on the slab)
-    if (b.key === 'garage' && ph < 1 && !GARAGE.stand) return Object.assign(e, { alt: true });
+    // (V23b: GPLAN.site() names the old garage itself – natur-haus2: also where a draft put it)
+    if (b.key === 'garage' && ph < 1) return Object.assign(e, { alt: true });
     if (b.key !== 'pavillon' || ph >= 5) return e;
     // (a draft took the garage away or moved it: then it is not on the slab)
     if (ph > 0 || GARAGE.stand) return null;
@@ -534,13 +534,6 @@ export const GGSZENEN = (() => {
   // ---------------------------------------------------------------- set, turn, change ----------------------------------------------------------------
   const stand = () =>
     JSON.stringify(GBAU.state.items.map(it => [it.id, it.x, it.y, it.az])) + (GPLAN.state.items || []).length;
-  // nettles and tall grass do not stand on the gravel a moment longer: the map of what grows is worked out anew there at once, the rest of it as always over
-  // the next frames (bewuchs/bw_karte.js sofort, natur-stauden – where it is there)
-  function frei(x, y, r) {
-    const K = window.BWKARTE,
-      m = r + 1.5;
-    if (K && K.sofort) K.sofort(x - m, x + m, y - m, y + m);
-  }
   // the corner's lamps on the wall behind it, if there is one within three metres: a ray from in front of it finds the place (gg_dinge_wand.js), stored as
   // gg_einrichten.js setzeFrei does – the garden's grid of 10 cm, the rest in the thing's own frame
   function anWand(Q, z) {
@@ -618,7 +611,6 @@ export const GGSZENEN = (() => {
     const g = rahmen();
     if (g && g.verlauf && g.verlauf.gruppe) g.verlauf.gruppe(Z.name, tue);
     else tue();
-    frei(z.x, z.y, Q.r);
     if (GBAU.ui.sel) GBAU.select(0);
     S.gesetzt++;
     S.letzte = { id: S.id, g: S.g, k: S.k, x: z.x, y: z.y, az: z.az, dreh: S.dreh, ids, pfl: n, stand: stand() };

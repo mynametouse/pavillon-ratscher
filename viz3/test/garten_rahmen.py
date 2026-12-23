@@ -283,9 +283,9 @@ with lib.browser() as b:
         E("document.querySelector('#ggpop .gg-hl button').click()"); raf()
         ck('a hint clicked chooses what it is about', E("!!GG.sel"), str(J("GG.sel")))
         pg.click('#ggtop [data-gg=listen]'); raf()
-        # (V23a, 23.12.2026: „Gartenplan drucken“ has come as the first of six)
+        # (V23a, 23.12.2026: „Gartenplan drucken“ has come as the first of six; V23b: the budget below has a button of its own, „Geld verteilen“ – counted are the lists)
         ck('„Plan & Listen“: the four lists, what is in the plan, the drafts side by side',
-           E("['massplan', 'holz', 'pflanz', 'kauf'].every(a => !!document.querySelector('#ggpop .gg-akt button[data-akt=' + a + ']')) && document.querySelectorAll('#ggpop .gg-akt button').length <= 6 && document.querySelectorAll('#ggpop .gg-imp li').length === GBAU.state.items.length && !!document.querySelector('#ggpop .gg-vgl')"))
+           E("['massplan', 'holz', 'pflanz', 'kauf'].every(a => !!document.querySelector('#ggpop .gg-akt button[data-akt=' + a + ']')) && document.querySelectorAll('#ggpop .gg-akt button[data-akt]').length <= 6 && document.querySelectorAll('#ggpop .gg-imp li').length === GBAU.state.items.length && !!document.querySelector('#ggpop .gg-vgl')"))
         page_shot('10_listen')
         pg.keyboard.press('Escape'); raf()
         ck('Esc closes the small window first', not vis('ggpop') and E("!!GG.sel"))

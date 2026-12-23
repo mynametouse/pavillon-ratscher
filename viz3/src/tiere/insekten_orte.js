@@ -17,6 +17,7 @@
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
 //                                  [{ u, v (0–1, up), b (how wide, share of the cell), oben: 1 the upper edge of a head · 0 its side }]
 //   INSORTE.nisthilfen(x, y, r)    insect hotels, hives and bird baths near by: [{ key, art: 'nest' | 'stock' | 'traenke', x, y, g, c, s, hx, hy }]
+//   INSORTE.scheiben(x, y, r)      the panes that shine in the evening: [{ key, x, y, z, n, hell }], as lamps before the window
 //   INSORTE.fenster(l, schnitt, i, H, drin)   where a lamp inside shines out: before a pane, or null (one ray)
 //   INSORTE.front(q, schnitt)      where on one of these (or on a table, art 'tisch') somebody lands: [{ x, y, z, n, r, art }] – a ray a step (yield)
 //   INSORTE.neben(x, y, z, schnitt)  what one who sits there can look down on, an arm's length away: [{ x, y, z, n }], a ray a step
@@ -50,6 +51,15 @@ export const INSORTE = (() => {
       e.it.typ === 'ding'
         ? String((((e.it.o && e.it.o.moebel) || (e.B && e.B.innen && e.B.innen.liste) || [])[0] || {}).d || '')
         : String(e.it.typ);
+
+  // how many nets a thing has: its model may still be on the way, then it is looked at again
+  const netze = e => {
+    let n = 0;
+    e.group.traverse(o => {
+      if (o.isMesh) n++;
+    });
+    return n;
+  };
 
   // ---------------- water ----------------
   const TEICH = /^(teich|tuempel|wasserlauf|bachlauf|schwimmteich|badeteich)/,
@@ -229,8 +239,8 @@ export const INSORTE = (() => {
   // ---------------- what smells ----------------
   function dung(x, y, r) {
     const L = [],
-      ab = (px, py, z, rr, art, g, n) => {
-        if (hyp(px - x, py - y) < r) L.push({ x: px, y: py, z, n: n || [0, 0, 1], r: rr, art, g, frei: 0 });
+      ab = (px, py, z, rr, art, g, n, netz = 0) => {
+        if (hyp(px - x, py - y) < r) L.push({ x: px, y: py, z, n: n || [0, 0, 1], r: rr, art, g, netz, frei: 0 });
       };
     for (const e of live()) {
       const t = was(e),
@@ -257,7 +267,7 @@ export const INSORTE = (() => {
       } else if (/^(grill|sitzplatz|picknick|essplatz|tisch)/.test(t)) {
         // the table (things of the furnishing: a cup, a plate)
         const q = an((h01(1, 5) - 0.5) * 0.5, (h01(2, 6) - 0.5) * 0.4);
-        ab(q[0], q[1], g + 0.755, 0.2, 'tisch', 0.35);
+        ab(q[0], q[1], g + 0.755, 0.2, 'tisch', 0.35, null, netze(e));
       }
     }
     // the white table on the lawn of today
@@ -306,6 +316,8 @@ export const INSORTE = (() => {
       um = new THREE.Matrix4(),
       v = new THREE.Vector3();
     let uebrig = 5000;
+    // (a thing that was set down or whose model came just now has its place in the world only from the next picture on: worked out here)
+    for (const e of live()) if (hyp(e.it.x - x, e.it.y - y) < r + 6) e.group.updateWorldMatrix(true, true);
     const dazu = (g, P, m, beide) => {
       if (k.copy(g.boundingSphere).applyMatrix4(m).center.distanceTo(c) > k.radius + r) return;
       const X = g.index,
@@ -379,6 +391,43 @@ export const INSORTE = (() => {
       return z > grund(x, y) + 0.4 ? { x: x + c * 0.05, y: y + s * 0.05, z, n: [c, s, 0] } : null;
     }
     return null;
+  }
+
+  // the panes that shine: garden/details_haus1_licht.js ('fensterlicht') and garden/details_haus2.js ('haus2:schein') draw a glow in the windows of a lit
+  // room – to be seen only while a lamp burns there, it is dark outside and no curtain is drawn. Which nets there are is looked up every ten seconds
+  let SN = null;
+  function scheiben(x, y, r) {
+    const t = performance.now();
+    if (!SN || t - SN.t > 10000) {
+      SN = { t, L: [] };
+      scene.traverse(o => {
+        if (o.isMesh && (o.name === 'fensterlicht' || o.name === 'haus2:schein')) SN.L.push(o);
+      });
+    }
+    const L = [];
+    SN.L.forEach((o, i) => {
+      const m = o.material;
+      if (!m || m.visible === false) return;
+      let a = o;
+      while (a && a.visible && a !== scene) a = a.parent;
+      if (a !== scene) return;
+      o.updateWorldMatrix(true, false);
+      INSREIN.scheiben(o.geometry.attributes.position, o.geometry.index, o.matrixWorld.elements).forEach((q, k) => {
+        if (hyp(q.x - x, q.y - y) > r) return;
+        // (just before the glass; a large one draws more of them)
+        L.push({
+          key: 'scheibe' + i + '#' + k,
+          x: q.x + q.n[0] * 0.05,
+          y: q.y + q.n[1] * 0.05,
+          z: q.z,
+          n: q.n,
+          feuer: 0,
+          tief: 0,
+          hell: Math.min(1.6, 0.5 + q.b * q.h),
+        });
+      });
+    });
+    return L;
   }
 
   // what somebody who sits at (x, y, z) can look down on, an arm's length away: the table, the arm of the bench, a railing – not the ground
@@ -543,7 +592,7 @@ export const INSORTE = (() => {
       const a = (e.it.az * Math.PI) / 180,
         f = e.B.foot;
       L.push({
-        key: [t, e.it.x.toFixed(2), e.it.y.toFixed(2), Math.round(e.it.az)].join(),
+        key: [t, e.it.x.toFixed(2), e.it.y.toFixed(2), Math.round(e.it.az), netze(e)].join(),
         art,
         x: e.it.x,
         y: e.it.y,
@@ -620,23 +669,8 @@ export const INSORTE = (() => {
       const g = grund(t.x, t.y),
         n = t.h > 2.5 ? 42 : 18;
       for (let i = 0; i < n; i++) {
-        // on the outside of the crown, where one can still see them
-        const a = h01(i, t.x) * 6.283,
-          v = h01(i, t.y, 1),
-          z = t.h > 2.5 ? Math.min(t.h * 0.75, 1.5 + v * 2.6) : t.h * (0.35 + 0.55 * v),
-          q =
-            t.r *
-            (0.7 + 0.24 * h01(i, t.x, 2)) *
-            Math.sqrt(Math.max(0.15, 1 - Math.pow(Math.abs(z / t.h - 0.55) * 1.5, 2)));
-        L.push({
-          x: t.x + Math.cos(a) * q,
-          y: t.y + Math.sin(a) * q,
-          z: g + z,
-          n: [Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5],
-          r: 0.008,
-          art: BLUETE[t.kind] || 'apfel',
-          frei: 0,
-        });
+        const [px, py, z, nn] = INSREIN.krone(t, i);
+        L.push({ x: px, y: py, z: g + z, n: nn, r: 0.008, art: BLUETE[t.kind] || 'apfel', frei: 0 });
       }
       if (L.length > 160) break;
     }
@@ -680,6 +714,7 @@ export const INSORTE = (() => {
     schnitt,
     rast,
     fenster,
+    scheiben,
     wiese,
     gras,
     busch,

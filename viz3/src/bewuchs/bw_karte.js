@@ -12,7 +12,8 @@
 //   BWKARTE.codeAt(x, y)       the code (class | vigour << 5) at model point (x, y) – 0 where nothing grows or nothing is known
 //   BWKARTE.want(x, y)         fetch the cells near (x, y), drop the far ones; recentre the guide (call it each frame, cheap)
 //   BWKARTE.U                  uniforms of the textures: tBwG/uBwG (guide), tBwS/uBwS (site)
-//   BWKARTE.siteDirty()        rebuild the site texture (buildings moved, a patch worn, the phase changed)
+//   BWKARTE.siteDirty()        something came, moved or went: its place in the next picture · .basisNeu() the ground under it again
+//   BWKARTE.dingAt(x, y)       what a thing leaves there: 0 all, 1 no flowers, 2 short lawn, 3 nothing (bw_frei.js)
 //   BWKARTE.state()            { index, cells, loaded, fallback, guide: [x0, y0], site }
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
@@ -22,7 +23,12 @@ import { NOPATH } from '../garden/env.js';
 import { gravelMask, GRASS, inPoly } from '../garden/grass.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { HOF } from '../garden/hof_hubert.js';
-import { inLocal } from '../garden/site_base.js';
+import { worldOf } from '../garden/site_base.js';
+import { COL, WALK } from '../core/geo.js'; // natur-stauden
+import { varOk } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { CG, WG } from '../game/walkable.js';
+import { BWFREI } from './bw_frei.js';
 export const BWKARTE = (() => {
   const S = {
     index: null,
@@ -124,7 +130,7 @@ export const BWKARTE = (() => {
         S.err = String((e && e.message) || e);
         S.phase = 'none'; // no maps: the rules
         stale();
-        siteDirty();
+        basisNeu();
       });
   }
   // a PNG → its red channel (bytes); size from the picture
@@ -151,7 +157,7 @@ export const BWKARTE = (() => {
     decode(BASE + 'bewuchs/garten.png')
       .then(r => {
         S.garden = Object.assign({ x0: g.x0, y0: g.y0, res: g.res || 0.25 }, r);
-        siteDirty();
+        basisNeu();
       })
       .catch(e => (S.err = String((e && e.message) || e)));
   }
@@ -187,7 +193,7 @@ export const BWKARTE = (() => {
                 (c.j + 1) * CELL > SITE.y0 &&
                 c.j * CELL < SITE.y1
               )
-                siteDirty();
+                basisNeu();
             })
             .catch(e => {
               c.state = 'err';
@@ -305,19 +311,91 @@ export const BWKARTE = (() => {
     markDirty();
   }
   // ---------- the site: the garden map with what the runtime knows ----------
+  // natur-stauden: in two layers. The ground (`basis`: the garden map, the brook, the middle – it changes with the phase, a few rows a frame) and what
+  // stands, lies, carries or opens (bw_frei.js – worked out at once, so that a thing set down clears its place in the same picture). The texture:
+  // red the code, green what grows there: 0 all of it, 128 no flowers (the edge of a thing), 255 short lawn only (before a door, under a table)
   const SR = 0.25,
     SW = Math.round((SITE.x1 - SITE.x0) / SR),
     SH = Math.round((SITE.y1 - SITE.y0) / SR);
-  const sData = new Uint8Array(SW * SH),
-    sTex = new THREE.DataTexture(sData, SW, SH, THREE.RedFormat, THREE.UnsignedByteType);
+  const sData = new Uint8Array(SW * SH * 2),
+    sTex = new THREE.DataTexture(sData, SW, SH, THREE.RGFormat, THREE.UnsignedByteType);
   sTex.magFilter = sTex.minFilter = THREE.NearestFilter;
   sTex.generateMipmaps = false;
   U.tBwS.value = sTex;
-  S.site = { res: SR, w: SW, h: SH, px: null, job: null, n: 0 };
-  function siteDirty() {
-    S.site.job = { row: 0, buf: new Uint8Array(SW * SH), R: GRASS.footRects ? GRASS.footRects() : [] };
+  const basis = new Uint8Array(SW * SH), // the code without any thing
+    marke = new Uint8Array(SW * SH), // 1: nothing ever (the ditch, the bridge, the gravel of the middle) · 2: inside Falko's garden
+    klasse = new Uint8Array(SW * SH), // a class that something planned gives the place (a lawn, a meadow)
+    DING = BWFREI.schicht({ x0: SITE.x0, y0: SITE.y0, res: SR, w: SW, h: SH });
+  S.site = { res: SR, w: SW, h: SH, px: null, job: null, n: 0, formen: 0, ms: 0 };
+  // the ground again (the garden map has come, another phase, the terrace of today moved)
+  function basisNeu() {
+    S.site.job = { row: 0, buf: new Uint8Array(SW * SH), m: new Uint8Array(SW * SH) };
   }
-  function siteCode(x, y, R) {
+  // something came, moved or went
+  let dinge = true;
+  function siteDirty() {
+    dinge = true;
+  }
+  const verlegt = () => !!(window.GBBEST && GBBEST.terrasseVerlegt && GBBEST.terrasseVerlegt());
+  // the things over the ground, all at once (about 2 ms; a form is turned into its cells only the first time)
+  const ALT = { cg: null, wg: null, ph: NaN, tueren: -1, terr: null };
+  let fernUm = 0;
+  function dingeLegen() {
+    const t0 = performance.now(),
+      G2R = Math.PI / 180,
+      L = BWFREI.formen({
+        R: GRASS.footRects ? GRASS.footRects() : [],
+        FOOT: (window.SITE_FOOT || []).map(f => ({
+          box: [...worldOf(f.b, f.ox || 0, f.oy || 0), Math.sin(f.b.az * G2R), Math.cos(f.b.az * G2R), f.hx, f.hy],
+        })),
+        COL,
+        WALK,
+        DOORS: window.DOORS || {},
+        ph: window.PHASE | 0,
+        varOk,
+        boden: (x, y) => KERN.ground(x, y),
+        SITE,
+      });
+    DING.lege(L);
+    // garten-pflanzen (marked, V20s): areas planned in „Garten gestalten“ say what grows there – a lawn mown short, a hay meadow with its flowers
+    // (gbau/gb_3d.js: window.SITE_KLASSE [{ r: rect { c, az, hx, hy } or outline (natur-wege), k: class }]); the vigour as the map has it
+    klasse.fill(0);
+    for (const q of window.SITE_KLASSE || []) {
+      const Z = DING.zellen(BWFREI.ausRect(q.r, 0, 0, 'K'));
+      for (let i = 0; i < Z.length; i++) klasse[Z[i]] = q.k;
+    }
+    S.site.formen = L.length;
+    zusammen();
+    S.site.ms = +(performance.now() - t0).toFixed(1);
+  }
+  function zusammen() {
+    const px = S.site.px,
+      T = DING.T;
+    if (!px) return;
+    for (let i = 0; i < px.length; i++) {
+      let c = basis[i];
+      const m = marke[i],
+        t = T[i];
+      if (klasse[i]) c = klasse[i] | (c & 0xe0 || 0x60);
+      if (!(c & 31) || m & 1 || t > 2) c = 0;
+      // a lawn inside Falko's garden is his own (class 18): it grows until he mows it
+      else if ((c & 31) === 1 && m & 2) c = (c & 0xe0) | 18;
+      px[i] = c;
+      sData[i * 2] = c;
+      sData[i * 2 + 1] = t === 2 ? 255 : t === 1 ? 128 : 0;
+    }
+    sTex.needsUpdate = true;
+    fernUm = performance.now() + 700; // (the far bloom follows when all has been set down)
+    markDirty();
+  }
+  // what a thing leaves of the place: 0 all, 1 no flowers, 2 short lawn, 3 nothing (bw_frei.js)
+  function dingAt(x, y) {
+    const u = Math.floor((x - SITE.x0) / SR),
+      v = Math.floor((y - SITE.y0) / SR);
+    return u >= 0 && v >= 0 && u < SW && v < SH ? DING.T[v * SW + u] : 0;
+  }
+  // the ground's code at a place; + 256: nothing ever grows there, + 512: inside Falko's garden
+  function siteCode(x, y) {
     // the garden map (or the rules) …
     let c;
     const g = S.garden,
@@ -337,34 +415,24 @@ export const BWKARTE = (() => {
         if (s >= 0) c = s;
       }
     } else c = S.fallback ? ruleAt(x, y) : dataAt(x, y);
-    // garten-pflanzen (marked, V20s): areas planned in „Garten gestalten“ say what grows there – a lawn mown short, a hay meadow with its
-    // flowers (gbau/gb_3d.js: window.SITE_KLASSE [{ r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]); the vigour as the map has it
-    const SK = window.SITE_KLASSE;
-    if (SK && SK.length)
-      for (const q of SK)
-        // natur-wege: imFleck – a free form counts inside its outline
-        if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && GRASS.imFleck(q.r, x, y)) c = q.k | (c & 0xe0 || 0x60);
-    if (!(c & 31)) return 0;
-    // … and nothing where the runtime knows better
+    // … and nothing where the runtime knows better (what stands or lies: bw_frei.js)
+    const nie = 256;
     // natur-boden: in the garden of today only the slab with the old garage keeps the grass out, later the pavilion with its gravel
-    if (NOPATH.value ? gx > 0 && gx < 4 && gy > 0 && gy < 4 : gx > -1.0 && gx < 6.8 && gy > -1.0 && gy < 5.0) return 0;
-    if (STREAM.inDitch(x, y, 0.2) || STREAM.onBridge(x, y)) return 0;
-    for (const f of window.SITE_FOOT || []) if (inLocal(f.b, x, y, f.hx, f.hy, f.ox, f.oy)) return 0;
-    if (!NOPATH.value && gravelMask(x, y) > 0.08) return 0;
-    for (const q of R)
-      if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && GRASS.imFleck(q.r, x, y, q.pad ?? 0.12)) return 0; // natur-wege: imFleck, natur-boden: pad
-    // a lawn inside Falko's garden is his own (class 18): it grows until he mows it
-    if ((c & 31) === 1 && inPoly(x, y, STREAM.GARTEN)) c = (c & 0xe0) | 18;
+    if (NOPATH.value ? gx > 0 && gx < 4 && gy > 0 && gy < 4 : gx > -1.0 && gx < 6.8 && gy > -1.0 && gy < 5.0)
+      return nie;
+    if (STREAM.inDitch(x, y, 0.2) || STREAM.onBridge(x, y)) return nie;
+    if (!NOPATH.value && gravelMask(x, y) > 0.08) return nie;
+    if (inPoly(x, y, STREAM.GARTEN)) c |= 512;
     const T = STREAM.TERR;
     // garten-bestand (marked, V20t): a draft moved or took away the slab terrace – its place of today grows again (gbau/gb_bestand.js;
     // where it lies now GRASS.bare keeps the grass out)
-    if (T && !(window.GBBEST && GBBEST.terrasseVerlegt && GBBEST.terrasseVerlegt())) {
+    if (T && !verlegt()) {
       const [t, o] = STREAM.loc(x, y);
-      if (t > T.t - T.ht - 0.85 && t < T.t + T.ht + 0.25 && o > T.o - T.ho - 0.9 && o < T.o + T.ho + 0.25) return 0;
+      if (t > T.t - T.ht - 0.85 && t < T.t + T.ht + 0.25 && o > T.o - T.ho - 0.9 && o < T.o + T.ho + 0.25) return nie;
     }
     return c;
   }
-  // built within ~3 ms a frame (the first time and after each change)
+  // the ground: within ~3 ms a frame (the first time, another phase); the things lie over it in the meantime as they are
   function siteTick() {
     const st = S.site,
       J = st.job;
@@ -374,24 +442,41 @@ export const BWKARTE = (() => {
       const v = J.row++,
         y = SITE.y0 + (v + 0.5) * SR,
         o = v * SW;
-      for (let u = 0; u < SW; u++) J.buf[o + u] = siteCode(SITE.x0 + (u + 0.5) * SR, y, J.R);
+      for (let u = 0; u < SW; u++) {
+        const c = siteCode(SITE.x0 + (u + 0.5) * SR, y);
+        J.buf[o + u] = c & 255;
+        J.m[o + u] = c >> 8;
+      }
     }
     if (J.row < SH) return true;
-    sData.set(J.buf);
-    st.px = sData;
+    basis.set(J.buf);
+    marke.set(J.m);
+    st.px = st.px || new Uint8Array(SW * SH);
     st.job = null;
-    st.n++;
-    sTex.needsUpdate = true;
-    markDirty();
+    zusammen();
     return false;
   }
   let lastPath = -1;
   function tick() {
-    if (NOPATH.value !== lastPath) {
+    const te = verlegt();
+    if (NOPATH.value !== lastPath || te !== ALT.terr) {
       lastPath = NOPATH.value;
-      siteDirty();
+      ALT.terr = te;
+      basisNeu();
     }
     siteTick();
+    // natur-stauden: the things in the very picture in which they stand there – what the garden reports (GRASS.onFoot), new walk surfaces and
+    // obstacles (game/walkable.js rebuildGrids makes new grids), another phase, a door more or less
+    const n = Object.keys(window.DOORS || {}).length;
+    if (dinge || CG !== ALT.cg || WG !== ALT.wg || window.PHASE !== ALT.ph || n !== ALT.tueren) {
+      dinge = false;
+      Object.assign(ALT, { cg: CG, wg: WG, ph: window.PHASE, tueren: n });
+      dingeLegen();
+    }
+    if (fernUm && performance.now() > fernUm) {
+      fernUm = 0;
+      S.site.n++;
+    }
   }
   const state = () => ({
     index: S.phase,
@@ -402,9 +487,10 @@ export const BWKARTE = (() => {
     garden: !!S.garden,
     guide: [S.guide.x0, S.guide.y0],
     site: S.site.n,
+    dinge: { formen: S.site.formen, ms: S.site.ms, n: DING.n },
     err: S.err,
   });
-  Object.assign(S, { codeAt, dataAt, want, U, siteDirty, tick, state, SITE, ruleAt });
+  Object.assign(S, { codeAt, dataAt, dingAt, want, U, siteDirty, basisNeu, tick, state, SITE, ruleAt });
   return S;
 })();
 if (typeof window !== 'undefined') window.BWKARTE = BWKARTE;

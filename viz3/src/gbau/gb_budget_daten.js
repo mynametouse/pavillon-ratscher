@@ -79,6 +79,7 @@ export const GBBDAT = (() => {
     }
     const L = Array.isArray(b.fest) ? [...new Set(b.fest.filter(name))].slice(0, 30) : [];
     if (L.length) r.fest = L;
+    if (typeof b.s === 'string' && /^[a-z]{3,12}\+?$/.test(b.s)) r.s = b.s; // the level it bought, a '+' when it reached for more
     if (Array.isArray(b.gr) && b.gr.length === 2 && b.gr.every(q => Number.isFinite(q) && q > 0.3 && q < 40))
       r.gr = b.gr.slice();
     return r;

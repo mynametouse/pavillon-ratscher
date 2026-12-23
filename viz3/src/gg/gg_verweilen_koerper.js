@@ -825,12 +825,49 @@ export const GGKOERPER = (() => {
     );
     return H;
   }
-  // the buttons of the shirt: small discs down the front strip → [{ p, n }]
+  // where the buttons of the shirt sit, down the front strip: frames for gestellt (z out of the cloth)
   const knoepfe = () =>
-    [-0.46, -0.375, -0.29, -0.205, -0.12, -0.035, 0.045].map(x => ({
-      p: HEMD.punktAuf(x, 0, 0.0021),
-      n: HEMD.senkrecht(x, 0),
-    }));
+    [-0.46, -0.375, -0.29, -0.205, -0.12, -0.035, 0.045].map(l => {
+      const z = HEMD.senkrecht(l, 0),
+        y = ein(kreuz(z, [1, 0, 0]));
+      return { o: HEMD.punktAuf(l, 0, 0.002), x: kreuz(y, z), y, z };
+    });
+  // a button of horn, 12 mm: a round rim, a shallow dish, four holes. uv x: 0.5 the horn, 0.9 a hole
+  function knopf() {
+    const dreh = (x, y, R, seg, u) => {
+      const pos = [],
+        uv = [],
+        idx = [];
+      R.forEach(([h, a], i) => {
+        for (let k = 0; k < seg; k++) {
+          const w = (k / seg) * 2 * PI,
+            o = (i - 1) * seg,
+            n = (k + 1) % seg;
+          pos.push(x + cos(w) * a, y + sin(w) * a, h);
+          uv.push(u, 0.5);
+          if (i) idx.push(o + k, o + n, o + seg + k, o + n, o + seg + n, o + seg + k);
+        }
+      });
+      const P = Float32Array.from(pos),
+        I = Uint32Array.from(idx);
+      return { pos: P, nor: normalen(P, I), uv: Float32Array.from(uv), idx: I };
+    };
+    const HORN = [
+        [0, 0.0053],
+        [0.0012, 0.006],
+        [0.0023, 0.0058],
+        [0.0027, 0.0049],
+        [0.0021, 0.004],
+        [0.0019, 0.0001],
+      ],
+      LOCH = [
+        [0.0019, 0.00085],
+        [0.0021, 0.0001],
+      ],
+      L = [dreh(0, 0, HORN, 18, 0.5)];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(dreh(a * 0.0014, b * 0.0014, LOCH, 7, 0.9));
+    return zusammen(L);
+  }
   function fussAn(F, B) {
     const r = PI / 180,
       s = ein(minus(B.knie, B.knoechel)), // up the shin
@@ -867,26 +904,26 @@ export const GGKOERPER = (() => {
     {
       hand: [-0.046, -0.074],
       weg: [0.62, 0.78],
-      schulter: [-0.475, -0.17, 0.808],
+      schulter: [-0.475, -0.162, 0.82],
       spiegel: false,
       finger3: [
-        [11, 21, 12, 4],
-        [12, 22, 12, 0],
-        [14, 24, 13, -4],
-        [17, 26, 14, -9],
+        [5, 15, 10, 4],
+        [6, 16, 10, 0],
+        [8, 18, 11, -4],
+        [11, 20, 12, -9],
       ],
       daumen: [34, 2, 12, 16],
     },
     {
       hand: [-0.178, 0.022],
       weg: [0.2, -0.98],
-      schulter: [-0.475, 0.17, 0.808],
+      schulter: [-0.475, 0.162, 0.82],
       spiegel: true,
       finger3: [
-        [18, 30, 16, 2.5],
-        [21, 33, 17, -0.5],
-        [24, 35, 18, -4],
-        [28, 37, 18, -8],
+        [14, 25, 14, 2.5],
+        [16, 28, 15, -0.5],
+        [19, 30, 16, -4],
+        [23, 32, 17, -8],
       ],
       daumen: [28, 4, 14, 18],
     },
@@ -895,7 +932,7 @@ export const GGKOERPER = (() => {
       w = A.weg.map(v => v / l);
     return Object.assign(A, {
       weg: w,
-      ellbogen: [A.hand[0] - w[0] * 0.245, A.hand[1] - w[1] * 0.245, 0.868],
+      ellbogen: [A.hand[0] - w[0] * 0.245, A.hand[1] - w[1] * 0.245, 0.878],
       finger: [A.hand[0] + w[0] * 0.17, A.hand[1] + w[1] * 0.17],
     });
   });
@@ -1003,6 +1040,7 @@ export const GGKOERPER = (() => {
     fuss,
     hand,
     liegend,
+    knopf,
     TON,
     HEMD,
     LAGE: LAGE_K,

@@ -658,18 +658,20 @@ export const GGBUCH = (() => {
     markDirty();
   }
   // By day a page with the sun behind it would be dark grey before the bright garden. The eye gets used to it, and the sunlit lawn and one's own shirt throw
-  // light on it: the sky's light counts for more on the paper, the less the sun itself falls on it (hands and cover a little)
+  // light on it: the sky's light counts for more on the paper, the less the sun itself falls on it (hands and cover a little). While the sun stands low
+  // it counts most: then the sky before one is bright and one's own shade dark (measured 23.12.2026: pages 61, 71, 77 before a sky of 204, 201, 196)
   const _n = new THREE.Vector3();
   function hell(el) {
     const U = HELD.scene.environment ? HELD.scene : scene;
     if (!U.environment) return;
     _n.set(0, 0, 1).applyQuaternion(T.g.quaternion);
     const s = Math.max(0, _n.dot(sunDir)) * sun.intensity * 0.9,
-      f = glatt(clamp((el + 3) / 12, 0, 1)) * (1 - glatt(clamp(s / 1.4, 0, 1)));
+      f = glatt(clamp((el + 3) / 12, 0, 1)) * (1 - glatt(clamp(s / 1.4, 0, 1))),
+      tief = 1 - glatt(clamp((el - 8) / 18, 0, 1));
     for (const m of T.stoffe) {
       m.envMap = U.environment;
       m.envMapRotation.copy(U.environmentRotation);
-      m.envMapIntensity = U.environmentIntensity * (1 + f * (m.userData.papier ? 3.3 : 1.2));
+      m.envMapIntensity = U.environmentIntensity * (1 + f * (m.userData.papier ? 3.3 + 9 * tief : 1.2 + 6 * tief));
     }
     S.hell = f;
   }
@@ -746,6 +748,11 @@ export const GGBUCH = (() => {
       // the first quiet moment: hands, covers and the shader program are made ready
       ruhT += dt;
       if (!S.fertig && VW.ruht && ruhT > 1.4) vorbereiten();
+      // the book is closed, the lantern still there: it goes on with the evening
+      if (LAT && (kerzeT += dt) > 0.5) {
+        kerzeT = 0;
+        laterne(true, DN.sky(DN.jdOf(CLOCK.t)).sunEl < (LAT.an ? 1.2 : 0.5));
+      }
       return;
     }
     if (S.auf < 1 || S.geht) {

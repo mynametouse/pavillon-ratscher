@@ -73,6 +73,11 @@ Grobe Richtwerte für Material mit Steuer, Stand Dezember 2026, ohne Marken. Que
 „Annahme“ heißt, ist unsere Schätzung – vor allem Fassadenholz, Balken aus Lärche (1,9-mal so teuer wie Fichte), Dämmung, Beschläge, Schnitzwerk, die Rhythmen der Pflege. Nichts davon ersetzt
 einen Statiker.
 
+## Kosten beim Anklicken
+
+Zugeklappt steht nur die eine Zeile da: Preis und Zahl der Stufen, oder die Stufe, die sich der Plan gemerkt hat (`o.budget.s`). Das kostet etwa 2 ms je Bau. Die Leiter
+(3 bis 40 ms, mit `natur-last` 30 bis 190 ms Rechenzeit in node) wird erst gerechnet, wenn man den Abschnitt öffnet, und bleibt dann im Speicher. Im echten Browser nicht gemessen.
+
 ## Kosten beim Zeichnen
 
 Gemessen in node, je Haus die zusätzlichen Dreiecke der feinen Oberflächen: Laube Einfach 1.900, Hochwertig 10.000, Besonders 15.500 (fast alles Ziegel); Kubus unter 2.400;

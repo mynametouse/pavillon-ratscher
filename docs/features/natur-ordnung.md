@@ -74,6 +74,19 @@ Aufbau, Budget, Härtetest, Tagebuch, Tiere, Strom und Wasser … (jeder Abschni
 Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ändert, und in langen Regalen zunächst nur die Kachelbilder (acht bis dreizehn statt bis zu
 150 Karten). Die Zeichnungen der acht Stilgärten entstehen erst, wenn jemand die Bibliothek anfasst.
 
+## Tests
+
+- `viz3/test/natur_ordnung.py` (Fenster 1280 × 631, Teile `neu`, `regale`, `suche`, `werkzeuge`, `eig`, `fuss`): sieben Regale in einer Zeile, jede Kachel ohne Rollen in Sicht, Suche,
+  „Werkzeuge“, Eigenschaften ohne Rollen, zu Fuß liegt nichts übereinander, „Was ist neu?“.
+- `viz3/test/unit/natur_ordnung.test.mjs`: jede Karte des Katalogs hat genau einen Platz, nichts doppelt, Suche, Titelbilder, Werkzeuge.
+- `garten_klar` und `garten_rahmen` bleiben der Vertrag des Arbeitsplatzes; wo sich eine Prüfung geändert hat, steht der Grund im Test. Zwanzig Nachbartests klicken an den neuen
+  Stellen (`lib.regal`, `lib.werkzeug`).
+
+## Noch offen
+
+- Fotos der zehn fertigen Gärten: Bis sie da sind, zeigen die Karten den Plan des Gartens; „Was ist neu?“ nimmt so lange ein Bild der Ecke „Abendbank“.
+- „Bäume von heute“ haben keine Kartenbilder, die Kachel zeigt ein Zeichen.
+
 ## Für den Lead
 
 - In `core/save.js` eintragen: `pav-gg-regal-v1`, `pav-gg-neu-v1` (bis dahin melden die Module sie selbst an).

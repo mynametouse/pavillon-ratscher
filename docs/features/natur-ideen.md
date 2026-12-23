@@ -50,7 +50,7 @@ ist eine wichtige Sache“. Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, 
 ## Teil 2: zehn Gärten zum Wohlfühlen, bei Tag und am Abend
 
 Falko, 23.12.2026: „ich finde noch mehr vorgefertigte Designs und auch schöne Dekorationen in der Nacht, also auch Beleuchtung … alles was sozusagen
-gemütlich macht“. Im Regal „Ideen“ stehen sie zuerst, Gruppe „Zum Wohlfühlen – bei Tag und am Abend“.
+gemütlich macht“. Im Regal „Ideen“ stehen sie zuerst, Gruppe „Zum Wohlfühlen“.
 
 | Garten | Charakter | Was ihn trägt | etwa |
 |---|---|---|---|

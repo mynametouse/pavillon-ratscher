@@ -2112,6 +2112,70 @@ export const INSREIN = (() => {
     heuschrecke: huepfer,
   };
   // it touches something: no wings, the legs carry it
+  // a place on the outside of a crown, where one can still see who flies there: t { x, y, h, r } a tree (over 2.5 m high) or a shrub, i its number →
+  // [x, y, z over the ground, the way out]
+  function krone(t, i) {
+    const h01 = (a, b, c = 0) => {
+        const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+        return s - Math.floor(s);
+      },
+      a = h01(i, t.x) * TAU,
+      v = h01(i, t.y, 1),
+      z = t.h > 2.5 ? Math.min(t.h * 0.75, 1.5 + v * 2.6) : t.h * (0.35 + 0.55 * v),
+      q =
+        t.r *
+        (0.7 + 0.24 * h01(i, t.x, 2)) *
+        Math.sqrt(Math.max(0.15, 1 - Math.pow(Math.abs(z / t.h - 0.55) * 1.5, 2)));
+    return [t.x + Math.cos(a) * q, t.y + Math.sin(a) * q, z, [Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5]];
+  }
+
+  // the upright panes in a net of quads, two triangles each: P (three's attribute), X its index or null, m the 16 numbers of the mesh's matrix →
+  // [{ x, y, z (the middle, garden axes), n (outwards, by the way the triangles run), b, h (width, height) }]; what lies flat (light on the ground) is none
+  function scheiben(P, X, m) {
+    const L = [],
+      N = X ? X.count : P.count,
+      p = [0, 0, 0].map(() => [0, 0, 0]);
+    for (let i = 0; i + 5 < N; i += 6) {
+      const lo = [1e9, 1e9, 1e9],
+        hi = [-1e9, -1e9, -1e9];
+      for (let k = 0; k < 6; k++) {
+        const j = X ? X.getX(i + k) : i + k,
+          a = P.getX(j),
+          b = P.getY(j),
+          c = P.getZ(j),
+          q = [
+            m[0] * a + m[4] * b + m[8] * c + m[12],
+            -(m[2] * a + m[6] * b + m[10] * c + m[14]),
+            m[1] * a + m[5] * b + m[9] * c + m[13],
+          ];
+        if (k < 3) p[k] = q;
+        for (let e = 0; e < 3; e++) {
+          lo[e] = Math.min(lo[e], q[e]);
+          hi[e] = Math.max(hi[e], q[e]);
+        }
+      }
+      const u = [0, 1, 2].map(e => p[1][e] - p[0][e]),
+        v = [0, 1, 2].map(e => p[2][e] - p[0][e]),
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+        l = hyp(n[0], n[1], n[2]);
+      if (!(l > 1e-6) || Math.abs(n[2]) > 0.5 * l) continue;
+      const q = hyp(n[0], n[1]),
+        b = hyp(hi[0] - lo[0], hi[1] - lo[1]),
+        h = hi[2] - lo[2];
+      // (a pane closed in a draft is as small as nothing)
+      if (b < 0.15 || h < 0.15) continue;
+      L.push({
+        x: (lo[0] + hi[0]) / 2,
+        y: (lo[1] + hi[1]) / 2,
+        z: (lo[2] + hi[2]) / 2,
+        n: [n[0] / q, n[1] / q, 0],
+        b,
+        h,
+      });
+    }
+    return L;
+  }
+
   // a flower of lawn and meadow is two cards that stand square to each other (bewuchs/bw_blume.js flPlant: the second turned by half a turn, then by a
   // quarter): which way the picture runs on the first (s 0) or the second (s 1), from the first one's direction
   const karte = (ux, uy, s) => (s ? [uy, -ux] : [ux, uy]);
@@ -2300,6 +2364,8 @@ export const INSREIN = (() => {
     strasseSchritt,
     strasseOrt,
     schnitt,
+    krone,
+    scheiben,
     karte,
     RUHT,
   };
