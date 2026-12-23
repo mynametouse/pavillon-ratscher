@@ -57,6 +57,7 @@ export const STIMDINGE = (() => {
     uZ: { value: 0 },
     // nearer than this no grain: up close render/nah.js lays real drops on the blades (when it is there)
     uN: { value: 0.9 },
+    uM: { value: 1 },
     uS: { value: new THREE.Vector3(0, 1, 0) },
     uC: { value: new THREE.Color(1, 1, 1) },
   });
@@ -66,8 +67,8 @@ export const STIMDINGE = (() => {
       transparent: true,
       depthWrite: false,
       fog: false,
-      vertexShader: `attribute vec4 aS; uniform float uK, uT, uPx, uBox, uZ, uN; uniform vec3 uS; varying float vA, vF;
-        void main(){ vec3 p; float px; vF = 0.0; vA = 0.0;
+      vertexShader: `attribute vec4 aS; uniform float uK, uT, uPx, uBox, uZ, uN, uM; uniform vec3 uS; varying float vA, vF;
+        void main(){ vec3 p; float px; vF = 1.0; vA = 0.0;
           if (uBox > 0.0) {
             // a grain of dew: its place wraps round the eye; it flashes where its own little mirror meets the eye
             vec2 c = cameraPosition.xz, q = aS.xy * uBox; q = c + mod(q - c + 0.5 * uBox, uBox) - 0.5 * uBox;
@@ -78,16 +79,17 @@ export const STIMDINGE = (() => {
             vA = uK * b * (0.3 + 1.6 * g) * (1.0 - smoothstep(0.32 * uBox, 0.5 * uBox, d)) * smoothstep(0.55 * uN, 1.35 * uN, d);
             px = clamp(uPx * 0.009 / d, 1.5, 5.5) * (0.6 + 0.9 * g);
           } else {
-            // a drip: it gathers at the eaves, hangs, falls (aS: a phase, the height it falls, how often, a size)
-            float T = sqrt(aS.y / 4.9), u = fract(uT * aS.z + aS.x) / aS.z - 0.9; p = position;
-            if (u > 0.0) { p.y -= 4.9 * u * u; vF = 1.0; if (u > T) p.y = -1e4; }
-            float d = distance(cameraPosition, p); vA = uK * (1.0 - smoothstep(9.0, 15.0, d)) * (u > 0.0 ? 0.8 : smoothstep(-0.9, 0.0, u));
-            px = clamp(uPx * (0.007 + 0.004 * aS.w) / d, 1.5, 9.0) * (1.0 + 1.4 * vF);
+            // a drip from the eaves, seen while it falls: a streak as long as a fortieth of a second of its way (aS: a phase, the height it
+            // falls, how often a second, a size; uM: more often while it rains)
+            float f = aS.z * uM, u = fract(uT * f + aS.x) / f, len = 0.012 + 0.22 * u; p = position; p.y -= 4.9 * u * u;
+            if (u * u * 4.9 > aS.y) p.y = -1e4;
+            float d = distance(cameraPosition, p); vA = uK * (1.0 - smoothstep(9.0, 15.0, d)) * 0.7 * smoothstep(0.03, 0.16, u);
+            px = clamp(uPx * len / d, 1.5, 40.0); vF = max(1.0, len / (0.007 + 0.004 * aS.w));
           }
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_PointSize = px;
           if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `uniform vec3 uC; varying float vA, vF;
-        void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.x *= 1.0 + 3.2 * vF; float a = vA * (1.0 - smoothstep(0.15, 1.0, dot(q, q)));
+        void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.x *= vF; float a = vA * (1.0 - smoothstep(0.15, 1.0, dot(q, q)));
           if (a < 0.004) discard; gl_FragColor = vec4(uC, a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -347,21 +349,29 @@ export const STIMDINGE = (() => {
   // the old tin garage on the slab (phase 0: its ridge runs north–south), the eaves of what is planned by its roof
   function kanten() {
     const L = [],
-      K = window.KLANGHAUS;
+      K = window.KLANGHAUS,
+      // a little outside the wall, away from the middle c
+      seite = (a, b, c, z, aus) => {
+        const mx = (a[0] + b[0]) / 2 - c[0],
+          my = (a[1] + b[1]) / 2 - c[1],
+          ml = Math.hypot(mx, my) || 1,
+          x = (mx / ml) * aus,
+          y = (my / ml) * aus;
+        L.push([a[0] + x, a[1] + y, b[0] + x, b[1] + y, z]);
+      };
     if (K && K.daecher) {
+      // (its lines run along the walls for the buildings of today, along the roof's edge for what is planned)
       for (const r of K.daecher())
-        for (const t of r.traufen || []) L.push([...t, r.plan ? r.h - boden(r.c[0], r.c[1]) : r.h]);
+        for (const t of r.traufen || [])
+          seite(
+            [t[0], t[1]],
+            [t[2], t[3]],
+            r.c,
+            r.plan ? r.h - boden(r.c[0], r.c[1]) : r.h,
+            r.plan ? 0.02 : r.id === 'altegarage' ? 0.14 : 0.32
+          );
       return L;
     }
-    const seite = (a, b, c, z, aus) => {
-      // a little outside the wall, away from the middle c
-      const mx = (a[0] + b[0]) / 2 - c[0],
-        my = (a[1] + b[1]) / 2 - c[1],
-        ml = Math.hypot(mx, my) || 1,
-        x = (mx / ml) * aus,
-        y = (my / ml) * aus;
-      L.push([a[0] + x, a[1] + y, b[0] + x, b[1] + y, z]);
-    };
     for (const b of (GPLAN.site() || {}).buildings || []) {
       const F = b.key === 'pavillon' ? (window.PHASE <= 0 ? b.platte : null) : b.foot;
       if (!F || F.length < 4) continue;
@@ -400,7 +410,7 @@ export const STIMDINGE = (() => {
     const pos = [],
       s = [];
     for (const [ax, ay, bx, by, z] of kanten()) {
-      const n = Math.round(Math.hypot(bx - ax, by - ay) * 5),
+      const n = Math.round(Math.hypot(bx - ax, by - ay) * 8),
         g = boden((ax + bx) / 2, (ay + by) / 2);
       for (let i = 0; i < n; i++) {
         const t = rnd(),
@@ -551,6 +561,7 @@ export const STIMDINGE = (() => {
       if (nahT) {
         const u = TM.uniforms;
         u.uK.value = 0.85 * Math.min(1, nass * 1.2);
+        u.uM.value = rain > 0.1 ? 1.4 + 1.6 * Math.min(1, rain / 3) : 0.5 + 0.5 * nass;
         u.uC.value.copy(scene.fog.color).multiplyScalar(1.5);
       }
       // steam
