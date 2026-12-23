@@ -18,7 +18,7 @@ export const FLEIT = (() => {
     DOSE = [LI * 0.17, -0.462, HB + 0.066]; // where the sleeve goes into the electronics
   // the lengths of the four pieces, a little more than each needs where its ends are farthest apart; the radii of hose and sleeve
   const weit = hypot(M.BOGEN.p[0] - SAUGER[0], WEG.y[1] - VOR + M.BOGEN.p[1] - SAUGER[1], M.BOGEN.p[2] - SAUGER[2]),
-    LANG = { schuh: 0.7, sauger: weit * 1.01, kasten: 0.84, steuerung: 0.8 },
+    LANG = { schuh: 0.72, sauger: weit * 1.01, kasten: 0.84, steuerung: 0.8 },
     RS = 0.0232,
     RK = 0.0088;
   // a bow from A (direction a) to B (direction b) of the length L: n + 1 points at even distances
@@ -121,8 +121,8 @@ export const FLEIT = (() => {
   };
   const K1 = 14, // corners round the hose, the sleeve
     K2 = 8,
-    STEIG = 0.021, // from turn to turn of the wire
-    KW = 9; // corners a turn
+    STEIG = 0.028, // from turn to turn of the wire
+    KW = 8; // corners a turn
   function neu() {
     const ns = NS[0] + NS[1] + 1,
       nk = NK[0] + NK[1] + 1,
