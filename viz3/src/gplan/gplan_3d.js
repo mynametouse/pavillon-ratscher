@@ -946,6 +946,7 @@ export const GP3D = (() => {
       return nMark;
     },
     kindOf,
+    spitzen, // v27-arten: where blossom sits in a crown (gbau/gb_baumart.js)
     KARTE,
     // the planner's redraw for when the bed pictures have come (gplan/gplan.js)
     set neu(f) {
