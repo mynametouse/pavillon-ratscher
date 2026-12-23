@@ -1752,3 +1752,247 @@ export function vorhang(S, b, l, f = 0xeee6d3, o = {}) {
     );
   }
 }
+// ---------------- the caravan's kitchen and table ----------------
+// an enamelled kettle on z = 0, its spout towards +x
+export function teekessel(S, f = 0xc8562c) {
+  const c = lin(f),
+    g = (x, y, z) => (rausch(x * 60 + 4, y * 60 + z * 50) > 0.86 ? lin(0x2a2724) : z < 0.006 ? lin(0x2a2724) : c);
+  S.drehe(
+    [
+      [0, 0.002],
+      [0.082, 0],
+      [0.09, 0.006],
+      [0.094, 0.03],
+      [0.086, 0.072],
+      [0.06, 0.1],
+      [0.047, 0.106],
+      [0.046, 0.112],
+      [0.024, 0.12],
+      [0, 0.122],
+    ],
+    g,
+    { k: 'g', seg: 24 }
+  );
+  S.kugel([0, 0, 0.13], [0.012, 0.012, 0.011], 0x24211f, { k: 'g', n: 10, m: 7 });
+  S.rohr(
+    [
+      [0.07, 0, 0.05],
+      [0.108, 0, 0.07],
+      [0.128, 0, 0.102],
+      [0.14, 0, 0.112],
+    ],
+    t => 0.0185 - 0.009 * t,
+    g,
+    { k: 'g', seg: 10 }
+  );
+  for (const s of [-1, 1])
+    S.rund([s * 0.062, 0, 0.092], [s * 0.066, 0, 0.115], 0.006, 0.006, 0x8f9598, { k: 'b', seg: 7 });
+  S.rohr(
+    Array.from({ length: 11 }, (_, i) => [
+      -Math.cos((i / 10) * Math.PI) * 0.068,
+      0,
+      0.112 + Math.sin((i / 10) * Math.PI) * 0.082,
+    ]),
+    t => 0.0045 + 0.0055 * Math.max(0, 1 - Math.abs(t - 0.5) * 3.4),
+    (x, y, z) => lin(z > 0.168 ? 0x24211f : 0x9aa0a2),
+    { k: 'g', seg: 8 }
+  );
+}
+// an espresso pot of cast aluminium, eight-sided
+export function espressokanne(S) {
+  const g = { k: 'b', seg: 8 },
+    f = (x, y, z) => L(0x9aa0a2, 0xc6cbcd, rausch(x * 50, y * 50 + z * 30));
+  S.drehe(
+    [
+      [0, 0.002],
+      [0.043, 0],
+      [0.046, 0.006],
+      [0.034, 0.066],
+      [0.037, 0.072],
+      [0.037, 0.08],
+      [0.031, 0.086],
+      [0.043, 0.148],
+      [0, 0.158],
+    ],
+    f,
+    g
+  );
+  S.rund([0, 0, 0.157], [0, 0, 0.176], 0.006, 0.008, 0x24211f, { k: 'g', seg: 8 });
+  S.rohr(
+    [
+      [-0.036, 0, 0.138],
+      [-0.074, 0, 0.144],
+      [-0.078, 0, 0.12],
+      [-0.066, 0, 0.076],
+    ],
+    0.0078,
+    0x24211f,
+    { k: 'g', seg: 7 }
+  );
+  S.stab([0.038, 0, 0.136], [0.055, 0, 0.15], 0.018, 0.012, f, { k: 'b' });
+}
+// a tap over a sink: it stands at the origin and reaches forward (+y) by l
+export function wasserhahn(S, l = 0.15) {
+  const g = { k: 'b', seg: 9 },
+    f = 0xc3c8ca;
+  S.drehe(
+    [
+      [0, 0],
+      [0.024, 0],
+      [0.022, 0.008],
+      [0.012, 0.014],
+      [0.0105, 0.05],
+    ],
+    f,
+    { k: 'b', seg: 14 }
+  );
+  S.rohr(
+    [
+      [0, 0, 0.04],
+      [0, 0, 0.13],
+      [0, l * 0.25, 0.185],
+      [0, l * 0.72, 0.18],
+      [0, l, 0.14],
+    ],
+    0.0085,
+    f,
+    g
+  );
+  S.rund([0.012, 0, 0.034], [0.05, 0, 0.044], 0.0055, 0.0045, f, g);
+  S.kugel([0.053, 0, 0.045], 0.0085, 0xb5402c, { k: 'g', n: 8, m: 6 });
+}
+// a tea towel over a rail along x at the origin, the cupboard's front towards −y (12 mm behind the rail)
+export function geschirrtuch(S, w = 0.24, l = 0.4, f = 0xe9e4d6, f2 = 0xa8322a) {
+  const A = lin(f),
+    B = lin(f2),
+    ph = S.z(0, 9);
+  for (const s of [-1, 1])
+    S.tuch(
+      16,
+      12,
+      (u, v) => {
+        const q = u - 0.5,
+          a = Math.min(1, v * 6);
+        return [
+          q * w * (1 - 0.12 * v) + 0.006 * s * v,
+          s * 0.0085 * a + 0.006 * (s > 0 ? 1 : 0.25) * v * (1 + Math.sin(q * 21 + ph)),
+          0.0085 * Math.sqrt(Math.max(0, 1 - a * a)) - v * l * (s > 0 ? 1 : 0.8),
+        ];
+      },
+      (x, y, z, n, v, u) =>
+        mal(
+          (v > 0.8 && v < 0.88) || (v > 0.91 && v < 0.94) || u < 0.09 || u > 0.91 ? B : A,
+          0.88 + 0.2 * rausch(u * 9 + ph, v * 9)
+        ),
+      { k: 's', dicke: 0.0014, j: 0 }
+    );
+}
+// a picture postcard pinned to a wall, its middle at the origin; i chooses the picture (hills, sea, flowers, a town)
+export function postkarte(S, i = 0, w = 0.148, h = 0.105) {
+  const B = [
+    (u, v) =>
+      v > 0.55 + 0.12 * Math.sin(u * 5) ? 0x9fc3da : v > 0.32 + 0.09 * Math.sin(u * 7 + 2) ? 0x6e8f5a : 0x48683c,
+    (u, v) =>
+      v > 0.56 ? (Math.hypot(u - 0.72, (v - 0.78) * 0.7) < 0.09 ? 0xf6e3a0 : 0xe9b98a) : v > 0.2 ? 0x3f7f9a : 0xd9c08f,
+    (u, v) =>
+      Math.hypot(((u * 3) % 1) - 0.5, ((v * 2.2) % 1) - 0.5) < 0.3
+        ? [0xc8463c, 0xe8b93a, 0xb3487a][Math.floor(u * 3)]
+        : 0x5d7f45,
+    (u, v) =>
+      v > 0.62 + 0.1 * (Math.floor(u * 6) % 2)
+        ? 0xa9c7d8
+        : v > 0.3
+          ? [0xc9a27a, 0xb98f63, 0xd9c08f][Math.floor(u * 6) % 3]
+          : 0x8f8a80,
+  ][i % 4];
+  S.tuch(1, 1, (u, v) => [(0.5 - u) * w, 0.0012, (v - 0.5) * h], 0xf2ede0, { beide: false });
+  S.tuch(
+    14,
+    10,
+    (u, v) => [(0.5 - u) * w * 0.92, 0.0016 + 0.002 * Math.abs(u - 0.5) * v, (v - 0.5) * h * 0.89],
+    (x, y, z, n, v, u) => lin(B(Math.min(0.999, 1 - u), v)),
+    { k: 'g', beide: false, j: 0.02 }
+  );
+  S.kugel([S.z(-0.01, 0.01), 0.0045, h * 0.44], 0.0042, [0xb5402c, 0x2f4f86, 0xd2a62a, 0x39604a][i % 4], {
+    k: 'g',
+    n: 7,
+    m: 5,
+  });
+}
+// playing cards on a table: a fan, a stack, one turned up
+export function karten(S) {
+  const karte = (x, y, z, a, f) =>
+    S.an({ x, y, z, dreh: a }, () => {
+      S.kasten(-0.029, 0.029, -0.0445, 0.0445, 0, 0.0005, 0xf4f0e6, { k: 'g', j: 0.02 });
+      if (f)
+        for (const [px, py] of [
+          [0, 0],
+          [-0.014, 0.028],
+          [0.014, 0.028],
+          [-0.014, -0.028],
+          [0.014, -0.028],
+        ])
+          S.kasten(px - 0.0045, px + 0.0045, py - 0.0045, py + 0.0045, 0.0005, 0.0007, f, { j: 0 });
+      else S.kasten(-0.025, 0.025, -0.04, 0.04, 0.0005, 0.0007, 0x9c4a36, { k: 'g', j: 0.02 });
+    });
+  for (let i = 0; i < 9; i++) karte(0.0004 * i, 0.0003 * i, i * 0.00055, 4 + (i % 3), 0);
+  karte(0.085, 0.01, 0.0002, -12, 0xb5301f);
+  for (let i = 0; i < 6; i++)
+    karte(
+      -0.13 + i * 0.013,
+      -0.02 + 0.003 * Math.abs(i - 2.5),
+      0.0002 + i * 0.0009,
+      26 - i * 10,
+      i % 2 ? 0x24211f : 0xb5301f
+    );
+}
+// a crocheted doily, r its radius, lying on z = 0
+export function deckchen(S, r = 0.17, f = 0xefe8d6) {
+  const c = lin(f);
+  S.drehe(
+    [
+      [r, 0.0004],
+      [r * 0.985, 0.0016],
+      [r * 0.72, 0.0014],
+      [r * 0.7, 0.0018],
+      [r * 0.4, 0.0014],
+      [0, 0.0016],
+    ],
+    (x, y) => {
+      const q = Math.hypot(x, y) / r,
+        w = Math.atan2(y, x);
+      return mal(c, 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(w * 16 + (q > 0.7 ? 0 : 1.6)) * Math.sin(q * 26)));
+    },
+    { k: 's', seg: 64, form: (w, z) => 1 + (z < 0.0017 ? 0.028 * Math.abs(Math.sin(w * 8)) : 0) }
+  );
+}
+// a cupboard's front in the plane y = 0 (towards +y): x0 … x1, z0 … z1 divided into n doors by their joints, a knob each; o.klappe: flaps with the knob below
+export function schrankfront(S, x0, x1, z0, z1, n = 2, o = {}) {
+  const fuge = 0x3a2a1c,
+    knopf = o.knopf ?? 0xe9e2cf;
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n;
+    S.kasten(x - 0.0016, x + 0.0016, 0, 0.0009, z0, z1, fuge, { fest: false, j: 0 });
+  }
+  for (const z of [z0, z1]) S.kasten(x0, x1, 0, 0.0009, z - 0.0016, z + 0.0016, fuge, { fest: false, j: 0 });
+  for (let i = 0; i < n; i++) {
+    const a = x0 + ((x1 - x0) * i) / n,
+      b = x0 + ((x1 - x0) * (i + 1)) / n,
+      x = o.klappe ? (a + b) / 2 : i % 2 ? a + 0.045 : b - 0.045,
+      z = o.klappe ? z0 + 0.05 : (o.hoch ?? z1 - 0.09);
+    S.rund([x, 0, z], [x, 0.012, z], 0.0055, 0.0065, 0x9a7a45, { k: 'b', seg: 8 });
+    S.kugel([x, 0.0165, z], [0.0145, 0.0085, 0.0145], knopf, { k: 'g', n: 12, m: 7 });
+  }
+}
+// wooden spoons and a whisk in a jar
+export function kochloeffel(S, f = 0x8f6a42) {
+  krug(S, 0.05, 0.13, f, { henkel: false });
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.3 + 0.4,
+      d = norm([Math.cos(a) * 0.24, Math.sin(a) * 0.24, 1]),
+      q = t => [Math.cos(a + 3) * 0.014 + d[0] * t, Math.sin(a + 3) * 0.014 + d[1] * t, 0.012 + d[2] * t],
+      l = S.z(0.21, 0.27);
+    S.rohr([q(0), q(l * 0.5), q(l)], 0.0045, [0xc9a26c, 0xb5854f][i % 2], { seg: 7 });
+    S.kugel(q(l + 0.02), [0.019, 0.007, 0.027], [0xc9a26c, 0xb5854f][i % 2], { n: 10, m: 7 });
+  }
+}

@@ -13,7 +13,7 @@ import { tagPh } from '../core/geo.js';
 import { KERN } from '../core/kern.js';
 import { GLAMPS, KM, twin } from './garten_kit.js';
 import { gB, lcol } from './site_base.js';
-import { DM, dunkel, fertig, lichtfeld, scheinfenster } from './details_haus2.js';
+import { dunkel, fertig, LEINEN, lichtfeld, scheinfenster } from './details_haus2.js';
 import { satz } from './details_haus2_netz.js';
 import * as D from './details_haus2_dinge.js';
 import * as T from './details_haus2_stube.js';
@@ -34,7 +34,8 @@ export function stoffFarben(AM, akzent) {
   STOFF.fab.color.copy(AM.fab.color);
   STOFF.fab.roughness = AM.fab.roughness;
   STOFF.fab2.color.copy(AM.fab2.color);
-  STOFF.acc.color.set(akzent).multiplyScalar(1.16); // (the photo of the weave is a little darker than white)
+  const c = STOFF.acc.color.set(akzent); // (divided by the brightness of the weave's own photo)
+  c.setRGB(c.r / LEINEN[0], c.g / LEINEN[1], c.b / LEINEN[2]);
 }
 const weiss = [1, 1, 1],
   hell = () => weiss;
@@ -520,4 +521,250 @@ function abend({ b, g, FZ, zf, yi0, LP }, innen) {
     F(d > 0.02 ? d * (lampe ? 1 : 0.4) : 0);
     L(d > 0.02 && lampe ? d : 0);
   }, 'garden/details_haus2_innen:abend');
+}
+// ===================== the caravan under the carport (garden/carport.js, its own frame CV.anchor: x to the rear bench, y to the door, floor zf) =====================
+// What is there in every style: doors and knobs on the cupboards, the kitchen in use, books and the radio, a jacket by the door, postcards, the plaid on the
+// bed, a string of lights; things on the table are a group of their own (away while the dinette is a bed: garden/stil_bauten.js pose)
+export function wohnwagenDinge(CV) {
+  const g = CV.anchor,
+    zf = CV.zf,
+    HW = 1.065,
+    K = satz(521),
+    G = satz(522),
+    E = satz(523),
+    top = zf + 0.92,
+    schrank = 0x9a7a45,
+    nord = (S, x, y, z, fn) => S.an({ x, y, z, dreh: 180 }, fn), // fronts that look south (−y)
+    ost = (S, x, y, z, fn) => S.an({ x, y, z, dreh: -90 }, fn); // … that look to the rear (+x)
+  // ---- fronts ----
+  K.an({ y: -0.4998 }, () => T.schrankfront(K, -0.6, 0.66, zf + 0.06, zf + 0.7, 3));
+  K.an({ y: -0.4998 }, () => T.schrankfront(K, -0.6, 0.66, zf + 0.72, zf + 0.86, 2, { hoch: zf + 0.79 }));
+  nord(K, 0, 0.5998, 0, () => T.schrankfront(K, -0.1, 0.6, zf + 0.05, zf + 0.58, 2));
+  for (const s of [-1, 1]) {
+    K.an(s < 0 ? { x: -0.885, y: -0.4998 } : { x: -0.885, y: 0.4998, dreh: 180 }, () =>
+      T.schrankfront(K, -0.2, 0.2, zf + 0.05, zf + 1.82, 1, { hoch: zf + 0.95 })
+    );
+    for (const [x0, x1] of [
+      [1.42, 2.18],
+      [-2.28, -1.19],
+    ])
+      K.an(s < 0 ? { y: -0.7198 } : { x: x0 + x1, y: 0.7198, dreh: 180 }, () =>
+        T.schrankfront(K, x0, x1, 1.97, 2.28, 2, { klappe: 1 })
+      );
+  }
+  // ---- the kitchen: a tap over the sink with its rim, two burners, the kettle on one, the espresso pot on the other, spoons, a board, a towel ----
+  K.rohr(
+    Array.from({ length: 22 }, (_, i) => [
+      -0.3 + Math.cos((i / 22) * 6.2832) * 0.152,
+      -0.78 + Math.sin((i / 22) * 6.2832) * 0.152,
+      top + 0.0105,
+    ]),
+    0.0052,
+    0xc3c8ca,
+    { k: 'b', seg: 6, zu: true }
+  );
+  K.an({ x: -0.3, y: -0.965, z: top }, () => T.wasserhahn(K, 0.17));
+  for (const [x, r] of [
+    [0.235, 0.075],
+    [0.45, 0.06],
+  ])
+    K.an({ x, y: -0.78, z: top + 0.0252 }, () => {
+      K.drehe(
+        [
+          [r * 0.5, 0],
+          [r * 0.48, 0.008],
+          [0, 0.0095],
+        ],
+        0x5a5754,
+        { k: 'b', seg: 16 }
+      );
+      for (let i = 0; i < 4; i++)
+        K.an({ dreh: i * 90 + 45 }, () =>
+          K.rohr(
+            [
+              [r * 1.25, 0, 0],
+              [r * 1.25, 0, 0.017],
+              [r * 0.25, 0, 0.018],
+            ],
+            0.0032,
+            0x24211f,
+            { k: 'b', seg: 5 }
+          )
+        );
+    });
+  K.an({ x: 0.235, y: -0.78, z: top + 0.0462, dreh: 150 }, () => T.teekessel(K));
+  K.an({ x: 0.45, y: -0.78, z: top + 0.0462, dreh: 35 }, () => T.espressokanne(K));
+  for (let i = 0; i < 2; i++)
+    K.rund([0.27 + i * 0.12, -0.4798, zf + 0.905], [0.27 + i * 0.12, -0.462, zf + 0.905], 0.013, 0.0115, 0x24211f, {
+      k: 'g',
+      seg: 12,
+    });
+  K.an({ x: 0.635, y: -0.96, z: top }, () => T.kochloeffel(K, 0x5d7f94));
+  K.an({ x: -0.565, y: -0.99, z: top + 0.128, kipp: 101 }, () => D.stirnholz(K, 0.19, 0.25, 0.026, 'streifen'));
+  K.an({ x: -0.06, y: -0.95, z: top }, () => T.topfpflanze(K, 'basilikum', 0.045));
+  K.rund([-0.52, -0.4635, zf + 0.845], [-0.2, -0.4635, zf + 0.845], 0.005, 0.005, 0xc3c8ca, { k: 'b', seg: 7 });
+  for (const x of [-0.51, -0.21])
+    K.rund([x, -0.5, zf + 0.845], [x, -0.4635, zf + 0.845], 0.0045, 0.0045, 0xc3c8ca, { k: 'b', seg: 6 });
+  K.an({ x: -0.36, y: -0.4635, z: zf + 0.845 }, () => T.geschirrtuch(K, 0.22, 0.36));
+  // ---- on the cupboard by the door: books, the radio, two mugs on their saucer of wood ----
+  nord(K, -0.41, 0.9, zf + 0.65, () => T.buecherreihe(K, 0.2, { hoch: 0.19, tief: 0.13 }));
+  nord(K, -0.05, 0.93, zf + 0.65, () => D.radio(K, 0.35));
+  K.an({ x: -0.13, y: 0.69, z: zf + 0.65, dreh: 60 }, () => D.becher(K, 0xc8562c, { rand: 0xe9e2cf }));
+  K.an({ x: 0.0, y: 0.67, z: zf + 0.65, dreh: 200 }, () => D.becher(K, 0xe9e2cf, { rand: 0x5d7f94 }));
+  // ---- hooks by the door: the work jacket, a bag of cloth ----
+  nord(K, 1.1, HW, 2.12, () => {
+    const H = T.hakenleiste(K, 0.4, 2, schrank);
+    nord(G, 1.1, HW, 2.12, () => G.an({ x: H[0][0] + 0.05, y: H[0][1], z: H[0][2] }, () => T.jacke(G, 'arbeit')));
+  });
+  // ---- postcards on the wardrobe's side ----
+  [
+    [-0.9, 2.06, 0, 3],
+    [-0.71, 2.08, 1, -4],
+    [-0.87, 1.92, 2, -2],
+    [-0.69, 1.94, 3, 5],
+    [-0.79, 1.79, 1, 1],
+  ].forEach(([y, z, i, a]) => ost(K, -0.6695, y, z, () => K.an({ neig: a }, () => T.postkarte(K, i))));
+  // ---- the bed: the plaid across its foot, hanging over the edge into the aisle; a book, reading glasses ----
+  G.an({ y: -0.2, dreh: -90 }, () =>
+    T.ueberwurf(
+      G,
+      [
+        [-2.3, zf + 0.655, 0.04],
+        [-1.9, zf + 0.655, 0],
+        [-1.2, zf + 0.655, 0],
+        [-1.125, zf + 0.63, 0.25],
+        [-1.108, zf + 0.36, 1],
+      ],
+      0.52,
+      PLAID,
+      { schief: 0.04 }
+    )
+  );
+  K.an({ x: -1.62, y: 0.3, z: zf + 0.66, dreh: 72 }, () => T.buch(K, 0.024, 0.2, 0.14, 0x3f5a46));
+  // ---- a string of lights between the lockers, at the bed and over the table ----
+  for (const [x, z] of [
+    [-2.12, 2.26],
+    [2.1, 2.26],
+  ])
+    for (const p of D.lichterkette(
+      K,
+      [
+        [x, -0.72, z],
+        [x, 0, z + 0.02],
+        [x, 0.72, z],
+      ],
+      5,
+      0.07
+    ))
+      K.kugel(p, [0.0105, 0.0105, 0.0165], 0xffffff, { k: 'l', n: 8, m: 6 });
+  fertig(g, G, { name: 'wohnwagen:gross', fern: 0.35, schatten: false });
+  fertig(g, K, { name: 'wohnwagen:klein', fern: 0.12, schatten: false });
+  // ---- on the table: a doily under the lantern, cards, two glasses of tea ----
+  CV.deko = new THREE.Group();
+  E.an({ x: 1.65, y: 0, z: zf + 0.72 }, () => T.deckchen(E, 0.15));
+  E.an({ x: 1.72, y: 0.26, z: zf + 0.72, dreh: 100 }, () => T.karten(E));
+  for (const [x, y] of [
+    [1.55, 0.31],
+    [1.86, -0.24],
+  ])
+    E.an({ x, y, z: zf + 0.72 }, () => {
+      E.drehe(
+        [
+          [0, 0.002],
+          [0.026, 0],
+          [0.028, 0.004],
+          [0.034, 0.085],
+        ],
+        0xffffff,
+        { k: 'k', seg: 16 }
+      );
+      E.drehe(
+        [
+          [0, 0.004],
+          [0.0265, 0.004],
+          [0.031, 0.058],
+          [0, 0.0585],
+        ],
+        0x9a4a1c,
+        { k: 'g', seg: 14 }
+      );
+    });
+  E.an({ x: 1.58, y: -0.27, z: zf + 0.72, dreh: 160 }, () => T.brille(E));
+  fertig(CV.deko, E, { name: 'wohnwagen:tisch', fern: 0.12, schatten: false });
+  CV.table.add(CV.deko);
+  // ---- in the evening its windows shine too: somebody is there ----
+  const F = scheinfenster(
+    g,
+    (CV.windows || []).map(([s, x0, x1, z0, z1]) => ['x', x0, x1, s * 1.112, z0, z1, s])
+  );
+  let t = 1;
+  KERN.tick(dt => {
+    t += dt;
+    if (t < 0.5) return;
+    t = 0;
+    const d = dunkel(),
+      G2 = window.GARTEN;
+    F(d > 0.02 ? d * (G2 && G2.isOn('wohnwagen') ? 1 : 0.5) : 0);
+  }, 'garden/details_haus2_innen:wagen');
+}
+// „Wie heute“, the eighties: curtains with a brown and orange band at every window, crocheted and corduroy cushions, a runner of rags (L the style's layer)
+export function wohnwagenHeute(L, CV) {
+  const zf = CV.zf,
+    G = satz(531),
+    P = satz(532),
+    rod = 0x8f7a4a,
+    paar = (x, y, z, dreh, a, l) => {
+      // a pair at a window whose middle is x, y; a half its width, the rod over it
+      G.an({ x, y, z, dreh }, () => {
+        G.rund([-a - 0.09, 0, 0], [a + 0.09, 0, 0], 0.0055, 0.0055, rod, { k: 'b', seg: 7 });
+        for (const s of [-1, 1]) {
+          G.kugel([s * (a + 0.09), 0, 0], 0.0095, rod, { k: 'b', n: 8, m: 6 });
+          G.rund([s * (a + 0.06), -0.03, 0], [s * (a + 0.06), 0, 0], 0.004, 0.004, rod, { k: 'b', seg: 6 });
+          G.an({ x: s * (a - 0.045) }, () =>
+            T.vorhang(G, 0.23, l, 0xd9bd92, { streifen: 0xb0562a, band: 0.62, zu: s })
+          );
+        }
+      });
+    };
+  // (at the benches they end above the pads of the backs)
+  for (const [s, x0, x1, z0, z1] of CV.windows || [])
+    paar(
+      (x0 + x1) / 2,
+      s * 1.035,
+      z1 + 0.065,
+      s > 0 ? 180 : 0,
+      (x1 - x0) / 2,
+      z1 + 0.053 - (x0 > 1.3 ? zf + 0.915 : z0 - 0.035)
+    );
+  paar(2.432, 0, 2.262, 90, 0.72, 0.7);
+  const steht = (x, y, w, d, f, o) =>
+    P.an({ x, y, z: zf + 0.49 + (w / 2) * 0.955 - (d / 2) * 0.3, dreh: o.a, kipp: 73 }, () =>
+      T.kissen(P, w, w, d, f, o)
+    );
+  const haekel = (x, y) => {
+    // rounds of a granny square
+    const q = Math.max(Math.abs(x), Math.abs(y)) / 0.17;
+    const c = [0xd9a52e, 0xb0562a, 0x6b4a2a, 0xe9d9b0, 0xb0562a][Math.min(4, Math.floor(q * 5))];
+    return [(c >> 16) & 255, (c >> 8) & 255, c & 255].map(v => Math.pow(v / 255, 2.2));
+  };
+  steht(2.262, 0.62, 0.36, 0.13, haekel, { k: 'y', n: 26, a: -84 });
+  steht(2.262, -0.58, 0.36, 0.13, 0x6b4a2a, { a: -97 });
+  steht(1.72, 0.862, 0.34, 0.12, haekel, { k: 'y', n: 26, a: 4, knick: 0.4 });
+  steht(1.95, -0.862, 0.36, 0.13, 0xc9772e, { a: 185 });
+  for (const [S, n] of [
+    [G, 'wagen:vorhang'],
+    [P, 'wagen:kissen'],
+  ]) {
+    const m = L.children.length;
+    fertig(L, S, { name: n, schatten: false });
+    for (const o of L.children.slice(m)) o.userData.keep = true;
+  }
+  const q = new THREE.Group();
+  q.position.set(0.33, 0, 0);
+  q.rotation.y = Math.PI / 2;
+  L.add(q);
+  teppich(q, KM.rag, -0.31, 0.31, -0.86, 0.86, zf);
+  q.traverse(o => {
+    if (o.isMesh) o.userData.keep = true;
+  });
 }

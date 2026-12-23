@@ -13,9 +13,10 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { SITELAGE } from './site_lage.js';
 import { placeGLB } from '../pavilion/interior.js';
 import { boardMat, hauswaende } from './site_base.js'; // hauswaende: echt-bauen passung
-import { fertig, werkstattDinge } from './details_haus2.js'; // natur-haus2
+import { abdeckung, fertig, werkstattDinge } from './details_haus2.js'; // natur-haus2
 import { satz } from './details_haus2_netz.js'; // natur-haus2
 import { haube } from './details_haus2_dinge.js'; // natur-haus2
+import { biber } from './details_haus2_werkzeug.js'; // natur-haus2
 phase(null);
 export const WORKS = {
   machines: [],
@@ -1154,7 +1155,7 @@ const C0 = COL.length,
       ZF2 = 2.2,
       ZB2 = 1.88;
     // (natur-haus2: the plywood shows its grain – the photo the hall's beech uses, the same program)
-    const ply = pbrMat('oak', { fallback: 0xc9a979, color: 0xefd9b4, nrm: 0.3, rough: 1.05 }),
+    const ply = pbrMat('oak', { fallback: 0xc9a979, nrm: 0.25, rough: 1.05 }),
       grey = plain({ color: 0xb9bcbe, roughness: 0.6, metalness: 0.2 }),
       white = plain({ color: 0xe6e6e0, roughness: 0.6 }),
       worn = plain({ color: 0x70463a, roughness: 0.75 }),
@@ -1163,6 +1164,7 @@ const C0 = COL.length,
       green = plain({ color: 0x3b9d86, roughness: 0.7 }),
       tile = plain({ color: 0x9e5136, roughness: 0.85 }),
       alu = plain({ color: 0xc4c8ca, metalness: 0.6, roughness: 0.4 });
+    ply.color.setRGB(2.45, 3.05, 3.1); // the photo is of dark oak (mean 0.22, 0.12, 0.06): plywood is pale
     const colBox = (x0, x1, y0, y1, z1, tag) => COL.push([x0, x1, y0, y1, 0, z1, tag, 0, SAW_PH]);
     const legs = (x0, x1, y0, y1, z, m, d = 0.03) => {
       for (const x of [x0 + d, x1 - d])
@@ -1268,15 +1270,7 @@ const C0 = COL.length,
       }
       placeGLB('drill', { x: -5.2, y: LYB + 0.11, z: 1.31, face: 90, col: false });
       placeGLB('drill', { x: -4.55, y: LYB + 0.11, z: 1.31, face: 70, col: false });
-      B(-4.15, -4.11, LYB + 0.02, LYB + 0.06, 1.05, 1.65, M.yellow, { col: false });
-      for (let i = 0; i < 4; i++) {
-        const y = -39.9 + i * 0.18;
-        B(LX0 + 0.0, LX0 + 0.02, y - 0.01, y + 0.01, 1.2, 1.75, M.steel, { col: false });
-        B(LX0 + 0.02, LX0 + 0.06, y - 0.03, y + 0.03, 1.66, 1.72, M.red, { col: false });
-        B(LX0 + 0.02, LX0 + 0.06, y - 0.03, y + 0.03, 1.28 + (i % 2) * 0.08, 1.34 + (i % 2) * 0.08, M.red, {
-          col: false,
-        });
-      }
+      // (natur-haus2: the hand tools with their outlines on this board, the clamps on the end wall: garden/details_haus2.js)
       placeGLB('screwdrivers', { x: -4.6, y: LYB + 0.2, z: z, face: 90, col: false });
     }
     // --- the table saw on its folding stand (feed from the east, sliding table to the north) ---
@@ -1313,14 +1307,7 @@ const C0 = COL.length,
       B(cx - 0.2, cx + 0.2, cy - 0.13, cy + 0.13, 0.0, 0.2, M.black, { col: false }); // a tool case under the stand
       B(cx - 0.05, cx + 0.05, cy - 0.14, cy - 0.13, 0.12, 0.17, M.orange, { col: false });
     }
-    // F-clamps hanging on the middle front post, beside the mill's head (IMG_7290)
-    for (let i = 0; i < 3; i++) {
-      const x = (LX0 + LX1) / 2 - 0.07,
-        y = LYF - 0.03 + i * 0.03;
-      B(x - 0.008, x + 0.008, y - 0.008, y + 0.008, 1.05 + i * 0.06, 1.62, M.steel, { col: false });
-      B(x - 0.02, x + 0.02, y - 0.015, y + 0.015, 1.52, 1.58, M.red, { col: false });
-      B(x - 0.02, x + 0.02, y - 0.015, y + 0.015, 1.12 + i * 0.06, 1.18 + i * 0.06, M.orange, { col: false });
-    }
+    // (F-clamps hanging on the middle front post, beside the mill's head, IMG_7290: garden/details_haus2.js)
     // --- east bay: the white bench with the end-grain blanks (and the stock of glued panels) below, clamps and a shelf above ---
     {
       const x0 = -3.0,
@@ -1348,14 +1335,7 @@ const C0 = COL.length,
         );
       // tool board with F-clamps and a saw, the shelf for finished boards above
       B(x0 + 0.05, x1 - 0.05, LYB, LYB + 0.02, 1.0, 1.42, MAT.osb, { col: false });
-      for (let i = 0; i < 6; i++) {
-        const x = x0 + 0.18 + i * 0.22;
-        B(x - 0.01, x + 0.01, LYB + 0.03, LYB + 0.05, 1.02, 1.4, M.steel, { col: false });
-        B(x - 0.012, x + 0.07, LYB + 0.02, LYB + 0.06, 1.34, 1.39, M.red, { col: false });
-        B(x - 0.012, x + 0.07, LYB + 0.02, LYB + 0.06, 1.08 + (i % 3) * 0.05, 1.13 + (i % 3) * 0.05, M.black, {
-          col: false,
-        });
-      }
+      // (the clamps on it: garden/details_haus2.js)
       B(x0 + 0.05, x1 - 0.05, LYB + 0.0, LYB + 0.3, 1.5, 1.53, ply, { col: false });
       // (natur-haus2: brackets of flat steel, before two black plates)
       for (const x of [x0 + 0.1, x1 - 0.1]) {
@@ -1373,7 +1353,6 @@ const C0 = COL.length,
         B(-1.25, -1.1, LYB + 0.598, LYB + 0.622, 0.1 + i * 0.18, 0.12 + i * 0.18, alu, { col: false });
       cyl(-1.1, LYB + 0.25, 1.08, 1.28, 0.12, white, 18, 0.11, { col: false }); // Holzleim D3
       cyl(-1.33, LYB + 0.18, 1.08, 1.27, 0.035, white, 12, undefined, { col: false });
-      B(-0.93, -0.88, LYB + 0.5, LYB + 0.58, 0.05, 1.1, M.yellow, { col: false }); // spirit level leaning on it
     }
     // --- the annex: the bench with the worn top, the black filing cabinet, sanding discs, a clock, a green basket below ---
     {
@@ -1459,27 +1438,20 @@ const C0 = COL.length,
       {
         const S = satz(452);
         haube(S, x0 - 0.35, x1 + 0.35, y0 - 0.13, y1 + 0.26, 0.32, z + 0.62, { sag: 0.012, knoten: 0.55 });
+        // the clear foil over it, held by three plain tiles and a brick
+        abdeckung(S, x0, x1, y0, y1, z + 0.624);
         fertig(cv, S, { name: 'schleifer:plane', fern: 0.5 });
       }
-      B(x0 - 0.2, x1 + 0.2, y0 - 0.02, y1 + 0.06, z + 0.6, z + 0.62, foil, PC());
-      for (const [x, y, a] of [
-        [x0 + 0.12, y0 + 0.2, 0.3],
-        [(x0 + x1) / 2 + 0.05, y1 - 0.15, -0.2],
-        [x1 - 0.05, y0 + 0.25, 0.1],
-      ]) {
-        const me = B(x - 0.13, x + 0.13, y - 0.19, y + 0.19, z + 0.62, z + 0.65, tile, PC());
-        if (me) me.rotation.y = a;
-      }
-      B(x0 + 0.25, x0 + 0.49, y0 + 0.02, y0 + 0.13, z + 0.62, z + 0.7, tile, PC()); // the brick
       const fd = (T0.covers.sanderOff = new THREE.Group());
       fd.userData.mergeRoot = 'werkstatt:cover:sanderOff';
       scene.add(fd);
       B(EX1 - 0.55, EX1 - 0.15, LYF - 0.45, LYF - 0.15, 0, 0.1, M.tarp, { parent: fd, col: false });
-      for (let i = 0; i < 3; i++)
-        B(EX1 - 0.5, EX1 - 0.24, LYF - 0.42, LYF - 0.18, 0.1 + i * 0.03, 0.13 + i * 0.03, tile, {
-          parent: fd,
-          col: false,
-        });
+      {
+        const S = satz(453);
+        for (let i = 0; i < 3; i++)
+          S.an({ x: EX1 - 0.36, y: LYF - 0.31, z: 0.1 + i * 0.0145, dreh: 80 + i * 7 }, () => biber(S));
+        fertig(fd, S, { name: 'schleifer:ziegel', fern: 0.2 });
+      }
     }
     // --- in front: a white storage box, the tripod work light beside the mill's head ---
     B(-0.6, -0.2, -38.5, -38.18, 0, 0.3, white, { col: false });

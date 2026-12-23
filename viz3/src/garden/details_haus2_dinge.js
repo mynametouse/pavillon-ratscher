@@ -592,7 +592,7 @@ export function schubkarre(S, o = {}) {
       const rost = rausch(x * 13 + 4, y * 13 + z * 9);
       return rost > 0.72
         ? L(0x9ba1a3, 0x80553c, (rost - 0.72) * 3)
-        : L(0x878e91, 0xb0b6b8, rausch(x * 6, y * 6 + z * 5));
+        : L(o.wanne ? o.wanne[0] : 0x878e91, o.wanne ? o.wanne[1] : 0xb0b6b8, rausch(x * 6, y * 6 + z * 5));
     };
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;

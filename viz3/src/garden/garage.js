@@ -18,7 +18,7 @@ import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, LAGE9, PHN, phase, tagPh, W
 import { zS } from '../pavilion/house_base.js';
 import { S0 } from './env.js';
 import { gB, hauswaende, lcol, lwalk, rotDesc, siteGroup, worldOf } from './site_base.js'; // hauswaende: echt-bauen passung
-import { garageDinge } from './details_haus2.js'; // natur-haus2
+import { garageDinge, regalding } from './details_haus2.js'; // natur-haus2
 import { rausch } from './details_haus2_netz.js'; // natur-haus2
 // own seeded random numbers (core/head.js rnd() is one sequence for the whole scene – using it here would move the trees and the grass)
 const rand = (
@@ -430,7 +430,13 @@ function shelf(x0, x1, y0, y1, levels, fill, backAt) {
   for (const lz of levels) fill(Z0 + lz + 0.022);
 }
 // small things on a level, along a run (a0 → a1) at depth range (t0, t1); axis 'y': the shelf runs along y (west or east wall)
-function things(axis, a0, a1, t0, t1, z, kinds) {
+// (natur-haus2: `zu` a stretch where something else stands already – the tool boxes)
+function things(axis, a0, a1, t0, t1, z, kinds, zu = null) {
+  if (zu) {
+    things(axis, a0, zu[0], t0, t1, z, kinds);
+    things(axis, zu[1], a1, t0, t1, z, kinds);
+    return;
+  }
   let a = a0 + rr(0.0, 0.06);
   const P = (u, t) => (axis === 'y' ? [t, u] : [u, t]);
   while (a < a1 - 0.08) {
@@ -442,6 +448,8 @@ function things(axis, a0, a1, t0, t1, z, kinds) {
 // one item; returns the width it takes along the run (natur-haus2: what does not fit on the board any more, up to a1, is left out – tins stood in
 // the air beside the shelves' ends)
 function item(k, axis, a, t0, t1, z, P, a1 = 1e9) {
+  const w2 = regalding(k, axis, a, t0, t1, z, a1); // natur-haus2: things with their lids, caps, handles and drips (garden/details_haus2.js)
+  if (w2 !== null) return w2;
   const voll = w => a + w > a1 + 0.012;
   const tm = (t0 + t1) / 2,
     d = t1 - t0;
@@ -599,22 +607,13 @@ shelf(
         ? ['crate', 'carton', 'bucket']
         : z < Z0 + 1.0
           ? ['oil', 'spray', 'gloves', 'trimmer', 'jars']
-          : ['carton', 'tins', 'crate', 'oil']
+          : ['carton', 'tins', 'crate', 'oil'],
+      Math.abs(z - Z0 - 0.542) < 0.01 ? [0.98, 1.48] : Math.abs(z - Z0 - 0.962) < 0.01 ? [1.6, 2.1] : null
     ),
   { axis: 'y', at: SE.x1 - 0.01 }
 );
 col(SE.x0, SE.x1, SE.y0, SE.y1, Z0, Z0 + 1.95);
-// two toolboxes on the east shelf (red and blue, with handles)
-for (const [y, m, lz] of [
-  [1.0, GM.red, 0.52],
-  [1.62, GM.blue, 0.94],
-]) {
-  const z = Z0 + lz + 0.022;
-  box(3.5, 3.82, y, y + 0.42, z, z + 0.18, m);
-  box(3.5, 3.82, y + 0.03, y + 0.39, z + 0.18, z + 0.2, GM.dark);
-  box(3.64, 3.68, y + 0.08, y + 0.34, z + 0.24, z + 0.26, GM.dark);
-  for (const q of [y + 0.09, y + 0.33]) box(3.65, 3.67, q - 0.01, q + 0.01, z + 0.2, z + 0.245, GM.dark); // natur-haus2: the handle's two ends
-}
+// (natur-haus2: the two tool boxes on it: garden/details_haus2.js garageDinge)
 // the workbench against the south wall: beech top on a steel frame, a shelf below, a vice; the pegboard above with tools
 const WB = { x0: 1.2, x1: 2.9, y0: 0.12, y1: 0.72, z: Z0 + 0.9 };
 {
@@ -624,148 +623,14 @@ const WB = { x0: 1.2, x1: 2.9, y0: 0.12, y1: 0.72, z: Z0 + 0.9 };
     for (const y of [y0 + 0.02, y1 - 0.06]) box(x, x + 0.04, y, y + 0.04, Z0, z - 0.045, GM.dark);
   box(x0 + 0.04, x1 - 0.04, y0 + 0.04, y1 - 0.04, Z0 + 0.18, Z0 + 0.2, GM.board, { grain: 'x' });
   box(x0 + 0.04, x1 - 0.04, y1 - 0.06, y1 - 0.02, z - 0.12, z - 0.045, GM.dark);
-  // vice on the east corner
-  box(x1 - 0.32, x1 - 0.12, y1 - 0.1, y1 + 0.04, z, z + 0.06, GM.blue);
-  box(x1 - 0.3, x1 - 0.14, y1 + 0.04, y1 + 0.1, z, z + 0.12, GM.blue);
-  box(x1 - 0.3, x1 - 0.14, y1 - 0.12, y1 - 0.08, z + 0.06, z + 0.12, GM.blue);
-  rod([x1 - 0.22, y1 + 0.1, z + 0.07], [x1 - 0.22, y1 + 0.24, z + 0.07], 0.008, GM.steel);
-  rod([x1 - 0.3, y1 + 0.24, z + 0.07], [x1 - 0.14, y1 + 0.24, z + 0.07], 0.007, GM.steel);
-  // on the bench: a hammer, a few screws in a jar, a rag, a tin
-  rod([x0 + 0.3, y0 + 0.35, z + 0.015], [x0 + 0.58, y0 + 0.42, z + 0.015], 0.013, GM.handle);
-  box(x0 + 0.56, x0 + 0.62, y0 + 0.36, y0 + 0.48, z, z + 0.03, GM.dark);
-  cylz(x0 + 0.9, y0 + 0.2, z, z + 0.11, 0.045, GM.steel);
-  box(x0 + 1.05, x0 + 1.3, y0 + 0.3, y0 + 0.5, z, z + 0.012, GM.red);
-  cylz(x0 + 0.15, y0 + 0.15, z, z + 0.14, 0.06, GM.white);
-  // below: a crate, a second toolbox, a bucket
-  box(x0 + 0.1, x0 + 0.55, y0 + 0.08, y0 + 0.48, Z0 + 0.2, Z0 + 0.42, GM.grey);
-  box(x0 + 0.7, x0 + 1.15, y0 + 0.12, y0 + 0.4, Z0 + 0.2, Z0 + 0.38, GM.red);
-  cylz(x1 - 0.3, y0 + 0.3, Z0, Z0 + 0.3, 0.14, GM.grey, 14, 0.12);
-  // pegboard and its tools
+  // the pegboard (natur-haus2: the vice, the tools on their pegs with their outlines, what lies on and under the bench: garden/details_haus2.js)
   box(x0 + 0.05, x1 - 0.05, 0.1, 0.115, z + 0.15, z + 0.85, PEG, { grain: 'x' });
-  const wy = 0.13;
-  // saws, hammers, spanners, screwdrivers, pliers, a square
-  box(x0 + 0.15, x0 + 0.6, wy - 0.008, wy + 0.004, z + 0.5, z + 0.62, GM.steel);
-  box(x0 + 0.05, x0 + 0.17, wy - 0.012, wy + 0.012, z + 0.48, z + 0.64, GM.handle);
-  for (let i = 0; i < 3; i++) {
-    const x = x0 + 0.75 + i * 0.09;
-    box(x - 0.012, x + 0.012, wy - 0.01, wy + 0.01, z + 0.32, z + 0.6, GM.handle);
-    box(x - 0.04, x + 0.04, wy - 0.015, wy + 0.015, z + 0.6, z + 0.64, GM.dark);
-  }
-  for (let i = 0; i < 7; i++) {
-    const x = x0 + 1.05 + i * 0.045;
-    box(x - 0.008, x + 0.008, wy - 0.005, wy + 0.005, z + 0.42 - i * 0.012, z + 0.7, GM.steel);
-  }
-  for (let i = 0; i < 5; i++) {
-    const x = x0 + 1.45 + i * 0.04;
-    box(x - 0.01, x + 0.01, wy - 0.01, wy + 0.01, z + 0.56, z + 0.66, [GM.red, GM.yellow, GM.blue, GM.red, GM.dark][i]);
-    box(x - 0.003, x + 0.003, wy - 0.004, wy + 0.004, z + 0.44, z + 0.56, GM.steel);
-  }
-  box(x0 + 0.25, x0 + 0.65, wy - 0.006, wy + 0.004, z + 0.22, z + 0.26, GM.steel);
-  box(x0 + 0.25, x0 + 0.29, wy - 0.006, wy + 0.004, z + 0.22, z + 0.42, GM.steel);
   col(x0, x1, y0, y1, Z0, z);
 }
-// garden tools leaning against the south wall west of the bench: spade, rake, hoe, fork, broom
-{
-  const foot = y => [y, 0.36],
-    z0 = Z0;
-  const tools = [
-    ['spade', 0.66],
-    ['rake', 0.79],
-    ['hoe', 0.9],
-    ['fork', 1.01],
-    ['broom', 1.12],
-  ];
-  for (const [k, x] of tools) {
-    const [, fy] = foot(x),
-      top = [x + rr(-0.03, 0.03), 0.13, z0 + 1.42 + rr(-0.06, 0.06)];
-    if (k === 'spade' || k === 'fork') {
-      // blade on the floor, handle up with a D grip
-      const bot = [x, fy, z0 + 0.28];
-      rod(bot, top, 0.016, GM.handle);
-      if (k === 'spade') box(x - 0.09, x + 0.09, fy - 0.01, fy + 0.01, z0, z0 + 0.29, GM.rust, { grain: 'z' });
-      else
-        for (let i = 0; i < 4; i++)
-          box(x - 0.08 + i * 0.05, x - 0.07 + i * 0.05, fy - 0.006, fy + 0.006, z0, z0 + 0.28, GM.steel);
-      box(top[0] - 0.07, top[0] + 0.07, top[1] - 0.012, top[1] + 0.012, top[2] - 0.02, top[2] + 0.02, GM.dark);
-    } else {
-      // handle on the floor, head up against the wall
-      const bot = [x, fy, z0];
-      rod(bot, top, 0.014, GM.handle);
-      const hz = top[2];
-      if (k === 'rake') {
-        box(x - 0.2, x + 0.2, 0.15, 0.17, hz - 0.01, hz + 0.02, GM.steel);
-        for (let i = 0; i < 12; i++)
-          box(x - 0.19 + i * 0.035, x - 0.185 + i * 0.035, 0.15, 0.2, hz - 0.08, hz, GM.steel);
-      } else if (k === 'hoe') box(x - 0.08, x + 0.08, 0.15, 0.22, hz, hz + 0.012, GM.rust);
-      else if (k === 'broom') {
-        box(x - 0.2, x + 0.2, 0.14, 0.2, hz, hz + 0.05, GM.wood);
-        box(x - 0.19, x + 0.19, 0.145, 0.195, hz + 0.05, hz + 0.13, GM.dark);
-      }
-    }
-  }
-}
-// south-east corner: bags of potting soil and two old tyres
-{
-  box(3.0, 3.6, 0.15, 0.55, Z0, Z0 + 0.14, GM.sack);
-  box(3.05, 3.62, 0.2, 0.6, Z0 + 0.14, Z0 + 0.27, GM.green);
-  box(3.0, 3.55, 0.14, 0.52, Z0 + 0.27, Z0 + 0.39, GM.sack);
-  for (const z of [Z0, Z0 + 0.19]) {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.085, 8, 20), GM.dark);
-    t.rotation.x = -Math.PI / 2;
-    t.position.copy(V(3.55, 0.48, z + 0.09));
-    scene.add(tagPh(t));
-  }
-  col(2.98, 3.88, 0.12, 0.8, Z0, Z0 + 0.6);
-}
-// the wheelbarrow along the west wall north of the shelf: green tray, wheel to the north, handles south
-{
-  const x = 0.44,
-    y0 = 2.25;
-  // the tray: a bottom and four sloping steel sides, open at the top, a rolled rim
-  {
-    const ty = y0 + 0.75,
-      zb = Z0 + 0.36,
-      zt = Z0 + 0.62,
-      bw = 0.17,
-      bl = 0.25,
-      tw = 0.31,
-      tl = 0.45;
-    box(x - bw, x + bw, ty - bl, ty + bl, zb - 0.012, zb, GM.green);
-    for (const s of [-1, 1]) {
-      beam([x + s * bw, ty, zb], [x + s * tw, ty, zt], bl + tl, 0.012, GM.green, { cast: false });
-      beam([x, ty + s * bl, zb], [x, ty + s * tl, zt], bw + tw, 0.012, GM.green, { cast: false });
-      rod([x + s * tw, ty - tl, zt], [x + s * tw, ty + tl, zt], 0.012, GM.green);
-      rod([x - tw, ty + s * tl, zt], [x + tw, ty + s * tl, zt], 0.012, GM.green);
-    }
-  }
-  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 16), GM.dark);
-  w.rotation.z = Math.PI / 2;
-  w.position.copy(V(x, y0 + 1.3, Z0 + 0.17));
-  scene.add(tagPh(w));
-  for (const s of [-1, 1]) {
-    rod([x + s * 0.06, y0 + 1.3, Z0 + 0.17], [x + s * 0.24, y0 + 0.2, Z0 + 0.5], 0.014, GM.dark);
-    rod([x + s * 0.24, y0 + 0.2, Z0 + 0.5], [x + s * 0.26, y0 - 0.12, Z0 + 0.58], 0.016, GM.handle);
-    rod([x + s * 0.2, y0 + 0.55, Z0 + 0.4], [x + s * 0.2, y0 + 0.5, Z0], 0.012, GM.dark);
-  }
-  col(x - 0.32, x + 0.32, y0 - 0.12, y0 + 1.48, Z0, Z0 + 0.66);
-}
-// on the east wall north of the shelf: a bow saw and the hose reel
-{
-  rod([3.885, 2.85, Z0 + 1.35], [3.885, 3.55, Z0 + 1.35], 0.006, GM.steel);
-  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 6, 20, Math.PI), GM.red);
-  bow.rotation.y = Math.PI / 2;
-  bow.position.copy(V(3.885, 3.2, Z0 + 1.35));
-  scene.add(tagPh(bow));
-  // the garden hose wound on its wall holder
-  box(3.84, 3.9, 3.18, 3.32, Z0 + 0.82, Z0 + 1.12, GM.dark);
-  box(3.7, 3.86, 3.22, 3.28, Z0 + 1.08, Z0 + 1.12, GM.dark);
-  for (let i = 0; i < 4; i++) {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(0.15 - i * 0.004, 0.022, 6, 22), GM.green);
-    t.rotation.y = Math.PI / 2;
-    t.position.copy(V(3.74 + i * 0.03, 3.25, Z0 + 0.95));
-    scene.add(tagPh(t));
-  }
-}
+// (natur-haus2: the garden tools at the south wall, the sacks and tyres in the south-east corner, the wheelbarrow along the west wall, the bow saw and the
+// hose at the east wall: garden/details_haus2.js garageDinge)
+col(2.95, 3.89, 0.12, 0.78, Z0, Z0 + 0.6);
+col(0.13, 0.78, 2.06, 3.88, Z0, Z0 + 0.66);
 // natur-haus2: the small things in and round it, the traces of the years (garden/details_haus2.js); they stand and go with this garage
 garageDinge({ Z0, HW, WB, col });
 phase(null);

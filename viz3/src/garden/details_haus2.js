@@ -17,6 +17,7 @@ import { bulbMat, GACTS, GSEATS, KM, twin } from './garten_kit.js';
 import { lcol, siteGroup, worldOf } from './site_base.js';
 import { rausch, satz } from './details_haus2_netz.js';
 import * as D from './details_haus2_dinge.js';
+import * as W from './details_haus2_werkzeug.js';
 import { FELDER, FLECKEN_N, malFeld, ZELLE as Z } from './details_haus2_flecken.js';
 // ---------------- materials ----------------
 const mat = (name, o) => {
@@ -39,8 +40,10 @@ const stoff = (name, m, hell) => {
   s.name = name;
   return s;
 };
-DM.s = stoff('haus2:leinen', MAT.linen, [0.88, 0.85, 0.8]);
-DM.y = stoff('haus2:wolle', MAT.wool, [0.62, 0.61, 0.6]);
+// (measured: the mean of the two pictures, linear)
+export const LEINEN = [0.515, 0.43, 0.315];
+DM.s = stoff('haus2:leinen', MAT.linen, LEINEN);
+DM.y = stoff('haus2:wolle', MAT.wool, [0.757, 0.658, 0.565]);
 DM.k = KM.glassJar;
 // flames are there only in the evening, bulbs hang there by day too and glow then (one look at the sun every half second)
 DM.w = bulbMat(0xffd9a0);
@@ -556,6 +559,72 @@ export function huetteDinge(b, r, { zf, zTop }) {
 // ======================= the old tin garage on the slab (construction phase 0) =======================
 // site coordinates as in garden/garage.js (the slab −0.15 … 4.15, its floor at Z0; the walls 0.02 … 3.98, their inner faces 0.1 … 3.9; the door to the north);
 // WB the workbench at the south wall, col the module's own collider
+// one thing on a shelf of the garage (garden/garage.js things): kind k from a along the run (axis 'y': along y, else along x), the board's depth t0 … t1, its
+// top at z, a1 the board's end → the width it takes (0: nothing of the kind fits any more); null: not one of these. Gathered in one set, made below
+const REGALE = satz(461);
+export function regalding(k, axis, a, t0, t1, z, a1) {
+  const S = REGALE,
+    frei = a1 - a,
+    tm = (t0 + t1) / 2,
+    d = Math.min(0.34, t1 - t0 - 0.03),
+    an = fn => {
+      let w = 0;
+      S.an(axis === 'y' ? { x: tm, y: a, z, dreh: 90 } : { x: a, y: tm, z }, () => (w = fn()));
+      return w;
+    },
+    ab = (w, fn) => (frei < w ? 0 : an(fn));
+  switch (k) {
+    case 'carton': {
+      const w = S.z(0.22, 0.36);
+      return ab(w, () => W.REGAL.karton(S, w, S.z(0.14, 0.27), d));
+    }
+    case 'crate':
+      return ab(0.35, () =>
+        W.REGAL.kasten(S, 0.34, S.z(0.15, 0.2), d, [0x3f5f86, 0x6d7276, 0x3a3f45, 0x4a6a4a][Math.floor(S.r() * 4)])
+      );
+    case 'tins':
+      return ab(0.2, () => W.REGAL.dosen(S, frei > 0.56 ? 3 : frei > 0.38 ? 2 : 1));
+    case 'oil':
+      return ab(0.32, () => W.REGAL.kanister(S, 3));
+    case 'pots':
+      return ab(0.24, () => W.REGAL.toepfe(S, S.z(0.08, 0.11), 3 + Math.floor(S.r() * 4)));
+    case 'spray':
+      return ab(0.29, () => W.REGAL.spray(S, 4));
+    case 'jars':
+      return ab(0.35, () => W.REGAL.glaeser(S, 4, D.glas));
+    case 'trimmer':
+      return ab(0.66, () => W.REGAL.heckenschere(S));
+    case 'gloves':
+      return ab(0.24, () => W.REGAL.handschuhe(S));
+    case 'bucket':
+      return ab(0.31, () => {
+        S.an({ x: 0.15 }, () => D.eimer(S, 0.14, 0.26, S.r() < 0.5 ? {} : { f: 0x3a3f45, k: 'g' }));
+        return 0.3;
+      });
+    case 'cable':
+      // an extension lead laid down in loops
+      return ab(0.31, () => {
+        for (let i = 0; i < 7; i++)
+          S.rohr(
+            Array.from({ length: 20 }, (_, j) => {
+              const w = (j / 20) * 6.2832;
+              return [
+                0.15 + Math.cos(w) * (0.118 - 0.006 * (i % 3)) + 0.004 * Math.sin(i * 3),
+                Math.sin(w) * (0.112 - 0.006 * (i % 2)) + 0.004 * Math.cos(i * 5),
+                0.008 + i * 0.0125 + 0.003 * Math.sin(w * 2 + i),
+              ];
+            }),
+            0.0072,
+            0xc8601f,
+            { k: 'g', seg: 5, zu: true, j: 0.08 }
+          );
+        S.rund([0.02, -0.03, 0.105], [0.0, 0.02, 0.1], 0.017, 0.015, 0x24211f, { k: 'g', seg: 8 });
+        return 0.3;
+      });
+    default:
+      return null;
+  }
+}
 export function garageDinge({ Z0, HW, WB, col }) {
   const g = new THREE.Group();
   scene.add(g);
@@ -613,6 +682,83 @@ export function garageDinge({ Z0, HW, WB, col }) {
       s.sound(rauschen);
     },
   });
+  // ---- the pegboard: saws, hammers, spanners, screwdrivers, a square, chisels, each with its outline ----
+  const wand2 = (x, z, fn) => K.an({ x, y: 0.1155, z }, fn);
+  for (const [u, x, z, f] of [
+    ['saege', WB.x0 + 0.24, zb + 0.78, 'fuchsschwanz'],
+    ['hammer', WB.x0 + 0.88, zb + 0.78, 'hammer'],
+    ['kluepfel', WB.x0 + 1.05, zb + 0.77, 'kluepfel'],
+    ['zange', WB.x0 + 1.2, zb + 0.78, 'zange'],
+    ['zange', WB.x0 + 1.32, zb + 0.78, null],
+    ['winkel', WB.x0 + 1.02, zb + 0.4, 'winkel'],
+  ])
+    wand2(x, z, () => {
+      W.umrisslinie(K, W.UMRISS[u]);
+      if (f) W[f](K);
+    });
+  for (let i = 0; i < 7; i++) wand2(WB.x0 + 0.12 + i * 0.054, zb + 0.53, () => W.schluessel(K, 0.25 - i * 0.019));
+  for (let i = 0; i < 5; i++)
+    wand2(WB.x0 + 0.6 + i * 0.043, zb + 0.4, () =>
+      W.schraubendreher(K, 0.21 - 0.012 * i, [0xb5402c, 0xd2a62a, 0x2f4f86, 0xb5402c, 0x3a3f45][i])
+    );
+  wand2(WB.x0 + 1.46, zb + 0.4, () => W.eisenleiste(K, 4, 1));
+  // ---- the bench itself: a vice at its corner, the marks of forty years, an oil can, a bottle, a folding rule; under it boxes, the tool box, a bucket ----
+  K.an({ y: WB.y1, z: zb + 0.0004 }, () => W.kerben(K, WB.x0, WB.x1, -0.6, 0, 26));
+  G.an({ x: WB.x1 - 0.22, y: WB.y1 - 0.045, z: zb }, () => W.schraubstock(G));
+  K.an({ x: WB.x0 + 0.13, y: 0.22, z: zb, dreh: 120 }, () => W.oelkanne(K));
+  K.an({ x: WB.x0 + 0.27, y: 0.2, z: zb }, () => W.flasche(K, 0x3a4a2a, 0.22));
+  K.an({ x: WB.x0 + 0.18, y: 0.5, z: zb, dreh: 14 }, () => W.zollstock(K));
+  K.an({ x: WB.x0 + 1.22, y: 0.42, z: zb, dreh: 18 }, () => W.REGAL.handschuhe(K));
+  G.an({ x: WB.x0 + 0.1, y: 0.42, z: Z0 + 0.2 }, () => W.REGAL.kasten(G, 0.42, 0.2, 0.36, 0x6d7276));
+  G.an({ x: WB.x0 + 0.86, y: 0.42, z: Z0 + 0.2, dreh: -4 }, () => W.werkzeugkasten(G, 0x39604a));
+  K.an({ x: WB.x1 - 0.28, y: 0.4, z: Z0 + 0.2, dreh: 40 }, () => D.eimer(K, 0.14, 0.25));
+  // ---- two tool boxes on the east shelf (garden/garage.js keeps their places free) ----
+  for (const [y, z, f] of [
+    [1.23, 0.542, 0xa8322a],
+    [1.85, 0.962, 0x34568a],
+  ])
+    G.an({ x: 3.655, y, z: Z0 + z, dreh: 90 }, () => W.werkzeugkasten(G, f));
+  // ---- leaning at the south wall west of the bench: spade, fork, rake, hoe, broom ----
+  ['spaten', 'gabel', 'harke', 'hacke'].forEach((art, i) =>
+    K.an({ x: 0.7 + i * 0.112, y: 0.355, z: Z0, dreh: [3, -2, 1, -4][i] }, () =>
+      W.gartengeraet(K, art, 0.235, 1.4 + 0.03 * (i % 3))
+    )
+  );
+  // ---- the south-east corner: potting soil, two old tyres standing at the east wall ----
+  for (const [x, y, z, a, f, st] of [
+    [3.21, 0.36, 0, 88, 0x5a4030, 0],
+    [3.22, 0.37, 0.122, 93, 0x3f6a45, 0xe6dcc2],
+    [3.2, 0.35, 0.236, 86, 0x5a4030, 0],
+  ])
+    G.an({ x, y, z: Z0 + z, dreh: a }, () => W.sack(G, 0.47, 0.44, 0.135, f, st ? { streif: st } : {}));
+  for (const [x, y] of [
+    [3.51, 0.43],
+    [3.705, 0.45],
+  ])
+    G.an({ x, y, z: Z0 + 0.306, neig: 90, dreh: 0 }, () => W.reifen(G, 0.3, 0.178));
+  // ---- along the west wall: the green wheelbarrow, boards on two brackets over it ----
+  G.an({ x: 0.47, y: 3.02, z: Z0, dreh: 2 }, () => D.schubkarre(G, { wanne: [0x3f6a45, 0x55805a], rohr: 0x2f3234 }));
+  for (const y of [2.35, 3.45]) {
+    K.stab([0.104, y, Z0 + 1.42], [0.104, y, Z0 + 1.66], 0.03, 0.006, 0x6d7276, { k: 'b', oben: [1, 0, 0] });
+    K.stab([0.104, y, Z0 + 1.652], [0.36, y, Z0 + 1.652], 0.03, 0.006, 0x6d7276, { k: 'b' });
+    K.stab([0.106, y, Z0 + 1.46], [0.32, y, Z0 + 1.645], 0.022, 0.005, 0x6d7276, { k: 'b' });
+  }
+  {
+    let z = Z0 + 1.6555;
+    for (const [y0, y1, x0, w, t, f] of [
+      [2.12, 3.78, 0.115, 0.14, 0.024, 0xb99a70],
+      [2.2, 3.7, 0.262, 0.09, 0.024, 0x9a8a70],
+      [2.05, 3.62, 0.12, 0.19, 0.022, 0xc9ab7c],
+      [2.3, 3.74, 0.14, 0.12, 0.028, 0x8a7a62],
+    ]) {
+      G.kasten(x0, x0 + w, y0, y1, z, z + t, f, { w: 0.002, j: 0.1, fest: false });
+      if (x0 !== 0.115) z += t + 0.0005;
+    }
+    K.rund([0.29, 2.18, z + 0.02], [0.27, 3.6, z + 0.021], 0.019, 0.019, 0x9aa0a3, { k: 'b', seg: 10 });
+  }
+  // ---- at the east wall north of the shelf: the bow saw, the garden hose ----
+  K.an({ x: 3.899, y: 3.2, z: Z0 + 1.72, dreh: 90 }, () => W.buegelsaege(K, 0.6));
+  K.an({ x: 3.899, y: 3.28, z: Z0 + 1.24, dreh: 90 }, () => D.wickel(K, 0.17, 0.0115, 0x3f6a45, { n: 7 }));
   // ---- on the bench ----
   K.an({ x: WB.x0 + 1.05, y: 0.24, z: zb, dreh: 30 }, () => D.stiftdose(K));
   K.an({ x: WB.x0 + 0.72, y: 0.56, z: zb, dreh: -40 }, () => D.becher(K, 0xe9e3d2, { rand: 0x8a3b32 }));
@@ -629,6 +775,7 @@ export function garageDinge({ Z0, HW, WB, col }) {
   col(-0.2, 0.02, 0.5, 1.05, 0, Z0 + 0.38);
   G.an({ x: 3.72, y: 4.102, z: Z0, dreh: 4 }, () => D.ziegel(G));
   K.an({ x: 4.32, y: 0.55, dreh: 20 }, () => D.eimer(K, 0.14, 0.25));
+  K.an({ x: 1.13, y: 0.36, z: Z0, dreh: 0 }, () => D.besen(K, 9.5, 1.4));
   // ---- the strip round the slab no mower reaches ----
   D.saum(
     K,
@@ -710,6 +857,7 @@ export function garageDinge({ Z0, HW, WB, col }) {
     ],
   ])
     netz(F, p, a, c);
+  fertig(g, REGALE, { name: 'garage:regale', fern: 0.24 });
   fertig(g, G, { name: 'garage:gross', fern: 0.35 });
   fertig(g, K, { name: 'garage:klein', fern: 0.11, schatten: true });
   fertig(g, F, { name: 'garage:spuren', fern: 0.3 });
@@ -727,6 +875,71 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
     zp = 0.82, // the plywood bench
     za = 0.86, // the annex' bench and the white one
     bo = 0.013; // the pavers
+  // ---- the tool board over the plywood bench: each tool on its nails, its outline painted round it. One outline is empty – the mallet lies on the bench ----
+  const wand1 = (x, z, fn) => K.an({ x, y: LYB + 0.0205, z }, fn);
+  for (const [u, x, z, f] of [
+    ['saege', -5.28, 1.72, 'fuchsschwanz'],
+    ['winkel', -4.68, 1.74, 'winkel'],
+    ['hammer', -4.35, 1.72, 'hammer'],
+    ['kluepfel', -4.185, 1.7, null],
+    ['zange', -4.05, 1.72, 'zange'],
+  ])
+    wand1(x, z, () => {
+      W.umrisslinie(K, W.UMRISS[u]);
+      if (f) W[f](K);
+    });
+  wand1(-3.92, 1.74, () => W.wasserwaage(K, 0.62));
+  wand1(-5.2, 1.155, () => W.eisenleiste(K, 6, 3));
+  for (let i = 0; i < 4; i++) wand1(-4.95 + i * 0.05, 1.26, () => W.schluessel(K, 0.2 - i * 0.018));
+  for (let i = 0; i < 3; i++)
+    wand1(-4.62 + i * 0.045, 1.2, () => W.schraubendreher(K, 0.19 - i * 0.02, [0xb5402c, 0xd2a62a, 0x2f4f86][i]));
+  // ---- the clamps: over a batten at the end wall, at the board over the white bench, two on the post in front ----
+  G.an({ x: LX0 + 0.001, y: -39.6, z: 1.72, dreh: -90 }, () => W.zwingenleiste(G, 0.85, 5, { l: 0.46 }));
+  G.an({ x: -2.25, y: LYB + 0.0205, z: 1.392 }, () =>
+    W.zwingenleiste(G, 1.32, 6, { l: 0.35, f: [0x9d2a20, 0x9d2a20, 0x2f3a44] })
+  );
+  for (const [y, l, q] of [
+    [-0.045, 0.52, 0.3],
+    [0.012, 0.44, 0.2],
+  ])
+    G.an({ x: (LX0 + LX1) / 2 - 0.0505, y: LYF + y, z: 1.6, dreh: 90 }, () => W.zwinge(G, l, q));
+  // ---- the bench as work leaves it: cuts, kerfs at the edge, drops of glue; the bench hook with a piece of walnut, the fine saw, plane, mallet, chisel, gauge ----
+  K.an({ y: LYB + 0.66, z: zp + 0.0004 }, () => W.kerben(K, -4.93, -3.78, -0.6, 0, 30));
+  K.an({ y: LYB + 0.63, z: za + 0.0004 }, () => W.kerben(K, -2.98, -1.52, -0.57, 0, 22));
+  K.an({ x: -3.925, y: LYB + 0.66, z: zp }, () => W.bankhaken(K));
+  K.an({ x: -4.33, y: -39.93, z: zp, dreh: 9 }, () => W.feinsaege(K));
+  K.an({ x: -5.31, y: -40.27, z: zp, dreh: -64 }, () => W.hobel(K));
+  K.an({ x: -5.27, y: -40.2, z: zp }, () => D.hobelspaene(K, 15, 0.17));
+  K.an({ x: -5.36, y: -39.93, z: zp, dreh: 34 }, () => W.kluepfel(K, { liegt: 1 }));
+  K.an({ x: -5.08, y: -39.92, z: zp + 0.0147, dreh: 12, neig: 90 }, () => W.stecheisen(K, 0.018, 0xd2a62a));
+  K.an({ x: -5.05, y: -40.4, z: zp, dreh: 22 }, () => W.streichmass(K));
+  // ---- under it the offcuts, sorted by their wood; the lamp clamped to the shelf over the white bench, oil on the cabinet ----
+  G.an({ x: -5.07, y: LYB + 0.345, z: 0.22 }, () => W.restefach(G, 0.84, 0.42, 0.38));
+  K.an({ x: -2.63, y: LYB + 0.288, z: 1.53 }, () => W.klemmlampe(K));
+  K.an({ x: -1.37, y: LYB + 0.43, z: 1.08 }, () => W.flasche(K));
+  K.an({ x: -0.99, y: LYB + 0.47, z: 1.08, dreh: 200 }, () => W.oelkanne(K));
+  // the black cabinet of drawers: grips and label frames
+  for (let i = 0; i < 6; i++) {
+    const z = za + 0.045 + i * 0.12;
+    K.rohr(
+      [
+        [0.76, LYB + 0.505, z],
+        [0.765, LYB + 0.525, z],
+        [0.835, LYB + 0.525, z],
+        [0.84, LYB + 0.505, z],
+      ],
+      0.004,
+      0x9aa0a3,
+      { k: 'b', seg: 6 }
+    );
+    K.kasten(0.765, 0.835, LYB + 0.501, LYB + 0.5035, z + 0.02, z + 0.046, 0x8f9598, { k: 'b', fest: false });
+    K.kasten(0.77, 0.83, LYB + 0.5035, LYB + 0.5042, z + 0.024, z + 0.042, 0xe6dcc2, { fest: false });
+  }
+  // ---- on the table outside: strips for the next boards, supper on one of the last ones, coffee; the cable drum before it ----
+  G.an({ x: -6.42, y: -39.17, z: 0.87, dreh: 3 }, () => W.kanteln(G, 0.6));
+  K.an({ x: -6.28, y: -38.85, z: 0.87, dreh: 172 }, () => D.brotzeit(K));
+  K.an({ x: -6.0, y: -39.08, z: 0.87, dreh: 250 }, () => W.thermos(K));
+  K.an({ x: -6.62, y: -38.33, dreh: 24 }, () => W.kabeltrommel(K));
   // ---- the west end of the plywood bench: a board glued up yesterday, drying in its clamps ----
   K.an({ x: LX0 + 0.34, y: -39.27, z: zp, dreh: 3 }, () => D.leimling(K));
   boden(F, 'skizze', LX0 + 0.5, -39.72, zp + 0.002, 0.12, 0.09, 100);
@@ -870,6 +1083,36 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
   fertig(g, G, { name: 'werkstatt:gross', fern: 0.42 });
   fertig(g, K, { name: 'werkstatt:klein', fern: 0.11 });
   fertig(g, F, { name: 'werkstatt:spuren', fern: 0.3 });
+}
+// what holds the clear foil over the sander's tarpaulin (garden/workshop.js: the cover's own set): three plain tiles and a brick, its top at z
+export function abdeckung(S, x0, x1, y0, y1, z) {
+  const a = x0 - 0.22,
+    b = x1 + 0.22,
+    c = y0 - 0.04,
+    d = y1 + 0.08;
+  S.tuch(
+    20,
+    12,
+    (u, v) => {
+      const r = Math.max(Math.abs(2 * u - 1), Math.abs(2 * v - 1));
+      return [
+        a + (b - a) * u,
+        c + (d - c) * v,
+        z + 0.004 + 0.006 * r * r * (1 + Math.sin(u * 19 + v * 13)) - (r > 0.97 ? 0.004 : 0),
+      ];
+    },
+    0xffffff,
+    { k: 'k', beide: false }
+  );
+  for (const [x, y, q] of [
+    [x0 + 0.1, y0 + 0.2, 17],
+    [(x0 + x1) / 2 + 0.07, y1 - 0.17, -12],
+    [x1 - 0.04, y0 + 0.24, 6],
+  ])
+    S.an({ x, y, z: z + 0.007, dreh: q }, () =>
+      W.biber(S, [0x9a4f38, 0x86452f, 0xa8604a][Math.round(Math.abs(q)) % 3])
+    );
+  S.an({ x: x0 + 0.37, y: y0 + 0.02, z: z + 0.007, dreh: 5 }, () => D.ziegel(S));
 }
 // the radio between two stations: a breath of noise and four notes of an accordion far away (made here)
 function rauschen(A) {
