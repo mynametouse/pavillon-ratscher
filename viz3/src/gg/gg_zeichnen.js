@@ -1296,8 +1296,8 @@ export const GGZEICHNEN = (() => {
         const B = GBBAU.build(T.id, Object.assign({}, k.o, k.f ? { f: k.f } : {})),
           e = GBLISTE.summe(B).alles;
         t = B.facts.lang
-          ? `${de(B.facts.breit)} m breit · ${Math.round(e / B.facts.lang)} € je m`
-          : `${Math.round(e / Math.max(1, B.facts.grund))} € je m²`;
+          ? `${de(B.facts.breit)} m breit · ${Math.round(e / B.facts.lang)} €/m`
+          : `${Math.round(e / Math.max(1, B.facts.grund))} €/m²`;
       } catch (e) {}
       PREIS.set(key, t);
     }

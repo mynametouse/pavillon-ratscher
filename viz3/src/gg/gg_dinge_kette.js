@@ -362,7 +362,7 @@ export const GGKETTE = (() => {
   const preis = A =>
     A.stueck
       ? `${A.stueck} Stück · etwa ${A.stueck * A.eur} €`
-      : `von Punkt zu Punkt · ${A.eur.toFixed(A.eur % 1 ? 2 : 0).replace('.', ',')} € je m`;
+      : `${A.eur.toFixed(A.eur % 1 ? 2 : 0).replace('.', ',')} €/m · gespannt`; /* v26-menue: it fits the card */
   // until its picture is there: a line of lights over a dusky lawn
   function skizze(art) {
     const F =
