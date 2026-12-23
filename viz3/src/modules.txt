@@ -496,6 +496,7 @@ gbau/gb_ideen_natur.js      # natur-ideen the generator's recipes for gardens th
 gbau/gb_ideen_sinn.js       # natur-sinn the last look at a finished garden: no trunk on a way, no way into a post – pure (GBIDSINN)
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gbau/gb_ideen_blick.js      # natur-ideen where one stands to see such a garden at its best, on foot – pure (GBIDBLICK)
+gbau/gb_entwurf.js          # v26-fluss a garden is drawn beside the page: the worker of lazy/entwurf.js, warmed up when the shelf opens (GBENTWURF)
 gg/gg_ideen.js              # feat/garten-ideen the site of today for the generator, an idea into a free draft, the shelf „Ideen“ (GGIDEEN)
 gg/gg_natuerlich.js         # natur-ideen „Natürlicher machen“: the button and the slider for a draft or the chosen thing, one step of „Rückgängig“ (GGNATUR)
 # feat/garten-griff: touching things on foot and in the Vogelblick (after the mode whose things and plants it sets)

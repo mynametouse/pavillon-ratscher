@@ -975,9 +975,17 @@ export const GB3D = (() => {
   // merged geometries of a building's options: kept while a building of that kind stands (moving and turning do not build anew)
   const GEO = new Map();
   function merged(B) {
+    const M = mergt(B);
+    let r = M.next();
+    while (!r.done) r = M.next();
+    return r.value;
+  }
+  // (v26-fluss: part by part, so that a garden built ahead can let the picture through between them – vorbau)
+  function* mergt(B) {
     const t0 = performance.now(),
       by = new Map();
     for (const p of GBKARTEN.teile(B.parts)) {
+      yield;
       const g = geoOf(p); // (teile: natur-stauden)
       if (p.fuss && !p.u) GBUFERMAT.fest(g, p.fuss, p.wasser); // natur-bach: it stands as one piece on the ground at this point
       // (a plant not in the bed today has no cards)
@@ -990,6 +998,7 @@ export const GB3D = (() => {
     }
     const G = { used: 1, list: [], tris: 0 };
     for (const [m, list] of by) {
+      yield;
       const fuss = GBUFERMAT.fuss(list); // natur-bach
       const fuege = /pflanze$/.test(m) ? GBSTAUDE.fuege : q => BufferGeometryUtils.mergeGeometries(q, false); // natur-stauden
       const g = list.length > 1 ? fuege(list) : list[0];
@@ -1553,22 +1562,31 @@ export const GB3D = (() => {
     if (!GBKARTEN.bereit && items.some(q => PFL.has(q.typ)))
       await Promise.race([GBKARTEN.lade(), new Promise(r => setTimeout(r, 2000))]);
     t0 = performance.now();
-    for (const q of items) {
+    // v26-fluss: the worker that drew the garden builds its things too (gbau/gb_entwurf.js); what it does not have is built here
+    const hole = window.GBENTWURF && window.GBENTWURF.bauten(items, GBKARTEN.doy());
+    for (const [i, q] of items.entries()) {
       if (!GBKAT.typ(q.typ)) continue;
       const it = { typ: q.typ, o: q.o }, // (no id: nothing of it has been harvested yet)
         key = keyOf(it);
       const reihe = VOR.get(key) || [];
       try {
-        const B = GBBAU.build(it.typ, it.o);
+        const B = (hole && (await hole(i, 0))) || GBBAU.build(it.typ, it.o);
         if (!B) continue;
         await luft();
         if (window.GPKUECHE && PFL.has(it.typ)) GPKUECHE.beet(B, 0, GBKARTEN.doy(), null); // (as in add)
-        const v = { B, G: !B.foot.drape && (reihe.length || GEO.has(key)) ? null : merged(B) }; // (the geometry of two alike is one, unless it lies on the ground)
+        const v = { B, G: null };
+        // (the geometry of two alike is one, unless it lies on the ground)
+        if (B.foot.drape || !(reihe.length || GEO.has(key))) {
+          const M = mergt(B);
+          let r = M.next();
+          for (; !r.done; r = M.next()) await luft();
+          v.G = r.value;
+        }
         reihe.push(v);
         VOR.set(key, reihe);
         await luft();
         const k = it.typ + '|' + JSON.stringify(it.o);
-        VORB.set(k, (VORB.get(k) || []).concat(GBBAU.build(it.typ, it.o)));
+        VORB.set(k, (VORB.get(k) || []).concat((hole && (await hole(i, 1))) || GBBAU.build(it.typ, it.o)));
         await luft();
         // (what it is made of: the pictures of bark, bloom, stone are painted the first time something needs them)
         for (const e of v.G ? v.G.list : []) {
@@ -1751,6 +1769,8 @@ export const GB3D = (() => {
       if (sagt) sagt(Math.max(0, alle - N.reihe.length), alle);
       await bild();
     }
+    // v26-fluss: where the ways meet each other, the beds and the meadows: one after the other as well (sync asks again and finds it done)
+    while (NACH === N && !N.reihe.length && GBWEG3D.treffen(LIVE, toSite, drape, ms)) await bild();
     if (NACH === N) NACH = null;
     gestiegen = true;
     vorbauWeg();

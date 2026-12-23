@@ -139,7 +139,8 @@ export const GPLAN = (() => {
         const g2 = GPSCHEMA.validateGuilds(gilden, pflanzen);
         gilden = Object.assign({}, gilden, { gilden: dropBroken(g2.errors, 'gilden.json', 'gilden', gilden.gilden) });
       }
-      D.db = M.index({ pflanzen, regeln, gilden });
+      D.roh = { pflanzen, regeln, gilden }; // v26-fluss: for the worker that draws gardens (gbau/gb_entwurf.js)
+      D.db = M.index(D.roh);
       D.st = 'ok';
       setTimeout(() => KERN.emit('gplan:daten', { n: D.db.list.length, test: D.test }), 0);
       // plants of the saved plan that are not in the data any more are dropped

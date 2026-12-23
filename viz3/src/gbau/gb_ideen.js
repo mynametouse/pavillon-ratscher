@@ -4550,9 +4550,15 @@ export const GBIDEEN = (() => {
     return r.value;
   }
   // the same garden in slices: pause() is awaited between the steps (the page stays alive)
+  // v26-fluss: … and beside the page where there is a worker (gbau/gb_entwurf.js): the picture goes on (undefined: not there, not this one)
+  let neben = null;
   async function erzeugeLangsam(opt, pause) {
-    const o = mitQuelle(opt),
-      g = lauf(o);
+    const o = mitQuelle(opt);
+    if (neben) {
+      const da = await neben(o);
+      if (da !== undefined) return da;
+    }
+    const g = lauf(o);
     let r = schritt(g, o);
     while (!r.done) {
       if (pause) await pause(r.value);
@@ -5048,6 +5054,9 @@ export const GBIDEEN = (() => {
     },
     get dinge() {
       return dinge;
+    },
+    set neben(f) {
+      neben = typeof f === 'function' ? f : null;
     },
     set quelle(f) {
       quelle = typeof f === 'function' ? f : null;

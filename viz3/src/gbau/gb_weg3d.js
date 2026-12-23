@@ -412,8 +412,11 @@ vec4 wgFund( vec2 q, float fw ) {
     const J = pflanzen(L);
     return J.n === e.g.attributes.position.count ? J.Q : [];
   }
-  function treffen(LIVE, toSite, drape) {
-    const D = [];
+  // v26-fluss: ms – not more than that at a time → true: there is more to do, ask again (gb_3d.js steige)
+  function treffen(LIVE, toSite, drape, ms = 0) {
+    const D = [],
+      t0 = ms ? performance.now() : 0;
+    let tat = false;
     for (const L of LIVE.values()) if (L.B.foot.form && L.B.walks.length) hebe(L, toSite);
     for (const L of LIVE.values())
       if (L.own && L.B.foot.form && L.B.facts.flaeche) {
@@ -458,6 +461,8 @@ vec4 wgFund( vec2 q, float fw ) {
         ),
         key = N.map(o => o.L.it.id + ':' + o.L.it.x + ',' + o.L.it.y + ',' + o.L.it.az + '|' + o.L.key).join(';');
       if (key === (d.L.trifft || '') && d.L.trifftR === d.L.r) continue;
+      if (ms && tat && performance.now() - t0 > ms) return true;
+      tat = true;
       if (d.L.trifft) drape(d.L); // (what was let go comes back first)
       d.L.trifft = key;
       d.L.trifftR = d.L.r;
@@ -542,6 +547,7 @@ vec4 wgFund( vec2 q, float fw ) {
       }
       S.treffen++;
     }
+    return false;
   }
   function fertig(e) {
     e.g.attributes.position.needsUpdate = true;
