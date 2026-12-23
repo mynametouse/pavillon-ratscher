@@ -117,6 +117,8 @@ with lib.browser() as b:
             g = J(f"ROBLEBEN.gebiet({i})")
             print('Rasen', json.dumps(g), 'nach', round(time.time() - t0, 1), 's, längster Schritt', E("ROBLEBEN.S.ms"), 'ms', flush=True)
             ck('it knows its lawn, in lanes', g and g['m2'] > 60 and g['bahnen'] > 10, g)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            print('Bild', json.dumps(J("ROBBILD.S")), flush=True)
             z = J(f"(Z => ({{ x: Z.x, y: Z.y, az: Z.az, tut: Z.tut, t: Z.t }}))(ROBLEBEN.S.maeher[{i}])")
             ck('before noon it is out on the lawn', z['tut'] == 'maehen' and z['t'] > 100, z)
             # from above: the stripes, today's across yesterday's

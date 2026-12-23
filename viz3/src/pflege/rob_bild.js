@@ -1,15 +1,20 @@
 // ===================== v25-roboter 3: the material of the garden's helpers (ROBBILD) =====================
-// One picture for all of them (painted in slices by pflege/rob_bild_rein.js while the garden is drawn on: three milliseconds a frame), the standard program of the
-// water devices (map, roughness, metal). Written words come last, in the browser's own type.
+// One picture for all of them, painted beside the page (lazy/roboter.js, pflege/rob_bild_rein.js; without a worker in slices of three milliseconds between the
+// frames), and the standard program of the water devices (map, roughness, metal). Until it is there every field stands in its middle colour. Written
+// words come last, in the browser's own type.
+//   ROBBILD.fest()   the material 'rob' of gbau/gb_3d.js        ROBBILD.S   { fertig, ms }        ROBBILD.bereit   a promise: painted (tests, card pictures)
 import * as THREE from 'three';
+import { BASE } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
 import { ROBFORM } from './rob_form.js';
 import { ROBMAL } from './rob_bild_rein.js';
 export const ROBBILD = (() => {
   const { N, FELD } = ROBFORM,
-    S = { ms: 0, schritte: 0, fertig: false };
-  let T = null;
+    S = { ms: 0, fertig: false, werk: '' };
+  let T = null,
+    fertig;
+  const bereit = new Promise(r => (fertig = r));
   function schreibe(q) {
     q.textAlign = 'center';
     q.textBaseline = 'middle';
@@ -20,6 +25,20 @@ export const ROBBILD = (() => {
       q.fillText(text, x + w * s, y + h * (1 - t), w * 0.9);
     }
   }
+  // a small picture for the first moments: every field in one colour
+  function zuerst(q, p) {
+    for (const [k, [x, y, w, h]] of Object.entries(FELD)) {
+      const n = k === 'farben' ? 64 : 1;
+      for (let i = 0; i < n; i++) {
+        const s = n > 1 ? (i + 0.5) / n : 0.55,
+          c = ROBMAL.MALEN[k](s, 0.55, x + w * s, y + h * 0.45);
+        q.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+        q.fillRect(x + (w / n) * i, y, w / n, h);
+        p.fillStyle = `rgb(255,${(c[3] * 255) | 0},${(c[4] * 255) | 0})`;
+        p.fillRect((x + (w / n) * i) / 2, y / 2, w / n / 2, h / 2);
+      }
+    }
+  }
   function bilder() {
     if (T) return T;
     const mach = n => {
@@ -27,33 +46,54 @@ export const ROBBILD = (() => {
         c.width = c.height = n;
         return [c, c.getContext('2d')];
       },
-      M = ROBMAL.maler(),
       [c, q] = mach(N),
       [d, p] = mach(N / 2),
       map = new THREE.CanvasTexture(c),
-      orm = new THREE.CanvasTexture(d);
+      orm = new THREE.CanvasTexture(d),
+      t0 = performance.now();
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
     map.name = 'roboter';
     orm.name = 'roboter rauheit';
-    const zeige = fertig => {
+    zuerst(q, p);
+    schreibe(q);
+    const zeige = M => {
       q.putImageData(new ImageData(M.farbe, N, N), 0, 0);
       p.putImageData(new ImageData(M.orm, N / 2, N / 2), 0, 0);
-      if (fertig) schreibe(q);
+      schreibe(q);
       map.needsUpdate = orm.needsUpdate = true;
-      markDirty();
-    };
-    zeige(false);
-    const ab = KERN.tick(() => {
-      const t0 = performance.now(),
-        f = M.schritt(3);
-      S.schritte++;
-      S.ms += performance.now() - t0;
-      if (!f) return;
-      ab();
-      zeige(true);
       S.fertig = true;
-    }, 'pflege/rob_bild');
+      S.ms = Math.round(performance.now() - t0);
+      markDirty();
+      fertig(S.ms);
+    };
+    // no worker here (a page that forbids it): a little between the frames
+    const selbst = () => {
+      if (S.werk === 'selbst') return;
+      S.werk = 'selbst';
+      const M = ROBMAL.maler(),
+        ab = KERN.tick(() => {
+          if (!M.schritt(3)) return;
+          ab();
+          zeige(M);
+        }, 'pflege/rob_bild');
+    };
+    try {
+      const W = new Worker(new URL('lazy/roboter.js', new URL(BASE, document.baseURI)).href, { type: 'module' });
+      S.werk = 'nebenher';
+      W.onmessage = e => {
+        W.terminate();
+        if (e.data.fehler) selbst();
+        else zeige(e.data);
+      };
+      W.onerror = () => {
+        W.terminate();
+        selbst();
+      };
+      W.postMessage(1);
+    } catch (e) {
+      selbst();
+    }
     return (T = { map, orm });
   }
   const fest = () => {
@@ -62,6 +102,6 @@ export const ROBBILD = (() => {
     m.name = 'rob';
     return m;
   };
-  return { fest, bilder, S };
+  return { fest, bilder, bereit, S };
 })();
 window.ROBBILD = ROBBILD;

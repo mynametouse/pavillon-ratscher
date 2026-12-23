@@ -1,8 +1,8 @@
 // ===================== v25-roboter 1: shapes for the garden's helpers (ROBFORM, pure) =====================
 // A mower's hood is no box: domes with a soft outline, tyres with cleats, swept profiles, clippings that stick where the blade throws them, stonecrop on
 // a small roof. They join the shapes of the water devices (vs/vs_wasser_form.js: a part { t: 'stein', vsw: { art, … } }), so plan, booklet and 3D
-// garden know them already. Colours: a cell of the water devices' picture (material 'vsw'), or a field of our own picture (material 'rob',
-// pflege/rob_bild_rein.js FELD) with dirt, seams and wear.
+// garden know them already. All in one material of our own ('rob', pflege/rob_bild_rein.js): fields of a picture with dirt, seams and wear, and the plain
+// colours of the water devices as small cells of it – so a whole device is one mesh, and what moves one more each.
 //   const R = ROBFORM.kit(K, name)     name: what it moves with ('' stands still): its material keys become 'vsb:<name>:…'
 //   R.kuppel({ c, a, b, n, z0, top: [[y, z] …], p, q, feld, … })   a hood: outline |x/a|ⁿ + |y/b|ⁿ = 1, its crown along y, falling off to the rim
 //   R.zug(f, weg, profil, x)           a profile [[side, up] …] swept along points          R.scheibe({ c, r, ax, feld })   a round face with a picture
@@ -11,7 +11,7 @@
 //   R.F                                the kit of the water devices (kasten, dreh, rohr, ring …), moved along the same way
 import { VSWFORM } from '../vs/vs_wasser_form.js';
 export const ROBFORM = (() => {
-  const { ART, H, zelle } = VSWFORM,
+  const { ART, H } = VSWFORM,
     { tri, plus, minus, punkt, kreuz, eins, quer } = H,
     { sin, cos, abs, sign, pow, PI, hypot, min, max, floor } = Math,
     TAU = 2 * PI;
@@ -37,8 +37,23 @@ export const ROBFORM = (() => {
       holz: [512, 704, 192, 256],
       netz: [832, 624, 192, 128],
       stoff: [704, 752, 320, 208],
-      boden: [0, 960, 1024, 64],
+      farben: [0, 960, 1024, 64],
     };
+  // plain colours: those of the water devices and a few of our own, 16 px each in the lowest strip: name → [colour, roughness, metal]
+  const FARBEN = Object.assign({}, VSWFORM.FARBE, {
+      hellgrau: [0xb4b8b4, 0.5, 0.05],
+      schlauch: [0x3f6d8f, 0.35, 0],
+      samen: [0x8a6a42, 0.8, 0],
+      saat: [0xd9c9a0, 0.8, 0],
+      lack: [0x7a9a52, 0.42, 0.05],
+      seil: [0xc9c2ae, 0.95, 0],
+      gurt: [0x26282b, 0.75, 0],
+      stroh: [0xcdb277, 1, 0],
+      ei: [0xe6d3b8, 0.55, 0],
+      kamm: [0xb5392c, 0.7, 0],
+    }),
+    FKEY = Object.keys(FARBEN),
+    zelle = f => [(max(0, FKEY.indexOf(f)) * 16 + 8) / N, 1 - 992 / N];
   // a point of a field, s, t in 0 … 1 from its left and lower edge
   const uvIn = (feld, s, t) => {
     const [x, y, w, h] = FELD[feld] || FELD.gehaeuse,
@@ -189,10 +204,25 @@ export const ROBFORM = (() => {
 
   // ---------------- a profile along a way ----------------
   // v: p the points, q the profile [[side, up] …] closed, auf what is up, biege the radius of its corners, zu both ends closed, gross: [from, to] the profile
-  // grows; feld with lang: the picture runs along it once every so many metres
+  // grows; feld with lang: the picture runs along it once every so many metres (there and back), ab: where in it it begins (0 … 2)
   ART.zug = (B, v) => {
-    const L = v.biege === 0 ? v.p : VSWFORM.weg(v.p, v.biege || 0.02),
-      Q = v.q,
+    let L = v.biege === 0 ? v.p : VSWFORM.weg(v.p, v.biege || 0.02);
+    // (longer than its picture: a point at every end of it, so that it can run back)
+    const ab = v.ab || 0;
+    if (v.lang) {
+      const M = [L[0]];
+      let w = ab * v.lang;
+      for (let i = 1; i < L.length; i++) {
+        const a = L[i - 1],
+          l = hypot(...minus(L[i], a));
+        for (let k = floor(w / v.lang + 1e-6) + 1; k * v.lang < w + l - 1e-3; k++)
+          M.push(plus(a, minus(L[i], a), (k * v.lang - w) / l));
+        M.push(L[i]);
+        w += l;
+      }
+      L = M;
+    }
+    const Q = v.q,
       m = Q.length,
       u0 = v.f ? zelle(v.f) : null,
       auf = v.auf || [0, 0, 1],
@@ -509,8 +539,10 @@ export const ROBFORM = (() => {
   };
 
   // ---------------- a shape at its place: tipped about its own x axis by k degrees, turned about z by w, then moved ----------------
+  // (q.um: a shape of the water devices, its colours are cells of their picture – the same cells of ours)
   ART.an = (B, q) => {
     const i0 = B.pos.length,
+      u0 = B.uv.length,
       { x = 0, y = 0, z = 0, w = 0, k = 0 } = q.s,
       g = PI / 180,
       [c, s, ck, sk] = [cos(w * g), sin(w * g), cos(k * g), sin(k * g)];
@@ -527,26 +559,34 @@ export const ROBFORM = (() => {
       stelle(B.pos, i, [x, y, z]);
       stelle(B.nor, i, [0, 0, 0]);
     }
+    if (q.um)
+      for (let i = u0; i < B.uv.length; i += 2) {
+        const k =
+          Math.round((B.uv[i] * VSWFORM.N - 16) / 32) + 16 * Math.round(((1 - B.uv[i + 1]) * VSWFORM.N - 16) / 32);
+        B.uv[i] = typeof q.um === 'string' ? zelle(q.um)[0] : (k * 16 + 8) / N;
+        B.uv[i + 1] = 1 - 992 / N;
+      }
   };
 
   // ---------------- the kit ----------------
   function kit(K, name = '') {
     const F0 = VSWFORM.kit(K),
       R = { stelle: null, F: {}, name };
-    const put = (stoff, v) => {
+    // everything in the material 'rob'; stoff: another one, for what shines (R.put('vs_gruen', { … }))
+    const put = (v, stoff = 'rob', um = false) => {
       F0.m = R.name ? `vsb:${R.name}:${stoff}` : stoff;
-      return F0.put(R.stelle ? { art: 'an', v, s: R.stelle } : v);
+      return F0.put(R.stelle || um ? { art: 'an', v, s: R.stelle || {}, um } : v);
     };
+    R.licht = (stoff, v) => put(v, stoff);
     R.put = put;
-    R.kuppel = v => put(v.f ? 'vsw' : 'rob', Object.assign({ art: 'kuppel', n: 3, p: 2.4, q: 2.2, z0: 0, c: [0, 0] }, v)); // prettier-ignore
-    R.boden = v => put(v.feld ? 'rob' : 'vsw', Object.assign({ art: 'boden', n: 3, f: 'schwarz' }, v));
-    R.zug = (f, p, q, x = {}) =>
-      put(FELD[f] ? 'rob' : 'vsw', Object.assign({ art: 'zug', p, q }, FELD[f] ? { feld: f } : { f }, x));
-    R.scheibe = v => put(v.feld ? 'rob' : 'vsw', Object.assign({ art: 'scheibe', ax: 'z' }, v));
-    R.tafel = v => put('rob', Object.assign({ art: 'tafel' }, v));
-    R.stollen = v => put('vsw', Object.assign({ art: 'stollen', h: 0.008, w: 0.013, schraeg: 0.2, n: 16 }, v));
-    R.schnipsel = v => put('vsw', Object.assign({ art: 'schnipsel', k: 1 }, v));
-    R.sedum = v => put('rob', Object.assign({ art: 'sedum', k: 1, hoch: 0.022 }, v));
+    R.kuppel = v => put(Object.assign({ art: 'kuppel', n: 3, p: 2.4, q: 2.2, z0: 0, c: [0, 0] }, v));
+    R.boden = v => put(Object.assign({ art: 'boden', n: 3, f: 'schwarz' }, v));
+    R.zug = (f, p, q, x = {}) => put(Object.assign({ art: 'zug', p, q }, FELD[f] ? { feld: f } : { f }, x));
+    R.scheibe = v => put(Object.assign({ art: 'scheibe', ax: 'z' }, v));
+    R.tafel = v => put(Object.assign({ art: 'tafel' }, v));
+    R.stollen = v => put(Object.assign({ art: 'stollen', h: 0.008, w: 0.013, schraeg: 0.2, n: 16 }, v));
+    R.schnipsel = v => put(Object.assign({ art: 'schnipsel', k: 1 }, v));
+    R.sedum = v => put(Object.assign({ art: 'sedum', k: 1, hoch: 0.022 }, v));
     // the shapes of the water devices, moved along
     const teile = {
       kasten: (f, x0, x1, y0, y1, z0, z1, r = 0.004) => ({ art: 'kasten', f, q: [x0, x1, y0, y1, z0, z1], r }),
@@ -557,13 +597,15 @@ export const ROBFORM = (() => {
       rohr: (f, p, r, x = {}) => ({ art: 'rohr', f, p, r, biege: x.biege ?? 3 * r, seg: x.seg || (r > 0.03 ? 14 : r > 0.012 ? 10 : 6), zu: x.zu !== false }), // prettier-ignore
       ring: (f, c, r0, r, x = {}) => ({ art: 'ring', f, c, R: r0, r, ax: x.ax || 'z', seg: x.seg || 24 }),
     };
-    for (const [k, f] of Object.entries(teile)) R.F[k] = (...a) => put('vsw', f(...a));
+    // (a colour of our own has no cell in theirs: the shape is made in the first one and moved)
+    const eigen = v => put(v, 'rob', FKEY.indexOf(v.f) < VSWFORM.KEYS.length ? true : v.f);
+    for (const [k, f] of Object.entries(teile)) R.F[k] = (...a) => eigen(f(...a));
     R.F.zyl = (f, c, r, h, x = {}) => {
       const k = min(x.k ?? 0.004, r * 0.45, h * 0.45);
       return R.F.dreh(f, c, [[0, 0], [r - k, 0], [r, k], [r, h - k], [r - k, h], [0, h]], x); // prettier-ignore
     };
     return R;
   }
-  return { N, FELD, uvIn, kit, eckig, rund, nut, kurve, wurf, kuppelPunkt };
+  return { N, FELD, FARBEN, uvIn, kit, eckig, rund, nut, kurve, wurf, kuppelPunkt };
 })();
 if (typeof window !== 'undefined') window.ROBFORM = ROBFORM;

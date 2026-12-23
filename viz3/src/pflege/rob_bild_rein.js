@@ -3,10 +3,11 @@
 // with the ruts of the tyres, stonecrop, soil dry and wet, boards, aluminium. Painted with noise, no pictures loaded. Next to it a second one of half the
 // size: roughness (green), metal (blue). It is painted in slices, so that no frame waits for it:
 //   const M = ROBMAL.maler();   while (!M.schritt(3)) …      ms of work at a time → true when it is done       M.farbe, M.orm   the two pictures (RGBA bytes)
+//   ROBMAL.MALEN[field](s, t, x, y)   → [r, g, b, roughness, metal] of a dot
 //   ROBMAL.schrift     words the browser writes onto it afterwards (pflege/rob_bild.js): [[field, s, t, px, text, colour, weight] …]
 import { ROBFORM } from './rob_form.js';
 export const ROBMAL = (() => {
-  const { N, FELD } = ROBFORM,
+  const { N, FELD, FARBEN } = ROBFORM,
     { min, max, floor, abs, hypot, atan2, sin, cos, PI, pow } = Math;
   const h2 = (x, y, k) => {
     let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(k | 0, 1274126177);
@@ -78,8 +79,8 @@ export const ROBMAL = (() => {
     c = misch(c, k > 0.5 ? DRECK : MOOS, 0.62 * d);
     ro = mix(ro, 0.95, d);
     const [p, id] = zellen(x * 0.13, y * 0.13, 11),
-      fl = 0.05 + 0.2 * id * id;
-    if (id > 0.9 - 0.42 * stufe(0.45, 1, r)) {
+      fl = 0.03 + 0.15 * id * id;
+    if (id > 0.955 - 0.44 * stufe(0.45, 1, r)) {
       const m = stufe(fl + 0.08, fl, p + 0.12 * (f - 0.5));
       c = misch(c, (id * 37) % 1 > 0.45 ? [98, 112, 58] : [128, 114, 84], 0.8 * m);
       ro = mix(ro, 0.95, m);
@@ -274,7 +275,9 @@ export const ROBMAL = (() => {
       g = ((x + (y & 1)) & 1 ? 0.95 : 1.03) * (0.94 + 0.12 * k);
     return [206 * g, 200 * g, 180 * g, 0.95, 0];
   };
-  const streifen = (s, t, x, y) => gehaeuse(s, 0.6, x, y);
+  // the plain colours, 16 px each
+  const UNI = Object.values(FARBEN).map(([c, r, m]) => [(c >> 16) & 255, (c >> 8) & 255, c & 255, r, m]),
+    farben = s => UNI[min(UNI.length - 1, floor(s * 64))];
   const MALEN = {
     haube: haube([203, 205, 197], 0.36, [74, 112, 70]),
     haube2: haube([52, 56, 60], 0.55, null),
@@ -295,7 +298,7 @@ export const ROBMAL = (() => {
     holz,
     netz,
     stoff,
-    boden: streifen,
+    farben,
   };
   function maler() {
     const farbe = new Uint8ClampedArray(N * N * 4).fill(255),
@@ -303,23 +306,6 @@ export const ROBMAL = (() => {
       orm = new Uint8ClampedArray(n * n * 4).fill(255),
       L = Object.keys(MALEN),
       M = { farbe, orm, fertig: false, i: 0, y: 0 };
-    // at first every field in its middle colour: nothing stands there in white while the rest is painted
-    for (const k of L) {
-      const [x0, y0, bw, bh] = FELD[k],
-        q = MALEN[k](0.55, 0.55, x0 + bw * 0.55, y0 + bh * 0.45);
-      for (let y = y0; y < y0 + bh; y++)
-        for (let x = x0; x < x0 + bw; x++) {
-          const o = (y * N + x) * 4;
-          farbe[o] = q[0];
-          farbe[o + 1] = q[1];
-          farbe[o + 2] = q[2];
-          if (!(x & 1 || y & 1)) {
-            const p = ((y / 2) * n + x / 2) * 4;
-            orm[p + 1] = q[3] * 255;
-            orm[p + 2] = q[4] * 255;
-          }
-        }
-    }
     M.schritt = ms => {
       const t0 = performance.now();
       while (M.i < L.length) {

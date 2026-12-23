@@ -160,7 +160,7 @@ export const ROBMAEHER = (() => {
     };
     const ys = 0.115;
     F.dreh('anthrazit', [0, ys, z(ys) - 0.012], [[0, 0.013], [0.05, 0.013], [0.053, 0.0115], [0.054, 0.004]], { seg: 32 }); // prettier-ignore
-    R.put('vs_gruen', {
+    R.licht('vs_gruen', {
       art: 'ring',
       f: 'leuchtgruen',
       c: [0, ys, z(ys) + 0.0012],
@@ -219,7 +219,7 @@ export const ROBMAEHER = (() => {
     // the tower: dark, soft edges, a light shield with the lamp, the arm with two springs of brass
     R.kuppel({ c: [0, -0.318], a: 0.108, b: 0.055, n: 4, z0: 0.016, top: [[-0.06, 0.262], [0.06, 0.292]], p: 9, q: 6, feld: 'gehaeuse', mantel: [2, 0.28], ringe: 11, seg: 36, innen: 0 }); // prettier-ignore
     R.zug('weiss', [[0, -0.2645, 0.187], [0, -0.262, 0.262]], ROBFORM.eckig(0.128, 0.007, 0.003), { biege: 0, auf: [0, 1, 0] }); // prettier-ignore
-    R.put('vs_gruen', { art: 'rohr', f: 'leuchtgruen', p: [[-0.032, -0.2575, 0.243], [0.032, -0.2575, 0.243]], r: 0.0022, biege: 0, seg: 6, zu: true }); // prettier-ignore
+    R.licht('vs_gruen', { art: 'rohr', f: 'leuchtgruen', p: [[-0.032, -0.2575, 0.243], [0.032, -0.2575, 0.243]], r: 0.0022, biege: 0, seg: 6, zu: true }); // prettier-ignore
     F.kasten('grau', -0.062, 0.062, -0.272, -0.246, 0.072, 0.13, 0.006);
     for (const s of [-1, 1])
       R.zug('messing', [[s * 0.039, -0.249, 0.117], [s * 0.039, -0.236, 0.112], [s * 0.039, -0.2335, 0.098], [s * 0.039, -0.247, 0.085]], ROBFORM.eckig(0.012, 0.0012), { biege: 0.006, auf: [1, 0, 0] }); // prettier-ignore
@@ -259,7 +259,7 @@ export const ROBMAEHER = (() => {
       );
       F.zyl('schwarz', [x, -0.38, 0.6], 0.0145, 0.035);
       F.dreh('weiss', [x, -0.38, 1.01], [[0, 0], [0.02, 0], [0.052, 0.014], [0.056, 0.022], [0.054, 0.034], [0.04, 0.045], [0.016, 0.051], [0, 0.052]], { seg: 24 }); // prettier-ignore
-      R.put('vs_gruen', {
+      R.licht('vs_gruen', {
         art: 'ring',
         f: 'leuchtgruen',
         c: [x, -0.38, 1.026],
