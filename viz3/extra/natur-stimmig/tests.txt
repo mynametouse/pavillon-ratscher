@@ -1,6 +1,6 @@
-# v25-stimmig: the ten ready-made gardens and the eight styles as a landscape architect walks through them (viz3/test/v25_stimmig.py)
-v25_stimmig:regal,haengematte,tafelgarten,mediterran
-v25_stimmig:landhaus,japanisch,modern,sternengarten
-natur_ideen:stile
-garten_listen
-garten_listen_plan
+# v26-stimmig: the ten ready-made gardens and the eight styles by day and in the evening (viz3/test/v25_stimmig.py; kurz: without winter and paint; suche: what the black frame in „Skandinavisch“ is)
+v25_stimmig:kurz,suche,wald,japanisch,tafelgarten,bachgarten
+v25_stimmig:kurz,selbstversorger,landhaus,haengematte,abendgarten
+v25_stimmig:kurz,naturgarten,modern,duftgarten,waldrandgarten
+v25_stimmig:kurz,bauerngarten,mediterran,rosenbogen,bienenwiese
+v25_stimmig:kurz,regal,familiengarten,sternengarten

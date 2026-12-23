@@ -3,4 +3,3 @@ v26_werkzeuge
 natur_menue:fenster
 natur_ordnung:suche,werkzeuge
 garten_listen
-natur_ernte:ernte

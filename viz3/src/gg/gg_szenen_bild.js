@@ -8,7 +8,7 @@ export const GGSZBILD = (() => {
     (
       'feuerplatz laternenweg kerzentisch winter sterne leseecke haengematte abendbank bachbank regenplatz fruehstueck kaffeetafel ' +
       'picknick grillabend sueden kraeuterspirale rosenbogen trockenmauer teich bienenplatz kompostecke kinderecke musikecke werkbank ' +
-      'boule schaeferwagen'
+      'boule schaeferwagen kino bachspiel'
     ).split(' ')
   );
   const url = (id, wann) =>

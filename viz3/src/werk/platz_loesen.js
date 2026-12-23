@@ -4,8 +4,8 @@
 // in memory (both nets share the attributes), only the lists of triangles are divided. A triangle belongs to a piece when its middle lies in one of the piece's
 // boxes [x0, x1, y0, y1, z0, z1] (the workshop as built, garden/workshop.js) and its corners not far outside – a box ends just above the floor and before the
 // wall, so sawdust, pavers, posts and what hangs on the wall stay with the building.
-//   WLOESEN.heraus(root, S, V0)   the piece S { kasten: [box …], P, stoff: only from the nets of this material } out of the nets under root (its frame: the
-//                                 workshop as built minus V0 = its pivot)
+//   WLOESEN.heraus(root, S, V0)   the piece S { kasten: [box …], P, stoff: only from the nets of this material, immer: also from those that stay when
+//                                 building begins (v26-stimmig) } out of the nets under root (its frame: the workshop as built minus V0 = its pivot)
 //                                 → a group (child of root) with the nets, standing where they stood; null when nothing of it is there
 //   WLOESEN.n                     triangles taken out so far, .ms the longest it took
 import * as THREE from 'three';
@@ -14,14 +14,14 @@ export const WLOESEN = (() => {
   const M = new THREE.Matrix4(),
     INV = new THREE.Matrix4();
   // the nets that can hold parts of a piece: today's (they end with phase 1), not instanced, not in a group that is something of its own
-  function netze(root) {
+  function netze(root, immer) {
     const out = [];
     const geh = (o, tief) => {
       for (const k of o.children) {
         if (k.userData.eigen || k.userData.mergeRoot || k.userData.glb || k.isLight) continue;
         if (k.isMesh && !k.isInstancedMesh && !k.isSkinnedMesh && k.geometry && k.geometry.attributes.position) {
           const u = k.userData;
-          if ((u.merged || u.haus2) && u.phEnd != null && !Array.isArray(k.material)) out.push(k);
+          if ((u.merged || u.haus2) && (immer || u.phEnd != null) && !Array.isArray(k.material)) out.push(k);
         } else if (tief < 2) geh(k, tief + 1);
       }
     };
@@ -73,7 +73,7 @@ export const WLOESEN = (() => {
     // (the box round all of them first: most triangles fall out with one comparison)
     const K = S.kasten,
       G = [0, 2, 4].flatMap(i => [Math.min(...K.map(k => k[i])), Math.max(...K.map(k => k[i + 1]))]);
-    for (const me of netze(root)) {
+    for (const me of netze(root, S.immer)) {
       if (S.stoff && me.material !== S.stoff) continue;
       const geo = me.geometry,
         ix = geo.index ? geo.index.array : null,

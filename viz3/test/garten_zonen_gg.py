@@ -135,8 +135,9 @@ with lib.browser() as b:
            zeiger == 'hier passt es' and len(it) == 1 and it[0][1] == 'sauna' and z['grund'] == 'wahl' and z['ohne'] == it[0][0]
            and J(f"GBZONEN.stufe(GGZONEN.feld, {g[0]}, {g[1]})")['lv'] == 1, json.dumps([zeiger, it, z['grund'], z['ohne']], ensure_ascii=False))
         hebel, werk, hin = box('#gghebel'), box('#ggwerk'), box('#gghin')
-        ck('the properties show: the legend beside them, still clear of lever, tools and hint',
-           eig and lg and not meet(lg, eig) and lg[2] <= eig[0] + 1 and not any(meet(lg, q) for q in (hebel, werk, hin)), json.dumps([lg, eig, hebel, werk, hin]))
+        # (v26-praxis: „Platz“ says at the top what the colours mean, and beside a tool only the name of what is chosen stays – the legend has the corner below it)
+        ck('the properties show: the legend beside them or under their name, still clear of lever, tools and hint',
+           eig and lg and not meet(lg, eig) and (lg[2] <= eig[0] + 1 or eig[3] - eig[1] < 100) and not any(meet(lg, q) for q in (hebel, werk, hin)), json.dumps([lg, eig, hebel, werk, hin]))
         page_shot('b_gg_plan_gewaehlt')
 
         # ---- the switch in the row of tools: off – nothing for the thing merely chosen; on again

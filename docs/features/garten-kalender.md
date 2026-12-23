@@ -1,5 +1,7 @@
 # Gartenkalender im „Plan & Listen“-Fenster (Zweig `qwen/gartenkalender`, Auftrag A-2026-12-11-004)
 
+> Seit V26 unter „Werkzeuge“: **Gartenjahr: Arbeiten**, nicht mehr in „Plan & Listen“ ([v26-praxis.md](v26-praxis.md)).
+
 Der Garten-Arbeitsplatz (GG, `?modus=garten&gg=1`) zeigt im Fenster „Plan & Listen“ neben den Listen den Gartenkalender: für jeden
 der zwölf Monate, was nach den Daten der Pflanzen des Plans fällig ist – **Pflanzen** (ungepflanzte in ihrer Pflanzzeit), **Pflegen**
 (Pflege-Sätze mit Zeitangabe), **Ernten** (gepflanzte, alt genug, im Erntefenster), **Frostschutz** (Oktober/November: nicht

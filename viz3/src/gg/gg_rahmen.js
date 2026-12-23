@@ -178,14 +178,14 @@ export const GG = (() => {
       order: 10,
       ansicht: ['plan'],
       was: 'Setzen',
-      wie: 'Eine Karte links anklicken, dann in den Plan klicken. Fertige Ecken kommen als Ganzes.',
+      wie: 'Karte links anklicken, dann in den Plan klicken. „6 Arten“ zeigt andere Ausführungen.', // v26-menue
     },
     {
       id: 'setzen-vogel',
       order: 10,
       ansicht: ['vogel'],
       was: 'Setzen',
-      wie: `Eine Karte links anklicken, dann in den Garten klicken. ${T('R')} dreht vorher. Fertige Ecken kommen als Ganzes.`,
+      wie: `Karte links anklicken, dann in den Garten. ${T('R')} dreht vorher. „6 Arten“: andere Ausführungen.`, // v26-menue: one line
     },
     {
       id: 'setzen-fuss',
@@ -260,7 +260,7 @@ export const GG = (() => {
       id: 'ansicht',
       order: 70,
       was: 'Ansicht',
-      wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. ${T('G')} zeigt nur den Garten, ohne Menüs; noch einmal ${T('G')}: alles wieder da.`,
+      wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. ${T('G')} zeigt nur den Garten, noch einmal ${T('G')} die Menüs.`,
     },
     // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
     {
@@ -1340,6 +1340,18 @@ export const GG = (() => {
     'alt',
     'meta',
   ]);
+  // v26: a click into the garden takes the writing mark out of a field. The browser would do that by itself, but the tools that draw and grab keep it from it
+  // (preventDefault) – after looking for a card in the search, Strg+Z, Entf and Esc went to the search and not to the garden
+  window.addEventListener(
+    'pointerdown',
+    e => {
+      const a = document.activeElement,
+        t = e.target;
+      if (!G.on || !a || !['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) || !t || !t.closest) return;
+      if (t.tagName === 'CANVAS' || (t.closest('svg') && !t.closest('button, label, a, [role=button]'))) a.blur();
+    },
+    true
+  );
   window.addEventListener(
     'keydown',
     e => {

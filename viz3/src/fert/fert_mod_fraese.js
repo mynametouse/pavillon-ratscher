@@ -39,7 +39,7 @@ export const FFRAESE = (() => {
       for (const y of [-0.6, 0.5]) {
         quader(x - 0.03, x + 0.03, y - 0.03, y + 0.03, 0.035, HB - 0.036, S.rahmen);
         N.stoff('matt');
-        zyl('z', [x, y, 0], 0.032, 0, 0.03, S.schwarz, { seg: 14 });
+        zyl('z', [x, y, 0], 0.032, 0, 0.03, S.schwarz, { seg: 12, f: 0 });
         N.stoff('metall');
         zyl('z', [x, y, 0], 0.009, 0.02, 0.05, S.stahl, { seg: 8 });
         N.stoff('lack');
@@ -119,7 +119,7 @@ export const FFRAESE = (() => {
         );
       N.stoff('matt');
       for (const y of [-0.645, 0.54]) quader(x - 0.041, x + 0.041, y, y + 0.005, 0.719, 0.841, S.schwarz);
-      for (const y of [-0.55, 0.45]) zyl('z', [x, y, 0], 0.03, HB, HB + 0.012, S.schwarz, { seg: 16 });
+      for (const y of [-0.55, 0.45]) zyl('z', [x, y, 0], 0.03, HB, HB + 0.012, S.schwarz, { seg: 12, f: 0 });
       N.stoff('metall');
     }
     for (const y of [-0.56, -0.2, 0.12, 0.44]) profil('x', -0.43, 0.43, y, 0.785, 0.04, 0.08, '#aeb3b6');
@@ -138,27 +138,9 @@ export const FFRAESE = (() => {
         const x = MITTE[0] - 0.35 + i * 0.1,
           y = MITTE[1] - 0.35 + j * 0.1;
         N.stoff('metall');
-        dreh(
-          'z',
-          [x, y, Z0 + 0.0002],
-          [
-            [0.0055, 0],
-            [0.0036, 0.0001],
-          ],
-          S.messing,
-          { seg: 7 }
-        );
+        N.scheibe('z', [x, y, Z0], 0.0055, 0.0002, S.messing);
         N.stoff('matt');
-        dreh(
-          'z',
-          [x, y, Z0 + 0.0001],
-          [
-            [0.0036, 0.0001],
-            [0, 0.0001],
-          ],
-          '#151310',
-          { seg: 7 }
-        );
+        N.scheibe('z', [x, y, Z0], 0.0036, 0.0004, '#151310');
       }
     for (let i = 0; i < 9; i++) {
       // shallow tracks: a shade lighter, where a cutter went a hair too deep
@@ -166,8 +148,8 @@ export const FFRAESE = (() => {
         x = MITTE[0] - 0.33 + zf() * 0.6,
         y = MITTE[1] - 0.34 + zf() * 0.68,
         q = zf() < 0.5;
-      if (q) quader(x, min(x + l, MITTE[0] + 0.4), y, y + 0.012, Z0, Z0 + 0.00025, '#c1a27c', { f: 0 });
-      else quader(x, x + 0.012, y, min(y + l, MITTE[1] + 0.4), Z0, Z0 + 0.00025, '#bd9d76', { f: 0 });
+      if (q) N.strich(x, min(x + l, MITTE[0] + 0.4), y, y + 0.012, Z0 + 0.00025, '#c1a27c');
+      else N.strich(x, x + 0.012, y, min(y + l, MITTE[1] + 0.4), Z0 + 0.00025, '#bd9d76');
     }
     // two scales at the edges
     N.stoff('metall');
@@ -175,15 +157,13 @@ export const FFRAESE = (() => {
     N.stoff('matt');
     for (let i = 0; i <= 80; i++) {
       const h = i % 10 ? (i % 5 ? 0.004 : 0.006) : 0.009;
-      quader(
+      N.strich(
         -0.4 + i * 0.01 - 0.0003,
         -0.4 + i * 0.01 + 0.0003,
         MITTE[1] + 0.4125,
         MITTE[1] + 0.4125 + h,
-        0.848,
         0.8483,
-        '#23272a',
-        { f: 0 }
+        '#23272a'
       );
     }
     // ---- the rack at the back: a bar on two posts, five forks, a clear strip against dust above it ----
@@ -289,7 +269,7 @@ export const FFRAESE = (() => {
     dreh(
       'x',
       [0, 0.012, 1.17],
-      Array.from({ length: 50 }, (_, i) => [i % 2 ? 0.0068 : 0.0078, -0.49 + i * 0.02]),
+      Array.from({ length: 18 }, (_, i) => [i % 2 ? 0.0068 : 0.0078, -0.49 + i * 0.0576]),
       '#cfd3d5',
       { seg: 10 }
     );
@@ -310,7 +290,7 @@ export const FFRAESE = (() => {
         1.262,
         1.288,
         i % 2 ? '#232628' : '#2a2d30',
-        { f: 0.003 }
+        { f: 0 }
       );
     N.stoff('metall');
     quader(-0.51, 0.51, -0.131, -0.103, 1.255, 1.2605, '#aeb3b6');
@@ -342,7 +322,7 @@ export const FFRAESE = (() => {
     dreh(
       'z',
       [0, 0.052, 0],
-      Array.from({ length: 41 }, (_, i) => [i % 2 ? 0.0052 : 0.006, 1.095 + i * 0.0055]),
+      Array.from({ length: 15 }, (_, i) => [i % 2 ? 0.0052 : 0.006, 1.095 + i * 0.0157]),
       '#cfd3d5',
       { seg: 8 }
     );
@@ -447,7 +427,7 @@ export const FFRAESE = (() => {
         [0.058, 0.066],
         [0.058, VOR + 0.04],
       ],
-      n = 18;
+      n = 10;
     // round the spindle and back
     for (let i = 0; i <= n; i++) {
       const w = PI * (0.12 + (0.76 * i) / n);
@@ -586,15 +566,13 @@ export const FFRAESE = (() => {
       'z',
       [0, 0, L],
       [
-        [0.021, 0],
-        [0.0215, 0.003],
+        [0.0215, 0],
         [0.0175, 0.0032],
         [0.0085, 0.036],
-        [0.0085, 0.046],
-        [0.006, 0.05],
+        [0.0085, 0.05],
         [0, 0.05],
       ],
-      ['#8a9094', '#aeb3b6', '#cfd3d5', '#9aa0a4', '#9aa0a4', '#9aa0a4'],
+      ['#aeb3b6', '#cfd3d5', '#9aa0a4', '#9aa0a4'],
       { seg: 20 }
     );
     dreh(
@@ -602,38 +580,18 @@ export const FFRAESE = (() => {
       [0, 0, L],
       [
         [0.0055, -HALTER],
-        [0.0145, -HALTER],
-        [0.0165, -HALTER + 0.003],
-        [0.0165, -0.02],
-        [0.0145, -0.018],
+        [0.0165, -HALTER + 0.0015],
+        [0.0165, -0.019],
         [0.0145, -0.013],
         [0.0215, -0.012],
-        [0.0215, -0.0085],
-        [0.018, -0.0075],
-        [0.018, -0.0045],
-        [0.0215, -0.0035],
+        [0.0215, -0.0078],
+        [0.0215, -0.0042],
         [0.021, 0],
       ],
-      [
-        '#7c8286',
-        '#8f9599',
-        '#5f6569',
-        '#8f9599',
-        '#8f9599',
-        '#a9aeb1',
-        '#b9bec1',
-        '#7c8286',
-        '#7c8286',
-        '#b9bec1',
-        '#b9bec1',
-      ],
+      // (v26-fluss: the gripper's groove is a dark band, not a cut of three millimetres)
+      ['#8f9599', '#5f6569', '#8f9599', '#a9aeb1', '#b9bec1', '#6d7378', '#b9bec1'],
       { seg: 20 }
     );
-    // the nut's flats
-    for (let i = 0; i < 6; i++)
-      N.mit(FNETZ.reihe(FNETZ.an(0, 0, L), FNETZ.um.z((i * PI) / 3)), () =>
-        quader(0.0152, 0.0168, -0.004, 0.004, -HALTER + 0.004, -0.021, '#4e5458', { f: 0.0006 })
-      );
     const oben = L - HALTER; // where the shank goes into the nut
     if (id === 'plan') {
       // 50 mm across, three square inserts screwed on
@@ -667,7 +625,7 @@ export const FFRAESE = (() => {
       const r = (o.r || 6) / 1000;
       zyl('z', [0, 0, 0], 0.004, r + 0.01, oben + 0.004, s, { seg: 14 });
       // the ball: a round end in two halves, each with a bright cutting edge
-      const P = Array.from({ length: 9 }, (_, i) => [r * sin((i / 8) * (PI / 2)), r - r * cos((i / 8) * (PI / 2))]);
+      const P = Array.from({ length: 6 }, (_, i) => [r * sin((i / 5) * (PI / 2)), r - r * cos((i / 5) * (PI / 2))]);
       dreh(
         'z',
         [0, 0, 0],
@@ -685,8 +643,8 @@ export const FFRAESE = (() => {
           [a, 0],
           [a, 0.0015],
         ];
-      for (let i = 0; i <= 8; i++) {
-        const w = (i / 8) * (PI / 2);
+      for (let i = 0; i <= 5; i++) {
+        const w = (i / 5) * (PI / 2);
         P.push([a + r - r * cos(w), 0.0015 + r * sin(w)]);
       }
       P.push([a + r + 0.0015, 0.0015 + r], [a + r + 0.0015, 0.0115], [0.004, 0.0165]);
@@ -752,13 +710,13 @@ export const FFRAESE = (() => {
   }
   // a spiral cutter: two flutes wound round the core
   function spirale(N, r, z0, z1, c) {
-    const n = 34,
+    const n = 14, // (v26-fluss: 34)
       hell = '#c2b06a';
     N.stoff('metall');
     N.zyl('z', [0, 0, 0], r * 0.62, z0, z1, c, { seg: 10, f: 0.0004 });
     for (const w0 of [0, PI])
       for (let i = 0; i < n; i++) {
-        const w = w0 + i * 0.3,
+        const w = w0 + (i * 10.2) / n,
           z = z0 + ((z1 - z0) * i) / n;
         N.mit(FNETZ.reihe(FNETZ.an(0, 0, z), FNETZ.um.z(w), FNETZ.um.x(-0.55)), () =>
           N.quader(r * 0.3, r, -r * 0.42, r * 0.18, 0, (z1 - z0) / n + 0.0012, i % 1 ? c : hell, { f: 0.0003 })

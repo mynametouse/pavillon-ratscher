@@ -292,9 +292,6 @@ export const GGPROJEKTE = (() => {
   }
   function oeffne() {
     make();
-    // one small window under the bar at a time: the frame's own closes
-    const pz = document.querySelector('#ggpop:not([hidden]) [data-akt="zu"]');
-    if (pz) pz.click();
     U.auf = true;
     U.el.hidden = false;
     U.html = '';
@@ -724,28 +721,12 @@ export const GGPROJEKTE = (() => {
     if (GG.taste) GG.taste('escape', () => zu(), { wenn: () => U.auf, fenster: 'ggproj' });
     if (GG.melde)
       GG.melde({ id: 'ggproj', name: 'Bauen: Projekte', platz: 'links', el: () => U.el, offen: () => U.auf, zu });
-    bindTop();
   });
-  // the frame's own small window opens (its bar's buttons): ours closes – the frame makes its elements when it starts
-  function bindTop() {
-    const G = window.GG,
-      top = G && G.el && G.el.top;
-    if (!top || top.__ggproj) return;
-    top.__ggproj = true;
-    top.addEventListener('click', () => {
-      if (!U.auf) return;
-      requestAnimationFrame(() => {
-        const p = document.getElementById('ggpop');
-        if (p && !p.hidden) zu();
-      });
-    });
-  }
+  // (v26-praxis: it stands at the left like every tool – what stands beside what is the window manager's business, gg/gg_fenster.js)
   KERN.on('gg:modus', d => {
-    if (d && d.on) bindTop();
-    else {
-      zu();
-      jahrAus();
-    }
+    if (d && d.on) return;
+    zu();
+    jahrAus();
   });
   return {
     daten,
