@@ -825,7 +825,8 @@ const F = {
     B.ao = (x, y, z) => misch(0.34, 1, glatt(0.02, 0.17, hypot(x, z) * 0.75 + y * 0.6));
     B.wind = () => 0;
     const n = round(36 * misch(1, fein, 0.4) * misch(0.4, 1, g)),
-      F1 = s.v === 2 ? [1.25, 0.66, 0.7, 1] : [1, 1, 1, 1];
+      F1 = s.v === 2 ? [0.62, 0.085, 0.4, 1] : [1, 1, 1, 1], // (every third a red one: wine red at the rim, green at the heart)
+      F0 = s.v === 2 ? [0.8, 0.46, 0.6, 1] : F1;
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n,
         a = i * 2.39996 + R.um(0, 0.2),
@@ -837,7 +838,7 @@ const F = {
         l,
         b: l * 0.47,
         zelle: 'slt_blatt',
-        f: mal(F1, 1.05, 0.8),
+        f: mal(F0, 1.05, 0.8),
         f1: [F1[0] * R.v(0.92, 1.06), F1[1] * R.v(0.92, 1.06), F1[2], 1],
         seg: fein > 0.7 ? 4 : 2,
         bog: misch(-1.0, -0.35, u),
@@ -1017,7 +1018,7 @@ const F = {
         gl: 1.3,
       });
     }
-    kugel(B, [0, 0.012 * g + 0.004, 0], [0, 1, 0], 0.03 * misch(0.3, 1, g), 'frucht', ton('#c98a4a'), {
+    kugel(B, [0, 0.012 * g + 0.004, 0], [0, 1, 0], 0.03 * misch(0.3, 1, g), 'frucht', ton(s.tr > 0.15 ? '#b98448' : '#cfc49a'), {
       flach: 0.8,
       seg: fein > 0.7 ? 9 : 6,
       gl: 0.7,

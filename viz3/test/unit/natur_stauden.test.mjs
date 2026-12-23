@@ -7,6 +7,7 @@ import { GBSTAUDEKIT as K } from '../../src/gbau/gb_staude_kit.js';
 import { GBSTAUDEBAU as SB } from '../../src/gbau/gb_staude_bau.js';
 import { GBSTAUDEKARTE as SK } from '../../src/gbau/gb_staude_karte.js';
 import { GBSTAUDEWERK as W } from '../../src/gbau/gb_staude_werk.js';
+import { GBSTAUDEPLATZ, SCHAERFE } from '../../src/gbau/gb_staude_platz.js';
 import { GBGRUEN } from '../../src/gbau/gb_gruen.js';
 import { GBPFLANZUNG } from '../../src/gbau/gb_pflanzung.js';
 import { BWARTEN } from '../../src/bewuchs/bw_arten.js';
@@ -206,4 +207,53 @@ test('foliage stands, it does not lie flat on the ground', () => {
     const M = SB.modell(a, 1, { stufe: 'blatt' }, 1);
     if (M) assert.ok(M.hoch >= SB.ARTEN[a].hoch * 0.2, `${a}: leaves ${M.hoch.toFixed(2)} m tall, the plant ${SB.ARTEN[a].hoch}`);
   }
+});
+
+const alle = P => [...new Set(P.flatMap(q => [q.s, q.o]))];
+const frei = P => {
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i];
+    if (a.x < 8 || a.y < 8 || a.x + a.w > 2040 || a.y + a.h > 2040) return 'over the edge ' + JSON.stringify([a.x, a.y, a.w, a.h]);
+    for (let j = 0; j < i; j++) {
+      const b = P[j];
+      if (a.x < b.x + b.w + 16 && b.x < a.x + a.w + 16 && a.y < b.y + b.h + 16 && b.y < a.y + a.h + 16) return `${i} on ${j}`;
+    }
+  }
+  return '';
+};
+
+test('all 63 kinds that can stand at once find room, even the largest; the first two dozen stay sharp', () => {
+  const gross = EIGEN.map(a => SB.ARTEN[a]).sort((a, b) => b.rahmen[0] * b.rahmen[1] - a.rahmen[0] * a.rahmen[1]),
+    kreuz = EIGEN.map((_, i) => SB.ARTEN[EIGEN[(i * 32 + 7) % EIGEN.length]]);
+  for (const [n, Q] of Object.entries(SCHAERFE))
+    for (const L of [gross, kreuz]) {
+      const S = GBSTAUDEPLATZ(),
+        P = [];
+      L.slice(0, 63).forEach((A, i) => {
+        const q = S.art(A.rahmen, A.bunt, Q);
+        assert.ok(q, `${n}: kind ${i + 1} has no room, ${(S.anteil() * 100).toFixed(0)} % taken`);
+        P.push(...alle(q));
+        if (L === kreuz && i < 24) assert.ok(q[0].s.h >= 0.44 * Math.min(Q.h, Q.m * A.rahmen[1]) - 8 || q[0].s.w >= 0.44 * Q.b - 8, `${n}: kind ${i + 1} only ${q[0].s.w} × ${q[0].s.h}`);
+      });
+      assert.equal(frei(P), '');
+    }
+});
+
+test('hours of planning: kinds come and go, none is ever left out, and all of the sheet comes back', () => {
+  const S = GBSTAUDEPLATZ(),
+    R = K.zufall(5),
+    DA = [];
+  for (let i = 0; i < 1500; i++) {
+    while (DA.length > 22 || (DA.length && R() < 0.45)) DA.splice(Math.floor(R() * DA.length), 1)[0].forEach(p => assert.ok(S.gib(p)));
+    const A = SB.ARTEN[EIGEN[Math.floor(R() * EIGEN.length)]],
+      q = S.art(A.rahmen, A.bunt, SCHAERFE.modelle);
+    assert.ok(q, `step ${i}: no room with ${DA.length} kinds, ${(S.anteil() * 100).toFixed(0)} % taken`);
+    DA.push(alle(q));
+    if (i % 100 === 0) assert.equal(frei(DA.flat()), '');
+  }
+  const p = DA[0][0];
+  DA.flat().forEach(q => S.gib(q));
+  assert.equal(S.gib(p), false, 'given back twice');
+  assert.equal(S.anteil(), 0);
+  assert.ok(S.platz(2032, 2032), 'one picture as large as the sheet');
 });

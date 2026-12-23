@@ -14,7 +14,7 @@ export const RAHMEN = {
   schafgarbe: [0.43, 0.65],
   sonnenhut_gelb: [0.37, 0.66],
   fetthenne: [0.3, 0.51],
-  aster: [0.45, 0.83],
+  aster: [0.45, 0.82],
   pfingstrose: [0.64, 0.79],
   tuerkenmohn: [0.53, 0.87],
   taglilie: [0.64, 0.86],

@@ -27,6 +27,7 @@ import { RENDER } from '../render/render.js';
 import { GBSTAUDEKIT as KIT } from './gb_staude_kit.js';
 import { GBSTAUDEBAU as SB } from './gb_staude_bau.js';
 import { GBSTAUDEWERK } from './gb_staude_werk.js';
+import { GBSTAUDEPLATZ, SCHAERFE } from './gb_staude_platz.js';
 export const GBSTAUDE = (() => {
   const S = {
     an: !QS.has('nostauden'), // the near models (?nostauden: cards only)
@@ -305,36 +306,9 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   const ART = new Map();
   const woche = tag => max(1, min(365, floor((tag - 1) / 7) * 7 + 4));
   const kennt = art => !!SB.kennt(art);
-  // places in the picture of the cards: rows of about the same height; what a kind no longer in the garden gave back is taken first
-  const REIHEN = [],
-    LEER = [];
-  let frei = 0;
-  function platz(w, h) {
-    let b = -1;
-    LEER.forEach((l, i) => {
-      if (l.w >= w && l.h >= h && l.w * l.h <= w * h * 1.7 && (b < 0 || l.w * l.h < LEER[b].w * LEER[b].h)) b = i;
-    });
-    if (b >= 0) {
-      const l = LEER.splice(b, 1)[0];
-      return { x: l.x, y: l.y, w, h, von: l };
-    }
-    const B = w + 16,
-      H = h + 16;
-    let q = null;
-    for (const eng of [1.25, 9]) {
-      for (const r of REIHEN) if (r.h >= H && r.h <= H * eng && r.x + B <= 2048 && (!q || r.h < q.h)) q = r;
-      if (q) break;
-      if (frei + H <= 2048) {
-        REIHEN.push((q = { x: 0, y: frei, h: H }));
-        frei += H;
-        break;
-      }
-    }
-    if (!q) return null;
-    const p = { x: q.x + 8, y: q.y + 8, w, h };
-    q.x += B;
-    return p;
-  }
+  // places in the picture of the cards (gb_staude_platz.js)
+  const BLATT = GBSTAUDEPLATZ(2048, 2048, 8),
+    { platz, gib } = BLATT;
   // the places of kinds nobody shows any more
   function raeume() {
     const da = new Set(),
@@ -343,7 +317,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     let n = 0;
     for (const [k, E] of [...ART])
       if (!da.has(E) && jetzt - E.zuletzt > 4000 && E !== laeuft && !WARTET.includes(E)) {
-        for (const p of new Set(E.P.flatMap(q => [q.s, q.o]))) LEER.push(p.von || p);
+        for (const p of new Set(E.P.flatMap(q => [q.s, q.o]))) gib(p);
         ART.delete(k);
         U.uBereit.value[E.i] = 0;
         NUMMERN.push(E.i);
@@ -352,31 +326,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     return n;
   }
   const NUMMERN = Array.from({ length: NA - 1 }, (_, i) => NA - 1 - i);
-  function plaetze(A, mx, my) {
-    for (const dichte of [1, 0.75, 0.55, 0.4]) {
-      // pixels: at eight metres a plant one metre tall is a hundred of them on the screen; „schnell“ sees its cards from close by
-      const k = min(288 / (2 * mx), 320 / my, RENDER.tier === 'schnell' ? 400 : 270) * dichte,
-        w = max(16, round((2 * mx * k) / 8) * 8),
-        h = max(16, round((my * k) / 8) * 8),
-        o = max(24, min(144, round((2 * mx * k * 0.7) / 8) * 8)),
-        P = [];
-      let ob = null;
-      for (let v = 0; v < 3; v++) {
-        const a = platz(w, h);
-        // (from above the variants differ only where their flowers differ in colour)
-        if (!ob || A.bunt) ob = platz(o, o);
-        if (!a || !ob) {
-          if (a) LEER.push(a.von || a);
-          for (const p of new Set(P.flatMap(q => [q.s, q.o]))) LEER.push(p.von || p);
-          P.length = 0;
-          break;
-        }
-        P.push({ s: a, o: ob });
-      }
-      if (P.length) return P;
-    }
-    return null;
-  }
+  const plaetze = A => BLATT.art(A.rahmen, A.bunt, RENDER.tier === 'schnell' ? SCHAERFE.karten : SCHAERFE.modelle);
   function art(id, tag, andere) {
     const kn = SB.kennt(id),
       key = kn + (andere ? '#' : '');
@@ -384,8 +334,9 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     if (!E) {
       const A = SB.ARTEN[kn],
         [mx, my] = A.rahmen;
-      let P = NUMMERN.length ? plaetze(A, mx, my) : null;
-      if (!P && raeume()) P = plaetze(A, mx, my);
+      if (BLATT.anteil() > 0.35) raeume(); // (what nobody shows any more goes first, so that the new one may be sharp)
+      let P = NUMMERN.length ? plaetze(A) : null;
+      if (!P && raeume()) P = plaetze(A);
       if (!P) {
         S.voll++;
         return null;

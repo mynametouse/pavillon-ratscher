@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { BASE, scene } from '../core/head.js';
 import { markDirty, patchSV, TXL } from '../core/assets.js';
 import { BWARTEN } from '../bewuchs/bw_arten.js';
+import { warmUp } from '../render/render.js';
 import { GBSTAUDE } from './gb_staude.js';
 import { GBSTAUDEBAU } from './gb_staude_bau.js';
 export const GBKARTEN = (() => {
@@ -473,6 +474,15 @@ export const GBKARTEN = (() => {
     LAUB.name = 'hecke-laub';
     LAUB.map = heckenBilder().bueschel;
     jahreszeit(doy());
+    // natur-stauden: the plants' pictures, whose program the hedge shared, have one of their own now – so the hedge's is compiled with the first hedge,
+    // in the background, and not in the frame in which one first looks at it
+    setTimeout(() => {
+      const g = new THREE.PlaneGeometry(0.1, 0.1),
+        m = new THREE.Mesh(g, LAUB);
+      m.receiveShadow = true;
+      warmUp(m);
+      g.dispose();
+    }, 0);
     return LAUB;
   }
   function kernMaterial() {

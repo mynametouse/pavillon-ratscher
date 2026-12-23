@@ -473,7 +473,7 @@ function aster(B, s) {
   B.wind = wehen(0.8, 0.07);
   const n = round(15 * misch(1, fein, 0.35)),
     dur = s.tr > 0.6,
-    lf = () => (dur ? [1.6, 0.95, 0.75, 1] : R() < s.gelb ? [1.7, 1.15, 0.5, 1] : wie(R, 0.14));
+    lf = () => (dur ? [1.2, 0.56, 0.46, 1] : R() < s.gelb ? [1.7, 1.15, 0.5, 1] : wie(R, 0.14));
   for (let i = 0; i < n; i++) {
     const a = i * 2.39996 + R.um(0, 0.3),
       u = sqrt((i + 0.5) / n),
@@ -482,9 +482,10 @@ function aster(B, s) {
       c = dur ? ton('#8a7452') : ton(i % 3 ? '#6d7f48' : '#7c6b48');
     B.band({ P, r: [0.0028, 0.0025, 0.0021, 0.0016], zelle: 'stiel', f: [mal(c, 0.65), mal(c, 0.85), c, c] });
     // leaves all along it: shoots of them, crossed
-    const m = fein > 0.7 ? 7 : 4;
+    // (in winter two withered ones are left low on the stem)
+    const m = dur ? 2 : fein > 0.7 ? 7 : 4;
     for (let j = 0; j < m; j++) {
-      const t = misch(0.06, 0.86, j / (m - 1)) * 3,
+      const t = misch(0.06, dur ? 0.4 : 0.86, j / (m - 1)) * 3,
         k = min(2, floor(t)),
         p = [0, 1, 2].map(x => misch(P[k][x], P[k + 1][x], t - k)),
         w = a + j * 2.4;
@@ -605,21 +606,23 @@ const haare = (Z, R, n, wo, l, w, b, h0, h1) => {
 };
 ATLAS.melde('mis_feder', 144, 256, (Z, R) => {
   // eulalia: a fan of silky fingers that hang to one side
-  for (let k = 0; k < 13; k++) {
-    const u = (k / 12) * 2 - 1,
+  for (let k = 0; k < 11; k++) {
+    const u = (k / 10) * 2 - 1,
+      la = R.v(0.78, 1.04),
       P = [];
     for (let j = 0; j <= 10; j++) {
       const t = j / 10;
+      // air between them, all ends lean the same way
       P.push([
-        72 + u * 8 + (u * 56 + 10) * pow(t, 1.35),
-        40 + 200 * t * (1 - 0.17 * t * abs(u) - 0.05 * t) - abs(u) * 26 * t,
+        72 + u * 5 + (u * 41 + 15) * pow(t, 1.5) * la,
+        34 + 214 * la * t * (1 - 0.2 * t * abs(u) - 0.06 * t) - abs(u) * 34 * t,
       ]);
     }
     Z.strich(P, { b0: 0.9, b1: 0.5, c: '#c9b296' });
     haare(
       Z,
       R,
-      58,
+      30,
       t => {
         const q = 0.08 + 0.92 * t,
           j = min(9, floor(q * 10)),

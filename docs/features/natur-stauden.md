@@ -75,4 +75,33 @@ Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet
 - Wählen, wer nah ist: 53 ms beim ersten Mal, danach um 3 ms, und nur wenn das Auge sich bewegt hat. Modelle und Bilder für 16 Arten: 2,6 s im Hintergrund-Rechner, die Seite läuft weiter.
 - **Auf dem Laptop (Latitude 7290) ist nichts davon gemessen.** Das geht nur dort.
 
-@@REST@@
+## Entscheidungen
+
+- **Auf `flaechen` gebaut, nicht daneben:** Namen, Jahr und Pflanzabstände der Arten stehen weiter in `gb_gruen_arten.js`, die Anordnung in `gb_pflanzung.js`. Die Breite `b` dort ist der Platz im Beet, nicht die Breite des Modells.
+- **Wiesen bleiben bei `flaechen`:** Tausend Halme sind kein Fall für einzelne Modelle.
+- **Schärfe der Fernkarten nach Platz:** Je voller das gemeinsame Bilderblatt, desto kleiner beginnt eine neue Art. So haben alle 63 Arten Platz, die gleichzeitig stehen können, und keine fehlt still im Beet.
+- **Arten ohne eigenes Modell im Gartenplaner** leihen sich die ähnlichste: Beinwell den Küchen-Salbei, Akelei den Storchschnabel, Kapuzinerkresse die Tagetes, Bärlauch die Funkie, Knoblauch den Lauch, Buschbohne die Kartoffel,
+  Erbse die Stangenbohne, Zucchini den Kürbis, Weißklee den Rotklee, Waldmeister die Elfenblume.
+- **Ausgangspunkt der Bilder** ist der Garten von heute (`?bauphase=0`).
+
+## Tests
+
+- Unit `viz3/test/unit/natur_stauden.test.mjs` (16): Größe, Dreiecke, Blüten, keine Ecke unter dem Boden, Laub steht, das Jahr, Bilder und Karten, Platzvergabe (63 Arten zugleich; 1500 Wechsel), Pflanzen ohne Früchte.
+- Browser `viz3/test/natur_stauden.py`, Teile `beet`, `arten`, `alt`, `jahr`. Bilder aus 40 cm, 1,5 m, 5 m, 15 m, Gegenlicht, von oben, jede Art an ihrem besten Tag.
+- Lauf 51212946082 (Stand 31d1dfe): `beet`, `alt`, `jahr`, `gartenbau`, `smoke` grün. Rot waren zwei Punkte, beide von diesem Zweig verursacht:
+  - `arten`: Für 7 von 75 nacheinander gezeigten Arten war kein Platz mehr auf dem Bilderblatt. Neue Platzvergabe (`gb_staude_platz.js`), im Unit-Test geprüft.
+  - `natur_jahre`: Das Programm des Heckenlaubs wurde erst beim Öffnen von „Jahre“ übersetzt; vorher hielten die Pflanzenkarten es mit warm. Es entsteht jetzt mit der ersten Hecke.
+  - **Beide Behebungen hat noch kein Browser-Lauf gesehen.**
+
+## Noch offen
+
+- Bilder vom Naturteich mit diesen Pflanzen gibt es noch nicht (`natur_flaechen:teich` steht dafür in der Testliste).
+- Auf dem Laptop messen: Bilder je Sekunde vor einem vollen Beet, Stufe `mittel` und `schnell`.
+- Wildblumen und Gräser der Wiese ringsum sind aus der Nähe weiter flache Bilder (`bewuchs`), neben den neuen Stauden fällt das auf.
+- Eigene Bausätze für die Arten, die sich im Gartenplaner noch eine andere leihen.
+
+## Für den Lead
+
+- Enthalten sind `luft` b1345be und `flaechen` 67937f2. Ein Probelauf mit 27aeaf7 ging ohne Konflikt durch.
+- `natur-ernte` hängt eigene Früchte an die Pflanzen: beim Zusammenführen einmal `GBSTAUDE.fruechte(false)` rufen, sonst hängen Tomaten doppelt.
+- Haken in fremden Dateien, alle mit `natur-stauden` markiert: `gb_3d.js`, `gplan_3d.js`, `gg_jahre.js`, `modules.txt`.
