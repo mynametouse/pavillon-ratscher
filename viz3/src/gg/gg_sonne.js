@@ -596,6 +596,7 @@ export const GGSONNE = (() => {
   function jahreszeit(k) {
     const J = ZEITEN[k];
     if (!J) return false;
+    if (window.GGJAHRE && window.GGJAHRE.an) return window.GGJAHRE.tag(J.m, J.d); // natur-jahre: the next such day of the years shown
     merke();
     setzeTag(GPSONNE.naechster(Z.heute.e0 + Math.floor(Z.heute.t / 1440), J.m, J.d));
     Z.zeit = k;
