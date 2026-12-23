@@ -3,11 +3,11 @@
 Falko, 22.12.2026, 23:32: „… Solarmodule und so weiter, die wir mit einer Powerstation … anschließen für die Werkstatt und für die Gebäude … optimale Stellen für Solarmodule finden, die passen
 zu den jeweiligen Powerstations … die sollen verkabelt werden, und das ist natürlich alles elektrisch korrekt. Hier möchte ich verstehen, wie das funktioniert … Rasenmäherroboter … Windkraft“.
 Falko, 23.12.2026: „Wenn noch etwas fehlt und realistisch sinnvoll ist oder die Qualität enorm erhöhen kann … dann mach hier bitte weiter“.
-Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `strom`. Branch `feat/natur-strom`: **enthält alle vier Gewerke der Versorgung (Kern, Wasser, Wärme 04:14, Strom) auf dem Live-Stand V23b (f5519238).**
+Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `strom`. Branch `feat/natur-strom`: **V24 (`feat/natur-v24` c1daaf2a) und `feat/natur-waerme` (e16c90c4) sind darin, dazu die letzten Verbesserungen am Strom.**
 
 ## Was neu ist
 
-- **Neun Geräte** in der Bibliothek, Dinge → Strom: Solarmodule, Faltmodul, Powerstation (drei Größen, Zusatzakkus), Stromzentrale (12 V 1,3 kWh · 48 V 4,8 · 48 V 9,6), Steckdosensäule,
+- **Neun Geräte** in der Bibliothek, Technik → Strom: Solarmodule, Faltmodul, Powerstation (drei Größen, Zusatzakkus), Stromzentrale (12 V 1,3 kWh · 48 V 4,8 · 48 V 9,6), Steckdosensäule,
   Gartenlicht (Wegeleuchte, Strahler), Mähroboter (mit und ohne Draht), Windrad, Wasserrad. Neutral gebaut, ohne Marken.
 - **Module legen sich von selbst hin:** über ein Dach gezogen, liegen sie auf Haken und Schienen in der Dachebene; an eine Wand gezogen, hängen sie an Konsolen; sonst stehen sie auf einem Gestell mit
   Platten, selbst gebaut aus Kantholz oder aus Stahl. Die Dächer liest das Programm aus dem Modell, wie es heute steht (Schornstein und Luke bleiben frei).
@@ -104,8 +104,9 @@ Die ersten beiden waren eine Datei; zwei Seiten brauchen auf kleinen Rechnern we
 
 ## Für den Lead
 
-- **Dieser Branch genügt für die ganze Versorgung:** `feat/natur-versorgung` (03:18), `-wasser` (02:59), `-waerme` (04:14) und V23b (f5519238) sind darin zusammengeführt, `tools/check.sh` ist grün. Die neun
-  Überschneidungen mit V23b sind im Merge 9ad5ed7ec von Hand gelöst.
-- Beim Zusammenführen mit V23c zu erwarten: `modules.txt`, `parts.txt`, `gbau/bilder/index.json` (beide Seiten behalten), `gg_mitbau.js` (eine Zeile in `AKT.start`, siehe oben).
+- **Neu gegenüber `feat/natur-v24` (c1daaf2a)**, alles schon darauf gemischt: Perlen auf den Kabeln („Strom sehen“), Lampen am Weg über GGABEND, Stromzentrale nie vor dem Tor der Garage, Module nicht auf
+  Wegen und nicht hintereinander, Nesseln weichen, Tests geteilt. `git merge feat/natur-strom` geht ohne Überschneidung.
+- Geprüft auf diesem Stand: Einzeltests 1719 von 1719, `natur_strom` 24, `natur_strom_anlage` 27, `garten_versorgung` 33 (alle grün, Rechner im Chat, Stufe „schnell“).
+- `gg_mitbau.js`: E beginnt einen Griff jetzt mit einem Druck von jeder Seite (die Behebung aus `natur-hand` und meine sind zusammengeführt).
 - Kartenbilder kleiner Geräte: `--platz=-13.4,6.4` (gemähter Rasen).
 - Der Hinweis zum Sonnenuntergang in `time/daynight.js` (Zeile 1016) spricht noch vom Pavillon („Im Pavillon gehen die Lampen an“). Das passt nicht mehr zu heute; die Datei gehört nicht mir.
