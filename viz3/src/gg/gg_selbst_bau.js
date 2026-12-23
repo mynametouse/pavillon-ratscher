@@ -1089,14 +1089,10 @@ export const GGSBAU = (() => {
       K.helfer = zwei;
       const weitR = sg > 0 ? Math.min(0.2, um - 0.035) : 0.24,
         weitL = sg > 0 ? 0.24 : Math.min(0.2, um - 0.035),
-        // the thumb on its edge, the fingers under it; something thick lies on the open hands
-        dick = h > 0.075,
-        hand = s =>
-          dick
-            ? { p: [0, 0, 0], f: [0, 1, 0], fl: [0, 0, 1] }
-            : { p: [0, 0, 0], f: [-0.15 * s, 0.97, -0.1], t: [0.6 * s, 0.1, 0.8], h: 'kante', r: h / 2 },
-        HR = hand(1),
-        HL = hand(-1),
+        // it lies on the open hands
+        hand = () => ({ p: [0, 0, 0], f: [0, 1, 0], fl: [0, 0, 1] }),
+        HR = hand(),
+        HL = hand(),
         FREI = { p: [0, 0, 0], f: [0, 1, 0], fl: [0, 0, -1] };
       S.hande = [HL, HR];
       starte = () => {
@@ -1135,8 +1131,7 @@ export const GGSBAU = (() => {
           [HR, weitR, 1],
           [HL, -weitL, -1],
         ])
-          if (dick) flachAuf(H, [X.x + x, an(x) - b / 2 + 0.045, X.z], [0, 0, 1], [-0.2 * s, 0.97, 0]);
-          else H.p = [X.x + x, an(x) - b / 2 + 0.014, X.z + 0.006];
+          flachAuf(H, [X.x + x, an(x) - b / 2 + 0.045, X.z], [0, 0, 1], [-0.2 * s, 0.97, 0]);
         // it lies: one hand rests on it, nobody's fingers are under it
         const y0 = X.y + Math.max(0, b / 2 - 0.045);
         flachAuf(FREI, [X.x + (sg > 0 ? -weitL : weitR), y0, h + X.z], [0, 0, -1], [0.1, 0.98, 0], 'greifend');
