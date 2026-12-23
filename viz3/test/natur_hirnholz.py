@@ -181,6 +181,7 @@ with lib.browser() as b:
         raf(3)
         Z = J("[...document.querySelector('[data-wegz=\"0\"]').options].map(o => o.textContent)")
         ck('a board can point to every building, each once', 'zum Bungalow' in Z and len(set(Z)) == len(Z), Z)
+        ck('the pavilion is only an idea: no board points to it, one can point to the old garage', 'zum Pavillon' not in Z and 'zur Garage' in Z, Z)
         pg.select_option('[data-wegz="0"]', label='zum Bungalow')
         steps(2)
         raf(3)

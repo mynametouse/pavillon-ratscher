@@ -133,8 +133,12 @@ export const GGHIRN = (() => {
       st = GPLAN.site ? GPLAN.site() : null;
     // (a building may consist of several bodies: one goal, in the middle of them)
     const H = new Map();
-    for (const b of (st && st.buildings) || [])
+    // (the pavilion is only an idea: today the old garage stands on its slab – gplan.js site())
+    const heute = !(window.PHASE | 0);
+    for (const e of (st && st.buildings) || []) {
+      const b = e.key === 'pavillon' && heute ? { name: 'Garage', g: 'f', foot: e.platte || e.foot } : e;
       if (b.foot && b.foot.length > 2) H.set(b.name, { P: [...((H.get(b.name) || {}).P || []), ...b.foot], g: b.g });
+    }
     for (const [name, { P, g }] of H) {
       const m = mitte(P);
       L.push({ key: 'h:' + name, name, zu: GBMASSE.zu(name, g || GBMASSE.genus('', name)), x: m[0], y: m[1] });

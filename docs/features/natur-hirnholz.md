@@ -85,6 +85,6 @@ Eigener Chat `hirnholz`, Nacht 22./23.12.2026 (Auftrag `docs/plans/auftraege/nat
 
 ## Für den Lead
 
-- Der Zweig enthält `feat/natur-wege` (93607647f, darin der V23a-Stand des Leads) und damit `flaechen`, `linien`, `ideen` von dort; ohne den Haken `GBWEG.MEHR` in `gb_weg.js` gibt es den Belag nicht.
+- Der Zweig enthält `feat/natur-wege` (93607647f) und `kern/stil-umbau` (29b7aa98e, V23a) und damit `flaechen`, `linien`, `ideen` von dort; ohne den Haken `GBWEG.MEHR` in `gb_weg.js` gibt es den Belag nicht.
 - 19 neue Bilder in `extra/garten-bilder`; `index.json` bei Zusammenstößen mit `python3 tools/garten/bilder.py --index` neu schreiben.
 - `gg_schau_kern.js` (Zweig `trupp`) und `gb_heft*.js` haben je einen kleinen Haken, damit Teile mit Farbe je Punkt richtig erscheinen – nützlich auch für andere Teile aus `K.netz`.
