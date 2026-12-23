@@ -121,6 +121,8 @@ with lib.browser() as b:
             ck('the quick bar of the walker shows the pictures of its places', qb['plaetze'] >= 6 and qb['bilder'] >= 6, json.dumps(qb))
         # the drawn cards: GBBILD is ready (gbbild:bereit has come), then the frame redraws on its next animation frame – wait for two,
         # then for the pictures in the cards; where no frame comes in time, ask once more (GG.neu) before giving up
+        # (natur-ordnung, 23.12.2026: the library begins with the ready-made gardens – the drawn pictures of the buildings are on the shelf „Bauten“)
+        E("window.GG && GG.on && GG.bibliothek.zeige('bauten')")
         frames = "async () => await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))), new Promise(r => setTimeout(() => r(false), 10000))])"
         zweiter = False
         try:

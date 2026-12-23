@@ -8,7 +8,10 @@
 // section registered with `falt: { name, wert: sel => text, offen: false }` is one line – its name and what is set – until it is
 // clicked; open or closed is remembered for every thing and every visit (GG.falt). What a section holds is unchanged and stays in
 // the page while it is folded. Looking at the chosen thing from another view is the lever's job alone (it stood here a second time).
+// natur-ordnung (23.12.2026): first what one does most – size, kind, turning –, what it costs and what the adviser warns of; every folded section below is
+// half a line wide, two beside each other (viz3/shell/css/gg_ordnung.css), so that a house with all its sections fits 1280 × 631 without scrolling.
 import { $ } from '../core/head.js';
+import { GGORD } from './gg_ordnung.js';
 import { GG } from './gg_rahmen.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -59,10 +62,11 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
     klick: bauKlick,
     eingabe: bauEingabe,
   });
-  // the rest of a planned thing: size and turning on top, the look (unless styles show it), „Mehr einstellen“, cost, the adviser
+  // the rest of a planned thing: size and turning on top, the look (unless styles show it), cost, the adviser; „Mehr einstellen“ (the numbers, door, windows,
+  // foundation) is a section of its own among the folded ones
   GG.eigenschaften.teil({
     id: 'bau-rest',
-    order: 14,
+    order: 10.5,
     fuer: s => s.art === 'bau',
     html(s) {
       const it = GBAU.state.items.find(q => q.id === s.id);
@@ -70,17 +74,24 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
       const R = GBAU.selParts(it),
         rows = new Map(R.rows),
         row = k => rows.get(k) || '',
-        st = stile(it),
-        oben = ['gr', 'wahl', 'drehen', ...(st ? [] : LOOK), 'dazu'],
-        mehr = [...(st ? LOOK : []), ...MEHR].map(row).join('');
-      return (
-        oben.map(row).join('') +
-        (mehr
-          ? `<details class="gg-mehr gg-falt" data-falt="eig:mehr"${GG.falt.offen('eig:mehr') ? ' open' : ''}><summary><span class="gg-falt-n">Mehr einstellen</span></summary>${mehr}</details>`
-          : '') +
-        row('kosten') +
-        row('warn')
-      );
+        oben = ['gr', 'wahl', 'drehen', ...(stile(it) ? [] : LOOK), 'dazu'];
+      return oben.map(row).join('') + row('kosten') + row('warn');
+    },
+    klick: bauKlick,
+    eingabe: bauEingabe,
+  });
+  GG.eigenschaften.teil({
+    id: 'bau-mehr',
+    order: 14,
+    fuer: s => s.art === 'bau',
+    html(s) {
+      const it = GBAU.state.items.find(q => q.id === s.id);
+      if (!it) return '';
+      const rows = new Map(GBAU.selParts(it).rows),
+        mehr = [...(stile(it) ? LOOK : []), ...MEHR].map(k => rows.get(k) || '').join('');
+      return mehr
+        ? `<details class="gg-mehr gg-falt" data-falt="eig:mehr"${GG.falt.offen('eig:mehr') ? ' open' : ''}><summary><span class="gg-falt-n">Mehr einstellen</span></summary>${mehr}</details>`
+        : '';
     },
     klick: bauKlick,
     eingabe: bauEingabe,
@@ -201,7 +212,7 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
     }
   };
   // the line of a folded section: its name and, when the section says so, what is set
-  function faltKopf(t, s) {
+  function faltKopf(F, s) {
     const txt = v => {
       try {
         return String((typeof v === 'function' ? v(s) : v) || '');
@@ -209,13 +220,13 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         return '';
       }
     };
-    const name = txt(t.falt.name);
+    const name = txt(F.name);
     let fest = false;
     try {
       // (open by the section's own wish, e.g. while its building is being furnished: shown open, not remembered)
-      fest = !!(t.falt.auf && t.falt.auf(s));
+      fest = !!(F.auf && F.auf(s));
     } catch (er) {}
-    return name ? { name, wert: txt(t.falt.wert), fest } : null;
+    return name ? { name, wert: txt(F.wert), fest } : null;
   }
   const HEUTE_TEILE = new Set(['bestand', 'bestand-aendern', 'heute', 'heute-richtig', 'heute-fehlt', 'baum-heute']);
   function render(el, fill) {
@@ -237,9 +248,10 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         }
         if (!th) continue;
         // garten-klar: a section that asks for it is one line until it is clicked (its content stays in the page)
-        const f = t.falt ? faltKopf(t, s) : null;
+        const F = t.falt || GGORD.TEIL[t.id],
+          f = F ? faltKopf(F, s) : null;
         h += f
-          ? `<section class="gg-teil" data-teil="${esc(t.id)}"><details class="gg-falt" data-falt="eig:${esc(t.id)}"${f.fest ? ' data-fest open' : GG.falt.offen('eig:' + t.id, t.falt.offen) ? ' open' : ''}><summary><span class="gg-falt-n">${esc(f.name)}</span>${f.wert ? ` <span class="gg-falt-w">${esc(f.wert)}</span>` : ''}</summary>${th}</details></section>`
+          ? `<section class="gg-teil" data-teil="${esc(t.id)}"><details class="gg-falt" data-falt="eig:${esc(t.id)}"${f.fest ? ' data-fest open' : GG.falt.offen('eig:' + t.id, F.offen) ? ' open' : ''}><summary><span class="gg-falt-n">${esc(f.name)}</span>${f.wert ? ` <span class="gg-falt-w">${esc(f.wert)}</span>` : ''}</summary>${th}</details></section>`
           : `<section class="gg-teil" data-teil="${esc(t.id)}">${th}</section>`;
       }
     el.hidden = !GG.on || !h;

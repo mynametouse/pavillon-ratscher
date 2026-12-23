@@ -26,6 +26,9 @@
 //   GBBEST.norm(c)                    a change cleaned up, or null for none
 //   GBBEST.aufPlatte(immer?)          today's garage untouched on its slab: the change that puts the draft's garage there, else null
 //                                     (immer: also when the draft has moved it or taken it away)
+//   GBBEST.garVon(da?, m?)            natur-haus2: the change that puts the garage with its middle at m, turned by da against today – default: exactly on
+//                                     its slab. A draft's garage is kept in metres and degrees against the place of the garage of the later phases (so all
+//                                     drafts hold whatever is shown); as long as today's garden is shown it is the old tin garage that stands there
 //   GBBEST.zurueck()                  every change taken back – returns them for setze (world/siteplan.js around loading its plan)
 //   GBBEST.vorher(on)                 „Vorher“ of the workplace: the buildings of today as they are, until vorher(false)
 //   best.baeume = [idx …]             trees of today felled (their index in the site's list, garden/trees.js BAUMREG): hidden, no trunk
@@ -82,7 +85,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty, VEG, whenLoaded } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
-import { BUILD, bldRects, bldSet, COL, DOORS, inRect, PHN, WALK } from '../core/geo.js';
+import { BUILD, bldEigen, bldRects, bldSet, COL, DOORS, inRect, PHN, WALK } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { TREEG, TREES, treeLeafLevels } from '../garden/trees.js';
 import { GARAGE } from '../garden/garage.js'; // garten-umbau (V21u): the old garage on the slab
@@ -191,10 +194,9 @@ export const GBBEST = (() => {
     }
   }
   // the furniture added by hand inside it (pavilion/plan.js) – it moves along as in the plan view (world/siteplan.js moveBld)
-  function dazu(B) {
+  function dazu(B, R = bldEigen(B)) {
     const PL = window.PLANNER;
     if (!PL || !Array.isArray(PL.ITEMS)) return [];
-    const R = bldRects(B);
     return PL.ITEMS.filter(it => it.added && !it.removed && R.some(r => inRect(r, it.x, it.y)));
   }
   function wegSetzen(k, aus) {
@@ -215,7 +217,7 @@ export const GBBEST = (() => {
       sperre(D, 'ph', aus);
       if (D.group) D.group.visible = !aus;
     }
-    for (const it of B.items.concat(aus ? (B.wegDazu = dazu(B)) : B.wegDazu || [])) {
+    for (const it of B.items.concat(aus ? (B.wegDazu = dazu(B, bldRects(B))) : B.wegDazu || [])) {
       if (it.removed) continue;
       if (it.root) it.root.visible = !aus;
       if (it.colIdx != null && COL[it.colIdx]) sperre(COL[it.colIdx], 7, aus);
@@ -950,15 +952,56 @@ export const GBBEST = (() => {
   }
   // luftbild: one building or small thing at c on its way (a drag), nothing kept – against the garden shown now (in „Vorher“ today's)
   const probe = (k, c, o) => anwenden(Object.assign({}, VOR ? {} : LAST, { [k]: c }), o);
+  // ---------------- natur-haus2: the garage of today (garden/garage.js: the old tin one, 4 × 4 m) ----------------
+  // Falko, 23.12.2026: „grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“. Before, a draft that moved it put the
+  // garage of the later phases in its place – longer, a flat roof with solar modules, not the one that stands in his garden.
+  const heuteGar = () => !!BUILD.garage && (window.PHASE | 0) < PHN.garage;
+  // the heading of the later garage's door as it was built
+  const KOPF = () => GARAGE.headOf(GARAGE.GAR.sued) + BUILD.garage.da;
+  // where the old one stands with a change c: { c: its middle, az: the heading of its door } – null: on its slab
+  function garOrt(c) {
+    if (!c || !(c.dx || c.dy || c.da)) return null;
+    const b = basis('garage'),
+      [px, py] = BUILD.garage.pivot;
+    return { c: [px + b.dx + c.dx, py + b.dy + c.dy], az: KOPF() - b.da - c.da };
+  }
+  function garVon(da = 0, m = LAGE.nach(2, 2)) {
+    const b = basis('garage'),
+      [px, py] = BUILD.garage.pivot;
+    return {
+      dx: rV(m[0] - px - b.dx),
+      dy: rV(m[1] - py - b.dy),
+      da: winkel(KOPF() - b.da - LAGE.az(0) + da),
+    };
+  }
+  const garRecht = c => {
+    const o = garOrt(c);
+    return o ? { c: o.c, az: (((o.az + 90) % 360) + 360) % 360, hx: 2, hy: 2 } : LAGE.kasten([0, 4, 0, 4]);
+  };
+  // the footprint of 'garage' for everybody (core/geo.js bldRects): as long as today's garden is shown the square under the old one's walls
+  if (BUILD.garage) BUILD.garage.jetzt = () => (heuteGar() ? [GARAGE.recht()] : null);
+  // it moved from the frame A to where it stands now: the furniture added by hand inside it goes along (as in a building: bldSet's B.extra)
+  function garMit(A) {
+    const PL = window.PLANNER,
+      Z = GARAGE.lage(),
+      dreh = ((Math.atan2(Z.s, Z.c) - Math.atan2(A.s, A.c)) * 180) / Math.PI;
+    if (!PL || !Array.isArray(PL.ITEMS) || !PL.applyItem || !heuteGar()) return;
+    for (const it of PL.ITEMS) {
+      if (!it.added || it.removed || !it.root) continue;
+      const x = it.x - A.cx,
+        y = it.y - A.cy,
+        lx = x * A.c + y * A.s,
+        ly = -x * A.s + y * A.c;
+      if (lx < 0 || lx > 4 || ly < 0 || ly > 4) continue;
+      it.x = Z.cx + lx * Z.c - ly * Z.s;
+      it.y = Z.cy + lx * Z.s + ly * Z.c;
+      it.rot = ((((it.rot || 0) + (it.kind === 'glb' ? dreh : -dreh)) % 360) + 360) % 360;
+      PL.applyItem(it);
+    }
+  }
   function anwenden(want, o = {}) {
     const t0 = performance.now(),
       keys = [];
-    // garten-umbau (V21u): in construction phase 0 the garage still stands on the slab, and that one is none of BUILD – it goes along
-    // with the garage of the draft (GARAGE.entwurf: '' as it is, 'weg' taken away, 'neu' moved). First back to as it is, so that the
-    // loop finds the colliders of the garage of the later phases as they were.
-    const gar = BFEHLT.has('garage') ? { weg: true } : norm(want.garage),
-      garStand = !gar ? '' : gar.weg ? 'weg' : 'neu';
-    if (garStand !== GARAGE.stand) GARAGE.entwurf('');
     for (const k of KEYS) {
       const B = BUILD[k];
       if (!B) continue;
@@ -990,7 +1033,13 @@ export const GBBEST = (() => {
       }
       keys.push(k);
     }
-    GARAGE.entwurf(garStand);
+    // garten-umbau (V21u): the garage that still stands on the slab in construction phase 0 is none of BUILD – it goes with the garage of the draft
+    // (GARAGE.entwurf: '' as it is, 'weg' taken away, 'neu' moved; natur-haus2: it stands there itself)
+    {
+      const e = EFFB.garage || null,
+        A = GARAGE.lage();
+      if (GARAGE.entwurf(!e ? '' : e.weg ? 'weg' : 'neu', garOrt(e))) garMit(A);
+    }
     // garten-bestand (V20t): the small things of today
     for (const k of HKEYS()) {
       const H = hDing(k),
@@ -1060,25 +1109,17 @@ export const GBBEST = (() => {
       if (H && inRect(dingRecht(H, EFF[k]), x, y, pad)) return true;
     }
     for (const k in EFFB) {
-      if (!EFFB[k].weg || !BUILD[k]) continue;
+      // (natur-haus2: today's garage taken down – the slab is there to be built on, what stands on it now can be used; its own doors and lamps are off)
+      if (!EFFB[k].weg || !BUILD[k] || (k === 'garage' && heuteGar())) continue;
       for (const r of bldRects(BUILD[k])) if (inRect(r, x, y, pad)) return true;
     }
     return false;
   };
-  // heute (Falko, 23.12.2026: „grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“): in phase 0 the old
-  // garage stands on the slab and is none of BUILD. As long as the draft has not touched it: the change that puts the garage a draft moves
-  // exactly there, its door on the same side – from there a drag, the arrows and a turn go on. null: it does not stand on the slab.
+  // heute (Falko, 23.12.2026): in phase 0 the old garage stands on the slab. As long as the draft has not touched it: the change that puts the draft's
+  // garage exactly there – from there a drag, the arrows and a turn go on. null: it does not stand on the slab.
   function aufPlatte(immer) {
-    const G = GARAGE.GAR;
-    if (!BUILD.garage || (window.PHASE | 0) >= PHN.garage || (!immer && (GARAGE.stand || BFEHLT.has('garage'))))
-      return null;
-    // (da turns against the compass – rechtecke below; a garage the draft has turned already is counted back)
-    const da = winkel(GARAGE.headOf(G.sued) + (EFFB.garage ? EFFB.garage.da : 0) - GARAGE.headOf(G.alt)),
-      R = rechtecke('garage', { dx: 0, dy: 0, da }),
-      ziel = LAGE.nach(2, 2);
-    if (!R.length) return null;
-    const c = [0, 1].map(i => R.reduce((s, r) => s + r.c[i], 0) / R.length);
-    return { dx: rV(ziel[0] - c[0]), dy: rV(ziel[1] - c[1]), da, weg: false };
+    if (!heuteGar() || (!immer && (GARAGE.stand || BFEHLT.has('garage')))) return null;
+    return Object.assign(garVon(), { weg: false });
   }
   // the footprint with a change (default: the one applied) – where it would stand, for previews and the ideas
   function rechtecke(k, aend) {
@@ -1093,6 +1134,8 @@ export const GBBEST = (() => {
     if (H) return [dingRecht(H, aend === undefined ? EFF[k] || null : plus(GRUNDH[k] || null, norm(aend, k)))];
     const B = BUILD[k];
     if (!B) return [];
+    // natur-haus2: null is its slab, a change where that puts the old one
+    if (k === 'garage' && heuteGar()) return [garRecht(aend === undefined ? AKT[k] || null : norm(aend))];
     const b = basis(k),
       c = aend === undefined ? AKT[k] || null : norm(aend),
       dx = b.dx + (c ? c.dx : 0),
@@ -1279,6 +1322,7 @@ export const GBBEST = (() => {
     basis,
     rechtecke,
     aufPlatte,
+    garVon, // natur-haus2
     norm,
   };
 })();

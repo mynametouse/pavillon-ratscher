@@ -96,11 +96,9 @@ export const GGBEST = (() => {
   const rechte = k =>
     istDing(k) || istBaum(k)
       ? GBBEST.rechtecke(k)
-      : platte(k)
-        ? GBBEST.rechtecke(k, platte(k))
-        : BUILD[k]
-          ? bldRects(BUILD[k])
-          : [];
+      : BUILD[k]
+        ? bldRects(BUILD[k]) // (natur-haus2: today's garage by its own walls, on its slab or where the draft has it)
+        : [];
   // the key in the draft of what the frame chose ({ art, id }), null for what is not of today
   const keyVon = s =>
     !s ? null : s.art === 'bestand' ? s.id : s.art === 'heute' ? 'h:' + s.id : s.art === 'baum' ? 'b:' + s.id : null;
@@ -457,8 +455,8 @@ export const GGBEST = (() => {
     const T = GBKAT.typ(typ),
       U = umriss(k);
     if (!T || !U || !GBBEST.wegOk(k)) return 0;
-    // the long side of the new thing along the long side of the old one
-    const lang = U.w >= U.d,
+    // the long side of the new thing along the long side of the old one (a square – today's garage: its front where the door is)
+    const lang = U.w >= U.d - 0.01,
       o = GBKAT.opts(typ, { w: lang ? U.w : U.d, d: lang ? U.d : U.w }),
       az = GBLAGE.an
         ? GBLAGE.azRund(lang ? U.az : U.az + 90)
@@ -785,11 +783,15 @@ export const GGBEST = (() => {
     if (heuteGarage(k) && foto()) return '';
     const { ic } = GGr,
       // (heute: how far the garage was moved counts from its slab)
-      c = ((e, p0) =>
-        e && p0 && !e.weg ? Object.assign({}, e, { dx: e.dx - p0.dx, dy: e.dy - p0.dy, da: r2(e.da - p0.da) }) : e)(
-        GBBEST.aend(k),
-        heuteGarage(k) ? GBBEST.aufPlatte(true) : null
-      ),
+      c = ((e, p0) => {
+        if (!e || !p0 || !(e.dx || e.dy || e.da)) return e;
+        const q = v => (Math.abs(v) < 0.005 ? 0 : v);
+        return Object.assign({}, e, {
+          dx: q(e.dx - p0.dx),
+          dy: q(e.dy - p0.dy),
+          da: r2(((e.da - p0.da + 900) % 360) - 180),
+        });
+      })(GBBEST.aend(k), heuteGarage(k) ? GBBEST.aufPlatte(true) : null),
       weg = GBBEST.weg(k),
       kn = (attr, icon, text, title, an) =>
         `<button type="button" class="gg-btn sm${an ? ' on' : ''}" ${attr}${an != null ? ` aria-pressed="${an ? 'true' : 'false'}"` : ''} title="${esc(title)}">${icon ? ic(icon, 14) : ''}${esc(text)}</button>`;
@@ -800,6 +802,7 @@ export const GGBEST = (() => {
     else if (c && (c.dx || c.dy)) st = `In diesem Entwurf ${de(Math.hypot(c.dx, c.dy))} m verschoben.`;
     else if (c && c.da) st = `In diesem Entwurf um ${de(Math.abs(c.da), 0)}° gedreht.`;
     else st = 'Steht, wo es heute steht.';
+    if (heuteGarage(k) && (weg || (c && (c.dx || c.dy)))) st += ' Die Betonplatte bleibt liegen.'; // natur-haus2 (Falko, 20.12.2026)
     let h = `<h4>${foto() ? 'Nach dem Luftbild richtigstellen' : 'Im Entwurf verändern'}</h4><p class="gg-note">${ic('haus', 14)}<span>${esc(foto() ? FOTO_SATZ : st + ' Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.')}</span></p><div class="gg-akt">`;
     if (weg) h += kn('data-gbest="auf"', 'haus', 'Wieder aufbauen', 'Steht wieder (an seinem Platz in diesem Entwurf)');
     else {

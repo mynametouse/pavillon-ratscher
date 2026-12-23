@@ -52,7 +52,7 @@ export const GGUMBAU = (() => {
     ]
       .filter(Boolean)
       .join(' · ');
-    let h = `<h4>Umbauen</h4><p class="gg-note">${ic('haus', 14)}<span>${esc(flaechen)}. ${F.kannDach ? 'Neu streichen oder neu decken' : 'Neu streichen'} – in diesem Entwurf.${k === 'garage' ? ' Das flache Blechdach trägt die Solarmodule und bleibt.' : ''}</span></p>`;
+    let h = `<h4>Umbauen</h4><p class="gg-note">${ic('haus', 14)}<span>${esc(flaechen)}. ${F.kannDach ? 'Neu streichen oder neu decken' : 'Neu streichen'} – in diesem Entwurf.${k === 'garage' ? (F.satteldach ? ' Das Satteldach aus Blech bleibt, wie es ist.' : ' Das flache Blechdach trägt die Solarmodule und bleibt.') : ''}</span></p>`;
     if (F.kannFarbe)
       h +=
         `<div class="gb-row"><label>${HT.name}</label><div class="gb-chips">${chip('farbe', '', 'wie heute', !c.farbe)}` +

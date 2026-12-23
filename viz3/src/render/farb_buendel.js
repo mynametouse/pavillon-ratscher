@@ -93,9 +93,10 @@ export const FARBBUENDEL = (() => {
   const GLATT = /^\|sv[\d._-]*(\|g[\d._-]+)?(\|lk)?$/; // core/assets.js patchSV alone: its uniforms are the same objects for all
   const ART = new WeakMap(); // material → { v, key, quer, uv, tr }
   function artOf(m) {
-    const alt = ART.get(m);
-    if (alt && alt.v === m.version) return alt;
-    const a = { v: m.version, key: '', quer: false, uv: false, tr: m.transparent };
+    const alt = ART.get(m),
+      gl = glueht(m); // a lamp that is lit is another kind than the same lamp dark – its version does not tell
+    if (alt && alt.v === m.version && alt.gl === gl) return alt;
+    const a = { v: m.version, gl, key: '', quer: false, uv: false, tr: m.transparent };
     ART.set(m, a);
     if (!m.isMeshStandardMaterial || !m.visible || m.wireframe || m.alphaMap || m.alphaHash) return a;
     // (see-through ones only when they do not hide what lies behind them: sheets that write their depth must come back to front)
@@ -150,12 +151,12 @@ export const FARBBUENDEL = (() => {
           GLATT.test(ck.slice(sv)));
     // (with pictures only the very same material: three draws by the material's number, and where two surfaces lie in the very same plane
     // the later one shows – a net with a material of its own would come last and win against all)
-    a.quer = m.type === 'MeshStandardMaterial' && rein && !a.uv && !m.envMap && !m.transparent && !glueht(m);
+    a.quer = m.type === 'MeshStandardMaterial' && rein && !a.uv && !m.envMap && !m.transparent && !gl;
     if (!a.quer) q.push(m.uuid);
     a.key = q.join('|');
     return a;
   }
-  const glueht = m => (m.emissive.r + m.emissive.g + m.emissive.b) * m.emissiveIntensity > 0;
+  const glueht = m => !!m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) * m.emissiveIntensity > 0;
   // ---------------- the material of a net whose parts have different ones ----------------
   function netzMat(m0, art) {
     let c = FMAT.get(art.key);

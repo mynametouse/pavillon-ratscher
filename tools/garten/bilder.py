@@ -563,10 +563,13 @@ window.BT = (() => {
   function bestand(o) {
     const heute = o.key.startsWith('h:'), t0 = performance.now(), R = { key: (heute ? 'heute-' + o.key.slice(2) : 'bestand-' + o.key) }, pts = [];
     leer();
+    // garten-bestand (V20t): a small thing of today – in the garden of today (construction phase 0: the fence at the field path and the stepping
+    // stones are there only then); natur-haus2: the garage too – the old tin one on its slab; the large house is an idea and needs the last phase
+    // (bestand-garage.jpg of 23.12.2026 was taken by viz3/test/heute_garage.py, 'karte_…': in the morning, when the sun is on its door)
+    const soll = heute || o.key === 'garage' ? 0 : o.key === 'pavillon' ? 999 : null;
+    if (soll !== null && (GAME.phase() === 0) !== (soll === 0)) { GAME.setPhase(soll); for (let i = 0; i < 6; i++) GAME.step(0.05); }
     if (heute) {
-      // garten-bestand (V20t): a small thing of today – in the garden of today (construction phase 0: the fence at the field path and
-      // the stepping stones are there only then), the box of its group (garden/heute_reg.js)
-      if (GAME.phase() !== 0) { GAME.setPhase(0); for (let i = 0; i < 6; i++) GAME.step(0.05); }
+      // the box of its group (garden/heute_reg.js)
       const HD = HEUTE.get(o.key.slice(2)), b = new T.Box3().setFromObject(HD.root);
       for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) pts.push(x, -z, b.min.y, x, -z, Math.max(b.max.y, b.min.y + 0.25));
     } else

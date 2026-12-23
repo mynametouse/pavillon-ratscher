@@ -151,16 +151,23 @@ export const GBPASSUNG = (() => {
     });
   }
   // heute (23.12.2026): in phase 0 the old tin garage stands on the slab – thin sheet metal, nothing holds on it
+  // (natur-haus2: or where a draft put it: its walls stand where it stands, measured where it was built)
   const BLECH = { T: null, ruhe: {} };
-  function waendePlatte() {
-    const T = () => BLECH.T || (BLECH.T = hierT(PR.dreiecke([box(0, 4, 0, 4, 0, 2.3)])));
+  function waendeBlech() {
+    const T = () => BLECH.T || (BLECH.T = hierT(PR.dreiecke([box(0, 4, 0, 4, 0, 2.3)]))),
+      f = window.GARAGE.GAR.alt.toW,
+      o = f(0, 0);
     return PAV.W.map((w0, i) => {
-      const w = hierW(w0),
-        r = (BLECH.ruhe[i] = BLECH.ruhe[i] || Object.assign({}, w));
-      return PR.mitGitter({ a: w.a, b: w.b, n: w.n, art: 'blech', oeff: [] }, r, T);
+      const r = (BLECH.ruhe[i] = BLECH.ruhe[i] || Object.assign({}, hierW(w0))),
+        n = f(w0.n[0], w0.n[1]);
+      return PR.mitGitter(
+        { a: f(...w0.a), b: f(...w0.b), n: [n[0] - o[0], n[1] - o[1]], art: 'blech', oeff: [] },
+        r,
+        T
+      );
     });
   }
-  const aufPlatte = () => !!(window.GBBEST && window.GBBEST.aufPlatte && window.GBBEST.aufPlatte());
+  const heute = () => !!window.GARAGE && (window.PHASE | 0) < PHN.garage;
   // ---------------- all of them ----------------
   function haeuser(items, ohne, built) {
     const L = [],
@@ -175,8 +182,8 @@ export const GBPASSUNG = (() => {
           ? []
           : b.key === 'pavillon'
             ? waendePavillon()
-            : b.key === 'garage' && aufPlatte()
-              ? waendePlatte()
+            : b.key === 'garage' && heute()
+              ? waendeBlech()
               : waendeHeute(b.key),
       });
     for (const it of items || []) {

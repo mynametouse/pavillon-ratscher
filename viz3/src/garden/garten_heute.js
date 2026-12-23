@@ -14,6 +14,7 @@ import { GSEATS, leaf, rng } from './garten_kit.js';
 import { FENCE_MAT } from './fences.js';
 import { ortBei, ortVon, worldOf } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { krume } from './boden_alt.js'; // natur-aussen
 import { heuteAn, heuteAus } from './heute_reg.js'; // garten-bestand (V20t): each thing below its own group (HEUTE)
 phase(null);
 // lage (22.12.2026): with ?lage=echt each thing of today goes with the building it stands beside on the photos (ORT: the motion of that
@@ -623,7 +624,7 @@ heuteAus(); // garten-bestand (V20t)
 {
   const R = rng(2610),
     bark = plain({ color: 0x6b5a4a, roughness: 0.9 }),
-    soil = plain({ color: 0x4a3a2c, roughness: 1 }),
+    soil = plain({ color: 0xffffff, roughness: 1, map: krume() }), // natur-aussen: crumbs – as one smooth brown it turned blood red by the fire
     berry = plain({ color: 0x24161c, roughness: 0.4 });
   const LEAF = {
     red: [0xa8422e, 0xc0603a, 0x8c3a3a].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
@@ -653,7 +654,12 @@ heuteAus(); // garten-bestand (V20t)
       }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
+    const U = new Float32Array((P.length / 3) * 2); // natur-aussen: two pictures a metre
+    for (let i = 0; i < U.length / 2; i++) {
+      U[i * 2] = P[i * 3] * 2;
+      U[i * 2 + 1] = P[i * 3 + 2] * 2;
+    }
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.setIndex(I);
     g.computeVertexNormals();
     const me = new THREE.Mesh(g, soil);

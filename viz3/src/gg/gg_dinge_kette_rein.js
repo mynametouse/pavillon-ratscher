@@ -162,8 +162,8 @@ export const GGKETTEREIN = (() => {
           seg: 6,
           kipp,
         });
-        K.kugel('gluehbirne', [p[0], p[1], p[2] - 0.08], 0.03, { s: [1, 1, 1.22], gl: true, seg: [9, 6], kipp });
-        K.hof([p[0], p[1], p[2] - 0.08], 0.3, { stumm: true });
+        K.kugel('birnenglas', [p[0], p[1], p[2] - 0.08], 0.03, { s: [1, 1, 1.22], gl: true, seg: [9, 6], kipp });
+        K.hof([p[0], p[1], p[2] - 0.08], 0.4, { stumm: true, k: 1.25 });
       }
       for (const t of reihe(1.9, 0)) lampe(K, B(t), 0.12, { cd: 3.4, weite: 4.8, gr: 0.5, farbe: 0xffbe70 });
     },
@@ -306,7 +306,10 @@ export const GGKETTEREIN = (() => {
         b = H0[i + 1][0],
         l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       if (l < 0.15) continue;
-      const B = GBKETTE.bogen(a, b, A.durch),
+      // above the heads of those who walk below, paper lanterns and glass ones a little higher
+      const unten =
+          max(St[i].zb || 0, St[i + 1].zb || 0) - O[2] + (art === 'lampions' || art === 'laternen' ? 2.15 : 1.95),
+        B = GBKETTE.bogen(a, b, A.durch, unten),
         m = max(6, Math.ceil(l / 0.35)),
         pts = [];
       for (let k = 0; k <= m; k++) pts.push(B(k / m));
