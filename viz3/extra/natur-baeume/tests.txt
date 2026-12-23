@@ -1,0 +1,7 @@
+# natur-baeume (22.12.2026): the garden's trees and shrubs – crowns with light and volume, leaf sprays, kinds with a character of their own.
+# Own checks, what they cost beside the published page, pictures from fixed places through the year, and the neighbours that draw with the tree kit
+natur_baeume
+natur_baeume_zeit
+natur_baeume_blick:name=jahr,bild=juni-13+116-13+126-13+262-13+308-14+winter-13,nur=norden+straeucher+apfel+kirsche+krone+vogel_tief
+garten_laub
+garten_bestand2

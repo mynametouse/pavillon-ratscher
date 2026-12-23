@@ -61,6 +61,10 @@ garden/nachbarn_echt.js     # lage the neighbours at their real place (?lage=ech
 garden/hof_hubert.js        # Hubert's yard: workshops open to the east, drying huts, wood yard, table and chairs, the car's ramp (HOF)
 garden/hof_auto.js          # Hubert's estate car (about 2005, generic) on its ramp, the bonnet opens (HOFCAR)
 garden/ronald.js            # lage Ronald's long barn, the two roofs on his meadow and the second crossing over the brook – only with ?lage=echt (RONALD)
+garden/baum_arten.js        # natur-baeume the garden's kinds of trees and shrubs: what the tree kit builds them from – data, pure (BAUMARTEN)
+garden/baum_apfel.js        # natur-baeume where the old apple trees' crown grows on the model's boughs – data, pure (BAUMAPFEL)
+garden/baum_krone.js        # natur-baeume a crown's light worked out once: normals, greens, moss, roots – pure (BAUMKRONE)
+garden/baum_licht.js        # natur-baeume how leaves take the light: a few lines in the kit's leaf material (BAUMLICHT)
 garden/trees.js             # 
 garden/grass.js             # 
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
@@ -139,6 +143,7 @@ garden/laub_jahr.js         # garten-realismus … applied to the garden's own l
 # feat/garten-jahr: the seasons beyond the garden's own trees (after the leaf module whose day they follow)
 garden/dorf_jahr.js         # feat/garten-jahr the village's trees (world/ratscher.js) wear the season: its 3D crowns' colours and leaves, the far cards' pictures drawn again for the day (DORFJAHR)
 garden/boden_jahr.js        # feat/garten-jahr lawn and meadow leave their summer green: the season of the ground for its shaders, set once a game day (BODENJAHR)
+garden/baum_boden.js        # natur-baeume what lies under the trees: fallen leaves from October, petals in May, windfalls – built when the season first asks (BAUMBODEN)
 garden/dinge_jahr.js        # feat/garten-jahr the garden's things through the year: the ponds' reeds turn to straw, the terrace's potted plants are inside from October to mid-May (DINGEJAHR)
 garden/workshop_lamp.js     # workshop LED lights with motion sensor (WLAMP)
 npc/hours.js                # neighbours at home at night
