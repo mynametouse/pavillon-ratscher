@@ -5,7 +5,7 @@
 //   tiefe(A, B) how far one must move one convex piece to get it out of the other (0: apart), sideways or up, whichever is least
 //   gruppen(K, tol, amBoden) → groups of bodies that hold together, each with { L: indices, boden }
 // ---------------------------------------------------------------- boxes ----------------------------------------------------------------
-export const kasten = (P) => {
+export const kasten = P => {
   const k = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
   for (let i = 0; i < P.length; i += 3)
     for (let j = 0; j < 3; j++) {
@@ -16,22 +16,12 @@ export const kasten = (P) => {
   return k;
 };
 export const kreuzt = (a, b, t = 0) =>
-  a[0] < b[1] + t &&
-  a[1] > b[0] - t &&
-  a[2] < b[3] + t &&
-  a[3] > b[2] - t &&
-  a[4] < b[5] + t &&
-  a[5] > b[4] - t;
-const einzeln = (P) => {
+  a[0] < b[1] + t && a[1] > b[0] - t && a[2] < b[3] + t && a[3] > b[2] - t && a[4] < b[5] + t && a[5] > b[4] - t;
+const einzeln = P => {
   const S = new Set(),
     out = [];
   for (let i = 0; i < P.length; i += 3) {
-    const k =
-      Math.round(P[i] * 1e4) +
-      "," +
-      Math.round(P[i + 1] * 1e4) +
-      "," +
-      Math.round(P[i + 2] * 1e4);
+    const k = Math.round(P[i] * 1e4) + ',' + Math.round(P[i + 1] * 1e4) + ',' + Math.round(P[i + 2] * 1e4);
     if (S.has(k)) continue;
     S.add(k);
     out.push(P[i], P[i + 1], P[i + 2]);
@@ -48,7 +38,7 @@ export function koerper(T, { konvex = false } = {}) {
   // triangles that share a corner belong together
   const n = T.length / 9,
     U = Int32Array.from({ length: n }, (_, i) => i),
-    f = (i) => {
+    f = i => {
       while (U[i] !== i) i = U[i] = U[U[i]];
       return i;
     },
@@ -70,7 +60,7 @@ export function koerper(T, { konvex = false } = {}) {
     if (!G.has(w)) G.set(w, []);
     G.get(w).push(i);
   }
-  return [...G.values()].map((L) => {
+  return [...G.values()].map(L => {
     const tri = new Float64Array(L.length * 9);
     L.forEach((i, k) => {
       for (let q = 0; q < 9; q++) tri[9 * k + q] = T[9 * i + q];
@@ -105,11 +95,7 @@ function aufStrecke(a, b) {
 }
 const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
   mal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  kreuz = (a, b) => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
+  kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 function aufDreieck(a, b, c) {
   const ab = minus(b, a),
     ac = minus(c, a),
@@ -140,11 +126,7 @@ function aufDreieck(a, b, c) {
     w = vc / s;
   return [
     [a, b, c],
-    [
-      a[0] + ab[0] * v + ac[0] * w,
-      a[1] + ab[1] * v + ac[1] * w,
-      a[2] + ab[2] * v + ac[2] * w,
-    ],
+    [a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w],
   ];
 }
 function aufTetra(a, b, c, d) {
@@ -183,24 +165,12 @@ export function abstand(A, B, bis = Infinity) {
     if (vw > 0 && vw * vw > vv * bis * bis) return Infinity;
     if (
       vv - vw <= 1e-7 * vv ||
-      S.some(
-        (q) =>
-          Math.abs(q[0] - w[0]) +
-            Math.abs(q[1] - w[1]) +
-            Math.abs(q[2] - w[2]) <
-          1e-12,
-      )
+      S.some(q => Math.abs(q[0] - w[0]) + Math.abs(q[1] - w[1]) + Math.abs(q[2] - w[2]) < 1e-12)
     )
       return Math.sqrt(vv);
     S.push(w);
     const [T, p] =
-      S.length === 1
-        ? [S, w]
-        : S.length === 2
-          ? aufStrecke(...S)
-          : S.length === 3
-            ? aufDreieck(...S)
-            : aufTetra(...S);
+      S.length === 1 ? [S, w] : S.length === 2 ? aufStrecke(...S) : S.length === 3 ? aufDreieck(...S) : aufTetra(...S);
     S = T;
     v = p;
   }
@@ -218,11 +188,7 @@ const kastenVon = (T, i) => {
     Math.max(T[j + 2], T[j + 5], T[j + 8]),
   ];
 };
-const fein = (K) =>
-  K.kd ||
-  (K.kd = Array.from({ length: K.tri.length / 9 }, (_, i) =>
-    kastenVon(K.tri, i),
-  ));
+const fein = K => K.kd || (K.kd = Array.from({ length: K.tri.length / 9 }, (_, i) => kastenVon(K.tri, i)));
 export function nah(a, b, tol) {
   if (!kreuzt(a.box, b.box, tol)) return false;
   if (a.konvex && b.konvex) return abstand(a.H[0], b.H[0], tol) <= tol;
@@ -231,11 +197,7 @@ export function nah(a, b, tol) {
   const FA = fein(a);
   if (b.konvex) {
     for (let i = 0; i < FA.length; i++)
-      if (
-        kreuzt(FA[i], b.box, tol) &&
-        abstand(dreieck(a, i), b.H[0], tol) <= tol
-      )
-        return true;
+      if (kreuzt(FA[i], b.box, tol) && abstand(dreieck(a, i), b.H[0], tol) <= tol) return true;
     return false;
   }
   const FB = fein(b),
@@ -262,17 +224,14 @@ export function weite(a, b, bis = 1) {
   if (a.konvex) [a, b] = [b, a];
   const FA = fein(a);
   if (b.konvex) {
-    for (let i = 0; i < FA.length; i++)
-      if (kreuzt(FA[i], b.box, m))
-        m = Math.min(m, abstand(dreieck(a, i), b.H[0], m));
+    for (let i = 0; i < FA.length; i++) if (kreuzt(FA[i], b.box, m)) m = Math.min(m, abstand(dreieck(a, i), b.H[0], m));
     return m;
   }
   const FB = fein(b);
   for (let i = 0; i < FA.length; i++) {
     if (!kreuzt(FA[i], b.box, m)) continue;
     for (let j = 0; j < FB.length; j++)
-      if (kreuzt(FA[i], FB[j], m))
-        m = Math.min(m, abstand(dreieck(a, i), dreieck(b, j), m));
+      if (kreuzt(FA[i], FB[j], m)) m = Math.min(m, abstand(dreieck(a, i), dreieck(b, j), m));
     if (m <= 0) return 0;
   }
   return m;
@@ -287,8 +246,8 @@ function richtungen(K) {
     dazu = (L, v) => {
       const l = Math.hypot(...v);
       if (l < 1e-9) return;
-      const u = v.map((q) => q / l);
-      if (!L.some((q) => Math.abs(mal(q, u)) > 0.9995)) L.push(u);
+      const u = v.map(q => q / l);
+      if (!L.some(q => Math.abs(mal(q, u)) > 0.9995)) L.push(u);
     };
   for (let i = 0; i < K.tri.length && N.length < 30; i += 9) {
     const a = K.tri.slice(i, i + 3),
@@ -311,7 +270,7 @@ export function tiefe(a, b) {
     ra = richtungen(a),
     rb = richtungen(b);
   let m = Infinity;
-  const pruefe = (n) => {
+  const pruefe = n => {
     let a0 = Infinity,
       a1 = -Infinity,
       b0 = Infinity,
@@ -334,7 +293,7 @@ export function tiefe(a, b) {
     for (const f of rb.E) {
       const n = kreuz(e, f),
         l = Math.hypot(...n);
-      if (l > 0.05 && !pruefe(n.map((v) => v / l))) return 0;
+      if (l > 0.05 && !pruefe(n.map(v => v / l))) return 0;
     }
   return m === Infinity ? 0 : m;
 }
@@ -343,7 +302,7 @@ export function tiefe(a, b) {
 export function gruppen(K, tol, amBoden) {
   const n = K.length,
     U = Int32Array.from({ length: n }, (_, i) => i),
-    f = (i) => {
+    f = i => {
       while (U[i] !== i) i = U[i] = U[U[i]];
       return i;
     },
@@ -352,9 +311,8 @@ export function gruppen(K, tol, amBoden) {
   let aktiv = [];
   for (const i of I) {
     const b = K[i].box;
-    aktiv = aktiv.filter((j) => K[j].box[1] > b[0] - tol);
-    for (const j of aktiv)
-      if (f(i) !== f(j) && nah(K[i], K[j], tol)) U[f(i)] = f(j);
+    aktiv = aktiv.filter(j => K[j].box[1] > b[0] - tol);
+    for (const j of aktiv) if (f(i) !== f(j) && nah(K[i], K[j], tol)) U[f(i)] = f(j);
     aktiv.push(i);
   }
   const G = new Map();

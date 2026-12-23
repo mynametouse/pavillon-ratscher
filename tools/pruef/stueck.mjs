@@ -1,21 +1,10 @@
 // natur-sinn: one planned thing looked over like a carpenter does – does every part hold on something, does the door open, does the gutter run off, is the hot
 // pipe far enough from wood, are the steps ones a foot can take? Every finding: { k, lv 1 disturbs at once | 2 one notices | 3 a trifle, text, wo: [x, y, z], mass }
-import {
-  abstand,
-  gruppen,
-  kasten,
-  koerper,
-  kreuzt,
-  nah,
-  weite,
-} from "./form.mjs";
-import { groesse, huelle, koerperVon } from "./teile.mjs";
-const de = (v, n = 1) => (+v).toFixed(n).replace(".", ","),
-  cm = (v) => de(v * 100, v < 0.1 ? 1 : 0) + " cm";
-const mitte = (b) =>
-  [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2].map(
-    (v) => Math.round(v * 100) / 100,
-  );
+import { abstand, gruppen, kasten, koerper, kreuzt, nah, weite } from './form.mjs';
+import { groesse, huelle, koerperVon } from './teile.mjs';
+const de = (v, n = 1) => (+v).toFixed(n).replace('.', ','),
+  cm = v => de(v * 100, v < 0.1 ? 1 : 0) + ' cm';
+const mitte = b => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2].map(v => Math.round(v * 100) / 100);
 const quader = (x0, x1, y0, y1, z0, z1, dreh = null) => {
   // dreh: [cx, cy, angle] turned about an upright axis
   const v = (i, j, k) => {
@@ -25,10 +14,7 @@ const quader = (x0, x1, y0, y1, z0, z1, dreh = null) => {
         const [cx, cy, a] = dreh,
           c = Math.cos(a),
           s = Math.sin(a);
-        [x, y] = [
-          cx + (x - cx) * c - (y - cy) * s,
-          cy + (x - cx) * s + (y - cy) * c,
-        ];
+        [x, y] = [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
       }
       return [x, y, k ? z1 : z0];
     },
@@ -47,22 +33,17 @@ const WEICH =
     /blatt|laub|bluete|halm|stroh|gras|kraut|kraeuter|moos|lavendel|farn|blume|reisig|rose|margerite|pflanze|nadel|zweig|stiel|weg_lose|weg_mulch|mulch|sand|erde|^\s*fl_|glut|kohle|asche|flamme|wasser|w_damm|gel_/i,
   WEICH_TEIL =
     /Laub|Kräuter|Grün|Reisig|Pflanze|Strauß|Blumen|Sand|Erde|Glut|Kohle|Feuer|Flamme|Wasser|Bewuchs|Eichenlaub/;
-const weich = (k) => WEICH.test(k.p.m || "") || WEICH_TEIL.test(k.p.bt || "");
-const nameVon = (k) =>
-  k.p.bt || String(k.p.m || "Teil").replace(/^(i_|sp:|vsb:|weg_kante_)/, "");
+const weich = k => WEICH.test(k.p.m || '') || WEICH_TEIL.test(k.p.bt || '');
+const nameVon = k => k.p.bt || String(k.p.m || 'Teil').replace(/^(i_|sp:|vsb:|weg_kante_)/, '');
 // ---------------------------------------------------------------- does every part hold on something ----------------------------------------------------------------
 // o: { haengt(k): it hangs on what is not here (a ceiling, a wall) }
 export function schwebt(K, o = {}) {
   const tol = 0.012,
-    G = gruppen(
-      K,
-      tol,
-      (k) => k.box[4] <= 0.03 || (o.haengt ? o.haengt(k) : false),
-    ),
+    G = gruppen(K, tol, k => k.box[4] <= 0.03 || (o.haengt ? o.haengt(k) : false)),
     out = [];
   for (const g of G) {
     if (g.boden) continue;
-    const L = g.L.map((i) => K[i]),
+    const L = g.L.map(i => K[i]),
       b = huelle(L),
       gr = groesse(b),
       nurWeich = L.every(weich),
@@ -71,9 +52,7 @@ export function schwebt(K, o = {}) {
       wer = null;
     for (let j = 0; j < K.length; j++) {
       if (drin.has(j) || !kreuzt(K[j].box, b, d)) continue;
-      for (const k of L.length > 60
-        ? L.filter((_, i) => i % Math.ceil(L.length / 60) === 0)
-        : L) {
+      for (const k of L.length > 60 ? L.filter((_, i) => i % Math.ceil(L.length / 60) === 0) : L) {
         const e = weite(k, K[j], d);
         if (e < d) {
           d = e;
@@ -81,7 +60,7 @@ export function schwebt(K, o = {}) {
         }
       }
     }
-    if (L.every((k) => k.p.t === "plane")) continue; // a surface that is laid over the ground
+    if (L.every(k => k.p.t === 'plane')) continue; // a surface that is laid over the ground
     // how much one sees of it: a wide gap under something big most, a crumb never
     const lv = nurWeich
       ? d > 0.05 && gr > 0.12
@@ -97,9 +76,9 @@ export function schwebt(K, o = {}) {
     if (!lv) continue;
     const N = [...new Set(L.map(nameVon))];
     out.push({
-      k: "schwebt",
+      k: 'schwebt',
       lv,
-      text: `${N.slice(0, 3).join(", ")} ${d >= 0.79 ? "hängt in der Luft" : `hält an nichts, ${cm(d)} Luft bis ${wer ? nameVon(wer) : "zum nächsten Teil"}`} (${de(gr, 2)} m groß)`,
+      text: `${N.slice(0, 3).join(', ')} ${d >= 0.79 ? 'hängt in der Luft' : `hält an nichts, ${cm(d)} Luft bis ${wer ? nameVon(wer) : 'zum nächsten Teil'}`} (${de(gr, 2)} m groß)`,
       wo: mitte(b),
       mass: d,
       gr,
@@ -111,18 +90,15 @@ export function schwebt(K, o = {}) {
   // many of the same kind: once
   const Z = new Map();
   for (const f of out) {
-    const q = f.teil + "|" + f.m + "|" + f.lv;
+    const q = f.teil + '|' + f.m + '|' + f.lv;
     if (!Z.has(q)) Z.set(q, f);
     else {
       const e = Z.get(q);
       e.n++;
-      if (f.mass * f.gr > e.mass * e.gr)
-        Object.assign(e, { text: f.text, wo: f.wo, mass: f.mass, gr: f.gr });
+      if (f.mass * f.gr > e.mass * e.gr) Object.assign(e, { text: f.text, wo: f.wo, mass: f.mass, gr: f.gr });
     }
   }
-  return [...Z.values()].map((f) =>
-    f.n > 1 ? { ...f, text: f.n + "× " + f.text } : f,
-  );
+  return [...Z.values()].map(f => (f.n > 1 ? { ...f, text: f.n + '× ' + f.text } : f));
 }
 // ---------------------------------------------------------------- doors ----------------------------------------------------------------
 // the leaf swung in ten steps against everything but its own frame; the way in: 60 cm wide, up to 1,85 m high, 1,2 m before the door
@@ -146,26 +122,19 @@ export function tueren(B, K) {
           d.y + 0.012,
           d.z0 + 0.03,
           d.z1 - 0.02,
-          [d.x, d.y, d.dir * s * a],
+          [d.x, d.y, d.dir * s * a]
         );
       for (const k of K) {
-        if (
-          treffer.has(k) ||
-          RAHMEN.test(k.p.bt || "") ||
-          !kreuzt(k.box, T.box, 0)
-        )
-          continue;
+        if (treffer.has(k) || RAHMEN.test(k.p.bt || '') || !kreuzt(k.box, T.box, 0)) continue;
         if (nah(k, T, 0)) treffer.set(k, g);
       }
     }
-    const L = [...treffer]
-      .filter(([k]) => !(weich(k) && groesse(k.box) < 0.3))
-      .sort((a, b) => a[1] - b[1]);
+    const L = [...treffer].filter(([k]) => !(weich(k) && groesse(k.box) < 0.3)).sort((a, b) => a[1] - b[1]);
     if (L.length)
       out.push({
-        k: "tuer",
+        k: 'tuer',
         lv: L[0][1] < 70 ? 1 : 2,
-        text: `Die Tür${B.doors.length > 1 ? " " + d.key : ""} schlägt nach ${Math.max(0, L[0][1] - 13)}° an: ${[...new Set(L.map(([k]) => nameVon(k)))].slice(0, 3).join(", ")}`,
+        text: `Die Tür${B.doors.length > 1 ? ' ' + d.key : ''} schlägt nach ${Math.max(0, L[0][1] - 13)}° an: ${[...new Set(L.map(([k]) => nameVon(k)))].slice(0, 3).join(', ')}`,
         wo: [d.x + (d.dir * d.w) / 2, d.y + 0.3 * s, d.z0 + 1],
         mass: L[0][1],
       });
@@ -173,31 +142,24 @@ export function tueren(B, K) {
     if (d.tor) continue;
     const m = d.x + (d.dir * d.w) / 2,
       br = Math.min(0.28, d.w / 2 - 0.05);
-    const zw =
-      B.doors.length > 1 && B.doors[1].dir !== B.doors[0].dir
-        ? (B.doors[0].x + B.doors[1].x) / 2
-        : m;
+    const zw = B.doors.length > 1 && B.doors[1].dir !== B.doors[0].dir ? (B.doors[0].x + B.doors[1].x) / 2 : m;
     if (zw !== m && d !== B.doors[0]) continue;
     for (const [name, y0, y1] of [
-      ["vor", d.y + 0.08, d.y + 1.1],
-      ["hinter", d.y - 0.62, d.y - 0.12],
+      ['vor', d.y + 0.08, d.y + 1.1],
+      ['hinter', d.y - 0.62, d.y - 0.12],
     ]) {
       const T = quader(zw - br, zw + br, y0, y1, d.z0 + 0.28, d.z0 + 1.8),
-        im = K.filter(
-          (k) =>
-            !RAHMEN.test(k.p.bt || "") &&
-            !weich(k) &&
-            kreuzt(k.box, T.box, 0) &&
-            nah(k, T, 0),
-        ).filter((k) => groesse(k.box) > 0.08);
+        im = K.filter(k => !RAHMEN.test(k.p.bt || '') && !weich(k) && kreuzt(k.box, T.box, 0) && nah(k, T, 0)).filter(
+          k => groesse(k.box) > 0.08
+        );
       if (!im.length) continue;
-      const u = Math.min(...im.map((k) => k.box[4])) - d.z0,
+      const u = Math.min(...im.map(k => k.box[4])) - d.z0,
         kopf = u > 1.45;
       if (kopf && u > d.z1 - d.z0 - 0.08) continue; // (no lower than the door itself)
       out.push({
-        k: "durchgang",
+        k: 'durchgang',
         lv: kopf ? 2 : 1,
-        text: `${kopf ? `Man stößt sich ${name} der Tür den Kopf (${cm(u)} über dem Boden)` : `Direkt ${name} der Tür steht etwas im Weg`}: ${[...new Set(im.map(nameVon))].slice(0, 3).join(", ")}`,
+        text: `${kopf ? `Man stößt sich ${name} der Tür den Kopf (${cm(u)} über dem Boden)` : `Direkt ${name} der Tür steht etwas im Weg`}: ${[...new Set(im.map(nameVon))].slice(0, 3).join(', ')}`,
         wo: [zw, (y0 + y1) / 2, d.z0 + 1],
         mass: u,
       });
@@ -207,25 +169,19 @@ export function tueren(B, K) {
 }
 // ---------------------------------------------------------------- gutters ----------------------------------------------------------------
 export function rinnen(K) {
-  const R = K.filter(
-      (k) => /Dachrinne|^Rinne/.test(k.p.bt || "") && groesse(k.box) > 0.5,
-    ),
-    F = K.filter(
-      (k) =>
-        /Fallrohr/.test(k.p.bt || "") ||
-        (/Regentonne/.test(k.p.bt || "") && k.p.m === "zink"),
-    ),
+  const R = K.filter(k => /Dachrinne|^Rinne/.test(k.p.bt || '') && groesse(k.box) > 0.5),
+    F = K.filter(k => /Fallrohr/.test(k.p.bt || '') || (/Regentonne/.test(k.p.bt || '') && k.p.m === 'zink')),
     T = K.filter(
-      (k) =>
-        (/Regentonne|Tank|Fass/.test(k.p.bt || "") && k.p.m !== "zink") ||
-        /Kiesbett|Kiesrand|Sickermulde/.test(k.p.bt || ""),
+      k =>
+        (/Regentonne|Tank|Fass/.test(k.p.bt || '') && k.p.m !== 'zink') ||
+        /Kiesbett|Kiesrand|Sickermulde/.test(k.p.bt || '')
     ),
     out = [];
   for (const r of R) {
-    const f = F.filter((k) => weite(k, r, 0.15) < 0.09);
+    const f = F.filter(k => weite(k, r, 0.15) < 0.09);
     if (!f.length) {
       out.push({
-        k: "rinne",
+        k: 'rinne',
         lv: 2,
         text: `Eine Dachrinne (${de(groesse(r.box), 1)} m) hat kein Fallrohr: das Wasser läuft über`,
         wo: mitte(r.box),
@@ -238,16 +194,16 @@ export function rinnen(K) {
     for (let neu = true; neu;) {
       neu = false;
       for (const k of F)
-        if (!L.has(k) && [...L].some((q) => nah(q, k, 0.02))) {
+        if (!L.has(k) && [...L].some(q => nah(q, k, 0.02))) {
           L.add(k);
           neu = true;
         }
     }
-    const u = Math.min(...[...L].map((k) => k.box[4])),
-      q = [...L].find((k) => k.box[4] === u);
-    if (u > 0.2 && !T.some((t) => nah(t, q, 0.12)))
+    const u = Math.min(...[...L].map(k => k.box[4])),
+      q = [...L].find(k => k.box[4] === u);
+    if (u > 0.2 && !T.some(t => nah(t, q, 0.12)))
       out.push({
-        k: "rinne",
+        k: 'rinne',
         lv: 2,
         text: `Ein Fallrohr endet ${cm(u)} über dem Boden, darunter steht nichts`,
         wo: mitte(q.box),
@@ -261,26 +217,20 @@ const HEISS = /Ofenrohr|Rauchrohr|Schornstein|Heizrohr/,
   OFEN = /^(Ofen|Saunaofen|Ofenkörper|Herd|Kochfeld|Herdplatte|Lehmofen)$/,
   BRENNT =
     /^(holz|moebel|schal|liner|trim|trimw|boden|stoff|leinen|filz|stroh|fassV|fassH|rahmenholz|dunkelholz|rundholz|eiche|tuch|matte|seil|fichte|laerche|reet|schilf)|kissen|polster|vorhang|decke|tuch|stoff/i,
-  SCHUTZ =
-    /Dachdurchführung|Hitzeschutz|Funkenschutz|Regenhaube|Dachhaut|Deckung/;
+  SCHUTZ = /Dachdurchführung|Hitzeschutz|Funkenschutz|Regenhaube|Dachhaut|Deckung/;
 export function heiss(K, facts = {}) {
   const out = [],
-    R = K.filter((k) => HEISS.test(k.p.bt || "") && !/sack/.test(k.p.m)),
-    O = K.filter((k) => OFEN.test(k.p.bt || "") && groesse(k.box) > 0.15),
+    R = K.filter(k => HEISS.test(k.p.bt || '') && !/sack/.test(k.p.m)),
+    O = K.filter(k => OFEN.test(k.p.bt || '') && groesse(k.box) > 0.15),
     B = K.filter(
-      (k) =>
-        (BRENNT.test(k.p.m || "") ||
-          /Kissen|Polster|Vorhang/.test(k.p.bt || "")) &&
+      k =>
+        (BRENNT.test(k.p.m || '') || /Kissen|Polster|Vorhang/.test(k.p.bt || '')) &&
         !weich(k) &&
-        !SCHUTZ.test(k.p.bt || "") &&
-        !/Scheit|Brennholz|Griff|Ofengitter|Holzkorb|Holzkiste/.test(
-          k.p.bt || "",
-        ),
+        !SCHUTZ.test(k.p.bt || '') &&
+        !/Scheit|Brennholz|Griff|Ofengitter|Holzkorb|Holzkiste/.test(k.p.bt || '')
     ),
     // a sleeve through the roof keeps the wood away: there a pipe may come near
-    M = K.filter((k) =>
-      /Dachdurchführung|Dachhülse|Rohrhülse/.test(k.p.bt || ""),
-    );
+    M = K.filter(k => /Dachdurchführung|Dachhülse|Rohrhülse/.test(k.p.bt || ''));
   const seht = (Q, was, lim) => {
     let m = lim,
       a = null,
@@ -288,10 +238,7 @@ export function heiss(K, facts = {}) {
     for (const q of Q)
       for (const k of B) {
         if (!kreuzt(q.box, k.box, m)) continue;
-        if (
-          M.some((h) => kreuzt(h.box, k.box, 0.25) && k.box[4] > h.box[4] - 0.6)
-        )
-          continue;
+        if (M.some(h => kreuzt(h.box, k.box, 0.25) && k.box[4] > h.box[4] - 0.6)) continue;
         const d = weite(q, k, m);
         if (d < m) {
           m = d;
@@ -301,23 +248,23 @@ export function heiss(K, facts = {}) {
       }
     if (a)
       out.push({
-        k: "heiss",
+        k: 'heiss',
         lv: m < 0.05 ? 1 : 2,
-        text: `${was} ist ${m < 0.005 ? "an" : cm(m) + " neben"} ${nameVon(b)} (${b.p.m}): das verkohlt mit der Zeit, ${Math.round(lim * 100)} cm Luft oder ein Blech dazwischen`,
+        text: `${was} ist ${m < 0.005 ? 'an' : cm(m) + ' neben'} ${nameVon(b)} (${b.p.m}): das verkohlt mit der Zeit, ${Math.round(lim * 100)} cm Luft oder ein Blech dazwischen`,
         wo: mitte(b.box),
         mass: m,
       });
   };
-  seht(R, "Das heiße Rohr", 0.12);
-  seht(O, "Der Ofen", 0.08);
+  seht(R, 'Das heiße Rohr', 0.12);
+  seht(O, 'Der Ofen', 0.08);
   // the pipe's end above the roof
   if (R.length && facts.first && facts.geschlossen) {
-    const t = Math.max(...R.map((k) => k.box[5]));
+    const t = Math.max(...R.map(k => k.box[5]));
     if (t > facts.first - 1.2 && t < facts.first + 0.35)
       out.push({
-        k: "schornstein",
+        k: 'schornstein',
         lv: 3,
-        text: `Das Rohr endet ${t < facts.first ? cm(facts.first - t) + " unter" : "nur " + cm(t - facts.first) + " über"} dem First, üblich sind 40 cm darüber (sonst drückt der Wind den Rauch zurück)`,
+        text: `Das Rohr endet ${t < facts.first ? cm(facts.first - t) + ' unter' : 'nur ' + cm(t - facts.first) + ' über'} dem First, üblich sind 40 cm darüber (sonst drückt der Wind den Rauch zurück)`,
         wo: [0, 0, t],
         mass: t - facts.first,
       });
@@ -331,30 +278,23 @@ export function stufen(B, K) {
   const d = B.doors[0],
     m = d.x + (d.dir * d.w) / 2,
     // what one may step on before the door – or anywhere, when stairs lead up to a deck first: flat tops, wide enough for a foot
-    treppe = K.some((k) => /Treppe|Leiter|Sprosse|Tritt$/.test(k.p.bt || "")),
+    treppe = K.some(k => /Treppe|Leiter|Sprosse|Tritt$/.test(k.p.bt || '')),
     S = K.filter(
-      (k) =>
-        (treppe ||
-          (k.box[3] > d.y - 0.1 &&
-            k.box[2] < d.y + 2.6 &&
-            k.box[0] < m + 0.35 &&
-            k.box[1] > m - 0.35)) &&
+      k =>
+        (treppe || (k.box[3] > d.y - 0.1 && k.box[2] < d.y + 2.6 && k.box[0] < m + 0.35 && k.box[1] > m - 0.35)) &&
         k.box[5] < zf + 0.05 &&
-        (/Treppe|Sprosse|Leiter/.test(k.p.bt || "") ||
-          (k.box[3] - k.box[2] > 0.16 && k.box[1] - k.box[0] > 0.3)),
+        (/Treppe|Sprosse|Leiter/.test(k.p.bt || '') || (k.box[3] - k.box[2] > 0.16 && k.box[1] - k.box[0] > 0.3))
     )
-      .map((k) => k.box[5])
-      .filter((z) => z > 0.02)
+      .map(k => k.box[5])
+      .filter(z => z > 0.02)
       .sort((a, b) => a - b),
     Z = [0];
   // the best climb: always the highest step within reach
   let weg = [],
     z = 0;
   for (let i = 0; i < 30 && z < zf - 0.02; i++) {
-    const n = [...S, zf].filter((q) => q > z + 0.02 && q <= z + 0.215);
-    const h = n.length
-      ? Math.max(...n)
-      : Math.min(...[...S, zf].filter((q) => q > z + 0.02));
+    const n = [...S, zf].filter(q => q > z + 0.02 && q <= z + 0.215);
+    const h = n.length ? Math.max(...n) : Math.min(...[...S, zf].filter(q => q > z + 0.02));
     weg.push(h - z);
     z = h;
   }
@@ -362,7 +302,7 @@ export function stufen(B, K) {
   return g > (treppe ? 0.3 : 0.24)
     ? [
         {
-          k: "stufe",
+          k: 'stufe',
           lv: g > 0.32 ? 1 : 2,
           text: `Zur Tür sind es ${cm(g)} auf einmal (Boden ${cm(zf)} über dem Gras), bequem sind 15 bis 20 cm`,
           wo: [m, d.y + 0.4, zf],
@@ -375,7 +315,7 @@ export function pruefeBau(B, geoOf) {
   const K = koerperVon(B.parts, geoOf),
     an = !!(B.o && B.o.an);
   return [
-    ...schwebt(K, { haengt: (k) => an && k.box[2] < -(B.foot.hy || 0) + 0.05 }),
+    ...schwebt(K, { haengt: k => an && k.box[2] < -(B.foot.hy || 0) + 0.05 }),
     ...tueren(B, K),
     ...rinnen(K),
     ...heiss(K, B.facts),
