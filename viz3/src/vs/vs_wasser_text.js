@@ -100,12 +100,16 @@ export const VSWTEXT = (() => {
       else z('Reicht für', `${Math.floor(VSWR.mischen(w.l, 60) / 35)} Duschen, voll geladen`);
     } else if (typ === 'vs-dusche') {
       z('Fünf Minuten', '35 Liter');
-      if (w.sonne) {
+      if (w.sack) {
+        z('Im Sack', '20 Liter, gut drei Minuten');
+        s('Nach drei bis vier Stunden Sonne ist er warm. An trüben Tagen die Hälfte mit Wasser vom Herd mischen.');
+      } else if (w.sonne) {
         z('Nach einem Sommertag', 'gut 40 °C in der Säule, an heißen Tagen über 50');
         s('Im Oktober ist das Wasser nur noch lau. Vor dem ersten Frost ganz leeren.');
       } else z('Wärme dafür', `${strom(VSWR.warm(35, 10, 40))} oder ${de(VSWR.holz(VSWR.warm(35, 10, 40)))} kg Holz`);
     } else if (typ === 'vs-toilette') {
       const k = VSWR.kanister(w.kanister || 10, 2);
+      if (w.selbst) s('Ohne Lüfter: Nach jedem Mal eine Schaufel Sägespäne, dann riecht es nach Holz.');
       z('Spart zu zweit', 'rund 60 Liter Wasser am Tag');
       if (k > 0) z('Kanister voll nach', `${k} Tagen zu zweit`);
       s('Flüssiges mit der achtfachen Menge Wasser verdünnt düngt Hecken und Obstbäume.');
@@ -124,6 +128,10 @@ export const VSWTEXT = (() => {
           'Dämmen verzögert den Frost nur. Leeren kostet nichts, ein Heizkabel frisst im Winter mehr Strom, als das Dach dann erntet.'
         );
       }
+    } else if (typ === 'vs-kanister') {
+      z('Vorrat', `${n0(w.l)} Liter`);
+      z('Reicht zu zweit', `${Math.floor(w.l / 8)} Tage zum Trinken und Kochen`);
+      s('Nach drei Tagen frisch füllen. Was übrig ist, bekommen die Blumen.');
     } else if (typ === 'vs-regner') {
       const mm = w.lh / (Math.PI * w.r * w.r);
       z('Verteilt', `${de(mm)} mm in der Stunde auf ${n0(Math.PI * w.r * w.r)} m²`);

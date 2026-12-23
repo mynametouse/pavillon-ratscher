@@ -266,6 +266,8 @@ export const GGWASSER = (() => {
       text: 'Das Waschwasser läuft unter der Erde ins Schilfbeet.',
     },
     sonne: { an: 'Duschen', aus: 'Wasser aus', dauer: 60, text: 'Die schwarze Säule fasst 35 Liter. Nach einem Sonnentag reicht das für eine warme Dusche.' }, // prettier-ignore
+    sack: { an: 'Duschen', aus: 'Wasser aus', dauer: 45, text: 'Zwanzig Liter, gut drei Minuten. Zwischendurch zudrehen, dann reicht er für zwei.' }, // prettier-ignore
+    kanister: { an: 'Wasser zapfen', aus: 'Hahn zu', dauer: 6, text: 'Trinkwasser von zu Hause. Nach drei Tagen frisch füllen.' }, // prettier-ignore
     kabine: {
       an: 'Duschen',
       aus: 'Wasser aus',
@@ -322,7 +324,7 @@ export const GGWASSER = (() => {
       w.d = d;
       w.w = [0, 1, 2].map(k => haenge(d, wurf(s.r, k), [0.09, 0, 0]));
       g.add(d);
-    } else if (s.art === 'sonne' || s.art === 'kabine') {
+    } else if (['sonne', 'kabine', 'sack'].includes(s.art)) {
       w.b = haenge(g, brause(w.h, 0.085), s.p);
       w.z0 = w.b.position.y;
     } else {
@@ -390,7 +392,7 @@ export const GGWASSER = (() => {
     const da = new Set();
     for (const it of GBAU.state.items) {
       const id = it.id;
-      if (!/^vs-(brunnen|regentank|dusche|spuele|zapfstelle|regner)$/.test(it.typ)) continue;
+      if (!/^vs-(brunnen|regentank|dusche|spuele|zapfstelle|regner|kanister)$/.test(it.typ)) continue;
       da.add(id);
       if (ACT.has(id)) continue;
       const aid = 'gg-wasser:' + id;
