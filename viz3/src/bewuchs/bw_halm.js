@@ -24,6 +24,7 @@ import { FOREST } from '../world/forest.js';
 import { BWKARTE } from './bw_karte.js';
 import { BWPHAENO } from './bw_phaeno.js';
 import { BODENGLSL } from '../garden/boden_glsl.js'; // natur-boden
+import { sun } from '../garden/env.js'; // v25-blick
 export const BWHALM = (() => {
   const S = { rings: [], spec: null, z: new Map(), zq: 0, last: null, err: '' };
   // ---------- uniforms shared by the rings ----------
@@ -53,6 +54,7 @@ export const BWHALM = (() => {
     uBwTb: { value: new THREE.Vector4(0, 0, 0, 0) },
     uBwTr: { value: new THREE.Vector2(1, 0) },
     uBwP: { value: new THREE.Vector4(150, 1, 0, 0) }, // day of year, density scale, snow lying (0–1), hoarfrost (0–1)
+    uBwL: { value: new THREE.Vector2(0, 1) }, // v25-blick: where the sun (or the moon) stands, on the level, in model axes
     // stage 5a: the crops a field of each map class may carry (9, 19, 20, 21, 22): per class two vec4 (row, cumulative share) × 4
     uBwCr: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 2, 0, 2)) },
   };
@@ -208,7 +210,7 @@ vec4 bwTritt( vec2 q ) {
   // ---------- the blade in the vertex shader ----------
   const VS = `uniform highp sampler2D tBwK, tBwG, tBwS, tBwM, tBwF;
 uniform vec4 uBwG, uBwS, uBwM, uBwF, uBwR, uBwP, uBwQ;
-uniform vec2 uBwAB;
+uniform vec2 uBwAB, uBwL;
 uniform vec4 wxSw; uniform vec2 wxSwD; uniform vec2 wxGr;
 attribute vec4 aB; attribute vec3 aV; attribute vec4 iT; attribute vec4 iU;
 varying vec3 vBwC; varying vec2 vBwL;
@@ -322,7 +324,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
   }
   dens *= fade;
   float h = bwHeight( cls, q ) * mix( 0.55, 1.35, rH ) * mix( 0.72, 1.22, bwNoise( q * 0.37 + 5.3 ) ) * mix( k5.z, k5.w, vig );
-  h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.04, 0.36, rH * rH ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
+  h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.05, 0.42, rH * ( 0.5 + 0.5 * rH ) ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
   if ( bwDing > 0.75 ) h = min( h, mix( 0.025, 0.07, rH ) ); // natur-stauden: trodden short
   if ( uBwQ.x > 0.5 ) h *= smoothstep( 0.0, 0.5, fade );
   // v25-blick: the turf – the low leaves the sward is closed with (uBwQ.y: this ring draws them). The few long blades above stood on a flat picture of grass
@@ -386,9 +388,14 @@ void bwBlade( out vec3 P, out vec3 N ) {
   // (feat/fotorealismus: a crop is a closed stand lit from above – its blades face the sky like the surface the ground shows of it
   // further away, or they would stand as dark hairs on it)
   // (v25-blick: a short blade is lit as the ground it closes, or it stands there dark; the turf's leaves a little each their own way)
-  N = normalize( mix( vec3( dir.x, 0.0, - dir.y ), vec3( 0.0, 1.0, 0.0 ), turf > 0.5 ? 0.76 : mix( mix( mix( 0.55, 0.86, kurz ), 0.22, tall ), 0.66, crop ) + ( 0.28 - 0.18 * kurz ) * t ) );
+  // v25-blick: a blade is thin, the sun shines through it. Lit from its front alone, half of a tall stand stood before the light as black sticks. So the light
+  // finds every one of them; from the side away from the sun one sees what comes through the leaf, a little darker and yellower
+  float duenn = tall * ( 1.0 - crop );
+  vec2 nd = dir - 2.0 * min( dot( dir, uBwL ), 0.0 ) * duenn * uBwL;
+  N = normalize( mix( vec3( nd.x, 0.0, - nd.y ), vec3( 0.0, 1.0, 0.0 ), turf > 0.5 ? 0.76 : mix( mix( mix( 0.55, 0.86, kurz ), 0.22, tall ), 0.66, crop ) + ( 0.28 - 0.18 * kurz ) * t ) );
   // a little variety, a few dry blades in tall grass, darker at the foot (the sward shades itself), the mower's stripe, seed heads
   col *= mix( 0.78, 1.14, fract( rH * 3.7 + th ) );
+  col *= mix( vec3( 1.0 ), dot( nd, cm - q ) < 0.0 ? vec3( 0.84, 0.8, 0.5 ) : vec3( 0.9 ), duenn );
   float dry = step( 1.0 - ( k0h( cls ) > 0.2 ? 0.1 : 0.025 ), fract( rH * 11.3 + th * 2.1 ) );
   col = mix( col, vec3( 0.34, 0.29, 0.12 ), dry * 0.8 );
   // (a crop's foot: dark close by, where one looks into the stand; in the outer ring, where few blades stand for many, hardly)
@@ -397,7 +404,8 @@ void bwBlade( out vec3 P, out vec3 N ) {
   // v25-blick: no blade like the next – some yellower, some bluer; the turf from the shade between its leaves to their tips; tall grass has light at its foot, too,
   // where one looks into the stand from its edge
   vec3 art = mix( vec3( 1.12, 1.03, 0.7 ), vec3( 0.86, 0.99, 1.16 ), fract( rL * 9.7 + th ) );
-  if ( turf > 0.5 ) col *= mix( 0.62, 1.34, t ) * art;
+  // (as bright, taken together, as the lawn beyond their ring: they lay round one's feet as a darker disc that walked along)
+  if ( turf > 0.5 ) col *= mix( 0.95, 1.78, t ) * art;
   else col *= mix( mix( mix( mix( 0.55, 0.72, bw18 ), 0.42, tall ), mix( 0.4, 0.8, uBwQ.x ), crop ), mix( 1.12, 1.0, tall ), smoothstep( 0.0, 0.85, t ) ) * mix( vec3( 1.0 ), art, 0.8 * ( 1.0 - crop ) );
   col *= 1.0 + 0.14 * stripe + 0.2 * tb; // (natur-pfade: a bent blade shows its bright side)
   float seed = k3.w * step( 0.72, fract( rT * 5.3 ) ) * smoothstep( 0.72, 1.0, t );
@@ -643,6 +651,8 @@ void bwBlade( out vec3 P, out vec3 N ) {
     }
     SP.x = cx;
     SP.y = cy;
+    v3.subVectors(sun.position, sun.target.position);
+    if (v3.x || v3.z) U.uBwL.value.set(v3.x, -v3.z).normalize();
     cam.getWorldDirection(v3);
     let fx = v3.x,
       fy = -v3.z;
@@ -701,12 +711,12 @@ void bwBlade( out vec3 P, out vec3 N ) {
     }
     // v25-blick: from higher up single blades are finer than a pixel: the turf goes first (3 to 6 m), then the near rings (10 to 18 m; their tiles stay listed –
     // the flowers stand on them); in a moving car the turf thins out before its ring is left out. The ground gets its light back as the turf goes
-    // (the outer ring from 18 to 32 m: from the garden mode's height its blades were strings of black dots on the neighbour's meadow)
+    // (the outer ring from 12 to 22 m: from the garden mode's height its blades were strings of black dots on the neighbour's meadow)
     for (const R of S.rings) {
       const turf = R.tag === 'rasen',
         z =
           1 -
-          THREE.MathUtils.smoothstep(camH, turf ? 3 : R.near ? 10 : 18, turf ? 6 : R.near ? 18 : 32) -
+          THREE.MathUtils.smoothstep(camH, turf ? 3 : R.near ? 10 : 12, turf ? 6 : R.near ? 18 : 22) -
           (turf ? THREE.MathUtils.smoothstep(SP.v, 5, 8.5) : 0);
       R.hoch = camH;
       R.ringU.uBwQ.value.z = Math.max(0, z);

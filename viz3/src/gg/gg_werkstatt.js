@@ -428,28 +428,35 @@ export const GGWERK = (() => {
     F.g.visible = true;
     markDirty();
   }
-  // … and of a planned workshop: everything of its roof and its covering above the beams
+  // … and of a planned workshop: everything of its roof above the beams. Whoever looks in says so (wer → the ids of the buildings to open: here while one
+  // furnishes, gg/gg_fertigung_platz.js while its sheet is open); a building is closed when nobody wants it open
+  const AUF = new Map();
   let NEUD = '';
-  function neuDach(ab) {
-    const L = window.GB3D && window.GB3D.LIVE,
-      ids = ab ? GBAU.state.items.filter(WPLATZ.istBau).map(it => it.id) : [],
-      sig = ids.join() + '|' + (L ? ids.map(id => L.get(id) && L.get(id).group.id).join() : '');
-    if (sig === NEUD || !L) return;
+  function oeffneDach(wer, ids) {
+    const L = window.GB3D && window.GB3D.LIVE;
+    AUF.set(wer, ids);
+    if (!L) return;
+    const alle = new Set([...AUF.values()].flat()),
+      sig = [...alle].map(id => id + ':' + (L.get(id) ? L.get(id).group.id : '')).join();
+    if (sig === NEUD) return;
     NEUD = sig;
     for (const e of L.values())
       if (e.it.typ === 'werkschuppen')
         for (const me of e.group.children)
           if (me.isMesh && me.userData.dachhaut) {
             // (not drawn – gbau/gb_buendel.js looks at `visible` –, and no ray meets it: one clicks the machine under it)
-            me.visible = !ids.includes(e.it.id);
+            me.visible = !alle.has(e.it.id);
             me.layers.mask = me.visible ? 1 : 0;
           }
     markDirty(true);
   }
+  const neuDach = ab => oeffneDach('einrichten', ab ? GBAU.state.items.filter(WPLATZ.istBau).map(it => it.id) : []);
   function nach() {
     const s = GGr && GGr.on ? GGr.sel : null;
-    WSTUECK.dach(VON_OBEN() && (imBau(s) || !!stueck(s)));
-    neuDach(VON_OBEN() && (neuBau(s) || !!key(s)));
+    // (one looks in from above: no sheets, no boards, no tarpaulins)
+    const offen = VON_OBEN() && (imBau(s) || neuBau(s) || !!key(s));
+    WSTUECK.dach(offen);
+    neuDach(offen);
     zeichne();
   }
   (window.GGQ = window.GGQ || []).push(GG => {
@@ -473,6 +480,7 @@ export const GGWERK = (() => {
     umbauen,
     groesse,
     oeffne,
+    oeffneDach,
     nach,
     boden: F.g,
     get dach() {

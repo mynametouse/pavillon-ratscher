@@ -49,6 +49,7 @@ function welt(items, pflanzen) {
       };
     }),
     pflanzen: [],
+    gruen: [],
     nass: () => false,
     boden: () => 0,
     sonne: { morgen: 95, mittag: 170, nachmittag: 225, abend: 275 },
@@ -78,6 +79,8 @@ function welt(items, pflanzen) {
       c = U ? F.mitte(U) : [it.x, it.y];
     if (art === 'haus' || (art === 'blick' && h > 1.3)) W.koerper.push({ poly: ecken, z0: -1, z1: h, id: i });
     if (art === 'blick') return;
+    if (art === 'beet' || art === 'wiese')
+      W.gruen.push({ poly: ecken, z0: -1, z1: art === 'beet' ? 0.95 : 0.5, id: i });
     W.dinge.push({
       id: i,
       x: c[0],
@@ -101,6 +104,7 @@ function welt(items, pflanzen) {
       bunt: /stauden|kraut|zwiebel|blume/i.test(String(q.schicht || '')),
     });
     if (s.h > 2.2) W.kronen.push({ x: p.x, y: p.y, z: s.h * 0.65, rh: s.w / 2, rv: s.h * 0.32 });
+    else if (s.h > 0.9) W.kronen.push({ x: p.x, y: p.y, z: s.h * 0.5, rh: s.w / 2, rv: s.h * 0.48 });
   }
   let best = null;
   for (const w of wege)
@@ -137,8 +141,21 @@ function pruefe(name, W) {
         assert.ok(!(c.p[2] < k.z1 && GGAR.inPoly(c.p[0], c.p[1], k.poly)), `${name}/${q.name}`);
       assert.ok(GGAR.inPoly(c.p[0], c.p[1], W.rand), `${name}/${q.name}: over the fence`);
     }
-    assert.ok(q.min > AUF && q.min < UNTER, `${name}/${q.name}: by day`);
+    assert.ok(q.min > AUF && (q.ende ? q.min > UNTER : q.min < UNTER), `${name}/${q.name}: by day, the last at dusk`);
   });
+  // the evening's place is to be seen: most lines to it are free, also of the beds in front of it
+  const abend = L.find(q => q.art === 'licht');
+  if (abend && abend.gruppe) {
+    const v = R.sicht(abend.kam(0.5).p, abend.gruppe, W);
+    assert.ok(v > 0.6, `${name}: the evening's place is hidden (${v.toFixed(2)})`);
+  }
+  // no trunk, bush or wall right beside one takes up the picture (up to two thirds of it before 23.12.2026, 09:30)
+  for (const q of L)
+    if (q.gruppe) {
+      const c = q.kam(0.5),
+        v = R.voll(c.p, 1.6, R.kompass(c.p, c.b), weit(c.p, [q.gruppe.x, q.gruppe.y]), W);
+      assert.ok(v < 0.4, `${name}/${q.art}: ${(v * 100).toFixed(0)} % of the picture is something near`);
+    }
   // the day goes on, never back
   L.reduce((a, q) => (assert.ok(q.min > a, `${name}: ${q.art} at ${q.min}`), q.min), -1);
   for (const q of L) {
@@ -175,19 +192,22 @@ function pruefe(name, W) {
   }
   return L;
 }
-test('every finished garden has its day: gate, bloom, noon, from above, low sun, lights, night', () => {
-  const N = [];
-  for (const S of G.D.GAERTEN) {
+const N = {};
+for (const S of G.D.GAERTEN)
+  test(`${S.id} has its day: gate, bloom, noon, from above, low sun, lights, night`, () => {
     const g = G.erzeuge({ site: SITE, db: DB, gestalt: S.id, seed: S.beste[0], zeit: 1e9 }),
       L = pruefe(S.id, welt(g.items, g.pflanzen));
-    N.push(L.length);
+    N[S.id] = L.length;
     // two different places by day, or the same one from another side
     const P = L.filter(q => q.gruppe).map(q => q.kam(0).p);
     for (let i = 1; i < P.length; i++) assert.ok(weit(P[i - 1], P[i]) > 1.5, `${S.id}: twice the same picture`);
     // plain names under the pictures
     for (const q of L) assert.ok(q.art === 'nacht' || (q.name && !/[_#]|undefined/.test(q.name)), S.id + ': ' + q.name);
-  }
-  assert.ok(N.filter(n => n >= 7).length >= 8, 'most have all seven pictures: ' + N);
+  });
+test('most gardens have all seven pictures', t => {
+  // (one garden alone, by --test-name-pattern: nothing to compare)
+  if (Object.keys(N).length < G.D.GAERTEN.length) return t.skip('not all gardens were looked at');
+  assert.ok(Object.values(N).filter(n => n >= 7).length >= 8, JSON.stringify(N));
 });
 test('without a draft the garden of today shows itself', () => {
   const L = pruefe('heute', welt([], []));
@@ -252,4 +272,26 @@ test('the light one plans by: the sun half high, beside the one who looks – ne
   assert.equal(R.schoenste(L, 274), 970, 'from the west: the afternoon');
   assert.ok([540, 600].includes(R.schoenste(L, 90)), 'from the east: the morning');
   assert.equal(R.schoenste([], 274), null);
+});
+test('how much of the picture something near fills', () => {
+  const leer = { koerper: [], kronen: [], staemme: [] },
+    v = W => R.voll([0, 0], 1.6, 0, 6, Object.assign({}, leer, W));
+  assert.equal(v({}), 0);
+  // a trunk 1.2 m away, just beside the line of sight: about a third; the same one behind what one looks at, or behind one's back: nothing
+  const nah = v({ staemme: [[0.6, 1.04, 0.35]] });
+  assert.ok(nah > 0.25 && nah < 0.5, String(nah));
+  assert.equal(v({ staemme: [[0.6, 7, 0.35]] }), 0);
+  assert.equal(v({ staemme: [[0.6, -1.04, 0.35]] }), 0);
+  // a bush counts, a crown high over one's head does not
+  assert.ok(v({ kronen: [{ x: 1.6, y: 2.2, z: 1.4, rh: 1.3, rv: 1.4 }] }) > 0.3);
+  assert.equal(v({ kronen: [{ x: 1.6, y: 2.2, z: 7, rh: 1.3, rv: 2 }] }), 0);
+  // the wall one stands against
+  const wand = [
+    [0.8, -1],
+    [0.8, 5],
+    [4, 5],
+    [4, -1],
+  ];
+  assert.ok(v({ koerper: [{ poly: wand, z0: 0, z1: 2.4 }] }) > 0.2);
+  assert.equal(v({ koerper: [{ poly: wand, z0: 0, z1: 0.6 }] }), 0);
 });

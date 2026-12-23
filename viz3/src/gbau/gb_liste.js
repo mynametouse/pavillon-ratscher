@@ -35,6 +35,7 @@ export const GBLISTE = (() => {
     sauna_m2: 38, // lining, insulation, vapour barrier
     kies_m2: 6,
     stein_m2: 55,
+    sitz: 190, // v25-praxis: a table and two benches the plan builds itself: 0.14 m³ of planed larch (assumed; it was 380, the price of a finished set)
     kleinteile: 0.08, // screws, brackets, hinges, paint: share of the material (v25-praxis: of what has no line in GBKAUF.ANTEIL)
   };
   const KATS = [
@@ -136,6 +137,7 @@ export const GBLISTE = (() => {
           : b.startsWith('Hitzeschutz')
             ? [160, false]
             : [r.m2 * PREIS.sauna_m2, false];
+    if (r.kat === 'Ausstattung' && b === 'Tisch und zwei Bänke') return [PREIS.sitz, true]; // v25-praxis: the plan builds them, so their timber has its price
     if (r.kat === 'Spiel') return [GBSPASS.preis(r), false]; // natur-spass
     // echt-bauen baukasten: what a free building is made of beside its timber (gbau/gb_frei.js) – rough prices of 2026, assumed
     if (r.kat === 'Material') {
@@ -199,7 +201,7 @@ export const GBLISTE = (() => {
         ['Außenofen', 900, false],
         ['Treppe', 350, false],
         ['Einfassung', 12, false],
-        ['Tisch', 380, true],
+        ['Tisch', PREIS.sitz, true],
         ['Solardusche', 60, false],
         ['Rasensaat', 0.6, false],
         ['Blumenwiesen-Saatgut', 1, false],
@@ -222,6 +224,7 @@ export const GBLISTE = (() => {
         ['Klinker', 0.9, false],
         ['Grillrost', 90, false],
         ['Streifenfundament', 160, false],
+        ['Fundament aus Schotter und Beton', 130, false], // v25-praxis: the pit with gravel, cement, mesh
         ['Insektenhotel', 25, false],
         ...TIERE2.PREISE, // natur-tierchen
         ['Teichfolie', 11, false],

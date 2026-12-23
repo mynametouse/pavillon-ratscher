@@ -416,11 +416,11 @@ test('a planned pond: frogs on a June evening; they fall silent when somebody co
   assert.match(KLANG.zeile(), /Frösche/);
   [P.x, P.y, P.speed] = [15, 25, 1.2];
   laufe(1.5);
-  const n = () => KLANG.S.log.filter(e => e.art === 'teichfrosch').length;
-  assert.ok(
-    KLANG.S.stimmen.filter(s => s.art === 'teichfrosch').every(s => s.v === 0),
-    'silent'
-  );
+  const n = () => KLANG.S.log.filter(e => e.art === 'teichfrosch').length,
+    still = () => KLANG.S.stimmen.filter(s => s.art === 'teichfrosch').every(s => s.v === 0);
+  // (a call worked out just before one came may begin in this very step; the next look round takes it back – it was red once in five rounds)
+  for (let i = 0; i < 4 && !still(); i++) laufe(0.3);
+  assert.ok(still(), 'silent');
   const vor = n();
   laufe(10);
   assert.equal(n(), vor, 'nobody calls');

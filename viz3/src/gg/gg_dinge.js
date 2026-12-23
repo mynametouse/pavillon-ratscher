@@ -27,6 +27,20 @@ export const GGDINGE = (() => {
   const PROTO = new Map(); // id → { g: Group | null, wait: [cb] | null, tris, tex }
   // ---- a model or a built group into the thing's frame: turned, scaled, leaning, the base centre (or the top, for a hanging thing) at
   // the origin; its meshes directly in the group ----
+  // v25-fluss: a model's geometry as plain numbers of its own (the files pack them: small whole numbers, one behind the other)
+  function einfach(g) {
+    const klar = a => !a.isInterleavedBufferAttribute && a.array instanceof Float32Array && !a.normalized;
+    if (Object.values(g.attributes).every(klar)) return g;
+    const n = g.clone();
+    for (const [name, a] of Object.entries(g.attributes)) {
+      if (klar(a)) continue;
+      const f = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++)
+        for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k);
+      n.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+    }
+    return n;
+  }
   function stelle(d, inner) {
     const dreh = new THREE.Group(),
       lehn = new THREE.Group(),
@@ -65,6 +79,8 @@ export const GGDINGE = (() => {
       m.receiveShadow = true;
       m.userData.noMerge = true;
       m.userData.ding = d.id;
+      // v25-fluss: as plain numbers – then the things standing in the garden can be drawn together (gbau/gb_buendel.js)
+      if (d.modell && !Array.isArray(m.material)) m.geometry = einfach(m.geometry);
       const ge = m.geometry;
       tris += (ge.index ? ge.index.count : ge.attributes.position.count) / 3;
       for (const mt of Array.isArray(m.material) ? m.material : [m.material]) {
@@ -734,6 +750,13 @@ export const GGDINGE = (() => {
       ? { tris: P.tris, tex: P.tex, meshes: P.meshes, leuchtet: P.leuchtet, mass: P.g.userData.mass.slice() }
       : null;
   };
+  // v25-fluss: a thing made (or its model fetched) before the first one is set up – a finished garden set up fourteen kinds in one go, a quarter of a second
+  // (gbau/gb_3d.js vorbau). → whether there was anything to do
+  function vorrat(id) {
+    if (PROTO.has(id) || !D.byId.get(id)) return false;
+    bau(id, g => g && weg(g));
+    return true;
+  }
   return {
     liste: D.DINGE,
     kat: D.KAT,
@@ -741,6 +764,7 @@ export const GGDINGE = (() => {
     nach: D.nach,
     zeile: D.zeile,
     bau,
+    vorrat, // v25-fluss
     licht,
     weg,
     platz,

@@ -944,11 +944,11 @@ void flPlant( out vec3 P ) {
       mesh.name = 'bewuchs-blumen-' + R.tag;
       // the tiles of the ring (nearest first) as far as flowers stand
       // (v25-blick: from higher up a flower is finer than a pixel and its leaves a black speck – over the garden seen from 50 m the neighbour's meadow was
-      // peppered with them. Their ring draws in towards the camera's foot from 14 m up and is gone at 26 m)
+      // peppered with them. Their ring draws in towards the camera's foot from 9 m up and is gone at 18 m)
       const fr = mat.userData.ringU.uBwFr.value,
         [a0, a1] = [fr.x, fr.y];
       mesh.onBeforeRender = () => {
-        const k = 1 - THREE.MathUtils.smoothstep(R.hoch || 0, 14, 26);
+        const k = 1 - THREE.MathUtils.smoothstep(R.hoch || 0, 9, 18);
         fr.x = a0 * k;
         fr.y = Math.max(0.01, a1 * k);
         g.instanceCount = k < 0.02 ? 0 : R.within ? R.within(rF * k + R.size * 0.75) : R.P.g.instanceCount;

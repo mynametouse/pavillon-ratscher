@@ -194,14 +194,22 @@ export const GGPFSEITEN = (() => {
     // from high above one sees neither grass nor leaves: „Im Garten ansehen“ goes near once, to the bed that suffers first, else to where the mower would go
     function hin() {
       const F = window.GG;
-      if (!F || !F.on || !F.ansicht || F.ansichtNow() === 'fuss' || (P.mode === 'orbit' && P.r < 20)) return;
+      if (!F || !F.on || !F.ansicht || F.ansichtNow() === 'fuss') return;
       const V = probe(),
         B = V.ohne.beete
           .filter(b => typeof b.id === 'number' && Number.isFinite(b.x))
           .sort((a, b) => (a.haengt || 99) - (b.haengt || 99))[0],
         g = (U.E.heute && U.E.heute.glasOrt) || null,
         o = B || g;
-      if (o) F.ansicht('vogel', { fokus: { x: o.x, y: o.y, gr: B ? 3.4 : 5, h: 0.8, klein: true } });
+      // (one looks at it already)
+      if (!o || (P.mode === 'orbit' && P.r < 20 && Math.hypot(P.tgt[0] - o.x, P.tgt[1] - o.y) < 6)) return;
+      // (the bed and the grass round it)
+      const Q = [[o.x, o.y]];
+      for (let a = 0; a < 6; a++)
+        for (const r of [1.2, 3])
+          Q.push([o.x + r * Math.cos((a * Math.PI) / 3), o.y + r * Math.sin((a * Math.PI) / 3)]);
+      const f = H.blickAuf(Q, 8, B ? B.id : 0);
+      if (f) F.ansicht('vogel', { fokus: f });
     }
     function halt() {
       clearTimeout(u.spielt);
@@ -280,8 +288,7 @@ export const GGPFSEITEN = (() => {
       Z.id = id;
       CLOCK.t += min;
       safe(() => CLOCK.ui());
-      if (F && F.on && F.ansichtNow && F.ansichtNow() !== 'fuss')
-        safe(() => F.ansicht('vogel', { fokus: { art: 'bau', id } }));
+      if (F && F.on && F.ansichtNow && F.ansichtNow() !== 'fuss') safe(() => H.zeig([id]));
       H.neu();
       return true;
     }
@@ -347,6 +354,29 @@ export const GGPFSEITEN = (() => {
       }
       return `<div class="gg-pf-st" aria-hidden="true">${h}</div>`;
     }
+    // a drip line by the bed it lies in
+    const IM = {
+      hochbeet: 'im Hochbeet',
+      gemuese: 'im Gemüsebeet',
+      'beet-frei': 'im Beet',
+      fruehbeet: 'im Frühbeet',
+      gewaechshaus: 'im Gewächshaus',
+      orangerie: 'in der Orangerie',
+    };
+    function name(E) {
+      if (!/ im Beet$/.test(E.name)) return E.name;
+      const it = U.E.items.find(q => q.id === E.id),
+        g = U.E.heute && U.E.heute.glasOrt,
+        nah = q => it && Math.hypot(q.x - it.x, q.y - it.y) < 1.5,
+        b = it && U.E.items.find(q => q !== it && IM[q.typ] && nah(q));
+      return E.name.replace('im Beet', b ? IM[b.typ] : g && nah(g) ? 'im Gewächshaus' : 'im Beet');
+    }
+    // the lawn a mower really reaches from where it stands, once it has been round it (pflege/rob_leben.js)
+    function rasen(E) {
+      const R = E.key === 'maehroboter' && window.ROBLEBEN && window.ROBLEBEN.gebiet,
+        g = R ? safe(() => R(E.id), null) : null;
+      return g && g.m2 >= 20 ? ` Von hier erreicht er rund ${PFAUF.zahl(Math.round(g.m2 / 10) * 10)} m² Rasen.` : '';
+    }
     function automatik() {
       const L = U.E.geraete || [];
       if (!L.length) {
@@ -403,7 +433,7 @@ export const GGPFSEITEN = (() => {
         const [lv, wort, satz, fix] = st.get(E.id) || ['ok', 'läuft', ''],
           J = nun.geraet[E.id];
         h +=
-          `<li${E.id ? ` data-ding="${E.id}" role="button" tabindex="0"` : ''}><p><b>${esc(E.name)}</b><span class="gg-chip sm ${lv}">${wort}</span></p>${streifen(E, S)}<p class="s">${esc(satz || E.satz)}</p>` +
+          `<li${E.id ? ` data-ding="${E.id}" role="button" tabindex="0"` : ''}><p><b>${esc(name(E))}</b><span class="gg-chip sm ${lv}">${wort}</span></p>${streifen(E, S)}<p class="s">${esc(satz || E.satz + rasen(E))}</p>` +
           (J && m === jetzt && !satz
             ? `<p class="j">Jetzt: ${esc(J.warum)}${J.naechst && !/^beginnt/.test(J.warum) ? `, ${esc(J.naechst)}` : ''}</p>`
             : '') +
@@ -460,7 +490,7 @@ export const GGPFSEITEN = (() => {
       zeigTag(v);
       if (lief) H.neu();
     }
-    return { urlaub, automatik, probe, zeigTag, spiele, aus, klick, tag, laeuft, schaubar, schau, schauKnopf };
+    return { urlaub, automatik, probe, zeigTag, hin, spiele, aus, klick, tag, laeuft, schaubar, schau, schauKnopf };
   }
   return { neu };
 })();

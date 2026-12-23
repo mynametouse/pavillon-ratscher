@@ -5,7 +5,7 @@
 //   typ      the catalogue's type, or a list of them; wenn(o): only with these options of the thing (o with its defaults)
 //   name     as people call it
 //   tut      what it does: 'rasen' | 'giessen' | 'jaeten' | 'ernten' | 'laub' | 'lueften' | 'tiere' – the first one gives the hours in the week's plan
-//   spart(c) → { <work>: hours a year } less than without it, by the works of pf_aufwand.js (rasen, kanten, giessen, beet, gemuese, ernten, laub, lueften,
+//   spart(c) → { <work>: hours a year } less than without it, by the works of pf_werte.js ARBEIT (rasen, kanten, giessen, stauden, gemuese, ernten, laub, lueften,
 //            tiere …); a minus is work that comes with it.   c = { h: { rasen: 24 … } hours a year as the garden stands, m2: { rasen, beet, gemuese, laub … },
 //            n: { obst … }, hat('giessuhr'): is there such a device too, o: the device's options, fl: the m² it looks after when the plan knows them, zahl: how many of them there are }
 //   wh       watt hours on a day it works, a number or o => number         liter   litres on such a day, the same way
@@ -112,6 +112,8 @@ export const PFGERAET = (() => {
       typ: 'gewaechshaus',
       wenn: o => o.klima === 'wachs',
       name: 'Glashaus, das selbst lüftet',
+      o: { klima: 'wachs' }, // (what „Einbauen“ sets)
+      ort: 'glashaus',
       tut: ['lueften'],
       spart: c => ({ lueften: ((c.h && c.h.lueften) || 0) * 0.95 }),
       wh: 60, // (the fan; the sashes need none)
@@ -136,6 +138,81 @@ export const PFGERAET = (() => {
       stand: 'selbst bauen',
       quelle: 'angenommen',
       zeit: { mon: [7, 10], von: 7, bis: 19, regen: false, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'sammelt, was fällt' },
+    },
+    // v25-roboter (pflege/rob_arm.js): what one cannot buy for a garden yet
+    erntearm: {
+      typ: 'pf-erntearm',
+      name: 'Erntearm',
+      tut: ['ernten'],
+      spart: c => ({ ernten: Math.min(4, ((c.h && c.h.ernten) || 0) * 0.1) }),
+      wh: 160,
+      liter: 0,
+      preis: [2500, 5000],
+      braucht: ['strom'],
+      grenze:
+        'Er sieht nur, was nicht hinter Blättern hängt, und kann bis jetzt nur Tomaten. Kaufen kann man ihn für den Garten noch nicht.',
+      stand: 'versuch',
+      quelle: 'angenommen',
+      zeit: {
+        mon: [7, 10],
+        von: 9,
+        bis: 18,
+        regen: true,
+        nass: false,
+        tage: [0, 1, 2, 3, 4, 5, 6],
+        wort: 'erntet Tomaten',
+      },
+      anbieten: false,
+    },
+    // v25-roboter (pflege/rob_huehner.js): four hens – they bring work with them, but little: feeder and drinker last a week, the hatch goes with the sun
+    huehner: {
+      typ: 'pf-huehner',
+      name: 'Hühnerstall mit Sonnenklappe',
+      tut: ['tiere'],
+      spart: c => ({ tiere: -26, stauden: Math.min(3, ((c.h && c.h.stauden) || 0) * 0.06) }),
+      wh: 0, // (its own small module)
+      liter: 1,
+      preis: [650, 1400],
+      braucht: [],
+      satz: 'Vier Hühner fressen Schnecken und Küchenreste. Eine halbe Stunde Arbeit in der Woche kommt dazu, Eier auch.',
+      grenze:
+        'Länger als eine Woche geht es nicht ohne Nachbarn, der nach ihnen sieht. Und im Gemüsebeet scharren sie alles um.',
+      stand: 'selbst bauen',
+      quelle: 'angenommen',
+      ort: 'ecke',
+      anbieten: false, // (who wants less work is not offered animals)
+    },
+    // v25-roboter (pflege/rob_karre.js): it carries what one would push
+    karre: {
+      typ: 'pf-karre',
+      name: 'Schubkarre, die mitkommt',
+      tut: ['tragen'],
+      spart: c => ({ laub: ((c.h && c.h.laub) || 0) * 0.15, stauden: Math.min(2, ((c.h && c.h.stauden) || 0) * 0.05) }),
+      wh: 40,
+      liter: 0,
+      preis: [850, 1900],
+      braucht: [], // (its battery is charged at the house)
+      grenze: 'Auf nassem Hang rutscht sie, und durch die Gartentür muss man sie lenken.',
+      stand: 'versuch',
+      quelle: 'angenommen',
+      zeit: { immer: false, mon: [1, 12], von: 0, bis: 24, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'steht bereit' },
+      anbieten: false,
+    },
+    // v25-roboter (pflege/rob_trommel.js): nobody forks a heap over
+    trommelkompost: {
+      typ: 'pf-trommel',
+      name: 'Trommelkomposter',
+      tut: ['kompost'],
+      spart: c => ({ gemuese: Math.min(3, ((c.h && c.h.gemuese) || 0) * 0.06) }),
+      wh: 0,
+      liter: 0,
+      preis: [90, 220],
+      braucht: [],
+      grenze: 'Er fasst wenig. Für Laub und Schnittgut eines ganzen Gartens braucht es den Haufen weiterhin.',
+      stand: 'kaufbar',
+      quelle: 'angenommen',
+      zeit: { immer: false, mon: [1, 12], von: 0, bis: 24, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'arbeitet von selbst' },
+      anbieten: false,
     },
     // v25-roboter (pflege/rob_wasser.js): the clock that opens one circle after the other
     ventilkasten: {

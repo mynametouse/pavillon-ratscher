@@ -1310,7 +1310,7 @@ export const HTEE = (() => {
           achten: 'Beide Diagonalen im Raum sind gleich lang.',
           fehler: 'Die Holznägel zu früh setzen. Danach lässt sich nichts mehr ausrichten.',
           werkzeug: ['Lot', 'Holzhammer', WW, 'Latten'],
-          material: ['Stützen 12 × 12 cm', 'Stützen 10 × 10 cm', 'Holznägel'],
+          material: ['Stützen 12 × 12 cm', 'Stützen 10 × 10 cm', 'Holznägel, zwei je Zapfen'],
           min: 420,
           leute: 3,
           aus: [['Stütze', 'Stütze']],
@@ -1374,7 +1374,7 @@ export const HTEE = (() => {
           fehler: 'Verzinkte Nägel nehmen. Lärche wird davon schwarz; Edelstahl ist richtig.',
           sicher: 'Nasse Schindeln sind glatt: Dachleiter einhängen und sichern.',
           werkzeug: ['Schindelhammer', 'Dachleiter', 'Schnur'],
-          material: ['Lärchenschindeln', 'Edelstahlnägel', 'Gratbretter'],
+          material: ['Lärchenschindeln', 'Edelstahlnägel, zwei je Schindel', 'Gratbretter'],
           min: 1440,
           art: 'legen',
           aus: [

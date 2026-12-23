@@ -18,14 +18,16 @@ was es kostet.
 - **Anreisen:** mit dem Auto, dem Rad oder zu Fuß den Weg am Bach entlang; sie parken hintereinander am Rand (3,05 m bleiben frei), steigen aus, holen
   Salat, Kuchen, Getränkekiste, Zelt heraus und gehen über die Brücke. Steht man selbst im Garten, kommen sie zur Begrüßung zu einem.
 - **Essen:** Mitgebrachtes landet auf dem Tisch, Geschirr geht in die Küche. Der Grill braucht seine Zeit: anzünden, Flammen, nach einer Viertelstunde
-  Glut, wenden, die Fertigen rufen die Hungrigen.
+  Glut, wenden, die Fertigen rufen die Hungrigen. Wer noch nichts hatte, wird ans Buffet geholt, und das nächste Spiel wartet, bis alle gegessen haben.
 - **Kochen:** Beim Sommerfest über Nacht hängt ein Kessel am Dreibein. Erst schneiden zwei oder drei am Tisch Gemüse, dann rühren sie zwei Stunden
-  abwechselnd, dann gibt es für jeden eine Schüssel Gulasch.
+  abwechselnd, dann gibt es für jeden eine Schüssel Gulasch. Der Kessel bleibt warm, bis alle schlafen gehen.
 - **Müssen:** jeder ein paar Mal am Abend. Gibt es eine Toilette, stehen sie Schlange; sonst Haus oder Busch.
 - **Miteinander:** im Kreis stehen, sitzen, am Feuer wärmen, Kinder laufen, schaukeln, spielen im Sand.
 - **Programm nach Anlass:** Anstoßen, Ständchen mit Kerzen, Rede, Gruppenfoto, Tanz, Polonaise durch den Garten, Wikingerschach, Topfschlagen, Schatzsuche,
   Gitarre und Stockbrot am Feuer, ein kleiner Stummfilm auf der Leinwand („Der Hase und der Mond“, selbst gezeichnet), Zelte aufbauen, schlafen, Frühstück,
   Zelte einpacken, Rundgang. Fehlt der Platz dafür, steht das in der Auswertung.
+- **Mienen:** Aus der Nähe lächeln sie, blinzeln, bewegen beim Reden und Singen den Mund, lachen, kauen, staunen, dösen mit geschlossenen Augen, gähnen
+  spät am Feuer. Wer auf die Toilette muss, sieht auch so aus. Auf dem Gruppenfoto rücken alle zusammen („Noch enger!“), und einer hat immer die Augen zu.
 - **Schauer:** alle laufen unters nächste Dach, einer bleibt am Grill; bei tiefer Sonne steht danach ein Regenbogen.
 - **Abreisen:** verabschieden, Autos mit Licht, zuletzt die Räder. Wer über Nacht bleibt, schläft im Zelt, im Haus oder im Auto.
 
@@ -52,11 +54,13 @@ Wetter gehören zum Fest (Sommerfest im Juni, Glühwein im Dezember) und sind na
 | `gbau/gb_gaeste_anreise.js` | Autos und Räder auf dem Weg, parken, ein- und aussteigen – rein (`GBGAANREISE`) |
 | `gbau/gb_gaeste_programm.js` | die Programmpunkte – rein (`GBGAPROG`) |
 | `gbau/gb_gaeste_worte.js` | was sie sagen – rein (`GBGAWORTE`) |
+| `gbau/gb_gaeste_miene.js` | was ein Gesicht gerade tut: lächeln, reden, singen, lachen, kauen, dösen, blinzeln, gähnen – rein (`GBGAMIENE`) |
 | `gbau/gb_gaeste_rein.js` | die Gäste selbst: gehen, ausweichen, anstehen, essen, müssen, schlafen – rein (`GBGAESTE`) |
 | `gbau/gb_gaeste_regeln.js` | Befunde und Abhilfen – rein (`GBGAREGELN`) |
 | `gg/gg_gaeste_welt.js` | liest den Garten und den Weg davor (`GGGAWELT`) |
 | `gg/gg_gaeste_dinge.js` | was sie tragen, halten, spielen, worin sie schlafen; der Stummfilm (`GGGADING`) |
 | `gg/gg_gaeste_fig.js` | Figuren: jede Datei einmal, geteilte Bewegungen, Haltungen, Kinder mit eigenen Farben (`GGGAFIG`) |
+| `gg/gg_gaeste_gesicht.js` | die Gesichtsknochen der Figuren (Lider, Brauen, Wangen, Lippen, Kiefer, Augen) in Millimetern (`GGGAGESICHT`) |
 | `gg/gg_gaeste_ton.js` | Stimmen, Geräusche, Melodien, Radio (`GGGATON`) |
 | `gg/gg_gaeste_stimmung.js` | Tisch, Grill, Feuer, Lichterkette, Rauch (`GGGASTIM`) |
 | `gg/gg_gaeste_szene.js` | Autos, Räder, Zelte, Spiele, Leinwand, Konfetti (`GGGASZENE`) |
@@ -75,9 +79,9 @@ Preise im Einkaufszettel sind Schätzungen.
 
 ## Kosten
 
-Zwölf Gäste, gemessen auf dem Testrechner ohne Grafikkarte: im Mittel 1,5 bis 1,8 ms Rechenzeit je Bild, höchstens 5,1 ms (Grenze im Auftrag: 6 ms). Drei
+Zwölf Gäste, gemessen auf dem Testrechner ohne Grafikkarte: im Mittel 1,1 bis 1,8 ms Rechenzeit je Bild, höchstens 6,3 ms (Grenze im Auftrag: 6 ms). Drei
 Zeichenaufrufe je Person, drei zusätzliche Zeichenprogramme. Raster des Gartens beim Einladen: 125 bis 170 ms einmalig. Stimmen und Melodien werden in
-Schritten von höchstens 3 ms je Bild vorausgerechnet. Nicht gemessen: ein Laptop mit eingebauter Grafik. Ohne Fest: nichts (kein Laden, keine Figur, kein
+Schritten von höchstens 3 ms je Bild vorausgerechnet. Zwölf Gesichter: 0,06 ms je Bild, nur bis 14 m Entfernung. Nicht gemessen: ein Laptop mit eingebauter Grafik. Ohne Fest: nichts (kein Laden, keine Figur, kein
 Takt).
 
 ## Geänderte Stellen in fremden Dateien (markiert `natur-gaeste`)
@@ -89,22 +93,25 @@ Takt).
 
 ## Für den Lead
 
-- **Zusammenführen:** `feat/natur-gaeste` enthält `feat/natur-zusammen` (c6f827da, mit V23b live f5519238). Ein Merge von hier dorthin bringt nur die Gäste.
-  Zwei Konflikte habe ich dabei gelöst: `viz3/shell/parts.txt` (Fassung von `natur-zusammen`), `viz3/test/natur_gaeste.py` (Fassung von hier, sie zählt
-  Zeichenprogramme mit `lib.progs_liste`).
-- In V23c steckt bisher nur der erste Stand (vier Feste, ohne Anreise, Programm und Nacht).
+- **Zusammenführen:** `feat/natur-gaeste` enthält V24, wie es live ist (ce1f3256). Ein Merge von hier dorthin bringt nur die Gäste, ohne
+  Konflikt (auch nicht mit `src` und `kern/stil-umbau`, 23.12., 8:50). Der Lauf auf GitHub gehört zum letzten Commit dieses Zweigs; davor grün: ac08774b9
+  (Lauf 51269316913). Auf dem eigenen Rechner grün: `tools/check.sh`, `natur_gaeste` 31/31, `garten_innen_nutzen` 13/13, `garten_klar` 48/48.
+- In V23c und V24 steckt bisher nur der erste Stand (vier Feste, ohne Anreise, Programm und Nacht).
+- Das Fenster passt bei 1280 × 631 (Falkos Laptop) ohne Scrollen, der allgemeine Hinweis oben (`.toast`) rückt daneben.
+- **Auch für das Dorf brauchbar:** `GGGAGESICHT.neu(model)` geht mit allen Figuren `vk_*`, `dorf_*`, `hubert_rb`, `ronald_rb`, `player_*` (gleiche
+  Gesichtsknochen). Hubert, Ronald und die Leute im Dorf könnten damit beim Reden den Mund bewegen und blinzeln; bisher tun das nur die Gäste.
 - Von anderen Themen benutzt, immer mit Rückfall, wenn es fehlt: `GGSCHEIN.frei` (aussen), `GGFEUER` (Feuerstelle aus dem Plan), `GGMUSIK` (verweilen:
   nie zwei Musiken zugleich), `VKMOD` (Autos des Verkehrs), `WETTER`, `LIFE`/`NPC` (Hubert und Ronald).
 
 ## Noch offen
 
 - Die Geräusche sind nur auf Rechenfehler geprüft; gehört hat sie noch niemand.
-- Zwei Leute kommen sich selten zu nah: in 2 von 504 durchgerechneten Festen einmal unter 25 cm (Polonaise, Topfschlagen).
 - Auf- und Absteigen vom Rad sieht man nicht; die Kurbel dreht sich nicht mit.
 - Kein Handy: Das Fest braucht den Gartenplaner ab 900 × 500 Bildpunkten.
 - Außerhalb des Fests steht in dem Hinweis zur ersten Dämmerung weiter „Im Pavillon gehen die Lampen an“ (`time/daynight.js`, nicht aus diesem Thema).
 
 ## Tests
 
-`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (26), `viz3/test/natur_gaeste.py` (Browser). Themenliste
-`viz3/extra/natur-gaeste/tests.txt`.
+`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (29), `viz3/test/natur_gaeste.py` (Browser, 31). Themenliste
+`viz3/extra/natur-gaeste/tests.txt`. Dazu einmalig durchgerechnet: 504 Feste (alle Anlässe, 2 bis 12 Gäste, je 14 Startwerte) und 392 mit anderen
+Bildraten (5, 20 und 60 Bilder je Sekunde): alle kommen zu Ende, niemand kommt einem anderen näher als 30 cm.

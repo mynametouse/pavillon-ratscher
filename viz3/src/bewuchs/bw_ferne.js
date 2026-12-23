@@ -406,8 +406,18 @@ ${BWHALM.cropGlsl('bwFHc')}
 ${BWHALM.fieldGlsl('bwFHc')}
 // soft blotches of ~1 / f metres, 0 … 1 (four sines – no texture, no hash)
 float bwFB( vec2 p ) { return 0.5 + 0.5 * sin( p.x + 1.7 * sin( p.y * 0.73 + 1.1 ) ) * sin( p.y * 1.13 + 1.3 * sin( p.x * 0.61 + 2.3 ) ); }
+// v25-blick: tramlines in the two fields next to the garden (on the photo they are freshly sown and bare) – the tractor's wheels, a pair every 18 m along
+// the field's long side, as the drill went on the photo. Nothing says so plainly from above that a green plane is a field. fw: the pixel on the ground (m)
+float bwSpur( vec2 p, float fw ) {
+  float a = dot( p, vec2( 0.7785, 0.6276 ) ), b = dot( p, vec2( 0.97, - 0.242 ) ), s = 0.0, k = 1.0;
+  if ( a > 26.0 && a < 135.0 && abs( dot( p, vec2( 0.6276, - 0.7785 ) ) ) < 170.0 ) s = a - 38.0;
+  else if ( b < - 72.0 && b > - 200.0 && abs( p.y - 55.0 ) < 80.0 ) s = b + 86.0;
+  else k = 0.0;
+  s = abs( abs( s - 18.0 * floor( s / 18.0 + 0.5 ) ) - 0.9 );
+  return k * clamp( ( 0.2 - s ) / fw + 0.5, 0.0, 1.0 ) * min( 1.0, 0.4 / fw );
+}
 // a field's crop as one surface in its colour of today (cls: its class; c: the photo's colour there) – the full tint, weighted by the caller
-vec3 bwCropT( int cls, vec2 p, vec3 c, float dist, float sinEl ) {
+vec3 bwCropT( int cls, vec2 p, vec3 c, float dist, float sinEl, float fw ) {
   vec3 r = c; // (v25-fluss: one way out, X4000)
   int row = bwCrop( cls, p ) - ${BWPHAENO.CROP0};
   if ( row >= 0 && row < ${NC} ) {
@@ -424,6 +434,8 @@ vec3 bwCropT( int cls, vec2 p, vec3 c, float dist, float sinEl ) {
     // v25-blick: a green stand seen from outside is stalks, ears and shade, not leaf upon leaf in full sun – duller, a breath of yellow (it glowed like felt)
     float gn = smoothstep( 0.0, 0.05, can.g - 1.15 * can.r );
     can = mix( can, mix( vec3( dot( can, vec3( 0.3, 0.59, 0.11 ) ) ), can, 0.76 ) * vec3( 1.1, 0.93, 0.92 ), gn );
+    // (v25-blick: from the side the stand closes over its tramlines; none in maize, potatoes and clover)
+    if ( row < 5 ) can = mix( can, mix( soil, can, 0.5 ) * 0.55, 0.8 * cover * smoothstep( 0.08, 0.3, sinEl ) * bwSpur( p, max( fw, 0.02 ) ) );
     // the stand as one surface, closed the flatter the view (the plants stand before the soil behind them); looking down into it
     // the soil between the plants, in their shade
     // (only from where the plants are too small to see one by one: close by they stand there themselves, on their soil)
@@ -484,7 +496,7 @@ vec3 bwFar( vec2 p, vec3 c, float dist ) {
       fl *= mix( uBwFarW.x, 1.0, ct.g );
       c = mix( c, fl, wW * 0.92 );
     } else if ( wC > 0.001 && ( cls == 9 || ( cls >= 19 && cls <= 22 ) ) ) {
-      t1 = bwCropT( cls, p, c, dist, sinEl );
+      t1 = bwCropT( cls, p, c, dist, sinEl, fw );
       a1 = wC;
     }
   }
@@ -498,7 +510,7 @@ ${
     if ( uf.x > 0.0 && uf.y > 0.0 && uf.x < 1.0 && uf.y < 1.0 ) {
       int cf = int( texelFetch( tBwFar, ivec2( uf * ${N}.0 ) + ivec2( 0, ${2 * N} ), 0 ).r * 255.0 + 0.5 );
       if ( cf == 9 || ( cf >= 19 && cf <= 22 ) ) {
-        t2 = bwCropT( cf, p, c, dist, sinEl );
+        t2 = bwCropT( cf, p, c, dist, sinEl, fw );
         a2 = wF;
       }
     }

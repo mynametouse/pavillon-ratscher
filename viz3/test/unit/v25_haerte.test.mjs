@@ -75,8 +75,8 @@ test('every type at the ends of its sizes and with any choices comes back from t
   }
 });
 
-test('plans of V21, V22 and V23 open: every thing, every option as it was, and it can be built', () => {
-  assert.deepEqual(Object.keys(ALT), ['V21q', 'V22h', 'V23a', 'V23b']);
+test('plans of V21, V22, V23 and V24 open: every thing, every option as it was, and it can be built', () => {
+  assert.deepEqual(Object.keys(ALT), ['V21q', 'V22h', 'V23a', 'V23b', 'V24']);
   for (const [v, e] of Object.entries(ALT)) {
     const P = e.plan;
     for (const L of [P.items, ...Object.values(P.entw.rest).map(r => r.items)])
@@ -87,7 +87,7 @@ test('plans of V21, V22 and V23 open: every thing, every option as it was, and i
         for (const k of Object.keys(it.o)) assert.deepEqual(full[k], it.o[k], `${wo}: ${k} is another one now`);
       }
     // (one built of every type with its choices, the oldest and the newest: that is enough to notice a door that no longer exists)
-    if (v === 'V21q' || v === 'V23b')
+    if (v === 'V21q' || v === 'V24')
       for (const it of P.items.filter((q, i) => i % 2)) {
         const B = GBBAU.build(it.typ, it.o);
         assert.ok(B.parts.length || B.foot, `${v} ${it.typ}`);
@@ -126,4 +126,17 @@ test('what the test found by chance stays mended', () => {
   for (const w of [2, 2.5])
     for (const p of GBBAU.build('schaeferwagen', { w, ueb: 0.6 }).parts)
       assert.ok(!(p.P || []).flat().some(v => typeof v === 'number' && !Number.isFinite(v)), 'the wagon, ' + w + ' m');
+});
+
+test('every machine of the catalogue has its line of numbers, whatever is chosen (the properties ask for it)', () => {
+  let n = 0;
+  for (const T of GBKAT.TYPEN) {
+    if (!T.masch) continue;
+    n++;
+    for (const o of [{}, ...(T.wahl || []).flatMap(e => e.opt.map(q => ({ [e.k]: q.id })))]) {
+      const z = T.masch.zeile(GBKAT.opts(T.id, o));
+      assert.ok(z.text.length > 8 && z.quelle && !/NaN|undefined|null|Infinity/.test(z.text + z.quelle), T.id + ' ' + JSON.stringify([o, z]));
+    }
+  }
+  assert.ok(n >= 25, n + ' machines');
 });

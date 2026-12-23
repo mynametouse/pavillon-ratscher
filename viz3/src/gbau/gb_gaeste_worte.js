@@ -193,6 +193,7 @@ export const GBGAWORTE = (() => {
     if (anlass === 'foto')
       return ['Alle mal herschauen!', 'Noch enger zusammen!', 'Und jetzt ein verrücktes!'][m.i || 0];
     if (anlass === 'fotoWarte') return `Wartet, ${m.name} fehlt noch!`;
+    if (anlass === 'ruft') return wahl([`${m.name}, hol dir auch was!`, `${m.name}, es ist noch genug da!`, `Hat ${m.name} schon was gegessen?`], R, war); // prettier-ignore
     if (anlass === 'heiss') return m.d > 2 ? 'Kalt! Ganz kalt!' : m.d > 1.1 ? 'Wärmer … wärmer!' : 'Heiß! Heiß!';
     if (anlass === 'zettel') return m.ort ? `Der nächste Hinweis: ${m.ort.name}!` : null;
     if (anlass === 'film') return ['Psst, es geht los!', 'Wer hat das ganze Popcorn gegessen?'][m.i || 0];

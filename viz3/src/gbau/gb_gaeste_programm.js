@@ -101,6 +101,34 @@ export const GBGAPROG = (() => {
     a.v = v;
     return false;
   }
+  // a small step to the side, looking on to where he looks
+  function schieb(api, a, p) {
+    const l = weit([a.x, a.y], p),
+      s = Math.min(l, 0.55 * api.dt),
+      x = a.x + ((p[0] - a.x) / (l || 1)) * s,
+      y = a.y + ((p[1] - a.y) / (l || 1)) * s;
+    a.v = 0;
+    if (l < 0.03 || !api.geht(a, x, y)) return l < 0.03;
+    a.x = x;
+    a.y = y;
+    a.v = 0.3;
+    return false;
+  }
+  // the rows of the picture close up, l metres from one to the next: whoever is there, from left to right as they stand, two by two arm in arm
+  function ruecken(M, F, api, l) {
+    const [x, y] = M.platz(0, 0),
+      [qx, qy] = M.platz(1, 0),
+      s = a => (a.x - x) * (qx - x) + (a.y - y) * (qy - y);
+    for (const kniet of [false, true]) {
+      const R = hier(M, F).filter(a => a.i !== M.knipst && !!a.tun.kniet === kniet).sort((a, b) => s(a) - s(b)); // prettier-ignore
+      R.forEach((a, i) => {
+        const p = M.platz((i - (R.length - 1) / 2) * (kniet ? l + 0.1 : l), kniet ? -1.3 : -2.1),
+          b = R[i % 2 ? i - 1 : i + 1];
+        a.tun.eng = offen(api.N, p) ? p : null;
+        a.tun.um = kniet || a.kind || !b || b.kind ? null : i % 2 ? 'Left' : 'Right';
+      });
+    }
+  }
   // a smooth line through points, only as smooth as the closed ground lets it
   function glatt(N, P) {
     let L = P;
@@ -370,8 +398,10 @@ export const GBGAPROG = (() => {
         const S = L.slice().sort((a, b) => a.h - b.h),
           knipst = F.wirt || S.length < 5 ? null : S.filter(a => !a.kind).pop();
         if (knipst) S.splice(S.indexOf(knipst), 1);
-        const vorn =
-          S.length > 4 ? S.splice(0, Math.max(S.filter(a => a.kind).length, Math.floor(S.length * 0.42))) : [];
+        const wieViele = S.length > 4 ? Math.max(S.filter(a => a.kind).length, Math.floor(S.length * 0.42)) : 0,
+          vorn = S.filter(a => !a.rock).slice(0, wieViele); // (nobody kneels in a skirt)
+        for (const a of vorn) S.splice(S.indexOf(a), 1);
+        M.platz = ort;
         M.kamera = ort(0, 2.3);
         M.auf = ort(0, -1.6);
         M.ort = { x: M.auf[0], y: M.auf[1], r: 2 };
@@ -418,15 +448,50 @@ export const GBGAPROG = (() => {
             a.neu = a.neuT = true;
           }
         }
+        M.nach = k;
+        ruecken(M, F, api, 0.62);
       },
       takt(M, F, api, u) {
         const k = M.knipst === undefined ? null : F.G[M.knipst];
+        // whoever was busy when they were called comes after all
+        if (u < 4.4)
+          for (const a of frei(F, api, { grill: true })) {
+            const p = M.L.includes(a.i) ? null : nahe(api.N, ...M.rand(M.nach++), 0.7);
+            if (p) hol(M, api, a, p, { blick: M.kamera, kniet: false, um: null });
+          }
+        // „Noch enger zusammen!“ – and once more when the last one has come
+        if (api.jetzt(M, 3.6) || api.jetzt(M, 5)) ruecken(M, F, api, 0.53);
+        for (const a of hier(M, F)) if (a.tun.eng && a !== k && schieb(api, a, a.tun.eng)) a.tun.eng = null;
         for (const a of hier(M, F)) {
           a.teller = null;
           if (a !== k) api.pose(a, u > 6.7 && u < 9.6 ? 'jubelt' : a.tun.kniet ? 'hockt' : 'foto');
         }
-        // (no picture without the one who takes it)
-        if (k && !da(M, k) && u < 0.5 && (M.harrt = (M.harrt || 0) + api.dt) < 25) return void (M.u = 0.3);
+        // (no picture without the one who takes it – and if he is held up somewhere, somebody else from the end of the row takes the camera)
+        if (k && !da(M, k) && u < 0.5) {
+          const kommt = (k.tun && k.tun.M === M) || (k.dann && k.dann.M === M);
+          M.harrt = (M.harrt || 0) + api.dt;
+          if ((!kommt || M.harrt > 12) && !M.ersatz) {
+            const e = hier(M, F)
+              .filter(a => !a.kind && !a.star && !a.tun.kniet)
+              .sort((a, b) => weit([b.x, b.y], M.auf) - weit([a.x, a.y], M.auf))[0];
+            M.ersatz = true;
+            if (e) {
+              if (k.dann && k.dann.M === M) k.dann = null;
+              M.knipst = e.i;
+              M.harrt = 0;
+              // whoever comes late after all stands with the others
+              if (kommt && k.tun && k.tun.M === M) Object.assign(k.tun, { ziel: M.rand(0), kniet: false, um: null });
+              api.pose(e, null);
+              Object.assign(e.tun, { ziel: nahe(api.N, ...M.kamera, 0.8) || M.kamera, blick: M.auf, um: null });
+              e.pfad = pfad(api.N, [e.x, e.y], e.tun.ziel) || [[e.x, e.y], e.tun.ziel];
+              e.pi = 1;
+              e.zust = 'geht';
+              e.stau = 0;
+              e.neu = e.neuT = true;
+            }
+          }
+          if (M.harrt < 25) return void (M.u = 0.3);
+        }
         if (k && da(M, k)) api.pose(k, 'knipst');
         // somebody is still on his way: they wait for him, a little while
         const f = u > 4.4 && u < 5 && leute(M, F).find(a => !da(M, a) && a.tun && a.tun.M === M);

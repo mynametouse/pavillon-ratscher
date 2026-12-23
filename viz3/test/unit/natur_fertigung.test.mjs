@@ -10,10 +10,14 @@ import { FERTIGUNG } from '../../src/fert/fert_typen.js';
 import { FZELLE } from '../../src/fert/fert_mod_zelle.js';
 import { FABLAUF } from '../../src/fert/fert_ablauf.js';
 import { FPLATZ } from '../../src/fert/fert_platz.js';
+import { FWEG } from '../../src/fert/fert_weg.js';
 import { WPREIN } from '../../src/werk/platz_rein.js';
 import fs from 'node:fs';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBLAST } from '../../src/gbau/gb_last.js';
+import { GBLASTHILF } from '../../src/gbau/gb_last_hilf.js';
+import '../../src/gbau/gb_innen.js'; // (loose furniture is a list, no parts of the building)
 const fraes = (B, bis) => {
   const F = FFELD.neu(B),
     P = FBAHN.programm(B);
@@ -299,5 +303,111 @@ test('the place: free of buildings, trunks and planned things, three metres from
     // something planned there: the next place
     const Q = FPLATZ.finde(S, { w: A.w, d: A.d, nahe: [-2.2, -37.5], items: [K] });
     if (Q) assert.ok(FPLATZ.abstand(WPREIN.viereck(Q, [-A.w / 2, A.w / 2, -A.d / 2, A.d / 2]), K) > 0.3, id);
+  }
+});
+
+test('any mixture of ways gives sound numbers: nothing negative, nothing endless, the narrowest place is the one named', () => {
+  let z = 41;
+  const r = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 400; i++) {
+    const wege = Object.fromEntries(FABLAUF.SCHRITTE.map(s => [s.id, s.wege[Math.floor(r() * s.wege.length)].k])),
+      J = FABLAUF.rechne({
+        wege,
+        stunden: 1 + Math.floor(r() * 12),
+        B: { l: 200 + r() * 300, b: 150 + r() * 150, rille: r() > 0.3, unten: r() > 0.4 ? 'schweizer' : 'rund' },
+      }),
+      tag = JSON.stringify(wege);
+    for (const v of [J.m, J.hand, J.proTag, J.kwh, J.vb, J.eur[0], J.eur[1], J.platz, J.warten])
+      assert.ok(Number.isFinite(v) && v >= 0, tag + ' ' + v);
+    assert.ok(J.m > 1 && J.m < 1200 && J.proTag > 0 && J.proTag < 300, tag + ' ' + J.m + ' ' + J.proTag);
+    assert.ok(
+      J.grenzen.every(g => g.kap >= J.klemmt.kap && Number.isFinite(g.kap)),
+      tag
+    );
+    assert.ok(
+      J.gruppen.every(g => g.kap >= J.proTag - 1e-9 && g.von),
+      tag
+    );
+    if (J.cnc) assert.ok(J.cnc.min > 2 && J.cnc.min < 60, tag + ' ' + J.cnc.min);
+  }
+});
+
+test('every hall bears the snow and the gusts of the place, with the rafters and braces that are written down', () => {
+  for (const id of ['fraese', 'halb', 'zelle', 'linie']) {
+    const A = FPLATZ.aufstellung(id),
+      [h] = FPLATZ.setze(id, { x: 0, y: 0, az: 270 }, { halle: { typ: 'werkschuppen', o: { h: 2.6, zu: 'drei', licht: 'halb', boden: 'beton', stark: A.stark } } });
+    assert.equal(GBLASTHILF.befund(GBLAST.pruefe(GBBAU.build(h.typ, h.o))), '', id);
+    // … and without them it would not, or they would be paid for nothing
+    assert.notEqual(GBLASTHILF.befund(GBLAST.pruefe(GBBAU.build(h.typ, Object.assign({}, h.o, { stark: null })))), '', id);
+  }
+});
+
+test('the real garden: no young tree or planting hole under the roof, and a view into it that no crown stands before', () => {
+  const S = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site_echt.json', import.meta.url), 'utf8')),
+    KL = S.klein.map(k => k.P);
+  for (const nahe of [
+    [-1, -26],
+    [-2, -9],
+    [-8, -14],
+  ])
+    for (const id of ['halb', 'zelle', 'linie']) {
+      const A = FPLATZ.aufstellung(id),
+        P = FPLATZ.finde(S, { w: A.w, d: A.d, nahe, klein: KL });
+      assert.ok(P, id);
+      const K = WPREIN.viereck(P, [-A.w / 2, A.w / 2, -A.d / 2, A.d / 2]);
+      for (const k of KL) assert.ok(FPLATZ.abstand(K, k) > 0.29, `${id} ${nahe}`);
+      const b = FPLATZ.blick(S, P, { w: A.w, d: A.d, r: Math.max(9.5, A.w * 1.22), seite: 0.31 });
+      assert.ok(b.zu < 0.21, `${id} ${nahe}: ${b.zu} hidden`);
+      assert.ok(b.r > 8 && b.r < 18 && b.el >= 13 && b.el <= 34, id);
+    }
+  // a tree right before the open side: another angle, or beneath the crown
+  const P = { x: 0, y: 0, az: 270 },
+    frei = FPLATZ.blick({}, P, { w: 11, d: 5.4, r: 13 }),
+    a = (frei.az * Math.PI) / 180,
+    baum = [Math.sin(a) * 9, Math.cos(a) * 9, 3.4, 8],
+    um = FPLATZ.blick({ trees: [baum] }, P, { w: 11, d: 5.4, r: 13 });
+  assert.equal(frei.zu, 0);
+  assert.ok(um.zu < 0.15 && (um.az !== frei.az || um.el !== frei.el), JSON.stringify(um));
+});
+
+test('following the wood: every step once, the sum of the sheet, a clear view of every machine, no way through one', () => {
+  for (const id of ['halb', 'zelle', 'linie']) {
+    const st = FABLAUF.STUFEN.find(s => s.id === id),
+      J = FABLAUF.rechne({ wege: st.wege }),
+      A = FPLATZ.aufstellung(id),
+      P = { x: 3, y: -7, az: 123 },
+      H = Object.assign({ w: A.w, d: A.d }, P),
+      L = FPLATZ.setze(id, P).map(q => {
+        const m = FABLAUF.masch(q.typ).masse(q.o);
+        return { typ: q.typ, x: q.x, y: q.y, az: q.az, w: m.w, d: m.d, h: m.h };
+      }),
+      W = FWEG.halte(
+        J,
+        L.map(q => q.typ)
+      );
+    assert.deepEqual(W.flatMap(h => h.ids).sort(), FABLAUF.SCHRITTE.map(s => s.id).sort(), id);
+    assert.ok(W.length >= 6 && W.length <= 12, id + ' ' + W.length);
+    const Z = W[W.length - 1];
+    assert.ok(Math.abs(Z.bisM - J.m) < 0.01 && Z.bisW === J.warten, `${id}: ${Z.bisM} ${J.m} ${Z.bisW} ${J.warten}`);
+    assert.ok(W.every((h, i) => !i || h.stand >= W[i - 1].stand) && Z.stand === 5, id + ': the piece only gets on');
+    assert.ok(W.some(h => h.cnc && h.a > 20 && h.a < 45), id + ': the router with all its minutes');
+    const O = W.map(h =>
+      FWEG.stand(
+        L,
+        L.findIndex(q => q.typ === h.typ),
+        H
+      )
+    );
+    for (const [i, o] of O.entries()) {
+      assert.ok(o.zu < 0.2, `${id} ${W[i].typ}: ${o.zu} hidden`);
+      for (const E of L) assert.ok(!FWEG.trifft([o.p[0], o.p[1], 0.4], o.p, E, 0.1), `${id} ${W[i].typ}: one stands in ${E.typ}`);
+      if (!i) continue;
+      const f = FWEG.bahn(O[i - 1].p, o.p, H, L);
+      for (let k = 0; k <= 50; k++) {
+        const p = f(k / 50);
+        for (const E of L) assert.ok(!FWEG.trifft(p, [p[0], p[1], p[2] + 0.01], E, 0.05), `${id} to ${W[i].typ}: through ${E.typ}`);
+      }
+      assert.ok(Math.hypot(...f(1).map((v, j) => v - o.p[j])) < 1e-6, id);
+    }
   }
 });

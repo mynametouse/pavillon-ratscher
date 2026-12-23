@@ -70,6 +70,8 @@ export const RATSCHER = (() => {
   const GEO_GLSL = `uniform sampler2D tGN, tGI, tGO, tGF; uniform vec4 bGN, bGI, bGO, bGF; uniform vec2 uGAB; uniform float uGMap, uGGain, uGFlat, uGFlatK, uGCurve; uniform vec3 uGEdge; vec3 gGeoEm = vec3( 0.0 );
     // aerial photos are developed with more contrast than the ground has: bright roads and fields too bright, forests nearly black – a gentle curve towards albedo
     vec3 geoAlb( vec3 c, float g ) { return mix( c * g, 0.62 * pow( max( c, vec3( 0.0 ) ), vec3( 0.75 ) ) * g / 0.86, uGCurve ); }
+    // v25-blick: the photo's grass is bluish and grey beside the garden's: round the village its greens a little warmer (fading out from 500 to 1000 m; not in the plan)
+    vec3 geoWarm( vec3 c, vec2 p ) { return c * mix( vec3( 1.0 ), vec3( 1.1, 1.04, 0.74 ), clamp( ( c.g - c.r ) * 16.0 + 0.1, 0.0, 1.0 ) * ( 1.0 - smoothstep( 500.0, 1000.0, length( p ) ) ) ); }
     vec2 gUV( vec2 p, vec4 b ) { return vec2( uGAB.x * p.x - uGAB.y * p.y + b.x, uGAB.y * p.x + uGAB.x * p.y + b.y ) * b.z; }
     float gWt( vec2 uv, float m ) { vec2 d = min( uv, 1.0 - uv ); return smoothstep( 0.0, m, min( d.x, d.y ) ); }
     vec3 geoCol( vec2 p ) {
@@ -77,7 +79,7 @@ export const RATSCHER = (() => {
       vec3 cF = texture2D( tGF, uF ).rgb, cO = texture2D( tGO, uO ).rgb, cI = texture2D( tGI, uI ).rgb, cN = texture2D( tGN, uN ).rgb;
       if ( uGMap > 0.5 ) { float l = dot( cF, vec3( 0.3, 0.55, 0.15 ) ); cF = mix( vec3( 0.42, 0.64, 0.34 ), vec3( 0.86, 0.87, 0.66 ), smoothstep( 0.045, 0.09, l ) ); }   // beyond the map: forest or open land in map colours
       vec3 c = mix( cF, cO, gWt( uO, 0.02 ) ); c = mix( c, cI, gWt( uI, 0.03 ) ); c = mix( c, cN, gWt( uN, 0.05 ) );
-      return uGMap > 0.5 ? c : geoAlb( c, uGGain ); }`;
+      return uGMap > 0.5 ? c : uGFlat > 0.5 ? geoAlb( c, uGGain ) : geoWarm( geoAlb( c, uGGain ), p ); }`;
   const texLoad = (file, cb, lm = LM) =>
     new THREE.TextureLoader(lm).load(GB + file, t => {
       t.colorSpace = THREE.SRGBColorSpace;

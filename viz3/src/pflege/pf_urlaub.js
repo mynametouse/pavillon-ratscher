@@ -99,7 +99,8 @@ export const PFURLAUB = (() => {
       uhr = [...PFPLAN.UHR].some(hat),
       rohre = helfer ? (E.items || []).filter(it => it.typ === 'vs-tropf' || it.typ === 'pf-mikro') : [],
       quelle = (o.wasser && o.wasser.art) || 'keins',
-      luft = helfer && (gewohnt('oeffner') || tut('lueften')),
+      // (sashes of a planned glasshouse do not help today's)
+      luft = helfer && (gewohnt('oeffner') || (tut('lueften') && !(E.heute && E.heute.glas))),
       glashaus = B.some(b => b.art === 'glas'),
       gras = [],
       glas = glashaus ? [] : null;
@@ -217,7 +218,7 @@ export const PFURLAUB = (() => {
         .filter(q => q.key === 'maehroboter')
         .reduce((s, q) => s + (q.o.produkt === 'frei' ? 500 : 250), 0);
       S.push(
-        `Der Mäher fährt an ${V.fahrten} Tagen hinaus und hält das Gras auf 5 cm${m2 > e * 1.15 ? `, dort, wo er hinkommt (${e} von ${round(m2 / 10) * 10} m²). Auf dem Rest steht es ${cm(g)} hoch` : ''}.`
+        `Der Mäher fährt an ${V.fahrten} Tagen hinaus und hält das Gras auf 5 cm${m2 > e * 1.15 ? `, dort, wo er hinkommt (${e} von ${PFAUF.zahl(round(m2 / 10) * 10)} m²). Auf dem Rest steht es ${cm(g)} hoch` : ''}.`
       );
     } else if (helfer && (E.geraete || []).some(e => e.key === 'maehroboter') && WACHS[o.m - 1] > 0.05)
       S.push(`Der Mähroboter bleibt stehen, ihm fehlt der Strom. Das Gras steht am Ende ${cm(g)} hoch.`);
@@ -241,7 +242,7 @@ export const PFURLAUB = (() => {
       );
     if (helfer && V.beete.some(b => b.rohr))
       S.push(
-        `Die Uhr gibt den Beeten zusammen ${round(V.liter / 10) * 10} Liter${V.leer ? `, am ${V.leer}. Tag ist der Speicher leer` : o.wasser.druck === false ? '. Dafür muss die Pumpe unter Druck bleiben' : ', das Wasser reicht'}.`
+        `Die Uhr gibt den Beeten zusammen ${PFAUF.zahl(round(V.liter / 10) * 10)} Liter${V.leer ? `, am ${V.leer}. Tag ist der Speicher leer` : o.wasser.druck === false ? '. Dafür muss die Pumpe unter Druck bleiben' : ', das Wasser reicht'}.`
       );
     else if (helfer && o.wasser.trocken && !ruht)
       S.push('An der Gießuhr kommt kein Wasser an, die Beete bleiben sich selbst überlassen.');
@@ -254,6 +255,8 @@ export const PFURLAUB = (() => {
         );
       else if (helfer && V.luft) S.push('Das Dachfenster im Gewächshaus geht von selbst auf und zu.');
     }
+    if ((E.items || []).some(it => it.typ === 'pf-huehner'))
+      S.push('Die Hühner halten eine Woche durch. Dann muss jemand Futter und Wasser nachfüllen und die Eier holen.');
     if (VSWETTER.M[o.m - 1].frost && !helfer)
       S.push('Nachts friert es. Das Wasser muss vorher abgestellt und die Leitung leer sein.');
     if (V.ernte.kg > 1) {

@@ -37,8 +37,11 @@ export const GBPLATZ = (() => {
     if (!W.length) return null;
     const site = GPLAN.site(),
       keys = new Set(W.map(d => d.key)),
+      R = GBREGELN.wallRect(GBAU.built(it)),
       H = [
         ...(site.buildings || []).map(b => b.foot),
+        // v25-maschinen: before a workshop's open side boards are unloaded and turned – no young tree is put there
+        ...(it.typ === 'werkschuppen' ? [GBREGELN.corners(it, [R[0], R[1], R[3], R[3] + 3.2])] : []),
         ...GBAU.state.items.filter(q => !GBAU.built(q).facts.flaeche).map(q => foot(q, q.id === id ? 0.6 : 0.1)),
         ...heute()
           .filter(d => !keys.has(d.key))

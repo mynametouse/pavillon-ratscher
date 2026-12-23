@@ -1716,7 +1716,7 @@ export const HRUNDHAUS = (() => {
           fehler: 'Eine Seite zuerst fertig machen. Der Ring wandert und die letzten Stangen passen nicht mehr.',
           sicher: 'Unter dem Kegel steht niemand, solange das Gerüst abgesenkt wird.',
           werkzeug: ['Stechbeitel', AS, 'Leiter', 'Gerüst'],
-          material: [`${q.nS} Stangen Ø 14 cm`, 'Holzbauschrauben'],
+          material: [`${q.nS} Stangen Ø 14 cm`, `${q.nS * 2} Holzbauschrauben 8 × 200`],
           min: 600,
           leute: 4,
           aus: [['Rundholzsparren', 'Sparren', { je: 2 }]],

@@ -135,9 +135,18 @@ test('two windows of the page: what the other one wrote is read anew, and a wind
     const { SAVE } = await import(`../../src/core/save.js?fresh=${n++}`),
       K = SAVE.key('pav-a', { owner: 't', kind: 'json', def: null });
     let gerufen = 0;
+    const EHER = [];
     SAVE.folge(K, () => gerufen++);
+    // told at once, also out of sight: what stood here can still be kept, under another key – and one that stumbles stops nothing
+    SAVE.ehe(() => {
+      throw new Error('stumbles');
+    });
+    SAVE.ehe(k =>
+      EHER.push([k, SAVE.get(k), SAVE.set(SAVE.key('pav-alt', { owner: 't', kind: 'num', def: 0 }), 7), gerufen])
+    );
     SAVE.set(K, { hier: 1 });
     dort('{"dort":1}');
+    assert.deepEqual(EHER, [['pav-a', { dort: 1 }, true, 0]], 'before it is read, with what the other window wrote');
     assert.equal(gerufen, 0, 'out of sight: later');
     assert.equal(SAVE.set(K, { hier: 2 }), false);
     assert.equal(ls.m.get('pav-a'), '{"dort":1}', 'the other window’s plan stands');
