@@ -74,7 +74,7 @@ with lib.browser() as b:
                 time.sleep(0.5)
                 if E("[...document.querySelectorAll('#ggbib .gg-arten .gg-art')].slice(-4).every(c => (c.querySelector('img') || {}).naturalWidth >= 200)"):
                     break
-            K = J("[...document.querySelectorAll('#ggbib .gg-arten .gg-art')].map(c => [c.querySelector('b').textContent.replace(/\\u00ad/g, ''), !!c.querySelector('img'), (c.querySelector('img') || {}).naturalWidth || 0])")
+            K = J("[...document.querySelectorAll('#ggbib .gg-arten .gg-art')].map(c => [c.getAttribute('aria-label'), !!c.querySelector('img'), (c.querySelector('img') || {}).naturalWidth || 0])")
             da[fam] = [len(K), all(c[2] >= 200 for c in K[-4:])]
             arten += K
         namen = [c[0] for c in arten]

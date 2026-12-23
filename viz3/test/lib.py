@@ -90,12 +90,15 @@ def karte(pg, name):
     exactly the variant asked for). → its place among '#ggbib .gg-card', -1 when there is none. The word stays in the search: karte(pg, '') empties it."""
     pg.evaluate("n => { if (document.querySelector('#ggbib.zu')) document.querySelector('#ggbib [data-bib=auf]').click(); GG.bibliothek.suche(n); }", name)
     pg.evaluate("new Promise(r => requestAnimationFrame(() => r()))")
+    # (emptied: the keys belong to the garden again, not to the field)
+    if not name: pg.evaluate("document.activeElement && document.activeElement.blur()")
     return pg.evaluate("n => (n ? [...document.querySelectorAll('#ggbib .gg-card')].findIndex(c => c.querySelector('b').textContent === n) : -1)", name)
 
 def art(pg, familie, name, timeout=60000):
     """… a variant with two real clicks: „13 Arten“ on the kind's card (its group is open), then its picture in the strip."""
     pg.click(f'#ggbib .gg-grid:not([hidden]) .gg-card:has(b:text-is("{familie}")) [data-arten]', timeout=timeout)
-    pg.click(f'#ggbib .gg-arten .gg-art:has(b:text-is("{name}"))', timeout=timeout)
+    # (under the picture stands only what makes it different; its full name is the label)
+    pg.click(f'#ggbib .gg-arten .gg-art[aria-label="{name}"]', timeout=timeout)
 
 def settle_light(pg, tries=80):
     """After changing the clock or the light mode: wait until the day/night textures (sky, image light, baked GI mix) are there."""
