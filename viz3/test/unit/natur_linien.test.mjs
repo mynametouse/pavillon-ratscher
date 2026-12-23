@@ -163,7 +163,7 @@ test('hedges: a closed dark body under a skin of leaves, as high and wide as ask
   for (const hecke of HIDS) {
     const h = hecke === 'buchs' ? 0.35 : 1.4, b = hecke === 'buchs' ? 0.35 : 0.8, B = GBBAU.build('hecke-frei', { f: { ...S, b }, hecke, h, tor: 6 }), W = L.linie(S);
     const kern = linien(B).find(p => p.m.startsWith('ln_kern')), laub = linien(B).find(p => p.m.startsWith('ln_laub'));
-    if (hecke === 'wild' || hecke === 'lavendel') continue; // their own test
+    if (hecke === 'wild' || hecke === 'lavendel' || hecke === 'benjes') continue; // their own test
     // (the young shoots are seen from behind, too)
     assert.ok(pruefeNetz(kern, hecke).falsch === 0 && pruefeNetz(laub, hecke).falsch < 0.07 * (laub.pos.length / 9), hecke);
     assert.ok(kern.a[5] > h * 0.7 && kern.a[5] < h * 1.15, `${hecke}: ${kern.a[5]}`);
@@ -221,6 +221,52 @@ test('a wall: thicker as it grows, never thinner than it must be; what grows on 
   const W = L.linie(S), B = GBBAU.build('mauer-frei', { f: S, tor: 6, torw: 1 }), q = W.at(6);
   assert.equal(B.foot.bareForm.length, 2);
   for (const p of linien(B)) for (let i = 0; i < p.pos.length; i += 9) assert.ok(Math.hypot(p.pos[i] - q.x, -p.pos[i + 2] - q.y) > 0.3 || p.pos[i + 1] < -0.5, 'free way through');
+});
+test('a hedge that flowers: single shrubs of many kinds, no two neighbours alike, stems on the ground, flowers by the month', () => {
+  const B = GBBAU.build('hecke-frei', { f: { ...S, b: 1.6 }, hecke: 'wild', h: 1.8 }), N = linien(B), M = new Map(N.map(p => [p.m, p]));
+  assert.ok(B.extra.arten.length >= 6 && B.extra.pflanzen >= 8, JSON.stringify(B.extra));
+  for (const m of ['ln_rinde', 'ln_laub:so', 'ln_kern:sk']) assert.ok(M.has(m), m);
+  assert.ok([...M.keys()].filter(m => m.startsWith('ln_bluet:')).length >= 2, [...M.keys()].join());
+  for (const p of N) {
+    pruefeNetz(p, p.m);
+    assert.ok(p.a[4] > -0.1 && p.a[5] < 1.8 * 1.6, `${p.m}: ${p.a[4]} … ${p.a[5]}`);
+  }
+  assert.ok(pruefeNetz(M.get('ln_kern:sk'), 'kern').falsch === 0 && M.get('ln_rinde').a[4] < 0);
+  assert.ok(M.get('ln_kern:sk').a[4] >= 0.04, 'a dark body never sinks into the ground');
+  // no even band: along the line the top goes up and down by half a metre
+  const W = L.linie(S), K = M.get('ln_laub:so'), H = new Map();
+  for (let i = 0; i < K.pos.length; i += 9) { const k = Math.round(K.pos[i]); H.set(k, Math.max(H.get(k) ?? 0, K.pos[i + 1])); }
+  const V = [...H.values()].slice(1, -1);
+  assert.ok(Math.max(...V) - Math.min(...V) > 0.5, V.map(v => v.toFixed(2)).join());
+  assert.ok(tris(B) < 42000 && W.G > 11, String(tris(B)));
+  const lang = GBBAU.build('hecke-frei', { f: { p: S.p.map(q => [q[0] * 3, q[1] * 2]), b: 1.6 }, hecke: 'wild', h: 1.8 });
+  assert.ok(tris(lang) < 100000, `${lang.facts.lang} m: ${tris(lang)}`);
+});
+test('a hedge of cut wood keeps between its stakes and below its height; a band of lavender is plants of the beds', () => {
+  const b = 0.9, B = GBBAU.build('hecke-frei', { f: { ...S, b }, hecke: 'benjes', h: 1.05 }), W = L.linie(S), p = linien(B).find(q => q.m === 'ln_rinde' && q.ph === 2);
+  let weit = 0, hoch = 0;
+  for (let i = 0; i < p.pos.length; i += 9) (weit = Math.max(weit, abstandZug(W, p.pos[i], -p.pos[i + 2]))), (hoch = Math.max(hoch, p.pos[i + 1]));
+  assert.ok(weit < b * 0.5 + 0.42, String(weit)); // (only the brushwood's tips stand out)
+  assert.ok(hoch > 0.85 && hoch < 1.75, String(hoch));
+  assert.ok(pruefeNetz(p, 'benjes').falsch < 0.01 * (p.pos.length / 9) && tris(B) < 36000, String(tris(B)));
+  assert.ok(B.parts.some(q => q.ph === 1 && q.bt === 'Hecke'), 'the stakes come first');
+  const V = GBBAU.build('hecke-frei', { f: { ...S, b: 0.45 }, hecke: 'lavendel' }), g = V.parts.find(q => q.t === 'gruen');
+  assert.ok(g.liste.length > 32 && g.liste.length < 60 && g.liste.every(e => e.art === 'lavendel' && abstandZug(W, e.x, e.y) < 0.12), String(g.liste.length));
+  for (const X of [B, V]) assert.ok(GBLISTE.summe(X).alles > 40 && Object.keys(X.phasen).length === 2);
+});
+test('roses on a fence: at every third post, along the fence and over it, never across the gate', () => {
+  const W = L.linie(S), q = W.at(6);
+  for (const ranke of ['rosen', 'waldrebe']) {
+    const ohne = GBBAU.build('zaun-frei', { f: S, zaun: 'lattenzaun', tor: 6 }), B = GBBAU.build('zaun-frei', { f: S, zaun: 'lattenzaun', tor: 6, ranke }), N = linien(B).filter(p => /^ln_(laub|bluet)/.test(p.m));
+    assert.ok(B.extra.ranken >= 3 && N.length === 2 && ohne.extra.ranken === undefined, JSON.stringify(B.extra));
+    for (const p of N) for (let i = 0; i < p.pos.length; i += 9) {
+      const x = p.pos[i], y = -p.pos[i + 2];
+      assert.ok(abstandZug(W, x, y) < 0.55 && p.pos[i + 1] < B.o.h * 1.7);
+      assert.ok(Math.hypot(x - q.x, y - q.y) > 0.22, 'free way through the gate');
+    }
+    assert.ok(GBLISTE.summe(B).alles > GBLISTE.summe(ohne).alles);
+  }
+  assert.equal(GBKAT.opts('zaun-frei', { ranke: 'efeu' }).ranke, 'ohne');
 });
 test('the options: a gate only as metres along the line, its width within reason, unknown kinds fall back', () => {
   const o = GBKAT.opts('zaun-frei', { zaun: 'gibt-es-nicht', tor: 'x', torw: 9, holz: 'neu' });

@@ -213,6 +213,148 @@ def hecke(o):
     ], 'hecke')
 
 
+def bluete(R, r, tief=0.0, mitte=(214, 176, 70), herz=0.16):
+    """one flower of five petals seen from above or at a slant, nearly white (the hedge's own colour comes on top): its picture 2 r wide"""
+    N = int(2 * r + 4)
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32)
+    x, y = (x - N / 2) / r, (y - N / 2) / r
+    w0, kn, kw = R.uniform(0, 6.283), 1 - tief, R.uniform(0, 6.283)
+    # squeezed along one direction: the flower looks aside
+    u = x * math.cos(kw) + y * math.sin(kw)
+    v = (-x * math.sin(kw) + y * math.cos(kw)) / kn
+    d, w = np.hypot(u, v), np.arctan2(v, u) + w0
+    a, hell = np.zeros((N, N), np.float32), np.full((N, N), 0.9, np.float32)
+    for i in range(5):
+        q = (w - i * 1.2566 + np.pi) % (2 * np.pi) - np.pi
+        l = R.uniform(0.86, 1.0)
+        # a petal: broad outside, notched, narrow at its foot
+        rand = l * np.clip(1 - (np.abs(q) / 0.74) ** 3.2, 0, 1) ** 0.5 * (1 - 0.1 * np.exp(-((q / 0.13) ** 2)))
+        m = np.clip((rand - d) * r * 0.55, 0, 1)
+        h = 0.99 - 0.14 * np.abs(q) / 0.7 - 0.1 * np.clip(0.42 - d, 0, 1) / 0.42 + 0.03 * np.sin(q * 26) * np.clip(d, 0, 1) - 0.05 * (i % 2)
+        hell = np.where(m > a, h * R.uniform(0.96, 1.0), hell)
+        a = np.maximum(a, m)
+    c = np.stack([hell * 252, hell * 250, hell * 246], -1)
+    # the stamens
+    kern = np.clip((herz - d) * r * 0.6, 0, 1)
+    c = c * (1 - kern[..., None]) + np.array(mitte, np.float32) * 0.72 * kern[..., None]
+    for _ in range(int(16 + r * 0.3)):
+        z, e = R.uniform(0, 6.283), R.uniform(0.6, 1.9) * herz
+        px, py = e * math.cos(z), e * math.sin(z) * kn
+        X, Y = px * math.cos(kw) - py * math.sin(kw), px * math.sin(kw) + py * math.cos(kw)
+        m = np.clip(1.3 - np.hypot(x - X, y - Y) * r / max(1.0, r * 0.045), 0, 1) * (a > 0.2)
+        c = c * (1 - m[..., None]) + np.array(mitte, np.float32) * R.uniform(0.75, 1.1) * m[..., None]
+    return Image.fromarray(np.concatenate([np.clip(c, 0, 255), a[..., None] * 255], -1).astype(np.uint8), 'RGBA')
+
+
+def drauf(B, im, x, y, schatten=0.45):
+    """a picture onto the cell, its middle at x, y, with its shadow on what lies below"""
+    px, py = int(x - im.size[0] / 2), int(y - im.size[1] / 2)
+    if schatten:
+        al = im.split()[3].filter(ImageFilter.GaussianBlur(max(1.0, im.size[0] * 0.05))).point(lambda v: int(v * schatten))
+        sh = Image.new('RGBA', im.size, (20, 24, 10, 0))
+        sh.putalpha(al)
+        u = Image.new('RGBA', B.size)
+        u.alpha_composite(sh, (max(0, px + int(im.size[0] * 0.05)), max(0, py + int(im.size[1] * 0.1))))
+        m, uu = np.asarray(B).copy(), np.asarray(u).astype(np.float32)
+        k = (uu[..., 3:4] / 255) * (m[..., 3:4] / 255)
+        m[..., :3] = (m[..., :3] * (1 - k) + uu[..., :3] * k).astype(np.uint8)
+        B.paste(Image.fromarray(m, 'RGBA'))
+    B.alpha_composite(im, (max(0, px), max(0, py)), (max(0, -px), max(0, -py)))
+
+
+def klein(R, art, n):
+    """a cell of 128 px: 'dolde' a flat head of tiny flowers · 'rispe' a dense upright one · 'beeren' hips and berries in a bunch · 'rose' one open flower"""
+    N = n * SS
+    B = Image.new('RGBA', (N, N))
+    m = N / 2
+    if art == 'rose':
+        drauf(B, bluete(R, N * 0.47, 0.06, herz=0.13), m, m, 0)
+        return B
+    if art == 'beeren':
+        for i in range(8):
+            a = R.uniform(-1.2, 1.2)
+            zweig(B, [(m, N * 0.98), (m + math.sin(a) * N * 0.12, N * 0.7), (m + math.sin(a) * N * 0.34, N * (0.46 + 0.1 * abs(a)))], 2.2 * SS / 2, 1.2, (96, 84, 52))
+        for i in range(15):
+            r = N * R.uniform(0.075, 0.1)
+            x, y = m + R.uniform(-0.36, 0.36) * N, N * R.uniform(0.14, 0.62)
+            Y, X = np.mgrid[0:int(2 * r + 4), 0:int(2 * r + 4)].astype(np.float32)
+            X, Y = (X - r - 2) / r, (Y - r - 2) / r / 1.12
+            d = np.hypot(X, Y)
+            h = 0.55 + 0.42 * np.clip(-X * 0.5 - Y * 0.75, -0.7, 1) + 0.8 * np.exp(-(((X + 0.35) ** 2 + (Y + 0.42) ** 2) / 0.03))
+            c = np.stack([h * 235, h * 225, h * 220], -1)
+            drauf(B, Image.fromarray(np.concatenate([np.clip(c, 0, 255), (np.clip((1 - d) * r * 0.6, 0, 1) * 255)[..., None]], -1).astype(np.uint8), 'RGBA'), x, y, 0.5)
+        return B
+    # tiny flowers, the deep ones first
+    n = 210 if art == 'dolde' else 230
+    P = []
+    for i in range(n):
+        if art == 'dolde':
+            a, r = R.uniform(0, 6.283), math.sqrt(R.random())
+            # an umbel falls apart into smaller ones
+            q = round(a / 6.283 * 7) / 7 * 6.283
+            a = a * 0.62 + q * 0.38
+            P.append((m + math.cos(a) * r * N * 0.43, m + math.sin(a) * r * N * 0.4, 1 - 0.32 * r * R.random()))
+        else:
+            t = R.random() ** 0.8
+            b = N * (0.27 * (1 - t) ** 0.75 + 0.035)
+            P.append((m + R.uniform(-1, 1) * b + math.sin(t * 5) * N * 0.02, N * (0.95 - 0.88 * t), 1 - 0.3 * R.random()))
+    if art == 'rispe':
+        zweig(B, [(m, N), (m, N * 0.5), (m, N * 0.12)], 3, 1.5, (110, 104, 60))
+    else:
+        for i in range(9):
+            a = i / 9 * 6.283
+            zweig(B, [(m, m), (m + math.cos(a) * N * 0.16, m + math.sin(a) * N * 0.15), (m + math.cos(a) * N * 0.36, m + math.sin(a) * N * 0.33)], 3, 1.5, (120, 128, 78))
+    for i, (x, y, h) in enumerate(P):
+        t = i / n
+        b = bluete(R, N * R.uniform(0.034, 0.045), R.uniform(0, 0.35), (205, 196, 120), 0.24)
+        drauf(B, ton(b, (1, 1, 1), h * (0.66 + 0.34 * t)), x, y, 0.4)
+    return B
+
+
+def rosenzweig(R, S, f, n=13):
+    """a cluster of open flowers and buds among a few leaves, as they stand at the end of a shoot"""
+    N = Z * SS
+    B = Image.new('RGBA', (N, N))
+    m = N / 2
+    for i in range(6):
+        a = R.uniform(-2.2, 2.2)
+        zweig(B, [(m, N * 0.95), (m + math.sin(a) * N * 0.1, N * 0.7), (m + math.sin(a) * N * 0.32, m - math.cos(a) * N * 0.28)], 5, 2.5, (104, 100, 58))
+    for i in range(34):
+        a, r = R.uniform(0, 6.283), N * 0.4 * math.sqrt(R.random())
+        l = N * R.uniform(0.13, 0.2)
+        x, y = m + math.sin(a) * r * 0.8, m - math.cos(a) * r * 0.8
+        lege(B, R.choice(S), x, y, a + R.uniform(-0.7, 0.7), l, R.uniform(0.6, 0.95), f, 0.55 + 0.4 * i / 34, 0.5, licht=R.uniform(-0.12, 0.12))
+    P = []
+    for i in range(n * 30):
+        a, r = R.uniform(0, 6.283), N * 0.36 * math.sqrt(R.random())
+        x, y = m + math.cos(a) * r, m + math.sin(a) * r * 0.92 - N * 0.02
+        if all(math.hypot(x - p[0], y - p[1]) > N * 0.105 for p in P):
+            P.append((x, y))
+        if len(P) >= n:
+            break
+    for i, (x, y) in enumerate(P):
+        if R.random() < 0.2:
+            drauf(B, ton(bluete(R, N * 0.036, 0.3, (225, 220, 210), 0.5), (1, 1, 1), 0.86), x, y, 0.5)
+        else:
+            drauf(B, bluete(R, N * R.uniform(0.07, 0.088), R.uniform(0.0, 0.45)), x, y, 0.55)
+    return B
+
+
+def wild(o):
+    """a hedge that grows as it likes: a loose tuft, a long arching shoot, a cluster of flowers; and four small ones: umbel, panicle, berries, one flower"""
+    R = random.Random(24)
+    a, b, c = satz(o, 'LeafSet024'), satz(o, 'LeafSet001'), satz(o, 'LeafSet014')
+    vier = Image.new('RGBA', (Z * SS, Z * SS))
+    for i, art in enumerate(('dolde', 'rispe', 'beeren', 'rose')):
+        vier.paste(klein(R, art, Z // 2), ((i % 2) * Z * SS // 2, (i // 2) * Z * SS // 2))
+    fertig([
+        bueschel(R, a + b, 74, 104 * SS / 2, (0.78, 0.9, 0.6), 0.36, rund=1.0),      # 256 px are 36 cm
+        trieb(R, a + c[:3], (0.92, 1.02, 0.7), 112 * SS / 2, 10, (118, 100, 70), 0.55, 3, 1.12),
+        rosenzweig(R, a + b, (0.86, 0.98, 0.66)),
+        vier,
+    ], 'wild', 88)
+
+
 if __name__ == '__main__':
     o = sys.argv[1]
     for n in sys.argv[2:] or ['hecke']:
