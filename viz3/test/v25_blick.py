@@ -1,5 +1,6 @@
 # v25-blick (23.12.2026): the garden outside, looked at like a photographer – the garden of today, ready-made gardens, a style garden, new houses and the devices of the
 # supply, by day, in the evening and in the snow, near and far, at the garden's real place. The places stand in viz3/extra/natur-blick/views.json:
+#   teil the part or parts it belongs to (tor: between the garden's gate and the brook)
 #   g   what is laid out: '' the garden of today, a ready-made garden (GGFERTIG), 'stil:<id>' a style garden (GBIDEEN.erzeuge), 'bau:<types>' things set on the free lawn
 #   p, z   the eye and what it looks at: [x, y, metres above the ground there] on the site · 'platz:<n>', 'weg:<share>' a garden's own place, its main path at a share of its
 #   length · 'orbit:az,el,r[,x,y]' from above · 'bau:<i>' in the frame of thing i (p, z then x right, y out of the front, z up)
@@ -13,11 +14,11 @@ import sys, os, json, time, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-TEILE = ['heute', 'gaerten', 'bauten', 'bluete']
+TEILE = ['heute', 'gaerten', 'bauten', 'bluete', 'tor']
 WAS = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else TEILE) if a in TEILE] or TEILE
 OUT = lib.out('v25_blick')
 ck = lib.Checks('v25_blick')
-VIEWS = [v for v in json.load(open(os.path.join(lib.ROOT, 'viz3', 'extra', 'natur-blick', 'views.json'))) if v['teil'] in WAS]
+VIEWS = [v for v in json.load(open(os.path.join(lib.ROOT, 'viz3', 'extra', 'natur-blick', 'views.json'))) if set(v['teil'].split()) & set(WAS)]
 T0 = time.time()
 KOSTEN = {}
 HELP = r"""window.VB = {
@@ -28,13 +29,14 @@ HELP = r"""window.VB = {
       return rbd.call(this, camera, scene, geometry, material, object, group); };
     try { GAME.shot(); } finally { R.renderBufferDirect = rbd; }
     return { calls: I[0], tris: I[1], programs: R.info.programs.filter(p => !p.pavAnkunft).length }; },
-  // v26-blick: whose is a dark pixel? The meshes are hidden half by half until one is left whose going makes the darkest spot round (px, py) light
-  wer(px, py, r = 5) { const R = GAME.R, gl = R.getContext(), k = R.getPixelRatio(), h = R.domElement.height, n = Math.round(2 * r * k), P = new Uint8Array(4 * n * n), L = [], log = [];
-    const lies = () => { GAME.shot(); gl.readPixels(Math.round(px * k) - n / 2, h - 1 - Math.round(py * k) - n / 2, n, n, gl.RGBA, gl.UNSIGNED_BYTE, P); let m = 999; for (let i = 0; i < P.length; i += 4) m = Math.min(m, P[i] + 2 * P[i + 1] + P[i + 2]); return m; };
-    GAME.scene.traverseVisible(o => { if (o.isMesh && (o.layers.mask & 1)) L.push(o); }); const d0 = lies(); let A = L;
-    while (A.length > 1 && log.length < 14) { const H = A.slice(0, A.length >> 1), da = H.map(o => o.visible); H.forEach(o => (o.visible = false)); const d = lies(); H.forEach((o, i) => (o.visible = da[i])); log.push([A.length, d]); A = d > d0 + 40 ? H : A.slice(A.length >> 1); }
-    const o = A[0], w = []; for (let q = o; q && q !== GAME.scene; q = q.parent) w.push(q.name || q.type); const m = [].concat(o.material)[0]; o.visible = false; const e = lies(); o.visible = true;
-    return { d0, ohne: e, name: w.join(' < '), stoff: (m && (m.name || (m.map && m.map.name))) || '', farbe: m && m.color && m.color.getHexString(), ecken: o.geometry.attributes.position.count, log }; },
+  // v26-blick: whose is this pixel? The meshes are hidden half by half: the half without which the picture changes most round (px, py) holds what one sees there
+  wer(px, py, r = 2) { const R = GAME.R, gl = R.getContext(), k = R.getPixelRatio(), h = R.domElement.height, n = Math.max(2, Math.round(2 * r * k)), L = [], log = [];
+    const lies = () => { const P = new Uint8Array(4 * n * n); GAME.shot(); gl.readPixels(Math.round(px * k - n / 2), Math.round(h - 1 - py * k - n / 2), n, n, gl.RGBA, gl.UNSIGNED_BYTE, P); return P; };
+    const P0 = lies(), ohne = H => { const da = H.map(o => o.visible); H.forEach(o => (o.visible = false)); const P = lies(); H.forEach((o, i) => (o.visible = da[i])); let d = 0; for (let i = 0; i < P.length; i++) d += Math.abs(P[i] - P0[i]); return Math.round(d / (n * n)); };
+    GAME.scene.traverseVisible(o => { if (o.isMesh && (o.layers.mask & 1)) L.push(o); }); let A = L;
+    while (A.length > 1 && log.length < 14) { const m = A.length >> 1, a = ohne(A.slice(0, m)), b = ohne(A.slice(m)); log.push([A.length, a, b]); A = a >= b ? A.slice(0, m) : A.slice(m); }
+    const o = A[0], w = []; for (let q = o; q && q !== GAME.scene; q = q.parent) w.push(q.name || q.type); const m = [].concat(o.material)[0], b = o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
+    return { name: w.join(' < '), stoff: (m && (m.name || (m.map && m.map.name))) || '', farbe: m && m.color && m.color.getHexString(), ecken: o.geometry.attributes.position.count, kasten: [...b.min.toArray(), ...b.max.toArray()].map(v => +v.toFixed(2)), ort: o.getWorldPosition(o.position.clone()).toArray().map(v => +v.toFixed(2)), P0: [...P0.slice(0, 3)], log }; },
   uhr(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + Math.round(h * 60); DN.update(true); return 0; },
   blick(p, z, f) { const g = (a, b) => { const q = KERN.ground(a, b); return Number.isFinite(q) ? q : 0; }, dx = z[0] - p[0], dy = z[1] - p[1], e = g(p[0], p[1]) + p[2], t = g(z[0], z[1]) + z[2];
     GAME.view(p[0], p[1], e, (Math.atan2(dx, dy) * 180) / Math.PI, (Math.atan2(t - e, Math.hypot(dx, dy)) * 180) / Math.PI, f); return 0; },
@@ -134,7 +136,7 @@ with lib.browser() as b:
             E('GAME.setView3 && GAME.setView3(false); 0')
         if v.get('js'): ck(v['n'] + ': ' + v['js'][:90], bool(E(v['js'])), E("JSON.stringify(window.LAUBFALL && LAUBFALL.S)"))
         E(js + '; 0'); steps(22); time.sleep(0.4); E(js + '; 0'); steps(6); E(js + '; 0')  # (the maps of the lawn, the leaves of trees come within a second)
-        if v.get('wer'): print('     dark at', v['wer'], json.dumps(J(f"VB.wer({v['wer'][0]}, {v['wer'][1]})")), flush=True)
+        if v.get('wer'): print('     dark at', v['wer'], json.dumps(J(f"VB.wer({v['wer'][0]}, {v['wer'][1]}, 1)")), flush=True)
         E("document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
         KOSTEN[v['n']] = k = J('VB.zaehle()')
         lib.shot(pg, OUT, v['n'], 0.9)

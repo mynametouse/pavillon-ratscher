@@ -196,7 +196,7 @@ export const GGFAM = (() => {
       'Was auf den Tisch und ins Regal kommt',
       'geschirrreihe teeservice emailletopf wasserkessel becher holzteller schale schneidebrett milchkanne einmachglaeser',
     ],
-    ['kochecke', 'Küche und Waschtisch', 'dinge/kueche', 'Für drinnen, klein und fertig', 'kuechenzeile waschtisch'],
+    ['kochecke', 'Kochecke', 'dinge/kueche', 'Für drinnen, klein und fertig', 'kuechenzeile waschtisch'],
     [
       'brotzeit',
       'Brotzeit',
@@ -255,7 +255,7 @@ export const GGFAM = (() => {
     ],
     ['radio', 'Radio', 'dinge/deko', 'Leise Musik', 'radio plattenspieler'],
     ['buch', 'Bücher', 'dinge/deko', 'Aufgeschlagen oder im Regal', 'sz-buch lesezeug buecher buecherreihe'],
-    ['uhr', 'Uhr und Thermometer', 'dinge/deko', 'Wie spät, wie warm', 'wanduhr sanduhr klimamesser'],
+    ['uhr', 'Uhr, Thermometer', 'dinge/deko', 'Wie spät, wie warm', 'wanduhr sanduhr klimamesser'],
     ['malen', 'Malsachen', 'dinge/deko', 'Ein Bild vom Garten', 'staffelei malzeug leinwaende farbeimer'],
     // ---------------------------------------------------------------- pots ----------------------------------------------------------------
     ['rosenbogen', 'Rosenbogen', 'dinge/toepfe', 'Ein Tor aus Blüten', 'rosenbogen-alt rosenbogen'],
@@ -275,7 +275,7 @@ export const GGFAM = (() => {
     ],
     [
       'blumenkasten',
-      'Blumenkasten und Ampel',
+      'Blumenkasten',
       'dinge/toepfe',
       'Blüten am Fenster und an der Wand',
       'blumenkasten geranien blumenampel wandampel',
@@ -342,7 +342,7 @@ export const GGFAM = (() => {
     ],
     ['hackklotz', 'Hackklotz', 'dinge/geraet', 'Aus Stamm wird Brennholz', 'sz-hackklotz hackklotz axt'],
     ['leiter', 'Leiter', 'dinge/geraet', 'An den Baum oder frei', 'leiter stehleiter'],
-    ['giessen', 'Gießkanne und Schlauch', 'dinge/geraet', 'Für trockene Tage', 'giesskanne schlauch'],
+    ['giessen', 'Gießkanne', 'dinge/geraet', 'Für trockene Tage', 'giesskanne schlauch'],
     [
       'werkzeugkasten',
       'Werkzeugkasten',
@@ -385,16 +385,10 @@ export const GGFAM = (() => {
       'ws-trommelschleifer ws-breitband ws-kantenschleifer',
     ],
     ['absaugung', 'Absaugung', 'technik/werkstatt', 'Hält den Staub aus der Luft', 'ws-absaugung ws-rohr'],
-    [
-      'leimen',
-      'Leimtisch und Presse',
-      'technik/werkstatt',
-      'Verleimen unter Druck',
-      'ws-leimtisch ws-presse fert-leimstation',
-    ],
+    ['leimen', 'Leimtisch', 'technik/werkstatt', 'Verleimen unter Druck', 'ws-leimtisch ws-presse fert-leimstation'],
     [
       'holzregal',
-      'Holzregal und Wagen',
+      'Holzregal',
       'technik/werkstatt',
       'Für Bretter, Platten und Rohlinge',
       'ws-kragarm ws-trockenregal ws-plattenwagen fert-wagen fert-magazin',

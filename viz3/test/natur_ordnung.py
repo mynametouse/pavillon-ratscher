@@ -90,6 +90,8 @@ with lib.browser() as b:
             n3 = E("document.querySelector('#ggneu [data-neu=\"3\"] b').textContent"); pg.click('#ggneu [data-neu="3"]'); settle(3); l0 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
             pg.click('#ggbib .gg-regale [data-fach=heute]'); settle(2); pg.click('#ggbib .gg-regale [data-fach=dinge]'); settle(3); l1 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
             ck('its fourth picture opens the group it names („Licht am Abend“ the lights); another shelf and back, and „Dinge“ shows all its groups', n3 == 'Licht am Abend' and l0 == ['dinge', 'Licht'] and l1 == ['dinge', ''], json.dumps([n3, l0, l1], ensure_ascii=False))
+        # (v26-menue: it comes once the pictures of the library are there – on a slow runner after the first click of the part that follows, run 51338712303)
+        if 'neu' not in only and only: lib.until(pg, "document.getElementById('ggneu') && !document.getElementById('ggneu').hidden", 60)
         E("window.GGNEU && GGNEU.zu()"); settle(2)
 
         if teil('regale'):
@@ -190,10 +192,15 @@ with lib.browser() as b:
             pg.click('#ggpop [data-w=luftbild]')
             da = lib.until(pg, "GG.ansichtNow() === 'plan' && GG.werkzeugAn('luftbild')", 60); lande()
             ck('a tool that needs the plan goes there by itself', da, J("[GG.ansichtNow(), GG.werkzeugAn('luftbild')]"))
+            # (v26-praxis: what has a window of its own says there that it is on, and has its × there; under the picture stands only what has none)
             chip = J("[...document.querySelectorAll('#ggwerk button')].map(b => b.textContent)"); bild('08_luftbild')
-            ck('while it is on its chip stands under the picture, and nothing else', chip == ['Luftbild'], json.dumps(chip, ensure_ascii=False))
-            pg.click('#ggwerk [data-w=luftbild]'); settle(4)
-            ck('a click on the chip ends it', not E("GG.werkzeugAn('luftbild')") and E("document.getElementById('ggwerk').hidden"))
+            ck('a tool with a window has its × in the head, nothing stands under the picture', chip == [] and E("document.querySelector('#ggluft .gg-kopf-x').getClientRects().length > 0"), json.dumps(chip, ensure_ascii=False))
+            pg.click('#ggluft .gg-kopf-x'); settle(4)
+            ck('a click on it ends the tool', not E("GG.werkzeugAn('luftbild')") and E("document.getElementById('ggwerk').hidden"))
+            lib.werkzeug(pg, 'messen'); settle(3); chip = J("[...document.querySelectorAll('#ggwerk button')].map(b => b.textContent)")
+            ck('one without a window: while it is on its chip stands under the picture, and nothing else', chip == ['Messen'], json.dumps(chip, ensure_ascii=False))
+            pg.click('#ggwerk [data-w=messen]'); settle(4)
+            ck('a click on the chip ends it', not E("GG.werkzeugAn('messen')") and E("document.getElementById('ggwerk').hidden"))
             pg.click('#gghebel [data-v=vogel]'); lande()
 
         if teil('eig'):

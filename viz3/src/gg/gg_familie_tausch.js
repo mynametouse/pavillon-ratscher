@@ -174,7 +174,9 @@ export const GGTAUSCH = (() => {
     const jetzt = GBKAT.opts(it.typ, it.o),
       vor = ((lies(kennung(it)) || {}).karte || {}).o || {},
       [erst] = Object.keys(neu),
-      gleich = String(neu[erst]) === String(jetzt[erst]);
+      // (two cards with the same first choice – gravel, gravel and stones –: the second one is its edge)
+      zweite = karten.find(c => String((c.o || {})[erst]) === String(neu[erst])) !== a.karte,
+      gleich = zweite || String(neu[erst]) === String(jetzt[erst]);
     for (const k of new Set(karten.flatMap(c => Object.keys(c.o || {})))) {
       const selbst = k in o && String(jetzt[k]) !== String(k in vor ? vor[k] : a.T.def[k]);
       if (k !== erst && selbst && !(k in neu && (gleich || !(k in vor || k === 'h')))) delete neu[k];

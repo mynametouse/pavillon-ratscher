@@ -312,13 +312,13 @@ export const STIMDINGE = (() => {
     const t = schwadenBild(),
       g = new THREE.PlaneGeometry(1, 1),
       T0 = STREAM.TB;
-    SCHW = { g: new THREE.Group(), m: flach(t), L: [] };
+    SCHW = { g: new THREE.Group(), m: flach(t), L: [], k: 0 };
     SCHW.g.name = 'stimmung-schwaden';
     for (let i = 0; i < 9; i++) {
       const q = STREAM.wpt(T0 - 34 + i * 7.5 + 3 * rnd(), STREAM.cOff(T0 - 34 + i * 7.5)),
         w = 7 + 5 * rnd(),
         h = 1.1 + 0.8 * rnd(),
-        m = still(new THREE.Mesh(g, SCHW.m));
+        m = still(new THREE.Mesh(g, SCHW.m.clone())); // (v26-blick: one each – a bank thins out as one comes near)
       m.position.copy(V(q[0], q[1], boden(q[0], q[1]) + h * 0.36));
       m.scale.set(w, h, 1);
       m.renderOrder = 6;
@@ -691,8 +691,8 @@ export const STIMDINGE = (() => {
       if (nb) schwaden();
       if (SCHW) schau(SCHW.g, nb);
       if (nb) {
-        SCHW.m.opacity = Math.min(0.7, 0.75 * Q.nebel);
-        SCHW.m.color.copy(scene.fog.color).multiplyScalar(1.06);
+        SCHW.k = Math.min(0.7, 0.75 * Q.nebel);
+        for (const m of SCHW.L) m.material.color.copy(scene.fog.color).multiplyScalar(1.06);
       }
       // puddles
       const pn = nass > 0.45;
@@ -741,7 +741,15 @@ export const STIMDINGE = (() => {
       if (nahD && nun) markDirty();
     }
     if (SCHW && SCHW.g.visible)
-      for (const m of SCHW.L) m.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z);
+      for (const m of SCHW.L) {
+        const dx = cam.position.x - m.position.x,
+          dz = cam.position.z - m.position.z;
+        m.rotation.y = Math.atan2(dx, dz);
+        // (v26-blick: close by one sees through it. From the gate a bank stood in the ditch like a white road, cut off sharp by the edge of its bank)
+        const k = THREE.MathUtils.smoothstep(Math.hypot(dx, dz), 6, 20);
+        m.material.opacity = (SCHW.k || 0) * k;
+        m.visible = k > 0.01;
+      }
   }
   KERN.tick(dt => {
     // how high the picture is in pixels, for the grains' size
