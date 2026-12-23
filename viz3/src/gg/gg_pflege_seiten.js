@@ -277,6 +277,22 @@ export const GGPFSEITEN = (() => {
       safe(() => CLOCK.ui());
     }
     window.addEventListener('pagehide', uhrZurueck);
+    // the camera goes to it. A mower has left its station by then: as soon as ROBLEBEN has put it on the lawn (the next frame, or when its lanes are
+    // reckoned) the camera looks at it there, until then at its station
+    function hinZu(id, seit = performance.now(), dort = false) {
+      const M = safe(() => window.ROBLEBEN.S.maeher[id], null),
+        t = performance.now() - seit;
+      if (Z.id !== id) return;
+      if (M && M.tut === 'maehen') {
+        safe(() => H.zeigOrt([M.x, M.y]));
+        return;
+      }
+      if (!dort && (!M || t > 500)) {
+        safe(() => H.zeig([id]));
+        dort = true;
+      }
+      if (M && t < 5000) setTimeout(() => hinZu(id, seit, dort), 150);
+    }
     function schau(id) {
       if (Z.id === id) {
         uhrZurueck();
@@ -292,7 +308,7 @@ export const GGPFSEITEN = (() => {
       Z.id = id;
       CLOCK.t += min;
       safe(() => CLOCK.ui());
-      if (F && F.on && F.ansichtNow && F.ansichtNow() !== 'fuss') safe(() => H.zeig([id]));
+      if (F && F.on && F.ansichtNow && F.ansichtNow() !== 'fuss') hinZu(id);
       H.neu();
       return true;
     }

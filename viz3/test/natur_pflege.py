@@ -123,6 +123,14 @@ with lib.browser() as b:
                 u0 = J("CLOCK.t"); pg.click('#ggpflege [data-schau]', timeout=20000); steps(30)
                 Z = J("({ t: +CLOCK.t.toFixed(0), an: (GBAU.state.items.filter(i => i.typ === 'vs-maeher').map(i => PFPLAN.fuer(i.id)))[0], r: +GAME.P.r.toFixed(1) })")
                 ck('„Zuschauen“: the clock stands where the mower begins, the camera is near', Z['t'] % 1440 >= 600 and (Z['an'] or {}).get('warum') is not None and Z['r'] < 20, json.dumps(Z, ensure_ascii=False))
+                if J("!!(window.ROBLEBEN && ROBLEBEN.S)"):
+                    # with the devices at work it has left its station by then: the camera looks at the mower, not at an empty plate
+                    WO = "(M => M && M.tut === 'maehen' ? +Math.hypot(M.x - GAME.P.tgt[0], M.y - GAME.P.tgt[1]).toFixed(1) : 99)(Object.values(ROBLEBEN.S.maeher)[0])"
+                    for _ in range(40):
+                        if J(WO) < 2: break
+                        steps(2); time.sleep(0.25)
+                    wo = J(WO); steps(10)
+                    ck('… the mower is out on the lawn, in the middle of the picture', wo < 2, json.dumps([wo, J("Object.values(ROBLEBEN.S.maeher).map(M => [M.tut, +M.x.toFixed(1), +M.y.toFixed(1), +M.x0.toFixed(1), +M.y0.toFixed(1)])")]))
                 shot('8_zuschauen')
                 pg.click('#ggpflege [data-schau]', timeout=20000); steps(2)
                 ck('… and once more puts the clock back', abs(J("CLOCK.t") - u0) < 5, json.dumps([u0, J("CLOCK.t")]))
