@@ -2366,13 +2366,14 @@ export const INSREIN = (() => {
   }
 
   const RUHT = new Set(['sitz', 'sitzt', 'ruht', 'zurRast', 'steigt', 'oben', 'land']);
-  // the plants of lawn and meadow are not drawn right before the eye (bewuchs/bw_blume.js flPlant „nothing before the lens“: when the middle of the plant is
-  // nearer than 0.7 m): b the eye, o a place on such a plant, fx, fy, fz its foot, fh its height – is any of the plant nearer than r? Places without a foot
-  // (beds, shrubs, trees, tables) never are
-  const LINSE = 0.75;
-  function vorLinse(b, o, r = LINSE) {
-    if (!(o.fh > 0)) return false;
-    return hyp(b[0] - o.fx, b[1] - o.fy, b[2] - clamp(b[2], o.fz, o.fz + o.fh)) < r;
+  // tall plants of lawn and meadow are not drawn right before the eye (bewuchs/bw_blume.js flPlant „nothing before the lens“): how near, by the height of the
+  // plant – a daisy or a clover never goes, one of 60 cm and more within 70 cm of its middle
+  const linse = h => 0.7 * sst(0.2, 0.6, h);
+  // b the eye, o a place on such a plant: fx, fy, fz its middle, fh its height; mehr: so much earlier than the program (m). Places without these (beds,
+  // shrubs, trees, tables) are always drawn
+  function vorLinse(b, o, mehr = 0.05) {
+    const r = o.fh > 0 ? linse(o.fh) : 0;
+    return r > 0 && hyp(b[0] - o.fx, b[1] - o.fy, b[2] - o.fz) < r + mehr;
   }
   // whoever is on the way to a flower that goes out of sight looks for another; who sits there flies on (a ladybird opens its wing cases first)
   const UNTERWEGS = new Set(['zu', 'pruef', 'land', 'flug']);
@@ -2451,7 +2452,7 @@ export const INSREIN = (() => {
     zelle,
     spitzen,
     gast,
-    LINSE,
+    linse,
     vorLinse,
     schritt,
     frei,

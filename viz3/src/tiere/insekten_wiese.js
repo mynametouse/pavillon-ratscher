@@ -7,7 +7,7 @@
 // metres one walks – and only while somebody is about who wants flowers. On each plant the heads are found in its picture by the flower's colour
 // (tiere/insekten_orte.js blueten): the upper edge of a head is where an insect stands.
 //   INSWIESE.frag(x, y, dann)   ask for the flowers round (x, y); dann(list) when they are there: [{ x, y, z, n, r, art, oben, wiese,
-//                               fx, fy, fz, fh (the plant's foot and height) }], or null
+//                               fx, fy, fz, fh (the plant's middle and height) }], or null
 //   INSWIESE.halme()            the tips of the tall plants there (over 35 cm), as asked last: [{ x, y, z, n, wt }]
 //   INSWIESE.deckung(map, dann) what of a picture is to be seen: { n, A }, null until the card has answered, undefined where it cannot
 //   INSWIESE.geht()             false where the card cannot tell (no float targets, no flowers drawn): then insekten.js goes by the table
@@ -44,8 +44,9 @@ export const INSWIESE = (() => {
       'vec2 vFlUv; vec3 vFlL; vec4 vFlTint; attribute vec3 aE; varying vec4 vO;'
     );
     // (which picture it takes: said by the program itself – once it was worked out from the place on the sheet, and the sheet was laid out anew)
-    vs = strich(vs, 'vFlUv = flBlatt( cell,', 'flZelle = cell;\n  vFlUv = flBlatt( cell,');
-    vs = 'float flZelle = - 1.0;\n' + vs;
+    // (and how tall it is)
+    vs = strich(vs, 'vFlUv = flBlatt( cell,', 'flZelle = cell;\n  flHoch = hf;\n  vFlUv = flBlatt( cell,');
+    vs = 'float flZelle = - 1.0, flHoch = 0.0;\n' + vs;
     vs += `
 void main() {
   vec3 A, B;
@@ -60,10 +61,10 @@ void main() {
       flPlant( B );
       vO = vec4( A.x, - A.z, A.y, B.y - A.y );
     } else {
-      // which way the card looks, which picture it has
+      // which way the card looks, which picture it has, how tall the plant is
       aQ = vec3( 1.0, 0.0, aE.x );
       flPlant( B );
-      vO = vec4( B.x - A.x, A.z - B.z, flZelle, 1.0 );
+      vO = vec4( B.x - A.x, A.z - B.z, flZelle, flHoch );
     }
   }
   vec2 p = ( vec2( float( gl_InstanceID ), aE.z ) + 0.5 ) / vec2( ${NT}.0, ${M.F * 2}.0 );
@@ -153,7 +154,7 @@ void main() {
         U[o + 3] = 0;
       }
       A.iT.needsUpdate = A.iU.needsUpdate = true;
-      // (far above: right before the eye no plant is drawn, but whoever walks on is soon somewhere else – who may sit where is asked then, INSREIN.vorLinse)
+      // (far above: right before the eye no tall plant is drawn, but whoever walks on is soon somewhere else – who may sit where is asked then, INSREIN.vorLinse)
       A.cam.position.set(x, 500, -y);
       A.cam.updateMatrixWorld(true);
       const rt0 = R.getRenderTarget(),
@@ -320,13 +321,18 @@ void main() {
         const a = (f * 2 * NT + t) * 4,
           b = ((f * 2 + 1) * NT + t) * 4,
           H = d[a + 3];
-        if (!(H > 0.012) || !(d[b + 3] > 0.5)) continue;
+        if (!(H > 0.012) || !(d[b + 3] > 0)) continue;
         n++;
         const c = Math.round(d[b + 2]),
           z = Z.get(c),
-          // (from the ground up to the tip of its card: INSREIN.vorLinse)
-          fz = Math.min(d[a + 2], T[t * 4 + 2], T[t * 4 + 3], U[t * 4], U[t * 4 + 1]),
-          fh = d[a + 2] + H - fz,
+          // the plant's height and its middle, as its own program reckons them (INSREIN.vorLinse): over the ground between the square's corners
+          fh = d[b + 3],
+          bx = d[a] - T[t * 4],
+          by = d[a + 1] - T[t * 4 + 1],
+          fz =
+            (T[t * 4 + 2] * (1 - bx) + T[t * 4 + 3] * bx) * (1 - by) +
+            (U[t * 4] * (1 - bx) + U[t * 4 + 1] * bx) * by +
+            fh / 2,
           // where on the sheet that picture lies
           [sp, ze, zs, zz] = INSREIN.zelle(c, reihen);
         // (all of them: ninety, as it was, can already stand in the lawn's south-west corner)
@@ -342,7 +348,7 @@ void main() {
               n: [0, 0, 1],
               wt: H * p.v * p.v,
               frei: 0,
-              // (the plant's foot and height)
+              // (the plant's middle and height)
               fx: d[a],
               fy: d[a + 1],
               fz,

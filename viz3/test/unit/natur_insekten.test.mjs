@@ -248,43 +248,44 @@ test("a plant's picture is looked for where the flowers' own program has it on t
     }
 });
 
-test("what is not drawn right before the eye is no place: the rule of the flowers' own program, and a hand more", () => {
-  // (the line itself, bewuchs/bw_blume.js flPlant; if it goes or changes, INSREIN.vorLinse has to follow: bees sat on nothing for who knelt beside them)
+test("tall plants right before the eye are not drawn, small ones are: the insects go by the very line of the flowers' own program", () => {
+  // (bewuchs/bw_blume.js flPlant; if the line goes or changes, INSREIN.linse has to follow: bees sat on nothing for who knelt beside them)
   const T = fs.readFileSync(new URL('../../src/bewuchs/bw_blume.js', import.meta.url), 'utf8'),
-    m = /distance\( cameraPosition, vec3\( q\.x, zr \+ 0\.5 \* hf, - q\.y \) \) < ([\d.]+)/.exec(T);
-  assert.ok(m, 'the program leaves out what stands right before the lens');
-  const nah = +m[1],
-    R = zufall(5);
-  assert.ok(INSREIN.LINSE > nah && INSREIN.LINSE < nah + 0.15, `${INSREIN.LINSE} against ${nah}`);
+    m =
+      /distance\( cameraPosition, vec3\( q\.x, zr \+ 0\.5 \* hf, - q\.y \) \) < ([\d.]+) \* smoothstep\( ([\d.]+), ([\d.]+), hf \)/.exec(
+        T
+      );
+  assert.ok(m, 'the program leaves out what stands tall right before the lens');
+  const [nah, von, bis] = m.slice(1).map(Number),
+    regel = h => {
+      const k = Math.min(1, Math.max(0, (h - von) / (bis - von)));
+      return nah * k * k * (3 - 2 * k);
+    };
+  for (let h = 0; h < 1.8; h += 0.01) assert.ok(Math.abs(INSREIN.linse(h) - regel(h)) < 1e-9, `at ${h} m`);
+  // who kneels down: a daisy (10 cm), clover (15 cm) and all of a hand's length stay, however near one comes
+  for (const h of [0.05, 0.1, 0.15, 0.2])
+    assert.ok(!INSREIN.vorLinse([3, -7, h], { fx: 3, fy: -7, fz: h / 2, fh: h }), `${h} m tall, right at the eye`);
+  const R = zufall(5);
   let weg = 0,
     da = 0;
   for (let i = 0; i < 20000; i++) {
-    // a plant as the program builds it: a flower from the ground up, or a grass head over the sward (hc), its foot hidden in it
-    const zr = R() * 0.8 - 0.4,
-      kopf = R() < 0.3,
-      hc = R() * 0.5,
-      h0 = 0.02 + R() * 1.3,
-      zb = kopf ? Math.max(0, hc - 0.5 * h0) : 0,
-      hf = kopf ? hc + h0 - zb : h0,
-      H = hf / (0.3 + R() * 0.7),
-      boden = zr - R() * 0.1,
-      o = { fx: 3, fy: -7, fz: boden, fh: zr + zb + H - boden },
-      b = [3 + (R() - 0.5) * 3, -7 + (R() - 0.5) * 3, zr + R() * 1.8],
-      d = Math.hypot(b[0] - 3, b[1] + 7, b[2] - zr - 0.5 * hf);
-    if (d < nah) {
-      weg++;
-      assert.ok(INSREIN.vorLinse(b, o), `not drawn, but a place: ${JSON.stringify([b, o])}`);
-    } else if (d > INSREIN.LINSE + o.fh) {
-      da++;
-      assert.ok(!INSREIN.vorLinse(b, o), `far enough off: ${JSON.stringify([b, o])}`);
-    }
+    const hf = 0.02 + R() * 1.4,
+      zr = R() * 0.8 - 0.4,
+      o = { fx: 3, fy: -7, fz: zr + 0.5 * hf, fh: hf },
+      b = [3 + (R() - 0.5) * 2, -7 + (R() - 0.5) * 2, zr + R() * 1.6],
+      fehlt = Math.hypot(b[0] - 3, b[1] + 7, b[2] - zr - 0.5 * hf) < regel(hf);
+    assert.equal(INSREIN.vorLinse(b, o, 0), fehlt, JSON.stringify([b, o]));
+    // (and a hand's breadth earlier, so that nobody is seen sitting on nothing)
+    if (fehlt) assert.ok(INSREIN.vorLinse(b, o));
+    if (fehlt) weg++;
+    else da++;
   }
-  assert.ok(weg > 500 && da > 500, `${weg} ${da}`);
+  assert.ok(weg > 1000 && da > 1000, `${weg} ${da}`);
   // beds, shrubs and trees are always drawn
   assert.ok(!INSREIN.vorLinse([0, 0, 0], { x: 0, y: 0, z: 0 }));
 });
 
-test('who kneels down among the flowers: whoever sat there flies on, and nobody goes where no flower is drawn', () => {
+test('who kneels down among the flowers: on clover the bee stays and is seen, from a tall one it flies on, and nobody goes where no flower is drawn', () => {
   for (const id of [
     'biene',
     'hummel',
@@ -298,11 +299,11 @@ test('who kneels down among the flowers: whoever sat there flies on, and nobody 
     'pracht',
   ]) {
     const R = zufall(11),
-      orte = Array.from({ length: 70 }, () => {
+      orte = Array.from({ length: 80 }, (_, i) => {
         const x = R() * 4 - 2,
           y = R() * 4 - 2,
-          h = 0.08 + R() * 0.5;
-        return { x, y, z: h, n: [0, 0, 1], r: 0.004, oben: 1, frei: 0, w: 0, fx: x, fy: y, fz: 0, fh: h };
+          h = i % 2 ? 0.05 + R() * 0.15 : 0.45 + R() * 0.6;
+        return { x, y, z: h, n: [0, 0, 1], r: 0.004, oben: 1, frei: 0, w: 0, fx: x, fy: y, fz: h / 2, fh: h };
       }),
       auge = [9, 9, 1.6],
       vorn = o => INSREIN.vorLinse(auge, o),
@@ -326,26 +327,34 @@ test('who kneels down among the flowers: whoever sat there flies on, and nobody 
         wahl,
         halm: wahl,
       };
-    let mal = 0;
-    for (let k = 0; k < 24; k++) {
+    let hoch = 0,
+      klein = 0;
+    for (let k = 0; k < 40; k++) {
       const a = neu(id, R() * 4 - 2, R() * 4 - 2, 0.9, R);
       for (let t = 0; t < 60 && !a.weg && !['sitz', 'steigt'].includes(a.st); t += 0.05) schritt(a, 0.05, W);
       if (a.weg || !a.site) continue;
-      mal++;
-      // down beside it, the eye a hand's breadth or two off
+      // down beside it, the eye two hands' breadths off; it would have sat there for a while yet
       const s = a.site;
-      auge[0] = s.fx + 0.3;
+      a.t = 3;
+      auge[0] = s.fx + 0.25;
       auge[1] = s.fy;
-      auge[2] = 0.35;
+      auge[2] = s.fz + 0.1;
       for (let i = 0; i < 16 && !a.weg; i++) schritt(a, 0.05, W);
-      assert.ok(a.site !== s, `${id}: still there after 0.8 s (${a.st})`);
+      if (s.fh > 0.4) {
+        hoch++;
+        assert.ok(a.site !== s, `${id}: still on a tall one that is not drawn (${a.st})`);
+      } else {
+        klein++;
+        assert.ok(a.site === s, `${id}: chased off a small one (${a.st})`);
+      }
       for (let i = 0; i < 300 && !a.weg; i++) {
         schritt(a, 0.05, W);
         assert.ok(!a.site || !vorn(a.site), `${id}: on its way to a flower that is not drawn (${a.st})`);
       }
+      INSREIN.frei(a);
       auge[0] = auge[1] = 9;
     }
-    assert.ok(mal >= 10, `${id}: sat down ${mal} times`);
+    assert.ok(hoch >= 6 && klein >= 6, `${id}: ${hoch} times on a tall one, ${klein} times on a small one`);
   }
 });
 

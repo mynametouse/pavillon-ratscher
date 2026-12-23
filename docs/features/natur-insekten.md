@@ -57,8 +57,9 @@ Außerdem gilt für alles der Regler „Umgebung“.
   hängt an der Seite einer Ähre. Rasen und Wiese: Deren Blumen setzt allein die Grafikkarte. Darum läuft ihr eigenes Vertex-Programm (aus dem Material
   der Blumen genommen) für die 15 × 15 m ringsum noch einmal und schreibt statt einer Pflanze Ort, Höhe, Richtung und Bild in ein Zahlenbild von
   225 × 28 Pixeln, das ohne Warten zurückgelesen wird – alle paar Meter, und nur, wenn jemand fliegt, der Blüten sucht.
-  Näher als 0,7 m vor der Kamera zeichnet `bw_blume.js` keine Wiesenblume. Dort wird deshalb kein Platz vergeben, und wer dort sitzt, fliegt weiter
-  (`INSREIN.vorLinse`, 0,75 m, im Gehen etwas früher). Eine Prüfung ohne Browser liest diese Zeile des Blumen-Programms mit.
+  Hohe Pflanzen zeichnet `bw_blume.js` direkt vor der Kamera nicht: Der Abstand wächst mit der Höhe, von 0 bei 20 cm bis 0,7 m ab 60 cm. Gänseblümchen
+  und Klee bleiben also beim Hinknien zu sehen. Wo eine Pflanze fehlt, wird kein Platz vergeben, und wer dort sitzt, fliegt weiter (`INSREIN.linse`,
+  `vorLinse`, 5 cm früher, im Gehen noch etwas eher). Eine Prüfung ohne Browser liest diese Zeile des Blumen-Programms mit.
 - **Vertrag für echte Blüten** (`stauden` und andere): `geometry.userData.blueten = [{ x, y, z, n: [nx, ny, nz], r, art }]` im Rahmen des Netzes. Alle
   sichtbaren Netze in `GB3D.LIVE` und `GP3D.group` werden gelesen, auch InstancedMesh.
 - **Dinge im Garten:** Nisthilfen, Bienenstock, Vogeltränke und Tische werden am Namen erkannt – als Bautyp oder als frei aufgestelltes Ding der
