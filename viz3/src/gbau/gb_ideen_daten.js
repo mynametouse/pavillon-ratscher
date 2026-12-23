@@ -180,6 +180,18 @@ export const GBIDAT = (() => {
     // (v25-stimmig, gb_ideen_raum.js)
     jungwuchs: { name: 'Insel aus hohem Gras', typen: [] },
     ruhebaum: { name: 'Rundbank am Obstbaum', typen: [] },
+    // v27-insel
+    waldlichtung: { name: 'Lichtung', typen: ['wiese'] },
+    waldinseln: { name: 'Pflanzinseln', typen: [] },
+    'insel-apfel': { name: 'Apfel-Insel', typen: [] },
+    'insel-nuss': { name: 'Nuss-Insel', typen: [] },
+    'insel-beeren': { name: 'Beeren-Saum', typen: [] },
+    'insel-sonne': { name: 'Sonnenlichtung', typen: [] },
+    'insel-schatten': { name: 'Waldboden unter dem Baum', typen: [] },
+    'insel-hummel': { name: 'Hummel-Insel', typen: [] },
+    'insel-pilz': { name: 'Pilz-Ecke', typen: [] },
+    bachwald: { name: 'Beeren und Weiden am Bach', typen: [] },
+    wildecke: { name: 'Wilde Ecke', typen: [] },
   };
   // a type asked for in words → the piece that brings it
   const TYP_STUECK = {

@@ -1466,7 +1466,8 @@ export const GBIDEEN = (() => {
     if (L.dB[k] < 6.3 && (b.staunaesse === 'nein' || !(b.feuchte || []).some(f => f === 'feucht' || f === 'nass')))
       return false;
     // crowns of today: a new tree keeps out of them, a shrub may stand at their edge
-    if (L.krD[k] < (tree ? 0.55 * R : woody ? -0.5 : -99)) return false;
+    // (v27-insel: q.krone false – an island round an old tree is planted under it on purpose, with what bears half shade)
+    if (q.krone !== false && L.krD[k] < (tree ? 0.55 * R : woody ? -0.5 : -99)) return false;
     // light as the adviser counts it: full sun for those that need it
     const s6 = L.s6[k];
     if (licht.length === 1 && licht[0] === 'sonne' ? s6 < 9.5 : !licht.includes('schatten') && s6 < 5) return false;
@@ -4131,6 +4132,7 @@ export const GBIDEEN = (() => {
     'achse',
     'rabatten',
     'lichtung',
+    'waldlichtung', // (v27-insel)
     'werkhof',
     'trockenplatz',
     'kuechengarten',
@@ -4144,6 +4146,8 @@ export const GBIDEEN = (() => {
     'sternplatz',
     'bienenhuegel',
     'bachufer',
+    'waldinseln', // (v27-insel, gb_ideen_insel.js: right after the way, before all that fills)
+    'bachwald',
     'feuerrund', // (natur-ideen: before the lawn to play on – it needs five metres to everything)
     'spielwiese',
     'teichplatz', // (v25-stimmig: before the table, which may stand beside it)
@@ -4164,6 +4168,7 @@ export const GBIDEEN = (() => {
     'waldgarten',
     'beeren',
     'ruhebaum', // (v25-stimmig, gb_ideen_raum.js)
+    'wildecke', // (v27-insel)
     'gehoelz',
   ];
   // (natur-ideen: the bed round the seat and those in the bends come first – hedges and meadows answer them)
@@ -4210,6 +4215,8 @@ export const GBIDEEN = (() => {
     passtFl,
     suche,
     suchePfl,
+    passtPfl, // (v27-insel)
+    entferne,
     pflanz,
     leg,
     polyZellen,
@@ -4234,6 +4241,7 @@ export const GBIDEEN = (() => {
     'achse',
     'rabatten',
     'lichtung',
+    'waldlichtung', // (v27-insel)
     'kiesgarten',
     // (natur-ideen, gb_ideen_natur3.js)
     'duftrund',
@@ -4845,6 +4853,8 @@ export const GBIDEEN = (() => {
       graeser: '#cdb878',
       bauern: '#d99a68',
       feucht: '#7f9fb5',
+      essbar: '#a9b765', // v27-insel
+      waldboden: '#7fa06c',
     },
     'wiese-frei': { bunt: '#d5e39c', margerite: '#dfe8b8', mohn: '#e3dba0', hoch: '#cbd48a' },
   };
@@ -4862,6 +4872,8 @@ export const GBIDEEN = (() => {
     graeser: ['#e6d8a4', '#a98f4e', '#f0e8c8', '#8f9a5a'],
     bauern: ['#e0653a', '#f2c14b', '#d9558a', '#f6ead2'],
     feucht: ['#5a6fc0', '#b45fa8', '#f0c83c', '#6f9a5a'],
+    essbar: ['#c65a3a', '#e3a63c', '#b48ab8', '#6f9440'], // v27-insel
+    waldboden: ['#f3f3ea', '#c0402f', '#4d7a50', '#a9c79a'],
   };
   function skizzeFrei(it) {
     const f = it.o.f,

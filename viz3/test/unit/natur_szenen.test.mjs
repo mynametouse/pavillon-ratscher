@@ -81,13 +81,16 @@ const inP = (p, Q) => {
   return c;
 };
 
-test('24 corners, and up to four more where their themes are there, each with a name, a sentence, a group and a direction of its own', () => {
+test('24 corners and eight plant islands, and up to four more where their themes are there, each with a name, a sentence, a group and a direction of its own', () => {
   // (the cinema, the shepherd's wagon, the boules lane, the playground at the brook are made round things of other branches: on the shelf only with them)
   const da = id => !!GBKAT.typ(id) || !!GGDATEN.byId.get(id),
     mehr = GBSZDATEN.SZENEN.filter(z => z.braucht);
-  assert.equal(GBSZDATEN.SZENEN.length, 24 + mehr.length);
+  // (v27-insel: eight islands of plants that help one another, a group of their own; they take the place of the five guild cards)
+  const inseln = GBSZDATEN.SZENEN.filter(z => z.gruppe === 'insel');
+  assert.equal(inseln.length, 8);
+  assert.equal(GBSZDATEN.SZENEN.length, 24 + 8 + mehr.length);
   assert.ok(mehr.length <= 4, 'no more than four: not too much of a good thing');
-  assert.equal(G.LISTE.length, 24 + mehr.filter(z => z.braucht.every(da)).length);
+  assert.equal(G.LISTE.length, 24 + 8 + mehr.filter(z => z.braucht.every(da)).length);
   assert.equal(new Set(G.LISTE.map(z => z.id)).size, G.LISTE.length);
   const gr = new Set(G.GRUPPEN.map(g => g[0]));
   for (const Z of G.LISTE) {

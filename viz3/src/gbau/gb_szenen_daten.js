@@ -10,6 +10,7 @@
 //   baue(K) sets it with the kit of gb_szenen.js (K.wand: a lamp for the wall behind it). The corner's frame: x to the right, y ahead (where one looks), w a turn clockwise or the point looked at.
 // Every thing is named with what may stand in for it (['feuerkorb', 'feuerschale']): what another branch brings is used as soon as it is there.
 // Nothing stands in a row: places are given as a hand would set them, the kit's chance (K.r) moves them a little with every mixture.
+import { GBSZINSELN } from './gb_szenen_inseln.js'; // v27-insel
 export const GBSZDATEN = (() => {
   const { sin, PI } = Math,
     r2 = v => Math.round(v * 100) / 100,
@@ -19,6 +20,7 @@ export const GBSZDATEN = (() => {
     ['ruhe', 'Zum Ausruhen'],
     ['tisch', 'Am Tisch'],
     ['garten', 'Blühend und nützlich'],
+    ['insel', 'Pflanzinseln'], // v27-insel: plants that help one another
     ['spiel', 'Spielen und werken'],
   ];
   // things that light the evening, each with what stands in for it
@@ -1502,5 +1504,6 @@ export const GBSZDATEN = (() => {
       },
     },
   ];
+  SZENEN.push(...GBSZINSELN);
   return { GRUPPEN, SZENEN, sichel, neben, kurve, streu };
 })();

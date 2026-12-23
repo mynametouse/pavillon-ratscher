@@ -14,6 +14,7 @@ import { GBHUEGEL } from './gb_huegel.js';
 import { GBIDNATUR2 } from './gb_ideen_natur2.js';
 import { GBIDNATUR3 } from './gb_ideen_natur3.js';
 import { GBIDRAUM } from './gb_ideen_raum.js'; // v25-stimmig
+import { GBIDINSEL } from './gb_ideen_insel.js'; // v27-insel
 export const GBIDNATUR = X => {
   const N = GBNATUR,
     F = GBFORM,
@@ -117,14 +118,14 @@ export const GBIDNATUR = X => {
     return e;
   }
   // may an area lie here? U: its outline. q: { rand: metres to the border, bach: to the brook's axis, luft: to what stands, fuge: to what lies,
-  // ueber: things it may lie under, aus: areas it may touch, gangOk, pfadOk: on ways, on the trails of today }
+  // ueber: things it may lie under, aus: areas it may touch, gangOk, pfadOk: on ways, on the trails of today, stammOk: up to a trunk (v27-insel) }
   function passtForm(W, typ, U, q = {}) {
     const L = W.L,
       E = umwelt(W),
       weich = typ === 'wiese' || typ === 'rasen',
       weg = typ === 'kies' || typ === 'platten',
       mask =
-        BIT.BAUT | BIT.RES | BIT.DING | BIT.ORT | BIT.BACH | (weich ? 0 : BIT.STAMM) | (weg || q.pfadOk ? 0 : BIT.WEG),
+        BIT.BAUT | BIT.RES | BIT.DING | BIT.ORT | BIT.BACH | (weich || q.stammOk ? 0 : BIT.STAMM) | (weg || q.pfadOk ? 0 : BIT.WEG),
       rand = q.rand ?? 0.6,
       bach = q.bach ?? (typ === 'wiese' ? 0 : 10.35),
       luft = q.luft ?? 0.3,
@@ -561,7 +562,7 @@ export const GBIDNATUR = X => {
       (std <= 8 && feld(W, 'krD', p[0], p[1]) < -0.8) ||
       W.baeume.some(t => t.tree && weit([t.x, t.y], p) < t.r + 0.4)
     )
-      return 'schatten';
+      return W.organ.schatten || 'schatten'; // (v27-insel: a forest garden has its own)
     const art = L[1] && A && weit([A.cx, A.cy], p) < A.rad + 4.5 ? L[1] : L[0];
     return art === 'schatten' && std > 8 ? L.find(q => q !== 'schatten') || 'stauden' : art;
   }
@@ -1538,7 +1539,9 @@ export const GBIDNATUR = X => {
   const Z3 = GBIDNATUR3(Object.assign(X2, { Z2 }));
   // … and what makes a garden hang together (v25-stimmig, gb_ideen_raum.js): a back for every place, groups of trees where one looks out of the garden
   const Z4 = GBIDRAUM(Object.assign(X2, { Z3, fuelle, gehoelz0: STUECK.gehoelz }));
-  Object.assign(STUECK, Z2.STUECK, Z3.STUECK, Z4.STUECK);
+  // … and the forest garden's (v27-insel, gb_ideen_insel.js)
+  const Z5 = GBIDINSEL(X2);
+  Object.assign(STUECK, Z2.STUECK, Z3.STUECK, Z4.STUECK, Z5.STUECK);
   return {
     STUECK,
     nachziehen: Z2.nachziehen,
