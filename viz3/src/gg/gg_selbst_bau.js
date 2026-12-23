@@ -551,15 +551,30 @@ export const GGSBAU = (() => {
       }
       const arm = um + xk, // from the turning point to where it is lifted
         mehr = keil ? Math.min(13, ((LUFT - 0.0012) / arm) * 1000) : 13,
-        HL = { p: [-L * 0.36, 0, 0.028], f: [0.1, 0.82, -0.5], t: [1, 0, 0], h: 'rund', r: 0.012 },
+        HL = { p: [0, 0, 0], f: [1, 0, 0], fl: [0, 0, -1] },
+        xr = Math.min(L * 0.5 + 0.1, Math.max(xk, lang - um - 0.05)),
+        // too thick for a hand, or no room for fingers under its front edge (a wall, a board)? Then the hand lies on top
+        zu =
+          !keil &&
+          (hd >= 0.06 ||
+            belegt(
+              B,
+              i,
+              P.bau[0] + P.re[0] * xr - P.vor[0] * (br - 0.06),
+              P.bau[1] + P.re[1] * xr - P.vor[1] * (br - 0.06),
+              P.bau[2] - hd - 0.05,
+              P.bau[2] - hd - 0.01,
+              q => ZIEL.gruppe.includes(q)
+            )),
         HR = keil
           ? { p: [xk + 0.012, 0, 0], f: [-0.3, 0.92, -0.2], t: [-0.75, 0, 0.65], h: 'spitz', r: 0, kneif: true }
           : {
-              p: [Math.min(L * 0.5 + 0.1, Math.max(xk, lang - um - 0.05)), -br, 0],
+              p: [xr, -br, 0],
               f: [-0.3, 0.93, 0.12],
               t: [-0.95, -0.25, 0.1],
               h: 'kante',
               r: hd < 0.06 ? hd / 2 : 0.012,
+              ...(zu && { fl: [0, 0, -1] }),
             };
       if (!keil) HR.z = -Math.min(hd / 2, 0.015) + (ruht ? 0 : 0.015);
       const lege = () => {
@@ -609,10 +624,22 @@ export const GGSBAU = (() => {
         Z.links = HL;
         Z.rechts = HR;
         Z.schau = [0, 0, 0.03];
-        HL.p[2] = 0.028 + dl + um * Math.sin(S.n / 1000) + (S.ph === 'legen' ? 0.12 * (1 - glatt(S.t / 0.7)) : 0);
+        // from above on the level, the thumb before it
+        const auf = dl + um * Math.sin(S.n / 1000) + (S.ph === 'legen' ? 0.12 * (1 - glatt(S.t / 0.7)) : 0);
+        flachAuf(
+          HL,
+          [Math.max(-0.2, -L / 2 + 0.045), 0.004, 0.052 + auf],
+          [0, 0, -1],
+          [0.97, 0.22, 0],
+          'kantig',
+          0.016
+        );
         if (KEIL) {
-          HR.p[1] = KEIL.hinten + 0.02;
+          HR.p[1] = KEIL.hinten + 0.006;
           HR.p[2] = -hd - LUFT + KEIL.lk * STEIG;
+        } else if (zu) {
+          HR.r = undefined;
+          flachAuf(HR, [xr, 0, (um + xr) * Math.sin(S.n / 1000)], [0, 0, -1], [-0.45, 0.9, 0]);
         } else HR.p[2] = HR.z + (um + HR.p[0]) * Math.sin(S.n / 1000);
         Z.seite = 'oben';
         P.figur('selbst-hand', [0, 0, 0], dt);
