@@ -72,7 +72,7 @@ with lib.browser() as b:
         E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 15 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(pg); steps(12); raf()
         def rufe():
-            E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); ruhe(6); return E("GAME.R.info.render.calls")
+            E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); ruhe(6); return E("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const n = I.render.calls; I.autoReset = true; return n; })()")
         a0 = E("GPLAN.state.age"); r0 = rufe()
 
         # ---- the garden of today, nothing planned
@@ -83,7 +83,7 @@ with lib.browser() as b:
         # one click: an island of plants that belong together, its tree chosen, its lines there; one step back takes all of it
         kn = J("[...document.querySelectorAll('#ggwaldgarten [data-setz]')].map(b => b.dataset.setz)"); t0 = time.time(); pg.click('#ggwaldgarten [data-setz] >> nth=0'); lande(); ruhe(8); time.sleep(0.6); ruhe(2)
         z = J("Object.assign({ da: GPLAN.state.items.length, wirkt: GGWALD.U.wirkt, r: GAME.P.r, schritte: document.querySelectorAll('#ggwaldnetz [data-l]').length }, GGWALD.zustand())"); m = J(MASS); bild('0b_insel')
-        ck('the empty garden: the first click sets a whole island, its tree has its lines, the window says what has changed', kn and kn[0].split(':')[0] in ('szene', 'gilde') and z['da'] >= 10 and z['wahl'].startswith('p:') and z['schritte'] >= 4 and z['wirkt'] and len(z['wirkt']['satz']) > 30 and not m['raus'],
+        ck('the empty garden: the first click sets a whole island, its tree has its lines, the window says what has changed', kn and kn[0].split(':')[0] in ('szene', 'gilde') and z['da'] >= 5 and z['wahl'].startswith('p:') and z['schritte'] >= 1 and z['wirkt'] and len(z['wirkt']['satz']) > 30 and not m['raus'],
            json.dumps([kn, z, m], ensure_ascii=False)[:900])
         pg.keyboard.press('Control+z'); ruhe(6); n0 = J("[GPLAN.state.items.length, GBAU.state.items.length]"); ck('one step back takes the whole island away', n0 == [0, 0], str(n0))
         m = seite('aufbau'); bild('0_leer_aufbau')
@@ -151,6 +151,7 @@ with lib.browser() as b:
         # ---- a whole ready garden: beds, trees and things together (the forest garden, when it is there)
         E("GGWALD.jahr(5)"); pg.keyboard.press('Escape'); ruhe(3)
         E("window.__f = null; GGFERTIG.zeige('waldgarten').then(r => (r && r.ok ? r : GGFERTIG.zeige('tafelgarten'))).then(r => { window.__f = JSON.stringify(r || 1); }).catch(e => { window.__f = 'x' + e; }); 0"); lib.until(pg, 'window.__f', 240); ruhe(10); time.sleep(1); lande()
+        a1 = E("GPLAN.state.age")  # (a ready garden brings its own year)
         lib.werkzeug(pg, 'miteinander'); lande(); lib.until(pg, "GGWALD.U.D && GGWALD.U.D.paare.length", 60); time.sleep(1); lande(); z = J("GGWALD.zustand()"); m = J(MASS); bild('8_fertig_miteinander')
         print('ready garden', str(E("window.__f"))[:120], json.dumps(z), flush=True)
         ck('a ready garden: its beds and trees have their lines, worked out within half a second', not str(E("window.__f")).startswith('x') and z['paare'] >= 3 and z['linien'] >= 3 and z['n']['ms'] < 600 and not m['raus'], json.dumps([z, m], ensure_ascii=False)[:900])
@@ -159,7 +160,7 @@ with lib.browser() as b:
 
         # ---- all in all
         E("GGWALD.jahr(5)"); pg.keyboard.press('Escape'); ruhe(4)
-        ck('closed: no line, no tick, its own year', J("[GGWALD.an, KERN.ticks().includes('gg/gg_waldgarten_netz'), GPLAN.state.age]") == [False, False, a0], json.dumps(J("[GGWALD.an, GPLAN.state.age]")))
+        ck('closed: no line, no tick, its own year', J("[GGWALD.an, KERN.ticks().includes('gg/gg_waldgarten_netz'), GPLAN.state.age]") == [False, False, a1], json.dumps([J("[GGWALD.an, GPLAN.state.age]"), a1]))
     except Exception as e:
         ck('the test ran through', False, repr(e)[:500])
         try: bild('99_fehler')

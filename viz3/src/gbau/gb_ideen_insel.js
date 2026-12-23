@@ -548,6 +548,7 @@ export const GBIDINSEL = X => {
       // (nothing in it that belongs to another piece)
       const U = N.umriss('beet', P);
       if (W.baeume.some(b => b !== t && b.st !== t.st && inP([b.x, b.y], U))) return false;
+      if ((W.L.site.busch || []).some(b => inP([b[0], b[1]], U) && edgeDist(b[0], b[1], U) > 0.15)) return false;
       legForm(W, 'beet', P, { pflanzung: art, rand: W.organ.beetRand || 'weich' }, st, { pad: 0.35 });
       return true;
     });

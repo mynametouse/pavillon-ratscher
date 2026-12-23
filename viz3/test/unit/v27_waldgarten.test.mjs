@@ -125,6 +125,19 @@ test('missing storeys stand side by side, each in the widest gap', () => {
   assert.ok(Math.abs(S.platzQ([{ q: 0.5 }]) - 0.265) < 0.01 || Math.abs(S.platzQ([{ q: 0.5 }]) - 0.735) < 0.01);
 });
 
+test('what would bring more, in two short lines: the amount and the days stay', () => {
+  assert.equal(R.knapp('Drei Sträucher Haselnuss bringen ausgewachsen rund 9 kg Haselnüsse im Jahr: Energie für zwei Menschen für 5 Tage, bei wenig Arbeit.'), 'Drei Sträucher Haselnuss: 9 kg im Jahr, Energie für 5 Tage zu zweit.'); // prettier-ignore
+  assert.equal(R.knapp('Eine Walnuss bringt rund 12,5 kg Nüsse im Jahr: Energie für zwei Menschen für 1,7 Tage – und sie macht kaum Arbeit.'), 'Eine Walnuss: 12,5 kg im Jahr, Energie für 1,7 Tage zu zweit.'); // prettier-ignore
+  assert.equal(R.knapp('Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen.'), 'Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen.'); // prettier-ignore
+});
+
+test('every animal of the plant data has a picture of its own', async () => {
+  const W = JSON.parse(fs.readFileSync(new URL('../../extra/waldgarten/dist/gartenplaner/waldgarten.json', import.meta.url), 'utf8')), // prettier-ignore
+    q = fs.readFileSync(new URL('../../src/gg/gg_waldgarten_bild.js', import.meta.url), 'utf8').replace(/^import .*$/gm, '').replace(/^window\..*$/gm, ''), // prettier-ignore
+    B = (await import('data:text/javascript,' + encodeURIComponent(q))).GGWALDBILD;
+  for (const [id, t] of Object.entries(W.tiere)) assert.ok(!['blatt', 'vogel'].includes(B.wer(id, t.name)), t.name);
+});
+
 test('every animal has a picture: a body of the garden’s own, or drawn; an unknown one gets a leaf', async () => {
   const q = fs.readFileSync(new URL('../../src/gg/gg_waldgarten_bild.js', import.meta.url), 'utf8').replace(/^import .*$/gm, '').replace(/^window\..*$/gm, ''),
     B = (await import('data:text/javascript,' + encodeURIComponent(q))).GGWALDBILD,
@@ -144,6 +157,13 @@ test('every animal has a picture: a body of the garden’s own, or drawn; an unk
     ['schwalbenschwanz', 'Schwalbenschwanz', 'schwalbenschwanz'],
     ['blaeuling', 'Hauhechel-Bläuling', 'blaeuling'],
     ['leucht', 'Glühwürmchen', 'gluehwuermchen'],
+    ['ohrwurm', 'Ohrwurm', 'ohrwurm'],
+    ['schlupfwespe', 'Schlupfwespen', 'schlupfwespe'],
+    ['cfalter', 'C-Falter', 'cfalter'],
+    ['aurorafalter', 'Aurorafalter', 'aurorafalter'],
+    ['gartenrotschwanz', 'Gartenrotschwanz', 'rotschwanz'],
+    ['stieglitz', 'Stieglitz', 'stieglitz'],
+    ['pelzbiene', 'Frühlings-Pelzbiene', 'pelzbiene'],
     ['einhorn', 'Einhorn', 'blatt'],
   ])
     assert.equal(B.wer(id, name), soll, id + name);
