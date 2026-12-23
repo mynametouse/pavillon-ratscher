@@ -83,7 +83,7 @@ export const ROBARMLEBEN = (() => {
     if (!g) return;
     const p = g.attributes.position,
       n = ROBFORM.TOMATE * 3,
-      da = T.immer || zeit(T);
+      da = T.da && (T.immer || zeit(T));
     F.forEach((f, i) => {
       const an = da && T.reif[i];
       for (let k = i * n; k < (i + 1) * n; k += 3) {
@@ -131,6 +131,13 @@ export const ROBARMLEBEN = (() => {
     haengen(T);
     stelle(T);
     griff(T);
+    // (the plants' models come from a worker: no tomato hangs in the air before its plant stands there)
+    const da = () => {
+      T.da = true;
+      if (DA.get(id) === T) haengen(T);
+    };
+    if (window.GBSTAUDE && window.GBSTAUDE.fertig) window.GBSTAUDE.fertig().then(da, da);
+    else da();
   }
   const nimm = (T, i) => {
     T.reif[i] = 0;
@@ -168,7 +175,7 @@ export const ROBARMLEBEN = (() => {
     KERN.act({
       id: 'rob:' + T.id,
       r: 1.6,
-      prio: 0.05,
+      prio: 2.3, // (before „anfassen“: gg/gg_griff.js)
       label: () => {
         if (PLAY.seat || P.mode !== 'walk' || (window.GGSCHAU && window.GGSCHAU.an) || !zeit(T)) return null;
         if (!amKnopf(T)) return T.korb === 1 ? 'Eine Tomate mitnehmen' : `${T.korb} Tomaten mitnehmen`;
@@ -292,7 +299,7 @@ export const ROBARMLEBEN = (() => {
   function bild(id) {
     const T = DA.get(+id) || DA.get(id);
     if (!T) return;
-    T.immer = true;
+    T.immer = T.da = true;
     const L = ROBARM.runde(F[7], HEIM);
     T.q = L.find(e => e[2] === 'greift')[1];
     T.reif = F.map((f, i) => (i === 3 || i === 9 ? 0 : 1));

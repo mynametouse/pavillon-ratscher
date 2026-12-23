@@ -362,7 +362,16 @@ export const STIMMUNG = (() => {
         ey = -cam.position.z,
         weit = r => Math.hypot(r.c[0] - ex, r.c[1] - ey) - Math.max(r.hx, r.hy);
       V.set([Math.min(...X), -Math.max(...Y), Math.max(...X), -Math.min(...Y)]);
-      [...K.daecher()]
+      // v25-sinn: round a burning fire the snow has melted, a good metre far – it is kept bare like a small roof (its place as it stands in GGABEND's list)
+      const feuer = !window.GGABEND
+        ? []
+        : [...window.GGABEND.L.values()]
+            .filter(l => l.an && l.fl > 0.2 && l.cd >= 14)
+            .map(l => {
+              const h = 0.9 + 0.02 * Math.min(l.cd, 60);
+              return { c: [l.p[0], -l.p[2]], hx: h, hy: h, az: 45, plan: true, h: l.p[1] + 2.2 };
+            });
+      [...K.daecher(), ...feuer]
         .sort((a, b) => weit(a) - weit(b))
         .slice(0, NR)
         .forEach((r, i) => {

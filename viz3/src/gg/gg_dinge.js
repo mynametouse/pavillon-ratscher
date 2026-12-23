@@ -750,6 +750,13 @@ export const GGDINGE = (() => {
       ? { tris: P.tris, tex: P.tex, meshes: P.meshes, leuchtet: P.leuchtet, mass: P.g.userData.mass.slice() }
       : null;
   };
+  // v25-fluss: a thing made (or its model fetched) before the first one is set up – a finished garden set up fourteen kinds in one go, a quarter of a second
+  // (gbau/gb_3d.js vorbau). → whether there was anything to do
+  function vorrat(id) {
+    if (PROTO.has(id) || !D.byId.get(id)) return false;
+    bau(id, g => g && weg(g));
+    return true;
+  }
   return {
     liste: D.DINGE,
     kat: D.KAT,
@@ -757,6 +764,7 @@ export const GGDINGE = (() => {
     nach: D.nach,
     zeile: D.zeile,
     bau,
+    vorrat, // v25-fluss
     licht,
     weg,
     platz,
