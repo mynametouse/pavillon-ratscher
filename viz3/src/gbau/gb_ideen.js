@@ -4249,13 +4249,23 @@ export const GBIDEEN = (() => {
   function nameVon(W, thema) {
     const E = (D.GAERTEN || []).find(g => g.id === thema);
     if (E) return E.name; // natur-ideen
-    const L = ((W.organ && D.NAMEN_N[thema]) || D.NAMEN[thema] || []).filter(([, braucht]) =>
-      braucht.every(s => W.stuecke.includes(s))
-    );
+    const A = (W.organ && D.NAMEN_N[thema]) || D.NAMEN[thema] || [],
+      L = A.filter(([, braucht]) => braucht.every(s => W.stuecke.includes(s)));
     if (!L.length)
       return (D.THEMEN.find(t => t.id === thema) || (D.GESTALT || []).find(g => g.id === thema) || { name: 'Garten' })
         .name;
-    return W.R.pick(L)[0].replace(/\{wo:(\w+)\}/g, (_, s) => (W.plaetze[s] && W.plaetze[s].name) || 'im Garten');
+    let e = W.R.pick(L);
+    // natur-ideen: the chosen gardens of a style (beste) bear names of their own wherever the houses stand: the first one looks from the top of the
+    // list, the last one from its end, one between from the middle on
+    const S = (D.GESTALT || []).find(g => g.id === thema),
+      k = S && S.beste ? S.beste.indexOf(W.seed) : -1;
+    if (k >= 0) {
+      const n = A.length,
+        letzter = k > 0 && k === S.beste.length - 1,
+        von = Math.floor((k * n) / S.beste.length);
+      e = A.map((_, i) => A[letzter ? n - 1 - i : (von + i) % n]).find(q => L.includes(q));
+    }
+    return e[0].replace(/\{wo:(\w+)\}/g, (_, s) => (W.plaetze[s] && W.plaetze[s].name) || 'im Garten');
   }
   const WEGNAME_N = {
     kies: 'Ein Kiesweg',

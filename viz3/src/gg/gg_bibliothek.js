@@ -374,6 +374,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     // garten-klar: a group of a shelf folds at a click on its heading (remembered: GG.falt 'bib:<shelf>:<group>'). In a long shelf
     // (more than LANG cards: the furniture, the plants, what stands today) only the first group is open until another is asked
     // for – the headings with their numbers are the shelf's table of contents. Cards of a folded group stay in the page.
+    // (natur-ideen: a shelf may keep more than its first group open – R.offen; „Ideen“: the gardens to feel at home in and the eight styles)
     const grid = (L, kopf, R) => {
       let g = null,
         open = false,
@@ -386,7 +387,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
           if (open) h += '</div>';
           g = e.gruppe;
           const falt = !!R && !!g,
-            auf = !falt || GG.falt.offen('bib:' + R.id + ':' + g, !lang || nr === 0);
+            auf = !falt || GG.falt.offen('bib:' + R.id + ':' + g, !lang || nr < (R.offen || 1));
           if (g || kopf)
             h += falt
               ? `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g)}" data-n="${zahl.get(g)}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? 'Einklappen' : 'Aufklappen'}">${esc(g)}</h5>`
