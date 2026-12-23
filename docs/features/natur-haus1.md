@@ -107,7 +107,7 @@ Dachüberstand, Efeu an der Ecke, Matte, Gartenclogs, Spritzwasserrand.
   wird, wenn eine Lampe oder ein Vorhang sich ändert; dazu ein kleines Netz je Fensterscheibe. Tagsüber und ohne Lampe ist nichts davon in der Szene. Nach Sonnenuntergang wächst es
   langsam (Sonne von +1° bis −9°).
 - **Auge:** `render/modes.js` (`adaptExposure`, markierte Zeilen) fragt `FENSTERLICHT.auge(x, y, z, k)`: in Bungalow und Waschhaus 65 % der Anpassung, die für den Pavillon gilt (Tag heller,
-  Nacht im Lampenlicht etwas dunkler). Weitere Häuser: in `RAEUME` eintragen.
+  Nacht im Lampenlicht etwas dunkler). Die anderen Häuser melden sich über `GROOMS` (`natur-haus2`); in `feat/v23b` sind beide Wege zusammengeführt.
 - `H.dach(…)`: das ganze Dachholz entsteht mit den Dachüberständen `u` – schneidet ein Entwurf den Überstand zurück (`HUELLE.baue`), sind Pfetten und Sparren kürzer.
 - Die Anbau-Planung (`gbau/gb_passung*.js`) misst den Giebel am Modell; vor dem Vordergiebel ist bis unter die Sparren frei.
 - Die Pflanzen des Gewächshauses zogen Zufallszahlen aus dem gemeinsamen Strom der Seite: sie werden weiter gezogen, damit alles danach steht, wo es stand.
@@ -144,9 +144,11 @@ Gemessen im Feature-Lauf (Stufe „mittel“, Blick aus Augenhöhe, `H1.kosten()
 
 - Beim Zusammenführen die markierten Zeilen in fremden Dateien mitnehmen: `render/zmerge.js` (`fernR`), `render/modes.js` (Auge), `garden/stil_bauten.js` (Sofa und Couchtisch),
   `garden/garten_kit.js` (`KM.ceil`), `garden/stil.js` (vier Bilder), sieben Zeilen in `modules.txt`.
-- `test/unit/fixtures/garten_bauten.json` nach dem Zusammenführen neu rechnen (Firstkappen aus V23a); in `haeuser_heute.json` sind nur Zeilen dieser drei Gebäude neu.
-- `aussen` macht Lichterketten und Laternen für den Garten: am Vordach des Bungalows, im Gewächshaus und im Waschhaus hängen schon welche von hier – bitte nicht doppelt.
-- Holzhaus, Wohnwagen und Garage (`haus2`) bekommen das hellere Zimmer mit einem Eintrag in `RAEUME` (`details_haus1_licht.js`).
+- In `feat/v23b` steckt dieser Zweig bis 270bb2b. Danach kamen: Stühle zum Tisch und Kissen darauf, Hauswurz, die vier gemalten Bilder (`stil.js`), Scheiben und Boden am Abend etwas
+  schwächer, das Auge in Bungalow und Waschhaus 65 statt 80 %, V23a (29b7aa98) hineingemischt. `render/modes.js` aus `feat/v23b` behalten.
+- Einziger Konflikt dort ist `test/unit/fixtures/garten_bauten.json`: nach dem Zusammenführen neu aufzeichnen (Bungalow, Gewächshaus, Waschhaus).
+- Am Vordach des Bungalows, im Gewächshaus und im Waschhaus hängen von hier Lichterkette und Laternen (Schalter am Ort). Der Schalter „Alle Lichter an“ aus `natur-aussen` kennt sie noch
+  nicht: `GARTEN.set('lichterkette' | 'sturmlaterne' | 'gewaechshaus' | 'waschlaterne' | 'bungalow', true, true)`.
 
 ## Tests
 
