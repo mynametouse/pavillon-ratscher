@@ -24,6 +24,7 @@ import { GBFORM } from '../gbau/gb_form.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GGDATEN } from './gg_dinge_daten.js';
 import { GGBLUETE } from './gg_bluete.js';
 import { GGORD } from './gg_ordnung.js';
 import { GGWALDREIN as R } from './gg_waldgarten_rein.js';
@@ -101,13 +102,9 @@ export const GGWALD = (() => {
       L = [];
     if (!S || !G) return L;
     const drin = (x, y) => GPLAN.RULES.inPoly(x, y, G.boundary) || GPLAN.RULES.edgeDist(x, y, G.boundary) < 8;
-    for (let i = 0; i < 480; i++) {
+    for (let i = 0; i < Math.max(S.length, GBBEST.N0); i++) {
       const b = GBBEST.baum(i);
-      if (!b) {
-        if (i >= GBBEST.N0 + 60) break;
-        continue;
-      }
-      if (b.weg || b.fehlt || !drin(b.x, b.y)) continue;
+      if (!b || b.weg || b.fehlt || !drin(b.x, b.y)) continue;
       const art = b.art || (S[i] && S[i][4]) || '',
         A = window.GBBESTREIN && window.GBBESTREIN.ARTEN && window.GBBESTREIN.ARTEN[art];
       L.push({
@@ -295,9 +292,9 @@ export const GGWALD = (() => {
       t = String(id || '').replace(/^ding:/, 'bau:ding:').split(':'); // prettier-ignore
     if (t[0] === 'bau') {
       const T = GBKAT.typ(t[1]),
-        dg = t[2] && window.GGDATEN && window.GGDATEN.byId ? window.GGDATEN.byId.get(t[2]) : null,
+        dg = (t[2] && GGDATEN.byId.get(t[2])) || null,
         h = (o && o.hecke) || '';
-      if (!T && !dg) return null;
+      if (!T || (t[1] === 'ding' && !dg)) return null; // (a thing the library does not have yet)
       return {
         id,
         o,
@@ -306,7 +303,7 @@ export const GGWALD = (() => {
         bau: true,
         typ: t[1],
         ding: t[2] || '',
-        name: HECKE[h] || (dg ? dg.name : T.name),
+        name: HECKE[h] || (dg || T).name,
         bild: (h && B.bau(t[1] + '-' + h)) || B.bau(t[2] || t[1]),
         tu: TU.find(q => q[0].test(t[1] + ' ' + h))[1],
       };
@@ -391,6 +388,8 @@ export const GGWALD = (() => {
         .join(
           ''
         )}${U.alle ? rest.map(luecke).join('') : ''}</ul>${rest.length ? `<button type="button" class="gg-wald-mehr weiter" data-alle="1" aria-expanded="${!!U.alle}">${U.alle ? 'Nur das Wichtigste' : rest.length === 1 ? '… und noch etwas' : `… und ${R.zahl(rest.length)} weitere Dinge`}</button>` : ''}`;
+    if (inseln().length)
+      h += '<button type="button" class="gg-wald-mehr weiter" data-insel="1">Eine ganze Pflanzinsel aussuchen</button>';
     if (R.linien(D.paare, '', 22, sorte).length)
       h +=
         '<p class="gg-wald-tipp"><i class="gut"></i> hilft <i class="schlecht"></i> stört. Klick im Bild auf eine Pflanze zeigt ihre Linien.</p>';
@@ -458,8 +457,11 @@ export const GGWALD = (() => {
         )
         .join('')}</ul>`;
     // what grows here and can be mistaken, or is poisonous
-    const G = [...new Set([...U.orte.values()].filter(o => o.art === 'pflanze').map(o => warnung(o.id)).filter(Boolean))]; // prettier-ignore
-    if (G.length) h += `<h5>Vor dem Essen</h5>${G.slice(0, 4).map(t => `<p class="gg-wald-acht">${esc(t)}</p>`).join('')}`; // prettier-ignore
+    const V = E.vorsicht || [];
+    if (V.length)
+      h += `<h5>Vor dem Essen</h5>${V.slice(0, 5)
+        .map(v => acht(v.satz, v.was + ':'))
+        .join('')}`;
     return (
       h +
       `<p class="gg-wald-tipp">Der grüne Rand zeigt, wie weit der Teller zwei Menschen satt macht.${E.uebrig > 5 && E.uebrig > E.kg * 0.12 ? ` Etwa ${R.kilo(E.uebrig)} kommen auf einmal, das ist mehr, als zwei essen können.` : ''} Was gerade reif ist, steht in <button type="button" class="gg-wald-link" data-tue="ernte">Gartenjahr: Ernte</button>.</p>`
@@ -823,8 +825,9 @@ export const GGWALD = (() => {
     if (f && f.p) o.f = Object.assign({}, f, { p: f.p.map(([x, y]) => [x * k, y * k].map(v => Math.round(v * 100) / 100)) }); // prettier-ignore
     const G = safe(() => GBAU.built({ typ: q.typ, x: 0, y: 0, az: 0, o }), null),
       F = (G && G.foot) || {},
+      O = (G && G.o) || {},
       P2 = (F.form && F.form.P) || (o.f && o.f.p) || null,
-      weit = P2 ? 2 * Math.max(...P2.map(p => Math.hypot(p[0], p[1]))) : Math.hypot(F.w || 1, F.d || 1);
+      weit = P2 ? 2 * Math.max(...P2.map(p => Math.hypot(p[0], p[1]))) : Math.hypot(O.w || 1, O.d || 1);
     return { o, weit: R.klemm(weit, 0.8, 9) };
   }
   // a free circle as wide as that, wet: how far from the brook
@@ -844,6 +847,14 @@ export const GGWALD = (() => {
       const m = q.bau ? maass(q) : { o: null, weit: R.klemm(q.weit, 3, 12) },
         p = frei(q, m.weit, LICHT.find(l => l[0].test((q.typ || 'wiese') + ' ' + (q.ding || '')))[1], 10);
       return p && { x: p.x, y: p.y, o: m.o, grund: p.grund || '' };
+    }
+    // what climbs wants a wall: a hand's breadth before it, as narrow as it is tied up there
+    if (q.p.schicht === 'kletter') {
+      const p = safe(
+        () => GGBLUETE.platzFuer(Object.assign({}, q.p, { breite_m: [0.5, 0.6], unvertraeglich: [] })),
+        null
+      );
+      if (p) return { punkte: [[p.x, p.y]], x: p.x, y: p.y, grund: p.grund || '' };
     }
     // a small vegetable bed: in rows, a hand's breadth apart from plant to plant when they are grown
     if (q.n >= 8 && (q.p.form === 'einjaehrig' || q.p.schicht === 'wurzel')) {
@@ -950,6 +961,12 @@ export const GGWALD = (() => {
     if (t.closest('[data-alle]')) {
       U.alle = !U.alle;
       return inhalt();
+    }
+    // the islands stand among the corners of the library
+    if (t.closest('[data-insel]')) {
+      const G = rahmen();
+      zu();
+      return void (G && G.bibliothek.zeige('ecken', new Map(window.GBSZENEN.GRUPPEN).get('insel')));
     }
     const mo = t.closest('[data-mon]');
     if (mo) {

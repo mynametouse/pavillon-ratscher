@@ -80,7 +80,7 @@ with lib.browser() as b:
         ck('the garden of today: something is said, nothing sticks out', m and len(m['text']) > 40 and not m['raus'] and m['breit'] <= 1, json.dumps(m, ensure_ascii=False)[:700])
         # one click: an island of plants that belong together, its tree chosen, its lines there; one step back takes all of it
         kn = J("[...document.querySelectorAll('#ggwaldgarten [data-setz]')].map(b => b.dataset.setz)"); t0 = time.time(); pg.click('#ggwaldgarten [data-setz] >> nth=0'); lande(); ruhe(8); time.sleep(0.6); ruhe(2)
-        z = J("Object.assign({ da: GPLAN.state.items.length, wirkt: GGWALD.U.wirkt, r: P.r, schritte: document.querySelectorAll('#ggwaldnetz [data-l]').length }, GGWALD.zustand())"); m = J(MASS); bild('0b_insel')
+        z = J("Object.assign({ da: GPLAN.state.items.length, wirkt: GGWALD.U.wirkt, r: GAME.P.r, schritte: document.querySelectorAll('#ggwaldnetz [data-l]').length }, GGWALD.zustand())"); m = J(MASS); bild('0b_insel')
         ck('the empty garden: the first click sets a whole island, its tree has its lines, the window says what has changed', kn and kn[0].startswith('gilde:') and z['da'] >= 20 and z['wahl'] == 'p:0' and z['schritte'] >= 5 and z['wirkt'] and len(z['wirkt']['satz']) > 30 and not m['raus'],
            json.dumps([kn, z, m], ensure_ascii=False)[:900])
         pg.keyboard.press('Control+z'); ruhe(6); ck('one step back takes the whole island away', E("GPLAN.state.items.length") == 0, str(E("GPLAN.state.items.length")))
@@ -92,7 +92,7 @@ with lib.browser() as b:
         E("%s.forEach(([id, x, y], i) => GPLAN.add(id, x, y, i ? { quiet: true } : {})); GPLAN.changed(); GG.waehle(null); 0" % json.dumps(PFLANZEN)); lande()
         lib.werkzeug(pg, 'miteinander'); lande(); lib.until(pg, "GGWALD.U.D && GGWALD.U.D.paare.length", 60); time.sleep(0.8); ruhe(4)
         lande(); z = J("GGWALD.zustand()"); m = J(MASS); bild('1_miteinander')
-        ck('the picture goes to the plants when the window opens', E("P.mode") == 'orbit' and 12 < E("P.r") < 50, str(E("P.r")))
+        ck('the picture goes to the plants when the window opens', E("GAME.P.mode") == 'orbit' and 12 < E("GAME.P.r") < 50, str(E("GAME.P.r")))
         print('reckoned', json.dumps(z), flush=True)
         ck('„Miteinander“: lines over the garden, sentences with pictures, all inside the window without scrolling', z['linien'] >= 5 and m['bilder'] >= 4 and m['da'] == m['bilder'] and not m['raus'] and m['breit'] <= 1 and m['rollt'] <= 4, json.dumps([z, m], ensure_ascii=False)[:900])
         ck('it takes no longer than a glance', z['n']['ms'] < 400, f"{z['n']['ms']:.0f} ms")
@@ -127,15 +127,28 @@ with lib.browser() as b:
         # ---- the other pages
         E("GG.waehle(null)"); m = seite('essen'); bild('5_essen'); te = J("({ n: document.querySelectorAll('#ggwaldgarten [data-mon]').length, voll: [...document.querySelectorAll('#ggwaldgarten [data-mon]')].filter(b => b.querySelector('image')).length })")
         ck('„Essen“: twelve plates, food on most of them, three shares, nothing cut off', te['n'] == 12 and te['voll'] >= 5 and 'Energie' in m['text'] and 'Eiwei' in m['text'] and not m['raus'] and m['breit'] <= 1, json.dumps([te, m], ensure_ascii=False)[:900])
+        weg = J("(() => { const I = document.querySelector('#ggwaldgarten .gg-inhalt').getBoundingClientRect(); return [...document.querySelectorAll('#ggwaldgarten .gg-inhalt [data-setz]')].map(b => { const r = b.closest('li').getBoundingClientRect(); return [b.dataset.setz, Math.round(r.top - I.top), Math.round(I.bottom - r.bottom)]; }); })()")
+        ck('under the plates the way to more: up to three things to set, seen without scrolling', 2 <= len(weg) <= 3 and all(w[2] >= -2 for w in weg), json.dumps(weg))
         pg.click('#ggwaldgarten [data-mon="9"]'); ruhe(2); t9 = E("document.querySelector('#ggwaldgarten .gg-wald-monat').textContent"); ck('a click on September says what there is', t9.startswith('September:'), t9)
         s5 = E("document.querySelector('#ggwaldgarten .gg-wald-satz').textContent"); r = pg.locator('#ggwaldgarten input[name=jahr]').bounding_box()
         pg.mouse.click(r['x'] + r['width'] * 0.97, r['y'] + r['height'] / 2); ruhe(3); time.sleep(0.5); ruhe(6); s20 = E("document.querySelector('#ggwaldgarten .gg-wald-satz').textContent"); bild('5b_essen_spaeter')
         ck('the slider: other years, other plates; the garden in the picture grows with it', s5 != s20 and E("GPLAN.state.age") >= 18, json.dumps([s5, s20, E("GPLAN.state.age")], ensure_ascii=False))
         m = seite('tiere'); lib.until(pg, "!document.querySelector('#ggwaldgarten [data-tierbild]:empty')", 30); time.sleep(0.5); raf(); m = J(MASS); bild('6_tiere')
-        ck('„Tiere“: every one with its picture, nothing cut off', m['bilder'] >= 1 and m['da'] == m['bilder'] and not m['raus'], json.dumps(m, ensure_ascii=False)[:700])
+        leer = J("[...document.querySelectorAll('#ggwaldgarten .gg-wald-tier')].filter(e => !e.firstElementChild).length")
+        ck('„Tiere“: every one with its picture, nothing cut off', m['bilder'] >= 1 and m['da'] == m['bilder'] and not leer and not m['raus'], json.dumps([leer, m], ensure_ascii=False)[:700])
+        pg.click('#ggwaldgarten [data-tier] >> nth=0'); ruhe(2); ck('a click on an animal says why it is here and what it does', len(E("(document.querySelector('#ggwaldgarten .gg-wald-monat') || {}).textContent || ''")) > 30, E("(document.querySelector('#ggwaldgarten .gg-wald-monat') || {}).textContent || ''"))
         m = seite('aufbau'); s = J("({ k: document.querySelectorAll('#ggwaldgarten .gg-wald-schnitt [data-k]').length, s: document.querySelectorAll('#ggwaldgarten .gg-wald-stock').length })"); bild('7_aufbau')
         ck('„Aufbau“: the section with its eight storeys and the plants of the garden', s['s'] == 8 and s['k'] >= 15 and not m['raus'], json.dumps([s, m], ensure_ascii=False)[:700])
         E("GGWALD.jahr(1)"); ruhe(6); bild('7b_aufbau_jahr1')
+
+        # ---- a whole ready garden: beds, trees and things together (the forest garden, when it is there)
+        E("GGWALD.jahr(5)"); pg.keyboard.press('Escape'); ruhe(3)
+        E("window.__f = null; GGFERTIG.zeige('waldgarten').then(r => (r && r.ok ? r : GGFERTIG.zeige('tafelgarten'))).then(r => { window.__f = JSON.stringify(r || 1); }).catch(e => { window.__f = 'x' + e; }); 0"); lib.until(pg, 'window.__f', 240); ruhe(10); time.sleep(1); lande()
+        lib.werkzeug(pg, 'miteinander'); lande(); lib.until(pg, "GGWALD.U.D && GGWALD.U.D.paare.length", 60); time.sleep(1); lande(); z = J("GGWALD.zustand()"); m = J(MASS); bild('8_fertig_miteinander')
+        print('ready garden', str(E("window.__f"))[:120], json.dumps(z), flush=True)
+        ck('a ready garden: its beds and trees have their lines, worked out within half a second', not str(E("window.__f")).startswith('x') and z['paare'] >= 3 and z['linien'] >= 3 and z['n']['ms'] < 600 and not m['raus'], json.dumps([z, m], ensure_ascii=False)[:900])
+        m = seite('essen'); bild('8b_fertig_essen'); m2 = seite('tiere'); bild('8c_fertig_tiere'); m3 = seite('aufbau'); bild('8d_fertig_aufbau')
+        ck('its other pages: nothing sticks out', not m['raus'] and not m2['raus'] and not m3['raus'], json.dumps([m['raus'], m2['raus'], m3['raus']], ensure_ascii=False)[:500])
 
         # ---- all in all
         E("GGWALD.jahr(5)"); pg.keyboard.press('Escape'); ruhe(4); r1 = E("GAME.R.info.render.calls")
