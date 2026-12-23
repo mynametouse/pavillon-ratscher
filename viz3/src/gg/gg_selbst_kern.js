@@ -288,10 +288,12 @@ export const GGSKERN = (() => {
       else if (w === 'schau') P.kamera([0.27, -0.17, top + 0.08], [0, b * 0.52, top - h * 0.5], 36, 0.8);
       P.kamTakt(dt);
     }
-    const LINKS_LINEAL = { p: [-0.13, 0, 0.004], f: [0.95, 0.3, -0.12], fl: [0, 0, -1], h: 'flach' },
-      RECHTS_LINEAL = { p: [0.15, 0, 0.006], f: [-0.95, 0.3, -0.12], fl: [0, 0, -1], h: 'flach' },
-      LINKS_HOLZ = { p: [-0.2, 0, 0.004], f: [0.3, 0.95, -0.05], fl: [0, 0, -1], h: 'flach' },
-      LINKS_WINKEL = { p: [-0.05, 0, 0], f: [0.25, 0.9, 0.2], fl: null, t: [0.9, -0.2, 0.3], h: 'kante', r: 0.006 };
+    const flach = () => ({ p: [0, 0, 0], f: [1, 0, 0], fl: [0, 0, -1] }),
+      LINKS_LINEAL = flach(),
+      RECHTS_LINEAL = flach(),
+      LINKS_HOLZ = flach(),
+      RUNTER = [0, 0, -1],
+      LINKS_WINKEL = flach();
     function haende(dt) {
       const w = S.ph;
       // places against the grip's own place an = (x0, b / 2, top)
@@ -304,19 +306,19 @@ export const GGSKERN = (() => {
           // the right hand pushes the rule, its fingers towards the zero; the left arm stays out of the picture
           Z.links = null;
           Z.rechts = RECHTS_LINEAL;
-          RECHTS_LINEAL.p = [0.15 + S.null, yr + 0.006 - b / 2, 0.006];
+          GGSGRIFFE.flachAuf(RECHTS_LINEAL, [0.15 + S.null, yr + 0.006 - b / 2, 0.003], RUNTER, [-0.95, 0.3, 0]);
           Z.schau = [0, 0, 0];
           P.figur('selbst-hand', [x0, b / 2, top], dt);
           return;
         } else if (w === 'strich') {
           Z.links = LINKS_LINEAL;
-          LINKS_LINEAL.p = [-0.15, yr + 0.006 - b / 2, 0.006];
+          GGSGRIFFE.flachAuf(LINKS_LINEAL, [-0.15, yr + 0.006 - b / 2, 0.003], RUNTER, [0.95, 0.3, 0]);
           const q = S.tz || [0, 0, 0];
           Z.spitze = [q[0], q[1] - b / 2, q[2]];
           Z.schau = [q[0], q[1] - b / 2, 0];
         } else {
           Z.links = LINKS_WINKEL;
-          LINKS_WINKEL.p = [S.xw - 0.06, -b / 2 - 0.016, -0.004];
+          GGSGRIFFE.flachAuf(LINKS_WINKEL, [S.xw - 0.105, -b / 2 - 0.004, 0.002], RUNTER, [0.12, 0.99, 0], 'kantig');
           const q = S.tz || [0.06, b * 0.8, 0.02];
           Z.spitze = [q[0], q[1] - b / 2, q[2]];
           Z.schau = [q[0], q[1] - b / 2, 0];
@@ -330,7 +332,13 @@ export const GGSKERN = (() => {
         Z.quer = -0.2;
         Z.neig = K.NEIG;
         Z.links = LINKS_HOLZ;
-        LINKS_HOLZ.p = [w === 'ansetzen' ? -0.13 : -0.17, 0.0, 0.005];
+        GGSGRIFFE.flachAuf(
+          LINKS_HOLZ,
+          [w === 'ansetzen' ? -0.13 : -0.17, b / 2 - 0.035, 0],
+          RUNTER,
+          [0.3, 0.95, 0],
+          'greifend'
+        );
         if (w === 'schau' || w === 'faellt') Z.schau = [0.1, 0, -0.2];
         else Z.schau = [0, 0, 0];
         // the point of the line of teeth over the timber's middle; the stroke along its slope

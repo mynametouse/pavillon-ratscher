@@ -62,6 +62,9 @@ Außerdem gilt für alles der Regler „Umgebung“.
   `vorLinse`, 5 cm früher, im Gehen noch etwas eher). Eine Prüfung ohne Browser liest diese Zeile des Blumen-Programms mit.
 - **Vertrag für echte Blüten** (`stauden` und andere): `geometry.userData.blueten = [{ x, y, z, n: [nx, ny, nz], r, art }]` im Rahmen des Netzes. Alle
   sichtbaren Netze in `GB3D.LIVE` und `GP3D.group` werden gelesen, auch InstancedMesh.
+  Die Stauden der Beete (`gbau/gb_staude.js`) nennen ihre offenen Blüten so, sobald ihre Modelle da sind. Die Insekten merken das beim nächsten Takt
+  (0,6 s) und lesen neu. Eine Prüfung ohne Browser geht alle Arten durch: Blüten auf der Pflanze, Name in `LOCKT`. Noch ohne Blütenangabe sind die Arten,
+  die weiter ihr altes Bild tragen: Stiefmütterchen, Begonie, Heide, Chrysantheme, Fingerstrauch, Immergrün.
 - **Dinge im Garten:** Nisthilfen, Bienenstock, Vogeltränke und Tische werden am Namen erkannt – als Bautyp oder als frei aufgestelltes Ding der
   Einrichtung (`typ: 'ding'`, Name in `o.moebel[0].d`): `insektenh…`, `nisthilf…`, `bienen…`, `beute`, `vogelbad`, `vogeltraenke`, `tisch…`, `picknick…`.
 - **Heutige Obstbäume:** `garden/trees.js` zeigt seine Liste (`window.BAUMLISTE`), `LAUBJAHR.jetzt().traegt` sagt, was heute blüht (Kirsche ab etwa 20.4.,
@@ -91,7 +94,7 @@ Außerdem gilt für alles der Regler „Umgebung“.
 
 ## Tests
 
-- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (36 Prüfungen, ohne Browser).
+- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (37 Prüfungen, ohne Browser).
 - `viz3/test/natur_insekten.py` (Tag, Beet, Rasen, Töne, Buch), `viz3/test/natur_insekten_abend.py` (Bach, Abend, Lampe, Glühwürmchen, Grillen, Schalter).
 - Themenliste: `viz3/extra/natur-insekten/tests.txt`.
 
