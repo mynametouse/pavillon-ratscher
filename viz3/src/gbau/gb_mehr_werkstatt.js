@@ -20,6 +20,7 @@ import { MODNEBEN } from '../werk/mod_neben.js';
 import { MODMOEBEL } from '../werk/mod_moebel.js';
 import { MODGROSS } from '../werk/mod_gross.js';
 import { MODSCHRITTE } from '../werk/mod_schritte.js';
+import { MODROHR } from '../werk/mod_rohr.js';
 import { VSWERK } from '../vs/vs_werk.js';
 export const WSMASCH = (() => {
   const TAG = '23.12.2026',
@@ -1353,12 +1354,12 @@ export const WSMASCH = (() => {
       ph: 1,
     });
     B.zE = m.h;
-    B.phasen = VSWERK.phasen(T0.werk);
+    B.phasen = VSWERK.phasen(T0.auf);
     B.info = Object.assign({ werkstatt: { rang: M.rang, technik: t } }, B.info || {});
     return B;
   }
-  const typen = (H, FEST) =>
-    L.map(M => {
+  const typen = (H, FEST) => [
+    ...L.map(M => {
       const def = Object.fromEntries((M.wahl || []).map(e => [e.k, e.def])),
         A = M.masse(def),
         A0 = M.technik(def);
@@ -1387,14 +1388,16 @@ export const WSMASCH = (() => {
         },
         masch: masch[M.id],
         // how it is set up, in the words of vs/vs_werk.js
-        werk: { phasen: MODSCHRITTE.phasen(!A0.kw), schritte: o => MODSCHRITTE.schritte(M.id, masch[M.id], o) },
+        auf: { phasen: MODSCHRITTE.phasen(!A0.kw), schritte: o => MODSCHRITTE.schritte(M.id, masch[M.id], o) },
         ohneBild: !MODELL[M.id],
         ohneKarte: !MODELL[M.id],
       };
-    });
+    }),
+    MODROHR.typ(H, FEST), // the pipes between them
+  ];
   return {
     typen,
-    klein: Object.fromEntries(L.map(M => [M.id, klein])),
+    klein: Object.assign(Object.fromEntries(L.map(M => [M.id, klein])), { 'ws-rohr': MODROHR.klein }),
     masch,
     KENN: L.map(M => M.id),
     MODELL,

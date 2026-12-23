@@ -19,3 +19,4 @@ bau-ws-tischkreissaege
 bau-ws-trockenkammer
 bau-ws-trockenregal
 bau-ws-trommelschleifer
+bau-ws-rohr
