@@ -150,7 +150,10 @@ export const GGPFSEITEN = (() => {
     // the day shown in the garden; the words and the slider follow, the page stays as it is
     function zeigTag(d) {
       const V = probe(),
-        wer = V.helfer.length ? u.wer : 'ohne';
+        wer = V.helfer.length ? u.wer : 'ohne',
+        F = window.GG;
+      // (on the plan nothing of it could be seen)
+      if (!u.tag) safe(() => F && F.on && F.ansichtNow && F.ansichtNow() === 'plan' && F.ansicht('vogel'));
       u.tag = Math.max(1, Math.min(V.tage.length, Math.round(d)));
       const t = V.tage[u.tag - 1];
       GGPFBILD.zeig(PFURLAUB.zustand(V[wer], u.tag), { m: t.m + 1, gebiete: wer === 'mit' ? V.gebiete : [] });
