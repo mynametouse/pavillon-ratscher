@@ -79,6 +79,7 @@ export const GGSPSEIL = (() => {
       kind: 'sit',
       leaveLabel: 'Abspringen',
       keepKeys: true,
+      ruhe: false, // (natur-verweilen: no resting through one's own eyes here – one is seen holding on)
       // one gets off where one is: on the deck, else on the grass below the seat
       get back() {
         if (F.x < 1.5) return [oben[0], oben[1], X.hoch(X.sp.podest[2])];
