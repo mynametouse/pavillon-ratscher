@@ -136,7 +136,8 @@ export const GBGAESTE = (() => {
       grill: null,
       ausgabe: null, // where one gets one's sausage
       klos: [],
-      grillt: null, // who stands at the grill
+      grillt: null, // who stands at the grill (or stirs the kettle)
+      topf: 0, // how far the kettle is, 0 … 1
       kohle: { zust: 'kalt', min: 0, platz: Math.max(6, (W.grill && W.grill.rost) || 10) }, // 'kalt' → 'an' (flames) → 'glut' → 'aus'
       rost: [], // what lies on it: { art, min, dreh }
       fertig: 0,
@@ -787,7 +788,7 @@ export const GBGAESTE = (() => {
       if (T.art === 'waermen') pose(a, 'warm');
       if (T.art === 'hampeln') pose(a, 'hampelt');
       if (T.art === 'anfeuern' || T.art === 'packen') pose(a, 'kniet');
-      if (T.art === 'grillen') wort(a, 'grill');
+      if (T.art === 'grillen') wort(a, D.kessel ? 'kessel' : 'grill');
       if (T.ort) {
         T.ort.mal++;
         if (T.art === 'schauen' && R() < 0.6) wort(a, R() < 0.5 ? 'ort' : 'staunt', { ort: T.ort });
@@ -1011,6 +1012,7 @@ export const GBGAESTE = (() => {
         }
         return;
       }
+      if (D.kessel) return kessel(K, dran ? g : null);
       if (K.zust === 'an') {
         if (F.min - K.min > 18) K.zust = 'glut';
         return;
@@ -1032,20 +1034,7 @@ export const GBGAESTE = (() => {
           mess.grill.portionen += F.rost.length;
           F.fertig += F.rost.length;
           F.rost = [];
-          // „Die ersten sind fertig!“ – whoever has had none yet comes first
-          const L = F.G.filter(
-            b =>
-              da(b) &&
-              b.hunger > 0 &&
-              !b.dann &&
-              b.i !== F.grillt &&
-              b.begruesst &&
-              !(b.tun && (b.tun.wichtig || b.tun.S)) &&
-              F.min < b.heim - 5
-          ) // prettier-ignore
-            .sort((p, q) => mess.grill.wer.has(p.i) - mess.grill.wer.has(q.i));
-          for (const b of L.slice(0, Math.min(F.fertig, F.ausgabe ? F.ausgabe.platz.length : 0)))
-            b.dann = einTun.wurst(b);
+          rufe();
         }
       } else if (F.soll <= 0 && F.fertig <= 0) K.zust = 'aus';
       // the one at the grill eats last, standing
@@ -1056,11 +1045,48 @@ export const GBGAESTE = (() => {
         K.zust = 'aus';
       }
     }
+    // „Die ersten sind fertig!“ – whoever has had none yet comes first
+    function rufe() {
+      const L = F.G.filter(
+        b =>
+          da(b) &&
+          b.hunger > 0 &&
+          !b.dann &&
+          b.i !== F.grillt &&
+          b.begruesst &&
+          !(b.tun && (b.tun.wichtig || b.tun.S)) &&
+          F.min < b.heim - 5
+      ).sort((p, q) => mess.grill.wer.has(p.i) - mess.grill.wer.has(q.i));
+      for (const b of L.slice(0, Math.min(F.fertig, F.ausgabe ? F.ausgabe.platz.length : 0))) b.dann = einTun.wurst(b);
+    }
+    // the kettle: two hours over the fire (beef needs one and a half to two), then there is enough for all of them at once. g: who stirs
+    function kessel(K, g) {
+      if (K.zust === 'an') {
+        F.topf = clamp((F.min - K.min) / 118, 0, 1);
+        if (g && !K.kostet && F.topf > 0.55) {
+          K.kostet = true;
+          wort(g, 'kostet');
+        }
+        if (F.topf < 1) return;
+        K.zust = 'glut';
+        F.fertig = mess.grill.portionen = F.soll;
+        F.soll = 0;
+        const a = g || F.G.find(b => da(b) && b.begruesst);
+        if (a) wort(a, 'gulasch');
+        rufe();
+        return;
+      }
+      if (g && F.fertig > 0 && g.hunger > 0 && !g.teller && !F.ausgabe?.L.length && F.G.every(b => b === g || !da(b) || mess.grill.wer.has(b.i) || !b.hunger)) isst(g); // prettier-ignore
+      if (F.fertig <= 0 || F.min > D.essen[1] + 45) {
+        F.fertig = 0;
+        K.zust = 'aus';
+      }
+    }
     function isst(a) {
       F.fertig--;
       a.hunger--;
-      a.satt = true;
-      a.teller = 'wurst';
+      a.satt = a.gegessen = true;
+      a.teller = D.kessel ? 'gulasch' : 'wurst';
       if (!mess.grill.erste) mess.grill.erste = F.min;
       if (!mess.grill.wer.has(a.i)) {
         mess.grill.wer.add(a.i);
@@ -1073,7 +1099,7 @@ export const GBGAESTE = (() => {
       if (S.art === 'tisch') {
         if (a.dran < (a.kind ? 4 : 5.5)) return;
         S.L.shift();
-        a.satt = true;
+        a.satt = a.gegessen = true;
         a.teller = D.fruehstueck && F.min > 1440 ? 'fruehstueck' : TELLER[art];
         a.glas = a.glas || getraenk(a);
         F.E.push({ art: 'klirren', x: a.x, y: a.y, g: a.g });

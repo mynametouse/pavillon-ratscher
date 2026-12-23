@@ -24,7 +24,7 @@ ENTWURF = """(() => { const a = (t, x, y, az, o) => { const p = LAGE.nach(x, y);
 # what is there, to compare before and after
 STAND = """(() => { let n = 0; GAME.scene.traverse(o => { if (o.isMesh && /^(gast|fest|gartenfest)/.test(o.name + ' ' + (o.parent ? o.parent.name : ''))) n++; });
   const H = NPC.NPCS.hubert, R = NPC.NPCS.ronald;
-  return { meshes: n, t: CLOCK.t, e0: DN.e0, wetter: WETTER.state().preset, da: GGGAFIG.S.da, progs: GAME.R.info.programs.length, fest: GGGASTIM.S.an, dinge: GGGADING.S.da,
+  return { meshes: n, t: CLOCK.t, e0: DN.e0, wetter: WETTER.state().preset, da: GGGAFIG.S.da, progs: GAME.R.info.programs.filter(p => !p.pavAnkunft).length, fest: GGGASTIM.S.an, dinge: GGGADING.S.da,
     daten: document.body.dataset.gggaeste || '', nachbarn: [H.away, R.away].map(v => !!v), haken: SITEPLAN.hooks.length }; })()"""
 # somebody in something closed? (whoever sits, gets up or is on the road does not count)
 ZU = """(() => { const F = GGGAESTE.S.F, W = F.N.W; let n = 0; for (const a of F.G) { if (a.drin || !['geht', 'steht', 'wartet', 'moment', 'gruesst', 'grillt'].includes(a.zust)) continue;
@@ -98,8 +98,8 @@ with lib.browser() as b:
         ck('nothing before the button: no guest, no figure asked for', vorher['da'] == 0 and vorher['meshes'] == 0 and n == 9 and not any('vk_f07' in u for u in asked), json.dumps(vorher))
         # ---- the button and the window ----
         E('GGGAESTE.schalte(true); 0')
-        w = J("({ knopf: [...document.querySelectorAll('#ggtop button, .gg-pan button, button')].some(b => /Gäste/.test(b.textContent)), feste: document.querySelectorAll('#gggaeste [data-ga=fest]').length, text: document.getElementById('gggaeste').innerText })")
-        ck('the window: nine occasions, four numbers', w['feste'] == 9 and all(t in w['text'] for t in ('Grillabend', 'Weinabend', 'Kindergeburtstag', 'Sommerfest über Nacht', '12')), w['text'][:160].replace('\n', ' '))
+        w = J("({ knopf: GG.funktionen ? GG.funktionen().some(f => f.id === 'gaeste') : [...document.querySelectorAll('#ggtop button')].some(b => /Gäste/.test(b.textContent)), feste: document.querySelectorAll('#gggaeste [data-ga=fest]').length, text: document.getElementById('gggaeste').innerText })")
+        ck('the button „Gäste“; the window: nine occasions, four numbers', w['knopf'] and w['feste'] == 9 and all(t in w['text'] for t in ('Grillabend', 'Weinabend', 'Kindergeburtstag', 'Sommerfest über Nacht', '12')), w['text'][:160].replace('\n', ' '))
         E("document.querySelector('#gggaeste [data-ga=fest][data-k=grill]').click(); document.querySelector('#gggaeste [data-ga=n][data-n=\"12\"]').click(); 0")
         lib.page_shot(pg, OUT, '0_fenster')
         E("document.querySelector('#gggaeste [data-ga=zettel]').click(); 0")
@@ -129,7 +129,7 @@ with lib.browser() as b:
         # ---- the cost ----
         E('GGGAESTE.S.msMax = 0; 0')
         steps(120, 0.033)
-        k = J('({ ms: GGGAESTE.S.ms, max: GGGAESTE.S.msMax, netz: GGGAESTE.S.netzMs, progs: GAME.R.info.programs.length })')
+        k = J('({ ms: GGGAESTE.S.ms, max: GGGAESTE.S.msMax, netz: GGGAESTE.S.netzMs, progs: GAME.R.info.programs.filter(p => !p.pavAnkunft).length })')
         ck('twelve guests cost under 6 ms of the processor per frame', k['ms'] < 6, json.dumps(k))
         ck('hardly any drawing program of its own', k['progs'] - vorher['progs'] <= 14, f"{vorher['progs']} → {k['progs']}")
         # ---- among them ----

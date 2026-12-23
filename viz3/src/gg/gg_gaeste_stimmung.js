@@ -426,10 +426,11 @@ export const GGGASTIM = (() => {
     }
     if (P.grill) {
       const { x, y, az, da } = P.grill,
-        zg = boden(x, y);
-      GRILL = { x, y, z: zg + 0.72, o: null, glut: null, L: [], an: false, key: 'glut' };
+        zg = boden(x, y),
+        k = !!P.grill.kessel;
+      GRILL = { x, y, z: zg + (k ? 0.08 : 0.72), kessel: k, o: null, glut: null, L: [], an: false, key: 'glut' };
       if (!da) {
-        GRILL.o = setz(DING.neu('kugelgrill'), x, y, zg, az);
+        GRILL.o = setz(DING.neu(k ? 'dreibein' : 'kugelgrill'), x, y, zg, az);
         for (const m of GRILL.o.children)
           if (m.userData.teil === 'glut') m.material = GRILL.glut = plain({ color: 0x24100a, emissive: 0xff5a16, emissiveIntensity: 0, roughness: 1 }); // prettier-ignore
         GRILL.MW = plain({ vertexColors: true, roughness: 0.55, metalness: 0, envMapIntensity: 0.75 });
@@ -478,11 +479,11 @@ export const GGGASTIM = (() => {
   function kohlen(dt) {
     const K = F.kohle,
       g = GRILL,
-      an = K.zust === 'an',
+      an = K.zust === 'an' || (g.kessel && K.zust === 'glut'), // (under a kettle it burns until the kettle is empty)
       soll = an ? 2.6 : K.zust === 'glut' ? 1.7 : 0;
     g.h = (g.h || 0) + (soll - (g.h || 0)) * Math.min(1, dt * 0.8);
     if (g.glut) g.glut.emissiveIntensity = g.h * (0.86 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 19.1));
-    if (g.o) flammen(g, an, 0.42);
+    if (g.o) flammen(g, an, g.kessel ? 0.5 : 0.42);
     flackern(g);
     if (!schein()) lampe('fest:grill', g.h > 0.3 && F.min > F.dunkel - 60);
     else if (g.h > 0.3 !== !!g.licht && !an) {
@@ -494,6 +495,15 @@ export const GGGASTIM = (() => {
     if (rauch <= 0 && g.h > 0.25) {
       rauch = an ? 0.16 : F.rost.length ? 0.34 : 1.1;
       puff(g.x + (Math.random() - 0.5) * 0.2, g.y + (Math.random() - 0.5) * 0.2, g.z + 0.18, { gross: an ? 1.3 : 0.85, dicht: an ? 0.34 : F.rost.length ? 0.2 : 0.1, s: an ? 5.5 : 4 }); // prettier-ignore
+    }
+    // the kettle steams, more and more
+    if (g.kessel) {
+      g.dampf = (g.dampf || 0) - dt;
+      if (g.dampf <= 0 && an && F.topf > 0.12) {
+        g.dampf = 1.15 - F.topf * 0.6;
+        puff(g.x, g.y, g.z + 0.8, { gross: 0.75, dicht: 0.12 + F.topf * 0.12, s: 3.4, steigt: 0.5, farbe: 0xf1efe9 });
+      }
+      return;
     }
     // what is on it: ten places side by side
     if (!g.o) return;

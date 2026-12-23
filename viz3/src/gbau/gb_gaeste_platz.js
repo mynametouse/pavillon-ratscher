@@ -102,8 +102,16 @@ export const GBGAPLATZ = (() => {
     const tm = t ? [t.x, t.y] : m;
     // ---- the grill: near the table, not in anybody's face
     if (D.grill) {
-      let g = W.grill;
-      if (!g) {
+      let g = D.kessel ? null : W.grill;
+      if (!g && D.kessel) {
+        // a tripod with a kettle over a fire of its own
+        const q = platz(N, tm, 2.5, 2.7, { az: AZ, min: 2.7, max: 14 });
+        W.grill = null;
+        if (q) {
+          g = W.grill = { x: q.x, y: q.y, yaw: azVon(q.x - tm[0], q.y - tm[1]), vor: 1, name: 'Kessel', kessel: true };
+          schliesse(N, [kreis(q.x, q.y, 0.68)]);
+        }
+      } else if (!g) {
         const q = platz(N, tm, 1.7, 1.9, { az: AZ, min: 2.2, max: 12 });
         if (q) {
           g = W.grill = {
@@ -118,7 +126,7 @@ export const GBGAPLATZ = (() => {
         }
       }
       if (g) {
-        P0.grill = { x: g.x, y: g.y, az: blickAz(g.yaw), da: !!g.da };
+        P0.grill = { x: g.x, y: g.y, az: blickAz(g.yaw), da: !!g.da, kessel: !!g.kessel };
         weg.push([g.x, g.y, 2]);
       }
     }

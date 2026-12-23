@@ -186,6 +186,8 @@ export const GGGADING = (() => {
     'teller-kuchen': v => ({ matt: [...teller(0), t(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 3).scale(1, 1, 0.7), v % 2 ? 0xc08a45 : 0x8a5a2e, 0, 0, 0.044), t(new THREE.CylinderGeometry(0.056, 0.056, 0.012, 3).scale(1, 1, 0.7), v % 2 ? 0xe7c987 : 0xfaf0dc, 0, 0, 0.074)] }), // prettier-ignore
     'teller-salat': () => ({ matt: [...teller(0), ...viele(9, 0.045, 0.02, [0x6d9a3c, 0x8bb450, 0xc23a30], 0.03, 0.01, 0.028, 0.7), ...viele(7, 0.04, 0.019, [0xeadb9d, 0xf2ead0], -0.035, -0.01, 0.028, 0.7)] }), // prettier-ignore
     'teller-wurst': () => ({ matt: [...teller(0), stab([-0.085, 0.01, 0.034], [0.085, -0.012, 0.034], 0.014, 0x9c5a2a, 8), ...viele(6, 0.032, 0.018, [0xeadb9d, 0x8bb450], 0.03, 0.045, 0.026, 0.7), kug(0.014, 0xd9a51f, -0.045, 0.035, 0.024, 1.3, 1, 0.4, 7), kiste(0.05, 0.035, 0.026, 0xd9a55a, -0.02, -0.055, 0.018, 20)] }), // prettier-ignore
+    // a bowl of goulash and a slice of bread on its rim
+    'teller-gulasch': () => ({ matt: [...schale(0.082, 0.056, 0xe9e2d2), zyl(0.074, 0.074, 0.003, 0x6b2412, 0, 0, 0.049, 22), ...viele(8, 0.05, 0.014, [0x8a3a1c, 0xb8542a, 0xd9a55a, 0xc23a22], 0, 0, 0.052, 0.6), kiste(0.075, 0.05, 0.014, 0xc99a5c, 0.075, 0.03, 0.058, 25)] }), // prettier-ignore
     'teller-kaese': () => ({ matt: [...teller(0), kiste(0.05, 0.035, 0.025, 0xe8bb4c, -0.02, 0.01, 0.018, 15), kiste(0.04, 0.04, 0.02, 0xf1e4b8, 0.035, -0.02, 0.018, 40), ...viele(5, 0.02, 0.01, [0x5a2140], 0.03, 0.04, 0.026)] }), // prettier-ignore
     'teller-popcorn': () => ({ matt: [...schale(0.085, 0.07, 0xc23a30), ...viele(16, 0.07, 0.015, [0xfaf3dc, 0xf3e3ae], 0, 0, 0.07)] }), // prettier-ignore
     'teller-keks': () => ({ matt: [...teller(0), ...viele(5, 0.045, 0.02, [0xd9a45c, 0xc98a45, 0x6b3f22], 0, 0, 0.022, 0.45)] }), // prettier-ignore
@@ -201,6 +203,19 @@ export const GGGADING = (() => {
     stockbrot: () => ({ matt: [stab([0, 0, 0], [0, 1.05, -0.12], 0.008, 0x7a5a38, 6, 0.005), ...Array.from({ length: 6 }, (_, i) => kug(0.022, i % 2 ? 0xd9b06a : 0xc4924a, Math.cos(i * 2.2) * 0.006, 0.86 + i * 0.032, -0.098 - i * 0.0036, 1, 0.8, 1, 7))] }), // prettier-ignore
     telefon: () => ({ glanz: [kiste(0.15, 0.009, 0.074, 0x23262a, 0, 0, -0.037), kiste(0.02, 0.004, 0.02, 0x0c0d0f, -0.055, 0.006, 0.006)] }), // prettier-ignore
     loeffel: () => ({ matt: [stab([0, 0, 0], [0, 0.3, -0.05], 0.009, HOLZ, 7), kug(0.028, HOLZ, 0, 0.32, -0.054, 0.8, 1.2, 0.35, 9)] }), // prettier-ignore
+    // the long wooden spoon of the kettle; a knife; a board with what is being cut
+    kelle: () => ({ matt: [stab([0, -0.09, 0], [0, 0.6, 0], 0.011, HOLZ, 8), kug(0.042, HOLZ, 0, 0.63, 0, 0.85, 1.25, 0.4, 10)] }), // prettier-ignore
+    messer: () => ({ matt: [stab([0, -0.05, 0], [0, 0.06, 0], 0.011, 0x4a2f1c, 8)], glanz: [kiste(0.003, 0.17, 0.026, 0xcfd4d6, 0, 0.145, -0.02)] }), // prettier-ignore
+    brett: v => ({
+      matt: [
+        kiste(0.27, 0.15, 0.014, 0xb98b4e),
+        ...[
+          () => [kug(0.032, 0xd9a24a, -0.09, 0.02, 0.04, 1, 1, 0.9, 11), kug(0.03, 0xc98a3a, -0.095, -0.035, 0.038, 1, 1, 0.9, 11), ...Array.from({ length: 9 }, (_, i) => ring(0.012 + (i % 3) * 0.005, 0.0022, 0xf4efe2, 0.0 + (i % 5) * 0.024, -0.035 + ((i * 7) % 5) * 0.018, 0.018, 12))], // prettier-ignore
+          () => [kug(0.034, 0xc22a1c, -0.085, 0.01, 0.042, 1, 0.95, 1.1, 11), stab([-0.085, 0.01, 0.075], [-0.08, 0.012, 0.095], 0.004, 0x4f7a35, 6), ...Array.from({ length: 12 }, (_, i) => kiste(0.034, 0.007, 0.006, i % 4 ? 0xc22a1c : 0xe0662a, 0.0 + (i % 4) * 0.028, -0.045 + Math.floor(i / 4) * 0.034, 0.014, i * 37))], // prettier-ignore
+          () => [kug(0.03, 0xb99a62, -0.09, 0.03, 0.038, 1.3, 1, 0.85, 10), kug(0.027, 0xa98a55, -0.085, -0.035, 0.036, 1.2, 1, 0.85, 10), ...Array.from({ length: 14 }, (_, i) => kiste(0.017, 0.017, 0.014, i % 3 ? 0xeadb9d : 0xf2e6b8, -0.02 + (i % 5) * 0.026, -0.045 + Math.floor(i / 5) * 0.034, 0.014, i * 23))], // prettier-ignore
+        ][v % 3](),
+      ],
+    }),
     // a scarf round the eyes
     binde: () => ({ matt: [t(new THREE.CylinderGeometry(0.112, 0.112, 0.055, 22, 1, true).scale(0.86, 1, 1.05), 0x44617a, 0, 0, 0.05), stab([0.02, -0.12, 0.05], [0.05, -0.2, -0.02], 0.016, 0x44617a, 6), stab([-0.02, -0.12, 0.05], [-0.05, -0.19, -0.04], 0.016, 0x44617a, 6)] }), // prettier-ignore
     wurfholz: () => ({ matt: [stab([0, -0.15, 0], [0, 0.15, 0], 0.021, 0xc9a066, 10)] }),
@@ -313,6 +328,42 @@ export const GGGADING = (() => {
           ...L,
         ],
         glut: Array.from({ length: 16 }, (_, i) => t(new THREE.DodecahedronGeometry(0.035, 0), 0xffffff, Math.cos(i * 2.4) * 0.17 * Math.sqrt((i + 0.5) / 16), Math.sin(i * 2.4) * 0.17 * Math.sqrt((i + 0.5) / 16), 0.2)), // prettier-ignore
+      };
+    },
+    // ---- a tripod over a small fire, a kettle hangs from it on a chain; dark red stew in it
+    dreibein: () => {
+      const L = [],
+        fern = w => [Math.cos(w) * 0.7, Math.sin(w) * 0.7, 0];
+      for (const w of [0.5, 2.594, 4.689]) L.push(stab(fern(w), [Math.cos(w) * -0.03, Math.sin(w) * -0.03, 1.74], 0.013, 0x2f3032, 8)); // prettier-ignore
+      L.push(ring(0.034, 0.008, 0x2f3032, 0, 0, 1.69, 14));
+      for (let i = 0; i < 11; i++) L.push(t(new THREE.TorusGeometry(0.017, 0.0036, 5, 10).scale(0.72, 1.35, 1).rotateY(i % 2 ? Math.PI / 2 : 0), 0x4a4c4e, 0, 0, 1.655 - i * 0.037)); // prettier-ignore
+      // the bail of the kettle
+      const B = Array.from({ length: 13 }, (_, i) => {
+        const w = Math.PI * (i / 12);
+        return [Math.cos(w) * 0.262, 0, 0.78 + Math.sin(w) * 0.47];
+      });
+      for (let i = 0; i < 12; i++) L.push(stab(B[i], B[i + 1], 0.0065, 0x3a3c3e, 6));
+      // stones round the fire, wood, embers
+      for (let i = 0; i < 11; i++) {
+        const w = i * 0.571 + (i % 3) * 0.05;
+        L.push(kug(0.085 + ((i * 5) % 4) * 0.012, [0x8b857c, 0x77736c, 0x9a938a][i % 3], Math.cos(w) * 0.43, Math.sin(w) * 0.43, 0.045, 1.25, 0.95, 0.72, 8)); // prettier-ignore
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.05;
+        L.push(stab([Math.cos(a) * 0.31, Math.sin(a) * 0.31, 0.03], [Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.19], 0.032, i % 2 ? 0x4a3422 : 0x2c211a, 8)); // prettier-ignore
+      }
+      const aussen = new THREE.SphereGeometry(0.265, 28, 10, 0, 6.283, Math.PI * 0.5, Math.PI * 0.5).scale(1, 0.92, 1),
+        innen = new THREE.SphereGeometry(0.255, 28, 8, 0, 6.283, Math.PI * 0.5, Math.PI * 0.5).scale(-1, 0.9, 1);
+      return {
+        matt: [
+          ...L,
+          t(aussen, 0x24262a, 0, 0, 0.79),
+          t(innen, 0x3a3634, 0, 0, 0.79),
+          ring(0.262, 0.009, 0x3c3f43, 0, 0, 0.79, 34),
+          ...viele(17, 0.2, 0.021, [0x8a3a1c, 0xb8542a, 0x6e2a16, 0xd9a55a, 0xc23a22], 0, 0, 0.738, 0.5),
+        ],
+        glanz: [zyl(0.243, 0.243, 0.004, 0x6b2412, 0, 0, 0.735, 30)],
+        glut: Array.from({ length: 18 }, (_, i) => t(new THREE.DodecahedronGeometry(0.034, 0), 0xffffff, Math.cos(i * 2.4) * 0.24 * Math.sqrt((i + 0.5) / 18), Math.sin(i * 2.4) * 0.24 * Math.sqrt((i + 0.5) / 18), 0.035)), // prettier-ignore
       };
     },
     // ---- a tent for two: a tunnel over three poles, the cloth drawn in a little between them, the door in front

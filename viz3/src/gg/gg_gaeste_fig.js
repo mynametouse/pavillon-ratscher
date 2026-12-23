@@ -488,6 +488,26 @@ export const GGGAFIG = (() => {
       K.arm('Left', 0.12, 0.25, 0.9, 0.3);
       return { ding: 'zange', hand: true, ab: 0, rx: u < 4.5 ? -0.75 : -1.25 };
     },
+    // the long spoon goes round in the kettle; now and then he tastes
+    ruehrt(K) {
+      const u = (K.t + K.i * 3) % 15,
+        w = K.t * 2.2,
+        v = u > 12.4 ? Math.sin(((u - 12.4) / 2.6) * 3.1416) : 0, // to the mouth and back
+        r = 1 - v;
+      K.arm('Right', 1.15 + Math.cos(w) * 0.07 * r - v * 0.35, 0.03 + Math.sin(w) * 0.08 * r, 0.1 - Math.cos(w) * 0.08 * r + v * 1.7, 0.05, v * 0.3); // prettier-ignore
+      K.arm('Left', 0.12, 0.25, 0.9, 0.3);
+      K.neig(0.12 * r);
+      K.dreh('Head', 0.2 * r - v * 0.05);
+      return { ding: 'kelle', hand: true, ab: 0, rx: -0.6 + v * 1.5 };
+    },
+    schneidet(K) {
+      const s = (K.t + K.i * 1.3) % 5 < 3.7 ? Math.max(0, Math.sin(K.t * 11 + K.i)) : 0;
+      K.neig(0.4);
+      K.dreh('Head', 0.17, 0, Math.sin(K.t * 0.6 + K.i) * 0.06);
+      K.arm('Left', 0.6, -0.05, 0.15, 0.4);
+      K.arm('Right', 0.6 + s * 0.05, -0.05, 0.17 + s * 0.16, 0.32);
+      return { ding: 'messer', hand: true, ab: 0, rx: -0.15 - s * 0.3 };
+    },
   };
   function person(vorlage, set, q) {
     const model = skelClone(vorlage),
@@ -685,7 +705,7 @@ export const GGGAFIG = (() => {
         acc = 0;
         // ---- which clip
         const laeuft = a.v > 0.08 && !faehrt,
-          p = a.zust === 'grillt' ? 'grillt' : faehrt ? 'rad' : a.pose;
+          p = a.zust === 'grillt' ? (F.D.kessel ? 'ruehrt' : 'grillt') : faehrt ? 'rad' : a.pose;
         let want = 'idle';
         if (p === 'kriecht') want = 'idle';
         else if (laeuft) want = a.v > 1.9 * (q.kind ? 0.8 : 1) ? 'jog' : 'walk';
@@ -785,8 +805,9 @@ export const GGGAFIG = (() => {
             boneTurn(sv, _q, B.LeftArm, 1, 0, 0, -0.42 + sz);
             boneTurn(sv, _q, B.LeftForeArm, 1, 0, 0, -1.05 + sz * 2);
           }
-          boneTurn(sv, _q, B.RightArm, 1, 0, 0, -0.3 - essen * 0.62 + sz);
-          boneTurn(sv, _q, B.RightForeArm, 1, 0, 0, -0.95 - essen * 0.95 + sz * 2);
+          boneTurn(sv, _q, B.RightArm, 1, 0, 0, -0.3 - essen * 0.8 + sz);
+          if (q.g === 'f') boneTurn(sv, _q, B.RightArm, 0, 1, 0, essen * 0.25); // (her clips hold the elbow farther out)
+          boneTurn(sv, _q, B.RightForeArm, 1, 0, 0, -0.95 - essen * 0.7 + sz * 2);
           boneTurn(sv, _q, B.RightForeArm, 0, 1, 0, essen * 0.4);
         }
         // ---- what belongs to the pose: a guitar, a stick, the tongs

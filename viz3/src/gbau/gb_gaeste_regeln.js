@@ -253,7 +253,7 @@ export const GBGAREGELN = (() => {
       F.db = db;
     }
     // ---- the way home in the dark ----
-    if (F.D.bis > 22 * 60 && o.lampen) {
+    if (F.D.bis > 22 * 60 && !F.D.bett && o.lampen) {
       const w = W.heimweg || [];
       const dunkel = w.filter(p => !o.lampen.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 5));
       if (w.length && dunkel.length > w.length * 0.4)
@@ -270,7 +270,7 @@ export const GBGAREGELN = (() => {
     }
     // ---- eaten? ----
     if (F.tisch) {
-      const s = F.G.filter(a => a.satt).length;
+      const s = F.G.filter(a => a.gegessen).length;
       zu(
         s < n * 0.6 ? 42 : 12,
         'essen',
@@ -278,7 +278,7 @@ export const GBGAREGELN = (() => {
         s < n * 0.6 ? 'Nicht alle kamen ans Essen' : 'Alle sind satt geworden',
         s < n * 0.6
           ? `Nur ${zahl(s)} von ${zahl(n)} holten sich etwas. Der Tisch steht vielleicht zu weit weg oder zu eng.`
-          : `${s === n ? 'Alle ' + zahl(n) : gross(zahl(s)) + ' von ' + zahl(n)} holten sich ${ESSEN[F.D.tisch] || F.D.tisch}.`,
+          : `${s === n ? 'Alle ' + zahl(n) : gross(zahl(s)) + ' von ' + zahl(n)} holten sich ${F.D.kessel ? 'Gulasch und Salat' : ESSEN[F.D.tisch] || F.D.tisch}.`,
         tisch,
         1.6
       );
@@ -375,7 +375,9 @@ export const GBGAREGELN = (() => {
       r = Math.ceil(n / p),
       wo = [g.q.x, g.q.y],
       name = F.N.W.grill.name || 'Grill';
-    if (r >= 3)
+    if (F.D.kessel)
+      zu(12, 'grill', 'gut', 'Ein Kessel für alle', `${gross(zahl(n))} Schüsseln auf einmal, zwei Stunden hing er dafür über dem Feuer. Wer rühren wollte, stand nie allein.`, wo, 1.6); // prettier-ignore
+    else if (r >= 3)
       zu(47, 'grill', 'hinweis', 'Der Grill ist klein für so viele', `Auf den ${name} passen etwa ${p} Würste. Für ${n} Stück braucht es ${zahl(r)} Runden: Die Letzten essen gut ${(r - 1) * 12} Minuten nach den Ersten.`, wo, 1.6, F.N.W.grill.da ? null : { art: 'grill', name: 'Grillplatz dazustellen', bei: wo }); // prettier-ignore
     else zu(12, 'grill', 'gut', 'Der Grill reicht', `${n} Stück in ${r === 1 ? 'einer Runde' : zahl(r) + ' Runden'}, die Glut braucht vorher gut 20 Minuten.`, wo, 1.6); // prettier-ignore
     // most days the wind comes from the south-west (about 240°): its plume goes the other way
@@ -385,7 +387,7 @@ export const GBGAREGELN = (() => {
       return d > 0.5 && d < 9 && Math.abs(w - 180) < 32;
     });
     if (S.length && in_.length > S.length * 0.4)
-      zu(41, 'rauch', 'hinweis', 'Der Rauch zieht zu den Gästen', `Meist weht der Wind aus Südwesten. ${in_.length === S.length ? 'Alle Sitzplätze liegen' : gross(zahl(in_.length)) + ' von ' + zahl(S.length) + ' Sitzplätzen liegen'} dann im Rauch des Grills. Besser auf die andere Seite der Runde damit.`, wo, 2); // prettier-ignore
+      zu(41, 'rauch', 'hinweis', 'Der Rauch zieht zu den Gästen', `Meist weht der Wind aus Südwesten. ${in_.length === S.length ? 'Alle Sitzplätze liegen' : gross(zahl(in_.length)) + ' von ' + zahl(S.length) + ' Sitzplätzen liegen'} dann im Rauch ${F.D.kessel ? 'des Feuers' : 'des Grills'}. Besser auf die andere Seite der Runde damit.`, wo, 2); // prettier-ignore
   }
   // ---- tents, beds ----
   function nacht(F, zu, m) {

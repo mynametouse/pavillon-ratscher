@@ -210,6 +210,39 @@ test('the grill: flames first, then embers, the first sausage not before a quart
   assert.ok(M.wer.size >= 1);
   assert.ok(F.G.filter(a => a.satt).length >= 7, wer(F));
 });
+test('a kettle over the fire: vegetables are cut first, two hours it hangs there, somebody always stirs, then everybody gets a bowl', () => {
+  for (const [n, k] of [
+    [4, 2],
+    [12, 2],
+  ]) {
+    const F = fest(welt({ klo: true }), 'nacht', n, k),
+      koeche = new Set(),
+      schuesseln = new Set();
+    let an = 0,
+      gar = 0,
+      allein = 0,
+      geruehrt = 0;
+    lauf(F, F => {
+      if (F.kohle.zust === 'an') {
+        an = an || F.min;
+        if (F.grillt !== null && F.G[F.grillt].zust === 'grillt') geruehrt++;
+        else allein++;
+      }
+      if (F.kohle.zust === 'glut') gar = gar || F.min;
+      if (F.grillt !== null) koeche.add(F.grillt);
+      for (const a of F.G) if (a.teller === 'gulasch') schuesseln.add(a.i);
+    });
+    assert.ok(F.P0.grill.kessel);
+    assert.ok(F.mess.moment.schnippeln.ging, JSON.stringify(F.mess.moment.schnippeln));
+    assert.ok(gar - an >= 110 && gar - an <= 150, `${an} → ${gar}`);
+    assert.ok(koeche.size >= 2, 'abgelöst: ' + koeche.size);
+    assert.ok(geruehrt > allein * 1.5, `gerührt ${geruehrt}, allein ${allein}`);
+    assert.ok(schuesseln.size >= n * 0.85, `${schuesseln.size} von ${n}`);
+    const L = B.befunde(F, { alle: true, lampen: [], nachbarn: [] });
+    assert.ok(L.some(q => /Kessel/.test(q.titel)) && !L.some(q => /Heimweg|Würste/.test(q.titel + q.text)));
+  }
+  assert.ok(FE.einkauf('nacht', G.gaeste('nacht', 8, 1)).some(q => q.was === 'Rindergulasch' && q.menge === '1,75 kg'));
+});
 test('a night in tents: they stand before dark, all sleep, there is breakfast, and the tents are taken down', () => {
   const F = fest(welt({ klo: true }), 'nacht', 8, 1);
   let schlafen = 0,

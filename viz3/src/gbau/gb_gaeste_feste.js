@@ -152,14 +152,16 @@ export const GBGAFESTE = (() => {
     },
     nacht: {
       name: 'Sommerfest über Nacht',
-      kurz: 'Zelte, Lagerfeuer, Frühstück in der Morgensonne',
+      kurz: 'Zelte, Kesselgulasch, Lagerfeuer, Frühstück in der Sonne',
       gruppe: 'nacht',
       von: h(16),
       bis: h(24 + 9, 50),
       tisch: 'Salate',
-      essen: [h(18, 20), h(21)],
+      essen: [h(18, 50), h(21)],
       fruehstueck: [h(24 + 8), h(24 + 9, 10)],
-      grill: true,
+      grill: true, // (a kettle on a tripod instead of the grill: lit at grillAb, two hours over the fire)
+      kessel: true,
+      grillAb: h(16, 48),
       feuer: h(21),
       laut: 70,
       bringt: ['zelt', 'salat', 'zelt', 'getraenke', 'zelt', 'brot'],
@@ -167,9 +169,10 @@ export const GBGAFESTE = (() => {
       bett: h(23, 15),
       auf: h(24 + 7, 10),
       prog: [
-        [h(16, 40), 'zelte', 'Zelte aufbauen'],
-        [h(18, 15), 'anstossen', 'Anstoßen'],
-        [h(19, 55), 'spiel', 'Wikingerschach'],
+        [h(16, 36), 'schnippeln', 'Gemüse schneiden'],
+        [h(17, 15), 'zelte', 'Zelte aufbauen'],
+        [h(18, 20), 'anstossen', 'Anstoßen'],
+        [h(20, 5), 'spiel', 'Wikingerschach'],
         [h(21, 30), 'gitarre', 'Am Feuer'],
         [h(23, 15), 'schlafen', 'Gute Nacht'],
       ],
@@ -237,7 +240,16 @@ export const GBGAFESTE = (() => {
       L = [],
       zu = (gruppe, was, menge, eur) => L.push({ gruppe, was, menge, eur: Math.round(eur) });
     const std = Math.min(7, (D.bis - D.von) / 60);
-    if (D.grill) {
+    if (D.kessel) {
+      // 1 kg of beef, three onions, three peppers and 300 g of potatoes for four to six (berliner-kurier.de, Kesselgulasch)
+      const kg = rund(e * 0.2 + k * 0.12, 0.25);
+      zu('Kesselgulasch', 'Rindergulasch', `${de(kg, 2)} kg`, kg * 14);
+      zu('Kesselgulasch', 'Zwiebeln', `${rund((e + k) * 0.6, 1)} Stück`, (e + k) * 0.2);
+      zu('Kesselgulasch', 'Rote Paprika', `${rund((e + k) * 0.6, 1)} Stück`, (e + k) * 0.6);
+      zu('Kesselgulasch', 'Kartoffeln', `${de(rund((e + k) * 0.08, 0.25), 2)} kg`, (e + k) * 0.15);
+      zu('Kesselgulasch', 'Tomatenmark, Brühe, Paprikapulver', 'je 1', 6);
+      zu('Beilagen', 'Brot', `${de(rund(e * 0.15 + k * 0.075, 0.5))} kg`, e * 0.8 + k * 0.4);
+    } else if (D.grill) {
       const w = Math.ceil(e * 2 + k * 1.5),
         s = Math.ceil(e * 0.6);
       zu('Vom Rost', 'Thüringer Rostbratwürste (je 120 g)', `${w} Stück`, w * 1.3);

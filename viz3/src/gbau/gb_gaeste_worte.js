@@ -93,6 +93,10 @@ export const GBGAWORTE = (() => {
     mussMal: ['Ich muss mal!', 'Wo ist denn hier das Klo?', 'Ich kann nicht mehr lange!'],
     grill: ['Das ist meine Zange. Meine!', 'Gute Glut braucht Geduld.', 'Ohne Schürze bin ich nur halb so gut.'],
     wurst: ['Die ersten sind fertig!', 'Wer will eine Rostbratwurst?'],
+    kessel: ['Zwei Stunden, dann reden wir weiter.', 'Wer rührt, darf kosten.', 'Ich löse dich ab. Nicht nachwürzen!'],
+    kostet: ['Mhm. Da fehlt noch Paprika.', 'Noch ein halbes Stündchen.'],
+    gulasch: ['Das Gulasch ist fertig! Schüsseln holen!'],
+    schnippeln: ['Ich weine nicht. Das sind die Zwiebeln.', 'Fein oder grob?', 'Wer hat das scharfe Messer?', 'In den Kessel damit!'], // prettier-ignore
     schnarch: ['Zzz …', 'Ich ruhe nur kurz die Augen aus.'],
     wespe: ['Eine Wespe! Nicht bewegen!', 'Die will nur den Kuchen.', 'Weg! Weg da!'],
     prost: ['Auf euch und auf den Garten!', 'Auf alles, was hier noch wächst!', 'Zum Wohl!'],
@@ -199,7 +203,8 @@ export const GBGAWORTE = (() => {
   function anWirt(a, F, R = Math.random, war = new Set()) {
     const L = [],
       T = a.tun || {};
-    if (a.zust === 'grillt') L.push(F.rost.length ? 'Noch zwei Minuten, dann sind sie durch.' : 'Erst die Glut, dann die Wurst.', 'Willst du mal wenden?'); // prettier-ignore
+    if (a.zust === 'grillt' && F.D && F.D.kessel) L.push(F.fertig > 0 ? 'Hol dir eine Schüssel!' : 'Das braucht noch. Magst du mal rühren?', 'Das Geheimnis sind die Zwiebeln.'); // prettier-ignore
+    else if (a.zust === 'grillt') L.push(F.rost.length ? 'Noch zwei Minuten, dann sind sie durch.' : 'Erst die Glut, dann die Wurst.', 'Willst du mal wenden?'); // prettier-ignore
     else if (a.zust === 'wartet' && T.S && T.S.art === 'klo') L.push('Dauert das immer so lange?', 'Ich war vor dir da!');
     else if (a.zust === 'wartet') L.push('Was könnt ihr empfehlen?', 'Ist noch genug da?');
     else if (a.pose === 'doest') L.push('Hm? Ich habe nicht geschlafen.');

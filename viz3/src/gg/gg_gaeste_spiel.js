@@ -15,7 +15,7 @@ import { GBGAWORTE as WORTE } from '../gbau/gb_gaeste_worte.js';
 import { GGGATON as TON } from './gg_gaeste_ton.js';
 import { GGGASTIM as STIM } from './gg_gaeste_stimmung.js';
 export const GGGASPIEL = (() => {
-  const S = { blasen: 0, gesagt: 0, bild: '', letzte: '', geredet: 0 };
+  const S = { blasen: 0, gesagt: 0, bild: '', letzte: '', geredet: 0, geruehrt: 0 };
   let F = null,
     O = null,
     war = new Set(),
@@ -284,13 +284,25 @@ export const GGGASPIEL = (() => {
     id: 'gaeste-grill',
     label: () => {
       if (!lauft() || !F.grill) return null;
+      if (F.D.kessel) return F.fertig > 0 ? (S.satt ? null : 'Eine Schüssel Gulasch nehmen') : F.kohle.zust === 'an' ? 'Umrühren' : null; // prettier-ignore
       if (F.rost.length && !F.rost[0].dreh) return 'Würstchen wenden';
       return F.fertig > 0 && !S.satt ? 'Eine Rostbratwurst nehmen' : null;
     },
     pos: () => (F && F.grill ? hoch(F.grill.q.x, F.grill.q.y, 0.9) : [0, 0, -100]),
     r: 1.7,
     run: () => {
-      if (F.rost.length && !F.rost[0].dreh) {
+      const g0 = F.grillt === null ? null : F.G[F.grillt];
+      if (F.D.kessel && !(F.fertig > 0)) {
+        F.E.push({ art: 'klirren', x: F.grill.q.x, y: F.grill.q.y });
+        if (g0)
+          sag(
+            g0.i,
+            ['Schön langsam, sonst spritzt es.', 'Immer am Boden entlang!', 'Und? Noch Paprika?'][S.geruehrt++ % 3],
+            3
+          );
+        else denk('Riecht schon gut.');
+        KERN.emit('gaeste:ruehren', {});
+      } else if (F.rost.length && !F.rost[0].dreh) {
         for (const q of F.rost) q.dreh = F.s;
         F.E.push({ art: 'zischen', x: F.grill.q.x, y: F.grill.q.y });
         const g = F.grillt === null ? null : F.G[F.grillt];
@@ -299,7 +311,7 @@ export const GGGASPIEL = (() => {
       } else if (F.fertig > 0) {
         F.fertig--;
         S.satt = true;
-        denk('Mmh. Außen knusprig, genau richtig.');
+        denk(F.D.kessel ? 'Mmh. Zwei Stunden, die sich gelohnt haben.' : 'Mmh. Außen knusprig, genau richtig.');
       }
     },
   });

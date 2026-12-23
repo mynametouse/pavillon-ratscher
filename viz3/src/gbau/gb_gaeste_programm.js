@@ -224,6 +224,34 @@ export const GBGAPROG = (() => {
         if (api.jetzt(M, 7.4)) api.lachen(hier(M, F), 2);
       },
     },
+    // ---- before anything cooks: two or three stand at the table and cut
+    schnippeln: {
+      name: 'Gemüse schneiden',
+      dauer: 32,
+      an(M, F, api) {
+        const T = F.P0.tisch;
+        if (!T) return 'Zum Schneiden fehlt ein Tisch.';
+        const L = frei(F, api, { nur: a => !a.kind });
+        if (!L.length) return warte('Zum Schneiden ist noch niemand frei.');
+        const a = T.az * RAD,
+          ort = (u, v) => [T.x + u * Math.sin(a) - v * Math.cos(a), T.y + u * Math.cos(a) + v * Math.sin(a)],
+          Q = [[-0.33, 1], [0.33, -1], [0.33, 1], [-0.33, -1]].map(([u, s]) => ({ p: nahe(api.N, ...ort(u, s * 0.66), 0.3), auf: ort(u, s * 0.272) })).filter(q => q.p); // prettier-ignore
+        if (!Q.length) return 'Rund um den Tisch ist es zum Schneiden zu eng.';
+        const n = Math.min(3, Q.length, Math.max(1, Math.ceil(L.length * 0.5)));
+        M.bretter = Q.slice(0, n).map(q => q.auf);
+        M.ort = { x: T.x, y: T.y, r: 1.2 };
+        L.sort((p, q) => weit([p.x, p.y], [T.x, T.y]) - weit([q.x, q.y], [T.x, T.y]));
+        verteile(M, api, L.slice(0, n), Q.slice(0, n).map(q => q.p), (_, i) => ({ blick: Q[i].auf })); // prettier-ignore
+      },
+      takt(M, F, api, u) {
+        const h = hier(M, F);
+        for (const a of h) a.teller = null;
+        alle(M, F, api, 'schneidet');
+        if (Math.floor(u / 1.7) !== Math.floor((u - api.dt) / 1.7)) F.E.push({ art: 'klopf', x: M.ort.x, y: M.ort.y });
+        for (const t of [3, 13, 23])
+          if (api.jetzt(M, t) && h.length) api.wort(h[((t / 10) % h.length) | 0], 'schnippeln');
+      },
+    },
     // ---- the cake with the candles: they sing, she blows, they clap
     staendchen: {
       name: 'Ständchen',
