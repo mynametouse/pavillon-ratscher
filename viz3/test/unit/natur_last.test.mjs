@@ -17,7 +17,9 @@ import '../../src/gbau/gb_innen.js'; // (the loose furniture is a list, not part
 import { GGLASTREIN as R0 } from '../../src/gg/gg_last_rein.js';
 
 const nah = (a, b, e = 1e-3, w = '') => assert.ok(Math.abs(a - b) <= e, `${w} ${a} ≠ ${b}`);
-const HAEUSER = GBKAT.TYPEN.filter(T => T.kind === 'haus' || T.kind === 'offen');
+// (T.ganz: the round houses of natur-haeuser – wagon, yurt, barrel, a roof that carries itself – have no rafters in rows and no answer, see below)
+const HAEUSER = GBKAT.TYPEN.filter(T => (T.kind === 'haus' || T.kind === 'offen') && !T.ganz),
+  RUND = GBKAT.TYPEN.filter(T => (T.kind === 'haus' || T.kind === 'offen') && T.ganz);
 const finde = (R, id) => R.alle.find(e => e.id === id);
 
 test('the loads of the place: snow zone 2 at 400 m, wind zone 1', () => {
@@ -158,6 +160,21 @@ test('every building with a roof gets an answer, with sound numbers', () => {
     }
   // areas, lines and small things have none
   for (const id of ['hochbeet', 'gemuese', 'sandkasten']) assert.equal(L.pruefe(GBBAU.build(id, {})), null, id);
+});
+
+test('a house without rafters in rows gets no answer instead of a wrong one, and nobody stumbles over it', () => {
+  assert.ok(RUND.length >= 6);
+  for (const T of RUND) {
+    const B = GBBAU.build(T.id, {});
+    assert.equal(L.pruefe(B), null, T.id);
+    assert.equal(H.plan(T.id, {}), null, T.id);
+    assert.equal(GBKAT.opts(T.id, { stark: { a: 4 } }).stark ?? null, null, T.id + ': nothing to choose either');
+    assert.deepEqual(
+      GBREGELN.check([{ id: 1, typ: T.id, x: 0, y: 0, az: 270, B }], null, { last: true }).filter(w => w.k === 'last'),
+      [],
+      T.id
+    );
+  }
 });
 
 test('a winter garden at the gable: its parts carry their names in the building plan', () => {

@@ -26,7 +26,8 @@ function ausLager(id, baue) {
       cols: G.cols.map(c => c.slice()),
       walks: G.walks.map(w => w.slice()),
       doors: G.doors.map(d => Object.assign({}, d)),
-      list: G.list.map(e => Object.assign({}, e)),
+      // (hs: priced by the table below – „Feldsteine“, „Geländer“ or „Teichfolie“ mean something else in other buildings)
+      list: G.list.map(e => Object.assign({ hs: 1 }, e)),
       foot: Object.assign({}, G.foot),
       facts: Object.assign({}, G.facts),
       extra: Object.assign({}, G.extra),

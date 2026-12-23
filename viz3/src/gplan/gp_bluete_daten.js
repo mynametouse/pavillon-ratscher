@@ -62,6 +62,10 @@ export const GPBLDATEN = {
     thymian: ['Thymian', 'kopf', '#8a62a8', 1, 2, 2], steinkraut: ['Steinkraut', 'dolde', '#c89a1a', 2, 1, 1], wolfsmilch: ['Wolfsmilch', 'dolde', '#a0b04c', 2, 0, 1],
     w_mohn: ['Klatschmohn', 'mohn', '#22181c', 2, 0, 1], w_kornblume: ['Kornblume', 'korb', '#4a3a8c', 2, 0, 2], w_margerite: ['Wiesen-Margerite', 'korb', '#dfa922', 2, 0, 1], w_schafgarbe: ['Wiesen-Schafgarbe', 'dolde', '#a7ab84', 2, 1, 1],
     w_hahnenfuss: ['Hahnenfuß', 'schale', '#c8a01a', 2, 0, 1], w_glockenblume: ['Glockenblume', 'glocke', '#e8e4f0', 2, 0, 2], w_rotklee: ['Rotklee', 'kugel', '#e0a8c0', 2, 1, 2], w_moehre: ['Wilde Möhre', 'dolde', '#9fae7c', 2, 0, 1],
+    // the white ones of the bed for the evening
+    phlox_weiss: ['Weiße Flammenblume', 'rispe', '#b07a9a', 2, 2, 1], rose_weiss: ['Weiße Strauchrose', 'rose', '#d8b24a', 2, 2, 1], aster_weiss: ['Weiße Herbst-Aster', 'korb', '#d8a62a', 2, 0, 2],
+    rittersporn_weiss: ['Weißer Rittersporn', 'aehre', '#4a3f4c', 2, 0, 2], schafgarbe_weiss: ['Weiße Schafgarbe', 'dolde', '#a9ad72', 2, 1, 1], salbei_weiss: ['Weißer Steppen-Salbei', 'aehre', '#8a9a72', 2, 1, 2],
+    zierlauch_weiss: ['Weißer Zierlauch', 'kugel', '#a8b088', 2, 0, 2],
     // what natur-flaechen and natur-stauden brought: pond, shade, kitchen; the seventh value is the blossom's colour, their own data name none
     t_iris: ['Sumpf-Schwertlilie', 'lilie', '#b8901a', 2, 0, 2, '#ecd03a'], t_sumpfdotter: ['Sumpfdotterblume', 'schale', '#e2a81a', 2, 0, 2, '#f2cf2a'], t_segge: ['Segge', 'kaetzchen', '#8a7a4a', 0, 0, 0, '#9a8c5a'],
     t_kolben: ['Rohrkolben', 'kaetzchen', '#5a3a22', 1, 0, 0, '#6e4a2c'], t_schilf: ['Schilf', 'rispe', '#8a7458', 1, 0, 0, '#a08a72'], t_weiderich: ['Blutweiderich', 'aehre', '#8a2a6a', 2, 0, 2, '#b8488e'],

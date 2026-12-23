@@ -151,18 +151,7 @@ export const GBPFLANZUNG = (() => {
   };
   for (const [id, a] of Object.entries(EIGEN))
     if (!GBGRUEN.ARTEN[id]) GBGRUEN.ARTEN[id] = Object.assign(a, a.farben && !a.fb ? { fb: a.farben[0] } : {});
-  // … and white ones of kinds that are there, for the bed that glows in the evening
-  for (const [id, von, farben, mehr] of [
-    ['phlox_weiss', 'phlox', ['#f4f1ea', '#ece8ea']],
-    ['rose_weiss', 'rose', ['#f5f0e4', '#efe7da', '#f7f3ec']],
-    ['aster_weiss', 'aster', ['#eeebf2', '#f4f1ee']],
-    ['rittersporn_weiss', 'rittersporn', ['#eceef4', '#e3e7f2']],
-    ['schafgarbe_weiss', 'schafgarbe', ['#f0ede1', '#f4f1e7']],
-    ['salbei_weiss', 'salbei', ['#ebe8ee'], { spitze: '#dcdbe2', stielc: '#66774c' }],
-    ['zierlauch_weiss', 'zierlauch', ['#eeecdf']],
-  ])
-    if (!GBGRUEN.ARTEN[id] && GBGRUEN.ARTEN[von])
-      GBGRUEN.ARTEN[id] = Object.assign({}, GBGRUEN.ARTEN[von], { farben, fb: farben[0] }, mehr);
+  // (the white ones of the bed that glows in the evening: GBWEISSE, gb_gruen_arten.js)
   const AUS = 0.4; // so far beyond its outline a meadow's last stems stand in the lawn (m)
   // a meadow: shares of its flowers, how many stems to the square metre, grasses that stand above the sward
   const WIESEN = {

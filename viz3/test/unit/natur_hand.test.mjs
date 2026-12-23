@@ -394,9 +394,11 @@ function neigung(B, id, achse) {
 }
 
 test('the level finds a real part in nearly every step that asks for it; what fits nothing is not offered', () => {
-  const Z = {};
+  const Z = {},
+    RUND = {}; // (the round houses of natur-haeuser: hoops, felt, shingles, clay – few of their steps have a level piece, all of them some)
   let n = 0;
   for (const typ of HAEUSER) {
+    const rund = !!GBKAT.typ(typ).ganz;
     let B = null;
     try {
       B = buehne(typ);
@@ -406,9 +408,13 @@ test('the level finds a real part in nearly every step that asks for it; what fi
     B.W.schritte.forEach((s, i) => {
       const a = R.aufgaben(B.W, i).find(q => q.art === 'waage');
       if (!a) return;
-      n++;
       const y = GGSBAU.wofuer(B, i, a.g.an, Q.feld(B.P, Math.min(i + 1, B.N)));
-      Z[y.art] = (Z[y.art] || 0) + 1;
+      if (rund) {
+        RUND[typ] = (RUND[typ] || 0) + (y.art === 'latte' ? 0 : 1);
+      } else {
+        n++;
+        Z[y.art] = (Z[y.art] || 0) + 1;
+      }
       assert.equal(GGSKERN.kann('waage', B, i, a), y.art !== 'latte');
       if (y.art === 'latte') return;
       assert.ok(y.m && y.gruppe.includes(y.id), `${typ} ${s.titel}`);
@@ -420,6 +426,7 @@ test('the level finds a real part in nearly every step that asks for it; what fi
   assert.ok(n > 200, n + ' steps');
   assert.ok((Z.latte || 0) / n < 0.15, JSON.stringify(Z));
   for (const k of ['liegt', 'steht', 'wand', 'stein']) assert.ok(Z[k] > 5, k + ': ' + JSON.stringify(Z));
+  assert.ok(Object.keys(RUND).length >= 6 && Object.values(RUND).every(m => m >= 2), JSON.stringify(RUND));
 });
 
 test('a bearer is brought level with a wedge: the wood itself turns, the bubble says when', () => {

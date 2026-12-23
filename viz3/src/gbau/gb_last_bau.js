@@ -53,7 +53,7 @@ export const GBLASTBAU = (() => {
   const paar = (v, L) => (Array.isArray(v) ? L.find(q => q[0] === v[0] && q[1] === v[1]) || null : null);
   // the option cleaned: only what a type can have; null when nothing is left
   function norm(v, T) {
-    if (!v || typeof v !== 'object' || !T || (T.kind !== 'haus' && T.kind !== 'offen')) return null;
+    if (!v || typeof v !== 'object' || !T || T.ganz || (T.kind !== 'haus' && T.kind !== 'offen')) return null; // (ganz: natur-haeuser's round houses)
     const r = {};
     for (const k of ['s', 'f', 'p', 'b']) {
       const q = paar(v[k], k === 's' ? [...Q.s, ...Q.sb] : Q[k]);

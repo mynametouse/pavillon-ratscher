@@ -744,7 +744,7 @@ const E = {
   },
   phlox(B, s) {
     const { R, fein } = s,
-      F = PHL[s.v % 3];
+      F = s.farben ? s.farben[s.v % s.farben.length] : PHL[s.v % 3];
     B.ao = aoVon(0.95, 0.5, 0.24);
     B.wind = wehen(1, 0.05);
     triebe(B, s, {

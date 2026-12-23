@@ -125,8 +125,10 @@ export const HJURTE = (() => {
     // ---------------- 2: the round deck ----------------
     K.phase(2);
     K.teil('Tragbalken');
-    for (const y of ly) K.box('holz', -sehne(y) + 0.1, sehne(y) - 0.1, y - 0.05, y + 0.05, zL0, zB0, 'x');
-    ly.forEach(y => K.holz('Boden', 'Tragbalken', [10, 10], 2 * sehne(y) - 0.2, 1));
+    // (as far out as the round allows: the short joists at the edge lie on them, whatever its size)
+    const lT = y => Math.max(sehne(y) - 0.1, Math.sqrt((Rd - 0.03) ** 2 - (Math.abs(y) + 0.05) ** 2));
+    for (const y of ly) K.box('holz', -lT(y), lT(y), y - 0.05, y + 0.05, zL0, zB0, 'x');
+    ly.forEach(y => K.holz('Boden', 'Tragbalken', [10, 10], 2 * lT(y), 1));
     K.teil('Bodenbalken');
     for (const x of HKIT.stellen(-Rd + 0.12, Rd - 0.12, 0.5)) {
       const l = sehne(x) - 0.05;

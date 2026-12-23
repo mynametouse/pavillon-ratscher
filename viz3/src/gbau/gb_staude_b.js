@@ -872,7 +872,7 @@ const ROSEN = { rose: ['#d98299', '#e6b4be', '#c8506e'], beetrose: ['#b3142c', '
 function rose(B, s) {
   const { R, fein, g } = s,
     h = 0.82 * misch(0.4, 1, g),
-    farbe = vonV(ROSEN.rose, s.v);
+    farbe = vonV(s.farben || ROSEN.rose, s.v);
   B.ao = (x, y, z) => misch(0.26, 1, glatt(0.02, 0.72, y / 0.82 + hypot(x, z) * 0.55));
   B.wind = wehen(0.9, 0.05);
   const n = 6,
@@ -1259,7 +1259,7 @@ const DELPH = ['#4960c6', '#7f97de', '#5b4cb0'];
 function rittersporn(B, s) {
   const { R, fein, g } = s,
     h = 1.45 * misch(0.2, 1, g),
-    farbe = vonV(DELPH, s.v);
+    farbe = vonV(s.farben || DELPH, s.v);
   B.ao = (x, y, z) => misch(0.28, 1, glatt(0, 0.42, y / 1.45 + hypot(x, z) * 0.7));
   B.wind = wehen(1.5, 0.045);
   const f = () => (R() < s.gelb ? [1.7, 1.2, 0.5, 1] : wie(R, 0.13));

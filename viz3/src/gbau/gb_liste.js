@@ -59,11 +59,13 @@ export const GBLISTE = (() => {
         const k = [e.kat, e.bez, e.q.join('×'), e.len].join('|'),
           r = T.get(k) || { kat: e.kat, bez: e.bez, q: e.q, len: e.len, n: 0 };
         r.n += e.n;
+        if (e.hs) r.hs = 1; // natur-haeuser: a row of its round houses
         T.set(k, r);
       } else {
         const k = e.kat + '|' + e.bez + '|' + e.einheit,
           r = A.get(k) || { kat: e.kat, bez: e.bez, einheit: e.einheit, m2: 0 };
         r.m2 += e.m2;
+        if (e.hs) r.hs = 1;
         A.set(k, r);
       }
     }
@@ -82,7 +84,7 @@ export const GBLISTE = (() => {
     const nb = GBBDAT.preis(r, o); // natur-budget: the cladding by its wood, base, copper, shutters …
     if (nb) return nb;
     const b = r.bez;
-    const hp = hausPreis(b); // natur-haeuser: wheels, felt, stoves …
+    const hp = r.hs && hausPreis(b); // natur-haeuser: wheels, felt, stoves … of its own houses only
     if (hp) return [r.m2 * hp[0], hp[1]];
     if (r.kat === 'Fundament') {
       const nl = GBLASTBAU.preis(r); // natur-last

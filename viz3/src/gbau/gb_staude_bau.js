@@ -9,6 +9,7 @@
 //   GBSTAUDEBAU.modell(art, v, { tag, ohne } | { stufe }, fein)  → { n, tris, pos, nor, uv, far, zus, idx, blueten, zellen, hoch, breit } or null
 import { GBSTAUDEKIT as K } from './gb_staude_kit.js';
 import { GBGRUEN } from './gb_gruen.js';
+import { GBWEISSE } from './gb_gruen_arten.js';
 import { STAUDEN_A } from './gb_staude_a.js';
 import { STAUDEN_B } from './gb_staude_b.js';
 import { STAUDEN_C } from './gb_staude_c.js';
@@ -49,7 +50,17 @@ export const GBSTAUDEBAU = (() => {
     if (ARTEN[id]) ARTEN[id].bunt = true;
   // what ripens on these can be left out (z.ohne): who hangs up fruit to pick brings his own
   for (const id of ['tomate', 'bohne', 'kuerbis', 'erdbeere']) ARTEN[id].frucht = true;
-  for (const [id, A] of Object.entries(ARTEN)) A.rahmen = RAHMEN[id] || [A.breit * 0.9, A.hoch * 1.35];
+  // the white ones of the bed that glows in the evening: the same plant with other flowers where they are tinted; where the picture of the flower
+  // holds its colour (yarrow, sage, allium) the plant of gb_gruen.js in white
+  for (const [id, von, farben] of GBWEISSE) {
+    const A = ARTEN[von];
+    if (!A || ARTEN[id]) continue;
+    ARTEN[id] =
+      A.bunt && !A.gruen
+        ? Object.assign({}, A, { von, bau: (B, s) => A.bau(B, Object.assign({}, s, { farben })) })
+        : { hoch: A.hoch, breit: A.breit, von, gruen: true, zellen: ['gruen'] };
+  }
+  for (const [id, A] of Object.entries(ARTEN)) A.rahmen = RAHMEN[id] || RAHMEN[A.von] || [A.breit * 0.9, A.hoch * 1.35];
   const kennt = art => (ARTEN[art] ? art : ALIAS[art] || null);
   // the picture of gb_gruen.js as one cell of the big one
   K.ATLAS.melde('gruen', 512, 512, Z => {
