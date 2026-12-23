@@ -397,6 +397,7 @@ export const GGVS = (() => {
       for (const art of e.split('|')) {
         if (art === 'haus') return M.wohnen && M.wohnen.id;
         if (art === 'werkstatt') return 'b:werkstatt';
+        if (art.startsWith('b:')) return M.knoten.has(art) ? art : null;
         const da = [...M.knoten.values()]
             .filter(q => q.art === art && typeof q.id === 'number' && !(q.w && q.w.tisch))
             .sort((a, b) => (b.w.kwh || 0) - (a.w.kwh || 0))[0],

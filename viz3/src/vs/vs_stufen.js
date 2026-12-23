@@ -57,6 +57,8 @@ export const VSSTUFEN = (() => {
     const an = (netz, id) => N.kanten.some(e => e.netz === netz && (e.von[0] === id || e.nach[0] === id));
     Q.rohr = N.kanten.some(e => e.netz === 'kalt' && innen(e.nach[0]) && !innen(e.von[0]));
     Q.werkstatt = !N.knoten.has('b:werkstatt') || an('ac230', 'b:werkstatt');
+    // the other houses one sits in, still without a cable
+    Q.ohneKabel = ['b:pavillon', 'b:holzhaus'].filter(id => N.knoten.has(id) && !an('ac230', id));
     return Q;
   }
   const ja = b => (b ? 1 : 0),
@@ -215,6 +217,7 @@ export const VSSTUFEN = (() => {
         kwh: G.winter.kwh,
         steil: true,
       }),
+      linien: Q => Q.ohneKabel.map(id => ['ac230', 'speicher', id]), // (the small station runs empty there in the evening while the large store has plenty)
     },
   ];
   // what is nice to have and belongs to no order: the ladder counts to its end without it (Falko: „Rasensprenger, Rasenmäherroboter … aber auch für Sauna“)

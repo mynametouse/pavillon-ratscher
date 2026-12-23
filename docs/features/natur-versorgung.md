@@ -19,7 +19,7 @@ Wird ein Gerät verschoben, zieht die Leitung mit.
 
 **Ein dunkler Januartag** läuft Stunde für Stunde ab: Sonne, Verbrauch, Akku und ein Satz dazu.
 
-Alle Geräte stehen auch einzeln in der Bibliothek im Regal „Versorgung“. Mit allen zehn Stufen (ganzes Jahr, zwei Leute): Strom reicht fast immer (Dezember etwa 94 %), Wasser und Wärme reichen, rund 22 000 €.
+Alle Geräte stehen auch einzeln in der Bibliothek im Regal „Versorgung“. Mit allen zehn Stufen (ganzes Jahr, zwei Leute): Strom, Wasser und Wärme reichen in allen zwölf Monaten, Material rund 22 700 €.
 
 ## Technik
 
@@ -39,6 +39,8 @@ Speicher im Browser: `pav-vs-v1` (Nutzung und was heute da ist). Gerechnet wird 
 - PVGIS war von hier nicht erreichbar, darum die Raster des Deutschen Wetterdiensts.
 - Ab 90 % in jedem Monat heißt es „reicht fast immer“: Für ein paar trübe Tage lohnt kein weiteres Feld.
 - Steht ein Akku mit Rest da, während anderswo Strom fehlt, nennt der Tag die Orte, die nicht verbunden sind.
+- „Strom auch im Dezember“ legt auch Kabel zu Pavillon und Holzhaus: Die kleine Station von heute wäre dort abends leer, während der große Speicher voll ist.
+- Trinkwasserfilter: für Tagesbesuche nicht empfohlen, fünf Liter passen in einen Kanister.
 - Der Platz-Finder färbt für Geräte nichts ein, seine Regeln gelten Gebäuden.
 
 ## Kosten
@@ -60,7 +62,7 @@ Jahr rechnen etwa 35 ms, die Tafel mit allen Stufen etwa 90 bis 180 ms, eine Stu
 
 ## Für den Lead
 
-- Der Branch enthält `feat/natur-strom`, `-wasser` und `-waerme` (Stand 23.12., 01:45). Einmal diesen Branch zusammenführen genügt.
+- Der Branch enthält `feat/natur-strom`, `-wasser` und `-waerme` (Stand 23.12., 02:15). Einmal diesen Branch zusammenführen genügt.
 - Kleine Eingriffe, im Code mit `natur-versorgung` markiert: `gb_katalog`, `gb_mehr`, `gb_liste`, `gb_modus`, `gb_3d`, `gb_bau`, `gb_regeln`, `gb_werk_klein`, `gb_bilder`, `gg_ansicht`, `gg_bibliothek`, `gg_datei`,
   `gg_zonen`, `modules.txt`, `parts.txt`, `tools/garten/bilder.py`.
 - Konflikte sind am ehesten in `modules.txt`, `parts.txt` und `gbau/bilder/index.json` zu erwarten: beide Seiten behalten.
