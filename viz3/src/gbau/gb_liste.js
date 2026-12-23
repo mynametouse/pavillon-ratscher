@@ -7,6 +7,7 @@ import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBKAT } from './gb_katalog.js';
 import { GBKETTE } from './gb_kette.js'; // natur-aussen
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
+import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -79,6 +80,8 @@ export const GBLISTE = (() => {
     if (nb) return nb;
     const b = r.bez;
     if (r.kat === 'Fundament') {
+      const nl = GBLASTBAU.preis(r); // natur-last
+      if (nl) return nl;
       const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));
       // (echt-bauen assistent: the small slabs under a veranda's joists are pieces, not a poured slab by the square metre)
       if (b.startsWith('Betonplatten 30')) return [r.m2 * 3.5, false];

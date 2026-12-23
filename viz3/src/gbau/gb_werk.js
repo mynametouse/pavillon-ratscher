@@ -18,6 +18,7 @@ import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBAUFBAU } from './gb_aufbau.js';
 import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
+import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
 export const GBWERK = (() => {
   const TX = GBWTEXT.T,
@@ -3983,7 +3984,8 @@ export const GBWERK = (() => {
     W.schritt(
       'weiteres-' + ph,
       ph,
-      TX.weiteres({ phase: W.phase(ph) || 'Weiteres', namen: [...new Set(P.map(nm))].slice(0, 6) }),
+      GBLASTBAU.schritt(P.map(nm)) || // natur-last: braces across, ground anchors
+        TX.weiteres({ phase: W.phase(ph) || 'Weiteres', namen: [...new Set(P.map(nm))].slice(0, 6) }),
       { setzt: L, film: X, minuten: 30 + L.length * 5 }
     );
   }

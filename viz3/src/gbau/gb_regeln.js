@@ -19,6 +19,8 @@ import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 import { GBLINIE } from './gb_linie.js'; // natur-linien
+import { GBLAST } from './gb_last.js'; // natur-last
+import { GBLASTHILF } from './gb_last_hilf.js'; // natur-last
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
   const ZAUN_TIPP = {
@@ -1002,6 +1004,9 @@ export const GBREGELN = (() => {
             'Für leichte Gartenbauten sind Schindeln, Blech oder Pappe üblich.'
           );
       }
+      // ---- natur-last: snow and storm – one sentence when it does not hold (only where the planner itself asks: x.last) ----
+      const nl = x.last ? GBLASTHILF.satz(GBLAST.von(B), nm) : null;
+      if (nl) add(it.id, 'hint', 'last', nl.text, nl.grund);
       // ---- foundation ----
       if (o.fund === 'beton' && f.geschlossen)
         add(
