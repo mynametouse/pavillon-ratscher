@@ -71,6 +71,11 @@ with lib.browser() as b:
         settle(4)
         E(f"GG.waehle('bau', {a})")
         settle(3)
+        # (V23b: folded to one line at first, like „Stil“ – the panel has to do without scrolling at 1280 × 760)
+        zu = J(f"(s => s && [s.querySelector('details').open, s.querySelector('summary').textContent])(document.querySelector('{SEC}'))")
+        ck('at first „Budget“ is one line with the sum', bool(zu) and zu[0] is False and 'Budget' in zu[1] and '€' in zu[1], json.dumps(zu, ensure_ascii=False))
+        click(f'{SEC} summary')
+        settle(3)
         u = J(UI)
         ck('an arbour chosen: „Budget“ right after „Stil“, four prices that rise, no level on yet, the sum is what it costs now',
            u and [q for q in u['order'] if not q.startswith('assi')][:3] == ['bau', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
