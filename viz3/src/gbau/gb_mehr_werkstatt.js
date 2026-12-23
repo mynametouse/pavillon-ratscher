@@ -1429,6 +1429,7 @@ export const WSMASCH = (() => {
     DURCH,
     luft,
     zeile,
+    daten, // v25-sinn: the line of a machine for the production as well (fert/fert_typen.js)
     // for the models: what of a choice makes the shape
     maschO: { saege: saegeO, kapp: kappO, tisch: tischO, tischB, band: o => BAND[bandO(o)], bandB, KAPPB },
     kreis: d => (PI / 4) * d * d,
