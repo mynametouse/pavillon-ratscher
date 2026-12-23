@@ -1,7 +1,8 @@
 // ===================== V25 maschinen: a machine of the draft switched on (MODLAUF) =====================
 // On foot, where one stands to work with it, the action button offers „Einschalten“: the blade, the drum, the belt come up to speed and run on for a while after
 // the switch, as heavy steel does; one hears it as one hears today's machines (the same loops, audio/audio.js). A compressor stops by itself when its vessel is
-// full. Whoever walks away or leaves the walk finds it switched off. Nothing of it is saved, nothing runs while no machine is on.
+// full, a dust extractor within nine metres starts and stops with the machine. Whoever walks away or leaves the walk finds it switched off. Nothing of it is
+// saved, nothing runs while no machine is on.
 // What turns is the mesh gbau/gb_3d.js made of its own ('vsb:<name>:…', MODFORM los); a belt runs by its texture.
 //   MODLAUF.schalte(id, an) · .laeuft(id) · .S (tests)
 import * as THREE from 'three';
@@ -67,7 +68,20 @@ export const MODLAUF = (() => {
     for (const [id, L] of GB3D.LIVE) {
       if (S.da.has(id) || !ART[L.it.typ]) continue;
       const T = GBKAT.typ(L.it.typ),
-        Z = { id, L, A: ART[L.it.typ], op: T.masch.frei(L.B.o).op, an: false, w: 0, t: 0, teile: null, ton: null };
+        Z = {
+          id,
+          L,
+          A: ART[L.it.typ],
+          op: T.masch.frei(L.B.o).op,
+          luft: T.masch.technik(L.B.o).luft > 0,
+          saugt: L.it.typ === 'ws-absaugung',
+          mit: false, // it runs because another one does
+          an: false,
+          w: 0,
+          t: 0,
+          teile: null,
+          ton: null,
+        };
       S.da.set(id, Z);
       KERN.act({
         id: 'maschine:' + id,
@@ -81,14 +95,17 @@ export const MODLAUF = (() => {
           const [x, y] = GB3D.toSite(L.r, Z.op[0], Z.op[1]);
           return [x, y, L.group.position.y + 0.9];
         },
-        run: () => schalte(id, !Z.an),
+        run: () => {
+          Z.mit = false;
+          schalte(id, !Z.an);
+        },
       });
     }
   }
   function schalte(id, an) {
     const Z = S.da.get(id);
     if (!Z || Z.an === !!an) return false;
-    if (an && S.an >= MEHR) return false;
+    if (an && !Z.mit && S.an >= MEHR) return false;
     Z.an = !!an;
     Z.t = 0;
     const [x, y] = [Z.L.it.x, Z.L.it.y];
@@ -121,7 +138,20 @@ export const MODLAUF = (() => {
     }
     zaehle();
     markDirty();
+    if (Z.luft) sauger();
     return true;
+  }
+  // the extractors beside machines that need one
+  function sauger() {
+    const L = [...S.da.values()];
+    for (const A of L) {
+      if (!A.saugt) continue;
+      const soll = L.some(Z => Z.an && Z.luft && Math.hypot(Z.L.it.x - A.L.it.x, Z.L.it.y - A.L.it.y) < 9);
+      if (soll && !A.an) {
+        A.mit = true;
+        schalte(A.id, true);
+      } else if (!soll && A.an && A.mit) schalte(A.id, false);
+    }
   }
   function bewege(Z, dt) {
     const v = Z.w * Z.w * (3 - 2 * Z.w);
