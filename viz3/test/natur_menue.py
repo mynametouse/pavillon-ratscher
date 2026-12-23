@@ -95,6 +95,7 @@ with lib.browser() as b:
         E("GGNUR.setze(false); GG.arm(null); GG.waehle(null)")
         # (tools that stay on without a window: before and after, resting, measuring)
         E("GG.funktionen().forEach(f => { if (!['zonen', 'musik'].includes(f.id) && GG.werkzeugAn(f.id)) f.tu(); })")
+        if E("GG.ansichtNow() === 'fuss'"): E("GG.ansicht('vogel', { ganz: true })"); lande()
         for _ in range(8):
             if not J("MN.offen()"): break
             E("GGFENSTER.esc()"); settle(2)
@@ -216,7 +217,7 @@ with lib.browser() as b:
                 except Exception as ex:
                     rot.append([w['id'], 'does not open', repr(ex)[:80]]); continue
                 auf = [i for i in J("MN.offen()") if i not in vorher]
-                ganz = E("!!(document.body.dataset.ggschau || document.body.dataset.ggtb || document.body.dataset.ruhe || document.body.dataset.ggselbst)")
+                ganz = E("!!(document.body.dataset.ggschau || document.body.dataset.ggtb || document.body.dataset.ruhe || document.body.dataset.ggselbst)") or 'ggneu' in auf
                 m = J("MN.mass()")
                 bild('2_' + w['id'])
                 tafel.append([w['id'], auf, m['zu']])
