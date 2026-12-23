@@ -12,6 +12,7 @@ import { DKEYS, DOOR, doorOn, PHASE } from '../game/walkable.js';
 import { sitePlace } from '../garden/places.js';
 import { INSIDE, worldOf } from '../garden/site_base.js';
 import { GARAGE } from '../garden/garage.js';
+import { WORKS } from '../garden/workshop.js'; // v25-blick
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { KLANGREIN } from './klang_rein.js';
@@ -73,7 +74,8 @@ export const KLANGHAUS = (() => {
     };
     for (const k of Object.keys(HEUTE)) {
       const B = BUILD[k];
-      if (B && !B.weg) bldRects(B).forEach((r, i) => heute(k, k, r, i));
+      // (v25-blick: a roof where there is one – the workshop's outlines are the ground it takes up, its rails lie in the open)
+      if (B && !B.weg) (k === 'werkstatt' ? WORKS.daecher() : bldRects(B)).forEach((r, i) => heute(k, k, r, i));
     }
     // the annex of the bungalow has a roof of its own
     for (const i of INSIDE)

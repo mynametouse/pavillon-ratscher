@@ -332,7 +332,9 @@ export const GBHEFTSEITEN = (() => {
         // number, how many, what, how long; slanted ends on a second line
         E = g.reihen.map(({ pos, h, n }) => {
           const t = `${n} × ${pos.name}, ${cm(h.l)}`,
-            e = endenText(h),
+            e = [endenText(h), h.schmal ? `der Länge nach auf ${de(h.schmal)} cm Breite` : '']
+              .filter(Boolean)
+              .join(', '), // v25-praxis
             st = schritteText(pos.schritte);
           return {
             html: `${nrBlase(pos)}<span>${n} × ${esc(pos.name)}, <b>${cm(h.l)}</b>${e ? `<br><small>${esc(e)}</small>` : ''}</span><span class="r lei">${esc(st)}</span>`,
@@ -788,14 +790,18 @@ export const GBHEFTSEITEN = (() => {
       const b = [
         abs(
           EK.alles
-            ? `Alles gekauft kostet das Material rund ${eur(EK.alles)}${EK.eigen < EK.alles ? `, mit Holz von der eigenen Säge rund ${eur(EK.eigen)}` : ''}. Das sind grobe Richtwerte von 2026 ohne Arbeit und ohne Lieferung. Was unter „Dazu“ steht, ist in diesen Summen und in der Reserve enthalten.`
+            ? `Alles gekauft kostet das Material rund ${eur(EK.alles)}${EK.eigen < EK.alles ? `, mit Holz von der eigenen Säge rund ${eur(EK.eigen)}` : ''}. Das sind angenommene Richtwerte vom Dezember 2026, ohne Arbeit und ohne Lieferung. Was unter „Dazu“ steht, ist in diesen Summen enthalten.`
             : 'Die Mengen kommen aus dem Plan. Preise beim Händler erfragen.',
-          { nach: 3 }
+          { nach: EK.fracht && EK.fracht.text ? 1 : 3 }
         ),
       ];
+      // v25-praxis: how it gets here
+      if (EK.fracht && EK.fracht.text) b.push(abs('Hinbringen: ' + EK.fracht.text, { nach: 3 }));
       EK.gruppen.forEach((g, i) => {
         const gross = g.zeilen.filter(
-            z => z.eur != null && (z.eur >= 0.5 || z.genau || /gebraucht|vorhanden/i.test(z.was))
+            // (v25-praxis: the many small things have their price too – they stay beside each other, only what costs something gets a row)
+            z =>
+              z.eur != null && (z.neben ? z.eur >= 40 : z.eur >= 0.5 || z.genau || /gebraucht|vorhanden/i.test(z.was))
           ),
           kleine = g.zeilen.filter(z => !gross.includes(z)),
           teil = [titel2(g.name, g.eur >= 5 ? 'rund ' + eur(Math.round(g.eur / 10) * 10) : '', true)];
@@ -834,7 +840,11 @@ export const GBHEFTSEITEN = (() => {
           );
         if (kleine.length) {
           const L = kleine.map(z => {
-            const t = (z.menge ? z.menge + ' ' : '') + z.was + (z.genau ? ' (' + z.genau + ')' : '');
+            const t =
+              (z.menge ? z.menge + ' ' : '') +
+              z.was +
+              (z.genau ? ' (' + z.genau + ')' : '') +
+              (z.eur >= 1 ? `, ${eur(Math.max(1, z.eur < 20 ? z.eur : Math.round(z.eur / 5) * 5))}` : ''); // v25-praxis: its price
             return {
               t: t[0].toUpperCase() + t.slice(1),
               s: z.schritte.length > 4 ? 'mehrere' : schritteText(z.schritte),

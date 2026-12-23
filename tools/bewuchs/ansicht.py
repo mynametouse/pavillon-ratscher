@@ -136,7 +136,7 @@ def main(argv):
             for k, v in (('uVP', (proj @ sicht).T.flatten().tolist()), ('uC', V['cam']), ('uS', S), ('uBoB', N0['uni']['uBoB']), ('uBoJ', N0['uni']['uBoJ'])): G.setze(p, k, v)
             binde(p, b'uBoT', daten(N0['tex']['uBoT']), 0); g.glDrawArrays(5, 0, 4)
             for N in V['netze']:
-                blume = 'blumen' in N['name']; key = 'bewuchs-blumen-nah' if blume else N['name']; p = PR.get(key) or G.programm(key, lies(key + '.vert'), BLUME if blume else HALM); PR[key] = p; g.glUseProgram(p); G.netz()
+                blume = 'blumen' in N['name']; key = 'bewuchs-blumen-nah' if blume else 'bewuchs-dicht'; p = PR.get(key) or G.programm(key, lies(key + '.vert'), BLUME if blume else HALM); PR[key] = p; g.glUseProgram(p); G.netz()
                 for k, (f, n, je) in N['att'].items():
                     l = g.glGetAttribLocation(p, k.encode())
                     if l >= 0: G.puffer(0x8892, np.fromfile(os.path.join(T, f), np.float32)); g.glEnableVertexAttribArray(l); g.glVertexAttribPointer(l, n, 0x1406, 0, 0, None); g.glVertexAttribDivisor(l, je)

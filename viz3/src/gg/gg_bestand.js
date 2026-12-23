@@ -1428,6 +1428,7 @@ export const GGBEST = (() => {
     gesagt = true;
     setTimeout(() => {
       if (!GGr || !GGr.on || Object.keys(GBAU.state.best || {}).length || (GBAU.state.baeume || []).length) return;
+      if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis: somebody came to look at a garden he was sent
       toast(
         'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz: anklicken und hinziehen, das gilt dann überall.',
         9000
@@ -1474,6 +1475,7 @@ export const GGBEST = (() => {
     zeige,
     setzeBaum,
     regal, // the entries for the shelf „Bestand“: the groups „Hier steht ein Baum“ and „Richtiggestellt“
+    treffer: getroffen, // v25-menue: what of today is under the pointer ({ art, id } or null)
   };
 })();
 window.GGBEST = GGBEST;

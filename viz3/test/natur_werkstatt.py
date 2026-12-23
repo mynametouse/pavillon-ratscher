@@ -26,7 +26,7 @@ HELP = """window.WST = {
   // net, collider, footprint of a piece: how far their middles are apart
   gleich(k) { const S = WSTUECK.von(k), E = WPLATZ.eintrag(k), F = GAME.COL[S.cols[0]][9]; S.g && S.g.updateMatrixWorld(true);
     return { kasten: Math.hypot(F.cx - E.x, F.cy - E.y), dreh: Math.abs((((E.az + BUILD.werkstatt.da + (S.ch ? S.ch.da : 0) - S.az) % 360) + 540) % 360 - 180) }; },
-  calls() { GAME.shot(); return [GAME.R.info.render.calls, GAME.R.info.render.triangles]; },
+  calls() { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = [I.render.calls, I.render.triangles]; I.autoReset = true; return o; },
 }"""
 
 with lib.browser() as b:
@@ -228,6 +228,8 @@ with lib.browser() as b:
         time.sleep(0.3)
         s = J("({ sel: GG.sel, typ: (GBAU.state.items.find(q => q.id === (GG.sel || {}).id) || {}).typ, weg: GBBEST.weg('h:ws-schleifer'), fehlt: WORKS.fehlt('sander'), op: WERK.ST.sander.op })")
         ck('„Andere Ausführung“: a drum sander of the library stands in its place, chosen – the game works at it', s['sel']['art'] == 'bau' and s['typ'] == 'ws-trommelschleifer' and s['weg'] and not s['fehlt'] and s['op'], json.dumps(s))
+        t = J("(document.querySelector('#ggeig') || {}).textContent || ''")
+        ck('a machine in the workshop is no clash of two buildings, no coloured ground hides the floor', 'überschneide' not in t and not E("GGZONEN.zustand().sichtbar"), t[:300])
         lib.page_shot(pg, OUT, 'c3_andere_ausfuehrung')
         # ---------------- everything as today
         E("GG.waehle('bestand', 'werkstatt'); GG.ansicht('vogel')")
@@ -241,15 +243,20 @@ with lib.browser() as b:
         steps(4)
         lib.shot(pg, OUT, 'd1_wieder_heute')
         # ---------------- the lean-to rebuilt: a building of the draft in its measures, the machines stay
+        # (the sheets, boards and clear sheets of its roof: there, and not drawn)
+        DACH = "(() => { const L = GB3D.LIVE.get(GBAU.state.items.find(WPLATZ.istBau).id), D = L.group.children.filter(m => m.userData.dachhaut); return [D.length > 0, D.every(m => !m.visible && !m.layers.mask)]; })()"
         click('#ggeig [data-gw="umbau"]')
         steps(6)
         raf(3)
         s = J("({ sel: GG.sel, items: GBAU.state.items.map(q => q.typ + ' ' + q.o.w), weg: GBBEST.weg('werkstatt'), stk: WPLATZ.liste().filter(q => !q.weg).length, bau: WPLATZ.gebaeude(), posten: GAME.COL.filter(e => e && e[8] === 1 && e[7] >= 1e8).length })")
         ck('„Unterstand umbauen“: two bays of the draft in its place, today’s posts gone, all twelve pieces there',
            s['sel']['art'] == 'bau' and s['items'] == ['werkschuppen 5', 'werkschuppen 1.8'] and s['weg'] and s['stk'] == 12 and s['posten'] > 5 and s['bau']['l'] > 6.5, json.dumps(s))
+        t = J("(document.querySelector('#ggeig') || {}).textContent || ''")
+        ck('hall and annex wall to wall: no clash, nothing weak in snow or storm', 'überschneide' not in t and 'schwache Stelle' not in t, t[:600])
         E("WST.blick(20, 30, 15)")
         steps(4)
         lib.page_shot(pg, OUT, 'e1_umbau')
+        ck('the roof of the rebuilt lean-to is open', J(DACH) == [True, True], json.dumps(J(DACH)))
         E("(() => { const id = GG.sel.id; GBAU.setze(id, { w: 6.5, d: 3.5, h: 2.3, zu: 'drei' }); })()")
         steps(5)
         raf(3)
@@ -267,7 +274,6 @@ with lib.browser() as b:
         click('#ggeig [data-gw="halle"]')
         steps(6)
         raf(3)
-        DACH = "(() => { const L = GB3D.LIVE.get(GBAU.state.items.find(WPLATZ.istBau).id), D = L.group.children.filter(m => m.userData.dachhaut); return [D.length > 1, D.every(m => !m.layers.mask)]; })()"
         ck('the roof of the new hall is open while one furnishes it', J(DACH) == [True, True], json.dumps(J(DACH)))
         click('#ggeig [data-gw="gut"]')
         for _ in range(60):
@@ -280,7 +286,10 @@ with lib.browser() as b:
         ck('„Neue Halle“ and „Gute Aufstellung“: benches and machines inside with room to stand, the band mill outside, one gate', len(s['innen']) >= 7 and not s['eng'] and not s['saege'] and s['tore'] == 1, json.dumps(s, ensure_ascii=False))
         E("WST.blick(20, 48, 17, -2.2, -37.4)")
         steps(4)
+        time.sleep(0.6)
+        steps(2)
         lib.page_shot(pg, OUT, 'f1_halle_offen')
+        ck('it stays open while the pieces are set anew', J(DACH) == [True, True], json.dumps(J(DACH)))
         E("GG.waehle(null)")
         steps(3)
         ck('… and closed again when nothing is chosen', J(DACH) == [True, False], json.dumps(J(DACH)))

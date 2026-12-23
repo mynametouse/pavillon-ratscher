@@ -2,14 +2,17 @@
 // Falko, 23.12.2026: „… um einfach mal ein Gefühl dafür zu bekommen, wie es ist, Zeit in dem Garten zu verbringen“. A garden drawn by the generator
 // (gb_ideen.js), the site it was drawn for and the plant data → the place on foot from which the piece that carries it stands in the middle of the
 // picture, with much of what is lovely round it and a path at one's feet. In the coordinates of the drawing (gg/gg_fertig.js turns them).
-//   GBIDBLICK.platz(garten, { site, db, zeig: 'feuerrund', abend, ausser: [x, y], sicht: 'vorn' | 'hinten' }) → { x, y, yaw } or null
+//   GBIDBLICK.platz(garten, { site, db, zeig: 'feuerrund', ausser: [x, y], sicht: 'vorn' | 'hinten' }) → { x, y, yaw, w: how good it is } or null
 //   GBIDBLICK.lichter(garten)  how many things in it give light
+//   GBIDBLICK.reste(garten, site, [platz …])  what of today's small things looks forgotten in a finished garden → their keys ('h:…')
 import { GBFORM as F } from './gb_form.js';
 import { GBNATUR as N } from './gb_natuerlich.js';
 import { GPMODEL } from '../gplan/gplan_model.js';
+import { GBKAT } from './gb_katalog.js';
+import { GBBAU } from './gb_bau.js';
 export const GBIDBLICK = (() => {
   const RAD = Math.PI / 180,
-    LICHT = /latern|licht|leucht|feuer|glaes|kette|kerze|fackel/,
+    LICHT = /latern|licht|leucht|feuer|glaes|kette|kerze|fackel|lampe/,
     weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
     r2 = v => Math.round(v * 100) / 100,
     n360 = a => ((a % 360) + 360) % 360,
@@ -32,17 +35,156 @@ export const GBIDBLICK = (() => {
     'wiese-frei': 0.7,
     'huegel-frei': 1.2,
   };
-  function platz(g, { site, db, zeig, abend = false, ausser = null, sicht = '' }) {
+  // (v25-stimmig) what the picture is of: the thing that carries the piece – the fire, the table, the water –, not the middle of all that lies round it
+  const HELD = {
+      feuerrund: /feuer/,
+      tafelrund: /tafel|tisch|garnitur|baumscheibe/,
+      haengeplatz: /haengematte/,
+      duftrund: /bank/,
+      sternplatz: /liege|liegestuhl/,
+      waldrand: /bank/,
+      bachufer: /ufer-bank|ufer-tritte|bank/, // (a seat at the water, else the stones across it, else the bench above the bank)
+      teichplatz: /^teich/,
+      ruhebaum: /bank/,
+      rueckzug: /wagen|baumhaus/,
+    },
+    // slender and as high as the eye: right before the thing one looks at it cuts the picture in two
+    PFOSTEN = /laterne-haken|lichterkette|fackel|wegweiser/;
+  // ---------------- (v25-stimmig) nothing right before the camera ----------------
+  // A trunk an arm's length away filled a quarter of the picture of the family's garden, a wall a third of another, a post cut the laid table in two. So: within
+  // VOR metres of the eye nothing upright stands in the field of view (half of it: FELD), and a wall further off closes a corner of the picture, not a third.
+  const VOR = 2.5,
+    FELD = 43,
+    neben360 = (a, b) => Math.abs(((a - b + 540) % 360) - 180),
+    STRAHLEN = Array.from({ length: 29 }, (_, i) => (i - 14) * 3);
+  // metres from p in the compass direction a to the outline P, Infinity when the ray misses it
+  function trifft(P, p, a) {
+    const ux = Math.sin(a * RAD),
+      uy = Math.cos(a * RAD);
+    let t = Infinity;
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i],
+        z = P[(i + 1) % P.length],
+        ex = z[0] - q[0],
+        ey = z[1] - q[1],
+        n = ux * ey - uy * ex;
+      if (Math.abs(n) < 1e-9) continue;
+      const s = ((q[0] - p[0]) * ey - (q[1] - p[1]) * ex) / n,
+        v = ((q[0] - p[0]) * uy - (q[1] - p[1]) * ux) / n;
+      if (s > 0 && v >= 0 && v <= 1) t = Math.min(t, s);
+    }
+    return t;
+  }
+  // what stands upright in a garden: the outlines of the houses (of today, and the planned ones – a tree house with its tree), trunks and posts as [x, y, r,
+  // its own distance]
+  function aufrecht(g, site, db) {
+    const wand = site.buildings.map(b => ({ P: b.foot, it: null })),
+      // (a young tree of today has few twigs: one may stand nearer to it)
+      stab = [...site.trees.map(t => [t[0], t[1], 0.35]), ...(site.young || []).map(t => [t[0], t[1], 0.4, 1.5])];
+    for (const q of g.pflanzen) {
+      const p = db && db.byId.get(q.id);
+      if (p && GPMODEL.isTree(p)) stab.push([q.x, q.y, 0.15]);
+    }
+    for (const it of g.items) {
+      if (it.o && it.o.f) continue;
+      const a = it.az * RAD,
+        ort = (x, y) => [it.x + x * Math.sin(a) - y * Math.cos(a), it.y + x * Math.cos(a) + y * Math.sin(a)],
+        T = GBKAT.typ(it.typ),
+        d = was(it);
+      if (it.typ === 'ding') {
+        if (/lichterkette/.test(d)) for (const x of [-2.05, 2.05]) stab.push([...ort(x, 0), 0.06]);
+        else if (PFOSTEN.test(d)) stab.push([it.x, it.y, 0.05]);
+        // (an oven, a hanging chair, a tall pot: as wide as they are)
+        else if ((it.o.h || 0) > 1.15) stab.push([it.x, it.y, Math.max(it.o.w || 0, it.o.d || 0) / 2, undefined, it]);
+      } else if (/insektenhotel|grill|ofen|dusche|kompost/.test(it.typ)) stab.push([it.x, it.y, 0.6, undefined, it]);
+      else if (it.typ === 'rosenbogen')
+        for (const x of [-0.5, 0.5]) stab.push([...ort(x * (it.o.w || 1.8), 0), 0.25]); // (with its rose)
+      else if (T && (T.kind === 'haus' || T.kind === 'offen' || it.typ === 'schaukel')) {
+        const B = GBBAU.build(it.typ, it.o),
+          { hx, hy, ver = 0 } = (B && B.foot) || {};
+        if (!hx) continue;
+        // (with eaves, steps and railings)
+        const x1 = hx + 0.5,
+          y0 = -hy - 0.5,
+          y1 = hy + ver + 0.9,
+          E = [
+            [-x1, y0],
+            [x1, y0],
+            [x1, y1],
+            [-x1, y1],
+          ].map(e => ort(...e));
+        if (T.kind === 'haus') wand.push({ P: E, it });
+        else for (const e of E) stab.push([...e, 0.1]);
+      }
+    }
+    return { wand, stab };
+  }
+  // what has leaves at the height of the eye, as [x, y, radius]: the shrubs and small trees of the plan as they stand after ten years, the low crowns of today
+  function laub(g, site, db) {
+    const L = [...site.trees.filter(t => t[3] < 9), ...(site.busch || [])].map(t => [t[0], t[1], t[2] * 0.9]);
+    for (const q of g.pflanzen) {
+      const p = db && db.byId.get(q.id);
+      if (!p) continue;
+      const S = GPMODEL.sizeAt(p, 10);
+      if (S.h > 1.3) L.push([q.x, q.y, S.w * 0.45]);
+    }
+    return L;
+  }
+  // metres from p in the direction a until one is in the leaves of q
+  const insLaub = (q, p, a) => {
+    const dx = q[0] - p[0],
+      dy = q[1] - p[1],
+      b = dx * Math.sin(a * RAD) + dy * Math.cos(a * RAD),
+      e = q[2] * q[2] - (dx * dx + dy * dy - b * b);
+    if (e <= 0) return Infinity;
+    const t = b - Math.sqrt(e);
+    return t > 0 ? t : b + Math.sqrt(e) > 0 ? 0 : Infinity;
+  };
+  // 0 … 1: how much of the picture leaves close within four metres (a twig at its edge frames it, a crown before the eye darkens it)
+  const laubAnteil = (L, p, yaw) =>
+    STRAHLEN.filter(a => L.some(q => insLaub(q, p, yaw + a) < 4)).length / STRAHLEN.length;
+  // stands anything of it nearer than `vor` in the picture one has from p?
+  const davor = (A, p, yaw, vor = VOR, H = []) =>
+    A.stab.some(q => {
+      if (q[4] && H.includes(q[4])) return false;
+      const d = weit(q, p);
+      return (
+        d - q[2] < Math.min(vor, q[3] ?? vor) &&
+        neben360(kompass(p, q), yaw) < FELD + Math.asin(Math.min(1, q[2] / d)) / RAD
+      );
+    }) || A.wand.some(e => STRAHLEN.some(a => trifft(e.P, p, yaw + a) < vor));
+  // 0 … 1: how much of the picture a wall closes that stands before or beside what one looks at (r: how far off that is)
+  // (H: the things the picture is of – a caravan one looks at closes nothing)
+  const wandAnteil = (A, p, yaw, r, H) => {
+    const W = A.wand.filter(e => !H.includes(e.it));
+    return STRAHLEN.filter(a => W.some(e => trifft(e.P, p, yaw + a) < Math.max(6, r + 1))).length / STRAHLEN.length;
+  };
+  // 0 … 1: how much of the neighbours' yard stands behind m as seen from p
+  const hof = (site, p, yaw) => {
+    let v = 0;
+    for (const da of [-16, -8, 0, 8, 16]) {
+      const u = [Math.sin((yaw + da) * RAD), Math.cos((yaw + da) * RAD)];
+      let t = 8;
+      for (; t < 52; t += 2) if ((site.neigh || []).some(P => F.drin(P, p[0] + u[0] * t, p[1] + u[1] * t))) break;
+      if (t < 52) v += (1 - t / 80) / 5;
+    }
+    return v;
+  };
+  // The same place by day and in the evening (`abend` is not asked any more): one picture at two hours tells more than two pictures.
+  // (liste: an array that takes every place that was weighed – to look at the choice)
+  function platz(g, { site, db, zeig, ausser = null, sicht = '', liste = null }) {
     const haupt = g.items.filter(it => it.st === zeig);
     if (!haupt.length) return null;
     // sicht 'vorn': the seat itself from where it looks to; 'hinten': over the seat onto what it looks at (a pond)
     const sitz = sicht && haupt.find(it => /bank|sessel|liege|stuhl/.test(was(it))),
       front = sitz ? sitz.az - 90 : 0,
-      seite = p => Math.abs(((kompass([sitz.x, sitz.y], p) - front + 540) % 360) - 180);
-    const m =
-        sitz && sicht === 'vorn'
-          ? [sitz.x, sitz.y]
-          : haupt.reduce((s, it) => [s[0] + it.x / haupt.length, s[1] + it.y / haupt.length], [0, 0]),
+      seite = p => Math.abs(((kompass([sitz.x, sitz.y], p) - front + 540) % 360) - 180),
+      alle = HELD[zeig] ? haupt.filter(it => HELD[zeig].test(was(it))) : [],
+      // (of several the one at the water; two that stand apart make no middle)
+      erst = alle.find(it => it.typ === 'ufer-bank') || alle.find(it => /^ufer/.test(it.typ)) || alle[0],
+      held = alle.filter(it => weit([it.x, it.y], [erst.x, erst.y]) < 3.5),
+      H = sitz && sicht === 'vorn' ? [sitz] : held.length ? held : haupt;
+    const m = H.reduce((s, it) => [s[0] + it.x / H.length, s[1] + it.y / H.length], [0, 0]),
       E = N.umfeld(site),
       frei = g.items
         .filter(it => it.o && it.o.f)
@@ -54,54 +196,149 @@ export const GBIDBLICK = (() => {
       wege = frei.filter(e => e.it.typ === 'weg-frei'),
       hoch = frei.filter(e => e.it.typ === 'wiese-frei' && ['hoch', 'mohn'].includes(e.it.o.wiese)),
       dinge = g.items.filter(it => !(it.o && it.o.f)),
+      // houses and other things one cannot look through
+      waende = dinge.filter(
+        it =>
+          !(it.o && it.o.moebel) &&
+          it.typ !== 'rosenbogen' &&
+          GBKAT.typ(it.typ) &&
+          GBKAT.typ(it.typ).kind === 'haus' &&
+          !H.includes(it)
+      ),
       art = id => db && db.byId.get(id),
-      baeume = [
+      stamm = [
         ...site.trees.map(t => [t[0], t[1], 0.5]),
         ...g.pflanzen.filter(p => art(p.id) && GPMODEL.isTree(art(p.id))).map(p => [p.x, p.y, 0.35]),
-        ...g.pflanzen.filter(p => art(p.id) && art(p.id).schicht === 'strauch').map(p => [p.x, p.y, 0.9]),
-      ];
-    let best = null;
-    for (const r of [4.6, 5.4, 6.3, 7.4, 8.6])
-      for (let a = 0; a < 360; a += 7.5) {
-        const p = [m[0] + Math.sin(a * RAD) * r, m[1] + Math.cos(a * RAD) * r],
-          yaw = kompass(p, m);
-        if (E.klar(p[0], p[1]) < 0.7 || E.innen(p[0], p[1]) < 1.2) continue;
-        if (fest.some(e => F.drin(e.U, p[0], p[1]) || (e.it.typ === 'hecke-frei' && quer(p, m, e.U)))) continue;
-        if (sitz && (sicht === 'vorn' ? seite(p) > 48 : seite(p) < 128)) continue;
-        // (nothing right before one's nose)
-        if (
-          dinge.some(it => {
-            const d = weit([it.x, it.y], p);
-            return d < 1.3 || (d < 2.3 && Math.abs(((kompass(p, [it.x, it.y]) - yaw + 540) % 360) - 180) < 32);
-          })
-        )
-          continue;
-        if (site.buildings.some(b => quer(p, m, b.foot))) continue;
-        if (baeume.some(t => N.randD([p, m], t[0], t[1], true) < t[2] || weit(t, p) < 1.6)) continue;
-        if (ausser && weit(ausser, p) < 2.5) continue;
-        const imBild = (x, y, von = 1.5, bis = 17) => {
-          const d = weit([x, y], p),
-            da = Math.abs(((kompass(p, [x, y]) - yaw + 540) % 360) - 180);
-          return d > von && d < bis && da < 33 ? 1 - 0.035 * d : 0;
-        };
-        let w = 0;
-        for (const it of dinge)
-          w += imBild(it.x, it.y) * (it.typ === 'rosenbogen' ? 3 : LICHT.test(was(it)) ? (abend ? 2.4 : 0.8) : 1);
-        for (const e of frei) w += imBild(e.c[0], e.c[1], 1) * (WERT[e.it.typ] || 0);
-        for (const t of g.pflanzen) w += imBild(t.x, t.y) * 0.5;
-        if (wege.some(e => F.drin(e.U, p[0], p[1]))) w += 2;
-        // tall beds between here and there hide it
-        for (const e of fest) if (e.it.typ === 'beet-frei' && quer(p, m, e.U)) w -= 2;
-        if (hoch.some(e => F.drin(e.U, p[0], p[1]))) w -= 2.5;
-        // (true headings: the garden's own „up“ points 23.5° east of north)
-        const echt = n360(yaw + 23.5);
-        if (abend && echt > 255 && echt < 350) w += 1.5; // the last glow behind it
-        if (!abend && echt > 200 && echt < 300) w -= 1.5; // (into the low sun)
-        w -= 0.12 * Math.abs(r - 6);
-        if (!best || w > best.w) best = { w, p, yaw };
-      }
-    return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw) } : null;
+      ],
+      busch = g.pflanzen.filter(p => art(p.id) && art(p.id).schicht === 'strauch').map(p => [p.x, p.y, 0.9]),
+      baeume = [...stamm, ...busch],
+      jung = (site.young || []).map(t => [t[0], t[1]]),
+      pfosten = dinge
+        .filter(it => PFOSTEN.test(was(it)))
+        .flatMap(it => {
+          if (!/lichterkette/.test(was(it))) return [[it.x, it.y]];
+          const a = it.az * RAD;
+          return [2.1, -2.1].map(t => [it.x + Math.sin(a) * t, it.y + Math.cos(a) * t]);
+        });
+    const A = aufrecht(g, site, db),
+      B = laub(g, site, db),
+      // (a bench under the old apple tree stands in its leaves: that tree hides nothing)
+      dicht = B.filter(q => weit(q, m) > q[2] + 0.2),
+      tafel = H.find(it => was(it) === 'tafel'),
+      // the seats and the main thing itself: nothing slender right before them either
+      ziele = [...new Set([...(held.length ? H : []), ...haupt.filter(it => /bank|sessel|liege|stuhl/.test(was(it)))])];
+    // (a house or an arch needs more distance than a table)
+    const suche = vor => {
+      let best = null;
+      for (const r of zeig === 'rueckzug' ? [7, 8, 9.5] : [4.6, 5.4, 6.3, 7.4, 8.6])
+        for (let a = 0; a < 360; a += 7.5) {
+          const p = [m[0] + Math.sin(a * RAD) * r, m[1] + Math.cos(a * RAD) * r],
+            yaw = kompass(p, m),
+            neben = q => Math.abs(((kompass(p, q) - yaw + 540) % 360) - 180);
+          if (E.klar(p[0], p[1]) < 0.7 || E.innen(p[0], p[1]) < 1.2) continue;
+          if (fest.some(e => F.drin(e.U, p[0], p[1]) || (e.it.typ === 'hecke-frei' && quer(p, m, e.U)))) continue;
+          if (sitz && (sicht === 'vorn' ? seite(p) > 48 : seite(p) < 128)) continue;
+          // (nothing right before one's nose)
+          if (
+            dinge.some(it => {
+              const d = weit([it.x, it.y], p);
+              return d < 1.3 || (d < 2.3 && neben([it.x, it.y]) < 32);
+            })
+          )
+            continue;
+          if (site.buildings.some(b => quer(p, m, b.foot))) continue;
+          if (waende.some(it => N.randD([p, m], it.x, it.y, true) < 2.2 || weit([it.x, it.y], p) < 3)) continue;
+          if (baeume.some(t => N.randD([p, m], t[0], t[1], true) < t[2] || weit(t, p) < 1.6)) continue;
+          if (ausser && weit(ausser, p) < 2.5) continue;
+          if (davor(A, p, yaw, vor, H)) continue;
+          if (dicht.some(q => insLaub([q[0], q[1], q[2] * 0.75], p, yaw) < r - 0.5)) continue;
+          const imBild = (x, y, von = 1.5, bis = 17) => {
+            const d = weit([x, y], p);
+            return d > von && d < bis && neben([x, y]) < 33 ? 1 - 0.035 * d : 0;
+          };
+          let w = 0;
+          for (const it of dinge)
+            w += imBild(it.x, it.y) * (it.typ === 'rosenbogen' ? 3 : LICHT.test(was(it)) ? 1.5 : 1);
+          for (const e of frei) w += imBild(e.c[0], e.c[1], 1) * (WERT[e.it.typ] || 0);
+          // trees and shrubs behind it hold the picture together, before it they are in the way; a trunk close by fills half of it
+          for (const t of g.pflanzen) {
+            const d = weit([t.x, t.y], p);
+            w += imBild(t.x, t.y) * (d > r + 1.5 ? 1 : 0.3);
+          }
+          for (const t of stamm) {
+            const d = weit(t, p);
+            if (d < 5 && neben(t) < 36) w -= (5 - d) * 1.6;
+          }
+          // a post or a young tree between here and there, right in the line of sight
+          for (const q of [...pfosten, ...jung]) {
+            const d = weit(q, p);
+            if (d < r - 0.6 && neben(q) < 26) w -= 4 * (1 - neben(q) / 26);
+          }
+          // the few twigs of a young tree of today, near the eye, are a whole bush
+          for (const q of jung) {
+            const d = weit(q, p);
+            if (d < 4.5 && neben(q) < 50) w -= 1.6 * (4.5 - d);
+          }
+          for (const q of [...jung, ...pfosten])
+            if (
+              ziele.some(z => weit(q, p) < weit([z.x, z.y], p) && neben360(kompass(p, q), kompass(p, [z.x, z.y])) < 7)
+            )
+              w -= 4.5;
+          // (a twig in the corner is welcome, a quarter of the picture in dark leaves is not)
+          w -= 22 * Math.max(0, laubAnteil(B, p, yaw) - 0.08);
+          w -= 4.5 * hof(site, p, yaw);
+          // a long table is looked at along its length, the lights on both sides
+          if (tafel && Math.min(neben360(yaw, tafel.az), neben360(yaw, tafel.az + 180)) < 25) w += 2.2;
+          // arches are for walking through: they stand one behind the other
+          if (zeig === 'bogenweg')
+            w += 2.5 * dinge.filter(it => it.typ === 'rosenbogen' && neben([it.x, it.y]) < 14).length;
+          w -= 12 * wandAnteil(A, p, yaw, r, H);
+          if (wege.some(e => F.drin(e.U, p[0], p[1]))) w += 2;
+          // tall beds between here and there hide it
+          for (const e of fest) if (e.it.typ === 'beet-frei' && quer(p, m, e.U)) w -= 2.4;
+          if (hoch.some(e => F.drin(e.U, p[0], p[1]))) w -= 2.5;
+          // (true headings: the garden's own „up“ points 23.5° east of north) – towards the last glow, not into the low sun of the afternoon
+          const echt = n360(yaw + 23.5);
+          if (echt > 285 && echt < 350) w += 0.8;
+          // (v25-stimmig: the planner opens in the light of ten past four in June – the sun stands at 250°, 45° high)
+          w -= 1.6 * Math.max(0, 1 - neben360(echt, 250) / 48);
+          w -= 0.12 * Math.abs(r - 6);
+          if (liste) liste.push({ w: r2(w), x: r2(p[0]), y: r2(p[1]), yaw: Math.round(yaw), r });
+          if (!best || w > best.w) best = { w, p, yaw };
+        }
+      return best;
+    };
+    // (where there is no such place – a garden built up to the last corner – a little nearer)
+    const best = suche(VOR) || suche(1.6) || suche(0.5);
+    return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw), w: r2(best.w) } : null;
   }
-  return { platz, lichter };
+  // ---------------- what of today looks forgotten in a finished garden ----------------
+  // The lead, 23.12.2026: two holes dug for trees lay open in every ready-made garden, a washing post and a plastic chair stood before the laid table. In the garden
+  // of today they belong; a garden that is finished leaves no hole open. The loose things go only where one looks at them: from the places to stand and from the
+  // seats. The houses, the caravan with its roof, the slab, the tables and benches of today stay.
+  const LOCH = 'h:pflanzloecher',
+    LOSE = new Set(['h:waesche', 'h:liegestuhl', 'h:tank', 'h:bretter', 'h:feuerstelle']);
+  function reste(g, site, orte = []) {
+    const klein = site.klein || [],
+      augen = [
+        ...orte.filter(Boolean).map(p => ({ p: [p.x, p.y], a: p.yaw, halb: 43, bis: 15 })),
+        // (the front of a seat: its heading less a quarter turn)
+        ...g.items
+          .filter(it => !(it.o && it.o.f) && /bank|stuhl|sessel|liege|haengematte/.test(was(it)))
+          .map(it => ({ p: [it.x, it.y], a: it.az - 90, halb: 32, bis: 11 })),
+      ],
+      sieht = (e, P) => {
+        const m = F.mitte(P),
+          d = weit(e.p, m),
+          a = kompass(e.p, m);
+        return (
+          d < e.bis &&
+          (neben360(a, e.a) < e.halb || P.some(q => neben360(kompass(e.p, q), e.a) < e.halb)) &&
+          !site.buildings.some(b => !F.drin(b.foot, e.p[0], e.p[1]) && trifft(b.foot, e.p, a) < d - 0.4)
+        );
+      };
+    return klein.filter(k => k.key === LOCH || (LOSE.has(k.key) && augen.some(e => sieht(e, k.P)))).map(k => k.key);
+  }
+  return { platz, lichter, reste, davor: (g, site, db, p) => davor(aufrecht(g, site, db), [p.x, p.y], p.yaw) };
 })();
 if (typeof window !== 'undefined') window.GBIDBLICK = GBIDBLICK;

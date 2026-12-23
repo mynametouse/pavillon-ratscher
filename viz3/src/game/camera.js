@@ -35,8 +35,9 @@ export const TOPMAX = () => (window.RATSCHER && LATE.RATSCHER.ready ? 9000 : 170
 export const FAR0 = () => (window.RATSCHER && LATE.RATSCHER.ready ? 30000 : 12000);
 export const ORBMAX = () => (window.RATSCHER && LATE.RATSCHER.ready ? 420 : 70); // the model view may step back far enough to see the village
 // feat/zeitreise-regie: a film camera sets the view before every view mode (the time journey, zukunft/zk_regie.js): fn() → true when it did
-/** @type {{ fn: null | (() => boolean) }} */
-export const CAMSET = { fn: null };
+// v25-erleben: schatten: [x, y, half width] where the sun's shadows are wanted while it does (null: as in the view below it)
+/** @type {{ fn: null | (() => boolean), schatten?: null | [number, number, number] }} */
+export const CAMSET = { fn: null, schatten: null };
 export const GGCAM = { fn: null }; // garten-ansicht: set only while a flight between the garden mode's views lasts (gg/gg_ansicht.js): fn() → true when it set the camera
 export function applyCam() {
   if (GGCAM.fn && GGCAM.fn()) return; // garten-ansicht

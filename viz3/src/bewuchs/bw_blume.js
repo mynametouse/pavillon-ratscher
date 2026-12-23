@@ -682,10 +682,10 @@ bool flIn( vec2 q, float s, vec4 pm, float jit ) {
 float flDing = 0.0; // natur-stauden: a thing stands, lies or opens here or a hand's breadth beside (bw_frei.js): nothing wild
 float flCode( vec2 q ) {
   vec2 s = ( q - uBwS.xy ) * uBwS.zw;
-  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { vec4 t = texture( tBwS, s ); flDing = t.g; return floor( t.r * 255.0 + 0.5 ); }
-  vec2 g = ( q - uBwG.xy ) * uBwG.zw;
-  if ( g.x <= 0.0 || g.y <= 0.0 || g.x >= 1.0 || g.y >= 1.0 ) return 0.0;
-  return floor( texture( tBwG, g ).r * 255.0 + 0.5 );
+  float c = 0.0; // (v25-fluss: one way out, X4000)
+  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { vec4 t = texture( tBwS, s ); flDing = t.g; c = t.r; }
+  else { vec2 g = ( q - uBwG.xy ) * uBwG.zw; if ( g.x > 0.0 && g.y > 0.0 && g.x < 1.0 && g.y < 1.0 ) c = texture( tBwG, g ).r; }
+  return floor( c * 255.0 + 0.5 );
 }
 // this field's last cut before today (−1: none this year) and the grass's height now – the same fields as the blades' (bw_halm.js bwHeight)
 float flLast( int c, vec2 q, out float h ) {
@@ -805,7 +805,18 @@ void flPlant( out vec3 P ) {
   bool fein = s2.z > 0.5 && ( cls == 18 || cls == 1 );
   if ( s2.z > 0.5 && ( cls == 18 || cls == 1 || cls == 2 || ( cls >= 15 && cls <= 17 ) ) ) hf *= 0.45; // natur-stauden: in a lawn they stand a hand high
   if ( s2.z > 0.5 ) { zb = max( 0.0, hc - 0.5 * hf ); hf = hc + hf - zb; }
+  // (v25-blick: in a lawn that is mown they stay low and small – plantains stood there like agaves, knee-high and nearly black)
+  else if ( cls == 18 || cls == 1 || ( cls >= 15 && cls <= 17 ) ) hf = min( hf * 0.72, max( hc * 1.3, 0.07 ) );
   else if ( hc > 0.02 ) hf = min( hf, max( hc * 2.2, 0.08 ) );
+  // v25-roboter: in the garden's own lawn the mower takes them too – a few stay, small and low, until it has grown again (garden/grass.js MOW)
+  if ( cls == 18 && uBwM.z > 0.0 ) {
+    vec2 mu = ( q - uBwM.xy ) * uBwM.zw;
+    if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 ) {
+      float mr = texture( tBwM, mu ).r;
+      if ( mr < 0.7 && ( s2.z > 0.5 || fract( rS * 91.7 + th ) > 0.16 + mr ) ) return;
+      hf = min( hf, mix( 0.045, 0.3, mr ) );
+    }
+  }
   // (natur-stauden: nothing before the lens. natur-insekten: the taller, the further off – who kneels down sees the daisies and the clover from close by;
   // the insects reckon with this very line, tiere/insekten_rein.js linse)
   if ( hf < 0.012 || ( wood < 0.5 && distance( cameraPosition, vec3( q.x, zr + 0.5 * hf, - q.y ) ) < 0.7 * smoothstep( 0.2, 0.6, hf ) ) ) return;
@@ -821,7 +832,7 @@ void flPlant( out vec3 P ) {
   // glass. Its foot stands in the shade of the grass, only its head in the sun, and the light on it is warm; a grass head is green at its foot
   if ( wood < 0.5 && cls < ${BWPHAENO.CROP0} ) {
     if ( s2.z > 0.5 ) vFlTint.rgb = mix( vec3( 0.26, 0.4, 0.1 ), vFlTint.rgb * vec3( 1.0, 0.97, 0.8 ), aQ.y );
-    else vFlTint.rgb *= mix( vec3( 0.4, 0.45, 0.3 ), vec3( 1.0, 0.98, 0.82 ), aQ.y );
+    else vFlTint.rgb *= mix( cls == 18 || cls == 1 || ( cls >= 15 && cls <= 17 ) ? vec3( 0.86, 0.92, 0.66 ) : vec3( 0.4, 0.45, 0.3 ), vec3( 1.0, 0.98, 0.82 ), aQ.y );
   }
   vFlTint.a = wood * step( fract( rS * 517.3 + th * 2.3 ), 0.05 ) * mix( 0.5, 0.85, ry );
   // (z: a wood's plant keeps its cover when it is small in the picture – the fragment shader's lines before the alpha test)
@@ -916,7 +927,7 @@ void flPlant( out vec3 P ) {
     S.meshes = [];
     if (!U.map) U.map = standin();
     for (const R of BWHALM.rings) {
-      if (R.tag === 'dicht') continue;
+      if (R.tag === 'dicht' || R.tag === 'rasen') continue;
       const F = R.near ? 14 : 24,
         g = patch(F, R),
         mat = material(F),
@@ -932,8 +943,15 @@ void flPlant( out vec3 P ) {
       mesh.userData.noMerge = true;
       mesh.name = 'bewuchs-blumen-' + R.tag;
       // the tiles of the ring (nearest first) as far as flowers stand
+      // (v25-blick: from higher up a flower is finer than a pixel and its leaves a black speck – over the garden seen from 50 m the neighbour's meadow was
+      // peppered with them. Their ring draws in towards the camera's foot from 9 m up and is gone at 18 m)
+      const fr = mat.userData.ringU.uBwFr.value,
+        [a0, a1] = [fr.x, fr.y];
       mesh.onBeforeRender = () => {
-        g.instanceCount = R.within ? R.within(rF + R.size * 0.75) : R.P.g.instanceCount;
+        const k = 1 - THREE.MathUtils.smoothstep(R.hoch || 0, 9, 18);
+        fr.x = a0 * k;
+        fr.y = Math.max(0.01, a1 * k);
+        g.instanceCount = k < 0.02 ? 0 : R.within ? R.within(rF * k + R.size * 0.75) : R.P.g.instanceCount;
       };
       scene.add(mesh);
       S.meshes.push({ mesh, R, F });

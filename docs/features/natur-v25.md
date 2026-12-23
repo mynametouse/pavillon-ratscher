@@ -1,0 +1,40 @@
+# V25 – Zusammenführung (feat/natur-v25)
+
+Grundlage: V24 (live seit 23.12.2026, 07:15). Hier steht nur, was beim Zusammenführen entschieden wurde; die Themen haben ihre eigenen Beschreibungen (`natur-<thema>.md`).
+
+## Drin
+
+| Thema | Stand | Worum es geht |
+|---|---|---|
+| haerte | 533191dd | alles einmal benutzt: Kopien mit Kabeln und Rohren, genaue Orte, Rückgängig ohne Leerschritte, Nachbau in node |
+| menue | 3ef89e63 | eine Ordnung für alle Fenster, „Nur der Garten“ (G), Startseite, Knöpfe am gewählten Ding, leiser Platz-Finder |
+| sinn | d1c1e786 | was schwebte oder ineinander steckte; Sträucher von heute weichen; Leitungen im Boden |
+| blick | fb83ca30 | Rasen, Wiesen, Erde, Felder, Kies, Abendton, Schnee auf allem, Eiche am Baumhaus, Nachbarhof |
+| roboter | 52bdda54 | Mähroboter mit Streifen und Station, Beetroboter, Ventilkasten, Fühlermast, Mikrosprüher, Erntenetz, Gewächshaus lüftet sich selbst |
+| stimmig | 958d0f27 | ein Gedanke je Garten, Rücken für jeden Platz, eine Pflanzung, ein Ton für alle Häuser |
+| maschinen | ecb3a89a | zwanzig Holzmaschinen im Regal „Technik“ |
+| werkstatt | 2cd13e35 | jede Maschine und Bank von heute lässt sich stellen, kürzen, wegstellen; Unterstand umbauen, neue Halle |
+| fertigung | c47e7b56 | die Fräse bei der Arbeit, die ganze Kette gerechnet, Magazin, Greifarm, Tauchbad, Laser |
+| pflege | fd7157af | wie viel Arbeit der Garten macht, Wege zu weniger, Urlaubsprobe, Automatik |
+| praxis | bb2f8c31 | ehrliche Preise und Stunden, Einkaufsliste, „Dieses Wochenende“ |
+| erleben | a7ec80be | Rundgang, Hineingehen, Licht blendet über, der Planer öffnet im schönsten Licht |
+| drinnen | f80a6b43 | jeder Raum mit eigenem Licht, Sonnenstrahl mit Staub, Spuren vom Wohnen |
+| innen | e322bb2b | Ofenrohr durchs Dach, Licht aus Fenstern und Türen, Einrichten von oben, Ausbau als Schritte |
+| fluss | 436ee3a3 | der Ladebildschirm wartet nur auf die Programme des ersten Bildes, spätere halten kein Bild mehr an, Kleinteile gebündelt |
+| waerme, strom | 51b07331, 0980ef90 | Schornstein sitzt im Dach, Feuerlicht bleibt im Haus, Lampen beleuchten Gras und Wände, Perlen beim Messen |
+| gaeste | 97bed5c9 | neun Feste, Anreise, Programm, Mitmachen |
+
+## Nahtstellen
+
+- **Pflanzung der Beete** (`gb_ideen_natur.js`, `pflanzungFuer`): die Regel von `stimmig` (eine Pflanzung je Garten, eine zweite am Hauptplatz, Farn im Schatten), gerechnet mit der Sonne von heute aus
+  `sinn` (`s6h`, ohne den Pavillon, den es nicht gibt). Farn in voller Sonne nur unter einer geplanten Krone.
+- **Gehölze der Stile:** die Auswahl von `stimmig` (Felsenbirne, Feldahorn, Hainbuche); sie enthält keine Eibe, damit ist auch der Fund von `sinn` erledigt.
+- **Planer öffnen** (`gb_modus.js`): `menue` wählt die Ansicht beim Öffnen, `haerte` sagt danach einmal, wenn ein Entwurf Dinge aus einer neueren Fassung enthält.
+- **Kopf eines fertigen Gartens** (`gg_fertig.js`): der Satz mit der Idee (`stimmig`), „Rundgang“ zuerst (`erleben`), dann „Hineingehen“, der zweite Platz mit seinem Namen, „Ans Feuer setzen“ und der gemeinsame Farbton. Nichts fällt weg.
+- **Schornstein am Rundhaus:** 40 cm über dem höchsten Punkt der Kuppel (`waerme`, 1. BImSchV § 19); `sinn` hatte denselben Fehler gefunden und etwas niedriger gebaut.
+- **Mähroboter:** fährt nach `pflege/rob_leben.js`; aus `vs/vs_strom_leben.js` und `vs_strom_leben_rein.js` ist er heraus. `natur_strom` prüft ihn dort, die Anlage steht in `natur_strom_anlage`.
+- **Kleinteile in den Kosten** (`gb_liste.js`): je Bauart gezählt (`praxis`), auf fertig gekaufte Maschinen kommt nichts obendrauf (`maschinen`).
+- **Aufbau von Geräten** (`vs_werk.js`): drei Themen bringen ihre Schritte in derselben Form mit, als `vs`, `werk` oder `auf`.
+- **Licht in den Räumen:** Steht man in einem Raum, rechnet `drinnen/raumlicht.js` sein Licht; die gemalten Lichter von `gb_haus_schein.js` und die Tageslampe von `gg_innen_raum.js` treten so lange zurück. Außen bleiben die Laternen.
+- **Gewächshaus:** Die Lüftung von selbst (`roboter`) ist eine Wahl; ohne sie bleibt ein Plan von vorher in Bild und Preis, wie er war (die Prüfung „a plan from before is untouched“ hatte recht).
+- **Dach der Werkstatt** (`blick`): Schnee, Regen und Schatten fragen `WORKS.daecher()`; ist der Unterstand abgebaut (`werkstatt`), gibt es dort keins.

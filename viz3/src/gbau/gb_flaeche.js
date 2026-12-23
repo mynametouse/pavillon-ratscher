@@ -231,6 +231,11 @@ export const GBFLAECHE = (() => {
       name: 'Bauerngartenbeet',
       text: 'Stockrosen, Dahlien, Pfingstrosen, Ringelblumen – auch für die Vase',
     },
+    {
+      id: 'feucht',
+      name: 'Feuchtbeet',
+      text: 'Iris, Blutweiderich, Taglilien – am Wasser und wo der Boden nass bleibt',
+    }, // v25-stimmig
     { id: 'schatten', name: 'Schattenbeet', text: 'Farne, Funkien, Astilben – unter Bäumen und an der Nordseite' },
     { id: 'kraeuter', name: 'Kräuterbeet', text: 'Salbei, Thymian, Rosmarin, Schnittlauch, Ringelblumen' },
     { id: 'steingarten', name: 'Steingarten', text: 'Findlinge im Splitt, Polster und Gräser, trocken und sonnig' },

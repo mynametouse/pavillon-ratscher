@@ -436,7 +436,7 @@ export const WERKBAU2 = (() => {
     const flaeche = (o.w - 0.04) * (o.d - 0.04);
     if (o.boden === 'beton') {
       K.teil('Bodenplatte');
-      K.box('beton', -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.02, -0.12, 0.014, 'x', { cast: false });
+      K.box('werk_estrich', -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.02, -0.12, 0.014, 'x', { cast: false });
       K.fl('Boden', 'Betonplatte 12 cm auf Schotter', flaeche);
     } else {
       K.teil('Kiesboden');

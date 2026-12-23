@@ -255,6 +255,7 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
           : `<section class="gg-teil" data-teil="${esc(t.id)}">${th}</section>`;
       }
     el.hidden = !GG.on || !h;
+    el.classList.toggle('klein', !GG.falt.offen('eig', true) || !!(window.GGFENSTER && window.GGFENSTER.faltet)); // natur-menue
     // a slider being dragged keeps its element
     if (E.zieht) return;
     fill(el.querySelector('.gg-eb'), 'eig', h);
@@ -267,6 +268,18 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         b = t.closest('button');
       if (b && b.dataset.eig === 'zu') return void GG.waehle(null);
       if (b && b.dataset.eigv) return void GG.ansicht(b.dataset.eigv);
+      // natur-menue: a click on the name folds everything below it – the garden is to be seen, what is chosen stays chosen (remembered, as every fold-out)
+      if (!b && t.closest('.gg-eh > div')) {
+        const F = window.GGFENSTER,
+          zu = !GG.falt.offen('eig', true);
+        // (folded because a tool's window is open: the click brings them back)
+        if (F && F.faltet) {
+          if (zu) GG.falt.setze('eig', true);
+          return void F.entfalte();
+        }
+        GG.falt.setze('eig', zu);
+        return void GG.neu();
+      }
       // garten-klar: a click on a fold-out's line is remembered at once (the browser opens it after this handler and tells so in a
       // `toggle` event a moment later – a panel drawn anew in between would lose the change)
       const su = t.closest('summary'),

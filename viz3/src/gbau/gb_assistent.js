@@ -882,12 +882,13 @@ export const GBASSI = (() => {
     },
   ];
   // ---------------------------------------------------------------- price, days, difficulty ----------------------------------------------------------------
-  // days of work for four people, 8 hours each, one step after the other. For sorting dozens of buildings: a quick estimate from the rule
-  // of thumb of the project list, fitted on 22.12.2026 to the building plans of all types (gbau/gb_werk.js: within a quarter for most).
+  // days of work for four people, 8 hours each, one step after the other. For sorting dozens of buildings: a quick estimate from the hours of
+  // the project list. v25-praxis: those are the work plan's own now (one person's hours); the steps one after the other take half of them on
+  // the clock – within a tenth for every building, a little more for small things (before: a line fitted to other hours, within a quarter).
   // For what is shown: the building plan itself (genau) – the sum of its steps' minutes, and the days concrete and paint take to dry
   function schnell(B) {
     const h = GBPROJ.arbeit(B),
-      n = B.facts.klein ? 6 + h : B.o.dach === 'pergola' ? 22 + 0.12 * h : 28 + 0.5 * h;
+      n = B.facts.klein ? 1 + 0.5 * h : 0.5 * h;
     return { tage: Math.max(0.5, halb(n / 8)), warten: 0, schritte: 0, quelle: 'faustwert' };
   }
   function arbeit(B, werk) {
@@ -1158,7 +1159,7 @@ export const GBASSI = (() => {
           klein * 3 -
           hint * 0.35 -
           (bogen ? 0.8 : 0) -
-          (teuer > 1 ? Math.min(6, (teuer - 1) * 5) : 0) -
+          (teuer > 1 ? Math.min(14, (teuer - 1) * 14) : 0) - // (v25-praxis: 6 and 5 – who says „bis etwa 800 €“ is not shown something for 2.100 €)
           (idee.gross && (A.mittel === 'klein' || (!A.mittel && !A.gross)) ? 1.2 : 0);
       best = {
         id: idee.id + '@' + w.id,

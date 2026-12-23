@@ -8,7 +8,22 @@ import { LATE } from '../core/late.js';
 import { rnd, rr, scene, V } from '../core/head.js';
 import { ANISO, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { B, beam, bldBegin, bldEnd, bldSet, BUILD, COL, cyl, DOORS, phase, RB, tagPh, WALK } from '../core/geo.js';
+import {
+  B,
+  beam,
+  bldBegin,
+  bldEnd,
+  bldRects,
+  bldSet,
+  BUILD,
+  COL,
+  cyl,
+  DOORS,
+  phase,
+  RB,
+  tagPh,
+  WALK,
+} from '../core/geo.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { SITELAGE } from './site_lage.js';
 import { placeGLB } from '../pavilion/interior.js';
@@ -1406,6 +1421,23 @@ const C0 = COL.length,
   };
   WORKS.T0 = T0;
   T0.dach = []; // v25-werkstatt: the materials of the sheets on the roof (gg/gg_werkstatt.js looks in from above)
+  // v25-blick: the workshop's roofs where they stand now, as rectangles of core/geo.js – today the lean-to and its annex, later the hall. BUILD.werkstatt.rects
+  // are the ground it takes up (the hall of the plan, the log yard, the saw's rails in the open): who took them for roofs drew a dark green cloud on the lawn
+  // round the small lean-to (gbau/gb_echt.js), kept snow and rain off the open grass in a hard rectangle (render/stimmung.js, audio/klang_haus.js)
+  WORKS.daecher = () => {
+    const W = BUILD.werkstatt;
+    if (!W || W.weg) return [];
+    if ((window.PHASE | 0) >= SAW_PH) return bldRects(W).slice(0, 2);
+    return [
+      [T0.LX0 - 0.3, T0.LX1 + 0.3],
+      [T0.LX1 + 0.3, T0.EX1 + 0.15],
+    ].map(([x0, x1]) => ({
+      c: W.tf((x0 + x1) / 2, (T0.LYB + T0.LYF) / 2),
+      az: 90 - W.da,
+      hx: (x1 - x0) / 2,
+      hy: (T0.LYF - T0.LYB) / 2 + 0.36,
+    }));
+  };
   {
     const { LX0, LX1, EX1, LYB, LYF } = T0,
       ZF = 2.35,
@@ -1981,7 +2013,7 @@ const C0 = COL.length,
     180,
     1.3,
     [[-0.38, 1.03, -39.5, -38.5, 0.025, 1.45]],
-    { masch: 'sander', los: () => [T0.covers.sander] }
+    { masch: 'sander', los: () => [T0.covers.sander], huelle: 0.18 } // (its tarpaulin hangs wider than its body)
   );
   bank(
     steht('bank-hinten', 'ws-werkbank', 'Werkbank hinten', [-5.57, -3.75, -40.47, -39.84], 90, 0.82, [

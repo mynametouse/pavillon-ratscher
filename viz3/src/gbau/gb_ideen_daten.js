@@ -177,6 +177,9 @@ export const GBIDAT = (() => {
     ecken: { name: 'Kleines', typen: [] },
     lichtung: { name: 'Lichtung', typen: [] },
     gehoelz: { name: 'Gehölze', typen: [] },
+    // (v25-stimmig, gb_ideen_raum.js)
+    jungwuchs: { name: 'Insel aus hohem Gras', typen: [] },
+    ruhebaum: { name: 'Rundbank am Obstbaum', typen: [] },
   };
   // a type asked for in words → the piece that brings it
   const TYP_STUECK = {
@@ -483,8 +486,9 @@ export const GBIDAT = (() => {
   const GESTALT = [
     {
       id: 'bauerngarten',
-      beste: [2, 1, 6], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [5, 2, 7], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       name: 'Bauerngarten',
+      idee: 'Alles dreht sich um ein rundes Kräuterbeet: vier Beete, ein Ringweg, eine niedrige Hecke.',
       kurz: 'Wegekreuz, Kräuter, Blumen, Obst',
       text: 'Ein Bauerngarten: ein Wegekreuz mit vier Beeten für Gemüse und Blumen, eingefasst von niedrigen Hecken, Kräuter und Blumen ringsum, Obstbäume und Beeren.',
       stil: 'gruen',
@@ -497,13 +501,13 @@ export const GBIDAT = (() => {
       organ: {
         weg: { b: 1.3, belag: 'kies', rand: 'holz' },
         neben: { b: 0.9, belag: 'kies', rand: 'holz' },
-        beet: ['stauden', 'kraeuter', 'stauden'],
-        beete: 10,
+        beet: ['bauern'],
+        beete: 6,
         beetTief: 1.1,
         rabatten: true,
         wolken: true,
         beetRand: 'weich',
-        wiese: ['bunt', 'mohn'],
+        wiese: ['bunt'],
         sitz: 'platten',
         platz: 'kies',
         schwung: 0.6,
@@ -521,6 +525,7 @@ export const GBIDAT = (() => {
         ['kompostplatz', 0.8, 0.2],
         ['bienen', 0.7, 0.3],
         ['geraete', 0.5, 0.45],
+        ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wiesen', 1, 0],
         ['raumteiler', 0.8, 0.3],
@@ -551,8 +556,9 @@ export const GBIDAT = (() => {
     },
     {
       id: 'naturgarten',
-      beste: [9, 4, 5], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [10, 9, 3], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       name: 'Naturgarten',
+      idee: 'Ein Teich, und ringsum darf wachsen, was hier zu Hause ist.',
       kurz: 'Teich, Wiese, Wildhecke',
       text: 'Ein Naturgarten: Blumenwiesen statt Rasen, ein Teich, heimische Bäume und Sträucher, eine Wildobst-Hecke und ein Platz für Insekten – wenig Arbeit, viel Leben.',
       stil: 'laerche',
@@ -565,9 +571,9 @@ export const GBIDAT = (() => {
         neben: { b: 0.85, belag: 'mulch', rand: 'weich' },
         pfad: { b: 0.9, belag: 'gras', rand: 'weich' },
         runde: true,
-        beet: ['praerie', 'stauden', 'praerie'],
+        beet: ['falter'],
         beete: 3,
-        wiese: ['bunt', 'hoch', 'margerite'],
+        wiese: ['bunt', 'margerite'],
         sitz: 'splitt',
         platz: 'splitt',
         schwung: 0.9,
@@ -582,6 +588,7 @@ export const GBIDAT = (() => {
         ['gehoelz', 1, 0],
         ['wildhecke', 1, 0],
         ['bienen', 1, 0],
+        ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wiesen', 1, 0],
         ['waldgarten', 0.8, 0.2],
@@ -590,27 +597,17 @@ export const GBIDAT = (() => {
         ['feuerplatz', 0.4, 0.6],
       ],
       pal: {
-        gehoelz: [
-          'eberesche',
-          'weissdorn',
-          'wildapfel',
-          'hasel',
-          'salweide',
-          'holunder',
-          'pfaffenhuetchen',
-          'gemeiner-schneeball',
-          'hundsrose',
-          'kornelkirsche',
-        ],
+        gehoelz: ['eberesche', 'hasel', 'weissdorn', 'holunder', 'hundsrose', 'wildapfel'],
         sitz: ['sitzplatz', 'deck'],
       },
     },
     {
       id: 'japanisch',
-      beste: [7, 2, 5], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [10, 2, 5], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       name: 'Japanisch inspiriert',
-      kurz: 'Kies, Wasser, Kiefern',
-      text: 'Nach japanischem Vorbild mit Pflanzen, die hier wachsen: Kiesflächen mit Trittsteinen am Teich, Kiefer, Eibe und Kirschblüte, ein Holzdeck zum Schauen, dunkles Holz, viel Ruhe.',
+      idee: 'Wenig, und das mit Bedacht: Wasser, Kies, Steine, ein Ahorn.',
+      kurz: 'Kies, Wasser, Ahorn',
+      text: 'Nach japanischem Vorbild mit Pflanzen, die hier wachsen: eine Kiesfläche mit Trittsteinen am Teich, Feldahorn statt Fächerahorn, Felsenbirne statt Kirsche, ein Holzdeck zum Schauen, dunkles Holz, viel Ruhe.',
       stil: 'schwarz',
       haus: { farbe: 'schwarz', dach: ['blech'] },
       weg: 'kies',
@@ -622,13 +619,15 @@ export const GBIDAT = (() => {
         pfad: { b: 0.8, belag: 'tritt', rand: 'weich' },
         runde: true,
         fuell: 'wiese',
-        beet: ['praerie', 'praerie'],
+        beet: ['graeser'],
         beete: 3,
         beetRand: 'stein',
         wiese: ['hoch'],
         sitz: 'holz',
         platz: 'kies',
         kiesBeet: 'steingarten',
+        gruppe: 1, // (v25-stimmig: one shrub beside a tree, not three)
+        kies: 1, // (one surface of gravel, not two)
         schwung: 0.8,
         bogen: 3.4,
         wiesen: 2,
@@ -643,12 +642,13 @@ export const GBIDAT = (() => {
         ['sichthecke', 0.8, 0.2],
         ['wegbeete', 1, 0], // (natur-ideen)
         ['sitzbeet', 1, 0],
+        ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wiesen', 0.9, 0.1],
       ],
       pal: {
-        gehoelz: ['waldkiefer', 'vogelkirsche', 'eibe', 'felsenbirne', 'eibe', 'feldahorn'],
-        kies: ['eibe', 'felsenbirne', 'eibe'],
+        gehoelz: ['felsenbirne', 'feldahorn'],
+        kies: ['felsenbirne', 'feldahorn'],
         sitz: ['deck'],
         haus: ['laube', 'laube-veranda'],
         teiler: 'hecke',
@@ -656,23 +656,24 @@ export const GBIDAT = (() => {
     },
     {
       id: 'modern',
-      beste: [6, 4, 7], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [4, 7, 6], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       name: 'Weich und modern',
+      idee: 'Eine Rasenbucht, ein Band aus Gräsern, dahinter eine Hecke wie eine Wolke.',
       kurz: 'Rasenbucht, Gräser, Wolkenhecke',
-      text: 'Weich und modern: ein Rasen in einer großen Bucht, Bänder aus Gräsern und Stauden, eine Hecke wie eine Wolke, ein rundes Holzdeck, wenige ausgesuchte Gehölze, graue Bauten.',
+      text: 'Weich und modern: ein Rasen in einer großen Bucht, Bänder aus Gräsern und Stauden, eine Hecke wie eine Wolke, ein Weg aus grauem Splitt zwischen Stahlkanten, ein rundes Holzdeck, wenige ausgesuchte Gehölze, graue Bauten.',
       stil: 'grau',
       haus: { farbe: 'grau', dach: ['blech'] },
       weg: 'platten',
       fuell: 'rasen',
       dichte: 0.6,
       organ: {
-        weg: { b: 1.4, belag: 'platten', rand: 'weich' },
-        neben: { b: 1, belag: 'platten', rand: 'weich' },
-        beet: ['praerie', 'stauden'],
+        weg: { b: 1.4, belag: 'splitt', rand: 'stahl' }, // (v25-stimmig: as crisp as hedge and grasses; field stones belong to the farmer's garden)
+        neben: { b: 1, belag: 'splitt', rand: 'stahl' },
+        beet: ['graeser'],
         beete: 5,
         beetTief: 1.25,
         beetRand: 'stahl',
-        wiese: ['hoch', 'margerite'],
+        wiese: ['hoch'],
         sitz: 'holz',
         klar: true,
         platz: 'platten',
@@ -688,11 +689,12 @@ export const GBIDAT = (() => {
         ['gehoelz', 1, 0],
         ['wegbeete', 1, 0], // (natur-ideen)
         ['sitzbeet', 1, 0],
+        ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wiesen', 0.9, 0.1],
       ],
       pal: {
-        gehoelz: ['felsenbirne', 'eibe', 'felsenbirne', 'hainbuche'],
+        gehoelz: ['felsenbirne', 'hainbuche'],
         sitz: ['deck'],
         haus: ['kubus', 'pulthaus'],
         teiler: 'hecke',
@@ -700,8 +702,9 @@ export const GBIDAT = (() => {
     },
     {
       id: 'landhaus',
-      beste: [5, 6, 9], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [5, 2, 1], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       name: 'Englischer Landhausgarten',
+      idee: 'Ein Rasen wie ein See, und an beiden Ufern Staudenbeete, die mit jedem Monat ihre Farbe wechseln.',
       kurz: 'Rasen, Staudenbeete, Rosenbögen',
       text: 'Ein englischer Landhausgarten: ein Rasen wie ein See mit tiefen Staudenbeeten an beiden Ufern, Rosenbögen zwischen den Gartenräumen, Hecken, eine weiße Laube und eine Pergola mit Wein.',
       stil: 'weiss',
@@ -714,11 +717,11 @@ export const GBIDAT = (() => {
         neben: { b: 0.9, belag: 'kies', rand: 'klinker' },
         pfad: { b: 1, belag: 'gras', rand: 'weich' },
         runde: true,
-        beet: ['stauden', 'stauden'],
+        beet: ['stauden', 'rosen'],
         beete: 6,
         beetTief: 1.2,
         wolken: true,
-        wiese: ['margerite', 'bunt'],
+        wiese: ['margerite'],
         sitz: 'platten',
         platz: 'kies',
         schwung: 0.8,
@@ -737,6 +740,7 @@ export const GBIDAT = (() => {
         ['kompostplatz', 0.4, 0.6],
         ['wegbeete', 1, 0], // (natur-ideen)
         ['sitzbeet', 1, 0],
+        ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wiesen', 0.8, 0.2],
       ],
@@ -753,8 +757,9 @@ export const GBIDAT = (() => {
     },
     {
       id: 'selbstversorger',
-      beste: [1, 3, 4], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [1, 3, 2], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       name: 'Selbstversorger',
+      idee: 'Kurze Wege von der Ernte in die Küche: Gemüse in der Sonne, Obst daneben, der Kompost in Reichweite.',
       kurz: 'Gemüse, Obst, Vorrat',
       text: 'Ein Garten zum Ernten: Gewächshaus und Hochbeete in der Sonne, Gemüsebeete, Obstbäume mit ihren Befruchtern, Beeren, Kompost und Regenwasser.',
       stil: 'laerche',
@@ -765,10 +770,10 @@ export const GBIDAT = (() => {
       organ: {
         weg: { b: 1.3, belag: 'mulch', rand: 'holz' },
         neben: { b: 0.9, belag: 'mulch', rand: 'weich' },
-        beet: ['kraeuter', 'stauden'],
+        beet: ['kraeuter'],
         beete: 5,
         beetRand: 'holz',
-        wiese: ['bunt', 'mohn'],
+        wiese: ['bunt'],
         sitz: 'platten',
         platz: 'kies',
         schwung: 0.7,
@@ -786,6 +791,7 @@ export const GBIDAT = (() => {
         ['geraete', 0.7, 0.3],
         ['wegbeete', 1, 0], // (natur-ideen)
         ['sitzbeet', 1, 0],
+        ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wildhecke', 0.9, 0.1],
         ['wiesen', 0.8, 0.2],
@@ -795,10 +801,11 @@ export const GBIDAT = (() => {
     },
     {
       id: 'mediterran',
-      beste: [3, 1, 2], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [9, 4, 3], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       name: 'Mediterran, winterhart',
+      idee: 'Warmer Kies, graues Laub und Wein über dem Tisch: ein Stück Süden, das den Winter übersteht.',
       kurz: 'Kies, Lavendel, Pergola mit Wein',
-      text: 'Mediterran mit winterharten Pflanzen: Kiesflächen mit Lavendel, Thymian und Salbei, eine Pergola mit Wein über dem Sitzplatz, Quitte und Mispel, warme Ockertöne.',
+      text: 'Mediterran mit winterharten Pflanzen: ein Platz aus Kies mit Feuerkorb und Liegestühlen, ringsum Lavendel, Thymian und Fetthenne, eine Pergola mit Wein über dem Tisch, Quitte und Mispel, warme Ockertöne.',
       stil: 'ocker',
       haus: { farbe: 'ocker', dach: ['ziegel', 'blech'] },
       weg: 'kies',
@@ -808,13 +815,15 @@ export const GBIDAT = (() => {
         weg: { b: 1.3, belag: 'splitt', rand: 'stein' },
         neben: { b: 0.85, belag: 'splitt', rand: 'stein' },
         fuell: 'wiese',
-        beet: ['praerie', 'stauden'],
+        beet: ['steingarten', 'kraeuter'],
         beete: 6,
         beetRand: 'stein',
-        wiese: ['margerite', 'mohn'],
+        wiese: ['margerite'],
         sitz: 'platten',
         platz: 'splitt',
         kiesBeet: 'steingarten',
+        kies: 1,
+        kiesMitte: 'feuer', // (v25-stimmig: the gravel is where one sits by the fire; before: two empty patches and a lonely fire place)
         schwung: 0.75,
         bogen: 3.2,
         wiesen: 2,
@@ -824,11 +833,11 @@ export const GBIDAT = (() => {
         ['kiesgarten', 1, 0],
         ['sitzplatz', 1, 0],
         ['obstwiese', 0.9, 0.1],
-        ['feuerplatz', 0.8, 0.2],
         ['laube', 0.5, 0.4],
         ['sichthecke', 0.6, 0.3],
         ['wegbeete', 1, 0], // (natur-ideen)
         ['sitzbeet', 1, 0],
+        ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wiesen', 0.9, 0.1],
       ],
@@ -838,7 +847,6 @@ export const GBIDAT = (() => {
           { ids: ['mispel'], name: 'Mispel' },
           { ids: ['felsenbirne'], name: 'Felsenbirne' },
         ],
-        kies: ['lavendel', 'thymian', 'salbei', 'lavendel', 'lavendel', 'thymian', 'salbei', 'lavendel'],
         sitz: ['pergola'],
         kletter: ['wein-regent', 'wein-venus'],
         haus: ['laube-veranda', 'laube'],
@@ -846,8 +854,9 @@ export const GBIDAT = (() => {
     },
     {
       id: 'wald',
-      beste: [8, 9, 4], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [9, 8, 4], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       name: 'Skandinavisch, Wald',
+      idee: 'Eine Lichtung zwischen Bäumen, und an ihrem Rand ein Deck in der Abendsonne.',
       kurz: 'Lichtung, Holzdeck, Sauna',
       text: 'Skandinavisch: eine Lichtung zwischen Kiefern, Lärchen und Ebereschen, Walderdbeeren und Bärlauch im Schatten, ein Holzdeck am Rand, Feuerstelle und Sauna in Schwedenrot.',
       stil: 'rot',
@@ -860,9 +869,9 @@ export const GBIDAT = (() => {
         neben: { b: 0.8, belag: 'mulch', rand: 'weich' },
         pfad: { b: 0.8, belag: 'tritt', rand: 'weich' },
         runde: true,
-        beet: ['praerie', 'schatten'],
+        beet: ['graeser'],
         beete: 3,
-        wiese: ['hoch', 'margerite'],
+        wiese: ['hoch'],
         sitz: 'holz',
         platz: 'holz',
         schwung: 1,
@@ -880,6 +889,7 @@ export const GBIDAT = (() => {
         ['kompostplatz', 0.4, 0.6],
         ['wegbeete', 1, 0], // (natur-ideen)
         ['sitzbeet', 1, 0],
+        ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wiesen', 0.7, 0.3],
       ],
@@ -903,7 +913,7 @@ export const GBIDAT = (() => {
       ['Heimische Gehölze, bunte Wiesen', ['gehoelz', 'wiesen']],
     ],
     japanisch: [
-      ['Kies, Wasser und Kiefern', ['kiesgarten', 'teichplatz']],
+      ['Kies, Wasser und Ahorn', ['kiesgarten', 'teichplatz']],
       ['Stiller Garten am Teich', ['teichplatz']],
       ['Garten der Trittsteine', ['kiesgarten']],
     ],

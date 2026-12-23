@@ -14,32 +14,55 @@ export const GBINNENLICHT = (() => {
   }
   // how far the light reaches: a tall window further than a small high one
   const weite = f => Math.max(1.7, Math.min(4.2, 1.5 + 1.25 * (f.h - Math.max(0, f.s)) + 0.35 * (f.a1 - f.a0)));
-  // the light on the ground before an opening, as a grid of nu × nv squares: [{ x, y, u, v, dielen }] row by row, u across, v outwards 0 … 1; dielen: it lies
-  // on the porch's boards (R.veranda), not on the ground. A row lies on the porch's edge, once on the boards and once on the ground.
-  function fleck(R, f, nu = 4, nv = 6) {
-    const m = (f.a0 + f.a1) / 2,
-      b = (f.a1 - f.a0) / 2,
+  // the light on the ground before an opening as a function of the place: hell(u, v) is its picture (garden/details_haus1_licht.js: u across, v outwards,
+  // 0 … 1) → { p(x, y), box: [x0, x1, y0, y1] } – garden/details_haus1_licht.js adds them up: where two meet it is brighter, never burnt
+  function licht(R, f, hell) {
+    const [lauf, k] = WAND[f.wand],
+      A = (lauf === 'x' ? R.d : R.w) / 2,
+      m = (f.a0 + f.a1) / 2,
       w = weite(f),
-      e = b * 1.9,
-      g = e + w * 0.42,
-      V = f.wand === 'v' && R.veranda ? R.veranda[3] - R.d / 2 : 0,
-      reihe = (t, dielen) => {
-        const v = (t - T0) / (w - T0),
-          h = e + (g - e) * v;
-        return Array.from({ length: nu + 1 }, (_, i) => {
-          const u = i / nu,
-            [x, y] = vor(R, f.wand, m + (u * 2 - 1) * h, t);
-          return { x, y, u, v, dielen };
-        });
+      tief = f.s < 0.3, // a door, a window down to the floor: bright right from the wall
+      t0 = tief ? 0.01 : T0,
+      v0 = tief ? 0.2 : 0,
+      e = ((f.a1 - f.a0) / 2) * (tief ? 1.35 : 1.9),
+      g = ((f.a1 - f.a0) / 2) * 1.9 + w * 0.42,
+      p = (x, y) => {
+        const v = (k * (lauf === 'x' ? y : x) - A - t0) / (w - t0);
+        if (v <= 0 || v >= 1) return 0;
+        const u = 0.5 + ((lauf === 'x' ? x : y) - m) / (2 * (e + (g - e) * v));
+        return u <= 0 || u >= 1 ? 0 : hell(u, v0 + (1 - v0) * v);
       },
-      stufen = (a, z, n) => Array.from({ length: n + 1 }, (_, i) => a + ((z - a) * i) / n),
-      N = [];
-    if (V > T0 && V < w) {
-      const n1 = Math.max(1, Math.round((nv * V) / w));
-      N.push(stufen(T0, V, n1).map(t => reihe(t, true)));
-      N.push(stufen(V, w, Math.max(1, nv - n1)).map(t => reihe(t, false)));
-    } else N.push(stufen(T0, w, nv).map(t => reihe(t, V >= w)));
-    return N;
+      q = [k * (A + t0), k * (A + w)].sort((a, b) => a - b);
+    return { p, box: lauf === 'x' ? [m - g, m + g, ...q] : [...q, m - g, m + g] };
+  }
+  // the rectangle all these lights lie in
+  const feld = Q =>
+    Q.reduce(
+      (E, { box: b }) => [Math.min(E[0], b[0]), Math.max(E[1], b[1]), Math.min(E[2], b[2]), Math.max(E[3], b[3])],
+      [1e9, -1e9, 1e9, -1e9]
+    );
+  // the ground of the field E as a net: rows of { x, y, u, v, z }, u and v over E; z: the top of a step or a porch there (stufen: [[x0, x1, y0, y1, z] …],
+  // gb_bau.js walks), else null – the lawn. A line of the net lies close on either side of their edges; what lies in the house is left out by whoever draws it
+  function netz(R, E, stufen = [], q = 0.9) {
+    const S = stufen.filter(
+        s => s[2] < -R.d / 2 - 0.05 || s[3] > R.d / 2 + 0.05 || s[0] < -R.w / 2 - 0.05 || s[1] > R.w / 2 + 0.05
+      ),
+      linien = (a, b, K) => {
+        const n = Math.max(1, Math.round((b - a) / q)),
+          L = Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+        for (const s of S)
+          for (const v of K.map(i => s[i])) for (const d of [-0.006, 0.006]) if (v + d > a && v + d < b) L.push(v + d);
+        return L.sort((x, y) => x - y);
+      },
+      X = linien(E[0], E[1], [0, 1]),
+      Y = linien(E[2], E[3], [2, 3]);
+    return Y.map(y =>
+      X.map(x => {
+        let z = null;
+        for (const s of S) if (x > s[0] && x < s[1] && y > s[2] && y < s[3]) z = Math.max(z ?? -1, s[4]);
+        return { x, y, u: (x - E[0]) / (E[1] - E[0]), v: (y - E[2]) / (E[3] - E[2]), z };
+      })
+    );
   }
   // the pane as seen from outside: [low left, low right, high right, high left] as [x, y, z above the floor]; tief: how far behind the wall's outer face
   function scheibe(R, f, rand = 0.05, tief = SCHEIBE) {
@@ -105,6 +128,6 @@ export const GBINNENLICHT = (() => {
       reicht,
     };
   }
-  return { WAND, vor, weite, fleck, scheibe, ring, waende, tuer, lampe };
+  return { WAND, vor, weite, licht, feld, netz, scheibe, ring, waende, tuer, lampe };
 })();
 globalThis.GBINNENLICHT = GBINNENLICHT;

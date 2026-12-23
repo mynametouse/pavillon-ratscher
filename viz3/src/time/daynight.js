@@ -1010,6 +1010,7 @@ export const DN = (() => {
   function nightHint() {
     const s = S.cur;
     if (S.hint || !s || s.sunEl > -2 || S.mode !== 'auto' || !(typeof P !== 'undefined' && P.mode === 'walk')) return;
+    if (document.body.dataset.gggaeste) return; // natur-gaeste: not in the middle of a party, whose clock is not the game's
     S.hint = true;
     save();
     toast(

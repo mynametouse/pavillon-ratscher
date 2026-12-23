@@ -15,6 +15,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { GBINNENRAUM } from './gb_innen_raum.js'; // natur-innen
 import { GBAUFBAU } from './gb_aufbau.js';
 import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
@@ -22,6 +23,8 @@ import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBWHAUS } from './gb_haus_werk.js'; // natur-haeuser
 import { GBWWERK } from './gb_werk_werkbau.js'; // v25-werkstatt
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
+import { GBTRUPP } from './gb_trupp.js'; // v25-praxis
+import { GBPROJ } from './gb_projekte.js'; // v25-praxis
 export const GBWERK = (() => {
   const TX = GBWTEXT.T,
     { cm: tcm, de, zahl, und } = GBWTEXT;
@@ -315,6 +318,7 @@ export const GBWERK = (() => {
     erde: 1300,
     asche: 500,
     stamm: 650,
+    eichenrinde: 650, // v25-blick
     scheit: 420,
     scheitend: 0,
     stroh: 120,
@@ -352,6 +356,7 @@ export const GBWERK = (() => {
     scheit: 'holz',
     scheitend: 'holz',
     stamm: 'holz',
+    eichenrinde: 'holz', // v25-blick
     tonne: 'klein',
     tank: 'klein',
     pflanze: 'klein',
@@ -3480,14 +3485,32 @@ export const GBWERK = (() => {
     const Y = film(),
       U = W.leute(2),
       t = [];
-    if (Fa.length)
-      t.push(W.teil('fallrohr', 'Fallrohr', Fa, { kg: Fa[0].len * 1.4, mass: [8, 8, Math.round(Fa[0].len * 100)] }));
-    if (To.length) t.push(W.teil('regentonne', 'Regentonne', To, { kg: 9, mass: [60, 60, 95] }));
-    const c = mitte(huelleVon(t[t.length - 1].p));
-    Y.mal(griff(U[0], 'graben', [c[0], c[1], 0], f(0).n));
-    for (const e of t) bringen(Y, e, U, f(0).n);
-    Y.mal(griff(U[0], 'schrauben', halt(t[0])[0], f(0).n), griff(U[1], 'wasserwaage', [c[0], c[1], 0.94], f(0).l));
-    W.schritt('fallrohr', 7, TX.fallrohr({ l: Fa.length ? Fa[0].len : 1 }), { setzt: t, film: Y, minuten: 60 });
+    // v25-sinn: a saddle roof has a pipe and a butt on each side – one side after the other
+    const seiten = Math.max(Fa.length, gruppen(To).length);
+    for (let i = 0; i < seiten; i++) {
+      const nr = i ? '-' + (i + 1) : '',
+        e = [];
+      if (Fa[i])
+        e.push(
+          W.teil('fallrohr' + nr, 'Fallrohr', [Fa[i]], {
+            kg: Fa[i].len * 1.4,
+            mass: [8, 8, Math.round(Fa[i].len * 100)],
+          })
+        );
+      const P = (gruppen(To)[i] || [])[1];
+      if (P) e.push(W.teil('regentonne' + nr, 'Regentonne', P, { kg: 9, mass: [60, 60, 95] }));
+      if (!e.length) continue;
+      const c = mitte(huelleVon(e[e.length - 1].p));
+      Y.mal(griff(U[0], 'graben', [c[0], c[1], 0], f(i).n));
+      for (const q of e) bringen(Y, q, U, f(i).n);
+      Y.mal(griff(U[0], 'schrauben', halt(e[0])[0], f(i).n), griff(U[1], 'wasserwaage', [c[0], c[1], 0.94], f(i).l));
+      t.push(...e);
+    }
+    W.schritt('fallrohr', 7, TX.fallrohr({ l: Fa.length ? Fa[0].len : 1, n: seiten }), {
+      setzt: t,
+      film: Y,
+      minuten: 60 * seiten,
+    });
   }
   // ---------------------------------------------------------------- inside ----------------------------------------------------------------
   // a direction into the room from a wall
@@ -3512,6 +3535,8 @@ export const GBWERK = (() => {
     const { B, o } = W,
       art = o.innen;
     if (art === 'sauna') sauna(W);
+    // natur-innen: ceiling, walls, floor, strips, switches, a stove's flue – before anything hangs on the walls
+    for (const g of GBINNENRAUM.SCHRITTE) restVon(W, g.ph, g);
     // ---- what is screwed to the walls
     const Rb = W.nimm('Regalbrett'),
       Ko = W.nimm('Konsole'),
@@ -3950,6 +3975,21 @@ export const GBWERK = (() => {
       P.push(Object.assign({}, p, { von_: i }));
     }
     if (!P.length) return;
+    // natur-innen: a ceiling, a wall, a floor in strips of 60 cm two people carry through the door (g.bahn: along which axis a part is cut)
+    if (g && g.bahn) {
+      const A = new Map();
+      for (const p of P.splice(0)) {
+        const k = g.bahn(p) + (p.bg || '');
+        A.set(k, [...(A.get(k) || []), p]);
+      }
+      for (const [k, Q] of A) {
+        const h = huelleVon(Q),
+          i = { x: 0, y: 2, z: 4 }[k[0]];
+        bahnen(Q, k[0], raster(h[i], h[i + 1], 0.6)).forEach((q, n) =>
+          P.push(...q.map(p => Object.assign({}, p, { bahn_: n + 1 })))
+        );
+      }
+    }
     const NAME = {
         holz: 'Holz',
         trim: 'Leisten',
@@ -3975,7 +4015,11 @@ export const GBWERK = (() => {
     // small things together by their material, at most forty components
     for (const [i, p] of P.entries()) {
       // (natur-budget: its parts by their name and place: a shutter, a flower box, a lantern is one thing)
-      const k = g ? p.bt + '|' + (p.bg || '') : P.length > 40 ? p.m + '|' + Math.floor(huelle(p)[4] / 0.4) : String(i);
+      const k = g
+        ? p.bt + '|' + (p.bg || '') + '|' + (p.bahn_ || '')
+        : P.length > 40
+          ? p.m + '|' + Math.floor(huelle(p)[4] / 0.4)
+          : String(i);
       M.set(k, [...(M.get(k) || []), p]);
     }
     const nm = p =>
@@ -3985,7 +4029,8 @@ export const GBWERK = (() => {
       L = [...M.values()].map((q, i) => W.teil((g ? g.id : 'teil-' + ph) + '-' + (i + 1), nm(q[0]), q)), // natur-budget
       X = film(),
       T = W.leute(3);
-    serie(X, L, T, { art: 'setzen', n: [0, 1] });
+    // (natur-innen: facing the wall it belongs to)
+    serie(X, L, T, { art: 'setzen', n: g && g.bahn ? e => (WAND[e.p[0].bg] ? hinein(e.p[0].bg) : [0, 1]) : [0, 1] });
     // natur-budget
     if (g) {
       const worte = Object.assign({ sicher: '', material: [] }, g.worte);
@@ -4943,4 +4988,9 @@ export const GBWERK = (() => {
   }
   return { planVon, plan, pruefe, lage, abstand, huelleVon, vol, enden, gewicht, scheibe, MAX };
 })();
+// v25-praxis: the project list speaks of the hours of this plan, not of a rule of thumb beside it
+GBPROJ.EXT.std = B => {
+  const W = GBWERK.planVon(B);
+  return W ? GBTRUPP.arbeit(W) : 0;
+};
 if (typeof window !== 'undefined') window.GBWERK = GBWERK;

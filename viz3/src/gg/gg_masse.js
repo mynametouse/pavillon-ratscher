@@ -963,6 +963,8 @@ export const GGMASSE = (() => {
     S.lage.setAttribute('viewBox', `0 0 ${stage.clientWidth} ${stage.clientHeight}`);
     S.lage.innerHTML = h;
   }
+  // natur-innen: a house being furnished from above (gg/gg_einrichten.js): no handles and distances of its own across the room
+  const moebliert = () => !!(window.GGEINR && window.GGEINR.id);
   // every frame while the mode runs: outside the plan the overlay follows the camera; on foot the tape's loose end follows the look
   function takt() {
     if (!S.on) return;
@@ -987,7 +989,7 @@ export const GGMASSE = (() => {
         return;
       }
       const M = S.mess,
-        it0 = P.mode === 'orbit' ? gewaehlt() : null,
+        it0 = P.mode === 'orbit' && !moebliert() ? gewaehlt() : null,
         // garten-griff3: while the chosen thing is dragged in the Vogelblick (gg/gg_griff.js moves its model, the plan's item
         // follows when it is let go) its distances are measured from where it is held – they stood at the old place
         it = it0 && S.live && S.live.id === it0.id ? Object.assign({}, it0, S.live) : it0;
@@ -1090,7 +1092,7 @@ export const GGMASSE = (() => {
     }
     // … and the handle under the pointer there: it lights up, the arrow shows the way it moves
     if (P.mode === 'orbit' && !S.mess && !e.buttons) {
-      const it = aufBild(e) && !GBAU.ui.arm ? gewaehlt() : null,
+      const it = aufBild(e) && !GBAU.ui.arm && !moebliert() ? gewaehlt() : null,
         h = it ? griffBei(it, e) : null;
       if (!gleich(S.hover, h && h.g)) {
         S.hover = h ? h.g : null;
@@ -1147,7 +1149,7 @@ export const GGMASSE = (() => {
   // thing itself or leaves the press to the camera); the size follows the pointer over the ground as in the plan
   function nimmt(e) {
     if (!S.on || P.mode !== 'orbit' || S.mess || S.zug || e.button !== 0 || !aufBild(e)) return false;
-    const it = GBAU.ui.arm ? null : gewaehlt();
+    const it = GBAU.ui.arm || moebliert() ? null : gewaehlt();
     if (!it) return false;
     const s = amSchirm(e),
       gp = blick(s[0], s[1]),

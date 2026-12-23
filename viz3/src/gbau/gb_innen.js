@@ -758,6 +758,21 @@ export const GBINNEN = (() => {
         if (schneidet(h, hq, 0.015))
           add('warn', 'ueber', `${name} steckt in ${dq.name}`, 'Zwei Dinge können nicht am selben Platz stehen.');
       });
+    // v25-sinn: a rug or a fleece keeps clear of a stove set loose in the room (its plate reaches 30 cm to the sides, 50 cm before the door) – one lay
+    // half under the fire
+    if (flach(d) && !d.wand && d.kat !== 'ofen' && d.id !== 'ofenplatte')
+      for (const q of liste) {
+        const dq = ding(q.d);
+        if (!dq || dq === d || !/^(kaminofen|holzofen)$/.test(q.d)) continue;
+        const a = rectDist(h, huelle(q, R));
+        if (a < 0.3)
+          add(
+            'warn',
+            'ofen',
+            `${name} liegt ${a < 0.01 ? 'unter dem' : 'nur ' + Math.round(a * 100) + ' cm vom'} Ofen`,
+            'Funken und Glut fallen aus der Tür. Der Boden vor dem Ofen bleibt 50 cm weit und an den Seiten 30 cm frei von allem, was brennt.'
+          );
+      }
     for (const f of R.fest)
       if (!flach(d) && schneidet(h, f, 0.015))
         add(
@@ -1353,10 +1368,28 @@ export const GBINNEN = (() => {
           for (const f of d.fest) K.col(e.x + f[0], e.x + f[1], e.y + f[2], e.y + f[3], B.zf + h[4], B.zf + f[4]);
         else if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
       }
+      // natur-innen: a stove's flue goes on from its pipe through ceiling and roof → where the smoke comes out
+      const rohre = {};
+      if (T0.kind === 'haus')
+        liste.forEach((e, i) => {
+          const q = ding(e.d).rohr;
+          if (!q) return;
+          const flach =
+              !!(extra && extra.zc) || (GBINNENRAUM.kann(T0, o) && GBINNENRAUM.istFlach(lookVon(R.kind, o).decke)),
+            m = GBINNENRAUM.rohr(
+              K,
+              B,
+              ...lokal(e, ...q.at),
+              { r: q.r, z: q.z + (e.z || 0) },
+              flach ? B.zf + R.zh : null
+            );
+          if (m) rohre[i] = m;
+        });
       return {
         raum: R,
         liste,
         eigen,
+        rohre, // natur-innen
         satz: eigen ? 'eigen' : (o.innen === 'leer' && !(ANBAU[T0.id] && o.einr)) || !R.kind ? 'leer' : satz,
         // feat/einrichtung-draussen: a thing on its own is called by its name
         name: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).name : undefined,

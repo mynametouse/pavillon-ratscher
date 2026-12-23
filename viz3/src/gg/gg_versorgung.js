@@ -778,7 +778,8 @@ export const GGVS = (() => {
           } else if (t.closest('[data-vsauf]')) auf();
         },
       });
-    if (GG.taste) GG.taste('escape', () => (U.linie ? (linie(U.linie), true) : zu()), { wenn: () => U.an });
+    if (GG.taste)
+      GG.taste('escape', () => (U.linie ? (linie(U.linie), true) : zu()), { wenn: () => U.an, fenster: 'ggvs' });
     if (GG.hilfe)
       GG.hilfe.zeile({
         id: 'versorgung',

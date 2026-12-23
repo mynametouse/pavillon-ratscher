@@ -5,6 +5,7 @@
 //   VSORTE.suche({ zahl, produkt, nach, ohne })   the best places (ohne: a thing that may move): [{ art, name, x, y, az, o, kwh, dez, winter, frei, satz }] – nach 'winter' | 'jahr'
 //   VSORTE.ertrag(it)                       the harvest of modules where they stand: { jahr, dez, monat: [12], frei, reihe, weit } in kWh, or null – reihe: the share
 //                                           a row in front takes in December, weit: metres it would have to stand off
+//   VSORTE.frei(it)                         no way, no door, no fire place, no other row's sun where these modules stand on the lawn
 //   VSORTE.anlegen(items)                   modules drawn over a roof lie down on it, drawn to a wall they hang on it, else they stand on the ground
 //   VSORTE.S                                { ms, n }: what the last search cost
 import { BUILD } from '../core/geo.js';
@@ -264,6 +265,23 @@ export const VSORTE = (() => {
     return L;
   }
   // ---------------------------------------------------------------- open ground ----------------------------------------------------------------
+  // where no field stands: the fire place, benches, the ground before a door, the ways from door to door; and a second row not in the sun of the first – as
+  // far off as the noon of the shortest day asks for
+  const verboten = ohne => [
+    ...VSPLATZ.klein(0.5),
+    ...VSPLATZ.laufwege(),
+    ...reihen(ohne).map(({ it, o }) => {
+      const p = platte(it, o),
+        weit = p.hoch / Math.tan((TIEF * Math.PI) / 180),
+        [mx, my] = GBFORM.welt(it, [[0, p.t + weit / 2]])[0];
+      return VSPLATZ.recht(mx, my, it.az, p.b + 0.6, weit);
+    }),
+  ];
+  // may a field stand there on the lawn (gg/gg_versorgung_ort.js asks for places it found itself)
+  function frei(it) {
+    const P = platte(it, GBKAT.opts(it.typ, Object.assign({}, it.o, { ort: 'boden' }))).pts.map(p => p.slice(0, 2));
+    return !verboten(it.id).some(Q => VSPLATZ.trifft(P, Q));
+  }
   function boden(M, zahl, ohne) {
     const site = GPLAN.site(),
       G = site.boundary,
@@ -279,14 +297,7 @@ export const VSORTE = (() => {
         B = T && it.typ !== 'leitung' && bau(it);
       return B ? GBREGELN.corners(it, GBREGELN.wallRect(B)) : null;
     });
-    const klein = VSPLATZ.klein(0.5); // (the fire place, benches, the ground before a door)
-    // a second row does not stand in the sun of the first: as far off as the noon of the shortest day asks for
-    const sonne = reihen(ohne).map(({ it, o }) => {
-      const p = platte(it, o),
-        weit = p.hoch / Math.tan((TIEF * Math.PI) / 180),
-        [mx, my] = GBFORM.welt(it, [[0, p.t + weit / 2]])[0];
-      return VSPLATZ.recht(mx, my, it.az, p.b + 0.6, weit);
-    });
+    const tabu = verboten(ohne);
     for (let j = 0; j < R.ny; j++)
       for (let i = 0; i < R.nx; i++) {
         if (R.innen[j * R.nx + i] !== 1) continue;
@@ -298,7 +309,7 @@ export const VSORTE = (() => {
         if (site.buildings.some(b => GBREGELN.polyDist(C, b.foot) < 1 || GBREGELN.inP([x, y], b.foot))) continue;
         if (site.trees.some(t => Math.hypot(t[0] - x, t[1] - y) < r + 0.6)) continue;
         if (belegt.some(P => P && (GBREGELN.inP([x, y], P) || GBREGELN.polyDist(C, P) < 0.6))) continue;
-        if (klein.some(P => VSPLATZ.trifft(C, P)) || sonne.some(P => VSPLATZ.trifft(C, P))) continue;
+        if (tabu.some(P => VSPLATZ.trifft(C, P))) continue;
         if (
           (site.paths || []).some(p => {
             const P = p.pts || p;
@@ -636,7 +647,7 @@ export const VSORTE = (() => {
       }
     }
   }
-  return { suche, ertrag, ernte, anlegen, daecher, waende, S };
+  return { suche, ertrag, ernte, anlegen, frei, daecher, waende, S };
 })();
 window.VSORTE = VSORTE;
 window.VSSONNE = SO;

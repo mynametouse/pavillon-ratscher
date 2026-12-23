@@ -59,7 +59,11 @@ export const MODSCHRITTE = (() => {
         s(
           1,
           'Schienen legen',
-          `${de(m.w, 1)} m Schienen aus Stücken von einem bis zwei Metern verschrauben und ${klotz ? 'auf Klötze aus trockenem Hartholz' : o.stand === 'fuesse' ? 'auf ihre Füße' : 'auf dem Fahrgestell abstützen und'} legen, alle gut einen Meter eine Stütze.`,
+          klotz
+            ? `${de(m.w, 1)} m Schienen aus Stücken von einem bis zwei Metern verschrauben und auf Klötze aus trockenem Hartholz legen, etwa jeden Meter ein Paar.`
+            : o.stand === 'fuesse'
+              ? `${de(m.w, 1)} m Schienen aus Stücken von einem bis zwei Metern verschrauben und auf ihre Füße stellen, etwa jeden Meter ein Paar. Mit den Spindeln wird jeder Fuß für sich eingestellt.`
+              : `${de(m.w, 1)} m Schienen aus Stücken von einem bis zwei Metern auf das Fahrgestell schrauben. An den Ecken die Stützen herunterkurbeln, bis die Räder kein Gewicht mehr tragen.`,
           'Eine Schnur über die ganze Länge und die Wasserwaage quer: Beide Schienen liegen auf einer Höhe, die Stöße sind glatt.',
           'Auf weichem Boden ohne Platten anfangen. Unter dem ersten Stamm sinkt eine Ecke ein, und jedes Brett wird ein Keil.',
           { teile: [fuss, 'Querträger', 'Schienen', 'Deichsel'], werkzeug: ['Wasserwaage', 'Schnur', 'Schraubenschlüssel'], minuten: 60 + 12 * m.w, leute: 2 } // prettier-ignore
@@ -276,6 +280,7 @@ export const MODSCHRITTE = (() => {
         'Kurze Wege, weite Bögen, 20 Meter in der Sekunde: So bleiben die Späne in Bewegung. Offen ist immer nur der Schieber der Maschine, die gerade läuft.',
         'Ein Taschentuch an der Haube wird angesaugt und bleibt haften.',
         'Glutnester mit einsaugen, etwa vom Schleifen auf Metall. Holzstaub brennt und kann verpuffen.',
+        ['Schraubendreher', 'Schlauchschellen'],
       ],
     ],
     'ws-kompressor': [
@@ -294,6 +299,7 @@ export const MODSCHRITTE = (() => {
         'Am Druckminderer sechs Bar einstellen. Nach der Arbeit den Kessel entlüften und unten das Wasser ablassen, sonst rostet er von innen.',
         'Bei geschlossenem Hahn fällt der Zeiger in zehn Minuten nicht.',
         'Kleidung am Körper ausblasen. Druckluft geht durch die Haut.',
+        ['Schraubenschlüssel', 'Schutzbrille', 'Gehörschutz'],
       ],
     ],
     'ws-hobelbank': [
@@ -450,6 +456,26 @@ export const MODSCHRITTE = (() => {
     ],
   };
 
+  // where one of the general steps does not fit: the cyclone has a drum and no sacks, the drying chamber is built on the spot
+  const ZYKLON = [
+    'Tonne und Filter dicht setzen',
+    'Der Deckel der Tonne sitzt luftdicht, sonst reißt der Zug die Späne wieder hoch. Den Filter in den Arm hängen und die Schale für den Feinstaub darunter festklammern.',
+    'Eine Handvoll Späne einsaugen: Sie liegen danach in der Tonne und nicht im Filter.',
+    'Die Tonne überlaufen lassen. Dann gehen die Späne in den Filter, und der ist nach Minuten zu.',
+    ['Dichtband', 'Schraubenschlüssel'],
+  ];
+  const KAMMER = [
+    'Boden und Wände stellen',
+    'Der Boden liegt auf zwei Kanthölzern, damit Luft darunter durchzieht. Darauf kommen die Wände aus Brettern, an den Ecken verschraubt.',
+    'Beide Schrägen des Bodens sind gleich lang, dann stehen die Wände im Winkel.',
+    'Direkt auf die Erde stellen. Die Feuchte zieht von unten nach, und der Entfeuchter läuft umsonst.',
+    ['Akkuschrauber', 'Winkel', 'Wasserwaage'],
+  ];
+  const STECKER = {
+    'ws-absaugung': 'Erst den Stecker ziehen, dann in die Nähe des Flügelrads greifen.',
+    'ws-kompressor': 'Vor jeder Arbeit am Kessel den Stecker ziehen und den Druck ganz ablassen.',
+    'ws-trockenkammer': '',
+  };
   function schritte(id, M, o) {
     const m = M.masse(o),
       t = M.technik(o),
@@ -458,39 +484,54 @@ export const MODSCHRITTE = (() => {
       moebel = !t.kw,
       p = F.flaechen.find(e => e.art === 'person').r,
       vor = p[3] - p[2],
+      holz = F.lang > 0.7,
       platz = s(
         1,
         moebel ? 'Platz anzeichnen' : 'Platz messen und anzeichnen',
-        `Aufriss mit Kreide auf den Boden: ${de(m.w)} × ${de(m.d)} m${moebel ? '' : `, rund ${t.kg} kg schwer`}. Davor bleiben ${de(vor, 1)} m frei${F.lang > 0.7 ? `, gerechnet für Holz bis ${de(F.lang, 1)} m Länge` : ''}.`,
-        'Mit dem längsten Brett in der Hand einmal um den Platz gehen: Es stößt nirgends an.',
-        moebel
+        `Aufriss mit Kreide auf den Boden: ${de(m.w)} × ${de(m.d)} m${moebel ? '' : `, rund ${t.kg} kg schwer`}. Davor bleiben ${de(vor, 1)} m frei${holz ? `, gerechnet für Holz bis ${de(F.lang, 1)} m Länge` : ''}.`,
+        holz
+          ? 'Mit dem längsten Brett in der Hand einmal um den Platz gehen: Es stößt nirgends an.'
+          : 'Der Weg daran vorbei bleibt so breit wie eine Schubkarre, jede Tür geht noch auf.',
+        moebel || !holz
           ? 'Bis an die Wand planen. Zum Fegen und Greifen braucht es ringsum eine Handbreit.'
           : 'Nur die Maschine messen und nicht den Weg des Holzes. Es braucht hinten so viel Platz wie vorn.',
         { werkzeug: ['Maßband', 'Kreide'], minuten: 15 }
       );
     if (typeof E === 'function') return [platz, ...E(o, m, t)];
-    const [a, b, richten, c, probe] = E,
+    const [a, b, richten0, c, probe] = E,
+      richten = o.groesse === 'zyklon' && id === 'ws-absaugung' ? ZYKLON : richten0,
+      stellen = id === 'ws-trockenkammer' ? KAMMER : null,
       L = [platz];
-    L.push(
-      s(
-        1,
-        moebel ? 'Unterbau zusammensetzen' : 'Hinstellen',
-        moebel
-          ? `Die Teile auslegen und locker verschrauben, dann stellen und erst zum Schluss festziehen. Das Ganze wiegt rund ${t.kg} kg.`
-          : `${heben(t.kg)} Vorher alles abnehmen, was wackelt: Hauben, Anschläge, Tische.`,
-        moebel ? 'Die Ecken stehen im Winkel, beide Schrägen sind gleich lang.' : 'Alle Füße stehen auf, noch ohne Holz darunter.', // prettier-ignore
-        moebel
-          ? 'Gleich alles fest anziehen. Der letzte Winkel passt dann nicht mehr.'
-          : 'An Kurbeln, Tischen oder am Motor anfassen. Heben darf man nur am Gestell.',
-        {
-          teile: a,
-          werkzeug: moebel ? ['Schraubenschlüssel', 'Winkel'] : werkHeben(t.kg),
-          minuten: moebel ? 45 : t.kg > 200 ? 90 : 30,
-          leute: 2,
-          sicher: t.kg > 200 ? 'Niemand steht vor der Last, wenn sie rollt, und keine Hand kommt unter den Fuß.' : '',
-        }
-      )
-    );
+    if (stellen)
+      L.push(s(1, stellen[0], stellen[1], stellen[2], stellen[3], { teile: a, werkzeug: stellen[4], minuten: 180, leute: 2 })); // prettier-ignore
+    else if (moebel)
+      L.push(
+        s(
+          1,
+          'Unterbau zusammensetzen',
+          `Die Teile auslegen und locker verschrauben, dann stellen und erst zum Schluss festziehen. Das Ganze wiegt rund ${t.kg} kg.`,
+          'Die Ecken stehen im Winkel, beide Schrägen sind gleich lang.',
+          'Gleich alles fest anziehen. Der letzte Winkel passt dann nicht mehr.',
+          { teile: a, werkzeug: ['Schraubenschlüssel', 'Winkel'], minuten: 45, leute: 2 }
+        )
+      );
+    else
+      L.push(
+        s(
+          1,
+          'Hinstellen',
+          `${heben(t.kg)}${holz ? ' Vorher alles abnehmen, was wackelt: Hauben, Anschläge, Tische.' : ''}`,
+          'Alle Füße stehen auf, noch ohne Holz darunter.',
+          'An Kurbeln, Tischen oder am Motor anfassen. Heben darf man nur am Gestell.',
+          {
+            teile: a,
+            werkzeug: werkHeben(t.kg),
+            minuten: t.kg > 200 ? 90 : 30,
+            leute: 2,
+            sicher: t.kg > 200 ? 'Niemand steht vor der Last, wenn sie rollt, und keine Hand kommt unter den Fuß.' : '',
+          }
+        )
+      );
     L.push(s(1, richten[0], richten[1], richten[2], richten[3], { teile: b, werkzeug: richten[4], minuten: 40, leute: 2 })); // prettier-ignore
     if (!moebel)
       L.push(
@@ -513,7 +554,7 @@ export const MODSCHRITTE = (() => {
             teile: c,
             werkzeug: ['Schraubendreher', ...(t.luft ? ['Schlauchschelle'] : [])],
             minuten: 30,
-            sicher: 'Bei allen Arbeiten am Blatt, am Band und an den Messern ist der Stecker gezogen.',
+            sicher: STECKER[id] ?? 'Bei allen Arbeiten am Blatt, am Band und an den Messern ist der Stecker gezogen.',
           }
         )
       );
