@@ -365,6 +365,8 @@ werk/mod_schritte.js       # v25-maschinen how each machine is set up, step by s
 werk/mod_rohr.js           # v25-maschinen the duct of the dust extraction, drawn from point to point – pure (MODROHR)
 gbau/gb_mehr_werkstatt.js  # v25-maschinen machines and furniture of a wood workshop: sizes, free space, power, dust, prices – pure (WSMASCH)
 fert/fert_netz.js          # v25-fertigung shapes for machines: blocks, turned bodies, hoses, plates as coloured triangles – pure (FNETZ)
+fert/fert_mass.js          # v27c the measures of the gantry router: travel, table, magazine, holders, the shoe of the extraction – pure (FMASS)
+fert/fert_mod_fraese_teile.js # v27c what belongs to the router: tools in their holders, stop and clamps, stand, compressor, vacuum, screen – pure (FTEILE)
 fert/fert_mod_fraese.js    # v25-fertigung the table router with its tool changer, its five tools, jaws, the little table – pure (FFRAESE)
 fert/fert_mod_zelle.js     # v25-fertigung what stands round the router: magazine, arm, bath of oil, trolley, laser, glue station, camera – pure (FZELLE)
 fert/fert_brett.js         # v25-fertigung the end-grain board: strips, grain, outline – pure (FBRETT)
