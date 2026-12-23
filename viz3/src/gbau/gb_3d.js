@@ -1602,7 +1602,7 @@ export const GB3D = (() => {
         if (window.GGDINGE && q.typ === 'ding')
           for (const d of new Set(((q.o || {}).moebel || []).map(e => e.d))) if (window.GGDINGE.vorrat(d)) await luft();
       } catch (e) {
-        if (e && e.halt) throw e; // v26-haerte: stopped with „Rückgängig“ (gg/gg_ideen.js vorlegen)
+        if (e && e.halt) throw (hole && hole.halt(), e); // v26-haerte: stopped with „Rückgängig“ (gg/gg_ideen.js vorlegen)
       } // (add() says what is wrong with it)
     }
   }

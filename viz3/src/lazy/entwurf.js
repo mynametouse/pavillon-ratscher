@@ -5,7 +5,7 @@
 // (drawn ahead, and given up because one is waited for) or { nr, fehler }. Several at a time: the one a click waits for goes first.
 // In: { nr, bauten: [{ typ, o }], tag } the things of that garden (gb_bau.js: a mown path of fifty metres, a house with all that is in it – up to half a second
 // each); out, one after the other: { nr, mehr: true, i, k, B } twice (k 0 for the garden, with the stalks of its meadows for that day, k 1 for the plan; null: this
-// one is built on the page), then { nr, ende: true }. In: { nr, bilder: true }, out: { nr, blatt, wiese } the painted leaves and meadow flowers (gb_gruen.js atlas,
+// one is built on the page), then { nr, ende: true }. In: { nr, halt } the number of such a list: nobody waits for the rest of it. In: { nr, bilder: true }, out: { nr, blatt, wiese } the painted leaves and meadow flowers (gb_gruen.js atlas,
 // gb_wiesenbild.js bild).
 import { GPMODEL } from '../gplan/gplan_model.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
@@ -56,6 +56,7 @@ async function bauten(o, sende) {
   LAUF.set(o.nr, 3);
   try {
     for (const [i, q] of o.bauten.entries()) {
+      if (!LAUF.has(o.nr)) break; // stopped
       let B = null;
       try {
         B = geht(q.typ) ? GBBAU.build(q.typ, q.o) : null;
@@ -79,6 +80,7 @@ async function bauten(o, sende) {
 }
 export async function mach(o, sende) {
   const t = performance.now();
+  if (o.halt) return (LAUF.delete(o.halt), { nr: o.nr, ende: true });
   if (o.bauten) return bauten(o, sende);
   if (o.bilder) return { nr: o.nr, blatt: GBGRUEN.atlas(), wiese: GBWIESENBILD.bild() };
   if (o.daten) db = GPMODEL.index(o.daten);

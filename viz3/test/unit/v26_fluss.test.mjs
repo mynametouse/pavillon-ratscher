@@ -87,6 +87,15 @@ test('the garden a click waits for goes first: one drawn ahead gives way', async
   ]);
   assert.ok(c.weg && d.idee);
 });
+test('the things of a garden that was stopped are not built to the end', async () => {
+  const da = [],
+    lauf = mach({ nr: 10, bauten: Array.from({ length: 9 }, () => ({ typ: 'bank', o: {} })), tag: 170 }, m => {
+      da.push(m.i);
+      if (m.i === 1 && !m.k) mach({ nr: 11, halt: 10 });
+    });
+  assert.deepEqual(await lauf, { nr: 10, ende: true });
+  assert.deepEqual(da, [0, 0, 1, 1]);
+});
 test('houses with a sentence of their own can be sent', async () => {
   const da = [];
   await mach({ nr: 7, bauten: [{ typ: 'schaeferwagen', o: {} }], tag: 170 }, m => da.push(drueben(m)));
