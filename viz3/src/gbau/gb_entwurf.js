@@ -5,7 +5,8 @@
 //   GBENTWURF.warm()         the shelf with the gardens is open: the worker starts and gets the plants and the plot of now
 //   GBENTWURF.ahne(opt)      the pointer rests on a card: its garden is drawn ahead (given up as soon as another one is asked for)
 //   GBENTWURF.bauten(items, tag)   the things of a garden built there too → hole(i, k): the build of thing i (k 0 for the garden, 1 for the plan) or null: build
-//                            it here (a promise); null: no worker. A long path, a house with all that is in it takes up to half a second, unpacking a few ms
+//                            it here (a promise); null: no worker. A long path, a house with all that is in it takes up to half a second, unpacking a few ms.
+//                            hole.halt(): the garden is not wanted any more
 //   GBENTWURF.stand          { faden, n, ms, vorab, bauten, fehler } for the tests
 import { BASE } from '../core/head.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -170,7 +171,8 @@ export const GBENTWURF = (() => {
         if (d.ruf) d.ruf(d.da);
       };
     let zu = false;
-    frag({ bauten: items.map(q => ({ typ: q.typ, o: q.o })), tag }, m => {
+    const L = { bauten: items.map(q => ({ typ: q.typ, o: q.o })), tag };
+    frag(L, m => {
       if (m.mehr) {
         if (m.B) S.bauten++;
         return gib(m.i, m.k, m.B);
@@ -179,13 +181,16 @@ export const GBENTWURF = (() => {
       D.forEach((d, i) => d.forEach((q, k) => q.da === undefined && gib(i, k, null)));
     });
     bald();
-    return (i, k) => {
+    const hole = (i, k) => {
       const d = D[i][k];
       if (d.da === undefined && !zu) return new Promise(r => (d.ruf = r));
       const B = d.da || null;
       d.da = null; // (each is given once)
       return Promise.resolve(B);
     };
+    // (the garden was stopped: the next one does not wait for the rest of it)
+    hole.halt = () => W && !zu && frag({ halt: L.nr });
+    return hole;
   }
   GBIDEEN.neben = zeichne;
   return {
