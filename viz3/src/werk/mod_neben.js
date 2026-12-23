@@ -90,7 +90,7 @@ export const MODNEBEN = (() => {
     // the way up and across into the rings
     const zq = 1.02,
       xr = n === 1 ? 0.19 : W - 0.31;
-    S.kasten(st, xg - 0.19 * (n === 1 ? 0.8 : 1), xg - 0.03, -0.07, 0.07, zg, zq + 0.07, { k: 0.008 });
+    S.kasten(st, xg - 0.19 * (n === 1 ? 0.8 : 1), xg - 0.03, -0.068, 0.068, zg, zq + 0.068, { k: 0.008 });
     S.kasten(st, n === 1 ? xg - 0.15 : -xr, n === 1 ? 0.0 : xr, -0.07, 0.07, zq - 0.07, zq + 0.07, { k: 0.008 });
     S.teil('Stutzen');
     // a fork with its ports in front of the snail
