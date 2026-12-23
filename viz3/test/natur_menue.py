@@ -8,6 +8,7 @@
 #   einstieg   the first two minutes: a finished garden, a house, a bench with the mouse alone
 #   schau      three ready-made gardens without the menus, by day, in the evening, in winter
 #   schmal     a laptop window pulled narrow: 712 × 1182, 900 × 700, 1100 × 631
+#   eig        the properties of every single thing in the library: inside the picture, no word cut off, no error
 #   ding       what opens from a thing's properties: the test with snow and storm, watching, building oneself, the kit – free picture, Esc leads back
 # Pictures in out/natur_menue/ (page_shot: optional on machines without a graphics card).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9231 --serve natur_menue
@@ -156,7 +157,15 @@ with lib.browser() as b:
             pg.keyboard.press('g'); settle(5); time.sleep(0.4)
             n = J("({ t: Object.keys(MN.teile()), zu: MN.mass().zu, an: GGNUR.an, griffe: [...document.querySelectorAll('#stage > *')].filter(e => e.tagName !== 'CANVAS' && getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length).map(e => e.id || e.className) })")
             bild('11_nur_der_garten')
-            ck('G: only the garden is left, and the one small button', n['an'] and set(n['t']) <= {'ggnur', 'actrow'} and n['zu'] < 0.02 and n['griffe'] == [], json.dumps(n))
+            ck('G: only the garden is left, and two small signs at the corner', n['an'] and set(n['t']) <= {'ggnur', 'ggfoto', 'actrow'} and n['zu'] < 0.02 and n['griffe'] == [], json.dumps(n))
+            # the camera above the button: this picture as a file, as large as the canvas, nothing written on it
+            with pg.expect_download(timeout=90000) as dl: pg.click('#ggfoto')
+            f_ = os.path.join(OUT, '17_gesichert.jpg'); dl.value.save_as(f_); roh = open(f_, 'rb').read(); g_ = J("[GAME.R.domElement.width, GAME.R.domElement.height]")
+            k_ = 2
+            while roh[k_] == 0xFF and not 0xC0 <= roh[k_ + 1] <= 0xC2: k_ += 2 + roh[k_ + 2] * 256 + roh[k_ + 3]
+            gr = [roh[k_ + 7] * 256 + roh[k_ + 8], roh[k_ + 5] * 256 + roh[k_ + 6]]
+            ck('the camera keeps the garden without menus as a picture in the downloads, named after the draft and the day', dl.value.suggested_filename.startswith('Garten-Abendplatz-20') and dl.value.suggested_filename.endswith('.jpg') and roh[:2] == b'\xff\xd8' and gr == g_ and len(roh) > 60000,
+               json.dumps([dl.value.suggested_filename, gr, g_, len(roh)]))
             pg.keyboard.press('g'); settle(5); time.sleep(0.4)
             nach = J("MN.teile()")
             ck('G again: every window is back where it was, the same thing is chosen', nach == vor and J("GG.sel") is not None, json.dumps([vor, nach]))
@@ -376,7 +385,7 @@ with lib.browser() as b:
             ck('the small plan folds to one line and is remembered', kl[1] < 40 and kl[2] is False, json.dumps(kl))
             pg.keyboard.press('g'); settle(4); time.sleep(0.4)
             g = J("({ t: Object.keys(MN.teile()), key: SAVE.get('pav-gg-nur-v1') })"); bild('61_fuss_nur')
-            ck('G on foot: only the garden and what one can do here; kept for the next visit', set(g['t']) <= {'ggnur', 'actrow'} and g['key'] == {'v': 1, 'fuss': True}, json.dumps(g))
+            ck('G on foot: only the garden and what one can do here; kept for the next visit', set(g['t']) <= {'ggnur', 'ggfoto', 'actrow'} and g['key'] == {'v': 1, 'fuss': True}, json.dumps(g))
             pg.keyboard.press('Tab'); lande()
             ck('back in the plan the menus are there (planning remembers for itself)', not E("GGNUR.an") and 'ggtop' in J("MN.teile()"), '')
             E("GG.ansicht('fuss')"); lande()
@@ -438,6 +447,31 @@ with lib.browser() as b:
                 pg.keyboard.press('g'); settle(6); time.sleep(0.4); bild(f'81_{gid}_nur')
                 pg.keyboard.press('g'); settle(4)
             E("GGSTIMMUNG.zurueck && GGSTIMMUNG.zurueck(); GGSONNE.jahreszeit('sommer'); 0"); settle(4)
+
+        if teil('eig'):
+            # every type of the catalogue set once in an empty draft and chosen: its properties stand inside the picture beside the lever, nothing in them is cut off at
+            # the side; how many of them have to be scrolled is only told
+            frei(); E("GBAU.draft(GBAU.ALLE.find(k => !GBAU.draftUsed(k)))"); settle(5); E("GG.ansicht('vogel', { ganz: true })"); lande()
+            BILD = ('teich', 'weg-frei', 'hochbeet', 'vs-modul', 'vs-brunnen', 'vs-maeher', 'pf-beetroboter', 'ws-bandsaege', 'fert-fraese', 'baumhaus', 'jurte', 'teehaus')
+            alle = J("GBKAT.TYPEN.map(T => ({ id: T.id, g: T.gruppe || '' }))"); rot, roll, fehlt = [], [], []
+            for T in alle:
+                i = E(f"(() => {{ const i = GBAU.add('{T['id']}', -3, -14, {{}}); if (i) GG.waehle('bau', i); return i; }})()")
+                if not i: fehlt.append(T['id']); continue
+                steps(2); raf(2); steps(1)
+                m = J("""(() => { const e = document.getElementById('ggeig'), b = MN.teile().ggeig; if (!b) return null;
+                  const R = e.getBoundingClientRect(), hin = [...e.querySelectorAll('button, b, small, span, p, em')].filter(q => { const r = q.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (r.right > R.right + 1 || r.left < R.left - 1) && !q.closest('.gg-reihe-roll'); });
+                  let S = e; for (const q of e.querySelectorAll('*')) if (q.scrollHeight > q.clientHeight + 3 && /auto|scroll/.test(getComputedStyle(q).overflowY)) { S = q; break; }
+                  return { b, roll: S.scrollHeight - S.clientHeight, aus: hin.slice(0, 2).map(q => q.textContent.trim().slice(0, 40)), name: (e.querySelector('.gg-eh') || e).textContent.trim().slice(0, 60) }; })()""")
+                if not m: rot.append([T['id'], 'no properties'])
+                else:
+                    if m['b'][3] > H - 10 or m['b'][1] < 60 or m['b'][2] > W: rot.append([T['id'], m['b']])
+                    if m['aus']: rot.append([T['id'], 'cut off', m['aus']])
+                    if m['roll'] > 3: roll.append([m['roll'], T['id'], T['g']])
+                if T['id'] in BILD: lande(); bild('97_' + T['id'])
+                E(f"GG.waehle(null); GBAU.remove({i})")
+            roll.sort(reverse=True)
+            print('properties to scroll', len(roll), 'of', len(alle), json.dumps(roll[:60], ensure_ascii=False), flush=True); print('not set', json.dumps(fehlt), flush=True)
+            ck('the properties of every thing in the library stand inside the picture, no word in them is cut off', not rot, json.dumps(rot, ensure_ascii=False)[:1200])
 
         if teil('ding'):
             # what opens from the properties takes the picture for itself: nothing lies on anything, G does nothing meanwhile, one Esc leads back to where one was
