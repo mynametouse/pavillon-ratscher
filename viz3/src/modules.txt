@@ -429,6 +429,7 @@ pflege/rob_leben_wasser.js  # v25-roboter … watering at work: the box and its 
 pflege/rob_leben_glas.js    # v25-roboter … the greenhouse opens its sashes as it gets warm, draws its cloth, its fan turns (ROBGLASLEBEN)
 pflege/rob_leben_ernte.js   # v25-roboter … apples fall, roll down the net into the crate; shaking the tree, emptying the crate (ROBERNTELEBEN)
 pflege/rob_leben_huehner.js # v25-roboter … hens in their run: the hatch with the sun, scratching, a handful of grain, eggs, up the ramp at dusk (ROBHUEHNERLEBEN)
+pflege/rob_leben_arm.js     # v25-roboter … the trial arm at work: drives, looks, grips, turns, lays down; the red button, the crate (ROBARMLEBEN)
 vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a point, what is there now, one sentence (VSMESSEN)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
