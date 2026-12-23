@@ -32,7 +32,7 @@ export const GGNEU = (() => {
       name: 'Wege und Beete zeichnen',
       satz: 'Mit gedrückter Maus ziehen, die Bögen kommen von selbst',
       bild: () => GGSZBILD.url('laternenweg', 'tag'),
-      hin: regal('wege', 'Wege'),
+      hin: regal('wege'), // (all its groups: ways, beds, lawns, water, fences – the shelf and its first group have the same name)
     },
     {
       name: 'Licht am Abend',
