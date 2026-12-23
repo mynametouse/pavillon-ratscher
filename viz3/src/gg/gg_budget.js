@@ -38,6 +38,7 @@ export const GGBUDGET = (() => {
     delete budget.v.w;
     delete budget.v.d;
     if (fest.size) budget.fest = [...fest];
+    budget.s = zuWort(F);
     if (F.kleiner) budget.gr = [F.wunsch.w, F.wunsch.d];
     return { F, vals: Object.assign(v, { budget }) };
   }
@@ -76,6 +77,7 @@ export const GGBUDGET = (() => {
       b = Object.assign({}, it.o.budget, { e: R.wie(it.typ, it.o).eur });
     if (fest.size) b.fest = [...fest];
     delete b.gr;
+    b.s = zuWort(R.fuer(it.typ, it.o, b.e, { fest }));
     return GBAU.setze(id, { budget: b });
   }
   // ---------------------------------------------------------------- while the slider is drawn ----------------------------------------------------------------
@@ -189,17 +191,28 @@ export const GGBUDGET = (() => {
       `<details class="gg-budget-q"><summary>Preise: Stand ${esc(R.STAND)} – woher die Zahlen kommen</summary><p>Preise: grobe Richtwerte für Material mit Steuer. Vor dem Kauf Angebote holen. Stunden geschätzt. Jahre: ${esc(Q.join('; '))}. ${wt ? 'Schnee und Sturm überschlägig gerechnet, das ersetzt keinen Statiker.' : 'Für Schnee und Sturm braucht es bei großen Bauten einen Statiker.'}</p></details>`
     );
   }
-  // the folded section's line, short enough for half the panel's width: the sum, and the level that stands or how many there are to choose from
-  const zeileZu = (e, F) =>
-    `${eur(e)} · ${F.fehlt ? 'zu wenig' : F.kleiner ? 'kleiner' : F.stufe.name + (F.genau ? '' : ' +')}`;
+  // the folded section's line, short enough for half the panel's width: the sum, and the level it bought or how many there are to choose from.
+  // Worked out from what the plan remembers: the ladder of a building takes up to a tenth of a second, a click on a house must not wait for it
+  const zuWort = F => (F.fehlt ? 'fehlt' : F.kleiner ? 'klein' : F.stufe.id + (F.genau ? '' : '+')),
+    WORT = w => {
+      const s = R.STUFEN.find(q => q.id === w.replace('+', ''));
+      return { fehlt: 'zu wenig', klein: 'kleiner' }[w] || (s ? s.name + (w.endsWith('+') ? ' +' : '') : '');
+    },
+    zeileZu = (e, F) => `${eur(e)} · ${WORT(zuWort(F))}`;
   function kurz(it) {
     if (!R.geht(it.typ)) return '';
-    const { b, e, F, St } = stand(it);
-    return b ? zeileZu(e, F) : `${eur(e)} · ${St.length} ${St.length === 1 ? 'Stufe' : 'Stufen'}`;
+    const b = it.o.budget;
+    if (b && b.s && WORT(b.s)) return `${eur(b.e)} · ${WORT(b.s)}`;
+    const fest = R.vonHand(it.typ, it.o);
+    if (b) return zeileZu(b.e, R.fuer(it.typ, it.o, b.e, { fest }));
+    const n = R.anzahl(it.typ, it.o, { fest });
+    return `${eur(R.kosten(it.typ, it.o))} · ${n} ${n === 1 ? 'Stufe' : 'Stufen'}`;
   }
-  function html(id) {
+  // auf: the whole section, also while its line is still folded
+  function html(id, auf) {
     const it = item(id);
     if (!it || !R.geht(it.typ)) return '';
+    if (!auf && window.GG && GG.falt && !GG.falt.offen('eig:budget')) return '<div class="gg-budget leer"></div>';
     const { fest, W, b, e, F, St } = stand(it),
       jetzt = b && F.genau && !F.kleiner && !F.fehlt ? F.stufe.id : '',
       min = Math.max(100, Math.floor((St[0].eur * 0.45) / 50) * 50),
@@ -274,9 +287,10 @@ export const GGBUDGET = (() => {
     });
   // „Einfach, “ … the level a building was given (nothing for one without a budget)
   function stufeVon(z) {
-    const b = z.o && z.o.budget,
-      F = b && R.fuer(z.typ, z.o, b.e, { fest: R.vonHand(z.typ, z.o) });
-    return F && !F.fehlt ? F.stufe.name + ', ' : '';
+    const b = z.o && z.o.budget;
+    if (!b) return '';
+    const w = (WORT(b.s || '') && b.s) || zuWort(R.fuer(z.typ, z.o, b.e, { fest: R.vonHand(z.typ, z.o) }));
+    return w === 'fehlt' ? '' : WORT(w === 'klein' ? 'einfach' : w) + ', ';
   }
   function gartenHtml() {
     const items = plan();
@@ -357,6 +371,16 @@ export const GGBUDGET = (() => {
       live: (t, s) => live(t, s.id),
       eingabe: (t, s) => eingabe(t, s.id),
     });
+    // opened: now it is worked out
+    document.addEventListener(
+      'toggle',
+      ev => {
+        const d = ev.target,
+          x = d && d.dataset && d.dataset.falt === 'eig:budget' && d.open && d.querySelector('.gg-budget.leer');
+        if (x && GG.sel && GG.sel.art === 'bau') x.outerHTML = html(GG.sel.id, true);
+      },
+      true
+    );
     document.addEventListener('click', gKlick, true);
     document.addEventListener('change', gEingabe, true);
   });
