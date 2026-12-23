@@ -158,9 +158,15 @@ export const GBIDBLICK = (() => {
     }) || A.wand.some(e => STRAHLEN.some(a => trifft(e.P, p, yaw + a) < vor));
   // 0 … 1: how much of the picture a wall closes that stands before or beside what one looks at (r: how far off that is)
   // (H: the things the picture is of – a caravan one looks at closes nothing)
+  // (v26: an oven three steps off fills a third of the picture like a wall)
   const wandAnteil = (A, p, yaw, r, H) => {
-    const W = A.wand.filter(e => !H.includes(e.it));
-    return STRAHLEN.filter(a => W.some(e => trifft(e.P, p, yaw + a) < Math.max(6, r + 1))).length / STRAHLEN.length;
+    const W = A.wand.filter(e => !H.includes(e.it)),
+      D = A.stab.filter(q => q[4] && q[2] >= 0.45 && !H.includes(q[4]));
+    return (
+      STRAHLEN.filter(
+        a => W.some(e => trifft(e.P, p, yaw + a) < Math.max(6, r + 1)) || D.some(q => insLaub(q, p, yaw + a) < 5)
+      ).length / STRAHLEN.length
+    );
   };
   // 0 … 1: how much of what the picture is of stands behind an oven, a compost bin, a tall pot (its middle and both its ends)
   const punkte = H =>
@@ -336,11 +342,12 @@ export const GBIDBLICK = (() => {
     return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw), w: r2(best.w) } : null;
   }
   // ---------------- what of today looks forgotten in a finished garden ----------------
-  // The lead, 23.12.2026: two holes dug for trees lay open in every ready-made garden, a washing post and a plastic chair stood before the laid table. In the garden
-  // of today they belong; a garden that is finished leaves no hole open. The loose things go only where one looks at them: from the places to stand and from the
-  // seats. The houses, the caravan with its roof, the slab, the tables and benches of today stay.
-  const LOCH = 'h:pflanzloecher',
-    LOSE = new Set(['h:waesche', 'h:liegestuhl', 'h:tank', 'h:bretter', 'h:feuerstelle']);
+  // The lead, 23.12.2026: two holes dug for trees lay open in every ready-made garden, a washing post and a plastic chair stood before the laid table, blue
+  // tarpaulins at the end of every main way. In the garden of today they belong; in a finished one nothing lies about (v26: wherever one looks from – one walks
+  // through it, too). The old fire place goes only where one looks at it: from the places to stand and from the seats. The houses, the caravan with its roof, the
+  // slab, the tables and benches of today stay. „Wie heute“ brings every one of them back.
+  const IMMER = new Set(['h:pflanzloecher', 'h:kram', 'h:waesche', 'h:liegestuhl', 'h:tank', 'h:bretter']),
+    LOSE = new Set(['h:feuerstelle']);
   function reste(g, site, orte = []) {
     const klein = site.klein || [],
       augen = [
@@ -360,7 +367,11 @@ export const GBIDBLICK = (() => {
           !site.buildings.some(b => !F.drin(b.foot, e.p[0], e.p[1]) && trifft(b.foot, e.p, a) < d - 0.4)
         );
       };
-    return klein.filter(k => k.key === LOCH || (LOSE.has(k.key) && augen.some(e => sieht(e, k.P)))).map(k => k.key);
+    // (h:kram: the tarpaulins and sacks at the workshop, werk/platz_kram.js – the generator does not plan round them, so the site need not know them)
+    return [
+      'h:kram',
+      ...klein.filter(k => IMMER.has(k.key) || (LOSE.has(k.key) && augen.some(e => sieht(e, k.P)))).map(k => k.key),
+    ];
   }
   return { platz, lichter, reste, davor: (g, site, db, p) => davor(aufrecht(g, site, db), [p.x, p.y], p.yaw) };
 })();

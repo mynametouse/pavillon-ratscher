@@ -1,5 +1,7 @@
 # Garten gestalten – die Ansichten: Plan · Vogelblick · Zu Fuß (Branch `feat/garten-ansicht`)
 
+> „Vorher | Nachher“ heißt seit V26 **Vergleichen: Heute**, Taste V wie bisher ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 3.12.2026: „diese ganze Menüführung zwischen Draufsicht und Begehen, das muss einfach praktisch und gut sein.“ Bisher waren die
 drei Ansichten des Gartenmodus harte Schnitte ohne Bezug; „Von außen ansehen“ landete oft in einer Baumkrone. Auftrag:
 `docs/plans/auftraege/garten-ansicht.md` (gemeinsamer Teil `garten-gemeinsam.md`), Plan `docs/plans/plan_garten_gestalten.md`, Vorschlag 3.

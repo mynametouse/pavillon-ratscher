@@ -17,7 +17,7 @@ ck = lib.Checks('natur_szenen')
 T0 = time.time()
 NAH = {'winter', 'laternenweg', 'abendbank', 'kaffeetafel', 'kraeuterspirale', 'trockenmauer', 'kinderecke', 'werkbank', 'bachbank', 'fruehstueck', 'kompostecke'}  # cards taken from close by
 # corners that show their face from behind the seats: the film on its sail (seen from ahead it is the back of the cloth), the bench before the brook (ahead stands a willow)
-SICHT = {'kino': (200, 6.2, 2.0, 1.2, 58), 'bachspiel': (205, 4.4, 2.0, 0.3, 58)}
+SICHT = {'kino': (200, 6.2, 2.0, 1.2, 58), 'bachspiel': (118, 4.2, 1.75, 0.0, 62)}
 HELP = r"""window.NSZ = {
   // a corner set at its i-th best place (or at o) through the module itself
   setz(id, g = 1, k = 0, i = 0, o = null) { const U = GGSZENEN.umfeld(), L = GBSZENEN.baue(id, { g, k }), O = o ? [o] : GBSZENEN.plaetze(id, U, 3, L), q = O[Math.min(i, O.length - 1)]; if (!q) return null;

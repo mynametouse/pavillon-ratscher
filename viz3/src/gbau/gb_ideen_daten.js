@@ -501,6 +501,7 @@ export const GBIDAT = (() => {
       // natur-ideen: laid out in free forms (gbau/gb_ideen_natur.js) – weg: the main path, neben: side paths, pfad: the round; beet: what the beds
       // along the ways are planted with, wiese: the kinds of meadow; schwung: how far a way swings (m), bogen: how far its large bends go
       organ: {
+        abend: { weg: ['laterne-haken'], abstand: 9, max: 7 }, // (v26-stimmig: a few lights where one walks and sits, one kind a style – gb_ideen_natur3.js abendlicht)
         weg: { b: 1.3, belag: 'kies', rand: 'holz' },
         neben: { b: 0.9, belag: 'kies', rand: 'holz' },
         beet: ['bauern'],
@@ -571,6 +572,7 @@ export const GBIDAT = (() => {
       fuell: 'wiese',
       dichte: 0.85,
       organ: {
+        abend: { weg: ['wegleuchten', 'laterne'], abstand: 9, max: 4 },
         weg: { b: 1.4, belag: 'mulch', rand: 'weich' },
         neben: { b: 0.85, belag: 'mulch', rand: 'weich' },
         pfad: { b: 0.9, belag: 'gras', rand: 'weich' },
@@ -610,7 +612,8 @@ export const GBIDAT = (() => {
       beste: [10, 2, 5], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['teichplatz', 'hinten'],
       bild: true,
-      name: 'Japanisch inspiriert',
+      name: 'Japanisch', // (v26-stimmig: names that fit on a card; such: further words for the search)
+      such: 'japanisch inspiriert Zen',
       idee: 'Wenig, und das mit Bedacht: Wasser, Kies, Steine, ein Ahorn.',
       kurz: 'Kies, Wasser, Ahorn',
       text: 'Nach japanischem Vorbild mit Pflanzen, die hier wachsen: eine Kiesfläche mit Trittsteinen am Teich, Feldahorn statt Fächerahorn, Felsenbirne statt Kirsche, ein Holzdeck zum Schauen, dunkles Holz, viel Ruhe.',
@@ -620,6 +623,7 @@ export const GBIDAT = (() => {
       fuell: 'rasen',
       dichte: 0.6,
       organ: {
+        abend: { weg: ['laterne'], abstand: 8.5, max: 6 },
         weg: { b: 1.2, belag: 'kies', rand: 'stein' },
         neben: { b: 0.8, belag: 'tritt', rand: 'weich' },
         pfad: { b: 0.8, belag: 'tritt', rand: 'weich' },
@@ -675,6 +679,7 @@ export const GBIDAT = (() => {
       fuell: 'rasen',
       dichte: 0.6,
       organ: {
+        abend: { weg: ['wegleuchten', 'laterne'], abstand: 7, max: 5 },
         weg: { b: 1.4, belag: 'splitt', rand: 'stahl' }, // (v25-stimmig: as crisp as hedge and grasses; field stones belong to the farmer's garden)
         neben: { b: 1, belag: 'splitt', rand: 'stahl' },
         beet: ['graeser'],
@@ -713,7 +718,8 @@ export const GBIDAT = (() => {
       beste: [5, 2, 1], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['rabatten'],
       bild: true,
-      name: 'Englischer Landhausgarten',
+      name: 'Landhausgarten',
+      such: 'Englischer Landhausgarten englisch Cottage',
       idee: 'Ein Rasen wie ein See, und an beiden Ufern Staudenbeete, die mit jedem Monat ihre Farbe wechseln.',
       kurz: 'Rasen, Staudenbeete, Rosenbögen',
       text: 'Ein englischer Landhausgarten: ein Rasen wie ein See mit tiefen Staudenbeeten an beiden Ufern, Rosenbögen zwischen den Gartenräumen, Hecken, eine weiße Laube und eine Pergola mit Wein.',
@@ -723,6 +729,7 @@ export const GBIDAT = (() => {
       fuell: 'rasen',
       dichte: 0.8,
       organ: {
+        abend: { weg: ['laterne-haken'], abstand: 9, max: 8 },
         weg: { b: 1.4, belag: 'kies', rand: 'klinker' },
         neben: { b: 0.9, belag: 'kies', rand: 'klinker' },
         pfad: { b: 1, belag: 'gras', rand: 'weich' },
@@ -780,6 +787,7 @@ export const GBIDAT = (() => {
       fuell: 'wiese',
       dichte: 0.85,
       organ: {
+        abend: { weg: ['laterne-haken'], abstand: 10, max: 6 },
         weg: { b: 1.3, belag: 'mulch', rand: 'holz' },
         neben: { b: 0.9, belag: 'mulch', rand: 'weich' },
         beet: ['kraeuter'],
@@ -816,7 +824,8 @@ export const GBIDAT = (() => {
       beste: [9, 4, 3], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['kiesgarten'],
       bild: true,
-      name: 'Mediterran, winterhart',
+      name: 'Mediterran',
+      such: 'winterhart Süden Italien Toskana',
       idee: 'Warmer Kies, graues Laub und Wein über dem Tisch: ein Stück Süden, das den Winter übersteht.',
       kurz: 'Kies, Lavendel, Pergola mit Wein',
       text: 'Mediterran mit winterharten Pflanzen: ein Platz aus Kies mit Feuerkorb und Liegestühlen, ringsum Lavendel, Thymian und Fetthenne, eine Pergola mit Wein über dem Tisch, Quitte und Mispel, warme Ockertöne.',
@@ -826,6 +835,7 @@ export const GBIDAT = (() => {
       fuell: 'kies',
       dichte: 0.7,
       organ: {
+        abend: { weg: ['laterne'], abstand: 8.5, max: 7 },
         weg: { b: 1.3, belag: 'splitt', rand: 'stein' },
         neben: { b: 0.85, belag: 'splitt', rand: 'stein' },
         fuell: 'wiese',
@@ -871,7 +881,8 @@ export const GBIDAT = (() => {
       beste: [9, 8, 4], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['lichtung'],
       bild: true,
-      name: 'Skandinavisch, Wald',
+      name: 'Skandinavisch',
+      such: 'Wald Waldgarten nordisch Norden',
       idee: 'Eine Lichtung zwischen Bäumen, und an ihrem Rand ein Deck in der Abendsonne.',
       kurz: 'Lichtung, Holzdeck, Sauna',
       text: 'Skandinavisch: eine Lichtung zwischen Kiefern, Lärchen und Ebereschen, Walderdbeeren und Bärlauch im Schatten, ein Holzdeck am Rand, Feuerstelle und Sauna in Schwedenrot.',
@@ -881,6 +892,7 @@ export const GBIDAT = (() => {
       fuell: 'wiese',
       dichte: 0.75,
       organ: {
+        abend: { weg: ['laterne-haken'], abstand: 10, max: 6 },
         weg: { b: 1.3, belag: 'mulch', rand: 'weich' },
         neben: { b: 0.8, belag: 'mulch', rand: 'weich' },
         pfad: { b: 0.8, belag: 'tritt', rand: 'weich' },

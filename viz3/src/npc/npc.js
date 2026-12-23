@@ -1471,8 +1471,10 @@ function updateBlobs() {
       b.m.visible = false;
       continue;
     }
-    b.m.visible = true;
     g.getWorldPosition(_bv);
+    // (v26-fluss: under a person or a goat a blur of a few pixels – from over the garden a call each for nothing)
+    b.m.visible = cam.position.distanceToSquared(_bv) < (b.w > 1 ? 14400 : 2300);
+    if (!b.m.visible) continue;
     const ct = !!b.fig.fsOn && FIGSH.on.value > 0.5;
     b.m.material = ct ? BLOBC : BLOBM;
     const L = ct ? 0 : b.h * cot;

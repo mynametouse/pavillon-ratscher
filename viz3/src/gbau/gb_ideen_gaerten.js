@@ -3,6 +3,7 @@
 // free forms round the buildings of today, each with its own idea, its own planting and its own light in the evening. An entry is a style as in
 // GBIDAT.GESTALT (gb_ideen_daten.js says what the fields mean); beside it:
 //   charakter   which of Falko's four characters it belongs to
+//   such        further words the search finds it by (its earlier name)
 //   hier        one sentence: why it suits this plot
 //   organ.licht { weg: what stands along the ways, abstand (m), max, kugeln: how many meadows get lights, wiese: which ones }
 //   beste       the seeds looked at and found good at the garden's real place (test/unit/fixtures/garten_site_echt.json); the first one is on the card
@@ -129,7 +130,8 @@ export const GBGAERTEN = [
     zeig: ['duftrund', 'tafelrund'],
     bild: true,
     etwa: [14300, 9],
-    name: 'Duft- und Kräutergarten',
+    name: 'Duftgarten', // (v26-stimmig: names that fit on a card, none that reads like another one’s)
+    such: 'Duft- und Kräutergarten Kräuter',
     idee: 'Eine Bank in der Mitte, und ringsum in Griffweite alles, was duftet.',
     kurz: 'Kräuterrund, Lavendel, Bank in der Mitte',
     charakter: 'Üppiger Bauerngarten',
@@ -333,7 +335,8 @@ export const GBGAERTEN = [
     zeig: ['bogenweg', 'tafelrund'],
     bild: true,
     etwa: [7800, 10],
-    name: 'Bauerngarten mit Rosenbögen',
+    name: 'Rosengarten',
+    such: 'Bauerngarten mit Rosenbögen Rosenbogen',
     idee: 'Ein Weg unter drei Rosenbögen, und an seinem Ende eine Bank um den alten Apfelbaum.',
     kurz: 'Drei Bögen, Rosenbeete, Bank am Apfelbaum',
     charakter: 'Üppiger Bauerngarten',
@@ -569,7 +572,8 @@ export const GBGAERTEN = [
     zeig: ['tafelrund', 'feuerrund'],
     bild: true,
     etwa: [8700, 12],
-    name: 'Garten für lange Tafeln',
+    name: 'Tafelgarten',
+    such: 'Garten für lange Tafeln Tisch Essen',
     idee: 'Alles führt zu einem langen Tisch: das Licht darüber, der Ofen daneben, die Blumen für die Vase am Rand.',
     kurz: 'Lange Tafel, Lichterketten, Lehmofen',
     charakter: 'Weich und modern',

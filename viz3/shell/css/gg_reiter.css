@@ -62,11 +62,9 @@ body[data-gg="1"] #p-3d>#ggarbeiten{background:var(--paper)}
 #p-3d>#ggreiter{gap:6px;padding:11px 12px 12px;overflow:visible;font:400 12.5px/1.45 var(--f-body)}
 #p-3d>#ggreiter>.gg-kopf{padding:0}
 #p-3d>#ggreiter p{margin:0}
-#p-3d>#ggreiter .gg-zonen-f{margin:0 3px 0 0;vertical-align:-1px}
-#p-3d>#ggreiter .gg-zonen-f:not(:first-child){margin-left:8px}
 body[data-gg="1"] #p-3d#p-3d>#ggreiter{left:var(--gg-lw,324px);top:72px;margin:0}
 body[data-gg="1"] #p-3d#p-3d>#ggreiter[data-g="platz"]{right:auto;width:400px;max-width:calc(100% - var(--gg-lw,324px) - var(--gg-rw,12px))}
-body[data-gg="1"] #p-3d#p-3d>#ggreiter[data-g="vergleichen"]{right:var(--gg-rw,12px);width:fit-content;max-width:min(470px,calc(100% - var(--gg-lw,324px) - var(--gg-rw,12px)));margin-inline:auto}
+body[data-gg="1"] #p-3d#p-3d>#ggreiter[data-g="vergleichen"]{right:var(--gg-rw,12px);width:400px;max-width:calc(100% - var(--gg-lw,324px) - var(--gg-rw,12px));margin-inline:auto}
 /* (the windows at the sides: as opaque as „Projekte“ and „Versorgung“, the guests as high up as the others) */
 body[data-gg="1"] #p-3d>.gg-fenster:not(.gg-oben){background:var(--paper)}
 body[data-gg="1"] #p-3d#p-3d #gggaeste{top:var(--gg-ro,72px);max-height:calc(100% - var(--gg-ro,72px) - max(14px,env(safe-area-inset-bottom,0px)))}

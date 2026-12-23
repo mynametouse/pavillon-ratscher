@@ -1,5 +1,7 @@
 # Natürlich gestalten – Pflege (feat/natur-pflege, V25)
 
+> Seit V26 unter „Werkzeuge“: **Pflege und Technik: Pflege** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 23.12.2026: Der Garten soll möglichst „sich selbst pflegen“, „gegebenenfalls ist auch Technologie nötig dafür“, aber „versuche aber das Spiel nicht zu überladen“. Auftrag:
 `docs/plans/auftraege/v25-gemeinsam.md`, Abschnitt `pflege`. Vertrag mit `roboter`: `viz3/src/pflege/pf_geraete.js`.
 

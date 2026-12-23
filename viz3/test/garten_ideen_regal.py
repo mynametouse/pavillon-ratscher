@@ -141,6 +141,17 @@ with lib.browser() as b:
         ck('the curated garden: the app\'s advisers have nothing to warn about', not bad, ' | '.join(bad[:4]))
         lib.shot(pg, OUT, '3_kuratiert_bild', 0.9)
 
+        # ---- a garden in a style, then „Noch eine“: the next one in the same style (the gardens of the eight styles one by one: natur_ideen:stile) ----
+        warte("GGIDEEN.regal.stile >= 8", 300)
+        E("GGIDEEN.stilKarte(0)")
+        steps(8)
+        raf(3)
+        s0 = J("GGIDEEN.regal.letzte")
+        pg.click('#ggbib .gg-ideen-noch')
+        dt = warte("!GGIDEEN.laeuft && !!GGIDEEN.regal.letzte && GGIDEEN.regal.letzte.seed !== " + json.dumps((s0 or {}).get('seed')), 120)
+        s1 = J("GGIDEEN.regal.letzte")
+        ck('„Noch eine“ after a garden in a style draws the next one in the same style', dt is not None and s0 and s1 and s1['gestalt'] == s0['gestalt'], json.dumps([s0, s1]))
+
         # ---- the large house on the slab: an idea for inspiration, never a building of today (Falko, 23.12.2026) ----
         E("GG.bibliothek.zeige('bestand')")
         raf(3)

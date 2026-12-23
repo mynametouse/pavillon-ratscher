@@ -1,5 +1,7 @@
 # Garten gestalten – Projektliste, Jahres-Regler, Gartenplan zum Drucken (feat/garten-listen, Stufe E)
 
+> Die Projektliste steht seit V26 unter „Werkzeuge“: **Bauen: Projekte**, links im Bild ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 3.12.2026 („alle Vorschläge“): „**Projektliste** mit Jahr und Stand (Idee – geplant – gebaut) und ein **Jahres-Regler** 2026 →
 2040: Bauten erscheinen in ihrem Jahr, Bäume wachsen, Holz vergraut. Ein **Gartenplan als PDF** (Plan, Bilder, Listen, Kosten,
 Hinweise) und Bilder der Ansichten zum Zeigen.“ Der Garten entsteht über Jahre, mit eigenem Holz und eigenen Händen – die Liste sagt,

@@ -974,6 +974,7 @@ export const GGBEST = (() => {
           2200
         );
     else if (a === 'auf') abreissen(k, false);
+    else if (a === 'alle') wieHeute();
     else if (a === 'zur') zurueck(k);
     else if (a === 'ers') {
       S.ersetzen = S.ersetzen === k ? null : k;
@@ -1126,6 +1127,18 @@ export const GGBEST = (() => {
     ding: 'haus',
     maschine: 'werk', // v25-werkstatt
   };
+  // v26-stimmig: the small things of today this draft has cleared away (not the machines of the workshop)
+  const geraeumt = () =>
+    GBBEST.dinge()
+      .filter(d => d.weg && !d.fehlt)
+      .map(d => d.key);
+  function wieHeute() {
+    const L = geraeumt();
+    if (!L.length || !GBAU.bestand(Object.fromEntries(L.map(k => [k, null])))) return false;
+    toast(`Wieder da: ${L.map(k => GBBEST.name(k)).join(', ')}.`, 4200);
+    if (GGr) GGr.neu();
+    return true;
+  }
   function dingHtml(s) {
     const k = 'h:' + s.id,
       d = GBBEST.ding(k);
@@ -1145,9 +1158,13 @@ export const GGBEST = (() => {
     let h =
       `<header class="gg-eh"><div><b>${esc(d.name)}</b><small>${d.weg ? (d.werk ? 'im Entwurf weggestellt' : 'im Entwurf entfernt') : c ? 'im Entwurf verändert' : d.werk ? 'steht heute in der Werkstatt' : 'steht heute im Garten'}</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
       `<h4>${foto() ? 'Nach dem Luftbild richtigstellen' : 'Im Entwurf verändern'}</h4><p class="gg-note">${ic(DING_IC[d.art] || 'haus', 14)}<span>${foto() ? esc(gr + ' ' + FOTO_SATZ) : `${esc(gr)} ${esc(st)}${d.fest ? ' Lässt sich nur entfernen.' : ''} Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.`}</span></p><div class="gg-akt">`;
-    if (d.weg)
+    if (d.weg) {
       h += kn('data-gbest="auf"', 'haus', 'Wieder hinstellen', 'Steht wieder (an seinem Platz in diesem Entwurf)');
-    else {
+      // v26-stimmig: a finished garden clears away what lies about today – all of it back with one click
+      const n = d.werk ? 0 : geraeumt().length;
+      if (n > 1)
+        h += kn('data-gbest="alle"', 'undo', 'Alles wie heute', `Alle ${n} weggeräumten Dinge von heute stehen wieder`);
+    } else {
       if (!d.fest) {
         h += kn(
           'data-gbest="zieh"',
@@ -1489,6 +1506,7 @@ export const GGBEST = (() => {
     drehe,
     abreissen,
     zurueck,
+    wieHeute, // v26-stimmig
     ersetze,
     umriss,
     ERSATZ,

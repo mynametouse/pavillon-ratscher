@@ -1,5 +1,7 @@
 # Verweilen: Zeit im Garten verbringen (natur-verweilen)
 
+> Seit V26 unter „Werkzeuge“: **Genießen: Hinsetzen** und **Musik** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 23.12.2026: „… auch tagsüber in der Hängematte liegen, die Seele baumeln lassen, vielleicht im Buch blättern, um einfach mal ein Gefühl dafür
 zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei Tag oder Nacht“, „vielleicht sogar Musik, die man ein- und ausschalten kann“.
 

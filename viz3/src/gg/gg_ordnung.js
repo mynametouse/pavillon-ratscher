@@ -743,7 +743,8 @@ export const GGORD = (() => {
         t
       );
     }
-    return { id, s: 'machen', r: 90, name: name || id, satz: '', such: '', bild: '' };
+    // (a tool nobody has given a place: nothing is known of a window of its own, so while it is on it stands under the picture)
+    return { id, s: 'machen', r: 90, name: name || id, satz: '', such: '', bild: '', zeig: true };
   }
   // the tabs of a window: the parts of its tool that have a window
   const fenster = id => {

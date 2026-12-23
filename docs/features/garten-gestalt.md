@@ -71,5 +71,5 @@ Bungalow und Carport anbauen, die Häuser streichen und neu decken. Holzhaus, Bu
 - (20.12., garten-gestalt3, Falko: „wirklich tolle Beispiele … vorgefertigte Gartenideen“; Holzhaus, Bungalow und Carport bleiben, die Garage darf weg, ihr Fundament bleibt) Jeder Stil hat drei ausgesuchte Gärten (`beste` in `D.GESTALT`, die besten der Seeds 1–12, angesehen): die Karte zeigt den ersten, „Noch eine“ erst die anderen beiden, dann die übrigen. „Bestand darf weichen“ nimmt nur noch Garage, Waschhaus oder Gewächshaus weg.
 - `node --test viz3/test/unit/garten_gestalt.test.mjs` (in `tools/check.sh`): acht Stile × 4 Seeds – das Hauptstück steht (3 von 4),
   keine Warnung der Berater, Bauten in den Farben des Stils; gleicher Seed gleicher Garten. `GESTALT_ZEIG=1` druckt je Garten eine Zeile.
-- `garten_gestalt` (Browser, `?modus=garten&gg=1`): acht Karten, jeder Klick ein ganzer Garten im Entwurf, Vogelblick, Berater ruhig,
-  „Noch eine“ im selben Stil; Bilder je Stil in `out/garten_gestalt/`.
+- `natur_ideen:stile` (Browser): eine Karte je Stil, jeder Klick ein ganzer Garten im Entwurf, Berater ruhig, Bilder je Stil; „Noch eine“ im selben Stil prüft
+  `garten_ideen_regal`. (Der frühere Test `garten_gestalt` sah dasselbe an und ist seit V26 weg.)

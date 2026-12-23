@@ -150,7 +150,7 @@ export const GBPROJ = (() => {
     if (EXT.std && !f.linie && !(B.extra && B.extra.std)) {
       const k = typ + JSON.stringify(o);
       if (!PLANSTD.has(k)) {
-        if (PLANSTD.size > 200) PLANSTD.clear();
+        if (PLANSTD.size > 2000) PLANSTD.clear(); // (v26-haerte: more than a plan holds)
         PLANSTD.set(k, EXT.std(B) || 0);
       }
       if (PLANSTD.get(k) > 0) return Math.max(1, Math.round(PLANSTD.get(k)));
@@ -159,7 +159,7 @@ export const GBPROJ = (() => {
     if ((f.gel || f.spass) && B.werk) {
       const k = typ + JSON.stringify(o);
       if (!PLANSTD.has(k)) {
-        if (PLANSTD.size > 60) PLANSTD.clear();
+        if (PLANSTD.size > 2000) PLANSTD.clear();
         const W = B.werk(); // (natur-spass: null where the kit's crew module is not loaded)
         PLANSTD.set(k, W ? W.schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0) : STD[typ] || 12);
       }
@@ -179,6 +179,7 @@ export const GBPROJ = (() => {
   // v25-stimmig: small things of today that give way in the draft leave a little work before anything else (guide values in minutes): one sentence, or null
   const RAEUM = {
     'h:pflanzloecher': ['die zwei Pflanzlöcher verfüllen', 20],
+    'h:kram': ['Planen, Säcke und Baureste wegräumen', 150], // (v26-stimmig: werk/platz_kram.js)
     'h:feuerstelle': ['die alte Feuerstelle einebnen und einsäen', 60],
     'h:waesche': ['die Wäschestange herausnehmen', 30],
     'h:tank': ['den Wassertank umsetzen', 30],

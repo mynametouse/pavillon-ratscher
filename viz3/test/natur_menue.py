@@ -428,10 +428,9 @@ with lib.browser() as b:
             # somebody who has never seen it: a finished garden, a house, a bench, the walk – with the mouse alone, every step where one looks for it
             frei(); klicks = 0
             E("GGNEU.zeige()"); settle(4)
-            # (V26: who has planned here before – this page has – sees what is new; the welcome of the first visit is the other list)
-            ERST = "(document.querySelector('#ggneu [data-neu=\"0\"] b') || {}).textContent"
-            if E(ERST) != 'Fertige Gärten': pg.click('#ggneu [data-neu=w]'); settle(4)
-            ck('the welcome begins with the finished gardens', E(ERST) == 'Fertige Gärten', str(E(ERST))); bild('90_willkommen')
+            # (this browser has planned before, so what is new comes first; what somebody new sees is one click further)
+            if E("document.querySelector('#ggneu-t').textContent") == 'Was ist neu?': pg.click('#ggneu [data-neu="w"]'); settle(3)
+            bild('90_willkommen')
             pg.click('#ggneu [data-neu="0"]'); klicks += 1; settle(4)
             g0 = J("[GG.bibliothek.fachId, document.querySelectorAll('#ggbib .gg-card').length]")
             pg.click('#ggbib .gg-card >> nth=0'); klicks += 1

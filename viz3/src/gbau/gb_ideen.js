@@ -4475,7 +4475,18 @@ export const GBIDEEN = (() => {
       baum: id => !!(db && db.byId.get(id) && GPMODEL.isTree(db.byId.get(id))),
       grenze: site.boundary,
       gut: () => !pruefe({ items: [], pflanzen: W.pflanzen }, site, db, {}).some(e => !e.ok),
+      alles: () => pruefe({ items: W.items, pflanzen: W.pflanzen }, site, db, {}).filter(e => !e.ok).length,
+      // (v26-stimmig: what stands in soft forms; the old gardens in straight pieces stay as they are)
+      krone: W.organ
+        ? id => {
+            const p = db && db.byId.get(id),
+              S = p && GPMODEL.sizeAt(p, 10);
+            return S && S.h > 1.3 && p.schicht !== 'kletter' ? S.w / 2 : 0;
+          }
+        : null,
     });
+    // v26-stimmig: a style's few lights for the evening come last of all, when everything stands: nothing gives way to them
+    if (W.organ && NAT.STUECK.abendlicht(W)) raus += bereinige(W, null);
     // natur-budget: the garden's buildings stand in the level „Solide“ – same place, same look, but they bear the snow and the storm
     for (const it of W.items)
       if (GBBUDGET.geht(it.typ)) {
@@ -4550,9 +4561,15 @@ export const GBIDEEN = (() => {
     return r.value;
   }
   // the same garden in slices: pause() is awaited between the steps (the page stays alive)
+  // v26-fluss: … and beside the page where there is a worker (gbau/gb_entwurf.js): the picture goes on (undefined: not there, not this one)
+  let neben = null;
   async function erzeugeLangsam(opt, pause) {
-    const o = mitQuelle(opt),
-      g = lauf(o);
+    const o = mitQuelle(opt);
+    if (neben) {
+      const da = await neben(o);
+      if (da !== undefined) return da;
+    }
+    const g = lauf(o);
     let r = schritt(g, o);
     while (!r.done) {
       if (pause) await pause(r.value);
@@ -5048,6 +5065,9 @@ export const GBIDEEN = (() => {
     },
     get dinge() {
       return dinge;
+    },
+    set neben(f) {
+      neben = typeof f === 'function' ? f : null;
     },
     set quelle(f) {
       quelle = typeof f === 'function' ? f : null;
