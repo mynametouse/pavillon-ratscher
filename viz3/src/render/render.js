@@ -20,6 +20,7 @@ import { pmrem, sun, sunDir } from '../garden/env.js';
 import { LADEBILDER } from '../boot/laden_bilder.js'; // laden
 import { LADESHADER } from '../boot/laden_shader.js'; // laden
 import { LADESTUFE } from '../boot/laden_stufe.js'; // laden
+import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
 import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss
 import { PROGRAMME } from './programme.js'; // v25-fluss
 // v25-fluss: three says „level zero“ in the smoothing of the edges with a bias, for Direct3D a lookup with screen derivatives: it unrolled the four searches
@@ -265,11 +266,13 @@ export function renderFrame(kind) {
   if (window.FIGSHADOW) window.FIGSHADOW();
   if (RENDER.draw && RENDER.draw(kind)) return; // feat/zeitreise-regie: the time journey draws its frame (one world or the split)
   MATRIZEN.S.bewegt = kind === 'motion'; // v25-fluss: a moving picture does not ask after what is hidden and still
-  PROGRAMME.S.prueft = PROGRAMME.S.an && kind !== undefined && LOAD.ready; // … and none of the loop's pictures waits for a shader program
+  // (a picture of the loop may leave something for the next one, a complete one may not)
+  MATRIZEN.S.schleife = kind !== undefined && LOAD.ready;
+  PROGRAMME.S.prueft = PROGRAMME.S.an && kind !== undefined && (LOAD.ready || PROGRAMME.S.offen0); // … and none of the loop's pictures waits for a shader program
   if (kind === 'motion' && MOTION.level > 0 && MOTION.comp) MOTION.comp.render();
   else if (RENDER.composer) RENDER.composer.render();
   else R.render(scene, cam);
-  MATRIZEN.S.bewegt = PROGRAMME.S.prueft = false;
+  MATRIZEN.S.bewegt = MATRIZEN.S.schleife = PROGRAMME.S.prueft = false;
 }
 MATRIZEN.szene(scene); // v25-fluss
 {
@@ -290,7 +293,7 @@ MATRIZEN.szene(scene); // v25-fluss
   C.textureTypeReadable(THREE.FloatType);
 }
 // ---- GPU preparation while the loading screen is visible: compile every shader in parallel, upload every texture, then time a few frames ----
-const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+const nextFrame = () => LADETAKT.bild(); // v25-fluss: also while nobody looks
 // V16b2: what draws the pictures. A software renderer (no graphics card: SwiftShader, Windows' "Microsoft Basic Render Driver", llvmpipe)
 // draws every frame on the processor – seconds per frame at full size. There the lightest tier is set at once and nothing is timed:
 // timing six frames per tier took minutes and looked like a hang at "100 %" (Falko, 22.10.2026).
@@ -313,23 +316,27 @@ if (GLINFO.soft && !OFFLINE) {
   R.shadowMap.type = THREE.PCFShadowMap;
   if (sun.shadow.mapSize.x > 1024) sun.shadow.mapSize.set(1024, 1024);
 }
+// v25-fluss: before the page opens the pictures go without what has no shader program yet, too (render/programme.js)
+const vorab = () => (PROGRAMME.S.offen0 ? 'still' : undefined);
 function timeOne() {
   const gl = R.getContext(),
     px = new Uint8Array(4),
     a = performance.now();
-  renderFrame();
+  renderFrame(vorab());
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   return performance.now() - a;
 }
 function timeFrames(n) {
   const gl = R.getContext(),
     px = new Uint8Array(4),
-    ts = [];
+    ts = [],
+    t0 = performance.now();
   for (let i = 0; i < n + 2; i++) {
     const a = performance.now();
-    renderFrame();
+    renderFrame(vorab());
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     if (i >= 2) ts.push(performance.now() - a);
+    if (ts.length && performance.now() - t0 > 600) break; // v25-fluss: a slow card has shown it by now
   }
   ts.sort((a, b) => a - b);
   return ts[Math.floor(ts.length / 2)];
@@ -340,7 +347,7 @@ function timeFrames(n) {
 // loading screen (KHR_parallel_shader_compile: readiness is asked without waiting), textures go up one by one between short pauses, and a
 // software renderer uploads only what the first picture shows (the rest when it comes into view). LOAD.alive marks progress: the boot
 // fallback opens the page only when nothing has moved for a while, never in the middle of a running step.
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sleep = ms => LADETAKT.warte(ms); // v25-fluss
 // V16b4: compile() of the whole scene handed every program to the driver in one go and the page waited until the GPU process had taken
 // them all – half a minute frozen on the test PC, minutes on Falko's laptop, and the screen still said „Modell wird aufgebaut …“ (the new text
 // is only painted after the task). Now object by object: a few new programs, then wait (without blocking) until the driver has them, paint
@@ -363,20 +370,19 @@ async function compileShown(say, vorBild) {
       renderFrame('motion');
     },
     sicht = PROGRAMME.S.an ? LADESHADER.sicht(bilder) : null,
-    sichtM = sicht && sicht.size > 20 ? new Set([...sicht.values()].map(x => x[1])) : null;
+    hell = sicht && sicht.size > 20 ? [...sicht.values()].sort((a, b) => b[3] - a[3]) : null, // the largest things first
+    gross = hell && hell.filter(x => x[3] > PROGRAMME.GROSS);
   const objs = [],
     seen = new Set(),
     mats = o => (Array.isArray(o.material) ? o.material : [o.material]);
-  scene.traverse(o => {
-    if (
-      (o.isMesh || o.isPoints || o.isLine || o.isSprite) &&
-      o.material &&
-      mats(o).some(m => m && !seen.has(m) && (!sichtM || sichtM.has(m)))
-    ) {
-      mats(o).forEach(m => seen.add(m));
-      objs.push(o);
-    }
-  });
+  if (gross) objs.push(...gross);
+  else
+    scene.traverse(o => {
+      if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && mats(o).some(m => m && !seen.has(m))) {
+        mats(o).forEach(m => seen.add(m));
+        objs.push(o);
+      }
+    });
   const has = o =>
     mats(o).every(m => {
       const mp = m && R.properties.get(m);
@@ -457,7 +463,8 @@ async function compileShown(say, vorBild) {
     try {
       R.setRenderTarget(rt);
       while (i < objs.length && progs().length - n0 < frei && performance.now() - t0 < 30) {
-        if (!has(objs[i])) R.compile(objs[i], cam, buehne);
+        if (gross) LADESHADER.uebersetze(objs[i][0], objs[i][1], objs[i][2], buehne);
+        else if (!has(objs[i])) R.compile(objs[i], cam, buehne);
         i++;
       }
     } catch (e) {
@@ -474,22 +481,13 @@ async function compileShown(say, vorBild) {
     await sleep(0);
   }
   if (ext) await settle(unterwegs, objs.length);
-  if (sichtM) {
-    // v25-fluss: the ways the visible things are drawn (instanced, skinned …), the shadow's programs and the passes', then the rest is written down
-    const n0 = progs().length,
-      hell = [...sicht.values()];
-    try {
-      R.setRenderTarget(rt);
-      for (const [o, m, g] of hell) LADESHADER.uebersetze(o, m, g, buehne);
-    } catch (e) {
-      console.warn('compile', e);
-    } finally {
-      R.setRenderTarget(null);
-    }
+  if (gross) {
+    // v25-fluss: the shadow's programs and the passes' are waited for too; then what is small in the first view, and all the rest, is written down
+    const n0 = progs().length;
     LADESHADER.schatten(rt);
     LADESHADER.bild(bilder);
     const noetig = new Set(progs().slice(n0));
-    for (const [, m] of hell) {
+    for (const [, m] of gross) {
       const mp = R.properties.get(m);
       if (mp.programs) for (const p of mp.programs.values()) noetig.add(p);
     }
@@ -497,7 +495,7 @@ async function compileShown(say, vorBild) {
       [...noetig].filter(p => !p._pavReady),
       objs.length
     );
-    const L = [],
+    const L = hell.slice(gross.length),
       da = new Set(sicht.keys());
     scene.traverse(o => {
       if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !o.geometry) return;
@@ -510,7 +508,19 @@ async function compileShown(say, vorBild) {
       }
     });
     PROGRAMME.rest(L, () => performance.now() - MOTION.lastMove > 400);
-    LOADLOG.note('Shader: ' + noetig.size + ' für das erste Bild, ' + L.length + ' Materialien danach', true);
+    PROGRAMME.S.offen0 = true; // (the first pictures go without what is not there yet)
+    LOADLOG.note(
+      'Shader: ' +
+        noetig.size +
+        ' für das erste Bild (' +
+        gross.length +
+        ' von ' +
+        hell.length +
+        ' Materialien), ' +
+        L.length +
+        ' danach',
+      true
+    );
   } else {
     // (laden: one thing for every way a material is drawn – plain, instanced, skinned … – not all ten thousand)
     const da = new Set(),
@@ -688,7 +698,7 @@ export async function prepareGPU(say, vorBild) {
     });
     R.shadowMap.needsUpdate = true;
     LATE.applyCam();
-    renderFrame();
+    renderFrame(vorab());
     for (const o of off) o.frustumCulled = true;
     for (const o of shown) o.visible = false;
     R.shadowMap.needsUpdate = true;
@@ -702,7 +712,7 @@ export async function prepareGPU(say, vorBild) {
   }
   LOAD.alive = performance.now();
   await nextFrame();
-  renderFrame();
+  renderFrame(vorab());
   await nextFrame();
   renderFrame('motion');
   await nextFrame();
@@ -721,7 +731,7 @@ export async function prepareGPU(say, vorBild) {
       name = 'schnell';
       applyTier(name, false);
       LATE.resize();
-      renderFrame();
+      renderFrame(vorab());
       await nextFrame();
       ms = timeOne();
       RENDER.bench[name] = Math.round(ms);
@@ -732,7 +742,7 @@ export async function prepareGPU(say, vorBild) {
         name = ms > 150 ? 'schnell' : TIER_ORDER[TIER_ORDER.indexOf(name) + 1];
         applyTier(name, false);
         LATE.resize();
-        renderFrame();
+        renderFrame(vorab());
         await nextFrame();
         ms = timeFrames(name === 'schnell' ? 1 : 4);
         RENDER.bench[name] = Math.round(ms);

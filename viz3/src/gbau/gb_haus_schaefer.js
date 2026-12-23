@@ -1720,7 +1720,7 @@ export const HSCHAEFER = (() => {
             'Das Blech bündig mit der Schalung schneiden. Es muss vorn 3 cm überstehen, damit das Wasser abtropft.',
           sicher: 'Blechkanten schneiden wie Messer: Handschuhe tragen, bei Wind nicht arbeiten.',
           werkzeug: ['Blechschere', 'Falzzange', 'Handschuhe', 'Leiter'],
-          material: [`${nB} Bahnen`, 'Trennvlies', 'Haften und Schrauben'],
+          material: [`${nB} Bahnen`, 'Trennvlies', `rund ${nB * 12} Haften mit Schrauben`],
           min: 360,
           art: 'legen',
           fest: 'klopfen',
@@ -1756,7 +1756,7 @@ export const HSCHAEFER = (() => {
           achten: 'Unten steht die Schalung über die Querbalken hinaus: das Wasser tropft frei ab.',
           fehler: 'Die Deckleisten durch beide Bretter schrauben. Dann reißt das Holz, wenn es im Sommer schwindet.',
           werkzeug: [SAEGE, 'Stichsäge', AS, WW],
-          material: ['Lärchen- oder Fichtenbretter 22 mm', 'Edelstahlschrauben'],
+          material: ['Lärchen- oder Fichtenbretter 22 mm', 'rund 400 Edelstahlschrauben 4 × 45'],
           min: 480,
           aus: [
             ['Schalung', 'Schalbretter', { je: 6 }],

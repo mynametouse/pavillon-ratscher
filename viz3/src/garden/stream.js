@@ -7,7 +7,7 @@ import { B, beam, COL, cyl, PH, PH_END, phase, tagPh, WALK } from '../core/geo.j
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { GSZ, mkGroundMat } from './env.js';
-import { betonplatte } from './boden_alt.js'; // natur-aussen
+import { betonplatte, trittplatten } from './boden_alt.js'; // natur-aussen
 {
   const ST = STREAM,
     { wpt, cOff, zAtTA } = ST;
@@ -376,18 +376,28 @@ import { betonplatte } from './boden_alt.js'; // natur-aussen
         y = a => -a; // local y = −(distance towards the garden)
       if (s.kind === 'slab') {
         const hw = 0.33;
-        B(-hw - 0.08, hw + 0.08, y(ST.YL1), y(ST.YL0), ST.ZL - 0.14, ST.ZL, MAT.stone, { parent: g, col: false });
+        // (v25-blick: worn slabs on a little earth instead of boxes in the air, garden/boden_alt.js; one walks on them as before)
+        const L = [
+          { x: 0, a: (ST.YL0 + ST.YL1) / 2, w: hw + 0.08, t: (ST.YL1 - ST.YL0) / 2, z: ST.ZL, dick: 0.14, stein: true },
+        ];
         WALK.push([-hw - 0.08, hw + 0.08, y(ST.YL1), y(ST.YL0), ST.ZL, 'stone', null, null, null, rot]);
         for (let i = 1; i < ST.SR; i++) {
           const a0 = ST.YL1 + (i - 1) * ST.TG,
             a1 = a0 + ST.TG,
             zt = ST.ZL + i * ST.RH,
             dx = Math.sin(i * 7.1) * 0.03; // not rnd(): one sequence for the whole scene
-          B(-hw + dx, hw + dx, y(a1 + 0.02), y(a0 + 0.02), zt - 0.07, zt, MAT.conc, { parent: g, col: false });
+          L.push({ x: dx, a: (a0 + a1) / 2 + 0.02, w: hw, t: (a1 - a0) / 2, z: zt, dick: 0.07 });
           WALK.push([-hw + dx, hw + dx, y(a1 + 0.02), y(a0 + 0.02), zt, 'stone', null, null, null, rot]);
         }
-        const z6 = ST.ZL + (ST.SR - 1) * ST.RH; // the top step: a block up to the lawn
-        B(-hw, hw, y(ST.YT + 0.22), y(ST.YT - 0.04), z6 - 0.06, 0.015, MAT.conc, { parent: g, col: false });
+        // the top step: up to the lawn
+        L.push({ x: 0, a: ST.YT + 0.09, w: hw, t: 0.13, z: 0.015, dick: 0.07 });
+        // the bank under them (garden/stream_geo.js stairCut), rising to the lawn beside the top step
+        const ramp = a => {
+          const r = a <= ST.YL1 ? ST.ZL - 0.03 : ST.ZL + ((Math.min(a, ST.YT) - ST.YL1) / ST.TG) * ST.RH - 0.012,
+            k = Math.max(0, Math.min(1, (a - ST.YT + 0.06) / 0.24));
+          return r * (1 - k * k * (3 - 2 * k));
+        };
+        for (const m of Object.values(trittplatten(L, ramp))) g.add(tagPh(m));
         WALK.push([-hw, hw, y(ST.YT + 0.22), y(ST.YT - 0.04), 0.015, 'stone', null, null, null, rot]);
         continue;
       }

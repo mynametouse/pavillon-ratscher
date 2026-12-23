@@ -1,7 +1,6 @@
-# natur-menue / v25: windows that keep out of the way, „Nur der Garten“, the small bar at the thing, narrow windows, the first two minutes; the place finder,
-# which is quiet now
-natur_menue:nur,weg,fuss
+# menus that are not in the way (natur-menue): the fourth state, on feat/natur-v25 – windows, dragging, narrow windows, what opens from the properties
 natur_menue:fenster
-natur_menue:einstieg,schau,schmal
+natur_menue:nur,weg,ding
+natur_menue:einstieg,schmal,eig
 garten_zonen_gg
-garten_zonen
+garten_ansicht_gg

@@ -26,6 +26,7 @@ export const GGFENSTER = (() => {
     seite: 'rechts',
     sel: '',
     frag: false,
+    neu: false, // another thing was chosen: its properties begin at the right again, whatever the last one needed
     l: -1,
     r: -1,
     eng: false,
@@ -89,7 +90,8 @@ export const GGFENSTER = (() => {
   function schliesse(w, e) {
     if (w.pop) return GG.zuFenster(w.pop);
     if (GG.escVon(w.id, e)) return true;
-    if (w.zu) return safe(() => w.zu() !== false, false);
+    // (what zu() gives back is not the point – „Pflege“ hands back whether it is open now –, but whether the window is gone)
+    if (w.zu) return safe(() => w.zu() !== false || !(w.offen ? w.offen() : sichtbar(elVon(w))), false);
     if (w.werk && GG.werkzeugAn(w.werk)) {
       GG.tue(w.werk, 'w');
       return true;
@@ -243,7 +245,7 @@ export const GGFENSTER = (() => {
     const s = GG.sel ? GG.sel.art + ':' + GG.sel.id : '';
     if (s !== S.sel) {
       S.sel = s;
-      S.frag = !!s;
+      S.frag = S.neu = !!s;
       if (!s) stelle('rechts');
     }
   }
@@ -325,7 +327,9 @@ export const GGFENSTER = (() => {
       t = zu ? 120 : 72,
       frei = [...S.da.values()].every(q => q.platz !== 'rechts' && q.platz !== 'links'),
       d = frei ? dingKasten(GG.sel, H) : null;
-    stelle(F.seite(S.seite, d, [H.width - 12 - w, 72, H.width - 12, 72 + h], [l, t, l + w, t + h]));
+    const von = S.neu ? 'rechts' : S.seite;
+    S.neu = false;
+    stelle(F.seite(von, d, [H.width - 12 - w, 72, H.width - 12, 72 + h], [l, t, l + w, t + h]));
   }
   let acc = 0;
   KERN.tick(dt => {

@@ -540,8 +540,8 @@ window.HAERTE = (() => {
           await ruhe(1);
           pruefe(wo + ' ' + name(e) + ' = ' + w);
           // (what was not a number is written over two pictures later: gg/gg_rahmen.js)
-          for (let i = 0; i < 12 && !(parseFloat((finde(q('#ggeig'), k) || {}).value) >= lo - 1e-6); i++)
-            await bildDa();
+          const gilt = v => v >= lo - 1e-6 && v <= hi + 1e-6;
+          for (let i = 0; i < 12 && !gilt(parseFloat((finde(q('#ggeig'), k) || {}).value)); i++) await bildDa();
           const g = finde(q('#ggeig'), k);
           // (the field shows a number inside its limits again; one with a word in it, „eigene Summe“, may be empty)
           if (g && Number.isFinite(lo) && Number.isFinite(hi) && !(g.value === '' && g.placeholder)) {

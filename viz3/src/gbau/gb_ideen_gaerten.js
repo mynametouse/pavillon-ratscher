@@ -568,7 +568,7 @@ export const GBGAERTEN = [
     beste: [2, 6, 11],
     zeig: ['tafelrund', 'feuerrund'],
     bild: true,
-    etwa: [8600, 12],
+    etwa: [8700, 12],
     name: 'Garten für lange Tafeln',
     idee: 'Alles führt zu einem langen Tisch: das Licht darüber, der Ofen daneben, die Blumen für die Vase am Rand.',
     kurz: 'Lange Tafel, Lichterketten, Lehmofen',

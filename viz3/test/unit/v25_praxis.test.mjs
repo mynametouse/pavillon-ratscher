@@ -135,3 +135,19 @@ test('a drip line on a rain butt with no pump: said before it is bought', () => 
   M.push({ id: 3, ...VSKERN.leitung(VSKERN.netz(M, ort), 'kalt', ['h:pumpe', 'ab'], [2, 'zu']) });
   assert.ok(!VSKERN.pruefe(VSKERN.netz(M, ort)).some(w => /hängt nur am Regenspeicher/.test(w.text)));
 });
+
+test('paths and places: stone takes longer than bark, and gravel for a garden path is tons', () => {
+  const h = (typ, belag) => {
+    const B = GBBAU.build(typ, { belag });
+    return GBPROJ.arbeit(B) / B.facts.grund;
+  };
+  assert.ok(h('weg-frei', 'gras') < h('weg-frei', 'mulch') && h('weg-frei', 'mulch') < h('weg-frei', 'splitt') && h('weg-frei', 'splitt') < h('weg-frei', 'platten'));
+  assert.ok(h('platz-frei', 'platten') > 2 * h('platz-frei', 'kies') - 0.2);
+  const f = { p: Array.from({ length: 11 }, (_, i) => [i * 4 - 20, Math.sin(i) * 1.5]), b: 1.3 },
+    B = GBBAU.build('weg-frei', { belag: 'splitt', f }),
+    kg = GBLISTE.rows(B).fl.reduce((s, r) => s + GBKAUF.gewicht({ was: r.bez, menge: r.m2, einheit: r.einheit }), 0);
+  assert.ok(kg > 12000 && kg < 18000, Math.round(kg) + ' kg');
+  assert.ok(GBPROJ.arbeit(B) > 30 && GBPROJ.arbeit(B) < 50, GBPROJ.arbeit(B) + ' h for forty metres');
+  // sandstone is no sand
+  assert.ok(GBKAUF.gewicht({ was: 'Decksteine Naturstein (Sandstein), 7 cm stark', menge: 6, einheit: 'm' }) > 200);
+});

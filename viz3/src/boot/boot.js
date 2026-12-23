@@ -23,6 +23,7 @@ import { PHASES } from '../pavilion/phases.js';
 import { setVariant } from '../pavilion/variant.js';
 import { perfTest } from '../render/perf.js';
 import { FARBBUENDEL } from '../render/farb_buendel.js';
+import { LADETAKT } from './laden_takt.js'; // v25-fluss
 import { PLAY } from '../game/play.js';
 import { VEH } from '../vehicles/vehicle.js';
 import { frame, physics } from '../game/game.js';
@@ -68,7 +69,7 @@ bootStep('Luken', () => {
 }); // the trapdoor and the roof hatch usually stand open
 requestAnimationFrame(frame);
 // laden: the graphics driver begins with the programs while the files are still on their way
-setTimeout(() => LADESHADER.frueh(() => !LOAD.allIn), 0);
+setTimeout(() => LADESHADER.frueh(() => !LOAD.allIn, startNr()), 0); // (v25-fluss: for the phase it will open with)
 // phase 2: ?szenario=name starts in a situation a feature registered (KERN.scenario, core/kern.js) – once the model is up
 {
   const sz = QS.get('szenario');
@@ -101,14 +102,17 @@ setTimeout(() => LADESHADER.frueh(() => !LOAD.allIn), 0);
 // The model is built and the GPU prepared with the whole pavilion (bootStep 'Bauphase'), so later phases need no new shaders.
 // ?bauphase=N or ?bauphase=fertig starts elsewhere. On the test server (localhost) the default is 'fertig', so every older test keeps its
 // built pavilion; test/kern2.py checks the real start with ?bauphase=0.
+function startNr() {
+  const q = QS.get('bauphase') ?? (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'fertig' : '0'),
+    n = q === 'fertig' ? PHASES.length - 1 : parseInt(q, 10);
+  return Number.isFinite(n) ? n : 0;
+}
 let phase0Done = false;
 function startPhase() {
   if (phase0Done) return;
   phase0Done = true;
-  const q = QS.get('bauphase') ?? (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'fertig' : '0'),
-    n = q === 'fertig' ? PHASES.length - 1 : parseInt(q, 10);
   try {
-    setPhase(Number.isFinite(n) ? n : 0);
+    setPhase(startNr());
   } catch (e) {
     LOADLOG.err('Bauphase: ' + ((e && e.message) || e));
   }
@@ -121,6 +125,7 @@ const hideLoading = () => {
   if (li) li.remove();
   LOAD.ready = true;
   window.PAV_LOADED = true;
+  LADETAKT.ende(); // v25-fluss
   LOADLOG.end();
   markDirty(true);
   qualLabel();
@@ -281,7 +286,7 @@ async function vorlauf() {
     ruhig = d < 7 && !offen() ? ruhig + 1 : 0;
     if (performance.now() - luft > 60) {
       LOAD.alive = performance.now();
-      await new Promise(r => setTimeout(r, 0));
+      await LADETAKT.warte(0); // v25-fluss
       luft = performance.now();
     }
   }

@@ -29,6 +29,7 @@
   {"teil": "gaerten", "g": "abendgarten", "n": "g04_abendgarten_vogel", "p": "orbit:203,40,40"},
   {"teil": "gaerten", "g": "abendgarten", "n": "g05_abendgarten_abend", "p": "platz:0", "t": "abend"},
   {"teil": "gaerten", "g": "abendgarten", "n": "g06_abendgarten_lampen", "p": "platz:0", "t": "lampen"},
+  {"teil": "gaerten", "g": "abendgarten", "n": "g07_abendgarten_winter", "p": "orbit:203,17,20,-3,-6", "t": "schnee"},
   {"teil": "gaerten", "g": "bienenwiese", "n": "g11_bienenwiese_platz", "p": "platz:0"},
   {"teil": "gaerten", "g": "bienenwiese", "n": "g12_bienenwiese_weg", "p": "weg:0.6", "neig": -10},
   {"teil": "gaerten", "g": "waldrandgarten", "n": "g13_waldrand_weg", "p": "weg:0.4", "neig": -18},

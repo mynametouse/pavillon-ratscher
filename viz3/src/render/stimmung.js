@@ -70,9 +70,9 @@ export const STIMMUNG = (() => {
 	uniform vec4 stimM;
 	uniform vec4 stimN;
 	uniform vec4 stimR[ ${1 + 2 * NR} ];
-	float stDach( vec4 a, vec4 b, vec3 p ) {
+	float stDach( vec4 a, vec4 b, vec3 p, float k ) {
 		vec2 d = p.xz - a.xy;
-		return smoothstep( -0.15, 1.1, min( a.z - abs( dot( d, b.xy ) ), a.w - abs( d.x * b.y - d.y * b.x ) ) + 0.12 * sin( p.x * 5.3 ) * sin( p.z * 4.7 ) ) * step( p.y, b.z );
+		return smoothstep( -0.15, 1.1, min( a.z - abs( dot( d, b.xy ) ), a.w - abs( d.x * b.y - d.y * b.x ) ) + k ) * step( p.y, b.z );
 	}`
     );
     C.fog_fragment = C.fog_fragment.replace(
@@ -104,17 +104,21 @@ export const STIMMUNG = (() => {
 			// nothing under a roof, the ground under a carport neither. A little uneven, a dusting on leaves; water and glass let it slide
 			vec3 stQ = cameraPosition + vLuft;
 			vec2 stB = step( stimR[ 0 ].xy, stQ.xz ) * step( stQ.xz, stimR[ 0 ].zw );
-			float stD = max( max( max( stDach( stimR[ 1 ], stimR[ 2 ], stQ ), stDach( stimR[ 3 ], stimR[ 4 ], stQ ) ), max( stDach( stimR[ 5 ], stimR[ 6 ], stQ ), stDach( stimR[ 7 ], stimR[ 8 ], stQ ) ) ),
-				max( stDach( stimR[ 9 ], stimR[ 10 ], stQ ), stDach( stimR[ 11 ], stimR[ 12 ], stQ ) ) );
+			float stK = 0.12 * sin( stQ.x * 5.3 ) * sin( stQ.z * 4.7 ); // (the edge a little uneven)
+			float stD = max( max( max( stDach( stimR[ 1 ], stimR[ 2 ], stQ, stK ), stDach( stimR[ 3 ], stimR[ 4 ], stQ, stK ) ), max( stDach( stimR[ 5 ], stimR[ 6 ], stQ, stK ), stDach( stimR[ 7 ], stimR[ 8 ], stQ, stK ) ) ),
+				max( stDach( stimR[ 9 ], stimR[ 10 ], stQ, stK ), stDach( stimR[ 11 ], stimR[ 12 ], stQ, stK ) ) );
 			// (what a roof keeps bare keeps its own colour: wetter/wx_boden.js damped it for the glow of the snow, it lay there like asphalt. The wind blows a
 			// little in from the sides)
 			diffuseColor.rgb *= 1.0 + stE * stD * ( 1.0 / ( 1.0 - 0.72 * stimN.y ) - 1.0 );
 			stD *= 0.93;
-			float stL = stB.x * stB.y * smoothstep( 0.55, 0.85, stO ) * smoothstep( 0.12, 0.3, roughnessFactor ) * step( emissive.r, 0.15 );
+			float stL = stB.x * stB.y * smoothstep( 0.12, 0.3, roughnessFactor ) * step( emissive.r, 0.15 );
 			stL *= 0.9 + 0.2 * sin( stQ.x * 7.3 + 1.7 * sin( stQ.z * 5.1 ) ) * sin( stQ.z * 6.7 + 1.3 * sin( stQ.x * 4.3 ) );
 			#ifdef USE_ALPHATEST
-				// (a dusting on leaves; what lies flat – the sward of a planned meadow – is gone under it: it lay there as grey plates)
-				stL *= mix( 0.62, 1.0, smoothstep( 0.93, 0.99, stO ) );
+				// (a dusting on leaves, in small clumps on steep ones too – a tuft of sedge stood in fresh green in the snow; what lies flat, like the sward of
+				// a planned meadow, is gone under it: it lay there as grey plates)
+				stL *= mix( 0.62 * smoothstep( 0.3, 0.8, stO + 0.3 * sin( stQ.x * 29.0 + stQ.y * 17.0 ) * sin( stQ.z * 31.0 - stQ.y * 13.0 ) ), 1.0, smoothstep( 0.93, 0.99, stO ) );
+			#else
+				stL *= smoothstep( 0.55, 0.85, stO );
 			#endif
 			stO = smoothstep( 0.35, 0.7, stO );
 			float stS = stimN.y * min( 1.0, max( max( stE * ( 0.35 + 0.65 * stO ), stL ) * ( 1.0 - stD ), stO * step( stimN.z, stQ.y ) ) );

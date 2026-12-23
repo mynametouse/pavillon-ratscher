@@ -127,6 +127,12 @@ export const GBPROJ = (() => {
     baumhaus: [261, 0],
     'fass-sauna': [83, 0],
   };
+  // v25-praxis: a path or a place by its surface, hours of one person per m² with spade and barrow (assumed). 20 cm dug out and wheeled away, gravel wheeled in and tamped
+  // is two thirds of an hour; bark on fleece half of that, slabs, planks and slices of wood laid one by one a good hour more. It was the same for grass and for stone
+  const BELAG = {
+    'weg-frei': { kies: 0.7, splitt: 0.7, mulch: 0.3, platten: 1.6, tritt: 0.5, gras: 0.1, bohlen: 2, hirnholz: 2.2 },
+    'platz-frei': { kies: 0.75, splitt: 0.75, platten: 1.7, holz: 2.2 },
+  };
   const PLANSTD = new Map(),
     EXT = { std: null }; // std(B): the hours of its work plan – handed in by gbau/gb_werk.js
   function arbeit(B) {
@@ -164,7 +170,7 @@ export const GBPROJ = (() => {
       h = B.extra.std; // natur-linien: a hedge, a fence, a wall along a curve says it itself
     else if (f.linie) h = o.w * (STD[typ] || 1);
     else if (f.flaeche || typ === 'holzdeck')
-      h = (B.foot.form ? f.grund : o.w * o.d) * (STD[typ] || 0.3); // natur-flaechen: a free form's area
+      h = (B.foot.form ? f.grund : o.w * o.d) * ((BELAG[typ] && BELAG[typ][o.belag]) || STD[typ] || 0.3); // natur-flaechen: a free form's area
     else h = STD[typ] || 6;
     if (B.list) h += GBBDAT.stunden(B.list); // natur-budget: base, shutters, insulation … take their time
     return Math.max(1, Math.round(h));

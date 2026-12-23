@@ -112,6 +112,16 @@ with lib.browser() as b:
         E("GG.verlauf.vor()")
         steps(3)
         ck('one „Rückgängig“ brings the 7 m back, once more forward the 4 m', z == 7 and J("WST.E('h:ws-saege').w") == 4, str(z))
+        # it really is that short: taken over as today, one step back
+        click('#ggeig [data-gbest="heute"]')
+        steps(3)
+        raf(2)
+        s = J("({ l: WST.E('h:ws-saege').w, best: GBAU.state.best['h:ws-saege'] || null, heute: (GBBEST.grundDingState()['ws-saege'] || {}).o || null })")
+        ck('„Als Heute übernehmen“: the mill of today is 4 m long, the draft changes nothing of it', s == {'l': 4, 'best': None, 'heute': {'l': 4}}, json.dumps(s))
+        E("GG.verlauf.zurueck()")
+        steps(3)
+        s = J("({ best: (GBAU.state.best['h:ws-saege'] || {}).o || null, heute: GBBEST.grundDingState()['ws-saege'] || null })")
+        ck('… and one step back: a change of the draft again', s == {'best': {'l': 4}, 'heute': None}, json.dumps(s))
         # what it stands on
         click('#ggeig [data-gw-o="stand:fahrgestell"]')
         E("GGBEST.drehe('h:ws-saege', 90)")
@@ -304,8 +314,27 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'f3_halle_innen')
         c2 = J("WST.calls()")
         print('note Zeichenaufrufe in der Halle', c2, flush=True)
+        # ---------------- the evening: the floodlight of the lean-to hangs in the hall now
+        E("(() => { const it = GBAU.state.items.find(WPLATZ.istBau), a = WPREIN.welt(it, 2.6, 0.9), b = WPREIN.welt(it, -2.6, -1.2); WST.seh(a, b, 1.0, 80); })()")
+        E("if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 30; DN && DN.update && DN.update(true)")
+        lib.settle_light(pg)
+        steps(12)
+        l = J("(() => { const v = WLAMP.light.getWorldPosition(new THREE.Vector3()), G = WPLATZ.gebaeude(); return { an: WLAMP.S.on, drin: WPREIN.innen([v.x, -v.z], G.innen[0]) }; })()")
+        ck('in the evening the lamp burns in the new hall', l == {'an': True, 'drin': True}, json.dumps(l))
+        lib.shot(pg, OUT, 'f4_halle_abend')
+        # ---------------- closed and opened again: everything stands where it stood
+        ORT = "WPLATZ.liste().map(E => [E.key, +E.x.toFixed(2), +E.y.toFixed(2), Math.round(E.az), +E.weg]).concat([[WPLATZ.gebaeude().key, WERK.ST.saw.op.map(v => +v.toFixed(2))]])"
+        vor = J(ORT)
         frei = J("(() => { const it = GBAU.state.items.find(WPLATZ.istBau), D = Object.values(DOORS).find(d => d.gbau === it.id); return { da: !!D, art: D && D.kind, offen: D && D.target }; })()")
         ck('its gate slides and stands open', frei['da'] and frei['art'] == 'slide' and frei['offen'] == 1, json.dumps(frei))
+        lib.boot(pg, port, '?gg&bauphase=0&nogeo=1')
+        E(HELP)
+        steps(6)
+        time.sleep(0.5)
+        steps(4)
+        nach = J(ORT)
+        anders = [[a, q] for a, q in zip(vor, nach) if a != q]
+        ck('after a reload the hall, the machines and the stations of the game stand where the draft has them', len(vor) == len(nach) and not anders, json.dumps(anders))
     except Exception as ex:
         ck('the test ran through', False, repr(ex)[:300])
         lib.page_shot(pg, OUT, 'z_fehler')

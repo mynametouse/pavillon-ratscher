@@ -27,9 +27,17 @@ export const GGSTAENDEREIN = (() => {
     while (B.length > 1 && n > zeichen) n -= JSON.stringify(B.shift()).length;
     return B;
   }
+  // what one sees of a draft: the kinds, their places to a centimetre, their choices – not their numbers, which begin anew when a state is taken back
   const kern = p => {
-    const e = erster(p) || {};
-    return JSON.stringify([e.items, e.pflanzen, e.best, e.fremd || null]);
+    const e = erster(p) || {},
+      cm = v => Math.round(v * 100) / 100,
+      dinge = L => liste(L).map(it => [it.typ, cm(it.x), cm(it.y), Math.round(it.az), it.o]);
+    return JSON.stringify([
+      dinge(e.items),
+      liste(e.pflanzen).map(q => [q.id, cm(q.x), cm(q.y), q.jahr]),
+      e.best || {},
+      e.fremd ? [dinge(e.fremd.items), e.fremd.best || {}] : null,
+    ]);
   };
   const schon = (L, p) => {
     const k = kern(p);
