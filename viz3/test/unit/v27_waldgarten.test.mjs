@@ -126,8 +126,8 @@ test('missing storeys stand side by side, each in the widest gap', () => {
 });
 
 test('what would bring more, in two short lines: the amount and the days stay', () => {
-  assert.equal(R.knapp('Drei Sträucher Haselnuss bringen ausgewachsen rund 9 kg Haselnüsse im Jahr: Energie für zwei Menschen für 5 Tage, bei wenig Arbeit.'), 'Drei Sträucher Haselnuss: 9 kg im Jahr, Energie für zwei für 5 Tage.'); // prettier-ignore
-  assert.equal(R.knapp('Eine Walnuss bringt rund 12,5 kg Nüsse im Jahr: Energie für zwei Menschen für 1,7 Tage – und sie macht kaum Arbeit.'), 'Eine Walnuss: 12,5 kg im Jahr, Energie für zwei für 1,7 Tage.'); // prettier-ignore
+  assert.equal(R.knapp('Drei Sträucher Haselnuss bringen ausgewachsen rund 9 kg Haselnüsse im Jahr: Energie für zwei Menschen für 5 Tage, bei wenig Arbeit.'), 'Drei Sträucher Haselnuss: 9 kg im Jahr, Energie für 5 Tage zu zweit.'); // prettier-ignore
+  assert.equal(R.knapp('Eine Walnuss bringt rund 12,5 kg Nüsse im Jahr: Energie für zwei Menschen für 1,7 Tage – und sie macht kaum Arbeit.'), 'Eine Walnuss: 12,5 kg im Jahr, Energie für 1,7 Tage zu zweit.'); // prettier-ignore
   assert.equal(R.knapp('Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen.'), 'Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen.'); // prettier-ignore
 });
 
