@@ -141,7 +141,7 @@ export const GGTRUPP = (() => {
           q.tut = o.g.art;
           q.teil = o.g.teil;
           q.mit = o.g.mit || LEER;
-          q.an = B.zuWelt(o.g.an, [0, 0, 0]);
+          q.an = o.g.geste ? null : B.zuWelt(o.g.an, [0, 0, 0]); // (a sip of water, a sign: no place of work)
           q.frei = !!o.g.neben;
         } else if (e && e.art === 'richten') q.tut = 'aufrichten';
         else if (o.trag && o.trag.length) {

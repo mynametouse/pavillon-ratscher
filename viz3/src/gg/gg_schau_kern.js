@@ -698,7 +698,7 @@ export const GGSCHKERN = (() => {
         }
         // where the middle of a part being set will be: how near and how high its people stand
         _gr.ziel =
-          (g.art === 'setzen' || g.art === 'legen') && g.teil && P.M.has(g.teil)
+          (g.art === 'setzen' || g.art === 'legen') && !g.ab && g.teil && P.M.has(g.teil)
             ? zuWelt(R.masseJetzt(P, g.teil, B.i).c, _zi)
             : null;
         f.griff(g.art, _gr, g.film ? (o.t / Math.max(0.1, g.b - g.a)) * g.film : o.t);

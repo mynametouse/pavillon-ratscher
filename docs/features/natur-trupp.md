@@ -21,6 +21,9 @@ haben beim Bauen.“ Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, Thema `
     beiden mit dem langen Brett, wie weit noch, und hebt den Daumen.
 - **Sie arbeiten zusammen**: Wer zu zweit etwas aufhebt, schaut den anderen an und nickt, dann heben beide. Vor der Wand zählt einer an. Zwei mit
   einem Balken bleiben an seinen Enden und drehen ihn um die Ecke. Wer im Weg stünde, wartet kurz oder tritt beiseite; am Stapel ist immer nur einer.
+- **Lasten liegen nirgends in der Luft**: Ein Bündel Dielen kommt erst auf die Lagerhölzer und wird dann Brett für Brett an seinen Platz
+  geschoben; was noch auf der Schulter liegt, geht mit dem Körper in die Knie. Vor einem Fass oder einer Bank steht man, nicht darin. Wasser läuft
+  ein, statt getragen zu werden.
 - **Das Werkzeug liegt in der Hand**, vom Griff an den Gürtel bis zurück dorthin, und bleibt darin auf dem Weg vom einen Nagel zum nächsten. Unten
   am Boden rutscht man auf den Knien weiter, statt für jede Schraube aufzustehen.
 - **Pausen**: ein paarmal im Bau stehen alle am Tisch, trinken aus Bechern und sehen einander an; zwischendurch ein Schluck aus der Flasche oder
@@ -37,8 +40,9 @@ haben beim Bauen.“ Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, Thema `
 | `gbau/gb_trupp.js` (GBTRUPP, rein) | Arbeit je Schritt in Personenminuten, wie viele zugleich Platz haben, wie viele Hände das schwerste Teil braucht, Ratschlag (`rat`), Zeitplan mit Pausen, Sonntag, Wartezeit; `vergleich(W)` (1–6 Leute), `alsText(W)` („Allein etwa 21 Tage, zu zweit 12 …“), `hilfe(W)` (was allein nicht geht) |
 | `gg/gg_schau_trupp.js` (GGTRUPP) | die Wahl (Speicher `pav-trupp-v1`), der Zeitplan eines Plans, Reihe und Satz, `jetzt()`, Ereignis `trupp:neu` |
 | `gg/gg_schau_rein.js` | sechs Leute (`LEUTE`), `P.da` = wer da ist, `trupp(n, ich)`, `besetze(P, da)`, `P.rast` = vor welchen Schritten Pause ist |
-| `gg/gg_schau_buch.js` | das Drehbuch mit jeder Zahl: Tragarten `seite`, `zieh`, `schieb`; `setzeInZwei` und `gabel`; `hub` (Wand in zwei Anläufen), `hefte` (Stützen am liegenden Rahmen), `lassLos`/`HALTER` (jemand hält); `nebenher`; `nacheinander`, `platz` und `freiAb` (ein Platz, eine Zeit); `reibung`/`gleich` (den anderen vorlassen); `paarWege`; `leben` (Zeichen), `rast`, `inDerHand` (Werkzeug bleibt, Rutschen); `entzerrer` (tritt rechtzeitig beiseite) |
+| `gg/gg_schau_buch.js` | das Drehbuch mit jeder Zahl: Tragarten `seite`, `zieh`, `schieb`; `setzeInZwei` und `gabel`; `hub` (Wand in zwei Anläufen), `hefte` (Stützen am liegenden Rahmen), `lassLos`/`HALTER` (jemand hält); `nebenher`; `nacheinander`, `platz` und `freiAb` (ein Platz, eine Zeit); `reibung`/`gleich` (den anderen vorlassen); `paarWege`; `leben` (Zeichen), `rast`, `inDerHand` (Werkzeug bleibt, Rutschen); `entzerrer` (tritt rechtzeitig beiseite); `stosse` (Bündel ablegen), `klobig` |
 | `gg/gg_schau_kern.js` | nur wer da ist, wird geladen und gezeigt; `B.besetze(da)`; Böcke, Latten, Zwingen, Gabeln (`D.hilfen`) |
+| `gg/gg_hand.js` | `behalte(an)` (Werkzeug bleibt in der Hand), `senkt()` (wie weit Schulter und Brust unten sind: das Bündel geht mit), `o.film` (im Zeitraffer ist der Körper rechtzeitig da) |
 | `gg/gg_hand_gesten.js` | trinken (Flasche, Becher), einweisen, halt, Daumen, Stirn – als Griffe neben denen in `gg_hand_griffe.js` |
 | `gg/gg_hand_dabei.js` (GGDABEI) | das Werkzeug geht mit der Hand, wenn der Körper noch unterwegs ist, und bleibt zwischen zwei Stellen darin |
 | `gg/gg_mitbau.js` | `GGMIT.leute(da)`: jemand kommt oder geht, Fertiges bleibt fertig; `GGMIT.handwerk` (unten) |
@@ -64,7 +68,8 @@ GGTRUPP.jetzt()
 ```
 
 Standort-Meter (x Ost, y Nord, z hoch), Kompassgrad. `tut` ist die Art des Griffs (`schrauben`, `saegen`, `messen`, `wasserwaage`, `bohren`,
-`holen`, `setzen`, `halten` …), sonst `geht`, `tragen`, `aufrichten`, `wartet`. `mit`: wer am selben Teil mit anfasst. `frei`: kann man um etwas
+`holen`, `setzen`, `halten` …), sonst `geht`, `tragen`, `aufrichten`, `wartet`; zwischendurch `trinken`, `winken`, `daumen`, `stirn` (dann ist
+`an` null und er ist frei). `mit`: wer am selben Teil mit anfasst. `frei`: kann man um etwas
 bitten. Die Reihenfolge ist die der Köpfe. Die Tabelle wird beim nächsten Aufruf überschrieben.
 
 **Ein Platz im Trupp ist der Spieler selbst**: immer der erste Kopf (`GGTRUPP.ich()` → 0 Falko, 1 Christoph, 2 Sarah; `GGTRUPP.da()` → alle, er

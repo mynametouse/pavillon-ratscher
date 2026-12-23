@@ -776,6 +776,7 @@ export const GGSCHBUCH = (() => {
           neben: !!g.neben,
           lang: !!g.lang, // he does it as long as others need: the film does not slow down for it
           becher: !!g.becher,
+          ab: !!g.ab, // put down here, not yet at its place
         },
         zu = Math.hypot(an[0] - c.x, an[1] - c.y) > 0.15 ? azVon(an[0] - c.x, an[1] - c.y) : c.az;
       warte(w, a, x);
@@ -896,6 +897,8 @@ export const GGSCHBUCH = (() => {
         paar = crew.length > 1,
         a = tragart(m, paar),
         karre = mitKarre(m);
+      // (natur-trupp: alone with a beam that goes up one end after the other: one at a time)
+      if (DA.length === 1 && m.l[0] >= 2.6 && m.c[2] >= 1.25 && !karre) return L;
       // the first of many alone: it is shown as it is
       if (u.nr === 0 && u.reihe.length >= 4 && !karre) return L;
       const offen = u.reihe.filter(q => !q.geholt).length,
@@ -1467,7 +1470,7 @@ export const GGSCHBUCH = (() => {
         d = 1.2,
         an = [z.c[0], z.c[1], z.box[4] + n * h];
       crew.forEach((w, r) =>
-        tu(w, { art: 'legen', an: erreichbar(an, cur[w]), n: null, teil: L[0].id, mit: crew }, a, d, {
+        tu(w, { art: 'legen', an: erreichbar(an, cur[w]), n: null, teil: L[0].id, mit: crew, ab: true }, a, d, {
           trag: L,
           rolle: r,
           setzt: L[0],
@@ -1493,38 +1496,76 @@ export const GGSCHBUCH = (() => {
         k = Math.hypot(A.x - cur[w].x, A.y - cur[w].y) <= Math.hypot(B.x - cur[w].x, B.y - cur[w].y) ? 1 : -1;
       return { e: [e[0] * k, e[1] * k], h: (m.l[0] * lh) / 2, Z: k > 0 ? [A, B] : [B, A], n };
     }
+    // … down beside the posts first, then this end by the hip and from the platform into its fork; over to the other one, the same there
     function setzeInZwei(u, X, H, rest, ab, q) {
       const w = u.crew[0],
         m = X.z,
-        an = k => [m.c[0] + q.e[0] * (q.h - 0.25) * k, m.c[1] + q.e[1] * (q.h - 0.25) * k, m.c[2]],
+        l = m.a[0],
+        k3 = l[0] * q.e[0] + l[1] * q.e[1] < 0 ? -1 : 1,
+        e3 = [l[0] * k3, l[1] * k3, l[2] * k3],
+        h = m.l[0] / 2,
+        an = k => [m.c[0] + e3[0] * (h - 0.25) * k, m.c[1] + e3[1] * (h - 0.25) * k, m.c[2] + e3[2] * (h - 0.25) * k],
+        dick = [1, 2].reduce((v, i) => v + Math.abs(m.a[i][2]) * m.l[i], 0),
+        zg = hoehe(F, m.c[0] + q.n[0] * 0.3, m.c[1] + q.n[1] * 0.3) + dick / 2 + 0.01,
+        o1 = m.c[2] + e3[2] * h,
+        o2 = m.c[2] - e3[2] * h,
+        huefte = Math.min(1, o1 - 0.3),
         d = 1.7;
-      let t = Math.max(ab, geh(w, q.Z[0], 0, TRAG, rest));
       X.vor = [0, 0, 0];
-      // leaning: the far end low, beside the posts
-      const tief = 0.42,
-        neig = Math.asin(clamp((m.c[2] - tief) / (2 * q.h), 0.05, 0.95));
-      X.schief = { e: q.e, h: q.h, w: neig, n: [q.n[0] * 0.16, q.n[1] * 0.16] };
+      X.schief = { e: e3, eh: q.e, h, n: [q.n[0] * 0.2, q.n[1] * 0.2], zg };
       D.orte.set('setz:' + X.id, { Z: q.Z, X });
-      const haelter = gabel(m, q);
-      tu(w, { art: 'setzen', an: an(1), n: null, teil: X.id }, t, d, { trag: rest, setzt: X });
-      teilSeg(X.id, { art: 'setzen', a: t, b: t + d * 0.92, X, zu: 0 });
+      const haelter = gabel(m, q),
+        mit = { trag: rest, setzt: X },
+        ende = (z1, z2, s1, s2, k) => {
+          // where a hand takes hold of it then: a hand's breadth from that end
+          anEnden(X, z1, z2, s1, s2, _sr);
+          const v = dreheQ(_sr.q, X.m.a[0], [0, 0, 0]);
+          return [0, 1, 2].map(i => _sr.m[i] + k3 * v[i] * (h - 0.25) * k);
+        };
+      // (he comes to stand along the beam's line, so that it need not swing round over his head)
+      const her = azVon(q.Z[0].x - cur[w].x, q.Z[0].y - cur[w].y),
+        laengs = [0, 180]
+          .map(v => azVon(q.e[0], q.e[1]) + v)
+          .sort((a, b) => Math.abs(dreh(her, a)) - Math.abs(dreh(her, b)))[0];
+      let t = Math.max(ab, geh(w, { ...q.Z[0], az: laengs }, 0, TRAG, rest));
+      const t0 = t;
+      tu(w, { art: 'legen', an: ende(zg, zg, 1, 1, 0.5), n: null, teil: X.id, gerade: true, ab: true }, t, 1.4, mit);
+      teilSeg(X.id, { art: 'ablegen', a: t, b: t + 1.3, X });
+      t += 1.4;
+      const hebe = (z, von, bis, k, dann) => {
+        t = Math.max(t, geh(w, z, 0, GEH));
+        const v = ende(...von, k);
+        tu(w, { art: 'holen', an: v, n: null, teil: X.id }, t, 1, mit);
+        teilSeg(X.id, { art: k > 0 ? 'enden' : 'kippen', a: t + 0.35, b: t + 1, X, von, bis, ende: k });
+        t += 1;
+        t = Math.max(t, geh(w, k > 0 ? q.Z[0] : q.Z[1], 0, GEH, rest, { setzt: X }));
+        tu(w, { art: 'setzen', an: an(k), n: null, teil: X.id }, t, d, mit);
+        teilSeg(X.id, { art: 'enden', a: t + 0.2, b: t + d * 0.92, X, von: bis, bis: dann, ende: k });
+        t += d;
+        // (there it stays)
+        teilSeg(X.id, { art: 'enden', a: t - d * 0.08, b: t, X, von: dann, bis: dann, ende: 0 });
+      };
+      const nahe = (z1, z2, k, Z) => {
+        const v = ende(z1, z2, k > 0 ? 1 : 0, 1, k);
+        return Math.hypot(v[0] - Z.x, v[1] - Z.y) < 0.62 ? Z : platz([v[0], v[1], 0.4], q.n, 0.45, w, {});
+      };
+      hebe(nahe(zg, zg, 1, q.Z[0]), [zg, zg, 1, 1], [huefte, zg, 1, 1], 1, [o1, zg, 0, 1]);
       text(
-        t,
-        t + d + 1,
+        t0,
+        t + 0.6,
         satz(P, u.crew, 'setzen', X.id),
         'erst das eine Ende' + (haelter ? ', zwei Brettchen halten es' : ''),
         u.crew
       );
-      const b = geh(w, q.Z[1], 0, GEH);
-      tu(w, { art: 'setzen', an: an(-1), n: null, teil: X.id }, b, d, { setzt: X, trag: [X] });
-      teilSeg(X.id, { art: 'kippen', a: b + 0.1, b: b + d * 0.92, X });
-      text(b, b + d, satz(P, u.crew, 'setzen', X.id), 'dann das andere', u.crew);
-      D.ruhig.push({ a: t, b: t + d * 0.5 });
-      sitztJetzt(u.id, b + d * 0.92);
-      merke(u.zeit, b + d, u.reihe);
+      const t1 = t;
+      hebe(nahe(o1, zg, -1, q.Z[1]), [o1, zg, 0, 1], [o1, huefte, 0, 1], -1, [o1, o2, 0, 0]);
+      text(t1 + 0.6, t, satz(P, u.crew, 'setzen', X.id), 'dann das andere', u.crew);
+      D.ruhig.push({ a: t0, b: t0 + 0.8 });
+      sitztJetzt(u.id, t - d * 0.08);
+      merke(u.zeit, t, u.reihe);
       H.k++;
       if (H.k >= H.L.length) haende.delete(u.crew.join());
-      return b + d;
+      return t;
     }
     // two bits of board screwed to the post under the end that is set first: a fork, so that it does not roll off while he walks over
     function gabel(m, q) {
@@ -2963,8 +3004,12 @@ export const GGSCHBUCH = (() => {
       o.da = k < 0.98;
       return o;
     }
-    if (q.art === 'kippen') {
-      schraeg(q.X, glatt(k), o);
+    if (q.art === 'enden' || q.art === 'kippen') {
+      const g = glatt(k),
+        gs = glatt((k - 0.62) / 0.38),
+        z = i => q.von[i] + (q.bis[i] - q.von[i]) * (i > 1 ? gs : g);
+      anEnden(q.X, z(0), z(1), z(2), z(3), o);
+      o.ende = q.ende;
       return o;
     }
     if (q.art === 'strebe') {
@@ -2984,9 +3029,11 @@ export const GGSCHBUCH = (() => {
     // natur-trupp: down onto the pile beside its place – and from there it goes on
     const stoss = X.stoss;
     if (q.art === 'ablegen') {
-      const g = glatt(k);
-      for (let i = 0; i < 3; i++) o.m[i] = _v3[i] + (stoss.m[i] - _v3[i]) * g;
-      mischQ(qt, stoss.q, g, o.q);
+      const g = glatt(k),
+        z = stoss || anEnden(X, X.schief.zg, X.schief.zg, 1, 1, _sr);
+      for (let i = 0; i < 3; i++) o.m[i] = _v3[i] + (z.m[i] - _v3[i]) * g;
+      // (a beam has no front and no back: the short way round)
+      mischQ(qt, stoss ? z.q : wendeNah(X.m.a, z.q, qt), g, o.q);
       return o;
     }
     if (stoss) {
@@ -2998,14 +3045,6 @@ export const GGSCHBUCH = (() => {
       for (let i = 0; i < 3; i++) o.m[i] = p0.m[i] + (_v3[i] - p0.m[i]) * g;
       o.m[2] += Math.sin(Math.PI * g) * 0.12;
       mischQ(X.q0, qt, g, o.q);
-      return o;
-    }
-    if (X.schief && q.zu === 0) {
-      // one end up, the other low
-      const g = glatt(k),
-        z = schraeg(X, 0, _sr);
-      for (let i = 0; i < 3; i++) o.m[i] = _v3[i] + (z.m[i] - _v3[i]) * g;
-      mischQ(qt, z.q, g, o.q);
       return o;
     }
     // setting: to the spot before its place, then in
@@ -3067,26 +3106,27 @@ export const GGSCHBUCH = (() => {
     for (let i = 0; i < 3; i++) _st.m[i] += e[i];
     return _st;
   }
-  // a part of which one end lies in its place and the other hangs low (k 0) or is up (k 1): turned round the upper end, beside the posts
-  // until it is nearly there
+  // natur-trupp: a long part by the heights z1, z2 of its two ends (1: the one that goes up first) and how far each is still beside its place
+  // (s: 1 … 0, towards n) – the first end keeps its place, the other one slides along the ground as the beam goes up
   const _sr = { m: [0, 0, 0], q: [0, 0, 0, 1] };
-  function schraeg(X, k, o) {
-    const s = X.schief,
-      w = s.w * (1 - k),
-      m = X.z,
-      zq = m.q || EINS,
-      h = s.h,
-      seit = 1 - glatt((k - 0.7) / 0.3),
-      // the end that stays: its place; the middle hangs h away from it, downwards by w
-      ex = m.c[0] + s.e[0] * h,
-      ey = m.c[1] + s.e[1] * h;
-    o.m[0] = ex - s.e[0] * h * Math.cos(w) + s.n[0] * seit;
-    o.m[1] = ey - s.e[1] * h * Math.cos(w) + s.n[1] * seit;
-    o.m[2] = m.c[2] - h * Math.sin(w);
-    // turned round the level axis across it: the direction from the low end to the high one rises by w
-    const ax = [s.e[1], -s.e[0], 0],
-      si = Math.sin(w / 2),
-      a = [ax[0] * si, ax[1] * si, 0, Math.cos(w / 2)];
+  function anEnden(X, z1, z2, s1, s2, o) {
+    const { e, eh, h, n } = X.schief,
+      c = X.z.c,
+      zq = X.z.q || EINS,
+      dz = clamp((z1 - z2) / (2 * h), -0.95, 0.95),
+      w = Math.sqrt(1 - dz * dz),
+      g = (s1 - s2) / (2 * h),
+      dx = eh[0] * w + n[0] * g,
+      dy = eh[1] * w + n[1] * g,
+      l = Math.hypot(dx, dy, dz),
+      d = [dx / l, dy / l, dz / l];
+    o.m[0] = c[0] + e[0] * h + n[0] * s1 - d[0] * h;
+    o.m[1] = c[1] + e[1] * h + n[1] * s1 - d[1] * h;
+    o.m[2] = z1 - d[2] * h;
+    // the turn that brings its way along e into the way d
+    const a = [e[1] * d[2] - e[2] * d[1], e[2] * d[0] - e[0] * d[2], e[0] * d[1] - e[1] * d[0], 1 + dot(e, d)],
+      N = Math.hypot(a[0], a[1], a[2], a[3]) || 1;
+    for (let i = 0; i < 4; i++) a[i] /= N;
     o.q[0] = a[3] * zq[0] + a[0] * zq[3] + a[1] * zq[2] - a[2] * zq[1];
     o.q[1] = a[3] * zq[1] - a[0] * zq[2] + a[1] * zq[3] + a[2] * zq[0];
     o.q[2] = a[3] * zq[2] + a[0] * zq[1] - a[1] * zq[0] + a[2] * zq[3];
@@ -3115,6 +3155,7 @@ export const GGSCHBUCH = (() => {
   }
   const SCHUB = { id: '', m: null, schub: true };
   // the hands of the person o on the part X at its pose p
+  const KEINE = [];
   function haende(o, X, p) {
     if (X.art === 'schieb') {
       // both palms against it, at the height of the chest or its upper edge
@@ -3136,11 +3177,23 @@ export const GGSCHBUCH = (() => {
       SCHUB.id = X.id;
       return;
     }
-    const G = griffe(X, o.rolle);
-    for (const [k, z] of [
-      [0, o.l],
-      [1, o.r],
-    ]) {
+    // natur-trupp: at the end that goes up
+    const E = p.ende ? X.m.l[0] / 2 - 0.16 : 0;
+    if (E) {
+      dreheQ(p.q, X.m.a[0], _v3);
+      const nah = (p.m[0] - o.x) * _v3[0] + (p.m[1] - o.y) * _v3[1] < 0 ? 1 : -1;
+      for (let i = 0; i < 3; i++) {
+        o.l[i] = p.m[i] + _v3[i] * E * nah;
+        o.r[i] = p.m[i] + _v3[i] * (E - 0.34) * nah;
+      }
+    }
+    const G = E ? KEINE : griffe(X, o.rolle);
+    for (const [k, z] of E
+      ? KEINE
+      : [
+          [0, o.l],
+          [1, o.r],
+        ]) {
       const e = G[k],
         vz = X.vz || [1, 1, 1];
       for (let i = 0; i < 3; i++)
@@ -3161,7 +3214,7 @@ export const GGSCHBUCH = (() => {
       }
     }
     o.hand = true;
-    o.einhand = X.art === 'schulter';
+    o.einhand = !E && X.art === 'schulter';
   }
   function setzeAuf(o, m, q) {
     o.m[0] = m[0];
@@ -3313,7 +3366,8 @@ export const GGSCHBUCH = (() => {
     for (let k = 0; k < S.karren.length; k++) karreJetzt(D, S, k, t);
     for (const [id, L] of D.teile) {
       let o = S.teile.get(id);
-      if (!o) S.teile.set(id, (o = { id, m: [0, 0, 0], q: [0, 0, 0, 1], s: 1, da: true, bei: -1, art: '' }));
+      if (!o) S.teile.set(id, (o = { id, m: [0, 0, 0], q: [0, 0, 0, 1], s: 1, da: true, bei: -1, art: '', ende: 0 }));
+      o.ende = 0;
       teilPose(P, D, S, id, L, t, o);
       o.bei = -1;
     }

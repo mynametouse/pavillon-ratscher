@@ -99,11 +99,24 @@ with lib.browser() as b:
                         E("(() => { const P = GAME.P; GAME.orbit(P.az, Math.min(24, P.el), Math.min(6.2, P.r), P.tgt); })()")
                     else:
                         # close to who does it, from the side of his hands
-                        E("""(w => { const f = GGSCHAU.B.LEUTE[w].fig.g, V = f.position, a = f.rotation.y, H = -a * 180 / Math.PI;
-                          GAME.orbit((H + 62 + 720) % 360, 12, 2.9, [V.x, -V.z, V.y + 0.95]); })(%d)""" % wer)
+                        js = """(w => { const f = GGSCHAU.B.LEUTE[w].fig.g, V = f.position, H = -f.rotation.y * 180 / Math.PI;
+                          GAME.orbit((H + 782) % 360, 12, 2.9, [V.x, -V.z, V.y + 0.95]); })(WER)"""
+                        E(js.replace('WER', str(wer)))
                     steps(1, 0.001)
                     lib.page_shot(pg, OUT, f'{name}_{n}_{was}')
                     print('   ', json.dumps(m, ensure_ascii=False), flush=True)
+        # the leaf „Mit wie vielen?“ of the booklet
+        E("GGSCHAU.ende()")
+        steps(4)
+        with pg.expect_popup(timeout=60000) as pi:
+            E(f"GGHEFT.oeffne({a})")
+        h = pi.value
+        h.wait_for_function("document.querySelectorAll('.seite').length > 0", timeout=240000, polling=500)
+        s = h.locator('.seite', has_text='Dieses Heft rechnet').first
+        s.screenshot(path=os.path.join(OUT, 'heft_leute.png'), timeout=40000)
+        print('shot heft_leute', flush=True)
+        ck('the booklet says what it means with so many', 'Dafür fehlt allein eine Hand' in s.text_content(), s.text_content()[:200])
+        h.close()
         ck('hands are at the tools in every picture', len(schlecht) == 0, json.dumps(schlecht, ensure_ascii=False)[:900])
         w = J('window.__TB')
         ck('… and in the film between them the tool lies in the hand', w['n'] > 200 and w['weg'] <= w['n'] * 0.01, json.dumps(w, ensure_ascii=False))
