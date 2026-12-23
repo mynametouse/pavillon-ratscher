@@ -215,7 +215,7 @@ test('every type of the catalogue can be asked about a place without an error', 
     const S = G.pruefe(kand(T.id, 0, -8), [], site, { plants: [] });
     assert.ok([0, 1, 2].includes(S.lv) && typeof S.text === 'string' && Array.isArray(S.richtung), T.id);
   }
-  // 40 things in the plan: asking for one candidate stays far below a frame
+  // the whole catalogue in the plan, some two hundred things: asking for one candidate stays far below a frame
   const many = GBKAT.TYPEN.map((T, i) => ({
     id: i + 1,
     typ: T.id,
@@ -224,11 +224,14 @@ test('every type of the catalogue can be asked about a place without an error', 
     az: 270,
     B: GBBAU.build(T.id, {}),
   }));
-  const c = kand('laube', 1, 1),
-    t0 = performance.now();
-  for (let i = 0; i < 20; i++) G.pruefe(c, many, site, {});
-  const ms = (performance.now() - t0) / 20;
-  // (about 1 ms here; the bound is wide because this machine runs browsers beside the tests)
+  const c = kand('laube', 1, 1);
+  let ms = Infinity;
+  // (the quickest of twenty: other tests run beside this one on every core, the mean of them says how busy the machine is)
+  for (let i = 0; i < 20; i++) {
+    const t0 = performance.now();
+    G.pruefe(c, many, site, {});
+    ms = Math.min(ms, performance.now() - t0);
+  }
   assert.ok(ms < 60, 'one check ' + ms.toFixed(2) + ' ms');
 });
 
