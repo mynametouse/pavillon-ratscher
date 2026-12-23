@@ -21,6 +21,9 @@ export const GGWERKZEUG = (() => {
     beton: { color: 0x8f8c86, roughness: 0.95 },
     blei: { color: 0xc9502e, roughness: 0.6 },
     farbe: { color: 0x9b3a2c, roughness: 0.5 },
+    trink: { color: 0x3d6b5c, roughness: 0.38, metalness: 0.25 },
+    email: { color: 0xe9e6dc, roughness: 0.3 },
+    kaffee: { color: 0x3a2417, roughness: 0.35 },
     wasser: { color: 0x9fc3cf, roughness: 0.15, transparent: true, opacity: 0.55 },
   };
   let U = null;
@@ -263,6 +266,38 @@ export const GGWERKZEUG = (() => {
         fuell: f,
       };
     },
+    // natur-trupp: a drinking bottle of steel (0.7 l), its opening at the origin and +z out of it, the body along −z
+    flasche(g) {
+      m(g, rohr(0.034, 0.034, 0.165, 20), 'trink', 0, 0, -0.1375);
+      m(g, rohr(0.034, 0.018, 0.028, 20), 'trink', 0, 0, -0.041);
+      m(g, rohr(0.0165, 0.0165, 0.027, 14), 'stahl', 0, 0, -0.0135);
+      m(g, rohr(0.0345, 0.0345, 0.012, 20), 'stahl', 0, 0, -0.216);
+      return { R: { p: [0, 0, -0.128], t: [0, 0, 1], r: 0.034, h: 'haken' } };
+    },
+    // natur-trupp: an enamel mug: the edge one drinks from at the origin, +z towards the lips, +y up out of it
+    becher(g) {
+      m(
+        g,
+        G('becher', () => becher()),
+        { ...C.email, side: 2 },
+        0,
+        0,
+        0
+      );
+      m(g, rohr(0.0365, 0.0365, 0.002, 20), 'kaffee', 0, -0.018, -0.04, H2);
+      m(
+        g,
+        G('henkel', () => new THREE.TorusGeometry(0.024, 0.0045, 8, 16, Math.PI)),
+        'email',
+        0,
+        -0.045,
+        -0.08,
+        0,
+        H2,
+        -H2
+      );
+      return { R: { p: [0, -0.045, -0.04], t: [0, 1, 0], r: 0.04, h: 'haken' } };
+    },
     // a mixing tub (90 l), standing on the ground at the origin – the working thing is the shovel
     kuebel(g) {
       m(
@@ -354,6 +389,18 @@ export const GGWERKZEUG = (() => {
       [0.146, 0],
     ].map(([r, z]) => new THREE.Vector2(r, z));
     return new THREE.LatheGeometry(p, 28).rotateX(H2).translate(0, -0.152, 0);
+  }
+  function becher() {
+    const p = [
+      [0.001, -0.085],
+      [0.035, -0.085],
+      [0.0385, -0.08],
+      [0.04, -0.002],
+      [0.0415, 0],
+      [0.0385, -0.002],
+      [0.037, -0.078],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    return new THREE.LatheGeometry(p, 24).translate(0, 0, -0.04);
   }
   function kuebel() {
     const p = [

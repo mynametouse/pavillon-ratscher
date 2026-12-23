@@ -28,7 +28,7 @@ const STUB = {
   'core/head.js': `import * as THREE from 'three'; export const scene = new THREE.Scene(); export const V = (x, y, z) => new THREE.Vector3(x, z, -y);
     let s = 7; export const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; export const rr = (a, b) => a + (b - a) * rnd(); export const $ = () => null;
     export let VARIANT = 'B'; export const setVariantId = v => { VARIANT = v; window.VARIANT = v; }; window.VARIANT = 'B'; export const varOk = v => !v || v === VARIANT;`,
-  'core/assets.js': `import * as THREE from 'three'; export const MODELS = __lage.MODELS, TEXMAN = {}, ANISO = 1; export const patchSV = m => m, dimIndoor = m => m, grime = m => m, markDirty = () => {};
+  'core/assets.js': `import * as THREE from 'three'; export const MODELS = __lage.MODELS, TEXMAN = {}, ANISO = 1; export const patchSV = m => m, dimIndoor = m => m, grime = m => m, markDirty = () => {}, whenLoaded = () => {};
     export const plain = o => new THREE.MeshStandardMaterial(Object.assign({}, o)); export const pbrMat = () => plain({});
     export const SV = { on: { value: 0 }, floor: { value: 0 } };
     export const loadModel = (id, cb) => __lage.laden.push(() => { if (id === __lage.FEHLT) return cb(null); const b = (MODELS[id] && MODELS[id].bbox) || [0.6, 0.8, 0.6]; const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(...b), plain({})); m.position.set(0.1, b[1] / 2, 0.05); g.add(m); cb(g); });`,

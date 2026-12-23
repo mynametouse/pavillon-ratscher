@@ -4,7 +4,7 @@
 // a centre line of width b. In that frame x runs along az, y to its left (gb_regeln.js corners, gb_3d.js toSite).
 //   GBFORM.ok(f, art)              such a form cleaned up, or null       art: 'linie' | 'flaeche'
 //   GBFORM.kurve(p, zu, q)         the smooth line (centripetal Catmull–Rom) as points no further apart than q
-//   GBFORM.band(L, b, o)           { l, r, P }: both edges of a path along L and its outline     o: { natur: 0 … 1, k, kappe: 0 … 1 round ends }
+//   GBFORM.band(L, b, o)           { l, r, P }: both edges of a path along L and its outline     o: { natur: 0 … 1, k, kappe: 0 … 1 round ends, or [beginning, end] }
 //   GBFORM.umriss(f, o)            the outline of either kind
 //   GBFORM.strich(roh, tol, zu)    a stroke drawn by hand → few points p
 //   GBFORM.rund(w, d, k, o)        points p of a natural outline in the place of a rectangle w × d       o: { wellig }
@@ -128,8 +128,9 @@ export const GBFORM = (() => {
     };
     const li = rein(l),
       re = rein(r),
-      kap = clamp(o.kappe ?? 0, 0, 1),
-      ende = (a, c, e) => {
+      kap2 = [].concat(o.kappe ?? 0, o.kappe ?? 0).slice(0, 2), // natur-wege: [its beginning, its end] may differ (straight before a door)
+      ende = (a, c, e, kap0) => {
+        const kap = clamp(Array.isArray(o.kappe) ? kap0 : (o.kappe ?? 0), 0, 1);
         // from a round to c, bulging out over the end e of the line
         if (kap <= 0) return [];
         const m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2],
@@ -146,9 +147,9 @@ export const GBFORM = (() => {
       z = n - 1,
       P = [
         ...re,
-        ...ende(re[re.length - 1], li[li.length - 1], [L[z][0] - L[z - 1][0], L[z][1] - L[z - 1][1]]),
+        ...ende(re[re.length - 1], li[li.length - 1], [L[z][0] - L[z - 1][0], L[z][1] - L[z - 1][1]], kap2[1]),
         ...li.slice().reverse(),
-        ...ende(li[0], re[0], [L[0][0] - L[1][0], L[0][1] - L[1][1]]),
+        ...ende(li[0], re[0], [L[0][0] - L[1][0], L[0][1] - L[1][1]], kap2[0]),
       ];
     return { l: li, r: re, P };
   }

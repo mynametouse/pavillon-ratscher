@@ -1,41 +1,15 @@
-# V23a „Natürlich gestalten“, everything merged (branch feat/v23a): the topics themselves, then the neighbours they touch.
-# Green in run 51199925956 on 7974b2b and not touched since: garten_griff3 garten_bestand garten_bestand2 garten_huelle garten_grenze garten_anbau.
-# tiere without its section „bau“: that one counts one shader program too many since before V22f (red on src a459f6f as well; the test names it now).
-natur_wege
-natur_flaechen
-natur_flaechen:jahr
-natur_linien
-natur_ideen
-natur_insekten
-natur_boden
-natur_haus1
-natur_jahre
-garten_listen_jahr
-garten_sonne
-garten_griff
-garten_ansicht
-garten_klar
+# V23a „Natürlich gestalten“, last round (23.12. 03:25). Green in run 51217404053 on df58f64 and not touched since (the app differs by the short word in the
+# help window, one card picture and the digging spots of the boars, which are not drawn any more): natur_wege, natur_boden, natur_jahre, natur_haus1, natur_flaechen, natur_flaechen:jahr,
+# garten_heft, garten_tempo, garten_ideen, garten_ideen_regal, garten_stile, garten_sonne, garten_umbau, stil_umbau, garten_griff, garten_masse, garten_gestalt, garten_listen_jahr,
+# garten_luftbild, garage, laeden, menu, modus, tiere, smoke.
+# Red there and mended:
 garten_rahmen
-garten_masse
-garten_stile
-garten_ideen
-garten_ideen_regal
-garten_gestalt
-garten_zaeune
-garten_luftbild
-garten_umbau
+garten_klar
 garten_wasser
-garten_heft
-garten_tempo
-garten_jahr
-garten_jahr_boden
+strategie_bau
+garten_zaeune
+natur_ideen
 garten_echt
+natur_linien
 gartenplaner
-stil_umbau
-bewuchs
-garage
 tiere:welt,flucht,einfluss
-wissen
-modus
-laeden
-laeden_leben:markt,obi,kaufen,perf

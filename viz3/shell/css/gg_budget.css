@@ -1,0 +1,79 @@
+/* natur-budget: „Budget“ in the properties of a planned building (gg/gg_budget.js) – four levels with their price, a slider with the levels as
+   marks, what the sum buys and what the next step would add; the table of the four levels side by side; the locks of what was chosen by hand */
+#ggeig .gg-budget-k{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px}
+#ggeig .gg-budget-k label{font:500 12.5px/1 var(--f-body);color:var(--muted)}
+#ggeig .gg-budget-k input{width:74px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--gg-feld,var(--paper));color:var(--ink);font:600 13.5px/1 var(--f-body);text-align:right;appearance:textfield;-moz-appearance:textfield}
+#ggeig .gg-budget-k input::-webkit-inner-spin-button,#ggeig .gg-budget-k input::-webkit-outer-spin-button{appearance:none;margin:0}
+#ggeig .gg-budget-k input:focus{outline:2px solid var(--larch);outline-offset:0;border-color:transparent}
+#ggeig .gg-budget-s{display:grid;grid-template-columns:.88fr .84fr 1.2fr 1.12fr;gap:4px}
+#ggeig .gg-budget-s button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:7px 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld,var(--paper));color:var(--ink);font:400 11.5px/1.1 var(--f-body);cursor:pointer}
+#ggeig .gg-budget-s button:hover{border-color:var(--muted)}
+#ggeig .gg-budget-s b{font-weight:600;font-size:11.5px;letter-spacing:-.01em}
+#ggeig .gg-budget-s small{font-size:11px;color:var(--muted)}
+#ggeig .gg-budget-s button[aria-pressed="true"]{border-color:var(--gg-sel,#f4c542);box-shadow:inset 0 0 0 1.5px var(--gg-sel,#f4c542);background:color-mix(in srgb,var(--gg-sel,#f4c542) 18%,var(--gg-feld,var(--paper)))}
+#ggeig .gg-budget-r{position:relative;margin:8px 0 2px;padding-bottom:7px}
+#ggeig .gg-budget-r input{display:block;width:100%;margin:0;accent-color:var(--larch);cursor:pointer}
+#ggeig .gg-budget-r i{position:absolute;bottom:0;width:1.5px;height:6px;margin-left:-.75px;border-radius:1px;background:var(--muted);opacity:.7;pointer-events:none}
+#ggeig .gg-budget-w{min-height:118px}
+#ggeig .gg-budget-t{margin:5px 0;font-size:12.5px;line-height:1.38}
+#ggeig .gg-budget-t.leise{color:var(--muted)}
+#ggeig .gg-budget-t.satz{margin-top:3px;color:var(--ink);opacity:.86}
+#ggeig .gg-budget-geld{margin:2px 0 10px}
+#ggeig .gg-budget-gw{font-size:11.5px;color:var(--muted)}
+#ggeig .gg-budget-b{display:flex;gap:1.5px;height:10px;margin:5px 0 6px;border-radius:5px;overflow:hidden}
+#ggeig .gg-budget-geld p{display:flex;flex-wrap:wrap;gap:2px 9px;margin:0;font-size:11.5px;line-height:1.3;color:var(--ink)}
+#ggeig .gg-budget-geld p span{white-space:nowrap}
+#ggeig .gg-budget-geld p i{display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:2px}
+#ggeig .gg-budget-geld .t-fund{background:#8d8a80}
+#ggeig .gg-budget-geld .t-trag{background:#b98f5b}
+#ggeig .gg-budget-geld .t-dach{background:#a4492c}
+#ggeig .gg-budget-geld .t-wand{background:#d3a766}
+#ggeig .gg-budget-geld .t-auf{background:#6f97ad}
+#ggeig .gg-budget-geld .t-warm{background:#d8c25c}
+#ggeig .gg-budget-geld .t-schoen{background:#5e8a5a}
+#ggeig .gg-budget-t.fehlt{color:var(--gg-warnfg)}
+#ggeig .gg-budget-n{display:flex;align-items:flex-start;gap:9px;width:100%;margin:6px 0 2px;padding:7px 9px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--ink);font:400 12.5px/1.3 var(--f-body);text-align:left;cursor:pointer}
+#ggeig .gg-budget-n:hover{border-color:var(--larch);background:var(--gg-feld,var(--paper))}
+#ggeig .gg-budget-n b{flex:none;min-width:50px;font-weight:600;color:var(--larch)}
+#ggeig .gg-budget-n small{display:block;margin-top:1px;font-size:11.5px;color:var(--muted)}
+#ggeig .gg-budget-f{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0 0}
+#ggeig .gg-budget-f span{flex:1 0 100%;font-size:11.5px;color:var(--muted)}
+#ggeig .gg-budget-f button{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:24px;padding:3px 9px 3px 7px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:400 11.5px/1.15 var(--f-body);text-align:left;cursor:pointer}
+#ggeig .gg-budget-f button:hover{border-color:var(--larch)}
+#ggeig .gg-budget-d{margin-top:9px}
+#ggeig .gg-budget-d[open]>summary{margin-bottom:6px}
+#ggeig .gg-budget-tab{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px;line-height:1.25}
+#ggeig .gg-budget-tab th{width:84px;padding:4px 4px 4px 0;font-weight:400;text-align:left;color:var(--muted)}
+#ggeig .gg-budget-tab td{padding:4px 2px;text-align:center;font-variant-numeric:tabular-nums}
+#ggeig .gg-budget-tab tr+tr{border-top:1px solid var(--line)}
+#ggeig .gg-budget-tab i{font-style:normal;font-weight:600;font-size:10.5px}
+#ggeig .gg-budget-tab td.on{background:color-mix(in srgb,var(--gg-sel,#f4c542) 20%,transparent)}
+#ggeig .gg-budget-tab .nein{padding:1px 5px;border-radius:6px;background:var(--gg-warnbg,#f4e3c8);color:var(--gg-warnfg,#a8591b)}
+#ggeig .gg-budget-q{margin:6px 0 0;font-size:11.5px;color:var(--muted)}
+#ggeig .gg-budget-q summary{cursor:pointer}
+#ggeig .gg-budget-q p{margin:4px 0 0;line-height:1.4}
+/* the whole garden's money in „Plan & Listen“: a bar of shares, the buildings in the order one builds them, how far the sum goes */
+#ggpop .gg-geld{margin:12px 0 4px;padding:10px 0 4px;border-top:1px solid var(--line)}
+#ggpop .gg-geld h4{margin-top:0}
+#ggpop .gg-geld .gg-budget-k{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#ggpop .gg-geld .gg-budget-k label{color:var(--muted)}
+#ggpop .gg-geld input{width:92px;padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:var(--gg-feld,var(--paper));color:var(--ink);font:600 14px/1 var(--f-body);text-align:right;appearance:textfield;-moz-appearance:textfield}
+#ggpop .gg-geld-b{display:flex;gap:2px;height:9px;margin:9px 0 6px;border-radius:5px;overflow:hidden}
+#ggpop .gg-geld-b i{background:var(--line)}
+#ggpop .gg-geld-b i.ja{background:var(--gg-ok)}
+#ggpop .gg-geld-b i.teil{background:linear-gradient(90deg,var(--gg-ok) 45%,var(--line) 45%)}
+#ggpop .gg-geld-l{list-style:none;margin:6px 0;padding:0;counter-reset:bau}
+#ggpop .gg-geld-l li{counter-increment:bau;border-top:1px solid var(--line)}
+#ggpop .gg-geld-l li:first-child{border-top:0}
+#ggpop .gg-geld-l button,#ggpop .gg-geld-z{position:relative;display:grid;grid-template-columns:1fr auto;gap:1px 10px;width:100%;padding:6px 0 6px 24px;border:0;background:none;color:inherit;font:400 13px/1.3 var(--f-body);text-align:left}
+#ggpop .gg-geld-l button{cursor:pointer}
+#ggpop .gg-geld-l button:hover b{text-decoration:underline;text-underline-offset:2px}
+#ggpop .gg-geld-l li>*::before{content:counter(bau);position:absolute;left:0;top:7px;width:16px;height:16px;border-radius:50%;background:var(--plate);color:var(--muted);font:500 10.5px/16px var(--f-mono);text-align:center}
+#ggpop .gg-geld-l li.ja>*::before{background:var(--gg-okbg);color:var(--gg-okfg)}
+#ggpop .gg-geld-l li.teil>*::before{background:var(--gg-warnbg);color:var(--gg-warnfg)}
+#ggpop .gg-geld-l b{font-weight:600}
+#ggpop .gg-geld-l span{font-variant-numeric:tabular-nums}
+#ggpop .gg-geld-l small{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+#ggpop .gg-geld-l li.nein b,#ggpop .gg-geld-l li.nein span{color:var(--muted)}
+#ggpop .gg-geld-t{margin:6px 0;font-size:13px}
+#ggeig .gg-budget-s:not([data-n="4"]){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}

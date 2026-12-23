@@ -4,6 +4,7 @@ import { WB } from './buehne.js';
 import { geoOf, mat } from './bau.js';
 import { GGHAND } from '../../viz3/src/gg/gg_hand.js';
 import { GGSCHBUCH } from '../../viz3/src/gg/gg_schau_buch.js';
+import { GGSCHREIN } from '../../viz3/src/gg/gg_schau_rein.js';
 import { GGSCHKERN } from '../../viz3/src/gg/gg_schau_kern.js';
 import { GGSCHUI } from '../../viz3/src/gg/gg_schau_ui.js';
 import { GGLOCH } from '../../viz3/src/gg/gg_loch.js';
@@ -39,6 +40,7 @@ const U = {
   scene: WB.scene,
   geoOf,
   mat,
+  leute: [0, 1, 2, 3], // natur-trupp: who is there – SCHAU.leute(n) before SCHAU.lade
   figur: w => (SCHAU.puppen ? null : GGHAND.figur(w)),
   schlaege: (a, d) => (GGHAND.schlaege ? GGHAND.schlaege(a, d) : null),
   loch: () => GGLOCH.feld(new WB.THREE.MeshStandardMaterial(GGLOCH.MAT)),
@@ -58,7 +60,7 @@ function kamera() {
 }
 const warte = async () => {
   for (let i = 0; i < 400; i++) {
-    const L = [0, 1, 2, 3].map(w => GGHAND.figur(w));
+    const L = [0, 1, 2, 3, 4, 5].map(w => GGHAND.figur(w));
     if (L.every(f => f.da() || f.fehler)) return true;
     await new Promise(r => setTimeout(r, 50));
   }
@@ -75,6 +77,12 @@ function plan(typ, o) {
 }
 const SCHAU = {
   puppen: false,
+  // natur-trupp: as many people from now on; a building that is shown gets them at once
+  leute(n) {
+    U.leute = GGSCHREIN.trupp(n);
+    if (B) B.besetze(U.leute);
+    return U.leute;
+  },
   U,
   KAM,
   EREIGNIS,
@@ -107,7 +115,7 @@ const SCHAU = {
     if (UI) UI.takt(1);
     return { i: B.i, tf: +B.tf.toFixed(2), tn: +B.tn.toFixed(2), dauer: +B.D.dauer.toFixed(1), text: B.S.text && B.S.text.t + ' | ' + B.S.text.sub, kam: [KAM.r, KAM.az, KAM.el].map(v => +v.toFixed(1)), leute: B.S.leute.map(q => q.tut + (q.g ? ':' + q.g.art : '')) };
   },
-  // n moments of a step as one sheet
+  // n moments of a step as one sheet (o.von, o.bis: only these film seconds, o.wer: close to this person – natur-trupp)
   async reihe(i, n = 12, spalten = 4, o = {}) {
     B.zu(i);
     B.spiel(true);
@@ -117,14 +125,15 @@ const SCHAU = {
       bilder = [];
     // each cell plays on from the one before
     for (let k = 0; k < n; k++) {
-      const bis = (d * (k + 0.5)) / n;
+      const bis = (o.von || 0) + (((o.bis || d) - (o.von || 0)) * (k + 0.5)) / n;
       zellen.push({
         vor: () => {
           while (B.i === i && B.tf < bis - 1e-3) B.takt(Math.min(0.05, bis - B.tf));
           const a = KAM.az * RAD,
             e = KAM.el * RAD,
-            t = KAM.tgt,
-            r = o.r || KAM.r;
+            m = o.wer != null ? B.S.leute[o.wer] : null,
+            t = m ? [...B.zuOrt(m.x, m.y), m.z + 0.9] : KAM.tgt,
+            r = o.r || (m ? 3.4 : KAM.r);
           zellen[k].von = [t[0] + Math.sin(a) * Math.cos(e) * r, t[1] + Math.cos(a) * Math.cos(e) * r, t[2] + Math.sin(e) * r];
           zellen[k].nach = t.slice();
           zellen[k].text = `${i + 1}  ${B.tf.toFixed(1)} s  ${B.S.text ? B.S.text.t : ''}`;
@@ -137,6 +146,43 @@ const SCHAU = {
     }
     WB.tafel(zellen, spalten);
     return { titel: B.W.schritte[i].titel, dauer: +d.toFixed(1), bilder: bilder.length };
+  },
+  // natur-trupp: played without pictures from step i0 to i1 – what is wrong in how many of them: the hand away from the handle of its tool (as one
+  // sees it, the way there included), the tool away from its place, a standing foot off the ground; the worst of each with step and second
+  mess(i0, i1 = i0, dt = 1 / 25) {
+    const O = {};
+    const zu = (k, w, grenze, wo) => {
+      const e = (O[k] ||= { bilder: 0, schlecht: 0, max: 0, wo: '' });
+      e.bilder++;
+      if (w > grenze) e.schlecht++;
+      if (w > e.max) {
+        e.max = +w.toFixed(3);
+        e.wo = wo;
+      }
+    };
+    for (let i = i0; i <= i1 && i < B.W.schritte.length; i++) {
+      B.zu(i);
+      B.spiel(true);
+      B.springe();
+      for (let n = 0; n < 3000 && B.i === i && B.tf < B.D.dauer - 0.02; n++) {
+        B.takt(dt);
+        for (const w of B.P.da) {
+          const f = GGHAND.figur(w),
+            o = B.S.leute[w];
+          if (!f.da() || !f.rig) continue;
+          const wo = `${i + 1} ${B.tf.toFixed(2)} s ${f.name}`,
+            K = f._.K,
+            art = o.g ? o.g.art : o.tut;
+          if (K && K.W) {
+            const d = f._.DB.abstand();
+            for (const sd of ['R', 'L']) if (d[sd] >= 0) zu(art + ' Hand ' + sd, d[sd], 0.05, wo);
+          }
+          if (o.g) zu(art + ' Spitze', f.mess.spitze, 0.03, wo);
+          zu('Fuß ' + art, f.mess.fuss, 0.03, wo);
+        }
+      }
+    }
+    return O;
   },
   // from any place: von and nach in site metres
   frei(von, nach, fov = 40) {
@@ -188,6 +234,7 @@ const SCHAU = {
 };
 window.SCHAU = SCHAU;
 warte().then(ok => {
+  for (const w of [4, 5]) GGHAND.figur(w).g.visible = false; // (in the app they load when they are asked for)
   SCHAU.lade('wg', {});
   SCHAU.bei(0, 1);
   window.FERTIG = true;

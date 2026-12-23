@@ -11,11 +11,13 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ANISO, loadModel, markDirty, MODELS, patchSV, plain } from '../core/assets.js';
+import { ANISO, loadModel, markDirty, MODELS, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { KM, PAL } from '../garden/garten_kit.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGDATEN } from './gg_dinge_daten.js';
+import { GGBILDER } from './gg_dinge_bilder.js'; // natur-aussen
+import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen: flames that move, halos, sparks – and the lamps that light what is near
 
 export const GGDINGE = (() => {
   const D = GGDATEN,
@@ -50,6 +52,8 @@ export const GGDINGE = (() => {
       if (o.isMesh) meshes.push(o);
     });
     for (const m of meshes) g.attach(m);
+    // natur-aussen: what of it burns or shines, in the frame of the group (site axes)
+    const LI = lichter(d, inner, new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(inner.matrixWorld));
     g.remove(lehn);
     const sz = box.getSize(new THREE.Vector3()),
       big = Math.max(sz.x, sz.y, sz.z) >= 0.3;
@@ -80,49 +84,177 @@ export const GGDINGE = (() => {
         }
       }
     }
-    // a lantern or a candle: a small flame at the wick, there only while it burns
-    if (d.docht) {
-      const f = new THREE.Mesh(flamme().geo, flamme().mat);
-      f.position.set(d.docht[0], d.docht[2], -d.docht[1]);
-      f.userData.flamme = true;
-      f.userData.noMerge = true;
-      f.userData.ding = d.id;
-      f.visible = false;
-      f.castShadow = false;
-      g.add(f);
-      meshes.push(f);
-      tris += 40;
-    }
     g.name = 'ding:' + d.id;
     g.userData.ding = d.id;
     g.userData.mass = [+sz.x.toFixed(3), +sz.y.toFixed(3), +sz.z.toFixed(3)];
-    const leuchtet = meshes.some(m => m.userData.flamme || m.userData.leucht);
-    return { g, tris: Math.round(tris), tex: tex.size, meshes: meshes.length, leuchtet };
+    const leuchtet = !!LI || meshes.some(m => m.userData.flamme || m.userData.leucht);
+    return { g, tris: Math.round(tris), tex: tex.size, meshes: meshes.length, leuchtet, LI };
   }
   const glows = mt => !!mt.emissiveMap || (mt.emissive.getHex() !== 0 && mt.emissiveIntensity > 0);
-  // the flame of a wick: a drop 3 cm high, one geometry and one material for all (a plain glowing material as the garden's bulbs have)
-  let FL = null;
-  function flamme() {
-    if (!FL) {
-      const pts = [
-        [0, 0],
-        [0.0045, 0.003],
-        [0.0062, 0.009],
-        [0.0048, 0.017],
-        [0.002, 0.025],
-        [0, 0.031],
-      ].map(([r, y]) => new THREE.Vector2(r, y));
-      FL = {
-        geo: new THREE.LatheGeometry(pts, 8),
-        mat: new THREE.MeshStandardMaterial({
-          color: 0x3a1a06,
-          emissive: 0xffb347,
-          emissiveIntensity: 2.4,
-          roughness: 1,
-        }),
+  // natur-aussen: the lights of a thing – its flames, halos and sparks (GGSCHEIN draws them) and the lamps that light what stands around it (GGABEND) –
+  // from the parts its data describes (K.lohe, K.hof, K.funken, K.lampe) or, for a model, from its wick or its use as a lamp. A: from the frame of the
+  // parts to that of the finished group. null: it never shines
+  const LICHTTEIL = new Set(['lohe', 'hof', 'lache', 'funken', 'lampe']);
+  function lichter(d, inner, A) {
+    const T = inner.userData.licht || [],
+      punkte = [],
+      lampen = [],
+      v = new THREE.Vector3(),
+      ort = c => {
+        v.set(c[0], c[2], -c[1]).applyMatrix4(A);
+        return [v.x, -v.z, v.y];
+      },
+      N = d.nutzen || [],
+      nl = N.find(n => n.art === 'licht'),
+      nf = N.find(n => n.art === 'feuer');
+    let k = 0;
+    const s = () => +((k++ * 0.61803 + d.id.length * 0.0937 + 0.13) % 1).toFixed(4),
+      kerze = (c, r, h) => {
+        punkte.push({ a: 'kerze', p: ort(c), w: 5 * r, h: h * 1.13, k: 1, fl: 0.12, s: s() });
+      },
+      feuer = (c, r, h) => {
+        // sheets one behind the other, the big one in the middle – from every side they lie across each other
+        for (const [dx, dz, g] of [
+          [0, 0.02, 1],
+          [0.34, 0, 0.76],
+          [0.36, 0, 0.7],
+          [0.12, 0, 0.53],
+        ]) {
+          const a = k * 2.4 + 0.6;
+          punkte.push({
+            a: 'feuer',
+            p: ort([c[0] + Math.cos(a) * dx * r, c[1] + Math.sin(a) * dx * r, c[2] + dz * h]),
+            w: 2.9 * r * g,
+            h: 1.2 * h * g,
+            k: 1,
+            fl: 0.16,
+            s: s(),
+          });
+        }
       };
+    for (const p of T) {
+      if (p.t === 'lohe') {
+        const gross = p.r > 0.02;
+        (gross ? feuer : kerze)(p.c, p.r, p.h);
+        lampen.push(
+          gross
+            ? {
+                p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.42]),
+                cd: 34 * Math.pow((p.r * p.h) / 0.315, 0.48),
+                w: 3.8 + 18 * p.r,
+                gr: p.r + 0.2,
+                fl: 0.55,
+                c: 0xff8a38,
+                s: s(),
+              }
+            : {
+                p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.6]),
+                cd: 1.05,
+                w: 2.5,
+                gr: 0.09,
+                fl: 0.32,
+                c: 0xff9c48,
+                s: s(),
+              }
+        );
+      } else if (p.t === 'hof') {
+        const o = ort(p.c);
+        punkte.push({
+          a: 'hof',
+          p: o,
+          w: p.s,
+          h: p.s,
+          k: p.k ?? 1,
+          c: p.farbe ?? (p.rot ? 0xff7a30 : 0xffb468),
+          fl: p.fl ?? (p.rot ? 0.3 : 0),
+          b: Math.max(0, o[2]),
+          s: s(),
+        });
+        if (!p.stumm)
+          lampen.push({
+            p: o,
+            cd: 4 * p.s,
+            w: 2.2 + 2.6 * Math.min(1.2, p.s),
+            gr: 0.06 + p.s * 0.12,
+            fl: 0,
+            c: p.farbe ?? 0xffb264,
+            s: s(),
+            hof: true,
+          });
+      } else if (p.t === 'funken')
+        for (let i = 0; i < p.n; i++) {
+          const a = i * 2.4,
+            q = p.r * Math.sqrt((i + 0.5) / p.n);
+          punkte.push({
+            a: 'funke',
+            p: ort([p.c[0] + Math.cos(a) * q, p.c[1] + Math.sin(a) * q, p.c[2]]),
+            w: 0.012,
+            h: 0.012,
+            k: 1,
+            fl: 0,
+            s: +(s() + i).toFixed(3),
+          });
+        }
+      else if (p.t === 'lampe')
+        lampen.push({
+          p: ort(p.c),
+          cd: p.cd,
+          w: p.weite,
+          gr: p.gr ?? 0.1,
+          fl: p.fl ?? 0,
+          c: p.farbe ?? 0xffb264,
+          s: s(),
+          fest: true,
+        });
     }
-    return FL;
+    // a model: the flame at its wick; a lamp of glass
+    if (d.docht) {
+      const w = d.docht;
+      punkte.push(
+        { a: 'kerze', p: w.slice(), w: 0.0425, h: 0.041, k: 1, fl: 0.12, s: s() },
+        { a: 'hof', p: w.slice(), w: 0.34, h: 0.34, k: 0.8, c: 0xffa850, fl: 0.15, b: w[2], s: s() }
+      );
+      lampen.push({
+        p: [w[0], w[1], w[2] + 0.03],
+        cd: 1.7 * (nl ? nl.staerke : 1),
+        w: nl ? Math.max(2.5, nl.weite) : 2.8,
+        gr: 0.05,
+        fl: 0.3,
+        c: (nl && nl.farbe) || 0xff9c48,
+        s: s(),
+      });
+    } else if (d.modell && nl) {
+      punkte.push({
+        a: 'hof',
+        p: nl.at.slice(),
+        w: 0.5,
+        h: 0.5,
+        k: 0.8,
+        c: nl.farbe,
+        fl: 0,
+        b: d.decke ? undefined : nl.at[2],
+        s: s(),
+      });
+      lampen.push({ p: nl.at.slice(), cd: 2.6 * nl.staerke, w: nl.weite * 1.1, gr: 0.1, fl: 0, c: nl.farbe, s: s() });
+    } else if (nf && !lampen.length)
+      lampen.push({ p: [nf.at[0], nf.at[1], nf.at[2] + 0.18], cd: 16, w: 7, gr: 0.34, fl: 0.5, c: 0xff8a38, s: s() });
+    if (!punkte.length && !lampen.length) return null;
+    // said outright (K.lampe) counts alone; a flame's halo is its flame's light; bulbs that hang close together light as one
+    let B = lampen.some(l => l.fest) ? lampen.filter(l => l.fest) : lampen;
+    const F = B.filter(l => l.fl > 0.01),
+      nahe = (a, b, r) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]) < r;
+    B = B.filter(l => !l.hof || !F.some(f => nahe(f, l, 0.25)));
+    const Z = [];
+    for (const l of B) {
+      const z = l.hof && Z.find(q => q.hof && nahe(q, l, 0.62));
+      if (z) {
+        z.p = z.p.map((q, i) => (q * z.cd + l.p[i] * l.cd) / (z.cd + l.cd));
+        z.cd += l.cd;
+        z.w = Math.max(z.w, l.w + 0.3);
+        z.gr += 0.12;
+      } else Z.push(Object.assign({}, l));
+    }
+    return { punkte, lampen: Z };
   }
   // a copy of a material that compiles to the same shader program (as garden/garten_kit.js twin), its glow switched off
   function dunkel(mt) {
@@ -149,8 +281,36 @@ export const GGDINGE = (() => {
     liner: () => GB3D.mat('liner', {}),
     rag: () => KM.rag,
     karo: () => KM.curtainRed,
-    glas: () => KM.glassJar,
+    // natur-aussen: clear glass keeps none of the light of the candle behind it (the jar's own material turned milky beside a flame)
+    glas: () => {
+      const c = KM.glassJar.clone();
+      delete c.userData.svPatched;
+      patchSV(c);
+      c.color.setHex(0x6a7873);
+      c.opacity = 0.3;
+      c.depthWrite = false;
+      return c;
+    },
+    // natur-aussen: silver-grey boards that stood outside for years, quarry stones, clay plaster, cloth of today's bungalow
+    weather: () => heller(MAT.weather, 2.1, 1.98, 1.8),
+    stein_a: () => GB3D.mat('gel_stein1', {}),
+    stein_b: () => GB3D.mat('gel_stein2', {}),
+    lehm: () => pbrMat('clay', { fallback: 0xc49a6a, color: 0xe0bb8d, nrm: 0.6, env: 0.8 }),
+    wollhell: () => MAT.woolLight,
+    salbei: () => MAT.sage,
+    rostrot: () => MAT.rust,
+    nass: () => GB3D.mat('wasser', {}), // still, dark, the sky in it
+    strahl: () => plain({ color: 0xcfe6f2, transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.1 }),
+    wellklar: () => GB3D.mat('wgsteg', {}),
   };
+  // natur-aussen: a photo material in a lighter tone (its picture is darker than the thing) – same program, another colour
+  function heller(m, r, g, b) {
+    const c = m.clone();
+    delete c.userData.svPatched;
+    patchSV(c);
+    if (c.map) c.color.setRGB(r, g, b);
+    return c;
+  }
   // pictures drawn here when first used: dials of the sauna's gauges, striped cloth, a towel
   function bild(name) {
     const c = document.createElement('canvas'),
@@ -220,7 +380,9 @@ export const GGDINGE = (() => {
         q.fillRect(rnd() * w, rnd() * h, quer ? 1 : 3, quer ? 3 : 1);
       }
     };
-    if (name === 'thermo') zifferblatt(0, 140, 20, '°C', 86, [80, 110]);
+    if (GGBILDER[name])
+      rep = GGBILDER[name](q, c, rnd); // natur-aussen
+    else if (name === 'thermo') zifferblatt(0, 140, 20, '°C', 86, [80, 110]);
     else if (name === 'hygro') zifferblatt(0, 100, 20, '%', 18, null);
     else if (name === 'streifen') {
       // the hammock's cloth: stripes along its length (1 m of the picture across it)
@@ -270,15 +432,27 @@ export const GGDINGE = (() => {
     else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
     else if (art === 'pal') m = st.zwei ? PAL.M.double : PAL.M.front;
     else if (st.mat) m = (FOTO[st.mat] || (() => MAT.kvh))();
-    else if (st.bild) m = plain({ map: bild(st.bild), roughness: st.r ?? 0.9, side });
+    else if (st.bild)
+      m = plain(
+        Object.assign(
+          { map: bild(st.bild), roughness: st.r ?? 0.9, side },
+          st.schnitt ? { alphaTest: st.schnitt, color: st.ton ?? 0xffffff } : null // natur-aussen: leaves and flowers cut out of their picture
+        )
+      );
     else m = plain({ color: st.c, roughness: st.r ?? 0.85, metalness: st.me || 0, side });
     SMAT.set(key, m);
     return m;
   }
-  function baue(d) {
+  function baue(d, T = D.teile(d.id)) {
     const by = new Map(),
-      col = new THREE.Color();
-    for (const p of D.teile(d.id)) {
+      col = new THREE.Color(),
+      licht = []; // natur-aussen
+    for (const p of T) {
+      // natur-aussen: what burns and shines is drawn by gg_dinge_schein.js, not as a mesh of the thing
+      if (LICHTTEIL.has(p.t)) {
+        licht.push(p);
+        continue;
+      }
       const st = D.STOFF[p.m],
         ge = D.geo(GK, p);
       if (!st || !ge) throw new Error(d.id + ': part ' + p.t + ' of ' + p.m);
@@ -293,24 +467,45 @@ export const GGDINGE = (() => {
       }
       const key =
         art === 'pal' ? 'pal' + (st.zwei ? '2' : '1') : art === 'foto' ? st.mat || 'bild:' + st.bild : art + ':' + p.m;
-      if (!by.has(key)) by.set(key, { mat: stoffMat(key, st, art), art, glow: st.glow, geos: [] });
-      by.get(key).geos.push(ge);
+      const eimer = p.teil ? key + '@' + p.teil : key; // natur-aussen: a piece that moves is drawn on its own
+      if (!by.has(eimer))
+        by.set(eimer, {
+          mat: stoffMat(key, st, art),
+          art,
+          glow: st.glow,
+          kraft: st.kraft,
+          m: p.m,
+          teil: p.teil,
+          um: p.um,
+          achse: p.achse,
+          geos: [],
+        });
+      by.get(eimer).geos.push(ge);
     }
     const inner = new THREE.Group();
     for (const b of by.values()) {
       const ge = b.geos.length > 1 ? mergeGeometries(b.geos) : b.geos[0];
       if (b.geos.length > 1) for (const x of b.geos) x.dispose();
+      // natur-aussen: a piece that moves turns about its own point
+      if (b.teil) ge.translate(-b.um[0], -b.um[2], b.um[1]);
       ge.computeBoundingSphere();
       const m = new THREE.Mesh(ge, b.mat);
+      if (b.teil) {
+        m.position.set(b.um[0], b.um[2], -b.um[1]);
+        m.userData.teil = b.teil;
+        if (b.achse) m.userData.achse = b.achse;
+      }
       if (b.art === 'an') {
         m.userData.flamme = true;
         m.visible = false;
       } else if (b.art === 'gl') {
         m.userData.leucht = true;
         m.userData.glow = b.glow;
+        m.userData.kraft = b.kraft; // natur-aussen: wax glows less than a bulb
       }
       inner.add(m);
     }
+    if (licht.length) inner.userData.licht = licht; // natur-aussen
     return inner;
   }
   function kopie(P, o) {
@@ -369,11 +564,21 @@ export const GGDINGE = (() => {
     S.geladen++;
     loadModel(d.modell, done);
   }
-  // ---- a lamp (or a stove, a fire bowl) on or off: the glowing part gets its own material (same shader program), a flame shows only
-  // while it burns ----
-  function licht(g, an) {
-    const d = D.byId.get(g.userData.ding),
-      n = d && (d.nutzen || []).find(q => q.art === 'licht');
+  // natur-aussen: a group straight from parts in metres, for what is as long as one draws it (gg_dinge_kette.js) → { g, LI: its lights }; its geometry
+  // is its own: freigeben(g) when it goes
+  function ausTeilen(id, T) {
+    const g = baue({ id }, T);
+    return { g, LI: lichter({ id }, g, new THREE.Matrix4()) };
+  }
+  function freigeben(g) {
+    g.traverse(m => {
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      if (m.userData.eigen) m.material.dispose();
+    });
+  }
+  // what of a thing glows – bulbs, wax, paper – glows or goes dark
+  function glimme(g, an, farbe) {
     g.traverse(m => {
       if (!m.isMesh) return;
       if (m.userData.flamme) m.visible = !!an;
@@ -382,11 +587,28 @@ export const GGDINGE = (() => {
           m.material = dunkel(m.material);
           m.userData.eigen = true;
         }
-        m.material.emissive.setHex(an ? m.userData.glow || (n && n.farbe) || 0xffd9a0 : 0x000000);
-        m.material.emissiveIntensity = an ? 1.4 : 0;
+        m.material.emissive.setHex(an ? m.userData.glow || farbe || 0xffd9a0 : 0x000000);
+        m.material.emissiveIntensity = an ? (m.userData.kraft ?? 1.4) : 0;
       }
     });
     g.userData.an = !!an;
+  }
+  // ---- a lamp (or a stove, a fire bowl) on or off: the glowing part gets its own material (same shader program), a flame shows only
+  // while it burns ----
+  // (natur-aussen) wo: 'innen' – in a closed room only its small flames light up what is near, the room has its own lamp (garden/garten_in.js)
+  function licht(g, an, wo) {
+    const d = D.byId.get(g.userData.ding),
+      P = PROTO.get(g.userData.ding),
+      n = d && (d.nutzen || []).find(q => q.art === 'licht');
+    glimme(g, an, n && n.farbe);
+    // natur-aussen: its flames and halos, and what they light up
+    if (P && P.LI)
+      GGSCHEIN.merke(
+        g,
+        !!an,
+        P.LI.punkte,
+        wo === 'innen' ? P.LI.lampen.filter(l => l.cd <= 4 && l.fl > 0) : P.LI.lampen
+      );
     markDirty();
     return !!an;
   }
@@ -397,6 +619,7 @@ export const GGDINGE = (() => {
       if (m.isMesh && m.userData.eigen) m.material.dispose();
     });
     if (g.parent) g.parent.remove(g);
+    GGSCHEIN.merke(g, false); // natur-aussen: its flames go with it
     markDirty(true);
   }
   // where a use of a placed thing is in the garden: pose { x, y, z, az } as a building's (az: compass direction of the local x axis)
@@ -418,6 +641,45 @@ export const GGDINGE = (() => {
       yaw: n.yaw !== undefined ? ((((pose.az || 0) - 90 + n.yaw) % 360) + 360) % 360 : undefined,
     };
   }
+  // natur-aussen: what of a thing stands on or hangs low over the ground, as boxes on a grid (cells of 10 cm; bigger things: 20) – the ground's
+  // soft shade is worked out from it (gbau/gb_echt.js), as a building's from its parts. null before the thing is there
+  const FUSS = new Map();
+  function fuss(id) {
+    if (FUSS.has(id)) return FUSS.get(id);
+    const P = PROTO.get(id);
+    if (!P || !P.g) return null;
+    const m = P.g.userData.mass,
+      c = Math.max(m[0], m[2]) > 2.6 ? 0.2 : 0.1,
+      Z = new Map(),
+      v = new THREE.Vector3();
+    P.g.traverse(o => {
+      if (!o.isMesh || o.userData.flamme) return;
+      const p = o.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrix);
+        if (v.y > 0.72) continue;
+        const k = Math.floor(v.x / c) + ',' + Math.floor(-v.z / c),
+          q = Z.get(k);
+        if (!q) Z.set(k, [v.y, v.y]);
+        else {
+          if (v.y < q[0]) q[0] = v.y;
+          if (v.y > q[1]) q[1] = v.y;
+        }
+      }
+    });
+    const parts = [];
+    for (const [k, q] of Z) {
+      const [i, j] = k.split(',').map(Number);
+      parts.push({
+        t: 'box',
+        m: 'ding',
+        a: [i * c, (i + 1) * c, j * c, (j + 1) * c, Math.max(0, q[0]), Math.max(q[1], q[0] + 0.05)],
+      });
+    }
+    const B = parts.length ? { parts, facts: { kind: 'klein' }, foot: { hx: m[0] / 2, hy: m[2] / 2 }, o: {} } : null;
+    FUSS.set(id, B);
+    return B;
+  }
   const info = id => {
     const P = PROTO.get(id);
     return P && P.g
@@ -435,6 +697,11 @@ export const GGDINGE = (() => {
     weg,
     platz,
     info,
+    fuss, // natur-aussen
+    lichter: id => (PROTO.get(id) && PROTO.get(id).LI) || null, // natur-aussen: its flames, halos and lamps (tests)
+    ausTeilen, // natur-aussen (and the two below)
+    freigeben,
+    glimme,
     S,
   };
 })();

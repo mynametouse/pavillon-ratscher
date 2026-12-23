@@ -199,6 +199,19 @@ export const GBFLAECHE = (() => {
   const PFLANZUNG = [
     { id: 'stauden', name: 'Stauden', text: 'blüht von Mai bis Oktober, in Gruppen gepflanzt' },
     { id: 'praerie', name: 'Präriebeet', text: 'Gräser und Sonnenhut, luftig, kaum Pflege' },
+    { id: 'rosen', name: 'Rosenbeet', text: 'Rosen in drei Höhen, Lavendel und Rittersporn dazwischen' },
+    {
+      id: 'weiss',
+      name: 'Mondbeet',
+      text: 'weiße Blüten, silbernes Laub – leuchtet noch in der Dämmerung, Phlox duftet am Abend',
+    },
+    { id: 'falter', name: 'Schmetterlingsbeet', text: 'Nektar von Mai bis Oktober für Falter und Hummeln' },
+    { id: 'graeser', name: 'Gräserbeet', text: 'bewegt sich bei jedem Wind, steht den Winter über im Raureif' },
+    {
+      id: 'bauern',
+      name: 'Bauerngartenbeet',
+      text: 'Stockrosen, Dahlien, Pfingstrosen, Ringelblumen – auch für die Vase',
+    },
     { id: 'schatten', name: 'Schattenbeet', text: 'Farne, Funkien, Astilben – unter Bäumen und an der Nordseite' },
     { id: 'kraeuter', name: 'Kräuterbeet', text: 'Salbei, Thymian, Rosmarin, Schnittlauch, Ringelblumen' },
     { id: 'steingarten', name: 'Steingarten', text: 'Findlinge im Splitt, Polster und Gräser, trocken und sonnig' },
@@ -306,6 +319,11 @@ export const GBFLAECHE = (() => {
     B.top = leer ? 0.15 : fels ? 0.7 : 1.2;
     B.name = {
       praerie: 'Präriebeet',
+      rosen: 'Rosenbeet',
+      weiss: 'Mondbeet',
+      falter: 'Schmetterlingsbeet',
+      graeser: 'Gräserbeet',
+      bauern: 'Bauerngartenbeet',
       schatten: 'Schattenbeet',
       kraeuter: 'Kräuterbeet',
       steingarten: 'Steingarten',
@@ -338,15 +356,13 @@ export const GBFLAECHE = (() => {
       k = saat(o.f),
       A = GBFORM.inhalt(P),
       Q = GBPFLANZUNG.wiese(P, o.wiese, { k, leicht: o.skizze });
-    K.P.push({
-      t: 'bausatz',
-      m: 'gruen',
-      ph: 0,
-      c: [0, 0, 0.3],
-      r: hypot(o.w, o.d) / 2,
-      schnitt: SCHNITT,
-      liste: [...Q.boden, ...Q.pflanzen].map(p => ({ art: p.art, x: p.x, y: p.y, z: 0, h: p.h, k: p.k })),
-    });
+    const teil = { ph: 0, c: [0, 0, 0.3], r: hypot(o.w, o.d) / 2, schnitt: SCHNITT },
+      von = L => L.map(p => ({ art: p.art, x: p.x, y: p.y, z: 0, h: p.h, k: p.k })),
+      nah = Q.pflanzen.filter(p => p.nah);
+    if (nah.length) K.P.push(Object.assign({ t: 'bausatz', m: 'gruen', liste: von(nah) }, teil));
+    K.P.push(
+      Object.assign({ t: 'halme', m: 'wiese', liste: von(Q.pflanzen.filter(p => !p.nah)), halme: Q.halme }, teil)
+    );
     K.fl('Garten', 'Blumenwiesen-Saatgut aus der Region (4 g je m²)', r1(A));
     B.drape = true;
     B.bareForm = []; // the sward stays – as a meadow
@@ -423,6 +439,36 @@ export const GBFLAECHE = (() => {
             name: 'Präriebeet',
             text: 'Gräser, Sonnenhut, Schafgarbe – luftig, trocken, wenig Arbeit.',
             o: { pflanzung: 'praerie' },
+          },
+          {
+            id: 'rosen',
+            name: 'Rosenbeet',
+            text: 'Rosen in drei Höhen, zu ihren Füßen Lavendel, dazwischen Rittersporn und Salbei.',
+            o: { pflanzung: 'rosen' },
+          },
+          {
+            id: 'weiss',
+            name: 'Mondbeet',
+            text: 'Weiße Blüten über silbernem Laub: Sie leuchten noch, wenn es dunkel wird. Neben der Bank.',
+            o: { pflanzung: 'weiss' },
+          },
+          {
+            id: 'falter',
+            name: 'Schmetterlingsbeet',
+            text: 'Sonnenhut, Fetthenne, Oregano, Eisenkraut – von Mai bis Oktober voller Falter und Hummeln.',
+            o: { pflanzung: 'falter' },
+          },
+          {
+            id: 'bauern',
+            name: 'Bauerngartenbeet',
+            text: 'Stockrosen, Dahlien, Pfingstrosen und Ringelblumen bunt durcheinander – genug für die Vase.',
+            o: { pflanzung: 'bauern' },
+          },
+          {
+            id: 'graeser',
+            name: 'Gräserbeet',
+            text: 'Chinaschilf, Reitgras, Federgras: jeder Windhauch ist zu sehen, im Winter Raureif.',
+            o: { pflanzung: 'graeser' },
           },
           {
             id: 'schatten',
@@ -538,16 +584,36 @@ export const GBFLAECHE = (() => {
       {
         id: 'rasen-frei',
         name: 'Rasen',
-        text: 'Kurz gemähter Rasen in jeder Form – als Insel in der hohen Wiese, mit oder ohne Kante.',
+        text: 'Kurz gemähter Rasen in jeder Form, mit Gänseblümchen und Klee oder ganz grün – als Insel in der hohen Wiese, mit oder ohne Kante.',
         w: 6.5,
         d: 5,
         k: 5,
         wellig: 0.16,
         lim: { w: [1, 60], d: [1, 60], h: [0.1, 0.1] },
-        wahl: [wahl('rand', 'Rand', 'weich', RAENDER)],
+        wahl: [
+          wahl('gras', 'Gras', 'kraeuter', [
+            {
+              id: 'kraeuter',
+              name: 'mit Blüten',
+              text: 'Gänseblümchen, Weißklee, Ehrenpreis – alle drei Wochen gemäht',
+            },
+            { id: 'kurz', name: 'nur Gras', text: 'dicht und grün, zum Spielen, jede Woche gemäht' },
+          ]),
+          wahl('rand', 'Rand', 'weich', RAENDER),
+        ],
         karten: [
-          { id: 'weich', name: 'Rasen', text: 'läuft in die Wiese aus', o: { rand: 'weich' } },
-          { id: 'stahl', name: 'Rasen mit Stahlkante', text: 'klarer Rand zum Beet', o: { rand: 'stahl' } },
+          {
+            id: 'kraeuter',
+            name: 'Blumenrasen',
+            text: 'Gänseblümchen, Klee und Ehrenpreis im kurzen Gras – zum Barfußlaufen.',
+            o: { gras: 'kraeuter', rand: 'weich' },
+          },
+          {
+            id: 'stahl',
+            name: 'Rasen mit Stahlkante',
+            text: 'dichtes Gras, klarer Rand zum Beet',
+            o: { gras: 'kurz', rand: 'stahl' },
+          },
         ],
         zeichen: { fuell: '#9cc26a' },
       },

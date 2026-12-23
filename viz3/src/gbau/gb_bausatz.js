@@ -5,6 +5,7 @@
 //   GBBAUSATZ.netz(liste, { tag, fein, schnitt })   → { pos, nor, uv, col, wind, idx, n, stiele }   as GBGRUEN.netz; stiele: [first corner, corners, x, y …] per
 //                                                    plant, x and y in the thing's frame – gb_3d.js lays a whole plant on the ground at once
 //   GBBAUSATZ.S                                      { stuecke: pieces kept, gebaut }
+import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBGRUEN } from './gb_gruen.js';
 export const GBBAUSATZ = (() => {
   const VIELE = 8, // versions of a kind
@@ -28,6 +29,22 @@ export const GBBAUSATZ = (() => {
           n.nor[i] = x / l;
           n.nor[i + 1] = y / l;
           n.nor[i + 2] = z / l;
+        }
+      // … and their thin green shines through: a third lighter than the leaves of a bed
+      if (q && art.startsWith('w_') && art !== 'w_boden')
+        for (let i = 0; i < n.col.length; i += 4)
+          if (n.col[i + 1] > n.col[i] * 1.05 && n.col[i + 1] > n.col[i + 2] * 1.4) {
+            n.col[i] *= 1.62;
+            n.col[i + 1] *= 1.45;
+            n.col[i + 2] *= 1.25;
+          }
+      // what stays green over the winter goes dull with the lawn round it
+      const A = GBGRUEN.ARTEN[art],
+        w = LAUBREIN.boden(tag);
+      if (q && w.k > 0 && A && A.zeit.wi === 'gruen' && A.bau !== 'teppich')
+        for (let i = 0; i < n.col.length; i += 4) {
+          const l = (0.3 * n.col[i] + 0.6 * n.col[i + 1] + 0.1 * n.col[i + 2]) * 0.9;
+          for (let j = 0; j < 3; j++) n.col[i + j] += (l * w.ton[j] - n.col[i + j]) * 0.55 * w.k;
         }
       LAGER.set(key, q);
       S.gebaut++;

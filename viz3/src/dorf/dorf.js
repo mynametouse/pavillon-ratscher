@@ -184,8 +184,13 @@ export const DORF = (() => {
       if (!free(k)) for (const [id, [label]] of Object.entries(p.topics)) button(label, () => ask(k, id));
       button('Tschüss', () => U.close(), 'bye');
     }
+    // the pavilion is an idea of the planner (Falko, 23.12.2026: „es existiert noch nicht“): who speaks of it does so only while it stands
+    const heute = L => {
+      const M = (window.PHASE | 0) > 0 ? L : L.filter(z => !/Pavillon/.test(z));
+      return M.length ? M : L;
+    };
     function ask(k, id) {
-      const lines = T.P[k].topics[id].slice(1),
+      const lines = heute(T.P[k].topics[id].slice(1)),
         n = (U.n[k + id] = (U.n[k + id] || 0) + 1);
       say.textContent = lines[(n - 1) % lines.length];
       talkFig(k, say.textContent);
@@ -214,7 +219,7 @@ export const DORF = (() => {
       U.task();
       // the evening greeting at the school and the fire, otherwise one of the day (good morning / hello / good evening by the clock)
       const ev = S.placed === 'school' || S.placed === 'fire',
-        g = ev || !p.day ? p.greet : p.dayRetired && DLIFE.retired() ? p.dayRetired : p.day,
+        g = heute(ev || !p.day ? p.greet : p.dayRetired && DLIFE.retired() ? p.dayRetired : p.day),
         n = (U.n[k] = (U.n[k] || 0) + 1),
         hr = window.CLOCK ? (window.CLOCK.t % 1440) / 60 : 12;
       say.textContent = g[(n - 1) % g.length].replace(

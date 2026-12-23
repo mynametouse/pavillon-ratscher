@@ -1,0 +1,31 @@
+/* natur-szenen (gg/gg_szenen.js): the ready-made corners – the panel over their cards, the two pictures of a card, the ring and the name while one is held */
+#ggbib .gg-kopf:has(.gg-sz-an){position:sticky;top:0;z-index:2}
+.gg-sz-kopf{display:flex;flex-direction:column;gap:7px;margin:0 0 4px}
+.gg-sz-an{padding:10px 11px 9px;border:1px solid var(--line);border-radius:12px;background:var(--paper);box-shadow:0 8px 20px -14px rgba(0,0,0,.6)}
+.gg-sz-an h4{margin:0;font:700 14.5px/1.2 var(--f-display);color:var(--ink)}
+#ggbib .gg-liste .gg-sz-an p{margin:0;font:400 12px/1.42 var(--f-body);color:var(--ink)}
+#ggbib .gg-liste .gg-sz-an .gg-sz-zahl{color:var(--muted)}
+.gg-sz-zahl b{font-weight:600;color:var(--ink)}
+#ggbib .gg-liste .gg-sz-an .gg-sz-ort{padding-left:15px;background:radial-gradient(circle at 5px 8px,var(--larch) 0 4px,transparent 4.6px) no-repeat}
+.gg-sz-an .gg-row{gap:5px}
+.gg-sz-bild{position:relative;display:block;width:100%;height:100%}
+.gg-card .gg-bild .gg-sz-bild img{position:absolute;inset:0;transition:opacity .35s}
+.gg-sz-bild img.a{opacity:0}
+.gg-card:hover .gg-sz-bild img.a,.gg-card:focus-visible .gg-sz-bild img.a,.gg-sz-bild.abend img.a{opacity:1}
+.gg-card:hover .gg-sz-bild.abend img.a,.gg-card:focus-visible .gg-sz-bild.abend img.a{opacity:0}
+.gg-sz-auf{display:flex;flex-direction:column;gap:5px}
+.gg-sz-auf h5{margin:0}
+.gg-sz-auf .gg-row{justify-content:space-between;flex-wrap:nowrap;font-size:12.5px}
+#ggszene{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none;font:400 13px/1.4 var(--f-body)}
+#ggszene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#ggszene path{fill:none;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#ggszene .u{stroke:rgba(0,0,0,.3);stroke-width:4.5}
+#ggszene .f{stroke:#ffe2a3;stroke-width:2;stroke-dasharray:1 7;stroke-linecap:round}
+#ggszene[data-lv="1"] .f{stroke:#ffb95c}
+#ggszene[data-lv="2"] .f{stroke:#ff7f73;stroke-dasharray:none;fill:rgba(255,90,80,.12)}
+#ggszene .gg-sz-schild{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:1px;max-width:min(420px,60vw);padding:8px 14px 9px;border-radius:14px;background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.35);will-change:transform}
+#ggszene .gg-sz-schild[hidden]{display:none}
+#ggszene .gg-sz-schild b{font:700 14px/1.25 var(--f-display)}
+#ggszene .gg-sz-schild span{color:var(--muted);font-size:12.5px}
+#ggszene[data-lv="2"] .gg-sz-schild span{color:var(--gg-badfg,#b3261e)}
+@media (prefers-reduced-motion:reduce){.gg-card .gg-bild .gg-sz-bild img{transition:none}}

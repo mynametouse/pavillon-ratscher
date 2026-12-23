@@ -55,8 +55,7 @@ function sauber(items, wo) {
         `${w} lies ${tief.toFixed(2)} m inside ${b.key}`
       );
     }
-    for (const t of SITE.trees)
-      if (!weich(it)) assert.ok(!F.drin(P, t[0], t[1]), w + ' runs over a trunk');
+    for (const t of SITE.trees) if (!weich(it)) assert.ok(!F.drin(P, t[0], t[1]), w + ' runs over a trunk');
     if (it.typ !== 'weg-frei' && !weich(it) && it.typ !== 'hecke-frei')
       assert.ok(Math.min(...P.map(p => bach(p[0], p[1]))) > 10, w + ' lies in the strip at the brook');
   }
@@ -64,7 +63,10 @@ function sauber(items, wo) {
   const fl = L.filter(e => e.it.typ !== 'weg-frei');
   for (let i = 0; i < fl.length; i++)
     for (let j = i + 1; j < fl.length; j++)
-      assert.ok(!N.nahe(fl[i].P, fl[j].P, -0.12), `${wo}: ${fl[i].it.typ} on ${fl[j].it.typ} at ${fl[j].it.x}/${fl[j].it.y}`);
+      assert.ok(
+        !N.nahe(fl[i].P, fl[j].P, -0.12),
+        `${wo}: ${fl[i].it.typ} on ${fl[j].it.typ} at ${fl[j].it.x}/${fl[j].it.y}`
+      );
   for (const w of L.filter(e => e.it.typ === 'weg-frei'))
     for (const f of fl)
       if (f.it.typ !== 'platz-frei' && f.it.typ !== 'hecke-frei')
@@ -73,7 +75,9 @@ function sauber(items, wo) {
 }
 // the ways as lines: they hang together, begin at the gate, reach the workshop
 function netzPruefen(items, wo) {
-  const W = items.filter(it => it.typ === 'weg-frei').map(it => ({ L: F.welt(it, F.kurve(it.o.f.p, false, 0.3)), b: it.o.f.b })),
+  const W = items
+      .filter(it => it.typ === 'weg-frei')
+      .map(it => ({ L: F.welt(it, F.kurve(it.o.f.p, false, 0.3)), b: it.o.f.b })),
     da = new Set([0]);
   for (const i of da)
     W.forEach((w, j) => {
@@ -121,7 +125,12 @@ test('soft shapes: a traced outline has the area of what it follows, a kidney fi
 });
 
 test('the adapter: the free type where the catalogue has it, the old ones in its place', () => {
-  const W = [[0, 0], [3, 1.5], [6, 0], [9, -2]],
+  const W = [
+      [0, 0],
+      [3, 1.5],
+      [6, 0],
+      [9, -2],
+    ],
     neu = frei(() => N.ding('weg', W, { b: 1.4, belag: 'mulch', rand: 'weich' }));
   assert.equal(neu.length, 1);
   assert.equal(neu[0].typ, 'weg-frei');
@@ -142,44 +151,87 @@ test('the swinging gardens: free forms on the plot, nothing on anything else, on
         { W, da } = netzPruefen(g.items, wo);
       assert.equal(da.size, W.length, wo + ': one net');
       // hardly anything straight is left on the ground
-      const alt = g.items.filter(it => ['kies', 'mulchweg', 'platten', 'wiese', 'rasen', 'stauden', 'hecke', 'wildhecke'].includes(it.typ));
-      assert.deepEqual(alt.map(it => it.typ), [], wo + ': straight pieces');
+      const alt = g.items.filter(it =>
+        ['kies', 'mulchweg', 'platten', 'wiese', 'rasen', 'stauden', 'hecke', 'wildhecke'].includes(it.typ)
+      );
+      assert.deepEqual(
+        alt.map(it => it.typ),
+        [],
+        wo + ': straight pieces'
+      );
       assert.ok(W.length >= 5 && Math.max(...W.map(w => w.b)) >= 1.1, wo + ': a main path and side paths');
-      assert.ok(W.every(w => knick(w.L) < 1.1), wo + ': no corner in a way');
-      assert.ok(L.filter(e => e.it.typ === 'beet-frei').length >= 2 && L.filter(e => weich(e.it)).length >= 3, wo + ': beds and meadows');
+      assert.ok(
+        W.every(w => knick(w.L) < 1.1),
+        wo + ': no corner in a way'
+      );
+      assert.ok(
+        L.filter(e => e.it.typ === 'beet-frei').length >= 2 && L.filter(e => weich(e.it)).length >= 3,
+        wo + ': beds and meadows'
+      );
       assert.equal(g.wegOffen, 0, wo + ': every place has its path');
       // and as the catalogue is today: the advisers find nothing
       const h = G.erzeuge({ site: SITE, db: DB, gestalt: S.id, seed, zeit: 1e9 }),
         reste = G.pruefe({ items: h.items, pflanzen: h.pflanzen }, SITE, DB, {}).filter(m => !m.ok);
-      assert.deepEqual(reste.map(m => m.k + ': ' + m.text), [], wo);
+      assert.deepEqual(
+        reste.map(m => m.k + ': ' + m.text),
+        [],
+        wo
+      );
       if (seed === S.beste[0])
-        assert.deepEqual(G.erzeuge({ site: SITE, db: DB, gestalt: S.id, seed, zeit: 1e9 }).items, h.items, wo + ': the same seed');
+        assert.deepEqual(
+          G.erzeuge({ site: SITE, db: DB, gestalt: S.id, seed, zeit: 1e9 }).items,
+          h.items,
+          wo + ': the same seed'
+        );
     }
 });
 
 test('„Natürlicher machen“: an old draft keeps everything – ways, areas, hedges get bends, what stands stays', () => {
   const werk = SITE.doors.find(d => d.key === 'werkstatt');
-  for (const [gestalt, seed] of [['naturgarten', 9], ['bauerngarten', 2], ['landhaus', 6]]) {
+  for (const [gestalt, seed] of [
+    ['naturgarten', 9],
+    ['bauerngarten', 2],
+    ['landhaus', 6],
+  ]) {
     const wo = `${gestalt}/${seed}`,
       alt = G.erzeuge({ site: SITE, db: DB, gestalt, seed, zeit: 1e9, organ: false }),
       items = alt.items.map((it, i) => ({ id: i + 1, typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
       pflanzen = alt.pflanzen.map(p => ({ x: p.x, y: p.y, tree: GPMODEL.isTree(DB.byId.get(p.id)) })),
       o = { site: SITE, tor: SITE.gate, ziel: [werk.ax, werk.ay], tueren: SITE.doors, pflanzen, k: seed };
-    const flaeche = (L, t) => L.filter(it => t.includes(it.typ) && !N.istWeg(it)).reduce((s, it) => s + (it.o.f ? F.inhalt(umriss(it)) : (it.o.w ?? 6) * (it.o.d ?? 4)), 0);
+    const flaeche = (L, t) =>
+      L.filter(it => t.includes(it.typ) && !N.istWeg(it)).reduce(
+        (s, it) => s + (it.o.f ? F.inhalt(umriss(it)) : (it.o.w ?? 6) * (it.o.d ?? 4)),
+        0
+      );
     for (const spiel of [0, 1]) {
       const r = frei(() => N.entwurf(items, { ...o, spiel })),
         weg = new Set(r.weg),
         rest = items.filter(it => !weg.has(it)),
         neu = [...rest, ...r.dazu];
       // what stands is untouched, nothing straight is left behind
-      assert.ok(rest.every(it => !['mulchweg', 'wiese', 'rasen', 'hecke', 'wildhecke', 'stauden'].includes(it.typ)), wo);
-      const steht = L => L.filter(it => ['gartenbank', 'sitzplatz', 'pergola', 'kompost', 'laube-veranda', 'insektenhotel', 'schuppen'].includes(it.typ)).length;
+      assert.ok(
+        rest.every(it => !['mulchweg', 'wiese', 'rasen', 'hecke', 'wildhecke', 'stauden'].includes(it.typ)),
+        wo
+      );
+      const steht = L =>
+        L.filter(it =>
+          ['gartenbank', 'sitzplatz', 'pergola', 'kompost', 'laube-veranda', 'insektenhotel', 'schuppen'].includes(
+            it.typ
+          )
+        ).length;
       assert.equal(steht(neu), steht(items), wo + ': what stands');
       sauber(r.dazu, wo + ' ' + spiel);
       const { W } = netzPruefen(r.dazu, wo + ' ' + spiel);
-      assert.ok(W.every(w => knick(w.L) < 1.2), wo + ': no corner');
+      assert.ok(
+        W.every(w => knick(w.L) < 1.2),
+        wo + ': no corner'
+      );
       // the areas keep their size
-      for (const [a, b] of [[['wiese'], ['wiese-frei']], [['rasen'], ['rasen-frei']], [['stauden', 'gemuese'], ['beet-frei']]]) {
+      for (const [a, b] of [
+        [['wiese'], ['wiese-frei']],
+        [['rasen'], ['rasen-frei']],
+        [['stauden', 'gemuese'], ['beet-frei']],
+      ]) {
         const f0 = flaeche(items, a),
           f1 = flaeche(r.dazu, b);
         if (f0 > 0) assert.ok(f1 / f0 > 0.66 && f1 / f0 < 1.25, `${wo} ${b}: ${f0.toFixed(0)} → ${f1.toFixed(0)} m²`);
@@ -204,11 +256,24 @@ test('one thing alone: the whole path it belongs to, only that meadow, only that
     { id: 8, typ: 'hecke', x: 10, y: -30.4, az: 0, o: { w: 4, d: 0.7, h: 1.2 } },
   ];
   const nur = id => frei(() => N.entwurf(T, { site: SITE, spiel: 0.5, nur: T.find(t => t.id === id) }));
-  assert.deepEqual(nur(3).weg.map(t => t.id).sort(), [1, 2, 3]);
+  assert.deepEqual(
+    nur(3)
+      .weg.map(t => t.id)
+      .sort(),
+    [1, 2, 3]
+  );
   assert.equal(nur(3).dazu.length, 1);
-  assert.deepEqual(nur(5).weg.map(t => t.id), [5]);
+  assert.deepEqual(
+    nur(5).weg.map(t => t.id),
+    [5]
+  );
   assert.equal(nur(5).dazu[0].typ, 'wiese-frei');
-  assert.deepEqual(nur(8).weg.map(t => t.id).sort(), [7, 8]);
+  assert.deepEqual(
+    nur(8)
+      .weg.map(t => t.id)
+      .sort(),
+    [7, 8]
+  );
   assert.equal(nur(8).dazu.length, 1);
   assert.ok(N.istWeg(T[1]) && !N.istWeg({ typ: 'kies', o: { w: 4, d: 3 } }));
 });

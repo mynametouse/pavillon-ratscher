@@ -12,7 +12,7 @@ import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { P } from '../game/walkable.js';
-import { go } from '../game/player.js';
+import { go, besuchEnde } from '../game/player.js';
 import { toast } from '../audio/audio.js';
 import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -916,7 +916,7 @@ export const GBAU = (() => {
     const b = document.createElement('nav');
     b.id = 'gbbar';
     b.hidden = true;
-    b.setAttribute('aria-label', 'Garten & Pavillon planen');
+    b.setAttribute('aria-label', 'Garten planen');
     b.innerHTML =
       '<b class="gb-t">Garten &amp; Pavillon</b>' +
       '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="pavillon" title="Der Pavillon in der Mitte: Bauphasen, Variante, Fassade, Einrichtung">Pavillon</button><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button></span>' +
@@ -1420,7 +1420,7 @@ export const GBAU = (() => {
         ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(o.w * o.d)} m²</p>`
         : f.klein
           ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
-          : `<p class="gb-facts">${de(f.grund)} m² Grundfläche${f.innen ? ' · ' + de(f.innen) + ' m² innen' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³ umbauter Raum' : ''}</p>`;
+          : `<p class="gb-facts" title="Grundfläche${f.innen ? ', Fläche innen' : ''}, Höhe des Firsts${f.raum ? ', umbauter Raum' : ''}">${de(f.grund)} m²${f.innen ? ' · innen ' + de(f.innen) + ' m²' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³' : ''}</p>`;
     cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
@@ -1954,6 +1954,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
   function enter() {
     makePanel();
     if (U.on) return;
+    besuchEnde(); // a visit to the pavilion ends here: planning starts from what stands
     U.on = true;
     U.bar.hidden = false;
     document.body.dataset.gbmodus = '1';
@@ -1986,7 +1987,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     redraw();
     KERN.emit('gbau:modus', { on: false });
   }
-  KERN.scenario('gartenbau', { label: 'Garten & Pavillon planen', order: 13, run: () => enter() });
+  KERN.scenario('gartenbau', { label: 'Garten planen', order: 13, run: () => enter() });
   whenLoaded(() => {
     const b = $('gbaubtn');
     if (b)

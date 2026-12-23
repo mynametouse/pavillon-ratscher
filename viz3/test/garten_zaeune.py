@@ -58,10 +58,27 @@ with lib.browser() as b:
         pg.click('#ggbib [data-regal=hecken]', timeout=120000)
         raf()
         time.sleep(1.5)
+        # (natur-linien: in a long shelf only the first group is open – opened all)
+        E("[...document.querySelectorAll('#ggbib h5[data-gruppe]')].map(h => h.dataset.gruppe).forEach(g => GG.falt.setze('bib:hecken:' + g, true)); GG.neu()")
+        raf()
+        time.sleep(1.5)
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
-        soll = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune').map(T => T.name)")
-        ck('the shelf „Hecken & Zäune“: twelve cards – two hedges, the pale fence, the screen and the eight new ones –, each with its picture from the model and a price',
-           len(soll) == 12 and [c[0] for c in cards] == soll and all(c[2] and c[3] >= 300 and '€' in c[1] for c in cards), json.dumps(cards))
+        # (natur-linien, 23.12.2026: before them stand the hedges, fences and walls one draws as a line, a card per kind; only the pictures of the cards in view are loaded)
+        frei = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && T.frei).flatMap(T => T.karten.map(k => k.name))")
+        soll = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !T.frei).map(T => T.name)")
+        # (the browser fetches a card's picture when the card comes into view and a frame is drawn: on GitHub that took longer than a second and a half)
+        for _ in range(30):
+            E("document.querySelectorAll('#ggbib .gg-card')[document.querySelectorAll('#ggbib .gg-card').length - 1].scrollIntoView()")
+            raf()
+            time.sleep(0.5)
+            if E("[...document.querySelectorAll('#ggbib .gg-card')].slice(-4).every(c => (c.querySelector('.gg-bild img') || {}).naturalWidth >= 300)"):
+                break
+        cards += J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
+        erst, zuletzt = cards[:len(cards) // 2], cards[len(cards) // 2:]
+        ck('the shelf „Hecken & Zäune“: the lines one draws, then twelve cards – two hedges, the pale fence, the screen and the eight new ones –, each with its picture from the model and a price',
+           len(soll) == 12 and len(frei) >= 20 and sorted(c[0] for c in erst[:len(frei)]) == sorted(frei) and [c[0] for c in erst[len(frei):]] == soll and all(c[2] and '€' in c[1] for c in erst)
+           and all(c[3] >= 300 for c in erst[:4]) and all(c[3] >= 300 for c in zuletzt[-4:]), json.dumps(cards))
+        E("document.querySelector('#ggbib .gg-card').scrollIntoView()")
         lib.page_shot(pg, OUT, 'a_regal')
         # ---- set one of each on the lawn
         E("GAME.orbit(250, 30, 9, [-9, 7, 0.3])")

@@ -21,6 +21,14 @@ HELP = r"""window.NF = {
   // what grows just inside and just outside an outline: the class of the vegetation's map (0: nothing), all round
   rand(id, ein) { const L = GB3D.LIVE.get(id), P = GBFORM.welt(L.it, L.B.foot.form), o = [];
     for (let i = 0; i < P.length; i += 3) { const a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (!GBFORM.drin(P, a[0] + nx * 0.05, a[1] + ny * 0.05)) { nx = -nx; ny = -ny; } o.push(BWKARTE.codeAt(a[0] + nx * ein, a[1] + ny * ein) & 31); } return o; },
+  // the picture as it is now, looked at place by place: inside an outline (further than ein metres) and round it (further than aus, up to 1.6 m) → for each
+  // [places, median brightness 0 … 255, median blue − green, share of bright or coloured places – flowers]
+  farben(id, ein, aus, tief = 0) { const L = GB3D.LIVE.get(id), P = GBFORM.welt(L.it, L.B.foot.form), K = GBFORM.kasten(P), r = [[], []]; GAME.shot(); GAME.cam.updateMatrixWorld();
+    const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = c.width; k.height = c.height; g.drawImage(c, 0, 0); const D = g.getImageData(0, 0, k.width, k.height).data, st = Math.max(0.13, Math.sqrt((K[1] - K[0]) * (K[3] - K[2])) / 40);
+    for (let X = K[0] - 1.6; X < K[1] + 1.6; X += st) for (let Y = K[2] - 1.6; Y < K[3] + 1.6; Y += st) { const d = GBFORM.abstand(P, X, Y); if (d < ein && (d > -aus || d < -1.6)) continue;
+      const v = new THREE.Vector3(X, KERN.ground(X, Y, -100) - (d > 0 ? tief : 0), -Y).project(GAME.cam); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
+      const o = (Math.floor((1 - v.y) / 2 * k.height) * k.width + Math.floor((v.x + 1) / 2 * k.width)) * 4; r[d > 0 ? 0 : 1].push([(D[o] + D[o + 1] + D[o + 2]) / 3, D[o + 2] - D[o + 1], D[o + 2] > D[o + 1] * 0.78 || D[o] > D[o + 1] * 1.12 ? 1 : 0]); }
+    const m = (L, j) => L.map(q => q[j]).sort((a, b) => a - b)[L.length >> 1]; return r.map(L => [L.length, Math.round(m(L, 0)), m(L, 1), +(L.reduce((a, q) => a + q[2], 0) / L.length).toFixed(3)]); },
   dinge: () => [...GB3D.LIVE.values()].map(L => ({ typ: L.it.typ, id: L.it.id, tris: Math.round(L.tris), netze: L.group.children.map(c => (c.material.name || '?') + ' ' + Math.round((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3)) })),
 }; 0"""
 with lib.browser() as b:
@@ -100,6 +108,13 @@ with lib.browser() as b:
         print('     ', json.dumps([J("NF.zaehle()"), J("NF.dinge()"), J("GBGRUEN3D.S")]), flush=True)
         bild('wiese_fuss', fuss(x - 1.5, y - 5.2, 14, -12)); bild('wiese_nah', fuss(x + 0.5, y - 2.3, 0, -34)); bild('wiese_tief', fuss(x - 0.8, y - 3.2, 12, -4, 60, 0.7))
         ansicht('vogel'); bild('wiese_vogel', f"GAME.orbit(200, 38, 12, [{x}, {y}, 0.3])"); ansicht('fuss', x - 1.5, y - 5.2); leer()
+        # large ones, as in the style gardens: from above a light haze of flowers – not a mat, dark against the lawn; many flowers, few triangles
+        a = J("NF.zaehle()"); I = [setz('wiese-frei', x - 3, y + 1, json.dumps({'w': 13, 'd': 8, 'wiese': 'hoch'})), setz('wiese-frei', x + 3, y - 9, json.dumps({'w': 12, 'd': 7, 'wiese': 'bunt'}))]; c = J("NF.zaehle()")
+        ansicht('vogel'); bild('wiese_gross_vogel', f"GAME.orbit(200, 34, 34, [{x}, {y - 3}, 0])"); hell = [J(f"NF.farben({k}, 0.8, 0.8)") for k in I]
+        print('     ', json.dumps([a, c, J("NF.dinge()"), hell]), flush=True)
+        ck('a large meadow from above: as light as the lawn round it, its flowers seen', all(h[0][1] > 0.86 * h[1][1] and h[0][3] > h[1][3] + 0.03 for h in hell), json.dumps(hell))
+        ck('… for few triangles and draw calls', c['tris'] - a['tris'] < 130000 and c['calls'] - a['calls'] <= 6 and c['programs'] - a['programs'] <= 1, json.dumps([a, c]))
+        ansicht('fuss', x + 2, y - 14); bild('wiese_gross_fuss', fuss(x + 2, y - 14.6, 4, -9)); bild('wiese_gross_drin', fuss(x + 3, y - 10.4, 10, -20)); leer()
 
     def jahr():
         # the other plantings and edgings (before the year: an autumn and a winter let the wild boars at the lawn), then the same bed and meadow through the year
@@ -150,13 +165,9 @@ with lib.browser() as b:
         ansicht('vogel'); bild('teich_vogel', f"GAME.orbit(200, 36, 9, [{x}, {y}, 0])")
         # from above: what one sees inside the outline is water, stones, leaves – not the lawn that would close over it
         bild('teich_oben', f"GAME.orbit(180, 82, 9, [{x}, {y}, 0])")
-        Q = J(f"""(() => {{ const L = GB3D.LIVE.get({i}), P = GBFORM.welt(L.it, L.B.foot.form), K = GBFORM.kasten(P), r = [[], []]; GAME.shot(); GAME.cam.updateMatrixWorld();
-          const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = c.width; k.height = c.height; g.drawImage(c, 0, 0); const D = g.getImageData(0, 0, k.width, k.height).data;
-          for (let X = K[0] - 1.4; X < K[1] + 1.4; X += 0.23) for (let Y = K[2] - 1.4; Y < K[3] + 1.4; Y += 0.23) {{ const d = GBFORM.abstand(P, X, Y); if (d > -0.7 && d < 0.75) continue;
-            const v = new THREE.Vector3(X, KERN.ground(X, Y, -100) - (d > 0 ? 0.07 : 0), -Y).project(GAME.cam); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
-            const o = (Math.floor((1 - v.y) / 2 * k.height) * k.width + Math.floor((v.x + 1) / 2 * k.width)) * 4; r[d > 0 ? 0 : 1].push([(D[o] + D[o + 1] + D[o + 2]) / 3, D[o + 2] - D[o + 1]]); }}
-          const m = (L, j) => L.map(q => q[j]).sort((a, b) => a - b)[L.length >> 1]; return r.map(L => [L.length, Math.round(m(L, 0)), m(L, 1)]); }})()""")
-        ck('one looks into the pond: darker and less green than the lawn round it', Q[0][0] > 20 and Q[0][1] < 0.75 * Q[1][1] and Q[0][2] > Q[1][2] + 12, json.dumps(Q))
+        Q = J(f"NF.farben({i}, 0.75, 0.7, 0.07)")
+        # (seen on 23.12.: water, pale pebbles and lily pads together are 87 of the lawn's 116 – the colour tells them apart, −11 against −61)
+        ck('one looks into the pond: darker and much less green than the lawn round it', Q[0][0] > 20 and Q[0][1] < 0.9 * Q[1][1] and Q[0][2] > Q[1][2] + 25, json.dumps(Q))
         ansicht('fuss', x - 1.5, y - 5)
         # in winter: dry reeds, no pads
         t0 = E("CLOCK.t"); E(f"CLOCK.t = Math.floor({t0} / 1440) * 1440 + (20 - 152) * 1440 + 13 * 60; DN.update(true); 0"); steps(12); time.sleep(0.4); steps(12); lib.settle_light(pg); bild('teich_januar', fuss(x - 1.5, y - 5, 14, -14))
@@ -170,12 +181,18 @@ with lib.browser() as b:
         for k, o in enumerate(({'belag': 'platten'}, {'belag': 'kies', 'rand': 'stein'}, {'belag': 'holz'}, {'belag': 'splitt', 'rand': 'stahl'})):
             setz('platz-frei', x + (-3.4 if k % 2 == 0 else 3.4), y - 3.2 + (k // 2) * 5.6, json.dumps(o))
         z = J(f"[KERN.ground({x} - 3.4, {y} + 2.4), KERN.ground({x} - 3.4, {y} + 2.4, 9)]"); print('     ', json.dumps([J("NF.zaehle()"), J("NF.dinge()"), z]), flush=True)
-        bild('platz_fuss', fuss(x - 3, y - 8, 14, -15)); bild('platz_nah', fuss(x - 3.6, y - 6, 4, -34)); bild('platz_deck', fuss(x - 0.4, y - 1.2, -36, -22)); ansicht('vogel'); bild('platz_vogel', f"GAME.orbit(195, 46, 17, [{x}, {y - 0.6}, 0])"); ansicht('fuss', x - 1.5, y - 7); leer()
+        bild('platz_fuss', fuss(x + 0.4, y - 7, 0, -16)); bild('platz_nah', fuss(x - 2.2, y - 5.6, -24, -32)); bild('platz_deck', fuss(x - 0.4, y - 1.2, -36, -22)); ansicht('vogel'); bild('platz_vogel', f"GAME.orbit(195, 46, 17, [{x}, {y - 0.6}, 0])"); ansicht('fuss', x - 1.5, y - 7); leer()
         # the other plantings
         for k, st in enumerate(('schatten', 'kraeuter', 'steingarten', 'gemuese')):
             setz('beet-frei', x + (-3.4 if k % 2 == 0 else 3.4), y - 3.2 + (k // 2) * 5.6, json.dumps({'pflanzung': st, 'rand': 'stein' if st == 'steingarten' else 'weich'}))
-        bild('arten_fuss', fuss(x - 3, y - 8, 14, -15)); bild('arten_schatten', fuss(x - 3.4, y - 5.8, 0, -30)); bild('arten_kraeuter', fuss(x + 3.4, y - 5.8, 0, -30)); bild('arten_steingarten', fuss(x - 3.4, y - 0.2, 0, -30)); bild('arten_gemuese', fuss(x + 3.4, y - 0.2, 0, -30))
+        bild('arten_fuss', fuss(x + 0.4, y - 7, 0, -16)); bild('arten_schatten', fuss(x - 2.4, y - 5.7, -16, -30)); bild('arten_kraeuter', fuss(x + 3.4, y - 5.8, 0, -30)); bild('arten_steingarten', fuss(x - 3.4, y - 0.2, 0, -30)); bild('arten_gemuese', fuss(x + 3.4, y - 0.2, 0, -30))
         ansicht('vogel'); bild('arten_vogel', f"GAME.orbit(195, 46, 17, [{x}, {y - 0.6}, 0])"); ansicht('fuss', x - 1.5, y - 7); leer()
+        for k, st in enumerate(('rosen', 'weiss', 'falter', 'bauern')):
+            setz('beet-frei', x + (-3.4 if k % 2 == 0 else 3.4), y - 3.2 + (k // 2) * 5.6, json.dumps({'pflanzung': st}))
+        t0 = E("CLOCK.t"); E(f"CLOCK.t = Math.floor({t0} / 1440) * 1440 + (208 - 152) * 1440 + 15 * 60; DN.update(true); 0"); steps(12); time.sleep(0.4); steps(12); lib.settle_light(pg)
+        bild('neue_fuss', fuss(x + 0.4, y - 7, 0, -16)); bild('neue_rosen', fuss(x - 2.4, y - 5.7, -16, -30)); bild('neue_weiss', fuss(x + 3.4, y - 5.8, 0, -30)); bild('neue_falter', fuss(x - 3.4, y - 0.2, 0, -30)); bild('neue_bauern', fuss(x + 3.4, y - 0.2, 0, -30))
+        E(f"CLOCK.t = {t0}; DN.update(true); 0"); steps(12); lib.settle_light(pg); leer()
+        setz('rasen-frei', x, y - 2.4); setz('beet-frei', x, y + 3.4, json.dumps({'pflanzung': 'graeser'})); bild('rasen_fuss', fuss(x + 0.2, y - 6, 0, -22)); bild('rasen_nah', fuss(x + 0.4, y - 4, 0, -48, 60, 1.1)); leer()
         # how long large ones take: what a plan is built from, and the sketch under the mouse
         z = J("""[['beet-frei', 5.2, 2.8], ['beet-frei', 12, 8], ['beet-frei', 40, 40], ['wiese-frei', 12, 8], ['wiese-frei', 60, 60], ['teich-frei', 12, 7], ['huegel-frei', 40, 40]].map(([t, w, d]) => {
           const f = { p: GBFORM.rund(w, d, 3, {}), zu: true }, r = [t, w, d]; for (const skizze of [false, true]) { const ms = []; for (let i = 0; i < 3; i++) { const T = performance.now(), B = GBBAU.build(t, { f, skizze: skizze || undefined, hoehe: 0.4 + i * 0.001 }); for (const p of B.parts) if (p.t === 'gruen' || p.t === 'bausatz') GBWIESE3D.geo(p).dispose(); ms.push(Math.round(performance.now() - T)); } r.push(Math.min(...ms)); } return r; })""")

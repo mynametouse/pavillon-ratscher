@@ -149,7 +149,10 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
     id: 'pavillon',
     order: 10,
     fuer: s => s.art === 'pavillon',
-    html: () => kopf('Pavillon', 'Aussichtshaus auf der Garagenplatte') + `<div class="gg-pav">${GBPAV.html()}</div>`,
+    // (only an idea – the shelf „Ideen“ has its card; today the old garage stands on the slab: Falko, 23.12.2026)
+    html: () =>
+      kopf('Haus mit Dachterrasse', 'Zukunftsidee auf der Garagenplatte') +
+      `<div class="gg-pav">${(window.PHASE | 0) > 0 ? '<div class="gg-row"><button type="button" class="gg-chip" data-pav="go" data-i="0">Garage von heute zurück</button></div>' : ''}${GBPAV.html()}</div>`,
     klick(t) {
       const b = t.closest('button');
       if (b && b.dataset.pav) GBPAV.click(b, E.el, () => GG.neu());

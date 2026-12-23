@@ -139,7 +139,10 @@ export const GGIDEEN = (() => {
         [PLATTE[0], PLATTE[3]],
       ],
     });
-    const reserve = S.buildings.filter(b => b.key === 'pavillon').map(kopie);
+    // (in every phase the same: the place the large house would take stays free – the best seeds were chosen with it)
+    const reserve = inZeichnung(Object.assign({}, GPLAN.site(), { buildings: [GPLAN.pavillon()] })).buildings.map(
+      kopie
+    );
     // the brook's axis, a point every metre
     const line = [];
     for (let t = STREAM.tLim[0]; t <= STREAM.tLim[1]; t += 1) {
@@ -402,9 +405,9 @@ export const GGIDEEN = (() => {
       '</div>'
     );
   }
-  // the variants of a style garden: as it stands, and up to three changes the settings allow (which ones: by the seed – so the next garden
+  // the variants of a style garden: as it stands, and a few changes the settings allow (which ones: by the seed – so the next garden
   // tries others), one building at a time
-  const UMBAU_STRAF = { weg: 10, versetzen: 15, anbau: 6 };
+  const UMBAU_STRAF = { weg: 10, versetzen: 15, anbau: 3 };
   function versatz(k, s0) {
     const d = (s0.doors || []).find(d => d.key === k || d.key.startsWith(k));
     let rects = s0.buildings.filter(b => b.key === k).map(b => b.foot),
@@ -459,7 +462,13 @@ export const GGIDEEN = (() => {
       C[i] = C[j];
       C[j] = t;
     }
-    return [{ weg: [], versetzen: [], straf: 0 }, ...C.slice(0, 3)].map(v => Object.assign({ anbau: [] }, v));
+    // (23.12.2026: every garden weighs the add-ons the settings allow, beside two buildings that go or move; by chance alone the swinging
+    // gardens' new seeds had none left – Falko, 20.12.: „angebaut und verändert“)
+    return [
+      { weg: [], versetzen: [], straf: 0 },
+      ...C.filter(v => !v.anbau).slice(0, 2),
+      ...C.filter(v => v.anbau),
+    ].map(v => Object.assign({ anbau: [] }, v));
   }
   // a move of the generator (turned by da round the old centre, then shifted) as a draft's change of the building (gbau/gb_bestand.js:
   // turned round its own pivot, shifted on top of where the plan of the site puts it)
@@ -635,6 +644,11 @@ export const GGIDEEN = (() => {
           }),
           pause
         );
+      // natur-ideen: an idea by theme or wish swings as the style gardens do (o.gerade: as the generator drew it)
+      if (idee && !o.gestalt && !o.gerade) {
+        await pause();
+        GBIDEEN.schwinge(idee, site ? { site } : {});
+      }
       if (idee && site) {
         const fort = imWeg(idee, dinge);
         idee.best = Object.fromEntries(weg.map(k => [k, { weg: true }]).concat(fort.map(d => [d.key, { weg: true }])));
@@ -1054,6 +1068,7 @@ export const GGIDEEN = (() => {
     return (
       '<div class="gg-ideen-kopf">' +
       (window.GGNATUR ? window.GGNATUR.kopf() : '') + // natur-ideen
+      (window.GGFERTIG ? window.GGFERTIG.kopf() : '') + // natur-ideen: the gardens to feel at home in, by day or in the evening
       `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Garage (ihr Fundament bleibt), Waschhaus oder Gewächshaus dürfen für die Idee weichen – Holzhaus, Bungalow und Carport bleiben; Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee; was je Gebäude geht, stellst du darunter ein">Bestand darf sich ändern</button></div>` +
       (R.bestand ? falt('ideen:umbau', 'Was darf sich ändern?', 'je Gebäude einstellen', umbauZeilen()) : '') +
       falt(
@@ -1075,6 +1090,7 @@ export const GGIDEEN = (() => {
   }
   function klick(t) {
     if (window.GGNATUR && window.GGNATUR.klick(t)) return; // natur-ideen
+    if (window.GGFERTIG && window.GGFERTIG.klick(t)) return;
     if (t.closest('.gg-ideen-wunsch')) return;
     // a fold opened or closed: remembered at once (the browser moves it after this handler, a shelf drawn anew in between keeps it)
     const su = t.closest('summary'),
@@ -1122,14 +1138,46 @@ export const GGIDEEN = (() => {
   function eintraege() {
     if (!R.stile && !R.stileLaeuft) stileZeichnen();
     else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();
-    const out = (R.stile || []).map((c, i) => stilKarte(c, i));
+    const out = window.GGFERTIG ? window.GGFERTIG.karten() : []; // natur-ideen
+    out.push(...(R.stile || []).map((c, i) => stilKarte(c, i)));
     out.push(...R.karten.map((c, i) => karte(c, 'Deine Ideen', i)));
     for (const [i, c] of (R.kur || []).entries())
       out.push(karte(c, 'Ausgesucht – ganze Gärten, angesehen und für gut befunden', i));
+    out.push(pavillon());
     return out;
   }
+  // the large house on the slab: „das war eher so eine Spinnerei zu Beginn … optional und zur Inspiration kann es … integriert werden“ (Falko,
+  // 23.12.2026). It stands from the click on the card until the next one or until another idea is shown; the garden starts with the garage every time.
+  function pavillon() {
+    const da = (window.PHASE | 0) > 0,
+      GG = window.GG;
+    let bild = '';
+    try {
+      bild = (window.GBBILD && window.GBBILD.url && window.GBBILD.url('bestand', 'pavillon')) || '';
+    } catch (e) {
+      bild = '';
+    }
+    return {
+      id: 'pavillon-idee',
+      name: 'Haus mit Dachterrasse',
+      bild,
+      zeile: da ? 'steht zur Probe da · nochmal klicken: weg' : 'zwei Stockwerke · nur zur Inspiration',
+      text: 'Eine Zukunftsidee: Bibliothek unten, Arbeitszimmer oben, Terrasse auf dem Dach – statt der Garage auf ihrer Platte. Genehmigt wäre das hier wohl nicht.',
+      gruppe: 'Zur Inspiration – groß geträumt',
+      such: 'pavillon aussichtshaus turm bibliothek dachterrasse idee zukunft',
+      an: () => (window.PHASE | 0) > 0,
+      klick: () => {
+        const weg = (window.PHASE | 0) > 0;
+        setPhase(weg ? 0 : 999);
+        if (weg) GG.waehle(null);
+        else GG.waehle('pavillon', 'pavillon');
+        if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
+        neuZeichnen();
+      },
+    };
+  }
   (window.GGQ = window.GGQ || []).push(GG => {
-    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, kopf, klick, eintraege });
+    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, offen: 2, kopf, klick, eintraege });
     // Enter in the wish field starts an idea; leaving the field lets a waiting redraw happen
     document.addEventListener(
       'keydown',
@@ -1156,6 +1204,16 @@ export const GGIDEEN = (() => {
     umfeld, // natur-ideen
     neu,
     zeige,
+    // natur-ideen: a garden that was drawn beforehand (gg/gg_fertig.js), laid into a draft as a card's click does
+    zeigeKarte(idee) {
+      const r = zeigeImRahmen(idee);
+      if (r && r.ok) {
+        gewachsen(idee);
+        R.letzte = null;
+        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}, Pflanzen nach 10 Jahren.`;
+      }
+      return r;
+    },
     // the shelf: the wish understood (tests), a new idea as the button makes it, its state
     verstehe,
     start,
