@@ -236,7 +236,7 @@ async function lauf() {
   const WEG = [];
   if (WAHL.Nachbar) {
     const idx = J(
-      `GBFERN.imBild(-75, -45, -16, 45).filter(b => b.idx < 2e6 && b.wo === 'nachbar' && b.idx !== ${WAHL.Nachbar.idx})[0].idx`
+      `GBFERN.imBild(-75, -45, -16, 45).filter(b => b.idx < 2e6 && b.wo === 'nachbar' && !${JSON.stringify(Object.keys(BILDER).map(Number))}.includes(b.idx))[0].idx`
     );
     E(`GG.waehle('baum', ${idx}); GGBEST.entferne('baum', ${idx}); 0`);
     pruefe(

@@ -192,6 +192,26 @@ export const WCOL = (() => {
     S.dead[t] = h > 0 ? 0 : 1;
     return t;
   };
+  // v27-nachbarn: wall s stands elsewhere (e = [x1, y1, x2, y2]) or not at all (null) – out of the cells it lay in, into those it lies in now
+  S.stelleWand = (s, e) => {
+    if (!S.ready || !(s >= 0 && s < S.nSeg)) return false;
+    const zellen = fn => {
+      const x0 = Math.min(SEG[s * 4], SEG[s * 4 + 2]),
+        x1 = Math.max(SEG[s * 4], SEG[s * 4 + 2]),
+        y0 = Math.min(SEG[s * 4 + 1], SEG[s * 4 + 3]),
+        y1 = Math.max(SEG[s * 4 + 1], SEG[s * 4 + 3]);
+      for (let i = Math.floor(x0 / CS); i <= Math.floor(x1 / CS); i++)
+        for (let j = Math.floor(y0 / CS); j <= Math.floor(y1 / CS); j++) fn(cell(i, j).s);
+    };
+    zellen(L => {
+      const k = L.indexOf(s);
+      if (k >= 0) L.splice(k, 1);
+    });
+    if (!e) return true;
+    for (let k = 0; k < 4; k++) SEG[s * 4 + k] = e[k];
+    zellen(L => L.push(s));
+    return true;
+  };
   // the trunk index nearest to (x, y) within r (dead ones not), or -1; soft (saplings) only if asked
   S.treeAt = (x, y, r = 0.3, soft = false) => {
     let best = -1,

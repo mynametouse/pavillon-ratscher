@@ -37,4 +37,6 @@ was=besuche,fertig
 - Lauf 13 (V26, 51343608851): derselbe Klick nach der Behebung, V25b live und dieser Zweig auf demselben Rechner. Ergebnis: V25b steht nach 15 s, dabei hält die Seite fünfmal 2,1 bis 2,7 s an (83 Bilder); V26 steht nach 55 s, die Bilder laufen
   weiter (491 Bilder, längstes Stück 2,6 s, dann 1,5 s). 34 s davon wartet die Seite auf den Rechenfaden: Der Prozessor zeichnet hier auch die Bilder und lässt ihm nichts übrig. Darum gilt jetzt: Braucht er länger als 10 s, übernimmt
   die Seite wie in V25b. Start: erste Besuche 25,1 und 28,1 s (live 30,8 und 25,0), zweiter Besuch 23,0 s (live 18,6), Shader-Schritt dort 6,0 gegen 3,7 s.
-- Lauf 14 (V26): dieselbe Messung mit dieser Regel; der Start zweimal im Wechsel, weil die zweiten Besuche in Lauf 12 und 13 langsamer aussahen als live.
+- Lauf 14 (V26, 51345878354): dieselbe Messung mit dieser Regel; der Start zweimal im Wechsel, weil die zweiten Besuche in Lauf 12 und 13 langsamer aussahen als live. Ergebnis: **Der Start ist nicht langsamer.** Garten da beim ersten Besuch
+  nach 42,3, 43,5 und 43,6 s (live 45,8, 49,8 und 43,1), beim zweiten nach 33,9, 37,2 und 31,5 s (live 44,4, 30,2 und 33,9); Shader-Schritt beim zweiten Besuch 8,4, 6,3 und 8,4 s (live 11,0, 6,8 und 8,5). Die Programme sind Zeichen für
+  Zeichen dieselben. Erster Klick auf einen fertigen Garten: V26 nach 48 s, V25b nach 36 s; der Unterschied ist die Wartezeit auf den Rechenfaden, bevor die Seite übernimmt. Nur ohne Grafikkarte.

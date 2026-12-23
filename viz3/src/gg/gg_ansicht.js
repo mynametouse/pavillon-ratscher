@@ -156,7 +156,7 @@ export const GGANSICHT = (() => {
           y: d.r.c[1],
           z: boden(d.r.c[0], d.r.c[1]),
           gr: Math.max(1, 2 * Math.max(d.r.hx, d.r.hy)),
-          h: d.art === 'jung' ? 2 : 1.2,
+          h: d.nachbar ? 4 : d.art === 'jung' ? 2 : 1.2, // (v27-nachbarn: a building)
           front: null,
           klein: true,
         };

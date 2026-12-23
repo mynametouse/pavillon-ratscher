@@ -44,7 +44,7 @@ export const GGSCHILD = (() => {
       return b ? [b.name, `${de(b.h)} m hoch, steht heute`] : null;
     }
     if (q.art === 'heute') {
-      const d = GBBEST.dinge().find(i => i.key === 'h:' + q.id);
+      const d = GBBEST.dinge({ nachbar: true }).find(i => i.key === 'h:' + q.id); // v27-nachbarn: theirs too
       return d ? [d.name, 'steht heute'] : null;
     }
     const b = W.GG.bestand(q.id);

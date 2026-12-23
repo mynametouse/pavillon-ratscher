@@ -682,7 +682,14 @@ export const GEB = (() => {
     let c = J.cells.get(key);
     if (!c) J.cells.set(key, (c = { WB: wallBuf(), RB: roofBuf(), n: 0 }));
     try {
+      const w0 = c.WB.A.position.length / 3,
+        d0 = c.RB.n();
       building(b, id, b.z0, c.WB, c.RB, J.segs);
+      // v27-nachbarn: its corners in the two nets of its cell – [net, first, how many] (gbau/gb_fernhaus.js)
+      b.teil = [
+        ['walls ' + key, w0, c.WB.A.position.length / 3 - w0],
+        ['roofs ' + key, d0, c.RB.n() - d0],
+      ];
       c.n++;
     } catch (e) {
       console.warn('gebaeude', id, e);

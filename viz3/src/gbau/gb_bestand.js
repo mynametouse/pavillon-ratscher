@@ -43,6 +43,8 @@
 //   GBBEST.ding(key)                  one of them, the workshop's too, or null
 //   GBBEST.schluessel()               every key a draft may change: the buildings, then the small things
 //   GBBEST.fest(key)                  can only be taken away
+//   GBBEST.nachbar(key)               v27-nachbarn: a building of the neighbours ('h:nb-…', 'h:haus:…'): only put right, never changed by a draft – dinge() has
+//                                     them with { nachbar: true } only, schluessel() never
 // garten-richtig (V20v): a tree of today put right – Falko, 10.12.2026: „die großen Bäume … stehen ja teilweise nicht an der echten
 // Position, aber könnte ich mit ein paar Klicks an die richtige schieben und dann eben muss ich auch speichern können“ – everywhere and
 // for good: the planner, every draft, the game, other devices. A grown tree is not moved in a plan (it is felled and planted anew), so
@@ -101,6 +103,7 @@ import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 import { GBBESTREIN } from './gb_bestand_rein.js';
 import { GBFERN } from './gb_fernbaum.js'; // v27-ferne: the trees round the garden and today's shrubs
 import { GBFERNREIN } from './gb_fernbaum_rein.js';
+import { GBHAUS } from './gb_fernhaus.js'; // v27-nachbarn: the neighbours' buildings and the houses round the garden
 export const GBBEST = (() => {
   const NAMEN = {
     bungalow: 'Bungalow',
@@ -117,6 +120,8 @@ export const GBBEST = (() => {
   const hDing = k =>
     typeof k === 'string' && k.startsWith('h:') && window.HEUTE ? window.HEUTE.get(k.slice(2)) || null : null;
   const HKEYS = () => (window.HEUTE ? [...window.HEUTE.keys()].map(k => 'h:' + k) : []);
+  // v27-nachbarn: a building of the neighbours – never a draft's to change, only to be put right
+  const nachbar = k => !!(hDing(k) && hDing(k).nachbar);
   // garten-richtig (V20v): a tree of today by its key in the workplace ('b:12' → the site's tree 12), null for anything else
   const bIdx = k => {
     if (typeof k !== 'string' || !k.startsWith('b:') || !/^\d+$/.test(k.slice(2))) return null;
@@ -336,6 +341,8 @@ export const GBBEST = (() => {
     R.position.set(H.c[0] - QV.x + t.dx, dz, -H.c[1] - QV.z - t.dy);
     R.updateMatrixWorld(true);
     R.visible = !aus;
+    if (H.mit) H.mit(t, L, dz, aus); // v27-nachbarn: its corners lie in nets it shares (gbau/gb_fernhaus.js)
+    for (const it of (H.mit && H.glb) || []) if (it.colIdx != null && COL[it.colIdx]) sperre(COL[it.colIdx], 7, aus);
     for (let i = H.col[0]; i < H.col[1]; i++) {
       if (!COL[i]) continue;
       lege(COL[i], bewegt, L, dz, true);
@@ -368,6 +375,7 @@ export const GBBEST = (() => {
     return HKEYS()
       .filter(k => o.alle || !HFEHLT.has(k))
       .filter(k => !hDing(k).werk || (o.werk && window.WSTUECK && window.WSTUECK.da()))
+      .filter(k => o.nachbar || !nachbar(k)) // v27-nachbarn: what is the neighbours' only when asked for – no draft, no adviser clears it away
       .map(k => {
         const H = hDing(k),
           c = AKT[k] || null;
@@ -380,11 +388,12 @@ export const GBBEST = (() => {
           fehlt: HFEHLT.has(k),
           r: dingRecht(H, EFF[k] || null),
           ...(H.werk && { werk: true, typ: H.typ, o: H.S.o }),
+          ...(H.nachbar && { nachbar: true, haus: !!H.haus }), // v27-nachbarn (haus: one of the houses round the garden)
         };
       });
   }
   // v25-werkstatt: one small thing of today by its key ('h:…'), the workshop's too, or null
-  const ding = k => (hDing(k) && dinge({ werk: true }).find(q => q.key === k)) || null;
+  const ding = k => (hDing(k) && dinge({ werk: true, nachbar: true }).find(q => q.key === k)) || null;
   // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft, put right for good ----------------
   // A felled tree: its instances (bark, crown, every level) get an empty matrix, its trunk's collider is off. One put right (V20v):
   // its instances are shifted, its collider too. Both start from the matrix and the collider as they were built (kept at the first touch).
@@ -1031,6 +1040,7 @@ export const GBBEST = (() => {
   // o.leicht: only the buildings themselves (a drag: gg/gg_bestand.js) – colliders, floors and grass follow at the next full call
   function setze(best, o = {}) {
     LAST = JSON.parse(JSON.stringify(best && typeof best === 'object' ? best : {}));
+    for (const k of Object.keys(LAST)) if (nachbar(k)) delete LAST[k]; // v27-nachbarn
     return anwenden(VOR ? {} : LAST, o);
   }
   // luftbild: one building or small thing at c on its way (a drag), nothing kept – against the garden shown now (in „Vorher“ today's)
@@ -1247,6 +1257,7 @@ export const GBBEST = (() => {
   // garten-bestand2: and those that do not stand in reality – small things and buildings (site.heute.ding, gbau/gb_bestand_rein.js)
   function grundDing(obj) {
     grundDa = true;
+    GBHAUS.lade(obj); // v27-nachbarn: the houses round the garden it names are things of today from here on
     const hk = HKEYS(),
       Z = GBBESTREIN.dingLies(obj, {
         dinge: hk.map(k => k.slice(2)),
@@ -1310,6 +1321,7 @@ export const GBBEST = (() => {
           lage: g ? { dx: g.dx, dy: g.dy, da: g.da } : null,
           gross: null,
           groesse: !!(g && g.o), // v25-werkstatt: another size than the model's
+          ...(nachbar(k) && { nachbar: true }), // v27-nachbarn
           fehlt: HFEHLT.has(k),
           neu: false,
         });
@@ -1419,11 +1431,12 @@ export const GBBEST = (() => {
       (bIdx(k) != null && baum(bIdx(k)) && baum(bIdx(k)).name) ||
       (BUILD[k] && BUILD[k].short) ||
       k,
-    wegOk: k => WEG_OK.has(k) || !!hDing(k),
+    wegOk: k => WEG_OK.has(k) || (!!hDing(k) && !nachbar(k)),
+    nachbar, // v27-nachbarn
     fest: k => !!(hDing(k) && hDing(k).fest),
     dinge,
     ding, // v25-werkstatt
-    schluessel: () => KEYS.concat(HKEYS()),
+    schluessel: () => KEYS.concat(HKEYS().filter(k => !nachbar(k))),
     terrasseVerlegt,
     setze,
     // (garten-bestand2: a building that does not stand in reality is not the plan of the site's to move either – world/siteplan.js
