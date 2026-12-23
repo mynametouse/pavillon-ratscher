@@ -46,6 +46,8 @@ with lib.browser() as b:
         return bad + badp
 
     benutzt = "GBAU.ALLE.filter(k => GBAU.draftUsed(k)).length"
+    # (since V25 a garden comes up out of the one before, a few seconds after it is drawn: the button „Noch eine“ is free again when it stands)
+    steht = "!GGIDEEN.laeuft && !!document.querySelector('#ggbib .gg-ideen-noch:not([disabled])')"
     try:
         lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1')")
@@ -74,7 +76,7 @@ with lib.browser() as b:
         pg.keyboard.type(WUNSCH, delay=20)
         fokus = E("document.activeElement && document.activeElement.classList.contains('gg-ideen-wunsch') && document.activeElement.value")
         pg.keyboard.press('Enter')
-        dt = warte("GGIDEEN.regal.karten >= 1 && !GGIDEEN.laeuft", 120)
+        dt = warte("GGIDEEN.regal.karten >= 1 && !!GGIDEEN.regal.platz && " + steht, 120)
         steps(8)
         raf(2)
         st = J("""({ r: GGIDEEN.regal, cur: GBAU.state.entw.cur, n: GBAU.state.items.length, phase: window.PHASE | 0, ansicht: GG.ansichtNow(),
@@ -91,7 +93,7 @@ with lib.browser() as b:
         # ---- „Noch eine“: another idea, the untouched draft is given back (no draft more is used) ----
         erst = st['r']['platz']['k']
         pg.click('#ggbib .gg-ideen-noch')
-        dt = warte("GGIDEEN.regal.karten >= 2 && !GGIDEEN.laeuft", 120)
+        dt = warte("GGIDEEN.regal.karten >= 2 && " + steht, 120)
         steps(6)
         raf(2)
         st2 = J("({ r: GGIDEEN.regal, cur: GBAU.state.entw.cur, used: " + benutzt + ", erstFrei: !GBAU.draftUsed('" + erst + "') || GBAU.state.entw.cur === '" + erst + "' })")
@@ -102,7 +104,7 @@ with lib.browser() as b:
         steps(2)
         vor = E(benutzt)
         pg.click('#ggbib .gg-ideen-noch')
-        warte("GGIDEEN.regal.karten >= 3 && !GGIDEEN.laeuft", 120)
+        warte("GGIDEEN.regal.karten >= 3 && " + steht, 120)
         steps(4)
         ck('an idea the user changed is never replaced: the next one takes another draft', E(benutzt) == vor + 1, f'{vor} → {E(benutzt)}')
 
@@ -131,6 +133,7 @@ with lib.browser() as b:
         vor = E(benutzt)
         cur1 = E("GBAU.state.entw.cur")
         name = E("(() => { const c = [...document.querySelectorAll('#ggbib .gg-card')].filter(q => q.querySelector('svg.gg-ideen-skizze')).pop(); c.click(); return c.querySelector('b').textContent; })()")
+        warte("GGIDEEN.regal.gezeigt === " + json.dumps(name, ensure_ascii=False), 120)
         steps(6)
         raf(2)
         st3 = J("({ used: " + benutzt + ", gezeigt: GGIDEEN.regal.gezeigt, phase: window.PHASE | 0, cur: GBAU.state.entw.cur, n: GBAU.state.items.length })")
@@ -144,7 +147,7 @@ with lib.browser() as b:
         # ---- a garden in a style, then „Noch eine“: the next one in the same style (the gardens of the eight styles one by one: natur_ideen:stile) ----
         warte("GGIDEEN.regal.stile >= 8", 300)
         E("GGIDEEN.stilKarte(0)")
-        steps(8)
+        warte("!!GGIDEEN.regal.letzte && !!GGIDEEN.regal.letzte.gestalt && " + steht, 120)
         raf(3)
         s0 = J("GGIDEEN.regal.letzte")
         pg.click('#ggbib .gg-ideen-noch')
