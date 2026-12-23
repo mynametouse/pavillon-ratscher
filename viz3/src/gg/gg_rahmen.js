@@ -27,6 +27,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GGORD } from './gg_ordnung.js';
+import { GGFREIN } from './gg_fenster_rein.js';
 
 export const GG = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -80,6 +81,7 @@ export const GG = (() => {
     knoepfe: [],
     werkzeuge: [],
     tasten: [],
+    melden: [], // natur-menue: the windows of the modules (GG.melde)
     hist: [],
     redo: [],
     busy: false,
@@ -92,11 +94,14 @@ export const GG = (() => {
     fuss: null, // where the walker stood last
     last: { bau: 0, pfl: -1 },
   };
-  // the new workplace is on for people at a desk; phones keep the old windows for now, and so do the tests of those windows
+  // The new workplace is on for people at a desk; phones keep the old windows for now, and so do the tests of those windows.
+  // v25-menue (lead, 23.12.2026: a laptop's window pulled narrow showed the old windows): with a mouse or a trackpad from 640 × 460 on – the library waits
+  // folded there (gg/gg_bibliothek.js), the bar and the lever show signs instead of words
+  const maus = () => !!(window.matchMedia && window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches);
   const enabled = () =>
     !QS.has('gartenalt') &&
     (!navigator.webdriver || QS.has('gg')) &&
-    (QS.has('gg') || (window.innerWidth >= 900 && window.innerHeight >= 500));
+    (QS.has('gg') || GGFREIN.passt(window.innerWidth, window.innerHeight, maus()));
   const byOrder = (a, b) => (a.order || 50) - (b.order || 50);
   const put = (L, o) => {
     if (!o || !o.id) return o;
@@ -162,7 +167,9 @@ export const GG = (() => {
   }
   // (natur-ordnung: at most twelve lines, so that nothing scrolls – what is a tool has its sentence in the window „Werkzeuge“ and gives way first)
   const hilfeZeilen = v => {
-    const L = HILFE.filter(z => !z.ansicht || z.ansicht.includes(v));
+    // (natur-menue: what the hands do first, the lines of the tools after it, whatever order they gave themselves)
+    const wz = z => (GGORD.WERKZEUG[z.id] ? 1 : 0),
+      L = HILFE.filter(z => !z.ansicht || z.ansicht.includes(v)).sort((a, b) => wz(a) - wz(b));
     for (let i = L.length - 1; i >= 0 && L.length > 12; i--) if (GGORD.WERKZEUG[L[i].id]) L.splice(i, 1);
     return L;
   };
@@ -254,7 +261,7 @@ export const GG = (() => {
       id: 'ansicht',
       order: 70,
       was: 'Ansicht',
-      wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. Ist etwas gewählt, zeigt die Ansicht es.`,
+      wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. ${T('G')} zeigt nur den Garten, ohne Menüs; noch einmal ${T('G')}: alles wieder da.`,
     },
     // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
     {
@@ -444,7 +451,7 @@ export const GG = (() => {
         s && s.art === 'bestand'
           ? bestand(s.id)
           : s && s.art === 'heute' && window.GBBEST && window.GBBEST.dinge
-            ? (d => (d ? { c: d.r.c } : null))(window.GBBEST.dinge().find(q => q.key === 'h:' + s.id))
+            ? (d => (d ? { c: d.r.c } : null))(window.GBBEST.ding('h:' + s.id)) // (v25-werkstatt: a machine too)
             : // garten-richtig (V20v): a tree of today, where the draft has it
               s && s.art === 'baum' && window.GBBEST && window.GBBEST.baum
               ? (t => (t ? { c: [t.x, t.y] } : null))(window.GBBEST.baum(s.id))
@@ -487,30 +494,30 @@ export const GG = (() => {
     G.redo.length = 0;
     neu();
   }
-  function zurueck() {
-    const s = G.hist.pop();
-    if (!s) return void toast('Nichts zum Zurücknehmen.', 1600);
+  // v25-haerte: a step a planner no longer has (GBAU, GPLAN: false) is passed over – it was a click without effect, and it mixed up the order of what
+  // „Wiederholen“ brought back
+  function geh(von, nach, tu) {
+    let s;
     G.busy = true;
-    safe(() => un(s));
+    while ((s = von.pop())) if (safe(() => tu(s), null) !== false || typeof s !== 'string') break;
     G.busy = false;
-    G.redo.push(s);
+    if (s) nach.push(s);
     syncSel();
+    return !!s;
+  }
+  function zurueck() {
+    if (!geh(G.hist, G.redo, un)) toast('Nichts zum Zurücknehmen.', 1600);
   }
   function vor() {
-    const s = G.redo.pop();
-    if (!s) return;
-    G.busy = true;
-    safe(() => re(s));
-    G.busy = false;
-    G.hist.push(s);
-    syncSel();
+    geh(G.redo, G.hist, re);
   }
   // several changes as one step (fn changes through GBAU and GPLAN; undone in reverse order)
   function gruppe(name, fn) {
     const main = G.hist,
       got = [];
     G.hist = got;
-    safe(fn);
+    // (v25-haerte: each planner keeps one state for the whole of it – taking twenty things back is one rebuilding, not twenty)
+    safe(() => GBAU.alsEins(() => GPLAN.alsEins(fn)));
     G.hist = main;
     if (!got.length) return false;
     schritt({ name, zurueck: () => got.slice().reverse().forEach(un), vor: () => got.forEach(re) });
@@ -623,6 +630,7 @@ export const GG = (() => {
     G.el.top.addEventListener('click', onTop);
     G.el.hebel.addEventListener('click', e => {
       if (e.target.closest('[data-hilfe]')) return pop('hilfe');
+      if (e.target.closest('[data-nur]')) return void (window.GGNUR && window.GGNUR.setze(true)); // natur-menue
       const b = e.target.closest('[data-v]');
       if (b) ansicht(b.dataset.v, { ganz: b.dataset.v === ansichtNow() });
     });
@@ -650,6 +658,18 @@ export const GG = (() => {
         // (garten-klar: the line of a fold-out likewise)
         const b = ev.detail > 0 && ev.target.closest ? ev.target.closest('button, summary') : null;
         if (b && document.activeElement === b) b.blur();
+      });
+    // v25-haerte: a number that was not taken as it was typed (an empty field, beyond the limits): what holds stands there again. The panels are
+    // written anew only when something changed – 99 m typed for a hut that had its largest size of 6 m already left the 99 standing.
+    for (const e of [G.el.eig, G.el.pop])
+      e.addEventListener('change', ev => {
+        const t = ev.target;
+        if (!t || t.type !== 'number') return;
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (t.isConnected && t.value !== t.defaultValue) t.value = t.defaultValue;
+          })
+        );
       });
     if (api.bibliothek.bind) api.bibliothek.bind(G.el.bib);
     if (api.eigenschaften.bind) api.eigenschaften.bind(G.el.eig);
@@ -681,16 +701,16 @@ export const GG = (() => {
     h += `<button type="button" class="gg-chip${G.pop === 'werkzeuge' ? ' on' : ''}" data-gg="werkzeuge" aria-pressed="${G.pop === 'werkzeuge'}" title="Messen, Sonne, Vorher und Nachher, Projekte, Gäste, Musik …">${ic('werk')}<span>Werkzeuge</span></button><span class="gg-sep"></span>`;
     h += `<button type="button" class="gg-chip" data-gg="kosten" title="${S.n ? `Kosten aller geplanten Dinge, grob: ${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz` : 'Noch nichts geplant – hier steht, was der ganze Plan grob kostet'}">${S.n ? `<b>${eur(S.alles)}</b><span class="gg-leise gg-nh2">· ${eur(S.eigen)} mit eigenem Holz</span>` : '<span class="gg-leise">0 €</span>'}</button>`;
     h += H.length
-      ? `<button type="button" class="gg-chip ${nw ? 'bad' : 'warn'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic('warn', 13)}${H.length + (H.length === 1 ? ' Hinweis' : ' Hinweise')}</button>`
+      ? `<button type="button" class="gg-chip ${nw ? 'bad' : 'warn'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic('warn', 13)}${H.length}<span class="gg-nh3"> ${H.length === 1 ? 'Hinweis' : 'Hinweise'}</span></button>`
       : `<button type="button" class="gg-chip ok gg-nur" data-gg="hinweise" title="keine Hinweise – der Berater hat nichts einzuwenden" aria-label="keine Hinweise">${ic('check', 13)}</button>`;
-    h += `<button type="button" class="gg-btn pri" data-gg="listen">${ic('list')}Plan &amp; Listen</button><button type="button" class="gg-btn" data-gg="ende" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;
+    h += `<button type="button" class="gg-btn pri" data-gg="listen" title="Plan zum Drucken, Material, Kosten, Kalender" aria-label="Plan und Listen">${ic('list')}<span class="gg-nh4">Plan &amp; Listen</span></button><button type="button" class="gg-btn" data-gg="ende" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;
     fill(G.el.top, 'top', h);
     engen();
   }
   // garten-klar: the bar never cuts off its right end („Beenden“ was out of sight at 1280 px). When it does not fit, the least needed
   // goes first: the second cost, the title, the word „Entwurf“, the word „Werkzeuge“, the clock (their signs stay). Measured only when the
   // bar's content or width changed.
-  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5'];
+  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7']; // (e6, e7 – v25-menue, a narrow window: the words of „Plan & Listen“ and of the adviser)
   let engH = null,
     engW = -1;
   function engen() {
@@ -718,6 +738,8 @@ export const GG = (() => {
         )
         .join('') +
         // garten-klar: gestures and keys of this view on demand (they stood as permanent text before)
+        // natur-menue: everything but the garden away, with one click or the key G
+        `<button type="button" class="gg-sq sm gg-nurknopf" data-nur title="Nur der Garten: alle Menüs ausblenden (G)" aria-label="Nur der Garten: alle Menüs ausblenden">${ic('eye', 16)}</button>` +
         `<button type="button" class="gg-sq sm gg-frage${G.pop === 'hilfe' ? ' on' : ''}" data-hilfe aria-pressed="${G.pop === 'hilfe'}" title="So geht es in dieser Ansicht: Setzen, Verschieben, Drehen, Tasten (?)" aria-label="Hilfe zu dieser Ansicht">?</button>`
     );
   }
@@ -913,6 +935,7 @@ export const GG = (() => {
     safe(() => api.eigenschaften.render && api.eigenschaften.render(G.el.eig, fill));
     if (G.pop) renderPop();
     else G.el.pop.hidden = true;
+    if (window.GGFENSTER) safe(() => window.GGFENSTER.ordne()); // natur-menue: room for the garden
   }
   // re-render soon (many changes in one frame make one rendering)
   function neu() {
@@ -924,6 +947,7 @@ export const GG = (() => {
   }
   // ---------------- the small window under the bar: hints, plan and lists, the drafts ----------------
   function pop(k) {
+    if (G.pop !== k && window.GGNUR && window.GGNUR.an) window.GGNUR.setze(false); // natur-menue: asked for a window – the menus are back
     G.pop = G.pop === k ? null : k;
     render();
   }
@@ -979,7 +1003,8 @@ export const GG = (() => {
         ? '<ul class="gg-hl">' +
           H.map(
             w =>
-              `<li class="${w.lv}"><button type="button" data-zeig="${w.art}:${w.id}" title="Zeigen"><b>${w.lv === 'warn' ? 'Warnung' : 'Hinweis'}</b> ${esc(w.text)}</button>${w.grund ? `<details><summary>Warum?</summary><small>${esc(w.grund)}</small></details>` : ''}</li>`
+              // (natur-menue: not „hint“ – that class is the game's own line of hints, which the workplace hides: the window stood empty beside „2 Hinweise“)
+              `<li class="${w.lv === 'warn' ? 'warn' : 'tipp'}"><button type="button" data-zeig="${w.art}:${w.id}" title="Zeigen"><b>${w.lv === 'warn' ? 'Warnung' : 'Hinweis'}</b> ${esc(w.text)}</button>${w.grund ? `<details><summary>Warum?</summary><small>${esc(w.grund)}</small></details>` : ''}</li>`
           ).join('') +
           '</ul>'
         : '<p class="gg-leise">Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';
@@ -1066,6 +1091,7 @@ export const GG = (() => {
         `<h4>Entwurf ${cur}</h4><label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
         `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="entwkopie"${voll || leer ? ' disabled' : ''} title="Dieselben Dinge noch einmal, zum Verändern">Als neuen Entwurf kopieren</button><button type="button" class="gg-btn" data-akt="entwleer"${voll ? ' disabled' : ''}>Neuer leerer Entwurf</button><button type="button" class="gg-btn" data-akt="entwweg"${leer ? ' disabled' : ''} title="Alles Geplante dieses Entwurfs entfernen (Rückgängig holt es zurück)">Diesen Entwurf leeren</button></div>` +
         '<p class="gg-fein">Bis zu acht Entwürfe (A–H), jeder mit seinen Bauten und geplanten Pflanzen. Was schon in der Erde steht, bleibt in jedem Entwurf.</p>' +
+        (window.GGTEILEN ? safe(() => window.GGTEILEN.html(leer), '') : '') + // v25-praxis: the draft as a link
         // garten-richtig (V20v): drafts as files (gg/gg_datei.js)
         (window.GGDATEI
           ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
@@ -1162,10 +1188,12 @@ export const GG = (() => {
     } else if (a === 'entwkopie') {
       const von = GBAU.state.entw.cur,
         k = entwurfNeu(GBAU.draftName(von), {
-          items: GBAU.state.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
+          // (v25-haerte: id – a cable or a pipe names the things at its two ends; without it the copy lost all of them)
+          items: GBAU.state.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
           pflanzen: GPLAN.plannedGet ? GPLAN.plannedGet() : [],
           // garten-richtig (V20v): with what the draft changes of the garden of today (a copy had left it out)
           best: JSON.parse(JSON.stringify(GBAU.state.best || {})),
+          fremd: GBAU.state.fremd, // v25-haerte: what waits for a newer version too
         });
       if (k) toast(`Entwurf ${k} ist eine Kopie von ${von} – hier weiter verändern.`, 3200);
     } else if (a === 'entwweg') {
@@ -1177,7 +1205,9 @@ export const GG = (() => {
       )
         toast('Entwurf geleert – Strg+Z holt alles zurück.', 3200);
       syncSel();
-    } else if (a === 'dateieiner' || a === 'dateialle') safe(() => window.GGDATEI.sichere(a === 'dateialle'));
+    } else if (a === 'teilen')
+      safe(() => window.GGTEILEN.klick(b)); // v25-praxis
+    else if (a === 'dateieiner' || a === 'dateialle') safe(() => window.GGDATEI.sichere(a === 'dateialle'));
     else if (a === 'dateiladen')
       safe(() =>
         window.GGDATEI.waehleDatei().then(r => {
@@ -1223,9 +1253,11 @@ export const GG = (() => {
     tap(e, gp) {
       if (!G.on) return false;
       const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
-        b = S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot)),
+        // v25-werkstatt: a machine of the workshop (gg/gg_bestand.js)
+        w = window.GGBEST && window.GGBEST.werkBei ? window.GGBEST.werkBei(gp[0], gp[1]) : null,
+        b = w == null && S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot)),
         // garten-bestand (V20t): a small thing of today (gg/gg_bestand.js)
-        d = !b && window.GGBEST && window.GGBEST.dingBei ? window.GGBEST.dingBei(gp[0], gp[1]) : null,
+        d = w ?? (!b && window.GGBEST && window.GGBEST.dingBei ? window.GGBEST.dingBei(gp[0], gp[1]) : null),
         // garten-bestand: a tree of today – its trunk within reach (gg/gg_bestand.js)
         t = !b && d == null && window.GGBEST ? window.GGBEST.baumBei(gp[0], gp[1]) : null;
       if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);
@@ -1328,8 +1360,11 @@ export const GG = (() => {
         return;
       }
       const mod = e.ctrlKey || e.metaKey;
+      // natur-menue: „Nur der Garten“ – what is chosen lets go, then the menus come back (not a window one does not see)
+      if (k === 'escape' && window.GGNUR && window.GGNUR.an && safe(() => window.GGNUR.esc(), false)) return stop();
       for (const t of G.tasten) {
         if (t.key !== k || (t.o.ansicht && t.o.ansicht !== v) || !!t.o.strg !== mod) continue;
+        if (k === 'escape' && t.o.fenster) continue; // natur-menue: the windows after what is in the hand, the one opened last first
         if (safe(() => (!t.o.wenn || t.o.wenn()) && t.fn(e) === true, false)) return stop();
       }
       if (k === 'tab') {
@@ -1355,6 +1390,7 @@ export const GG = (() => {
       if (mod) return; // the browser's own
       if (k === 'escape') {
         if (HUD.panelOpen && HUD.panelOpen()) return; // a window of the game (clock, façade …) closes first
+        if (window.GGFENSTER && safe(() => window.GGFENSTER.esc(e), false)) return stop(); // natur-menue
         if (G.pop) {
           pop(G.pop);
           return stop();
@@ -1466,8 +1502,9 @@ export const GG = (() => {
     G.armiert = null;
     KERN.emit('gg:modus', { on: true });
     render();
-    // the whole garden from above at first
+    // the whole garden from above at first – v25-erleben: chosen on the start page, one comes in by the gate and rises over it (gg/gg_hinein.js)
     if (P.mode !== 'walk') safe(() => ansicht('vogel', { ganz: true }));
+    safe(() => window.GGHINEIN && window.GGHINEIN.ankommen());
     markDirty(true);
   }
   function stop() {
@@ -1489,7 +1526,8 @@ export const GG = (() => {
   }
   KERN.on('gbau:modus', d => (d && d.on ? start() : stop()));
   // garten-klar: the bar is fitted again when the window changes
-  window.addEventListener('resize', () => G.on && neu(), { passive: true });
+  // (v25-menue: and a window pulled wide enough while the old windows are open changes to the workplace)
+  window.addEventListener('resize', () => (G.on ? neu() : GBAU.on && enabled() && start()), { passive: true });
   for (const k of ['gbau:auswahl', 'gplan:auswahl', 'gbau:geaendert', 'gplan:geaendert', 'gbau:entwurf'])
     KERN.on(k, syncSel);
   KERN.on('gplan:daten', () => G.on && neu());
@@ -1576,7 +1614,9 @@ export const GG = (() => {
     get fenster() {
       return G.pop;
     },
+    kommt: enabled, // v25-menue: will the workplace open with the mode (modus/modus.js asks before it starts)
     zeigeFenster: k => (G.pop === k ? undefined : pop(k)),
+    zuFenster: k => !!G.pop && (!k || G.pop === k) && (pop(G.pop), true), // natur-menue
     bibliothek: { regal: o => put(G.regale, o) },
     eigenschaften: { teil: o => put(G.teile, o) },
     leiste: { knopf: o => put(G.knoepfe, o) },
@@ -1588,6 +1628,18 @@ export const GG = (() => {
     taste(key, fn, o) {
       G.tasten.push({ key: String(key).toLowerCase(), fn, o: o || {} });
     },
+    // natur-menue: a window of a module – { id, name, platz: 'links' | 'rechts' | 'unten' | 'oben' | 'ganz', el: () => element, offen: () => is it open,
+    // zu: () => close it }. The frame then does the rest (gg/gg_fenster.js): Esc, one window at one place, room for the garden, „Nur der Garten“
+    melde: o => put(G.melden, o),
+    get gemeldet() {
+      return G.melden;
+    },
+    // … and what a module's own Esc does (GG.taste('escape', fn, { wenn, fenster: id })): true when one of them did something
+    escVon: (id, e) =>
+      G.tasten.some(
+        t =>
+          t.key === 'escape' && t.o.fenster === id && safe(() => (!t.o.wenn || t.o.wenn()) && t.fn(e) === true, false)
+      ),
     // garten-tempo (V20u): milliseconds since the pointer last dragged or led a preview (tests; quick frames while it is below 400)
     get ziehtSeit() {
       return performance.now() - ziehT;

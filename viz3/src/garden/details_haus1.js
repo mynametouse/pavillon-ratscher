@@ -344,6 +344,10 @@ export const HAUS1 = (() => {
       kruemel: [322, 418, 60, 60],
       riss: [386, 354, 124, 124],
       moos: [2, 418, 124, 92],
+      // v25-drinnen: what living in a room leaves – the foot of a door that shoes push open, fingers round a handle and a switch, soot over a stove
+      kante: [130, 482, 252, 28],
+      griff: [386, 482, 60, 28],
+      russ: [450, 482, 60, 28],
     };
   const HA = (x, y, s) => {
     let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177);
@@ -524,6 +528,49 @@ export const HAUS1 = (() => {
         k = 0.75 + 0.5 * rausch(x / 2, y / 2, 104);
       return [glatt(0.5, 0.62, n - (1 - Math.min(1, r)) * 0.4) * 0.92, 78 * k, 96 * k, 38 * k];
     });
+    // v25-drinnen: grey from soles, densest at the edge, black strokes where a heel went along, paint knocked off to the wood
+    const RK = rng(2512),
+      STR = Array.from({ length: 15 }, () => [
+        RK() * 252,
+        6 + RK() * 18,
+        6 + RK() * 26,
+        (RK() - 0.5) * 0.5,
+        0.5 + RK() * 0.8,
+        RK(),
+      ]),
+      AB = Array.from({ length: 12 }, () => [RK() * 252, 20 + RK() * 8, 1.4 + RK() * 3.4, 0.8 + RK() * 1.7]);
+    feld('kante', [82, 74, 62], (x, y, w, h) => {
+      const z = (h - y) / h,
+        n = rausch(x / 11, y / 7, 111) * 0.6 + rausch(x / 3, y / 3, 112) * 0.4,
+        rand = Math.min(1, Math.min(x, w - 1 - x) / 5, y / 3);
+      for (const [bx, by, rx, ry] of AB)
+        if (Math.hypot((x - bx) / rx, (y - by) / ry) < 0.75 + 0.5 * n) return [0.85 * rand, 158, 126, 86];
+      let s = 0;
+      for (const [sx, sy, l, a, b, k] of STR) {
+        const dx = x - sx,
+          dy = y - sy,
+          u = dx * Math.cos(a) + dy * Math.sin(a),
+          v = -dx * Math.sin(a) + dy * Math.cos(a);
+        if (u > 0 && u < l)
+          s = Math.max(s, glatt(b, 0, Math.abs(v)) * (0.3 + 0.35 * k) * glatt(0, 4, u) * glatt(l, l - 5, u));
+      }
+      return Math.max(glatt(0.9, 0, z + (0.5 - n) * 0.9) * 0.46, s) * rand;
+    });
+    // a few fingers wide, greasy, soft; densest in its middle
+    feld('griff', [104, 92, 74], (x, y, w, h) => {
+      const u = (x - w / 2) / (w / 2),
+        v = (y - h / 2) / (h / 2),
+        r = Math.hypot(u, v),
+        n = rausch(x / 5, y / 5, 121) * 0.6 + rausch(x / 2, y / 2, 122) * 0.4;
+      return glatt(1, 0.1, r + (0.5 - n) * 0.5) * 0.34 * (0.55 + 0.8 * n);
+    });
+    // soot: densest low in the middle, drawn out upwards
+    feld('russ', [44, 40, 36], (x, y, w, h) => {
+      const u = Math.abs(x - w / 2) / (w / 2),
+        z = (h - y) / h,
+        n = rausch(x / 7, y / 9, 131);
+      return glatt(1, 0.05, u * (0.9 + 0.5 * z) + (0.5 - n) * 0.3) * glatt(1, 0.1, z) * glatt(0, 0.12, z) * 0.42;
+    });
     return D;
   }
   let spurM = null;
@@ -577,6 +624,26 @@ export const HAUS1 = (() => {
     me.renderOrder = 1;
     g.add(me);
     return tagPh(me);
+  }
+  // v25-drinnen: several traces as one mesh – on a door's leaf, which moves: [[field, an, x, y, z, w, h, o], …]
+  function spurenAuf(g, L) {
+    const G = new THREE.Group();
+    for (const q of L) spur(G, ...q);
+    g.add(G);
+    mergeGroup(G, { cast: false });
+    G.traverse(o => o.isMesh && tagPh(o));
+    return G;
+  }
+  // … what a door gets on its inner side (site_base.js ldoor: its leaf runs along x from the hinge, `innen` is the side it shows the room, d its thickness)
+  function tuerSpuren(leaf, w, d, { innen = '+y', griff = [0.09, 1.0], a0 = 0.006, a1 = w - 0.006 } = {}) {
+    const s = innen === '+y' ? 1 : -1,
+      m = (a0 + a1) / 2,
+      b = a1 - a0;
+    return spurenAuf(leaf, [
+      ['kante', innen, m, s * d, 0.076, b, 0.14, { ab: 0.0016, u1: Math.min(1, b / 1.26) }],
+      ['griff', innen, w - griff[0], s * d, griff[1], 0.27, 0.15, { ab: 0.0016, dreh: 1.35 }],
+      ['griff', innen, w - 0.03, s * d, griff[1] + 0.34, 0.2, 0.07, { ab: 0.0018, dreh: 1.57 }],
+    ]);
   }
   // … along a wall W of garden/huelle.js from a0 to a1, z0 to z1: the field runs on every `je` metres; cut out where openings are
   // (H.flaeche), k: a field that runs on at its ends ('fuss') or one set side by side, st: how strong is up to the field
@@ -740,6 +807,8 @@ export const HAUS1 = (() => {
     stab,
     merke,
     rausch,
+    spurenAuf,
+    tuerSpuren,
     // what the things below use of the kit
     _: { gB, MAT, MATS, KM, leaf, put, GACTS },
   };

@@ -25,7 +25,8 @@
 //           base, yaw where one looks (degrees clockwise from the thing's front, seen from above); 'licht': at [x, y, z] the flame or
 //           bulb, farbe, weite (m), staerke; 'feuer': at [x, y, z]; 'wasser': at [x, y, z], liter; 'nehmen': to be taken in the hand
 //   preis   rough price in € (2026, bought new; 0: made oneself)
-//   (natur-aussen, 22.12.2026) such: words the library's search finds it by;  boden: a small thing that may also stand on free ground;
+//   (natur-aussen, 22.12.2026) such: words the library's search finds it by;  boden: a small thing made to stand on free ground
+//   (v25-haerte: every small thing for outdoors may);
 //   daemmer: a lamp that comes on by itself at dusk (solar, a sensor);  neu: true – came with natur-aussen;  gross: a centre piece (more triangles);
 //   kahl: no grass grows under it;  rasen: it stands on thin feet in the lawn, which stays as it is
 // Local frame of a thing (as a building's in gbau/gb_bau.js): x across, y deep with the front at +y, z up, the origin at the base centre.
@@ -79,6 +80,7 @@ export const GGDATEN = (() => {
     garage: 'schuppen',
     carport: 'schuppen',
     werkstatt: 'schuppen',
+    werkschuppen: 'schuppen', // v25-werkstatt
     waschhaus: 'schuppen',
     gewaechshaus: 'glas',
     orangerie: 'glas',
@@ -526,6 +528,7 @@ export const GGDATEN = (() => {
     },
     {
       id: 'holzofen',
+      rohr: { at: [0, -0.085], r: 0.05, z: 1.9 }, // natur-innen: its pipe – it goes on through the roof (gbau/gb_innen_raum.js rohr)
       name: 'Kleiner Holzofen',
       text: 'Runder Gussofen auf drei Füßen mit Kochloch – wärmt die Laube und kocht das Teewasser.',
       kat: 'ofen',
@@ -623,6 +626,7 @@ export const GGDATEN = (() => {
     },
     {
       id: 'saunaofen',
+      rohr: { at: [0, -0.2], r: 0.058, z: 1.95 }, // natur-innen
       name: 'Saunaofen mit Steinen',
       text: 'Holzofen aus Stahl auf einer Steinplatte, obenauf der Korb mit Saunasteinen, ringsum ein Schutzgeländer.',
       kat: 'ofen',

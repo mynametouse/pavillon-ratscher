@@ -196,7 +196,8 @@ export const HSCHAEFER = (() => {
       Rs = Ru + RIPPE, // the sheathing's underside
       Rb = Rs + SCH + 0.003, // the skin
       ov = o.ueb,
-      wE = Math.asin((hw + ov) / (Ru + 0.05)), // the arch's end
+      // the arch's end (v25-haerte: at most where it hangs almost straight down – a narrow wagon with a wide overhang had no roof edge at all)
+      wE = Math.asin(Math.min(0.94, (hw + ov) / (Ru + 0.05))),
       ogv = 0.3, // the roof's overhang in front (over the steps) and behind
       ogh = 0.14,
       ya = y0 - ogh,
@@ -321,6 +322,8 @@ export const HSCHAEFER = (() => {
     // boards along the wagon, no two of one width
     for (const [p, q, i] of bretter(-hw + CL, hw - CL, 0.135, 0.003, 11))
       K.box('boden', p, q, y0 + CL, y1 - CL, zJ1, zf - rnd(i, 5) * 0.0015, 'y', { cast: false });
+    // (v25-drinnen: inside they are oiled; the veranda's are the weather's)
+    K.box('diele_oel', -hw + T, hw - T, y0 + T, y1 - T, zf - 0.003, zf + 0.0015, 'y', { cast: false });
     K.fl('Boden', 'Dielen 27 mm', (o.w - 2 * CL) * (o.d - 2 * CL));
     K.fl('Boden', 'Bodendämmung Holzfaser 8 cm', (o.w - 0.1) * o.d);
     K.walk(-hw + T - 0.02, hw - T + 0.02, y0 + T - 0.02, y1 + 0.03, zf);
@@ -1320,7 +1323,7 @@ export const HSCHAEFER = (() => {
       extra: { flue: O ? O.flue : null, kg },
       innen,
       licht: D.licht,
-      lichtRaum: { box: [-xi, xi, yi0, yi1, zf - 0.005, hoehe(Rs, 0)] },
+      lichtRaum: { box: [-xi, xi, yi0, yi1, zf - 0.005, hoehe(Rs, 0)], bogen: [zc, Rs] }, // (bogen: v25-drinnen, the vault)
       phasen: phasen(o, ver, ofenDa),
       bau: bauweise({
         o,

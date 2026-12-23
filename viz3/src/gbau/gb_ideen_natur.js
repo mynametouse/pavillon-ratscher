@@ -13,6 +13,7 @@ import { GBNATUR } from './gb_natuerlich.js';
 import { GBHUEGEL } from './gb_huegel.js';
 import { GBIDNATUR2 } from './gb_ideen_natur2.js';
 import { GBIDNATUR3 } from './gb_ideen_natur3.js';
+import { GBIDRAUM } from './gb_ideen_raum.js'; // v25-stimmig
 export const GBIDNATUR = X => {
   const N = GBNATUR,
     F = GBFORM,
@@ -547,14 +548,22 @@ export const GBIDNATUR = X => {
       return c;
     };
   }
-  function pflanzungFuer(W, p, i) {
+  // (v25-stimmig: O.beet = [the garden's own planting, the one beside its main piece]. The first comes back in every bed – before, the beds took turns and
+  // no garden had a colour of its own –, the second stands only round the place that carries the garden; under a crown and in the shade grow ferns.
+  // v25-sinn: counted with the sun of today, 's6h' – the pavilion that is not there made shade beds in full sun –, and ferns and hostas scorch in the sun of a
+  // whole day: there only under a crown that is planned)
+  function pflanzungFuer(W, p) {
     const L = W.organ.beet || ['stauden'],
-      std = feld(W, 's6h', p[0], p[1]), // v25-sinn: the sun of today – the pavilion that is not there made shade beds in full sun
-      art = std < 5.5 ? 'schatten' : L[i % L.length];
-    // (v25-sinn: ferns and hostas scorch in the sun of a whole day; under a crown that is planned they are right)
-    if (art === 'schatten' && std > 8 && !W.baeume.some(t => t.tree && weit([t.x, t.y], p) < t.r))
-      return L.find(q => q !== 'schatten') || 'stauden';
-    return art;
+      A = W.ankerE,
+      std = feld(W, 's6h', p[0], p[1]);
+    if (
+      std < 5.5 ||
+      (std <= 8 && feld(W, 'krD', p[0], p[1]) < -0.8) ||
+      W.baeume.some(t => t.tree && weit([t.x, t.y], p) < t.r + 0.4)
+    )
+      return 'schatten';
+    const art = L[1] && A && weit([A.cx, A.cy], p) < A.rad + 4.5 ? L[1] : L[0];
+    return art === 'schatten' && std > 8 ? L.find(q => q !== 'schatten') || 'stauden' : art;
   }
   // clouds of perennials: the back of a bed in soft lobes
   const wolke = (n, k) => t => 0.84 + 0.3 * Math.abs(Math.sin(Math.PI * n * t + rnd(3, k)));
@@ -612,7 +621,7 @@ export const GBIDNATUR = X => {
         W,
         'beet',
         P,
-        { pflanzung: pflanzungFuer(W, F.mitte(U), nr), rand: O.beetRand || 'weich' },
+        { pflanzung: pflanzungFuer(W, F.mitte(U)), rand: O.beetRand || 'weich' },
         'wegbeete'
       );
       m2 += F.inhalt(U);
@@ -775,10 +784,11 @@ export const GBIDNATUR = X => {
     }
     return out;
   }
+  // (v25-stimmig: O.wiese = [the garden's own meadow, the one between the gate and the house]: two kinds side by side looked like patchwork)
   const wiesenWahl = W => {
-    const L = (W.organ.wiese || ['bunt']).slice(),
-      v = Math.floor(rnd(9, W.seed) * L.length);
-    return nr => ({ wiese: L[(nr + v) % L.length] });
+    const L = W.organ.wiese || ['bunt'],
+      T = W.L.tor;
+    return (nr, U) => ({ wiese: L[1] && T && weit(F.mitte(U), T) < 12 ? L[1] : L[0] });
   };
   // the strip at the brook: only meadow (no fertiliser in the ten metres beside the water)
   STUECK.bachwiese = W => {
@@ -1129,7 +1139,9 @@ export const GBIDNATUR = X => {
       },
       arten = ((W.pal && W.pal.sitz) || ['sitzplatz', 'pergola']).filter(a => a !== 'deck' && !W.ohne.has(a));
     if (!arten.length) arten.push('sitzplatz');
-    for (const [art, kl] of [...arten.map(a => [a, 1]), ...arten.map(a => [a, 0.84])]) {
+    // (v25-stimmig: first where its round floor finds room, too – without it the seat stood on a bare square, with no bed in its back)
+    const GROESSEN = [...arten.map(a => [a, 1]), ...arten.map(a => [a, 0.84])];
+    for (const [art, kl, rund] of [...GROESSEN.map(g => [...g, true]), ...GROESSEN]) {
       const perg = art === 'pergola',
         gw = (perg ? 5.8 : 4.8) * (O.sitzGross ?? 1) * kl,
         gd = (perg ? 5 : 4.4) * (O.sitzGross ?? 1) * kl,
@@ -1142,7 +1154,20 @@ export const GBIDNATUR = X => {
             az: [0, 90, 45, 135],
             wert,
             max: 2400,
-            dazu: c => passtFl(W, 'platten', recht, c.x, c.y, c.az, { rand: 1.5 }),
+            dazu: c =>
+              passtFl(W, 'platten', recht, c.x, c.y, c.az, { rand: 1.5 }) &&
+              (!rund ||
+                passtForm(
+                  W,
+                  'platten',
+                  N.umriss(
+                    'platz',
+                    F.rund(gw * 0.92, gd * 0.92, W.seed + 2, { wellig: O.klar ? 0 : 0.06 }).map(q =>
+                      r2(ort(c, q[0], q[1]))
+                    )
+                  ),
+                  { rand: 1, luft: 0.4 }
+                )),
           },
           'sitzplatz'
         );
@@ -1212,7 +1237,7 @@ export const GBIDNATUR = X => {
           W,
           'beet',
           P,
-          { pflanzung: pflanzungFuer(W, F.mitte(U), 1), rand: W.organ.beetRand || 'weich' },
+          { pflanzung: pflanzungFuer(W, F.mitte(U)), rand: W.organ.beetRand || 'weich' },
           'sitzplatz'
         );
         return true;
@@ -1273,7 +1298,10 @@ export const GBIDNATUR = X => {
   STUECK.wegekreuz = W => {
     const L = W.L,
       O = W.organ;
-    for (const R of W.dichte > 0.6 ? [4.8, 4.3, 3.8, 3.3] : [4.3, 3.8, 3.3])
+    // (v25-stimmig: first where one sees it from the house and has the herbs at hand, a little smaller rather than behind the workshop)
+    const GR = W.dichte > 0.6 ? [4.8, 4.3, 3.8, 3.3] : [4.3, 3.8, 3.3],
+      nah = (x, y) => !L.haus || weit([x, y], [L.haus.x, L.haus.y]) < 27;
+    for (const [R, wo] of [...GR.slice(0, 3).map(q => [q, nah]), ...GR.map(q => [q, undefined])])
       for (const r of raumFuer(W, 'wegekreuz', { sonne: 2, haus: 0.6, platz: Math.PI * (R + 1) ** 2 * 0.9 })) {
         const s = r1(2 * (R + 0.75) * 0.86),
           p = suche(
@@ -1283,6 +1311,7 @@ export const GBIDNATUR = X => {
             {
               flaeche: true,
               raum: r.i,
+              wo,
               az: [0, 45],
               schritt: 0.5,
               nimm: 2,
@@ -1328,10 +1357,23 @@ export const GBIDNATUR = X => {
         for (const a of Z.arme) legForm(W, 'weg', a, { b: Z.wa, ...belag }, 'wegekreuz', pfad);
         const gemuese = N.kennt('beet', 'pflanzung', 'gemuese');
         Z.beete.forEach((b, i) =>
-          legForm(W, 'beet', b, { pflanzung: i % 2 ? 'stauden' : gemuese ? 'gemuese' : 'praerie', rand }, 'wegekreuz')
+          legForm(
+            W,
+            'beet',
+            b,
+            { pflanzung: !(i % 2) && gemuese ? 'gemuese' : (O.beet || ['stauden'])[0], rand },
+            'wegekreuz'
+          )
         );
         for (const h of Z.hecken)
-          legForm(W, 'hecke', h, { b: 0.5, h: 0.6, hecke: 'schnitt' }, 'wegekreuz', { typ: 'hecke', fest: true });
+          legForm(
+            W,
+            'hecke',
+            h,
+            { b: 0.45, h: 0.5, hecke: N.kennt('hecke', 'hecke', 'buchs') ? 'buchs' : 'schnitt' },
+            'wegekreuz',
+            { typ: 'hecke', fest: true }
+          ); // (green all winter)
         r.last += Math.PI * Z.R * Z.R;
         platz(W, 'wegekreuz', m, r);
         W.ankerE = W.ankerE || { cx: p.x, cy: p.y, rad: Z.R };
@@ -1401,7 +1443,13 @@ export const GBIDNATUR = X => {
             })
           )
             continue;
-          legForm(W, 'beet', P, { pflanzung: 'stauden', rand: W.organ.beetRand || 'weich' }, 'raumteiler');
+          legForm(
+            W,
+            'beet',
+            P,
+            { pflanzung: pflanzungFuer(W, F.mitte(U)), rand: W.organ.beetRand || 'weich' },
+            'raumteiler'
+          );
         }
         break;
       }
@@ -1484,10 +1532,15 @@ export const GBIDNATUR = X => {
   // … and what carries the gardens to feel at home in (gb_ideen_natur3.js); X.dinge() are the loose things of the library
   Object.defineProperty(X2, 'DINGE', { get: () => X.dinge() });
   const Z3 = GBIDNATUR3(Object.assign(X2, { Z2 }));
-  Object.assign(STUECK, Z2.STUECK, Z3.STUECK);
+  // … and what makes a garden hang together (v25-stimmig, gb_ideen_raum.js): a back for every place, groups of trees where one looks out of the garden
+  const Z4 = GBIDRAUM(Object.assign(X2, { Z3, fuelle, gehoelz0: STUECK.gehoelz }));
+  Object.assign(STUECK, Z2.STUECK, Z3.STUECK, Z4.STUECK);
   return {
     STUECK,
     nachziehen: Z2.nachziehen,
+    jahrSatz: Z4.jahrSatz, // (v25-stimmig)
+    jahr: Z4.jahr,
+    unruhe: Z4.unruhe,
     umwelt,
     rueckgrat,
     anschluss,

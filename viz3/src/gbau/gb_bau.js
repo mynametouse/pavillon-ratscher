@@ -11,6 +11,7 @@
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { ROBGLAS } from '../pflege/rob_glas.js'; // v25-roboter
 import { GBBBAU } from './gb_budget_bau.js'; // natur-budget
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBMULDE } from './gb_mulde.js'; // echt-bauen gelaende
@@ -1164,7 +1165,7 @@ export const GBBAU = (() => {
         K.box('holz', -hw + 0.03, hw - 0.03, y - 0.04, y + 0.04, 0.02, 0.1, 'x');
       // garten-aufbau: the bearers under the stack are timber to saw too – they were missing in the list
       K.holz('Boden', 'Lagerholz', [8, 8], o.w - 0.06, spread(-hd + 0.12, hd - 0.12, 0.45).length);
-    } else if (o.dach !== 'pergola') {
+    } else if (o.dach !== 'pergola' && !T0.eigen) {
       K.phase(7); // garten-aufbau: the gravel floor after the roof
       K.teil('Kiesboden');
       K.box('kies', -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.02, 0, 0.035, 'x', { cast: false });
@@ -2053,7 +2054,8 @@ export const GBBAU = (() => {
                 [(x0 + x1) / 2 + dx, y, zf + 0.2],
                 wuchs('salat', i * 10 + Math.round(dx * 5)) || 0.5,
                 i * 10 + dx * 50 + 7
-              ); // natur-stauden: sizes
+              );
+          // natur-stauden: sizes
           else
             for (const dx of [-0.18, 0.12])
               K.pflanze('erdbeere', [(x0 + x1) / 2 + dx, y, zf + 0.2], 1, i * 10 + dx * 50 + 3);
@@ -3519,23 +3521,27 @@ export const GBBAU = (() => {
       K.phase(2); // garten-aufbau: the seat's slats
       slat(K, -bw, bw, -0.08, 0.3, 0.45, { legs: false, tb: 'Sitzlatte' });
       K.phase(1); // garten-aufbau: the two side frames
+      // v25-praxis: made of two cross-sections one can buy, 6 × 6 and 9 × 2.8 cm (there were five, two of them for 40 cm of timber each)
       for (const s of [-1, 1]) {
         const x = s * (bw - 0.03);
         K.teil('Seitenteil', s > 0 ? 'r' : 'l');
-        K.box('moebel', x - 0.03, x + 0.03, 0.24, 0.3, 0, 0.62, 'z');
+        K.box('moebel', x - 0.03, x + 0.03, 0.24, 0.3, 0, 0.622, 'z');
         K.box('moebel', x - 0.03, x + 0.03, -0.2, -0.14, 0, h, 'z');
-        K.box('moebel', x - 0.03, x + 0.03, -0.14, 0.24, 0.38, 0.422, 'y', { cast: false });
-        K.box('moebel', x - 0.04, x + 0.04, -0.2, 0.32, 0.62, 0.65, 'y', { cast: false });
+        K.box('moebel', x - 0.03, x + 0.03, -0.14, 0.24, 0.362, 0.422, 'y', { cast: false });
+        K.box('moebel', x - 0.045, x + 0.045, -0.14, 0.32, 0.622, 0.65, 'y', { cast: false });
       }
       K.phase(2); // garten-aufbau: the back's slats
       K.teil('Lehnenlatte');
       for (let i = 0; i < 3; i++)
-        K.box('moebel', -bw, bw, -0.165, -0.14, 0.52 + i * 0.125, 0.62 + i * 0.125, 'x', { cast: false });
+        K.box('moebel', -bw, bw, -0.14, -0.112, 0.525 + i * 0.125, 0.615 + i * 0.125, 'x', { cast: false });
       K.col(-hw, hw, -0.22, 0.32, 0, 0.5);
       K.phase(1); // garten-aufbau
-      K.holz('Garten', 'Bank: Beine und Pfosten', [6, 6], 0.9, 4);
+      K.holz('Garten', 'Bank: Pfosten hinten', [6, 6], h, 2);
+      K.holz('Garten', 'Bank: Beine vorn', [6, 6], 0.62, 2);
+      K.holz('Garten', 'Bank: Querhölzer unter dem Sitz', [6, 6], 0.38, 2);
+      K.holz('Garten', 'Bank: Armlehnen', [9, 2.8], 0.46, 2);
       K.phase(2); // garten-aufbau
-      K.holz('Garten', 'Bank: Latten für Sitz und Lehne', [9, 2.8], o.w, 7);
+      K.holz('Garten', 'Bank: Latten für Sitz und Lehne', [9, 2.8], 2 * bw, 7);
     } else if (T0.id === 'schaukel') {
       // two A-frames of squared timber, a beam on top, the seats on ropes; it swings along local y
       const zb = h - 0.07,
@@ -3951,18 +3957,36 @@ export const GBBAU = (() => {
         K.box('moebel', -hw, hw, s > 0 ? hd - 0.04 : -hd, s > 0 ? hd : -hd + 0.04, 0, h, 'x');
         K.teil('Bohle', s > 0 ? 'r' : 'l');
         K.box('moebel', s > 0 ? hw - 0.04 : -hw, s > 0 ? hw : -hw + 0.04, -hd + 0.04, hd - 0.04, 0, h, 'y');
+        // (v25-praxis: the posts stand inside the planks – they stood half in them)
         K.teil('Eckpfosten');
         for (const t of [-1, 1])
           K.box(
             'holz',
-            s * (hw - 0.04) - 0.035,
-            s * (hw - 0.04) + 0.035,
-            t * (hd - 0.04) - 0.035,
-            t * (hd - 0.04) + 0.035,
+            s > 0 ? hw - 0.11 : -hw + 0.04,
+            s > 0 ? hw - 0.04 : -hw + 0.11,
+            t > 0 ? hd - 0.11 : -hd + 0.04,
+            t > 0 ? hd - 0.04 : -hd + 0.11,
             0,
             h - 0.02,
             'z'
           );
+        // v25-praxis: wet soil pushes with half a tonne against a long side: planks of 4 cm need a post at least every 1.25 m, else they belly out
+        const nm = o.w > 1.6 ? Math.ceil(o.w / 1.25) : 1;
+        K.teil('Mittelpfosten');
+        for (let i = 1; i < nm; i++) {
+          const x = -hw + (i * o.w) / nm;
+          K.box(
+            'holz',
+            x - 0.035,
+            x + 0.035,
+            s > 0 ? hd - 0.11 : -hd + 0.04,
+            s > 0 ? hd - 0.04 : -hd + 0.11,
+            0,
+            h - 0.02,
+            'z'
+          );
+        }
+        if (s > 0) K.holz('Garten', 'Mittelpfosten', [7, 7], h - 0.02, 2 * (nm - 1));
       }
       K.teil('Randbrett');
       for (const s of [-1, 1]) {
@@ -4003,9 +4027,13 @@ export const GBBAU = (() => {
       });
       K.col(-hw, hw, -hd, hd, 0, h);
       K.fl('Garten', 'Lärchenbohlen 4 cm', 2 * (o.w + o.d) * h);
-      K.holz('Garten', 'Eckpfosten', [7, 7], h, 4);
+      K.holz('Garten', 'Eckpfosten', [7, 7], h - 0.02, 4);
+      // v25-praxis: the list buys what the steps use: the rim, the membrane, and only the upper 43 cm of soil – below lie branches, turf and leaves of one's own
+      K.holz('Garten', 'Randbrett', [10, 3], o.w + 0.06, 2);
+      K.holz('Garten', 'Randbrett', [10, 3], o.d - 0.14, 2);
+      K.fl('Garten', 'Noppenbahn für die Innenseiten', 2 * (o.w + o.d) * h);
       K.phase(2); // garten-aufbau
-      K.fl('Garten', 'Erde, Kompost, Häcksel (unten Äste)', +(o.w * o.d * (h - 0.07)).toFixed(1), 'm³');
+      K.fl('Garten', 'Erde und reifer Kompost', Math.ceil((o.w - 0.08) * (o.d - 0.08) * 4.3) / 10, 'm³');
       K.fl('Garten', 'Wühlmausgitter unter dem Beet', o.w * o.d);
       B.top = h + 0.03;
     } else if (T0.id === 'kompost') {
@@ -4323,7 +4351,9 @@ export const GBBAU = (() => {
             : T0.kind === 'klein'
               ? klein(K, T0, o)
               : offen(K, T0, o);
+    if (GBMEHR.dazu[T0.id]) GBMEHR.dazu[T0.id](K, T0, o, B); // v25-werkstatt: its sides, its floor
     GBBBAU.dazu(K, T0, o, B); // natur-budget: what more money buys
+    if (o.klima === 'wachs' && T0.kind === 'haus') ROBGLAS.bau(K, o, B); // v25-roboter: a greenhouse that opens and shades itself
     let extra = null;
     K.phase(8); // garten-aufbau: furnishing
     // garten-innen: X – gbau/gb_innen.js furnishes this type: INNEN builds only what is built in, the loose things are a list (B.innen)
@@ -4367,6 +4397,7 @@ export const GBBAU = (() => {
       first: r2(first),
       dach: B.RF ? r2(B.RF.area) : 0,
       feuer: o.innen === 'sauna',
+      ofen: !!(innen && innen.rohre && Object.keys(innen.rohre).length), // natur-innen: a stove among its furniture, its flue goes through the roof
       funken: typ === 'feuerstelle' || typ === 'badezuber' || typ === 'grill' || !!B.feuer2, // (natur-hirnholz: an outdoor kitchen with a hearth)
       klein: T0.kind === 'klein',
       flaeche: !!T0.fl,
@@ -4378,6 +4409,7 @@ export const GBBAU = (() => {
       glas: o.wand === 'glas',
       anbau: B.anbau || null, // garten-anbau (V20x): a lean-to { art, an: the wall it leans on, wand, licht, neig, flacher, tiefer }
     };
+    if (B.fakten) Object.assign(facts, B.fakten); // v25-werkstatt
     GBLASTBAU.anwenden(K, T0, o, B, facts); // natur-last: stronger rafters, a ridge beam, braces, ground anchors
     // natur-wege: a free form (gb_form.js) – its outline, its real area, a line's length and width
     const form = o.f ? GBFORM.umriss(o.f) : null;

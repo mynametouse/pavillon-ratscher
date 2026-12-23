@@ -578,7 +578,11 @@ export const GGBLUETE = (() => {
     if (!GG) return;
     if (GG.werkzeug)
       GG.werkzeug({ id: 'bluete', name: 'Blühkalender', order: 22, an: () => U.an, schalte: v => zeige(v) });
-    if (GG.taste) GG.taste('escape', () => (U.fest ? waehle(U.fest) : zeige(false), true), { wenn: () => U.an });
+    if (GG.taste)
+      GG.taste('escape', () => (U.fest ? waehle(U.fest) : zeige(false), true), {
+        wenn: () => U.an,
+        fenster: 'ggbluete',
+      });
     if (GG.hilfe && GG.hilfe.zeile)
       GG.hilfe.zeile({
         id: 'bluete',

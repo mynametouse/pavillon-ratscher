@@ -100,6 +100,7 @@ export const INNEN_B = (H, W) => {
     },
     {
       id: 'kaminofen',
+      rohr: { at: [0, -0.06], r: 0.06, z: 2.02 }, // … it goes on through the roof (gbau/gb_innen_raum.js rohr)
       name: 'Kaminofen mit Sichtfenster',
       text: 'Stahlofen auf Glasplatte, Scheite im Fach, das Feuer sieht man.',
       kat: 'ofen',

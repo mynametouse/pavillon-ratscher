@@ -169,7 +169,11 @@ export const GGNUTZEN = (() => {
       d = n.d ? GBINNEN.ding(n.d) : null,
       // a thing (stove, fire bowl) or what is built in (the sauna's stove, the tub's stove, the fire place)
       ofen = n.art === 'ofen' || (d && d.kat === 'ofen'),
-      flue = n.flue || (d && ofen ? [n.x, n.y, GBINNEN.huelle(L.B.innen.liste[n.i], R)[5]] : null);
+      // natur-innen: rohre – the mouth of its flue over the roof
+      flue =
+        n.flue ||
+        (n.d && L.B.innen.rohre && L.B.innen.rohre[n.i]) ||
+        (d && ofen ? [n.x, n.y, GBINNEN.huelle(L.B.innen.liste[n.i], R)[5]] : null);
     GGFEUER.quelle(key, {
       id,
       art: ofen ? 'ofen' : 'feuer',
@@ -630,7 +634,7 @@ export const GGNUTZEN = (() => {
         // natur-aussen: in the evening the lights of the garden burn, candles, lanterns and torches too (GGABEND.alle: the switch in the menu)
         // natur-innen: in a room the light one has chosen for its evenings (o.il): which lamps burn by themselves, how bright
         LI = innen(lp.id) ? GGINNENRAUM.lampe(lp, L) : null,
-        want = lp.hand ? lp.hand.an : LI ? LI.an && nah : GGABEND.an;
+        want = lp.hand ? lp.hand.an : LI ? LI.an && nah : GGABEND.an && GGABEND.dran(L.it.x, L.it.y); // v25-erleben: dran
       if (LI) {
         const v = +((lp.n.staerke || 1) * (lp.elektrisch ? 3.2 : 2.4) * (lp.hand ? Math.max(1, LI.k) : LI.k)).toFixed(
           2
