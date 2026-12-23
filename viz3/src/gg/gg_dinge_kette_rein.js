@@ -108,7 +108,7 @@ export const GGKETTEREIN = (() => {
     const q = a(0.044, -0.024);
     return [q, q];
   }
-  function pfosten(K, s, t, e, R, mitte) {
+  function pfosten(K, s, t, e, R, mitte, O) {
     // a post of robinia as it grew, a hook at its head, stones and grass at its foot
     const zb = t[2] - s.z,
       A = H.stamm(
@@ -121,7 +121,10 @@ export const GGKETTEREIN = (() => {
         R,
         { krumm: 0.022, ende: 'stirn', enden: [1], ast: 0.07, n: 8, seg: 9 }
       ),
-      k = A(0.965);
+      k = A(0.965),
+      q = A(0.93);
+    // where another string may be tied to it (a post leans a little as it grew): its middle there, in site metres
+    s.kopf = [q[0] + O[0], q[1] + O[1], q[2] + O[2], 0.036];
     for (let i = 0; i < 3; i++) {
       const a = i * 2.1 + R();
       K.fels(
@@ -287,13 +290,13 @@ export const GGKETTEREIN = (() => {
         l = hypot(nach[0] - T[i][0], nach[1] - T[i][1]) || 1,
         e = [(nach[0] - T[i][0]) / l, (nach[1] - T[i][1]) / l],
         mitte = i > 0 && i < St.length - 1;
-      if (s.art === 'baum') {
+      if (s.art === 'baum' || s.art === 'mast') {
         // in the middle of the string it is tied on both sides
         const h = baum(K, s, T[i], e, O);
         return mitte ? [baum(K, s, [T[i][0], T[i][1], T[i][2] + 0.03], zurueck(T, i), O)[0], h[1]] : h;
       }
       if (s.art === 'wand') return wand(K, s, T[i]);
-      return pfosten(K, s, T[i], e, R, mitte);
+      return pfosten(K, s, T[i], e, R, mitte, O);
     });
     const [stoff, r] = SCHNUR[art] || ['seil', 0.0034];
     for (let i = 0; i < St.length - 1; i++) {

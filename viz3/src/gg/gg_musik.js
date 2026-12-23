@@ -355,8 +355,12 @@ export const GGMUSIK = (() => {
   KERN.act({
     id: 'ggmusik:radio',
     r: 1.8,
+    // (gg/gg_nutzen.js vorGriff: at hand the use comes before taking the thing up.) A radio often stands beside a bench: E sits down there, unless one
+    // looks straight at the radio
     get prio() {
-      return window.GGGRIFF && window.GGGRIFF.an ? 3.1 : 0.1; // (gg/gg_nutzen.js vorGriff: at hand the use comes before taking the thing up)
+      const v = window.GGGRIFF && window.GGGRIFF.an ? 3 : 0,
+        a = nah ? (Math.atan2(nah.x - P.x, nah.y - P.y) * 180) / Math.PI - P.yaw : 180;
+      return v + (Math.abs(((a + 540) % 360) - 180) < 16 ? 0.1 : -0.3);
     },
     label: () => (nah && !PLAY.seat ? (S.an ? 'Radio ausmachen' : 'Radio anmachen') : null),
     pos: () => (nah ? [nah.x, nah.y, nah.z + 0.2] : null),

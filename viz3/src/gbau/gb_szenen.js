@@ -276,6 +276,28 @@ export const GBSZENEN = (() => {
       form('beet-frei', P, { pflanzung, rand }, 0, true, q);
     const wiese = (P, art = 'bunt', q = {}) => form('wiese-frei', P, { wiese: art }, 0, true, q);
     const linie = (typ, P, b, o, q = {}) => form(typ, P, o, b, false, q);
+    // a string of lights or pennants from point to point; where no tree and no house carries it, a post of its own does (gbau/gb_kette.js). art: birnen,
+    // punkte, lampions, laternen, wimpel, laub; baum: lanterns in the crown of the tree the corner leans on
+    function seil(art, P, q = {}) {
+      if (GBKAT.typ('lichterkette-frei'))
+        return form(
+          'lichterkette-frei',
+          P.map(p => [r2(p[0]), r2(p[1])]),
+          { kette: art },
+          0.2,
+          false,
+          Object.assign({ seil: art }, q)
+        );
+      if (art === 'baum') return null;
+      const a = P[0],
+        b = P[P.length - 1];
+      return stell(
+        art === 'wimpel' ? ['sz-wimpelkette'] : ['lichterkette-pfosten'],
+        (a[0] + b[0]) / 2,
+        (a[1] + b[1]) / 2,
+        (atan2(b[0] - a[0], b[1] - a[1]) * 180) / PI - 90
+      );
+    }
     // a loose thing: ids – the first one there is; w: its turn or a point it looks at; q.auf: what stands on it: [ids, x, y, turn, z] in its own frame
     // (x to its right, y to its front); z: a height, 'sitz' – on its seat –, else its top
     function stell(ids, x, y, w = 0, q = {}) {
@@ -361,10 +383,13 @@ export const GBSZENEN = (() => {
       beet,
       wiese,
       linie,
+      seil,
       stell,
       pflanze,
       ring,
       gibt: ids => !!nimm(ids),
+      // how wide a thing is that another file may change: what stands beside it asks
+      breit: (id, sonst) => (ding(id) ? ding(id).mass[0] : sonst),
     };
   }
 
@@ -402,6 +427,24 @@ export const GBSZENEN = (() => {
         );
       }
     }
+    // … and the posts of a string
+    for (const t of T)
+      if (t.seil && t.seil !== 'baum') for (const p of t.o.f.p) zaun.push(kreis(p[0] + t.x, p[1] + t.y, 0.11, 4));
+    // … and the feet of an arch over a way
+    for (const t of T)
+      if (t.los && t.d && ding(t.d).fest) {
+        const c = cos(rad(t.w)),
+          s = sin(rad(t.w));
+        for (const f of ding(t.d).fest)
+          zaun.push(
+            [
+              [f[0], f[2]],
+              [f[1], f[2]],
+              [f[1], f[3]],
+              [f[0], f[3]],
+            ].map(([a, b]) => [t.x + a * c + b * s, t.y - a * s + b * c])
+          );
+      }
     const fest = zaun.map(P => ({ P })).concat(H);
     const egal = (a, b) => a.an === b || b.an === a || !!a.dach !== !!b.dach; // (a chair under a roof is in nobody's way)
     for (let n = 0; n < 40; n++) {
@@ -562,6 +605,8 @@ export const GBSZENEN = (() => {
     let kernWeg = '',
       bewegt = 0;
     T.forEach((t0, i) => {
+      // (lanterns in the boughs only where there are boughs)
+      if (t0.seil === 'baum' && !(q0 && q0.baum)) return;
       const raus = aus.has(t0) ? 'eng' : draussen(t0) ? 'grenze' : '';
       if (raus) {
         if (!t0.leise) weg.push(t0.name);

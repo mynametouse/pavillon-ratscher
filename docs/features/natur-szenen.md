@@ -17,9 +17,11 @@ gemütlich macht … so, dass man sich einfach grundsätzlich wohlfühlen kann i
   zurück. Danach sind es einzelne Dinge wie jedes andere.
 - **Drei Größen** (klein, mittel, groß) und **„Andere Mischung“** (Taste X): Pflanzen, Beläge und Kleinigkeiten neu gewürfelt. Beides geht auch noch nach dem Setzen.
 - **„Dort zeigen“** führt zu den drei besten Plätzen, **„Am Abend ansehen“** stellt die Uhr auf die Dämmerung und zündet alle Lichter an.
-- **28 neue einzelne Dinge** auf dem Regal „Einrichtung“, die sonst niemand hatte: Tipi, drei Bienenstöcke, Smoker, Kräuterspirale, Fernrohr, rote Sternenlampe,
+- **29 neue einzelne Dinge** auf dem Regal „Einrichtung“, die sonst niemand hatte: Tipi, drei Bienenstöcke, Smoker, Kräuterspirale, Fernrohr, rote Sternenlampe,
   Gitarre, Notenständer, alte Gartenbank, Hackklotz mit Axt, Holzklotz als Tisch, Hobelbank, Bretterstapel, Fichte mit Lichtern, Wimpelkette, Sandspielzeug,
   Schaffell, Wolldecke, Decke im Gras, drei Sitzkissen, aufgeschlagenes Buch, Wein, Frühstück, Brotzeit, Erntekorb.
+- **Ketten und Lampions** hängen von Pfosten zu Pfosten, an der Hauswand oder am Baum (der Typ „Lichterkette“ von natur-aussen): im V über dem Tisch für zwei, quer
+  über der Kaffeetafel, von der Wand über die südliche Ecke; über der Leseecke hängen Laternen in der Krone. Ecken an einer Hauswand bringen ihre Wandlaterne mit.
 - **Man geht hindurch:** Lichterkette, Wimpelkette, Lichterbogen und Rosenbogen sperrten bisher als ganzer Kasten den Weg. Jetzt sind nur ihre Pfosten fest, und
   ein Tor im Rosenbogen ist keine Überschneidung mehr.
 
@@ -29,7 +31,7 @@ gemütlich macht … so, dass man sich einfach grundsätzlich wohlfühlen kann i
 |---|---|
 | `gbau/gb_szenen_daten.js` (GBSZDATEN) | die 24 Rezepte, reine Daten und Regeln; jedes Ding mit Ersatz, falls es fehlt |
 | `gbau/gb_szenen.js` (GBSZENEN) | Baukasten der Rezepte, Entflechten, Drehen, Ankern (Baum, Wand, Bach), beste Plätze, Preis und Arbeit – rein, ohne Browser |
-| `gg/gg_szenen_dinge.js` (GGSZDINGE) | die 28 eigenen Dinge, mit dem Baukasten von natur-aussen gebaut; `FEST`: wo ein Ding mit Durchgang wirklich fest ist |
+| `gg/gg_szenen_dinge.js` (GGSZDINGE) | die 29 eigenen Dinge, mit dem Baukasten von natur-aussen gebaut; `FEST`: wo ein Ding mit Durchgang wirklich fest ist |
 | `gg/gg_szenen_bild.js` (GGSZBILD) | Kartenbilder oder, solange keins da ist, eine Zeichnung von oben |
 | `gg/gg_szenen.js` (GGSZENEN) | Regal, Vorschau am Zeiger, Setzen, Tasten, Abend, „Darauf … Wegnehmen“ an gedeckten Tischen |
 | `extra/natur-szenen/dist/gbau/szenen/` | die Kartenbilder (`<id>-tag.jpg`, `<id>-abend.jpg`, 480 × 288) |
@@ -73,10 +75,10 @@ Die Vorschau am Zeiger braucht 57 ms für Aufstellen und Einpassen auf GitHubs l
 
 - `viz3/test/unit/natur_szenen.test.mjs`: jede Ecke in drei Größen ohne Überschneidung, ohne Hinweis des Beraters, alle Dinge vorhanden, Preis plausibel,
   Drehen, Ausweichen, beste Plätze, Bilder und Zeichnungen.
-- `viz3/test/unit/natur_szenen_dinge.test.mjs`: die 28 Dinge (Maße, Dreiecke, Stand auf dem Boden), Durchgänge, Kissen auf Sitzhöhe.
+- `viz3/test/unit/natur_szenen_dinge.test.mjs`: die 29 Dinge (Maße, Dreiecke, Stand auf dem Boden), Durchgänge, Kissen auf Sitzhöhe.
 - `viz3/test/natur_szenen.py`: mit der Maus vom Regal bis zum „Rückgängig“, Abend, jede Ecke in jeder Größe am echten Ort; `:1` und `:2` Bilder, `:karten` Kartenbilder.
 
 ## Für den Lead
 
 - Reihenfolge: zuerst `feat/natur-aussen`, dann `feat/natur-szenen` (der Zweig enthält aussen bereits).
-- Die Töpfe von aussen (`gg_dinge_topf.js`) sind dort noch ausgeschaltet; sobald sie an sind, ersetzen sie in den Ecken von selbst die Lorbeerbäumchen.
+- Was aussen an Größen ändert, fragen die Rezepte selbst ab (`K.breit`); neue Dinge von dort werden benutzt, sobald ihr Name in einem Rezept steht.

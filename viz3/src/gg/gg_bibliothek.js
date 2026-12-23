@@ -469,7 +469,10 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     for (const g of G) {
       const auf = kachel
         ? g === eine
-        : !g.name || G.length < 2 || GG.falt.offen('bib:' + F.id + ':' + g.name, !lang || nr === 0);
+        : !g.name ||
+          G.length < 2 ||
+          // (natur-ideen: a shelf may keep more than its first group open – offen; „Ideen“: the gardens to feel at home in and the eight styles)
+          GG.falt.offen('bib:' + F.id + ':' + g.name, !lang || nr < ((regal(F.regal) || {}).offen || 1));
       if (g.name && (G.length > 1 || kachel)) h += ueber(g, auf, kachel, kachel);
       // (cards of a folded group stay in the page)
       h += `<div class="gg-grid"${auf ? '' : ' hidden'}>${g.karten.map(karte).join('')}</div>`;

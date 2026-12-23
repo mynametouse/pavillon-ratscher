@@ -20,7 +20,7 @@ import { markDirty } from '../core/assets.js';
 import { MOTION } from '../render/render.js';
 import { setMode } from '../render/modes.js';
 import { P } from '../game/walkable.js';
-import { CAM3 } from '../game/player.js';
+import { CAM3, go } from '../game/player.js';
 import { CAMSET, FAR0 } from '../game/camera.js';
 import { PLAY } from '../game/play.js';
 import { HUD } from '../game/hud.js';
@@ -471,7 +471,7 @@ export const GGVERWEILEN = (() => {
       requestAnimationFrame(() => el.bar.classList.add('da'));
       wach();
       // what no button says – once a visit
-      if (R.n.ruhe === 1) sage('Ziehen schaut sich um, das Mausrad geht näher.', 4600);
+      if (R.n.ruhe === 1) sage('Maus ziehen: umsehen. Mausrad: näher heran.', 4600);
     } else el.bar.classList.remove('da');
   }
   function ende() {
@@ -571,7 +571,7 @@ export const GGVERWEILEN = (() => {
     }
     return L.sort((a, b) => a.r - b.r)[0] || null;
   }
-  let unterwegs = null; // { a, t }: on the way there
+  let unterwegs = null; // { a, t, musik }: on the way there
   function hin() {
     if (R.an || PLAY.seat) return true;
     const z = platz();
@@ -601,8 +601,27 @@ export const GGVERWEILEN = (() => {
       if (w.da < 0.7) return;
       unterwegs = null;
       safe(() => w.a.run());
+      if (w.musik && window.GGMUSIK && !window.GGMUSIK.an) safe(() => window.GGMUSIK.schalte(true));
     }
   }
+  // a scene of the game's menu, and ?szenario=feierabend: the sun stands low, one sits by the brook (or where the plan has a better place), a guitar
+  // plays – from there on the evening is one's own
+  function feierabend() {
+    if (PLAY.seat) PLAY.stand();
+    if (CLOCK.warp) CLOCK.cancel();
+    const t = VR.ziel(CLOCK.t, sonne, 9, true);
+    if (t !== null) CLOCK.t = t;
+    safe(() => setMode('auto'));
+    safe(() => DN.update(true));
+    if (P.mode !== 'walk' || !nahe()) go('garten');
+    if (hin() && unterwegs) unterwegs.musik = true;
+  }
+  KERN.scenario('feierabend', {
+    label: 'Feierabend im Garten',
+    order: 11,
+    ask: 'stellt die Spieluhr auf den frühen Abend',
+    run: feierabend,
+  });
   (window.GGQ = window.GGQ || []).push(GG => {
     if (GG && GG.werkzeug)
       GG.werkzeug({
@@ -739,6 +758,7 @@ export const GGVERWEILEN = (() => {
     auf,
     hin,
     platz,
+    feierabend,
     ruhe,
     malen,
     sage,

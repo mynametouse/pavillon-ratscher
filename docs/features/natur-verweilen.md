@@ -6,6 +6,7 @@ zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei T
 ## Was neu ist
 - **Ein Klick „Verweilen“** (Knopfreihe unten in „Garten gestalten“, in jeder Ansicht): Der Blick fliegt hinunter zum schönsten Platz und man sitzt oder liegt dort – zuerst die geplante
   Hängematte, dann geplante Bänke und Stühle draußen (abends die am Feuer), sonst die Bank am Bach oder die weiße Bank von heute.
+- **Szene „Feierabend im Garten“** (Menü, Szenen; Link `?szenario=feierabend`): Die Sonne steht tief, man sitzt auf der Bank am Bach oder am schönsten geplanten Platz, eine Gitarre spielt.
 - **Zur Ruhe kommen:** Wer sich irgendwo im Garten hinsetzt oder hinlegt (geplante Dinge, eingerichtete Häuser, die Sitzplätze von heute), schaut durch
   die eigenen Augen; nach drei Sekunden sind alle Bedienteile weg bis auf eine kleine Leiste. Der Blick atmet, Ziehen oder Pfeiltasten schauen sich um, das
   Mausrad geht sanft näher, „Augen zu“ (C) lässt nur die Geräusche übrig – am Tag schimmert die Sonne rot durch die Lider. Die Uhr läuft dabei
@@ -19,7 +20,7 @@ zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei T
 - **Bis zum Abend (T):** Der Tag läuft in 30–60 Sekunden bis zur Dämmerung, am langsamsten, wenn das Licht am schönsten ist. Wenn die Sonne die Hügel
   berührt, geht das Feuer in der Nähe an, dann Kerzen und Laternen von nah nach fern, zuletzt die Lampen; die ersten Sterne stehen am Himmel. In
   der Nacht führt derselbe Knopf zum Morgen.
-- **Gartenbuch (B):** Zwei Hände halten ein aufgeschlagenes Buch. Für alles, was im Plan steht oder heute schon da ist, hat es eine Seite mit Zeichnung,
+- **Gartenbuch (B):** Zwei Hände halten ein aufgeschlagenes Buch. Zuerst der Monat: was hier gerade blüht und reif ist. Für alles, was im Plan steht oder heute schon da ist, hat es eine Seite mit Zeichnung,
   ein paar Sätzen, Blüte- und Erntezeit; dazwischen stehen Gedichte, die zur Jahreszeit passende zuerst. Blättern: Klick auf die rechte oder linke
   Seite, Seite mit der Maus ziehen, Pfeiltasten, ‹ ›. Das Blatt biegt sich, seine Länge bleibt, es wirft einen weichen Schatten, der Daumen lässt los.
   Wer hochschaut, sieht über das Buch hinweg in den Garten. Ab der Dämmerung brennt neben dem Leser eine Kerze, ihr Schein liegt auf den Seiten.

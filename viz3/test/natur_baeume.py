@@ -108,6 +108,7 @@ with lib.browser() as b:
         ck('the Vogelblick is not dearer: no more draw calls and fewer triangles for the trees than before',
            K['baumCalls'] <= VORHER['baumCalls'] and K['baumTris'] <= VORHER['baumTris'] and K['gartenCalls'] <= VORHER['gartenCalls'] and K['gartenTris'] <= VORHER['gartenTris'], json.dumps([VORHER, K]))
         ck('the leaves draw with few programs (the garden’s light, with and without the weather’s sway)', 1 <= K['laub'] <= 4, json.dumps(K))
+        ck('the still picture’s ambient occlusion knows the leaves and takes only a quarter of its darkness to them', J("!!(window.BAUMAO && BAUMAO.an)"))
         # through the year: blossom, fruit, each tree with its own days
         def tag(d):
             E(f"LAUBJAHR.setze({d}); 0")
@@ -121,7 +122,7 @@ with lib.browser() as b:
            and Y['juni']['b']['bushD'] == 'laub_hecke_bluete.webp' and Y['september']['b']['apple'] == 'laub_apfel.webp' and Y['september']['b']['bushB'] == 'laub_hecke_beeren.webp' and Y['september']['b']['kirsche'] == 'laub_rund.webp' and all(not y['g'] for y in Y.values()), json.dumps(Y))
         w = tag(15)
         ck('in winter the garden’s crowns show bare twigs with no shadow; the material a kind shares with the village and the towns never changes',
-           all(w['b'][k] == 'laub_reisig.webp' and 0.4 < w['q'][k] < 0.8 for k in ['ash', 'oakA', 'kirsche', 'birke', 'apple', 'bushA']) and not w['g'] and J("['ash', 'oakA', 'kirsche', 'birke'].every(k => !LAUBJAHR.blatt(k).schatten)"), json.dumps(w))
+           all(w['b'][k] == 'laub_reisig.webp' and 0.08 < w['q'][k] < 0.3 for k in ['ash', 'oakA', 'kirsche', 'birke', 'apple', 'bushA']) and not w['g'] and J("['ash', 'oakA', 'kirsche', 'birke'].every(k => !LAUBJAHR.blatt(k).schatten)"), json.dumps(w))
         tag(291)
         F = J("NB.toene()")
         g = [round(t[0] / max(t[1], 1e-3), 2) for t in F]

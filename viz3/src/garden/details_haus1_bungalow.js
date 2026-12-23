@@ -13,7 +13,7 @@ import { HD } from './details_haus1_dinge.js';
 import { HS } from './details_haus1_stoff.js';
 import { HI } from './details_haus1_innen.js';
 export const WOHNEN = (() => {
-  const { F, nah, hier, lathe, draht, zyl, kugel, stab, spur, merke } = HAUS1,
+  const { F, nah, hier, lathe, draht, zyl, kugel, stab, merke } = HAUS1,
     N = { cast: false },
     D = (c, r = 0.85, m = 0) => F(c, r, m, true),
     da = (k, n) => merke('bungalow', k, n);
@@ -908,6 +908,43 @@ export const WOHNEN = (() => {
   function tisch({ g, zf }) {
     const z = zf + 0.75;
     tischtuch(g, 0.38, 1.12, -1.78, -1.14, z, 0.66, 45, KM.curtainRed);
+    // a cushion on each chair, tied to its back (the painted chair, 90 cm high: its seat 42.6 cm above the floor, 41 × 43 cm, the back's posts
+    // 18 cm to either side, 20 cm behind the middle of the seat)
+    nah(
+      g,
+      0.3,
+      G => {
+        for (const [x, grad, k, dreh, seed] of [
+          [1.391, 180, 'granny', 2, 61],
+          [0.109, 0, 'bunt', -3, 62],
+        ])
+          hier(G, x, -1.46, zf + 0.4255, grad, q => {
+            // (in the chair's frame: +x where one looks, towards the table)
+            hier(q, 0.004, 0, 0.0225, dreh + 90, w =>
+              HS.kissen(w, 0.385, 0.375, 0.052, k, { k2: 'leinen', seed, n: 9, paspel: F(0xefe6d2, 0.9) })
+            );
+            for (const s of [-1, 1])
+              for (const [l, e] of [
+                [0.085, 0.012],
+                [0.062, -0.014],
+              ])
+                draht(
+                  q,
+                  [
+                    [-0.175, s * 0.17, 0.026],
+                    [-0.2, s * 0.181, 0.03],
+                    [-0.219, s * (0.19 + e * 0.4), 0.012],
+                    [-0.223, s * 0.19 + e, 0.03 - l],
+                  ],
+                  0.0024,
+                  F(0xefe6d2, 0.9),
+                  9,
+                  4
+                );
+          });
+      },
+      { cast: false }
+    );
     nah(
       g,
       0.1,
@@ -973,6 +1010,7 @@ export const WOHNEN = (() => {
     );
     da('strauss', 'Blumenstrauß in der Emaillekanne');
     da('tischtuch', 'kariertes Tischtuch, die Ecken hängen über');
+    da('stuhlkissen', 'Kissen auf den Stühlen, an die Lehne gebunden');
     da('schluesselbund', 'Schlüsselbund und Streichhölzer auf dem Tisch');
   }
   // ---------------- coats, hats and shoes by the door ----------------

@@ -2,10 +2,11 @@
 // Falko, 22.12.2026: „alles ist sehr gerade, eckig, kantig, rechtwinklig“. A place to sit in any outline: gravel or chippings with an edging, slabs of
 // natural stone broken to fit the curve, a low deck of boards sawn along it. And a lawn with an outline of its own, cut into a high meadow.
 //   GBFLPLATZ.platz(K, T0, o, B)   o.belag: 'kies' | 'splitt' | 'platten' | 'holz', o.rand: an edging of gb_weg.js
-//   GBFLPLATZ.rasen(K, T0, o, B)   o.rand
+//   GBFLPLATZ.rasen(K, T0, o, B)   o.rand, o.gras: 'kraeuter' | 'kurz'
 //   GBFLPLATZ.BELAEGE              the choices
 import { GBFORM } from './gb_form.js';
 import { GBGEL } from './gb_gelaende.js';
+import { GBPFLANZUNG } from './gb_pflanzung.js';
 import { GBWEG } from './gb_weg.js';
 export const GBFLPLATZ = (() => {
   const { rnd, drin } = GBFORM,
@@ -325,7 +326,20 @@ export const GBFLPLATZ = (() => {
         GBWEG.rand(K, P, o.rand, { zu: true, k: saat(o.f), aussen: aussen(P) }) || GBFORM.laenge(P, true),
         o.rand
       );
-    K.fl('Garten', 'Rasensaat (Kräuter- oder Gebrauchsrasen, 25 g je m²)', r1(A));
+    K.fl(
+      'Garten',
+      o.gras === 'kurz'
+        ? 'Rasensaat (Gebrauchsrasen, 25 g je m²)'
+        : 'Rasensaat (Blumenrasen aus der Region, 10 g je m²)',
+      r1(A)
+    );
+    // daisies, clover, speedwell between the blades
+    if (o.gras !== 'kurz') {
+      const L = GBPFLANZUNG.rasen(P, { k: saat(o.f), leicht: o.skizze });
+      if (L.length)
+        K.P.push({ t: 'halme', m: 'wiese', ph: 0, c: [0, 0, 0.05], r: hypot(o.w, o.d) / 2, liste: L, halme: [] });
+      B.name = 'Blumenrasen';
+    }
     B.drape = true;
     B.bareForm = [];
     B.klasse = 1;

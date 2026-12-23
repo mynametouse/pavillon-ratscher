@@ -17,12 +17,16 @@ sollen rund sein können … Rundungen sollen integriert werden, beziehungsweise
   Randstein und kein Grashalm des einen auf dem anderen. Zwei verschiedene Beläge gehen ineinander über: Der Weg, der am anderen endet, läuft über dessen Kante aus.
 - **An der Tür:** Endet ein Weg nahe einer Haustür (heute oder geplant), fasst er sie, kommt die letzten Schritte gerade darauf zu und bekommt eine breite Antrittsplatte
   („Vor der Tür“ in den Eigenschaften).
-- **Durch Beet und Wiese:** Was dort wächst, wächst nicht auf dem Weg. So führt ein gemähter Pfad wirklich durch die hohe Wiese.
+- **Durch Beet und Wiese:** Was dort wächst, wächst nicht auf dem Weg. So führt ein gemähter Pfad wirklich durch die hohe Wiese; an seinem Rand bleiben ungemähte
+  Büschel stehen, und wo man geht, ist die Narbe stellenweise dünn getreten – einzelne helle Stellen, kein Strich.
+- **Ausgangspunkt ist heute:** Ein Weg kennt die Garage, das Holzhaus und was geplant wurde. Der große Pavillon zählt nur, wenn er dazugenommen ist: ohne ihn keine Tür, an der
+  ein Weg festhält, und kein Hinweis „läuft durch den Pavillon“ – in Bauphase 0 heißt es dort „läuft durch die Garage“.
 - **Sieben Beläge:** Kies, Splitt, Rindenmulch, Naturstein (unregelmäßige Platten, der Kurve angepasst), Trittsteine (62 cm Schritt, jeder anders), Holzbohlen (in der Kurve
   als Keile geschnitten), gemähter Pfad durch die hohe Wiese. **Fünf Ränder:** verläuft in den Rasen, Feldsteine, gebogene Robinie, Stahl, Klinker.
 - **Wie gewachsen:** Kies und Mulch laufen über einen Saum aus Erde und Moos in den Rasen aus, einzelne Steine liegen im Gras. Die Mitte ist hell und fest getreten, an den Seiten
   liegt das Korn lose und dunkler. Am Rand stehen Grasbüschel, Wegerich, Klee, Gänseblümchen und Löwenzahn, jeder zu seiner Zeit im Jahr. Trittplatten sind gebrochene Platten mit
   geraden Kanten, ungleich groß und leicht gekippt. In den Fugen wächst Thymian (blüht im Juni und Juli), Moos und Gras. Feldsteine liegen mit Lücken, große neben kleinen.
+  Von Oktober an liegt Laub darauf, erst golden, zum Jahreswechsel braun, meist an den Rand geweht; bis Ende April ist es verrottet.
 - **In der Bibliothek** steht unter „Flächen & Wege“ zuerst eine Karte je Belag; die geraden Stücke von früher stehen darunter unter „In festen Maßen“ und bleiben in alten Plänen.
 - **Liste:** Kubikmeter Kies und Schotter, Meter Rand, Vlies, Stückzahl der Platten; der Preis je Meter steht auf der Karte.
 
@@ -39,7 +43,7 @@ sollen rund sein können … Rundungen sollen integriert werden, beziehungsweise
 | `gg/gg_zeichnen.js` (`GGZEICHNEN`) | Werkzeug, Griffe, Abschnitt „Form“, Karten der Bibliothek; Schnittstelle steht oben in der Datei |
 | `gg/gg_zeichnen_rein.js` (`GGZREIN`, rein) | der Strich der Hand beruhigt, wenige Punkte, Mitten, ruhiger / geschwungener, Fangen |
 | `gbau/gb_weg.js` (`GBWEG`, rein) | Beläge, Ränder, Platten, Trittsteine, Bohlen, Liste, Wort des Beraters; `belag` und `rand` für jeden Umriss |
-| `gbau/gb_weg_gruen.js` (`GBWEGGRUEN`, rein) | was am Weg wächst: acht Arten für den Pflanzenbau von `gb_gruen.js`, wo sie stehen (Rand, Fugen) |
+| `gbau/gb_weg_gruen.js` (`GBWEGGRUEN`, rein) | was am Weg wächst: acht Arten für den Pflanzenbau von `gb_gruen.js`, wo sie stehen (Rand, Fugen); das Laub (zwei Arten, weil das Jahr einer Art im Januar beginnt) |
 | `gbau/gb_weg3d.js` (`GBWEG3D`) | Körnung mit Höhe im Alphakanal, der Rand je Bildpunkt, Töne des Ortes, wo Wege, Beete und Wiesen sich treffen |
 | `extra/natur-wege` | Körnung aus CC0-Scans (Poly Haven, `QUELLE.md`), gerechnet mit `tools/garten/weg_bilder.py` |
 
@@ -76,7 +80,6 @@ dazu das Holz (Foto mit Ton je Brett). Keine Lichter, nichts läuft je Bild. Lad
 
 - Stufen, wo ein Weg steil wird (der Garten ist fast eben, nur am Bach nicht).
 - Plätze (`platz-frei`, natur-flaechen) können `belag(…, { tritt: 1 })` nehmen, dann sind auch sie in der Mitte hell getreten.
-- Laub auf dem Weg liegt das ganze Jahr gleich viel.
 
 ## Gemeinsame Teile für alle freien Formen (mit `// natur-wege` markiert)
 
@@ -91,6 +94,10 @@ dazu das Holz (Foto mit Ton je Brett). Keine Lichter, nichts läuft je Bild. Lad
 - `garten_bilder.test.mjs`: kennt zusätzlich die Bilder der Karten.
 - `gbau.test.mjs` (23.12.): kennt die Teilarten `gruen` und `linie` der Nachbarn, freie Linien folgen dem Boden wie Flächen, eine freie Wiese hat Rasen unter sich wie die feste.
 - `natur_wege.py`: „no box measures“ verglich „Breite“ mit einer Überschrift, die das Stylesheet groß schreibt.
+- `natur_wege.py` (Lauf 51207461156): „no slab lies on it“ verlangte, dass keine Platte den anderen Weg berührt. Die letzte Platte liegt aber mit Absicht halb auf der Kante. Geprüft
+  wird jetzt die Mitte jeder Platte (höchstens 8 cm innerhalb) und dass der weichende Belag 45 cm weiter innen verschwunden ist.
+
+- `natur_wege.test.mjs`: „nichts wächst, wo man geht“ und „keine Büschel auf dem gemähten Pfad“ zählen das Laub nicht mit – es wächst nicht, es liegt dort. Für alle Pflanzen gelten sie wie vorher.
 
 ## Tests
 

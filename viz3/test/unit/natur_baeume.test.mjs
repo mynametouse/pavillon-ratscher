@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { BAUMKRONE } from '../../src/garden/baum_krone.js';
 import { BAUMAPFEL } from '../../src/garden/baum_apfel.js';
 import { BAUMARTEN } from '../../src/garden/baum_arten.js';
+import { BAUMLICHT } from '../../src/garden/baum_licht.js';
 import { LAUBREIN } from '../../src/garden/laub_jahr_rein.js';
 import { BAUMBLATT } from '../../../tools/garten/baum_blatt.mjs';
 
@@ -315,4 +316,45 @@ test('the leaves on the ground: they fall while the crown thins, turn dull in De
   assert.ok(streu(15).frisch < 1e-9 || streu(15).alt > 0.9);
   assert.equal(streu(100).alt, 0);
   for (let d = 271; d < 365; d++) assert.ok(Math.abs(streu(d + 1).alt - streu(d).alt) < 0.06, 'no jump ' + d);
+});
+
+test('the leaf material: every line of it finds its place in three’s shader; the still picture’s darkness finds the leaves', () => {
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.physical,
+    sh = { uniforms: {}, vertexShader, fragmentShader },
+    m = BAUMLICHT.blatt(new THREE.MeshStandardMaterial(), { px: 512 });
+  m.onBeforeCompile(sh);
+  const F = sh.fragmentShader,
+    ort = t => {
+      const i = F.indexOf(t);
+      assert.ok(i >= 0, t);
+      return i;
+    };
+  assert.ok(sh.vertexShader.includes('attribute vec4 karte;') && sh.vertexShader.includes('transformed += karte.xyz'));
+  // its own light after three's, before the main part; the leaf's normal, the light through it, the mark at the very end
+  assert.ok(ort('#include <lights_physical_pars_fragment>') < ort('#define RE_Direct lbLampe'));
+  assert.ok(
+    ort('#define RE_IndirectSpecular lbHimmel') < ort('float lbHash(') && ort('float lbHash(') < ort('void main() {')
+  );
+  assert.ok(ort('lbKorn.x + lbKorn.y') < ort('normal = normalize( vNormal )'));
+  assert.ok(ort('#include <lights_fragment_end>') < ort('directionalLights[ 0 ].color'));
+  assert.ok(ort('#include <opaque_fragment>') < ort('gl_FragColor.a = lbMarke'));
+  for (const u of ['lbPx', 'lbWeit', 'lbFlach', 'lbKorn', 'lbMarke']) assert.ok(sh.uniforms[u], u);
+  assert.equal(BAUMLICHT.MARKE.value, 1, 'solid but for that pass');
+  // n8ao lays its darkness over the picture where garden/baum_ao.js puts its line (a new version of it that does not is noticed here)
+  const lies = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8'),
+    ao = lies('../../node_modules/n8ao/dist/N8AO.js'),
+    zeile = /ORT = '([^']+)'/.exec(lies('../../src/garden/baum_ao.js'))[1];
+  assert.ok(ao.includes(zeile) && ao.includes('vec4 sceneTexel = texture2D(sceneDiffuse, vUv);'), zeile);
+});
+
+test('a picture’s mean colour as the leaf material shows it: grey stays grey, a green is less of a poster’s, the tint comes out again', () => {
+  const nah = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  assert.ok(nah(BAUMLICHT.satt([0.4, 0.4, 0.4]), [0.4, 0.4, 0.4]));
+  const g = BAUMLICHT.satt([0.1, 0.17, 0.02]);
+  assert.ok(g[1] < 0.17 && g[2] > 0.02 && g[1] > g[0] && g[0] > g[2], g.join(' '));
+  const t = [0.6, 0.8, 0.4],
+    u = BAUMLICHT.satt([0.1, 0.17, 0.02], t).map((v, i) => v * t[i]),
+    v = [0.06, 0.136, 0.008],
+    l = 0.3 * v[0] + 0.6 * v[1] + 0.1 * v[2];
+  assert.ok(Math.abs(0.3 * u[0] + 0.6 * u[1] + 0.1 * u[2] - l) < 1e-9 && u[2] > v[2], 'as bright as before');
 });

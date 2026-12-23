@@ -74,10 +74,8 @@ export const GGBUCHREIN = (() => {
         });
       }
     }
-    const jetzt = p => {
-      const drin = m => m && m.length && (monat - m[0] + 12) % 12 <= (m[m.length - 1] - m[0] + 12) % 12;
-      return drin(p.bluete && p.bluete.monate) ? 0 : drin(p.ernte && p.ernte.monate) ? 1 : 2;
-    };
+    const drin = m => !!m && !!m.length && (monat - m[0] + 12) % 12 <= (m[m.length - 1] - m[0] + 12) % 12;
+    const jetzt = p => (drin(p.bluete && p.bluete.monate) ? 0 : drin(p.ernte && p.ernte.monate) ? 1 : 2);
     const arten = new Map();
     for (const { p, n } of pflanzen) {
       if (!p) continue;
@@ -109,7 +107,16 @@ export const GGBUCHREIN = (() => {
       .map((g, i) => ({ g, i, r: !g.mo ? 1 : g.mo.includes(monat) ? 0 : 2 }))
       .sort((a, b) => a.r - b.r || a.i - b.i)
       .map(e => Object.assign({ art: 'gedicht' }, e.g));
-    const out = [{ art: 'vorsatz' }, { art: 'titel', monat, jahr }];
+    // … before all of it the month itself: what blooms in this garden now, what can be picked
+    const was = k => [...new Set(P.filter(p => drin(p[k])).map(p => p.name))].slice(0, 9),
+      out = [
+        { art: 'vorsatz' },
+        { art: 'titel', monat, jahr },
+        Object.assign(
+          { art: 'monat', monat, name: MON[monat - 1], blueht: was('bluete'), reif: was('ernte') },
+          GGBUCHTEXTE.monate[monat - 1]
+        ),
+      ];
     // a poem after every two plants; what is left of the poems at the end
     let g = 0;
     if (!P.length) out.push(...G.splice(0));
@@ -199,8 +206,9 @@ export const GGBUCHREIN = (() => {
     else if (S.art === 'titel') titel(c, S, m);
     else if (S.art === 'pflanze') pflanze(c, S, x0, b, m);
     else if (S.art === 'gedicht') gedicht(c, S, x0, b, m);
+    else if (S.art === 'monat') monatsblatt(c, S, x0, b, m);
     else ende(c, m, x0, b);
-    if (S.art === 'pflanze' || S.art === 'gedicht') {
+    if (S.art === 'pflanze' || S.art === 'gedicht' || S.art === 'monat') {
       font(c, 19);
       c.fillStyle = LEISE;
       c.textAlign = 'center';
@@ -259,6 +267,39 @@ export const GGBUCHREIN = (() => {
     c.textAlign = 'center';
     c.fillText(zeile, m, max(958, y + 40));
     c.textAlign = 'left';
+  }
+  const liste = L => (L.length > 1 ? L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1] : L[0] || '');
+  function monatsblatt(c, S, x0, b, m) {
+    sperr(c, 'Gerade jetzt', m, 74, 14, LEISE, 0.22);
+    passend(c, S.name, 52, b);
+    c.fillStyle = TINTE;
+    c.textAlign = 'center';
+    c.fillText(S.name, m, 132);
+    c.textAlign = 'left';
+    c.save();
+    c.translate(m - 216, 176);
+    c.scale(1.15, 1.15);
+    GGBUCHBILDER.vignette(c, S.bild, 376, 138);
+    c.restore();
+    font(c, 27);
+    c.fillStyle = TINTE;
+    let y = absatz(c, S.text, x0 + 20, 420, b - 40, 40, { mitte: true });
+    GGBUCHBILDER.zierde(c, m, y + 14, 240);
+    y += 78;
+    for (const [kopf, L, leer] of [
+      [
+        'Es blüht',
+        S.blueht,
+        S.monat > 10 || S.monat < 3 ? 'Nichts. Der Garten ruht sich aus.' : 'Noch nichts. Im Plan ist Platz.',
+      ],
+      ['Zu ernten', S.reif, ''],
+    ]) {
+      if (!L.length && !leer) continue;
+      sperr(c, kopf, m, y, 15, AKZENT, 0.2);
+      font(c, 24.5, { kursiv: !L.length });
+      c.fillStyle = L.length ? TINTE : LEISE;
+      y = absatz(c, L.length ? liste(L) : leer, x0, y + 40, b, 34, { mitte: true }) + 34;
+    }
   }
   function gedicht(c, S, x0, b, m) {
     const n = S.zeilen.length,

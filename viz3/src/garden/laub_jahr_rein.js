@@ -79,13 +79,13 @@ export const LAUBREIN = (() => {
   // natur-baeume: the garden's bare crowns in winter (garden/laub_jahr.js) – the share of the leaf cards that show a bare twig, and the kinds' colours
   // of twigs (factors on the brown picture): the birch's dark red, the willow's yellow rods
   const KAHLREIS = {
-    anteil: 0.6,
-    ton: [1.0, 0.96, 0.92],
+    anteil: 0.14,
+    ton: [1.0, 1.12, 1.0],
     arten: {
-      birke: [0.84, 0.66, 0.6],
-      kirsche: [0.96, 0.8, 0.74],
-      weide: [1.35, 1.12, 0.56],
-      alder: [0.84, 0.78, 0.76],
+      birke: [0.92, 0.82, 0.74],
+      kirsche: [1.0, 0.98, 0.86],
+      weide: [1.5, 1.38, 0.7],
+      alder: [0.88, 0.98, 0.92],
     },
   };
   // natur-baeume: what a kind's twigs wear besides leaves – blossom and fruit, days of the year (Ratscher, 375 m: a good week after the Rhine)

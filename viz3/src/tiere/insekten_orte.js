@@ -12,6 +12,7 @@
 //   INSORTE.schnitt(x, y, z, r)    what is drawn within r of a point, to be asked by rays: { weiter(ms), strahl(…) } (INSREIN.schnitt)
 //   INSORTE.rast(l, schnitt, R)    where a moth may sit down beside the lamp l: one ray, { x, y, z, n } or null
 //   INSORTE.wiese(x, y, r0, r1, R) a random place in grass that is not mown short, or null
+//   INSORTE.gras(x, y)             does it stand there?
 //   INSORTE.busch(x, y)            0–1: is this a place with bushes, a hedge or tall herbs?
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
 //                                  [{ u, v (0–1, up), b (how wide, share of the cell), oben: 1 the upper edge of a head · 0 its side }]
@@ -43,7 +44,12 @@ export const INSORTE = (() => {
       return s - Math.floor(s);
     },
     live = () =>
-      window.GB3D && window.GB3D.LIVE ? [...window.GB3D.LIVE.values()].filter(e => e.group && e.group.visible) : [];
+      window.GB3D && window.GB3D.LIVE ? [...window.GB3D.LIVE.values()].filter(e => e.group && e.group.visible) : [],
+    // what it is: a planned thing by its type, a thing of the furnishing that stands in the garden on its own ('ding') by its own name
+    was = e =>
+      e.it.typ === 'ding'
+        ? String((((e.it.o && e.it.o.moebel) || (e.B && e.B.innen && e.B.innen.liste) || [])[0] || {}).d || '')
+        : String(e.it.typ);
 
   // ---------------- water ----------------
   const TEICH = /^(teich|tuempel|wasserlauf|bachlauf|schwimmteich|badeteich)/,
@@ -227,7 +233,7 @@ export const INSORTE = (() => {
         if (hyp(px - x, py - y) < r) L.push({ x: px, y: py, z, n: n || [0, 0, 1], r: rr, art, g, frei: 0 });
       };
     for (const e of live()) {
-      const t = e.it.typ,
+      const t = was(e),
         a = (e.it.az * Math.PI) / 180,
         c = Math.sin(a),
         s = Math.cos(a),
@@ -248,7 +254,7 @@ export const INSORTE = (() => {
           const q = an((h01(i, 3) - 0.5) * f.hx, f.hy + 0.4 + h01(i, 4));
           ab(q[0], q[1], grund(q[0], q[1]) + 0.02, 0.1, 'stall', 0.8);
         }
-      } else if (/^(grill|sitzplatz|picknick)/.test(t)) {
+      } else if (/^(grill|sitzplatz|picknick|essplatz|tisch)/.test(t)) {
         // the table (things of the furnishing: a cup, a plate)
         const q = an((h01(1, 5) - 0.5) * 0.5, (h01(2, 6) - 0.5) * 0.4);
         ab(q[0], q[1], g + 0.755, 0.2, 'tisch', 0.35);
@@ -499,6 +505,9 @@ export const INSORTE = (() => {
     return null;
   }
 
+  // does grass stand there that is not mown short?
+  const gras = (x, y) => HOCH.has(BWKARTE.codeAt(x, y) & 31);
+
   // bushes, hedges, banks and wood edges by the vegetation's map, and the planned hedges
   const DICHT = new Set([7, 8, 11, 12]);
   function busch(x, y) {
@@ -522,13 +531,13 @@ export const INSORTE = (() => {
   function nisthilfen(x, y, r) {
     const L = [];
     for (const e of live()) {
-      const t = String(e.it.typ),
+      const t = was(e),
         art = /insektenh|nisthilf|wildbienen/.test(t)
           ? 'nest'
-          : /bienen|beute/.test(t)
-            ? 'stock'
-            : /vogel(bad|tr)|traenke/.test(t)
-              ? 'traenke'
+          : /vogel(bad|tr)|traenke/.test(t)
+            ? 'traenke'
+            : /bienen|beute/.test(t)
+              ? 'stock'
               : '';
       if (!art || hyp(e.it.x - x, e.it.y - y) > r) continue;
       const a = (e.it.az * Math.PI) / 180,
@@ -672,6 +681,7 @@ export const INSORTE = (() => {
     rast,
     fenster,
     wiese,
+    gras,
     busch,
     blueten,
     nisthilfen,

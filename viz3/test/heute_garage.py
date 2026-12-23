@@ -80,7 +80,7 @@ with lib.browser() as b:
         kn = J("[...document.querySelectorAll('#ggeig [data-gbest]')].map(q => q.dataset.gbest)")
         kopf = E("(document.querySelector('#ggeig') || {}).innerText || ''")
         ck('a click on it in the Vogelblick chooses the garage; it can be moved, turned, taken away, replaced and painted',
-           sel == {'art': 'bestand', 'id': 'garage'} and {'zieh', 'l', 'r', 'weg', 'ers'} <= set(kn) and 'Garage' in kopf and 'Umbauen' in kopf, json.dumps([sel, kn, kopf[:200]], ensure_ascii=False))
+           sel == {'art': 'bestand', 'id': 'garage'} and {'zieh', 'l', 'r', 'weg', 'ers'} <= set(kn) and 'garage' in kopf.lower() and 'umbauen' in kopf.lower(), json.dumps([sel, kn, kopf[:200]], ensure_ascii=False))
         # ---- a drag from the slab
         c0 = J("HG.c()")
         p0 = J("HG.scr(...HG.c(), KERN.ground(...HG.c()))")

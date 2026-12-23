@@ -484,7 +484,8 @@ export const GGTON = (() => {
       L,
       W.takt,
       W.toene.map(q => (typeof q[0] === 'function' ? q[0](L) : q[0])),
-      a,
+      // (natur-trupp: a moment that depends on the time lapse can jump back over now when the film gets quicker – it is made up for)
+      W.toene.some(q => typeof q[0] === 'function') ? a - 1.5 : a,
       b,
       i => {
         hand = L.wer;
