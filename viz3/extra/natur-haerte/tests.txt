@@ -1,0 +1,4 @@
+# v25-haerte: everything once, on the model without a browser (three runs side by side in each)
+v25_haerte:nachbau=karten
+v25_haerte:nachbau=zufall
+v25_haerte:nachbau=wechsel
