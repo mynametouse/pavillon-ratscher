@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { BASE, cam, OFFLINE, QS, R, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { ANISO, markDirty, patchSV, whenLoaded } from '../core/assets.js';
+import { ANISO, markDirty, NAHAN, patchSV, whenLoaded } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { GBNAH } from '../gbau/gb_nah.js';
 import { NAHBODEN } from './nah_boden.js';
@@ -727,7 +727,10 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     if (P.mode === 'walk') return true;
     return P.mode === 'orbit' && P.r < 9;
   };
+  // the finer grain of wood and stone (core/assets.js): with the layer, not on the fast tier
+  const korn = () => (NAHAN.value = S.an && RENDER.tier !== 'schnell' ? 1 : 0);
   function takt() {
+    korn();
     if (!aktiv()) {
       verberge();
       return;
@@ -762,6 +765,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
   function schalte(an) {
     S.an = !!an;
     schmutz = true;
+    korn();
     if (!S.an) verberge();
     markDirty();
     return S.an;

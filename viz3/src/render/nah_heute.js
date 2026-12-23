@@ -169,11 +169,13 @@ export const NAHHEUTE = (() => {
     }
     return L;
   }
+  // buildings of today that bring their own nails, moss and webs: their keys in here, and this layer leaves them alone
+  const AUS = new Set();
   // the houses of today near a point: { key, x, y, r, sig, an }
   function haeuser() {
     const out = [];
     for (const B of Object.values(BUILD)) {
-      if (!B.root || !B.rects.length) continue;
+      if (!B.root || !B.rects.length || AUS.has(B.key)) continue;
       const q = B.rects[0],
         [x, y] = B.tf(q.c0[0], q.c0[1]);
       out.push({
@@ -226,5 +228,5 @@ export const NAHHEUTE = (() => {
       netze: r.value.netze,
     };
   }
-  return { kisten, teil, teile, haeuser, baue, STOFF, ALTER };
+  return { kisten, teil, teile, haeuser, baue, STOFF, ALTER, AUS };
 })();

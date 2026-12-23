@@ -49,7 +49,9 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
   überziehen (Zahlen unter Kosten). Der Puffer wird neu gefüllt, wenn man 60 cm gegangen ist. Im Stand nichts (die Ameisen bitten um zehn Bilder je Sekunde,
   wenn man vor ihnen hockt).
 - **Weich:** jede Instanz hat ihre Reichweite, der Shader blendet nach Abstand aus; der Puffer hält 75 cm mehr, als man sieht.
-- **Stufen:** „hoch“ volle Reichweite, „mittel“ 92 %, „schnell“ 55 % und kein Boden. `?nonah` lässt alles weg.
+- **Stufen:** „hoch“ volle Reichweite, „mittel“ 92 %, „schnell“ 55 %, kein Boden, keine Ameisen und keine feine Maserung. `?nonah` lässt alles weg, auch
+  die Maserung (`NAHAN` in `core/assets.js`).
+- **Puffer:** 8.600 Pflanzen und 12.000 flache Teile, Fäden und Tropfen. Wird es zu viel, fallen zuerst die Tautropfen weg, nie die Netze (Test).
 - **Andere Module** können eigene Dinge melden: `NAH.quelle(id, { x, y, r, sig, baue })`.
 
 ## Kosten
@@ -57,6 +59,12 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
 (folgt aus dem Lauf)
 
 ## Noch offen
+
+- **Fasen** sind gemalt, die Körper bleiben kantig: Im Gegenlicht ist der Umriss eines Balkens eine scharfe Linie.
+- **Tau** liegt auf den kurzen Büscheln, dem Klee, Netzen und waagerechten Flächen, nicht auf den hohen Halmen der Wiese und nicht auf Sträuchern (`bewuchs/`).
+- **Zapfen** sieht man nur an ihrem Holznagel; Zapfen und Zapfenloch selbst sind nicht gebaut.
+- **Türen von heute** haben noch keine Bänder und Riegel, nur die geplanter Häuser.
+- Auf dem Laptop selbst ist nichts gemessen, nur im Testlauf mit Software-Grafik (Zahlen unter Kosten).
 
 ## Tests
 
@@ -66,3 +74,10 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
 - `viz3/test/natur_nah.py`: dieselben Ansichten aus 30 cm bis 1 m ohne und mit der Schicht (`viz3/extra/natur-nah/views.json`), Kosten, Texturen je Programm.
 
 ## Für den Lead
+
+- Neuer Name auf `window`: `NAH`. Block `# natur-nah` in `modules.txt` nach `bewuchs/bewuchs.js` (7 Dateien). Neuer Ordner `nah/` in `dist` (zwei Bilder).
+- Haken in fremden Dateien, alle mit `natur-nah` markiert: `core/assets.js` (feine Maserung, Schalter `NAHAN`), `gbau/gb_3d.js` (waagerechte Bretter, Verwitterung).
+- Die Bretter-Berichtigung ändert das Aussehen von Stülpschalung, Blockbohlen, Holzlager, Sichtschutz und Dusche: Katalogbilder davon sind veraltet.
+- Mögliche Dopplung mit `haus1`/`haus2`: Diese Schicht setzt auch an die Gebäude von heute Nägel, Moos und Netze. Setzen die Haus-Zweige dasselbe fest ein,
+  steht es doppelt da. Abschalten je Gebäude: seinen Schlüssel in `NAHHEUTE.AUS` eintragen (`render/nah_heute.js`, z. B. `'bungalow'`).
+- `smoke` ist auf der Basis rot (deps `gbau/gb_linie.js:13`, Unit 141, 203, 205), nicht durch diesen Zweig.

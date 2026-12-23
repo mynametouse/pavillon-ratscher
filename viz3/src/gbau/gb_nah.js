@@ -517,6 +517,7 @@ export const GBNAH = (() => {
       for (const f of K.F) {
         if (K.e ? !f.breit : !f.brett) continue;
         if (K.m === 'schal' && K.D < 0.008) continue; // the inner side of a cladding: the same boards, nailed from outside
+        if (f.n[2] > 0.9 && /^Möbelleiste/.test(K.bt)) continue; // the slats of a table or a bench are screwed from below, unseen
         const innen = drinnen(f.c),
           // (a row along the board first: what crosses it close to one of its heads needs none of its own)
           S = halt(K, f, G, traegt, L).sort((a, b) => b.reihe - a.reihe),

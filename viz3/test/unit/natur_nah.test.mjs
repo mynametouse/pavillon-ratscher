@@ -287,3 +287,14 @@ test('the buffers hold what lies round a person crouching on an open lawn at daw
   assert.ok(pflanzen > 2000 && pflanzen < NAHBODEN.PLATZ.pflanzen, 'plants ' + pflanzen);
   assert.ok(flach < NAHBODEN.PLATZ.flach - 4000, 'flat finds and drops ' + flach);
 });
+
+test('no heads on the slats of a table: screwed from below; the garden bench has its rows on the seat', () => {
+  const S = bau('sitzpavillon', {}),
+    tisch = S.K.filter(k => /^Möbelleiste/.test(k.bt));
+  assert.ok(tisch.length > 4, 'slats ' + tisch.length);
+  for (const d of S.A.D.filter(q => SCHRAUBE.has(q.z) && q.n[2] > 0.9))
+    assert.ok(!tisch.some(k => k.drin(add(d.p, d.n, -0.004))), 'a head on the table ' + d.p.map(v => v.toFixed(2)));
+  const B = bau('gartenbank', {}),
+    oben = B.A.D.filter(d => SCHRAUBE.has(d.z) && d.n[2] > 0.9 && d.p[2] < 0.6);
+  assert.ok(oben.length >= 8, 'heads on the seat ' + oben.length);
+});

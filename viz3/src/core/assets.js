@@ -816,7 +816,7 @@ export function patchSV(m) {
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     if (m.svMoos) sh.uniforms.uGMoos = m.svMoos; // garten-stile (V20p): moss of „bemoost“ (grime below)
-    if (m.userData.grime) sh.uniforms.uNahK = m.nahK || NAH0; // natur-nah
+    if (m.userData.grime) Object.assign(sh.uniforms, { uNahK: m.nahK || NAH0, uNahAn: NAHAN }); // natur-nah
     sh.uniforms.uSV = SV.tex;
     sh.uniforms.uSVMin = SV.min;
     sh.uniforms.uSVSize = SV.size;
@@ -856,7 +856,7 @@ export function patchSV(m) {
       (LGS || '') +
       (G ? GRIME_GLSL : '') +
       (G && m.svMoos ? 'uniform float uGMoos;\n' : '') +
-      (G ? 'uniform vec4 uNahK;\n' : '') + // natur-nah
+      (G ? 'uniform vec4 uNahK; uniform float uNahAn;\n' : '') + // natur-nah
       (G
         ? sh.fragmentShader.replace(
             '#include <map_fragment>',
@@ -926,7 +926,9 @@ export function patchSV(m) {
 // natur-nah (23.12.2026): the photos of wood and stone have 500 to 1000 pixels a metre – from 50 cm a picture point of the screen is finer than theirs
 // and the grain goes soft. Within arm's reach (2.4 m) the weathered surfaces (grime) get a finer grain by rule: fibres and pores along the wood's grain,
 // sand and pits in stone, with their relief. Only there (a branch), only in shaders that have the grime already: no new program, no texture.
+// NAHAN: one switch for all of them – 1 only while render/nah.js runs on the tiers „mittel“ and „hoch“, so the fast tier pays nothing for it
 // uNahK (pbrMat): metres a repeat of the photo in both directions, z: 1 the grain runs up the picture, 2 across it, 3 stone, 0 nothing; w: how strong
+export const NAHAN = { value: 0 };
 const NAH0 = { value: new THREE.Vector4(1, 1, 0, 0) },
   NAH_ART = {
     larch: 2,
@@ -948,8 +950,8 @@ const NFM_NAH = THREE.ShaderChunk.normal_fragment_maps.replace(
 const NAH_GLSL = `
        #ifdef USE_MAP
        { float nahD = length( vViewPosition );
-         if ( nahD < 2.4 && uNahK.z > 0.5 ) {
-           float nk = ( 1.0 - smoothstep( 0.7, 2.4, nahD ) ) * uNahK.w; vec2 np = vMapUv * uNahK.xy;
+         if ( uNahAn > 0.0 && nahD < 2.4 && uNahK.z > 0.5 ) {
+           float nk = ( 1.0 - smoothstep( 0.7, 2.4, nahD ) ) * uNahK.w * uNahAn; vec2 np = vMapUv * uNahK.xy;
            if ( uNahK.z < 2.5 ) {
              vec2 q = uNahK.z < 1.5 ? np : np.yx;   // q.x across the fibres, q.y along them, metres
              float a = gNoise( vec2( q.x * 640.0, q.y * 9.0 ) ), a2 = gNoise( vec2( q.x * 640.0 + 0.45, q.y * 9.0 ) ), b = gNoise( vec2( q.x * 1750.0 + 7.0, q.y * 52.0 ) );
