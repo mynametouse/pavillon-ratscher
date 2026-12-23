@@ -45,6 +45,7 @@ export const ROBPROD = {
     ['Fensteröffner mit Wachszylinder', 45, 'Stück'],
     ['Schattentuch auf Spanndrähten', 9, 'm²'],
     ['Umluftgebläse 15 W', 55, 'Stück'],
+    ['Tropfrohr mit Tropfern fürs Glashaus', 1.4, 'm'],
     ['Lärchenbretter und Folie für den Pflanztrog', 85, 'Satz'],
     ['Erde und Kompost für den Pflanztrog', 60, 'm³'],
     ['Tomatenpflanze mit Stab', 5.5, 'Stück'],

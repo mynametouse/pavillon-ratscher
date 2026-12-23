@@ -415,6 +415,15 @@ test('das Glashaus aus einem alten Plan bleibt, wie es war; „von selbst“ ist
   assert.equal(GBKAT.opts('gewaechshaus', {}).klima, 'hand');
   assert.ok(!GBBAU.build('gewaechshaus', {}).parts.some(p => p.m.startsWith('vsb:')));
   assert.ok(PFGERAET.glashausluft.wenn(GBKAT.opts('gewaechshaus', PFGERAET.glashausluft.o)));
+  // … and then a drip pipe passes every tomato, with a step of its own in the booklet
+  for (const o of [{}, { w: 2, d: 2.6 }, { w: 3.2, d: 4.4 }]) {
+    const B = GBBAU.build('gewaechshaus', GBKAT.opts('gewaechshaus', Object.assign({ klima: 'wachs' }, o))),
+      N = B.parts.filter(p => p.bt === 'Tropfrohr').map(p => p.a),
+      T = B.parts.filter(p => p.t === 'pflanze' && p.art === 'tomate');
+    assert.ok(T.length > 3);
+    for (const q of T)
+      assert.ok(N.some(a => q.c[0] > a[0] - 0.12 && q.c[0] < a[1] + 0.12 && q.c[1] > a[2] - 0.05 && q.c[1] < a[3] + 0.05 && a[3] - a[2] < 0.3), `${q.c}`); // prettier-ignore
+  }
 });
 test('das Bild wird in Scheiben gemalt, kein Feld bleibt leer', () => {
   const M = ROBMAL.maler();

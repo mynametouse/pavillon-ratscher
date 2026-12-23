@@ -4,6 +4,7 @@
 # beet: the bed robot – planted, one picture out of each of its rounds, dark earth where it watered, home in the rain.
 # wasser: the valve box shut and open, its valves, the mast in the wind, micro sprinklers over a vegetable bed, the wet earth under them.
 # ernte: the net under a real tree of today, then under a planned apple tree in September, apples that roll into the crate. glas: the greenhouse that opens its sashes in the heat and shuts them at night.
+# arm: the trial arm – reaches for a tomato, turns it off, lays it into its crate; the red button, the crate; folded at night.
 # huehner: hens in their run, a handful of grain, eggs, up the ramp at dusk, the hatch shut.
 #   python3 viz3/test/run.py --port 9331 --serve natur_roboter:maeher
 # Pictures in out/natur_roboter/.
@@ -373,6 +374,50 @@ with lib.browser() as b:
             E("TS.uhr(11)")
             lauf(2)
             ck('in the morning they are out again', H()['auf'] == 1, H())
+        # ---------------------------------------------------------------- the picking arm ----------------------------------------------------------------
+        if teil('arm'):
+            E("TS.leer(); TS.tag(8, 20, 11); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 23, hell: 0.9 })")
+            q = J("TS.platz('pf-erntearm', {}, [90, 0, 60, 120, 180, 270], -9, 6, -16, 12, 1, 2)")
+            i = E(f"TS.setz('pf-erntearm', {{}}, {json.dumps(q)})")
+            steps(8)
+            E("(async () => { await ROBBILD.bereit; if (window.GBSTAUDE) await GBSTAUDE.fertig(); return 0; })()")
+            fuss(q['x'] + 4, q['y'] + 4)
+            E(f"TS.hin({i}, 0.2, 2.6, 0.2, 0)")
+            steps(10)
+            H = lambda: J(f"(T => T && ({{ x: +T.q.x.toFixed(3), r: +T.q.r.toFixed(3), z: +T.q.z.toFixed(3), tut: T.tut, i: T.i, hat: T.hat, korb: T.korb, reif: T.reif.reduce((a, b) => a + b, 0), halt: T.halt }}))(ROBARMLEBEN.DA.get({i}))")
+            lauf = lambda s: E(f"(() => {{ for (let k = 0; k < {int(s * 20)}; k++) ROBARMLEBEN.schritt(0.05); return 0; }})()")
+            # on until the moment asked for: its fingers round a tomato, the tomato over the crate
+            bis = lambda was: E(f"(() => {{ const T = ROBARMLEBEN.DA.get({i}); for (let k = 0; k < 900; k++) {{ if ({was}) return k; ROBARMLEBEN.schritt(0.025); }} return -1; }})()")
+            z = H()
+            ck('in August it is at work, tomatoes hang there', z and z['tut'] == 'erntet' and z['reif'] > 5, z)
+            von(i, [2.3, 2.9, 1.65], [0.05, 0, 0.8], '70_arm', 45)
+            ck('it closes its fingers round one', bis("T.hat && T.weg && T.t > T.weg.find(e => e[2] === 'greift')[0] + 0.05") >= 0, H())
+            z = H()
+            von(i, [z['x'] + 1.05, 1.2, 1.4], [z['x'] + 0.05, 0, 0.95], '71_greift', 45)
+            von(i, [z['x'] + 0.5, 0.42, z['z'] + 0.22], [z['x'], -0.02, z['z']], '72_hand', 45)
+            ck('… and carries it over the crate', bis("T.hat && T.weg && T.t > T.weg.find(e => e[2] === 'legt')[0] - 0.42") >= 0, H())
+            z = H()
+            von(i, [z['x'] + 0.95, 1.25, 1.35], [z['x'] + 0.22, 0.15, 0.7], '73_legt', 45)
+            n = z['korb']
+            lauf(30)
+            z = H()
+            ck('half a minute later three more lie in it', z['korb'] >= n + 2, [n, z])
+            kosten(i, 'arm')
+            E(f"TS.hin({i}, 1.12, 1.35, 1.12, 0)")
+            steps(12)
+            t1 = E("TS.taste()")
+            E(f"ROBARMLEBEN.halt({i}, true)")
+            a = H()
+            lauf(2)
+            ck('the red button stops it', 'Knopf' in (t1 or '') and H()['x'] == a['x'] and H()['z'] == a['z'], [t1, a, H()])
+            E(f"ROBARMLEBEN.halt({i}, false); TS.uhr(22.5)")
+            lauf(25)
+            z = H()
+            ck('at night it is folded', z['tut'] == 'ruht' and abs(z['r'] - 0.3) < 0.01, z)
+            E("TS.tag(1, 14, 12)")
+            lauf(2)
+            steps(4)
+            von(i, [2.3, 2.9, 1.65], [0.05, 0, 0.8], '74_winter', 45)
         ck('no errors on the page', not errs, errs[:4])
     except Exception as e:  # noqa: BLE001 – the pictures so far are worth having
         import traceback

@@ -363,7 +363,7 @@ export const GBKAT = (() => {
             {
               id: 'wachs',
               name: 'Von selbst',
-              text: 'Wachs im Zylinder drückt die Dachfenster auf, wenn es warm wird. Ohne Strom. Dazu Schattentuch und Umluft.',
+              text: 'Wachs im Zylinder drückt die Dachfenster auf, wenn es warm wird, ganz ohne Strom. Dazu Schattentuch, Umluft und ein Tropfrohr im Beet.',
             },
             { id: 'hand', name: 'Von Hand', text: 'Nur die Tür. An heißen Tagen muss jemand da sein.' },
           ],
