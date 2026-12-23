@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rnd, V } from '../core/head.js';
-import { instanceVariants, MODELS, plain } from '../core/assets.js';
+import { plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { beam, bldBegin, bldEnd, flapDoor, tagPh } from '../core/geo.js';
 import {

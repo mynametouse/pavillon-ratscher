@@ -20,7 +20,8 @@ Sofa, taubenblauer Schrank, Bett im Anbau, nackte Glühbirne); neu ist, was dara
 - **Küche:** eingelassene Spüle mit Becken und gebogenem Hahn, Bürste, Seife, Schwamm; Schalen, Gläser, Tassen am Haken, beschriftete Vorratsgläser; Gewürzbord mit
   Kelle, Löffel, Wender, Schneebesen und Pfanne; Geschirrtücher am Haken und an der Ofenstange; Kaffeemühle, Eier, Salzkasten, Topf, Brettchen; Kinderbild, Rezept und
   Karte am Kühlschrank; Kräutersträuße zum Trocknen; Basilikum, Schnittlauch und Petersilie auf der Fensterbank; Flickenteppich.
-- **Tisch:** kariertes Tuch, dessen Ecken überhängen, Blumenstrauß in der Emaillekanne, Schlüsselbund, Streichhölzer, Zeitung, Brot auf dem Teller.
+- **Tisch:** kariertes Tuch, dessen Ecken überhängen, Blumenstrauß in der Emaillekanne, Schlüsselbund, Streichhölzer, Zeitung, Brot auf dem Teller; auf den Stühlen Kissen,
+  an die Lehne gebunden.
 - **Garderobe:** gelbe Regenjacke, Karojacke, Lodenmantel mit Schal; Strohhut, Filzhut und Wollmütze auf der Ablage; Bank mit Strickkissen und Arbeitshandschuhen,
   Wanderschuhe, Halbschuhe, Gummistiefel auf der Matte, Filzpantoffeln.
 - **Lesen:** Bücher mit eigenen Rücken (30 verschiedene, eins lehnt), Spieleschachteln, aufgeschlagenes Buch mit Brille, geschnitzter Vogel, Grünlilie; Zopfkissen
@@ -29,7 +30,8 @@ Sofa, taubenblauer Schrank, Bett im Anbau, nackte Glühbirne); neu ist, was dara
   Glocken, Bücher, Wasserglas; eine Wimpelkette am Balken.
 - **Kerzen zum Anzünden** auf Tisch, Sims und Couchtisch („Kerzen anzünden“, abends im Dunkeln am schönsten): Flammen, die leben, und ein warmer Schein auf dem, was darum steht.
 - **Strom:** Glühbirne, Schalter, Kühlschrank und Herd gab es schon, also auch, was dazugehört: Aufputzleitungen mit Schellen, Dosen, Stecker, Mehrfachsteckdose an der Stehlampe.
-- **Wände und Fenster:** Fuß- und Deckenleisten, Türbekleidungen, Vorhangstangen mit Ringen, kleine Bilder in Rahmen, Wanderkarte, Barometer, Küchenuhr (geht nach
+- **Wände und Fenster:** Fuß- und Deckenleisten, Türbekleidungen, Vorhangstangen mit Ringen; die vier großen Bilder Strich für Strich gemalt (Hügel mit Dorf im Abendlicht, Strauß im
+  Krug, Farn wie im Herbarium, der Bungalow unter Bäumen; `stil.js`, `gemalt`), kleine in Rahmen, Wanderkarte, Barometer, Küchenuhr (geht nach
   der Spielzeit), Röhrenradio mit Skala; Teelichter, Steine, bunte Flaschen, Fernglas auf den Fensterbänken; Ofenbesteck.
 - **Weiche Schatten**, wo etwas steht, liegt oder hängt, in Ecken und unter der Decke (`HI.amBoden`, `anWand` …) – ein Bild, ein Netz.
 
@@ -38,7 +40,10 @@ Lichterkette, Emailleschild, Thermometer, Näpfe, Katzenklappe; hinten Hackklotz
 ausgeblichene Farbe, Rost unter den Bändern, Laub, Fußspuren. Haustür mit Sprossen, Gardine und Trockenblumenkranz, Hintertür aus Brettern mit Riegeln. Gras und Kräuter der Wiese
 wachsen nicht mehr durch Platten, Wanne, Tonne und Hackklotz (`FOOT`).
 
-**Abends:** Aus den Fenstern fällt warmes Licht auf Terrasse und Rasen, die Scheiben leuchten; jede Laterne draußen hat ihren Lichtkreis. Zugezogene Vorhänge halten das Licht drin.
+**Bei Tag** geht drinnen das Auge auf (wie bisher nur im Pavillon): das Zimmer ist hell und freundlich, vor dem Fenster strahlt der Garten. Die Decke ist Kiefer, nicht mehr orange.
+
+**Abends:** Aus den Fenstern fällt warmes Licht auf Terrasse und Rasen – das Gras wird heller und wärmer und bleibt Gras –, durch die Scheiben sieht man das erleuchtete Zimmer; jede
+Laterne draußen hat ihren Lichtkreis. Zugezogene Vorhänge halten das Licht drin.
 Neu anzuzünden: Sturmlaterne und Lichterkette vorn, die Laterne im Waschhaus, die Kerzen innen und die Lichterkette im Gewächshaus – dann leuchtet das ganze Glashaus wie eine Laterne.
 
 **Gewächshaus:** Beete aus Bohlen mit Erde und Stroh (vorher massive Bretterkästen), Tomaten an Schnüren mit gefiederten Blättern, Rispen von reif bis grün und Blüten, Gurken mit gelappten
@@ -77,6 +82,10 @@ Dachüberstand, Efeu an der Ecke, Matte, Gartenclogs, Spritzwasserrand.
 | Gewächshaus, Beete | massive Bretterkästen, die Erde steckte darin | Bohlen, Pfosten und Erde, in der etwas wächst |
 | Gewächshaus, Tomaten | die Pfähle stießen durch das Dachglas; Farne aus dem Wald im Gurkenbeet | Schnüre am Draht unter dem Dach; Salat, Tagetes, Basilikum |
 | Waschhaus, Regentonne | stand unter der hohen Traufe, von der kein Tropfen läuft | unter der Rinne der niedrigen Traufe im Norden |
+| Waschhaus, Spiegel | zeigte die Wiese, mitten in einer Holzkammer | zeigt die Bretterwand gegenüber mit Fenster und Wandbrett |
+| Bungalow, Stühle am Tisch | beide kehrten dem Tisch die Lehne zu | sie stehen zum Tisch |
+| Bungalow, Haustüren | im Spalt neben dem Türblatt sah man von innen die grüne Außenschalung | Futter und Bekleidung bis ans Blatt |
+| Bungalow, großes Bild | hing halb hinter dem Vorhang | hängt frei zwischen Ecke und Vorhang |
 
 ## Technik
 
@@ -88,12 +97,17 @@ Dachüberstand, Efeu an der Ecke, Matte, Gartenclogs, Spritzwasserrand.
 | `garden/details_haus1_innen.js` `HI` | ein Bild für alles Gedruckte (Buchrücken, Etiketten, Spiele, Bildchen); weiche Schatten, Bücher, Blumen, Topfpflanzen, Küchenzeug |
 | `garden/details_haus1_bungalow.js` `WOHNEN` | was im Bungalow wo steht; Sofa und Couchtisch ruft `stil_bauten.js` (Stil „Wie heute“) |
 | `garden/details_haus1_garten.js` `WERKEL` | Gewächshaus und Waschhaus |
-| `garden/details_haus1_licht.js` `FENSTERLICHT` | das Licht aus den Fenstern: Bilder über dem Boden, keine Lampen |
+| `garden/details_haus1_licht.js` `FENSTERLICHT` | das Licht aus den Fenstern: Bilder über dem Boden, keine Lampen; wie weit das Auge drinnen aufgeht (`auge`) |
 
 - **Ein Netz je Material und Reichweite:** `HAUS1.nah(g, r, fn)` gibt kleinen Dingen Zwillinge der Palette (gleiches Shader-Programm); `render/zmerge.js` fasst alle Dinge eines Hauses
   zusammen und merkt sich, was zu welcher Wand gehört (`garden/huelle.js`: ein zugemachtes Fenster nimmt Fensterbank und Vorhangstange mit). Tassen werden ab 20 m gezeichnet, Eimer ab 60 m. Dafür eine
   Zeile in `render/zmerge.js` (`// natur-haus1`: `fernR` vom Material aufs Netz).
-- **Keine neuen Lichter, keine neuen Shader-Programme** außer dem additiven Bild des Fensterlichts (wie die Lichtkreise der Dorflaternen, `world/village_props.js`). Tagsüber ist es unsichtbar.
+- **Keine neuen Lichter, keine neuen Shader-Programme.** Das Fensterlicht ist ein Bild, das den Untergrund vervielfacht (`Farbe × (1 + Licht)`, `CustomBlending`): Gras, Platten und das Zimmer
+  hinter der Scheibe behalten Farbe und Zeichnung. Rund um den Bungalow liegt **ein** Quadrat (128 × 128 Punkte), dessen Bild die Summe aller Fenster und Laternen ist und nur neu gerechnet
+  wird, wenn eine Lampe oder ein Vorhang sich ändert; dazu ein kleines Netz je Fensterscheibe. Tagsüber und ohne Lampe ist nichts davon in der Szene. Nach Sonnenuntergang wächst es
+  langsam (Sonne von +1° bis −9°).
+- **Auge:** `render/modes.js` (`adaptExposure`, markierte Zeilen) fragt `FENSTERLICHT.auge(x, y, z, k)`: in Bungalow und Waschhaus 65 % der Anpassung, die für den Pavillon gilt (Tag heller,
+  Nacht im Lampenlicht etwas dunkler). Weitere Häuser: in `RAEUME` eintragen.
 - `H.dach(…)`: das ganze Dachholz entsteht mit den Dachüberständen `u` – schneidet ein Entwurf den Überstand zurück (`HUELLE.baue`), sind Pfetten und Sparren kürzer.
 - Die Anbau-Planung (`gbau/gb_passung*.js`) misst den Giebel am Modell; vor dem Vordergiebel ist bis unter die Sparren frei.
 - Die Pflanzen des Gewächshauses zogen Zufallszahlen aus dem gemeinsamen Strom der Seite: sie werden weiter gezogen, damit alles danach steht, wo es stand.
@@ -107,7 +121,34 @@ Dachüberstand, Efeu an der Ecke, Matte, Gartenclogs, Spritzwasserrand.
 - `test/unit/daten/haeuser_heute.json` (Hülle des Bungalows aus dem Modell) und `test/unit/fixtures/garten_bauten.json` (Prüfsumme der Teile):
   neu aus dem Modell gelesen, nur die Zeilen dieser drei Gebäude.
 
+## Kosten
+
+Gemessen im Feature-Lauf (Stufe „mittel“, Blick aus Augenhöhe, `H1.kosten()`): die drei Gebäude zusammen.
+
+| Stand | vor der Haustür: Aufrufe / Dreiecke | im Bungalow: Aufrufe / Dreiecke | Shader-Programme | ganzes Bild draußen |
+|---|---|---|---|---|
+| außen fertig, innen wie früher (9076b07) | 22 / 7.820 | 20 / 7.792 | 194 | 395 / 1,68 Mio. |
+| innen eingerichtet (3764933) | 44 / 69.907 | 41 / 69.859 | 183 | 425 / 1,74 Mio. |
+
+- Zusammengefasst (alle Reichweiten, an einem Ort nie alles auf einmal): Bungalow 90 Netze / 148.000 Dreiecke, Gewächshaus 30 / 46.000, Waschhaus 28 / 30.000. Kleines verschwindet ab 20 m
+  (Tassen, Bücher) bzw. 60 m (Möbelstoffe, Eimer).
+- Texturen: vier Bilder zu 512 × 512 (Stoffe, Gedrucktes, Spuren, Schilder), ein Schatten- und ein Lichtbild (klein). Alles im Browser gemalt, nichts geladen.
+- Abends mit Licht im Bungalow: ein Aufruf für den Boden, einer je Fensterscheibe im Bild (höchstens 10).
+
+## Noch offen
+
+- Tropfen am Glas des Gewächshauses, Moos auf dem Dach.
+- Die Lampen teilen sich weiter ein echtes Licht: brennt draußen die Laterne und man sieht durchs Fenster, ist das Zimmer nur über das Fensterlicht hell.
+
+## Für den Lead
+
+- Beim Zusammenführen die markierten Zeilen in fremden Dateien mitnehmen: `render/zmerge.js` (`fernR`), `render/modes.js` (Auge), `garden/stil_bauten.js` (Sofa und Couchtisch),
+  `garden/garten_kit.js` (`KM.ceil`), `garden/stil.js` (vier Bilder), sieben Zeilen in `modules.txt`.
+- `test/unit/fixtures/garten_bauten.json` nach dem Zusammenführen neu rechnen (Firstkappen aus V23a); in `haeuser_heute.json` sind nur Zeilen dieser drei Gebäude neu.
+- `aussen` macht Lichterketten und Laternen für den Garten: am Vordach des Bungalows, im Gewächshaus und im Waschhaus hängen schon welche von hier – bitte nicht doppelt.
+- Holzhaus, Wohnwagen und Garage (`haus2`) bekommen das hellere Zimmer mit einem Eintrag in `RAEUME` (`details_haus1_licht.js`).
+
 ## Tests
 
-- `viz3/test/unit/natur_haus1.test.mjs`: Bilder ohne Überschneidung, Fensterlicht, nichts steckt in Wand, Boden oder Decke, die Wege sind frei.
+- `viz3/test/unit/natur_haus1.test.mjs`: Bilder ohne Überschneidung, Fensterlicht (Summe, im Haus dunkel, am Rand aus), Auge, nichts steckt in Wand, Boden oder Decke, die Wege sind frei.
 - `viz3/test/natur_haus1.py` (Bilder in `out/natur_haus1/`: außen, innen, abends), dazu `garten`, `garten_anbau`, `garten_huelle` (`viz3/extra/natur-haus1/tests.txt`).
