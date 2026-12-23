@@ -24,6 +24,7 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { GGSPHAND } from './gg_spass_hand.js';
 export const GGSPASS = (() => {
   const ARTEN = new Map(),
     DA = new Map(), // id → X
@@ -270,7 +271,7 @@ export const GGSPASS = (() => {
       if (N) MOTION.lastMove = performance.now(); // while one uses it: quick smooth pictures
     }
   }, 'gg/gg_spass');
-  // ---------------- the figure's hands ----------------
+  // ---------------- the figure's hands (how they close: gg_spass_hand.js) ----------------
   const ARM = {
       an: false,
       l: false,
@@ -313,176 +314,6 @@ export const GGSPASS = (() => {
     KIPP.knie = o.knie || 0;
     KIPP.ruecken = o.ruecken || 0;
   }
-  // a bone turned about a direction of the world
-  function drehe(F, bone, achse, w) {
-    if (!bone || !w) return;
-    if (!F.sv.has(bone)) F.sv.set(bone, bone.quaternion.clone());
-    _q.setFromAxisAngle(achse, w);
-    bone.getWorldQuaternion(_w);
-    _w.premultiply(_q);
-    bone.parent.getWorldQuaternion(_x).invert();
-    bone.quaternion.copy(_x.multiply(_w));
-    bone.updateMatrixWorld(true);
-  }
-  // the lowest bone of the back that does not carry the legs too (in some skeletons they hang on it)
-  function rumpf(F) {
-    const B = F.B;
-    for (const b of [B.Spine, B.Spine1, B.Spine2]) {
-      let p = b && B.LeftUpLeg;
-      while (p && p !== b) p = p.parent;
-      if (b && !p) return b;
-    }
-    return null;
-  }
-  // the figure sits upright over its feet (game/avatar.js); on something that swings it turns about its hips
-  function kippe(F) {
-    F.g.rotation.order = 'YXZ';
-    F.g.rotation.x = KIPP.phi;
-    F.g.updateMatrixWorld(true);
-    const h = F.B.Hips && F.B.Hips.getWorldPosition(_p);
-    if (h) {
-      F.g.position.add(_a.copy(KIPP.p).sub(h));
-      F.g.updateMatrixWorld(true);
-    }
-    F.g.getWorldQuaternion(_x);
-    const quer = new THREE.Vector3(1, 0, 0).applyQuaternion(_x);
-    drehe(F, rumpf(F), quer, KIPP.ruecken);
-    drehe(F, F.B.LeftLeg, quer, KIPP.knie);
-    drehe(F, F.B.RightLeg, quer, KIPP.knie);
-  }
-  // standing, bent forward over what one works at; the head stays up a little
-  function beuge(F, w) {
-    F.g.getWorldQuaternion(_x);
-    const quer = new THREE.Vector3(1, 0, 0).applyQuaternion(_x);
-    drehe(F, rumpf(F), quer, -w);
-    drehe(F, F.B.Neck, quer, w * 0.35);
-  }
-  // how much too short the arms are for what the hands should hold
-  function fehlt(F) {
-    let m = -1;
-    for (const [seite, ziel] of [
-      ['Left', ARM.l && ARM.L],
-      ['Right', ARM.r && ARM.R],
-    ]) {
-      const [a, b, c, d] = ['Arm', 'ForeArm', 'Hand', 'HandMiddle1'].map(n => F.B[seite + n]);
-      if (!ziel || !a || !b || !c || !d) continue;
-      const [A, U, E, K] = [a, b, c, d].map(k => k.getWorldPosition(new THREE.Vector3()));
-      m = Math.max(m, A.distanceTo(ziel) - A.distanceTo(U) - U.distanceTo(E) - 0.6 * E.distanceTo(K));
-    }
-    return m;
-  }
-  const _a = new THREE.Vector3(),
-    _b = new THREE.Vector3(),
-    _c = new THREE.Vector3(),
-    _d = new THREE.Vector3(),
-    _p = new THREE.Vector3(),
-    _q = new THREE.Quaternion(),
-    _w = new THREE.Quaternion(),
-    _x = new THREE.Quaternion();
-  // turn a bone so that what points from it along von points along nach (world directions)
-  function richte(F, bone, von, nach) {
-    if (!F.sv.has(bone)) F.sv.set(bone, bone.quaternion.clone());
-    _q.setFromUnitVectors(_c.copy(von).normalize(), _d.copy(nach).normalize());
-    bone.getWorldQuaternion(_w);
-    _w.premultiply(_q);
-    bone.parent.getWorldQuaternion(_x).invert();
-    bone.quaternion.copy(_x.multiply(_w));
-    bone.updateMatrixWorld(true);
-  }
-  // two bones to a point, the elbow down and out
-  function arm(F, A, M, E, ziel, s) {
-    const a = A.getWorldPosition(new THREE.Vector3()),
-      m = M.getWorldPosition(new THREE.Vector3()),
-      e = E.getWorldPosition(new THREE.Vector3()),
-      l1 = a.distanceTo(m),
-      l2 = m.distanceTo(e),
-      d = _a.copy(ziel).sub(a),
-      D = Math.min(l1 + l2 - 0.005, Math.max(0.08, d.length()));
-    d.normalize();
-    // the elbow's side: away from the body and down (or as who asks says: outwards, down, back)
-    F.g.getWorldQuaternion(_x);
-    const [aus, ab, zurueck] = ARM.ell || [0.8, 0.6, 0];
-    _p.set(s * aus, -ab, zurueck).applyQuaternion(_x);
-    _p.addScaledVector(d, -_p.dot(d)).normalize();
-    const c = Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D))),
-      k = _b
-        .copy(a)
-        .addScaledVector(d, l1 * c)
-        .addScaledVector(_p, l1 * Math.sqrt(1 - c * c)),
-      knick = k.clone();
-    richte(F, A, m.clone().sub(a), knick.sub(a));
-    M.getWorldPosition(m);
-    E.getWorldPosition(e);
-    richte(F, M, e.clone().sub(m), ziel.clone().sub(m));
-  }
-  // a hand holds something: how it lies (fingers' direction f, the line from the little finger to the thumb t), as game/avatar.js grip
-  const lage = (E, K) => {
-    const p = b => b.getWorldPosition(new THREE.Vector3()),
-      h = p(E),
-      f = p(K.m).sub(h),
-      l = f.length();
-    f.normalize();
-    const t = p(K.i).sub(p(K.k));
-    t.addScaledVector(f, -t.dot(f)).normalize();
-    return { f, t, l };
-  };
-  // the arm s (−1 left, 1 right) to a point, the hand closed round what runs there along the direction daumen (null: only half closed, as
-  // round a ball)
-  function hand(F, seite, ziel, s, daumen) {
-    const B = F.B,
-      A = B[seite + 'Arm'],
-      M = B[seite + 'ForeArm'],
-      E = B[seite + 'Hand'];
-    if (!A || !M || !E) return;
-    arm(F, A, M, E, ziel, s);
-    const K = { m: B[seite + 'HandMiddle1'], i: B[seite + 'HandIndex1'], k: B[seite + 'HandPinky1'] };
-    if (!ARM.zu || !K.m || !K.i || !K.k) return;
-    if (daumen) {
-      // the hand goes on from the forearm, reaching forward a little, across what it holds
-      const l = lage(E, K).l,
-        f = E.getWorldPosition(new THREE.Vector3()).sub(M.getWorldPosition(_b)).normalize();
-      F.g.getWorldQuaternion(_x);
-      f.add(_c.set(0, 0, -ARM.vor).applyQuaternion(_x));
-      f.addScaledVector(daumen, -f.dot(daumen)).normalize();
-      const ruecken = new THREE.Vector3().crossVectors(f, daumen).multiplyScalar(s);
-      // what is held lies in the palm, the wrist before it
-      arm(
-        F,
-        A,
-        M,
-        E,
-        ziel
-          .clone()
-          .addScaledVector(f, -l * 0.8)
-          .addScaledVector(ruecken, l * 0.26),
-        s
-      );
-      const L = lage(E, K),
-        von = new THREE.Matrix4().makeBasis(L.f, L.t, new THREE.Vector3().crossVectors(L.f, L.t)),
-        nach = new THREE.Matrix4().makeBasis(f, daumen, new THREE.Vector3().crossVectors(f, daumen));
-      if (!F.sv.has(E)) F.sv.set(E, E.quaternion.clone());
-      _q.setFromRotationMatrix(nach.multiply(von.transpose()));
-      E.getWorldQuaternion(_w);
-      _w.premultiply(_q);
-      E.parent.getWorldQuaternion(_x).invert();
-      E.quaternion.copy(_x.multiply(_w));
-      E.updateMatrixWorld(true);
-    }
-    const { f, t } = lage(E, K),
-      quer = t.multiplyScalar(s),
-      laengs = f.multiplyScalar(-s);
-    for (const n of ['Index', 'Middle', 'Ring', 'Pinky'])
-      [1.1, 1.25, 0.75].forEach((w, i) => drehe(F, B[seite + 'Hand' + n + (i + 1)], quer, w * ARM.zu));
-    [0.3, 0.45, 0.5].forEach((w, i) => drehe(F, B[seite + 'HandThumb' + (i + 1)], laengs, w * ARM.zu));
-    // a ball lies in front of the palm, where the hand really is
-    if (ARM.ball && !daumen) {
-      const L = lage(E, K),
-        c = E.getWorldPosition(new THREE.Vector3())
-          .addScaledVector(L.f, L.l * 0.95)
-          .addScaledVector(new THREE.Vector3().crossVectors(L.f, L.t), -s * (ARM.ball.r + 0.017));
-      ARM.ball.setze([c.x, -c.z, c.y]);
-    }
-  }
   KERN.tick(
     () => {
       if (!ARM.an && !KIPP.an) return;
@@ -490,15 +321,9 @@ export const GGSPASS = (() => {
         F = A && A.fig;
       if (!F || !F.g.visible || !F.B || !F.sv) return;
       safe(() => {
-        if (KIPP.an && PLAY.seat) kippe(F);
-        else if (ARM.beuge) {
-          // so far as asked, and on until the hands reach what they hold (the figure's own movement may bend it already)
-          beuge(F, ARM.beuge);
-          for (let i = 0; i < 8 && fehlt(F) > 0; i++) beuge(F, ARM.beuge * 0.2);
-        }
-        // (the figure looks along −z of its group: its left is −x)
-        if (ARM.l) hand(F, 'Left', ARM.L, -1, ARM.dl);
-        if (ARM.r) hand(F, 'Right', ARM.R, 1, ARM.dr);
+        const sitzt = KIPP.an && PLAY.seat;
+        if (sitzt) GGSPHAND.kippe(F, KIPP);
+        GGSPHAND.halte(F, ARM, !sitzt);
         F.model.updateMatrixWorld(true);
       });
     },
