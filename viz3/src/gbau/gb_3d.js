@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { ANISO, dimIndoor, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { warmUp } from '../render/render.js';
@@ -1553,12 +1554,21 @@ export const GB3D = (() => {
   const VOR = new Map(), // key → [{ B, G }, …] (three alike: three builds)
     VORB = new Map(); // … and once more for the plan's drawing (gb_modus.js built), which keeps builds of its own
   async function vorbau(items, pause) {
-    let t0 = performance.now();
+    let t0 = performance.now(),
+      t1 = t0;
     const luft = async () => {
-      if (performance.now() - t0 < 12) return;
-      await pause();
-      t0 = performance.now();
-    };
+        const n = performance.now();
+        if (n - t0 < HAEPPCHEN.ms(12) && n - t1 < 250) return;
+        await pause();
+        t0 = t1 = performance.now();
+      },
+      // (v26-fluss: waiting for the worker is no work, the pictures went on meanwhile. Taken for work it cost one more picture each time – a hundred of them)
+      vom = async p => {
+        const n = performance.now(),
+          B = await p;
+        if (performance.now() - n > 1) t0 = performance.now();
+        return B;
+      };
     // (the plants' pictures first: without them every bed would be built twice, now and when they come – two seconds at most)
     if (!GBKARTEN.bereit && items.some(q => PFL.has(q.typ)))
       await Promise.race([GBKARTEN.lade(), new Promise(r => setTimeout(r, 2000))]);
@@ -1568,13 +1578,14 @@ export const GB3D = (() => {
     const E = window.GBENTWURF;
     if (E && items.length > 4) await E.warm();
     const hole = E && E.bauten(items, GBKARTEN.doy());
+    t0 = performance.now();
     for (const [i, q] of items.entries()) {
       if (!GBKAT.typ(q.typ)) continue;
       const it = { typ: q.typ, o: q.o }, // (no id: nothing of it has been harvested yet)
         key = keyOf(it);
       const reihe = VOR.get(key) || [];
       try {
-        const B = (hole && (await hole(i, 0))) || GBBAU.build(it.typ, it.o);
+        const B = (hole && (await vom(hole(i, 0)))) || GBBAU.build(it.typ, it.o);
         if (!B) continue;
         await luft();
         if (window.GPKUECHE && PFL.has(it.typ)) GPKUECHE.beet(B, 0, GBKARTEN.doy(), null); // (as in add)
@@ -1590,7 +1601,7 @@ export const GB3D = (() => {
         VOR.set(key, reihe);
         await luft();
         const k = it.typ + '|' + JSON.stringify(it.o);
-        VORB.set(k, (VORB.get(k) || []).concat((hole && (await hole(i, 1))) || GBBAU.build(it.typ, it.o)));
+        VORB.set(k, (VORB.get(k) || []).concat((hole && (await vom(hole(i, 1)))) || GBBAU.build(it.typ, it.o)));
         await luft();
         // (what it is made of: the pictures of bark, bloom, stone are painted the first time something needs them)
         if (v.G && v.G.list.some(e => HSTOFF.bunt(e.m))) await HBUNT.vorab(luft); // v26-fluss
@@ -1602,7 +1613,7 @@ export const GB3D = (() => {
         if (window.GGDINGE && q.typ === 'ding')
           for (const d of new Set(((q.o || {}).moebel || []).map(e => e.d))) if (window.GGDINGE.vorrat(d)) await luft();
       } catch (e) {
-        if (e && e.halt) throw e; // v26-haerte: stopped with „Rückgängig“ (gg/gg_ideen.js vorlegen)
+        if (e && e.halt) throw (hole && hole.halt(), e); // v26-haerte: stopped with „Rückgängig“ (gg/gg_ideen.js vorlegen)
       } // (add() says what is wrong with it)
     }
   }
@@ -1778,10 +1789,11 @@ export const GB3D = (() => {
         if (welle) await welle();
         if (NACH !== N || !N.reihe.length) break;
       }
-      const t0 = performance.now();
+      const t0 = performance.now(),
+        zeit = HAEPPCHEN.ms(ms); // v26-fluss
       const einige = () => {
         do add(N.reihe.shift());
-        while (N.reihe.length && STUFE(N.reihe[0]) === stufe && performance.now() - t0 < ms);
+        while (N.reihe.length && STUFE(N.reihe[0]) === stufe && performance.now() - t0 < zeit);
       };
       if (window.GRASS && GRASS.bareBuendel) GRASS.bareBuendel(einige);
       else einige();
@@ -1791,7 +1803,7 @@ export const GB3D = (() => {
       await bild();
     }
     // v26-fluss: where the ways meet each other, the beds and the meadows: one after the other as well (sync asks again and finds it done)
-    while (NACH === N && !N.reihe.length && GBWEG3D.treffen(LIVE, toSite, drape, ms)) await bild();
+    while (NACH === N && !N.reihe.length && GBWEG3D.treffen(LIVE, toSite, drape, HAEPPCHEN.ms(ms))) await bild();
     if (NACH === N) NACH = null;
     gestiegen = true;
     vorbauWeg();

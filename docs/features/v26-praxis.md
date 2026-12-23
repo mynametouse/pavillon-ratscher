@@ -23,7 +23,7 @@ dreimal, Musik viermal, und jedes Fenster hatte eine andere Kopfzeile. Neu ist n
   Größer sind nur das Tagebuch (ganzer Bildschirm) und das Luftbild (seine Regler).
 - **Was blüht, steht einmal:** in „Gartenjahr“. Das schmale Band in „Pflege und Ernte in zehn Jahren“ und der Kalender in „Plan & Listen“ sind weg; dort führt ein Knopf hin.
 - **„Arbeiten“** zeigt je Monat, was rund um den Garten ansteht (aus „Dieses Wochenende“) und was die geplanten Pflanzen brauchen (der bisherige Gartenkalender).
-- **Eine Musik:** Radio, Plattenspieler im Zimmer, Tischradio der Gäste und „Musik“ in „Werkzeuge“ schalten dieselbe (Tischradio: Zweig von `zusammen`).
+- **Eine Musik:** Radio, Plattenspieler im Zimmer, Tischradio der Gäste und „Musik“ in „Werkzeuge“ schalten dieselbe.
 - **Unter dem Bild** steht nur noch, was an ist und kein eigenes Fenster hat: „Garten von heute ×“, „Messen ×“, „Musik ×“ …
 - **Ein Name:** „Garten planen“ steht auf der Startseite und in der Leiste (dort hieß es „Garten gestalten“), „Tagebuch“ statt „Bautagebuch“, „Rückgängig“ statt „Zurücknehmen“.
 
@@ -37,7 +37,7 @@ dreimal, Musik viermal, und jedes Fenster hatte eine andere Kopfzeile. Neu ist n
 - **Alles Alte zeigt weiter hin:** `GG.tue('bluete')`, `GG.tue('vorher')`, `GG.tue('wochenende')` …, `data-w`/`data-knopf` in „Werkzeuge“, und die Suche kennt alle alten Wörter
   („Blühkalender“, „Platz-Finder“, „Bautagebuch“ …). Dazu kommen `GG.tue('gartenjahr')`, `'bauen'`, `'platz'`, `'vergleichen'`, `'geniessen'`, `'technik'`.
 - **Wer ein neues Werkzeug anmeldet:** `GG.werkzeug({ id, … })` wie bisher, dazu eine Zeile in `REITER` (oder `WERKZEUG`) und `GGORD.kopf(id, …)` als erste Zeile des Fensters. Ohne
-  Eintrag steht es am Ende der dritten Spalte unter seinem eigenen Namen.
+  Eintrag steht es am Ende der dritten Spalte unter seinem eigenen Namen und, solange es an ist, unter dem Bild.
 
 ## Tests
 
@@ -45,7 +45,7 @@ dreimal, Musik viermal, und jedes Fenster hatte eine andere Kopfzeile. Neu ist n
   nicht mehr gibt.
 - `test/v26_werkzeuge.py`: mit der Maus durch alle Reiter bei 1280 × 631, Platz und Größe gleich, Esc, letzter Reiter, Taste V, Suche.
 - Angepasst, weil sich der Ort geändert hat: `garten_kalender` (Reiter statt Liste), `natur_menue:fenster` und `garten_listen` („Projekte“ steht links, neben „Plan & Listen“),
-  `natur_ordnung`, `natur_jahre`, `natur_ernte`, `garten_klar`, `garten_sonne`, `garten_zonen_gg`, `v25_praxis` (Namen, Knöpfe der Teile, Kopfzeile).
+  `natur_ordnung`, `natur_jahre`, `natur_ernte`, `garten_klar`, `garten_rahmen`, `garten_sonne`, `garten_zonen_gg`, `v25_praxis` (Namen, Knöpfe der Teile, Kopfzeile).
 
 ## Offen
 

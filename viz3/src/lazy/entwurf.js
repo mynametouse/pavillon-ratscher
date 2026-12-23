@@ -5,7 +5,7 @@
 // (drawn ahead, and given up because one is waited for) or { nr, fehler }. Several at a time: the one a click waits for goes first.
 // In: { nr, bauten: [{ typ, o }], tag } the things of that garden (gb_bau.js: a mown path of fifty metres, a house with all that is in it – up to half a second
 // each); out, one after the other: { nr, mehr: true, i, k, B } twice (k 0 for the garden, with the stalks of its meadows for that day, k 1 for the plan; null: this
-// one is built on the page), then { nr, ende: true }. In: { nr, bilder: true }, out: { nr, blatt, wiese } the painted leaves and meadow flowers (gb_gruen.js atlas,
+// one is built on the page), then { nr, ende: true }. In: { nr, halt } the number of such a list: nobody waits for the rest of it. In: { nr, bilder: true }, out: { nr, blatt, wiese } the painted leaves and meadow flowers (gb_gruen.js atlas,
 // gb_wiesenbild.js bild).
 import { GPMODEL } from '../gplan/gplan_model.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
@@ -24,6 +24,13 @@ let db = null,
   site = null;
 const LAUF = new Map(), // nr → rank: 3 a click waits for it, 2 drawn ahead (the pointer is on its card), 1 a picture for the shelf
   luft = ms => new Promise(r => setTimeout(r, ms));
+// it looks up for what else is asked every sixteen ms (a timer that sets the next one waits four ms each time: with one at every step half the time was waiting)
+let auf = 0;
+async function schau() {
+  if (performance.now() - auf < 16) return;
+  await luft(0);
+  auf = performance.now();
+}
 let zeiger = 0; // the last one drawn ahead: where the pointer has moved on, the one before is given up
 // a sentence that is asked for comes along as it is; anything else that cannot be sent stays on the page
 function packe(B) {
@@ -56,6 +63,7 @@ async function bauten(o, sende) {
   LAUF.set(o.nr, 3);
   try {
     for (const [i, q] of o.bauten.entries()) {
+      if (!LAUF.has(o.nr)) break; // stopped
       let B = null;
       try {
         B = geht(q.typ) ? GBBAU.build(q.typ, q.o) : null;
@@ -70,7 +78,7 @@ async function bauten(o, sende) {
       } catch (e) {
         sende({ nr: o.nr, mehr: true, i, k: 0, B: null });
       }
-      await luft(0);
+      await schau();
     }
   } finally {
     LAUF.delete(o.nr);
@@ -79,6 +87,7 @@ async function bauten(o, sende) {
 }
 export async function mach(o, sende) {
   const t = performance.now();
+  if (o.halt) return (LAUF.delete(o.halt), { nr: o.nr, ende: true });
   if (o.bauten) return bauten(o, sende);
   if (o.bilder) return { nr: o.nr, blatt: GBGRUEN.atlas(), wiese: GBWIESENBILD.bild() };
   if (o.daten) db = GPMODEL.index(o.daten);
@@ -98,7 +107,7 @@ export async function mach(o, sende) {
       opt = Object.assign({ zeit: o.opt.gestalt ? 1e9 : 8000 }, o.opt, { site: S, db: D, uhr });
     const idee = await GBIDEEN.erzeugeLangsam(opt, async () => {
       const w = performance.now();
-      await luft(0);
+      await schau();
       if (o.vorab && zeiger !== o.nr) throw (weg = true);
       while (Math.max(...LAUF.values()) > rang) {
         if (o.vorab) throw (weg = true);

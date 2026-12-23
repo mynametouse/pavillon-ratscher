@@ -237,9 +237,11 @@ def fertig(pg, c, E):
     their names in the packed page: drawImage, texSubImage2D, readPixels … – waiting for the graphics; the page's functions are named by their place in the file)"""
     cdp = c.new_cdp_session(pg); pg.evaluate("KERN.scenario('gartenbau').run(); 0"); pg.wait_for_timeout(8000); pg.evaluate("(() => { const g = GAME.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); })(); 0")
     cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 1000}); cdp.send('Profiler.start'); t0 = time.time()
-    pg.evaluate("window.__F = null; GGFERTIG.zeige('familiengarten').then(r => { window.__F = r || {}; }); 0")
-    while time.time() - t0 < 120 and not pg.evaluate('!!window.__F'): pg.wait_for_timeout(500)
-    pg.wait_for_timeout(5000); P = cdp.send('Profiler.stop')['profile']; N = {n['id']: n for n in P['nodes']}; eltern = {k: n['id'] for n in P['nodes'] for k in n.get('children', [])}
+    # (v26: how far it is – gardens drawn beside the page, things built there, things standing – with the pictures drawn until then)
+    pg.evaluate("window.__F = null; window.__W = []; (() => { const t0 = performance.now(); let b = 0; (function f() { b++; if (!window.__F) requestAnimationFrame(f); })(); const u = setInterval(() => { const g = window.GBENTWURF ? GBENTWURF.stand : {}, z = [g.n || 0, g.bauten || 0, GB3D.LIVE.size], l = __W[__W.length - 1]; if (!l || z.some((x, i) => x !== l[i + 1]) || window.__F) __W.push([Math.round(performance.now() - t0), ...z, b]); if (window.__F) clearInterval(u); }, 100); })(); GGFERTIG.zeige('familiengarten').then(r => { window.__F = r || {}; }); 0")
+    while time.time() - t0 < 240 and not pg.evaluate('!!window.__F'): pg.wait_for_timeout(500)
+    da = time.time() - t0; pg.wait_for_timeout(5000); W = json.loads(pg.evaluate('JSON.stringify(__W)')); E['weg'] = W; k = max(1, len(W) // 24); print(f"\n   a finished garden: there {pg.evaluate('!!window.__F')} after {da:.0f} s; [ms, gardens drawn beside the page, things built there, things standing, pictures so far]: {[w for i, w in enumerate(W) if i % k == 0 or i == len(W) - 1]}", flush=True)
+    P = cdp.send('Profiler.stop')['profile']; N = {n['id']: n for n in P['nodes']}; eltern = {k: n['id'] for n in P['nodes'] for k in n.get('children', [])}
     name = lambda n: (n['callFrame']['functionName'] or '(anon)') + (f":{n['callFrame']['lineNumber']}:{n['callFrame']['columnNumber']}" if n['callFrame']['url'] else '')
     def weg(i):
         w = []
@@ -278,7 +280,7 @@ with sync_playwright() as p:
                     pg.wait_for_timeout(2000); c.close(); print('   finished programs the browser has kept: ' + ', '.join(f'{os.path.relpath(d, prof)} {sum(os.path.getsize(os.path.join(d, x)) for x in F) / 1e6:.1f} MB' for d, _, F in os.walk(prof) if F and re.search(r'GPUCache|ShaderCache|GrShader', d)), flush=True)
                 ERG[name]['besuche'].append(paar)
         for name, port, ordner in SEITEN:
-            E = ERG[name]; tun = [w for w in ('fertig', 'einzeln', 'zugleich', 'teile', 'umbau', 'zweimal') if w in WAS and (name == 'jetzt' or w in ('einzeln', 'zugleich'))]
+            E = ERG[name]; tun = [w for w in ('fertig', 'einzeln', 'zugleich', 'teile', 'umbau', 'zweimal') if w in WAS and (name == 'jetzt' or w in ('fertig', 'einzeln', 'zugleich'))]
             if not tun: continue
             c, pg, s = auf(p, name + ', the page for the compiler alone', port, tempfile.mkdtemp()); hintergrund(pg)
             if 'fertig' in tun: fertig(pg, c, E); tun.remove('fertig')

@@ -4,7 +4,7 @@
 // and the logs on the field side – two long ones, a pile of short ones further west. (The painted boards are the washhouse's front: garden/washhouse.js.) Plain materials
 // of the kind the garden has (no new shader programs); colliders where one would bump into them.
 import * as THREE from 'three';
-import { rnd, rr, scene } from '../core/head.js';
+import { rnd, rr, scene, V } from '../core/head.js';
 import { plain, whenLoaded } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { B, beam, COL, cyl, phase, tagPh } from '../core/geo.js';
@@ -17,6 +17,7 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { krume, trittplatten } from './boden_alt.js'; // natur-aussen
 import { canvasTex } from './hof_hubert.js'; // v25-blick
 import { heuteAn, heuteAus } from './heute_reg.js'; // garten-bestand (V20t): each thing below its own group (HEUTE)
+import { becken, flasche, gestell, glatt, lack, lampe, laterne, schale, schuessel, ton, topf } from './heute_moebel.js'; // v26-blick
 import { BAUMJUNG } from './baum_jung.js'; // natur-baeume
 phase(null);
 // lage (22.12.2026): with ?lage=echt each thing of today goes with the building it stands beside on the photos (ORT: the motion of that
@@ -365,23 +366,82 @@ heuteAn('terrasse', 'Plattenterrasse am Bach', {
     m.castShadow = false;
     scene.add(m);
   }
-  // the bench: two seats and the table between, along the terrace's west edge, backrest to the west; green paint
-  const green = plain({ color: 0x3f8f45, roughness: 0.55 }),
+  // (v26-blick) a shape of garden/heute_moebel.js on the terrace: its front (z) towards the brook, turned by d
+  const stell = (g, m, dt, dn, z = 0, d = 0, cast = true) => {
+    const me = new THREE.Mesh(g, m);
+    me.position.copy(V(...tp(dt, dn, z)));
+    me.rotation.y = Math.atan2(n[0], -n[1]) + d;
+    me.castShadow = cast;
+    me.receiveShadow = true;
+    scene.add(tagPh(me));
+    return me;
+  };
+  // the bench: two seats and the table between, along the terrace's west edge, backrest to the west; green paint (v26-blick: old paint on boards with worn edges,
+  // each a hair out of line; the table's box is made of boards)
+  const green = lack(0x4b7a4c, 1),
+    KANTE = { bevel: 0.006 },
     bt = -T.ht - 0.38; // the bench's middle line
   for (const [d0, d1] of [
     [-0.95, -0.3],
     [0.3, 0.95],
   ]) {
-    for (const k of [-1, 0, 1]) box(bt + k * 0.13 - 0.05, bt + k * 0.13 + 0.05, d0, d1, 0.41, 0.44, green); // seat slats
-    for (const z of [0.6, 0.76]) box(bt - 0.24, bt - 0.2, d0, d1, z - 0.05, z + 0.05, green); // backrest boards
+    // (the boards run from arm to arm: along the terrace's edge)
+    const latte = (a0, a1, z0, z1, k) => {
+      const w = 0.004 * Math.sin(k * 5.3 + d0 * 9),
+        l = 0.006 * Math.sin(k * 3.1 + d0 * 7);
+      beam(
+        tp((a0 + a1) / 2 + w, d0 - 0.012 + l, (z0 + z1) / 2),
+        tp((a0 + a1) / 2 - w, d1 + 0.012 + l, (z0 + z1) / 2 + w * 0.5),
+        a1 - a0,
+        z1 - z0,
+        green,
+        {
+          ...KANTE,
+          u0: k * 0.13,
+          v0: k * 0.37,
+        }
+      );
+    };
+    for (const k of [-1, 0, 1]) latte(bt + k * 0.13 - 0.056, bt + k * 0.13 + 0.056, 0.412, 0.438, k + 1); // seat slats
+    for (const z of [0.6, 0.76]) latte(bt - 0.235, bt - 0.207, z - 0.055, z + 0.055, z * 10); // backrest boards
     for (const d of [d0 + 0.04, d1 - 0.04]) {
-      box(bt - 0.2, bt + 0.2, d - 0.03, d + 0.03, 0.36, 0.41, green); // seat frame
-      box(bt - 0.18, bt - 0.12, d - 0.03, d + 0.03, 0, 0.82, green, { cast: false }); // back leg up into the backrest
-      box(bt + 0.14, bt + 0.2, d - 0.03, d + 0.03, 0, 0.41, green, { cast: false }); // front leg
+      box(bt - 0.2, bt + 0.2, d - 0.024, d + 0.024, 0.352, 0.41, green, { ...KANTE, v0: d }); // seat frame
+      box(bt - 0.205, bt - 0.15, d - 0.024, d + 0.024, 0, 0.83, green, { cast: false, v0: d * 2 }); // back leg up into the backrest
+      box(bt + 0.14, bt + 0.195, d - 0.024, d + 0.024, 0, 0.41, green, { cast: false, v0: d * 3 }); // front leg
     }
   }
-  box(bt - 0.2, bt + 0.22, -0.28, 0.28, 0.6, 0.64, green); // the little table between the seats: a top over a box
-  box(bt - 0.16, bt + 0.18, -0.24, 0.24, 0.12, 0.6, plain({ color: 0x48a24f, roughness: 0.55 }));
+  // the little table between the seats: a top of three boards over a box of upright ones
+  {
+    const g = lack(0x4f8150, 2);
+    for (const [k, a0, a1] of [
+      [0, -0.215, -0.075],
+      [1, -0.07, 0.075],
+      [2, 0.08, 0.225],
+    ])
+      beam(
+        tp(bt + (a0 + a1) / 2, -0.29 + 0.004 * k, 0.62),
+        tp(bt + (a0 + a1) / 2, 0.29 - 0.003 * k, 0.621 + 0.001 * k),
+        a1 - a0,
+        0.026,
+        g,
+        {
+          ...KANTE,
+          u0: k * 0.17,
+          v0: k * 0.4,
+        }
+      );
+    const brett = (dt, dn, b, quer, k) => {
+      const q = new THREE.BoxGeometry(b, 0.506, 0.02),
+        P = q.attributes.position,
+        U = q.attributes.uv;
+      for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) + P.getZ(i) + k * 0.13, P.getY(i) + k * 0.31);
+      stell(q, g, dt, dn, 0.355 + 0.004 * Math.sin(k * 4), quer ? Math.PI / 2 : 0);
+    };
+    for (let k = 0; k < 4; k++)
+      for (const s of [-1, 1]) brett(bt + 0.01 + s * 0.17, -0.18 + k * 0.12, 0.116, true, k + s * 5);
+    for (let k = 0; k < 3; k++)
+      for (const s of [-1, 1]) brett(bt - 0.1 + k * 0.11, s * 0.232, 0.106, false, k + 9 + s * 3);
+  }
   colBox(bt - 0.26, bt + 0.24, -0.98, 0.98, 0.86, 'bench');
   GSEATS.push({
     key: 'bank-am-bach',
@@ -399,61 +459,47 @@ heuteAn('terrasse', 'Plattenterrasse am Bach', {
   // terracotta pot with a green bottle at the bench's north end; the white plastic chair at the bank, facing the water
   {
     const [x, y] = tp(bt, T.ho + 0.15);
-    cyl(x, y, 0, 0.26, 0.15, plain({ color: 0xb0603a, roughness: 0.9 }), 14, 0.2, { col: false });
-    cyl(x + 0.04, y, 0.24, 0.5, 0.045, plain({ color: 0x3b7a4a, roughness: 0.3 }), 8, undefined, { col: false });
+    // (v26-blick: with a rim, lime and moss on the clay, soil in it, the bottle pushed into the soil)
+    stell(topf(0.17, 0.26, { k: 2 }), ton(), bt, T.ho + 0.15);
+    stell(flasche(), glatt(), bt + 0.05, T.ho + 0.17, 0.19, 0.3).rotation.z = 0.12;
     COL.push([x - 0.2, x + 0.2, y - 0.2, y + 0.2, 0, 0.3, 'pot', null, null]);
   }
   {
     const ct = -0.95,
-      cd = T.ho + 0.2,
-      cream = plain({ color: 0xe9e2cc, roughness: 0.6 });
-    box(ct - 0.23, ct + 0.23, cd - 0.24, cd + 0.2, 0.4, 0.44, cream); // seat
-    box(ct - 0.23, ct + 0.23, cd - 0.3, cd - 0.25, 0.44, 0.9, cream, { cast: false }); // backrest on the garden side
-    for (const [a, b2] of [
-      [-0.21, -0.27],
-      [0.21, -0.27],
-      [-0.21, 0.18],
-      [0.21, 0.18],
-    ])
-      box(ct + a - 0.015, ct + a + 0.015, cd + b2 - 0.015, cd + b2 + 0.015, 0, 0.42, MAT.steel, { cast: false });
+      cd = T.ho + 0.2;
+    // (v26-blick: a shell of one piece on bent tube, a little askew, instead of two boxes on four sticks)
+    stell(schale(), glatt(), ct, cd, 0, 0.16);
+    stell(gestell(), ton(), ct, cd, 0, 0.16);
     colBox(ct - 0.25, ct + 0.25, cd - 0.32, cd + 0.22, 0.9, 'chair');
   }
   // the lantern (grey metal, glass panes) at the terrace's north-east corner and two grave lights by the steps
   {
-    const [x, y] = tp(0.35, T.ho - 0.12),
-      grey = plain({ color: 0x6f7270, roughness: 0.5, metalness: 0.4 }),
-      glass = plain({ color: 0xd6dcd8, roughness: 0.1, transparent: true, opacity: 0.35 });
-    B(x - 0.11, x + 0.11, y - 0.11, y + 0.11, 0.02, 0.05, grey, { col: false });
-    for (const [dx, dy] of [
-      [-1, -1],
-      [1, -1],
-      [-1, 1],
-      [1, 1],
-    ])
-      B(x + dx * 0.1 - 0.01, x + dx * 0.1 + 0.01, y + dy * 0.1 - 0.01, y + dy * 0.1 + 0.01, 0.05, 0.33, grey, {
-        col: false,
-      });
-    B(x - 0.095, x + 0.095, y - 0.095, y + 0.095, 0.06, 0.32, glass, { col: false, cast: false });
-    cyl(x, y, 0.33, 0.45, 0.15, grey, 4, 0.02, { col: false });
-    cyl(x, y, 0.45, 0.5, 0.02, grey, 6, undefined, { col: false });
+    // (v26-blick: thin posts, a roof with a rim and a ring, a candle in it; the grave lights ribbed cups with a tin lid, one red, one white)
+    const L = laterne();
+    stell(L.metall, ton(), 0.35, T.ho - 0.12, 0.025, 0.3);
+    stell(L.kerze, glatt(), 0.35, T.ho - 0.12, 0.025, 0.3, false);
+    stell(
+      L.glas,
+      plain({ color: 0xd6dcd8, roughness: 0.1, transparent: true, opacity: 0.22 }),
+      0.35,
+      T.ho - 0.12,
+      0.025,
+      0.3,
+      false
+    );
     heuteAus(); // garten-bestand (V20t)
-    const glow = plain({ color: 0xf2f0e8, roughness: 0.3 }),
-      cap = plain({ color: 0x9a9c9a, roughness: 0.4, metalness: 0.6 });
-    for (const [dt, dn] of [
-      [0.2, T.ho + 0.3],
-      [1.25, T.ho + 0.35],
+    for (const [dt, dn, rot] of [
+      [0.2, T.ho + 0.3, 1],
+      [1.25, T.ho + 0.35, 0],
     ]) {
       const [gx, gy] = tp(dt, dn);
-      const gz = STREAM.zAt(gx, gy);
-      cyl(gx, gy, gz, gz + 0.11, 0.035, glow, 10, undefined, { col: false, cast: false });
-      cyl(gx, gy, gz + 0.11, gz + 0.13, 0.037, cap, 10, undefined, { col: false, cast: false });
+      stell(lampe(rot), glatt(), dt, dn, STREAM.zAt(gx, gy) - 0.004, dt * 3, false).rotation.x = rot ? 0.05 : -0.04;
     }
   }
 }
 
 // ===================== round 3 (30.10.2026): what the photos of 26.10.2026 still showed (docs/plans/garten_fotos_abgleich.md) =====================
-const rust = plain({ color: 0x7a4a33, roughness: 0.85, metalness: 0.3 }),
-  greenM = plain({ color: 0x3f8f45, roughness: 0.55 });
+const rust = plain({ color: 0x7a4a33, roughness: 0.85, metalness: 0.3 });
 // a member as a box between two site points (no collider)
 const bar = (p, q, w, m, o = {}) => beam(p, q, w, w, m, Object.assign({ cast: false }, o));
 // chain-link between two posts: a ribbon with the fence's wire mesh (garden/fences.js FENCE_MAT.mesh – no new program)
@@ -623,27 +669,38 @@ heuteAn('pflanztisch', 'Pflanztisch', { art: 'moebel', az: (Math.atan2(STREAM.U[
       );
     };
   b.u = STREAM.U;
-  const sinkM = plain({ color: 0xf2f2ee, roughness: 0.35 }),
-    terra = plain({ color: 0xb0603a, roughness: 0.9 }),
-    blue = plain({ color: 0x5c86b8, roughness: 0.5 });
+  // (v26-blick: seen from the gate it was a flash of plain green with orange tumblers on it. Old paint with rust coming through, plates of sheet metal instead of planks
+  // four centimetres thick, a basin one can look into, clay pots with rims and soil: garden/heute_moebel.js)
+  const gruen = lack(0x4b7a4c, 3, 1),
+    stell = (g, m, lx, ly, z, d = 0) => {
+      const [px, py] = W2(lx, ly),
+        me = new THREE.Mesh(g, m);
+      me.position.copy(V(px, py, z));
+      me.rotation.y = Math.atan2(STREAM.U[1], STREAM.U[0]) + d; // (its x along the brook)
+      me.castShadow = me.receiveShadow = true;
+      scene.add(tagPh(me));
+      return me;
+    };
   for (const lx of [-0.47, 0.47])
-    for (const ly of [-0.22, 0.22]) box(lx - 0.02, lx + 0.02, ly - 0.02, ly + 0.02, 0, 0.88, greenM);
-  box(-0.52, 0.52, -0.27, 0.27, 0.86, 0.9, greenM); // the top
-  box(-0.5, 0.5, -0.25, 0.25, 0.3, 0.33, greenM); // the shelf
-  box(-0.52, 0.52, 0.25, 0.28, 0.9, 1.12, greenM); // the upstand at the back (towards the brook)
-  box(-0.12, 0.26, -0.18, 0.18, 0.9, 1.0, sinkM); // the white sink set into the top
+    for (const ly of [-0.22, 0.22]) box(lx - 0.016, lx + 0.016, ly - 0.016, ly + 0.016, 0, 0.88, gruen);
+  box(-0.52, 0.52, -0.27, 0.27, 0.882, 0.9, gruen); // the top …
+  for (const ly of [-0.262, 0.262]) box(-0.52, 0.52, ly - 0.008, ly + 0.008, 0.84, 0.884, gruen); // … its edge bent down
+  box(-0.5, 0.5, -0.25, 0.25, 0.312, 0.326, gruen); // the shelf
+  box(-0.52, 0.52, 0.258, 0.27, 0.9, 1.1, gruen); // the upstand at the back (towards the brook)
+  stell(becken(0.38, 0.36, 0.1), glatt(), 0.07, 0, 0.9); // the white sink set into the top
   // pots, a blue bowl, a stack of small pots on the shelf
-  for (const [lx, ly, h, r, m] of [
-    [-0.36, -0.08, 0.16, 0.08, terra],
-    [-0.22, 0.12, 0.12, 0.06, terra],
-    [0.4, -0.05, 0.08, 0.11, blue],
-    [-0.3, 0.0, 0.22, 0.07, terra],
-    [0.25, 0.05, 0.18, 0.06, terra],
-  ]) {
-    const [px2, py2] = W2(lx, ly),
-      z = h > 0.2 ? 0.33 : 0.9;
-    cyl(px2, py2, z, z + h, r, m, 12, r * 0.75, { col: false });
-  }
+  for (const [lx, ly, h, r, z, erde] of [
+    [-0.37, -0.09, 0.15, 0.085, 0.9, 1],
+    [-0.24, 0.14, 0.11, 0.062, 0.9, 1],
+    [-0.3, 0.0, 0.2, 0.105, 0.326, 0],
+    [0.24, 0.06, 0.16, 0.085, 0.326, 0],
+    [0.25, 0.058, 0.15, 0.079, 0.356, 0],
+    [0.243, 0.066, 0.14, 0.073, 0.386, 0],
+    [0.02, -0.08, 0.1, 0.055, 0.326, 0],
+  ])
+    stell(topf(r, h, { erde, k: lx * 10 + ly * 7 }), ton(), lx, ly, z, lx * 9).rotation.z =
+      z > 0.35 && z < 0.9 ? 0.03 : 0;
+  stell(schuessel(0.11, 0.07), glatt(), 0.4, -0.05, 0.9);
   const c4 = [W2(-0.55, -0.3), W2(0.55, -0.3), W2(-0.55, 0.3), W2(0.55, 0.3)];
   COL.push([
     Math.min(...c4.map(q => q[0])),
@@ -672,8 +729,9 @@ heuteAn('bank', 'Weiße Bank', {
     seg = (lx0, lx1, ly, z, w, h) => {
       const p = W2(lx0, ly),
         q = W2(lx1, ly);
-      beam([p[0], p[1], z], [q[0], q[1], z], w, h, white, { cast: true });
-    };
+      beam([p[0], p[1], z], [q[0], q[1], z], w, h, weiss, { cast: true, bevel: 0.005, u0: z * 3 + ly, v0: ly * 7 + z });
+    },
+    weiss = lack(0xe0e0d4, 5); // v26-blick: old white paint
   for (let k = 0; k < 4; k++) seg(-0.72, 0.72, 0.02 + k * 0.11, 0.44, 0.09, 0.025); // seat slats
   for (const z of [0.6, 0.72, 0.84]) seg(-0.72, 0.72, -0.17, z, 0.025, 0.08); // backrest boards (east side)
   for (const lx of [-0.7, 0.7]) {
