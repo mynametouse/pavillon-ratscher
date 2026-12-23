@@ -93,7 +93,7 @@ export const GGWALDNETZ = (() => {
     S.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     const A = S.a,
       M2 = (A.marken && A.marken.keys) || [],
-      hell = (A.hell && A.hell.length) || M2.length ? new Set(A.hell) : null;
+      hell = (A.hell && A.hell.length) || (M2.length && !A.marken.neu) ? new Set(A.hell) : null;
     let h = '',
       enden = new Map();
     for (const q of S.B) {

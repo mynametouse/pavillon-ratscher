@@ -295,7 +295,9 @@ export const GGWALDSCHNITT = (() => {
       ST = new Map(schichten.map(s => [s.id, s.stand]));
     let s = `<svg class="gg-wald-schnitt" viewBox="0 0 ${W} ${HOCH}" width="${W}" height="${HOCH}" role="img" aria-label="Schnitt durch den Garten, Stockwerk für Stockwerk">`;
     s +=
-      '<defs><linearGradient id="ggwe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b6d50"/><stop offset=".35" stop-color="#7a5e45"/><stop offset="1" stop-color="#5f4936"/></linearGradient><linearGradient id="ggwh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe9ea"/><stop offset="1" stop-color="#f3f4ea"/></linearGradient></defs>';
+      '<defs><linearGradient id="ggwe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b6d50"/><stop offset=".35" stop-color="#7a5e45"/><stop offset="1" stop-color="#5f4936"/></linearGradient><linearGradient id="ggwh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe9ea"/><stop offset="1" stop-color="#f3f4ea"/></linearGradient>' +
+      // (a crown at the edge ends with the picture, not on the labels)
+      `<clipPath id="ggwc"><rect x="${LINKS}" y="0" width="${W - LINKS}" height="${HOCH}" rx="10"/></clipPath></defs>`;
     s += `<rect x="${LINKS}" y="0" width="${W - LINKS}" height="${HOCH}" rx="10" fill="url(#ggwh)"/>`;
     s += `<path d="M${LINKS} ${ERDE}H${W}V${HOCH - 10}q0 10 -10 10H${LINKS + 10}q-10 0 -10 -10z" fill="url(#ggwe)"/>`;
     // from the back to the front: today's trees, crowns, small trees, climbers, shrubs, then what is low
@@ -306,6 +308,7 @@ export const GGWALDSCHNITT = (() => {
         return `<g data-k="${d.key}" class="${an ? 'an' : ''}"${matt ? ' opacity=".5"' : ''}>${(FORM[d.schicht] || staude)(d, X(klemm(d.q, 0, 1)), m, R)}</g>`;
       }).join('');
     const von = id => dinge.filter(d => d.schicht === id);
+    s += '<g clip-path="url(#ggwc)">';
     s += male(
       auswahl(
         dinge.filter(d => d.heute && (d.schicht === 'krone' || d.schicht === 'unterkrone')),
@@ -321,6 +324,7 @@ export const GGWALDSCHNITT = (() => {
         ),
         false
       );
+    s += '</g>';
     // grass along the edge of the cut, so that the ground is no ruler
     let g = '';
     const R = zufall('gras');

@@ -139,6 +139,10 @@ test('a gap in two whole lines: nothing ends in dots, and the point is not cut a
   assert.equal(R.erster('Ab dem 5. Mai blüht der Apfel. Dann die Quitte.'), 'Ab dem 5. Mai blüht der Apfel.');
 });
 
+test('long names of animals break where one would break them', () => {
+  assert.deepEqual(['Zwergfledermaus', 'Schwalbenschwanz', 'Eichhörnchen', 'Amsel', 'Rote Mauerbiene'].map(n => R.silben(n).split('\u00ad')), [['Zwergfleder', 'maus'], ['Schwalben', 'schwanz'], ['Eich', 'hörnchen'], ['Amsel'], ['Rote Mauer', 'biene']]); // prettier-ignore
+});
+
 test('every animal of the plant data has a picture of its own', async () => {
   const W = JSON.parse(fs.readFileSync(new URL('../../extra/waldgarten/dist/gartenplaner/waldgarten.json', import.meta.url), 'utf8')), // prettier-ignore
     q = fs.readFileSync(new URL('../../src/gg/gg_waldgarten_bild.js', import.meta.url), 'utf8').replace(/^import .*$/gm, '').replace(/^window\..*$/gm, ''), // prettier-ignore

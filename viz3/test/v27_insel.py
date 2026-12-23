@@ -22,8 +22,14 @@ HELP = r"""window.VI = {
   // where an island of the garden lies: the middle of what belongs to it, seen from the side its bench looks to
   insel(I, st) { const B = I.items.filter(t => t.st === st && t.typ === 'beet-frei'); if (!B.length) return null;
     const m = B.reduce((s, t) => [s[0] + t.x / B.length, s[1] + t.y / B.length], [0, 0]), sitz = I.items.find(t => t.st === st && t.typ === 'ding' && /bank/.test(t.o.moebel[0].d)), a = sitz ? sitz.az - 90 : 180;
-    const p = [m[0] + Math.sin((a * Math.PI) / 180) * 6.6, m[1] + Math.cos((a * Math.PI) / 180) * 6.6], [x, y] = LAGE.nach(p[0], p[1]); return { x, y, yaw: LAGE.az((a + 180) % 360) }; },
-  zahl() { DIRTY.shadow = true; GAME.shot(); const r = GAME.R.info.render; return { calls: r.calls, tris: r.triangles, programme: GAME.R.info.programs.length }; },
+    // (from ahead, or from the next side where no crown hangs before the eye)
+    const T = (GGSZENEN.umfeld().baeume || []).map(t => [t.x, t.y, t.R]).concat(I.pflanzen.map(q => { const P = GPLAN.data.db.byId.get(q.id), w = P ? GPMODEL.sizeAt(P, 10, 1) : { w: 1, h: 1 }, z = LAGE.nach(q.x, q.y); return [z[0], z[1], w.h > 1.4 ? w.w / 2 : 0]; }));
+    let best = null;
+    for (const d of [0, 30, -30, 60, -60, 95, -95, 130, -130, 180]) { const w = ((a + d) * Math.PI) / 180, [x, y] = LAGE.nach(m[0] + Math.sin(w) * 6.8, m[1] + Math.cos(w) * 6.8), k = Math.min(...T.map(t => Math.hypot(t[0] - x, t[1] - y) - t[2]));
+      if (!best || (best.k < 0.7 && k > best.k)) best = { x, y, yaw: LAGE.az((a + d + 180) % 360), k }; }
+    return best; },
+  // (a picture is drawn in several passes: all of them counted, one with the shadows drawn anew)
+  zahl() { const I = GAME.R.info, ein = () => { I.reset(); GAME.shot(); return { calls: I.render.calls, tris: I.render.triangles }; }; I.autoReset = false; ein(); const a = ein(); DIRTY.shadow = true; const b = ein(); I.autoReset = true; return { ...a, mitSchatten: b, programme: I.programs.length }; },
   setz(id, g = 1, k = 0) { const U = GGSZENEN.umfeld(), L = GBSZENEN.baue(id, { g, k }), O = GBSZENEN.plaetze(id, U, 3, L), q = O[0]; if (!q) return null;
     GG.arm('szene', id); Object.assign(GGSZENEN.S, { id, g, k, dreh: null }); GGSZENEN.lege(q.x, q.y); const E = GGSZENEN.S.erg, n = GGSZENEN.setze(), Z = GGSZENEN.S.letzte;
     return n ? { x: Z.x, y: Z.y, az: Z.az, ids: Z.ids, pfl: Z.pfl, r: L.r, ort: q.text || '', lv: E.lv, text: E.text, weg: E.weg } : null; },
@@ -91,7 +97,7 @@ with lib.browser() as b:
         E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
         bild('1_oben', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
         p, q = J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')
-        for jahr in (1, 5, 10):
+        for jahr in (0, 5, 10):  # (the planner's steps; what lies between shows „Jahre“, natur_jahre.py)
             E(f'GPLAN.setAge({jahr}); 0'); steps(8); raf(2)
             bild(f'2_lichtung_jahr{jahr:02d}', zu_fuss(p), 'waldgarten-tag' if jahr == 5 else None)
             a = J("VI.insel(VII, 'insel-apfel')")
@@ -127,7 +133,7 @@ with lib.browser() as b:
             n0 = len(errs); q = J(f"VI.setz('{i}')")
             if not q: ck(f'{i} finds a place', False); continue
             warte(f"VI.fertig({json.dumps(q['ids'])})", 60); steps(20); time.sleep(0.4); steps(8)
-            for w, (a, r, h, z, fov) in {'nah': (24, 7.6, 2.3, 0.5, 58), 'oben': (30, 11, 8.5, 0, 52)}.items():
+            for w, (a, r, h, z, fov) in {'nah': (200, 6.8, 3.7, 0.1, 60) if i == 'insel-bach' else (24, 7.6, 2.3, 0.5, 58), 'oben': (30, 11, 8.5, 0, 52)}.items():
                 pz = J(f"GBSZENEN.welt({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, Math.sin({a} * Math.PI / 180) * {r}, Math.cos({a} * Math.PI / 180) * {r})")
                 E(f"GAME.setView3(false); GGANSICHT.geh('fuss', {{ sofort: true, x: {pz[0]}, y: {pz[1]}, yaw: 0 }}); 0"); steps(10)
                 v = f"(() => {{ const p = [{pz[0]}, {pz[1]}], g = KERN.ground({q['x']}, {q['y']}), Z = Math.max(KERN.ground(p[0], p[1]) + 1.2, g + {h}), d = Math.hypot({q['x']} - p[0], {q['y']} - p[1]); GAME.view(p[0], p[1], Z, (Math.atan2({q['x']} - p[0], {q['y']} - p[1]) * 180 / Math.PI + 360) % 360, -Math.atan2(Z - g - {z}, d) * 180 / Math.PI, {fov}); DIRTY.shadow = true; DIRTY.frame = true; }})()"

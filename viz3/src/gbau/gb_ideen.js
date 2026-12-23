@@ -4208,6 +4208,7 @@ export const GBIDEEN = (() => {
     'ecken',
     'baumfuss', // (v27-insel: at the very end – nothing else of a garden moves)
     'totholz',
+    'altholz',
   ];
   // natur-ideen (Falko, 22.12.2026: „alles ist sehr gerade, eckig …“): a style that says `organ` lays out its garden in free forms – these recipes
   // (gbau/gb_ideen_natur.js) take the place of those above, which go on finding the places of what stands
