@@ -1042,6 +1042,7 @@ drinnen/raumlicht.js        # v25-drinnen the room one stands in or looks into g
 drinnen/raeume_heute.js     # v25-drinnen the rooms of the bungalow, the wooden house, the washhouse, the caravan (RAEUME)
 drinnen/raeume_neu.js       # v25-drinnen … of the six new houses and of every planned building one furnishes (RAEUMENEU)
 drinnen/sonnenstrahl.js     # v25-drinnen the sun's beam in a room and the dust in it (RAUMSTRAHL)
+drinnen/scheiben.js         # v25-drinnen ice flowers and mist on the panes of the room in the cold (RAUMSCHEIBEN)
 ferne/ferne.js              # feat/ferne the houses of the world far away: blocks with roof colour to 4 km, dissolving where the detailed cells come (FERNE)
 ferne/wald.js               # feat/ferne the forests' roof between the world's trees (rf) and the far terrain (760 m): one mesh round the camera (FWALD)
 modus/modus_garten_rein.js  # v25-menue what the start page says about the garden someone has begun – pure (MODGREIN)

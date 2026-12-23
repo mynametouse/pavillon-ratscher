@@ -45,7 +45,8 @@ with lib.browser() as b:
         stunde[0] = h; E(f'ND.uhr({h})'); lib.settle_light(pg); steps(4)
     # the same view without the room's light (a picture and its numbers), then with it again
     def ohne(js, name):
-        E('RAUMLICHT.schalte(false)'); E(js); lib.shot(pg, OUT, name + '_ohne'); o = J('ND.werte()'); E('RAUMLICHT.schalte(true)'); E(js); return o
+        # (a few steps each: the painted light of the new houses – gbau/gb_haus_schein.js – takes its place again, and the eye gets used to it)
+        E('RAUMLICHT.schalte(false)'); E(js); steps(30); E(js); lib.shot(pg, OUT, name + '_ohne'); o = J('ND.werte()'); E('RAUMLICHT.schalte(true)'); E(js); steps(30); E(js); return o
     # the lead's rule (23.12.2026): in the evening a room is never darker than without it, and no part of it black that was not; by day not much more of it dark
     def vergleich(name, o, abend):
         m = J('ND.werte()'); print('BILD', name, json.dumps({'mit': m, 'ohne': o}), flush=True)
@@ -94,15 +95,52 @@ with lib.browser() as b:
         E('ND.tor(0)'); raum('garage_zu', 'garage', [2.35, 3.5, z + 1.6], [1.7, 0.2, z + 1.0], 78); g0 = J(f"ND.lies([2, 2, {z}], [0, 0, 1])")
         ck('the garage: bright before the open gate, less with every step; dusky when it is shut', w1 == 'garage' and g1[0] > g1[1] > g1[2] and g0 < 0.42 * g1[1], json.dumps([w1, g1, g0]))
         E('ND.tor(1)')
-        w2 = raum('werkstatt', 'werkstatt', [0.6, 0.55, 1.62], [-3.4, -1.5, 1.0], 76, True); raum('werkstatt_ost', 'werkstatt', [-3.3, 0.45, 1.62], [1.0, -1.6, 1.0], 76); raum('werkstatt_aussen', 'werkstatt', [-0.8, 5.2, 1.65], [-0.8, -1.5, 1.15], 58)
+        w2 = raum('werkstatt', 'werkstatt', [-0.95, 0.4, 1.62], [-3.7, -1.55, 0.95], 76, True); raum('werkstatt_ost', 'werkstatt', [-3.3, 0.45, 1.62], [1.0, -1.6, 1.0], 76); raum('werkstatt_aussen', 'werkstatt', [-0.8, 5.2, 1.65], [-0.8, -1.5, 1.15], 58)
         ck('the workshop has its own light', w2 == 'werkstatt', w2)
         # the sun at other hours: in the morning over the bed, in the evening through the kitchen and over the sofa
         uhr(8.4); bild('bungalow_0824_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66); bild('bungalow_0824', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76)
-        uhr(18.6); bild('bungalow_1836', 'bungalow', [-2.1, -0.9, 1.6], [1.4, 1.2, 1.0], 76); bild('holzhaus_1836', 'holzhaus', [1.0, -1.0, 1.95], [-1.1, 0.7, 1.45], 78)
-        uhr(22.2); E("GARTEN.set('bungalow', true, true); 0"); steps(6); raum('werkstatt_abend', 'werkstatt', [0.6, 0.55, 1.62], [-3.4, -1.5, 1.0], 76); steps(20)
-        raum('werkstatt_abend', 'werkstatt', [0.6, 0.55, 1.62], [-3.4, -1.5, 1.0], 76); raum('garage_abend', 'garage', [2.35, 3.7, z + 1.6], [1.7, 0.2, z + 1.0], 78)
+        uhr(18.6); bild('bungalow_1836', 'bungalow', [-1.5, -0.35, 1.6], [1.7, 1.5, 0.95], 76); bild('holzhaus_1836', 'holzhaus', [1.0, -1.0, 1.95], [-1.1, 0.7, 1.45], 78)
+        uhr(22.2); E("GARTEN.set('bungalow', true, true); 0"); steps(6); raum('werkstatt_abend', 'werkstatt', [-0.95, 0.4, 1.62], [-3.7, -1.55, 0.95], 76); steps(20)
+        raum('werkstatt_abend', 'werkstatt', [-0.95, 0.4, 1.62], [-3.7, -1.55, 0.95], 76); raum('garage_abend', 'garage', [2.35, 3.7, z + 1.6], [1.7, 0.2, z + 1.0], 78)
         bild('bungalow_abend', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76, True)
         E("GARTEN.set('nachttisch', true, true); GARTEN.set('leselampe', true, true); GARTEN.set('bungalow', false, true); 0"); steps(6); bild('bungalow_abend_lampen', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 70)
+    # ---- winter: snow in the garden, ice on the panes; a stove is lit, they mist over; two of the ready gardens and one style garden, a room in each ----
+    elif TEIL[0] == 'winter':
+        if not E("!!(window.GG && GG.on)"): E("KERN.scenario('gartenbau').run()")
+        E("if (window.DN && !DN.active) GAME.setMode('auto'); GGSONNE.jahreszeit('winter'); WETTER.preset('verschneit'); WETTER.snap(); DN.update(true); 0")
+        def warm(s=40):
+            for _ in range(s): E('GAME.step(0.25)')
+        uhr(13.2); warm(); print('Winter', json.dumps(J("({ tag: DN.dateStr(), w: WETTER.S.preset, schnee: WETTER.state().snowCover, grad: WETTER.state().w && WETTER.state().w.temp })")), flush=True)
+        def bild(name, js, vgl=False):
+            wo = E(js); steps(3); wo = E(js); E('window.RAUMSCHEIBEN && RAUMSCHEIBEN.schau(true); window.RAUMSTRAHL && RAUMSTRAHL.schau(); GAME.step(0.05)')
+            o = ohne(js, name) if vgl else None
+            lib.shot(pg, OUT, name); print('SCHEIBEN', name, json.dumps(J('RAUMSCHEIBEN.S')), flush=True)
+            if o: vergleich(name, o, 'abend' in name)
+            return wo
+        B = lambda e, t, f=62: f"ND.blick('bungalow', {json.dumps(e)}, {json.dumps(t)}, {f})"
+        E("GGANSICHT.geh('fuss', { sofort: true, x: 9, y: 8, ganz: true }); GAME.setView3 && GAME.setView3(false); 0"); steps(6)
+        bild('winter_bungalow', B([2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76), True); s0 = J('RAUMSCHEIBEN.S')
+        bild('winter_fenster_eis', B([-0.95, 1.35, 1.5], [-0.95, 2.45, 1.38], 56))
+        ck('at five below zero ice flowers grow on every pane of the cold bungalow', s0['art'] == 'eis' and s0['n'] >= 8 and s0['k'] > 0.5, json.dumps(s0))
+        uhr(17.4); E("GARTEN.set('ofen', true, true); GARTEN.set('leselampe', true, true); 0"); steps(8)
+        bild('winter_abend', B([2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76), True); s1 = J('RAUMSCHEIBEN.S')
+        bild('winter_fenster_dunst', B([-0.95, 1.35, 1.5], [-0.95, 2.45, 1.38], 56))
+        ck('with the stove lit they melt and the panes mist over', s1['art'] == 'dunst' and s1['n'] == s0['n'], json.dumps(s1))
+        bild('winter_wohnwagen', "ND.blick('carport', [1.2, -0.35, 1.95], [-1.9, -0.35, 1.35], 74)")
+        E("RAUMSCHEIBEN.grad = 18; RAUMSCHEIBEN.schau(); 0"); ck('in summer nothing of it', J('RAUMSCHEIBEN.S')['art'] == '', ''); E("RAUMSCHEIBEN.grad = null; 0")
+        # rooms in ready gardens: a planned house with its room, seen in the winter's afternoon and in the evening
+        for g in ('abendgarten', 'familiengarten', 'bauerngarten'):
+            if g == 'bauerngarten': E(f"GGIDEEN.zeige(GBIDEEN.erzeuge({{ gestalt: '{g}', seed: 2, zeit: 60000 }}), {{ still: true, bleib: true }}); 0")
+            else: E(f"GGFERTIG.abend(false); GGFERTIG.zeige('{g}').then(r => JSON.stringify(r))")
+            uhr(14.0); steps(16); time.sleep(1.5); warm(8)
+            R = J("[...GB3D.LIVE].filter(([id, L]) => RAUMLICHT.ALL.has(id) && !HEUTE.has(id)).map(([id, L]) => { const T = RAUMLICHT.ALL.get(id).raum().teile[0].box; return [id, L.it.typ, T]; }).slice(0, 2)")
+            print('---', g, json.dumps(R), round(time.time() - T0), 's', flush=True)
+            for i, typ, T in R:
+                w, d, z = (T[1] - T[0]) / 2, (T[3] - T[2]) / 2, T[4]; mx, my = (T[0] + T[1]) / 2, (T[2] + T[3]) / 2
+                a, t = (mx + w * 0.62, my + d * 0.72, z + min(1.6, T[5] - z - 0.35)), (mx - w * 0.55, my - d * 0.85, z + 0.85)
+                js = f"ND.plan({json.dumps(i)}, {json.dumps(a)}, {json.dumps(t)}, 78)"
+                bild(f'{g}_{typ}', js, True); uhr(19.0); steps(10); bild(f'{g}_{typ}_abend', js, True); uhr(14.0)
+            print('KOSTEN', g, json.dumps(J('ND.kosten()')), flush=True)
     # ---- the six new houses, or planned ones with a room ----
     else:
         if not E("!!(window.GG && GG.on)"): E("KERN.scenario('gartenbau').run()")
