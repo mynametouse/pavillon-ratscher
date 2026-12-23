@@ -75,7 +75,7 @@ export const PROGRAMME = (() => {
     S.offen = OFFEN.size;
     if (da) markDirty();
   }
-  // the programs nobody waits for: L = [object, material, geometry] each; at most ZUGLEICH under way, asked for in small bites, hardly any while one moves
+  // the programs nobody waits for: L = [object, material, geometry] each, or a function that makes its own; at most ZUGLEICH under way, asked for in small bites, hardly any while one moves
   const ZUGLEICH = Math.max(2, Math.min(4, Math.round((navigator.hardwareConcurrency || 4) / 3)));
   function rest(L, darf) {
     REST = L;
@@ -100,10 +100,15 @@ export const PROGRAMME = (() => {
     R.setRenderTarget(ziel);
     try {
       while (REST.length && unterwegs.length < ZUGLEICH && performance.now() - t0 < bis) {
-        const [o, m, g] = REST.shift(),
+        const x = REST.shift(),
           n0 = R.info.programs.length;
-        if (!g || !g.attributes || !g.attributes.position) continue;
-        LADESHADER.uebersetze(o, m, g, buehne);
+        if (typeof x === 'function')
+          x(); // (altlasten: LADESHADER.dazu)
+        else {
+          const [o, m, g] = x;
+          if (!g || !g.attributes || !g.attributes.position) continue;
+          LADESHADER.uebersetze(o, m, g, buehne);
+        }
         for (const p of R.info.programs.slice(n0)) {
           p.pavAnkunft = true; // (made later on purpose: a test that counts the programs of its own topic leaves it out)
           unterwegs.push(p);
