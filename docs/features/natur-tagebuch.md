@@ -70,7 +70,9 @@ sieht es beim Ausrichten und unter „Modell von heute“ nicht, danach steht es
   Datei hin und zurück (auch beschädigt), zwei Tagebücher vereinen, Speicher voll oder weg, das Heft.
 - `viz3/test/natur_tagebuch.py`: macht drei Fotos einer wachsenden Laube aus dem Modell selbst (mit nachgemachten Bilddaten samt Ortsangabe), legt sie an,
   findet den Standpunkt mit der Maus, vergleicht, druckt, sichert, lädt, füllt den Speicher und sucht die Punkte im Garten. Kein echtes Foto liegt im
-  Repo.
+  Repo. Läuft mit `?bauphase=0`.
+- Letzter Lauf mit Bildern: 51211383975 auf `dae4c34` (23.12., 02:10), `natur_tagebuch` 73 von 73, dazu `garten_rahmen`, `garten_ansicht_gg` und
+  `garten_listen` grün. Alles danach ist nur mit lint, Unit-Tests, `deps` und einer nachgestellten Seite ohne Browser geprüft (Push-Pause bis V23a).
 
 ## Noch offen
 
@@ -82,6 +84,10 @@ sieht es beim Ausrichten und unter „Modell von heute“ nicht, danach steht es
 
 ## Für den Lead
 
+- Beim Zusammenführen mit 27aeaf7 gibt es zwei kleine Konflikte, in `modules.txt` und `parts.txt`: beide Seiten behalten, `gbau/gb_weg.js` nur einmal
+  (an der Stelle von 27aeaf7).
+- Noch nicht als Bild gesehen: „Hingehen“, „Mit Entwurf“, das dichtere Heft, der auslaufende Bach im Plan der Standpunkte, das große Buch ab 1560 × 860.
+  Der Test macht davon die Bilder `26_hingehen`, `08_mit_entwurf`, `heft.pdf`, `19_standpunkte`, `20a_gross_standpunkte`, `20b_gross_seite`.
 - Haken: eine Zeile in `gg/gg_rahmen.js` (offenes Tagebuch hat die Tasten, Marke `// natur-tagebuch`). `gg_werkzeug.js` ist unberührt: das sind die
   Werkzeuge der Bauleute, nicht die der Leiste.
 - `modules.txt`: Block nach `gg/gg_heft.js`; außerdem steht `gbau/gb_weg.js` jetzt vor `gb_linie.js`, wie schon in `luft` (sonst ist `deps` rot).
