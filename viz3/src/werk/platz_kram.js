@@ -47,9 +47,9 @@ export const WKRAM = (() => {
         kasten: [kasten(-hx - 0.36, -hx + 0.02, hy - 0.9, hy - 0.2, -0.02, 2.34)],
       },
       {
+        // (its grey is one of the palette's by now, garden/garten_kit.js paletteize: told by its place, from what is there today only – no wall is)
         key: 'kram-leiter',
         haus: 'holzhaus',
-        stoff: MAT.alu,
         kasten: [kasten(0.05, 0.65, hy - 0.12, hy + 0.76, -0.02, 1.52)],
       },
       // the tin with its brush and the bucket on their board
