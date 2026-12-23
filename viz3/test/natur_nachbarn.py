@@ -27,13 +27,13 @@ def bild(pg, name):
     pg.evaluate("for (const q of [...Object.values(NPC.NPCS), ...NPC.GOATS]) { const f = q.fig && (q.fig.g || q.fig); if (f && f.traverse) f.traverse(o => o.layers.set(30)); } 0")
     d = pg.evaluate("(() => { GAME.R.shadowMap.needsUpdate = true; GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/png'); })()"); lib.shot(pg, OUT, name); return d
 
-def anders(pg, a, b, name=None, bis=1):
-    """how many of a hundred points differ by more than 12 of 255, and the largest difference of a spot of 24 x 24 points (bis: only the upper part of the picture)"""
-    z = pg.evaluate("""async ([a, b, bis]) => { const L = async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return [c, x.getImageData(0, 0, c.width, c.height)]; };
+def anders(pg, a, b, name=None, bis=1, ab=0):
+    """how many of a hundred points differ by more than 12 of 255, and the largest difference of a spot of 24 x 24 points (bis: only the upper part of the picture; ab: not what lies above that)"""
+    z = pg.evaluate("""async ([a, b, bis, ab]) => { const L = async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return [c, x.getImageData(0, 0, c.width, c.height)]; };
       const [ca, A] = await L(a), [, C] = await L(b); if (A.width !== C.width || A.height !== C.height) return null; let n = 0; const W = A.width, H = Math.round(A.height * bis), D = new ImageData(W, H), M = new Float32Array(W * H);
-      for (let i = 0, k = 0; k < W * H; i += 4, k++) { const d = Math.max(Math.abs(A.data[i] - C.data[i]), Math.abs(A.data[i + 1] - C.data[i + 1]), Math.abs(A.data[i + 2] - C.data[i + 2])); if (d > 12) n++; M[k] = d; D.data[i] = D.data[i + 1] = D.data[i + 2] = Math.min(255, d * 4); D.data[i + 3] = 255; }
+      for (let i = 0, k = 0; k < W * H; i += 4, k++) { const d = k < W * Math.round(A.height * ab) ? 0 : Math.max(Math.abs(A.data[i] - C.data[i]), Math.abs(A.data[i + 1] - C.data[i + 1]), Math.abs(A.data[i + 2] - C.data[i + 2])); if (d > 12) n++; M[k] = d; D.data[i] = D.data[i + 1] = D.data[i + 2] = Math.min(255, d * 4); D.data[i + 3] = 255; }
       let f = [0, 0, 0]; const K = 24; for (let y = 0; y + K <= H; y += K / 2) for (let x = 0; x + K <= W; x += K / 2) { let s = 0; for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) s += M[(y + j) * W + x + i]; s /= K * K; if (s > f[0]) f = [Math.round(s * 10) / 10, x, y]; }
-      ca.getContext('2d').putImageData(D, 0, 0); return [(n / M.length) * 100, f, ca.toDataURL('image/jpeg', 0.8)]; }""", [a, b, bis])
+      ca.getContext('2d').putImageData(D, 0, 0); return [(n / M.length) * 100, f, ca.toDataURL('image/jpeg', 0.8)]; }""", [a, b, bis, ab])
     if z and name: open(os.path.join(OUT, name + '.jpg'), 'wb').write(base64.b64decode(z[2].split(',')[1]))
     return z
 
@@ -66,7 +66,7 @@ if WAS == 'hand':
             nach = bild(pg, k.replace(':', '_') + '_nachher'); z = anders(pg, vor, nach, k.replace(':', '_') + '_unterschied'); ck(f'{name}: it is to be seen somewhere else', z and z[0] > 0.5, f'{z[0]:.1f} % of the points' if z else 'no picture')
             ck(f'{name}: the draft is as it was', J(pg, "GBAU.state.best || {}") == entwurf)
             # back at its place the picture is the one before (the very same view, the same page): nothing of it stays behind, nothing is missing – and put right once more
-            pg.evaluate(f"GGBEST.grundZurueck('h:{k}'); 0"); ruhe(pg, 20); r0 = bild(pg, k.replace(':', '_') + '_zurueck'); z = anders(pg, vor, r0, k.replace(':', '_') + '_rest')
+            pg.evaluate(f"GGBEST.grundZurueck('h:{k}'); 0"); ruhe(pg, 20); r0 = bild(pg, k.replace(':', '_') + '_zurueck'); z = anders(pg, vor, r0, k.replace(':', '_') + '_rest', ab=0.14)  # (a crown at the upper edge moves in the wind)
             ck(f'{name}: „Zurück zum Grundstand“ – the picture of before', not liegt(k) and z and z[0] < 1.5 and z[1][0] <= 24, f'{z[0]:.2f} % of the points, a spot by {z[1][0]} at {z[1][1:]}'); pg.evaluate("GG.verlauf.zurueck(); 0"); ruhe(pg); ck(f'{name}: … and Rückgängig puts it right again', liegt(k) == s, str(liegt(k))); return s
         def liegt(k): return J(pg, f"((SITEPLAN.siteState().heute || {{}}).ding || {{}})['{k}'] || null")
         # from the garden, as it is today
