@@ -238,7 +238,7 @@ export const BAUMARTEN = (() => {
           start: { 1: 0.24 },
           gnarliness: { 1: 0.05 },
         });
-        karten(o, 'laub_rund', 9, 5.3, 0.45, 0);
+        karten(o, 'laub_rund', 7, 5.5, 0.45, 0);
         o.leaves.kahl = 0.04;
       },
     },
