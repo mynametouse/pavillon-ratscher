@@ -693,12 +693,12 @@ void bwBlade( out vec3 P, out vec3 N ) {
     }
     // v25-blick: from higher up single blades are finer than a pixel: the turf goes first (3 to 6 m), then the near rings (10 to 18 m; their tiles stay listed –
     // the flowers stand on them); in a moving car the turf thins out before its ring is left out. The ground gets its light back as the turf goes
-    // (the outer ring from 18 to 32 m: from the garden mode's height its blades were strings of black dots on the neighbour's meadow)
+    // (the outer ring from 12 to 22 m: from the garden mode's height its blades were strings of black dots on the neighbour's meadow)
     for (const R of S.rings) {
       const turf = R.tag === 'rasen',
         z =
           1 -
-          THREE.MathUtils.smoothstep(camH, turf ? 3 : R.near ? 10 : 18, turf ? 6 : R.near ? 18 : 32) -
+          THREE.MathUtils.smoothstep(camH, turf ? 3 : R.near ? 10 : 12, turf ? 6 : R.near ? 18 : 22) -
           (turf ? THREE.MathUtils.smoothstep(SP.v, 5, 8.5) : 0);
       R.hoch = camH;
       R.ringU.uBwQ.value.z = Math.max(0, z);

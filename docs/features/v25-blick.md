@@ -39,7 +39,7 @@ Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
 
 - **Rasennarbe** (`bewuchs/bw_halm.js`, `bewuchs.js`): ein vierter Ring `rasen` um die Kamera, je m² 1.700 Blätter aus einem Dreieck („hoch“ 2.200, „schnell“ 1.000), Radius 5,6 m (7 / 4), ab
   der Hälfte dünner. Derselbe Shader wie die anderen Halme – alle Ringe teilen sich jetzt **ein** Programm statt drei. Halme, die der Abstand ausblendet, steigen aus, bevor eine Karte gelesen
-  wird. Ab 3–6 m Kamerahöhe verschwindet die Narbe, ab 10–18 m auch die beiden nahen Ringe. Der Boden darunter liegt in ihrem Schatten (`BODENGLSL.U.uBoR`).
+  wird. Ab 3–6 m Kamerahöhe verschwindet die Narbe, ab 10–18 m auch die beiden nahen Ringe, ab 12–22 m der äußere, ab 9–18 m die Wildblumen darauf. Der Boden darunter liegt in ihrem Schatten (`BODENGLSL.U.uBoR`).
 - **Boden** (`garden/boden_glsl.js`, `env.js`): `boKorn` mischt das Grasfoto in einem Maß mit sich selbst, gedreht; `boKlee` zeichnet Blätter zu dritt.
 - **Baumkrone am Bau** (`gbau/gb_krone.js`, neu): `GBKRONE` holt Äste und Laub der Garten-Eiche (`TREES.oakA`) in das Haus; Teile `eichenrinde`, `eichenlaub`. Die alten Klumpen bleiben in der
   Teileliste (`p.krone = 0`): Bauheft, Gewicht und Schritte rechnen weiter mit ihnen, gezeichnet werden sie nicht.
