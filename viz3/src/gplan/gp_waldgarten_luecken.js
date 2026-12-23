@@ -34,7 +34,15 @@ export const GPWALDLUECKEN = (() => {
       const w = Z.D.W(p.id),
         t = taugt(p);
       if (!t || !was(p, w)) continue;
-      A.push([p, w, t * ((note ? note(p, w) : 0) + (essbar(p, w) ? 1 : 0) - min(1.5, (hier.get(p.id) || 0) * 0.3))]);
+      A.push([
+        p,
+        w,
+        t *
+          ((note ? note(p, w) : 0) -
+            (p.form === 'einjaehrig' ? 0.4 : 0) +
+            (essbar(p, w) ? 1 : 0) -
+            min(1.5, (hier.get(p.id) || 0) * 0.3)),
+      ]);
     }
     A.sort((a, b) => b[2] - a[2]);
     // three kinds, not three sorts of one
@@ -65,7 +73,8 @@ export const GPWALDLUECKEN = (() => {
       A.push(`nährt Bienen (${M.monthRange(p.bluete.monate)})`);
     if (ohne !== 'voegel' && w.voegel && (w.voegel.futter || []).some(m => m >= 11 || m <= 2))
       A.push('füttert Vögel im Winter');
-    if (ohne !== 'schatten' && w.licht && w.licht.vertraegt_schatten >= 2) A.push('kommt mit wenig Licht aus');
+    if (ohne !== 'schatten' && w.licht && w.licht.vertraegt_schatten >= 2)
+      A.push(w.licht.vertraegt_schatten >= 3 ? 'wächst auch im Schatten' : 'verträgt Halbschatten');
     return A;
   }
   const grund = (p, w, vorn, ohne) => {
@@ -82,7 +91,7 @@ export const GPWALDLUECKEN = (() => {
       (p, w) => blueht(p, m) && bienen(w) >= 3,
       (p, w) => bienen(w) / 2 + ((p.bluete.monate[1] - p.bluete.monate[0] + 12) % 12) * 0.15,
       n
-    ).map(([p, w]) => vorschlag(p, w, grund(p, w, `blüht im ${T.monate([m])}`, 'bienen')));
+    ).map(([p, w]) => vorschlag(p, w, grund(p, w, `blüht ${T.im([m])}`, 'bienen')));
   function finde(Z, G, R) {
     const out = [],
       K = G.K.slice(0, G.nP),
@@ -124,7 +133,7 @@ export const GPWALDLUECKEN = (() => {
     // hungry plants: compost for the high feeders, legumes for the others
     const hung = K.filter(k => k.naehr === 'hungert'),
       arm = K.filter(k => k.naehr !== 'satt'),
-      starkBeet = G.bed.some(b => b.m2 > 2 && b.bekommt < 0.7 * 20);
+      starkBeet = G.bed.some(b => b.m2 > 2 && b.bekommt < 11);
     if ((hung.length || starkBeet) && !H.zahl.kompost && !Z.X.some(e => e.typ === 'pf-trommel')) {
       const W = [...new Set(hung.map(k => k.e.name))].slice(0, 3);
       dazu(
@@ -171,8 +180,8 @@ export const GPWALDLUECKEN = (() => {
       dazu(
         'bluete:' + m,
         bl.length > 2 || m <= 4 ? 3 : 2,
-        `Blüten im ${T.monate(bl)}`,
-        `Im ${T.monate(bl)} blüht ${da.length ? `fast nur ${T.der(da[0])}` : 'nichts'} – für Hummeln und Bienen fehlt etwas.`,
+        `Blüten ${T.im(bl)}`,
+        `${T.gross(T.im(bl))} blüht ${da.length ? `fast nur ${T.der(da[0])}` : 'nichts'} – für Hummeln und Bienen fehlt etwas.`,
         [...F.values()]
       );
     }
@@ -195,7 +204,8 @@ export const GPWALDLUECKEN = (() => {
               p.form !== 'einjaehrig',
             (p, w) =>
               (dunkel && w.licht && w.licht.vertraegt_schatten >= 2 ? 0.8 : 0) +
-              (w.gibt && w.gibt.stickstoff_g_m2 ? 0.4 : 0)
+              (w.gibt && w.gibt.stickstoff_g_m2 ? 0.4 : 0) +
+              ((p.funktionen || []).includes('bodendecker') ? 0.7 : 0)
           ).map(([p, w]) =>
             vorschlag(
               p,
@@ -385,7 +395,7 @@ export const GPWALDLUECKEN = (() => {
         `10 m² ${q.s.teil === 'Knollen' ? q.p.name + 'n' : q.p.name} geben rund ${T.kg(q.kg * flaeche(q))}: Energie für zwei Menschen für ${tage(q.kcal * flaeche(q))} Tage, und sie lagern ${T.zahl(q.s.lagert_monate, 0)} Monate.`
     );
     nimm(
-      A.filter(q => q.s.eiweiss_100g >= 5 && q.s.kcal_100g < 450),
+      A.filter(q => q.s.eiweiss_100g >= 5 && q.s.kcal_100g < 450 && q.kg / q.m2 > 0.08),
       q => q.ei / q.m2,
       q =>
         `Eiweiß: ${T.der(q.p.name)} hat ${T.zahl(q.s.eiweiss_100g, 0)} g in 100 g, 10 m² geben rund ${T.kg(q.kg * flaeche(q))}.`
@@ -394,8 +404,17 @@ export const GPWALDLUECKEN = (() => {
       A.filter(q => q.s.vitc_mg >= 40 && (q.lang || (q.s.monate || []).some(m => m >= 11 || m <= 3))),
       q => q.vc / q.m2,
       q =>
-        `Vitamin C im Winter: ${T.der(q.p.name)}, ${T.zahl(q.s.vitc_mg, 0)} mg in 100 g${(q.s.monate || []).some(m => m >= 11 || m <= 3) ? ', frisch geerntet im ' + T.monate(q.s.monate) : ', eingemacht oder getrocknet'}.`
+        `Vitamin C im Winter: ${T.der(q.p.name)}, ${T.zahl(q.s.vitc_mg, 0)} mg in 100 g${(q.s.monate || []).some(m => m >= 11 || m <= 3) ? ', frisch geerntet ' + T.im(q.s.monate) : ', eingemacht oder getrocknet'}.`
     );
+    if (!Z.X.some(e => e.typ === 'pf-huehner')) {
+      const E2 = EB.eier(4),
+        kg = E2.reduce((s, q) => s + q.kg, 0),
+        ei = E2.reduce((s, q) => s + q.kg * q.essbar * 10 * q.eiweiss, 0);
+      out.splice(2, 0, {
+        id: 'bau:pf-huehner',
+        satz: `Vier Hühner legen rund ${T.zahl(round((kg * 1000) / EB.EI.g / 50) * 50, 0)} Eier im Jahr: ${T.prozent(ei / (EB.BEDARF.eiweiss * 365))} des Eiweißes für zwei Menschen. Rund ${T.zahl(EB.EI.futter_kg * 4, 0)} kg Futter muss man zukaufen.`,
+      });
+    }
     return (Z.mehr = out.map(({ id, satz }) => ({ id, satz })));
   }
   // ---------------- places ----------------
