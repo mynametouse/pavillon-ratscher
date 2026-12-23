@@ -283,6 +283,8 @@ export const GBLAST = (() => {
     'Auflageholz',
     'Wandanschluss',
     'Dachrinne',
+    'Lichtplatte', // v25-werkstatt: clear sheets and the battens under them
+    'Dachlatte',
   ]);
   const TRAEGT = new Set([
     'Rähm',

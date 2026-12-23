@@ -58,6 +58,9 @@ with lib.browser() as b:
         rid = ids[16]
         E("GG.ansicht('plan')")
         steps(30)
+        # (the flight sets the camera when a picture is drawn, the overlay follows it with the tick after that – as every frame does in the page)
+        E('GAME.shot()')
+        steps(2)
         r = J(f"""(() => {{ const it = GBAU.state.items.find(i => i.id === {rid}), g = document.querySelectorAll('#ggw-ov path'), b = [...g].map(p => p.getBBox()).sort((a, b) => b.width - a.width)[0],
                  S = (x, y) => {{ const v = new THREE.Vector3(...GGGRIFFREIN.szene(x, y, KERN.ground(x, y))).project(GAME.cam), c = document.getElementById('stage'); return [(v.x + 1) / 2 * c.clientWidth, (1 - v.y) / 2 * c.clientHeight]; }},
                  a = S(it.x - 8, it.y), e = S(it.x + 8, it.y); return {{ n: g.length, w: b.width, soll: Math.hypot(e[0] - a[0], e[1] - a[1]), t: document.querySelector('#ggw-ov').textContent }}; }})()""")

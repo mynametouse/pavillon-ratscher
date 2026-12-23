@@ -785,7 +785,8 @@ export const TIERE2 = (() => {
     for (const s of [-1, 1]) {
       const m = [s * (hx + 0.028), s * 0.05, zt + 0.1];
       N.stein(m, 0.03, 700 + s, lin(0xb59c74), { fuss: -9, ganz: true, rund: 4 });
-      N.ast([add(m, [0, 0, 0.025]), [m[0] * 0.98, m[1], zt + 0.225]], 0.0016, 0.0016, 4, () => lin(0x4d6a3a), 3, {
+      // (v25-sinn: up to the shingles – it ended below the eaves)
+      N.ast([add(m, [0, 0, 0.025]), [m[0] * 0.98, m[1], zt + 0.3]], 0.0016, 0.0016, 4, () => lin(0x4d6a3a), 3, {
         enden: false,
       });
       N = teil(K, N, 2, 'Knödel', 0.1, s < 0 ? 'l' : 'r');

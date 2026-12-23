@@ -6,6 +6,7 @@
 //   VSPLATZ.setze({ typ, o }, N, frei)     { typ, x, y, az, o } or null – frei(P): does the caller's search leave this outline free (gg/gg_versorgung_ort.js)
 //   VSPLATZ.anlehnen(it, items)            a switchboard drawn near a wall stands with its back to it; out of a closed room it gets its cupboard (changes it)
 //   VSPLATZ.klein(rand)                    the small things of today and the doors as outlines, that nothing is set on them
+//   VSPLATZ.laufwege()                     the strips people walk on: straight from door to door, to the garden gate
 //   VSPLATZ.geplant(items, ohne)           what is planned as outlines (houses only by their walls)
 //   VSPLATZ.S                              { ms, L, nein }: what the last search cost, its best places, why the others fell out (tests)
 import { COL, DOORS } from '../core/geo.js';
@@ -124,6 +125,33 @@ export const VSPLATZ = (() => {
     }
     return { len, out };
   }
+  // the old garage's walls come without their gate (gbau/gb_passung.js): where nothing stops the walker at the height of a hand there is one. Its leaves
+  // slide along the outside, so the whole wall stays free
+  function tor(w, K) {
+    if ((w.oeff || []).length) return false;
+    const l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]),
+      u = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l],
+      W = K.filter(k => k.z0 < 0.6 && k.z1 > 1.3);
+    let von = null,
+      breit = 0;
+    for (let s = 0.1; s < l; s += 0.1) {
+      const x = w.a[0] + u[0] * s - w.n[0] * 0.05,
+        y = w.a[1] + u[1] * s - w.n[1] * 0.05;
+      if (W.some(k => GBFORM.abstand(k.P, x, y) > -0.08)) von = null;
+      else {
+        if (von === null) von = s;
+        breit = Math.max(breit, s - von);
+      }
+    }
+    return breit > 1.6;
+  }
+  // a basket, a bucket: who sets up a cupboard pushes it aside by a hand's breadth
+  const ausweichen = k => {
+    const seite = i => Math.hypot(k.P[i + 1][0] - k.P[i][0], k.P[i + 1][1] - k.P[i][1]);
+    return k.z1 < 0.8 && !/wall|fence|stove|wood/.test(k.tag || '') && Math.max(seite(0), seite(1)) < 0.75
+      ? 0.12
+      : 0.01;
+  };
   // ---------------------------------------------------------------- the switchboard ----------------------------------------------------------------
   // three ways to hang it: in a closed room, in a cupboard under an open roof, in a cupboard outside at a house. What a place costs is counted in metres of
   // trench: from where people live to it
@@ -152,6 +180,7 @@ export const VSPLATZ = (() => {
         bett = schlaf(h, items);
       for (const w of W) {
         if (w.art !== 'wand' && w.art !== 'blech') continue;
+        if (h.key === 'garage' && tor(w, K)) continue;
         const n = w.n,
           l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]),
           u = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l];
@@ -176,7 +205,12 @@ export const VSPLATZ = (() => {
                 continue;
               }
               const im = K.filter(
-                k => k.z0 < M.h && k.z1 > 0.15 && (innen || k.tag !== 'wall') && k.tag !== 'base' && trifft(P, k.P)
+                k =>
+                  k.z0 < M.h &&
+                  k.z1 > 0.15 &&
+                  (innen || k.tag !== 'wall') &&
+                  k.tag !== 'base' &&
+                  trifft(P, k.P, ausweichen(k))
               );
               if (im.length) {
                 nein(h, w, s, art + ': ' + [...new Set(im.map(k => k.tag))].join(', '));
@@ -289,9 +323,11 @@ export const VSPLATZ = (() => {
     for (const h of N.haus) {
       if (h.key === 'pavillon') continue;
       const W = waende(h, items),
-        K = W.length ? kaesten(h.p[0], h.p[1], 9).filter(k => k.tag !== 'wall' && k.tag !== 'base') : [];
+        K0 = W.length ? kaesten(h.p[0], h.p[1], 9) : [],
+        K = K0.filter(k => k.tag !== 'wall' && k.tag !== 'base');
       for (const w of W) {
         if (w.art !== 'wand' && w.art !== 'blech') continue;
+        if (h.key === 'garage' && tor(w, K0)) continue;
         const n = w.n,
           l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]),
           u = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l],
@@ -408,6 +444,42 @@ export const VSPLATZ = (() => {
     }
     return L;
   }
+  // the ways people take: straight from door to door and to the garden gate, up to 26 m, round no corner – strips of 90 cm nothing is set on
+  function laufwege() {
+    const site = GPLAN.site(),
+      Z = [],
+      vor = (w, m, d) => {
+        const l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+        return [0, 1].map(k => w.a[k] + ((w.b[k] - w.a[k]) / l) * m + w.n[k] * d);
+      };
+    for (const h of GBPASSUNG.haeuser([], 0, null)) {
+      if (h.key === 'pavillon') continue;
+      const K = h.key === 'garage' && h.W.length ? kaesten(...mitteP(h.P), 9) : [];
+      for (const w of h.W) {
+        for (const o of w.oeff || []) if (o.tuer) Z.push(vor(w, (o.a + o.b) / 2, 0.9));
+        if (K.length && tor(w, K)) Z.push(vor(w, Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) / 2, 0.9));
+      }
+    }
+    for (const b of site.buildings) if (b.key === 'carport') Z.push(mitteP(b.foot));
+    const G = (site.paths || []).map(q => q.pts || q).filter(q => Array.isArray(q) && Array.isArray(q[0]))[0];
+    if (G) Z.push(G[0].slice(0, 2));
+    const L = [];
+    for (let i = 0; i < Z.length; i++)
+      for (let j = i + 1; j < Z.length; j++) {
+        const [a, b] = [Z[i], Z[j]],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 2 || l > 26) continue;
+        let frei = true;
+        for (let t = 0; frei && t <= l; t += 0.5) {
+          const x = a[0] + ((b[0] - a[0]) * t) / l,
+            y = a[1] + ((b[1] - a[1]) * t) / l;
+          frei = !site.buildings.some(q => q.key !== 'carport' && GBFORM.abstand(q.foot, x, y) > -0.2);
+        }
+        if (frei) L.push(recht((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, kompass(b[0] - a[0], b[1] - a[1]), l, 0.9));
+      }
+    return L;
+  }
+  const mitteP = P => P.reduce((s, q) => [s[0] + q[0] / P.length, s[1] + q[1] / P.length], [0, 0]);
   // ---------------------------------------------------------------- set, drawn ----------------------------------------------------------------
   function setze(d, N, frei) {
     const t0 = performance.now(),
@@ -488,6 +560,7 @@ export const VSPLATZ = (() => {
     dock,
     anlehnen,
     klein,
+    laufwege,
     geplant,
     trifft,
     recht,

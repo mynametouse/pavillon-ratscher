@@ -11,6 +11,7 @@
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { ROBGLAS } from '../pflege/rob_glas.js'; // v25-roboter
 import { GBBBAU } from './gb_budget_bau.js'; // natur-budget
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBMULDE } from './gb_mulde.js'; // echt-bauen gelaende
@@ -329,15 +330,18 @@ export const GBBAU = (() => {
         K.teil('Dachrinne', i);
         K.pipe('zink', R.ax, c, len + 0.04, 0.06, { half: true });
         K.fl('Regen', 'Dachrinne (halbrund, Zink)', len + 0.04, 'm');
-        if (i === 0) {
-          // downpipe at the rear end of this gutter, the barrel below it
+        {
+          // downpipe at the rear end of this gutter, the barrel below it (v25-sinn: one on each side – the water of the other half ran over its gutter's end,
+          // and without a water main every litre counts)
           const ae = R.a0 + 0.12,
             p = R.ax === 'y' ? [bg, ae] : [ae, bg],
             zb = 0.95;
-          K.teil('Fallrohr');
+          K.teil('Fallrohr', i ? '2' : '');
           K.pipe('zink', 'z', [p[0], p[1], (zg + zb) / 2], zg - zb, 0.035);
-          const q = R.ax === 'y' ? [bg + side * 0.12, ae] : [ae, bg + side * 0.12];
-          K.teil('Regentonne');
+          // (v25-sinn: with a narrow eave the butt stood with its rim in the footing – it keeps clear of the wall)
+          const weg = Math.max(0.12, R.kind === 'sattel' ? R.half + 0.36 - Math.abs(bg) : 0) * side,
+            q = R.ax === 'y' ? [bg + weg, ae] : [ae, bg + weg];
+          K.teil('Regentonne', i ? '2' : '');
           K.pipe('tonne', 'z', [q[0], q[1], 0.47], 0.9, 0.3, { r2: 0.27, cap: true });
           K.pipe('tonne', 'z', [q[0], q[1], 0.93], 0.03, 0.31, { cap: true });
           K.col(q[0] - 0.3, q[0] + 0.3, q[1] - 0.3, q[1] + 0.3, 0, 0.95);
@@ -1161,7 +1165,7 @@ export const GBBAU = (() => {
         K.box('holz', -hw + 0.03, hw - 0.03, y - 0.04, y + 0.04, 0.02, 0.1, 'x');
       // garten-aufbau: the bearers under the stack are timber to saw too – they were missing in the list
       K.holz('Boden', 'Lagerholz', [8, 8], o.w - 0.06, spread(-hd + 0.12, hd - 0.12, 0.45).length);
-    } else if (o.dach !== 'pergola') {
+    } else if (o.dach !== 'pergola' && !T0.eigen) {
       K.phase(7); // garten-aufbau: the gravel floor after the roof
       K.teil('Kiesboden');
       K.box('kies', -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.02, 0, 0.035, 'x', { cast: false });
@@ -1432,6 +1436,15 @@ export const GBBAU = (() => {
       else
         for (const x of [x0 + 0.03, x1 - 0.03 - l])
           K.box(m, x, x + l, y0 + 0.03, y1 - 0.03, zt - 0.11, zt - 0.028, 'y', { cast: false });
+      // v25-sinn: the battens across under the slats, at both ends and in the middle of a long top – the inner boards hung in the air
+      const [a0, a1, b0, b1] = along === 'x' ? [x0, x1, y0, y1] : [y0, y1, x0, x1],
+        Q = [a0 + 0.03, a1 - 0.03 - l];
+      if (a1 - a0 > 1.3) Q.push((a0 + a1 - l) / 2);
+      if (n > 2)
+        for (const a of Q)
+          if (along === 'x')
+            K.box(m, a, a + l, b0 + 0.03 + l, b1 - 0.03 - l, zt - 0.073, zt - 0.028, 'y', { cast: false });
+          else K.box(m, b0 + 0.03 + l, b1 - 0.03 - l, a, a + l, zt - 0.073, zt - 0.028, 'x', { cast: false });
     }
   }
   // a plant in a terracotta pot: kind 'zitrus' | 'olive' | 'feige' | 'lorbeer' | 'tomate' | 'salat'
@@ -1648,7 +1661,7 @@ export const GBBAU = (() => {
         // the handle (an olive) on the inner face of the opening sash, mid-height
         if (!op.fix) {
           const zm = (op.s + op.h) / 2,
-            a = op.a1 - 0.09;
+            a = op.a1 - 0.025; // (v25-sinn: on the sash's stile – it hung before the pane)
           K.teil('Griff', k + Math.round((op.a0 + op.a1) * 50));
           at(a - 0.012, a + 0.012, T - 0.005, T + 0.02, zm - 0.02, zm + 0.02, 'stahl');
           at(a - 0.008, a + 0.008, T + 0.014, T + 0.026, zm - 0.11, zm + 0.01, 'stahl');
@@ -1976,13 +1989,26 @@ export const GBBAU = (() => {
       }
       // the flue: straight up through ceiling and roof, 0.6 m above it, with a rain cap; a bucket with a ladle on the lower bench
       const fy = sy + 0.14,
-        zr = B.RF ? B.RF.top(B.R.ax === 'x' ? fy : sx) : zc + 0.3;
+        zr = B.RF ? B.RF.top(B.R.ax === 'x' ? fy : sx) : zc + 0.3,
+        // v25-sinn: 40 cm over the ridge, else the wind presses the smoke down again
+        zo = Math.max(zr + 0.6, B.RF && B.R.kind === 'sattel' ? B.RF.top(0) + 0.43 : 0);
       K.teil('Ofenrohr');
-      K.pipe('ofen', 'z', [sx, fy, (zf + 0.82 + zr + 0.6) / 2], zr + 0.6 - zf - 0.82, 0.06);
+      K.pipe('ofen', 'z', [sx, fy, (zf + 0.82 + zo) / 2], zo - zf - 0.82, 0.06);
       K.teil('Dachdurchführung');
       K.pipe('zink', 'z', [sx, fy, zr + 0.03], 0.06, 0.12, { cap: true });
+      // v25-sinn: the hot pipe keeps a hand's breadth from the ceiling's boards – a sheet of steel closes the gap
+      K.box('zink', sx - 0.18, sx + 0.18, fy - 0.18, Math.min(hd, fy + 0.18), zc - 0.006, zc, 'x', {
+        cast: false,
+        decke: true,
+      });
       K.teil('Regenhaube');
-      K.pipe('ofen', 'z', [sx, fy, zr + 0.66], 0.03, 0.11, { r2: 0.04, cap: true });
+      K.pipe('ofen', 'z', [sx, fy, zo + 0.06], 0.03, 0.11, { r2: 0.04, cap: true });
+      // (v25-sinn: the three straps the cap sits on – it hung above the pipe)
+      for (let i = 0; i < 3; i++) {
+        const x = sx + Math.cos(i * 2.094) * 0.056,
+          y = fy + Math.sin(i * 2.094) * 0.056;
+        K.pipe('ofen', 'z', [x, y, zo + 0.005], 0.09, 0.008, { seg: 5, cast: false });
+      }
       K.col(sx - 0.26, sx + 0.26, sy - 0.3, sy + 0.3, zf, zf + 0.85);
       // garten-innen: the bucket with its ladle is a loose thing when gbau/gb_innen.js furnishes
       K.teil('');
@@ -1990,12 +2016,12 @@ export const GBBAU = (() => {
         K.pipe('liner', 'z', [-sd * (hw - 0.3), u0 + ud + ld * 0.5, zf + 0.6], 0.2, 0.11, { r2: 0.095, cap: true });
       if (!X) K.pipe('stiel', 'y', [-sd * (hw - 0.3), u0 + ud + ld * 0.5 + 0.12, zf + 0.72], 0.34, 0.01);
       K.fl('Sauna', 'Holz-Saunaofen mit Steinen (etwa 10–16 kW)', 1, 'Stück');
-      K.fl('Sauna', 'Ofenrohr doppelwandig mit Dachdurchführung und Regenhaube', r2(zr + 0.6 - zf - 0.82), 'm');
+      K.fl('Sauna', 'Ofenrohr doppelwandig mit Dachdurchführung und Regenhaube', r2(zo - zf - 0.82), 'm');
       K.fl('Sauna', 'Hitzeschutzplatten und Bodenplatte am Ofen', 1, 'Satz');
       // garten-innen: the benches (upper from u0, ud deep; lower ld deep in front of it) and the ceiling for gbau/gb_innen.js
       return {
         stove: [sx, sy],
-        flue: [sx, fy, zr + 0.6],
+        flue: [sx, fy, zo],
         baenke: { u0, ud, ld, zo: 0.95, zu: 0.5, xu0: lx0, xu1: lx1, kopf: [hw - 0.5, hw - 0.1] },
         zc: zc - zf,
       };
@@ -2028,7 +2054,8 @@ export const GBBAU = (() => {
                 [(x0 + x1) / 2 + dx, y, zf + 0.2],
                 wuchs('salat', i * 10 + Math.round(dx * 5)) || 0.5,
                 i * 10 + dx * 50 + 7
-              ); // natur-stauden: sizes
+              );
+          // natur-stauden: sizes
           else
             for (const dx of [-0.18, 0.12])
               K.pflanze('erdbeere', [(x0 + x1) / 2 + dx, y, zf + 0.2], 1, i * 10 + dx * 50 + 3);
@@ -3070,7 +3097,8 @@ export const GBBAU = (() => {
           dy = hd * (0.94 + rnd(i, 51) * 0.06),
           zt = o.h - rnd(i, 52) * 0.05;
         // the core the same depth in every piece (no seams), well inside the skin: its faces carry the deeper leaves
-        K.box('heckekern', x, x + L, -hd + 0.1, hd - 0.1, 0.06, o.h - 0.13, 'x');
+        // (v25-sinn: from the ground – the hedge hung a finger's breadth above its mulch)
+        K.box('heckekern', x, x + L, -hd + 0.1, hd - 0.1, 0.02, o.h - 0.13, 'x');
         K.huelle(
           'heckelaub',
           x - (i ? 0 : 0.03),
@@ -3722,11 +3750,14 @@ export const GBBAU = (() => {
       K.box('klinker', gx0 + 0.115, gx1 - 0.115, -hd, -hd + 0.115, 0, h, 'z');
       K.box('klinker', gx0 + 0.115, gx1 - 0.115, -hd + 0.115, hd, 0, 0.42, 'z');
       K.teil('Feuerwanne');
-      K.box('ofen', gx0 + 0.13, gx1 - 0.13, -hd + 0.13, hd - 0.03, 0.55, 0.6, 'x', { cast: false });
+      // (v25-sinn: tray and grate lie in the joints of the side walls – they hung between them)
+      K.box('ofen', gx0 + 0.105, gx1 - 0.105, -hd + 0.13, hd - 0.03, 0.55, 0.6, 'x', { cast: false });
       K.box('glut', gx0 + 0.16, gx1 - 0.16, -hd + 0.16, hd - 0.08, 0.6, 0.63, 'x', { cast: false });
       K.teil('Rost');
       for (let x = gx0 + 0.14; x < gx1 - 0.13; x += 0.035)
         K.box('stahl', x, x + 0.008, -hd + 0.125, hd - 0.02, 0.74, 0.748, 'y', { cast: false });
+      for (const y of [-hd + 0.16, hd - 0.07])
+        K.box('stahl', gx0 + 0.105, gx1 - 0.105, y, y + 0.012, 0.728, 0.74, 'x', { cast: false }); // v25-sinn
       if (o.w >= 1.5) {
         K.teil('Mauer');
         K.box('klinker', hw - 0.115, hw, -hd, hd, 0, 0.82, 'z');
@@ -4202,6 +4233,8 @@ export const GBBAU = (() => {
       K.teil('Ofenrohr');
       K.pipe('ofen', 'z', [sx, cy, 1.45], 1.5, 0.06);
       K.pipe('ofen', 'z', [sx, cy, 2.23], 0.03, 0.04, { r2: 0.12, cap: true });
+      // (v25-sinn: the straps of the cap)
+      for (const d of [-0.05, 0.05]) K.pipe('ofen', 'z', [sx + d, cy, 2.19], 0.062, 0.008, { seg: 5, cast: false });
       // two steps in front
       const y0 = cy + r + 0.02;
       K.teil('Stufe');
@@ -4261,7 +4294,13 @@ export const GBBAU = (() => {
       K.pipe('stahl', 'z', [hw - 0.56, -hd + 0.135, h - 0.09], 0.04, 0.07, { r2: 0.02, cap: true });
       K.teil('Wassersack');
       K.box('sack', hw - 0.14, hw - 0.09, -hd + 0.02, -hd + 0.34, h - 0.75, h - 0.25, 'z', { cast: false });
-      slat(K, -hw + 0.12, hw - 0.12, -hd + 0.12, hd - 0.12, 0.07, { legs: false, m: 'moebel', tb: 'Rostlatte' });
+      // (v25-sinn: along y – the slats lie across the two bearers)
+      slat(K, -hw + 0.12, hw - 0.12, -hd + 0.12, hd - 0.12, 0.07, {
+        legs: false,
+        along: 'y',
+        m: 'moebel',
+        tb: 'Rostlatte',
+      });
       K.teil('Rostholz');
       for (const y of [-hd + 0.2, hd - 0.2])
         K.box('moebel', -hw + 0.12, hw - 0.12, y - 0.03, y + 0.03, 0, 0.045, 'x', { cast: false });
@@ -4312,7 +4351,9 @@ export const GBBAU = (() => {
             : T0.kind === 'klein'
               ? klein(K, T0, o)
               : offen(K, T0, o);
+    if (GBMEHR.dazu[T0.id]) GBMEHR.dazu[T0.id](K, T0, o, B); // v25-werkstatt: its sides, its floor
     GBBBAU.dazu(K, T0, o, B); // natur-budget: what more money buys
+    if (o.klima === 'wachs' && T0.kind === 'haus') ROBGLAS.bau(K, o, B); // v25-roboter: a greenhouse that opens and shades itself
     let extra = null;
     K.phase(8); // garten-aufbau: furnishing
     // garten-innen: X – gbau/gb_innen.js furnishes this type: INNEN builds only what is built in, the loose things are a list (B.innen)
@@ -4356,6 +4397,7 @@ export const GBBAU = (() => {
       first: r2(first),
       dach: B.RF ? r2(B.RF.area) : 0,
       feuer: o.innen === 'sauna',
+      ofen: !!(innen && innen.rohre && Object.keys(innen.rohre).length), // natur-innen: a stove among its furniture, its flue goes through the roof
       funken: typ === 'feuerstelle' || typ === 'badezuber' || typ === 'grill' || !!B.feuer2, // (natur-hirnholz: an outdoor kitchen with a hearth)
       klein: T0.kind === 'klein',
       flaeche: !!T0.fl,
@@ -4367,6 +4409,7 @@ export const GBBAU = (() => {
       glas: o.wand === 'glas',
       anbau: B.anbau || null, // garten-anbau (V20x): a lean-to { art, an: the wall it leans on, wand, licht, neig, flacher, tiefer }
     };
+    if (B.fakten) Object.assign(facts, B.fakten); // v25-werkstatt
     GBLASTBAU.anwenden(K, T0, o, B, facts); // natur-last: stronger rafters, a ridge beam, braces, ground anchors
     // natur-wege: a free form (gb_form.js) – its outline, its real area, a line's length and width
     const form = o.f ? GBFORM.umriss(o.f) : null;

@@ -58,6 +58,7 @@
 #vsmess{position:absolute;inset:0;pointer-events:none;z-index:6;font:400 14px/1.4 var(--f-body)}
 #vsmess[hidden]{display:none}
 body[data-vsmess] :is(#ggtop,#ggbib,#ggeig,#gghebel,#ggwerk,#gghin,#gg-ansicht-mini,#gggriff,#ggliste,#stsvg){display:none!important}
+body[data-vsmess] #actrow{left:12px!important;right:530px!important;bottom:26px!important;margin-inline:auto;transform:none}
 .vsm-l{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .vsm-l .ringe circle{fill:rgba(255,255,255,.16);stroke:#fff;stroke-width:2;pointer-events:auto;cursor:pointer;transition:r .15s}
 .vsm-l .ringe circle.an{fill:none;stroke:#f4c542;stroke-width:2.5;r:12px}
@@ -95,6 +96,8 @@ body[data-vsmess] :is(#ggtop,#ggbib,#ggeig,#gghebel,#ggwerk,#gghin,#gg-ansicht-m
 .vsm-karte dl{display:flex;gap:14px;margin:9px 0 0;padding-top:8px;border-top:1px solid var(--line)}
 .vsm-karte dl[hidden]{display:none}
 .vsm-karte dt{color:var(--muted);font-size:11px;line-height:1.2}
+#vsmess[data-fluss] :is(.so,.ha)::before{content:'';display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:#ecb72f}
+#vsmess[data-fluss] .ha::before{background:#56b3e6}
 .vsm-karte dd{margin:0;font:600 13px/1.3 var(--f-mono);white-space:nowrap}
 /* natur-strom: „Was darf es kosten?“ in the power line (gg/gg_strom_budget.js) – the pieces .gg-wb… come from gg_versorgung.css */
 #ggvs .gg-wb.strom .gg-wb-r input[type=range]{accent-color:#c98a00}

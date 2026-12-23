@@ -72,6 +72,8 @@ def werkzeug(pg, wid, timeout=60000):
 
 def regal(pg, fach, gruppe=None, timeout=60000):
     """… one of the seven shelves by a real click on its sign, and one of its groups by a click on its tile (a long shelf shows its groups first)."""
+    # (natur-menue: on foot, in a narrow window and beside two other windows the library waits folded behind its button)
+    if pg.evaluate("!!document.querySelector('#ggbib.zu')"): pg.click('#ggbib [data-bib=auf]', timeout=timeout)
     pg.click(f'#ggbib .gg-regale [data-fach={fach}]', timeout=timeout)
     if gruppe:
         h = f'#ggbib h5[data-gruppe="{gruppe}"]'

@@ -54,6 +54,7 @@ export const GBLISTE = (() => {
     'Material', // echt-bauen baukasten
     'Spiel', // natur-spass
     'Versorgung', // natur-versorgung
+    'Werkstatt', // v25-maschinen
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
   function rows(B) {
@@ -71,6 +72,7 @@ export const GBLISTE = (() => {
           r = A.get(k) || { kat: e.kat, bez: e.bez, einheit: e.einheit, m2: 0 };
         r.m2 += e.m2;
         if (e.hs) r.hs = 1;
+        if (e.eur) r.eur = e.eur; // v25-maschinen: a machine brings its price along
         A.set(k, r);
       }
     }
@@ -101,6 +103,7 @@ export const GBLISTE = (() => {
       if (b.startsWith('Betonplatte')) return [r.m2 * 95, false];
       return [r.m2 * (f ? f.eur : 12), false];
     }
+    if (r.kat === 'Innenausbau' && b.startsWith('Ofenrohr')) return [r.m2 * PREIS.ofenrohr_m + 180, false]; // natur-innen: as the sauna's
     if (r.kat === 'Dach') {
       if (b.startsWith('Dachschalung')) return [r.m2 * PREIS.bretter_m2, true];
       if (b.startsWith('Firstabdeckung')) return [r.m2 * 9, false];
@@ -182,6 +185,7 @@ export const GBLISTE = (() => {
     }
     if (r.kat === 'Garten' && GBUFER.preis(r.bez) != null) return [r.m2 * GBUFER.preis(r.bez), false]; // natur-bach
     if (r.kat === 'Versorgung') return [r.m2 * VSPROD.preis(b), false]; // natur-versorgung
+    if (r.kat === 'Werkstatt') return [r.m2 * (r.eur || 0), false]; // v25-maschinen
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [
@@ -342,9 +346,11 @@ export const GBLISTE = (() => {
       m3 += r.m3;
       holzEur += preis(r, B.o)[0];
     }
-    let bretter = 0;
+    let bretter = 0,
+      fertig = 0; // v25-maschinen: a machine is bought whole, no screws on top
     for (const r of R.fl) {
       const [e, wood] = preis(r, B.o);
+      if (r.kat === 'Werkstatt') fertig += e;
       if (wood) {
         holzEur += e;
         // boards as timber volume too: 20–27 mm thick
@@ -362,7 +368,7 @@ export const GBLISTE = (() => {
                     : 0.02);
       } else restEur += e;
     }
-    const klein = (holzEur + restEur) * GBKAUF.anteil(B.typ), // v25-praxis: what the steps really ask for (it was 8 % for everything)
+    const klein = (holzEur + restEur - fertig) * GBKAUF.anteil(B.typ), // v25-praxis: what the steps really ask for (it was 8 % for everything)
       // feat/einrichtung-draussen: a thing on its own in the garden (gbau/gb_katalog.js 'ding') is bought as it is
       ding = (B.innen && B.innen.preis) || 0;
     return {

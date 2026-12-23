@@ -786,13 +786,15 @@ export const GBBBAU = (() => {
   // copper instead of zinc, an oak barrel with iron hoops instead of the plastic butt
   function kupfer(K) {
     for (const p of K.P) if (p.bt === 'Dachrinne' || p.bt === 'Fallrohr') p.m = 'kupfer';
-    const T2 = K.P.filter(p => p.bt === 'Regentonne' && p.t === 'pipe');
-    if (T2.length >= 2) {
+    // (v25-sinn: one on each side)
+    for (const seite of ['', '2']) {
+      const T2 = K.P.filter(p => p.bt === 'Regentonne' && p.t === 'pipe' && (p.bg || '') === seite);
+      if (T2.length < 2) continue;
       const [x, y] = T2[0].c;
       Object.assign(T2[0], { m: 'eiche', c: [x, y, 0.245], len: 0.45, r: 0.31, r2: 0.25, cap: true, seg: 18 });
       Object.assign(T2[1], { m: 'eiche', c: [x, y, 0.695], len: 0.45, r: 0.25, r2: 0.31, cap: true, seg: 18 });
       K.phase(7);
-      K.teil('Regentonne');
+      K.teil('Regentonne', seite);
       for (const [z, r] of [
         [0.07, 0.262],
         [0.33, 0.302],

@@ -21,22 +21,23 @@ test('a plan from before is untouched: no new option without a wish, the same pr
   for (const T of TYPEN)
     for (const k of [...GBBDAT.KEYS, 'budget']) assert.ok(!(k in GBKAT.opts(T.id, {})), T.id + ' ' + k);
   // the prices without a budget (v25-praxis, 23.12.2026: 11 to 47 % higher than the day before – gravel, screws, underlay and paint of the steps are counted
-  // now instead of 8 % for all of them: gbau/gb_kauf.js)
+  // now instead of 8 % for all of them: gbau/gb_kauf.js; v25-sinn: a roof with two gutters has two downpipes and two rain butts, the flue of a sauna with a
+  // saddle roof ends 40 cm above the ridge)
   const VOR = {
-    laube: 3270,
-    'laube-veranda': 4680,
+    laube: 3340,
+    'laube-veranda': 4760,
     pulthaus: 4180,
     kubus: 3760,
-    blockhaus: 3790,
+    blockhaus: 3860,
     schuppen: 1870,
     sauna: 5710,
-    'sauna-veranda': 6390,
+    'sauna-veranda': 6410,
   };
   Object.assign(VOR, {
-    gewaechshaus: 3440,
-    orangerie: 5140,
+    gewaechshaus: 3500,
+    orangerie: 5210,
     pergola: 560,
-    sitzpavillon: 1580,
+    sitzpavillon: 1660,
     'anbau-vordach': 990,
     'anbau-veranda': 2330,
   });

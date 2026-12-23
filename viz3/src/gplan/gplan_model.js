@@ -189,9 +189,12 @@ export const GPMODEL = (() => {
       if (st.lage) out.lage = st.lage;
     }
     const r2 = v => Math.round(v * fein) / fein;
+    // v25-haerte: a kind this version does not know (the preview had one more) is no broken plan – it waits in `fremd` and comes back where it is known
+    const fremd = [],
+      wartet = id => !!known && typeof id === 'string' && /^[a-z0-9-]{1,80}$/.test(id) && !known.has(id);
     if (Array.isArray(st.items))
-      for (const it of st.items.slice(0, ITEMS_MAX)) {
-        if (!it || typeof it !== 'object' || !okId(it.id)) continue;
+      for (const it of [...st.items, ...(Array.isArray(st.fremd) ? st.fremd : [])].slice(0, ITEMS_MAX)) {
+        if (!it || typeof it !== 'object' || !(okId(it.id) || wartet(it.id))) continue;
         if (!isNum(it.x) || !isNum(it.y) || Math.abs(it.x) > 500 || Math.abs(it.y) > 500) continue;
         const jahr = Number.isInteger(it.jahr) && it.jahr >= 1990 && it.jahr <= 2200 ? it.jahr : y0;
         const o = { id: it.id, x: r2(it.x), y: r2(it.y), jahr, st: 'geplant' };
@@ -203,8 +206,9 @@ export const GPMODEL = (() => {
           if (Number.isInteger(it.h)) o.h = it.h;
           if (it.mu === true) o.mu = true;
         } else if (st.v === 2 && Number.isInteger(it.sch) && it.sch > 0 && it.sch < 12) o.sch = it.sch;
-        out.items.push(o);
+        (wartet(it.id) ? fremd : out.items).push(o);
       }
+    if (fremd.length) out.fremd = fremd;
     if (st.v === 2 && Array.isArray(st.kuebel))
       for (const c of st.kuebel.slice(0, 200)) {
         if (!c || typeof c !== 'object' || !okId(c.id) || !LOCS.includes(c.loc)) continue;

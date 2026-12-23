@@ -344,26 +344,34 @@ export const GGWAERME = (() => {
     for (const f of I.raum.fest || []) L.push({ i: -1, name: 'Eingebautes', r: f });
     return { raum: I.raum, L };
   }
-  // the best place along the walls for a stove w × d: 40 cm to wall and things, not before a door or a window; the front into the room
+  // the best place along the walls for a stove w × d: 40 cm to wall and things, not before a door or a window, its pipe between two rafters; the front
+  // into the room
   function ofenPlatz(hausIt, w, d) {
     const { raum: R, L } = moebelVon(hausIt),
       o = GBKAT.opts(hausIt.typ, hausIt.o),
       hw = o.w / 2 - 0.09,
       hd = o.d / 2 - 0.09,
       t = d / 2 + FREI,
-      q = w / 2 + FREI;
+      q = w / 2 + FREI,
+      H = VSWORT.holz(GBAU.built(hausIt)),
+      rohr = VSWORT.rohrVon({ typ: 'vs-ofen', o: {} }, GBKAT.typ('vs-ofen')) || [0, 0],
+      dachfrei = (x, y, dreh) => {
+        const [p] = GBFORM.welt({ x, y, az: 90 + dreh }, [rohr]); // (90: the house's own frame)
+        return !VSWORT.balken(H, p[0], p[1]).length;
+      };
     let best = null;
-    // [wall, run, turn of the stove against the house, its middle from the run a]
+    // [wall, run, turn of the stove against the house, its middle from the run a and e further from the wall]
     for (const [k, lang, dreh, m] of [
-      ['h', hw, 0, a => [a, -hd + t]],
-      ['l', hd, 90, a => [-hw + t, a]],
-      ['r', hd, 270, a => [hw - t, a]],
+      ['h', hw, 0, (a, e) => [a, -hd + t + e]],
+      ['l', hd, 90, (a, e) => [-hw + t + e, a]],
+      ['r', hd, 270, (a, e) => [hw - t - e, a]],
     ])
-      for (let a = -lang + q; a <= lang - q + 1e-6; a += 0.1) {
-        const [x, y] = m(a),
+      for (let i = 0, a = -lang + q; a <= lang - q + 1e-6; i++, a = -lang + q + Math.floor(i / 4) * 0.1) {
+        const [x, y] = m(a, (i % 4) * 0.1),
           quer = k !== 'h',
           r = quer ? [x - d / 2, x + d / 2, y - w / 2, y + w / 2] : [x - w / 2, x + w / 2, y - d / 2, y + d / 2];
-        let g = 0;
+        let g = -(i % 4) * 0.12;
+        if (!dachfrei(x, y, dreh)) g -= 1.5;
         for (const e of L) g -= Math.max(0, FREI - abstand(r, e.r)) * 3;
         const T = R && R.tuer;
         if (T) g -= Math.max(0, 1 - abstand(r, [T.a0, T.a1, hd, hd + 0.1])) * 4;
@@ -391,6 +399,8 @@ export const GGWAERME = (() => {
       .filter(e => e.a < FREI - 0.02)
       .sort((p, q) => p.a - q.a);
   }
+  // how far a stove has to go so that its pipe passes between two rafters, [dx, dy] | null
+  const sparrenWeg = it => VSWORT.ruecken(it, GBAU.state.items, GPLAN.site(), GBAU.built);
   // an insulation or a stove set into the building by one click
   function platzIn(s, kind) {
     const N = netz(),
@@ -409,12 +419,15 @@ export const GGWAERME = (() => {
     const ux = [f[1][0] - f[0][0], f[1][1] - f[0][1]],
       uy = [f[3][0] - f[0][0], f[3][1] - f[0][1]],
       q = kind === 'ofen' ? [0.5, 0.78] : [0.8, 0.22],
-      az = (Math.atan2(ux[0], ux[1]) * 180) / Math.PI;
-    return {
-      x: f[0][0] + ux[0] * q[0] + uy[0] * q[1],
-      y: f[0][1] + ux[1] * q[0] + uy[1] * q[1],
-      az: (az + (kind === 'ofen' ? 540 : 360)) % 360,
-    };
+      az = (Math.atan2(ux[0], ux[1]) * 180) / Math.PI,
+      p = {
+        x: f[0][0] + ux[0] * q[0] + uy[0] * q[1],
+        y: f[0][1] + ux[1] * q[0] + uy[1] * q[1],
+        az: (az + (kind === 'ofen' ? 540 : 360)) % 360,
+      },
+      d = kind === 'ofen' && sparrenWeg(Object.assign({ typ: 'vs-ofen', o: {} }, p));
+    if (d) [p.x, p.y] = [p.x + d[0], p.y + d[1]];
+    return p;
   }
   function klick(t, s) {
     const b = t.closest('[data-wa]');
@@ -431,6 +444,12 @@ export const GGWAERME = (() => {
       const weg_ = new Set(zuNah(G.it, G.o, H.it).map(e => e.i)),
         L = GBAU.built(H.it).innen.liste.filter((e, i) => !weg_.has(i));
       GBAU.setOpt(H.it.id, 'moebel', L);
+      return void zurueck(s);
+    }
+    if (was === 'ruecken') {
+      const G = geraet(s),
+        d = G && sparrenWeg(G.it);
+      if (d) GBAU.setze(G.it.id, { x: G.it.x + d[0], y: G.it.y + d[1] });
       return void zurueck(s);
     }
     if (was === 'ofen') {
@@ -510,6 +529,9 @@ export const GGWAERME = (() => {
       if (M.length)
         h += `<p class="gg-note warn"><span>${esc(M[0].name)}: ${M[0].a < 0.02 ? 'steht am Ofen an' : `nur ${de(M[0].a * 100)} cm bis zum Ofen`}. Was brennen kann, bleibt 40 cm weg.</span></p><div class="gg-row"><button type="button" class="gg-btn sm" data-wa="platz">Platz schaffen${M.length > 1 ? ` (${M.length} Dinge)` : ''}</button></div>`;
     }
+    const S_ = sparrenWeg(it);
+    if (S_)
+      h += `<p class="gg-note warn"><span>Das Rohr träfe einen Sparren oder den First. Dazwischen passt es hindurch.</span></p><div class="gg-row"><button type="button" class="gg-btn sm" data-wa="ruecken">${Math.max(1, Math.round(Math.hypot(...S_) * 100))} cm rücken</button></div>`;
     if (h0 && h0.key && k.w && k.w.kw && !k.heute)
       h += '<p class="gg-wa-satz">Regal, Vorhang und Stoff 40 cm vom Ofen weg räumen.</p>';
     if (p)
@@ -624,6 +646,12 @@ export const GGWAERME = (() => {
       sauna: false,
       zuber: false,
       i: -1,
+      // who is with it: all in the room it stands in; in the open those round it
+      drin: (x, y) => {
+        const q = item(it.id),
+          R = q && raumUm(q);
+        return R ? R.tief(x, y) > -0.1 : !!q && Math.hypot(x - q.x, y - q.y) < 3.3;
+      },
     });
     const an = () => {
       const z = GGFEUER.zustand(key);

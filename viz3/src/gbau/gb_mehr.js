@@ -13,16 +13,24 @@ import { AUSSEN2 } from './gb_mehr_aussen.js';
 import { BACH2 } from './gb_mehr_bach.js';
 import { HIRNHOLZ } from './gb_mehr_hirnholz.js'; // natur-hirnholz
 import { VERSORGUNG } from './gb_mehr_versorgung.js'; // natur-versorgung
+import { PFLEGEDING } from './gb_mehr_pflege.js'; // v25-roboter
+import { WERKBAU2 } from './gb_mehr_werkbau.js'; // v25-werkstatt
+import { WSMASCH } from './gb_mehr_werkstatt.js'; // v25-maschinen
+import { FERTIGUNG } from '../fert/fert_typen.js'; // v25-fertigung
 export const GBMEHR = (() => {
-  const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2, HIRNHOLZ, VERSORGUNG],
+  const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2, HIRNHOLZ, VERSORGUNG, PFLEGEDING],
     alle = k => Object.assign({}, ...L.map(m => m[k] || {}));
   L.push(TIERE2); // natur-tierchen
+  L.push(WERKBAU2); // v25-werkstatt
+  L.push(WSMASCH); // v25-maschinen
+  L.push(FERTIGUNG); // v25-fertigung
   return {
     typen: (H, KLEIN) => L.flatMap(m => (m.typen ? m.typen(H, KLEIN) : [])),
     // natur-aussen: … and what is known by its id only, as a single thing is (gb_katalog.js DING): neither listed among the types nor built from parts
     allein: (H, KLEIN) => L.flatMap(m => (m.allein ? m.allein(H, KLEIN) : [])),
     klein: alle('klein'),
     ganz: alle('ganz'),
+    dazu: alle('dazu'), // v25-werkstatt: what a type adds to the building the catalogue's kind makes – (K, T0, o, B)
     gruppen: L.flatMap(m => m.gruppen || []), // natur-bach: ready-made corners of a file's own things, as GBKAT.VORLAGEN
   };
 })();

@@ -68,7 +68,7 @@ export const GGSCHKERN = (() => {
       if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, fk.itemSize));
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 40);
       const mesh = (N.mesh = new THREE.Mesh(geo, U.mat(m))),
-        glas = GLAS.has(m);
+        glas = GLAS.has(m) || m.endsWith('mw_klar'); // (v25-maschinen: a machine's guard)
       mesh.castShadow = mesh.receiveShadow = !glas;
       mesh.renderOrder = glas ? 2 : 0;
       mesh.name = 'schau:' + m;

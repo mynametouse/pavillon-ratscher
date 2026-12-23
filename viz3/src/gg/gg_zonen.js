@@ -1,8 +1,10 @@
 // ===================== feat/garten-zonen 2: the place finder – the ground shows where a thing fits (GGZONEN) =====================
 // Falko, 3.12.2026: „Platz-Finder: beim Setzen und Schieben färbt sich der Boden – grün passt, gelb Hinweis, rot nicht erlaubt.“ The
 // field comes from gbau/gb_zonen.js (the adviser asked cell by cell); this module shows it and follows the mode:
-//   · something armed (the catalogue, later the library) → its field; a thing dragged → the field for it (it is left out of the
-//     others); nothing of both → hidden, unless the switch „Platz-Finder“ is on (default, saved): then for the chosen thing (not on foot).
+//   · something armed (the catalogue, later the library) → its field; a thing dragged or turned → the field for it (it is left out of
+//     the others); let go, it fades within a second. Nothing of these → hidden, unless the switch „Platz-Finder“ is on (saved, off at
+//     first): then for the chosen thing all the time (not on foot). (v25-menue, lead, 23.12.2026: until then it was on at first – half of
+//     the garden lay under red and orange as soon as anything was chosen, also when one only wanted another colour)
 //   · the plan: one picture (a canvas) under the outlines, laid over the ground with the projection the plan's overlay hands to its
 //     hooks – seen through tree crowns too, nothing over buildings of today; the reason at the pointer, in the adviser's words.
 //   · Vogelblick and on foot: the same canvas as the texture of one mesh draped over the terrain (heights from KERN.ground), drawn a
@@ -30,7 +32,8 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBZONEN } from '../gbau/gb_zonen.js';
 export const GGZONEN = (() => {
-  const KS = SAVE.key('pav-gg-zonen-v1', {
+  // (v2: the switch means something else than in v1 – what was saved there is not asked for any more)
+  const KS = SAVE.key('pav-gg-zonen-v2', {
     owner: 'garten-zonen',
     kind: 'json',
     def: null,
@@ -41,9 +44,17 @@ export const GGZONEN = (() => {
     MASCHE = 2,
     ERST = 12,
     SCHEIBE = 5,
-    HOCH = 0.05;
+    HOCH = 0.05,
+    // v25-menue: how strong the colours are over the garden itself (the plan has its own picture under the outlines) · ms: turned by a key or a button, the
+    // ground shows for this long · ms: and this long it takes to go
+    DECK = 0.66,
+    NACH = 450,
+    AUS = 750;
   const U = {
-    an: true,
+    an: false,
+    aus: 0, // since when it fades
+    nachT: -1e9, // when the chosen thing was moved or turned by a key or a button
+    lage: '', // … where it stood until then
     geladen: false,
     hand: undefined, // GGZONEN.zeige: undefined = follow the mode, else { spec, ohne }
     ziel: null, // what is shown: { spec, ohne, grund, sig }
@@ -135,9 +146,12 @@ export const GGZONEN = (() => {
       return { spec: { typ: zieht.typ, o: zieht.o, az }, ohne: zieht.id, grund: 'zieht' };
     }
     // (echt-bauen assistent: while it is open it has found the place already – the ground stays green)
-    if (!U.an || (window.GGASSI && window.GGASSI.U.an)) return null;
+    if (window.GGASSI && window.GGASSI.U.an) return null;
+    if (!U.an && jetzt() - U.nachT > NACH) return null; // v25-menue
     // natur-verweilen: on foot the ground takes its colours only while something is set or moved – whoever walks through the garden sees the garden
     if (P.mode === 'walk') return null;
+    // natur-innen: a house being furnished from above stays where it is – the ground keeps its own colours
+    if (window.GGEINR && window.GGEINR.id) return null;
     const gs = G && G.sel && G.sel.art === 'bau' ? G.sel.id : null,
       wahl = ding(ui.sel) || (gs !== null ? ding(gs) : null);
     return wahl && !geraet(wahl.typ) && !frei(wahl.typ)
@@ -169,7 +183,15 @@ export const GGZONEN = (() => {
       return '';
     }
   }
-  function folge() {
+  // v25-menue: the colours, 0 … 1 of their strength
+  function deck(f) {
+    if (U.mat) U.mat.opacity = DECK * f;
+    if (U.cv) U.cv.style.opacity = f < 1 ? f.toFixed(2) : '';
+    markDirty();
+  }
+  const gewaehlt = () => ding((GBAU.ui || {}).sel);
+  // sofort: no fading (asked for by hand, the switch)
+  function folge(sofort) {
     const t = jetzt();
     if (t - U.pflT > 500) {
       U.pflT = t;
@@ -184,7 +206,21 @@ export const GGZONEN = (() => {
     }
     const w = wunsch(),
       sig = sigOf(w);
+    if (U.aus && w) {
+      U.aus = 0;
+      deck(1);
+      legende();
+    }
     if (sig === (U.ziel ? U.ziel.sig : '')) return;
+    // v25-menue: set, let go, turned – the thing stays chosen, its ground fades
+    if (!w && !sofort && U.ziel && U.gemalt >= 0 && gewaehlt() && modusAn()) {
+      if (!U.aus) {
+        U.aus = t;
+        U.ptrNeu = true;
+        legende();
+      }
+      if (t - U.aus < AUS) return deck(1 - (t - U.aus) / AUS);
+    }
     if (!w) return weg();
     const S = site(),
       job = S ? GBZONEN.auftrag(w.spec, dinge(), S, { plants: pflanzen() }, { ohne: w.ohne }) : null;
@@ -372,13 +408,13 @@ export const GGZONEN = (() => {
   function legende() {
     const F = U.job && U.job.feld,
       G = rahmen(),
-      zeig = modusAn() && ((!!F && U.gemalt >= 0) || (!G && !!ding((GBAU.ui || {}).sel)));
+      zeig = modusAn() && ((!!F && U.gemalt >= 0 && !U.aus) || (!G && !!ding((GBAU.ui || {}).sel)));
     if (!zeig) {
       if (U.leg) U.leg.hidden = true;
       U.legKey = '';
       return;
     }
-    const L = F && U.gemalt >= 0 ? GBZONEN.legende(F) : [],
+    const L = F && U.gemalt >= 0 && !U.aus ? GBZONEN.legende(F) : [],
       key = [U.an, !!G, F ? F.name : '', L.map(e => e.lv + e.text + e.gruende.length).join('/')].join('|');
     if (!U.leg) {
       const el = document.createElement('div');
@@ -435,7 +471,7 @@ export const GGZONEN = (() => {
   }
   function zeiger() {
     U.ptrNeu = false;
-    const Z = U.ziel,
+    const Z = U.aus ? null : U.ziel,
       p = U.ptr,
       S = Z && p && P.mode === 'top' ? site() : null;
     if (!S) {
@@ -475,6 +511,10 @@ export const GGZONEN = (() => {
   // ---------------- hide, end ----------------
   function weg() {
     const war = !!U.ziel;
+    if (U.aus) {
+      U.aus = 0;
+      deck(1);
+    }
     U.ziel = null;
     U.job = null;
     U.gemalt = -1;
@@ -541,6 +581,18 @@ export const GGZONEN = (() => {
   }, 'gg/gg_zonen');
   KERN.on('gbau:geaendert', () => {
     U.ver++;
+    // v25-menue: the chosen thing moved or turned by a key or a button (not: painted, made larger) – its ground for a moment
+    const it = gewaehlt(),
+      l = it ? [it.id, it.x, it.y, it.az].join('|') : '';
+    // … let go after a drag: at once (the properties come back to where the legend stood)
+    if (it && U.lage !== l && U.lage.startsWith(it.id + '|') && !(U.ziel && U.ziel.grund === 'zieht'))
+      U.nachT = jetzt();
+    U.lage = l;
+  });
+  // (… and where it stood, from the moment it was chosen)
+  KERN.on('gbau:auswahl', () => {
+    const it = gewaehlt();
+    U.lage = it ? [it.id, it.x, it.y, it.az].join('|') : '';
   });
   // garten-wasser2: the field's material (garten-zonen) – made once. It is drawn double-sided and transparent: three draws such a
   // thing in two passes (back, then front), two programs. Before, they were compiled at the field's first showing – while the
@@ -550,6 +602,7 @@ export const GGZONEN = (() => {
     return new THREE.MeshBasicMaterial({
       map: tex,
       transparent: true,
+      opacity: DECK,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -3,
@@ -591,7 +644,7 @@ export const GGZONEN = (() => {
     SAVE.set(KS, { v: 1, an: U.an });
     U.legKey = '';
     if (modusAn()) {
-      folge();
+      folge(true);
       legende();
     }
     const G = rahmen();
@@ -608,7 +661,7 @@ export const GGZONEN = (() => {
       const spec = typeof was === 'string' ? { typ: was } : was;
       if (bekannt(spec && spec.typ)) U.hand = { spec: { typ: spec.typ, o: spec.o || {}, az: spec.az }, ohne: null };
     }
-    folge();
+    folge(true);
     return U.hand !== undefined && !!U.ziel;
   }
   // one place exactly, for a preview: 0 fits, 1 hint, 2 not allowed (the contract of docs/plans/auftraege/garten-gemeinsam.md)
@@ -628,7 +681,8 @@ export const GGZONEN = (() => {
     if (F) for (let i = 0; i < F.lv.length; i++) n[F.lv[i]]++;
     return {
       an: U.an,
-      sichtbar: !!U.ziel && U.gemalt >= 0,
+      sichtbar: !!U.ziel && U.gemalt >= 0 && !U.aus,
+      blasst: !!U.aus,
       grund: U.ziel ? U.ziel.grund : '',
       typ: U.ziel ? U.ziel.spec.typ : '',
       ohne: U.ziel ? U.ziel.ohne : null,
@@ -663,6 +717,17 @@ export const GGZONEN = (() => {
   });
   return {
     zeige,
+    // v25-menue: a picture of the garden is taken – without the colours, whatever is chosen (modus/modus_garten.js)
+    ohne(f) {
+      const m = U.mesh,
+        war = !!m && m.visible;
+      if (m) m.visible = false;
+      try {
+        return f();
+      } finally {
+        if (m) m.visible = war;
+      }
+    },
     stufe,
     schalte,
     zustand,

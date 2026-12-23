@@ -752,9 +752,28 @@ export const SV = {
 };
 // baked global illumination around the pavilion (test/gi.py): irradiance from sky and two bounces of sun and sky light, per light mode;
 // replaces the image-based diffuse light inside its box (E(n) = A · (1 + B·n), A log-encoded RGB, B direction term)
+// v25-drinnen: the light of the garden's room the eye is in or looks into (drinnen/raumlicht.js): daylight from its windows, what floor and walls throw back, its
+// lamps – on a small grid, in the room's own box (m: from the world into it, 0 … 1; its alpha says how deep a point lies in the room, so that the wall's
+// outer side, the roof and the lawn stay as they are). It is read through the two places of the pavilion's pictures (a shader may have
+// sixteen, and some have them all): while a room is on, those hold the room's. k: x on, y and z the range of the powers of two, w one over the light outside
+export const RAUMU = {
+  a: null,
+  b: null,
+  m: { value: new THREE.Matrix4() },
+  k: { value: new THREE.Vector4(0, 0, 1, 1) },
+};
+const giPlatz = q => ({
+  v: null,
+  get value() {
+    return RAUMU.k.value.x > 0.5 ? RAUMU[q] : this.v;
+  },
+  set value(t) {
+    this.v = t;
+  },
+});
 export const GI = {
-  a: { value: null },
-  b: { value: null },
+  a: giPlatz('a'),
+  b: giPlatz('b'),
   on: { value: 0 },
   lo: { value: 0 },
   hi: { value: 1 },
@@ -776,19 +795,21 @@ export const FIGSH = {
   range: { value: 40 },
   bias: { value: 0.001 },
 };
+// (v25-fluss: textureLod – this map and the volumes below have one level. With screen derivatives Direct3D unrolled both loops in 94 shaders and ran them for
+// every pixel, also where no figure is near)
 const FIGSH_GLSL = `uniform sampler2D uFSMap; uniform mat4 uFSMat; uniform float uFSOn, uFSTexel, uFSWTexel, uFSRange, uFSBias;
 float figSh() {
   if ( uFSOn < 0.5 ) return 1.0;
   vec3 c = ( uFSMat * vec4( vSVW, 1.0 ) ).xyz;
   if ( c.x <= 0.004 || c.x >= 0.996 || c.y <= 0.004 || c.y >= 0.996 || c.z <= 0.0 || c.z >= 1.0 ) return 1.0;
-  if ( unpackRGBAToDepth( texture2D( uFSMap, vec2( 0.5 * uFSTexel ) ) ) < 0.99 ) return 1.0;   // its corner is always empty: a map that failed (low memory) casts nothing
+  if ( unpackRGBAToDepth( textureLod( uFSMap, vec2( 0.5 * uFSTexel ), 0.0 ) ) < 0.99 ) return 1.0;   // its corner is always empty: a map that failed (low memory) casts nothing
   float z = c.z - uFSBias, bs = 0.0, bn = 0.0;
   for ( int k = 0; k < 5; k ++ ) { vec2 o = k == 0 ? vec2( 0.0 ) : vec2( k == 1 ? 5.0 : ( k == 2 ? -5.0 : 0.0 ), k == 3 ? 5.0 : ( k == 4 ? -5.0 : 0.0 ) );
-    float d = unpackRGBAToDepth( texture2D( uFSMap, c.xy + o * uFSTexel ) ); if ( d < z ) { bs += d; bn += 1.0; } }
+    float d = unpackRGBAToDepth( textureLod( uFSMap, c.xy + o * uFSTexel, 0.0 ) ); if ( d < z ) { bs += d; bn += 1.0; } }
   if ( bn < 0.5 ) return 1.0;
   float r = clamp( ( 0.0047 * ( z - bs / bn ) * uFSRange + 0.004 ) / uFSWTexel, 1.0, 5.0 );
   float s = 0.0;
-  for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ ) s += step( z, unpackRGBAToDepth( texture2D( uFSMap, c.xy + vec2( float( i ), float( j ) ) * r * uFSTexel ) ) );
+  for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ ) s += step( z, unpackRGBAToDepth( textureLod( uFSMap, c.xy + vec2( float( i ), float( j ) ) * r * uFSTexel, 0.0 ) ) );
   return s / 9.0; }
 `;
 // the sun is the only directional light: its shadow term gets the figures' shadow as a second factor
@@ -842,6 +863,35 @@ const NAHL_U = `uniform vec4 uNahL[ ${1 + 2 * NAHLICHT.n} ];\n`,
                ns = max( 0.0, ns * 0.82 + 0.18 );
              #endif
                irradiance += nc.rgb * ( nq * nq / ( n2 + nc.w ) * ns ); } } } }`;
+// v25-drinnen: in a room (RAUMU) the light of the open sky gives way to the room's own; what shines mirrors as much of the sky as comes from there
+// raumE: how much of the mean light a face gets that looks along n, for the way b it comes from (RAUMREIN.licht)
+const RAUM_KOPF = `uniform mat4 uRL; uniform vec4 uRLK;
+float raumE( vec3 b, vec3 n ) { float l = min( 0.999, length( b ) + 1e-4 ), e = 1.0 + 2.0 * l, a = ( 1.0 - l ) / ( 1.0 + l );
+  return a + ( 1.0 - a ) * ( e + 1.0 ) * pow( max( 1e-4, 0.5 + 0.5 * dot( b, n ) / l ), e ); }\n`;
+const RAUM_GLSL = `
+       float rlH = 0.0;
+       if ( uRLK.x > 0.5 ) {
+         // (read 7 cm before the face: a wall's inner side gets the room's light, its outer side the garden's, however thin it is; RAUMREIN.VOR)
+         vec3 rN = normalize( inverseTransformDirection( geometryNormal, viewMatrix ) ), rt = ( uRL * vec4( vSVW + rN * 0.07, 1.0 ) ).xyz;
+         if ( all( greaterThan( rt, vec3( 0.0 ) ) ) && all( lessThan( rt, vec3( 1.0 ) ) ) ) {
+           vec4 rA = textureLod( uGIA, rt, 0.0 ); rlH = smoothstep( 0.494, 0.512, rA.a );
+           if ( rlH > 0.0 ) {
+             vec3 rB = textureLod( uGIB, rt, 0.0 ).rgb * 2.0 - 1.0, rE = exp2( mix( vec3( uRLK.y ), vec3( uRLK.z ), rA.rgb ) );
+             // (curtains, leaves, shades: what is thin and seen from both sides shines when the light stands behind it)
+             #ifdef DOUBLE_SIDED
+               vec3 rF = rE * mix( raumE( rB, rN ), raumE( rB, - rN ), 0.36 );
+             #else
+               vec3 rF = rE * raumE( rB, rN );
+             #endif
+             irradiance *= 1.0 - rlH;
+             #if defined( RE_IndirectSpecular )
+               iblIrradiance = mix( iblIrradiance, rF, rlH );
+               vec3 rR = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
+               radiance *= mix( 1.0, min( 1.0, dot( rE, vec3( 0.2126, 0.7152, 0.0722 ) ) * uRLK.w * raumE( rB, rR ) ), rlH );
+             #else
+               irradiance += rF * rlH;
+             #endif
+           } } }`;
 export function patchSV(m) {
   if (m.userData.svPatched) return m;
   m.userData.svPatched = true;
@@ -876,6 +926,8 @@ export function patchSV(m) {
     sh.uniforms.uFSRange = FIGSH.range;
     sh.uniforms.uFSBias = FIGSH.bias;
     sh.uniforms.uNahL = NAHLICHT.v; // natur-aussen
+    sh.uniforms.uRL = RAUMU.m; // v25-drinnen
+    sh.uniforms.uRLK = RAUMU.k;
     sh.vertexShader =
       'varying vec3 vSVW;\n' +
       sh.vertexShader.replace(
@@ -890,6 +942,7 @@ export function patchSV(m) {
     const G = m.userData.grime;
     sh.fragmentShader =
       'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; varying vec3 vSVW;\n' +
+      RAUM_KOPF + // v25-drinnen
       NAHL_U + // natur-aussen
       (LGS || '') +
       (G ? GRIME_GLSL : '') +
@@ -918,23 +971,23 @@ export function patchSV(m) {
         '#include <lights_fragment_maps>',
         `#include <lights_fragment_maps>
        float giHit = 0.0; vec3 giE = vec3( 0.0 );
-       if ( uGIOn > 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
+       if ( uGIOn > 0.5 && uRLK.x < 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
          if ( all( greaterThan( gt, vec3( 0.0 ) ) ) && all( lessThan( gt, vec3( 1.0 ) ) ) ) {
            vec3 nW = ${LGS ? 'lagN( normalize( inverseTransformDirection( geometryNormal, viewMatrix ) ) )' : 'normalize( inverseTransformDirection( geometryNormal, viewMatrix ) )'};
-           vec3 gA = exp2( mix( vec3( uGILo ), vec3( uGIHi ), texture( uGIA, gt ).rgb ) ); vec3 gB = ( texture( uGIB, gt ).rgb * 2.0 - 1.0 ) * 1.5;
+           vec3 gA = exp2( mix( vec3( uGILo ), vec3( uGIHi ), textureLod( uGIA, gt, 0.0 ).rgb ) ); vec3 gB = ( textureLod( uGIB, gt, 0.0 ).rgb * 2.0 - 1.0 ) * 1.5;
            vec3 ge = min( gt, 1.0 - gt ) * uGISize;   // V16a: the volume fades out over its last 1.5 m sideways (no rectangle on the lawn)
            giE = gA * max( 0.0, 1.0 + dot( gB, nW ) ) * uGIK * uGITint; giHit = smoothstep( 0.0, 1.5, min( ge.x, ge.z ) ); } }
        if ( uSVOn > 0.5 ) { vec3 st = ( ${SVP} - uSVMin ) / uSVSize;
          if ( all( greaterThan( st, vec3( 0.0 ) ) ) && all( lessThan( st, vec3( 1.0 ) ) ) ) {
-           float sv = texture( uSV, st ).r; sv = uSVFloor + ( 1.0 - uSVFloor ) * clamp( sv * uSVGain, 0.0, 1.0 );
+           float sv = textureLod( uSV, st, 0.0 ).r; sv = uSVFloor + ( 1.0 - uSVFloor ) * clamp( sv * uSVGain, 0.0, 1.0 );
            irradiance *= sv;
            #if defined( RE_IndirectSpecular )
              iblIrradiance = mix( iblIrradiance * sv, giE, giHit ); radiance *= sv;
            #endif
-         } }` +
+         } }${RAUM_GLSL}` +
           (m.userData.svDim
             ? `
-       { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 ); const float K = ${m.userData.svDim[0].toFixed(3)}, D = ${m.userData.svDim[1].toFixed(3)};
+       { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 ); float K = mix( ${m.userData.svDim[0].toFixed(3)}, 1.0, rlH ), D = ${m.userData.svDim[1].toFixed(3)} * ( 1.0 - rlH );
          irradiance = mix( irradiance, vec3( dot( irradiance, LW ) ), D ) * K;
          #if defined( RE_IndirectSpecular )
            iblIrradiance = mix( iblIrradiance, vec3( dot( iblIrradiance, LW ) ), D ) * K; radiance *= K;

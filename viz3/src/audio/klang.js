@@ -179,7 +179,20 @@ export const KLANG = (() => {
   let blattJetzt = 1,
     waldHier = 0,
     RAUM = null; // the room one stands in (KLANGHAUS.raum), null out of doors
+  const oben = () => (audio.ohr ? audio.ohr() : null); // v25-erleben: { x, y, z, yaw, hoch } above the garden and in flight
   function ohr() {
+    // v25-erleben: above the garden planned, and on the way down into it, the ear goes with the camera (audio/audio.js)
+    const F = oben();
+    if (F) {
+      OHR.x = F.x;
+      OHR.y = F.y;
+      OHR.z = F.z;
+      OHR.vx = Math.sin(F.yaw);
+      OHR.vy = Math.cos(F.yaw);
+      OHR.rx = Math.cos(F.yaw);
+      OHR.ry = -Math.sin(F.yaw);
+      return OHR;
+    }
     const walk = P.mode === 'walk',
       top = P.mode === 'top',
       a = (P.az * Math.PI) / 180;
@@ -248,6 +261,11 @@ export const KLANG = (() => {
       melde(e);
     }
     Z.min = ((Math.floor(t) % 1440) + 1440) % 1440;
+    // v25-erleben: the hour or the day has jumped (a mood, a season, the walk through a day): who sang before is not to be heard any more (zeile)
+    const n = Z.min + (DN.e0 || 0) * 1440;
+    if (Math.abs(n - (S.minute ?? n)) > 20)
+      for (let i = S.log.length - 1; i >= 0; i--) if (S.log[i].art) S.log.splice(i, 1);
+    S.minute = n;
     // a fixed light (Tag, Abend, Nacht) without the course of the day: its hour
     if (!DN.active && audio.zeit) Z.min = LICHT[audio.zeit()] || Z.min;
     const w = WETTER.S,
@@ -885,7 +903,7 @@ export const KLANG = (() => {
   }
   function runde() {
     S.runde = (S.runde || 0) + 1;
-    RAUM = P.mode === 'walk' ? KLANGHAUS.raum(P.x, P.y, P.feet + 0.1) : null;
+    RAUM = P.mode === 'walk' && !((oben() || OHR).hoch > 0.02) ? KLANGHAUS.raum(P.x, P.y, P.feet + 0.1) : null; // v25-erleben: hoch
     regnen();
     wehen();
     fliessen();

@@ -1,0 +1,267 @@
+// ===================== natur-gaeste 1b: how they come and how they go home (GBGAANREISE, pure) =====================
+// Whoever lives in the village comes on foot or by bicycle, the others by car: along the lane, slowly past the ones already parked, to the edge of it, engine off, doors.
+// They leave as they came – with their lights on when it is late. No place left: the car stays in the village and they walk.
+//   W.strasse = { L: [[x, y] …] the lane's middle, in the direction one drives; b: its width; plaetze: [{ s, o }] places to park: metres along L, metres to the right (− left);
+//                 raeder: [{ x, y, az, s }] for bicycles; fuss: [x, y] where walkers come into sight; mitte: how far to the right of the middle one drives }
+//   GBGAANREISE.plane(F, api)      who comes how → F.autos [{ nr, typ, rnd, rad, x, y, az, v, lenk, zust: 'fern' | 'kommt' | 'steht' | 'faehrt' | 'weg', leute: [i …] }]
+//   GBGAANREISE.takt(F, dt, api)   one step of them all
+//   GBGAANREISE.sitz(A, j)         seat j of a car: { x, y, yaw, h, zuP: where one stands beside the door }
+import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
+export const GBGAANREISE = (() => {
+  const { RAD, clamp, azVon, dreh, nahe } = NZ;
+  const LANG = 4.4, // a car, as far as the people round it are concerned
+    BREIT = 1.8;
+  const KLEIN = ['kompakt', 'klein', 'mini', 'elektro', 'kompakt', 'limo'],
+    GROSS = ['kombi', 'suv', 'hochdach', 'kombi'];
+  function linie(P) {
+    const S = [0];
+    for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    return { P, S, lang: S[S.length - 1] };
+  }
+  // s metres along the line, o metres to its right: { x, y, az: where the line goes }
+  function auf(L, s, o = 0) {
+    const { P, S } = L;
+    let i = 1;
+    while (i < P.length - 1 && S[i] < s) i++;
+    const a = P[i - 1],
+      b = P[i],
+      l = S[i] - S[i - 1] || 1e-6,
+      t = (s - S[i - 1]) / l,
+      dx = (b[0] - a[0]) / l,
+      dy = (b[1] - a[1]) / l;
+    return { x: a[0] + dx * l * t + dy * o, y: a[1] + dy * l * t - dx * o, az: azVon(dx || 1e-9, dy) };
+  }
+  // metres along the line of the point nearest to x, y
+  function bei(L, x, y) {
+    let bs = 0,
+      bd = 1e9;
+    for (let i = 1; i < L.P.length; i++) {
+      const a = L.P[i - 1],
+        b = L.P[i],
+        l = L.S[i] - L.S[i - 1] || 1e-6,
+        t = clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (l * l), 0, 1),
+        d = Math.hypot(a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - y);
+      if (d < bd) {
+        bd = d;
+        bs = L.S[i - 1] + t * l;
+      }
+    }
+    return { s: bs, d: bd };
+  }
+  const weich = t => {
+    const u = clamp(t, 0, 1);
+    return u * u * (3 - 2 * u);
+  };
+  // how far to the right it drives at s: pulls over in the last metres before its place, out of it in the first ones after
+  const seite = (A, s) => {
+    const W = A.rad ? 5 : 9;
+    if (A.zust === 'faehrt') return A.o + (A.oF - A.o) * weich((s - A.S) / W);
+    return A.oF + (A.o - A.oF) * weich((s - (A.S - W)) / W);
+  };
+  function stelle(A, L) {
+    const e = 0.4,
+      p = auf(L, A.s, seite(A, A.s)),
+      v = auf(L, Math.min(L.lang, A.s + e), seite(A, Math.min(L.lang, A.s + e)));
+    A.x = p.x;
+    A.y = p.y;
+    const dx = v.x - p.x,
+      dy = v.y - p.y,
+      az = Math.hypot(dx, dy) > 0.05 ? azVon(dx || 1e-9, dy) : p.az;
+    A.lenk = A.az === undefined ? 0 : A.lenk * 0.8 + clamp(dreh(A.az, az) * 3, -32, 32) * 0.2;
+    A.az = az;
+  }
+  // the place of a parked car: so that the people walk round it (gg/gg_gaeste.js closes these for the whole party)
+  const kasten = (L, p) => {
+    const q = auf(L, p.s, p.o);
+    return NZ.ecken(q.x, q.y, q.az, LANG + 0.1, BREIT + 0.1);
+  };
+  function sitz(A, j, N) {
+    const f = A.az * RAD,
+      u = j < 2 ? 0.25 : -0.7,
+      r = (j % 2 ? 1 : -1) * 0.38,
+      a = (j % 2 ? 1 : -1) * 1.32,
+      ort = v => [A.x + Math.sin(f) * u + Math.cos(f) * v, A.y + Math.cos(f) * u - Math.sin(f) * v],
+      [x, y] = ort(r),
+      t = ort(a);
+    return { x, y, yaw: A.az, h: 0.38, auto: A.nr, zuP: nahe(N, t[0], t[1], 1.4) || nahe(N, A.x, A.y, 4) || t };
+  }
+  function plane(F, api) {
+    const St = F.N.W.strasse,
+      { R, wahl } = api,
+      gruppen = 1 + Math.max(...F.G.map(q => q.gruppe));
+    F.autos = [];
+    F.wie = [];
+    if (!St) return;
+    const L = (F.strasse = linie(St.L)),
+      oF = St.mitte ?? 0.2,
+      frei = (St.plaetze || []).slice(),
+      staender = (St.raeder || []).slice();
+    for (let g = 0; g < gruppen; g++) {
+      const T = F.G.filter(q => q.gruppe === g),
+        kind = T.some(q => q.kind),
+        dorf = /^dorf_|_rb$/.test(T[0].fig),
+        schwer = T.some(q => ['zelt', 'getraenke', 'torte', 'kuchen'].includes(q.bringt));
+      let wie = dorf && !F.D.bett ? 'fuss' : 'auto';
+      if (dorf && !F.D.bett && !kind && !schwer && T.length <= 2 && staender.length >= T.length && R() < 0.6)
+        wie = 'rad';
+      if (wie === 'auto' && !frei.length) {
+        wie = 'fuss';
+        F.mess.parken.ohne++;
+      }
+      F.wie[g] = wie;
+      if (wie === 'auto') {
+        const p = frei.shift(),
+          typ = wahl(T.length > 2 || kind || T.some(q => q.bringt === 'zelt') ? GROSS : KLEIN);
+        const A = { nr: F.autos.length, typ, rnd: R(), rad: false, g, leute: T.map(q => q.i), raus: 0, drin: [], S: p.s, o: p.o, oF, s: 0, v: 0, vmax: 5.6, zust: 'fern', t: 0, ab: T[0].ab, lenk: 0 }; // prettier-ignore
+        F.autos.push(A);
+        for (const q of T) {
+          q.auto = A.nr;
+          q.zust = 'drin';
+          q.drin = 'auto';
+        }
+        F.mess.parken.autos++;
+      } else if (wie === 'rad')
+        T.forEach((q, k) => {
+          const p = staender.shift(),
+            A = { nr: F.autos.length, typ: 'rad', rnd: R(), rad: true, g, leute: [q.i], raus: 0, drin: [], S: p.s, o: p.o, oF: oF + 0.5 - 0.9 * (k % 2), azP: p.az, s: 0, v: 0, vmax: 4.1, zust: 'fern', t: 0, ab: q.ab + k * 1.2, lenk: 0 }; // prettier-ignore
+          F.autos.push(A);
+          q.auto = A.nr;
+          q.zust = 'drin';
+          q.drin = 'auto';
+        });
+    }
+  }
+  // is anybody in front of it? (a box as wide as the car and a hand's breadth, as long as it needs to stop)
+  function imWeg(F, A, api) {
+    const f = A.az * RAD,
+      sx = Math.sin(f),
+      sy = Math.cos(f),
+      h = A.rad ? 0.45 : BREIT / 2 + 0.3,
+      vorn = A.rad ? 0.9 : LANG / 2,
+      weit = vorn + 1 + A.v * 0.9 + (A.v * A.v) / 5;
+    const L = F.wirt ? F.G.concat([Object.assign({ wirt: true }, F.wirt)]) : F.G;
+    for (const b of L) {
+      if (!b.wirt && (!api.da(b) || b.auto === A.nr)) continue;
+      const dx = b.x - A.x,
+        dy = b.y - A.y,
+        u = dx * sx + dy * sy,
+        v = dx * sy - dy * sx;
+      if (u > 0 && u < weit && Math.abs(v) < h + 0.21) return true;
+    }
+    return false;
+  }
+  function takt(F, dt, api) {
+    if (!F.autos.length) return;
+    const L = F.strasse;
+    for (const A of F.autos) {
+      A.t += dt;
+      if (A.zust === 'weg') continue;
+      if (A.zust === 'fern') {
+        // one after the other: the lane behind it is clear
+        if (F.min < A.ab || F.autos.some(B => B !== A && B.zust === 'kommt' && B.s < (A.rad ? 6 : 14))) continue;
+        A.zust = 'kommt';
+        A.v = A.vmax;
+        A.s = 0.5;
+        A.t = 0;
+        stelle(A, L);
+        F.E.push({ art: A.rad ? 'klingel' : 'motor', x: A.x, y: A.y, auto: A.nr });
+        if (A.rad) mitfahren(F, A);
+        continue;
+      }
+      if (A.zust === 'kommt' || A.zust === 'faehrt') {
+        const rest = (A.zust === 'kommt' ? A.S : L.lang) - A.s;
+        let v = A.zust === 'kommt' ? Math.min(A.vmax, Math.sqrt(Math.max(0, 3.2 * rest)) + 0.12) : A.vmax * 0.85;
+        if (imWeg(F, A, api)) v = 0;
+        for (const B of F.autos) {
+          if (B === A || (B.zust !== 'kommt' && B.zust !== 'faehrt')) continue;
+          const d = B.s - A.s;
+          if (d > 0 && d < (A.rad && B.rad ? 2.6 : 8)) v = Math.min(v, d < (A.rad && B.rad ? 1.8 : 6) ? 0 : B.v * 0.9);
+        }
+        A.v += clamp(v - A.v, -4.5 * dt, 1.7 * dt);
+        A.s += Math.max(0, A.v) * dt;
+        stelle(A, L);
+        if (A.rad) mitfahren(F, A);
+        if (A.zust === 'kommt' && rest < 0.12) {
+          A.zust = 'steht';
+          A.v = 0;
+          A.t = 0;
+          if (A.rad) {
+            if (A.azP !== undefined) A.az = A.azP;
+            const a = F.G[A.leute[0]];
+            a.zust = 'steht';
+            a.tun = null;
+            a.pose = null;
+            const p = nahe(F.N, A.x + Math.cos(A.az * RAD) * 0.6, A.y - Math.sin(A.az * RAD) * 0.6, 2, (x, y) => api.platzFrei0(x, y, a, 0.5)); // prettier-ignore
+            if (p) [a.x, a.y] = p;
+            A.raus = 1;
+            F.mess.kommt++;
+            api.naechstes(a);
+          } else F.E.push({ art: 'tuer', x: A.x, y: A.y, auto: A.nr });
+        }
+        if (A.zust === 'faehrt' && A.s >= L.lang - 0.4) {
+          A.zust = 'weg';
+          for (const i of A.leute) {
+            const a = F.G[i];
+            a.zust = 'weg';
+            a.drin = null;
+            F.mess.geht++;
+          }
+        }
+        continue;
+      }
+      // it stands: they get out, one after the other – and later in again
+      if (A.raus < A.leute.length) {
+        if (A.t > 0.7 + A.raus * 0.9) {
+          const a = F.G[A.leute[A.raus]],
+            s = sitz(A, A.raus, F.N);
+          if (!api.platzFrei0(s.zuP[0], s.zuP[1], a, 0.5)) continue;
+          A.raus++;
+          a.drin = null;
+          a.x = s.x;
+          a.y = s.y;
+          a.az = s.yaw;
+          a.sitz = 1;
+          a.zust = 'auf';
+          a.t = 0.06;
+          a.tun = { art: 'aussteigen', s, ziel: s.zuP, dauer: 0, wichtig: true };
+          F.mess.kommt++;
+          if (A.raus === A.leute.length) F.E.push({ art: 'tuer', x: A.x, y: A.y, auto: A.nr });
+        }
+      } else if (A.drin.length >= A.leute.length && A.t > 1.2 && !A.rad) {
+        // (a look over the shoulder: nobody comes along the lane)
+        if (F.autos.some(B => B !== A && (B.zust === 'kommt' || B.zust === 'faehrt') && B.s > A.s - 17 && B.s < A.s + 8)) continue; // prettier-ignore
+        A.zust = 'faehrt';
+        A.t = 0;
+        F.E.push({ art: 'motor', x: A.x, y: A.y, auto: A.nr });
+      }
+    }
+  }
+  // the one on the bicycle is where the bicycle is
+  function mitfahren(F, A) {
+    const a = F.G[A.leute[0]];
+    a.drin = null;
+    a.zust = 'faehrt';
+    a.pose = 'rad';
+    a.x = A.x;
+    a.y = A.y;
+    a.az = A.az;
+    a.v = A.v;
+  }
+  // he is in: when the last one is, it goes
+  function eingestiegen(F, a) {
+    const A = F.autos[a.auto];
+    A.drin.push(a.i);
+    A.t = 0;
+    a.traegt = null;
+    if (A.rad) {
+      A.zust = 'faehrt';
+      mitfahren(F, A);
+    } else {
+      a.zust = 'drin';
+      a.drin = 'auto';
+      F.E.push({ art: 'tuer', x: A.x, y: A.y, auto: A.nr });
+    }
+  }
+  return { LANG, BREIT, linie, auf, bei, kasten, sitz, plane, takt, eingestiegen };
+})();
+if (typeof window !== 'undefined') window.GBGAANREISE = GBGAANREISE;
