@@ -543,7 +543,7 @@ export const FFRAESE = (() => {
     // the band of light under the beam
     N.stoff('metall');
     quader(-0.31, 0.31, -0.012, 0.014, BU + 0.0016, B0, C.hell);
-    N.stoff('licht');
+    N.stoff(N.grob ? 'lack' : 'licht'); // (in the still picture the machine rests: its lamp is off)
     quader(-0.305, 0.305, -0.009, 0.011, BU, BU + 0.0016, '#ffffff', { f: 0 });
     // the x motor outside the left cheek
     motor(N, 'x', LI * (WX + 0.01), LI, SP, ZM);
