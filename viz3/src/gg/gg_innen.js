@@ -16,6 +16,9 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GGDINGE } from './gg_dinge.js';
+import { GGINNENRAUM } from './gg_innen_raum.js'; // natur-innen
+import { GGINNENBUENDEL } from './gg_innen_buendel.js'; // natur-innen
+import { GGINNENSCHATTEN } from './gg_innen_schatten.js'; // natur-innen
 export const GGINNEN = (() => {
   const S = { gebaut: 0, dinge: 0, fehlt: 0, eigen: 0, ms: 0, lite: false }; // counted for the tests and the feature doc
   const NAH = 35;
@@ -99,9 +102,20 @@ export const GGINNEN = (() => {
     g.position.set(e.x, zf + (e.z || 0), -e.y);
     g.rotation.set(0, -rad(e.az - 90), 0);
     g.userData.innen = { i: t.i };
+    if (t.d && t.d.seil) GGINNENRAUM.seil(t, g); // natur-innen: the cord from the rafters down to a lamp
     g.updateMatrixWorld(true);
   }
-  const sigOf = I => JSON.stringify(I.liste) + '|' + (lite() ? 1 : 0);
+  const sigOf = (I, it) => JSON.stringify(I.liste) + '|' + (lite() ? 1 : 0) + '|' + ((it.o || {}).is || ''); // natur-innen: is – the colours of the cloths
+  // natur-innen: a thing is built once, that takes a few to some tens of milliseconds – a room full of new ones is furnished over a few frames, not in one
+  // long one; the first of them stand at once
+  const WARTE = []; // [the building's entry, its thing to make]
+  function arbeite(ms) {
+    const t0 = performance.now();
+    while (WARTE.length && performance.now() - t0 < ms) {
+      const [E, los] = WARTE.shift();
+      if (ALL.get(E.id) === E) los(); // (else it was rebuilt or left meanwhile)
+    }
+  }
   // the things of one building made, or taken over from before (the same thing at the same index keeps its group)
   function lade(L) {
     const id = L.it.id,
@@ -109,9 +123,10 @@ export const GGINNEN = (() => {
       old = ALL.get(id),
       zf = I.raum.zf,
       group = old ? old.group : new THREE.Group();
+    if (old) GGINNENBUENDEL.loese(old); // natur-innen
     group.name = 'gginnen:' + id;
     if (group.parent !== L.group) L.group.add(group);
-    const E = { id, L, sig: sigOf(I), group, things: [], wait: 0 };
+    const E = { id, L, sig: sigOf(I, L.it), group, things: [], wait: 0 };
     // registered before the things are made: a thing made at once (built, or a model already loaded) calls back right away
     ALL.set(id, E);
     const pool = new Map();
@@ -124,12 +139,16 @@ export const GGINNEN = (() => {
       const p = pool.get(e.d);
       if (p && p.length) {
         t.g = p.shift();
+        GGDINGE.farbwelt(t.g, (L.it.o || {}).is); // natur-innen
         stelle(t, zf);
         return;
       }
       E.wait++;
-      FREI = L.it.typ === 'ding'; // natur-aussen
-      machen(e.d, g => {
+      const los = () => {
+        FREI = L.it.typ === 'ding'; // natur-aussen
+        machen(e.d, da);
+      };
+      const da = g => {
         E.wait--;
         if (!g) {
           S.fehlt++;
@@ -141,14 +160,18 @@ export const GGINNEN = (() => {
           return;
         }
         t.g = g;
+        if ((L.it.o || {}).is) GGDINGE.farbwelt(g, L.it.o.is); // natur-innen
         group.add(g);
         stelle(t, zf);
         S.dinge++;
         schattig(L, e.d); // natur-aussen
         KERN.emit('gginnen:ding', { id, i });
         markDirty(true);
-      });
+      };
+      if (L.it.typ === 'ding') los();
+      else WARTE.push([E, los]);
     });
+    arbeite(12);
     // what was not taken over goes
     for (const list of pool.values()) for (const g of list) weg({ e: { d: g.userData.ding }, g });
     S.gebaut++;
@@ -159,6 +182,8 @@ export const GGINNEN = (() => {
   function raeume(id) {
     const E = ALL.get(id);
     if (!E) return;
+    GGINNENBUENDEL.loese(E); // natur-innen
+    GGINNENSCHATTEN.weg(E.group); // natur-innen
     for (const t of E.things) weg(t);
     E.things = [];
     if (E.group.parent) E.group.parent.remove(E.group);
@@ -171,6 +196,7 @@ export const GGINNEN = (() => {
   const gewaehlt = id =>
     (GBAU.ui && GBAU.ui.sel === id) || (window.GG && GG.sel && GG.sel.art === 'bau' && GG.sel.id === id);
   function takt(dt) {
+    if (WARTE.length) arbeite(8); // natur-innen
     if (!GB3D.LIVE.size && !ALL.size) return;
     acc += dt;
     if (acc < 0.25) return;
@@ -184,7 +210,7 @@ export const GGINNEN = (() => {
         continue;
       }
       if (E) {
-        if (E.L !== L || E.sig !== sigOf(I)) lade(L);
+        if (E.L !== L || E.sig !== sigOf(I, L.it)) lade(L);
         continue;
       }
       if (!I.liste.length && !(I.raum.eingebaut || []).length) continue;
@@ -203,6 +229,9 @@ export const GGINNEN = (() => {
         vis = !ph || ph.ph >= 8;
       }
       if (vis && window.GBBUENDEL && !window.GBBUENDEL.innen(E.L)) vis = false; // garten-buendel-plan: a closed house seen from far
+      if (vis && !GGINNENBUENDEL.sichtbar(E.L)) vis = false; // natur-innen: no opening faces the camera
+      GGINNENBUENDEL.takt(E); // natur-innen: one mesh per material while nobody furnishes
+      GGINNENSCHATTEN.takt(E); // natur-innen: the soft shades where things touch
       if (E.group.visible !== vis) {
         E.group.visible = vis;
         markDirty(true);
@@ -226,7 +255,7 @@ export const GGINNEN = (() => {
     let tris = 0,
       meshes = 0;
     E.group.traverse(m => {
-      if (!m.isMesh) return;
+      if (!m.isMesh || m.userData.ruht) return; // natur-innen: ruht – drawn by its room's merged mesh
       meshes++;
       const ge = m.geometry;
       tris += (ge.index ? ge.index.count : ge.attributes.position.count) / 3;

@@ -187,8 +187,8 @@ function ampel(K, R, x, y0, zk) {
 export const GGD_TOPF = {
   stoff: {
     // sheets of pictures on cards (gg_dinge_bilder.js), cut out of them; the dark inside of a bush
-    laubkarte: { bild: 'laubbogen', c: 0x48702f, r: 0.82, zwei: true, schnitt: 0.36 },
-    bluetenkarte: { bild: 'bluetenbogen', c: 0xc88aa8, r: 0.8, zwei: true, schnitt: 0.4 },
+    laubkarte: { bild: 'laubbogen', c: 0x48702f, r: 0.82, schnitt: 0.36 },
+    bluetenkarte: { bild: 'bluetenbogen', c: 0xc88aa8, r: 0.8, schnitt: 0.4 },
     laubdunkel: { c: 0x25401e, r: 1 },
     spaltschwarz: { c: 0x17120d, r: 1 },
     irisblau: { c: 0x5a62b8, r: 0.8, zwei: true },
@@ -258,6 +258,7 @@ export const GGD_TOPF = {
       bau: 'wandampel',
       mass: [0.65, 0.9, 0.65],
       wand: true,
+      haft: [0.24, 0.12, 0.9],
       hoch: 1.45,
       passt: [D],
       such: 'Hängekorb Petunien Ampel Blumen Hauswand Eingang Haustür Terrasse',
@@ -271,6 +272,8 @@ export const GGD_TOPF = {
       bau: 'blumenkasten',
       mass: [1.01, 0.6, 0.33],
       wand: true,
+      haft: [0.5, 0.05, 0.35],
+      unter: true,
       hoch: 0.75,
       passt: [D],
       such: 'Balkonkasten Fensterkasten Geranien Fenster Fensterbank Hauswand Blumen Balkonblumen',
@@ -293,7 +296,7 @@ export const GGD_TOPF = {
       text: 'Sieben Haselstangen, oben gebunden; Feuerbohnen klettern hinauf. Innen ist Platz für ein Kind.',
       kat: 'pflanze',
       bau: 'bohnentipi',
-      mass: [1.89, 2.36, 1.76],
+      mass: [1.89, 2.35, 1.76],
       passt: [D],
       such: 'Bohnen Feuerbohne Kinder Zelt Rankhilfe Gemüse Haselstangen',
       preis: 12,
@@ -326,7 +329,7 @@ export const GGD_TOPF = {
       text: 'Drei Stiefel, die nicht mehr dicht sind: Studentenblumen, Petunien, Hornveilchen.',
       kat: 'pflanze',
       bau: 'stiefelblumen',
-      mass: [0.72, 0.45, 0.45],
+      mass: [0.71, 0.47, 0.44],
       passt: [D],
       such: 'Stiefel Blumen Deko Kinder lustig Gummistiefel',
       preis: 9,
@@ -337,7 +340,7 @@ export const GGD_TOPF = {
       text: 'Lavendel, Buchskugel, Hauswurz, ein leerer, ein umgekippter – Moos und Kalk am Rand.',
       kat: 'pflanze',
       bau: 'terrakottagruppe',
-      mass: [1.27, 0.81, 0.98],
+      mass: [1.27, 0.81, 0.99],
       passt: [D, G],
       such: 'Terrakotta Topf Töpfe Lavendel Mediterran Terrasse Kübel',
       preis: 88,
@@ -348,7 +351,7 @@ export const GGD_TOPF = {
       text: 'Eichendauben mit Eisenreifen, darin eine blaue Hortensie – für den Platz im Halbschatten.',
       kat: 'pflanze',
       bau: 'fasshortensie',
-      mass: [1.02, 1.07, 1.09],
+      mass: [0.96, 1.02, 1.02],
       passt: [D],
       such: 'Fass Weinfass Hortensie Kübelpflanze Schatten Eiche',
       preis: 75,
@@ -981,17 +984,20 @@ export const GGD_TOPF = {
       stiefel(K, 'stiefelgruen', -0.2, -0.05, -14, 0.3);
       stiefel(K, 'stiefelgelb', 0.02, 0.05, 9, 0.255);
       stiefel(K, 'stiefelrot', 0.23, -0.04, 32, 0.2);
-      H.strauss(K, R, [-0.2, -0.076, 0.3], 0.105, 0.12, {
-        gr: [0.03, 0.046],
-        f: 'feige',
-        haengt: 0.03,
-        stiel: 0.02,
-        bluete: [['studenten', 'strahl', 0.027, 11]],
+      H.strauss(K, R, [-0.206, -0.075, 0.292], [0.092, 0.096], 0.135, {
+        gr: [0.017, 0.024],
+        bild: 'fein',
+        haengt: 0.025,
+        stiel: 0.018,
+        bluete: [['studenten', 'strahl', 0.025, 15]],
       });
-      H.strauss(K, R, [0.02, 0.024, 0.255], 0.1, 0.1, {
-        gr: [0.032, 0.046],
-        haengt: 0.06,
-        bluete: [['petunie', 'lappen', 0.028, 12]],
+      H.strauss(K, R, [0.024, 0.024, 0.247], [0.092, 0.096], 0.1, {
+        gr: [0.026, 0.036],
+        haengt: 0.055,
+        bluete: [
+          ['petunie', 'lappen', 0.025, 13],
+          ['petunieweiss', 'lappen', 0.024, 4],
+        ],
       });
       H.strauss(K, R, [0.245, -0.062, 0.2], 0.085, 0.075, {
         gr: [0.024, 0.036],
@@ -1079,23 +1085,15 @@ export const GGD_TOPF = {
         gr: [0.028, 0.04],
         bluete: [['studenten', 'strahl', 0.022, 4]],
       });
-      topf(K, -0.42, 0.24, 0.076, 0.078, 0.14, {
+      // (it lies on the edge of its rim and on that of its foot: 78° over, its axis 5 cm above the ground)
+      topf(K, -0.42, 0.24, 0.0525, 0.078, 0.14, {
         leer: true,
         kipp: [
-          ['x', -83, [-0.42, 0.24, 0.076]],
-          ['z', 34, [-0.42, 0.24, 0]],
+          ['x', -78, [-0.42, 0.24, 0.0525]],
+          ['z', -34, [-0.42, 0.24, 0]],
         ],
       });
-      K.dreh(
-        'erde',
-        [-0.31, 0.37, 0],
-        [
-          [0.1, 0],
-          [0.07, 0.016],
-          [0, 0.027],
-        ],
-        { seg: 9 }
-      );
+      H.fleck(K, 'erdreich', [-0.318, 0.39, 0.001], 0.088, 0.03, R, { n: 13, wild: 0.25, kruemel: 6 });
       // lime and moss on the big pots
       for (let i = 0; i < 12; i++) {
         const a = R() * TAU;
@@ -1186,16 +1184,18 @@ export const GGD_TOPF = {
           { w2: 0.004, seg: 5 }
         );
       }
-      H.strauss(K, R, [0, 0, z0 + 0.12], 0.4, 0.36, {
-        gr: [0.12, 0.17],
+      H.strauss(K, R, [0, 0, z0 + 0.11], 0.385, 0.35, {
+        gr: [0.082, 0.112],
         bild: 'gross',
-        haengt: 0.05,
+        haengt: 0.07,
+        dicht: 0.9,
       });
-      for (let i = 0; i < 13; i++) {
+      // the heads stand on top and out of the foliage all round, each on its own shoot
+      for (let i = 0; i < 16; i++) {
         const a = i * 2.39996 + 0.4,
-          t = Math.sqrt((i + 0.35) / 13),
-          c = [Math.cos(a) * 0.43 * t, Math.sin(a) * 0.42 * t, z0 + 0.15 + 0.42 * Math.cos(t * 1.2)],
-          r = R.r(0.085, 0.115),
+          t = Math.sqrt((i + 0.3) / 16),
+          c = [Math.cos(a) * 0.465 * t, Math.sin(a) * 0.46 * t, z0 + 0.13 + 0.44 * Math.cos(t * 1.22)],
+          r = R.r(0.075, 0.108),
           m = i % 3 === 1 ? 'hortensierosa' : 'hortensie',
           S = [];
         K.kugel('hortensiekern', c, r * 0.8, { s: [1, 1, 0.78], seg: [6, 4] });

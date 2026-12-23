@@ -13,7 +13,8 @@ import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBWKLEIN } from '../../src/gbau/gb_werk_klein.js';
 
 // (walls, terraces … bring their own plans from gbau/gb_gelaende_werk.js: garten_gelaende.test.mjs checks their laws)
-const TYPEN = GBKAT.TYPEN.filter(T => !T.fl && !T.gel),
+// (natur-spass: what is fun brings the kit's plan with steps of its own: natur_spass.test.mjs checks the same laws)
+const TYPEN = GBKAT.TYPEN.filter(T => !T.fl && !T.gel && !T.spass),
   // what changes the way of building: foundation, roof, ridge, cladding, covering, openings, porch, a house behind it, size
   HAUS = [
     { dach: 'sattel', first: 'traufe', wand: 'stulp', veranda: 1.8, w: 4.2, fenster: 'zwei', tuer: 'doppel' },

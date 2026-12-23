@@ -283,7 +283,13 @@ export const GGIDEEN = (() => {
         .map(GBLAGE.rectZ),
       frei = (x, y) => !weg.some(r => inRect(r, x, y, 0.3)),
       tueren = s0.doors.filter(d => !anders(d.key)),
-      werk = tueren.find(d => d.key === 'werkstatt');
+      werk = tueren.find(d => d.key === 'werkstatt'),
+      G = window.GARAGE;
+    // natur-haus2: today's garage where the draft has put it – its door too is kept clear
+    if (anders('garage') && !(window.PHASE | 0) && G && !G.off) {
+      const [a, b] = [PLATTE[3], PLATTE[3] + 1.4].map(y => Z(G.GAR.alt.toW(2, y)).map(r2));
+      tueren.push({ key: 'garage', name: 'Garage', x: a[0], y: a[1], ax: b[0], ay: b[1] });
+    }
     return {
       site: {
         boundary: Zs.boundary,
@@ -425,25 +431,17 @@ export const GGIDEEN = (() => {
   // the variants of a style garden: as it stands, and a few changes the settings allow (which ones: by the seed – so the next garden
   // tries others), one building at a time
   const UMBAU_STRAF = { weg: 10, versetzen: 15, anbau: 3 };
+  // (natur-haus2: the garage too goes as it stands – the ideas start from today's garden, there it is the old tin one: the 4 × 4 m under its walls, its
+  // door to the north. What the ideas keep free of the slab, PLATTE, is a hand's breadth more)
   function versatz(k, s0) {
-    const d = (s0.doors || []).find(d => d.key === k || d.key.startsWith(k));
-    let rects = s0.buildings.filter(b => b.key === k).map(b => b.foot),
-      tuer = d ? [d.x, d.y] : null;
-    // the garage that a draft puts up elsewhere is the one of the later phases (gbau/gb_bestand.js) – longer than the slab the old one
-    // stands on: its own footprint, laid on the slab's middle, the door at the end where it has it
-    const g0 = k === 'garage' && rects.length ? GBBEST.rechtecke(k, null)[0] : null,
-      g = g0 ? GBLAGE.rectZ(g0) : null;
-    if (g) {
-      const c = [0, 1].map(i => rects[0].reduce((a, p) => a + p[i], 0) / rects[0].length),
-        a = (g.az * Math.PI) / 180;
-      rects = [rectCorners(Object.assign({}, g, { c }))];
-      tuer = [c[0] - Math.sin(a) * g.hx, c[1] - Math.cos(a) * g.hx];
-    }
+    const d = (s0.doors || []).find(d => d.key === k || d.key.startsWith(k)),
+      rects = s0.buildings.filter(b => b.key === k).map(b => b.foot),
+      alt = k === 'garage' && rects.length > 0;
     return {
       key: k,
       name: GBBEST.name(k),
-      rects,
-      tuer,
+      rects: alt ? [rectCorners({ c: LAGE.D, az: 90, hx: 2, hy: 2 })] : rects,
+      tuer: alt ? [LAGE.D[0], LAGE.D[1] + 2] : d ? [d.x, d.y] : null,
       nah: k === 'werkstatt' ? 2 : null,
       sonne: k === 'greenhouse',
     };
@@ -490,6 +488,8 @@ export const GGIDEEN = (() => {
   // a move of the generator (turned by da round the old centre, then shifted) as a draft's change of the building (gbau/gb_bestand.js:
   // turned round its own pivot, shifted on top of where the plan of the site puts it)
   function aendVon(v) {
+    // natur-haus2: the old garage from its slab, whatever phase is shown while the idea is worked out
+    if (v.key === 'garage') return GBBEST.garVon(v.da, LAGE.nach(v.cx + v.dx, v.cy + v.dy));
     const R1 = GBBEST.rechtecke(v.key, { dx: 0, dy: 0, da: v.da });
     if (!R1.length) return null;
     const cx = R1.reduce((a, r) => a + r.c[0], 0) / R1.length,
@@ -1154,7 +1154,9 @@ export const GGIDEEN = (() => {
     else if (t.closest('.gg-ideen-noch')) start(true);
   }
   function eintraege() {
-    if (!R.stile && !R.stileLaeuft) stileZeichnen();
+    // natur-ordnung: drawn once the library is touched, not while the garden mode starts or a search goes over all shelves
+    if (window.GG && GG.bibliothek.still) {
+    } else if (!R.stile && !R.stileLaeuft) stileZeichnen();
     else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();
     const out = window.GGFERTIG ? window.GGFERTIG.karten() : []; // natur-ideen
     out.push(...(R.stile || []).map((c, i) => stilKarte(c, i)));

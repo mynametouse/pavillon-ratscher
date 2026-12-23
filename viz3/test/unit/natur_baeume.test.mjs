@@ -7,9 +7,11 @@ import * as THREE from 'three';
 import { BAUMKRONE } from '../../src/garden/baum_krone.js';
 import { BAUMAPFEL } from '../../src/garden/baum_apfel.js';
 import { BAUMARTEN } from '../../src/garden/baum_arten.js';
+import { BAUMJUNG } from '../../src/garden/baum_jung.js';
 import { BAUMLICHT } from '../../src/garden/baum_licht.js';
 import { LAUBREIN } from '../../src/garden/laub_jahr_rein.js';
 import { BAUMBLATT } from '../../../tools/garten/baum_blatt.mjs';
+import { OBSTKARTEN } from '../../../tools/garten/obst_karten.mjs';
 
 // a round crown of leaf cards: n crosses of two, as large as the kit makes them, in a ball of radius R at the height H
 function kugel(n = 900, R = 10, H = 20) {
@@ -345,6 +347,8 @@ test('the leaf material: every line of it finds its place in three’s shader; t
     ao = lies('../../node_modules/n8ao/dist/N8AO.js'),
     zeile = /ORT = '([^']+)'/.exec(lies('../../src/garden/baum_ao.js'))[1];
   assert.ok(ao.includes(zeile) && ao.includes('vec4 sceneTexel = texture2D(sceneDiffuse, vUv);'), zeile);
+  // … and the mark does not leave that pass (the canvas would take it for how solid a leaf is)
+  assert.match(lies('../../src/garden/baum_ao.js'), /sceneTexel\.a = 1\.0;/);
 });
 
 test('a picture’s mean colour as the leaf material shows it: grey stays grey, a green is less of a poster’s, the tint comes out again', () => {
@@ -357,4 +361,80 @@ test('a picture’s mean colour as the leaf material shows it: grey stays grey, 
     v = [0.06, 0.136, 0.008],
     l = 0.3 * v[0] + 0.6 * v[1] + 0.1 * v[2];
   assert.ok(Math.abs(0.3 * u[0] + 0.6 * u[1] + 0.1 * u[2] - l) < 1e-9 && u[2] > v[2], 'as bright as before');
+});
+
+test('the young trees of today: hundreds of small leaves on fine twigs, inside their old place, the same every time; bare in winter', () => {
+  for (const [art, h] of [
+    ['red', 1.9],
+    ['berry', 1.5],
+    ['apple', 2],
+    ['yellow', 1.7],
+  ]) {
+    const B = BAUMJUNG.baum(art, h),
+      p = B.laub.attributes.position;
+    assert.ok(B.blaetter > 450 && B.blaetter < 1200, art + ' ' + B.blaetter);
+    assert.equal(
+      B.laub.index.count,
+      B.blaetter * 12,
+      'four triangles a leaf: a share of the net is a share of the leaves'
+    );
+    assert.ok((B.holz.index.count + B.laub.index.count) / 3 < 9000, art);
+    let aussen = 0,
+      hoch = 0;
+    for (let i = 0; i < p.count; i++) {
+      aussen = Math.max(aussen, Math.hypot(p.getX(i), p.getZ(i)));
+      hoch = Math.max(hoch, p.getY(i));
+      assert.ok(p.getY(i) > 0.1, 'no leaf in the earth');
+    }
+    // (the earth round it is 0.6 m wide: the thing takes no more room in the garden than before)
+    assert.ok(aussen < 0.62 && hoch > h * 0.95 && hoch < h * 1.12, `${art} ${aussen} ${hoch}`);
+    // leaves are small, and none lies where the last one lies
+    const l = Math.hypot(p.getX(3) - p.getX(0), p.getY(3) - p.getY(0), p.getZ(3) - p.getZ(0));
+    assert.ok(l > 0.025 && l < 0.1, art + ' ' + l);
+    assert.deepEqual(BAUMJUNG.baum(art, h).laub.attributes.position.array.slice(0, 60), p.array.slice(0, 60));
+    assert.equal(!!B.beeren, art === 'berry');
+  }
+  assert.deepEqual(
+    [15, 100, 180, 300, 340].map(d => BAUMJUNG.anteil(d)),
+    [0, 0, 1, 1, 0]
+  );
+  assert.ok(BAUMJUNG.anteil(120) > 0.2 && BAUMJUNG.anteil(120) < 1 && BAUMJUNG.anteil(315) < 1);
+});
+
+test('dug earth: a rim that holds the water, crumbs beyond it in the grass, a hole one sees into, a heap beside it', () => {
+  const mass = g => {
+    const p = g.attributes.position,
+      c = g.attributes.color,
+      m = { innen: 1, rand: 0, weit: 0, dunkel: 1, hell: 0 };
+    for (let i = 0; i < p.count; i++) {
+      const r = Math.hypot(p.getX(i), p.getZ(i));
+      m.weit = Math.max(m.weit, r);
+      if (r < 0.1) ((m.innen = Math.min(m.innen, p.getY(i))), (m.dunkel = Math.min(m.dunkel, c.getX(i))));
+      if (r > 0.25 && r < 0.45) ((m.rand = Math.max(m.rand, p.getY(i))), (m.hell = Math.max(m.hell, c.getX(i))));
+    }
+    return m;
+  };
+  const E = mass(BAUMJUNG.erde(0.45)),
+    L = mass(BAUMJUNG.erde(0.42, { loch: true, saat: 7 }));
+  assert.ok(E.innen > 0.005 && E.rand > E.innen + 0.03 && E.weit > 0.5 && E.weit < 0.85, JSON.stringify(E));
+  assert.ok(L.rand > L.innen + 0.06 && L.dunkel < 0.35 && L.hell > 0.8, JSON.stringify(L));
+  const H = BAUMJUNG.haufen(0.22);
+  H.computeBoundingBox();
+  assert.ok(H.boundingBox.max.y > 0.11 && H.boundingBox.max.y < 0.3);
+});
+
+// the shelf showed the same dark tree for Rebella, Rewena, Remo and the plums: every variety has its own fruit now (tools/garten/obst_karten.mjs)
+test('the cards of the fruit trees: each variety is drawn as itself, no two cards are the same picture', () => {
+  const X = new URL('../../extra/', import.meta.url),
+    obst = JSON.parse(fs.readFileSync(new URL('pflanzen/dist/gartenplaner/pflanzen.json', X), 'utf8')).arten.filter(
+      p => p.darstellung && p.darstellung.typ === 'obstbaum'
+    ),
+    bilder = new Map();
+  assert.ok(obst.length >= 26);
+  for (const p of obst) {
+    assert.ok(OBSTKARTEN.SORTEN[p.id], p.id + ': no line in SORTEN of tools/garten/obst_karten.mjs');
+    const b = fs.readFileSync(new URL('garten-bilder/dist/gbau/bilder/pflanze-' + p.id + '.jpg', X)).toString('base64');
+    assert.ok(!bilder.has(b), p.id + ' shows the picture of ' + bilder.get(b));
+    bilder.set(b, p.id);
+  }
 });

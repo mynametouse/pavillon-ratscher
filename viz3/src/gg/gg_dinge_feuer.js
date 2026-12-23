@@ -135,7 +135,7 @@ export const GGD_FEUER = {
     lagerfeuer: (K, par, { zufall }) => {
       const R = zufall(33);
       // trodden earth, ash and what fell out of the fire
-      H.fleck(K, 'erde', [0, 0, 0.002], 0.68, 0.014, R, { oval: 0.96, kruemel: 14 });
+      H.fleck(K, 'erdreich', [0, 0, 0.002], 0.68, 0.014, R, { oval: 0.96, kruemel: 14 });
       H.fleck(K, 'hellasche', [0.02, 0.01, 0.01], 0.4, 0.034, R, { wild: 0.34 });
       for (let k = 0; k < 26; k++) {
         const q = R() * TAU,
@@ -854,7 +854,7 @@ export const GGD_FEUER = {
         [-0.01, 0.3],
       ])
         H.scheit(K, [x, 0.24, z], [R.r(-0.05, 0.05), 1, 0], R.r(0.065, 0.08), R.r(0.42, 0.5), R);
-      K.lohe([-0.06, 0.16, z0 + 0.05], 0.12, 0.17, { n: 3 });
+      K.lohe([-0.06, 0.16, z0 + 0.05], 0.12, 0.17, { n: 3, rauch: false });
       K.hof([0, 0.5, z0 + 0.12], 0.9);
       K.lache(0, 1.15, 1.5, { rot: true });
     },

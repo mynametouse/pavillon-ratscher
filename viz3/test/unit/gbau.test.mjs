@@ -7,10 +7,10 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 
 // garten-pflanzen (V20s): a plant of a bed (a picture of the bed atlas: middle, height factor, seed) and a hedge's skin of leaf tufts
-// natur-wege: the parts of the neighbours' free forms – 'gruen' (natur-flaechen: a list of plants), 'linie' (natur-linien: nets of their own): every number in them
+// natur-wege: the parts of the neighbours' free forms – 'gruen' (natur-flaechen: a list of plants), 'linie' (natur-linien: nets of their own): every number in them; 'stab' (natur-bach, natur-haeuser, natur-aussen: a stick, a log from … to …)
 const alle = v => (typeof v === 'number' ? [v] : ArrayBuffer.isView(v) ? Array.from(v) : Array.isArray(v) ? v.flatMap(alle) : v && typeof v === 'object' ? Object.values(v).flatMap(alle) : []);
 const nums = p =>
-  p.t === 'gruen' || p.t === 'linie' ? alle(p) : p.t === 'netz' ? [...p.pos, ...(p.nor || []), ...(p.uv || []), ...(p.c || []), ...(p.f || []), ...p.tri] : p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : p.t === 'stab' ? [...p.von, ...p.bis, ...p.q] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein'; natur-aussen: 'stab', the logs of the fire place)
+  p.t === 'gruen' || p.t === 'linie' ? alle(p) : p.t === 'stab' ? [...p.von, ...p.bis, ...p.q] : p.t === 'netz' ? [...p.pos, ...(p.nor || []), ...(p.uv || []), ...(p.c || []), ...(p.f || []), ...p.tri] : p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
 // lawn and meadow are the vegetation template's (the class under them, gbau/gb_3d.js) – no parts of their own
 const VORLAGE = ['rasen', 'wiese'];
 // natur-wege: a free form (T.frei) packs what it is made of into a few parts with many triangles (gb_bau.js K.netz). Counted are its triangles, not
@@ -30,7 +30,9 @@ const kanteMax = p => {
 test('every type builds: finite parts inside its envelope, colliders, a list, facts', () => {
   assert.ok(GBKAT.TYPEN.length >= 40);
   assert.equal(new Set(GBKAT.TYPEN.map(T => T.id)).size, GBKAT.TYPEN.length);
-  for (const T of GBKAT.TYPEN) {
+  // (natur-spass: zip line, trebuchet … are put together from the kit's parts – footings that reach into the ground, masts of four metres:
+  // natur_spass.test.mjs looks at those)
+  for (const T of GBKAT.TYPEN.filter(T => !T.spass)) {
     const B = GBBAU.build(T.id, {}),
       o = B.o,
       f = B.facts;
@@ -44,8 +46,9 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         for (let i = 0; i < p.pos.length; i += 3)
           assert.ok(Math.abs(p.pos[i]) <= L && Math.abs(p.pos[i + 1]) <= L && p.pos[i + 2] > (T.wasser ? -1.6 : -0.7) && p.pos[i + 2] <= f.first + 0.25, T.id + ' inside ' + p.m);
       }
-    } else assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
+    } else assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : T.hirn ? 1 : klein ? 9 : 30), T.id + ' parts'); // (natur-hirnholz: a piece of a trunk is one part)
     for (const p of B.parts) assert.ok(nums(p).length && nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
+    if (T.ganz) continue; // (natur-haeuser: a wagon, a yurt, a tree house have an envelope of their own – natur_haeuser.test.mjs holds it)
     // nothing far outside: footprint plus overhang, porch and the rain barrel; nothing above the ridge but the sauna's flue
     const lim = Math.max(o.w, o.d) / 2 + (o.veranda || 0) + o.ueb + 1.2;
     for (const p of B.parts)
@@ -54,7 +57,7 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         assert.ok(p.a[5] <= f.first + 0.25 && p.a[4] >= -0.06, T.id + ' height ' + p.m + ' ' + p.a);
       }
     assert.ok(B.cols.length >= (T.fl || T.id === 'holzdeck' ? 0 : klein ? 1 : 4) && B.cols.every(c => c[1] > c[0] && c[3] > c[2] && c[5] > c[4]), T.id + ' colliders');
-    assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > (klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
+    assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > (T.hirn ? 0.08 : klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
     assert.ok(B.list.length > (T.fl ? 0 : klein ? 1 : 4), T.id + ' list');
     // (natur-wege: … and what is drawn along the ground as a free form: a hedge, a fence on a curve goes up and down with it)
     assert.equal(!!B.foot.drape, !!(T.fl || T.frei), T.id + ' areas follow the ground, nothing else does');
@@ -227,6 +230,7 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
   const ZAEUNE = GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !/hecke|mauer/.test(T.id)).map(T => T.id);
   assert.ok(ZAEUNE.includes('zaun') && ZAEUNE.includes('sichtschutz') && ZAEUNE.length >= 10, ZAEUNE.join());
   for (const T of GBKAT.TYPEN.filter(T => T.fl)) {
+    if (T.ufer) continue; // (natur-bach: what stands at the bank of the brook builds itself – natur_bach.test.mjs)
     const B = GBBAU.build(T.id, {});
     // (garten-wasser2: what belongs to a water – T.amWasser – may stand in the way or carry the walker: a spring stone's boulder)
     // (natur-wege: a free form may carry the walker too – so that gravel sounds like gravel and boards like boards: flat pieces near the ground)

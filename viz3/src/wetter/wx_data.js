@@ -257,6 +257,12 @@ export const WXDATA = (() => {
     graupel: { WC: 77, C: 100, P: 0.8, SN: 0.6, R: 0.4, V: 3000, W: 16, G: 30, D: 300, T: 1 },
     sturm: { WC: 3, C: 92, V: 18000, W: 62, G: 98, D: 255, T: 8 },
     reif: { WC: 0, C: 3, V: 14000, W: 4, G: 7, D: 100, T: -3, H: 94 },
+    // natur-stimmung: the planner's moods (gg/gg_stimmung.js; not offered in the clock window) – NASS: how wet the ground still is, BOGEN: a shower stands opposite the sun
+    still: { NAME: 'klar und windstill', WC: 1, C: 6, V: 30000, W: 3, G: 6, D: 240, T: 11, H: 96 },
+    sonnig: { NAME: 'sonnig', WC: 1, C: 12, V: 40000, W: 9, G: 18, D: 260, T: 24 },
+    herbst: { NAME: 'Herbstsonne', WC: 2, C: 14, V: 26000, W: 9, G: 18, D: 250, T: 11 },
+    nachregen: { NAME: 'nach dem Regen', WC: 2, C: 24, V: 26000, W: 6, G: 12, D: 260, T: 15, H: 92, NASS: 1, BOGEN: 1 },
+    verschneit: { NAME: 'verschneit', WC: 1, C: 12, V: 32000, W: 5, G: 10, D: 60, T: -5, SD: 0.14 },
     gewitter: { WC: 95, C: 100, P: 9, R: 3, SH: 6, V: 3000, W: 30, G: 72, D: 245, T: 18 },
   };
   return { LAT, LON, VAR, url, plan, parse, at, text, norm, PRESETS, CODE, ymdOf };

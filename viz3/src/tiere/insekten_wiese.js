@@ -6,8 +6,10 @@
 // picture of numbers, and that is read back without waiting for it (a fence, a few frames later). One small program, one draw of 6300 dots every few
 // metres one walks – and only while somebody is about who wants flowers. On each plant the heads are found in its picture by the flower's colour
 // (tiere/insekten_orte.js blueten): the upper edge of a head is where an insect stands.
-//   INSWIESE.frag(x, y, dann)   ask for the flowers round (x, y); dann(list) when they are there: [{ x, y, z, n, r, art, oben, wiese }], or null
+//   INSWIESE.frag(x, y, dann)   ask for the flowers round (x, y); dann(list) when they are there: [{ x, y, z, n, r, art, oben, wiese,
+//                               fx, fy, fz, fh (the plant's foot and height) }], or null
 //   INSWIESE.halme()            the tips of the tall plants there (over 35 cm), as asked last: [{ x, y, z, n, wt }]
+//   INSWIESE.deckung(map, dann) what of a picture is to be seen: { n, A }, null until the card has answered, undefined where it cannot
 //   INSWIESE.geht()             false where the card cannot tell (no float targets, no flowers drawn): then insekten.js goes by the table
 //   INSWIESE.stand()            { geht, gefragt, pflanzen, orte, ms, err }
 import * as THREE from 'three';
@@ -41,6 +43,9 @@ export const INSWIESE = (() => {
       'varying vec2 vFlUv; varying vec3 vFlL; varying vec4 vFlTint;',
       'vec2 vFlUv; vec3 vFlL; vec4 vFlTint; attribute vec3 aE; varying vec4 vO;'
     );
+    // (which picture it takes: said by the program itself – once it was worked out from the place on the sheet, and the sheet was laid out anew)
+    vs = strich(vs, 'vFlUv = flBlatt( cell,', 'flZelle = cell;\n  vFlUv = flBlatt( cell,');
+    vs = 'float flZelle = - 1.0;\n' + vs;
     vs += `
 void main() {
   vec3 A, B;
@@ -58,7 +63,7 @@ void main() {
       // which way the card looks, which picture it has
       aQ = vec3( 1.0, 0.0, aE.x );
       flPlant( B );
-      vO = vec4( B.x - A.x, A.z - B.z, floor( uv.x * 8.0 ) + 8.0 * ( floor( ( 1.0 - uv.y ) * uFlRows + 0.5 ) - 1.0 ), 1.0 );
+      vO = vec4( B.x - A.x, A.z - B.z, flZelle, 1.0 );
     }
   }
   vec2 p = ( vec2( float( gl_InstanceID ), aE.z ) + 0.5 ) / vec2( ${NT}.0, ${M.F * 2}.0 );
@@ -148,7 +153,8 @@ void main() {
         U[o + 3] = 0;
       }
       A.iT.needsUpdate = A.iU.needsUpdate = true;
-      A.cam.position.set(x, 1.6, -y);
+      // (far above: right before the eye no plant is drawn, but whoever walks on is soon somewhere else – who may sit where is asked then, INSREIN.vorLinse)
+      A.cam.position.set(x, 500, -y);
       A.cam.updateMatrixWorld(true);
       const rt0 = R.getRenderTarget(),
         ac = R.autoClear;
@@ -197,6 +203,87 @@ void main() {
     S.msFrag = +(performance.now() - t0).toFixed(2);
     return true;
   }
+  // how much of a picture is to be seen, place by place: the models' pictures may lie on the card packed (KTX2, core/assets.js), where the processor cannot
+  // look – so the card draws the opacity alone into a small picture, once for each. { n, A } (INSREIN.spitzen), null until it is there (dann() is
+  // called then; or asked again), undefined where the card cannot tell
+  const DECK = new WeakMap(),
+    LEER = new WeakMap(),
+    DN = 256;
+  let D = null;
+  function deckung(map, dann) {
+    const da = DECK.get(map);
+    if (da !== undefined) return da || undefined;
+    if (!map.image || (D && D.laeuft)) return null;
+    try {
+      if (!D) {
+        const mat = new THREE.ShaderMaterial({
+            uniforms: { t: { value: map } },
+            vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4( position.xy * 2.0, 0.0, 1.0 ); }',
+            fragmentShader:
+              'uniform sampler2D t; varying vec2 u; void main() { gl_FragColor = vec4( texture2D( t, u ).a ); }',
+            blending: THREE.NoBlending,
+            depthTest: false,
+            depthWrite: false,
+            toneMapped: false,
+          }),
+          P = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat),
+          scene = new THREE.Scene();
+        mat.name = 'insekten-deckung';
+        P.frustumCulled = false;
+        scene.add(P);
+        D = {
+          mat,
+          scene,
+          cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+          rt: new THREE.WebGLRenderTarget(DN, DN, { depthBuffer: false, generateMipmaps: false }),
+          buf: new Uint8Array(DN * DN * 4),
+          warm: 0,
+          laeuft: false,
+        };
+      }
+      D.mat.uniforms.t.value = map;
+      const rt0 = R.getRenderTarget(),
+        ac = R.autoClear;
+      R.setRenderTarget(D.rt);
+      if (D.warm < 6) {
+        // (its program first, in the background where the browser can)
+        if (!D.warm) R.compile(D.scene, D.cam);
+        const p = R.properties.get(D.mat).currentProgram;
+        if (++D.warm < 6 && p && p.isReady && !p.isReady()) {
+          R.setRenderTarget(rt0);
+          return null;
+        }
+        D.warm = 6;
+      }
+      R.autoClear = true;
+      R.render(D.scene, D.cam);
+      R.setRenderTarget(rt0);
+      R.autoClear = ac;
+      D.laeuft = true;
+      R.readRenderTargetPixelsAsync(D.rt, 0, 0, DN, DN, D.buf).then(
+        () => {
+          D.laeuft = false;
+          const A = new Uint8Array(DN * DN);
+          let z = 0;
+          for (let k = 0; k < A.length; k++) if ((A[k] = D.buf[k * 4]) > 127) z++;
+          // (nothing or all of it: the picture itself is not there yet – asked again, not for ever)
+          const leer = z && z < A.length ? 0 : (LEER.get(map) || 0) + 1;
+          LEER.set(map, leer);
+          if (!leer) DECK.set(map, { n: DN, A });
+          else if (leer > 20) DECK.set(map, false);
+          if (dann) dann();
+        },
+        () => {
+          D.laeuft = false;
+          DECK.set(map, false);
+        }
+      );
+    } catch (e) {
+      DECK.set(map, false);
+      return undefined;
+    }
+    return null;
+  }
   function aus(e) {
     S.err = String((e && e.message) || e).slice(0, 160);
     S.geht = false;
@@ -221,7 +308,10 @@ void main() {
       Z = zellen(),
       tex = BWBLUME.U.map.value || BWBLUME.U.map,
       im = tex && tex.image,
-      reihen = BWBLUME.U.uFlRows.value;
+      reihen = BWBLUME.U.uFlRows.value,
+      // (the heights of the ground at the corners of the squares, as they were asked)
+      T = Q.iT.array,
+      U = Q.iU.array;
     let n = 0;
     S.H = [];
     if (!im || !im.width) return L;
@@ -233,9 +323,15 @@ void main() {
         if (!(H > 0.012) || !(d[b + 3] > 0.5)) continue;
         n++;
         const c = Math.round(d[b + 2]),
-          z = Z.get(c);
-        if (H > 0.35 && S.H.length < 90) {
-          const q = INSORTE.spitze('w' + c, im, 8, reihen, c % 8, c >> 3),
+          z = Z.get(c),
+          // (from the ground up to the tip of its card: INSREIN.vorLinse)
+          fz = Math.min(d[a + 2], T[t * 4 + 2], T[t * 4 + 3], U[t * 4], U[t * 4 + 1]),
+          fh = d[a + 2] + H - fz,
+          // where on the sheet that picture lies
+          [sp, ze, zs, zz] = INSREIN.zelle(c, reihen);
+        // (all of them: ninety, as it was, can already stand in the lawn's south-west corner)
+        if (H > 0.35 && S.H.length < 2000) {
+          const q = INSORTE.spitze('w' + c, im, sp, ze, zs, zz),
             p = q && q[(t + f) % q.length],
             l = Math.hypot(d[b], d[b + 1]) || 1;
           if (p)
@@ -246,10 +342,15 @@ void main() {
               n: [0, 0, 1],
               wt: H * p.v * p.v,
               frei: 0,
+              // (the plant's foot and height)
+              fx: d[a],
+              fy: d[a + 1],
+              fz,
+              fh,
             });
         }
         if (!z) continue;
-        const K = INSORTE.blueten('w' + c, im, 8, reihen, c % 8, c >> 3, z.farbe);
+        const K = INSORTE.blueten('w' + c, im, sp, ze, zs, zz, z.farbe);
         if (!K || !K.length) continue;
         const l = Math.hypot(d[b], d[b + 1]) || 1,
           ux = d[b] / l,
@@ -277,6 +378,10 @@ void main() {
             wt: H * p.v * p.v,
             wiese: 1,
             frei: 0,
+            fx: x,
+            fy: y,
+            fz,
+            fh,
           });
           if (L.length > 700) break;
         }
@@ -288,6 +393,7 @@ void main() {
   return {
     S,
     frag,
+    deckung,
     halme: () => S.H,
     geht: () => S.geht,
     stand: () => ({

@@ -229,7 +229,9 @@ export const GGGEIST = (() => {
       };
       for (const e of p.list) {
         const g = e.g.index ? e.g.toNonIndexed() : e.g;
-        put(g.attributes.position.array, g.attributes.normal ? g.attributes.normal.array : null);
+        // natur-bach: stones, walls, a bridge stay in one piece on the bank
+        const uf = e.fuss && window.GBUFERMAT ? GBUFERMAT.vorschau(e, GBKAT.typ(p.t.typ), p.B.o) : null;
+        put(uf || g.attributes.position.array, g.attributes.normal ? g.attributes.normal.array : null);
         if (g !== e.g) g.dispose();
       }
       if (p.sheet) put(p.sheet, null);
@@ -605,7 +607,8 @@ export const GGGEIST = (() => {
     return RN.pfad(RN.insBild(P3, Bd.V, Bd.P, Bd.W, Bd.H));
   }
   // the free width of the picture between the windows at its sides (the frame's library and properties, the old windows): [left, right]
-  // in pixels of the stage, looked up twice a second
+  // in pixels of the stage, looked up twice a second; then the right and the lower edge of the small plan that stands at the left on foot
+  // (gg/gg_ansicht.js; natur-ordnung, 23.12.2026: it hid the beginning of the red line), 0 when it is not there
   const SEITEN = ['ggbib', 'ggeig', 'gbau', 'gplan'];
   let FREI = null;
   function zwischen(W) {
@@ -625,7 +628,10 @@ export const GGGEIST = (() => {
       l = 8;
       r = W - 8;
     }
-    FREI = { W, t: now, v: [l, r] };
+    const k = document.getElementById('gg-ansicht-mini'),
+      q = k && !k.hidden ? k.getBoundingClientRect() : null,
+      da = !!q && q.width > 40 && r - (q.right - sr.left + 8) >= 240;
+    FREI = { W, t: now, v: [l, r, da ? q.right - sr.left + 8 : 0, da ? q.bottom - sr.top + 8 : 0] };
     return FREI.v;
   }
   const setze = (el, k, v) => {
@@ -675,7 +681,7 @@ export const GGGEIST = (() => {
       else {
         const ms = [S.mass, S.preis].filter(Boolean).join(' · '),
           fr = zwischen(Bd.W),
-          bk = S.name + '|' + ms + '|' + S.zeile + '|' + (fr[1] - fr[0]);
+          bk = S.name + '|' + ms + '|' + S.zeile + '|' + (fr[1] - (fr[2] || fr[0]));
         setze(d.name, 't:name', S.name);
         setze(d.mass, 't:mass', ms);
         setze(d.zeile, 't:zeile', S.zeile);
@@ -684,13 +690,16 @@ export const GGGEIST = (() => {
         // its width, measured when its words change: it stays between the windows at the sides
         if (d.bk !== bk) {
           d.bk = bk;
-          d.stand.style.maxWidth = Math.max(160, fr[1] - fr[0]) + 'px';
+          d.stand.style.maxWidth = Math.max(160, fr[1] - (fr[2] || fr[0])) + 'px';
           d.bw = d.schild.offsetWidth || 340;
+          d.bh = d.schild.offsetHeight || 70;
         }
         // (not under the buttons at the top, not over the bars at the bottom)
-        const hw = Math.min(d.bw, fr[1] - fr[0]) / 2,
-          x = Math.max(fr[0] + hw, Math.min(fr[1] - hw, p[0])),
-          y = Math.max(190, Math.min(Bd.H - 190, p[1] - 14));
+        const y = Math.max(190, Math.min(Bd.H - 190, p[1] - 14)),
+          // beside the small plan, as long as it stands as high as that
+          l = fr[2] && y - d.bh < fr[3] ? fr[2] : fr[0],
+          hw = Math.min(d.bw, fr[1] - l) / 2,
+          x = Math.max(l + hw, Math.min(fr[1] - hw, p[0]));
         setze(d.schild, 's:schild', `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%)`);
       }
     }

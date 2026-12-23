@@ -29,13 +29,14 @@ HELP = """window.NI = {
   // two metres before the sunny long side of the nearest house: [x, y, yaw]
   hauswand() { const b = GPLAN.site().buildings.find(q => q.key === 'bungalow') || GPLAN.site().buildings[0]; if (!b) return null; const f = b.foot, mx = (f[0][0] + f[2][0]) / 2, my = (f[0][1] + f[2][1]) / 2; let best = null;
     for (let i = 0; i < 4; i++) { const p = f[i], q = f[(i + 1) % 4], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, l = Math.hypot(x - mx, y - my) || 1; if (!best || y < best[3]) best = [x + (x - mx) / l * 1.6, y + (y - my) / l * 1.6, Math.atan2(mx - x, my - y) * 57.2958, y]; } return best; },
-  // is there really a flower where the insects think there is one? seen from a hand's breadth away, once with the flowers and once without them: how much
-  // of the picture's middle has the flower's colour, [with, without]; from two sides, for a flower is a card and may stand edge-on
-  probe(o, farbe) { const n = o.n || [0, 0, 1], w0 = Math.abs(n[2]) > 0.7 ? 0.6 : Math.atan2(n[0], n[1]), M = BWBLUME.meshes.map(m => m.mesh), f = [1, 3, 5].map(i => parseInt(farbe.slice(i, i + 2), 16)), fs = f[0] + f[1] + f[2];
-    const t = document.createElement('canvas'); t.width = 36; t.height = 40; const g = t.getContext('2d', { willReadFrequently: true });
-    const blick = w => { NI.bild(o.x + Math.sin(w) * 0.26, o.y + Math.cos(w) * 0.26, o.z + 0.05, o.x, o.y, o.z - 0.003, 24, 0.3); const c = document.querySelector('#stage canvas'); g.drawImage(c, c.width / 2 - 18, c.height / 2 - 12, 36, 40, 0, 0, 36, 40);
-      const d = g.getImageData(0, 0, 36, 40).data; let m = 0; for (let q = 0; q < d.length; q += 4) { const a = d[q] + d[q + 1] + d[q + 2] + 1; if (a > 150 && Math.abs(d[q] / a - f[0] / fs) + Math.abs(d[q + 1] / a - f[1] / fs) + Math.abs(d[q + 2] / a - f[2] / fs) < 0.17) m++; } return m / (d.length / 4); };
-    let best = [0, 0]; for (const w of [w0, w0 + 1.4]) { const mit = blick(w); M.forEach(m => m.layers.disableAll()); const ohne = blick(w); M.forEach(m => m.layers.enable(0)); if (mit - ohne > best[0] - best[1]) best = [mit, ohne]; if (best[0] - best[1] > 0.3) break; } return best; },
+  // is there really a flower where the insects think there is one? seen from close by (not closer than 70 cm: right before the lens no flower is
+  // drawn, bewuchs/bw_blume.js – so with a long lens), once with the flowers and once without them: how much
+  // of the few millimetres round the place is drawn by the flowers (0–1) – by comparing the two pictures, not by the colour: a plantain's spike is as
+  // green and brown as the lawn behind it. From two sides, for a flower is a card and may stand edge-on
+  probe(o) { const n = o.n || [0, 0, 1], w0 = Math.abs(n[2]) > 0.7 ? 0.6 : Math.atan2(n[0], n[1]), M = BWBLUME.meshes.map(m => m.mesh), t = document.createElement('canvas'); t.width = 36; t.height = 40; const g = t.getContext('2d', { willReadFrequently: true });
+    const blick = w => { NI.bild(o.x + Math.sin(w) * 0.85, o.y + Math.cos(w) * 0.85, o.z + 0.17, o.x, o.y, o.z - 0.003, 7.4, 0.3); const c = document.querySelector('#stage canvas'); g.drawImage(c, c.width / 2 - 18, c.height / 2 - 14, 36, 40, 0, 0, 36, 40); return g.getImageData(0, 0, 36, 40).data; };
+    let best = 0; for (const w of [w0, w0 + 1.4]) { const mit = blick(w); M.forEach(m => m.layers.disableAll()); const ohne = blick(w); M.forEach(m => m.layers.enable(0)); let k = 0; for (let q = 0; q < mit.length; q += 4) if (Math.abs(mit[q] - ohne[q]) + Math.abs(mit[q + 1] - ohne[q + 1]) + Math.abs(mit[q + 2] - ohne[q + 2]) > 24) k++;
+      best = Math.max(best, k / (mit.length / 4)); if (best > 0.5) break; } return best; },
   // draw calls of the two meshes in one frame
   zieht() { const R = GAME.R, f = R.renderBufferDirect; let n = 0; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (/^insekten/.test(o.name)) n++; return f.apply(this, arguments); }; GAME.shot(); R.renderBufferDirect = f; return n; },
 }"""
@@ -47,10 +48,13 @@ def speicher(OUT, name, url):
     print('shot', name, flush=True)
 
 
-def bis(E, ausdruck, n=200):
-    """lets the garden run on in steps of a tenth of a second until the expression holds (the graphics card's answers and the cutting out take their time)"""
-    for i in range(n):
+def bis(E, ausdruck, n=200, sek=0):
+    """lets the garden run on in steps of a tenth of a second until the expression holds: n steps, and at least so many seconds of the clock on the wall
+    (a model or a picture on its way, the graphics card's answer and a program being compiled do not care how fast the garden's time runs here)"""
+    t0, i = time.time(), 0
+    while i < n or time.time() - t0 < sek:
         if E('!!(' + ausdruck + ')'): return True
         E('GAME.step(0.1)')
         time.sleep(0.04)
+        i += 1
     return False

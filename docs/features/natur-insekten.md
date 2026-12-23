@@ -47,7 +47,7 @@ Außerdem gilt für alles der Regler „Umgebung“.
 | `insekten_rein.js` (INSREIN) | wer wann fliegt (Tag im Jahr, Sonnenhöhe, Temperatur, Regen, Wind, Wolken), was wen anzieht, der Flug jeder Art – rein |
 | `insekten_bild.js` (INSBILD) | ein Körper für alle Arten (Maße, Farben, Flügel aus einer Tabelle im Vertex-Programm), ein gemaltes Bild 512² – nur three.js |
 | `insekten_wiese.js` (INSWIESE) | wo die Blumen von Rasen und Wiese wirklich stehen: die Grafikkarte wird gefragt (siehe unten) |
-| `insekten_orte.js` (INSORTE) | Wasser, Halme, was riecht, brennende Lampen, hohes Gras, Hecken, Nisthilfen, Hauswand; Blütenköpfe in einem Pflanzenbild |
+| `insekten_orte.js` (INSORTE) | Wasser, Halme (am Bach die sichtbaren Spitzen der Grashorste und Farne, nicht die Ecken ihrer Bildflächen), was riecht, brennende Lampen, hohes Gras, Hecken, Nisthilfen, Hauswand; Blütenköpfe in einem Pflanzenbild |
 | `insekten_ton.js` (INSTON) | Flügelschlag als Ton: höchstens fünf Stimmen, Entfernung, Seite, Doppler; das Summen über einem Beet |
 | `insekten_sang_rein.js` (INSSANGREIN) | Grillen: wann, wo, wie scheu, und ihre Wellen als Zahlen – rein |
 | `insekten_sang.js` (INSSANG) | Grillen spielen: höchstens sieben zugleich, jede von ihrem Platz |
@@ -57,10 +57,18 @@ Außerdem gilt für alles der Regler „Umgebung“.
   hängt an der Seite einer Ähre. Rasen und Wiese: Deren Blumen setzt allein die Grafikkarte. Darum läuft ihr eigenes Vertex-Programm (aus dem Material
   der Blumen genommen) für die 15 × 15 m ringsum noch einmal und schreibt statt einer Pflanze Ort, Höhe, Richtung und Bild in ein Zahlenbild von
   225 × 28 Pixeln, das ohne Warten zurückgelesen wird – alle paar Meter, und nur, wenn jemand fliegt, der Blüten sucht.
+  Näher als 0,7 m vor der Kamera zeichnet `bw_blume.js` keine Wiesenblume. Dort wird deshalb kein Platz vergeben, und wer dort sitzt, fliegt weiter
+  (`INSREIN.vorLinse`, 0,75 m, im Gehen etwas früher). Eine Prüfung ohne Browser liest diese Zeile des Blumen-Programms mit.
 - **Vertrag für echte Blüten** (`stauden` und andere): `geometry.userData.blueten = [{ x, y, z, n: [nx, ny, nz], r, art }]` im Rahmen des Netzes. Alle
   sichtbaren Netze in `GB3D.LIVE` und `GP3D.group` werden gelesen, auch InstancedMesh.
 - **Dinge im Garten:** Nisthilfen, Bienenstock, Vogeltränke und Tische werden am Namen erkannt – als Bautyp oder als frei aufgestelltes Ding der
   Einrichtung (`typ: 'ding'`, Name in `o.moebel[0].d`): `insektenh…`, `nisthilf…`, `bienen…`, `beute`, `vogelbad`, `vogeltraenke`, `tisch…`, `picknick…`.
+- **Heutige Obstbäume:** `garden/trees.js` zeigt seine Liste (`window.BAUMLISTE`), `LAUBJAHR.jetzt().traegt` sagt, was heute blüht (Kirsche ab etwa 20.4.,
+  Apfel ab etwa 30.4.); die Bienen fliegen außen an der Krone.
+- **Fenster:** die leuchtenden Scheiben von `garden/details_haus1_licht.js` (`fensterlicht`) und `garden/details_haus2.js` (`haus2:schein`) sind der Ort,
+  an dem Falter flattern; Häuser ohne solche Scheiben werden mit Strahlen gefragt.
+- **Insektenhotel:** Im Regal steht das feine Haus auf Pfosten (`insektenhaus`); das zum Selberbauen (`insektenhotel`, mit Holzliste und Anleitung) ist ein
+  kleiner Knopf auf dessen Karte und hat jetzt Halme und Bohrlöcher statt vier glatter Felder.
 - **Weitere Orte:** `INSEKTEN.quelle(fn)`, `INSEKTEN.besuch(fn)` (wo sich ein Falter auf jemanden setzen darf, der ruht).
 - **Wo ein Falter ruht, wie hoch die Ameisen laufen:** Um eine Lampe wird einmal ausgeschnitten, was dort wirklich gezeichnet ist (in Stücken von einer
   Millisekunde je Bild), dann fragen Strahlen nur noch diese paar hundert Dreiecke. So sitzt der Falter auf der Wand, dem Türblatt oder dem Tisch und
@@ -82,13 +90,12 @@ Außerdem gilt für alles der Regler „Umgebung“.
 
 ## Tests
 
-- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (28 Prüfungen, ohne Browser).
+- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (36 Prüfungen, ohne Browser).
 - `viz3/test/natur_insekten.py` (Tag, Beet, Rasen, Töne, Buch), `viz3/test/natur_insekten_abend.py` (Bach, Abend, Lampe, Glühwürmchen, Grillen, Schalter).
 - Themenliste: `viz3/extra/natur-insekten/tests.txt`.
 
 ## Noch offen
 
-- Heutige Obstbäume: Damit die Bienen in deren Blüten summen, muss `garden/trees.js` seine Liste zeigen (`window.BAUMLISTE = BAUMLISTE;`, eine Zeile).
 - Falter auf dem Zeh: greift, sobald `verweilen` (Hängematte) im selben Stand ist; andere Liegeplätze melden sich mit `INSEKTEN.besuch(fn)`.
 - Spinnennetze mit Tau macht `nah`, Vögel, Schritte, Regen und Wind macht `klang`.
 

@@ -39,6 +39,7 @@ import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { GBSTOSS } from '../gbau/gb_linie_stoss.js'; // natur-linien
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
 import { GGGEIST } from './gg_geist.js';
@@ -215,10 +216,11 @@ export const GGZEICHNEN = (() => {
       // (GPLAN.site() names the pavilion also while there is none: the garden of today is the garage on its slab – Falko, 23.12.: „der große Pavillon ist
       // … nur zur Inspiration“. The garage's door is where it stands today, only as long as it stands there)
       const HEUTE = H.filter(b => b.key !== 'pavillon'),
-        garage = !(window.PHASE | 0) && !(window.GBBEST && GBBEST.aend && GBBEST.aend('garage'));
+        garage = !(window.PHASE | 0) && window.GARAGE && !window.GARAGE.off ? window.GARAGE.GAR.alt : null; // natur-haus2: where it stands now
       for (const d of (q && q.doors) || []) {
-        const a = LAGE.nach(d.ax, d.ay);
-        let p = LAGE.nach(d.x, d.y);
+        const nach = d.key === 'garage' && garage ? garage.toW : LAGE.nach,
+          a = nach(d.ax, d.ay);
+        let p = nach(d.x, d.y);
         // (a building taken away or moved in the draft has no door here)
         if (d.key === 'garage' ? !garage : !HEUTE.some(b => GBFORM.abstand(b.foot, p[0], p[1]) > -0.9)) continue;
         for (const b of HEUTE)
@@ -239,8 +241,18 @@ export const GGZEICHNEN = (() => {
     }
     return TUER;
   }
+  // natur-linien: the walls a fence may end at (asked anew when the plan changed, as NACHB)
+  let WAND = null;
+  const zaunig = typ => (GBKAT.typ(typ) || {}).gruppe === 'Hecken und Zäune',
+    waende = () => WAND || (WAND = GBSTOSS.haeuser(GBAU.state.items, GBAU.built));
   function fange(q, typ, ohne, frei) {
     if (frei || !q) return null;
+    if (zaunig(typ)) {
+      // natur-linien: a fence, a hedge, a wall takes hold of the next one or of a building's wall (gb_linie_stoss.js closes the joint)
+      const m = Z.magnet(q, nachbarn(typ, ohne), clamp(mpp(q) * 12, 0.12, 0.8)),
+        w = GBSTOSS.wand(q, clamp(mpp(q) * 14, 0.2, 0.8), waende());
+      return w && (!m || w.w < m.w) ? w : m;
+    }
     return (
       Z.tuer(q, tueren(typ), clamp(mpp(q) * 14, 0.3, 0.8)) ||
       Z.magnet(q, nachbarn(typ, ohne), clamp(mpp(q) * 12, 0.12, 0.8))
@@ -266,6 +278,7 @@ export const GGZEICHNEN = (() => {
   function bereit(typ) {
     const T = freiTyp(typ);
     S.strich = S.druck = TUER = null;
+    WAND = null; // natur-linien
     if (!T) {
       if (S.typ) {
         S.typ = null;
@@ -1121,7 +1134,7 @@ export const GGZEICHNEN = (() => {
       if (P.mode === 'walk')
         t = `${nm} · Klick setzt einen Punkt · Doppelklick: fertig · Rücktaste: zurück · Q legt weg`;
       else if (S.strich && S.strich.zieht)
-        t = `${nm} · loslassen: ${S.fangt === 'tuer' ? 'führt gerade auf die Tür zu' : S.fangt === 'weg' ? 'mündet in den anderen Weg' : 'fertig'}`;
+        t = `${nm} · loslassen: ${S.fangt === 'tuer' ? 'führt gerade auf die Tür zu' : S.fangt === 'weg' ? (zaunig(S.typ) ? 'schließt hier an' : 'mündet in den anderen Weg') : 'fertig'}`; // natur-linien
       else if (S.strich)
         t = `${nm} · Klick: Punkt · Doppelklick oder Eingabe: fertig · Rücktaste: Punkt zurück · Esc verwirft`;
       else
@@ -1261,6 +1274,7 @@ export const GGZEICHNEN = (() => {
   });
   KERN.on('gbau:geaendert', () => {
     NACHB = TUER = null;
+    WAND = null; // natur-linien
     if (S.an && !S.zug) bald();
   });
   whenLoaded(folgeModus);

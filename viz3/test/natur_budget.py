@@ -74,11 +74,13 @@ with lib.browser() as b:
         # (V23b: folded to one line at first, like „Stil“ – the panel has to do without scrolling at 1280 × 760)
         zu = J(f"(s => s && [s.querySelector('details').open, s.querySelector('summary').textContent])(document.querySelector('{SEC}'))")
         ck('at first „Budget“ is one line with the sum', bool(zu) and zu[0] is False and 'Budget' in zu[1] and '€' in zu[1], json.dumps(zu, ensure_ascii=False))
+        ck('folded, it holds no levels yet: a click on a house does not wait for them', E(f"document.querySelectorAll('{SEC} [data-s]').length") == 0)
         click(f'{SEC} summary')
         settle(3)
         u = J(UI)
+        # (natur-ordnung, 23.12.2026: size and turning come first now, then the folded sections)
         ck('an arbour chosen: „Budget“ right after „Stil“, four prices that rise, no level on yet, the sum is what it costs now',
-           u and [q for q in u['order'] if not q.startswith('assi')][:3] == ['bau', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
+           u and [q for q in u['order'] if not q.startswith('assi')][:4] == ['bau', 'bau-rest', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
            and u['zahl'] == E(f"GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {a}))).alles"), json.dumps(u, ensure_ascii=False))
         E("GBAU.view('3d')")
         settle(4)
@@ -153,11 +155,8 @@ with lib.browser() as b:
         settle(2)
         E(f"GGBUDGET.stufe({a}, 'solide')")
         settle(3)
-        # (snow and storm are rows only where „Schnee und Sturm“, gbau/gb_last.js, works them out)
-        last = E("!!(window.GBLAST && window.GBLASTHILF)")
         t4 = E(f"document.querySelector('{SEC} .gg-budget-tab').textContent")
-        ck('„Was du dafür bekommst“: the four levels side by side, no number for snow and storm that nobody worked out',
-           J(UI)['zeilen'] == (10 if last else 8) and ('Schnee' in t4) == last and ('Sturm' in t4) == last, json.dumps([J(UI)['zeilen'], last]))
+        ck('„Was du dafür bekommst“: the four levels side by side, with snow and storm', J(UI)['zeilen'] == 10 and 'Schnee' in t4 and 'Sturm' in t4, json.dumps(J(UI)['zeilen']))
         page_shot('04_tabelle')
 
         # ---- the whole garden's money in „Plan & Listen“: how far it goes, shared out in one step
@@ -184,11 +183,51 @@ with lib.browser() as b:
         v1 = [opts(a), opts(s2)]
         both = E(f"[{a}, {s2}].reduce((s, i) => s + GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === i))).alles, 0)")
         ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 3600, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
+        # (its place, whether or not its four seconds are over on a slow machine)
+        t6 = J("""(() => { const t = document.getElementById('toast'), z = t.hidden; t.hidden = false;
+          const a = t.getBoundingClientRect(), b = document.getElementById('ggpop').getBoundingClientRect(); t.hidden = z; return [a.left, a.right, b.left, t.textContent]; })()""")
+        ck('the message says who got what, beside the window and not under it', 324 <= t6[0] < t6[1] <= t6[2] and 'Geräteschuppen: ' in t6[3], json.dumps(t6, ensure_ascii=False))
         page_shot('06_verteilt')
         pg.keyboard.press('Control+z')
         settle(4)
         ck('Strg+Z once: both as they were', [opts(a), opts(s2)] == v0, json.dumps([E("__st") - n5]))
         E(f"localStorage.removeItem('pav-gg-geld-v1'); GBAU.remove({s2}); GBAU.remove({a}); 0")
+
+        # ---- out of the library (Falko, 23.12.2026: what one sets has to make sense): „Solide“ from the start, as on its card; card, bar and budget say
+        # the same price. A building added without the library stays as it was: the arbour above had no level.
+        E("GG.waehle(null); 0")
+        lib.regal(pg, 'bauten', 'Häuser')
+        settle(3)
+        karte = E("([...document.querySelectorAll('#ggbib .gg-card')].find(q => q.textContent.includes('Kubus')) || { textContent: '' }).textContent")
+        k = E("GBAU.add('kubus', 2, -26, { az: 180, stufe: true })")
+        settle(4)
+        E(f"GG.falt.setze('eig:budget', false); GG.waehle('bau', {k}); 0")
+        settle(3)
+        zeile = E(f"document.querySelector('{SEC} summary').textContent")
+        leiste = E("document.querySelector('#ggtop').textContent")
+        eur = f"{E(f'GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {k}))).alles'):,}".replace(',', '.') + ' €'
+        ck('out of the library a cube stands in „Solide“: card, bar and budget line say the same price', eur in karte and eur in leiste and eur in zeile and 'Solide' in zeile,
+           json.dumps([eur, karte, zeile, leiste[-120:]], ensure_ascii=False))
+        w = J(f"GBLAST.von(GBAU.built(GBAU.state.items.find(q => q.id === {k}))).stufe")
+        q = opts(k)
+        ck('… it looks as on its card and bears snow and storm', w < 2 and [q['deck'], q['tuer'], q['fenster']] == ['gruen', 'glas', 'tief'], json.dumps([w, q['deck'], q['tuer'], q['fenster']]))
+        click(f'{SEC} summary')
+        settle(3)
+        u7 = J(UI)
+        ck('… opened: „Solide“ is on, nothing is locked', u7['on'] == ['solide'] and not u7['fest'] and f"{u7['zahl']:,}".replace(',', '.') + ' €' == eur, json.dumps([u7['on'], u7['zahl'], u7['fest'], u7['wort']], ensure_ascii=False))
+        page_shot('07_bibliothek')
+        # made larger it stays solid (its timbers go along), one step of „Rückgängig“, again one price everywhere
+        zeile, n8 = (lambda: E(f"document.querySelector('{SEC} summary').textContent")), E("__st")
+        E(f"GBAU.setze({k}, {{ w: 5, d: 4.4 }}); 0")
+        settle(4)
+        eur, w, u8 = f"{E(f'GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {k}))).alles'):,}".replace(',', '.') + ' €', J(f"GBLAST.von(GBAU.built(GBAU.state.items.find(q => q.id === {k}))).stufe"), J(UI)
+        ck('made larger it stays „Solide“: it holds, one step, bar and budget line say the same price',
+           w < 2 and E("__st") - n8 == 1 and eur in E("document.querySelector('#ggtop').textContent") and eur in zeile() and 'Solide' in zeile() and u8['on'] == ['solide'], json.dumps([w, eur, zeile(), u8['on'], u8['zahl']], ensure_ascii=False))
+        # a sum of its own is not raised behind one's back: the folded line says by how much the building is over it
+        E(f"GGBUDGET.stufe({k}, 'hochwertig'); GBAU.setze({k}, {{ w: 6, d: 5 }}); 0")
+        settle(4)
+        ck('a sum of its own stays: „… € drüber“', 'drüber' in zeile() and opts(k)['w'] == 6, zeile())
+        E(f"GBAU.remove({k}); 0")
 
         ok, r = lib.check_gl(pg)
         ck('no shader with too many textures, none broken', ok, json.dumps({k: r[k] for k in ('programs', 'maxFrag', 'bad', 'broken')}))

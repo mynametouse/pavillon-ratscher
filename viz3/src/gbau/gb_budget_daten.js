@@ -58,8 +58,10 @@ export const GBBDAT = (() => {
   // what the budget itself remembers in a plan: e – the sum in euro, v – what it set the last time (what differs from it now was chosen by hand),
   // fest – what stays as it is, gr – the size wished when the money only reached for a smaller one
   function budgetOk(b) {
-    if (!b || typeof b !== 'object' || Array.isArray(b) || !Number.isFinite(b.e)) return null;
-    const r = { e: Math.round(klemm(b.e, 0, 99999)) },
+    // (no sum: a building as the library set it – it has its level, and costs what it costs)
+    if (!b || typeof b !== 'object' || Array.isArray(b) || (!Number.isFinite(b.e) && typeof b.s !== 'string'))
+      return null;
+    const r = Number.isFinite(b.e) ? { e: Math.round(klemm(b.e, 0, 99999)) } : {},
       name = k => typeof k === 'string' && /^[a-zA-Z]{1,12}$/.test(k);
     if (b.v && typeof b.v === 'object' && !Array.isArray(b.v)) {
       const v = {};
@@ -79,6 +81,7 @@ export const GBBDAT = (() => {
     }
     const L = Array.isArray(b.fest) ? [...new Set(b.fest.filter(name))].slice(0, 30) : [];
     if (L.length) r.fest = L;
+    if (typeof b.s === 'string' && /^[a-z]{3,12}\+?$/.test(b.s)) r.s = b.s; // the level it bought, a '+' when it reached for more
     if (Array.isArray(b.gr) && b.gr.length === 2 && b.gr.every(q => Number.isFinite(q) && q > 0.3 && q < 40))
       r.gr = b.gr.slice();
     return r;

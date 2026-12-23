@@ -82,7 +82,7 @@ with lib.browser() as b:
     # close to one that sits, one in the air
     FALTER = ('pfauenauge', 'fuchs_kl', 'zitronenfalter', 'weissling', 'blaeuling')
     def nah(name, f, d=0.17, fov=30):
-        for i in range(80):
+        for i in range(400 if '24_' in name else 80):
             q = J(f"INSEKTEN.debug.tiere().filter(t => {f})")
             if q: break
             E('GAME.step(0.05)')
@@ -167,19 +167,34 @@ with lib.browser() as b:
     w = J('INSWIESE.stand()')
     print('asked back', json.dumps(w), flush=True)
     ck('the graphics card tells where the flowers stand', w['geht'] and w['orte'] > 5, json.dumps(w))
-    Q = J("(INSWIESE.S.L || []).filter(o => Math.hypot(o.x - GAME.P.x, o.y - GAME.P.y) < 5).sort((a, b) => b.r - a.r).slice(0, 40).filter((o, i) => i % 6 === 0).map(o => ({ x: o.x, y: o.y, z: o.z, n: o.n, art: o.art, f: BWARTEN.blumen[o.art] ? BWARTEN.blumen[o.art].farbe : null }))")
+    Q = J("(INSWIESE.S.L || []).filter(o => Math.hypot(o.x - GAME.P.x, o.y - GAME.P.y) < 5).sort((a, b) => b.r - a.r).slice(0, 40).filter((o, i) => i % 6 === 0).map(o => ({ x: o.x, y: o.y, z: o.z, n: o.n, art: o.art }))")
     treffer = []
     for o in Q:
-        if not o['f']: continue
-        treffer.append([o['art']] + [round(v, 2) for v in J(f"NI.probe({json.dumps(o)}, '{o['f']}')")])
+        treffer.append([o['art'], round(E(f"NI.probe({json.dumps(o)})"), 2)])
     print('probes', json.dumps(treffer), flush=True)
-    gut = sum(1 for t in treffer if t[1] - t[2] > 0.15)
-    ck('a flower is drawn where they think there is one', len(treffer) >= 4 and gut >= len(treffer) * 0.6, f'{gut} of {len(treffer)}')
+    gut = sum(1 for t in treffer if t[1] > 0.25)
+    ck('a flower is drawn where they think there is one', len(treffer) >= 4 and gut >= len(treffer) * 0.7, f'{gut} of {len(treffer)}')
     E("INSEKTEN.debug.zwinge('biene', 10); INSEKTEN.debug.zwinge('hummel', 8); INSEKTEN.debug.zwinge('blaeuling', 4); 0")
     for i in range(60): E('GAME.step(0.1)')
-    nah('31_klee_biene', "t.id === 'biene' && t.st === 'sitz'")
-    nah('32_klee_hummel', "t.id === 'hummel' && t.st === 'sitz'")
-    nah('33_wiese_blaeuling', "t.id === 'blaeuling' && t.st === 'sitz'", 0.18, 30)
+    # (with a long lens from 85 cm: closer than 70 cm no wild flower is drawn, bewuchs/bw_blume.js)
+    nah('31_klee_biene', "t.id === 'biene' && t.st === 'sitz'", 0.85, 6.4)
+    nah('32_klee_hummel', "t.id === 'hummel' && t.st === 'sitz'", 0.85, 6.4)
+    nah('33_wiese_blaeuling', "t.id === 'blaeuling' && t.st === 'sitz'", 0.85, 6.8)
+    # who kneels down beside one: right before the eye no wild flower is drawn (bewuchs/bw_blume.js), so it flies on and nobody else sits there
+    knie = vorn = None
+    for i in range(60):
+        knie = J("(() => { const q = INSEKTEN.S.tiere.find(a => a.st === 'sitz' && a.site && a.site.fh); return q ? [q.id, q.site.fx, q.site.fy, q.site.fz] : null; })()")
+        if knie: break
+        E('GAME.step(0.1)')
+    if knie:
+        E(f"PLAY.sit({{ x: {knie[1]}, y: {knie[2] - 0.35}, eye: {knie[3] + 0.4}, yaw: 0, pitch: -45, kind: 'sit' }}); 0")
+        for i in range(16): E('GAME.step(0.1)')
+        vorn = J("""(() => { const c = GAME.cam.position, b = [c.x, -c.z, c.y], T = INSEKTEN.S.tiere.filter(a => a.site && a.site.fh && ['sitz', 'land', 'steigt', 'oben'].includes(a.st));
+          return { auge: b.map(v => +v.toFixed(2)), da: T.length, vorn: T.filter(a => INSREIN.vorLinse(b, a.site, 0.7)).map(a => [a.id, a.st]) }; })()""")
+        lib.shot(pg, OUT, '39_knien')
+        E('PLAY.stand(true); 0')
+        for i in range(8): E('GAME.step(0.1)')
+    ck('who kneels down: nobody sits on a flower that is not drawn there', bool(vorn) and not vorn['vorn'] and vorn['auge'][2] < knie[3] + 0.7, json.dumps([knie, vorn]))
     E("for (const k of ['biene', 'hummel', 'blaeuling']) INSEKTEN.debug.zwinge(k, null); 0")
     # who sits still for a while gets a visit
     E("window.NIB = { x: GAME.P.x + 0.3, y: GAME.P.y + 0.9, z: KERN.ground(GAME.P.x, GAME.P.y) + 0.5, n: [0, 0, 1] }; INSEKTEN.besuch(() => NIB); PLAY.sit({ x: GAME.P.x, y: GAME.P.y, eye: 1.15, yaw: 0, pitch: -30, kind: 'sit' }); 0")
@@ -200,6 +215,21 @@ with lib.browser() as b:
         drin += E('INSEKTEN.debug.tiere().filter(t => t.imHaus).length')
     ck('nobody flies through a wall', drin == 0, f"{drin} of {E('INSEKTEN.debug.tiere().length') * 60} looks")
     E("for (const k of ['biene', 'weissling', 'hummel']) INSEKTEN.debug.zwinge(k, null); 0")
+
+    # ---- early May: the garden's own cherry and apple trees in blossom hum ----
+    E('NI.tag(5, 3, 12, 30); LAUBJAHR.setze(); INSEKTEN.debug.lage({ T: 18, wind: 0.5, regen: 0, wolken: 0 }); 0')
+    o = J('''(() => { const J = LAUBJAHR.jetzt().traegt, c = LAGE.C, w = t => Math.hypot(t.x - c[0], t.y - c[1]),
+      B = (window.BAUMLISTE || []).filter(t => /^(apple|kirsche)$/.test(t.kind) && J[t.kind] === 'bluete' && !(t.phEnd != null && (window.PHASE | 0) >= t.phEnd)).sort((a, b) => w(a) - w(b));
+      return { traegt: J, baeume: (window.BAUMLISTE || []).length, bluehen: B.length, t: B[0] ? [B[0].kind, B[0].x, B[0].y, B[0].h, B[0].r] : null }; })()''')
+    ck("today's fruit trees say that they blossom", bool(o['t']), json.dumps(o)[:260])
+    if o['t']:
+        _, tx, ty, th, tr = o['t']
+        E(f"GAME.view({tx}, {ty - tr - 1.6}, 1.62, 0, 14, 60); INSEKTEN.debug.neu(); 0")
+        da = bis(E, "INSEKTEN.S.orte.some(o => o.art === 'apfel' || o.art === 'kirsche') && INSEKTEN.S.tiere.filter(a => a.id === 'biene').length > 2", 120, 15)
+        ck('bees in the blossoming tree', da, json.dumps(J("[INSEKTEN.S.orte.filter(o => o.art === 'apfel' || o.art === 'kirsche').length, INSEKTEN.stand().zahl]")))
+        lib.shot(pg, OUT, '37_obstbaum')
+        nah('38_biene_obstbluete', "t.id === 'biene' && t.st === 'sitz' && (t.art === 'apfel' || t.art === 'kirsche')", 0.2, 34)
+    E('INSEKTEN.debug.lage(null); 0')
 
     # ---- April: mason bees at an insect hotel, at the holes that are really drawn (felt out by rays) ----
     hx, hy = r[0] + 0.2, r[1] + 1.9

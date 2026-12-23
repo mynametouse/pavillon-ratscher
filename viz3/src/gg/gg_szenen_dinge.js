@@ -28,7 +28,9 @@ export const GGSZDINGE = (() => {
     sz_flasche: { c: 0x27381f, r: 0.12 },
     sz_wein: { c: 0x5a0f1c, r: 0.12 },
     sz_etikett: { c: 0xe6dcc2, r: 0.9 },
-    sz_kruste: { c: 0xb97a3a, r: 0.85 },
+    sz_kruste: { c: 0x9a5c2a, r: 0.9 },
+    // (brushed steel as a colour: a mirror on the table shows nothing but blue sky)
+    sz_klinge: { c: 0xb9bdbf, r: 0.38 },
     sz_krume: { c: 0xecd9ae, r: 0.95 },
     sz_kaese: { c: 0xe6bb52, r: 0.6 },
     sz_butter: { c: 0xf2dc8c, r: 0.5 },
@@ -795,41 +797,101 @@ export const GGSZDINGE = (() => {
         rr = t => 0.9 - 0.7 * pow(t / T, 0.92),
         hh = t => 0.15 + 0.56 * pow(t / T, 0.9),
         P = (t, r, z) => [cos(w0 - t) * r - 0.12, sin(w0 - t) * r - 0.07, z];
-      let t = 0,
-        nr = 0;
-      while (t < T) {
-        const r = rr(t),
-          b = min(R.r(0.13, 0.23), r * 1.1),
-          dt = b / r,
-          h = hh(t + dt / 2),
-          tief = R.r(0.1, 0.14),
-          a = w0 - t - dt / 2,
-          m = P(t + dt / 2, r, 0),
-          kipp = [['z', (a * 180) / PI - 90 + R.r(-5, 5), [m[0], m[1], 0]]];
-        let z = 0;
-        while (z < h - 0.02) {
-          let s = min(h - z, R.r(0.065, 0.115));
-          if (h - z - s < 0.035) s = h - z;
-          const oben = z + s > h - 0.01,
-            v = (nr % 2 ? 0.25 : -0.25) * b * 0.3;
-          H.brocken(
-            K,
-            ['stein_a', 'stein_b', 'stein_a'][nr % 3],
-            [
-              m[0] - b / 2 + v * 0.2 + 0.003,
-              m[0] + b / 2 + v * 0.2 - 0.003,
-              m[1] - tief / 2 - R.r(0, 0.012),
-              m[1] + tief / 2 + R.r(0, 0.02),
-              z + 0.002,
-              z + s - 0.003,
-            ],
-            R,
-            { f: 0.2, eben: true, einfach: oben ? nr % 5 < 2 : nr % 4 > 0, kipp }
+      // one stone of the wall: bent with it, from the angle a to b, its faces a little uneven, its upper edges worn off
+      const stein = (m, a, b, z, zo, dick, oben) => {
+        const n = b - a > 0.42 ? 2 : 1, // (a long one round a tight bend is bent in its middle)
+          V = [],
+          I = [],
+          f = min(0.016, (zo - z) * 0.32),
+          aus = R.r(-0.006, 0.011),
+          ein = R.r(-0.006, 0.006),
+          kante = 0.007;
+        // rings of points: the foot, under the worn edge, the top
+        for (const [h, e] of [
+          [z, 0],
+          [zo - f, 0],
+          [zo, f * 0.85],
+        ])
+          for (const s of [1, -1])
+            for (let k = 0; k <= n; k++) {
+              const q = a + ((b - a) * (s > 0 ? k : n - k)) / n,
+                am = (s > 0 ? k === 0 : k === n) ? e : (s > 0 ? k === n : k === 0) ? -e : 0,
+                r0 = rr(q),
+                r = r0 + s * (dick / 2 - e) + (s > 0 ? aus : ein) + R.r(-0.004, 0.004) - h * 0.03;
+              V.push(
+                ...P(
+                  q + (am + (e ? 0 : R.r(-kante, kante) * 0.25)) / max(0.16, r0),
+                  r,
+                  h + (oben && h === zo ? R.r(-0.006, 0.006) : 0)
+                )
+              );
+            }
+        const M = 2 * (n + 1);
+        for (let l = 0; l < 2; l++)
+          for (let k = 0; k < M; k++) {
+            const p = l * M + k,
+              q = l * M + ((k + 1) % M);
+            I.push(p, p + M, q, q, p + M, q + M);
+          }
+        for (let k = 1; k + 1 < M; k++) I.push(2 * M, 2 * M + k + 1, 2 * M + k);
+        K.netz(m, V, I, { flach: true });
+      };
+      // the wall, course by course: stone against stone, every joint over the middle of the stone below; each course begins further up the ramp
+      const LAGE = [0, 0.088, 0.164, 0.252, 0.33, 0.416, 0.492, 0.578, 0.654, 0.735],
+        FUGE = 0.0045;
+      let fugen = [];
+      for (let l = 0; l + 1 < LAGE.length; l++) {
+        const z = LAGE[l],
+          zo = LAGE[l + 1];
+        // where the ramp has risen to this course
+        let t0 = 0;
+        while (t0 < T && hh(t0) < z + (zo - z) * 0.45) t0 += 0.01;
+        if (t0 >= T - 0.05) break;
+        const da = [];
+        let t = t0;
+        while (t < T - 0.02) {
+          const r = max(0.17, rr(t));
+          let b = min(R.r(0.13, 0.235), r * 0.95) / r;
+          // (no joint over a joint)
+          for (const q of fugen) if (abs(t + b - q) < 0.045 / r) b += (0.06 / r) * (t + b >= q ? 1 : -1);
+          let e = t + b;
+          if (T - e < 0.09 / r) e = T;
+          const erster = t === t0 && l > 0,
+            // the first stone of a course is a low one: a step half as high
+            hoch = erster ? z + (zo - z) * 0.55 : zo + R.r(-0.003, 0.003),
+            deck = hh((t + e) / 2) < zo + (LAGE[l + 2] ?? zo + 0.08) * 0.5 - zo * 0.5;
+          stein(
+            R() < 0.34 ? 'stein_b' : 'stein_a',
+            t + FUGE / r / 2,
+            e - FUGE / r / 2,
+            z + (l ? 0.002 : 0),
+            hoch - 0.002,
+            R.r(0.115, 0.14) + (deck ? 0.012 : 0),
+            deck
           );
-          z += s;
-          nr++;
+          da.push(t, e);
+          t = e;
         }
-        t += dt;
+        fugen = da;
+      }
+      // two stones across where the ramp begins: they hold its earth
+      {
+        const ri = rr(TAU) + 0.066,
+          ra = rr(0) - 0.062,
+          m = ri + (ra - ri) * 0.46,
+          w = (w0 * 180) / PI;
+        for (const [r0, r1, h, st] of [
+          [ri, m - 0.003, 0.118, 'stein_a'],
+          [m + 0.003, ra, 0.106, 'stein_b'],
+        ]) {
+          const c = P(0.075, (r0 + r1) / 2, 0),
+            l = (r1 - r0) / 2;
+          H.brocken(K, st, [c[0] - l, c[0] + l, c[1] - 0.055, c[1] + 0.055, 0, h], R, {
+            f: 0.14,
+            eben: true,
+            kipp: [['z', w - 4.3, [c[0], c[1], 0]]],
+          });
+        }
       }
       // the earth: a ramp from wall to wall
       const boden = u => hh(u) - 0.035;
@@ -1355,37 +1417,34 @@ export const GGSZDINGE = (() => {
           { seg: 8, rad: 4 }
         );
     },
-    // a thick blanket on the grass, one corner turned over, two cushions at its head, a second blanket rolled up
+    // a thick checked blanket flat on the grass, two cushions at its head, a second one rolled up (no corner turned over: in the same
+    // colour that read as the side of a box)
     szwiesendecke: K => {
       const R = GGDATEN.zufall(953),
         w = 1.86,
         d = 1.62,
-        welle = (x, y) => 0.014 + 0.007 * sin(x * 4.7 + y * 2.1) * sin(y * 3.9 - x * 1.3) + 0.004 * sin(x * 11 + y * 8);
+        welle = (x, y) => 0.014 + 0.007 * sin(x * 4.7 + y * 2.1) * sin(y * 3.9 - x * 1.3) + 0.004 * sin(x * 11 + y * 8),
+        rx = (x, y) => x + 0.016 * sin(y * 5 + 2) * abs((2 * x) / w),
+        ry = (x, y) => y + 0.016 * sin(x * 6) * abs((2 * y) / d);
       K.tuch(
         'wolle',
         18,
         16,
         kehr((u, v) => {
-          let x = (u - 0.5) * w,
+          const x = (u - 0.5) * w,
             y = (v - 0.5) * d;
-          x += 0.016 * sin(y * 5 + 2) * abs(2 * u - 1);
-          y += 0.016 * sin(x * 6) * abs(2 * v - 1);
-          let z = welle(x, y);
-          const e = -x + y - 1.36;
-          if (e > 0) {
-            x += e * 1.03;
-            y -= e * 1.03;
-            z += 0.012 + 0.018 * min(1, e * 6);
-          }
-          return [x, y, z];
+          return [rx(x, y), ry(x, y), welle(x, y)];
         }),
         { uv: [w, d] }
       );
+      // a wide check: bands along it, narrower ones across
       for (const [y0, b, m] of [
-        [-0.52, 0.05, 'sz_rost'],
-        [-0.43, 0.02, 'altweiss'],
-        [0.3, 0.02, 'altweiss'],
-        [0.39, 0.05, 'sz_rost'],
+        [-0.55, 0.05, 'sz_rost'],
+        [-0.46, 0.02, 'altweiss'],
+        [-0.03, 0.05, 'sz_rost'],
+        [0.06, 0.02, 'altweiss'],
+        [0.5, 0.05, 'sz_rost'],
+        [0.59, 0.02, 'altweiss'],
       ])
         K.tuch(
           m,
@@ -1394,15 +1453,26 @@ export const GGSZDINGE = (() => {
           kehr((u, v) => {
             const x = (u - 0.5) * w * 0.985,
               y = y0 + v * b;
-            return [x + 0.016 * sin(y * 5 + 2) * abs(2 * u - 1), y, welle(x, y) + 0.0035];
+            return [rx(x, y), ry(x, y), welle(x, y) + 0.0035];
+          })
+        );
+      for (const x0 of [-0.62, -0.02, 0.58])
+        K.tuch(
+          'altweiss',
+          2,
+          16,
+          kehr((u, v) => {
+            const x = x0 + u * 0.028,
+              y = (v - 0.5) * d * 0.985;
+            return [rx(x, y), ry(x, y), welle(x, y) + 0.005];
           })
         );
       const F = [];
       for (const s of [-1, 1])
         for (let i = 0; i < 56; i++)
           F.push([
-            s * (w / 2 - 0.004),
-            (i / 55 - 0.5) * (s < 0 ? d * 0.8 : d) - (s < 0 ? 0.12 : 0),
+            rx(s * (w / 2 - 0.004), (i / 55 - 0.5) * d),
+            (i / 55 - 0.5) * d,
             0.016,
             s * 90 + R.r(-16, 16),
             R.r(-9, 3),
@@ -1417,22 +1487,25 @@ export const GGSZDINGE = (() => {
       H.kissen(K, 'leinensalbei', [0.4, -0.55, welle(0.4, -0.55)], 0.46, 0.38, 0.13, R, {
         kipp: [['z', -12, [0.4, -0.55, 0]]],
       });
-      // rolled up: a spiral of wool
-      const S = [];
+      // rolled up beside it: a spiral of wool round its own axis (it runs 60° off the x axis), two bands that fit it
+      const S = [],
+        [ex, ey] = [0.5, 0.866],
+        m = [0.56, 0.4, 0.074];
       for (let i = 0; i <= 26; i++) {
         const a = (i / 26) * TAU * 2.4,
           q = 0.018 + 0.0165 * (a / TAU);
         S.push([cos(a) * q, sin(a) * q]);
       }
       K.tuch('wollhell', 5, 27, (u, v) => {
-        const q = S[Math.round(v * 26)];
-        return [0.62 + (u - 0.5) * 0.44 * 0.5, 0.42 + (u - 0.5) * 0.44 * 0.87 + q[0], 0.076 + q[1]];
+        const q = S[Math.round(v * 26)],
+          t = (u - 0.5) * 0.44;
+        return [m[0] + ex * t - ey * q[0], m[1] + ey * t + ex * q[0], m[2] + q[1]];
       });
-      for (const t of [-0.3, 0.28])
-        K.ring('sz_rost', [0.62 + t * 0.22, 0.42 + t * 0.383, 0.076], 0.0585, 0.0045, 'x', {
-          seg: 14,
+      for (const t of [-0.13, 0.12])
+        K.ring('sz_rost', [m[0] + ex * t, m[1] + ey * t, m[2]], 0.057, 0.0045, 'x', {
+          seg: 16,
           rad: 4,
-          kipp: [['z', 60, [0.62 + t * 0.22, 0.42 + t * 0.383, 0]]],
+          kipp: [['z', 60, [m[0] + ex * t, m[1] + ey * t, 0]]],
         });
     },
     // the beekeeper's smoker: a tin with a crooked lid, a bellows of leather, the hive tool beside it
@@ -1790,28 +1863,56 @@ export const GGSZDINGE = (() => {
     szbrotzeit: K => {
       const R = GGDATEN.zufall(991);
       K.box('stirn', -0.21, 0.21, -0.13, 0.13, 0, 0.034, { r: 0.007 });
-      // the loaf cut open, slices beside it
-      K.kugel('sz_kruste', [-0.105, 0.03, 0.085], 0.075, { s: [1.25, 0.95, 0.8], seg: [18, 12] });
-      K.rund('sz_krume', [-0.015, 0.03, 0.082], [-0.0105, 0.03, 0.082], 0.052, { seg: 18 });
-      for (let i = 0; i < 2; i++)
-        K.rund(
+      // the loaf, its end cut off: a lumpy crust, three cuts that opened in the oven, flour on it
+      const L = [-0.105, 0.03, 0.034],
+        [la, lb, lh] = [0.094, 0.068, 0.098],
+        // the crust over a point of the loaf's base (0 at its rim)
+        haut = (x, y) => lh * sqrt(max(0, 1 - ((x - L[0]) / la) ** 2 - ((y - L[1]) / lb) ** 2));
+      K.tuch(
+        'sz_kruste',
+        22,
+        12,
+        kehr((u, v) => {
+          const a = u * TAU,
+            t = v * PI * 0.5,
+            q = 1 + 0.018 * sin(a * 5 + v * 4) + 0.014 * sin(a * 9 - v * 7),
+            x = cos(a) * cos(t) * la * q;
+          return [L[0] + min(x, 0.078), L[1] + sin(a) * cos(t) * lb * q, L[2] + sin(t) * lh * (0.97 + 0.03 * q)];
+        })
+      );
+      K.rund('sz_kruste', [L[0] + 0.074, L[1], L[2] + 0.042], [L[0] + 0.0785, L[1], L[2] + 0.042], 0.0405, { seg: 20 });
+      K.rund('sz_krume', [L[0] + 0.0786, L[1], L[2] + 0.042], [L[0] + 0.0798, L[1], L[2] + 0.042], 0.036, { seg: 20 });
+      for (const [x0, w0] of [
+        [-0.047, 0.8],
+        [-0.004, 1],
+        [0.038, 0.85],
+      ])
+        K.tuch(
           'sz_krume',
-          [0.025 + i * 0.02, 0.05 + i * 0.012, 0.04 + i * 0.012],
-          [0.028 + i * 0.02, 0.05 + i * 0.012, 0.053 + i * 0.012],
-          0.05,
-          { seg: 16 }
+          3,
+          9,
+          kehr((u, v) => {
+            const y = (v - 0.5) * 0.085 * w0,
+              x = x0 + y * 0.35 + (u - 0.5) * 0.013 * sin(v * PI);
+            return [L[0] + x, L[1] + y, L[2] + haut(L[0] + x, L[1] + y) + 0.003];
+          })
         );
-      for (let i = 0; i < 5; i++)
-        K.box(
-          'sz_krume',
-          -0.18 + i * 0.03,
-          -0.172 + i * 0.03,
-          -0.004,
-          0.064,
-          0.137 - abs(i - 2) * 0.0075,
-          0.1415 - abs(i - 2) * 0.0075,
-          { r: 0.0015, kipp: [['z', 24, [-0.105, 0.03, 0]]] }
-        );
+      for (let i = 0; i < 26; i++) {
+        const x = R.r(-0.068, 0.055),
+          y = R.r(-0.042, 0.042);
+        K.fels('altweiss', [L[0] + x, L[1] + y, L[2] + haut(L[0] + x, L[1] + y) + 0.0006], R.r(0.0012, 0.0032), i, {
+          det: 0,
+        });
+      }
+      // two slices beside it, the second leaning on the first
+      for (const [x, y, z, kipp] of [
+        [0.035, 0.052, 0.0405, 0],
+        [0.052, 0.062, 0.0525, 9],
+      ]) {
+        const o = { seg: 20, kipp: [['y', kipp, [x, y, z]]] };
+        K.rund('sz_kruste', [x, y, z - 0.006], [x, y, z + 0.0055], 0.0475, o);
+        K.rund('sz_krume', [x, y, z - 0.0064], [x, y, z + 0.0064], 0.0425, o);
+      }
       K.prisma('sz_kaese', 'x', 0.075, 0.18, [
         [-0.095, 0.034],
         [-0.015, 0.034],
@@ -1835,7 +1936,19 @@ export const GGSZDINGE = (() => {
           [0, 72, 144, 216, 288].map(a => [x, y, 0.0655, a, 6, 0.012, 0])
         );
       }
-      K.box('blank', 0.06, 0.2, 0.078, 0.098, 0.035, 0.0366, { kipp: [['z', -14, [0.1, 0.09, 0]]] });
+      K.platte(
+        'sz_klinge',
+        [
+          [0.06, 0.0785],
+          [0.186, 0.0785],
+          [0.203, 0.0885],
+          [0.198, 0.0965],
+          [0.06, 0.0975],
+        ],
+        0.0355,
+        0.0371,
+        { kipp: [['z', -14, [0.1, 0.09, 0]]] }
+      );
       K.box('sz_nussbaum', -0.03, 0.06, 0.078, 0.096, 0.034, 0.048, {
         r: 0.004,
         g: 'x',
@@ -2037,14 +2150,10 @@ export const GGSZDINGE = (() => {
             { u: q, r: 0.002 }
           );
         }
-        K.stab(
-          'sz_honiglack',
-          [k[0] + (f[0] - k[0]) * 0.42, k[1] + (f[1] - k[1]) * 0.42, k[2] + (f[2] - k[2]) * 0.42],
-          f,
-          0.026,
-          0.016,
-          { u: q, r: 0.002 }
-        );
+        // (in five lengths: the ground's soft shade is worked out from the corner points near the ground, GGDINGE.fuss)
+        const am = t => [k[0] + (f[0] - k[0]) * t, k[1] + (f[1] - k[1]) * t, k[2] + (f[2] - k[2]) * t];
+        for (let i = 0; i < 5; i++)
+          K.stab('sz_honiglack', am(0.42 + i * 0.116), am(0.42 + (i + 1) * 0.116), 0.026, 0.016, { u: q, r: 0.002 });
         K.rund(
           'messing',
           [
@@ -2251,20 +2360,20 @@ export const GGSZDINGE = (() => {
     'sz-bienenstock': [0.73, 1.09, 0.89],
     'sz-bienenstock-ocker': [0.72, 1.1, 0.86],
     'sz-bienenstock-blau': [0.74, 0.93, 0.88],
-    'sz-kraeuterspirale': [1.6, 1.07, 1.79],
+    'sz-kraeuterspirale': [1.65, 1.06, 1.79],
     'sz-fernrohr': [0.84, 1.64, 0.88],
     'sz-hackklotz': [1.17, 0.86, 0.93],
     'sz-klotz': [0.43, 0.46, 0.45],
     'sz-schaffell': [0.75, 0.08, 0.57],
     'sz-wolldecke': [0.45, 0.07, 0.34],
-    'sz-wiesendecke': [1.96, 0.15, 1.65],
+    'sz-wiesendecke': [1.99, 0.15, 1.65],
     'sz-kissen': [0.42, 0.07, 0.43],
     'sz-kissen-rost': [0.42, 0.07, 0.43],
     'sz-kissen-leinen': [0.42, 0.07, 0.43],
     'sz-buch': [0.3, 0.03, 0.24],
     'sz-wein': [0.24, 0.31, 0.16],
     'sz-fruehstueck': [0.5, 0.13, 0.3],
-    'sz-brotzeit': [0.42, 0.14, 0.26],
+    'sz-brotzeit': [0.42, 0.13, 0.26],
     'sz-smoker': [0.36, 0.24, 0.14],
     'sz-kraeuterkorb': [0.4, 0.28, 0.32],
     'sz-wimpelkette': [4.23, 2.28, 0.19],

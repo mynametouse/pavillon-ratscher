@@ -27,7 +27,15 @@ Einzelblätter, die frei in der Luft hingen.
 - **Kein schwarzer Klumpen mehr** (die große Erle neben dem gelben Holzhaus): Im stehenden Bild dunkelt die Seite alles ab, was dicht beieinander steht
   (`n8ao`). In einer Krone steht alles dicht beieinander – das nahm der Erle gut ein Fünftel ihres Lichts, auch den Blättern in der Sonne, und in Bewegung
   war es jedes Mal weg. Blätter bekommen davon nur noch ein Viertel (`garden/baum_ao.js`). Dazu das Licht, das sonnige Blätter ins Innere weitergeben,
-  weniger Plakatgrün und ein lockererer Wuchs. Ihr Schatten war ein Zehntel so hell wie der Rasen, jetzt ein Fünftel, wie auf einem Foto. Die Krone hat ein Drittel weniger Blattkarten (7300 statt 11300 aus der Nähe).
+  weniger Plakatgrün und ein lockererer Wuchs. Ihr Schatten war ein Zehntel so hell wie der Rasen, jetzt ein Fünftel, wie auf einem Foto. Bild: `natur-baeume/erle_vorher_nachher.jpg` (links die veröffentlichte Seite der Nacht auf den 23.12., rechts 16d3dcd2). Die Krone hat ein Drittel weniger Blattkarten (7300 statt 11300 aus der Nähe).
+- **Die jungen Bäume von heute** (rotes Laub, gelbes Laub, Apfel, Strauch mit Beeren – Pflanzungen von diesem Herbst): ein dünner, nicht ganz gerader Stamm mit feinen Zweigen
+  und 570 bis 960 kleinen Blättern statt vier Speichen mit handgroßen Einzelblättern; ihre Farben wie auf den Fotos, im Winter kahl. Am Fuß krümelige Erde mit Gießrand, die ins Gras
+  ausläuft und in der kein Gras steht (`GRASS.bare`); die zwei Pflanzlöcher sind innen dunkel, der Aushub liegt als Haufen dazwischen
+  (`garden/baum_jung.js`).
+- **Die Karten der Obstbäume im Regal** zeigen, was man pflanzt: vorn ein Zweig mit den reifen Früchten der Sorte, dahinter der Baum in seinem Wuchs (rund, breit, oval, überhängend)
+  mit Früchten in der Krone. 26 Sorten, jede für sich: Rebella leuchtend rot auf Gelb, Rewena rundum dunkelrot, Remo weinrot auf Grün, Topaz geflammt; Wangenheims Frühzwetsche klein und
+  violett, Stanley lang, Jojo groß und hellblau bereift; Conférence schlank mit Rost, Clapps gelb mit roter Backe … Vorher stand auf allen derselbe dunkle Junibaum ohne eine Frucht. Bild in Regalgröße: `natur-baeume/obst_karten_vorher_nachher.jpg`.
+  Auch die jungen Bäume von heute und die Pflanzlöcher haben neue Karten (`tools/garten/obst_karten.mjs`).
 - **Am Stamm:** weicher Wurzelanlauf mit Moos, Flechten auf den Ästen, Astlöcher, abgestorbene Zweige; die Rinde hat ihren richtigen Maßstab.
 - **Kein Baum gleicht dem nächsten:** jeder steht ein wenig schief, hat sein eigenes Grün und schwankt im Wind in seinem eigenen Takt (`wetter/wx_wind.js`).
 - **Nichts springt mehr in die Ferne:** Blattkarten wachsen oder verschwinden auf dem Weg zur nächsten Stufe, Baum für Baum.
@@ -41,6 +49,7 @@ Einzelblätter, die frei in der Luft hingen.
 | `garden/baum_licht.js` (neu) | `BAUMLICHT.blatt`: wie Blätter Licht nehmen – ein paar Zeilen im vorhandenen Blattstoff (Durchlicht, Korn, Übergang der Stufen) |
 | `garden/baum_ao.js` (neu) | `BAUMAO`: Blätter bekommen nur ein Viertel der Bild-Verdeckung – der Blattstoff schreibt eine Marke in den Alphakanal, die Mischung von `n8ao` liest sie; ohne neuen Durchgang, `?baumao=aus` schaltet es ab |
 | `garden/baum_apfel.js` (neu, rein) | `BAUMAPFEL`: wo auf den Ästen des Apfelbaum-Modells ein Blattzweig sitzt (467 Stellen, aus dem Modell abgeleitet) |
+| `garden/baum_jung.js` (neu, rein) | `BAUMJUNG`: die jungen Bäume von heute und die Erde um ihren Fuß – ein Netz Holz, ein Netz Laub; `garden/garten_heute.js` stellt sie hin |
 | `garden/baum_boden.js` (neu) | `BAUMBODEN`: Laub, Blütenblätter, Fallobst – erst gebaut, wenn die Jahreszeit danach fragt |
 | `garden/trees.js` | nutzt die vier; `treeLeafLevels` gibt jeder Karte mit, was aus ihr wird; `blattStoff`, `BAUMLISTE` |
 | `garden/laub_jahr.js`, `laub_jahr_rein.js` | Apfelkronen, Bilder für Blüte und Frucht (`LAUBREIN.BILDER`), eigene Tage je Baum, Laubfall |
@@ -56,6 +65,14 @@ Einzelblätter, die frei in der Luft hingen.
   three sonst für jeden Bildpunkt ausrechnet, sah man auf dem Laub nur als grauen Schleier.
 - **Keine neuen Lichter, keine Nachbearbeitung.** Alles, was eine Krone plastisch macht, wird einmal beim Laden gerechnet und steht in den Eckpunkten.
 - Jeder Baum wird beim Laden nur noch einmal erzeugt (vorher zweimal: erst die Voreinstellung, dann die Art).
+
+### Karten ohne Browser
+
+`node tools/garten/obst_karten.mjs` zeichnet die 26 Karten der Obstbäume und die fünf der jungen Bäume und Pflanzlöcher (400 × 300, unter 30 kB, je etwa fünf Sekunden). Alles ist Geometrie
+mit einer Farbregel, nichts wird geladen: der Zweig in Zentimetern, der Garten in Metern, jede Ebene mit der Sonne und zwei Dutzend Himmelsrichtungen beleuchtet, jede mit ihrer eigenen
+Schattenkarte. Höhe, Breite, Wuchs und Laubfarbe kommen aus der Pflanzendatenbank, Frucht und Haut aus der Tabelle `SORTEN` (eine Zeile je Sorte; ohne Zeile nimmt eine neue Sorte die Frucht
+ihrer Art, und die Einzelprüfung meldet sie). Die jungen Bäume zeichnet es aus derselben Geometrie, die im Garten steht. `tools/garten/bilder.py` lässt die Obstbäume seitdem aus, außer
+man nennt sie mit `--nur`. Ansehen beim Ändern: `--grob --nach ORDNER`.
 
 ## Kosten
 
@@ -77,7 +94,8 @@ Zusammen: 5 % weniger Aufrufe im ganzen Bild, Gartenbäume 13 % weniger Aufrufe 
 
 - **Zeit für ein Bild**, veröffentlichte Seite und dieser Zweig nacheinander auf demselben Rechner ohne Grafikkarte (`natur_baeume_zeit.py`, sechs Blicke zusammen): Stand d1805aa
   23,1 → 24,6 s, das ganze Bild also 7 % langsamer (Bäume allein 9,7 → 11,2 s; Lauf 51214225096). Danach wurde der Blattstoff sparsamer (matt, siehe oben) und die Kronen mit den meisten
-  Lagen dünner (Erle −36 %, Birke −25 %, Weide −17 % Karten). <!-- ZEIT2 -->
+  Lagen dünner (Erle −36 %, Birke −25 %, Weide −17 % Karten). Neue Messung mit V23a als „vorher“ (Lauf 51229005892, wieder beide Seiten auf
+  einem Rechner): 31,7 → 29,8 s, das ganze Bild **6 % schneller als die veröffentlichte Seite**, die Bäume allein 14 % (13,7 → 11,8 s).
 - Beim Laden: 14 Arten statt 9, dafür jede nur einmal erzeugt (vorher zweimal) – zusammen 675 ms auf dem langsamen Testrechner von GitHub.
 - Bilder: 14 WebP mit 512 px, zusammen etwa 1,2 MB; Blüte, Frucht, Reisig und Bodenlaub werden erst geladen, wenn ihre Jahreszeit kommt.
 - Shader: dieselben Programme wie vorher (der Blattstoff tritt an die Stelle des alten), dazu eines für den Schatten der Heckenstämme.
@@ -87,18 +105,20 @@ Zusammen: 5 % weniger Aufrufe im ganzen Bild, Gartenbäume 13 % weniger Aufrufe 
 - **Im Garten ergänzte Bäume** (Bestand → Baum dazu) folgen dem Jahr weiter in `gbau/gb_bestand.js`: Farbe und Laubmenge stimmen, sie blühen aber nicht und haben
   im Winter kein Reisig. Wenn `laub()` dort Stoff, Anteil und Farbe von `LAUBJAHR.stoff(art)` und `LAUBJAHR.blatt(art)` (`karten`, `zeigt`) nimmt, tragen sie dasselbe wie ihre Nachbarn.
 - **Geplante Obstbäume** blühen mit den eigenen Punkten des Planers, nicht mit `laub_bluete`.
+- **Geplante Obstbäume** haben im Garten alle dieselbe Krone (`gp-obst`), nur Höhe und Breite je Sorte; den Wuchs der Karte (breit, oval, überhängend) und Früchte tragen sie dort noch nicht.
 - **Ferne Bäume** jenseits von 100 m bleiben Karten (`world/ratscher.js`) und wirken flacher als die Kronen davor.
 - Feine Zweige der Rinde enden bei 30 m; dahinter tragen nur noch die Blattkarten die Krone.
 
 ## Tests
 
 - `viz3/test/unit/natur_baeume.test.mjs` (ohne Browser): Licht einer Krone, Normalen, Rinde, Wurzeln, Astlöcher, Blattbilder, Apfelkrone, Arten, Blüte und Frucht, Laubfall,
-  Blattstoff (jede Zeile findet ihren Platz im Shader von three und in der Mischung von `n8ao`).
+  Blattstoff (jede Zeile findet ihren Platz im Shader von three und in der Mischung von `n8ao`), junge Bäume, Karten der Obstbäume (jede Sorte mit eigener Zeile und eigenem Bild).
 - `viz3/test/natur_baeume.py`: im Browser – Arten, Stufen ohne Sprung, Apfelkrone, Licht- und Schattenseite, Jahreslauf, Kosten im Vogelblick.
 - `viz3/test/natur_baeume_blick.py`: Bilder von festen Plätzen, mit Kosten je Bild; `seite=live` misst dieselben Blicke auf der veröffentlichten Seite.
 - Geändert, weil die Erwartung nicht mehr stimmte: `garten_laub.py` (die Hecke hat eigene grüne Bilder statt des gelben Espenzweigs; die Apfelkrone
   ist so groß wie das Modell, nicht ein verkleinerter Bausatzbaum; im Winter zeigen die Karten Reisig statt nichts), `garten_bestand2.py` (die Bäume stehen
-  ein wenig schief: „so hoch wie vorher“ gilt auf 2 mm statt auf ein Millionstel), `garten_jahr.test.mjs` (die Hasel hat ein eigenes Herbstgelb, das gemeinsame Gold wird an der Espe geprüft).
+  ein wenig schief: „so hoch wie vorher“ gilt auf 2 mm statt auf ein Millionstel), `garten_jahr.test.mjs` (die Hasel hat ein eigenes Herbstgelb, das gemeinsame Gold wird an der Espe geprüft),
+  `garten_laub.py` und `garten_jahr.py` (die gelben Espen des Dorfs: geprüft wird das Grün, das man sieht – Bild mal Faktor –, nicht mehr der Faktor allein; der Blattstoff nimmt dem Bild selbst schon Gelb).
 
 ## Für den Lead
 

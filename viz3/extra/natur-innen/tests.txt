@@ -1,0 +1,6 @@
+# natur-innen: things for inside, ready rooms, walls and floors, merged drawing (viz3/test/natur_innen.py)
+natur_innen
+# the neighbours it could break: the sets of before, furnishing with mouse and keys, using what stands there
+garten_innen
+garten_innen_ein
+garten_innen_nutzen

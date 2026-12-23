@@ -18,6 +18,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBREGELN } from './gb_regeln.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBBUDGET } from './gb_budget.js'; // natur-budget
 import { GPMODEL } from '../gplan/gplan_model.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GPRULES } from '../gplan/gplan_rules.js';
@@ -4440,6 +4441,12 @@ export const GBIDEEN = (() => {
     if (W.pflanzen.length < pf0) raus += bereinige(W, [0, 10, 20]);
     // … and what a recipe laid in straight pieces gets its gentle outline
     if (W.organ && NAT.nachziehen(W)) raus += bereinige(W, null);
+    // natur-budget: the garden's buildings stand in the level „Solide“ – same place, same look, but they bear the snow and the storm
+    for (const it of W.items)
+      if (GBBUDGET.geht(it.typ)) {
+        it.o = GBBUDGET.solide(it.typ, it.o);
+        yield 'solide';
+      }
     // what the advisers still say (notes that belong to the things), the cost, name and text
     const reste = pruefe({ items: W.items, pflanzen: W.pflanzen }, site, db, { pflanzen: false }),
       hinweise = [],

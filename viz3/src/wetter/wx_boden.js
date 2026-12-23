@@ -32,6 +32,9 @@ export const WXBODEN = (() => {
       return { k: 0.3, g: 0.45, dk: 0.55 };
     if (key.startsWith('roaddeck')) return { k: 0.35, g: 0.5 };
     if (key.startsWith('georoof') || key.startsWith('v16e-roof')) return { k: 0.16, g: 0.3, s: 0.9 };
+    // natur-stimmung: ways and places of gravel, chippings, bark and soil in the draft (gbau/gb_weg3d.js) lie under the snow like the lawn
+    // beside them (their wetness: render/stimmung.js)
+    if (key.startsWith('wegflur')) return { k: 0, g: 0, s: 0.9 };
     return null;
   }
   function scan() {

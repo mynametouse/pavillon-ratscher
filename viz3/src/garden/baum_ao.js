@@ -5,8 +5,9 @@
 // one of the reasons why the trees stood there as black lumps. And the picture in motion is drawn without that pass – whenever one stopped, the trees
 // went dark. Leaves keep a quarter of it: enough to set the crown off from the wall behind it.
 // How it tells a leaf: while the pass draws the scene, the leaf material writes MARKE into the alpha channel (garden/baum_licht.js; what is solid is
-// not blended, nobody else reads it), and where the pass lays its darkness over the picture it looks there. No draw call, no picture, no program
-// more; everything else gets the same darkness as before. Without the pass („schnell“, in motion) nothing happens at all.
+// not blended), and where the pass lays its darkness over the picture it looks there – and wipes the mark away: the page's canvas has an alpha
+// channel of its own, a picture that kept the mark would show no leaf brighter than it (a flat grey in the sun, seen on 23.12.2026). No draw call,
+// no picture, no program more; everything else gets the same darkness as before. Without the pass („schnell“, in motion) nothing happens at all.
 //   BAUMAO.an        the pass is there and knows leaves (tests) – `?baumao=aus`: as it was
 import { QS } from '../core/head.js';
 import { RENDER } from '../render/render.js';
@@ -23,7 +24,9 @@ export const BAUMAO = (() => {
     if (!S.an) return;
     m.fragmentShader = m.fragmentShader.replace(
       ORT,
-      `if (abs(sceneTexel.a - ${MARKE}) < 0.01) finalAo = mix(1.0, finalAo, ${ANTEIL});\n        ${ORT}`
+      `if (abs(sceneTexel.a - ${MARKE}) < 0.01) finalAo = mix(1.0, finalAo, ${ANTEIL});
+        if (sceneTexel.a > 0.2) sceneTexel.a = 1.0;
+        ${ORT}`
     );
     m.needsUpdate = true;
   }

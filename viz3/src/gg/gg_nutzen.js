@@ -22,6 +22,7 @@ import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGFEUER } from './gg_feuer.js';
 import { GGABEND } from './gg_dinge_abend.js'; // natur-aussen
+import { GGINNENRAUM } from './gg_innen_raum.js'; // natur-innen
 export const GGNUTZEN = (() => {
   const S = { acts: 0, lampen: 0, sitzt: 0, licht: 0 };
   // per building: { sig, acts: [ids], lamps: [lamp] }
@@ -176,7 +177,7 @@ export const GGNUTZEN = (() => {
       y: n.y,
       z: n.z,
       flue,
-      sauna: !!R.baenke && n.fest === 'ofen',
+      sauna: (!!R.baenke || !!n.sauna) && n.fest === 'ofen', // natur-haeuser: a barrel's stove (n.sauna)
       zuber: !!n.zuber,
       i: n.d ? n.i : -1,
     });
@@ -426,7 +427,8 @@ export const GGNUTZEN = (() => {
   function lampe(id, L, n, k) {
     const d = GBINNEN.ding(n.d),
       key = 'gginnen:' + id + ':' + n.i + ':' + n.k,
-      elektrisch = !!(d && (d.decke || (d.wand && d.hoch) || d.daemmer)), // natur-aussen: daemmer – solar, comes on at dusk
+      // natur-aussen: daemmer – solar, comes on at dusk; natur-haeuser: a lamp built in (n.selbst) too
+      elektrisch = !!(d && (d.decke || (d.wand && d.hoch) || d.daemmer)) || !!n.selbst,
       R = L.B.innen.raum,
       // where the light comes from: just under a ceiling lamp's shade, in the glass of a lantern
       rec = {
@@ -613,7 +615,18 @@ export const GGNUTZEN = (() => {
       if (lp.hand && lp.hand.nacht !== nt) lp.hand = null;
       const nah = !!o && Math.hypot(o[0] - L.it.x, o[1] - L.it.y) < 40,
         // natur-aussen: in the evening the lights of the garden burn, candles, lanterns and torches too (GGABEND.alle: the switch in the menu)
-        want = lp.hand ? lp.hand.an : innen(lp.id) ? lp.elektrisch && nt && nah : GGABEND.an;
+        // natur-innen: in a room the light one has chosen for its evenings (o.il): which lamps burn by themselves, how bright
+        LI = innen(lp.id) ? GGINNENRAUM.lampe(lp, L) : null,
+        want = lp.hand ? lp.hand.an : LI ? LI.an && nah : GGABEND.an;
+      if (LI) {
+        const v = +((lp.n.staerke || 1) * (lp.elektrisch ? 3.2 : 2.4) * (lp.hand ? Math.max(1, LI.k) : LI.k)).toFixed(
+          2
+        );
+        if (lp.rec.inten !== v) {
+          lp.rec.inten = v;
+          if (GARTEN.cur() === lp.key) safe(() => GARTEN.place(true));
+        }
+      }
       setze(lp, want);
       // a lamp whose thing has just loaded shows its glow
       const t = GGINNEN.dinge(lp.id).find(q => q.i === lp.i);

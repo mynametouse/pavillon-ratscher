@@ -94,8 +94,8 @@ export const GBMASSE = (() => {
   // ---------------- names for the labels: „zur Garage“, „zum Bungalow“, „zum Hochbeet“ ----------------
   const GENUS = {
     f: 'laube laube-veranda sauna-veranda orangerie pergola feuerstelle dusche holzdeck gartenbank schaukel rasen wiese kies platten hecke wildhecke sichtschutz stabmatte',
-    n: 'pulthaus blockhaus sauna gewaechshaus holzlager hochbeet fruehbeet insektenhotel gemuese stauden gartentor einfahrtstor',
-    m: 'kubus schuppen sitzpavillon kompost badezuber sitzplatz wassertank sandkasten rosenbogen grill teich teich-rund teich-lang teichfrei wasserlauf mulchweg zaun maschendraht jaegerzaun lattenzaun koppelzaun weidenzaun',
+    n: 'pulthaus blockhaus sauna gewaechshaus holzlager hochbeet fruehbeet insektenhotel gemuese stauden gartentor einfahrtstor futterhaus igelhaus',
+    m: 'kubus schuppen sitzpavillon kompost nistkasten laubhaufen steinhaufen badezuber sitzplatz wassertank sandkasten rosenbogen grill teich teich-rund teich-lang teichfrei wasserlauf mulchweg zaun maschendraht jaegerzaun lattenzaun koppelzaun weidenzaun',
   };
   // garten-wasser2 (p: a plural – „bis Trittsteine“)
   GENUS.m += ' quellstein holzsteg';
@@ -104,6 +104,11 @@ export const GBMASSE = (() => {
   GENUS.f += ' trockenmauer hangterrasse natursteintreppe'; // echt-bauen gelaende
   GENUS.m += ' senkgarten erdwall';
   GENUS.p += ' holzstufen findlinge';
+  GENUS.f += ' seilbahn riesenschaukel murmelbahn boulebahn wackelbruecke'; // natur-spass
+  GENUS.n += ' katapult freiluftkino glockenrad';
+  GENUS.f += ' hirnkueche hirnkueche-ecke hirnkueche-bogen halbstammbank schwebebank'; // natur-hirnholz
+  GENUS.n += ' kuechenmodul';
+  GENUS.p += ' schwellenstufen';
   const GEN = new Map();
   for (const g of Object.keys(GENUS)) for (const t of GENUS[g].split(' ')) GEN.set(t, g);
   // „Laube mit Veranda“ → „Laube“, „Offener Sitzpavillon“ → „Sitzpavillon“

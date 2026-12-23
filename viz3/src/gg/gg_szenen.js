@@ -17,6 +17,9 @@ import { P } from '../game/walkable.js';
 import { applyCam } from '../game/camera.js';
 import { cv } from '../game/input.js';
 import { PLAN } from '../pavilion/plan.js';
+import { worldOf } from '../garden/site_base.js';
+import { GSEATS } from '../garden/garten_kit.js';
+import { BAUMLISTE } from '../garden/trees.js';
 import { GARAGE } from '../garden/garage.js';
 import { PLAY } from '../game/play.js';
 import { HUD } from '../game/hud.js';
@@ -84,8 +87,8 @@ export const GGSZENEN = (() => {
   function heutig(b) {
     const ph = window.PHASE | 0,
       e = { key: b.key, name: b.name, gen: b.gen, h: b.h, P: b.foot };
-    // (V23b: GPLAN.site() names the old garage itself as long as it stands on the slab)
-    if (b.key === 'garage' && ph < 1 && !GARAGE.stand) return Object.assign(e, { alt: true });
+    // (V23b: GPLAN.site() names the old garage itself – natur-haus2: also where a draft put it)
+    if (b.key === 'garage' && ph < 1) return Object.assign(e, { alt: true });
     if (b.key !== 'pavillon' || ph >= 5) return e;
     // (a draft took the garage away or moved it: then it is not on the slab)
     if (ph > 0 || GARAGE.stand) return null;
@@ -119,13 +122,30 @@ export const GGSZENEN = (() => {
     }
     return L;
   }
+  // the shrubs that grew by themselves on the plot (bewuchs/bw_strauch.js, as far as its cells are there: x, y, kind, height, breadth, turn)
+  function wildwuchs(P) {
+    const L = [];
+    try {
+      const B = window.BWKARTE,
+        K = GBFORM.kasten(P);
+      if (B && B.cells)
+        for (const c of B.cells.values()) {
+          const A = c && c.shrubs;
+          for (let i = 0; A && i + 5 < A.length; i += 6)
+            if (A[i + 3] >= 1.1 && A[i] > K[0] && A[i] < K[1] && A[i + 1] > K[2] && A[i + 1] < K[3])
+              L.push({ x: A[i], y: A[i + 1], h: A[i + 3], r: A[i + 4] / 2, wild: true });
+        }
+    } catch (e) {}
+    return L;
+  }
   function umfeld() {
     const s = GPLAN.site ? GPLAN.site() : null;
     if (!s) return {};
     const k = GBAU.state.items
         .map(it => it.id + ':' + it.x + ',' + it.y + ',' + it.az + ',' + JSON.stringify(it.o).length)
         .join(';'),
-      key = k + '|' + (GBAU.state.entw && GBAU.state.entw.cur);
+      wild = wildwuchs(s.boundary),
+      key = k + '|' + (GBAU.state.entw && GBAU.state.entw.cur) + '|' + wild.length;
     if (UM && UM.s === s && UK === key) return UM.U;
     UK = key;
     const rP = r => GBREGELN.corners({ x: r.c[0], y: r.c[1], az: r.az }, [-r.hx, r.hx, -r.hy, r.hy]);
@@ -138,6 +158,18 @@ export const GGSZENEN = (() => {
               .map(d => ({ name: d.name, P: rP(d.r) }))
           : [];
     } catch (e) {}
+    // (the plank with the cat on it at the hut's sunny wall – garden/details_haus2.js – is in no list of the planner's)
+    const kb = GSEATS.find(e => e.key === 'klotzbank');
+    if (kb)
+      dinge.push({
+        name: 'Bank mit Katze',
+        P: [
+          [-0.5, -2.25],
+          [1.34, -2.25],
+          [1.34, -1.8],
+          [-0.5, -1.8],
+        ].map(p => worldOf(kb.b, p[0], p[1]).slice(0, 2)),
+      });
     const geplant = [];
     for (const it of GBAU.state.items) {
       const B = GBAU.built(it);
@@ -174,6 +206,10 @@ export const GGSZENEN = (() => {
         bauten,
         waende: waende(bauten),
         baeume,
+        // today's shrubs: the hedge along the fences, the bushes on the brook's banks (garden/trees.js), and what grew by itself
+        straeucher: BAUMLISTE.filter(t => /^bush/.test(t.kind) && (t.phEnd == null || (window.PHASE | 0) < t.phEnd))
+          .map(t => ({ x: t.x, y: t.y, r: t.r, h: t.h }))
+          .concat(wild),
         dinge,
         geplant,
         wege: (s.paths || []).map(p => p.pts || p).filter(p => Array.isArray(p) && Array.isArray(p[0])),
@@ -456,6 +492,31 @@ export const GGSZENEN = (() => {
     return hit ? [hit[0], hit[1]] : null;
   }
   // the corner at a point: it takes hold of a tree or a wall, turns, gives way
+  // a roof that leans on a house finds its own place there (gbau/gb_anbau.js: under the eaves, up on the roof, or free before the overhang);
+  // what stands under it comes along – or its posts stand before the bench
+  function andocken(Q, z) {
+    const t = Q.teile.find(q => q.typ && (GBKAT.typ(q.typ) || {}).anbau);
+    if (!t) return;
+    const p = GBSZENEN.welt(z, t.x, t.y);
+    let r = null;
+    try {
+      r = GBANBAU.ort(
+        { id: 0, typ: t.typ, x: p[0], y: p[1], az: z.az + t.w, o: Object.assign({}, t.o) },
+        p[0],
+        p[1],
+        GBAU.state.items,
+        GBAU.built
+      );
+    } catch (e) {
+      console.warn('GGSZENEN', e);
+    }
+    if (!r || Math.abs(((((r.az - z.az - t.w) % 360) + 540) % 360) - 180) > 4) return;
+    const dx = r.x - p[0],
+      dy = r.y - p[1];
+    if (Math.hypot(dx, dy) > 1.6) return;
+    z.x += dx;
+    z.y += dy;
+  }
   function lege(x, y) {
     const Q = L();
     if (!Q) return;
@@ -464,7 +525,9 @@ export const GGSZENEN = (() => {
       w = a.az != null ? { az: a.az, wort: '' } : GBSZENEN.richtung(S.id, a.x, a.y, U),
       az = S.dreh != null ? S.dreh : w.az;
     S.ziel = { x: a.x, y: a.y, az, fang: a.fang, wort: S.dreh != null ? '' : w.wort };
-    S.erg = GBSZENEN.setze(Q, S.ziel, U, a.baum ? { baum: a.baum } : null);
+    if (a.fang === 'wand' && S.dreh == null) andocken(Q, S.ziel);
+    S.baum = a.baum ? { baum: a.baum } : null; // (the tree it leans on)
+    S.erg = GBSZENEN.setze(Q, S.ziel, U, S.baum);
     if (KG !== Q.id + '|' + Q.g + '|' + Q.k) baueGeist(Q);
     stelle();
   }
@@ -620,7 +683,8 @@ export const GGSZENEN = (() => {
     if (g) g.arm(null);
     KERN.emit('gg:gesetzt', { art: 'szene', id: Z.id, x: z.x, y: z.y, az: z.az });
     toast(
-      `${Z.name} steht: ${ids.length + n} Dinge, jedes für sich zu verschieben. Strg+Z nimmt die ganze Ecke zurück.`,
+      `${Z.name} steht: ${ids.length + n} Dinge, jedes für sich zu verschieben. Strg+Z nimmt die ganze Ecke zurück.` +
+        (Z.winter && !istWinter() ? ' Im Winter am schönsten.' : ''),
       4600
     );
     if (g) g.neu();
@@ -637,14 +701,14 @@ export const GGSZENEN = (() => {
     UM = null;
     lege(q.x, q.y);
     S.ziel.az = q.az;
-    S.erg = GBSZENEN.setze(L(), S.ziel, umfeld());
+    S.erg = GBSZENEN.setze(L(), S.ziel, umfeld(), S.baum);
     if (S.erg.lv > 1) {
       // (larger than the place: as it was)
       toast('In dieser Größe ist hier kein Platz.', 2600);
       Object.assign(S, { g: q.g, k: q.k });
       lege(q.x, q.y);
       S.ziel.az = q.az;
-      S.erg = GBSZENEN.setze(L(), S.ziel, umfeld());
+      S.erg = GBSZENEN.setze(L(), S.ziel, umfeld(), S.baum);
     }
     return !!setze();
   }
@@ -684,6 +748,7 @@ export const GGSZENEN = (() => {
     const g = rahmen();
     if (!g) return;
     if (S.id === id && armiert()) return void g.arm(null);
+    if (S.nacht && S.nacht.art === 'winter' && !GBSZENEN.finde(id).winter) anblick('');
     S.id = id;
     S.k = 0;
     S.dreh = S.ziel = S.erg = S.fest = null;
@@ -740,27 +805,64 @@ export const GGSZENEN = (() => {
   }
 
   // ---------------------------------------------------------------- the evening ----------------------------------------------------------------
-  function abend(an) {
-    const d = Math.floor(CLOCK.t / 1440);
-    if (an && !S.nacht) {
-      let h = 21.4;
-      try {
-        const m = GPLAN.seasonMonth ? GPLAN.seasonMonth() : 6;
-        h = GPSUN.dayLight(2026, m, 15).set + 0.45;
-      } catch (e) {}
-      S.nacht = { t: CLOCK.t };
-      CLOCK.t = d * 1440 + h * 60;
-    } else if (!an && S.nacht) {
-      CLOCK.t = S.nacht.t;
+  // art: 'abend' – the lights at dusk –, 'winter' – a December afternoon with snow, for a corner that is at its best in the cold –, '' – as it was
+  function anblick(art) {
+    const vor = S.nacht;
+    if ((vor ? vor.art : '') === art) return;
+    if (vor) {
+      DN.e0 = vor.e0;
+      CLOCK.t = vor.t;
+      if (vor.art === 'winter' && window.WETTER) {
+        window.WETTER.preset(vor.wx);
+        window.WETTER.snap();
+      }
       S.nacht = null;
-    } else return;
+    }
+    if (art) {
+      const d = Math.floor(CLOCK.t / 1440),
+        heute = new Date((DN.e0 + d) * 864e5);
+      S.nacht = { art, e0: DN.e0, t: CLOCK.t, wx: window.WETTER ? window.WETTER.S.preset : null };
+      if (art === 'winter') DN.e0 = Math.round(Date.UTC(heute.getUTCFullYear(), 11, 18) / 864e5) - d;
+      let h = art === 'winter' ? 16.3 : 21.4;
+      try {
+        // (in December while it is still blue outside, in summer when the lights begin to count)
+        const m = art === 'winter' ? 12 : heute.getUTCMonth() + 1;
+        h = GPSUN.dayLight(heute.getUTCFullYear(), m, 15).set + (art === 'winter' ? 0.1 : 0.45);
+      } catch (e) {}
+      CLOCK.t = d * 1440 + h * 60;
+      if (art === 'winter' && window.WETTER) {
+        window.WETTER.preset('schnee');
+        window.WETTER.snap();
+      }
+    }
     if (DN.update) DN.update(true);
+    if (CLOCK.ui) CLOCK.ui();
     // candles, lanterns, the fire: on (gg_dinge_abend.js), afterwards by themselves again
-    if (window.GGABEND) window.GGABEND.alle(an ? true : null);
+    if (window.GGABEND) window.GGABEND.alle(art ? true : null);
     markDirty(true);
     const g = rahmen();
     if (g) g.neu();
   }
+  const abend = an => anblick(an ? 'abend' : '');
+  // is it winter in the garden shown now (November to February)?
+  const istWinter = () => {
+    const m = new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth();
+    return m >= 10 || m <= 1;
+  };
+  const MONAT = [
+    'Januar',
+    'Februar',
+    'März',
+    'April',
+    'Mai',
+    'Juni',
+    'Juli',
+    'August',
+    'September',
+    'Oktober',
+    'November',
+    'Dezember',
+  ];
 
   // ---------------------------------------------------------------- the shelf ----------------------------------------------------------------
   const PREIS = new Map();
@@ -797,6 +899,17 @@ export const GGSZENEN = (() => {
       `<img src="${esc(t || a)}" alt="" loading="lazy" decoding="async"><img class="a" src="${esc(a || t)}" alt="" loading="lazy" decoding="async"></span>`
     );
   }
+  const monatVor = () =>
+    S.nacht ? MONAT[new Date((S.nacht.e0 + Math.floor(S.nacht.t / 1440)) * 864e5).getUTCMonth()] : '';
+  // a corner for the cold, looked at in summer: say so, and show it in December (and back again)
+  function winterZeile(Z) {
+    const drin = !!S.nacht && S.nacht.art === 'winter';
+    if (!Z.winter || (!drin && istWinter()) || document.body.dataset.ggJahre === '1') return '';
+    return (
+      `<p class="gg-sz-ort gg-sz-winter"><span>${drin ? 'So sieht sie im Dezember aus.' : 'Im Winter am schönsten.'}</span> ` +
+      `<button type="button" class="gg-btn sm" data-sz="winter">${drin ? 'Zurück zum ' + monatVor() : 'Im Dezember ansehen'}</button></p>`
+    );
+  }
   function kopf() {
     const Z = S.id ? GBSZENEN.finde(S.id) : null,
       da = !!Z && (!!armiert() || frisch()),
@@ -813,7 +926,14 @@ export const GGSZENEN = (() => {
           .join('') +
         '</div>';
     if (!da)
-      return `<div class="gg-sz-kopf"><p class="gg-leise">Eine Ecke wählen, in den Garten klicken – fertig.</p>${umschalter}</div>`;
+      return (
+        `<div class="gg-sz-kopf"><p class="gg-leise">Eine Ecke wählen, in den Garten klicken – fertig.</p>` +
+        // (the evening or December is still shown, the corner is done with: the way back stays in sight)
+        (S.nacht
+          ? `<div class="gg-row"><button type="button" class="gg-btn sm" data-sz="zurueck">${S.nacht.art === 'winter' ? 'Zurück zum ' + monatVor() : 'Zurück zum Tag'}</button></div>`
+          : '') +
+        `${umschalter}</div>`
+      );
     const c = kosten(S.id, S.g, S.k),
       steht = !armiert() && frisch(),
       O = steht ? [] : orte(S.id);
@@ -822,6 +942,7 @@ export const GGSZENEN = (() => {
       `<h4>${esc(Z.name)}</h4><p>${esc(Z.gut)}</p>` +
       `<p class="gg-sz-zahl"><b>${GBSZENEN.preisWort(c.eur)}</b> · ${c.dinge} Dinge · Arbeit: ${esc(GBSZENEN.aufwand(c.std))}</p>` +
       (O.length ? `<p class="gg-sz-ort"><span>Am schönsten hier: ${esc(O[0].text)}.</span></p>` : '') +
+      winterZeile(Z) +
       '<div class="gg-row" role="group" aria-label="Größe">' +
       GBSZENEN.GROESSEN.map(
         (n, i) =>
@@ -830,7 +951,10 @@ export const GGSZENEN = (() => {
       '<button type="button" class="gg-btn sm" data-sz="misch" title="Andere Pflanzen, andere Kleinigkeiten (X)">Andere Mischung</button></div>' +
       '<div class="gg-row">' +
       (steht
-        ? `<button type="button" class="gg-btn sm pri" data-sz="hin">Hingehen</button><button type="button" class="gg-btn sm" data-sz="abend">${S.nacht ? 'Zurück zum Tag' : 'Am Abend ansehen'}</button>`
+        ? `<button type="button" class="gg-btn sm pri" data-sz="hin">Hingehen</button>` +
+          (S.nacht && S.nacht.art === 'winter'
+            ? ''
+            : `<button type="button" class="gg-btn sm" data-sz="abend">${S.nacht ? 'Zurück zum Tag' : 'Am Abend ansehen'}</button>`)
         : (O.length
             ? `<button type="button" class="gg-btn sm" data-sz="dort">Dort zeigen${O.length > 1 ? ' (' + O.length + ' Plätze)' : ''}</button>`
             : '') + '<button type="button" class="gg-btn sm" data-sz="weg">Weglegen</button>') +
@@ -850,6 +974,8 @@ export const GGSZENEN = (() => {
     else if (w === 'dort') dorthin();
     else if (w === 'weg') ende();
     else if (w === 'abend') abend(!S.nacht);
+    else if (w === 'zurueck') anblick('');
+    else if (w === 'winter') anblick(S.nacht && S.nacht.art === 'winter' ? '' : 'winter');
     else if (w === 'hin') hin();
     return true;
   }
@@ -1040,7 +1166,7 @@ export const GGSZENEN = (() => {
   });
   KERN.on('gg:modus', d => {
     if (d && d.on) return;
-    if (S.nacht) abend(false);
+    anblick('');
     S.id = '';
     S.letzte = null;
     if (D) {
@@ -1056,13 +1182,7 @@ export const GGSZENEN = (() => {
     GG.taste('x', () => (mische(), true), { wenn: () => wenn() || frisch() });
     GG.taste('+', () => (groesse(S.g + 1), true), { wenn });
     GG.taste('-', () => (groesse(S.g - 1), true), { wenn });
-    if (GG.hilfe && GG.hilfe.zeile)
-      GG.hilfe.zeile({
-        id: 'szenen',
-        order: 12,
-        was: 'Fertige Ecken',
-        wie: 'Links eine Ecke wählen, in den Garten klicken: alles auf einmal, danach jedes Ding für sich.',
-      });
+    // (natur-ordnung: no line of its own in the help – a corner is set like every other card, „Setzen“ says so)
     // a set table: what stands on it can be taken off piece by piece
     GG.eigenschaften.teil({
       id: 'szene-auf',
@@ -1113,6 +1233,8 @@ export const GGSZENEN = (() => {
     orte,
     dorthin,
     abend,
+    anblick,
+    istWinter,
     umfeld,
     frisch,
     kosten,

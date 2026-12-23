@@ -17,6 +17,7 @@
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
 //                                  [{ u, v (0–1, up), b (how wide, share of the cell), oben: 1 the upper edge of a head · 0 its side }]
 //   INSORTE.nisthilfen(x, y, r)    insect hotels, hives and bird baths near by: [{ key, art: 'nest' | 'stock' | 'traenke', x, y, g, c, s, hx, hy }]
+//   INSORTE.scheiben(x, y, r)      the panes that shine in the evening: [{ key, x, y, z, n, hell }], as lamps before the window
 //   INSORTE.fenster(l, schnitt, i, H, drin)   where a lamp inside shines out: before a pane, or null (one ray)
 //   INSORTE.front(q, schnitt)      where on one of these (or on a table, art 'tisch') somebody lands: [{ x, y, z, n, r, art }] – a ray a step (yield)
 //   INSORTE.neben(x, y, z, schnitt)  what one who sits there can look down on, an arm's length away: [{ x, y, z, n }], a ray a step
@@ -50,6 +51,15 @@ export const INSORTE = (() => {
       e.it.typ === 'ding'
         ? String((((e.it.o && e.it.o.moebel) || (e.B && e.B.innen && e.B.innen.liste) || [])[0] || {}).d || '')
         : String(e.it.typ);
+
+  // how many nets a thing has: its model may still be on the way, then it is looked at again
+  const netze = e => {
+    let n = 0;
+    e.group.traverse(o => {
+      if (o.isMesh) n++;
+    });
+    return n;
+  };
 
   // ---------------- water ----------------
   const TEICH = /^(teich|tuempel|wasserlauf|bachlauf|schwimmteich|badeteich)/,
@@ -132,41 +142,63 @@ export const INSORTE = (() => {
     SPITZ.set(g, L);
     return L;
   }
-  // the tufts of grass on the brook's banks (garden/grass.js, instanced): looked for once
-  let BUSCH = null;
+  // the same where the blades are pictures on strips: D says what of the picture is to be seen (tiere/insekten_wiese.js deckung)
+  const BILDSP = new WeakMap();
+  function bildspitzen(g, D) {
+    let L = BILDSP.get(g);
+    if (!L) {
+      const q = g.attributes;
+      BILDSP.set(g, (L = q.position && q.uv ? INSREIN.spitzen(q.position, q.uv, g.index, D, 6) : []));
+    }
+    return L;
+  }
+  // the tufts of grass and the ferns on the brook's banks (garden/grass.js buildDetailPlants, instanced; each looked at once, they are loaded one by one)
+  const KENN = new WeakMap();
+  let BUSCH = [],
+    kinder = -1;
   function buesche() {
-    if (BUSCH) return BUSCH;
-    BUSCH = [];
-    scene.traverse(o => {
-      if (!o.isInstancedMesh || !o.geometry || !o.material || o.count < 4 || o.count > 6000) return;
-      const m = Array.isArray(o.material) ? o.material[0] : o.material;
-      if (!(m.alphaTest > 0) && !m.transparent) return;
-      const a = o.instanceMatrix.array,
-        n = Math.min(o.count, 400);
-      let am = 0;
+    if (kinder === scene.children.length) return BUSCH;
+    kinder = scene.children.length;
+    BUSCH = scene.children.filter(o => {
+      if (!o.isInstancedMesh || !o.geometry || !o.material || o.count < 4 || o.count > 6000) return false;
+      if (KENN.has(o)) return KENN.get(o);
+      const m = Array.isArray(o.material) ? o.material[0] : o.material,
+        a = o.instanceMatrix.array,
+        n = m.alphaTest > 0 || m.transparent ? Math.min(o.count, 150) : 0;
+      let am = 0,
+        gr = 0;
       for (let i = 0; i < n; i++) {
         const j = Math.floor((i * o.count) / n) * 16;
         if (STREAM.inDitch(a[j + 12], -a[j + 14], 0.3)) am++;
+        // (hidden ones are scaled away)
+        gr = Math.max(gr, hyp(a[j + 4], a[j + 5], a[j + 6]));
       }
-      // (at least a fifth of them stand on the banks: the tufts and the ferns)
-      if (am < n * 0.2) return;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      const h = o.geometry.boundingBox.max.y * hyp(a[4], a[5], a[6]);
-      if (h > 0.12 && h < 1.6) BUSCH.push(o);
+      // (at least a fifth of them stand on the banks)
+      let gut = n > 0 && am >= n * 0.2;
+      if (gut) {
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        const h = o.geometry.boundingBox.max.y * gr;
+        gut = h > 0.12 && h < 1.6;
+      }
+      KENN.set(o, gut);
+      return gut;
     });
     return BUSCH;
   }
-  // bach: false – the tufts on the brook's banks are left out (they are flat pictures, their highest corners hang in the air: only where the
-  // graphics card cannot say where the real plants stand)
-  function halme(ws, x, y, r, bach = true) {
+  // deck(map): what of a picture is to be seen, null: not known yet (then these tufts are left out for now), undefined: nobody can tell (then the highest
+  // corners of the strips have to do). The list says .mehr where not all of them have been looked at yet
+  function halme(ws, x, y, r, deck) {
     const L = [];
+    let neu = 0;
     for (const w of ws) {
       if (w.art === 'bach') {
-        if (!bach) continue;
         for (const o of buesche()) {
           const a = o.instanceMatrix.array,
-            S = spitzen(o.geometry, 5),
-            n = (o.userData.n0 ?? o.count) | 0;
+            n = (o.userData.n0 ?? o.count) | 0,
+            map = (Array.isArray(o.material) ? o.material[0] : o.material).map,
+            D = map && deck ? deck(map) : undefined;
+          if (D === null) continue;
+          let S = null;
           for (let i = 0; i < n && L.length < 160; i++) {
             const j = i * 16,
               X = a[j + 12],
@@ -174,11 +206,21 @@ export const INSORTE = (() => {
             if (hyp(X - x, Y - y) > r || !STREAM.inDitch(X, Y, 0.1)) continue;
             // (hidden under a building or cut: scaled away)
             if (hyp(a[j + 4], a[j + 5], a[j + 6]) < 1e-4 || Math.abs(STREAM.across(X, Y)) > 1.5) continue;
-            const q = S[Math.floor(h01(i, o.id) * S.length)];
-            if (!q) continue;
-            _v.set(q[0], q[1], q[2]).applyMatrix4(_m.fromArray(a, j));
-            if (o.matrixWorld) _v.applyMatrix4(o.matrixWorld);
-            L.push({ x: _v.x, y: -_v.z, z: _v.y, n: [0, 0, 1], w: w.z, art: 'bach', frei: 0 });
+            // (a new kind of tuft takes a millisecond: three at a time, the others in the next breath)
+            if (!S && D && !BILDSP.has(o.geometry) && ++neu > 3) {
+              L.mehr = true;
+              break;
+            }
+            if (!S) S = D ? bildspitzen(o.geometry, D) : spitzen(o.geometry, 5);
+            // (of its tips the one furthest out over the water, well above it)
+            let b = null;
+            _m.fromArray(a, j).premultiply(o.matrixWorld);
+            for (const q of S) {
+              _v.set(q[0], q[1], q[2]).applyMatrix4(_m);
+              const am = Math.abs(STREAM.across(_v.x, -_v.z));
+              if (_v.y > w.z + 0.12 && (!b || am < b.am)) b = { am, x: _v.x, y: -_v.z, z: _v.y };
+            }
+            if (b) L.push({ x: b.x, y: b.y, z: b.z, n: [0, 0, 1], w: w.z, art: 'bach', frei: 0 });
           }
         }
       } else if (w.e) {
@@ -229,8 +271,8 @@ export const INSORTE = (() => {
   // ---------------- what smells ----------------
   function dung(x, y, r) {
     const L = [],
-      ab = (px, py, z, rr, art, g, n) => {
-        if (hyp(px - x, py - y) < r) L.push({ x: px, y: py, z, n: n || [0, 0, 1], r: rr, art, g, frei: 0 });
+      ab = (px, py, z, rr, art, g, n, netz = 0) => {
+        if (hyp(px - x, py - y) < r) L.push({ x: px, y: py, z, n: n || [0, 0, 1], r: rr, art, g, netz, frei: 0 });
       };
     for (const e of live()) {
       const t = was(e),
@@ -257,7 +299,7 @@ export const INSORTE = (() => {
       } else if (/^(grill|sitzplatz|picknick|essplatz|tisch)/.test(t)) {
         // the table (things of the furnishing: a cup, a plate)
         const q = an((h01(1, 5) - 0.5) * 0.5, (h01(2, 6) - 0.5) * 0.4);
-        ab(q[0], q[1], g + 0.755, 0.2, 'tisch', 0.35);
+        ab(q[0], q[1], g + 0.755, 0.2, 'tisch', 0.35, null, netze(e));
       }
     }
     // the white table on the lawn of today
@@ -306,6 +348,8 @@ export const INSORTE = (() => {
       um = new THREE.Matrix4(),
       v = new THREE.Vector3();
     let uebrig = 5000;
+    // (a thing that was set down or whose model came just now has its place in the world only from the next picture on: worked out here)
+    for (const e of live()) if (hyp(e.it.x - x, e.it.y - y) < r + 6) e.group.updateWorldMatrix(true, true);
     const dazu = (g, P, m, beide) => {
       if (k.copy(g.boundingSphere).applyMatrix4(m).center.distanceTo(c) > k.radius + r) return;
       const X = g.index,
@@ -379,6 +423,43 @@ export const INSORTE = (() => {
       return z > grund(x, y) + 0.4 ? { x: x + c * 0.05, y: y + s * 0.05, z, n: [c, s, 0] } : null;
     }
     return null;
+  }
+
+  // the panes that shine: garden/details_haus1_licht.js ('fensterlicht') and garden/details_haus2.js ('haus2:schein') draw a glow in the windows of a lit
+  // room – to be seen only while a lamp burns there, it is dark outside and no curtain is drawn. Which nets there are is looked up every ten seconds
+  let SN = null;
+  function scheiben(x, y, r) {
+    const t = performance.now();
+    if (!SN || t - SN.t > 10000) {
+      SN = { t, L: [] };
+      scene.traverse(o => {
+        if (o.isMesh && (o.name === 'fensterlicht' || o.name === 'haus2:schein')) SN.L.push(o);
+      });
+    }
+    const L = [];
+    SN.L.forEach((o, i) => {
+      const m = o.material;
+      if (!m || m.visible === false) return;
+      let a = o;
+      while (a && a.visible && a !== scene) a = a.parent;
+      if (a !== scene) return;
+      o.updateWorldMatrix(true, false);
+      INSREIN.scheiben(o.geometry.attributes.position, o.geometry.index, o.matrixWorld.elements).forEach((q, k) => {
+        if (hyp(q.x - x, q.y - y) > r) return;
+        // (just before the glass; a large one draws more of them)
+        L.push({
+          key: 'scheibe' + i + '#' + k,
+          x: q.x + q.n[0] * 0.05,
+          y: q.y + q.n[1] * 0.05,
+          z: q.z,
+          n: q.n,
+          feuer: 0,
+          tief: 0,
+          hell: Math.min(1.6, 0.5 + q.b * q.h),
+        });
+      });
+    });
+    return L;
   }
 
   // what somebody who sits at (x, y, z) can look down on, an arm's length away: the table, the arm of the bench, a railing – not the ground
@@ -543,7 +624,7 @@ export const INSORTE = (() => {
       const a = (e.it.az * Math.PI) / 180,
         f = e.B.foot;
       L.push({
-        key: [t, e.it.x.toFixed(2), e.it.y.toFixed(2), Math.round(e.it.az)].join(),
+        key: [t, e.it.x.toFixed(2), e.it.y.toFixed(2), Math.round(e.it.az), netze(e)].join(),
         art,
         x: e.it.x,
         y: e.it.y,
@@ -620,23 +701,8 @@ export const INSORTE = (() => {
       const g = grund(t.x, t.y),
         n = t.h > 2.5 ? 42 : 18;
       for (let i = 0; i < n; i++) {
-        // on the outside of the crown, where one can still see them
-        const a = h01(i, t.x) * 6.283,
-          v = h01(i, t.y, 1),
-          z = t.h > 2.5 ? Math.min(t.h * 0.75, 1.5 + v * 2.6) : t.h * (0.35 + 0.55 * v),
-          q =
-            t.r *
-            (0.7 + 0.24 * h01(i, t.x, 2)) *
-            Math.sqrt(Math.max(0.15, 1 - Math.pow(Math.abs(z / t.h - 0.55) * 1.5, 2)));
-        L.push({
-          x: t.x + Math.cos(a) * q,
-          y: t.y + Math.sin(a) * q,
-          z: g + z,
-          n: [Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5],
-          r: 0.008,
-          art: BLUETE[t.kind] || 'apfel',
-          frei: 0,
-        });
+        const [px, py, z, nn] = INSREIN.krone(t, i);
+        L.push({ x: px, y: py, z: g + z, n: nn, r: 0.008, art: BLUETE[t.kind] || 'apfel', frei: 0 });
       }
       if (L.length > 160) break;
     }
@@ -680,6 +746,7 @@ export const INSORTE = (() => {
     schnitt,
     rast,
     fenster,
+    scheiben,
     wiese,
     gras,
     busch,

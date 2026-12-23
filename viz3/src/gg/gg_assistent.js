@@ -286,7 +286,7 @@ export const GGASSI = (() => {
       U.zeile = `Mehr passt an dieser Wand nicht. Das hier geht nebenan.`;
       return andere();
     }
-    U.drei = D.L;
+    U.drei = D.L.map(p => GBASSI.solide(p)); // natur-budget: as they will stand
     U.neu = D.neu;
     if (D.neu) {
       U.schon = [];
@@ -341,7 +341,7 @@ export const GGASSI = (() => {
     const p = U.drei[U.wahl];
     if (!p) return 0;
     geistWeg();
-    const id = GBAU.add(p.typ, p.x, p.y, { az: p.az, o: Object.assign({}, p.o), genau: true });
+    const id = GBAU.add(p.typ, p.x, p.y, { az: p.az, o: Object.assign({}, p.o), genau: true, stufe: true });
     U.steht = id;
     U.schritt = 'steht';
     U.zeile = '';
@@ -863,12 +863,7 @@ export const GGASSI = (() => {
       },
       { wenn: () => U.an }
     );
-    GG.hilfe.zeile({
-      id: 'assistent',
-      order: 5,
-      was: 'Vorschläge',
-      wie: 'Links oben „Was soll es werden?“: fünf kurze Fragen, dann drei Bauten, die wirklich passen. Ganz frei aus Teilen: Regal „Baukasten“.',
-    });
+    // (natur-ordnung: „Was soll es werden?“ stands on the shelf „Bauten“ and explains itself – the window of the „?“ keeps to the gestures)
     // the plan changed under it: the place is read anew before the next look
     for (const k of ['gbau:geaendert', 'gbau:entwurf', 'phase'])
       KERN.on(k, () => {

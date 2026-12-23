@@ -43,6 +43,29 @@ HELF = """window.NA = {
   // a building of today: a point of its own frame (x along its heading – the front –, y to its left) in the garden
   am(k, lx, ly) { const b = BUILD[k].descs[0].b, a = (b.az * Math.PI) / 180; return [b.c[0] + lx * Math.sin(a) - ly * Math.cos(a), b.c[1] + lx * Math.cos(a) + ly * Math.sin(a)]; },
   az: k => BUILD[k].descs[0].b.az,
+  // the place nearest to (lx, ly) in a building's frame where a round of r metres is free: no bush or low tree of today in it, no wall, not the slab at the
+  // gate, not the brook, nothing put there by this before → [lx, ly, how far it had to go] or null
+  belegt: [],
+  // the things of today that stand on the lawn, as rounds [x, y, r]
+  heute: () => [...(window.HEUTE ? HEUTE.values() : [])].flatMap(h => { if (!h.root || !h.root.visible) return []; const b = new THREE.Box3().setFromObject(h.root); if (b.isEmpty()) return [];
+    const r = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2; return r < 2.5 && b.max.y - b.min.y > 0.5 ? [[(b.min.x + b.max.x) / 2, -(b.min.z + b.max.z) / 2, r]] : []; }),
+  busch: () => (window.BAUMLISTE || (GPLAN.site().trees || []).map(t => ({ x: t[0], y: t[1], r: t[2], h: t[3] }))).filter(t => t.phEnd == null || (window.PHASE | 0) < t.phEnd).map(t => [t.x, t.y, t.h > 5 ? 0.8 : Math.max(0.6, t.r || 1)]),
+  platz(k, lx, ly, r) { const S = GPLAN.site(), R = GPLAN.RULES, B = [...NA.busch(), ...NA.heute()]; let best = null;
+    for (let dx = -8; dx <= 8; dx += 0.5) for (let dy = -8; dy <= 8; dy += 0.5) { const w = Math.hypot(dx, dy); if (best && w >= best[2]) continue; const [x, y] = NA.am(k, lx + dx, ly + dy);
+      if (!R.inPoly(x, y, S.boundary) || R.edgeDist(x, y, S.boundary) < r * 0.7) continue;
+      if (S.buildings.some(h => R.inPoly(x, y, h.foot) || R.edgeDist(x, y, h.foot) < r + 0.3)) continue;
+      if (S.bridge && (R.inPoly(x, y, S.bridge) || R.edgeDist(x, y, S.bridge) < r)) continue;
+      if (S.brook && S.brook(x, y) < (S.ditch || 2) + r) continue;
+      if (B.some(t => Math.hypot(x - t[0], y - t[1]) < r + t[2]) || NA.belegt.some(q => Math.hypot(x - q[0], y - q[1]) < r + q[2])) continue;
+      best = [lx + dx, ly + dy, +w.toFixed(1)]; }
+    if (best) NA.belegt.push([...NA.am(k, best[0], best[1]), r]); return best; },
+  // where to stand d metres from (lx, ly) so that no bush is in the way, the house behind it if possible → [lx, ly]
+  stand(k, lx, ly, d) { const S = GPLAN.site(), R = GPLAN.RULES, z = NA.am(k, lx, ly), B = [...NA.busch(), ...NA.heute(), ...NA.belegt.filter(q => Math.hypot(q[0] - z[0], q[1] - z[1]) > 0.3)]; let best = null;
+    for (let i = 0; i < 24; i++) { const a = (i * Math.PI) / 12; let gut = Math.cos(a - 0.5);
+      for (const q of [0.35, 0.55, 0.75, 1]) { const [x, y] = NA.am(k, lx + Math.cos(a) * d * q, ly + Math.sin(a) * d * q);
+        if (B.some(t => Math.hypot(x - t[0], y - t[1]) < t[2] + 0.2) || S.buildings.some(h => R.inPoly(x, y, h.foot))) gut -= 3; }
+      if (!best || gut > best[2]) best = [lx + Math.cos(a) * d, ly + Math.sin(a) * d, gut]; }
+    return best; },
   // the tin garage of today on its slab: its middle, and the side of it that looks towards (x, y): a point `ab` metres before that wall
   garage(x, y, ab) { const r = GRASS.platz(), a = (r.az * Math.PI) / 180, U = [[Math.sin(a), Math.cos(a), r.hx], [-Math.sin(a), -Math.cos(a), r.hx], [-Math.cos(a), Math.sin(a), r.hy], [Math.cos(a), -Math.sin(a), r.hy]];
     const u = U.sort((p, q) => q[0] * (x - r.c[0]) + q[1] * (y - r.c[1]) - p[0] * (x - r.c[0]) - p[1] * (y - r.c[1]))[0]; return { c: r.c, n: [u[0], u[1]], p: [r.c[0] + u[0] * (u[2] + ab), r.c[1] + u[1] * (u[2] + ab)] }; },
@@ -136,6 +159,8 @@ def main():
             E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); GAME.setView3 && GAME.setView3(false)")
             steps(4)
             alle = J("NA.dinge().map(d => ({ id: d.id, name: d.name, kat: d.kat, mass: d.mass, klein: !!d.klein, daemmer: !!d.daemmer, wand: !!d.wand, hoch: d.hoch || 0, nutzen: (d.nutzen || []).map(n => n.art) }))")
+            # (the things of the ready-made corners, sz-…, are natur-szenen's: their own test places them)
+            alle = [d for d in alle if not d['id'].startswith('sz-')]
             if ARG.startswith('neu='):
                 k = ARG[4:].split('+')
                 nur = [d for d in alle if d['kat'] in k]
@@ -160,7 +185,8 @@ def main():
                         return {{ da: i ? i.da : 0, tris: i && i.tris, meshes: i && i.meshes, sch, echt: L.group.children.filter(c => c.userData && c.userData.echt).length, name: L.B.facts.name }}; }})()""")
                     tris[d['id']] = r['tris']
                     gross = max(d['mass']) >= 0.3
-                    if not ok or r['name'] != d['name'] or (gross and not r['sch']) or (d['mass'][1] > 0.12 and gross and not d['wand'] and not r['echt']):
+                    # (the telescope stands on three thin legs: nothing that shades the ground)
+                    if not ok or r['name'] != d['name'] or (gross and not r['sch']) or (d['mass'][1] > 0.12 and gross and not d['wand'] and not r['echt'] and d['id'] != 'sz-fernrohr'):
                         schlecht.append([d['id'], ok, r])
                     neu = J("NA.arten(false)")
                     neu_art.update({k: v + ' (' + d['id'] + ')' for k, v in neu.items() if k not in vorher and k not in neu_art})
@@ -169,7 +195,7 @@ def main():
                     bild('t_' + d['id'], X, Y, GZ + m[1] * 0.48, 200 + 32, 14 if m[1] > 0.5 else 26, rad / math.sin(math.radians(17)) * 0.98 + 0.05, 34)
                     if d['id'] == 'blumenampel':
                         # the two sheets of leaves and flowers the plants wear
-                        for i, u in enumerate(E("(() => { const o = new Map(); GAME.scene.traverse(m => { const c = m.isMesh && m.material && m.material.alphaTest > 0.3 && m.material.map && m.material.map.image; if (c && c.width === 512 && c.toDataURL && !o.has(c)) o.set(c, c.toDataURL('image/png')); }); return [...o.values()].slice(0, 4); })()")):
+                        for i, u in enumerate(E("(() => { const o = new Map(); GAME.scene.traverse(m => { const c = m.isMesh && m.material && m.material.alphaTest > 0.3 && m.material.map && m.material.map.image; if (c && c.width >= 512 && c.width === c.height && c.toDataURL && !o.has(c)) o.set(c, c.toDataURL('image/png')); }); return [...o.values()].slice(0, 4); })()")):
                             open(os.path.join(OUT, f'bogen_{i}.png'), 'wb').write(base64.b64decode(u.split(',')[1]))
                     E(f"GBAU.remove({iid})")
                     steps(2)
@@ -275,6 +301,23 @@ def main():
             if SEC == 'haus':
                 # ---- the bungalow and the wooden house on a summer evening: lamps at their walls, a wreath, a laid table, an arch of roses ----
                 G = lambda k, x, y: J(f"(() => {{ const p = NA.am('{k}', {x}, {y}); return [p[0], p[1], KERN.ground(p[0], p[1]) || 0]; }})()")
+                # held to a window, to a slat of its shutter, into the open door: a lamp goes to the bare wall beside it, a flower box under the window – never „geht nicht“
+                fe = J("(() => { const W = GBHUELLE.waende('bungalow').find(w => w.ops.some(o => o.s > 0.5) && w.ops.some(o => o.s < 0.3)), o = W.ops.find(q => q.s > 0.5), t = W.ops.find(q => q.s < 0.3), l = Math.hypot(W.b[0] - W.a[0], W.b[1] - W.a[1]), e = [(W.b[0] - W.a[0]) / l, (W.b[1] - W.a[1]) / l], m = (o.a0 + o.a1) / 2 - W.a0; return { p: [W.a[0] + e[0] * m, W.a[1] + e[1] * m], e, n: W.n, b: o.a1 - o.a0, s: o.s, h: o.h, tuer: [t.a0 - (o.a0 + o.a1) / 2, t.a1 - (o.a0 + o.a1) / 2] }; })()")
+                zb = E(f"KERN.ground({fe['p'][0]} + {fe['n'][0]}, {fe['p'][1]} + {fe['n'][1]}) || 0")
+                nebenan = {}
+                for name, d, u_, hoch in (('fenster', 'wandlaterne', 0.0, 1.5), ('leuchte', 'wandleuchte', 0.0, 1.4), ('kasten', 'blumenkasten', 0.0, 1.35), ('laden', 'wandlaterne', fe['b'] / 2 + 0.23, 1.42), ('tuer', 'wandlaterne', sum(fe['tuer']) / 2, 1.5), ('offen', 'wandlaterne', sum(fe['tuer']) / 2, 1.5)):
+                    if name == 'offen':
+                        E("GAME.setDoorNow('bungalowN', true)")
+                        steps(4)
+                    q = [fe['p'][k] + fe['e'][k] * u_ for k in (0, 1)]
+                    h_ = J(f"NA.hang('{d}', [{q[0]} + {fe['n'][0]} * 3, {q[1]} + {fe['n'][1]} * 3, {zb + hoch}], [{q[0]}, {q[1]}, {zb + hoch}])")
+                    nebenan[name] = h_ and {'u': round((h_['p'][0] - fe['p'][0]) * fe['e'][0] + (h_['p'][1] - fe['p'][1]) * fe['e'][1], 2), 'z': h_['z'], 'id': h_['id']}
+                    if h_:
+                        E(f"GBAU.remove({h_['id']})")
+                E("GAME.setDoorNow('bungalowN', false)")
+                steps(4)
+                print('AT THE WINDOW', json.dumps(nebenan), json.dumps(fe), flush=True)
+                ck('held to a window, a shutter, a door open or shut: the lamps hang beside it, the flower box under the window', all(nebenan.values()) and all(abs(nebenan[k]['u']) > fe['b'] / 2 + 0.07 or nebenan[k]['z'] > fe['h'] - 0.1 for k in ('fenster', 'leuchte', 'laden')) and all(not (fe['tuer'][0] - 0.05 < nebenan[k]['u'] < fe['tuer'][1] + 0.05) for k in ('tuer', 'offen')) and abs(nebenan['kasten']['u']) < 0.25 and nebenan['kasten']['z'] + 0.34 < fe['s'] + 0.2, json.dumps(nebenan))
                 haengt = {}
                 for name, k, ding, a, b_ in (
                     ('links', 'bungalow', 'wandlaterne', (8.5, 0.5, 1.7), (2.0, 0.5, 1.9)),
@@ -309,10 +352,14 @@ def main():
                 warn = J("GBREGELN.check(GBAU.state.items.map(it => Object.assign({}, it, { B: GBAU.built(it) })), GPLAN.site(), { inPoly: GPLAN.RULES.inPoly, edgeDist: GPLAN.RULES.edgeDist, plants: [] }).filter(n => n.lvl === 'warn').map(n => n.k)")
                 ck('the adviser does not complain that they touch the house', not [k for k in warn if k.startswith('ueber')], json.dumps(warn))
                 fr = E("(NA.az('bungalow') + 0) % 360")
+                # the laid table, the fire with its seats and the arch on free lawn: not in the bushes of today, not on the slab at the gate
+                frei = {n: J(f"NA.platz('bungalow', {x}, {y}, {r})") or [x, y, 0] for n, x, y, r in (('feuer', 8.4, 2.2, 2.0), ('tisch', 7.2, -0.6, 1.6), ('bogen', 10.6, 2.2, 1.2))}
+                (fx, fy), (tx_, ty_), (bx, by) = (frei[n][:2] for n in ('feuer', 'tisch', 'bogen'))
+                print('FREE', json.dumps(frei), flush=True)
                 for d, x, y, f in (
-                    ('tafel', 7.2, -0.6, fr + 90), ('rosenbogen-alt', 10.6, 2.2, fr), ('sonnenblumen-eimer', 4.4, 1.9, fr), ('fasshortensie', 4.3, -2.9, fr), ('blumenampel', 4.7, 2.7, fr),
+                    ('tafel', tx_, ty_, fr + 90), ('rosenbogen-alt', bx, by, fr), ('sonnenblumen-eimer', 4.4, 1.9, fr), ('fasshortensie', 4.3, -2.9, fr), ('blumenampel', 4.7, 2.7, fr),
                     ('laternen-gruppe', 4.3, -1.7, fr), ('insektenhaus', 6.6, 5.0, fr - 60), ('kraeuterkisten', 4.5, 3.6, fr), ('strauss-wiese', 5.1, 1.2, fr), ('leuchtgraeser', 9.4, 4.0, fr),
-                    ('lagerfeuer', 8.4, 2.2, fr), ('sitzkloetze', 9.6, 2.9, fr + 200), ('stammbank', 7.0, 2.6, fr + 90), ('kerzenkranz', 5.4, -1.0, fr), ('terrakotta-gruppe', 4.5, 0.75, fr), ('stiefelblumen', 5.3, 1.75, fr),
+                    ('lagerfeuer', fx, fy, fr), ('sitzkloetze', fx + 1.2, fy + 0.7, fr + 200), ('stammbank', fx - 1.4, fy + 0.4, fr + 90), ('kerzenkranz', 5.4, -1.0, fr), ('terrakotta-gruppe', 4.5, 0.75, fr), ('stiefelblumen', 5.3, 1.75, fr),
                 ):
                     if not E(f"!!GGDINGE.finde('{d}')"):
                         continue
@@ -321,9 +368,12 @@ def main():
                 alle_da()
                 steps(6)
                 sicht = {
-                    'vorn': ((13.6, 0.6), (4.0, 0.0, 1.3), 58), 'seite': ((10.2, 5.6), (4.6, -0.6, 1.1), 60), 'tisch': ((9.6, -2.6), (6.9, -0.4, 0.8), 58), 'bogen': ((13.8, 3.0), (10.4, 2.1, 1.3), 56),
-                    'tuer': ((6.4, 0.9), (3.0, 0.3, 1.6), 62), 'feuer': ((10.6, 4.4), (8.0, 1.9, 0.45), 60), 'topf': ((6.6, 3.0), (4.4, 1.7, 0.55), 62),
+                    'vorn': ((13.6, 0.6), (4.0, 0.0, 1.3), 58), 'seite': ((10.2, 5.6), (4.6, -0.6, 1.1), 60),
+                    'tuer': ((6.4, 0.9), (3.0, 0.3, 1.6), 62), 'topf': ((6.6, 3.0), (4.4, 1.7, 0.55), 62), 'platte': ((13.8, 3.0), (10.4, 2.1, 0.3), 56),
                 }
+                for n, (ax, ay), z_, d_, fov in (('tisch', (tx_, ty_), 0.75, 3.3, 56), ('bogen', (bx, by), 1.25, 4.0, 56), ('feuer', (fx, fy), 0.45, 3.4, 60)):
+                    e_ = J(f"NA.stand('bungalow', {ax}, {ay}, {d_})")
+                    sicht[n] = ((e_[0], e_[1]), (ax, ay, z_), fov)
                 p = G('bungalow', 9.0, 0.5)
                 fuss(p[0] + 30, p[1])
                 for zeit, h in (('tag', 16.5), ('abend', 21.8), ('nacht', 23.0)):

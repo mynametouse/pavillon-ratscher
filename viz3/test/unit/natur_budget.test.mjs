@@ -12,6 +12,7 @@ import { GBAUFBAU } from '../../src/gbau/gb_aufbau.js';
 import { GBBDAT } from '../../src/gbau/gb_budget_daten.js';
 import { GBBFEIN } from '../../src/gbau/gb_budget_fein.js';
 import { GBBUDGET as G } from '../../src/gbau/gb_budget.js';
+import { GBBSOLIDE } from '../../src/gbau/gb_budget_solide.js';
 
 const TYPEN = GBKAT.TYPEN.filter(T => G.geht(T.id)),
   preis = (typ, o) => GBLISTE.summe(GBBAU.build(typ, o)).alles;
@@ -137,62 +138,133 @@ test('every level stands: a covering its pitch can bear, snow and storm of Ratsc
   }
 });
 
-// „Schnee und Sturm“ (natur-last) is another branch: where it is built in, it decides about snow and storm, and what the money buys has to pass it
-const LAST = await Promise.all([import('../../src/gbau/gb_last.js'), import('../../src/gbau/gb_last_hilf.js')]).catch(
-  () => null
-);
-test('with „Schnee und Sturm“ in the planner: the simplest stands in the storm, from „Solide“ on everything holds', t => {
-  if (!LAST) {
-    // … and without it nothing is said about centimetres and km/h
-    assert.equal(G.wie('laube', {}).wetter, null);
-    for (const s of G.stufen('laube', {})) assert.doesNotMatch(G.satz('laube', s.o), /Schnee/);
-    return t.diagnostic('gb_last.js is not in this branch');
-  }
-  const vorher = globalThis.window;
-  globalThis.window = { GBLAST: LAST[0].GBLAST, GBLASTHILF: LAST[1].GBLASTHILF };
-  try {
-    for (const T of TYPEN) {
-      const L = G.leiter(T.id, {}).sprossen;
-      for (let i = 1; i < L.length; i++) assert.ok(L[i].eur >= L[i - 1].eur, `${T.id}: ${L[i].id}`);
-      for (const s of G.stufen(T.id, {})) {
-        const w = G.wetter(T.id, s.o),
-          nm = `${T.id} ${s.id}: ${JSON.stringify(w)}`;
-        assert.ok(w.boe == null || w.boe >= w.boeSoll, nm);
-        if (s.g) assert.ok(w.stufe < 2 && (w.cm == null || w.cm >= w.cmSoll), nm);
-        else if (w.cm != null && w.cm < w.cmSoll) assert.match(G.satz(T.id, s.o), /ab \d+ cm Schnee das Dach abkehren/);
-        assert.equal(Math.abs(preis(T.id, s.o) - s.eur) <= 40, true, `${T.id} ${s.id}: the list and the ladder`);
-      }
+test('snow and storm: the simplest stands in the storm, from „Solide“ on everything holds – bigger ones too', () => {
+  for (const T of TYPEN) {
+    const L = G.leiter(T.id, {}).sprossen;
+    for (let i = 1; i < L.length; i++) assert.ok(L[i].eur >= L[i - 1].eur, `${T.id}: ${L[i].id}`);
+    for (const s of G.stufen(T.id, {})) {
+      const w = G.wetter(T.id, s.o),
+        nm = `${T.id} ${s.id}: ${JSON.stringify(w)}`;
+      assert.ok(w.boe == null || w.boe >= w.boeSoll, nm);
+      if (s.g) assert.ok(w.stufe < 2 && (w.cm == null || w.cm >= w.cmSoll), nm);
+      else if (w.cm != null && w.cm < w.cmSoll) assert.match(G.satz(T.id, s.o), /ab \d+ cm Schnee das Dach abkehren/);
+      assert.ok(Math.abs(preis(T.id, s.o) - s.eur) <= 40, `${T.id} ${s.id}: the list and the ladder`);
     }
-    // bigger ones too: more timber, and where the walls cannot bear tiles a roof of sheet metal
-    for (const [typ, gr] of [
-      ['laube', { w: 5, d: 4 }],
-      ['blockhaus', { w: 5, d: 4 }],
-      ['pulthaus', { w: 6, d: 4 }],
-      ['kubus', { w: 5, d: 4 }],
-      ['sitzpavillon', { w: 5, d: 4 }],
-    ])
-      for (const s of G.stufen(typ, gr).slice(1)) {
-        const w = G.wetter(typ, s.o);
-        assert.ok(w.stufe < 2, `${typ} ${gr.w} × ${gr.d} ${s.id}: ${JSON.stringify([w, s.o.stark, s.o.deck])}`);
-      }
-    // what the budget made stronger is not taken for a choice by hand; what one strengthened oneself stays in every level
-    const F = G.fuer('laube', {}, G.stufen('laube', {})[1].eur),
-      { w, d, ...v } = F.vals,
-      o = GBKAT.opts('laube', Object.assign({}, F.vals, { budget: { e: F.eur, v } }));
-    assert.ok(w && d && o.stark && o.budget.v.stark, 'kept in the plan');
-    assert.deepEqual([...G.vonHand('laube', o)], []);
-    const z = Object.assign({}, o, { stark: { a: 12 } });
-    assert.deepEqual([...G.vonHand('laube', z)], ['stark']);
-    for (const s of G.stufen('laube', z, { fest: G.vonHand('laube', z) })) assert.equal(s.o.stark.a, 12);
-    // from whatever level one looks, the ladder is the same
-    assert.deepEqual(
-      G.stufen('laube', o).map(s => s.eur),
-      G.stufen('laube', {}).map(s => s.eur)
-    );
-  } finally {
-    if (vorher === undefined) delete globalThis.window;
-    else globalThis.window = vorher;
   }
+  // bigger ones: more timber, and where the walls cannot bear tiles a roof of sheet metal
+  for (const [typ, gr] of [
+    ['laube', { w: 5, d: 4 }],
+    ['blockhaus', { w: 5, d: 4 }],
+    ['pulthaus', { w: 6, d: 4 }],
+    ['kubus', { w: 5, d: 4 }],
+    ['sitzpavillon', { w: 5, d: 4 }],
+  ])
+    for (const s of G.stufen(typ, gr).slice(1)) {
+      const w = G.wetter(typ, s.o);
+      assert.ok(w.stufe < 2, `${typ} ${gr.w} × ${gr.d} ${s.id}: ${JSON.stringify([w, s.o.stark, s.o.deck])}`);
+    }
+  // what the budget made stronger is not taken for a choice by hand; what one strengthened oneself stays in every level
+  const F = G.fuer('laube', {}, G.stufen('laube', {})[1].eur),
+    { w, d, ...v } = F.vals,
+    o = GBKAT.opts('laube', Object.assign({}, F.vals, { budget: { e: F.eur, v } }));
+  assert.ok(w && d && o.stark && o.budget.v.stark, 'kept in the plan');
+  assert.deepEqual([...G.vonHand('laube', o)], []);
+  const z = Object.assign({}, o, { stark: { a: 12 } });
+  assert.deepEqual([...G.vonHand('laube', z)], ['stark']);
+  for (const s of G.stufen('laube', z, { fest: G.vonHand('laube', z) })) assert.equal(s.o.stark.a, 12);
+  // from whatever level one looks, the ladder is the same
+  assert.deepEqual(
+    G.stufen('laube', o).map(s => s.eur),
+    G.stufen('laube', {}).map(s => s.eur)
+  );
+});
+
+test('from the library: „Solide“, looks as on its card, bears snow and storm, costs what the level costs', () => {
+  const AUSSEN = ['deck', 'ueb', 'tuer', 'fenster', 'wand', 'regen', 'veranda', 'dach', 'neig', 'w', 'd', 'h', 'farbe'];
+  for (const T of TYPEN) {
+    const o = G.solide(T.id, {}),
+      K = GBKAT.opts(T.id, {}),
+      q = GBKAT.opts(T.id, o),
+      w = G.wetter(T.id, o);
+    assert.equal(o.budget.s, 'solide', T.id);
+    assert.ok(!('e' in o.budget), 'no sum yet: it costs what it costs');
+    assert.deepEqual(q.budget, o.budget, `${T.id}: the plan keeps it`);
+    for (const k of AUSSEN) assert.deepEqual(q[k], K[k], `${T.id}: ${k} as on the card`);
+    assert.ok(w.stufe < 2 && w.boe >= w.boeSoll && w.cm >= w.cmSoll, `${T.id}: ${JSON.stringify(w)}`);
+    const s = G.stufen(T.id, {}).find(e => e.id === 'solide');
+    assert.equal(preis(T.id, o), s.eur, `${T.id}: card, bar and budget say the same`);
+    assert.equal(G.kosten(T.id, o), s.eur);
+    assert.ok(s.eur <= G.kosten(T.id, {}) * 1.35 + 100, `${T.id}: ${G.kosten(T.id, {})} → ${s.eur}`);
+    assert.deepEqual([...G.vonHand(T.id, o)], [], `${T.id}: nothing locked`);
+    assert.equal(G.solide(T.id, o), o, 'once');
+    // the file is what the ladder says (else: node tools/garten/solide.mjs schreib)
+    const da = GBBSOLIDE[T.id];
+    delete GBBSOLIDE[T.id];
+    assert.deepEqual(JSON.parse(JSON.stringify(G.solideV(T.id, {}).v)), da.v, T.id);
+    GBBSOLIDE[T.id] = da;
+  }
+  // a colour changes nothing but the colour; what a garden chose otherwise stays and is locked; another size gets its own timbers
+  assert.deepEqual(G.solide('laube', { farbe: 'blau' }), Object.assign({ farbe: 'blau' }, G.solide('laube', {})));
+  const b = G.solide('laube', { deck: 'blech', w: 5, d: 4 });
+  assert.equal(b.deck, 'blech');
+  assert.deepEqual(b.budget.fest, ['deck']);
+  assert.ok(G.wetter('laube', b).stufe < 2 && b.stark.f[1] >= G.solide('laube', {}).stark.f[1]);
+  // no building, one that is built one way only, one that has a level: as they are
+  for (const typ of ['kies', 'jurte']) assert.ok(!G.solide(typ, {}).budget, typ);
+});
+
+test('„Solide“ grows along: another size, roof or door gets its timbers and its price, what was chosen by hand stays', () => {
+  // as the mode does it (gb_modus.js): the options changed, only what differs from the catalogue kept, then GBBUDGET.bleibt
+  const aendere = (typ, o, v) => {
+      const full = GBKAT.opts(typ, Object.assign({}, o, v)),
+        def = GBKAT.typ(typ).def;
+      return G.bleibt(typ, Object.fromEntries(Object.entries(full).filter(([k, x]) => x !== def[k])), Object.keys(v));
+    },
+    wort = (typ, o) => G.stufen(typ, o, { fest: G.vonHand(typ, o) }).find(s => s.id === o.budget.s).eur;
+  let duenn = 0;
+  for (const T of TYPEN) {
+    const K = GBKAT.opts(T.id, {}),
+      o = G.solide(T.id, {});
+    // (the porch of an arbour rests on the lintel under its ridge: from about 16 m² on nothing makes that bear, natur-last says so)
+    const mal = K.veranda > 0 ? 1.2 : 1.5,
+      gross = { w: Math.min(T.lim.w[1], K.w * mal), d: Math.min(T.lim.d[1], K.d * mal) };
+    if (G.wetter(T.id, Object.assign({}, o, gross)).stufe > 1) duenn++; // … so it would be with the timbers of before
+    for (const v of [
+      gross,
+      { w: Math.max(T.lim.w[0], K.w * 0.8) },
+      { tuer: K.tuer === 'doppel' ? 'einfach' : 'doppel' },
+      { deck: 'blech' },
+    ]) {
+      const q = aendere(T.id, o, v),
+        w = G.wetter(T.id, q),
+        was = `${T.id} ${JSON.stringify(v)}`;
+      assert.equal(q.budget.s, 'solide', was);
+      assert.ok(!('e' in q.budget), was);
+      assert.ok(w.stufe < 2, `${was}: ${JSON.stringify(w)}`);
+      assert.equal(preis(T.id, q), wort(T.id, q), `${was}: bar and budget say the same`);
+    }
+  }
+  assert.ok(duenn >= 4, `the timbers of the small ones are too weak for ${duenn} of the big ones`);
+  // by hand: a door, and a footing that is the catalogue's own – both stay when it grows
+  let q = aendere('laube', G.solide('laube', {}), { tuer: 'glas' });
+  assert.deepEqual([q.tuer, q.budget.fest], ['glas', ['tuer']]);
+  q = aendere('laube', q, { w: 4.5, d: 3.6 });
+  assert.deepEqual([q.w, q.d, q.tuer, q.budget.fest], [4.5, 3.6, 'glas', ['tuer']]);
+  // a flat roof takes felt instead of shingles (gb_modus.js does): that is no choice of one's own, and a gable gets its shingles back
+  q = aendere('laube', Object.assign({}, G.solide('laube', {}), { deck: 'pappe' }), { dach: 'flach' });
+  assert.deepEqual([GBKAT.opts('laube', q).deck, q.budget.fest], ['pappe', undefined]);
+  assert.equal(GBKAT.opts('laube', aendere('laube', q, { dach: 'sattel', neig: 25 })).deck, 'schindel');
+  // the catalogue's own size again: the same building as from the library
+  q = aendere('laube', aendere('laube', G.solide('laube', {}), { w: 4.5, d: 3.6 }), { w: 3, d: 2.4 });
+  assert.equal(G.kosten('laube', q), G.kosten('laube', G.solide('laube', {})));
+  // colour, place, furniture, a strengthening of one's own: nothing to do; a sum of its own, a building without a level: never touched
+  const o = G.solide('laube', {});
+  for (const k of [['farbe'], ['x', 'y'], ['az'], ['moebel'], ['innen'], ['stark'], ['budget', 'w']])
+    assert.equal(G.bleibt('laube', o, k), o, k.join());
+  const e = Object.assign({}, o, { w: 5, budget: Object.assign({ e: 2970 }, o.budget) });
+  assert.equal(G.bleibt('laube', e, ['w']), e);
+  const alt = { w: 5 };
+  assert.equal(G.bleibt('laube', alt, ['w']), alt);
 });
 
 test('what was chosen by hand stays: a door, a roof – and is given back when its lock opens', () => {
@@ -366,10 +438,64 @@ test('one sentence for every level: money, years, ten years – and the money ad
   assert.match(G.satz('laube', G.stufen('laube', {})[0].o), /ein neues Dach.*Dachpappe nachkleben.*neu ausrichten/);
 });
 
+test('the folded line needs no ladder: the price and the number of levels, the same as the ladder says', () => {
+  for (const T of TYPEN) {
+    assert.equal(G.anzahl(T.id, {}), G.stufen(T.id, {}).length, T.id);
+    assert.equal(G.kosten(T.id, {}), preis(T.id, {}), T.id);
+  }
+  const o = { deck: 'blech', tuer: 'doppelglas' },
+    fest = G.vonHand('laube', o);
+  assert.equal(G.anzahl('laube', o, { fest }), G.stufen('laube', o, { fest }).length);
+  // the plan remembers which level the sum bought, and nothing else in that place
+  const s = b => (GBKAT.opts('laube', { budget: Object.assign({ e: 3000 }, b) }).budget || {}).s;
+  assert.deepEqual(
+    [s({ s: 'solide+' }), s({ s: '<b>' }), s({ s: 7 }), s({})],
+    ['solide+', undefined, undefined, undefined]
+  );
+});
+
+test('the grain of a rafter and of a knee brace runs along it, on one board of the photo: no joint crosses it', () => {
+  const br = GBBDAT.FOTO.larch[0];
+  let n = 0;
+  for (const typ of ['laube', 'pulthaus', 'sitzpavillon', 'anbau-vordach', 'gewaechshaus'])
+    for (const p of GBBAU.build(typ, {}).parts) {
+      if (p.t !== 'prism') continue;
+      const f = GBBFEIN.laengs(p);
+      if (!['Sparren', 'Kopfband'].includes(p.bt)) {
+        if (/schalung|innenseite|Deckung/.test(p.bt || '')) assert.equal(f, null, `${typ} ${p.bt}: a surface`);
+        continue;
+      }
+      n++;
+      const L = Math.max(
+        ...p.poly.map((q, i) => Math.hypot(...[0, 1].map(k => q[k] - p.poly[(i + 1) % p.poly.length][k])))
+      );
+      for (const na of [1, 0]) {
+        const Q = p.poly.flatMap(([b, z]) => [p.a0, p.a1].map(a => f(b, z, a, 0, 0, na))),
+          [u, v] = [0, 1].map(k => Q.map(q => q[k]));
+        assert.equal(
+          Math.floor(Math.min(...u) / br),
+          Math.floor((Math.max(...u) - 1e-9) / br),
+          `${typ} ${p.bt}: one board`
+        );
+        assert.ok(Math.max(...v) - Math.min(...v) >= L - 1e-6, `${typ} ${p.bt}: along its length`);
+      }
+    }
+  assert.ok(n > 40, String(n));
+});
+
 test('drawn board by board: every part keeps its place, no broken triangle, only where money was thought about', () => {
   for (const p of GBBAU.build('laube', {}).parts) assert.ok(!p.fein, 'a plan from before is drawn as ever');
   const gesehen = new Set();
-  for (const typ of ['laube', 'kubus', 'pulthaus', 'blockhaus', 'schuppen', 'sitzpavillon', 'anbau-vordach']) {
+  for (const typ of [
+    'laube',
+    'kubus',
+    'pulthaus',
+    'blockhaus',
+    'schuppen',
+    'sitzpavillon',
+    'anbau-vordach',
+    'holzlager',
+  ]) {
     for (const s of G.stufen(typ, {})) {
       const B = GBBAU.build(typ, s.o);
       let tris = 0;
