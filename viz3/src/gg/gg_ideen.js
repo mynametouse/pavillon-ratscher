@@ -891,7 +891,10 @@ export const GGIDEEN = (() => {
   async function einen(idee, wie = zeigeImRahmen, blende = null) {
     const sagt = (n, von) => toast(von ? `Der Garten entsteht … ${n} von ${von}` : 'Der Garten entsteht …', 1500),
       H = BUILD.bungalow && BUILD.bungalow.descs && BUILD.bungalow.descs[0] && BUILD.bungalow.descs[0].b,
-      K = kommt(idee.name, () => (KOMMT.danach = null));
+      K = kommt(idee.name, () => {
+        KOMMT.danach = null;
+        if (blende && blende.halt) blende.halt(); // (gg/gg_fertig.js: the next card can be clicked at once)
+      });
     sagt();
     try {
       await vorlegen(idee, sagt, K);
