@@ -3,7 +3,8 @@
 # rains and at dusk, waiting for feet.
 # beet: the bed robot – planted, one picture out of each of its rounds, dark earth where it watered, home in the rain.
 # wasser: the valve box shut and open, its valves, the mast in the wind, micro sprinklers over a vegetable bed, the wet earth under them.
-# ernte: the net under a real tree of today, apples that roll into the crate. glas: the greenhouse that opens its sashes in the heat and shuts them at night.
+# ernte: the net under a real tree of today, then under a planned apple tree in September, apples that roll into the crate. glas: the greenhouse that opens its sashes in the heat and shuts them at night.
+# huehner: hens in their run, a handful of grain, eggs, up the ramp at dusk, the hatch shut.
 #   python3 viz3/test/run.py --port 9331 --serve natur_roboter:maeher
 # Pictures in out/natur_roboter/.
 import sys, os, json, time
@@ -36,7 +37,7 @@ HELP = """window.TS = {
   // a camera of our own: from a point of the thing's frame (x, y, height) to another
   kam(id, a, b, fov) { const L = GB3D.LIVE.get(id), p = GB3D.toSite(L.r, a[0], a[1]), q = GB3D.toSite(L.r, b[0], b[1]), dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy), P = GAME.P;
     TS.alt = { x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch, cam: P.cam };
-    P.cam = null; const v = window.CAM3 && CAM3.want; CAM3.want = false;
+    P.cam = null; const v = window.CAM3 && CAM3.want; CAM3.want = CAM3.on = false; // (no step in between: the figure's camera is switched off by hand)
     GAME.view(p[0], p[1], L.gz + a[2], Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(b[2] - a[2], d) * 180 / Math.PI, fov || 55);
     TS.alt.v = v; },
   zurueck() { Object.assign(GAME.P, TS.alt); CAM3.want = TS.alt.v; },
@@ -251,13 +252,13 @@ with lib.browser() as b:
             for name, a, z, fov in (('43_mast', [1.1, 1.9, 1.62], [0, 0, 1.0], 55), ('44_mast_nah', [0.6, 0.9, 1.65], [0, 0.02, 1.5], 45)):
                 von(i, a, z, name, fov)
             i, q = P['pf-mikro']
-            E(f"TS.hin({i}, 0.3, 2.0, 0, 0)")
+            E(f"TS.hin({i}, 0.3, -2.0, 0, 0)")
             steps(4)
-            von(i, [1.3, 1.9, 1.4], [0.2, 0, 0.1], '45_mikro_trocken', 50)
+            von(i, [1.3, -1.9, 1.4], [0.2, 0, 0.3], '45_mikro_trocken', 50)
             E("ROBWASSERLEBEN.probe(20)")
             E("(() => { for (let k = 0; k < 500; k++) ROBWASSERLEBEN.schritt(0.05); return 0; })()")
-            von(i, [1.3, 1.9, 1.4], [0.2, 0, 0.1], '46_mikro', 50)
-            von(i, [0.7, 1.0, 0.7], [0.2, 0, 0.15], '47_mikro_nah', 50)
+            von(i, [1.3, -1.9, 1.4], [0.2, 0, 0.3], '46_mikro', 50)
+            von(i, [0.75, -1.25, 0.95], [0.2, 0, 0.45], '47_mikro_nah', 50)
             ck('the earth under them is wet', E(f"ROBWASSERLEBEN.DA.get({i}).feucht") > 0.4)
         # ---------------------------------------------------------------- the harvest net under the old apple tree ----------------------------------------------------------------
         if teil('ernte'):
@@ -269,7 +270,11 @@ with lib.browser() as b:
                 x = t[0] - d[0], y = t[1] - d[1], n = GBREGELN.check([{ id: 9999, typ: 'pf-netz', x, y, az, B: GBBAU.build('pf-netz', o) }], S, { plants: [] }).filter(w => w.lvl === 'warn').length;
                 if (!b || n < b.n) b = { x, y, az, n, baum: [t[0], t[1], t[2]] }; } return b; })()""")
             ck('a tree of today takes the net without a warning', q and q['n'] == 0, q)
+            # the pictures: under an apple tree of the plan, ten years old, on free ground (the branches of today's trees hang down to the grass)
+            q = J(f"TS.platz('pf-netz', {json.dumps(o)}, [90, 0, 60, 120, 270], -9, 6, -16, 12, 1, 2)")
             i = E(f"TS.setz('pf-netz', {json.dumps(o)}, {json.dumps(q)})")
+            steps(4)
+            E(f"(M => {{ const L = GB3D.LIVE.get({i}), p = GB3D.toSite(L.r, M.stamm[0], M.stamm[1]); GPLAN.setShow(true); GPLAN.setAge(10); GPLAN.add('apfel-rebella', p[0], p[1], {{ quiet: true }}); GPLAN.changed && GPLAN.changed({{ now: true }}); }})(ROBERNTE.masse(GBKAT.opts('pf-netz', {json.dumps(o)})))")
             steps(8)
             E("(async () => { await ROBBILD.bereit; return 0; })()")
             fuss(q['x'] + 3, q['y'] + 3)
@@ -307,6 +312,67 @@ with lib.browser() as b:
             E("CLOCK.t -= 9 * 60; DN.update(true); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 9, hell: 0.9 })")
             steps(3)
             von(i, [3.6, 3.6, 3.1], [0, 0, 1.9], '57_glas_zu', 45)
+        # ---------------------------------------------------------------- the hens ----------------------------------------------------------------
+        if teil('huehner'):
+            E("TS.leer(); TS.tag(5, 14, 10.5); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 17, hell: 0.9 })")
+            q = J("TS.platz('pf-huehner', {}, [90, 0, 60, 120, 180, 270], -9, 6, -16, 12, 1, 2)")
+            i = E(f"TS.setz('pf-huehner', {{}}, {json.dumps(q)})")
+            steps(8)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            fuss(q['x'] + 5, q['y'] + 5)
+            E(f"TS.hin({i}, 0.3, 3.6, 0.2, 0)")
+            steps(20)
+            H = lambda: J(f"(T => T && ({{ auf: T.auf, hell: T.hell, eier: T.eier, H: T.H.map(h => ({{ x: +h.x.toFixed(2), y: +h.y.toFixed(2), z: +h.z.toFixed(2), az: Math.round(h.az), tut: h.tut, auf: h.auf }})) }}))(ROBHUEHNERLEBEN.DA.get({i}))")
+            lauf = lambda s: E(f"(() => {{ for (let k = 0; k < {int(s * 20)}; k++) ROBHUEHNERLEBEN.schritt(0.05); return 0; }})()")
+            z = H()
+            ck('by day the hatch is up and four hens are out', z and z['auf'] == 1 and len(z['H']) == 4 and not any(h['auf'] for h in z['H']), z)
+            von(i, [3.3, 4.3, 1.75], [-0.1, 0, 0.55], '60_huehner', 48)
+            von(i, [1.6, 2.1, 1.5], [-0.8, 0.0, 0.75], '61_huehner_klappe', 50)
+            # two minutes of their life: nobody through the wire, nobody through a post or the bucket
+            r = J(f"""(() => {{ const T = ROBHUEHNERLEBEN.DA.get({i}), R = ROBHUEHNER, b = {{ aus: 0, drin: 0, weg: 0, sprung: 0, tut: {{}} }}; let p = T.H.map(h => [h.x, h.y]); const t0 = performance.now();
+              for (let k = 0; k < 2400; k++) {{ ROBHUEHNERLEBEN.schritt(0.05); T.H.forEach((h, j) => {{ const l = Math.hypot(h.x - p[j][0], h.y - p[j][1]); b.weg += l; if (l > 0.12) b.sprung++; p[j] = [h.x, h.y]; b.tut[h.tut] = (b.tut[h.tut] || 0) + 1;
+                if (h.auf) return; if (h.x < R.RAND.x0 - 0.02 || h.x > R.RAND.x1 + 0.02 || h.y < R.RAND.y0 - 0.02 || h.y > R.RAND.y1 + 0.02) b.aus++; if (R.HIND.some(q => Math.hypot(h.x - q[0], h.y - q[1]) < q[2] - 0.05)) b.drin++; }}); }}
+              b.ms = (performance.now() - t0) / 2400; return b; }})()""")
+            ck('two minutes: they walk about, inside the run, round what stands there', r['weg'] > 6 and not r['aus'] and not r['drin'] and not r['sprung'], r)
+            h = H()['H'][0]
+            von(i, [h['x'] + 0.75, h['y'] + 0.75, 0.6], [h['x'], h['y'], 0.2], '62_huhn_nah', 45)
+            kosten(i, 'huehner')
+            # a handful of grain
+            E(f"TS.hin({i}, 0.3, 1.75, 0.3, 0)")
+            steps(12)
+            ck('… at the fence: a handful of grain', 'Körner' in (E("TS.taste()") or ''), E("TS.taste()"))
+            E(f"ROBHUEHNERLEBEN.streuen({i}, [0.45, 1.75])")
+            lauf(5)
+            z = H()
+            ck('they come running', sum(1 for h in z['H'] if h['tut'] == 'frisst') >= 3, z)
+            von(i, [0.6, 2.0, 1.45], [0.4, 0.7, 0.12], '63_koerner', 50)
+            # the nest
+            E(f"TS.hin({i}, -1.78, 1.55, -1.78, 0)")
+            steps(12)
+            ck('… at the nest: the eggs', 'Eier' in (E("TS.taste()") or '') or H()['eier'] == 0, E("TS.taste()"))
+            n = H()['eier']
+            E(f"ROBHUEHNERLEBEN.sammle({i})")
+            lauf(1.2)
+            von(i, [-1.7, 1.5, 1.45], [-1.79, 0.62, 0.7], '64_nest', 45)
+            lauf(6)
+            ck('… taken out', n > 0 and H()['eier'] == 0, n)
+            # dusk: one after the other up the ramp, then the hatch comes down
+            E("TS.uhr(20.95)")
+            E(f"TS.hin({i}, 0.9, 3.0, 0, 0)")
+            steps(14)
+            z = H()
+            E("CLOCK.t += 35; DN.update(true)")
+            lauf(8.5)
+            lib.settle_light(pg)
+            von(i, [1.5, 1.9, 1.35], [-0.5, 0.0, 0.5], '65_abend', 50)
+            y = H()
+            lauf(70)
+            w = H()
+            ck('at dusk they go in, one after the other, then the hatch comes down', z['auf'] == 1 and any(h['auf'] for h in y['H']) and y['auf'] == 1 and all(h['auf'] == 'stange' for h in w['H']) and w['auf'] == 0, [z, y, w])
+            von(i, [1.5, 1.9, 1.35], [-0.6, 0.0, 0.6], '66_zu', 50)
+            E("TS.uhr(11)")
+            lauf(2)
+            ck('in the morning they are out again', H()['auf'] == 1, H())
         ck('no errors on the page', not errs, errs[:4])
     except Exception as e:  # noqa: BLE001 – the pictures so far are worth having
         import traceback

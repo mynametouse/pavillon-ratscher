@@ -428,6 +428,26 @@ export const ROBHUEHNERLEBEN = (() => {
     else if (h.tut === 'schaut' && nahe) drehe((atan2(nahe[0] - h.x, nahe[1] - h.y) * 180) / PI);
     if (t > h.bis && !(T.korn && h.tut === 'frisst')) weiter(T, h, nahe);
   }
+  // two that come too close step aside, as far as there is room
+  function auseinander(T, dt) {
+    for (const h of T.H) {
+      if (h.auf) continue;
+      for (const q of T.H) {
+        if (q === h || q.auf) continue;
+        let dx = h.x - q.x,
+          dy = h.y - q.y,
+          d = hypot(dx, dy);
+        if (d > 0.3) continue;
+        if (d < 0.01) [dx, dy, d] = [h.i < q.i ? 0.01 : -0.01, 0.004, 0.011];
+        const s = (0.3 - d) * min(0.5, dt * 5),
+          p = [h.x + (dx / d) * s, h.y + (dy / d) * s];
+        if (!ROBHUEHNER.platz(p)) continue;
+        [h.x, h.y] = p;
+        // (its way may be barred from there)
+        if (h.weg.length && !ROBHUEHNER.frei(p, h.weg[0])) h.weg = ROBHUEHNER.weg(p, h.weg[h.weg.length - 1]) || h.weg;
+      }
+    }
+  }
   function stelle(T, h, dt) {
     const g = h.A.g,
       bad = h.tut === 'badet' && !h.weg.length,
@@ -501,10 +521,9 @@ export const ROBHUEHNERLEBEN = (() => {
       dt = min(dt, 0.1);
       const p = lokal(T),
         nahe = hypot(p[0] - max(-2.2, min(2.2, p[0])), p[1] - max(-1.2, min(1.2, p[1]))) < 2.4 && P.mode === 'walk' ? p : null; // prettier-ignore
-      for (const h of T.H) {
-        schrittHuhn(T, h, dt, nahe);
-        stelle(T, h, dt);
-      }
+      for (const h of T.H) schrittHuhn(T, h, dt, nahe);
+      auseinander(T, dt);
+      for (const h of T.H) stelle(T, h, dt);
       schatten(T);
       // the grain gets less where they peck
       if (T.korn) {
@@ -543,7 +562,7 @@ export const ROBHUEHNERLEBEN = (() => {
       }
       // now and then one of them says something
       if (T.hell && (T.ton -= dt) < 0) {
-        T.ton = 2.5 + 7 * z01();
+        T.ton = 4 + 10 * z01();
         if (d < 14) gack(T, 1 + Math.floor(3 * z01()));
       }
       for (const r of T.rufe || []) if (r[0] <= t) ROBKLANG.einmal('gack', r[1], r[2], 0.3, r[3]);
