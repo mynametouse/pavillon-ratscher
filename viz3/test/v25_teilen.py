@@ -96,6 +96,13 @@ with lib.browser() as b:
         # closed with Esc; the card's other button goes in
         p2.keyboard.press('Escape'); ruhe()
         ck('Esc closes the card', E("document.getElementById('ggteil').hidden") and E("GG.on"), '')
+        # a whole garden and „Dieses Wochenende“: fifty things, still quick, no chair among the buildings
+        E("GGWOCHE.U.heute = '2027-05-05'"); lib.werkzeug(p2, 'wochenende'); ruhe()
+        wo = J("(() => { const e = document.getElementById('ggwochenende'), D = GGWOCHE.D; return { ms: Math.round(GGWOCHE.U.ms), was: D.vor0.map(v => v.name), wahl: [...e.querySelectorAll('[data-wo-dazu] option')].map(o => o.textContent), satz: D.saetze, text: e.textContent }; })()")
+        print('wochenende', json.dumps({k: wo[k] for k in ('ms', 'was', 'wahl', 'satz')}, ensure_ascii=False)[:1500], flush=True)
+        ck('a whole garden in „Dieses Wochenende“: worked out quickly, one thing to begin with, the others to choose from', wo['ms'] < 6000 and len(wo['was']) == 1 and 2 < len(wo['wahl']) < 60 and not any(w in wo['text'] for w in ('undefined', 'NaN', '[object')), wo['ms'])
+        lib.page_shot(p2, OUT, 't3_wochenende')
+        p2.keyboard.press('Escape'); ruhe()
         # the same link once more
         E(f"location.hash = '{code}'");
         E("GGTEILEN.U.auf = ''; GG.entwurf.zeige('A'); 0"); steps(4)

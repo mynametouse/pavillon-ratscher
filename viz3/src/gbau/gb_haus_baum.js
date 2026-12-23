@@ -1633,7 +1633,7 @@ export const HBAUM = (() => {
           fehler: 'An der Traufe nur eine Lage. Dort läuft das meiste Wasser, deshalb unten doppelt beginnen.',
           sicher: 'Wer auf dem Dach arbeitet, ist mit einem Gurt am First gesichert.',
           werkzeug: ['Hammer', 'Akku-Kreissäge', 'Sicherungsgurt', 'Dachleiter'],
-          material: ['Bretter 20 mm', 'Lärchenschindeln', 'Edelstahlnägel'],
+          material: ['Bretter 20 mm', 'Lärchenschindeln', 'Edelstahlnägel, zwei je Schindel'],
           min: 1080,
           art: 'legen',
           aus: [
@@ -1650,7 +1650,7 @@ export const HBAUM = (() => {
           achten: 'Keine zwei Kanten laufen gleich, trotzdem bleibt nirgends eine Lücke.',
           fehler: 'Die Rinde dranlassen. Darunter leben Käfer, und nach zwei Jahren fällt sie ab.',
           werkzeug: ['Akku-Kreissäge', AS, 'Schäleisen'],
-          material: ['Bretter mit Baumkante', 'Edelstahlschrauben', '4 gerade Äste'],
+          material: ['Bretter mit Baumkante', 'rund 80 Edelstahlschrauben 5 × 60', '4 gerade Äste'],
           min: 720,
           aus: [
             ['Schwartenbrett', 'Schwartenbretter', { je: 4 }],

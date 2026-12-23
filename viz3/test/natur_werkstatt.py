@@ -314,6 +314,14 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'f3_halle_innen')
         c2 = J("WST.calls()")
         print('note Zeichenaufrufe in der Halle', c2, flush=True)
+        # ---------------- the evening: the floodlight of the lean-to hangs in the hall now
+        E("(() => { const it = GBAU.state.items.find(WPLATZ.istBau), a = WPREIN.welt(it, 2.6, 0.9), b = WPREIN.welt(it, -2.6, -1.2); WST.seh(a, b, 1.0, 80); })()")
+        E("if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 30; DN && DN.update && DN.update(true)")
+        lib.settle_light(pg)
+        steps(12)
+        l = J("(() => { const v = WLAMP.light.getWorldPosition(new THREE.Vector3()), G = WPLATZ.gebaeude(); return { an: WLAMP.S.on, drin: WPREIN.innen([v.x, -v.z], G.innen[0]) }; })()")
+        ck('in the evening the lamp burns in the new hall', l == {'an': True, 'drin': True}, json.dumps(l))
+        lib.shot(pg, OUT, 'f4_halle_abend')
         # ---------------- closed and opened again: everything stands where it stood
         ORT = "WPLATZ.liste().map(E => [E.key, +E.x.toFixed(2), +E.y.toFixed(2), Math.round(E.az), +E.weg]).concat([[WPLATZ.gebaeude().key, WERK.ST.saw.op.map(v => +v.toFixed(2))]])"
         vor = J(ORT)

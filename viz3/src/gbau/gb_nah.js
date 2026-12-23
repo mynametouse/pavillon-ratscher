@@ -1376,7 +1376,7 @@ export const GBNAH = (() => {
     k = 0;
     for (const p of B.parts) {
       // (p.netz: a shape of natur-haeuser that brings its triangles along – staves, shingles, cloth, a stove – under the same name: none of them is a boulder)
-      if (p.t !== 'stein' || p.netz) continue;
+      if (p.t !== 'stein' || p.netz || p.vsw) continue; // (v25-roboter: p.vsw – devices, their cloths and hoods – neither)
       if (++k % 5 === 0) yield aus;
       steine(p, D, aus, rnd, { alter: max(alter, 0.6), nord, gruen, weg });
     }

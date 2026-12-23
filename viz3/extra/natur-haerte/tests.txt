@@ -1,6 +1,6 @@
-# v25-haerte: everything once – on the model without a browser (several runs side by side), and as far as the time goes in a real one
-v25_haerte:nachbau=karten
-v25_haerte:nachbau=zufall+fremd
-v25_haerte:karten,1
-v25_haerte:laden+speichern+wechsel
-v25_haerte:zufall
+# v25-haerte: everything once, on the collected V25 – on the model without a browser (several runs side by side), and as far as the time goes in a real one
+v25_haerte:nachbau=karten:um
+v25_haerte:nachbau=zufall+zwei
+v25_haerte:nachbau=wechsel+speichern+fremd
+v25_haerte:speichern+wechsel
+v25_haerte:karten,2

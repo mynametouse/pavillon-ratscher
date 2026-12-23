@@ -140,6 +140,9 @@ with lib.browser() as b:
         # ---- the section of the properties: year and state of the chosen thing ----
         E(f"GG.waehle('bau', {a})")
         settle()
+        # (natur-menue: beside a window at the right only the name of what is chosen stands there; a click on it brings the properties, the window goes)
+        click('#ggeig .gg-eh > div')
+        settle()
         SEC = '#ggeig section[data-teil=projekt]'
         # (menues-schlank: year and state stand behind the line „Wann“ – opened as a click on it does)
         E("GG.falt.setze('eig:projekt', true); GG.neu(); 0")
@@ -152,6 +155,7 @@ with lib.browser() as b:
         u1 = J(f"""(() => {{ const e = document.getElementById('ggeig'), q = s => e.querySelector('{SEC} ' + s);
           return {{ jahr: q('.gb-az b').textContent, on: (q('[aria-pressed=true]') || {{}}).textContent }}; }})()""")
         page_shot('a3_eigenschaften')
+        lib.werkzeug(pg, 'projekte'); raf(3)
         ck('the properties have „Jahr“ and „Stand“ below the thing\'s own section: year − / + and three chips',
            u0['shown'] and 'bau' in u0['teile'] and 'projekt' in u0['teile'] and u0['teile'].index('projekt') > u0['teile'].index('bau')
            and u0['jahr'] == str(H) and u0['chips'] == [['Idee', 'false'], ['geplant', 'true'], ['gebaut', 'false']], json.dumps(u0, ensure_ascii=False))

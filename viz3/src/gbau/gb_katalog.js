@@ -1543,7 +1543,10 @@ export const GBKAT = (() => {
       if (f) Object.assign(r, { f }, GBFORM.mass(f));
       if (o.skizze === true) r.skizze = true; // natur-flaechen: its outline is being drawn at this moment – never kept (gg/gg_zeichnen.js)
     }
+    const f0 = r.f;
     if (T.ok) T.ok(o, r); // natur-versorgung: a type keeps and cleans further options of its own
+    // (v25-haerte: a type that straightened its line – a pipe turns in elbows – has the box of the straight one, now and when it is read again)
+    if (T.frei && r.f && r.f !== f0) Object.assign(r, GBFORM.mass(r.f));
     r.w = r1(r.w);
     r.d = r1(r.d);
     r.h = Math.round(r.h * 20) / 20;

@@ -286,19 +286,18 @@ export const GGFPLATZ = (() => {
   }
   // ---- the roof's skin is off while the sheet is open and one looks from above, as while one furnishes the hall: gg/gg_werkstatt.js does both ----
   let offen = false;
-  const auf = () => offen && P.mode !== 'walk' && !!da();
   function dach(an = offen) {
     offen = !!an;
-    const G = window.GGWERK;
-    if (!G || !G.nach) return;
-    G.nach();
-    // (a thing just set is drawn a moment later)
-    for (const t of [60, 400]) setTimeout(() => G.nach(), t);
+    const s = offen && P.mode !== 'walk' ? da() : null;
+    // (v25-werkstatt: a layer alone left the roof in the bundle of gbau/gb_buendel.js, which went on drawing it)
+    if (window.GGWERK) window.GGWERK.oeffneDach('fertigung', s ? [+s.keys[0].slice(2)] : []);
   }
+  for (const e of ['gg:auswahl', 'gbau:ansicht', 'gg:flug', 'werk:platz', 'gbau:geaendert'])
+    KERN.on(e, () => offen && setTimeout(dach, 30));
   KERN.tick(dt => flug(dt), 'gg/gg_fertigung_platz');
   // something was moved or taken back: the line follows or goes
   KERN.on('gbau:geaendert', () => W && linie(!!da()));
   KERN.on('gbau:modus', () => W && linie(false));
-  return { dach, auf, richte, steht: da, weg, fraese, linie, suche, blick, F, get band() { return W; } }; // prettier-ignore
+  return { dach, richte, steht: da, weg, fraese, linie, suche, blick, F, get band() { return W; } }; // prettier-ignore
 })();
 window.GGFPLATZ = GGFPLATZ;
