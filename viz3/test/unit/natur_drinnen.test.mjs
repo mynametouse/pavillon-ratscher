@@ -120,7 +120,7 @@ test('turned: the way of the light turns with the house', () => {
 });
 
 // ---------------- the rooms as the garden has them ----------------
-await lade(
+const { NAHHEUTE } = await lade(
   'pavilion/interior.js',
   'garden/site_base.js',
   'garden/garten_kit.js',
@@ -131,7 +131,8 @@ await lade(
   'garden/washhouse.js',
   'drinnen/raeume_neu.js',
   'drinnen/scheiben.js',
-  'drinnen/katze.js'
+  'drinnen/katze.js',
+  'render/nah_heute.js'
 );
 const { RAUMLICHT, RAEUMENEU } = globalThis,
   { HAEUSER2 } = await import('../../src/gbau/gb_mehr_haeuser.js'),
@@ -363,6 +364,43 @@ test('the floors: a place in a closed room is on one, before the door and in the
   }
   assert.ok(n >= 4, n + ' houses stand');
   assert.equal(RAUMLICHT.boden(400, 400, 2), null);
+});
+
+test('the small things on today’s houses know their rooms: the low floors and the inner side of every wall are indoors, its outer side and the plinth are not', () => {
+  let n = 0;
+  for (const h of NAHHEUTE.haeuser()) {
+    if (!['bungalow', 'holzhaus', 'washhouse'].includes(h.key)) continue;
+    n++;
+    const E = RAUMLICHT.ALL.get(h.key),
+      R = E.raum(),
+      F = E.rahmen(),
+      B = R.teile[0].box,
+      m = [(B[0] + B[1]) / 2, (B[2] + B[3]) / 2],
+      drin = NAHHEUTE.innen(h),
+      // (nothing is moved here: the house's own frame is the site's, counted from its pivot)
+      ist = (x, y, z) => {
+        const g = [F.cx + x * F.c - y * F.s, F.cy + x * F.s + y * F.c],
+          o = h.B.tf(h.B.pivot[0], h.B.pivot[1]);
+        assert.ok(Math.hypot(o[0] - h.B.pivot[0], o[1] - h.B.pivot[1]) < 1e-6);
+        return drin([g[0] - h.B.pivot[0], g[1] - h.B.pivot[1], z]);
+      };
+    assert.ok(ist(...m, B[4] + 0.05), h.key + ': its floor');
+    for (const [x, y] of [
+      [B[0] + 0.05, m[1]],
+      [m[0], B[2] + 0.05],
+      [m[0], B[3] - 0.05],
+    ]) {
+      assert.ok(ist(x, y, B[4] + 0.05) && ist(x, y, 1.2), h.key + ': before the wall ' + x + ' ' + y);
+    }
+    for (const [x, y] of [
+      [B[0] - 0.5, m[1]],
+      [m[0], B[2] - 0.5],
+    ])
+      // (the bungalow is two boxes: beside one of them may be the other)
+      if (RR.tiefe(R, x, y, 1.2) < -0.3)
+        assert.ok(!ist(x, y, 0.1) && !ist(x, y, 1.2), h.key + ': outside ' + x + ' ' + y);
+  }
+  assert.equal(n, 3);
 });
 
 test('ice and mist: every pane of a room gets its face, on the inner side, between frame and bars; open sheds have none', () => {

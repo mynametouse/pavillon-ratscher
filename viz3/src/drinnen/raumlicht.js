@@ -450,6 +450,19 @@ export const RAUMLICHT = (() => {
             })
         : null;
     },
+    // whether a place in the garden (metres, y north, z above its zero) lies in the air of a closed room (render/nah_heute.js)
+    imRaum(x, y, z) {
+      for (const E of ALL.values()) {
+        if (E.offen || (E.da && !E.da())) continue;
+        const F = E.rahmen(),
+          dx = x - F.cx,
+          dy = y - F.cy;
+        if (Math.hypot(dx, dy) > (E.r || 2.5) * 1.5) continue;
+        const T = E.sol ? E.sol.R.teile : E.plan || (E.plan = E.raum().teile);
+        if (RR.tiefe({ teile: T }, dx * F.c + dy * F.s, -dx * F.s + dy * F.c, z - (F.z || 0)) > 0) return true;
+      }
+      return false;
+    },
     // the room the eye itself is in, once its light is there: { E, F: its frame, R, w: the way to the sun in it, hell: the sun's light, an: how open a group is }
     auge() {
       const E = S.in && ALL.get(S.in);
