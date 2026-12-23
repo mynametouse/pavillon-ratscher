@@ -62,7 +62,7 @@ with lib.browser() as b:
             E(f'GBAU.remove({i})')
         ck('the garden of today: phase 0, nothing reckons with a pavilion', E("(window.PHASE | 0) === 0 && !GGWAERME.netz().knoten.has('b:pavillon') && GGWAERME.netz().knoten.has('b:bungalow')"))
         # (a free place on the meadow, given as it was drawn)
-        a = E("(p => GBAU.add('blockhaus', p[0], p[1], { az: LAGE.az(270), genau: true, o: { w: 4.6, d: 3.4 } }))(LAGE.nach(8, -29))")
+        a = E("(p => GBAU.add('blockhaus', p[0], p[1], { az: LAGE.az(270), genau: true, o: { w: 4.6, d: 3.4 } }))(LAGE.nach(5, -20))")
         steps(4)
         t0 = ''
         for _ in range(60):
