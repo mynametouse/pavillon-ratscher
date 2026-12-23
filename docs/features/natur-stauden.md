@@ -107,8 +107,9 @@ Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet
 
 - Unit `viz3/test/unit/natur_stauden.test.mjs` (17): Größe, Dreiecke, Blüten, keine Ecke unter dem Boden, Laub steht, das Jahr, Bilder und Karten, Platzvergabe (92 Arten zugleich; 1500 Wechsel), Pflanzen ohne Früchte, die weißen Sorten.
 - Unit `viz3/test/unit/natur_frei.test.mjs` (6): was ein Ding freihält, Türen, Stufen, Tische, Rechenzeit.
-- Browser `viz3/test/natur_wild.py`, Teile `heute` (Platten, Türen, vier Orte aus den Befunden), `sofort` (setzen, schieben, wegnehmen, eine ganze Ecke im ersten Bild), `wiese`. **Noch nicht gelaufen** (im Chat-Rechner beendete
-  Speichermangel den Browser beim Laden).
+- Browser `viz3/test/natur_wild.py`, Teile `heute` (Platten, Türen, vier Orte aus den Befunden), `sofort` (setzen, schieben, wegnehmen, eine ganze Ecke im ersten Bild), `wiese`. **Lauf 51239308933 (V23b, Stand 975d7add): 12 von 12 grün**,
+  159 s. 17 von 17 Platten und Stufen frei, 12 von 12 Türen mit kurzem Rasen, 291 Dinge in 2,5 ms auf dem Rechner von GitHub, alle 7 Dinge der Grillecke haben schon im ersten Bild ihren Platz. Alle 13 Bilder angesehen: keine grauen Geister.
+  Dieser Stand hatte noch das Blumenblatt vor den echten Größen (6b703de4) und den luftigen Pusteblumen (428f2c53): beide sind nur ohne Browser angesehen.
 - Browser `viz3/test/natur_stauden.py`, Teile `beet`, `arten`, `alt`, `jahr`. Bilder aus 40 cm, 1,5 m, 5 m, 15 m, Gegenlicht, von oben, jede Art an ihrem besten Tag.
 - Lauf 51212946082 (Stand 31d1dfe): `beet`, `alt`, `jahr`, `gartenbau`, `smoke` grün. Rot waren zwei Punkte, beide von diesem Zweig verursacht:
   - `arten`: Für 7 von 74 nacheinander gezeigten Arten war kein Platz mehr auf dem Bilderblatt. Neue Platzvergabe (`gb_staude_platz.js`), im Unit-Test und ohne Browser mit allen 77 Arten nacheinander geprüft.

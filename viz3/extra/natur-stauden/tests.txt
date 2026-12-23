@@ -5,3 +5,5 @@ natur_stauden:arten
 natur_flaechen:teich
 natur_jahre
 gartenbau
+# natur-stauden, second round: the wild plants of lawn and meadow, their places round things and doors
+natur_wild
