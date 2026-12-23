@@ -1,0 +1,97 @@
+# Schnee und Sturm: der Härtetest für die geplanten Bauten (`natur-last`)
+
+Falko, 22./23.12.2026, angekreuzt: „Schnee und Sturm – Deine Bauten im Härtetest: wo es sich biegt und was es verstärkt“. Er ist Laie und will mit
+seiner Familie wirklich bauen. Zweig `feat/natur-last`, Basis `0a8e495`.
+
+**Eine Vorbemessung, kein Standsicherheitsnachweis.** Das steht einmal am Ende des Tests, nicht auf jeder Karte.
+
+## Was neu ist
+
+- **Knopf „Härtetest“** in den Eigenschaften jedes geplanten Baus mit Dach (Häuser, Sauna, Glashäuser, Pavillon, Pergola, Anbauten, Holzlager). Daneben
+  steht, ob er hält oder wie viele schwache Stellen er hat.
+- **Der Film (30 Sekunden):** Der Himmel zieht zu, Schnee wächst auf dem Dach bis zur gerechneten Höhe. Dann schaut man ins Holz: Schalung und Deckung
+  durchscheinend, die Balken biegen sich (überhöht, der Faktor steht dabei) und wechseln von ruhigem Grün über Gelb bis Rot. Dann der Sturm: Der Schnee
+  verweht, drei Böen, jede stärker, bis zur größten des Orts. Der Bau zittert, die Deckung flattert, der Windsack steht waagerecht, Laub fliegt. Was
+  nicht hält, rutscht, kippt oder hebt sich in der Böe und steht danach wieder. Nichts bleibt zerstört.
+- **Das Urteil:** „Hält.“ mit der Reserve (bis wie viel Schnee, bis welche Böe), oder die schwachen Stellen mit dem, was hilft.
+- **Verstärken mit einem Klick,** einzeln oder alles zusammen, mit Preis und Aufwand. Es steht sofort im Plan (Modell, Holzliste, Kosten, Bauplan
+  „Zuschauen“, Bauheft), der Test läuft gleich noch einmal, vorher und jetzt in einer Zeile. Strg+Z nimmt es zurück.
+- **Der Berater** sagt schon beim Planen in einem Satz, wenn etwas Schnee oder Sturm nicht schafft.
+
+## Angenommene Lasten
+
+| Was | Wert | Woher |
+|---|---|---|
+| Schneelastzone | **2** (Landkreis Hildburghausen, alle Gemeinden) | DIBt, „Schneelastzonen nach Verwaltungsgrenzen“, Stand 7.2.2023, Blatt TH (16) |
+| Höhe über NN | 375 m (Höhenmodell des Gartens), gerechnet mit **400 m** (aufgerundet, ungünstiger; so rechnen auch Baukasten und Wintergarten) | `manifests.json` `geoman.H0` = 374,6 m |
+| Schnee am Boden | sk = 0,25 + 1,91 · ((400 + 140) / 760)² = **1,21 kN/m²** | DIN EN 1991-1-3/NA |
+| Schnee auf dem Dach | bis 30° mal 0,8 = **0,97 kN/m²** (99 kg je m²), darüber weniger, ab 60° keiner | DIN EN 1991-1-3, 5.3 |
+| … unter einem höheren Haus | bis 2,4-fach (Verwehung, abrutschender Schnee) | DIN EN 1991-1-3, 5.3.6 mit NA |
+| … auf offenen Balken (Pergola) | die Hälfte | angenommen |
+| Schneehöhe im Bild | gesetzter Schnee 2 kN/m³: **49 cm** | DIN EN 1991-1-3, Anhang E |
+| Windzone | **1** (Kreise Schmalkalden-Meiningen, Hildburghausen, Sonneberg, Stadt Suhl) | DIBt, „Windzonen nach Verwaltungsgrenzen“, Stand 2.6.2022, Blatt TH (16) |
+| Böe | **0,50 kN/m²** bis 10 m Höhe, Binnenland = 102 km/h | DIN EN 1991-1-4/NA, Tabelle NA.B.3 |
+| Wände | Druck 0,8 und Sog 0,5, zusammen mal 0,85 | DIN EN 1991-1-4, 7.2.2 |
+| Dachsog | geschlossene Häuser 0,5 bis 0,9 im Mittel, offene Dächer 0,5 bis 1,8 nach Neigung, mit zugestellter Rückseite 1,3 bis 1,4 | DIN EN 1991-1-4, 7.2 und Tabellen 7.6, 7.7 |
+| Menschen im Haus | 2,0 kN/m² | DIN EN 1991-1-1/NA |
+| Sicherheiten | Gewicht 1,35, Schnee, Wind, Menschen 1,5; beim Kippen Gewicht nur 0,9 | DIN EN 1990 |
+
+Zonen am 23.12.2026 in den Originaltabellen des DIBt nachgelesen (`dibt.de`, Technische Baubestimmungen). Zweifel gab es nicht: Der ganze Landkreis liegt
+in einer Zone; Zone 3 beginnt am Rennsteig (Ilmenau, Zella-Mehlis, Schmalkalden).
+
+## Wie gerechnet wird (`gbau/gb_last.js`)
+
+Alles kommt aus den gezeichneten Teilen selbst (`GBBAU.build(…).parts`): Querschnitt, Abstand, worauf ein Holz liegt. Was ein anderes Thema am Bau
+ändert, ändert die Antwort mit. Holz C24 nach DIN EN 1995-1-1.
+
+- **Sparren, Balken, Sturz, Auflagehölzer:** Träger auf beliebigen Stützen mit Überstand (Balkenelemente), Biegung, Schub, Auflagerpressung, Durchbiegung
+  gegen L/300. Kopfbänder nehmen ihre Ausladung von der Stützweite.
+- **Pfosten:** Knicken mit kc. **Dachschub:** Sparren, die sich nur aneinander lehnen, drücken die Wände auseinander.
+- **Halt am Boden:** Kippen um jede Kante, Abheben, Wegrutschen; Gewicht mal 0,9, Fundamente und Anker mit ihrem Ort.
+- **Aussteifung** offener Bauten längs und quer: Kopfbänder, Diagonalbretter, Latten oder nur Pfostenschuhe.
+- **Boden:** Balken und Lagerhölzer bei vollem Haus; höchstens „knapp“, weil es mit Schnee und Sturm nichts zu tun hat.
+
+### Handrechnungen (Unit-Tests `viz3/test/unit/natur_last.test.mjs`)
+
+| Fall | Von Hand | Ergebnis |
+|---|---|---|
+| Balken 6 × 12, 2,60 m, 1,31 kN/m | M = q·l²/8 = 1,107 kNm; W = 144 cm³; 7,69 von 17,37 N/mm² | 44 % |
+| … Durchbiegung | 5·q·l⁴ / 384·EI, EI = 95,04 kNm² | 8,2 mm |
+| Überstand 0,50 m | q·a²/2 | 0,164 kNm |
+| Drei Stützen, 2 × 2 m, 3 kN/m | q·l²/8 über der Mitte, 1,25·q·l als Auflager | 1,5 kNm, 7,5 kN |
+| Pfosten 12 × 12, 2,06 m, 12 kN | λ = 59,5, kc = 0,683 | 8 % |
+| Laube 3,0 × 2,4 m, 25°, Dachschub | H = q·(a² − ü²) / 2·f = 2,8 kN/m; M = H·l²/8 = 1,84 kNm auf 7 × 7 cm: 32 von 19 N/mm² | 166 % |
+| Schuppen 2,4 × 1,5 m, Kippen | 1,5 · (Wand · h/2 + Dach + Sog · Hebel) gegen 0,9 · Gewicht · 0,75 m | über 190 % |
+| … Wegrutschen | Reibung 0,6 auf dem, was der Sog vom Gewicht übrig lässt | 267 %, mit vier Ankern 83 % |
+
+### Was dabei herauskam
+
+Kein Haus des Katalogs steht mit seinen Fundamentsteinen allein sicher im stärksten Sturm (nur der Würfel mit Gründach, der ist schwer genug). Den
+Satteldächern aus Holz fehlt ein Firstbalken, offenen Bauten jeder Halt von vorn nach hinten. Mit dem, was der Test vorschlägt, hält jeder: 39 bis 313 €.
+
+## Technik
+
+| Datei | Was |
+|---|---|
+| `gbau/gb_last.js` (GBLAST) | Lasten, Holz, Rechnung; `pruefe(B)`, `von(B)` (gemerkt) |
+| `gbau/gb_last_bau.js` (GBLASTBAU) | die Option `stark` { s, f, p, m, q, a, b, j, z }: geprüft, in Teile und Holzliste eingearbeitet, Preis, Bauschritte |
+| `gbau/gb_last_hilf.js` (GBLASTHILF) | je Schwachstelle die kleinste Verstärkung, die sie heilt (gebaut und nachgerechnet), Preis, Aufwand, alle Worte |
+| `gg/gg_last_rein.js` (GGLASTREIN) | wie weit sich jeder Punkt bewegt, Überhöhung, Schneedecke, Farben, Böen, Film |
+| `gg/gg_last_3d.js` (GGLAST3D) | Stellvertreter des Baus, die sich biegen; Schnee, Windsack, Laub |
+| `gg/gg_last.js` (GGLAST), `shell/css/gg_last.css` | Knopf, Karte, Marken, Kamera, Wetter, Übernehmen und neu testen |
+
+Haken, alle mit `// natur-last`: `gb_katalog.js` (Option behalten), `gb_bau.js` (am Ende von `build`), `gb_liste.js` (Preis der Anker), `gb_regeln.js` und
+`gb_modus.js` (ein Satz, nur wenn der Planer selbst fragt: `last: true`; Platz-Finder und Ideen wägen ihn nicht), `gb_werk.js` (Texte der neuen Schritte).
+
+## Noch offen
+
+- Wintergarten am Giebel (`gb_wg.js`) und Eigene Bauten aus dem Baukasten: Der Baukasten hat seine eigene Rechnung, der Härtetest zeigt beide noch nicht.
+- Angenommen, nicht gemessen: Bodenreibung, Haltekraft eines Ankers (2,5 kN), Pfostenschuhe, Schrauben der Latten.
+
+## Tests
+
+Unit: `viz3/test/unit/natur_last.test.mjs` (18). Browser: `viz3/test/natur_last.py`, Bilder in `out/natur_last/`.
+
+## Für den Lead
+
+- **Vorschlag:** Firstbalken und Kopfbänder quer gleich in den Katalog (`gb_bau.js`), dann hält jeder neue Bau dem Schnee stand, bevor jemand testet.

@@ -15,6 +15,7 @@
 import { GBFORM } from './gb_form.js'; // natur
 import { GBMEHR } from './gb_mehr.js'; // natur
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
+import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBFREIBSP } from './gb_frei_beispiele.js'; // echt-bauen baukasten
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what the size of a wall or terrace follows from
@@ -1540,6 +1541,9 @@ export const GBKAT = (() => {
     if (!fest.has('innen') && (o.innen === 'leer' || o.innen === D.innen)) r.innen = o.innen;
     // garten-stile: the age of houses and open buildings (small things, areas, hedges stay new)
     if ((T.kind === 'haus' || T.kind === 'offen') && ['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;
+    // natur-last: what was made stronger against snow and storm (gbau/gb_last_bau.js)
+    const stark = GBLASTBAU.norm(o.stark, T);
+    if (stark) r.stark = stark;
     // echt-bauen gelaende: the choices of a wall, a terrace … (T.wahl), and what follows from them: a free wall is as thick as its height
     // asks, a wall with a bed behind it as deep as the bank needs
     for (const e of T.wahl || []) if (e.opt.some(q => q.id === o[e.k])) r[e.k] = o[e.k];

@@ -337,7 +337,7 @@ export const GBAU = (() => {
     U.warns = GBREGELN.check(
       ST.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, B: built(it) })),
       site,
-      { plants, dinge }
+      { plants, dinge, last: true } // natur-last: last – with snow and storm
     );
     // what only the terrain knows: water lies level
     for (const it of ST.items) {

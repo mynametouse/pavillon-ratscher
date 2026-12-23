@@ -4,6 +4,7 @@
 // areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
 // builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
 import { GBKAT } from './gb_katalog.js';
+import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -74,6 +75,8 @@ export const GBLISTE = (() => {
     if (r.q) return [r.m3 * PREIS.holz_m3, true];
     const b = r.bez;
     if (r.kat === 'Fundament') {
+      const nl = GBLASTBAU.preis(r); // natur-last
+      if (nl) return nl;
       const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));
       // (echt-bauen assistent: the small slabs under a veranda's joists are pieces, not a poured slab by the square metre)
       if (b.startsWith('Betonplatten 30')) return [r.m2 * 3.5, false];
