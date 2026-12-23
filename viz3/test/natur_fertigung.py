@@ -105,6 +105,7 @@ with lib.browser() as b:
             E("(() => { const P = GAME.P; GG.schau(P.tgt[0], P.tgt[1], P.tgt[2] - 0.1, 6.6, 15); })()"); steps(10); warte(0.3, 5); bild('ein_' + st + '_nah')
             # through the hall with the wood: stop by stop, back to the sheet
             m0 = E("document.querySelector('#ggfertigung .ff-gross b').textContent"); klick('#ggfertigung [data-akt="folgen"]'); steps(10); W = J("({ an: GGFWEG.S.an, L: GGFWEG.S.L.map(h => [h.typ, h.name, Math.round(h.m * 10) / 10, h.w]), blatt: GGFERTIGUNG.zustand().an })"); print('      stops', json.dumps(W, ensure_ascii=False), flush=True); ck(f'{st}: the walk along the machines starts at the saw', W['an'] and not W['blatt'] and len(W['L']) >= 6 and W['L'][0][0] == 'ws-kappsaege', json.dumps(W, ensure_ascii=False))
+            ck(f'{st}: the saw runs while one stands at it', E("[...MODLAUF.S.da.values()].some(z => z.an && z.L.it.typ === 'ws-kappsaege')"))
             zuviel = []
             for i, h in enumerate(W['L']):
                 E(f"GGFWEG.geh({i}); 0"); steps(40, 0.1); o = J(f"GGFWEG.S.O[{i}].zu"); t = E("document.querySelector('#ggfweg .ggf-schluss').innerText"); zuviel += [h[0]] if o > 0.2 or not t.strip() else []; seite(f'weg_{st}_{i + 1:02d}') if st == 'zelle' or i in (1, 3, 5) else None
