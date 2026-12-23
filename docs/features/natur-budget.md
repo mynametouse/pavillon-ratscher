@@ -76,7 +76,7 @@ einen Statiker.
 ## Kosten beim Anklicken
 
 Zugeklappt steht nur die eine Zeile da: Preis und Zahl der Stufen, oder die Stufe, die sich der Plan gemerkt hat (`o.budget.s`). Das kostet etwa 2 ms je Bau. Die Leiter
-(40 ms, mit `natur-last` 30 bis 190 ms Rechenzeit in node) wird erst gerechnet, wenn man den Abschnitt öffnet, und bleibt dann im Speicher. Im echten Browser nicht gemessen.
+(3 bis 40 ms, mit `natur-last` 30 bis 190 ms Rechenzeit in node) wird erst gerechnet, wenn man den Abschnitt öffnet, und bleibt dann im Speicher. Im echten Browser nicht gemessen.
 
 ## Kosten beim Zeichnen
 
