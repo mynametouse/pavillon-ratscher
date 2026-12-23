@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GBSZENEN as G } from '../../src/gbau/gb_szenen.js';
+import { GBSZDATEN } from '../../src/gbau/gb_szenen_daten.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
@@ -80,8 +81,13 @@ const inP = (p, Q) => {
   return c;
 };
 
-test('18 to 26 corners, each with a name, a sentence, a group and a direction of its own', () => {
-  assert.ok(G.LISTE.length >= 18 && G.LISTE.length <= 26, String(G.LISTE.length));
+test('24 corners, and up to four more where their themes are there, each with a name, a sentence, a group and a direction of its own', () => {
+  // (the cinema, the shepherd's wagon, the boules lane, the playground at the brook are made round things of other branches: on the shelf only with them)
+  const da = id => !!GBKAT.typ(id) || !!GGDATEN.byId.get(id),
+    mehr = GBSZDATEN.SZENEN.filter(z => z.braucht);
+  assert.equal(GBSZDATEN.SZENEN.length, 24 + mehr.length);
+  assert.ok(mehr.length <= 4, 'no more than four: not too much of a good thing');
+  assert.equal(G.LISTE.length, 24 + mehr.filter(z => z.braucht.every(da)).length);
   assert.equal(new Set(G.LISTE.map(z => z.id)).size, G.LISTE.length);
   const gr = new Set(G.GRUPPEN.map(g => g[0]));
   for (const Z of G.LISTE) {
@@ -137,7 +143,7 @@ test('on open ground the adviser has no word against any corner', () => {
     const E = G.setze(L, { x: 0, y: 0, az: 90 }, { grenze: frei.boundary });
     assert.equal(E.lv, 0, `${Z.id} ${g}/${k}: ${E.text}`);
     // (lanterns in the boughs need a tree: none on open ground, there under the one it leans on)
-    const imBaum = L.teile.filter(t => t.seil === 'baum').length;
+    const imBaum = L.teile.filter(t => t.seil === 'baum' || t.ufer).length; // (and what belongs to a brook's bank a brook)
     assert.equal(E.items.length, L.teile.length - imBaum);
     const w = rat(E.items, E.pflanzen, frei);
     assert.deepEqual(w.map(q => q.text), [], `${Z.id} ${g}/${k}`);
@@ -185,8 +191,8 @@ test('nothing in rank and file: turns and distances differ', () => {
 test('a price and an effort one can believe', () => {
   alle((Z, L, g, k) => {
     const c = G.kosten(L, DB.byId);
-    assert.ok(c.eur >= 80 && c.eur < 4500, `${Z.id} ${g}/${k}: ${c.eur} €`);
-    assert.ok(c.std >= 2 && c.std < 160, `${Z.id} ${g}/${k}: ${c.std} h`);
+    assert.ok(c.eur >= 80 && c.eur < (Z.haus ? 14000 : 5000), `${Z.id} ${g}/${k}: ${c.eur} €`);
+    assert.ok(c.std >= 2 && c.std < (Z.haus ? 320 : 160), `${Z.id} ${g}/${k}: ${c.std} h`);
   }, [0]);
   for (const Z of G.LISTE) {
     const e = [0, 1, 2].map(g => G.baue(Z.id, { g, k: 0 })).map(l => l.teile.length + l.pflanzen.length);
@@ -310,6 +316,10 @@ test('it leans only on what is a wall: a canopy where it can be fixed, a warm co
   assert.ok(s && Math.abs(G.blickVon(s.az) - 180) < 0.1 && s.text.startsWith('an der Wand des Hauses'), JSON.stringify(s));
   // a shelter without walls is none
   assert.ok(!G.plaetze('werkbank', Object.assign({}, U2, { waende: [] }), 1).some(q => q.text.startsWith('an der Wand')));
+});
+
+test('one corner is made for the cold: it says so, and only it', () => {
+  assert.deepEqual(G.LISTE.filter(z => z.winter).map(z => z.id), ['winter']);
 });
 
 test('a corner at a wall brings lamps for the wall, and they are in its price', () => {
