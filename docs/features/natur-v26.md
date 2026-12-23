@@ -79,6 +79,7 @@ Auf GitHub, im Browser, jeweils auf dem gemeinsamen Stand aller sieben. „Geseh
 | 51356620703 | 7dc04cd1 (das Programm von V26) | Folgelauf mit allem, was rot war, und dem, was die letzten Änderungen berühren: 18 von 23 Themen ganz grün, darunter natur_fluss:oben 5 (Wände, gesehen), v25_blick:bluete 3 (Oktober ocker und rot, gesehen), garten_rahmen 64, garten_oeffnung 27, v25_haerte:nachbau=schutz 5 |
 | 51363120864, 51367011401, 51367981229 | dasselbe Programm | die fünf übrigen, nachdem die Tests berichtigt waren: garten_ideen_regal, natur_fluss:stehen, natur_tagebuch, natur_fluss:entsteht, garten_buendel_fern |
 | Prüfpaket 51355043605, Prüfen 51355043936 | 3cfe7642 | alles grün; danach kam nur noch der Klick auf Türen dazu |
+| Prüfpaket 51372871236, Prüfen 51372871274, Feature 51372892160 | a344d3c2 | **der Stand, der online ist**: alles grün |
 
 Was im großen Lauf rot war, und warum:
 
