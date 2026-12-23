@@ -15,10 +15,10 @@ export const FFELD = (() => {
     plan: () => ({ r: 15, h: () => 0 }),
     kehl: B => ({ r: B.rr, h: r => B.rr - sqrt(max(0, B.rr * B.rr - r * r)) }),
     rund: () => ({ r: 10, h: r => (r <= 4 ? 0 : sqrt(max(0, 36 - (6 - (r - 4)) ** 2))) }),
-    // the bevelling cutter in place 3: the same for the lower edge and for the broken upper one (28 mm wide: it hangs down through its block)
+    // the bevelling cutter in place 3: the same for the lower edge and for the broken upper one (30 mm wide: it hangs down through its block)
     fase: B => {
       const t = tan((FBRETT.schraeg(B) * PI) / 180);
-      return { r: 14, h: r => r * t };
+      return { r: 15, h: r => r * t };
     },
   };
   // the lines of one direction: half the size, the distances from the edge where it must be fine, more lines (joints)
