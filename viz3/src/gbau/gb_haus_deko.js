@@ -8,6 +8,7 @@
 import { HKIT } from './gb_haus_kit.js';
 import { HBUNT } from './gb_haus_bunt.js';
 export const HDEKO = (() => {
+  const VORRAT = new Map(); // things made before (merke below)
   const { TAU, RAD, rnd, zit, add, sub, mal, kreuz, ein, len, klemm, kurve } = HKIT;
   function von(K, H) {
     const licht = [];
@@ -29,11 +30,28 @@ export const HDEKO = (() => {
       f();
       T = alt;
     }
+    // the triangles collected for a material: numbers in a row (three's frame: x, z, −y), room is doubled when it runs out
+    function platz(m, n) {
+      let Z = S[m];
+      if (!Z) Z = S[m] = { n: 0, pos: new Float32Array(4500), nor: new Float32Array(4500), uv: new Float32Array(3000) };
+      if ((Z.n + n) * 3 > Z.pos.length) {
+        const w = Math.max(Z.pos.length * 2, (Z.n + n) * 3),
+          neu = (a, l) => {
+            const b = new Float32Array(l);
+            b.set(a);
+            return b;
+          };
+        Z.pos = neu(Z.pos, w);
+        Z.nor = neu(Z.nor, w);
+        Z.uv = neu(Z.uv, (w / 3) * 2);
+      }
+      return Z;
+    }
     // a shape's triangles (its own texture coordinates run from their least to their greatest over the field sw)
     function ab(m, sw, Q, quer) {
       const n = Q.P.length;
       if (!n) return;
-      const Z = S[m] || (S[m] = H.sammler()),
+      const Z = platz(m, n),
         f = HBUNT.feld(sw),
         r = [1e9, -1e9, 1e9, -1e9];
       for (const u of Q.U) {
@@ -44,6 +62,7 @@ export const HDEKO = (() => {
       }
       const a = r[1] - r[0] || 1,
         b = r[3] - r[2] || 1;
+      let k = Z.n;
       for (let i = 0; i < n; i++) {
         if (i % 3 === 0) {
           // (inside a tight bend a pipe folds over itself: those slivers are left out)
@@ -56,11 +75,78 @@ export const HDEKO = (() => {
         let u = (Q.U[i][0] - r[0]) / a,
           v = (Q.U[i][1] - r[2]) / b;
         if (quer) [u, v] = [v, u];
-        Z.P.push(welt(Q.P[i]));
-        Z.N.push(dreh2(Q.N[i]));
-        Z.U.push([f[0] + (f[2] - f[0]) * u, f[1] + (f[3] - f[1]) * v]);
+        const q = welt(Q.P[i]),
+          w = dreh2(Q.N[i]);
+        Z.pos[k * 3] = q[0];
+        Z.pos[k * 3 + 1] = q[2];
+        Z.pos[k * 3 + 2] = -q[1];
+        Z.nor[k * 3] = w[0];
+        Z.nor[k * 3 + 1] = w[2];
+        Z.nor[k * 3 + 2] = -w[1];
+        Z.uv[k * 2] = f[0] + (f[2] - f[0]) * u;
+        Z.uv[k * 2 + 1] = f[1] + (f[3] - f[1]) * v;
+        k++;
       }
+      Z.n = k;
     }
+    // a thing made once stays in the store in a frame of its own; wherever it is wanted again, it is only turned and put there
+    const merke =
+      (name, f) =>
+      (c, ...a) => {
+        const key = name + JSON.stringify(a);
+        let G = VORRAT.get(key);
+        if (!G) {
+          const S0 = S,
+            T0 = T,
+            l0 = licht.length;
+          S = {};
+          T = { c: [0, 0, 0], co: 1, si: 0, ks: 0, kc: 1 };
+          f([0, 0, 0], ...a);
+          G = {
+            S: Object.entries(S).map(([m, Z]) => ({
+              m,
+              n: Z.n,
+              pos: Z.pos.slice(0, Z.n * 3),
+              nor: Z.nor.slice(0, Z.n * 3),
+              uv: Z.uv.slice(0, Z.n * 2),
+            })),
+            licht: licht.splice(l0),
+          };
+          S = S0;
+          T = T0;
+          if (VORRAT.size > 700) VORRAT.clear();
+          VORRAT.set(key, G);
+        }
+        const { co, si, ks, kc } = T,
+          o = welt(c);
+        for (const g of G.S) {
+          const Z = platz(g.m, g.n),
+            P = Z.pos,
+            N = Z.nor;
+          Z.uv.set(g.uv, Z.n * 2);
+          for (let i = 0, k = Z.n * 3; i < g.n * 3; i += 3, k += 3) {
+            // (as welt and dreh2, written out: x along the front, y = −pos.z the depth, z = pos.y up)
+            let x = g.pos[i],
+              y = -g.pos[i + 2],
+              z = g.pos[i + 1],
+              y2 = y * kc - z * ks,
+              z2 = y * ks + z * kc;
+            P[k] = o[0] + x * co - y2 * si;
+            P[k + 1] = o[2] + z2;
+            P[k + 2] = -(o[1] + x * si + y2 * co);
+            x = g.nor[i];
+            y = -g.nor[i + 2];
+            z = g.nor[i + 1];
+            y2 = y * kc - z * ks;
+            z2 = y * ks + z * kc;
+            N[k] = x * co - y2 * si;
+            N[k + 1] = z2;
+            N[k + 2] = -(x * si + y2 * co);
+          }
+          Z.n += g.n;
+        }
+        for (const l of G.licht) licht.push({ c: add(o, dreh2(l.c)), k: l.k, r: l.r });
+      };
     const mach = (m, sw, f, quer) => {
       const Q = H.sammler();
       f(Q);
@@ -1896,6 +1982,87 @@ export const HDEKO = (() => {
         kipp
       );
     }
+    // a chair of willow hanging in the air: a round basket open to the front, a cushion and a fleece in it; c: its lowest point, zd: where it hangs from
+    function haengesessel(c, zd, az = 0) {
+      bei(c, az, () => {
+        const r = 0.46,
+          h = 1.12,
+          // its shell: longitude a from the front round (0 … 1), up its height t
+          P = (a, t) => {
+            const w = (0.115 + 0.77 * a) * TAU + Math.PI / 2,
+              q = Math.sin(Math.min(1, 0.09 + t * 0.95) * Math.PI) ** 0.62;
+            return [Math.cos(w) * r * q, Math.sin(w) * r * 0.9 * q - 0.02, t * h];
+          };
+        for (let i = 0; i <= 13; i++)
+          draht(
+            'bunt',
+            i % 13 ? 'honig' : 'nuss',
+            Array.from({ length: 11 }, (_, k) => P(i / 13, k / 10)),
+            i % 13 ? 0.0055 : 0.011,
+            5
+          );
+        for (let k = 1; k < 13; k++)
+          draht(
+            'bunt',
+            k % 3 ? 'stroh' : 'honig',
+            Array.from({ length: 19 }, (_, i) => P(i / 18, k / 13)),
+            0.0046,
+            4
+          );
+        // the seat's bottom, closed
+        for (let k = 0; k < 5; k++)
+          draht(
+            'bunt',
+            'honig',
+            Array.from({ length: 20 }, (_, i) => [
+              Math.cos((i / 20) * TAU) * r * (0.3 + k * 0.14),
+              Math.sin((i / 20) * TAU) * r * 0.9 * (0.3 + k * 0.14) - 0.02,
+              0.05 + k * k * 0.0045,
+            ]),
+            0.006,
+            4,
+            true
+          );
+        for (let i = 0; i < 8; i++)
+          draht(
+            'bunt',
+            'honig',
+            [
+              [0, -0.02, 0.045],
+              [Math.cos((i / 8) * TAU) * r * 0.86, Math.sin((i / 8) * TAU) * r * 0.78 - 0.02, 0.12],
+            ],
+            0.005,
+            4
+          );
+        kissen([0, 0, 0.17], 0.74, 0.7, 0.17, 'creme', 0, 90);
+        kissen([0, -0.27, 0.48], 0.5, 0.46, 0.15, 'salbei', 0, 14);
+        kissen([0.18, -0.13, 0.36], 0.32, 0.3, 0.11, 'karo', -28, 22);
+        ueberwurf('strick', -0.24, 0.02, -0.1, 0.36, 0.26, 0.2, { k: 5 });
+        const l = zd - (c[2] || 0);
+        draht(
+          'bunt',
+          'eisen',
+          Array.from({ length: 12 }, (_, i) => [
+            Math.cos((i / 12) * TAU) * 0.032,
+            0,
+            h + 0.03 + Math.sin((i / 12) * TAU) * 0.032,
+          ]),
+          0.006,
+          5,
+          true
+        );
+        draht(
+          'bunt',
+          'sand',
+          [
+            [0, 0, h + 0.06],
+            [0, 0, l],
+          ],
+          0.011,
+          7
+        );
+      });
+    }
     // small pennants on a string
     function wimpel(a, b, n = 9, farben = ['wein', 'creme', 'taube', 'senf', 'salbei', 'rosa'], tief = 0.12) {
       const at = t => {
@@ -1927,7 +2094,7 @@ export const HDEKO = (() => {
     // (aussen: things outdoors go into a net of their own – what is in the house is not drawn from afar, gb_haus_schein.js)
     function fertig(name, x = {}) {
       K.teil(name, x.g);
-      for (const m of Object.keys(S)) H.koerper(x.aussen && m !== 'leucht' ? m + 'aus' : m, S[m]);
+      for (const m of Object.keys(S)) H.roh(x.aussen && m !== 'leucht' ? m + 'aus' : m, S[m]);
       S = {};
     }
     return {
@@ -1945,47 +2112,48 @@ export const HDEKO = (() => {
       blattform,
       lampe,
       flamme,
-      kerze,
-      kerzenteller,
-      laterne,
-      pendel,
+      kerze: merke('kerze', kerze),
+      kerzenteller: merke('kerzenteller', kerzenteller),
+      laterne: merke('laterne', laterne),
+      pendel: merke('pendel', pendel),
       lichterkette,
-      tasse,
-      tassenleiste,
-      kanne,
-      kessel,
-      topf,
-      schale,
-      teller,
-      glas,
-      flasche,
-      brotzeit,
-      buchOffen,
-      buecher,
-      kissen,
+      tasse: merke('tasse', tasse),
+      tassenleiste: merke('tassenleiste', tassenleiste),
+      kanne: merke('kanne', kanne),
+      kessel: merke('kessel', kessel),
+      topf: merke('topf', topf),
+      schale: merke('schale', schale),
+      teller: merke('teller', teller),
+      glas: merke('glas', glas),
+      flasche: merke('flasche', flasche),
+      brotzeit: merke('brotzeit', brotzeit),
+      buchOffen: merke('buchOffen', buchOffen),
+      buecher: merke('buecher', buecher),
+      kissen: merke('kissen', kissen),
       liegend,
-      gefaltet,
-      teppich,
-      rundteppich,
-      fell,
+      gefaltet: merke('gefaltet', gefaltet),
+      teppich: merke('teppich', teppich),
+      rundteppich: merke('rundteppich', rundteppich),
+      fell: merke('fell', fell),
       gardine,
       stange,
-      bild,
-      uhr,
-      haken,
-      kranz,
-      bund,
-      strauss,
+      bild: merke('bild', bild),
+      uhr: merke('uhr', uhr),
+      haken: merke('haken', haken),
+      kranz: merke('kranz', kranz),
+      bund: merke('bund', bund),
+      strauss: merke('strauss', strauss),
       bluete,
-      topfpflanze,
-      blumenkasten,
+      topfpflanze: merke('topfpflanze', topfpflanze),
+      blumenkasten: merke('blumenkasten', blumenkasten),
       busch,
       ueberwurf,
-      korb,
+      haengesessel,
+      korb: merke('korb', korb),
       scheit,
       stapel,
-      stiefel,
-      gitarre,
+      stiefel: merke('stiefel', stiefel),
+      gitarre: merke('gitarre', gitarre),
       wimpel,
       fertig,
     };

@@ -28,6 +28,15 @@ export const HBUNT = (() => {
     fell: [320, 192, 64, 64],
     seiten: [384, 192, 64, 64],
     schrift: [448, 192, 64, 64],
+    matte: [0, 384, 128, 64],
+    heuballen: [0, 448, 64, 64],
+    moos: [64, 448, 64, 64],
+    rolle: [128, 384, 64, 128],
+    wellen: [192, 384, 64, 64],
+    sterne: [192, 448, 64, 64],
+    maserung: [256, 384, 128, 64],
+    kupferdach: [256, 448, 128, 64],
+    landkarte: [384, 384, 128, 128],
   };
   // plain colours, 32 × 32 each, sixteen to a row from y = 256 on
   const C = {
@@ -601,6 +610,238 @@ export const HBUNT = (() => {
       g.lineTo(54, 20);
       g.stroke();
       rechteck('rgba(80,60,40,.35)', 31.3, 0, 1.4, h);
+    });
+    // a mat of rush: fine ribs across, a band of cloth along both sides
+    in_('matte', (w, h) => {
+      rechteck('#c9b478', 0, 0, w, h);
+      for (let x = 0; x < w; x += 1.6)
+        rechteck(`rgba(${r() < 0.5 ? '255,246,206' : '104,84,38'},${(0.1 + 0.16 * r()).toFixed(3)})`, x, 0, 1, h);
+      for (let y = 6; y < h; y += 7) rechteck('rgba(110,90,44,.16)', 0, y, w, 1);
+      for (const y of [0, h - 5]) {
+        rechteck('#2e4636', 0, y, w, 5);
+        for (let x = 2; x < w; x += 7) rechteck('rgba(205,190,130,.55)', x, y + 1.6, 2.4, 1.6);
+      }
+    });
+    in_('heuballen', (w, h) => {
+      rechteck('#c4a24f', 0, 0, w, h);
+      for (let i = 0; i < 620; i++) {
+        const x = r() * w,
+          y = r() * h,
+          a = (r() - 0.5) * 1.1,
+          l = 4 + r() * 9;
+        g.strokeStyle = `rgba(${['250,226,150', '146,110,42', '222,186,98', '98,72,26'][Math.floor(r() * 4)]},${(0.35 + 0.4 * r()).toFixed(2)})`;
+        g.lineWidth = 0.9;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+        g.stroke();
+      }
+    });
+    in_('moos', (w, h) => {
+      rechteck('#54682f', 0, 0, w, h);
+      for (let i = 0; i < 520; i++) {
+        g.fillStyle = `rgba(${['126,150,66', '66,84,36', '92,118,48', '150,160,88'][Math.floor(r() * 4)]},${(0.3 + 0.4 * r()).toFixed(2)})`;
+        g.beginPath();
+        g.arc(r() * w, r() * h, 0.8 + r() * 1.8, 0, 7);
+        g.fill();
+      }
+    });
+    // a hanging scroll: a branch in flower, two birds, a red seal
+    in_('rolle', (w, h) => {
+      rechteck('#54603f', 0, 0, w, h);
+      rechteck('#efe5cc', 7, 16, w - 14, h - 34);
+      korn(w, h, 0.07);
+      g.strokeStyle = '#3a2c22';
+      g.lineCap = 'round';
+      const ast = (P, b) => {
+        g.lineWidth = b;
+        g.beginPath();
+        g.moveTo(P[0][0], P[0][1]);
+        g.quadraticCurveTo(P[1][0], P[1][1], P[2][0], P[2][1]);
+        g.stroke();
+      };
+      ast(
+        [
+          [9, 98],
+          [30, 82],
+          [34, 52],
+        ],
+        3
+      );
+      ast(
+        [
+          [31, 70],
+          [44, 58],
+          [52, 34],
+        ],
+        1.8
+      );
+      ast(
+        [
+          [34, 54],
+          [25, 42],
+          [18, 32],
+        ],
+        1.5
+      );
+      for (const [x, y] of [
+        [52, 35],
+        [47, 48],
+        [18, 33],
+        [24, 42],
+        [34, 52],
+        [39, 62],
+        [29, 74],
+        [20, 86],
+        [50, 41],
+        [13, 95],
+      ])
+        for (let k = 0; k < 5; k++) {
+          g.fillStyle = k % 2 ? '#d98a96' : '#e9b6bc';
+          g.beginPath();
+          g.arc(x + Math.cos(k * 1.257) * 1.9, y + Math.sin(k * 1.257) * 1.9, 1.7, 0, 7);
+          g.fill();
+        }
+      g.fillStyle = '#33404a';
+      for (const [x, y, s] of [
+        [27, 28, 1],
+        [38, 22, -1],
+      ]) {
+        g.beginPath();
+        g.ellipse(x, y, 3.8, 1.5, 0.3 * s, 0, 7);
+        g.moveTo(x, y);
+        g.lineTo(x - 5 * s, y - 5);
+        g.lineTo(x + 1.4 * s, y - 1);
+        g.fill();
+      }
+      rechteck('#b0302a', 46, 94, 6, 6);
+    });
+    // waves of half circles, white on blue
+    in_('wellen', (w, h) => {
+      rechteck('#2f4a6b', 0, 0, w, h);
+      g.strokeStyle = 'rgba(238,232,214,.85)';
+      g.lineWidth = 1;
+      for (let j = 8; j >= -1; j--)
+        for (let i = -1; i < 5; i++) {
+          const x = i * 16 + (j % 2 ? 8 : 0),
+            y = h - j * 8;
+          g.fillStyle = '#2f4a6b';
+          g.beginPath();
+          g.arc(x, y, 8, Math.PI, 0);
+          g.fill();
+          for (const q of [7.4, 5, 2.6]) {
+            g.beginPath();
+            g.arc(x, y, q, Math.PI, 0);
+            g.stroke();
+          }
+        }
+      weben(w, h, 0.08);
+    });
+    // knitted stars, white on red
+    in_('sterne', (w, h) => {
+      rechteck('#8f2c2a', 0, 0, w, h);
+      g.fillStyle = '#f1e8d5';
+      for (const [cx, cy] of [
+        [16, 16],
+        [48, 16],
+        [16, 48],
+        [48, 48],
+      ]) {
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * 6.283;
+          for (let d = 2; d < 11; d += 2)
+            g.fillRect(Math.round((cx + Math.cos(a) * d) / 2) * 2, Math.round((cy + Math.sin(a) * d) / 2) * 2, 2, 2);
+        }
+      }
+      for (let x = 0; x < w; x += 6) for (const y of [0, 31, 62]) g.fillRect(x, y, 3, 2);
+      for (let y = 0; y < h; y += 2) rechteck('rgba(40,10,10,.12)', 0, y, w, 0.8);
+    });
+    // a board of old wood, its grain running along
+    in_('maserung', (w, h) => {
+      rechteck('#6b4a2e', 0, 0, w, h);
+      for (let i = 0; i < 60; i++) {
+        const y0 = r() * h,
+          a = 1 + r() * 3;
+        g.strokeStyle = `rgba(${r() < 0.5 ? '168,122,78' : '46,28,16'},${(0.14 + 0.22 * r()).toFixed(2)})`;
+        g.lineWidth = 0.6 + r() * 1.2;
+        g.beginPath();
+        for (let x = 0; x <= w; x += 6) g.lineTo(x, y0 + Math.sin(x * 0.04 + i) * a);
+        g.stroke();
+      }
+      for (const [x, y] of [
+        [34, 22],
+        [92, 44],
+      ]) {
+        g.fillStyle = 'rgba(36,20,10,.7)';
+        g.beginPath();
+        g.ellipse(x, y, 3.6, 2.2, 0, 0, 7);
+        g.fill();
+      }
+    });
+    in_('kupferdach', (w, h) => {
+      rechteck('#6f8f82', 0, 0, w, h);
+      for (let i = 0; i < 260; i++) {
+        g.fillStyle = `rgba(${['150,186,168', '92,74,52', '120,160,146', '74,96,88'][Math.floor(r() * 4)]},${(0.12 + 0.2 * r()).toFixed(2)})`;
+        g.beginPath();
+        g.ellipse(r() * w, r() * h, 1 + r() * 4, 2 + r() * 9, 0, 0, 7);
+        g.fill();
+      }
+    });
+    // a map drawn by a child: an island, a path of dashes, a cross
+    in_('landkarte', (w, h) => {
+      rechteck('#d9c08e', 0, 0, w, h);
+      korn(w, h, 0.14);
+      g.fillStyle = '#9fb6b0';
+      g.fillRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#cdb878';
+      g.beginPath();
+      for (let k = 0; k <= 40; k++) {
+        const a = (k / 40) * 6.283,
+          q = 38 + 7 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 7);
+        g.lineTo(62 + Math.cos(a) * q, 66 + Math.sin(a) * q * 0.86);
+      }
+      g.fill();
+      g.strokeStyle = '#6b4a2e';
+      g.lineWidth = 1.4;
+      g.stroke();
+      for (const [x, y] of [
+        [48, 48],
+        [56, 44],
+        [52, 54],
+        [78, 78],
+        [84, 74],
+      ]) {
+        g.fillStyle = '#4c6b35';
+        g.beginPath();
+        g.moveTo(x - 4, y);
+        g.lineTo(x, y - 10);
+        g.lineTo(x + 4, y);
+        g.fill();
+      }
+      g.setLineDash([4, 3]);
+      g.strokeStyle = '#8f2c2a';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(34, 84);
+      g.bezierCurveTo(52, 96, 58, 66, 74, 62);
+      g.stroke();
+      g.setLineDash([]);
+      g.lineWidth = 2.4;
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(78 - 4, 58 - 4 * s);
+        g.lineTo(78 + 4, 58 + 4 * s);
+        g.stroke();
+      }
+      g.strokeStyle = '#4a3122';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.arc(103, 25, 9, 0, 7);
+      g.moveTo(103, 13);
+      g.lineTo(103, 37);
+      g.moveTo(91, 25);
+      g.lineTo(115, 25);
+      g.stroke();
     });
     return cv;
   }

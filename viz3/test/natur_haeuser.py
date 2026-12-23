@@ -22,6 +22,18 @@ BLICK = {
         ('fern', 0, (5.2, 9.6, 1.7), (0, 0, 1.4), 44), ('nah', 0, (1.9, 5.2, 1.65), (-0.1, 2.0, 1.35), 60), ('vogel', 0, (6.0, 8.0, 6.5), (0, 0, 1.2), 46),
         ('innen', 0, (0.25, 2.05, 1.95), (-0.15, -2.0, 1.05), 78), ('bank', 0, (0.9, 0.9, 1.9), (-1.3, -1.7, 0.95), 66), ('tee', 0, (0.55, -0.35, 1.75), (-0.05, -1.5, 0.75), 62), ('kueche', 0, (-0.7, 0.3, 1.9), (1.8, 1.4, 1.2), 62), ('dach', 0, (0.4, -1.6, 1.4), (0, 0.2, 3.3), 80),
         ('fern', 1, (5.2, 9.6, 1.7), (0, 0, 1.4), 44), ('innen', 1, (0.25, 2.05, 1.95), (-0.15, -2.0, 1.05), 78), ('bank', 1, (0.9, 0.9, 1.9), (-1.3, -1.7, 0.95), 66)],
+    'rundhaus': [
+        ('fern', 0, (5.2, 8.6, 1.7), (0, 0, 1.7), 46), ('nah', 0, (1.7, 5.2, 1.65), (-0.3, 2.4, 1.5), 62), ('seite', 0, (-7.0, 2.2, 1.7), (0, 0, 1.6), 48), ('vogel', 0, (6.5, 8.5, 7.5), (0, 0, 1.6), 44), ('wand', 0, (2.9, 4.1, 1.5), (1.6, 2.2, 1.1), 48),
+        ('innen', 0, (0.1, 2.0, 1.95), (-0.2, -2.0, 1.25), 80), ('bank', 0, (0.9, 0.9, 1.9), (-1.9, -0.9, 0.95), 68), ('ofen', 0, (-0.9, 0.8, 1.9), (1.5, -1.4, 1.15), 66), ('regal', 0, (-0.9, -0.3, 1.9), (2.2, 0.9, 1.35), 64), ('sessel', 0, (0.9, -0.7, 1.9), (-1.0, 1.2, 1.2), 64), ('dach', 0, (-0.6, -1.0, 1.4), (0, 0.1, 3.6), 84),
+        ('fern', 1, (5.2, 8.6, 1.7), (0, 0, 1.7), 46), ('nah', 1, (1.7, 5.2, 1.65), (-0.3, 2.4, 1.5), 62), ('innen', 1, (0.1, 2.0, 1.95), (-0.2, -2.0, 1.25), 80), ('regal', 1, (-0.9, -0.3, 1.9), (2.2, 0.9, 1.35), 64)],
+    'baumhaus': [
+        ('fern', 0, (4.4, 9.2, 1.7), (-0.3, 0, 2.9), 54), ('nah', 0, (-2.6, 6.2, 1.65), (-0.7, 0.6, 3.0), 60), ('seite', 0, (8.6, 2.4, 1.7), (0, 0, 2.6), 50), ('hinten', 0, (3.6, -7.2, 1.7), (0, 0, 2.4), 54),
+        ('steg', 0, (2.55, 1.95, 3.85), (-1.6, 1.2, 3.1), 66), ('deck', 0, (-0.3, 2.2, 3.85), (-2.3, 1.2, 3.1), 70), ('innen', 0, (-1.15, 0.85, 3.75), (-1.75, -1.2, 2.95), 82), ('fenster', 0, (-0.75, -0.2, 3.7), (-2.9, 0.4, 3.0), 68), ('tisch', 0, (-2.3, 0.6, 3.7), (-0.4, -0.1, 3.1), 66),
+        ('fern', 1, (4.4, 9.2, 1.7), (-0.3, 0, 2.9), 54), ('steg', 1, (2.55, 1.95, 3.85), (-1.6, 1.2, 3.1), 66), ('innen', 1, (-1.15, 0.85, 3.75), (-1.75, -1.2, 2.95), 82)],
+    'teehaus': [
+        ('fern', 0, (4.6, 7.4, 1.7), (0, 0.4, 1.6), 48), ('nah', 0, (1.6, 4.6, 1.6), (-0.2, 1.0, 1.5), 62), ('hinten', 0, (-4.5, -5.5, 1.7), (0, 0, 1.5), 48), ('vogel', 0, (5.5, 7.0, 6.0), (0, 0.3, 1.4), 46),
+        ('innen', 0, (0.6, 1.25, 1.95), (-0.6, -1.4, 1.25), 82), ('nische', 0, (0.3, 0.5, 1.7), (-1.3, -1.3, 1.2), 62), ('ausblick', 0, (-0.2, -1.0, 1.35), (0.1, 3.5, 1.1), 74), ('steg', 0, (2.0, 2.3, 1.7), (-1.6, 1.5, 0.9), 66),
+        ('fern', 1, (4.6, 7.4, 1.7), (0, 0.4, 1.6), 48), ('nah', 1, (1.6, 4.6, 1.6), (-0.2, 1.0, 1.5), 62), ('innen', 1, (0.6, 1.25, 1.95), (-0.6, -1.4, 1.25), 82), ('zu', 1, (3.4, 5.4, 1.7), (0, 0.6, 1.6), 50)],
 }
 HELP = r"""window.NH = {
   zaehle() { const R = GAME.R, I = { M: [0, 0], S: [0, 0] }, rbd = R.renderBufferDirect;
@@ -55,7 +67,7 @@ with lib.browser() as b:
     def haus(typ):
         E('NH.uhr(15.2)'); steps(4); lib.settle_light(pg); E(f'GAME.view({X} + 5, {Y} - 9, KERN.ground({X}, {Y}) + 1.7, -30, -4, 50)'); steps(2); a = J('NH.zaehle()'); t = time.time()
         i = E(f"GBAU.add('{typ}', {X}, {Y}, {{ az: 300, o: {{}} }})"); E("GG.waehle && GG.waehle(null); GG.arm && GG.arm(null); 0"); steps(16); time.sleep(1.2); steps(16)
-        ck(f'{typ}: stands', bool(i) and E(f'GB3D.LIVE.has({i})')); c = J('NH.zaehle()'); inf = J(f"(() => {{ const L = GB3D.LIVE.get({i}); return {{ netze: L.group.children.length, tris: Math.round(L.tris), stoffe: L.group.children.map(q => (q.material.name || q.material.type) + ' ' + Math.round(q.geometry.attributes.position.count / 3)).slice(0, 40) }}; }})()")
+        ck(f'{typ}: stands', bool(i) and E(f'GB3D.LIVE.has({i})')); c = J('NH.zaehle()'); inf = J(f"(() => {{ const L = GB3D.LIVE.get({i}); return {{ netze: L.group.children.filter(q => q.isMesh).length, tris: Math.round(L.tris), stoffe: L.group.children.filter(q => q.isMesh).map(q => (q.material.name || q.material.type) + ' ' + Math.round(q.geometry.attributes.position.count / 3)).slice(0, 40) }}; }})()")
         print('     ', json.dumps({'vorher': a, 'mit': c, 'haus': inf, 's': round(time.time() - t, 1)}), flush=True)
         ck(f'{typ}: few materials, few programs', inf['netze'] <= 34 and c['programs'] - a['programs'] <= 8 and inf['tris'] < 95000, json.dumps([inf['netze'], inf['tris'], c['programs'] - a['programs']]))
         abend = 0
@@ -64,6 +76,7 @@ with lib.browser() as b:
                 abend = ab; E('NH.uhr(22.3)'); steps(6); lib.settle_light(pg); steps(20); time.sleep(0.5); steps(8)
                 s = J("({ S: HSCHEIN.S, an: [...HSCHEIN.ALL.values()].map(e => !!e.mesh && e.mesh.visible) })"); print('     evening', json.dumps(s), flush=True)
                 ck(f'{typ}: in the evening its lamps light its rooms, in one draw call', s['an'] == [True] and s['S']['tris'] > 500, json.dumps(s))
+            if name == 'zu': E("for (const k of Object.keys(DOORS)) if (k.startsWith('gbau:') && DOORS[k].kind === 'slide' && /:[ab]$/.test(k)) DOORS[k].target = 0; 0"); steps(30)  # the screens drawn shut
             v = f'NH.blick({i}, {json.dumps(eye)}, {json.dumps(ziel)}, {fov})'
             E(v); steps(3); E(v); lib.shot(pg, OUT, f"{typ}_{'abend_' if ab else ''}{name}")
         # the doors open and one can sit down

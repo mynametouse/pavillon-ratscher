@@ -5,7 +5,6 @@
 //   x across the wagon, y along it, z up; zf the floor (82 cm over the ground: three steps and the sill)
 import { HKIT } from './gb_haus_kit.js';
 import { HDEKO } from './gb_haus_deko.js';
-import { GGDATEN } from '../gg/gg_dinge_daten.js';
 export const HSCHAEFER = (() => {
   const { r2, r3, bretter, frei, stellen, rnd, zit, klemm, TAU } = HKIT;
   const CL = 0.022, // cladding
@@ -441,10 +440,10 @@ export const HSCHAEFER = (() => {
           [s * (hw - 0.055), y2 - 0.45, zE - 0.06],
           [0.05, 0.06]
         );
-      K.teil('Fußpfette');
+      K.teil('Traufbalken');
       for (const s of [-1, 1])
         K.box('trim', s * (hw - 0.055) - 0.035, s * (hw - 0.055) + 0.035, y1, y2, zE - 0.07, zE, 'y');
-      K.holz('Veranda', 'Fußpfette', [7, 7], ver, 2);
+      K.holz('Veranda', 'Traufbalken', [7, 7], ver, 2);
     }
     // ---------------- 4: the ribs ----------------
     K.phase(4);
@@ -664,7 +663,7 @@ export const HSCHAEFER = (() => {
       klad * 1.1
     );
     K.fl('Wände', 'Innenschalung Fichte 14 mm', klad * 0.95);
-    K.fl('Wände', 'Wanddämmung Holzfaser 6 cm', klad * 0.9);
+    K.fl('Material', 'Wanddämmung Holzfaser 6 cm', klad * 0.9);
     // corner boards
     K.teil('Eckbrett');
     for (const sx of [-1, 1])
@@ -1268,7 +1267,7 @@ export const HSCHAEFER = (() => {
           ? [{ d: 'topfpflanze', x: r2(hw - 0.42), y: r2(y1 + 0.42), az: 120 }]
           : []),
       ],
-      ding = id => GGDATEN.byId.get(id) || null,
+      ding = id => HKIT.DINGE.finde(id),
       innen = HKIT.einrichten(K, o, R, satz, ding);
     // ---------------- facts ----------------
     const first = hoehe(Rb, 0),
@@ -1656,7 +1655,7 @@ export const HSCHAEFER = (() => {
             ['Pfosten', 'Giebelpfosten', { bg: ['v', 'h'], je: 2 }],
             ['Riegel', 'Riegel', { bg: ['v', 'h'], je: 2 }],
             ['Verandapfosten', 'Verandapfosten'],
-            ['Fußpfette', 'Fußpfette'],
+            ['Traufbalken', 'Traufbalken'],
             ['Kopfband', 'Kopfband'],
           ],
         },

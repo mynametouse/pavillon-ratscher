@@ -188,6 +188,28 @@ export const GBWHAUS = (() => {
       return q;
     });
   }
+  // a small scaffold that carries what hangs in the air until the rest holds it: g = { x, y, b: half its breadth, z0, z1 } – four legs, a frame,
+  // braces; it goes with the step that says weg: 'geruest'
+  function geruest(W, g) {
+    const p = [],
+      b = g.b,
+      k = 0.04;
+    for (const i of [-1, 1])
+      for (const j of [-1, 1])
+        p.push(
+          K.box('holz', g.x + i * b - k, g.x + i * b + k, g.y + j * b - k, g.y + j * b + k, g.z0, g.z1 - 0.1, 'z')
+        );
+    for (const i of [-1, 1]) {
+      p.push(K.box('holz', g.x - b - 0.08, g.x + b + 0.08, g.y + i * b - k, g.y + i * b + k, g.z1 - 0.1, g.z1, 'x'));
+      p.push(
+        K.stab([g.x - b, g.y + i * (b + 0.05), g.z0 + 0.2], [g.x + b, g.y + i * (b + 0.05), g.z1 - 0.3], [0.03, 0.06])
+      );
+      p.push(
+        K.stab([g.x + i * (b + 0.05), g.y - b, g.z0 + 0.2], [g.x + i * (b + 0.05), g.y + b, g.z1 - 0.3], [0.03, 0.06])
+      );
+    }
+    return W.teil('geruest', 'Gerüst in der Mitte', p, { hilf: 'geruest', kg: 48, mass: null, lager: 'holz' });
+  }
   // ---------------------------------------------------------------- the plan ----------------------------------------------------------------
   function platz(W, D) {
     const R = D.R,
@@ -233,7 +255,8 @@ export const GBWHAUS = (() => {
     else K.anfang(W, D.R, false);
     const steht = [];
     for (const s of D.schritte) {
-      const L = reihe(teile(W, s), steht),
+      const G = s.geruest ? geruest(W, s.geruest) : null,
+        L = reihe(teile(W, s), G ? [...steht, G] : steht),
         X = K.film(),
         T = W.leute(s.leute || (L.length > 1 ? 3 : 2));
       if (s.tuer)
@@ -255,6 +278,7 @@ export const GBWHAUS = (() => {
           );
         }
       if (!L.length && !s.nur) continue;
+      if (G) L.unshift(G);
       if (s.vorher) X.mal(K.griff(T[0], s.vorher, mitte(L[0]), hin(L[0], s.innen)));
       if (L.length)
         K.serie(X, L, T, {
@@ -266,7 +290,13 @@ export const GBWHAUS = (() => {
           n2: t => (griffe(t) ? [-1, 0] : hin(t, s.innen)),
         });
       X.mal(K.griff(T[T.length - 1], 'schauen', L.length ? mitte(L[L.length - 1]) : [0, D.R[3], 1.2], [0, 1]));
-      W.schritt(s.id, s.ph, text(s), { setzt: L, film: X, minuten: s.min || 30 + L.length * 8, warten: s.warten || 0 });
+      W.schritt(s.id, s.ph, text(s), {
+        setzt: L,
+        nimmt: s.weg ? W.weg(s.weg) : [],
+        film: X,
+        minuten: s.min || 30 + L.length * 8,
+        warten: s.warten || 0,
+      });
       steht.push(...L);
     }
     for (let ph = 1; ph <= 8; ph++) W.rest(ph);

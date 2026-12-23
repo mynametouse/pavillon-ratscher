@@ -5,7 +5,6 @@
 // again in a day. Frame: the middle of the round is (0, 0), the door looks to +y; angles from +x counter-clockwise, metres.
 import { HKIT } from './gb_haus_kit.js';
 import { HDEKO } from './gb_haus_deko.js';
-import { GGDATEN } from '../gg/gg_dinge_daten.js';
 export const HJURTE = (() => {
   const { r2, rnd, TAU, RAD, frei, bretter, klemm } = HKIT;
   const typ = H => ({
@@ -415,9 +414,9 @@ export const HJURTE = (() => {
         'z'
       );
     const mW = TAU * Ra * o.h;
-    K.fl('Wände', 'Segeltuch Baumwolle-Polyester 380 g', r2(mW * 1.08));
-    K.fl('Wände', 'Wollfilz 10 mm', r2(mW));
-    K.fl('Wände', 'Innentuch Baumwolle', r2(mW + mD));
+    K.fl('Material', 'Segeltuch Baumwolle-Polyester 380 g', r2(mW * 1.08));
+    K.fl('Material', 'Wollfilz 10 mm', r2(mW));
+    K.fl('Material', 'Innentuch Baumwolle', r2(mW + mD));
     K.teil('Seil');
     // two ropes round the wall, tied to the door frame
     for (const z of seil)
@@ -849,9 +848,9 @@ export const HJURTE = (() => {
       );
     // ---------------- the loose things round the wall ----------------
     // back to the wall at the angle w, looking to the middle
-    const ding = id => GGDATEN.byId.get(id) || null,
+    const ding = id => HKIT.DINGE.finde(id),
       rund = (id, w, x = {}) => {
-        const m = ding(id).mass,
+        const m = (ding(id) || { mass: [0.5, 0.5, 0.5] }).mass,
           r = Math.sqrt(Math.max(0.1, (Ri - 0.03) ** 2 - (m[0] / 2) ** 2)) - m[2] / 2 - (x.vor || 0),
           e = {
             d: id,

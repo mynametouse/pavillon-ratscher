@@ -98,7 +98,7 @@ test('every part finite, inside the footprint with its eaves, steps and drawbar;
         `${tag} ${p.bt} ${p.m} outside: ${a.map(v => v.toFixed(2))} of ${R}`
       );
       assert.ok(
-        a[4] > -(B.facts.tief || 0.12) && a[5] < B.facts.first + 1.4,
+        a[4] > -(B.facts.tief || 0.12) && a[5] < (B.facts.oben || B.facts.first + 1.4),
         `${tag} ${p.bt} height ${a[4]} … ${a[5]}`
       );
       assert.ok(p.ph >= 1 && p.ph <= 8 && p.bt, `${tag}: a part without a phase or a name ${p.m}`);
@@ -192,6 +192,33 @@ test('doors: free to walk through, free to swing, floors to walk on, steps no hi
     // the leaves: they swing outwards over what is lower than their foot, and hang where the gap is
     for (const d of B.doors) {
       assert.ok(d.w > 0.35 && d.z1 - d.z0 > (T.def.tuerMin || 1.35) && d.z0 >= zf - 0.02, tag + ' leaf ' + d.key);
+      if (d.schiebt) {
+        // … or they slide along the wall: the place they go to is free, a finger clear on both sides
+        const a = [
+            Math.min(d.x, d.x + d.schiebt) + 0.03,
+            Math.max(d.x, d.x + d.schiebt) + d.w - 0.03,
+            d.y - 0.014,
+            d.y + 0.014,
+            d.z0 + 0.03,
+            d.z1 - 0.03,
+          ],
+          im = B.parts.filter(
+            p =>
+              p.t === 'box' &&
+              p.a[0] < a[1] &&
+              p.a[1] > a[0] &&
+              p.a[2] < a[3] &&
+              p.a[3] > a[2] &&
+              p.a[4] < a[5] &&
+              p.a[5] > a[4]
+          );
+        assert.deepEqual(
+          im.map(p => p.bt + ' ' + p.m + ' ' + p.a.map(v => v.toFixed(2))),
+          [],
+          tag + ': something in the way of the sliding leaf ' + d.key
+        );
+        continue;
+      }
       const zu = B.parts.filter(p => {
         if (p.t !== 'box') return false;
         const a = p.a;

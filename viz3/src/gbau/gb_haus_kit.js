@@ -6,6 +6,8 @@
 // that only wants to know where a part is (the booklet, the work plan, the shade on the ground) reads its box as with any stone.
 // Frame as in gb_bau.js: x along the front, y the depth (door at +y), z up; metres.
 export const HKIT = (() => {
+  // what the loose things are (size, small, hanging …): gb_innen.js, which loads later, hands its lookup over
+  const DINGE = { finde: () => null };
   const TAU = Math.PI * 2,
     RAD = Math.PI / 180;
   // always the same for a seed: 0 … 1, and −1 … 1
@@ -143,6 +145,42 @@ export const HKIT = (() => {
           x
         )
       );
+    }
+    // triangles that are numbers in a row already (gb_haus_deko.js): Z = { n, pos, nor, uv } in three's frame, room to spare at the end
+    function roh(mat, Z) {
+      if (!Z.n) return null;
+      const pos = Z.pos.slice(0, Z.n * 3),
+        a = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+      for (let i = 0; i < pos.length; i += 3) {
+        const x = pos[i],
+          y = -pos[i + 2],
+          z = pos[i + 1];
+        if (x < a[0]) a[0] = x;
+        if (x > a[1]) a[1] = x;
+        if (y < a[2]) a[2] = y;
+        if (y > a[3]) a[3] = y;
+        if (z < a[4]) a[4] = z;
+        if (z > a[5]) a[5] = z;
+      }
+      const b = a.map(r3);
+      return marke({
+        t: 'stein',
+        m: mat,
+        ax: 'z',
+        P: [
+          [b[0], b[2]],
+          [b[1], b[2]],
+          [b[1], b[3]],
+          [b[0], b[3]],
+        ],
+        a0: b[4],
+        a1: b[5],
+        w: 0,
+        r: 0.004,
+        k: 1,
+        a: b,
+        netz: { pos, nor: Z.nor.slice(0, Z.n * 3), uv: Z.uv.slice(0, Z.n * 2), n: Z.n / 3 },
+      });
     }
     // a surface f(u, v) → [x, y, z], u and v 0 … 1, in nu × nv fields; outside is where ∂u × ∂v points (um: the other side).
     // dick: that thick, inwards; ring: closed in u; uv(s, t, i, j): texture coordinates from the lengths in metres; offen: no rims
@@ -456,6 +494,68 @@ export const HKIT = (() => {
       });
       return o.S ? S : koerper(mat, S, o.x);
     }
+    // shingles over a slope, course over course: P(u, t, dz) → a point of the roof (u 0 … 1 along the eaves, t 0 … 1 up to the ridge, dz above it), n courses
+    function schindeln(mat, P, n, o = {}) {
+      const S = sammler(),
+        nu = o.nu || 12;
+      for (let k = 0; k < n; k++)
+        flaeche(
+          null,
+          (u, v) =>
+            P(
+              u,
+              (k + v * 1.12) / n - (k ? 0 : 0.012),
+              0.004 + (1 - v) * (o.raus || 0.03) + 0.003 * Math.sin(u * 60 + k * 2.3)
+            ),
+          nu,
+          1,
+          { um: o.um, dick: o.dick || 0.013, S, uv: (s, t) => [s + k * 0.37, t + k * 0.21] }
+        );
+      return koerper(mat, S);
+    }
+    // a flat wall from x0 to x1 and z0 to z1 with a round hole { x, z, r } in it: P(x, z) → the point, n: where it looks
+    function lochwand(mat, x0, x1, z0, z1, q, P, n, o = {}) {
+      const S = o.S || sammler(),
+        T = (a, b, c) => {
+          const u = v => [v[0], v[1]];
+          if (pkt(kreuz(sub(P(...b), P(...a)), sub(P(...c), P(...a))), n) >= 0)
+            S.tri(P(...a), P(...b), P(...c), n, n, n, u(a), u(b), u(c));
+          else S.tri(P(...a), P(...c), P(...b), n, n, n, u(a), u(c), u(b));
+        };
+      if (!q) {
+        T([x0, z0], [x1, z0], [x1, z1]);
+        T([x0, z0], [x1, z1], [x0, z1]);
+      } else {
+        const W = Array.from({ length: 36 }, (_, i) => (i / 36) * TAU);
+        for (const [x, z] of [
+          [x1, z1],
+          [x0, z1],
+          [x0, z0],
+          [x1, z0],
+        ])
+          W.push((Math.atan2(z - q.z, x - q.x) + TAU) % TAU);
+        W.sort((a, b) => a - b);
+        const st = t => {
+          const c = Math.cos(t),
+            s = Math.sin(t),
+            e = Math.min(
+              c > 1e-6 ? (x1 - q.x) / c : c < -1e-6 ? (x0 - q.x) / c : 1e9,
+              s > 1e-6 ? (z1 - q.z) / s : s < -1e-6 ? (z0 - q.z) / s : 1e9
+            );
+          return [
+            [q.x + c * q.r, q.z + s * q.r],
+            [q.x + c * e, q.z + s * e],
+          ];
+        };
+        W.forEach((t, i) => {
+          const [a, b] = st(t),
+            [c, d] = st(i + 1 < W.length ? W[i + 1] : W[0] + TAU);
+          T(a, b, d);
+          T(a, d, c);
+        });
+      }
+      return o.S ? S : koerper(mat, S, { duenn: true });
+    }
     // a bar at any slant (the kit's own, with its tags); q: [width, height], x: { n, rund }
     const stab = (mat, a, b, q, x = {}) =>
       marke(Object.assign({ t: 'stab', m: mat, von: a.map(r3), bis: b.map(r3), q: Array.isArray(q) ? q : [q, q] }, x));
@@ -599,6 +699,9 @@ export const HKIT = (() => {
     }
     return {
       K,
+      lochwand,
+      schindeln,
+      roh,
       marke,
       koerper,
       flaeche,
@@ -686,6 +789,7 @@ export const HKIT = (() => {
     return { raum: R, liste, eigen, satz: eigen ? 'eigen' : o.innen === 'leer' ? 'leer' : 'eigen' };
   }
   return {
+    DINGE,
     TAU,
     RAD,
     rnd,

@@ -19,6 +19,7 @@
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
+import { HKIT } from './gb_haus_kit.js'; // natur-haeuser
 
 export const GBINNEN = (() => {
   const rad = d => (d * Math.PI) / 180,
@@ -47,6 +48,7 @@ export const GBINNEN = (() => {
   ];
   const EIGEN_BY = new Map(EIGEN.map(d => [d.id, d]));
   const ding = id => GGDATEN.byId.get(id) || EIGEN_BY.get(id) || null;
+  HKIT.DINGE.finde = ding; // natur-haeuser: the houses with a file of their own load earlier
   // the parts of an own thing in its frame (origin at the base centre, front +y, z up) – the part format of gbau/gb_bau.js
   function teile(id) {
     const P = [],

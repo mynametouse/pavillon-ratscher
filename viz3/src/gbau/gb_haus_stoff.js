@@ -56,6 +56,19 @@ export const HSTOFF = (() => {
       k: 'leucht',
       mach: w => w.P(0xffe6b8, { emissive: 0xffa04a, emissiveIntensity: 0.12, roughness: 0.6 }),
     }),
+    // dark timber, screens of paper, shingles split from wood gone grey
+    dunkelholz: () => ({
+      k: 'dunkelholz',
+      mach: w => w.pbrMat('larch', { fallback: 0x5d4029, color: 0x7c5738, nrm: 0.7, rough: 0.8 }),
+    }),
+    papierwand: () => ({
+      k: 'papierwand',
+      mach: w => w.P(0xf3ebd8, { emissive: 0xffb066, emissiveIntensity: 0.05, roughness: 1 }),
+    }),
+    holzschindel: () => ({
+      k: 'holzschindel',
+      mach: w => w.boardMat(0x8b8071, 0.13, true, { wear: 0.2, photo: 'weatherwood', rough: 0.95 }),
+    }),
     // peeled round timber, clay plaster, reed
     rundholz: () => ({
       k: 'rundholz',

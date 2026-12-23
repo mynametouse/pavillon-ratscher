@@ -2,4 +2,7 @@
 # natur_haeuser_bilder renders the library's pictures (artifact out/natur_haeuser_bilder) – it goes when all are there
 natur_haeuser:schaeferwagen
 natur_haeuser:jurte
-natur_haeuser_bilder:bau-schaeferwagen+bau-jurte
+natur_haeuser:rundhaus
+natur_haeuser:teehaus
+natur_haeuser:baumhaus
+natur_haeuser_bilder:bau-schaeferwagen+bau-jurte+bau-rundhaus+bau-teehaus+bau-baumhaus

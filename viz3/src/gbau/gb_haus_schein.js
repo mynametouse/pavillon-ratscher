@@ -19,7 +19,7 @@ export const HSCHEIN = (() => {
   const ALL = new Map(); // id → { group, B, mesh }
   const FERN = 34; // from here on the small things indoors are left out (metres)
   const KANTE = 0.3; // no edge of a lit triangle longer than this
-  const AUS = new Set(['glas', 'leucht', 'glut', 'dach_glas', 'pflanze', 'heckelaub', 'maschen']);
+  const AUS = new Set(['glas', 'leucht', 'papierwand', 'glut', 'dach_glas', 'pflanze', 'heckelaub', 'maschen']);
   let MIT = null,
     OHNE = null;
   function stoffe() {
@@ -191,6 +191,8 @@ export const HSCHEIN = (() => {
       innen: liste.map((e, i) => (e.m === 'bunt' || e.m === 'glanz' ? group.children[i] : null)).filter(Boolean),
       nah: true,
     });
+    // (cups and books throw no shadow of the sun: walls and roof keep it off them)
+    for (const m of ALL.get(id).innen) m.castShadow = false;
     S.n = ALL.size;
     letzte = -1;
   }
@@ -239,6 +241,9 @@ export const HSCHEIN = (() => {
     const f = 1 + 0.035 * Math.sin(uhr * 5.1) + 0.03 * Math.sin(uhr * 8.7 + 1.3) + 0.02 * Math.sin(uhr * 13.9);
     const L = GB3D.mat('leucht', {});
     if (L && L.emissive) L.emissiveIntensity = 0.12 + 2.5 * d * (0.94 + 0.06 * f);
+    // a screen of paper with a lamp behind it shines as a whole
+    const W = GB3D.mat('papierwand', {});
+    if (W && W.emissive) W.emissiveIntensity = 0.05 + 0.62 * d * f;
     if (MIT) {
       const k = 9 * d * f;
       OHNE.color.setRGB(k, k, k);

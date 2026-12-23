@@ -984,6 +984,7 @@ export const GB3D = (() => {
     'trockenmauer',
     'hangterrasse',
   ]);
+  PFL.add('rundhaus'); // natur-haeuser: herbs on its roof
   const keyOf = it =>
     it.typ +
     '|' +
@@ -1079,7 +1080,7 @@ export const GB3D = (() => {
     for (const k of L.doors) {
       const d = DOORS[k];
       if (d) {
-        scene.remove(d.group);
+        scene.remove(d.halter || d.group); // natur-haeuser: a sliding leaf hangs in its holder
         d.group.traverse(o => {
           if (o.isMesh && o.geometry) o.geometry.dispose();
         });
@@ -1106,6 +1107,29 @@ export const GB3D = (() => {
     }
     return G;
   }
+  // … a leaf that slides along its wall by d.schiebt metres: it moves along the x axis of a holder of its own (game/walkable.js poseDoor), offen:
+  // it stands open at first
+  function schieben(D, d, r, hx, hy, a, gz) {
+    const O = new THREE.Group(),
+      g = D.group;
+    O.position.copy(V(hx, hy, gz + d.z0));
+    O.rotation.y = Math.atan2(a[1], a[0]);
+    scene.remove(g);
+    g.position.set(d.offen ? d.schiebt : 0, 0, 0);
+    g.rotation.y = 0;
+    O.add(g);
+    scene.add(O);
+    Object.assign(D, {
+      kind: 'slide',
+      halter: O,
+      x0: 0,
+      x1: d.schiebt,
+      t: d.offen ? 1 : 0,
+      target: d.offen ? 1 : 0,
+      box: [0, d.w, -0.03, 0.03, gz + d.z0, gz + d.z1],
+      fr: { cx: hx, cy: hy, c: a[0], s: a[1] },
+    });
+  }
   // natur-haeuser end
   function makeDoors(L) {
     dropDoors(L);
@@ -1117,10 +1141,10 @@ export const GB3D = (() => {
         leaf = d.teile // natur-haeuser
           ? ausTeilen(d.teile, o)
           : d.tor
-          ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
-          : d.glass
-            ? glassLeaf(d.w, h)
-            : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
+            ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
+            : d.glass
+              ? glassLeaf(d.w, h)
+              : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         a = [d.dir * r.c, d.dir * r.s];
       const D = hingeDoor(key, leaf, {
@@ -1133,7 +1157,8 @@ export const GB3D = (() => {
         z1: L.gz + d.z1,
         thick: 0.06,
       });
-      D.label = d.tor ? 'Tor' : 'Tür';
+      if (d.schiebt) schieben(D, d, r, hx, hy, a, L.gz); // natur-haeuser
+      D.label = d.tor ? 'Tor' : d.name || 'Tür'; // natur-haeuser: d.name
       D.gbau = L.it.id;
       L.doors.push(key);
     }
