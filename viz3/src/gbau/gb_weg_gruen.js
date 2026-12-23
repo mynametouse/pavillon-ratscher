@@ -7,7 +7,8 @@
 //   GBWEGGRUEN.saum(Z, o)            [{ art, x, y, z, h, k }] along the edge Z (gb_weg.js zug: bei(s) → { p, u, n }), n towards the way's middle
 //                                    o: { k, dicht: 0 … 1, aussen: true: behind an edging, wie: 'kies' | 'mulch' | 'platten' | 'tritt' }
 //   GBWEGGRUEN.fugen(Q, o)           … in the joints: Q places [x, y, r 0 … 1] lying free, o: { k, z }
-//   GBWEGGRUEN.teil(liste)           the part { t: 'gruen' … } of it, with fewer blades to the plant where there are many
+//   GBWEGGRUEN.laub(Z, o)            … fallen leaves, most of them blown against the edge; o: { k, b: the way's width, z: how high it lies }
+//   GBWEGGRUEN.teil(liste, dazu)     the part { t: 'gruen' … } of it, with fewer blades to the plant where there are many (dazu: what costs next to nothing)
 // Deterministic: the same way always has the same plants.
 import { GBFORM } from './gb_form.js';
 export const GBWEGGRUEN = (() => {
@@ -25,6 +26,10 @@ export const GBWEGGRUEN = (() => {
     weg_moos: { h: 0.009, b: 0.13, bau: 'polster', karten: 7, n: 0, gruen: '#4d6322', spitzen: '#87993c', zeit: IMMER, weich: 0 },
     // (the thyme of the beds, lower and trodden on: between slabs it stays flat)
     weg_thymian: { h: 0.018, b: 0.22, bau: 'polster', karten: 8, n: 17, gruen: '#566b3a', spitzen: '#82955a', zweig: 'zweig', kr: 0.0125, stl: 0.008, buesch: true, farben: ['#b57ab0', '#c793c0', '#a86ea8'], zeit: { auf: [75, 120], bl: [[153, 208]], ab: [400, 401], wi: 'gruen' }, weich: 0.05 },
+    // leaves of the fruit trees, four to a place, curled a little: golden from October, brown at New Year; what is left of them rots till April. Two
+    // kinds at the same places, because the year of a kind runs from January to December
+    weg_laub: { h: 0.02, b: 0.34, bau: 'rosette', gruen: '#a06a26', spitzen: '#cf9d3c', grund: { z: 'oval', n: 4, l: 0.066, b: 0.62, innen: 0.5, aussen: 0.32, mitte: 0.85, bogen: 0.85, flach: 0.2, seg: 2, r0: 0.3 }, zeit: { auf: [270, 304], ab: [308, 372], wi: 'weg' }, weich: 0 },
+    weg_laub_alt: { h: 0.02, b: 0.34, bau: 'rosette', gruen: '#6f5234', spitzen: '#8d7250', grund: { z: 'oval', n: 4, l: 0.062, b: 0.56, innen: 0.42, aussen: 0.24, mitte: 0.85, bogen: 0.8, flach: 0.2, seg: 2, r0: 0.3 }, zeit: { auf: [-60, -30], ab: [66, 122], wi: 'weg' }, weich: 0 },
   };
   for (const A of Object.values(ARTEN)) if (!A.fb && A.farben) A.fb = A.farben[0];
 
@@ -129,14 +134,40 @@ export const GBWEGGRUEN = (() => {
     });
     return out;
   }
+  function laub(Z, o = {}) {
+    const k = (o.k || 0) + 401,
+      b = o.b || 1.2,
+      n = Math.min(140, Math.round(Z.L * 2.6)),
+      out = [];
+    for (let i = 0; i < n; i++) {
+      const s = ((i + rnd(i, k)) / n) * Z.L;
+      if (0.5 + 0.6 * welle(s * 0.6, k + 1) < rnd(i, k + 2)) continue; // (in drifts)
+      const q = Z.bei(s),
+        // from the middle line outwards: two thirds lie along the edges, some already in the lawn
+        w =
+          (rnd(i, k + 3) < 0.5 ? -1 : 1) *
+          b *
+          (rnd(i, k + 4) < 0.66 ? mix(0.36, 0.62, rnd(i, k + 5)) : 0.36 * rnd(i, k + 5)),
+        e = {
+          x: q.p[0] + q.n[0] * w,
+          y: q.p[1] + q.n[1] * w,
+          z: 0.008 + (Math.abs(w) < b * 0.42 ? o.z || 0 : 0),
+          h: 1,
+          k: 1 + Math.floor(rnd(i, k + 6) * 9973),
+        };
+      out.push({ art: 'weg_laub', ...e });
+      if (rnd(i, k + 7) < 0.6) out.push({ art: 'weg_laub_alt', ...e });
+    }
+    return out;
+  }
   // about 11 000 triangles to a way of 15 m: the longer it is, the fewer blades to the plant
-  const teil = liste => ({
+  const teil = (liste, dazu = []) => ({
     t: 'gruen',
     m: 'gruen',
     ph: 0,
     fein: Math.max(0.36, Math.min(0.95, Math.sqrt(70 / Math.max(1, liste.length)))),
-    liste,
+    liste: dazu.length ? [...liste, ...dazu] : liste,
   });
-  return { ARTEN, SAUM, saum, fugen, teil };
+  return { ARTEN, SAUM, saum, fugen, laub, teil };
 })();
 if (typeof window !== 'undefined') window.GBWEGGRUEN = GBWEGGRUEN;

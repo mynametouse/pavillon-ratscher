@@ -587,7 +587,8 @@ export const GBWEG = (() => {
           );
       }
     }
-    const nL = Math.round(A * 0.35 * kl);
+    // (a leaf now and then all year; those of the autumn: gb_weg_gruen.js laub)
+    const nL = Math.round(A * 0.1 * kl);
     for (let i = 0; i < nL; i++) {
       const x = mix(KA[0], KA[1], rnd(i, k + 91)),
         y = mix(KA[2], KA[3], rnd(i, k + 92));
@@ -1251,7 +1252,9 @@ export const GBWEG = (() => {
             ? P.slice().reverse()
             : P;
         return SELBST.leicht ? [] : frei(GBWEGGRUEN.saum(zug([...q, q[0]]), { k, wie, dicht, weg }));
-      };
+      },
+      // fallen leaves in their season, on a covering z high
+      blaetter = z => (SELBST.leicht ? [] : frei(GBWEGGRUEN.laub(weg0, { k, b, z })));
     if (art === 'gras') {
       // the vegetation template mows it: short lawn along the way, whatever grows beside it
       B.bare = false;
@@ -1285,7 +1288,7 @@ export const GBWEG = (() => {
         s += l + mix(0.5, 1.8, rnd(i, k + 166));
       }
       // where the mower turned: uncut tufts lean in from both sides
-      K.P.push(GBWEGGRUEN.teil(gruen(band(0.06).P, 'wiese', 1)));
+      K.P.push(GBWEGGRUEN.teil(gruen(band(0.06).P, 'wiese', 1), blaetter(0)));
       K.fl('Garten', 'Mähen: alle zwei Wochen, 5 cm hoch', r1(A), 'm²');
     } else if (art === 'tritt') {
       const R = tritte(K, Lp, { b, k }),
@@ -1315,7 +1318,7 @@ export const GBWEG = (() => {
           gr.push(...GBWEGGRUEN.saum(zug([...M, M[0]]), { k: q.k + i * 7, wie: 'tritt', dicht: 0.62, weg: 0.07 }));
       });
       ablegen3(K, T);
-      K.P.push(GBWEGGRUEN.teil(frei(gr)));
+      K.P.push(GBWEGGRUEN.teil(frei(gr), blaetter(0)));
       K.fl('Garten', 'Trittplatten aus Naturstein, 40 bis 60 cm, 6 cm stark', R.length, 'Stück');
       K.fl('Garten', 'Wegesplitt 2/5 unter den Platten, 5 cm', r2(R.length * 0.012), 'm³');
       B.info = { weg: { lang: r1(G), breit: b, tritte: R.length, schritt: SCHRITT } };
@@ -1357,15 +1360,16 @@ export const GBWEG = (() => {
       if (art !== 'mulch') gehen(K, L, b * 0.92, platt ? 0.05 : 0.036, 'stone');
       if (art !== 'mulch') K.fl('Garten', 'Schotter 0/32 als Tragschicht, 12 cm', r2(A * 0.12), 'm³');
       K.fl('Garten', 'Wegevlies, wasserdurchlässig', r1(A * 1.1), 'm²');
+      const bl = blaetter(platt ? 0.045 : BELAG[art].z);
       if (kante) {
         const E = F.band(L, b + 0.05, { natur: b / (b + 0.05), k, kappe: 0, weite });
         const m = rand(K, E.l, rd, { k, aussen: 1 }) + rand(K, E.r, rd, { k: k + 40, aussen: -1 });
         randListe(K, m, rd);
         B.bareForm = band(0.24, 1, 0.12).P;
-        K.P.push(GBWEGGRUEN.teil([...fuge, ...gruen(band(rd === 'stein' ? 0.42 : 0.26, 1, 0.12).P, 'rand', 0.8)]));
+        K.P.push(GBWEGGRUEN.teil([...fuge, ...gruen(band(rd === 'stein' ? 0.42 : 0.26, 1, 0.12).P, 'rand', 0.8)], bl));
       } else {
         B.bareForm = band(-0.1).P;
-        K.P.push(GBWEGGRUEN.teil([...fuge, ...gruen(R.P, platt ? 'platten' : art === 'mulch' ? 'mulch' : 'kies')]));
+        K.P.push(GBWEGGRUEN.teil([...fuge, ...gruen(R.P, platt ? 'platten' : art === 'mulch' ? 'mulch' : 'kies')], bl));
       }
     }
     return B;
