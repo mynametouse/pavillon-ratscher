@@ -52,7 +52,11 @@ export const GGBACHRAND = (() => {
         U = (l.B.extra && l.B.extra.ufer) || {},
         e = T.ufer.quer
           ? { S: U.frei || [[0, 0, h]], h: h * (T.ufer.rand ?? 0.8) }
-          : { P: (U.umriss || (l.B.foot && l.B.foot.bareForm) || []).map(q => [q[0] * 1.03, q[1] * 1.03]) },
+          : {
+              P: (U.umriss || (l.B.foot && l.B.foot.bareForm) || []).map(q => [q[0] * 1.03, q[1] * 1.03]),
+              S: U.frei || [],
+              h: 0,
+            },
         w = (l.it.az * Math.PI) / 180,
         vorn = T.ufer.quer ? 0 : GBUFER.mitteVon(T, l.B.o) - l.B.o.d / 2;
       Object.assign(e, { x: l.it.x, y: l.it.y, c: Math.sin(w), s: Math.cos(w) });
@@ -68,8 +72,8 @@ export const GGBACHRAND = (() => {
       dy = p[1] - e.y,
       x = dx * e.c + dy * e.s,
       y = -dx * e.s + dy * e.c;
-    if (e.S) return (a < 0.85 && Math.abs(x) < e.h) || e.S.some(k => Math.hypot(k[0] - x, k[1] - y) < k[2] + 0.1);
-    return e.P.length > 2 ? GBFORM.drin(e.P, x, y) : a > q[3] - 0.12;
+    if ((a < 0.85 && Math.abs(x) < e.h) || e.S.some(k => Math.hypot(k[0] - x, k[1] - y) < k[2] + 0.1)) return true;
+    return !!e.P && (e.P.length > 2 ? GBFORM.drin(e.P, x, y) : a > q[3] - 0.12);
   }
   function weg(i, bleibt) {
     const s = ST.get(i);

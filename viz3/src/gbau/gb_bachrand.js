@@ -86,7 +86,7 @@ export const GBBACHRAND = (() => {
           if (rnd(k, 3) > dicht) continue;
           // each drift has its own green: fresh, bluish, dry
           const w = 0.5 + 0.5 * welle(t2 * 0.6 - a * 0.9 + (sd > 0 ? 9 : 51), 29) + 0.3 * (rnd(k, 4) - 0.5),
-            ton = w > 0.72 ? [1.2, 1.06, 0.86] : w < 0.28 ? [0.84, 0.94, 1.02] : [1, 1, 1];
+            ton = w > 0.72 ? [1.26, 1.04, 0.94] : w < 0.28 ? [0.82, 0.9, 1.0] : [1, 1, 1];
           setz('bueschel', t2, a, (0.5 + 0.36 * GBUFER.clamp(dicht, 0, 1) + 0.36 * rnd(k, 5)) * (1 - 0.45 * auf), k, {
             karten: rnd(k, 6) < 0.45 ? 4 : 3,
             ton,

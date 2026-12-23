@@ -1447,7 +1447,8 @@ export const GBUFER = (() => {
             f0: 0.52 * f,
             f1: 1.08 * f,
             dreh: (rnd(k + j, 277) - 0.5) * 0.5,
-            t: [c[0] * mix(1, 1.45, duerr), c[1] * mix(1, 1.08, duerr), c[2] * mix(1, 0.86, duerr)],
+            // (the picture's dry stalks take the green out of it: put back while it grows)
+            t: [c[0] * mix(0.8, 1.45, duerr), c[1] * mix(1.02, 1.08, duerr), c[2] * mix(0.72, 0.86, duerr)],
           }
         );
       }

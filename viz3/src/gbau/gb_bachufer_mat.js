@@ -112,6 +112,11 @@ uniform float uUW; float uMoos, uNass;
           '#include <normal_fragment_begin>',
           'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;'
         )
+        // leaves are not varnished: without this the sky lies on them like flour
+        .replace(
+          '#include <lights_fragment_end>',
+          '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.45; reflectedLight.indirectSpecular *= 0.35;'
+        )
         // fine blades stay whole in the distance: the smaller pictures of the mip chain thin them out, so their cover is raised with every step
         .replace(
           '#include <alphatest_fragment>',

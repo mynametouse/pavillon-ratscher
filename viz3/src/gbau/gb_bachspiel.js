@@ -352,9 +352,9 @@ export const BACHSPIEL = h => {
     const xs = -hw * 0.3,
       aS = 1.72,
       ys = Z.y(aS),
-      E = GBFORM.kurve(GBFORM.rund(1.45, 0.72, k, { wellig: 0.42 }), true, 0.2).map(q => [
-        q[0] + xs + 0.12,
-        q[1] + Z.y(1.1),
+      E = GBFORM.kurve(GBFORM.rund(1.02, 0.5, k, { wellig: 0.42 }), true, 0.16).map(q => [
+        q[0] + xs + 0.05,
+        q[1] + Z.y(1.27),
       ]);
     Z.boden('u_erde', E, { q: 0.22, saum: 0.12, hoch: 0.012 });
     // grass closes in on it from all sides
@@ -363,7 +363,7 @@ export const BACHSPIEL = h => {
         Z.pflanze(
           i % 4 ? 'bueschel' : 'randgras',
           E[i][0],
-          E[i][1] + (E[i][1] - Z.y(1.1)) * 0.12,
+          E[i][1] + (E[i][1] - Z.y(1.27)) * 0.12,
           0.45 + 0.4 * rnd(i, k + 71),
           k + i * 3 + 900,
           { hin: PI / 2 }
@@ -426,11 +426,10 @@ export const BACHSPIEL = h => {
           r = r0 * Math.pow(1 - t * 0.86, 0.9),
           // over the ground in waves, at its end below it
           hoch =
-            r * 0.42 +
-            0.022 * Math.max(0, Math.sin(t * PI * (2 + (i % 2)) + i)) * (1 - t) -
-            0.05 * U.ss(0.8, 1, t) +
-            0.13 * Math.pow(1 - t, 6);
-        L.push([x, y, hoch, r]);
+            r * 0.42 + 0.022 * Math.max(0, Math.sin(t * PI * (2 + (i % 2)) + i)) * (1 - t) - 0.05 * U.ss(0.8, 1, t),
+          // where it leaves the stump it is a fin, down to the ground
+          b = 0.075 * Math.pow(1 - t, 6);
+        L.push([x, y, hoch + b, r, r + b]);
       }
       const c = 0.8 + 0.4 * rnd(i, k + 8);
       Z.teil('u_stein', 'rohr', [L[0][0], L[0][1], 0], 0.3, {
@@ -533,9 +532,12 @@ export const BACHSPIEL = h => {
     K.fl('Garten', 'Uferstein Findlinge', Z.zahl.kg / 1000, 't');
     Z.liste();
     B.drape = true;
-    B.bareForm = E;
+    B.bareForm = GBFORM.kurve(GBFORM.rund(1.3, 1.2, k, { wellig: 0.2 }), true, 0.2).map(q => [
+      q[0] + xs,
+      q[1] + Z.y(1.52),
+    ]);
     B.top = 0.6;
-    B.info = { ufer: { wurzeln: n } };
+    B.info = { ufer: { wurzeln: n, frei: S } };
   }
   // ---------------------------------------------------------------- the bird bath ----------------------------------------------------------------
   function traenke(K, T, o, B) {
