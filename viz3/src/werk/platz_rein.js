@@ -548,6 +548,7 @@ export const WPREIN = (() => {
     // what stays outside makes room when the building or a machine now stands on it
     for (const T of S.filter(Z => Z.fest)) {
       const stoert = () =>
+        tore.some(Z => flaeche2(T.K, Z) > 0.1) ||
         flaeche2(T.K, innen) > 0.4 * (T.E.typ === 'ws-blockbandsaege' ? 3 : 1) ||
         S.some(Z => Z !== T && flaeche2(T.K, Z.K) > 0.05);
       if (stoert()) {

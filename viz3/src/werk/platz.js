@@ -129,6 +129,12 @@ export const WPLATZ = (() => {
         d: o.d - 0.12,
         h: o.h,
         offen: [auf('sv') && 'n', auf('sh') && 's', auf('sr') && 'o', auf('sl') && 'w'].filter(Boolean),
+        // the way through its gates: 1.2 m inside, 2.5 m before it
+        tore: (GBAU.built(it)?.doors || [])
+          .filter(q => /^tor-/.test(q.key))
+          .map(q =>
+            q.y > 0 ? [q.x, q.x + q.w, o.d / 2 - 1.2, o.d / 2 + 2.5] : [q.x, q.x + q.w, -o.d / 2 - 2.5, -o.d / 2 + 1.2]
+          ),
       };
     });
     const out = [];
