@@ -4,7 +4,8 @@
 #            savefuzz (kaputte gespeicherte Werte), Straßen (Wellen je km unter der Grenze)
 #   Versuch: Safari-Engine (WebKit mit iPhone-13-Profil) – zählt noch nicht, bis klar ist, ob WebGL dort ohne Grafikkarte läuft;
 #            Feature-Tests v16b, v16c, v16d, v16e – melden, halten die Vorschau aber noch nicht auf
-#            Themen-Tests (seit 23.10.2026): jede Zeile von viz3/extra/*/tests.txt als eigener Lauf – ebenso nur melden
+#            Themen-Tests (seit 23.10.2026): jede Zeile von viz3/extra/*/tests.txt als eigener Lauf – ebenso nur melden; seit 23.12.2026 in zwei
+#            Hälften (themen, themen-2), weil GitHub je Matrix höchstens 256 Jobs startet; was ein Lauf tut, steht in .github/actions/thema
 #   Since 13.11.2026 (20 runners, ~150 report-only jobs per run blocked every candidate's required jobs): the report-only feature and topic
 #   tests run only on src and only after the required part (browser, Straßen) is green; candidates on kern/* run the required part alone.
 #   A newer push to src cancels the older run's report-only jobs, so only the newest src state gets the full report.
@@ -140,6 +141,8 @@ jobs:
     outputs:
       m: ${{ steps.l.outputs.m }}
       n: ${{ steps.l.outputs.n }}
+      m2: ${{ steps.l.outputs.m2 }}
+      n2: ${{ steps.l.outputs.n2 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -148,18 +151,22 @@ jobs:
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'EOF'
           import glob, json, re, sys
-          # every test once: many topics name the same tests, and GitHub starts no job at all beyond 256 per matrix
-          # (the list passed 256 lines on 18.11.2026; a month later 599 lines for 218 different tests)
-          inc, seen = [], set()
+          # every test once: many topics name the same tests. GitHub starts no job at all beyond 256 per matrix, and the list passed that on
+          # 23.12.2026 (368 different tests): two matrices, every other test each, so both halves take about as long
+          inc, seen, keys = [], set(), {}
           for f in sorted(glob.glob('viz3/extra/*/tests.txt')):
               for ln in open(f):
                   ln = ln.split('#', 1)[0].strip()
                   if not ln or ln in seen: continue
                   seen.add(ln)
-                  inc.append({'key': re.sub(r'[^A-Za-z0-9_-]+', '-', ln).strip('-')[:40], 'test': ln})
-          if len(inc) > 256: sys.exit('%d different topic tests, but GitHub allows 256 jobs per matrix: put some together' % len(inc))
-          print('m=' + json.dumps({'include': inc}))
-          print('n=%d' % len(inc))
+                  # the name of the job; two long lines can share their first 40 characters, and two artifacts cannot share a name
+                  k = re.sub(r'[^A-Za-z0-9_-]+', '-', ln).strip('-')[:40]
+                  keys[k] = keys.get(k, 0) + 1
+                  inc.append({'key': k if keys[k] == 1 else '%s-%d' % (k[:37], keys[k]), 'test': ln})
+          if len(inc) > 512: sys.exit('%d different topic tests, but there is room for 2 x 256: put some together' % len(inc))
+          for nr, part in (('', inc[0::2]), ('2', inc[1::2])):
+              print('m%s=%s' % (nr, json.dumps({'include': part})))
+              print('n%s=%d' % (nr, len(part)))
           EOF
 
   themen:
@@ -171,43 +178,34 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      # report-only: at most 12 at once, so a live or Pages job never waits behind ~130 topic jobs (13.11.2026: 20 runners in all)
-      max-parallel: 12
+      # report-only: at most 12 at once in both halves, so a live or Pages job never waits behind them (13.11.2026: 20 runners in all)
+      max-parallel: 6
       matrix: ${{ fromJSON(needs.themen-liste.outputs.m) }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/thema
         with:
-          node-version: 22
-      - uses: actions/setup-python@v5
+          key: ${{ matrix.key }}
+          test: ${{ matrix.test }}
+
+  themen-2:
+    # the other half of the list
+    name: Thema ${{ matrix.key }}
+    needs: themen-liste
+    if: needs.themen-liste.outputs.n2 != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix: ${{ fromJSON(needs.themen-liste.outputs.m2) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/thema
         with:
-          python-version: '3.12'
-      - name: Website als Asset-Basis (Branch gh-pages, Vorschau wenn vorhanden)
-        run: |
-          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
-          if git -C "$RUNNER_TEMP/site" cat-file -e HEAD:vorschau/index.html 2>/dev/null; then git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/vorschau/' '/tex2/'; B="$RUNNER_TEMP/site/vorschau"
-          else git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'; B="$RUNNER_TEMP/site"; fi
-          git -C "$RUNNER_TEMP/site" checkout -q
-          mkdir -p viz3/dist
-          (cd "$B" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
-          # KTX2 textures (texturen-ktx2.yml): only at the site root, the preview loads them from there
-          if [ -d "$RUNNER_TEMP/site/tex2" ]; then rm -rf viz3/dist/tex2 && cp -r "$RUNNER_TEMP/site/tex2" viz3/dist/tex2; fi
-      - name: Werkzeuge
-        run: |
-          npm ci --prefix viz3 --no-audit --no-fund
-          pip install playwright
-          timeout 300 python -m playwright install chromium  # (no --with-deps since 23.12.2026: it only fetched fonts for other scripts, 75 s each time)
-      - name: Bauen wie veröffentlicht
-        run: python viz3/build.py --fast --min
-      - name: Test ${{ matrix.test }}
-        run: python viz3/test/run.py --serve '${{ matrix.test }}'
-      - name: Testausgabe aufheben
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: thema-${{ matrix.key }}
-          path: out/
-          if-no-files-found: ignore
+          key: ${{ matrix.key }}
+          test: ${{ matrix.test }}
 
   webkit:
     name: Safari-Engine (Versuch)

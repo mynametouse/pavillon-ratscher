@@ -59,11 +59,10 @@ DM.n = bulbMat(0x4a5058);
 DM.n.emissive.set(0xe6efff);
 DM.n.name = 'haus2:nagelloch';
 DM.w.userData.own = DM.l.userData.own = DM.n.userData.own = true;
-// how dark it is outside: 0 by day … 1 when the sun is three degrees down
+// how dark it is outside: 0 by day … 1 when the sun is four degrees down; 0 too while all lights are switched off (v26: time/abend.js, for all lights the same)
 export const dunkel = () => {
-  const d = window.DN;
-  if (d && d.active) return d.state ? Math.max(0, Math.min(1, (4 - d.state.sunEl) / 7)) : 0;
-  return window.MODE_NOW === 'night' ? 1 : window.MODE_NOW === 'dusk' ? 0.6 : 0;
+  const A = window.ABEND;
+  return !A || A.hand === false ? 0 : A.dunkel;
 };
 {
   let t = 0,

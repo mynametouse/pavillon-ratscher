@@ -6,24 +6,22 @@
 // (garden/garten_in.js) goes to the nearest group, so that stones and leaves round it are really lit.
 // On warm nights from mid-June to the end of July the glow-worms are there too: some sit in the grass and glow steadily, some drift low over the
 // bank, on for a few breaths, off again – two of the same round pictures each, in the same mesh.
-//   GGBACHLICHT.S         { lampen, an (0 … 1), quads, kaefer }
+//   GGBACHLICHT.S         { lampen, an (0 … 1: time/abend.js ABEND.glut), daemmer (the same without the switch: for the glow-worms), quads, kaefer }
 //   GGBACHLICHT.neu()     after the things at the brook have changed (gg/gg_bachleben.js)
 import * as THREE from 'three';
 import { cam, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
-import { sun } from '../garden/env.js';
 import { GLAMPS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { warmUp } from '../render/render.js';
-import { CLOCK } from '../time/clock.js';
-import { DN } from '../time/daynight.js';
+import { ABEND } from '../time/abend.js'; // v26: the evening of all lights
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBKARTEN } from '../gbau/gb_karten.js';
 import { GBUFER } from '../gbau/gb_bachufer.js';
 export const GGBACHLICHT = (() => {
-  const S = { lampen: 0, an: 0, quads: 0, kaefer: 0 };
+  const S = { lampen: 0, an: 0, daemmer: 0, quads: 0, kaefer: 0 };
   const GLANZ = 13, // of the trail on the water: five long soft pieces, eight glints on them
     ZELLEN = 8, // the pool's cells across: fine enough to follow the bank (with four the bank stood through it in green almonds)
     WEIT = 60; // m: farther away nothing trembles
@@ -37,14 +35,6 @@ export const GGBACHLICHT = (() => {
     uhr = 0,
     acc = 0;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  // how dark it is: 0 by day … 1 when the sun is four degrees below the horizon
-  function dunkel() {
-    try {
-      if (DN.mode === 'night') return 1;
-      if (DN.active) return clamp((1.5 - DN.sky(DN.jdOf(CLOCK.t)).sunEl) / 5.5, 0, 1);
-    } catch (e) {}
-    return sun.visible ? clamp(1 - Math.max(0, sun.intensity) / 1.2, 0, 1) : 1;
-  }
   let MATERIAL = null;
   function material() {
     if (MATERIAL) return MATERIAL;
@@ -251,7 +241,7 @@ export const GGBACHLICHT = (() => {
         t = uhr * (0.16 + 0.05 * Math.sin(k.s)) + k.s * 6,
         ph = (uhr / (5 + 2.5 * Math.sin(k.s * 3) + 2.5) + k.s) % 1,
         an = k.sitzt ? 0.75 + 0.25 * Math.sin(uhr * 0.6 + k.s * 5) : ss(0, 0.13, ph) * (1 - ss(0.42, 0.6, ph)),
-        f = clamp((N - 0.55) / 0.35, 0, 1) * an,
+        f = clamp((S.daemmer - 0.55) / 0.35, 0, 1) * an, // (no switch puts them out)
         x = k.x + k.r * (Math.sin(t) + 0.4 * Math.sin(2.3 * t + k.s)),
         y = k.y + k.r * (Math.cos(0.8 * t + k.s) + 0.4 * Math.cos(1.9 * t)),
         z = k.z + (k.sitzt ? 0 : 0.16 * Math.sin(1.7 * t + k.s * 4)),
@@ -364,14 +354,16 @@ export const GGBACHLICHT = (() => {
     schalte(true);
   }
   function schalte(zwang) {
-    const d = LAMPEN.length || KAEFER.length ? dunkel() : 0;
-    if (!zwang && Math.abs(d - letzte) < 0.015) return;
+    const d = LAMPEN.length ? ABEND.glut : 0,
+      k = KAEFER.length ? ABEND.dunkel : 0;
+    if (!zwang && Math.abs(d - letzte) < 0.015 && Math.abs(k - S.daemmer) < 0.015) return;
     const an = d > 0.02,
       war = letzte > 0.02;
     letzte = S.an = d;
+    S.daemmer = k;
     const m = LAMPEN.length ? GB3D.mat('u_licht', {}) : null;
     if (m) m.emissiveIntensity = 0.12 + 1.35 * d;
-    if (mesh) mesh.visible = an;
+    if (mesh) mesh.visible = an || k > 0.55;
     if (an !== war || zwang)
       for (const r of GRUPPEN)
         try {
@@ -384,7 +376,7 @@ export const GGBACHLICHT = (() => {
   let schau = 0;
   KERN.tick(dt => {
     schau += dt;
-    if (schau > 0.5) {
+    if (schau > (ABEND.laeuft ? 0.05 : 0.5)) {
       schau = 0;
       if (kaeferzeit() !== saison) neu();
       schalte(false);
@@ -403,6 +395,6 @@ export const GGBACHLICHT = (() => {
     zeichne();
     markDirty(false, true);
   }, 'gg/gg_bachlicht');
-  return { S, neu, dunkel, schalte, lampen: () => LAMPEN };
+  return { S, neu, schalte, lampen: () => LAMPEN };
 })();
 window.GGBACHLICHT = GGBACHLICHT;

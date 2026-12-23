@@ -4,6 +4,9 @@
 // Where a radio or a ukulele stands near, the music comes from there – quieter with every step, from its side, through a small loudspeaker; else it is
 // simply there, softly, round about. Tones are worked out one at a time, some seconds before they are heard, and kept as long as they are used.
 //   GGMUSIK.an  .schalte(v)  .stimmung(id)  .naechste()  .quelle()  .S  .takt(dt)
+//   GGMUSIK.still(who, v)   somebody else makes music now (the guests' band, a song at the fire, a film): this one waits and goes on afterwards
+//   GGMUSIK.radio(who, f)   one more radio it can come from: f() → { x, y, z } or null (the one on the guests' table)
+// (v26: the only music of the garden – the guests' radio had pieces and a switch of its own)
 // Nothing is made before the first time somebody switches it on; switched off, only its button is left.
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
@@ -11,8 +14,7 @@ import { P } from '../game/walkable.js';
 import { PLAY, SFX } from '../game/play.js';
 import { audio, setSound, toast } from '../audio/audio.js';
 import { opt } from '../game/player.js';
-import { CLOCK } from '../time/clock.js';
-import { DN } from '../time/daynight.js';
+import { ABEND } from '../time/abend.js'; // v26
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGMUSIKREIN } from './gg_musik_rein.js';
 import { GGVERWEILEN } from './gg_verweilen.js';
@@ -20,7 +22,7 @@ export const GGMUSIK = (() => {
   const M = GGMUSIKREIN,
     VORAUS = 2.2, // s: what lies nearer is handed to the sound engine
     BEREIT = 9, // s: … and what lies nearer than this is worked out
-    WEIT = { radio: 16, ukulele: 11 };
+    WEIT = { radio: 16, plattenspieler: 16, ukulele: 11 };
   const S = {
     an: false,
     id: '',
@@ -52,15 +54,10 @@ export const GGMUSIK = (() => {
   } catch (e) {
     S.id = '';
   }
-  const abends = () => {
-    try {
-      return DN.sky(DN.jdOf(CLOCK.t)).sunEl < -2;
-    } catch (e) {
-      return false;
-    }
-  };
   // ---------------- the chain: instruments → past the room | through it → stereo | from one place → on, off → the game's music ----------------
-  const RAEUME = new Map();
+  const RAEUME = new Map(),
+    STILL = new Set(), // who else makes music now
+    RADIOS = new Map();
   function kette() {
     const R = audio.raw && audio.raw();
     if (!R || !R.ctx) return null;
@@ -208,8 +205,13 @@ export const GGMUSIK = (() => {
   // ---------------- where it comes from ----------------
   function quelle() {
     let best = null;
+    for (const f of RADIOS.values()) {
+      const q = f(),
+        d = q ? Math.hypot(q.x - P.x, q.y - P.y) : 99;
+      if (d < WEIT.radio && (!best || d < best.r)) best = { r: d, d, art: 'radio', x: q.x, y: q.y, z: q.z };
+    }
     const G = window.GGINNEN;
-    if (!G || !G.ALL) return null;
+    if (!G || !G.ALL) return best;
     for (const [id, E] of G.ALL) {
       const L = GB3D.LIVE.get(id);
       if (!L) continue;
@@ -218,8 +220,8 @@ export const GGMUSIK = (() => {
         if (!w || !t.g) continue;
         const p = GB3D.toSite(L.r, t.e.x, t.e.y),
           d = Math.hypot(p[0] - P.x, p[1] - P.y);
-        // a radio is what music comes from; the ukulele only when there is none
-        const r = (t.e.d === 'radio' ? 0 : 100) + d;
+        // a radio, a record player is what music comes from; the ukulele only when there is none
+        const r = (t.e.d === 'ukulele' ? 100 : 0) + d;
         if (d < w && (!best || r < best.r))
           best = { r, d, art: t.e.d, id, i: t.i, x: p[0], y: p[1], z: L.gz + L.B.innen.raum.zf + (t.e.z || 0) };
       }
@@ -250,7 +252,7 @@ export const GGMUSIK = (() => {
     if (an === S.an) return S.an;
     if (an) {
       if (!opt.sound) setSound(true);
-      if (!S.gewaehlt) S.id = abends() ? 'abend' : 'gitarre';
+      if (!S.gewaehlt) S.id = ABEND.nacht ? 'abend' : 'gitarre';
       S.an = true;
       // another piece on every visit and every time
       if (!S.nr) S.nr = Math.floor((Date.now() / 60000) % 5000);
@@ -266,11 +268,21 @@ export const GGMUSIK = (() => {
     return S.an;
   }
   function los() {
-    const A = kette();
     S.stueck = S.werk = null;
+    const A = STILL.size ? null : kette();
     if (!A) return;
     A.aus.gain.setTargetAtTime(1, A.c.currentTime, 0.9);
     neuesStueck(0.9);
+  }
+  function still(wer, v) {
+    if (!!v === STILL.has(wer)) return;
+    if (v) STILL.add(wer);
+    else STILL.delete(wer);
+    if (!S.an) return;
+    if (v && STILL.size === 1) {
+      if (S.A) abbauen(S.A, 1.4);
+      S.stueck = S.werk = null;
+    } else if (!STILL.size) los();
   }
   function stimmung(id) {
     if (!ids.includes(id)) return false;
@@ -298,7 +310,7 @@ export const GGMUSIK = (() => {
   // ---------------- per frame ----------------
   let acc = 0;
   function takt(dt) {
-    if (!S.an) return;
+    if (!S.an || STILL.size) return;
     if (S.werk && S.A) weiter(S.A);
     acc += dt;
     if (acc < 0.07) return;
@@ -416,7 +428,7 @@ export const GGMUSIK = (() => {
     if (d && !d.on && !GGVERWEILEN.an) schalte(false);
   });
   KERN.on('ggverweilen:aus', () => {
-    if (S.an && !(window.GG && window.GG.on) && !(S.q && S.q.art === 'radio')) schalte(false);
+    if (S.an && !(window.GG && window.GG.on) && !(S.q && S.q.art !== 'ukulele')) schalte(false);
   });
   return {
     S,
@@ -426,6 +438,8 @@ export const GGMUSIK = (() => {
     schalte,
     stimmung,
     naechste,
+    still,
+    radio: (wer, f) => void (f ? RADIOS.set(wer, f) : RADIOS.delete(wer)),
     quelle,
     takt,
     wort,

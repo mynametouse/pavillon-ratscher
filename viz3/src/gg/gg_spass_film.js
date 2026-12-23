@@ -13,6 +13,7 @@ import { PLAY } from '../game/play.js';
 import { P } from '../game/walkable.js';
 import { GGSPASS } from './gg_spass.js';
 import { GGSPKLANG } from './gg_spass_klang.js';
+import { GGMUSIK } from './gg_musik.js'; // v26
 export const GGSPFILM = (() => {
   const W = 320,
     H = 192,
@@ -752,6 +753,7 @@ export const GGSPFILM = (() => {
     if (S.laeuft) stopp(S.laeuft);
     aufbau(X);
     S.laeuft = X;
+    GGMUSIK.still('kino', true); // (one music at a time: the garden's waits for the end of the film)
     S.lampe = 0;
     const q = CV.getContext('2d'),
       F = X.z.film,
@@ -817,6 +819,7 @@ export const GGSPFILM = (() => {
   }
   function stopp(X) {
     if (S.laeuft === X) S.laeuft = null;
+    GGMUSIK.still('kino', !!S.laeuft);
     S.lampe = S.hell = 0;
     if (X.z.ton) X.z.ton.aus();
     X.z.ton = null;

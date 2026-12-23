@@ -30,6 +30,7 @@ import { GBGAREGELN as B } from '../gbau/gb_gaeste_regeln.js';
 import { GGGAWELT as WELT } from './gg_gaeste_welt.js';
 import { GGGAFIG as FIG } from './gg_gaeste_fig.js';
 import { GGGATON as TON } from './gg_gaeste_ton.js';
+import { GGMUSIK } from './gg_musik.js'; // v26: the one music of the garden
 import { GGGADING as DING } from './gg_gaeste_dinge.js';
 import { GGGASTIM as STIM } from './gg_gaeste_stimmung.js';
 import { GGGASZENE as SZENE } from './gg_gaeste_szene.js';
@@ -267,6 +268,9 @@ export const GGGAESTE = (() => {
     DING.weg();
     S.figs = [];
     kino = false;
+    GGMUSIK.still('gaeste', false);
+    if (S.radio) GGMUSIK.schalte(false);
+    S.radio = false;
     trocken(false);
     nachbarnFort(false);
     tagZurueck();
@@ -439,7 +443,6 @@ export const GGGAESTE = (() => {
     else if (e.art === 'feuer') TON.spiele('zuenden', e.x, e.y, 1);
     else if (e.art === 'tanzmusik') {
       musik = e.an ? (e.stueck === 'polonaise' ? 'polonaise' : 'tanz') : '';
-      if (e.an && TON.S.radio) radio(); // (one music at a time)
     } else if (KLANG.has(e.art)) TON.spiele(e.art, e.x, e.y, 1);
   }
   function takt(dt) {
@@ -454,8 +457,10 @@ export const GGGAESTE = (() => {
     const film = !!(F.film && F.M && F.M.id === 'film' && S.P0.leinwand);
     if (film !== kino) {
       kino = film;
-      if (TON.S.radio !== film) TON.radio(film, film ? S.P0.leinwand.x : 0, film ? S.P0.leinwand.y : 0, 'mapleleaf');
+      TON.klavier(film, film ? S.P0.leinwand.x : 0, film ? S.P0.leinwand.y : 0);
     }
+    // (one music at a time: while the band plays, somebody sings or the film runs, the garden's music waits)
+    GGMUSIK.still('gaeste', film || !!(F.M && ['staendchen', 'gitarre', 'tanz', 'polonaise'].includes(F.M.id)));
     schaukeln();
     const spaet = F.min > F.dunkel - 28 && F.min < F.hell;
     // who looks at whom: the one who speaks in one's circle, the host who speaks to him
@@ -670,7 +675,7 @@ export const GGGAESTE = (() => {
   }
   // ---------------------------------------------------------------- the window ----------------------------------------------------------------
   let el = null;
-  const blick = () => ({ zuFuss: P.mode === 'walk', radio: TON.S.radio, TASTEN: SPIEL.TASTEN });
+  const blick = () => ({ zuFuss: P.mode === 'walk', radio: GGMUSIK.an, TASTEN: SPIEL.TASTEN });
   const html = () => FEN.html(S, blick());
   function kopf() {
     if (!el || el.hidden || S.stand !== 'laeuft') return;
@@ -746,11 +751,14 @@ export const GGGAESTE = (() => {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, nein);
     else nein();
   }
+  // the radio on their table plays the garden's music (gg/gg_musik.js), from where it stands; what was switched on for them ends with them
   function radio() {
-    const t = S.P0 && S.P0.tisch;
-    if (window.GGMUSIK && window.GGMUSIK.an && !TON.S.radio) safe(() => window.GGMUSIK.schalte(false)); // (one music at a time)
-    TON.radio(!TON.S.radio, t ? t.x : 0, t ? t.y : 0, S.fest === 'wein' ? 'gymnopedie' : 'mapleleaf');
+    S.radio = GGMUSIK.schalte();
   }
+  GGMUSIK.radio('gaeste', () => {
+    const t = S.stand === 'laeuft' && S.P0 && S.P0.tisch;
+    return t ? { x: t.x, y: t.y, z: KERN.ground(t.x, t.y) + 0.85 } : null;
+  });
   // among them: a few steps from the place, looking at it
   function dazu() {
     const G = rahmen(),

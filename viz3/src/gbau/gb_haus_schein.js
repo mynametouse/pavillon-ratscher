@@ -16,8 +16,7 @@ import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { warmUp } from '../render/render.js';
-import { sun } from '../garden/env.js';
-import { DN } from '../time/daynight.js';
+import { ABEND } from '../time/abend.js'; // v26: the evening of all lights
 import { GB3D } from './gb_3d.js';
 export const HSCHEIN = (() => {
   const S = { n: 0, ms: 0, tris: 0, nacht: 0 },
@@ -70,12 +69,6 @@ export const HSCHEIN = (() => {
     MIT = m(); // the house the garden's light is in now: it does most of the work there
     OHNE = m();
     TAG = m(); // the day through the windows
-  }
-  // how dark it is: 0 by day … 1 at night
-  function dunkel() {
-    const s = DN.active && DN.state;
-    if (s && Number.isFinite(s.night)) return Math.min(1, Math.max(0, s.night));
-    return sun.visible ? Math.min(1, Math.max(0, 1 - sun.intensity / 1.2)) : 1;
   }
   const drin = (R, x, y, z, e = 0.02) => {
     if (!R) return true;
@@ -426,10 +419,10 @@ export const HSCHEIN = (() => {
         for (const m of E.innen) m.visible = nah;
         markDirty();
       }
-    const d = dunkel(),
-      hell = Math.max(0, 1 - d / 0.55), // the day, until dusk
+    const d = ABEND.haus, // its lamps, with the switch for all lights
+      hell = Math.max(0, 1 - ABEND.tief / 0.55), // the day, until dusk
       an_ = d > 0.02,
-      neu = Math.abs(d - letzte) > 0.01;
+      neu = Math.abs(d + 2 * hell - letzte) > 0.01;
     S.nacht = d;
     const weit = E => (o ? Math.hypot(o[0] - E.group.position.x, o[1] + E.group.position.z) : 0);
     if (![...ALL.values()].some(E => E.job))
@@ -459,7 +452,7 @@ export const HSCHEIN = (() => {
       da = da || an_ || tags;
     }
     if (!da && !neu) return;
-    letzte = d;
+    letzte = d + 2 * hell;
     // the flames breathe: slowly, never a flicker that disturbs
     const f = 1 + 0.035 * Math.sin(uhr * 5.1) + 0.03 * Math.sin(uhr * 8.7 + 1.3) + 0.02 * Math.sin(uhr * 13.9);
     const L = GB3D.mat('leucht', {});
@@ -482,6 +475,6 @@ export const HSCHEIN = (() => {
       if (E.mesh.material !== m) E.mesh.material = m;
     }
   }, 'gbau/gb_haus_schein');
-  return { S, ALL, an, weg, rechne, fenster, dunkel };
+  return { S, ALL, an, weg, rechne, fenster };
 })();
 window.HSCHEIN = HSCHEIN;
