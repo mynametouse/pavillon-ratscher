@@ -195,8 +195,14 @@ export const GBREGELN = (() => {
   const darunter = (a, b) =>
     (DACH.has(typeOf(a)) && typeOf(b) === 'ding') ||
     (DACH.has(typeOf(b)) && typeOf(a) === 'ding') ||
+    imBeet(a, b) ||
+    imBeet(b, a) ||
     offen(a, b) ||
     offen(b, a);
+  // v25-pflege: what waters a bed lies in it; a hose is no building
+  const SCHLAUCH = /^(vs-tropf|pf-mikro)$/,
+    BEETE = /^(hochbeet|gemuese|fruehbeet|gewaechshaus|orangerie|stauden)$/,
+    imBeet = (a, b) => SCHLAUCH.test(typeOf(a)) && BEETE.test(typeOf(b));
   // … and an arch, a string of lights between two posts: another thing may stand between what is solid of it (gb_innen.js offen)
   const offen = (a, b) => {
     const F = a.B && a.B.innen && a.B.innen.offen;
@@ -363,10 +369,6 @@ export const GBREGELN = (() => {
   const dirName = deg => SUN[Math.round(GPSUN.wahr(deg) / 45) % 8];
   const typeOf = it => it.typ || (it.B && it.B.typ);
   const geraet = it => !!(GBKAT.typ(typeOf(it)) || {}).vs; // natur-waerme: what belongs to the supply (stove, tank, battery)
-  // v25-pflege: what waters a bed lies in it; a hose is no building
-  const SCHLAUCH = /^(vs-tropf|pf-mikro)$/,
-    BEETE = /^(hochbeet|gemuese|fruehbeet|gewaechshaus|orangerie|stauden)$/,
-    imBeet = (a, b) => SCHLAUCH.test(typeOf(a)) && BEETE.test(typeOf(b));
   function check(items, site, x = {}) {
     items = items.filter(it => it.typ !== 'leitung'); // natur-versorgung: a cable in the ground – vs/vs_kern.js checks it
     // natur-strom: a device of the supply on a roof, at a wall or in a building is where it belongs – vs/vs_kern.js checks it
@@ -773,7 +775,6 @@ export const GBREGELN = (() => {
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
         if (GBGEL.vertraegt(it, other)) continue; // echt-bauen gelaende: walls meet, steps lead up to a terrace
         if (darunter(it, other)) continue; // natur-szenen: a bench under a canopy, a table in a pergola
-        if (imBeet(it, other) || imBeet(other, it)) continue; // v25-pflege: a drip line lies in the bed it waters
         if (overlap(foot, of))
           add(
             it.id,
