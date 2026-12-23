@@ -5,9 +5,12 @@ body:is([data-ggfraese], [data-ggfweg]) :is(#ggtop, #ggbib, #ggeig, #ggwerk, #gg
 :is(#ggfraese, #ggfweg) .ggf-buehne { position: absolute; inset: 0; pointer-events: auto; cursor: grab; touch-action: none; }
 :is(#ggfraese, #ggfweg) .ggf-buehne:active { cursor: grabbing; }
 :is(#ggfraese, #ggfweg) .ggf-leiste { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 14px; padding: 9px 12px; pointer-events: auto; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); }
-:is(#ggfraese, #ggfweg) .ggf-was { flex: 0 0 236px; min-width: 0; line-height: 1.25; }
+/* (three lines, always as high: what is done, then a sentence of up to two lines – nobody can work from half a sentence – or one line and the cutter with its numbers) */
+:is(#ggfraese, #ggfweg) .ggf-was { flex: 0 0 340px; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; line-height: 1.25; }
 :is(#ggfraese, #ggfweg) .ggf-was b { display: block; font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(#ggfraese, #ggfweg) .ggf-was small { display: block; font-size: 11.5px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#ggfraese, #ggfweg) .ggf-was small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 12px; opacity: .8; overflow: hidden; text-wrap: pretty; }
+:is(#ggfraese, #ggfweg) .ggf-was i { font: inherit; font-size: 11.5px; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#ggfraese, #ggfweg) .ggf-was i:empty { display: none; }
 :is(#ggfraese, #ggfweg) .ggf-zeit { flex: 1 1 auto; position: relative; height: 26px; cursor: pointer; touch-action: none; }
 :is(#ggfraese, #ggfweg) .ggf-teile { position: absolute; left: 0; right: 0; top: 9px; height: 8px; display: flex; border-radius: 4px; overflow: hidden; background: rgb(0 0 0 / .1); }
 :is(#ggfraese, #ggfweg) .ggf-teile span { display: block; height: 100%; box-shadow: inset -1px 0 0 rgb(255 255 255 / .7); }
@@ -21,14 +24,11 @@ body:is([data-ggfraese], [data-ggfweg]) :is(#ggtop, #ggbib, #ggeig, #ggwerk, #gg
 .ggf-wahl button { border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; padding: 6px 10px; cursor: pointer; }
 .ggf-wahl button + button { border-left: 1px solid var(--line); }
 .ggf-wahl button.an { background: var(--ink); color: var(--paper); }
-@media (max-width: 1100px) { :is(#ggfraese, #ggfweg) .ggf-was { flex-basis: 170px; } }
-/* the router: what it does just now may take two lines, its numbers stand small below; where one's own hands are asked a green bar says so */
-#ggfraese .ggf-was { flex-basis: 324px; border-left: 3px solid transparent; padding-left: 9px; margin-left: -4px; }
+@media (max-width: 1100px) { :is(#ggfraese, #ggfweg) .ggf-was { flex-basis: 250px; } }
+/* the router: where one's own hands are asked a green bar says so; the cutter's numbers stand small below */
+#ggfraese .ggf-was { border-left: 3px solid transparent; padding-left: 9px; margin-left: -4px; }
 #ggfraese .ggf-was.hand { border-left-color: #3f7a55; }
-#ggfraese .ggf-was small { font-size: 12px; opacity: .82; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-#ggfraese .ggf-was i { display: block; font-style: normal; font-size: 11px; opacity: .56; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ggfraese .ggf-was i:empty { display: none; }
-@media (max-width: 1100px) { #ggfraese .ggf-was { flex-basis: 240px; } }
+#ggfraese .ggf-was i { font-size: 11px; opacity: .66; }
 
 /* the sheet: place and looks come from gg_menue.css (class gg-fenster); until that is there, the same by itself */
 #ggfertigung { position: absolute; left: 12px; top: 72px; bottom: max(14px, env(safe-area-inset-bottom, 0px)); width: 392px; z-index: 7; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: color-mix(in srgb, var(--paper) 97%, transparent); color: var(--ink); border: 1px solid rgb(0 0 0 / .1); border-radius: 14px; box-shadow: var(--gg-schatten); font: 400 13px/1.45 var(--f-body); }
@@ -37,7 +37,7 @@ body:is([data-ggfraese], [data-ggfweg]) :is(#ggtop, #ggbib, #ggeig, #ggwerk, #gg
 #ggfertigung > header > b { flex: 1; font: 700 16px/1.2 var(--f-display); }
 #ggfertigung > .gg-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px 16px 14px; }
 body[data-ggfertigung="1"] #ggbib { display: none !important; }
-:is(#ggfraese, #ggfweg) .ggf-schluss { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); display: flex; gap: 26px; padding: 11px 20px; pointer-events: none; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); animation: ggf-auf .6s ease-out both; }
+:is(#ggfraese, #ggfweg) .ggf-schluss { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); display: flex; gap: 26px; padding: 11px 20px; pointer-events: none; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); animation: ggf-auf .6s ease-out both; }
 :is(#ggfraese, #ggfweg) .ggf-schluss[hidden] { display: none; }
 :is(#ggfraese, #ggfweg) .ggf-schluss > div { display: flex; align-items: center; gap: 9px; }
 :is(#ggfraese, #ggfweg) .ggf-schluss b { font: 700 27px/1 var(--f-display); font-variant-numeric: tabular-nums; }
@@ -136,7 +136,7 @@ button.ff-z:hover { background: var(--plate); }
 .ffb-cm input { width: 44px; height: 24px; box-sizing: border-box; padding: 0 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: 500 12px/1 var(--f-body); text-align: right; -moz-appearance: textfield; }
 .ffb-cm input::-webkit-inner-spin-button { display: none; }
 /* ---- following the wood: the stops in the strip, the numbers over it, the piece as it is now ---- */
-#ggfweg .ggf-was { flex-basis: 290px; }
+#ggfweg .ggf-was { flex-basis: 316px; }
 .ggw-halte { flex: 1 1 auto; display: flex; gap: 4px; align-items: center; min-width: 0; }
 .ggw-halte button { flex: 1 1 0; min-width: 14px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
 .ggw-halte button::before { content: ''; display: block; height: 8px; border-radius: 4px; background: rgb(0 0 0 / .13); transition: background .3s; }
@@ -151,4 +151,4 @@ button.ff-z:hover { background: var(--plate); }
 .ggw-jetzt { position: absolute; left: 12px; top: 12px; margin: 0; padding: 6px 6px 8px; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); text-align: center; }
 .ggw-jetzt canvas { display: block; width: 156px; height: 100px; }
 .ggw-jetzt figcaption { font: 600 12px/1.2 var(--f-body); }
-@media (max-width: 1100px) { #ggfweg .ggf-uhr { display: none; } #ggfweg .ggf-was { flex-basis: 200px; } }
+@media (max-width: 1100px) { #ggfweg .ggf-uhr { display: none; } #ggfweg .ggf-was { flex-basis: 250px; } }

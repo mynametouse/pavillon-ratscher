@@ -1,8 +1,9 @@
 // ===================== V27c: what belongs to the gantry router (FTEILE, pure) =====================
 // The tools in their holders, the fixed stop and the side clamps, the little table beside it. The stand with what is under it: fert_mod_fraese_gestell.js. The
 // machine itself: fert_mod_fraese.js. All measures from FMASS; metres, x along the width, +y the front, z up; +x is the left hand of the one who stands before it.
-//   FTEILE.werkzeug(id, { r })   { netze, L }  id: plan kehl fase rund taster – part „wz“: the nose at z = L, the tip at z = 0, cone and stud above the nose. The
-//                                edges are ground for a spindle that turns clockwise seen from above; r: radius of the groove or of the round, mm
+//   FTEILE.werkzeug(id, { r, winkel, rund })   { netze, L }  id: plan kehl fase rund taster – part „wz“: the nose at z = L, the tip at z = 0, cone and stud above
+//                                the nose. The edges are ground for a spindle that turns clockwise seen from above. r: the groove’s radius (mm), winkel: of the
+//                                bevel (45 or 30°), rund: radius of the quarter-round (6 mm, as the program cuts it) – the shapes FFELD.WERK takes out of the wood
 //   FTEILE.klemmen(l, b)         { netze, HUB, nocken }  stop and clamps round a blank of l × b mm (l along y, b along x; its middle at 0/0, z = 0 the table): parts spann
 //                                (stays), spannX (right, closes towards +x) and spannY (at the back, closes towards +y) – drawn closed, open they stand HUB away
 //   FTEILE.beistell(n), .TISCH   the little table beside it with n blanks that wait
@@ -138,8 +139,10 @@ export const FTEILE = (() => {
           const q = (rr, w) => Q.push([rr * cos((k * TAU) / nr + w), rr * sin((k * TAU) / nr + w)]);
           q(c, 0);
           q(p, 0);
+          q(max(p, r - 0.0007), 0); // the last seven tenths of the face are ground bright
           q(r, 0);
           q(r * 0.985, t);
+          q(r * 0.98, t + min(0.12, 0.0003 / max(r, 0.0004))); // … and between plate and body shines the seam of solder
           q(r * 0.95, t + (1.2 - t) * 0.48);
           q(r * 0.88, 1.2);
           q(c * 1.1, 1.75);
@@ -147,9 +150,10 @@ export const FTEILE = (() => {
         return [z, frei ? Q.map(q => [q[0] * frei, q[1] * frei]) : Q];
       },
       R = P.map(q => schnitt(q)),
-      F = [dunkel, [S.hart, S.blank], [S.blank, S.hart], koerper, koerper, dunkel, dunkel];
+      F = [dunkel, S.hart, S.blank, [S.blank, S.hart], S.lot, koerper, koerper, dunkel, dunkel],
+      n = F.length;
     R.push([zo + h * 0.72, schnitt([max(rn, ro * 0.62), zo])[1]]);
-    huelle(N, R, (i, j) => (i < 0 ? dunkel : j < R.length - 2 ? F[i % 7] : (i % 7) % 6 < 2 ? dunkel : hell));
+    huelle(N, R, (i, j) => (i < 0 ? dunkel : j < R.length - 2 ? F[i % n] : (i % n) % (n - 1) < 3 ? dunkel : hell));
     rund(
       N,
       'z',
@@ -225,19 +229,20 @@ export const FTEILE = (() => {
       const P = [4, 16, 31, 48, 68, 90].map(w => [r * sin((w * PI) / 180), r - r * cos((w * PI) / 180)]);
       schaft(N, fluegel(N, [...P, [r, r + 0.0055]], 0.0028, 0.0034), oben);
     } else if (id === 'fase') {
-      // 45° down to a point: 30 mm wide, the widest the magazine lets through
-      const w = tan(PI / 4),
-        a = 0.0004,
-        R = FTMASS.fase / 2;
+      // a cone down to a point, 45° or flatter: 28 mm wide, so it hangs down through its block
+      const w = tan(((o.winkel || 45) * PI) / 180),
+        a = 0.00012,
+        R = FTMASS.fase / 2,
+        z = x => (x - a) * w;
       schaft(
         N,
         fluegel(
           N,
           [
             [a, 0],
-            [0.005, 0.005 * w - a],
-            [R, R * w - a],
-            [R, R * w + 0.0022],
+            [0.005, z(0.005)],
+            [R, z(R)],
+            [R, z(R) + 0.0022],
           ],
           0.0044,
           0.0052
@@ -245,10 +250,11 @@ export const FTEILE = (() => {
         oben
       );
     } else if (id === 'rund') {
-      // the quarter-round: a foot 8 mm wide, the hollow curve, the full width
+      // the quarter-round: a foot 8 mm wide, the hollow curve, the full width (its radius is its own, not the groove’s)
       const a = FTMASS.fuss,
-        P = [0, 20, 40, 60, 78, 90].map(w => [a + r - r * cos((w * PI) / 180), r * sin((w * PI) / 180)]);
-      schaft(N, fluegel(N, [...P, [a + r, r + 0.0028]], 0.0036, 0.0046), oben);
+        q = max(3, min(10, o.rund || 6)) / 1000,
+        P = [0, 20, 40, 60, 78, 90].map(w => [a + q - q * cos((w * PI) / 180), q * sin((w * PI) / 180)]);
+      schaft(N, fluegel(N, [...P, [a + q, q + 0.0028]], 0.0036, 0.0046), oben);
     } else if (id === 'taster') taster(N, L, oben);
     return { netze: N.fertig(), L };
   }
@@ -425,7 +431,10 @@ export const FTEILE = (() => {
       [S.petrol, S.petrol, '#5d8f93', S.petrol],
       18
     );
-    N.scheibe('z', [-0.0385, 0, 0], 0.0033, 0.01195, '#0e0f10');
+    N.flach(
+      viel(6, 0.0034).map(q => [q[0] - 0.0385, q[1], 0.01195]),
+      '#0e0f10'
+    );
     N.strich(-0.0335, -0.0297, -0.0005, 0.0005, 0.01195, S.blank);
     // the foot: as long as the way to the slot, the stud at the end of its hole
     const e = -s - 0.014;
@@ -444,7 +453,17 @@ export const FTEILE = (() => {
       '#a9b0b4',
       { f: 0.0006, kante: '#d5d9db' }
     );
-    if (s > 0.075) N.strich(-s - 0.0075, -0.064, -0.0034, 0.0034, 0.00425, '#26292b');
+    if (s > 0.075)
+      N.flach(
+        [...viel(10, 0.0034).slice(8), ...viel(10, 0.0034).slice(0, 3)]
+          .map(q => [q[0] - 0.0664, q[1], 0.00425])
+          .concat(
+            viel(10, 0.0034)
+              .slice(3, 8)
+              .map(q => [q[0] - s - 0.0045, q[1], 0.00425])
+          ),
+        '#26292b'
+      );
     mutter(N, -s, 0, 0.0042);
     if (laengs) stein(N, -s, 0, 0.032, 0.0028);
     else stein(N, -s, 0, 0.0028, 0.032);
@@ -567,7 +586,7 @@ export const FTEILE = (() => {
     }
     // a hand brush hangs at its side
     N.stoff('lack');
-    quader(X - 0.012, X + 0.008, -0.12, 0.02, 0.585, 0.615, '#b5542f', { f: 0.005 });
+    quader(X - 0.012, X + 0.008, -0.12, 0.02, 0.585, 0.615, S.petrol, { f: 0.005 });
     N.stoff('matt');
     quader(X - 0.01, X + 0.006, -0.11, 0.01, 0.53, 0.586, '#c9b27c', { f: 0.002 });
     N.stoff('metall');
@@ -585,7 +604,7 @@ export const FTEILE = (() => {
     return N.fertig();
   }
   // what the cutters measure, for the program and for the sheet that is cut: the facing cutter and the cone over all, half the foot of the quarter-round
-  const FTMASS = { plan: 0.03, fase: 0.03, fuss: 0.004 };
+  const FTMASS = { plan: 0.03, fase: 0.028, fuss: 0.004 };
   return {
     werkzeug,
     klemmen,

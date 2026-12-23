@@ -54,7 +54,7 @@ export const GGFBRETT = (() => {
   const cutter = Q => FBAHN.werkzeuge(Q).filter(k => k !== 'taster');
   function kurz(B = K.Z.B) {
     const Q = FBAHN.programm(B, { mass: K.Z.messen }),
-      W = cutter(Q).map(k => `${FBAHN.WZ[k].name} ${FBLATT.wzMass(k, B)}`);
+      W = cutter(Q).map(k => `${FBLATT.wzName(k, B)} ${FBLATT.wzMass(k, B)}`);
     return `<b>${de(Q.maschine / 60, 0)} Minuten</b> auf der Fräse, ${de(FBAHN.meter(Q), 0)} Meter Fräsweg. Das Brett wiegt ${de(FBRETT.kilo(B), 1)} kg.<small>${W.length} Werkzeuge, sie wechselt selbst: ${W.join(', ')}.</small>`;
   }
   // too large, too small: the sentence, and what one can take instead

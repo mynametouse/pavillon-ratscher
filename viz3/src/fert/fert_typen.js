@@ -59,15 +59,40 @@ export const FERTIGUNG = (() => {
       }
     return Object.fromEntries(Object.entries(R).map(([s, g]) => ['still:' + s, g]));
   }
+  // a blank of end grain for the still picture: strips across, every piece a little lighter or darker; l along y, b along x
+  function rohling(l, b, d) {
+    const N = FNETZ.neu(),
+      zf = FNETZ.zufall(23),
+      n = 13,
+      m = 7,
+      ton = () => FNETZ.hell(FNETZ.lin('#b0854f'), 0.8 + 0.42 * zf());
+    N.teil('holz').stoff('matt');
+    for (let i = 0; i < n; i++) {
+      const y0 = -l / 2 + (i * l) / n,
+        y1 = y0 + l / n,
+        // (every strip shifted by half a piece against the next one)
+        X = [
+          -b / 2,
+          ...Array.from({ length: m }, (_, j) => -b / 2 + ((j + (i % 2 ? 0.5 : 1)) * b) / m).filter(
+            x => x < b / 2 - 0.004
+          ),
+          b / 2,
+        ];
+      for (let j = 0; j < X.length - 1; j++) N.blatt('z', X[j], X[j + 1], y0, y1, d, ton());
+      for (const s of [-1, 1]) N.blatt('x', y0, y1, 0, d, (s * b) / 2, ton(), s);
+    }
+    for (const s of [-1, 1]) N.blatt('y', -b / 2, b / 2, 0, d, (s * l) / 2, '#a97f4f', s);
+    return N.fertig();
+  }
   // ---- V27c: the router at rest: a blank lies in its corner, the gantry waits behind it, the tools hang in the magazine ----
   function fraeseStill() {
     const M = FFRAESE,
       F = FMASS,
       N = M.bau().netze,
-      w = { x: 0.03, y: 0.09, n: F.Z0 + 0.135, b: 0 };
+      w = { x: 0.03, y: 0.21, n: F.Z0 + 0.135, b: 0 };
     w.b = Math.max(F.Z0, w.n + F.ABS.tief);
     const S = M.stelle(w).map(([t, p]) => [N, t, p]);
-    S.push([FLEIT.netze(w), 'leit']);
+    S.push([FLEIT.netze(w, true), 'leit']);
     for (const [id, nr] of Object.entries(F.NR)) {
       const q = M.werkzeug(id, { r: 6 });
       S.push([q.netze, 'wz', [F.MAG.x[nr - 1], F.MAG.y, F.GREIF - q.L]]);
@@ -75,6 +100,7 @@ export const FERTIGUNG = (() => {
     const k = M.klemmen(500, 300),
       p = F.platz(500, 300);
     for (const t of ['spann', 'spannX', 'spannY']) S.push([k.netze, t, [p[0], p[1], F.Z0]]);
+    S.push([rohling(0.5, 0.3, 0.041), 'holz', [p[0], p[1], F.Z0]]);
     const ort = L => lege(L.map(([n, t, p = [0, 0, 0], ...x]) => [n, t, [p[0], p[1] + M.VERSATZ, p[2]], ...x]));
     return [ort([[M.gestell(), 'fest']]), ort(S)];
   }
@@ -84,33 +110,34 @@ export const FERTIGUNG = (() => {
     'fraes',
     'Rohling in die Ecke legen, Maße eintippen: plant beide Seiten, zieht die Saftrille, fast die Kante, fräst die Schweizer Kante. Holt sich jeden Fräser selbst.',
     {
-      masse: () => ({ w: 1.1, d: 1.1, h: 1.5 }),
+      masse: () => ({ w: 1.1, d: 1.1, h: 1.6 }),
       frei: () => ({
-        // (one stands before its middle; at its left the blank comes in, at its right front the screen hangs)
+        // (one stands before its middle; at its right – that is −x – the blank comes in from the little table, at its left front the screen hangs)
         flaechen: [f('person', -0.5, 0.5, 0.55, 1.4)],
         op: [0, 0.95],
-        ein: [0.75, 0.3],
-        aus: [0.75, 0.3],
+        ein: [-0.75, 0.3],
+        aus: [-0.75, 0.3],
         holz: [
-          [0.75, 0.3],
+          [-0.75, 0.3],
           [0.05, 0.1],
         ],
         lang: 0.6,
       }),
       technik: () => ({
-        kw: 2.9,
+        // (motor 1.4, vacuum 1.2, compressor 0.7, electronics 0.1; it brings its own extraction, the workshop needs none for it)
+        kw: 3.4,
         volt: 230,
-        anlauf: 1.6,
-        luft: 220,
-        stutzen: [40],
+        anlauf: 1.4,
+        luft: 0,
+        stutzen: [],
         db: 82,
-        kg: 150,
+        kg: 140,
         preis: [7000, 7600],
         quelle:
           'Angenommen aus Listenpreisen, Dezember 2026: Fräse mit Wechsler und Magazin, Kompressor, Sauger, Funk-Taster, Fräser und Spannzeug, zusammen rund 7.300 €. Untergestell angenommen',
-        ann: ['Untergestell', 'Luftmenge', 'Lautstärke', 'Gewicht mit Zubehör'],
+        ann: ['Untergestell', 'Anschluss', 'Lautstärke', 'Gewicht mit Zubehör'],
       }),
-      zwei: () => ruhe('fraese', fraeseStill),
+      zwei: () => ruhe('fraese', () => FNETZ.grob(fraeseStill)), // (coarse: one passes by; watched at work it is fine – gg/gg_fertigung_fraese.js)
       auf: aufbau(
         0.735,
         ['Untergestell', 'Fräse'],
@@ -175,9 +202,11 @@ export const FERTIGUNG = (() => {
           ),
         ]
       ),
+      // stand and frame, the gantry with its bows, the screen on its arm
       cols: [
-        [-0.42, 0.42, -0.5, 0.52, 0, 0.84],
-        [-0.42, 0.42, -0.5, -0.05, 0.84, 1.4],
+        [-0.41, 0.41, -0.48, 0.54, 0, 0.84],
+        [-0.4, 0.42, -0.3, 0.12, 0.84, 1.5],
+        [0.38, 0.72, 0.3, 0.65, 0.55, 1.3],
       ],
     }
   );
@@ -282,7 +311,7 @@ export const FERTIGUNG = (() => {
     }
   );
   // (at rest it waits over the magazine behind it, its yoke out of everybody's way)
-  const ARMP = [0.02, -0.74, 1.4];
+  const ARMP = [-0.04, -0.75, 1.446];
   mach(
     'fert-arm',
     'Greifarm auf Säule',

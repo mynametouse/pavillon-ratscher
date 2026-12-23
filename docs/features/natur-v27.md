@@ -126,3 +126,4 @@ selbst erhalten können.“
 - `node tools/pruef/wald.mjs` rechnet alle Gärten und Stile durch, eine Zeile je Garten; `node viz3/test/unit/fixtures/waldgarten_beispiel.mjs` rechnet das Beispiel der Einheitentests neu (nötig, wenn sich `waldgarten.json` ändert).
 - Auf GitHub: `v27_waldgarten`, `v27_insel:garten`, `v27_insel:inseln`, `v25_haerte:nachbau=waldgarten+bestand`.
 
+**V27b online seit 23.12.2026, 21:12** (e3a3175a4): Prüfpaket 51423871771, Prüfen 51423871608, Feature 51423874754 (dazu 51411710739, 51420481076).

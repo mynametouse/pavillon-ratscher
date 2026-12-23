@@ -5,6 +5,9 @@ import { FMASS as M } from '../../src/fert/fert_mass.js';
 import { FTEILE } from '../../src/fert/fert_mod_fraese_teile.js';
 import { FKLEIN } from '../../src/fert/fert_kleinteile.js';
 import { FNETZ } from '../../src/fert/fert_netz.js';
+import { FBRETT } from '../../src/fert/fert_brett.js';
+import { FFELD } from '../../src/fert/fert_feld.js';
+import { ohneHalt } from './hilfe_halt.mjs';
 const MM = 1000,
   // every corner in the machine's frame (z up), with its part and surface
   ecken = (netze, f = () => true) =>
@@ -80,7 +83,7 @@ test('every tool: from the nose to the tip as long as the sheet says, cone, coll
   const H = M.HALTER;
   for (const id of IDS)
     for (const r of [3, 6, 8, 10]) {
-      const { netze, L } = FTEILE.werkzeug(id, { r }),
+      const { netze, L } = FTEILE.werkzeug(id, { r, rund: r, winkel: r > 6 ? 30 : 45 }),
         P = ecken(netze),
         K = kasten(P);
       gut(netze, id);
@@ -107,27 +110,36 @@ test('every tool: from the nose to the tip as long as the sheet says, cone, coll
         );
     }
 });
-test('the cutters cut what the program reckons with: 30 mm across, the radius of the groove, 45°, the quarter round on its foot', () => {
-  const rand = (id, r, z) => {
-      const P = ecken(FTEILE.werkzeug(id, { r }).netze).filter(p => Math.abs(p[2] - z) < 2e-5);
-      return Math.max(...P.map(rad));
-    },
-    W = FTEILE.FTMASS;
-  nah(rand('plan', 6, 0) * MM, 15, 0.12, 'the inserts reach 15 mm');
-  assert.equal(W.plan, 0.03);
-  for (const r of [4, 6, 8]) {
-    for (const w of [31, 68, 90]) {
-      const a = (w * Math.PI) / 180;
-      nah(rand('kehl', r, (r - r * Math.cos(a)) / MM) * MM, r * Math.sin(a), 0.02, 'round nose ' + r);
+test('what is drawn is what cuts: every edge follows the shape the program takes out of the wood', () => {
+  for (const [id, B] of [
+    ['plan', {}],
+    ['kehl', { rr: 6 }],
+    ['kehl', { rr: 8 }],
+    ['fase', { winkel: 45 }],
+    ['fase', { winkel: 30 }],
+    ['rund', { rr: 8 }],
+  ]) {
+    const b = FBRETT.ok(B),
+      W = FFELD.WERK[id](b),
+      winkel = FBRETT.schraeg(b),
+      P = ecken(FTEILE.werkzeug(id, { r: b.rr, winkel }).netze).filter(p => p[2] < 0.016 && rad(p) > 1e-6);
+    // the widest it gets
+    nah(Math.max(...P.map(rad)) * MM, W.r, 0.15, id + ' radius');
+    // no point of it stands deeper in the wood than the shape, and the edge lies on it from the middle to the rim
+    let nahe = 0;
+    for (const p of P) {
+      const r = rad(p) * MM,
+        h = W.h(Math.min(r, W.r));
+      assert.ok(
+        p[2] * MM > h - 0.13,
+        `${id} ${JSON.stringify(B)}: ${r} from the axis ${p[2] * MM} high, the shape ${h}`
+      );
+      if (p[2] * MM < h + 0.13) nahe = Math.max(nahe, r);
     }
-    for (const w of [20, 60, 90]) {
-      const a = (w * Math.PI) / 180;
-      nah(rand('rund', r, (r * Math.sin(a)) / MM) * MM, W.fuss * MM + r - r * Math.cos(a), 0.02, 'quarter round ' + r);
-    }
+    assert.ok(nahe > W.r - 0.2, `${id}: its edge ends at ${nahe}`);
   }
-  const F = ecken(FTEILE.werkzeug('fase', {}).netze).filter(p => p[2] < W.fase / 2 - 0.0005 && rad(p) > 1e-5);
-  for (const p of F) assert.ok(rad(p) <= p[2] + 0.0004 + 1e-6, 'inside the cone of 45°');
-  assert.ok(F.some(p => rad(p) > p[2] + 0.00035 && p[2] > 0.004));
+  assert.equal(FTEILE.FTMASS.plan, 0.03);
+  assert.equal(FTEILE.FTMASS.fase / 2, FFELD.WERK.fase(FBRETT.ok({})).r / MM);
 });
 test('closed bodies, light enough: tools 1,200 triangles each, the stand with everything 9,000', () => {
   for (const id of IDS) {
@@ -252,6 +264,24 @@ test('the stand keeps to its boxes: under the machine, nothing over the right ed
     E = P.filter(p => Math.hypot(p[0] - sx, p[1] - sy) < 0.03 && p[2] > sz - 0.02);
   nah(Math.max(...E.map(p => p[2])), sz, 1e-6, 'end of the hose');
   assert.ok(sz < M.Z0 + M.DURCHLASS - 0.08, 'below the beam when the gantry is at the back');
+});
+test('nothing floats: every body stands or hangs on one that does', () => {
+  assert.deepEqual(
+    ohneHalt(FTEILE.gestell(), p => p[2] < 0.0045),
+    [],
+    'the stand and what is under it'
+  );
+  for (const id of IDS)
+    assert.deepEqual(
+      ohneHalt(FTEILE.werkzeug(id, { r: 6 }).netze, p => p[2] > M.LAENGE[id] + 0.04),
+      [],
+      id + ' hangs in its holder'
+    );
+  // on the table or, the nuts, in its slots
+  assert.deepEqual(
+    ohneHalt(FTEILE.klemmen(500, 300).netze, p => p[2] < 0.0005),
+    []
+  );
 });
 test('a bend keeps its radius, and a cable is closed at both ends', () => {
   const W = FKLEIN.bogen(

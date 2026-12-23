@@ -32,11 +32,11 @@ export const FGESTELL = (() => {
     BX = 0.37, // the legs
     BY = [-0.49, 0.45],
     BO = 0.158, // top of the lower shelf
-    SAUGER = [-0.28, -0.555, 0.6];
+    SAUGER = [-0.28, -0.614, 0.6]; // (so far behind that the moving hose clears the plate when the gantry stands in front)
   const MASS = {
     gestell: [-P.x, P.x, P.y0, P.y1, 0, HB],
     schirm: [0.33, 0.67, 0.255, 0.6, 0.55, 1.29],
-    alles: [-0.41, 0.67, -0.65, 0.6, 0, 1.29],
+    alles: [-0.41, 0.67, -0.66, 0.6, 0, 1.29],
   };
   // ---------------------------------------------------------------- the frame ----------------------------------------------------------------
   function rahmen(N) {
@@ -79,6 +79,7 @@ export const FGESTELL = (() => {
     // a flat drawer for keys, clamps and cutters under the plate
     N.stoff('lack');
     for (const x of [-0.212, 0.206]) quader(x, x + 0.006, 0.12, 0.45, 0.598, HB - 0.064, S.rohr, { f: 0 });
+    quader(-BX + r, BX - r, 0.11, 0.135, HB - 0.064, HB - 0.044, S.rohr, { f: 0 }); // (its rails hang from the front tube and from a bar across)
     quader(-0.2, 0.2, 0.14, 0.45, 0.606, 0.655, '#565e62', { f: 0 });
     klotz(N, -0.206, 0.206, 0.45, 0.466, 0.6, 0.666, '#5b6368', { f: 0.002, kante: '#80898e' });
     N.stoff('metall');
@@ -240,7 +241,7 @@ export const FGESTELL = (() => {
           [SAUGER[0], SAUGER[1], SAUGER[2] - 0.045],
         ],
         0.11,
-        18
+        22
       )
     );
     N.stoff('lack');
@@ -360,10 +361,10 @@ export const FGESTELL = (() => {
     const rippen = [[0, -0.082]];
     for (let i = 0; i < 5; i++) {
       const h = -0.082 + i * 0.0335;
-      rippen.push([0.06, h], [0.06, h + 0.024]);
+      rippen.push([0.06, h], [0.06, h + (i < 4 ? 0.024 : 0.033)]);
       if (i < 4) rippen.push([0.0535, h + 0.029]);
     }
-    rippen.push([0, 0.076]);
+    rippen.push([0, 0.0855]);
     rund(N, 'x', [KX, KY, zm], rippen, S.graphit, 12);
     N.stoff('metall');
     for (const s of [-1, 1]) {
@@ -482,13 +483,13 @@ export const FGESTELL = (() => {
       bogen(
         [
           von,
-          [von[0], von[1] + 0.055, von[2]],
-          [x + 0.026, von[1] + 0.055, von[2] - 0.075],
-          [x + 0.026, y + 0.15, z + 0.006],
+          [von[0], von[1] + 0.07, von[2]],
+          [x + 0.026, von[1] + 0.09, von[2] - 0.012],
+          [x + 0.026, von[1] + 0.095, z + 0.006],
           [x + 0.026, y + 0.074, z + 0.006],
         ],
-        0.045,
-        45
+        0.05,
+        36
       ),
       0.0055,
       S.luft
@@ -570,8 +571,40 @@ export const FGESTELL = (() => {
       n = [-sin(d) * cos(k), cos(d) * cos(k), sin(k)],
       o = [sin(d) * sin(k), -cos(d) * sin(k), cos(k)],
       r = [-cos(d), -sin(d), 0];
-    return { p: c.map((v, i) => v + n[i] * 0.0088), w: b, h, dreh: d, kipp: k, n, r, o };
+    return { c, b, p: c.map((v, i) => v + n[i] * 0.0088), w: b, h, dreh: d, kipp: k, n, r, o };
   })();
+  function schluessel(N) {
+    const [x, y] = [0.06, 0.457];
+    N.stoff('metall');
+    kabel(
+      N,
+      [
+        [x - 0.09, y, HB + 0.006],
+        [x + 0.075, y - 0.006, HB + 0.0025],
+      ],
+      0.0023,
+      '#c9cdd0',
+      6
+    );
+    N.stoff('lack');
+    N.mit(reihe(an(x - 0.098, y, HB + 0.006), um.z(-0.036), um.x(PI / 2)), () =>
+      scheit(
+        N,
+        [
+          [-0.007, -0.006],
+          [0.007, -0.006],
+          [0.009, 0],
+          [0.007, 0.006],
+          [-0.007, 0.006],
+          [-0.009, 0],
+        ],
+        -0.0205,
+        0.0205,
+        S.petrol,
+        { f: 0.002, g: 0.002, kante: S.kante }
+      )
+    );
+  }
   function schirm(N) {
     const [mx, my] = MAST,
       { c, dreh, kipp, b, h } = SCHIRM,
@@ -579,7 +612,8 @@ export const FGESTELL = (() => {
       ax = c[0] + sin(dreh) * 0.05,
       ay = c[1] - cos(dreh) * 0.05;
     N.stoff('metall');
-    // two clips at the leg’s tube, the mast, its cap
+    // a strip hangs from the side tube, two clips on it, the mast, its cap
+    klotz(N, BX + 0.02, BX + 0.026, my - 0.026, my + 0.026, 0.56, HB - 0.026, S.stahl, { f: 0.0012, kante: '#b4babd' });
     for (const z of [0.585, 0.69])
       klotz(N, BX + 0.02, mx + 0.018, my - 0.018, my + 0.018, z - 0.012, z + 0.012, '#9aa0a4', { f: 0.002 });
     rund(
@@ -602,6 +636,12 @@ export const FGESTELL = (() => {
     ])
       N.mit(an(x, y, z), () => scheit(N, viel(12, 0.0195), -0.018, 0.018, '#4d5458', { f: 0.002, kante: '#80898e' }));
     N.stoff('lack');
+    klotz(N, mx - 0.017, mx + 0.017, my + 0.012, my + 0.03, 0.985, 1.045, S.graphit, { f: 0.002, kante: '#4d5458' });
+    N.flach(
+      eck(-0.003, 0.003, -0.003, 0.003).map(q => [mx + q[0], my + 0.0302, 1.034 + q[1]]),
+      '#5fc97a',
+      [mx, my, 1]
+    );
     const stange = (p, q, z, hh, d) => {
       // a flat bar between two joints
       const l = hypot(q[0] - p[0], q[1] - p[1]);
@@ -613,7 +653,7 @@ export const FGESTELL = (() => {
     // the keyboard’s tray under it
     const t = [c[0] - sin(dreh) * 0.012, c[1] + cos(dreh) * 0.012];
     stange(MAST, [t[0] + 0.02, t[1] - 0.02], 0.925, 0.007, 0.011);
-    N.mit(reihe(an(t[0], t[1], 0.936), um.z(dreh), um.x(-0.1)), () => {
+    N.mit(reihe(an(t[0], t[1], 0.9325), um.z(dreh), um.x(-0.1)), () => {
       klotz(N, -0.15, 0.15, -0.062, 0.062, -0.004, 0, S.blech, { f: 0.001, e: 0.01, kante: '#6d767b' });
       klotz(N, -0.138, 0.138, -0.05, 0.05, 0, 0.009, S.graphit, { f: 0.002, e: 0.006, kante: '#4d5458' });
       N.stoff('matt');
@@ -941,6 +981,7 @@ export const FGESTELL = (() => {
     sauger(N);
     wartung(N, verdichter(N));
     nothalt(N);
+    schluessel(N);
     schirm(N);
     strom(N);
     return N.fertig();
