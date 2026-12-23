@@ -437,22 +437,21 @@ export const GBAU = (() => {
     // v25-sinn: what the snow slides onto from a smooth roof
     U.warns.push(
       ...GBTRAUFE.pruefe(
-        ST.items.map(it => {
-          const B = built(it),
+        ST.items.flatMap(it => {
+          const B = it.typ === 'leitung' ? null : built(it),
             m = it.o && it.o.moebel && it.o.moebel[0],
             d = m && window.GGDATEN ? window.GGDATEN.byId.get(m.d) : null;
-          return {
-            ...it,
-            B,
-            name: d ? d.name : B.facts.name,
-            P: GBREGELN.grundriss(it, B),
-            art:
-              (d && d.kat === 'sitzen') || /bank|sitzpav|platz|terrasse/.test(it.typ)
-                ? 'sitz'
-                : /^weg/.test(it.typ)
-                  ? 'weg'
-                  : null,
-          };
+          if (!B || !B.facts || !B.foot) return [];
+          const sitz = (d && d.kat === 'sitzen') || /bank|sitzpav|platz|terrasse/.test(it.typ);
+          return [
+            {
+              ...it,
+              B,
+              name: d ? d.name : B.facts.name,
+              P: GBREGELN.grundriss(it, B),
+              art: sitz ? 'sitz' : /^weg/.test(it.typ) ? 'weg' : null,
+            },
+          ];
         })
       )
     );
