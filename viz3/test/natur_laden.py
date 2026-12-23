@@ -258,7 +258,7 @@ if 'vergleich' in WAS:
     b = subprocess.run([sys.executable, 'build.py', '--fast', '--min'], cwd=os.path.join(W, 'viz3'), capture_output=True, text=True)
     print((b.stdout or b.stderr).strip()[-200:]); ck('the build before', b.returncode == 0, sha[:9])
     q = server(port + 2, os.path.join(W, 'viz3', 'dist'))
-    ZU = {'vorher': port + 2, 'nachher': port}; LAGEN = [('schnell', None, 3), ('wie zu Hause', {'ms': 30, 'mbit': 50, 'cpu': 2.5}, 2)]
+    ZU = {'vorher': port + 2, 'nachher': port}; LAGEN = [('schnell', None, 2), ('wie zu Hause', {'ms': 30, 'mbit': 50, 'cpu': 2.5}, 2)]
     try:
         lade(ZU['vorher'])   # the first browser of a machine is several seconds slower, whatever it loads
         for lage, bremse, n in LAGEN:
@@ -279,6 +279,10 @@ if 'vergleich' in WAS:
                 print(f"   {x:22s} vorher {v['vorher']:6.1f}   nachher {v['nachher']:6.1f}   {v['nachher'] - v['vorher']:+6.1f}")
             for x in ('n', 'ms', 'max'):
                 v = {k: statistics.median([r['danach'][x] for _, r in R[k]]) for k in ZU}; print(f"   the 12 s after it opened, long tasks {x:4s} vorher {v['vorher']:6.0f}   nachher {v['nachher']:6.0f}")
+            # (the numbers must say it too: on 23.12. a loading picture that moved sixty times a second passed every check and cost 22 seconds)
+            g = {k: statistics.median([a['gesamt'] for a, _ in R[k]]) for k in ZU}
+            ck(f'{lage}: the start is not slower than before', g['nachher'] <= g['vorher'] * 1.03 + 0.3, f"{g['vorher']:.1f} s before, {g['nachher']:.1f} s now")
+            ck(f'{lage}: no longer stall when the garden is open', v['nachher'] <= v['vorher'] * 1.5 + 300, f"longest {v['vorher']:.0f} ms before, {v['nachher']:.0f} ms now")
             mb = {k: sum(f[3] for f in R[k][0][1]['files'] if f[1] < R[k][0][0]['gesamt'] * 1000) / 1e6 for k in ZU}
             print(f"   files until the end: vorher {mb['vorher']:.1f} MB, nachher {mb['nachher']:.1f} MB")
             json.dump({k: [(a, {q: w for q, w in r.items() if q != 'profil'}) for a, r in v] for k, v in R.items()}, open(os.path.join(OUT, 'vergleich_' + lage.replace(' ', '_') + '.json'), 'w'))

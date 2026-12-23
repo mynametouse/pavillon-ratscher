@@ -37,7 +37,8 @@ export const LADEBILD = (() => {
     ZEIT = Z0 && Array.isArray(Z0.a) && Z0.g > 4000 ? Z0.a.map(a => [String(a[0]), Math.max(100, +a[1] || 0)]) : NORM;
   const S = { satz: 'Der Garten wird geholt …', anteil: 0, name: '', weg: !el };
   const summe = ZEIT.reduce((s, a) => s + a[1], 0);
-  function balken(ziel, ms, art = 'linear') {
+  // (in steps, about two a second: what moves sixty times a second takes the graphics card from the garden, css/laden.css)
+  function balken(ziel, ms) {
     if (!bar) return;
     let jetzt = 0;
     try {
@@ -46,7 +47,7 @@ export const LADEBILD = (() => {
     bar.style.transition = 'none';
     bar.style.transform = `scaleX(${jetzt.toFixed(4)})`;
     void bar.offsetWidth;
-    bar.style.transition = `transform ${Math.round(ms)}ms ${art}`;
+    bar.style.transition = `transform ${Math.round(ms)}ms steps(${Math.max(1, Math.round(ms / 600))})`;
     bar.style.transform = `scaleX(${Math.max(jetzt, Math.min(1, ziel)).toFixed(4)})`;
   }
   function satz(txt) {

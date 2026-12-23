@@ -26,7 +26,9 @@ Ladeprotokoll sagte nicht, wofür – es behielt nur die letzten 40 Schritte.
 - **Der Garten von heute wird vorbereitet**, nicht der Pavillon. Dessen Bilder gehen nach dem Öffnen einzeln hoch, nur wenn die Kamera steht (`LADEBILDER.nach`).
 - **Ladebildschirm** (`shell/panel_3d.html` `#ladebild`, `shell/css/laden.css`, `boot/laden_bild.js` → `LADEBILD`): ein Bild des heutigen Gartens (eigene Aufnahme aus
   dem Modell, `extra/natur-laden/dist/laden/garten.webp`), ein Balken und ein kurzer Satz, was gerade kommt. Der Balken läuft in jedem Abschnitt so lange, wie der
-  beim letzten Start auf diesem Rechner dauerte; er bewegt sich auch, während die Seite rechnet (nur `transform` und `opacity`). Das Protokoll liegt hinter dem Knopf
+  beim letzten Start auf diesem Rechner dauerte; er bewegt sich auch, während die Seite rechnet (nur `transform` und `opacity`), aber nur etwa zweimal je Sekunde
+  (`steps`). **Nichts auf dem Ladebildschirm darf sich dauernd bewegen**: Ein langsam näherkommendes Bild wurde sechzigmal je Sekunde neu gezeichnet und nahm der
+  Grafik die Zeit für den Garten; auf GitHub (dort zeichnet der Prozessor) dauerte der Start damit 50 statt 28 s. Das Protokoll liegt hinter dem Knopf
   „Protokoll“ und nennt die Schritte in Klartext (`LADEZEIT.name`); `?diag=1` öffnet es gleich. Die technische Zeile `#loading` bleibt für die Tests im Hintergrund;
   Meldungen, die man lesen muss (Laden gescheitert, Grafik zurückgesetzt), liegen über dem Bild (`body.lade-meldung`).
 - **Dateien kommen, während der Code läuft** (`shell/vorladen.js`, hinter dem Programm in der Seite): vorher schickte der Browser erst nach dem Ende des Programms

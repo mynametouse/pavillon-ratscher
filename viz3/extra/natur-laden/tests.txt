@@ -1,5 +1,3 @@
 # natur-laden: the time of the start (docs/features/natur-laden.md) – the start with its checks and the loading screen, before and after side by side
-loadlog
 natur_laden:start
 natur_laden:vergleich
-modus

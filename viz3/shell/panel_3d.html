@@ -10,7 +10,7 @@
     // laden: the bar starts at once, before any of the model's code is here – as long as the last start on this machine took (pav-loadlog, z)
     (function(){var g=45000,c=4000;try{var z=(JSON.parse(localStorage.getItem('pav-loadlog')||'{}')||{}).z;if(z&&z.g>4000){g=Math.min(180000,z.g);if(z.a&&z.a[0]&&z.a[0][1]>300)c=Math.min(30000,z.a[0][1])}}catch(e){}
     var b=document.getElementById('lb-bar'),l=document.getElementById('ladebild');l.style.setProperty('--lb-code',c+'ms');window.LB0={g:g,z:z||null};
-    requestAnimationFrame(function(){requestAnimationFrame(function(){b.style.transition='transform '+g+'ms cubic-bezier(.3,.5,.5,1)';b.style.transform='scaleX(.93)'})})})();
+    requestAnimationFrame(function(){requestAnimationFrame(function(){b.style.transition='transform '+g+'ms steps('+Math.round(g/600)+')';b.style.transform='scaleX(.93)'})})})();
     </script>
     <div id="loading">3D-Modell wird geladen …</div>
     <div class="ov where" aria-live="polite"><span id="where">Modellansicht</span><small>Entwurfsstudie, vereinfacht</small></div>
