@@ -39,8 +39,8 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
 - Unter dem Vordach des Bungalows, östlich der Haustür, steht ein Holzgestell. Kräuter hängen dort kopfüber an Haken und werden mit den Tagen des Kalenders
   blasser, Apfelringe hängen auf der Schnur. „Eine Woche später“ lässt die Zeit vergehen; was raschelt, kommt in Gläser. Auf dem unteren Brett stehen ein
   Steinzeugtopf mit blauer Blume, Garn und die Schere.
-- Tomatensoße, Marmelade (33 Sorten Obst, jede in ihrer Farbe) und Apfelmus werden **am Herd im Bungalow** eingekocht: Topf auf der freien Platte, Korb auf der
-  Spüle, die Hand rührt mit dem Kochlöffel und füllt Glas um Glas. Die Gläser haben ein beschriftetes Etikett mit Datum; „Gläser ins Regal bringen“ stellt sie
+- Tomatensoße, Marmelade (33 Sorten Obst, jede in ihrer Farbe) und Apfelmus werden **am Herd im Bungalow** eingekocht: Topf auf dem Herd, Korb auf einem Brett
+  über der Spüle, die Hand rührt mit dem Kochlöffel und füllt Glas um Glas. Die Gläser haben ein beschriftetes Etikett mit Datum; „Gläser ins Regal bringen“ stellt sie
   vor die Haustür ins Gestell. Steht im Entwurf kein Bungalow mehr, wird am Feuer eingekocht.
 
 ### Kochen am Feuer
@@ -126,4 +126,7 @@ sprudelnd kochen, Gelierprobe, heiß und randvoll füllen – REWE, „Marmelade
 
 - `natur-stauden`: seine feineren Pflanzen gewinnen (`GBSTAUDE.kennt`). Solange echte Früchte hängen, ruft `gg/gg_ernte.js` `GBSTAUDE.fruechte(false)`, und die
   Stäbe von Tomate und Bohne kommen nur noch von dort – nichts doppelt. Gerechnet: Rispen sitzen am Stiel, Bohnen 3 bis 6 cm vom Laub, Erdbeeren am Boden.
+- `natur-haus1` (V23b) hat auf der zweiten Platte einen eigenen Topf, ein echtes Becken mit Hahn und vor der Haustür eine Zinkwanne. Ist diese Küche da
+  (`HAUS1.LISTE`), steht der Einkochtopf davor auf dem Emaille; das Brett liegt auf dem Beckenrand; die Wanne steht unter dem unteren Brett des Gestells.
+  Alles nachgemessen, nichts steckt ineinander.
 - `natur-jahre`: dieselben Mengen und Tage (`GPJAHRE`, `GPJDAT`); in „Jahre“ verschwinden meine Früchte, die Punkte des Planers kommen zurück.
