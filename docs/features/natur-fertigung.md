@@ -133,3 +133,5 @@ Einheitentests in `viz3/test/unit/`: `fert_block` (Falkos Zahlen, Ablauf, Muster
 **V27c online seit 23.12.2026, 22:02** (ea733ba19): Prüfpaket 51433660361, Prüfen 51433660432, Feature 51433665094 (dazu 51430707751, 51430831540).
 
 **V28 online seit 23.12.2026, 23:30** (2cc9c6c9c): Prüfpaket 51450681341, Prüfen 51450681299, Feature 51450680294.
+
+**V28a online seit 23.12.2026, 23:55** (23d2591e8): Prüfpaket 51455615515, Prüfen 51455615733, Feature 51455615264.
