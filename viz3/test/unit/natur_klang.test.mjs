@@ -290,16 +290,14 @@ const mitte = x => {
   for (let i = 1; i < x.length; i++) if (x[i - 1] < 0 !== x[i] < 0) n++;
   return (n * R.SR) / (2 * x.length);
 };
-// (taut cloth is bright and dry, not deep: 500 Hz to 2 kHz in two recordings from inside a tent, viz3/extra/natur-klang/QUELLE.md)
-test('every covering has its own sound: glass bright, tiles hiss, shingles dull, cloth dry', () => {
-  const f = Object.fromEntries(['glas', 'ziegel', 'blech', 'schindel', 'plane'].map(a => [a, mitte(R.ganz(a, 1))]));
+// (after recordings, viz3/extra/natur-klang/QUELLE.md: taut cloth is dry and bright, not deep; a pane drums from 250 Hz to 2 kHz and only rings on top; tin
+// reaches highest)
+test('every covering has its own sound: tin brightest, tiles hiss, cloth dry, shingles dull, a green roof dullest', () => {
+  const f = Object.fromEntries(
+    ['glas', 'ziegel', 'blech', 'schindel', 'plane', 'gruen'].map(a => [a, mitte(R.ganz(a, 1))])
+  );
   assert.ok(
-    f.glas > 2300 &&
-      f.glas > f.blech &&
-      f.ziegel > f.schindel &&
-      f.blech > f.schindel &&
-      f.plane > f.schindel &&
-      f.plane < f.ziegel,
+    ['glas', 'ziegel', 'plane'].every(a => f[a] > 1.6 * f.schindel && f[a] < f.blech) && f.gruen < f.schindel,
     JSON.stringify(f)
   );
 });

@@ -37,6 +37,9 @@ Für Regen, Schritte, Wind, Bach und Feuer wurde das Spektrum (Terzbänder von 6
 | Klang | Aufnahmen |
 | --- | --- |
 | Regen auf Blech | [771981](https://freesound.org/s/771981/), [509113](https://freesound.org/s/509113/), [607074](https://freesound.org/s/607074/) |
+| Regen auf Glas | [660701](https://freesound.org/s/660701/), [724263](https://freesound.org/s/724263/), [616530](https://freesound.org/s/616530/) |
+| Regen auf Ziegeln | [466241](https://freesound.org/s/466241/) |
+| Regen auf Holzdächern | [787443](https://freesound.org/s/787443/), [532267](https://freesound.org/s/532267/) |
 | Regen auf Zelttuch | [816110](https://freesound.org/s/816110/), [581854](https://freesound.org/s/581854/) |
 | Schritte auf Kies | [509253](https://freesound.org/s/509253/) und die Aufnahmen der Website (`snd/step_gravel_*`, `step_grass_*`, `step_deck_*`) |
 | Schritte im Schnee | [261615](https://freesound.org/s/261615/), [553122](https://freesound.org/s/553122/) |
