@@ -106,7 +106,8 @@ with lib.browser() as b:
         warte(PLAN_DA, 80)
         settle(4)
         # natur-ordnung (23.12.2026): the tools stand in one window, „Werkzeuge“, each with its sentence
-        pg.click('#ggtop [data-gg=werkzeuge]'); settle()
+        # (the first click after the start: on a slow runner the page was still busy after 30 s, run 51236177020 – as in garten_wasser)
+        pg.click('#ggtop [data-gg=werkzeuge]', timeout=120000); settle()
         w = J("(() => { const b = document.querySelector('#ggpop [data-w=sonne] b') && document.querySelector('#ggpop [data-w=sonne]'); const z = GGSONNE.zustand(); return { on: GG.on, view: GG.ansichtNow(), b: !!b, text: b ? b.querySelector('b').textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, an: z.an, rech: z.stat.rechnungen, bild: document.querySelectorAll('.gg-sonne-bild').length, pan: document.querySelectorAll('.gg-sonne-pan').length }; })()")
         pg.keyboard.press('Escape'); settle()
         ck('the frame is on (plan); the tool „Sonnenkarte“ stands in the window „Werkzeuge“, off; nothing worked out, nothing drawn',
@@ -228,8 +229,9 @@ with lib.browser() as b:
         klick('#ggtop [data-knopf=jahreszeit]')
         warte("GGSONNE.zeit().offen", 30)
         mz = box('#ggzeit')
-        ck('a click opens its menu under the button: four seasons, three times of day, „Zurück zu heute“ (not yet: nothing changed)',
-           mz and kn and mz[1] >= kn[3] and E("document.querySelectorAll('#ggzeit [data-zeit]').length") == 4 and E("document.querySelectorAll('#ggzeit [data-stunde]').length") == 3
+        # (natur-aussen, V23b: „Nacht“ has come as the fourth hour)
+        ck('a click opens its menu under the button: four seasons, four times of day, „Zurück zu heute“ (not yet: nothing changed)',
+           mz and kn and mz[1] >= kn[3] and E("document.querySelectorAll('#ggzeit [data-zeit]').length") == 4 and E("document.querySelectorAll('#ggzeit [data-stunde]').length") == 4
            and E("document.querySelector('#ggzeit [data-heute]').disabled") is True, json.dumps([mz, kn]))
         klick('#ggzeit [data-zeit=winter]')
         klick('#ggzeit [data-stunde=abend]')

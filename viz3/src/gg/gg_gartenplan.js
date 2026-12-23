@@ -154,6 +154,7 @@ export const GGGARTENPLAN = (() => {
       P.r = z.r;
       P.az = z.az;
       P.el = z.el;
+      if (window.GGZONEN) window.GGZONEN.zeige(null); // (not with the place finder's red and yellow on the ground)
       GAME.shot();
       const url = GAME.R.domElement.toDataURL('image/jpeg', 0.84);
       return url && url.length > 4000 ? url : '';

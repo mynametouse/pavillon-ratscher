@@ -69,5 +69,7 @@ zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei T
 ## Für den Lead
 - Speicherplatz `pav-ggmusik-v1` (gewählte Stimmung) steht in `core/save.js`.
 - Zu Fuß färbt der Platz-Finder den Boden nicht mehr für das ausgewählte Ding ein, nur beim Setzen und Ziehen (`wunsch()` in `gg/gg_zonen.js`).
-- `moebel-radio.jpg` ist ein vorläufiges Kartenbild; das richtige kommt aus dem Lauf (`natur_aussen_bilder:--nur+moebel-radio`).
+- `moebel-radio.jpg` ist ein vorläufiges Kartenbild; das richtige entsteht im nächsten Lauf von `natur_aussen_bilder` (steht jetzt in `viz3/extra/natur-aussen/bilder_neu.txt`).
+- Der Browser-Test zählt Shader-Programme nach den Dingen, die damit gezeichnet werden: höchstens drei eigene (Tuch, Buch, Rauch); was andere im selben Zeitraum
+  zum ersten Mal zeigen, steht als Zeile `NEW PROGRAMS` im Protokoll.
 - Neue Fensternamen: GGVBAUM, GGVERWEILEN, GGMATTE, GGVREIN, GGKOERPER, GGVTON, GGBUCH, GGMUSIK, GGMUSIKREIN.

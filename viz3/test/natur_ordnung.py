@@ -3,7 +3,7 @@
 #   regale     every shelf in this window: one row of seven signs, the groups of a long shelf as tiles that all fit without scrolling, a group open, a card in the hand
 #   werkzeuge  the window „Werkzeuge“, a tool on and off, the way to a tool that needs another view
 #   eig        the properties of a house, a drawn way, a lamp, a plant, a building of today: nothing to scroll where it can be avoided, the most used on top
-#   fuss       on foot before a hammock with the place finder on: hint, tools, quick bar, legend and panels each have their own place (picture of auge, 23.12.2026)
+#   fuss       on foot before a hammock with a tool on: hint, tools, quick bar, legend and panels each have their own place (picture of auge, 23.12.2026)
 #   suche      everyday words, a slip of the finger, a tool
 #   neu        „Was ist neu?“: six pictures, a click leads there, it does not come again
 # Pictures in out/natur_ordnung/ (page_shot: optional on machines without a graphics card).
@@ -21,6 +21,7 @@ W, H = 1280, 631
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, W, H, errs, tier='mittel')
+    pg.set_default_timeout(120000)  # (a slow runner holds the page's frames back, above all right after the start)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -162,20 +163,26 @@ with lib.browser() as b:
             ck('the quick bar only where the library is not; its keys work in both', q0 is False and q1 is True and bool(a), json.dumps([q0, q1, a]))
 
         if teil('fuss'):
-            # the hammock alone on the lawn, one step before it, chosen, the place finder on – the fullest the lower middle gets on foot
+            # the hammock alone on the lawn, one step before it, chosen, a tool on – the fullest the lower middle gets on foot
             hm = E("(() => { const m = GBINNEN.ding('haengematte').mass, r1 = v => Math.round(v * 10) / 10; return GBAU.add('ding', -4, -24, { az: 270, o: { w: r1(m[0] + 0.2), d: r1(m[2] + 0.2), h: r1(m[1]), moebel: [{ d: 'haengematte', x: 0, y: 0, az: 90 }] } }); })()")
             lib.until(pg, f"(i => i && i.da === i.n)(GGINNEN.info({hm}))", 60)
             E(f"GG.waehle('bau', {hm})"); settle(2)
             pg.click('#gghebel [data-v=fuss]'); lande()
             E(f"(() => {{ const L = GB3D.LIVE.get({hm}), n = GBINNEN.nutzenR(L.B.innen.raum, L.B.innen.liste)[0], a = GB3D.toSite(L.r, n.x, n.y), s = GB3D.toSite(L.r, n.x, n.y + 1.0), P = GAME.P; P.x = s[0]; P.y = s[1]; P.feet = KERN.ground(s[0], s[1]) || 0; P.yaw = P.body = Math.atan2(a[0] - s[0], a[1] - s[1]) * 180 / Math.PI; P.pitch = -14; }})()")
             E(f"GG.waehle('bau', {hm})"); settle(6)
-            if not E("GG.werkzeugAn('zonen')"): lib.werkzeug(pg, 'zonen')
-            lib.until(pg, "document.querySelector('.gg-zonen-leg') && !document.querySelector('.gg-zonen-leg').hidden", 30); settle(6)
+            LIEGT = "(() => { const S = ['#ggtop', '#ggbib', '#ggeig', '#gghebel', '.gg-griff-schnell', '#ggwerk', '#gghin', '#actrow', '.gg-zonen-leg'], B = S.map(s => [s, NO.box(s)]).filter(q => q[1] && q[1][2] - q[1][0] > 4 && q[1][3] - q[1][1] > 4), X = []; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i][1], b = B[j][1]; if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) X.push([B[i][0], B[j][0]]); } return { B: Object.fromEntries(B), X }; })()"
             bild('12_zu_fuss')
-            o = J("(() => { const S = ['#ggtop', '#ggbib', '#ggeig', '#gghebel', '.gg-griff-schnell', '#ggwerk', '#gghin', '#actrow', '.gg-zonen-leg'], B = S.map(s => [s, NO.box(s)]).filter(q => q[1] && q[1][2] - q[1][0] > 4 && q[1][3] - q[1][1] > 4), X = []; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i][1], b = B[j][1]; if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) X.push([B[i][0], B[j][0]]); } return { B: Object.fromEntries(B), X }; })()")
-            print('fuss', json.dumps(o), flush=True)
-            ck('on foot nothing lies on anything: panels, lever, quick bar, tools, hint, action, legend', not o['X'] and all(k in o['B'] for k in ('#gghebel', '.gg-griff-schnell', '#ggwerk', '#actrow')), json.dumps(o))
-            lib.werkzeug(pg, 'zonen'); E("GG.waehle(null)"); pg.click('#gghebel [data-v=vogel]'); lande()
+            o = J(LIEGT); print('fuss', json.dumps(o), flush=True)
+            ck('on foot before the hammock nothing lies on anything: panels, lever, quick bar and „Hinlegen · E“', not o['X'] and all(k in o['B'] for k in ('#ggtop', '#ggbib', '#ggeig', '#gghebel', '.gg-griff-schnell', '#actrow')), json.dumps(o))
+            # a tool on: its chip has a place of its own as well (natur-verweilen, 23.12.2026: on foot the place finder colours the ground and shows its chip
+            # and legend only while something is in the hand – so the measuring tape is the tool here)
+            E("document.exitPointerLock && document.exitPointerLock()"); settle(2)
+            lib.werkzeug(pg, 'messen'); lib.until(pg, "GG.werkzeugAn('messen')", 20); settle(6)
+            bild('13_zu_fuss_messen')
+            o = J(LIEGT); print('fuss messen', json.dumps(o), flush=True)
+            ck('… and with the measuring tape on: its chip and the hint lie on nothing either', not o['X'] and '#ggwerk' in o['B'], json.dumps(o))
+            if E("GG.werkzeugAn('messen')"): lib.werkzeug(pg, 'messen')
+            E("GG.waehle(null)"); pg.click('#gghebel [data-v=vogel]'); lande()
         ck.errors([e for e in errs if '404' not in e])
     except Exception as e:
         import traceback; traceback.print_exc()

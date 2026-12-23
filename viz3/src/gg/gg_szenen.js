@@ -17,6 +17,8 @@ import { P } from '../game/walkable.js';
 import { applyCam } from '../game/camera.js';
 import { cv } from '../game/input.js';
 import { PLAN } from '../pavilion/plan.js';
+import { worldOf } from '../garden/site_base.js';
+import { GSEATS } from '../garden/garten_kit.js';
 import { GARAGE } from '../garden/garage.js';
 import { PLAY } from '../game/play.js';
 import { HUD } from '../game/hud.js';
@@ -138,6 +140,18 @@ export const GGSZENEN = (() => {
               .map(d => ({ name: d.name, P: rP(d.r) }))
           : [];
     } catch (e) {}
+    // (the plank with the cat on it at the hut's sunny wall – garden/details_haus2.js – is in no list of the planner's)
+    const kb = GSEATS.find(e => e.key === 'klotzbank');
+    if (kb)
+      dinge.push({
+        name: 'Bank mit Katze',
+        P: [
+          [-0.5, -2.25],
+          [1.34, -2.25],
+          [1.34, -1.8],
+          [-0.5, -1.8],
+        ].map(p => worldOf(kb.b, p[0], p[1]).slice(0, 2)),
+      });
     const geplant = [];
     for (const it of GBAU.state.items) {
       const B = GBAU.built(it);
@@ -456,6 +470,31 @@ export const GGSZENEN = (() => {
     return hit ? [hit[0], hit[1]] : null;
   }
   // the corner at a point: it takes hold of a tree or a wall, turns, gives way
+  // a roof that leans on a house finds its own place there (gbau/gb_anbau.js: under the eaves, up on the roof, or free before the overhang);
+  // what stands under it comes along – or its posts stand before the bench
+  function andocken(Q, z) {
+    const t = Q.teile.find(q => q.typ && (GBKAT.typ(q.typ) || {}).anbau);
+    if (!t) return;
+    const p = GBSZENEN.welt(z, t.x, t.y);
+    let r = null;
+    try {
+      r = GBANBAU.ort(
+        { id: 0, typ: t.typ, x: p[0], y: p[1], az: z.az + t.w, o: Object.assign({}, t.o) },
+        p[0],
+        p[1],
+        GBAU.state.items,
+        GBAU.built
+      );
+    } catch (e) {
+      console.warn('GGSZENEN', e);
+    }
+    if (!r || Math.abs(((((r.az - z.az - t.w) % 360) + 540) % 360) - 180) > 4) return;
+    const dx = r.x - p[0],
+      dy = r.y - p[1];
+    if (Math.hypot(dx, dy) > 1.6) return;
+    z.x += dx;
+    z.y += dy;
+  }
   function lege(x, y) {
     const Q = L();
     if (!Q) return;
@@ -464,7 +503,9 @@ export const GGSZENEN = (() => {
       w = a.az != null ? { az: a.az, wort: '' } : GBSZENEN.richtung(S.id, a.x, a.y, U),
       az = S.dreh != null ? S.dreh : w.az;
     S.ziel = { x: a.x, y: a.y, az, fang: a.fang, wort: S.dreh != null ? '' : w.wort };
-    S.erg = GBSZENEN.setze(Q, S.ziel, U, a.baum ? { baum: a.baum } : null);
+    if (a.fang === 'wand' && S.dreh == null) andocken(Q, S.ziel);
+    S.baum = a.baum ? { baum: a.baum } : null; // (the tree it leans on)
+    S.erg = GBSZENEN.setze(Q, S.ziel, U, S.baum);
     if (KG !== Q.id + '|' + Q.g + '|' + Q.k) baueGeist(Q);
     stelle();
   }
@@ -638,14 +679,14 @@ export const GGSZENEN = (() => {
     UM = null;
     lege(q.x, q.y);
     S.ziel.az = q.az;
-    S.erg = GBSZENEN.setze(L(), S.ziel, umfeld());
+    S.erg = GBSZENEN.setze(L(), S.ziel, umfeld(), S.baum);
     if (S.erg.lv > 1) {
       // (larger than the place: as it was)
       toast('In dieser Größe ist hier kein Platz.', 2600);
       Object.assign(S, { g: q.g, k: q.k });
       lege(q.x, q.y);
       S.ziel.az = q.az;
-      S.erg = GBSZENEN.setze(L(), S.ziel, umfeld());
+      S.erg = GBSZENEN.setze(L(), S.ziel, umfeld(), S.baum);
     }
     return !!setze();
   }

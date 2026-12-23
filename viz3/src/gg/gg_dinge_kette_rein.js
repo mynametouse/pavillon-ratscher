@@ -306,7 +306,10 @@ export const GGKETTEREIN = (() => {
         b = H0[i + 1][0],
         l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       if (l < 0.15) continue;
-      const B = GBKETTE.bogen(a, b, A.durch),
+      // above the heads of those who walk below, paper lanterns and glass ones a little higher
+      const unten =
+          max(St[i].zb || 0, St[i + 1].zb || 0) - O[2] + (art === 'lampions' || art === 'laternen' ? 2.15 : 1.95),
+        B = GBKETTE.bogen(a, b, A.durch, unten),
         m = max(6, Math.ceil(l / 0.35)),
         pts = [];
       for (let k = 0; k <= m; k++) pts.push(B(k / m));

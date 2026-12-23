@@ -64,6 +64,9 @@ with lib.browser() as b:
         E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); GPLAN.plannedClear && GPLAN.plannedClear(); GG.waehle(null); GG.arm(null); 0"); steps(4)
     EINFARBIG = []; GR = []
     def foto(datei, b=0, h=0):
+        # (the map of where grass grows is worked out a few milliseconds a frame after every change: done before the picture, as it is on a real
+        # computer after a second or two – else every card shows grass through its blanket)
+        E("(() => { let n = 0; while (window.BWKARTE && BWKARTE.site && BWKARTE.site.job && BWKARTE.tick && n < 20000) { BWKARTE.tick(); n++; } return n; })()"); steps(2)
         # (drawn and read in one breath: between two calls the canvas is empty – that made 48 black cards on 23.12.2026)
         u, streu = json.loads(E(f'NSZ.foto({b}, {h})')); d = base64.b64decode(u.split(',')[1]); open(datei, 'wb').write(d); GR.append(len(d))
         if streu < 9: EINFARBIG.append([os.path.basename(datei), round(streu, 1), len(d)])

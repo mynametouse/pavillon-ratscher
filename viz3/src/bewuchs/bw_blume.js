@@ -500,7 +500,10 @@ export const BWBLUME = (() => {
         .map(([gid, sh]) => {
           const s = L.find(q => q.id === 'gras:' + gid);
           return s && sh > 0
-            ? ['gras:' + gid, sh * s.anteil * HEADS * (Number.isFinite(e.dichte) ? e.dichte : 1) * (RASEN.has(+c) ? 0.35 : 1)]
+            ? [
+                'gras:' + gid,
+                sh * s.anteil * HEADS * (Number.isFinite(e.dichte) ? e.dichte : 1) * (RASEN.has(+c) ? 0.35 : 1),
+              ]
             : null;
         })
         .filter(Boolean);

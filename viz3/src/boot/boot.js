@@ -3,6 +3,8 @@
 // V16b4: every start step on its own – one that throws (a saved setting this version does not expect, a driver quirk) is logged and shown
 // under the loading text, the others and the GPU preparation still run (before, the rest of the start was skipped and the page stayed at
 // „Modell wird aufgebaut …“ for ever)
+import { LADEZEIT } from './laden_zeit.js';
+import { LADESHADER } from './laden_shader.js';
 import { SAVE } from '../core/save.js';
 import { $, cam, OFFLINE, QS, R, scene, VARIANT } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -65,6 +67,8 @@ bootStep('Luken', () => {
   for (const k of ['hatch', 'roofhatch']) setDoorNow(k, true);
 }); // the trapdoor and the roof hatch usually stand open
 requestAnimationFrame(frame);
+// laden: the graphics driver begins with the programs while the files are still on their way
+setTimeout(() => LADESHADER.frueh(() => !LOAD.allIn), 0);
 // phase 2: ?szenario=name starts in a situation a feature registered (KERN.scenario, core/kern.js) – once the model is up
 {
   const sz = QS.get('szenario');
@@ -201,6 +205,7 @@ const sayLoading = t => {
       if (diag || all || s > 25) {
         const st = all ? LOADLOG.steps : LOADLOG.steps.slice(-6);
         for (const x of st) line((x[0] / 1000).toFixed(1) + ' s  ' + x[1]);
+        if (all) for (const z of LADEZEIT.zeilen()) line(z); // laden: the sums per section
         if (all) {
           line(String(window.GLINFO ? GLINFO.renderer : '') + ' · ' + navigator.userAgent.slice(0, 110));
         }
@@ -252,11 +257,44 @@ const softHint = () => {
     2500
   );
 };
+// laden: the world's first steps behind the loading screen. What is worked out in small steps beside the game – the map of the lawn, of the blades,
+// the houses' plans, the streets' things – waited while the page loaded (game/game.js); it is done now, at most two and a half seconds, until a step
+// costs next to nothing: the page opens calm, and nothing on the lawn changes under one's eyes
+async function vorlauf() {
+  if (OFFLINE || window.FREEZE) return;
+  LADEZEIT.beginne('Vorlauf');
+  const offen = () =>
+    (window.BODENECHT && BODENECHT.jetzt().offen) || (window.BWKARTE && BWKARTE.site && BWKARTE.site.job);
+  const t0 = performance.now(),
+    grenze = GLINFO.soft ? 6000 : 2500;
+  let ruhig = 0,
+    luft = t0;
+  while (ruhig < 8 && performance.now() - t0 < grenze) {
+    const a = performance.now();
+    if (window.BWKARTE && BWKARTE.site) for (let k = 0; k < 8 && BWKARTE.site.job; k++) BWKARTE.tick();
+    KERN.update(0.033);
+    for (const fn of window.TICKS || [])
+      try {
+        fn(0.033);
+      } catch (e) {}
+    const d = performance.now() - a;
+    ruhig = d < 7 && !offen() ? ruhig + 1 : 0;
+    if (performance.now() - luft > 60) {
+      LOAD.alive = performance.now();
+      await new Promise(r => setTimeout(r, 0));
+      luft = performance.now();
+    }
+  }
+  LOADLOG.note('Vorlauf ' + Math.round(performance.now() - t0) + ' ms' + (offen() ? ', noch nicht fertig' : ''), true);
+}
 whenLoaded(() => {
   LOAD.prepStart = performance.now();
   FARBBUENDEL.start(); // farb-buendel: the many small things drawn together, before the shaders are made
-  prepareGPU(sayLoading)
+  // laden: the garden of today is set up before the first picture is prepared, not after it: what is prepared is what is shown (before, the
+  // finished pavilion's pictures and shadow went up first, and the garden's own followed when the loading screen was gone)
+  prepareGPU(sayLoading, startPhase)
     .catch(e => console.warn('prepare', e))
+    .then(vorlauf) // laden
     .then(() => {
       hideLoading();
       softHint();

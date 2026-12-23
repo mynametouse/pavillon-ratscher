@@ -179,7 +179,7 @@ export const GGFEUER = (() => {
         w: q.zuber ? 4.5 : 10,
         gr: 0.5 * g,
         fl: 0.55,
-        c: 0xff8a38,
+        c: 0xff9f4a,
         s: sd,
       },
     ]);
@@ -196,7 +196,7 @@ export const GGFEUER = (() => {
   function feld(k) {
     if (FELDER[k]) return FELDER[k];
     if (!RMAT) {
-      const n = 256,
+      const n = 128,
         A = GGRAUCH.bild(n),
         cv = document.createElement('canvas');
       cv.width = cv.height = n;

@@ -28,6 +28,9 @@ Einzelblätter, die frei in der Luft hingen.
   (`n8ao`). In einer Krone steht alles dicht beieinander – das nahm der Erle gut ein Fünftel ihres Lichts, auch den Blättern in der Sonne, und in Bewegung
   war es jedes Mal weg. Blätter bekommen davon nur noch ein Viertel (`garden/baum_ao.js`). Dazu das Licht, das sonnige Blätter ins Innere weitergeben,
   weniger Plakatgrün und ein lockererer Wuchs. Ihr Schatten war ein Zehntel so hell wie der Rasen, jetzt ein Fünftel, wie auf einem Foto. Die Krone hat ein Drittel weniger Blattkarten (7300 statt 11300 aus der Nähe).
+- **Die jungen Bäume von heute** (rotes Laub, gelbes Laub, Apfel, Strauch mit Beeren – Pflanzungen von diesem Herbst): ein dünner, nicht ganz gerader Stamm mit feinen Zweigen
+  und 570 bis 960 kleinen Blättern statt vier Speichen mit handgroßen Einzelblättern; ihre Farben wie auf den Fotos, im Winter kahl. Am Fuß krümelige Erde mit Gießrand, die ins Gras
+  ausläuft; die zwei Pflanzlöcher sind innen dunkel, der Aushub liegt als Haufen dazwischen (`garden/baum_jung.js`).
 - **Am Stamm:** weicher Wurzelanlauf mit Moos, Flechten auf den Ästen, Astlöcher, abgestorbene Zweige; die Rinde hat ihren richtigen Maßstab.
 - **Kein Baum gleicht dem nächsten:** jeder steht ein wenig schief, hat sein eigenes Grün und schwankt im Wind in seinem eigenen Takt (`wetter/wx_wind.js`).
 - **Nichts springt mehr in die Ferne:** Blattkarten wachsen oder verschwinden auf dem Weg zur nächsten Stufe, Baum für Baum.
@@ -41,6 +44,7 @@ Einzelblätter, die frei in der Luft hingen.
 | `garden/baum_licht.js` (neu) | `BAUMLICHT.blatt`: wie Blätter Licht nehmen – ein paar Zeilen im vorhandenen Blattstoff (Durchlicht, Korn, Übergang der Stufen) |
 | `garden/baum_ao.js` (neu) | `BAUMAO`: Blätter bekommen nur ein Viertel der Bild-Verdeckung – der Blattstoff schreibt eine Marke in den Alphakanal, die Mischung von `n8ao` liest sie; ohne neuen Durchgang, `?baumao=aus` schaltet es ab |
 | `garden/baum_apfel.js` (neu, rein) | `BAUMAPFEL`: wo auf den Ästen des Apfelbaum-Modells ein Blattzweig sitzt (467 Stellen, aus dem Modell abgeleitet) |
+| `garden/baum_jung.js` (neu, rein) | `BAUMJUNG`: die jungen Bäume von heute und die Erde um ihren Fuß – ein Netz Holz, ein Netz Laub; `garden/garten_heute.js` stellt sie hin |
 | `garden/baum_boden.js` (neu) | `BAUMBODEN`: Laub, Blütenblätter, Fallobst – erst gebaut, wenn die Jahreszeit danach fragt |
 | `garden/trees.js` | nutzt die vier; `treeLeafLevels` gibt jeder Karte mit, was aus ihr wird; `blattStoff`, `BAUMLISTE` |
 | `garden/laub_jahr.js`, `laub_jahr_rein.js` | Apfelkronen, Bilder für Blüte und Frucht (`LAUBREIN.BILDER`), eigene Tage je Baum, Laubfall |

@@ -170,6 +170,7 @@ export const GGORD = (() => {
   const EINZELN = {
     // the catalogue
     badezuber: 'bauten/sauna',
+    'kissen-decke': 'dinge/schlafen',
     dusche: 'bauten/sauna',
     'weg-frei': 'wege/wege',
     trittsteine: 'wege/wege',
@@ -252,11 +253,13 @@ export const GGORD = (() => {
     'zaun-frei:sichtschutz': ['sichtschutz', 'gerade'],
     'zaun-frei:maschendraht': ['maschendraht', 'gerade'],
     'mauer-frei:trocken': ['trockenmauer', 'gerade'],
+    insektenhaus: ['insektenhotel', 'selbst bauen'], // natur-insekten: one insect hotel on the shelf
   };
   const GERADE_SAGT = {
     gerade: 'In geraden Stücken abstecken',
     eckig: 'Rechteckig, in festen Maßen',
     abstecken: 'Ecke für Ecke abstecken',
+    'selbst bauen': 'Schlichter, dafür mit Holzliste und Anleitung',
   };
   // the same thing twice in two catalogues: outside only the one built of real timber (with its wood list) is shown
   const DOPPELT_DRAUSSEN = new Set(['bank']);
@@ -545,6 +548,7 @@ export const GGORD = (() => {
       satz: 'Heute und Entwurf im Wechsel',
       such: 'vergleich heute entwurf',
       zeig: true, // (stands under the picture while it is on)
+      durch: 'luftbild', // (the aerial photo hides the draft by itself and shows it again: one thing to switch off, not two)
       bild: '<rect x="2" y="3" width="12" height="10" rx="1.4"/><path d="M8 3v10M4.4 10l1.4-2 1.2 1.4M10 10l2.2-3"/>',
     },
     jahre: {
@@ -677,6 +681,18 @@ export const GGORD = (() => {
   }
   // the buttons that stay in the bar itself (the season, with the clock)
   const LEISTE = new Set(['jahreszeit']);
+  // the picture on the tile of a group: a card one recognizes it by at 86 px width (else the first card that has a picture)
+  const TITEL = {
+    Obstbäume: 'walnuss-nr26',
+    'Beeren und Nüsse': 'gartenerdbeere',
+    Kräuter: 'salbei',
+    Blumen: 'phlox',
+    Bäume: 'rotbuche',
+    Sträucher: 'hundsrose',
+    Licht: 'laternen-gruppe',
+    Deko: 'strauss-dahlien',
+    'Kissen und Betten': 'kissen-decke',
+  };
   // ---------------------------------------------------------------- the properties ----------------------------------------------------------------
   // sections of other modules that bring no line of their own (`falt`) and are not what one looks for first: one line until it is clicked
   const TEIL = {
@@ -695,6 +711,7 @@ export const GGORD = (() => {
     WERKZEUG,
     SPALTEN,
     LEISTE,
+    TITEL,
     TEIL,
     fach: id => NACH_ID.get(id) || null,
     fachVon: regal => REGAL[regal] || 'dinge',

@@ -8,6 +8,7 @@
 // (tiere/insekten_orte.js blueten): the upper edge of a head is where an insect stands.
 //   INSWIESE.frag(x, y, dann)   ask for the flowers round (x, y); dann(list) when they are there: [{ x, y, z, n, r, art, oben, wiese }], or null
 //   INSWIESE.halme()            the tips of the tall plants there (over 35 cm), as asked last: [{ x, y, z, n, wt }]
+//   INSWIESE.deckung(map, dann) what of a picture is to be seen: { n, A }, null until the card has answered, undefined where it cannot
 //   INSWIESE.geht()             false where the card cannot tell (no float targets, no flowers drawn): then insekten.js goes by the table
 //   INSWIESE.stand()            { geht, gefragt, pflanzen, orte, ms, err }
 import * as THREE from 'three';
@@ -197,6 +198,87 @@ void main() {
     S.msFrag = +(performance.now() - t0).toFixed(2);
     return true;
   }
+  // how much of a picture is to be seen, place by place: the models' pictures may lie on the card packed (KTX2, core/assets.js), where the processor cannot
+  // look – so the card draws the opacity alone into a small picture, once for each. { n, A } (INSREIN.spitzen), null until it is there (dann() is
+  // called then; or asked again), undefined where the card cannot tell
+  const DECK = new WeakMap(),
+    LEER = new WeakMap(),
+    DN = 256;
+  let D = null;
+  function deckung(map, dann) {
+    const da = DECK.get(map);
+    if (da !== undefined) return da || undefined;
+    if (!map.image || (D && D.laeuft)) return null;
+    try {
+      if (!D) {
+        const mat = new THREE.ShaderMaterial({
+            uniforms: { t: { value: map } },
+            vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4( position.xy * 2.0, 0.0, 1.0 ); }',
+            fragmentShader:
+              'uniform sampler2D t; varying vec2 u; void main() { gl_FragColor = vec4( texture2D( t, u ).a ); }',
+            blending: THREE.NoBlending,
+            depthTest: false,
+            depthWrite: false,
+            toneMapped: false,
+          }),
+          P = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat),
+          scene = new THREE.Scene();
+        mat.name = 'insekten-deckung';
+        P.frustumCulled = false;
+        scene.add(P);
+        D = {
+          mat,
+          scene,
+          cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+          rt: new THREE.WebGLRenderTarget(DN, DN, { depthBuffer: false, generateMipmaps: false }),
+          buf: new Uint8Array(DN * DN * 4),
+          warm: 0,
+          laeuft: false,
+        };
+      }
+      D.mat.uniforms.t.value = map;
+      const rt0 = R.getRenderTarget(),
+        ac = R.autoClear;
+      R.setRenderTarget(D.rt);
+      if (D.warm < 6) {
+        // (its program first, in the background where the browser can)
+        if (!D.warm) R.compile(D.scene, D.cam);
+        const p = R.properties.get(D.mat).currentProgram;
+        if (++D.warm < 6 && p && p.isReady && !p.isReady()) {
+          R.setRenderTarget(rt0);
+          return null;
+        }
+        D.warm = 6;
+      }
+      R.autoClear = true;
+      R.render(D.scene, D.cam);
+      R.setRenderTarget(rt0);
+      R.autoClear = ac;
+      D.laeuft = true;
+      R.readRenderTargetPixelsAsync(D.rt, 0, 0, DN, DN, D.buf).then(
+        () => {
+          D.laeuft = false;
+          const A = new Uint8Array(DN * DN);
+          let z = 0;
+          for (let k = 0; k < A.length; k++) if ((A[k] = D.buf[k * 4]) > 127) z++;
+          // (nothing or all of it: the picture itself is not there yet – asked again, not for ever)
+          const leer = z && z < A.length ? 0 : (LEER.get(map) || 0) + 1;
+          LEER.set(map, leer);
+          if (!leer) DECK.set(map, { n: DN, A });
+          else if (leer > 20) DECK.set(map, false);
+          if (dann) dann();
+        },
+        () => {
+          D.laeuft = false;
+          DECK.set(map, false);
+        }
+      );
+    } catch (e) {
+      DECK.set(map, false);
+      return undefined;
+    }
+    return null;
+  }
   function aus(e) {
     S.err = String((e && e.message) || e).slice(0, 160);
     S.geht = false;
@@ -234,7 +316,8 @@ void main() {
         n++;
         const c = Math.round(d[b + 2]),
           z = Z.get(c);
-        if (H > 0.35 && S.H.length < 90) {
+        // (all of them: with the first ninety, those of the lawn's south-west corner, none was left for the brook in the north)
+        if (H > 0.35 && S.H.length < 2000) {
           const q = INSORTE.spitze('w' + c, im, 8, reihen, c % 8, c >> 3),
             p = q && q[(t + f) % q.length],
             l = Math.hypot(d[b], d[b + 1]) || 1;
@@ -288,6 +371,7 @@ void main() {
   return {
     S,
     frag,
+    deckung,
     halme: () => S.H,
     geht: () => S.geht,
     stand: () => ({

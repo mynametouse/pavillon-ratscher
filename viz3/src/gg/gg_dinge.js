@@ -74,6 +74,13 @@ export const GGDINGE = (() => {
         // material that glows by itself). The glowing part gets a material of its own, dark until the lamp is switched on
         // (a built thing's flames and glowing parts are marked already)
         if (m.userData.flamme || m.userData.leucht) continue;
+        // (data: schirm – which of the model's meshes is the milky glass round the bulb: it shines too, softly)
+        if (d.schirm === meshes.indexOf(m) && !Array.isArray(m.material) && mt.emissive) {
+          m.userData.leucht = true;
+          m.userData.kraft = 0.42;
+          m.material = dunkel(mt);
+          continue;
+        }
         if (d.flamme && nm.includes(d.flamme)) {
           m.userData.flamme = true;
           m.visible = false;
@@ -144,7 +151,7 @@ export const GGDINGE = (() => {
                 w: 3.8 + 18 * p.r,
                 gr: p.r + 0.2,
                 fl: 0.55,
-                c: 0xff8a38,
+                c: 0xff9f4a,
                 s: s(),
               }
             : {
@@ -250,7 +257,7 @@ export const GGDINGE = (() => {
       });
       lampen.push({ p: nl.at.slice(), cd: 2.6 * nl.staerke, w: nl.weite * 1.1, gr: 0.1, fl: 0, c: nl.farbe, s: s() });
     } else if (nf && !lampen.length)
-      lampen.push({ p: [nf.at[0], nf.at[1], nf.at[2] + 0.18], cd: 16, w: 7, gr: 0.34, fl: 0.5, c: 0xff8a38, s: s() });
+      lampen.push({ p: [nf.at[0], nf.at[1], nf.at[2] + 0.18], cd: 16, w: 7, gr: 0.34, fl: 0.5, c: 0xff9f4a, s: s() });
     if (!punkte.length && !lampen.length) return null;
     // said outright (K.lampe) counts alone; a flame's halo is its flame's light; bulbs that hang close together light as one
     let B = lampen.some(l => l.fest) ? lampen.filter(l => l.fest) : lampen;
