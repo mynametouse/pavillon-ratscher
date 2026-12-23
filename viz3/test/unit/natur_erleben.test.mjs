@@ -49,6 +49,7 @@ function welt(items, pflanzen) {
       };
     }),
     pflanzen: [],
+    gruen: [],
     nass: () => false,
     boden: () => 0,
     sonne: { morgen: 95, mittag: 170, nachmittag: 225, abend: 275 },
@@ -78,6 +79,8 @@ function welt(items, pflanzen) {
       c = U ? F.mitte(U) : [it.x, it.y];
     if (art === 'haus' || (art === 'blick' && h > 1.3)) W.koerper.push({ poly: ecken, z0: -1, z1: h, id: i });
     if (art === 'blick') return;
+    if (art === 'beet' || art === 'wiese')
+      W.gruen.push({ poly: ecken, z0: -1, z1: art === 'beet' ? 0.95 : 0.5, id: i });
     W.dinge.push({
       id: i,
       x: c[0],
@@ -101,6 +104,7 @@ function welt(items, pflanzen) {
       bunt: /stauden|kraut|zwiebel|blume/i.test(String(q.schicht || '')),
     });
     if (s.h > 2.2) W.kronen.push({ x: p.x, y: p.y, z: s.h * 0.65, rh: s.w / 2, rv: s.h * 0.32 });
+    else if (s.h > 0.9) W.kronen.push({ x: p.x, y: p.y, z: s.h * 0.5, rh: s.w / 2, rv: s.h * 0.48 });
   }
   let best = null;
   for (const w of wege)
@@ -139,6 +143,12 @@ function pruefe(name, W) {
     }
     assert.ok(q.min > AUF && (q.ende ? q.min > UNTER : q.min < UNTER), `${name}/${q.name}: by day, the last at dusk`);
   });
+  // the evening's place is to be seen: most lines to it are free, also of the beds in front of it
+  const abend = L.find(q => q.art === 'licht');
+  if (abend && abend.gruppe) {
+    const v = R.sicht(abend.kam(0.5).p, abend.gruppe, W);
+    assert.ok(v > 0.6, `${name}: the evening's place is hidden (${v.toFixed(2)})`);
+  }
   // the day goes on, never back
   L.reduce((a, q) => (assert.ok(q.min > a, `${name}: ${q.art} at ${q.min}`), q.min), -1);
   for (const q of L) {
