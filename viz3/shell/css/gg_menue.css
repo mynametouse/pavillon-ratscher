@@ -4,7 +4,7 @@
 
 /* ---- „Nur der Garten“: one rule for everything in the panel of the 3D view, also for what comes later; the action on foot stays, small; the plan keeps its
    drawing, the scale, a photo or a map laid under it and the line with its sources. A thing taken while the menus are away has its handles (gggreif) ---- */
-body[data-ggnur="1"] #p-3d>:not(#stage):not(#ggnur):not(#loading):not(#menu):not(#actrow):not(#npcpanel):not(#npcsub):not(#talkbtn):not(#machwin):not(#topsvg):not(#topscale):not(#geoattr):not(.vw-bleibt),
+body[data-ggnur="1"] #p-3d>:not(#stage):not(#ggnur):not(#ggfoto):not(#loading):not(#menu):not(#actrow):not(#npcpanel):not(#npcsub):not(#talkbtn):not(#machwin):not(#topsvg):not(#topscale):not(#geoattr):not(.vw-bleibt),
 body[data-ggnur="1"] #stage>#gggaeste,body[data-ggnur="1"] #stage .gg-griff-schnell,
 body[data-ggnur="1"]:not([data-gggreif="1"]) #stage>:not(canvas):not(.gg-luft-bild):not(.gg-sonne-bild){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .16s,visibility 0s .16s}
 body[data-ggnur="1"] #p-3d>#actrow{left:12px;right:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 28px);opacity:.82}
@@ -16,6 +16,14 @@ body[data-ggnur="1"] #p-3d>#actrow{left:12px;right:12px;bottom:calc(max(14px,env
 #ggnur:is(.wort,:hover,:focus-visible) span{display:inline-flex}
 #ggnur.still:not(:hover):not(:focus-visible){opacity:0}
 #ggnur:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+/* a camera above it: the picture as a file (gg_foto.js) */
+#ggfoto{position:absolute;z-index:9;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 41px);display:flex;align-items:center;gap:8px;box-sizing:border-box;height:34px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(24,24,22,.62);color:#f1f2ec;font:500 12.5px/1 var(--f-body);white-space:nowrap;cursor:pointer;opacity:.5;transition:opacity .35s}
+#ggfoto[hidden],body[data-ggv="plan"] #ggfoto{display:none}
+#ggfoto span{display:none}
+#ggfoto:is(.wort,:hover,:focus-visible){opacity:1;background:rgba(24,24,22,.8);padding:0 13px 0 11px}
+#ggfoto:is(.wort,:hover,:focus-visible) span{display:inline}
+#ggnur.still~#ggfoto:not(.wort):not(:hover):not(:focus-visible){opacity:0}
+#ggfoto:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 
 /* ---- … and a small sign beside what one points at (gg_schild.js) ---- */
 #ggschild{position:absolute;z-index:9;left:0;top:0;display:flex;flex-direction:column;gap:3px;box-sizing:border-box;max-width:280px;padding:8px 12px 9px;border-radius:10px;background:rgba(24,24,22,.86);color:#f6f3ea;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .18s}
@@ -37,7 +45,7 @@ body[data-gg="1"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-
 body[data-ggweg="zieht"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster,.gg-ansicht-mini),body[data-ggweg="zieht"] #gggaeste{opacity:0!important;pointer-events:none!important}
 body[data-ggweg="setzt"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster),body[data-ggweg="setzt"] #gggaeste{opacity:.13!important}
 body[data-ggweg="regelt"] #p-3d>#ggbib{opacity:.13}
-@media (prefers-reduced-motion:reduce){body[data-gg="1"] #p-3d>*,#ggnur,#ggschild{transition:none!important}}
+@media (prefers-reduced-motion:reduce){body[data-gg="1"] #p-3d>*,#ggnur,#ggfoto,#ggschild{transition:none!important}}
 
 /* ---- on foot with the mouse caught: nothing can be clicked, so nothing stands before the garden; the quick bar (keys 1–8) is a breath ---- */
 body[data-gg="1"] #p-3d>:is(#ggtop,#gghebel,#ggwerk,.gg-ansicht-mini,.gg-zonen-leg),body[data-gg="1"] #stage .gg-griff-schnell{transition:opacity .5s}
@@ -132,3 +140,13 @@ body[data-gg="1"][data-ggv="plan"] #p-3d>:is(#ggvs,#ggassi,.gg-fenster[data-plat
 #p-3d>.gg-fenster>header>b{flex:1;font:700 16px/1.2 var(--f-display)}
 #p-3d>.gg-fenster>.gg-inhalt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 16px 14px}
 body[data-ggfl="1"] #ggbib,body[data-ggfl="1"] .gg-griff-schnell{display:none!important}
+
+/* ---- watching a building go up: at 1280 px the bar ran over its edge and the choice of the tempo was squeezed to a line ---- */
+.gg-schau-tempo{flex:none}
+@media (max-width:1400px){
+.gg-schau-tasten [data-s="kamera"] span,.gg-schau-nr i{display:none}
+}
+@media (min-width:901px) and (max-width:1400px){.gg-schau-nr{margin:0 5px}}
+@media (max-width:1250px){.gg-schau-uhr{display:none}}
+@media (max-width:1180px){.gg-schau-tasten .gle-knopf{display:none!important}}
+@media (min-width:901px) and (max-width:1060px){.gg-schau-tasten{flex-wrap:wrap}}

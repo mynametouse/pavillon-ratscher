@@ -839,7 +839,7 @@ export const RAUMREIN = (() => {
           zl++;
         }
     const ly = zl ? (0.2126 * L3[0] + 0.7152 * L3[1] + 0.0722 * L3[2]) / zl : 0,
-      boden0 = (0.07 + 0.75 * (S.nacht || 0)) * (1 - 0.4 * min(1, ly / max(1e-6, 0.5 * hy))) * (R.hell || 1),
+      boden0 = (0.1 + 0.72 * (S.nacht || 0)) * (1 - 0.4 * min(1, ly / max(1e-6, 0.5 * hy))) * (R.hell || 1),
       G3 = H.map(v => (hy + (v - hy) * 0.5) * boden0),
       // (a fire makes everything orange; the eye takes a third of that back)
       v3 = L3.map(v => (ly > 1e-9 ? pow(max(0.15, v / zl / ly), -0.33) : 1)),

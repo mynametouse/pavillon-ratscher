@@ -698,6 +698,65 @@
     gleich(fremde(text()), A, 'geleert und zurückgeholt, im Speicher');
     H.pruefe('fremd');
   };
+  // two windows of the page: what is planned in the other one stands here, too, and nobody writes over it (core/save.js folge)
+  TEILE.zwei = async ({ zeile }) => {
+    const K = 'pav-gbau-v1',
+      G = 'pav-gplan-v1',
+      O = H.plaetze(4),
+      text = k => localStorage.getItem(k),
+      // the other window writes: into the store, and this one is told
+      dort =
+        H.dort ||
+        (async (k, s) => {
+          localStorage.setItem(k, s);
+          window.dispatchEvent(Object.assign(new Event('storage'), { key: k, newValue: s, storageArea: localStorage }));
+        }),
+      ids = () => GBAU.state.items.map(it => it.typ + it.id).join(' ');
+    await H.neuAnfang();
+    H.tu('eine Laube und eine Bank hier');
+    const a = GBAU.add('laube', O[0][0], O[0][1], {}),
+      b = GBAU.add('gartenbank', O[1][0], O[1][1], {});
+    GPLAN.add(GPLAN.data.db.list[3].id, O[2][0], O[2][1]);
+    await H.warte(400);
+    await H.ruhe(2);
+    H.tu('im anderen Fenster: Bank weg, Beet dazu, Laube rot, zweiter Entwurf, ein Baum');
+    const P = JSON.parse(text(K)),
+      Q = JSON.parse(text(G));
+    P.items = P.items.filter(it => it.id !== b);
+    P.items.find(it => it.id === a).o.farbe = 'rot';
+    P.items.push({ id: P.nid, typ: 'beet-frei', x: O[1][0], y: O[1][1], az: 270, o: {} });
+    P.nid++;
+    P.entw.rest.B = {
+      items: [{ id: 1, typ: 'gartenbank', x: O[3][0], y: O[3][1], az: 90, o: {} }],
+      nid: 2,
+      best: {},
+      pfl: [],
+    };
+    P.entw.namen = { ...(P.entw.namen || {}), B: 'von drüben' };
+    Q.items.push({ ...Q.items[0], x: Q.items[0].x + 2 });
+    const s1 = JSON.stringify(P);
+    await dort(K, s1);
+    await dort(G, JSON.stringify(Q));
+    await H.warte(600);
+    await H.ruhe(3);
+    H.pruefe('aus dem anderen Fenster');
+    zeile('hier steht jetzt: ' + ids() + ', Pflanzen ' + GPLAN.state.items.length);
+    if (ids() !== P.items.map(it => it.typ + it.id).join(' ')) H.fund('Das andere Fenster kommt nicht an', ids());
+    if (GPLAN.state.items.length !== 2)
+      H.fund('Die Pflanzen des anderen Fensters kommen nicht an', GPLAN.state.items.length);
+    if (GB3D.S.n !== P.items.length) H.fund('Es steht nicht im Garten', GB3D.S.n + ' von ' + P.items.length);
+    if (GBAU.draftName('B') !== 'von drüben') H.fund('Der zweite Entwurf fehlt', GBAU.draftName('B'));
+    if (text(K) !== s1) H.fund('Beim Lesen wird schon wieder geschrieben', H.erst(s1, text(K)));
+    if (!H.gesagt().some(t => /anderen Fenster/.test(t)))
+      H.fund('Niemand sagt etwas dazu', H.gesagt().slice(-2).join(' | '));
+    H.tu('hier weiter: noch eine Bank, und zurück');
+    const vor = H.stand();
+    GBAU.add('gartenbank', O[2][0] + 1, O[2][1] + 3, {});
+    await H.ruhe(2);
+    if (JSON.parse(text(K)).items.length !== 3) H.fund('Hier geplantes wird nicht gespeichert', text(K).slice(0, 200));
+    await H.rund(vor, 'nach dem anderen Fenster', true);
+    await H.neuAnfang();
+  };
   TEILE.alt = async ({ wahl, zeile }) => {
     const P = JSON.parse(wahl),
       I = GBAU.state.items,

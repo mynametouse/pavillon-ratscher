@@ -359,7 +359,7 @@ export const GGPFLEGE = (() => {
     return (
       `<li><p>${zeichen(w.art)}<b>${esc(w.name)}</b><i>−${std(w.h)}</i></p><p class="s">${esc(w.satz)}</p>` +
       (w.braucht ? `<p class="b">${esc(w.braucht)}</p>` : '') +
-      `<div class="gg-pf-r"><span>${esc(mehr.join(' · '))}${w.stand === 'versuch' ? ' · Versuch' : w.stand === 'selbst bauen' ? ' · selbst bauen' : ''}</span><button type="button" class="gg-btn sm" data-weg="${esc(w.id)}">${w.tun.gewohnt && !w.tun.dazu ? 'So machen wir es' : 'Einbauen'}</button></div></li>`
+      `<div class="gg-pf-r"><span>${esc(mehr.join(' · '))}${w.stand === 'versuch' ? ' · Versuch' : w.stand === 'selbst bauen' ? ' · selbst bauen' : ''}</span><button type="button" class="gg-btn sm" data-weg="${esc(w.id)}">${w.tun.gewohnt && !w.tun.dazu && !w.tun.setz ? 'So machen wir es' : 'Einbauen'}</button></div></li>`
     );
   }
   function wegeHtml(q) {
@@ -460,10 +460,18 @@ export const GGPFLEGE = (() => {
         O.weg || [],
         O.dazu.map(d => ({ typ: d.typ, x: d.x, y: d.y, az: d.az, o: d.o || {} }))
       );
+    // an option of something that stands
+    const setz = (O.setz || [])
+      .map(q => {
+        const it = GBAU.state.items.find(e => e.id === q.id);
+        return it && { id: q.id, k: q.k, alt: GBKAT.opts(it.typ, it.o || {})[q.k], ok: GBAU.setOpt(q.id, q.k, q.v) };
+      })
+      .filter(q => q && q.ok);
+    if (setz.length) ids = ids.concat(setz.map(q => q.id));
     if (ids.length && !O.ruf) ids = ids.concat(safe(() => anschliessen(ids), []));
     if (O.gewohnt) gewohnheit(O.gewohnt, true);
     if (ids.length)
-      U.getan.set(w.id, { ids, alt, name: w.name, art: w.art, zu: w.zu, auch: w.auch, gewohnt: O.gewohnt });
+      U.getan.set(w.id, { ids, alt, setz, name: w.name, art: w.art, zu: w.zu, auch: w.auch, gewohnt: O.gewohnt });
     return ids;
   }
   // what a new device asks for reaches it, if something gives it: water from the pump or the tank, power from the store, the station or the house
@@ -632,10 +640,10 @@ export const GGPFLEGE = (() => {
     const g = getan(id);
     einSchritt('Zurücknehmen', () => {
       if (g) {
-        GBAU.ersetze(
-          g.ids.filter(i => GBAU.state.items.some(q => q.id === i)),
-          g.alt
-        );
+        const bleibt = new Set((g.setz || []).map(q => q.id));
+        for (const q of g.setz || []) GBAU.setOpt(q.id, q.k, q.alt);
+        const weg = g.ids.filter(i => !bleibt.has(i) && GBAU.state.items.some(q => q.id === i));
+        if (weg.length || g.alt.length) GBAU.ersetze(weg, g.alt);
         U.getan.delete(id);
         if (g.gewohnt) gewohnheit(g.gewohnt, false);
       } else gewohnheit(id, false);
