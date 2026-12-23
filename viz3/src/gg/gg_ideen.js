@@ -139,7 +139,10 @@ export const GGIDEEN = (() => {
         [PLATTE[0], PLATTE[3]],
       ],
     });
-    const reserve = S.buildings.filter(b => b.key === 'pavillon').map(kopie);
+    // (in every phase the same: the place the large house would take stays free – the best seeds were chosen with it)
+    const reserve = inZeichnung(Object.assign({}, GPLAN.site(), { buildings: [GPLAN.pavillon()] })).buildings.map(
+      kopie
+    );
     // the brook's axis, a point every metre
     const line = [];
     for (let t = STREAM.tLim[0]; t <= STREAM.tLim[1]; t += 1) {
