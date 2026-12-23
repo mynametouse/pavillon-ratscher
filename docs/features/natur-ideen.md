@@ -35,6 +35,9 @@ ist eine wichtige Sache“. Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, 
 | `gbau/gb_ideen_natur2.js` (`GBIDNATUR2`, rein) | Hauptstücke der anderen sechs Stile (Rasen wie ein See, weich und modern, Lichtung, Kiesgarten) und `nachziehen()`: was ein Rezept noch gerade gelegt hat, bekommt zum Schluss seinen Umriss |
 | `gg/gg_natuerlich.js` (`GGNATUR`) | Zeile im Regal, Abschnitt in den Eigenschaften, Regler |
 
+- **Ideen nach Wunsch und Thema** (Knopf „Neue Idee“) werden nach dem Zeichnen umgewandelt: `GBIDEEN.schwinge()` macht aus ihren geraden Teilen dasselbe wie „Natürlicher
+  machen“. Hat der Berater mehr gegen die Bögen als gegen das Gerade, bleibt der Garten gerade (bei sechs Probe-Themen einmal: ein Beet geriet unter den Apfelbaum). Die
+  Gruppe „Ausgesucht“ ist noch gerade; ein Klick auf „Natürlicher machen“ hilft dort.
 - Ein Stil schwingt, wenn er in `gb_ideen_daten.js` ein Feld `organ` hat (Wegbelag und -breite, was in den Beeten wächst, wie weit ein Weg schwingt …).
   `erzeuge({ organ: false })` gibt weiter die alte gerade Fassung (für Tests von „Natürlicher machen“).
 - Freie Formen werden beim Suchen nicht gebaut (tausende Steine und Halme), nur ihr Umriss, ihre Maße und ihre Kosten gerechnet (`bauFrei`, `probe`).
