@@ -421,7 +421,7 @@ with lib.browser() as b:
             def setze(fach, gruppe, wort):
                 k = 0
                 lib.regal(pg, fach, gruppe); k += 2; settle(3)
-                pg.click(f'#ggbib h5[data-gruppe="{gruppe}"] + .gg-grid .gg-card:has-text("{wort}") >> nth=0'); k += 1; settle(3)
+                pg.click(f'#ggbib h5[data-gruppe="{gruppe}"] + .gg-grid .gg-card:has(b:text-is("{wort}")) >> nth=0'); k += 1; settle(3)
                 p = J("""(() => { const a = GG.armiert, L = []; if (!a) return null; const r = document.querySelector('#stage canvas').getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect();
                   for (let x = b.right + 60; x < r.right - 60; x += 40) for (let y = r.top + 130; y < r.bottom - 150; y += 34) L.push([x, y]); return L; })()""")
                 n0 = E("GBAU.state.items.length")
@@ -460,7 +460,8 @@ with lib.browser() as b:
             BILD = ('teich', 'weg-frei', 'hochbeet', 'vs-modul', 'vs-brunnen', 'vs-maeher', 'pf-beetroboter', 'ws-bandsaege', 'fert-fraese', 'baumhaus', 'jurte', 'teehaus')
             alle = J("GBKAT.TYPEN.map(T => ({ id: T.id, g: T.gruppe || '' }))"); rot, roll, fehlt = [], [], []
             for T in alle:
-                i = E(f"(() => {{ const i = GBAU.add('{T['id']}', -3, -14, {{}}); if (i) GG.waehle('bau', i); return i; }})()")
+                i = E(f"(() => {{ try {{ const i = GBAU.add('{T['id']}', -3, -14, {{}}); if (i) GG.waehle('bau', i); return i; }} catch (e) {{ return String(e.stack || e).slice(0, 160); }} }})()")
+                if isinstance(i, str): rot.append([T['id'], 'error', i]); E("GBAU.clear && GBAU.clear()"); continue
                 if not i: fehlt.append(T['id']); continue
                 steps(2); raf(2); steps(1)
                 m = J("""(() => { const e = document.getElementById('ggeig'), b = MN.teile().ggeig; if (!b) return null;
