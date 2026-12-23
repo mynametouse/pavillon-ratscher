@@ -73,6 +73,15 @@ test('ten gardens, each with its own idea, a reason, a price and a place to look
       assert.ok(p, `${S.id}: a place to look at „${zeig}“ from`);
       assert.ok(F.drin(ECHT.boundary, p.x, p.y) && !ECHT.buildings.some(b => F.drin(b.foot, p.x, p.y)), S.id);
     }
+    assert.ok(
+      g.items.some(
+        it =>
+          S.zeig.includes(it.st) &&
+          it.typ === 'ding' &&
+          (GGDATEN.byId.get(it.o.moebel[0].d).nutzen || []).some(n => n.art === 'sitzen' || n.art === 'liegen')
+      ),
+      S.id + ': a seat to rest on'
+    );
     // the pictures of the cards are there: the plan, and the two photos where the entry says so
     for (const f of [`${S.id}.svg`, ...(S.bild ? ['tag', 'abend'].map(z => `${S.id}-${z}.jpg`) : [])])
       assert.ok(fs.existsSync(new URL('../../extra/natur-ideen/dist/gaerten/' + f, import.meta.url)), f);

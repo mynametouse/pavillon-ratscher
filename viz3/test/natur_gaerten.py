@@ -140,6 +140,16 @@ with lib.browser() as b:
             if p:
                 v = zu_fuss(p); E('window.GGABEND && GGABEND.sofort(); 0'); steps(8)
                 bild(gid + '_4_zweiter_platz', v)
+            # sitting down (or lying) there: the button's own way, then the picture from the seat
+            sz = J('GGFERTIG.sitz()')
+            if sz:
+                E("window.__ruhe = null; GGFERTIG.ruhe().then(r => { window.__ruhe = r; }); 0")
+                warte('window.__ruhe !== null', 60); steps(20)
+                ck(f"{gid}: „{sz['text']}“", E('window.__ruhe === true && !!PLAY.seat'), json.dumps(sz, ensure_ascii=False))
+                lib.shot(pg, OUT, gid + '_6_ruhe'); print('shot', gid + '_6_ruhe', round(time.time() - T0), 's', flush=True)
+                E('PLAY.seat && PLAY.stand(true); 0'); steps(10)
+            else:
+                ck(f'{gid}: a seat at its piece', False, 'none')
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); window.GGABEND && GGABEND.sofort(); 0"); steps(6)
             bild(gid + '_5_vogel_abend', f'GAME.orbit(185, 40, 40, [{m[0]}, {m[1]}, 0.5])')
             neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]

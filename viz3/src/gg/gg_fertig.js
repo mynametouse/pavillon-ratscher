@@ -7,6 +7,7 @@
 //   GGFERTIG.zeige(id)       draws it, lays it into a draft and shows it → { ok, … } (a promise)
 //   GGFERTIG.abend(v)        evening (half an hour after sunset, the lights on) or back to the clock as it was
 //   GGFERTIG.hin(n)          to the most beautiful place, on foot, looking at it     n: 0 the garden's own, 1 the second one
+//   GGFERTIG.ruhe()          … and lies down in the hammock, sits down by the fire or at the table (a promise)      GGFERTIG.sitz() which one
 // The photos: gaerten/<id>-tag.jpg and -abend.jpg beside the page (viz3/extra/natur-ideen/dist/gaerten/, taken by viz3/test/natur_gaerten.py, put there by
 // tools/garten/gaerten_karten.mjs --fotos).
 // Nothing runs before the shelf is opened; nothing per frame.
@@ -16,6 +17,7 @@ import { BASE } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
+import { PLAY } from '../game/play.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
@@ -155,8 +157,57 @@ export const GGFERTIG = (() => {
     const p = platz(n),
       GG = window.GG;
     if (!p) return false;
+    if (PLAY.seat) PLAY.stand(true); // (who sits somewhere gets up first)
     if (GG && GG.ansicht) GG.ansicht('fuss', p);
     feuerBald();
+    return true;
+  }
+
+  // ---------------- resting there: in the hammock, by the fire, at the table ----------------
+  // the seat of the garden's own piece (else of the second one), one to lie on before one to sit on → { id: the planned thing, text } or null
+  const RUHE = {
+      haengematte: 'In die Hängematte legen',
+      haengesessel: 'In den Hängesessel setzen',
+      sonnenliege: 'Auf die Liege legen',
+      liegestuhl: 'In den Liegestuhl legen',
+      tafel: 'An die Tafel setzen',
+    },
+    ruheText = (d, st) =>
+      RUHE[d] ||
+      (st === 'feuerrund' ? 'Ans Feuer setzen' : /bank/.test(d) ? 'Auf die Bank setzen' : 'An den Tisch setzen');
+  function sitz() {
+    const g = finde(R.gezeigt),
+      da = g && DA.get(g.id),
+      ST = window.GBAU && window.GBAU.state;
+    if (!da || !ST) return null;
+    const kann = d => {
+      const N = (GGDATEN.byId.get(d) || {}).nutzen || [];
+      return N.some(n => n.art === 'liegen') ? 2 : N.some(n => n.art === 'sitzen') ? 1 : 0;
+    };
+    let best = null;
+    for (const [i, st] of g.zeig.entries())
+      for (const it of da.idee.items) {
+        if (it.st !== st || it.typ !== 'ding' || !it.o.moebel) continue;
+        const d = it.o.moebel[0].d,
+          w = kann(d) - 3 * i;
+        if (!kann(d) || (best && best.w >= w)) continue;
+        const [x, y] = LAGE.nach(it.x, it.y),
+          e = ST.items.find(q => q.typ === 'ding' && Math.hypot(q.x - x, q.y - y) < 0.05); // (moved since: not that one)
+        if (e) best = { w, id: e.id, text: ruheText(d, st) };
+      }
+    return best;
+  }
+  // go there and sit or lie down: the thing's own action (gg/gg_nutzen.js has it once the thing is loaded)
+  async function ruhe() {
+    const s = sitz();
+    if (!s || !hin(0)) return false;
+    const vor = 'gginnen:' + s.id + ':',
+      akt = () =>
+        KERN.acts().find(a => typeof a.id === 'string' && a.id.startsWith(vor) && /^\d+$/.test(a.id.slice(vor.length)));
+    for (let i = 0; i < 60 && !akt(); i++) await new Promise(r => setTimeout(r, 150));
+    const a = akt();
+    if (!a) return false;
+    a.run();
     return true;
   }
 
@@ -202,7 +253,8 @@ export const GGFERTIG = (() => {
   function kopf() {
     if (!LISTE.length) return '';
     const g = finde(R.gezeigt),
-      da = g && GGIDEEN.regal.gezeigt === g.name;
+      da = g && GGIDEEN.regal.gezeigt === g.name,
+      s = da && sitz();
     const chip = (v, t) =>
       `<button type="button" class="gg-chip sm${R.abend === v ? ' on' : ''}" data-fertig="${v ? 'abend' : 'tag'}" aria-pressed="${R.abend === v}">${t}</button>`;
     const wird = R.laeuft && finde(R.laeuft);
@@ -214,7 +266,9 @@ export const GGFERTIG = (() => {
         : da
           ? `<p class="gg-fertig-hier"><b>${esc(g.name)}</b> ${esc(g.hier)}</p>` +
             '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="hin">Hineingehen</button>' +
-            '<button type="button" class="gg-btn sm" data-fertig="hin2">Zum zweiten Platz</button></div>'
+            '<button type="button" class="gg-btn sm" data-fertig="hin2">Zum zweiten Platz</button>' +
+            (s ? `<button type="button" class="gg-btn sm" data-fertig="ruhe">${esc(s.text)}</button>` : '') +
+            '</div>'
           : '') +
       '</div>'
     );
@@ -224,6 +278,7 @@ export const GGFERTIG = (() => {
     if (!b) return false;
     const a = b.dataset.fertig;
     if (a === 'tag' || a === 'abend') abend(a === 'abend');
+    else if (a === 'ruhe') ruhe();
     else hin(a === 'hin2' ? 1 : 0);
     neu();
     return true;
@@ -236,6 +291,8 @@ export const GGFERTIG = (() => {
     feuerAn,
     hin,
     platz,
+    sitz,
+    ruhe,
     karten,
     kopf,
     klick,

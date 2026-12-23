@@ -87,3 +87,4 @@ export const GBIDBLICK = (() => {
   }
   return { platz, lichter };
 })();
+if (typeof window !== 'undefined') window.GBIDBLICK = GBIDBLICK;
