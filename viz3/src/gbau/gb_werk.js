@@ -22,6 +22,8 @@ import { GBWKLEIN } from './gb_werk_klein.js';
 import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBWHAUS } from './gb_haus_werk.js'; // natur-haeuser
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
+import { GBTRUPP } from './gb_trupp.js'; // v25-praxis
+import { GBPROJ } from './gb_projekte.js'; // v25-praxis
 export const GBWERK = (() => {
   const TX = GBWTEXT.T,
     { cm: tcm, de, zahl, und } = GBWTEXT;
@@ -4982,4 +4984,9 @@ export const GBWERK = (() => {
   }
   return { planVon, plan, pruefe, lage, abstand, huelleVon, vol, enden, gewicht, scheibe, MAX };
 })();
+// v25-praxis: the project list speaks of the hours of this plan, not of a rule of thumb beside it
+GBPROJ.EXT.std = B => {
+  const W = GBWERK.planVon(B);
+  return W ? GBTRUPP.arbeit(W) : 0;
+};
 if (typeof window !== 'undefined') window.GBWERK = GBWERK;

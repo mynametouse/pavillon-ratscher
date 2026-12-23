@@ -56,6 +56,7 @@ css/gg_waerme.css
 css/gg_verweilen.css
 css/gg_jahre.css
 css/gg_tagebuch.css
+css/gg_wochenende.css
 css/gg_gaeste.css
 css/gg_ordnung.css
 css/gg_menue.css

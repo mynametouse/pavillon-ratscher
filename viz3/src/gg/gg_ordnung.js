@@ -680,6 +680,15 @@ export const GGORD = (() => {
       such: 'reihenfolge jahr kosten arbeit zeitplan',
       bild: '<rect x="2.4" y="3" width="11.2" height="10.6" rx="1.4"/><path d="M2.4 6.4h11.2M5.4 1.9v2.2M10.6 1.9v2.2M5 9h2.4M5 11.3h5"/>',
     },
+    // v25-praxis
+    wochenende: {
+      s: 'planen',
+      r: 12,
+      name: 'Dieses Wochenende',
+      satz: 'Wer kommt, was ihr schafft',
+      such: 'samstag sonntag heute wetter regen einkaufen helfer plan arbeit naechstes',
+      bild: '<rect x="2.4" y="3" width="11.2" height="10.6" rx="1.4"/><path d="M2.4 6.4h11.2M5.4 1.9v2.2M10.6 1.9v2.2"/><path d="m5.2 10 1.9 1.8 3.8-3.6"/>',
+    },
     versorgung: {
       s: 'planen',
       r: 20,
