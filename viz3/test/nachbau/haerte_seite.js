@@ -121,23 +121,26 @@ window.HAERTE = (() => {
       fund('gespeichert ist etwas anderes', wo, erst(JSON.stringify(v.items), JSON.stringify(GBAU.state.items)));
   }
   // „Rückgängig“ and „Wiederholen“ once round: back exactly to `vor`, forward exactly to what is now
-  // a lean-to measures the wall it leans on anew with every change (gbau/gb_passung.js), every ten centimetres: one of these may fall on the other side of a
-  // board's edge, 13 mm. That is the same plan; everything else has to be exactly what it was
+  // the same plan? What the program works out by itself with every change may differ by a hair: a lean-to measures the wall it leans on (o.wirt,
+  // gbau/gb_passung.js – the edge above it every ten centimetres, its doors to the millimetre), the power centre takes a cabinet of its own where no wall is
+  // behind it (vs/vs_strom_platz.js). Everything a person has chosen has to be exactly what it was
   function gleich(a, b) {
     if (a === b) return true;
-    const g = (x, y, mass, k) => {
-      if (typeof x === 'number' && typeof y === 'number') return x === y || (!!mass && Math.abs(x - y) <= 0.02);
-      if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return x === y;
-      const K = Object.keys(x),
-        // (wirt: what it knows of its wall – the doors in it to the millimetre)
-        m =
-          k !== 'p' &&
-          (mass ||
-            k === 'wirt' ||
-            (Array.isArray(x) && x.length > 9 && x.every(e => Array.isArray(e) && e.length === 2)));
-      return K.length === Object.keys(y).length && K.every(q => q in y && g(x[q], y[q], m, q));
-    };
-    return g(JSON.parse(a), JSON.parse(b), false, '');
+    const P = t => {
+        const p = JSON.parse(t);
+        for (const { typ, o } of p[0]) {
+          if (typ === 'vs-zentrale') delete o.schrank;
+          if (o.wirt) delete o.wirt.uk;
+        }
+        return p;
+      },
+      g = (x, y, mass) => {
+        if (typeof x === 'number' && typeof y === 'number') return x === y || (!!mass && Math.abs(x - y) <= 0.02);
+        if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return x === y;
+        const K = Object.keys(x);
+        return K.length === Object.keys(y).length && K.every(q => q in y && g(x[q], y[q], mass || q === 'wirt'));
+      };
+    return g(P(a), P(b), false);
   }
   async function rund(vor, was, lass = false) {
     const nach = stand();
