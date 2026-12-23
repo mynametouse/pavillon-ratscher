@@ -117,16 +117,11 @@ export const GGSTILE = (() => {
       geos = [],
       by = new Map();
     let tris = 0;
-    // (v25-haerte: only what carries the same can be put together – of the plants at a tree house some have colours of their own, some an index; the whole
-    // material was missing in the picture)
     for (const p of B.parts) {
-      const q = GB3D.geoOf(p);
-      if (!q) continue;
-      const k = [p.m, ...Object.keys(q.attributes).sort(), q.index ? 'index' : ''].join('|');
-      if (!by.has(k)) by.set(k, { m: p.m, list: [] });
-      by.get(k).list.push(q);
+      if (!by.has(p.m)) by.set(p.m, []);
+      by.get(p.m).push(GB3D.geoOf(p));
     }
-    for (const { m, list } of by.values()) {
+    for (const [m, list] of by) {
       const geo = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
       if (list.length > 1) for (const q of list) q.dispose();
       if (!geo) continue;
