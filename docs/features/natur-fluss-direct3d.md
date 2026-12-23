@@ -4,10 +4,11 @@ Eine Änderung an dieser Datei lässt `.github/workflows/fluss-direct3d.yml` auf
 Direct3D 11 mit der Software-Grafik von Windows, die Seite, wie sie live ist, und die dieses Zweigs. Was gemessen wird, steht in `viz3/test/natur_direct3d.py`; die Ergebnisse in `natur-fluss.md`.
 
 ```
-lauf=13
+lauf=14
 nur=live,jetzt
 zusatz=
-was=fertig
+runden=2
+was=besuche,fertig
 ```
 
 - Lauf 1 (51263324512): live gegen diesen Zweig, jedes Programm einzeln gestoppt.
@@ -33,4 +34,7 @@ was=fertig
 - Lauf 12 (V26, 51339140287): der gemischte Stand gegen V25b live: Start, und der erste Klick auf einen fertigen Garten. Ergebnis: Garten nach 45,0 und 36,9 s (live 43,9 und 32,8), auf einer Seite mit größerem Zwischenspeicher
   45,9 und 39,2 s (live 58,6 und 38,8); der Rechner war insgesamt langsamer als in Lauf 11, der Shader-Schritt in allen vier Vergleichen 1 bis 5 s länger als live. **Der erste fertige Garten stand nach 120 s noch nicht** (V25b in Lauf 10: 30 s): Nach jedem
   Warten auf den Rechenfaden wurde ein ganzes Bild abgewartet, und ein Bild dauert dort 1 bis 3 s. Behoben mit `core/haeppchen.js` und in `vorbau`.
-- Lauf 13 (V26): derselbe Klick nach der Behebung, V25b live und dieser Zweig auf demselben Rechner.
+- Lauf 13 (V26, 51343608851): derselbe Klick nach der Behebung, V25b live und dieser Zweig auf demselben Rechner. Ergebnis: V25b steht nach 15 s, dabei hält die Seite fünfmal 2,1 bis 2,7 s an (83 Bilder); V26 steht nach 55 s, die Bilder laufen
+  weiter (491 Bilder, längstes Stück 2,6 s, dann 1,5 s). 34 s davon wartet die Seite auf den Rechenfaden: Der Prozessor zeichnet hier auch die Bilder und lässt ihm nichts übrig. Darum gilt jetzt: Braucht er länger als 10 s, übernimmt
+  die Seite wie in V25b. Start: erste Besuche 25,1 und 28,1 s (live 30,8 und 25,0), zweiter Besuch 23,0 s (live 18,6), Shader-Schritt dort 6,0 gegen 3,7 s.
+- Lauf 14 (V26): dieselbe Messung mit dieser Regel; der Start zweimal im Wechsel, weil die zweiten Besuche in Lauf 12 und 13 langsamer aussahen als live.
