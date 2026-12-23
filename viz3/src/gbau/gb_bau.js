@@ -690,7 +690,7 @@ export const GBBAU = (() => {
       ])
         wb('trim', Wl, a0, a1, -0.016, 0, z0, z1, null, { cast: false });
       K.teil('Fensterbrett', w.wall + WIN.indexOf(w));
-      wb('trim', Wl, w.a0 - 0.09, w.a1 + 0.09, -0.04, CL, w.s - 0.035, w.s, null, { cast: false });
+      wb('trim', Wl, w.a0 - 0.09, w.a1 + 0.09, -0.04, CL, w.s - 0.033, w.s + 0.002, null, { cast: false }); // (natur-budget: over the boards' ends)
       K.fl(
         'Türen und Fenster',
         `Fenster ${Math.round((w.a1 - w.a0) * 100)} × ${Math.round((w.h - w.s) * 100)} cm${w.fix ? ' (fest verglast)' : ''}`,
@@ -715,16 +715,16 @@ export const GBBAU = (() => {
         bW = Math.round((D.a1 - D.a0) * 100),
         bH = Math.round((D.h - zf) * 100);
       K.teil('Türfutter', D.wall + D.nr);
-      // (natur-budget: it covers the posts by 3 mm – in one plane with them the two flickered)
+      // (natur-budget: 3 mm before the posts in the opening, 2 mm behind their other side – in one plane with them the two flickered)
       for (const [a0, a1, z0, z1] of [
-        [D.a0 - 0.07, D.a0 + 0.003, zf, D.h + 0.07],
-        [D.a1 - 0.003, D.a1 + 0.07, zf, D.h + 0.07],
-        [D.a0 + 0.003, D.a1 - 0.003, D.h - 0.003, D.h + 0.07],
+        [D.a0 - 0.068, D.a0 + 0.003, zf, D.h + 0.068],
+        [D.a1 - 0.003, D.a1 + 0.068, zf, D.h + 0.068],
+        [D.a0 + 0.003, D.a1 - 0.003, D.h - 0.003, D.h + 0.068],
       ])
         // (a passage: the lining ends flush with the wall that stands against it)
         wb('trim', Wl, a0, a1, D.offen || D.durch ? 0 : -0.016, T + 0.004, z0, z1, null, { cast: false });
       K.teil('Türschwelle', D.wall + D.nr);
-      wb('boden', Wl, D.a0, D.a1, 0, T, zs + 0.1, zf, Wl.run, { cast: false });
+      wb('boden', Wl, D.a0, D.a1, -0.006, T, zs + 0.1, zf, Wl.run, { cast: false }); // (natur-budget: a nose before the boards below it)
       // the walker's floor runs through the wall under every door but the house's (the room's floor reaches under that one)
       if (D !== door) K.walk(...wr(Wl, D.a0, D.a1, -0.02, T), zf);
       if (D.offen) {
@@ -1639,7 +1639,7 @@ export const GBBAU = (() => {
         // the inner sill (painted like the window): from the window frame 6 cm into the room, 4 cm wider than the opening
         if (op.s > zf + 0.2 && o.innen !== 'sauna') {
           K.teil('Innenbrett', k + Math.round((op.a0 + op.a1) * 50));
-          at(op.a0 - 0.04, op.a1 + 0.04, CL, T + 0.06, op.s - 0.022, op.s, 'trim');
+          at(op.a0 - 0.04, op.a1 + 0.04, CL, T + 0.06, op.s - 0.02, op.s + 0.002, 'trim'); // natur-budget: over the rail, not in one plane with it
           sill += op.a1 - op.a0 + 0.08;
         }
         // the handle (an olive) on the inner face of the opening sash, mid-height
