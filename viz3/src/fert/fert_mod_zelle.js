@@ -3,9 +3,10 @@
 // trolley the oiled boards dry on, a laser under a coloured lid; for the line of the future a glue station and a camera. Nobody's shape, no names. Frame of a
 // machine: x along the width, +y the front, z up, metres. Surfaces and shapes: fert_netz.js.
 //   FZELLE.magazin({ n })   .tauchbad()   .wagen({ n })   .laser({ breit })   .leimstation()   .kamera()      → nets, part 'fest' (magazine also 'heber')
-//   FZELLE.arm()            parts: fest · dreh (about z) · ober (shoulder) · unter (elbow) · hand (keeps level) · greif (turns about its own axis: 0 … 180°)
+//   FZELLE.arm({ l })       parts: fest · dreh (about z) · ober (shoulder) · unter (elbow) · hand (keeps level) · greif (the yoke) · vorn, hinten (its legs)
+//   FZELLE.kann({ l, b, h })  may the arm serve this blank (mm)? '' · 'lang' (for the magazine) · 'schwer' · 'duenn' (its pads would meet the stop)
 //   FZELLE.winkel(p)        the arm's angles for a grip at p = [x, y, z] (its own frame, metres), reaching level towards it: { dreh, ober, unter, hand }
-//   FZELLE.pose(a, dreh6)   where the parts stand for these angles: { part: [12 numbers] } (rows of a turn, then the shift)
+//   FZELLE.pose(a, auf)     where the parts stand for these angles: { part: [12 numbers] } (rows of a turn, then the shift); auf: how far each leg is open, metres
 import { FNETZ } from './fert_netz.js';
 export const FZELLE = (() => {
   const { PI, sin, cos, atan2, acos, hypot, min, max } = Math;
@@ -56,7 +57,7 @@ export const FZELLE = (() => {
   };
   // ---------------------------------------------------------------- the magazine ----------------------------------------------------------------
   // two shafts: blanks at the left of the operator (a stack on a lift, the uppermost always at the same height), finished boards at the right in a comb
-  const MAG = { w: 1.3, d: 0.52, h: 1.32, x: [0.31, -0.31], oben: 0.93, stapel: 12 };
+  const MAG = { w: 1.3, d: 0.52, h: 1.32, x: [0.31, -0.31], oben: 0.93, stapel: 12, lang: 530 }; // lang: the longest blank between its guides, mm
   function magazin({ n = 10, fertig = 5 } = {}) {
     const N = FNETZ.neu(),
       { quader, zyl, dreh, rohr, profil, platte, schraube } = N;
@@ -69,7 +70,16 @@ export const FZELLE = (() => {
       for (const z of [0.09, MAG.h - 0.06]) profil('x', -0.6, -0.02, y, z, 0.04, 0.04);
       for (const z of [0.09, TIEFE - 0.02]) profil('x', 0.02, 0.6, y, z, 0.04, 0.04);
     }
-    for (const x of [-0.62, 0, 0.62]) for (const z of [0.09, hoch(x) - 0.02]) profil('y', -0.2, 0.2, x, z, 0.04, 0.04);
+    // (the upper one in the middle stands back a little: the beam of the arm's yoke comes down beside it)
+    for (const [x, z] of [
+      [-0.62, 0.09],
+      [-0.62, MAG.h - 0.06],
+      [0, 0.09],
+      [-0.075, MAG.h - 0.06],
+      [0.62, 0.09],
+      [0.62, TIEFE - 0.02],
+    ])
+      profil('y', -0.2, 0.2, x, z, 0.04, 0.04);
     // corner plates with their screws, feet
     N.stoff('metall');
     for (const x of [-0.62, 0.62])
@@ -209,12 +219,26 @@ export const FZELLE = (() => {
     return N.fertig();
   }
   // ---------------------------------------------------------------- the arm ----------------------------------------------------------------
-  // six joints; its plane turns with the first, the last one lies level and points at the machine: a clamp with two fingers holds the board at its front edge,
-  // so that turning the last joint turns the board over
-  const ARM = { h0: 0.74, s: 0.125, seit: 0.0, a: 0.6, b: 0.56, hand: 0.125, greif: 0.15, sockel: 0.19 };
-  function arm() {
+  // its plane turns with the first joint, the hand keeps level and carries a yoke that reaches over the board and holds it by the middles of its narrow sides;
+  // buegel: from the hand's axis down to the pads, balken: half the beam, auf: how far a leg opens, last: what it lifts with the yoke, kg, eigen: the yoke itself
+  const ARM = {
+    h0: 0.74,
+    s: 0.125,
+    a: 0.6,
+    b: 0.56,
+    hand: 0.125,
+    greif: 0.15,
+    sockel: 0.19,
+    buegel: 0.235,
+    balken: 0.32,
+    auf: 0.012,
+    last: 7,
+    eigen: 1.5,
+  };
+  // l: the length of the board it holds, metres
+  function arm({ l = 0.5 } = {}) {
     const N = FNETZ.neu(),
-      { quader, zyl, dreh, rohr, platte, schraube } = N,
+      { quader, zyl, dreh, rohr, platte, schraube, profil } = N,
       huelle = '#d6dadb',
       blau = '#4f8791';
     // ---- a column of welded tube on a plate screwed to the floor, the control box at its back
@@ -387,59 +411,61 @@ export const FZELLE = (() => {
       F.kabel,
       { seg: 6 }
     );
-    // ---- the clamp: a slab with a cylinder, two fingers with ribbed rubber; the board's edge lies between them, its middle on the axis
+    // ---- the yoke (V27c): a beam across, two legs that slide on it, at their feet small rubber pads that turn. The board hangs between them by the middles of its
+    // two narrow sides, above the stop and the clamps of the router's table (they are 12 mm high) – so it comes in from above and is turned over in the air
+    const H = ARM.buegel,
+      G = ARM.greif;
     N.teil('greif').stoff('metall');
     zyl('x', [0, 0, 0], 0.031, 0.0, 0.014, F.alu, { seg: 22 });
-    quader(0.014, 0.05, -0.062, 0.062, -0.034, 0.034, '#9aa0a4', { f: 0.003 });
-    for (const y of [-0.045, 0.045]) for (const z of [-0.022, 0.022]) schraube('x', 0.05, y, z, 0.0045, 0.003);
-    N.stoff('lack');
-    quader(0.018, 0.046, 0.062, 0.082, -0.02, 0.02, '#2b2f32', { f: 0.003 });
-    N.stoff('metall');
+    quader(0.014, G - 0.02, -0.024, 0.024, -0.019, 0.019, '#9aa0a4', { f: 0.003 });
+    profil('y', -ARM.balken, ARM.balken, G, 0, 0.04, 0.04);
+    for (const y of [-0.045, 0.045]) schraube('x', G + 0.02, y, 0, 0.0055, 0.004);
+    // the cylinder that closes both legs at once, its rods, its hose
+    zyl('y', [G, 0, 0.036], 0.0145, -0.13, 0.13, '#aab0b3', { seg: 18, f: 0.002 });
+    zyl('y', [G, 0, 0.036], 0.0045, -l / 2 - 0.02, l / 2 + 0.02, F.edel, { seg: 10 });
+    N.stoff('matt');
     for (const s of [-1, 1]) {
-      for (const y of [-0.05, 0.05]) {
-        quader(
-          0.05,
-          0.066,
-          y - 0.014,
-          y + 0.014,
-          s * 0.02 - 0.004,
-          s * 0.045 + (s > 0 ? 0.0 : 0) + 0.004 * s,
-          F.stahl,
-          { f: 0.001 }
-        );
-        quader(
-          0.052,
-          ARM.greif + 0.05,
-          y - 0.013,
-          y + 0.013,
-          s > 0 ? 0.0255 : -0.0375,
-          s > 0 ? 0.0375 : -0.0255,
-          F.edel,
-          { f: 0.0015 }
-        );
-      }
-      quader(
-        ARM.greif - 0.02,
-        ARM.greif + 0.052,
-        -0.075,
-        0.075,
-        s > 0 ? 0.0225 : -0.0265,
-        s > 0 ? 0.0265 : -0.0225,
-        F.edel,
-        { f: 0.001 }
-      );
-      N.stoff('matt');
-      quader(
-        ARM.greif - 0.016,
-        ARM.greif + 0.05,
-        -0.07,
-        0.07,
-        s > 0 ? 0.0185 : -0.0225,
-        s > 0 ? 0.0225 : -0.0185,
-        '#26282a',
-        { f: 0.0006 }
-      );
+      const y = s * ARM.balken;
+      quader(G - 0.0205, G + 0.0205, min(y, y + s * 0.004), max(y, y + s * 0.004), -0.0205, 0.0205, F.schwarz, {
+        f: 0.001,
+      });
+    }
+    rohr(
+      [
+        [0.03, 0.036, 0.018],
+        [0.075, 0.05, 0.05],
+        [G - 0.02, 0.07, 0.062],
+        [G, 0.085, 0.05],
+      ],
+      0.003,
+      F.kabel,
+      { seg: 6 }
+    );
+    for (const [teil, s] of [
+      ['vorn', 1],
+      ['hinten', -1],
+    ]) {
+      const y0 = s * (l / 2 + 0.018), // the leg's inner face
+        q = (x0, x1, u, v, z0, z1, farbe, o) =>
+          quader(x0, x1, min(y0 + s * u, y0 + s * v), max(y0 + s * u, y0 + s * v), z0, z1, farbe, o);
+      N.teil(teil).stoff('lack');
+      q(G - 0.028, G + 0.028, -0.004, 0.03, -0.028, 0.054, '#3d4348', { f: 0.004 }); // the shoe on the beam
       N.stoff('metall');
+      q(G - 0.018, G + 0.018, 0, 0.008, -0.13, -0.02, F.alu, { f: 0.0015 });
+      q(G - 0.0095, G + 0.0095, 0, 0.008, -H - 0.0062, -0.128, F.alu, { f: 0.0012 });
+      q(G - 0.003, G + 0.003, 0.0078, 0.02, -0.12, -0.026, F.alu, { f: 0.001 });
+      // the pad: a hub, then rubber against the wood
+      zyl('y', [G, 0, -H], 0.0045, min(y0, y0 - s * 0.008), max(y0, y0 - s * 0.008), F.edel, { seg: 14 });
+      N.stoff('matt');
+      zyl('y', [G, 0, -H], 0.006, min(y0 - s * 0.007, (s * l) / 2), max(y0 - s * 0.007, (s * l) / 2), '#26282a', {
+        seg: 16,
+        f: 0.001,
+      });
+      if (s < 0) continue;
+      // the little motor that turns the board, its belt under a cover
+      N.stoff('lack');
+      q(G - 0.0085, G + 0.0085, 0.008, 0.014, -H - 0.005, -H + 0.085, '#2b2f32', { f: 0.002 });
+      zyl('y', [G, 0, -H + 0.07], 0.0145, y0 + 0.014, y0 + 0.058, '#2b2f32', { seg: 18, f: 0.003 });
     }
     return N.fertig();
   }
@@ -461,7 +487,7 @@ export const FZELLE = (() => {
     return { dreh: atan2(wy, wx), ober: hebt, unter: hebt - (PI - k), gier: g, weit: hypot(r, z) };
   }
   // rows of a turn and a shift for every part, in the arm's frame
-  function pose(w, dreh6 = 0) {
+  function pose(w, auf = 0) {
     const M = FNETZ,
       um = M.um,
       an = M.an,
@@ -472,8 +498,24 @@ export const FZELLE = (() => {
       hx = ARM.a * cos(w.ober) + ARM.b * cos(w.unter),
       hz = ARM.a * sin(w.ober) + ARM.b * sin(w.unter),
       h = M.reihe(s, an(hx, 0, hz), um.z(w.gier - w.dreh)),
-      g = M.reihe(h, an(ARM.hand, 0, 0), um.x(dreh6));
-    return { fest: an(0, 0, 0), dreh: d, ober: o, unter: e, hand: h, greif: g };
+      g = M.reihe(h, an(ARM.hand, 0, 0));
+    return {
+      fest: an(0, 0, 0),
+      dreh: d,
+      ober: o,
+      unter: e,
+      hand: h,
+      greif: g,
+      vorn: M.reihe(g, an(0, auf, 0)),
+      hinten: M.reihe(g, an(0, -auf, 0)),
+    };
+  }
+  // What it may carry: seven kilograms with the yoke, no longer than the magazine's shaft. The pads (12 mm) sit in the middle of the board's thickness: under a thin
+  // one there is no room over the stop, unless the board is so wide that stop and clamps leave the middles of its narrow sides free
+  function kann({ l, b, h }) {
+    if (l > MAG.lang) return 'lang';
+    if ((l * b * h * 0.72) / 1e6 + ARM.eigen > ARM.last) return 'schwer';
+    return h / 2 < 18 && b < 290 ? 'duenn' : '';
   }
   // ---------------------------------------------------------------- the bath of oil ----------------------------------------------------------------
   function tauchbad() {
@@ -952,6 +994,6 @@ export const FZELLE = (() => {
     );
     return N.fertig();
   }
-  return { magazin, arm, tauchbad, wagen, laser, leimstation, kamera, winkel, pose, brett, MAG, ARM, WAG };
+  return { magazin, arm, kann, tauchbad, wagen, laser, leimstation, kamera, winkel, pose, brett, MAG, ARM, WAG };
 })();
 if (typeof window !== 'undefined') window.FZELLE = FZELLE;

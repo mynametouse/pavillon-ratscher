@@ -48,7 +48,7 @@ export const GGFERTIGUNG = (() => {
     if (U.an) zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
-    return imBild(it, () => FBLENDE(() => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o))));
+    return imBild(it, () => FBLENDE(() => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B, mass: K.Z.messen }, o))));
   }
   // „Einrichten“, or away with it
   function einrichten() {
