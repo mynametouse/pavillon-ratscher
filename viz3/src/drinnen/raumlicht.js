@@ -423,6 +423,12 @@ export const RAUMLICHT = (() => {
         ]);
       return e && +Y(e).toFixed(3);
     },
+    // the way to the sun in a room's own frame and how strong it is, how open its groups are: { w, hell, an }
+    sonne(E) {
+      const so = sonne(E.rahmen()),
+        st = E.stand ? E.stand() : {};
+      return { w: so.w, hell: Y(so.e), an: g => (st[g] === undefined ? 1 : st[g]) };
+    },
     // the room the eye itself is in, once its light is there: { E, F: its frame, R, w: the way to the sun in it, hell: the sun's light, an: how open a group is }
     auge() {
       const E = S.in && ALL.get(S.in);

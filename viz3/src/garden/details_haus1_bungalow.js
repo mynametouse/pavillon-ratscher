@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { MAT } from '../core/mats.js';
 import { gB, MATS, SINK } from './site_base.js';
-import { GACTS, GLAMPS, KM, leaf, plant, pot, put, rng, soft } from './garten_kit.js';
+import { tagPh } from '../core/geo.js';
+import { GACTS, GLAMPS, KM, leaf, mergeGroup, plant, pot, put, rng, soft } from './garten_kit.js';
 import { HAUS1 } from './details_haus1.js';
 import { HD } from './details_haus1_dinge.js';
 import { HS } from './details_haus1_stoff.js';
@@ -1458,7 +1459,7 @@ export const WOHNEN = (() => {
             fm: F(0xc9a04a, 0.95),
           }
         );
-        hier(G, -0.76, AY + 0.98, bm + 0.166, 152, q => katze(q));
+        // (the cat sleeps here too, when no sun falls onto the floor: katzeAuf below)
         bettzeug(G, xi0 + 0.42, xi0 + 1.94, AY + 0.031, AY + 1.615, bm - 0.008, KM.duvet, MAT.linen);
         // pillows, dented where a head lay
         for (const [y, k, s] of [
@@ -1563,10 +1564,29 @@ export const WOHNEN = (() => {
     // little flags under the beam between the room and the annex
     nah(g, 0.16, G => wimpel(G, [-2.36, -2.425, 2.088], [1.36, -2.425, 2.088], 15, 0.045, [0, 1]), { cast: false });
     da('wimpel', 'Wimpelkette aus Stoffresten am Balken zum Anbau');
+    katzeAuf(g, [-0.76, AY + 0.98, bm + 0.166], 152);
     da('katze', 'Katze, die auf dem Plaid schläft');
     da('plaid', 'Wollplaid am Fußende');
     da('baer', 'Teddybär auf dem Bett');
     da('wecker', 'Wecker mit Glocken');
+  }
+  // v25-drinnen: the cat is a thing of its own, no part of the bed – she lies where the sun is (drinnen/katze.js moves her while nobody looks)
+  const KATZE = { g: null, bett: null };
+  function katzeAuf(g, p, dreh) {
+    const K = new THREE.Group();
+    K.name = 'katze';
+    g.add(K);
+    nah(K, 0.16, G => katze(G), { cast: false });
+    mergeGroup(K);
+    K.traverse(o => o.isMesh && tagPh(o));
+    KATZE.g = K;
+    KATZE.bett = { p, dreh };
+    KATZE.lege = (q, w) => {
+      K.position.copy(V(...q));
+      K.rotation.y = (w * Math.PI) / 180;
+      K.updateMatrixWorld(true);
+    };
+    KATZE.lege(p, dreh);
   }
   // a tabby cat asleep, curled up: its middle at 0, 0, 0, the head towards −y
   function katze(g) {
@@ -2545,6 +2565,6 @@ export const WOHNEN = (() => {
     HI.rund(L, -1.34, 1.13, 0.07, z, 0.04, 1);
     HI.rund(L, -1.29, 0.97, 0.06, z, 0.04, 1);
   }
-  return { bungalow, sofa, couchtisch, tischtuch, vogel, baer, spuele };
+  return { bungalow, sofa, couchtisch, tischtuch, vogel, baer, spuele, KATZE };
 })();
 window.WOHNEN = WOHNEN;

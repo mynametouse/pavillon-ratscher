@@ -885,7 +885,9 @@ const RAUM_GLSL = `
              #if defined( RE_IndirectSpecular )
                iblIrradiance = mix( iblIrradiance, rF, rlH );
                vec3 rR = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
-               radiance *= mix( 1.0, min( 1.0, dot( rE, vec3( 0.2126, 0.7152, 0.0722 ) ) * uRLK.w * raumE( rB, rR ) ), rlH );
+               // (what shines in a room mirrors the room; of the sky only a last gleam – a stove's plate was blue as the night)
+               vec3 rS = rE * raumE( rB, rR );
+               radiance = mix( radiance, mix( radiance * min( 1.0, dot( rS, vec3( 0.2126, 0.7152, 0.0722 ) ) * uRLK.w ), rS * RECIPROCAL_PI, 0.8 ), rlH );
              #else
                irradiance += rF * rlH;
              #endif
