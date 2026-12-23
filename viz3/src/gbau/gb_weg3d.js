@@ -72,6 +72,9 @@ export const GBWEG3D = (() => {
       saum: 0.2,
       moos: 0.75,
       hell: 1.5,
+      // (v25-stimmig: the bed between slabs. Drawn towards the eye by the slope of the view it rose above its own slabs from ten metres on: a path of stone
+      // looked like bark from the bird's eye, a stone terrace like bare earth)
+      vor: [0, -1],
     },
   };
   const flach = key => !!FLUR[key];
@@ -223,8 +226,7 @@ vec2 wgU2 = vec2( 0.0 );
     m.normalScale.set(B.nrm, B.nrm);
     // drawn a little towards the eye, so that the ground below never flickers through
     m.polygonOffset = true;
-    m.polygonOffsetFactor = -2;
-    m.polygonOffsetUnits = -4;
+    [m.polygonOffsetFactor, m.polygonOffsetUnits] = B.vor || [-2, -4];
     m.name = key;
     const K = new THREE.Vector4(B.kachel, B.saum, B.moos, B.hell);
     m.onBeforeCompile = sh => {
