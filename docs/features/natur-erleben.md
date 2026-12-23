@@ -68,8 +68,9 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 
 ## Noch offen
 - **Der Film ist im Browser noch nie bis zur fertigen Datei gelaufen** (Stand 23.12., 09:50). Im Lauf 51281405407 begann er zu schreiben und meldete keinen Fehler, dann war die Zeit des Tests um. Der Test lässt
-  ihn jetzt von der Schleife der Seite selbst schreiben. Der Behälter der Datei ist einzeln geprüft (Unit-Test, dazu einmal echtes H.264 mit ffprobe und ffmpeg). Soll der Knopf vorerst weg: in `gg/gg_film.js`
-  `const kann = () => false;`.
+  ihn jetzt von der Schleife der Seite selbst schreiben. Ohne Browser ist der ganze Weg einmal durchgespielt: der echte Code von Rundgang und Film mit Ersatz für Seite und Encoder und echten H.264-Bildern. Es kamen
+  1849 Bilder in 61,6 s heraus (das Jahr: 989 in 32,9 s), ffprobe liest beide Dateien ohne Fehler, Abbrechen und Verlassen mittendrin räumen auf. Offen bleibt, was nur ein Browser zeigt: sein Encoder und der
+  Bildinhalt. Soll der Knopf vorerst weg: in `gg/gg_film.js` `const kann = () => false;`.
 - Auf Falkos Laptop ist nichts davon gemessen: Bildrate im Rundgang, Dauer der Landung, der Film mit H.264 (der Browser der Tests schreibt nur VP9), das Warten auf Shader-Programme (im Test-Browser abgeschaltet).
 - Der Film hat keinen Ton. Die Geräusche entstehen beim Abspielen der Seite in Echtzeit, der Film aber nicht in Echtzeit – das ginge nur in einem zweiten Durchgang.
 - Hohes Gras und Schilf bleiben im Januarschnee grün, das sieht man im Jahr (steht bei `blick`).
