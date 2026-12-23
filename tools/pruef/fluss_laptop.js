@@ -401,6 +401,9 @@
         versuch(k + ' hin', o.hin);
         G.render();
         const a = await phaseMachen(k, 'ankunft', O.ankunft + (o.ruhe || 0) / 1000);
+        // (v26: a finished garden is made beside the page and comes up while the pictures go on: measured is the one that stands)
+        for (let n = 0; o.bis && n < 600 && versuch(k + ' bis', o.bis) === false; n++) await warte(100);
+        if (o.bis) await phaseMachen(k, 'ankunft', 3);
         const T = W.KERN && KERN.profile ? KERN.profile(true) : null;
         if (o.an) versuch(k, o.an);
         const b = await phaseMachen(k, 'bewegt', O.sek, o.bewege);

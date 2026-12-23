@@ -36,8 +36,12 @@ export const GBENTWURF = (() => {
   function werk() {
     if (W !== null) return W;
     try {
-      W = new Worker(new URL('lazy/entwurf.js', new URL(BASE, document.baseURI)).href, { type: 'module' });
+      const w = new Worker(new URL('lazy/entwurf.js', new URL(BASE, document.baseURI)).href, { type: 'module' });
+      W = w;
+      // (no sign of life for half a minute – it takes one second to start: the page draws itself, nobody waits for ever)
+      const uhr = setTimeout(() => W === w && aus('no answer'), 30000);
       W.onmessage = e => {
+        clearTimeout(uhr);
         const f = OFFEN.get(e.data.nr);
         if (!e.data.mehr) OFFEN.delete(e.data.nr);
         if (f) f(e.data);
