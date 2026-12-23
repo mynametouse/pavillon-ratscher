@@ -296,6 +296,16 @@ def main():
                     haengt[f'garage{i}'] = J(f"NA.hang('wandlaterne', [{a[0]}, {a[1]}, (KERN.ground({a[0]}, {a[1]}) || 0) + 1.7], [{q[0]}, {q[1]}, (KERN.ground({a[0]}, {a[1]}) || 0) + 1.7])")
                 print('HANG', json.dumps(haengt), flush=True)
                 ck('lamps and a wreath take hold of the walls of the houses, at the height one points to', all(haengt[k] and haengt[k]['id'] and 0.4 < haengt[k]['z'] < 2.4 for k in ('links', 'rechts', 'kranz', 'kasten1', 'kasten2', 'ampel', 'garage0', 'garage1')), json.dumps(haengt))
+                # the wreath hangs on the front door: it goes with the leaf when that opens, and back with it
+                wo = f"GB3D.LIVE.get({(haengt['kranz'] or {}).get('id') or -1})"
+                w0 = J(f"{wo} ? {wo}.group.position.toArray() : null")
+                E("GAME.setDoorNow('bungalowN', true)")
+                steps(4)
+                w1 = J(f"{wo} ? {wo}.group.position.toArray() : null")
+                E("GAME.setDoorNow('bungalowN', false)")
+                steps(4)
+                w2 = J(f"{wo} ? {wo}.group.position.toArray() : null")
+                ck('the wreath goes with the door when it opens, and back', bool(w0) and math.dist(w0, w1) > 0.2 and abs(w0[1] - w1[1]) < 0.001 and math.dist(w0, w2) < 0.002, json.dumps([w0, w1, w2]))
                 warn = J("GBREGELN.check(GBAU.state.items.map(it => Object.assign({}, it, { B: GBAU.built(it) })), GPLAN.site(), { inPoly: GPLAN.RULES.inPoly, edgeDist: GPLAN.RULES.edgeDist, plants: [] }).filter(n => n.lvl === 'warn').map(n => n.k)")
                 ck('the adviser does not complain that they touch the house', not [k for k in warn if k.startswith('ueber')], json.dumps(warn))
                 fr = E("(NA.az('bungalow') + 0) % 360")
@@ -345,15 +355,15 @@ def main():
 
             if SEC == 'kette':
                 # ---- strings of lights from point to point (gbau/gb_kette.js, gg/gg_dinge_kette.js) ----
-                karte = J("(() => { const L = GG.regale.find(r => r.id === 'einrichtung').eintraege(), K = L.filter(e => String(e.id).startsWith('lichterkette-frei:')); if (!K.length) return null; K[0].klick(); const an = GGZEICHNEN.S.typ; GGZEICHNEN.legWeg(); return { n: K.length, an, gruppe: K[0].gruppe, zeile: K[0].zeile, neben: L[L.indexOf(K[0]) + K.length] && L[L.indexOf(K[0]) + K.length].gruppe }; })()")
-                ck('on the shelf „Einrichtung“ the strings stand with the lamps; a click on the card begins to draw one', bool(karte) and karte['n'] == 7 and karte['an'] == 'lichterkette-frei' and karte['neben'] == 'Licht', json.dumps(karte))
+                regal = J("(() => { const L = GG.regale.find(r => r.id === 'einrichtung').eintraege(), K = L.filter(e => String(e.id).startsWith('lichterkette-frei:')); if (!K.length) return null; K[0].klick(); const an = GGZEICHNEN.S.typ; GGZEICHNEN.legWeg(); return { n: K.length, an, gruppe: K[0].gruppe, zeile: K[0].zeile, neben: L[L.indexOf(K[0]) + K.length] && L[L.indexOf(K[0]) + K.length].gruppe }; })()")
+                ck('on the shelf „Einrichtung“ the strings stand with the lamps; a click on the card begins to draw one', bool(regal) and regal['n'] == 7 and regal['an'] == 'lichterkette-frei' and regal['neben'] == 'Licht', json.dumps(regal))
                 # a wall of a house of today and a tree before it, a few metres apart
                 paar = J("""(() => { let best = null; const S = GPLAN.site(); for (const k of GBHUELLE.keys()) for (const w of GBHUELLE.waende(k)) { const m = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2];
                     if (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) < 2) continue; for (const t of S.trees) { const dx = t[0] - m[0], dy = t[1] - m[1], l = Math.hypot(dx, dy), c = (dx * w.n[0] + dy * w.n[1]) / l;
                     if (l > 3.5 && l < 14 && c > 0.4 && (t[3] || 5) > 3.4) { const q = c * 6 - Math.abs(l - 7); if (!best || q > best.q) best = { q, k, m: [m[0] + w.n[0] * 0.5, m[1] + w.n[1] * 0.5], n: w.n, t: [t[0], t[1], t[3]], l }; } } } return best; })()""")
                 print('PAIR', json.dumps(paar), flush=True)
                 zieh = lambda art, pts: E(f"GGZEICHNEN.neu('lichterkette-frei', {json.dumps(pts)}, {{ kette: '{art}' }}, {{ b: 0.2 }})")
-                steht = lambda i: J(f"({{ st: GGKETTE.stand({i}), S: GGKETTE.S, um: GGKETTE.DA.get({i}) ? GGKETTE.DA.get({i}).St.map(s => (s.um ? s.um.length : 0)) : null, tris: (() => {{ let n = 0; const g = GGKETTE.gruppe({i}); if (g) g.traverse(o => {{ if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }}); return Math.round(n); }})() }})")
+                steht = lambda i: J(f"({{ st: GGKETTE.stand({i}), S: GGKETTE.S, seil: (() => {{ const e = GGKETTE.DA.get({i}), s = e && e.St.find(q => q.um); if (!s) return null; const w = s.um.map(p => Math.atan2(p[1] - s.y, p[0] - s.x) * 57.296).sort((a, b) => a - b); return [w.length, Math.round(Math.max(...w.map((a, k) => (k ? a - w[k - 1] : a - w[w.length - 1] + 360)))), +Math.max(...s.um.map(p => Math.hypot(p[0] - s.x, p[1] - s.y))).toFixed(3)]; }})(), tris: (() => {{ let n = 0; const g = GGKETTE.gruppe({i}); if (g) g.traverse(o => {{ if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }}); return Math.round(n); }})() }})")
                 ids = {}
                 if paar:
                     ids['haus-baum'] = zieh('birnen', [paar['m'], [paar['t'][0] + 0.3, paar['t'][1] + 0.2]])
@@ -361,7 +371,7 @@ def main():
                     steps(14)
                     st = steht(ids['haus-baum'])
                     print('HOUSE TO TREE', json.dumps(st), flush=True)
-                    ck('drawn from a house to a tree it hangs on a hook in the wall and on a rope round the trunk as it is', st['st'] and st['st'][0] == 'wand' and st['st'][-1] == 'baum' and st['um'][-1] > 8, json.dumps(st))
+                    ck('drawn from a house to a tree it hangs on a hook in the wall and on a rope round the trunk as it is', st['st'] and st['st'][0] == 'wand' and st['st'][-1] == 'baum' and st['seil'] and st['seil'][0] >= 6 and st['seil'][1] < 80 and st['seil'][2] < 0.6, json.dumps(st))
                     # lanterns hung in the boughs of that tree
                     ids['im-baum'] = zieh('baum', [[paar['t'][0] - 0.7, paar['t'][1] - 0.5], [paar['t'][0] + 0.8, paar['t'][1] + 0.4]])
                     steps(14)

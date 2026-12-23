@@ -233,7 +233,9 @@ window.BT = (() => {
           const g = GGKETTE.gruppe(id);
           if (g) {
             GGSCHEIN.U.uT.value = 3.7; g.updateMatrixWorld(true); GGSCHEIN.schreibe(); GGABEND.sofort();
-            g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.x, -v.z, v.y); } });
+            // (what hangs there and the heads of the posts fill the picture; their feet may lie outside)
+            const ab = gnd(x, y) + 1.3;
+            g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y > ab) pts.push(v.x, -v.z, v.y); } });
           }
           continue;
         }

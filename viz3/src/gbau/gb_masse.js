@@ -9,6 +9,7 @@
 //   per type and options); site is GPLAN.site(): { boundary: [[x, y] …], buildings: [{ key, name, g, foot: [[x, y] …] }] }.
 import { GBBAU } from './gb_bau.js';
 import { GBREGELN } from './gb_regeln.js';
+import { GBKAT } from './gb_katalog.js'; // natur-aussen
 export const GBMASSE = (() => {
   const RAD = Math.PI / 180;
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ',');
@@ -36,6 +37,8 @@ export const GBMASSE = (() => {
   };
   // the footprint with its veranda, in site coordinates: back left, back right, front right, front left
   const ecken = (item, B = bau(item)) => (B ? GBREGELN.grundriss(item, B) : []); // natur-wege: a free form by its outline
+  // natur-aussen: a string of lights hangs over everything – no neighbour to measure to or to snap to
+  const oben = o => !!(o && (GBKAT.typ(o.typ) || {}).luft);
   // ---------------- nearest points ----------------
   // the point of the segment a–b nearest to p: [distance, point] (the same arithmetic as GBREGELN.polyDist)
   function lot(p, a, b) {
@@ -164,7 +167,7 @@ export const GBMASSE = (() => {
       if (!out.bau || e.d < out.bau.d) out.bau = e;
     }
     for (const o of items || []) {
-      if (o === item || (o.id != null && o.id === item.id)) continue;
+      if (o === item || (o.id != null && o.id === item.id) || oben(o)) continue; // natur-aussen
       const Bo = bau(o);
       if (!Bo || Bo.facts.flaeche) continue;
       const e = mit(ecken(o, Bo), { name: kurz(Bo.facts.name), id: o.id, typ: o.typ, g: genus(o.typ, Bo.facts.name) });
@@ -207,7 +210,7 @@ export const GBMASSE = (() => {
     for (const b of (site && site.buildings) || [])
       if (b.foot && b.foot.length > 2) L.push({ P: b.foot, name: b.name, g: b.g || '', flaeche: false });
     for (const o of items || []) {
-      if (o === item || (o.id != null && o.id === item.id)) continue;
+      if (o === item || (o.id != null && o.id === item.id) || oben(o)) continue; // natur-aussen
       const Bo = bau(o);
       if (Bo)
         L.push({
@@ -284,7 +287,7 @@ export const GBMASSE = (() => {
     const frei = { x, y, linien: [], art: [] },
       tol = opt.tol ?? 0.3,
       B = bau(item);
-    if (!B || opt.frei || !(tol > 0)) return frei;
+    if (!B || opt.frei || !(tol > 0) || oben(item)) return frei; // natur-aussen: it finds its trees and walls itself (gg/gg_dinge_kette.js)
     const pos0 = [x, y],
       C = [],
       add = (ev, prio, art) => {

@@ -6,6 +6,7 @@ zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei T
 ## Was neu ist
 - **Ein Klick „Verweilen“** (Knopfreihe unten in „Garten gestalten“, in jeder Ansicht): Der Blick fliegt hinunter zum schönsten Platz und man sitzt oder liegt dort – zuerst die geplante
   Hängematte, dann geplante Bänke und Stühle draußen (abends die am Feuer), sonst die Bank am Bach oder die weiße Bank von heute.
+- **Szene „Feierabend im Garten“** (Menü, Szenen; Link `?szenario=feierabend`): Die Sonne steht tief, man sitzt auf der Bank am Bach oder am schönsten geplanten Platz, eine Gitarre spielt.
 - **Zur Ruhe kommen:** Wer sich irgendwo im Garten hinsetzt oder hinlegt (geplante Dinge, eingerichtete Häuser, die Sitzplätze von heute), schaut durch
   die eigenen Augen; nach drei Sekunden sind alle Bedienteile weg bis auf eine kleine Leiste. Der Blick atmet, Ziehen oder Pfeiltasten schauen sich um, das
   Mausrad geht sanft näher, „Augen zu“ (C) lässt nur die Geräusche übrig – am Tag schimmert die Sonne rot durch die Lider. Die Uhr läuft dabei

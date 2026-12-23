@@ -108,6 +108,7 @@ with lib.browser() as b:
         ck('the Vogelblick is not dearer: no more draw calls and fewer triangles for the trees than before',
            K['baumCalls'] <= VORHER['baumCalls'] and K['baumTris'] <= VORHER['baumTris'] and K['gartenCalls'] <= VORHER['gartenCalls'] and K['gartenTris'] <= VORHER['gartenTris'], json.dumps([VORHER, K]))
         ck('the leaves draw with few programs (the garden’s light, with and without the weather’s sway)', 1 <= K['laub'] <= 4, json.dumps(K))
+        ck('the still picture’s ambient occlusion knows the leaves and takes only a quarter of its darkness to them', J("!!(window.BAUMAO && BAUMAO.an)"))
         # through the year: blossom, fruit, each tree with its own days
         def tag(d):
             E(f"LAUBJAHR.setze({d}); 0")

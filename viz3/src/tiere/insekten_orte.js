@@ -12,6 +12,7 @@
 //   INSORTE.schnitt(x, y, z, r)    what is drawn within r of a point, to be asked by rays: { weiter(ms), strahl(…) } (INSREIN.schnitt)
 //   INSORTE.rast(l, schnitt, R)    where a moth may sit down beside the lamp l: one ray, { x, y, z, n } or null
 //   INSORTE.wiese(x, y, r0, r1, R) a random place in grass that is not mown short, or null
+//   INSORTE.gras(x, y)             does it stand there?
 //   INSORTE.busch(x, y)            0–1: is this a place with bushes, a hedge or tall herbs?
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
 //                                  [{ u, v (0–1, up), b (how wide, share of the cell), oben: 1 the upper edge of a head · 0 its side }]
@@ -504,6 +505,9 @@ export const INSORTE = (() => {
     return null;
   }
 
+  // does grass stand there that is not mown short?
+  const gras = (x, y) => HOCH.has(BWKARTE.codeAt(x, y) & 31);
+
   // bushes, hedges, banks and wood edges by the vegetation's map, and the planned hedges
   const DICHT = new Set([7, 8, 11, 12]);
   function busch(x, y) {
@@ -677,6 +681,7 @@ export const INSORTE = (() => {
     rast,
     fenster,
     wiese,
+    gras,
     busch,
     blueten,
     nisthilfen,

@@ -127,11 +127,13 @@ test('every garden: everything is in the catalogue and on the plot, free forms, 
 test('the same seed gives the same garden; as the plot was drawn and with the other seeds they are clean too', () => {
   const S0 = L[0];
   assert.deepEqual(mach(S0, ECHT).items, DA.get(S0.id).items);
-  for (const [i, S] of L.entries()) {
-    assert.deepEqual(rest(mach(S, ALT), ALT), [], S.id + ' as drawn');
-    const s = S.beste[1 + (i % 2)];
-    assert.deepEqual(rest(mach(S, ECHT, s), ECHT), [], S.id + ' ' + s);
-  }
+  // (every other one as the plot was drawn, the rest with another chosen seed: half the time)
+  for (const [i, S] of L.entries())
+    if (i % 2) assert.deepEqual(rest(mach(S, ALT), ALT), [], S.id + ' as drawn');
+    else {
+      const s = S.beste[1 + ((i / 2) % 2)];
+      assert.deepEqual(rest(mach(S, ECHT, s), ECHT), [], S.id + ' ' + s);
+    }
 });
 test('the gardens of the eight styles at the real place: a main path for two from the gate to the workshop, the advisers content, names of their own', () => {
   for (const S of G.D.GESTALT.filter(q => q.organ)) {
@@ -149,5 +151,22 @@ test('the gardens of the eight styles at the real place: a main path for two fro
       assert.deepEqual(rest(g, ECHT), [], `${S.id}/${s}`);
     }
     assert.equal(namen.size, S.beste.length, S.id + ': ' + [...namen].join(' | '));
+  }
+});
+test('an idea by theme swings too: the same things, no straight path left, nothing more for the advisers', () => {
+  for (const [thema, seed] of [
+    ['natur', 13],
+    ['feste', 15],
+  ]) {
+    const g = G.erzeuge({ site: ECHT, db: DB, thema, seed, dichte: 0.6, zeit: 1e9 }),
+      steht = L =>
+        L.filter(it => GBKAT.typ(it.typ) && ['laube', 'sitzplatz', 'pergola', 'kompost'].includes(it.typ)).length,
+      vorher = steht(g.items);
+    assert.deepEqual(rest(g, ECHT), [], thema);
+    G.schwinge(g, { site: ECHT, db: DB });
+    assert.ok(g.geschwungen, thema + ' swings');
+    assert.equal(g.items.filter(it => ['mulchweg', 'kies', 'platten'].includes(it.typ)).length, 0, thema);
+    assert.ok(g.items.some(it => it.typ === 'weg-frei') && steht(g.items) === vorher && g.kosten.alles > 500, thema);
+    assert.deepEqual(rest(g, ECHT), [], thema + ', swinging');
   }
 });

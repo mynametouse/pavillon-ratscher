@@ -368,7 +368,8 @@ with lib.browser() as b:
 
             druck('#ggtop [data-knopf=jahreszeit]')
             uhr = J("[KL.sicht(document.querySelector('#ggzeit [data-uhr]')), document.querySelectorAll('#ggzeit [data-zeit]').length, document.querySelectorAll('#ggzeit [data-stunde]').length]")
-            ck('time and light have one place: the season\'s menu also leads to the exact clock (the bar\'s own clock chip is the last to give way)', uhr == [True, 4, 3], str(uhr))
+            # (natur-aussen, 23.12.2026: „Nacht“ has come as the fourth hour)
+            ck('time and light have one place: the season\'s menu also leads to the exact clock (the bar\'s own clock chip is the last to give way)', uhr == [True, 4, 4], str(uhr))
             zu()
             # ---- G: a long hint of a module stays one line inside the free part of the picture (it ran under the properties)
             E("GG.hinweis('Bungalow: ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf reißt ab · alles nur in diesem Entwurf und noch viel mehr Text, der nicht passt')"); settle(3)

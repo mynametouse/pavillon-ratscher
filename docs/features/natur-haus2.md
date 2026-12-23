@@ -95,6 +95,9 @@ Shader-Programme 183 → 184 in den ersten beiden Läufen, 195 bis 197 im dritte
 Zahl steigt, sobald `render/farb_buendel.js` seine Netze baut, und das hängt am Tempo des Rechners; der Bildertest schreibt sie jetzt getrennt auf (`buendel`, `netze`). Alle Netze des Themas zusammen (auch Werkstatt, Garage, Wohnwagen, draußen): 496 006 Dreiecke mit 510 574 Ecken (Stand 4a49c88); die Ecken sind seit dem
 23.12.2026 geteilt, ohne das wären es rund 1,5 Millionen.
 
+Beim Laden bauen meine Module ihre Netze in Node mit rund 0,9 s Rechenzeit (Anteil am Profil, gut 0,3 s davon das Holzhaus). Listen mit festem Zahlentyp statt
+gewöhnlicher Listen brachten nichts Messbares; wer es senken will, baut das Innere erst nach dem ersten Bild.
+
 ## Tests
 
 - `viz3/test/unit/natur_haus2.test.mjs`: jedes Ding steht auf seinem Boden oder hängt an seinem Nagel, schaut nach außen, hat keine NaN, bleibt unter seiner Dreieckszahl.

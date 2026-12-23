@@ -997,8 +997,11 @@ function wohnlich({ g, G, K, b, da, Z0, HW, WB, col }) {
     const Q = window.GARTEN,
       P = window.GAME && window.GAME.P;
     if (!Q) return;
+    // (that light casts no shadows: through the shut leaves it would shine onto the lawn – so only for who is inside, or looks in from the north)
     const d = da() ? dunkel() : 0,
-      nah = !!P && P.mode === 'walk' && Math.hypot(P.x - b.c[0], P.y - b.c[1]) < 14;
+      [px, py] = P ? LAGE.zurueck(P.x, P.y) : [0, -99],
+      nah =
+        !!P && P.mode === 'walk' && (innen(P.x, P.y) || (offen() > 0.4 && py > 3.5 && py < 16 && Math.abs(px - 2) < 9));
     if ((d > 0.4 && nah) !== an) {
       an = !an;
       Q.set(KEY, an, true);

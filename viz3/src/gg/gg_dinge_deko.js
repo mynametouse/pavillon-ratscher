@@ -271,7 +271,7 @@ export const GGD_DEKO = {
       kat: 'pflanze',
       bau: 'rosenbogenalt',
       gross: true,
-      mass: [2.11, 2.62, 1.08],
+      mass: [2.08, 2.62, 1.08],
       passt: [D],
       such: 'Rosenbogen Rose Kletterrose Pergola Eingang Durchgang Bogen',
       preis: 240,
@@ -1414,7 +1414,7 @@ export const GGD_DEKO = {
             },
             pts = [];
           for (let i = 0; i <= 12; i++) pts.push(St(i / 12));
-          K.rohr(k ? 'zweigbraun' : 'rinde', pts, 0.0105 - k * 0.0022, { seg: 17, rad: 4 });
+          K.rohr(k ? 'zweigbraun' : 'rinde', pts, 0.0105 - k * 0.0022, { seg: 14, rad: 4 });
           // sprays of leaves all round it, thin near the ground, a thick coat from the knee up
           for (let i = 0; i < 46; i++) {
             const q = 0.05 + 0.95 * Math.pow((i + R()) / 46, 0.86),
@@ -1441,8 +1441,8 @@ export const GGD_DEKO = {
             if (i % 4 === 1 && q > 0.16) Rs.push([c, [n[0] - n0[0], Math.sin(win) * 1.1, n[2] - n0[2]], q]);
           }
         }
-      K.karte('laubkarte', H.LAUB.gross, Bg, { mitte: M });
-      K.karte('laubkarte', H.LAUB.busch, Bb, { mitte: M });
+      K.karte('laubkarte', H.LAUB.gross, Bg, { mitte: M, flach: true });
+      K.karte('laubkarte', H.LAUB.busch, Bb, { mitte: M, flach: true });
       // the roses, most of them in twos and threes, looking out of the leaves
       Rs.filter((_, i) => i % 4 !== 3).forEach(([c, d], i) => {
         const aus = H.norm([d[0] + R.r(-0.35, 0.35), d[1], d[2] + 0.25]),
@@ -1451,7 +1451,7 @@ export const GGD_DEKO = {
         else B.kopf(K, R, 'roeschen', p, aus, R.r(0.046, 0.064), i % 3 ? ROSA : CREME);
       });
       for (const s of [-1, 1]) {
-        H.fleck(K, 'erde', [s * w, 0, 0.002], 0.3, 0.04, R, { n: 20, oval: 1.25, wild: 0.3 });
+        H.fleck(K, 'erde', [s * w, 0, 0.002], 0.27, 0.04, R, { n: 22, oval: 1.25, wild: 0.24, kruemel: 5 });
         H.halme(K, 'halmgruen', [s * w, 0.28, 0], 0.08, 12, 0.08, 0.2, R);
         H.halme(K, 'halmgruen', [s * w, -0.28, 0], 0.08, 12, 0.08, 0.2, R);
       }

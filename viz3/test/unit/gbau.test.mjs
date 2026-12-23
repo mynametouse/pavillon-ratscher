@@ -7,7 +7,7 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 
 // garten-pflanzen (V20s): a plant of a bed (a picture of the bed atlas: middle, height factor, seed) and a hedge's skin of leaf tufts
-// natur-wege: the parts of the neighbours' free forms – 'gruen' (natur-flaechen: a list of plants), 'linie' (natur-linien: nets of their own): every number in them; 'stab' (natur-bach, natur-haeuser: a stick from … to …)
+// natur-wege: the parts of the neighbours' free forms – 'gruen' (natur-flaechen: a list of plants), 'linie' (natur-linien: nets of their own): every number in them; 'stab' (natur-bach, natur-haeuser, natur-aussen: a stick, a log from … to …)
 const alle = v => (typeof v === 'number' ? [v] : ArrayBuffer.isView(v) ? Array.from(v) : Array.isArray(v) ? v.flatMap(alle) : v && typeof v === 'object' ? Object.values(v).flatMap(alle) : []);
 const nums = p =>
   p.t === 'gruen' || p.t === 'linie' ? alle(p) : p.t === 'stab' ? [...p.von, ...p.bis, ...p.q] : p.t === 'netz' ? [...p.pos, ...(p.nor || []), ...(p.uv || []), ...(p.c || []), ...(p.f || []), ...p.tri] : p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
