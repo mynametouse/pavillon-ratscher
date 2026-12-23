@@ -99,11 +99,11 @@ const fest = (W, art, n, k = 1, o = {}) => {
   const { N, P0 } = PL.richte(W, art, n, { klo: !!o.mietklo });
   return G.fest(N, Object.assign({ fest: art, n, k, P0, dunkel: 21.6 * 60, hell: 4.7 * 60 }, o));
 };
-// step by step to its end; jeder(F) sees every tenth of a second
-function lauf(F, jeder) {
+// step by step to its end; jeder(F) sees every tenth of a second (dt: how many pictures a second the page has)
+function lauf(F, jeder, dt = 0.1) {
   const max = ((F.D.bis - F.D.von) / G.TAKT) * 1.7;
   while (!F.ende && F.s < max) {
-    F.takt(0.1);
+    F.takt(dt);
     if (jeder) jeder(F);
   }
   return F;
@@ -133,7 +133,7 @@ for (const art of Object.keys(G.FESTE))
       assert.ok(F.ende, `${n} kommen zu Ende: ` + wer(F));
       assert.equal(F.mess.kommt, F.G.length);
       assert.equal(F.mess.geht, F.G.length);
-      assert.ok(nah > 0.25, 'die zwei nächsten: ' + nah.toFixed(2));
+      assert.ok(nah > 0.3, 'die zwei nächsten: ' + nah.toFixed(2));
       // what is on the programme took place, or it is said why not
       for (const p of F.programm) {
         const m = F.mess.moment[p.id];
@@ -146,6 +146,32 @@ for (const art of Object.keys(G.FESTE))
         );
     }
   });
+// (the check for a free place in front of the chair once hung on a time and was left out at 20 pictures a second: they stood up into each other)
+test('at 5, 20 and 60 pictures a second alike: nobody gets up into somebody, everybody gets up in the end', () => {
+  for (const [art, n, k, dt] of [
+    ['film', 12, 14, 0.05],
+    ['kinder', 12, 7, 0.1],
+    ['nacht', 12, 10, 0.1],
+    ['wein', 12, 8, 0.05],
+    ['wein', 12, 14, 0.2],
+    ['grill', 12, 5, 0.1],
+    ['grill', 8, 3, 1 / 60],
+  ]) {
+    let nah = 9;
+    const F = fest(welt({ klo: k % 2 === 1 }), art, n, k),
+      sitzt = q => ['setzt', 'auf', 'sitzt', 'schaukelt'].includes(q.zust);
+    lauf(
+      F,
+      F => {
+        const L = F.G.filter(a => !a.drin && !sitzt(a) && !['draussen', 'weg', 'faehrt'].includes(a.zust));
+        for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) nah = Math.min(nah, Math.hypot(L[i].x - L[j].x, L[i].y - L[j].y)); // prettier-ignore
+      },
+      dt
+    );
+    assert.ok(F.ende, `${art} ${n}/${k}: ` + wer(F));
+    assert.ok(nah > 0.3, `${art} ${n}/${k} bei ${Math.round(1 / dt)} Bildern: ${nah.toFixed(2)} m`);
+  }
+});
 // ---------------------------------------------------------------- coming and going ----------------------------------------------------------------
 test('cars come one after the other, each to its own place, wait for nobody on the lane to be hurt, and leave', () => {
   const zust = new Set(),
@@ -207,8 +233,34 @@ test('the grill: flames first, then embers, the first sausage not before a quart
   const M = F.mess.grill;
   assert.ok(M.erste > F.D.von + 15, 'erste Wurst ' + M.erste);
   assert.ok(M.portionen >= 8, 'Portionen ' + M.portionen);
-  assert.ok(M.wer.size >= 1);
+  assert.equal(
+    M.wer.size,
+    F.G.length,
+    'jeder hatte etwas vom Grill: ' + F.G.filter(a => !M.wer.has(a.i)).map(a => a.name)
+  );
   assert.ok(F.G.filter(a => a.satt).length >= 7, wer(F));
+});
+test('nobody goes home hungry: called to the front, no game before the meal, the kettle stays warm, breakfast for those who stayed', () => {
+  for (const art of Object.keys(FE.FESTE)) {
+    let alle = 0,
+      satt = 0,
+      frueh = 0;
+    for (const [n, k] of [
+      [4, 2],
+      [8, 1],
+      [8, 11],
+      [12, 4],
+    ]) {
+      const F = lauf(fest(welt({ klo: k % 2 === 1 }), art, n, k));
+      alle += F.G.length;
+      satt += F.G.filter(a => a.gegessen).length;
+      frueh += F.G.filter(a => a.frueh).length;
+      if (F.grill) assert.equal(F.mess.grill.wer.size, F.G.length, `${art} ${n}/${k}: ` + F.G.filter(a => !F.mess.grill.wer.has(a.i)).map(a => a.name)); // prettier-ignore
+    }
+    // (visitors of an open garden come to look, many of them take no cake)
+    assert.ok(satt >= alle * (art === 'offen' ? 0.25 : 0.85), `${art}: ${satt} von ${alle}`);
+    if (art === 'nacht') assert.ok(frueh >= alle * 0.9, `Frühstück: ${frueh} von ${alle}`);
+  }
 });
 test('a kettle over the fire: vegetables are cut first, two hours it hangs there, somebody always stirs, then everybody gets a bowl', () => {
   for (const [n, k] of [
@@ -237,7 +289,7 @@ test('a kettle over the fire: vegetables are cut first, two hours it hangs there
     assert.ok(gar - an >= 110 && gar - an <= 150, `${an} → ${gar}`);
     assert.ok(koeche.size >= 2, 'abgelöst: ' + koeche.size);
     assert.ok(geruehrt > allein * 1.5, `gerührt ${geruehrt}, allein ${allein}`);
-    assert.ok(schuesseln.size >= n * 0.85, `${schuesseln.size} von ${n}`);
+    assert.equal(schuesseln.size, F.G.length, `${schuesseln.size} von ${F.G.length}`);
     const L = B.befunde(F, { alle: true, lampen: [], nachbarn: [] });
     assert.ok(L.some(q => /Kessel/.test(q.titel)) && !L.some(q => /Heimweg|Würste/.test(q.titel + q.text)));
   }

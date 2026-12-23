@@ -18,6 +18,7 @@ import { GBGAPROG as PR } from './gb_gaeste_programm.js';
 export const GBGAESTE = (() => {
   const NAH = 0.46, // two people never closer than this …
     ENG = 0.33, // … but when one squeezes past sideways
+    LUECKE = 0.345, // between two in a queue there is just room for one
     TAKT = 0.75; // minutes of the party in a second one watches
   const { Z, LEIB, RAD, clamp, azVon, dreh, inP, zumRand, zurLinie, kasten, netz, nahe, pfad, gerade } = NZ;
   const wuerfel = k => {
@@ -142,6 +143,7 @@ export const GBGAESTE = (() => {
       rost: [], // what lies on it: { art, min, dreh }
       fertig: 0,
       soll: 0,
+      bitteAb: 0, // seconds: when somebody is next asked to help himself
       auftisch: (D.haus || []).map(was => ({ was, wer: -1, s: 0 })), // what is on the table, in the order it came there
       gaben: 0,
       feuerAn: false,
@@ -239,6 +241,9 @@ export const GBGAESTE = (() => {
           stau: 0,
           warten: 0,
           satt: false,
+          frueh: false, // has had his breakfast
+          hoch: false, // is on his feet from a seat: the place in front of it is his
+          harrt: 0, // seconds he waits for that place
           teller: null, // what is on the plate
           glas: null, // what is in the glass
           traegt: q.bringt,
@@ -597,6 +602,9 @@ export const GBGAESTE = (() => {
       a.tun = { art: 'stehen', dauer: s, ziel: [a.x, a.y] };
       return true;
     }
+    // the table just now: from when until when one may help oneself, and who has had something from it. The morning after a night in the tents is another meal.
+    const tafel = () => (D.fruehstueck && F.min > 1440 ? [D.fruehstueck[0] - 6, D.fruehstueck[1]] : D.essen),
+      hatte = a => (D.fruehstueck && F.min > 1440 ? a.frueh : a.gegessen);
     function naechstes(a) {
       if (a.dann) {
         const T = a.dann;
@@ -620,9 +628,11 @@ export const GBGAESTE = (() => {
         if (F.min >= a.blase) a.blase = F.min + 10;
       }
       const u = (F.min - D.von) / abend,
-        frueh = D.fruehstueck && F.min >= D.fruehstueck[0] - 6 && F.min < D.fruehstueck[1],
-        essen = F.tisch && ((F.min >= D.essen[0] && F.min < D.essen[1]) || frueh),
         nacht = D.auf && F.min > 1440,
+        [t0, t1] = tafel(),
+        essen = F.tisch && F.min >= t0 && F.min < t1,
+        // whoever has had nothing yet gets hungrier: hardly anybody goes home from coffee and cake without a piece (at the open garden many do)
+        lust = hatte(a) || D.einzeln ? 0 : 16 * clamp((F.min - t0) / (0.55 * (t1 - t0)), 0, 1),
         L = [];
       if (F.grill && F.grillt === null && F.kohle.zust !== 'aus' && !a.kind && !nacht && F.min >= (D.grillAb || D.essen[0] - 34)) L.push(['grillen', 30]); // prettier-ignore
       if (P0.feuer && D.feuer && !F.feuerAn && F.min >= D.feuer - 4 && !nacht && F.zuendet === undefined && !a.kind) L.push(['anfeuern', 40]); // prettier-ignore
@@ -633,10 +643,10 @@ export const GBGAESTE = (() => {
         if (F.feuerAn && D.winter) L.push(['waermen', 6]);
       } else if (a.kind) {
         L.push(['fangen', a.letztes === 'fangen' ? 3 : 2], ['schaukeln', 4], ['spielzeug', 3], ['schauen', 0.6]);
-        if (essen && !a.satt) L.push(['holen', 2.5]);
+        if (essen && !a.satt) L.push(['holen', 2.5 + lust]);
         if (a.hunger > 0 && F.fertig > 0) L.push(['wurst', 25]);
       } else {
-        if (essen && !a.satt) L.push(['holen', 3.5]);
+        if (essen && !a.satt) L.push(['holen', 3.5 + lust]);
         if (a.hunger > 0 && F.fertig > 0) L.push(['wurst', mess.grill.wer.has(a.i) ? 4 : 25]);
         L.push(['sitzen', a.letztes === 'sitzen' ? 0.8 : 3 + u * 3], ['runde', a.letztes === 'runde' ? 0.4 : 2.2]);
         L.push(['schauen', (a.letztes === 'schauen' ? 1.4 : 2.4 * (1.15 - Math.min(1, u))) * (istDunkel() ? 0.15 : D.schauen || 1)]); // prettier-ignore
@@ -692,8 +702,8 @@ export const GBGAESTE = (() => {
     function weiter(a) {
       if (a.zust === 'steht' && a.tun && !a.tun.wichtig) frei(a);
     }
-    // people who stand or sit are in the way of a new route
-    const steher = a => {
+    // people who stand or sit are in the way of a new route; whoever is stuck in a narrow place rather goes round than wait for the others there
+    const steher = (a, fest = false) => {
       const S = F.G.filter(b => b !== a && da(b) && steht(b));
       if (!S.length) return null;
       const M = new Set();
@@ -704,7 +714,7 @@ export const GBGAESTE = (() => {
             if (c >= 0) M.add(c);
           }
       }
-      return c => (M.has(c) ? 4 : 0);
+      return c => (!M.has(c) ? 0 : fest && N.frei[c] < 0.7 ? 30 : 4);
     };
     function start(a, T) {
       if (!T || !T.ziel) return false;
@@ -831,8 +841,9 @@ export const GBGAESTE = (() => {
       const m = a.stau > 5 ? ENG : NAH;
       for (const b of F.G) {
         if (b === a || !da(b)) continue;
+        // (people in a queue let one through between them)
         const d = Math.hypot(b.x - x, b.y - y);
-        if (d < m && d < Math.hypot(b.x - a.x, b.y - a.y) - 1e-6) return false;
+        if (d < (b.zust === 'wartet' ? Math.min(m, LUECKE) : m) && d < Math.hypot(b.x - a.x, b.y - a.y) - 1e-6) return false; // prettier-ignore
         // (the place where somebody who is getting up will stand in a moment)
         const z = stehtAuf(b);
         if (z && Math.hypot(z[0] - x, z[1] - y) < Math.min(m, Math.hypot(z[0] - a.x, z[1] - a.y) - 1e-6)) return false;
@@ -844,7 +855,7 @@ export const GBGAESTE = (() => {
       }
       return true;
     }
-    const stehtAuf = b => (b.zust === 'auf' && b.t >= 0.05 && b.tun && b.tun.s ? b.tun.s.zuP : null);
+    const stehtAuf = b => (b.zust === 'auf' && b.hoch && b.tun && b.tun.s ? b.tun.s.zuP : null);
     const WINKEL = [0, 22, -22, 45, -45, 70, -70, 100, -100];
     const TRAEGE = { getraenke: 0.75, zelt: 0.8, torteK: 0.7, torte: 0.85 }; // what is heavy or must not tip slows one down
     function denke(a) {
@@ -967,7 +978,7 @@ export const GBGAESTE = (() => {
       } else a.stau = Math.max(0, a.stau - dt * 0.5);
       if (a.stau > 1.2 && (!a.umT || F.s - a.umT > 3)) {
         a.umT = F.s;
-        const Q = pfad(N, [a.x, a.y], a.tun.ziel, steher(a));
+        const Q = pfad(N, [a.x, a.y], a.tun.ziel, steher(a, true));
         if (Q) {
           a.pfad = Q;
           a.pi = 1;
@@ -1037,8 +1048,7 @@ export const GBGAESTE = (() => {
           rufe();
         }
       } else if (F.soll <= 0 && F.fertig <= 0) K.zust = 'aus';
-      // the one at the grill eats last, standing
-      if (dran && F.fertig > 0 && g.hunger > 0 && !g.teller && !F.ausgabe?.L.length && F.G.every(b => b === g || !da(b) || mess.grill.wer.has(b.i) || !b.hunger)) isst(g); // prettier-ignore
+      if (dran) selbst(g);
       if (F.min > D.essen[1] + 45) {
         F.rost = [];
         F.fertig = 0;
@@ -1059,6 +1069,27 @@ export const GBGAESTE = (() => {
       ).sort((p, q) => mess.grill.wer.has(p.i) - mess.grill.wer.has(q.i));
       for (const b of L.slice(0, Math.min(F.fertig, F.ausgabe ? F.ausgabe.platz.length : 0))) b.dann = einTun.wurst(b);
     }
+    // „Stefan, hol dir auch was!“ – whoever has had nothing yet is called, one after the other, as soon as there is room at the front
+    const hungrig = a => da(a) && a.begruesst && a.hunger > 0 && !mess.grill.wer.has(a.i) && F.min < a.heim - 5,
+      nichts = a => da(a) && a.begruesst && !hatte(a) && F.min < a.heim - 8;
+    function bittet() {
+      if (F.s < F.bitteAb) return;
+      F.bitteAb = F.s + 2.5;
+      const kann = a => !a.dann && !(a.tun && (a.tun.wichtig || a.tun.S)) && a.zust !== 'grillt',
+        ruf = (S, wer, tun) => {
+          const a = S && S.L.length < Math.min(3, S.platz.length) ? F.G.find(b => wer(b) && kann(b)) : null;
+          if (!a) return false;
+          a.dann = einTun[tun](a);
+          const b = F.G.find(
+            q => q !== a && da(q) && !q.kind && !q.teller && steht(q) && Math.hypot(q.x - S.x, q.y - S.y) < 5
+          );
+          if (a.dann && b && R() < 0.5) wort(b, 'ruft', { name: a.name });
+          return !!a.dann;
+        };
+      if (F.fertig > 0 && ruf(F.ausgabe, hungrig, 'wurst')) return;
+      const [t0, t1] = tafel();
+      if (!D.einzeln && F.min > t0 + (F.min > 1440 ? 10 : 0.4 * (t1 - t0)) && F.min < t1) ruf(F.tisch, nichts, 'holen');
+    }
     // the kettle: two hours over the fire (beef needs one and a half to two), then there is enough for all of them at once. g: who stirs
     function kessel(K, g) {
       if (K.zust === 'an') {
@@ -1076,11 +1107,18 @@ export const GBGAESTE = (() => {
         rufe();
         return;
       }
-      if (g && F.fertig > 0 && g.hunger > 0 && !g.teller && !F.ausgabe?.L.length && F.G.every(b => b === g || !da(b) || mess.grill.wer.has(b.i) || !b.hunger)) isst(g); // prettier-ignore
-      if (F.fertig <= 0 || F.min > D.essen[1] + 45) {
+      if (g) selbst(g);
+      // (over the embers it stays warm until they go to bed: nobody has to go to sleep hungry)
+      if (F.fertig <= 0 || F.min > (D.bett ? D.bett - 12 : D.essen[1] + 45)) {
         F.fertig = 0;
         K.zust = 'aus';
       }
+    }
+    // the one at the grill eats last, standing: when the others have had theirs, or when nobody has come for a while
+    function selbst(g) {
+      if (F.fertig <= 0 || g.hunger <= 0 || g.teller || F.ausgabe?.L.length) return;
+      if (mess.grill.erste && F.min > mess.grill.erste + 26) return isst(g);
+      if (F.G.every(b => b === g || !da(b) || mess.grill.wer.has(b.i) || !b.hunger)) isst(g);
     }
     function isst(a) {
       F.fertig--;
@@ -1100,7 +1138,8 @@ export const GBGAESTE = (() => {
         if (a.dran < (a.kind ? 4 : 5.5)) return;
         S.L.shift();
         a.satt = a.gegessen = true;
-        a.teller = D.fruehstueck && F.min > 1440 ? 'fruehstueck' : TELLER[art];
+        if (D.fruehstueck && F.min > 1440) a.frueh = true;
+        a.teller = a.frueh ? 'fruehstueck' : TELLER[art];
         a.glas = a.glas || getraenk(a);
         F.E.push({ art: 'klirren', x: a.x, y: a.y, g: a.g });
       } else if (S.art === 'wurst') {
@@ -1201,11 +1240,21 @@ export const GBGAESTE = (() => {
           w = a.zust === 'setzt' ? u : 1 - u,
           s = T.s,
           e = w * w * (3 - 2 * w);
-        if (a.zust === 'auf' && a.t < 0.05) {
-          // somebody stands in front of the seat, or the neighbour is just getting up to the same place: wait
+        if (a.zust === 'auf' && !a.hoch) {
+          // somebody stands in front of the seat, or the neighbour is just getting up to the same place: wait. After two seconds he steps aside.
           const [x, y] = s.zuP,
-            eng = b => b !== a && stehtAuf(b) && Math.hypot(b.tun.s.zuP[0] - x, b.tun.s.zuP[1] - y) < NAH;
-          if (!platzFrei0(x, y, a, NAH) || F.G.some(eng)) return void (a.t = 0);
+            nah = (p, q) => Math.hypot(p - x, q - y) < NAH,
+            aufBeinen = b => !['sitzt', 'schaukelt', 'auf'].includes(b.zust) && !(b.zust === 'setzt' && b.sitz > 0.5),
+            b = F.G.find(q => q !== a && da(q) && (stehtAuf(q) ? nah(...stehtAuf(q)) : aufBeinen(q) && nah(q.x, q.y)));
+          a.t = 0;
+          a.harrt += dt;
+          if ((b || (F.wirt && nah(F.wirt.x, F.wirt.y))) && a.harrt < 9) {
+            if (b && a.harrt > 2) weiter(b);
+            return;
+          }
+          a.harrt = 0;
+          a.hoch = true;
+          return;
         }
         a.x = s.zuP[0] + (s.x - s.zuP[0]) * e;
         a.y = s.zuP[1] + (s.y - s.zuP[1]) * e;
@@ -1223,6 +1272,7 @@ export const GBGAESTE = (() => {
           if (T.doest) pose(a, 'doest');
           if (R() < 0.3) F.E.push({ art: 'klirren', x: a.x, y: a.y, g: a.g });
         } else {
+          a.hoch = false;
           a.sitz = 0;
           a.zust = 'steht';
           lass(a, T);
@@ -1318,6 +1368,11 @@ export const GBGAESTE = (() => {
       // as long as hardly anybody is there it waits, but not for ever
       const L = F.G.filter(a => da(a) && a.begruesst).length;
       if (q.id !== 'schlafen' && L < Math.max(2, F.n * 0.5) && F.min < q.min + 25) return;
+      // first everybody eats: while something is ready and somebody has had none, the next thing waits a while (a shower does not)
+      if (q.id !== 'schlafen' && q.id !== 'schauer') {
+        if (F.fertig > 0 && F.min < q.min + 24 && F.G.some(hungrig)) return;
+        if (F.tisch && !D.einzeln && F.min > D.essen[0] + 25 && F.min < Math.min(q.min + 12, D.essen[1]) && F.G.some(nichts)) return; // prettier-ignore
+      }
       q.war = true;
       if (F.min > q.min + 60 && q.id !== 'schlafen') return;
       const M = F.mach(q.id, { name: q.name, wartet: F.min < (q.min0 ?? q.min) + 60 });
@@ -1342,6 +1397,7 @@ export const GBGAESTE = (() => {
       AN.takt(F, dt, api);
       programm(dt);
       rost();
+      if (F.tisch || F.ausgabe) bittet();
       if (D.feuer && P0.feuer && !F.feuerAn && F.min > D.feuer + 22 && F.min < 1440) brennt();
       for (const z of F.zelte) if (z.packt && z.auf > 0 && F.G[z.bringer].zust === 'steht') z.auf = Math.max(0.02, z.auf - dt / 7); // prettier-ignore
       if (D.fruehstueck && !F.frueh && F.min > D.fruehstueck[0] - 14) {

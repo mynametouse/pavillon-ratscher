@@ -425,8 +425,32 @@ export const GBGAPROG = (() => {
           a.teller = null;
           if (a !== k) api.pose(a, u > 6.7 && u < 9.6 ? 'jubelt' : a.tun.kniet ? 'hockt' : 'foto');
         }
-        // (no picture without the one who takes it)
-        if (k && !da(M, k) && u < 0.5 && (M.harrt = (M.harrt || 0) + api.dt) < 25) return void (M.u = 0.3);
+        // (no picture without the one who takes it – and if he is held up somewhere, somebody else from the end of the row takes the camera)
+        if (k && !da(M, k) && u < 0.5) {
+          const kommt = (k.tun && k.tun.M === M) || (k.dann && k.dann.M === M);
+          M.harrt = (M.harrt || 0) + api.dt;
+          if ((!kommt || M.harrt > 12) && !M.ersatz) {
+            const e = hier(M, F)
+              .filter(a => !a.kind && !a.star && !a.tun.kniet)
+              .sort((a, b) => weit([b.x, b.y], M.auf) - weit([a.x, a.y], M.auf))[0];
+            M.ersatz = true;
+            if (e) {
+              if (k.dann && k.dann.M === M) k.dann = null;
+              M.knipst = e.i;
+              M.harrt = 0;
+              // whoever comes late after all stands with the others
+              if (kommt && k.tun && k.tun.M === M) Object.assign(k.tun, { ziel: M.rand(0), kniet: false, um: null });
+              api.pose(e, null);
+              Object.assign(e.tun, { ziel: nahe(api.N, ...M.kamera, 0.8) || M.kamera, blick: M.auf, um: null });
+              e.pfad = pfad(api.N, [e.x, e.y], e.tun.ziel) || [[e.x, e.y], e.tun.ziel];
+              e.pi = 1;
+              e.zust = 'geht';
+              e.stau = 0;
+              e.neu = e.neuT = true;
+            }
+          }
+          if (M.harrt < 25) return void (M.u = 0.3);
+        }
         if (k && da(M, k)) api.pose(k, 'knipst');
         // somebody is still on his way: they wait for him, a little while
         const f = u > 4.4 && u < 5 && leute(M, F).find(a => !da(M, a) && a.tun && a.tun.M === M);
