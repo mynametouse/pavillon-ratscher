@@ -19,7 +19,7 @@ import { HIRNHOLZ } from '../gbau/gb_mehr_hirnholz.js';
 export const GGHIRN = (() => {
   const S = { art: 'laerche', d: 40, l: 4, ziel: 'bretter' },
     A = GBHIRNBILD.ARTEN,
-    D = [16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100],
+    D = [16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100],
     L = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8],
     de = (v, n = 1) => (+v).toLocaleString('de-DE', { maximumFractionDigits: n }),
     BILD = new Map();

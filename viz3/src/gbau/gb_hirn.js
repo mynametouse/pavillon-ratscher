@@ -762,6 +762,178 @@ export const GBHIRN = (() => {
     H.fertig();
     return n;
   }
+  // ---------------- small coloured things (jars, bowls, fruit, handles) as one part with a colour per point: one draw call for all of them ----------------
+  const FARBE = {
+    tomate: 0xb8352a,
+    orange: 0xd8842c,
+    kiste: 0xa9855a,
+    kartoffel: 0xa88a5c,
+    tasse: 0xece8dc,
+    ton: 0x9c5b3c,
+    tonne: 0x2f4a3a,
+    stiel: 0x94744e,
+    sack: 0x1c1c1e,
+    mulch: 0x54402c,
+    blattgrau: 0x84936f,
+    stroh: 0xc4a75f,
+    brot: 0x9a6a3a,
+  };
+  const linear = hex =>
+    [16, 8, 0].map(s => {
+      const v = ((hex >> s) & 255) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+  // → parts for K.netz: { zyl(m, r0, r1, [x, y], z0, z1, n), kugel(m, [x, y, z], [rx, ry, rz], n), stab(m, a, b, [width, height], n), fertig(x) }
+  function bunt() {
+    let S = { pos: [], nor: [], c: [], tri: [], n: 0 };
+    const p = (q, n, c) => {
+        S.pos.push(q[0], q[1], q[2]);
+        S.nor.push(n[0], n[1], n[2]);
+        S.c.push(c[0], c[1], c[2]);
+        return S.n++;
+      },
+      ton = (m, k) => linear(FARBE[m]).map(v => v * (0.9 + 0.2 * h2(k, 251)));
+    return {
+      hat: m => m in FARBE,
+      zyl(m, r0, r1, o, z0, z1, n = 10) {
+        const c = ton(m, S.n),
+          A = [],
+          B = [],
+          D = [];
+        for (let i = 0; i < n; i++) {
+          const w = (i / n) * TAU,
+            x = Math.cos(w),
+            y = Math.sin(w);
+          A.push(p([o[0] + x * r0, o[1] + y * r0, z0], [x, y, 0], c));
+          B.push(p([o[0] + x * r1, o[1] + y * r1, z1], [x, y, 0], c));
+          D.push(p([o[0] + x * r1, o[1] + y * r1, z1], [0, 0, 1], c));
+        }
+        const t = p([o[0], o[1], z1], [0, 0, 1], c);
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          S.tri.push(A[i], A[j], B[j], A[i], B[j], B[i], D[i], D[j], t);
+        }
+      },
+      kugel(m, o, r, n = 8) {
+        const c = ton(m, S.n),
+          K = [];
+        for (let j = 0; j <= 4; j++) {
+          const b = -Math.PI / 2 + (j / 4) * Math.PI,
+            L = [];
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * TAU,
+              q = [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)];
+            L.push(
+              p(
+                [o[0] + q[0] * r[0], o[1] + q[1] * r[1], o[2] + q[2] * r[2]],
+                norm([q[0] / r[0], q[1] / r[1], q[2] / r[2]]),
+                c
+              )
+            );
+          }
+          K.push(L);
+        }
+        for (let j = 0; j < 4; j++)
+          for (let i = 0; i < n; i++) {
+            const e = (i + 1) % n;
+            if (j > 0) S.tri.push(K[j][i], K[j][e], K[j + 1][i]);
+            if (j < 3) S.tri.push(K[j][e], K[j + 1][e], K[j + 1][i]);
+          }
+      },
+      stab(m, a, b, q, n0) {
+        const c = ton(m, S.n),
+          F = von(a, b, n0),
+          h = q[1] / 2,
+          w = q[0] / 2;
+        for (const [n, E] of [
+          [
+            [0, 0, 1],
+            [
+              [0, -w, h],
+              [1, -w, h],
+              [1, w, h],
+              [0, w, h],
+            ],
+          ],
+          [
+            [0, 0, -1],
+            [
+              [0, w, -h],
+              [1, w, -h],
+              [1, -w, -h],
+              [0, -w, -h],
+            ],
+          ],
+          [
+            [0, 1, 0],
+            [
+              [0, w, h],
+              [1, w, h],
+              [1, w, -h],
+              [0, w, -h],
+            ],
+          ],
+          [
+            [0, -1, 0],
+            [
+              [0, -w, -h],
+              [1, -w, -h],
+              [1, -w, h],
+              [0, -w, h],
+            ],
+          ],
+          [
+            [1, 0, 0],
+            [
+              [1, -w, -h],
+              [1, w, -h],
+              [1, w, h],
+              [1, -w, h],
+            ],
+          ],
+          [
+            [-1, 0, 0],
+            [
+              [0, w, -h],
+              [0, -w, -h],
+              [0, -w, h],
+              [0, w, h],
+            ],
+          ],
+        ]) {
+          const I = E.map(e => p(pt(F, e[0] * F.l, e[1], e[2]), ri(F, n[0], n[1], n[2]), c));
+          S.tri.push(I[0], I[1], I[2], I[0], I[2], I[3]);
+        }
+      },
+      // everything so far as one part; x: { ph, bt, bg }
+      fertig(K, x) {
+        if (!S.tri.length) return;
+        const a = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+        S.pos.forEach((v, i) => {
+          const j = i % 3;
+          a[2 * j] = Math.min(a[2 * j], v);
+          a[2 * j + 1] = Math.max(a[2 * j + 1], v);
+        });
+        K.netz(
+          'weg_rand',
+          Object.assign(
+            {
+              pos: S.pos,
+              nor: S.nor,
+              c: S.c,
+              uv: S.pos.flatMap((v, i) => (i % 3 < 2 ? [v] : [])),
+              tri: S.tri,
+              a,
+              vol: 0.0004,
+            },
+            x
+          )
+        );
+        S = { pos: [], nor: [], c: [], tri: [], n: 0 };
+      },
+    };
+  }
+
   // the words of a signpost: where each stands in the picture painted by gb_hirn3d.js (four rows of 512 × 64, breit: width by height)
   const WORTE = ['Bach', 'Wald', 'Werkstatt', 'Feuer'];
   function wort(t) {
@@ -769,6 +941,6 @@ export const GBHIRN = (() => {
       b = Math.min(1, (t.length * 34 + 30) / 512);
     return { u0: 0.5 - b / 2, u1: 0.5 + b / 2, v0: 1 - (i + 1) / 4, v1: 1 - i / 4, breit: (b * 512) / 64 };
   }
-  return { WORTE, wort, kit, sec, rahmen, von, beule, key, belag, palisade, puzzle, inhalt, pt };
+  return { WORTE, wort, bunt, kit, sec, rahmen, von, beule, key, belag, palisade, puzzle, inhalt, pt };
 })();
 if (typeof window !== 'undefined') window.GBHIRN = GBHIRN;

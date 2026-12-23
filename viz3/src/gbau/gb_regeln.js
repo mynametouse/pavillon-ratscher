@@ -1042,6 +1042,10 @@ export const GBREGELN = (() => {
             'Zum Wald muss offenes Feuer Abstand halten – wie viel hier gilt, sagt das Forstamt. Bei hoher Waldbrandgefahr ganz darauf verzichten. Gartenabfälle gehören auf den Kompost, nicht ins Feuer.'
           );
       }
+      // natur-hirnholz: a ground of end grain, what wood of one's own wants
+      if (B.extra && B.extra.hirn && typeOf(it) === 'hirnplatz') GBWEG.ratHirn(add, it);
+      else if (B.extra && B.extra.stamm && B.extra.rat && !f.flaeche)
+        add(it.id, 'tipp', 'stamm', `${nm}: ${B.extra.rat.split(/(?<=[.:!]) /)[0]}`, B.extra.rat);
       // ---- the raised bed: both long sides in the sun, the middle within reach ----
       if (typeOf(it) === 'hochbeet') {
         const ax = ((GPSUN.wahr(o.w >= o.d ? it.az : it.az + 90) % 180) + 180) % 180, // compass direction of the long axis, 0…180

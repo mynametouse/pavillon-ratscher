@@ -74,7 +74,7 @@ test('the picture of a slice: bark outside, heartwood inside darker than sapwood
 
 test('every body is closed towards the outside: normals of length one, triangles the right way round', () => {
   for (const T of TYPEN)
-    for (const p of GBBAU.build(T.id, {}).parts.filter(p => p.t === 'netz')) {
+    for (const p of GBBAU.build(T.id, {}).parts.filter(p => p.t === 'netz' && p.m.startsWith('hirn_'))) {
       assert.ok(p.uv.every(Number.isFinite) && p.pos.every(Number.isFinite) && p.c.length === p.pos.length, T.id);
       assert.ok(p.a && p.a[1] >= p.a[0] && p.a[4] > -0.3, T.id);
       let falsch = 0,

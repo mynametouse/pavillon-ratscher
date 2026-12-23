@@ -275,6 +275,7 @@ export const GBLISTE = (() => {
         ['Fugensand', 45, false],
         ['Holzbauschrauben', 0.6, false],
         ['Hartwachsöl', 5, false],
+        ['Leinöl', 8, false],
         ['Wasserfester Holzleim', 14, false],
         ['Tau, 22 mm', 4, false],
         ['Bodenhülsen', 18, false],

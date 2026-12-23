@@ -126,7 +126,8 @@ export const GBHIRN3D = (() => {
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = ANISO;
-    return plain({ map: t, vertexColors: true, roughness: 0.95, alphaTest: 0.3 });
+    // (settings as gb_karten.js material(): the same program)
+    return plain({ map: t, alphaTest: 0.45, roughness: 0.95, metalness: 0, envMapIntensity: 0.6 });
   }
   function bild(blick, art, grau = false, n = 192) {
     const c = document.createElement('canvas');

@@ -997,6 +997,11 @@ export const GBWEG = (() => {
   // ---------------- the adviser's word (gb_regeln.js) ----------------
   // x: { P: its outline in site metres, site, inP, overlap } → through add(id, level, key, text, why)
   const TIPP = {
+    // natur-hirnholz
+    hirnholz: [
+      'Hirnholz ist bei Nässe glatt: im Frühjahr mit dem Stahlbesen bürsten, Quarzsand einkehren.',
+      'Auf Schotter und 5 cm Splitt legen, nie auf Erde: So trocknet es von unten ab. Robinie hält 15 bis 20 Jahre, Eiche 8 bis 12, Lärche 5 bis 8. Am Hang und an der Haustür lieber Stein.',
+    ],
     kies: [
       'Kiesweg: 12 cm Schotter, Vlies, darüber höchstens 5 cm Kies.',
       'Dickere Lagen gehen sich wie Sand, und die Schubkarre sinkt ein. Rundkorn 8/16 sieht schön aus; Splitt 5/8 verkeilt sich und liegt fester. Ohne Rand einmal im Jahr nachharken.',
@@ -1053,6 +1058,8 @@ export const GBWEG = (() => {
       );
     if (T) add(it.id, 'tipp', 'weg-art', T[0], T[1]);
   }
+
+  const ratHirn = (add, it) => add(it.id, 'tipp', 'weg-art', ...TIPP.hirnholz); // natur-hirnholz
 
   // ---------------- the type in the catalogue ----------------
   // a gentle bend for the card, the preview and whoever asks for a way without a line
@@ -1170,6 +1177,7 @@ export const GBWEG = (() => {
   return {
     MEHR, // natur-hirnholz
     MEHR_WAHL,
+    ratHirn,
     SORTEN,
     BELAEGE,
     RAENDER,

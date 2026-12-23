@@ -949,7 +949,7 @@ export const GBHIRNWERK = (() => {
           text: S(
             'Der Rahmen mit dem Falz',
             'Vier Bohlen an den Ecken überblatten und auf das Gestell legen. Innen einen Falz von 1 cm fräsen, darauf liegt nachher das Feld. Von unten mit Nutklötzen halten.',
-            `Oben sind es überall ${cm(74)} bis zum Boden.`,
+            `Oben sind es überall ${cm(75)} bis zum Boden.`,
             'Den Rahmen dicht um das Hirnholz bauen. Es quillt und drückt ihn auseinander.',
             '',
             ['Oberfräse', AS, WW],
@@ -979,8 +979,8 @@ export const GBHIRNWERK = (() => {
           min: 60,
           warten: 24,
           griffe: [
-            ['streichen', -0.2, o.d / 2, 0.74],
-            ['streichen', 0.2, o.d / 2, 0.74],
+            ['streichen', -0.2, o.d / 2, 0.75],
+            ['streichen', 0.2, o.d / 2, 0.75],
           ],
           text: S(
             'Dreimal ölen',

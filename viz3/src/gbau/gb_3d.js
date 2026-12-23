@@ -1001,7 +1001,15 @@ export const GB3D = (() => {
     'beet-frei',
     'wiese-frei',
   ]);
-  for (const id of ['hohlstamm', 'hirnkueche', 'kuechenmodul']) PFL.add(id); // natur-hirnholz: planters, pots of herbs
+  for (const id of [
+    'hohlstamm',
+    'schwellenstufen',
+    'hirnkueche',
+    'hirnkueche-ecke',
+    'hirnkueche-bogen',
+    'kuechenmodul',
+  ])
+    PFL.add(id); // natur-hirnholz: planters, pots of herbs
   const keyOf = it =>
     it.typ +
     '|' +
@@ -1175,6 +1183,7 @@ export const GB3D = (() => {
       m.receiveShadow = !glass && !wire;
       if (e.m.startsWith('ln_laub')) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
       if (e.m.startsWith('weg_')) m.castShadow = GBWEG3D.schatten(e.m); // natur-wege
+      if (e.m === 'hirn_wort_x_x' || e.m === 'hirn_licht_x_x') m.castShadow = false; // natur-hirnholz: a word burnt in, light
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;

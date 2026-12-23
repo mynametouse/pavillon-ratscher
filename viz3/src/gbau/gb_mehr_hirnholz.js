@@ -449,7 +449,8 @@ export const HIRNHOLZ = (() => {
         halt: o.holzart === 'robinie' ? '20 Jahre' : o.holzart === 'eiche' ? '15 Jahre' : '10 Jahre',
       }
     );
-    if (o.lehne === 'mit') K.fl('Garten', 'Holzbauschrauben 8 × 160', 8, 'Stück');
+    K.fl('Garten', 'Holzbauschrauben 8 × 160', o.lehne === 'mit' ? 12 : 4, 'Stück');
+    K.fl('Garten', 'Leinöl', 1, 'Stück');
     return B;
   };
   // butterfly keys over a crack: walnut let in across it
@@ -821,6 +822,8 @@ export const HIRNHOLZ = (() => {
         rat: 'Aus frischem Holz schneiden. Auf drei flache Steine stellen, damit der Fuß abtrocknet.',
       }
     );
+    K.fl('Garten', 'Leinöl', 1, 'Stück');
+    K.fl('Garten', 'Feldsteine 15 bis 30 cm als Fuß', 3, 'Stück');
     return B;
   };
   // ---- steps of sleepers cut oneself ----
@@ -881,16 +884,97 @@ export const HIRNHOLZ = (() => {
       for (const s of [-1, 1])
         K.pipe('zaunpf', 'z', [s * (hw - 0.22), y1 - b / 2, z1 + 0.001], 0.006, 0.011, { cap: true, seg: 8 });
     }
-    // the cheeks: earth banked up at the sides, grown over
+    // the cheeks: earth banked up at the sides, grown over – a soft slope, blades and a few plants on it
+    H.fertig();
     K.phase(3);
     for (const s of [-1, 1]) {
-      K.teil('Wange', s > 0 ? 'r' : 'l');
-      K.prism('gel_rasen', 'x', s > 0 ? hw - 0.02 : -hw - 0.14, s > 0 ? hw + 0.14 : -hw + 0.02, [
-        [-o.d / 2, 0],
-        [o.d / 2 + 0.05, 0],
-        [o.d / 2 - 0.05, st * 0.55],
-        [-o.d / 2, n * st - 0.03],
-      ]);
+      const bg = s > 0 ? 'r' : 'l',
+        S = GBWEG.sammler(),
+        nt = 12,
+        ns = 6,
+        aus = 0.42,
+        hoch = (t, q, k) => {
+          // up along the steps, falling outwards, a little lumpy
+          const z = Math.min(1, Math.max(0, t * 1.12 - 0.03)) * (n * st - 0.03),
+            w = 0.5 + 0.5 * Math.cos(Math.min(1, q + 0.1 * (1 - t)) * Math.PI);
+          return q >= 1 ? -0.01 : z * w * (1 + 0.1 * GBHIRNBILD.rausch(t * 5, q * 3 + s, k));
+        },
+        ort = (t, q) => [s * (hw - 0.03 + q * aus * (0.55 + 0.45 * t)), o.d / 2 + 0.06 - t * (o.d + 0.1)],
+        pos = [],
+        nor = [],
+        c = [],
+        tri = [];
+      for (let i = 0; i <= nt; i++)
+        for (let j = 0; j <= ns; j++) {
+          const t = i / nt,
+            q = j / ns,
+            [x, y] = ort(t, q),
+            e = 0.02,
+            z = hoch(t, q, 61),
+            dq = (hoch(t, Math.min(0.999, q + e), 61) - z) / (e * aus),
+            g = 0.5 + 0.5 * GBHIRNBILD.rausch(t * 9, q * 6, 63 + s),
+            l = Math.hypot(dq, 1.1);
+          pos.push(x, y, z);
+          nor.push((-dq * s) / l, 0.35 / l, 1 / l);
+          c.push(mix(0.085, 0.13, g), mix(0.125, 0.18, g), mix(0.03, 0.045, g));
+        }
+      for (let i = 0; i < nt; i++)
+        for (let j = 0; j < ns; j++) {
+          const a = i * (ns + 1) + j,
+            b = a + 1,
+            d = a + ns + 1,
+            e = d + 1;
+          if (s > 0) tri.push(a, d, e, a, e, b);
+          else tri.push(a, e, d, a, b, e);
+        }
+      nor.forEach((_, i) => {
+        if (i % 3) return;
+        const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]);
+        nor[i] /= l;
+        nor[i + 1] /= l;
+        nor[i + 2] /= l;
+      });
+      const box = [
+        s > 0 ? hw - 0.03 : -hw - aus,
+        s > 0 ? hw + aus : -hw + 0.03,
+        -o.d / 2 - 0.05,
+        o.d / 2 + 0.06,
+        0,
+        n * st,
+      ];
+      K.netz('weg_lose', {
+        pos,
+        nor,
+        c,
+        uv: pos.flatMap((v, i) => (i % 3 < 2 ? [v] : [])),
+        tri,
+        a: box,
+        vol: o.d * n * st * aus * 0.25,
+        ph: 3,
+        bt: 'Wange',
+        bg,
+      });
+      for (let i = 0; i < 260; i++) {
+        const t = h2(i, 71 + s),
+          q = h2(i, 73 + s) * 0.96,
+          [x, y] = ort(t, q);
+        GBWEG.buschel(S, x, y, s * 0.6, h2(i, 75) - 0.5, i * 7 + 13 * s, 0.075, 3);
+        // (the blades stand on the slope)
+        for (let v = S.pos.length - 3 * 18; v < S.pos.length; v += 3) if (v >= 0) S.pos[v + 2] += hoch(t, q, 61);
+      }
+      K.netz('weg_lose', { pos: S.pos, nor: S.nor, c: S.c, uv: S.uv, tri: S.tri, a: box, ph: 3, bt: 'Wange', bg });
+      K.phase(3);
+      K.teil('Wange', bg);
+      for (let i = 0; i < 4; i++) {
+        const t = 0.25 + i * 0.2,
+          [x, y] = ort(t, 0.35 + 0.3 * h2(i, 77 + s));
+        K.pflanze(
+          ['frauenmantel', 'katzenminze', 'blauschwingel', 'frauenmantel'][i],
+          [x, y, hoch(t, 0.45, 61)],
+          0.6 + 0.2 * h2(i, 78),
+          7400 + i + 10 * s
+        );
+      }
     }
     K.col(-hw, hw, -o.d / 2 - 0.02, -o.d / 2, 0, n * st - 0.1);
     B.top = n * st;
@@ -917,8 +1001,8 @@ export const HIRNHOLZ = (() => {
       const R = Math.min(o.w, o.d) / 2 - 0.02,
         h = o.h,
         s0 = sec.rund(R, 41, 24, 'r', 1.5),
-        ri = R * 0.74,
-        inn = { P: s0.P.map(p => [p[0] * 0.74, p[1] * 0.74]).reverse(), E: s0.E.map(() => 'l'), b: s0.b, R };
+        ri = R * 0.75,
+        inn = { P: s0.P.map(p => [p[0] * 0.75, p[1] * 0.75]).reverse(), E: s0.E.map(() => 'l'), b: s0.b, R };
       H.teil('Stamm', '', 1);
       // a rim that is not level: broken, not sawn
       const F = rahmen([0, 0, 0], Z, Y);
@@ -952,7 +1036,7 @@ export const HIRNHOLZ = (() => {
           f = 0.97;
         H.platte({
           F: { o: [0, 0, 0], u: X, v: Y, w: Z },
-          P: [a, b, [b[0] * 0.74, b[1] * 0.74], [a[0] * 0.74, a[1] * 0.74]].map(p => [p[0] * f, p[1] * f]),
+          P: [a, b, [b[0] * 0.75, b[1] * 0.75], [a[0] * 0.75, a[1] * 0.75]].map(p => [p[0] * f, p[1] * f]),
           z0: h - 0.004,
           z1: h + 0.0005,
           fase: 0,
@@ -1407,7 +1491,7 @@ export const HIRNHOLZ = (() => {
     H.teil('Klotz', '', ph + 1);
     H.strang({
       F: rahmen([x, y, zt - hk], Z, Y),
-      sec: sec.rund(R, 85, 28, 's', 0.7),
+      sec: sec.rund(R, 85, 28, 's', 0.12),
       st: [
         [0, 0.95],
         [0.012, 0.99],
@@ -1430,7 +1514,7 @@ export const HIRNHOLZ = (() => {
     // a band of steel keeps it from splitting
     K.phase(3);
     K.teil('Stahlband');
-    K.pipe('ofen', 'z', [0, 0, zt - hk * 0.42], 0.035, R * 1.012, { seg: 28 });
+    K.pipe('ofen', 'z', [0, 0, zt - hk * 0.42], 0.035, R * 1.012 + 0.003, { seg: 28 });
     K.col(-R, R, -R, R, 0, zt);
     B.top = zt;
     stamm(
@@ -1455,7 +1539,7 @@ export const HIRNHOLZ = (() => {
     const H = kk(K, o, 43),
       a0 = 0.055,
       rb = 0.12,
-      zt = 0.74,
+      zt = 0.75,
       dk = 0.045,
       nx = Math.max(4, Math.round((o.w - 2 * rb) / a0)),
       ny = Math.max(4, Math.round((o.d - 2 * rb) / a0)),
@@ -1580,15 +1664,25 @@ export const HIRNHOLZ = (() => {
       s = Math.sin(C.w),
       P3 = (x, y, z) => [C.x + x * c - y * s, C.y + x * s + y * c, z],
       F = { o: [C.x, C.y, 0], u: [c, s, 0], v: [-s, c, 0], w: Z },
-      bt = (m, a, b, q, x) =>
-        K.stab(
-          m,
-          P3(...a),
-          P3(...b),
-          q,
-          Object.assign({ ph: x.ph || 1, bt: x.bt, bg: x.bg || N }, x.n ? { n: x.n } : {})
-        ),
+      BU = GBHIRN.bunt(),
+      // (what is small and coloured goes into one part: gb_hirn.js bunt)
+      bt = (m, a, b, q, x) => {
+        const e = { ph: x.ph || 1, bt: x.bt, bg: String(x.bg || N) };
+        if (BU.hat(m)) {
+          BU.stab(m, P3(...a), P3(...b), q, x.n);
+          return BU.fertig(K, e);
+        }
+        K.stab(m, P3(...a), P3(...b), q, Object.assign(e, x.n ? { n: x.n } : {}));
+      },
+      ball = (m, c0, r, ph, name) => {
+        BU.kugel(m, c0, r);
+        BU.fertig(K, { ph, bt: name, bg: String(N) });
+      },
       hoch = (m, r, x, y, z0, z1, ph, name, z = {}) => {
+        if (BU.hat(m)) {
+          BU.zyl(m, z.r2 == null ? r : z.r2, r, P3(x, y, 0), z0, z1, Math.min(14, z.seg || 10));
+          return BU.fertig(K, { ph, bt: name, bg: String(N) });
+        }
         K.phase(ph);
         K.teil(name, N);
         K.pipe(m, 'z', [...P3(x, y, 0).slice(0, 2), (z0 + z1) / 2], z1 - z0, r, Object.assign({ cap: true }, z));
@@ -1665,7 +1759,7 @@ export const HIRNHOLZ = (() => {
         [hw * 0.42, 0.06, 0.1],
       ])
         for (const f of [1, 0.66, 0.33])
-          hoch('stahl', r * f, x, y, zk + 0.024, zk + 0.0255 + (1 - f) * 0.001, 2, 'Herdplatte', { seg: 24 });
+          hoch('stahl', r * f, x, y, zk + 0.024, zk + 0.0255 + (1 - f) * 0.001, 2, 'Herdplatte', { seg: 18 });
       hoch('ofen', 0.065, 0, yh + 0.1, zk + 0.02, 2.35, 3, 'Rauchrohr', { seg: 16 });
       hoch('ofen', 0.12, 0, yh + 0.1, 2.4, 2.44, 3, 'Rauchrohr', { seg: 16, r2: 0.13 });
       for (const q of [0, 1, 2]) {
@@ -1749,8 +1843,14 @@ export const HIRNHOLZ = (() => {
                 yh + 0.24 + h2(i, k + 61) * (TIEF - 0.42),
                 z + 0.19 + 0.03 * h2(i, k + 62)
               );
-              K.ball(k ? (i % 3 ? 'tomate' : 'orange') : 'kiste', p, 0.034 + 0.01 * h2(i, 63), k ? 0.92 : 0.75);
+              const r = 0.034 + 0.01 * h2(i, 63);
+              BU.kugel(
+                k ? (i % 3 ? 'tomate' : 'orange') : 'kartoffel',
+                p,
+                k ? [r, r, r * 0.92] : [r * 1.2, r * 0.9, r * 0.8]
+              );
             }
+            BU.fertig(K, { ph: 3, bt: 'Vorrat', bg: String(N) });
           }
           for (const [x, r, h1, m] of [
             [-b * 0.62, 0.12, 0.17, 'ofen'],
@@ -1915,8 +2015,8 @@ export const HIRNHOLZ = (() => {
         hoch('stahl', 0.018, q * 0.07, 0.165, ZA + 0.008, ZA + 0.03, 3, 'Kochfeld', { seg: 14 });
       }
       // a pan stands ready
-      hoch('ofen', 0.125, -0.145, -0.02, ZA + 0.048, ZA + 0.09, 3, 'Pfanne', { seg: 24, r2: 0.105, cap: false });
-      hoch('ofen', 0.105, -0.145, -0.02, ZA + 0.048, ZA + 0.052, 3, 'Pfanne', { seg: 24 });
+      hoch('ofen', 0.125, -0.145, -0.02, ZA + 0.048, ZA + 0.09, 3, 'Pfanne', { seg: 16, r2: 0.105, cap: false });
+      hoch('ofen', 0.105, -0.145, -0.02, ZA + 0.048, ZA + 0.052, 3, 'Pfanne', { seg: 16 });
       bt('ofen', [-0.24, 0.06, ZA + 0.08], [-0.37, 0.18, ZA + 0.1], [0.022, 0.012], { bt: 'Pfanne', ph: 3 });
     } else if (art === 'arbeit') {
       // the end-grain board let into the plank: it stands a finger's breadth proud and lifts out
@@ -1941,11 +2041,7 @@ export const HIRNHOLZ = (() => {
       const zb = ZA + 0.02;
       K.phase(3);
       K.teil('Brot', N);
-      K.ball('stiel', P3(-hw * 0.24 - 0.08, 0.06, zb + 0.032), 0.085, 0.5, 2, {
-        knorrig: 3,
-        s: [1.35, 0.85],
-        rot: C.w + 0.3,
-      });
+      ball('brot', P3(-hw * 0.24 - 0.08, 0.06, zb + 0.04), [0.115, 0.075, 0.05], 3, 'Brot');
       bt('stahl', [-hw * 0.24 + 0.06, -0.02, zb + 0.003], [-hw * 0.24 + 0.1, 0.12, zb + 0.003], [0.036, 0.003], {
         bt: 'Messer',
         ph: 3,
@@ -2032,7 +2128,8 @@ export const HIRNHOLZ = (() => {
           });
           K.phase(3);
           K.teil('Geschirr', N);
-          K.ball(i % 2 ? 'stahl' : 'stiel', P3(x, y + 0.006, zz - 0.225), 0.032, 1.15, 1);
+          if (i % 2) K.ball('stahl', P3(x, y + 0.006, zz - 0.225), 0.032, 1.15, 0);
+          else ball('stiel', P3(x, y + 0.006, zz - 0.225), [0.026, 0.012, 0.04], 3, 'Geschirr');
         }
       }
       // on the boards: spices in jars with wooden lids, bowls, oil, a stack of plates
@@ -2453,8 +2550,8 @@ export const HIRNHOLZ = (() => {
         'Ein Rahmen aus Bohlen, darin Klotz an Klotz: Man sieht die Jahresringe von oben, jeder Klotz ein anderer.',
         0.9,
         0.9,
-        0.74,
-        { w: [0.6, 1.8], d: [0.6, 1.1], h: [0.74, 0.74] },
+        0.75,
+        { w: [0.6, 1.8], d: [0.6, 1.1], h: [0.75, 0.75] },
         [
           holzart(['eiche', 'esche', 'buche', 'nuss', 'laerche'], 'eiche'),
           {
@@ -2507,14 +2604,14 @@ export const HIRNHOLZ = (() => {
         'Baumtisch',
         'Eine einzige Bohle aus der Stammmitte mit Baumkante. Den Riss halten Schwalbenschwänze aus Nussbaum.',
         2.2,
-        0.9,
+        0.8,
         0.75,
-        { w: [1.4, 3.6], d: [0.7, 1.1], h: [0.75, 0.75] },
+        { w: [1.4, 3.6], d: [0.6, 1.1], h: [0.75, 0.75] },
         [holzart(MOEBELHOLZ, 'eiche'), ober('oel')],
         [
-          ['für vier', 1.6, 0.85],
-          ['für sechs', 2.2, 0.9],
-          ['für zehn', 3.2, 1],
+          ['für vier', 1.6, 0.75],
+          ['für sechs', 2.2, 0.8],
+          ['für zehn', 3.2, 0.95],
         ]
       ),
       T(
@@ -2580,8 +2677,8 @@ export const HIRNHOLZ = (() => {
         'Selbst gesägte Schwellen, mit Eisen im Boden gehalten, die Tritte aus Kies. An einen Hang oder Hügel setzen.',
         1.2,
         1.14,
-        0.48,
-        { w: [0.8, 2.5], d: [0.76, 2.28], h: [0.48, 0.48] },
+        0.3,
+        { w: [0.8, 2.5], d: [0.76, 2.28], h: [0.3, 0.3] },
         [holzart(BODENHOLZ, 'eiche'), ober('grau')],
         [
           ['zwei Stufen', 1.2, 0.76],
@@ -2595,8 +2692,8 @@ export const HIRNHOLZ = (() => {
         'Ein Stamm mit faulem Kern, zum Sägen nichts mehr wert – mit Kräutern darin das Schönste am Weg.',
         1.5,
         0.5,
-        0.35,
-        { w: [0.5, 2.6], d: [0.5, 0.8], h: [0.35, 0.8] },
+        0.3,
+        { w: [0.5, 2.6], d: [0.5, 0.8], h: [0.3, 0.8] },
         [
           holzart(['eiche', 'esche', 'laerche', 'robinie'], 'eiche'),
           {
