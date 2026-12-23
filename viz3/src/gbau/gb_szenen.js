@@ -648,7 +648,7 @@ export const GBSZENEN = (() => {
   const IM_DUNKELN = {
     maedesuess: ['straussenfarn', 0.74],
     minze: ['lungenkraut', 0.74],
-    'beinwell-bocking-14': ['funkie', 0.74],
+    'beinwell-bocking-14': ['funkie', 0.74, true], // (true: at the foot of the island's own tree it is meant to stand)
     akelei: ['lungenkraut', 0.74],
     narzisse: ['schluesselblume', 0.74],
     'ewiger-kohl': ['guter-heinrich', 0.74],
@@ -656,11 +656,20 @@ export const GBSZENEN = (() => {
     rotklee: ['gundermann', 0.46],
     fetthenne: ['taubnessel', 0.46],
   };
-  // what those shrubs shade themselves, as GPSUN takes it
+  // what the island's own trees and shrubs shade, as GPSUN takes it and gplan_model.js draws a crown: trees [height, stem], shrubs grow to 2.3 times their half width
+  const STAMM = {
+    'apfel-rebella': [6.3, 1.6],
+    'apfel-rewena': [6.3, 1.6],
+    felsenbirne: [5.3, 0.8],
+    kornelkirsche: [5.3, 0.8],
+    salweide: [5, 1.6],
+  };
   const kronen = L =>
     L.filter(q => (WUCHS[q.id] || 0) >= 0.7).map(q => {
-      const w = WUCHS[q.id];
-      return { q, x: q.x, y: q.y, c: { zb: 0.25 * w, zc: 1.3 * w, a: 1.05 * w, r: w } };
+      const r = WUCHS[q.id],
+        [h, zb] = STAMM[q.id] || [2.3 * r, 0.14 * r],
+        a = (h - zb) / 2;
+      return { q, x: q.x, y: q.y, c: { zb, zc: zb + a, a, r } };
     });
   // is it too dark for one of the island's shrubs there? (the alder buckthorn does with little)
   const LICHTARM = new Set(['faulbaum', 'hasel']);
@@ -828,7 +837,7 @@ export const GBSZENEN = (() => {
       const K = kronen(pflanzen);
       for (const q of pflanzen) {
         const s = IM_DUNKELN[q.id];
-        if (s && U.schatten(q.x, q.y, 0.3, K) > s[1]) q.id = s[0];
+        if (s && U.schatten(q.x, q.y, 0.3, s[2] ? K.filter(k => !STAMM[k.q.id]) : K) > s[1]) q.id = s[0];
       }
     }
     // how it fits, in one line
