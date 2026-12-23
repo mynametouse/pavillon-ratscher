@@ -9,7 +9,8 @@
 //   INSORTE.amWasser(ws, H, x, y, r)   of the plants H the ones beside these waters
 //   INSORTE.dung(x, y, r)          [{ x, y, z, n, r, art, g }] what draws flies (g: how much)
 //   INSORTE.lampen(x, y, r, H)     [{ x, y, z, feuer, hell }] lamps, candles and fires that burn, not those behind the walls H
-//   INSORTE.rast(l, H, R)          where a moth sits down beside the lamp l: { x, y, z, n } on a wall near by, else on the ground
+//   INSORTE.strahl(x, y, z, dx, dy, dz, weit, ab)   what a ray meets of the things drawn near by: { x, y, z, n } or null
+//   INSORTE.rast(l, R)             where a moth may sit down beside the lamp l: one ray, { x, y, z, n } or null
 //   INSORTE.wiese(x, y, r0, r1, R) a random place in grass that is not mown short, or null
 //   INSORTE.busch(x, y)            0–1: is this a place with bushes, a hedge or tall herbs?
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
@@ -281,41 +282,63 @@ export const INSORTE = (() => {
     }
     return L;
   }
-  // beside a lamp: the wall that is nearest to it (not further than a good metre), at the lamp's height; else the ground below
-  function rast(l, H, R) {
-    let best = null,
-      bd = 1.3;
-    for (const b of H) {
-      const dx = l.x - b.x,
-        dy = l.y - b.y,
-        lx = dx * b.c + dy * b.s,
-        ly = -dx * b.s + dy * b.c,
-        ax = Math.abs(lx) - b.hx,
-        ay = Math.abs(ly) - b.hy,
-        d = Math.max(ax, ay);
-      if (d < -0.05 || d > bd || l.z > b.z1 - 0.1) continue;
-      bd = d;
-      best = { b, lx, ly, seit: ax > ay };
+  // ---------------- what stands there: a ray against the things near by ----------------
+  // (a moth sits on the wall, the door, the table that is really drawn, the ants walk on the plates and not below them. Rare: a handful of rays per lamp and
+  // per road, one at a time – insekten.js)
+  let NAHE = null;
+  const RC = new THREE.Raycaster(),
+    _k = new THREE.Sphere(),
+    _o = new THREE.Vector3(),
+    _r = new THREE.Vector3();
+  function netze(x, y) {
+    const t = performance.now();
+    if (NAHE && hyp(NAHE.x - x, NAHE.y - y) < 1.2 && t - NAHE.t < 15000) return NAHE.L;
+    const L = [];
+    _o.set(x, grund(x, y) + 1, -y);
+    scene.traverseVisible(o => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material,
+        g = o.geometry;
+      if (!m || m.transparent || m.alphaTest > 0 || /^(insekten|bewuchs)/.test(o.name)) return;
+      const n = (g.index ? g.index.count : g.attributes.position.count) / 3;
+      if (n > 150000) return;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      _k.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+      if (_k.center.distanceTo(_o) < _k.radius + 2.2) L.push([n, o]);
+    });
+    L.sort((p, q) => p[0] - q[0]);
+    let sum = 0;
+    NAHE = { x, y, t, L: L.filter(q => (sum += q[0]) < 260000).map(q => q[1]) };
+    return NAHE.L;
+  }
+  // from (x, y, z) towards (dx, dy, dz) at most so many metres, nothing nearer than ab: { x, y, z, n } or null
+  function strahl(x, y, z, dx, dy, dz, weit, ab = 0) {
+    const l = hyp(dx, dy, dz) || 1;
+    _o.set(x, z, -y);
+    _r.set(dx / l, dz / l, -dy / l);
+    RC.set(_o, _r);
+    RC.near = ab;
+    RC.far = weit;
+    for (const h of RC.intersectObjects(netze(x, y), false)) {
+      if (!h.face) continue;
+      const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
+      // (only what turns its face to us)
+      if (n.dot(_r) > -0.15) continue;
+      return { x: h.point.x, y: -h.point.z, z: h.point.y, n: [n.x, -n.z, n.y] };
     }
-    if (best) {
-      const { b, lx, ly, seit } = best,
-        w = (R() - 0.5) * 1.1,
-        qx = seit ? Math.sign(lx) * b.hx : Math.max(-b.hx + 0.1, Math.min(b.hx - 0.1, lx + w)),
-        qy = seit ? Math.max(-b.hy + 0.1, Math.min(b.hy - 0.1, ly + w)) : Math.sign(ly) * b.hy,
-        nx = seit ? Math.sign(lx) : 0,
-        ny = seit ? 0 : Math.sign(ly);
-      return {
-        x: b.x + qx * b.c - qy * b.s,
-        y: b.y + qx * b.s + qy * b.c,
-        z: Math.max(grund(l.x, l.y) + 0.2, l.z + (R() - 0.6) * 0.7),
-        n: [nx * b.c - ny * b.s, nx * b.s + ny * b.c, 0],
-      };
+    // the ground
+    if (dz < 0) {
+      const g = grund(x, y),
+        t = ((g - z) * l) / dz;
+      if (t > ab && t < weit) return { x: x + (dx / l) * t, y: y + (dy / l) * t, z: g + 0.004, n: [0, 0, 1] };
     }
-    const a = R() * 6.283,
-      q = (l.feuer ? 1.1 : 0.22) + R() * 0.7,
-      x = l.x + Math.cos(a) * q,
-      y = l.y + Math.sin(a) * q;
-    return { x, y, z: grund(x, y) + 0.012, n: [0, 0, 1] };
+    return null;
+  }
+  // a place beside the lamp l where a moth may sit down, by one ray; null when this one met nothing
+  function rast(l, R) {
+    const w = R() * 6.283,
+      h = -1.2 + R() * 1.5;
+    return strahl(l.x, l.y, l.z, Math.cos(w), Math.sin(w), h, l.feuer ? 2.2 : 1.35, l.feuer ? 0.9 : 0.16);
   }
 
   // ---------------- the heads of a flower in its picture ----------------
@@ -554,6 +577,7 @@ export const INSORTE = (() => {
     spitze,
     dung,
     lampen,
+    strahl,
     rast,
     wiese,
     busch,

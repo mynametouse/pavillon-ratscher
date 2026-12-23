@@ -44,6 +44,11 @@ with lib.browser() as b:
         w = J(f"[GAME.P.x - {t['x']}, GAME.P.y - {t['y']}]")
         l = math.hypot(*w) or 1
         nx, ny = w[0] / l, w[1] / l
+        n = t['n']
+        if t['st'] == 'ruht' and n:
+            # (at a wall: from the side it looks to; on a table or the ground: from above)
+            if abs(n[2]) < 0.7: nx, ny = n[0] / (math.hypot(n[0], n[1]) or 1), n[1] / (math.hypot(n[0], n[1]) or 1)
+            else: hoch = 1.0
         nx, ny = nx * 0.8 - ny * 0.6, ny * 0.8 + nx * 0.6
         speicher(name, E(f"NI.bild({t['x'] + nx * d}, {t['y'] + ny * d}, {t['z'] + d * hoch}, {t['x']}, {t['y']}, {t['z']}, {fov})"))
         return t
@@ -55,6 +60,8 @@ with lib.browser() as b:
     ufer = J("""(() => { const [t] = STREAM.loc(LAGE.C[0], LAGE.C[1]), o = STREAM.cOff(t), w = STREAM.wpt(t, o), p = STREAM.wpt(t, o + 3.1);
       return [p[0], p[1], Math.atan2(w[0] - p[0], w[1] - p[1]) * 57.2958, w[0], w[1], STREAM.WZ * STREAM.kD(t)]; })()""")
     stehe(ufer[0], ufer[1], ufer[2], -22)
+    # (the graphics card's answer about the plants takes a moment the first time)
+    lib.until(pg, "INSEKTEN.stand().um.halm > 2 && INSEKTEN.S.tiere.some(a => a.id === 'pracht')", 30)
     st = J('INSEKTEN.stand()')
     print('brook', json.dumps({k: st[k] for k in ('lage', 'zahl', 'um', 'orte', 'sicht', 'nah', 'fern', 'ms', 'err')}), flush=True)
     ck('no error in the module', not st['err'], st['err'])
@@ -103,6 +110,7 @@ with lib.browser() as b:
     h = J('NI.hauswand()')
     if h:
         stehe(h[0], h[1], h[2], -35, 20)
+        lib.until(pg, 'INSEKTEN.S.strasse && INSEKTEN.S.strasse.i >= INSEKTEN.S.strasse.z.length', 40)
         st = J('INSEKTEN.stand()')
         ck('ants on their road at the foot of the wall', st['um']['strasse'] >= 10, json.dumps(st['um']))
         speicher('44_ameisen', E("""(() => { const s = INSEKTEN.S.strasse; if (!s) return NI.bild(GAME.P.x, GAME.P.y, 1.6, GAME.P.x, GAME.P.y + 1, 0, 50);

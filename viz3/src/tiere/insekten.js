@@ -74,6 +74,7 @@ export const INSEKTEN = (() => {
       um: { nass: [], halm: [], dung: [], lampe: [], gras: 0 },
       schwarm: [],
       strasse: null,
+      rast: new Map(),
       mueckeT: 25,
       nah: false,
       hx: NaN,
@@ -113,7 +114,7 @@ export const INSEKTEN = (() => {
       azur: U => Math.min(5, U.halm.filter(h => h.art === 'teich').length / 3),
       fliege: U => Math.min(8, U.dung.reduce((a, d) => a + d.g, 0) * 1.5),
       motte: U => Math.min(7, U.lampe.length * 2.4),
-      leucht: U => U.gras * 26,
+      leucht: U => U.gras * 38,
       heuschrecke: U => U.gras * 4,
     },
     // how far off a kind may be before it is let go (m; the others 17)
@@ -534,7 +535,7 @@ export const INSEKTEN = (() => {
         key = p && p[0].map(v => v.toFixed(2)).join();
       if (!p) S.strasse = null;
       else if (!S.strasse || S.strasse.key !== key)
-        S.strasse = { key, s: I.strasse(p, 20, R), z: p.map(q => grund(q[0], q[1])) };
+        S.strasse = { key, s: I.strasse(p, 20, R), z: p.map(q => grund(q[0], q[1])), i: 0 };
     } else S.strasse = null;
   }
   function orteNeu(x, y, doy) {
@@ -610,7 +611,11 @@ export const INSEKTEN = (() => {
     },
     dung: a => waehle(S.um.dung, d => (d.frei > 3 ? 0 : d.g / (0.5 + hyp(d.x - a.x, d.y - a.y) * 0.4))),
     lampe: a => waehle(S.um.lampe, l => l.hell / (1 + hyp(l.x - a.x, l.y - a.y))),
-    rast: (a, l) => INSORTE.rast(l, W.haus, R),
+    // a place beside the lamp that a ray has found (rasten below), not one where somebody sits already
+    rast: (a, l) => {
+      const q = S.rast.get(l.key);
+      return q ? waehle(q.L, o => (S.tiere.some(b => b.rast === o && b !== a && b.st !== 'kreist') ? 0 : 1)) : null;
+    },
     wind: [0, 0],
     sonne: [0, 0, 1],
     weg: [-0.7, 0.7, 0],
@@ -684,14 +689,19 @@ export const INSEKTEN = (() => {
     },
     // along the brook and wherever the grass stands high, most of them a few steps off
     leucht: () => {
-      const b = S.um.nass.find(w => w.art === 'bach');
-      if (b && R() < 0.55) {
-        const p = INSORTE.punkt(b, W.beob[0] + (R() - 0.5) * 26, W.beob[1] + (R() - 0.5) * 26, R),
+      const b = S.um.nass.find(w => w.art === 'bach'),
+        // half of them where one looks
+        vor = R() < 0.5 ? 4 + R() * 9 : 0,
+        mx = W.beob[0] + W.blick[0] * vor,
+        my = W.beob[1] + W.blick[1] * vor,
+        q = vor ? 11 : 26;
+      if (b && R() < 0.5) {
+        const p = INSORTE.punkt(b, mx + (R() - 0.5) * q, my + (R() - 0.5) * q, R),
           w = R() * 6.283,
           d = 0.8 + R() * 2.2;
         return [p.x + Math.cos(w) * d, p.y + Math.sin(w) * d, 0.3 + R()];
       }
-      const p = INSORTE.wiese(W.beob[0], W.beob[1], 2.5, 24, R);
+      const p = INSORTE.wiese(mx, my, vor ? 0.5 : 2.5, vor ? 7 : 24, R);
       return p && [p[0], p[1], 0.3 + R()];
     },
     heuschrecke: () => {
@@ -784,6 +794,30 @@ export const INSEKTEN = (() => {
     S.mueckeT = 45 + R() * 95;
     herein('stechmuecke', false);
   }
+  // ---------------- feeling out what stands there ----------------
+  // one ray now and then: where a moth may sit beside a lamp that burns, how high the ants' road lies
+  function tasten() {
+    const Q = S.strasse;
+    if (Q && Q.i < Q.z.length && hyp(Q.s.P[7][0] - W.beob[0], Q.s.P[7][1] - W.beob[1]) < 7) {
+      const p = Q.s.P[Q.i],
+        g = grund(p[0], p[1]),
+        h = INSORTE.strahl(p[0], p[1], g + 0.7, 0, 0, -1, 1.2);
+      // (something stands there: no road through it)
+      Q.z[Q.i++] = h && h.z < g + 0.45 ? h.z : g;
+      return;
+    }
+    for (const l of S.um.lampe.slice(0, 4)) {
+      let q = S.rast.get(l.key);
+      if (!q || hyp(q.x - l.x, q.y - l.y, q.z - l.z) > 0.05)
+        S.rast.set(l.key, (q = { x: l.x, y: l.y, z: l.z, n: 0, L: [] }));
+      if (q.n > 14 || q.L.length > 5) continue;
+      q.n++;
+      const o = INSORTE.rast(l, R);
+      if (o && !I.drin(o.x + o.n[0] * 0.03, o.y + o.n[1] * 0.03, o.z, W.haus)) q.L.push(o);
+      return;
+    }
+  }
+
   // ---------------- who lies still for a while gets a visit ----------------
   // a butterfly on one's toes in the hammock (gg/gg_verweilen_matte.js draws one's own feet while one lies in it), or wherever another module says:
   // INSEKTEN.besuch(fn) with fn() → { x, y, z, n } (site metres) or null
@@ -1006,10 +1040,18 @@ export const INSEKTEN = (() => {
     _pm = new THREE.Matrix4(),
     _kugel = new THREE.Sphere(),
     SITZT = new Set(['sitz', 'sitzt', 'ruht', 'steigt', 'oben']),
+    SINGT = {
+      grille: { k: 'grille', lang: 0.023 },
+      heupferd: { k: 'heupferd', lang: 0.034 },
+      huepfer: { k: 'hopper', lang: 0.017 },
+    },
+    _f = [0, 1, 0],
+    _u = [0, 0, 1],
     OBEN = [0, 0, 1];
   function zeichne(dt) {
     // (nothing is painted or compiled before the first of them is there)
-    if (!S.bild && !S.tiere.length && !S.schwarm.length && !S.strasse && !S.um.lampe.length) return 0;
+    const SG = INSSANG.sichtbar(cam.position.x, -cam.position.z, 5);
+    if (!S.bild && !S.tiere.length && !S.schwarm.length && !S.strasse && !S.um.lampe.length && !SG.length) return 0;
     const B = bild();
     if (!B) return 0;
     const px = (stage.clientHeight || 700) / (2 * Math.tan((cam.fov * Math.PI) / 360));
@@ -1128,8 +1170,64 @@ export const INSEKTEN = (() => {
           );
         }
       }
+    // a singer shows itself to who sits still: the cricket before its hole, the grasshopper in the grass, the bush-cricket on a tall stalk near its place
+    for (const s of SG) {
+      const T = SINGT[s.id];
+      if (!T) continue;
+      let x = s.x,
+        y = s.y,
+        z = s.z;
+      const steil = s.id === 'heupferd';
+      if (steil) {
+        if (s.halm === undefined) {
+          s.halm = null;
+          let bd = 1.9;
+          for (const h of INSWIESE.halme()) {
+            const d = hyp(h.x - s.x, h.y - s.y);
+            if (d < bd) {
+              bd = d;
+              s.halm = h;
+            }
+          }
+        }
+        if (!s.halm) continue;
+        x = s.halm.x;
+        y = s.halm.y;
+        z = s.halm.z - 0.03;
+      }
+      _v.set(x, z, -y);
+      if (!_fr.containsPoint(_v)) continue;
+      const d = _v.distanceTo(cam.position),
+        g = (T.lang * px) / Math.max(d, 0.05);
+      if (g < 2.5) continue;
+      zu++;
+      const w = s.k * 6.283,
+        c = Math.cos(w),
+        si = Math.sin(w);
+      _f[0] = steil ? si * 0.25 : si;
+      _f[1] = steil ? c * 0.25 : c;
+      _f[2] = steil ? 0.97 : 0.04;
+      _u[0] = steil ? -si : 0;
+      _u[1] = steil ? -c : 0;
+      _u[2] = steil ? 0.25 : 1;
+      B.einer(
+        x + _u[0] * T.lang * 0.23,
+        y + _u[1] * T.lang * 0.23,
+        z + (steil ? 0 : T.lang * 0.23),
+        T.lang * s.gr,
+        _f,
+        _u,
+        0,
+        0,
+        INSBILD.KIND[T.k],
+        s.k,
+        0,
+        0,
+        S.um.lampe.length ? lampen(x, y, z) : null
+      );
+    }
     // the ants at the foot of the wall: only for who bends down
-    if (S.strasse) {
+    if (S.strasse && S.strasse.i >= S.strasse.z.length) {
       const Q = S.strasse;
       for (const a of Q.s.A) {
         const [x, y, hd] = I.strasseOrt(Q.s, a),
@@ -1324,6 +1422,7 @@ export const INSEKTEN = (() => {
         W.sonne[2] = sunDir.y;
         bestand();
         besuche();
+        tasten();
       }
     }
     W.v = P.mode === 'walk' ? P.speed || 0 : 0;
@@ -1337,7 +1436,11 @@ export const INSEKTEN = (() => {
     W.blick[1] = e[10];
     W.blick[2] = -e[9];
     schwaerme(dt);
-    if (S.strasse && hyp(S.strasse.s.P[7][0] - cx, S.strasse.s.P[7][1] - cy) < 6) I.strasseSchritt(S.strasse.s, dt, R);
+    if (S.strasse && hyp(S.strasse.s.P[7][0] - cx, S.strasse.s.P[7][1] - cy) < 6) {
+      if (S.strasse.i < S.strasse.z.length) {
+        if ((S.tastT = (S.tastT || 0) + 1) % 5 === 0) tasten();
+      } else I.strasseSchritt(S.strasse.s, dt, R);
+    }
     for (let i = S.tiere.length - 1; i >= 0; i--) {
       const a = S.tiere[i];
       I.schritt(a, dt, W);
@@ -1466,7 +1569,7 @@ export const INSEKTEN = (() => {
       },
       lage(o) {
         S.lageZwang = o;
-        S.L = null;
+        S.takt = 0;
       },
       // tests: the gnat comes at once
       muecke: () => ((S.mueckeT = 0), true),
@@ -1500,7 +1603,11 @@ export const INSEKTEN = (() => {
           st: a.st,
           blueten: a.blueten,
           art: a.site ? a.site.art : '',
-          n: a.site ? a.site.n.map(v => +v.toFixed(2)) : null,
+          n: a.site
+            ? a.site.n.map(v => +v.toFixed(2))
+            : a.rast && a.st === 'ruht'
+              ? a.rast.n.map(v => +v.toFixed(2))
+              : null,
           imHaus: I.drin(a.x, a.y, a.z, W.haus),
           d: a.site ? +hyp(a.x - a.site.x, a.y - a.site.y, a.z - a.site.z).toFixed(3) : -1,
         })),

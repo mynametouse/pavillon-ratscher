@@ -590,7 +590,7 @@ export const INSBILD = (() => {
     libelle('mosaik_h', true, 'rgba(206,214,206,.2)', 'rgba(34,28,20,.5)', 'rgba(40,26,16,.95)', 0.5);
     yield;
     libelle('azur', false, 'rgba(214,222,226,.18)', 'rgba(40,40,44,.45)', 'rgba(30,30,34,.9)', 0.4);
-    libelle('pracht', true, 'rgba(24,44,92,.93)', 'rgba(70,120,190,.45)', null, 0.5);
+    libelle('pracht', true, 'rgba(13,24,54,.95)', 'rgba(44,84,140,.42)', null, 0.5);
 
     // ---------------- the bodies: a strip of 256 × 10 px per kind – along it head (48 px), thorax (64), abdomen (144); down from the back to the belly
     // (asked for sixty thousand pixels: each colour is taken apart once)
@@ -622,7 +622,7 @@ export const INSBILD = (() => {
       biene(p, u, v) {
         if (p === 0)
           return mix(mix(col('#6a4a26'), col('#8a6a3c'), flaum(u, v, 1) + 0.5), col('#120d0a'), auge(u, v, 1));
-        if (p === 1) return mix(col('#7a5628'), col('#b08a4e'), 0.45 + haar(u, v, 1.1) - v * 0.3);
+        if (p === 1) return mix(col('#7a5628'), col('#b08a4e'), 0.45 + haar(u, v, 0.45) - v * 0.3);
         // dark rings with pale felt behind each, the first ones amber
         const r = u * 5.4,
           f = r - Math.floor(r),
@@ -732,7 +732,7 @@ export const INSBILD = (() => {
       pracht(p, u, v) {
         if (p === 0) return mix(col('#1a4a6a'), col('#1a0e0c'), auge(u, v, 1, 0.1));
         const g = 0.5 + 0.5 * Math.cos(v * 4 + u * 2);
-        return mix(mix(col('#0e3a78'), col('#1f8a9a'), g), col('#0a1c34'), ss(0.6, 1, v) * 0.8);
+        return mix(mix(col('#0a2a5e'), col('#146a78'), g), col('#07142a'), ss(0.6, 1, v) * 0.8);
       },
       azur(p, u, v) {
         const b = col('#4aa6e6'),
@@ -1231,17 +1231,17 @@ export const INSBILD = (() => {
     }
     // the coat: single hairs, a sliver each, scattered evenly over head, thorax and abdomen (the back more than the belly)
     for (const [part, zahl] of [
-      [0, 22],
-      [1, 84],
-      [2, 96],
+      [0, 70],
+      [1, 330],
+      [2, 330],
     ])
       for (let i = 0; i < zahl; i++) {
         const u =
             part === 2
               ? 0.05 + 0.9 * ((i + 0.5) / zahl)
               : Math.acos(1 - 2 * (0.06 + 0.88 * ((i + 0.5) / zahl))) / Math.PI,
-          ph = i * 2.39996 + part;
-        if (Math.cos(ph) < -0.75 && i % 2) continue;
+          ph = i * 2.39996 + part + (h01(i, 40 + part) - 0.5) * 0.4;
+        if (Math.cos(ph) < -0.7 && i % 3) continue;
         const a = v([7, part, u, ph], [-1, h01(i, part), 0]);
         v([7, part, u, ph], [1, h01(i, part), 0]);
         v([7, part, u, ph], [0, h01(i, part), 1]);
@@ -1337,11 +1337,12 @@ void main() {
   } else if ( part > 6.5 ) {
     // a hair: out of the skin and swept back, no two alike; grown only when the insect is large in the picture (thinner than a pixel it would flicker)
     float fell = ( side < 0.5 ? 0.7 * k4.z : side < 1.5 ? k4.z : k7.z ), z1 = position.y, z2 = fract( z1 * 17.31 ), z3 = fract( z1 * 91.7 );
-    float len = max( 0.0, fell - 0.12 ) * ( 0.05 + 0.075 * z2 ) * smoothstep( 38.0, 85.0, iP.w * uPx / max( distance( cameraPosition, iP.xyz ), 0.03 ) );
+    float len = max( 0.0, fell - 0.12 ) * ( 0.04 + 0.06 * z2 ) * smoothstep( 38.0, 85.0, iP.w * uPx / max( distance( cameraPosition, iP.xyz ), 0.03 ) );
     if ( len < 0.004 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
     rumpf( side, aT.z, aT.w, p, n, vUv );
-    vec3 ri = normalize( n + vec3( z1 - 0.5, - 0.5 - 0.5 * z2, z3 - 0.5 ) * 0.85 ), qu = normalize( cross( ri, vec3( 0.13, 0.97, 0.2 ) ) );
-    p += position.z > 0.5 ? ri * len : qu * position.x * 0.0075 - n * 0.01;
+    // (on the thorax they stand up, on the abdomen they lie back)
+    vec3 ri = normalize( n + vec3( 0.55 * ( z1 - 0.5 ), - ( side < 1.5 ? 0.35 : 0.95 ) - 0.3 * z2, 0.55 * ( z3 - 0.5 ) ) ), qu = normalize( cross( ri, vec3( 0.13, 0.97, 0.2 ) ) );
+    p += position.z > 0.5 ? ri * len : qu * position.x * 0.0034 - n * 0.006;
     n = normalize( n + ri * 0.5 );
     vM = vec4( 0.0, 0.0, 0.28, 0.0 );
   } else if ( part < 3.5 ) {
@@ -1360,7 +1361,7 @@ void main() {
     n = normalize( vec3( position.x, position.y * 0.7, position.y ) );
     // pollen packed on the shins of the hind legs, the more the longer it has been out
     poll = k8.z * step( 1.5, l ) * step( 0.3, t ) * step( t, 0.7 ) * max( - iA.w, 0.0 );
-    p = m + n * ( 0.017 * position.z * ( k5.w > 1.5 ? 0.45 : k5.w < 0.5 ? 0.7 : 1.0 ) * ( 1.0 + spr * 3.4 * step( t, 0.2 ) ) + 0.052 * poll );
+    p = m + n * ( 0.017 * position.z * ( k5.w > 1.5 ? 0.45 : k5.w < 0.5 ? 0.7 : 1.0 ) * ( 1.0 + spr * 3.4 * step( t, 0.2 ) ) + 0.038 * poll );
     vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 60.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + ${ZH - 1.5} ) / 512.0;
     vM = vec4( 0.0, 0.3, -1.0, 0.0 );
   } else if ( part < 4.5 && abs( side ) < 0.5 ) {
@@ -1380,7 +1381,7 @@ void main() {
     vec3 a = vec3( side * k0.z * 0.35, k0.x + k1.x * 0.6, k0.y + k0.w * 0.55 ),
       d = k5.w < 0.5 ? vec3( side * 0.42, 0.86, 0.36 ) : vec3( side * ( 0.35 + 0.35 * t ), 0.8, 0.3 - 0.75 * t );
     n = normalize( vec3( position.x, 0.2, position.y ) );
-    p = a + d * la * t + n * ( k5.w < 0.5 ? 0.009 + 0.014 * step( 0.9, t ) : 0.012 );
+    p = a + d * la * t + n * ( k5.w < 0.5 ? 0.009 + 0.014 * step( 0.9, t ) : la > 0.5 ? 0.0062 - 0.0035 * t : 0.012 );
     vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 20.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + 1.5 ) / 512.0;
     vM = vec4( 0.0, 0.2, -1.0, 0.0 );
   } else {
@@ -1415,7 +1416,7 @@ void main() {
       vec3 pr = w + d * s * k5.x * 0.98 + e * ( ( 0.36 - c ) * -1.0 ) * k5.y * 0.72 * ( iF.w > 0.2 ? 1.0 : 0.8 );
       pr.z += 0.02;
       // like a roof along the body: the ridge above the back, the leaf hanging down beside it, narrow towards its round end
-      if ( k8.w > 0.5 ) pr = vec3( side * ( 0.012 + 0.075 * sqrt( c ) ), w.y - s * k5.x, w.z + 0.035 - s * 0.05 - c * k5.y * ( 0.75 + 0.25 * s ) * sqrt( max( 0.0, 1.0 - pow( s, 5.0 ) ) ) );
+      if ( k8.w > 0.5 ) { float q = sin( 1.5708 * s ); pr = vec3( side * ( 0.012 + 0.075 * sqrt( c ) ), w.y - q * k5.x, w.z + 0.035 - q * 0.05 - ( 0.08 + 0.92 * c ) * k5.y * ( 0.75 + 0.25 * q ) * sqrt( max( 0.0, 1.0 - pow( q, 7.0 ) ) ) ); }
       if ( bl > 0.5 ) { p = pf; n = normalize( cross( vec3( 1.0, 0.0, 0.0 ), fw ) ); vUv = feld( uR[ int( k6.y + 0.5 ) ], vec2( s, c ) ); vM = vec4( 3.0, 0.0, 0.0, 0.0 ); }
       else { p = pr; n = normalize( k8.w > 0.5 ? vec3( side, 0.0, 0.45 ) : vec3( side * 0.2, 0.0, 1.0 ) ); vUv = feld( uR[ int( k6.x + 0.5 ) ], vec2( s, c ) ); vM = vec4( 2.0, 0.9, 0.0, 0.0 ); }
       vUv2 = vUv;
@@ -1493,7 +1494,7 @@ void main() {
     if ( vM.x > 1.5 && vM.x < 2.5 ) {
       c += vSo * sp * ( 0.9 + 0.5 * cos( vec3( 0.0, 2.1, 4.2 ) + dot( n, v ) * 14.0 ) ) * 0.9;
       a = min( 1.0, a * ( 1.0 + 1.6 * sp ) );
-    } else if ( vM.x < 1.5 && vM.y > 0.9 ) c += vSo * sp * vec3( 0.12, 0.3, 0.5 ) + uHi * vec3( 0.02, 0.07, 0.16 );
+    } else if ( vM.x < 1.5 && vM.y > 0.9 ) c += vSo * sp * vec3( 0.12, 0.3, 0.5 ) + uHi * vec3( 0.006, 0.022, 0.055 );
   }
   gl_FragColor = vec4( c, a );
   #include <tonemapping_fragment>
@@ -1517,7 +1518,7 @@ void main() {
   float w = abs( iV.w ), glut = step( iV.w, 0.0 ) * step( 1e-6, w );
   // against the low sun tiny wings light up like gold dust
   float gegen = pow( max( dot( normalize( position - cameraPosition ), uL ), 0.0 ), 10.0 );
-  float gr = max( iC.w * px, 0.0 ), sm = max( gr, glut > 0.5 ? 2.2 : 1.35 );
+  float gr = max( iC.w * px, 0.0 ), sm = max( gr, glut > 0.5 ? 2.5 : 1.35 );
   float l = min( length( d ), 14.0 );
   vS = vec3( l > 0.6 ? normalize( d ) : vec2( 1.0, 0.0 ), l / ( sm + l ) );
   gl_PointSize = min( ( sm + l ) * ( glut > 0.5 ? 4.0 : 1.25 ), 64.0 );
@@ -1536,7 +1537,7 @@ void main() {
     if ( a < 0.004 ) discard;
     gl_FragColor = vec4( vC.rgb, a );
   } else {
-    float d = dot( q, q ), k = exp( - d * 26.0 ) * 5.0 + exp( - d * 5.0 ) * 0.35;
+    float d = dot( q, q ), k = exp( - d * 26.0 ) * 5.0 + exp( - d * 5.0 ) * 0.55;
     if ( d > 1.0 ) discard;
     gl_FragColor = vec4( vG * k * ( 1.0 - d ), 1.0 );
   }

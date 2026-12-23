@@ -1598,7 +1598,7 @@ export const INSREIN = (() => {
         a.st = 'kreist';
         a.t = 5 + R() * 14;
         a.dreh = R() < 0.5 ? -1 : 1;
-        a.ring = 0.16 + R() * 0.45;
+        a.ring = 0.22 + R() * 0.42;
         a.imp = 0;
       }
     }
@@ -1617,7 +1617,7 @@ export const INSREIN = (() => {
         a.jz = (R() - 0.45) * 1.5;
         a.js = (R() - 0.5) * 1.3;
         if (R() < 0.12) a.dreh = -a.dreh;
-        if (R() < 0.3) a.ring = 0.12 + R() * 0.55;
+        if (R() < 0.3) a.ring = 0.17 + R() * 0.52;
       }
       const ab = Math.exp(-dt * 4);
       a.jz *= ab;

@@ -126,13 +126,15 @@ test('a damselfly comes back to its stalk; a fly runs about where it smells', ()
 
 test('a moth goes round and round the lamp and sits down beside it, on the wall and not in the air', () => {
   let runden = 0,
-    ruht = 0;
-  for (const seed of [1, 5, 9, 12]) {
+    ruht = 0,
+    male = 0;
+  for (const seed of [1, 5, 9, 12, 21, 34]) {
     const W = welt(seed),
       a = neu('motte', 3.5, -3, 1.5, W.R),
       l = W.lampe0;
     let w0 = null,
-      summe = 0;
+      summe = 0,
+      seit = 0;
     for (let i = 0; i < 60 * 60 && !a.weg; i++) {
       schritt(a, 1 / 60, W);
       if (a.st === 'kreist') {
@@ -143,14 +145,16 @@ test('a moth goes round and round the lamp and sits down beside it, on the wall 
       } else w0 = null;
       if (a.st === 'ruht') {
         ruht++;
+        if (!seit++) male++;
         assert.ok(Math.hypot(a.x - a.rast.x, a.y - a.rast.y, a.z - a.rast.z) < 0.02, 'rests on something');
-        assert.ok(a.u[1] < -0.5 || ruht < 60, 'its back to the wall');
-      }
+        // (at every rest: it has half a second to turn round)
+        assert.ok(a.u[1] < -0.9 || seit < 30, 'its back to the wall ' + a.u.map(v => v.toFixed(2)) + ' after ' + seit);
+      } else seit = 0;
     }
     runden += summe / 6.283;
   }
   assert.ok(runden > 12, 'rounds: ' + runden.toFixed(1));
-  assert.ok(ruht > 60, 'rests: ' + ruht);
+  assert.ok(ruht > 60 && male > 2, 'rests: ' + ruht + ' frames, ' + male + ' times');
 });
 
 test('glow-worms: the light comes and goes softly, never a flash; the females stay in the grass', () => {
