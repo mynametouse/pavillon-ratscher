@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""natur-stauden: the library's pictures of the perennials, herbs and vegetables, drawn from their models without a browser.
+
+    nice -n 10 python3 tools/garten/stauden_karten.py                  # all the planner's plants that stand as models (gplan/gplan_3d.js KARTE)
+    nice -n 10 python3 tools/garten/stauden_karten.py gruenkohl salbei  # only these
+
+tools/garten/bilder.py photographs every entry in the running page; the plants' pictures were taken when a bed plant was two crossed cards (kale and lettuce looked like a
+white cabbage). Here the same group of plants comes from tools/garten/stauden_bild.mjs (sun with its shadow, sky light, light through the leaves), on dug soil, on the day of the
+year on which the kind looks its best. Writes viz3/extra/garten-bilder/dist/gbau/bilder/pflanze-<id>.jpg (400 x 300, at most 30 kB), one sheet of all to look at: --blatt out.png
+"""
+import io, json, os, re, subprocess, sys, tempfile
+from PIL import Image
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+ZIEL = os.path.join(ROOT, 'viz3', 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
+B, H, MAX = 400, 300, 29500
+# the day (of the year) of the picture: in flower, or as the harvest stands; else the middle of June
+TAG = {'narzisse': 98, 'baerlauch': 172, 'schnittlauch': 156, 'walderdbeere': 166, 'gartenerdbeere': 168, 'pfluecksalat': 150, 'erbse': 192, 'buschbohne': 196, 'lavendel': 188,
+       'tomate': 232, 'zucchini': 226, 'kuerbis': 262, 'sonnenblume': 224, 'phlox': 212, 'sonnenhut': 214, 'gruenkohl': 268, 'kartoffel': 172, 'moehre': 200, 'zwiebel': 190, 'lauch': 250,
+       'knoblauch': 170, 'mangold': 200, 'rhabarber': 140, 'rosmarin': 122, 'thymian': 170, 'salbei': 168, 'ringelblume': 200, 'kapuzinerkresse': 210, 'schafgarbe': 190, 'akelei': 160,
+       'minze': 205, 'dill': 196, 'petersilie': 180, 'liebstoeckel': 185, 'beinwell-bocking-14': 160, 'weissklee': 172, 'waldmeister': 124}
+EL, FOV = 27.0, 30.0
+
+
+def modelle():
+    """{ id: [model, half its width, height] } – the planner's list and the models' measures from the page's own modules"""
+    s = open(os.path.join(ROOT, 'viz3/src/gplan/gplan_3d.js'), encoding='utf8').read()
+    t = s[s.index('const KARTE = {'):]
+    paare = re.findall(r"^\s*'?([a-z0-9-]+)'?: '([a-z_]+)',", t[:t.index('};')], re.M)
+    js = ("const { GBSTAUDEBAU: S } = await import('%s/viz3/src/gbau/gb_staude_bau.js'); const P = %s, O = {}; for (const [i, a] of P) { const k = S.kennt(a); if (k) O[i] = [k, ...S.ARTEN[k].rahmen]; } "
+          "console.log(JSON.stringify(O));") % (ROOT, json.dumps(paare))
+    r = subprocess.run(['node', '--no-warnings', '--input-type=module', '-e', js], capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+def bild(pid, art, rx, h):
+    n = 3 if rx > 0.55 else 5
+    ab = rx * (1.15 if rx < 0.55 else 1.4)
+    with tempfile.TemporaryDirectory() as tmp:
+        f = os.path.join(tmp, 'b.png')
+        q = subprocess.run(['node', '--no-warnings', os.path.join(ROOT, 'tools/garten/stauden_bild.mjs'), f] + [f'{art}:{TAG.get(pid, 166)}'] * n +
+                           ['--beet', '--abstand', f'{ab / 0.72:.3f}', '--passend', '0.84', '--el', str(EL), '--b', str(B), '--h', str(H), '--ss', '3', '--fov', str(int(FOV)), '--fein', '1', '--winkel', '24'], capture_output=True, text=True)
+        if not os.path.exists(f):
+            print('FEHLT', pid, (q.stderr or q.stdout)[-300:]); return None
+        im = Image.open(f).convert('RGB')
+    for g in range(90, 40, -4):
+        b = io.BytesIO(); im.save(b, 'JPEG', quality=g, optimize=True, progressive=True)
+        if b.tell() <= MAX:
+            break
+    open(os.path.join(ZIEL, f'pflanze-{pid}.jpg'), 'wb').write(b.getvalue()); print(pid, art, n, 'Pflanzen', g, b.tell(), 'Bytes', flush=True)
+    return im
+
+
+def main(argv):
+    blatt = argv[argv.index('--blatt') + 1] if '--blatt' in argv else None
+    nur = [a for i, a in enumerate(argv) if not a.startswith('--') and (i == 0 or argv[i - 1] != '--blatt')]
+    M = modelle(); L = [(i, *M[i]) for i in M if not nur or i in nur]; fertig = [(i, bild(i, a, rx, h)) for i, a, rx, h in L]
+    if blatt:
+        s = 6; W = Image.new('RGB', (s * B // 2, -(-len(fertig) // s) * H // 2))
+        for k, (i, im) in enumerate(fertig):
+            if im: W.paste(im.resize((B // 2, H // 2), Image.LANCZOS), (k % s * B // 2, k // s * H // 2))
+        W.save(blatt)
+    return 0 if all(im for _, im in fertig) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
