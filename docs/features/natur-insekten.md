@@ -9,7 +9,8 @@ Seele baumeln zu lassen, ob jetzt bei Tag oder Nacht“.
 **Am Tag, wo etwas blüht:** Honigbienen, drei Arten Hummeln, Schwebfliegen, Zitronenfalter, Tagpfauenauge, Kleiner Fuchs, Kohlweißling,
 Hauhechel-Bläuling, der Siebenpunkt; im Frühjahr Mauerbienen am Insektenhotel, und in blühenden Obstbäumen summt es. Jede Art fliegt auf ihre Weise: die Biene pendelt vor der Blüte,
 prüft, landet, krabbelt und trägt mit jeder Blüte mehr Pollen an den Hinterbeinen; die Schwebfliege steht in der Luft und schießt weg; der Falter
-gaukelt, sitzt oben auf der Blüte, lässt den Rüssel hinunter und klappt in der Sonne die Flügel auf.
+gaukelt, sitzt oben auf der Blüte, lässt den Rüssel hinunter und klappt in der Sonne die Flügel auf. Treffen sich zwei derselben Art, wirbeln sie
+umeinander in die Höhe und trennen sich wieder. An Insektenhotel und Bienenstock landen sie an den gezeichneten Löchern, an der Vogeltränke trinken Bienen.
 
 **Am Wasser:** Prachtlibellen auf den Halmen über dem Bach (sie fliegen eine Runde und kommen auf denselben Halm zurück), Azurjungfern am Teich,
 die Mosaikjungfer auf Streife – sie kommt auch her, bleibt vor einem stehen und schaut.
@@ -26,7 +27,8 @@ draußen sitzt, hört ab und zu eine einzelne Stechmücke.
 am Tag der Grashüpfer. Jede wohnt an einem festen Platz und kommt von dort – links, rechts, weiter weg. **Wer hingeht, bringt sie zum Schweigen, sofort
 und die nächste zuerst; wer stehen bleibt, hört sie nach zehn bis zwanzig Sekunden wieder anfangen, erst leise.**
 
-**Besuch:** Wer in der Hängematte eine halbe Minute still liegt, auf dessen Zeh setzt sich tagsüber ein Falter.
+**Besuch:** Wer eine halbe Minute still sitzt oder liegt, bekommt tagsüber Besuch: Ein Falter setzt sich in der Hängematte auf den Zeh, sonst auf den Tisch,
+die Lehne oder das Geländer, auf das man gerade schaut.
 
 **Wann nichts fliegt:** im Winter, bei Regen, bei Kälte (jede Art hat ihre eigene Grenze: Hummeln ab 5 °C, Bienen ab 10 °C, Glühwürmchen ab
 10–14 °C), bei Wind, in der Draufsicht und außerhalb des Gartens.
@@ -58,7 +60,8 @@ Außerdem gilt für alles der Regler „Umgebung“.
 - **Weitere Orte:** `INSEKTEN.quelle(fn)`, `INSEKTEN.besuch(fn)` (wo sich ein Falter auf jemanden setzen darf, der ruht).
 - **Wo ein Falter ruht, wie hoch die Ameisen laufen:** Um eine Lampe wird einmal ausgeschnitten, was dort wirklich gezeichnet ist (in Stücken von einer
   Millisekunde je Bild), dann fragen Strahlen nur noch diese paar hundert Dreiecke. So sitzt der Falter auf der Wand, dem Türblatt oder dem Tisch und
-  nicht dahinter, und die Straße liegt auf dem Holzdeck und nicht darunter.
+  nicht dahinter, und die Straße liegt auf dem Holzdeck und nicht darunter. Genauso: Tischplatte, Löcher einer Nisthilfe, Rand der Vogeltränke, und was
+  neben jemandem steht, der sitzt.
 - **Lampen:** alles, was in `GLAMPS` steht und nach `GARTEN.isOn` brennt – also auch Laternen, Kerzen und Feuer aus der Bibliothek. Ihr Licht fällt auf
   die Insekten (eine Richtung je Insekt, keine neue Lampe im Bild).
 - **Keine Aufnahmen:** alle Töne sind gerechnet. Die Wellen der Grillen entstehen beim ersten Mal in Stücken von gut einer Millisekunde je Bild.
@@ -74,7 +77,7 @@ Außerdem gilt für alles der Regler „Umgebung“.
 
 ## Tests
 
-- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (25 Prüfungen, ohne Browser).
+- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (26 Prüfungen, ohne Browser).
 - `viz3/test/natur_insekten.py` (Tag, Beet, Rasen, Töne, Buch), `viz3/test/natur_insekten_abend.py` (Bach, Abend, Lampe, Glühwürmchen, Grillen, Schalter).
 - Themenliste: `viz3/extra/natur-insekten/tests.txt`.
 

@@ -104,9 +104,25 @@ with lib.browser() as b:
         E('NI.tag(8, 28, 13, 20)')
         lib.settle_light(pg)
         stehe(q[0], q[1] - 1.7, 0, -30, 60)
+        # (the table top and what stands on it are felt out by rays first)
+        bis(E, "INSEKTEN.S.um.dung.some(o => o.art === 'tisch' && o.r < 0.05)")
+        T = J("INSEKTEN.S.um.dung.filter(o => o.art === 'tisch').map(o => +o.z.toFixed(3))")
+        ck('the table top is found where it is drawn', len(T) >= 3 and max(T) - min(T) < 0.5 and abs(min(T) - q[2]) < 0.25, f'{T} against {q[2]:.3f}')
         st = J('INSEKTEN.stand()')
         ck('one wasp at the laid table, no more', st['zahl'].get('wespe', 0) == 1, json.dumps([st['zahl'], st['um']]))
         nah('46_wespe_am_tisch', "t.id === 'wespe' && t.st === 'sitz'", 0.13, 26, 0.6, 300)
+        # who sits down there and keeps still: a butterfly settles beside him, without anybody naming a place
+        E(f"PLAY.sit({{ x: {q[0]}, y: {q[1] - 0.75}, eye: 1.2, yaw: 0, pitch: -34, kind: 'sit' }}); INSEKTEN.S.besuchT = 0; 0")
+        da = False
+        for i in range(800):
+            E('GAME.step(0.12)')
+            if E("INSEKTEN.S.tiere.some(a => a.besuch && a.st === 'sitz' && a.site && a.site.art === 'besuch')"):
+                da = True
+                break
+        ck('a butterfly settles beside who sits at the table', da, json.dumps(J("[INSEKTEN.S.ruhT, INSEKTEN.S.sitz && [INSEKTEN.S.sitz.da, INSEKTEN.S.sitz.L.length], INSEKTEN.S.tiere.filter(a => a.besuch).map(a => [a.id, a.st])]")))
+        lib.shot(pg, OUT, '47_besuch_am_tisch')
+        nah('48_besuch_nah', "t.art === 'besuch' && t.st === 'sitz'", 0.22, 32, 0.6, 20)
+        E('PLAY.stand && PLAY.stand(); 0')
     h = J('NI.hauswand()')
     if h:
         stehe(h[0], h[1], h[2], -35, 20)

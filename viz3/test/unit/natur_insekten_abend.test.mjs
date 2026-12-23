@@ -397,3 +397,74 @@ test('what is drawn, cut out in slices and asked by rays: the near face, never t
   assert.ok(male >= 5, 'turns: ' + male);
   assert.equal(S2.zahl(), 480, 'and none is lost or counted twice');
 });
+
+test('two whites meet: they whirl round each other, climb, and part again; one of them gone, the other flies on', () => {
+  for (const seed of [2, 6, 11]) {
+    let L = [];
+    const W = welt(seed, { paar: a => L.find(b => b !== a && b.st === 'flug') || null }),
+      a = neu('weissling', 0, 0, 0.8, W.R),
+      b = neu('weissling', 1.8, 0.6, 1, W.R);
+    L = [a, b];
+    let eng = 0,
+      runden = 0,
+      w0 = null,
+      tief = null,
+      hoch = -9,
+      v = 0,
+      los = false,
+      allein = 0,
+      vorbei = 0;
+    for (let i = 0; i < 60 * 40 && !vorbei; i++) {
+      for (const q of L) schritt(q, 1 / 60, W);
+      for (const q of L) assert.ok(Number.isFinite(q.x + q.y + q.z + q.fl), 'finite');
+      if (a.st === 'wirbel') {
+        // (the one hears of the end a frame after the other)
+        if (b.st !== 'wirbel') allein++;
+        los = true;
+        if (tief === null) tief = a.z;
+        hoch = Math.max(hoch, a.z);
+        v = Math.max(v, Math.hypot(a.vx, a.vy, a.vz));
+        const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+        if (d < 0.36) eng++;
+        const w = Math.atan2(a.y - b.y, a.x - b.x);
+        if (w0 !== null) runden += Math.abs(Math.atan2(Math.sin(w - w0), Math.cos(w - w0))) / 6.283;
+        w0 = w;
+      } else if (los) vorbei = i;
+    }
+    assert.ok(allein < 2, 'both of them: ' + allein);
+    assert.ok(eng > 60, 'close together for a while: ' + eng);
+    assert.ok(runden > 3, 'rounds: ' + runden.toFixed(1));
+    assert.ok(hoch - tief > 0.7, 'they climb: ' + (hoch - tief).toFixed(2));
+    assert.ok(v < 3.2, 'no faster than they can: ' + v.toFixed(2));
+    assert.ok(vorbei && a.st !== 'wirbel' && b.st !== 'wirbel' && !a.tanz && !b.tanz, 'and part');
+  }
+  // one is taken away in the middle of it
+  const W = welt(3),
+    a = neu('weissling', 0, 0, 0.8, W.R),
+    b = neu('weissling', 0.6, 0, 1, W.R);
+  a.st = b.st = 'flug';
+  a.t = b.t = 9;
+  a.imp =
+    b.imp =
+    a.jz =
+    b.jz =
+    a.js =
+    b.js =
+    a.jh =
+    b.jh =
+    a.umweg =
+    b.umweg =
+    a.uw =
+    b.uw =
+    a.hoch =
+    b.hoch =
+    a.pt =
+      0;
+  a.sx = a.sy = a.sz = b.sx = b.sy = b.sz = 0;
+  W.paar = () => b;
+  schritt(a, 1 / 60, W);
+  assert.equal(a.st, 'wirbel');
+  INSREIN.frei(b);
+  schritt(a, 1 / 60, W);
+  assert.notEqual(a.st, 'wirbel', 'the other one is gone');
+});

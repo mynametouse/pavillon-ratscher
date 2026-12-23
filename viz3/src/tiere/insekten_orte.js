@@ -16,7 +16,8 @@
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
 //                                  [{ u, v (0–1, up), b (how wide, share of the cell), oben: 1 the upper edge of a head · 0 its side }]
 //   INSORTE.nisthilfen(x, y, r)    insect hotels, hives and bird baths near by: [{ key, art: 'nest' | 'stock' | 'traenke', x, y, g, c, s, hx, hy }]
-//   INSORTE.front(q, schnitt)      where on one of these somebody lands, by rays: [{ x, y, z, n, r, art }]
+//   INSORTE.front(q, schnitt)      where on one of these (or on a table, art 'tisch') somebody lands, by rays: [{ x, y, z, n, r, art }]
+//   INSORTE.neben(x, y, z, schnitt)  what one who sits there can look down on, an arm's length away: [{ x, y, z, n }]
 //   INSORTE.baeume(x, y, r)        places on the crowns of today's trees and shrubs that are in blossom now (garden/laub_jahr.js says which)
 //   INSORTE.ameisen(H, x, y)       a road along the foot of a wall near by: [[x, y], …], or null
 import * as THREE from 'three';
@@ -348,6 +349,17 @@ export const INSORTE = (() => {
     return { x: l.x + Math.cos(w) * f * t, y: l.y + Math.sin(w) * f * t, z: g + 0.004, n: [0, 0, 1] };
   }
 
+  // what somebody who sits at (x, y, z) can look down on, an arm's length away: the table, the arm of the bench, a railing – not the ground
+  function neben(x, y, z, S) {
+    const L = [];
+    for (let i = 0; i < 90 && L.length < 16; i++) {
+      const w = i * 2.39996,
+        o = S.strahl(x, y, z, Math.cos(w), Math.sin(w), -0.3 - 1.5 * h01(i, 5), 1.3, 0.3);
+      if (o && o.n[2] > 0.8 && o.z > grund(o.x, o.y) + 0.25) L.push({ x: o.x, y: o.y, z: o.z, n: o.n });
+    }
+    return L;
+  }
+
   // ---------------- the heads of a flower in its picture ----------------
   const KOPF = new Map();
   let probe = null;
@@ -528,6 +540,16 @@ export const INSORTE = (() => {
       // (what sticks out of the water, not its bottom)
       return L.filter(o => o.z > zm - 0.025).slice(0, 8);
     }
+    if (q.art === 'tisch') {
+      // its top, the plates and cups on it
+      for (let i = 0; i < 30 && L.length < 10; i++) {
+        const w = h01(i, 3) * 6.283,
+          d = 0.32 * Math.sqrt(h01(i, 4)),
+          o = S.strahl(q.x + Math.cos(w) * d, q.y + Math.sin(w) * d, q.g + 1.25, 0, 0, -1, 0.85);
+        if (o && o.n[2] > 0.8) L.push({ x: o.x, y: o.y, z: o.z, n: o.n, r: 0.012, art: 'tisch', frei: 0 });
+      }
+      return L;
+    }
     const top = S.strahl(q.x, q.y, q.g + 3, 0, 0, -1, 2.9),
       h = top ? top.z - q.g : 1,
       hotel = q.art === 'nest';
@@ -619,6 +641,7 @@ export const INSORTE = (() => {
     blueten,
     nisthilfen,
     front,
+    neben,
     baeume,
     ameisen,
     spitzen,

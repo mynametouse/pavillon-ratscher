@@ -76,6 +76,7 @@ export const INSEKTEN = (() => {
       strasse: null,
       rast: new Map(),
       nest: new Map(),
+      sitz: null,
       mueckeT: 25,
       nah: false,
       hx: NaN,
@@ -516,6 +517,22 @@ export const INSEKTEN = (() => {
     return H;
   }
   // what the others need, looked up only in the season and at the hour of who needs it
+  // a table: where its top is and what stands on it is felt out (tasten), it lends its place only until then
+  function tische(L) {
+    const M = [];
+    for (const o of L) {
+      if (o.art !== 'tisch') {
+        M.push(o);
+        continue;
+      }
+      const key = 'tisch' + o.x.toFixed(2) + ',' + o.y.toFixed(2),
+        w = S.nest.get(key);
+      S.um.nist.push({ key, art: 'tisch', x: o.x, y: o.y, g: grund(o.x, o.y) });
+      if (w && w.L.length) for (const p of w.L) M.push(Object.assign({}, p, { g: (o.g * 2) / w.L.length }));
+      else M.push(o);
+    }
+    return M;
+  }
   function umfeld(x, y) {
     const U = S.um,
       an = id => (S.zwang[id] !== undefined ? S.zwang[id] : I.aktiv(id, S.L)) > 0,
@@ -525,7 +542,8 @@ export const INSEKTEN = (() => {
       U.nass.length && (an('pracht') || an('azur'))
         ? INSORTE.amWasser(U.nass, INSWIESE.halme(), x, y, 12).concat(INSORTE.halme(U.nass, x, y, 12, !INSWIESE.geht()))
         : [];
-    U.dung = an('fliege') ? INSORTE.dung(x, y, 9) : [];
+    U.nist = INSORTE.nisthilfen(x, y, 9);
+    U.dung = an('fliege') || an('wespe') ? tische(INSORTE.dung(x, y, 9)) : [];
     U.gras = 0;
     if (an('leucht') || an('heuschrecke'))
       for (let i = 0; i < 6; i++) if (INSORTE.wiese(x, y, 2, 14, R)) U.gras += 1 / 6;
@@ -544,10 +562,9 @@ export const INSEKTEN = (() => {
     ausNetzen(L, x, y, 9);
     ausRasen(L, x, y, 8, doy);
     // insect hotels, hives, bird baths: where on them, tasten() has felt out (or will in a moment)
-    S.um.nist = INSORTE.nisthilfen(x, y, 9);
-    for (const q of S.um.nist) for (const o of (S.nest.get(q.key) || {}).L || []) L.push(o);
+    for (const q of S.um.nist) if (q.art !== 'tisch') for (const o of (S.nest.get(q.key) || {}).L || []) L.push(o);
     for (const o of INSORTE.baeume(x, y, 8)) L.push(o);
-    if (I.aktiv('wespe', S.L)) for (const o of INSORTE.dung(x, y, 8)) if (o.art === 'tisch') L.push(o);
+    if (I.aktiv('wespe', S.L)) for (const o of S.um.dung) if (o.art === 'tisch') L.push(o);
     for (const f of S.quellen)
       try {
         for (const o of f(x, y, 9, doy) || [])
@@ -613,6 +630,19 @@ export const INSEKTEN = (() => {
     },
     dung: a => waehle(S.um.dung, d => (d.frei > 3 ? 0 : d.g / (0.5 + hyp(d.x - a.x, d.y - a.y) * 0.4))),
     lampe: a => waehle(S.um.lampe, l => l.hell / (1 + hyp(l.x - a.x, l.y - a.y))),
+    // another of its kind on the wing, not far off (whites, blues and small tortoiseshells chase each other all the time, now and then is enough here)
+    paar: a =>
+      R() < 0.12
+        ? S.tiere.find(
+            b =>
+              b !== a &&
+              b.id === a.id &&
+              b.st === 'flug' &&
+              !b.besuch &&
+              !a.besuch &&
+              hyp(b.x - a.x, b.y - a.y, b.z - a.z) < 3.5
+          ) || null
+        : null,
     // a place beside the lamp that a ray has found (rasten below), not one where somebody sits already
     rast: (a, l) => {
       const q = S.rast.get(l.key);
@@ -835,7 +865,21 @@ export const INSEKTEN = (() => {
         return;
       }
     }
-    // the front of an insect hotel, the rim of a bird bath
+    // somebody sits still: what is there beside him that a butterfly could settle on
+    if (S.ruhT > 8) {
+      let q = S.sitz;
+      if (!q || hyp(q.x - W.beob[0], q.y - W.beob[1], q.z - W.beob[2]) > 0.4)
+        S.sitz = q = { x: W.beob[0], y: W.beob[1], z: W.beob[2], L: [], da: false, schnitt: null };
+      if (!q.da) {
+        if (!q.schnitt) q.schnitt = INSORTE.schnitt(q.x, q.y, q.z - 0.5, 1.35);
+        if (!q.schnitt.weiter(1)) return;
+        q.L = INSORTE.neben(q.x, q.y, q.z, q.schnitt);
+        q.schnitt = null;
+        q.da = true;
+        return;
+      }
+    }
+    // the front of an insect hotel, the rim of a bird bath, the top of a table
     for (const q of S.um.nist) {
       let w = S.nest.get(q.key);
       if (!w) {
@@ -908,6 +952,18 @@ export const INSEKTEN = (() => {
     o.z = _t.y;
     return o;
   }
+  // no toes, nobody names a place: what one looks down on from where one sits (tasten has felt it out)
+  function daneben(o) {
+    const q = S.sitz;
+    if (!q || !q.da || hyp(q.x - W.beob[0], q.y - W.beob[1]) > 0.5) return null;
+    const p = waehle(q.L, p => {
+      const x = p.x - W.beob[0],
+        y = p.y - W.beob[1],
+        c = (x * W.blick[0] + y * W.blick[1]) / ((hyp(x, y) || 1) * (hyp(W.blick[0], W.blick[1]) || 1));
+      return c > 0.6 ? c * c : 0;
+    });
+    return p && Object.assign(o, { x: p.x, y: p.y, z: p.z, n: p.n });
+  }
   function besuche() {
     const PL = window.PLAY,
       ruht = !!(PL && PL.seat) && W.v < 0.05;
@@ -925,7 +981,8 @@ export const INSEKTEN = (() => {
         if (p && Number.isFinite(p.x + p.y + p.z))
           return !!Object.assign(q, { x: p.x, y: p.y, z: p.z, n: p.n || [0, 0, 1] });
       }
-      return !!matte(q);
+      // (once chosen, the place on the table stays)
+      return !!(matte(q) || q.fest || (q.fest = !!daneben(q)));
     };
     S.besuchT = S.zeit + 25;
     if (!o.lebt(o)) return;

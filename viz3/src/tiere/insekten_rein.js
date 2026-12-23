@@ -685,6 +685,7 @@ export const INSREIN = (() => {
     };
   }
   function frei(a) {
+    a.tanz = null;
     if (a.site) {
       a.site.frei = Math.max(0, (a.site.frei || 0) - 1);
       a.site = null;
@@ -1084,10 +1085,84 @@ export const INSREIN = (() => {
   // ---------------- butterflies ----------------
   // flug: every wing beat throws it another way – up, down, aside –, now and then a glide with open wings · sitz: it drinks; the wings
   // stand closed over its back or lie open in the sun, opening and closing slowly
+  // two of a kind meet on the wing: they make for each other, whirl round one another and climb, for a few seconds; then each goes its way
+  function wirbeln(a, b, R) {
+    const q = {
+      a,
+      b,
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+      z: (a.z + b.z) / 2,
+      w: Math.atan2(a.y - b.y, a.x - b.x),
+      r: Math.max(0.1, hyp(a.x - b.x, a.y - b.y) / 2),
+      s: R() < 0.5 ? -1 : 1,
+      n: [0, 0, 0],
+      eng: 0.085 + R() * 0.05,
+    };
+    a.tanz = b.tanz = q;
+    a.st = b.st = 'wirbel';
+    a.t = b.t = 5 + R() * 5;
+    a.gl = b.gl = 0;
+  }
   function falter(a, dt, W) {
     const A = ARTEN[a.id],
       R = W.R;
     a.t -= dt;
+    if (a.st === 'flug' && W.paar) {
+      a.pt = (a.pt === undefined ? R() * 3 : a.pt) - dt;
+      if (a.pt <= 0) {
+        a.pt = 0.8;
+        const b = W.paar(a);
+        if (b && b.st === 'flug') wirbeln(a, b, R);
+      }
+    }
+    if (a.st === 'wirbel') {
+      const q = a.tanz,
+        b = q && (q.a === a ? q.b : q.a);
+      if (!q || a.t <= 0 || b.weg || b.tanz !== q) {
+        // apart: away from the middle, on to where each was going
+        const w = q ? Math.atan2(a.x - q.x, a.y - q.y) : R() * TAU;
+        a.tanz = null;
+        a.st = a.site ? 'flug' : 'frei';
+        a.t = 14;
+        a.umweg = 1.2 + R() * 2.5;
+        a.uw = w;
+        a.imp = a.jz = a.js = a.jh = 0;
+        a.pt = 25 + R() * 40;
+      } else {
+        if (q.a === a) {
+          // (one of the two moves the middle)
+          drift(q.n, dt, 0.8, 0.3, R);
+          q.r += (q.eng * (1 + 0.4 * Math.sin(q.w * 0.7)) - q.r) * Math.min(1, dt * 1.5);
+          q.w += q.s * dt * Math.min(9.5, 1.15 / q.r);
+          const hoch = q.r < 0.4 ? 0.42 : 0.1;
+          q.x += q.n[0] * dt;
+          q.y += q.n[1] * dt;
+          q.z += (q.z - W.boden(q.x, q.y) > 3.6 ? 0 : hoch + q.n[2]) * dt;
+        }
+        const w = q.w + (q.a === a ? 0 : Math.PI),
+          v = q.s * q.r * Math.min(9.5, 1.15 / q.r),
+          zu = (e, m) => clamp(e * 7, -m, m);
+        steuer(
+          a,
+          zu(q.x + Math.cos(w) * q.r - a.x, 1.5) - Math.sin(w) * v,
+          zu(q.y + Math.sin(w) * q.r - a.y, 1.5) + Math.cos(w) * v,
+          zu(q.z + 0.035 * Math.sin(w * 1.7) - a.z, 1.1) + 0.3,
+          16,
+          30,
+          dt
+        );
+        const hd = Math.atan2(a.vx, a.vy),
+          dr = winkel(hd, a.hd);
+        a.hd += dr * Math.min(1, dt * 14);
+        lage(a, a.hd, clamp(0.35 + a.vz * 0.4, -0.3, 0.9), clamp(dr * 1.1 - q.s * 0.35, -0.9, 0.9), dt * 14);
+        a.ph += dt * TAU * A.fs * 1.35;
+        a.fl = 0.42 + 0.98 * Math.cos(a.ph);
+        a.laut = 0;
+        a.blur = 0;
+        return;
+      }
+    }
     if (a.site && a.site.lebt) {
       // (a place that moves – a foot in the hammock: it goes along; gone: up and away)
       if (a.site.lebt(a.site)) {
