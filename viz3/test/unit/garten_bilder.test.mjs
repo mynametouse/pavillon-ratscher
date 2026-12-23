@@ -41,6 +41,7 @@ const HEUTE = [
   'jung-yellow',
   'pflanzloecher',
   'trittsteine',
+  'kram', // (v26-stimmig: the tarpaulins at the workshop, werk/platz_kram.js)
 ];
 // what the increments of the brief have delivered so far (all: every entry must have its picture)
 const FERTIG = {

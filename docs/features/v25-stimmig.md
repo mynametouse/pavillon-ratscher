@@ -50,10 +50,12 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 
 - **Abends hat jeder Stil Licht:** vier bis elf warme Lichter am Hauptweg, neben dem Sitz und am anderen Ufer des Teichs, eine Art je Stil (`organ.abend`). Sie kommen als Letztes in den Garten, nichts weicht ihnen.
 - **In einem fertigen Garten liegt nichts herum.** Die blauen Planen über Säge und Schleifer, die Säcke, der Verschnitt unter der Plane, Wassertank, Bretterstapel, Wäschestange und Liegestuhl von heute sind weg, egal von wo man
-  schaut. Man sieht die Maschinen. Unter „Heute → Kleines von heute“ gewählt, stellt „Wieder hinstellen“ eines zurück und „Alles wie heute“ alle. Die alte Feuerstelle weicht nur, wo man sie sieht.
+  schaut, ebenso die rohe Platte, die Leiter und der Farbeimer am gelben Haus und die alten Dachziegel an der Garage. Man sieht die Maschinen. Unter „Heute → Kleines von heute“ gewählt, stellt „Wieder hinstellen“ eines zurück und „Alles wie heute“ alle. Die alte Feuerstelle weicht nur, wo man sie sieht.
 - **Keine Krone hängt über dem Weg.** Geplante Bäume und Sträucher stehen so weit neben den Wegen, wie sie in zehn Jahren reichen, am Hauptweg einen halben Meter mehr.
 - **Kurze Namen, die auf die Karte passen:** Duftgarten (vorher Duft- und Kräutergarten), Rosengarten (Bauerngarten mit Rosenbögen), Tafelgarten (Garten für lange Tafeln); Stile Japanisch, Landhausgarten, Mediterran, Skandinavisch.
   Die Suche findet die alten Namen. Jede Karte nennt Preis und Zahl der Lichter, sonst nichts.
+- **Das Lagerfeuer geht mit dem Abend aus.** Es brannte bisher am Tag und im nächsten Garten weiter.
+- **„Kinoabend“ und „Spielplatz am Bach“ haben ihre Fotos**, bei Tag und am Abend.
 
 ## Technik
 
@@ -66,7 +68,7 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 | `gbau/gb_ideen_natur3.js` | drei Feuer (`O.feuer`), fünf Tische (`O.tisch`), Lichterkette am Waldrand (`O.waldlicht`), Sitze am Bach nicht in der Hecke von heute |
 | `gbau/gb_projekte.js`, `gg/gg_projekte.js` | `raeumen(best)` (eine Zeile „Zuerst aufräumen: …“), `etappen(items)` (drei Jahre), `gleiche(rows)` (gleiche Dinge in einer Zeile) |
 | `gbau/gb_ideen_natur3.js` (`abendlicht`, `uferlicht`), `gb_ideen_sinn.js` (`kronen`) | die letzten zwei Schritte eines Gartens: Kronen vom Weg, Lichter für den Abend |
-| `werk/platz_kram.js` (`WKRAM`) | Planen, Säcke und Reste an der Werkstatt als ein Ding von heute (`h:kram`); `WORKS.rein` blendet die Planen aus, das Übrige verlässt beim ersten Mal die verschmolzenen Netze |
+| `werk/platz_kram.js` (`WKRAM`) | Planen, Säcke und Baureste an Werkstatt, gelbem Haus und Garage als ein Ding von heute (`h:kram`, `STUECKE`); `WORKS.rein` blendet die Planen aus, das Übrige verlässt beim ersten Mal die verschmolzenen Netze |
 | `gbau/gb_3d.js` | `hecke-frei` mit Lavendel und `mauer-frei` werden mit der Woche des Jahres neu gezeichnet wie die Beete |
 | `gbau/gb_weg3d.js` | Das Erdbett zwischen Platten wird nicht mehr nach der Neigung zum Auge gezogen: ab zehn Metern verdeckte es die Steine, ein Plattenweg sah von oben aus wie Rindenmulch |
 | `gbau/gb_gruen.js`, `gb_gruen_arten.js`, `gb_pflanzung.js` | `wi: 'holz'` (Triebe stehen, bis neues Laub kommt; die Rosen), Salbei, Phlox und Oregano stehen trocken bis Ende Februar, Mischungen mit Winterstand, neue Pflanzung `feucht` |

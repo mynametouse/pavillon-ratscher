@@ -1,12 +1,13 @@
 // ===================== v26-stimmig (23.12.2026): what lies about from building, as one thing of today a draft can clear away (WKRAM) =====================
 // The blue tarpaulins over the band mill and the sander, the offcuts under a blue sheet, the blue sacks with the frame and the white boxes stand in the axis of
-// every main way; at the yellow hut a raw plate leans before the window, a stepladder stands at the door with the paint. In the garden of today they belong; in
-// a finished garden the workshop is tidy – one sees the machines – and the hut is painted. It is one thing of today like the washing post
+// every main way; at the yellow hut a raw plate leans before the window, a stepladder stands at the door with the paint; old roof tiles lean at the garage. In
+// the garden of today they belong; in a finished garden the workshop is tidy – one sees the machines – and the hut is painted. One thing of today like the washing post
 // (garden/heute_reg.js HEUTE, key 'kram'): taken away in a draft (GBAU.state.best['h:kram'] = { weg: true }), never moved, back with „Wie heute“.
 // The sheets are groups of their own (garden/workshop.js WORKS.rein); the rest is part of the merged nets and leaves them the first time it is cleared away
 // (werk/platz_loesen.js), as a machine does that a draft moves. Nothing is built, nothing runs per frame. Today's garden only (phase 0).
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
+import { scene } from '../core/head.js';
 import { MAT } from '../core/mats.js';
 import { markDirty } from '../core/assets.js';
 import { BUILD, COL } from '../core/geo.js';
@@ -60,6 +61,14 @@ export const WKRAM = (() => {
       }
     );
   }
+  // the row of old roof tiles outside at the west wall of the garage of today (garden/details_haus2.js), beside every main way. That garage is no building of
+  // BUILD but a group of its own in the drawing's frame (garden/garage.js ALTG); its collider stays – a hand's breadth at the wall
+  STUECKE.push({
+    key: 'kram-ziegel',
+    gruppe: 'garage-alt',
+    immer: true,
+    kasten: [[-0.26, 0.045, 0.48, 1.08, 0.12, 0.66]],
+  });
   const col = [];
   let weg = false;
   for (const [haus, was, bis] of [
@@ -73,8 +82,11 @@ export const WKRAM = (() => {
   }
   function lege() {
     for (const s of STUECKE) {
-      const B = BUILD[s.haus];
-      if (weg && s.g === undefined && B && window.WLOESEN) s.g = window.WLOESEN.heraus(B.root, s, B.pivot);
+      if (weg && s.g === undefined && window.WLOESEN) {
+        const B = BUILD[s.haus],
+          r = B ? B.root : scene.children.find(o => o.name === s.gruppe);
+        s.g = r ? window.WLOESEN.heraus(r, s, B ? B.pivot : [0, 0]) : null;
+      }
       if (s.g) s.g.visible = !weg;
     }
     for (const [e, ph, haus] of col) e[7] = weg || BUILD[haus].weg ? NIE : ph;
@@ -91,7 +103,7 @@ export const WKRAM = (() => {
   if (Bw())
     HEUTE.set('kram', {
       key: 'kram',
-      name: 'Planen, Säcke, Platte und Leiter',
+      name: 'Planen, Säcke und Baureste',
       art: 'holz',
       fest: true, // (taken away, never moved)
       get root() {
