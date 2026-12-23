@@ -7,7 +7,7 @@
 #   - areas, rough cost, the roofing's lowest pitch and its weight are said; the plan's total counts the material
 #   - it lives in the draft: „Rückgängig“, „Vorher“, another draft, saving; „Wie heute“ takes it back; nothing of the model is lost
 # garten-umbau2 (night of 15./16.12.2026), Falko on the bungalow's roof in the planned state: „Dach sieht aus wie die Holzhütte“.
-#   - the bungalow's roof wears the wooden hut's own roofing, its rows level – in no draft, at no cost (pictures: garten_umbau_dach);
+#   - the bungalow's roof wears the wooden hut's own roofing, its rows level – in no draft, at no cost;
 #     the rows of the hut's own roof lie level too
 #   - a roof is measured as the rain meets it (the bungalow: 54 m², not 82 with the gable prism under its slabs), with ridge, eaves
 #     and verges; a roofing must suit every face of it (tiles on the bungalow: its annex roofs are too flat)

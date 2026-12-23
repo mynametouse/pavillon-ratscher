@@ -155,7 +155,10 @@ export const GGFERTIG = (() => {
     if (R.laeuft) return { ok: false, warum: 'Es wird gerade schon ein Garten angelegt.' };
     R.laeuft = id;
     R.fehler = '';
-    const halt = GGIDEEN.kommt((finde(id) || {}).name || 'Garten'); // v26-haerte
+    // v26-haerte: stopped with „Rückgängig“ while it is still being drawn, the next card can be clicked at once
+    const ich = (R.nr = (R.nr || 0) + 1),
+      frei = () => R.nr === ich && ((R.laeuft = null), neu()),
+      K = GGIDEEN.kommt((finde(id) || {}).name || 'Garten', frei);
     neu();
     try {
       const i = await idee(id);
@@ -168,7 +171,7 @@ export const GGFERTIG = (() => {
       // v25-fluss: made ahead in small bites, then put up a few things a picture – in one go it held the page up for two seconds
       // v25-erleben: … behind the picture of the garden there is, which dissolves when all of it stands: it comes up out of it instead of jumping in piece by piece
       const r =
-        i && !halt()
+        i && !K.halt
           ? await GGIDEEN.zeigeLangsam(i, GGIDEEN.zeigeKarte, {
               ms: 1400,
               min: 0.7,
@@ -186,9 +189,8 @@ export const GGFERTIG = (() => {
       R.fehler = 'Der Garten ist nicht gelungen – bitte noch einmal antippen.';
       return { ok: false, warum: R.fehler };
     } finally {
-      halt();
-      R.laeuft = null;
-      neu();
+      K.ende();
+      frei();
     }
   }
   // the place to stand, in the garden as it lies: n 0 before the piece that carries it, 1 before the second one

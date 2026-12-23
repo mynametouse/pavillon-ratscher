@@ -1,5 +1,7 @@
 # Platz-Finder: der Boden zeigt, wo ein Teil passt (Branch `feat/garten-zonen`)
 
+> Seit V26 unter „Werkzeuge“: **Sonne und Platz: Platz** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 3.12.2026 (Plan „Garten gestalten“, Vorschlag 6): „Platz-Finder: beim Setzen und Schieben färbt sich der Boden – grün passt, gelb
 Hinweis, rot nicht erlaubt (3 m zur Grenze, Bach, Bestand, Wege), gerechnet aus den Regeln des Beraters.“ Auftrag:
 `docs/plans/auftraege/garten-zonen.md`, gemeinsamer Teil `garten-gemeinsam.md`. Hilfs-Agent `zonen` des Straßen-Chats.

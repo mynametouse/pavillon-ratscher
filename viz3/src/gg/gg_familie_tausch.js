@@ -161,18 +161,25 @@ export const GGTAUSCH = (() => {
     if (klasse(a) === 'haus' && it.o.moebel) o.moebel = it.o.moebel;
     return GBAU.tausche(id, a.T.id, o);
   }
-  // the options of a drawn form as another variant: its line or outline as it is; what only the cards of this kind set goes back to the usual
+  // the options of a drawn form as another variant: its line or outline as it is, what the old card had set goes, what the new one sets comes. What somebody chose
+  // against his card – a brick edge on a gravel path, another height – stays, unless it is the very thing the new variant is about (gravel → gravel and stones)
   function gezeichnet(it, a) {
     const o = Object.assign({}, it.o),
       neu = Object.assign({}, a.karte ? a.karte.o : a.o),
-      vor = (lies(kennung(it)) || {}).karte;
-    // (a height that was chosen stays: another one than the kind it was had by itself)
-    if (o.h && o.h !== ((vor && vor.o) || {}).h && it.typ === a.T.id) delete neu.h;
-    else delete o.h;
-    for (const c of (GBKAT.typ(it.typ) || {}).karten || [])
-      for (const k of Object.keys(c.o || {})) if (k !== 'h') delete o[k];
-    if (it.typ !== a.T.id)
+      karten = (GBKAT.typ(it.typ) || {}).karten || [];
+    if (it.typ !== a.T.id) {
       for (const k of Object.keys(o)) if (!['f', 'w', 'd', 'jahr', 'stand'].includes(k)) delete o[k];
+      return Object.assign(o, neu);
+    }
+    const jetzt = GBKAT.opts(it.typ, it.o),
+      vor = ((lies(kennung(it)) || {}).karte || {}).o || {},
+      [erst] = Object.keys(neu),
+      gleich = String(neu[erst]) === String(jetzt[erst]);
+    for (const k of new Set(karten.flatMap(c => Object.keys(c.o || {})))) {
+      const selbst = k in o && String(jetzt[k]) !== String(k in vor ? vor[k] : a.T.def[k]);
+      if (k !== erst && selbst && !(k in neu && (gleich || !(k in vor || k === 'h')))) delete neu[k];
+      else delete o[k];
+    }
     return Object.assign(o, neu);
   }
   // a straight piece of the first time as a drawn form: a line from end to end, an area of the same size with soft corners – same place, same direction
@@ -200,21 +207,21 @@ export const GGTAUSCH = (() => {
     '<svg viewBox="0 0 60 36" aria-hidden="true"><rect width="60" height="36" fill="#8fb86b"/><path d="M6 27c6-14 40-18 48-3 3 7-9 9-24 9S3 33 6 27z" fill="#6d5a41"/><g fill="#d9a7c7"><circle cx="18" cy="23" r="3"/><circle cx="29" cy="19" r="3.400"/><circle cx="41" cy="23" r="3"/></g></svg>';
   const bild = b =>
     b && b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async">` : LEER;
-  // one row of four – the one it has among them –; „13 Arten“ opens the rest (the properties are to fit beside the garden without scrolling)
+  // one row of three – the one it has among them –; „13 Arten“ opens the rest (the properties are to fit beside the garden without scrolling)
   let offen = '';
   const reihe = (f, A, jetzt, daten, wort = 'Ausführung') => {
-    const alle = A.length <= 4 || offen === f.id,
+    const alle = A.length <= 3 || offen === f.id,
       n = A.findIndex(a => a.key === jetzt),
-      L = alle ? A : n < 4 ? A.slice(0, 4) : [...A.slice(0, 3), A[n]];
+      L = alle ? A : n < 3 ? A.slice(0, 3) : [...A.slice(0, 2), A[n]];
     return (
       `<div class="gg-aus"><h5 class="gg-mono">${wort}</h5>` +
-      (A.length > 4
+      (A.length > 3
         ? `<button type="button" class="gg-aus-n${alle ? ' on' : ''}" data-ausalle="${esc(f.id)}" aria-expanded="${alle}">${GGFAM.arten(A.length, f)}</button>`
         : '') +
-      `</div><div class="gg-arten viele" role="group" aria-label="${wort}">` +
+      `</div><div class="gg-arten" lang="de" role="group" aria-label="${wort}">` +
       L.map(
         a =>
-          `<button type="button" class="gg-art${a.key === jetzt ? ' on' : ''}" aria-pressed="${a.key === jetzt}" ${daten(a)} title="${esc(a.text || a.name)}"><span class="gg-bild">${bild(a.bild)}</span><b>${esc(GGFAM.weich(a.name))}</b></button>`
+          `<button type="button" class="gg-art${a.key === jetzt ? ' on' : ''}" aria-pressed="${a.key === jetzt}" ${daten(a)} aria-label="${esc(a.name)}" title="${esc(a.text ? a.name + ' – ' + a.text : a.name)}"><span class="gg-bild">${bild(a.bild)}</span><b>${esc(GGFAM.kurz(a.key, a.name, a.sorte))}</b></button>`
       ).join('') +
       '</div>'
     );
@@ -283,7 +290,7 @@ export const GGTAUSCH = (() => {
         const { it, f, A } = sorten(s);
         return reihe(
           f,
-          A.map(p => ({ key: p.id, name: p.sorte || p.name, text: '', bild: url('pflanze', p.id) })),
+          A.map(p => ({ key: p.id, name: p.sorte || p.name, sorte: p.sorte, text: '', bild: url('pflanze', p.id) })),
           it.id,
           a => `data-sorte="${esc(a.key)}"`,
           'Sorte'

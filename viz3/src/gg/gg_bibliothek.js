@@ -453,6 +453,8 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
         : !!(GG.armiert && GG.armiert.art === e.art && GG.armiert.id === e.id);
   const bildchen = b =>
     b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async">` : '';
+  // what makes a variant different from the others, in a word or two
+  const kurz = a => GGFAM.kurz(GGFAM.key(a), a.name, a.pflanze && a.pflanze.sorte);
   // a card; the one of a family has its name, the variant it holds under it, and how many there are (a click on that opens them)
   function karte(e) {
     const i = B.shown.push(e) - 1,
@@ -462,7 +464,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       // (found by the name of one variant: that is what it says)
       name = f && e.gesucht ? e.eigen : e.name,
       // which one it holds now, then size and price as on every card
-      unten = (f && !e.gesucht && e.eigen !== e.name ? `<i>${esc(e.eigen)}</i>` : '') + esc(e.zeile || '');
+      unten = (f && !e.gesucht && e.eigen !== e.name ? `<i>${esc(kurz(e.gewaehlt))}</i>` : '') + esc(e.zeile || '');
     return (
       `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}" data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
       `<span class="gg-bild">${bildchen(e.bild || '')}</span>` +
@@ -477,12 +479,12 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
   function streifen(e) {
     const jetzt = GGFAM.key(e.gewaehlt);
     return (
-      `<div class="gg-arten${e.arten.length > 6 ? ' viele' : ''}" role="listbox" aria-label="${esc(e.name)}: Arten" data-fam="${e.fam.id}">` +
+      `<div class="gg-arten" lang="de" role="listbox" aria-label="${esc(e.name)}: Arten" data-fam="${e.fam.id}">` +
       e.arten
         .map(a => {
           const k = GGFAM.key(a),
             da = k === jetzt;
-          return `<button type="button" class="gg-art${da ? ' on' : ''}" role="option" aria-selected="${da}" data-e="${B.shown.push(a) - 1}" data-key="${esc(k)}" title="${esc([a.zeile, a.text].filter(Boolean).join(' – '))}"><span class="gg-bild">${bildchen(a.bild || '')}</span><b>${esc(GGFAM.weich(a.name))}</b></button>`;
+          return `<button type="button" class="gg-art${da ? ' on' : ''}" role="option" aria-selected="${da}" data-e="${B.shown.push(a) - 1}" data-key="${esc(k)}" aria-label="${esc(a.name)}" title="${esc([a.name, a.zeile, a.text].filter(Boolean).join(' – '))}"><span class="gg-bild">${bildchen(a.bild || '')}</span><b>${esc(kurz(a))}</b></button>`;
         })
         .join('') +
       '</div>'
@@ -748,11 +750,16 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       gr.click();
     });
     // the pointer rests on „8 Arten“: they open
-    let rast = 0;
+    let rast = 0,
+      wo = '';
+    const merk = e => (wo = e.clientX + ',' + e.clientY);
+    for (const k of ['pointermove', 'pointerdown', 'pointerup']) window.addEventListener(k, merk, { capture: true, passive: true }); // prettier-ignore
     el.addEventListener('pointerover', e => {
-      const n = e.pointerType === 'mouse' && e.target.closest ? e.target.closest('.gg-arten-n') : null;
+      const n = e.pointerType === 'mouse' && e.target.closest ? e.target.closest('.gg-arten-n') : null,
+        // (it came to the pointer, not the pointer to it: a tile was clicked and this card is drawn where the tile was)
+        ruht = wo === e.clientX + ',' + e.clientY;
       clearTimeout(rast);
-      if (n && B.arten !== n.dataset.arten)
+      if (n && !ruht && B.arten !== n.dataset.arten)
         rast = setTimeout(() => n.isConnected && n.matches(':hover') && streifenAuf(n.dataset.arten), 320);
     });
     // touched: now the style gardens may be drawn

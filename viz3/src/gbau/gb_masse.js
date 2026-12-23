@@ -25,7 +25,7 @@ export const GBMASSE = (() => {
     let e = BAU.get(k);
     if (e === undefined) {
       const B = GBBAU.build(item.typ, item.o || {});
-      if (BAU.size > 400) BAU.clear();
+      if (BAU.size > 1200) BAU.clear(); // (v26-haerte: more than a plan holds)
       BAU.set(k, (e = B ? { typ: B.typ, o: B.o, foot: B.foot, facts: B.facts } : null));
     }
     return e;

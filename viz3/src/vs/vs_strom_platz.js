@@ -27,6 +27,7 @@ export const VSPLATZ = (() => {
     VORN = 0.9; // room to stand before it and to open its doors
   const B0 = new Map(),
     bau = it => {
+      if (it.id && dinge().includes(it)) return window.GBAU.built(it); // v26-haerte: built already (vs/vs_strom_orte.js)
       const k = it.typ + JSON.stringify(it.o || {});
       if (!B0.has(k)) {
         if (B0.size > 200) B0.clear();
