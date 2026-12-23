@@ -651,6 +651,13 @@ export const GGEINR = (() => {
     },
     true
   );
+  // the view took this pointer when it went down (a drag on the free floor turns it), so it has to hear that the pointer is up again: kept from it, the room
+  // went on turning with the mouse after every thing that was set – told as gg/gg_griff.js tells it (natur-ordnung, 23.12.2026)
+  const los = e => {
+    e.stopImmediatePropagation();
+    if (canvasOf(e))
+      e.target.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
+  };
   window.addEventListener(
     'pointerup',
     e => {
@@ -688,21 +695,21 @@ export const GGEINR = (() => {
             ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : zuMir(g, cp.x, -cp.z),
             g.wand // natur-aussen
           );
-          e.stopImmediatePropagation();
+          los(e);
           return;
         }
         setze(B.id, d, B.lx, B.ly);
-        e.stopImmediatePropagation();
+        los(e);
         return;
       }
       const h = dingUnter(rc);
       if (h) {
         waehle(h.id, h.i);
-        e.stopImmediatePropagation();
+        los(e);
       } else if (selM() && boden(rc, selM().id)) {
         // a click on the free floor of the room lets the thing go (the building stays chosen)
         GG.waehle('bau', selM().id);
-        e.stopImmediatePropagation();
+        los(e);
       }
     },
     true
