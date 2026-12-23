@@ -24,7 +24,7 @@ Detailstufe. Auftrag: `docs/plans/auftraege/natur-tierchen.md`, Zweig `feat/natu
 | Bergmolch | April bis Juli, im Teich | hängt im offenen Wasser, holt Luft |
 | Zauneidechse, Blindschleiche | sonnig und warm | sonnt sich auf der Mauerkrone, ist weg, wenn ein Schatten fällt |
 | Weinberg- und Bänderschnecke | nach Regen | kriechen über Weg und Platten und lassen eine **glänzende Spur** zurück |
-| Fledermaus | Sommernächte | jagt in Kurven um die Lampe |
+| Fledermaus | Sommernächte | jagt in Kurven um die brennende Außenlampe, sonst über dem Teich; über Dächer, nie durchs Haus |
 
 **Sie sitzen auf dem, was wirklich dasteht:** Das Rotkehlchen auf der Lehne der Bank, die Meise auf dem First, die Eidechse auf dem obersten Stein, das
 Eichhörnchen an der Rinde. Kleine Tiere suchen sich kurzes Gras und feste Wege, damit man sie auch im Juni sieht.
@@ -77,9 +77,8 @@ Die Benjeshecke gibt es schon als freie Linie (`natur-linien`), sie zählt als H
 | `modules.txt` | fünf Zeilen vor dem Block der Insekten |
 | `gbau/gb_mehr.js`, `gb_liste.js`, `gb_projekte.js`, `gb_regeln.js`, `gb_aufbau.js`, `gb_werk_klein.js` | je eine Zeile: Sorten, Preise, Stunden, Rat, Bauabschnitte, Bauablauf anmelden (dazu der Import) |
 | `gbau/gb_masse.js` | „zum Nistkasten“, „zum Igelhaus“: Geschlecht der Namen |
-| `gbau/gb_werk.js`, `gb_heft.js`, `gb_heft_bild.js` | ein Netz (`K.netz`) mit eigener Hülle `a` darf Bauteil sein; das Bauheft zeichnet es (Kanten der Steine und Bretter, lose Blätter ohne Linien) |
-| `gg/gg_schau_kern.js` | die Bauschau behält die Farben je Punkt (vorher wären solche Teile schwarz) |
-| `tools/garten/bilder.py` | Kartenbilder: niedrige Dinge aus der Nähe (die Kamera der Modellansicht wirkte nach), Dinge auf einem Pfahl nur oben |
+| `gbau/gb_werk.js`, `gb_heft.js`, `gb_heft_bild.js`, `gg/gg_schau_kern.js` | **Zeile für Zeile dasselbe wie `natur-hirnholz`** (ein Netz mit eigener Hülle `a` darf Bauteil sein, das Bauheft zeichnet es, die Bauschau behält seine Farben) – beide Zweige lassen sich so ohne Konflikt zusammenführen. Dazu nur in `gb_heft_bild.js`: `p.blatt` (lose Blätter ohne Linien) und `p.hm` (Farbton im Heft) |
+| `tools/garten/bilder.py` | Dinge auf einem Pfahl: Bild nur vom oberen Teil; dazu dieselbe Zeile wie `natur-innen` (`delete cam._ort`), sonst stimmt bei kleinen niedrigen Dingen die Prüfung nicht |
 
 ## Kosten (Chat-Rechner, 1000 × 620, Stufe „hoch“)
 
@@ -116,6 +115,8 @@ vorhandenen Material der Wege, kein Bild, kein neues Programm. Gebaut in 2 bis 5
 ## Für den Lead
 
 - Neue Namen am Fenster: `GTKOERPER`, `GTTON`, `GTORT`, `GTIERCHEN`. Neue Datei-Paare in `gbau/`: `gb_mehr_tierchen.js`, `gb_werk_tierchen.js` (nur Importe, keine Zeile in `modules.txt`).
-- Beim Zusammenführen: `gb_mehr.js` sammelt in der Liste `L` – bei Konflikten alle Einträge behalten. `gb_masse.js` GENUS ebenso.
+- Zusammenführen (geprüft am 23.12., 04:00, gegen alle `feat/natur-*`): Konflikte durch diesen Zweig nur noch bei Importzeilen in `gb_liste.js` und `gb_projekte.js` (`natur-budget`: beide
+  Zeilen behalten), in `index.json` der Kartenbilder und dort, wo `natur-hirnholz` ohnehin mit `natur-haeuser` und `natur-versorgung` zusammentrifft.
+- `tiere:bau` meldet lokal ein Programm mehr als erlaubt (181 → 182). Das steht auch mit `?notierchen` da, kommt also nicht von den kleinen Tieren.
 - Karten: fünf neue Bilder und je eine Zeile in `viz3/extra/garten-bilder/dist/gbau/bilder/index.json`; bei Konflikten danach `python3 tools/garten/bilder.py --index`.
 - `natur-klang` und dieser Zweig zusammen: ein singender Vogel vom Dach wird sichtbar, ohne weitere Zeile.
