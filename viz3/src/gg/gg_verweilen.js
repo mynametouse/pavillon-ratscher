@@ -515,6 +515,7 @@ export const GGVERWEILEN = (() => {
         M = safe(() => GGMATTE.legen(w.id, w.n.i, ich), null);
       if (!M) return o;
       const b = VR.blick({ x: M.auge[0], y: M.auge[1], z: M.auge[2] }, M.yaw, baeume(M.auge[0], M.auge[1]));
+      GGMATTE.schatten = b.krone ? 0.35 : 1;
       R.vormatte = {
         auge: M.auge,
         yaw: M.yaw,

@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { ANISO, markDirty, patchSV, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
+import { sun, sunDir } from '../garden/env.js';
+import { warmUp } from '../render/render.js';
 import { audio } from '../audio/audio.js';
 import { GGVREIN } from './gg_verweilen_rein.js';
 import { GGKOERPER } from './gg_verweilen_koerper.js';
@@ -222,7 +224,20 @@ export const GGMATTE = (() => {
           n.idx.push(a, a + 1, a + NU, a + 1, a + NU + 1, a + NU);
         }
       }
-    const tuch = mesh(geo(n), plain({ map: gewebe(), roughness: 0.92, side: THREE.DoubleSide }), 'tuch'),
+    const bild = gewebe(),
+      tuch = mesh(
+        geo(n),
+        // (its own picture glows as well: the sun through the cloth – durchschein; the one new shader program here, compiled at once)
+        plain({
+          map: bild,
+          emissiveMap: bild,
+          emissive: 0xffffff,
+          emissiveIntensity: 0,
+          roughness: 0.92,
+          side: THREE.DoubleSide,
+        }),
+        'tuch'
+      ),
       L = K.liegend(),
       bunt = stoffBunt(),
       // skin and buttons in one mesh
@@ -263,7 +278,23 @@ export const GGMATTE = (() => {
     S.ms = Math.round(performance.now() - t0);
     lastSetzen(1);
     lastSetzen(0);
+    warmUp(tuch);
     return T;
+  }
+  // the sun shines through thin cotton: the side between it and oneself glows in the colours of its stripes (less in the shade of a crown)
+  let schatten = 1,
+    lichtT = 9;
+  function durchschein() {
+    if (!T || !Z.ding || !Z.ding.g) return;
+    const e = Z.ding.g.matrixWorld.elements,
+      quer = Math.abs(e[8] * sunDir.x + e[10] * sunDir.z),
+      hoch = V.glatt(V.clamp(sunDir.y / 0.16, 0, 1)),
+      k = sun.intensity * 0.085 * (0.3 + 0.7 * quer) * hoch * schatten,
+      m = T.tuch.material;
+    if (Math.abs(k - m.emissiveIntensity) < 0.004) return;
+    m.emissiveIntensity = k;
+    m.emissive.copy(sun.color);
+    markDirty();
   }
   function lastSetzen(k) {
     if (!T || Math.abs(T.last - k) < 1e-4) return;
@@ -342,6 +373,7 @@ export const GGMATTE = (() => {
     T.last = -1;
     lastSetzen(0);
     leib(false);
+    lichtT = 9;
     S.an = true;
     // from which side one gets in
     if (von) {
@@ -399,6 +431,11 @@ export const GGMATTE = (() => {
   function takt(dt) {
     if (!Z.an || !T) return false;
     if (!Z.ding.g || !Z.ding.g.parent) return void auf() || false;
+    lichtT += dt;
+    if (lichtT > 0.5) {
+      lichtT = 0;
+      durchschein();
+    }
     if (Z.ruhig) return false;
     const v0 = Z.s.v;
     V.schwing(Z.s, dt, PEND);
@@ -447,6 +484,10 @@ export const GGMATTE = (() => {
     KIT: { geo, feldUv, FELD, stoffBunt }, // for gg/gg_verweilen_baum.js
     baue,
     arm,
+    // under a crown (0 … 1: how much of the sun comes through)
+    set schatten(v) {
+      schatten = v;
+    },
     rampeMalen,
     legen,
     hinein,
