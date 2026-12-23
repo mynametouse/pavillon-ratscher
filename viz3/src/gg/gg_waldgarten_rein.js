@@ -6,7 +6,7 @@
 //   gruppen(paare, wahl)     { bekommt, gibt, leidet, stoert } – the pairs of the chosen one, the strongest first
 //   bogen(a, b, o)           a line from a to b as points { x, y, z }: it rises a little and leans to one side, so that there and back lie apart
 //   teller(L, o) → svg       a plate with what one eats in a month; the rim fills with the share of what two people need
-//   anteil(v), kilo(v), jahre(n), liste(L)   numbers in plain words
+//   anteil(v), kilo(v), satt(days), jahre(n), liste(L)   numbers in plain words
 export const GGWALDREIN = (() => {
   const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], // prettier-ignore
     KURZ = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
@@ -30,7 +30,8 @@ export const GGWALDREIN = (() => {
   // ---------------- the lines ----------------
   const GUT = 'hilft',
     SCHLECHT = 'stoert';
-  const zaehlt = p => p.wirkung === GUT || p.wirkung === SCHLECHT;
+  // (a gram of nitrogen among twenty is true and helps nobody: too little to be told)
+  const zaehlt = p => (p.wirkung === GUT || p.wirkung === SCHLECHT) && !(p.staerke < 0.08);
   function linien(paare, wahl = '', n = 26) {
     const L = (paare || []).filter(p => zaehlt(p) && p.a !== p.b && (!wahl || p.a === wahl || p.b === wahl)),
       Z = new Map();
@@ -168,13 +169,24 @@ export const GGWALDREIN = (() => {
     }
     return L;
   }
-  // one sentence about a month
-  function monatSatz(m, i) {
+  // one sentence about a month; `genau`: with how much that is
+  function monatSatz(m, i, genau) {
     const F = belegt({ frisch: m.frisch }, 4).map(q => q.name),
       V = belegt({ lager: m.lager }, 3).map(q => q.name);
     if (!F.length && !V.length) return `${MON[i]}: noch nichts.`;
-    return `${MON[i]}: ${F.length ? liste(F) + (V.length ? ', ' : ' frisch') : ''}${V.length ? 'aus dem Vorrat ' + liste(V) : ''}.`;
+    const kg = m.kg ?? [...(m.frisch || []), ...(m.lager || [])].reduce((s, q) => s + (q.kg || 0), 0);
+    return `${MON[i]}: ${F.length ? liste(F) + (V.length ? ', ' : ' frisch') : ''}${V.length ? 'aus dem Vorrat ' + liste(V) : ''}.${genau && kg >= 0.1 ? ` Das sind ${kilo(kg)}${m.teller > 1 ? `, genug für ${rund(m.teller)} Portionen` : ''}.` : ''}`;
   }
+  const rund = n => (n < 12 ? Math.round(n) : n < 60 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10);
+  // how long two people live on it
+  const satt = t =>
+    !(t >= 1)
+      ? 'Zum Sattwerden reicht das noch keinen Tag.'
+      : t >= 360
+        ? 'Davon werden zwei Menschen das ganze Jahr satt.'
+        : `Davon werden zwei Menschen ${t < 1.5 ? 'einen Tag' : `rund ${rund(t)} Tage`} satt.`;
+  // the share the rim of a plate shows: of energy (what makes one full)
+  const satz1 = a => (typeof a === 'number' ? a : (a && a.energie) || 0);
   return {
     MON,
     KURZ,
@@ -190,6 +202,8 @@ export const GGWALDREIN = (() => {
     teller,
     belegt,
     monatSatz,
+    satt,
+    satz1,
     klemm,
   };
 })();

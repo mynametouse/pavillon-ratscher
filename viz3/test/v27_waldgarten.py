@@ -95,7 +95,7 @@ with lib.browser() as b:
         ck('the mouse on a line says its sentence, inside the picture', bool(l) and bool(t) and len(t['t']) > 12 and t['r'][2] <= W and t['r'][3] <= H, json.dumps([l, t if l else None], ensure_ascii=False)[:400])
         # a plant chosen by a click on it in the picture
         E("GG.waehle('pflanze', 0)"); lande(); m = J(MASS); z = J("GGWALD.zustand()"); eig = J("(e => { const r = e.getBoundingClientRect(); return e.hidden ? null : [r.left, r.top, r.right, r.bottom].map(Math.round); })(document.getElementById('ggeig'))"); bild('2_apfel')
-        ck('a plant chosen: its own lines, who helps it and whom it helps; of the properties only the name', z['wahl'] == 'p:0' and z['linien'] >= 2 and 'Hilft ihm' in m['text'] and not m['raus'] and eig and eig[3] - eig[1] < 100, json.dumps([z, eig, m], ensure_ascii=False)[:900])
+        ck('a plant chosen: its own lines, who helps it and whom it helps; of the properties only the name', z['wahl'] == 'p:0' and z['linien'] >= 2 and 'Das hilft' in m['text'] and not m['raus'] and eig and eig[3] - eig[1] < 100, json.dumps([z, eig, m], ensure_ascii=False)[:900])
         n = E("document.querySelectorAll('#ggwaldgarten [data-zu]').length")
         if n: pg.click('#ggwaldgarten [data-zu] >> nth=0'); lande()
         z2 = J("GGWALD.zustand()"); ck('a click on a sentence goes on to that plant', n > 0 and z2['wahl'] and z2['wahl'] != 'p:0', json.dumps([n, z2]))
