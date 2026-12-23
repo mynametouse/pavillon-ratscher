@@ -24,6 +24,9 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - **Die Kette rechnet damit:** Platten, Block, Rohlinge sägen, Besäumen … Räuchern (nur bei Räuchereiche), Ölen. Was am Block geschieht, teilen sich seine Bretter. Mit den angenommenen Handzeiten: großes Brett heute 116 Minuten, mit der Fräse 36; bezahlt nach rund 220 bis 280 Brettern.
 - **Falte „Der Block“:** was in einem Block steckt und ein Einkaufsrechner: so viele kleine, mittlere, große Bretter → Platten, Leim, Holzpreis. Leimholz Eiche 69 € je m² (drei Baumärkte, 23.12.2026: 68,60 bis 71,80 €), Leim 150 g je m² und Pressdruck 0,3 bis 0,5 N/mm² nach dem Merkblatt eines üblichen D3-Leims.
 - **Räucherkiste** als Ding in „Technik“ → Fertigung, 12 oder 24 Bretter, mit Bauanleitung und den Warnungen, die dazugehören (draußen, Atemschutz mit Filter K, dichte Brille, Handschuhe).
+- **V28a, näher dran:** Größe (Klein, Mittel, Groß) und Holz (Eiche, geräuchert) stehen direkt über „Vom Block zum Brett“ (`GGFBRETT.wahl`). Ist die Eiche hell, bietet die Geschichte nach dem Sägen „Räuchern“ an und rechnet dann überall damit. Bei den ersten drei Platten und beim Ölen steht man am Tisch und sieht
+  die eigenen Hände an Rolle, Platte und Lappen. `GGFHAND` zeigt sie mit `nah` nur, wo ein Arm wirklich hinreicht: Der Rumpf bleibt aufrecht, nur der Kopf sieht nach unten (`GGERNTEHAND.rumpf`); sonst griffen sie ins Leere. Leim quillt als Raupe aus den Fugen, einzelne Tropfen laufen herunter. Geölte Räuchereiche
+  ist dunkelbraun statt rötlich.
 - Angenommen sind Sägeschnitt, erster Schnitt, Rest im Rahmen, alle Handzeiten und wie schnell das Ammoniak eindringt (4,2 mm × Wurzel der Stunden, passend zu „bis zu 1,5 cm“).
 
 ## Was neu ist
@@ -105,7 +108,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 ## Noch offen
 
 - Eigene Zahlen von Falko: eine Woche mitmessen, dann stimmt die Rechnung für ihn.
-- Zu zweit wird der Block gehoben, zu sehen ist nur ein Paar Hände.
+- Zu zweit wird der Block gehoben, zu sehen ist dabei niemand. Auch beim Abnehmen der Rohlinge und beim Einstellen in die Kiste gehen die Dinge von selbst: Dort steht man zu weit weg für die eigenen Arme.
 - Fräsen und Schleifen nach der Fräse zeigt die Geschichte nicht einzeln: Sie geht vom fertigen Fräsen gleich zur Räucherkiste.
 - Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht. Ein Messprogramm für den Funk-Taster ebenso wenig, das steht auch so im Blatt.
 - Um Arm und offene Fräse gehört in echt ein Zaun oder ein Lichtvorhang. Die Texte sagen es, gezeichnet ist er nicht.

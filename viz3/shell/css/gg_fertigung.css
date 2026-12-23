@@ -61,6 +61,9 @@ body[data-ggfertigung="1"] #ggbib { display: none !important; }
 .ff-gross span { font-size: 11.5px; line-height: 1.25; color: var(--muted); }
 .ff-klemmt { display: flex; gap: 8px; padding: 9px 11px; border-radius: 10px; background: var(--gg-warnbg); color: var(--gg-warnfg); font-size: 12.5px; line-height: 1.42; }
 .ff-klemmt .ff-ic { flex: none; margin-top: 2px; }
+/* which board: the sizes, a hair line, the wood */
+.ff-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 11px 0 0; }
+.ff-wahl i { width: 1px; height: 18px; margin: 0 3px; background: var(--line); }
 .ff-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 12px; }
 .ff-knoepfe .gg-btn { flex: 1 1 auto; justify-content: center; }
 /* three of them: the first has a row of its own, the others share the second */
@@ -162,4 +165,6 @@ button.ff-z:hover { background: var(--plate); }
 #ggfblock .ggf-schluss { gap: 18px; }
 @media (max-width: 1320px) { #ggfblock .ggf-leiste { gap: 10px; } #ggfblock .ggf-was { flex-basis: 270px; } #ggfblock [data-w="kap"] button { padding: 6px 8px; } }
 @media (max-width: 1100px) { #ggfblock .ggf-uhr, #ggfblock [data-w="kam"] { display: none; } #ggfblock .ggf-was { flex-basis: 220px; } }
-#ggfertigung .ff-bedarf label { white-space: nowrap; }
+#ggfertigung .ff-bedarf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#ggfertigung .ff-bedarf label { display: grid; gap: 3px; white-space: nowrap; }
+#ggfertigung .ff-bedarf input { width: 100%; box-sizing: border-box; }

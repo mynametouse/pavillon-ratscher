@@ -2,7 +2,8 @@
 // The arms of the chosen figure (zombie/z_fp.js ZFP.makeBody: the same photo-textured model, its geometry and textures shared) on a rig at the eyes, as
 // the driver has them in the cockpit (vehicles/cockpit_hands.js). gg/gg_ernte.js says where each hand is in the world; without a loaded figure there are
 // none and the things go into the basket by themselves.
-//   GGERNTEHAND.zeig({ R: { p: Vector3 (world), z: Vector3 (from the hand to the wrist, world), y: Vector3 (the index side), pose }, L }, dt)   .aus()
+//   GGERNTEHAND.zeig({ R: { p: Vector3 (world), z: Vector3 (from the hand to the wrist, world), y: Vector3 (the index side), pose }, L, auf }, dt)   .aus()
+//     auf: 0 (left out) the trunk turns with the look, 1 it stays upright and only the head looks down   .rumpf(auf, q) its quaternion
 import * as THREE from 'three';
 import { cam, scene } from '../core/head.js';
 import { AVATAR } from '../game/avatar.js';
@@ -17,7 +18,15 @@ export const GGERNTEHAND = (() => {
     _y = new THREE.Vector3(),
     _z = new THREE.Vector3(),
     _m = new THREE.Matrix4(),
-    _h = new THREE.Quaternion();
+    _h = new THREE.Quaternion(),
+    _u = new THREE.Quaternion();
+  // how the trunk stands under the eye: with the look (0), or upright and only the head bends down over the table (1)
+  function rumpf(auf, q) {
+    q.copy(cam.quaternion);
+    if (!auf) return q;
+    _x.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    return q.slerp(_u.setFromAxisAngle(_y.set(0, 1, 0), Math.atan2(-_x.x, -_x.z)), auf);
+  }
   function weg() {
     if (S.rig) S.rig.removeFromParent();
     if (S.fb)
@@ -69,7 +78,7 @@ export const GGERNTEHAND = (() => {
     S.an = true;
     S.rig.visible = true;
     S.rig.position.copy(cam.position);
-    S.rig.quaternion.copy(cam.quaternion);
+    rumpf(T.auf, S.rig.quaternion);
     S.rig.updateMatrixWorld(true);
     S.rig.getWorldQuaternion(_q);
     _i.copy(_q).invert();
@@ -96,6 +105,6 @@ export const GGERNTEHAND = (() => {
     if (S.rig) S.rig.visible = false;
     S.an = false;
   }
-  return { S, bereit, zeig, aus, weg };
+  return { S, bereit, zeig, aus, weg, rumpf };
 })();
 window.GGERNTEHAND = GGERNTEHAND;

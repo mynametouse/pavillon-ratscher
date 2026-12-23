@@ -66,6 +66,18 @@ export const GGFBRETT = (() => {
       B = K.Z.B;
     return `<div class="ff-klemmt" role="status">${K.ZEI.warn}<span><b>${g.kurz}</b> ${g.dann} Bis du wählst, bleibt es bei ${paar(B.l, B.b)} × ${groesse(B.h)} cm. <button type="button" class="ff-link" data-br="nimm:${l}x${b}x${h}">${paar(l, b)}${h === B.h ? '' : ' × ' + groesse(h)} cm nehmen</button></span></div>`;
   }
+  // the two choices all the rest hangs on, at the top of the sheet: how big, and whether it is smoked
+  function wahl() {
+    const B = K.Z.B,
+      L = [
+        ['eiche', 'Eiche'],
+        ['raeucher', 'geräuchert'],
+      ];
+    if (!L.some(q => q[0] === B.holz)) L.push([B.holz, FBRETT.HOLZ[B.holz].name]);
+    return `<div class="ff-wahl" role="group" aria-label="Welches Brett">${FBLOCK.GROESSEN.map(g =>
+      knopf('nimm', `${g.l}x${g.b}x${g.h}`, g.name, !S.wunsch && B.l === g.l && B.b === g.b && B.h === g.h)
+    ).join('')}<i></i>${L.map(([k, n]) => knopf('holz', k, n, B.holz === k)).join('')}</div>`;
+  }
   function html() {
     const B = K.Z.B,
       V = Object.assign({}, B, S.wunsch),
@@ -312,6 +324,6 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
     );
     return true;
   }
-  return { S, html, klick, eingabe, an, ruestblatt, kurz, takt };
+  return { S, html, wahl, klick, eingabe, an, ruestblatt, kurz, takt };
 })();
 window.GGFBRETT = GGFBRETT;

@@ -146,7 +146,7 @@ export const GGFBLOCK = (() => {
     return {
       G,
       setz(i, p, q = AUFRECHT, s = 1) {
-        _m.compose(p, q, _s.setScalar(s));
+        _m.compose(p, q, typeof s === 'number' ? _s.setScalar(s) : _s.copy(s));
         for (const m of I) {
           m.setMatrixAt(i, _m);
           m.instanceMatrix.needsUpdate = true;
@@ -220,7 +220,7 @@ export const GGFBLOCK = (() => {
         }
         if (oel > 0) {
           x.globalCompositeOperation = 'multiply';
-          x.fillStyle = dunkel ? 'rgb(214,178,150)' : 'rgb(226,184,128)';
+          x.fillStyle = dunkel ? 'rgb(198,180,164)' : 'rgb(226,184,128)'; // (smoked oak goes chocolate, not red)
           // (the way the cloth goes: eight lanes)
           const n = oel * 8,
             b = c.height / 8;
@@ -333,13 +333,19 @@ export const GGFBLOCK = (() => {
     r.mPerle = r.leim.material.clone();
     r.perlen = viele([[perle, r.mPerle]], 420);
     r.block.add(r.perlen.G);
+    // what is pressed out: a thin bead along the joint, here and there a drop that runs down (the block lies: down is +z in its own frame)
     r.perlOrt = Array.from({ length: 420 }, (_, i) => {
       const f = 1 + (i % P.fugen),
         s = i % 5 < 4 ? (i % 2 ? 1 : -1) : 0,
-        z = random() * 0.8;
-      return s
-        ? { p: v3((s * w) / 2000, z, -(f * 18 - t / 2) / 1000), g: 0.6 + random() * 1.5 }
-        : { p: v3((random() - 0.5) * (w / 1000), i % 10 < 5 ? 0 : 0.8, -(f * 18 - t / 2) / 1000), g: 0.5 + random() };
+        zf = -(f * 18 - t / 2) / 1000,
+        tropft = random() < 0.3,
+        lang = 1 + 5 * random() ** 3,
+        p = s ? v3((s * w) / 2000, random() * 0.8, zf) : v3((random() - 0.5) * (w / 1000), i % 10 < 5 ? 0 : 0.8, zf);
+      if (tropft) {
+        p.z += 0.0026 * lang;
+        return { p, g: v3(0.7, 0.7, lang) };
+      }
+      return { p, g: s ? v3(0.45, 4 + 9 * random(), 0.4) : v3(4 + 7 * random(), 0.45, 0.4) };
     });
     const bk = FMBLOCK.balken(w / 1000),
       zw = FMBLOCK.zwinge(t / 1000 + 2 * FMBLOCK.BALKEN);
@@ -564,7 +570,8 @@ export const GGFBLOCK = (() => {
     const aus = teil(zwo, 0.35, 1) * (1 - teil(los, 0.55, 1));
     r.perlen.G.visible = fest && aus > 0.01;
     if (r.perlen.G.visible) {
-      for (const [i, e] of r.perlOrt.entries()) r.perlen.setz(i, e.p, AUFRECHT, max(0.001, aus * e.g));
+      for (const [i, e] of r.perlOrt.entries())
+        r.perlen.setz(i, e.p, AUFRECHT, p2.copy(e.g).multiplyScalar(max(0.001, aus)));
       r.perlen.zahl(420);
     }
     // ---- the block: from the table upright into the saw ----
@@ -854,6 +861,12 @@ export const GGFBLOCK = (() => {
     if (S.kam === 'ganz') return blick([0.2, 4.6, 2.5], [-0.1, -0.2, 0.55], 48);
     const oben = R.auflage + (s.i || 0) * 0.018;
     if (s.id === 'platten') return blick([XT - 0.55 + 0.1 * sin(a * 0.3), YT + 1.75, 1.62], [XT, YT - 0.35, 0.5], 46);
+    // the first panels close by, with one's own hands; then a step back, it goes faster
+    if (s.kap === 'leimen' && s.i && s.i < 4) {
+      const z = R.rolle.visible ? R.rolle.position.x - XT : 0,
+        x = z * (z < 0 ? 1.35 : 1); // (the handle goes ahead of it to the right)
+      return blick([XT + 0.5 * x + 0.03, YT + P.w / 2000 + 0.19, oben + 0.47], [XT + 0.4 * x, YT, oben + 0.02], 58);
+    }
     if (s.kap === 'leimen' && s.i)
       return blick([XT - 0.5 + 0.06 * sin(a * 0.4), YT + 0.98, oben + 0.62], [XT - 0.02, YT - 0.05, oben], 46);
     if (s.id === 'zwingen' || s.id === 'loesen')
@@ -883,7 +896,8 @@ export const GGFBLOCK = (() => {
     if (s.id === 'nacht') return blick([XK - 0.5 + 0.9 * u, YK + 1.55, 0.92], [XK, YK, 0.4], 42);
     if (s.id === 'auf') return blick([XK + 0.25, YK + 1.95, 1.4], [XK, YK, zk - 0.1], 46);
     if (s.id === 'heraus') return blick([XK + 0.06, YK + 1.6, 1.62], [XK + 0.08, YK + 0.6, 1.25], 38);
-    if (s.id === 'oelen') return blick([XT - 0.25, YT + 0.86, TISCHZ() + 0.55], [XT, YT, TISCHZ() + 0.02], 42);
+    if (s.id === 'oelen')
+      return blick([XT + 0.02, YT + S.B.b / 2000 + 0.21, TISCHZ() + 0.45], [XT, YT + 0.01, TISCHZ() + 0.02], 54);
     return blick([XT - 0.02, YT + 1.52, 1.56], [XT + 0.02, YT + 0.52, 1.17], 38);
   }
   function kamera() {
@@ -1005,21 +1019,22 @@ export const GGFBLOCK = (() => {
   const TON = { leimen: 'holz', saegen: 'holz', rauch: 'holz', oel: 'tick' };
   const ton1 = s =>
     FTON.klang(/zwingen|loesen|keile/.test(s.id) ? 'ratsche' : s.id === 'schale' ? 'luft' : TON[s.kap] || 'holz', 0.55);
-  // an arm reaches seven tenths of a metre: what is farther from the eye goes by itself – better no hands than hands that hold nothing
-  const reicht = (o, m) => o.getWorldPosition(p2).distanceTo(cam.position) - m < 0.72;
   function haende(dt) {
     if (!S.haende || S.kam === 'ganz') return GGFHAND.aus();
     R.G.updateMatrixWorld(true);
-    if (S.traegt && S.mass)
-      return reicht(S.traegt, min(S.mass.l, S.mass.b)) ? GGFHAND.tragen(S.traegt, S.mass, dt) : GGFHAND.aus();
-    if (R.rolle.visible && W.s.i && W.s.i < 4 && reicht(R.rolle, 0.18)) {
-      p1.set(0, 0.112, -0.18).applyQuaternion(R.rolle.quaternion).add(R.rolle.position);
-      return GGFHAND.greifen(R.G, p1, dt);
+    // (what is out of an arm's reach goes by itself: better no hands than hands that hold nothing)
+    if (S.traegt && S.mass) {
+      S.mass.nah = true;
+      return GGFHAND.tragen(S.traegt, S.mass, dt);
     }
-    if (S.wischt && R.lappen.visible && reicht(R.lappen, 0)) {
+    if (R.rolle.visible && W.s.i && W.s.i < 4) {
+      p1.set(0, 0.112, -0.18).applyQuaternion(R.rolle.quaternion).add(R.rolle.position);
+      return GGFHAND.greifen(R.G, p1, dt, false, true);
+    }
+    if (S.wischt && R.lappen.visible) {
       p1.copy(R.lappen.position);
       p1.y += 0.03;
-      return GGFHAND.greifen(R.G, p1, dt, true);
+      return GGFHAND.greifen(R.G, p1, dt, true, true);
     }
     GGFHAND.aus();
   }
@@ -1057,6 +1072,7 @@ export const GGFBLOCK = (() => {
         S.kam = b.dataset.k;
         leiste(true);
       } else if (b.dataset.kap) kapitel(b.dataset.kap);
+      else if (b.dataset.holz) holz(b.dataset.holz);
       b.blur();
     });
     const Z = e.querySelector('.ggf-zeit');
@@ -1119,7 +1135,7 @@ export const GGFBLOCK = (() => {
   function schluss() {
     const P = S.A.P;
     if (S.halt)
-      return `<div><b>${P.platten}</b><span>Platten,<br>${de(P.kilo)} kg</span></div><div><b>${P.n}</b><span>Rohlinge,<br>${de(P.dicke / 10, 1)} cm dick</span></div><button type="button" class="gg-btn acc" data-kap="fraesen">Einen Rohling fräsen</button><button type="button" class="gg-btn" data-kap="${S.A.rauch ? 'rauch' : 'oel'}">${S.A.rauch ? 'Gleich räuchern' : 'Gleich ölen'}</button>`;
+      return `<div><b>${P.platten}</b><span>Platten,<br>${de(P.kilo)} kg</span></div><div><b>${P.n}</b><span>Rohlinge,<br>${de(P.dicke / 10, 1)} cm dick</span></div><button type="button" class="gg-btn acc" data-kap="fraesen">Einen Rohling fräsen</button><button type="button" class="gg-btn" data-kap="${S.A.rauch ? 'rauch' : 'oel'}">${S.A.rauch ? 'Gleich räuchern' : 'Gleich ölen'}</button>${S.B.holz === 'eiche' ? '<button type="button" class="gg-btn" data-holz="raeucher">Räuchern</button>' : ''}`;
     const J = FABLAUF.rechne({ B: S.B, wege: FABLAUF.STUFEN[1].wege });
     return `<div><b>${P.n}</b><span>Bretter aus<br>${P.platten} Platten</span></div><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett, mit Fräse</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div>`;
   }
@@ -1226,6 +1242,20 @@ export const GGFBLOCK = (() => {
     K.da = false;
     S.kam = 'auto';
     lauf(true);
+  }
+  // the same boards, but smoked: the story goes on at the box, and the sheet reckons with it
+  function holz(h) {
+    const B = FBRETT.ok(Object.assign({}, S.B, { holz: h })),
+      f = o0.fraese,
+      Q = window.GGFKETTE;
+    if (Q) {
+      Q.Z.B = B;
+      Q.merke();
+    }
+    FBLENDE(() => {
+      schliesse();
+      zeig({ B, kap: 'rauch', fraese: f });
+    });
   }
   // ---------------------------------------------------------------- on, off ----------------------------------------------------------------
   const MERK = {};
