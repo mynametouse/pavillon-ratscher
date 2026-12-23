@@ -897,8 +897,8 @@ export const KLANG = (() => {
 
   // ---------------- rain on what it falls on ----------------
   // out of doors the roofs nearby, overhead when one stands under one; on leaves and on water; then the eaves and the downpipe, some minutes longer
-  const UEBER = { blech: 0.8, wagen: 0.8, glas: 0.8, plane: 0.85, schindel: 0.7, ziegel: 0.5, gruen: 0.35 }, // under the roof
-    DANEBEN = { blech: 0.8, wagen: 0.5, glas: 0.55, plane: 0.7, schindel: 0.42, ziegel: 0.62, gruen: 0.16 }; // 5 m beside it
+  const UEBER = { blech: 0.62, wagen: 0.75, glas: 0.8, plane: 0.7, schindel: 0.75, ziegel: 0.5, gruen: 0.35 }, // under the roof
+    DANEBEN = { blech: 0.6, wagen: 0.5, glas: 0.55, plane: 0.55, schindel: 0.45, ziegel: 0.6, gruen: 0.16 }; // 5 m beside it
   let nachlauf = 0; // what still runs off the roofs, 0 … 1
   function regnen() {
     const R = KLANGREIN.regen(W.regen),
