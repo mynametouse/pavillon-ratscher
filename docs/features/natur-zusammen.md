@@ -1,6 +1,6 @@
 # Zweite Welle zusammengeführt: V23c (`natur-zusammen`)
 
-Zweig `feat/natur-zusammen`, Grundlage `feat/natur-v23b` (3aeca53, zum Veröffentlichen) mit der neuen Ordnung (`docs/features/natur-ordnung.md`). Hier steht, was drin ist, was an den Nahtstellen entschieden wurde, was es jetzt
+Zweig `feat/natur-zusammen`, Grundlage `feat/natur-v23b` (d3d0cc6) mit der neuen Ordnung (`docs/features/natur-ordnung.md`). Hier steht, was drin ist, was an den Nahtstellen entschieden wurde, was es jetzt
 doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigenen Beschreibung `docs/features/natur-<name>.md`.
 
 ## Was drin ist
@@ -14,7 +14,8 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
 | nah | 977e0be | stimmung | 01e2b2b | pfade | f927d7c |
 | klang | 758b12b | innen | 8f4d2d7 | hirnholz | b23e436 |
 
-Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen 2d82c25, ideen 017beb5.
+Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen d734bca, ideen 6105855, budget e170ded, baeume ae46e41. Nicht drin: gaeste 7c74e11 (neun Feste, Anreise, Zelte –
+große Neufassung, noch ohne Lauf und ohne nachgezogene Tests), laden ab e463932 (Start wurde langsamer).
 
 ## Wo man es findet
 
