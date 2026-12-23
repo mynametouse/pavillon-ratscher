@@ -18,9 +18,11 @@
 //                             shafts of a barrow. As long as it is out of reach the figure waits with hanging arms
 //   F.griff(art, { an, n, teil, seite, dauer, boden, ziel }, t)   works at an = [x, y, z], n = [nx, ny] from there to the person; t: seconds since it began
 //       seite: 'oben' | 'vorn' | 'unten' – from where the tool works (else: from above below chest height, from the front above it)
+//       film: how many seconds of the picture's own time it lasts (a time lapse: the body gets there faster; may be left out)
 //       ziel (setzen, legen; may be left out): [x, y, z] where the middle of the part ends – the figure steps up to it, a platform gets its height
 //       → { treffer: how many blows so far, tief: 0…1 how far the tool is in, rel: [dx, dy, dz] a part being set is still away from its place }
 //   F.ruhe([x, y, z]?)        stands and looks there
+//   F.behalte(on)             the tool of the last grip stays in the hand meanwhile (between two places of the same work; before F.takt, every picture)
 //   F.takt(dt)                works out the picture
 //   GGHAND.schlaege(art, dauer?) → { takt: seconds of one round, bei: [seconds of the blows in a round] }  (sounds). With dauer – the length of the
 //       grip as in F.griff – as the grip is then played: rounds are fitted into that time, a short grip plays the essential part of one round
@@ -31,6 +33,8 @@ import * as THREE from 'three';
 import { GGRIG } from './gg_hand_rig.js';
 import { GGWERKZEUG } from './gg_werkzeug.js';
 import { GGGRIFFE } from './gg_hand_griffe.js';
+import './gg_hand_gesten.js'; // natur-trupp: drinking, signs (they join GGGRIFFE.ART)
+import { GGDABEI } from './gg_hand_dabei.js'; // natur-trupp: the tool comes along in the hand
 export const GGHAND = (() => {
   const { clamp, glatt, SEITEN } = GGRIG;
   const V3 = THREE.Vector3,
@@ -41,8 +45,11 @@ export const GGHAND = (() => {
     christoph: { name: 'Christoph', figur: 'player_christoph', clips: 'pclips_m', h: 1.78 },
     sarah: { name: 'Sarah', figur: 'player_sarah', clips: 'pclips_f', h: 1.68 },
     ronald: { name: 'Ronald', figur: 'ronald_rb', clips: 'pclips_m', h: 1.76 },
+    // natur-trupp: two helpers – figures from the street, nobody in particular
+    helfer: { name: 'Helfer', figur: 'vk_m16', clips: 'pclips_m', h: 1.8 },
+    helferin: { name: 'Helferin', figur: 'vk_f12', clips: 'pclips_f', h: 1.67 },
   };
-  const WER = ['falko', 'christoph', 'sarah', 'ronald']; // GRIFF.wer
+  const WER = ['falko', 'christoph', 'sarah', 'ronald', 'helfer', 'helferin']; // GRIFF.wer
   const WEIT = 60; // metres from the camera beyond which a figure keeps its last pose
   let U = null;
   const FIG = {};
@@ -198,6 +205,7 @@ export const GGHAND = (() => {
     const erg = { treffer: 0, tief: 0, rel: [0, 0, 0] };
     const BK = { g: null, h: 0, x: 0, y: 0, z: 0, az: 0, an: false }; // the working platform under one's feet
     let schr = null; // the screw or nail that is being driven
+    const DB = GGDABEI.neu(); // natur-trupp: the tools in the hands
     // whoever hides the figure hides the platform too, even if no picture is worked out any more
     let zuSehen = true;
     Object.defineProperty(g, 'visible', {
@@ -1066,6 +1074,8 @@ export const GGHAND = (() => {
         W2: null,
         A: new V3(),
         S: new V3(),
+        Z: new V3(), // natur-trupp: the head of the one he does it with …
+        zu: false, // … if there is one
         spitze: null,
         dH: null,
         fr: null,
@@ -1138,7 +1148,8 @@ export const GGHAND = (() => {
       }
       return k;
     }
-    const _gm = new V3();
+    const _gm = new V3(),
+      _sk = [0, 0, 0];
     // the middle of the two hands on the part, in the figure's frame; null when there is none in the hands
     function greifen() {
       if (!T || !T.box) return null;
@@ -1195,6 +1206,7 @@ export const GGHAND = (() => {
       const o = K.o;
       rahmen(K.fr.x, K.fr.y, K.fr.z, K.fr.az);
       hin(o.an[0], o.an[1], o.an[2], K.A);
+      if ((K.zu = !!o.zu)) hin(o.zu[0], o.zu[1], o.zu[2], K.Z);
       haltungLeer(H);
       if (T) teilRahmen();
       K.D.bewege(K, t, H, GGGRIFFE);
@@ -1290,6 +1302,8 @@ export const GGHAND = (() => {
         R.wirbel = [R.n.Spine1, R.n.Spine2];
         R.guertel = [R.n.Neck, R.n.LeftShoulder, R.n.LeftArm, R.n.RightShoulder, R.n.RightArm];
         R.nase = new V3(0, 0, 1).applyQuaternion(R.n.Head.wq.clone().invert());
+        R.scheitel = new V3(0, 1, 0).applyQuaternion(R.n.Head.wq.clone().invert()); // natur-trupp
+        R.steht = [R.n.Spine2.wp.clone(), R.n.RightArm.wp.clone()]; // natur-trupp: chest and shoulder of who stands upright
         R.lies(BAS);
         model.traverse(x => {
           if (x.isMesh) {
@@ -1361,6 +1375,21 @@ export const GGHAND = (() => {
         S.art = null;
         S.blick = blick || null;
       },
+      behalte(an) {
+        S.behalte = !!an;
+      },
+      // natur-trupp: how far his chest (or his shoulder) is now from where it is when he stands upright at his place: [east, north, up] – what
+      // else he carries goes with it; null as long as he only stands or walks
+      senkt(schulter) {
+        if (!R || !g.visible || (!K && UE.w >= 1)) return null;
+        const w = K ? 1 : 1 - glatt(UE.w);
+        zuWelt(_a.copy((schulter ? R.n.RightArm : R.n.Spine2).wp));
+        _b.copy(R.steht[schulter ? 1 : 0]).applyQuaternion(qF(S.az, _q));
+        _sk[0] = (_a.x - _b.x - S.x) * w;
+        _sk[1] = (-_a.z + _b.z - S.y) * w;
+        _sk[2] = (_a.y - _b.y - S.z) * w;
+        return _sk;
+      },
       takt(dt) {
         if (!R) return;
         S.t += Math.max(0, dt);
@@ -1376,6 +1405,7 @@ export const GGHAND = (() => {
           Kkey = '';
           K = null;
           for (const k in wz) wz[k].g.visible = false;
+          DB.weg();
           if (schr) schr.visible = false;
           BK.an = false;
           bockWeg();
@@ -1420,6 +1450,8 @@ export const GGHAND = (() => {
             BK.an = false;
             griffStart(S.art, o);
             if (Math.abs(K.fr.z - hv) > 0.25) UE.dauer = 0.6 + 0.5 * Math.abs(K.fr.z - hv); // up or down a platform
+            // natur-trupp: in the time lapse he is there before it is over (o.film: how long one sees this grip, seconds)
+            if (o.film) UE.dauer = Math.min(UE.dauer, Math.max(0.09, o.film * 0.55));
           } else K = null;
           Kkey = key;
         }
@@ -1435,7 +1467,9 @@ export const GGHAND = (() => {
           else rahmen(S.x, S.y, S.z, S.az);
           haltungLeer(H);
           geher(dt);
+          DB.faust(S.behalte && !T);
         }
+        if (K) DB.vor(R, H, K);
         uebergang(dt);
         if (T && UE.w >= 1) T.fest = true;
         if (!BK.an && UE.w >= 1) bockWeg();
@@ -1447,6 +1481,9 @@ export const GGHAND = (() => {
         T = Tganz;
         if (K && K.W) K.W.g.visible = true;
         if (K && K.W2) K.W2.g.visible = true;
+        // natur-trupp: on the way the tool goes with the hand, and a nail is there when the hand is
+        DB.nach(K, UE.w, S.behalte && !T);
+        if (K && schr && UE.w < 0.8) schr.visible = false;
         U.dirty();
       },
       _: {
@@ -1460,6 +1497,7 @@ export const GGHAND = (() => {
           return T;
         },
         wz,
+        DB,
       },
     };
     // both places further away than arms and a bent back go (a little less once it is in the hands)
