@@ -2,7 +2,7 @@
 # shader program after the first; the sprinkler's circle over the plan is as wide as it throws, and moves with it; taps, pump, shower and sprinkler run and
 # stop on foot and leave nothing behind; the price list, the work plan and the check know them; no error. Pictures in out/natur_wasser/ (for the eye only).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9232 --serve natur_wasser
-import sys, os, json, base64
+import sys, os, json, base64, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -116,6 +116,38 @@ with lib.browser() as b:
         E("GBAU.state.items.slice().forEach(i => GBAU.remove(i.id))")
         steps(4)
         ck('gone with the devices', J("KERN.acts().filter(a => /^gg-wasser/.test(a.id || '')).length") == 0)
+        # „Was darf es kosten?“: four levels, the slider with the real mouse, what if, installing in one step
+        E("localStorage.removeItem('pav-vs-wasser-eur'); GGWBUDGET.S.eur = null; GG.ansicht('vogel'); GGVS.nutzung({ wie: 'wochenende', leute: 2 }); GGVS.auf()")
+        pg.wait_for_function("GGVS.stand.S && document.querySelector('#ggvs [data-wb=auf]')", timeout=60000)
+        pg.click('#ggvs [data-wb="auf"]')
+        w = J("[...document.querySelectorAll('#ggvs [data-wb=stufe]')].map(b => b.textContent)")
+        ck('four levels with a price', len(w) == 4 and all('€' in t for t in w), json.dumps(w, ensure_ascii=False))
+        lib.page_shot(pg, OUT, '5_budget_einfach')
+        E("document.querySelector('#ggvs [data-wb=regler]').scrollIntoView({ block: 'center' })")
+        b0 = pg.query_selector('#ggvs [data-wb="regler"]').bounding_box()
+        pg.mouse.move(b0['x'] + 12, b0['y'] + b0['height'] / 2)
+        pg.mouse.down()
+        pg.mouse.move(b0['x'] + b0['width'] * 0.56, b0['y'] + b0['height'] / 2, steps=8)
+        t1 = E("document.querySelector('#ggvs .gg-wb-e').textContent")
+        pg.mouse.up()
+        ck('the slider shows what the sum buys while it is drawn', 'Badeofen' in t1 or 'Solarpumpe' in t1, t1[:300])
+        pg.click('#ggvs [data-wb="wenn"]')
+        f = J("[...document.querySelectorAll('#ggvs .gg-wb-f li')].map(l => l.textContent)")
+        ck('what if: six cases, each with a sentence', len(f) == 6 and all(len(t) > 25 for t in f), json.dumps(f, ensure_ascii=False))
+        E("document.querySelector('#ggvs .gg-wb-f').scrollIntoView({ block: 'end' })")
+        lib.page_shot(pg, OUT, '6_budget_wenn')
+        pg.click('#ggvs [data-wb="stufe"] >> nth=0')
+        n0 = E('GBAU.state.items.length')
+        pg.click('#ggvs [data-wb="ein"]', timeout=20000)
+        steps(8)
+        g = J("GBAU.state.items.map(i => [i.typ, GBKAT.opts(i.typ, i.o).bauart || GBKAT.opts(i.typ, i.o).huette || '', GPLAN.RULES.inPoly(i.x, i.y, GPLAN.site().boundary)])")
+        ck('„Einbauen“ sets canisters, toilet, tank and shower on the plot', n0 == 0 and sorted(q[0] for q in g) == ['vs-dusche', 'vs-kanister', 'vs-regentank', 'vs-toilette'] and all(q[2] for q in g), json.dumps(g))
+        time.sleep(0.6)
+        steps(4)
+        ck('afterwards the level stands', 'steht' in E("document.querySelector('#ggvs [data-wb=stufe]').textContent") and 'schon im Entwurf' in E("document.querySelector('#ggvs .gg-wb-e').textContent"))
+        lib.page_shot(pg, OUT, '7_budget_steht')
+        ck('one step of „Rückgängig“', E('(GBAU.undo(), GBAU.state.items.length)') == 0)
+        E('GGVS.zu()')
         ck('no error on the page', not errs, json.dumps(errs[:4]))
     except Exception as ex:
         ck('ran through', False, str(ex)[:600])

@@ -46,10 +46,7 @@ export const VSWASSER = (() => {
       lim: x.lim || { w: [w, w], d: [d, d], h: [h, h] },
       fest: FEST,
       wahl: x.wahl,
-      vs: Object.assign(
-        { gewerk: 'wasser', art, anschl: anschl[id], w: {}, werk: VSWWERK.bau(id), bild: true },
-        x.vs || {}
-      ),
+      vs: Object.assign({ gewerk: 'wasser', art, anschl: anschl[id], w: {}, werk: VSWWERK.bau(id) }, x.vs || {}),
     });
     const L = [
       ding(
@@ -97,6 +94,11 @@ export const VSWASSER = (() => {
               def: 'trink',
               opt: [
                 { id: 'garten', name: 'nur Sand', text: 'zum Gießen und Waschen' },
+                {
+                  id: 'klein',
+                  name: 'Trinkwasser, günstig',
+                  text: 'drei Becher, der letzte hält Keime auf, ohne Strom',
+                },
                 { id: 'eisen', name: 'Sand und Eisen', text: 'wenn das Wasser rostig wird' },
                 { id: 'trink', name: 'Trinkwasser', text: 'Kohle, Membran und UV-Licht' },
                 { id: 'voll', name: 'Trinkwasser und Eisen', text: 'alle sechs Stufen' },
@@ -185,8 +187,26 @@ export const VSWASSER = (() => {
             ['mittel', 1.2, 0.6, 1.4],
             ['groß', 1.8, 0.7, 1.6],
           ],
-          lim: { w: [0.7, 2.4], d: [0.5, 0.9], h: [1.1, 1.8] },
-          vs: { w: o => ({ l: Math.round(((o.w - 0.1) * (o.d - 0.11) * (o.h - 0.42) * 1000) / 10) * 10 }) },
+          lim: { w: [0.7, 2.4], d: [0.5, 1], h: [1.1, 1.8] },
+          def: { bauart: 'latten' },
+          wahl: [
+            {
+              k: 'bauart',
+              name: 'Bauart',
+              def: 'latten',
+              opt: [
+                { id: 'latten', name: 'mit Lattenkleid', text: 'schmal, passt an die Hauswand' },
+                { id: 'gitter', name: 'Gitterbehälter', text: 'gebraucht, 1000 Liter, sehr günstig' },
+              ],
+            },
+          ],
+          vs: {
+            ok: (o, r) => o.bauart === 'gitter' && ([r.w, r.d, r.h] = [1.2, 1, 1.35]),
+            w: o =>
+              o.bauart === 'gitter'
+                ? { l: 1000 }
+                : { l: Math.round(((o.w - 0.1) * (o.d - 0.11) * (o.h - 0.42) * 1000) / 10) * 10 },
+          },
         }
       ),
       ding(
@@ -226,6 +246,7 @@ export const VSWASSER = (() => {
               name: 'Bauart',
               def: 'sonne',
               opt: [
+                { id: 'sack', name: 'Duschsack', text: '20 Liter am Haken, kostet fast nichts' },
                 { id: 'sonne', name: 'Solarsäule', text: '35 Liter, die Sonne heizt' },
                 { id: 'kabine', name: 'Kabine', text: 'mit Warmwasser vom Ofen oder Boiler' },
               ],
@@ -233,8 +254,11 @@ export const VSWASSER = (() => {
           ],
           lim: { w: [1, 1.8], d: [1, 1.8], h: [2, 2.3] },
           vs: {
-            ok: (o, r) => (r.h = o.bauart === 'kabine' ? 2.3 : 2),
-            w: o => (o.bauart === 'kabine' ? { kabine: true } : { sonne: true, l: 35 }),
+            ok: (o, r) => (r.h = o.bauart === 'kabine' || o.bauart === 'sack' ? 2.3 : 2),
+            w: o =>
+              o.bauart === 'kabine'
+                ? { kabine: true }
+                : { sonne: true, sack: o.bauart === 'sack', l: o.bauart === 'sack' ? 20 : 35 },
           },
         }
       ),
@@ -252,7 +276,29 @@ export const VSWASSER = (() => {
         'Eine Trenntoilette braucht kein Wasser und keine Grube: Flüssiges läuft in einen Kanister, Festes wird Kompost. Ein leiser Lüfter mit 2,5 Watt nimmt den Geruch über das Dach mit.',
         'toilette',
         [1.3, 1.6, 2.4],
-        { lim: { w: [1.2, 1.6], d: [1.4, 1.9], h: [2.4, 2.4] }, vs: { produkte: ['trenntoilette'], w: { W: 2.5 }, bedarf: [{ id: 'luefter', name: 'Lüfter der Toilette', netz: 'dc12', W: 2.5, wh: 60, wann: 'steht' }] } } // prettier-ignore
+        {
+          def: { huette: 'haus' },
+          wahl: [
+            {
+              k: 'huette',
+              name: 'Ort',
+              def: 'haus',
+              opt: [
+                { id: 'haus', name: 'mit Häuschen', text: 'steht für sich im Garten' },
+                { id: 'ohne', name: 'nur die Toilette', text: 'für einen Raum, den es schon gibt' },
+              ],
+            },
+          ],
+          lim: { w: [0.9, 1.6], d: [0.7, 1.9], h: [1.3, 2.4] },
+          gr: [['klein', 1.2, 1.5], ['passend', 1.3, 1.6], ['geräumig', 1.6, 1.9]], // prettier-ignore
+          vs: {
+            produkte: ['trenntoilette', 'trenneinsatz'],
+            ok: (o, r) => ([r.w, r.d, r.h] = o.huette === 'ohne' ? [1.1, 0.7, 1.3] : [Math.max(1.2, r.w), Math.max(1.4, r.d), 2.4]), // prettier-ignore
+            w: o => (o.produkt === 'trenneinsatz' ? { selbst: true } : { W: 2.5 }),
+            // (the one built at home has no fan, its pipe draws by itself)
+            bedarf: o => (o.produkt === 'trenneinsatz' ? [] : [{ id: 'luefter', name: 'Lüfter der Toilette', netz: 'dc12', W: 2.5, wh: 60, wann: 'steht' }]), // prettier-ignore
+          },
+        }
       ),
       ding(
         'vs-schilfbeet',
@@ -344,6 +390,28 @@ export const VSWASSER = (() => {
         }
       ),
       ding(
+        'vs-kanister',
+        'Trinkwasser im Kanister',
+        'Das einfachste Trinkwasser: zu Hause am Hahn füllen und mitbringen. Zwei Kanister mit 40 Litern reichen zwei Leuten für ein langes Wochenende. Kein Labor, keine Anmeldung, kein Strom.',
+        'kanister',
+        [0.8, 0.44, 1.2],
+        {
+          def: { zahl: '2' },
+          wahl: [
+            {
+              k: 'zahl',
+              name: 'Kanister',
+              def: '2',
+              opt: [
+                { id: '2', name: 'zwei', text: '40 Liter' },
+                { id: '4', name: 'vier', text: '80 Liter' },
+              ],
+            },
+          ],
+          vs: { produkte: ['kanister-20'], w: o => ({ l: 20 * (+o.zahl || 2) }) },
+        }
+      ),
+      ding(
         'vs-tropf',
         'Tropfrohr im Beet',
         'Braune Rohre auf der Erde geben jeder Wurzel ihr Wasser, Tropfen für Tropfen. Es verdunstet kaum etwas, die Blätter bleiben trocken, und für ein Beet reicht ein Zehntel vom Sprenger.',
@@ -392,6 +460,10 @@ export const VSWASSER = (() => {
       ofen: 0,
       sonne: 0,
       sonneT: 12,
+      kan: 0, // canisters: litres, what is in them, since when, was somebody there an hour ago
+      kanVoll: 0,
+      kanTag: -9,
+      warDa: 0,
     };
     let ofen = 0;
     for (const k of N.knoten.values()) {
@@ -406,6 +478,7 @@ export const VSWASSER = (() => {
             frost: !!w.frost || (!!k.im && !k.heute),
           });
         else if (k.art === 'tank') Z.l += w.l || 0;
+        else if (k.art === 'kanister') Z.kan += w.l || 0;
         else if (k.art === 'regen') {
           Z.regenL += w.l || 0;
           // one side of the nearest building's roof drains into it
@@ -418,7 +491,8 @@ export const VSWASSER = (() => {
         } else if (k.art === 'filter') {
           if ((w.lTag || 0) > Z.filter)
             [Z.filter, Z.filterW, Z.filterId, Z.filterF] = [w.lTag, w.tisch ? 0 : w.W || 0, k.id, w];
-        } else if (k.art === 'boiler') Z.warm = { id: k.id, art: w.heizung || 'ofen', lTag: w.lTag || 80 };
+        } else if (k.art === 'boiler')
+          Z.warm = { id: k.id, art: w.heizung || 'ofen', lTag: w.lTag || 80, frei: !k.im && !k.heute && !k.gedacht };
         else if (k.art === 'dusche' && w.sonne) Z.sonne += w.l;
       }
       if (k.gewerk === 'waerme' && w.warmwasser) ofen = Math.max(ofen, w.warmwasser);
@@ -470,7 +544,19 @@ export const VSWASSER = (() => {
           Z.sonneT -= ((Z.sonneT - 11) * Math.min(1, sonnig / (35 * n))) / Math.max(1, (Z.sonneT - 11) / 26);
       }
     }
-    const will = garten - ausRegen + kalt + R.trink + R.warm,
+    // canisters come full from home with whoever arrives; who stays fetches new ones every third day
+    let mit = 0;
+    if (Z.kan) {
+      const tag = (x.m || 0) * 30 + x.d;
+      if (x.da > 0 && (!Z.warDa || Math.abs(tag - Z.kanTag) >= 3)) {
+        Z.kanVoll = Z.kan;
+        Z.kanTag = tag;
+      }
+      Z.warDa = x.da;
+      mit = Math.min(Z.kanVoll, R.trink);
+      Z.kanVoll -= mit;
+    }
+    const will = garten - ausRegen + kalt + R.trink - mit + R.warm,
       p = Z.pumpen.find(q => (!frost || q.frost) && (q.hand ? x.da > 0 : x.stromDa));
     let da = 0;
     if (p) {
@@ -483,7 +569,7 @@ export const VSWASSER = (() => {
     const v = will > 0 ? Math.min(1, (da + ausTank) / will) : 1;
     // drinking water: as much a day as the filter lets through; its lamp needs power
     if (Z.filter && (!Z.filterW || x.stromDa)) {
-      R.trinkDa = Math.min(R.trink * v, Math.max(0, Z.filter - Z.heute));
+      R.trinkDa = Math.min((R.trink - mit) * v, Math.max(0, Z.filter - Z.heute));
       Z.heute += R.trinkDa;
       // (a membrane of the osmosis passes 114 litres an hour, the others 300)
       if (Z.filterW) {
@@ -492,10 +578,12 @@ export const VSWASSER = (() => {
         if (wh > 0) R.strom.push({ ort: Z.filterId, wh, name: 'Filter' });
       }
     }
+    R.trinkDa += mit;
     // hot water: first what the sun has heated, then the boiler
     let heiss = 0;
     const offen = Math.max(0, R.warm * v - sonnig);
-    if (Z.warm && offen > 0) {
+    // (a boiler in the open stands empty in the frost months)
+    if (Z.warm && offen > 0 && !(frost && Z.warm.frei)) {
       const a = Z.warm.art,
         geht = a === 'elektro' ? x.stromDa : a === 'tauscher' ? (x.waerme && x.waerme.gedeckt > 0) || (x.waerme && x.waerme.warmwasser > 0) : x.da > 0; // prettier-ignore
       if (geht) {
@@ -554,7 +642,7 @@ export const VSWASSER = (() => {
       );
     }
     const winter = neu('pumpe').filter(k => !k.w.frost && !k.im);
-    const leeren = [...winter, ...neu('regen'), ...neu('dusche').filter(k => !k.im), ...neu('hahn').filter(k => !k.w.frost), ...neu('spuele').filter(k => !k.im), ...neu('filter').filter(k => !k.im && !k.w.tisch), ...neu('druck').filter(k => !k.im), ...neu('boiler').filter(k => !k.im)]; // prettier-ignore
+    const leeren = [...winter, ...neu('regen'), ...neu('dusche').filter(k => !k.im && !k.w.sack), ...neu('hahn').filter(k => !k.w.frost), ...neu('spuele').filter(k => !k.im), ...neu('filter').filter(k => !k.im && !k.w.tisch), ...neu('druck').filter(k => !k.im), ...neu('boiler').filter(k => !k.im)]; // prettier-ignore
     if (leeren.length) {
       const f = VSWR.einfrieren({ da: 18, di: 15, ta: -10 });
       const namen = [...new Set(leeren.map(k => k.name))];
@@ -576,6 +664,8 @@ export const VSWASSER = (() => {
         if (k.w.W && !an(k.id, 'ac230') && !k.im) sag(2, k.id, 'Das UV-Licht hat keinen Strom.', 'Ohne Strom läuft das Wasser ungeschützt durch. Ein Magnetventil sperrt es, wenn die Lampe ausfällt.'); // prettier-ignore
       }
     }
+    for (const k of neu('kanister'))
+      sag(1, k.id, 'Kanister nach drei Tagen frisch füllen.', 'Im Schatten bleibt das Wasser so lange gut, in der Sonne wachsen schon am zweiten Tag Keime. Einmal im Monat mit heißem Wasser und Bürste ausspülen (Annahme nach üblicher Empfehlung).'); // prettier-ignore
     for (const k of neu('dusche').concat(neu('spuele'))) {
       const name = k.art === 'dusche' ? 'Dusche' : 'Spüle';
       if (!an(k.id, 'ab') && !nachbar(k, 'klaer'))

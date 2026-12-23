@@ -40,7 +40,7 @@ Speicher im Browser: `pav-vs-v1` (Nutzung und was heute da ist). Gerechnet wird 
 - Ab 90 % in jedem Monat heißt es „reicht fast immer“: Für ein paar trübe Tage lohnt kein weiteres Feld.
 - Steht ein Akku mit Rest da, während anderswo Strom fehlt, nennt der Tag die Orte, die nicht verbunden sind.
 - „Strom auch im Dezember“ legt auch Kabel zu Pavillon und Holzhaus: Die kleine Station von heute wäre dort abends leer, während der große Speicher voll ist.
-- Trinkwasserfilter: für Tagesbesuche nicht empfohlen, fünf Liter passen in einen Kanister.
+- Trinkwasserfilter: für Tagesbesuche nicht empfohlen, fünf Liter passen in einen Kanister. Wochenende und Sommer: der kleine Filter mit Membran (rund 600 €). Ganzes Jahr: dazu UV-Licht (rund 4100 €).
 - Der Platz-Finder färbt für Geräte nichts ein, seine Regeln gelten Gebäuden.
 
 ## Kosten
@@ -62,7 +62,7 @@ Jahr rechnen etwa 35 ms, die Tafel mit allen Stufen etwa 90 bis 180 ms, eine Stu
 
 ## Für den Lead
 
-- Der Branch enthält `feat/natur-strom`, `-wasser` und `-waerme` (Stand 23.12., 02:15). Einmal diesen Branch zusammenführen genügt.
+- Der Branch enthält `feat/natur-strom`, `-wasser` und `-waerme` (Stand 23.12., 03:10). Neuere Commits von Wasser und Wärme danach einzeln zusammenführen.
 - Kleine Eingriffe, im Code mit `natur-versorgung` markiert: `gb_katalog`, `gb_mehr`, `gb_liste`, `gb_modus`, `gb_3d`, `gb_bau`, `gb_regeln`, `gb_werk_klein`, `gb_bilder`, `gg_ansicht`, `gg_bibliothek`, `gg_datei`,
   `gg_zonen`, `modules.txt`, `parts.txt`, `tools/garten/bilder.py`.
 - Konflikte sind am ehesten in `modules.txt`, `parts.txt` und `gbau/bilder/index.json` zu erwarten: beide Seiten behalten.
