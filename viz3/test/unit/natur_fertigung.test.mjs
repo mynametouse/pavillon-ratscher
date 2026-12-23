@@ -301,3 +301,29 @@ test('the place: free of buildings, trunks and planned things, three metres from
     if (Q) assert.ok(FPLATZ.abstand(WPREIN.viereck(Q, [-A.w / 2, A.w / 2, -A.d / 2, A.d / 2]), K) > 0.3, id);
   }
 });
+
+test('any mixture of ways gives sound numbers: nothing negative, nothing endless, the narrowest place is the one named', () => {
+  let z = 41;
+  const r = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 400; i++) {
+    const wege = Object.fromEntries(FABLAUF.SCHRITTE.map(s => [s.id, s.wege[Math.floor(r() * s.wege.length)].k])),
+      J = FABLAUF.rechne({
+        wege,
+        stunden: 1 + Math.floor(r() * 12),
+        B: { l: 200 + r() * 300, b: 150 + r() * 150, rille: r() > 0.3, unten: r() > 0.4 ? 'schweizer' : 'rund' },
+      }),
+      tag = JSON.stringify(wege);
+    for (const v of [J.m, J.hand, J.proTag, J.kwh, J.vb, J.eur[0], J.eur[1], J.platz, J.warten])
+      assert.ok(Number.isFinite(v) && v >= 0, tag + ' ' + v);
+    assert.ok(J.m > 1 && J.m < 1200 && J.proTag > 0 && J.proTag < 300, tag + ' ' + J.m + ' ' + J.proTag);
+    assert.ok(
+      J.grenzen.every(g => g.kap >= J.klemmt.kap && Number.isFinite(g.kap)),
+      tag
+    );
+    assert.ok(
+      J.gruppen.every(g => g.kap >= J.proTag - 1e-9 && g.von),
+      tag
+    );
+    if (J.cnc) assert.ok(J.cnc.min > 2 && J.cnc.min < 60, tag + ' ' + J.cnc.min);
+  }
+});

@@ -923,7 +923,8 @@ export const GGFRAESE = (() => {
     if (S.uhr - (S.uiT || 0) > 0.12) leiste();
     schatten -= dt;
     if (schatten <= 0) {
-      schatten = 0.12;
+      // (the whole garden throws its shadows anew: three times a second is enough for a gantry that goes 4 cm a second)
+      schatten = 0.3;
       markDirty(true);
     } else markDirty();
     const ms = performance.now() - t0;

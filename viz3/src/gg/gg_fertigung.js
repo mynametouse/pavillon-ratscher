@@ -65,6 +65,13 @@ export const GGFERTIGUNG = (() => {
       if (akt === 'einrichten') return void einrichten();
       if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
       if (GGFBRETT.klick(ev) || K.klick(ev)) neu();
+      // a fold that was opened stands at the top, with all it has to say
+      const f = ev.target.closest('[data-falt]');
+      if (f) {
+        const q = e.querySelector(`.ff-falt.auf [data-falt="${f.dataset.falt}"]`),
+          i = e.querySelector('.gg-inhalt');
+        if (q) i.scrollTop += q.getBoundingClientRect().top - i.getBoundingClientRect().top - 2;
+      }
     });
     for (const k of ['input', 'change'])
       e.addEventListener(k, ev => {

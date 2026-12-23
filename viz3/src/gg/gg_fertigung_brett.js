@@ -48,9 +48,8 @@ export const GGFBRETT = (() => {
   };
   function kurz(B = K.Z.B) {
     const Q = FBAHN.programm(B),
-      W = FBAHN.werkzeuge(Q),
-      n = Array.isArray(W) ? W.length : Object.keys(W).length;
-    return `<b>${de(Q.maschine / 60, 0)} Minuten</b> auf der Fräse, ${n} Werkzeuge, ${de(FBAHN.meter(Q), 0)} Meter Fräsweg. Das Brett wiegt ${de(FBRETT.kilo(B), 1)} kg.`;
+      W = FBAHN.werkzeuge(Q).map(k => `${FBAHN.WZ[k].name} ${k === 'kehl' ? 'R ' + B.rr : FBAHN.WZ[k].mass}`);
+    return `<b>${de(Q.maschine / 60, 0)} Minuten</b> auf der Fräse, ${de(FBAHN.meter(Q), 0)} Meter Fräsweg. Das Brett wiegt ${de(FBRETT.kilo(B), 1)} kg.<small>${W.length} Werkzeuge: ${W.join(', ')}.</small>`;
   }
   function html() {
     const B = K.Z.B,
@@ -58,7 +57,7 @@ export const GGFBRETT = (() => {
         const c = FBRETT.HOLZ[h].a;
         return `<i class="ffb-p" style="background:rgb(${c})"></i>`;
       };
-    return `<div class="ffb"><div class="ffb-schnitt" data-bz="schnitt">${FFORM.querschnitt(B, { w: 344, h: 84 })}</div>
+    return `<div class="ffb"><div class="ffb-schnitt" data-bz="schnitt">${FFORM.querschnitt(B, { w: 344, h: 70 })}</div>
 <p class="ffb-kurz" data-bz="kurz">${kurz(B)}</p>
 <div class="gg-row">${[
       [500, 300],
@@ -134,7 +133,7 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
       q = s => wurzel.querySelector(`[data-bz="${s}"]`),
       o = wurzel.querySelector(`[data-bo="${k}"]`);
     if (o) o.textContent = k === 'ecke' ? 'R ' + B.ecke : WORT[k](B[k]);
-    if (q('schnitt')) q('schnitt').innerHTML = FFORM.querschnitt(B, { w: 344, h: 84 });
+    if (q('schnitt')) q('schnitt').innerHTML = FFORM.querschnitt(B, { w: 344, h: 70 });
     if (q('kurz')) q('kurz').innerHTML = kurz(B);
     return 'live';
   }
@@ -225,6 +224,28 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
     markDirty();
   }
   KERN.tick(takt, 'gg/gg_fertigung_brett');
+  // one of the lamps the game has anyway stands before it, a little below: the sun never reaches the edge that is cut under the board
+  KERN.lights.borrow({
+    id: 'fert-entwurf',
+    n: 1,
+    prio: 5,
+    want: () => S.an && !!S.G && S.G.visible,
+    on: () => markDirty(),
+    tick: ls => {
+      const l = ls[0],
+        k = S.G.scale.x;
+      _v.set(-0.25 * k, -0.62 * k, 0.85 * k)
+        .applyQuaternion(cam.quaternion)
+        .add(S.G.position);
+      l.position.copy(_v);
+      l.distance = 5 * k;
+      l.decay = 2;
+      l.color.setHex(0xfff1dc);
+      // as bright on the wood whatever its size is in the world (at 1 m distance 1)
+      l.intensity = 2.6 * k * k;
+    },
+    off: () => markDirty(),
+  });
   // ---------------------------------------------------------------- one page for the shop ----------------------------------------------------------------
   function blatt(B) {
     const Q = FBAHN.programm(B),
@@ -235,7 +256,7 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
       braucht = new Set(Q.schritte.filter(s => s.art === 'bahn').map(s => s.wz));
     const wz = SL.map((k, i) => {
       const w = FBAHN.WZ[k];
-      return `<tr${braucht.has(k) ? '' : ' class="aus"'}><td>${i + 1}</td><td>${esc(w.name)}</td><td>${k === 'kehl' ? 'R ' + B.rr : esc(w.mass)}</td><td>${w.schneiden}</td><td>${de(w.rpm)}</td><td>${de(w.vf / 1000, 1)}</td><td>${mm(w.ap)}</td><td>${braucht.has(k) ? esc(w.wofuer) : 'für dieses Brett nicht nötig'}</td></tr>`;
+      return `<tr${braucht.has(k) ? '' : ' class="aus"'}><td>${i + 1}</td><td>${esc(w.name)}</td><td>${(k === 'kehl' ? 'R ' + B.rr : esc(w.mass)).replace(' ', '&nbsp;')}</td><td>${w.schneiden}</td><td>${de(w.rpm)}</td><td>${de(w.vf / 1000, 1)}</td><td>${mm(w.ap)}</td><td>${braucht.has(k) ? esc(w.wofuer) : 'für dieses Brett nicht nötig'}</td></tr>`;
     }).join('');
     let nr = 0;
     const lauf = Q.schritte

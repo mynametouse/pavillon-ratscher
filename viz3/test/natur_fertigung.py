@@ -106,6 +106,9 @@ with lib.browser() as b:
             klick('#ggfertigung [data-akt="fraese"]'); warte(0.8, 8); ck('the arm serves the router', bool(J("GGFRAESE.S.arm")) and E("!!GGFARM.S.H"), str(J("GGFRAESE.S.arm")))
             for sid, u, name in (('einlegen', 0.27, 'arm_hebt'), ('einlegen', 0.47, 'arm_schwenkt'), ('einlegen', 0.7, 'arm_einlegen'), ('wenden', 0.45, 'arm_wenden'), ('entnehmen', 0.7, 'arm_ablegen')): zu(sid, u, 24); seite(name)
             ck('it holds the board where its clamp is', E("(() => { const c = GGFRAESE.netz.o.position, W = GGFARM.S.lage.W, d = Math.hypot(c.x - W[0], -c.z - W[1]); return Math.abs(d - GGFARM.S.D) < 0.02; })()") and J("GGFARM.S.weit") < 1.17, str(J("[GGFARM.S.weit, GGFARM.S.D]")))
+            # … and on into the night
+            E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 20; DN.update(true); 0"); steps(4); zu('einlegen', 0.42, 24); seite('nacht_arm'); zu('planen-A', 0.6, 26); seite('nacht_fraese')
+            E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 14 * 60; DN.update(true); 0"); steps(4)
             pg.keyboard.press('Escape'); steps(4); ck('closed: the still arm stands there again', not E("!!GGFARM.S.H") and E("(() => { let v = 0; GB3D.LIVE.get(GBAU.state.items.find(q => q.typ === 'fert-arm').id).group.traverse(m => { if (m.isMesh && m.visible) v++; }); return v; })()") > 1)
         c = J("(() => { const i = GAME.R.info; i.autoReset = false; i.reset(); GAME.shot(); const a = [i.render.calls, i.render.triangles]; i.autoReset = true; return a; })()"); print('      calls and triangles', c, flush=True)
         klick('#ggfertigung [data-akt="weg"]'); warte(0.3, 5); ck('put away again', J("GBAU.state.items.length") == n0 and not E("!!GGFPLATZ.band"), str(J("GBAU.state.items.length")))
