@@ -72,7 +72,16 @@ export const GGINNEN = (() => {
   let FREI = false;
   function schattig(L, d) {
     const E = window.GBECHT;
-    if (L.it.typ !== 'ding' || !E || !E.sitz || L.group.children.some(c => c.userData && c.userData.echt)) return;
+    if (L.it.typ !== 'ding') return;
+    // what lies on the ground or stands low over it (a tray of candles, a bowl, a blanket): no grass grows through it
+    const t = GGDINGE.finde(d),
+      f = L.B.foot;
+    if (t && t.kahl && f && !f.bare && window.GRASS && GRASS.bare) {
+      f.bare = true;
+      GRASS.bare('gbau:' + L.it.id, { c: [L.it.x, L.it.y], az: L.it.az, hx: f.hx + 0.02, hy: f.hy + 0.02 });
+    }
+    // (what hangs on a wall has no foot)
+    if ((t && t.wand && t.hoch) || !E || !E.sitz || L.group.children.some(c => c.userData && c.userData.echt)) return;
     const B = GGDINGE.fuss(d);
     if (B) E.sitz(L.group, B);
   }
