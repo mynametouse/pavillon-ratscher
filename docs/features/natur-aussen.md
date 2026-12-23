@@ -10,16 +10,18 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
 - **Der Abend leuchtet.** Lampen, Kerzen und Feuer beleuchten Gras, Wege, Wände, Möbel und Gesichter um sich herum warm; Flammen flackern leicht und jede
   anders. In der Dämmerung geht draußen alles von selbst an. In „Jahreszeit und Licht“ steht der Schalter **„Alle Lichter an“** (aus: alles dunkel).
 - **Lichterketten von Punkt zu Punkt**, gezeichnet wie ein Weg (Regal „Einrichtung“ → „Licht“): an einem Baum mit einem Seil um den Stamm, wie er wirklich
-  dasteht, an einem Haus am Haken unter der Traufe (Blechgarage von heute, Bungalow, Holzhaus, Carport, geplante Bauten), sonst an eigenen Pfosten; dazwischen
-  hängen sie durch und schwingen im Wind. Sieben Arten: Birnen, feine Lichtpunkte, Lampions, Laternen am Seil, Laternen in den Ästen eines Baums, Wimpel aus Stoff, Girlande mit Rosen
-  und Licht.
+  dasteht, an einem Haus am Haken unter der Traufe (Blechgarage von heute, Bungalow, Holzhaus, Carport, geplante Bauten), sonst an eigenen Pfosten; wo sich zwei
+  Ketten treffen, hängen beide an einem Pfosten. Dazwischen hängen sie durch und schwingen im Wind. Sieben Arten: Birnen, feine Lichtpunkte, Lampions, Laternen
+  am Seil, Laternen in den Ästen eines Baums, Wimpel aus Stoff, Girlande mit Rosen und Licht.
 - **Licht** (12): Lichterkette an zwei Pfosten, Laterne am Schäferhaken, drei Laternen, Bambusfackeln, Windlichter im Glas, Wegleuchten, Leuchtkugeln,
   Wandlaterne, Wandleuchte (beide greifen die Hauswand unter dem Zeiger), Strahler für Bäume, Leuchtgräser, Lichterbogen.
 - **Feuer** (6): Lagerfeuer mit Glut, Funken und Rauch, Schwedenfeuer, Feuerkorb, Kessel am Dreibein, Grillplatz aus Naturstein, Lehmofen; die Feuerschale von
-  vorher hat jetzt gespaltene Scheite, Glut und lebendige Flammen statt spitzer Tüten.
+  vorher hat jetzt gespaltene Scheite, Glut und lebendige Flammen statt spitzer Tüten, der Feuerplatz aus dem Bauregal aufgestellte Scheite mit Rinde,
+  Glutstücke und einen Stapel Brennholz statt eines Kastens.
 - **Sitzen** (8), **Wasser** (4: Vogeltränke, Zinkwanne mit Seerosen, Schwengelpumpe – E pumpt –, Schale mit Schwimmkerzen).
 - **Dekoration** (12): Rosenstrauß im Krug, Wiesenstrauß in der Kanne, Dahlien, Sonnenblumen im Eimer (jede Blüte ist als ihre Sorte zu erkennen), Türkranz,
-  Kerzenkranz, Kissen und Decken, Picknick, gedeckte Tafel für sechs, Windspiel (schwingt und klingt im Wind), Insektenhotel, Rankbogen voller Rosen.
+  Kerzenkranz, Kissen und Decken, Picknick, gedeckte Tafel für sechs, Windspiel (schwingt und klingt im Wind), Insektenhotel, Rankbogen voller Rosen. Der
+  Kranz hängt auch an der Haustür und geht mit ihr auf und zu.
 - **Pflanzen in Dingen** (12): Blumenkasten mit Geranien und Blumenampel für die Hauswand, Kräutertreppe aus Weinkisten, Blumenampel am Haken, Spalierbirne, Bohnentipi, Tomaten unter ihrem Dach, Holzkarre voll Blumen,
   bepflanzte Gummistiefel, Tontöpfe, Hortensie im Weinfass, Erdbeerturm.
 - **Der Rasen bleibt Rasen:** unter Fackeln, Lampen und Bögen wächst er weiter, unter Möbeln ist er kurz; nur um eine Feuerstelle ist der Boden getreten.
@@ -33,13 +35,13 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
   (`MEHR`). Helfer: `gg_dinge_hilf.js` (Pfosten, Scheite, Steine, Kissen, Aschefleck, Sträucher), `gg_dinge_blumen.js` (Blüten Blatt für Blatt). Neue Felder:
   `such`, `boden`, `daemmer`, `zuend`, `gross`, `kahl` (kein Gras darunter), `rasen` (steht auf dünnen Füßen im Rasen).
 - **Laub und Blüten als Karten:** Teil `karte` in `GGDATEN.geo` mit zwei gezeichneten Bögen (`gg_dinge_bilder.js` `laubbogen`, `bluetenbogen`): dichtes Laub mit
-  einem Zehntel der Dreiecke.
+  einem Zehntel der Dreiecke. Jede Karte hat eine eigene Rückseite mit derselben Normalen: ohne sie war das Laub von hinten schwarz.
 - **Lichterketten:** `gbau/gb_kette.js` (rein: Arten, Halt, Durchhang, Typ `lichterkette-frei`), `gg/gg_dinge_kette_rein.js` (rein: Teile), `gg/gg_dinge_kette.js`
   (`GGKETTE`: sucht Stamm und Wand im Modell, baut, schaltet). Der Typ steht wie „Ding“ neben dem Katalog (`GBMEHR.allein`), nicht in `GBKAT.TYPEN`.
-- `gg/gg_dinge_wand.js` (`GGWAND`: was an der Hauswand hängt), `gg/gg_dinge_tun.js` (`GGTUN`: Windspiel, Pumpe).
+- `gg/gg_dinge_wand.js` (`GGWAND`: was an Hauswand und Haustür hängt), `gg/gg_dinge_tun.js` (`GGTUN`: Windspiel, Pumpe).
 - Kleine markierte Haken (`// natur-aussen`): `core/assets.js`, `gg_dinge.js`, `gg_dinge_daten.js`, `gg_innen.js`, `gg_nutzen.js`, `gg_feuer.js`, `gg_einrichten.js`,
-  `gg_sonne.js`, `gb_innen.js`, `gb_regeln.js`, `gb_liste.js`, `gb_katalog.js`, `gb_mehr.js`, `gb_bilder.js`, `gb_3d.js`, `garden/boden_echt.js`,
-  `tools/garten/bilder.py`.
+  `gg_sonne.js`, `gb_innen.js`, `gb_regeln.js`, `gb_masse.js` (Lichterketten zählen nicht als Nachbar), `gb_liste.js`, `gb_katalog.js`, `gb_mehr.js`,
+  `gb_bilder.js`, `gb_3d.js`, `gb_bau.js` und `gb_werk_klein.js` (Feuerplatz), `garden/boden_echt.js`, `tools/garten/bilder.py`.
 
 ## Kosten
 
@@ -58,7 +60,7 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
 
 ## Noch offen
 
-- Der eingebaute Feuerplatz (`feuerstelle`) hat noch die alten Scheite.
+- Die Kosten eines ganzen Abends (Zeichenaufrufe, Dreiecke) sind noch zu messen: Zeile `COST …` aus `natur_aussen:haus`.
 
 ## Für den Lead
 

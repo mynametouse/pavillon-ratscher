@@ -235,14 +235,15 @@ export const GGKETTE = (() => {
     KERN.on(e, () => (neu = true));
   function pruefe() {
     neu = false;
-    const da = new Set();
+    const da = new Set(),
+      posten = []; // of the strings before it: strings that meet hang on one post
     for (const [id, L] of GB3D.LIVE) {
       if (L.it.typ !== GBKETTE.ID) continue;
       da.add(id);
       const o = GBKAT.opts(L.it.typ, L.it.o),
         P = GBFORM.welt(L.it, (o.f && o.f.p) || []);
       if (P.length < 2) continue;
-      const St = fein(GBKETTE.stuetzen(P, umfeld(P), { h: o.h }), o.h),
+      const St = fein(GBKETTE.stuetzen(P, Object.assign(umfeld(P), { posten }), { h: o.h }), o.h),
         sig = [
           o.kette,
           L.it.x,
@@ -252,6 +253,12 @@ export const GGKETTE = (() => {
       const E = DA.get(id);
       if (!E || E.sig !== sig) baue(id, L, sig, St);
       else haenge(L, E.g, E.z); // (the thing was made anew or turned, the string is the same)
+      for (const s of DA.get(id).St) {
+        const q = s.kopf;
+        if (q) posten.push([q[0], q[1], q[2] - boden(q[0], q[1]), q[3]]);
+        // (the next one is tied a hand's breadth lower)
+        else if (s.art === 'mast') for (const m of posten) if (m[0] === s.x && m[1] === s.y) m[2] = s.z - 0.045;
+      }
     }
     for (const id of [...DA.keys()]) if (!da.has(id)) weg(id);
   }
@@ -367,7 +374,7 @@ export const GGKETTE = (() => {
     umfeld,
     stamm,
     fein,
-    // what holds a string: 'baum' | 'wand' | 'pfosten', one by one
+    // what holds a string: 'baum' | 'wand' | 'pfosten' | 'mast' (the post of another string), one by one
     stand: id => (DA.get(id) ? DA.get(id).St.map(s => s.art) : null),
     // at once, without waiting for the clock (tools/garten/bilder.py, tests); an: true – lit whatever the hour, null: as the evening has it
     sofort(an) {

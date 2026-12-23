@@ -3885,19 +3885,42 @@ export const GBBAU = (() => {
           { knorrig: i + 60, s: [1 + rnd(i, 53) * 0.25, 0.85 + rnd(i, 54) * 0.2], rot: a + (rnd(i, 55) - 0.5) }
         );
       }
-      // split logs leaning together, a glow under them
-      K.teil('Scheit');
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2;
-        K.prism('scheit', i % 2 ? 'x' : 'y', -0.04, 0.04, [
-          [Math.cos(a) * 0.36 - 0.04, 0.06],
-          [Math.cos(a) * 0.36 + 0.04, 0.06],
-          [0.03, 0.5],
-          [-0.03, 0.5],
-        ]);
+      // natur-aussen: a fire laid as one lays it – split logs leaning together, bark outside, bright wood inside, their heads charred, sticks
+      // across under them; embers on the ash (gg/gg_feuer.js shows them only while it burns)
+      for (let i = 0; i < 7; i++) {
+        const x = { ph: 2, bt: 'Scheit', bg: String(i) },
+          a = ((i + 0.5 * (rnd(i, 61) - 0.5)) / 7) * Math.PI * 2,
+          u = [Math.cos(a), Math.sin(a)],
+          f = 0.31 + rnd(i, 62) * 0.08,
+          q = 1.4 * (rnd(i, 64) - 0.5),
+          von = [u[0] * f, u[1] * f, 0.1],
+          bis = [-u[0] * 0.05 - u[1] * q * 0.05, -u[1] * 0.05 + u[0] * q * 0.05, 0.43 + rnd(i, 63) * 0.13],
+          am = (t, aus) => von.map((v, k) => v + (bis[k] - v) * t + (k < 2 ? u[k] * aus : aus * 0.6)),
+          d = 0.082 + rnd(i, 65) * 0.026;
+        K.stab('scheitend', am(0, 0), am(0.96, 0), [d, d], Object.assign({ rund: 3 }, x));
+        K.stab('scheit', am(0.012, 0.015), am(0.9, 0.015), [d * 0.84, d * 0.84], Object.assign({ rund: 6 }, x));
+        K.stab('sack', am(0.66, 0.005), am(1, 0.005), [d * 1.02, d * 1.02], Object.assign({ rund: 5 }, x));
+        const w = a + 0.7 + rnd(i, 66),
+          l = 0.17 + rnd(i, 67) * 0.09,
+          z = 0.085 + 0.014 * i;
+        K.stab(
+          'stab',
+          [Math.cos(w) * l, Math.sin(w) * l, z],
+          [-Math.cos(w) * l * 0.8, -Math.sin(w) * l * 0.8, z + 0.02],
+          [0.015, 0.015],
+          Object.assign({ rund: 5 }, x)
+        );
       }
       K.teil('Glut');
-      K.ball('glut', [0, 0, 0.09], 0.16, 0.45);
+      for (let i = 0; i < 15; i++) {
+        const a = i * 2.4,
+          e = 0.19 * Math.sqrt((i + 0.3) / 15);
+        K.ball('glut', [Math.cos(a) * e, Math.sin(a) * e, 0.082], 0.034 + rnd(i, 68) * 0.018, 0.7, 0, {
+          knorrig: i + 80,
+          s: [1.25, 1],
+          rot: a,
+        });
+      }
       // stumps to sit on, a stack of wood at hand
       const ns = R > 1.8 ? 5 : 4;
       for (let i = 0; i < ns; i++) {
@@ -3909,8 +3932,20 @@ export const GBBAU = (() => {
         K.pipe('scheitend', 'z', [x, y, 0.425], 0.01, 0.19, { cap: true, seg: 12 });
         K.col(x - 0.19, x + 0.19, y - 0.19, y + 0.19, 0, 0.42);
       }
+      // (natur-aussen: split logs of 33 cm in a heap, their bright ends to the seats)
       K.teil('Holzstapel');
-      K.box('scheit', R - 0.75, R - 0.15, -R + 0.25, -R + 0.6, 0.02, 0.38, 'x');
+      for (let r = 0, j = 0; r < 4; r++)
+        for (let c = 0; c < 6 - r; c++, j++) {
+          const q = 0.047 + rnd(j, 71) * 0.012,
+            x = R - 0.72 + r * 0.053 + c * 0.106 + (rnd(j, 72) - 0.5) * 0.012,
+            y = -R + 0.42 + (rnd(j, 73) - 0.5) * 0.05,
+            z = 0.02 + q + r * 0.087,
+            seg = [4, 6, 3, 5][j % 4],
+            rot = rnd(j, 74) * 6.28;
+          K.pipe('scheit', 'y', [x, y, z], 0.33, q, { seg, rot });
+          for (const e of [-1, 1])
+            K.pipe('scheitend', 'y', [x, y + e * 0.1655, z], 0.006, q * 0.98, { seg, rot, cap: true });
+        }
       K.col(-0.7, 0.7, -0.7, 0.7, 0, 0.3);
       K.fl('Garten', 'Feldsteine für den Ring', 13, 'Stück');
       K.fl('Garten', 'Kies 8/16, 5 cm', Math.PI * R * R);

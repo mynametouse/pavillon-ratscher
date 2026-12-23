@@ -218,7 +218,9 @@ window.BT = (() => {
           const g = GGKETTE.gruppe(id);
           if (g) {
             GGSCHEIN.U.uT.value = 3.7; g.updateMatrixWorld(true); GGSCHEIN.schreibe(); GGABEND.sofort();
-            g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.x, -v.z, v.y); } });
+            // (what hangs there and the heads of the posts fill the picture; their feet may lie outside)
+            const ab = gnd(x, y) + 1.3;
+            g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y > ab) pts.push(v.x, -v.z, v.y); } });
           }
           continue;
         }
@@ -385,6 +387,7 @@ window.BT = (() => {
     if (cv().width !== W || cv().height !== H) throw new Error('Bildfläche ' + cv().width + ' × ' + cv().height + ' statt ' + W + ' × ' + H);
     P.mode = 'walk'; P.x = K.C[0]; P.y = K.C[1]; P.feet = K.C[2] - P.eyeH; P.yaw = K.blick; P.pitch = -K.el; P.body = K.blick;
     window.FOVX = K.fov;
+    delete cam._ort; // natur-innen: core/matrizen.js keeps the camera's old matrix when it comes back to the same place from the model view (lookAt left it half made)
     try { GAME.shot(); } finally {
       const c = S.pic[slot] || (S.pic[slot] = Object.assign(document.createElement('canvas'), { width: W, height: H }));
       c.getContext('2d', { willReadFrequently: true }).drawImage(cv(), 0, 0, W, H);
