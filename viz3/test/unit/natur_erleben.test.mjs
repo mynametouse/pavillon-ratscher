@@ -159,7 +159,14 @@ function pruefe(name, W) {
   for (const q of L)
     if (q.gruppe) {
       const c = q.kam(0.5),
-        v = R.voll(c.p, 1.6, R.kompass(c.p, c.b), weit(c.p, [q.gruppe.x, q.gruppe.y]), W);
+        v = R.voll(
+          c.p,
+          1.6,
+          R.kompass(c.p, c.b),
+          weit(c.p, [q.gruppe.x, q.gruppe.y]),
+          W,
+          new Set(q.gruppe.dinge.map(d => d.id))
+        );
       assert.ok(v < 0.4, `${name}/${q.art}: ${(v * 100).toFixed(0)} % of the picture is something near`);
     }
   // the day goes on, never back
@@ -300,4 +307,16 @@ test('how much of the picture something near fills', () => {
   ];
   assert.ok(v({ koerper: [{ poly: wand, z0: 0, z1: 2.4 }] }) > 0.2);
   assert.equal(v({ koerper: [{ poly: wand, z0: 0, z1: 0.6 }] }), 0);
+  // … unless it is what one looks at
+  assert.equal(
+    R.voll(
+      [0, 0],
+      1.6,
+      0,
+      6,
+      Object.assign({}, leer, { koerper: [{ poly: wand, z0: 0, z1: 2.4, id: 'h1' }] }),
+      new Set(['h1'])
+    ),
+    0
+  );
 });

@@ -189,7 +189,8 @@ export const GGRUNDREIN = (() => {
   // both sides (fov 50, twice as wide as high).
   const FACH = 21,
     HALB = 42;
-  function voll(p, z, yaw, r, W) {
+  // (eigen: the ids of what one looks at – its own walls are the picture, not in the way)
+  function voll(p, z, yaw, r, W, eigen) {
     const F = new Array(FACH).fill(0),
       dazu = (von, bis, e) => {
         // (as near as two fifths of the way: all of it; from three quarters on it belongs to the picture)
@@ -213,7 +214,7 @@ export const GGRUNDREIN = (() => {
       if (k.z - k.rv < z + 0.4 * d && k.z + k.rv > z - 0.2 * d) rund(k.x, k.y, k.rh);
     }
     for (const k of W.koerper) {
-      if (k.z1 < z - 0.4) continue;
+      if (k.z1 < z - 0.4 || (eigen && eigen.has(k.id))) continue;
       const A = k.poly.map(seite),
         a = min(...A),
         b = max(...A);
@@ -238,7 +239,8 @@ export const GGRUNDREIN = (() => {
       RR = o.r || [4.6, 5.4, 6.3, 7.4, 8.6].map(q => q + breit * 1.3),
       z = o.z ?? 1.6,
       r0 = o.r0 || clamp(Z.r * 1.5 + 3, RR[0], RR[RR.length - 1]),
-      W = umher(W0, Z, RR[RR.length - 1] + 0.8);
+      W = umher(W0, Z, RR[RR.length - 1] + 0.8),
+      eigen = new Set((Z.dinge || []).map(d => d.id).filter(i => i != null));
     const C = [];
     for (const r of RR)
       for (let a = 0; a < 360; a += 7.5) {
@@ -274,7 +276,7 @@ export const GGRUNDREIN = (() => {
           else w += (s < 40 ? -2 : s < 75 ? -0.9 : 0) * (['haus', 'dach', 'stube'].includes(Z.art) ? 2 : 1);
         }
         for (const q of o.ausser || []) if (weit(q, p) < 5) w -= 3.5;
-        w -= 10 * max(0, voll(p, W.boden(p[0], p[1]) + z, yaw, r, W) - 0.08);
+        w -= 10 * max(0, voll(p, W.boden(p[0], p[1]) + z, yaw, r, W, eigen) - 0.08);
         C.push({ w, p, yaw, frei: v, r });
       }
     // a post, a lamp, the back of a chair right before the lens: asked only of the best ones
