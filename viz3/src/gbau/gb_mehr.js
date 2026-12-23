@@ -13,11 +13,13 @@ import { AUSSEN2 } from './gb_mehr_aussen.js';
 import { BACH2 } from './gb_mehr_bach.js';
 import { HIRNHOLZ } from './gb_mehr_hirnholz.js'; // natur-hirnholz
 import { VERSORGUNG } from './gb_mehr_versorgung.js'; // natur-versorgung
+import { WERKBAU2 } from './gb_mehr_werkbau.js'; // v25-werkstatt
 import { WSMASCH } from './gb_mehr_werkstatt.js'; // v25-maschinen
 export const GBMEHR = (() => {
   const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2, HIRNHOLZ, VERSORGUNG],
     alle = k => Object.assign({}, ...L.map(m => m[k] || {}));
   L.push(TIERE2); // natur-tierchen
+  L.push(WERKBAU2); // v25-werkstatt
   L.push(WSMASCH); // v25-maschinen
   return {
     typen: (H, KLEIN) => L.flatMap(m => (m.typen ? m.typen(H, KLEIN) : [])),
@@ -25,6 +27,7 @@ export const GBMEHR = (() => {
     allein: (H, KLEIN) => L.flatMap(m => (m.allein ? m.allein(H, KLEIN) : [])),
     klein: alle('klein'),
     ganz: alle('ganz'),
+    dazu: alle('dazu'), // v25-werkstatt: what a type adds to the building the catalogue's kind makes – (K, T0, o, B)
     gruppen: L.flatMap(m => m.gruppen || []), // natur-bach: ready-made corners of a file's own things, as GBKAT.VORLAGEN
   };
 })();

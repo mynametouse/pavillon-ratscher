@@ -20,6 +20,7 @@ import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
 import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBWHAUS } from './gb_haus_werk.js'; // natur-haeuser
+import { GBWWERK } from './gb_werk_werkbau.js'; // v25-werkstatt
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
 export const GBWERK = (() => {
   const TX = GBWTEXT.T,
@@ -4599,8 +4600,10 @@ export const GBWERK = (() => {
       });
       W.rest(4);
       dachhaut(W, D, { ueb: og, an });
+      if (T0.eigen) GBWWERK.licht(W, WERKZEUG); // v25-werkstatt
       W.rest(5);
     }
+    if (T0.eigen) GBWWERK.seiten(W, WERKZEUG); // v25-werkstatt
     // ---- a wood store's slatted walls: from the ground up, all three sides
     const La = W.nimm('Latte');
     if (La.length) {
@@ -4645,6 +4648,7 @@ export const GBWERK = (() => {
       });
     }
     kiesflaeche(W, W.nimm('Kiesboden'), 7, 'kiesboden');
+    if (T0.eigen) GBWWERK.boden(W, WERKZEUG); // v25-werkstatt
     rinnen(W, D || []);
     W.rest(7);
     einrichten(W);

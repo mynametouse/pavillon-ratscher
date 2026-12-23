@@ -81,6 +81,7 @@ export const GB3D = (() => {
     'bestand:blatt': () => MAT.larch,
     'bestand:holz': () => P(0x9c8460, { roughness: 0.95 }),
     daemmung: () => P(0xcdbb86, { roughness: 1 }),
+    werk_osb: () => MAT.osb, // v25-werkstatt: plywood sheets on a workshop's sides
     eiche: () => MAT.oak,
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
@@ -1493,6 +1494,7 @@ export const GB3D = (() => {
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
+      if (it.typ === 'werkschuppen' && /^(dach_|schal$|wgsteg$)/.test(e.m)) m.userData.dachhaut = true; // v25-werkstatt: opened while one furnishes it
       if (e.m.startsWith('sp:')) m.userData.sp = e.m; // natur-spass: gg/gg_spass.js finds what moves
       if (e.m.startsWith('vsb:')) m.userData.vsb = e.m.split(':')[1]; // natur-strom: vs/vs_strom_leben.js moves it
       group.add(m);
