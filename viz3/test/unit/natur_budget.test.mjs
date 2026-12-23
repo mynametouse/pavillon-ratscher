@@ -366,6 +366,22 @@ test('one sentence for every level: money, years, ten years – and the money ad
   assert.match(G.satz('laube', G.stufen('laube', {})[0].o), /ein neues Dach.*Dachpappe nachkleben.*neu ausrichten/);
 });
 
+test('the folded line needs no ladder: the price and the number of levels, the same as the ladder says', () => {
+  for (const T of TYPEN) {
+    assert.equal(G.anzahl(T.id, {}), G.stufen(T.id, {}).length, T.id);
+    assert.equal(G.kosten(T.id, {}), preis(T.id, {}), T.id);
+  }
+  const o = { deck: 'blech', tuer: 'doppelglas' },
+    fest = G.vonHand('laube', o);
+  assert.equal(G.anzahl('laube', o, { fest }), G.stufen('laube', o, { fest }).length);
+  // the plan remembers which level the sum bought, and nothing else in that place
+  const s = b => (GBKAT.opts('laube', { budget: Object.assign({ e: 3000 }, b) }).budget || {}).s;
+  assert.deepEqual(
+    [s({ s: 'solide+' }), s({ s: '<b>' }), s({ s: 7 }), s({})],
+    ['solide+', undefined, undefined, undefined]
+  );
+});
+
 test('the grain of a rafter and of a knee brace runs along it, on one board of the photo: no joint crosses it', () => {
   const br = GBBDAT.FOTO.larch[0];
   let n = 0;
