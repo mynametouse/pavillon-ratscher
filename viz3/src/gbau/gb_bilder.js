@@ -97,7 +97,7 @@ export const GBBILD = (() => {
     // garten-bestand (V20t): the small things of today (garden/heute_reg.js)
     // (v25-werkstatt: the machines in today's workshop have no card of their own – they are chosen in it)
     for (const H of (window.HEUTE && window.HEUTE.values()) || [])
-      if (!H.werk) L.push({ art: 'heute', id: H.key, name: H.name });
+      if (!H.werk && !H.nachbar) L.push({ art: 'heute', id: H.key, name: H.name }); // (v27-nachbarn: their buildings have no picture of their own)
     const DG = window.GGDINGE;
     if (DG && Array.isArray(DG.liste)) for (const d of DG.liste) L.push({ art: 'moebel', id: d.id, name: d.name });
     // the furnishing's own things (gbau/gb_innen.js: the head rest) stand on the same shelf

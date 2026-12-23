@@ -2148,6 +2148,7 @@ export const GGGRIFF = (() => {
     verschiebe,
     nimm,
     zurueck,
+    wirdFangen, // v27-ferne: would this click catch the mouse?
     pflockArt,
     // garten-griff3: for the plan (gbau/gb_modus.js): a tap while something is armed that is staked out; is this type staked out?
     planKlick,
