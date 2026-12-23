@@ -147,7 +147,7 @@ export const GGFERTIGUNG = (() => {
           /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs|bedarf)$/.test(k)
         );
     e.innerHTML = `${GGORD.kopf('fertigung', 'data-akt="zu"')}
-<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, block: true })}</div>`;
+<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true })}</div>`;
     e.querySelector('.gg-inhalt').scrollTop = y;
     GGFBRETT.an(U.an && !!e.querySelector('.ffb'));
     if (wer) {

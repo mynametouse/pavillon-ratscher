@@ -3,7 +3,8 @@
 // measures. The arms are those of gg/gg_ernte_hand.js; without a loaded figure there are none and the things go by themselves.
 //   GGFHAND.tragen(o, { l, b, m, u }, dt)   both hands under the left and right edge of the board o (its own x: half the length l, z: half the breadth b, m: half as thick)
 //   GGFHAND.drehen(G, p, t, dt)             the right hand turns the key in the cam at p (frame of the rig G) back and forth; t: 0 … 1 through this clamp
-//   GGFHAND.greifen(G, p, dt, flach)       the right hand round something at p (frame of G): a handle, or flat on a cloth
+//   GGFHAND.greifen(G, p, dt, flach, nah)  the right hand round something at p (frame of G): a handle, or flat on a cloth
+//   nah (greifen; tragen: in its measures) only what an arm really reaches is held; the hands come from below for it and go there again
 //   GGFHAND.tippen(G, t, dt)                the right hand at the keyboard under the screen          .aus()    .S (tests)
 import * as THREE from 'three';
 import { cam } from '../core/head.js';
@@ -17,7 +18,7 @@ export const GGFHAND = (() => {
       t = max(0, min(1, t));
       return t * t * (3 - 2 * t);
     };
-  const S = { an: false, was: '' },
+  const S = { an: false, was: '', wer: '', da: 0 },
     HR = { p: v3(), z: v3(), y: v3(), pose: 'cradle' },
     HL = { p: v3(), z: v3(), y: v3(), pose: 'cradle' },
     _q = new THREE.Quaternion(),
@@ -36,10 +37,38 @@ export const GGFHAND = (() => {
     S.was = da ? was : '';
     return da;
   };
-  function tragen(o, { l, b, m, u }, dt) {
+  // from the shoulder, a hand's breadth beside and below the eye, an arm reaches about two thirds of a metre
+  const AUF = 0.85, // (over a table one bends the neck, not the back)
+    _r = new THREE.Quaternion(),
+    LETZT = { R: v3(), L: v3() };
+  const reicht = (h, sd) =>
+    _a
+      .set(0.19 * sd, -0.21, 0.03)
+      .applyQuaternion(HD() ? HD().rumpf(AUF, _r) : cam.quaternion)
+      .add(cam.position)
+      .distanceTo(h.p) < (S.da ? 0.72 : 0.67);
+  function nahe(T, dt, was) {
+    if (S.wer !== was) S.da = 0;
+    S.wer = was;
+    T.auf = AUF;
+    const ok = (!T.R || reicht(T.R, 1)) && (!T.L || reicht(T.L, -1));
+    S.da = max(0, min(1, S.da + (ok ? 4 : -4) * dt));
+    if (!S.da) return (aus(), false);
+    const f = 1 - glatt(S.da);
+    for (const k of ['R', 'L']) {
+      const h = T[k];
+      if (!h) continue;
+      if (ok) LETZT[k].copy(h.p);
+      else h.p.copy(LETZT[k]);
+      h.p.addScaledVector(zu, 0.24 * f);
+      h.p.y -= 0.32 * f;
+    }
+    return zeig(T, dt, was);
+  }
+  function tragen(o, { l, b, m, u, nah }, dt) {
     blick();
     // before it is lifted and after it is laid down the hands come and go from the side
-    const weg = 0.16 * (1 - glatt((u - 0.03) / 0.05)) + 0.16 * glatt((u - 0.93) / 0.05);
+    const weg = (nah ? 0 : 0.16 * (1 - glatt((u - 0.03) / 0.05))) + 0.16 * glatt((u - 0.93) / 0.05);
     o.getWorldQuaternion(_q);
     // the board as it lies before the eyes: its long and its short direction. One holds it at its left and right edge, nearer to oneself than its middle
     const a1 = _a.set(1, 0, 0).applyQuaternion(_q),
@@ -65,7 +94,7 @@ export const GGFHAND = (() => {
       h.p.addScaledVector(a1, c1 + w * d1).addScaledVector(a2, c2 + w * d2);
       h.p.addScaledVector(re, sd * (0.004 + weg));
       // under its lower edge, whichever face looks down just now; where it lies flat the bent fingers need room below it
-      h.p.y -= m * 0.6 + flach * (m * 0.4 + 0.02);
+      h.p.y -= m * 0.6 + flach * (m * 0.4 + (nah ? 0.044 : 0.02));
       // the wrist: outside, behind and below; the index side looks forward
       h.z.copy(re).multiplyScalar(sd * 0.62);
       h.z.y -= 0.34;
@@ -74,7 +103,7 @@ export const GGFHAND = (() => {
       h.y.y += 0.25;
       h.y.normalize();
     }
-    return zeig({ R: HR, L: HL }, dt, 'tragen');
+    return (nah ? nahe : zeig)({ R: HR, L: HL }, dt, 'tragen');
   }
   // ---- the key: a rod with a cross handle ----
   let KEY = null;
@@ -116,7 +145,7 @@ export const GGFHAND = (() => {
     HR.z.applyAxisAngle(_b.set(0, 1, 0), w * 0.45).normalize();
     return zeig({ R: HR }, dt, 'drehen');
   }
-  function greifen(G, p, dt, flach) {
+  function greifen(G, p, dt, flach, nah) {
     blick();
     if (KEY) KEY.visible = false;
     HR.p.copy(p);
@@ -127,7 +156,7 @@ export const GGFHAND = (() => {
     HR.z.addScaledVector(re, 0.16).normalize();
     HR.y.copy(re).multiplyScalar(-1);
     if (flach) HR.y.y += 0.15;
-    return zeig({ R: HR }, dt, 'greifen');
+    return (nah ? nahe : zeig)({ R: HR }, dt, 'greifen');
   }
   // over the keys: a tap for every figure
   function tippen(G, t, dt) {
@@ -150,6 +179,7 @@ export const GGFHAND = (() => {
   }
   function aus() {
     if (KEY) KEY.visible = false;
+    S.da = 0;
     if (!S.an) return;
     S.an = false;
     S.was = '';
