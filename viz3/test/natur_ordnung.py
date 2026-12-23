@@ -146,10 +146,10 @@ with lib.browser() as b:
             P = J("""(() => { const L = [], r = document.querySelector('#stage canvas').getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect();
               for (let x = b.right + 60; x < r.right - 60; x += 40) for (let y = r.top + 130; y < r.bottom - 150; y += 34) L.push([x, y]); return L; })()""")
             n1 = E("GBAU.state.items.length")
-            for q in P:
-                pg.mouse.move(q[0], q[1]); steps(2)
-                if E("GGGEIST.S.an && GGGEIST.S.lv === 0"):
-                    pg.mouse.click(q[0], q[1]); settle(4); break
+            # (a loose thing has no outline that turns green: click by click over the lawn until it stands)
+            for q in P[len(P) // 3::5]:
+                pg.mouse.move(q[0], q[1]); steps(2); pg.mouse.click(q[0], q[1]); settle(4)
+                if E("GBAU.state.items.length") > n1: break
             E("GG.arm(null)"); settle(2)
             D = "(it => it && [it.id, it.typ, it.x, it.y, it.az, (it.o.moebel || []).map(m => m.d)])(GBAU.state.items[GBAU.state.items.length - 1])"
             d0 = J(D); E("GG.waehle('bau', GBAU.state.items[GBAU.state.items.length - 1].id)"); lande(); time.sleep(0.6); raf()

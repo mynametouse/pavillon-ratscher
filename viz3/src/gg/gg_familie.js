@@ -514,11 +514,11 @@ export const GGFAM = (() => {
     n + (f && f.platz.startsWith('pflanzen/') ? (n === 1 ? ' Sorte' : ' Sorten') : n === 1 ? ' Art' : ' Arten');
   // a long name may break where it is put together (the pictures of the strip are 70 px wide): „Kastanien-staketen“
   const FUGE =
-    /(?<=[a-zäöüß]{4})(?=(?:zaun|staketen|laterne|leuchte|lampe|kette|kübel|kasten|ampel|stuhl|sessel|bank|hocker|tisch|liege|matte|regal|teppich|kissen|decke|kerze|licht|ständer|haus|hütte|tränke|stein|stufe|brücke|ofen|grill|schale|korb|feuer|tonne|tank|platz|pflaster|garten|beet|weg|hecke|mauer|teich|wiese|hügel|treppe|baum|strauß|bild|rose|schrank|bett|veranda|dach|draht|leisten|schaukel|wagen|pumpe|dusche|sauna|maschine|säge|kiste|topf|vase|figur|speicher|modul)[a-zäöüß]*)/g;
+    /(?<=[A-Za-zäöüÄÖÜß]{4})(?=(?:zaun|laube|schutz|staketen|laterne|leuchte|lampe|kette|kübel|kasten|ampel|stuhl|sessel|bank|hocker|tisch|liege|matte|regal|teppich|kissen|decke|kerze|licht|ständer|haus|hütte|tränke|stein|stufe|brücke|ofen|grill|schale|korb|feuer|tonne|tank|platz|pflaster|garten|beet|weg|hecke|mauer|teich|wiese|hügel|treppe|baum|strauß|bild|rose|schrank|bett|veranda|dach|draht|leisten|schaukel|wagen|pumpe|dusche|sauna|maschine|säge|kiste|topf|vase|figur|speicher|modul)[a-zäöüß]*)/g;
   const weich = name =>
     String(name)
       .split(' ')
-      .map(w => (w.length > 11 ? w.replace(FUGE, '\u00ad') : w))
+      .map(w => (w.length > 8 ? w.replace(FUGE, '\u00ad') : w))
       .join(' ');
   return { FAMILIEN, ALT, weich, familie: id => NACH.get(id) || null, von, alt, key, lies, karten, karte, arten };
 })();

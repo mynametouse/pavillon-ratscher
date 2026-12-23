@@ -132,7 +132,8 @@ with lib.browser() as b:
         pg.click('#ggbib h5[data-gruppe="Obstbäume"]'); raf()
         n_tree = E("document.querySelectorAll('#ggbib h5[data-gruppe=\"Obstbäume\"] + .gg-grid .gg-card').length")
         # counted against the data base itself (109 plants since 18.12.2026)
-        soll = J("[GPLAN.data.db.list.length + GPLAN.data.db.guilds.length, GPLAN.data.db.list.filter(p => GGORD.pflanze(p) === 'obst').length]")
+        # (v26-menue: the sorts of a fruit – four apples, five pears – are one card)
+        soll = J("(K => [K.length + GPLAN.data.db.guilds.length, K.filter(e => e.obst).length])(GGFAM.karten(GPLAN.data.db.list.map(p => ({ id: p.id, art: 'pflanze', name: p.name, obst: GGORD.pflanze(p) === 'obst' }))))")
         ck('the plants: all of the data base with the guilds; a tile opens one group, the others step back', n_all >= 49 and [n_all, n_tree] == soll
            and E("[...document.querySelectorAll('#ggbib h5[data-gruppe]')].filter(h => h.getClientRects().length > 0).length") == 1, f'{n_all} {n_tree} {soll}')
         pg.click('#ggbib .gg-card >> nth=0'); raf()
