@@ -491,8 +491,8 @@ export const GGVERWEILEN = (() => {
   function baeume(x, y) {
     const L = [];
     safe(() => {
-      for (const t of GPLAN.site().trees || [])
-        L.push({ x: t.x ?? t[0], y: t.y ?? t[1], h: t.h || 6, w: t.w || t.d || 4 });
+      // (a tree of today: [x, y, half its crown's width, height, kind])
+      for (const t of GPLAN.site().trees || []) L.push({ x: t[0], y: t[1], h: t[3] || 6, w: 2 * (t[2] || 2) });
       if (GPLAN.ready)
         for (const e of GPLAN.entries()) {
           if (!e.vis) continue;

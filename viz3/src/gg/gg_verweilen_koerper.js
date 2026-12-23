@@ -328,6 +328,47 @@ export const GGKOERPER = (() => {
   // ---------------- the colour ramp of the skin: u 0 … 1 (gg/gg_verweilen_matte.js paints it) ----------------
   // 0.08 pale (sole, inside of a finger) · 0.35 the skin · 0.6 warmer (knuckles, heel, toes) · 0.9 a nail
   const TON = { hell: 0.08, haut: 0.35, warm: 0.62, nagel: 0.93 };
+  // ---------------- a nail: a small curved plate on the end of a finger or a toe ----------------
+  // g: { b the tip's middle, d the way the finger points, n the way the nail looks, r the finger's radius there, lang, breit (in radii) }
+  function nagel(g) {
+    const NU = 8,
+      NV = 8,
+      pos = [],
+      uv = [],
+      idx = [],
+      n = ein(plus(g.n, g.d, -punkt(g.n, g.d))),
+      q = kreuz(n, g.d),
+      lang = (g.lang || 2.0) * g.r,
+      breit = g.breit || 0.8;
+    for (let j = 0; j <= NV; j++)
+      for (let i = 0; i <= NU; i++) {
+        const u = (i / NU) * 2 - 1,
+          v = j / NV,
+          // rounder at its root and at its free edge than at the sides
+          rand = pow(1 - pow(abs(v * 2 - 1), 3.2), 0.32),
+          w = u * rand * breit * 1.16,
+          l = (g.vor ?? 0.55) * g.r - lang * (1 - v),
+          // it follows the finger round and sinks at its front end
+          h = g.r * (1.035 - 0.17 * pow(v, 4) - 0.03 * (1 - v)) + (abs(u) > 0.99 || j === 0 ? -0.0007 : 0);
+        const p = plus(plus(plus(g.b, g.d, l), n, cos(w) * h), q, sin(w) * h);
+        pos.push(p[0], p[1], p[2]);
+        // the pale moon at its root, the light rim in front
+        uv.push(j === 0 || j === NV ? 0.97 : j === 1 ? 0.95 : 0.9, 0.5);
+        if (i && j) {
+          const a = (j - 1) * (NU + 1) + i - 1;
+          idx.push(a, a + 1, a + NU + 1, a + 1, a + NU + 2, a + NU + 1);
+        }
+      }
+    const P = Float32Array.from(pos),
+      I = Uint32Array.from(idx);
+    let N = normalen(P, I);
+    // whichever way round the net was laid: a nail looks outwards
+    if (punkt([N[(NU / 2 + 4 * (NU + 1)) * 3], N[(NU / 2 + 4 * (NU + 1)) * 3 + 1], N[(NU / 2 + 4 * (NU + 1)) * 3 + 2]], n) < 0) {
+      for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]];
+      N = normalen(P, I);
+    }
+    return { pos: P, nor: N, uv: Float32Array.from(uv), idx: I };
+  }
   // ---------------- a foot ----------------
   // its own frame: x from the heel to the toes, y towards the little toe, z up the shin; the sole at z = 0. A left foot is its mirror image
   const ZEHEN = [
@@ -374,18 +415,10 @@ export const GGKOERPER = (() => {
       u = misch(u, TON.warm, ferse * 0.7);
       u = misch(u, TON.warm, 0.6 * glatt(0.2, 0.235, p[0]));
       u = misch(u, TON.warm, 0.5 * max(0, 1 - hypot(p[0] - 0.186, (p[1] + 0.045) * 1.2, p[2] - 0.026) / 0.02));
-      // the nails: on the upper side of each toe's end
-      for (const [a, b, , r1] of ZEHEN) {
-        const d = ein(minus(b, a)),
-          q = minus(p, b),
-          l = punkt(q, d),
-          s = hypot(q[0] - d[0] * l, q[1] - d[1] * l);
-        if (l > -r1 * 0.95 && l < r1 * 0.72 && s < r1 * 0.78 && n[2] > 0.32 && q[2] > 0)
-          u = misch(u, TON.nagel, glatt(r1 * 0.78, r1 * 0.62, s));
-      }
       return [u, 0.5];
     };
-    return netz(f, [-0.012, 0.268, -0.062, 0.066, -0.006, 0.236], h, ton, c => c[2] > 0.225);
+    const naegel = ZEHEN.map(([a, b, , r1], i) => nagel({ b, d: ein(minus(b, a)), n: [0, 0, 1], r: r1 * (i ? 0.9 : 0.92), lang: i ? 1.45 : 1.75, breit: 0.82, vor: 0.72 }));
+    return zusammen([netz(f, [-0.012, 0.268, -0.062, 0.066, -0.006, 0.236], h, ton, c => c[2] > 0.225), ...naegel]);
   }
   // ---------------- a hand ----------------
   // its own frame: x from the wrist to the finger tips, y to the thumb, z out of its back; a right hand (the left one is its mirror image).
@@ -453,24 +486,24 @@ export const GGKOERPER = (() => {
     });
     // the thumb: its base in the palm, the ball of the thumb, two joints
     {
-      const [aus, tief, b1, b2] = dau,
+      // (or the thumb given by the places of its joints: griff.gelenke [knuckle, joint, tip], its nail looking to griff.nagel)
+      const G3 = griff.gelenke,
+        [aus, tief, b1, b2] = dau,
         ri = (w, t) => [cos(w * r) * cos(t * r), sin(w * r) * cos(t * r), -sin(t * r)],
         a = [0.022, 0.0165, -0.009],
-        d1 = ri(aus, tief),
-        m = plus(a, d1, 0.047),
+        d1 = G3 ? ein(minus(G3[0], [0.022, 0.0165, -0.009])) : ri(aus, tief),
+        m = G3 ? G3[0] : plus(a, d1, 0.047),
         d2 = ri(aus - b1, tief + b1 * 0.25),
-        g = plus(m, d2, 0.0345),
-        d3 = ri(aus - b1 - b2, tief + (b1 + b2) * 0.25),
-        e = plus(g, d3, 0.027);
+        g = G3 ? G3[1] : plus(m, d2, 0.0345),
+        d3 = G3 ? ein(minus(G3[2], G3[1])) : ri(aus - b1 - b2, tief + (b1 + b2) * 0.25),
+        e = G3 ? G3[2] : plus(g, d3, 0.027);
       L.push([a, m, 0.0185, 0.0128, 0.024]);
       L.push([[0.03, 0.008, -0.011], plus(a, d1, 0.03), 0.015, 0.0135, 0.02]);
       L.push([plus(a, d1, 0.028), m, 0.0132, 0.0118, 0.01, 9]);
       L.push([m, g, 0.0118, 0.0104, 0.0035, 9]);
       L.push([g, e, 0.0106, 0.0085, 0.0035, 9]);
       // the nail looks away from the palm's middle: across the thumb's bend
-      const seit = ein(kreuz(d3, [0, 0, 1])),
-        n = ein(plus([0, 0, 0.9], ein(kreuz(kreuz(d1, d3), d3)), 0.45));
-      void seit;
+      const n = griff.nagel || ein(plus([0, 0, 0.9], ein(kreuz(kreuz(d1, d3), d3)), 0.45));
       naegel.push({ b: e, d: d3, n: ein(plus(n, d3, -punkt(n, d3))), r: 0.0088, daumen: true });
     }
     const arm = griff.arm ?? 0.09;
@@ -516,13 +549,13 @@ export const GGKOERPER = (() => {
             hoch = punkt(q, g.n),
             s = hypot(...plus(plus(q, g.d, -l), g.n, -hoch));
           if (l > -0.03 && hypot(...q) < 0.03) u = misch(u, TON.warm, 0.4 * glatt(-0.016, 0.0, l));
-          const lang = g.daumen ? 1.35 : 1.2;
-          if (hypot(...q) < g.r * 1.75 && hoch > g.r * 0.3 && l > -g.r * lang && l < g.r * 0.82 && s < g.r * 0.84)
-            u = misch(u, TON.nagel, glatt(g.r * 0.84, g.r * 0.68, s) * glatt(-g.r * lang, -g.r * (lang - 0.2), l));
         }
         return [u, 0.5];
       };
-    return netz(f, K, h, ton, c => c[0] < -arm + 0.004);
+    return zusammen([
+      netz(f, K, h, ton, c => c[0] < -arm + 0.004),
+      ...naegel.map(g => nagel({ b: g.b, d: g.d, n: g.n, r: g.r, lang: g.daumen ? 1.95 : 1.9, breit: g.daumen ? 0.86 : 0.8, vor: 0.62 })),
+    ]);
   }
   // ---------------- lying in the hammock ----------------
   // a fold: a soft ridge with a sharp valley beside it
