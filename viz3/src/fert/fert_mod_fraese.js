@@ -12,6 +12,7 @@ export const FFRAESE = (() => {
   const HB = 0.72, // the cupboard's top
     Z0 = 0.863, // top of the sacrificial board: z = 0 of the program
     MITTE = [0, 0.05],
+    VERSATZ = 0.055, // the middle of its box lies so far behind the frame's zero: the catalogue wants it at 0
     VOR = 0.128, // the spindle's axis stands so far in front of the gantry's middle
     RECHEN = { y: -0.405, z: 0.945, x: [-0.26, -0.13, 0, 0.13, 0.26] }; // the tool rack: the holders' collars hang at z
   const FARBE = {
@@ -144,7 +145,7 @@ export const FFRAESE = (() => {
             [0.0036, 0.0001],
           ],
           S.messing,
-          { seg: 10 }
+          { seg: 7 }
         );
         N.stoff('matt');
         dreh(
@@ -155,7 +156,7 @@ export const FFRAESE = (() => {
             [0, 0.0001],
           ],
           '#151310',
-          { seg: 10 }
+          { seg: 7 }
         );
       }
     for (let i = 0; i < 9; i++) {
@@ -287,7 +288,7 @@ export const FFRAESE = (() => {
     dreh(
       'x',
       [0, 0.012, 1.17],
-      Array.from({ length: 101 }, (_, i) => [i % 2 ? 0.0068 : 0.0078, -0.49 + i * 0.0098]),
+      Array.from({ length: 50 }, (_, i) => [i % 2 ? 0.0068 : 0.0078, -0.49 + i * 0.02]),
       '#cfd3d5',
       { seg: 10 }
     );
@@ -899,6 +900,7 @@ export const FFRAESE = (() => {
     HALTER,
     Z0,
     MITTE,
+    VERSATZ,
     VOR,
     RECHEN,
     HAUBE,

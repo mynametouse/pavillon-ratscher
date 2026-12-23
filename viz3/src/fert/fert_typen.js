@@ -66,7 +66,7 @@ export const FERTIGUNG = (() => {
       S.push([a.netze, t, [M.MITTE[0], M.MITTE[1] + 0.022 + 0.156, M.Z0]]);
       S.push([b.netze, t, [M.MITTE[0], M.MITTE[1] - 0.022 - 0.15, M.Z0], Math.PI]);
     }
-    return lege(S);
+    return lege(S.map(([n, t, p = [0, 0, 0], ...x]) => [n, t, [p[0], p[1] + M.VERSATZ, p[2]], ...x]));
   }
   mach(
     'fert-fraese',
@@ -74,10 +74,10 @@ export const FERTIGUNG = (() => {
     'fraes',
     'Rohling einlegen, Haube zu: plant beide Seiten, zieht die Saftrille, schneidet den Umriss, rundet die Kante, fräst die Schweizer Kante.',
     {
-      masse: () => ({ w: 1.33, d: 1.32, h: 1.6 }),
+      masse: () => ({ w: 1.34, d: 1.31, h: 1.6 }),
       frei: () => ({
-        flaechen: [f('person', -0.665, 0.665, 0.6, 1.5), f('tuer', -0.665, 0.665, 0.6, 1.0)],
-        op: [0, 1.05],
+        flaechen: [f('person', -0.67, 0.67, 0.66, 1.56), f('tuer', -0.67, 0.67, 0.66, 1.06)],
+        op: [0, 1.1],
         ein: [0.95, 0.4],
         aus: [0.95, 0.4],
         holz: [
@@ -100,8 +100,8 @@ export const FERTIGUNG = (() => {
       }),
       netze: () => ruhe('fraese', fraeseStill),
       cols: [
-        [-0.66, 0.66, -0.71, 0.6, 0, 0.75],
-        [-0.67, 0.67, -0.71, 0.14, 0.75, 1.6],
+        [-0.66, 0.66, -0.655, 0.655, 0, 0.75],
+        [-0.67, 0.67, -0.655, 0.19, 0.75, 1.6],
       ],
     }
   );

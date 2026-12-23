@@ -87,6 +87,18 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
             T.id + ' inside ' + p.m
           );
       }
+    } else if (T.masch) {
+      // (v25-fertigung: a machine of the workshop is one modelled net for every surface – few parts, but all of them full of shape and inside its box)
+      assert.ok(B.parts.length >= 2 && dreiecke(B) > 1500, T.id + ' triangles ' + dreiecke(B));
+      for (const p of B.parts.filter(q => q.t === 'netz'))
+        for (let i = 0; i < p.pos.length; i += 3)
+          assert.ok(
+            Math.abs(p.pos[i]) <= o.w / 2 + 0.35 &&
+              Math.abs(p.pos[i + 1]) <= o.d / 2 + 0.35 &&
+              p.pos[i + 2] >= -0.02 &&
+              p.pos[i + 2] <= 2.6,
+            T.id + ' inside ' + p.m + ' ' + [p.pos[i], p.pos[i + 1], p.pos[i + 2]].map(v => v.toFixed(2))
+          );
     } else
       assert.ok(
         VORLAGE.includes(T.id)
@@ -120,7 +132,7 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         f.grund > (T.vs ? 0 : T.hirn ? 0.08 : klein ? 0.15 : 0.9),
       T.id + ' facts ' + JSON.stringify(f)
     );
-    assert.ok(B.list.length > (T.fl || T.vs ? 0 : klein ? 1 : 4), T.id + ' list');
+    assert.ok(B.list.length > (T.fl || T.vs || T.masch ? 0 : klein ? 1 : 4), T.id + ' list'); // (v25-fertigung: a machine is bought as one thing)
     // (natur-wege: … and what is drawn along the ground as a free form: a hedge, a fence on a curve goes up and down with it; a pipe lies in it)
     assert.equal(
       !!B.foot.drape,

@@ -7,7 +7,7 @@ import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 
 const RANG = ['lager', 'zuschnitt', 'hobel', 'leim', 'trocken', 'plan', 'fraes', 'schleif', 'oel', 'regal', 'neben'];
-const TYPEN = GBKAT.TYPEN.filter(T => T.gruppe === 'Werkstatt');
+const TYPEN = GBKAT.TYPEN.filter(T => T.gruppe === 'Werkstatt' && T.id.startsWith('ws-')); // (v25-fertigung: the board shop's own cell stands in the same group)
 // every choice with every other
 const alle = T => (T.wahl || []).reduce((L, e) => L.flatMap(o => e.opt.map(q => ({ ...o, [e.k]: q.id }))), [{}]);
 const ok = v => Number.isFinite(v);

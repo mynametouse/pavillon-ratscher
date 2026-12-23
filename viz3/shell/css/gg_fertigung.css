@@ -1,11 +1,5 @@
 /* natur-fertigung: the router at work (one strip under the picture) and the sheet „Fertigung“ */
-body[data-ggfraese] .gg-pan:not(#ggfraese),
-body[data-ggfraese] #ggleiste,
-body[data-ggfraese] #ggwerk,
-body[data-ggfraese] #ggkopf,
-body[data-ggfraese] #ggansicht,
-body[data-ggfraese] #doorbtn,
-body[data-ggfraese] #subs { visibility: hidden; }
+body[data-ggfraese] :is(#ggtop, #ggbib, #ggeig, #ggwerk, #gghebel, #gghin, #ggpop, #ggfertigung, #ggnur, #gg-ansicht-mini, #actrow, #geoattr, #topscale, #doorbtn, .gg-griff-schnell, .gg-sonne-pan, .gg-pan:not(#ggfraese)) { visibility: hidden !important; }
 #ggfraese { position: absolute; inset: 0; z-index: 60; background: none; border: 0; box-shadow: none; padding: 0; margin: 0; max-width: none; pointer-events: none; }
 #ggfraese[hidden] { display: none; }
 #ggfraese .ggf-buehne { position: absolute; inset: 0; pointer-events: auto; cursor: grab; touch-action: none; }
@@ -28,3 +22,11 @@ body[data-ggfraese] #subs { visibility: hidden; }
 .ggf-wahl button + button { border-left: 1px solid var(--line); }
 .ggf-wahl button.an { background: var(--ink); color: var(--paper); }
 @media (max-width: 1100px) { #ggfraese .ggf-was { flex-basis: 170px; } }
+
+/* the sheet: place and looks come from gg_menue.css (class gg-fenster); until that is there, the same by itself */
+#ggfertigung { position: absolute; left: 12px; top: 72px; bottom: max(14px, env(safe-area-inset-bottom, 0px)); width: 392px; z-index: 7; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: color-mix(in srgb, var(--paper) 97%, transparent); color: var(--ink); border: 1px solid rgb(0 0 0 / .1); border-radius: 14px; box-shadow: var(--gg-schatten); font: 400 13px/1.45 var(--f-body); }
+#ggfertigung[hidden] { display: none; }
+#ggfertigung > header { display: flex; align-items: center; gap: 8px; flex: none; padding: 11px 12px 9px 16px; }
+#ggfertigung > header > b { flex: 1; font: 700 16px/1.2 var(--f-display); }
+#ggfertigung > .gg-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px 16px 14px; }
+body[data-ggfertigung="1"] #ggbib { display: none !important; }

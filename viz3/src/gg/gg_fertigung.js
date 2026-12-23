@@ -53,12 +53,15 @@ export const GGFERTIGUNG = (() => {
   }
   function mache() {
     if (U.el) return U.el;
-    const e = (U.el = document.createElement('section'));
-    e.id = 'ggfertig';
-    e.className = 'gg-pan';
+    const e = (U.el = document.createElement('section')),
+      R = rahmen(),
+      bib = R && R.el && R.el.bib;
+    e.id = 'ggfertigung';
+    e.className = 'gg-fenster';
+    e.dataset.platz = 'links';
     e.hidden = true;
     e.setAttribute('aria-label', 'Fertigung');
-    (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(e);
+    ((bib && bib.parentNode) || ($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(e);
     e.addEventListener('click', ev => {
       const b = ev.target.closest('[data-akt]');
       if (!b) return;
@@ -70,12 +73,15 @@ export const GGFERTIGUNG = (() => {
     return e;
   }
   function neu() {
-    mache().innerHTML = `<header><b>Fertigung</b><span>Stirnholzbretter so weit automatisch wie möglich</span></header><button type="button" class="gg-btn acc" data-akt="fraese">Der Fräse zusehen</button>`;
+    mache().innerHTML = `<header><b>Fertigung</b><button type="button" class="gg-sq sm" data-akt="zu" aria-label="Schließen">×</button></header>
+<div class="gg-inhalt"><button type="button" class="gg-btn acc" data-akt="fraese">Der Fräse zusehen</button></div>`;
   }
   function zeige(v = !U.an) {
     U.an = !!v;
     neu();
     U.el.hidden = !U.an;
+    if (U.an) document.body.dataset.ggfertigung = '1';
+    else delete document.body.dataset.ggfertigung;
     const R = rahmen();
     if (R && R.neu) R.neu();
   }
@@ -83,10 +89,26 @@ export const GGFERTIGUNG = (() => {
     if (!GG) return;
     if (GG.werkzeug)
       GG.werkzeug({ id: 'fertigung', name: 'Fertigung', order: 40, an: () => U.an, schalte: v => zeige(v) });
-    if (GG.taste) {
-      GG.taste('escape', () => (GGFRAESE.zu(), true), { wenn: () => GGFRAESE.S.an });
-      GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an });
-    }
+    if (GG.taste) GG.taste('escape', () => (GGFRAESE.zu(), true), { wenn: () => GGFRAESE.S.an, fenster: 'ggfraese' });
+    // the frame's rule for windows (natur-menue): Esc, one window at one place, stepping back while something is dragged
+    if (GG.melde) {
+      GG.melde({
+        id: 'ggfertigung',
+        name: 'Fertigung',
+        platz: 'links',
+        el: () => U.el,
+        offen: () => U.an,
+        zu: () => zeige(false),
+      });
+      GG.melde({
+        id: 'ggfraese',
+        name: 'Die Fräse bei der Arbeit',
+        platz: 'ganz',
+        el: () => document.getElementById('ggfraese'),
+        offen: () => GGFRAESE.S.an,
+        zu: () => GGFRAESE.zu(),
+      });
+    } else if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an });
   });
   KERN.on('gbau:modus', () => {
     if (GGFRAESE.S.an) GGFRAESE.zu();

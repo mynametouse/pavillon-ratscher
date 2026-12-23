@@ -923,6 +923,7 @@ export const GGFRAESE = (() => {
     const G = bau(B);
     G.position.copy(L.group.position);
     G.quaternion.copy(L.group.quaternion);
+    G.translateZ(-M.VERSATZ);
     scene.add(G);
     G.updateMatrixWorld(true);
     // the still machine steps aside
