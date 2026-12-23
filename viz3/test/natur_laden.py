@@ -150,6 +150,10 @@ def abschnitte(r):
     for i in range(len(k) - 1): o[k[i][0]] = k[i + 1][1] - k[i][1]
     o['gesamt'] = seen.get('fertig', r['wand']); o['Bild steht'] = r.get('bild') or o['gesamt']; return {a: round(b, 1) for a, b in o.items()}
 
+def grafik(r):
+    """what the log says about the first pictures: the page's part, the graphics' part"""
+    return ' · '.join(x for _, x in r['log']['steps'] if x.startswith(('erstes Bild:', 'Bild in Bewegung:', 'Vorlauf')))
+
 def dateien(r, bis=None):
     g = collections.defaultdict(lambda: [0, 0, 0, 0])
     for n, a, e, enc, dec, art in r['files']:
@@ -237,7 +241,7 @@ if 'start' in WAS:
     f = lade(port, WEB + '&frueh=1', nach=3, init=PARALLEL, dann=lambda pg: {'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'bi': json.loads(pg.evaluate("JSON.stringify(LADEBILDER.S)")),
         'tot': pg.evaluate("GAME.R.info.programs.filter(p => p.usedTimes < 1).length"), 'b': bilder('parallel')(pg)})
     ck('programs asked for early: many, and none too many', f['dann']['sh']['frueh'] >= 15 and not f['dann']['sh']['fehler'] and abs(f['info']['prog'] - r['info']['prog']) <= 3, f"{f['dann']['sh']} unused {f['dann']['tot']} {f['info']['prog']} programs, without {r['info']['prog']}")
-    ck('pictures go up while the driver makes the programs', f['dann']['bi']['neben'] >= 60 and f['dann']['bi']['fehler'] == 0, str(f['dann']['bi'])); print(abschnitte(f))
+    ck('pictures go up while the driver makes the programs', f['dann']['bi']['neben'] >= 60 and f['dann']['bi']['fehler'] == 0 and d['bi']['neben'] >= 60, f"{f['dann']['bi']} · without the extension {d['bi']}"); print('played driver', abschnitte(f), grafik(f)); print('as it is', abschnitte(r), grafik(r))
     for n in d['b']: x = abweichung(d['b'][n], f['dann']['b'][n]); ck(f'… and the garden looks the same: {n}', x < 6, f'mean difference {x:.1f} of 255')
     ck.errors(f['errs'])
     ck('the lawn is worked out once and done when the page opens', d['boden']['n'] <= 2 and not d['boden']['offen'], str(d['boden']))
@@ -277,7 +281,7 @@ if 'vergleich' in WAS:
             R = {k: [] for k in ZU}
             for i in range(n):
                 for k in (list(ZU) if i % 2 == 0 else list(ZU)[::-1]):
-                    r = lade(ZU[k], bremse=bremse, nach=12, dann=bilder(k) if i == 0 and not bremse else None); a = abschnitte(r); R[k].append((a, r)); print(f"{lage:12s} {k:8s} {a} files {len(r['files'])} {r['info']} then {r['danach']}", flush=True)
+                    r = lade(ZU[k], bremse=bremse, nach=12, dann=bilder(k) if i == 0 and not bremse else None); a = abschnitte(r); R[k].append((a, r)); print(f"{lage:12s} {k:8s} {a} files {len(r['files'])} {r['info']} then {r['danach']} {grafik(r)}", flush=True)
                     ck(f'{lage} {k} {i + 1}: opens without errors', r['fertig'] and not [e for e in r['errs'] if e.startswith('PAGEERR')], ' | '.join(r['errs'][:2])[:200])
             if not bremse:
                 for n, *_ in ORTE:
