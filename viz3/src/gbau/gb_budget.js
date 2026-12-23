@@ -53,6 +53,7 @@ export const GBBUDGET = (() => {
     qEisen: 'Beschläge',
     qLaden: 'Klappläden',
     qZier: 'Schnitzwerk',
+    qHahn: 'Wetterhahn',
     qVerb: 'Kopfbänder',
     qBank: 'Bank',
   };
@@ -274,6 +275,13 @@ export const GBBUDGET = (() => {
       was: 'Kopfbänder, mit Eiche verzapft',
       nutzen: 'hält ohne eine Schraube',
       o: () => ({ qVerb: 'zapfen' }),
+    },
+    {
+      id: 'hahn',
+      g: 3,
+      was: 'Ein Wetterhahn auf dem First',
+      nutzen: 'zeigt, woher der Regen kommt',
+      o: () => ({ qHahn: 'hahn' }),
     },
     {
       id: 'kupfer',
@@ -741,7 +749,7 @@ export const GBBUDGET = (() => {
     ['schoen', 'Schönes'],
   ];
   const SCHOEN =
-    /^(Klappläden|Blumenkasten|Bänder, Riegel|Sprossen für|Geschnitztes|Giebelspieß|Laterne|Bank aus|Holznägel|Dielen Eiche|Dachrinne \(halbrund, Kupfer|Fallrohr \(Kupfer|Regenfass)/;
+    /^(Klappläden|Blumenkasten|Bänder, Riegel|Sprossen für|Geschnitztes|Giebelspieß|Wetterhahn|Gesims|Laterne|Bank aus|Holznägel|Dielen Eiche|Dachrinne \(halbrund, Kupfer|Fallrohr \(Kupfer|Regenfass)/;
   function toepfe(typ, o) {
     const e = bau(typ, voll(typ, o));
     if (!e) return [];

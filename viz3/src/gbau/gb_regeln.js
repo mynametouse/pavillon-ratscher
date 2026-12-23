@@ -940,9 +940,10 @@ export const GBREGELN = (() => {
             'hint',
             'gruendach',
             `Gründach auf „${nm}“: nass etwa 100 kg je m² – ${de(B.facts.dach * 0.095)} t auf dem Dach.`,
-            'Dafür sind hier Sparren 6/16 statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.'
+            `Dafür sind hier Sparren ${o.qBalken ? '8/16' : '6/16'} statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.` // natur-budget
           );
-        if (o.deck === 'ziegel')
+        if (o.deck === 'ziegel' && !o.qBalken)
+          // (natur-budget: strong rafters bought: nothing to say)
           add(
             it.id,
             'hint',

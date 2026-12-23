@@ -1,0 +1,71 @@
+# Natürlich gestalten – Budget je Bau (feat/natur-budget)
+
+Falko, 22.12.2026, 23:04: „… wie hoch das Budget dann eben ist … pro Gebäude … wenigstens 3 oder mehrere oder vielleicht auch eine freie Budgetangabe … Umso höher
+das Budget pro Gebäude, desto besser wird es. Bei weniger Budget geht es hauptsächlich um die Funktionen, bei mehr Budget bessere Funktionen, mehr Standhaftigkeit,
+aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `docs/plans/auftraege/natur-gemeinsam.md` (Zeile `budget`), `ABLAUF.md` der Nacht.
+
+## Was neu ist
+
+- **Abschnitt „Budget“** in den Eigenschaften jedes geplanten Hauses und offenen Baus (nach „Stil“, vor den Maßen): vier Stufen mit Preis (Einfach · Solide ·
+  Hochwertig · Besonders), ein Regler, eine freie Zahl. Beim Ziehen baut sich das Haus im Garten mit; Loslassen ist ein Schritt von „Rückgängig“.
+- **Ein Satz je Stand:** was es kostet, wie lange es hält, was in zehn Jahren daran zu tun ist („Kostet 1.910 € Material und hält etwa 20 Jahre, dann braucht es ein
+  neues Dach; in zehn Jahren musst du einmal streichen, zweimal die Dachpappe nachkleben und zweimal das Haus neu ausrichten.“). Beim Zeigen auf eine Stufe steht der
+  Satz dieser Stufe da.
+- **Freie Summe:** das Modell klettert eine Leiter und lässt keine Sprosse aus – erst was trägt und trocken hält (Punktfundament, stärkere Sparren, Dach, Überstand,
+  Bleche, Rinne, Douglasie), dann was ein Leben lang hält und nützt (Streifenfundament mit Feldsteinsockel, Biberschwanz / Stehfalz / Sedum, Lärche, Dämmung,
+  Fenster, Glastür, Sprossen, Laterne), dann das Schöne (Stülpschalung, Schmiedebeschläge, Klappläden mit Blumenkästen, Schnitzwerk, Eichenboden, Veranda, Wetterhahn,
+  Kupfer). Der Knopf „+ 240 € …“ sagt, was als Nächstes käme, und nimmt es dazu. Mehr Geld nimmt nie etwas weg. Reicht es nicht, wird das Haus kleiner – nie das Dach schlechter.
+- **Man sieht es am Haus:** Einfach – sägeraue Bretter, verschieden breit, unten ungleich lang, rohe Leisten statt weißer Kanten, Dachpappe in Bahnen mit Teernaht
+  und Nägeln unter Dachlatten, Gehwegplatten und Erdanker, eine Bank aus Resten. Oben – Sockel aus Feldsteinen auf Betonstreifen mit Kies ringsum, Ziegel mit runden
+  Schwänzen, jeder in seinem Rot, Firstziegel in Mörtel, Bretter einzeln überlappt mit Schattenfuge, Gesims über Fenstern und Türen, Kupfer, Eichenfass, Hahn.
+- **Von Hand Gewähltes bleibt** und steht mit Schloss darunter; ein Klick löst es.
+- **„Was du dafür bekommst“** (aufklappen): wohin das Geld geht (ein Balken), die vier Stufen nebeneinander (Material, Stunden, mit Firma, Jahre je Bauteil, Schnee,
+  Sturm, Pflege), woher die Zahlen kommen, Stand der Preise.
+- **„Dein Geld“** in „Plan & Listen“: eine Summe für den ganzen Garten – wie weit sie in der Reihenfolge des Bauens reicht, und „Geld verteilen“ über alle Bauten.
+- **Neues Fundament „Streifenfundament“** im Katalog, auch einzeln wählbar, mit Bauschritten, Hinweis des Beraters und Preis je Meter.
+
+## Technik
+
+| Datei | macht |
+|---|---|
+| `gbau/gb_budget_daten.js` GBBDAT | die Optionen `q…`, wo sie passen, Preise, Stunden, Jahre mit Quelle, Worte des Bauplans, welches Foto die Bretter nehmen – rein |
+| `gbau/gb_budget_bau.js` GBBBAU | baut sie an das Haus von `gb_bau.js` (ein Aufruf `dazu`, dazu `streifen`) – rein |
+| `gbau/gb_budget_fein.js` GBBFEIN | die Oberfläche eines Teils Brett für Brett, Ziegel für Ziegel – rein, Dreiecke als Zahlenfelder |
+| `gbau/gb_budget_3d.js` GBB3D | Materialien (Fotos im gewählten Ton, drei kleine gemalte Bilder 512 px), Beschläge und Sprossen am Türblatt |
+| `gbau/gb_budget.js` GBBUDGET | Leiter, Stufen, freie Summe, Satz, Töpfe, Schnee und Sturm, ganzer Garten – rein |
+| `gg/gg_budget.js` GGBUDGET | die Tafel, Vorschau beim Ziehen, „Dein Geld“ |
+
+- **Ein Teil bleibt ein Teil.** `p.fein` ändert nur, wie `GB3D.geoOf` ein Teil zeichnet. Liste, Bauplan, Bauphasen, Kollision lesen weiter den Kasten oder das Prisma.
+- Ohne Budget und ohne `q…`-Option (`GBBDAT.hat`) sieht und kostet jeder Bau wie vorher; ein Unit-Test hält die Preise vom 22.12. fest.
+- Jedes Brett nimmt sich ein eigenes Brett des Fotos (`fein.foto`: Brettbreite im Foto), darum läuft keine Fuge des Fotos durch ein echtes Brett.
+- Zufall kommt aus dem Ort (`zuf`), nicht aus `Math.random`: dasselbe Haus sieht immer gleich aus.
+
+## Preise und Jahre
+
+Grobe Richtwerte für Material mit Steuer, Stand Dezember 2026, ohne Marken. Quellen stehen bei den Zahlen in `gb_budget_daten.js` (gelesen am 22. und 23.12.2026); was dort
+„Annahme“ heißt, ist unsere Schätzung – vor allem Fassadenholz, Dämmung, Beschläge, Schnitzwerk, die Rhythmen der Pflege. Schnee und Sturm sind überschlägig gerechnet und
+ersetzen keinen Statiker.
+
+## Kosten beim Zeichnen
+
+Gemessen in node, je Haus die zusätzlichen Dreiecke der feinen Oberflächen: Laube Einfach 1.900, Hochwertig 10.000, Besonders 15.500 (fast alles Ziegel); Kubus unter 2.400;
+Pulthaus unter 2.100. Große Dächer nehmen größere Ziegel (ab 24 m² 1,25-fach). Keine neuen Shader-Programme, keine neuen Lichter. Zeichenaufrufe und Dreiecke im Browser:
+Zeile `note meshes and triangles` im Protokoll von `natur_budget_bilder`.
+
+## Tests
+
+- `viz3/test/unit/natur_budget.test.mjs` – alte Pläne unverändert, Leiter, Reihenfolge, freie Summe, Statik je Stufe, Satz, Oberflächen bleiben bei ihrem Teil, Bauplan-Gesetze.
+- `viz3/test/natur_budget.py` – die Bedienung mit echter Maus. `viz3/test/natur_budget_bilder.py` – dieselben Häuser in allen Stufen nebeneinander und von nah
+  (`?gg&lage=echt&modus=garten`), für das Auge.
+- Geänderte Erwartungen: ein Glashaus hat eine Sprosse weniger, weil Sockel und Streifenfundament zusammen gekauft werden; ein Schraubfundament darf die Stunden senken.
+
+## Noch offen
+
+- Bemooste und vergraute Häuser (`alter`) nehmen für Biberschwanz und Pappe das neue Bild nur getönt.
+- Das Schaubild „so wird gebaut“ (gg_schau) zeigt die einfachen Kästen, nicht jedes Brett.
+
+## Für den Lead
+
+- Kleine markierte Haken (`// natur-budget`) in `gb_3d.js`, `gb_bau.js`, `gb_werk.js`, `gb_aufbau.js`, `gb_regeln.js`, `gb_katalog.js`, `gb_liste.js`, `gb_projekte.js`,
+  `gb_heft_bild.js`, `gg_rahmen.js`; neue Zeilen in `modules.txt` und `parts.txt`.
+- Kein neuer Katalogtyp, keine neuen Kartenbilder nötig.

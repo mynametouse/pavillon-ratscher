@@ -26,6 +26,7 @@ export const GBBDAT = (() => {
     qEisen: [{ id: 'schmied', name: 'Beschläge vom Schmied' }],
     qLaden: [{ id: 'klapp', name: 'Klappläden und Blumenkästen' }],
     qZier: [{ id: 'schnitt', name: 'Geschnitzte Ortgangbretter' }],
+    qHahn: [{ id: 'hahn', name: 'Wetterhahn aus Kupfer' }],
     qVerb: [{ id: 'zapfen', name: 'Kopfbänder, mit Eiche verzapft' }],
     qBank: [{ id: 'rest', name: 'Bank aus Resten vor dem Haus' }],
   };
@@ -47,6 +48,7 @@ export const GBBDAT = (() => {
     qEisen: (T, r) => T.kind === 'haus' && !glasig(T, r),
     qLaden: (T, r) => T.kind === 'haus' && !glasig(T, r),
     qZier: (T, r) => r.dach === 'sattel' && r.deck !== 'glas',
+    qHahn: (T, r) => r.dach === 'sattel' && r.deck !== 'glas',
     qVerb: (T, r) => T.kind === 'haus' && r.veranda > 0,
     qBank: (T, r) => T.kind === 'haus' && !glasig(T, r) && !T.anbau && r.innen !== 'schuppen',
   };
@@ -88,14 +90,15 @@ export const GBBDAT = (() => {
   const STEIN = 0.3; // the floor frame's height over the ground on a base of stone (without: 12 cm)
   // a painted or natural board by its wood: rough spruce takes the paint unevenly and is paler, planed larch is warmer and smoother
   const RAU = {
-    fichte: { hell: 1.12, rot: 0.98, wear: 0.24, rauh: 0.96 },
+    fichte: { hell: 1.04, rot: 0.98, wear: 0.24, rauh: 0.96 },
+    '': { hell: 0.88, rot: 1.12, wear: 0.08, rauh: 0.82 }, // Douglas fir: redder, a little darker
     laerche: { hell: 1.02, rot: 1.05, wear: 0.05, rauh: 0.74 },
   };
   const NATUR = new Set(['natur', 'honig']); // the wood itself shows: its own colour
   // is this a building money was thought about – drawn board by board and tile by tile (gb_budget_fein.js)? One without looks as before
   const hat = o => !!o && (!!o.budget || KEYS.some(k => o[k]));
-  // the photo of boards its walls take (gb_budget_3d.js): rough spruce that of weathered wood, planed larch that of larch with its knots (burnt: the
-  // charred one), everything else the painted boards; [a board's width in it in metres, how many boards it has]
+  // the photo of boards its walls take (gb_budget_3d.js): rough spruce that of weathered wood, unpainted larch and Douglas fir that of larch with its
+  // knots (burnt larch: the charred one), everything else the painted boards; [a board's width in it in metres, how many boards it has]
   const FOTO = { paintwood: [1.8 / 21, 21], weatherwood: [0.3, 5], larch: [1.89 / 13, 13], char: [0.16, 5] },
     ROH = new Set(['natur', 'honig', 'grau']);
   const foto = o =>
@@ -103,13 +106,13 @@ export const GBBDAT = (() => {
       ? 'weatherwood'
       : o.qHolz === 'fichte'
         ? 'weatherwood'
-        : o.qHolz === 'laerche' && ROH.has(o.farbe)
+        : ROH.has(o.farbe)
           ? 'larch'
           : o.qHolz === 'laerche' && o.farbe === 'schwarz'
             ? 'char'
             : 'paintwood';
   function brett(F, holz) {
-    const q = RAU[holz];
+    const q = RAU[holz || ''];
     if (!q) return null;
     const c = [(F.hex >> 16) & 255, (F.hex >> 8) & 255, F.hex & 255],
       n = NATUR.has(F.id) ? 1 : 0.35, // under paint only a breath of it
@@ -150,6 +153,9 @@ export const GBBDAT = (() => {
     ['Blumenkasten aus Lärche', 26, true, 0.8],
     ['Geschnitztes Ortgangbrett', 11, true, 0.9],
     ['Giebelspieß', 24, true, 1.5],
+    ['Wetterhahn aus Kupfer', 145, false, 1.5],
+    ['Traufstreifen aus Kies', 4, false, 0.25],
+    ['Gesims über Fenstern', 7, true, 0.3],
     ['Holznägel aus Eiche', 0.9, false, 0.25],
   ];
   const zeile = b => ZEILEN.find(e => b.startsWith(e[0])) || null;
@@ -303,6 +309,30 @@ export const GBBDAT = (() => {
       },
     },
     {
+      id: 'wetterhahn',
+      ph: 5,
+      bt: ['Wetterhahn'],
+      worte: {
+        titel: 'Wetterhahn auf den First',
+        was: 'Den Hahn nach der Zeichnung aus 1 mm Kupferblech schneiden und auf ein Rohr nieten. Das Rohr dreht sich auf einer Stange, die durch den First in den Giebelbalken geschraubt ist.',
+        achten: 'Der Schwanz hat mehr Fläche als der Kopf, sonst zeigt er falsch herum.',
+        fehler: 'Das Loch im Dach offen lassen. Um die Stange gehört eine Manschette aus Blei oder Gummi.',
+        werkzeug: ['Blechschere', 'Nietzange', 'Bohrer', 'Dachleiter'],
+      },
+    },
+    {
+      id: 'traufstreifen',
+      ph: 7,
+      bt: ['Traufstreifen'],
+      worte: {
+        titel: 'Kies rund um das Haus',
+        was: 'Rundum einen Streifen 30 cm breit und 15 cm tief ausheben, ein Vlies hineinlegen und mit grobem Kies füllen. Der Regen vom Dach versickert dort und spritzt nicht an die Wand.',
+        achten: 'Der Streifen fällt ein wenig vom Haus weg.',
+        fehler: 'Rasen bis an das Haus wachsen lassen. Er hält das Holz nass, und der Mäher stößt an den Sockel.',
+        werkzeug: ['Spaten', 'Schubkarre', 'Rechen'],
+      },
+    },
+    {
       id: 'daemmen',
       ph: 6,
       bt: ['Dämmung', 'Innenverkleidung', 'Innendecke'],
@@ -317,7 +347,7 @@ export const GBBDAT = (() => {
     {
       id: 'bleche',
       ph: 6,
-      bt: ['Abdeckblech', 'Sprosse'],
+      bt: ['Abdeckblech', 'Sprosse', 'Gesims'],
       worte: {
         titel: 'Bleche und Sprossen',
         was: 'Über jede Fasche und auf jedes Fensterbrett ein gekantetes Blech setzen, vorn mit einer Tropfkante. Die Sprossen einpassen und mit Stiften sichern.',
@@ -384,6 +414,7 @@ export const GBBDAT = (() => {
     hat,
     foto,
     FOTO,
+    ROH,
     preis,
     stunden,
     name: (k, id) => ((OPT[k] || []).find(e => e.id === id) || {}).name || '',

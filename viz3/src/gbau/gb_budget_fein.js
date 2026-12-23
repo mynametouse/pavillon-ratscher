@@ -108,9 +108,9 @@ export const GBBFEIN = (() => {
   }
   // where the k-th joint of a wall of rough boards lies: none as wide as the next (gb_bau.js sets a cover strip every 15 cm)
   const RASTER = 0.15,
-    fuge = (k, w) => k * RASTER + (zuf(k + 40, w) - 0.5) * 0.056,
+    fuge = (k, w, glatt) => k * RASTER + (glatt ? 0 : (zuf(k + 40, w) - 0.5) * 0.056),
     ende = (k, w, s) => -0.004 - 0.026 * zuf(k + 40, w + s); // how far its lower end hangs below the foot line
-  // upright rough boards, one beside the other; a gable's boards end under the roof
+  // upright boards, one beside the other, a gable's end under the roof: rough ones, or planed (f.glatt: all of one width, cut on one line)
   function brett(p, f) {
     const M = netz(),
       W = wand(f),
@@ -120,15 +120,16 @@ export const GBBFEIN = (() => {
       amFuss = !giebel && Math.abs(z0 - f.fuss) < 0.005,
       [fb, fn] = f.foto || [0.3, 5];
     for (let k = Math.floor(a0 / RASTER) - 1; k * RASTER < a1 + RASTER; k++) {
-      const p0 = Math.max(a0, fuge(k, f.w)),
-        p1 = Math.min(a1, fuge(k + 1, f.w));
+      const p0 = Math.max(a0, fuge(k, f.w, f.glatt)),
+        p1 = Math.min(a1, fuge(k + 1, f.w, f.glatt));
       if (p1 - p0 < 0.004) continue;
-      const d = 0.005 * zuf(k + 40, f.w + 20),
-        zu = amFuss ? z0 + ende(k, f.w, 4) : z0,
+      const d = f.glatt ? 0 : 0.005 * zuf(k + 40, f.w + 20),
+        zu = amFuss && !f.glatt ? z0 + ende(k, f.w, 4) : z0,
         // its own board of the photo, a little narrower than the photo's: finer grain
         i = Math.floor(zuf(k + 40, f.w + 30) * fn),
         v0 = zuf(k + 40, f.w + 31) * 1.5,
-        ua = a => (i + 0.06 + (0.88 * (a - fuge(k, f.w))) / (fuge(k + 1, f.w) - fuge(k, f.w))) * fb,
+        ua = a =>
+          (i + 0.06 + (0.88 * (a - fuge(k, f.w, f.glatt))) / (fuge(k + 1, f.w, f.glatt) - fuge(k, f.w, f.glatt))) * fb,
         // (the ridge may lie over the middle of a board)
         S = giebel ? [p0, ...p.poly.map(q => q[0]).filter(b => b > p0 + 1e-3 && b < p1 - 1e-3), p1] : [p0, p1];
       for (let j = 0; j + 1 < S.length; j++) {
@@ -163,25 +164,25 @@ export const GBBFEIN = (() => {
     }
     return M.fertig();
   }
-  // the strip over the joint: from 3,6 to 5,8 cm wide, a finger out of plumb
+  // the strip over the joint: from 3,6 to 5,8 cm wide, a finger out of plumb (planed: 4,5 cm)
   function leiste(p, f) {
     const M = netz(),
       W = wand(f),
       aus = nachAussen(f),
       [a0, a1, z0, z1] = spanne(p, f),
       k = Math.round((a0 + a1) / 2 / RASTER),
-      c = fuge(k, f.w),
-      b = 0.018 + 0.011 * zuf(k + 40, f.w + 50),
-      d = -0.012 - 0.005 * zuf(k + 40, f.w + 51),
-      schief = (zuf(k + 40, f.w + 52) - 0.5) * 0.011,
+      c = fuge(k, f.w, f.glatt),
+      b = f.glatt ? 0.0225 : 0.018 + 0.011 * zuf(k + 40, f.w + 50),
+      d = f.glatt ? -0.014 : -0.012 - 0.005 * zuf(k + 40, f.w + 51),
+      schief = f.glatt ? 0 : (zuf(k + 40, f.w + 52) - 0.5) * 0.011,
       amFuss = Math.abs(z0 - f.fuss) < 0.005,
-      zu = amFuss ? z0 + ende(k, f.w, 8) : z0,
+      zu = amFuss && !f.glatt ? z0 + ende(k, f.w, 8) : z0,
       m = z => c + (schief * (z - f.fuss)) / 2.2,
       [fb, fn] = f.foto || [0.3, 5],
       u0 = (Math.floor(zuf(k + 40, f.w + 53) * fn) + 0.2 + 0.4 * zuf(k + 40, f.w + 54)) * fb,
       v0 = zuf(k + 40, f.w + 55) * 1.5,
       seite = f.run === 'x' ? [1, 0, 0] : [0, 1, 0];
-    const zt = p.t === 'box' ? z1 : z1;
+    const zt = z1;
     M.vier(
       W(m(zu) - b, d, zu),
       W(m(zu) + b, d, zu),

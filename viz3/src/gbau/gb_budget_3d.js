@@ -147,32 +147,38 @@ export const GBB3D = (() => {
         punkt(x, y, N * 0.0062);
       }
     },
-    // stonecrop, 1 × 1 m: cushions of leaves like grains of rice, greens and the red of dry summers, some in flower
-    sedum(q, N, rnd, ton, punkt) {
-      q.fillStyle = ton(0x54502f);
+    // stonecrop, 1 × 1 m: cushions of leaves like grains of rice that grow into one another, greens and the red of dry summers, some in flower
+    sedum(q, N, rnd, ton) {
+      q.fillStyle = ton(0x55602f);
       q.fillRect(0, 0, N, N);
-      const G = [0x6f8c3c, 0x85a048, 0x5c7a35, 0x9caf55, 0x74883f, 0x7d5a3a, 0x94604a, 0x66803a];
-      for (let i = 0; i < 230; i++) {
-        const x = rnd() * N,
-          y = rnd() * N,
-          r = N * (0.02 + rnd() * 0.045),
+      const G = [0x6f8c3c, 0x85a048, 0x5c7a35, 0x9caf55, 0x74883f, 0x66803a, 0x7f9a44, 0x8c5a40, 0x9a6a4a],
+        korn = (x, y, b, h) => {
+          // (across the edges, so that the picture repeats without a seam)
+          const X = ((x % N) + N) % N,
+            Y = ((y % N) + N) % N;
+          q.fillRect(X, Y, b, h);
+        };
+      for (let i = 0; i < 5200; i++) {
+        q.fillStyle = ton(0x3a4220, 0.8 + rnd() * 0.5, 0.6);
+        korn(rnd() * N, rnd() * N, 2 + rnd() * 3, 2 + rnd() * 3);
+      }
+      for (let i = 0; i < 430; i++) {
+        // (three numbers a cushion, mixed: pairs of one after the other lie on lines)
+        const x = ((rnd() + i * 0.618) % 1) * N,
+          y = ((rnd() + i * 0.7549) % 1) * N,
+          r = N * (0.014 + rnd() * rnd() * 0.05),
           h = G[Math.floor(rnd() * G.length)],
-          bluete = rnd() < 0.16 ? (rnd() < 0.7 ? 0xe2cf52 : 0xe9e2d2) : 0;
-        q.fillStyle = ton(h, 0.62, 0.8);
-        punkt(x, y, r);
-        for (let k = 0; k < 90; k++) {
+          flach = 0.7 + rnd() * 0.5,
+          blueht = rnd() < 0.14 ? (rnd() < 0.7 ? 0xe2cf52 : 0xe9e2d2) : 0,
+          n = 30 + Math.round((r / N) * 1500);
+        for (let k = 0; k < n; k++) {
           const w = rnd() * 6.2832,
-            l = r * Math.sqrt(rnd());
-          q.fillStyle = ton(h, 0.75 + rnd() * 0.6);
-          punkt((x + Math.cos(w) * l + N) % N, (y + Math.sin(w) * l + N) % N, 1 + rnd() * 1.5);
+            l = r * Math.pow(rnd(), 0.6),
+            hell = 0.62 + (k / n) * 0.5 + rnd() * 0.3; // what comes last lies on top and in the light
+          q.fillStyle = ton(blueht && k > n * 0.72 ? blueht : h, hell);
+          if (rnd() < 0.5) korn(x + Math.cos(w) * l * flach, y + Math.sin(w) * l, 1.6 + rnd() * 1.6, 2.6 + rnd() * 1.8);
+          else korn(x + Math.cos(w) * l * flach, y + Math.sin(w) * l, 2.6 + rnd() * 1.8, 1.6 + rnd() * 1.6);
         }
-        if (bluete)
-          for (let k = 0; k < 26; k++) {
-            const w = rnd() * 6.2832,
-              l = r * Math.sqrt(rnd());
-            q.fillStyle = ton(bluete, 0.85 + rnd() * 0.25);
-            punkt((x + Math.cos(w) * l + N) % N, (y + Math.sin(w) * l + N) % N, 1.2 + rnd() * 1.3);
-          }
       }
     },
   };
@@ -185,8 +191,8 @@ export const GBB3D = (() => {
     return MC[k];
   };
   function mat(key, o, F, MC) {
-    if ((key === 'fassV' || key === 'fassH') && o && o.qHolz) {
-      const k = key + ':' + F.id + ':' + o.qHolz;
+    if ((key === 'fassV' || key === 'fassH') && o && o.wand !== 'glas' && GBBDAT.hat(o)) {
+      const k = key + ':' + F.id + ':' + (o.qHolz || 'douglasie');
       if (!MC[k]) {
         const q = GBBDAT.brett(F, o.qHolz);
         MC[k] = brettMat(q.hex, key === 'fassV', GBBDAT.foto(o), q);
@@ -196,6 +202,14 @@ export const GBB3D = (() => {
     if (key === 'dach_ziegel' && o && o.qDeck === 'biber') return gemalt(MC, 'biber', 512, 0.88);
     if ((key === 'dach_pappe' || key === 'dach_gruen') && o && o.form !== 'giebel' && GBBDAT.hat(o))
       return key === 'dach_pappe' ? gemalt(MC, 'pappe', 512, 0.94) : gemalt(MC, 'sedum', 512, 1);
+    // corner boards, casings, barge boards of the simplest house: rough boards as they came, not painted white
+    if (key === 'trim' && o && o.qHolz === 'fichte' && o.wand !== 'glas') {
+      const dunkel = F.id === 'schwarz',
+        k = 'trim:roh' + (dunkel ? ':d' : '');
+      // (unpainted walls: a plain colour – its aged twin, gb_3d.js alt, takes a colour of its own, not one over a photo)
+      if (GBBDAT.ROH.has(F.id)) return MC[k + ':n'] || (MC[k + ':n'] = plain({ color: 0x957c59, roughness: 0.95 }));
+      return MC[k] || (MC[k] = brettMat(dunkel ? 0x4a4038 : 0xa48a66, true, 'weatherwood', { wear: 0.2, rauh: 0.95 }));
+    }
     if (key === 'laden') {
       const k = 'laden:' + F.id;
       return MC[k] || (MC[k] = plain({ color: LADEN[F.id] ?? 0x4a6650, roughness: 0.72 }));

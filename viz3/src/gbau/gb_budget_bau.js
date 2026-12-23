@@ -187,6 +187,7 @@ export const GBBBAU = (() => {
   function bleche(K, o, B) {
     const w = anWand(K),
       m = o.qRinne === 'kupfer' ? 'kupfer' : 'zink';
+    const sims = o.qSprossen ? 0.034 : 0; // (over the moulding of gesims)
     let l = 0;
     K.phase(6);
     const strich = (k, Wl, op, z, tief) => {
@@ -198,10 +199,10 @@ export const GBBBAU = (() => {
       l += a1 - a0;
     };
     for (const { k, Wl, op } of fenster(B)) {
-      strich(k, Wl, op, op.h + 0.071, 0.045);
+      strich(k, Wl, op, op.h + 0.071 + sims, 0.045 + sims / 2);
       if (op.s > B.zf + 0.3) strich(k, Wl, op, op.s + 0.001, 0.058);
     }
-    for (const { k, Wl, op } of tueren(B)) if (!op.offen) strich(k, Wl, op, op.h + 0.071, 0.045);
+    for (const { k, Wl, op } of tueren(B)) if (!op.offen) strich(k, Wl, op, op.h + 0.071 + sims, 0.045 + sims / 2);
     if (l > 0)
       K.fl(
         'Türen und Fenster',
@@ -233,6 +234,21 @@ export const GBBBAU = (() => {
       }
     }
     if (n) K.fl('Türen und Fenster', 'Sprossen für ein Fenster', n, 'Stück');
+  }
+  // over the casing of every window and door two boards, the upper one wider: the line of shade that makes a face of a hole
+  function gesims(K, B) {
+    const w = anWand(K);
+    let l = 0;
+    K.phase(6);
+    for (const { k, Wl, op } of [...fenster(B), ...tueren(B).filter(t => !t.op.offen)]) {
+      const a0 = op.a0 - 0.085,
+        a1 = op.a1 + 0.085;
+      K.teil('Gesims', k + Math.round((op.a0 + op.a1) * 50));
+      w('trim', Wl, a0, a1, -0.036, 0, op.h + 0.07, op.h + 0.088, null, { cast: false });
+      w('trim', Wl, a0 - 0.012, a1 + 0.012, -0.056, 0, op.h + 0.088, op.h + 0.104, null, { cast: false });
+      l += a1 - a0;
+    }
+    if (l) K.fl('Türen und Fenster', 'Gesims über Fenstern und Türen', r2(l), 'm');
   }
   // how much wall is free beside an opening, up to the next casing or the corner board
   function platz(B, k, op, s) {
@@ -572,14 +588,22 @@ export const GBBBAU = (() => {
     if (T0.kind === 'haus' && B.WALLS && o.wand !== 'glas') {
       const foto = GBBDAT.FOTO[GBBDAT.foto(o)],
         fuss = (o.qSockel ? GBBDAT.STEIN : 0.12) + 0.02,
-        rau = o.wand === 'deckel' && o.qHolz === 'fichte',
-        art = o.wand === 'block' ? 'block' : o.wand === 'stulp' ? 'stulp' : rau ? 'brett' : null;
+        art = o.wand === 'block' ? 'block' : o.wand === 'stulp' ? 'stulp' : 'brett',
+        glatt = o.qHolz !== 'fichte';
       for (const p of K.P) {
-        const brett = p.bt === 'Schalung' || p.bt === 'Giebelschalung',
-          leiste = p.bt === 'Deckleiste' || p.bt === 'Giebelleiste',
-          Wl = brett || leiste ? B.WALLS[p.bg] : null;
-        if (!Wl || (p.m !== 'fassV' && p.m !== 'fassH') || (leiste && !rau) || (brett && !art)) continue;
-        p.fein = { art: leiste ? 'leiste' : art, run: Wl.run, out: Wl.out, t: Wl.t, w: WAND.indexOf(p.bg), fuss, foto };
+        const leiste = p.bt === 'Deckleiste' || p.bt === 'Giebelleiste',
+          Wl = leiste || p.bt === 'Schalung' || p.bt === 'Giebelschalung' ? B.WALLS[p.bg] : null;
+        if (!Wl || (p.m !== 'fassV' && p.m !== 'fassH')) continue;
+        p.fein = {
+          art: leiste ? 'leiste' : art,
+          run: Wl.run,
+          out: Wl.out,
+          t: Wl.t,
+          w: WAND.indexOf(p.bg),
+          fuss,
+          foto,
+          glatt,
+        };
         if (art === 'block') p.fein.h = 0.128;
       }
     }
@@ -589,6 +613,103 @@ export const GBBBAU = (() => {
       first = { pappe: 'firstpappe', ziegel: o.qDeck === 'biber' ? 'first' : null }[o.deck];
     if (dach) for (const p of DECKEN(K)) p.fein = { art: dach, rand: dach === 'sedum' ? RAND : 0 };
     if (first) for (const p of K.P) if (p.bt === 'Firstabdeckung' && p.t === 'box') p.fein = { art: first, tan };
+  }
+  // the weathercock on the ridge: sheet copper cut out by hand, on a rod with two balls; under it the arrow
+  const HAHN = [
+    [-0.02, 0],
+    [0.03, 0],
+    [0.075, 0.035],
+    [0.095, 0.085],
+    [0.09, 0.125],
+    [0.105, 0.15],
+    [0.137, 0.156],
+    [0.108, 0.172],
+    [0.112, 0.19],
+    [0.1, 0.217],
+    [0.09, 0.196],
+    [0.078, 0.221],
+    [0.069, 0.193],
+    [0.055, 0.208],
+    [0.05, 0.172],
+    [0.035, 0.125],
+    [-0.01, 0.095],
+    [-0.055, 0.11],
+    [-0.08, 0.16],
+    [-0.1, 0.207],
+    [-0.137, 0.207],
+    [-0.118, 0.17],
+    [-0.163, 0.166],
+    [-0.135, 0.13],
+    [-0.175, 0.112],
+    [-0.13, 0.085],
+    [-0.152, 0.055],
+    [-0.1, 0.045],
+    [-0.06, 0.02],
+  ];
+  function hahn(K, o, B) {
+    const RD = B.R;
+    if (!RD || RD.kind !== 'sattel') return;
+    const tan = Math.tan((RD.neig * Math.PI) / 180),
+      z = RD.zE + RD.half * tan + 0.16,
+      a = RD.a0 + (RD.a1 - RD.a0) * 0.42, // where the eye looks for it: behind the front, before the middle of the ridge
+      quer = RD.ax === 'y' ? 'x' : 'y', // it looks along the ridge
+      ort = zz => (RD.ax === 'y' ? [0, a, zz] : [a, 0, zz]),
+      blech = (P, f = 1, dz = 0) =>
+        K.prism(
+          'kupfer',
+          quer,
+          -0.003,
+          0.003,
+          P.map(([b, h]) => [a - b * f, z + dz + h * f]),
+          { cast: true }
+        );
+    K.phase(5);
+    K.teil('Wetterhahn');
+    K.pipe('kupfer', 'z', ort(z + 0.19), 0.62, 0.0085, { cap: true });
+    K.ball('kupfer', ort(z + 0.06), 0.03, 1, 2);
+    K.ball('kupfer', ort(z + 0.3), 0.021, 1, 2);
+    // the arrow: its bar, its head, its fin
+    blech([
+      [-0.24, 0.2],
+      [0.24, 0.2],
+      [0.24, 0.212],
+      [-0.24, 0.212],
+    ]);
+    blech([
+      [0.22, 0.165],
+      [0.31, 0.206],
+      [0.22, 0.247],
+    ]);
+    blech([
+      [-0.31, 0.156],
+      [-0.2, 0.2],
+      [-0.2, 0.212],
+      [-0.31, 0.256],
+      [-0.275, 0.206],
+    ]);
+    blech(HAHN, 1.32, 0.42);
+    K.fl('Dach', 'Wetterhahn aus Kupfer', 1, 'Stück');
+  }
+  // round a base of stone runs a strip of pebbles: the rain from the roof seeps away there, no lawn grows up the wall
+  const TRAUF = 0.3;
+  function traufstreifen(K, o, B) {
+    const hw = o.w / 2,
+      hd = o.d / 2,
+      y1 = hd + (B.ver || 0),
+      z0 = -0.12,
+      z1 = 0.018,
+      st = (k, x0, x1, y0, yb) => {
+        K.teil('Traufstreifen', k);
+        K.box('kies', x0, x1, y0, yb, z0, z1, 'x', { cast: false });
+      };
+    K.phase(7);
+    st('h', -hw - TRAUF, hw + TRAUF, -hd - TRAUF, -hd);
+    st('v', -hw - TRAUF, hw + TRAUF, y1, y1 + TRAUF);
+    st('l', -hw - TRAUF, -hw, -hd, y1);
+    st('r', hw, hw + TRAUF, -hd, y1);
+    K.fl('Fundament', 'Traufstreifen aus Kies, 30 cm breit', r2(2 * (o.w + y1 + hd) + 4 * TRAUF), 'm');
+    // no blade of grass in it
+    B.bareL = [[-hw - TRAUF, hw + TRAUF, -hd - TRAUF, y1 + TRAUF]];
   }
   // copper instead of zinc, an oak barrel with iron hoops instead of the plastic butt
   function kupfer(K) {
@@ -664,7 +785,10 @@ export const GBBBAU = (() => {
   function dazu(K, T0, o, B) {
     if (!B || !GBBDAT.hat(o)) return;
     if (T0.kind === 'haus' && B.WALLS) {
-      if (o.qSockel) sockel(K, o, B);
+      if (o.qSockel) {
+        sockel(K, o, B);
+        traufstreifen(K, o, B);
+      }
       if (o.qAnker) anker(K, o);
       if (o.qBoden === 'eiche') {
         for (const p of K.P) if ((p.bt === 'Diele' || p.bt === 'Türschwelle') && p.m === 'boden') p.m = 'eiche';
@@ -672,7 +796,10 @@ export const GBBBAU = (() => {
       }
       if (o.qDaemm) daemmung(K, o, B);
       if (o.qBlech) bleche(K, o, B);
-      if (o.qSprossen) sprossen(K, o, B);
+      if (o.qSprossen) {
+        sprossen(K, o, B);
+        gesims(K, B);
+      }
       if (o.qLaden) laeden(K, o, B);
       if (o.qLicht) laterne(K, o, B);
       if (o.qBank) bank(K, o, B);
@@ -687,6 +814,7 @@ export const GBBBAU = (() => {
     pappleisten(K, o);
     kiesrand(K, o);
     if (o.qZier) zier(K, o, B);
+    if (o.qHahn) hahn(K, o, B);
     if (o.qRinne === 'kupfer') kupfer(K);
     fein(K, T0, o, B);
     K.phase(0);
