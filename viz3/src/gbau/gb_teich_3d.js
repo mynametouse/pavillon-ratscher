@@ -22,7 +22,17 @@ export const GBTEICH3D = (() => {
   const LAGE = [],
     WATT = 0.42; // one wades to the knee, no deeper
   // before the garden's ground (0), after the sky (−10)
-  const ORDNUNG = { grund: -7, stein1: -7, stein2: -7, stein3: -7, lose: -7, wasser: -6, blatt: -5, gruen: -5, deckel: -4 };
+  const ORDNUNG = {
+    grund: -7,
+    stein1: -7,
+    stein2: -7,
+    stein3: -7,
+    lose: -7,
+    wasser: -6,
+    blatt: -5,
+    gruen: -5,
+    deckel: -4,
+  };
   const art = key => key.slice(6);
   // the lawn's own height, without any pond
   const boden = (x, y) => GBHUEGEL3D.flach(x, y) + GBHUEGEL3D.hoehe(x, y);

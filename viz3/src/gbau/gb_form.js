@@ -207,9 +207,11 @@ export const GBFORM = (() => {
         c = !c;
     return c;
   }
-  // natur-flaechen: in one go and without a new object per side – a large bed asks for it a hundred thousand times
+  // natur-flaechen: in one go and without a new object per side – a large bed asks for it a hundred thousand times. To the last digit the same as
+  // the shortest Math.hypot over all sides (gardens drawn from a seed hang on it), the root only for the sides that can still be the nearest
   function abstand(P, x, y) {
-    let d = 1e18,
+    let d = 1e9,
+      g = 1e18,
       c = false;
     const n = P.length;
     for (let i = 0, j = n - 1; i < n; j = i++) {
@@ -221,13 +223,15 @@ export const GBFORM = (() => {
         dy = by - ay,
         t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1e-12),
         u = t < 0 ? 0 : t > 1 ? 1 : t,
-        ex = x - ax - dx * u,
-        ey = y - ay - dy * u,
+        ex = ax + dx * u - x,
+        ey = ay + dy * u - y,
         q = ex * ex + ey * ey;
-      if (q < d) d = q;
+      if (q < g * 1.000001) {
+        if (q < g) g = q;
+        d = Math.min(d, Math.hypot(ex, ey));
+      }
       if (by > y !== ay > y && x < ((ax - bx) * (y - by)) / (ay - by) + bx) c = !c;
     }
-    d = Math.sqrt(d);
     return c ? d : -d;
   }
   // … and for many places of one outline: a grid of it, read between its points; near the edge it asks exactly

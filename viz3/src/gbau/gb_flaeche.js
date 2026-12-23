@@ -116,7 +116,26 @@ export const GBFLAECHE = (() => {
         S.uv.push(u, v);
         return S.n++;
       });
-    S.tri.push(E[0], E[2], E[3], E[2], E[4], E[3], E[2], E[1], E[4], E[0], E[5], E[2], E[2], E[5], E[6], E[2], E[6], E[1]);
+    S.tri.push(
+      E[0],
+      E[2],
+      E[3],
+      E[2],
+      E[4],
+      E[3],
+      E[2],
+      E[1],
+      E[4],
+      E[0],
+      E[5],
+      E[2],
+      E[2],
+      E[5],
+      E[6],
+      E[2],
+      E[6],
+      E[1]
+    );
   }
   // what lies on a bed beside its mulch: crumbs of soil in the thin places, leaves of last year blown together
   function krume(K, P, A, k) {
@@ -130,10 +149,21 @@ export const GBFLAECHE = (() => {
       if (GBFORM.abstand(P, x, y) < 0.05 || decke(x, y, k) > 0.62 + 0.4 * rnd(i, k + 153)) continue;
       const g = 0.007 + 0.017 * Math.pow(rnd(i, k + 154), 2.2),
         f = 0.7 + 0.6 * rnd(i, k + 155);
-      GBWEG.kuppe(S, x, y, 0.03, g, g * (0.7 + 0.3 * rnd(i, k + 156)), g * 0.85, rnd(i, k + 157) * 6.283, [0.085 * f, 0.062 * f, 0.044 * f], {
-        n: 5,
-        k: i,
-      });
+      GBWEG.kuppe(
+        S,
+        x,
+        y,
+        0.03,
+        g,
+        g * (0.7 + 0.3 * rnd(i, k + 156)),
+        g * 0.85,
+        rnd(i, k + 157) * 6.283,
+        [0.085 * f, 0.062 * f, 0.044 * f],
+        {
+          n: 5,
+          k: i,
+        }
+      );
     }
     for (let i = 0; i < nL; i++) {
       const [x, y] = ort(i, 161),
@@ -141,7 +171,15 @@ export const GBFLAECHE = (() => {
         // they gather where the wind drops them: in some corners many, elsewhere none
         w = 0.5 + 0.5 * Math.sin(x * 1.4 + rnd(4, k) * 6.3) * Math.cos(y * 1.7 + rnd(5, k) * 6.3);
       if (d < 0.02 || rnd(i, k + 163) > 0.25 + 0.95 * w * w) continue;
-      altlaub(S, x, y, 0.046 + 0.008 * rnd(i, k + 164), 0.021 + 0.018 * rnd(i, k + 165), rnd(i, k + 166) * 6.283, i + k);
+      altlaub(
+        S,
+        x,
+        y,
+        0.046 + 0.008 * rnd(i, k + 164),
+        0.021 + 0.018 * rnd(i, k + 165),
+        rnd(i, k + 166) * 6.283,
+        i + k
+      );
     }
     GBWEG.ablegen(K, 'weg_lose', S);
   }
@@ -185,7 +223,14 @@ export const GBFLAECHE = (() => {
       // (the net under a large bed is wider)
       zelle = max(0.3, Math.sqrt(A / 800)),
       n0 = K.P.length;
-    if (o.skizze) GBWEG.belag(K, P, fels ? 'splitt' : gemuese ? 'erde' : 'mulch', { rand: o.rand, k, zelle: zelle * 1.4, lose: 0, gras: 0 });
+    if (o.skizze)
+      GBWEG.belag(K, P, fels ? 'splitt' : gemuese ? 'erde' : 'mulch', {
+        rand: o.rand,
+        k,
+        zelle: zelle * 1.4,
+        lose: 0,
+        gras: 0,
+      });
     else if (fels) {
       // a rock garden: poor and dry, fine chippings between the boulders
       GBWEG.belag(K, P, 'splitt', { rand: o.rand, k, zelle, lose: 1, gras });
@@ -193,7 +238,14 @@ export const GBFLAECHE = (() => {
     } else {
       // loose soil, on it mulch that lies thick here and thin there – under the plants one sees the crumbs between the chips; vegetables
       // stand in raked soil
-      GBWEG.belag(K, P, 'erde', { rand: o.rand, k, zelle: zelle * 1.3, lose: gemuese ? 1 : 0, gras: gemuese ? gras : 0, hoch: 0.034 });
+      GBWEG.belag(K, P, 'erde', {
+        rand: o.rand,
+        k,
+        zelle: zelle * 1.3,
+        lose: gemuese ? 1 : 0,
+        gras: gemuese ? gras : 0,
+        hoch: 0.034,
+      });
       const n1 = K.P.length;
       if (!gemuese) GBWEG.belag(K, P, 'mulch', { rand: o.rand, k, zelle, lose: 0.55, gras });
       for (let j = n1; j < K.P.length; j++) {
@@ -214,7 +266,18 @@ export const GBFLAECHE = (() => {
       for (const s of Q.steine) {
         const b = s.a * (0.66 + 0.26 * rnd(s.k, 3)),
           h = b * (0.8 + 0.4 * rnd(s.k, 4));
-        GBTEICH.findling(S[Math.floor(rnd(s.k, 5) * 3)], s.x, s.y, hoch(s.d) + 0.02 + h * 0.16, s.a, b, h, rnd(s.k, 6) * 6.283, s.k, s.a > 0.2 ? 13 : 10);
+        GBTEICH.findling(
+          S[Math.floor(rnd(s.k, 5) * 3)],
+          s.x,
+          s.y,
+          hoch(s.d) + 0.02 + h * 0.16,
+          s.a,
+          b,
+          h,
+          rnd(s.k, 6) * 6.283,
+          s.k,
+          s.a > 0.2 ? 13 : 10
+        );
       }
       S.forEach((q, j) => {
         if (q.tri.length) K.netz('weg_feld' + (j + 1), { pos: q.pos, nor: q.nor, tri: q.tri, uv: q.uv });
@@ -241,7 +304,13 @@ export const GBFLAECHE = (() => {
     }
     B.drape = true;
     B.top = leer ? 0.15 : fels ? 0.7 : 1.2;
-    B.name = { praerie: 'Präriebeet', schatten: 'Schattenbeet', kraeuter: 'Kräuterbeet', steingarten: 'Steingarten', gemuese: 'Gemüsebeet' }[o.pflanzung];
+    B.name = {
+      praerie: 'Präriebeet',
+      schatten: 'Schattenbeet',
+      kraeuter: 'Kräuterbeet',
+      steingarten: 'Steingarten',
+      gemuese: 'Gemüsebeet',
+    }[o.pflanzung];
     return B;
   }
   // which side of a closed line is the outer one: 1 its left
@@ -592,7 +661,18 @@ export const GBFLAECHE = (() => {
       ]);
     return out;
   }
-  const SORTEN = { typen, klein: { 'beet-frei': beet, 'wiese-frei': wiese, 'huegel-frei': huegel, 'teich-frei': GBTEICH.bau, 'platz-frei': GBFLPLATZ.platz, 'rasen-frei': GBFLPLATZ.rasen }, ganz: {} };
+  const SORTEN = {
+    typen,
+    klein: {
+      'beet-frei': beet,
+      'wiese-frei': wiese,
+      'huegel-frei': huegel,
+      'teich-frei': GBTEICH.bau,
+      'platz-frei': GBFLPLATZ.platz,
+      'rasen-frei': GBFLPLATZ.rasen,
+    },
+    ganz: {},
+  };
   return { SORTEN, rat, boden, saat, aussen, woelbe, PFLANZUNG, WIESEN, zaehle, glatt, rnd };
 })();
 if (typeof window !== 'undefined') window.GBFLAECHE = GBFLAECHE;

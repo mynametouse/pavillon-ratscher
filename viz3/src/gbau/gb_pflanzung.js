@@ -94,7 +94,8 @@ export const GBPFLANZUNG = (() => {
     kamille: { h: 0.42, b: 0.32, bau: 'staude', n: 15, fuss: 0.05, neig: 0.36, dick: 0.0016, gruen: '#5b7d40', spitzen: '#7f9c56', kopf: 'korb', kr: 0.0125, fb: '#f3f1e8', kc: '#e2b022', km: 0.42, kh: 0.42, sc: '#9a8a5a', strauss: 2, schau: 0.4, blatt: { z: 'fieder', n: 5, l: 0.05, b: 0.04, bis: 0.8 }, zeit: { auf: [95, 145], bl: [[149, 218]], ab: [225, 258], wi: 'weg' }, weich: 1.2 },
     t_minze: { h: 0.38, b: 0.45, bau: 'staude', n: 17, fuss: 0.13, neig: 0.3, dick: 0.0024, gruen: '#4a6a38', spitzen: '#6d8a4e', kopf: 'kugel', kr: 0.015, fb: '#a78ac2', sc: '#7c6a5a', stielc: '#6a4a48', blatt: { z: 'oval', n: 7, l: 0.05, b: 0.026, paar: true, bis: 0.92, el: 0.35 }, zeit: { auf: [98, 165], bl: [[190, 262]], sa: [262, 300], ab: [292, 320], wi: 'weg' }, weich: 0.6 },
   };
-  for (const [id, a] of Object.entries(EIGEN)) if (!GBGRUEN.ARTEN[id]) GBGRUEN.ARTEN[id] = Object.assign(a, a.farben && !a.fb ? { fb: a.farben[0] } : {});
+  for (const [id, a] of Object.entries(EIGEN))
+    if (!GBGRUEN.ARTEN[id]) GBGRUEN.ARTEN[id] = Object.assign(a, a.farben && !a.fb ? { fb: a.farben[0] } : {});
   const AUS = 0.4; // so far beyond its outline a meadow's last stems stand in the lawn (m)
   // a meadow: shares of its flowers, how many stems to the square metre, grasses that stand above the sward
   const WIESEN = {
@@ -186,7 +187,13 @@ export const GBPFLANZUNG = (() => {
       K = GBFORM.kasten(P),
       span = hin ? (K[1] - K[0]) * Math.abs(hin[0]) + (K[3] - K[2]) * Math.abs(hin[1]) : 0;
     // the places: scattered points with their distance from the edge
-    const O = GBFORM.streu(P, fein, k + 3).map(q => ({ x: q[0], y: q[1], r: q[2], d: GBFORM.abstand(P, q[0], q[1]), w: 1e9 }));
+    const O = GBFORM.streu(P, fein, k + 3).map(q => ({
+      x: q[0],
+      y: q[1],
+      r: q[2],
+      d: GBFORM.abstand(P, q[0], q[1]),
+      w: 1e9,
+    }));
     if (!O.length) return { pflanzen: [], steine: [], arten: [] };
     let D = 0.35;
     for (const q of O) if (q.d > D) D = q.d;
@@ -410,7 +417,16 @@ export const GBPFLANZUNG = (() => {
         }
       });
       const a = rnd(i, k + 47) * PI;
-      Z.push({ x: b.x, y: b.y, art, co: Math.cos(a), si: Math.sin(a), c7: Math.cos(a * 7), s7: Math.sin(a * 7), g: gr++ });
+      Z.push({
+        x: b.x,
+        y: b.y,
+        art,
+        co: Math.cos(a),
+        si: Math.sin(a),
+        c7: Math.cos(a * 7),
+        s7: Math.sin(a * 7),
+        g: gr++,
+      });
     }
     // every place belongs to the drift nearest to it – measured longer one way than the other, its rim frayed
     const G = Z.map(() => []);
@@ -492,10 +508,30 @@ export const GBPFLANZUNG = (() => {
   // vegetables in a bed with bends: the rows follow the edge, low ones outside, what climbs and towers in the middle; every few feet another kind,
   // so that no row is a wall of one thing. The kinds are those of the garden's vegetable beds (K.pflanze, bewuchs/bw_arten.js).
   const REIHEN = [
-    [['erdbeere', 0.3], ['salat', 0.27], ['zwiebel', 0.13], ['tagetes', 0.24]],
-    [['moehre', 0.09], ['lauch', 0.15], ['mangold', 0.32], ['salat', 0.28]],
-    [['kohl', 0.5], ['gruenkohl', 0.45], ['kartoffel', 0.36], ['mangold', 0.32]],
-    [['tomate', 0.5], ['bohne', 0.34], ['sonnenblume', 0.45], ['rhabarber', 0.9]],
+    [
+      ['erdbeere', 0.3],
+      ['salat', 0.27],
+      ['zwiebel', 0.13],
+      ['tagetes', 0.24],
+    ],
+    [
+      ['moehre', 0.09],
+      ['lauch', 0.15],
+      ['mangold', 0.32],
+      ['salat', 0.28],
+    ],
+    [
+      ['kohl', 0.5],
+      ['gruenkohl', 0.45],
+      ['kartoffel', 0.36],
+      ['mangold', 0.32],
+    ],
+    [
+      ['tomate', 0.5],
+      ['bohne', 0.34],
+      ['sonnenblume', 0.45],
+      ['rhabarber', 0.9],
+    ],
   ];
   function gemuese(P, o = {}) {
     const k = o.k || 0,
@@ -529,7 +565,16 @@ export const GBPFLANZUNG = (() => {
         if (l < weit * (o.leicht ? 4 : 1)) continue;
         if (out.some(p => hypot(p.x - q[0], p.y - q[1]) < min(weit, p.ab) * 0.9)) continue;
         nr++;
-        out.push({ art, ab: weit, x: q[0] + (rnd(nr, k + 7) - 0.5) * 0.035, y: q[1] + (rnd(nr, k + 11) - 0.5) * 0.035, d, h: 0.9 + 0.2 * rnd(nr, k + 13), k: round(rnd(nr, k + 17) * 1e5), g: r });
+        out.push({
+          art,
+          ab: weit,
+          x: q[0] + (rnd(nr, k + 7) - 0.5) * 0.035,
+          y: q[1] + (rnd(nr, k + 11) - 0.5) * 0.035,
+          d,
+          h: 0.9 + 0.2 * rnd(nr, k + 13),
+          k: round(rnd(nr, k + 17) * 1e5),
+          g: r,
+        });
         rest -= min(l, 1);
         letzt = q;
       }

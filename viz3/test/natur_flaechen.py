@@ -2,12 +2,12 @@
 # Falko: „Rundungen … auch die sonstigen Teile wie Beete, Blumenwiesen und so weiter“. One add sets a finished thing with an outline of its own; the lawn
 # ends at that outline and not at a rectangle; the plants are real small models in one draw call per bed, with one new shader program for all; a
 # bed in winter is another picture than in June; one walks on them; moving and removing leaves nothing behind. Pictures: out/natur_flaechen/.
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9202 --serve natur_flaechen          (:beet, :wiese … one section)
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9202 --serve natur_flaechen          (:beet, :wiese, :teich, :huegel+platz … these sections)
 import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-NUR = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
+NUR = [a for a in (sys.argv[2].replace('+', ',').split(',') if len(sys.argv) > 2 else []) if a]
 OUT = lib.out('natur_flaechen')
 ck = lib.Checks('natur_flaechen')
 T0 = time.time()
@@ -134,9 +134,60 @@ with lib.browser() as b:
             setz('huegel-frei', x + (-3.6 if k == 0 else 3.6), y, json.dumps({'decke': de, 'h': 0.6}))
         bild('huegel_decken', fuss(x - 1, y - 8.5, 6, -11)); ansicht('vogel'); bild('huegel_decken_vogel', f"GAME.orbit(200, 32, 17, [{x}, {y}, 0.3])"); ansicht('fuss', x - 1.5, y - 7); leer()
 
+    def teich():
+        # dug into the closed ground: one looks into it (basin, water, plants before the ground, a lid that keeps the ground away), wades in it, no blade in it
+        wo = [[0, 0], [1.2, 0.4], [-1.3, 0], [4.4, 0], [0, 4.2]]
+        H = lambda z='': J(f"{json.dumps(wo)}.map(d => KERN.ground({x} + d[0], {y} + d[1]{z}))")
+        E(fuss(x - 1.5, y - 5, 14, -14) + '; 0'); steps(3); g0, h0, a = H(), H(', -100'), J("NF.zaehle()")
+        i = setz('teich-frei', x, y); g1, h1, c = H(), H(', -100'), J("NF.zaehle()")
+        print('     ', json.dumps([[round(q - p, 3) for p, q in zip(g0, g1)], a, c, J("NF.dinge()"), J(f"(() => {{ const L = GB3D.LIVE.get({i}); return [L.relief, L.lvl, L.B.info, L.B.extra]; }})()"), J("GB3D.S")]), flush=True)
+        ck('one wades: the ground lies up to a knee lower in the pond, beyond the rim it is as it was', J("GBTEICH3D.LAGE.length") == 1 and -0.75 < g1[0] - g0[0] < -0.12 and all(abs(g1[k] - g0[k]) < 0.002 for k in (3, 4)), json.dumps([g0, g1]))
+        ck('the blades of the lawn keep their height', all(abs(p - q) < 1e-6 for p, q in zip(h0, h1)), json.dumps([h0, h1]))
+        inn, aus = J(f"NF.rand({i}, 0.3)"), J(f"NF.rand({i}, -0.35)")
+        ck('no blade in the pond, the lawn just outside it', all(v == 0 for v in inn) and sum(1 for v in aus if v > 0) >= 0.85 * len(aus), json.dumps([inn, aus]))
+        ck('few new programs, a handful of draw calls', c['programs'] - a['programs'] <= 9 and c['calls'] - a['calls'] <= 14, json.dumps([a, c]))
+        bild('teich_fuss', fuss(x - 1.5, y - 5, 14, -14)); bild('teich_nah', fuss(x - 0.4, y - 2.9, 6, -30)); bild('teich_tief', fuss(x - 2.6, y - 3.2, 38, -9, 60, 0.7))
+        ansicht('vogel'); bild('teich_vogel', f"GAME.orbit(200, 36, 9, [{x}, {y}, 0])")
+        # from above: what one sees inside the outline is water, stones, leaves – not the lawn that would close over it
+        bild('teich_oben', f"GAME.orbit(180, 82, 9, [{x}, {y}, 0])")
+        Q = J(f"""(() => {{ const L = GB3D.LIVE.get({i}), P = GBFORM.welt(L.it, L.B.foot.form), K = GBFORM.kasten(P), r = [[], []]; GAME.shot(); GAME.cam.updateMatrixWorld();
+          const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = c.width; k.height = c.height; g.drawImage(c, 0, 0); const D = g.getImageData(0, 0, k.width, k.height).data;
+          for (let X = K[0] - 1.4; X < K[1] + 1.4; X += 0.23) for (let Y = K[2] - 1.4; Y < K[3] + 1.4; Y += 0.23) {{ const d = GBFORM.abstand(P, X, Y); if (d > -0.7 && d < 0.75) continue;
+            const v = new THREE.Vector3(X, KERN.ground(X, Y, -100) - (d > 0 ? 0.07 : 0), -Y).project(GAME.cam); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
+            const o = (Math.floor((1 - v.y) / 2 * k.height) * k.width + Math.floor((v.x + 1) / 2 * k.width)) * 4; r[d > 0 ? 0 : 1].push([(D[o] + D[o + 1] + D[o + 2]) / 3, D[o + 2] - D[o + 1]]); }}
+          const m = (L, j) => L.map(q => q[j]).sort((a, b) => a - b)[L.length >> 1]; return r.map(L => [L.length, Math.round(m(L, 0)), m(L, 1)]); }})()""")
+        ck('one looks into the pond: darker and less green than the lawn round it', Q[0][0] > 20 and Q[0][1] < 0.75 * Q[1][1] and Q[0][2] > Q[1][2] + 12, json.dumps(Q))
+        ansicht('fuss', x - 1.5, y - 5)
+        # in winter: dry reeds, no pads
+        t0 = E("CLOCK.t"); E(f"CLOCK.t = Math.floor({t0} / 1440) * 1440 + (20 - 152) * 1440 + 13 * 60; DN.update(true); 0"); steps(12); time.sleep(0.4); steps(12); lib.settle_light(pg); bild('teich_januar', fuss(x - 1.5, y - 5, 14, -14))
+        E(f"CLOCK.t = {t0}; DN.update(true); 0"); steps(12); lib.settle_light(pg); leer(); g2 = H()
+        ck('taken away: the ground is as it was', all(abs(p - q) < 1e-6 for p, q in zip(g0, g2)) and not J("GBTEICH3D.LAGE.length"), json.dumps([g0, g2]))
+        setz('teich-frei', x - 3.4, y, json.dumps({'ufer': 'kies'})); setz('teich-frei', x + 3.4, y + 0.6, json.dumps({'ufer': 'wild'}), 60)
+        bild('teich_ufer', fuss(x - 1, y - 7, 6, -13)); ansicht('vogel'); bild('teich_ufer_vogel', f"GAME.orbit(195, 34, 14, [{x}, {y}, 0])"); ansicht('fuss', x - 1.5, y - 7); leer()
+
+    def platz():
+        # places to sit and a lawn with outlines of their own, one after the other
+        for k, o in enumerate(({'belag': 'platten'}, {'belag': 'kies', 'rand': 'stein'}, {'belag': 'holz'}, {'belag': 'splitt', 'rand': 'stahl'})):
+            setz('platz-frei', x + (-3.4 if k % 2 == 0 else 3.4), y - 3.2 + (k // 2) * 5.6, json.dumps(o))
+        z = J(f"[KERN.ground({x} - 3.4, {y} + 2.4), KERN.ground({x} - 3.4, {y} + 2.4, 9)]"); print('     ', json.dumps([J("NF.zaehle()"), J("NF.dinge()"), z]), flush=True)
+        bild('platz_fuss', fuss(x - 3, y - 8, 14, -15)); bild('platz_nah', fuss(x - 3.6, y - 6, 4, -34)); bild('platz_deck', fuss(x - 0.4, y - 1.2, -36, -22)); ansicht('vogel'); bild('platz_vogel', f"GAME.orbit(195, 46, 17, [{x}, {y - 0.6}, 0])"); ansicht('fuss', x - 1.5, y - 7); leer()
+        # the other plantings
+        for k, st in enumerate(('schatten', 'kraeuter', 'steingarten', 'gemuese')):
+            setz('beet-frei', x + (-3.4 if k % 2 == 0 else 3.4), y - 3.2 + (k // 2) * 5.6, json.dumps({'pflanzung': st, 'rand': 'stein' if st == 'steingarten' else 'weich'}))
+        bild('arten_fuss', fuss(x - 3, y - 8, 14, -15)); bild('arten_schatten', fuss(x - 3.4, y - 5.8, 0, -30)); bild('arten_kraeuter', fuss(x + 3.4, y - 5.8, 0, -30)); bild('arten_steingarten', fuss(x - 3.4, y - 0.2, 0, -30)); bild('arten_gemuese', fuss(x + 3.4, y - 0.2, 0, -30))
+        ansicht('vogel'); bild('arten_vogel', f"GAME.orbit(195, 46, 17, [{x}, {y - 0.6}, 0])"); ansicht('fuss', x - 1.5, y - 7); leer()
+        # how long large ones take: what a plan is built from, and the sketch under the mouse
+        z = J("""[['beet-frei', 5.2, 2.8], ['beet-frei', 12, 8], ['beet-frei', 40, 40], ['wiese-frei', 12, 8], ['wiese-frei', 60, 60], ['teich-frei', 12, 7], ['huegel-frei', 40, 40]].map(([t, w, d]) => {
+          const f = { p: GBFORM.rund(w, d, 3, {}), zu: true }, r = [t, w, d]; for (const skizze of [false, true]) { const ms = []; for (let i = 0; i < 3; i++) { const T = performance.now(), B = GBBAU.build(t, { f, skizze: skizze || undefined, hoehe: 0.4 + i * 0.001 }); for (const p of B.parts) if (p.t === 'gruen' || p.t === 'bausatz') GBWIESE3D.geo(p).dispose(); ms.push(Math.round(performance.now() - T)); } r.push(Math.min(...ms)); } return r; })""")
+        print('      ms: ', json.dumps(z), flush=True)
+        ck('large areas are built in a blink (bed 12 × 8 m, bed 40 × 40 m, meadow 60 × 60 m)', z[1][3] < 300 and z[2][3] < 900 and z[4][3] < 600, json.dumps(z))
+        ck('while the mouse draws: a light sketch', all(r[4] < 160 for r in z), json.dumps(z))
+
     try:
         if NUR == ['jahr']: teil('jahr', jahr)
-        if NUR == ['huegel']: teil('huegel', huegel)
+        if 'huegel' in NUR: teil('huegel', huegel)
+        if 'teich' in NUR: teil('teich', teich)
+        if 'platz' in NUR: teil('platz', platz)
         teil('beet', beet)
         teil('wiese', wiese)
         teil('maus', maus)

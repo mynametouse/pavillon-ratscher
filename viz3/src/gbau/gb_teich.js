@@ -119,7 +119,10 @@ export const GBTEICH = (() => {
     };
     // how wide the bank is, softly from one stretch to the next
     const M = max(8, ceil(U / 0.1)),
-      B0 = Array.from({ length: M }, (_, i) => STRECKE[bei((i / M) * U).art][2] * (0.9 + 0.2 * rnd(floor(i / 5), k + 11))),
+      B0 = Array.from(
+        { length: M },
+        (_, i) => STRECKE[bei((i / M) * U).art][2] * (0.9 + 0.2 * rnd(floor(i / 5), k + 11))
+      ),
       BU = B0.map((_, i) => {
         let a = 0;
         for (let j = -4; j <= 4; j++) a += B0[(i + j + M) % M];
@@ -142,7 +145,7 @@ export const GBTEICH = (() => {
       }
     const tief = clamp(0.5 * D + 0.1, 0.26, 1.1),
       eng = clamp(D / 1.6, 0.34, 1), // a small pond: every zone narrower
-      u = s => max(LIPPE + 0.07, BU[floor((((s % U) + U) % U) / U * M) % M] * eng);
+      u = s => max(LIPPE + 0.07, BU[floor(((((s % U) + U) % U) / U) * M) % M] * eng);
     const profil = (d, b) => {
       if (d <= LIPPE) return -0.013 * glatt(0, 0.06, d);
       const Z = [
@@ -158,7 +161,8 @@ export const GBTEICH = (() => {
       return tief;
     };
     let T = new Float32Array(nx * ny);
-    for (let i = 0; i < T.length; i++) if (A[i] > 0) T[i] = profil(A[i], u(G[i])) + (A[i] > 0.3 ? (rnd(i, k + 13) - 0.5) * 0.03 : 0);
+    for (let i = 0; i < T.length; i++)
+      if (A[i] > 0) T[i] = profil(A[i], u(G[i])) + (A[i] > 0.3 ? (rnd(i, k + 13) - 0.5) * 0.03 : 0);
     // its terraces rounded off, the rim left as it is
     for (let m = 0; m < 2; m++) {
       const N = T.slice();
@@ -241,15 +245,15 @@ export const GBTEICH = (() => {
       netz = [];
     S.st++;
     const setz = (p, q) => {
-        const X = x + p[0] * co - p[1] * si,
-          Y = y + p[0] * si + p[1] * co,
-          l = hypot(...q) || 1;
-        S.pos.push(X, Y, z + p[2]);
-        S.nor.push((q[0] * co - q[1] * si) / l, (q[0] * si + q[1] * co) / l, q[2] / l);
-        // the photo laid over it from above and from the side (metres)
-        S.uv.push(X + p[2] * 0.7 * cos(w), Y + p[2] * 0.7 * sin(w));
-        return S.n++;
-      };
+      const X = x + p[0] * co - p[1] * si,
+        Y = y + p[0] * si + p[1] * co,
+        l = hypot(...q) || 1;
+      S.pos.push(X, Y, z + p[2]);
+      S.nor.push((q[0] * co - q[1] * si) / l, (q[0] * si + q[1] * co) / l, q[2] / l);
+      // the photo laid over it from above and from the side (metres)
+      S.uv.push(X + p[2] * 0.7 * cos(w), Y + p[2] * 0.7 * sin(w));
+      return S.n++;
+    };
     for (const e of R) {
       const Z = [];
       for (let i = 0; i < n; i++) {
@@ -294,7 +298,8 @@ export const GBTEICH = (() => {
     t_tannenwedel: { h: 0.32, b: 0.32, bau: 'busch', gruen: '#41673a', spitzen: '#5f8a4c', zweige: { z: 'nadel', n: 26, l: 0.26, b: 0.24, tief: 1.15, bogen: 0.08, hoch: 0.4 }, n: 0, zeit: { auf: [105, 150], bl: [], ab: [290, 325], wi: 'weg' }, weich: 0.5 },
     t_pfennig: { h: 0.045, b: 0.5, bau: 'polster', karten: 20, n: 46, gruen: '#5d8434', spitzen: '#86a84a', kr: 0.013, stl: 0.012, fb: '#ecc92a', zeit: { auf: [75, 125], bl: [[152, 205]], ab: [400, 401], wi: 'gruen' }, weich: 0.1 },
   };
-  for (const [id, a] of Object.entries(EIGEN)) if (!GBGRUEN.ARTEN[id]) GBGRUEN.ARTEN[id] = Object.assign(a, a.farben && !a.fb ? { fb: a.farben[0] } : {});
+  for (const [id, a] of Object.entries(EIGEN))
+    if (!GBGRUEN.ARTEN[id]) GBGRUEN.ARTEN[id] = Object.assign(a, a.farben && !a.fb ? { fb: a.farben[0] } : {});
 
   // ---------------- water lilies: pads lying on the water, each with its slit, a little uneven; flowers among them ----------------
   // liste: [{ x, y, z, h (a scale), k, rosa }] one plant each
@@ -334,14 +339,28 @@ export const GBTEICH = (() => {
           ky = (rnd(k + i, 9) - 0.5) * 0.1,
           z = (e.z || 0) + 0.0015 + 0.0025 * rnd(k + i, 10),
           n = 11,
-          M = setz(x, y, z, [kx, ky, 1], c.map(v => v * 1.25)),
+          M = setz(
+            x,
+            y,
+            z,
+            [kx, ky, 1],
+            c.map(v => v * 1.25)
+          ),
           V = [];
         for (let j = 0; j <= n; j++) {
           const q = w + 0.2 + ((2 * PI - 0.4) * j) / n,
             ra = a * (0.96 + 0.05 * sin(q * 5 + k)),
             // the rim stands up a little here and there
             auf = 0.0035 * max(0, sin(q * 2 + k * 1.3)) + 0.001;
-          V.push(setz(x + cos(q) * ra, y + sin(q) * ra, z + auf + (kx * cos(q) + ky * sin(q)) * 0.004, [kx - cos(q) * 0.18, ky - sin(q) * 0.18, 1], c));
+          V.push(
+            setz(
+              x + cos(q) * ra,
+              y + sin(q) * ra,
+              z + auf + (kx * cos(q) + ky * sin(q)) * 0.004,
+              [kx - cos(q) * 0.18, ky - sin(q) * 0.18, 1],
+              c
+            )
+          );
         }
         for (let j = 0; j < n; j++) S.tri.push(M, V[j], V[j + 1]);
       }
@@ -380,7 +399,15 @@ export const GBTEICH = (() => {
           }
         // the golden stamens
         const mi = setz(x, y, z0 + rr * 0.42, [0, 0, 1], [0.72, 0.42, 0.05]),
-          Q = Array.from({ length: 7 }, (_, j) => setz(x + cos((j / 7) * 2 * PI) * rr * 0.27, y + sin((j / 7) * 2 * PI) * rr * 0.27, z0 + rr * 0.3, [cos(j), sin(j), 1.4], [0.6, 0.31, 0.03]));
+          Q = Array.from({ length: 7 }, (_, j) =>
+            setz(
+              x + cos((j / 7) * 2 * PI) * rr * 0.27,
+              y + sin((j / 7) * 2 * PI) * rr * 0.27,
+              z0 + rr * 0.3,
+              [cos(j), sin(j), 1.4],
+              [0.6, 0.31, 0.03]
+            )
+          );
         for (let j = 0; j < 7; j++) S.tri.push(mi, Q[j], Q[(j + 1) % 7]);
       }
     }
@@ -414,7 +441,12 @@ export const GBTEICH = (() => {
   // water t metres deep: its own colour and how much of the ground it covers – clear at the edge, brown-green, nearly black over the deep
   const wasserfarbe = t => {
     const g = glatt(0, 0.4, t);
-    return [mix(0.085, 0.014, g), mix(0.088, 0.024, g), mix(0.05, 0.017, g), clamp(0.06 + 0.93 * (1 - exp(-t * 7.5)), 0, 0.985)];
+    return [
+      mix(0.085, 0.014, g),
+      mix(0.088, 0.024, g),
+      mix(0.05, 0.017, g),
+      clamp(0.06 + 0.93 * (1 - exp(-t * 7.5)), 0, 0.985),
+    ];
   };
   function bau(K, T0, o, B) {
     const F = feld(o.f, o.ufer),
@@ -449,7 +481,8 @@ export const GBTEICH = (() => {
     // … and the lid: where the garden's closed ground must not show (gb_teich_3d.js), everything inside the rim
     const innen = [];
     for (let i = 0; i < N.tri.length; i += 3)
-      if (min(N.s[N.tri[i]], N.s[N.tri[i + 1]], N.s[N.tri[i + 2]]) > 1e-6) innen.push(N.tri[i], N.tri[i + 1], N.tri[i + 2]);
+      if (min(N.s[N.tri[i]], N.s[N.tri[i + 1]], N.s[N.tri[i + 2]]) > 1e-6)
+        innen.push(N.tri[i], N.tri[i + 1], N.tri[i + 2]);
     K.netz('teich_deckel', { pos: pos.map((v, i) => (i % 3 === 2 ? 0.004 : v)), tri: innen });
     // ---- the water: clear at the edge, one sees the pebbles; dark over the deep ----
     const W = GBFORM.netz(P, max(0.3, Math.sqrt(A / 900)), 0.1),
@@ -487,7 +520,18 @@ export const GBTEICH = (() => {
       const b = a * (0.62 + 0.3 * rnd(i, k + 32)),
         h = b * (0.72 + 0.4 * rnd(i, k + 33)),
         z = -max(-0.013, F.tiefe(x, y));
-      findling(S[floor(rnd(i, k + 34) * 3)], x, y, z + h * (0.42 - tauch), a, b, h, rnd(i, k + 35) * 2 * PI, i * 7 + k, a > 0.2 ? 12 : 9);
+      findling(
+        S[floor(rnd(i, k + 34) * 3)],
+        x,
+        y,
+        z + h * (0.42 - tauch),
+        a,
+        b,
+        h,
+        rnd(i, k + 35) * 2 * PI,
+        i * 7 + k,
+        a > 0.2 ? 12 : 9
+      );
       steine.push([x, y, a]);
       zahl++;
     };
@@ -565,9 +609,17 @@ export const GBTEICH = (() => {
     const setz = (art, x, y, h = 1) => {
       nr++;
       const t = F.tiefe(x, y);
-      G.push({ art, x, y, z: -t - (t > WS ? 0 : 0.01), h: h * (0.86 + 0.28 * rnd(nr, k + 71)), k: round(rnd(nr, k + 72) * 1e6) });
+      G.push({
+        art,
+        x,
+        y,
+        z: -t - (t > WS ? 0 : 0.01),
+        h: h * (0.86 + 0.28 * rnd(nr, k + 71)),
+        k: round(rnd(nr, k + 72) * 1e6),
+      });
     };
-    const nah = (x, y, r) => G.some(q => hypot(q.x - x, q.y - y) < r) || steine.some(q => hypot(q[0] - x, q[1] - y) < q[2] * 0.75);
+    const nah = (x, y, r) =>
+      G.some(q => hypot(q.x - x, q.y - y) < r) || steine.some(q => hypot(q[0] - x, q[1] - y) < q[2] * 0.75);
     // (a long shore is planted in groups with open stretches between them: at most about 260 plants)
     const dicht = (ART === 'wild' ? 1.45 : ART === 'kies' ? 0.5 : 1) * min(1, 46 / U) * (leicht ? 0.3 : 1);
     for (const [j, e] of F.L.entries()) {
@@ -585,9 +637,14 @@ export const GBTEICH = (() => {
           const q = j * 131 + reihe * 37 + i,
             s = s0 + ((i + 0.15 + 0.7 * rnd(q, k + 75)) / m) * l,
             u = F.u(s),
-            d = reihe === 0 ? mix(0.03, u * 0.62, rnd(q, k + 76)) : reihe === 1 ? u * mix(0.75, 1.12, rnd(q, k + 76)) : u + mix(0.05, 0.42, rnd(q, k + 76)) * clamp(D, 0.5, 1.2),
+            d =
+              reihe === 0
+                ? mix(0.03, u * 0.62, rnd(q, k + 76))
+                : reihe === 1
+                  ? u * mix(0.75, 1.12, rnd(q, k + 76))
+                  : u + mix(0.05, 0.42, rnd(q, k + 76)) * clamp(D, 0.5, 1.2),
             [x, y] = ort(s, d),
-            art = (i / m + 0.25 * (rnd(q, k + 77) - 0.5) < 0.55 ? a1 : a2);
+            art = i / m + 0.25 * (rnd(q, k + 77) - 0.5) < 0.55 ? a1 : a2;
           if (F.innen(x, y) < 0.02 || nah(x, y, reihe === 2 ? 0.13 : 0.17)) continue;
           if (reihe === 2 && F.tiefe(x, y) > WS + 0.34) continue;
           setz(art, x, y);
@@ -618,9 +675,17 @@ export const GBTEICH = (() => {
       .sort((a, b) => a[0] - b[0])
       .slice(0, nS)
       .forEach(([, q], i) => {
-        R3.push({ x: q[0], y: q[1], z: -WS, h: 0.85 + 0.35 * q[2], k: round(q[2] * 1e4) + i, rosa: rosa > 0.55 ? i % 3 === 0 : false });
+        R3.push({
+          x: q[0],
+          y: q[1],
+          z: -WS,
+          h: 0.85 + 0.35 * q[2],
+          k: round(q[2] * 1e4) + i,
+          rosa: rosa > 0.55 ? i % 3 === 0 : false,
+        });
       });
-    if (R3.length) K.P.push({ t: 'seerosen', m: 'teich_blatt', ph: 0, c: [0, 0, 0], r: hypot(o.w, o.d) / 2, liste: R3 });
+    if (R3.length)
+      K.P.push({ t: 'seerosen', m: 'teich_blatt', ph: 0, c: [0, 0, 0], r: hypot(o.w, o.d) / 2, liste: R3 });
     K.P.push({
       t: 'bausatz',
       m: 'teich_gruen',
@@ -644,7 +709,14 @@ export const GBTEICH = (() => {
     B.drape = true;
     B.teich = true;
     B.name = { natur: 'Naturteich', kies: 'Teich mit Kiesufer', wild: 'Wilder Teich' }[ART];
-    B.info = { teich: max(10, round((F.m3 * 1000) / 50) * 50), tief: r2(F.tief - WS), m3: r1(F.m3 * 1.15 + A * 0.12), wasser: r1(F.flaeche), pflanzen: G.length + R3.length, arten: zaehl };
+    B.info = {
+      teich: max(10, round((F.m3 * 1000) / 50) * 50),
+      tief: r2(F.tief - WS),
+      m3: r1(F.m3 * 1.15 + A * 0.12),
+      wasser: r1(F.flaeche),
+      pflanzen: G.length + R3.length,
+      arten: zaehl,
+    };
     return B;
   }
   return { feld, bau, findling, seerosen, wasserfarbe, UFER, WS, LIPPE, saat };

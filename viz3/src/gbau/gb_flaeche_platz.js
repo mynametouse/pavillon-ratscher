@@ -43,6 +43,24 @@ export const GBFLPLATZ = (() => {
     }
     return b;
   }
+  // the convex outline round some points
+  function huelle(P) {
+    const S = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+      halb = L => {
+        const H = [];
+        for (const q of L) {
+          for (let n = H.length; n > 1; n = H.length) {
+            const a = H[n - 2],
+              b = H[n - 1];
+            if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 1e-9) break;
+            H.pop();
+          }
+          H.push(q);
+        }
+        return H.slice(0, -1);
+      };
+    return halb(S).concat(halb(S.reverse()));
+  }
   // broken slabs over the whole outline: irregular cells; those at the rim are broken along it
   function platten(K, P, k, fuge) {
     const B = GBFORM.kasten(P),
@@ -50,7 +68,15 @@ export const GBFLPLATZ = (() => {
       R = [];
     for (const c of C) {
       const m = [0, 1].map(j => c.P.reduce((s, q) => s + q[j], 0) / c.P.length);
-      if (abstand(P, m[0], m[1]) < 0.05) continue;
+      const tief = abstand(P, m[0], m[1]);
+      if (tief < -0.14) continue;
+      // (a cell with its middle at the rim or beyond: its piece leans towards a place inside)
+      if (tief < 0.1) {
+        const r = amRand(P, m),
+          l = (hypot(m[0] - r[0], m[1] - r[1]) || 1) * (tief < 0 ? -1 : 1);
+        m[0] = r[0] + ((m[0] - r[0]) / l) * 0.12;
+        m[1] = r[1] + ((m[1] - r[1]) / l) * 0.12;
+      }
       // long sides near the rim get a point more, so that they follow the curve; what lies outside comes back to it
       const Q = [];
       let raus = false;
@@ -67,8 +93,9 @@ export const GBFLPLATZ = (() => {
           e = 0.012 + 0.03 * rnd(c.k + i, 66); // (not sawn: some millimetres here, a finger's breadth there)
         return [r[0] + ((m[0] - r[0]) / l) * e, r[1] + ((m[1] - r[1]) / l) * e];
       }).filter((q, i, L) => i === 0 || hypot(q[0] - L[i - 1][0], q[1] - L[i - 1][1]) > 0.015);
-      const S = raus ? Z : c.P;
-      if (S.length < 3 || Math.abs(GBGEL.flaeche(S)) < 0.045) continue;
+      // (a corner that came back too far would cross a side: then the piece breaks round)
+      const S = !raus ? c.P : GBFORM.kreuzt(Z) ? huelle(Z) : Z;
+      if (S.length < 3 || Math.abs(GBGEL.flaeche(S)) < 0.028) continue;
       R.push(S);
       K.stein('gel_stein' + (1 + floor(rnd(c.k, 68) * 3)), {
         ax: 'z',
@@ -172,7 +199,14 @@ export const GBFLPLATZ = (() => {
       return B;
     }
     if (art === 'platten') {
-      GBWEG.belag(K, P, kante ? 'splitt' : 'erde', { rand: rd, k, lose: 0.25, gras: kante ? 0.3 : 1, hoch: 0.022, zelle: max(0.5, Math.sqrt(A / 500)) });
+      GBWEG.belag(K, P, kante ? 'splitt' : 'erde', {
+        rand: rd,
+        k,
+        lose: 0.25,
+        gras: kante ? 0.3 : 1,
+        hoch: 0.022,
+        zelle: max(0.5, Math.sqrt(A / 500)),
+      });
       const R = platten(K, P, k, kante ? 0.026 : 0.034);
       fugen(K, P, R, A, k, kante ? 0.45 : 1);
       K.fl('Garten', 'Natursteinplatten 3–5 cm, unregelmäßig gebrochen', r1(A * 0.93), 'm²');
@@ -180,7 +214,12 @@ export const GBFLPLATZ = (() => {
       B.info = { platz: { flaeche: r1(A), art, platten: R.length } };
     } else {
       GBWEG.belag(K, P, art, { rand: rd, k });
-      K.fl('Garten', art === 'splitt' ? 'Wegesplitt 5/8, 4 cm' : 'Wegekies 8/16, 5 cm', r2(A * (art === 'splitt' ? 0.04 : 0.05)), 'm³');
+      K.fl(
+        'Garten',
+        art === 'splitt' ? 'Wegesplitt 5/8, 4 cm' : 'Wegekies 8/16, 5 cm',
+        r2(A * (art === 'splitt' ? 0.04 : 0.05)),
+        'm³'
+      );
       B.info = { platz: { flaeche: r1(A), art } };
     }
     K.fl('Garten', 'Schotter 0/32 als Tragschicht, 15 cm', r2(A * 0.15), 'm³');
@@ -193,7 +232,11 @@ export const GBFLPLATZ = (() => {
     const P = GBFORM.umriss(o.f),
       A = GBFORM.inhalt(P);
     if (o.rand !== 'weich')
-      GBWEG.randListe(K, GBWEG.rand(K, P, o.rand, { zu: true, k: saat(o.f), aussen: aussen(P) }) || GBFORM.laenge(P, true), o.rand);
+      GBWEG.randListe(
+        K,
+        GBWEG.rand(K, P, o.rand, { zu: true, k: saat(o.f), aussen: aussen(P) }) || GBFORM.laenge(P, true),
+        o.rand
+      );
     K.fl('Garten', 'Rasensaat (Kräuter- oder Gebrauchsrasen, 25 g je m²)', r1(A));
     B.drape = true;
     B.bareForm = [];
