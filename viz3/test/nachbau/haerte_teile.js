@@ -40,7 +40,14 @@
           const t = Date.now(),
             f = H.funde.length,
             n = H.n;
-          const K = await H.karte(e, O[k % O.length], { max: kurz ? 0 : 90 });
+          let K = null;
+          try {
+            K = await H.karte(e, O[k % O.length], { max: kurz ? 0 : 90 });
+          } catch (er) {
+            // (the program failed under one card: said, and on to the next one)
+            H.fund('Karte bricht ab', e.name, String((er && er.stack) || er).slice(0, 600));
+            await H.neuAnfang().catch(() => 0);
+          }
           k++;
           zeile(
             `${k}/${M.length} ${[e.fach, e.ort, e.gruppe, e.name].filter(Boolean).join(' / ')} · ${K ? K.art + (K.gesetzt != null ? ' · gesetzt ' + K.gesetzt : '') + (K.zug ? ' · Ziehen: ' + K.zug : '') + (K.dreh ? ' · Drehen: ' + K.dreh : '') : ''} · ${H.n - n} Handlungen · ${Math.round((Date.now() - t) / 100) / 10} s${H.funde.length > f ? ' · FUNDE ' + (H.funde.length - f) : ''}`
