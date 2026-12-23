@@ -172,10 +172,12 @@ export const GBAU = (() => {
     const k = ALLE.find(q => !draftUsed(q));
     if (!k) return null;
     let nid = 1;
+    const alt = new Map(); // natur-versorgung: old ids → new ones (a line names its two ends)
     const items = (d.items || [])
       .filter(e => e && GBKAT.typ(e.typ) && [e.x, e.y].every(Number.isFinite))
       .map(e => {
-        const [x, y] = ort1(e.x, e.y);
+        const [x, y] = e.typ === 'leitung' ? [e.x, e.y] : ort1(e.x, e.y);
+        if (Number.isInteger(e.id)) alt.set(e.id, nid);
         return {
           id: nid++,
           typ: e.typ,
@@ -185,6 +187,11 @@ export const GBAU = (() => {
           o: Object.assign({}, e.o || {}),
         };
       });
+    for (const it of items)
+      if (it.typ === 'leitung')
+        for (const q of ['von', 'nach'])
+          if (Array.isArray(it.o[q]) && typeof it.o[q][0] === 'number')
+            it.o[q] = [alt.get(it.o[q][0]) || 0, it.o[q][1]];
     ST.entw.rest[k] = {
       items,
       nid,

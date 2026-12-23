@@ -192,8 +192,8 @@ export const GGVS = (() => {
     ],
     wasser: [
       [
-        'Erst das Labor, dann der Filter',
-        'Die Probe zeigt, ob Keime, Eisen, Mangan oder Nitrat im Wasser sind. Jeder Filter hält nur einen Teil davon auf. Danach einmal im Jahr wieder messen.',
+        'Wie viel Wasser ist das?',
+        'Hier sind es 25 bis 60 Liter am Tag und Kopf, zu Hause rund 120. Zum Trinken und Kochen braucht man davon nur vier.',
       ],
       [
         'Darf ich das?',
@@ -449,7 +449,9 @@ export const GGVS = (() => {
             ''
         )
       ),
-      eins = im.size === 1 ? [...im][0] : '',
+      // a module on a roof lies over its building: that one is looked at, never the camera under the roof
+      dach = L.map(q => N.haus.find(h => h.teile.some(f => GBFORM.drin(f, q.x, q.y)))).find(Boolean),
+      eins = im.size === 1 ? [...im][0] : dach ? dach.id : '',
       fokus = String(eins).startsWith('b:')
         ? { art: 'bestand', id: eins.slice(2) }
         : { art: 'bau', id: eins || L[Math.floor(L.length / 2)].id };
