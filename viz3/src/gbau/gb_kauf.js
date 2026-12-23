@@ -128,14 +128,26 @@ export const GBKAUF = (() => {
     [/jungpflanze|^salat|^erdbeeren/i, q => (q.menge ? 1.5 : 12), 0.3],
     [/samen|saat/i, 8, 0.3],
     [/pflanzkörbe/i, 12, 1],
+    [/^tomaten/i, 4, 0.3],
+    [/^uferpflanzen/i, 40, 2],
+    [/^schildchen/i, 4, 0.1],
+    [/schilf- und bambus/i, 8, 0.5],
     // ---- timber that is in no list
     [/deckleisten/i, 1.1, 0.4],
+    [/^leisten 4/i, 2, 0.8],
+    [/^leisten? 5 × 5/i, 8, 3],
+    [/^leisten$/i, 6, 1],
+    [/^tafeln 21/i, 16, 12],
+    [/^gasflasche/i, 35, 10],
+    [/bachlaufpumpe/i, 90, 3],
+    [/stahlmatte/i, 15, 8],
     [/blendbrett|^bretter? \d|^brett /i, { m: 3.5, '': 8 }, { m: 1.6, '': 4 }],
     [/bohle/i, { m: 7, '': 14 }, { m: 5, '': 10 }],
   ];
   // only for the time of building
   const HILF = [
     [/maurerschnur/i, q => (q.menge ? 5 / q.menge : 5), 0],
+    [/^schnur\b/i, q => (q.menge ? 5 / q.menge : 0), 0], // (one is there from the first step)
     [/pflöcke? als|pflock|pflöcke|holzpfl/i, 0.8, 0.5],
     [
       /latten? als stütze|latten? .*stütze|^latten?\b|dachlatte|vier latten/i,
@@ -156,6 +168,11 @@ export const GBKAUF = (() => {
     [/mineralwolle|alufolie|profilholzklammer/i, /innenverkleidung/i],
     [/saunasteine|holzofen für saunen|kohlenmonoxid/i, /saunaofen/i],
     [/mörtel|^klinker/i, /klinker/i],
+    [/schotter|zement|^kies|stahlmatte/i, /^fundament aus schotter|^punktfundamente (30|\(schraub)/i],
+    [/^kies 8/i, /^kies 8\/16/i],
+    [/^natursteinplatten/i, /^bodenplatten/i],
+    [/^bögen aus/i, /rosenbogen/i],
+    [/einfassung|stahlband|randstein/i, /^einfassung aus/i],
     [/glashalter|glasleiste|gummiauflage|scheibe|deckleiste mit/i, /glas|scheibe|stegplatte/i],
     [/^betonsteine 30/i, /punktfundamente \(beton/i],
     [/ibc/i, /ibc/i],
@@ -183,38 +200,39 @@ export const GBKAUF = (() => {
     kubus: 0.26,
     blockhaus: 0.21,
     schuppen: 0.37,
+    werkschuppen: 0.23,
     sauna: 0.17,
     'sauna-veranda': 0.2,
-    gewaechshaus: 0.19,
-    orangerie: 0.15,
-    pergola: 0.61,
-    sitzpavillon: 0.42,
-    'anbau-vordach': 0.26,
-    'anbau-veranda': 0.32,
+    gewaechshaus: 0.24,
+    orangerie: 0.2,
+    pergola: 0.48,
+    sitzpavillon: 0.36,
+    'anbau-vordach': 0.31,
+    'anbau-veranda': 0.38,
     'anbau-raum': 0.22,
     'anbau-wintergarten': 0.18,
-    holzlager: 0.44,
+    holzlager: 0.52,
     hochbeet: 0.26,
     kompost: 0.7,
-    feuerstelle: 0.31,
-    sitzplatz: 0.2,
+    feuerstelle: 0.1,
+    sitzplatz: 0.18,
     dusche: 0.43,
-    holzdeck: 0.44,
+    holzdeck: 0.3,
     wassertank: 0.31,
     gartenbank: 0.99,
     schaukel: 0.5,
     sandkasten: 0.21,
     rosenbogen: 0.44,
-    fruehbeet: 0.57,
-    grill: 0.36,
-    insektenhotel: 1.07,
-    kies: 0.98,
+    fruehbeet: 0.61,
+    grill: 0.06,
+    insektenhotel: 1.3,
+    kies: 0.77,
     platten: 0.15,
     teich: 0.43,
     'teich-rund': 0.41,
     'teich-lang': 0.38,
     teichfrei: 0.58,
-    wasserlauf: 0.43,
+    wasserlauf: 1.15,
     hirnkueche: 0.14,
     'hirnkueche-ecke': 0.17,
     'hirnkueche-bogen': 0.19,
@@ -223,7 +241,7 @@ export const GBKAUF = (() => {
     stirntisch: 0.39,
     halbstammbank: 0.31,
     baumtisch: 0.18,
-    bocktisch: 0.82,
+    bocktisch: 0.88,
     drechselhocker: 1.3,
     schwebebank: 0.25,
     stammlampe: 0.39,
@@ -232,12 +250,16 @@ export const GBKAUF = (() => {
     futterhaus: 0.33,
     steinhaufen: 0.76,
     igelhaus: 0.17,
+    leitung: 1.05,
     'vs-brunnen': 0.32,
     'vs-druck': 0.16,
-    'vs-erdtank': 0.13,
+    'vs-erdtank': 0.11,
     'vs-filter': 0.09,
     'vs-toilette': 0.09,
-    'vs-zapfstelle': 0.7,
+    'vs-zapfstelle': 0.63,
+    'vs-dusche': 0.24,
+    'vs-spuele': 0.22,
+    'vs-regner': 0.4,
   };
   const anteil = typ => ANTEIL[typ] || 0.08;
   const wert = (v, q) => (typeof v === 'function' ? v(q) : v && typeof v === 'object' ? v[q.einheit || ''] : v);
@@ -260,11 +282,12 @@ export const GBKAUF = (() => {
   }
   // ---------------------------------------------------------------- weights of the list's own rows ----------------------------------------------------------------
   const KG = [
+    [/^punktfundamente mit/i, 3], // (the shoe; its concrete stands in the steps as cement and gravel)
+    [/^punktfundamente (30|\(schraub)|^fundament aus/i, 0], // (all of it stands in the steps)
     [/^punktfundamente/i, 35],
     [/^betonplatte \(/i, 360],
     [/^streifenfundament/i, 440],
     [/^(gehwegplatten|betonplatten 30)/i, 10],
-    [/^punktfundamente mit/i, 150],
     [/ziegel|biberschwanz/i, 45],
     [/schindel/i, 11],
     [/^dachpappe/i, 6],
@@ -302,7 +325,13 @@ export const GBKAUF = (() => {
     LIEFERN = 1100;
   const de = v =>
     v >= 1000 ? (Math.round(v / 100) / 10).toFixed(1).replace('.', ',') + ' t' : Math.round(v / 10) * 10 + ' kg';
-  function fracht(L) {
+  function fracht(L0) {
+    const L = [];
+    for (const q of L0) {
+      const da = L.find(e => e.was === q.was);
+      if (da) da.kg += q.kg || 0;
+      else L.push({ ...q });
+    }
     const S = L.filter(q => q.kg > 0).sort((a, b) => b.kg - a.kg),
       kg = S.reduce((s, q) => s + q.kg, 0),
       lose = S.filter(q => q.lose).reduce((s, q) => s + q.kg, 0),

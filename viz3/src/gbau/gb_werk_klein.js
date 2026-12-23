@@ -2132,7 +2132,10 @@ export const GBWKLEIN = (() => {
         'Gleich zum Fest kräftig einheizen. Das Wasser in den Fugen wird zu Dampf und sprengt sie.',
         'Ein Eimer Sand oder Wasser steht daneben. Glut nie in die Mülltonne, sie glimmt noch am nächsten Tag.',
         ['Feuerzange', 'Eimer Wasser'],
-        [...(Ab.length ? [`1 Lärchenplatte 4 cm dick, ${cm(hv(Ab)[1] - hv(Ab)[0])}`] : []), 'trockenes Buchenholz']
+        [
+          ...(Ab.length ? [`Bohlen 4 cm aus Lärche, ${cm(hv(Ab)[1] - hv(Ab)[0])}`, '2 Leisten 4 × 4 cm'] : []),
+          'trockenes Buchenholz',
+        ] // v25-praxis
       ),
       2,
       (X, T) => {

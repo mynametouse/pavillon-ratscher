@@ -792,7 +792,17 @@ export const GGWOREIN = (() => {
       dazu = (A, z, g) => {
         const m = /^(rund )?(\d+(?:,\d+)?)(?: (Sack|t|m³|m²|m|l|kg))?$/.exec(z.menge || ''),
           da = A.find(q => q.was === z.was);
-        if (!da) A.push({ was: z.was, menge: z.menge, eur: z.eur, g, kg: z.kg || z.kgHolz || 0, lose: !!z.lose, m });
+        if (!da)
+          A.push({
+            was: z.was,
+            menge: z.menge,
+            eur: z.eur,
+            g,
+            kg: z.kg || z.kgHolz || 0,
+            lose: !!z.lose,
+            m,
+            last: z.last || [],
+          });
         else {
           if (da.m && m && (da.m[3] || '') === (m[3] || '')) {
             const v = parseFloat(da.m[2].replace(',', '.')) + parseFloat(m[2].replace(',', '.'));
@@ -801,6 +811,7 @@ export const GGWOREIN = (() => {
           } else if (z.menge && z.menge !== da.menge) da.menge = da.menge ? da.menge + ' + ' + z.menge : z.menge;
           da.eur = (da.eur || 0) + (z.eur || 0) || da.eur;
           da.kg += z.kg || z.kgHolz || 0;
+          da.last = [...da.last, ...(z.last || [])];
         }
       };
     for (const v of vor) {
@@ -810,7 +821,7 @@ export const GGWOREIN = (() => {
           // (what no step names, a solar panel, the pump itself, is bought before the work on it begins)
           if (
             g.id !== 'da' &&
-            z.eur !== 0 &&
+            (z.eur !== 0 || g.id === 'holz') &&
             !/^Reserve/.test(z.was) &&
             (z.schritte.length ? z.schritte.some(n => S.has(n)) : v.anfang)
           ) {
@@ -837,7 +848,9 @@ export const GGWOREIN = (() => {
                 ),
               },
             ]),
-        ...L.filter(q => q.kg > 0).map(q => ({ was: q.was.replace(/ \d.*$/, ''), kg: q.kg, lose: q.lose })),
+        ...L.flatMap(q => [q, ...q.last])
+          .filter(q => q.kg > 0)
+          .map(q => ({ was: q.was.replace(/ \d.*$/, ''), kg: q.kg, lose: q.lose })),
       ]);
     return {
       kaufen,
