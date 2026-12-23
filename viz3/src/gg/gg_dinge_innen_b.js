@@ -185,7 +185,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'papierlampe',
       name: 'Papierlampe',
-      text: 'Große Kugel aus Reispapier, das Licht wird weich.',
+      text: 'Große Kugel aus Reispapier, das Licht wird weich. Mit Akku-Birne, ganz ohne Kabel.',
       kat: 'licht',
       bau: 'papierlampe',
       mass: [0.46, 0.72, 0.46],
@@ -199,7 +199,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'korblampe',
       name: 'Korblampe',
-      text: 'Schirm aus geflochtener Weide, wirft ein Muster an die Wände.',
+      text: 'Schirm aus geflochtener Weide, wirft ein Muster an die Wände. Mit Akku-Birne, ganz ohne Kabel.',
       kat: 'licht',
       bau: 'korblampe',
       mass: [0.44, 0.76, 0.44],
@@ -227,7 +227,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'stehlampe',
       name: 'Stehlampe',
-      text: 'Dreibein aus Esche mit Leinenschirm, zum Lesen.',
+      text: 'Dreibein aus Esche mit Leinenschirm, zum Lesen. Braucht eine Steckdose oder die Powerstation.',
       kat: 'licht',
       bau: 'stehlampe',
       mass: [0.49, 1.5, 0.53],
@@ -240,7 +240,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'tischlampe',
       name: 'Tischlampe',
-      text: 'Tonfuß mit Leinenschirm.',
+      text: 'Tonfuß mit Leinenschirm, darin eine Akku-Birne.',
       kat: 'licht',
       bau: 'tischlampe',
       mass: [0.27, 0.4, 0.26],
@@ -268,7 +268,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'lichterglas',
       name: 'Glas mit Lichterkette',
-      text: 'Großes Glas, darin ein Knäuel kleiner Lichter.',
+      text: 'Großes Glas, darin ein Knäuel kleiner Lichter mit Batterie.',
       kat: 'licht',
       bau: 'lichterglas',
       mass: [0.17, 0.29, 0.17],
@@ -282,7 +282,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'wandlampe',
       name: 'Wandlampe mit Gelenkarm',
-      text: 'Messing, der Arm lässt sich zum Lesen heranziehen.',
+      text: 'Messing, der Arm lässt sich zum Lesen heranziehen. Mit Akku-Birne.',
       kat: 'licht',
       bau: 'wandlampe',
       mass: [0.17, 0.35, 0.4],

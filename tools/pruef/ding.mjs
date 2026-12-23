@@ -108,6 +108,14 @@ export function pruefeDing(D, K3, d) {
       wo: [0, 0, b[4]],
       mass: b[4],
     });
+  // a lamp says what it runs on: there is no mains in the garden
+  if (
+    (d.daemmer || (Array.isArray(d.nutzen) && d.nutzen.some(q => q && q.art === 'licht'))) &&
+    !/solar|sonne|kerze|teelicht|akku|batterie|docht|öl|petroleum|feuer|glut|kabel|strom|steckdose|wachs|fackel|volt/i.test(
+      [d.name, d.text, d.such].join(' ')
+    )
+  )
+    F.push({ k: 'strom', lv: 2, text: 'leuchtet, aber nichts sagt, womit', wo: [0, 0, 0], mass: 1 });
   if (d.nutzen === 'sitzen' || d.kat === 'sitzen') {
     const H = [];
     for (let i = -2; i <= 2; i++) for (let j = -1; j <= 2; j++) H.push(oben(K, (i * M[0]) / 5, (j * M[1]) / 5, 0.95));
