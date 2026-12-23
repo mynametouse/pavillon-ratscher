@@ -24,6 +24,7 @@ export const GGWALDREIN = (() => {
     if (v < 1) return Math.round(v * 20) * 50 + ' g';
     return (v < 10 ? (Math.round(v * 2) / 2).toString().replace('.', ',') : v < 100 ? Math.round(v) : Math.round(v / 10) * 10) + ' kg'; // prettier-ignore
   }
+  const zahl = n => ['null', 'ein'][n] || (n <= 12 ? ZAHL[n] : String(n));
   const ZAHL = ['', 'einem', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
   const jahre = n => (n <= 1 ? 'Im ersten Jahr' : `In ${ZAHL[n] || n} Jahren`);
   const liste = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1]);
@@ -31,7 +32,7 @@ export const GGWALDREIN = (() => {
   const GUT = 'hilft',
     SCHLECHT = 'stoert';
   // (a gram of nitrogen among twenty is true and helps nobody: too little to be told)
-  const zaehlt = p => (p.wirkung === GUT || p.wirkung === SCHLECHT) && !(p.staerke < 0.08);
+  const zaehlt = p => (p.wirkung === GUT || p.wirkung === SCHLECHT) && !p.klein && !(p.staerke < 0.08);
   // wer(key): what kind a plant is – without a choice every kind of help is to be seen, not the same one twenty times
   function linien(paare, wahl = '', n = 22, wer = k => k) {
     const L = (paare || []).filter(p => zaehlt(p) && p.a !== p.b && (!wahl || p.a === wahl || p.b === wahl)),
@@ -89,6 +90,18 @@ export const GGWALDREIN = (() => {
       else Z.set(k, [p]);
     }
     return [...Z.values()];
+  }
+  // of the trees of today at most three in a storey, the highest first, never close together: a garden, not a fence of trunks
+  function wenige(L, n = 3, abstand = 0.2) {
+    const da = {};
+    return [...L]
+      .sort((a, b) => !!a.heute - !!b.heute || b.h - a.h)
+      .filter(d => {
+        if (!d.heute) return true;
+        const T = (da[d.schicht] = da[d.schicht] || []);
+        if (T.length >= n || T.some(q => Math.abs(q - d.q) < abstand)) return false;
+        return T.push(d.q);
+      });
   }
   // things of the section: where they stand, half pulled apart in each storey, so that one behind the other is seen beside it
   function verteilt(L) {
@@ -225,7 +238,9 @@ export const GGWALDREIN = (() => {
     linien,
     gruppen,
     gebuendelt,
+    wenige,
     verteilt,
+    zahl,
     dick,
     bogen,
     weich,

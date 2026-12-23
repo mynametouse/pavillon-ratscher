@@ -19,7 +19,7 @@ export const GGWALDSCHNITT = (() => {
     wurzel: { name: 'Wurzeln', y: 219, h: 0.4, r: 0.5 },
   };
   const FOLGE = Object.keys(SCHICHT);
-  const LINKS = 98, // the column of the labels
+  const LINKS = 106, // the column of the labels
     ERDE = 186, // where the ground is
     HOCH = 240,
     MAXH = 13;
@@ -111,7 +111,8 @@ export const GGWALDSCHNITT = (() => {
     );
   }
   function baum(d, x, m, R) {
-    const H = hoch(d.h),
+    // (what is higher than the picture ends at different heights all the same)
+    const H = hoch(d.h) * (d.h > MAXH * 0.8 ? 0.86 + 0.18 * R() : 1),
       w = klemm(d.r * m * 1.6, 11, 38),
       laub = d.laub || '#6b8f4a',
       oben = ERDE - H,

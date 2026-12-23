@@ -56,6 +56,15 @@ test('the section: plants of one storey that stand behind each other are pulled 
   assert.equal(V.find(d => d.heute).q, 0.5);
 });
 
+test('the section: of ten trees in a row three are drawn, apart from each other; what is planned stays', () => {
+  const D = Array.from({ length: 10 }, (_, i) => ({ key: 'b:' + i, schicht: 'krone', q: 0.1 + i * 0.03, h: 9 + i, heute: true })).concat({ key: 'b:x', schicht: 'krone', q: 0.9, h: 6, heute: true }, { key: 'p:1', schicht: 'krone', q: 0.2, h: 4 }, { key: 'p:2', schicht: 'krone', q: 0.21, h: 4 }), // prettier-ignore
+    W = R.wenige(D),
+    T = W.filter(d => d.heute).map(d => d.q).sort(); // prettier-ignore
+  assert.ok(T.length <= 3 && T.length >= 2 && T.every((q, i) => !i || q - T[i - 1] >= 0.2), T.join(' '));
+  assert.equal(W.filter(d => !d.heute).length, 2);
+  assert.deepEqual([1, 2, 9, 14].map(R.zahl), ['ein', 'zwei', 'neun', '14']);
+});
+
 test('a line bends: it begins and ends at its plants, rises between them, and the way back lies on the other side', () => {
   const a = { x: 0, y: 0, z: 1 },
     b = { x: 10, y: 0, z: 3 },

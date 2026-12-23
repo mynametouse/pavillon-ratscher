@@ -47,6 +47,7 @@ export const GGWALD = (() => {
     offen: '', // the gap that shows all it could be filled with
     stock: '', // the storey pointed at
     tier: '', // the animal one wants to know more about
+    alle: false, // all gaps, not only the first two
     alter0: null, // the age the planner showed before
     an0: false, // it was open a moment ago (another tab)
     hin: false, // the picture still has to go there
@@ -271,7 +272,7 @@ export const GGWALD = (() => {
   function sache(e) {
     if (!e) return null;
     const { id, o = null, n = 0, warum = '' } = typeof e === 'string' ? { id: e } : e,
-      t = String(id || '').split(':');
+      t = String(id || '').replace(/^ding:/, 'bau:ding:').split(':'); // prettier-ignore
     if (t[0] === 'bau') {
       const T = GBKAT.typ(t[1]),
         dg = t[2] && window.GGDATEN && window.GGDATEN.byId ? window.GGDATEN.byId.get(t[2]) : null,
@@ -344,7 +345,9 @@ export const GGWALD = (() => {
     if (w) return einer(w);
     let h = '';
     const gut = ((D.saetze && D.saetze.gut) || []).slice(0, 3),
-      fehlt = ((D.saetze && D.saetze.fehlt) || []).slice(0, 3);
+      alle = D.luecken || [],
+      fehlt = ((D.saetze && D.saetze.fehlt) || []).slice(0, U.alle ? 3 : 2),
+      rest = alle.filter(l => !fehlt.some(s => s.luecke === l.id));
     if (gut.length)
       h += `<h5>Das läuft gut</h5><ul class="gg-wald-l">${gut.map(s => `<li class="gg-wald-z gut" data-keys="${esc((s.keys || []).join(' '))}" tabindex="0">${(s.keys || []).length ? paarBild(s.keys) : tiere((D.tiere || []).filter(t => s.satz.includes(t.name))) || paarBild()}<p>${esc(s.satz)}</p></li>`).join('')}</ul>`;
     if (fehlt.length)
@@ -355,7 +358,9 @@ export const GGWALD = (() => {
             ? luecke(L)
             : `<li class="gg-wald-z fehlt" data-keys="${esc((s.keys || []).join(' '))}" tabindex="0">${paarBild(s.keys)}<p>${esc(s.satz)}</p></li>`;
         })
-        .join('')}</ul>`;
+        .join(
+          ''
+        )}${U.alle ? rest.map(luecke).join('') : ''}</ul>${rest.length ? `<button type="button" class="gg-wald-mehr weiter" data-alle="1" aria-expanded="${!!U.alle}">${U.alle ? 'Nur das Wichtigste' : rest.length === 1 ? '… und noch etwas' : `… und ${R.zahl(rest.length)} weitere Dinge`}</button>` : ''}`;
     if (R.linien(D.paare, '', 22, sorte).length)
       h +=
         '<p class="gg-wald-tipp"><i class="gut"></i> hilft <i class="schlecht"></i> stört. Klick im Bild auf eine Pflanze zeigt ihre Linien.</p>';
@@ -402,7 +407,7 @@ export const GGWALD = (() => {
         `<div><b>${R.anteil(v)}</b><span>${n}</span><i style="--v:${Math.round(R.klemm(v || 0, 0, 1) * 1000) / 10}%"></i></div>`;
     let h = `<p class="gg-wald-satz">${R.jahre(U.jahr)} ${E.kg >= 1 ? `etwa ${R.kilo(E.kg)} im Jahr.` : 'gibt der Garten noch nichts her.'}</p>`;
     if (E.kg >= 1)
-      h += `<p class="gg-wald-klein">${R.satt(E.tage)}${E.uebrig > 5 && E.uebrig > E.kg * 0.12 ? ` Etwa ${R.kilo(E.uebrig)} kommen auf einmal, das ist mehr, als zwei essen können.` : ''} So viel ist das von dem, was beide im Jahr brauchen:</p><div class="gg-wald-anteil">${balken('Energie', a.energie)}${balken('Eiweiß', a.eiweiss)}${balken('Vitamin C', a.vitc)}</div>`;
+      h += `<p class="gg-wald-klein">${R.satt(E.tage)} Von dem, was beide im Jahr brauchen, sind das:</p><div class="gg-wald-anteil">${balken('Energie', a.energie)}${balken('Eiweiß', a.eiweiss)}${balken('Vitamin C', a.vitc)}</div>`;
     const jetzt = U.mon || new Date(GPLAN.gday() * 864e5).getUTCMonth() + 1;
     h += `<div class="gg-wald-teller">${(E.monate || [])
       .map((m, i) => {
@@ -414,18 +419,25 @@ export const GGWALD = (() => {
       .join('')}</div>`;
     const m = (E.monate || [])[jetzt - 1];
     if (m) h += `<p class="gg-wald-monat">${esc(R.monatSatz(m, jetzt - 1, true))}</p>`;
-    const mehr = (E.mehr || []).slice(0, 3);
+    const mehr = (E.mehr || []).map(q => [q, sache(Object.assign({}, q, { n: q.n || menge(q) }))]).filter(q => q[1]).slice(0, 3); // prettier-ignore
     if (mehr.length)
-      h += `<h5>Das brächte am meisten</h5><ul class="gg-wald-l">${mehr
-        .map(q => {
-          const s = sache(q);
-          return `<li class="gg-wald-z">${kreis(s ? s.bild : '')}<p>${esc(q.satz)}</p>${s ? knopfSetzen(s) : ''}</li>`;
-        })
+      h += `<h5>So wird mehr daraus</h5><ul class="gg-wald-l">${mehr
+        .map(
+          ([q, s]) =>
+            `<li class="gg-wald-z">${kreis(s.bild)}<p><span class="kurz" title="${esc(q.satz)}">${esc(q.satz)}</span></p>${knopfSetzen(s)}</li>`
+        )
         .join('')}</ul>`;
     return (
       h +
-      '<p class="gg-wald-tipp">Der grüne Rand zeigt, wie weit der Teller zwei Menschen satt macht. Was gerade reif ist, steht in <button type="button" class="gg-wald-link" data-tue="ernte">Gartenjahr: Ernte</button>.</p>'
+      `<p class="gg-wald-tipp">Der grüne Rand zeigt, wie weit der Teller zwei Menschen satt macht.${E.uebrig > 5 && E.uebrig > E.kg * 0.12 ? ` Etwa ${R.kilo(E.uebrig)} kommen auf einmal, das ist mehr, als zwei essen können.` : ''} Was gerade reif ist, steht in <button type="button" class="gg-wald-link" data-tue="ernte">Gartenjahr: Ernte</button>.</p>`
     );
+  }
+  // as many as the sentence speaks of: „10 m² Kartoffeln“, „Drei Pflanzen Haselnuss“
+  function menge(q) {
+    const p = art(q.id);
+    if (!p) return 0;
+    if (/^10 m²/.test(q.satz)) return Math.min(60, Math.round(10 / Math.max(0.1, (Math.PI * ((p.breite_m[0] + p.breite_m[1]) / 2) ** 2) / 4))); // prettier-ignore
+    return /^Drei /.test(q.satz) ? 3 : 0;
   }
   // what is missing for whom: one line for each thing, with the animals it would help ('bluete:4' is the gap of that name: its first plant fills it)
   function wuensche(T) {
@@ -534,7 +546,7 @@ export const GGWALD = (() => {
         heute: o.art === 'baum',
       });
     }
-    return R.verteilt(L.filter(o => o.q >= -0.02 && o.q <= 1.02));
+    return R.verteilt(R.wenige(L.filter(o => o.q >= -0.02 && o.q <= 1.02)));
   }
   function aufbauSeite() {
     const S = U.D.schichten || [],
@@ -781,22 +793,38 @@ export const GGWALD = (() => {
       weit = P2 ? 2 * Math.max(...P2.map(p => Math.hypot(p[0], p[1]))) : Math.hypot(F.w || 1, F.d || 1);
     return { o, weit: R.klemm(weit, 0.8, 9) };
   }
+  // a free circle as wide as that, wet: how far from the brook
+  const frei = (q, weit, licht, wet) =>
+    safe(
+      () =>
+        GGBLUETE.platzFuer({ id: 'waldgarten-' + (q.typ || q.id), name: q.name, form: 'staude', schicht: 'kraut', licht, boden: { feuchte: ['frisch'], staunaesse: 'nein' }, hoehe_m: [0.5, 0.6], breite_m: [weit, weit + 0.1], pflanzhoehe_m: 0.2, wuchs_jahre: 1, abstand_m: weit, einzeln: true }, { wet }), // prettier-ignore
+      null
+    );
   function platzFuer(q) {
     const W = window.GPWALD && window.GPWALD.platz;
     if (q.bau || q.gilde) {
       const m = q.bau ? maass(q) : { o: null, weit: R.klemm(q.weit, 3, 12) },
-        p = safe(
-          () =>
-            GGBLUETE.platzFuer({ id: 'waldgarten-' + q.typ, name: q.name, form: 'staude', schicht: 'kraut', licht: LICHT.find(l => l[0].test(q.typ || 'wiese'))[1], boden: { feuchte: ['frisch'], staunaesse: 'nein' }, hoehe_m: [0.5, 0.6], breite_m: [m.weit, m.weit + 0.1], pflanzhoehe_m: 0.2, wuchs_jahre: 1, abstand_m: m.weit, einzeln: true }, { wet: 10 }), // prettier-ignore
-          null
-        );
+        p = frei(q, m.weit, LICHT.find(l => l[0].test((q.typ || 'wiese') + ' ' + (q.ding || '')))[1], 10);
       return p && { x: p.x, y: p.y, o: m.o, grund: p.grund || '' };
     }
+    // a small vegetable bed: in rows, a hand's breadth apart from plant to plant when they are grown
+    if (q.n >= 8 && (q.p.form === 'einjaehrig' || q.p.schicht === 'wurzel')) {
+      const a = Math.max(0.28, (q.p.breite_m[0] + q.p.breite_m[1]) / 2) * 0.92,
+        je = Math.ceil(Math.sqrt(q.n * 1.4)),
+        B2 = Array.from({ length: q.n }, (_, i) => [
+          ((i % je) - (Math.min(je, q.n) - 1) / 2) * a,
+          (Math.floor(i / je) - (Math.ceil(q.n / je) - 1) / 2) * a,
+        ]),
+        p = frei(q, 0.4 + 2 * Math.max(...B2.map(v => Math.hypot(v[0], v[1]))), ['sonne'], 7);
+      if (p) return { punkte: B2.map(([x, y]) => [p.x + x, p.y + y].map(v => Math.round(v * 100) / 100)), x: p.x, y: p.y, grund: p.grund || '' }; // prettier-ignore
+    }
     if (W) {
-      // several of one kind: each at its own best place, near the first; woody ones know of each other
-      const L = [],
+      // several of one kind: what covers the ground spreads where the ground is open; woody ones stand near each other and know of each other
+      let L = [];
+      const n = Math.min(24, q.n || 1),
         holz = M.isTree(q.p) || q.p.schicht === 'strauch';
-      for (let i = 0; i < Math.min(24, q.n || 1); i++) {
+      if (n > 3 && !holz && window.GPWALD.plaetze) L = safe(() => window.GPWALD.plaetze(U.ein, q.id, n), null) || [];
+      for (let i = L.length; i < (L.length ? 0 : n); i++) {
         const ein = holz && i ? Object.assign({}, U.ein, { pflanzen: U.ein.pflanzen.concat(L.map((w, j) => ({ key: 'neu:' + j, id: q.id, x: w.x, y: w.y, alter: 0 }))) }) : U.ein, // prettier-ignore
           w = safe(() => W(ein, q.id, { ohne: L.map(z => [z.x, z.y]), nahe: L[0] ? [L[0].x, L[0].y] : null }), null);
         if (!w) break;
@@ -871,6 +899,10 @@ export const GGWALD = (() => {
     }
     const w = t.closest('[data-wald]');
     if (w) return void (w.dataset.wald === 'zu' ? zu() : waehle(''));
+    if (t.closest('[data-alle]')) {
+      U.alle = !U.alle;
+      return inhalt();
+    }
     const mo = t.closest('[data-mon]');
     if (mo) {
       U.mon = U.mon === +mo.dataset.mon ? 0 : +mo.dataset.mon;

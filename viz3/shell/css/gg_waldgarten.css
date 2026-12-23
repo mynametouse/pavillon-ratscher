@@ -31,6 +31,7 @@
 #ggwaldgarten h5.schlecht::before{background:var(--schl)}
 .gg-wald-mehr,.gg-wald-link{display:inline;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer}
 .gg-wald-mehr{display:block;margin-top:1px;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.gg-wald-mehr.weiter{margin:3px 0 0 4px;font-size:12px}
 .gg-wald-mehr:hover,.gg-wald-link:hover{color:var(--ink)}
 /* what else could fill a gap */
 .gg-wald-w{margin:0 0 6px 20px;padding-left:10px;border-left:2px solid color-mix(in srgb,var(--schl) 45%,transparent)}
@@ -62,7 +63,7 @@
 .gg-wald-teller button{padding:3px 1px 4px;border:0;border-radius:12px;background:none;color:var(--muted);font:500 11.5px/1.2 var(--f-body);cursor:pointer}
 .gg-wald-teller button:hover{background:var(--plate)}
 .gg-wald-teller button[aria-pressed="true"]{background:var(--plate);color:var(--ink);font-weight:700}
-.gg-wald-teller svg{display:block;width:63px;height:64px;margin:0 auto 1px}
+.gg-wald-teller svg{display:block;width:60px;height:61px;margin:0 auto}
 #ggwaldgarten .gg-wald-monat{margin:5px 0 0;font-size:13px}
 /* who lives here */
 .gg-wald-tiere{display:grid;grid-template-columns:repeat(5,1fr);gap:2px 0;margin:0 -6px}
