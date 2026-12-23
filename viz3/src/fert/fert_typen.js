@@ -64,7 +64,7 @@ export const FERTIGUNG = (() => {
     const M = FFRAESE,
       F = FMASS,
       N = M.bau().netze,
-      w = { x: 0.03, y: 0.02, n: F.Z0 + 0.135, b: 0 };
+      w = { x: 0.03, y: 0.09, n: F.Z0 + 0.135, b: 0 };
     w.b = Math.max(F.Z0, w.n + F.ABS.tief);
     const S = M.stelle(w).map(([t, p]) => [N, t, p]);
     S.push([FLEIT.netze(w), 'leit']);
@@ -84,7 +84,7 @@ export const FERTIGUNG = (() => {
     'fraes',
     'Rohling in die Ecke legen, Maße eintippen: plant beide Seiten, zieht die Saftrille, fast die Kante, fräst die Schweizer Kante. Holt sich jeden Fräser selbst.',
     {
-      masse: () => ({ w: 1, d: 1.1, h: 1.5 }),
+      masse: () => ({ w: 1.1, d: 1.1, h: 1.5 }),
       frei: () => ({
         // (one stands before its middle; at its left the blank comes in, at its right front the screen hangs)
         flaechen: [f('person', -0.5, 0.5, 0.55, 1.4)],
