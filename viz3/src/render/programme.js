@@ -82,10 +82,13 @@ export const PROGRAMME = (() => {
     S.rest = L.length;
     if (darf) ruht = darf;
   }
+  let zuletzt = 0;
   function hinterher() {
     if (unterwegs.length) unterwegs = unterwegs.filter(p => p.program && !bereit(p));
+    // (a twentieth of the time a picture takes, at least 6 ms: with one picture a second the rest would take minutes)
     const t0 = performance.now(),
-      bis = ruht() ? 6 : 1.5;
+      bis = ruht() ? Math.max(6, Math.min(30, 0.05 * (t0 - zuletzt))) : 1.5;
+    zuletzt = t0;
     if (unterwegs.length >= (ruht() ? ZUGLEICH : 1)) return;
     if (!buehne) {
       const lampen = [];

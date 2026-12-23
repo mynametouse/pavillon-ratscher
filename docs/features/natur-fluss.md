@@ -33,6 +33,24 @@ bis auf eines: Ein fertiger Garten entsteht jetzt vor den Augen, vom Haus nach a
 
 Es kommt kein Shader-Programm dazu. Die Bilder sind dieselben: `natur_fluss:vergleich` und `natur_fluss:bilder` legen den Stand davor daneben.
 
+## Kosten, V24 neben diesem Stand
+
+Lauf 51272891463, derselbe GitHub-Rechner nacheinander, 1280 × 631, Stufe mittel, in Bewegung; die Zeichenbefehle gehen dort ins Leere, es zählen Aufrufe und Rechenzeit der Seite. Die Dreiecke sind gleich geblieben (1,9 bis 3,0 Mio.).
+
+| Lage | Aufrufe V24 | jetzt | Rechenzeit je Bild (ms) V24 | jetzt |
+|---|---|---|---|---|
+| vom Tor zu Fuß | 512 | 481 | 16,4 | 15,6 |
+| zwischen den Häusern | 327 | 315 | 11,5 | 11,2 |
+| Wiese | 380 | 378 | 11,3 | 11,4 |
+| abends | 341 | 329 | 10,9 | 10,8 |
+| Planer | 536 | 506 | 12,7 | 12,1 |
+| Garten von oben (Plan) | 467 | 439 | 21,0 | 20,3 |
+| Stil-Garten zu Fuß | 424 | 403 | 13,0 | 12,7 |
+| fertiger Garten im Planer | 726 | 684 | 13,7 | 13,5 |
+| fertiger Garten zu Fuß | 436 | 415 | 12,9 | 12,4 |
+
+Längstes Rechenstück beim Legen eines fertigen Gartens: **1248 ms → 218 ms**. Danach kamen noch die Modelle im Garten in die Netze (im node-Nachbau 639 → 600 Aufrufe, Schatten 303 → 277; noch nicht in der Tabelle).
+
 ## Was Direct3D wirklich kostet
 
 Auf Falkos Laptop übersetzt Windows jeden Shader mit Microsofts Übersetzer. Unter Linux gibt es ihn nicht, darum misst `.github/workflows/fluss-direct3d.yml` auf einem Windows-Rechner mit echtem Chrome (Software-Grafik, aber

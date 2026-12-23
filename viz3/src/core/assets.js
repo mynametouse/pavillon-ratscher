@@ -845,6 +845,25 @@ const NAHL_U = `uniform vec4 uNahL[ ${1 + 2 * NAHLICHT.n} ];\n`,
                ns = max( 0.0, ns * 0.82 + 0.18 );
              #endif
                irradiance += nc.rgb * ( nq * nq / ( n2 + nc.w ) * ns ); } } } }`;
+const SVD0 = new THREE.Vector2(1, 0);
+function svDimVon(m) {
+  const v = new THREE.Vector2();
+  return {
+    get value() {
+      const d = m.userData.svDim;
+      return d ? v.set(+d[0].toFixed(3), +d[1].toFixed(3)) : SVD0;
+    },
+  };
+}
+function grimeVon(m) {
+  const v = new THREE.Vector4();
+  return {
+    get value() {
+      const g = m.userData.grime;
+      return g ? v.set(+g[0].toFixed(3), +g[1].toFixed(3), +g[2].toFixed(3), +(g[3] || 0).toFixed(3)) : v;
+    },
+  };
+}
 export function patchSV(m) {
   if (m.userData.svPatched) return m;
   m.userData.svPatched = true;
@@ -879,6 +898,10 @@ export function patchSV(m) {
     sh.uniforms.uFSRange = FIGSH.range;
     sh.uniforms.uFSBias = FIGSH.bias;
     sh.uniforms.uNahL = NAHLICHT.v; // natur-aussen
+    // v25-fluss: a material's own numbers as uniforms, not in the text – thirteen kinds of weathered wood, metal and stone were thirteen programs with the
+    // same lines (Direct3D takes half a second for each). Read from userData whenever they are handed over: other modules write them there
+    sh.uniforms.uSvDim = svDimVon(m);
+    if (m.userData.grime) sh.uniforms.uGrime = grimeVon(m);
     sh.vertexShader =
       'varying vec3 vSVW;\n' +
       sh.vertexShader.replace(
@@ -892,10 +915,10 @@ export function patchSV(m) {
       );
     const G = m.userData.grime;
     sh.fragmentShader =
-      'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; varying vec3 vSVW;\n' +
+      'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; uniform vec2 uSvDim; varying vec3 vSVW;\n' +
       NAHL_U + // natur-aussen
       (LGS || '') +
-      (G ? GRIME_GLSL : '') +
+      (G ? 'uniform vec4 uGrime;\n' + GRIME_GLSL : '') +
       (G && m.svMoos ? 'uniform float uGMoos;\n' : '') +
       (G ? 'uniform vec4 uNahK; uniform float uNahAn;\n' : '') + // natur-nah
       (G
@@ -903,18 +926,15 @@ export function patchSV(m) {
             '#include <map_fragment>',
             `#include <map_fragment>
        vec2 nahS = vec2( 0.0 );${NAH_GLSL}
-       { float h = vSVW.y - 0.06; float g = 1.0 - smoothstep(0.0, ${G[1].toFixed(3)}, h); float n = gNoise(vSVW.xz * 3.1 + vec2(vSVW.y * 2.3, 0.0));
+       { float h = vSVW.y - 0.06; float g = 1.0 - smoothstep(0.0, uGrime.y, h); float n = gNoise(vSVW.xz * 3.1 + vec2(vSVW.y * 2.3, 0.0));
          float splash = g * (0.55 + 0.45 * n);   // rain splash and soil near the ground
          vec3 dirt = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.78, 0.72, 0.62);
-         diffuseColor.rgb = mix(diffuseColor.rgb, dirt, splash * ${G[0].toFixed(3)});
+         diffuseColor.rgb = mix(diffuseColor.rgb, dirt, splash * uGrime.x);
          float m2 = gNoise(vSVW.xz * 0.45 + vec2(0.0, vSVW.y * 0.6)) * 0.6 + gNoise(vSVW.xz * 1.7 + vec2(vSVW.y * 2.1)) * 0.4;   // weathering patches
-         diffuseColor.rgb *= ${(1 - G[2]).toFixed(3)} + ${(2 * G[2]).toFixed(3)} * m2;${
-           G[3]
-             ? `
+         diffuseColor.rgb *= 1.0 - uGrime.z + 2.0 * uGrime.z * m2;
+         if ( uGrime.w > 0.0 ) {
          float sk = gNoise(vec2((vSVW.x + vSVW.z) * 7.0, vSVW.y * 0.45)) * 0.65 + gNoise(vec2((vSVW.x - vSVW.z) * 17.0, vSVW.y * 0.9)) * 0.35;   // rain streaks running down
-         diffuseColor.rgb *= 1.0 - ${G[3].toFixed(3)} * smoothstep(0.5, 0.9, sk);`
-             : ''
-         }${m.svMoos ? MOOS_GLSL : ''} }`
+         diffuseColor.rgb *= 1.0 - uGrime.w * smoothstep(0.5, 0.9, sk); }${m.svMoos ? MOOS_GLSL : ''} }`
           )
         : sh.fragmentShader
       ).replace(
@@ -935,15 +955,13 @@ export function patchSV(m) {
              iblIrradiance = mix( iblIrradiance * sv, giE, giHit ); radiance *= sv;
            #endif
          } }` +
-          (m.userData.svDim
-            ? `
-       { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 ); const float K = ${m.userData.svDim[0].toFixed(3)}, D = ${m.userData.svDim[1].toFixed(3)};
-         irradiance = mix( irradiance, vec3( dot( irradiance, LW ) ), D ) * K;
+          `
+       { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 );   // indoors: weaker sky light with less colour (dimIndoor)
+         irradiance = mix( irradiance, vec3( dot( irradiance, LW ) ), uSvDim.y ) * uSvDim.x;
          #if defined( RE_IndirectSpecular )
-           iblIrradiance = mix( iblIrradiance, vec3( dot( iblIrradiance, LW ) ), D ) * K; radiance *= K;
+           iblIrradiance = mix( iblIrradiance, vec3( dot( iblIrradiance, LW ) ), uSvDim.y ) * uSvDim.x; radiance *= uSvDim.x;
          #endif
-       }`
-            : '') +
+       }` +
           NAHL_GLSL // natur-aussen
       );
     // natur-nah: the fine grain's slopes added to the photo's
@@ -960,8 +978,7 @@ export function patchSV(m) {
   m.customProgramCacheKey = () =>
     (key ? key() : '') +
     '|sv' +
-    (m.userData.svDim ? m.userData.svDim.join('_') : '') +
-    (m.userData.grime ? '|g' + m.userData.grime.join('_') : '') +
+    (m.userData.grime ? '|g' : '') + // (v25-fluss: its numbers are uniforms)
     (m.svMoos ? '|gm' : '') +
     (m.userData.leak ? '|lk' : '');
   return m;

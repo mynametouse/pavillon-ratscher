@@ -1,5 +1,8 @@
-# natur-fluss: does it run smoothly (docs/features/natur-fluss.md) – the shader programs behind the start screen, this state beside V24 on one machine; a finished
-# garden laid out in small bites (gg/gg_ideen.js vorlegen, gbau/gb_3d.js vorbau) and the planned things in few draw calls, merged over several pictures
-natur_fluss:programme,vergleich
-natur_gaerten:familiengarten
+# natur-fluss: does it run smoothly (docs/features/natur-fluss.md) – a finished garden that rises from the house outwards and the shader programs behind the start screen; the
+# same pictures as V24 on two tiers (the lamps, the sun and its shadows stand in the shader once now: core/head.js, foto/schatten_glsl.js), the cascades' and the hills' own
+# test, the batches of the planned things (the free things' models are in them now), the nets of small meshes (their key holds the numbers that left the shaders)
+natur_fluss:entsteht,programme
+natur_fluss:bilder
+fotorealismus:schatten,land
 garten_buendel_plan
+farb_buendel

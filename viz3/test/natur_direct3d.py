@@ -141,6 +141,7 @@ def auf(p, name, port, profil, extra=()):
     pg.wait_for_function('window.GAME && GAME.loaded && GAME.loaded()', timeout=900000, polling=500); s = json.loads(pg.evaluate(START)); s['sekunden'] = round(time.time() - t0, 1); s['seitenfehler'] = errs[:4]
     for x in errs[:3]: print('   FEHLER ' + x, flush=True)
     if s['shader'] and (s['texturen'] or s['erstesBild']): s['shader_ms'] = (s['texturen'] or s['erstesBild']) - s['shader']
+    s['weg'] = json.loads(pg.evaluate("JSON.stringify((LOADLOG.steps || []).filter(q => /Shader|Texturen \\d+ von|erstes Bild|testen|Vorlauf|fertig$/.test(q[1])).map(q => [Math.round((LOADLOG.t0 || 0) + q[0]), q[1].slice(0, 90)]))")); k = [q for i, q in enumerate(s['weg']) if i < 3 or i % 6 == 0 or 'Bild' in q[1] or 'fertig' in q[1]]; print('   ' + ' · '.join(f'{a / 1000:.1f} {b}' for a, b in k)[:900], flush=True)
     print(f"{name}: shaders {s.get('shader_ms')} ms (from {s['shader']} on), {s['programme']} programs, garden after {s['fertig']} ms · {s['karte']} · parallel {s['parallel']} · {s['kerne']} cores", flush=True); return c, pg, s
 
 
@@ -218,7 +219,7 @@ def zweimal(pg, E):
 
 
 BILDZEIT = """(async () => { const g = GAME.R.getContext(), px = new Uint8Array(4), E = {}, warte = ms => new Promise(r => setTimeout(r, ms)); window.FREEZE = true; await warte(1500);
-  for (const [n, h] of [['tag', 14], ['abend', 22]]) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); const T = []; for (let i = 0; i < 9; i++) { const a = performance.now(); GAME.render(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i > 2) T.push(performance.now() - a); await warte(0); } T.sort((a, b) => a - b); E[n] = [Math.round(T[0]), Math.round(T[3])]; }
+  for (const [n, h] of [['tag', 14], ['abend', 22]]) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); const T = []; for (let i = 0; i < 9; i++) { const a = performance.now(); GAME.shot(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i > 2) T.push(performance.now() - a); await warte(0); } T.sort((a, b) => a - b); E[n] = [Math.round(T[0]), Math.round(T[3])]; }
   window.FREEZE = false; return JSON.stringify(E); })()"""
 
 
