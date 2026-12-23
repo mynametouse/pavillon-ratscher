@@ -3,8 +3,9 @@
 // afterwards, why, what it needs before, what stands already, what is bought. Sizes that hang on the use (how many modules carry the darkest month) are worked out
 // with the year itself (VSKERN.jahr).
 //   VSSTUFEN.lage(N, nutzung)             [{ id, nr, name, dann, warum, vorher: [ids], steht, teil (0 … 1), frei, fuer }] in order; fuer: does this use need it
+//        dazu: nice to have, outside the order (nr '+')
 //   VSSTUFEN.plan(N, id, nutzung)         what a step still brings: { dinge: [{ typ, o, wo, n }], linien: [{ netz, von, nach }], eur }
-//        wo: 'haus' (inside, where people live) · 'sonne' · 'brunnen' · 'garten' (by the house) · 'werkstatt'; von, nach: 'haus' | 'werkstatt' | an art
+//        wo: 'haus' (inside, where people live) · 'sonne' · 'brunnen' · 'garten' (by the house) · 'werkstatt' · 'traufe' (at a roof's edge) · 'wiese' (open lawn) · 'rasen' (free ground all round) · 'bauplatz' (a building's place by the adviser's rules); von, nach: 'haus' | 'werkstatt' | an art
 //   VSSTUFEN.satz(J, gewerk, N)           one sentence: what is missing or that it is enough
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBAU } from '../gbau/gb_bau.js';
@@ -12,6 +13,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { VSKERN } from './vs_kern.js';
 import { VSWETTER } from './vs_wetter.js';
 import { VSNUTZ } from './vs_nutzung.js';
+import { VSWORT } from './vs_waerme_ort.js';
 export const VSSTUFEN = (() => {
   // what the garden has, in a few numbers
   function stand(N) {
@@ -27,9 +29,11 @@ export const VSSTUFEN = (() => {
       arten: new Set(),
       rohr: false,
       werkstatt: false,
+      sauna: false,
     };
     for (const k of N.knoten.values()) {
       const w = k.w || {};
+      if (k.o && k.o.innen === 'sauna') Q.sauna = true;
       if (k.haus) continue;
       if (k.gewerk) Q.arten.add(k.art);
       if (k.gewerk === 'strom') {
@@ -213,6 +217,48 @@ export const VSSTUFEN = (() => {
       }),
     },
   ];
+  // what is nice to have and belongs to no order: the ladder counts to its end without it (Falko: „Rasensprenger, Rasenmäherroboter … aber auch für Sauna“)
+  const DAZU = [
+    {
+      id: 'giessen',
+      name: 'Garten gießen',
+      dann: 'Regen vom Dach für die Gießkanne, ein Sprenger für den Rasen im Juli.',
+      warum:
+        'Ein Rasensprenger braucht im Juli so viel Wasser wie zwei Menschen. Regenwasser kostet keinen Strom und ist weich, darum steht der Speicher am Dach. Der Sprenger hängt an der Pumpe, lieber einmal in der Woche lange als jeden Abend kurz. Der Kreis im Plan zeigt, wie weit er reicht.',
+      vorher: ['trinken'],
+      ab: 0,
+      da: Q => anteil(ja(Q.arten.has('regen')), ja(Q.arten.has('sprenger') || Q.arten.has('tropf'))),
+      dinge: Q => [
+        !Q.arten.has('regen') && ['wasser', 'regen', 'traufe', 1],
+        !Q.arten.has('sprenger') && !Q.arten.has('tropf') && ['wasser', 'sprenger', 'wiese', 1],
+      ],
+      linien: Q => (Q.arten.has('sprenger') || Q.arten.has('tropf') ? [] : [['kalt', 'pumpe|haus', 'sprenger']]),
+    },
+    {
+      id: 'maeher',
+      name: 'Rasen mähen lassen',
+      dann: 'Von April bis Oktober kurzer Rasen, ohne Benzin und ohne Lärm.',
+      warum:
+        'Ein Mähroboter braucht am Tag weniger Strom als einmal Kaffeekochen, und das nur im Sommer, wenn genug da ist. Er soll am Tag fahren: In der Dämmerung sind Igel unterwegs. Eine Ecke, die er auslässt, freut Bienen und Falter.',
+      vorher: ['sommer'],
+      ab: 1,
+      da: Q => ja(Q.arten.has('maehroboter')),
+      dinge: Q => [!Q.arten.has('maehroboter') && ['strom', 'maehroboter', 'rasen', 1]],
+      linien: Q => (Q.arten.has('maehroboter') ? [] : [['ac230', 'speicher|haus', 'maehroboter']]),
+    },
+    {
+      id: 'sauna',
+      name: 'Sauna mit Holzofen',
+      dann: 'Am Samstagabend 85 Grad, danach unter die kalte Dusche.',
+      warum:
+        'Ein elektrischer Saunaofen zieht 6 bis 9 Kilowatt, das schafft hier kein Akku. Der Holzofen macht dieselbe Hitze mit einem Korb Scheite aus der Klinge. Strom braucht die Sauna nur für ein kleines Licht. Vor dem ersten Feuer schaut der Schornsteinfeger.',
+      vorher: [],
+      ab: 0,
+      da: Q => ja(Q.sauna),
+      dinge: Q => [!Q.sauna && ['waerme', 'sauna', 'bauplatz', 1, { typ: 'sauna' }]],
+    },
+  ];
+  const ALLE = L.concat(DAZU);
   // sizes for a use: the smallest pair of modules and battery that carries April to September, and the darkest month
   const PAARE = [
       [600, 1],
@@ -275,11 +321,12 @@ export const VSSTUFEN = (() => {
     const nu = VSNUTZ.ok(nutzung),
       Q = stand(N),
       G = groesse(N, nu),
-      out = L.map((s, i) => {
+      out = ALLE.map((s, i) => {
         const teil = s.da(Q, G, N.J);
         return {
           id: s.id,
-          nr: i + 1,
+          nr: i < L.length ? i + 1 : '+',
+          dazu: i >= L.length,
           name: s.name,
           dann: s.dann,
           warum: s.warum,
@@ -492,7 +539,7 @@ export const VSSTUFEN = (() => {
     return { dinge, linien };
   }
   function plan(N, id, nutzung) {
-    const s = L.find(q => q.id === id);
+    const s = ALLE.find(q => q.id === id);
     if (!s) return null;
     const Q = stand(N),
       G = groesse(N, nutzung),
@@ -501,11 +548,17 @@ export const VSSTUFEN = (() => {
     let eur = 0;
     const dazu = (gewerk, art, T, o, wo, n) => {
       dinge.push({ gewerk, art, typ: T.id, name: T.name, o, wo, n });
-      eur += n * preis(T.id, o);
+      // (heat: the length of a chimney and the walls to insulate follow from the building it goes into)
+      const it = { id: 1, typ: T.id, o: Object.assign({}, o), x: 0, y: 0, az: 0 };
+      if (gewerk === 'waerme' && wo === 'haus' && N.wohnen) {
+        [it.x, it.y] = N.wohnen.p;
+        VSWORT.passe([it], N.site);
+      }
+      eur += n * preis(T.id, it.o);
     };
     for (const e of (s.dinge ? s.dinge(Q, G) : []).filter(Boolean)) {
       const [gewerk, art, wo, n, x = {}] = e,
-        T = wahl(gewerk, art, x),
+        T = x.typ ? GBKAT.typ(x.typ) : wahl(gewerk, art, x),
         feld = art === 'speicher' ? 'kwh' : art === 'modul' ? 'wp' : '';
       if (!T) continue;
       const o = {};
@@ -580,6 +633,6 @@ export const VSSTUFEN = (() => {
     if (!rm) return 'Es gibt noch keinen Ofen, wo du wohnst.';
     return `Bei Kälte reicht der Ofen nicht, am knappsten im ${mo}: ${proz(M[schl].waerme.deckung)}.${holz}`;
   }
-  return { lage, plan, satz, stand, groesse, preis, wahl, LISTE: L };
+  return { lage, plan, satz, stand, groesse, preis, wahl, LISTE: ALLE };
 })();
 if (typeof window !== 'undefined') window.VSSTUFEN = VSSTUFEN;

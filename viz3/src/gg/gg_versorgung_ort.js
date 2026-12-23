@@ -7,9 +7,13 @@
 import { COL, DOORS } from '../core/geo.js';
 import { phOk, toLocal } from '../game/walkable.js';
 import { inLocal, INSIDE } from '../garden/site_base.js';
+import { GPLAN } from '../gplan/gplan.js';
+import { GPMODEL } from '../gplan/gplan_model.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
+import { GBBEST } from '../gbau/gb_bestand.js';
+import { GBZONEN } from '../gbau/gb_zonen.js';
 export const GGVSORT = (() => {
   const rechteck = (x, y, az, w, d, rand = 0) =>
     GBFORM.welt({ x, y, az }, [
@@ -120,6 +124,14 @@ export const GGVSORT = (() => {
       }
       return best && merke({ typ, o, x: best.x, y: best.y, az: best.az });
     }
+    // the small things of today where they stand in this draft: young trees, benches, planks
+    let KL = null;
+    const klein = () =>
+      (KL =
+        KL ||
+        GBBEST.dinge()
+          .filter(d => d && !d.weg && !d.fehlt && d.r)
+          .map(d => rechteck(d.r.c[0], d.r.c[1], d.r.az, 2 * d.r.hx, 2 * d.r.hy)));
     // outside: free ground between a and b metres from a point or a building
     const freiDraussen = (P, x = {}) => {
       if (P.some(p => !S.boundary || !GBFORM.drin(S.boundary, p[0], p[1]))) return false;
@@ -148,6 +160,7 @@ export const GGVSORT = (() => {
         }
       }
       if (belegt.some(b => kreuzt(P, b)) || stehen.some(s => !s.flach && kreuzt(P, s.P))) return false;
+      if (klein().some(Q => kreuzt(P, Q))) return false;
       return !stoesst(P, nahe(c[0], c[1], 4));
     };
     function draussen(typ, o, um, von, bis, x = {}) {
@@ -158,7 +171,7 @@ export const GGVSORT = (() => {
           const px = um[0] + r * Math.sin((w * Math.PI) / 180),
             py = um[1] + r * Math.cos((w * Math.PI) / 180),
             az = x.az ?? 90,
-            P = rechteck(px, py, az, q.w, q.d, 0.1);
+            P = rechteck(px, py, az, q.w, q.d, x.rand || 0.1);
           if (!freiDraussen(P, x)) continue;
           const g = r;
           if (!best || g < best.g) best = { g, x: px, y: py, az };
@@ -265,6 +278,87 @@ export const GGVSORT = (() => {
       out.licht = k.g;
       return out;
     }
+    // the middle of the largest open lawn: as far as can be from walls, trees and the neighbours – the reach of a sprinkler follows from it
+    function offen(typ, o) {
+      if (!S.boundary) return null;
+      const B = GBFORM.kasten(S.boundary),
+        T = GBKAT.typ(typ),
+        q = GBKAT.opts(typ, o);
+      let best = null;
+      for (let x = B[0] + 1; x < B[1]; x += 0.75)
+        for (let y = B[2] + 1; y < B[3]; y += 0.75) {
+          let r = GBFORM.abstand(S.boundary, x, y);
+          if (r < 2 || (best && r <= best.r)) continue;
+          for (const b of S.buildings || []) r = Math.min(r, -GBFORM.abstand(b.foot, x, y));
+          for (const s of stehen) if (!s.flach) r = Math.min(r, -GBFORM.abstand(s.P, x, y));
+          if (best && r <= best.r) continue;
+          if (freiDraussen(rechteck(x, y, 0, q.w, q.d, 0.1))) best = { r, x, y };
+        }
+      if (!best) return null;
+      const w = (T.wahl || []).find(e => e.k === 'weite'),
+        // (a little over the edge does no harm to a wall, the neighbour's side stays dry)
+        weite = w && (w.opt.filter(e => +e.id <= best.r + 1).pop() || w.opt[0]).id;
+      return merke({ typ, o: Object.assign({}, o, weite ? { weite } : {}), x: best.x, y: best.y, az: 0 });
+    }
+    // the plants of today and of the draft, grown up (as gg/gg_zonen.js hands them to the adviser)
+    const pflanzen = () => {
+      try {
+        if (GPLAN.ready)
+          return GPLAN.entries().map(e => ({
+            x: e.x,
+            y: e.y,
+            r: GPMODEL.sizeAt(e.p, 999, e.seed).w / 2,
+            tree: GPMODEL.isTree(e.p),
+            name: e.p.name,
+          }));
+      } catch (e) {
+        console.warn('gg_versorgung_ort', e);
+      }
+      return [];
+    };
+    // a building: where the adviser has nothing to say against it (gbau/gb_zonen.js), near the washhouse and never over a line in the ground
+    function bauplatz(typ, o) {
+      const w = N.knoten.get('b:washhouse') || N.wohnen,
+        q = GBKAT.opts(typ, o),
+        az0 = N.wohnen ? achse(N.wohnen.foot) : 0,
+        gruen = pflanzen(),
+        nass = N.items
+          .filter(it => it.typ === 'vs-regner')
+          .map(it => [it.x, it.y, +GBKAT.opts(it.typ, it.o).weite || 8]),
+        LN = N.items.filter(it => it.typ === 'leitung' && it.o && it.o.f && Array.isArray(it.o.f.p));
+      let best = null;
+      for (const az of [az0, (az0 + 90) % 360, (az0 + 180) % 360, (az0 + 270) % 360]) {
+        const F = GBZONEN.feld({ typ, o: o || {}, az }, N.items, S, { plants: gruen }, { st: 1 });
+        for (let j = 0; j < F.ny; j++)
+          for (let i = 0; i < F.nx; i++) {
+            if (F.lv[j * F.nx + i] !== 1) continue;
+            const x = F.x0 + (i + 0.5) * F.st,
+              y = F.y0 + (j + 0.5) * F.st,
+              d = w ? Math.hypot(x - w.p[0], y - w.p[1]) : 0,
+              tuer = GBFORM.welt({ x, y, az }, [[0, q.d / 2 + 3]])[0],
+              frei = GBFORM.drin(S.boundary, tuer[0], tuer[1]) ? 0 : 6,
+              g =
+                Math.abs(d - 7) +
+                frei +
+                (GBFORM.drin(S.boundary, x, y) ? 0 : 50) +
+                nass.filter(r => Math.hypot(r[0] - x, r[1] - y) < r[2]).length * 5;
+            if (best && g >= best.g) continue;
+            const P = rechteck(x, y, az, q.w, q.d, 0.4);
+            if ((S.trees || []).some(t => GBFORM.abstand(P, t[0], t[1]) > -1) || klein().some(Q => kreuzt(P, Q)))
+              continue;
+            if (belegt.some(b => kreuzt(P, b)) || stehen.some(s => !s.flach && kreuzt(P, s.P))) continue;
+            if (LN.some(it => GBFORM.welt(it, it.o.f.p).some((p, k, L) => k && strecke(P, L[k - 1], p)))) continue;
+            best = { g, x, y, az };
+          }
+      }
+      return best && merke({ typ, o, x: best.x, y: best.y, az: best.az });
+    }
+    const strecke = (P, a, b) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3));
+      for (let i = 0; i <= n; i++)
+        if (GBFORM.drin(P, a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)) return true;
+      return false;
+    };
     function setze({ typ, o, wo }) {
       const w = N.wohnen,
         H = wo === 'werkstatt' ? N.knoten.get('b:werkstatt') || w : w;
@@ -279,7 +373,16 @@ export const GGVSORT = (() => {
           if (!q && h && h !== H) q = imHaus(typ, o, h);
         }
         if (!q && H) q = draussen(typ, o, H.p, 2, 9, { az: achse(H.foot) });
-      } else if (wo === 'brunnen') {
+      } else if (wo === 'traufe') {
+        // at the first roof that stands far enough from the brook
+        for (const h of [H, ...['washhouse', 'holzhaus', 'werkstatt'].map(k => N.knoten.get('b:' + k))])
+          if (!q && h) q = draussen(typ, o, h.p, 1.5, h === H ? 6 : 9, { az: achse(h.foot), bach: 10.5 });
+      } else if (wo === 'rasen') {
+        // the mower's dock: open ground all round it, so that it finds its way in
+        q = draussen(typ, o, w ? w.p : [0, 0], 4, 22, { az: w ? achse(w.foot) : 90, bach: 10, rand: 1.3 });
+      } else if (wo === 'wiese') q = offen(typ, o);
+      else if (wo === 'bauplatz') q = bauplatz(typ, o);
+      else if (wo === 'brunnen') {
         const p = N.knoten.get('h:pumpe');
         q = draussen(typ, o, p ? p.p : w ? w.p : [0, 0], p ? 0.6 : 3, 14, { az: 90 });
       } else q = draussen(typ, o, w ? w.p : [0, 0], 3, 16, { az: w ? achse(w.foot) : 90, bach: 10 });
