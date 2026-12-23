@@ -4,13 +4,14 @@
 # while one does; hidden from behind a closed wall; daylight inside by day from the one shared lamp; sitting with E; the bungalow of today open up to its roof; a lit
 # house by night from the garden (gg/gg_innen_fenster.js): shining windows, light on the grass, none through the walls.
 # Then every room by day and four in the evening: out/natur_innen/.
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9221 --serve natur_innen            (natur_innen:kurz without the round of pictures)
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9221 --serve natur_innen            (natur_innen:kurz without the round of pictures, natur_innen:bilder only that: two machines)
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
 port = sys.argv[1]
 KURZ = 'kurz' in ' '.join(sys.argv[2:])
+NUR_BILDER = 'bilder' in ' '.join(sys.argv[2:])
 OUT = lib.out('natur_innen')
 ck = lib.Checks('natur_innen')
 A = dict(w=4, d=3.4)
@@ -136,9 +137,10 @@ def raum(S):
     ck('inside: one mesh per material instead of one per thing and material', ok and c1 <= 36 and c1 < c0, f'{c1} of {c0}')
     ck('a ready room has at most 90 000 triangles', inf['tris'] <= 90000, str(inf['tris']))
     ck('soft shades under the things, one mesh', E(f"GGINNEN.ALL.get({a}).group.children.filter(c => c.name === 'gginnen-schatten').length") == 1 and 100 < E("GGINNENSCHATTEN.S.dreiecke") < 1200, json.dumps(J("GGINNENSCHATTEN.S")))
-    warte("GARTEN.cur() === 'gginnen-tag'", 15)  # (it looks every third of a second who stands where)
-    tag = J("[GARTEN.cur(), GARTEN.light.intensity]")
-    ck('by day the shared lamp stands in for the daylight thrown back in the room', tag[0] == 'gginnen-tag' and tag[1] > 1, json.dumps(tag))
+    # (since V25 every room works out its own daylight, drinnen/raumlicht.js; before, the shared lamp stood in for it)
+    warte(f"RAUMLICHT.in === {a}", 15)
+    tag = J("[RAUMLICHT.in, GARTEN.cur()]")
+    ck('by day the room has its own light from its windows, no lamp stands in for it', tag[0] == a and tag[1] != 'gginnen-tag', json.dumps(tag))
     # ---- from behind nothing of it is drawn (this arbour has no window in its back wall)
     fen = J(f"NI.L({a}).B.innen.raum.fenster.map(f => f.wand)")
     E(f"NI.stell({a}, 0, -3.2, 0, -5, 1)")
@@ -296,7 +298,7 @@ def bilder2(S):
 
 
 def abends(S):
-    # (after aussen: it is night already)
+    S.zeit(22)
     for typ, o in ABEND:
         i = S.haus(typ, o)
         S.E(f"GBAU.select(null); NI.stell({i}, 0.45, 0.82, 200, -12)")
@@ -309,12 +311,12 @@ def abends(S):
 
 errs = []
 # (a page each for the evening and for ten rooms: without a graphics card the pictures of the garden alone take 5 GB, and 8 is all there is)
-for was in ([[raum, bungalow], [stimmung], [lichter], [aussen]] if KURZ else [[raum, bungalow], [stimmung], [lichter], [aussen, abends], [bilder], [bilder2]]):
+for was in ([[raum, bungalow], [stimmung], [lichter], [aussen]] if KURZ else [[abends], [bilder], [bilder2]] if NUR_BILDER else [[raum, bungalow], [stimmung], [lichter], [aussen, abends], [bilder], [bilder2]]):
     teil = ' (' + was[0].__name__ + ')'
     with lib.browser() as b:
         try:
             # (the garden by night takes the most memory: a smaller picture)
-            S = Seite(b, errs, (820, 520) if was[0] is aussen else (1100, 700))
+            S = Seite(b, errs, (820, 520) if was[0] in (aussen, abends) else (1100, 700))
             for f in was:
                 f(S)
             okgl, gl = lib.check_gl(S.pg, 16)

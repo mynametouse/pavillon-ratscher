@@ -717,7 +717,10 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
           wind: c.wind || 0,
           regen: c.rain || 0,
           nass: W ? W.wet || 0 : 0,
-        });
+        }),
+      ST = window.STIMMUNG;
+    // v26: one dew – in the garden mode webs and leaves near the eye wear what lies on the meadow (render/stimmung.js: by the height of the sun, the cold of the night)
+    if (!PROBE && ST && ST.aktiv()) w.tau = ST.S.tau;
     let ch = false;
     for (const [i, n] of [
       [1, 'tau'],

@@ -38,14 +38,14 @@ python3 viz3/test/smoke.py 8951          # Grundtest: lädt, keine Fehler, Spiel
 **Schnellprüfung und Testläufer (Umbau Phase 0, Plan im Projektdokument `claude/pavillon-umbau.md`):**
 
 ```bash
-bash tools/check.sh                              # ohne Browser, ~20 s: Build, Lint (Datei:Zeile), Testskripte, Format, Abhängigkeiten,
+bash tools/check.sh                              # ohne Browser, 4–8 min (die Einheitentests; davor ~20 s): Build, Lint (Datei:Zeile), Testskripte, Format, Abhängigkeiten,
                                                  #   Unit-Tests (viz3/test/unit), Typen der Schnittstellen
 node --test "viz3/test/unit/*.test.mjs"          # nur die Unit-Tests: einzelne ES-Module in node (SAVE, KERN …), Millisekunden
 python3 viz3/test/run.py --serve smoke           # Browser-Tests nacheinander: je Test PASS/FAIL in einer Zeile, Exit-Code, Logs in out/run/
 python3 viz3/test/run.py --serve gate            # Prüfpaket vor dem Veröffentlichen: smoke gpu softgl loadlog
 # bei GitHub läuft bei jedem Stand auf src das ganze Prüfpaket gleichzeitig (.github/workflows/pruefpaket.yml):
 #   smoke gpu softgl loadlog memphone savefuzz + Straßen (Wellen je km) + Safari-Engine (Versuch)
-#   + Feature-Tests v16b–v16e in 8 Abschnitten + Themen-Tests: jede Zeile von viz3/extra/*/tests.txt als eigener Job (beide melden nur)
+#   + Feature-Tests v16b–v16e in 8 Abschnitten + Themen-Tests: jede Zeile von viz3/extra/*/tests.txt als eigener Job (beide melden nur, nur auf src)
 ```
 
 - Vor jedem Push `tools/check.sh`. Neue Tests melden über `ck = lib.Checks('name')`, `ck('was', bedingung, info)`, `ck.errors(errs)`, `ck.done()`
@@ -100,64 +100,40 @@ die vorhandenen Bilder bleiben auf der Website (`img/`, `pano/`, `tour.mp4` lieg
   wurde. Vorab übersetzen mit `warmUp(obj)` aus `render/render.js` (synchron, in der Variante des Composers).
 - **Windows misst anders** (V16b3): Chrome übersetzt dort jeden Shader über Direct3D (0,3–1,4 s je Programm ohne Grafikkarte), SwiftShader hier nicht. Wer viele neue Materialien/Shader bringt, prüft das Laden vor dem Veröffentlichen zusätzlich im Chrome des Owners (Claude in Chrome, Testseite mit `window.ASSET_BASE` auf die Website, siehe Branch `test/softgl`): Zeitstrahl der Ladeanzeige und Lücken > 1,5 s mitschreiben.
 
-## 4 Veröffentlichen (seit Umbau Phase 0: Vorschau zuerst)
+## 4 Veröffentlichen
 
-1. **Push auf `src`** → GitHub Actions: Schnellprüfung, dann das **Prüfpaket gleichzeitig** (`.github/workflows/pruefpaket.yml`: smoke, gpu,
-   softgl, loadlog, memphone, savefuzz, Straßen; Safari-Engine, Feature- und Themen-Tests melden nur). Sind die Pflicht-Tests grün, schreibt der Job „Vorschau veröffentlichen“
-   den Stand nach **https://mynametouse.github.io/pavillon-ratscher/vorschau/** (oben ein Hinweis „Vorschau“; der veröffentlichte Plan wird
-   mitkopiert, die normale Seite bleibt unverändert).
-2. **Live stellen** (Falko, 23.10.2026 1:05: „alles, was erfolgreich getestet ist, … direkt … in die normale Online-Version“): ist das
-   Prüfpaket grün, schiebt der Kern-Chat den Stand ohne weitere Rückfrage live; nur was die Tests nicht abdecken (echtes Handy, echte
-   Grafikkarte), sagt er vorher dazu. Falko schaut sich die Vorschau an (Laptop, iPhone), wann er mag. Der Kern-Chat schiebt den Stand nach Branch
-   `live` (`git push origin src:live`) – Chat-Sitzungen dürfen Workflows nicht von Hand starten. Oder GitHub → Actions → „Live stellen“ →
-   Run workflow (dieser Knopf erscheint erst, wenn der Standard-Branch des Repos `src` ist, heute ist es `main`). Die Website wird aus dem
-   Stand neu gebaut; `plan.json`, `vorschau/` und `welt-test/` bleiben.
-   Live geht immer ein bestimmter, grün geprüfter Stand: `git push origin <sha>:refs/heads/live`; danach prüfen, was die Website meldet:
-   `gh api "repos/mynametouse/pavillon-ratscher/contents/index.html?ref=gh-pages" -H "Accept: application/vnd.github.raw" | grep -o 'PAV_BUILD=[^;]*'`.
-   **Zwei Kandidaten zugleich prüfen:** ein Push auf `src` bricht dessen laufendes Prüfpaket ab (`cancel-in-progress`). Läuft dort schon ein
-   Kandidat, geht der nächste nach `kern/<name>` (gleiches Prüfpaket, eigene Gruppe, keine Vorschau); ist er grün, kommt er live und nach `src`.
-3. `docs/CHANGELOG.md` ergänzen (nächste freie Nummer), Projekt-Dokument `claude/pavillon-ratscher-stand.md` nachtragen.
-4. **Notweg aus dem Chat** (z. B. wenn neue Asset-Dateien nur im Chat liegen – sie stehen nicht im Repo, die Asset-Basis ist die Website):
-   `cd viz3 && python3 build.py --fast --min && rm -rf dist_pub && cp -a dist dist_pub`, dann
-   `VORSCHAU=1 COMMIT_TRAILER="<Zuordnungszeilen>" bash deploy_push.sh "V…: …"` (Vorschau) und ohne `VORSCHAU` (live). Danach erst `src` pushen,
-   damit die Actions-Vorschau schon die neuen Dateien als Basis hat.
-- Das Artefakt in Claude wird nicht mehr aktualisiert (Falko, 22.10.2026); es bleibt auf V16d.
-- Galeriebilder, 360°-Rundblicke und Raumführung werden nicht mehr erzeugt (Falko, 22.10.2026).
+Der Weg in vier Schritten steht in `docs/UEBERGABE.md` („Wie ein Stand live geht“). Einzelheiten:
 
-## 5 Parallel arbeiten (ein Chat, Hilfs-Agenten)
+- **Was läuft wo** (`.github/workflows/`): `feat.yml` „Feature“ bei jedem Push auf `feat/**` (Schnellprüfung mit smoke, dazu die Themen aus `viz3/extra/<zweigname>/tests.txt`, zwei oder drei je Rechner);
+  `check.yml` „Prüfen“ auf `src`, `kern/*`, `feat/*`, `fix/*`, `perf/*` (Schnellprüfung, Kurztest); `pruefpaket.yml` „Prüfpaket“ auf `kern/**` und `src`: Pflicht sind smoke, gpu, softgl, loadlog, memphone, savefuzz und „Straßen glatt“.
+  Nur auf `src` folgen die Feature- und Themen-Tests (jede Zeile von `viz3/extra/*/tests.txt` einmal, in zwei Hälften mit zusammen zwölf Rechnern, rund drei Stunden; sie melden nur) und danach die Vorschau unter `/vorschau/`.
+- Reine Doku (`docs/**`, `**.md`) startet nichts. `[skip ci]` in der ersten Zeile des obersten Commits auch nicht; ein leerer Commit hinterher holt den Lauf **nicht** nach, wenn die Dateien schon mit `[skip ci]` da sind.
+- Ein neuer Push auf denselben Zweig bricht dessen laufenden Lauf ab. Zwei Kandidaten zugleich: der zweite nach `kern/<name>`.
+- **Live** geht immer ein bestimmter, grün geprüfter Stand: `git push origin <voller sha>:refs/heads/live` → `live.yml` baut die Website neu; `plan.json`, `vorschau/`, `status/` und `welt-test/` bleiben. Chat-Sitzungen starten, wiederholen und
+  beenden keine Workflows von Hand.
+- „Feature“ darf auf einem fast gleichen Stand grün gewesen sein: Danach geändert sein dürfen Texte, Tests und Doku, nicht das Programm.
+- Was die Tests nicht sehen (echte Grafikkarte, Falkos Laptop), steht im Bericht dazu.
+- **Notweg aus dem Chat**, wenn neue Asset-Dateien nur hier liegen (die Asset-Basis der Läufe ist die Website; kleine Dateien gehören nach `viz3/extra/<thema>/dist/` und brauchen das nicht):
+  `cd viz3 && python3 build.py --fast --min && rm -rf dist_pub && cp -a dist dist_pub`, dann `VORSCHAU=1 COMMIT_TRAILER="<Zuordnungszeilen>" bash deploy_push.sh "V…: …"` (Vorschau) und ohne `VORSCHAU` (live).
 
-- Seit 22.10.2026 arbeitet **ein Chat** (Kern-Chat) mit Falko. Parallele Arbeit erledigen **Hilfs-Agenten**, die er startet: je Thema ein
-  Branch (`welt/…`, `feat/…`) in einem eigenen Worktree (`git worktree add ../<name> -b <branch> src`, mit eigener Kopie von `viz3/dist`,
-  sonst überschreibt ein Build die Dateien eines laufenden Tests). Wer woran arbeitet: `docs/PARALLEL.md` auf `src`.
-- **Nur im eigenen Bereich ändern**: eigener Ordner (unter `viz3/src/` oder `tools/`), eigene Tests, eigene Zeilen in `modules.txt`.
-  Gemeinsame Dateien (`modules.txt`, `shell/*`, `build.py`/`buildlib/`, `manifests.json`, `boot/boot.js`, `game/game.js`, `core/*`, Dokumente)
-  ändert der Kern-Chat. Neue `window`-Namen und Speicher-Schlüssel in ARCHITECTURE.md bzw. `core/save.js` eintragen.
-- **Zusammenführen** (Kern-Chat): `git fetch origin && git rebase origin/src`, `bash tools/check.sh` und die betroffenen Tests, dann
-  `src` vorspulen und pushen – GitHub prüft und baut die Vorschau (Abschnitt 4).
-- Browser-Tests im Chat-Rechner nie zwei gleichzeitig (2 Kerne); Agenten testen im Browser bei GitHub Actions.
-- Versionsnummern: nächste freie Nummer aus `docs/CHANGELOG.md` beim Live-Stellen vergeben.
-- Arbeitsstand für Menschen: Projekt-Dokumente `claude/pavillon-umbau.md` (Plan und Stand) und `claude/pavillon-ratscher-stand.md`.
-- **Hilfs-Agenten können das Claude-Projekt nicht lesen** (kein Projekt-Werkzeug): was sie brauchen (Konzept, Entscheidungen), gehört als Kopie
-  ins Repo (`docs/plans/`, z. B. `plan_gartenplaner.md`) und in ihren Auftrag.
-- **Agenten starten:** `bash tools/agents.sh worktree <thema>` legt `/home/claude/wt-<thema>` auf `feat/<thema>` an (`node_modules`
-  verlinkt, eigene Kopie von `viz3/dist`); den Auftrag (englisch, mit Ordnern, Port, Test- und Lieferregeln) **zuerst** als
-  `docs/plans/auftraege/<thema>.md` auf `src` sichern, dann den Agenten damit starten; Zeile in `docs/PARALLEL.md` unter „Belegung“.
-  `bash tools/agents.sh` zeigt alle `feat/*`-Zweige: Kopf, Commits noch nicht in `src`, letzter CI-Lauf, Notizen und Auftrag.
+## 5 Parallel arbeiten
+
+- **Ein Lead, viele Helfer.** Der Lead spricht mit Falko, schreibt den Auftrag (`docs/plans/auftraege/<runde>.md`: Falkos Worte, Ziel, Maß, wer macht was, Zeiten), mischt und veröffentlicht. Jeder Helfer hat einen eigenen Ordner (Worktree), einen eigenen
+  Zweig, eigene Dateien und eine Tafel für kurze Meldungen. Muster: `v25-gemeinsam.md`, `v26-gemeinsam.md`.
+- **Nur im eigenen Bereich ändern.** Kleine Behebungen in fremden Dateien markieren (`// v26-<name>`), Größeres dem Besitzer schicken. Gemeinsames (`modules.txt`, `shell/*`, `build.py`, `manifests.json`, `boot/*`, `core/*`, `.github/*`, `docs/CHANGELOG.md`,
+  `docs/PARALLEL.md`) ändert der Lead. Neue Module unter der eigenen Marke in `modules.txt`; neue `window`-Namen und Speicher-Schlüssel in ARCHITECTURE.md bzw. `core/save.js`.
+- **Eigene Dateien je Thema:** `viz3/extra/<thema>/` (Bilder, Daten, `tests.txt`; siehe `viz3/extra/README.md`), Beschreibung `docs/features/<thema>.md`.
+- **Browser** im Chat-Rechner nie zwei gleichzeitig (zwei Kerne); mehrere Helfer testen auf GitHub, je Lauf wenige Themen, damit für alle Platz bleibt.
+- **Hilfs-Agenten können das Claude-Projekt nicht lesen:** Was sie brauchen, gehört in den Auftrag.
+- Versionsnummern vergibt der Lead beim Live-Stellen (nächste freie aus `docs/CHANGELOG.md`).
 
 ### Wiederanlauf nach einem Absturz des Chats
 
-Der Chat und seine Hilfs-Agenten laufen in einem Container, der verloren gehen kann. Alles, was zählt, liegt deshalb auf GitHub und im
-Claude-Projekt „Garten“ – ein neuer Chat findet so wieder hinein:
+Der Chat und seine Helfer laufen in einem Container, der verloren gehen kann. Alles, was zählt, liegt auf GitHub und im Claude-Projekt „Garten“:
 
-1. `CLAUDE.md`, dann `git fetch -q origin && git show origin/src:docs/PARALLEL.md` – wer woran arbeitet, Absprachen, letzte Nachrichten.
-2. `bash tools/agents.sh` – Stand jedes Agenten-Zweigs. Für jedes Thema, das in „Belegung“ noch nicht „fertig“ ist: `docs/features/<thema>.md`
-   und `git log origin/src..origin/feat/<thema>` lesen (was schon da ist), dann einen neuen Hilfs-Agenten mit dem Auftrag aus
-   `docs/plans/auftraege/<thema>.md` starten – mit dem Zusatz „continue on the existing branch feat/<thema> (read docs/features/<thema>.md and
-   the git log first)“ – im Worktree aus `bash tools/agents.sh worktree <thema>`.
-3. Was grün ist (CI `feat.yml`), wie gewohnt zusammenführen (Abschnitt 5, Zusammenführen) und veröffentlichen (Abschnitt 4).
-4. Laufende Arbeit des Kern-Chats selbst liegt auf `wip/kern` (Zwischenstände, noch nicht auf `src`) und `kern/*` (Prüfpaket-Läufe).
-5. Pläne: `docs/plans/` (z. B. `plan_phase2.md`, `plan_leben.md`), Feature-Konzepte im Projekt (`claude/pavillon-gartenplaner.md`,
-   `claude/pavillon-welt.md`), Versionen in `docs/CHANGELOG.md`, Einstieg für Entwickler `claude/pavillon-entwicklung.md`.
+1. `docs/UEBERGABE.md`, dann `docs/PARALLEL.md` auf `src`.
+2. Der Auftrag der laufenden Runde in `docs/plans/auftraege/` und je Helfer `git log origin/src..origin/feat/natur-<name>`; fehlt etwas, einen neuen Helfer mit demselben Auftrag auf dem vorhandenen Zweig weitermachen lassen.
+3. Was grün ist, zusammenführen und veröffentlichen (Abschnitt 4).
 
 ## 6 Regeln
 

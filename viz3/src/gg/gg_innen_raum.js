@@ -27,6 +27,7 @@ import { GBRAEUME } from '../gbau/gb_innen_saetze.js';
 import { GBINNENRAUM } from '../gbau/gb_innen_raum.js';
 import { INNENWELT } from './gg_dinge_innen_bild.js';
 import { GGABEND } from './gg_dinge_abend.js';
+import { ABEND } from '../time/abend.js'; // v26
 import { GGSCHEIN } from './gg_dinge_schein.js';
 export const GGINNENRAUM = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -47,21 +48,6 @@ export const GGINNENRAUM = (() => {
         : 'hell';
   };
   const KETTE = new Set(['lichterkette', 'lichterglas']);
-  // a room is dark before the garden is
-  let dunkelT = -1,
-    dunkelV = false;
-  function dunkel() {
-    const t = Math.floor(CLOCK.t / 2);
-    if (t !== dunkelT) {
-      dunkelT = t;
-      try {
-        dunkelV = DN.mode === 'night' || (DN.active && DN.sky(DN.jdOf(CLOCK.t)).sunEl < 2.5);
-      } catch (e) {
-        dunkelV = false;
-      }
-    }
-    return dunkelV;
-  }
   const kerzenDa = L =>
     L.B.innen.liste.some(
       e => ((GBINNEN.ding(e.d) || {}).nutzen || []).some(n => n.art === 'feuer') || (GBINNEN.ding(e.d) || {}).zuend
@@ -71,7 +57,7 @@ export const GGINNENRAUM = (() => {
     const w = abendVon(L.it),
       d = GBINNEN.ding(lp.n.d) || {},
       oben = !!d.decke && !KETTE.has(d.id),
-      nacht = dunkel();
+      nacht = ABEND.drin; // (v26: a room is dark before the garden is, and the switch for all lights holds here too)
     if (w === 'hell') return { an: nacht && lp.elektrisch, k: 1 };
     if (w === 'gemuetlich') return { an: nacht && (lp.elektrisch || !!d.zuend), k: oben ? 0.6 : 1 };
     // candles alone; in a room without any, the small lamps low
@@ -80,7 +66,7 @@ export const GGINNENRAUM = (() => {
   }
   // does the stove of this building burn by itself in the evening
   const ofen = L =>
-    !!(L && L.it.typ !== 'ding' && L.B.innen && L.B.innen.raum.tuer && abendVon(L.it) !== 'hell' && dunkel());
+    !!(L && L.it.typ !== 'ding' && L.B.innen && L.B.innen.raum.tuer && abendVon(L.it) !== 'hell' && ABEND.drin);
   // ---------------- what a room can do ----------------
   const BETT = { 'bett-doppel': 2, etagenbett: 2 },
     zahl = (n, eins, viele) => n + ' ' + (n === 1 ? eins : viele),

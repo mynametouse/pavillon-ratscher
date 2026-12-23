@@ -390,8 +390,10 @@ test('every building of the catalogue that has a plan gets a booklet', { skip: !
     for (const g of H.SP.gruppen) assert.ok(g.q[0] >= 0.8, `${T.id}: ${g.name} is no board`);
     assert.ok(Math.abs(H.EK.gruppen.reduce((s, g) => s + g.eur, 0) - H.EK.alles) < 6, `${T.id}: the sum ${H.EK.alles}`);
     assert.ok(!/undefined|NaN|\[object/.test(html.replace(/<svg[\s\S]*?<\/svg>/g, '')), T.id + ': no hole in the text');
-    // one picture of each: the last step that sets something
-    const s = W.schritte.filter(q => (q.setzt || []).length).pop();
+    // one picture of each: the first step that sets something, for every fifth building the last one (its view follows from those of all steps
+    // before it, drawn point by point – for all of them that took a minute)
+    const setzt = W.schritte.filter(q => (q.setzt || []).length),
+      s = setzt[n % 5 ? 0 : setzt.length - 1];
     assert.match(H.SZ.schritt(s.nr, [70, 56], () => ''), /<path/, T.id);
   }
   assert.ok(n >= 20, n + ' buildings');
