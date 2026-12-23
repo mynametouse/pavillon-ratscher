@@ -6,16 +6,17 @@
 //   node tools/pruef/sinn.mjs --bis 2               down to this severity (1 disturbs at once, 2 one notices, 3 a trifle; default 3)
 //   node tools/pruef/sinn.mjs --json liste.json     the findings as a file as well
 //   node tools/pruef/sinn.mjs --seeds 3             so many mixtures of every garden (default 1)
+//   PAV_ROOT=/other/copy node tools/pruef/sinn.mjs --neu   another working copy, there only what this one does not have yet
 // Ends with 1 as soon as there is a finding of severity 1 that BEKANNT does not explain.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { drei, pruefeDing } from './ding.mjs';
 import { pruefeGarten } from './garten.mjs';
 import { pruefeBau } from './stueck.mjs';
-import { welt } from './welt.mjs';
+import { WURZEL, welt } from './welt.mjs';
 // what looks wrong to the tool and is right: [type, kind of finding, part of the text, why]
 export const BEKANNT = [];
-const V = new URL('../../viz3/', import.meta.url),
+const V = new URL('viz3/', WURZEL),
   lies = f => JSON.parse(fs.readFileSync(new URL(f, V), 'utf8'));
 let M = null;
 // the program's modules, once

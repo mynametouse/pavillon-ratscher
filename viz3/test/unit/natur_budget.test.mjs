@@ -20,22 +20,23 @@ const TYPEN = GBKAT.TYPEN.filter(T => G.geht(T.id)),
 test('a plan from before is untouched: no new option without a wish, the same price', () => {
   for (const T of TYPEN)
     for (const k of [...GBBDAT.KEYS, 'budget']) assert.ok(!(k in GBKAT.opts(T.id, {})), T.id + ' ' + k);
-  // the prices of 22.12.2026, before there was a budget
+  // the prices of 22.12.2026, before there was a budget; since 23.12.2026 a roof with two gutters has two downpipes and two rain butts (60 to 70 €) and
+  // the flue of a sauna with a saddle roof ends 40 cm above the ridge (20 €)
   const VOR = {
-    laube: 2670,
-    'laube-veranda': 3800,
+    laube: 2740,
+    'laube-veranda': 3870,
     pulthaus: 3670,
     kubus: 3230,
-    blockhaus: 3380,
+    blockhaus: 3440,
     schuppen: 1470,
     sauna: 5270,
-    'sauna-veranda': 5750,
+    'sauna-veranda': 5770,
   };
   Object.assign(VOR, {
-    gewaechshaus: 3120,
-    orangerie: 4830,
+    gewaechshaus: 3180,
+    orangerie: 4890,
     pergola: 380,
-    sitzpavillon: 1200,
+    sitzpavillon: 1260,
     'anbau-vordach': 840,
     'anbau-veranda': 1900,
   });
