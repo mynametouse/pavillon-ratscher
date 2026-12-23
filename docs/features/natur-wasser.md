@@ -20,7 +20,8 @@ was ein Heizkabel im Winter frisst, wie lange man sprengt.
 **Der Kreis des Sprengers im Plan** ist so groß, wie er wirft (5, 8, 10, 12 m), und wandert mit. Das Tropfrohr zeigt den Streifen, den es wässert. Im Vogelblick nur, wenn die Versorgung offen
 oder das Gerät gewählt ist.
 
-**Das Wasser läuft.** Zu Fuß (E): pumpen, Kanne füllen, Spüle auf, duschen, Sprenger an. Er wandert Schlag für Schlag im Kreis. Alles geht von selbst wieder aus.
+**Das Wasser läuft.** Zu Fuß (E): pumpen, Kanne füllen, Spüle auf, duschen, Sprenger an. Der Schwengel geht auf und ab, der Regner
+wandert Schlag für Schlag im Kreis. Alles geht von selbst wieder aus. In den Frostmonaten kommt draußen nichts, nur die frostsichere Säule gibt Wasser.
 
 **Der Prüfer** warnt bei: Brunnen tiefer als eine Saugpumpe saugt, UV-Licht ohne Strom, Speicher ohne Ofen, fehlendem Ablauf, zu engem Rohr, langem Warmwasserweg, zu schwacher Pumpe für den
 Sprenger, allem, was vor dem Frost geleert werden muss, und nennt Anzeige- und Erlaubnispflichten mit Quelle.
@@ -32,7 +33,7 @@ Sprenger, allem, was vor dem Frost geleert werden muss, und nennt Anzeige- und E
 | `vs/vs_wasser_regeln.js` (VSWR, rein) | Druckverlust (Darcy-Weisbach, Swamee-Jain), Arbeitspunkt der Pumpe, Saughöhe, Kessel, Filterkette, Frosttiefe (Stefan), Einfrieren, Heizkabel, Warmwasser, Holz, Regen, Gießen |
 | `vs/vs_produkte_wasser.js` | rund 30 Produkte mit Preis, Datum, Quelle; Materialpreise; Rechtshinweise (`VSWRECHT`) |
 | `vs/vs_wasser_form.js` (VSWFORM, rein) | gedrehte, gebogene, weiche Formen als Teile `{ t: 'stein', vsw, a }` |
-| `vs/vs_wasser_bild.js` (VSWBILD) | ein Bild 512², drei gemeinsame Materialien `vsw`, `vsw_klar`, `vsw_nass` |
+| `vs/vs_wasser_bild.js` (VSWBILD) | ein Bild 512², vier gemeinsame Materialien `vsw`, `vsw_klar`, `vsw_nass`, `vsw_lose` (was sich bewegt) |
 | `vs/vs_wasser_geraete.js` (VSWBAU, rein) | die 15 Geräte, ihre Anschlüsse, wo das Wasser austritt (`B.info.wasser.strahl`) |
 | `vs/vs_wasser_werk.js` (VSWWERK, rein) | Bauanleitungen und Phasen |
 | `vs/vs_wasser_text.js` (VSWTEXT, rein) | „Zahlen dazu“, Filtertafel, Laborwerte |
@@ -62,16 +63,14 @@ Die Links stehen in `VSWRECHT`, die der Produkte bei jedem Produkt.
 
 ## Noch offen
 
-- Der Schwengel der Handpumpe und der Regnerkopf bewegen sich nicht mit.
 - Die Laborwerte kennen fünf Größen. Uran, Blei und Pflanzenschutzmittel kann man noch nicht eintragen.
 - Tropfrohr liegt auf dem Boden des Gartens, nicht auf der Erde eines Hochbeets.
-- Im Winter laufen Hähne im Freien im Modell noch, nur Rechnung und Prüfer wissen vom Frost.
 - `eslint` ist auf dem Rechner dieses Chats nicht installiert, `tools/check/lint.mjs` lief dort nicht.
 
 ## Tests
 
 - `viz3/test/unit/natur_wasser.test.mjs` (11): Rohre gegen Tabellenwerte, Pumpen, Filterkette, Frost, Formen geschlossen, alle Ausführungen mit Preis und Bauplan, Texte.
-- `viz3/test/natur_wasser.py` (27): alle Geräte im Bild, Materialien und Programme, Kreis im Plan, laufendes Wasser, Filtertafel, Abbau. Bilder in `out/natur_wasser/`.
+- `viz3/test/natur_wasser.py` (29): alle Geräte im Bild, Materialien und Programme, Kreis im Plan, laufendes Wasser, Filtertafel, Abbau. Bilder in `out/natur_wasser/`.
 - Ansehen: `python3 tools/garten/wasser_blick.py 9230 [Name …]` → `out/wasser_blick/` (Namen mit `lauf-` zeigen laufendes Wasser).
 - `tools/garten/bilder.py`: eigenes Rezept für die Wassergeräte. Die Prüfung mit dem Kasten entfällt dort, weil das Gras weggenommen ist und der Kasten erst 40 cm über dem Boden beginnt.
 

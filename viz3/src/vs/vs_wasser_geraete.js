@@ -433,6 +433,7 @@ export const VSWBAU = (() => {
         0.008
       );
       K.teil('Schwengel');
+      F.m = 'vsw_lose';
       F.rohr(
         'gusshell',
         [
@@ -457,13 +458,14 @@ export const VSWBAU = (() => {
         ],
         { ax: [0, -0.86, -0.5], seg: 12 }
       );
+      F.m = 'vsw';
       K.phase(3);
       eimer(K, F, 0, 0.3, 0.115);
       kauf(K, 'pumpe-hand');
       mat(K, 'Rückflussverhinderer mit Saugkorb', 1);
       mat(K, 'Zinkeimer 12 l', 1);
       K.col(-0.17, 0.17, -0.45, 0.24, 0, 1.1);
-      strahl = { p: [0, 0.225, zb + 0.41], bis: 0.33, art: 'pumpe' };
+      strahl = { p: [0, 0.225, zb + 0.41], bis: 0.33, art: 'pumpe', dreh: [-0.07, zb + 0.672] };
       B.top = 1.1;
     } else if (art === 'solar') {
       K.phase(2);
@@ -3850,6 +3852,7 @@ export const VSWBAU = (() => {
       { ax: [0.94, -0.33, -0.08], seg: 12 }
     );
     K.teil('Regnerkopf');
+    F.m = 'vsw_lose';
     F.dreh(
       'messing',
       [0, 0, 0.1],
