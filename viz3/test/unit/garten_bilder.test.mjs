@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import { GBINNEN } from '../../src/gbau/gb_innen.js';
+import '../../src/gg/gg_szenen_dinge.js'; // natur-szenen: its things stand on the same shelf
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(HERE, '../../extra/garten-bilder/dist/gbau/bilder');
