@@ -102,7 +102,15 @@ export const GGVS = (() => {
     U.S = null;
     U.ms = performance.now() - t0;
     zeichne();
-    if (U.tag) GGVSTAG.neu(U.N, U.nutz);
+    if (U.wunsch) {
+      // (opened with the day: gg/gg_neu.js)
+      U.wunsch = false;
+      U.tag = true;
+      zeichne();
+      const el = U.el.querySelector('.gg-vs-tag');
+      GGVSTAG.auf(el, U.N, U.nutz);
+      el.scrollIntoView({ block: 'center' });
+    } else if (U.tag) GGVSTAG.neu(U.N, U.nutz);
     // the ladder a moment later: its sizes take several years to work out
     clearTimeout(U.t2);
     U.t2 = setTimeout(() => {
@@ -668,7 +676,12 @@ export const GGVS = (() => {
       if (b && document.activeElement === b) b.blur();
     });
   }
-  function auf() {
+  // was: 'tag' – at once with the day hour by hour
+  function auf(was) {
+    if (was === 'tag' && !U.tag) {
+      U.wunsch = true;
+      if (U.an) spaeter(0);
+    }
     if (U.an) return true;
     if (window.GGASSI && window.GGASSI.ende) safe(() => window.GGASSI.ende());
     lies();
