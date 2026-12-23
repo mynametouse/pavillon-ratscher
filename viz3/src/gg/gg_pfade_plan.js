@@ -368,7 +368,7 @@ export const GGPFADEPLAN = (() => {
       el.id = 'ggpfade';
       el.className = 'gg-pfade-pan';
       el.setAttribute('role', 'group');
-      el.setAttribute('aria-label', 'Laufwege');
+      el.setAttribute('aria-label', 'Sonne und Platz: Laufwege');
       el.addEventListener('click', klick);
       for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
         el.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
@@ -383,7 +383,8 @@ export const GGPFADEPLAN = (() => {
     const chip = (a, v, on, t, tip) =>
       `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-pf-${a}="${v}" aria-pressed="${on}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(t)}</button>`;
     let h =
-      '<button type="button" class="gg-sq sm gg-fx" data-weg title="Schließen (Esc)" aria-label="Schließen">×</button><div class="gg-pfade-kopf"><b>Laufwege</b></div><div class="gg-pfade-reihe" role="group" aria-label="Welche Wege">' +
+      window.GGORD.kopf('pfade', 'data-weg') + // v26-praxis: the head of all windows
+      '<div class="gg-pfade-reihe" role="group" aria-label="Welche Wege">' +
       chip('art', 'gegangen', !w, 'Gegangen', 'wo die Wiese vom Laufen dünner geworden ist') +
       chip(
         'art',

@@ -20,7 +20,6 @@ import { SITEPLAN } from '../world/siteplan.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GPLAN } from '../gplan/gplan.js';
-import { GPKALENDER } from '../gplan/gp_kalender.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
@@ -619,7 +618,7 @@ export const GG = (() => {
       host().appendChild(e);
       return e;
     };
-    G.el.top = mk('nav', 'ggtop', 'Garten gestalten');
+    G.el.top = mk('nav', 'ggtop', 'Garten planen');
     G.el.bib = mk('aside', 'ggbib', 'Bibliothek');
     G.el.eig = mk('aside', 'ggeig', 'Eigenschaften');
     G.el.werk = mk('div', 'ggwerk', 'Werkzeuge');
@@ -680,7 +679,7 @@ export const GG = (() => {
       nw = H.filter(h => h.lv === 'warn').length,
       // natur-ordnung: only the drafts that hold something, and the one shown
       used = GBAU.ALLE.filter(k => GBAU.draftUsed(k) || k === e.cur);
-    let h = `<button type="button" class="gg-sq" data-gg="menu" title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)" aria-label="Menü">${ic('menu')}</button><b class="gg-ttl">Garten gestalten</b><span class="gg-sep"></span><span class="gg-mono gg-nh">Entwurf</span><span class="gg-entw" role="group" aria-label="Entwurf">`;
+    let h = `<button type="button" class="gg-sq" data-gg="menu" title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)" aria-label="Menü">${ic('menu')}</button><b class="gg-ttl">Garten planen</b><span class="gg-sep"></span><span class="gg-mono gg-nh">Entwurf</span><span class="gg-entw" role="group" aria-label="Entwurf">`;
     for (const k of used) {
       const nm = GBAU.draftName(k),
         cur = k === e.cur;
@@ -697,7 +696,7 @@ export const GG = (() => {
       if (inner)
         h += `<button type="button" class="gg-chip${safe(() => k.an && k.an(), false) ? ' on' : ''}" data-knopf="${esc(k.id)}" title="Jahreszeit, Tageszeit, Uhr und Lichter im Garten">${inner}${ct ? `<span class="gg-zeit">${esc(ct)}</span>` : ''}</button>`;
     }
-    h += `<button type="button" class="gg-chip${G.pop === 'werkzeuge' ? ' on' : ''}" data-gg="werkzeuge" aria-pressed="${G.pop === 'werkzeuge'}" title="Messen, Sonne, Vorher und Nachher, Projekte, Gäste, Musik …">${ic('werk')}<span>Werkzeuge</span></button><span class="gg-sep"></span>`;
+    h += `<button type="button" class="gg-chip${G.pop === 'werkzeuge' ? ' on' : ''}" data-gg="werkzeuge" aria-pressed="${G.pop === 'werkzeuge'}" title="Vergleichen, Messen, Gartenjahr, Bauen, Genießen …">${ic('werk')}<span>Werkzeuge</span></button><span class="gg-sep"></span>`;
     h += `<button type="button" class="gg-chip" data-gg="kosten" title="${S.n ? `Kosten aller geplanten Dinge, grob: ${eur(S.alles)} gekauft · ${eur(S.eigen)} mit eigenem Holz` : 'Noch nichts geplant – hier steht, was der ganze Plan grob kostet'}">${S.n ? `<b>${eur(S.alles)}</b><span class="gg-leise gg-nh2">· ${eur(S.eigen)} mit eigenem Holz</span>` : '<span class="gg-leise">0 €</span>'}</button>`;
     h += H.length
       ? `<button type="button" class="gg-chip ${nw ? 'bad' : 'warn'}" data-gg="hinweise" title="Was der Berater zum ganzen Plan sagt">${ic('warn', 13)}${H.length}<span class="gg-nh3"> ${H.length === 1 ? 'Hinweis' : 'Hinweise'}</span></button>`
@@ -773,6 +772,18 @@ export const GG = (() => {
       );
     return L.sort((a, b) => a.r - b.r);
   }
+  // v26-praxis: … and as the ten entries of the window: a tool of one thing, or one with its parts
+  function gruppen() {
+    const W = werkzeuge(),
+      E = Object.entries(GGORD.WERKZEUG).map(([id, w]) => {
+        const T = (w.teile || [id]).map(k => W.find(q => q.id === k)).filter(Boolean);
+        return T.length ? Object.assign({ id }, w, { T: w.teile ? T : null, q: T[0], an: T.some(q => q.an) }) : null;
+      });
+    // (a button nobody has given a place stands at the end, under its own name)
+    for (const w of W)
+      if (!GGORD.WERKZEUG[w.id] && !GGORD.REITER[w.id]) E.push(Object.assign({}, w, { T: null, q: w }));
+    return E.filter(Boolean).sort((a, b) => a.r - b.r);
+  }
   const zeichen = (w, s = 18) =>
     `<svg class="gg-ic" width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${w.bild || IC.werk}</svg>`;
   // a tool on or off, a window open or closed; one that needs another view goes there first
@@ -780,6 +791,8 @@ export const GG = (() => {
     const w = art !== 'knopf' && G.werkzeuge.find(q => q.id === id),
       k = art !== 'w' && G.knoepfe.find(q => q.id === id);
     if (G.pop === 'werkzeuge') G.pop = null;
+    // v26-praxis: the name of a tool with parts opens the part shown last; of its parts one is open at a time
+    if (window.GGREITER && window.GGREITER.tue(id)) return neu();
     if (w) {
       const an = safe(() => !!w.an(), false);
       if (!an && w.ansichten && !w.ansichten.includes(ansichtNow())) {
@@ -839,7 +852,7 @@ export const GG = (() => {
     return [
       ...werkzeuge().map(w => ({
         id: w.id,
-        name: w.name,
+        name: w.voll || w.name,
         satz: w.satz,
         text: w.satz,
         such: w.such,
@@ -853,8 +866,9 @@ export const GG = (() => {
   function renderWerk() {
     const W = werkzeuge(),
       an = id => W.some(w => w.id === id && w.an),
+      // (v26-praxis: what has a window of its own says there that it is on, and has its × there)
       L = W.filter(
-        w => w.an && (w.art === 'w' || w.zeig) && (w.mit !== 'arm' || G.armiert) && !(w.durch && an(w.durch))
+        w => w.an && w.zeig && !(w.durch && an(w.durch)) && !(window.GGREITER && window.GGREITER.zeigt(w.id))
       );
     G.el.werk.hidden = !G.on || !L.length;
     fill(
@@ -862,7 +876,7 @@ export const GG = (() => {
       'werk',
       L.map(
         w =>
-          `<button type="button" class="gg-chip sm on" data-${w.art}="${esc(w.id)}" aria-pressed="true" title="${esc(w.name)} ausschalten">${esc(w.name)}${ic('x', 11)}</button>`
+          `<button type="button" class="gg-chip sm on" data-${w.art}="${esc(w.id)}" aria-pressed="true" title="${esc(w.wort || w.name)} ausschalten">${esc(w.wort || w.name)}${ic('x', 11)}</button>`
       ).join('')
     );
   }
@@ -951,46 +965,6 @@ export const GG = (() => {
     G.pop = G.pop === k ? null : k;
     render();
   }
-  // qwen/gartenkalender: the garden calendar in the "Plan & Listen" window: month buttons plus what the
-  // plant data of the plan says for the month (plant, care, harvest, frost protection) – GPKALENDER, no new window
-  const KALMON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-  function kalender() {
-    const K = GPKALENDER;
-    if (!K) return '';
-    if (!G.kalM) G.kalM = safe(() => GPLAN.seasonMonth()) || new Date().getMonth() + 1;
-    const m = Math.round(G.kalM),
-      R = safe(() => K.monat(GPLAN.entries ? GPLAN.entries() : [], m), null);
-    if (!R) return '';
-    let h = '<div class="gg-kal"><h4>Gartenkalender – ' + esc(KALMON[m - 1] + '.') + '</h4>';
-    h +=
-      '<div class="gg-kalmon" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' +
-      KALMON.map(
-        (k, i) =>
-          `<button type="button" class="gg-chip sm${i + 1 === m ? ' on' : ''}" aria-pressed="${i + 1 === m}" data-kalmon="${i + 1}">${k}</button>`
-      ).join('') +
-      '</div>';
-    const GRUPPEN = [
-      ['Pflanzen', R.pflanzen],
-      ['Pflegen', R.pflegen],
-      ['Ernten', R.ernten],
-      ['Frostschutz', R.schuetzen],
-    ];
-    let any = false;
-    for (const [name, list] of GRUPPEN) {
-      if (!list.length) continue;
-      any = true;
-      h +=
-        '<h5>' +
-        name +
-        '</h5><ul>' +
-        list
-          .map(z => `<li><b>${esc(z.name)}</b>${z.n > 1 ? ' ×' + z.n : ''}${z.text ? ': ' + esc(z.text) : ''}</li>`)
-          .join('') +
-        '</ul>';
-    }
-    if (!any) h += '<p class="gg-leise">In diesem Monat ist nichts zu tun.</p>';
-    return h + '</div>';
-  }
   function renderPop() {
     const el = G.el.pop;
     el.hidden = !G.pop || !G.on;
@@ -1016,9 +990,7 @@ export const GG = (() => {
         np = GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0;
       h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
       // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first
-      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege, was geerntet wird, was wann blüht – über zehn Jahre">Pflege, Ernte und Blüte</button>` : ''}</div>`; // (natur-jahre: the last button)
-      // qwen/gartenkalender: what to do in the chosen month – computed from the plant data of the plan
-      if (np) h += kalender();
+      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button></div>`; // (natur-jahre, v26-praxis: the last two buttons)
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
         h += '<h4>Im Plan</h4><ul class="gg-imp">';
@@ -1054,16 +1026,21 @@ export const GG = (() => {
     } else if (G.pop === 'jahre' && window.GGJAHRE) {
       h = safe(() => window.GGJAHRE.seite(), ''); // natur-jahre
     } else if (G.pop === 'werkzeuge') {
-      const W = werkzeuge(),
-        v = ansichtNow();
+      const W = gruppen(),
+        v = ansichtNow(),
+        // (a part that is a look at the plan says so where it is pointed at)
+        im = w => (w.wo && !w.wo.includes(v) ? ` – im ${VNAME[w.wo[0]]}` : ''),
+        teil = w =>
+          `<button type="button" class="gg-chip sm${w.an ? ' on' : ''}" data-${w.art}="${esc(w.id)}" aria-pressed="${w.an}" title="${esc(w.satz + im(w))}">${esc(w.name)}</button>`;
       h =
         '<div class="gg-wz">' +
         GGORD.SPALTEN.map(([k, name]) => {
           const L = W.filter(w => w.s === k);
           return L.length
-            ? `<div role="group" aria-label="${name}"><h5 class="gg-mono">${name}</h5>${L.map(
-                w =>
-                  `<button type="button" class="gg-fk${w.an ? ' on' : ''}" data-${w.art}="${esc(w.id)}" aria-pressed="${w.an}">${zeichen(w)}<span><b>${esc(w.name)}</b><small>${esc(w.satz)}${w.wo && !w.wo.includes(v) ? ` – im ${VNAME[w.wo[0]]}` : ''}</small></span></button>`
+            ? `<div role="group" aria-label="${name}"><h5 class="gg-mono">${name}</h5>${L.map(w =>
+                w.T
+                  ? `<div class="gg-wzg"><button type="button" class="gg-fk" data-gruppe="${w.id}" title="${esc(w.satz)}">${zeichen(w)}<span><b>${esc(w.name)}</b></span></button><span class="gg-wzt" role="group" aria-label="${esc(w.name)}">${w.T.map(teil).join('')}</span></div>`
+                  : `<button type="button" class="gg-fk${w.an ? ' on' : ''}" data-${w.q.art}="${esc(w.id)}" aria-pressed="${w.an}">${zeichen(w)}<span><b>${esc(w.name)}</b><small>${esc(w.satz + im(w.q))}</small></span></button>`
               ).join('')}</div>`
             : '';
         }).join('') +
@@ -1151,17 +1128,8 @@ export const GG = (() => {
   }
   function onPop(e) {
     // qwen/gartenkalender: pick the month of the garden calendar
-    const km = e.target.closest('[data-kalmon]');
-    if (km && G.pop === 'listen') {
-      const m = +km.dataset.kalmon;
-      if (m >= 1 && m <= 12) {
-        G.kalM = m;
-        neu();
-      }
-      return;
-    }
-    const wz = G.pop === 'werkzeuge' && e.target.closest('[data-w], [data-knopf]');
-    if (wz) return tue(wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : 'knopf');
+    const wz = G.pop === 'werkzeuge' && e.target.closest('[data-w], [data-knopf], [data-gruppe]');
+    if (wz) return tue(wz.dataset.gruppe || wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : wz.dataset.knopf ? 'knopf' : ''); // prettier-ignore
     const z = e.target.closest('[data-zeig]');
     if (z) {
       const [art, id] = z.dataset.zeig.split(':');
@@ -1175,6 +1143,8 @@ export const GG = (() => {
     else if (a === 'jahre' || a === 'listen')
       pop(a); // natur-jahre
     else if (a === 'hilfe') pop(a);
+    else if (a === 'gartenjahr')
+      tue(a); // v26-praxis
     else if (a === 'neu') {
       pop(G.pop);
       window.GGNEU.zeige();
@@ -1634,7 +1604,7 @@ export const GG = (() => {
     werkzeug: o => put(G.werkzeuge, o),
     // natur-ordnung: a tool or window by its id, as a click in „Werkzeuge“ does it; all of them for the search
     tue,
-    werkzeugAn: id => werkzeuge().some(w => w.id === id && w.an),
+    werkzeugAn: id => werkzeuge().some(w => (w.id === id || w.g === id) && w.an),
     funktionen,
     taste(key, fn, o) {
       G.tasten.push({ key: String(key).toLowerCase(), fn, o: o || {} });

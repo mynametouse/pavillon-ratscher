@@ -2,10 +2,10 @@
    library, the properties, the quick bar and the tools' row make room; the lever of the views stands over the sheet. The .gg-* pieces: gestalten.css. */
 #ggbluete{position:absolute;z-index:7;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:7px;padding:11px 13px 12px;background:color-mix(in srgb,var(--paper) 98%,transparent)}
 #ggbluete[hidden]{display:none}
-body:is([data-ggbluete="1"],[data-ggernte="1"]) #ggbib,body:is([data-ggbluete="1"],[data-ggernte="1"]) #ggeig,body:is([data-ggbluete="1"],[data-ggernte="1"]) #ggwerk,body:is([data-ggbluete="1"],[data-ggernte="1"]) .gg-griff-schnell,body:is([data-ggbluete="1"],[data-ggernte="1"]) #gg-ansicht-mini,body:is([data-ggbluete="1"],[data-ggernte="1"]) #geoattr,body:is([data-ggbluete="1"],[data-ggernte="1"]) #topscale,body:is([data-ggbluete="1"],[data-ggernte="1"]) .gg-sonne-pan{display:none!important}
-body:is([data-ggbluete="1"],[data-ggernte="1"]) #gghebel,body:is([data-ggbluete="1"],[data-ggernte="1"]) #gghin{left:12px!important;right:12px!important;bottom:calc(var(--gg-bl-h,300px) + 22px)}
-body:is([data-ggbluete="1"],[data-ggernte="1"]) #gghin,body:is([data-ggbluete="1"],[data-ggernte="1"]) #actrow{bottom:calc(var(--gg-bl-h,300px) + 78px)!important}
-body:is([data-ggbluete="1"],[data-ggernte="1"]) .toast{left:12px;right:12px;max-width:min(560px,calc(100% - 40px))}
+body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #ggbib,body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #ggeig,body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #ggwerk,body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) .gg-griff-schnell,body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #gg-ansicht-mini,body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #geoattr,body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #topscale,body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) .gg-sonne-pan{display:none!important}
+body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #gghebel,body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #gghin{left:12px!important;right:12px!important;bottom:calc(var(--gg-bl-h,300px) + 22px)}
+body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #gghin,body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #actrow{bottom:calc(var(--gg-bl-h,300px) + 78px)!important}
+body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) .toast{left:12px;right:12px;max-width:min(560px,calc(100% - 40px))}
 #ggbluete button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
 .gg-bl-i{flex:none;width:15px;height:15px;vertical-align:-3px}
 .gg-bl-k{display:flex;align-items:center;gap:14px;min-height:28px}

@@ -1,4 +1,6 @@
-# v25-praxis: das Fenster „Dieses Wochenende“ und die Listen, deren Zeilen und Preise sich geändert haben (Bauheft, Einkaufszettel)
-v25_praxis
-garten_listen
-garten_heft
+# v26-praxis: zehn Werkzeuge statt zwanzig, zusammengelegte Fenster, eine Kopfzeile
+v26_werkzeuge
+natur_menue:fenster
+natur_ordnung:suche,werkzeuge
+garten_kalender
+natur_ernte

@@ -111,7 +111,7 @@ with lib.browser() as b:
         w = J("(() => { const b = document.querySelector('#ggpop [data-w=sonne] b') && document.querySelector('#ggpop [data-w=sonne]'); const z = GGSONNE.zustand(); return { on: GG.on, view: GG.ansichtNow(), b: !!b, text: b ? b.querySelector('b').textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, an: z.an, rech: z.stat.rechnungen, bild: document.querySelectorAll('.gg-sonne-bild').length, pan: document.querySelectorAll('.gg-sonne-pan').length }; })()")
         pg.keyboard.press('Escape'); settle()
         ck('the frame is on (plan); the tool „Sonnenkarte“ stands in the window „Werkzeuge“, off; nothing worked out, nothing drawn',
-           w['on'] and w['view'] == 'plan' and w['b'] and w['text'] == 'Sonnenkarte' and w['pressed'] == 'false' and not w['an'] and w['rech'] == 0
+           w['on'] and w['view'] == 'plan' and w['b'] and w['text'] == 'Sonne' and w['pressed'] == 'false' and not w['an'] and w['rech'] == 0
            and w['bild'] == 0 and w['pan'] == 0, json.dumps(w, ensure_ascii=False))
 
         # ---- the tool with the mouse: on – the map in the plan, the panel with the game's month

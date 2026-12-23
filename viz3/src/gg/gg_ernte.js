@@ -1202,7 +1202,7 @@ export const GGERNTE = (() => {
     el.id = 'ggernte';
     el.className = 'gg-pan gg-er';
     el.hidden = true;
-    el.setAttribute('aria-label', 'Vom Beet auf den Teller');
+    el.setAttribute('aria-label', 'Gartenjahr: Ernte');
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     el.addEventListener('click', klick);
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
@@ -1252,20 +1252,24 @@ export const GGERNTE = (() => {
       KU = window.GGERNTEKUECHE,
       roll = [...el.querySelectorAll('.gg-er-l')].map(q => q.scrollTop);
     el.hidden = false;
-    let h = `<header class="gg-er-k"><b>Vom Beet auf den Teller</b><span class="gg-er-satz">${esc(datumText())} · ${
-      R.length
-        ? 'reif ' +
-          (R.length === 1 ? 'ist ' : 'sind ') +
-          esc(
-            R.slice(0, 4)
-              .map(q => S[q.s].n)
-              .join(', ')
-          ) +
-          (R.length > 4 ? ' und mehr' : '')
-        : 'im Garten ist gerade nichts reif'
-    }</span>${
-      U.heim ? '<button type="button" class="gg-chip sm" data-akt="heim">zurück zum heutigen Tag</button>' : ''
-    }<button type="button" class="gg-sq sm" data-akt="zu" title="Schließen (Esc)" aria-label="Schließen"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></header><div class="gg-er-sp">`;
+    // v26-praxis: the head of all windows, with the tabs of „Gartenjahr“
+    let h =
+      window.GGORD.kopf(
+        'ernte',
+        'data-akt="zu"',
+        `<span class="gg-kopf-s">${esc(datumText())}: ${
+          R.length
+            ? 'reif ' +
+              (R.length === 1 ? 'ist ' : 'sind ') +
+              esc(
+                R.slice(0, 4)
+                  .map(q => S[q.s].n)
+                  .join(', ')
+              ) +
+              (R.length > 4 ? ' und mehr' : '')
+            : 'im Garten ist gerade nichts reif'
+        }</span>${U.heim ? '<button type="button" class="gg-chip sm" data-akt="heim">Zurück zu heute</button>' : ''}`
+      ) + '<div class="gg-er-sp">';
     // 1: ripe now
     h += `<div class="gg-er-t"><h4>Jetzt reif</h4><div class="gg-er-l">`;
     for (const q of R)
@@ -1376,7 +1380,7 @@ export const GGERNTE = (() => {
   });
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;
-    if (GG.werkzeug) GG.werkzeug({ id: 'ernte', name: 'Ernten', order: 23, an: () => U.an, schalte: v => zeige(v) });
+    if (GG.werkzeug) GG.werkzeug({ id: 'ernte', name: 'Ernte', order: 23, an: () => U.an, schalte: v => zeige(v) });
     if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an, fenster: 'ggernte' });
     if (GG.hilfe && GG.hilfe.zeile)
       GG.hilfe.zeile({

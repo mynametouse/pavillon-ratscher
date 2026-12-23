@@ -81,7 +81,7 @@ with lib.browser() as b:
         pg.keyboard.press('Escape'); settle()
         # (v25-menue, lead 23.12.2026: off at first – the ground takes its colours only while something is set, dragged or turned)
         ck('the frame is on; the switch „Platz-Finder“ stands in the window „Werkzeuge“, off at first; nothing shown yet, no chip in the way',
-           w['on'] and w['b'] and w['text'] == 'Platz-Finder' and w['pressed'] == 'false' and not w['chip'] and not w['field'], json.dumps(w))
+           w['on'] and w['b'] and w['text'] == 'Platz' and w['pressed'] == 'false' and not w['chip'] and not w['field'], json.dumps(w))
 
         # ---- a card of the library arms the sauna: the field, the legend on the right under the bar
         # (since feat/garten-griff a thing armed in the Vogelblick is placed there – this part of the test works in the plan, so it goes there

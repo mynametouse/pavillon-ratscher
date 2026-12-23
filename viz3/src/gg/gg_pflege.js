@@ -375,7 +375,7 @@ export const GGPFLEGE = (() => {
     const g = getan(w.id),
       s = g ? safe(() => WEITER.schaubar(g.ids), 0) : 0;
     if (w.an || g)
-      return `<li class="an"><p>${zeichen(w.art)}<b>${esc(w.name)}</b></p><div class="gg-pf-r"><span>${w.tun && w.tun.gewohnt && !g ? 'So macht ihr es.' : 'Steht im Entwurf.'}</span>${s ? WEITER.schauKnopf(s) : ''}<button type="button" class="gg-btn sm" data-zurueck="${esc(w.id)}">Zurücknehmen</button></div></li>`;
+      return `<li class="an"><p>${zeichen(w.art)}<b>${esc(w.name)}</b></p><div class="gg-pf-r"><span>${w.tun && w.tun.gewohnt && !g ? 'So macht ihr es.' : 'Steht im Entwurf.'}</span>${s ? WEITER.schauKnopf(s) : ''}<button type="button" class="gg-btn sm" data-zurueck="${esc(w.id)}">Rückgängig</button></div></li>`;
     const mehr = [
       preisWort(w.preis),
       w.wh ? `${w.wh} Wh Strom am Tag` : '',
@@ -435,7 +435,7 @@ export const GGPFLEGE = (() => {
     return `<section class="gg-pf-s"><h6>Das macht ihr schon</h6><ul class="gg-pf-bund">${[...M]
       .map(
         ([id, w]) =>
-          `<li>${zeichen(w.art)}<span>${esc(w.name)}</span><button type="button" class="gg-btn sm" data-zurueck="${esc(id)}">Zurücknehmen</button></li>`
+          `<li>${zeichen(w.art)}<span>${esc(w.name)}</span><button type="button" class="gg-btn sm" data-zurueck="${esc(id)}">Rückgängig</button></li>`
       )
       .join('')}</ul></section>`;
   }
@@ -577,7 +577,7 @@ export const GGPFLEGE = (() => {
     const ids = einSchritt(was === 'druck' ? 'Druckstation' : 'Leitung legen', () =>
       was === 'druck' ? druckstation(id) : anschliessen([id])
     );
-    if (!ids || !ids.length) toast('Hier ist kein Platz dafür. Das Werkzeug „Versorgung“ hilft weiter.', 3000);
+    if (!ids || !ids.length) toast('Hier ist kein Platz dafür. „Versorgung“ in „Werkzeuge“ hilft weiter.', 3000);
     else if (was === 'druck') zeigDinge(ids);
     rechne();
     return ids || [];
@@ -934,7 +934,7 @@ export const GGPFLEGE = (() => {
     el.className = 'gg-fenster';
     el.dataset.platz = 'links';
     el.setAttribute('aria-label', 'Pflege: wie viel Arbeit dieser Garten macht');
-    el.innerHTML = `<header class="gg-pf-t">${ic(18)}<b>Pflege</b><button type="button" class="gg-sq sm" data-pf="zu" title="Schließen (Esc)" aria-label="Schließen">×</button></header><div class="gg-pf-n" role="tablist">${SEITEN.map(([id, n]) => `<button type="button" role="tab" data-seite="${id}" aria-selected="${id === U.seite}">${n}</button>`).join('')}</div><div class="gg-pf-b gg-inhalt"></div>`;
+    el.innerHTML = `${window.GGORD.kopf('pflege', 'data-pf="zu"')}<div class="gg-pf-n" role="tablist">${SEITEN.map(([id, n]) => `<button type="button" role="tab" data-seite="${id}" aria-selected="${id === U.seite}">${n}</button>`).join('')}</div><div class="gg-pf-b gg-inhalt"></div>`;
     (G && G.el && G.el.bib ? G.el.bib : stage.lastChild).after(el);
     U.el = el;
     el.addEventListener('click', klick);
@@ -996,7 +996,7 @@ export const GGPFLEGE = (() => {
         id: 'pflege',
         order: 8,
         was: 'Pflege',
-        wie: 'Oben „Werkzeuge“, darin „Pflege“: wie viel Arbeit der Garten macht und wie es weniger wird.',
+        wie: 'Oben „Werkzeuge“, darin „Pflege und Technik“: wie viel Arbeit der Garten macht und wie es weniger wird.',
       });
     KERN.on('gg:modus', d => {
       if (d && !d.on) zeige(false);

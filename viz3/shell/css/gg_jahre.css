@@ -19,10 +19,6 @@ body[data-gg-jahre="1"] .toast{top:152px}
 #ggpop .gj-saeulen span,#ggpop .gj-band span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;font:500 10px/1 var(--f-mono);color:var(--muted)}
 #ggpop .gj-saeulen span{height:58px}
 #ggpop .gj-saeulen i{width:100%;border-radius:3px 3px 0 0;background:var(--gg-ok)}
-#ggpop .gj-band span{padding-top:0}
-#ggpop .gj-band i{width:100%;height:16px;border-radius:4px;background:#c8609a}
-#ggpop .gj-band span.l{color:var(--gg-warn);font-weight:700}
-#ggpop .gj-band span.l::before{content:"";width:100%;height:16px;box-sizing:border-box;margin-bottom:-19px;border:1.5px dashed var(--gg-warn);border-radius:4px}
 #ggpop .gj-tab{width:100%;border-collapse:collapse;font-size:12.5px}
 #ggpop .gj-tab td{padding:3px 0;border-bottom:1px solid var(--line)}
 #ggpop .gj-tab td:last-child{text-align:right;white-space:nowrap;font-weight:600}

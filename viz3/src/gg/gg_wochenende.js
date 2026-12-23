@@ -15,6 +15,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GBHEFT } from '../gbau/gb_heft.js';
 import { GBKAUF } from '../gbau/gb_kauf.js';
+import { GGORD } from './gg_ordnung.js';
 import { GGHEFT } from './gg_heft.js';
 import { GGTAGEBUCH } from './gg_tagebuch.js';
 import { GGSCHREIN } from './gg_schau_rein.js';
@@ -331,8 +332,8 @@ export const GGWOCHE = (() => {
     el.dataset.platz = 'links';
     el.hidden = true;
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'Dieses Wochenende');
-    el.innerHTML = `<header><b>Dieses Wochenende</b><button type="button" class="gg-sq sm" data-wo="zu" aria-label="Schließen" title="Schließen (Esc)">${X}</button></header><div class="gg-inhalt"></div><footer></footer>`;
+    el.setAttribute('aria-label', 'Bauen: Dieses Wochenende');
+    el.innerHTML = `${GGORD.kopf('wochenende', 'data-wo="zu"')}<div class="gg-inhalt"></div><footer></footer>`;
     wo.appendChild(el);
     el.addEventListener('click', klick);
     el.addEventListener('change', waehle);

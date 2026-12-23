@@ -159,7 +159,11 @@ export const GGGAFEN = (() => {
     return t + `\nZusammen etwa ${FE.summe(L)} €\n`;
   }
   function html(S, o) {
-    let h = `<button type="button" class="gg-sq gg-gaeste-x" data-ga="zu" aria-label="Schließen" title="Schließen">×</button><h4>${IC}${S.zettel ? 'Einkaufszettel' : 'Gäste einladen'}</h4>`;
+    let h = window.GGORD.kopf(
+      'gaeste',
+      'data-ga="zu"',
+      S.zettel ? '<span class="gg-kopf-s">Einkaufszettel</span>' : ''
+    ); // v26-praxis
     if (S.zettel) return h + zettel(S.fest, S.zettel);
     return h + (S.stand === 'laeuft' ? waehrend(S, o) : S.stand === 'fertig' ? nachher(S) : vorher(S));
   }

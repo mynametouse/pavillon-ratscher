@@ -808,7 +808,7 @@ export const GGTAGEBUCH = (() => {
     el.hidden = true;
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', 'Bautagebuch');
+    el.setAttribute('aria-label', 'Bauen: Tagebuch');
     el.innerHTML =
       '<header class="gg-tb-kopf"></header><div class="gg-tb-note" hidden></div>' +
       `<div class="gg-tb-tisch"><button type="button" class="gg-tb-blaetter vor" data-tb="vor" aria-label="Seite davor" title="Seite davor (←)">${ic('links', 20)}</button>` +
@@ -900,7 +900,9 @@ export const GGTAGEBUCH = (() => {
     U.el.classList.toggle('leer', !A.length);
     fuell(
       'kopf',
-      `<b>${ic('buch', 19)}Bautagebuch</b><span class="gg-tb-reiter" role="group" aria-label="Ansicht">` +
+      // v26-praxis: the tabs of „Bauen“ here too, the book itself keeps the whole screen
+      window.GGORD.reiter('tagebuch') +
+        '<span class="gg-tb-reiter" role="group" aria-label="Ansicht">' +
         [
           ['blatt', 'Blättern'],
           ['reihen', 'Standpunkte'],

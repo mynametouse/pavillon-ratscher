@@ -219,7 +219,7 @@ export const GGPROJEKTE = (() => {
       nU = G.umbauN || 0,
       nB = G.summe.n - nU,
       nP = G.pflanzN;
-    let h = `<h4>${IC}Projekte nach Jahren</h4>`;
+    let h = '';
     if (!nB && !nP && !nU)
       return (
         h +
@@ -252,12 +252,13 @@ export const GGPROJEKTE = (() => {
     if (U.el) return U.el;
     const el = document.createElement('div');
     el.id = 'ggproj';
-    el.className = 'gg-pan gg-projekte-pan';
+    // v26-praxis: the place, size and head of „Dieses Wochenende“ – one tool, „Bauen“
+    el.className = 'gg-fenster gg-projekte-pan';
+    el.dataset.platz = 'links';
     el.hidden = true;
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'Projekte nach Jahren');
-    el.innerHTML =
-      '<button type="button" class="gg-sq sm gg-projekte-x" data-proj="zu" aria-label="Schließen" title="Schließen (Esc)"><svg class="gg-ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button><div class="gg-projekte-in"></div>';
+    el.setAttribute('aria-label', 'Bauen: Projekte');
+    el.innerHTML = window.GGORD.kopf('projekte', 'data-proj="zu"') + '<div class="gg-projekte-in gg-inhalt"></div>';
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     el.addEventListener('click', klick);
     // what happens in the window stays there (the picture behind neither turns nor zooms nor takes the mouse)
@@ -720,6 +721,8 @@ export const GGPROJEKTE = (() => {
       GG.werkzeug({ id: 'jahr', name: 'Jahr', order: 50, an: () => J.on, schalte: v => jahrAn(!!v) });
     // Esc closes the window first
     if (GG.taste) GG.taste('escape', () => zu(), { wenn: () => U.auf, fenster: 'ggproj' });
+    if (GG.melde)
+      GG.melde({ id: 'ggproj', name: 'Bauen: Projekte', platz: 'links', el: () => U.el, offen: () => U.auf, zu });
     bindTop();
   });
   // the frame's own small window opens (its bar's buttons): ours closes – the frame makes its elements when it starts

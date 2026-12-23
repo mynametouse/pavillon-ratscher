@@ -1257,10 +1257,9 @@ export const GGJAHRE = (() => {
     }
     const j = U.an ? jahrIx() : SEITE.jahr === null ? 2 : SEITE.jahr,
       Z = zahlen(j),
-      B = J.bluete(U.pl, j, U.stufe),
       S = J.sicht(U.pl, j + 0.5),
       maxW = Math.max(1, ...Z.P.woche);
-    let h = `<button type="button" class="gg-btn sm" data-akt="listen">‹ Plan &amp; Listen</button><h4 class="gj-h">Pflege, Ernte und Blüte</h4>`;
+    let h = `<button type="button" class="gg-btn sm" data-akt="listen">‹ Plan &amp; Listen</button><h4 class="gj-h">Pflege und Ernte in zehn Jahren</h4>`;
     if (!U.pl.F.length && !U.pl.P.length)
       return (
         h +
@@ -1285,10 +1284,8 @@ export const GGJAHRE = (() => {
           .map(q => `<tr><td>${esc(q.name)}</td><td>${J.kg(q.kg)}</td></tr>`)
           .join('')}</table>`
       : `<p class="gg-leise">Noch keine Ernte in diesem Jahr${U.pl.P.some(e => e.p.ernte) ? ' – Beeren tragen ab dem zweiten, Obstbäume ab dem dritten bis fünften Jahr' : ''}.</p>`;
-    const bm = Math.max(...B.mon, 0.01);
-    // natur-ernte: the band is the short form – a click opens the bloom calendar (gg/gg_bluete.js)
-    h += `<h4>Was wann blüht</h4><div class="gj-band"${window.GGBLUETE ? ' data-akt="jahre:kalender" role="button" tabindex="0" style="cursor:pointer" title="Blühkalender öffnen"' : ' role="img"'} aria-label="Blüte im Lauf des Jahres">${B.mon.map((v, i) => `<span class="${B.luecken.includes(i + 1) ? 'l' : ''}" title="${MON[i]}: ${esc(B.wer[i].slice(0, 5).join(', ') || 'nichts')}"><i style="opacity:${v < 0.05 ? 0 : (0.25 + 0.75 * Math.sqrt(v / bm)).toFixed(2)}"></i>${KURZ[i]}</span>`).join('')}</div>`;
-    h += `<p class="gg-leise">${B.luecken.length ? 'Für Bienen fehlt etwas im ' + esc(B.luecken.map(i => MON[i - 1]).join(', ')) + '.' + esc(tipp(B.luecken)) : 'Von März bis Oktober finden Bienen immer etwas.'}</p>${window.GGBLUETE ? '<button type="button" class="gg-btn sm" data-akt="jahre:kalender">Blühkalender öffnen</button>' : ''}`;
+    // v26-praxis: what blooms when stands once, in „Gartenjahr“ (the short band was here too)
+    h += `<p><button type="button" class="gg-btn sm" data-akt="jahre:kalender">Gartenjahr: Blüte, Arbeiten, Ernte</button></p>`;
     const sz = [];
     if (S.hecke)
       sz.push(
@@ -1325,25 +1322,8 @@ export const GGJAHRE = (() => {
       z = (n, v) => (v >= 0.05 ? `<tr><td>${esc(n)}</td><td>${stdKurz(v)}</td></tr>` : '');
     return `<h4>Dazu der Garten von heute</h4><table class="gj-tab">${z(`Rasen mähen, etwa ${Math.round(H.gras / 50) * 50} m²`, Q.rasen)}${z('… oder zweimal im Jahr als Wiese', Q.wiese)}${z('Sträucher am Rand auslichten', Q.hecke)}${z(H.obst === 1 ? 'Der alte Obstbaum' : `Die ${H.obst} alten Obstbäume`, Q.obst)}${z('Laub rechen', Q.laub)}</table>`;
   }
-  // a plant of the planner's data that blooms in the first gap
-  function tipp(L) {
-    const db = GPLAN.data && GPLAN.data.db,
-      m = L.find(q => q >= 3 && q <= 10);
-    if (!db || !m || !db.list) return '';
-    const K = db.list.filter(
-      p =>
-        p.bluete &&
-        M.inMonths(m, p.bluete.monate) &&
-        (p.funktionen || []).includes('insekten') &&
-        !['baum', 'wurzel'].includes(p.schicht) &&
-        p.form !== 'einjaehrig'
-    );
-    if (!K.length) return '';
-    const n = [...new Set(K.map(p => p.name))].slice(0, 3);
-    return ' Im ' + MON[m - 1] + ' hilft zum Beispiel ' + n.join(', ').replace(/, ([^,]*)$/, ' oder $1') + '.';
-  }
   function klick(k) {
-    if (k === 'kalender') return void (window.GGBLUETE && window.GGBLUETE.zeige(true)); // natur-ernte
+    if (k === 'kalender') return void window.GG.tue('gartenjahr'); // v26-praxis
     if (J.STUFEN[k]) return stufe(k);
     if (/^j\d$/.test(k)) {
       SEITE.jahr = +k.slice(1);
