@@ -9,7 +9,7 @@ import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBHEFTBILD } from '../../src/gbau/gb_heft_bild.js';
 
 const RANG = ['lager', 'zuschnitt', 'hobel', 'leim', 'trocken', 'plan', 'fraes', 'schleif', 'oel', 'regal', 'neben'];
-const TYPEN = GBKAT.TYPEN.filter(T => T.masch && T.gruppe === 'Werkstatt');
+const TYPEN = GBKAT.TYPEN.filter(T => T.masch && T.gruppe === 'Werkstatt' && T.id.startsWith('ws-')); // (v25-fertigung: the board shop's own cell stands in the same group; the duct is drawn, below)
 // every choice with every other
 const alle = T => (T.wahl || []).reduce((L, e) => L.flatMap(o => e.opt.map(q => ({ ...o, [e.k]: q.id }))), [{}]);
 const ok = v => Number.isFinite(v);

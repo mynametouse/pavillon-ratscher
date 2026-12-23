@@ -80,6 +80,8 @@ export const INNENRAUMMAT = (() => {
     iw_lehm: foto('clay', 0.86, 0.66, 0.44, { nrm: 0.8, tile: [1.3, 1.3] }),
     ic_weiss: brett(0xf4f1e8, false, 0.1),
     ic_hell: brett(0xe6c798, false, 0.1),
+    // v25-drinnen: boards nobody has treated – pale and honey-coloured inside; grey is only what sun and rain get at ('boden', the terrace's)
+    diele_innen: foto('larch', 0.9, 0.71, 0.5, { tile: [1.2, 1.2], nrm: 0.6, rough: 0.92, f: 0xc3a27a }),
     ib_geoelt: foto('larch', 0.8, 0.56, 0.36, { tile: [1.2, 1.2], nrm: 0.5, rough: 0.6, f: 0xb5814f }),
     ib_hell: foto('larch', 1.28, 1.2, 1.06, { tile: [1.2, 1.2], nrm: 0.4, rough: 0.8, f: 0xd8c6a8 }),
     ib_dunkel: foto('larch', 0.3, 0.2, 0.135, { tile: [1.2, 1.2], nrm: 0.5, rough: 0.55, f: 0x5d4533 }),

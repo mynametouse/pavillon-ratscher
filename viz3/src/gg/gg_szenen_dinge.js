@@ -50,7 +50,7 @@ export const GGSZDINGE = (() => {
     {
       id: 'sz-tipi',
       name: 'Tipi für Kinder',
-      text: 'Haselstangen, festes Leinen, drinnen Kissen und ein Teddy – und am Abend leuchtet es von innen.',
+      text: 'Haselstangen, festes Leinen, drinnen Kissen und ein Teddy – und am Abend leuchtet innen eine Akkulampe.',
       kat: 'draussen',
       bau: 'sztipi',
       passt: [D],
@@ -289,7 +289,7 @@ export const GGSZDINGE = (() => {
     {
       id: 'sz-lichterbaum',
       name: 'Fichte im Korb mit Lichtern',
-      text: 'Eine kleine Fichte mit Ballen, vierzig warme Punkte darin; im Frühling kommt sie in die Erde.',
+      text: 'Eine kleine Fichte mit Ballen, vierzig warme Punkte mit Batterie darin; im Frühling kommt sie in die Erde.',
       kat: 'licht',
       bau: 'szbaum',
       passt: [D],
@@ -301,7 +301,7 @@ export const GGSZDINGE = (() => {
     {
       id: 'sz-rotlicht',
       name: 'Rote Lampe für Sterngucker',
-      text: 'Rotes Licht lässt die Augen im Dunkeln – die Milchstraße bleibt sichtbar.',
+      text: 'Taschenlampe mit Batterie: Rotes Licht lässt die Augen im Dunkeln – die Milchstraße bleibt sichtbar.',
       kat: 'licht',
       bau: 'szrot',
       klein: true,

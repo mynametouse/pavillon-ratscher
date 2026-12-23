@@ -76,6 +76,7 @@ export const GGFEUER = (() => {
         glow: 0,
         dist: q.art === 'feuer' ? 7 : 3.4,
         inten: q.art === 'feuer' ? 4 : 2.2,
+        aussen: q.art === 'ofen' ? 0.28 : 0.68, // natur-waerme: behind its door and the wall of the house
         color: 0xff8a3a,
         sw: null,
         label: 'Feuer',
@@ -83,6 +84,7 @@ export const GGFEUER = (() => {
           const ll = L(q.id);
           if (!ll) return false;
           if (ll.it.typ === 'ding') return Math.hypot(x - ll.it.x, y - ll.it.y) < 8; // natur-aussen: all who sit round it
+          if (q.drin) return q.drin(x, y); // natur-waerme: a stove of the supply is in the building it stands in
           const r = ll.r,
             dx = x - r.cx,
             dy = y - r.cy,

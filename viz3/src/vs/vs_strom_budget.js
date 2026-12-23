@@ -110,7 +110,7 @@ export const VSSBUDGET = (() => {
       extras: () => [['Kabel vom Dach, 20 m', 20 * METER, 5]],
       haelt: 25,
       was: 'Vier Module aufs Dach',
-      nutzen: 'Das Carportdach macht Strom, und die Wiese bleibt frei.',
+      nutzen: 'Das Dach macht Strom, und die Wiese bleibt frei.',
     },
     {
       id: 'haeuser',

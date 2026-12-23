@@ -5,8 +5,8 @@
 //     best: { [key]: { dx, dy, da, weg }, baeume: [idx …] } }], rahmen?, lage? }
 //   (lage: rahmen: 2 – its coordinates are those of the garden at its real place, none: the drawing's; gbau/gb_rahmen.js converts on loading)
 // – the planned things, the planned plants and what the draft changes of the garden of today (gbau/gb_bestand.js). Loading puts every
-// draft of the file into a free one of the eight (the frame's GG.entwurf.neu: what is unknown or broken is left out by GBAU.draftNew),
-// nothing that is there is replaced.
+// draft of the file into a free one of the eight (the frame's GG.entwurf.neu: what is broken is left out by GBAU.draftNew, what only a
+// newer version knows waits in the draft – fremd, gbau/gb_fremd.js), nothing that is there is replaced.
 //   GGDATEI.paket(keys?)   the file's object for the drafts named (default: the one shown)     GGDATEI.text(keys?)   as text
 //   GGDATEI.sichere(alle)  download the draft shown, or all that are used → the file's name
 //   GGDATEI.lies(text)     → { ok, n, voll, namen, grund }     GGDATEI.waehleDatei()   the browser's file dialog, then lies
@@ -26,7 +26,12 @@ export const GGDATEI = (() => {
     const E = GBAU.state.entw,
       cur = k === E.cur,
       d = cur
-        ? { items: GBAU.state.items, best: GBAU.state.best, pfl: GPLAN.plannedGet ? GPLAN.plannedGet() : [] }
+        ? {
+            items: GBAU.state.items,
+            best: GBAU.state.best,
+            fremd: GBAU.state.fremd,
+            pfl: GPLAN.plannedGet ? GPLAN.plannedGet() : [],
+          }
         : E.rest[k];
     if (!d) return null;
     return {
@@ -35,6 +40,7 @@ export const GGDATEI = (() => {
       items: (d.items || []).map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: kopie(it.o || {}) })),
       pflanzen: (d.pfl || []).map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })),
       best: kopie(d.best || {}),
+      ...(d.fremd ? { fremd: kopie(d.fremd) } : {}), // v25-haerte: what only a newer version knows (gbau/gb_fremd.js)
     };
   }
   const paket = keys => ({
@@ -85,14 +91,12 @@ export const GGDATEI = (() => {
     if (!j || j.art !== ART || j.v !== 1 || !Array.isArray(j.entwuerfe)) return null;
     j = GBRAHMEN.datei(j, LAGE);
     const db = GPLAN.data && GPLAN.data.db ? GPLAN.data.db.byId : null,
-      fin = Number.isFinite;
-    return j.entwuerfe
-      .filter(e => e && typeof e === 'object')
-      .slice(0, 8)
-      .map(e => ({
-        name: typeof e.name === 'string' ? e.name.trim().slice(0, 40) : '',
-        items: (Array.isArray(e.items) ? e.items : [])
-          .filter(q => q && GBKAT.typ(q.typ) && fin(q.x) && fin(q.y) && Math.abs(q.x) < 400 && Math.abs(q.y) < 400)
+      fin = Number.isFinite,
+      // (v25-haerte: a type unknown here is handed on – it waits in the new draft)
+      dinge = L =>
+        (Array.isArray(L) ? L : [])
+          .filter(q => q && typeof q.typ === 'string' && /^[a-z0-9-]{1,60}$/.test(q.typ))
+          .filter(q => fin(q.x) && fin(q.y) && Math.abs(q.x) < 400 && Math.abs(q.y) < 400)
           .map(q => ({
             id: q.id, // (natur-versorgung: a line names the things at its ends)
             typ: q.typ,
@@ -101,10 +105,18 @@ export const GGDATEI = (() => {
             az: fin(q.az) ? q.az : GBLAGE.lies(270),
             o: q.o && typeof q.o === 'object' && !Array.isArray(q.o) ? kopie(q.o) : {},
           })),
+      werte = b => (b && typeof b === 'object' && !Array.isArray(b) ? kopie(b) : {});
+    return j.entwuerfe
+      .filter(e => e && typeof e === 'object')
+      .slice(0, 8)
+      .map(e => ({
+        name: typeof e.name === 'string' ? e.name.trim().slice(0, 40) : '',
+        items: dinge(e.items),
+        ...(e.fremd ? { fremd: { items: dinge(e.fremd.items), best: werte(e.fremd.best) } } : {}),
         pflanzen: (Array.isArray(e.pflanzen) ? e.pflanzen : [])
           .filter(q => q && typeof q.id === 'string' && fin(q.x) && fin(q.y) && (!db || db.has(q.id)))
           .map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })),
-        best: e.best && typeof e.best === 'object' && !Array.isArray(e.best) ? kopie(e.best) : {},
+        best: werte(e.best),
       }));
   }
   function lies(t) {
@@ -113,18 +125,20 @@ export const GGDATEI = (() => {
     if (!L.length) return { ok: false, n: 0, grund: 'die Datei enthält keinen Entwurf' };
     if (!GGr) return { ok: false, n: 0, grund: 'der Gartenmodus läuft nicht' };
     const namen = [];
-    let voll = false;
+    let voll = false,
+      fremd = 0;
     for (const e of L) {
       if (!GBAU.ALLE.some(k => !GBAU.draftUsed(k))) {
         voll = true;
         break;
       }
-      const k = GGr.entwurf.neu(e.name, { items: e.items, pflanzen: e.pflanzen, best: e.best });
+      const k = GGr.entwurf.neu(e.name, { items: e.items, pflanzen: e.pflanzen, best: e.best, fremd: e.fremd });
       if (!k) {
         voll = true;
         break;
       }
       namen.push(k);
+      fremd += [...e.items, ...((e.fremd && e.fremd.items) || [])].filter(q => !GBKAT.typ(q.typ)).length;
     }
     return {
       ok: namen.length > 0,
@@ -132,6 +146,7 @@ export const GGDATEI = (() => {
       von: L.length,
       voll,
       namen,
+      fremd,
       grund: voll ? 'alle acht Entwürfe belegt' : '',
     };
   }
@@ -139,7 +154,10 @@ export const GGDATEI = (() => {
     if (r.ok)
       toast(
         (r.n === 1 ? 'Entwurf ' + r.namen[0] + ' aus der Datei geladen.' : r.n + ' Entwürfe aus der Datei geladen.') +
-          (r.voll ? ' Für die übrigen ist kein Entwurf mehr frei – erst einen leeren.' : ''),
+          (r.voll ? ' Für die übrigen ist kein Entwurf mehr frei – erst einen leeren.' : '') +
+          (r.fremd
+            ? ` ${r.fremd === 1 ? 'Ein Ding daraus gibt' : r.fremd + ' Dinge daraus gibt'} es nur in der neueren Fassung – im Entwurf aufgehoben.`
+            : ''),
         4600
       );
     else

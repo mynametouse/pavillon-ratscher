@@ -821,7 +821,8 @@ export const GBREGELN = (() => {
       // ---- trees standing in the garden today ----
       const inTree = ((site && site.trees) || []).filter(t => inP([t[0], t[1]], foot)).length;
       // (natur-szenen: a bench round a trunk has its tree in the middle on purpose)
-      if (inTree && !(o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank'))
+      if (inTree && typeOf(it) !== 'pf-netz' && !(o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank'))
+        // (v25-roboter: so has the harvest net)
         add(
           it.id,
           'warn',
@@ -832,6 +833,7 @@ export const GBREGELN = (() => {
       // ---- planned plants and trees ----
       const tooClose = [];
       for (const p of x.plants || []) {
+        if (typeOf(it) === 'pf-netz' && p.tree) continue; // v25-roboter: it belongs under a tree
         if (inP([p.x, p.y], foot))
           add(
             it.id,
@@ -1075,6 +1077,15 @@ export const GBREGELN = (() => {
             'Funkenflug: keine Äste über oder dicht neben der Mündung – 2,5 m Abstand von der ausgewachsenen Krone.'
           );
       }
+      // natur-innen: a stove somebody put into a room
+      if (f.ofen && !f.feuer)
+        add(
+          it.id,
+          'hint',
+          'ofen',
+          `Holzofen in „${nm}“: vor dem ersten Anheizen nimmt der bevollmächtigte Bezirksschornsteinfeger Ofen und Ofenrohr ab.`,
+          `Abstände zu Holz nach dem Typenschild des Ofens, davor eine Platte, die nicht brennt. Das Rohr geht doppelwandig durch das Dach und endet 40 cm über dem First oder einen Meter von der Dachhaut (${QUELLE.feuer}).`
+        );
       // ---- open fire and the tub's stove: sparks ----
       if (f.funken) {
         // an open fire throws sparks farther than a stove's flue with its cap; buildings of today and planned ones

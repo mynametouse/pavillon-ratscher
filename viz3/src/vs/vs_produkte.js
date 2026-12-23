@@ -5,9 +5,10 @@ import { VSPROD_STROM } from './vs_produkte_strom.js';
 import { VSPROD_WASSER } from './vs_produkte_wasser.js';
 import { VSPROD_WAERME } from './vs_produkte_waerme.js';
 import { VSGRUND } from './vs_grund.js';
+import { ROBPROD } from '../pflege/rob_produkte.js'; // v25-roboter
 export const VSPROD = (() => {
   const L = [VSPROD_STROM, VSPROD_WASSER, VSPROD_WAERME],
-    P = Object.assign({}, ...L.map(e => e.produkte)),
+    P = Object.assign({}, ROBPROD.produkte, ...L.map(e => e.produkte)),
     KL = { guenstig: 'günstig', solide: 'solide', sehrgut: 'sehr gut' };
   // trench and lines: rough prices of building merchants, December 2026 (assumption: self-dug, without work)
   const GRABEN = [
@@ -27,14 +28,14 @@ export const VSPROD = (() => {
     ['Leitung Rauchrohr', 95, 'm'],
     ['Leitung Datenkabel', 1.1, 'm'],
   ];
-  const mat = L.flatMap(e => e.material).concat(GRABEN, VSGRUND.material),
+  const mat = L.flatMap(e => e.material).concat(GRABEN, VSGRUND.material, ROBPROD.material),
     CACHE = new Map();
   function preis(bez) {
     if (CACHE.has(bez)) return CACHE.get(bez);
     let v = 0,
       n = 0;
     // the longest beginning that fits wins („Akku 100“ before „Akku“)
-    for (const e of L.flatMap(q => Object.values(q.produkte)))
+    for (const e of [...L, ROBPROD].flatMap(q => Object.values(q.produkte)))
       if (e.name.length > n && bez.startsWith(e.name)) [v, n] = [e.eur, e.name.length];
     for (const e of mat) if (e[0].length > n && bez.startsWith(e[0])) [v, n] = [e[1], e[0].length];
     CACHE.set(bez, v);

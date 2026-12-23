@@ -413,6 +413,7 @@ export const GBBEST = (() => {
       fw = THREE.MathUtils.clamp(g[1] / g0[1], fh * 0.75, fh * 1.3);
     return Math.abs(fh - 1) < 1e-4 && Math.abs(fw - 1) < 1e-4 ? null : [fw, fh];
   }
+  const LUFT = new Set(); // natur-innen: trees that are not drawn for a while (luft)
   function baumZeigen(idx) {
     const R = window.BAUMREG && window.BAUMREG.get(idx);
     if (!R) return;
@@ -445,7 +446,7 @@ export const GBBEST = (() => {
         e[14] -= d[1];
       }
       // felled: nothing of it is drawn (no size), where it stands – the mesh's sphere keeps its place
-      if (weg) for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[j] = 0;
+      if (weg || LUFT.has(idx)) for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[j] = 0; // natur-innen: LUFT
       im.setMatrixAt(i, M4);
       im.instanceMatrix.needsUpdate = true;
       NEU.add(im);
@@ -488,6 +489,20 @@ export const GBBEST = (() => {
     else FELL.delete(idx);
     baumZeigen(idx);
     return true;
+  }
+  // natur-innen: these trees are not drawn for as long, nothing else about them changes – their crowns hang over a house one furnishes from above
+  // (gg/gg_einrichten.js); null: all of them again
+  function luft(L) {
+    const soll = new Set(L || []),
+      neu = [...new Set([...LUFT, ...soll])].filter(idx => LUFT.has(idx) !== soll.has(idx));
+    if (!neu.length) return;
+    for (const idx of neu) {
+      if (soll.has(idx)) LUFT.add(idx);
+      else LUFT.delete(idx);
+      baumZeigen(idx);
+    }
+    kugeln();
+    markDirty(true);
   }
   // a tree's instances that came later (a model tree loads after the draft was laid on)
   function baeumeNach() {
@@ -1290,6 +1305,7 @@ export const GBBEST = (() => {
     probe, // luftbild
     baum,
     baumWeg,
+    luft, // natur-innen
     grund,
     grundState,
     grundVon,

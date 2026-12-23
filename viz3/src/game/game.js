@@ -37,7 +37,7 @@ import {
   walkBounds,
 } from './walkable.js';
 import { CAM3, headHit, lastPlace, opt, placeName, setLastPlace, setStance, setStepZ, stepZ } from './player.js';
-import { applyCam, cam3Update, ORBMAX, resize, setBob } from './camera.js';
+import { applyCam, cam3Update, CAMSET, ORBMAX, resize, setBob } from './camera.js';
 import { joy, keys, qualLabel, slowWalk } from './input.js';
 import { audio, toast } from '../audio/audio.js';
 import { PERF } from '../render/perf.js';
@@ -418,13 +418,17 @@ export function physics(dt, f, turn, side, run) {
     );
   else if (!(window.VEH && VEH.sun())) {
     // V17g: walking, the shadow box covers a point 6 m ahead (env.js moves it in larger steps now)
-    if (P.mode === 'walk') {
+    // v25-erleben: a film camera says where the shadows are wanted (gg/gg_rundgang.js: from above over the whole garden)
+    if (CAMSET.fn && CAMSET.schatten) sunFollow(...CAMSET.schatten);
+    else if (P.mode === 'walk') {
       const a = (P.yaw * Math.PI) / 180;
       sunFollow(P.x + Math.sin(a) * 6, P.y + Math.cos(a) * 6, 16, P.x, P.y);
     } else sunFollow(P.tgt[0], P.tgt[1], window.GBECHT ? window.GBECHT.kasten(P.r) : 16); // garten-echt: from far the box covers the Vogelblick
   }
   if (window.WORKS && WORKS.update && WORKS.update(dt)) markDirty();
-  if (P.mode === 'walk') STREAM.listen(P.x, P.y);
+  const ohr = audio.ohr(); // v25-erleben: above the garden planned one listens from where the camera is
+  if (ohr) STREAM.listen(ohr.x, ohr.y);
+  else if (P.mode === 'walk') STREAM.listen(P.x, P.y);
   else if (P.mode === 'top') STREAM.listen(P.tx, P.ty);
   else
     STREAM.listen(
