@@ -703,7 +703,8 @@ export const GBLINIE = (() => {
             );
             mR += F.L;
           }
-          n += reihe(F, 0.118, 0.05, (q, k) => {
+          // a pale of nine centimetres, a gap of nearly six
+          n += reihe(F, 0.144, 0.05, (q, k) => {
             const b = 0.086 + 0.012 * pm(k, 42),
               H = h + welle(q.s, 6) + 0.014 * pm(k, 44),
               r = b / 2,
@@ -1452,7 +1453,7 @@ export const GBLINIE = (() => {
           z += hl + 0.018 + 0.005 * pm(k, 4);
         }
       } else {
-        const n = Math.max(3, Math.round(w / 0.118));
+        const n = Math.max(3, Math.round(w / 0.144));
         for (let i = 0; i < n; i++) {
           const k = 780 + i,
             q = at(((i + 0.5) * w) / n),

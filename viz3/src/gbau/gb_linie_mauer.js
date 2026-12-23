@@ -804,7 +804,7 @@ export const LINIENMAUER = W => {
             h: 0.7 + 0.4 * rnd(k, 3),
             k: k * 10,
           });
-          u += (0.2 + 0.16 * rnd(k, 4)) / (wuchs > 2 ? 1.5 : 1);
+          u += (0.13 + 0.1 * rnd(k, 4)) / (wuchs > 2 ? 1.4 : 1);
         }
     }
     // ---- grass and herbs that nobody mows close to its foot ----

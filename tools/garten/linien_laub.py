@@ -311,46 +311,82 @@ def klein(R, art, n):
     return B
 
 
-def rosenzweig(R, S, f, n=13):
-    """a cluster of open flowers and buds among a few leaves, as they stand at the end of a shoot"""
-    N = Z * SS
+def gefuellt(R, r, tief=0.0, n=34, dunkel=0.3):
+    """a double rose seen from above or at a slant, nearly white: petals from the outside to its heart, each lit at its rim, each with its shadow below"""
+    N = int(2 * r + 6)
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32)
+    x, y = (x - N / 2) / r, (y - N / 2) / r
+    kw, kn = R.uniform(0, 6.283), 1 - tief
+    u0, v0 = x * math.cos(kw) + y * math.sin(kw), (-x * math.sin(kw) + y * math.cos(kw)) / kn
+    a, hell = np.zeros((N, N), np.float32), np.full((N, N), 0.8, np.float32)
+    w = R.uniform(0, 6.283)
+    for i in range(n):
+        t = i / (n - 1)
+        w += 2.39996 + R.uniform(-0.25, 0.25)
+        # the heart sits a little towards the light, its petals stand steep: narrow crescents
+        rr, g = 0.6 * (1 - t) ** 0.85, 0.42 - 0.27 * t
+        cx, cy = math.cos(w) * rr, math.sin(w) * rr
+        rad = ((u0 - cx) * math.cos(w) + (v0 - cy) * math.sin(w)) / (g * (0.95 - 0.25 * t))
+        quer = (-(u0 - cx) * math.sin(w) + (v0 - cy) * math.cos(w)) / (g * (1.22 + 0.25 * t))
+        d = np.hypot(rad, quer) * (1 + 0.05 * np.sin(5 * np.arctan2(quer, rad) + w))
+        # its shadow on those below
+        hell *= 1 - dunkel * np.clip(1.42 - d, 0, 0.42) / 0.42
+        m = np.clip((1 - d) * r * g * 0.7, 0, 1)
+        h = 0.66 + 0.33 * np.clip(rad * 0.62 + 0.42, 0, 1) ** 1.3 + 0.06 * np.clip(rad - 0.7, 0, 0.3) / 0.3 - 0.1 * t
+        hell = hell * (1 - m) + h * R.uniform(0.95, 1.02) * m
+        a = np.maximum(a, m)
+    c = np.stack([hell * 254, hell * 250, hell * 246], -1)
+    return Image.fromarray(np.concatenate([np.clip(c, 0, 255), a[..., None] * 255], -1).astype(np.uint8), 'RGBA')
+
+
+def rosenzweig(R, n, art):
+    """a cell of 128 px, flowers without their leaves (the hedge's colour must not touch those): 'einfach' a cluster of open flowers and buds as they stand
+    at the end of a shoot · 'gefuellt' a cluster of double roses · 'eine' one double rose with its bud"""
+    N = n * SS
     B = Image.new('RGBA', (N, N))
     m = N / 2
-    for i in range(6):
-        a = R.uniform(-2.2, 2.2)
-        zweig(B, [(m, N * 0.95), (m + math.sin(a) * N * 0.1, N * 0.7), (m + math.sin(a) * N * 0.32, m - math.cos(a) * N * 0.28)], 5, 2.5, (104, 100, 58))
-    for i in range(34):
-        a, r = R.uniform(0, 6.283), N * 0.4 * math.sqrt(R.random())
-        l = N * R.uniform(0.13, 0.2)
-        x, y = m + math.sin(a) * r * 0.8, m - math.cos(a) * r * 0.8
-        lege(B, R.choice(S), x, y, a + R.uniform(-0.7, 0.7), l, R.uniform(0.6, 0.95), f, 0.55 + 0.4 * i / 34, 0.5, licht=R.uniform(-0.12, 0.12))
+    voll = art != 'einfach'
+    abst, rand, zahl = {'einfach': (0.165, 0.39, 15), 'gefuellt': (0.25, 0.31, 7), 'eine': (0.5, 0.0, 1)}[art]
     P = []
-    for i in range(n * 30):
-        a, r = R.uniform(0, 6.283), N * 0.36 * math.sqrt(R.random())
-        x, y = m + math.cos(a) * r, m + math.sin(a) * r * 0.92 - N * 0.02
-        if all(math.hypot(x - p[0], y - p[1]) > N * 0.105 for p in P):
+    for i in range(900):
+        a, r = R.uniform(0, 6.283), N * rand * math.sqrt(R.random())
+        x, y = m + math.cos(a) * r, m + math.sin(a) * r * 0.94
+        if all(math.hypot(x - p[0], y - p[1]) > N * abst for p in P):
             P.append((x, y))
-        if len(P) >= n:
+        if len(P) >= zahl:
             break
+    # their stalks, from below
+    for x, y in P:
+        zweig(B, [(m, N * 0.9), (m + (x - m) * 0.4, m + (y - m) * 0.2 + N * 0.16), (x, y)], 1.1 * SS, 0.7 * SS, (112, 124, 78))
     for i, (x, y) in enumerate(P):
-        if R.random() < 0.2:
-            drauf(B, ton(bluete(R, N * 0.036, 0.3, (225, 220, 210), 0.5), (1, 1, 1), 0.86), x, y, 0.5)
+        if voll:
+            if art == 'eine':
+                drauf(B, gefuellt(R, N * 0.42, 0.12), x, y, 0)
+            elif i >= 5:
+                drauf(B, gefuellt(R, N * 0.095, 0.3, 9, 0.2), x, y, 0.5)
+            else:
+                drauf(B, gefuellt(R, N * R.uniform(0.165, 0.2), R.uniform(0.04, 0.24), 17, 0.2), x, y, 0.5)
+        elif R.random() < 0.2:
+            drauf(B, ton(bluete(R, N * 0.045, 0.3, (225, 220, 210), 0.5), (1, 1, 1), 0.86), x, y, 0.5)
         else:
-            drauf(B, bluete(R, N * R.uniform(0.07, 0.088), R.uniform(0.0, 0.45)), x, y, 0.55)
+            drauf(B, bluete(R, N * R.uniform(0.1, 0.125), R.uniform(0.0, 0.35)), x, y, 0.55)
     return B
 
 
 def wild(o):
-    """a hedge that grows as it likes: a loose tuft, a long arching shoot, a cluster of flowers; and four small ones: umbel, panicle, berries, one flower"""
+    """a hedge that grows as it likes: a loose tuft, a long arching shoot; and eight small ones: two clusters of open flowers, one of double roses, one double
+    rose · umbel, panicle, berries, one flower"""
     R = random.Random(24)
     a, b, c = satz(o, 'LeafSet024'), satz(o, 'LeafSet001'), satz(o, 'LeafSet014')
-    vier = Image.new('RGBA', (Z * SS, Z * SS))
+    vier, rosen = Image.new('RGBA', (Z * SS, Z * SS)), Image.new('RGBA', (Z * SS, Z * SS))
     for i, art in enumerate(('dolde', 'rispe', 'beeren', 'rose')):
         vier.paste(klein(R, art, Z // 2), ((i % 2) * Z * SS // 2, (i // 2) * Z * SS // 2))
+    for i, art in enumerate(('einfach', 'einfach', 'gefuellt', 'eine')):
+        rosen.paste(rosenzweig(random.Random(61 + i), Z // 2, art), ((i % 2) * Z * SS // 2, (i // 2) * Z * SS // 2))
     fertig([
         bueschel(R, a + b, 74, 104 * SS / 2, (0.78, 0.9, 0.6), 0.36, rund=1.0),      # 256 px are 36 cm
         trieb(R, a + c[:3], (0.92, 1.02, 0.7), 112 * SS / 2, 10, (118, 100, 70), 0.55, 3, 1.12),
-        rosenzweig(R, a + b, (0.86, 0.98, 0.66)),
+        rosen,
         vier,
     ], 'wild', 88)
 

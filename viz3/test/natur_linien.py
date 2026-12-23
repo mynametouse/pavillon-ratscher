@@ -31,7 +31,7 @@ HELP = r"""window.LT = {
   bei(id, s, quer = 0) { const L = GB3D.LIVE.get(id), W = GBLINIE.linie(L.B.o.f), q = W.at(s); return GB3D.toSite(GB3D.rotOf(L.it), q.x + q.nx * quer, q.y + q.ny * quer); },
   tor(id) { const k = Object.keys(DOORS).find(k => DOORS[k].gbau === id); if (!k) return null; const D = DOORS[k]; let t = 0; D.group.traverse(x => { if (x.isMesh) t += x.geometry.attributes.position.count / 3; }); return { label: D.label, t: +D.t.toFixed(2), tris: t, w: +D.w.toFixed(2) }; },
 }"""
-# (site metres at the garden's real place: the meadow south of the wooden house, between the apple tree and the cherry)
+# (site metres at the garden's real place: the open lawn south of the wooden house, between the apple tree and the border)
 SCHWUNG = [[-5, -0.9], [-2.6, 0.7], [0.4, -0.2], [3, -1], [5.2, 0.8]]
 
 with lib.browser() as b:
@@ -67,7 +67,7 @@ with lib.browser() as b:
         E("document.querySelectorAll('#toast').forEach(e => (e.style.visibility = 'hidden'))")
         k0 = J("LT.zaehl()")
         # ---- one line of every kind, one after the other at the same place, a picture far and near
-        ZX, ZY = 1.0, -21.0
+        ZX, ZY = -2.0, -19.0
         f = lambda b: json.dumps({'p': SCHWUNG, 'b': b})
         ALLE = [('zaun-frei', z, {'zaun': z, 'tor': 7}, h) for z, h in J("Object.keys(GBLINIE.ZAEUNE).map(z => [z, 1.05])")] + \
                [('zaun-frei', 'rosen', {'zaun': 'lattenzaun', 'ranke': 'rosen', 'tor': 7}, 1.1)] + \
@@ -141,11 +141,14 @@ with lib.browser() as b:
         # ---- the lawn: bare along the hedge only
         i = E(f"GBAU.add('hecke-frei', {ZX}, {ZY}, {{ az: 90, o: {{ hecke: 'schnitt', h: 1.4, f: {f(0.7)} }} }})")
         steps(8)
-        kahl = J(f"""(() => {{ const R = GRASS.footRects(), in_ = (x, y) => R.some(q => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && GRASS.imFleck(q.r, x, y)); const o = [[], []];
-            for (const s of [1, 3, 5, 7, 9, 11]) {{ o[0].push(in_(...LT.bei({i}, s, 0))); o[1].push(in_(...LT.bei({i}, s, 1.0)) || in_(...LT.bei({i}, s, -1.0))); }} return o; }})()""")
-        ck('the lawn goes along the hedge’s curve only', all(kahl[0]) and not any(kahl[1]), json.dumps(kahl))
+        # (six places on its line, six a metre beside it – with the hedge, and the same ones once it is gone: beside it nothing may change)
+        wo = J(f"[[1, 3, 5, 7, 9, 11].map(s => LT.bei({i}, s, 0)), [1, 3, 5, 7, 9, 11].map((s, j) => LT.bei({i}, s, j % 2 ? 1 : -1))]")
+        KAHL = "((P) => { const R = GRASS.footRects(); return P.map(L => L.map(([x, y]) => R.some(q => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && GRASS.imFleck(q.r, x, y)))); })(%s)" % json.dumps(wo)
+        kahl = J(KAHL)
         E(f"GBAU.remove({i})")
-        steps(4)
+        steps(6)
+        frei = J(KAHL)
+        ck('the lawn goes along the hedge’s curve only', all(kahl[0]) and not all(frei[0]) and kahl[1] == frei[1] and not all(kahl[1]), json.dumps([kahl, frei]))
         # ---- a wall stops the walker, too, and its plants follow the year
         i = E(f"GBAU.add('mauer-frei', {ZX}, {ZY}, {{ az: 90, o: {{ mauer: 'trocken', h: 0.9, tor: 6, wuchs: 'viel', f: {f(0.5)} }} }})")
         steps(8)
@@ -169,13 +172,13 @@ with lib.browser() as b:
         E(f"GBAU.remove({i})")
         steps(4)
         # ---- a corner of a garden: a hedge swings behind, a fence with a gate before it, a low edging
-        E("""(() => { const p = [['hecke-frei', -0.5, -25.2, { hecke: 'wolke', h: 1.5, f: { p: [[-6.5, 0.6], [-3, -0.7], [0.5, 0.5], [4, -0.3], [6.5, 1.2]], b: 1.05 } }],
-              ['zaun-frei', 0.5, -20.6, { zaun: 'kastanie', tor: 5.2, h: 1, f: { p: [[-6, -0.8], [-3, 0.6], [0.5, 0.2], [3.6, -0.9], [6.2, 0.3]], b: 0.12 } }],
-              ['hecke-frei', 0.8, -22.6, { hecke: 'buchs', h: 0.32, f: { p: [[-3.4, 0.3], [-1.2, -0.7], [1.2, -0.6], [3.2, 0.5]], b: 0.32 } }]]; for (const [t, x, y, o] of p) GBAU.add(t, x, y, { az: 90, o }); GG.waehle(null); })(); 0""")
+        E("""(([X, Y]) => { const p = [['hecke-frei', X + 0.2, Y + 3.0, { hecke: 'wolke', h: 1.5, f: { p: [[-6, 0.4], [-3, -0.6], [0.5, 0.5], [3.4, -0.3], [5.6, 0.7]], b: 1.05 } }],
+              ['zaun-frei', X + 0.3, Y - 0.8, { zaun: 'kastanie', tor: 5.2, h: 1, f: { p: [[-6, -0.8], [-3, 0.6], [0.5, 0.2], [3.6, -0.9], [5.6, 0.3]], b: 0.12 } }],
+              ['hecke-frei', X + 0.4, Y + 1.1, { hecke: 'buchs', h: 0.32, f: { p: [[-3.4, 0.3], [-1.2, -0.7], [1.2, -0.6], [3.2, 0.5]], b: 0.32 } }]]; for (const [t, x, y, o] of p) GBAU.add(t, x, y, { az: 90, o }); GG.waehle(null); })(%s); 0""" % json.dumps([ZX, ZY]))
         steps(8)
-        bild('ecke', 1.8, -16.4, -0.6, -22.5, zh=0.5, fov=62)
-        bild('ecke_abend', -6.6, -18.6, 2.0, -22.4, zh=0.5, fov=60)
-        E("GAME.orbit(200, 34, 15, [0, -22.5, 0.4]); 0")
+        bild('ecke', ZX + 0.6, ZY - 5.4, ZX - 0.2, ZY + 1.2, zh=0.5, fov=62)
+        bild('ecke_schraeg', ZX + 5.6, ZY - 4.2, ZX - 1.6, ZY + 0.8, zh=0.5, fov=60)
+        E(f"GAME.orbit(200, 34, 15, [{ZX}, {ZY + 1}, 0.4]); 0")
         steps(6)
         lib.shot(pg, OUT, 'ecke_vogel')
         ok, gl = lib.check_gl(pg)
