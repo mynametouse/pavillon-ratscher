@@ -146,6 +146,10 @@ with lib.browser() as b:
            h1['v'] and h1['k'][0]['an'] == ['vorher'] and not h1['chip'] and not h2['v'] and h2['k'][0]['an'] == ['entwurf'] and not h3['k'] and not h3['v'] and h4['v'] and not h4['k'] and 'Garten von heute' in h4['chip'],
            json.dumps([h1, h2, h3, h4], ensure_ascii=False)[:800])
 
+        # ---- „Was ist neu?“ leads to the window „Werkzeuge“ the same way
+        frei(); E("GG.tue('werkzeuge')"); raf(); w1 = E("GG.fenster"); pg.keyboard.press('Escape'); raf()
+        ck('the windows of the bar open by their name too, Esc closes them', w1 == 'werkzeuge' and not E("GG.fenster"), json.dumps(w1))
+
         # ---- the search, the lists
         frei()
         S = {}

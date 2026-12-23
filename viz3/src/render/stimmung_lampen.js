@@ -1,7 +1,7 @@
 // ===================== natur-stimmung: the lamps of the houses come on at dusk (STIMLAMPEN) =====================
-// When the light goes, the lamps in the bungalow, the wooden house and the caravan and the porch lamp come on by themselves while one is
+// When the light goes (time/abend.js), the lamps in the bungalow, the wooden house and the caravan and the porch lamp come on by themselves while one is
 // in the garden mode (their switches as before, garden/garten_in.js – one shared point light, no new one). By day, and when the mode ends,
-// the lamps lit here go out again; one that somebody switched by hand is left alone.
+// the lamps lit here go out again; one that somebody switched by hand is left alone – until the switch for all lights is used.
 // Who paints what (agreed in the night of 23.12.2026): the light in the windows of the houses of today is garden/details_haus1_licht.js and
 // details_haus2.js, lamps, fires and strings of lights in the garden gg/gg_dinge_abend.js. What nobody else does is done here: the panes of the
 // planned houses that are not furnished glow warm (the panes' own shapes once more, in a plain warm colour) – somebody is at home in the draft.
@@ -13,10 +13,11 @@ import { GARTEN } from '../garden/garten_in.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGFEUER } from '../gg/gg_feuer.js';
 import { GGINNENFENSTER } from '../gg/gg_innen_fenster.js'; // natur-innen
-import { STIMMUNG } from './stimmung.js';
+import { P } from '../game/walkable.js';
+import { ABEND } from '../time/abend.js'; // v26
 export const STIMLAMPEN = (() => {
   const LAMPEN = ['bungalow', 'holzhaus', 'wohnwagen', 'aussen'];
-  const S = { an: false, k: 0, meine: new Set(), acc: 0 };
+  const S = { an: false, k: 0, meine: new Set(), acc: 0, mal: 0 };
   const PANES = []; // the glowing twins, each a child of its pane
   let GM = null,
     neu = true;
@@ -81,10 +82,13 @@ export const STIMLAMPEN = (() => {
   function takt(dt) {
     if ((S.acc += dt) < 0.3) return;
     S.acc = 0;
-    const L = STIMMUNG.aktiv() ? STIMMUNG.S.L : null,
-      k = L ? Math.max(L.blau, L.nacht) : 0,
-      an = k > (S.an ? 0.18 : 0.3);
-    if (an !== S.an) schalte(an);
+    const garten = !!(window.GG && window.GG.on) && P.mode !== 'top',
+      k = ABEND.dunkel,
+      an = garten && ABEND.drin,
+      alle = garten && S.mal !== ABEND.mal; // the switch for all lights was used: it goes for every lamp, also for one lit by hand
+    S.mal = ABEND.mal;
+    if (alle && !an) for (const key of LAMPEN) if (GARTEN.isOn(key)) S.meine.add(key);
+    if (an !== S.an || alle) schalte(an);
     if (!an) return;
     if (neu) {
       neu = false;
@@ -92,7 +96,7 @@ export const STIMLAMPEN = (() => {
       markDirty();
     }
     S.k = k;
-    const op = Math.round(100 * (0.45 + 0.5 * k)) / 100;
+    const op = Math.round(95 * Math.sqrt(k)) / 100; // (they swell with the dusk)
     if (GM && GM.opacity !== op) {
       GM.opacity = op;
       markDirty();

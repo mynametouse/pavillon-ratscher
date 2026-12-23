@@ -14,7 +14,7 @@ import { audio } from '../audio/audio.js';
 import { V } from '../core/head.js';
 import { P } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
-import { DN } from '../time/daynight.js';
+import { ABEND } from '../time/abend.js'; // v26
 import { GLAMPS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -30,11 +30,6 @@ export const VSLEBEN = (() => {
     A = new THREE.Vector3(),
     U = new THREE.Vector3(),
     R = new THREE.Vector3();
-  const nacht = () => {
-    if (DN.mode === 'night') return true;
-    if (!DN.active) return false;
-    return DN.sky(DN.jdOf(CLOCK.t)).sunEl < -2;
-  };
   // ---- what stands there: looked at again when something changed ----
   function sammeln() {
     for (const [id, T] of TEIL) if (GB3D.LIVE.get(id) !== T.L) TEIL.delete(id);
@@ -250,7 +245,7 @@ export const VSLEBEN = (() => {
     const h = (CLOCK.t / 60) % 24,
       G = window.GGABEND,
       // (the time switch: off from midnight till five – but the switch for all lights goes before it)
-      soll = G && G.hand !== null ? G.hand : nacht() && (h > 12 || h >= 5);
+      soll = ABEND.hand !== null ? ABEND.hand : ABEND.nacht && h >= 5;
     for (const l of LAMPE.values())
       if (l.an !== soll) {
         l.an = l.hof.visible = soll;
@@ -264,7 +259,7 @@ export const VSLEBEN = (() => {
     t += dt;
     if (t > pruef) {
       pruef = t + 1.5;
-      dunkel = nacht();
+      dunkel = ABEND.nacht;
       daemmern();
     }
     if (!TEIL.size) return;

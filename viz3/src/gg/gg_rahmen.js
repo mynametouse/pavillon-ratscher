@@ -808,6 +808,8 @@ export const GG = (() => {
         }, 80);
       } else safe(() => w.schalte(!an));
     } else if (k) safe(() => k.klick());
+    // (v26-praxis: the windows of the bar the same way – „Was ist neu?“ leads to „Werkzeuge“)
+    else if (['werkzeuge', 'listen', 'hinweise', 'entwplus', 'hilfe'].includes(id)) return api.zeigeFenster(id);
     neu();
   }
   // what the search finds besides the cards
