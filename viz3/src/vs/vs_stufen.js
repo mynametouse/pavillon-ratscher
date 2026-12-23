@@ -103,7 +103,13 @@ export const VSSTUFEN = (() => {
       da: (Q, G) => anteil(ja(Q.pumpe), Q.filter / G.trink, ja(Q.arten.has('tank'))),
       dinge: (Q, G) => [
         !Q.pumpe && ['wasser', 'pumpe', 'brunnen', 1],
-        Q.filter < G.trink && ['wasser', 'filter', 'haus', 1, { o: { platz: 'haus' } }],
+        Q.filter < G.trink && [
+          'wasser',
+          'filter',
+          'haus',
+          1,
+          { o: { platz: 'haus', stufen: G.ganz ? 'trink' : 'klein' } },
+        ],
         !Q.arten.has('tank') && ['wasser', 'tank', 'haus', 1],
       ],
     },
@@ -315,6 +321,8 @@ export const VSSTUFEN = (() => {
         winter: { wp: Math.max(w[0], s[0]), kwh: Math.max(w[1], s[1]) * 0.95 },
         trink: Math.max(10, nu.leute * 5),
         leute: nu.leute,
+        // (who lives there gets a second barrier, the UV lamp; for weekends the small filter with its membrane does)
+        ganz: nu.wie === 'jahr',
       };
     if (MERK.size > 40) MERK.clear();
     MERK.set(key, G);
