@@ -235,10 +235,11 @@ test('the plants of a corner get on with each other', () => {
 
 test('it is laid out and fitted in fast enough to follow the pointer', () => {
   const L = G.LISTE.map(Z => G.baue(Z.id, { g: 2, k: 0 }));
-  const t0 = performance.now();
+  // (its own processor time: a busy machine makes nobody wait here)
+  const t0 = process.cpuUsage();
   let n = 0;
   for (let r = 0; r < 4; r++) for (const l of L) (G.setze(l, { x: r * 2 - 3, y: -15 + r, az: 40 * r }, U), n++);
-  const ms = (performance.now() - t0) / n;
+  const ms = process.cpuUsage(t0).user / 1000 / n;
   assert.ok(ms < 25, ms.toFixed(1) + ' ms');
 });
 

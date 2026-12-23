@@ -4,7 +4,7 @@
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9217 --serve natur_szenen
 #   natur_szenen:bilder            every corner at its best place: _tag and _abend as one comes near, _nah and _nacht close to it, _oben from above; what it costs
 #   natur_szenen:bilder=teich+winter      only these     natur_szenen:karten[=…]      the pictures of the shelf (out/natur_szenen/karten/<id>-tag.jpg, -abend.jpg)
-#   natur_szenen:1 … :3            the pictures of a third of the corners, day and evening (tests.txt: three machines side by side)
+#   natur_szenen:1 and :2          the pictures of one half of the corners, day and evening (tests.txt: two machines side by side)
 import sys, os, json, time, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -160,7 +160,7 @@ with lib.browser() as b:
 
     try:
         if WAS == 'bilder': teil('bilder', lambda: bilder([i for i in ALLE if not NUR or i in NUR]))
-        elif WAS in ('1', '2', '3'): teil('bilder', lambda: bilder(ALLE[int(WAS) - 1::3]))
+        elif WAS in ('1', '2'): teil('bilder', lambda: bilder(ALLE[int(WAS) - 1::2]))
         elif WAS == 'karten': teil('karten', karten)
         else: teil('maus', maus); teil('abend', abend); teil('jede', jede)
     except Exception as ex:
