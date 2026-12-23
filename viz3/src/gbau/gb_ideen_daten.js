@@ -182,7 +182,6 @@ export const GBIDAT = (() => {
     ruhebaum: { name: 'Rundbank am Obstbaum', typen: [] },
     // v27-insel
     waldlichtung: { name: 'Lichtung', typen: ['wiese'] },
-    waldinseln: { name: 'Pflanzinseln', typen: [] },
     'insel-apfel': { name: 'Apfel-Insel', typen: [] },
     'insel-nuss': { name: 'Nuss-Insel', typen: [] },
     'insel-beeren': { name: 'Beeren-Saum', typen: [] },
@@ -192,6 +191,7 @@ export const GBIDAT = (() => {
     'insel-pilz': { name: 'Pilz-Ecke', typen: [] },
     bachwald: { name: 'Beeren und Weiden am Bach', typen: [] },
     wildecke: { name: 'Wilde Ecke', typen: [] },
+    rankwand: { name: 'Wein an der Wand', typen: [] },
   };
   // a type asked for in words → the piece that brings it
   const TYP_STUECK = {

@@ -750,8 +750,15 @@ export const GBSZENEN = (() => {
       if (q.baum && hatBaum) return void ohneB++;
       const z = vonDerWand([q.x, q.y], WUCHS[q.id] || 0.2, H);
       if (!z) return;
-      let p = welt(S, z[0], z[1]);
-      if (g && !(p = vonDerGrenze(q.id, p, S, g, U.bach))) return;
+      const p0 = welt(S, z[0], z[1]),
+        p = g ? vonDerGrenze(q.id, p0, S, g, U.bach) : p0;
+      if (!p) return;
+      // (moved off the border it does not end up in its neighbour)
+      if (
+        hypot(p[0] - p0[0], p[1] - p0[1]) > 0.05 &&
+        pflanzen.some(o => hypot(o.x - p[0], o.y - p[1]) < 0.75 * ((WUCHS[o.id] || 0.2) + (WUCHS[q.id] || 0.2)))
+      )
+        return;
       const z1 = lokal(S, p[0], p[1]);
       if (H.some(h => inP(z1, h.P)) || steht.some(P => inP(z1, P))) return;
       // (the trails of today are 1.2 m wide: nothing is planted in one)

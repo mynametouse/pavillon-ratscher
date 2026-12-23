@@ -1502,7 +1502,7 @@ export const GBIDEEN = (() => {
       // a tree or a shrub may stand in a meadow, not on the lawn people play on
       const weich = a.typ === 'wiese' || a.typ === 'rasen',
         inn = inP([x, y], a.poly);
-      if (inn && !(a.typ === 'wiese' && woody && q.inWiese !== false)) return false;
+      if (inn && !(a.typ === 'wiese' && woody && q.inWiese !== false && !a.fest)) return false; // (v27-insel: fest – a clearing stays one)
       if (inn && a.art === 'huegel') return false; // (v25-stimmig: a mound is for flowers, no shrub on it)
       if (a.typ === 'rasen' && !inn && edgeDist(x, y, a.poly) < 0.8) return false;
       const d = inn ? 0 : edgeDist(x, y, a.poly);
@@ -4146,7 +4146,14 @@ export const GBIDEEN = (() => {
     'sternplatz',
     'bienenhuegel',
     'bachufer',
-    'waldinseln', // (v27-insel, gb_ideen_insel.js: right after the way, before all that fills)
+    // (v27-insel, gb_ideen_insel.js: right after the way, before all that fills – first the one that has only one place, then the largest)
+    'insel-schatten',
+    'insel-apfel',
+    'insel-sonne',
+    'insel-beeren',
+    'insel-nuss',
+    'insel-hummel',
+    'insel-pilz',
     'bachwald',
     'feuerrund', // (natur-ideen: before the lawn to play on – it needs five metres to everything)
     'spielwiese',
@@ -4169,6 +4176,7 @@ export const GBIDEEN = (() => {
     'beeren',
     'ruhebaum', // (v25-stimmig, gb_ideen_raum.js)
     'wildecke', // (v27-insel)
+    'rankwand',
     'gehoelz',
   ];
   // (natur-ideen: the bed round the seat and those in the bends come first – hedges and meadows answer them)

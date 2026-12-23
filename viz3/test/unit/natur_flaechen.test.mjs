@@ -47,7 +47,8 @@ test('low at the edge, tall in the middle', () => {
       innen = fest.filter(p => p.d > Math.max(0.5, B.D * 0.6));
     if (innen.length < 3) return;
     assert.ok(
-      mitte(innen) > mitte(rand) + ({ steingarten: 0.08, schatten: 0, kraeuter: 0.12, essbar: 0.12, waldboden: 0 }[s] ?? 0.2),
+      mitte(innen) >
+        mitte(rand) + ({ steingarten: 0.08, schatten: 0, kraeuter: 0.12, essbar: 0.12, waldboden: 0 }[s] ?? 0.2),
       `${n}: ${mitte(rand).toFixed(2)} at the edge, ${mitte(innen).toFixed(2)} inside`
     );
     assert.ok(rand.filter(p => h(p) <= 0.55).length >= rand.length * 0.8, `${n}: something tall stands at the edge`);

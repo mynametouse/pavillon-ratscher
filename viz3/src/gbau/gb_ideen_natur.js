@@ -33,7 +33,9 @@ export const GBIDNATUR = X => {
     for (; E.st < W.stand.length; E.st++) E.dazu(W.stand[E.st].poly);
     for (; E.fl < W.flaechen.length; E.fl++) {
       const a = W.flaechen[E.fl];
-      if (!a.weg && !a.hof && (a.fest || a.typ === 'rasen')) E.dazu(a.poly);
+      // (v27-insel: a garden of islands has three times as many beds – every third point of an outline is fine enough for the raster)
+      if (!a.weg && !a.hof && (a.fest || a.typ === 'rasen'))
+        E.dazu(W.organ && W.organ.inseln && a.poly.length > 36 ? a.poly.filter((p, i) => i % 3 === 0) : a.poly);
     }
     for (; E.ba < W.baeume.length; E.ba++) {
       const t = W.baeume[E.ba];
@@ -125,7 +127,13 @@ export const GBIDNATUR = X => {
       weich = typ === 'wiese' || typ === 'rasen',
       weg = typ === 'kies' || typ === 'platten',
       mask =
-        BIT.BAUT | BIT.RES | BIT.DING | BIT.ORT | BIT.BACH | (weich || q.stammOk ? 0 : BIT.STAMM) | (weg || q.pfadOk ? 0 : BIT.WEG),
+        BIT.BAUT |
+        BIT.RES |
+        BIT.DING |
+        BIT.ORT |
+        BIT.BACH |
+        (weich || q.stammOk ? 0 : BIT.STAMM) |
+        (weg || q.pfadOk ? 0 : BIT.WEG),
       rand = q.rand ?? 0.6,
       bach = q.bach ?? (typ === 'wiese' ? 0 : 10.35),
       luft = q.luft ?? 0.3,
@@ -155,7 +163,7 @@ export const GBIDNATUR = X => {
       if (fern(a.cx, a.cy, a.rad + fuge)) continue;
       if (N.nahe(U, a.poly, fuge)) return false;
     }
-    if (!weich)
+    if (!weich && !q.stammOk)
       for (const t of W.baeume) {
         if (fern(t.x, t.y, 0.6)) continue;
         if (inP([t.x, t.y], U) || edgeDist(t.x, t.y, U) < (weg ? 0.3 : 0.5)) return false;

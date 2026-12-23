@@ -53,28 +53,28 @@ export const GBSZINSELN = (() => {
         // two crowns, the larger one behind to the left; what lies at their feet are two beds with a way between them
         H.beet(
           [
-            [-5.1, -1.3],
-            [-4.7, -3.1],
-            [-3.0, -3.8],
-            [-1.3, -3.3],
-            [-0.85, -1.8],
+            [-5.4, -1.3],
+            [-5.0, -3.1],
+            [-3.3, -3.8],
+            [-1.5, -3.3],
+            [-0.9, -1.8],
             [-1.05, 0.0],
-            [-1.75, 1.5],
-            [-3.4, 1.9],
-            [-4.8, 0.7],
+            [-1.85, 1.5],
+            [-3.6, 1.9],
+            [-5.1, 0.7],
           ],
           'essbar'
         );
         H.beet(
           [
-            [0.85, -2.1],
-            [2.3, -3.0],
-            [4.2, -2.6],
-            [5.3, -1.0],
-            [4.9, 0.8],
-            [3.3, 1.5],
-            [1.75, 0.8],
-            [0.75, -0.5],
+            [0.9, -2.1],
+            [2.5, -3.0],
+            [4.5, -2.6],
+            [5.6, -1.0],
+            [5.2, 0.8],
+            [3.5, 1.5],
+            [1.85, 0.8],
+            [0.8, -0.5],
           ],
           K.eins(['essbar', 'kraeuter', 'essbar', 'falter'])
         );
@@ -90,16 +90,16 @@ export const GBSZINSELN = (() => {
         );
         H.stell(BANK, 0.02, -2.55, K.r(-6, 6), { kern: true });
         H.stell(KLOTZ, 1.25, -3.15, 0, { auf: [[KORB, 0, 0, K.r(-30, 30)]] });
-        H.baum('apfel-rebella', -2.8, -1.55, { baum: true });
-        H.baum('apfel-rewena', 3.4, -0.85, { baum: true });
-        H.setz('johannisbeere-rot', -3.95, 0.95);
-        H.setz('jostabeere', -2.15, 1.15);
-        H.setz('himbeere-herbst', 3.3, 0.95);
-        if (K.g > 0) H.setz('goumi', 4.75, -2.0);
-        if (K.g > 0) H.setz('johannisbeere-rot', 4.65, 0.15);
-        if (K.g > 1) H.setz('aronia', -4.7, -2.3);
-        H.um(['schnittlauch', 'narzisse', 'narzisse'], K.gr(4, 6, 9), -2.8 / K.gr(0.88, 1, 1.12), -1.5, 0.6, 1.1);
-        H.um(['beinwell-bocking-14'], K.gr(1, 2, 3), 3.2, -0.9, 1.3, 1.7, 200, 330);
+        H.baum('apfel-rebella', -3.1, -1.6, { baum: true });
+        H.baum('apfel-rewena', 3.65, -0.7, { baum: true });
+        H.setz('johannisbeere-rot', -4.2, 0.95);
+        H.setz('jostabeere', -2.3, 1.15);
+        H.setz('himbeere-herbst', 3.5, 0.95);
+        if (K.g > 0) H.setz('goumi', 5.0, -2.0);
+        if (K.g > 0) H.setz('johannisbeere-rot', 4.85, 0.2);
+        if (K.g > 1) H.setz('aronia', -4.95, -2.3);
+        H.um(['schnittlauch', 'narzisse', 'narzisse'], K.gr(4, 6, 9), -3.1 / K.gr(0.88, 1, 1.12), -1.55, 0.6, 1.1);
+        H.um(['beinwell-bocking-14'], K.gr(1, 2, 3), 3.4, -0.8, 1.3, 1.7, 200, 330);
         if (K.g > 0) H.stell(LICHT, -0.75, 2.35, 0);
         if (K.g > 0) H.bau(['nistkasten'], -5.4, -2.6, [0, 1]);
       },
@@ -113,7 +113,7 @@ export const GBSZINSELN = (() => {
       nah: 0.1,
       baue(K) {
         const H = hand(K, K.gr(0.92, 1, 1.12)),
-          r = K.gr(3.0, 3.15, 3.35);
+          r = K.gr(3.05, 3.2, 3.4);
         H.maehen(0, 1.5, 3.4, 3.4);
         // a half-moon that opens to the sun: the hazels stand in its back, their floor is a wood's
         H.beet(
@@ -150,14 +150,14 @@ export const GBSZINSELN = (() => {
           0.5,
           'tritt'
         );
-        for (const a of [K.r(124, 130), K.r(182, 190), K.r(239, 246)]) {
+        for (const a of [K.r(118, 123), K.r(183, 189), K.r(247, 253)]) {
           const p = K.ring(a, r);
           H.baum('hasel', p[0], p[1]);
         }
         // at the tips of the moon there is sun: berries
         H.setz('johannisbeere-rot', 3.15, 0.1);
         H.setz('himbeere-herbst', -3.05, 0.25);
-        if (K.g > 0) H.setz('johannisbeere-rot', -3.6, -0.9);
+        if (K.g > 0) H.setz('himbeere-herbst', -2.45, 0.35);
         if (K.g > 1) H.baum('kornelkirsche', 6.1, -2.3);
         if (K.g > 1) H.baum('hasel', -5.6, -3.4);
         H.um(['narzisse'], K.gr(4, 7, 11), 0, 0, 2.3, 2.9, 110, 250);
@@ -233,9 +233,9 @@ export const GBSZINSELN = (() => {
             ['johannisbeere-gold', -2.0],
             ['jostabeere', -0.05],
             ['himbeere-sommer', 1.65],
-            ['himbeere-sommer', 2.65],
-            ['himbeere-herbst', 3.65],
-            ['himbeere-herbst', 4.45],
+            ['himbeere-sommer', 2.85],
+            ['himbeere-herbst', 3.9],
+            ['himbeere-herbst', 4.7],
           ],
           [
             ['felsenbirne', -5.2],
@@ -243,9 +243,9 @@ export const GBSZINSELN = (() => {
             ['johannisbeere-gold', -1.0],
             ['jostabeere', 0.95],
             ['himbeere-sommer', 2.65],
-            ['himbeere-sommer', 3.65],
-            ['himbeere-herbst', 4.6],
-            ['himbeere-herbst', 5.4],
+            ['himbeere-sommer', 3.85],
+            ['himbeere-herbst', 4.9],
+            ['himbeere-herbst', 5.7],
           ]
         );
         for (const [id, x] of X) H.baum(id, x, -1.15 * f + K.r(-0.16, 0.16));

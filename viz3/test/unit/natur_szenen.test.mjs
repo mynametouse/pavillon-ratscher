@@ -33,7 +33,8 @@ const segD = (p, a, b) => {
 };
 const brook = (x, y) => {
   let d = Infinity;
-  for (let i = 0; i + 1 < SITE.bach.line.length; i++) d = Math.min(d, segD([x, y], SITE.bach.line[i], SITE.bach.line[i + 1]));
+  for (let i = 0; i + 1 < SITE.bach.line.length; i++)
+    d = Math.min(d, segD([x, y], SITE.bach.line[i], SITE.bach.line[i + 1]));
   return d;
 };
 const WEGE = SITE.paths.map(p => p.pts || p).filter(p => Array.isArray(p) && Array.isArray(p[0]));
@@ -64,9 +65,26 @@ const alle = (f, K = [0, 1, 2, 3, 4, 5]) => {
   for (const Z of G.LISTE) for (const g of [0, 1, 2]) for (const k of K) f(Z, G.baue(Z.id, { g, k }), g, k);
 };
 // what the adviser may say anywhere: tips that belong to a thing itself
-const MIT = new Set(['feuer-regel', 'bach', 'bach-teich', 'bach-beet', 'beet-schatten', 'teich-laub', 'anbau-frei', 'sonne-klein']);
+const MIT = new Set([
+  'feuer-regel',
+  'bach',
+  'bach-teich',
+  'bach-beet',
+  'beet-schatten',
+  'teich-laub',
+  'anbau-frei',
+  'sonne-klein',
+]);
 function rat(items, pflanzen = [], site = BERATER) {
-  const I = items.map((it, i) => ({ id: i + 1, typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, B: GBBAU.build(it.typ, it.o) })),
+  const I = items.map((it, i) => ({
+      id: i + 1,
+      typ: it.typ,
+      x: it.x,
+      y: it.y,
+      az: it.az,
+      o: it.o,
+      B: GBBAU.build(it.typ, it.o),
+    })),
     plants = pflanzen.map(q => {
       const p = DB.byId.get(q.id);
       return { x: q.x, y: q.y, r: GPMODEL.sizeAt(p, 999, 1).w / 2, tree: GPMODEL.isTree(p), name: p.name };
@@ -77,7 +95,11 @@ function rat(items, pflanzen = [], site = BERATER) {
 const inP = (p, Q) => {
   let c = false;
   for (let i = 0, j = Q.length - 1; i < Q.length; j = i++)
-    if (Q[i][1] > p[1] !== Q[j][1] > p[1] && p[0] < ((Q[j][0] - Q[i][0]) * (p[1] - Q[i][1])) / (Q[j][1] - Q[i][1]) + Q[i][0]) c = !c;
+    if (
+      Q[i][1] > p[1] !== Q[j][1] > p[1] &&
+      p[0] < ((Q[j][0] - Q[i][0]) * (p[1] - Q[i][1])) / (Q[j][1] - Q[i][1]) + Q[i][0]
+    )
+      c = !c;
   return c;
 };
 
@@ -114,7 +136,10 @@ test('every thing and every plant of a corner exists, and what stands on a table
       for (const m of t.o.moebel.slice(1)) {
         const q = GGDATEN.byId.get(m.d);
         assert.ok(q, n + ' ' + m.d);
-        assert.ok(Math.abs(m.x) <= d.mass[0] / 2 + 0.02 && Math.abs(m.y) <= d.mass[2] / 2 + 0.02, `${n}: ${m.d} beside ${t.d}`);
+        assert.ok(
+          Math.abs(m.x) <= d.mass[0] / 2 + 0.02 && Math.abs(m.y) <= d.mass[2] / 2 + 0.02,
+          `${n}: ${m.d} beside ${t.d}`
+        );
         assert.ok(m.z >= 0 && m.z < 1.2, `${n}: ${m.d} at ${m.z}`);
       }
       // the plan keeps the thing as it is
@@ -141,23 +166,52 @@ test('nothing stands in anything, nothing important was left out', () => {
 });
 
 test('on open ground the adviser has no word against any corner', () => {
-  const frei = Object.assign({}, BERATER, { boundary: [[-60, -60], [60, -60], [60, 60], [-60, 60]], buildings: [], paths: [], trees: [], brook: () => 50 });
-  alle((Z, L, g, k) => {
-    const E = G.setze(L, { x: 0, y: 0, az: 90 }, { grenze: frei.boundary });
-    assert.equal(E.lv, 0, `${Z.id} ${g}/${k}: ${E.text}`);
-    // (lanterns in the boughs need a tree: none on open ground, there under the one it leans on)
-    const imBaum = L.teile.filter(t => t.seil === 'baum' || t.ufer).length; // (and what belongs to a brook's bank a brook)
-    assert.equal(E.items.length, L.teile.length - imBaum);
-    const w = rat(E.items, E.pflanzen, frei);
-    assert.deepEqual(w.map(q => q.text), [], `${Z.id} ${g}/${k}`);
-  }, [0]);
+  const frei = Object.assign({}, BERATER, {
+    boundary: [
+      [-60, -60],
+      [60, -60],
+      [60, 60],
+      [-60, 60],
+    ],
+    buildings: [],
+    paths: [],
+    trees: [],
+    brook: () => 50,
+  });
+  alle(
+    (Z, L, g, k) => {
+      const E = G.setze(L, { x: 0, y: 0, az: 90 }, { grenze: frei.boundary });
+      assert.equal(E.lv, 0, `${Z.id} ${g}/${k}: ${E.text}`);
+      // (lanterns in the boughs need a tree: none on open ground, there under the one it leans on)
+      const imBaum = L.teile.filter(t => t.seil === 'baum' || t.ufer).length; // (and what belongs to a brook's bank a brook)
+      assert.equal(E.items.length, L.teile.length - imBaum);
+      const w = rat(E.items, E.pflanzen, frei);
+      assert.deepEqual(
+        w.map(q => q.text),
+        [],
+        `${Z.id} ${g}/${k}`
+      );
+    },
+    [0]
+  );
 });
 
 test('a reading corner under a tree has lanterns in its boughs, strings of lights hang from post to post with nothing standing in a post', () => {
   const baum = { x: 0, y: 0, r: 0.2, R: 2.5, h: 7, name: 'dem Apfelbaum' },
-    U2 = { grenze: [[-40, -40], [40, -40], [40, 40], [-40, 40]], baeume: [baum] },
+    U2 = {
+      grenze: [
+        [-40, -40],
+        [40, -40],
+        [40, 40],
+        [-40, 40],
+      ],
+      baeume: [baum],
+    },
     E = G.setze(G.baue('leseecke', { g: 1, k: 0 }), { x: 0, y: 0, az: 90 }, U2, { baum });
-  assert.ok(E.items.some(it => it.typ === 'lichterkette-frei' && it.o.kette === 'baum'), 'lanterns in the tree');
+  assert.ok(
+    E.items.some(it => it.typ === 'lichterkette-frei' && it.o.kette === 'baum'),
+    'lanterns in the tree'
+  );
   assert.ok(!E.pflanzen.some(p => /^apfel/.test(p.id)), 'no second tree on it');
   let n = 0;
   alle((Z, L) => {
@@ -192,11 +246,14 @@ test('nothing in rank and file: turns and distances differ', () => {
 });
 
 test('a price and an effort one can believe', () => {
-  alle((Z, L, g, k) => {
-    const c = G.kosten(L, DB.byId);
-    assert.ok(c.eur >= 80 && c.eur < (Z.haus ? 14000 : 5000), `${Z.id} ${g}/${k}: ${c.eur} €`);
-    assert.ok(c.std >= 2 && c.std < (Z.haus ? 320 : 160), `${Z.id} ${g}/${k}: ${c.std} h`);
-  }, [0]);
+  alle(
+    (Z, L, g, k) => {
+      const c = G.kosten(L, DB.byId);
+      assert.ok(c.eur >= 80 && c.eur < (Z.haus ? 14000 : 5000), `${Z.id} ${g}/${k}: ${c.eur} €`);
+      assert.ok(c.std >= 2 && c.std < (Z.haus ? 320 : 160), `${Z.id} ${g}/${k}: ${c.std} h`);
+    },
+    [0]
+  );
   for (const Z of G.LISTE) {
     const e = [0, 1, 2].map(g => G.baue(Z.id, { g, k: 0 })).map(l => l.teile.length + l.pflanzen.length);
     assert.ok(e[0] < e[2], `${Z.id}: larger has more in it ${e}`);
@@ -221,22 +278,59 @@ test('there is a good place for every corner on this plot, and it stands there w
         E = G.setze(L, o, U, a.baum ? { baum: a.baum } : null);
       assert.ok(E.lv < 2, `${Z.id}: ${E.text}`);
       const w = rat(E.items, E.pflanzen).filter(q => !MIT.has(q.k));
-      assert.deepEqual(w.map(q => q.text), [], `${Z.id} at ${o.x}, ${o.y}`);
+      assert.deepEqual(
+        w.map(q => q.text),
+        [],
+        `${Z.id} at ${o.x}, ${o.y}`
+      );
     }
   }
 });
 
 test('it gives way to a tree and a house, and says no where there is no room', () => {
   const L = G.baue('feuerplatz', { g: 1, k: 0 }),
-    frei = [[-40, -40], [40, -40], [40, 40], [-40, 40]],
+    frei = [
+      [-40, -40],
+      [40, -40],
+      [40, 40],
+      [-40, 40],
+    ],
     t = L.teile.find(q => q.kern && q.d !== 'feuerkorb' && q.typ === 'ding'),
     S = { x: 0, y: 0, az: 90 },
     p = G.welt(S, t.x, t.y);
   const E = G.setze(L, S, { grenze: frei, baeume: [{ x: p[0] + 0.1, y: p[1], r: 0.3, R: 2, h: 7 }] });
   assert.ok(E.lv < 2 && E.bewegt > 0.1, JSON.stringify([E.lv, E.bewegt, E.text]));
-  const w = rat(E.items, [], Object.assign({}, BERATER, { boundary: frei, buildings: [], paths: [], brook: () => 50, trees: [[p[0] + 0.1, p[1], 2, 7]] }));
-  assert.deepEqual(w.map(q => q.text), []);
-  const H = G.setze(L, S, { grenze: frei, bauten: [{ key: 'x', name: 'Haus', h: 4, P: [[-3, -3], [3, -3], [3, 3], [-3, 3]] }] });
+  const w = rat(
+    E.items,
+    [],
+    Object.assign({}, BERATER, {
+      boundary: frei,
+      buildings: [],
+      paths: [],
+      brook: () => 50,
+      trees: [[p[0] + 0.1, p[1], 2, 7]],
+    })
+  );
+  assert.deepEqual(
+    w.map(q => q.text),
+    []
+  );
+  const H = G.setze(L, S, {
+    grenze: frei,
+    bauten: [
+      {
+        key: 'x',
+        name: 'Haus',
+        h: 4,
+        P: [
+          [-3, -3],
+          [3, -3],
+          [3, 3],
+          [-3, 3],
+        ],
+      },
+    ],
+  });
   assert.equal(H.lv, 2);
   const R = G.setze(L, { x: 39, y: 0, az: 90 }, { grenze: frei });
   assert.equal(R.lv, 2);
@@ -249,7 +343,21 @@ test('it turns to the morning, the evening, the brook, away from the wall, and h
   assert.ok(nah(bl('kerzentisch', 0, 0), 278));
   assert.ok(nah(bl('kerzentisch', 0, 0, { nord: 23 }), 301));
   assert.ok(nah(bl('bachbank', 0, 0, { bach: x => Math.abs(x - 8) }), 90));
-  const wand = { bauten: [{ key: 'h', name: 'Haus', h: 4, P: [[-3, 0], [3, 0], [3, 5], [-3, 5]] }] },
+  const wand = {
+      bauten: [
+        {
+          key: 'h',
+          name: 'Haus',
+          h: 4,
+          P: [
+            [-3, 0],
+            [3, 0],
+            [3, 5],
+            [-3, 5],
+          ],
+        },
+      ],
+    },
     a = G.anker('regenplatz', 0.4, -1.8, wand);
   assert.equal(a.fang, 'wand');
   assert.ok(nah(G.blickVon(a.az), 180, 1) && a.y < -0.5 && a.y > -2, JSON.stringify(a));
@@ -258,7 +366,10 @@ test('it turns to the morning, the evening, the brook, away from the wall, and h
   // under a tree that stands no second one is planted
   const L = G.baue('leseecke', { g: 1, k: 0 }),
     E = G.setze(L, { x: 2, y: 2, az: 90 }, { baeume: [{ x: 2, y: 2, r: 0.2, R: 3, h: 6 }] }, { baum: {} });
-  assert.ok(!E.pflanzen.some(p => p.id === 'apfel-rebella') && G.setze(L, { x: 2, y: 2, az: 90 }, {}).pflanzen.some(p => p.id === 'apfel-rebella'));
+  assert.ok(
+    !E.pflanzen.some(p => p.id === 'apfel-rebella') &&
+      G.setze(L, { x: 2, y: 2, az: 90 }, {}).pflanzen.some(p => p.id === 'apfel-rebella')
+  );
   // … nor the second kind the first one needs for its blossom, not even when nobody says which tree it is (another mixture, set anew)
   for (const q of [{ baum: {} }, null]) {
     const M = G.setze(L, { x: 2, y: 2, az: 90 }, { baeume: [{ x: 2, y: 2, r: 0.2, R: 3, h: 6 }] }, q);
@@ -267,18 +378,42 @@ test('it turns to the morning, the evening, the brook, away from the wall, and h
 });
 
 test('at its best places both advisers have nothing against a corner', () => {
-  const GB = Object.assign({}, BERATER, { bach: brook, things: [], doors: [], neigh: [], fences: [], young: [], orte: [], lane: [], reserve: [] });
+  const GB = Object.assign({}, BERATER, {
+    bach: brook,
+    things: [],
+    doors: [],
+    neigh: [],
+    fences: [],
+    young: [],
+    orte: [],
+    lane: [],
+    reserve: [],
+  });
   for (const Z of G.LISTE)
     for (const g of [0, 1, 2]) {
       const L = G.baue(Z.id, { g, k: 0 });
       for (const p of G.plaetze(Z.id, U, 3, L)) {
         const E = G.setze(L, p, U);
         if (E.lv > 1) continue;
-        const items = E.items.map((it, i) => ({ id: i + 1, typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, B: GBBAU.build(it.typ, it.o) })),
+        const items = E.items.map((it, i) => ({
+            id: i + 1,
+            typ: it.typ,
+            x: it.x,
+            y: it.y,
+            az: it.az,
+            o: it.o,
+            B: GBBAU.build(it.typ, it.o),
+          })),
           plan = { items: E.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: 2026 })) },
           W = GBREGELN.check(items, GB).filter(w => w.lvl === 'warn'),
-          P = [0, 10].flatMap(age => GPRULES.check(plan, DB, BERATER, { year: 2026, age, light: false }).filter(w => w.level === 'warn'));
-        assert.deepEqual([...W, ...P].map(w => w.text), [], `${Z.id} ${g} bei ${p.x}/${p.y}`);
+          P = [0, 10].flatMap(age =>
+            GPRULES.check(plan, DB, BERATER, { year: 2026, age, light: false }).filter(w => w.level === 'warn')
+          );
+        assert.deepEqual(
+          [...W, ...P].map(w => w.text),
+          [],
+          `${Z.id} ${g} bei ${p.x}/${p.y}`
+        );
       }
     }
 });
@@ -295,12 +430,27 @@ test('what grows there suits loam by a brook, harms no goat, and keeps off the w
           assert.ok(!(p.boden.feuchte || []).every(f => f === 'trocken'), `${Z.id}: ${p.name} braucht es trocken`);
         }
   // a house 1 m behind the corner: no shrub at its wall, whatever grows there
-  const haus = { bauten: [{ key: 'h', name: 'Haus', h: 3, P: [[-9, -4.4], [9, -4.4], [9, -9], [-9, -9]] }] };
+  const haus = {
+    bauten: [
+      {
+        key: 'h',
+        name: 'Haus',
+        h: 3,
+        P: [
+          [-9, -4.4],
+          [9, -4.4],
+          [9, -9],
+          [-9, -9],
+        ],
+      },
+    ],
+  };
   for (const id of ['kompostecke', 'haengematte', 'bachbank', 'bienenplatz', 'winter'])
     for (const g of [0, 1, 2])
       for (const p of G.setze(G.baue(id, { g, k: 0 }), { x: 0, y: 0, az: 90 }, haus).pflanzen) {
         const e = DB.byId.get(p.id);
-        if (e.schicht === 'strauch' || e.schicht === 'kleinbaum' || e.schicht === 'baum') assert.ok(p.y > -4.4 + 0.9, `${id} ${g}: ${p.id} ${p.y}`);
+        if (e.schicht === 'strauch' || e.schicht === 'kleinbaum' || e.schicht === 'baum')
+          assert.ok(p.y > -4.4 + 0.9, `${id} ${g}: ${p.id} ${p.y}`);
         else assert.ok(p.y > -4.4 + 0.15, `${id} ${g}: ${p.id} ${p.y}`);
       }
 });
@@ -309,7 +459,12 @@ test('no corner looks into a bush: the view ahead is free, a shrub of today stay
   // a plot of 40 × 40 m, a hedge along its north and west side, single bushes on the lawn
   const busch = (x, y, r = 1.6, h = 3) => ({ x, y, r, h }),
     V = {
-      grenze: [[-20, -20], [20, -20], [20, 20], [-20, 20]],
+      grenze: [
+        [-20, -20],
+        [20, -20],
+        [20, 20],
+        [-20, 20],
+      ],
       straeucher: [
         ...Array.from({ length: 22 }, (_, i) => busch(-18 + i * 1.7, 18.6)),
         ...Array.from({ length: 22 }, (_, i) => busch(-18.6, -18 + i * 1.7)),
@@ -326,7 +481,8 @@ test('no corner looks into a bush: the view ahead is free, a shrub of today stay
       assert.ok(!G.zugestellt(p.x, p.y, G.blickVon(p.az), L.r, V), `${id} schaut bei ${p.x}/${p.y} in einen Strauch`);
       const E = G.setze(L, p, V);
       for (const it of E.items.filter(i => !i.o.f))
-        for (const b of V.straeucher) assert.ok(Math.hypot(it.x - b.x, it.y - b.y) > b.r * 0.5, `${id}: ${it.name} im Strauch`);
+        for (const b of V.straeucher)
+          assert.ok(Math.hypot(it.x - b.x, it.y - b.y) > b.r * 0.5, `${id}: ${it.name} im Strauch`);
     }
   }
   // where nothing else is known the widest view turns away from the hedge
@@ -348,8 +504,12 @@ test('under the canopy no post stands in the view of a seat', () => {
       const T = G.baue('regenplatz', { g, k }).teile,
         d = T.find(t => t.typ === 'anbau-vordach'),
         // (standing free: two rows of posts – the most there can be)
-        pf = GBBAU.build(d.typ, d.o).parts.filter(p => p.t === 'box' && p.m === 'holz' && p.a[5] - p.a[4] > 1.5).map(p => [d.x + (p.a[0] + p.a[1]) / 2, d.y + (p.a[2] + p.a[3]) / 2]),
-        sitze = T.filter(t => t.typ === 'ding' && ['sz-gartenbank', 'gartensessel', 'lehnsessel'].includes(t.o.moebel[0].d));
+        pf = GBBAU.build(d.typ, d.o)
+          .parts.filter(p => p.t === 'box' && p.m === 'holz' && p.a[5] - p.a[4] > 1.5)
+          .map(p => [d.x + (p.a[0] + p.a[1]) / 2, d.y + (p.a[2] + p.a[3]) / 2]),
+        sitze = T.filter(
+          t => t.typ === 'ding' && ['sz-gartenbank', 'gartensessel', 'lehnsessel'].includes(t.o.moebel[0].d)
+        );
       assert.ok(pf.length >= 4 && sitze.length >= 1, `${g} ${k}: ${pf.length} Pfosten, ${sitze.length} Sitze`);
       for (const s of sitze)
         for (const [x, y] of pf) {
@@ -358,7 +518,10 @@ test('under the canopy no post stands in the view of a seat', () => {
             q = Math.sin((s.w * Math.PI) / 180),
             vor = (x - s.x) * q + (y - s.y) * c,
             neben = Math.abs((x - s.x) * c - (y - s.y) * q);
-          assert.ok(neben > (vor > 0.3 ? 0.5 : 0.9) || vor < -0.3, `${g} ${k}: ein Pfosten vor ${s.o.moebel[0].d} (${vor.toFixed(2)} m weit, ${neben.toFixed(2)} m daneben)`);
+          assert.ok(
+            neben > (vor > 0.3 ? 0.5 : 0.9) || vor < -0.3,
+            `${g} ${k}: ein Pfosten vor ${s.o.moebel[0].d} (${vor.toFixed(2)} m weit, ${neben.toFixed(2)} m daneben)`
+          );
         }
     }
 });
@@ -369,9 +532,24 @@ test('the plants of a corner get on with each other', () => {
       const L = G.baue(Z.id, { g, k: 0 });
       if (!L.pflanzen.length) continue;
       const plan = { items: L.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: 2026 })) },
-        frei = Object.assign({}, BERATER, { boundary: [[-60, -60], [60, -60], [60, 60], [-60, 60]], buildings: [], paths: [], trees: [], brook: () => 50 }),
+        frei = Object.assign({}, BERATER, {
+          boundary: [
+            [-60, -60],
+            [60, -60],
+            [60, 60],
+            [-60, 60],
+          ],
+          buildings: [],
+          paths: [],
+          trees: [],
+          brook: () => 50,
+        }),
         w = GPRULES.check(plan, DB, frei, { year: 2026, age: 10, light: false }).filter(q => q.level === 'warn');
-      assert.deepEqual(w.map(q => q.text), [], `${Z.id} ${g}`);
+      assert.deepEqual(
+        w.map(q => q.text),
+        [],
+        `${Z.id} ${g}`
+      );
     }
 });
 
@@ -416,15 +594,24 @@ test('it leans only on what is a wall: a canopy where it can be fixed, a warm co
   // in front of the east wall: a bench finds it, a canopy does not
   assert.ok(Math.abs(G.wandBei(4, 0, U2, 3).aus - 90) < 0.1);
   assert.equal(G.wandBei(4, 0, U2, 1.2, true), null);
-  for (const q of G.plaetze('regenplatz', U2, 2)) assert.ok(Math.abs(Math.cos((G.blickVon(q.az) * Math.PI) / 180)) > 0.99, 'canopy at ' + G.blickVon(q.az));
+  for (const q of G.plaetze('regenplatz', U2, 2))
+    assert.ok(Math.abs(Math.cos((G.blickVon(q.az) * Math.PI) / 180)) > 0.99, 'canopy at ' + G.blickVon(q.az));
   const s = G.plaetze('sueden', U2, 1)[0];
-  assert.ok(s && Math.abs(G.blickVon(s.az) - 180) < 0.1 && s.text.startsWith('an der Wand des Hauses'), JSON.stringify(s));
+  assert.ok(
+    s && Math.abs(G.blickVon(s.az) - 180) < 0.1 && s.text.startsWith('an der Wand des Hauses'),
+    JSON.stringify(s)
+  );
   // a shelter without walls is none
-  assert.ok(!G.plaetze('werkbank', Object.assign({}, U2, { waende: [] }), 1).some(q => q.text.startsWith('an der Wand')));
+  assert.ok(
+    !G.plaetze('werkbank', Object.assign({}, U2, { waende: [] }), 1).some(q => q.text.startsWith('an der Wand'))
+  );
 });
 
 test('one corner is made for the cold: it says so, and only it', () => {
-  assert.deepEqual(G.LISTE.filter(z => z.winter).map(z => z.id), ['winter']);
+  assert.deepEqual(
+    G.LISTE.filter(z => z.winter).map(z => z.id),
+    ['winter']
+  );
 });
 
 test('a corner at a wall brings lamps for the wall, and they are in its price', () => {
@@ -447,7 +634,9 @@ test('a corner at a wall brings lamps for the wall, and they are in its price', 
 test('the pictures of the shelf: two for each corner that says it has them, small, none blank, none left over', () => {
   const D = path.join(HERE, '../../extra/natur-szenen/dist/gbau/szenen'),
     da = fs.existsSync(D) ? fs.readdirSync(D) : [],
-    soll = G.LISTE.flatMap(Z => ['tag', 'abend'].filter(w => GGSZBILD.url(Z.id, w)).map(w => GGSZBILD.url(Z.id, w).split('/').pop()));
+    soll = G.LISTE.flatMap(Z =>
+      ['tag', 'abend'].filter(w => GGSZBILD.url(Z.id, w)).map(w => GGSZBILD.url(Z.id, w).split('/').pop())
+    );
   assert.deepEqual(da.slice().sort(), soll.slice().sort());
   assert.ok(soll.length % 2 === 0);
   for (const f of da) {
@@ -457,9 +646,10 @@ test('the pictures of the shelf: two for each corner that says it has them, smal
 });
 
 test('without a picture a corner is drawn from above, day and evening', () => {
-  for (const Z of G.LISTE) for (const a of [false, true]) {
-    const s = GGSZBILD.skizze(G.baue(Z.id, { g: 1, k: 0 }), a);
-    assert.ok(s.startsWith('<svg') && s.length > 400 && !/NaN|undefined/.test(s), Z.id);
-  }
+  for (const Z of G.LISTE)
+    for (const a of [false, true]) {
+      const s = GGSZBILD.skizze(G.baue(Z.id, { g: 1, k: 0 }), a);
+      assert.ok(s.startsWith('<svg') && s.length > 400 && !/NaN|undefined/.test(s), Z.id);
+    }
   assert.ok(GBFORM);
 });
