@@ -766,13 +766,13 @@ export const GBSZDATEN = (() => {
         K.stell(['steingrill', 'grill'], K.gr(2.45, 2.7, 3.2), K.r(-0.4, 0.1), [0, 0.1], { kern: true });
         K.stell(['holzkiste'], K.gr(2.4, 2.7, 3.2), -1.55, K.r(0, 40));
         K.seil('birnen', [
-          [-2.45, -2.0],
-          [K.gr(1.75, 1.8, 2.1), 1.95],
+          [K.gr(1.85, 2.15, 2.3), -2.05],
+          [K.gr(-2.35, -2.5, -2.8), 2.2],
         ]);
         if (K.g > 1)
           K.seil('birnen', [
-            [-2.5, 2.1],
-            [2.0, -2.05],
+            [-2.6, -2.15],
+            [1.9, 2.25],
           ]);
         K.stell(['fackeln', 'laterne'], K.gr(-2.35, -2.6, -3), 1.2, 70);
         if (K.g > 0) K.stell(['holzbottich', 'zinkeimer'], -2.35, -0.95, 0);
@@ -807,9 +807,10 @@ export const GBSZDATEN = (() => {
         K.stell(L_DREI, -0.65, -1.2, K.r(-20, 20));
         K.wand(['wandlaterne'], K.r(-0.25, 0.25), 1.8);
         K.seil(K.eins(['birnen', 'punkte']), [
-          [K.gr(-1.6, -1.9, -2.4), -1.6],
-          [K.r(-0.2, 0.3), K.gr(1.45, 1.65, 1.95)],
-          [K.gr(1.6, 1.95, 2.4), -1.6],
+          [K.gr(-1.65, -1.95, -2.45), -1.6],
+          [K.gr(-1.8, -2.15, -2.7), K.gr(1.35, 1.5, 1.8)],
+          [K.gr(1.85, 2.2, 2.75), K.gr(1.3, 1.45, 1.75)],
+          [K.gr(1.65, 2.0, 2.45), -1.6],
         ]);
         if (K.g > 1) K.wand(['wandlaterne'], 1.6, 1.8);
         K.stell(L_GLAS, 0.95, 1.05, 0);
