@@ -41,7 +41,7 @@ export const HTEE = (() => {
       ['mittel', 3.6, 2.9],
       ['groß', 4.6, 3.5],
     ],
-    lim: { w: [2.8, 5.2], d: [2.4, 4], h: [2.05, 2.4] },
+    lim: { w: [2.8, 4.8], d: [2.4, 3.6], h: [2.05, 2.4] }, // (with its deck at most 30 m² of ground)
     fest: ['dach', 'first', 'neig', 'deck', 'wand', 'tuerpos', 'veranda', 'regen', 'fund', 'tuer', 'fenster'],
     wahl: [
       {
@@ -134,7 +134,9 @@ export const HTEE = (() => {
     // ---------------- 1: stones under every post ----------------
     K.phase(1);
     K.teil('Findling');
-    const px = stellen(-hw - ES + 0.06, hw + ES - 0.06, 1.75),
+    // (an odd number of bays along the front: no post stands in the way out of the door)
+    const felder = Math.ceil((2 * (hw + ES - 0.06)) / 1.75 - 1e-6) | 1,
+      px = Array.from({ length: felder + 1 }, (_, i) => (hw + ES - 0.06) * ((2 * i) / felder - 1)),
       yv = hd + EV - 0.08,
       POST = [];
     // (the outer posts at the deck's edge, the inner ones at the room's corners and between the screens)
@@ -924,7 +926,7 @@ export const HTEE = (() => {
         fest: 'licht',
         farbe: 0xffc98a,
         weite: 4.6,
-        staerke: 1,
+        staerke: 0.66,
         selbst: true,
         schalter: [r2(-hw + 0.16), r2(yi - 0.02), 1.12],
       });
@@ -1175,6 +1177,8 @@ export const HTEE = (() => {
       innen,
       licht: D.licht,
       lichtRaum: { box: [-hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.02, ZF - 0.03, zW + 0.02] },
+      // by day the front stands open to the garden
+      tag: { mehr: [{ c: [0, hd, ZF + hS / 2], n: [0, -1, 0], a: (2 * pw - 0.1) * hS, t: 1 }] },
       phasen: phasen(q, o, eing),
       bau: bauweise(q, o, eing, { hw, hd, ax, y0r, y1r, papier }),
       rat: () => [

@@ -397,7 +397,7 @@ export const HBAUM = (() => {
       K.teil('Innenschalung', w);
       const i0 = lang ? -hd + CLD + F : cx - hw + CLD + F,
         i1 = lang ? hd - CLD - F : cx + hw - CLD - F;
-      for (const [a, b, i] of bretter(i0, i1, 0.13, 0.001, 30 + w.charCodeAt(0))) {
+      for (const [a, b, i] of bretter(i0, i1, 0.13, 0, 30 + w.charCodeAt(0))) {
         const q = OPS[w].find(e => (a + b) / 2 > e.a0 && (a + b) / 2 < e.a1),
           yi = w === 'v' ? hd - CLD - F : -hd + CLD + F,
           // along the eaves they go up between the rafters
@@ -405,7 +405,7 @@ export const HBAUM = (() => {
           za = lang ? zUnter(xi0, a) - 0.004 : zUnter(a, yi),
           zb = lang ? zUnter(xi0, b) - 0.004 : zUnter(b, yi),
           top = Math.min(za, zb),
-          t = 0.014 - rnd(i, 3) * 0.002;
+          t = 0.013;
         for (const [u, v] of q
           ? [
               [ZP, q.s - 0.01],
@@ -415,7 +415,16 @@ export const HBAUM = (() => {
           if (v - u > 0.04) kasten(w, a, b, CLD + F, CLD + F + t, u, v, 'z', 'schal', { cast: false });
         // … cut to the slope of the roof
         if (!lang) {
-          const T = [[a, top], [b, top], [b, zb], ...(a < cx - 0.004 && b > cx + 0.004 ? [[cx, zUnter(cx, yi)]] : []), [a, za]].filter((p, j, L) => Math.hypot(p[0] - L[(j + L.length - 1) % L.length][0], p[1] - L[(j + L.length - 1) % L.length][1]) > 0.001);
+          const T = [
+            [a, top],
+            [b, top],
+            [b, zb],
+            ...(a < cx - 0.004 && b > cx + 0.004 ? [[cx, zUnter(cx, yi)]] : []),
+            [a, za],
+          ].filter(
+            (p, j, L) =>
+              Math.hypot(p[0] - L[(j + L.length - 1) % L.length][0], p[1] - L[(j + L.length - 1) % L.length][1]) > 0.001
+          );
           if (T.length > 2) K.prism('schal', 'y', w === 'v' ? yi - t : yi, w === 'v' ? yi : yi + t, T, { cast: false });
         }
       }
@@ -1015,7 +1024,7 @@ export const HBAUM = (() => {
         fest: 'licht',
         farbe: 0xffc078,
         weite: 4,
-        staerke: 0.9,
+        staerke: 0.6,
         selbst: true,
         schalter: [r2(door.a1 + 0.12), r2(yi - 0.02), 1.12],
       });
@@ -1033,6 +1042,20 @@ export const HBAUM = (() => {
           eye: r2(bz + 0.38),
           yaw: 90,
           zu: [r2(cx), r2(ky + 0.36)],
+        },
+        {
+          art: 'sitzen',
+          x: r2(cx + xi * 0.2),
+          y: r2(ky - 0.12),
+          z: r2(bz + 0.02),
+          label: 'Auf die Bettkante setzen',
+          d: null,
+          i: -1,
+          k: 3,
+          fest: 'koje',
+          eye: r2(bz + 0.74),
+          yaw: 0,
+          zu: [r2(cx + xi * 0.2), r2(ky + 0.36)],
         },
         {
           art: 'sitzen',
@@ -1315,6 +1338,7 @@ export const HBAUM = (() => {
         glas: false,
         anbau: null,
         vor: 2.6,
+        tief: 0.16, // (the oak's roots)
         oben: mitBaum ? r2(zE + 5.4) : r2(first + 0.4),
         // up the stair, over the bridge, through the door
         weg: [
@@ -1354,6 +1378,8 @@ export const HBAUM = (() => {
       box = (m, x0, x1, d0, d1, z0, z1, g) => P.push({ t: 'box', m, a: [x0, x1, d0, d1, z0, z1], g: g || null });
     for (const [p, q, i] of bretter(0.004, w - 0.004, 0.18, 0.004, 21))
       box('tuerholz', p, q, 0, 0.024 - rnd(i, 2) * 0.002, 0.004 + rnd(i, 3) * 0.012, h - rnd(i, 5) * 0.01, 'z');
+    // (tongues in the joints: a core in the middle, no daylight comes through)
+    box('tuerholz', 0.012, w - 0.012, 0.007, 0.014, 0.03, h - 0.03, 'z');
     for (const z of [0.2, h - 0.32]) box('tuerholz', 0.03, w - 0.03, -0.024, 0, z, z + 0.11, 'x');
     P.push({
       t: 'stab',

@@ -281,11 +281,13 @@ export const GBLISTE = (() => {
             r.m2 *
             (r.bez.startsWith('Lärchenbohlen')
               ? 0.04
-              : r.bez.startsWith('Rindenmulch')
-                ? 0
-                : /^(Terrassend|D)ielen/.test(r.bez) || r.kat === 'Veranda'
-                  ? 0.027
-                  : 0.02);
+              : /^(Dauben|Stirnwände)/.test(r.bez) // natur-haeuser: the barrel's staves and ends
+                ? 0.043
+                : r.bez.startsWith('Rindenmulch')
+                  ? 0
+                  : /^(Terrassend|D)ielen/.test(r.bez) || r.kat === 'Veranda'
+                    ? 0.027
+                    : 0.02);
       } else restEur += e;
     }
     const klein = (holzEur + restEur) * PREIS.kleinteile,

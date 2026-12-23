@@ -17,8 +17,8 @@ export const HRUNDHAUS = (() => {
     rund: true,
     text: 'Rundes Haus aus Lehm und Rundholz: runde Fenster tief in der Wand, eine warme Bank am Lehmofen, Licht von oben, Kräuter und Gras auf dem Dach.',
     def: H({
-      w: 5.6,
-      d: 5.6,
+      w: 5.2,
+      d: 5.2,
       h: 2.15,
       dach: 'kegel',
       neig: 22,
@@ -32,16 +32,17 @@ export const HRUNDHAUS = (() => {
       fund: 'punkt',
       regen: false,
       innen: 'rund',
-      rd: 5.6,
+      rd: 5.2,
       mauer: 'scheit',
       krone: 'kraeuter',
     }),
     gr: [
-      ['klein', 4.6, 4.6],
-      ['mittel', 5.6, 5.6],
-      ['groß', 7, 7],
+      ['klein', 4.4, 4.4],
+      ['mittel', 5.2, 5.2],
+      ['groß', 6, 6],
     ],
-    lim: { w: [4.4, 7.6], d: [4.4, 7.6], h: [2, 2.4] },
+    // (at most 6.1 m across: 30 m² of ground, as a garden house may have without a procedure – gb_regeln.js has the sources)
+    lim: { w: [4.4, 6.1], d: [4.4, 6.1], h: [2, 2.4] },
     fest: ['dach', 'first', 'neig', 'deck', 'wand', 'tuerpos', 'veranda', 'regen', 'fund', 'tuer', 'fenster'],
     wahl: [
       {
@@ -64,7 +65,7 @@ export const HRUNDHAUS = (() => {
       },
     ],
     passe(r, o) {
-      const alt = Number.isFinite(o.rd) ? o.rd : 5.6,
+      const alt = Number.isFinite(o.rd) ? o.rd : 5.2,
         neu = Math.abs(r.w - alt) > 0.04 ? r.w : Math.abs(r.d - alt) > 0.04 ? r.d : r.w;
       r.w = r.d = r.rd = Math.round(neu * 10) / 10;
       r.deck = 'gruen';
@@ -97,7 +98,8 @@ export const HRUNDHAUS = (() => {
       zD = ZF + dB,
       dH = dB + dW / 2,
       eing = o.innen !== 'leer',
-      gross = o.w >= 5.2;
+      gross = o.w >= 5.2,
+      eng = gross && o.w < 5.5; // room for all of it, but closer together
     // ---------------- openings: { w: its middle (degrees), b: half its breadth, zc: the middle of its round, zb: its foot (null: a whole round) } ----------------
     const TUER = { w: 90, b: dW / 2 + 0.05, zc: zD, zb: ZS - 0.02, tuer: true },
       FEN = [
@@ -439,8 +441,8 @@ export const HRUNDHAUS = (() => {
           w0 = (360 * (i + 0.5)) / nS + 90,
           w1 = w0 + 360 / nS,
           m = (w0 + w1) / 2,
-          z = zU(r) + 0.012 - rnd(i, j) * 0.001;
-        H.stab('schal', pol(w0 - 0.2, r, z), pol(w1 + 0.2, r, z), [(Ra - ro) / cosN / nR + 0.004, 0.022], {
+          z = zU(r) + 0.012;
+        H.stab('schal', pol(w0 - 0.2, r, z), pol(w1 + 0.2, r, z), [(Ra - ro) / cosN / nR + 0.0004, 0.022], {
           n: [Math.cos(m * RAD) * sinN, Math.sin(m * RAD) * sinN, cosN],
         });
       }
@@ -619,7 +621,17 @@ export const HRUNDHAUS = (() => {
           const q = R0[(e + 1) % m],
             nn = ein([si * -(p[0] + q[0]), co * (p[0] + q[0]), p[1] + q[1]]);
           rand0.eck4(P(p, 0), P(q, 0), P(q, v), P(p, v), nn, [-1, -1], [1, -1], [1, 1], [-1, 1]);
-          ende.tri(P([0, 0], v), P(p, v), P(q, v), n0, n0, n0, [0, 0], [p[0] / r / 1.08, p[1] / r / 1.08], [q[0] / r / 1.08, q[1] / r / 1.08]);
+          ende.tri(
+            P([0, 0], v),
+            P(p, v),
+            P(q, v),
+            n0,
+            n0,
+            n0,
+            [0, 0],
+            [p[0] / r / 1.08, p[1] / r / 1.08],
+            [q[0] / r / 1.08, q[1] / r / 1.08]
+          );
         });
       });
       const hin = Q => S0 => {
@@ -768,7 +780,7 @@ export const HRUNDHAUS = (() => {
         bt = gross ? 0.68 : 0.58, // the bench's depth
         rb = ra - bt,
         hb = 0.4,
-        B = gross ? [146, 292] : [150, 288],
+        B = gross ? [eng ? 150 : 146, 292] : [150, 288],
         wO = gross ? 316 : 318, // the stove
         rO = Ri - 0.5;
       // the bench of clay: a rounded body, warm from the stove's pipe that runs in it, boards on top
@@ -873,7 +885,7 @@ export const HRUNDHAUS = (() => {
           },
           24,
           9,
-          { S: Q, um: true }
+          { S: Q }
         )
       );
       const zm = mz + 0.1;
@@ -1000,7 +1012,15 @@ export const HRUNDHAUS = (() => {
         flue: [r2(ox), r2(oy), r2(zm2 + 0.05 - ZF)],
         ofen: [r2(ox), r2(oy)],
       });
-      D.kessel([ox + n0[1] * 0.17 + n0[0] * 0.17, oy - n0[0] * 0.17 + n0[1] * 0.17, ZF + 0.9], 'emailgruen', 60);
+      D.kessel(
+        [
+          ox + (n0[0] * 0.62 + n0[1] * 0.78) * (rS + 0.15),
+          oy + (n0[1] * 0.62 - n0[0] * 0.78) * (rS + 0.15),
+          ZF + 0.022,
+        ],
+        'emailgruen',
+        60
+      );
       D.fertig('Kessel');
       an(wO + 21, Ri - 0.31, ZF, () => {
         const l = 0.24;
@@ -1124,13 +1144,22 @@ export const HRUNDHAUS = (() => {
       an(270 - 9, R - 0.4, zB, () => D.kerzenteller([0, 0, 0], 3));
       an(270 + 8, R - 0.4, zB, () => D.topfpflanze([0, 0, 0], 0.34, 'geranie', 4, 'creme'));
       an(270, R - 0.36, zB, () => D.laterne([0, 0, 0], 'eisen', 0.9, 20));
-      an(204, Ri - 0.012, ZF + 1.5, () => D.uhr([0, 0, 0], 0.14));
+      // (in the middle between two trunks, not behind one)
+      const feld = w => {
+        const L = PF.map((a, i) => {
+          const b = PF[(i + 1) % PF.length],
+            d = (((b - a) % 360) + 360) % 360;
+          return (((a + d / 2) % 360) + 360) % 360;
+        });
+        return L.reduce((m, a) => (Math.abs(a - w) < Math.abs(m - w) ? a : m));
+      };
+      an(gross ? feld(210) - 6 : 204, Ri - 0.012, ZF + 1.5, () => D.uhr([0, 0, 0], 0.14));
       if (gross)
-        an(226, Ri - 0.012, ZF + 1.48, () => {
+        an(feld(240), Ri - 0.012, ZF + 1.48, () => {
           D.bild([-0.16, 0, 0], 0.34, 0.28, 'bild1');
           D.bild([0.17, 0, 0.03], 0.22, 0.3, 'bild3', 'kiefer');
         });
-      an(gross ? 246 : 232, Ri - 0.012, ZF + 1.52, () =>
+      an(gross ? feld(210) + 6.5 : 232, Ri - 0.012, ZF + 1.52, () =>
         D.kranz([0, 0, 0], 0.15, 0, 6, ['blattgrau', 'salbei', 'heu'], 'wein')
       );
       D.fertig('Wandschmuck');
@@ -1139,9 +1168,9 @@ export const HRUNDHAUS = (() => {
       an(66, Ri - 0.02, ZF, () => D.gitarre([0, 0.09, 0.012], 0, 7));
       D.fertig('Garderobe');
       // ---- the round table, the round rug ----
-      const tr = gross ? 0.46 : 0.38,
+      const tr = eng ? 0.42 : gross ? 0.46 : 0.38,
         tx = 0.12,
-        ty = gross ? -0.3 : -0.12;
+        ty = eng ? -0.36 : gross ? -0.3 : -0.12;
       D.rundteppich([tx - 0.08, ty + 0.06, ZF], gross ? 1.18 : 0.92);
       D.fertig('Teppich');
       K.teil('Rundtisch');
@@ -1193,8 +1222,9 @@ export const HRUNDHAUS = (() => {
       D.fertig('Geschirr');
       // ---- a chair of willow hanging from two poles, near the door's light ----
       if (gross) {
-        const [hx, hy] = pol(132, Ri - 1.0, 0);
-        D.haengesessel([hx, hy, ZF + 0.42], zSp(Ri - 1.0) - 0.05, 132 + 90);
+        const rh = Ri - (eng ? 0.88 : 1.0),
+          [hx, hy] = pol(132, rh, 0);
+        D.haengesessel([hx, hy, ZF + 0.42], zSp(rh) - 0.05, 132 + 90);
         D.fertig('Hängesessel');
         K.fl('Ausstattung', 'Hängesessel aus Weide', 1, 'Stück');
         fest.push([r2(hx - 0.44), r2(hx + 0.44), r2(hy - 0.44), r2(hy + 0.44), 0.4, 1.7]);
@@ -1251,7 +1281,7 @@ export const HRUNDHAUS = (() => {
         fest: 'licht',
         farbe: 0xffc078,
         weite: 5.4,
-        staerke: 1.15,
+        staerke: 0.75,
         selbst: true,
         schalter: [r2(dW / 2 + 0.22), r2(yT - DICK - 0.1), 1.12],
       });
@@ -1261,7 +1291,7 @@ export const HRUNDHAUS = (() => {
         [B[0] + 58, 3],
       ]) {
         const p = pol(w, rb + 0.3, 0),
-          z = pol(w, rb - 0.3, 0);
+          z = pol(w, rb - 0.38, 0);
         eingebaut.push({
           art: 'sitzen',
           x: r2(p[0]),
@@ -1279,7 +1309,7 @@ export const HRUNDHAUS = (() => {
       }
       {
         const p = pol(m0 + 34, rb + bt / 2, 0),
-          z = pol(m0 + 40, rb - 0.3, 0);
+          z = pol(m0 + 40, rb - 0.38, 0);
         eingebaut.push({
           art: 'liegen',
           x: r2(p[0]),
@@ -1359,7 +1389,7 @@ export const HRUNDHAUS = (() => {
     const ding = id => HKIT.DINGE.finde(id),
       satz = [
         { d: 'hocker', x: 0.86, y: gross ? -0.14 : 0.1, az: 185 },
-        ...(gross ? [{ d: 'hocker', x: 0.3, y: 0.52, az: 260 }] : []),
+        ...(gross ? [{ d: 'hocker', x: 0.3, y: eng ? 0.42 : 0.52, az: 260 }] : []),
         ...(o.w >= 6.2 ? [{ d: 'schaukelstuhl', x: r2(-1.0), y: 0.5, az: 180 }] : []),
       ],
       Rm = HKIT.raum(T0, o, {
@@ -1459,6 +1489,22 @@ export const HRUNDHAUS = (() => {
         });
       P.push({ t: 'prism', m: 'tuerholz', ax: 'y', a0: 0, a1: t, poly: [[p, 0], [q, 0], ...K.reverse()] });
     }
+    // (tongues in the joints: a core in the middle, no daylight comes through)
+    P.push({
+      t: 'prism',
+      m: 'tuerholz',
+      ax: 'y',
+      a0: 0.01,
+      a1: 0.018,
+      poly: [
+        [0.01, 0.01],
+        [w - 0.01, 0.01],
+        ...Array.from({ length: 13 }, (_, k) => [
+          w / 2 + Math.cos((k / 12) * Math.PI) * (w / 2 - 0.01),
+          Math.min(h - 0.01, hg + Math.sin((k / 12) * Math.PI) * (w / 2 - 0.01)),
+        ]),
+      ],
+    });
     for (const z of [0.16, 0.82, hg - 0.08]) box('tuerholz', 0.03, w - 0.03, -0.028, 0, z, z + 0.12, 'x');
     P.push({
       t: 'stab',

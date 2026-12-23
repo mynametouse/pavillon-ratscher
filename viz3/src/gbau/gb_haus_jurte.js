@@ -38,9 +38,9 @@ export const HJURTE = (() => {
     gr: [
       ['klein', 4, 4],
       ['mittel', 5, 5],
-      ['groß', 6.5, 6.5],
+      ['groß', 6, 6],
     ],
-    lim: { w: [3.4, 7.5], d: [3.4, 7.5], h: [1.6, 2.05] },
+    lim: { w: [3.4, 6.1], d: [3.4, 6.1], h: [1.6, 2.05] }, // (at most 30 m² of ground)
     fest: ['dach', 'first', 'neig', 'deck', 'wand', 'tuerpos', 'veranda', 'regen'],
     wahl: [
       {
@@ -582,7 +582,7 @@ export const HJURTE = (() => {
             },
             26,
             9,
-            { S: Q, um: true }
+            { S: Q }
           )
         );
       }
@@ -774,7 +774,7 @@ export const HJURTE = (() => {
         fest: 'licht',
         farbe: 0xffc078,
         weite: 5,
-        staerke: 1.1,
+        staerke: 0.72,
         selbst: true,
         schalter: [r2(dW / 2 + 0.16), r2(yT - 0.14), 1.12],
       });
@@ -927,6 +927,8 @@ export const HJURTE = (() => {
       innen,
       licht: D.licht,
       lichtRaum: { rund: [0, 0, Rg + 0.02, ZF - 0.005, zK + 0.06] },
+      // by day the canvas is one great lampshade
+      tag: { tuch: { leinen: 0.3 }, grund: 0.15 },
       phasen: phasen(q, o, eing),
       bau: bauweise(q, o, eing, { Ra, Rd, dW, dbl, nFen: FEN.length, stuetzen, nG }),
       rat: () => [
@@ -963,6 +965,9 @@ export const HJURTE = (() => {
       [u, w - u, zm0 - 0.03, zm0 + 0.03],
     ])
       box('tuerholz', x0, x1, -0.018, 0.022, z0, z1, x1 - x0 > 0.1 ? 'x' : 'z');
+    // (tongues in the joints: a core in the middle, no daylight comes through)
+    box('tuerholz', u, w - u, -0.002, 0.003, u + 0.03, zm0 - 0.03, 'z');
+    if (!glas) box('tuerholz', u, w - u, -0.002, 0.003, zm0 + 0.03, h - u, 'z');
     for (const [p, q, i] of bretter(u, w - u, 0.13, 0.002, 9 + dir))
       box('tuerholz', p, q, -0.006, 0.008 - 0.001 * rnd(i, 3), u + 0.03, zm0 - 0.03, 'z');
     if (glas) {

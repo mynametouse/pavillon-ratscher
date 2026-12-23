@@ -3,4 +3,5 @@
 natur_haeuser:schaeferwagen+jurte
 natur_haeuser:rundhaus+teehaus
 natur_haeuser:baumhaus+fass-sauna
-natur_haeuser_bilder:bau-rundhaus+bau-teehaus+bau-baumhaus+bau-fass-sauna
+# (bau-hangterrasse goes first: it fetches the lawn's photo, without which the round house's green roof is black in the picture; its own picture stays)
+natur_haeuser_bilder:bau-hangterrasse+bau-schaeferwagen+bau-jurte+bau-rundhaus+bau-teehaus+bau-baumhaus+bau-fass-sauna

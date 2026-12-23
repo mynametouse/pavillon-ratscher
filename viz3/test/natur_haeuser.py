@@ -19,9 +19,9 @@ BLICK = {
         ('innen', 0, (-0.1, 2.05, 2.45), (0.15, -1.8, 1.75), 74), ('koje', 0, (-0.35, 0.15, 2.4), (0.25, -2.2, 1.65), 66), ('tisch', 0, (-0.55, -0.25, 2.3), (1.0, 0.75, 1.62), 60), ('ofen', 0, (0.55, 0.1, 2.35), (-0.75, 1.9, 1.5), 66), ('tuer', 0, (0.1, -0.8, 2.4), (0.5, 2.3, 1.95), 66),
         ('fern', 1, (4.6, 8.6, 1.7), (0, 0.4, 1.7), 42), ('seite', 1, (5.4, 1.4, 1.6), (0, 0.4, 1.8), 50), ('innen', 1, (-0.1, 2.05, 2.45), (0.15, -1.8, 1.75), 74), ('tisch', 1, (-0.55, -0.25, 2.3), (1.0, 0.75, 1.62), 60)],
     'jurte': [
-        ('fern', 0, (5.2, 9.6, 1.7), (0, 0, 1.4), 44), ('nah', 0, (1.9, 5.2, 1.65), (-0.1, 2.0, 1.35), 60), ('vogel', 0, (6.0, 8.0, 6.5), (0, 0, 1.2), 46),
+        ('fern', 0, (3.4, 6.9, 1.7), (0, 0, 1.4), 54), ('nah', 0, (1.9, 5.2, 1.65), (-0.1, 2.0, 1.35), 60), ('vogel', 0, (6.0, 8.0, 6.5), (0, 0, 1.2), 46),
         ('innen', 0, (0.25, 2.05, 1.95), (-0.15, -2.0, 1.05), 78), ('bank', 0, (0.9, 0.9, 1.9), (-1.3, -1.7, 0.95), 66), ('tee', 0, (0.55, -0.35, 1.75), (-0.05, -1.5, 0.75), 62), ('kueche', 0, (-0.7, 0.3, 1.9), (1.8, 1.4, 1.2), 62), ('dach', 0, (0.4, -1.6, 1.4), (0, 0.2, 3.3), 80),
-        ('fern', 1, (5.2, 9.6, 1.7), (0, 0, 1.4), 44), ('innen', 1, (0.25, 2.05, 1.95), (-0.15, -2.0, 1.05), 78), ('bank', 1, (0.9, 0.9, 1.9), (-1.3, -1.7, 0.95), 66)],
+        ('fern', 1, (3.4, 6.9, 1.7), (0, 0, 1.4), 54), ('innen', 1, (0.25, 2.05, 1.95), (-0.15, -2.0, 1.05), 78), ('bank', 1, (0.9, 0.9, 1.9), (-1.3, -1.7, 0.95), 66)],
     'rundhaus': [
         ('fern', 0, (5.2, 8.6, 1.7), (0, 0, 1.7), 46), ('nah', 0, (1.7, 5.2, 1.65), (-0.3, 2.4, 1.5), 62), ('seite', 0, (-7.0, 2.2, 1.7), (0, 0, 1.6), 48), ('vogel', 0, (6.5, 8.5, 7.5), (0, 0, 1.6), 44), ('wand', 0, (2.9, 4.1, 1.5), (1.6, 2.2, 1.1), 48),
         ('innen', 0, (0.1, 2.0, 1.95), (-0.2, -2.0, 1.25), 80), ('bank', 0, (0.9, 0.9, 1.9), (-1.9, -0.9, 0.95), 68), ('ofen', 0, (-0.9, 0.8, 1.9), (1.5, -1.4, 1.15), 66), ('regal', 0, (-0.9, -0.3, 1.9), (2.2, 0.9, 1.35), 64), ('sessel', 0, (0.9, -0.7, 1.9), (-1.0, 1.2, 1.2), 64), ('dach', 0, (-0.6, -1.0, 1.4), (0, 0.1, 3.6), 84),
@@ -74,6 +74,12 @@ with lib.browser() as b:
         ck(f'{typ}: stands', bool(i) and E(f'GB3D.LIVE.has({i})')); c = J('NH.zaehle()'); inf = J(f"(() => {{ const L = GB3D.LIVE.get({i}); return {{ netze: L.group.children.filter(q => q.isMesh).length, tris: Math.round(L.tris), stoffe: L.group.children.filter(q => q.isMesh).map(q => (q.material.name || q.material.type) + ' ' + Math.round(q.geometry.attributes.position.count / 3)).slice(0, 40) }}; }})()")
         print('     ', json.dumps({'vorher': a, 'mit': c, 'haus': inf, 's': round(time.time() - t, 1)}), flush=True)
         ck(f'{typ}: few materials, few programs', inf['netze'] <= 34 and c['programs'] - a['programs'] <= 8 and inf['tris'] < 95000, json.dumps([inf['netze'], inf['tris'], c['programs'] - a['programs']]))
+        # its light is worked out in small bites, a few milliseconds a frame
+        for _ in range(80):
+            if E("[...HSCHEIN.ALL.values()].every(e => e.mesh)"): break
+            steps(6)
+        steps(6); s = J("({ S: HSCHEIN.S, da: [...HSCHEIN.ALL.values()].map(e => !!e.tag && e.tag.visible), fenster: [...HSCHEIN.ALL.values()].map(e => HSCHEIN.fenster(e.B).length) })"); print('     day', json.dumps(s), flush=True)
+        ck(f'{typ}: by day its windows light its rooms, in one draw call', s['da'] == [True] and s['fenster'][0] >= 1, json.dumps(s))
         abend = 0
         for name, ab, eye, ziel, fov in BLICK.get(typ, [('fern', 0, (5, 9, 1.7), (0, 0, 1.4), 45)]):
             if ab != abend:

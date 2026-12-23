@@ -623,7 +623,7 @@ export const HSCHAEFER = (() => {
       for (const [a, b, i] of bretter(iA, iE, 0.118, 0, k + 40)) {
         const m = (a + b) / 2,
           op = iop.find(e => m > e[0] && m < e[1]),
-          tief = IN - 0.0008 - 0.002 * rnd(i, k);
+          tief = IN - 0.0018; // (all of one thickness: a step of a hair would flicker as a dotted line)
         const st1 = (lo, hi) => {
           if (hi - lo < 0.02) return;
           const u = CL + F,
@@ -986,9 +986,9 @@ export const HSCHAEFER = (() => {
       if (gb > 0.42) {
         D.haken(
           [gx, yi1, zf + 1.6],
-          gb > 0.56 ? ['jacke', 'hut', 'schal'] : ['jacke', 'hut'],
+          gb > 0.56 ? ['schal', 'jacke', 'hut'] : ['hut', 'schal'],
           180,
-          gb > 0.56 ? 0.18 : 0.21
+          gb > 0.56 ? 0.195 : 0.21
         );
         D.stiefel([xi - 0.19, yi1 - 0.19, zf], 'tanne', 172);
         D.fertig('Garderobe');
@@ -1074,7 +1074,7 @@ export const HSCHAEFER = (() => {
         fest: 'licht',
         farbe: 0xffc078,
         weite: 4.4,
-        staerke: 0.95,
+        staerke: 0.62,
         selbst: true,
         schalter: [r2(door.a1 + 0.1), r2(yi1 - 0.02), 1.12],
       });
@@ -1402,6 +1402,14 @@ export const HSCHAEFER = (() => {
         box('tuerholz', p, q, 0, t, gz[1], h - 0.006, 'z');
       } else box('tuerholz', p, q, 0, t, 0.006, h - 0.006, 'z');
     }
+    // (tongues in the joints: a core in the middle, no daylight comes through)
+    for (const [x0, x1, z0, z1] of [
+      [0.012, w - 0.012, 0.014, gz[0] - 0.004],
+      [0.012, w - 0.012, gz[1] + 0.004, h - 0.014],
+      [0.012, gx[0] - 0.006, gz[0] - 0.004, gz[1] + 0.004],
+      [gx[1] + 0.006, w - 0.012, gz[0] - 0.004, gz[1] + 0.004],
+    ])
+      box('tuerholz', x0, x1, 0.006, 0.013, z0, z1, 'z');
     for (const z of [0.12, gz[0] - 0.13, h - 0.13])
       if (z > 0.1) box('tuerholz', 0.02, w - 0.02, -0.024, 0, z, z + 0.1, 'x');
     if (!glas) {

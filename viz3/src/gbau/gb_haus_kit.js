@@ -321,11 +321,31 @@ export const HKIT = (() => {
             U = (w, j) => [((w - A0) * rm) / (o.uk || 1), sl[j]];
           // at a tip one triangle does it
           if (p[0] < 0.0015) {
-            S.tri(P(p, ca, sa), P(q, cb, sb), P(q, ca, sa), M(np, ca, sa), M(nq, cb, sb), M(nq, ca, sa), U(a, i), U(b, i + 1), U(a, i + 1));
+            S.tri(
+              P(p, ca, sa),
+              P(q, cb, sb),
+              P(q, ca, sa),
+              M(np, ca, sa),
+              M(nq, cb, sb),
+              M(nq, ca, sa),
+              U(a, i),
+              U(b, i + 1),
+              U(a, i + 1)
+            );
             continue;
           }
           if (q[0] < 0.0015) {
-            S.tri(P(p, ca, sa), P(p, cb, sb), P(q, cb, sb), M(np, ca, sa), M(np, cb, sb), M(nq, cb, sb), U(a, i), U(b, i), U(b, i + 1));
+            S.tri(
+              P(p, ca, sa),
+              P(p, cb, sb),
+              P(q, cb, sb),
+              M(np, ca, sa),
+              M(np, cb, sb),
+              M(nq, cb, sb),
+              U(a, i),
+              U(b, i),
+              U(b, i + 1)
+            );
             continue;
           }
           S.eck4(
