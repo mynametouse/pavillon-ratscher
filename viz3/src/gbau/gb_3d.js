@@ -1065,6 +1065,7 @@ export const GB3D = (() => {
         hy: f.hy,
         P: viele ? null : GBFORM.welt(L.it, bf),
         PP: viele ? bf.map(p => GBFORM.welt(L.it, p)) : null,
+        weg: /^weg/.test(L.it.typ), // (natur-boden: a net of ways ends the trodden tracks of today)
       });
     }
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
