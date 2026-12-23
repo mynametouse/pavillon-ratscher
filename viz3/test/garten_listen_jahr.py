@@ -49,7 +49,7 @@ with lib.browser() as b:
         raf()
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1')")
         settle(10)
         # natur-jahre (22.12.2026): the tool „Jahr“ gave way to „Jahre“ in the bar (gg/gg_jahre.js, own test natur_jahre); this slider stays for the

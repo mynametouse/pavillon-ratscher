@@ -1,5 +1,7 @@
-# v25-haerte: the repairs of the fourth run on the collected V25b – chance and every card on the model without a browser (several runs side by side); in a
-# real one the till, a full plan saved and read again, two windows, an old tab, the earlier states
-v25_haerte:nachbau=zufall+zwei
-v25_haerte:nachbau=karten:um
-v25_haerte:laden+speichern
+# v26-haerte: what was broken stays whole (the good arrangement and „Rückgängig“, the herb bed, large meadows, the tree house), every old plan touched thing by
+# thing; the older garden tests in the garden of today, first those that say something about the pavilion themselves
+v25_haerte:nachbau=heil+schutz
+garten_rahmen
+garten_klar
+natur_ernte
+garten_masse

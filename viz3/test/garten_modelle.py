@@ -83,7 +83,7 @@ SETUP = """window.GM = (() => {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, W, H, errs, tier=os.environ.get('TIER', 'mittel'))
-    lib.boot(pg, port)
+    lib.garten(pg, port)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 

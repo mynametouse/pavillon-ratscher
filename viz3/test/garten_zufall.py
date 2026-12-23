@@ -111,11 +111,11 @@ with lib.browser() as b:
                 pg.evaluate("for (const k of ['pav-gbau-v1', 'pav-gplan-v1']) try { localStorage.removeItem(k); } catch (e) {}")
             except Exception:
                 pass
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         ready()
         settle(6, 0.2)
 
-    lib.boot(pg, port, '?modus=garten&gg=1')
+    lib.garten(pg, port, '?modus=garten&gg=1')
     ready()
     settle(6, 0.2)
 

@@ -69,7 +69,7 @@ with lib.browser() as b:
     meet = lambda a, c: a and c and not (a[2] <= c[0] or c[2] <= a[0] or a[3] <= c[1] or c[3] <= a[1])
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v2')")
         settle(10)
         pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=120000)

@@ -15,7 +15,7 @@ M, N, U = (8.84, 5.81), (-0.1045, -0.9945), (-0.9945, 0.1045)
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1366, 768, errs, tier='mittel')
-    lib.boot(pg, port, '?gg=1')
+    lib.garten(pg, port, '?gg=1')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 

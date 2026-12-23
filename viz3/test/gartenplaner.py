@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
 port = sys.argv[1]
 arg = sys.argv[2] if len(sys.argv) > 2 else ''
 opts = dict(a.split('=', 1) if '=' in a else (a, '1') for a in arg.split(',') if a)
-QUERY = '' if opts.get('geo') == '1' else '?nogeo=1'
+QUERY = lib.heute('' if opts.get('geo') == '1' else '?nogeo=1')
 ONLY = set(opts.get('only', '').split('+')) - {''}
 OUT = lib.out('gartenplaner')
 ck = lib.Checks('gartenplaner')

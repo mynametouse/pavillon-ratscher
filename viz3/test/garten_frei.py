@@ -109,7 +109,7 @@ with lib.browser() as b:
         E(f"(() => {{ const L = GB3D.LIVE.get(GGFREI.id); GAME.orbit({az}, {el}, {r}, [L.it.x, L.it.y, L.gz + {z} - {r} * 0.15]); }})()")
         steps(3)
 
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E(HELP)
     E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
     E("KERN.scenario('gartenbau').run()")

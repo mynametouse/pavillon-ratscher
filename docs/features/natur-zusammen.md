@@ -113,9 +113,9 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 - **Bilder:** `nah` hat die Schalungen verändert, einige ältere Kartenbilder zeigen noch die alten Bretter (ebenso die Hecken). Die Ecken „Kinoabend“ und „Spielplatz am Bach“ zeigen auf der Karte noch eine
   Zeichnung: Das eine Bild sah die Leinwand von hinten, das andere eine Weide. Bessere Standpunkte stehen in `natur_szenen.py` (`SICHT`), nach dem nächsten `natur_szenen:karten=kino+bachspiel` die
   Bilder übernehmen und die Kennungen in `DA` in `gg/gg_szenen_bild.js` eintragen.
-- **Jahre:** große Wiesen (`halme`, Material `wiese`) wachsen in der Vorschau nicht mit.
+- **Jahre:** große Wiesen (`halme`, Material `wiese`) wachsen seit V26 mit (`gg/gg_jahre.js` halmeBild).
 - **Schrauben im Nahbild** folgen den aufgemalten Brettern. Wo `budget` echte Bretter baut, liegen sie womöglich daneben – ansehen.
-- **Ernte:** Das Kräuterbeet lässt sich noch nicht ernten; die gezogene Möhre in der Hand ist noch das ältere Modell.
+- **Ernte:** Das Kräuterbeet lässt sich seit V26 ernten; die gezogene Möhre in der Hand ist noch das ältere Modell.
 - **Gäste** laufen keine Pfade aus (`GGPFADE.tritt`).
 - **Schnee und Sturm** für runde Dächer: noch keine Rechnung.
 - **Im Browser:** Lauf 51243512770 (abebbe3): 25 von 43 Tests ganz grün, 18 mit zusammen 22 roten Punkten. Lauf 51251147805 (c6f827d), 39 Tests: 32 ganz grün. Rot waren drei der 22 noch einmal und

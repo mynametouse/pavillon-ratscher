@@ -48,7 +48,7 @@ with lib.browser() as b:
 
     P = lambda: J("(() => { const P = GAME.P; return { mode: P.mode, x: P.x, y: P.y, yaw: P.yaw, tx: P.tx, ty: P.ty, th: P.th, tgt: P.tgt, r: P.r, az: P.az, el: P.el }; })()")
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         steps(10)
         land()
         st = J("({ gg: GG.on, an: GGANSICHT.an, v: GG.ansichtNow(), mode: GAME.P.mode, r: GAME.P.r, az: GAME.P.az, el: GAME.P.el, fl: GGANSICHT.S.n.flug })")
