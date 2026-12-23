@@ -374,11 +374,13 @@ def main():
                 pg.keyboard.press('q')
                 steps(8)
                 ck('Q gets one up', E("!PLAY.seat && !document.body.dataset.ruhe"))
+            p1 = E("NV.progs()")  # (what a seat somewhere else shows has nothing to do with resting)
             # ---------------- a seat of today: the same rest there ----------------
             if teil('heute'):
                 L = J("GARTEN.seats.filter(s => s.kind !== 'lie').map(s => s.key)")
                 print('seats of today', json.dumps(L), flush=True)
                 E("NV.zeit(16.5)")
+                lib.settle_light(pg)
                 s0 = next((k for k in L if any(w in k for w in ('holzhaus', 'terrasse', 'bank'))), L[0] if L else None)
                 if s0:
                     E(f"(() => {{ const a = PLAY.acts().find(q => q.id === 'seat:garten:' + {json.dumps(s0)}); const p = a.pos(); GAME.P.x = p[0]; GAME.P.y = p[1]; GAME.P.feet = p[2] - 0.6; a.run(); }})()")
@@ -397,7 +399,7 @@ def main():
                     steps(6)
             ok, rep = lib.check_gl(pg)
             ck('every shader program within 16 textures, none broken', ok, json.dumps({k: rep[k] for k in ('programs', 'maxFrag', 'bad', 'broken')})[:300])
-            ck('hardly any new shader program', E("NV.progs()") - p0 <= 6, f"{p0} → {E('NV.progs()')}")
+            ck('hardly any new shader program', p1 - p0 <= 6, f"{p0} → {p1}")
         except Exception as ex:
             import traceback
             traceback.print_exc()
