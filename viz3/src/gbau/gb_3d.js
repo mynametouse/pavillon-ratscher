@@ -1164,7 +1164,7 @@ export const GB3D = (() => {
   KERN.tick(() => {
     let any = false;
     for (const L of LIVE.values())
-      if (PFL.has(L.it.typ) || L.B.o.qLaden) {
+      if (istPfl(L.it) || L.B.o.qLaden) {
         // natur-budget: (a house with flower boxes too)
         any = true;
         break;
@@ -1214,12 +1214,16 @@ export const GB3D = (() => {
     'kuechenmodul',
   ])
     PFL.add(id); // natur-hirnholz: planters, pots of herbs
+  // v25-stimmig: lavender along a path and what grows in a dry wall have their year too (a hedge of lavender stood in full bloom in January); the other hedges
+  // change with their material (gb_linie_bild.js) and are not built anew
+  const istPfl = it =>
+    PFL.has(it.typ) || it.typ === 'mauer-frei' || (it.typ === 'hecke-frei' && !!it.o && it.o.hecke === 'lavendel');
   const keyOf = it =>
     it.typ +
     (it.o && it.o.qLaden ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') + // natur-budget: a house with flower boxes
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
-    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
+    (istPfl(it) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
     (PFL.has(it.typ) && window.GGERNTE ? GGERNTE.schluessel(it.id) : '') + // natur-ernte: what was harvested here
     (GBWEG.leicht === it.id ? '|leicht' : ''); // natur-wege
   const rotOf = it => {

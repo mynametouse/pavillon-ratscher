@@ -51,7 +51,11 @@ export const GGBLICK = (() => {
         neigh: S0.neigh || [],
         bach: (S0.bach && S0.bach.line) || [],
         bauten: S.buildings.map(b => ({ key: b.key, foot: b.foot })),
-        baeume: (S.trees || []).map(t => ({ x: t[0], y: t[1], r: t[2], art: t[4] })),
+        baeume: [
+          ...(S.trees || []).map(t => ({ x: t[0], y: t[1], r: t[2], art: t[4] })),
+          // (the hedge of today, where it is higher than the eye of who sits)
+          ...(S0.busch || []).filter(b => b[3] > 1.3).map(b => ({ x: b[0], y: b[1], r: b[2], art: '' })),
+        ],
         ziele: [],
         hecken: [],
       };
@@ -102,7 +106,12 @@ export const GGBLICK = (() => {
           nach = a => HIMMEL[Math.round((((GPSUN.wahr(LAGE.az(a)) % 360) + 360) % 360) / 45) % 8];
         r = {
           satz:
-            `Von hier schaut man ${hier.hof >= 0.5 ? 'auf den Nachbarhof' : GBBLICKRAT.wohin(hier.ziel)}.` +
+            // (a fire or water before the yard is still what one looks at)
+            (hier.hof < 0.5
+              ? `Von hier schaut man ${GBBLICKRAT.wohin(hier.ziel)}.`
+              : hier.ziel && GBBLICKRAT.ART[hier.ziel.art][0] >= 4
+                ? `Von hier schaut man ${GBBLICKRAT.wohin(hier.ziel)}, dahinter auf den Nachbarhof.`
+                : 'Von hier schaut man auf den Nachbarhof.') +
             (besser
               ? ` Nach ${nach(besser.a)} gedreht läge ${GBBLICKRAT.wer(besser.sieh.ziel)} vor einem.`
               : hier.hof >= 0.5

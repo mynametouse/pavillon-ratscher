@@ -177,6 +177,8 @@ export const GGPROJEKTE = (() => {
     h += R.ansteht.length
       ? `<ul>${R.ansteht.map(r => zeile(r, R, true)).join('')}</ul>`
       : `<p class="gg-leise">Für ${R.heute} ist nichts mehr offen.</p>`;
+    const auf = GBPROJ.raeumen(GBAU.state.best); // v25-stimmig
+    if (auf) h += `<p class="gg-leise gg-projekte-raeum">${esc(auf.satz)}</p>`;
     h += '</section>';
     for (const F of GBPROJ.belegt(R)) {
       const ist = F.jahr === R.heute && F !== R.frueher && F !== R.spaeter;
