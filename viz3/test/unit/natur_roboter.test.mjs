@@ -7,6 +7,8 @@ const { ROBFORM } = await import('../../src/pflege/rob_form.js');
 const { ROBMAL } = await import('../../src/pflege/rob_bild_rein.js');
 const { ROBMAEHER } = await import('../../src/pflege/rob_maeher.js');
 const { ROBBEET } = await import('../../src/pflege/rob_beet.js');
+const { ROBERNTE } = await import('../../src/pflege/rob_ernte.js');
+const { ROBGLAS } = await import('../../src/pflege/rob_glas.js');
 const { VSWFORM } = await import('../../src/vs/vs_wasser_form.js');
 const { GBBAU } = await import('../../src/gbau/gb_bau.js');
 const { GBKAT } = await import('../../src/gbau/gb_katalog.js');
@@ -166,6 +168,8 @@ const bauten = [
   ['pf-ventile', { kreise: '4' }],
   ['pf-fuehler', {}],
   ['pf-mikro', { w: 4, d: 2.4 }],
+  ['pf-netz', { w: 3.6, d: 3.8 }],
+  ['gewaechshaus', {}],
 ];
 for (const [typ, o] of bauten)
   test(`${typ} ${JSON.stringify(o)}: ganze Dreiecke, Normalen nach außen, Bilder in ihrem Feld`, () => {
@@ -186,7 +190,7 @@ for (const [typ, o] of bauten)
         if (Math.hypot(...g) > 1e-10 && g[0] * m[0] + g[1] * m[1] + g[2] * m[2] < -1e-9) falsch++;
       }
       for (const q of N.pos) assert.ok(Number.isFinite(q));
-      for (const q of N.uv) assert.ok(q >= 0 && q <= 1);
+      if (p.m !== 'rob_netz') for (const q of N.uv) assert.ok(q >= 0 && q <= 1); // (a net's are metres)
     }
     assert.ok(n > 1200 && n < 40000, n + ' Dreiecke');
     assert.ok(falsch < n * 0.002, falsch + ' verkehrt herum von ' + n);
@@ -288,6 +292,46 @@ test('der Beetroboter: jede Runde holt ihr Werkzeug und bringt es zurück, bleib
       nah(L[L.length - 1][0], port - M.vor - 0.02, 0.05, 'am Portal');
     }
   }
+});
+
+test('das Erntenetz: von überall rollt ein Apfel um den Stamm herum in die Rinne und in die Kiste, nie durch das Netz', () => {
+  for (const o of [
+    { w: 2.6, d: 3 },
+    { w: 3.6, d: 3.8 },
+    { w: 5.4, d: 5.6 },
+  ]) {
+    const M = ROBERNTE.masse(o),
+      h = ROBERNTE.hoehe(o);
+    for (let k = 0; k < 40; k++) {
+      const x = (2 * ROBFORM.wurf(k, 1) - 1) * (M.hw - 0.25),
+        y = M.y0 + 0.2 + (M.y1 - M.y0 - 0.5) * ROBFORM.wurf(k, 2),
+        L = ROBERNTE.rolle(o, x, y, 3, k),
+        e = L[L.length - 1];
+      assert.ok(e[0] > 1.5 && e[0] < 22, `${o.w}: ${e[0]} s`);
+      nah(e[1], M.kiste.x, 0.1);
+      assert.ok(e[2] > M.kiste.y - 0.2 && e[2] < M.kiste.y + 0.2 && e[3] < M.kiste.z + 0.25, 'in der Kiste');
+      for (const p of L) if (p[2] < M.y1 - 0.1) assert.ok(p[3] > h(p[1], p[2]) + 0.02, 'über dem Netz');
+    }
+  }
+});
+
+test('das Glashaus: Dach erkannt, zwei Fenster zwischen den Sparren, der Zylinder reicht in jeder Größe', () => {
+  for (const o of [{}, { w: 1.8, d: 1.8 }, { w: 4.5, d: 6 }]) {
+    const B = GBBAU.build('gewaechshaus', GBKAT.opts('gewaechshaus', o)),
+      D = ROBGLAS.dach(B.parts);
+    assert.ok(D, JSON.stringify(o));
+    const L = ROBGLAS.luken(D);
+    assert.ok(L.length >= 1);
+    for (const l of L) {
+      assert.ok(l.y1 - l.y0 > 0.3 && l.t1 - l.t0 > 0.3);
+      const d = Math.hypot(l.g[0] - l.f[0], l.g[2] - l.f[2]);
+      assert.ok(d > 0.1 && d < 0.4, 'Zylinder ' + d);
+    }
+    assert.ok(ROBGLAS.tuchLang(D) > ROBGLAS.TUCH.zu);
+  }
+  assert.ok(
+    !GBBAU.build('gewaechshaus', GBKAT.opts('gewaechshaus', { klima: 'hand' })).parts.some(p => p.m.startsWith('vsb:'))
+  );
 });
 
 test('das Bild wird in Scheiben gemalt, kein Feld bleibt leer', () => {

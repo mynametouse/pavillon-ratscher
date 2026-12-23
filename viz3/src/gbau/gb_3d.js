@@ -260,6 +260,7 @@ export const GB3D = (() => {
     vsw_klar: () => VSWBILD.klar(),
     vsw_nass: () => VSWBILD.nass(),
     rob: () => ROBBILD.fest(), // v25-roboter: mower, bed robot and their friends
+    rob_netz: () => draht('netz', 0x3f5a44), // … the net under a fruit tree
     rob_lampe: () => P(0xf4f0e6, { emissive: 0xffe3b4, emissiveIntensity: 0.04, roughness: 0.4 }), // … the lamp under its beam
     vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
     mw: () => MODSTOFF.mat('mw'), // v25-maschinen
@@ -320,7 +321,13 @@ export const GB3D = (() => {
       const q = c.getContext('2d');
       q.fillStyle = '#fff';
       // (echt-bauen gelaende: 'korb' – the basket of a gabion, a wire every 10 cm both ways)
-      if (art === 'korb')
+      if (art === 'netz')
+        // v25-roboter: a fine net, a thread every 2.5 cm both ways (its coordinates are metres, two and a half of them a repeat)
+        for (const k of [14, 46, 78, 110]) {
+          q.fillRect(k, 0, 5, n);
+          q.fillRect(0, k, n, 5);
+        }
+      else if (art === 'korb')
         for (const k of [29, 93]) {
           q.fillRect(k, 0, 6, n);
           q.fillRect(0, k, n, 6);
@@ -334,7 +341,7 @@ export const GB3D = (() => {
       t = new THREE.CanvasTexture(c);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = ANISO;
-      t.repeat.set(5, 5);
+      t.repeat.set(art === 'netz' ? 10 : 5, art === 'netz' ? 10 : 5);
     }
     t.needsUpdate = true;
     const m = patchSV(
@@ -1511,7 +1518,7 @@ export const GB3D = (() => {
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
       const glass = e.m === 'glas' || e.m === 'dach_glas' || e.m.endsWith('mw_klar') || e.m === 'fert_glas', // v25-maschinen: mw_klar, v25-fertigung: the hood
-        wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
+        wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht' || e.m === 'rob_netz', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
         m = (e.m.startsWith('eichen') && GBKRONE.netz(e.g, e.m)) || new THREE.Mesh(e.g, mat(e.m, B.o)); // (v25-blick)
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;

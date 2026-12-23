@@ -287,12 +287,24 @@ export const ROBMAL = (() => {
       g = ((x + (y & 1)) & 1 ? 0.95 : 1.03) * (0.94 + 0.12 * k);
     return [206 * g, 200 * g, 180 * g, 0.95, 0];
   };
+  // an apple's skin unrolled: s round it, t from its calyx to its stalk; a sunny side with streaks, pale dots, russet round the stalk
+  const apfel = (gelb, rot, wieviel) => (s, t, x, y) => {
+    const sonne = 0.5 + 0.5 * cos((s - 0.35) * 2 * PI),
+      st = korn(s * 46, t * 2.2, 131) * 0.6 + korn(s * 110, t * 5, 132) * 0.4,
+      r = klemm((sonne - 1 + wieviel) * 1.8 + 0.7 * (st - 0.5) + 0.25);
+    let c = misch(gelb, rot, r);
+    if (zellen(x * 0.14, y * 0.14, 133)[0] < 0.09) c = misch(c, [232, 214, 168], 0.5);
+    c = misch(c, [140, 112, 62], 0.75 * stufe(0.86, 0.97, t + 0.05 * (st - 0.5)));
+    c = misch(c, [92, 74, 44], stufe(0.06, 0.02, t));
+    return [...c, 0.34, 0];
+  };
   // the plain colours, 16 px each
   const UNI = Object.values(FARBEN).map(([c, r, m]) => [(c >> 16) & 255, (c >> 8) & 255, c & 255, r, m]),
     farben = s => UNI[min(UNI.length - 1, floor(s * 64))];
   const MALEN = {
     haube: haube([203, 205, 197], 0.36, [74, 112, 70]),
-    haube2: haube([52, 56, 60], 0.55, null),
+    apfel: apfel([222, 176, 74], [176, 36, 30], 0.62),
+    apfel2: apfel([176, 186, 84], [204, 96, 52], 0.3),
     platte,
     sedum,
     gehaeuse,

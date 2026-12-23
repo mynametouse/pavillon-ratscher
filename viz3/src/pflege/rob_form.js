@@ -19,7 +19,8 @@ export const ROBFORM = (() => {
   const N = 1024,
     FELD = {
       haube: [0, 0, 384, 384],
-      haube2: [384, 0, 384, 384],
+      apfel: [384, 0, 192, 128],
+      apfel2: [576, 0, 192, 128],
       platte: [768, 0, 256, 256],
       sedum: [0, 384, 320, 320],
       gehaeuse: [768, 256, 256, 192],
@@ -54,6 +55,7 @@ export const ROBFORM = (() => {
       stroh: [0xcdb277, 1, 0],
       ei: [0xe6d3b8, 0.55, 0],
       kamm: [0xb5392c, 0.7, 0],
+      stiel: [0x5a4028, 0.9, 0],
     }),
     FKEY = Object.keys(FARBEN),
     zelle = f => [(max(0, FKEY.indexOf(f)) * 16 + 8) / N, 1 - 992 / N];
@@ -456,7 +458,9 @@ export const ROBFORM = (() => {
         q = kreuz(n, d),
         l = (v.l || 0.022) * (0.5 + z(5)),
         b = 0.0011 + 0.0011 * z(6),
-        u = zelle(z(7) < 0.62 ? 'halmgruen' : z(7) < 0.85 ? 'schilf' : 'schilfalt'),
+        u = zelle(
+          v.stroh ? (z(7) < 0.7 ? 'stroh' : 'saat') : z(7) < 0.62 ? 'halmgruen' : z(7) < 0.85 ? 'schilf' : 'schilfalt'
+        ),
         kr = 0.12 + 0.3 * z(8),
         A = plus(p, q, -b),
         C = plus(p, q, b),
@@ -630,6 +634,143 @@ export const ROBFORM = (() => {
       }
     }
   };
+  // a net between its poles, as a surface: v { x0, x1, y0, y1, nx, ny, name: which one (ROBFORM.NETZ), loch: [x, y, r] } – texture coordinates in metres
+  const NETZ = {};
+  ART.segel = (B, v) => {
+    const f = NETZ[v.name],
+      e = 0.01,
+      P = (i, j) => {
+        const x = v.x0 + ((v.x1 - v.x0) * i) / v.nx,
+          y = v.y0 + ((v.y1 - v.y0) * j) / v.ny;
+        return [[x, y, f(x, y)], eins([f(x - e, y) - f(x + e, y), f(x, y - e) - f(x, y + e), 2 * e]), [x, y]];
+      };
+    for (let i = 0; i < v.nx; i++)
+      for (let j = 0; j < v.ny; j++) {
+        const E = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)],
+          mx = (E[0][0][0] + E[2][0][0]) / 2,
+          my = (E[0][0][1] + E[2][0][1]) / 2;
+        if (v.loch && hypot(mx - v.loch[0], my - v.loch[1]) < v.loch[2]) continue;
+        vier(
+          B,
+          E[0][0],
+          E[1][0],
+          E[2][0],
+          E[3][0],
+          E[0][1],
+          E[1][1],
+          E[2][1],
+          E[3][1],
+          E[0][2],
+          E[1][2],
+          E[2][2],
+          E[3][2]
+        );
+      }
+  };
+  // the sleeve of cloth where the trunk comes through a net: v { c, ringe: [[radius, height over the net] …], n, name }, seen from both sides
+  ART.manschette = (B, v) => {
+    const f = NETZ[v.name],
+      z0 = f(v.c[0], v.c[1]),
+      P = (i, j) => {
+        const a = (i / v.n) * TAU,
+          [r, h] = v.ringe[j],
+          q = r * (1 + 0.035 * sin(a * 9) * (j / v.ringe.length)),
+          x = v.c[0] + q * cos(a),
+          y = v.c[1] + q * sin(a);
+        return [x, y, (j < 2 ? f(x, y) : z0) + h];
+      };
+    for (let i = 0; i < v.n; i++)
+      for (let j = 0; j + 1 < v.ringe.length; j++) {
+        const E = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)],
+          g = eins(kreuz(minus(E[1], E[0]), minus(E[3], E[0]))),
+          U = [uvIn('stoff', i / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, (j + 1) / v.ringe.length), uvIn('stoff', i / v.n, (j + 1) / v.ringe.length)]; // prettier-ignore
+        for (const s of [1, -1]) {
+          const n = g.map(q => q * s),
+            F = E.map(e => plus(e, n, 0.0006));
+          vier(B, F[0], F[1], F[2], F[3], n, n, n, n, U[0], U[1], U[2], U[3]);
+        }
+      }
+  };
+  // apples (and other round fruit): v { orte: [[x, y, z, r, k] …], feld, fein } – a dimple above and below, a stalk, each leans its own way
+  ART.apfel = (B, v) => {
+    const N0 = v.fein ? 12 : 8,
+      M = v.fein ? 9 : 6;
+    for (const [x, y, z, r, k] of v.orte) {
+      const n = eins([wurf(k, 1) - 0.5, wurf(k, 2) - 0.5, 0.35 + wurf(k, 3)]),
+        [e1, e2] = quer(n),
+        feld = v.feld || (wurf(k, 4) < 0.62 ? 'apfel' : 'apfel2'),
+        P = (i, j) => {
+          const a = (i / N0) * TAU,
+            b = (j / M) * PI,
+            q = r * sin(b) * (1 + 0.04 * cos(5 * a) * (1 - cos(b)) * 0.5),
+            h = r * (0.94 * cos(b) - 0.34 * pow(abs(cos(b)), 9) * sign(cos(b))),
+            d = plus(e1.map(c => c * cos(a)), e2, sin(a)); // prettier-ignore
+          return [
+            plus(plus([x, y, z], d, q), n, h),
+            eins(plus(d.map(c => c * sin(b)), n, cos(b) * 0.9)), // prettier-ignore
+            uvIn(feld, i / N0, 1 - j / M),
+          ];
+        };
+      for (let i = 0; i < N0; i++)
+        for (let j = 0; j < M; j++) {
+          const a = P(i, j),
+            b = P(i + 1, j),
+            c = P(i + 1, j + 1),
+            d = P(i, j + 1);
+          if (j) drei(B, a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]);
+          if (j < M - 1) drei(B, a[0], c[0], d[0], a[1], c[1], d[1], a[2], c[2], d[2]);
+        }
+      if (v.fein) {
+        const s0 = plus([x, y, z], n, r * 0.62),
+          s1 = plus(plus([x, y, z], n, r * 1.12), e1, r * 0.16),
+          u = zelle('stiel');
+        for (const q of [e1, e2]) {
+          beidseitig(B, plus(s0, q, -0.0011), plus(s0, q, 0.0011), s1, kreuz(n, q), [u[0], u[1]]);
+        }
+      }
+    }
+  };
+  // a cloth that hangs in folds under a roof (pflege/rob_glas.js): v { s side, w slope, zr ridge, h, t0, t1, y0, y1, n folds, hoch } – seen from both sides
+  ART.tuch = (B, v) => {
+    const N0 = v.n * 4,
+      M = 4,
+      d = [v.s * cos(v.w), 0, -sin(v.w)],
+      n = [v.s * sin(v.w), 0, cos(v.w)],
+      P = (i, j) => {
+        const t = v.t0 + ((v.t1 - v.t0) * i) / N0,
+          y = v.y0 + ((v.y1 - v.y0) * j) / M,
+          a = (i / N0) * v.n * TAU,
+          h = v.h + v.hoch * cos(a) * (0.75 + 0.25 * sin(j * 1.7)),
+          st = (-v.hoch * v.n * TAU * sin(a)) / (v.t1 - v.t0);
+        return [
+          [d[0] * t + n[0] * h, y, v.zr + d[2] * t + n[2] * h],
+          eins([n[0] - d[0] * st, 0, n[2] - d[2] * st]),
+          uvIn('stoff', j / M, i / N0),
+        ];
+      };
+    for (let i = 0; i < N0; i++)
+      for (let j = 0; j < M; j++) {
+        const E = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
+        for (const s of [1, -1]) {
+          const F = E.map(e => [e[0].map((q, k) => q + n[k] * 0.0008 * s), e[1].map(q => q * s), e[2]]);
+          vier(
+            B,
+            F[0][0],
+            F[1][0],
+            F[2][0],
+            F[3][0],
+            F[0][1],
+            F[1][1],
+            F[2][1],
+            F[3][1],
+            F[0][2],
+            F[1][2],
+            F[2][2],
+            F[3][2]
+          );
+        }
+      }
+  };
   // weeds: v { orte: [[x, y, z, size, k] …] } – a rosette of seven leaves each, always the same number of corners (KRAUT), so that one can vanish alone
   const KRAUT = 7 * 12;
   ART.kraut = (B, v) => {
@@ -737,7 +878,7 @@ export const ROBFORM = (() => {
   // ---------------- the kit ----------------
   function kit(K, name = '') {
     const F0 = VSWFORM.kit(K),
-      R = { stelle: null, F: {}, name };
+      R = { stelle: null, F: {}, name, K };
     // everything in the material 'rob'; stoff: another one, for what shines (R.put('vs_gruen', { … }))
     const put = (v, stoff = 'rob', um = false) => {
       F0.m = R.name ? `vsb:${R.name}:${stoff}` : stoff;
@@ -756,6 +897,7 @@ export const ROBFORM = (() => {
     R.erdbett = v => put(Object.assign({ art: 'erdbett', k: 1, c: 0.045 }, v));
     R.brocken = v => put(Object.assign({ art: 'brocken' }, v));
     R.kraut = v => put(Object.assign({ art: 'kraut' }, v));
+    R.apfel = v => put(Object.assign({ art: 'apfel' }, v));
     R.kette = v => put(Object.assign({ art: 'kette' }, v));
     // a flat piece with any outline: P [[across, up] …] in its plane, along n (its thickness d), auf: what is up in it
     R.blech = (f, c, P, n, d, x = {}) => {
@@ -781,6 +923,6 @@ export const ROBFORM = (() => {
     };
     return R;
   }
-  return { N, FELD, FARBEN, KRAUT, erdhoehe, kettenlage, uvIn, kit, eckig, rund, nut, kurve, wurf, kuppelPunkt };
+  return { N, FELD, FARBEN, NETZ, KRAUT, erdhoehe, kettenlage, uvIn, kit, eckig, rund, nut, kurve, wurf, kuppelPunkt };
 })();
 if (typeof window !== 'undefined') window.ROBFORM = ROBFORM;

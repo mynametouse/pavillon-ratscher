@@ -3,6 +3,7 @@
 // first use (two seconds that close without a seam), water is the brook's own loop, high and soft. Nothing is played without a sound card.
 //   ROBKLANG.lauf(name, art, x, y, vol, rate)   art 'maeher' | 'motor' | 'wasser': keeps a loop at that place, starts it when it is not running
 //   ROBKLANG.still(name)                        ends it          ROBKLANG.rechne(art, n, f)  the samples (pure)
+//   ROBKLANG.einmal(art, x, y, vol, rate)       'plumps' an apple into a net or onto its like, 'klock' wood
 import { audio } from '../audio/audio.js';
 export const ROBKLANG = (() => {
   const L = new Map(),
@@ -59,6 +60,36 @@ export const ROBKLANG = (() => {
     for (const v of o) m = Math.max(m, Math.abs(v));
     for (let i = 0; i < n; i++) o[i] *= 0.7 / (m || 1);
     return o;
+  }
+  // short sounds: a dull blow that dies away at once, or a knock on wood
+  function kurz(art, n, f) {
+    const o = new Float32Array(n),
+      a = rausch(n, 7),
+      M = art === 'plumps' ? [[88, 0.8, 26], [141, 0.45, 34], [233, 0.2, 55]] : [[310, 0.6, 48], [644, 0.4, 70], [1130, 0.24, 95], [1720, 0.1, 130]]; // prettier-ignore
+    let y = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / f;
+      for (const [q, v, d] of M) o[i] += v * Math.sin(2 * Math.PI * q * t) * Math.exp(-d * t);
+      y += (a[i] - y) * (art === 'plumps' ? 0.12 : 0.4);
+      o[i] += y * 0.7 * Math.exp(-(art === 'plumps' ? 70 : 160) * t);
+      o[i] *= Math.min(1, t * 900);
+    }
+    return o;
+  }
+  function einmal(art, x, y, vol = 0.5, rate = 1) {
+    try {
+      const r = audio.ready() && audio.raw && audio.raw();
+      if (!r) return;
+      if (!B[art]) {
+        const n = 6600,
+          b = r.ctx.createBuffer(1, n, 22050);
+        b.getChannelData(0).set(kurz(art, n, 22050));
+        B[art] = b;
+      }
+      audio.at(null, x, y, { vol, rate, ref: 3, buf: B[art] });
+    } catch (e) {
+      /* silent then */
+    }
   }
   function puffer(c, art) {
     if (B[art]) return B[art];
@@ -120,6 +151,6 @@ export const ROBKLANG = (() => {
       /* already silent */
     }
   }
-  return { lauf, still, rechne, L };
+  return { lauf, still, einmal, rechne, kurz, L };
 })();
 window.ROBKLANG = ROBKLANG;

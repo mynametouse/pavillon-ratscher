@@ -3,6 +3,7 @@
 # rains and at dusk, waiting for feet.
 # beet: the bed robot – planted, one picture out of each of its rounds, dark earth where it watered, home in the rain.
 # wasser: the valve box shut and open, its valves, the mast in the wind, micro sprinklers over a vegetable bed, the wet earth under them.
+# ernte: the net under a real tree of today, apples that roll into the crate. glas: the greenhouse that opens its sashes in the heat and shuts them at night.
 #   python3 viz3/test/run.py --port 9331 --serve natur_roboter:maeher
 # Pictures in out/natur_roboter/.
 import sys, os, json, time
@@ -18,7 +19,9 @@ HELP = """window.TS = {
   platz(typ, o, azs, x0, x1, y0, y1, dx = 1, dy = 2) {
     const B = GBBAU.build(typ, o), site = GPLAN.site(); let b = null;
     for (const a of azs) for (let y = y0; y <= y1; y += dy) for (let x = x0; x <= x1; x += dx) {
-      const p = LAGE.nach(x, y), az = (((LAGE.an ? LAGE.az(a) : a) % 360) + 360) % 360,
+      const p = LAGE.nach(x, y), az = (((LAGE.an ? LAGE.az(a) : a) % 360) + 360) % 360;
+      if (GBAU.state.items.some(i => Math.hypot(i.x - p[0], i.y - p[1]) < 3.6)) continue; // (not on what stands there already)
+      const
         it = { id: 9999, typ, x: p[0], y: p[1], az, B };
       const n = GBREGELN.check([it], site, { plants: site.trees.map(t => ({ x: t[0], y: t[1], r: t[2] * 0.4, tree: true, name: 'Baum' })) }).filter(w => w.lvl === 'warn').length;
       if (!b || n < b.n) b = { n, x: p[0], y: p[1], az };
@@ -180,10 +183,10 @@ with lib.browser() as b:
             E("(async () => { for (let k = 0; k < 100 && !GBKARTEN.bereit; k++) await new Promise(r => setTimeout(r, 200)); return 0; })()")
             steps(10)
             ck('the bed robot stands on free ground', q and q['n'] == 0, q)
-            ck('… its bed is planted', E(f"GB3D.LIVE.get({i}).B.parts.some(p => p.t === 'gruen' && p.liste.length > 20)"))
+            ck('… its bed is planted', E(f"(P => P.filter(p => p.t === 'pflanze').length + P.filter(p => p.t === 'gruen').reduce((s, p) => s + p.liste.length, 0))(GB3D.LIVE.get({i}).B.parts)") > 20)
+            E("(async () => { if (window.GBSTAUDE) await GBSTAUDE.fertig(); return 0; })()")
             print('Pflanzen', json.dumps(J(f"(L => ({{ teile: [...new Set(L.B.parts.map(p => p.t))], netze: L.group.children.map(m => [m.userData.vsb || '', (m.material.name || m.material.type), m.visible, m.geometry.attributes.position.count]), doy: GBKARTEN.doy(), bereit: GBKARTEN.bereit, key: L.key }}))(GB3D.LIVE.get({i}))"), ensure_ascii=False), flush=True)
-            E(f"GAME.P.mode === 'walk' || GG.ansicht('fuss', {{ x: {q['x']}, y: {q['y']} }})")
-            steps(4)
+            fuss(q['x'] + 2.5, q['y'] + 2.5)
             E(f"TS.hin({i}, 0.6, 2.4, 0.6, 0)")
             steps(4)
             von(i, [2.3, 2.5, 1.75], [0.1, 0, 0.55], '30_beet', 45)
@@ -191,7 +194,7 @@ with lib.browser() as b:
             # its rounds: a picture in the middle of each
             for was, sek, name, a, z, fov in (
                 ('giessen', 24, '31_giesst', None, None, 45), ('hacken', 21, '32_hackt', None, None, 45),
-                ('messen', 24.5, '33_misst', None, None, 45), ('saeen', 9.6, '34_saat', None, None, 45), ('giessen', 3.3, '35_regal', [-0.75, 0.75, 1.2], [-1.5, 0.05, 0.62], 45)):
+                ('messen', 24.5, '33_misst', None, None, 45), ('saeen', 14, '34_saat', None, None, 45), ('giessen', 3.3, '35_regal', [-0.75, 0.75, 1.2], [-1.5, 0.05, 0.62], 45)):
                 E(f"ROBBEETLEBEN.runde({i}, '{was}')")
                 E(f"(() => {{ for (let k = 0; k < {int(sek * 20)}; k++) ROBBEETLEBEN.schritt(0.05); return 0; }})()")
                 p = J(f"(q => ({{ x: q.x, y: q.y, z: q.z, tut: q.tut, werk: q.werk }}))(ROBBEETLEBEN.DA.get({i}).q)")
@@ -199,8 +202,8 @@ with lib.browser() as b:
                     von(i, a, z, name, fov)
                 else:
                     # on until it is at work
-                    for _ in range(200):
-                        if p['tut']:
+                    for _ in range(500):
+                        if p['tut'] in ('giesst', 'hackt', 'misst', 'sät'):
                             break
                         E(f"ROBBEETLEBEN.schritt(0.05)")
                         p = J(f"(q => ({{ x: q.x, y: q.y, z: q.z, tut: q.tut, werk: q.werk }}))(ROBBEETLEBEN.DA.get({i}).q)")
@@ -233,8 +236,7 @@ with lib.browser() as b:
             E("(async () => { await ROBBILD.bereit; return 0; })()")
             ck('box, mast and sprinklers stand', all(v[1] and v[1]['n'] == 0 for k, v in P.items()), P)
             i, q = P['pf-ventile']
-            E(f"GAME.P.mode === 'walk' || GG.ansicht('fuss', {{ x: {q['x']}, y: {q['y']} }})")
-            steps(4)
+            fuss(q['x'] + 1.5, q['y'] + 1.5)
             E(f"TS.hin({i}, 0.1, 1.2, 0, 0)")
             steps(12)
             von(i, [0.7, 1.75, 1.3], [0, 0, 0.35], '40_truhe_zu', 42)
@@ -257,6 +259,54 @@ with lib.browser() as b:
             von(i, [1.3, 1.9, 1.4], [0.2, 0, 0.1], '46_mikro', 50)
             von(i, [0.7, 1.0, 0.7], [0.2, 0, 0.15], '47_mikro_nah', 50)
             ck('the earth under them is wet', E(f"ROBWASSERLEBEN.DA.get({i}).feucht") > 0.4)
+        # ---------------------------------------------------------------- the harvest net under the old apple tree ----------------------------------------------------------------
+        if teil('ernte'):
+            E("TS.leer(); TS.tag(9, 17, 14)")
+            o = dict(w=3.6, d=3.8)
+            # under a real tree of today: the one with the most room round it, its trunk in the net's opening
+            q = J("""(() => { const S = GPLAN.site(), o = GBKAT.opts('pf-netz', {}), M = ROBERNTE.masse(o); let b = null;
+              for (const t of S.trees) for (const az of [0, 45, 90, 135, 180, 225, 270, 315]) { const a = az * Math.PI / 180, r = { c: Math.sin(a), s: Math.cos(a), cx: 0, cy: 0 }, d = GB3D.toSite(r, M.stamm[0], M.stamm[1]),
+                x = t[0] - d[0], y = t[1] - d[1], n = GBREGELN.check([{ id: 9999, typ: 'pf-netz', x, y, az, B: GBBAU.build('pf-netz', o) }], S, { plants: [] }).filter(w => w.lvl === 'warn').length;
+                if (!b || n < b.n) b = { x, y, az, n, baum: [t[0], t[1], t[2]] }; } return b; })()""")
+            ck('a tree of today takes the net without a warning', q and q['n'] == 0, q)
+            i = E(f"TS.setz('pf-netz', {json.dumps(o)}, {json.dumps(q)})")
+            steps(8)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            fuss(q['x'] + 3, q['y'] + 3)
+            E(f"TS.hin({i}, 0.9, 2.9, 0, 0)")
+            steps(6)
+            von(i, [2.9, 4.1, 1.9], [0, 0.2, 0.75], '50_netz', 55)
+            von(i, [1.35, 2.75, 1.25], [0.15, 1.3, 0.3], '51_kiste', 45)
+            E(f"ROBERNTELEBEN.falle({i}, 7)")
+            E("(() => { for (let k = 0; k < 46; k++) ROBERNTELEBEN.schritt(0.05); return 0; })()")
+            von(i, [1.7, 2.6, 1.75], [0, 0.4, 0.75], '52_rollt', 55)
+            n = E(f"ROBERNTELEBEN.DA.get({i}).F.length")
+            ck('shaken: apples are on their way', n >= 3, n)
+            v = E(f"ROBERNTELEBEN.DA.get({i}).voll")
+            E("(() => { for (let k = 0; k < 240; k++) ROBERNTELEBEN.schritt(0.05); return 0; })()")
+            ck('… and in the crate', E(f"ROBERNTELEBEN.DA.get({i}).voll") > v + 0.05 or v > 0.93, v)
+            kosten(i, 'netz')
+        # ---------------------------------------------------------------- the greenhouse that airs itself ----------------------------------------------------------------
+        if teil('glas'):
+            E("TS.leer(); TS.tag(7, 2, 13); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 27, hell: 0.95 })")
+            q = J("TS.platz('gewaechshaus', {}, [90, 0, 45], -9, 6, -16, 12, 1, 2)")
+            i = E(f"TS.setz('gewaechshaus', {{}}, {json.dumps(q)})")
+            steps(8)
+            E("(async () => { await ROBBILD.bereit; if (window.GBSTAUDE) await GBSTAUDE.fertig(); return 0; })()")
+            fuss(q['x'] + 4, q['y'] + 4)
+            E(f"TS.hin({i}, 0.9, 3.4, 0, 0)")
+            steps(20)
+            g = J(f"(T => T && ({{ offen: T.offen, tuch: T.tuch }}))(ROBGLASLEBEN.DA.get({i}))")
+            ck('in the heat its sashes are open, the cloth drawn', g and g['offen'] > 0.8, g)
+            von(i, [3.6, 3.6, 3.1], [0, 0, 1.9], '55_glas_offen', 45)
+            von(i, [0.25, 0.9, 1.9], [0.35, -0.6, 2.5], '56_glas_innen', 70)
+            E("PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 9, hell: 0.2 }); CLOCK.t += 9 * 60; DN.update(true)")
+            E("(() => { for (let k = 0; k < 900; k++) ROBGLASLEBEN.schritt(0.05); return 0; })()")
+            g = J(f"(T => T && ({{ offen: T.offen, tuch: T.tuch }}))(ROBGLASLEBEN.DA.get({i}))")
+            ck('in the cool of the evening they are shut again', g and g['offen'] < 0.05 and g['tuch'] == 0, g)
+            E("CLOCK.t -= 9 * 60; DN.update(true); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 9, hell: 0.9 })")
+            steps(3)
+            von(i, [3.6, 3.6, 3.1], [0, 0, 1.9], '57_glas_zu', 45)
         ck('no errors on the page', not errs, errs[:4])
     except Exception as e:  # noqa: BLE001 – the pictures so far are worth having
         import traceback

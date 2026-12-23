@@ -235,7 +235,7 @@ export const ROBWERK = (() => {
         'Alle gut einen Meter steckt ein Stab mit einem kleinen Drehkopf im Beet. Ihre Kreise überlappen zur Hälfte, so bekommt jede Stelle gleich viel.',
       ],
     ],
-    schritte: () => [
+    schritte: o => [
       s(
         1,
         'Kreise abstecken',
@@ -250,7 +250,7 @@ export const ROBWERK = (() => {
         'Das Rohr eine Stunde in die Sonne legen, dann lässt es sich glatt auslegen. Mit Haken feststecken, das Ende umknicken und klemmen.',
         'Vorn sitzt der Filter vor dem Druckminderer.',
         'Bei Kälte verlegen. Das Rohr knickt.',
-        { minuten: 45, leute: 1, werkzeug: ['Rohrschere'], teile: ['Zuleitung'] }
+        { minuten: 45, leute: o.w > 4 ? 2 : 1, werkzeug: ['Rohrschere'], teile: ['Zuleitung'] }
       ),
       s(
         2,
@@ -270,6 +270,65 @@ export const ROBWERK = (() => {
       ),
     ],
   };
-  return { 'pf-beetroboter': beetroboter, 'pf-ventile': ventile, 'pf-fuehler': fuehler, 'pf-mikro': mikro };
+  const netz = {
+    phasen: [
+      [
+        'Pfähle setzen',
+        'Pfähle',
+        'Sieben Pfähle aus geschälter Robinie stehen rund um den Stamm, hinten hoch und vorn niedrig. Jeder bekommt eine Leine nach außen, denn das Netz zieht sie nach innen.',
+      ],
+      [
+        'Netz spannen',
+        'Netz',
+        'Das Netz ist in der Mitte geschlitzt und wird um den Stamm gelegt. Eine Manschette aus Stoff schützt die Rinde. Es fällt nach vorn ab und hat dort seine tiefste Stelle.',
+      ],
+      [
+        'Rinne und Kisten',
+        'Kiste',
+        'An der tiefsten Stelle liegt eine halbe Holzröhre, darunter steht die Kiste mit Stroh. Was fällt, rollt von selbst hinein. Ist sie voll, kommt die leere an ihren Platz.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Pfähle einschlagen',
+        'Angespitzte Pfähle rund um die Krone vierzig Zentimeter tief einschlagen, hinten lang, vorn kurz.',
+        'Von hinten nach vorn fällt die Linie um gut siebzig Zentimeter.',
+        'Nah am Stamm schlagen. Dort liegen die dicken Wurzeln.',
+        { minuten: 60, leute: 2, werkzeug: ['Vorschlaghammer', 'Pfahleisen'], teile: ['Pfahl'] }
+      ),
+      s(
+        2,
+        'Netz um den Stamm legen',
+        'Den Schlitz hinter dem Stamm zusammenbinden, dann reihum die Ränder an den Pfählen festmachen. Erst locker, am Ende straff.',
+        'Ein Apfel, irgendwo hineingelegt, rollt nach vorn.',
+        'Es stramm wie ein Trampolin spannen. Dann springen die Früchte wieder hinaus.',
+        { minuten: 45, leute: 2, werkzeug: ['Leiter', 'Schnur'], teile: ['Netz'] }
+      ),
+      s(
+        3,
+        'Rinne und Kiste stellen',
+        'Die Rinne auf zwei Böcke legen, vorn etwas tiefer. Kiste darunter, eine Handbreit Stroh hinein.',
+        'Kein Apfel fällt tiefer als eine Handlänge.',
+        'Das Stroh sparen. Jede Druckstelle fault nach zwei Wochen.',
+        { minuten: 30, leute: 2, werkzeug: ['Säge', 'Akkuschrauber'], teile: ['Rinne', 'Kiste'] }
+      ),
+      s(
+        3,
+        'Alle paar Tage nachsehen',
+        'Volle Kiste wegtragen, leere hinstellen. Was daneben liegt, nimmt der Rollsammler auf, ohne dass man sich bückt.',
+        'Nur Unverletztes kommt ins Lager, der Rest wird Mus oder Saft.',
+        'Das Fallobst liegen lassen. Es zieht Wespen und Wühlmäuse an.',
+        { minuten: 15, leute: 1, werkzeug: ['Hände'], teile: ['Rollsammler', 'Beerenkamm', 'Apfel'] }
+      ),
+    ],
+  };
+  return {
+    'pf-beetroboter': beetroboter,
+    'pf-ventile': ventile,
+    'pf-fuehler': fuehler,
+    'pf-mikro': mikro,
+    'pf-netz': netz,
+  };
 })();
 if (typeof window !== 'undefined') window.ROBWERK = ROBWERK;

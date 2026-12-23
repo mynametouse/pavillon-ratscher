@@ -330,6 +330,8 @@ pflege/rob_form.js           # v25-roboter shapes for the garden's helpers: hood
 pflege/rob_maeher.js         # v25-roboter … the robot mower, its station with a small green roof – pure (ROBMAEHER)
 pflege/rob_beet.js           # v25-roboter … the bed robot: a raised bed with rails, a portal, four tools; its rounds in seconds – pure (ROBBEET)
 pflege/rob_wasser.js         # v25-roboter … watering by itself: valve box, weather mast, micro sprinklers – pure (ROBWASSER)
+pflege/rob_glas.js           # v25-roboter … a greenhouse that looks after its air: sashes pushed by wax, a cloth against the sun, a fan – pure (ROBGLAS)
+pflege/rob_ernte.js          # v25-roboter … a harvest that comes to you: a net under the tree, chute, crate, an apple's way – pure (ROBERNTE)
 pflege/rob_werk.js           # v25-roboter … how the helpers are put up, step by step: the words – pure, imports nothing (ROBWERK)
 gbau/gb_mehr_pflege.js       # v25-roboter devices that mow, water, weed and help with the harvest, for the catalogue – pure (PFLEGEDING)
 gbau/gb_mehr_werkbau.js     # v25-werkstatt the workshop as a building: from the open lean-to to a closed hall – sides, gate, clear sheets, floor; pure (WERKBAU2)
@@ -459,6 +461,8 @@ pflege/rob_leben.js         # v25-roboter … the devices at work: the mower on 
 pflege/rob_leben_beet.js    # v25-roboter … the bed robot's day: tool after tool, wet soil that dries, weeds that are gone (ROBBEETLEBEN)
 pflege/rob_leben_wasser.js  # v25-roboter … watering at work: the box and its lid, wet earth under the drippers, fine rain, cups in the wind (ROBWASSERLEBEN)
 vs/vs_strom_fluss.js        # natur-strom … the current one can see while measuring: beads along the wires of the switchboard, as fast as much flows (VSFLUSS)
+pflege/rob_leben_glas.js    # v25-roboter … the greenhouse opens its sashes as it gets warm, draws its cloth, its fan turns (ROBGLASLEBEN)
+pflege/rob_leben_ernte.js   # v25-roboter … apples fall, roll down the net into the crate; shaking the tree, emptying the crate (ROBERNTELEBEN)
 vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a point, what is there now, one sentence (VSMESSEN)
 vs/vs_strom_saum.js         # natur-strom … nettles and tufts at the foot of a wall make room for what is set there (VSSAUM)
 # feat/garten-zonen: the place finder below this line

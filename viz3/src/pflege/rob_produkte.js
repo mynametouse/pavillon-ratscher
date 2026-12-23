@@ -35,6 +35,16 @@ export const ROBPROD = {
     ['PE-Rohr 16 mm für Mikrosprüher', 0.7, 'm'],
     ['Filter und Druckminderer für Mikrosprüher', 24, 'Satz'],
     ['Mikrosprüher mit Stab und Schlauch', 3.2, 'Stück'],
+    ['Robinienpfähle, geschält und gespitzt', 7.5, 'Stück'],
+    ['Erntenetz mit Randseil', 3.2, 'm²'],
+    ['Rinne aus Lärche mit zwei Böcken', 22, 'Stück'],
+    ['Obstkiste', 9, 'Stück'],
+    ['Rollsammler mit Stiel', 29, 'Stück'],
+    ['Beerenkamm', 14, 'Stück'],
+    ['Dachfenster fürs Glashaus mit Rahmen', 95, 'Stück'],
+    ['Fensteröffner mit Wachszylinder', 45, 'Stück'],
+    ['Schattentuch auf Spanndrähten', 9, 'm²'],
+    ['Umluftgebläse 15 W', 55, 'Stück'],
   ],
 };
 if (typeof window !== 'undefined') window.ROBPROD = ROBPROD;
