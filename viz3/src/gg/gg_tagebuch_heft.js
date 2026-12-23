@@ -100,8 +100,9 @@ export const GGTBHEFT = (() => {
         breit = f ? f.w / f.h : 1,
         max = nT > 14 ? 96 : 122,
         hoch = f ? Math.min(max, 178 / breit) : 0,
-        weitere = e.fotos.slice(1, 5),
-        frei = Math.max(3, ZEILEN - Math.ceil((hoch + (f ? 9 : 0) + (weitere.length ? 35 : 0)) / 5.35)),
+        weitere = e.fotos.slice(1), // small, four in a row
+        reihen = Math.ceil(weitere.length / 4),
+        frei = Math.max(3, ZEILEN - Math.ceil((hoch + (f ? 9 : 0) + (reihen ? reihen * 34 + 2 : 0)) / 5.35)),
         teile = umbrich(e.text, ZEICHEN, frei, ZEILEN);
       B.push({
         art: 'tag',
@@ -137,7 +138,7 @@ h1{margin:0;font-weight:600;font-size:38pt;line-height:1.08;letter-spacing:-.01e
 p{margin:0;overflow-wrap:anywhere}.t p:empty::after{content:"\\00a0"}
 figure{margin:0}figure img{display:block;width:100%;height:100%;object-fit:cover;background:#eee8da}
 .foto{margin:0 auto 5mm}.foto.hochkant{margin-left:0}.w{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin:0 0 4mm;color:#6e6757;font-size:11pt}
-.wt{display:flex;gap:4mm;margin:5mm 0 0}.wt figure{height:30mm;flex:none}
+.wt{display:flex;flex-wrap:wrap;gap:4mm;margin:5mm 0 0}.wt figure{flex:none}
 .titel{display:flex;flex-direction:column}.titel .foto{width:178mm;height:133mm;margin:16mm 0 12mm}.titel .u{margin-top:3mm;font-size:16pt;line-height:1.3;color:#6e6757}
 .z{display:flex;gap:14mm;margin-top:auto}.z b{display:block;font-weight:600;font-size:24pt;line-height:1.1}.z span{color:#6e6757;font-size:10.5pt}
 .k{padding:0 0 6mm;margin:0 0 6mm;border-bottom:.3mm solid #ddd4c0}.k:last-of-type{border:0}.k h3{margin:1mm 0 1.4mm;font-size:15pt}.k .w{margin-bottom:1.6mm}
@@ -181,7 +182,13 @@ td{padding:2.6mm 2mm 2.6mm 0;border-bottom:.2mm solid #ddd4c0;vertical-align:top
           w(b.werte) +
           absatz(b.text) +
           (b.weitere.length
-            ? `<div class="wt">${b.weitere.map(q => `<figure style="width:${Math.min(56, 30 * (q.f.w / q.f.h)).toFixed(1)}mm">${bild(q.id)}</figure>`).join('')}</div>`
+            ? `<div class="wt">${b.weitere
+                .map(q => {
+                  const r = q.f.w / q.f.h,
+                    br = Math.min(41, 30 * r);
+                  return `<figure style="width:${br.toFixed(1)}mm;height:${(br / r).toFixed(1)}mm">${bild(q.id)}</figure>`;
+                })
+                .join('')}</div>`
             : '')
         );
       },
@@ -206,7 +213,7 @@ td{padding:2.6mm 2mm 2.6mm 0;border-bottom:.2mm solid #ddd4c0;vertical-align:top
         `<h2>Stunden und Kosten</h2><table><tr><th>Bau</th><th class="r">Stunden</th><th class="r">geschätzt</th><th class="r">Kosten</th><th class="r">geschätzt</th></tr>${b.je
           .map(
             q =>
-              `<tr><td>${esc(q.name)}<small>${q.n} ${q.n === 1 ? 'Seite' : 'Seiten'}</small></td><td class="r">${R.de(q.stunden)}</td><td class="r">${q.plan ? R.de(q.plan.std) : ''}</td><td class="r">${R.eur(q.kosten)}</td><td class="r">${q.plan ? R.eur(q.plan.eigen) + (q.plan.alles > q.plan.eigen ? `<small>bis ${R.eur(q.plan.alles)}</small>` : '') : ''}</td></tr>`
+              `<tr><td>${esc(q.name)}<small>${q.n} ${q.n === 1 ? 'Seite' : 'Seiten'}</small></td><td class="r">${q.stunden ? R.de(q.stunden) : '–'}</td><td class="r">${q.plan ? R.de(q.plan.std) : ''}</td><td class="r">${q.kosten ? R.eur(q.kosten) : '–'}</td><td class="r">${q.plan ? R.eur(q.plan.eigen) + (q.plan.alles > q.plan.eigen ? `<small>bis ${R.eur(q.plan.alles)}</small>` : '') : ''}</td></tr>`
           )
           .join(
             ''

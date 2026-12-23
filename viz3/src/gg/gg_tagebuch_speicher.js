@@ -133,7 +133,12 @@ export const GGTBSPEICHER = (() => {
         P = [...S.P.values()].filter(p => p.weg && jetzt - p.weg > FRIST);
       for (const e of E) S.E.delete(e.id);
       for (const p of P) S.P.delete(p.id);
-      const da = new Set([...S.E.values()].flatMap(e => e.fotos.map(f => f.id))),
+      // (asked of the store itself: a page this version cannot read keeps its photos)
+      const fort = new Set(E.map(e => e.id)),
+        roh = (await frage('eintraege', s => s.getAll())).filter(e => e && !fort.has(e.id)),
+        da = new Set(
+          [...roh, ...S.E.values()].flatMap(e => (Array.isArray(e.fotos) ? e.fotos : []).map(f => f && f.id))
+        ),
         alle = await frage('bilder', s => s.getAllKeys()),
         lose = alle.filter(k => !da.has(k) && !(jetzt - parseInt(String(k).slice(1, 9), 36) < 2 * 864e5));
       if (!E.length && !P.length && !lose.length) return;

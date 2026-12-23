@@ -301,9 +301,10 @@ body[data-ggtbk] #stage>canvas{transform:translate(var(--gg-tbk-x,0),var(--gg-tb
 #ggtbk[data-art="finden"] .gg-tbk-fuss .gg-tbk-leise{color:#b9b2a0;white-space:nowrap}
 #ggtbk[data-art="finden"] .gg-tbk-fuss .gg-key{color:#e9e3d4}
 .gg-tbk-hinten{display:flex;gap:5px}
-.gg-tbk-hinten .gg-chip{background:rgba(255,255,255,.08);border-color:transparent;color:#e9e3d4}
-.gg-tbk-hinten .gg-chip:hover{background:rgba(255,255,255,.18)}
-.gg-tbk-hinten .gg-chip.on{background:var(--pa);color:var(--ti)}
+#ggtbk[data-vorlage="1"] .gg-tbk-mit{display:none}
+:is(.gg-tbk-hinten .gg-chip,.gg-tbk-mit.gg-chip){background:rgba(255,255,255,.08);border-color:transparent;color:#e9e3d4}
+:is(.gg-tbk-hinten .gg-chip,.gg-tbk-mit.gg-chip):hover{background:rgba(255,255,255,.18)}
+:is(.gg-tbk-hinten .gg-chip,.gg-tbk-mit.gg-chip).on{background:var(--pa);color:var(--ti)}
 .gg-tbk-hinten~.gg-tbk-leise{display:none}
 .gg-tbk-regler{display:flex;align-items:center;gap:10px;font-size:13px}
 .gg-tbk-regler input{width:200px!important;accent-color:#e6b46a!important}

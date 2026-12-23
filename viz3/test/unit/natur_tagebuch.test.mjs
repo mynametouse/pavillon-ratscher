@@ -596,6 +596,15 @@ test('a photo that belongs to no page any more goes after two days, not before',
   await A.oeffne(T);
   await A.geleert();
   assert.deepEqual([...idb.lager.bilder.keys()].sort(), [neu, da].sort());
+  // a page written by a later version, which this one cannot read: its photo is nobody's to throw away
+  const fremd = R.neueId('f', T - 40 * 864e5, 0.5);
+  idb.lager.bilder.set(fremd, { id: fremd, blob: bild(1), klein: null });
+  idb.lager.eintraege.set('x9', { id: 'x9', v: 9, wann: 'später', fotos: [{ id: fremd }] });
+  const B = GGTBSPEICHER.mach({ idb });
+  await B.oeffne(T);
+  await B.geleert();
+  assert.equal(B.eintraege().length, 1);
+  assert.ok(idb.lager.bilder.has(fremd));
 });
 
 // ---------------- the booklet ----------------
@@ -664,4 +673,13 @@ test('the booklet: a cover, a sheet per day with a photo, days without one toget
   assert.ok(h.includes('blob:soll') && h.includes('Mai bis Oktober 2026') && h.includes('1.840 €'));
   assert.equal((h.match(/<section class="b /g) || []).length, 8);
   assert.deepEqual(H.plane({ eintraege: [], standpunkte: [], plan }).blaetter, []);
+  // a page may hold eight photos: the booklet leaves none of them out
+  const acht = Array.from({ length: 8 }, (_, i) => foto('f10' + i, null)),
+    V = H.plane({
+      eintraege: [e('e009', '2026-06-01', { fotos: acht, text: 'Viel los heute.' })],
+      standpunkte: [],
+      plan,
+    });
+  assert.equal(V.bilder.length, 8);
+  assert.equal((H.html(V, id => 'blob:' + id).match(/blob:f10[1-7]/g) || []).length, 7);
 });

@@ -58,7 +58,7 @@ export const GGTAGEBUCH = (() => {
     }
   };
   const PRIVAT =
-    'Alles bleibt in diesem Browser: Nichts wird hochgeladen, und wo ein Foto aufgenommen wurde, wird weder gelesen noch gespeichert.';
+    'Alles bleibt in diesem Browser: Nichts wird hochgeladen, Ortsdaten aus den Fotos werden weder gelesen noch gespeichert.';
 
   // ---------------- small drawings ----------------
   const LINIE = {
@@ -186,10 +186,12 @@ export const GGTAGEBUCH = (() => {
     return u;
   };
   window.addEventListener('beforeunload', e => {
+    sichere(); // (the last letters typed)
     if (!L.offen()) return;
     e.preventDefault();
     e.returnValue = '';
   });
+  document.addEventListener('visibilitychange', () => document.hidden && sichere());
 
   // ---------------- a photo comes in ----------------
   async function male(b, max, q) {
@@ -520,6 +522,7 @@ export const GGTAGEBUCH = (() => {
         sp: f.sp,
         standpunkte: S,
         tiefe: s0 && s0.tiefe,
+        entwurf: plan().some(p => p.art === 'bau'),
         frueher: uF
           ? { bild: uF, w: frueher.f.w, h: frueher.f.h, kam: zurWelt(frueher.f.kam), wort: R.kurz(frueher.e.tag) }
           : null,
@@ -637,6 +640,10 @@ export const GGTAGEBUCH = (() => {
         if (!war) oeffne({ seite: 'blatt' });
         else verstecke(false);
         waehle({ sp });
+      },
+      hin: () => {
+        zu();
+        delete document.body.dataset.ggtb;
       },
       ausrichten: k => {
         if (!war) oeffne({ seite: 'blatt', id: F[k].eid });

@@ -12,10 +12,11 @@ Falko, 23.12.2026 (angekreuzt): „Bautagebuch – Echte Fotos am selben Standpu
   Blickrichtung ziehen (oder W A S D und Maus), dann eine Stelle im Foto und dieselbe im Modell anklicken, eine zweite dazu, und beides liegt
   aufeinander. Stellen lassen sich zurechtziehen, eine dritte macht es genauer, „Fein einstellen“ hat Bildwinkel, Neigung, Drehung, Höhe. Am Zeiger
   zeigt eine Lupe die Stelle vergrößert. Ab dem zweiten Foto einer Stelle liegt das frühere Foto dahinter statt des Modells (umschaltbar): Zwei
-  echte Fotos lassen sich leichter und genauer aufeinanderlegen, und der Zeitraffer steht ruhig.
+  echte Fotos lassen sich leichter und genauer aufeinanderlegen, und der Zeitraffer steht ruhig. „Mit Entwurf“ zeigt auch das Geplante, wenn es auf dem
+  Foto schon steht: Etwas Nahes sagt am besten, wo man stand.
 - **Vergleichen:** Schieber Foto | Modell, Überblenden, Zeitraffer aller Fotos des Standpunkts bis „so soll es werden“. Rechts steht wahlweise der
   Entwurf, das Modell von heute oder ein anderes Foto. „Licht wie im Foto“ stellt Sonne, Schatten und Laub auf Tag und Stunde der Aufnahme.
-  „Foto von hier“ nimmt das nächste Foto derselben Stelle auf. Foto gegen Foto und der Zeitraffer zeigen den Ausschnitt, den alle Fotos haben: Aus
+  „Foto von hier“ nimmt das nächste Foto derselben Stelle auf, „Hingehen“ stellt einen zu Fuß an die Stelle in den Garten. Foto gegen Foto und der Zeitraffer zeigen den Ausschnitt, den alle Fotos haben: Aus
   der Hand aufgenommen schauen sie ein paar Grad aneinander vorbei, so steht das Bild trotzdem still und kein Rand wandert hindurch.
 - **Standpunkte:** links jede Stelle mit ihren Fotos (Mai, Juli, Oktober), rechts der Garten mit allen Standpunkten und Blickrichtungen.
 - **Stunden und Kosten** je Bau neben der Schätzung aus dem Plan, Stunden je Monat, dazu, was im Plan noch nicht angefangen ist.

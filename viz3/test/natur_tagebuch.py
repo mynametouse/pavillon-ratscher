@@ -181,6 +181,9 @@ with lib.browser() as b:
             E("GGTAGEBUCH.vergleiche(GGTAGEBUCH.standpunkte()[0].id)"); warte("GGTBBLICK.an && GGTBBLICK.S.art === 'vergleich'"); steps(3)
             waehle('#ggtbk [data-tbk="neu"]', [{'name': f'IMG_{3000 + k}.jpg', 'mimeType': 'image/jpeg', 'buffer': Z['F'][k]}])
             warte("GGTBBLICK.an && GGTBBLICK.S.art === 'finden' && GGTBBLICK.S.q.a.naturalWidth > 0", 60); steps(4); lib.settle_light(pg); ck('the earlier photo lies behind the new one', bool(E("GGTBBLICK.S.vorlage && !GGTBBLICK.S.q.b.hidden")), ''); ausrichten(k, False)
+            if k == 1:
+                druck('#ggtbk [data-tbk-hinten="modell"]'); druck('#ggtbk [data-tbk-mit]'); steps(3); ck('… and the model with the draft, for what stands on the photo already', E("!GGTBBLICK.S.vorlage && !GGANSICHT.vorherAn"), ''); bild('08_mit_entwurf')
+                druck('#ggtbk [data-tbk-mit]'); druck('#ggtbk [data-tbk-hinten="foto"]'); ck('back to the earlier photo', E("!!GGTBBLICK.S.vorlage && GGANSICHT.vorherAn && getComputedStyle(document.querySelector('#ggtbk .gg-tbk-mit')).display === 'none'"), '')
             ck(f'photo {k + 1} is known to belong to that standpoint', E("GGTBBLICK.S.fs.sp") == E("GGTAGEBUCH.standpunkte()[0].id"), ''); druck('#ggtbk [data-tbk="fertig"]'); warte("!GGTBBLICK.an && document.querySelector('#ggtb .gg-tb-titel')")
             pg.fill('#ggtb [data-f="titel"]', titel); pg.fill('#ggtb [data-f="text"]', text); druck(f'#ggtb [data-wetter="{w}"]'); pg.fill('#ggtb [data-f="grad"]', grad); pg.fill('#ggtb [data-f="stunden"]', std); pg.fill('#ggtb [data-f="kosten"]', eur); pg.select_option('#ggtb [data-f="bau"]', f"bau:{Z['hut']}")
             druck('#ggtb [data-tb="fertig"]'); warte("!GGTAGEBUCH.U.edit")
@@ -258,6 +261,9 @@ with lib.browser() as b:
         E(f"GGANSICHT.geh('plan', {{ sofort: true, x: {Z['x']}, y: {Z['y']} }}); 0"); steps(8); n = E("document.querySelectorAll('#topsvg .gg-tb-p').length"); ck('… and in the plan, with the way one looked', n == 1, str(n)); bild('25_plan_punkt')
         s = J("GGTAGEBUCH.standpunkte()[0].kam"); q = J(f"(() => {{ GAME.cam.updateMatrixWorld(); const p = new THREE.Vector3({s['x']}, 0.1, {-s['y']}).project(GAME.cam), r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }})()")
         pg.mouse.move(*q); steps(1); pg.mouse.click(*q); steps(4); ck('a click on it opens the photos of that place', E("GGTBBLICK.an && GGTBBLICK.S.art === 'vergleich'"), json.dumps(q)); pg.keyboard.press('Escape'); steps(4); ck('and Esc leads back to the plan', E("!GGTBBLICK.an && GAME.P.mode") == 'top' and not E("document.body.dataset.ggtb"), str(E("GAME.P.mode")))
+        # and there on foot, with the way back to the photos
+        E("GGTAGEBUCH.vergleiche(GGTAGEBUCH.standpunkte()[0].id, 0)"); warte("GGTBBLICK.an"); steps(3); druck('#ggtbk [data-tbk="hin"]'); steps(8); w = J("({ m: GAME.P.mode, d: Math.hypot(GAME.P.x - GGTAGEBUCH.standpunkte()[0].kam.x, GAME.P.y - GGTAGEBUCH.standpunkte()[0].kam.y), yaw: Math.abs(GGTBKAM.wrap(GAME.P.yaw - GGTAGEBUCH.standpunkte()[0].kam.yaw)), buch: GGTAGEBUCH.an || GGTBBLICK.an, tasten: !!document.body.dataset.ggtb })")
+        ck('„Hingehen“: on foot where the photo was taken, looking the same way', w['m'] == 'walk' and w['d'] < 0.6 and w['yaw'] < 1 and not w['buch'] and not w['tasten'], json.dumps(w)); lib.settle_light(pg); bild('26_hingehen')
 
     # what the graphics card had to learn: by section, with the names – choosing a building and the plan bring some of their own, the diary none
     progr = lambda: J("Object.fromEntries(GAME.R.info.programs.map(p => [p.id, p.name]))")
