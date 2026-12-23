@@ -56,13 +56,13 @@ export const GGNEU = (() => {
   const V26 = [
     {
       name: 'Eine Karte je Art',
-      satz: 'Zäune, Bänke, Laternen: eine Karte, darin alle Ausführungen',
+      satz: 'Zaun, Bank, Laterne: je eine Karte, darin alle Ausführungen',
       bild: () => karte('bau', 'zaun-frei:kastanie'),
-      hin: regal('wege', 'Zäune und Tore'),
+      hin: regal('wege', 'Zaun, Hecke, Mauer'),
     },
     {
       name: 'Halb so viele Werkzeuge',
-      satz: 'Was zusammengehört, steht jetzt in einem Fenster',
+      satz: 'Zehn statt zwanzig: Was zusammengehört, steht in einem Fenster',
       bild: () => GGSZBILD.url('leselaube', 'tag') || GGSZBILD.url('laternenweg', 'tag'),
       hin: GG => GG.tue('werkzeuge'),
     },
@@ -91,7 +91,7 @@ export const GGNEU = (() => {
       name: 'Rosen aus der Nähe',
       satz: 'Blüten mit Blättern und Mitte statt Sternen aus Papier',
       bild: () => karte('bau', 'beet-frei:rosen'),
-      hin: regal('wege', 'Beete'),
+      hin: regal('wege', 'Beete und Wiesen'),
     },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
