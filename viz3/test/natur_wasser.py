@@ -37,8 +37,9 @@ with lib.browser() as b:
         E("GBAU.state.items.slice().forEach(i => GBAU.remove(i.id))")
         ids = []
         prog = None
+        # (the places of the drawing carried into the real garden: beside it, on the neighbour's uneven yard, the sprinkler's circle is none)
         for k, (t, o) in enumerate(ALLE):
-            ids.append(E(f"GBAU.add('{t}', {-18 + 4 * (k % 6)}, {2 + 4 * (k // 6)}, {{ az: 270, o: {json.dumps(o)} }})"))
+            ids.append(E(f"GBAU.add('{t}', ...LAGE.nach({-18 + 4 * (k % 6)}, {2 + 4 * (k // 6)}), {{ az: 270, o: {json.dumps(o)} }})"))
             if k == 3:
                 steps(6)
                 prog = E('GAME.R.info.programs.length')
@@ -70,7 +71,7 @@ with lib.browser() as b:
         E("GG.waehle(null); GG.ansicht('vogel')")
         steps(60)
         ck('in the Vogelblick it is quiet while the tool is closed', E("getComputedStyle(document.getElementById('ggw-ov')).display") == 'none')
-        ids[16] = E("GBAU.add('vs-regner', 6, 10, { az: 270, o: {} })")
+        ids[16] = E("GBAU.add('vs-regner', ...LAGE.nach(6, 10), { az: 270, o: {} })")
         steps(4)
         # water runs and stops (the Vogelblick's own programs are there before the count)
         steps(20)
@@ -107,7 +108,7 @@ with lib.browser() as b:
         lib.page_shot(pg, OUT, '4_labor')
         E("localStorage.removeItem('pav-vs-labor')")
         # January: outdoors nothing runs, the frost-proof tap does
-        fr = E("GBAU.add('vs-zapfstelle', 0, 12, { az: 270, o: { bauart: 'frost' } })")
+        fr = E("GBAU.add('vs-zapfstelle', ...LAGE.nach(0, 12), { az: 270, o: { bauart: 'frost' } })")
         steps(3)
         w = J(f"(() => {{ const t = CLOCK.t; CLOCK.t += 214 * 1440; const r = [GGWASSER.auf({ids[14]}), GGWASSER.auf({fr})]; CLOCK.t = t; GGWASSER.zu({fr}); r.push(GGWASSER.auf({ids[14]})); GGWASSER.zu({ids[14]}); return r; }})()")
         ck('January: the plain tap is empty, the frost-proof one runs; in June both do', w == [False, True, True], json.dumps(w))
