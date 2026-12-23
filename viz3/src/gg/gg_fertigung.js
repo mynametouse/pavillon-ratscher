@@ -106,6 +106,7 @@ export const GGFERTIGUNG = (() => {
     if (U.an) document.body.dataset.ggfertigung = '1';
     else delete document.body.dataset.ggfertigung;
     GGFPLATZ.linie(U.an && !!GGFPLATZ.steht());
+    GGFPLATZ.dach(U.an);
     if (!U.an) GGFBRETT.an(false);
     const R = rahmen();
     if (R && R.neu) R.neu();

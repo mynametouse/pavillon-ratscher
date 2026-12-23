@@ -91,12 +91,14 @@ garden/baum_arten.js        # natur-baeume the garden's kinds of trees and shrub
 garden/baum_apfel.js        # natur-baeume where the old apple trees' crown grows on the model's boughs – data, pure (BAUMAPFEL)
 garden/baum_krone.js        # natur-baeume a crown's light worked out once: normals, greens, moss, roots – pure (BAUMKRONE)
 garden/baum_licht.js        # natur-baeume how leaves take the light: a few lines in the kit's leaf material (BAUMLICHT)
+garden/baum_karte.js        # v25-blick a tree far off is one card that faces the viewer, lit like a ball: the lines of the far trees' materials, the light of their atlases (BAUMKARTE)
 garden/trees.js             # 
 garden/grass.js             # 
 garden/baum_jung.js         # natur-baeume the young trees of today: stem, twigs, small leaves; the earth they were set into – pure (BAUMJUNG)
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
 garden/garten_heute.js      # the garden of today: small things on Falko's photos of 26.10.2026 (brush pile, table, parasol, board, stack, logs)
 boot/laden_shader.js        # natur-laden the programs of the sun's shadow and of the passes over the picture made with the others, not in the first picture (LADESHADER)
+render/programme.js         # natur-fluss a shader program still being made holds up no picture; the loading screen waits for the first view's alone (PROGRAMME; ?noprogramme)
 render/render.js            # render pipeline, quality tiers, HDRI image light, baked GI (and its day/night mixing)
 garden/baum_ao.js           # natur-baeume leaves keep a quarter of the still picture's ambient occlusion – a crown has its own shade (BAUMAO)
 render/modes.js             # light moods day/gold/dusk, setMode (auto/night → time/daynight.js)

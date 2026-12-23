@@ -1,0 +1,82 @@
+# natur-fluss (23.12.2026): how long Windows takes to make the page's shader programs – docs/features/natur-fluss.md.
+# On Falko's laptop 22 to 26 of the 49 seconds until the garden is there are Direct3D's compiler. No Linux machine can tell anything about it; here a real
+# Chrome on Windows draws with Windows' own software card: slow pictures, but the very compiler. The site as it is live stands beside this branch.
+# Runs only on this branch and only when viz3/extra/natur-fluss/direct3d.txt changes. Nothing is published from here.
+name: Direct3D
+
+on:
+  push:
+    branches: ['feat/natur-fluss']
+    paths: ['viz3/extra/natur-fluss/direct3d.txt']
+
+concurrency:
+  group: direct3d-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Website als Asset-Basis (wie feat.yml)
+        run: |
+          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          git sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'
+          git checkout -q
+          cd "$GITHUB_WORKSPACE"; mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+      - name: Bauen (nur was neu ist, geht hinüber)
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund
+          touch "$RUNNER_TEMP/marke"; sleep 1
+          python viz3/build.py --fast --min
+          mkdir -p seite
+          (cd viz3/dist && find . -type f -newer "$RUNNER_TEMP/marke" ! -name 'pavillon-ratscher.html' ! -name 'app.js' -print0 | tar --null -T - -cf - ) | tar -C seite -xf -
+          du -sh seite; ls seite
+      - uses: actions/upload-artifact@v4
+        with:
+          name: direct3d-seite
+          path: seite/
+          retention-days: 1
+
+  messen:
+    needs: bauen
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            viz3/test
+            viz3/extra/natur-fluss
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: direct3d-seite
+          path: seite
+      - run: pip install playwright
+      - name: Messen
+        env:
+          PYTHONUTF8: '1'
+          PYTHONUNBUFFERED: '1'
+        run: python viz3/test/natur_direct3d.py seite
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct3d
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 5

@@ -1,0 +1,5 @@
+# natur-fluss: a change in this file lets .github/workflows/fluss-direct3d.yml measure Direct3D's compiler (viz3/test/natur_direct3d.py) with this branch's page
+# lauf: why this time
+lauf=1 textureLod statt texture2D bei einstufigen Bildern (4506bb2c)
+query=?bauphase=0&lage=echt
+speicher=65536

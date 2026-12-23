@@ -35,6 +35,8 @@ import { QS, R } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { GI, markDirty, SV } from '../core/assets.js';
 import { TREES } from './trees.js';
+import { BAUMKARTE } from './baum_karte.js'; // v25-blick
+import { BAUMLICHT } from './baum_licht.js';
 import { LAUBREIN } from './laub_jahr_rein.js';
 import { LAUBJAHR } from './laub_jahr.js';
 export const DORFJAHR = (() => {
@@ -42,7 +44,7 @@ export const DORFJAHR = (() => {
     // the village's kinds in the order of its atlas (world/ratscher.js TK)
     TK = ['oakA', 'ash', 'oakB', 'aspen', 'pine'],
     STREU = 6, // days a tree is ahead or behind of its kind
-    ZELLE = 192, // a kind's cell in this module's atlas (px): 960 x 192 – with its mip levels under 1 MB
+    ZELLE = 384, // a kind's cell in this module's atlas (px): 1920 x 384 – with its mip levels 4 MB (v25-blick; 192: a wood of soft blots)
     WEISS = [1, 1, 1];
   // near: kind → { art, K, tage: its days, komp: the yellow twig's tint | null, farben: [{ attr, base, vor: days ahead per tree }],
   //                zw: leaf cards → their twin, geos, netze, key, f }
@@ -247,7 +249,7 @@ export const DORFJAHR = (() => {
       const laubig = TK[i] !== 'pine',
         zw = laubig ? LAUBJAHR.zwillingNeu(K.lg) : null,
         sc = new THREE.Scene(),
-        licht = new THREE.AmbientLight(0xffffff, Math.PI),
+        licht = BAUMKARTE.licht(), // v25-blick: the village's own atlas is drawn under it too
         rinde = new THREE.Mesh(K.bg, K.bark),
         laub = new THREE.Mesh(zw || K.lg, K.leaf),
         bb = new THREE.Box3();
@@ -263,13 +265,21 @@ export const DORFJAHR = (() => {
         cm = new THREE.OrthographicCamera(-s / 2, s / 2, s, 0, 0.1, 400);
       cm.position.set(c.x, bb.min.y, c.z + 150);
       cm.lookAt(c.x, bb.min.y, c.z);
-      // the veil of a bare crown: the leaves' own colour (picture × the kind's tint) turned to the grey-brown of twigs
-      const B = laubig ? LAUBJAHR.bildMittel(K.leaf.map, K.leaf.color) : null, // natur-baeume: as the tint shows it
-        lc = K.leaf.color,
-        reisig = B ? LAUBREIN.schleier([B.roh[0] * lc.r, B.roh[1] * lc.g, B.roh[2] * lc.b]) : null;
-      return { art: TK[i], sc, licht, rinde, laub, zw, cm, reisig, komp: TK[i] === 'aspen' ? espenTon() : null };
+      return { art: TK[i], K, sc, licht, rinde, laub, zw, cm, komp: TK[i] === 'aspen' ? espenTon() : null };
     });
     return FERN.sz;
+  }
+  // the veil of a bare crown: the leaves' own colour (picture × the kind's tint) turned to the grey-brown of twigs. v25-blick: reckoned when the picture is
+  // drawn, from what the kind wears then – since natur-baeume that is a bare twig in winter (garden/laub_jahr.js), and the twig's brown times the factor that
+  // turns a green leaf grey was lilac: a wood in bloom in December
+  const alsZweig = K => !!(K && K.leaf.userData.korn && K.leaf.userData.korn.value === BAUMLICHT.KORN.reisig);
+  function schleier(K) {
+    const B = LAUBJAHR.bildMittel(K.leaf.map, K.leaf.color), // natur-baeume: as the tint shows it
+      lc = K.leaf.color;
+    return {
+      f: B ? LAUBREIN.schleier([B.roh[0] * lc.r, B.roh[1] * lc.g, B.roh[2] * lc.b]) : WEISS,
+      anteil: alsZweig(K) ? LAUBREIN.REISIG.zweige : LAUBREIN.REISIG.anteil,
+    };
   }
   // the atlas of the day: Zs – the state of each kind (null: as built, the pine) → true when drawn
   function male(Zs) {
@@ -283,11 +293,7 @@ export const DORFJAHR = (() => {
     }
     const C = Math.min(ZELLE, H0);
     if (!FERN.rt) {
-      FERN.rt = new THREE.WebGLRenderTarget(C * TK.length, C, {
-        generateMipmaps: true,
-        minFilter: THREE.LinearMipmapLinearFilter,
-        magFilter: THREE.LinearFilter,
-      });
+      FERN.rt = BAUMKARTE.ziel(C * TK.length, C);
       FERN.rt.texture.name = 'dorf_jahr atlas';
     }
     const rt = FERN.rt,
@@ -304,14 +310,14 @@ export const DORFJAHR = (() => {
     GI.on.value = 0;
     if (WL) WL.value = 0;
     try {
-      R.setClearColor(0x3f4b30, 0);
+      R.setClearColor(BAUMKARTE.GRUND, 0);
       S.forEach((q, i) => {
         const Z = Zs[i];
         rt.viewport.set(i * C, 0, C, C);
         rt.scissor.set(i * C, 0, C, C);
         rt.scissorTest = true;
         // bark and boughs, as they are
-        q.licht.color.setRGB(1, 1, 1);
+        BAUMKARTE.faerbe(q.licht, WEISS);
         q.rinde.visible = true;
         q.laub.visible = false;
         R.autoClear = true;
@@ -320,13 +326,13 @@ export const DORFJAHR = (() => {
         // the leaves over them: the day's share in the day's colour; a bare crown: the veil of twigs
         let f = WEISS;
         if (Z && q.zw) {
-          const kahl = !Z.sichtbar,
-            anteil = kahl ? LAUBREIN.REISIG.anteil : Z.anteil,
+          const kahl = Z.sichtbar ? null : schleier(q.K),
+            anteil = kahl ? kahl.anteil : Z.anteil,
             n = q.zw.userData.laubKarten | 0;
-          f = kahl ? q.reisig || WEISS : LAUBREIN.faktor(Z, q.komp).f;
+          f = kahl ? kahl.f : LAUBREIN.faktor(Z, q.komp).f;
           q.zw.setDrawRange(0, anteil >= 1 ? Infinity : Math.max(1, Math.round(n * anteil)) * 6);
         }
-        q.licht.color.setRGB(f[0], f[1], f[2]);
+        BAUMKARTE.faerbe(q.licht, f);
         q.rinde.visible = false;
         q.laub.visible = true;
         R.autoClear = false;
@@ -357,8 +363,12 @@ export const DORFJAHR = (() => {
     let will = FERN.map0;
     if (!FERN.fremd && !sommer) {
       const r = v => Math.round(v * 50),
-        key = Zs.map(Z =>
-          !Z ? '-' : !Z.sichtbar ? 'kahl' : [r(Z.anteil), r(Z.gelb), ...Z.farbe.map(r)].join(',')
+        key = Zs.map((Z, i) =>
+          !Z
+            ? '-'
+            : !Z.sichtbar
+              ? 'kahl' + (alsZweig(TREES[TK[i]]) ? 'z' : '') // v25-blick: drawn again when the twigs' picture has come
+              : [r(Z.anteil), r(Z.gelb), ...Z.farbe.map(r)].join(',')
         ).join('|');
       let ok = key === FERN.key;
       if (!ok) {
@@ -451,16 +461,21 @@ export const DORFJAHR = (() => {
     const rt = FERN.rt,
       C = rt.height,
       buf = new Uint8Array(C * C * 4),
-      out = {};
+      out = {},
+      // (v25-blick: the atlas is stored as sRGB – garden/baum_karte.js ziel; the mean is taken in linear light as before)
+      lin = Float32Array.from(
+        { length: 256 },
+        (_, v) => (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4) * 255
+      );
     TK.forEach((k, i) => {
       R.readRenderTargetPixels(rt, i * C, 0, C, C, buf);
       const s = [0, 0, 0];
       let n = 0;
       for (let p = 0; p < buf.length; p += 4) {
         if (buf[p + 3] < 128) continue;
-        s[0] += buf[p];
-        s[1] += buf[p + 1];
-        s[2] += buf[p + 2];
+        s[0] += lin[buf[p]];
+        s[1] += lin[buf[p + 1]];
+        s[2] += lin[buf[p + 2]];
         n++;
       }
       CLR.setRGB(

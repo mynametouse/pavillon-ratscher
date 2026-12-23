@@ -8,13 +8,14 @@
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LATE } from '../core/late.js';
-import { BASE, OFFLINE, QUALITY, R, scene, V } from '../core/head.js';
+import { BASE, COARSE, OFFLINE, QUALITY, R, scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { ANISO, b64bytes, cellsOf, GI, LM, markDirty, SV, VEG, vegReady, whenLoaded } from '../core/assets.js';
 import { COL } from '../core/geo.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { FAKEENV, FIELD_GLSL, FIELDU, GEO_REAL, GEOGU, landErsatz, S0 } from '../garden/env.js';
 import { TREES, treeLeafLevels } from '../garden/trees.js';
+import { BAUMKARTE } from '../garden/baum_karte.js'; // v25-blick
 import { GRADE } from '../render/render.js';
 import { P, rebuildGrids } from '../game/walkable.js';
 import { go } from '../game/player.js';
@@ -627,12 +628,9 @@ export const RATSCHER = (() => {
   function treeAtlas() {
     const Ks = TK.map(k => TREES[k]);
     if (Ks.some(K => !K || !K.leaf.map || !K.leaf.map.image)) return null;
-    const C = 256,
-      rt = new THREE.WebGLRenderTarget(C * TK.length, C, {
-        generateMipmaps: true,
-        minFilter: THREE.LinearMipmapLinearFilter,
-        magFilter: THREE.LinearFilter,
-      });
+    // v25-blick: twice the pixels, cleared to nothing, lit from above (garden/baum_karte.js)
+    const C = COARSE ? 256 : 512,
+      rt = BAUMKARTE.ziel(C * TK.length, C);
     const sv = SV.on.value,
       gi = GI.on.value;
     SV.on.value = 0;
@@ -641,12 +639,12 @@ export const RATSCHER = (() => {
       pc = R.getClearColor(new THREE.Color()),
       pa = R.getClearAlpha();
     R.setRenderTarget(rt);
-    R.setClearColor(0x3f4b30, 0);
+    R.setClearColor(BAUMKARTE.GRUND, 0);
     R.clear();
     const info = [];
     Ks.forEach((K, i) => {
       const sc = new THREE.Scene();
-      sc.add(new THREE.AmbientLight(0xffffff, Math.PI));
+      sc.add(BAUMKARTE.licht());
       sc.add(new THREE.Mesh(K.bg, K.bark), new THREE.Mesh(K.lg, K.leaf));
       const bb = new THREE.Box3().setFromObject(sc),
         sz = bb.getSize(new THREE.Vector3()),
@@ -761,35 +759,18 @@ export const RATSCHER = (() => {
     // far: crossed cards with the atlas; one instanced mesh per 400 m cell (frustum culling)
     const A2 = treeAtlas();
     if (!A2) return;
-    const nK = TK.length;
-    const mat = new THREE.MeshStandardMaterial({
-      map: A2.tex,
-      alphaTest: 0.32,
-      side: THREE.DoubleSide,
-      roughness: 1,
-      envMapIntensity: 0.55,
-    });
-    mat.onBeforeCompile = sh => {
-      sh.vertexShader =
-        'attribute float aKind;\n' +
-        sh.vertexShader.replace(
-          '#include <uv_vertex>',
-          `#include <uv_vertex>\n vMapUv.x = ( aKind + vMapUv.x ) / ${nK.toFixed(1)};`
-        );
-      sh.fragmentShader = sh.fragmentShader
-        .replace(
-          '#include <normal_fragment_begin>',
-          // feat/fotorealismus: a crown is no flat ground – its normal half up, half towards whoever looks at it (as a ball of leaves
-          // seen from there): lit from the front by a low sun it glows, against the light it stands dark; before, the upward normal
-          // alone left every far wood pale cream at dusk, whichever way one looked. And its lower part in its own shade.
-          '#include <normal_fragment_begin>\n normal = normalize( vNormal ); { vec3 gtC = normalize( vViewPosition ), gtS = gtC - normal * dot( gtC, normal ); normal = normalize( normal * 0.72 + gtS / max( length( gtS ), 0.001 ) * 0.7 ); } nonPerturbedNormal = normal;'
-        )
-        .replace(
-          '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= 0.82; reflectedLight.indirectDiffuse *= 0.6; reflectedLight.indirectSpecular *= 0.25;' +
-            ' { float gtH = mix( 0.6, 1.0, smoothstep( 0.12, 0.8, vMapUv.y ) ); reflectedLight.directDiffuse *= gtH; reflectedLight.indirectDiffuse *= gtH; }' // feat/fotorealismus
-        );
-    }; // V16c: a crown shades itself – the flat cards were pale
+    // (V16c, feat/fotorealismus: a crown shades itself, its normal half towards whoever looks at it. v25-blick: it faces the viewer, is lit like a ball, has leaves
+    // and no rim – garden/baum_karte.js. Weltwald, stadtgruen, Suhl, the border and the future world draw their far trees with this material)
+    const mat = BAUMKARTE.stoff(
+      new THREE.MeshStandardMaterial({
+        map: A2.tex,
+        alphaTest: 0.32,
+        side: THREE.DoubleSide,
+        roughness: 1,
+        envMapIntensity: 0.55,
+      }),
+      TK.length
+    );
     mat.customProgramCacheKey = () => 'geotree';
     const cross = (() => {
       const a = new THREE.PlaneGeometry(1, 1),
@@ -801,6 +782,7 @@ export const RATSCHER = (() => {
       for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0);
       return g;
     })();
+    const farbe = new THREE.Color();
     for (const grp of cellsOf(far, 400)) {
       const g = cross.clone(),
         kk = new Float32Array(grp.length);
@@ -817,12 +799,7 @@ export const RATSCHER = (() => {
         im.setMatrixAt(i, m4);
         it.inst.push([im, i]);
         kk[i] = it.kind;
-        im.setColorAt(
-          i,
-          new THREE.Color(1, 1, 1)
-            .offsetHSL((it.hs - 0.5) * 0.04, 0, (it.hs - 0.5) * 0.1)
-            .multiplyScalar(it.kind === 4 ? 0.82 : 1)
-        );
+        im.setColorAt(i, BAUMKARTE.ton(farbe, it.hs, it.con)); // v25-blick: no two trees one green (a hundredth of a shade apart they were one sheet)
       });
       im.castShadow = false;
       im.receiveShadow = false;

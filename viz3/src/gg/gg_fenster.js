@@ -208,7 +208,7 @@ export const GGFENSTER = (() => {
     // (signs instead of words in the lever, two lines for the hint)
     merkeAn('ggschmal', H.width - l - r < 470);
     // (half of the lever, the legend of the place finder and a gap at each side of the middle)
-    merkeAn('ggleg', H.width - l - r < 612);
+    merkeAn('ggleg', H.width - l - r < 648);
     l = Math.round(l);
     r = Math.round(r);
     if (l !== S.l || r !== S.r) {

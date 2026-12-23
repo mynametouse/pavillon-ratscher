@@ -13,14 +13,14 @@ Ein Eingang: **Werkzeuge → „Pflege“**. Ein Fenster an der Stelle der Bibli
 - **Weniger Arbeit:** unter jeder Arbeit zwei bis vier Wege, zuerst „Natur macht mit“ (Wiese statt Rasen, seltener mähen, Ziegen, dichte Mischung, Hecke wachsen lassen), dann „kluge
   Kleinigkeit“ (Mähkante, Mulch, einmal tief gießen, Laub unter die Sträucher, Laubgitter, Fensteröffner), dann „Automatik“ (Mähroboter, Tropfrohr mit Uhr und die Geräte von
   `roboter`). Jeder mit gesparten Stunden, Preis, Strom, Wasser und Voraussetzung. „Einbauen“ stellt es an einen passenden Platz in den Entwurf, „Zurücknehmen“ macht es rückgängig,
-  beides ein Schritt von „Rückgängig“. Ein Gerät bekommt seine Leitung im selben Schritt.
+  beides ein Schritt von „Rückgängig“. Ein Gerät bekommt seine Leitung im selben Schritt. Die Kamera geht dorthin, wo sich etwas geändert hat, neu Gepflanztes wächst in zwei Sekunden ein.
 - **Unsere Zeit:** ein Regler von einer halben bis acht Stunden in der Woche. Darunter die günstigste Auswahl, die dafür reicht, oder ehrlich, wie weit man kommt. „Alles übernehmen“
-  baut sie in einem Schritt.
+  baut sie in einem Schritt. Reicht die Zeit schon, steht dort nach Jahreszeiten, was noch zu tun ist, was man schon übernommen hat (mit „Zurücknehmen“) und der Weg weiter zu „Urlaub“.
 - **Urlaub:** zwei bis sechs Wochen weg, Monat wählbar, übliches Wetter oder heiß und trocken. Zwei Karten nebeneinander, ohne und mit den Helfern des Entwurfs; darunter eine kurze
   Geschichte („Im Hochbeet hängen ab dem 4. Tag die Blätter …“) und was helfen würde. Ein Knopf spielt die Tage im Garten ab, ein Regler hält jeden an: Das Gras wächst, die Beete werden
   schlapp und braun, wo der Mäher hinkommt, bleibt es kurz. Verlässt man die Seite, ist der Garten wie zuvor, auch Datum und Uhrzeit.
 - **Automatik:** jedes Gerät mit einem Wort („läuft“, „kein Strom“, „Leitung fehlt“, „Druck fehlt“), der Woche als Streifen (Nacht dunkel, Arbeit grün, Wasser blau) und dem, was es
-  gerade tut. Fehlt etwas, legt ein Klick die Leitung oder stellt die Druckstation dazu.
+  gerade tut. Fehlt etwas, legt ein Klick die Leitung oder stellt die Druckstation dazu. „Zuschauen“ stellt die Uhr auf den Beginn der nächsten Arbeit und danach zurück.
 
 ## Regeln, die überall gelten (`PFPLAN`)
 
@@ -46,7 +46,8 @@ Speicher: `pav-pflege-v1` (`gewohnt`: was man sich vorgenommen hat, `ziel`: Stun
 ## Kosten
 
 Vor dem ersten Öffnen nichts. Beim Öffnen rund 3 ms Rechnung; das Raster und die Suche nach Wegen laufen in Häppchen, damit das Bild nicht stockt. Das Bild der Urlaubsprobe nutzt die
-vorhandenen Programme der Halme und Pflanzen (Kopien der Stoffe mit gleichem Programm), nichts wird neu übersetzt.
+vorhandenen Programme der Halme und Pflanzen (Kopien der Stoffe mit gleichem Programm), nichts wird neu übersetzt; die Höhe des Rasens ist eine Zahl in der Tafel der Halme
+(`BWHALM.U.tBwK`, Zeile 18), sie wächst Tag für Tag. Der Strom wird nur für den gezeigten Monat gerechnet (rund 20 ms statt bis zu 1,8 s für das ganze Jahr).
 
 ## Zahlen und Quellen
 
@@ -69,5 +70,5 @@ vorhandenen Programme der Halme und Pflanzen (Kopien der Stoffe mit gleichem Pro
 
 ## Für den Lead
 
-- Fremde Dateien, alle mit `v25-pflege` markiert: `modules.txt`, `shell/parts.txt`, `gg/gg_ordnung.js` (Zeile im Fenster „Werkzeuge“), `gg/gg_ansicht.js` (Fenster zählt beim Rahmen der Ansicht mit).
+- Fremde Dateien, alle mit `v25-pflege` markiert: `modules.txt`, `shell/parts.txt`, `gg/gg_ordnung.js` (Zeile im Fenster „Werkzeuge“), `gg/gg_ansicht.js` (Fenster zählt beim Rahmen der Ansicht mit; ein freier Ort darf eigenen Abstand und eigene Höhe haben).
 - Das Fenster meldet sich mit `GG.melde` an (`menue`); fehlt das im Stand, hat es ein eigenes Esc.

@@ -77,14 +77,19 @@ export const GGAMDING = (() => {
       zeigt = GG.sel.art;
       for (const b of el.children) b.hidden = b.dataset.ad !== 'mehr' && !KANN[zeigt].includes(b.dataset.ad);
     }
-    el.hidden = false;
     const H = el.parentNode.getBoundingClientRect(),
-      w = el.offsetWidth,
+      // the part of the picture no window stands over (without the menus all of it)
+      F = body.dataset.ggnur ? [8, 8] : GGFENSTER.frei.map(v => Math.max(8, v)),
+      x = (K[0] + K[2]) / 2;
+    // (v25-zusammen: a thing behind a window – the bar lay on the window's words, and what it did was not to be seen)
+    el.hidden = x < F[0] || x > H.width - F[1];
+    if (el.hidden) return;
+    const w = el.offsetWidth,
       h = el.offsetHeight,
       unten = H.height - 74 - h, // (above the lever)
       // under the ring round the thing; where there is no room, over it
       y = K[3] + 44 <= unten ? K[3] + 44 : Math.max(72, Math.min(K[1] - 40 - h, unten));
-    el.style.left = Math.round(Math.max(8, Math.min((K[0] + K[2]) / 2 - w / 2, H.width - w - 8))) + 'px';
+    el.style.left = Math.round(Math.max(F[0], Math.min(x - w / 2, H.width - F[1] - w))) + 'px';
     el.style.top = Math.round(y) + 'px';
   }
   let acc = 0;

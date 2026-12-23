@@ -18,6 +18,20 @@ import { WURZEL, welt } from './welt.mjs';
 export const BEKANNT = [];
 const V = new URL('viz3/', WURZEL),
   lies = f => JSON.parse(fs.readFileSync(new URL(f, V), 'utf8'));
+// what a module takes from the page's window without importing it (in the page everything is loaded): its module is loaded here as well
+async function fenster(W, f) {
+  const O = 'src/gbau/',
+    s = fs.readFileSync(new URL('src/' + f, V), 'utf8'),
+    N = [...new Set(s.match(/\bGB[A-Z0-9]{3,}\b/g))].filter(
+      n => !(n in globalThis) && !new RegExp(`^import \\{[^}]*\\b${n}\\b|export const ${n}\\b`, 'm').test(s)
+    );
+  if (N.length)
+    for (const d of fs.readdirSync(new URL(O, V)).filter(d => d.endsWith('.js'))) {
+      const q = fs.readFileSync(new URL(O + d, V), 'utf8');
+      if (N.some(n => q.includes(`window.${n} = ${n};`)))
+        await W.hol('gbau/' + d).catch(e => console.error(`${d}: ${e.message}`));
+    }
+}
 let M = null;
 // the program's modules, once
 export async function module() {
@@ -34,6 +48,7 @@ export async function module() {
     { GPMODEL } = await W.hol('gplan/gplan_model.js'),
     { GPSUN } = await W.hol('gplan/gplan_sun.js');
   const { GBINNEN } = await W.hol('gbau/gb_innen.js');
+  await fenster(W, 'gbau/gb_3d.js');
   GBIDEEN.dinge = GGDATEN;
   const P = 'extra/pflanzen/dist/gartenplaner/',
     DB = GPMODEL.index({
