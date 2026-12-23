@@ -265,7 +265,8 @@ test('every tool has a column, a sign, a name and one short sentence; an unknown
   const S = new Set(GGORD.SPALTEN.map(s => s[0]));
   assert.equal(S.size, 3);
   for (const [id, w] of Object.entries(GGORD.WERKZEUG)) {
-    assert.ok(S.has(w.s) && w.bild.includes('<') && w.name && w.satz.length > 8 && w.satz.length <= 38, id);
+    // (v26-praxis: the sentence of a tool with parts is its title only – the parts stand below its name)
+    assert.ok(S.has(w.s) && w.bild.includes('<') && w.name && w.satz.length > 8 && w.satz.length <= (w.teile ? 60 : 38), id);
   }
   assert.equal(GGORD.werkzeug('probe', 'Probe').name, 'Probe');
   assert.equal(GGORD.werkzeug('messen').name, 'Messen');

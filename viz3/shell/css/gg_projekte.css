@@ -1,9 +1,7 @@
-/* feat/garten-listen: the project list by year (#ggproj, viz3/src/gg/gg_projekte.js) – a small window under the bar like the frame's
-   „Plan & Listen“ – and the section „Jahr · Stand“ of the properties. The .gg-* pieces come from gestalten.css. */
-#ggproj{position:absolute;z-index:8;top:68px;right:12px;width:min(470px,calc(100% - 24px));max-height:calc(100% - 196px);overflow-y:auto;overscroll-behavior:contain;padding:14px;scrollbar-width:thin}
+/* feat/garten-listen: the project list by year (#ggproj, viz3/src/gg/gg_projekte.js) – a window at the left (place, frame and head:
+   .gg-fenster in gg_menue.css, gg_reiter.css) – and the section „Jahr · Stand“ of the properties. The .gg-* pieces come from gestalten.css. */
 #ggproj[hidden]{display:none}
 #ggproj button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
-#ggproj .gg-projekte-x{position:absolute;top:10px;right:10px}
 #ggproj h4{display:flex;align-items:center;gap:7px;margin:0 30px 6px 0;font:700 14px/1.2 var(--f-display)}
 #ggproj h5{margin:0 0 4px;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 #ggproj p{margin:4px 0}

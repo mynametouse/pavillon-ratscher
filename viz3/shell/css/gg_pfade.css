@@ -12,7 +12,6 @@
 .gg-pfade-pan[hidden]{display:none}
 body[data-gg="1"] .gg-pfade-pan{left:324px;top:72px}
 #ggbib.zu~.gg-pfade-pan{left:12px;top:122px}
-.gg-pfade-kopf b{font:700 14px/1.2 var(--f-display)}
 .gg-pfade-reihe{display:flex;flex-wrap:wrap;gap:5px}
 .gg-pfade-reihe .gg-chip{cursor:pointer}
 .gg-pfade-reihe .gg-chip.sm{padding:0 8px}
