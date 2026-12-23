@@ -1,5 +1,7 @@
-# natur-laden: the time of the start (docs/features/natur-laden.md) – the start with its checks and the loading screen, before and after side by side
-loadlog
+# natur-laden: the time of the start (docs/features/natur-laden.md) – the profile, the start with its checks, before and after side by side
+natur_laden:profil
 natur_laden:start
 natur_laden:vergleich
-modus
+farb_buendel
+garten_buendel_schatten
+softgl

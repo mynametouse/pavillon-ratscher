@@ -74,6 +74,13 @@ export const GGDINGE = (() => {
         // material that glows by itself). The glowing part gets a material of its own, dark until the lamp is switched on
         // (a built thing's flames and glowing parts are marked already)
         if (m.userData.flamme || m.userData.leucht) continue;
+        // (data: schirm – which of the model's meshes is the milky glass round the bulb: it shines too, softly)
+        if (d.schirm === meshes.indexOf(m) && !Array.isArray(m.material) && mt.emissive) {
+          m.userData.leucht = true;
+          m.userData.kraft = 0.42;
+          m.material = dunkel(mt);
+          continue;
+        }
         if (d.flamme && nm.includes(d.flamme)) {
           m.userData.flamme = true;
           m.visible = false;

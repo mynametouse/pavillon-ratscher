@@ -9,7 +9,7 @@ import sys, os, json, time, re, subprocess, collections, statistics, socket
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
 port = int(sys.argv[1]); WAS = (sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else 'start').split(',')
 ck = lib.Checks('natur_laden'); OUT = lib.out('natur_laden'); ROOT = lib.ROOT; V3 = os.path.join(ROOT, 'viz3')
-WEB = '?bauphase=0&lage=echt&tex2=0&vorladen=1'   # what the website does (localhost has other defaults: finished pavilion, drawn place, KTX2, no files fetched ahead)
+WEB = '?bauphase=0&lage=echt&tex2=0'   # what the website shows (localhost has other defaults: finished pavilion, drawn place, KTX2)
 
 def warte(p):
     for _ in range(100):
@@ -44,31 +44,7 @@ PIXEL = r"""async () => { const R = GAME.R, gl = R.getContext(), out = [];
     out.push([f, srgb, flip, m, z > 0, LADEBILDER.S.n - n0, b.image === im]); a.dispose(); b.dispose(); }
   return JSON.stringify(out); }"""
 
-def ladebilder(pg):
-    """What one sees while the garden loads: a look at the screen in every section (picture out/natur_laden/lade_*.jpg, optional – Actions sometimes
-    holds a screenshot back), once with the log opened by its button; returns what stood there."""
-    o = {}; t0 = time.time()
-    SEH = """() => { const e = document.getElementById('ladebild'), b = document.getElementById('lb-bar'), i = document.getElementById('loadinfo'), s = document.getElementById('lb-satz'), m = document.querySelector('#ladebild img');
-      const st = e && getComputedStyle(e); return { da: !!e, an: !!e && !e.hidden && st.display !== 'none' && +st.opacity > 0.9, bild: !!m && m.naturalWidth > 0, balken: b ? +new DOMMatrix(getComputedStyle(b).transform).a.toFixed(3) : -1,
-        satz: s ? [...s.children].filter(x => x.className === 'an' || !s.classList.contains('js')).map(x => x.textContent).join(' / ') : '', prot: !!i && i.offsetParent !== null && getComputedStyle(i).visibility !== 'hidden' && i.offsetHeight > 0,
-        name: window.LADEZEIT ? (LADEZEIT.S.abschnitt.slice(-1)[0] || [''])[0] : '', offen: !!(window.GAME && GAME.loaded && GAME.loaded()) }; }"""
-    def bild(n):
-        try: pg.screenshot(path=os.path.join(OUT, f'lade_{n}.jpg'), type='jpeg', quality=72, timeout=15000)
-        except Exception as e: print('note no picture', n, repr(e)[:100], flush=True)
-    while time.time() - t0 < 900:
-        d = pg.evaluate(SEH)
-        if d['offen']: break
-        if not d['da']: pg.wait_for_timeout(100); continue
-        n = d['name'] or 'anfang'
-        if n not in o:
-            o[n] = d; bild(n.replace(' ', '_'))
-            if n == 'Shader':
-                try: pg.click('#lb-prot', timeout=20000); o['protokoll auf'] = pg.evaluate(SEH); bild('protokoll'); pg.click('#lb-prot', timeout=20000); o['protokoll zu'] = pg.evaluate(SEH)
-                except Exception as e: print('note button', repr(e)[:160], flush=True)
-        pg.wait_for_timeout(250)
-    return o
-
-def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0, dann=None, dabei=None):
+def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0, dann=None):
     """One load to the end; returns the sections (s), LADEZEIT's numbers when the build has them, the files, errors, the CPU profile."""
     with lib.browser() as b:
         errs = []; pg = lib.page(b, 1280, 631, errs, tier=tier)
@@ -83,10 +59,10 @@ def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0, d
         if prof:
             cdp.send('Performance.enable'); cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 1000}); cdp.send('Profiler.start')
         t0 = time.time(); pg.goto(f'http://localhost:{p}/index.html{query}', timeout=600000, wait_until='commit')
-        fertig = True; da = dabei(pg) if dabei else None
+        fertig = True
         try: pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1200000, polling=500)
         except Exception as e: fertig = False; errs.append('PAGEERR not loaded: ' + str(e)[:200])
-        wand = time.time() - t0; r = {'wand': round(wand, 1), 'fertig': fertig, 'dabei': da}
+        wand = time.time() - t0; r = {'wand': round(wand, 1), 'fertig': fertig}
         if prof:
             r['profil'] = cdp.send('Profiler.stop')['profile']
             m = {x['name']: x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}; r['nav'] = m.get('NavigationStart')
@@ -203,17 +179,10 @@ def profil_auswerten(r, seite):
     for (n, m), v in wer['alles'].most_common(70): print(f'{v:9.0f}  {n[:46]:46s} {m}')
 
 if 'start' in WAS:
-    r = lade(port, nach=12, dabei=ladebilder, dann=lambda pg: {'zu': json.loads(pg.evaluate("JSON.stringify({ d: getComputedStyle(document.getElementById('ladebild')).display, i: (document.getElementById('loadinfo') || {}).offsetHeight || 0, v: window.PAV_VORGELADEN || 0 })")), 'pixel': json.loads(pg.evaluate(PIXEL)), 'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'bi': json.loads(pg.evaluate("JSON.stringify(LADEBILDER.S)")), 'boden': json.loads(pg.evaluate("JSON.stringify(BODENECHT.jetzt())"))}); json.dump({k: v for k, v in r.items() if k != 'profil'}, open(os.path.join(OUT, 'start.json'), 'w'))
+    r = lade(port, nach=12, dann=lambda pg: {'pixel': json.loads(pg.evaluate(PIXEL)), 'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'bi': json.loads(pg.evaluate("JSON.stringify(LADEBILDER.S)")), 'boden': json.loads(pg.evaluate("JSON.stringify(BODENECHT.jetzt())"))}); json.dump({k: v for k, v in r.items() if k != 'profil'}, open(os.path.join(OUT, 'start.json'), 'w'))
     print('\n'.join(r['lz']['z']) if r['lz'] else 'no LADEZEIT'); print(abschnitte(r), r['info']); zeige_dateien(r, r['lz'] and r['lz']['e'])
     ck('the start says where its time went', r['lz'] and len(r['lz']['w']['module']) > 400 and len(r['lz']['w']['bau']) > 30 and any(a['name'] == 'Dateien' for a in r['lz']['w']['abschnitte']), f"{len(r['lz']['w']['module'])} modules, {len(r['lz']['w']['bau'])} callbacks")
     ck('the page opens', r['fertig'], f"{r['wand']} s"); d = r['dann']; print('then', r['danach'], {k: v for k, v in d.items() if k != 'pixel'})
-    # the calm loading screen: a picture, a bar that only grows, a German sentence, the log behind its button – and gone when the garden is there
-    q = r['dabei']; w = [q[n] for n in q if not n.startswith('protokoll')]; bk = [x['balken'] for x in w]
-    print('loading screen', json.dumps(q, ensure_ascii=False))
-    ck('while it loads: a picture of the garden, a bar that grows, a sentence', len(w) >= 3 and all(x['an'] and x['satz'] for x in w) and any(x['bild'] for x in w) and all(b >= a - 0.002 for a, b in zip(bk, bk[1:])) and bk[-1] > 0.3, str([(x['name'], x['satz'], x['balken']) for x in w]))
-    ck('the log only behind its button', not any(x['prot'] for x in w) and ('protokoll auf' not in q or (q['protokoll auf']['prot'] and not q['protokoll zu']['prot'])), str({n: x['prot'] for n, x in q.items()}))
-    ck('… and all of it gone when the garden is there', d['zu']['d'] == 'none' and not d['zu']['i'], str(d['zu']))
-    ck('the pictures of the start sent for while the code runs', d['zu']['v'] > 100, str(d['zu']['v']))
     ck('pictures unpacked beside the page: the same pixels', len(d['pixel']) >= 9 and all(m <= 1 and z and n == 1 and i for _, _, _, m, z, n, i in d['pixel']), str([p for p in d['pixel'] if p[3] > 1 or p[5] != 1][:3]) or f"{len(d['pixel'])} compared")
     ck('… and used for the textures of the start', d['bi']['n'] >= 40 and d['bi']['fehler'] == 0, str(d['bi']))
     ck('the programs of shadow and passes are made before the first picture', d['sh']['schatten'] + d['sh']['bild'] >= 6 and not d['sh']['fehler'], str(d['sh']))

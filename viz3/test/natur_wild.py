@@ -59,7 +59,7 @@ with lib.browser() as b:
         n0 = J("BWKARTE.state().dinge"); 
         i = E(f"GBAU.add('hochbeet', {x}, {y}, {{ az: 90 }})"); E('GAME.step(0.016)'); a = J(f"[BWKARTE.dingAt({x}, {y}), BWKARTE.codeAt({x}, {y})]")
         ck('set down: its place is clear in the next picture', a[0] == 3 and a[1] == 0, json.dumps(a))
-        E(f"GBAU.move({i}, {x + 3}, {y})"); E('GAME.step(0.016)'); c = J(f"[BWKARTE.dingAt({x}, {y}), BWKARTE.codeAt({x}, {y}) & 31, BWKARTE.dingAt({x + 3}, {y})]")
+        E(f"GBAU.setze({i}, {{ x: {x + 3}, y: {y} }})"); E('GAME.step(0.016)'); c = J(f"[BWKARTE.dingAt({x}, {y}), BWKARTE.codeAt({x}, {y}) & 31, BWKARTE.dingAt({x + 3}, {y})]")
         ck('moved: the new place clear, the old one lawn again at once', c[0] == 0 and c[1] == 18 and c[2] == 3, json.dumps(c))
         E(f"GBAU.remove({i})"); E('GAME.step(0.016)'); d = J(f"[BWKARTE.dingAt({x + 3}, {y}), BWKARTE.codeAt({x + 3}, {y}) & 31]")
         ck('taken away: lawn again', d == [0, 18], json.dumps(d)); print('     ', json.dumps(n0), json.dumps(J("BWKARTE.state().dinge")), flush=True)
