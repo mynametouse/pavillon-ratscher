@@ -10,8 +10,7 @@ import { SAVE } from '../core/save.js';
 import { GGSZBILD } from './gg_szenen_bild.js';
 export const GGNEU = (() => {
   const VERSION = 'V23b';
-  const karte = (art, id) => (window.GBBILD && window.GBBILD.url && window.GBBILD.url(art, id)) || '',
-    regal = (id, gruppe) => GG => GG.bibliothek.zeige(id, gruppe);
+  const regal = (id, gruppe) => GG => GG.bibliothek.zeige(id, gruppe);
   // name, one sentence, a picture that is there anyway (of a card or a corner), where a click leads
   const NEU = [
     {
@@ -50,7 +49,7 @@ export const GGNEU = (() => {
     {
       name: 'Bauen mit Budget und Helfern',
       satz: 'Wie viel es kosten darf, und wie viele mitbauen',
-      bild: () => karte('bau', 'laube-veranda'),
+      bild: () => BASE + 'gbau/neu/budget.jpg', // (the arbour in its four levels, viz3/extra/natur-ordnung)
       hin: regal('bauten', 'Häuser'),
     },
   ];
