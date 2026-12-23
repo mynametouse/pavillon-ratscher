@@ -112,13 +112,16 @@ test('what the adviser and the lists say about a thing has no hole in it', () =>
 });
 
 test('what the test found by chance stays mended', () => {
-  // a post far beyond the reach of a free building: there is no footing out there, so there is nothing to suggest (it stumbled over it)
+  // a free building on a slope: where the ground lies more than three metres below its middle no footing can stand, so there is nothing to suggest – the
+  // pointer had only to pass over such a place with a post in the hand
   for (const k of ['pfosten', 'rund', 'fundament', 'balken', 'dielen', 'platte'])
-    for (const q of [
-      [225.7, 52.4, 0],
-      [-400, 0, 0],
-    ])
-      assert.doesNotThrow(() => GBFREIRAST.vorschlag([], k, { q, n: [0, 0, 1] }, {}), k + ' ' + q);
+    for (const tief of [-2, -3.2, -9, 20])
+      assert.doesNotThrow(
+        () => GBFREIRAST.vorschlag([], k, { q: [6, 2, tief], n: [0, 0, 1] }, { boden: () => tief }),
+        k + ' on ground at ' + tief + ' m'
+      );
+  assert.equal(GBFREIRAST.vorschlag([], 'pfosten', { q: [6, 2, -9], n: [0, 0, 1] }, { boden: () => -9 }), null);
+  assert.equal(GBFREIRAST.vorschlag([], 'pfosten', { q: [6, 2, -2], n: [0, 0, 1] }, { boden: () => -2 }).teile.length, 2);
   // the type's own pitch on another roof, the type's own height with another kind of fence: dropped as „the usual“ and back as something else
   for (const [typ, o, k] of [
     ['laube', { dach: 'pult', neig: 25 }, 'neig'],
