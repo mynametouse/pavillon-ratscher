@@ -94,3 +94,5 @@ freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Weg
 - `vs/vs_werk.js` liest neben `T.vs` auch `T.auf` (Aufbau einer Maschine in Schritten); `gb_3d.js` kennt die Stoffe `fert_*`.
 - In `gg/gg_ordnung.js` steht der Eintrag `fertigung` (Gruppe „planen“).
 - `werk/mod_lauf.js` lässt eine Maschine auch laufen, wenn „Dem Holz folgen“ davorsteht (vorher nur zu Fuß). `gg/gg_fertigung_weg.js` setzt wie die Fräse `CAMSET.fn` und `CAMSET.schatten` und stellt beide zurück.
+
+**V27c online seit 23.12.2026, 22:02** (ea733ba19): Prüfpaket 51433660361, Prüfen 51433660432, Feature 51433665094 (dazu 51430707751, 51430831540).
