@@ -22,6 +22,12 @@ Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `waerme`. Branch `
 - **Holzlager:** Der Holzhausen sagt, wie viele Raummeter er fasst und wie lange sie trocknen müssen.
 - **Sonne durchs Glas** zählt als Wärme mit, warmes Wasser aus dem Feuer kostet Holz.
 
+![Ein geplantes Blockbohlenhaus an einem Januarabend, der Ofen brennt](natur-waerme/winterabend.jpg)
+
+![Innen: gedämmt und verschalt, das Rohr geht zwischen zwei Sparren durchs Dach](natur-waerme/stube.jpg)
+
+![„Wärme“ beim Bungalow von heute, mit 16 cm Holzfaser gerechnet](natur-waerme/januarmorgen.jpg)
+
 ## Technik
 
 | Datei | Inhalt |
