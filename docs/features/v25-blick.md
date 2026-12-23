@@ -37,6 +37,7 @@ Mähroboter, bei Tag, im Abendlicht, mit Lampen und im Schnee; dazu die Bilder d
 | Dorf und Felder von oben | blaugraues Gras neben dem warmen Grün des Gartens | ein Grün | Luftbild vom April, aus dem Flugzeug bläulich |
 | Wiesen und Beete im Schnee | Grasnarbe geplanter Wiesen und Seggen sattgrün auf dem Schnee | Narbe unter dem Schnee, auf steilen Blättern kleine Hauben | Schnee lag nur auf dem Rasen |
 | Kieswege im Schnee | ein im Winter gelegter Weg blieb sechs Sekunden dunkel; ein im Winter entfernter kam im Sommer weiß wieder | sofort weiß, im Sommer kiesfarben | neue Flächen wurden nur alle sechs Sekunden gesucht, alte nicht zurückgestellt (Fund von `sinn`) |
+| Stufen zum Bach | fünf scharfe Quader, die über der Böschung schweben | abgetretene Platten mit gebrochenen Kanten und Moos, jede auf etwas Erde, die ins Gras ausläuft | unter jeder Vorderkante fehlten 8 cm Boden |
 | Herbst | die Luft leer | im Oktober und November fällt bei Wind ab und zu ein Blatt | gab es nicht |
 
 Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.

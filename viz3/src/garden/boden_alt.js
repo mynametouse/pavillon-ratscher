@@ -4,6 +4,8 @@
 // strip of earth where the lawn begins. Pictures drawn once in the page, plain materials with a picture (no new program), two meshes.
 //   krume()                 the picture of dug earth, half a metre of it, tileable (the planting holes of garden/garten_heute.js wear it too)
 //   betonplatte(w, l, prof) { platte, rand }: half its width and length (m), prof(a): the ground beside it at the distance a from the brook's middle
+//   trittplatten(L, boden)  { platten, erde }: v25-blick, the steps down to the brook. L [{ x, a, w, t, z, dick, stein }]: the middle (along the brook, away
+//                           from it), half its width and depth, its top, how thick, a natural stone; boden(a): the bank under them
 import * as THREE from 'three';
 import { ANISO, plain } from '../core/assets.js';
 import { rng } from './garten_kit.js';
@@ -277,4 +279,142 @@ export function betonplatte(w, l, prof) {
   moos.color.setRGB(1.35, 1.8, 0.95); // (overgrown: the same earth, olive with moss)
   const rand = netz(E, F, J, moos);
   return { platte, rand };
+}
+// ---------------- v25-blick: the steps down to the brook ----------------
+// (they were five sharp boxes with a stretched picture, and as the bank falls away under each of them one saw through below: they hung in the air)
+function trittbild(L) {
+  const B = 512,
+    H = 1024,
+    n = L.length,
+    [c, q] = bild(B, H),
+    R = rng(7207),
+    z = (a, b) => a + (b - a) * R();
+  L.forEach((s, k) => {
+    // one strip of the picture for each: x −w … w, y −t (to the water) … t
+    q.setTransform(B / (2 * s.w), 0, 0, H / n / (2 * s.t), B / 2, ((k + 0.5) * H) / n);
+    q.save();
+    q.beginPath();
+    q.rect(-s.w, -s.t, 2 * s.w, 2 * s.t);
+    q.clip();
+    const fleck = (x, y, r, farbe, alpha, lang = 1, dreh = R() * 3.14) => {
+      q.globalAlpha = alpha;
+      q.fillStyle = farbe;
+      q.beginPath();
+      q.ellipse(x, y, r * lang, r, dreh, 0, 6.2832);
+      q.fill();
+    };
+    const h0 = z(0.9, 1.08),
+      ton = (h, st = s.stein) =>
+        `rgb(${((st ? 112 : 134) * h * h0) | 0},${((st ? 103 : 129) * h * h0) | 0},${((st ? 90 : 115) * h * h0) | 0})`;
+    q.fillStyle = ton(1);
+    q.fillRect(-s.w, -s.t, 2 * s.w, 2 * s.t);
+    for (let i = 0; i < 46; i++)
+      fleck(z(-s.w, s.w), z(-s.t, s.t), z(0.03, 0.14), ton(R() < 0.5 ? 0.66 : 1.3), 0.12, 1.6);
+    // the grain; in a natural stone its layers
+    for (let i = 0; i < 1500; i++) fleck(z(-s.w, s.w), z(-s.t, s.t), z(0.001, 0.0034), ton(z(0.55, 1.45)), 0.6, 1.4);
+    if (s.stein)
+      for (let i = 0; i < 26; i++)
+        fleck(z(-s.w, s.w), z(-s.t, s.t), z(0.003, 0.012), ton(z(0.6, 1.3)), 0.3, 9, z(-0.12, 0.2));
+    // where one steps it is rubbed pale, at the back and in the corners earth and moss
+    for (let i = 0; i < 26; i++) fleck(z(-0.14, 0.14), z(-0.1, 0.07), z(0.03, 0.09), ton(1.42), 0.08, 1.5);
+    const MOOS = ['#46522a', '#566231', '#66703a', '#3b4724'];
+    for (let i = 0; i < 420; i++) {
+      const seite = R(),
+        tief = 0.13 * R() * R(),
+        u = z(-1, 1);
+      if (R() < 0.35 + 0.4 * Math.sin(u * 7 + k * 2.1)) continue;
+      const [x, y] =
+          seite < 0.55
+            ? [u * s.w, s.t - tief]
+            : seite < 0.8
+              ? [(k % 2 ? 1 : -1) * (s.w - tief), u * s.t]
+              : [u * s.w, tief - s.t],
+        f = R() < 0.3 ? '#3f3627' : MOOS[(R() * 4) | 0];
+      for (let j = 0; j < 4; j++)
+        fleck(x + z(-0.012, 0.012), y + z(-0.01, 0.01), z(0.003, 0.011), f, z(0.3, 0.75), 1.4);
+    }
+    for (let i = 0; i < 5; i++)
+      fleck(z(-s.w, s.w), z(-s.t, s.t), z(0.007, 0.013), R() < 0.5 ? '#7d5c34' : '#8f7a3c', 0.85, 1.9);
+    q.restore();
+  });
+  q.setTransform(1, 0, 0, 1, 0, 0);
+  return textur(c);
+}
+export function trittplatten(L, boden) {
+  const N = 36,
+    P = [],
+    U = [],
+    I = [],
+    E = [],
+    F = [],
+    J = [],
+    R = rng(7205),
+    // rings of N points become a skin
+    haut = (Q, k0, ringe) => {
+      for (let r = 0; r < ringe - 1; r++)
+        for (let i = 0; i < N; i++) {
+          const a = k0 + r * N + i,
+            b = k0 + r * N + ((i + 1) % N);
+          Q.push(a, a + N, b, b, a + N, b + N);
+        }
+    };
+  L.forEach((s, k) => {
+    // the outline: corners knocked off, the edge crumbled here and there; none lies quite level
+    const e = s.stein ? 5 : 14,
+      nx = (R() - 0.5) * 0.03,
+      ny = (R() - 0.5) * 0.03,
+      um = Array.from({ length: N }, (_, i) => {
+        const w = (i / N) * 2 * Math.PI,
+          c = Math.cos(w),
+          d = Math.sin(w),
+          g =
+            Math.pow(Math.pow(Math.abs(c), e) + Math.pow(Math.abs(d), e), -1 / e) *
+            (1 -
+              (s.stein ? 0.05 : 0.018) * R() -
+              0.05 * Math.max(0, Math.sin(i * 1.7 + k * 2.3) * Math.sin(i * 0.9 + k)));
+        return [c * g, d * g];
+      }),
+      k0 = P.length / 3,
+      dazu = (u, v, h) => {
+        P.push(s.x + u * s.w, s.z + h + nx * u + ny * v, s.a + v * s.t);
+        U.push(
+          0.5 + 0.496 * Math.max(-1, Math.min(1, u)),
+          1 - (k + 0.5 + 0.49 * Math.max(-1, Math.min(1, v))) / L.length
+        );
+      };
+    for (const [ein, h] of [
+      [0.014, -s.dick],
+      [0, -0.5 * s.dick],
+      [0, -0.013],
+      [0.009, -0.004],
+      [0.034, 0],
+      [Math.min(0.15, 0.6 * s.t), -0.002],
+    ])
+      for (const [u, v] of um) dazu(u * (1 - ein / s.w), v * (1 - ein / s.t), h);
+    haut(I, k0, 6);
+    dazu(0, 0, -0.005);
+    for (let i = 0; i < N; i++) I.push(k0 + 5 * N + i, k0 + 6 * N, k0 + 5 * N + ((i + 1) % N));
+    // what it lies on: earth and small stones, from under its edge out into the grass
+    const j0 = E.length / 3;
+    for (const r of [0, 1, 2])
+      um.forEach(([u, v], i) => {
+        const q = 0.5 + 0.5 * Math.sin(i * 1.3 + k * 1.9) * Math.sin(i * 0.5 + k),
+          aus = [-0.012, 0.022 + 0.02 * q, 0.06 + 0.07 * q + 0.03 * R()][r],
+          x = s.x + u * (s.w + aus),
+          a = s.a + v * (s.t + aus),
+          fuss = boden(a) - 0.016,
+          kopf = s.z - s.dick + 0.012,
+          h = r === 0 ? kopf : r === 2 ? fuss : fuss + (kopf - fuss) * (0.45 + 0.2 * q);
+        E.push(x, h, a);
+        F.push(x * 2, (a + h) * 2);
+      });
+    haut(J, j0, 3);
+  });
+  // (outside round: the skins run from below to the top, the earth from the top down)
+  for (let i = 0; i < J.length; i += 3) [J[i + 1], J[i + 2]] = [J[i + 2], J[i + 1]];
+  const platten = netz(P, U, I, plain({ color: 0xffffff, roughness: 0.94, map: trittbild(L) })),
+    boeden = plain({ color: 0xffffff, roughness: 1, map: krume() });
+  boeden.color.setRGB(1.15, 1.25, 0.95);
+  platten.castShadow = true;
+  return { platten, erde: netz(E, F, J, boeden) };
 }
