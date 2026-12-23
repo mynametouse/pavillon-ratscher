@@ -77,7 +77,7 @@ Was rot war, und warum:
 |---|---|
 | `v27_menue` „nachbarn“ | Test am alten Platz des Gartens; berichtigt, grün in 51405020189 |
 | `v27_arten:setzen` „zweihundert Bäume“ | Test maß, während die 46 Netze noch entstanden (danach kostet ein Schritt dasselbe wie vorher); ein Shader-Programm kommt beim allerersten Baum dazu, das wird mit V27b beim Laden gewärmt |
-| `natur_nachbarn` „Zurück zum Grundstand“ | Programm, klein: Der Rasen, wo eine Scheune zwischendurch stand, blieb trocken; behoben in bfdb841c7 (`BWKARTE.neu`), kommt mit V27b |
+| `natur_nachbarn` „Zurück zum Grundstand“ | Programm, klein: Der Rasen vor einer zurückgestellten Scheune sah abgetreten aus, weil ihr alter Platz als kahle Stelle gemerkt blieb; behoben in 37dd93d64, kommt mit V27b |
 | `v25_haerte:nachbau=bestand` | Test: „Was ist neu?“ ging mitten im Test auf und nahm das erste Esc; Kollider von vier Modellen wurden als Kasten verglichen |
 
-Nachprüfung mit berichtigten Tests: Prüfpaket 51407722654, Prüfen 51407722507, Feature 51401600342 (Nachprüfung 51407730053) (bfdb841c7).
+Nachprüfung mit berichtigten Tests: Prüfpaket 51407722654, Prüfen 51407722507, Feature 51407730053 (bfdb841c7) – rot blieb nur der Rasen.
