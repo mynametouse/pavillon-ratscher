@@ -208,6 +208,7 @@ export const GB3D = (() => {
     vsw: () => VSWBILD.fest(),
     vsw_klar: () => VSWBILD.klar(),
     vsw_nass: () => VSWBILD.nass(),
+    vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
   };
   // natur-strom: the face of a module – 6 × 18 half cells, almost black, a hair of blue that differs from cell to cell, ten fine wires on each,
   // the gap in the middle, the pale corners of the cells; u runs along the module's long side
@@ -561,6 +562,7 @@ export const GB3D = (() => {
   FLAT.add('w_gischt'); // garten-wasser2: foam lies on the water
   FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
   function mat(key, o) {
+    if (key.startsWith('vsb:')) key = key.slice(key.lastIndexOf(':') + 1); // natur-strom: a part that turns – a mesh of its own, no material of its own
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
@@ -1232,6 +1234,7 @@ export const GB3D = (() => {
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
+      if (e.m.startsWith('vsb:')) m.userData.vsb = e.m.split(':')[1]; // natur-strom: vs/vs_strom_leben.js moves it
       group.add(m);
     }
     if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground

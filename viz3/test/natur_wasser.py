@@ -46,7 +46,7 @@ with lib.browser() as b:
         q = J("""(() => { const M = new Set(); let n = 0, t = 0; for (const L of GB3D.LIVE.values()) L.group.traverse(o => { if (!o.isMesh) return; n++;
                  t += o.geometry.attributes.position.count / 3; if (/^vsw/.test(o.material.name)) M.add(o.material.name); });
                  return { M: [...M].sort(), n, t: Math.round(t), p: GAME.R.info.programs.length, leer: [...GB3D.LIVE.values()].filter(L => !L.group.children.length).length }; })()""")
-        ck('their own parts share three materials', set(q['M']) <= {'vsw', 'vsw_klar', 'vsw_nass'} and 'vsw' in q['M'], json.dumps(q))
+        ck('their own parts share four materials', set(q['M']) <= {'vsw', 'vsw_klar', 'vsw_nass', 'vsw_lose'} and 'vsw' in q['M'], json.dumps(q))
         ck('none is empty, together under 140 000 triangles', q['leer'] == 0 and q['t'] < 140000, json.dumps(q))
         ck('at most two new programs after the first four', q['p'] - prog <= 2, f"{prog} -> {q['p']}")
         # list and check
@@ -82,6 +82,9 @@ with lib.browser() as b:
         ck('jets in the picture, all of one material', n >= 8 and E("(() => { const M = new Set(); GAME.scene.traverse(o => { if (o.name === 'gg-wasser') M.add(o.material.uuid); }); return M.size; })()") == 1, str(n))
         ck('running water brings no further program than one', E('GAME.R.info.programs.length') - vor <= 1, f"{vor} -> {E('GAME.R.info.programs.length')}")
         bild('2_wasser')
+        E(f'GGWASSER.auf({ids[0]}); GGWASSER.auf({ids[16]}); for (let i = 0; i < 8; i++) GAME.step(0.05)')
+        w = J(f"[{ids[0]}, {ids[16]}].map(i => {{ const m = GB3D.LIVE.get(i).group.children.find(m => m.material && m.material.name === 'vsw_lose'), a = GGWASSER.AN.get(i); return [m ? +(Math.abs(m.rotation.x) + Math.abs(m.rotation.y)).toFixed(3) : -1, a ? +a.t.toFixed(2) : -1, !!(a && a.lose)]; }})")
+        ck('the lever and the head of the sprinkler move', all(q[0] > 0.02 for q in w), json.dumps(w))
         for _ in range(8):
             E('for (let i = 0; i < 10; i++) GAME.step(0.05)')
         ck('the pump stops by itself', not E(f'GGWASSER.laeuft({ids[0]})'))
@@ -100,6 +103,11 @@ with lib.browser() as b:
         E("document.querySelector('#ggeig .gg-ws-l').scrollIntoView({ block: 'center' })")
         lib.page_shot(pg, OUT, '4_labor')
         E("localStorage.removeItem('pav-vs-labor')")
+        # January: outdoors nothing runs, the frost-proof tap does
+        fr = E("GBAU.add('vs-zapfstelle', 0, 12, { az: 270, o: { bauart: 'frost' } })")
+        steps(3)
+        w = J(f"(() => {{ const t = CLOCK.t; CLOCK.t += 214 * 1440; const r = [GGWASSER.auf({ids[14]}), GGWASSER.auf({fr})]; CLOCK.t = t; GGWASSER.zu({fr}); r.push(GGWASSER.auf({ids[14]})); GGWASSER.zu({ids[14]}); return r; }})()")
+        ck('January: the plain tap is empty, the frost-proof one runs; in June both do', w == [False, True, True], json.dumps(w))
         # on foot: the button offers it
         E("GG.ansicht('fuss')")
         steps(30)

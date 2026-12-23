@@ -374,7 +374,7 @@ export const VSTROM = (() => {
   const fertig = (B, q, x = {}) => {
     B.top = q.top;
     B.bare = !q.dach;
-    B.info = { vs: Object.assign({ oben: !!q.dach }, x) };
+    B.info = { vs: Object.assign({ oben: !!q.dach }, q.dreh ? { dreh: q.dreh } : {}, x) };
     return B;
   };
   const klein = {
@@ -847,7 +847,8 @@ export const VSTROM = (() => {
     if (e) {
       const f = fluss(N, e),
         P = E.pruefeLeitung(e.laenge, f.i, f.u, e.q),
-        si = E.sicherung(f.i, e.q);
+        si0 = E.sicherung(f.i, e.q),
+        si = e.netz === 'ac230' && si0 && si0 < 16 && E.IZ[e.q] >= 16 ? 16 : si0; // (a socket's circuit has 16 A)
       return {
         titel:
           { pv: 'Modulkabel', dc12: 'Kabel 12 Volt', dc48: 'Kabel 48 Volt', ac230: 'Kabel 230 Volt' }[e.netz] ||

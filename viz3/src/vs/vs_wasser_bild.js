@@ -301,5 +301,11 @@ export const VSWBILD = (() => {
     m.name = 'vsw_nass';
     return m;
   };
-  return { fest, klar, nass };
+  // the same look in a mesh of its own
+  const lose = () => {
+    const m = fest();
+    m.name = 'vsw_lose';
+    return m;
+  };
+  return { fest, klar, nass, lose };
 })();

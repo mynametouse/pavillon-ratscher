@@ -372,7 +372,10 @@ export const GGVSORT = (() => {
           const h = N.knoten.get('b:' + k);
           if (!q && h && h !== H) q = imHaus(typ, o, h);
         }
-        if (!q && H) q = draussen(typ, o, H.p, 2, 9, { az: achse(H.foot) });
+        if (!q && H) {
+          if (o && o.platz === 'haus') o = Object.assign({}, o, { platz: 'frei' }); // (out of doors it needs its little roof)
+          q = draussen(typ, o, H.p, 2, 9, { az: achse(H.foot) });
+        }
       } else if (wo === 'traufe') {
         // at the first roof that stands far enough from the brook
         for (const h of [H, ...['washhouse', 'holzhaus', 'werkstatt'].map(k => N.knoten.get('b:' + k))])

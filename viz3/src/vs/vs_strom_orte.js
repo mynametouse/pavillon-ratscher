@@ -370,17 +370,6 @@ export const VSORTE = (() => {
     S.n = out.length;
     return out;
   }
-  // where a new field goes: the best place for the winter; a roof or a wall may bring a tenth less – it leaves the meadow free. passt(P): may this outline of
-  // ground be used; ziel: where its cable goes – every metre costs copper and volts
-  function neu(o, passt, ziel) {
-    const L = suche({ zahl: +o.anz || 2, produkt: o.produkt }),
-      w = p =>
-        p.winter *
-        (p.art === 'boden' ? 1 : 1.1) *
-        (1 - 0.008 * Math.max(0, ziel ? Math.hypot(p.x - ziel[0], p.y - ziel[1]) - 8 : 0));
-    L.sort((a, b) => w(b) - w(a));
-    return L.find(p => p.art !== 'boden' || !passt || passt(p)) || null;
-  }
   // ---------------------------------------------------------------- the harvest where they stand ----------------------------------------------------------------
   // the middles of the modules of a field in the world
   function punkte(it, o, M) {
@@ -533,7 +522,7 @@ export const VSORTE = (() => {
       }
     }
   }
-  return { suche, neu, ertrag, ernte, anlegen, daecher, waende, S };
+  return { suche, ertrag, ernte, anlegen, daecher, waende, S };
 })();
 window.VSORTE = VSORTE;
 window.VSSONNE = SO;

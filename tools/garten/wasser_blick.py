@@ -68,6 +68,7 @@ if __name__ == '__main__':
             for _ in range(5): E('GAME.step(0.05)')
             if k.startswith('lauf-'):
                 E(f'GGWASSER.auf({i})')
+                if k == 'lauf-pumpe': E(f'GGWASSER.AN.get({i}).t = 0.42')     # the lever up, about to go down
                 if k == 'lauf-regner': E(f'GGWASSER.AN.get({i}).t = 3.6')     # the throw across the picture
                 for _ in range(5): E('GAME.step(0.05)')
             # the eye itself, set by hand (as tools/garten/bilder.py does): any height, any distance, 34 degrees wide

@@ -3,6 +3,7 @@
 // (plus red, minus black, the volts adding up against what the input bears), what the place brings month by month, what a station starts and what not –
 // each with one sentence and a „Warum?“. Registered through window.GGQ; nothing runs until something electrical is chosen.
 //   VSSUI.html(id)      the section for a thing of the plan (also for the panel „Versorgung“)      VSSUI.klick(target, id) → true when it was one of its buttons
+//   VSSUI.messwerte(N, id)   a cable: volts in and out, the numbers (gg/gg_versorgung.js shows it for a chosen line)
 //   VSSUI.plaetze(id)   the best places for these modules, shown in the section
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
@@ -90,6 +91,23 @@ export const VSSUI = (() => {
     q
       ? `<p class="vs-q">Preis ${esc(q.stand)}${q.ann.includes('preis') ? ' (Annahme)' : ''}, Werte: ${q.quelle.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(seite(u))}</a>`).join(', ')}</p>`
       : '';
+  // a cable as the meter sees it: the volts that go in, those that arrive (the wedge: what the wire keeps for itself as heat), then the numbers
+  function messwerte(N, id) {
+    const e = N.kanten.find(q => q.id === id),
+      m = e && ['pv', 'dc12', 'dc48', 'ac230'].includes(e.netz) ? VSTROM.messen(N, id) : null;
+    if (!m) return '';
+    const f = VSTROM.fluss(N, e),
+      L = VSELEK.leitung(e.laenge, f.i, f.u, e.q),
+      an = Math.max(0, f.u - L.du),
+      k = Math.min(1, L.proz / 12), // (a drop of 12 % fills the picture)
+      y = 6 + k * 22;
+    return (
+      `<div class="vs-strom"><svg class="vs-kabel" viewBox="0 0 240 44" role="img" aria-label="Spannung am Anfang und am Ende"><path class="soll" d="M0 6H240V34H0z"/><path style="fill:${FARBE[m.lv]}" d="M0 6L240 ${y}V34H0z"/><text x="6" y="24">${de(f.u, f.u < 100 ? 1 : 0)} V</text><text x="234" y="${Math.max(24, y + 8)}" text-anchor="end">${de(an, f.u < 100 ? 1 : 0)} V</text></svg>` +
+      satz(m.lv, m.text, m.warum) +
+      tafel(m.werte) +
+      '</div>'
+    );
+  }
   // ---------------------------------------------------------------- what a station starts ----------------------------------------------------------------
   const GERAETE = [
     { name: 'Licht, Handy, Laptop', w: 120, motor: 'elektronik' },
@@ -205,6 +223,6 @@ export const VSSUI = (() => {
       },
     });
   });
-  return { html, klick, plaetze, graph, GERAETE };
+  return { html, messwerte, klick, plaetze, graph, GERAETE };
 })();
 window.VSSUI = VSSUI;
