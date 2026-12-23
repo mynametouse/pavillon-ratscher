@@ -6,7 +6,7 @@
 //   ROBSCHATTEN.an(H, on)       ROBSCHATTEN.weg(H)
 import * as THREE from 'three';
 import { markDirty } from '../core/assets.js';
-import { fsAdd } from '../npc/npc_real.js';
+import { fsAdd, fsWeg } from '../npc/npc_real.js';
 import { RENDER } from '../render/render.js';
 export const ROBSCHATTEN = (() => {
   const LEER = { visible: false };
@@ -35,11 +35,10 @@ export const ROBSCHATTEN = (() => {
     for (const [m, s] of H.M) m.castShadow = s && !ja;
     markDirty(true);
   }
-  // (the list of figures keeps its entry: it stays hidden and lets go of the meshes' group)
   function weg(H) {
     if (!H) return;
-    H.fig.g = LEER;
     H.an = false;
+    fsWeg(H.fig);
   }
   return { neu, an, weg };
 })();
