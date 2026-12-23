@@ -1,7 +1,7 @@
 // ===================== v25-praxis: „Dieses Wochenende“ – the draft, the diary, the season and the weather of the next days on one sheet (GGWOCHE) =====================
 // Falko, 23.12.2026: „… an Dinge, an die ich noch nicht gedacht habe“. On Friday evening one question counts: who comes, how will the weather be, what do we get done, what has to
 // be in the car? The planner knew all the pieces (steps, hours, lists, weather, diary), nobody laid them side by side. A window at the left of the garden: which weekend, how many
-// hands, what is built and how far it is – and the two days follow. One page of paper, the same as text for the helpers, and on Sunday evening one click writes it into the diary:
+// hands, what is built and how far it is – and the two days follow. One page of paper, a short message for the helpers, and on Sunday evening one click writes it into the diary:
 // the next weekend begins where this one ended.
 //   GGWOCHE.oeffne({ was?: [id], heute?: 'JJJJ-MM-TT' }) · .zu() · .an · .D (what is shown, tests) · .drucke() · .text()
 // Worked out by gg/gg_wochenende_rein.js, drawn by gg/gg_wochenende_blatt.js. The weather comes through WETTER (one request when the window opens, none in test browsers).
@@ -133,7 +133,7 @@ export const GGWOCHE = (() => {
     geladen = true;
     const v = SAVE.get(KEY);
     if (!v) return;
-    U.was = Array.isArray(v.was) ? v.was.filter(k => typeof k === 'string').slice(0, 3) : [];
+    U.was = Array.isArray(v.was) ? v.was.filter(k => typeof k === 'string').slice(0, 5) : [];
     U.eigen = v.eigen !== false;
     for (const [k, a] of Object.entries(v.ab || {})) if (a && Number.isInteger(a.i) && a.i >= 0) U.ab[k] = a;
   }
@@ -242,7 +242,7 @@ export const GGWOCHE = (() => {
           );
         })
         .join('') +
-      (rest.length && D.vor0.length < 3
+      (rest.length && D.vor0.length < 5
         ? `<select class="gg-wo-dazu" data-wo-dazu aria-label="Etwas dazunehmen"><option value="">+ Etwas dazunehmen</option>${rest
             .map(q => `<option value="${esc(q.key)}">${esc(q.name)}${q.idee ? ' (Idee)' : ''}</option>`)
             .join('')}</select>`
@@ -276,10 +276,11 @@ export const GGWOCHE = (() => {
     h += `<p class="gg-fein">Zeiten, Mengen und Preise sind geschätzt. ${esc(wxText(D))}</p>`;
     return h;
   }
+  const KOPIE = D => (D && D.n > 1 ? 'Nachricht an Helfer' : 'Als Text kopieren');
   const fuss = D =>
     D.P
       ? '<button type="button" class="gg-btn pri" data-wo="druck" title="Eine Seite A4, zum Drucken oder als PDF">Drucken</button>' +
-        '<button type="button" class="gg-btn" data-wo="text" title="Als Text in die Zwischenablage, zum Verschicken">Für die Helfer kopieren</button>' +
+        `<button type="button" class="gg-btn" data-wo="text" title="${D.n > 1 ? 'Eine kurze Nachricht in die Zwischenablage: wann, was, was mitbringen' : 'Das ganze Blatt als Text in die Zwischenablage'}">${KOPIE(D)}</button>` +
         '<button type="button" class="gg-btn" data-wo="buch" title="Schreibt Schritte und Stunden auf eine Seite im Tagebuch. Das nächste Wochenende fängt dann dort an, wo dieses aufhört.">Geschafft</button>'
       : '<button type="button" class="gg-btn pri" data-wo="druck" title="Eine Seite A4, zum Drucken oder als PDF">Drucken</button>';
   function render() {
@@ -393,11 +394,12 @@ export const GGWOCHE = (() => {
     });
     return true;
   }
-  const text = () => (U.D ? R.text(U.D) : '');
+  // for those who come along a short message; alone: the whole sheet as text
+  const text = () => (U.D ? (U.D.n > 1 && R.helfer(U.D)) || R.text(U.D) : '');
   function kopiere(b) {
     const gut = () => {
         b.textContent = 'Kopiert';
-        setTimeout(() => b.isConnected && (b.textContent = 'Für die Helfer kopieren'), 1800);
+        setTimeout(() => b.isConnected && (b.textContent = KOPIE(U.D)), 1800);
       },
       schlecht = () => {
         const w = window.open('', '_blank');
@@ -440,15 +442,13 @@ export const GGWOCHE = (() => {
     merke();
     for (const { v, q } of L.reverse()) {
       const S = v.W.schritte.filter(s => v.nrn.includes(s.nr)),
-        a = S[0].nr,
-        b = S[S.length - 1].nr,
         B = GGTAGEBUCH.fuerBau({ art: 'bau', id: q.id }),
         id = await GGTAGEBUCH.neu({ bau: B && B.bau });
       await GGTAGEBUCH.aendere(
         id,
         {
           tag,
-          titel: `${q.name}: ${v.fertig ? 'fertig' : a === b ? 'Schritt ' + a : `Schritt ${a} bis ${b}`}`,
+          titel: `${q.name}: ${v.fertig ? 'fertig' : 'Schritt ' + R.reihe(S.map(s => s.nr))}`,
           text: S.map(s => `${s.nr}. ${s.titel}`).join('\n'),
           stunden: Math.max(0.5, Math.round(v.std * D.P.n * 2) / 2),
           ...wetterFuers(D, tag),

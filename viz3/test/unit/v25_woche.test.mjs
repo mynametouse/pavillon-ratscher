@@ -316,3 +316,31 @@ test('on Saturday morning: nothing begins on the roof or with concrete before th
     assert.ok(!/undefined|NaN/.test(R.text(D)), iso);
   }
 });
+
+test('the message for the helpers: when, what, the weather, what to bring – no prices, nobody\'s list', () => {
+  const D = blatt([vorhaben('schuppen'), vorhaben('gartenbank')], '2027-05-19', { n: 3, wetter: [SCHOEN, SCHOEN, SCHOEN] }),
+    t = R.helfer(D);
+  assert.match(t, /^Am Wochenende Sa 22\. bis So 23\. Mai bauen wir: „Geräteschuppen“/);
+  assert.match(t, /Samstag, 22\. Mai, 8:00 bis etwa \d+:\d\d Uhr: /);
+  assert.match(t, /Bitte mitbringen: feste Schuhe und Handschuhe, wer hat: /);
+  assert.ok(!/€|undefined|NaN/.test(t) && t.length < 900, t);
+  const frost = { nacht: -8, vm: { T: -5 }, nm: { T: -2 } };
+  assert.match(R.helfer(blatt([vorhaben('schuppen', 25)], '2027-01-13', { wetter: [frost, frost] })), /bauen wir nicht/);
+});
+
+test('the steps in words: runs, single ones, those pulled ahead', () => {
+  const f = R.reihe;
+  assert.deepEqual([f([3]), f([3, 4]), f([1, 2, 3]), f([1, 2, 3, 4, 9, 11, 13, 15]), f([1, 2, 5, 6, 7])], ['3', '3 und 4', '1 bis 3', '1 bis 4, 9, 11, 13 und 15', '1, 2 und 5 bis 7']);
+  const D = blatt([vorhaben('schuppen')], '2027-04-21', { n: 3, wetter: [{ nacht: 5, vm: { T: 9, P: 9 }, nm: { T: 9, P: 9 } }, SCHOEN] });
+  assert.match(D.saetze[0], /^Schritt 1 bis \d+, 9, .* und 15 von 39 sind getan\.$/, D.saetze[0]);
+  // one line across the break at noon
+  for (const t of D.P.tage) t.zeilen.forEach((z, i) => i && z.art === 'schritt' && assert.ok(z.i !== t.zeilen[i - 1].i || z.p !== t.zeilen[i - 1].p, z.titel));
+});
+
+test('before one begins: the building office, the lines in the ground, the helpers\' insurance – once, not every weekend', () => {
+  const k = (typ, ab, n) => blatt([vorhaben(typ, ab)], '2027-04-12', { n }).klaeren.join(' | ');
+  assert.match(k('schuppen', 0, 3), /Bauamt.*Kabel oder Rohr.*Helfer versichern/);
+  assert.ok(!/Helfer/.test(k('schuppen', 0, 1)), 'alone: nobody to insure');
+  assert.ok(!/Helfer|Bauamt/.test(k('schuppen', 12, 3)), 'later: it is done');
+  assert.ok(!/Helfer|Bauamt/.test(k('hochbeet', 0, 3)), 'a raised bed is a favour');
+});
