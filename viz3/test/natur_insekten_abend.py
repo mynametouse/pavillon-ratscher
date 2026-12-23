@@ -174,7 +174,20 @@ with lib.browser() as b:
         nah('54_nachtfalter_kreist', "t.id === 'motte' && t.st === 'kreist'", 0.3, 26, 0.2)
         E("GARTEN.set('aussen', false, true); 0")
         for i in range(30): E('GAME.step(0.1)')
-        ck('no lamp, no moths', J('INSEKTEN.stand()')['um']['lampe'] == 0 and E("INSEKTEN.S.tiere.filter(a => a.id === 'motte' && a.st === 'kreist').length") == 0)
+        ck('no lamp, no moths', E("INSEKTEN.S.um.lampe.filter(l => l.key === 'aussen').length") == 0 and E("INSEKTEN.S.tiere.filter(a => a.id === 'motte' && a.st === 'kreist' && a.L && a.L.key === 'aussen').length") == 0)
+        # a lamp in the room: its light falls out of the windows, moths flutter there, outside
+        E("GARTEN.set('bungalow', true, true); 0")
+        da = bis(E, "INSEKTEN.S.fenster.get('bungalow') && INSEKTEN.S.fenster.get('bungalow').da")
+        F = J("((INSEKTEN.S.fenster.get('bungalow') || {}).L || []).map(o => [o.x, o.y, o.z, o.n[0], o.n[1]].map(v => +v.toFixed(2)))")
+        ck('the windows are found where the light falls out', da and 1 <= len(F) <= 3, json.dumps(F))
+        if F:
+            f = F[0]
+            stehe(f[0] + f[3] * 2.3, f[1] + f[4] * 2.3, math.degrees(math.atan2(-f[3], -f[4])), 2, 90)
+            m = J("INSEKTEN.S.tiere.filter(a => a.id === 'motte').map(a => [a.st, a.L ? a.L.key : ''])")
+            ck('moths at the lit window, outside', len(m) >= 1 and E("INSEKTEN.debug.tiere().filter(t => t.imHaus).length") == 0, json.dumps(m))
+            lib.shot(pg, OUT, '55_fenster')
+            nah('56_falter_am_fenster', "t.id === 'motte' && (t.st === 'ruht' || t.st === 'kreist')", 0.35, 30, 0.1, 200)
+        E("GARTEN.set('bungalow', false, true); 0")
 
     # ---- glow-worms by the brook ----
     E('NI.tag(6, 24, 23, 5); INSEKTEN.debug.lage({ wind: 0.5, T: 16 }); 0')

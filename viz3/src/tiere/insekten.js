@@ -71,12 +71,14 @@ export const INSEKTEN = (() => {
       letzt: 0,
       frisch: true,
       // what INSORTE found round one: water, stalks over it, what smells, lamps that burn
-      um: { nass: [], halm: [], dung: [], lampe: [], nist: [], gras: 0 },
+      um: { nass: [], halm: [], dung: [], lampe: [], innen: [], nist: [], gras: 0 },
       schwarm: [],
       strasse: null,
       rast: new Map(),
       nest: new Map(),
       sitz: null,
+      fenster: new Map(),
+      arbeit: null,
       mueckeT: 25,
       nah: false,
       hx: NaN,
@@ -837,86 +839,133 @@ export const INSEKTEN = (() => {
     herein('stechmuecke', false);
   }
   // ---------------- feeling out what stands there ----------------
-  // where a moth may sit beside a lamp that burns, how high the ants' road lies, where the holes of an insect hotel are: what is drawn there is cut out once, a millisecond a frame, then asked by
-  // rays (INSORTE.schnitt). Called every frame, does something only when there is something new near by
-  function tasten() {
-    const Q = S.strasse,
-      nah = (x, y, r) => hyp(x - W.beob[0], y - W.beob[1]) < r;
-    if (Q && !Q.da) {
-      const m = Q.s.P[Q.s.P.length >> 1];
-      if (nah(m[0], m[1], 7)) {
-        const g = grund(m[0], m[1]);
-        if (!Q.schnitt)
-          Q.schnitt = INSORTE.schnitt(
-            m[0],
-            m[1],
-            g,
-            Math.min(5, 0.8 + Math.max(...Q.s.P.map(p => hyp(p[0] - m[0], p[1] - m[1]))))
-          );
-        if (!Q.schnitt.weiter(1)) return;
-        Q.z = Q.s.P.map(p => {
-          const g = grund(p[0], p[1]),
-            h = Q.schnitt.strahl(p[0], p[1], g + 0.7, 0, 0, -1, 0.75);
-          // (a step or a tub in the way: they go round below, not over it)
-          return h && h.z < g + 0.45 ? h.z : g;
-        });
-        Q.schnitt = null;
-        Q.da = true;
-        return;
+  // where a moth may sit beside a lamp, where the light of a room falls out of a window, how high the ants' road lies, where the holes of an insect hotel and
+  // the top of a table are: what is drawn there is cut out once, then asked by rays (INSORTE.schnitt). Each of these is a piece of work in small steps
+  // (yield); a frame gives a millisecond to it, and only when there is something new near by
+  function* ausschneiden(x, y, z, r) {
+    const q = INSORTE.schnitt(x, y, z, r);
+    do yield;
+    while (!q.weiter(0.7));
+    yield;
+    return q;
+  }
+  const ARBEIT = {
+    *strasse(Q) {
+      const P = Q.s.P,
+        m = P[P.length >> 1],
+        r = Math.min(5, 0.8 + Math.max(...P.map(p => hyp(p[0] - m[0], p[1] - m[1])))),
+        q = yield* ausschneiden(m[0], m[1], grund(m[0], m[1]), r),
+        Z = [];
+      for (const p of P) {
+        const g = grund(p[0], p[1]),
+          h = q.strahl(p[0], p[1], g + 0.7, 0, 0, -1, 0.75);
+        // (a step or a tub in the way: they go round below, not over it)
+        Z.push(h && h.z < g + 0.45 ? h.z : g);
+        yield;
       }
-    }
+      Q.z = Z;
+      Q.da = true;
+    },
     // somebody sits still: what is there beside him that a butterfly could settle on
-    if (S.ruhT > 8) {
-      let q = S.sitz;
-      if (!q || hyp(q.x - W.beob[0], q.y - W.beob[1], q.z - W.beob[2]) > 0.4)
-        S.sitz = q = { x: W.beob[0], y: W.beob[1], z: W.beob[2], L: [], da: false, schnitt: null };
-      if (!q.da) {
-        if (!q.schnitt) q.schnitt = INSORTE.schnitt(q.x, q.y, q.z - 0.5, 1.35);
-        if (!q.schnitt.weiter(1)) return;
-        q.L = INSORTE.neben(q.x, q.y, q.z, q.schnitt);
-        q.schnitt = null;
-        q.da = true;
-        return;
-      }
-    }
+    *sitz(w) {
+      w.L = yield* INSORTE.neben(w.x, w.y, w.z, yield* ausschneiden(w.x, w.y, w.z - 0.5, 1.35));
+      w.da = true;
+    },
     // the front of an insect hotel, the rim of a bird bath, the top of a table
-    for (const q of S.um.nist) {
-      let w = S.nest.get(q.key);
-      if (!w) {
-        if (S.nest.size > 24) S.nest.clear();
-        S.nest.set(q.key, (w = { L: [], da: false, schnitt: null }));
-      }
-      if (w.da) continue;
-      if (!w.schnitt) w.schnitt = INSORTE.schnitt(q.x, q.y, q.g + 0.9, 1.4);
-      if (!w.schnitt.weiter(1)) return;
-      w.L = INSORTE.front(q, w.schnitt);
-      w.schnitt = null;
+    *nest(w, o) {
+      w.L = yield* INSORTE.front(o, yield* ausschneiden(o.x, o.y, o.g + 0.9, 1.4));
       w.da = true;
       S.neu = true;
-      return;
+    },
+    *lampe(w, l) {
+      const q = yield* ausschneiden(l.x, l.y, l.z, l.feuer ? 2.25 : 1.4),
+        L = [];
+      for (let i = 0; i < 24 && L.length < 7; i++) {
+        const o = INSORTE.rast(l, q, R);
+        if (o && !I.drin(o.x + o.n[0] * 0.03, o.y + o.n[1] * 0.03, o.z, W.haus)) L.push(o);
+        yield;
+      }
+      w.L = L;
+      w.da = true;
+    },
+    *fenster(w, l) {
+      const q = yield* ausschneiden(l.x, l.y, l.z, 3.4),
+        L = [];
+      for (let i = 0; i < 48 && L.length < 3; i++) {
+        const o = INSORTE.fenster(l, q, i, W.haus, I.drin);
+        if (o && L.every(p => hyp(p.x - o.x, p.y - o.y) > 0.8))
+          L.push(Object.assign(o, { key: l.key + '#' + L.length, feuer: 0, hell: l.hell * 0.4 }));
+        yield;
+      }
+      w.L = L;
+      w.da = true;
+    },
+  };
+  // the next thing to find out, or null
+  function naechste() {
+    const nah = (x, y, r) => hyp(x - W.beob[0], y - W.beob[1]) < r,
+      zu = (M, key) => {
+        if (!M.has(key)) {
+          if (M.size > 24) M.clear();
+          M.set(key, { L: [], da: false });
+        }
+        return M.get(key);
+      },
+      Q = S.strasse;
+    if (Q && !Q.da) {
+      const m = Q.s.P[Q.s.P.length >> 1];
+      if (nah(m[0], m[1], 7)) return ARBEIT.strasse(Q);
+    }
+    if (S.bald) {
+      const q = S.sitz,
+        [x, y, z] = W.beob;
+      if (!q || !q.da || hyp(q.x - x, q.y - y, q.z - z) > 0.4)
+        return ARBEIT.sitz((S.sitz = { x, y, z, L: [], da: false }));
+    }
+    for (const o of S.um.nist) {
+      const w = zu(S.nest, o.key);
+      if (!w.da) return ARBEIT.nest(w, o);
     }
     for (const l of S.um.lampe) {
       if (!nah(l.x, l.y, 9)) continue;
-      let q = S.rast.get(l.key);
-      const jetzt = performance.now() / 1000,
-        fort = !q || hyp(q.x - l.x, q.y - l.y, q.z - l.z) > 0.05;
-      // (once more every two minutes: something may have been put up or taken away)
-      if (fort || (q.da && jetzt - q.T > 120)) {
-        if (S.rast.size > 24) S.rast.clear();
-        q = { x: l.x, y: l.y, z: l.z, L: fort ? [] : q.L, T: jetzt, da: false, schnitt: null };
-        S.rast.set(l.key, q);
+      const w = zu(S.rast, l.key),
+        fort = hyp(w.x - l.x, w.y - l.y, w.z - l.z);
+      // (moved, or once more every two minutes: something may have been put up or taken away)
+      if (!w.da || !(fort < 0.05) || S.zeit - w.T > 120) {
+        if (!(fort < 0.05)) w.L = [];
+        Object.assign(w, { x: l.x, y: l.y, z: l.z, T: S.zeit });
+        return ARBEIT.lampe(w, l);
       }
-      if (q.da) continue;
-      if (!q.schnitt) q.schnitt = INSORTE.schnitt(l.x, l.y, l.z, l.feuer ? 2.25 : 1.4);
-      if (!q.schnitt.weiter(1)) return;
-      q.L = [];
-      for (let i = 0; i < 24 && q.L.length < 7; i++) {
-        const o = INSORTE.rast(l, q.schnitt, R);
-        if (o && !I.drin(o.x + o.n[0] * 0.03, o.y + o.n[1] * 0.03, o.z, W.haus)) q.L.push(o);
-      }
-      q.schnitt = null;
-      q.da = true;
-      return;
+    }
+    for (const l of S.um.innen) {
+      const w = zu(S.fenster, l.key);
+      if (!w.da && nah(l.x, l.y, 13)) return ARBEIT.fenster(w, l);
+    }
+    return null;
+  }
+  function tasten() {
+    if (S.alt && S.zeit > S.alt) {
+      S.alt = 0;
+      for (const M of [S.nest, S.rast, S.fenster]) M.clear();
+      S.sitz = S.arbeit = null;
+      if (S.strasse) S.strasse.da = false;
+    }
+    if (S.tastAus) return;
+    try {
+      if (!S.arbeit) S.arbeit = naechste();
+      if (!S.arbeit) return;
+      const t1 = performance.now() + 1;
+      do
+        if (S.arbeit.next().done) {
+          S.arbeit = null;
+          return;
+        }
+      while (performance.now() < t1);
+    } catch (e) {
+      // (moths then rest on the ground at most, the ants run on it)
+      S.tastAus = true;
+      S.arbeit = null;
+      S.err = 'tasten: ' + ((e && e.message) || e);
     }
   }
 
@@ -968,11 +1017,15 @@ export const INSEKTEN = (() => {
     const PL = window.PLAY,
       ruht = !!(PL && PL.seat) && W.v < 0.05;
     S.ruhT = ruht ? (S.ruhT || 0) + 0.6 : 0;
-    if (!ruht || S.ruhT < 32 || S.zeit < (S.besuchT || 0)) return;
+    S.bald = false;
+    if (!ruht || S.ruhT < 8 || S.zeit < (S.besuchT || 0) - 20) return;
     const wer = ['pfauenauge', 'fuchs_kl', 'zitronenfalter', 'weissling', 'blaeuling'].filter(
       id => I.aktiv(id, S.L) > 0.25
     );
-    if (!wer.length) return;
+    // (indoors nobody comes)
+    if (!wer.length || I.drin(W.beob[0], W.beob[1], W.beob[2], W.haus)) return;
+    S.bald = true;
+    if (S.ruhT < 32 || S.zeit < (S.besuchT || 0)) return;
     const o = { x: 0, y: 0, z: 0, n: [0, 0, 1], r: 0.001, art: 'besuch', oben: 1, frei: 0 };
     o.lebt = q => {
       if (!(window.PLAY && window.PLAY.seat)) return false;
@@ -1076,6 +1129,7 @@ export const INSEKTEN = (() => {
     return _l;
   }
   function leeren() {
+    S.arbeit = null;
     S.schwarm.length = 0;
     S.strasse = null;
     S.neu = true;
@@ -1521,7 +1575,11 @@ export const INSEKTEN = (() => {
         }
         // (a lamp is lit or goes out at any moment)
         const nk = S.zwang.motte !== undefined ? S.zwang.motte : I.aktiv('motte', S.L);
-        S.um.lampe = nk ? INSORTE.lampen(cx, cy, 16, W.haus, I.drin) : [];
+        const La = nk ? INSORTE.lampen(cx, cy, 16, W.haus, I.drin) : [];
+        // (a lamp in a room counts where its light falls out of a window)
+        S.um.innen = La.innen || [];
+        for (const l of S.um.innen) if (S.fenster.has(l.key)) La.push(...S.fenster.get(l.key).L);
+        S.um.lampe = La;
         S.klein = Math.min(1, nk) * I.sst(9, 14, S.L.T);
         for (const a of S.tiere)
           if (a.id === 'motte' && a.L && a.st !== 'weg' && !S.um.lampe.some(l => l.key === a.L.key)) {
@@ -1627,7 +1685,11 @@ export const INSEKTEN = (() => {
   knopf();
   KERN.tick(tick, 'tiere/insekten');
   // something was planned, moved, planted, mown: look again what blooms
-  const wieder = () => (S.neu = S.hausNeu = true);
+  const wieder = () => {
+    S.neu = S.hausNeu = true;
+    // (what was felt out is felt out anew once things have been left alone for two seconds)
+    S.alt = S.zeit + 2;
+  };
   for (const e of ['gbau:geaendert', 'gplan:geaendert', 'gbau:modus', 'gg:modus', 'gg:ansicht']) KERN.on(e, wieder);
 
   const zahl = () => {

@@ -8,7 +8,7 @@
 //   INSORTE.halme(ws, x, y, r)     [{ x, y, z, w, art }] tips of stalks at these waters (w: the water's height): a pond's reeds
 //   INSORTE.amWasser(ws, H, x, y, r)   of the plants H the ones beside these waters
 //   INSORTE.dung(x, y, r)          [{ x, y, z, n, r, art, g }] what draws flies (g: how much)
-//   INSORTE.lampen(x, y, r, H)     [{ x, y, z, feuer, hell }] lamps, candles and fires that burn, not those behind the walls H
+//   INSORTE.lampen(x, y, r, H)     [{ x, y, z, feuer, hell }] lamps, candles and fires that burn; .innen: those behind the walls H
 //   INSORTE.schnitt(x, y, z, r)    what is drawn within r of a point, to be asked by rays: { weiter(ms), strahl(…) } (INSREIN.schnitt)
 //   INSORTE.rast(l, schnitt, R)    where a moth may sit down beside the lamp l: one ray, { x, y, z, n } or null
 //   INSORTE.wiese(x, y, r0, r1, R) a random place in grass that is not mown short, or null
@@ -16,8 +16,9 @@
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
 //                                  [{ u, v (0–1, up), b (how wide, share of the cell), oben: 1 the upper edge of a head · 0 its side }]
 //   INSORTE.nisthilfen(x, y, r)    insect hotels, hives and bird baths near by: [{ key, art: 'nest' | 'stock' | 'traenke', x, y, g, c, s, hx, hy }]
-//   INSORTE.front(q, schnitt)      where on one of these (or on a table, art 'tisch') somebody lands, by rays: [{ x, y, z, n, r, art }]
-//   INSORTE.neben(x, y, z, schnitt)  what one who sits there can look down on, an arm's length away: [{ x, y, z, n }]
+//   INSORTE.fenster(l, schnitt, i, H, drin)   where a lamp inside shines out: before a pane, or null (one ray)
+//   INSORTE.front(q, schnitt)      where on one of these (or on a table, art 'tisch') somebody lands: [{ x, y, z, n, r, art }] – a ray a step (yield)
+//   INSORTE.neben(x, y, z, schnitt)  what one who sits there can look down on, an arm's length away: [{ x, y, z, n }], a ray a step
 //   INSORTE.baeume(x, y, r)        places on the crowns of today's trees and shrubs that are in blossom now (garden/laub_jahr.js says which)
 //   INSORTE.ameisen(H, x, y)       a road along the foot of a wall near by: [[x, y], …], or null
 import * as THREE from 'three';
@@ -268,12 +269,13 @@ export const INSORTE = (() => {
   // ---------------- lamps that burn ----------------
   function lampen(x, y, r, H, drin) {
     const L = [];
+    L.innen = [];
     for (const l of GLAMPS || []) {
       try {
         if (!GARTEN.isOn(l.key) || (l.b && l.b.weg)) continue;
         const p = worldOf(l.b, l.lx, l.ly);
-        if (hyp(p[0] - x, p[1] - y) > r || drin(p[0], p[1], l.z, H)) continue;
-        L.push({
+        if (hyp(p[0] - x, p[1] - y) > r) continue;
+        (drin(p[0], p[1], l.z, H) ? L.innen : L).push({
           key: l.key,
           x: p[0],
           y: p[1],
@@ -336,25 +338,48 @@ export const INSORTE = (() => {
     const w = R() * 6.283,
       h = -1.2 + R() * 1.5,
       f = 1 / hyp(1, h),
+      c = Math.cos(w),
+      s = Math.sin(w),
       weit = l.feuer ? 2.2 : 1.35,
       ab = l.feuer ? 0.9 : 0.16,
-      o = S.strahl(l.x, l.y, l.z, Math.cos(w), Math.sin(w), h, weit, ab),
+      // (light from a window: looked for from half a metre before the pane)
+      x = l.x + (l.n ? l.n[0] * 0.5 : 0),
+      y = l.y + (l.n ? l.n[1] * 0.5 : 0),
+      o = S.strahl(x, y, l.z, c, s, h, weit, ab),
       // the ground (not a mesh one could cut)
-      g = grund(l.x + Math.cos(w) * f, l.y + Math.sin(w) * f),
+      g = grund(x + c * f, y + s * f),
       t = h < 0 ? (g - l.z) / (h * f) : 1e9;
     // (one that is only grazed is no place)
-    if (o && o.d < t + 0.02)
-      return o.n[0] * Math.cos(w) * f + o.n[1] * Math.sin(w) * f + o.n[2] * h * f < -0.15 ? o : null;
+    if (o && o.d < t + 0.02) return o.n[0] * c * f + o.n[1] * s * f + o.n[2] * h * f < -0.15 ? o : null;
     if (t < ab || t > weit) return null;
-    return { x: l.x + Math.cos(w) * f * t, y: l.y + Math.sin(w) * f * t, z: g + 0.004, n: [0, 0, 1] };
+    return { x: x + c * f * t, y: y + s * f * t, z: g + 0.004, n: [0, 0, 1] };
+  }
+  // a lamp in a room shines out of the window: its ray no. i, { x, y, z, n } just before the pane or the open door, null where a wall is (what one can look
+  // through was not cut out)
+  function fenster(l, S, i, H, drin) {
+    const w = i * 2.39996,
+      h = -0.34 + 0.32 * h01(i, 9),
+      f = 1 / hyp(1, h),
+      c = Math.cos(w),
+      s = Math.sin(w),
+      o = S.strahl(l.x, l.y, l.z, c, s, h, 3.4, 0.12);
+    for (let d = 0.3; d < (o ? o.d : 3.4); d += 0.06) {
+      const x = l.x + c * f * d,
+        y = l.y + s * f * d,
+        z = l.z + h * f * d;
+      if (drin(x, y, z, H)) continue;
+      return z > grund(x, y) + 0.4 ? { x: x + c * 0.05, y: y + s * 0.05, z, n: [c, s, 0] } : null;
+    }
+    return null;
   }
 
   // what somebody who sits at (x, y, z) can look down on, an arm's length away: the table, the arm of the bench, a railing – not the ground
-  function neben(x, y, z, S) {
+  function* neben(x, y, z, S) {
     const L = [];
     for (let i = 0; i < 90 && L.length < 16; i++) {
       const w = i * 2.39996,
         o = S.strahl(x, y, z, Math.cos(w), Math.sin(w), -0.3 - 1.5 * h01(i, 5), 1.3, 0.3);
+      yield;
       if (o && o.n[2] > 0.8 && o.z > grund(o.x, o.y) + 0.25) L.push({ x: o.x, y: o.y, z: o.z, n: o.n });
     }
     return L;
@@ -522,7 +547,7 @@ export const INSORTE = (() => {
   }
   // the places themselves, by rays against what was cut out round it (S: INSREIN.schnitt): holes in the front (the local +y side), the flight board of a
   // hive, the rim of a bird bath and the stone in it – whatever the model looks like
-  function front(q, S) {
+  function* front(q, S) {
     const L = [],
       an = (lx, ly) => [q.x + lx * q.c - ly * q.s, q.y + lx * q.s + ly * q.c],
       n = [-q.s, q.c, 0];
@@ -533,6 +558,7 @@ export const INSORTE = (() => {
           d = Math.min(q.hx, q.hy) * Math.sqrt(h01(i, 4)) * 0.98,
           p = an(Math.cos(w) * d, Math.sin(w) * d),
           o = S.strahl(p[0], p[1], q.g + 2.2, 0, 0, -1, 2.15);
+        yield;
         if (!o || o.n[2] < 0.7) continue;
         zm = Math.max(zm, o.z);
         L.push({ x: o.x, y: o.y, z: o.z, n: o.n, r: 0.004, art: 'traenke', frei: 0 });
@@ -546,6 +572,7 @@ export const INSORTE = (() => {
         const w = h01(i, 3) * 6.283,
           d = 0.32 * Math.sqrt(h01(i, 4)),
           o = S.strahl(q.x + Math.cos(w) * d, q.y + Math.sin(w) * d, q.g + 1.25, 0, 0, -1, 0.85);
+        yield;
         if (o && o.n[2] > 0.8) L.push({ x: o.x, y: o.y, z: o.z, n: o.n, r: 0.012, art: 'tisch', frei: 0 });
       }
       return L;
@@ -557,6 +584,7 @@ export const INSORTE = (() => {
       const p = an((h01(i, 7) - 0.5) * (hotel ? 1.7 * q.hx : 0.3), q.hy + 0.5),
         z = q.g + (hotel ? h * (0.4 + 0.44 * h01(i, 8)) : Math.min(0.55, h * 0.45) * (0.8 + 0.3 * h01(i, 8))),
         o = S.strahl(p[0], p[1], z, -n[0], -n[1], 0, 0.52 + 2 * q.hy);
+      yield;
       if (o && o.n[0] * n[0] + o.n[1] * n[1] > 0.85)
         L.push({ x: o.x, y: o.y, z: o.z, n, r: 0.004, art: q.art, frei: 0 });
     }
@@ -636,6 +664,7 @@ export const INSORTE = (() => {
     lampen,
     schnitt,
     rast,
+    fenster,
     wiese,
     busch,
     blueten,
