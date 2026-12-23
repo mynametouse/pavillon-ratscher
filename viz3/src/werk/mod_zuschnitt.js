@@ -161,13 +161,16 @@ export const MODZUSCHNITT = (() => {
   }
 
   // ---------------------------------------------------------------- the table saw ----------------------------------------------------------------
-  // the push stick hangs where the hand finds it
-  function schiebestock(S, at, r = 0) {
-    S.in(
-      { t: at, r: ['y', r] },
-      () =>
-      S.profil('kunstrot', 'y', -0.004, 0.004, rund([[-0.02, 0], [0.012, 0], [0.018, 0.16], [0.03, 0.24], [0.018, 0.3], [-0.012, 0.3], [-0.022, 0.2]], 0.008, 2), { k: 0.001 }) // prettier-ignore
-    );
+  // the push stick lies in two clips on the right side of the housing (at x, from y on, at the height z), where the hand finds it
+  function schiebestock(S, x, y, z) {
+    const P = rund([[-0.02, 0], [0.012, 0], [0.018, 0.16], [0.03, 0.24], [0.018, 0.3], [-0.012, 0.3], [-0.022, 0.2]], 0.008, 2); // prettier-ignore
+    S.teil('Schiebestock');
+    S.profil('kunstrot', 'x', x + 0.005, x + 0.013, P.map(([w, l]) => [y + l, z + w]), { k: 0.001 }); // prettier-ignore
+    for (const l of [0.05, 0.19]) {
+      S.kasten('schwarz', x, x + 0.016, y + l - 0.009, y + l + 0.009, z - 0.031, z - 0.021, { k: 0 });
+      S.kasten('schwarz', x + 0.013, x + 0.017, y + l - 0.009, y + l + 0.009, z - 0.031, z - 0.008, { k: 0 });
+      S.kasten('schwarz', x, x + 0.005, y + l - 0.009, y + l + 0.009, z - 0.031, z + 0.012, { k: 0 });
+    }
   }
   // blade, riving knife and the guard over them; b: the blade's line, z: the table's top
   function blatt(S, b, z, r, hoch) {
@@ -288,7 +291,7 @@ export const MODZUSCHNITT = (() => {
     S.rohr('stahl', [[f + 0.02, yT + 0.07, z], [f + 0.02, yT + 0.12, z - 0.02], [f + 0.02, yT + 0.17, z - 0.075]], 0.007, { biege: 0.03 }); // prettier-ignore
     S.griff('kunst', [f + 0.02, yT + 0.15, z - 0.05], [f + 0.02, yT + 0.195, z - 0.11], 0.013);
     S.kasten('klar', f - 0.05, f - 0.012, yT + 0.022, yT + 0.066, z - 0.02, z - 0.014, { k: 0 });
-    schiebestock(S, [xr - 0.06, yT + 0.0, z - 0.42], 8);
+    schiebestock(S, b + 0.27, -0.13, 0.66);
     blatt(S, b, z, 0.127, 0.062);
     // a strip lies at the fence, half cut
     S.teil('Leiste');
@@ -339,7 +342,7 @@ export const MODZUSCHNITT = (() => {
     S.kasten('alu', 0.12, 0.15, -0.3, 0.3, z + 0.003, z + 0.055, { k: 0.002, lang: 'y' });
     S.kasten('kunst', 0.085, 0.185, 0.3, 0.355, z - 0.02, z + 0.04, { k: 0.008 });
     S.kasten('kunstrot', 0.11, 0.16, 0.352, 0.372, z - 0.012, z + 0.02, { k: 0.004 });
-    schiebestock(S, [0.33, 0.27, z - 0.35], 4);
+    schiebestock(S, 0.27, -0.16, zt + 0.13);
     blatt(S, 0, z, 0.127, 0.06);
     S.teil('Kabel');
     S.kabel([[0.2, -0.26, zt + 0.08], [0.24, -0.34, zt - 0.1], [0.28, -0.32, 0.05], [0.3, -0.1, 0.008], [0.42, 0.02, 0.008]]); // prettier-ignore

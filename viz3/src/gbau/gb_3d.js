@@ -82,6 +82,12 @@ export const GB3D = (() => {
     'bestand:holz': () => P(0x9c8460, { roughness: 0.95 }),
     daemmung: () => P(0xcdbb86, { roughness: 1 }),
     werk_osb: () => MAT.osb, // v25-werkstatt: plywood sheets on a workshop's sides
+    werk_estrich: () => {
+      // v25-werkstatt: a floated floor is lighter and smoother than the concrete of a footing (the same photo, the same program)
+      const m = pbrMat('concrete', { fallback: 0xb2aea6, nrm: 0.4, rough: 1.2 });
+      m.color.setRGB(1.9, 1.86, 1.78);
+      return m;
+    },
     eiche: () => MAT.oak,
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
@@ -1247,7 +1253,7 @@ export const GB3D = (() => {
       const d = floorAt(it.x, it.y, z + zb) - z - zb;
       return Math.abs(d) < 0.12 ? z + d : z;
     }
-    return T && T.vs ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z;
+    return T && (T.vs || T.masch) ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z; // (v25-maschinen: a machine too)
   };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
   // natur-flaechen: a mound came, moved or went – everything lies on the ground anew

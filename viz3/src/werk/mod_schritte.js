@@ -106,6 +106,7 @@ export const MODSCHRITTE = (() => {
         'Rollentische links und rechts ansetzen und an den Füßen drehen, bis ein langes gerades Brett auf Rollen und Sägetisch satt aufliegt.',
         'Das Richtscheit berührt die Rollen und den Sägetisch, nirgends wippt es.',
         'Die Rollen höher stellen als den Tisch. Das Brett klemmt das Blatt ein, sobald es durch ist.',
+        ['Richtscheit', 'Schraubenschlüssel'],
       ],
       ['Anschlag', 'Kabel'],
       [
@@ -123,8 +124,9 @@ export const MODSCHRITTE = (() => {
         'Die Anbauten auf eine Höhe mit dem Tisch bringen. Danach den Abstand vom Blatt zur Nut messen, vorn und hinten: Er ist gleich.',
         'Ein Lineal über alle Teile gelegt: Es liegt überall auf, das Holz bleibt nirgends hängen.',
         'Schrauben der Verbreiterung einzeln ganz fest ziehen. Sie verzieht sich, erst alle leicht, dann alle fest.',
+        ['Richtscheit', 'Schraubenschlüssel', 'Messschieber'],
       ],
-      ['Sägeblatt', 'Haube', 'Parallelanschlag', 'Schalter', 'Absaugstutzen', 'Kabel'],
+      ['Sägeblatt', 'Haube', 'Parallelanschlag', 'Schiebestock', 'Schalter', 'Absaugstutzen', 'Kabel'],
       [
         'Spaltkeil, Haube und Anschlag',
         'Der Spaltkeil steht genau hinter dem Blatt, drei bis acht Millimeter davon entfernt. Der Anschlag läuft parallel, hinten höchstens einen Hauch weiter.',
@@ -140,6 +142,7 @@ export const MODSCHRITTE = (() => {
         'Eine Bandsäge ist hoch und schmal. Mit vier Ankern am Boden steht sie ruhig, eine Matte aus Gummi darunter schluckt das Brummen.',
         'Oben am Gehäuse drücken: Nichts wackelt, nichts kippelt.',
         'Auf den Rollen stehen lassen und so sägen. Beim Auftrennen einer Bohle zieht sie sich nach vorn.',
+        ['Bohrhammer', 'Schraubenschlüssel'],
       ],
       ['Sägeband', 'Bandführung', 'Schalter', 'Absaugstutzen'],
       [
@@ -157,6 +160,7 @@ export const MODSCHRITTE = (() => {
         'Der Schiebetisch liegt einen Hauch höher als der feste Tisch und läuft genau am Blatt entlang. Das entscheidet über jede Kante.',
         'Ein Lineal über beide Tische: Am Schiebetisch liegt es auf, am festen bleibt ein Blatt Papier Luft.',
         'An allen Schrauben zugleich drehen. Immer eine nach der anderen, dazwischen messen.',
+        ['Richtscheit', 'Fühlerlehre'],
       ],
       ['Sägeblatt', 'Haube', 'Parallelanschlag', 'Absaugstutzen'],
       [
@@ -174,6 +178,7 @@ export const MODSCHRITTE = (() => {
         'Der hintere Tisch steht genau so hoch wie die Messer. Ein Lineal darauf wird beim Drehen der Welle von Hand gerade noch berührt, aber nicht mitgenommen.',
         'An drei Stellen prüfen: vorn, in der Mitte, hinten.',
         'Den hinteren Tisch zu tief lassen. Dann fällt das Holz am Ende ab und hat dort eine Stufe.',
+        ['Richtscheit', 'Innensechskant'],
       ],
       ['Messerwelle', 'Messerschutz', 'Schaltfeld', 'Dickeneinstellung', 'Absaugstutzen'],
       [
@@ -191,6 +196,7 @@ export const MODSCHRITTE = (() => {
         'Zwei gleich dicke Leisten links und rechts auf den Tisch legen und die Trommel absenken, bis sie beide berührt. Klemmt nur eine, den Tisch nachstellen.',
         'Beide Leisten lassen sich gleich schwer herausziehen.',
         'Mit schiefem Tisch arbeiten. Das Brett wird auf einer Seite dünner, und beim zweiten Durchgang noch mehr.',
+        ['Zwei Leisten', 'Schraubenschlüssel'],
       ],
       ['Schleiftrommel', 'Haube', 'Höhenverstellung', 'Schaltfeld', 'Absaugstutzen', 'Kabel'],
       [
@@ -208,6 +214,7 @@ export const MODSCHRITTE = (() => {
         'Der Boden trägt das Gewicht auf wenigen Quadratzentimetern. Unter die Füße gehören Stahlplatten, dann mit der Maschinenwasserwaage längs und quer ausrichten.',
         'Die Blase steht in beiden Richtungen in der Mitte, alle Füße tragen.',
         'Auf Holzboden stellen. Er gibt nach, und die Schleifdicke wandert.',
+        ['Wasserwaage', 'Stahlplatten', 'Schraubenschlüssel'],
       ],
       ['Schaltfeld', 'Absaugstutzen', 'Druckluft'],
       [
@@ -225,6 +232,7 @@ export const MODSCHRITTE = (() => {
         'Einen Winkel auf den Tisch und an das Band stellen, die Klemmen lösen und nachstellen, bis kein Licht mehr dazwischen ist.',
         'Der Winkel liegt oben und unten an, links und rechts.',
         'Nur in der Mitte des Tisches prüfen. An den Enden kann er hängen.',
+        ['Winkel', 'Innensechskant'],
       ],
       ['Schleifband', 'Schalter', 'Absaugstutzen', 'Kabel'],
       [
@@ -242,6 +250,7 @@ export const MODSCHRITTE = (() => {
         'Der schwere Kopf sitzt weit oben. Der Fuß wird mit vier Schrauben am Boden oder auf dem Schrank befestigt.',
         'Am Kopf ziehen: Die Maschine steht, als wäre sie angewachsen.',
         'Lose stehen lassen. Verhakt sich der Bohrer, kommt die ganze Maschine herum.',
+        ['Bohrhammer', 'Schraubenschlüssel'],
       ],
       ['Kabel'],
       [
@@ -259,6 +268,7 @@ export const MODSCHRITTE = (() => {
         'Die Säcke über den Ring ziehen, faltenfrei, und das Spannband fest schließen. Durch jede Falte bläst feiner Staub zurück in den Raum.',
         'Mit der Hand ringsum fühlen, während sie läuft: Nirgends weht es heraus.',
         'Den Sack ganz voll werden lassen. Ab zwei Dritteln sinkt der Zug, und der Filter setzt sich zu.',
+        ['Spannband'],
       ],
       ['Stutzen', 'Schalter'],
       [
@@ -276,6 +286,7 @@ export const MODSCHRITTE = (() => {
         'Ringsum eine Handbreit Abstand, damit die Pumpe kühl bleibt. Auf Gummi gestellt wandert er nicht und brummt weniger.',
         'Er steht auf allen Füßen, das Rad ist gegen Rollen gesichert.',
         'In die Ecke neben die Schleifmaschine stellen. Er saugt den Staub an und verschleißt.',
+        ['Gummimatte'],
       ],
       ['Druckminderer', 'Schlauch'],
       [
@@ -293,6 +304,7 @@ export const MODSCHRITTE = (() => {
         'Die Platte wiegt den größten Teil der Bank. Sie liegt auf zwei Dübeln und wird nicht verleimt, so kann sie arbeiten.',
         'Eine Murmel in der Mitte bleibt liegen.',
         'Die Platte fest anschrauben. Im Winter schwindet sie und reißt.',
+        ['Wasserwaage', 'Gummihammer'],
       ],
       ['Vorderzange', 'Hinterzange', 'Werkzeug', 'Brett in Arbeit'],
       [
@@ -311,6 +323,7 @@ export const MODSCHRITTE = (() => {
         'Die Platte ist der Maßstab: Was hier verleimt wird, wird so eben wie sie. Mit zwei geraden Leisten über die Ecken visieren und unterlegen.',
         'Beide Leisten decken sich auf ganzer Länge.',
         'Auf dem Leimtisch schlagen oder sägen. Jede Delle kommt im nächsten Brett wieder.',
+        ['Richtscheit', 'Unterlegplättchen'],
       ],
       ['Zwingen im Fach', 'Leim und Pinsel', 'Rohlinge'],
       [
@@ -329,6 +342,7 @@ export const MODSCHRITTE = (() => {
         'Der Rahmen lehnt leicht nach hinten, damit die Leisten stehen bleiben. Alle Anlagen liegen in einer Flucht, sonst wird die Platte verdreht.',
         'Zwei Schnüre über Kreuz berühren sich in der Mitte.',
         'Nur zwei Füße unterlegen. Der Rahmen verzieht sich unter Druck.',
+        ['Schnur', 'Unterlegplättchen'],
       ],
       ['Schlüssel', 'Handpumpe'],
       [
@@ -347,6 +361,7 @@ export const MODSCHRITTE = (() => {
         'Die Ständer stehen lotrecht und sind mit Kreuzstreben verbunden. Jeder Fuß bekommt zwei Anker in den Boden, bei Armen auf einer Seite auch einen an der Wand.',
         'Das Lot hängt an jedem Ständer gleich weit vom Stahl.',
         'Ohne Anker beladen. Alles Gewicht hängt vorn, das Regal kippt.',
+        ['Wasserwaage', 'Bohrhammer', 'Schraubenschlüssel'],
       ],
       ['Bretter'],
       [
@@ -365,6 +380,7 @@ export const MODSCHRITTE = (() => {
         'Zwei feste Rollen hinten, zwei lenkbare vorn mit Bremse. So läuft der Wagen geradeaus und dreht auf der Stelle.',
         'Leer angeschoben rollt er drei Meter, ohne zu ziehen.',
         'Kleine harte Rollen nehmen. Ein Span auf dem Boden hält sie an, und die Platten rutschen.',
+        ['Schraubenschlüssel'],
       ],
       ['Platten'],
       [
@@ -383,6 +399,7 @@ export const MODSCHRITTE = (() => {
         'Die Leisten sind oben schmal zugeschnitten: Das Brett berührt sie nur auf einer Linie, Öl trocknet von beiden Seiten.',
         'Ein Brett auf jeden Boden gelegt wackelt nicht.',
         'Breite Leisten nehmen. Das Öl darunter bleibt nass und klebt.',
+        ['Hobel', 'Maßband'],
       ],
       ['Bretter'],
       [
@@ -401,6 +418,7 @@ export const MODSCHRITTE = (() => {
         'Der Packtisch ist so hoch, dass die Arme beim Falten gerade nach unten zeigen, etwa 90 cm. An den Füßen lässt sich das nachstellen.',
         'Eine Viertelstunde packen, ohne dass sich der Rücken meldet.',
         'Den Küchentisch dafür nehmen. Er ist eine Handbreit zu niedrig, das merkt man nach zehn Paketen.',
+        ['Maßband', 'Schraubenschlüssel'],
       ],
       ['Papierrolle', 'Kleinzeug', 'Brett und Kartons'],
       [
@@ -419,6 +437,7 @@ export const MODSCHRITTE = (() => {
         'Zehn Zentimeter Dämmung ringsum, innen eine Folie, alle Stöße verklebt. Was die Kammer an Wärme hält, muss der Entfeuchter nicht aufbringen.',
         'Mit einer Lampe innen: Draußen ist im Dunkeln kein Licht zu sehen.',
         'Die Dämmung ohne Folie lassen. Sie saugt sich mit dem Wasser aus dem Holz voll.',
+        ['Akkuschrauber', 'Klebeband', 'Messer'],
       ],
       ['Entfeuchter', 'Anzeige', 'Holzstapel'],
       [
@@ -472,7 +491,7 @@ export const MODSCHRITTE = (() => {
         }
       )
     );
-    L.push(s(1, richten[0], richten[1], richten[2], richten[3], { teile: b, werkzeug: ['Wasserwaage', 'Richtscheit'], minuten: 40, leute: 2 })); // prettier-ignore
+    L.push(s(1, richten[0], richten[1], richten[2], richten[3], { teile: b, werkzeug: richten[4], minuten: 40, leute: 2 })); // prettier-ignore
     if (!moebel)
       L.push(
         s(

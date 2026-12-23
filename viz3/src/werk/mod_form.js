@@ -37,8 +37,9 @@ export const MODFORM = (() => {
   // the stuffs: [colour, how it behaves, how much dust it catches 0 … 1]
   const STOFF = {
     grau: [0xc6cbc7, 'lack', 0.35],
-    blaugrau: [0x4a5f6c, 'lack', 0.4],
-    gruen: [0x54705c, 'lack', 0.4],
+    blaugrau: [0x54636c, 'lack', 0.4], // the machines' own lacquer: S.lack(name) puts another in its place
+    gruen: [0x5b7360, 'lack', 0.4],
+    anthrazit: [0x3d4347, 'lack', 0.4],
     dunkel: [0x2b2f33, 'lack', 0.45],
     orange: [0xc4561f, 'lack', 0.3],
     rot: [0xa82a1e, 'lack', 0.25],
@@ -247,15 +248,18 @@ export const MODFORM = (() => {
       M = null, // 3 × 4, row by row; null: as it stands
       um = false, // changed over
       ton = 1,
-      saat = 1;
+      saat = 1,
+      lack = 'blaugrau',
+      liegt = true; // chips lie on the floor
     const FARBE = new Map();
     // a stuff by its name, or { f: name, hex, staub, ton }
     function stoff(st) {
       const o = typeof st === 'string' ? { f: st } : st,
-        k = o.f + '|' + (o.hex ?? '') + '|' + (o.staub ?? '') + '|' + (o.ton ?? '') + '|' + ton;
+        name = o.f === 'blaugrau' ? lack : o.f,
+        k = name + '|' + (o.hex ?? '') + '|' + (o.staub ?? '') + '|' + (o.ton ?? '') + '|' + ton;
       let e = FARBE.get(k);
       if (!e) {
-        const s = STOFF[o.f] || STOFF.grau,
+        const s = STOFF[name] || STOFF.grau,
           c = rgb(o.hex ?? s[0]).map(v => min(1, v * (o.ton ?? 1) * ton)),
           a = ART[s[1]],
           d = min(0.95, max(0, o.staub ?? s[2]));
@@ -303,7 +307,7 @@ export const MODFORM = (() => {
         q.nor.push(n[0], n[1], n[2]);
         q.uv.push(v.u[0], v.u[1]);
         const g = v.g ?? 1;
-        q.col.push(e.c[0] * g, e.c[1] * g, e.c[2] * g, a ?? e.a);
+        q.col.push(e.c[0] * g, e.c[1] * g, e.c[2] * g, a ?? v.a ?? e.a);
       }
     }
     const vier = (A, B, C, D, e, a) => {
@@ -316,6 +320,15 @@ export const MODFORM = (() => {
       teil(n) {
         name = n;
         t = null;
+        return S;
+      },
+      lack(n) {
+        lack = STOFF[n] ? n : 'blaugrau';
+        return S;
+      },
+      // false: no chips and no heaps on the floor (z = 0) – the thing stands on a lawn
+      boden(an) {
+        liegt = an;
         return S;
       },
       los(id, fn) {
@@ -909,8 +922,8 @@ export const MODFORM = (() => {
       },
       // a foot one can turn: plate, thread, nut
       fuss(x, y, z = 0.07, r = 0.032) {
-        S.zyl('gummi', [x, y, 0], r, 0.012, { seg: 14 });
-        S.zyl('zink', [x, y, 0.012], r * 0.55, 0.008, { seg: 12 });
+        S.zyl('gummi', [x, y, 0], r, 0.012, { seg: 12, k: 0 });
+        S.zyl('zink', [x, y, 0.012], r * 0.55, 0.008, { seg: 8, k: 0 });
         S.zyl('zink', [x, y, 0.02], 0.007, max(0.01, z - 0.02), { seg: 6, offen: true });
         S.schraube([x, y, z - 0.012], 'z', 0.013, 0.009);
         return S;
@@ -962,6 +975,7 @@ export const MODFORM = (() => {
       },
       // chips lying about: n of them round c within R (or a rectangle [rx, ry]); level surface at c[2]
       spaene(c, R, n = 60, x = {}) {
+        if (!liegt && c[2] < 0.02) return S;
         const z = zufall(x.saat ?? saat++ * 31 + n),
           rx = Array.isArray(R) ? R[0] : R,
           ry = Array.isArray(R) ? R[1] : R,
@@ -990,6 +1004,7 @@ export const MODFORM = (() => {
       },
       // a heap of sawdust running out flat
       haufen(c, R, h, x = {}) {
+        if (!liegt && c[2] < 0.02) return S;
         const z = zufall(x.saat ?? saat++ * 17 + 5),
           e = stoff('span'),
           n = x.seg || 20,
@@ -1024,6 +1039,7 @@ export const MODFORM = (() => {
               n: j ? nor(i, j) : [0, 0, 1],
               u: [q[0], q[1]],
               g: 0.92 + 0.12 * ((i * 7 + j * 3) % 5) * 0.25,
+              a: (ART.span + [0, 0, 0, 0.36, 0.94][j]) / 16, // towards its edge grain by grain
             };
           };
         for (let i = 0; i < n; i++)

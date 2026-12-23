@@ -5,9 +5,10 @@ import { WSMASCH } from '../../src/gbau/gb_mehr_werkstatt.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
 
 const RANG = ['lager', 'zuschnitt', 'hobel', 'leim', 'trocken', 'plan', 'fraes', 'schleif', 'oel', 'regal', 'neben'];
-const TYPEN = GBKAT.TYPEN.filter(T => T.gruppe === 'Werkstatt');
+const TYPEN = GBKAT.TYPEN.filter(T => T.masch && T.gruppe === 'Werkstatt');
 // every choice with every other
 const alle = T => (T.wahl || []).reduce((L, e) => L.flatMap(o => e.opt.map(q => ({ ...o, [e.k]: q.id }))), [{}]);
 const ok = v => Number.isFinite(v);
@@ -119,4 +120,88 @@ test('built: inside its box, on the list with one price', () => {
     assert.ok(R[0].bez.startsWith(T.name), R[0].bez);
     assert.ok(s.alles >= t.preis[0] && s.alles <= t.preis[1], `${T.id} ${s.alles} ${t.preis}`);
   }
+});
+
+// one choice changed at a time
+const einzeln = T => [
+  {},
+  ...(T.wahl || []).filter(e => e.k !== 'lack').flatMap(e => e.opt.map(q => ({ [e.k]: q.id }))),
+];
+const dreiecke = B => B.parts.reduce((s, p) => s + (p.mw ? p.mw.pos.length / 9 : 0), 0);
+const farben = B =>
+  B.parts.reduce((s, p) => s + (p.mw ? p.mw.col.reduce((a, v, i) => a + (i % 4 === 0 ? v : 0), 0) : 0), 0);
+
+test('few triangles in every size; no chips on a lawn, chips under a roof; another lacquer is another colour', () => {
+  let mehr = 0;
+  for (const T of TYPEN) {
+    for (const o of einzeln(T)) {
+      const n = dreiecke(GBBAU.build(T.id, { ...o, spaene: true }));
+      // (the band sawmill on the longest rails, chips and all, a little more)
+      assert.ok(
+        n > 800 && n <= (T.id === 'ws-blockbandsaege' ? 12600 : 12000),
+        `${T.id} ${JSON.stringify(o)}: ${n} triangles`
+      );
+    }
+    const ohne = dreiecke(GBBAU.build(T.id, {})),
+      mit = dreiecke(GBBAU.build(T.id, { spaene: true }));
+    assert.ok(mit >= ohne, T.id);
+    if (mit > ohne) mehr++;
+    const l = T.wahl.find(e => e.k === 'lack');
+    if (l)
+      assert.equal(
+        new Set(l.opt.map(q => farben(GBBAU.build(T.id, { lack: q.id })).toFixed(3))).size,
+        l.opt.length,
+        T.id
+      );
+  }
+  assert.ok(mehr >= 8, mehr + ' machines drop chips');
+});
+
+test('its data in one line, and where the numbers are from', () => {
+  for (const T of TYPEN)
+    for (const o of einzeln(T)) {
+      const z = T.masch.zeile(GBKAT.opts(T.id, o));
+      assert.match(z.text, /neu [\d.]+ bis [\d.]+ €$/, T.id);
+      assert.ok(!/undefined|NaN|null/.test(z.text + z.quelle), T.id + z.text + z.quelle);
+      assert.match(z.quelle, /23\.12\.2026/, T.id);
+    }
+});
+
+test('how it is set up: every step holds, the pieces weigh together what the machine weighs', () => {
+  for (const T of TYPEN)
+    for (const o of einzeln(T)) {
+      const B = GBBAU.build(T.id, { ...o, spaene: true }),
+        W = GBWERK.planVon(B),
+        wo = T.id + ' ' + JSON.stringify(o);
+      assert.deepEqual(GBWERK.pruefe(B, W), [], wo);
+      assert.ok(W.schritte.length >= 4, wo);
+      const kg = B.parts.reduce((s, p) => s + (p.kg || 0), 0);
+      assert.ok(Math.abs(kg - T.masch.technik(B.o).kg) < 0.5, `${wo}: ${kg}`);
+      for (const s of W.schritte)
+        for (const k of ['titel', 'was', 'achten', 'fehler', 'sicher'])
+          assert.ok(!/\b(du|dir|dich|dein\w*|undefined|NaN)\b/i.test(s[k] || ''), `${wo} ${s.titel}: ${s[k]}`);
+    }
+});
+
+test('the duct: drawn from point to point, elbows, stands and gates on the list, it hangs on nothing thin', () => {
+  const T = GBKAT.typ('ws-rohr');
+  assert.equal(T.frei, 'linie');
+  for (const dn of ['100', '125', '160'])
+    for (const ab of ['beide', 'eins', 'keiner']) {
+      const B = GBBAU.build('ws-rohr', { dn, ab, f: { p: [[-3, -1], [1, -1], [1, 2], [4, 2]], b: 0.16 } }), // prettier-ignore
+        wo = dn + ' ' + ab,
+        n = k => (B.list.find(r => r.bez.startsWith(k)) || { m2: 0 }).m2;
+      assert.ok(dreiecke(B) < 9000, wo);
+      assert.equal(n('Absperrschieber'), { beide: 2, eins: 1, keiner: 0 }[ab], wo);
+      assert.equal(n('Bogen'), 2 + { beide: 2, eins: 1, keiner: 0 }[ab], wo);
+      assert.ok(n('Rohrständer') >= 5 && B.cols.length === n('Rohrständer'), wo);
+      // ten metres along the way, and the drops
+      assert.ok(
+        Math.abs(n('Wickelfalzrohr') - 10 - { beide: 2, eins: 1, keiner: 0 }[ab] * 1.58) < 0.2,
+        wo + ' ' + n('Wickelfalzrohr')
+      );
+      assert.deepEqual(GBWERK.pruefe(B, GBWERK.planVon(B)), [], wo);
+      const s = GBLISTE.summe(B).alles;
+      assert.ok(s > 180 && s < 700, wo + ' ' + s);
+    }
 });

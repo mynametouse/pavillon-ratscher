@@ -325,8 +325,8 @@ export const MODMOEBEL = (() => {
       S.profil('dunkel', 'x', x - 0.005, x + 0.005, [[-D + 0.05, 0.1], [-0.1, 0.1], [-0.24, 0.62]], { k: 0 }); // prettier-ignore
     }
     S.kasten('dunkel', xs[0], xs[n - 1], -0.03, 0.03, 0.04, 0.09, { k: 0 });
-    S.teil(q.hyd ? 'Handpumpe' : 'Schlüssel');
     if (q.hyd) {
+      S.teil('Handpumpe');
       const x = W - 0.18;
       S.kasten('gelb', x - 0.06, x + 0.06, D - 0.2, D - 0.04, 0.1, 0.2, { k: 0.01 });
       S.zyl('gelb', [x, D - 0.18, 0.225], 0.03, 0.22, { ax: [-1, 0, 0], seg: 14 });
@@ -336,18 +336,15 @@ export const MODMOEBEL = (() => {
       S.bild('uhr', [x - 0.03, D - 0.0795, 0.26], 0.062, 0.062, { rund: true });
       S.kabel([[x, D - 0.2, 0.18], [x + 0.06, D - 0.3, 0.3], [xs[n - 1] + 0.03, 0.1, 0.8], [xs[n - 1], -0.1, 1.3]], { st: 'gummi', r: 0.006 }); // prettier-ignore
     } else {
-      const x = W - 0.06;
-      S.rohr(
-        'chrom',
-        [
-          [x, 0.13, 1.14],
-          [x, 0.13, 0.76],
-        ],
-        0.0085,
-        { seg: 8 }
-      );
-      S.zyl('chrom', [x - 0.018, 0.13, 1.14], 0.017, 0.036, { ax: 'x', seg: 12 });
-      S.zyl('gummi', [x, 0.13, 0.76], 0.0135, 0.11, { seg: 10, k: 0.003 });
+      // the ratchet hangs on a hook at the last post
+      S.teil('Schlüssel');
+      S.in({ t: [0, -0.02, 0.24], r: ['x', neig] }, () => {
+        const x = xs[n - 1] + 0.05;
+        S.rohr('chrom', [[x, 0.13, 0.98], [x, 0.13, 0.6]], 0.0085, { seg: 8 }); // prettier-ignore
+        S.zyl('chrom', [x - 0.012, 0.13, 0.98], 0.018, 0.034, { ax: 'x', seg: 12 });
+        S.zyl('gummi', [x, 0.13, 0.6], 0.0135, 0.11, { seg: 10, k: 0.003 });
+        for (const z of [0.93, 0.74]) S.kasten('schwarz', x - 0.02, x + 0.014, 0.117, 0.143, z, z + 0.008, { k: 0 });
+      });
     }
     leimflasche(S, -W + 0.3, D - 0.12, 0.0, 0.22);
     return { cols: [[-W, W, -0.3, 0.25, 0, H], [-W + 0.08, W - 0.08, -D, D, 0, 0.12]] }; // prettier-ignore

@@ -1981,7 +1981,7 @@ const C0 = COL.length,
     180,
     1.3,
     [[-0.38, 1.03, -39.5, -38.5, 0.025, 1.45]],
-    { masch: 'sander', los: () => [T0.covers.sander] }
+    { masch: 'sander', los: () => [T0.covers.sander], huelle: 0.18 } // (its tarpaulin hangs wider than its body)
   );
   bank(
     steht('bank-hinten', 'ws-werkbank', 'Werkbank hinten', [-5.57, -3.75, -40.47, -39.84], 90, 0.82, [
