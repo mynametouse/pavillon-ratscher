@@ -5,7 +5,7 @@
 // finest, or go back to planning exactly where one was. It works for every draft and, without one, for the garden of today.
 //   which places, from where, how the camera goes, at which hour: gg/gg_rundgang_rein.js (GGRUNDREIN); how one picture dissolves into the next: render/blende.js
 //   staying: gg/gg_verweilen.js; the quiet guitar: gg/gg_musik.js; what stands in the garden: the same sources as the guests' (gg/gg_gaeste.js)
-// And once one stands at its finest place in the last picture: „Ein Jahr hier“ – the same place from April to the snow in half a minute.
+// And once one stands at its finest place in the last picture: „Ein Jahr ansehen“ – the same place from April to the snow in half a minute.
 //   GGRUNDGANG.an  .start()  .jahr()  .ende(bleiben)  .weiter(±1)  .pause(v)  .lies()  .stand()
 // The hour is only lent: clock, weather, view, figure, music are as before when it is over. Nothing runs before it starts.
 import * as THREE from 'three';
@@ -99,7 +99,8 @@ export const GGRUNDGANG = (() => {
           y: c[1],
           r,
           h: b.h,
-          art: 'haus',
+          // (the caravan under its roof has light in its windows in the evening)
+          art: b.key === 'carport' ? 'stube' : 'haus',
           name: b.name || '',
           front: t ? RN.kompass(c, t[1]) : null,
           heute: true,
@@ -184,9 +185,10 @@ export const GGRUNDGANG = (() => {
           W.staemme.push([e.x, e.y, 0.12]);
         }
       }
-    // the way in: over the bridge, then the widest planned way that begins there – without one the way one goes today
+    // the way in: from the track through the gate (its rusty leaves stand open: garden/garten_heute.js) and over the bridge, then the widest planned way that
+    // begins there – without one the way one goes today
     const e = STREAM.bridgeGardenEnd,
-      br = STREAM.BR.c;
+      vor = STREAM.wpt(STREAM.TB, STREAM.cOff(STREAM.TB) - STREAM.WT - 1.7);
     W.tor = [e[0], e[1]];
     let best = null;
     for (const w of wege)
@@ -197,7 +199,7 @@ export const GGRUNDGANG = (() => {
         if (d < 6 && l > 6 && (!best || s > best.s)) best = { L, s };
       }
     const weg = best ? best.L : (T.paths && T.paths[0]) || null;
-    W.weg = [[(br[0] + e[0]) / 2, (br[1] + e[1]) / 2], [e[0], e[1]], ...(weg || [])];
+    W.weg = [[vor[0], vor[1]], [e[0], e[1]], ...(weg || [])];
     return W;
   }
   // where the sun stands at some hours of today (compass directions in the garden's frame)
@@ -234,7 +236,7 @@ export const GGRUNDGANG = (() => {
       `<button type="button" data-gr="aus" aria-label="Beenden" title="Rundgang beenden (Esc)">${ic('aus')}</button></div>` +
       '<div class="gr-schluss" role="dialog" aria-label="Ende des Rundgangs" hidden><h2></h2><p></p><div>' +
       '<button type="button" class="gr-haupt" data-gr="bleiben">Hier bleiben</button>' +
-      '<button type="button" data-gr="jahr" title="Derselbe Platz von April bis in den Schnee">Ein Jahr hier</button>' +
+      '<button type="button" data-gr="jahr" title="Derselbe Platz von April bis in den Schnee">Ein Jahr ansehen</button>' +
       '<button type="button" data-gr="noch">Noch einmal</button>' +
       '<button type="button" data-gr="zurueck">Zurück</button></div></div>';
     $('p-3d').appendChild(wand);
@@ -406,13 +408,19 @@ export const GGRUNDGANG = (() => {
     // (the picture of now comes nearer at once, also while the walk is still being worked out)
     BLENDE.halte('still');
     if (!DN.active || DN.mode !== 'auto') safe(() => setMode('auto'));
-    const rs = safe(() => DN.riseSet(CLOCK.t, 'sun'), null) || {},
+    const t0 = performance.now(),
+      rs = safe(() => DN.riseSet(CLOCK.t, 'sun'), null) || {},
       H = RN.stunden(rs.up, rs.down),
-      W = lies();
+      W = lies(),
+      t1 = performance.now();
     W.sonne = sonnen(H);
     S.W = W;
     S.nacht = H.nacht;
-    S.film = S.tag = RN.film(W, { auf: rs.up, unter: rs.down });
+    // worked out picture by picture while the one of now is held; on a frozen page at once
+    S.film = [];
+    S.plan = RN.schritte(W, { auf: rs.up, unter: rs.down });
+    S.ms = [Math.round(t1 - t0), 0, 0]; // reading the garden, working out the walk, its longest step
+    if (window.FREEZE) while (S.plan) planen(true);
     if (P.mode !== 'walk') go('garten');
     S.an = true;
     feinAn();
@@ -429,16 +437,31 @@ export const GGRUNDGANG = (() => {
     // a day one would come out for – unless a weather or a mood was chosen, or snow lies
     const w = WETTER.S,
       trueb = !w.preset && !(w.snowC > 0.25) && (w.cur.cover > 0.5 || w.cur.rain > 0.02 || w.cur.vis < 9000);
-    if (trueb) {
+    // (and a light breeze: the planner's own weather stands still)
+    if (trueb || w.preset === 'planer') {
       WETTER.preset('sonnig');
       safe(() => WETTER.snap());
       S.vor.wetter = 'sonnig';
     }
     if (opt.sound && !GGMUSIK.an) safe(() => GGMUSIK.schalte(true));
-    zu(0);
+    if (!S.plan) zu(0);
     wach();
-    KERN.emit('ggrundgang', { an: true, bilder: S.film.map(q => q.art) });
+    KERN.emit('ggrundgang', { an: true });
     return true;
+  }
+  // the next picture of the walk worked out; with the last one it begins
+  function planen(still) {
+    const t = performance.now(),
+      n = safe(() => S.plan.next(), { done: true, value: null }),
+      d = performance.now() - t;
+    S.ms[1] = Math.round(S.ms[1] + d);
+    S.ms[2] = Math.max(S.ms[2], Math.round(d));
+    if (!n.done) return;
+    S.plan = null;
+    S.film = S.tag = n.value || [];
+    if (still) return;
+    if (S.film.length) zu(0);
+    else ende(false);
   }
   const ruhig = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   // the next picture: the one of now is held, hour and place change under it
@@ -455,6 +478,7 @@ export const GGRUNDGANG = (() => {
     S.u = 0;
     S.bilder = 0;
     S.haltT = 0;
+    S.tritt = 0;
     S.halt = true;
     // in the evening the lamps wait until one is there to see them come on
     if (q.art === 'licht') {
@@ -548,6 +572,7 @@ export const GGRUNDGANG = (() => {
   }
   function ende(bleiben) {
     if (!S.an) return;
+    S.plan = null;
     const V = S.vor;
     BLENDE.halte('motion');
     S.an = false;
@@ -621,6 +646,7 @@ export const GGRUNDGANG = (() => {
       } else if (!S.sitzt) offen();
     }
     if (!S.an) return;
+    if (S.plan) return planen();
     if (HUD.open) return;
     if (wachT > 0 && (wachT -= dt) <= 0) el.wand.classList.remove('wach');
     // (standing – the end, a pause – the view is drawn as finely as any standing one)
@@ -649,6 +675,14 @@ export const GGRUNDGANG = (() => {
     if (S.t > Math.min(5, q.t - 1.4)) el.ort.classList.remove('da');
     // an even pace; the walk begins and the last picture ends softly
     const k = S.t / q.t;
+    // one hears oneself walk
+    if (q.weg) {
+      const n = Math.floor((q.weg * (S.u || 0)) / 0.74);
+      if (n > (S.tritt || 0)) {
+        S.tritt = n;
+        safe(() => window.KLANG.schrittBei(P.x, P.y, 0.26));
+      }
+    } else S.tritt = 0;
     S.u = ruhig() ? 0.5 : S.i === 0 ? sanftAn(k) : q.ende ? sanftAus(k) : Math.min(1, k);
     const i = el.weg.children[S.i];
     if (i) i.firstChild.style.transform = `scaleX(${Math.min(1, k).toFixed(3)})`;
@@ -693,6 +727,7 @@ export const GGRUNDGANG = (() => {
       art: S.film[S.i] ? S.film[S.i].art : null,
       t: +S.t.toFixed(2),
       halt: S.halt,
+      ms: S.ms,
       schluss: S.schluss,
       pause: S.pause,
       bilder: S.film.map(q => [q.art, q.name, +q.t.toFixed(1), q.min]),

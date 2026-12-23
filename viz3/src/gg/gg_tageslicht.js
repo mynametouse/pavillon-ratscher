@@ -1,20 +1,24 @@
 // ===================== natur-erleben 5: the light one plans by (GGTAGLICHT) =====================
 // 23.12.2026, found in the pictures: whoever opened „Garten planen“ saw the garden at half past seven, the sun flat behind the trees, the whole lawn in their
 // shadow – the first impression, and the picture one works in for hours. Now the planner opens in the finest light of its day: the sun half high and from the
-// side, so that roofs, trees and ways stand out. It is lent: the game's clock waits (time/clock.js leihe) and is as it was when one leaves. A season, an hour
-// or a mood one chooses stays until then; „Zurück zu heute“ leads back to this light.
+// side, so that roofs, trees and ways stand out, under a clear sky – with the internet the game shows the real weather of its day, often enough a grey one, and
+// no test ever saw that (wetter/wetter.js asks nothing in an automated browser). It is lent: the game's clock waits (time/clock.js leihe), clock and weather
+// are as they were when one leaves. A season, an hour, a mood, a weather one chooses stays until then; „Zurück zu heute“ leads back to this light.
 //   GGTAGLICHT.schoen()   that hour (minutes) for the day there is
-//   GGTAGLICHT.S          { vor: the game's own day and minute while the planner is open, or null }
+//   GGTAGLICHT.S          { vor: the game's own day, minute and weather while the planner is open, or null; wetter: the one lent }
 import { KERN } from '../core/kern.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { BLENDE } from '../render/blende.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { P } from '../game/walkable.js';
+import { WETTER } from '../wetter/wetter.js';
 import { GGAR } from './gg_ansicht_rein.js';
 import { GGRUNDREIN } from './gg_rundgang_rein.js';
 import { GGSONNE } from './gg_sonne.js';
+import { GGSTIMMUNG } from './gg_stimmung.js';
 export const GGTAGLICHT = (() => {
-  const S = { vor: null };
+  const S = { vor: null, wetter: '' };
   const tag = () => Math.floor(CLOCK.t / 1440);
   // the hours of this day, looked through every ten minutes for the view from above as the planner opens it
   function schoen() {
@@ -38,11 +42,18 @@ export const GGTAGLICHT = (() => {
     will = 0;
     const m = schoen();
     if (m === null) return;
-    S.vor = { e0: DN.e0, t: CLOCK.t };
+    S.vor = { e0: DN.e0, t: CLOCK.t, preset: WETTER.S.preset };
     CLOCK.leihe(true);
     CLOCK.t = tag() * 1440 + m;
+    // (snow that lies stays, a weather tried before too)
+    if (!WETTER.S.preset && !(WETTER.S.snowC > 0.25)) {
+      WETTER.preset((S.wetter = luft()));
+      WETTER.snap();
+    }
     DN.update(true);
   }
+  // from above nothing stirs, on foot a light breeze goes through grass and crowns
+  const luft = () => (P.mode === 'walk' ? 'sonnig' : 'planer');
   function aus() {
     const V = S.vor;
     will = 0;
@@ -52,15 +63,26 @@ export const GGTAGLICHT = (() => {
     DN.e0 = V.e0;
     CLOCK.leihe(false);
     CLOCK.t = V.t;
+    S.wetter = '';
+    if (WETTER.S.preset !== V.preset) {
+      WETTER.preset(V.preset);
+      WETTER.snap();
+    }
     DN.update(true);
   }
   KERN.on('gg:modus', d => {
     if (d && !!d.on !== !!S.vor) BLENDE.ueber(d.on ? an : aus, { ms: 900, kind: 'motion' });
   });
+  let acc = 0;
   KERN.tick(dt => {
-    if (!(will > 0)) return;
-    will -= dt;
-    if (DN.active) an();
+    if (will > 0) {
+      will -= dt;
+      if (DN.active) an();
+    }
+    if (!S.wetter || (acc += dt) < 0.5) return;
+    acc = 0;
+    const w = luft();
+    if (w !== S.wetter && WETTER.S.preset === S.wetter && !GGSTIMMUNG.cur) WETTER.preset((S.wetter = w));
   }, 'gg/gg_tageslicht');
   return { S, schoen };
 })();

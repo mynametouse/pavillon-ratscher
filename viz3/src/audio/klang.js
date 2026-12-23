@@ -261,6 +261,11 @@ export const KLANG = (() => {
       melde(e);
     }
     Z.min = ((Math.floor(t) % 1440) + 1440) % 1440;
+    // v25-erleben: the hour or the day has jumped (a mood, a season, the walk through a day): who sang before is not to be heard any more (zeile)
+    const n = Z.min + (DN.e0 || 0) * 1440;
+    if (Math.abs(n - (S.minute ?? n)) > 20)
+      for (let i = S.log.length - 1; i >= 0; i--) if (S.log[i].art) S.log.splice(i, 1);
+    S.minute = n;
     // a fixed light (Tag, Abend, Nacht) without the course of the day: its hour
     if (!DN.active && audio.zeit) Z.min = LICHT[audio.zeit()] || Z.min;
     const w = WETTER.S,
