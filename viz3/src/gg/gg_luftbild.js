@@ -582,9 +582,10 @@ export const GGLUFT = (() => {
       return true;
     }
     G.ansicht('plan', ort ? o : { ganz: true });
+    // (when the flight is over – on a slow computer that takes a while; who goes elsewhere meanwhile is not called back)
     let n = 0;
     const t = setInterval(() => {
-      if (!rahmen() || ++n > 75) return clearInterval(t);
+      if (!rahmen() || ++n > 750 || (n > 25 && !plan())) return clearInterval(t);
       if (!plan() || fliegt()) return;
       clearInterval(t);
       los();
