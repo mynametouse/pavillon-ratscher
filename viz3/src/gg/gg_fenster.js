@@ -153,12 +153,13 @@ export const GGFENSTER = (() => {
     return r.width > 4 && r.height > 4 ? [r.left - H.left, r.top - H.top, r.right - H.left, r.bottom - H.top] : null;
   }
   const seitlich = w => w.platz === 'links' || w.platz === 'rechts';
-  // how far the panels at both sides reach into the picture, with a gap at each side of them: the library, the properties, the windows (GG.planRahmen)
+  // how far the panels at both sides reach into the picture, with a gap at each side of them: the library, the properties, the windows (GG.planRahmen), on
+  // foot the small plan
   function neben() {
     const H = feld().getBoundingClientRect();
     let l = 0,
       r = 0;
-    for (const el of [GG.el.bib, GG.el.eig, ...[...S.da.values()].filter(seitlich).map(elVon)]) {
+    for (const el of [GG.el.bib, GG.el.eig, $('gg-ansicht-mini'), ...[...S.da.values()].filter(seitlich).map(elVon)]) {
       const q = kasten(el, H);
       if (!q || q[2] - q[0] > H.width * 0.6) continue;
       if (q[0] + q[2] < H.width) l = Math.max(l, q[2] + 12);
