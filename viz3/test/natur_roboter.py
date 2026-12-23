@@ -422,8 +422,14 @@ with lib.browser() as b:
             ck('at night it is folded', z['tut'] == 'ruht' and abs(z['r'] - 0.3) < 0.01, z)
             E("TS.tag(1, 14, 12)")
             lauf(2)
-            steps(4)
+            # (its plants change with the week: the thing is built anew when their models are there – then one more step of the page, as in every picture)
+            E("GBSTAUDE.fertig().then(() => 1, () => 1)")
+            steps(6)
+            w = J(f"(T => {{ const a = T.m.reif[0].geometry.attributes.position.array; return {{ neu: T.L === GB3D.LIVE.get({i}), drin: T.L.group.children.includes(T.m.reif[0]), zeit: T.zeit, warum: PFPLAN.fuer({i}).warum, zu: a[0] === a[3] && a[1] === a[4] && a[2] === a[5] }}; }})(ROBARMLEBEN.DA.get({i}))")
+            ck('in January no tomato hangs in the air', w['neu'] and w['drin'] and w['zu'], w)
             von(i, [2.3, 2.9, 1.65], [0.05, 0, 0.8], '74_winter', 45)
+            w = J(f"(T => {{ const L = GB3D.LIVE.get({i}), m = L.group.children.find(q => q.userData.vsb === 'reif'), a = m.geometry.attributes.position.array; return {{ neu: T.L === L, zu: a[0] === a[3] && a[1] === a[4] && a[2] === a[5] }}; }})(ROBARMLEBEN.DA.get({i}))")
+            ck('… and so it is in the picture', w['zu'], w)
         # ---------------------------------------------------------------- the barrow that comes along ----------------------------------------------------------------
         if teil('karre'):
             E("TS.leer(); TS.tag(7, 2, 16); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 21, hell: 0.9 })")
