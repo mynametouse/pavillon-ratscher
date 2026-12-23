@@ -250,6 +250,7 @@ Neue Werte: in `core/save.js` eintragen und mit `SAVE.get/set` (typisiert) bzw. 
 | `pav-tasks-v1` | Aufgaben als Daten (`core/tasks.js`): `{ v: 1, t: { id: { st: 'läuft' \| 'erledigt', i } } }` |
 | `pav-v14`, `pav-v15`, `pav-v15b`, `pav-v16a`, `pav-v16b`, `pav-v16c`, `pav-v16c2`, `pav-v16d`, `pav-v16e` | „Neu in …“-Hinweise schon gezeigt (`SAVE.once`) |
 | `pav-loadlog`, `pav-texlevel` | Ladeprotokoll des letzten Versuchs; halbe Texturen nach abgebrochenem Laden am Telefon |
+| `pav-ladeliste-v1` | Dateien des letzten Starts dieser Version (`{ b: Commit, q, l }`), `shell/vorladen.js` holt sie beim nächsten Mal gleich nach der Seite |
 | `pav-stufe-v1` | Gemessene Grafikstufe dieses Rechners (`boot/laden_stufe.js`): `{ tier, ms, at, gl, dpr, px }`, gilt 14 Tage (hoch) bzw. 3 Tage; `?stufe=neu` misst neu |
 | `pav-haeuser-v1`, `pav-haeuser-hinweis` | Häuser von innen (V18p): das Haus, in dem gespeichert wurde, und der Platz vor seiner Tür (nach dem Laden steht man dort); Hinweis „Ausgedacht“ schon gezeigt; seit V18q auch die Häuser von Schleusingen (Nummern ab 900000) |
 | `pav-schl-innen-hinweis` | Häuser von Schleusingen von innen (V18q): Hinweis „Ausgedacht“ schon gezeigt |

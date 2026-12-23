@@ -171,7 +171,7 @@ async function flushLoaded() {
       n = ++k + LOAD.cbs.length,
       l = $('loading');
     if (l && !l.hidden && n > 1) l.textContent = 'Modell wird aufgebaut … ' + k + ' von ' + n;
-    LOADLOG.note('Aufbau ' + k + '/' + n + ': ' + String(f).replace(/\s+/g, ' ').slice(0, 70), true);
+    LOADLOG.note('Aufbau ' + k + '/' + n + ': ' + LADEZEIT.name(f), true); // laden: in plain words, not its source code
     // the count above is on the screen while the steps run. (laden: a breath every 120 ms, not before each of some sixty steps, most of them a
     // millisecond long – each breath waited for the next picture. Which step hangs still stands in the log.)
     if (performance.now() - luft > 120) {

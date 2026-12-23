@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry as DREI } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoundedBoxGeometry } from '../../src/boot/laden_rundbox.js';
 import { LADENETZE } from '../../src/boot/laden_netze.js';
+import { LADEMALEN } from '../../src/boot/laden_malen.js';
 
 const gleich = (a, b, was) => {
   assert.equal(a.length, b.length, was + ': length');
@@ -47,4 +48,11 @@ test('the kept quality tier holds for this machine and for a while', async () =>
   assert.ok(LADESTUFE.gilt({ ...e, tier: 'hoch' }, h, t + 12 * tag)); assert.ok(!LADESTUFE.gilt({ ...e, tier: 'hoch' }, h, t + 14 * tag));
   assert.ok(!LADESTUFE.gilt(e, { ...h, gl: 'ANGLE (NVIDIA)' }, t)); assert.ok(!LADESTUFE.gilt(e, { ...h, dpr: 1 }, t)); assert.ok(!LADESTUFE.gilt(e, { ...h, px: 3440 * 1440 }, t));
   assert.ok(LADESTUFE.gilt(e, { ...h, px: h.px * 1.2 }, t)); assert.ok(!LADESTUFE.gilt({ ...e, at: t + tag }, h, t), 'from the future'); assert.ok(!LADESTUFE.gilt({ ...e, tier: 'riesig' }, h, t)); assert.ok(!LADESTUFE.gilt(null, h, t)); assert.ok(!LADESTUFE.gilt({ ...e, ms: null }, h, t));
+});
+test('grains painted into the pixels: colour, opacity and the share of a corner between pixels', () => {
+  const p = 16, L = [[0xff0000, 2, 3, 2, 1], [0x0000ff, 8.5, 8, 1, 1], [0x00ff00, 15.5, 15.5, 3, 3]];
+  let k = 0; const D = LADEMALEN.koerner(new Uint8ClampedArray(p * p * 4), p, 0x204060, 0.5, 3, () => L[k++]), at = (x, y) => [...D.slice((y * p + x) * 4, (y * p + x) * 4 + 4)];
+  assert.deepEqual(at(0, 0), [0x20, 0x40, 0x60, 255]); assert.deepEqual(at(2, 3), [144, 32, 48, 255]); assert.deepEqual(at(3, 3), at(2, 3)); assert.deepEqual(at(4, 3), at(0, 0)); assert.deepEqual(at(2, 4), at(0, 0));
+  assert.deepEqual(at(8, 8), [24, 48, 136, 255]); assert.deepEqual(at(9, 8), at(8, 8)); // (half of each pixel, half as opaque)
+  assert.deepEqual(at(15, 15), [28, 88, 84, 255]); // (a quarter of the last one; nothing beyond the edge)
 });
