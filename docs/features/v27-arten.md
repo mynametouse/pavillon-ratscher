@@ -40,4 +40,5 @@ Nur Bäume im Garten oder bis acht Meter daneben zählen dort mit.
 
 - Ohne Browser: `viz3/test/nachbau/arten.mjs`, `viz3/test/unit/v27_baumart.test.mjs`, `viz3/test/unit/garten_bestand2.test.mjs`.
 - Im Browser: `v27_arten` (`setzen`, `bogen`, `reihe`: jede Art im Januar, Mai, Juni und Oktober), `garten_bestand2`.
-- Kartenbilder: `garten_bilder_rechnen:--art+heutebaum`. Jede Art steht am Tag, an dem man sie kennt (`LOOK[art].tag`).
+- Kartenbilder: `garten_bilder_rechnen:--art+heutebaum`. Jede Art steht am Tag, an dem man sie kennt (`LOOK[art].tag`), mittags mit Licht von der Seite, vor weicher Wiese.
+- Die Karten der Beerensträucher, Kletterpflanzen und Wildobst im Regal „Pflanzen“: `tools/garten/obst_karten.mjs` (ohne Browser, siehe `natur-baeume.md`).

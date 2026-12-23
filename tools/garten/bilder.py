@@ -60,6 +60,18 @@ ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they a
 WASSER = {'pf-mikro'} | {'vs-' + k for k in 'brunnen druck filter tischfilter wassertank erdtank regentank warmwasser dusche spuele toilette zapfstelle regner tropf kanister'.split()}     # natur-wasser
 
 
+# v27-arten: forest trees of the plant database whose card is the picture of the same kind in the shelf „Heute“ (heutebaum-…): copied by --index
+WIE_HEUTE = {'schwarzerle': 'alder', 'winterlinde': 'linde', 'stieleiche': 'eiche', 'rotbuche': 'buche', 'hainbuche': 'hainbuche', 'bergahorn': 'bergahorn',
+             'salweide': 'salweide', 'waldkiefer': 'kiefer', 'laerche': 'laerche', 'feldahorn': 'feldahorn', 'eibe': 'eibe'}
+
+
+def gemalt():
+    """The plants whose card tools/garten/obst_karten.mjs draws (the lines of its SORTEN)."""
+    t = open(os.path.join(ROOT, 'tools', 'garten', 'obst_karten.mjs'), encoding='utf-8').read()
+    t = t[t.index('const SORTEN = {'):]
+    return set(re.findall(r"^  '?([a-z0-9-]+)'?: ", t[:t.index('\n};')], re.M))
+
+
 def rezept(e):
     """How an entry is set and seen: dreh – the camera stands so many degrees right of the thing's front; el – its elevation;
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
@@ -888,6 +900,10 @@ def main(argv):
     os.makedirs(ziel, exist_ok=True)
     os.makedirs(out, exist_ok=True)
     if a.index:
+        for pid, art in WIE_HEUTE.items():
+            von = os.path.join(ziel, f'heutebaum-{art}.jpg')
+            if os.path.exists(von):
+                open(os.path.join(ziel, f'pflanze-{pid}.jpg'), 'wb').write(open(von, 'rb').read())
         keys, bad = write_index(ziel)
         sheet(ziel, out)
         return 1 if bad else 0
@@ -1008,7 +1024,9 @@ def main(argv):
             elif not a.neu:
                 todo = [e for e in todo if not os.path.exists(os.path.join(ziel, e['art'] + '-' + e['id'] + '.jpg'))]
             if not nur:  # natur-baeume: a fruit tree's card shows its fruit and habit – drawn by tools/garten/obst_karten.mjs, here only when asked for by name
-                todo = [e for e in todo if not e.get('obst')]
+                # (v27-arten: so do the berry bushes and climbers; a forest tree has the picture of the one that stands already)
+                mal = gemalt()
+                todo = [e for e in todo if not e.get('obst') and not (e['art'] == 'pflanze' and (e['id'] in mal or e['id'] in WIE_HEUTE))]
             if a.erkunden and not nur and not a.gruppe and not a.art:
                 todo = []
             log(f'{len(todo)} Bilder zu rechnen' + (' (erkunden: nichts wird gespeichert)' if a.erkunden else ''))
