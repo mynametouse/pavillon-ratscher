@@ -230,6 +230,9 @@ with lib.browser() as b:
             ruhe = J("MN.mass()")
             print('at rest covered', ruhe['zu'], json.dumps(ruhe['auf']), flush=True)
             ck('at rest nothing lies on anything else', not schlecht(ruhe), json.dumps(schlecht(ruhe)))
+            # what the measuring costs, six times a second: the layout made dirty before each time, as labels and signs do
+            ms = J("(() => { const e = GG.el.hin, f = t0 => (performance.now() - t0) / 200; let t = performance.now(); for (let i = 0; i < 200; i++) GGFENSTER.ordne(); const a = f(t); t = performance.now(); for (let i = 0; i < 200; i++) { e.style.paddingRight = 12 + (i % 2) + 'px'; GGFENSTER.ordne(); } const b = f(t); e.style.paddingRight = ''; return [a, b].map(v => +v.toFixed(3)); })()")
+            ck('looking after the windows costs less than a millisecond a time', ms[1] < 1, json.dumps(ms))
             werk = J("GG.funktionen().map(w => ({ id: w.id, art: w.art, wo: w.wo || null, name: w.name }))")
             print('tools', json.dumps([w['id'] for w in werk]), flush=True)
             tafel, rot, escrot, ohne = [], [], [], []
