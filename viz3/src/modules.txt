@@ -329,6 +329,7 @@ werk/mod_schleif.js        # v25-maschinen drum sander, wide belt sander, edge s
 werk/mod_neben.js          # v25-maschinen dust extraction and its pipes, compressor, drill press – pure (MODNEBEN)
 werk/mod_moebel.js         # v25-maschinen glue table, workbench, press, racks, cart, packing table, drying chamber – pure (MODMOEBEL)
 werk/mod_gross.js          # v25-maschinen band saw, planer and thicknesser, sliding table saw – pure (MODGROSS)
+werk/mod_schritte.js       # v25-maschinen how each machine is set up, step by step, in words – pure (MODSCHRITTE)
 gbau/gb_mehr_werkstatt.js  # v25-maschinen machines and furniture of a wood workshop: sizes, free space, power, dust, prices – pure (WSMASCH)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_last_bau.js         # natur-last what makes a building stronger, worked into its parts and its list: rafters, ridge beam, braces, ground anchors – pure, imports nothing (GBLASTBAU)

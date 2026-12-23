@@ -372,7 +372,9 @@ export const GBWERK = (() => {
   function gewicht(P) {
     let s = 0;
     for (const p of P) {
-      if (p.m.startsWith('dach_') && p.m !== 'dach_glas')
+      if (p.kg != null)
+        s += p.kg; // v25-maschinen: a piece that knows its weight
+      else if (p.m.startsWith('dach_') && p.m !== 'dach_glas')
         s += p.t === 'prism' ? kante(p.poly) * (p.a1 - p.a0) * deckKg(p.m.slice(5)) : vol(p) * 250;
       else if (p.t === 'pflanze') s += 0.4;
       else s += vol(p) * (DICHTE[p.m] != null ? DICHTE[p.m] : 400);
@@ -518,7 +520,7 @@ export const GBWERK = (() => {
           m: m0,
           mass: x.mass !== undefined ? x.mass : massVon(p),
           kg: kg >= 10 ? Math.round(kg) : Math.max(0.1, r1(kg)),
-          lager: x.lager || LAGER[m0] || 'bretter',
+          lager: x.lager || (p[0] && p[0].mw ? 'klein' : LAGER[m0]) || 'bretter',
         };
       if (x.hilf) {
         t.hilf = true;

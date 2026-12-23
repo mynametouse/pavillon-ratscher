@@ -1080,9 +1080,48 @@ export const MODFORM = (() => {
     return S;
   }
 
-  // the collected shapes as parts of gbau/gb_bau.js: one per named piece – whoever does not know `mw` sees its box
-  function inTeile(K, S) {
-    for (const q of S.fertig()) {
+  // roughly what a piece weighs before the whole is brought to its true weight: solid where it is small, a skin of 8 mm where it is a housing
+  const DICHTE = {
+    alu: 2700,
+    gummi: 1200,
+    kunst: 1100,
+    holz: 650,
+    tuch: 200,
+    span: 200,
+    bild: 800,
+    schleif: 1500,
+    pappe: 500,
+    schlauch: 400,
+  };
+  function schwer(q) {
+    let v = 0,
+      f = 0;
+    const p = q.pos;
+    for (let i = 0; i < p.length; i += 9) {
+      const ax = p[i + 3] - p[i],
+        ay = p[i + 4] - p[i + 1],
+        az = p[i + 5] - p[i + 2],
+        bx = p[i + 6] - p[i],
+        by = p[i + 7] - p[i + 1],
+        bz = p[i + 8] - p[i + 2],
+        nx = ay * bz - az * by,
+        ny = az * bx - ax * bz,
+        nz = ax * by - ay * bx;
+      v += (p[i] * nx + p[i + 1] * ny + p[i + 2] * nz) / 6;
+      f += Math.hypot(nx, ny, nz) / 2;
+    }
+    const art = Math.floor(q.col[3] * 16 + 1e-6),
+      name = Object.keys(ART).find(k => ART[k] === art);
+    return Math.max(1e-4, Math.min(Math.abs(v), f * 0.008)) * (DICHTE[name] || 7800);
+  }
+  // the collected shapes as parts of gbau/gb_bau.js: one per named piece – whoever does not know `mw` sees its box.
+  // phase(name) → 1, 2 …: when it is set; kg: what the whole weighs, shared out among the pieces
+  function inTeile(K, S, phase, kg) {
+    const L = S.fertig(),
+      G = kg ? L.map(schwer) : [],
+      sum = G.reduce((s, v) => s + v, 0);
+    L.forEach((q, i) => {
+      if (phase) K.phase(phase(q.name));
       K.teil(q.name, q.los || undefined);
       const n0 = K.P.length,
         [x0, x1, y0, y1, z0, z1] = q.a;
@@ -1098,7 +1137,8 @@ export const MODFORM = (() => {
       );
       const p = K.P[n0];
       if (p) Object.assign(p, { t: 'stein', ax: 'z', mw: q, P: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], a0: z0, a1: z1 }); // prettier-ignore
-    }
+      if (p && kg) p.kg = (kg * G[i]) / sum;
+    });
   }
   return { ART, STOFF, BILD, N, sammler, inTeile, rund, zufall, rgb };
 })();

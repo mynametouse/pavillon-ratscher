@@ -19,6 +19,8 @@ import { MODSCHLEIF } from '../werk/mod_schleif.js';
 import { MODNEBEN } from '../werk/mod_neben.js';
 import { MODMOEBEL } from '../werk/mod_moebel.js';
 import { MODGROSS } from '../werk/mod_gross.js';
+import { MODSCHRITTE } from '../werk/mod_schritte.js';
+import { VSWERK } from '../vs/vs_werk.js';
 export const WSMASCH = (() => {
   const TAG = '23.12.2026',
     QU = {
@@ -1280,7 +1282,8 @@ export const WSMASCH = (() => {
       let x = null;
       if (M.fest) x = MODELL[T0.id](S, q);
       else S.spiegel(() => (x = MODELL[T0.id](S, q)));
-      MODFORM.inTeile(K, S);
+      const zwei = new Set(MODSCHRITTE.zwei(T0.id));
+      MODFORM.inTeile(K, S, n => (zwei.has(n) ? 2 : 1), t.kg);
       for (const [a, b, ...c] of (x && x.cols) || [[-m.w / 2, m.w / 2, -m.d / 2, m.d / 2, 0, m.h]])
         M.fest ? K.col(a, b, ...c) : K.col(-b, -a, ...c);
     } else {
@@ -1297,13 +1300,15 @@ export const WSMASCH = (() => {
       ph: 1,
     });
     B.zE = m.h;
+    B.phasen = VSWERK.phasen(T0.werk);
     B.info = Object.assign({ werkstatt: { rang: M.rang, technik: t } }, B.info || {});
     return B;
   }
   const typen = (H, FEST) =>
     L.map(M => {
       const def = Object.fromEntries((M.wahl || []).map(e => [e.k, e.def])),
-        A = M.masse(def);
+        A = M.masse(def),
+        A0 = M.technik(def);
       return {
         id: M.id,
         name: M.name,
@@ -1327,6 +1332,8 @@ export const WSMASCH = (() => {
           r.h = m.h;
         },
         masch: masch[M.id],
+        // how it is set up, in the words of vs/vs_werk.js
+        werk: { phasen: MODSCHRITTE.phasen(!A0.kw), schritte: o => MODSCHRITTE.schritte(M.id, masch[M.id], o) },
         ohneBild: !MODELL[M.id],
         ohneKarte: !MODELL[M.id],
       };
