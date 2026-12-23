@@ -270,7 +270,7 @@ export const GGSCHUI = (() => {
             if (Math.abs(n.x - m.x) < (n.b + m.b) / 2 + 3 && Math.abs(y - m.ys) < 21) y = m.ys - 21;
           }
         n.ys = y;
-        n.hub += (n.y0 - y - n.hub) * 0.2;
+        n.hub += (n.y0 - y - n.hub) * 0.35;
       }
     }
     function namen() {

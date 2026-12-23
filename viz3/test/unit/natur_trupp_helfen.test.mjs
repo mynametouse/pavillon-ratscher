@@ -151,6 +151,36 @@ test('floorboards: the bundle is put down where the last one belongs, then each 
   assert.ok(n >= 6, n + ' boards from a pile');
 });
 
+test('the bath barrel: one pushes it, two carry it, nobody stands in it – and the water runs in, nobody brings it', () => {
+  const w = GBWERK.planVon(GBBAU.build('badezuber', {})),
+    r = R.masse(w.teile.find(t => t.id === 'fass')).l[0] / 2;
+  for (const n of [1, 2]) {
+    const P = R.plane(w, { leute: n }),
+      S = Q.neuerStand();
+    assert.ok(!P.stapel.some(q => /wasser/.test(q.haufen || '')), 'a heap of water');
+    let D = null,
+      gesehen = 0;
+    for (let i = 0; i < w.schritte.length; i++) {
+      D = Q.drehbuch(P, i, D && D.ende);
+      const L = D.teile.get('wasser');
+      if (L) assert.deepEqual([...new Set(L.map(q => q.art))], ['wachsen'], 'the water is carried');
+      for (const wer of P.da)
+        for (const q of D.leute[wer]) {
+          if (!q.trag || !q.trag.length || q.trag[0].id !== 'fass') continue;
+          gesehen++;
+          Q.stand(P, D, q.b - 0.05, S);
+          const o = S.leute[wer],
+            f = S.teile.get('fass');
+          assert.ok(
+            Math.hypot(o.x - f.m[0], o.y - f.m[1]) > r + 0.15,
+            `${n} people, ${q.art}: somebody stands in the barrel`
+          );
+        }
+    }
+    assert.ok(gesehen >= 3 * n);
+  }
+});
+
 test('a break now and then: everybody at the table with a mug; signs only with free hands and never instead of work', () => {
   const P = R.plane(W, { leute: 4 }),
     i = [...P.rast][0];

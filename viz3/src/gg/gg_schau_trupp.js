@@ -47,7 +47,7 @@ export const GGTRUPP = (() => {
   // the row of heads with what it means for this building
   function zeile(W) {
     const E = plan(W);
-    return `<div class="gg-trupp">${GGSCHUI.koepfe(wahl().n, GGSCHREIN.trupp(6, ich()), werte(W))}<p title="Angenommen: Faustwerte für Leute, die nicht jeden Tag bauen">${E ? GGSCHUI.esc(E.satz) : ''}</p></div>`;
+    return `<div class="gg-trupp mit">${GGSCHUI.koepfe(wahl().n, GGSCHREIN.trupp(6, ich()), werte(W))}<p title="Angenommen: Faustwerte für Leute, die nicht jeden Tag bauen">${E ? GGSCHUI.esc(E.satz) : ''}</p></div>`;
   }
   // under every head: how long with so many – days, for something small hours
   function werte(W) {
