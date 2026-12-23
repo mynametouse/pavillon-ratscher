@@ -14,6 +14,8 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
   Schnee an – eine halbe Minute.
 - **Hineingehen:** Der Weg hinunter in den Garten dauert 1,65 s statt 0,6 s (gleich danach noch einmal: 0,95 s), führt über die Kronen statt hindurch, die Figur geht die letzten Schritte zu ihrem
   Platz, man hört sie auf dem Belag, der dort liegt, und der Klang des Gartens öffnet sich. Ein Klick oder eine Taste beendet es sofort.
+- **Gehen statt joggen:** Im Garten, den man plant, geht man die ersten drei Sekunden mit 1,65 m je Sekunde los und kommt erst auf längeren Wegen in den gewohnten Schritt (2,5 m je Sekunde, das sind
+  neun Kilometer in der Stunde). Umschalt läuft wie bisher, außerhalb des Planers bleibt alles gleich.
 - **Ankommen:** Wer auf der Startseite „Garten planen“ wählt, geht beim ersten Mal vier Sekunden vom Weg durchs offene Tor und über die Brücke herein, man hört die eigenen Schritte, dann erscheint
   der ganze Garten von oben und die Werkzeuge kommen dazu. Ein Klick, eine Taste oder das Mausrad überspringt es. Die Figur wartet dort, wo man
   hereinkam: „Zu Fuß“ geht von da aus weiter.

@@ -277,6 +277,12 @@ with lib.browser() as b:
     def weg():
         def garten(gid):
             E(f"window.__f = null; GGFERTIG.zeige('{gid}').then(r => {{ window.__f = 1; }}).catch(e => {{ window.__f = 'x' + e; }}); 0"); warte('window.__f', 120); steps(20); raf(3); time.sleep(0.8); steps(20)
+        # the pace, with the real key and the page's own loop: a stroll at first, the usual pace only on a longer way
+        a = J("(() => { const L = EL.punkte(GGRUNDGANG.lies().weg, 1), k = L.findIndex(p => Math.hypot(p[0] - STREAM.bridgeGardenEnd[0], p[1] - STREAM.bridgeGardenEnd[1]) < 1.2) + 1, p = L[k], z = L[Math.min(L.length - 1, k + 11)]; return { p, yaw: Math.atan2(z[0] - p[0], z[1] - p[1]) * 180 / Math.PI }; })()")
+        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {a['p'][0]}, y: {a['p'][1]}, yaw: {a['yaw']} }}); 0"); steps(6); E("document.activeElement && document.activeElement.blur(); window.FREEZE = false; 0"); pg.keyboard.down('w'); t0 = time.time(); V = []
+        while time.time() - t0 < 60 and not (V and V[-1] > 2.35): V.append(round(E('GAME.P.speed'), 2)); time.sleep(0.25)
+        pg.keyboard.up('w'); time.sleep(0.5); E('window.FREEZE = true; 0'); steps(4)
+        ck('one sets off at a stroll and gets into the usual pace only on a longer way', len([v for v in V if 1.45 < v < 1.75]) >= 2 and max(V) > 2.3 and V.index(max(V)) > 3, json.dumps(V[:60]))
         for gid in [''] + GAERTEN:
             if gid: garten(gid)
             r = J("(() => { const W = GGRUNDGANG.lies(), a = EL.laufe(EL.punkte(W.weg)), T = GPLAN.site(), S = GBAU.state.items.filter(i => i.typ === 'weg-frei').map(i => GBFORM.welt(i, GBFORM.kurve(i.o.f.p, false, 0.5))).filter(L => GGRUNDREIN.linie(L).lang > 5); return { haupt: a, neben: S.slice(0, 5).map(L => EL.laufe(EL.punkte(L), { max: 60 })) }; })()")

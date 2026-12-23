@@ -100,8 +100,9 @@ function frame0(now) {
     side += joy.x * 0.8;
   }
   {
-    const n = Math.max(1, Math.ceil(dt / 0.034));
-    for (let i = 0; i < n; i++) physics(dt / n, f, turn, side, keys.has('shift') ? 1.9 : slowWalk ? 0.56 : 1);
+    const n = Math.max(1, Math.ceil(dt / 0.034)),
+      g = gangart(dt, f, side); // v25-erleben
+    for (let i = 0; i < n; i++) physics(dt / n, f, turn, side, keys.has('shift') ? 1.9 : slowWalk ? 0.56 : g);
   }
   if (P.mode === 'walk' && !(window.VEH && VEH.cur)) cam3Update(dt);
   adaptExposure(dt);
@@ -204,6 +205,15 @@ const FPS = {
     }
   },
 };
+// v25-erleben: in the garden one plans one sets off at a stroll (1.65 m/s) and gets into the usual pace only on a longer way. It was 2.5 m/s from the first step:
+// the figure jogged through beds and past the bench, nine kilometres an hour. Outside the planner, with Shift and with Caps Lock everything is as it was
+let gehtSeit = 0;
+export function gangart(dt, f, side) {
+  if (document.body.dataset.gbmodus !== '1' || P.mode !== 'walk') return 1;
+  gehtSeit = f > 0 ? Math.min(5, gehtSeit + dt) : f || side ? Math.max(0, gehtSeit - 2 * dt) : 0;
+  const k = Math.min(1, Math.max(0, (gehtSeit - 3) / 1.5));
+  return 0.66 + 0.34 * k * k * (3 - 2 * k);
+}
 export function physics(dt, f, turn, side, run) {
   if (P.mode === 'orbit') {
     if (f || turn || side) {
