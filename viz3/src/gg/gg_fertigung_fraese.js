@@ -1,9 +1,10 @@
 // ===================== natur-fertigung 8: the router at work (GGFRAESE) =====================
 // Falko, 23.12.2026: „… diese eine Fräse …, die bei Einlegen von einem Stirnholzrohling die Saftrille, die Schweizer Kante und auch das Planfräsen übernimmt“.
-// The planned machine (type fert-fraese) comes alive where it stands: its still picture steps aside for the one with moving parts, a blank is laid in, the
-// jaws close, the hood comes down and the program of fert/fert_bahn.js runs move by move. The board is a sheet of heights that every tool really cuts into
-// (fert/fert_feld.js); chips fly to the nozzle or fall and lie. Time runs as in the shop, ten or sixty times as fast. One strip below tells what happens.
-//   GGFRAESE.zeig(id, { B, tempo })   shows machine `id` of the draft with board B        .zu()   everything back as it was
+// The planned machine (type fert-fraese) comes alive where it stands: its still picture steps aside for the one with moving parts, hands lay a blank into the
+// corner of the stop, type in its measures, and the program of fert/fert_bahn.js runs move by move: gantry, slide and z box travel, the changer takes its
+// tools from the magazine with compressed air, the shoe of the extraction floats on the wood. The board is a sheet of heights that every tool really cuts into
+// (fert/fert_feld.js). Time runs as in the shop, ten or sixty times as fast. One strip below tells what happens and what one's own hands have to do.
+//   GGFRAESE.zeig(id, { B, tempo, mass })   shows machine `id` of the draft with board B (mass: 'tippen' | 'taster')        .zu()   everything back as it was
 //   GGFRAESE.springe(t)               to a second of the program                          .lauf(bool)   .tempo(1 | 10 | 60)   .kamera('auto' | 'nah' | 'ganz' | 'hand')
 //   GGFRAESE.S                        { an, t, prog, feld, spaene … } (tests)             .schritt(dt)
 import * as THREE from 'three';
@@ -13,11 +14,14 @@ import { markDirty } from '../core/assets.js';
 import { warmUp } from '../render/render.js';
 import { CAMSET } from '../game/camera.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { FMASS } from '../fert/fert_mass.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FBAHN } from '../fert/fert_bahn.js';
 import { FFELD } from '../fert/fert_feld.js';
 import { FFRAESE } from '../fert/fert_mod_fraese.js';
+import { FTEILE } from '../fert/fert_mod_fraese_teile.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
+import { FSPAENE } from '../fert/fert_spaene.js';
 import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { GGFARM } from './gg_fertigung_arm.js';
@@ -43,18 +47,23 @@ export const GGFRAESE = (() => {
     prog: null,
     feld: null,
     B: null,
+    mass: 'tippen',
     kam: 'auto',
     schnitte: 0,
     ms: 0,
     msMax: 0,
     fertig: false,
     schau: 0, // seconds since the board is done: it is shown from above, then turned over
+    druck: 1, // what is left in the compressor's tank
+    pumpt: false,
   };
   const M = FFRAESE,
-    Z0 = M.Z0;
+    W = FMASS,
+    Z0 = W.Z0;
   let R = null, // the rig: groups by part
     WO = {}, // where everything is now (FBAHN.stelle)
     WZG = {}, // the tools as groups
+    SP = null, // the chips
     N = null; // the blank's net
   // a place in the machine's frame → in the rig's (three)
   const ort = (x, y, z, w = v3()) => w.set(x, z, -y);
@@ -65,57 +74,52 @@ export const GGFRAESE = (() => {
       G = new THREE.Group();
     G.name = 'fert-fraese-lebt';
     G.userData.noMerge = true;
-    if (!FEST) FEST = M.bau().netze;
+    if (!FEST) FEST = { m: M.bau().netze, g: FTEILE.gestell ? FTEILE.gestell() : {} };
     const g = { G };
-    for (const t of ['fest', 'portal', 'schlitten', 'pinole', 'klappe']) g[t] = FSTOFF.gruppe(FEST, t);
-    G.add(g.fest, g.portal, g.klappe);
+    for (const t of ['fest', 'portal', 'schlitten', 'pinole', 'spindel', 'absaug']) g[t] = FSTOFF.gruppe(FEST.m, t);
+    G.add(g.fest, FSTOFF.gruppe(FEST.g, 'fest'), g.portal);
     g.portal.add(g.schlitten);
-    g.schlitten.add(g.pinole);
-    g.klappe.position.copy(ort(0, M.HAUBE.knick + 0.014, M.HAUBE.z1));
-    // the panes: seen from outside they belong to the machine, near the tool they would only lie over the picture
-    g.glas = [];
-    for (const q of [g.fest, g.klappe]) q.traverse(m => m.isMesh && /:glas$/.test(m.name) && g.glas.push(m));
-    // the tools: one hangs in the spindle, the others in the rack
+    g.schlitten.add(g.pinole, g.absaug);
+    // what turns at the changer's lower end hangs in a pivot on the spindle's axis, wherever its net has its zero
+    const box = new THREE.Box3().setFromObject(g.spindel),
+      achse = box.isEmpty() ? 0 : -(box.min.z + box.max.z) / 2;
+    g.dreh = new THREE.Group();
+    ort(0, W.VOR, 0, g.dreh.position);
+    if (abs(achse - W.VOR) < W.VOR / 2) ort(0, -W.VOR, 0, g.spindel.position);
+    g.dreh.add(g.spindel);
+    g.pinole.add(g.dreh);
+    // the tools: one hangs in the spindle, the others in their blocks
     for (const w of FBAHN.SLOT) {
-      const q = M.werkzeug(w, { r: B.rr }),
-        o = FSTOFF.gruppe(q.netze, 'wz');
-      o.userData.L = q.L;
+      const q = M.werkzeug(w, { r: B.rr, winkel: FBRETT.schraeg(B) });
+      if (!q || !q.netze) continue;
+      const o = FSTOFF.gruppe(q.netze, 'wz');
       G.add(o);
       WZG[w] = o;
     }
-    // jaws: hard ones in front for the blank, soft ones behind for the turned board
-    const P = FBAHN.platz(B),
-      r = FBRETT.roh(B);
-    g.spann = [];
-    [
-      [r.l, r.b, false, 1],
-      [B.l, B.b, true, -1],
-    ].forEach(([l, b, weich, vorn], i) => {
-      const q = M.klemmen(l, b, weich),
-        a = {};
-      for (const t of ['spann', 'spannX', 'spannY']) a[t] = FSTOFF.gruppe(q.netze, t);
-      const o = new THREE.Group();
-      o.add(a.spann, a.spannX, a.spannY);
-      o.position.copy(ort(P[i][0], P[i][1], Z0));
-      // behind, the same set stands turned round: its stops at the rail in the middle, its pushers to the back
-      if (vorn < 0) o.rotation.y = PI;
-      G.add(o);
-      g.spann.push(a);
-    });
-    // the hose between the slide and the arm in the hood: bent anew every frame
-    g.schlauch = schlauch();
+    // the fixed stop front left, the side clamps right and behind
+    const r = FBRETT.roh(B),
+      q = M.klemmen(r.l, r.b),
+      o = new THREE.Group();
+    g.spann = {};
+    for (const t of ['spann', 'spannX', 'spannY']) o.add((g.spann[t] = FSTOFF.gruppe(q.netze, t)));
+    const p = FBAHN.platz(B)[0];
+    ort(p[0], p[1], Z0, o.position);
+    G.add(o);
+    g.schlauch = FSPAENE.schlauch(0.022);
     G.add(g.schlauch.m);
     g.wagen = wagen();
     G.add(g.wagen);
     R = g;
     brett(B);
-    spaeneBau();
+    if (SP) SP.m.dispose();
+    SP = FSPAENE.neu(B);
+    G.add(SP.m);
     S.msBau = Math.round(performance.now() - t0);
     return G;
   }
-  // a small table on castors beside the machine: the blank waits there, the finished board comes to lie there
-  const WAG = { x: 1.04, y: 0.4, z: M.TISCH.h },
-    WAG_HAND = [1.04, 0.4],
+  // a small table on castors left of the machine: the blank waits there, the finished board comes to lie there
+  const WAG = { x: 0.98, y: 0.34, z: M.TISCH.h },
+    WAG_HAND = [0.98, 0.34],
     WAG_ARM = [0.95, 0.98];
   function wagen() {
     const o = FSTOFF.gruppe(M.beistell(), 'wagen');
@@ -125,7 +129,7 @@ export const GGFRAESE = (() => {
   // ---- the workpiece ----
   function brett(B) {
     S.B = B;
-    S.prog = FBAHN.programm(B);
+    S.prog = FBAHN.programm(B, { mass: S.mass });
     S.feld = FFELD.neu(B);
     S.t = 0;
     S.fertig = false;
@@ -150,10 +154,7 @@ export const GGFRAESE = (() => {
     R.G.add(o);
     N = { m, g, o, bild, werk: {} };
   }
-  const cutter = s => {
-    const k = s.fein ? 'fein' : s.wz;
-    return N.werk[k] || (N.werk[k] = Object.assign({ art: s.wz }, FFELD.WERK[k](S.B)));
-  };
+  const cutter = s => N.werk[s.wz] || (N.werk[s.wz] = Object.assign({ art: s.wz }, FFELD.WERK[s.wz](S.B)));
   // ---------------------------------------------------------------- cutting from one second to the next ----------------------------------------------------------------
   const _a = [0, 0, 0],
     _b = [0, 0, 0];
@@ -161,8 +162,8 @@ export const GGFRAESE = (() => {
     const L = S.prog.schritte;
     let vol = 0;
     for (const s of L) {
-      if (s.art !== 'bahn' || s.t0 + s.t <= t0 || s.t0 >= t1) continue;
-      const W = cutter(s),
+      if (s.art !== 'bahn' || s.messen || s.t0 + s.t <= t0 || s.t0 >= t1) continue;
+      const Wz = cutter(s),
         u0 = max(0, t0 - s.t0),
         u1 = min(s.t, t1 - s.t0);
       for (let i = 1; i < s.P.length; i++) {
@@ -173,12 +174,13 @@ export const GGFRAESE = (() => {
           b = d > 1e-9 ? clamp((u1 - s.T[i - 1]) / d, 0, 1) : 1,
           P = s.P[i - 1],
           Q = s.P[i];
-        if (P[2] > 50 && Q[2] > 50) continue;
+        // (travelling high over the board)
+        if (P[2] > S.prog.R.h + 4 && Q[2] > S.prog.R.h + 4) continue;
         for (let k = 0; k < 3; k++) {
           _a[k] = P[k] + (Q[k] - P[k]) * a;
           _b[k] = P[k] + (Q[k] - P[k]) * b;
         }
-        vol += S.feld.schnitt(s.seite, W, _a, _b);
+        vol += S.feld.schnitt(s.seite, Wz, _a, _b);
         S.schnitte++;
       }
     }
@@ -208,7 +210,7 @@ export const GGFRAESE = (() => {
         N.g.attributes[k].needsUpdate = true;
       }
       S.t = 0;
-      spaeneWeg();
+      SP.weg();
     }
     schneide(S.t, t);
     S.t = t;
@@ -218,367 +220,125 @@ export const GGFRAESE = (() => {
     leiste();
     markDirty(true);
   }
-  // ---------------------------------------------------------------- chips ----------------------------------------------------------------
-  const NS = 900, // flying and lying ones in one instanced mesh
-    SP = { m: null, i: 0, x: null, v: null, w: null, z: null, rest: 0, da: 0 };
-  function spaeneBau() {
-    const g = new THREE.BufferGeometry(),
-      l = 0.0044,
-      b = 0.0015,
-      pos = [],
-      idx = [];
-    // a crumb of end grain, a little curled
-    for (let i = 0; i <= 3; i++) {
-      const w = (i / 3 - 0.5) * 1.9;
-      pos.push(
-        sin(w) * l * 0.5,
-        (cos(w) - 0.8) * l * 0.42,
-        -b * 0.5,
-        sin(w) * l * 0.5,
-        (cos(w) - 0.8) * l * 0.42,
-        b * 0.5
-      );
-      if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
-    }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    const c = new Float32Array(pos.length).fill(1);
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    const mt = FSTOFF.mat('matt').clone();
-    mt.side = THREE.DoubleSide;
-    mt.name = 'fert_span';
-    const m = new THREE.InstancedMesh(g, mt, NS);
-    m.name = 'fert:spaene';
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    m.frustumCulled = false;
-    m.castShadow = false;
-    m.receiveShadow = true;
-    m.userData.noMerge = true;
-    const f = new THREE.Color(),
-      H = FBRETT.HOLZ[S.B.holz];
-    for (let i = 0; i < NS; i++) {
-      const k = 1.02 + random() * 0.4;
-      // freshly cut wood is lighter than any face of it
-      f.setRGB(
-        min(1, (H.a[0] / 255) * k),
-        min(1, (H.a[1] / 255) * k),
-        min(1, (H.a[2] / 255) * k * 0.95),
-        THREE.SRGBColorSpace
-      );
-      m.setColorAt(i, f);
-    }
-    if (SP.m) {
-      SP.m.removeFromParent();
-      SP.m.dispose();
-    }
-    SP.m = m;
-    SP.x = new Float32Array(NS * 3);
-    SP.v = new Float32Array(NS * 3);
-    SP.w = new Float32Array(NS * 4); // turn: axis angle, speed, size, life
-    SP.z = new Uint8Array(NS); // 0 none, 1 flies, 2 lies, 3 is sucked away
-    R.G.add(m);
-    spaeneWeg();
-  }
-  const _m = new THREE.Matrix4(),
-    _q = new THREE.Quaternion(),
-    _p = new THREE.Vector3(),
-    _s = new THREE.Vector3(),
-    _e = new THREE.Euler();
-  function spanSetz(i) {
-    const s = SP.z[i] ? SP.w[i * 4 + 2] : 0;
-    _p.set(SP.x[i * 3], SP.x[i * 3 + 1], SP.x[i * 3 + 2]);
-    _e.set(SP.w[i * 4], SP.w[i * 4] * 1.7, SP.z[i] === 2 ? 0 : SP.w[i * 4] * 0.6);
-    if (SP.z[i] === 2) _e.set(0, SP.w[i * 4], 0);
-    _q.setFromEuler(_e);
-    _m.compose(_p, _q, _s.set(s, s, s));
-    SP.m.setMatrixAt(i, _m);
-  }
-  function spaeneWeg(nurBrett) {
-    if (!SP.m) return;
-    for (let i = 0; i < NS; i++) {
-      if (nurBrett && !(SP.z[i] === 2 && SP.x[i * 3 + 1] > Z0 + 0.004)) continue;
-      SP.z[i] = 0;
-      spanSetz(i);
-    }
-    SP.m.instanceMatrix.needsUpdate = true;
-  }
-  // n new ones at the cutter: they fly off the way it turns
-  function streue(n, wo, wz) {
-    const r = { plan: 0.024, schaft: 0.006, kehl: 0.005, rund: 0.008, fase: 0.014 }[wz] || 0.006;
-    for (let k = 0; k < n; k++) {
-      // take the oldest place that is free or lies longest
-      SP.i = (SP.i + 1) % NS;
-      const i = SP.i,
-        w = random() * 2 * PI,
-        f = 0.55 + random() * 1.15;
-      SP.z[i] = 1;
-      SP.x[i * 3] = wo.x + cos(w) * r;
-      SP.x[i * 3 + 1] = Z0 + wo.z + 0.002 + random() * 0.004;
-      SP.x[i * 3 + 2] = -(wo.y + sin(w) * r);
-      // clockwise seen from above, a little outward and up
-      SP.v[i * 3] = (sin(w) * 0.9 + cos(w) * 0.5) * f;
-      SP.v[i * 3 + 1] = 0.45 + random() * 1.0;
-      SP.v[i * 3 + 2] = -(-cos(w) * 0.9 + sin(w) * 0.5) * f;
-      SP.w[i * 4] = random() * 6;
-      SP.w[i * 4 + 1] = (random() - 0.5) * 40;
-      SP.w[i * 4 + 2] = 0.75 + random() * 1.45;
-      SP.w[i * 4 + 3] = random() < 0.45 ? 1 : 0; // this one the nozzle gets
-    }
-  }
-  function spaene(dt, wo, saugt) {
-    let n = 0;
-    const L = M.LAENGE[wo.wz] || 0.07,
-      dx = wo.x + M.DUESE[0][0],
-      dy = wo.n + M.DUESE[0][2] + 0.0,
-      dz = -(wo.y - M.VOR + M.DUESE[0][1]);
-    void L;
-    for (let i = 0; i < NS; i++) {
-      const z = SP.z[i];
-      if (!z || z === 2) continue;
-      n++;
-      const a = i * 3;
-      if (z === 1) {
-        SP.v[a + 1] -= 9.8 * dt;
-        SP.v[a] *= 1 - 2.2 * dt;
-        SP.v[a + 2] *= 1 - 2.2 * dt;
-        if (saugt && SP.w[i * 4 + 3] && random() < dt * 6) SP.z[i] = 3;
-      } else {
-        // drawn to the nozzle
-        const ex = dx - SP.x[a],
-          ey = dy - SP.x[a + 1],
-          ez = dz - SP.x[a + 2],
-          l = hypot(ex, ey, ez) || 1e-6;
-        if (l < 0.03 || !saugt) {
-          SP.z[i] = saugt ? 0 : 1;
-          spanSetz(i);
-          continue;
-        }
-        const v = 1.6 / max(0.25, l * 4);
-        SP.v[a] += ((ex / l) * v - SP.v[a]) * min(1, dt * 14);
-        SP.v[a + 1] += ((ey / l) * v - SP.v[a + 1]) * min(1, dt * 14);
-        SP.v[a + 2] += ((ez / l) * v - SP.v[a + 2]) * min(1, dt * 14);
-      }
-      SP.x[a] += SP.v[a] * dt;
-      SP.x[a + 1] += SP.v[a + 1] * dt;
-      SP.x[a + 2] += SP.v[a + 2] * dt;
-      SP.w[i * 4] += SP.w[i * 4 + 1] * dt;
-      if (SP.z[i] === 1) {
-        // what is under it: the board, the table, the floor of the hood
-        const b = boden(SP.x[a], -SP.x[a + 2]);
-        if (SP.x[a + 1] <= b + 0.0008) {
-          SP.x[a + 1] = b + 0.0009;
-          SP.z[i] = 2;
-        }
-      }
-      spanSetz(i);
-    }
-    SP.da = n;
-    if (n || SP.neu) SP.m.instanceMatrix.needsUpdate = true;
-    SP.neu = 0;
-  }
-  // height of what lies at a place of the machine's frame, as far as a chip can tell
-  function boden(x, y) {
-    const s = WO.s;
-    if (s && s.platz !== undefined && s.seite && N && N.liegt === s.platz) {
-      const p = S.prog.platz[s.platz],
-        a = (x - p[0]) * 1000,
-        b = (y - p[1]) * 1000,
+  // ---------------------------------------------------------------- what lies under a place ----------------------------------------------------------------
+  // (in the rig's frame) as high as a chip can tell: the board, the table, the floor beside the machine
+  function boden(x, z) {
+    const s = WO.s,
+      y = -z;
+    if (s && s.seite && N && N.liegt !== null) {
+      const p = S.prog.platz[0],
+        a = (y - p[1]) * 1000,
+        b = (p[0] - x) * 1000,
         r = S.feld.R;
       if (abs(a) < r.l / 2 && abs(b) < r.b / 2) return Z0 + S.feld.hoehe(s.seite, a, b) / 1000;
     }
-    if (abs(x - M.MITTE[0]) < 0.41 && abs(y - M.MITTE[1]) < 0.41) return Z0;
-    return abs(x) < 0.43 && abs(y - 0.05) < 0.43 ? 0.845 : M.HB;
+    return abs(x) < W.TAFEL.b / 2 && y > W.MAG.platte[1] && y < W.TAFEL.t / 2
+      ? Z0
+      : abs(x) < 0.45 && abs(y) < 0.46
+        ? W.HB
+        : 0;
   }
   // ---------------------------------------------------------------- the hose ----------------------------------------------------------------
-  function schlauch() {
-    const n = 26,
-      k = 10,
-      pos = new Float32Array((n + 1) * (k + 1) * 3),
-      nor = new Float32Array(pos.length),
-      col = new Float32Array(pos.length),
-      idx = [];
-    for (let j = 0; j <= n; j++)
-      for (let i = 0; i <= k; i++) {
-        const o = (j * (k + 1) + i) * 3,
-          c = j % 2 ? 0.045 : 0.075;
-        col[o] = col[o + 1] = col[o + 2] = c;
-        if (j < n && i < k) {
-          const a = j * (k + 1) + i;
-          idx.push(a, a + 1, a + k + 1, a + 1, a + k + 2, a + k + 1);
-        }
-      }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setIndex(idx);
-    const m = new THREE.Mesh(g, FSTOFF.mat('matt'));
-    m.name = 'fert:schlauch';
-    m.frustumCulled = false;
-    m.castShadow = true;
-    m.userData.noMerge = true;
-    return { m, g, n, k };
+  // from the stub on the shoe up to a holder on the beam, over the machine to the back and down to the extraction
+  const HP = Array.from({ length: 8 }, () => v3()),
+    BOGEN = M.BOGEN || [-0.13, -0.05, 1.21],
+    SAUGER = FTEILE.SAUGER || [-0.16, -0.62, 0.5];
+  function biege(wo) {
+    const x = wo.x + W.DUESE[0],
+      y = wo.y + W.DUESE[1],
+      z = Z0 + wo.absaug + (M.STUTZEN || 0.075),
+      py = wo.y - W.VOR,
+      [bx, by, bz] = BOGEN,
+      [sx, sy, sz] = SAUGER;
+    ort(x, y, z, HP[0]);
+    ort(x - 0.004, y - 0.004, z + 0.09, HP[1]);
+    ort(x + (bx - x) * 0.45 - 0.05, y + (py + by - y) * 0.35 + 0.02, max(z + 0.2, bz - 0.02), HP[2]);
+    ort(bx, py + by, bz, HP[3]);
+    ort(bx + (sx - bx) * 0.4, (py + by + sy) / 2 - 0.05, bz - 0.03, HP[4]);
+    ort(sx, min(sy, py + by - 0.1) - 0.05, sz + (bz - sz) * 0.62, HP[5]);
+    ort(sx, sy - 0.012, sz + 0.14, HP[6]);
+    ort(sx, sy, sz, HP[7]);
+    R.schlauch.biege(HP);
   }
   const _t = v3(),
     _n1 = v3(),
     _n2 = v3(),
     _c = v3(),
     _d = v3(),
-    P0 = v3(),
-    P1 = v3(),
-    P2 = v3(),
-    P3 = v3();
-  function biege(wo) {
-    // from the pipe's upper end on the slide up in a bow to the arm in the roof
-    const H = R.schlauch,
-      D = M.DUESE[M.DUESE.length - 1];
-    ort(wo.x + D[0], wo.y - M.VOR + D[1], wo.n + D[2] - 0.01, P0);
-    ort(0, M.HAUBE.y0 + 0.345, M.HAUBE.z1 - 0.092, P3);
-    const l = P0.distanceTo(P3);
-    P1.copy(P0);
-    P1.y += 0.1 + l * 0.3;
-    P2.copy(P3);
-    P2.z += 0.12 + l * 0.22;
-    P2.y -= 0.02;
-    const pos = H.g.attributes.position.array,
-      nor = H.g.attributes.normal.array;
-    for (let j = 0; j <= H.n; j++) {
-      const t = j / H.n,
-        u = 1 - t;
-      _c.set(0, 0, 0)
-        .addScaledVector(P0, u * u * u)
-        .addScaledVector(P1, 3 * u * u * t)
-        .addScaledVector(P2, 3 * u * t * t)
-        .addScaledVector(P3, t * t * t);
-      _t.set(0, 0, 0)
-        .addScaledVector(P0, -3 * u * u)
-        .addScaledVector(P1, 3 * u * u - 6 * u * t)
-        .addScaledVector(P2, 6 * u * t - 3 * t * t)
-        .addScaledVector(P3, 3 * t * t)
-        .normalize();
-      _n1.set(1, 0, 0).addScaledVector(_t, -_t.x).normalize();
-      _n2.crossVectors(_t, _n1);
-      const r = 0.0265 + (j % 2 ? -0.0012 : 0.0012);
-      for (let i = 0; i <= H.k; i++) {
-        const w = (i / H.k) * 2 * PI,
-          o = (j * (H.k + 1) + i) * 3;
-        _d.set(0, 0, 0).addScaledVector(_n1, cos(w)).addScaledVector(_n2, sin(w));
-        nor[o] = _d.x;
-        nor[o + 1] = _d.y;
-        nor[o + 2] = _d.z;
-        pos[o] = _c.x + _d.x * r;
-        pos[o + 1] = _c.y + _d.y * r;
-        pos[o + 2] = _c.z + _d.z * r;
-      }
-    }
-    H.g.attributes.position.needsUpdate = H.g.attributes.normal.needsUpdate = true;
-  }
+    _q = new THREE.Quaternion();
   // ---------------------------------------------------------------- everything to its place ----------------------------------------------------------------
   const PV = v3(),
     PN = v3();
   function stelle(dt) {
     const P = S.prog,
-      w = FBAHN.stelle(P, S.t, WO),
-      s = w.s;
-    // axes
-    const gy = w.y - M.VOR;
-    ort(0, gy, 0, R.portal.position);
+      w = FBAHN.stelle(P, S.t, WO);
+    // axes: the gantry along y, the slide along x, the z box with motor and changer as a whole; the shoe has a height of its own
+    ort(0, w.y - W.VOR, 0, R.portal.position);
     ort(w.x, 0, 0, R.schlitten.position);
     ort(0, 0, w.n, R.pinole.position);
-    // tools
-    const dreh = s.art === 'bahn' ? (S.drehw = (S.drehw || 0) + dt * 91) : S.drehw || 0;
+    ort(0, 0, Z0 + w.absaug, R.absaug.position);
+    // clockwise seen from above, as every spindle; as fast as the eye still sees it turn
+    S.drehw = (S.drehw || 0) - dt * min(91, w.rpm * 0.0065);
+    R.dreh.rotation.y = S.drehw;
     for (const k of FBAHN.SLOT) {
       const o = WZG[k];
+      if (!o) continue;
+      const L = W.LAENGE[k];
       if (k === w.wz) {
-        ort(w.x, w.y, w.n - o.userData.L, o.position);
-        o.rotation.y = dreh;
+        ort(w.x, w.y, w.n - L, o.position);
+        o.rotation.y = S.drehw;
       } else {
-        const i = FBAHN.SLOT.indexOf(k);
-        ort(M.RECHEN.x[i], M.RECHEN.y, M.RECHEN.z + 0.0065 - o.userData.L, o.position);
+        const i = W.NR[k] - 1;
+        ort(W.MAG.x[i], W.MAG.y, W.GREIF - L, o.position);
         o.rotation.y = i * 0.9;
       }
     }
     biege(w);
-    const scheibe = S.kam === 'ganz' || (S.kam === 'auto' && S.blick === 'zelle');
-    for (const m of R.glas) m.visible = scheibe;
-    // hood: open while hands are at it
-    const auf = haube(P, w);
-    R.klappe.rotation.x = auf * 1.32;
-    // jaws
-    [0, 1].forEach(i => {
-      const zu = backe(P, w, i),
-        a = R.spann[i],
-        h = M.HUB * (1 - zu);
-      a.spannX.position.set(h, 0, 0);
-      a.spannY.position.set(0, 0, -h);
-    });
+    // the side clamps: the right one closes to the left (+x), the rear one to the front (+y)
+    const auf = W.HUB * (1 - klemmt());
+    ort(-auf, 0, 0, R.spann.spannX.position);
+    ort(0, -auf, 0, R.spann.spannY.position);
     brettOrt(P, w);
     return w;
   }
-  const nach = (P, w, id) => {
-    const s = P.schritte.find(q => q.id === id);
+  const nach = id => {
+    const s = S.prog.schritte.find(q => q.id === id);
     return s ? clamp((S.t - s.t0) / s.t, 0, 1) : 0;
   };
-  // 1 open, 0 down
-  function haube(P, w) {
-    return (
-      1 - glatt(nach(P, w, 'zu')) + glatt(nach(P, w, 'auf')) - glatt(nach(P, w, 'zu-2')) + glatt(nach(P, w, 'auf-2'))
-    );
-  }
-  const backe = (P, w, i) =>
-    i
-      ? glatt(nach(P, w, 'spannen-B')) - glatt(nach(P, w, 'loesen-B'))
-      : glatt(nach(P, w, 'spannen-A')) - glatt(nach(P, w, 'loesen-A'));
-  // the board: from the little table into the front place, over into the rear one, back to the little table, groove up
+  // 1: the clamps hold the board (first the right one – both share one hand)
+  const klemmt = () =>
+    glatt(nach('spannen-A') * 1.3) -
+    glatt(nach('loesen-A') * 1.3) +
+    glatt(nach('spannen-B') * 1.3) -
+    glatt(nach('loesen-B') * 1.3);
+  // the board: from the little table into the corner; out, over, into the same corner again; back to the little table, groove up. On the table its length lies
+  // along x, in the machine along y (a quarter turn, th). It comes down a finger's breadth beside the stop and is pushed against it
+  const VIERTEL = PI / 2;
   function brettOrt(P, w) {
-    const T = S.feld.T / 1000,
-      o = N.o,
+    const o = N.o,
+      m = S.feld.T / 2000,
       W0 = [WAG.x, WAG.y, WAG.z],
       A = [P.platz[0][0], P.platz[0][1], Z0],
-      B = [P.platz[1][0], P.platz[1][1], Z0],
-      e = nach(P, w, 'einlegen'),
-      d = nach(P, w, 'wenden'),
-      f = nach(P, w, 'entnehmen'),
-      // hands need a moment before and after
-      q = t => (S.arm ? (t > 0.5 ? 1 : 0) : clamp((t - 0.1) / 0.8, 0, 1)),
-      // up, across, down; vor: how far it swings out towards the one who carries it, round the panel at the corner of the machine
-      bogen = (a, b, t, h, vor) => {
-        const u = glatt((t - 0.08) / 0.84),
-          k = sin(PI * clamp(t, 0, 1));
+      e = nach('einlegen'),
+      d = nach('wenden'),
+      f = nach('entnehmen');
+    N.m.position.set(0, -m, 0);
+    if (S.arm && mitArm(P, w, m)) return;
+    // over, across, down (until 0.74), then against the stop
+    const bogen = (a, b, t, h, vor) => {
+        const u = glatt((t - 0.06) / 0.62),
+          k = sin(PI * clamp((t - 0.02) / 0.74, 0, 1));
         return [
           a[0] + (b[0] - a[0]) * u,
           a[1] + (b[1] - a[1]) * u + vor * k,
-          a[2] + (b[2] - a[2]) * t + h * max(0, k) ** 0.7,
+          a[2] + (b[2] - a[2]) * u + h * max(0, k) ** 0.75,
         ];
-      };
+      },
+      schub = t => 0.022 * (1 - glatt((t - 0.8) / 0.12)) * glatt(t / 0.3),
+      teil = (t, a, b) => glatt((t - a) / (b - a));
     let p,
       k = 0,
-      gier = 0;
-    const m = T / 2;
-    if (S.arm) {
-      const s = w.s,
-        u = s.t ? (S.t - s.t0) / s.t : 0,
-        im = GGFARM.stelle(S.fertig ? '' : s.id, u);
-      if (im) {
-        N.liegt = null;
-        S.traegt = false;
-        ort(im.c[0], im.c[1], im.c[2], o.position);
-        o.rotation.set(-im.roll, im.th, 0, 'YXZ');
-        N.m.position.set(0, -m, 0);
-        return;
-      }
-      if (s.id === 'einlegen' && GGFARM.hat('einlegen', u) < 0) {
-        // still the uppermost of the stack
-        const q = GGFARM.S.keys.einlegen[2][1];
-        N.liegt = null;
-        S.traegt = false;
-        ort(q.W[0] + GGFARM.S.D * cos(q.th), q.W[1] + GGFARM.S.D * sin(q.th), q.W[2], o.position);
-        o.rotation.set(0, q.th, 0, 'YXZ');
-        N.m.position.set(0, -m, 0);
-        return;
-      }
-    }
+      th = VIERTEL;
     N.liegt = null;
     if (S.fertig) {
       // done: it lies there a breath, then it is held into the light – the groove first, then slowly over, so that one sees the edge below
@@ -586,26 +346,54 @@ export const GGFRAESE = (() => {
         h = glatt((u - 0.7) / 1.4),
         r = max(0, u - 2.4) % 17,
         kipp = 0.42 - 1.62 * (glatt((r - 3.2) / 3.2) - glatt((r - 11) / 3.4));
-      // (before the control panel, near the eyes)
-      p = [WAG.x + 0.12 * h, WAG.y + 0.42 * h, WAG.z + 0.34 * h];
+      p = [WAG.x + 0.02 * h, WAG.y + 0.42 * h, WAG.z + 0.34 * h];
       k = kipp * h; // (the one who looks stands at −z: + turns the upper face to him, − lifts the front edge)
-      gier = h * 0.3 * sin(max(0, u - 1.4) * 0.32);
+      th = h * 0.3 * sin(max(0, u - 1.4) * 0.32);
     } else if (f > 0) {
-      p = bogen(B, W0, q(f), 0.24, 0.5);
-      k = PI * (1 + q(f));
+      p = bogen(A, W0, f, 0.22, 0.3);
+      th = VIERTEL * (1 - teil(f, 0.16, 0.6));
+      k = PI * (1 + teil(f, 0.24, 0.66));
     } else if (d > 0) {
-      p = bogen(A, B, q(d), 0.27, 0.16);
-      k = PI * q(d);
-      if (d >= 1) N.liegt = 1;
+      // out to the front, across before one's chest, over, back into the corner
+      p = bogen(A, A, d, 0.27, 0.34);
+      p[0] -= schub(d) * (d > 0.5 ? 1 : 0);
+      p[1] -= schub(d) * (d > 0.5 ? 1 : 0);
+      th = VIERTEL * (1 - teil(d, 0.08, 0.28) + teil(d, 0.54, 0.72));
+      k = PI * teil(d, 0.26, 0.56);
+      if (d >= 0.76) N.liegt = 1;
     } else {
-      p = bogen(W0, A, q(e), 0.2, 0.34);
-      if (e >= 1) N.liegt = 0;
+      p = bogen(W0, A, e, 0.2, 0.3);
+      p[0] -= schub(e);
+      p[1] -= schub(e);
+      th = VIERTEL * teil(e, 0.14, 0.6);
+      if (e >= 0.76) N.liegt = 0;
     }
-    // turned: the thickness it has then stands above the table
     ort(p[0], p[1], p[2] + m, o.position);
-    o.rotation.set(-k, gier, 0, 'YXZ');
-    N.m.position.set(0, -m, 0);
-    S.traegt = !S.fertig && !S.arm && ((e > 0 && e < 1) || (d > 0 && d < 1) || (f > 0 && f < 1));
+    o.rotation.set(-k, th, 0, 'YXZ');
+    S.traegt = !S.fertig && ((e > 0 && e < 1) || (d > 0 && d < 1) || (f > 0 && f < 1));
+  }
+  // where arm and magazine serve the router the board hangs in its clamp (gg_fertigung_arm.js)
+  function mitArm(P, w, m) {
+    const s = w.s,
+      o = N.o,
+      u = s.t ? (S.t - s.t0) / s.t : 0,
+      im = GGFARM.stelle(S.fertig ? '' : s.id, u);
+    S.traegt = false;
+    if (im) {
+      N.liegt = null;
+      ort(im.c[0], im.c[1], im.c[2], o.position);
+      if (im.q) o.quaternion.copy(im.q);
+      else o.rotation.set(-im.roll, im.th, 0, 'YXZ');
+      return true;
+    }
+    if (s.id === 'einlegen' && GGFARM.hat('einlegen', u) < 0 && GGFARM.stapel) {
+      const q = GGFARM.stapel();
+      N.liegt = null;
+      ort(q.c[0], q.c[1], q.c[2], o.position);
+      o.rotation.set(0, q.th, 0, 'YXZ');
+      return true;
+    }
+    return false;
   }
   // ---------------------------------------------------------------- camera ----------------------------------------------------------------
   const K = {
@@ -621,10 +409,11 @@ export const GGFRAESE = (() => {
     r: 1.1,
     alt: null,
   };
+  // the view for what happens just now. x > 0 lies to the left of the one who stands before the machine; the hose hangs right of the tool: so one looks from the left
   function soll() {
     const w = WO,
       s = w.s,
-      P = S.prog,
+      p = S.prog.platz[0],
       m = ort(0, 0.02, Z0 + 0.06, PV);
     let art = S.kam;
     if (art === 'hand') {
@@ -639,22 +428,21 @@ export const GGFRAESE = (() => {
     if (S.fertig && art !== 'ganz') art = 'schluss';
     else if (art === 'auto')
       art =
-        s.art === 'mensch'
-          ? S.arm
-            ? 'zelle'
-            : 'traegt'
-          : s.art === 'spannen' || s.art === 'loesen' || s.art === 'zu' || s.art === 'auf' || s.art === 'heim'
-            ? S.arm
+        s.art === 'wechsel'
+          ? 'rechen'
+          : s.art === 'bahn'
+            ? 'nah'
+            : S.arm
               ? 'zelle'
-              : 'person'
-            : s.art === 'wechsel'
-              ? 'rechen'
-              : 'nah';
+              : s.art === 'start'
+                ? 'start'
+                : s.art === 'mensch'
+                  ? 'traegt'
+                  : 'person';
     S.blick = art;
     if (art === 'ganz') {
-      const f = frei();
-      ort(0, 0, 0.98, K.sz);
-      K.sp.copy(f);
+      ort(0, 0, 0.92, K.sz);
+      K.sp.copy(frei());
       K.fov = 40;
     } else if (art === 'schluss') {
       const b = N.o.position;
@@ -665,36 +453,40 @@ export const GGFRAESE = (() => {
       // the eyes of the one who carries it: they go with the board, near enough for both hands
       const b = N.o.position,
         y = -b.z;
-      ort(b.x, y - 0.03, b.y, K.sz);
-      ort(b.x * 0.7, max(0.42, y + 0.5), max(1.42, b.y + 0.5), K.sp);
-      K.fov = 58;
+      ort(b.x * 0.95, y - 0.05, b.y - 0.02, K.sz);
+      ort(b.x * 0.72 + 0.04, max(0.62, y + 0.56), max(1.4, b.y + 0.47), K.sp);
+      K.fov = 56;
     } else if (art === 'zelle') {
-      // arm, magazine and the open hood in one picture
+      // arm, magazine and router in one picture
       const a = 0.16 * sin(S.uhr * 0.13);
-      ort(-0.52, 0.72, 0.98, K.sz);
-      ort(1.35 - a, 2.75, 1.95, K.sp);
+      ort(-0.5, 0.5, 0.95, K.sz);
+      ort(1.25 - a, 2.5, 1.9, K.sp);
+      K.fov = 46;
+    } else if (art === 'start') {
+      // the whole machine while its axes look for their zero
+      ort(0.02, -0.06, 0.98, K.sz);
+      ort(0.72 - 0.12 * sin(S.uhr * 0.2), 1.12, 1.5, K.sp);
       K.fov = 46;
     } else if (art === 'person') {
-      ort(0.02, 0.1, 0.92, K.sz);
-      ort(-0.12, 1.2, 1.66, K.sp);
-      K.fov = 50;
+      ort(p[0] * 0.6, p[1] + 0.02, Z0 + 0.03, K.sz);
+      ort(0.12, 0.98, 1.52, K.sp);
+      K.fov = 48;
     } else if (art === 'rechen') {
-      ort(w.x * 0.5, M.RECHEN.y + 0.03, M.RECHEN.z - 0.02, K.sz);
-      ort(-0.3, 0.36, 1.21, K.sp);
-      K.fov = 44;
+      // over the board to the magazine: the changer comes down on its block, the sensor stands at the right
+      const x = clamp(w.x, -0.2, 0.2);
+      ort(x * 0.9, W.MAG.y + 0.02, Z0 + 0.055, K.sz);
+      ort(x * 0.7 + 0.16, W.MAG.y + 0.56, Z0 + 0.27, K.sp);
+      K.fov = 40;
     } else {
-      // near the cutter, always inside the hood: half on the tool, half on the board, from the front and above; for the edges lower
-      const p = P.platz[s.platz ?? 0],
-        tief = /kontur|kante|schweizer/.test(s.id || ''),
-        x = p[0] + (w.x - p[0]) * 0.55,
-        y = p[1] + (w.y - p[1]) * 0.5;
+      // near the cutter: half on the tool, half on the board, from the front and above; for the edges lower
+      const tief = /kante|schweizer|tasten/.test(s.id || ''),
+        x = p[0] + (w.x - p[0]) * 0.6,
+        y = p[1] + (w.y - p[1]) * 0.6,
+        a = 0.52 + 0.3 * sin(S.uhr * 0.07),
+        r = 0.56 + S.prog.R.l * 0.00016;
       ort(x, y, Z0 + 0.03, K.sz);
-      const a = 0.42 * sin(S.uhr * 0.07) - 0.42,
-        ey = min(M.HAUBE.y1 - 0.05, y + cos(a) * 0.62),
-        // what the hood takes from the distance it gives back in height
-        fehlt = y + cos(a) * 0.62 - ey;
-      ort(clamp(x + sin(a) * 0.62, -0.52, 0.52), ey, min(1.36, Z0 + (tief ? 0.3 : 0.4) + fehlt * 0.35), K.sp);
-      K.fov = 42 + fehlt * 26;
+      ort(x + sin(a) * r, y + cos(a) * r, Z0 + (tief ? 0.27 : 0.37), K.sp);
+      K.fov = 42;
     }
   }
   // the whole machine: from where nothing stands between (asked again when it is shown anew)
@@ -703,7 +495,7 @@ export const GGFRAESE = (() => {
   function frei() {
     if (FREI) return FREI;
     const L = [],
-      mitte = R.G.localToWorld(ort(0, 0, 1.05, v3())),
+      mitte = R.G.localToWorld(ort(0, 0, 0.95, v3())),
       kugel = new THREE.Sphere();
     scene.traverseVisible(m => {
       if (!m.isMesh || !m.geometry || m.isSkinnedMesh || m.isInstancedMesh) return;
@@ -721,25 +513,25 @@ export const GGFRAESE = (() => {
     });
     let best = null;
     for (const [w, r, h] of [
-      [-32, 2.36, 1.92],
-      [30, 2.36, 1.92],
-      [-52, 2.3, 1.95],
-      [54, 2.3, 1.95],
-      [-8, 2.3, 2.05],
-      [-28, 1.75, 1.8],
-      [28, 1.75, 1.8],
-      [-84, 2.2, 2],
-      [84, 2.2, 2],
-      [-20, 1.5, 2.3],
+      [32, 1.95, 1.72],
+      [-30, 1.95, 1.72],
+      [52, 1.95, 1.75],
+      [-54, 1.95, 1.75],
+      [8, 1.95, 1.85],
+      [28, 1.6, 1.65],
+      [-28, 1.6, 1.65],
+      [84, 1.9, 1.8],
+      [-84, 1.9, 1.8],
+      [20, 1.35, 2.05],
     ]) {
       const p = R.G.localToWorld(ort(sin((w * PI) / 180) * r, cos((w * PI) / 180) * r, h, v3()));
       let zu = 0;
       for (const [x, y, z] of [
-        [0, 0.1, 1.0],
-        [-0.5, 0.45, 1.0],
-        [0.5, 0.45, 1.0],
-        [0, 0.5, 0.45],
-        [0, -0.3, 1.5],
+        [0, 0.1, 0.9],
+        [-0.3, 0.4, 0.88],
+        [0.3, 0.4, 0.88],
+        [0, 0.45, 0.45],
+        [0, -0.25, 1.25],
       ]) {
         const q = R.G.localToWorld(ort(x, y, z, v3())),
           d = q.sub(p),
@@ -786,7 +578,7 @@ export const GGFRAESE = (() => {
     if (S.kam !== 'hand') K.fj += abs(K.fov - K.fj) < 0.05 ? K.fov - K.fj : (K.fov - K.fj) * k;
   }
   // ---------------------------------------------------------------- hands ----------------------------------------------------------------
-  // while a board is carried and the view is that of the one who stands there: both hands under its narrow ends, open, the thumbs up along the edge
+  // while a board is carried and the view is that of the one who stands there: both hands under its edges left and right, open, the thumbs up along the edge
   // (gg/gg_ernte_hand.js). As long as an arm would not reach, there is none
   const HR = { p: v3(), z: v3(), y: v3(), pose: 'cradle' },
     HL = { p: v3(), z: v3(), y: v3(), pose: 'cradle' };
@@ -805,20 +597,24 @@ export const GGFRAESE = (() => {
     }
     R.G.updateMatrixWorld(true);
     const l = S.prog.R.l / 2000,
+      b = S.prog.R.b / 2000,
       m = S.feld.T / 2000;
     // before it is lifted and after it is laid down the hands come and go from the side
-    const weg = 0.16 * (1 - glatt((u - 0.05) / 0.07)) + 0.16 * glatt((u - 0.88) / 0.07);
+    const weg = 0.16 * (1 - glatt((u - 0.03) / 0.05)) + 0.16 * glatt((u - 0.93) / 0.05);
+    N.o.getWorldQuaternion(_q);
+    const re = _n2.set(1, 0, 0).applyQuaternion(cam.quaternion),
+      // where the board's outline ends to the left and to the right of the one who looks, however it is turned
+      kx = abs(_n1.set(1, 0, 0).applyQuaternion(_q).dot(re)),
+      kz = abs(_n1.set(0, 0, 1).applyQuaternion(_q).dot(re)),
+      ky = abs(_n1.set(0, 1, 0).applyQuaternion(_q).dot(re)),
+      weit = min(l / max(kx, 0.01), b / max(kz, 0.01), kx + kz < 0.3 ? m / max(ky, 0.01) : 9);
     for (const [h, sd] of [
       [HR, 1],
       [HL, -1],
     ]) {
-      // the end of the board on this side of the picture, whichever way it is turned
-      const ax = _n1.set(1, 0, 0).applyQuaternion(N.o.getWorldQuaternion(_q));
-      const re = _n2.set(1, 0, 0).applyQuaternion(cam.quaternion);
-      const r = ax.dot(re) >= 0 ? 1 : -1;
       h.p.set(0, 0, 0);
       N.o.localToWorld(h.p);
-      h.p.addScaledVector(ax, sd * r * (l + 0.004 + weg));
+      h.p.addScaledVector(re, sd * (weit + 0.004 + weg));
       // under its lower edge, whichever face looks down just now; a little nearer to the one who carries it than its middle
       h.p.y -= m * 0.6;
       h.p.addScaledVector(_t.set(0, 0, 1).applyQuaternion(cam.quaternion).setY(0).normalize(), 0.03);
@@ -834,7 +630,7 @@ export const GGFRAESE = (() => {
     haendeAn = HD.zeig({ R: HR, L: HL }, dt) || haendeAn;
   }
   // ---------------------------------------------------------------- light ----------------------------------------------------------------
-  // two of the lamps the game has anyway: under the hood while it works, over the finished board at the end
+  // two of the lamps the game has anyway: the band under the beam and one over one's shoulder while it works, both over the finished board at the end
   KERN.lights.borrow({
     id: 'fert-fraese',
     n: 2,
@@ -849,12 +645,13 @@ export const GGFRAESE = (() => {
         if (ende) {
           if (i) ort(b.x + 0.62, -b.z - 0.5, b.y + 0.52, _c);
           else ort(b.x - 0.42, -b.z + 0.7, b.y + 0.62, _c);
-        } else ort(i ? 0.34 : -0.34, (WO.y || 0) - M.VOR + (i ? 0.3 : 0.08), i ? 1.5 : M.LEUCHTE + 0.02, _c);
+        } else if (i) ort(0.5, (WO.y || 0) + 0.55, 1.55, _c);
+        else ort(0.12, (WO.y || 0) - W.VOR + 0.09, Z0 + W.DURCHLASS - 0.01, _c);
         l.position.copy(R.G.localToWorld(_c));
         l.distance = ende ? 4 : 3.2;
         l.decay = 1.7;
         l.color.setHex(ende && i ? 0xffe2b8 : 0xfff3e0);
-        l.intensity = ende ? (i ? 1.5 : 1.9) : i ? 1.7 : 0.75;
+        l.intensity = ende ? (i ? 1.5 : 1.9) : i ? 1.7 : 0.6;
       });
     },
     off: () => markDirty(true),
@@ -863,19 +660,40 @@ export const GGFRAESE = (() => {
   S.uhr = 0;
   let schatten = 0,
     vorSchritt = null,
-    volRate = 0;
+    vorMarke = '',
+    volRate = 0,
+    spanRest = 0;
+  // how many times faster than in the shop: hands and a change of tools never so fast that one cannot follow
+  function tempoVon(s) {
+    const mind =
+      s.art === 'mensch'
+        ? S.arm
+          ? 7
+          : 2.6
+        : s.hand
+          ? 1.5
+          : s.art === 'wechsel'
+            ? S.tempo > 20
+              ? 1.8
+              : 3.4
+            : s.art === 'start'
+              ? 3
+              : s.P
+                ? 0
+                : 0.8;
+    return mind ? min(S.tempo, max(1, s.t / mind)) : S.tempo;
+  }
   function schritt(dt) {
     if (!S.an) return;
     S.uhr += dt;
     if (!N.bild.fertig) N.bild.tu(7);
     const t0 = performance.now(),
       P = S.prog;
-    let vol = 0;
+    let vol = 0,
+      f = 0;
     S.schau = S.fertig ? S.schau + dt : 0;
     if (S.lauf && !S.fertig) {
-      // hands are not sixty times as fast: such steps take a second and a half at least
-      const s = WO.s || P.schritte[0],
-        f = s.P ? S.tempo : min(S.tempo, max(1, s.t / (s.art === 'mensch' ? (S.arm ? 7 : 2.4) : 0.8)));
+      f = tempoVon(WO.s || P.schritte[0]);
       const t = min(P.t, S.t + min(dt, 0.1) * f);
       vol = schneide(S.t, t);
       S.t = t;
@@ -892,44 +710,27 @@ export const GGFRAESE = (() => {
     // chips: as many as wood goes, never more than the eye can follow
     volRate += (vol / max(1e-3, dt) - volRate) * min(1, dt * 10);
     if (vol > 0) {
-      SP.rest += min(9, vol / 24);
-      const n = floor(SP.rest);
-      SP.rest -= n;
-      if (n) {
-        streue(n, w, w.wz);
-        SP.neu = n;
-      }
+      spanRest += min(9, vol / 26);
+      const n = floor(spanRest);
+      spanRest -= n;
+      // (over the face the bristles hold nearly all of them; at an edge they hang half in the air)
+      if (n) SP.streue(n, w.x, Z0 + w.z, -w.y, w.wz, w.wz === 'plan' ? 0.07 : w.wz === 'kehl' ? 0.03 : 0.3);
     }
-    spaene(min(dt, 0.05), w, s.art === 'bahn' || s.art === 'wechsel');
+    SP.lauf(min(dt, 0.05), sog(w), boden);
     if (s !== vorSchritt) {
       ereignis(s);
       vorSchritt = s;
       leiste();
     }
-    if (SP.los !== w.wz) {
-      if (SP.los !== undefined && S.lauf && s.art === 'wechsel') FTON.klang(w.wz ? 'klack' : 'luft', 0.7);
-      SP.los = w.wz;
-    }
-    // sound
-    const q = FBAHN.WZ[w.wz],
-      laeuft = S.lauf && s.art === 'bahn';
-    if (S.lauf || FTON.S.an)
-      FTON.lauf({
-        an: laeuft,
-        rpm: q ? q.rpm : 0,
-        schneiden: q ? q.schneiden : 2,
-        last: laeuft && vol > 0 ? clamp(0.35 + vol / max(1e-3, dt) / max(1, S.tempo) / 2600, 0, 1) : 0,
-        v: S.lauf && s.P ? 1800 : 0,
-        sauger: laeuft || (S.lauf && s.art === 'wechsel'),
-        nah: S.lauf ? 0.9 : 0,
-      });
+    marke(w, f, dt);
+    ton(w, vol, dt);
     fahre(min(dt, 0.1));
     kamera();
     haende(dt);
     if (S.uhr - (S.uiT || 0) > 0.12) leiste();
     schatten -= dt;
     if (schatten <= 0) {
-      // (the whole garden throws its shadows anew: three times a second is enough for a gantry that goes 4 cm a second)
+      // (the whole garden throws its shadows anew: three times a second is enough for a gantry that goes 5 cm a second)
       schatten = 0.3;
       markDirty(true);
     } else markDirty();
@@ -937,15 +738,125 @@ export const GGFRAESE = (() => {
     S.ms += (ms - S.ms) * 0.1;
     S.msMax = max(S.msMax, ms);
   }
+  // where the chips are drawn to: the stub on the shoe; the extraction runs with the motor
+  const SOG = [0, 0, 0];
+  function sog(w) {
+    SOG[0] = w.x + W.DUESE[0];
+    SOG[1] = Z0 + w.absaug + 0.05;
+    SOG[2] = -(w.y + W.DUESE[1]);
+    return w.rpm > 400 ? SOG : null;
+  }
+  // ---------------------------------------------------------------- sound ----------------------------------------------------------------
+  // the air lets a holder go, grips it, lifts the shoe; the tip touches the sensor. What is taken from the tank the compressor fills up again
+  const KLANG = { heb: ['luft', 0.5], los: ['zisch', 0.9], fest: ['klack', 0.9], senk: ['luft', 0.35] };
+  function marke(w, f, dt) {
+    const m = w.luft ? w.s.P[min(w.k + 1, w.s.P.length - 1)][5] : w.tast ? 'tast' : '';
+    if (m !== vorMarke) {
+      vorMarke = m;
+      if (m && S.lauf) {
+        const k = KLANG[m] || ['tick', 0.6];
+        FTON.klang(k[0], k[1]);
+        if (m !== 'tast') S.druck -= 0.055;
+      }
+    }
+    if (!f) return;
+    // sealing air keeps the dust out of the changer while the motor runs
+    if (w.rpm > 400) S.druck -= dt * f * 0.0007;
+    if (S.druck < 0.7) S.pumpt = true;
+    if (S.pumpt) {
+      S.druck += dt * max(f * 0.012, 0.05);
+      if (S.druck >= 1) {
+        S.druck = 1;
+        S.pumpt = false;
+        FTON.klang('ablass', 0.5);
+      }
+    }
+  }
+  function ton(w, vol, dt) {
+    if (!S.lauf && !FTON.S.an) return;
+    const s = w.s,
+      q = FBAHN.WZ[w.wz],
+      dreht = S.lauf && w.rpm > 60;
+    FTON.lauf({
+      an: dreht,
+      rpm: S.lauf ? w.rpm : 0,
+      schneiden: q ? q.schneiden : 2,
+      last: dreht && vol > 0 ? clamp(0.3 + vol / max(1e-3, dt) / max(1, S.tempo) / 1500, 0, 1) : 0,
+      v: S.lauf && s.P ? (s.art === 'bahn' && w.cut ? 1500 : 3600) : 0,
+      sauger: S.lauf && w.rpm > 400,
+      pumpe: S.lauf && S.pumpt,
+      nah: S.lauf ? 0.9 : 0,
+    });
+  }
   function ereignis(s) {
     if (!S.lauf) return;
-    if (s.art === 'spannen' || s.art === 'loesen') FTON.klang('luft', 0.8);
-    if (s.art === 'zu' || s.art === 'auf') {
-      FTON.klang('haube', 0.7);
-      if (s.art === 'auf') spaeneWeg(true);
-    }
+    if (s.art === 'spannen' || s.art === 'loesen') FTON.klang('ratsche', 0.7);
+    // what lies on the table goes into the vacuum before the board is turned
+    if (s.id === 'wenden' || s.id === 'entnehmen') SP.weg([-0.36, 0.36, Z0 - 0.02, Z0 + 0.2, -0.47, 0.47]);
     if (s.art === 'mensch') FTON.klang('holz', 0.8);
   }
+  // ---------------------------------------------------------------- what it does just now, in plain words ----------------------------------------------------------------
+  const ZWOELF = [
+    '',
+    'erste',
+    'zweite',
+    'dritte',
+    'vierte',
+    'fünfte',
+    'sechste',
+    'siebte',
+    'achte',
+    'neunte',
+    'zehnte',
+    'elfte',
+    'zwölfte',
+  ];
+  const wer = k => (k === 'fase' && FBRETT.schraeg(S.B) !== 45 ? 'Winkelfräser' : FBAHN.WZ[k].name);
+  function tut(w) {
+    const s = w.s,
+      P = s.P,
+      q = P && P[min(w.k + 1, P.length - 1)];
+    if (s.hand) return S.arm && s.art !== 'mensch' ? 'Druckluft drückt die Spanner an' : s.tun;
+    if (s.art === 'start')
+      return w.k < 4 ? 'Erst z ganz nach oben' : w.k < 8 ? 'dann x nach links' : 'dann y ganz nach hinten';
+    if (s.art === 'heim') return w.rpm > 200 ? 'Der Motor läuft aus' : 'Gleich ist der Tisch frei';
+    if (s.art === 'wechsel') {
+      const an = m => P.findIndex(e => e[5] === m),
+        i = w.k + 1,
+        nr = FBAHN.WZ[s.wz].nr;
+      if (q[5] === 'heb') return 'Druckluft hebt die Absaugung';
+      if (q[5] === 'los') return 'Druckluft öffnet: Der Halter ist frei';
+      if (q[5] === 'fest') return 'Druckluft weg: Der Halter sitzt fest';
+      if (q[5] === 'senk') return 'Die Absaugung senkt sich';
+      if (w.rpm > 200) return 'Der Motor läuft aus';
+      if (s.alt && i < an('los')) return `${wer(s.alt)} zurück auf Platz ${FBAHN.WZ[s.alt].nr}`;
+      if (i < an('fest')) return `Weiter zu Platz ${nr}: ${wer(s.wz)}`;
+      return s.wz === 'taster' ? 'Der Taster kommt mit' : 'Der Sensor misst, wie weit der Fräser herausschaut';
+    }
+    if (s.messen) {
+      const n = P.slice(0, w.k + 2).filter((e, i) => e[5] === 'tast' && e[3] > 100).length;
+      return `Die Kugel tastet ${['', 'vorn', 'links', 'rechts', 'hinten', 'oben'][n] || 'vorn'} an`;
+    }
+    if (s.art === 'bahn') {
+      if (w.rpm < s.rpm * 0.97 && !w.cut) return 'Der Motor läuft hoch';
+      if (s.runden) {
+        const n = max(1, s.runden.filter(i => i <= w.k + 1).length),
+          alle = s.runden.length;
+        return s.wz === 'plan'
+          ? `${s.zuege > 1 ? (n <= alle / s.zuege ? 'Grob' : 'Fein') + ', ' : ''}Bahn ${((n - 1) % (alle / s.zuege)) + 1} von ${alle / s.zuege}`
+          : alle > 1
+            ? `${(ZWOELF[n] || n + '.').replace(/^./, c => c.toUpperCase())} Runde von ${alle}`
+            : 'Einmal rundum';
+      }
+    }
+    return '';
+  }
+  const technik = s => {
+    const q = FBAHN.WZ[s.wz];
+    return s.art === 'bahn' && !s.messen
+      ? `${wer(s.wz)} ${s.wz === 'kehl' ? 'R ' + S.B.rr : s.wz === 'fase' ? FBRETT.schraeg(S.B) + '°' : q.mass}, ${q.rpm.toLocaleString('de-DE')} je min, ${(q.vf / 1000).toFixed(1).replace('.', ',')} m/min`
+      : '';
+  };
   // ---------------------------------------------------------------- the strip ----------------------------------------------------------------
   let EL = null;
   const minsek = t => floor(t / 60) + ':' + String(floor(t % 60)).padStart(2, '0');
@@ -957,7 +868,7 @@ export const GGFRAESE = (() => {
     e.setAttribute('aria-label', 'Die Fräse bei der Arbeit');
     e.innerHTML = `<div class="ggf-buehne" aria-hidden="true"></div><div class="ggf-schluss" hidden></div><div class="ggf-leiste">
       <button type="button" class="gg-sq" data-f="lauf" title="Anhalten oder weiter (Leertaste)" aria-label="Anhalten oder weiter"></button>
-      <div class="ggf-was"><b></b><small></small></div>
+      <div class="ggf-was"><b></b><small></small><i></i></div>
       <div class="ggf-zeit" role="slider" aria-label="Ablauf" tabindex="0"><div class="ggf-teile"></div><i></i></div>
       <span class="ggf-uhr"></span>
       <div class="ggf-wahl" data-w="tempo">${[1, 10, 60].map(q => `<button type="button" data-t="${q}" title="${q === 1 ? 'so schnell wie in echt' : q + '-mal so schnell'}">${q}×</button>`).join('')}</div>
@@ -1035,7 +946,7 @@ export const GGFRAESE = (() => {
   function knopf() {
     if (S.fertig) {
       springe(0);
-      spaeneWeg();
+      SP.weg();
     }
     lauf(!S.lauf);
   }
@@ -1048,13 +959,12 @@ export const GGFRAESE = (() => {
         z.w >= 1440 ? `${zahl(z.w / 1440, 0)} ${z.w >= 2880 ? 'Tage' : 'Tag'}` : `${zahl(z.w / 60, 1)} Stunden`;
     return `<div><b>${zahl(P.maschine / 60, 0)}</b><span>Minuten<br>Maschine</span></div><div><b>${zahl(P.mensch / 60, 1)}</b><span>Minuten<br>${S.arm ? 'Greifarm' : 'Hand'}</span></div><div><b>${zahl(J.warten / 1440, 0)}</b><span>Tage warten: Leim ${std(J.S.leimen)},<br>ruhen ${std(J.S.trocknen)}, Öl ${std(J.S.oelen)}</span></div>`;
   }
-  const FARB = { mensch: 'm', bahn: 'b', wechsel: 'w' };
+  const FARB = { bahn: 'b', wechsel: 'w' };
   function leiste(alles) {
     if (!S.an || !EL) return;
     S.uiT = S.uhr;
     const P = S.prog,
       s = (WO.s && P.schritte[WO.i]) || P.schritte[0],
-      q = FBAHN.WZ[s.wz],
       setz = (e, t) => {
         if (e.textContent !== t) e.textContent = t;
       };
@@ -1063,7 +973,7 @@ export const GGFRAESE = (() => {
       EL.querySelector('.ggf-teile').innerHTML = P.schritte
         .map(
           x =>
-            `<span class="${FARB[x.art] || 'k'}" style="width:${((x.t / P.t) * 100).toFixed(3)}%" title="${x.text}"></span>`
+            `<span class="${x.hand ? 'm' : FARB[x.art] || 'k'}" style="width:${((x.t / P.t) * 100).toFixed(3)}%" title="${x.text}"></span>`
         )
         .join('');
       alles = true;
@@ -1076,16 +986,10 @@ export const GGFRAESE = (() => {
     setz(EL.querySelector('.ggf-was b'), S.fertig ? 'Fertig gefräst' : s.text);
     setz(
       EL.querySelector('.ggf-was small'),
-      S.fertig
-        ? 'Danach schleifen, wässern, ölen'
-        : s.art === 'bahn'
-          ? `${q.name} ${s.wz === 'kehl' ? 'R ' + S.B.rr : q.mass} · ${q.rpm.toLocaleString('de-DE')} je min · ${(q.vf / 1000).toFixed(1).replace('.', ',')} m/min`
-          : s.art === 'mensch'
-            ? (S.arm ? 'der Greifarm, ' : 'von Hand, ') + Math.round(s.t) + ' Sekunden'
-            : s.art === 'wechsel'
-              ? 'Werkzeugwechsel, Platz ' + q.nr
-              : 'die Maschine'
+      S.fertig ? 'Danach schleifen, wässern, ölen' : tut(WO.s ? WO : { s, k: 0, rpm: 0 })
     );
+    setz(EL.querySelector('.ggf-was i'), S.fertig ? '' : technik(s));
+    EL.querySelector('.ggf-was').classList.toggle('hand', !S.fertig && !!s.hand && !S.arm);
     EL.querySelector('.ggf-zeit i').style.left = ((S.t / P.t) * 100).toFixed(2) + '%';
     setz(EL.querySelector('.ggf-uhr'), minsek(S.t) + ' / ' + minsek(P.t));
     const b = EL.querySelector('[data-f="lauf"]'),
@@ -1130,6 +1034,9 @@ export const GGFRAESE = (() => {
     if (S.an) schliesse();
     abraeumen();
     const B = FBRETT.ok(o.B || {});
+    S.mass = o.mass === 'taster' ? 'taster' : 'tippen';
+    S.druck = 1;
+    S.pumpt = false;
     if (R) FSTOFF.frei(R.G);
     N = null;
     WZG = {};
@@ -1139,18 +1046,19 @@ export const GGFRAESE = (() => {
     const G = bau(B);
     G.position.copy(L.group.position);
     G.quaternion.copy(L.group.quaternion);
-    G.translateZ(-M.VERSATZ);
+    G.translateZ(-(M.VERSATZ || 0));
     scene.add(G);
     G.updateMatrixWorld(true);
     if (wer) {
       const m = S.feld.T / 2000,
-        [a, b] = S.prog.platz;
+        [a] = S.prog.platz;
       GGFARM.baue(G, wer, {
         A: [a[0], a[1], Z0 + m],
-        B: [b[0], b[1], Z0 + m],
+        B: [a[0], a[1], Z0 + m],
         T: [WAG.x, WAG.y, WAG.z + m],
         m,
         l: S.prog.R.l / 1000,
+        b: S.prog.R.b / 1000,
       });
     }
     // the still machine steps aside
@@ -1196,7 +1104,7 @@ export const GGFRAESE = (() => {
     const g = (LIEGT = new THREE.Group());
     g.name = 'fert:liegt';
     g.userData.noMerge = true;
-    g.position.z = -M.VERSATZ;
+    g.position.z = -(M.VERSATZ || 0);
     ort(WAG.x, WAG.y, WAG.z + S.feld.T / 2000, N.o.position);
     N.o.rotation.set(0, 0, 0);
     g.add(R.wagen, N.o);
@@ -1229,6 +1137,8 @@ export const GGFRAESE = (() => {
     GGFARM.zu();
     if (R) {
       const bleibt = S.fertig && ablegen();
+      SP.m.dispose();
+      SP = null;
       R.G.removeFromParent();
       FSTOFF.frei(R.G);
       if (!bleibt && N && N.m.material.map) N.m.material.map.dispose();
@@ -1253,7 +1163,10 @@ export const GGFRAESE = (() => {
   return {
     S,
     K,
-    SP,
+    get SP() {
+      return SP;
+    },
+    tut: () => tut(WO),
     zeig,
     zu,
     springe,

@@ -25,6 +25,7 @@ export const FFORM = (() => {
     }
     // the upper edge
     const R = B.kante === 'rund' ? 6 : B.kante === 'fase' ? 3 : 1;
+    let ab = R;
     p(R, h, 0, 1, 'oben');
     if (B.kante === 'rund')
       for (let i = 0; i <= 6; i++) {
@@ -32,22 +33,24 @@ export const FFORM = (() => {
         p(R - R * sin(a), h - R + R * cos(a), sin(a), cos(a), 'rand');
       }
     else {
-      const k = Math.SQRT1_2;
-      p(R, h, k, k, 'rand');
-      p(0, h - R, k, k, 'rand');
+      // (the cutter in place 3 breaks the upper edge too: with a flatter one this chamfer is flatter as well)
+      const w = (FBRETT.schraeg(B) * PI) / 180;
+      ab = R * tan(w);
+      p(R, h, sin(w), cos(w), 'rand');
+      p(0, h - ab, sin(w), cos(w), 'rand');
     }
     // the side, then below
     if (B.unten === 'schweizer') {
       const e = B.tief / tan((B.winkel * PI) / 180),
         l = hypot(e, B.tief);
-      p(0, h - R, 1, 0, 'rand');
+      p(0, h - ab, 1, 0, 'rand');
       p(0, B.tief, 1, 0, 'rand');
       p(0, B.tief, B.tief / l, -e / l, 'rand');
       p(e, 0, B.tief / l, -e / l, 'rand');
       p(e, 0, 0, -1, 'unten');
     } else {
       const u = B.unten === 'rund' ? 6 : 3;
-      p(0, h - R, 1, 0, 'rand');
+      p(0, h - ab, 1, 0, 'rand');
       p(0, u, 1, 0, 'rand');
       if (B.unten === 'rund')
         for (let i = 0; i <= 6; i++) {

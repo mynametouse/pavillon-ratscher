@@ -145,7 +145,7 @@ export const GGFPLATZ = (() => {
       ort = suche('fraese', []);
     if (!ort) return 0;
     const L = FPLATZ.setze('fraese', ort, { halle: halle(A) }),
-      keys = WPLATZ.setzeAlle(L, 'Tisch-CNC');
+      keys = WPLATZ.setzeAlle(L, 'Portalfräse');
     GB3D.sync(GBAU.state.items);
     const id = +String(keys[keys.length - 1]).slice(2);
     return GBAU.state.items.some(q => q.id === id) ? id : 0;

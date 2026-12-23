@@ -234,7 +234,8 @@ export const GGFWEG = (() => {
     if (h.m >= 0.05) q(de(h.m, h.m < 3 ? 1 : 0), h.m >= 0.95 && h.m < 1.05 ? 'Minute' : 'Minuten', 'Arbeit');
     if (h.cnc || (h.allein && h.a >= 0.5)) q(de(h.a, h.a < 3 ? 1 : 0), 'Minuten Maschine,', 'nebenher');
     if (h.w) q(...zeit(h.w), 'warten');
-    const dazu = h.wie.slice(1).map(t => t.split(',')[0]);
+    // (at the router all of them: sawn to size before, laid into the corner)
+    const dazu = (h.cnc ? h.wie : h.wie.slice(1)).map(t => t.split(',')[0]);
     if (h.f || dazu.length)
       T.push(
         `<p>${dazu.length ? `Dazu: ${esc(dazu.join(', '))}. ` : ''}${h.f ? esc(h.f.charAt(0).toUpperCase() + h.f.slice(1)) + '.' : ''}</p>`
@@ -244,12 +245,12 @@ export const GGFWEG = (() => {
   function leiste() {
     if (!EL || !S.an) return;
     const h = S.L[S.i],
-      wie = h.wie.length ? h.wie[0] : 'Tisch-CNC, fünf Werkzeuge';
+      wie = h.wie.length ? h.wie[0] : 'Portalfräse';
     EL.querySelector('[data-w="lauf"]').innerHTML = S.lauf ? ICH.an : ICH.aus;
     EL.querySelector('.ggf-was b').textContent = S.ende ? 'Fertig zum Versand' : `${S.i + 1}. ${h.name}`;
     EL.querySelector('.ggf-was small').textContent = S.ende
       ? 'Zeiten angenommen, Fräse gerechnet'
-      : (h.neu ? h.neu + ': ' : '') + (h.cnc ? 'fünf Werkzeuge, beide Seiten' : wie);
+      : (h.neu ? h.neu + ': ' : '') + (h.cnc ? 'beide Seiten, die Werkzeuge wechselt sie selbst' : wie);
     EL.querySelector('.ggw-halte').innerHTML = S.L.map(
       (q, i) =>
         `<button type="button" data-h="${i}" class="${i === S.i ? 'an' : i < S.i ? 'war' : ''}" title="${esc(q.name)}" aria-label="${esc(q.name)}"${i === S.i ? ' aria-current="step"' : ''}></button>`
