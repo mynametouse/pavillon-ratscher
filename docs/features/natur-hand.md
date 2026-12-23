@@ -74,6 +74,9 @@ während die Kamera hinfliegt.
 ## Tests
 
 - `viz3/test/unit/natur_hand.test.mjs`: Regeln, Arbeitsplätze und alle Baupläne ohne Browser.
+- `viz3/test/unit/natur_hand_app.test.mjs`: die ganze Verbindung ohne Browser: Film hält an, Handgriff für Handgriff mit Karte, Reparatur,
+  Film geht dahinter weiter, zu Fuß mit E, danach liegt jedes Teil, wo es lag (Seite und Spiel aus `daten/selbst_ersatz.mjs`).
+- Einmal von Hand durchgespielt (23.12.2026): alle 1231 Handgriffe am Bau in allen Bauplänen, kein Fehler, nichts bleibt zurück.
 - `viz3/test/natur_hand.py` (Böcke) und `natur_hand:bau` (am Bau, dazu einmal zu Fuß) mit echter Maus, Bauphase 0; Bilder in `out/natur_hand`
   und `out/natur_hand_bau`.
 

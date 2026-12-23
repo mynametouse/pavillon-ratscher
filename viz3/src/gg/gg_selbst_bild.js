@@ -839,7 +839,7 @@ export const GGSBILD = (() => {
         x = Math.cos(w) * r,
         z = Math.sin(w) * r * 1.3,
         auf = 0.0005 + 0.0085 * Math.exp(-((r / 0.026) ** 2)) * (i / NK) * (0.55 + 0.45 * R()),
-        gr = 0.0011 + 0.0021 * R() * R(),
+        gr = 0.0014 + 0.0026 * R() * R(),
         d = R() * Math.PI * 2,
         nx = (R() - 0.5) * 1.3,
         nz = (R() - 0.5) * 1.3,

@@ -305,7 +305,8 @@ export const GGSELBST = (() => {
     const k = S.kam;
     cam.up.set(0, 1, 0);
     cam.fov = k.fov;
-    cam.near = 0.15; // (one's own nose and lashes are nearer)
+    // at the trestles one's own nose and lashes are nearer; at the building the eye is ahead of the face, and one's own arm comes close to it
+    cam.near = S.K && S.K.art === 'bau' ? 0.07 : 0.15;
     cam.far = FAR0();
     cam.updateProjectionMatrix();
     cam.position.copy(k.p);
@@ -827,6 +828,7 @@ export const GGSELBST = (() => {
       const da = !S.holz || GGSBILD.bild(S.holz, 14);
       if (da && (!S.F || S.F.da() || S.F.fehler || S.t > 8)) bereit();
     } else if (S.K && S.ph !== 'heim') {
+      S.K.wartet = S.ph === 'flug';
       S.K.takt(dt);
       if (S.ph === 'tun') {
         kamSetzen(S.K.kam);

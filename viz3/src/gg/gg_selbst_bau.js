@@ -1313,13 +1313,9 @@ export const GGSBAU = (() => {
       P.G.add(wg);
       wg.visible = a.art === 'bohren';
       // the hole with its rim of splinters, the chips round it
-      const lochG = new THREE.Group(),
-        lo = mesh(new THREE.CircleGeometry(0.0027, 18).rotateX(-Math.PI / 2).translate(0, 0.0004, 0), dunkel, lochG),
-        ra = mesh(
-          new THREE.RingGeometry(0.0027, 0.0046, 18).rotateX(-Math.PI / 2).translate(0, 0.0003, 0),
-          span,
-          lochG
-        );
+      const lochG = new THREE.Group();
+      mesh(new THREE.CircleGeometry(0.0027, 18).rotateX(-Math.PI / 2).translate(0, 0.0004, 0), dunkel, lochG);
+      mesh(new THREE.RingGeometry(0.0027, 0.0046, 18).rotateX(-Math.PI / 2).translate(0, 0.0003, 0), span, lochG);
       P.G.add(lochG);
       lochG.visible = false;
       const SP = B3.spaene(U, 120);
@@ -1350,7 +1346,7 @@ export const GGSBAU = (() => {
           else P.kamera([-0.17, -0.42, 0.13], [0.0, 0, 0.0], 46, 0.6, sofort);
         } else if (w === 'schau') {
           if (oben) P.kamera([0.05, -0.2, 0.2], [x0(), v0(), 0], 36, 0.6);
-          else P.kamera([-0.1, -0.28, 0.06], [x0(), 0, v0()], 36, 0.6);
+          else P.kamera([-0.15, -0.21, 0.05], [x0(), 0, v0()], 38, 0.6);
         } else if (oben) P.kamera([-0.22, -0.44, 0.42], [0.0, 0.01, 0.085], 52, 0.6, sofort);
         else if (tief) P.kamera([-0.44, -0.3, 0.13], [0.0, -0.08, 0.0], 48, 0.6, sofort);
         else P.kamera([-0.27, -0.42, 0.16], [0.0, -0.09, 0.0], 48, 0.6, sofort);
@@ -1464,7 +1460,7 @@ export const GGSBAU = (() => {
             }
           },
           schau() {
-            S.tipp = 0.09 + 0.1 * glatt(S.t);
+            S.tipp = 0.09 + 0.27 * glatt(S.t * 1.4); // (out of the picture: one looks at the hole)
             if (S.t > 0.5 && !S.fertig)
               S.fertig = {
                 art: 'bohren',
@@ -1489,12 +1485,26 @@ export const GGSBAU = (() => {
         for (let k = 0; k < 12; k++)
           RI.push(mesh(new THREE.TorusGeometry(0.0024, 0.00035, 5, 12).rotateX(Math.PI / 2), stahl, gr));
         P.G.add(gr);
-        const gebohrt = o.gebohrt !== false;
+        const gebohrt = o.gebohrt !== false,
+          // sunk too far: the wood is pressed in round the head
+          krater = mesh(
+            new THREE.RingGeometry(0.0051, 0.0066, 22).rotateX(-Math.PI / 2).translate(0, 0.0003, 0),
+            U.mat({ color: 0x4d3018, roughness: 1 })
+          );
+        krater.visible = false;
         g0 = () => {
           // how far the head stands out of the wood
           const h = misch(LAENGE - 0.012, 0.0008, SC.tief) - SC.senk / 1000,
-            q = ort(x0(), v0(), Math.max(-0.004, h) + SC.spalt / 1000);
+            // (sunk it stays in sight: a countersunk head fills its hole up to the upper side)
+            q = ort(x0(), v0(), Math.max(0.0004, h) + SC.spalt / 1000);
           gr.position.set(q[0], q[2], -q[1]);
+          if (SC.tief >= 1) lochG.visible = false;
+          krater.visible = SC.senk > 0.9;
+          if (krater.visible) {
+            krater.position.copy(gr.position);
+            if (!oben) krater.rotation.x = Math.PI / 2;
+            krater.scale.setScalar(1 + Math.min(0.5, SC.senk * 0.09));
+          }
           if (!oben) gr.rotation.x = Math.PI / 2;
           gr.rotation.order = 'XYZ';
           ko.position.y = 0;
@@ -1508,7 +1518,7 @@ export const GGSBAU = (() => {
             e.visible = h > 0.012;
           });
           ko.rotation.y = stern.rotation.y = -SC.um * Math.PI * 2;
-          S.hoch = Math.max(-0.004, h) + SC.spalt / 1000;
+          S.hoch = Math.max(0.0004, h) + SC.spalt / 1000;
         };
         starte = art => {
           SC = R.schraube({ spalt: spalt0 || 0.4, gebohrt: art === 'dick' ? true : gebohrt });
@@ -1526,7 +1536,7 @@ export const GGSBAU = (() => {
           stand();
           Z.werk = 'akkuschrauber';
           Z.spitze = ort(x0(), v0(), 0);
-          Z.tipp = S.hoch + (S.ph === 'schau' ? 0.09 * glatt(S.t * 1.6) : 0.0004);
+          Z.tipp = S.hoch + (S.ph === 'schau' ? 0.36 * glatt(S.t * 1.4) : 0.0004);
           P.figur('selbst-schrauber', [0, 0, 0], dt);
         };
         let motor = null;
@@ -1537,8 +1547,7 @@ export const GGSBAU = (() => {
         TAKT = {
           schrauben(dt) {
             if (S.u0 === null) S.u0 = [P.zeig[0], P.zeig[1]];
-            const d0 = SC.dreh,
-              m0 = SC.moment;
+            const d0 = SC.dreh;
             wackel(dt, 1 + SC.dreh);
             const kx = (P.zeig[0] - S.u0[0]) * 30 + W.x * 2,
               ky = (P.zeig[1] - S.u0[1]) * 24 + W.y * 2;
@@ -1566,7 +1575,6 @@ export const GGSBAU = (() => {
               Z.dreht = 0;
               ph('schau');
             }
-            S.moment = m0;
           },
           schau() {
             if (S.t > 0.9 && !S.fertig)
@@ -1719,8 +1727,6 @@ export const GGSBAU = (() => {
         const q = alt(dt);
         return SP.takt(dt, oben ? 0 : -1.2) || q;
       };
-      // (the ring of splinters and the hole share one material each)
-      S.teile = { lo, ra };
     }
     const K = {
       P: null,
@@ -1762,7 +1768,7 @@ export const GGSBAU = (() => {
       },
       takt(dt) {
         dt = Math.min(Math.max(dt, 0), 0.1);
-        S.t += dt;
+        if (!K.wartet) S.t += dt; // (nothing begins before the eyes are there)
         const p0 = S.ph;
         if (TAKT[S.ph] && !S.fertig) TAKT[S.ph](dt);
         if (S.ph === p0) S.frisch = S.los = false;
