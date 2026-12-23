@@ -649,7 +649,7 @@ export function mkGroundMat(cut) {
           vec3 bC = bTon * mix( vec3( 1.0 ), dt, 1.0 - 0.35 * bZ.x );
           // v25-blick: under the turf at one's feet (bewuchs/bw_halm.js) the ground lies in the shade of its leaves; further off the picture is the lawn
           float bT = uBoR.z * ( 1.0 - smoothstep( uBoR.x, uBoR.y, bD ) ) * ( 1.0 - bZ.y );
-          bC *= 1.0 - 0.36 * bT;
+          bC *= 1.0 - 0.15 * bT;
           // bare soil: crumbly, a few small stones; clover: leaf by leaf, white heads in summer
           float korn = 0.5, nah = 1.0 - smoothstep( 0.004, 0.03, fw );
           if ( bZ.y > 0.0 && nah > 0.0 ) korn = boN( bQ * 31.0 ) * 0.6 + boN( bQ * 83.0 ) * 0.4;

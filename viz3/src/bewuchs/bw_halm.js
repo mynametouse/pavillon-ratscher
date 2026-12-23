@@ -389,7 +389,8 @@ void bwBlade( out vec3 P, out vec3 N ) {
   // v25-blick: no blade like the next – some yellower, some bluer; the turf from the shade between its leaves to their tips; tall grass has light at its foot, too,
   // where one looks into the stand from its edge
   vec3 art = mix( vec3( 1.12, 1.03, 0.7 ), vec3( 0.86, 0.99, 1.16 ), fract( rL * 9.7 + th ) );
-  if ( turf > 0.5 ) col *= mix( 0.62, 1.34, t ) * art;
+  // (as bright, taken together, as the lawn beyond their ring: they lay round one's feet as a darker disc that walked along)
+  if ( turf > 0.5 ) col *= mix( 0.95, 1.78, t ) * art;
   else col *= mix( mix( mix( mix( 0.55, 0.72, bw18 ), 0.42, tall ), mix( 0.4, 0.8, uBwQ.x ), crop ), mix( 1.12, 1.0, tall ), smoothstep( 0.0, 0.85, t ) ) * mix( vec3( 1.0 ), art, 0.8 * ( 1.0 - crop ) );
   col *= 1.0 + 0.14 * stripe + 0.2 * tb; // (natur-pfade: a bent blade shows its bright side)
   float seed = k3.w * step( 0.72, fract( rT * 5.3 ) ) * smoothstep( 0.72, 1.0, t );

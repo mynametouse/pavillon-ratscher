@@ -6,7 +6,8 @@
 //   the place     (STELLE) the first plane of the cross turns to the viewer, the second folds up – one crown a tree instead of two slices, half
 //                 the pixels. Nearer than 34 to 50 m the cross stands as before (a card that turns while one walks past it is worse). Seen from above
 //                 the card leans back by six tenths of the angle: a wood from the balcony or the jetpack is crowns, not lines. Level planes (weltwald,
-//                 suhl: the crown from above) stay level, trees a car has tipped over stay as they lie
+//                 suhl, the Klinge: the crown from above) stay level and open between 24 and 40° (seen from the side they were bright dashes across the wood); trees a car has
+//                 tipped over stay as they lie
 //   mirrored      every other tree (by its place): a row of oaks is not one oak
 //   the picture   (BILD) the atlas is cleared to nothing (black, no alpha) and the colour divided by how much leaf there is: no rim at any size.
 //                 A grain about a pixel and a half large, fixed to the card, stands for the leaves the mip levels average away (as garden/baum_licht.js
@@ -40,9 +41,10 @@ export const BAUMKARTE = (() => {
     vec2 gtQ = vec2( gtD.y, - gtD.x );
     bool gtB = abs( position.z ) > 0.01, gtL = gtB && abs( position.x ) > 0.01;
     float gtU = gtB ? - transformed.z : transformed.x, gtF = abs( instanceMatrix[ 1 ].y ) > 0.98 * gtV ? smoothstep( 34.0, 50.0, gtR ) : 0.0;
-    if ( gtL ) vGt = vec4( 0.0, 0.0, 0.0, 2.0 );
+    float gtA = atan( cameraPosition.y - gtO.y, gtR );
+    if ( gtL ) { vGt = vec4( 0.0, 0.0, 0.0, 2.0 ); transformed.xz *= smoothstep( 0.42, 0.7, gtA ); }
     else {
-      float gtW = gtF * atan( gtE.x * gtQ.y - gtE.y * gtQ.x, dot( gtE, gtQ ) ), gtT = gtF * 0.62 * max( atan( cameraPosition.y - gtO.y, gtR ) - 0.2, 0.0 );
+      float gtW = gtF * atan( gtE.x * gtQ.y - gtE.y * gtQ.x, dot( gtE, gtQ ) ), gtT = gtF * 0.62 * max( gtA - 0.2, 0.0 );
       vec2 gtN = mat2( cos( gtW ), sin( gtW ), - sin( gtW ), cos( gtW ) ) * gtE;
       if ( gtB ) { gtN = vec2( gtN.y, - gtN.x ); gtU *= 1.0 - gtF; }
       vec2 gtH = gtN * gtU - gtD * ( transformed.y * sin( gtT ) * gtV / max( gtS, 0.001 ) );
