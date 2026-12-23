@@ -1,6 +1,6 @@
 # natur-stimmung: the moods of the garden (`?gg&lage=echt`): the seven tiles at the top of „Jahreszeit und Licht“ clicked with the mouse –
 # each sets day, hour and weather and shows what belongs to it (mist and dew in the morning, wet ground, puddles, drips and a rainbow after
-# the rain, lamps and lit panes at dusk, snow that takes the light), a second click and „Zurück zu heute“ bring everything back; no page
+# the rain, lamps, a fire and the panes of a planned house at dusk, snow that takes the light), a second click and „Zurück zu heute“ bring everything back; no page
 # errors, no broken shader, at most two new programs, the cost against ?nostimmung's switch; „Beenden“ leaves nothing behind.
 # Pictures: out/natur_stimmung/<mood>_{vogel,fuss}.jpg
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9311 --serve natur_stimmung      argument: tex=half (less memory)
@@ -76,7 +76,7 @@ with lib.browser() as b:
             'mittag': lambda z: z['el'] > 55 and z['s']['nebel'] == 0 and z['s']['tau'] == 0,
             'regen': lambda z: z['s']['nass'] > 0.9 and z['d']['pfuetzen'] > 0 and z['d']['tropfen'] > 50 and z['bow'] > 0.2 and z['s']['lage']['frisch'] > 0.8,
             'abend': lambda z: 3 < z['el'] < 12 and z['s']['lage']['tief'] > 0.8,
-            'lampen': lambda z: z['el'] < -4 and z['l']['an'] and z['l']['scheiben'] > 3 and 'bungalow' in z['l']['meine'] and any(f.startswith('f:') for f in z['l']['flecken']),
+            'lampen': lambda z: z['el'] < -4 and z['l']['an'] and z['l']['scheiben'] > 0 and 'bungalow' in z['l']['meine'] and z['l']['feuer'] == 1,
             'herbst': lambda z: 'Oktober' in z['tag'] and not z['l']['an'],
             'schnee': lambda z: z['snow'] > 0.9 and z['s']['N'][1] > 0.9,
         }
@@ -107,7 +107,7 @@ with lib.browser() as b:
         # the shader programs only this work uses: those of its own things that nothing else in the scene draws with
         eigen = J("""(() => { const Q = m => { const q = GAME.R.properties.get(m); return q.programs ? [...q.programs.values()] : q.currentProgram ? [q.currentProgram] : []; },
           M = new Set(), A = new Set(), N = new Map();
-          STIMDINGE.G.traverse(o => o.material && M.add(o.material)); for (const p of STIMLAMPEN.PANES) M.add(p.m.material); for (const f of STIMLAMPEN.FLECK) M.add(f.m.material);
+          STIMDINGE.G.traverse(o => o.material && M.add(o.material)); for (const p of STIMLAMPEN.PANES) M.add(p.material);
           GAME.scene.traverse(o => { for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) if (!M.has(m)) for (const p of Q(m)) A.add(p.cacheKey); });
           for (const m of M) for (const p of Q(m)) if (!A.has(p.cacheKey)) N.set(p.cacheKey, m.type + ' ' + (m.name || ''));
           return [...N.values()]; })()""")

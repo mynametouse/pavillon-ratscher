@@ -621,7 +621,7 @@ foto/wasser.js              # feat/fotorealismus the water of the reservoir and 
 render/stimmung_rein.js     # natur-stimmung what mood a moment of the garden has: warmth, blue shade, mist, dew; the planner's moods – pure (STIMREIN)
 render/stimmung.js          # natur-stimmung the garden's light, haze, ground mist and wet surfaces, put into three's shared pieces, the sky and the grade (STIMMUNG)
 render/stimmung_dinge.js    # natur-stimmung dew, webs, mist over the brook, puddles, drips from the eaves, steam over tub and compost (STIMDINGE)
-render/stimmung_lampen.js   # natur-stimmung lamps and windows at dusk, warm patches on the grass, the glow round a fire (STIMLAMPEN)
+render/stimmung_lampen.js   # natur-stimmung the lamps of the houses come on at dusk, the panes of the planned houses glow (STIMLAMPEN)
 gg/gg_stimmung.js           # natur-stimmung the seven moods in the menu „Jahreszeit und Licht“: hour, season and weather with one click, and back (GGSTIMMUNG)
 ferne/ferne.js              # feat/ferne the houses of the world far away: blocks with roof colour to 4 km, dissolving where the detailed cells come (FERNE)
 ferne/wald.js               # feat/ferne the forests' roof between the world's trees (rf) and the far terrain (760 m): one mesh round the camera (FWALD)
