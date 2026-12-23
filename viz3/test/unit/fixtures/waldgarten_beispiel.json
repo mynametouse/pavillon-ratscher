@@ -1099,13 +1099,13 @@
     "id": "stickstoff",
     "wichtig": 2,
     "titel": "Zu wenige Stickstoffsammler",
-    "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen, und zwei Pflanzen sind knapp versorgt. Solche Sträucher düngen ihre Nachbarn von selbst.",
+    "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Pflanzen sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
     "fuellt": [
      {
       "id": "sanddorn-weiblich",
       "name": "Sanddorn (weiblich)",
       "n": 2,
-      "warum": "Holt Stickstoff aus der Luft, ist essbar und füttert Vögel im Winter.",
+      "warum": "Holt Stickstoff aus der Luft, ist essbar und füttert Vögel im Winter. Trägt nur, wenn Sanddorn (männlich) in der Nähe steht.",
       "platz": null
      },
      {
@@ -1154,33 +1154,32 @@
     "id": "boden",
     "wichtig": 2,
     "titel": "Offener Boden",
-    "satz": "Unter Bäumen und Sträuchern sind rund 30 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
+    "satz": "Unter Bäumen und Sträuchern sind rund 23 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
     "fuellt": [
-     {
-      "id": "baerlauch",
-      "name": "Bärlauch",
-      "n": 20,
-      "warum": "Schließt den Boden in zwei bis drei Jahren, gibt Blätter und wächst auch im Schatten.",
-      "platz": null
-     },
-     {
-      "id": "gartenerdbeere",
-      "name": "Gartenerdbeere",
-      "n": 20,
-      "warum": "Schließt den Boden in zwei bis drei Jahren, ist essbar und verträgt Halbschatten.",
-      "platz": null
-     },
      {
       "id": "walderdbeere",
       "name": "Walderdbeere",
-      "n": 20,
-      "warum": "Schließt den Boden in zwei bis drei Jahren, gibt Früchte und verträgt Halbschatten.",
+      "n": 15,
+      "warum": "Schließt den Boden mit Ausläufern, gibt Früchte und verträgt Halbschatten.",
+      "platz": null
+     },
+     {
+      "id": "weissklee",
+      "name": "Weißklee",
+      "n": 15,
+      "warum": "Deckt den Boden, sammelt Stickstoff und nährt Bienen (Juni–September).",
+      "platz": null
+     },
+     {
+      "id": "waldmeister",
+      "name": "Waldmeister",
+      "n": 15,
+      "warum": "Wächst auch im tiefen Schatten.",
       "platz": null
      }
     ],
     "keys": [
      "apfel1",
-     "apfel2",
      "erbse1",
      "goumi1",
      "johannis1",
@@ -1192,7 +1191,7 @@
     "id": "totholz",
     "wichtig": 2,
     "titel": "Totholz",
-    "satz": "Es fehlt altes Holz: Käfer, Wildbienen und Kröten leben darin, und Schnitt von Bäumen wird so nicht zu Abfall.",
+    "satz": "Es fehlt altes Holz: Käfer, Wildbienen und Kröten leben darin. Und was man schneidet, wird so nicht zu Abfall.",
     "fuellt": [
      {
       "id": "bau:hecke-frei",
@@ -1209,13 +1208,6 @@
       "name": "Totholz",
       "n": 1,
       "warum": "Ein alter Stamm, der liegen bleiben darf, am besten im Halbschatten.",
-      "platz": null
-     },
-     {
-      "id": "bau:insektenhotel",
-      "name": "Insektenhotel",
-      "n": 1,
-      "warum": "Bohrungen in Hartholz für Mauerbienen – sie bestäuben die Obstblüte.",
       "platz": null
      }
     ]
@@ -1244,7 +1236,7 @@
       "id": "kiwibeere-weiki",
       "name": "Kiwibeere (weiblich) ‚Weiki‘",
       "n": 1,
-      "warum": "Ist essbar und verträgt Halbschatten.",
+      "warum": "Ist essbar und verträgt Halbschatten. Trägt nur, wenn Kiwibeere (männlich) ‚Nostino‘ in der Nähe steht.",
       "platz": null
      }
     ]
@@ -1305,7 +1297,7 @@
     "id": "erde",
     "wichtig": 1,
     "titel": "Offene Erde",
-    "satz": "Drei von vier Wildbienenarten nisten im Boden. Ein Quadratmeter sandige Erde in der Sonne genügt.",
+    "satz": "Drei von vier Wildbienenarten nisten im Boden und finden hier keine offene Erde. Ein Quadratmeter Sand in der Sonne genügt.",
     "fuellt": [
      {
       "id": "bau:steinhaufen",
@@ -1938,25 +1930,31 @@
    "mehr": [
     {
      "id": "hasel",
-     "satz": "Drei Pflanzen Haselnuss bringen ausgewachsen rund 11 kg Nüsse im Jahr: Energie für zwei Menschen für 6 Tage, bei wenig Arbeit."
+     "satz": "Drei Sträucher Haselnuss bringen ausgewachsen rund 11 kg Nüsse im Jahr: Energie für zwei Menschen für 6 Tage, bei wenig Arbeit.",
+     "n": 3
     },
     {
      "id": "kartoffel",
-     "satz": "10 m² Kartoffel geben rund 46 kg: Energie für zwei Menschen für 6 Tage, und sie lagern 6 Monate."
+     "satz": "10 m² Kartoffeln (40 Pflanzen) geben rund 36 kg: Energie für zwei Menschen für 5 Tage, und sie lagern 6 Monate.",
+     "n": 24
     },
     {
      "id": "bau:pf-huehner",
-     "satz": "Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen."
+     "satz": "Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen.",
+     "n": 1
     },
     {
      "id": "erbsenstrauch",
-     "satz": "10 m² Erbsenstrauch geben rund 0,65 kg mit 0,2 kg Eiweiß: So viel brauchen zwei Menschen in 2 Tagen."
+     "satz": "10 m² Erbsensträucher (1 Pflanzen) geben rund 0,65 kg mit 0,2 kg Eiweiß: So viel brauchen zwei Menschen in 2 Tagen.",
+     "n": 1
     },
     {
      "id": "johannisbeere-schwarz",
-     "satz": "Vitamin C im Winter: die Schwarze Johannisbeere, 177 mg in 100 g, eingemacht oder getrocknet."
+     "satz": "Vitamin C im Winter: die Schwarze Johannisbeere, 177 mg in 100 g, eingemacht oder getrocknet.",
+     "n": 6
     }
    ],
+   "vorsicht": [],
    "satz": "Nach fünf Jahren kommen rund 71 kg im Jahr zusammen, davon 29 kg von den alten Obstbäumen. Für zwei Menschen sind das 2 % der Energie (8 Tage satt), 2 % des Eiweißes und 20 % des Vitamin C."
   },
   "tiere": [
@@ -2149,9 +2147,9 @@
    ]
   },
   "boden": {
-   "bedeckt": 0.08,
-   "offen_m2": 29.7,
-   "satz": "Unter Bäumen und Sträuchern sind rund 30 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
+   "bedeckt": 0.29,
+   "offen_m2": 22.8,
+   "satz": "Unter Bäumen und Sträuchern sind rund 23 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
    "kompost_l": 0
   },
   "arbeit": {
@@ -2222,7 +2220,7 @@
      "luecke": "kompost"
     },
     {
-     "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen, und zwei Pflanzen sind knapp versorgt. Solche Sträucher düngen ihre Nachbarn von selbst.",
+     "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Pflanzen sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
      "keys": [
       "johannis1",
       "johannis2"

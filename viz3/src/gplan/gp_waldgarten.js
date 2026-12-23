@@ -20,7 +20,8 @@
 //     schichten: [{ id, name, stand: 'da' | 'duenn' | 'fehlt', keys, m2, satz }]        eight, from above down
 //     luecken:   [{ id, wichtig: 3 … 1, titel, satz, fuellt: [{ id: plant | 'bau:<typ>' | 'ding:<name>', name, n, warum, platz: null }] }]        the most important first
 //     essen:     { kg, gegessen, uebrig, anteil: { energie, eiweiss, vitc }, tage, alt_kg (of the trees of today), saft?: { liter, energie } (what the fruit left over would give), monate: [12 × { frisch, lager: [{ id, name, kg }], anteil, kg, teller }],
-//                  verlauf: [{ jahr, kg, energie, eiweiss, vitc }] 1 … 20, mehr: [{ satz, id }], satz, ohne: [names whose food values are not known] }
+//                  verlauf: [{ jahr, kg, energie, eiweiss, vitc }] 1 … 20, mehr: [{ satz, id, n }], satz, ohne: [names whose food values are not known],
+//                  vorsicht: [{ was, satz }] poison and look-alikes among what grows here (all of them: GPWALD.daten(…).warnungen) }
 //     tiere:     [{ id, name, stand: 'wohnt' | 'kommt' | 'fehlt', satz, nuetzt, hat: […], fehlt: [{ satz, id }] }]
 //     bluete:    { monate: [12 × { wert, wer: [names] }], luecken: [months] }
 //     boden:     { satz, bedeckt: 0 … 1 | null, offen_m2, kompost_l }        arbeit: { std_jahr, std_woche, erst, pflanzen?: { jung, reif } (hours), mon: [12], groesste: [{ name, h }], satz }
@@ -96,7 +97,13 @@ export const GPWALD = (() => {
       arten = (wald && wald.arten) || {},
       vorn = Object.keys(arten).sort((a, b) => b.length - a.length),
       merk = new Map(),
-      D = { istWald: true, db, wald, boden: { ...((wald && wald.boden) || {}) } };
+      D = {
+        istWald: true,
+        db,
+        wald,
+        boden: { ...((wald && wald.boden) || {}) },
+        warnungen: (wald && wald.warnungen) || [],
+      };
     // the entry of a plant: its own, that of its kind („apfel“ for apfel-topaz), what pflanzen.json lets one guess
     D.W = id => {
       if (merk.has(id)) return merk.get(id);
@@ -577,7 +584,8 @@ export const GPWALD = (() => {
     return t < 1 ? g * 0.5 : g;
   }
   // ---------------- who helps whom, who is in whose way ----------------
-  const name = (a, b) => (a.e.name === b.e.name ? voll(a) : a.e.name);
+  const name = (a, b) => (a.e.name === b.e.name ? voll(a) : a.e.name),
+    KLEIN = 0.05; // nitrogen below this share of what a plant needs is worth no sentence
   function paare(Z, G) {
     const out = [],
       { K, nP } = G,
@@ -615,8 +623,8 @@ export const GPWALD = (() => {
             'stickstoff',
             max(0.04, q * 3),
             `${T.gross(T.der(name(a, b)))} gibt ${T.dem(name(b, a))} Stickstoff: ${g >= 0.1 ? viel(g) + ' g im Jahr, ' : ''}${T.prozent(min(1, q))} dessen, was ${T.er(b.e.name)} braucht.`,
-            // (under three per cent: a thin line, no sentence of its own)
-            Object.assign({ art: 'stickstoff', menge: r2(g) }, q < 0.03 ? { klein: true } : {})
+            // (too little: a thin line, no sentence of its own)
+            Object.assign({ art: 'stickstoff', menge: r2(g) }, q < KLEIN ? { klein: true } : {})
           );
         else if (was === 'mulch')
           dazu(
@@ -954,7 +962,7 @@ export const GPWALD = (() => {
       // its helpers, many of a kind in one sentence, nitrogen of all legumes together
       const N2 = k.von.filter(q => q[1] === 'stickstoff'),
         n2 = N2.reduce((s, q) => s + q[2], 0);
-      if (n2 / k.bedarf >= 0.03) {
+      if (n2 / k.bedarf >= KLEIN) {
         const Z2 = new Map();
         for (const q of N2) Z2.set(q[0].e.name, (Z2.get(q[0].e.name) || 0) + 1);
         const W = [...Z2.entries()].sort((a, b) => b[1] - a[1]),
@@ -1094,12 +1102,17 @@ export const GPWALD = (() => {
   }
   // ---------------- the ground under trees and shrubs: grown over, or grass and bare earth ----------------
   function bodenSatz(Z, G) {
+    // (what makes runners closes the gaps by itself: some fifteen centimetres a year, own estimate)
     const deck = G.K.filter(
         k =>
           !k.heute &&
           (k.w.stockwerk === 'boden' || k.w.stockwerk === 'staude' || k.w.stockwerk === 'wurzel') &&
           k.p.form !== 'einjaehrig'
-      ),
+      ).map(k => ({
+        x: k.x,
+        y: k.y,
+        weit: k.R * 1.15 + 0.05 + (k.w.wurzel.form === 'auslaeufer' ? min(0.6, 0.15 * k.a) : 0),
+      })),
       bett = Z.X.filter(e => e.P && e.g && /stauden|gemuese|wildhecke/.test(e.g.art)).map(e => e.P);
     let ganz = 0,
       zu = 0;
@@ -1113,7 +1126,7 @@ export const GPWALD = (() => {
           w = i * 2.39996,
           x = k.x + Math.cos(w) * r,
           y = k.y + Math.sin(w) * r;
-        if (deck.some(q => hypot(q.x - x, q.y - y) < q.R * 1.15 + 0.05) || bett.some(P => inP(P, x, y))) c++;
+        if (deck.some(q => hypot(q.x - x, q.y - y) < q.weit) || bett.some(P => inP(P, x, y))) c++;
       }
       k.offen = 1 - c / n;
       ganz += PI * R * R;
@@ -1229,13 +1242,13 @@ export const GPWALD = (() => {
   }
   // the kinds of the planned beds (gbau/gb_pflanzung.js, gplan/gp_ernte_arten.js) and the plants they stand for
   const BETT = {
-    erdbeere: 'walderdbeere',
-    kuechensalbei: 'salbei',
-    beinwell: 'beinwell-bocking-14',
-    t_minze: 'minze',
-    farn: 'straussenfarn',
-    fetthenne: 'fetthenne',
-  };
+      erdbeere: 'walderdbeere',
+      kuechensalbei: 'salbei',
+      beinwell: 'beinwell-bocking-14',
+      t_minze: 'minze',
+    },
+    // … of which one eats: in the others the sage and the day lilies stand for their flowers
+    KUECHE = /^(kraeuter|essbar|waldboden)$/;
   const bettArt = (art, gemuese) => (gemuese && GPEDAT.BEET[art]) || (!gemuese && BETT[art]) || art;
   // one grown plant of a kind by its name alone: [[p or a stand-in, its entry, what one eats, kg a year]]
   function buchArt(D, id) {
@@ -1318,12 +1331,17 @@ export const GPWALD = (() => {
       }
       const gemuese = b.g && b.g.art === 'gemuese',
         A = [];
-      if (!gemuese && !b.arten) continue;
+      if (!gemuese && !(b.arten && KUECHE.test(b.o.pflanzung))) continue;
       for (const [art, n] of Object.entries(b.arten || {}))
         for (const [p, w, s, kg] of buchArt(Z.D, bettArt(art, gemuese))) A.push([p, w, s, n * kg]);
       if (!gemuese) {
-        const jung = t < 1 ? 0.3 : t < 2 ? 0.7 : 1;
-        for (const [p, w, s, kg] of A) dazu(p, w, s, kg * jung, b.key);
+        // (they stand closer than one alone would grow: together they fill the bed once, not twice)
+        const breit = Object.entries(b.arten).reduce((s, [art, n]) => {
+            const p = Z.D.db.byId.get(bettArt(art));
+            return s + n * (p ? (PI * ((p.breite_m[0] + p.breite_m[1]) / 2) ** 2) / 4 : 0.12);
+          }, 0),
+          f = min(1, b.m2 / max(0.1, breit)) * (t < 1 ? 0.3 : t < 2 ? 0.7 : 1);
+        for (const [p, w, s, kg] of A) dazu(p, w, s, kg * f, b.key);
         continue;
       }
       const G = GPJDAT.GEMUESE,
@@ -1355,6 +1373,26 @@ export const GPWALD = (() => {
     const alt = Z.B.reduce((s, e) => s + (je.get(e.key) || 0), 0);
     return { L: [...by.values()].filter(q => q.kg > 0.005), je, alt, ohne: [...ohne] };
   }
+  // the warnings of waldgarten.json this garden needs: what they speak of grows here
+  const VORSICHT = [
+    [/bärlauch/i, /^baerlauch/],
+    [/narziss/i, /^narzisse/],
+    [/^farn/i, /farn$/],
+    [/dolden/i, /^(suessdolde|kuemmel|giersch|fenchel)/],
+    [/bohne/i, /bohne/],
+    [/pilz/i, /pilz|^shiitake|^austernseitling/],
+    [/eibe|efeu/i, /^(eibe|goldregen|efeu|pfaffenhuetchen|liguster)/],
+  ];
+  function vorsicht(Z) {
+    const da = new Set([
+      ...Z.P.map(e => e.p.id),
+      ...Z.B.map(e => (e.p && e.p.id) || ''),
+      ...Z.X.flatMap(b => [dingVon(b), ...Object.keys(b.arten || {})]),
+    ]);
+    return Z.D.warnungen
+      .filter(w => VORSICHT.some(([was, wer]) => was.test(w.was) && [...da].some(id => wer.test(id))))
+      .map(({ was, satz }) => ({ was, satz }));
+  }
   function essenVon(Z, t) {
     let E = Z.E.get(t);
     if (E) return E;
@@ -1382,7 +1420,12 @@ export const GPWALD = (() => {
       rest = { ...E };
     delete rest.L;
     delete rest.je;
-    return Object.assign({ jahr: t }, rest, { verlauf, mehr: LU.mehr(Z, E), satz: essSatz(E, t) });
+    return Object.assign({ jahr: t }, rest, {
+      verlauf,
+      mehr: LU.mehr(Z, E),
+      vorsicht: Z.vorsicht || (Z.vorsicht = vorsicht(Z)),
+      satz: essSatz(E, t),
+    });
   }
   const wann = t =>
     t <= 0

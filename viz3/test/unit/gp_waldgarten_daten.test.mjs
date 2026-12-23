@@ -71,3 +71,42 @@ test('Ernte in der Größenordnung der Studie aus Freising (Knoll 2025)', mit, (
   const E = GPWALD.essen(ein, 12);
   assert.ok(E.anteil.energie > 0.02 && E.anteil.energie < 0.2, String(E.anteil.energie));
 });
+test(
+  'Der leere Garten: ein Apfel, zwei Beerensträucher; der Boden unter Obst schließt sich mit Teppichen, die man nutzt',
+  mit,
+  () => {
+    const SITE = lies(new URL('./fixtures/garten_site_echt.json', import.meta.url)),
+      leer = GPWALD.rechne({ daten: D, site: SITE, pflanzen: [], bauten: [], jahr: 5 }),
+      F = leer.luecken[0].fuellt;
+    assert.equal(leer.luecken[0].id, 'anfang');
+    assert.equal(F.length, 3);
+    assert.match(F[0].id, /^apfel-/);
+    for (const f of F.slice(1)) {
+      const w = D.W(f.id);
+      assert.ok(w.stockwerk === 'strauch' && /^frisch/.test(w.isst[0].wie), f.id);
+    }
+    for (const m of leer.essen.mehr) assert.ok(m.n >= 1 && m.n <= 24 && /[.!]$/.test(m.satz), m.satz);
+    // forty of them, five years on: strawberries and clover have closed a good part of what was open under the trees
+    const baeume = ['apfel-topaz', 'apfel-rebella', 'quitte'].map((id, i) => ({
+        key: 'b' + i,
+        id,
+        x: -10 + i * 9,
+        y: 0,
+      })),
+      ein = { daten: D, site: FELD, pflanzen: baeume, bauten: [], jahr: 5 },
+      vor = GPWALD.rechne(ein),
+      l = vor.luecken.find(q => q.id === 'boden');
+    assert.deepEqual(l.fuellt.map(f => f.id), ['walderdbeere', 'weissklee', 'waldmeister']); // prettier-ignore
+    const neu = ['walderdbeere', 'weissklee'].flatMap((id, j) =>
+        GPWALD.plaetze(j ? { ...ein, pflanzen: baeume } : ein, id, 12).map((q, i) => ({
+          key: id + i,
+          id,
+          x: q.x,
+          y: q.y,
+        }))
+      ),
+      nach = GPWALD.rechne({ ...ein, pflanzen: [...baeume, ...neu] });
+    assert.ok(neu.length > 12, neu.length + ' Plätze');
+    assert.ok(nach.boden.bedeckt > vor.boden.bedeckt + 0.3, `${vor.boden.bedeckt} → ${nach.boden.bedeckt}`);
+  }
+);

@@ -35,8 +35,10 @@ export function eingabe(idee, jahr = 5) {
     try {
       if (it.o && it.o.f) P = GBFORM.welt(it, GBFORM.umriss(it.o.f)).map(p => [p[0], p[1]]);
       const kueche = /gemuese|hochbeet|gewaechshaus|fruehbeet/.test(it.typ) || (it.o && it.o.pflanzung === 'gemuese'),
-        B = !P || kueche ? GBBAU.build(it.typ, it.o) : null;
+        kraut = !!(it.o && /^(kraeuter|essbar|waldboden)$/.test(it.o.pflanzung)),
+        B = !P || kueche || kraut ? GBBAU.build(it.typ, it.o) : null;
       if (B && !P) P = GBREGELN.grundriss(it, B);
+      if (B && kraut && !kueche) arten = (B.info && B.info.arten) || null;
       if (B && kueche) {
         arten = {};
         for (const q of GPKUECHE.pflanzen(B)) arten[q.art] = (arten[q.art] || 0) + 1;
