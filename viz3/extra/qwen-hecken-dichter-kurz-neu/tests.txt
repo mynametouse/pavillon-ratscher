@@ -1,1 +1,2 @@
+# CI of the branch feat/qwen-hecken-dichter-kurz-neu (order A-2026-12-16-001): quick checks, smoke and these; removed again when it is merged
 garten_hecken
