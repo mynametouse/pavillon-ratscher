@@ -637,7 +637,16 @@ export const FNETZ = (() => {
         const t = j / k,
           t2 = t * t,
           t3 = t2 * t;
-        R.push([0, 1, 2].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3)));
+        R.push(
+          [0, 1, 2].map(
+            q =>
+              0.5 *
+              (2 * b[q] +
+                (c[q] - a[q]) * t +
+                (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 +
+                (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3)
+          )
+        );
       }
     }
     R.push(P[P.length - 1]);
