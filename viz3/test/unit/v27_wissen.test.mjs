@@ -101,7 +101,23 @@ test('poison and look-alikes are named where one eats', () => {
     ['giersch', /Schierling/],
     ['suessdolde', /Schierling/],
     ['straussenfarn', /Ziegen/],
+    ['narzisse', /giftig.*Schnittlauch/],
+    ['feuerbohne', /Roh giftig/],
+    ['mahonie', /Nur die Früchte/],
+    ['sauerampfer', /Aronstab/],
+    ['taglilie', /Katzen/],
+    ['aprikose', /Blausäure/],
   ])
     assert.match(text(id), wort, id);
-  assert.ok(W.warnungen.some(w => /Bärenklau/.test(w.was)) && W.warnungen.some(w => /Goldregen/.test(w.was)));
+  for (const wort of [/Bärenklau/, /Goldregen/, /Narzissen/, /Farne/, /Pilze/, /Bohnen/])
+    assert.ok(W.warnungen.some(w => wort.test(w.was)), String(wort));
+  // a fern nobody named (the planned beds draw one) is never food, whatever the ostrich fern gives
+  assert.ok(W.arten.farn && !W.arten.farn.isst && /giftig/.test(W.arten.farn.satz));
+});
+
+test('what the planner has no plant for says its own name', () => {
+  const da = new Set(P.arten.map(p => p.id)),
+    ohne = alle.filter(([id]) => !da.has(id));
+  assert.ok(ohne.length >= 20);
+  for (const [id, w] of ohne) assert.match(w.name || '', /^[A-ZÄÖÜ][a-zäöüß]+/, id);
 });
