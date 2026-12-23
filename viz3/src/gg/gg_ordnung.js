@@ -689,6 +689,15 @@ export const GGORD = (() => {
       such: 'solar leitung kabel rohr heizung akku technik',
       bild: '<path d="M5.4 2v3.4M10.6 2v3.4M3.8 5.4h8.4v2.2a4.2 4.2 0 0 1-8.4 0zM8 11.8V14"/>',
     },
+    // v25-pflege
+    pflege: {
+      s: 'planen',
+      r: 25,
+      name: 'Pflege',
+      satz: 'Wie viel Arbeit das macht',
+      such: 'arbeit aufwand zeit stunden maehen giessen jaeten automatik roboter urlaub weniger',
+      bild: '<path d="M3 13C3 6.5 7 3 13.5 2.5 13.5 9.5 10 13 5.5 13 4.5 13 3.8 12.7 3.3 12.2"/><path d="M2.5 14.2C4 10.5 6.5 8 10 6"/>',
+    },
     ernte: {
       s: 'planen',
       r: 30,
