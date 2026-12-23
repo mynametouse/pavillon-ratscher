@@ -179,8 +179,20 @@ export const MODSCHLEIF = (() => {
     S.kasten('kunst', -W - 0.034, -W - 0.012, D * 0.3, D * 0.34, 1.35, 1.52, { k: 0.004 });
     S.bild('hand', [-W - 0.0128, -D * 0.24, 1.2], 0.085, 0.075, { n: 'l' });
     // louvres and plate on the front of the base
-    S.bild('kamm', [xc, D * 0.62 + 0.0008, 0.3], 0.34, 0.12);
     S.kasten('grau', -W + 0.09, W - 0.3, D * 0.62, D * 0.62 + 0.008, 0.12, 0.62, { k: 0.004 });
+    S.bild('kamm', [xc + 0.02, D * 0.62 + 0.0088, 0.26], 0.34, 0.12);
+    for (const x of [-W + 0.14, W - 0.35])
+      S.zyl('schwarz', [x, D * 0.62 + 0.008, 0.37], 0.016, 0.012, { ax: 'y', seg: 14 });
+    // a hatch before the belts, its two catches, a broad line across the head
+    const yh = D * 0.5 + 0.007;
+    S.kasten('blaugrau', -W + 0.05, xr - 0.03, D * 0.5, yh, 1.15, m.h - 0.09, { k: 0.004 });
+    S.kasten('dunkel', -W + 0.054, xr - 0.034, yh, yh + 0.0008, m.h - 0.3, m.h - 0.255, { k: 0 });
+    S.kasten('kunstrot', -W + 0.054, xr - 0.034, yh, yh + 0.0008, m.h - 0.317, m.h - 0.306, { k: 0 });
+    for (const x of [-W + 0.13, xr - 0.11])
+      S.kasten('schwarz', x - 0.026, x + 0.026, yh, yh + 0.014, 1.18, 1.215, { k: 0.004 });
+    S.bild('pfeil', [xc, yh + 0.0008, 1.3], 0.16, 0.06);
+    S.bild('ohr', [xr - 0.1, yh + 0.0008, 1.31], 0.07, 0.07);
+    S.bild('staub', [xr - 0.18, yh + 0.0008, 1.31], 0.07, 0.07);
     S.bild('schild', [-W + 0.17, D * 0.62 + 0.0088, 0.55], 0.12, 0.08);
     S.teil('Tisch');
     S.kasten('guss', xl + 0.01, xr - 0.01, -D * 0.72, D * 0.72, z - 0.13, z - 0.05, { k: 0.004 });

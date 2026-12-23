@@ -39,8 +39,9 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 
 ## Kosten
 
-- 1.200 bis 6.800 Dreiecke je Maschine, Kappsäge mit langem Rollentisch 10.700, Blockbandsäge 11.000 (4 m) bis 12.500 (8 m, mit Spänen). Ein bis vier Zeichenaufrufe je Ding.
-- Ein neues Shader-Programm, nur wenn eine Maschine steht. Keine Rechnung je Bild.
+- 1.000 bis 6.700 Dreiecke je Ding, Absaugung mit drei Säcken 9.300, Kappsäge mit langem Rollentisch 10.700, Blockbandsäge 10.300 bis 12.500 (8 m Schienen und Späne: etwas über den verabredeten 12.000).
+- Eine ganze Werkstatt mit dreizehn Dingen kostet 18 Zeichenaufrufe und 200.000 Dreiecke, alle Durchgänge und der Schatten mitgezählt (Lauf 51268985905).
+- Höchstens drei neue Shader-Programme, und nur, wenn eine Maschine steht. Keine Rechnung je Bild.
 
 ## Noch offen
 
@@ -50,11 +51,13 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 ## Tests
 
 - `viz3/test/unit/v25_maschinen.test.mjs`: Maße, freier Platz, technische Daten, Preise, Dreiecke, Lacke, Späne, Aufbauplan, Rohr – jede Stufe.
-- `viz3/test/v25_maschinen.py` (Browser): jede Maschine nah und fern (`t_`, `n_`), `:werkstatt` zwölf zusammen mit Zahl der Zeichenaufrufe, `:saege` die Blockbandsäge in fünf Formen.
+- `viz3/test/v25_maschinen.py` (Browser): jede Maschine nah und fern (`t_`, `n_`), `:werkstatt` dreizehn zusammen mit Zahl der Zeichenaufrufe (`w_`), `:halle` in der umgebauten Werkstatt (`h_`),
+  `:fenster` Regal, Eigenschaften, Lack, Rohr zeichnen, Zuschauen (`u_`), `:saege` die Blockbandsäge in fünf Formen.
 - `viz3/test/v25_maschinen_bilder.py` rendert fehlende Kartenbilder.
-- Geänderte Erwartungen anderer Tests: `gbau.test` (eine Maschine ist eine Zeile der Liste und wenige Netze), `garten_masse.test` (eine Maschine hat keine Griffe, ihre Größe folgt der Wahl),
+- Geänderte Erwartungen anderer Tests: `gbau.test` (eine Maschine ist eine Zeile der Liste und wenige Netze mit vielen Flächen, beim Rohr zählen seine Flächen mit), `garten_masse.test` (eine Maschine hat keine Griffe, ihre Größe folgt der Wahl),
   `garten_werk.test` (sie bringt ihren Plan selbst mit).
 
 ## Für den Lead
 
 - `vs/vs_werk.js` und `garten_werk.test.mjs` sind wortgleich mit `fertigung`; in `gb_3d.js` treffen sich beide Zweige in der Zeile `const glass = …` (beide Bedingungen behalten).
+- Vorschlag für „Was ist neu?“: Name „Holzmaschinen“, Satz „Zwanzig Maschinen in allen Größen, vom Sägewerk bis zum Packtisch“, Bild `karte('bau', 'ws-bandsaege')`, Weg `regal('technik', 'Werkstatt')`.

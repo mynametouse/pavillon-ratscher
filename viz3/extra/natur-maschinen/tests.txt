@@ -1,4 +1,4 @@
-# V25 maschinen: the machines under a roof; the shelf, a window, the watching; a whole workshop (each machine by itself: v25_maschinen, new cards: v25_maschinen_bilder)
+# V25 maschinen: the machines in the rebuilt workshop; the shelf, a window, the watching; one card anew (each machine by itself: v25_maschinen, all together: v25_maschinen:werkstatt)
 v25_maschinen:halle
 v25_maschinen:fenster
-v25_maschinen:werkstatt
+v25_maschinen_bilder

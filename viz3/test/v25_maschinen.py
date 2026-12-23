@@ -64,10 +64,10 @@ HALLE = [
     ('ws-kragarm', 2.75, -1.95, 0, {'l': 3}),
     ('ws-kappsaege', -1.2, -1.95, 0, {'links': 1, 'rechts': 1}),
     ('ws-absaugung', -3.7, -1.85, 0, {}),
-    ('ws-tischkreissaege', -2.2, 0.55, 0, {}),
-    ('ws-trommelschleifer', 0.75, 0.35, 0, {}),
+    ('ws-tischkreissaege', -1.9, 0.55, 0, {}),
+    ('ws-trommelschleifer', 0.8, 0.45, 0, {}),
     ('ws-leimtisch', 3.2, 0.7, 90, {'l': 1.6, 'zwingen': 6}),
-    ('ws-packtisch', -4.05, 0.6, 270, {'l': 1.6}),
+    ('ws-packtisch', -3.95, 0.7, 270, {'l': 1.6}),
     ('ws-rohr', -1.45, -0.55, 0, {'dn': '125', 'h': 2.1, 'f': {'p': [[-1.55, -0.55], [-1.55, 0.55], [1.55, 0.55]], 'b': 0.16}}),
 ]
 HAUS = [
@@ -243,11 +243,13 @@ def main():
                 print('HALL', 'werkschuppen' if neu else 'pulthaus', json.dumps(r), flush=True)
                 ck('under the roof every machine lets its chips lie, on the lawn none', all(q[1] for q in r[:-1] if q[0] != 'ws-rohr') and not r[-1][1], json.dumps(r))
                 ck('every machine stands on the floor, the one outside on the lawn', all(q[2] > 0.02 for q in r[:-1]) and abs(r[-1][2]) < 0.02, json.dumps(r))
-                bild('h_vorn', X + 3.4 * math.sin(a), Y + 3.4 * math.cos(a), GZ + 1.1, A - 12, 13, 6.5, 62)
-                bild('h_innen', X - 0.4 * math.sin(a), Y - 0.4 * math.cos(a), GZ + 1.1, A - 38, 11, 3.6 if neu else 2.6, 74)
-                bild('h_oben', X, Y, GZ + 0.8, A + 14, 34, 11, 52)
-                E(f"GB3D.LIVE.get({h}).group.visible = false")
-                bild('h_ohne_dach', X, Y, GZ + 0.8, A + 14, 42, 9.5, 52)
+                bild('h_vorn', X, Y, GZ + 1.15, A - 10, 9, 7.4, 58)
+                bild('h_innen', X - 0.6 * math.cos(a), Y + 0.6 * math.sin(a), GZ + 1.05, A - 44, 12, 3.4 if neu else 2.5, 76)
+                bild('h_innen2', X + 1.2 * math.cos(a), Y - 1.2 * math.sin(a), GZ + 1.0, A + 46, 12, 3.2 if neu else 2.4, 76)
+                bild('h_aussen', X, Y, GZ + 1.0, A + 26, 16, 12, 50)
+                # the sheets off, as while one furnishes it (gg/gg_werkstatt.js)
+                E(f"GB3D.LIVE.get({h}).group.traverse(m => {{ if (m.isMesh && (m.userData.dachhaut || {json.dumps(not neu)})) m.layers.mask = 0; }})")
+                bild('h_ohne_dach', X, Y, GZ + 0.8, A + 12, 46, 9.5, 52)
             elif ARG != 'werkstatt':
                 nur = ARG[4:].split('+') if ARG.startswith('nur=') else None
                 v0 = J('MA.zahl()')
