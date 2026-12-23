@@ -79,6 +79,8 @@ Gemessen im Testlauf 51210061212 (Stand 8cc894a, Stufe „mittel“, 28 Ansichte
 - **Tau** liegt auf den kurzen Büscheln, dem Klee, Netzen und waagerechten Flächen, nicht auf den hohen Halmen der Wiese und nicht auf Sträuchern (`bewuchs/`).
 - **Zapfen** sieht man nur an ihrem Holznagel; Zapfen und Zapfenloch selbst sind nicht gebaut.
 - **Türen von heute** haben noch keine Bänder und Riegel, nur die geplanter Häuser.
+- **`natur-boden`** (kommt mit 29b7aa9) kennt Trampelpfade, trockene und feuchte Stellen. Die Büschel dieser Schicht wissen davon noch nichts und wachsen auch auf einem Trampelpfad
+  gleich dicht: `NAHBODEN.zelle` könnte `BODENECHT` fragen.
 - Auf dem Laptop selbst ist nichts gemessen, nur im Testlauf mit Software-Grafik (Zahlen unter Kosten).
 
 ## Tests
@@ -103,4 +105,7 @@ Gemessen im Testlauf 51210061212 (Stand 8cc894a, Stufe „mittel“, 28 Ansichte
   23.12., 02:06; ihren Code habe ich nicht geprüft). Bringt ein Zweig doch Eigenes mit: den Schlüssel des Gebäudes in `NAHHEUTE.AUS` eintragen
   (`render/nah_heute.js`, z. B. `'bungalow'`). `hirnholz` baut Körper der Art `netz`, die diese Schicht nicht anfasst: keine doppelten Jahrringe.
 - **Bauphase 0:** Nichts hier setzt den Pavillon voraus. Die alte Garage auf der Platte (Phase 0) gehört `haus2` und bekommt von dieser Schicht nichts.
-- `smoke` ist auf der Basis rot (deps `gbau/gb_linie.js:13`, Unit 141, 203, 205), nicht durch diesen Zweig.
+- `smoke` ist auf der Basis 0a8e495 rot (deps `gbau/gb_linie.js:13`, Unit 141, 203, 205), im Lauf 51210061212 mit genau diesen vier Punkten, keiner kam dazu. In 29b7aa9
+  sind sie laut Lead behoben.
+- **Merge mit 29b7aa9** (probeweise mit `git merge-tree`, 02:44): ein einziger Konflikt, in `viz3/src/modules.txt`. Beide Blöcke behalten, `# natur-nah` und die zwei Zeilen
+  `natur-boden`; sie hängen nicht voneinander ab. `gb_3d.js` geht von selbst zusammen. Der Merge selbst steht noch aus (nach „V23a ist live“).
