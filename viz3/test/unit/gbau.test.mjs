@@ -223,14 +223,14 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
   const ks = L => L.map(w => w.k);
   // surfaces are cut into cells (to follow the ground), nothing stands in the walker's way, a meadow keeps its grass
   // (garten-zaeune, V21e: the fences are the group's types that are no hedge – eight more of them; a gate has two posts in the way)
-  const ZAEUNE = GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !/hecke/.test(T.id)).map(T => T.id);
+  const ZAEUNE = GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !/hecke|mauer/.test(T.id)).map(T => T.id);
   assert.ok(ZAEUNE.includes('zaun') && ZAEUNE.includes('sichtschutz') && ZAEUNE.length >= 10, ZAEUNE.join());
   for (const T of GBKAT.TYPEN.filter(T => T.fl)) {
     const B = GBBAU.build(T.id, {});
     // (garten-wasser2: what belongs to a water – T.amWasser – may stand in the way or carry the walker: a spring stone's boulder)
     // (natur-wege: a free form may carry the walker too – so that gravel sounds like gravel and boards like boards: flat pieces near the ground)
     if (T.frei) assert.ok(B.walks.every(w => w[4] <= 0.2 && w[1] > w[0] && w[3] > w[2]), T.id + ' walked on');
-    assert.ok(B.facts.flaeche && B.facts.klein && (T.amWasser || T.frei || !B.walks.length) && (B.facts.linie ? B.cols.length === (T.tor ? 2 : 1) : (T.amWasser || !B.cols.length) && B.facts.first <= 1.4), T.id);
+    assert.ok(B.facts.flaeche && B.facts.klein && (T.amWasser || T.frei || !B.walks.length) && (B.facts.linie ? (T.frei ? B.cols.length > 0 && B.cols.length <= 40 : B.cols.length === (T.tor ? 2 : 1)) : (T.amWasser || !B.cols.length) && B.facts.first <= 1.4), T.id); // (natur-linien: a curve stops the walker piece by piece)
     // (natur-wege: a free form that is lawn or meadow itself – B.foot.klasse, the vegetation's class – has it below as those two do)
     // (natur-flaechen: an empty list of places where the lawn goes – B.foot.bareForm – means it stays everywhere)
     const kahl = B.foot.bare && !(B.foot.bareForm && !B.foot.bareForm.length);

@@ -15,7 +15,8 @@ for (const dach of ['sattel', 'pult', 'flach'])
       for (const veranda of [0, 1.8]) HAUS_VAR.push({ dach, first, wand, veranda, fenster: ['keine', 'eins', 'zwei', 'band', 'tief'][HAUS_VAR.length % 5], tuer: ['einfach', 'glas', 'doppel', 'doppelglas'][HAUS_VAR.length % 4], w: 4.2 });
 for (const fund of ['punkt', 'schraub', 'platten', 'beton']) HAUS_VAR.push({ fund, regen: fund !== 'beton', innen: fund === 'platten' ? 'leer' : undefined });
 for (const deck of ['schindel', 'pappe', 'blech', 'well', 'ziegel', 'gruen']) HAUS_VAR.push({ deck, neig: deck === 'gruen' ? 15 : 25, dach: deck === 'gruen' ? 'pult' : 'sattel' });
-const variants = T => (T.kind === 'haus' ? [{}, ...HAUS_VAR, { w: T.lim.w[1], d: T.lim.d[1] }, { w: T.lim.w[0], d: T.lim.d[0] }] : [{}, { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] }, { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] }, { dach: 'sattel', first: 'traufe' }, { dach: 'pult', regen: true }]);
+// (natur: a free form at its limits – a bed of 40 × 40 m with every single plant – is minutes of work and says nothing about phases)
+const variants = T => (T.frei ? [{}, { w: Math.min(10, T.lim.w[1]), d: Math.min(6, T.lim.d[1]) }] : T.kind === 'haus' ? [{}, ...HAUS_VAR, { w: T.lim.w[1], d: T.lim.d[1] }, { w: T.lim.w[0], d: T.lim.d[0] }] : [{}, { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] }, { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] }, { dach: 'sattel', first: 'traufe' }, { dach: 'pult', regen: true }]);
 
 test('every part and every list row of every type is in exactly one phase; areas, hedges and fences have none', () => {
   for (const T of GBKAT.TYPEN)
@@ -23,7 +24,8 @@ test('every part and every list row of every type is in exactly one phase; areas
       const B = GBBAU.build(T.id, o),
         P = GBAUFBAU.phasen(T.id, o),
         tag = T.id + ' ' + JSON.stringify(o);
-      if (T.fl) {
+      // (natur-linien: a hedge, a fence or a wall along a curve brings steps of its own – they must be whole like a building's)
+      if (T.fl && !(T.frei && P.length)) {
         assert.deepEqual(P, [], tag + ': an area has no phases');
         assert.ok(B.parts.every(p => p.ph === 0) && B.list.every(e => e.ph === 0), tag + ': no phase in an area\'s parts');
         continue;

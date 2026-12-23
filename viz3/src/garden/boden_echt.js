@@ -62,12 +62,23 @@ export const BODENECHT = (() => {
     H.push({ ...P, key: 'platte' });
     const Q = LAGE.nach(2.0, ph ? 5.6 : 4.75);
     T.push([Q, 'platte']);
-    for (const q of GRASS.kahl()) if (q.hx * q.hy > 0.2) H.push({ ...q, blank: true });
-    return { H, T };
+    // a free form (a drawn way, a bed) keeps the grass out inside its own outline and has its own edge: nothing is worn round it – taken as its box it
+    // left metres of bare earth beside every way of a style garden (V23a). How many metres of way a draft lays is counted: who has ways walks on them
+    let angelegt = 0;
+    for (const q of GRASS.kahl()) {
+      if (q.P || q.PP) {
+        if (q.weg)
+          for (const P of q.PP || [q.P])
+            P.forEach(
+              (p, i) => (angelegt += Math.hypot(p[0] - P[(i + 1) % P.length][0], p[1] - P[(i + 1) % P.length][1]) / 2)
+            );
+      } else if (q.hx * q.hy > 0.2) H.push({ ...q, blank: true });
+    }
+    return { H, T, angelegt };
   }
   // the ways: from the gate to every door, from the slab over the meadow to the workshop, between the houses
   function plan() {
-    const { H, T } = sammle(),
+    const { H, T, angelegt } = sammle(),
       tor = STREAM.bridgeGardenEnd,
       // (as they stand now, also after a draft has felled or moved one; before the planner is there: as at the start)
       baeume =
@@ -103,6 +114,8 @@ export const BODENECHT = (() => {
     // the workshop: to the middle of its open side
     const W = H.find(r => r.key === 'werkstatt');
     if (W) geh(T1('platte'), BODENREIN.vorTuer(W, ...T1('platte'), 0.9), 0.46);
+    // (with a net of ways in the draft the trodden tracks and the wheel marks of today have grown over; „Vorher“ shows them again)
+    if (angelegt > 20) return { H, T, baeume, wege: [], reifen: [] };
     return { H, T, baeume, wege, reifen: haupt ? BODENREIN.reifen(haupt) : [] };
   }
   function pfosten(H) {
