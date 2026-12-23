@@ -98,7 +98,6 @@ export const GBSZINSELN = (() => {
         if (K.g > 0) H.setz('goumi', 5.0, -2.0);
         if (K.g > 0) H.setz('johannisbeere-rot', 4.85, 0.2);
         if (K.g > 1) H.setz('aronia', -4.95, -2.3);
-        H.um(['schnittlauch', 'narzisse', 'narzisse'], K.gr(4, 6, 9), -3.1 / K.gr(0.88, 1, 1.12), -1.55, 0.6, 1.1);
         H.um(['beinwell-bocking-14'], K.gr(1, 2, 3), 3.4, -0.8, 1.3, 1.7, 200, 330);
         if (K.g > 0) H.stell(LICHT, -0.75, 2.35, 0);
         if (K.g > 0) H.bau(['nistkasten'], -5.4, -2.6, [0, 1]);
@@ -160,7 +159,6 @@ export const GBSZINSELN = (() => {
         if (K.g > 0) H.setz('himbeere-herbst', -2.45, 0.35);
         if (K.g > 1) H.baum('kornelkirsche', 6.1, -2.3);
         if (K.g > 1) H.baum('hasel', -5.6, -3.4);
-        H.um(['narzisse'], K.gr(4, 7, 11), 0, 0, 2.3, 2.9, 110, 250);
         if (K.g > 0) H.stell(['insektenhaus', 'vogeltraenke'], -1.95, 1.75, 30);
         if (K.g > 0) H.bau(['laubhaufen'], 2.7, -4.9, 20, { w: 1.3, d: 1.1 });
         H.stell(LICHT, 1.75, 1.5, 0);

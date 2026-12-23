@@ -24,7 +24,7 @@ export const GBGAERTEN = [
     beste: [17, 12, 5],
     zeig: ['waldlichtung', 'tafelrund'],
     sicht: 'vorn',
-    etwa: [12800, 16],
+    etwa: [12000, 14],
     name: 'Waldgarten',
     such: 'Permakultur Selbstversorger Selbstversorgung essbar ernähren Ökosystem Gilde Mischkultur Obst Beeren Nüsse Kräuter Insekten Tiere wenig Arbeit',
     idee: 'Eine Lichtung in der Sonne, ringsum Inseln aus Obst, Beeren und Kräutern, die einander helfen.',
@@ -42,9 +42,10 @@ export const GBGAERTEN = [
       neben: { b: 0.85, belag: 'mulch', rand: 'weich' },
       pfad: { b: 0.85, belag: 'gras', rand: 'weich' },
       runde: true,
-      beet: ['falter', 'essbar'],
+      beet: ['essbar', 'falter'],
       schatten: 'waldboden',
       ruhebaum: 'apple',
+      fuss: { art: 'waldboden', n: 4, nord: true, strauch: true },
       beete: 2,
       wiese: ['margerite', 'bunt'],
       sitz: 'holz',
@@ -83,6 +84,7 @@ export const GBGAERTEN = [
       ['gehoelz', 1, 0],
       ['sitzbeet', 1, 0],
       ['wegbeete', 1, 0],
+      ['waldfuss', 1, 0],
       ['jungwuchs', 1, 0],
       ['bachwiese', 1, 0],
       ['wiesen', 1, 0],
@@ -92,7 +94,7 @@ export const GBGAERTEN = [
     pal: {
       gehoelz: ['zwetsche-wangenheim', 'sauerkirsche-jade', 'mirabelle', 'quitte', 'kornelkirsche', 'mispel', 'goumi'],
       gegen: ['felsenbirne', 'hasel', 'goumi'],
-      sammler: ['goumi', 'erbsenstrauch'],
+      sammler: ['goumi', 'erbsenstrauch', 'goumi'],
       ranken: ['wein-regent'],
       unter: ['beinwell-bocking-14', 'johannisbeere-rot', 'schnittlauch', 'walderdbeere', 'jostabeere'],
     },
@@ -337,6 +339,7 @@ export const GBGAERTEN = [
       ['wiesen', 1, 0],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['totholz', 1, 0],
     ],
     pal: { gehoelz: ['salweide', 'holunder', 'gemeiner-schneeball'] },
   },
@@ -359,6 +362,7 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.85,
     organ: {
+      fuss: { art: 'waldboden', n: 3, nord: true }, // v27-insel
       weg: { b: 1.3, belag: 'mulch', rand: 'weich' },
       neben: { b: 0.85, belag: 'mulch', rand: 'weich' },
       pfad: { b: 0.85, belag: 'gras', rand: 'weich' },
@@ -392,6 +396,8 @@ export const GBGAERTEN = [
       ['bienen', 0.8, 0.2],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['baumfuss', 1, 0],
+      ['totholz', 1, 0],
     ],
     pal: {
       gegen: ['wildapfel', 'hasel', 'hundsrose'],
@@ -414,7 +420,7 @@ export const GBGAERTEN = [
     beste: [3, 1, 2],
     zeig: ['bogenweg', 'tafelrund'],
     bild: true,
-    etwa: [7800, 10],
+    etwa: [8300, 10],
     name: 'Rosengarten',
     such: 'Bauerngarten mit Rosenbögen Rosenbogen',
     idee: 'Ein Weg unter drei Rosenbögen, und an seinem Ende eine Bank um den alten Apfelbaum.',
@@ -428,6 +434,7 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.9,
     organ: {
+      fuss: { art: 'kraeuter', n: 3 }, // v27-insel
       weg: { b: 1.3, belag: 'kies', rand: 'klinker' },
       neben: { b: 0.9, belag: 'kies', rand: 'klinker' },
       beet: ['rosen'],
@@ -461,6 +468,7 @@ export const GBGAERTEN = [
       ['bienen', 0.7, 0.3],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['baumfuss', 1, 0],
     ],
     pal: {
       obst: [
@@ -520,6 +528,7 @@ export const GBGAERTEN = [
       ['bienen', 1, 0],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['totholz', 1, 0],
     ],
     pal: { gehoelz: ['kornelkirsche', 'weissdorn', 'hundsrose', 'salweide'] },
   },
@@ -528,7 +537,7 @@ export const GBGAERTEN = [
     beste: [2, 4, 6],
     zeig: ['feuerrund', 'tafelrund'],
     bild: true,
-    etwa: [15100, 11],
+    etwa: [15600, 11],
     name: 'Familiengarten',
     idee: 'Feuer, Tisch und Baumhaus schauen auf die Spielwiese: So sieht man von jedem Platz, was gespielt wird.',
     kurz: 'Spielwiese, Schaukel, Naschbeeren, Kesselfeuer',
@@ -541,6 +550,7 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.8,
     organ: {
+      fuss: { art: 'essbar', n: 3 }, // v27-insel
       // (natur-haeuser, as soon as the catalogue has it)
       haus: {
         typ: ['baumhaus'],
@@ -580,6 +590,7 @@ export const GBGAERTEN = [
       ['wiesen', 1, 0],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['baumfuss', 1, 0],
     ],
     pal: {
       obst: [
@@ -651,7 +662,7 @@ export const GBGAERTEN = [
     beste: [2, 6, 11],
     zeig: ['tafelrund', 'feuerrund'],
     bild: true,
-    etwa: [8700, 12],
+    etwa: [9100, 12],
     name: 'Tafelgarten',
     such: 'Garten für lange Tafeln Tisch Essen',
     idee: 'Alles führt zu einem langen Tisch: das Licht darüber, der Ofen daneben, die Blumen für die Vase am Rand.',
@@ -665,6 +676,7 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.75,
     organ: {
+      fuss: { art: 'essbar', n: 3 }, // v27-insel
       weg: { b: 1.5, belag: 'kies', rand: 'weich' },
       neben: { b: 1, belag: 'kies', rand: 'weich' },
       beet: ['bauern'],
@@ -694,6 +706,7 @@ export const GBGAERTEN = [
       ['wiesen', 1, 0],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['baumfuss', 1, 0],
     ],
     pal: {
       gehoelz: ['felsenbirne', 'holunder', 'hundsrose'],

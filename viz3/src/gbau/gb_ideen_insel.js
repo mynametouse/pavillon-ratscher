@@ -333,22 +333,17 @@ export const GBIDINSEL = X => {
       // brings nitrogen from the air
       const sammler = (pal.sammler || []).filter(id => W.db.byId.has(id));
       for (const [i, t] of B.entries()) {
-        [2.7, 2.3, 1.9].some(w => {
-          const P = F.rund(w, w * 0.84, W.seed * 5 + i, { wellig: 0.13 }).map(p => [t.x + p[0], t.y + p[1] - 0.12]);
-          if (!passtForm(W, 'stauden', N.umriss('beet', P), { fuge: 0.15, luft: 0.25, rand: 0.7, stammOk: true }))
-            return false;
-          legForm(W, 'beet', P, { pflanzung: (O.beet || ['essbar']).at(-1), rand: 'weich' }, st, { pad: 0.35 });
-          return true;
-        });
-        if (i >= sammler.length) continue;
-        const rs = X.endBreite(W.db.byId.get(sammler[i])) / 2,
-          c = suchePfl(W, sammler[i], {
-            box: [t.x - 5, t.x + 5, t.y - 5, t.y + 5],
+        if (i < sammler.length) {
+          // (near enough that their roots meet)
+          const c = suchePfl(W, sammler[i], {
+            box: [t.x - 3.5, t.x + 3.5, t.y - 3.5, t.y + 3.5],
             schritt: 0.5,
-            max: 260,
-            wert: (x, y) => -abs(weit([t.x, t.y], [x, y]) - (0.45 * t.r + rs + 0.4)) - 0.05 * (y - t.y),
+            max: 200,
+            wert: (x, y) => -abs(weit([t.x, t.y], [x, y]) - 1.9) - 0.05 * (y - t.y),
           });
-        if (c) pflanz(W, sammler[i], c.x, c.y, st);
+          if (c) pflanz(W, sammler[i], c.x, c.y, st);
+        }
+        fussbeet(W, t, i, (O.beet || ['essbar'])[0], st);
       }
       platz(W, st, e, null);
       W.stuecke.includes(st) || W.stuecke.push(st);
@@ -535,6 +530,67 @@ export const GBIDINSEL = X => {
     );
     return true;
   };
+  // ---------------- what every garden can do ----------------
+  // (the ten gardens and eight styles looked through as a forest gardener would, with gplan/gp_waldgarten.js: nothing starves and nothing stands in the dark, but the
+  // ground under the young fruit trees was bare lawn – grass takes a young tree's water and nitrogen – and nowhere was a piece of dead wood.) At the very end, so that
+  // nothing else of a garden moves. organ.fuss: { art: the planting that suits the style, n: how many trees, nord: on their shaded side, strauch: under large shrubs too }
+  function fussbeet(W, t, i, art, st, q = {}) {
+    return [2.7, 2.3, 1.9].some(w => {
+      const P = F.rund(w, w * 0.84, W.seed * 5 + i, { wellig: 0.13 }).map(p => [
+        t.x + p[0],
+        t.y + p[1] + (q.nord ? 0.55 : -0.12),
+      ]);
+      if (!passtForm(W, 'stauden', N.umriss('beet', P), { fuge: 0.15, luft: 0.25, rand: 0.7, stammOk: true }))
+        return false;
+      // (nothing in it that belongs to another piece)
+      const U = N.umriss('beet', P);
+      if (W.baeume.some(b => b !== t && b.st !== t.st && inP([b.x, b.y], U))) return false;
+      legForm(W, 'beet', P, { pflanzung: art, rand: W.organ.beetRand || 'weich' }, st, { pad: 0.35 });
+      return true;
+    });
+  }
+  STUECK.baumfuss = W => {
+    const q = W.organ.fuss,
+      st = 'baumfuss';
+    if (!q) return false;
+    const m = W.ankerE ? [W.ankerE.cx, W.ankerE.cy] : W.L.tor,
+      // (strauch: large shrubs too – hazel, elder)
+      T = W.baeume
+        .filter(t => t.tree || (q.strauch && t.woody && t.r > 1.5))
+        .sort((a, b) => weit([a.x, a.y], m) - weit([b.x, b.y], m)),
+      da = [];
+    for (const [i, t] of T.entries()) {
+      if (da.length >= (q.n || 3)) break;
+      if (fussbeet(W, t, i, q.art, st, q)) da.push(t);
+    }
+    if (!da.length) return false;
+    W.stuecke.push(st);
+    satz(
+      W,
+      1,
+      q.art === 'waldboden'
+        ? 'Unter den Bäumen wächst Waldboden statt Gras: Waldmeister, Farn und Walderdbeeren halten die Erde bedeckt und feucht.'
+        : 'Am Fuß der jungen Bäume wächst kein Gras, sondern ein kleines Beet: So bleiben ihnen Wasser und Nährstoffe.'
+    );
+    return true;
+  };
+  STUECK.waldfuss = W => STUECK.baumfuss(W); // (the same before the meadows are laid: they go round it)
+  STUECK.totholz = W => {
+    const st = 'totholz',
+      sitz = W.stand.filter(s => /bank|stuhl|sessel|liege|tisch|tafel/.test(s.d || s.typ)),
+      T = W.baeume.filter(t => t.woody).sort((a, b) => feld(W, 'dG', a.x, a.y) - feld(W, 'dG', b.x, b.y));
+    for (const t of T)
+      for (const a of [200, 160, 240, 120, 280, 20]) {
+        const u = richt(a),
+          z = [t.x + u[0] * (0.55 * t.r + 1), t.y + u[1] * (0.55 * t.r + 1)];
+        if (sitz.some(s => weit([s.cx, s.cy], z) < 3.5)) continue;
+        if (!ding(W, ['sz-totholz'], z[0], z[1], a + 20, { st, spiel: 0.5, luft: 0.15 })) continue;
+        W.stuecke.push(st);
+        satz(W, 1, 'Ein alter Stamm darf liegen bleiben: Darin wohnen Wildbienen und Käfer, darunter die Kröte.');
+        return true;
+      }
+    return false;
+  };
   // ---------------- a warm wall ----------------
   // the layer that needs no ground: a vine where a wall of today stands in the sun longest
   STUECK.rankwand = W => {
@@ -548,6 +604,17 @@ export const GBIDINSEL = X => {
         wert: (x, y) => {
           const d = feld(W, 'dBau', x, y);
           if (d > 1.15) return -Infinity;
+          // (a shelter on posts has no wall to climb)
+          let wand = null,
+            w0 = Infinity;
+          for (const b of W.L.site.buildings) {
+            const w = edgeDist(x, y, b.foot);
+            if (w < w0) {
+              w0 = w;
+              wand = b.key;
+            }
+          }
+          if (!wand || wand === 'carport') return -Infinity;
           for (const t of da) if (weit([t.x, t.y], [x, y]) < 2.6) return -Infinity;
           return 0.5 * feld(W, 's6', x, y) - 0.8 * d + (da.length ? -0.1 * weit([da[0].x, da[0].y], [x, y]) : 0);
         },
@@ -584,10 +651,10 @@ export const GBIDINSEL = X => {
     nimm('ein alter Stamm', ding(W, ['sz-totholz', 'sz-hackklotz'], ...an(-0.1, 0.1), a + 14, { st, spiel: 0.75 }));
     nimm(
       'Lesesteine in der Sonne',
-      stellBau(W, 'steinhaufen', { w: 1.5, d: 1.2 }, an(1.75, 0.9), zurSonne(a, SUED.steinhaufen) + 90, st)
+      stellBau(W, 'steinhaufen', { w: 1.5, d: 1.2 }, an(1.75, 0.9), zurSonne(a, SUED.steinhaufen) + 90, st, 3)
     );
-    nimm('ein Laubhaufen', stellBau(W, 'laubhaufen', { w: 1.5, d: 1.2 }, an(-1.9, -0.5), a + 70, st));
-    nimm('ein Igelhaus', stellBau(W, 'igelhaus', {}, an(0.6, -1.35), zurSonne(a, SUED.igelhaus) + 90, st));
+    nimm('ein Laubhaufen', stellBau(W, 'laubhaufen', { w: 1.5, d: 1.2 }, an(-1.9, -0.5), a + 70, st, 2.5));
+    nimm('ein Igelhaus', stellBau(W, 'igelhaus', {}, an(0.6, -1.35), zurSonne(a, SUED.igelhaus) + 90, st, 2));
     if (hat.length < 2) return false;
     for (const id of ['holunder', 'hundsrose']) {
       const e = suchePfl(W, id, {

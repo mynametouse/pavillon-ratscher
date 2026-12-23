@@ -62,7 +62,8 @@ test('one planting comes back in all beds, a second one stands only beside the m
         .items.filter(it => it.typ === 'beet-frei')
         .map(it => it.o.pflanzung),
       eigen = g.organ.beet,
-      dazu = [g.organ.kiesBeet, 'schatten', 'gemuese', 'kraeuter'];
+      // (v27-insel: a garden may name a planting of its own for the shade, and one for the foot of its trees)
+      dazu = [g.organ.kiesBeet, g.organ.schatten, g.organ.fuss && g.organ.fuss.art, 'schatten', 'gemuese', 'kraeuter'];
     assert.ok(eigen.length >= 1 && eigen.length <= 2, g.id + ': ' + eigen);
     for (const b of beete) assert.ok(eigen.includes(b) || dazu.includes(b), `${g.id}: a bed with ${b}`);
     if (beete.length > 3)

@@ -4186,6 +4186,7 @@ export const GBIDEEN = (() => {
     'bogenweg',
     'saum',
     'wegbeete',
+    'waldfuss', // (v27-insel)
     'sichthecke',
     'wildhecke',
     'jungwuchs', // (v25-stimmig: before the meadows – the island round the young trees of today)
@@ -4194,6 +4195,8 @@ export const GBIDEEN = (() => {
     'bienen',
     'lichterweg',
     'ecken',
+    'baumfuss', // (v27-insel: at the very end – nothing else of a garden moves)
+    'totholz',
   ];
   // natur-ideen (Falko, 22.12.2026: „alles ist sehr gerade, eckig …“): a style that says `organ` lays out its garden in free forms – these recipes
   // (gbau/gb_ideen_natur.js) take the place of those above, which go on finding the places of what stands

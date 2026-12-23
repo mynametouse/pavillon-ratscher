@@ -571,7 +571,8 @@ export const GBIDNATUR = X => {
       W.baeume.some(t => t.tree && weit([t.x, t.y], p) < t.r + 0.4)
     )
       return W.organ.schatten || 'schatten'; // (v27-insel: a forest garden has its own)
-    const art = L[1] && A && weit([A.cx, A.cy], p) < A.rad + 4.5 ? L[1] : L[0];
+    // (v27-insel: in a garden of islands these and the feet of the trees have the first, the beds along the way the second – what flowers for the bumblebees)
+    const art = L[1] && (W.organ.inseln || (A && weit([A.cx, A.cy], p) < A.rad + 4.5)) ? L[1] : L[0];
     return art === 'schatten' && std > 8 ? L.find(q => q !== 'schatten') || 'stauden' : art;
   }
   // clouds of perennials: the back of a bed in soft lobes
