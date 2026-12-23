@@ -24,6 +24,13 @@ let db = null,
   site = null;
 const LAUF = new Map(), // nr → rank: 3 a click waits for it, 2 drawn ahead (the pointer is on its card), 1 a picture for the shelf
   luft = ms => new Promise(r => setTimeout(r, ms));
+// it looks up for what else is asked every sixteen ms (a timer that sets the next one waits four ms each time: with one at every step half the time was waiting)
+let auf = 0;
+async function schau() {
+  if (performance.now() - auf < 16) return;
+  await luft(0);
+  auf = performance.now();
+}
 let zeiger = 0; // the last one drawn ahead: where the pointer has moved on, the one before is given up
 // a sentence that is asked for comes along as it is; anything else that cannot be sent stays on the page
 function packe(B) {
@@ -71,7 +78,7 @@ async function bauten(o, sende) {
       } catch (e) {
         sende({ nr: o.nr, mehr: true, i, k: 0, B: null });
       }
-      await luft(0);
+      await schau();
     }
   } finally {
     LAUF.delete(o.nr);
@@ -100,7 +107,7 @@ export async function mach(o, sende) {
       opt = Object.assign({ zeit: o.opt.gestalt ? 1e9 : 8000 }, o.opt, { site: S, db: D, uhr });
     const idee = await GBIDEEN.erzeugeLangsam(opt, async () => {
       const w = performance.now();
-      await luft(0);
+      await schau();
       if (o.vorab && zeiger !== o.nr) throw (weg = true);
       while (Math.max(...LAUF.values()) > rang) {
         if (o.vorab) throw (weg = true);

@@ -9,6 +9,7 @@ import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUti
 import { cam, QS, QUALITY, scene, V } from '../core/head.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { KERN } from '../core/kern.js';
+import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { markDirty } from '../core/assets.js';
 import { RENDER } from '../render/render.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
@@ -218,7 +219,7 @@ export const GGBACHRAND = (() => {
         continue;
       }
       lauf = baue(i, t0, t1, Q, key);
-      weiter(sacht === true ? 5 : Infinity);
+      weiter(sacht === true ? HAEPPCHEN.ms(5) : Infinity);
       return;
     }
   }
@@ -228,7 +229,7 @@ export const GGBACHRAND = (() => {
   let acc = 0;
   KERN.tick(dt => {
     acc += dt;
-    if (lauf) return weiter(5);
+    if (lauf) return weiter(HAEPPCHEN.ms(5));
     if (acc < 0.25) return;
     acc = 0;
     if (window.GG && 'on' in window.GG) modus = !!window.GG.on;

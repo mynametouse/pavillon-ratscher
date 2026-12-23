@@ -4,10 +4,10 @@ Eine Änderung an dieser Datei lässt `.github/workflows/fluss-direct3d.yml` auf
 Direct3D 11 mit der Software-Grafik von Windows, die Seite, wie sie live ist, und die dieses Zweigs. Was gemessen wird, steht in `viz3/test/natur_direct3d.py`; die Ergebnisse in `natur-fluss.md`.
 
 ```
-lauf=12
+lauf=13
 nur=live,jetzt
 zusatz=
-was=besuche,fertig
+was=fertig
 ```
 
 - Lauf 1 (51263324512): live gegen diesen Zweig, jedes Programm einzeln gestoppt.
@@ -30,4 +30,7 @@ was=besuche,fertig
   auf die Grafik sticht heraus (am größten `getProgramParameter` mit 0,6 s). Das Profil trennt einzelne Aufgaben nicht, die Frage bleibt offen.
 - Lauf 11 (V26): Start mit dem ruhigen Ladebildschirm (`boot/laden_bild.js`) gegen V25b live – kostet er etwas? Ergebnis: nichts Messbares. Garten nach 25,3 s (live 25,3; ein kalter erster Besuch live 35,1) und beim zweiten
   Besuch nach 19,1 und 19,6 s (live 17,2 und 22,1); Shader-Schritt 7,1 bis 7,4 s (6,9 bis 7,2) und 4,6 bis 4,7 s (4,4 bis 9,2).
-- Lauf 12 (V26): der gemischte Stand gegen V25b live: Start, und der erste Klick auf einen fertigen Garten.
+- Lauf 12 (V26, 51339140287): der gemischte Stand gegen V25b live: Start, und der erste Klick auf einen fertigen Garten. Ergebnis: Garten nach 45,0 und 36,9 s (live 43,9 und 32,8), auf einer Seite mit größerem Zwischenspeicher
+  45,9 und 39,2 s (live 58,6 und 38,8); der Rechner war insgesamt langsamer als in Lauf 11, der Shader-Schritt in allen vier Vergleichen 1 bis 5 s länger als live. **Der erste fertige Garten stand nach 120 s noch nicht** (V25b in Lauf 10: 30 s): Nach jedem
+  Warten auf den Rechenfaden wurde ein ganzes Bild abgewartet, und ein Bild dauert dort 1 bis 3 s. Behoben mit `core/haeppchen.js` und in `vorbau`.
+- Lauf 13 (V26): derselbe Klick nach der Behebung, V25b live und dieser Zweig auf demselben Rechner.
