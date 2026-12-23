@@ -14,11 +14,13 @@ import { BACH2 } from './gb_mehr_bach.js';
 import { HIRNHOLZ } from './gb_mehr_hirnholz.js'; // natur-hirnholz
 import { VERSORGUNG } from './gb_mehr_versorgung.js'; // natur-versorgung
 import { WERKBAU2 } from './gb_mehr_werkbau.js'; // v25-werkstatt
+import { WSMASCH } from './gb_mehr_werkstatt.js'; // v25-maschinen
 export const GBMEHR = (() => {
   const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2, HIRNHOLZ, VERSORGUNG],
     alle = k => Object.assign({}, ...L.map(m => m[k] || {}));
   L.push(TIERE2); // natur-tierchen
   L.push(WERKBAU2); // v25-werkstatt
+  L.push(WSMASCH); // v25-maschinen
   return {
     typen: (H, KLEIN) => L.flatMap(m => (m.typen ? m.typen(H, KLEIN) : [])),
     // natur-aussen: … and what is known by its id only, as a single thing is (gb_katalog.js DING): neither listed among the types nor built from parts

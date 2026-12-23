@@ -40,6 +40,7 @@ import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege
 import { GBWEG3D } from './gb_weg3d.js'; // natur-wege: gravel, mulch, slabs … of free forms
 import { GBHIRN3D } from './gb_hirn3d.js'; // natur-hirnholz: wood cut across and along
+import { MODSTOFF } from '../werk/mod_stoff.js'; // v25-maschinen: the machines of a workshop
 export const GB3D = (() => {
   const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
   // ---------------- materials: made on first use, shared by all buildings ----------------
@@ -254,6 +255,8 @@ export const GB3D = (() => {
     vsw_klar: () => VSWBILD.klar(),
     vsw_nass: () => VSWBILD.nass(),
     vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
+    mw: () => MODSTOFF.mat('mw'), // v25-maschinen
+    mw_klar: () => MODSTOFF.mat('mw_klar'),
   };
   // natur-strom: the face of a module – 6 × 18 half cells, almost black, a hair of blue that differs from cell to cell, ten fine wires on each,
   // the gap in the middle, the pale corners of the cells; u runs along the module's long side
@@ -732,6 +735,7 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     if (p.u) return GBUFERMAT.geo(p); // natur-bach: gb_bachufer.js makes its triangles
+    if (p.mw) return MODSTOFF.geo(p.mw); // v25-maschinen: with colours, ready made
     if (p.t === 'gruen' || p.t === 'bausatz' || p.t === 'halme') return GBWIESE3D.geo(p); // natur-flaechen: from ready-made pieces, a tenth of the time
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
     if (p.t === 'stauden') return GBKARTEN.beet(p); // natur-stauden: the plants of a free bed
@@ -1476,7 +1480,7 @@ export const GB3D = (() => {
       group = new THREE.Group();
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
-      const glass = e.m === 'glas' || e.m === 'dach_glas',
+      const glass = e.m === 'glas' || e.m === 'dach_glas' || e.m.endsWith('mw_klar'), // v25-maschinen: mw_klar
         wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';

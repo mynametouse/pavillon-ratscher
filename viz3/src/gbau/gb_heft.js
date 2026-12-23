@@ -28,7 +28,7 @@ export const GBHEFT = (() => {
         });
     for (const p of parts || []) {
       // (natur-hirnholz: a piece of a trunk brings its box along; natur-wasser: a turned or bent shape by its box)
-      if (p.t === 'box' || p.vsw || (p.t === 'netz' && p.a)) {
+      if (p.t === 'box' || p.vsw || p.mw || (p.t === 'netz' && p.a)) {
         auf(p.a[0], p.a[2], p.a[4]);
         auf(p.a[1], p.a[3], p.a[5]);
       } else if (p.t === 'prism') {
