@@ -209,6 +209,7 @@ export const GGSCHAU = (() => {
       auge: () => [cam.position.x, -cam.position.z, cam.position.y],
       boden,
       frei: frei(id),
+      innen: window.GGWAERME ? window.GGWAERME.innenraum(id) : null, // natur waerme
       hindernis: () => hindernis(id),
       dirty: s => markDirty(s),
       melde: (n, d) => {

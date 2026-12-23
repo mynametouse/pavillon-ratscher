@@ -575,23 +575,53 @@ export const GGWAERME = (() => {
   }
   // while one watches how a device is put up in a planned house, the house shows only its floor: one looks into the room as into a doll's house
   const OFFEN = { id: 0, weg: [] };
+  // a place in the frame of a planned house: how far inside its walls (negative: outside)
+  function drin(q, x, y) {
+    const o = GBKAT.opts(q.typ, q.o),
+      r = GB3D.rotOf(q),
+      dx = x - r.cx,
+      dy = y - r.cy;
+    return Math.min(o.w / 2 - Math.abs(dx * r.c + dy * r.s), o.d / 2 - Math.abs(-dx * r.s + dy * r.c));
+  }
+  // the planned house a device of the supply stands in
+  function hausUm(it) {
+    const T = it && GBKAT.typ(it.typ);
+    if (!T || !T.vs) return null;
+    return (
+      GBAU.state.items.find(q => {
+        const U = GBKAT.typ(q.typ);
+        return U && U.kind === 'haus' && drin(q, it.x, it.y) > 0;
+      }) || null
+    );
+  }
+  // the furniture of a planned house: [{ g, b }], b its box in the world (THREE axes)
+  const moebel = hid =>
+    (window.GGINNEN ? window.GGINNEN.dinge(hid) : [])
+      .filter(t => t.g)
+      .map(t => ({ g: t.g, b: new THREE.Box3().setFromObject(t.g) }));
+  // for the show (gg/gg_schau.js): people walk on the floor of that house and round its furniture – (x, y) → height of the floor,
+  // 0 in the strip where its walls are, -1 furniture, null outside
+  function innenraum(id) {
+    const it = item(id),
+      h = hausUm(it);
+    if (!h) return null;
+    const zb = (it.o && it.o.zb) || 0,
+      z0 = GB3D.LIVE.get(h.id) ? GB3D.LIVE.get(h.id).group.position.y : 0,
+      M = moebel(h.id)
+        .map(m => m.b)
+        .filter(b => b.max.y > z0 + zb + 0.15 && b.min.y < z0 + zb + 1);
+    return (x, y) => {
+      const t = drin(h, x, y);
+      if (t < -0.6) return null;
+      if (M.some(b => x > b.min.x - 0.12 && x < b.max.x + 0.12 && -y > b.min.z - 0.12 && -y < b.max.z + 0.12))
+        return -1;
+      return t > 0 ? zb : 0;
+    };
+  }
   function aufklappen() {
     const H = window.GGSCHAU,
-      it = H && H.an && H.S ? item(H.S.id) : null,
-      T = it && GBKAT.typ(it.typ);
-    let hid = 0;
-    if (T && T.vs) {
-      const h = GBAU.state.items.find(q => {
-        const U = GBKAT.typ(q.typ);
-        if (!U || U.kind !== 'haus') return false;
-        const o = GBKAT.opts(q.typ, q.o),
-          r = GB3D.rotOf(q),
-          dx = it.x - r.cx,
-          dy = it.y - r.cy;
-        return Math.abs(dx * r.c + dy * r.s) < o.w / 2 && Math.abs(-dx * r.s + dy * r.c) < o.d / 2;
-      });
+      h = H && H.an && H.S ? hausUm(item(H.S.id)) : null,
       hid = h ? h.id : 0;
-    }
     if (hid === OFFEN.id) return;
     for (const c of OFFEN.weg) c.visible = true;
     OFFEN.weg = [];
@@ -603,6 +633,13 @@ export const GGWAERME = (() => {
         if (c.visible && !(c.isMesh && boden.includes(c.material))) {
           c.visible = false;
           OFFEN.weg.push(c);
+        }
+      // what hangs on the walls and from the ceiling would float
+      const z0 = l.group.position.y + 1.2;
+      for (const m of moebel(hid))
+        if (m.g.visible && m.b.min.y > z0) {
+          m.g.visible = false;
+          OFFEN.weg.push(m.g);
         }
     }
     markDirty(true);
@@ -667,6 +704,6 @@ export const GGWAERME = (() => {
     G.eigenschaften.teil({ id: 'waerme-lager', order: 13, fuer: istLager, html: sicher(lagerHtml), klick });
     G.eigenschaften.teil({ id: 'waerme-geraet', order: 13, fuer: s => !!geraet(s), html: sicher(geraetHtml), klick });
   });
-  return { hausHtml, geraetHtml, lage, nutzung, FEUER, morgen, flammen };
+  return { hausHtml, geraetHtml, lage, nutzung, FEUER, morgen, flammen, innenraum };
 })();
 window.GGWAERME = GGWAERME;
