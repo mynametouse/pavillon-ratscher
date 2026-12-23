@@ -671,6 +671,11 @@ export const GBSZENEN = (() => {
         const bd = U.bach ? U.bach(S.x, S.y) : 99;
         if (!(bd < 16)) return;
         t0.y = r2(bd - t0.hy - (GBKAT.typ(t0.typ).ufer.vorn || 0));
+        // (the brook may be the neighbour's: what would lie over there stays out)
+        if (draussen(t0)) {
+          if (t0.kern) kernWeg = 'grenze';
+          return;
+        }
         const [x, y] = welt(S, t0.x, t0.y);
         items.push({
           typ: t0.typ,
