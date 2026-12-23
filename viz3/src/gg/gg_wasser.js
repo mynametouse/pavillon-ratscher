@@ -353,7 +353,7 @@ export const GGWASSER = (() => {
       const l = lebt(id),
         a = ART[w.art];
       w.t += dt;
-      const o = KERN.where ? KERN.where() : null;
+      const o = P.mode === 'walk' && KERN.where ? KERN.where() : null;
       if (!l || l !== w.L || !w.g.parent || w.t > a.dauer || (o && Math.hypot(o[0] - l.it.x, o[1] - l.it.y) > 60)) {
         zu(id);
         continue;

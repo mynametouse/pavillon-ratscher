@@ -83,7 +83,8 @@ with lib.browser() as b:
         ck('running water brings no further program than one', E('GAME.R.info.programs.length') - vor <= 1, f"{vor} -> {E('GAME.R.info.programs.length')}")
         bild('2_wasser')
         E(f'GGWASSER.auf({ids[0]}); GGWASSER.auf({ids[16]}); for (let i = 0; i < 8; i++) GAME.step(0.05)')
-        ck('the lever and the head of the sprinkler move', J(f"[{ids[0]}, {ids[16]}].map(i => {{ const m = GB3D.LIVE.get(i).group.children.find(m => m.material.name === 'vsw_lose'); return Math.abs(m.rotation.x) + Math.abs(m.rotation.y) > 0.02; }})") == [True, True])
+        w = J(f"[{ids[0]}, {ids[16]}].map(i => {{ const m = GB3D.LIVE.get(i).group.children.find(m => m.material && m.material.name === 'vsw_lose'), a = GGWASSER.AN.get(i); return [m ? +(Math.abs(m.rotation.x) + Math.abs(m.rotation.y)).toFixed(3) : -1, a ? +a.t.toFixed(2) : -1, !!(a && a.lose)]; }})")
+        ck('the lever and the head of the sprinkler move', all(q[0] > 0.02 for q in w), json.dumps(w))
         for _ in range(8):
             E('for (let i = 0; i < 10; i++) GAME.step(0.05)')
         ck('the pump stops by itself', not E(f'GGWASSER.laeuft({ids[0]})'))
