@@ -1,5 +1,10 @@
+# feat/natur-haus2: wooden house, carport, old garage, workshop of today – plausibility, weathering, small things (docs/features/natur-haus2.md)
+natur_haus2:bilder
+# today's garage in a draft: moved and turned it stays the old tin one, walked into, its mower taken out, in the evening (docs/features/garage.md)
 heute_garage
+# neighbours: the hut's door, floor and lamp, the caravan's inside, the drive through the garden
+garten:nogeo=1
+einrichtung:nogeo=1
+# the workshop's game in the lean-to of today, the old garage with its doors, lamp and mower
+werkstatt_heute:nogeo=1
 garage
-stil_umbau
-garten_umbau
-garten_ideen
