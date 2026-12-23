@@ -37,10 +37,10 @@ Falko, 17:33: „bestehende Bäume, wenn ich sie sehe, umsetzen können. Auch au
   Bäume von heute · Gebäude · Kleines von heute · Nachbarn · Richtiggestellt (die letzten beiden nur, wenn es etwas gibt).
 - **Eine Karte für jeden Baum, der schon da steht:** „Baum, der schon da steht“ geht über die ganze Breite, ihre Arten liegen gleich offen, gegliedert in Laub · Nadel · Obst · Strauch. Sie kommen aus `GGBEST.regal()`
   (alles mit `art: 'heutebaum'`), der Teil aus `GBBESTREIN.ARTEN[art].gruppe`. Eine neue Art braucht hier keinen Eintrag. In `gg_familie.js` heißt so eine Familie `*heutebaum`: ohne eigene Liste, jede Karte dieser Art gehört dazu.
-- **Nachbarn:** jedes Gebäude, das sich zurechtrücken lässt (`GBBEST.dinge({ nachbar: true })`), ist eine Karte: hinfliegen und wählen. **Richtiggestellt** zählt alles, was gegenüber dem Modell verbessert wurde, und zeigt die letzten 40.
+- **Nachbarn:** jedes Gebäude, das sich zurechtrücken lässt (`GBBEST.dinge({ nachbar: true })`), ist eine Karte: hinfliegen und wählen. Ihr Bild ist der Ausschnitt des Luftbilds, in dem es steht, mit dem Umriss aus dem Modell (`GGLUFT.ausschnitt`): Man sieht gleich, ob beides zusammenpasst. **Richtiggestellt** zählt alles, was gegenüber dem Modell verbessert wurde, und zeigt die letzten 40.
 - **Suche:** „Birke“, „Winterlinde“, „Haselnuss“ zeigen zuerst die Pflanze zum Planen und gleich daneben den Baum, der schon da steht (am Bild: „steht schon da“). „Baum setzen“, „Baum umsetzen“, „Bestand“, „Nachbar“ führen
   ohne Umweg hin (`frage` an einer Karte: so gefragt, ist sie gemeint). Mitten im Wort zählt ein Treffer nur noch hinter einer Silbe: „Eiche“ findet die Stieleiche, nicht mehr den Teich und nicht „Vergleichen“.
-- **An jedem Baum von heute** steht „Im Luftbild ansehen“, solange das Luftbild aus ist und ihn zeigt.
+- **An jedem Baum von heute und an jedem Gebäude der Nachbarn** steht „Im Luftbild ansehen“, solange das Luftbild aus ist und es zeigt.
 - „Was ist neu?“ nennt das zuerst.
 
 ## Was mit V23b neu war
@@ -118,7 +118,7 @@ Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ände
 
 ## Tests
 
-- `viz3/test/v27_menue.py` (1280 × 631, Teile `regal`, `suche`, `luft`, `neu`) und `viz3/test/unit/v27_bestand_regal.test.mjs`: das Regal „Heute“, die Suche nach dem Bestand, Bäume im Luftbild ziehen und setzen.
+- `viz3/test/v27_menue.py` (1280 × 631, Teile `regal`, `suche`, `luft`, `nachbarn`, `neu`) und `viz3/test/unit/v27_bestand_regal.test.mjs`: das Regal „Heute“, die Suche nach dem Bestand, Bäume im Luftbild ziehen und setzen.
 - `viz3/test/unit/v26_familie.test.mjs`: höchstens 220 Karten, kein Name zweimal, höchstens acht Gruppen je Regal, jede alte Kennung hat ein Ziel, die Suche findet jede Ausführung.
 - `viz3/test/natur_ordnung.py` (Fenster 1280 × 631, Teile `neu`, `regale`, `familie`, `suche`, `werkzeuge`, `eig`, `fuss`): sieben Regale in einer Zeile, jede Kachel ohne Rollen in Sicht, Suche,
   „Werkzeuge“, Eigenschaften ohne Rollen, zu Fuß liegt nichts übereinander, „Was ist neu?“.
