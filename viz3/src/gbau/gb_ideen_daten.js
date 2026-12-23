@@ -592,7 +592,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'japanisch',
-      beste: [7, 9, 5], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [7, 2, 5], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
       name: 'Japanisch inspiriert',
       kurz: 'Kies, Wasser, Kiefern',
       text: 'Nach japanischem Vorbild mit Pflanzen, die hier wachsen: Kiesflächen mit Trittsteinen am Teich, Kiefer, Eibe und Kirschblüte, ein Holzdeck zum Schauen, dunkles Holz, viel Ruhe.',
