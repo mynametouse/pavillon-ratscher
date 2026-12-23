@@ -145,6 +145,7 @@ export const WSTUECK = (() => {
     const B = Bw();
     if (!!B.weg === !!weg) return false;
     B.weg = !!weg;
+    neu = true; // (what the game keeps on its walls follows)
     // every piece out of the building's nets first
     if (weg) WORKS.loese();
     if (!T.col) {
