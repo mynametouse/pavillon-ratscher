@@ -16,6 +16,7 @@ import { COL } from '../core/geo.js';
 import { buildTreeKind, thinCards, TREES } from '../garden/trees.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { GPMODEL as M } from './gplan_model.js';
+import { GPBLFORM } from './gp_bluete_form.js';
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
   // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
@@ -179,8 +180,13 @@ export const GP3D = (() => {
     S.G.userData.noMerge = true;
     scene.add(S.G);
     S.dotMat = plain({ roughness: 0.7 });
-    S.dotGeo = new THREE.IcosahedronGeometry(1, 0);
-    S.dotGeo.setAttribute('normal', S.dotGeo.attributes.position.clone()); // v25-roboter: an apple is lit round, not cut like a stone (no triangle more)
+    S.dotGeo = new THREE.IcosahedronGeometry(1, 1); // (v25-sinn: a berry is round)
+    // v25-sinn: … and a blossom a small bunch of flowers
+    const B = GPBLFORM.strauss();
+    S.blGeo = new THREE.BufferGeometry();
+    S.blGeo.setAttribute('position', new THREE.BufferAttribute(B.pos, 3));
+    S.blGeo.setAttribute('normal', new THREE.BufferAttribute(B.nor, 3));
+    S.blGeo.setAttribute('uv', new THREE.BufferAttribute(B.uv, 2));
     return true;
   }
   // an instanced mesh per slot, made anew with twice the room when more plants are planned
@@ -259,7 +265,7 @@ export const GP3D = (() => {
   }
   const WAHL = new Map(); // natur-jahre
   // blossom or fruit: n dots on leaf cards of the crown (deterministic), in world space through the plant's matrix
-  function dotsOn(out, geo, mat, n, size, hex, seed) {
+  function dotsOn(out, geo, mat, n, size, hex, seed, flach = 1) {
     const C = cards(geo),
       nc = C.length / 3;
     if (!nc) return;
@@ -277,7 +283,7 @@ export const GP3D = (() => {
     for (let i = 0; i < n; i++) {
       const j = Math.floor(W[i * 2] * nc);
       v3.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]).applyMatrix4(mat);
-      out.push([v3.x, v3.y, v3.z, size * W[i * 2 + 1], hex]);
+      out.push([v3.x, v3.y, v3.z, size * W[i * 2 + 1], hex, flach]);
     }
   }
   // the plan in 3D. list: [{ p, x, y, age (null: not in the ground in the year shown), seed, vis (the plant stands; default true), picked
@@ -300,6 +306,7 @@ export const GP3D = (() => {
     const month = o.month || 6;
     const byKind = {},
       dots = [],
+      bl = [], // v25-sinn: the blossoms apart from the fruit
       cols = [],
       potList = [],
       karten = [],
@@ -382,23 +389,29 @@ export const GP3D = (() => {
         const small = sh === 'herb',
           EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
         if (EG) EG.sitze(e, cards(K.gpLeaf), m4);
-        if (se.bloom && C.bloom)
+        if (se.bloom && C.bloom) {
+          const F = GPBLFORM.wie(e.p.id, small);
           dotsOn(
-            dots,
+            bl,
             K.gpLeaf,
             m4,
-            Math.round(THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 170) * (e.bluete || 1)), // (natur-jahre)
-            small ? 0.025 : 0.04,
+            Math.round(
+              THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 150) * F.n * (e.bluete || 1)
+            ), // (natur-jahre)
+            F.s,
             C.bloom,
-            e.seed
+            e.seed,
+            F.f
           );
+        }
         if (se.fruit && C.fruit && !e.picked && e.age >= M.bearingAge(e.p) && !(EG && EG.zeichnet(e)))
           dotsOn(
             dots,
             K.gpLeaf,
             m4,
-            Math.round(THREE.MathUtils.clamp(c.r * c.r * 7, 6, 60)),
-            0.042,
+            // (v25-sinn: the berries of a shrub are small and many – a rose hip was as large as an apple)
+            Math.round(THREE.MathUtils.clamp(c.r * c.r * (e.p.schicht === 'strauch' ? 16 : 7), 6, 60)),
+            e.p.schicht === 'strauch' ? 0.017 : 0.042,
             C.fruit,
             e.seed + 'f'
           );
@@ -412,22 +425,28 @@ export const GP3D = (() => {
       for (const x of L) x.sh === 'tree' ? nt++ : nb++;
     }
     // blossom and fruit (already in world space)
-    const dm = slot('dots', dots.length, n => {
-      const m = new THREE.InstancedMesh(S.dotGeo, S.dotMat, n);
-      m.setColorAt(0, col.setRGB(1, 1, 1));
-      m.castShadow = false;
-      m.receiveShadow = true;
-      m.userData.noMerge = true;
-      S.G.add(m);
-      return m;
-    });
-    dots.forEach(([x, y, z, s, hex], i) => {
-      m4.compose(v3.set(x, y, z), q.identity(), sc.set(s, s, s));
-      dm.setMatrixAt(i, m4);
-      dm.setColorAt(i, col.set(hex));
-    });
-    dm.count = dots.length;
-    done(dm);
+    const tupfen = (name, L, geo) => {
+      if (!L.length && !S.meshes[name]) return;
+      const dm = slot(name, L.length, n => {
+        const m = new THREE.InstancedMesh(geo, S.dotMat, n);
+        m.setColorAt(0, col.setRGB(1, 1, 1));
+        m.castShadow = false;
+        m.receiveShadow = true;
+        m.userData.noMerge = true;
+        S.G.add(m);
+        return m;
+      });
+      L.forEach(([x, y, z, s, hex, f], i) => {
+        m4.compose(v3.set(x, y, z), q.setFromAxisAngle(up, (i * 2.4) % 6.283), sc.set(s, s * f, s));
+        dm.setMatrixAt(i, m4);
+        dm.setColorAt(i, col.set(hex));
+      });
+      dm.count = L.length;
+      dm.visible = L.length > 0;
+      done(dm);
+    };
+    tupfen('dots', dots, S.dotGeo);
+    tupfen('blueten', bl, S.blGeo);
     const nk = drawKarten(karten, month, o.flott);
     drawKueche(kueche, month, o.flott); // natur-ernte
     const np = drawParts(props, potList);
@@ -435,7 +454,7 @@ export const GP3D = (() => {
     S.stats = {
       trees: nt,
       bushes: nb,
-      dots: dots.length,
+      dots: dots.length + bl.length,
       cols: cols.length,
       parts: np,
       pots: potList.length,

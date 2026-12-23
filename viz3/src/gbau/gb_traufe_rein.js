@@ -3,12 +3,12 @@
 // of the eave. Harmless on the lawn, not on a door, a bench or a way. Said in the adviser's form [{ id, lvl: 'hint', k: 'dachlawine', text, grund }], once a
 // building and only where something is there.
 //   GBTRAUFE.pruefe(items)    items [{ id, typ, x, y, az, B: as built, name, P: its outline in site metres, art: 'sitz' | 'weg' | null }]
-// Settled snow: 200 kg a cubic metre (gb_last.js WICHTE). From 15° on and as far as 1.3 m before the eave: a rule of thumb, assumed.
+// Settled snow: 200 kg a cubic metre (gb_last.js WICHTE). From 18° on and as far as 1.3 m before the eave: a rule of thumb, assumed.
 import { GBKAT } from './gb_katalog.js';
 import { GBREGELN } from './gb_regeln.js';
 export const GBTRAUFE = (() => {
   const GLATT = { blech: 'Blech', well: 'Wellblech', glas: 'Glas' },
-    AB = 15,
+    AB = 18,
     WEIT = 1.3,
     HOCH = 0.3;
   // the eaves the snow leaves by, in the building's frame: [x0, x1, y0, y1] of the strip before each, and which side it is
@@ -39,6 +39,19 @@ export const GBTRAUFE = (() => {
     }
     return false;
   }
+  // what helps: a snow guard on metal, on glass nothing does; a ridge turned round puts the door under the gable
+  const rat = (o, tuer) =>
+    (o.deck === 'glas' ? 'Auf Glas hält ihn nichts' : 'Ein Schneefang hält ihn oben') +
+    (tuer
+      ? o.dach === 'sattel'
+        ? (o.deck === 'glas' ? '. Wird' : ', oder man') +
+          (o.deck === 'glas'
+            ? ' der First gedreht, liegt die Tür unter dem Giebel.'
+            : ' dreht den First, dann liegt die Tür unter dem Giebel.')
+        : '. Nach starkem Schneefall erst das Dach frei machen, dann hinausgehen.'
+      : o.deck === 'glas'
+        ? ' – dort lieber 1,5 m frei lassen.'
+        : '.');
   function pruefe(items) {
     const out = [];
     for (const it of items) {
@@ -68,13 +81,7 @@ export const GBTRAUFE = (() => {
         lvl: 'hint',
         k: 'dachlawine',
         text: `Vom Dach von „${it.name}“ rutscht der Schnee ${was[0]}.`,
-        grund: `${GLATT[o.deck]} ist glatt: Bei ${Math.round(o.neig)}° geht der Schnee in einem Stück ab, sobald es taut. Liegen 30 cm, sind das hier rund ${kg} kg je Meter Dachkante. ${
-          o.deck === 'glas'
-            ? 'Auf Glas hält ihn nichts – dort lieber 1,5 m frei lassen.'
-            : was[1] === 3
-              ? 'Ein Schneefang hält ihn oben, oder der First wird so gedreht, dass die Tür unter dem Giebel liegt.'
-              : 'Ein Schneefang hält ihn oben.'
-        }`,
+        grund: `${GLATT[o.deck]} ist glatt: Bei ${Math.round(o.neig)}° geht der Schnee in einem Stück ab, sobald es taut. Liegen 30 cm, sind das hier rund ${kg} kg je Meter Dachkante. ${rat(o, was[1] === 3)}`,
       });
     }
     return out;
