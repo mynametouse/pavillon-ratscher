@@ -291,6 +291,48 @@ export const GGBUCHTEXTE = {
       ],
     },
   ],
+  // what the month is like, and the little picture over it
+  monate: [
+    {
+      bild: 'stern',
+      text: 'Der Garten schläft. Wer jetzt durch den Schnee geht, sieht an den Spuren, wer nachts da war.',
+    },
+    {
+      bild: 'stern',
+      text: 'Die Meisen singen schon, obwohl es noch friert. An warmen Mittagen fliegen die ersten Bienen.',
+    },
+    {
+      bild: 'veilchen',
+      text: 'Die Weidenkätzchen sind offen, die Erde riecht, und abends ist es plötzlich länger hell.',
+    },
+    {
+      bild: 'veilchen',
+      text: 'Alles auf einmal: Kirschblüte, Löwenzahn, Regen, Sonne. Nachts kann es noch einmal frieren.',
+    },
+    { bild: 'tulpe', text: 'Der Apfelbaum summt. Nach den Eisheiligen dürfen auch die Tomaten nach draußen.' },
+    {
+      bild: 'rose',
+      text: 'Die Abende sind so lang wie nie. In der Wiese stehen Margeriten, und die ersten Kirschen werden rot.',
+    },
+    {
+      bild: 'aehren',
+      text: 'In der Mittagshitze ist es still, nur die Grillen hört man. Der beste Platz ist jetzt der im Schatten.',
+    },
+    { bild: 'mond', text: 'Die Tage werden merklich kürzer. In klaren Nächten um den zwölften fallen Sternschnuppen.' },
+    { bild: 'apfel', text: 'Morgens hängt Nebel über dem Bach, mittags ist noch einmal Sommer. Die Äpfel sind reif.' },
+    {
+      bild: 'laub',
+      text: 'Das Laub leuchtet, bevor es fällt. Ein Haufen davon in der Ecke reicht dem Igel für den Winter.',
+    },
+    {
+      bild: 'laub',
+      text: 'Nasses Laub, frühe Dämmerung. Was jetzt gepflanzt wird, wurzelt noch an, bevor der Frost kommt.',
+    },
+    {
+      bild: 'stern',
+      text: 'Kurze Tage, lange Schatten. Unter der Rinde und in hohlen Stängeln wartet schon das nächste Jahr.',
+    },
+  ],
   // the trees of today: kind of site.json → a page as for a planned plant
   baeume: {
     apple: {
