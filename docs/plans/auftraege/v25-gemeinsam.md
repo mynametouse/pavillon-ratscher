@@ -72,7 +72,7 @@ Esc, und nichts steht über dem, was man gerade ansieht.
 | `maschinen` | Holzmaschinen in allen Größen als Modelle zum Aufstellen | `gbau/gb_mehr_werkstatt.js`, `werk/mod_*.js` |
 | `fertigung` | Stirnholzbretter so weit automatisch wie möglich | `viz3/src/fert/*.js`, `gg/gg_fertigung*.js`, `shell/css/gg_fertigung.css` |
 | `menue` | Menüführung, nichts im Weg, alles ausblendbar | `gg/gg_ordnung.js`, `gg_bibliothek.js`, `gg_leiste.js`, `gg_werkzeug*.js`, `shell/css/gg_*.css` (Rahmen) |
-| `auge` | Realismus draußen, aus der Nähe und von fern | – (behebt überall klein) |
+| `blick` | Realismus draußen, aus der Nähe und von fern | – (behebt überall klein) |
 | `drinnen` | Realismus in allen Räumen | – |
 | `stimmig` | Gestaltung: passt alles zusammen? | `gbau/gb_ideen_gaerten.js`, `gb_stile*.js`, `gb_szenen_daten.js` |
 | `sinn` | Physik und Logik: kann das so stehen, laufen, wachsen? | `tools/pruef/*`, `viz3/test/unit/v25_sinn*.mjs` |
@@ -184,7 +184,7 @@ Falko: „keine Menüs im Weg … oder im Zweifel ausgeblendet werden können“
 Taste). Beim Ziehen, Setzen und Drehen treten Bibliothek und Fenster von selbst zurück. Das Fenster weicht dem Ding aus, das man bearbeitet. Esc schließt immer das Oberste, nie zwei. Gleiche Dinge heißen und sitzen überall gleich.
 Dazu ein Browser-Test, der alle Fenster öffnet, Überdeckung misst und Esc prüft. Einstieg: Findet jemand, der das Programm zum ersten Mal sieht, in zwei Minuten einen fertigen Garten, ein Haus, eine Bank, den Rundgang?
 
-## `auge` – Realismus draußen
+## `blick` – Realismus draußen
 Wie gestern: hinsehen wie ein Fotograf. Übergänge am Boden, Kontaktschatten, gleichförmige Flächen, zu saubere Kanten, falsche Maßstäbe, wiederholte Pflanzen, harte Schnitte in der Ferne, Himmel und Belichtung; neue Häuser, Bachufer,
 Versorgungsgeräte, die Sachen aus V23c. Findet die zehn Stellen, an denen man sofort „Computer“ denkt, und behebt sie.
 
