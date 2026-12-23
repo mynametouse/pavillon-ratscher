@@ -110,11 +110,16 @@ export const WLOESEN = (() => {
       m.receiveShadow = me.receiveShadow;
       m.renderOrder = me.renderOrder;
       m.visible = me.visible;
-      m.userData = Object.assign({}, me.userData, { wsOrt: undefined, noMerge: true });
+      m.userData = Object.assign({}, me.userData, { wsOrt: undefined, noMerge: true, wsStueck: true });
       m.matrixAutoUpdate = false;
       m.matrix.copy(INV).multiply(me.matrixWorld);
       g.add(m);
-      geo.setIndex(new THREE.BufferAttribute(new Uint32Array(rest), 1));
+      // (counted on: who draws copies of the nets – render/farb_buendel.js, render/schatten_wahl.js – looks at the version, and would go on drawing the
+      // machine where it stood)
+      const v = geo.index ? geo.index.version : 0,
+        neuIx = new THREE.BufferAttribute(new Uint32Array(rest), 1);
+      neuIx.version = v + 1;
+      geo.setIndex(neuIx);
       st.n += drin.length / 3;
       st.netze++;
     }
