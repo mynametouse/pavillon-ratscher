@@ -37,8 +37,8 @@ test('old plans keep their look: the presets and the list they stand for build t
             const o = { tuer, tuerpos, fenster, w, d, dach, an: T.anbau ? 'bungalow' : undefined, traufe: T.anbau ? 2.6 : undefined },
               full = GBKAT.opts(T.id, o),
               L = R.liste(full, T);
-            if (T.def.innen === 'sauna') {
-              // a sauna keeps its own openings: no list, and one given is not taken
+            if (T.ganz || T.def.innen === 'sauna') {
+              // a sauna keeps its own openings (natur-haeuser: a building of its own kind too): no list, and one given is not taken
               assert.equal(L, null);
               assert.equal(GBKAT.opts(T.id, mit(T.id, o, [{ art: 'tuer', w: 'v', a: 0, b: 0.9 }])).oeff, undefined);
               continue;

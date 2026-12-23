@@ -170,6 +170,7 @@ export const GGORD = (() => {
   const EINZELN = {
     // the catalogue
     badezuber: 'bauten/sauna',
+    'kissen-decke': 'dinge/schlafen',
     dusche: 'bauten/sauna',
     'weg-frei': 'wege/wege',
     trittsteine: 'wege/wege',
@@ -394,6 +395,19 @@ export const GGORD = (() => {
     ['zelt', 'zelt tipi jurte'],
     ['bett schlafen uebernachten', 'bett schlaf'],
     ['haengematte liegen', 'haengematte liege'],
+    // the second wave (V23c)
+    ['zipline seilrutsche', 'seilbahn'],
+    ['kino leinwand beamer film', 'freiluftkino'],
+    ['boccia petanque', 'boule'],
+    ['kugelbahn murmeln', 'murmelbahn'],
+    ['schleuder', 'katapult'],
+    ['outdoorkueche sommerkueche gartenkueche', 'aussenkueche kuechenmodul'],
+    ['baumstamm holzscheibe stirnholz', 'stamm hirnholz baumscheibe'],
+    ['bauwagen zirkuswagen wohnwagen', 'schaeferwagen'],
+    ['fasssauna saunafass', 'fass sauna'],
+    ['wassermuehle muehlrad', 'wasserrad'],
+    ['bachufer ufer', 'bach ufer wasser'],
+    ['wegzeichen schild', 'wegweiser'],
   ];
   const norm = t =>
     String(t || '')
@@ -677,6 +691,18 @@ export const GGORD = (() => {
   }
   // the buttons that stay in the bar itself (the season, with the clock)
   const LEISTE = new Set(['jahreszeit']);
+  // the picture on the tile of a group: a card one recognizes it by at 86 px width (else the first card that has a picture)
+  const TITEL = {
+    Obstbäume: 'walnuss-nr26',
+    'Beeren und Nüsse': 'gartenerdbeere',
+    Kräuter: 'salbei',
+    Blumen: 'phlox',
+    Bäume: 'rotbuche',
+    Sträucher: 'hundsrose',
+    Licht: 'laternen-gruppe',
+    Deko: 'strauss-dahlien',
+    'Kissen und Betten': 'kissen-decke',
+  };
   // ---------------------------------------------------------------- the properties ----------------------------------------------------------------
   // sections of other modules that bring no line of their own (`falt`) and are not what one looks for first: one line until it is clicked
   const TEIL = {
@@ -695,6 +721,7 @@ export const GGORD = (() => {
     WERKZEUG,
     SPALTEN,
     LEISTE,
+    TITEL,
     TEIL,
     fach: id => NACH_ID.get(id) || null,
     fachVon: regal => REGAL[regal] || 'dinge',

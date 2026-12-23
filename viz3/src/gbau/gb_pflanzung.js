@@ -151,18 +151,7 @@ export const GBPFLANZUNG = (() => {
   };
   for (const [id, a] of Object.entries(EIGEN))
     if (!GBGRUEN.ARTEN[id]) GBGRUEN.ARTEN[id] = Object.assign(a, a.farben && !a.fb ? { fb: a.farben[0] } : {});
-  // … and white ones of kinds that are there, for the bed that glows in the evening
-  for (const [id, von, farben, mehr] of [
-    ['phlox_weiss', 'phlox', ['#f4f1ea', '#ece8ea']],
-    ['rose_weiss', 'rose', ['#f5f0e4', '#efe7da', '#f7f3ec']],
-    ['aster_weiss', 'aster', ['#eeebf2', '#f4f1ee']],
-    ['rittersporn_weiss', 'rittersporn', ['#eceef4', '#e3e7f2']],
-    ['schafgarbe_weiss', 'schafgarbe', ['#f0ede1', '#f4f1e7']],
-    ['salbei_weiss', 'salbei', ['#ebe8ee'], { spitze: '#dcdbe2', stielc: '#66774c' }],
-    ['zierlauch_weiss', 'zierlauch', ['#eeecdf']],
-  ])
-    if (!GBGRUEN.ARTEN[id] && GBGRUEN.ARTEN[von])
-      GBGRUEN.ARTEN[id] = Object.assign({}, GBGRUEN.ARTEN[von], { farben, fb: farben[0] }, mehr);
+  // (the white ones of the bed that glows in the evening: GBWEISSE, gb_gruen_arten.js)
   const AUS = 0.4; // so far beyond its outline a meadow's last stems stand in the lawn (m)
   // a meadow: shares of its flowers, how many stems to the square metre, grasses that stand above the sward
   const WIESEN = {
@@ -579,13 +568,17 @@ export const GBPFLANZUNG = (() => {
   }
 
   // vegetables in a bed with bends: the rows follow the edge, low ones outside, what climbs and towers in the middle; every few feet another kind,
-  // so that no row is a wall of one thing. The kinds are those of the garden's vegetable beds (K.pflanze, bewuchs/bw_arten.js).
+  // so that no row is a wall of one thing. The kinds are those of the garden's vegetable beds (K.pflanze, bewuchs/bw_arten.js); gb_flaeche.js turns them
+  // into the kinds of the harvest (gplan/gp_ernte_arten.js sorten). Herbs stand at the edge, where one reaches them.
   const REIHEN = [
     [
       ['erdbeere', 0.3],
       ['salat', 0.27],
+      ['schnittlauch', 0.26],
       ['zwiebel', 0.13],
+      ['petersilie', 0.28],
       ['tagetes', 0.24],
+      ['thymian', 0.34],
     ],
     [
       ['moehre', 0.09],
@@ -616,7 +609,10 @@ export const GBPFLANZUNG = (() => {
     for (const q of GBFORM.streu(P, max(0.2, sqrt(GBFORM.inhalt(P) / 1500)), 1)) D = max(D, ab(q[0], q[1]));
     // (at most about 600: a field of vegetables is not planted for its looks)
     for (let r = 0, d = 0.2; d < D - 0.04 && out.length < (o.leicht ? 60 : 600); r++) {
-      const art0 = REIHEN[min(3, D < 0.8 ? r + 1 : r)],
+      const weiter = [0.34, 0.42, 0.55, 0.6][min(3, r)],
+        // (natur-zusammen: the last ring is the middle, in a bed of three rings, too – what climbs and towers stands there, the tomatoes first)
+        innen = D > 0.7 && d + weiter >= D - 0.04,
+        art0 = REIHEN[innen ? 3 : min(3, D < 0.8 ? r + 1 : r)],
         // the line at that distance from the edge: from the rim inwards, where it really lies so far inside
         L = [];
       for (const [x, y, nx, ny] of amRand(P, round(U / 0.04), k)) {
@@ -625,7 +621,7 @@ export const GBPFLANZUNG = (() => {
         if (Math.abs(ab(X, Y) - d) < 0.05) L.push([X, Y]);
       }
       // one after the other, every run of 1 to 2 m another kind
-      let j = floor(rnd(r, k + 3) * art0.length),
+      let j = innen ? -1 : floor(rnd(r, k + 3) * art0.length),
         rest = 0,
         letzt = null;
       for (const q of L) {
@@ -651,7 +647,7 @@ export const GBPFLANZUNG = (() => {
         rest -= min(l, 1);
         letzt = q;
       }
-      d += [0.34, 0.42, 0.55, 0.6][min(3, r)];
+      d += weiter;
     }
     return { pflanzen: out, steine: [], arten: [...new Set(out.map(p => p.art))], D };
   }

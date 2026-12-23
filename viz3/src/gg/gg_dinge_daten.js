@@ -39,6 +39,7 @@ import { GGD_DEKO } from './gg_dinge_deko.js';
 import { GGD_TOPF } from './gg_dinge_topf.js';
 import { GGD_MUSIK } from './gg_dinge_musik.js'; // natur-verweilen
 const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF, GGD_MUSIK];
+import { INNEN2 } from './gg_dinge_innen.js'; // natur-innen
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -94,6 +95,13 @@ export const GGDATEN = (() => {
     terrasse: 'draussen',
     garten: 'draussen',
     ding: 'draussen', // feat/einrichtung-draussen: a thing for outdoors on its own (gbau/gb_katalog.js)
+    // natur-haeuser: the round and the small houses (gbau/gb_mehr_haeuser.js)
+    schaeferwagen: 'laube',
+    jurte: 'laube',
+    rundhaus: 'laube',
+    teehaus: 'laube',
+    baumhaus: 'laube',
+    'fass-sauna': 'sauna',
   };
   const L = 'laube',
     S = 'sauna',
@@ -1276,6 +1284,8 @@ export const GGDATEN = (() => {
     },
   ];
   for (const M of MEHR) DINGE.push(...M.dinge.map(d => Object.assign({ neu: true }, d))); // natur-aussen
+  const I2 = INNEN2({ sitz, zufall }); // natur-innen: more furniture and small things for inside (gg_dinge_innen*.js)
+  DINGE.push(...I2.DINGE);
   const byId = new Map(DINGE.map(d => [d.id, d]));
   const gruppe = bautyp => (ORTE.includes(bautyp) ? bautyp : GRUPPE[bautyp] || null);
   // the things of a kind that belong into a building (a catalogue type, a building of today, or one of the groups); null = no filter
@@ -3021,6 +3031,8 @@ export const GGDATEN = (() => {
     becher1,
     einmachglas,
   });
+  Object.assign(STOFF, I2.STOFF); // natur-innen
+  Object.assign(BAU, I2.BAU); // natur-innen
   // the parts of a built thing (made once per thing)
   const TEILE = new Map();
   function teile(id) {
@@ -3244,8 +3256,8 @@ export const GGDATEN = (() => {
           pos[k * 3] = p.p[k * 3];
           pos[k * 3 + 1] = p.p[k * 3 + 2];
           pos[k * 3 + 2] = -p.p[k * 3 + 1];
-          uv[k * 2] = (i / (nu - 1)) * su;
-          uv[k * 2 + 1] = (j / (nv - 1)) * sv;
+          uv[k * 2] = p.w ? p.w[k * 2] : (i / (nu - 1)) * su; // natur-innen: w – given point by point
+          uv[k * 2 + 1] = p.w ? p.w[k * 2 + 1] : (j / (nv - 1)) * sv;
           if (i < nu - 1 && j < nv - 1) idx.push(k, k + nu, k + 1, k + 1, k + nu, k + nu + 1);
         }
       g = new T.BufferGeometry();
@@ -3513,13 +3525,18 @@ export const GGDATEN = (() => {
             const h = sp.length < 3 ? 0 : -tief * gr * (4 * i * i - 0.5) * 0.5;
             return [0, 1, 2].map(k => (p.fuss ? [x, y, z][k] : m[k]) + u[k] * i * gr + v[k] * t * gr + n[k] * h);
           },
+          // (leaves lie turned to the sky, also below the middle of their bush: a normal that looks at the ground would leave them black)
           N = q => {
-            if (!p.mitte) return n;
-            const d = [q[0] - p.mitte[0], q[1] - p.mitte[1], q[2] - p.mitte[2]],
-              l = Math.hypot(...d) || 1,
-              o = mal(d, 0.75 / l, n, 0.35),
-              lo = Math.hypot(...o) || 1;
-            return o.map(w => w / lo);
+            let o = n[2] < 0 ? n.map(w => -w) : n.slice();
+            if (p.mitte) {
+              const d = [q[0] - p.mitte[0], q[1] - p.mitte[1], q[2] - p.mitte[2]];
+              o = mal(d, 0.75 / (Math.hypot(...d) || 1), n, 0.35);
+            }
+            const lo = Math.hypot(...o) || 1;
+            o = o.map(w => w / lo);
+            o[2] = o[2] < 0 ? 0.2 + 0.2 * o[2] : 0.2 + 0.8 * o[2];
+            const l1 = Math.hypot(...o);
+            return o.map(w => w / l1);
           },
           [t0, t1] = p.fuss ? [0, 1] : [-0.5, 0.5];
         for (let i = 0; i + 1 < sp.length; i++) {

@@ -620,10 +620,49 @@ heuteAus(); // garten-bestand (V20t)
 // leaves (7254–7258), one with dark berries (7248, 7249), a young apple tree (7250); two more patches dug for planting (7251–7253); one with
 // yellow leaves north of the bungalow (7212–7214). Own
 // random numbers (rng), no colliders (thin stems; a vehicle would bend them) ----
+// natur-aussen: dug earth – crumbs dark and light, a few pale roots, half a metre of it drawn once; as one smooth brown it turned blood red by the fire
+function krume() {
+  const c = document.createElement('canvas'),
+    q = c.getContext('2d'),
+    R = rng(4711);
+  c.width = c.height = 128;
+  q.fillStyle = '#4a4036';
+  q.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1500; i++) {
+    const r = 0.5 + 2.4 * R() * R(),
+      h = 0.62 + 0.75 * R(),
+      x = R() * 128,
+      y = R() * 128;
+    q.fillStyle = `rgb(${Math.round(72 * h)},${Math.round(62 * h)},${Math.round(52 * h)})`;
+    // (what runs over an edge comes in again on the other side)
+    for (const dx of [-128, 0, 128])
+      for (const dy of [-128, 0, 128]) {
+        if (x + dx < -4 || x + dx > 132 || y + dy < -4 || y + dy > 132) continue;
+        q.beginPath();
+        q.ellipse(x + dx, y + dy, r * 1.25, r, R() * 3, 0, 6.2832);
+        q.fill();
+      }
+  }
+  q.lineWidth = 0.7;
+  for (let i = 0; i < 9; i++) {
+    const x = 10 + R() * 108,
+      y = 10 + R() * 108,
+      a = R() * 6.28;
+    q.strokeStyle = 'rgba(150,132,104,0.55)';
+    q.beginPath();
+    q.moveTo(x, y);
+    q.quadraticCurveTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5 + 2, x + Math.cos(a) * 9, y + Math.sin(a) * 9);
+    q.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
 {
   const R = rng(2610),
     bark = plain({ color: 0x6b5a4a, roughness: 0.9 }),
-    soil = plain({ color: 0x4a3a2c, roughness: 1 }),
+    soil = plain({ color: 0xffffff, roughness: 1, map: krume() }), // natur-aussen
     berry = plain({ color: 0x24161c, roughness: 0.4 });
   const LEAF = {
     red: [0xa8422e, 0xc0603a, 0x8c3a3a].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
@@ -653,7 +692,12 @@ heuteAus(); // garten-bestand (V20t)
       }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
+    const U = new Float32Array((P.length / 3) * 2); // natur-aussen: two pictures a metre
+    for (let i = 0; i < U.length / 2; i++) {
+      U[i * 2] = P[i * 3] * 2;
+      U[i * 2 + 1] = P[i * 3 + 2] * 2;
+    }
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.setIndex(I);
     g.computeVertexNormals();
     const me = new THREE.Mesh(g, soil);

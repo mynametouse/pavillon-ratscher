@@ -493,6 +493,8 @@ export const GGHILF = (() => {
   // which picture the leaves of a mound take when it says nothing, by their form; how long one leaf is there, in parts of the card; which stand on a foot
   const ZELLE = { laub: 'busch', oval: 'basilikum', feige: 'petersilie', lanze: 'silber', rund: 'basilikum' },
     BLATTLANG = { busch: 0.23, gross: 0.37, fein: 0.1, basilikum: 0.26 },
+    // (pictures whose leaves all hang to their lower edge: that edge lies towards the rim of the mound)
+    HAENGEND = new Set(['gross']),
     BILD = {
       petunie: 'petunie',
       petunieweiss: 'petunieweiss',
@@ -545,7 +547,7 @@ export const GGHILF = (() => {
           90 * min(1, t) + R.r(-26, 26),
           s * R.r(0.8, 1.2),
           R.r(-28, 28),
-          R.r(0, 360),
+          HAENGEND.has(z) ? R.r(-34, 34) : R.r(0, 360),
         ]);
       }
       K.karte('laubkarte', LAUB[z], L, { mitte });

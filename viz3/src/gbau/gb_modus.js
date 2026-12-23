@@ -29,6 +29,7 @@ import { GBREGELN } from './gb_regeln.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 export const GBAU = (() => {
@@ -337,7 +338,7 @@ export const GBAU = (() => {
     U.warns = GBREGELN.check(
       ST.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, B: built(it) })),
       site,
-      { plants, dinge }
+      { plants, dinge, last: true } // natur-last: last – with snow and storm
     );
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
@@ -374,6 +375,12 @@ export const GBAU = (() => {
   // garten-anbau (V20x): every lean-to takes hold of the wall it stands at (its place, its turn, the height under the eaves) – or
   // stands free when none is within reach
   function anbauten() {
+    // natur-bach: what belongs to the brook stands at its bank – its place there and its turn
+    for (const it of ST.items) {
+      const T = GBKAT.typ(it.typ),
+        r = T && T.ufer ? GBUFER.ort(T, GBKAT.opts(it.typ, it.o), it.x, it.y) : null;
+      if (r) Object.assign(it, { x: r.x, y: r.y, az: r.az });
+    }
     for (const it of ST.items) {
       const T = GBKAT.typ(it.typ);
       if (!T || !(T.anbau || T.anWand)) continue;
@@ -447,11 +454,21 @@ export const GBAU = (() => {
       return { typ, x: px, y: py, az: (((az + daz) % 360) + 360) % 360, o: Object.assign({}, o) };
     });
   }
+  // natur-bach: where a thing of the brook, or a whole corner of them (GBKAT.vorlage with ufer), takes its place at the bank – or null
+  function uferOrt(typ, o, x, y) {
+    const T = GBKAT.typ(typ);
+    if (T) return GBUFER.ort(T, GBKAT.opts(typ, o || {}), x, y);
+    const V = GBKAT.vorlage(String(typ).replace(/^v:/, ''));
+    return V && V.ufer ? GBUFER.ort(V, { w: V.ufer.breit, d: 4 }, x, y) : null;
+  }
   function addGroup(vid, x, y, az) {
     const V = GBKAT.vorlage(vid);
     if (!V) return [];
     snap();
     const ids = [];
+    // natur-bach: a corner at the brook lies along its bank
+    const uf = V.ufer ? uferOrt(vid, null, x, y) : null;
+    if (uf) [x, y, az] = [uf.x, uf.y, uf.az];
     const az1 = Number.isFinite(az) ? az : GBLAGE.lies(V.az); // lage: along the garden
     for (const e of vorItems(V, x, y, az1)) {
       const it = Object.assign({ id: ST.nid++ }, e);
@@ -640,6 +657,8 @@ export const GBAU = (() => {
       if (!B.facts.klein)
         h += `<polygon class="gb-roof${on ? ' on' : ''}" points="${pts(GBREGELN.corners(it, f.roof))}"/>`;
       h += `<polygon class="${cls}${f.form ? ' frei' : ''}" points="${pts(f.form ? GBREGELN.grundriss(it, B) : GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy]))}"/>`; // natur-wege: a free form's own outline
+      // natur-spass: the rope of a zip line, the arm and the direction of a trebuchet … over the outline
+      if (B.spass && window.GBSPASS) h += window.GBSPASS.planbild(B, (lx, ly) => pr(...GB3D.toSite(r, lx, ly), 0.06));
       if (f.ver > 0)
         h += `<polygon class="gb-ver" points="${pts(GBREGELN.corners(it, [-f.hx, f.hx, f.hy, f.hy + f.ver]))}"/>`;
       if (f.door) {
@@ -811,6 +830,10 @@ export const GBAU = (() => {
             it.az = an.az;
           }
         }
+        // natur-bach: along the brook, at its bank
+        const TU = GBKAT.typ(it.typ),
+          uf = TU && TU.ufer ? GBUFER.ort(TU, GBKAT.opts(it.typ, it.o), x, y) : null;
+        if (uf) Object.assign(it, { x: uf.x, y: uf.y, az: uf.az });
         // garten-griff3: a gate dragged onto a fence aligns with it (Alt: free) – let go there, it takes its place in the line (up)
         g.tor = !g.mit && window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(it, x, y, g.von) : null;
         if (g.tor && g.tor.zaun && !e.altKey) {
@@ -2115,6 +2138,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     treffer: gp => hit(gp),
     // garten-anbau (V20x): where a lean-to of this type would stand when set at (x, y) – at the wall within reach, or null
     anbauOrt: (typ, o, x, y, id = 0) => GBANBAU.ort({ typ, o: o || {}, id }, x, y, ST.items, built),
+    uferOrt, // natur-bach
     get on() {
       return U.on;
     },

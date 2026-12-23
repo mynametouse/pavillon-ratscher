@@ -176,7 +176,7 @@ export const GGNUTZEN = (() => {
       y: n.y,
       z: n.z,
       flue,
-      sauna: !!R.baenke && n.fest === 'ofen',
+      sauna: (!!R.baenke || !!n.sauna) && n.fest === 'ofen', // natur-haeuser: a barrel's stove (n.sauna)
       zuber: !!n.zuber,
       i: n.d ? n.i : -1,
     });
@@ -426,7 +426,8 @@ export const GGNUTZEN = (() => {
   function lampe(id, L, n, k) {
     const d = GBINNEN.ding(n.d),
       key = 'gginnen:' + id + ':' + n.i + ':' + n.k,
-      elektrisch = !!(d && (d.decke || (d.wand && d.hoch) || d.daemmer)), // natur-aussen: daemmer – solar, comes on at dusk
+      // natur-aussen: daemmer – solar, comes on at dusk; natur-haeuser: a lamp built in (n.selbst) too
+      elektrisch = !!(d && (d.decke || (d.wand && d.hoch) || d.daemmer)) || !!n.selbst,
       R = L.B.innen.raum,
       // where the light comes from: just under a ceiling lamp's shade, in the glass of a lantern
       rec = {

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GGVREIN as V } from '../../src/gg/gg_verweilen_rein.js';
 import { GGKOERPER as K } from '../../src/gg/gg_verweilen_koerper.js';
+import { GGRAUCH as RAUCH } from '../../src/gg/gg_feuer_rauch.js';
 import { GGVTON as T } from '../../src/gg/gg_verweilen_ton.js';
 
 const P = V.pendel({ H: V.HAKEN.z, z: 0.8, k: 0.13 });
@@ -163,6 +164,37 @@ test('one’s own body: closed nets lying in the cloth, seen from the eye', () =
         `${k} ${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)} under the cloth ${V.form(t, q, 1)[2].toFixed(2)}`
       );
     }
+  // the shirt hangs over the trousers and nowhere cuts through them: all that is under it lies at least four millimetres inside its cloth
+  let unter = 0;
+  for (let i = 0; i < L.hose.pos.length; i += 3) {
+    const p = [L.hose.pos[i], L.hose.pos[i + 1], L.hose.pos[i + 2]],
+      t = (2 / Math.PI) * Math.asin(Math.min(1, Math.abs(p[1]) / K.HEMD.breit(p[0])));
+    if (p[0] > K.HEMD.saum(p[1] < 0 ? -t : t) + 0.004 || p[2] < K.HEMD.mitte(p[0]) - 0.02) continue;
+    unter++;
+    assert.ok(
+      K.HEMD.innen(p) < 0.965,
+      `trousers through the shirt at ${p.map(v => v.toFixed(3))}: ${K.HEMD.innen(p).toFixed(3)}`
+    );
+  }
+  assert.ok(unter > 200, 'the trousers go up under the shirt: ' + unter);
+  // two arms: as much sleeve and skin on the left as on the right, and all of it gone while the hands hold a book
+  const seiten = [0, 0];
+  for (let i = L.ohneArm.haut; i < L.haut.idx.length; i++) seiten[L.haut.pos[L.haut.idx[i] * 3 + 1] > 0 ? 0 : 1]++;
+  assert.ok(seiten[0] > 9000 && seiten[1] > 9000, 'both arms: ' + seiten);
+  // the hands lie on the shirt: their lowest points within a centimetre of its cloth or a little pressed into it
+  for (const s of [-1, 1]) {
+    let tief = 9;
+    for (let i = L.ohneArm.haut; i < L.haut.idx.length; i++) {
+      const k = L.haut.idx[i] * 3,
+        p = [L.haut.pos[k], L.haut.pos[k + 1], L.haut.pos[k + 2]];
+      if (Math.abs(p[1]) > 0.1 || (s > 0 ? p[0] > -0.11 : p[0] < -0.07 || p[0] > 0.07)) continue;
+      tief = Math.min(tief, p[2] - K.HEMD.flaeche(p[0], (2 / Math.PI) * Math.asin(p[1] / K.HEMD.breit(p[0])))[2]);
+    }
+    assert.ok(
+      tief < 0.012 && tief > -0.012,
+      `the hand ${s > 0 ? 'left' : 'right'} rests on the belly: ${tief.toFixed(4)}`
+    );
+  }
   // both feet are in the picture when one looks just over them, the eye above the chest
   const fern = [];
   for (let i = 0; i < L.haut.pos.length; i += 3) if (L.haut.pos[i] > 0.8) fern.push(L.haut.pos[i + 2]);
@@ -258,4 +290,47 @@ test('the small sounds: finite, no clicks at their ends, not too loud, no two th
     if (T.VIELE[a] > 1) assert.notDeepEqual(Array.from(T.rechne(a, 1).slice(500, 540)), Array.from(x.slice(500, 540)));
   }
   assert.equal(T.rechne('gibtsnicht'), null);
+});
+
+test('smoke and steam: many pale wisps, red only just over the flames, every one of them ends', () => {
+  const zufall = (
+      a => () =>
+        (a = (a * 16807) % 2147483647) / 2147483647
+    )(7),
+    aus = [];
+  for (const art of [0, 1, 2]) {
+    let L = [],
+      viel = 0,
+      stau = 0;
+    for (let i = 0; i < 60 * 18; i++) {
+      stau += RAUCH.rate(art, 5) / 60;
+      while (stau >= 1 && i < 60 * 9) {
+        stau--;
+        L.push(RAUCH.neu(art, 2, 3, 0.4, zufall));
+      }
+      L = L.filter(p => RAUCH.schritt(p, 1 / 60, i / 60));
+      viel = Math.max(viel, L.length);
+      for (const p of L) {
+        const [r, g, b, o, w] = RAUCH.sicht(p, 0.09, aus);
+        for (const v of [r, g, b, o, w, p.x, p.y, p.z]) assert.ok(Number.isFinite(v));
+        assert.ok(o >= 0 && o < 0.32 && w > 0.05 && w < 1.7, `${o} ${w}`);
+        // by night: above one's head (and always over a flue) it is grey, not orange
+        if (art || p.z > 0.4 + 0.9) assert.ok(r < b * 1.6 && r < 0.12, `${r} ${b}`);
+        assert.ok(Math.hypot(p.x - 2, p.y - 3) < 3.2, 'it stays a plume');
+      }
+    }
+    assert.equal(L.length, 0, 'the last wisp is gone');
+    assert.ok(viel > (art === 2 ? 12 : 40) && viel < 110, `${art}: ${viel} in the air at once`);
+  }
+  // its picture: clear all round every one of the four clouds, dense in the middle
+  const n = 64,
+    A = RAUCH.bild(n);
+  for (let i = 0; i < n; i++) for (const k of [0, 31, 32, 63]) assert.ok(A[k * n + i] < 9 && A[i * n + k] < 9);
+  for (const [x, y] of [
+    [16, 16],
+    [48, 16],
+    [16, 48],
+    [48, 48],
+  ])
+    assert.ok(A[y * n + x] > 90);
 });

@@ -1308,6 +1308,7 @@ export const GG = (() => {
     'keydown',
     e => {
       if (!G.on || HUD.open || HUD.invOpen) return;
+      if (document.body.dataset.ggtb) return; // natur-tagebuch: the open diary has the keys (gg/gg_tagebuch.js)
       const k = String(e.key || '').toLowerCase(),
         v = ansichtNow(),
         stop = () => {

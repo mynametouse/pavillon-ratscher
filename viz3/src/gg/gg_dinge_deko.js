@@ -124,7 +124,7 @@ export const GGD_DEKO = {
       text: 'Margeriten, Kornblumen, Mohn und Gräser aus der eigenen Wiese, in der Emaillekanne.',
       kat: 'deko',
       bau: 'strausswiese',
-      mass: [0.35, 0.5, 0.32],
+      mass: [0.35, 0.5, 0.33],
       klein: true,
       boden: true,
       passt: [D, L, G],
@@ -165,6 +165,8 @@ export const GGD_DEKO = {
       bau: 'tuerkranz',
       mass: [0.54, 0.61, 0.14],
       wand: true,
+      tuer: true,
+      haft: [0.24, 0.04, 0.6],
       hoch: 1.35,
       passt: [D, L],
       such: 'Kranz Tür Haustür Willkommen Wand Weide',
@@ -1451,7 +1453,7 @@ export const GGD_DEKO = {
         else B.kopf(K, R, 'roeschen', p, aus, R.r(0.046, 0.064), i % 3 ? ROSA : CREME);
       });
       for (const s of [-1, 1]) {
-        H.fleck(K, 'erde', [s * w, 0, 0.002], 0.27, 0.04, R, { n: 22, oval: 1.25, wild: 0.24, kruemel: 5 });
+        H.fleck(K, 'erdreich', [s * w, 0, 0.002], 0.27, 0.04, R, { n: 22, oval: 1.25, wild: 0.24, kruemel: 5 });
         H.halme(K, 'halmgruen', [s * w, 0.28, 0], 0.08, 12, 0.08, 0.2, R);
         H.halme(K, 'halmgruen', [s * w, -0.28, 0], 0.08, 12, 0.08, 0.2, R);
       }

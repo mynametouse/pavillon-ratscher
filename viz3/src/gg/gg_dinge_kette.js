@@ -73,7 +73,23 @@ export const GGKETTE = (() => {
         const g = GPLAN.M.sizeAt(e.p, e.age, e.seed);
         if (g.h > 3.2) baeume.push([e.x, e.y, g.w / 2, g.h]);
       }
-    return { baeume, waende };
+    // a post of its own does not stand in a table, a bed, a house
+    const frei = (px, py) => {
+      const Q = [
+        [px - 0.15, py - 0.15],
+        [px + 0.15, py - 0.15],
+        [px + 0.15, py + 0.15],
+        [px - 0.15, py + 0.15],
+      ];
+      for (const b of Si.buildings || []) if (b.foot && b.foot.length > 2 && GBREGELN.overlap(Q, b.foot)) return false;
+      for (const L of GB3D.LIVE.values()) {
+        const T = GBKAT.typ(L.it.typ);
+        if (!T || T.luft || T.fl || (L.B.innen && L.B.innen.haengt)) continue;
+        if (GBREGELN.overlap(Q, GBREGELN.grundriss(L.it, L.B))) return false;
+      }
+      return true;
+    };
+    return { baeume, waende, frei };
   }
   // ---- what the model really shows there: the trunk at that height, the board of the wall ----
   const M = new THREE.Matrix4(),

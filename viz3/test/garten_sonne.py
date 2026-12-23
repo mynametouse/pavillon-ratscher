@@ -228,8 +228,9 @@ with lib.browser() as b:
         klick('#ggtop [data-knopf=jahreszeit]')
         warte("GGSONNE.zeit().offen", 30)
         mz = box('#ggzeit')
-        ck('a click opens its menu under the button: four seasons, three times of day, „Zurück zu heute“ (not yet: nothing changed)',
-           mz and kn and mz[1] >= kn[3] and E("document.querySelectorAll('#ggzeit [data-zeit]').length") == 4 and E("document.querySelectorAll('#ggzeit [data-stunde]').length") == 3
+        # (natur-aussen, V23b: „Nacht“ has come as the fourth hour)
+        ck('a click opens its menu under the button: four seasons, four times of day, „Zurück zu heute“ (not yet: nothing changed)',
+           mz and kn and mz[1] >= kn[3] and E("document.querySelectorAll('#ggzeit [data-zeit]').length") == 4 and E("document.querySelectorAll('#ggzeit [data-stunde]').length") == 4
            and E("document.querySelector('#ggzeit [data-heute]').disabled") is True, json.dumps([mz, kn]))
         klick('#ggzeit [data-zeit=winter]')
         klick('#ggzeit [data-stunde=abend]')

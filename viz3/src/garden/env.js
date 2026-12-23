@@ -622,9 +622,10 @@ export function mkGroundMat(cut) {
         float gFade = smoothstep( 22.0, 75.0, length( vViewPosition ) ), bIn = smoothstep( 0.89, 0.99, gMsk.g );
         vec3 gCol = gPaint.rgb;
         // the lie of the land: a few centimetres up and down, ways a little lower – the light shows it (gBoH, metres)
-        gBoH = 0.11 * bN.x + 0.034 * bN.y + 0.007 * bN.z - 0.035 * bM.g;
-        float gM1 = lnNoise( gW * 0.115 ) * 0.62 + lnNoise( gW * 0.41 + 7.3 ) * 0.38, gM2 = lnNoise( gW * 0.032 + 3.1 );
-        vec3 gTint = mix( vec3( 0.9, 0.93, 0.82 ), vec3( 1.07, 1.06, 0.97 ), gM1 ) * mix( vec3( 1.0 ), vec3( 1.1, 1.03, 0.84 ), smoothstep( 0.55, 0.9, gM2 ) * 0.55 );   // patches: lusher, drier, clover
+        gBoH = 0.17 * bN.x + 0.052 * bN.y + 0.007 * bN.z - 0.035 * bM.g;
+        vec3 gTint = vec3( 1.0 );
+        if ( gMsk.g < 0.99 ) { float gM1 = lnNoise( gW * 0.115 ) * 0.62 + lnNoise( gW * 0.41 + 7.3 ) * 0.38, gM2 = lnNoise( gW * 0.032 + 3.1 );
+          gTint = mix( vec3( 0.9, 0.93, 0.82 ), vec3( 1.07, 1.06, 0.97 ), gM1 ) * mix( vec3( 1.0 ), vec3( 1.1, 1.03, 0.84 ), smoothstep( 0.55, 0.9, gM2 ) * 0.55 ); }   // patches: lusher, drier, clover
         #ifdef USE_NORMALMAP
         if ( uHasL > 0.5 ) { vec2 wq = vNormalMapUv; vec3 lawn = texture( tDet, vec3( wq, ${LY('lawn')} ) ).rgb; vec3 grav = texture( tDet, vec3( wq * uGK, ${LY('gravel')} ) ).rgb;
           vec3 lawn2 = texture( tDet, vec3( mat2( 0.8, -0.6, 0.6, 0.8 ) * wq * 0.43 + 0.17, ${LY('lawn')} ) ).rgb;   // second, rotated sample against visible tiling
@@ -636,13 +637,15 @@ export function mkGroundMat(cut) {
           float fw = length( fwidth( gW ) );
           vec3 bC = bTon * mix( vec3( 1.0 ), dt, 1.0 - 0.35 * bZ.x );
           // bare soil: crumbly, a few small stones; clover: leaf by leaf, white heads in summer
-          float korn = boN( bQ * 31.0 ) * 0.6 + boN( bQ * 83.0 ) * 0.4, nah = 1.0 - smoothstep( 0.004, 0.03, fw );
-          bC = mix( bC, vec3( 0.150, 0.106, 0.056 ) * mix( 1.0, 0.55 + 0.9 * korn, nah ) * ( 0.8 + 0.2 * dl ), bZ.y * 0.88 );
-          bC *= 1.0 + bZ.x * nah * 0.55 * ( korn - 0.5 );
+          float korn = 0.5, nah = 1.0 - smoothstep( 0.004, 0.03, fw );
+          if ( bZ.y > 0.0 && nah > 0.0 ) korn = boN( bQ * 31.0 ) * 0.6 + boN( bQ * 83.0 ) * 0.4;
+          bC = mix( bC, vec3( 0.150, 0.106, 0.056 ) * mix( 1.0, 0.55 + 0.9 * korn, nah ) * ( 0.8 + 0.2 * dl ), smoothstep( 0.2, 0.8, bZ.y + nah * ( 1.1 * ( 0.5 - korn ) + 0.5 * ( 1.0 - dl ) ) * ( 1.0 - bZ.y ) * bZ.y * 5.0 ) * 0.9 );   // (its edge in crumbs and single blades)
+          if ( bZ.x > 0.05 && nah > 0.0 ) bC *= mix( 1.0, boKlee( bQ ) * 1.12, nah * smoothstep( 0.2, 0.6, bZ.x ) * 0.85 );
           if ( uHasL2 > 0.5 ) { float lit = bM.r * ( 0.7 + 0.3 * bN.y ) * ( 0.3 + 0.4 * uBoJ.x ); vec3 lf = texture( tDet, vec3( wq * uL2K, ${LY('lawn2')} ) ).rgb; bC = mix( bC, lf * vec3( 0.72, 0.7, 0.66 ), lit ); }
           if ( uBoJ.x > 0.01 ) { float me = uBoJ.x * ( 0.85 * bM.r + 0.1 * smoothstep( 0.45, 0.9, bN.x ) + 0.02 );
             vec4 l1 = boBlatt( bQ, 0.105, me, fw ), l2 = boBlatt( bQ.yx + 3.1, 0.075, 0.8 * me, fw );
             bC = mix( mix( bC, l2.rgb, l2.a ), l1.rgb, l1.a ); }
+          if ( bM.r > 0.05 && fw < 0.02 ) bC = mix( bC, vec3( 0.13, 0.1, 0.075 ), 0.85 * boZweig( bQ, 0.45 * bM.r, fw ) );
           vec3 nearC = mix( bC, grav * 1.1, gMsk.r );
           gCol = mix( gPaint.rgb, nearC, gMsk.g * ( 1.0 - gFade * 0.9 * ( 1.0 - bIn ) ) ); }
         #endif

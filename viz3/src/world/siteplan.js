@@ -5,7 +5,7 @@ import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
 import { $, cam, scene, stage, V, VARIANT } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
-import { bldRects, bldSet, BUILD, inRect, rectCorners } from '../core/geo.js';
+import { bldEigen, bldRects, bldSet, BUILD, inRect, rectCorners } from '../core/geo.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { dirFromAz, placeSun, S0, setSunDir, sun, sunC } from '../garden/env.js';
 import { KERN } from '../core/kern.js';
@@ -176,7 +176,7 @@ export const SITEPLAN = (() => {
   // move a building; furniture added by hand that stands inside it moves along
   function moveBld(k, dx, dy, da) {
     const B = BUILD[k];
-    const R = bldRects(B);
+    const R = bldEigen(B);
     B.extra = PLANNER.ITEMS.filter(it => it.added && !it.removed && R.some(r => inRect(r, it.x, it.y)));
     bldSet(k, dx, dy, da);
     B.extra = null;
@@ -325,7 +325,8 @@ export const SITEPLAN = (() => {
   function pickBld(e, gp) {
     _rc.setFromCamera(ndc(e), cam);
     // garten-bestand: what a draft of the garden mode changed is the draft's (gbau/gb_bestand.js), not the plan of the site's
-    const frei = k => !(window.GBBEST && GBBEST.aend(k));
+    // (natur-haus2: nor today's garage – it stands on its slab, from which the whole garden is measured; the plan of the site has the later one's place)
+    const frei = k => !(window.GBBEST && GBBEST.aend(k)) && !(k === 'garage' && (window.PHASE | 0) < 1);
     const hits = _rc.intersectObjects(
       BKEYS.filter(frei).map(k => BUILD[k].root),
       true
@@ -389,7 +390,8 @@ export const SITEPLAN = (() => {
       out = [];
     let warn = false;
     const hit = [];
-    if (R.some(r => rectsOverlap(r, PAV))) hit.push('Pavillon');
+    // (natur-haus2: today it is the old garage that stands there – it is among the buildings below)
+    if ((window.PHASE | 0) > 0 && R.some(r => rectsOverlap(r, PAV))) hit.push('Pavillon');
     for (const o of BKEYS)
       if (o !== k && bldRects(BUILD[o]).some(q => R.some(r => rectsOverlap(r, q)))) hit.push(BUILD[o].short);
     if (hit.length) {

@@ -77,6 +77,9 @@ with lib.browser() as b:
             pg.click('#ggneu [data-neu="2"]'); settle(3)
             ck('a click leads there: „Wege“ on the shelf of the same name', E("document.getElementById('ggneu').hidden && GG.bibliothek.fachId === 'wege' && GG.bibliothek.gruppe === 'Wege'"), J("NO.regal()"))
             ck('and it is kept: this version does not show it again', J("SAVE.get('pav-gg-neu-v1')") == {'v': 1, 'n': E("GGNEU.VERSION")})
+            E("GGNEU.zeige()"); settle(2); time.sleep(1.2); raf(); bild('01_neu_weiter')
+            n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || 0]), w: !!document.querySelector('#ggneu [data-neu=w]') })")
+            ck('the newer version comes after it: its own six things, each with a picture, nothing further', n['v'] > 'V23b' and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']) and not n['w'], json.dumps(n, ensure_ascii=False))
         E("window.GGNEU && GGNEU.zu()"); settle(2)
 
         if teil('regale'):
