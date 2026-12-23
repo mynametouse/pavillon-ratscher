@@ -79,7 +79,7 @@ with lib.browser() as b:
             ck('all six pictures are there', len(ok) == 6 and all(w >= 200 for w in ok), json.dumps(ok))
             pg.click('#ggneu [data-neu="2"]'); settle(3)
             r = J("NO.regal()"); bild('00b_neu_wege')
-            ck('a click leads there: the shelf „Wege“ with all its groups in sight – ways, beds, lawns, water, fences', E("document.getElementById('ggneu').hidden && GG.bibliothek.fachId === 'wege' && GG.bibliothek.gruppe === ''") and 'kacheln' in r['art'] and len(r['kacheln']) >= 4 and all(k[2] for k in r['kacheln']) and all(any(w in k[0] for k in r['kacheln']) for w in ('Wege', 'Beete', 'Wiesen', 'Bach', 'Zaun')), json.dumps(r, ensure_ascii=False)[:600])
+            ck('a click leads there: the shelf „Wege“ with all its groups in sight – ways, beds, water, borders (v26-menue: four instead of nine)', E("document.getElementById('ggneu').hidden && GG.bibliothek.fachId === 'wege' && GG.bibliothek.gruppe === ''") and 'kacheln' in r['art'] and [k[0] for k in r['kacheln']] == ['Wege und Plätze', 'Beete und Wiesen', 'Teich und Bach', 'Zaun, Hecke, Mauer'] and all(k[2] for k in r['kacheln']), json.dumps(r, ensure_ascii=False)[:600])
             # who has seen it once is no newcomer any more: the news of this version, and from there on to what the garden can do
             E("GGNEU.zeige()"); settle(3); time.sleep(1.2); raf(); bild('01_neu_v26')
             n = J("({ v: GGNEU.VERSION, t: document.querySelector('#ggneu h3').textContent, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || 0]), w: (document.querySelector('#ggneu [data-neu=w]') || {}).textContent })")
