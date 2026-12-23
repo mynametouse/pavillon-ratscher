@@ -217,7 +217,7 @@ export const PFURLAUB = (() => {
         .filter(q => q.key === 'maehroboter')
         .reduce((s, q) => s + (q.o.produkt === 'frei' ? 500 : 250), 0);
       S.push(
-        `Der Mäher fährt an ${V.fahrten} Tagen hinaus und hält das Gras auf 5 cm${m2 > e * 1.15 ? `, dort, wo er hinkommt (${e} von ${round(m2 / 10) * 10} m²). Auf dem Rest steht es ${cm(g)} hoch` : ''}.`
+        `Der Mäher fährt an ${V.fahrten} Tagen hinaus und hält das Gras auf 5 cm${m2 > e * 1.15 ? `, dort, wo er hinkommt (${e} von ${PFAUF.zahl(round(m2 / 10) * 10)} m²). Auf dem Rest steht es ${cm(g)} hoch` : ''}.`
       );
     } else if (helfer && (E.geraete || []).some(e => e.key === 'maehroboter') && WACHS[o.m - 1] > 0.05)
       S.push(`Der Mähroboter bleibt stehen, ihm fehlt der Strom. Das Gras steht am Ende ${cm(g)} hoch.`);

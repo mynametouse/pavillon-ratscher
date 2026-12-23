@@ -342,6 +342,8 @@ export const PFAUF = (() => {
     }
     return `${Math.round(h)} Stunden`;
   }
-  return { flaeche, rechne, haus, wort, WOCHEN, tageDa };
+  // „1.280“, as it is written here
+  const zahl = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
+  return { flaeche, zahl, rechne, haus, wort, WOCHEN, tageDa };
 })();
 if (typeof window !== 'undefined') window.PFAUF = PFAUF;

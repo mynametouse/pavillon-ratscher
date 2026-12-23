@@ -242,7 +242,12 @@ export const GGPFLEGE = (() => {
       let q;
       do {
         const t1 = performance.now();
-        q = L.next();
+        try {
+          q = L.next();
+        } catch (e) {
+          console.warn('gg_pflege', e);
+          q = { done: true };
+        }
         U.msTeil = Math.max(U.msTeil, performance.now() - t1);
       } while (!q.done && performance.now() - t0 < 7);
       if (q.done) fertig(q.value);
@@ -254,10 +259,13 @@ export const GGPFLEGE = (() => {
   function suche() {
     const { E, R, K } = U;
     haeppchen(PFWEGE.suche(E, R, K), L => {
-      U.L = L;
-      U.T = safe(() => PFWEGE.leiter(E, R, K, L), []);
-      reicht();
+      U.L = L || [];
       zeichne();
+      haeppchen(PFWEGE.leiterSchritte(E, R, K, U.L), T => {
+        U.T = T || [];
+        reicht();
+        zeichne();
+      });
     });
   }
   const reicht = () => (U.F = U.T ? safe(() => PFWEGE.fuer(U.T, U.E, U.R, U.K, U.ziel), null) : null);
@@ -320,7 +328,7 @@ export const GGPFLEGE = (() => {
       wegeHtml(q) +
       `<ul class="gg-pf-t2">${T.map(
         t =>
-          `<li${t.id ? ` data-ding="${t.id}" role="button" tabindex="0"` : ''}><span>${esc(t.was)}${t.m2 ? `, rund ${Math.round(t.m2 / 10) * 10 || Math.round(t.m2)} m²` : ''}</span><i>${std(t.h)}</i></li>`
+          `<li${t.id ? ` data-ding="${t.id}" role="button" tabindex="0"` : ''}><span>${esc(t.was)}${t.m2 ? `, rund ${PFAUF.zahl(Math.round(t.m2 / 10) * 10 || t.m2)} m²` : ''}</span><i>${std(t.h)}</i></li>`
       ).join('')}${rest > 0 ? `<li class="mehr">und ${rest} weitere</li>` : ''}</ul>` +
       `<details class="gg-pf-w"><summary>Woher?</summary><p>${esc(q.woher[0])}</p><p>${q.woher[1] ? 'Quelle: ' + esc(q.woher[1]) + '.' : 'Angenommen, keine Quelle.'} Für diesen Garten ${std(q.von)} bis ${std(q.bis)} im Jahr${q.ohne ? `, ohne die Helfer wären es ${std(q.ohne)}` : ''}.</p></details></div>`
     );

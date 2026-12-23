@@ -42,7 +42,7 @@ export const PFWEGE = (() => {
       art: 'natur',
       name: 'Blumenwiese statt Rasen',
       satz: x =>
-        `Rund ${rund(x.m2, 10)} m², auf die keiner tritt, mähst du nur noch zweimal im Jahr. Wege und Sitzplätze behalten kurzes Gras.`,
+        `Rund ${PFAUF.zahl(rund(x.m2, 10))} m², auf die keiner tritt, mähst du nur noch zweimal im Jahr. Wege und Sitzplätze behalten kurzes Gras.`,
       braucht: 'Im ersten Sommer zwei- bis dreimal kürzen, dann blüht sie im zweiten.',
       ops(E, R, K) {
         if ((E.heute ? E.heute.gras : 0) < 150) return null;
@@ -298,7 +298,7 @@ export const PFWEGE = (() => {
       art: 'technik',
       name: 'Mähroboter',
       satz: x =>
-        `Fährt werktags von 10 bis 15 Uhr${x.teil ? ` und schafft ${x.fl} von rund ${x.m2} m²` : ''}. In der Dämmerung schläft er, dann sind die Igel unterwegs.`,
+        `Fährt werktags von 10 bis 15 Uhr${x.teil ? ` und schafft ${x.fl} von rund ${PFAUF.zahl(x.m2)} m²` : ''}. In der Dämmerung schläft er, dann sind die Igel unterwegs.`,
       braucht: 'Strom an der Station und eine ebene Kante am Beet.',
       preis: R => (m2(R, 'rasen') > 260 ? [900, 1100] : [350, 700]),
       wh: R => (m2(R, 'rasen') > 260 ? 230 : 70),
@@ -544,7 +544,15 @@ export const PFWEGE = (() => {
 
   // ---------------- „So viel Zeit haben wir“ ----------------
   // one way after the other, the cheapest hour first (what costs nothing leads, among it nature before a device); every step reckoned with those before it
-  function leiter(E, R, K, L0) {
+  const leiter = (E, R, K, L0) => {
+    const S = leiterSchritte(E, R, K, L0);
+    for (;;) {
+      const q = S.next();
+      if (q.done) return q.value;
+    }
+  };
+  // (the same in small steps: a reckoning each)
+  function* leiterSchritte(E, R, K, L0) {
     const offen = (L0 || liste(E, R, K)).filter(w => !w.an && w.stand !== 'zukunft' && w.stand !== 'versuch'),
       out = [];
     const wert = w => ((w.preis[0] + w.preis[1]) / 2 + 15 + RANG[w.art] * 10) / Math.max(0.1, w.h);
@@ -553,6 +561,7 @@ export const PFWEGE = (() => {
       R1 = R,
       preis = [0, 0];
     for (const w of offen) {
+      yield w.id;
       const E2 = nach(E1, w.tun, K),
         R2 = PFAUF.rechne(E2);
       if (R1.h - R2.h < 0.3) continue; // (another way has done it already)
@@ -589,6 +598,6 @@ export const PFWEGE = (() => {
       reicht: Z.woche <= ziel + 0.02,
     };
   }
-  return { WEGE, suche, liste, eins, nach, leiter, fuer, RANG };
+  return { WEGE, suche, liste, eins, nach, leiter, leiterSchritte, fuer, RANG };
 })();
 if (typeof window !== 'undefined') window.PFWEGE = PFWEGE;
