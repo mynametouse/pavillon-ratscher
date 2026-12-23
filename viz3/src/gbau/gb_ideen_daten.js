@@ -758,7 +758,7 @@ export const GBIDAT = (() => {
       id: 'selbstversorger',
       beste: [1, 3, 2], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       name: 'Selbstversorger',
-      idee: 'Kurze Wege von der Ernte in die Küche: Gemüse in der Sonne, Obst im Wind, Kompost dazwischen.',
+      idee: 'Kurze Wege von der Ernte in die Küche: Gemüse in der Sonne, Obst daneben, der Kompost in Reichweite.',
       kurz: 'Gemüse, Obst, Vorrat',
       text: 'Ein Garten zum Ernten: Gewächshaus und Hochbeete in der Sonne, Gemüsebeete, Obstbäume mit ihren Befruchtern, Beeren, Kompost und Regenwasser.',
       stil: 'laerche',

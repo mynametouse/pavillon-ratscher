@@ -183,6 +183,47 @@ test('the year: something begins to bloom by May, the beds go on to September, s
     'most gardens keep something for the winter'
   );
 });
+test('what the ideas promise is there: the play lawn seen from fire and table, table and wood’s edge facing each other, a light across the pond, low lights under the stars', () => {
+  const haus = () => ECHT.buildings.map(b => b.foot),
+    frei = (a, b, H) => {
+      for (let t = 0; t <= 1; t += 0.02)
+        if (H.some(P => F.drin(P, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))) return false;
+      return true;
+    },
+    I = id => DA.get(id).items,
+    ein = (id, st, typ) => I(id).find(it => it.st === st && it.typ === typ);
+  // the family's garden
+  const wiese = ein('familiengarten', 'spielwiese', 'rasen-frei');
+  for (const st of ['feuerrund', 'tafelrund']) {
+    const p = ein('familiengarten', st, 'platz-frei');
+    assert.ok(frei([p.x, p.y], [wiese.x, wiese.y], haus()), 'familiengarten: the lawn is seen from ' + st);
+  }
+  // the wood's edge
+  const bank = I('waldrandgarten').find(it => it.st === 'waldrand' && /bank/.test(was(it))),
+    tisch = ein('waldrandgarten', 'tafelrund', 'platz-frei'),
+    zum = (Math.atan2(tisch.x - bank.x, tisch.y - bank.y) * 180) / Math.PI;
+  assert.ok(
+    frei([bank.x, bank.y], [tisch.x, tisch.y], haus()) && winkel(zum, bank.az - 90) < 45,
+    'the bench looks at the table'
+  );
+  // the pond: a light on the shore opposite the bench
+  const teich = ein('bachgarten', 'teichplatz', 'teich-frei'),
+    b2 = ein('bachgarten', 'teichplatz', 'gartenbank'),
+    hin = (Math.atan2(teich.x - b2.x, teich.y - b2.y) * 180) / Math.PI;
+  assert.ok(
+    I('bachgarten').some(it => {
+      if (!/latern/.test(was(it))) return false;
+      const a = (Math.atan2(it.x - teich.x, it.y - teich.y) * 180) / Math.PI;
+      return Math.hypot(it.x - teich.x, it.y - teich.y) < 4.5 && winkel(a, hin) < 70;
+    }),
+    'a light at the far shore'
+  );
+  // the stars: nothing that shines is taller than 80 cm, no string of lights
+  for (const it of I('sternengarten'))
+    if (/latern|leucht|licht|kette|fackel/.test(was(it))) assert.ok(GGDATEN.byId.get(was(it)).mass[1] < 0.8, was(it));
+  // the arches: three over the way
+  assert.equal(I('rosenbogen').filter(it => it.typ === 'rosenbogen').length, 3);
+});
 test('one looks at what the garden is about: nothing upright right before it, the same place by day and in the evening', () => {
   for (const g of L) {
     const i = DA.get(g.id),

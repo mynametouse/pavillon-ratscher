@@ -921,7 +921,7 @@ export const GGIDEEN = (() => {
         0,
         6
       );
-      R.status = `${nm}: „${idee.name}“, Pflanzen nach 10 Jahren.`;
+      R.status = `${nm}: „${idee.name}“. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       zeigeImRahmen(idee);
       gewachsen(idee);
     } catch (e) {
@@ -1050,7 +1050,7 @@ export const GGIDEEN = (() => {
       zeigeImRahmen(c.idee);
       gewachsen(c.idee);
       R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
-      R.status = `${c.G.idee ? c.G.idee + ' ' : ''}Gezeigt wird „${c.idee.name}“, die Pflanzen zehn Jahre alt.`; // (v25-stimmig)
+      R.status = `${c.G.idee || c.G.name + '.'} So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       neuZeichnen();
     },
   });
@@ -1230,7 +1230,7 @@ export const GGIDEEN = (() => {
       if (r && r.ok) {
         gewachsen(idee);
         R.letzte = null;
-        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}, Pflanzen nach 10 Jahren.`;
+        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       }
       return r;
     },

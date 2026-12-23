@@ -762,7 +762,7 @@ export const GBSZDATEN = (() => {
     {
       id: 'fruehstueck',
       name: 'Frühstücksplatz in der Morgensonne',
-      kurz: 'Runder Tisch, zwei Stühle, frische Kräuter',
+      kurz: 'Runder Tisch in der Sonne, frische Kräuter',
       gut: 'Der erste Kaffee des Tages, mit Sonne im Gesicht und Schnittlauch, den man nur abschneiden muss.',
       gruppe: 'tisch',
       sucht: 'morgen',
@@ -790,8 +790,9 @@ export const GBSZDATEN = (() => {
         };
         s(236, STUHL, KISSEN, { kern: true });
         s(128, STUHL, KISSEN2, { kern: true });
-        if (K.g > 0) s(318, ['holzstuhl', 'bauernstuhl'], KISSEN3);
-        if (K.g > 1) s(42, ['holzstuhl'], KISSEN);
+        // (v25-stimmig: at one table one kind of chair – every one a different one is the coffee table's idea, below)
+        if (K.g > 0) s(318, STUHL, KISSEN3);
+        if (K.g > 1) s(42, STUHL, KISSEN);
         K.stell(['kraeuterkisten', 'pflanzkasten-hoch'], K.gr(-1.5, -1.78, -2.15), -0.85, [0.3, 0.4]);
         K.stell(['terrakotta-gruppe', 'geranien', 'lorbeer'], K.gr(1.5, 1.8, 2.2), -0.78, [0, 0.6]);
         if (K.g > 0) K.stell(K.eins([['fasshortensie'], ['erdbeerturm']]).concat('zitrone'), 1.85, 0.95, 0);
