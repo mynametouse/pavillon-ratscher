@@ -277,19 +277,19 @@ export const GGSELBST = (() => {
     if (K.art === 'bank')
       return maehe(
         [
-          [-l - 0.9, -1.3],
-          [1.3, -1.3],
-          [1.3, 1.2],
-          [-l - 0.9, 1.2],
+          [-l - 1.8, -1.9],
+          [2.2, -1.9],
+          [2.2, 2.1],
+          [-l - 1.8, 2.1],
         ].map(q => K.P.welt([q[0], q[1], 0]))
       );
     const H = B.P.bauH;
     maehe(
       [
-        [H[0] - 1.4, H[2] - 1.4],
-        [H[1] + 1.4, H[2] - 1.4],
-        [H[1] + 1.4, H[3] + 1.4],
-        [H[0] - 1.4, H[3] + 1.4],
+        [H[0] - 1.9, H[2] - 1.9],
+        [H[1] + 1.9, H[2] - 1.9],
+        [H[1] + 1.9, H[3] + 1.9],
+        [H[0] - 1.9, H[3] + 1.9],
       ].map(q => B.zuOrt(q[0], q[1]))
     );
   }
@@ -381,7 +381,7 @@ export const GGSELBST = (() => {
       '<div class="gsb-feld"></div>' +
       '<aside class="gsb-zettel" hidden><small></small><b></b><span></span></aside>' +
       '<ol class="gsb-wege" aria-label="Was zu tun ist"></ol>' +
-      '<div class="gsb-knoepfe"><button type="button" class="gg-btn" data-g="lass" title="Diesen Handgriff macht der Trupp (N)">Überspringen</button><button type="button" class="gg-btn" data-g="ende" title="Zurück zum Zuschauen (Esc)">Zurück</button></div>' +
+      '<div class="gsb-knoepfe"><button type="button" class="gg-btn" data-g="lass" title="Diesen Handgriff macht der Trupp (N)">Überspringen</button><button type="button" class="gg-btn" data-g="ende" title="Aufhören und zurück (Esc)">Zurück</button></div>' +
       `<div class="gsb-hilfe" role="status" hidden>${MAUS}<div><b></b><span></span></div><kbd></kbd></div>` +
       '<div class="gsb-warn" role="status" hidden></div>' +
       '<section class="gsb-karte" hidden></section>';
@@ -436,6 +436,7 @@ export const GGSELBST = (() => {
     E.wege.hidden = S.L.length < 2;
   }
   function lesen() {
+    if (E && E.liest !== (S.ph !== 'tun')) E.el.classList.toggle('lesen', (E.liest = S.ph !== 'tun'));
     if (!E || !S.K) return;
     const h = S.K.hilfe,
       zu = S.ph !== 'tun',
@@ -468,7 +469,7 @@ export const GGSELBST = (() => {
       (U2.reparatur && U2.reparatur.satz ? `<p class="gsb-rat">${esc(U2.reparatur.satz)}</p>` : '') +
       `<p class="gsb-wissen"><b>Gut zu wissen</b>${esc(U2.wissen)}</p>` +
       `<footer>${U2.reparatur ? `<button type="button" class="gg-btn${U2.stufe ? '' : ' acc'}" data-g="reparatur">${esc(U2.reparatur.text)}</button>` : ''}` +
-      `<button type="button" class="gg-btn${U2.stufe || !U2.reparatur ? ' acc' : ''}" data-g="weiter">${U2.stufe ? (letzte ? 'Zusehen, wie es weitergeht' : 'Weiter') : 'So lassen'}<kbd>E</kbd></button></footer>`;
+      `<button type="button" class="gg-btn${U2.stufe || !U2.reparatur ? ' acc' : ''}" data-g="weiter">${U2.stufe ? (letzte ? (S.G ? 'Zurück an die Arbeit' : 'Zusehen, wie es weitergeht') : 'Weiter') : 'So lassen'}<kbd>E</kbd></button></footer>`;
     E.karte.hidden = false;
   }
   // ---------------------------------------------------------------- the course of things ----------------------------------------------------------------
@@ -679,6 +680,7 @@ export const GGSELBST = (() => {
     E.alt = '-';
     E.hilfe.hidden = E.warn.hidden = E.zettel.hidden = true;
     const K = S.K;
+    if (K) K.still();
     if (S.F) S.F.g.visible = false;
     flug(alteSicht, 1.1, () => {
       if (K) K.ende();

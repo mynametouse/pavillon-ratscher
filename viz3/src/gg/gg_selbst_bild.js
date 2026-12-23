@@ -702,7 +702,7 @@ export const GGSBILD = (() => {
       h = 0.052,
       t = 0.024,
       M = {
-        gelb: U.mat({ color: 0xd9a514, roughness: 0.42, metalness: 0.15 }),
+        gelb: U.mat({ color: 0xf2b51c, emissive: 0x2c1f02, roughness: 0.4, metalness: 0.05 }),
         dunkel: U.mat({ color: 0x24262a, roughness: 0.6 }),
         hell: U.mat({ color: 0xe8ebe6, roughness: 0.5 }),
         glas: U.mat({ color: 0xaede1c, roughness: 0.08, transparent: true, opacity: 0.86 }),
@@ -813,7 +813,7 @@ export const GGSBILD = (() => {
   // ---------------------------------------------------------------- sawdust ----------------------------------------------------------------
   // flakes that fall under the cut and stay where they land, and the little heap that grows
   function spaene(U, n = 300) {
-    const G = new THREE.TetrahedronGeometry(0.0011, 0).scale(1.6, 0.5, 1),
+    const G = new THREE.TetrahedronGeometry(0.0013, 0).scale(1.6, 0.5, 1),
       m = U.mat({ color: 0xe6c48c, roughness: 0.95 }),
       I = new THREE.InstancedMesh(G, m, n),
       P = Array.from({ length: n }, () => ({ fliegt: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, w: 0, s: 1 })),
@@ -827,25 +827,41 @@ export const GGSBILD = (() => {
     I.userData.noMerge = true;
     I.receiveShadow = true;
     for (let i = 0; i < n; i++) I.setMatrixAt(i, _m);
-    // the heap: a low dome with an uneven edge
-    const HG = new THREE.SphereGeometry(1, 44, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-    for (let i = 0, p = HG.attributes.position; i < p.count; i++) {
-      const x = p.getX(i),
-        z = p.getZ(i),
-        r = Math.hypot(x, z),
-        w = Math.atan2(z, x),
-        // (the first and the last column of the sphere are the same place: no jump there)
-        q = r2(Math.cos(w) * 9 + 20, Math.sin(w) * 9 + 20, 6) - 0.5,
-        f = 1 + 0.13 * Math.sin(w * 3 + 1) + 0.09 * Math.sin(w * 7 + 2) + 0.05 * Math.sin(w * 11) + 0.24 * q * r;
-      p.setXYZ(
-        i,
-        x * f,
-        Math.pow(Math.max(0, 1 - r * r), 1.4) * (1 + 0.12 * Math.sin(x * 9 + z * 6)) +
-          0.16 * r2(x * 11 + 30, z * 11 + 30, 8) * (1 - r),
-        z * f
-      );
+    // what lies on the ground: single flakes, each a little aslant, thick in the middle and thin at the edge. They are there from the beginning;
+    // the more is sawn, the more of them are drawn, the last ones on top
+    const NK = 2400,
+      kp = new Float32Array(NK * 9),
+      kn = new Float32Array(NK * 9);
+    for (let i = 0; i < NK; i++) {
+      const w = R() * Math.PI * 2,
+        // (every fourth one flew further)
+        r = 0.027 * Math.sqrt(-2 * Math.log(1 - R() * 0.985)) * (i % 4 ? 1 : 2.1),
+        x = Math.cos(w) * r,
+        z = Math.sin(w) * r * 1.3,
+        auf = 0.0005 + 0.0085 * Math.exp(-((r / 0.026) ** 2)) * (i / NK) * (0.55 + 0.45 * R()),
+        gr = 0.0011 + 0.0021 * R() * R(),
+        d = R() * Math.PI * 2,
+        nx = (R() - 0.5) * 1.3,
+        nz = (R() - 0.5) * 1.3,
+        nl = Math.hypot(nx, 1, nz);
+      for (let e = 0; e < 3; e++) {
+        const q = d - e * 2.1,
+          l = gr * (0.6 + 0.6 * R()),
+          dx = Math.cos(q) * l,
+          dz = Math.sin(q) * l,
+          j = i * 9 + e * 3;
+        kp[j] = x + dx;
+        kp[j + 1] = Math.max(0.0003, auf - nx * dx - nz * dz);
+        kp[j + 2] = z + dz;
+        kn[j] = nx / nl;
+        kn[j + 1] = 1 / nl;
+        kn[j + 2] = nz / nl;
+      }
     }
-    HG.computeVertexNormals();
+    const HG = new THREE.BufferGeometry();
+    HG.setAttribute('position', new THREE.BufferAttribute(kp, 3));
+    HG.setAttribute('normal', new THREE.BufferAttribute(kn, 3));
+    HG.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(NK * 6), 2)); // (the same attributes as everything else: the same program)
     const heap = new THREE.Mesh(HG, m);
     heap.visible = false;
     heap.userData.noMerge = true;
@@ -903,11 +919,10 @@ export const GGSBILD = (() => {
         return true;
       },
       haufen(x, y, z) {
-        const v = clamp(menge / 900, 0, 1),
-          r = 0.03 + 0.07 * Math.sqrt(v);
-        heap.visible = v > 0.02;
+        const v = clamp(menge / 900, 0, 1);
+        heap.visible = v > 0.01;
         heap.position.set(x, z, -y);
-        heap.scale.set(r, 0.004 + 0.018 * v, r);
+        HG.setDrawRange(0, Math.round(NK * v) * 3);
       },
       weg() {
         G.dispose();

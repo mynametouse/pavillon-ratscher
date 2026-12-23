@@ -563,7 +563,7 @@ export const GGSBAU = (() => {
         if (S.ph === 'legen') P.kamera([0.1, -0.42, 0.42], [0.06, 0.02, 0.0], 48, 0.7, sofort);
         else {
           const k = S.ph === 'fest' ? 1 : 1 - glatt((Math.abs(BL.x) - 3) / 8),
-            x = xk < 0.3 ? xk * 0.5 : 0.12;
+            x = xk < 0.3 ? xk * 0.4 : 0.1;
           S.nah += (k - S.nah) * Math.min(1, dt * 2.2);
           P.kamera(
             [misch(x, 0.035, S.nah), misch(-0.3, -0.2, S.nah), misch(0.3, 0.215, S.nah)],
@@ -738,6 +738,7 @@ export const GGSBAU = (() => {
         W.g.quaternion.setFromAxisAngle(_z, Math.PI / 2 - wn);
         if (sx > 0) W.g.quaternion.multiply(WENDE); // its sole to the other side
         S.sx = sx;
+        W.g.visible = S.ph !== 'strebe' || S.t < 0.2; // (put away while the brace comes)
         W.g.position.set(
           sx * (hb[0] + 0.0004) + (hh - vz) * Math.sin(wn),
           -vz * Math.cos(wn),
@@ -1288,13 +1289,27 @@ export const GGSBAU = (() => {
       }
       const WI = B3.winkel(U);
       eigen.push(WI);
-      // standing on its stock beside the hole, its blade away from the wood
-      const wg = new THREE.Group();
+      // standing on its stock beside the hole, its blade away from the wood; along the timber, where there is room for it
+      const wg = new THREE.Group(),
+        wd = new THREE.Group();
       WI.g.scale.setScalar(0.72);
       WI.g.rotation.x = Math.PI / 2;
       WI.g.position.set(-0.03, 0.0, 0);
-      wg.add(WI.g);
-      legeAuf(wg, 0, oben ? 0.045 : 0.05);
+      wd.add(WI.g);
+      wg.add(wd);
+      legeAuf(wg, 0, 0);
+      if (m) {
+        const q = m.a[0],
+          ex = q[0] * P.re[0] + q[1] * P.re[1],
+          ev = oben ? q[0] * P.vor[0] + q[1] * P.vor[1] : q[2],
+          t = (p[0] - m.c[0]) * q[0] + (p[1] - m.c[1]) * q[1] + (p[2] - m.c[2]) * q[2],
+          platzVor = m.l[0] / 2 - t,
+          platzNach = m.l[0] / 2 + t;
+        // (to the left or behind the hole, if the timber goes on there)
+        let sn = ex - ev * 0.6 < 0 ? 1 : -1;
+        if ((sn > 0 ? platzVor : platzNach) < 0.15) sn = -sn;
+        wd.rotation.y = Math.atan2(-ev * sn, -ex * sn);
+      }
       P.G.add(wg);
       wg.visible = a.art === 'bohren';
       // the hole with its rim of splinters, the chips round it
@@ -1331,7 +1346,7 @@ export const GGSBAU = (() => {
       sicht = (dt, sofort) => {
         const w = S.ph;
         if (a.art === 'nageln') {
-          if (oben) P.kamera([-0.07, -0.3, 0.36], [0.01, 0.0, 0.02], 46, 0.6, sofort);
+          if (oben) P.kamera([-0.1, -0.34, 0.45], [0.0, 0.0, 0.02], 42, 0.6, sofort);
           else P.kamera([-0.17, -0.42, 0.13], [0.0, 0, 0.0], 46, 0.6, sofort);
         } else if (w === 'schau') {
           if (oben) P.kamera([0.05, -0.2, 0.2], [x0(), v0(), 0], 36, 0.6);
@@ -1512,7 +1527,7 @@ export const GGSBAU = (() => {
           Z.werk = 'akkuschrauber';
           Z.spitze = ort(x0(), v0(), 0);
           Z.tipp = S.hoch + (S.ph === 'schau' ? 0.09 * glatt(S.t * 1.6) : 0.0004);
-          P.figur('selbst-maschine', [0, 0, 0], dt);
+          P.figur('selbst-schrauber', [0, 0, 0], dt);
         };
         let motor = null;
         S.aus = () => {
@@ -1760,8 +1775,9 @@ export const GGSBAU = (() => {
       get kam() {
         return P.kamWelt();
       },
+      still: () => S.aus && S.aus(),
       ende() {
-        if (S.aus) S.aus();
+        K.still();
         if (S.zweiter) S.zweiter.nurGruppe();
         for (const e of S.streben) e.removeFromParent();
         P.weg();

@@ -4,6 +4,8 @@ body[data-ggselbst] #ggschau,body[data-ggselbst] #ggmit,body[data-ggselbst] #ggl
 body[data-ggselbst] #ggselbst *{visibility:visible}
 #ggselbst{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden;color:var(--ink);font:400 13.5px/1.45 var(--f-body)}
 .gsb-feld{position:absolute;inset:0;pointer-events:auto;cursor:none;touch-action:none}
+/* (the hands show where one is; when there is something to press, the arrow comes back) */
+#ggselbst.lesen .gsb-feld{cursor:default}
 #ggselbst button,.gsb-karte{pointer-events:auto}
 #ggselbst button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 #ggselbst [hidden]{display:none!important}

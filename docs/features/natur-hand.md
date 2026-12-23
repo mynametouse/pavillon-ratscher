@@ -52,7 +52,18 @@ Vorschau ohne Browser: `node tools/werkbank/skizze_bild.mjs selbst …` (Böcke)
 
 ## Kosten
 
-Nichts läuft, bevor man „Selbst machen“ drückt. Zahlen aus dem Lauf auf GitHub stehen unter „Tests“.
+Nichts läuft, bevor man „Selbst machen“ drückt. Gemessen im Lauf 51210506822 (Laube im Garten, 1366 × 768, Stufe mittel, alle Durchgänge
+zusammen):
+
+| | Zeichenaufrufe | Dreiecke | Schattierer |
+| --- | --- | --- | --- |
+| Film, vorher | 401 bis 415 | 1,90 bis 1,95 Mio. | 187 |
+| an den Böcken | 203 | 1,31 Mio. | 187 |
+| am Bau mit der Wasserwaage | 194 | 1,11 Mio. | 187 |
+
+Aus den eigenen Augen ist das Bild also halb so teuer wie der Film: Man schaut nach unten. Keine neuen Lichter, keine neuen Schattierer, keine
+geladenen Dateien. Hände und Holz brauchen je Bild 0,04 ms Rechenzeit. Das Holzbild (gerechnet, nicht geladen) entsteht in Scheiben von 14 ms,
+während die Kamera hinfliegt.
 
 ## Noch offen
 
@@ -63,7 +74,8 @@ Nichts läuft, bevor man „Selbst machen“ drückt. Zahlen aus dem Lauf auf Gi
 ## Tests
 
 - `viz3/test/unit/natur_hand.test.mjs`: Regeln, Arbeitsplätze und alle Baupläne ohne Browser.
-- `viz3/test/natur_hand.py` (Böcke) und `natur_hand:bau` (am Bau) mit echter Maus; Bilder in `out/natur_hand` und `out/natur_hand_bau`.
+- `viz3/test/natur_hand.py` (Böcke) und `natur_hand:bau` (am Bau, dazu einmal zu Fuß) mit echter Maus, Bauphase 0; Bilder in `out/natur_hand`
+  und `out/natur_hand_bau`.
 
 ## Für den Lead
 

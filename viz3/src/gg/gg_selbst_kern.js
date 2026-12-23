@@ -649,7 +649,7 @@ export const GGSKERN = (() => {
         stelle(dt);
         haende(dt);
         const fliegt = SP.takt(dt, 0);
-        if (S.K) SP.haufen(S.linie, b + 0.02, 0);
+        if (S.K) SP.haufen(S.linie - 0.012, b * 0.5 + 0.075, 0);
         P.G.updateMatrixWorld(true);
         U.dirty(false);
         return fliegt;
@@ -668,9 +668,13 @@ export const GGSKERN = (() => {
       get kam() {
         return P.kamWelt();
       },
-      ende() {
+      // the sound of what moves stops (one leaves in the middle of it)
+      still() {
         if (lauf) lauf.aus();
         lauf = null;
+      },
+      ende() {
+        K.still();
         rad();
         for (const e of [H, W, SP, ...MS]) e.weg();
         for (const e of BO) e.geometry.dispose();

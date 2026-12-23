@@ -31,6 +31,8 @@ with lib.browser() as b:
 
     def bild(name):
         raf()
+        if 'karte' in name or 'sitzt' in name or 'schnitt' in name or 'liegt' in name:
+            time.sleep(0.6)  # (the card has come in)
         lib.page_shot(pg, OUT, name)
 
     # the mouse over a point of the bench (metres: right, ahead, up), really moved: as an event at the page's own place
@@ -131,11 +133,12 @@ with lib.browser() as b:
             halte([0.0011, 0.03, top], 1.2)
             klick()
             ck('the saw stands on the line', E("GGSELBST.S.K.S.ph === 'saegen'"), json.dumps(stand()))
-            x0, y0 = J(ZEIG + "([0.0011, 0.03, %f])" % top)
+            # (the hand goes on from where it clicked, straight up and down)
+            u = J("GGSELBST.S.zeig")
+            x0, y0 = (u[0] + 1) / 2 * W, (1 - u[1]) / 2 * H
             P = [(0.12, 'c2_saegen_anfang'), (0.45, 'c3_saegen_mitte'), (0.8, 'c4_saegen_fast')]
             T, n = 0.0, 0
             steps(6)
-            x0, y0 = J(ZEIG + "([0.0011, 0.03, %f])" % top)
             while E("GGSELBST.S.K.S.ph === 'saegen'") and T < 45:
                 T += 0.05
                 pg.mouse.move(x0, y0 - H * 0.12 * (1 - math.cos(T / 1.3 * 2 * math.pi)))

@@ -165,7 +165,7 @@ export const GGSGRIFFE = (() => {
         K.quer = Z.quer;
       },
       bewege(K, t, H) {
-        haltung(K, H);
+        haltung(K, H, true);
         blick(K, H);
         if (!K.W) return;
         const d = _d.copy(GGGRIFFE.RICHT[Z.seite]),
@@ -221,11 +221,13 @@ export const GGSGRIFFE = (() => {
       },
     },
   });
-  // the stance for a place at this height: kneeling low, bent, upright
-  function haltung(K, H) {
+  // the driver is a grip of its own, so that the hand changes the tool
+  NEU['selbst-schrauber'] = { ...NEU['selbst-maschine'] };
+  // the stance for a place at this height: kneeling low (beide: on both knees, no knee stands before the eyes), bent, upright
+  function haltung(K, H, beide) {
     const u = K.u,
       k = (a, b, w) => a + (b - a) * clamp(w, 0, 1);
-    if (K.kniet) GGGRIFFE.knien(H, K, 0, k(0.5, 0.53, u / 0.4), k(0.62, 0.28, u / 0.6));
+    if (K.kniet) GGGRIFFE[beide ? 'knien2' : 'knien'](H, K, 0, k(0.5, 0.53, u / 0.4), k(0.62, 0.28, u / 0.6));
     else steh(H, 0.3, 0.24, u < 0.95 ? 0.04 : 0.01, u < 1.05 ? 0.08 + (1.05 - u) * 0.95 : u > 1.5 ? 0.03 : 0.08);
   }
   Object.assign(Z, { rechts: null, werk: 'bohrer', seite: 'oben', tipp: 0, dreht: 0 });
