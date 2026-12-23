@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
 port = sys.argv[1]
+ALLES = len(sys.argv) > 2 and sys.argv[2] == 'alle'
 OUT = lib.out('natur_linien')
 ck = lib.Checks('natur_linien')
 GPU = """(() => { const pat = P => { if (!P) return; const g = P.prototype.getParameter; P.prototype.getParameter = function (p) {
@@ -30,7 +31,7 @@ HELP = r"""window.LT = {
   bei(id, s, quer = 0) { const L = GB3D.LIVE.get(id), W = GBLINIE.linie(L.B.o.f), q = W.at(s); return GB3D.toSite(GB3D.rotOf(L.it), q.x + q.nx * quer, q.y + q.ny * quer); },
   tor(id) { const k = Object.keys(DOORS).find(k => DOORS[k].gbau === id); if (!k) return null; const D = DOORS[k]; let t = 0; D.group.traverse(x => { if (x.isMesh) t += x.geometry.attributes.position.count / 3; }); return { label: D.label, t: +D.t.toFixed(2), tris: t, w: +D.w.toFixed(2) }; },
 }"""
-# (site metres at the garden's real place: the open lawn south-west of the slab, clear of the border, the wire fence and the trees)
+# (site metres at the garden's real place: the open lawn south of the wooden house, between the apple tree and the border)
 SCHWUNG = [[-5, -0.9], [-2.6, 0.7], [0.4, -0.2], [3, -1], [5.2, 0.8]]
 
 with lib.browser() as b:
@@ -69,27 +70,30 @@ with lib.browser() as b:
         ZX, ZY = -6.5, -18.5
         f = lambda b: json.dumps({'p': SCHWUNG, 'b': b})
         ALLE = [('zaun-frei', z, {'zaun': z, 'tor': 7}, h) for z, h in J("Object.keys(GBLINIE.ZAEUNE).map(z => [z, 1.05])")] + \
-               [('hecke-frei', h, {'hecke': h}, {'schnitt': 1.5, 'wolke': 1.3, 'buchs': 0.35}.get(h, 1.0)) for h in J("Object.keys(GBLINIE.HECKEN)")] + \
+               [('zaun-frei', 'rosen', {'zaun': 'lattenzaun', 'ranke': 'rosen', 'tor': 7}, 1.1)] + \
+               [('hecke-frei', h, {'hecke': h}, {'schnitt': 1.5, 'wolke': 1.3, 'buchs': 0.35, 'wild': 1.8, 'lavendel': 0.45}.get(h, 1.05)) for h in J("Object.keys(GBLINIE.HECKEN)")] + \
                [('mauer-frei', m, {'mauer': m, 'stein': st or 'sand', 'wuchs': 'viel' if m == 'kalk' else 'etwas'}, h) for m, st, h in J("Object.entries(GBLINIE.MAUERN).map(([k, m]) => [k, m.stein, m.h[1]])")]
         T, teuer = {}, []
         for typ, art, o, h in ALLE:
-            br = {'buchs': 0.32, 'wolke': 1.0, 'lavendel': 0.5, 'wild': 1.6}.get(art, 0.5 if typ == 'mauer-frei' else 0.7)
+            br = {'buchs': 0.32, 'wolke': 1.0, 'lavendel': 0.45, 'wild': 1.6, 'benjes': 0.9}.get(art, 0.5 if typ == 'mauer-frei' else 0.7)
             i = E(f"GBAU.add('{typ}', {ZX}, {ZY}, {{ az: 90, o: Object.assign({json.dumps(o)}, {{ h: {h}, f: {f(br)} }}) }})")
             steps(8)
             E("GG.waehle(null)")
             steps(3)
             E("(async () => { for (let i = 0; i < 100; i++) { if ([...GBLINBILD.M.values()].every(m => !m.map || (m.map.image && m.map.image.width))) return; await new Promise(r => setTimeout(r, 100)); } })()")
             T[art] = J(f"LT.teile({i})")
-            bild(f'{art}_fern', ZX - 3.6, ZY - 5.2, ZX + 0.8, ZY + 0.2)
-            bild(f'{art}_nah', ZX - 0.6, ZY - 2.2, ZX + 0.5, ZY, zh=0.55, fov=50)
-            if typ == 'zaun-frei':
+            # (every kind near; far and at the gate with ‚natur_linien:alle‘ – a picture takes this machine half a minute)
+            bild(f'{art}_nah', ZX - 1.6, ZY - 3.0, ZX + 0.6, ZY, zh=0.6 if h > 0.6 else 0.2, fov=52)
+            if ALLES or art in ('trocken', 'wild'):
+                bild(f'{art}_fern', ZX - 3.6, ZY - 5.8, ZX + 0.8, ZY + 0.2)
+            if typ == 'zaun-frei' and ALLES:
                 bild(f'{art}_tor', *J(f"LT.bei({i}, 5.6, -2.6)"), *J(f"LT.bei({i}, 7, 0)"), zh=0.5)
             k = J("LT.zaehl()")
             teuer.append([art, k['calls'], k['tris'], k['shCalls'], k['programs']])
             E(f"GBAU.remove({i})")
             steps(4)
-        ck('every kind of fence, hedge and wall stands: at most five meshes, each with colours of its own or a covering’s, pictures loaded',
-           all(T[a] and 1 <= T[a]['n'] <= 5 and all(q['bild'] for q in T[a]['teile'].values()) and any(q['farbe'] for q in T[a]['teile'].values()) for _, a, _, _ in ALLE), json.dumps(T)[:1500])
+        ck('every kind of fence, hedge and wall stands: at most nine meshes (a flowering hedge: what flowers in one month is one), each with colours of its own or a covering’s, pictures loaded',
+           all(T[a] and 1 <= T[a]['n'] <= (9 if a in ('wild', 'benjes') else 6 if a == 'rosen' else 5) and all(q['bild'] for q in T[a]['teile'].values()) and any(q['farbe'] for q in T[a]['teile'].values()) for _, a, _, _ in ALLE), json.dumps(T)[:1500])
         ck('its length is the way’s, not its box’s', all(T[a] and abs(T[a]['lang'] - 11.7) < 0.3 for _, a, _, _ in ALLE), json.dumps({a: T[a] and T[a]['lang'] for _, a, _, _ in ALLE}))
         print('cost', json.dumps({'without': k0, 'with': teuer}), flush=True)
         # (two programs for wood, bark, stone and for leaves, two to three for the bark strip of natur-wege, one or two for the plants of natur-flaechen in the joints)
@@ -109,6 +113,29 @@ with lib.browser() as b:
         auf, t1 = E(f"LT.geh({a[0]}, {a[1]}, {z[0]}, {z[1]})"), J(f"LT.tor({i})")
         bild('tor_offen', *J(f"LT.bei({i}, 5.2, -3.0)"), *J(f"LT.bei({i}, 7, 0)"), zh=0.5)
         ck('the closed gate stops him, the open one lets him through', zu < 1.55 and auf > 2.2 and t0['t'] == 0 and t1['t'] == 1 and t0['label'] == 'Tor', json.dumps([zu, auf, t0, t1]))
+        E(f"GBAU.remove({i})")
+        steps(4)
+        # ---- the panel: „Durchgang“ sets a gate, moves it along the line, makes a gap of it, closes the line again
+        i = E(f"GBAU.add('zaun-frei', {ZX}, {ZY}, {{ az: 90, o: {{ zaun: 'zaun', h: 1.1, f: {f(0.12)} }} }})")
+        steps(6)
+        E(f"GG.waehle('bau', {i})")
+        steps(4)
+        knopf = lambda a: E(f"(() => {{ const b = document.querySelector('[data-lin-art=\"{a}\"]'); if (b) b.click(); return !!b; }})()")
+        tore = lambda: E(f"Object.values(DOORS).filter(D => D.gbau === {i}).length")
+        da = [knopf('tor')]
+        steps(6)
+        n1 = tore()
+        schieb = "(() => { const r = document.querySelector('[data-lin=s]'); if (!r) return null; r.value = '%s'; r.dispatchEvent(new Event('input', { bubbles: true })); const z = !!(GGLINIEN.S.zeig && GGLINIEN.S.zeig.visible); r.dispatchEvent(new Event('change', { bubbles: true })); return z; })()" % 3
+        geist = E(schieb)
+        steps(6)
+        wo = J(f"GGLINIEN.stand({i})")
+        lib.page_shot(pg, OUT, 'durchgang')
+        da.append(knopf('luecke'))
+        steps(6)
+        n2 = tore()
+        da.append(knopf('-'))
+        steps(6)
+        ck('„Durchgang“ in the panel: a gate at once, moved with the slider (a pale shape shows where), a gap, closed again', all(da) and n1 == 1 and geist and abs(wo['s'] - 3) < 0.06 and wo['art'] == 'tor' and n2 == 0 and J(f"GGLINIEN.stand({i})")['art'] == '', json.dumps([da, n1, geist, wo and [wo['s'], wo['art']], n2]))
         E(f"GBAU.remove({i})")
         steps(4)
         # ---- the lawn: bare along the hedge only
@@ -145,13 +172,13 @@ with lib.browser() as b:
         E(f"GBAU.remove({i})")
         steps(4)
         # ---- a corner of a garden: a hedge swings behind, a fence with a gate before it, a low edging
-        E("""(() => { const p = [['hecke-frei', -0.5, -25.2, { hecke: 'wolke', h: 1.5, f: { p: [[-6.5, 0.6], [-3, -0.7], [0.5, 0.5], [4, -0.3], [6.5, 1.2]], b: 1.05 } }],
-              ['zaun-frei', 0.5, -20.6, { zaun: 'kastanie', tor: 5.2, h: 1, f: { p: [[-6, -0.8], [-3, 0.6], [0.5, 0.2], [3.6, -0.9], [6.2, 0.3]], b: 0.12 } }],
-              ['hecke-frei', 0.8, -22.6, { hecke: 'buchs', h: 0.32, f: { p: [[-3.4, 0.3], [-1.2, -0.7], [1.2, -0.6], [3.2, 0.5]], b: 0.32 } }]]; for (const [t, x, y, o] of p) GBAU.add(t, x, y, { az: 90, o }); GG.waehle(null); })(); 0""")
+        E("""(([X, Y]) => { const p = [['hecke-frei', X + 0.2, Y + 3.0, { hecke: 'wolke', h: 1.5, f: { p: [[-6, 0.4], [-3, -0.6], [0.5, 0.5], [3.4, -0.3], [5.6, 0.7]], b: 1.05 } }],
+              ['zaun-frei', X + 0.3, Y - 0.8, { zaun: 'kastanie', tor: 5.2, h: 1, f: { p: [[-6, -0.8], [-3, 0.6], [0.5, 0.2], [3.6, -0.9], [5.6, 0.3]], b: 0.12 } }],
+              ['hecke-frei', X + 0.4, Y + 1.1, { hecke: 'buchs', h: 0.32, f: { p: [[-3.4, 0.3], [-1.2, -0.7], [1.2, -0.6], [3.2, 0.5]], b: 0.32 } }]]; for (const [t, x, y, o] of p) GBAU.add(t, x, y, { az: 90, o }); GG.waehle(null); })(%s); 0""" % json.dumps([ZX, ZY]))
         steps(8)
-        bild('ecke', 1.8, -16.4, -0.6, -22.5, zh=0.5, fov=62)
-        bild('ecke_abend', -6.6, -18.6, 2.0, -22.4, zh=0.5, fov=60)
-        E("GAME.orbit(200, 34, 15, [0, -22.5, 0.4]); 0")
+        bild('ecke', ZX + 0.6, ZY - 5.4, ZX - 0.2, ZY + 1.2, zh=0.5, fov=62)
+        bild('ecke_schraeg', ZX + 5.6, ZY - 4.2, ZX - 1.6, ZY + 0.8, zh=0.5, fov=60)
+        E(f"GAME.orbit(200, 34, 15, [{ZX}, {ZY + 1}, 0.4]); 0")
         steps(6)
         lib.shot(pg, OUT, 'ecke_vogel')
         ok, gl = lib.check_gl(pg)

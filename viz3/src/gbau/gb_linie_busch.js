@@ -23,8 +23,9 @@ const ARTEN = {
 // what climbs on a fence: its leaves' tone, the picture and size of its flowers, their colours, how many
 /* prettier-ignore */
 const RANKEN = {
-  rosen: { name: 'Kletterrosen', laub: [0.86, 0.98, 0.92], z: 'rosen', g: 0.27, wann: 'ro', toene: [[1.55, 0.72, 0.95], [1.62, 1.42, 1.36], [1.45, 0.42, 0.58]], viel: 1 },
-  waldrebe: { name: 'Clematis', laub: [1.02, 1.05, 0.9], z: 'rose', g: 0.12, wann: 'ro', toene: [[0.5, 0.36, 1.2], [0.95, 0.5, 1.15], [1.4, 1.35, 1.6]], viel: 1.7 },
+  // triebe: canes, r: how thick, weit: how far along the fence (m), kurz: its short shoots (m), dicht: how many a metre, blatt: a tuft, viel: how many end in flowers
+  rosen: { name: 'Kletterrosen', laub: [0.84, 0.96, 0.84], triebe: 8, r: 0.0065, weit: [0.6, 1.9], kurz: 0.2, dicht: 8.5, blatt: 0.115, z: ['gefuellt', 'gefuellt', 'eine'], g: [0.2, 0.21, 0.09], wann: 'ro', toene: [[1.42, 0.5, 0.74], [1.55, 1.14, 1.08], [1.2, 0.16, 0.24]], viel: 0.66 },
+  waldrebe: { name: 'Clematis', laub: [1.02, 1.05, 0.84], triebe: 10, r: 0.003, weit: [0.15, 0.95], kurz: 0.13, dicht: 11, blatt: 0.09, z: ['rose'], g: [0.115], wann: 'ro', toene: [[0.42, 0.26, 1.15], [0.95, 0.42, 1.1], [1.4, 1.35, 1.55]], viel: 0.8 },
 };
 export const LINIENBUSCH = W => {
   const { ecke, karte, zelle, rohr, rundpfosten, rnd, pm, mix, mix3, mal, clamp, eins, kreuz, minus, TAU } = W;
@@ -32,14 +33,18 @@ export const LINIENBUSCH = W => {
   const Z = {
       busch: zelle(0, 0),
       trieb: zelle(1, 0),
-      rosen: zelle(0, 1),
+      rosen: [zelle(0, 2, 4), zelle(1, 2, 4)],
+      gefuellt: zelle(0, 3, 4),
+      eine: zelle(1, 3, 4),
       dolde: zelle(2, 2, 4),
       rispe: zelle(3, 2, 4),
       beeren: zelle(2, 3, 4),
       rose: zelle(3, 3, 4),
     },
-    LAUB = [1.32, 1.2, 1.4], // the picture's leaves in June light
-    KERN = [0.2, 0.7]; // a dense place in the picture 'hecke' (its hornbeam tuft)
+    LAUB = [1.3, 1.22, 1.08], // the picture's leaves in June light
+    KERN = [0.075, 0.575], // a dense place in the picture 'hecke' (its hornbeam tuft)
+    // (some flowers have more than one picture)
+    feld = (z, w) => (Array.isArray(Z[z][0]) ? Z[z][Math.floor(w * Z[z].length)] : Z[z]);
   // two axes of a card that lies across n, turned by wi
   const achsen = (n, wi) => {
     const hochw = eins(minus([0, 0, 1], mal(n, n[2] * 0.98))),
@@ -128,9 +133,10 @@ export const LINIENBUSCH = W => {
       da = [],
       kern = X.N('ln_kern:sk', 2);
     let flaeche = 0;
-    // … and a dark body in every lobe: it fills the inside and throws the shadow
+    // … and a dark body in every lobe: it fills the inside and throws the shadow (a loose bush has none)
     LAPPEN.forEach((L, i) => {
-      const f = i ? 0.56 : 0.72,
+      if (o.kern === false) return;
+      const f = i ? 0.52 : 0.66,
         punkt = (a, b) => {
           const w = (TAU * a) / 7,
             h = -Math.PI / 2 + (Math.PI * b) / 4,
@@ -139,7 +145,7 @@ export const LINIENBUSCH = W => {
           return [
             [q.x + L.x + d[0] * L.r * f, q.y + L.y + d[1] * L.r * f, z],
             eins([d[0] / L.r, d[1] / L.r, d[2] / L.h]),
-            [KERN[0] + (a % 2) * 0.13, KERN[1] + (b % 2) * 0.13],
+            [KERN[0] + (a % 2) * 0.34, KERN[1] + (b % 2) * 0.34],
             mal(grund, 0.3 * (0.35 + 0.65 * clamp(z / (H * 0.85), 0, 1))),
           ];
         };
@@ -231,7 +237,7 @@ export const LINIENBUSCH = W => {
           mal(e1, g),
           mal(e2, g),
           eins([n[0] * 0.6, n[1] * 0.6, n[2] * 0.6 + 0.5]),
-          Z[b.z],
+          feld(b.z, rnd(kk, 44)),
           mal(c0, 0.9),
           c0,
           b.auf
@@ -308,16 +314,18 @@ export const LINIENBUSCH = W => {
       }
     // the dark inside
     const m = Math.max(2, Math.ceil(G / 0.4)),
-      dunkel = [0.1, 0.085, 0.08],
+      dunkel = [0.15, 0.125, 0.12],
+      // (the bark's furrows run along it: more sticks in the shade)
       vier = (A, B, C, D, n) => {
-        for (const p of [A, B, C, A, C, D]) ecke(holz, p, n, [p[0], p[2]], dunkel);
+        for (const p of [A, B, C, A, C, D]) ecke(holz, p, n, [p[2] * 1.9 + p[3], p[4] * 0.45], dunkel);
       },
       schnitt = i => {
-        const u = a + 0.2 + ((G - 0.4) * i) / m,
+        const ein = Math.min(0.55, G * 0.2),
+          u = a + ein + ((G - 2 * ein) * i) / m,
           q = Wg.at(u);
         return [-1, 1].map(s => ({
-          u: [q.x + q.nx * s * (hb - 0.13), q.y + q.ny * s * (hb - 0.13), 0],
-          o: [q.x + q.nx * s * (hb - 0.16), q.y + q.ny * s * (hb - 0.16), oben(u) * 0.84],
+          u: [q.x + q.nx * s * (hb - 0.12), q.y + q.ny * s * (hb - 0.12), 0, s * hb, u],
+          o: [q.x + q.nx * s * (hb - 0.19), q.y + q.ny * s * (hb - 0.19), oben(u) * 0.74, s * hb, u],
           n: [q.nx * s, q.ny * s, 0],
         }));
       };
@@ -329,14 +337,16 @@ export const LINIENBUSCH = W => {
       vier(R0.o, R1.o, L1.o, L0.o, [0, 0, 1]);
     }
     // the sticks: long and lying along it, the thick ones below, brushwood on top, their ends standing out
-    const n = Math.min(900, Math.round(G * h * (0.55 + b * 0.5) * 62));
+    const n = Math.min(1400, Math.round(G * h * (0.55 + b * 0.5) * 84));
     for (let i = 0; i < n; i++) {
       const kk = k * 131 + i * 3.7,
-        t = Math.pow((i + rnd(kk, 5)) / n, 0.92),
+        // (one in four lies on top)
+        t = i % 4 === 3 ? 0.8 + 0.2 * rnd(kk, 5) : Math.pow((i + rnd(kk, 5)) / n, 0.95) * 0.88,
         dick = Math.pow(rnd(kk, 6), 2.6),
         r = mix(0.0055, 0.026, dick) * mix(1.15, 0.7, t),
         l = Math.min(G * 0.9, mix(0.7, 2.3, rnd(kk, 7)) * (0.8 + 0.5 * dick)),
-        u = clamp(a + G * rnd(kk, 8), a + l * 0.42, e - l * 0.42),
+        // their ends stand out a hand's breadth beyond the last stakes, no more
+        u = clamp(a + G * rnd(kk, 8), a + l * 0.5 - 0.12, e - l * 0.5 + 0.12),
         // most lie where one sees them: at the sides and on top
         c =
           rnd(kk, 9) < 0.78 && t < 0.86
@@ -393,8 +403,9 @@ export const LINIENBUSCH = W => {
         c = pm(kk, 62) * hb * 0.6,
         id = ['wildrose', 'holunder', 'hasel', 'wildrose'][Math.floor(rnd(kk, 63) * 4)];
       F += busch(X, { x: q.x + q.nx * c, y: q.y + q.ny * c }, ARTEN[id], h * (1 + 0.4 * rnd(kk, 64)), kk, {
-        dicht: 0.55,
+        dicht: 0.85,
         staemme: 3,
+        kern: false,
       });
       u += 2.2 + 1.8 * rnd(kk, 65);
     }
@@ -403,15 +414,17 @@ export const LINIENBUSCH = W => {
   }
 
   // ---------------------------------------------------------------- climbers on a fence ----------------------------------------------------------------
-  // X: a fence as gb_linie.js zaun() has it (P: its posts, h, W, tor); every second or third post gets one: its canes fan out along the fence, tied to
-  // it, leaves and flowers along them; vorn: how far before the fence's line they climb
+  // X: a fence as gb_linie.js zaun() has it (P: its posts, h, W, tor); every second or third post gets one. It stands before the fence (vorn metres beside
+  // its line): the canes rise at the post and are tied along the fence, some lean over it and hang down behind; from each stand short shoots with leaves,
+  // clusters of flowers at their tips. Nothing grows through the boards.
   function ranke(X, art, vorn = 0.05) {
     const A = RANKEN[art];
     if (!A) return 0;
     const { P, h, W: Wg } = X,
       rinde = X.N('ln_rinde', 3),
       laub = X.N('ln_laub:so', 3),
-      bl = X.N('ln_bluet:' + A.wann, 3);
+      bl = X.N('ln_bluet:' + A.wann, 3),
+      weich = t => t * t * (3 - 2 * t);
     let n = 0,
       letzter = -9;
     P.forEach((p, i) => {
@@ -422,68 +435,101 @@ export const LINIENBUSCH = W => {
         ton = A.toene[Math.floor(Math.pow(rnd(k, 72), 1.4) * A.toene.length)],
         // never through the gate
         links = X.tor && p.s <= X.tor[0] + 0.01,
-        [g0, g1] = X.tor ? (links ? [0, X.tor[0]] : p.s >= X.tor[1] - 0.01 ? [X.tor[1], Wg.G] : [0, Wg.G]) : [0, Wg.G],
-        m = 7;
-      for (let j = 0; j < m; j++) {
+        [g0, g1] = X.tor ? (links ? [0, X.tor[0]] : p.s >= X.tor[1] - 0.01 ? [X.tor[1], Wg.G] : [0, Wg.G]) : [0, Wg.G];
+      for (let j = 0; j < A.triebe; j++) {
         const kk = k + j * 3.3,
-          weit = ((j / (m - 1)) * 2 - 1) * (1.2 + 0.6 * rnd(kk, 74)) + pm(kk, 75) * 0.2,
-          ueber = rnd(kk, 94) < 0.55, // this one leans over the top
-          hh = h * (ueber ? 1.08 + 0.16 * rnd(kk, 76) : 0.6 + 0.4 * rnd(kk, 76)) * (1 - 0.1 * Math.abs(weit)),
-          Q = [0, 0.2, 0.42, 0.64, 0.84, 1].map((t, z) => {
-            const q = Wg.at(clamp(p.s + weit * Math.pow(t, 1.25), g0 + 0.05, g1 - 0.05)),
-              y = mix(
-                vorn + 0.035 * Math.sin(t * 5 + j) + 0.03 * rnd(kk + z, 77),
-                -0.16,
-                ueber ? clamp((t - 0.72) / 0.28, 0, 1) : 0
-              );
+          // to both sides by turns – only one way beside a gate or at the end –, their heights spread over the whole fence
+          platz = [p.s - g0, g1 - p.s].map(v => v - 0.06),
+          seite = platz[j % 2] < 0.45 ? 1 - (j % 2) : j % 2,
+          weit = (seite ? 1 : -1) * Math.min(mix(A.weit[0], A.weit[1], rnd(kk, 74)), Math.max(0, platz[seite])),
+          stufe = ((j + 0.5) * 0.618 + rnd(k, 75)) % 1,
+          ueber = stufe > 0.55,
+          hh = h * (ueber ? 1.12 + 0.12 * rnd(kk, 76) : mix(0.4, 0.98, stufe / 0.55)),
+          ab = vorn + 0.045 + 0.03 * rnd(kk, 77),
+          m = 9,
+          Q = Array.from({ length: m + 1 }, (_, z) => {
+            const t = z / m,
+              f = ueber ? weich(clamp((t - 0.55) / 0.45, 0, 1)) : 0,
+              q = Wg.at(clamp(p.s + weit * Math.pow(t, 1.3) + 0.02 * pm(kk + z, 78), 0.02, Wg.G - 0.02)),
+              y = mix(ab + 0.02 * Math.sin(t * 7 + j), -0.1 - 0.09 * rnd(kk, 79), f);
             return {
               q,
-              p: [q.x + q.nx * y, q.y + q.ny * y, -0.02 + hh * (1.25 * t - 0.25 * t * t) - (t === 1 ? 0.06 : 0)],
+              y,
+              p: [
+                q.x + q.nx * y,
+                q.y + q.ny * y,
+                -0.02 + hh * (1 - Math.pow(1 - t, 2.3)) - h * 0.3 * f * f * f + 0.012 * pm(kk + z, 80) * t,
+              ],
             };
           }),
-          r = 0.007 * (0.8 + 0.5 * rnd(kk, 78));
+          lang = Q.reduce((L, e, z) => (z ? L + Math.hypot(...minus(e.p, Q[z - 1].p)) : 0), 0),
+          r = A.r * (0.8 + 0.5 * rnd(kk, 81));
         rohr(
           rinde,
           Q.map(e => e.p),
-          Q.map((_, z) => r * (1 - 0.13 * z)),
-          { n: 4, k: kk, u: rnd(kk, 79), v: 0, um: 2, lang: 1.5, ton: [0.62, 0.66, 0.4], zu: [false, false] }
+          Q.map((_, z) => r * (1 - 0.075 * z)),
+          { n: 4, k: kk, u: rnd(kk, 82), v: 0, um: 2, lang: 1.5, ton: [0.6, 0.62, 0.38], zu: [false, false] }
         );
-        // along the cane: tufts, denser higher up; flowers on the outside
-        for (let z = 0; z < 19; z++) {
+        const N = Math.round(lang * A.dicht);
+        for (let z = 0; z < N; z++) {
           const kz = kk + z * 0.71,
-            t = 0.14 + 0.86 * Math.pow(rnd(kz, 80), 0.62),
-            i0 = Math.min(4, Math.floor(t * 5)),
-            a = Q[i0],
-            pt = mix3(a.p, Q[i0 + 1].p, t * 5 - i0),
-            s = rnd(kz, 81) < (t > 0.7 ? 0.5 : 0.75) ? 1 : -1,
-            n1 = eins([a.q.nx * s + pm(kz, 82) * 0.5, a.q.ny * s + pm(kz, 83) * 0.5, 0.35 + 0.4 * rnd(kz, 84)]),
-            gr = 0.135 * (0.7 + 0.5 * rnd(kz, 85)),
-            [e1, e2] = achsen(n1, pm(kz, 86) * 2.4),
-            hin = [pt[0] + n1[0] * 0.05, pt[1] + n1[1] * 0.05, Math.max(0.1, pt[2] + pm(kz, 87) * 0.06)],
-            f = (0.6 + 0.45 * clamp(pt[2] / h, 0, 1)) * (0.85 + 0.3 * rnd(kz, 88)),
-            c0 = A.laub.map((v, x) => v * LAUB[x] * f);
+            t = (z + 0.3 + 0.7 * rnd(kz, 83)) / N,
+            i0 = Math.min(m - 1, Math.floor(t * m)),
+            e = Q[i0],
+            pt = mix3(e.p, Q[i0 + 1].p, t * m - i0);
+          if (pt[2] < h * 0.16) continue;
+          const y = mix(e.y, Q[i0 + 1].y, t * m - i0),
+            // … before the fence outwards, behind it to the other side; above its top either way
+            s = pt[2] > h + 0.02 ? (rnd(kz, 84) < 0.5 ? 1 : -1) : y < 0 ? -1 : 1,
+            quer = pm(kz, 85) * 0.75,
+            d = eins([
+              e.q.nx * s * (0.4 + 0.5 * rnd(kz, 86)) + e.q.tx * quer,
+              e.q.ny * s * (0.4 + 0.5 * rnd(kz, 86)) + e.q.ty * quer,
+              0.72,
+            ]),
+            n1 = eins([e.q.nx * s + pm(kz, 87) * 0.4, e.q.ny * s + pm(kz, 88) * 0.4, 0.3 + 0.4 * rnd(kz, 89)]),
+            l = A.kurz * (0.7 + 0.6 * rnd(kz, 90)),
+            hell = (0.58 + 0.46 * clamp(pt[2] / h, 0, 1)) * (0.85 + 0.3 * rnd(kz, 91)),
+            c0 = A.laub.map((v, x) => v * LAUB[x] * hell),
+            oben = eins([n1[0] * 0.5, n1[1] * 0.5, 0.85]),
+            breit = eins(kreuz(d, n1)),
+            spitze = [0, 1, 2].map(x => pt[x] + d[x] * l),
+            gr = A.blatt * (0.75 + 0.5 * rnd(kz, 92)),
+            [e1, e2] = achsen(n1, pm(kz, 93) * 2.4);
           karte(
             laub,
-            hin,
-            mal(e1, gr),
-            mal(e2, gr),
-            eins([n1[0] * 0.7, n1[1] * 0.7, 0.6]),
-            z % 4 ? Z.busch : Z.trieb,
-            mal(c0, 0.85),
-            mal(c0, 1.08),
+            [0, 1, 2].map(x => pt[x] + d[x] * l * 0.6),
+            mal(breit, l * 0.5),
+            mal(d, l * 0.62),
+            oben,
+            Z.trieb,
+            mal(c0, 0.86),
+            mal(c0, 1.1),
             true
           );
-          if (t < 0.3 || rnd(kz, 89) > 0.62 * A.viel) continue;
-          const g = A.g * (0.75 + 0.5 * rnd(kz, 90)) * 0.5,
-            c = mal(mix3(ton, [1.5, 1.4, 1.4], 0.25 * rnd(kz, 91)), 0.82 + 0.24 * rnd(kz, 92)),
-            [f1, f2] = achsen(n1, rnd(kz, 93) * TAU);
+          karte(
+            laub,
+            [0, 1, 2].map(x => pt[x] + n1[x] * 0.035),
+            mal(e1, gr),
+            mal(e2, gr),
+            oben,
+            Z.busch,
+            mal(c0, 0.78),
+            c0,
+            true
+          );
+          if (pt[2] < h * 0.3 || rnd(kz, 94) > A.viel) continue;
+          const w = Math.floor(rnd(kz, 95) * A.z.length),
+            g = A.g[w] * (0.8 + 0.4 * rnd(kz, 96)) * 0.5,
+            c = mal(mix3(ton, [1.5, 1.36, 1.34], 0.22 * rnd(kz, 97)), 0.84 + 0.22 * rnd(kz, 98)),
+            [f1, f2] = achsen(n1, pm(kz, 99) * 0.9);
           karte(
             bl,
-            [hin[0] + n1[0] * 0.05, hin[1] + n1[1] * 0.05, hin[2] + 0.03],
+            [0, 1, 2].map(x => spitze[x] + n1[x] * 0.02),
             mal(f1, g),
             mal(f2, g),
             eins([n1[0] * 0.6, n1[1] * 0.6, 0.75]),
-            Z[A.z],
+            Z[A.z[w]],
             mal(c, 0.9),
             c,
             false
