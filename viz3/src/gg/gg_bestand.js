@@ -566,7 +566,9 @@ export const GGBEST = (() => {
       k
         ? GBBEST.name(k) +
             (istBaum(k)
-              ? ': ziehen stellt ihn richtig · Pfeiltasten 10 cm · gilt überall, nicht nur im Entwurf'
+              ? P.mode === 'walk' // v27-ferne
+                ? ': E nimmt ihn mit, ein Klick setzt ihn ab · gilt überall, nicht nur im Entwurf'
+                : ': ziehen stellt ihn richtig · Pfeiltasten 10 cm · gilt überall, nicht nur im Entwurf'
               : foto() || nachbar(k)
                 ? ': an den echten Platz ziehen · Pfeiltasten 10 cm · R dreht um 1° · gilt überall, nicht nur im Entwurf'
                 : ': ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf ' +
@@ -2000,6 +2002,11 @@ export const GGBEST = (() => {
     } catch (e) {
       console.error('gg_bestand', e);
     }
+  });
+  // v27-ferne: on foot a tree is taken along, not dragged – the line says what goes in the view shown
+  KERN.on('gg:ansicht', () => {
+    lassen();
+    zeigeHinweis();
   });
   // the switch goes with the selection, the mode and the draft
   KERN.on('gg:auswahl', a => {
