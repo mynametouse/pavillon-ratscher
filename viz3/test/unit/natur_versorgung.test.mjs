@@ -130,37 +130,37 @@ test('Stufen: von heute bis zum ganzen Jahr – jede bringt, was sie verspricht'
     const N = VSKERN.netz(items, ORT);
     if (VSSTUFEN.lage(N, nutz).find(q => q.id === s.id).steht) continue;
     const P = VSSTUFEN.plan(N, s.id, nutz),
-      neu = new Map();
+      wer = new Map();
     assert.ok(P.eur > 0, s.id + ' kostet etwas');
-    for (const d of P.dinge)
-      for (let i = 0; i < d.n; i++) {
-        if (d.aendern) {
-          const it = items.find(q => q.id === d.aendern);
-          it.o = Object.assign({}, it.o, d.o);
-          neu.set(d.art, [it.id]);
-          continue;
-        }
-        const p = d.wo === 'haus' ? [-16 + (id % 5) * 0.6, 7] : [-10 + (id % 9) * 1.6, -14 - Math.floor(id / 9) * 2];
-        items.push({ id, typ: d.typ, x: p[0], y: p[1], az: 270, o: d.o });
-        neu.set(d.art, [...(neu.get(d.art) || []), id++]);
+    for (const d of P.dinge) {
+      if (d.aendern) {
+        const it = items.find(q => q.id === d.aendern);
+        it.o = Object.assign({}, it.o, d.o);
+        wer.set(d, d.aendern);
+        continue;
       }
-    const M = VSKERN.netz(items, ORT);
-    for (const l of P.linien) {
-      const ende = a =>
-        a === 'haus'
-          ? ['b:bungalow']
-          : a === 'werkstatt'
-            ? ['b:werkstatt']
-            : neu.get(a) || [...M.knoten.values()].filter(k => k.art === a && !k.heute).map(k => k.id);
-      const V = ende(l.von),
-        Z = ende(l.nach);
-      assert.ok(V.length && Z.length, s.id + ' ' + l.netz + ' findet beide Enden');
-      for (const v of V) {
-        const d = VSKERN.leitung(M, l.netz, [v, l.netz === 'pv' ? 'pv' : 'x'], [Z[0], l.netz === 'pv' ? 'pv' : 'x']);
-        items.push(Object.assign({ id: id++ }, d));
-      }
+      const p = d.wo === 'haus' ? [-17.5 + (id % 5) * 0.9, 7] : [-10 + (id % 5) * 5, -14 - Math.floor(id / 5) * 2];
+      items.push({ id, typ: d.typ, x: p[0], y: p[1], az: 270, o: d.o });
+      wer.set(d, id++);
     }
-    if (!P.dinge.some(d => d.art === 'modul')) assert.ok(!P.linien.some(l => l.netz === 'pv') || P.dinge.length, s.id);
+    const M = VSKERN.netz(items, ORT),
+      ende = e =>
+        typeof e === 'number'
+          ? e
+          : typeof e === 'object'
+            ? wer.get(e)
+            : e
+                .split('|')
+                .map(a => (a === 'haus' ? 'b:bungalow' : a === 'werkstatt' ? 'b:werkstatt' : ([...M.knoten.values()].find(k => k.art === a && !k.heute) || {}).id))
+                .find(q => q != null);
+    for (const l of P.linien) {
+      const a = ende(l.von),
+        b = ende(l.nach);
+      assert.ok(a != null && b != null, s.id + ' ' + l.netz + ' findet beide Enden');
+      const netz = l.netz === 'strom' ? 'ac230' : l.netz,
+        an = (q, ein) => [q, ((M.knoten.get(q).anschl || []).find(c => c.netz === netz && c.ein === ein) || { id: 'x' }).id];
+      items.push(Object.assign({ id: id++ }, VSKERN.leitung(M, netz, an(a, false), an(b, true))));
+    }
     const nach = VSSTUFEN.lage(VSKERN.netz(items, ORT), nutz).find(q => q.id === s.id);
     assert.ok(nach.steht, `${s.id} steht nach dem Einbauen (${nach.teil})`);
   }

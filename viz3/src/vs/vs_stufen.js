@@ -47,8 +47,11 @@ export const VSSTUFEN = (() => {
         if (w.frost) Q.frost = true;
       }
     }
+    // water comes in where a pipe from a pump ends in the building or at something in it
+    const heim = N.wohnen && N.wohnen.id,
+      innen = id => id === heim || (N.knoten.get(id) || {}).im === heim;
     const an = (netz, id) => N.kanten.some(e => e.netz === netz && (e.von[0] === id || e.nach[0] === id));
-    Q.rohr = !!N.wohnen && an('kalt', N.wohnen.id);
+    Q.rohr = N.kanten.some(e => e.netz === 'kalt' && innen(e.nach[0]) && !innen(e.von[0]));
     Q.werkstatt = !N.knoten.has('b:werkstatt') || an('ac230', 'b:werkstatt');
     return Q;
   }
@@ -107,11 +110,7 @@ export const VSSTUFEN = (() => {
       vorher: ['licht'],
       ab: 1,
       da: (Q, G) => anteil(Q.wp / G.sommer.wp, Q.kwh / G.sommer.kwh),
-      dinge: (Q, G) => [
-        Q.wp < G.sommer.wp && ['strom', 'modul', 'sonne', 0, { ziel: G.sommer.wp - Q.wp }],
-        Q.kwh < G.sommer.kwh && ['strom', 'speicher', 'haus', 0, { ziel: G.sommer.kwh - Q.kwh }],
-      ],
-      linien: (Q, G) => (Q.wp < G.sommer.wp || Q.kwh < G.sommer.kwh ? [['pv', 'modul', 'speicher']] : []),
+      kraft: G => ({ wp: G.sommer.wp, kwh: G.sommer.kwh }),
     },
     {
       id: 'dusche',
@@ -124,8 +123,16 @@ export const VSSTUFEN = (() => {
       da: Q => anteil(ja(Q.arten.has('dusche')), ja(Q.arten.has('boiler') || Q.arten.has('kessel'))),
       dinge: Q => [
         !Q.arten.has('boiler') && !Q.arten.has('kessel') && ['wasser', 'boiler', 'haus', 1],
-        !Q.arten.has('dusche') && ['wasser', 'dusche', 'haus', 1],
+        !Q.arten.has('dusche') && ['wasser', 'dusche', 'haus', 1, { o: { bauart: 'kabine' } }],
       ],
+      linien: Q =>
+        Q.arten.has('dusche')
+          ? []
+          : [
+              ['warm', 'boiler', 'dusche'],
+              ['kalt', 'tank|haus', 'boiler'],
+              ...(Q.arten.has('klaer') ? [['ab', 'dusche', 'klaer']] : []),
+            ],
     },
     {
       id: 'klo',
@@ -140,7 +147,7 @@ export const VSSTUFEN = (() => {
         !Q.arten.has('toilette') && ['wasser', 'toilette', 'garten', 1],
         !Q.arten.has('klaer') && ['wasser', 'klaer', 'garten', 1],
       ],
-      linien: Q => (Q.arten.has('klaer') ? [] : [['ab', 'haus', 'klaer']]),
+      linien: Q => (Q.arten.has('klaer') ? [] : [['ab', 'dusche|haus', 'klaer']]),
     },
     {
       id: 'werkstatt',
@@ -151,7 +158,7 @@ export const VSSTUFEN = (() => {
       vorher: ['sommer'],
       ab: 0,
       da: Q => anteil(ja(Q.werkstatt), Q.ac / 2400),
-      dinge: Q => [Q.ac < 2400 && ['strom', 'speicher', 'haus', 1]],
+      kraft: (G, Q) => (Q.ac < 2400 ? { wp: Q.wp, kwh: Q.kwh, ac: 2400 } : null),
       linien: Q => (Q.werkstatt ? [] : [['ac230', 'speicher', 'werkstatt']]),
     },
     {
@@ -168,8 +175,8 @@ export const VSSTUFEN = (() => {
         Q.rohr
           ? []
           : [
-              ['kalt', 'pumpe', 'haus'],
-              ['ac230', 'haus', 'pumpe'],
+              ['kalt', 'pumpe', 'filter|tank|haus'],
+              ['strom', 'haus', 'pumpe'],
             ],
     },
     {
@@ -192,13 +199,11 @@ export const VSSTUFEN = (() => {
       vorher: ['sommer'],
       ab: 1,
       da: (Q, G, J) => anteil(Q.wp / G.winter.wp, Q.kwh / G.winter.kwh, winterDa(J)),
-      dinge: (Q, G) => [
-        Q.wp < G.winter.wp && ['strom', 'modul', 'sonne', 0, { ziel: G.winter.wp - Q.wp, steil: true }],
-        // the shade here takes more than the sum on paper allowed for: another field
-        Q.wp >= G.winter.wp && Q.kwh >= G.winter.kwh && ['strom', 'modul', 'sonne', 0, { ziel: 1700, steil: true }],
-        Q.kwh < G.winter.kwh && ['strom', 'speicher', 'haus', 0, { ziel: G.winter.kwh - Q.kwh }],
-      ],
-      linien: () => [['pv', 'modul', 'speicher']],
+      kraft: (G, Q) => ({
+        wp: Q.wp >= G.winter.wp && Q.kwh >= G.winter.kwh ? Q.wp + 1700 : G.winter.wp,
+        kwh: G.winter.kwh,
+        steil: true,
+      }),
     },
   ];
   // sizes for a use: the smallest pair of modules and battery that carries April to September, and the darkest month
@@ -331,6 +336,152 @@ export const VSSTUFEN = (() => {
     }
     return L;
   }
+  // do a field and a store go together? Asked of the trade itself (VSTROM.pruefe over the two and their line): 0 good, 1 with a remark, 2 not
+  const PAAR = new Map();
+  function paar(M, mo, S, so) {
+    const key = M.id + JSON.stringify(mo) + S.id + JSON.stringify(so);
+    if (PAAR.has(key)) return PAAR.get(key);
+    const items = [
+        { id: 1, typ: M.id, x: 0, y: 0, az: 270, o: mo },
+        { id: 2, typ: S.id, x: 9, y: 0, az: 270, o: so },
+        {
+          id: 3,
+          typ: 'leitung',
+          x: 4,
+          y: 0,
+          az: 90,
+          o: {
+            netz: 'pv',
+            von: [1, 'pv'],
+            nach: [2, 'pv'],
+            q: 10,
+            f: {
+              p: [
+                [-4, 0],
+                [4, 0],
+              ],
+              b: 0.1,
+            },
+          },
+        },
+      ],
+      foot = [
+        [7, -2],
+        [11, -2],
+        [11, 2],
+        [7, 2],
+      ];
+    let lv = 0;
+    try {
+      const n = VSKERN.netz(
+        items,
+        { buildings: [{ key: 'haus', name: 'Haus', h: 3, foot }] },
+        { heute: { module: 0, akku: 0, pumpe: 'keine', filter: false, ofen: false } }
+      );
+      for (const w of VSKERN.pruefe(n))
+        if ((w.wo === 1 || w.wo === 2) && (w.lv === 2 || /Eingang|Regler|Volt|Ampere|Reihe/.test(w.text)))
+          lv = Math.max(lv, w.lv);
+    } catch (e) {
+      lv = 0;
+    }
+    PAAR.set(key, lv);
+    return lv;
+  }
+  // K: { wp, kwh, ac?, steil? } what shall stand in the end → devices and lines. Every store has its own input for modules: more light than one can take asks for
+  // a second store. What stands already grows (another size of the same type) before anything new comes
+  function kraftwerk(N, Q, K) {
+    const S = wahl('strom', 'speicher', { ziel: 1 }),
+      M = wahl('strom', 'modul', { ziel: 1 }),
+      dinge = [],
+      linien = [];
+    if (!S || !M) return { dinge, linien };
+    const VS = varianten(S, 'kwh').map(q => ({ o: q.o, w: werte(S, q.o) })),
+      VM = varianten(M, 'wp'),
+      fest = [...N.knoten.values()].filter(
+        k => k.art === 'speicher' && k.gewerk === 'strom' && typeof k.id === 'number'
+      ),
+      mw =
+        K.steil && M.vs.zahl && M.vs.zahl.neig && !(M.wahl || []).some(w => w.k === 'winkel')
+          ? { neig: Math.min(65, M.vs.zahl.neig[1]) }
+          : {};
+    // the stores: what each carries of modules now
+    const L = fest.map(k => ({
+      id: k.id,
+      typ: k.typ,
+      o: k.it.o,
+      w: k.w,
+      wp: N.kanten
+        .filter(e => e.netz === 'pv' && e.nach[0] === k.id)
+        .reduce((s, e) => s + ((N.knoten.get(e.von[0]) || { w: {} }).w.wp || 0), 0),
+    }));
+    let wp = Math.max(0, K.wp - Q.wp),
+      kwh = Math.max(0, K.kwh - Q.kwh);
+    const platz = l => Math.max(0, (l.w.pv || 0) - l.wp),
+      frei = () => L.reduce((s, l) => s + platz(l), 0);
+    // the smallest size that takes so much light, so much store and so strong a machine
+    const passend = (pv, kw, ac) =>
+      VS.find(v => (v.w.pv || 0) >= pv * 0.97 && v.w.kwh >= kw * 0.97 && (v.w.ac || 0) >= ac) || VS[VS.length - 1];
+    function groesser(l, v) {
+      kwh -= v.w.kwh - l.w.kwh;
+      if (l.neu) l.d.o = v.o;
+      else
+        dinge.push({
+          gewerk: 'strom',
+          art: 'speicher',
+          typ: S.id,
+          name: S.name + ' größer',
+          o: v.o,
+          von: l.o,
+          wo: 'haus',
+          n: 1,
+          aendern: l.id,
+        });
+      Object.assign(l, { w: v.w, o: Object.assign({}, l.o, v.o) });
+    }
+    function neuer(v) {
+      const d = { gewerk: 'strom', art: 'speicher', typ: S.id, name: S.name, o: v.o, wo: 'haus', n: 1 };
+      kwh -= v.w.kwh;
+      dinge.push(d);
+      L.push({ neu: true, d, typ: S.id, o: v.o, w: v.w, wp: 0 });
+    }
+    if (K.ac && !L.some(l => l.w.ac >= K.ac)) {
+      const v = passend(0, 0, K.ac);
+      if (L[0] && L[0].typ === S.id) groesser(L[0], v);
+      else neuer(v);
+    }
+    if (kwh > K.kwh * 0.03)
+      for (const l of L) {
+        if (kwh <= 0 || l.typ !== S.id) continue;
+        const v = passend(l.w.pv || 0, l.w.kwh + kwh, l.w.ac || 0);
+        if (v.w.kwh > l.w.kwh + 0.1) groesser(l, v);
+      }
+    for (let i = 0; i < 4 && (frei() < wp * 0.9 || kwh > K.kwh * 0.03); i++)
+      neuer(passend(Math.max(0, Math.min(wp - frei(), VS[VS.length - 1].w.pv || 0)), kwh, 0));
+    // the fields: on every store as much as it takes, in the size that suits its input
+    for (const l of L)
+      while (wp > K.wp * 0.03 && platz(l) > 150 && dinge.length < 14) {
+        const pp = q => paar(M, Object.assign({}, q.o, mw), { id: l.typ }, l.o),
+          C = VM.filter(q => q.v > 0 && q.v <= platz(l) * 1.03 && pp(q) < 2),
+          gut = C.filter(q => pp(q) === 0),
+          W = gut.length ? gut : C,
+          q = W.find(e => e.v >= wp * 0.97) || W[W.length - 1];
+        if (!q) break;
+        const d = {
+          gewerk: 'strom',
+          art: 'modul',
+          typ: M.id,
+          name: M.name,
+          o: Object.assign({}, q.o, mw),
+          wo: 'sonne',
+          n: 1,
+        };
+        dinge.push(d);
+        linien.push({ netz: 'pv', von: d, nach: l.neu ? l.d : l.id });
+        l.wp += q.v;
+        wp -= q.v;
+      }
+    return { dinge, linien };
+  }
   function plan(N, id, nutzung) {
     const s = L.find(q => q.id === id);
     if (!s) return null;
@@ -349,21 +500,13 @@ export const VSSTUFEN = (() => {
         feld = art === 'speicher' ? 'kwh' : art === 'modul' ? 'wp' : '';
       if (!T) continue;
       const o = {};
+      for (const [k, v] of Object.entries(x.o || {}))
+        if ((T.wahl || []).some(w => w.k === k && w.opt.some(q => q.id === v))) o[k] = v;
       if (x.steil && T.vs.zahl && T.vs.zahl.neig && !(T.wahl || []).some(w => w.k === 'winkel'))
         o.neig = Math.min(65, T.vs.zahl.neig[1]);
       if (!feld || !x.ziel) {
         dazu(gewerk, art, T, o, wo, n || 1);
         continue;
-      }
-      // a store that stands already grows where it can
-      if (art === 'speicher') {
-        const k = [...N.knoten.values()].find(q => q.typ === T.id && typeof q.id === 'number'),
-          g = k && varianten(T, feld).find(q => q.v >= (k.w.kwh || 0) + x.ziel * 0.95);
-        if (g) {
-          dinge.push({ gewerk, art, typ: T.id, name: T.name + ' größer', o: g.o, wo, n: 1, aendern: k.id });
-          eur += Math.max(0, preis(T.id, Object.assign({}, k.it.o, g.o)) - preis(T.id, k.it.o));
-          continue;
-        }
       }
       const by = new Map();
       for (const q of stueckeln(T, feld, x.ziel)) {
@@ -371,6 +514,18 @@ export const VSSTUFEN = (() => {
         by.set(key, { o: Object.assign({}, o, q.o), n: ((by.get(key) || {}).n || 0) + 1 });
       }
       for (const q of by.values()) dazu(gewerk, art, T, q.o, wo, q.n);
+    }
+    // power: modules, stores and which field hangs on which store
+    const K = s.kraft && s.kraft(G, Q);
+    if (K) {
+      const R = kraftwerk(N, Q, K);
+      for (const d of R.dinge) {
+        dinge.push(d);
+        eur += d.aendern
+          ? Math.max(0, preis(d.typ, Object.assign({}, d.von, d.o)) - preis(d.typ, d.von))
+          : preis(d.typ, d.o);
+      }
+      linien.unshift(...R.linien);
     }
     return { id, dinge, linien, eur: eur + linien.length * 90 };
   }
