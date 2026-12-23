@@ -122,7 +122,7 @@ test('devices take their share, never all of it, and are work themselves', () =>
     );
     assert.ok(G.preis[0] <= G.preis[1] && (G.quelle === 'angenommen' || G.quelle.length), key);
     const S = G.spart({
-      h: { rasen: 20, giessen: 10, stauden: 8, gemuese: 8, ernten: 6, laub: 5, lueften: 4 },
+      h: { rasen: 20, giessen: 10, stauden: 8, beet: 8, gemuese: 8, ernten: 6, laub: 5, lueften: 4 },
       m2: { rasen: 500, giessen: 20 },
       n: {},
       hat: () => false,
@@ -131,7 +131,9 @@ test('devices take their share, never all of it, and are work themselves', () =>
       zahl: 1,
       wer: 'wochenende',
     });
-    for (const [k, v] of Object.entries(S)) assert.ok(PFWERT.ARBEIT[k] && Number.isFinite(v), `${key}: ${k}`);
+    // („beet“ is the contract's word for „stauden“)
+    for (const [k, v] of Object.entries(S))
+      assert.ok((k === 'beet' || PFWERT.ARBEIT[k]) && Number.isFinite(v), `${key}: ${k}`);
   }
 });
 

@@ -255,6 +255,8 @@ export const PFURLAUB = (() => {
         );
       else if (helfer && V.luft) S.push('Das Dachfenster im Gewächshaus geht von selbst auf und zu.');
     }
+    if ((E.items || []).some(it => it.typ === 'pf-huehner'))
+      S.push('Die Hühner halten eine Woche durch. Dann muss jemand Futter und Wasser nachfüllen und die Eier holen.');
     if (VSWETTER.M[o.m - 1].frost && !helfer)
       S.push('Nachts friert es. Das Wasser muss vorher abgestellt und die Leitung leer sein.');
     if (V.ernte.kg > 1) {

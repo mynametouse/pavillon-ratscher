@@ -68,7 +68,7 @@ vorhandenen Programme der Halme und Pflanzen (Kopien der Stoffe mit gleichem Pro
 ## Noch offen
 
 - Welken sieht man an den Beeten des Entwurfs, nicht im heutigen Gewächshaus.
-- Zeit für Tiere und für Geräte von `roboter` hängt an deren Zeilen in `pf_geraete.js`.
+- Zeit für Tiere und für Geräte von `roboter` hängt an deren Zeilen in `pf_geraete.js`; die Hühner stehen in der Urlaubsprobe mit einem eigenen Satz (eine Woche halten sie durch).
 
 ## Für den Lead
 
