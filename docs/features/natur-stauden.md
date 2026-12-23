@@ -28,19 +28,37 @@ füllt sich, sobald die Modelle da sind (Bruchteil einer Sekunde nach dem Setzen
 
 ## Was neu ist
 
-- **77 Pflanzen mit eigenem Bausatz**, jede nach ihrem echten Aufbau und aus eigenen gemalten Blättern und Blüten mit Adern, Rand, Verlauf und Relief:
+- **92 Pflanzen mit eigenem Bausatz** (mit den sieben weißen Sorten des Weißen Gartens), jede nach ihrem echten Aufbau und aus eigenen gemalten Blättern und Blüten mit Adern, Rand, Verlauf und Relief:
   - Beet: Lavendel, Katzenminze, Steppen-Salbei, roter und gelber Sonnenhut, Fetthenne, Aster, Frauenmantel, Rose, Storchschnabel, Rittersporn, Margerite, Pfingstrose, Taglilie, Phlox, Schafgarbe,
     Türkenmohn, Zierlauch, Purpurglöckchen, Eisenkraut, Wolfsmilch, Steinkraut, Thymian, Dahlie, Sonnenblume, Stockrose, Tagetes, Geranie, Ringelblume
   - Gräser: Chinaschilf, Reitgras, Lampenputzergras, Federgras, Blauschwingel
   - Frühling, Wiese, Schatten: Tulpe, Narzisse, Klatschmohn, Kornblume, Rotklee, Farn, Funkie, Elfenblume, Astilbe, Salomonssiegel
   - Teich: Iris, Sumpfdotterblume, Segge, Rohrkolben, Schilf, Blutweiderich, Vergissmeinnicht, Wasserminze, Hechtkraut, Tannenwedel, Pfennigkraut
   - Küchengarten: Salat, Kohl, Grünkohl, Mangold, Möhre, Zwiebel, Lauch, Kartoffel, Bohne, Tomate, Kürbis, Rhabarber, Erdbeere
+  - Aus dem Gartenplaner, vorher von einer anderen Pflanze geliehen: Beinwell, Bärlauch, Kapuzinerkresse, Weißklee, Waldmeister, Zucchini, Buschbohne, Erbse
   - Kräuter: Schnittlauch, Rosmarin, Küchen-Salbei, Minze, Petersilie, Dill, Liebstöckel, Oregano, Kamille
 - **Vor dem Beet knien:** Bis etwa 8 m steht jede Pflanze als kleines Modell da, Blatt für Blatt. Gegen die Sonne leuchten die Blätter, Halme und Ähren wiegen sich im Wind des Gartens, im Inneren ist es dunkler.
   Keine zwei Pflanzen sind gleich: drei Varianten je Art, Farbe und Größe je Pflanze, Knospen neben offenen und verblühten Blüten, einzelne gelbe Blätter.
 - **Von weitem dasselbe Bild:** Die Karten der Ferne sind Bilder genau dieser Modelle, von der Seite und von oben. Der Wechsel geht Pflanze für Pflanze durch ein Rauschmuster, im Stehen ist er zu.
 - **Das Jahr:** Austrieb, Wuchs, Knospe, Blüte, Samenstand, Winter nach den Tagen in `gb_gruen_arten.js` und `BWARTEN.beet`. Tomaten reifen von unten nach oben, Erdbeeren im Juni, Zwiebellaub knickt im Juli um.
+- **Zierlauch** ist aus der Nähe eine Kugel aus 84 kleinen Sternen, trocken eine Kugel aus Strahlen mit Kapseln, durch die man hindurchsieht (vorher gekreuzte Scheiben).
+- **Gemüse steht nicht in Reih und Glied:** Köpfe von Salat, Kohl, Grünkohl und Mangold unterscheiden sich um etwa ein Viertel, jeder zehnte fehlt, einzelne sind frisch gesetzt.
 - **Überall dieselben Pflanzen:** freie Beete, alte Beet-Sorten, Hochbeet, Kübel, Rosenbogen, Trockenmauer, Naturteich, Gartenplaner, Zeitreise „Jahre“.
+
+## Die wilde Wiese (zweite Runde, 23.12.2026)
+
+Anlass: „auge“ fand in fast jedem Bild graue, flache Geisterpflanzen, dazu Halme und Brennnesseln in Wegen, unter Tischen, durch Platten und noch 10 bis 25 Sekunden lang in frisch gesetzten Dingen.
+
+- **Woher die Geister kamen:** Die Grasköpfe waren hellgrau gezeichnet und mit graustichigen Farben getönt, 128 Bildpunkte für eine Pflanze von einem Meter, von Fuß bis Kopf gleich hell. Jetzt 256 Bildpunkte, Blätter am Fuß,
+  ein Verlauf vom dunklen Fuß zum Kopf im Licht, warme Farben je Art, Blütenweiß ohne Überstrahlen. Im Rasen stehen nur noch ein Drittel der Köpfe und nur handhoch, Brennnesseln seltener und niedriger, nichts näher als 70 cm vor dem Auge.
+- **Echte Maße:** Margerite, Pippau, Storchschnabel, Flockenblume und die Dolden waren zwei- bis dreimal zu groß gezeichnet (Margerite bis 15 cm, Stängel 1 cm). Jetzt kleiner, dafür mehr Blüten je Pflanze.
+- **Nichts Wildes, wo etwas steht oder liegt** (`bewuchs/bw_frei.js`, rein): Aus den Grundrissen, Hindernissen, Laufflächen und Türen wird eine eigene Lage über dem Boden. Vier Stufen: 0 alles, 1 keine Blumen (eine Handbreit um ein Ding),
+  2 kurzer Rasen (ein halber Meter vor Türen, um Platten und Stufen, unter Tischen), 3 nichts. Bäume, Zäune, Dünnes unter 18 cm und Hängendes zählen nicht.
+- **Sofort:** Die Dinge werden in einem Zug gerechnet (gemessen in Node: 3,1 ms bei 601 Formen, eine Form nur beim ersten Mal), im selben Bild, in dem sie erscheinen. Der Boden darunter (Karte, Bach, Bauphase) rechnet weiter in Häppchen,
+  aber nur noch, wenn er sich wirklich ändert. Vorher begann bei jeder Änderung die ganze Karte von vorn.
+- **Kosten:** kein Zeichenaufruf mehr. Das Blumenblatt ist 2048 × 3072 statt 1024 × 3072 Bildpunkte, unkomprimiert rund 34 statt 17 MB mit Verkleinerungen; auf Handy und Tablet wie bisher halb oder viertel so groß.
+- **Ansehen ohne Browser:** `python3 tools/bewuchs/ansicht.py out/wiese` zeichnet Rasen und Wiese mit den Shadern, Tabellen und Bildern der Seite (Mesa, etwa 20 Sekunden), `--pruefen` übersetzt nur die Shader und meldet Fehler.
+  Neue Blumen zeichnen: `ZELLE=256 python3 tools/bewuchs/pflanzen/atlas.py viz3/extra/natur-stauden/dist/bewuchs`.
 
 ## Technik
 
@@ -79,14 +97,18 @@ Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet
 
 - **Auf `flaechen` gebaut, nicht daneben:** Namen, Jahr und Pflanzabstände der Arten stehen weiter in `gb_gruen_arten.js`, die Anordnung in `gb_pflanzung.js`. Die Breite `b` dort ist der Platz im Beet, nicht die Breite des Modells.
 - **Wiesen bleiben bei `flaechen`:** Tausend Halme sind kein Fall für einzelne Modelle.
-- **Schärfe der Fernkarten nach Platz:** Je voller das gemeinsame Bilderblatt, desto kleiner beginnt eine neue Art. So haben alle 63 Arten Platz, die gleichzeitig stehen können, und keine fehlt still im Beet.
-- **Arten ohne eigenes Modell im Gartenplaner** leihen sich die ähnlichste: Beinwell den Küchen-Salbei, Akelei den Storchschnabel, Kapuzinerkresse die Tagetes, Bärlauch die Funkie, Knoblauch den Lauch, Buschbohne die Kartoffel,
-  Erbse die Stangenbohne, Zucchini den Kürbis, Weißklee den Rotklee, Waldmeister die Elfenblume.
+- **Schärfe der Fernkarten nach Platz:** Je voller das gemeinsame Bilderblatt, desto kleiner beginnt eine neue Art. So haben alle 92 Arten zugleich Platz, in jeder Reihenfolge, und keine fehlt still im Beet.
+- **Arten ohne eigenes Modell im Gartenplaner** leihen sich die ähnlichste: Akelei den Storchschnabel, Knoblauch den Lauch.
 - **Ausgangspunkt der Bilder** ist der Garten von heute (`?bauphase=0`).
+
+- **Kartenbilder im Regal** (37 Stauden, Kräuter, Gemüse) kommen aus denselben Modellen, ohne Browser: `python3 tools/garten/stauden_karten.py [<id> …]`. Vorher zeigten Grünkohl und Pflücksalat einen weißen Kohlkopf.
 
 ## Tests
 
-- Unit `viz3/test/unit/natur_stauden.test.mjs` (16): Größe, Dreiecke, Blüten, keine Ecke unter dem Boden, Laub steht, das Jahr, Bilder und Karten, Platzvergabe (63 Arten zugleich; 1500 Wechsel), Pflanzen ohne Früchte.
+- Unit `viz3/test/unit/natur_stauden.test.mjs` (17): Größe, Dreiecke, Blüten, keine Ecke unter dem Boden, Laub steht, das Jahr, Bilder und Karten, Platzvergabe (92 Arten zugleich; 1500 Wechsel), Pflanzen ohne Früchte, die weißen Sorten.
+- Unit `viz3/test/unit/natur_frei.test.mjs` (6): was ein Ding freihält, Türen, Stufen, Tische, Rechenzeit.
+- Browser `viz3/test/natur_wild.py`, Teile `heute` (Platten, Türen, vier Orte aus den Befunden), `sofort` (setzen, schieben, wegnehmen, eine ganze Ecke im ersten Bild), `wiese`. **Noch nicht gelaufen** (im Chat-Rechner beendete
+  Speichermangel den Browser beim Laden).
 - Browser `viz3/test/natur_stauden.py`, Teile `beet`, `arten`, `alt`, `jahr`. Bilder aus 40 cm, 1,5 m, 5 m, 15 m, Gegenlicht, von oben, jede Art an ihrem besten Tag.
 - Lauf 51212946082 (Stand 31d1dfe): `beet`, `alt`, `jahr`, `gartenbau`, `smoke` grün. Rot waren zwei Punkte, beide von diesem Zweig verursacht:
   - `arten`: Für 7 von 74 nacheinander gezeigten Arten war kein Platz mehr auf dem Bilderblatt. Neue Platzvergabe (`gb_staude_platz.js`), im Unit-Test und ohne Browser mit allen 77 Arten nacheinander geprüft.
@@ -97,8 +119,8 @@ Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet
 
 - Bilder vom Naturteich mit diesen Pflanzen gibt es noch nicht (`natur_flaechen:teich` steht dafür in der Testliste).
 - Auf dem Laptop messen: Bilder je Sekunde vor einem vollen Beet, Stufe `mittel` und `schnell`.
-- Wildblumen und Gräser der Wiese ringsum sind aus der Nähe weiter flache Bilder (`bewuchs`), neben den neuen Stauden fällt das auf.
-- Eigene Bausätze für die Arten, die sich im Gartenplaner noch eine andere leihen.
+- Wildblumen und Gräser der Wiese ringsum sind weiter Karten, jetzt in echter Größe und warmen Farben. Wer davor kniet, sieht, dass sie flach sind.
+- Eigene Bausätze für Akelei und Knoblauch.
 
 ## Für den Lead
 

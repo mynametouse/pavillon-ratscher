@@ -1105,9 +1105,11 @@ const F = {
       },
     });
   },
-  bohne(B, s) {
+  bohne(B, s, o = {}) {
     const { R, fein, g } = s,
-      h = 2.1;
+      h = o.h || 2.1,
+      kl = o.klein || 1, // (the pea: lower, with smaller, bluish leaves)
+      F = o.ton || [1, 1, 1];
     B.ao = (x, y, z) => misch(0.36, 1, glatt(0, 0.1, hypot(x, z) + max(0, 0.05 - y)));
     B.wind = (x, y, z) => 0.02 * hypot(x, z) * 4;
     B.band({
@@ -1135,7 +1137,7 @@ const F = {
         a = i * 2.39996,
         st = R.v(0.05, 0.13),
         P = bogen([cos(a) * 0.016, t * hh, sin(a) * 0.016], richt(a, R.v(0.1, 0.7)), st, 1, 0),
-        l = R.v(0.13, 0.19) * misch(1, 0.65, t) * (fein > 0.7 ? 1 : 1.2);
+        l = kl * R.v(0.13, 0.19) * misch(1, 0.65, t) * (fein > 0.7 ? 1 : 1.2);
       B.band({ P, r: 0.0014, zelle: 'stiel', f: ton('#8aa35c') });
       B.blatt({
         p: P[1],
@@ -1144,7 +1146,7 @@ const F = {
         l,
         b: l * 0.545,
         zelle: 'boh_blatt',
-        f: gruen(s),
+        f: gruen(s).map((x, j) => x * (F[j] ?? 1)),
         seg: 2,
         bog: 0.7,
         drall: R.um(0, 0.3),
@@ -1155,8 +1157,8 @@ const F = {
     for (let i = 0; i < p; i++) {
       const a = i * 2.39996 + 1,
         t = misch(0.16, 0.92, R()),
-        o = [cos(a) * R.v(0.05, 0.13), t * hh, sin(a) * R.v(0.05, 0.13)],
-        P = bogen(o, [cos(a) * 0.2, -1, sin(a) * 0.2], R.v(0.11, 0.17), 3, R.um(0, 0.4));
+        q = [cos(a) * R.v(0.05, 0.13), t * hh, sin(a) * R.v(0.05, 0.13)],
+        P = bogen(q, [cos(a) * 0.2, -1, sin(a) * 0.2], R.v(0.11, 0.17) * (0.4 + 0.6 * kl), 3, R.um(0, 0.4));
       B.band({ P, r: [0.002, 0.0052, 0.005, 0.0012], zelle: 'stiel', f: ton('#7fa84a'), gl: 0.9 });
     }
     if (fein > 0.7)
@@ -1326,6 +1328,357 @@ const F = {
       B.offen(add3(P[2], P.t, 0.02), P.t, 0.025);
     }
   },
+  // ---- kinds of the garden planner that used to stand there as another plant (gplan/gplan_3d.js KARTE) ----
+  erbse: (B, s) => F.bohne(B, s, { h: 1.25, klein: 0.6, ton: [0.95, 0.98, 1.35] }),
+  buschbohne(B, s) {
+    const { R, fein } = s;
+    B.ao = aoVon(0.4, 0.8, 0.24);
+    B.wind = wehen(0.5, 0.05);
+    krone(B, s, {
+      n: 52,
+      grob: 0.5,
+      el: [0.92, 1.53],
+      stiel: [0.16, 0.37],
+      l: [0.085, 0.125],
+      b: 0.545,
+      zelle: 'boh_blatt',
+      sc: '#8aa35c',
+      sd: 0.0018,
+      neig: 0.5,
+      ein: 0.1,
+      bogen: 0.6,
+      seg: 2,
+      fuss: 0.05,
+      gl: 0.7,
+    });
+    const n = s.ohne ? 0 : round(17 * max(s.sa, s.bl * 0.3) * misch(1, fein, 0.5));
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996 + 1,
+        r = R.v(0.1, 0.2),
+        P = bogen(
+          [cos(a) * r, R.v(0.16, 0.24), sin(a) * r],
+          [cos(a) * 0.35, -1, sin(a) * 0.35],
+          R.v(0.1, 0.14),
+          3,
+          R.um(0, 0.5)
+        );
+      B.band({ P, r: [0.002, 0.005, 0.0048, 0.0012], zelle: 'stiel', f: ton('#7fa84a'), gl: 0.9 });
+    }
+    for (let i = 0; i < round(12 * s.bl * misch(1, fein, 0.4)); i++) {
+      const a = i * 2.39996,
+        c = [cos(a) * 0.15, R.v(0.26, 0.36), sin(a) * 0.15];
+      B.teller({
+        c,
+        n: [cos(a), 0.4, sin(a)],
+        r: 0.01,
+        zelle: 'erd_bluete',
+        f: [1, 1, 1, 1],
+        hoch: 0.3,
+        seg: 5,
+        gl: 0.4,
+      });
+      B.offen(c, norm([cos(a), 0.4, sin(a)]), 0.007);
+    }
+  },
+  zucchini(B, s) {
+    // a bush of big leaves on hollow stalks; its fruits lie round the middle, the wilted flower still on their tips
+    const { R, fein } = s;
+    B.ao = aoVon(0.5, 0.5, 0.24);
+    B.wind = wehen(0.6, 0.05);
+    krone(B, s, {
+      n: 17,
+      grob: 0.5,
+      el: [1.04, 1.52],
+      stiel: [0.3, 0.44],
+      l: [0.2, 0.3],
+      b: 0.48,
+      zelle: 'kue_blatt',
+      sc: '#93ab68',
+      sd: 0.0068,
+      neig: 0.32,
+      ein: 0.12,
+      bogen: 0.5,
+      falte: 0.24,
+      seg: 3,
+      fuss: 0.05,
+      sbog: 0.45,
+      gl: 0.6,
+    });
+    const n = s.ohne ? 0 : round(7 * s.sa);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996 + 0.9,
+        P = bogen(
+          [cos(a) * 0.13, 0.055, sin(a) * 0.13],
+          richt(a, R.v(-0.08, 0.14)),
+          R.v(0.2, 0.29) * misch(0.4, 1, s.sa),
+          3,
+          R.um(0, 0.12)
+        );
+      B.band({
+        P,
+        r: [0.0135, 0.021, 0.024, 0.017],
+        zelle: 'stiel',
+        f: s.v === 2 ? ton('#d8b43e') : ton('#4f7f36', R.v(0.9, 1.2)),
+        gl: 1.3,
+      });
+      B.band({ P: [P[3], add3(P[3], P.t, 0.032)], r: [0.011, 0.004], zelle: 'stiel', f: ton('#d0a050') });
+    }
+    for (let i = 0; i < round(5 * s.bl); i++) {
+      const a = i * 2.39996 + 2,
+        P = bogen([cos(a) * 0.08, 0, sin(a) * 0.08], richt(a, 1.25), R.v(0.18, 0.26), 2, 0.2);
+      B.band({ P, r: 0.0036, zelle: 'stiel', f: ton('#8aa35e') });
+      schale(B, {
+        c: P[2],
+        n: P.t,
+        m: 5,
+        l: 0.075,
+        b: 0.026,
+        zelle: 'tag_blatt',
+        f: ton('#ea9e1e'),
+        R,
+        offen: 0.45,
+        bog: 0.6,
+        seg: 2,
+      });
+      B.offen(add3(P[2], P.t, 0.02), P.t, 0.025);
+    }
+  },
+  baerlauch(B, s) {
+    // soft broad leaves, two to a bulb, many bulbs to a patch; white stars in a loose ball on a three-edged stalk
+    const { R, fein } = s,
+      nah = fein > 0.7;
+    B.ao = aoVon(0.24, 1, 0.3);
+    B.wind = wehen(0.35, 0.06);
+    schopf(B, s, {
+      n: 34,
+      l: 0.23,
+      b: 0.025,
+      el: [0.8, 1.42],
+      fuss: 0.11,
+      bogen: 1,
+      zelle: 'riemen',
+      gruen: '#5a9a3e',
+      falte: 0.3,
+      seg: 3,
+      drall: 0.4,
+      gl: 1.1,
+    });
+    const n = round(10 * anteil(s) * misch(1, fein, 0.5));
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996 + 0.7,
+        u = sqrt((i + 0.4) / n),
+        w = wahl(s),
+        P = bogen([cos(a) * 0.1 * u, 0, sin(a) * 0.1 * u], richt(a, 1.52 - 0.25 * u), 0.27 * R.v(0.84, 1.1), 2, 0.1);
+      B.band({ P, r: 0.0016, zelle: 'stiel', f: ton('#8aae62') });
+      if (w === 'kn') {
+        B.band({ P: [P[2], add3(P[2], P.t, 0.026)], r: [0.0065, 0.003], zelle: 'stiel', f: ton('#cbd8a4') });
+        continue;
+      }
+      for (let j = 0, m = nah ? 11 : 5; j < m; j++) {
+        const e = j * 2.39996,
+          d = norm(add3(P.t, [cos(e), 0.1, sin(e)], 1.25 * sqrt((j + 0.4) / m))),
+          c = add3(P[2], d, 0.021);
+        if (nah) B.band({ P: [P[2], c], r: 0.0006, zelle: 'stiel', f: ton('#9ab878') });
+        if (w === 'sa') B.band({ P: [c, add3(c, d, 0.006)], r: 0.0032, zelle: 'stiel', f: ton('#7f9a58') });
+        else
+          B.teller({
+            c,
+            n: norm(add3(d, [0, 1, 0], 0.4)),
+            r: nah ? 0.0095 : 0.014,
+            zelle: 'zla_stern_w',
+            f: w === 'vb' ? [0.9, 0.84, 0.68, 1] : [1.04, 1.04, 1.04, 1],
+            hoch: 0.1,
+            seg: 6,
+            w0: e,
+            gl: 0.4,
+          });
+      }
+      if (w === 'bl') B.offen(add3(P[2], P.t, 0.02), P.t, 0.012);
+    }
+  },
+  beinwell(B, s) {
+    // comfrey: big rough leaves, curled sprays of hanging bells
+    const { R, fein } = s;
+    B.ao = aoVon(0.8, 0.5, 0.24);
+    B.wind = wehen(0.8, 0.05);
+    krone(B, s, {
+      n: 30,
+      grob: 0.5,
+      el: [0.75, 1.42],
+      stiel: [0.06, 0.12],
+      l: [0.25, 0.37],
+      b: 0.2,
+      zelle: 'ech_blatt',
+      sc: '#8fa468',
+      sd: 0.0036,
+      neig: 0.5,
+      ein: 0.1,
+      bogen: 1,
+      falte: 0.25,
+      seg: 3,
+      fuss: 0.08,
+      gl: 0.5,
+    });
+    triebe(B, s, {
+      n: 13,
+      h: 0.76,
+      fuss: 0.1,
+      neig: 0.42,
+      dick: 0.0042,
+      sc: '#7f9658',
+      grob: 0.5,
+      blatt: { n: 6, l: 0.17, b: 0.032, zelle: 'ech_blatt', el: 0.35, bog: 0.8, klein: 0.45, bis: 0.95 },
+      kopf: (P, a, i, w) => {
+        const auf = w === 'bl' || w === 'vb';
+        for (const q of [-1, 1]) {
+          const S = bogen(P[3], norm(add3(P.t, [cos(a + q * 1.4), 0.2, sin(a + q * 1.4)], 0.8)), 0.065, 3, 1.5);
+          B.band({ P: S, r: 0.0013, zelle: 'stiel', f: ton('#7f9658') });
+          for (let j = 0, m = fein > 0.7 ? 6 : 3; j < m; j++) {
+            const k = min(3, 1 + floor((j / m) * 3)),
+              d = norm([cos(a + j * 2.4) * 0.45, auf ? -1 : -0.3, sin(a + j * 2.4) * 0.45]),
+              p = add3(S[k], [cos(j * 2.4), 0, sin(j * 2.4)], 0.004),
+              l = auf ? R.v(0.021, 0.026) : 0.011;
+            B.band({
+              P: [p, add3(p, d, l)],
+              r: l * 0.32,
+              zelle: 'glocke',
+              f: ton(
+                w === 'sa' ? '#77704e' : w === 'kn' ? '#93829e' : s.v === 1 ? '#c7a6cc' : '#8f62b2',
+                R.v(0.9, 1.1)
+              ),
+              v: [1, 0],
+            });
+          }
+          if (auf) B.offen(add3(S[2], [0, -1, 0], 0.014), [0, -1, 0], 0.006);
+        }
+      },
+    });
+  },
+  kapuzinerkresse(B, s) {
+    // round leaves on their stalks like small shields, trailing; funnels with a spur, orange, yellow, red
+    const { R, fein, g } = s,
+      nah = fein > 0.7,
+      n = round(58 * misch(1, fein, 0.55) * misch(0.3, 1, g));
+    B.ao = aoVon(0.24, 0.9, 0.28);
+    B.wind = wehen(0.3, 0.06);
+    const ort = (i, m, hoch) => {
+      const a = i * 2.39996,
+        u = sqrt((i + 0.4) / m),
+        P = bogen(
+          [cos(a) * 0.24 * u * g, 0, sin(a) * 0.24 * u * g],
+          richt(a, misch(1.5, 0.95, u)),
+          hoch * misch(1, 0.62, u) * R.v(0.7, 1.1) * misch(0.4, 1, g),
+          2,
+          R.um(0.2, 0.3)
+        );
+      return [P, a];
+    };
+    for (let i = 0; i < n; i++) {
+      const [P, a] = ort(i, n, 0.21);
+      B.band({ P, r: 0.0012, zelle: 'stiel', f: ton('#a3b878') });
+      B.teller({
+        c: P[2],
+        n: norm([cos(a) * 0.4 + R.um(0, 0.25), 1, sin(a) * 0.4 + R.um(0, 0.25)]),
+        r: R.v(0.024, 0.04) * (nah ? 1 : 1.2),
+        zelle: 'kap_blatt',
+        f: gruen(s),
+        hoch: -0.12,
+        seg: nah ? 9 : 6,
+        w0: R() * 6,
+        gl: 0.9,
+      });
+    }
+    const m = round(17 * anteil(s) * misch(1, fein, 0.6));
+    for (let i = 0; i < m; i++) {
+      const w = wahl(s);
+      if (w === 'sa') continue;
+      const [P, a] = ort((i * 7 + 3) % 58, 58, 0.27),
+        N = norm([cos(a) * 0.9, 0.55, sin(a) * 0.9]),
+        c = ton(['#ea7a1c', '#f2ae22', '#d6421e'][(i + s.v) % 3], R.v(0.92, 1.08));
+      B.band({ P, r: 0.0012, zelle: 'stiel', f: ton('#a3b878') });
+      if (w === 'kn') {
+        B.band({ P: [P[2], add3(P[2], N, 0.018)], r: [0.006, 0.003], zelle: 'stiel', f: ton('#c9a24a') });
+        continue;
+      }
+      schale(B, {
+        c: P[2],
+        n: N,
+        m: 5,
+        l: 0.031,
+        b: 0.0125,
+        zelle: 'tag_blatt',
+        f: w === 'vb' ? mal(c, 0.75) : c,
+        R,
+        offen: 0.5,
+        bog: 0.7,
+        seg: nah ? 2 : 1,
+        w0: i,
+      });
+      if (nah)
+        B.band({
+          P: [P[2], add3(P[2], norm(add3(N, [0, 0.5, 0], 1)), -0.026)],
+          r: [0.0034, 0.0008],
+          zelle: 'stiel',
+          f: c,
+        });
+      if (w === 'bl') B.offen(add3(P[2], N, 0.008), N, 0.018);
+    }
+  },
+  waldmeister(B, s) {
+    // whorls of narrow leaves in storeys on thin upright stems, a froth of tiny white crosses above
+    const { R, fein, g } = s,
+      nah = fein > 0.7,
+      n = round(36 * misch(1, fein, 0.5));
+    B.ao = aoVon(0.2, 0.7, 0.3);
+    B.wind = wehen(0.25, 0.07);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996,
+        u = sqrt((i + 0.4) / n),
+        P = bogen(
+          [cos(a) * 0.17 * u, 0, sin(a) * 0.17 * u],
+          richt(a, 1.5 - 0.3 * u),
+          0.19 * R.v(0.7, 1.08) * misch(0.25, 1, g),
+          3,
+          R.um(0, 0.2)
+        ),
+        m = nah ? 4 : 2;
+      B.band({ P, r: 0.0009, zelle: 'stiel', f: ton('#8aa35c') });
+      for (let j = 0; j < m; j++) {
+        const k = nah ? [1, 1.7, 2.4, 3][j] : [1.8, 3][j],
+          q = min(2, floor(k)),
+          c = [0, 1, 2].map(x => misch(P[q][x], P[q + 1][x], k - q));
+        B.teller({
+          c,
+          n: norm(add3(P.t, [R.um(0, 0.25), 0.4, R.um(0, 0.25)])),
+          r: R.v(0.021, 0.027) * (nah ? 1 : 1.25),
+          zelle: 'wal_quirl',
+          f: gruen(s, 0.12),
+          hoch: 0.12,
+          seg: 6,
+          w0: R() * 6,
+          gl: 0.8,
+        });
+      }
+      if (R() > anteil(s)) continue;
+      const w = wahl(s);
+      for (let j = 0; j < (nah ? 4 : 2); j++) {
+        const e = j * 2.39996,
+          c = add3(P[3], norm([cos(e) * 0.8, 1, sin(e) * 0.8]), R.v(0.012, 0.018));
+        B.teller({
+          c,
+          n: norm([cos(e) * 0.4, 1, sin(e) * 0.4]),
+          r: nah ? 0.0052 : 0.0095,
+          zelle: 'zla_stern_w',
+          f: w === 'sa' || w === 'vb' ? [0.7, 0.72, 0.5, 1] : [1.05, 1.05, 1.02, 1],
+          hoch: 0.15,
+          seg: 5,
+          w0: e,
+          gl: 0.3,
+        });
+      }
+      if (w === 'bl') B.offen(add3(P[3], [0, 1, 0], 0.016), [0, 1, 0], 0.01);
+    }
+  },
   rhabarber(B, s) {
     const { R, fein, g } = s,
       n = round(15 * misch(1, fein, 0.4));
@@ -1394,12 +1747,13 @@ const F = {
     }
     for (let i = 0; i < nf; i++) {
       const a = i * 2.39996 + 0.2,
-        P = bogen([cos(a) * 0.03, 0.02, sin(a) * 0.03], richt(a, 0.8), R.v(0.12, 0.17), 3, 1.7),
+        // (they hang out at the rim, over the straw: that is where one picks them)
+        P = bogen([cos(a) * 0.03, 0.02, sin(a) * 0.03], richt(a, 0.92), R.v(0.2, 0.255), 3, 1.6),
         reif = R() < 0.72;
       B.band({ P, r: 0.001, zelle: 'stiel', f: ton('#8aa35c') });
       B.band({
-        P: [P[3], add3(P[3], [cos(a) * 0.12, -1, sin(a) * 0.12], 0.028 * R.v(0.8, 1.15))],
-        r: 0.0115,
+        P: [P[3], add3(P[3], [cos(a) * 0.35, -1, sin(a) * 0.35], 0.031 * R.v(0.8, 1.12))],
+        r: 0.0145,
         zelle: 'erd_frucht',
         f: reif ? wie(R, 0.08) : [1.05, 7.5, 3.6, 1],
         v: [1, 0],
@@ -2121,7 +2475,73 @@ const F = {
     }
   },
 };
+ATLAS.melde('kap_blatt', 112, 112, (Z, R) => {
+  // nasturtium: a round shield with nine pale veins from a point off its middle
+  Z.rund({
+    x: 56,
+    y: 56,
+    r: 53,
+    R: f => 1 - 0.03 * (0.5 + 0.5 * cos(9 * f)) - 0.02 * rausch(f * 3, 2),
+    far: (t, f, px, py) => {
+      const k = 1 + 0.1 * (rausch(px * 0.09, py * 0.09) - 0.5),
+        a = misch(1, 0.88, glatt(0.75, 1, t)) * k;
+      Q[0] = 0.36 * a;
+      Q[1] = 0.54 * a;
+      Q[2] = 0.25 * a;
+      Q[3] = 3 * (1 - t * t);
+    },
+    d: 0.6,
+    g: 0.45,
+  });
+  for (let i = 0; i < 9; i++) {
+    const w = (i / 9) * P2 + R.um(0, 0.06);
+    Z.strich(
+      [
+        [56, 50],
+        [56 + sin(w) * 46, 54 + cos(w) * 46],
+      ],
+      { b0: 1.7, b1: 0.5, c: '#c3d49a', c1: '#8fae5e', z: 4 }
+    );
+  }
+  Z.punkt(56, 50, 3, { c: '#dbe6b8', licht: 0.4, z: 6 });
+});
+ATLAS.melde('wal_quirl', 80, 80, (Z, R) => {
+  // woodruff: a storey of eight narrow leaves
+  for (let i = 0; i < 8; i++)
+    Z.blatt({
+      x: 40,
+      y: 40,
+      w: (i / 8) * P2 + R.um(0, 0.08),
+      l: 37 * R.v(0.88, 1.03),
+      b: 5,
+      prof: PROF.lanz,
+      far: laub({
+        c0: '#4a7a34',
+        c1: '#7ba452',
+        ader: '#a9c67c',
+        n: 4,
+        k: 0.3,
+        rib: 0.1,
+        fleck: 0.2,
+        rand: '#4a7230',
+        hoch: 2,
+        s0: R() * 9,
+        netz: 0.1,
+      }),
+      d: 0.6,
+      g: 0.4,
+      z: i % 2 ? 3 : 0,
+      sch: [1, -1, 3, 0.3],
+    });
+});
 const M = {
+  erbse: [1.25, 0.35],
+  buschbohne: [0.42, 0.42],
+  zucchini: [0.55, 0.95],
+  baerlauch: [0.27, 0.3],
+  beinwell: [0.85, 0.75],
+  kapuzinerkresse: [0.28, 0.55],
+  waldmeister: [0.2, 0.36],
   salat: [0.2, 0.3],
   kohl: [0.32, 0.55],
   gruenkohl: [0.75, 0.6],

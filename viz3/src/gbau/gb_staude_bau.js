@@ -30,7 +30,7 @@ export const GBSTAUDEBAU = (() => {
     k_stangenbohne: 'bohne',
   };
   // … and the kitchen plants of the harvest (gplan/gp_ernte_arten.js, natur-ernte: k_tomate …)
-  for (const a of 'tomate kuerbis kartoffel moehre zwiebel lauch salat kohl gruenkohl mangold rhabarber erdbeere petersilie dill schnittlauch thymian rosmarin minze liebstoeckel lavendel sonnenblume narzisse ringelblume'.split(
+  for (const a of 'tomate kuerbis kartoffel moehre zwiebel lauch salat kohl gruenkohl mangold rhabarber erdbeere petersilie dill schnittlauch thymian rosmarin minze liebstoeckel lavendel sonnenblume narzisse ringelblume zucchini buschbohne erbse baerlauch beinwell kapuzinerkresse'.split(
     ' '
   ))
     ALIAS['k_' + a] = a;
@@ -62,7 +62,8 @@ export const GBSTAUDEBAU = (() => {
   ))
     if (ARTEN[id]) ARTEN[id].bunt = true;
   // what ripens on these can be left out (z.ohne): who hangs up fruit to pick brings his own
-  for (const id of ['tomate', 'bohne', 'kuerbis', 'erdbeere']) ARTEN[id].frucht = true;
+  for (const id of ['tomate', 'bohne', 'kuerbis', 'erdbeere', 'zucchini', 'buschbohne', 'erbse'])
+    ARTEN[id].frucht = true;
   for (const [id, A] of Object.entries(ARTEN)) A.rahmen = RAHMEN[id] || [A.breit * 0.9, A.hoch * 1.35];
   const kennt = art => (ARTEN[art] ? art : ALIAS[art] || null);
   // the picture of gb_gruen.js as one cell of the big one
