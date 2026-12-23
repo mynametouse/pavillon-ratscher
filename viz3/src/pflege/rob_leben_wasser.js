@@ -344,6 +344,7 @@ export const ROBWASSERLEBEN = (() => {
     T.immer = true;
     T.feucht = 1;
     zeigeNass(T);
+    schritt(0.05); // (its first picture is there at once)
   }
   KERN.on('gbau:geaendert', () => {
     if (DA.size || [...GB3D.LIVE.values()].some(L => TYP.test(L.it.typ))) sammeln();
