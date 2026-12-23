@@ -92,7 +92,38 @@ macht es allein. Arten, die in den Plänen vorkommen: `messen`, `saegen`, `schne
 
 Mehr braucht es nicht: Wege, Tragen, Setzen, Leute, die mithelfen oder das Nächste holen, macht `gg_mitbau.js` weiter wie bisher.
 
+## Kosten
+
+- Rechnen: das Drehbuch eines Schritts braucht mit einem oder zwei Leuten im Mittel rund 30 ms, mit vieren rund 50 ms (Node, ein Kern dieses
+  Rechners, Gartenlaube, 44 Schritte); es wird einmal je Schritt im Voraus gerechnet. `entzerrer` noch einmal so viel, in Scheiben von 3 ms je Bild
+  für den nächsten Schritt.
+- Zeichnen: keine neuen Lichter, keine neuen Schattenkarten. Je Helfer eine Figur wie die vier bisherigen, geladen erst, wenn man ihn wählt. Werkzeug,
+  Flasche und Becher sind nur zu sehen, solange sie in der Hand sind; Böcke, Zwinge und Gabel je ein Zeichenaufruf, nur in ihrem Schritt.
+- Laden: keine neuen Dateien (die zwei Helfer sind Figuren, die es auf der Straße schon gibt).
+
+## Noch offen
+
+- Geht zu sechst ein Balken durch jemanden hindurch, dann sind das noch rund 20 von 765 Filmsekunden (zu viert 10, zu zweit 3), meist im Zeitraffer.
+- Leichte Gestelle aus Latten (Schnurböcke, Pfostenstützen) trägt man noch so, dass ihre offene Seite um den Körper liegt.
+- Zwischen den Streben eines Pfostens steht man manchmal so nah, dass eine Latte die Hüfte streift.
+- Beim Selbstbauen heben die anderen wie bisher; Gabel, Ablegen des Bündels und Pausen gibt es nur beim Zuschauen.
+- Keine Handy-Arbeit an der Kopfreihe.
+
 ## Tests
 
-`viz3/test/unit/natur_trupp.test.mjs` (Modell, Zeitplan, Baustelle mit 1 bis 6 Leuten), `viz3/test/natur_trupp.py`.
-Ansehen ohne Browser: `node tools/werkbank/skizze_bild.mjs schau x="(SCHAU.leute(1), SCHAU.lade('laube', {}), SCHAU.reihe(9, 8, 4))"`.
+- `viz3/test/unit/natur_trupp.test.mjs`: Modell, Zeitplan, Baustelle mit 1 bis 6 Leuten, jeder Griff hörbar, niemand im anderen (mit Grenzwerten).
+- `viz3/test/unit/natur_trupp_helfen.test.mjs`: Wand halten, Gabel, Werkzeug in der Hand, Dielen ablegen, Fass und Wasser, Pause und Zeichen, der
+  Satz mit den Tagen.
+- `viz3/test/unit/natur_trupp_mit.test.mjs`: Selbstbauen mit jeder Zahl, `GGTRUPP.jetzt()`, `GGMIT.handwerk`.
+- `viz3/test/natur_trupp.py` (Bedienung), `viz3/test/natur_trupp_bilder.py` (Bildfolgen zum Ansehen, Hände am Werkzeug auch zwischen den Bildern, das
+  Heftblatt). Beide im Garten von heute: `?gg=1&lage=echt&bauphase=0`.
+- Geändert: `garten_hand.test.mjs` erwartete genau die Griffe des Vertrags; dazu kommen jetzt trinken, winken, halt, daumen und stirn.
+- Ansehen ohne Browser: `node tools/werkbank/skizze_bild.mjs schau x="(SCHAU.leute(1), SCHAU.lade('laube', {}), SCHAU.reihe(9, 8, 4))"`; nah an
+  einer Person und nur ein Stück des Films: `SCHAU.reihe(9, 12, 4, { von: 19, bis: 24, wer: 0 })`; Hände und Füße messen: `SCHAU.mess(8, 9)`.
+
+## Für den Lead
+
+- Kleine Haken außerhalb der eigenen Dateien, mit `// natur-trupp` markiert: `gg/gg_werkzeug.js` (Flasche, Becher), `gg/gg_heft.js`, `gbau/gb_heft.js`,
+  `gbau/gb_heft_seiten.js`, `gg/gg_schau_ton.js`, `gg/gg_schau_ui.js`, `gg/gg_schau_rein.js`, `shell/css/gg_schau.css`, `src/modules.txt`,
+  `tools/werkbank/schau.js`, `tools/werkbank/hand.js`.
+- `hand` baut auf der Schnittstelle oben auf; geändert hat sich daran seit dem ersten Stand nur, dass `an` bei Zeichen und beim Trinken null ist.
