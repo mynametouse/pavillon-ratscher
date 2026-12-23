@@ -15,7 +15,7 @@ import { GBBFEIN } from './gb_budget_fein.js'; // natur-budget
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
 import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { FENCE_MAT } from '../garden/fences.js';
-import { rebuildGrids } from '../game/walkable.js';
+import { floorAt, rebuildGrids } from '../game/walkable.js'; // (floorAt: natur-versorgung)
 import { GBKAT } from './gb_katalog.js';
 import { GBUFERMAT } from './gb_bachufer_mat.js'; // natur-bach
 import { GBBAU } from './gb_bau.js';
@@ -31,6 +31,8 @@ import { GBSPASS } from './gb_spass.js'; // natur-spass: shapes of its own (a pu
 import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broken edges, peeled trunks
 import { GBSPSTOFF } from './gb_spass_stoff.js'; // natur-spass
 import { HSTOFF } from './gb_haus_stoff.js'; // natur-haeuser
+import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
+import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences, walls along a curve
@@ -82,6 +84,30 @@ export const GB3D = (() => {
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
     ofen: () => MAT.blacksteel,
+    // natur-waerme (to the end mark): plain colours, no new programs
+    vsw_stein: () => P(0x8f8a80, { roughness: 0.75 }), // soapstone
+    vsw_putz: () => P(0xe6dcc6, { roughness: 0.95 }), // lime plaster
+    vsw_klinker2: () => P(0x86473a, { roughness: 0.9 }),
+    vsw_kachel: () => P(0x2f6d63, { roughness: 0.28 }),
+    vsw_kachel2: () => P(0x3f8476, { roughness: 0.28 }),
+    vsw_schiefer: () => MAT.slate,
+    vsw_email: () => P(0xe9e4d4, { roughness: 0.3 }),
+    vsw_kupfer: () => P(0xb8703f, { metalness: 0.75, roughness: 0.38 }),
+    vsw_blech: () => P(0x5d6f78, { metalness: 0.2, roughness: 0.5 }),
+    vsw_mantel: () => P(0xb9bfc2, { roughness: 0.7 }),
+    vsw_scheit2: () => P(0xb48d5e, { roughness: 0.95 }),
+    vsw_holzfaser: () => P(0xa67c4c, { roughness: 1 }),
+    vsw_hanf: () => P(0xb6a47c, { roughness: 1 }),
+    vsw_zellulose: () => P(0x8b8984, { roughness: 1 }),
+    vsw_weich: () => P(0x8a6238, { roughness: 1 }),
+    vsw_bahn: () => P(0xb9cfd6, { roughness: 0.45 }),
+    vsw_band: () => P(0x2f5f8a, { roughness: 0.5 }),
+    vsw_scheibe: () =>
+      P(0x15110d, { roughness: 0.12, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }), // the pane of a stove
+    vsw_russ: () => P(0x3d342c, { roughness: 1 }), // the lining of a stove that has been burning: sooty, so the flames stand out
+    vsw_kohle: () => P(0x33251b, { roughness: 1 }), // a log in the fire
+    vsw_flamme: () => P(0x401a06, { emissive: 0xffa23a, emissiveIntensity: 1.7, roughness: 1 }),
+    // natur-waerme end
     ofenstein: () => P(0x7b766f, { roughness: 1 }),
     glut: () => P(0x2a1208, { emissive: 0xff6a1a, emissiveIntensity: 1.1 }),
     ton: () => MAT.pot,
@@ -186,6 +212,23 @@ export const GB3D = (() => {
     gel_schnur: () => P(0xe8632a, { roughness: 0.6 }),
     gel_folie: () => P(0x1e2124, { roughness: 0.45 }),
     gel_vlies: () => P(0xd9dcd8, { roughness: 1 }),
+    // natur-strom: solar cells, frames, cases, wires (plain materials, no new program)
+    vs_zellen: () => zellen(),
+    vs_alu: () => MAT.alu,
+    vs_rahmen: () => P(0x1c1e21, { metalness: 0.4, roughness: 0.45 }),
+    vs_dunkel: () => P(0x2b2e32, { roughness: 0.55 }),
+    vs_grau: () => P(0x8d9398, { roughness: 0.5 }),
+    vs_weiss: () => P(0xeceeec, { roughness: 0.45 }),
+    vs_regler: () => P(0x4b5a66, { roughness: 0.5 }),
+    vs_stoff: () => P(0x35393f, { roughness: 1 }),
+    vs_gelb: () => P(0xe8c21c, { roughness: 0.5 }),
+    vs_blau: () => P(0x2a5caa, { roughness: 0.5 }),
+    vs_erde: () => P(0x9dbb1e, { roughness: 0.55 }),
+    vs_glut: () => P(0xb9c3c8, { roughness: 0.25, metalness: 0.2 }),
+    vs_gruen: () => P(0x2e7d42, { emissive: 0x3fd06a, emissiveIntensity: 0.8, roughness: 0.5 }),
+    vs_anzeige: () => P(0xbfe6ee, { emissive: 0x9ad9e6, emissiveIntensity: 0.7, roughness: 0.4 }),
+    messing: () => P(0xb08d4a, { metalness: 0.75, roughness: 0.38 }),
+    vs_faser: () => P(0xc4c2bb, { roughness: 0.92 }), // fibre cement: what gets warm hangs on something that does not burn
     gruen: () => GBGRUEN3D.material(), // natur-flaechen
     wiese: () => GBWIESE3D.material(), // natur-flaechen: a meadow's light flowers and grass
     hg_haut: () => GBHUEGEL3D.boden() || rasenMat(), // natur-flaechen: a mound's skin – the garden's own ground
@@ -205,7 +248,50 @@ export const GB3D = (() => {
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
+    // natur-wasser
+    vsw: () => VSWBILD.fest(),
+    vsw_klar: () => VSWBILD.klar(),
+    vsw_nass: () => VSWBILD.nass(),
+    vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
   };
+  // natur-strom: the face of a module – 6 × 18 half cells, almost black, a hair of blue that differs from cell to cell, ten fine wires on each,
+  // the gap in the middle, the pale corners of the cells; u runs along the module's long side
+  function zellen() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 320;
+    const q = c.getContext('2d');
+    q.fillStyle = '#07090c';
+    q.fillRect(0, 0, 512, 320);
+    const cw = 27,
+      ch = 50.5;
+    let s = 7;
+    const z = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 18; i++)
+      for (let j = 0; j < 6; j++) {
+        const x = 9 + i * cw + (i > 8 ? 8 : 0),
+          y = 8.5 + j * ch,
+          a = z() * 7;
+        q.fillStyle = `rgb(${17 + a * 0.5},${20 + a * 0.7},${29 + a * 1.4})`;
+        q.fillRect(x + 0.8, y + 0.8, cw - 1.6, ch - 1.6);
+        q.fillStyle = 'rgba(175,182,194,0.30)';
+        for (let k = 0; k < 10; k++) q.fillRect(x, y + 3 + k * 4.9, cw, 0.7);
+        // (cut corners on the outer side of the half cell)
+        q.fillStyle = '#0d1016';
+        const u = i % 2 ? x + cw : x;
+        for (const v of [y, y + ch]) {
+          q.beginPath();
+          q.arc(u, v, 3, 0, 7);
+          q.fill();
+        }
+      }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = ANISO;
+    const m = P(0xffffff, { map: t, roughness: 0.12, metalness: 0.1 });
+    m.name = 'vs_zellen';
+    return m;
+  }
   // garten-zaeune (V21e): a fence of wire is a thin sheet with a picture of its wires for the alpha – the material of the garden's
   // chain-link fence of today (garden/fences.js: same settings, so the same program). 'maschen': its lozenges of 5 cm; 'stab': the
   // grid of a rigid panel, upright wires every 5 cm, pairs of lying wires every 20 cm. The sheets' texture coordinates are metres.
@@ -534,6 +620,7 @@ export const GB3D = (() => {
   FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
   FLAT.add('u_kies').add('u_erde').add('u_wasser').add('u_strahl'); // natur-bach
   function mat(key, o) {
+    if (key.startsWith('vsb:')) key = key.slice(key.lastIndexOf(':') + 1); // natur-strom: a part that turns – a mesh of its own, no material of its own
     if (key.startsWith('ln_')) return GBLINBILD.mat(key); // natur-linien
     if (key.startsWith('sp:')) return mat(key.slice(key.lastIndexOf(':') + 1), o); // natur-spass: a part that moves – a mesh of its own, no material of its own
     if (key.startsWith('fun_')) return MC[key] || (MC[key] = GBSPSTOFF.mat(key) || MAT.kvh); // natur-spass
@@ -651,6 +738,15 @@ export const GB3D = (() => {
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     if (p.t === 'seerosen') return GBTEICH3D.geo(p); // natur-flaechen
     let g;
+    if (p.vsw) {
+      // natur-wasser: a turned, bent or softened shape – its triangles come from vs/vs_wasser_form.js
+      const n = VSWFORM.netz(p);
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
+      return g;
+    }
     const nah = p.t === 'form' ? GBSPASS.netz(p) : p.fase ? GBSPFORM.holz(p) : null; // natur-spass: a shape of its own, timber seen from near
     if (nah) {
       g = new THREE.BufferGeometry();
@@ -720,7 +816,12 @@ export const GB3D = (() => {
         g.rotateZ(-Math.PI / 2);
       } else {
         g = new THREE.BoxGeometry(len, p.q[1], p.q[0]);
-        siteUV(g, p.von[0], p.von[2], p.von[1], 'x', [len, p.q[0]]);
+        if (!p.uv1) siteUV(g, p.von[0], p.von[2], p.von[1], 'x', [len, p.q[0]]);
+        else if (p.uv1 === 'q') {
+          // natur-strom: the glass of a solar module – one picture over the face, u up the slope; 'q': the module lies across
+          const uv = g.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+        }
       }
       g.applyMatrix4(new THREE.Matrix4().makeBasis(dir, hoch, side).setPosition(v0.add(v1).multiplyScalar(0.5)));
     } else if (p.t === 'pipe') {
@@ -1130,6 +1231,19 @@ export const GB3D = (() => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
     return Number.isFinite(z) ? z : 0;
   };
+  // natur-versorgung: a device stands on the floor of the building it is in
+  const boden = it => {
+    const z = ground(it.x, it.y),
+      T = GBKAT.typ(it.typ),
+      zb = (it.o && it.o.zb) || 0;
+    // natur-waerme: a stove in a building is built with the height of its floor in it (vs/vs_waerme_ort.js o.zb) – only the centimetres the boards really lie
+    // higher or lower are left
+    if (zb) {
+      const d = floorAt(it.x, it.y, z + zb) - z - zb;
+      return Math.abs(d) < 0.12 ? z + d : z;
+    }
+    return T && T.vs ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z;
+  };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
   // natur-flaechen: a mound came, moved or went – everything lies on the ground anew
   let HUB = false;
@@ -1249,7 +1363,7 @@ export const GB3D = (() => {
   function pose(L, quick) {
     const it = L.it;
     L.r = rotOf(it);
-    L.gz = it.typ === 'huegel-frei' ? GBHUEGEL3D.unter(it) : ground(it.x, it.y); // natur-flaechen: a mound stands on the ground below it
+    L.gz = it.typ === 'huegel-frei' ? GBHUEGEL3D.unter(it) : boden(it); // natur-flaechen: a mound stands on the ground below it
     L.group.position.copy(V(it.x, it.y, L.gz));
     L.group.rotation.y = (-(it.az - 90) * Math.PI) / 180;
     L.group.updateMatrixWorld(true);
@@ -1376,6 +1490,7 @@ export const GB3D = (() => {
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
       if (e.m.startsWith('sp:')) m.userData.sp = e.m; // natur-spass: gg/gg_spass.js finds what moves
+      if (e.m.startsWith('vsb:')) m.userData.vsb = e.m.split(':')[1]; // natur-strom: vs/vs_strom_leben.js moves it
       group.add(m);
     }
     if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground
@@ -1494,6 +1609,8 @@ export const GB3D = (() => {
       teichEbene(); // garten-wasser (V21f): the pieces of one pond at one level
       GBWEG3D.treffen(LIVE, toSite, drape); // natur-wege: where paths meet their edgings open
       setCols();
+      // natur-versorgung: (the floors of planned buildings are there only now)
+      for (const L of LIVE.values()) if (Math.abs(boden(L.it) - L.gz) > 0.01 && GBKAT.typ(L.it.typ).vs) pose(L);
       S.n = LIVE.size;
       S.tris = 0;
       for (const L of LIVE.values()) S.tris += L.tris;

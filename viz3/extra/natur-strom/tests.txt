@@ -1,0 +1,4 @@
+# natur-strom: modules on the real roofs, the best places, wiring, the check, the properties, what it costs; built by oneself; the neighbour it could break
+natur_strom
+natur_strom_bauen
+garten_versorgung

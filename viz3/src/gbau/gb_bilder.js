@@ -72,6 +72,7 @@ export const GBBILD = (() => {
     for (const k of (GBKAT.typ('lichterkette-frei') || {}).karten || [])
       L.push({ art: 'bau', id: 'lichterkette-frei-' + k.id, name: k.name });
     for (const T of GBKAT.TYPEN) {
+      if (T.ohneBild) continue; // natur-versorgung
       L.push({ art: 'bau', id: T.id, name: T.name });
       // natur-wege: a type with cards of its own (gb_mehr_formen.js karten) has a picture for each
       for (const k of T.karten || []) L.push({ art: 'bau', id: T.id + '-' + k.id, name: k.name });

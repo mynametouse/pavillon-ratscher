@@ -1516,6 +1516,7 @@ export const GBKAT = (() => {
       if (f) Object.assign(r, { f }, GBFORM.mass(f));
       if (o.skizze === true) r.skizze = true; // natur-flaechen: its outline is being drawn at this moment – never kept (gg/gg_zeichnen.js)
     }
+    if (T.ok) T.ok(o, r); // natur-versorgung: a type keeps and cleans further options of its own
     r.w = r1(r.w);
     r.d = r1(r.d);
     r.h = Math.round(r.h * 20) / 20;
@@ -1653,6 +1654,8 @@ export const GBKAT = (() => {
       if (o.nutz === 4) r.nutz = 4;
       if (['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;
     }
+    // natur-waerme: boarded inside over its insulation (vs/vs_waerme_ort.js sets it while an insulation stands in the house)
+    if (T.kind === 'haus' && o.innenhaut === true && r.wand !== 'glas' && r.innen !== 'sauna') r.innenhaut = true;
     if (T.kind === 'haus') {
       const oe = o.oeffv === GBOEFFREIN.stand(r) ? GBOEFFREIN.norm(o.oeff, r, T) : null,
         du = T.anbau === 'raum' ? GBOEFFREIN.durchNorm(o.durch, r) : null;

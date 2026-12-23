@@ -6,6 +6,7 @@
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
+import { VSPROD } from '../vs/vs_produkte.js'; // natur-versorgung
 import { GBKETTE } from './gb_kette.js'; // natur-aussen
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
@@ -50,6 +51,7 @@ export const GBLISTE = (() => {
     'Wintergarten',
     'Material', // echt-bauen baukasten
     'Spiel', // natur-spass
+    'Versorgung', // natur-versorgung
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
   function rows(B) {
@@ -176,6 +178,7 @@ export const GBLISTE = (() => {
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
     if (r.kat === 'Garten' && GBUFER.preis(r.bez) != null) return [r.m2 * GBUFER.preis(r.bez), false]; // natur-bach
+    if (r.kat === 'Versorgung') return [r.m2 * VSPROD.preis(b), false]; // natur-versorgung
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [
