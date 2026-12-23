@@ -29,7 +29,8 @@ den Boden wirkt. Nichts davon ist hingewürfelt – jedes Ding sitzt da, wo es h
 - **Auf dem Tisch** und der Bank: einzelne Blätter (im Oktober mehr), selten eine Feder.
 
 Nebenbei berichtigt: „Stülpschalung (waagerecht)“, Blockbohlen und die Latten von Holzlager, Sichtschutz und Dusche zeigten **senkrechte** Bretter – das
-Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung geplanter Häuser verwittert am Fuß wie die Lärche des Gartens.
+Brettbild stand quer. Sie liegen jetzt waagerecht. Derselbe Fehler auf den Leisten der Sauna (`liner`): Bank und Rückenlehne sahen gemauert aus, die Fugen laufen
+jetzt längs (vorher auf 0 von 156 Leistenseiten, jetzt auf 134; bei den Pfosten der Bank stimmt je die Hälfte). Die gestrichene Schalung geplanter Häuser verwittert am Fuß wie die Lärche des Gartens.
 
 ## Technik
 
@@ -100,7 +101,7 @@ Gemessen im Testlauf 51210061212 (Stand 8cc894a, Stufe „mittel“, 28 Ansichte
 
 - Neuer Name auf `window`: `NAH`. Block `# natur-nah` in `modules.txt` nach `bewuchs/bewuchs.js` (7 Dateien). Neuer Ordner `nah/` in `dist` (zwei Bilder).
 - Haken in fremden Dateien, alle mit `natur-nah` markiert: `core/assets.js` (feine Maserung, Schalter `NAHAN`), `gbau/gb_3d.js` (waagerechte Bretter, Verwitterung).
-- Die Bretter-Berichtigung ändert das Aussehen von Stülpschalung, Blockbohlen, Holzlager, Sichtschutz und Dusche: Katalogbilder davon sind veraltet.
+- Die Bretter-Berichtigung ändert das Aussehen von Stülpschalung, Blockbohlen, Holzlager, Sichtschutz, Dusche und der Bänke in der Sauna: Katalogbilder davon sind veraltet.
 - Gebäude von heute: Diese Schicht setzt auch an sie Nägel, Moos und Netze. In den Dokumenten von `haus1`, `haus2`, `aussen` und `haeuser` kommt davon nichts vor (nachgelesen
   23.12., 02:06; ihren Code habe ich nicht geprüft). Bringt ein Zweig doch Eigenes mit: den Schlüssel des Gebäudes in `NAHHEUTE.AUS` eintragen
   (`render/nah_heute.js`, z. B. `'bungalow'`). `hirnholz` baut Körper der Art `netz`, die diese Schicht nicht anfasst: keine doppelten Jahrringe.
