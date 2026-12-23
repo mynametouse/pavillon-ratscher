@@ -1040,6 +1040,11 @@ def main(argv):
                 E("(async () => { if (!window.ROBBILD) return false; GB3D.mat('rob', {}); await ROBBILD.bereit; return true; })()")
                 # (the bed robot's vegetables: their models and pictures come from a worker)
                 E("(async () => { if (!window.GBSTAUDE || !GBKAT.typ('pf-beetroboter')) return false; const id = GBAU.add('pf-beetroboter', 0, 60, { az: 0, o: {} }); BT.step(2); await GBSTAUDE.fertig(); BT.step(2); await GBSTAUDE.fertig(); GBAU.remove(id); return true; })()")
+            # v27-arten: the pictures of bare twigs and of fruit trees in bloom come when the first tree needs them – here before the first picture (a goat willow's
+            # catkins hung in the air: its twigs were not there yet)
+            if any(e['art'] == 'heutebaum' for e in todo):
+                for tag, art in ((20, 'birch'), (122, 'apple')):
+                    E(f"(async () => {{ try {{ const G0 = GBBEST.grundState(), A = GBBESTREIN.ARTEN.{art}; LAUBJAHR.setze({tag}); GBBEST.grund([...G0.filter(q => q[0] !== 'nr'), ['neu', 3999, {platz[0]}, {platz[1]}, '{art}', A.h, A.r]]); BT.step(1); GBBAUMART.jetzt(); await new Promise(r => setTimeout(r, 4000)); GBBEST.grund(G0); LAUBJAHR.setze(); BT.step(2); }} catch (e) {{}} return true; }})()")
             # natur-hirnholz: the pictures of cut wood are painted between frames – all of them before the first picture is taken
             E('''(async L => { if (!window.GBHIRN3D) return false; for (const [t, o] of L) { const B = GBBAU.build(t, o); if (B) for (const p of B.parts) if (p.m.startsWith('hirn_')) GB3D.mat(p.m, {}); } await GBHIRN3D.bereit; return true; })(''' + json.dumps([[e.get('typ') or e['id'], e.get('o') or {}] for e in todo if e['art'] == 'bau']) + ')')
             def versuche_ding(e, rz, key):

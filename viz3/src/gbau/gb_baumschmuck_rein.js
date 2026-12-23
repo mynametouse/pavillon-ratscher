@@ -93,17 +93,19 @@ export const GBSCHMUCK = (() => {
         b = Math.cos(k);
       return [a * r, 0.45 - 1.6 * r * r + 0.12 * los1(i, 12), b * r, a * r * 1.3, 1, b * r * 1.3, 0.15, 1];
     },
+    // (ten florets with air between them – larger ones closed to a ball of paper)
     wolke: i => {
       const y = 1 - (i + 0.5) / 5,
         r = Math.sqrt(1 - y * y),
-        k = i * 2.39996;
-      return [Math.cos(k) * r * 0.3, y * 0.3, Math.sin(k) * r * 0.3, Math.cos(k) * r, y, Math.sin(k) * r, 0.4, 1];
+        k = i * 2.39996,
+        e = 0.34 + 0.12 * los1(i, 13);
+      return [Math.cos(k) * r * e, y * e, Math.sin(k) * r * e, Math.cos(k) * r, y, Math.sin(k) * r, 0.27, 1];
     },
     stern: i => (i < 2 ? [0, 0, 0, 0, 1, 0, 0.55, 1] : [0, 0.12, 0, 0, 1, 0, 0.2, 1]),
   };
   PLATTEN.beeren = i => {
     const q = PLATTEN.wolke(i);
-    return [q[0] * 1.1, q[1] - 0.45, q[2] * 1.1, q[3], q[4], q[5], 0.34, 1];
+    return [q[3] * 0.33, q[4] * 0.3 - 0.45, q[5] * 0.33, q[3], q[4], q[5], 0.34, 1];
   };
   function netz(T, o) {
     // (arching shrubs reach into the grass: no blossom there)
@@ -125,13 +127,28 @@ export const GBSCHMUCK = (() => {
     M[0] /= o.ux;
     M[1] /= o.uy;
     M[2] /= o.ux;
-    // how far apart the tips stand (m): bunches beyond the first to a tip lie between them
-    let R2 = 0;
-    for (let i = 0; i < nT; i++)
-      R2 +=
-        ((T[i * 3] / o.ux - M[0]) ** 2 + (T[i * 3 + 1] / o.uy - M[1]) ** 2 + (T[i * 3 + 2] / o.ux - M[2]) ** 2) / nT;
-    const luecke = Math.sqrt((4 * Math.PI * R2) / Math.max(1, nT)) * 0.55,
-      platten = je / 3,
+    // bunches beyond the first to a tip lie on the way to one of its three nearest neighbours: anywhere else some would float in the sky beside the crown
+    const nachbar = new Map();
+    const naechste = j => {
+      if (nachbar.has(j)) return nachbar.get(j);
+      const L = [];
+      for (let k = 0; k < nT; k++) {
+        if (k === j) continue;
+        const d =
+          ((T[k * 3] - T[j * 3]) / o.ux) ** 2 +
+          ((T[k * 3 + 1] - T[j * 3 + 1]) / o.uy) ** 2 +
+          ((T[k * 3 + 2] - T[j * 3 + 2]) / o.ux) ** 2;
+        if (L.length < 3 || d < L[2][0]) {
+          L.push([d, k]);
+          L.sort((p, q) => p[0] - q[0]);
+          if (L.length > 3) L.pop();
+        }
+      }
+      const N = L.map(q => q[1]);
+      nachbar.set(j, N);
+      return N;
+    };
+    const platten = je / 3,
       flach = o.form === 'dolde' || o.form === 'stern';
     let v = 0;
     const ecke = (x, y, z, a, b, c, C, f) => {
@@ -149,11 +166,19 @@ export const GBSCHMUCK = (() => {
     };
     for (let i = 0; i < n; i++) {
       const j = i % nT,
-        mehr = i >= nT ? luecke : 0,
         a = i + s0;
-      let x = T[j * 3] / o.ux + (los1(a, 1) - 0.5) * 2 * mehr,
-        y = T[j * 3 + 1] / o.uy + (los1(a, 2) - 0.5) * 2 * mehr,
-        z = T[j * 3 + 2] / o.ux + (los1(a, 3) - 0.5) * 2 * mehr;
+      let x = T[j * 3] / o.ux,
+        y = T[j * 3 + 1] / o.uy,
+        z = T[j * 3 + 2] / o.ux;
+      if (i >= nT && nT > 1) {
+        const N = naechste(j),
+          k = N[(((i / nT) | 0) - 1) % N.length],
+          u = 0.2 + 0.6 * los1(a, 1),
+          s = o.w * 0.8;
+        x += (T[k * 3] / o.ux - x) * u + (los1(a, 2) - 0.5) * s;
+        y += (T[k * 3 + 1] / o.uy - y) * u + (los1(a, 3) - 0.5) * s;
+        z += (T[k * 3 + 2] / o.ux - z) * u + (los1(a, 8) - 0.5) * s;
+      }
       const dl = Math.hypot(x - M[0], y - M[1], z - M[2]) || 1,
         dx = (x - M[0]) / dl,
         dy = (y - M[1]) / dl,
