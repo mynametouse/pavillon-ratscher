@@ -266,23 +266,9 @@ export const GGFPLATZ = (() => {
   let offen = false;
   function dach(an = offen) {
     offen = !!an;
-    const s = offen && P.mode !== 'walk' ? da() : null,
-      id = s ? +s.keys[0].slice(2) : 0;
-    for (const e of GB3D.LIVE.values())
-      if (e.it.typ === 'werkschuppen')
-        for (const m of e.group.children) {
-          if (!m.isMesh || !m.userData.dachhaut) continue;
-          const auf = e.it.id === id;
-          if (auf && m.layers.mask) {
-            m.layers.mask = 0;
-            m.userData.fertAuf = true;
-            markDirty(true);
-          } else if (!auf && m.userData.fertAuf) {
-            m.layers.mask = 1;
-            m.userData.fertAuf = false;
-            markDirty(true);
-          }
-        }
+    const s = offen && P.mode !== 'walk' ? da() : null;
+    // (v25-werkstatt: a layer alone left the roof in the bundle of gbau/gb_buendel.js, which went on drawing it)
+    if (window.GGWERK) window.GGWERK.oeffneDach('fertigung', s ? [+s.keys[0].slice(2)] : []);
   }
   for (const e of ['gg:auswahl', 'gbau:ansicht', 'gg:flug', 'werk:platz', 'gbau:geaendert'])
     KERN.on(e, () => offen && setTimeout(dach, 30));
