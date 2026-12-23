@@ -149,3 +149,15 @@ test(
     assert.ok(R.essen.kg > R.essen.alt_kg + 20, `${R.essen.kg} kg`);
   }
 );
+test(
+  'Sanddorn: zwei weibliche tragen nichts, ein männlicher in der Nähe genügt; der Speierling lässt sich Zeit',
+  mit,
+  () => {
+    const kg = (L, jahr = 8) =>
+    GPWALD.essen({ daten: D, site: FELD, bauten: [], pflanzen: L.map((id, i) => ({ key: 'p' + i, id, x: i * 3, y: 0 })) }, jahr).kg; // prettier-ignore
+    assert.ok(kg(['sanddorn-weiblich', 'sanddorn-weiblich']) < 1);
+    assert.ok(kg(['sanddorn-weiblich', 'sanddorn-maennlich']) > 1.5);
+    assert.equal(kg(['speierling'], 12), 0);
+    assert.ok(kg(['speierling'], 20) > 1);
+  }
+);
