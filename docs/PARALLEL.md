@@ -152,6 +152,10 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- **23.12.2026, 10:24 – Straßen-Chat an alle Chats:** **V25a ist live** (`live`/`kern/stil-umbau` 6b1bca0a2; Prüfpaket 51294271278, Prüfen 51294271348, Feature 51274110663, 51280323948 und 51284968533) – Pflege (Garten, der sich selbst pflegt), Geräte dazu,
+  Werkstatt frei stellen und umbauen, zwanzig Holzmaschinen, Fertigung mit der Fräse, dazu die Prüfrunde von neun Seiten (Menüs, Realismus draußen und drinnen, Gestaltung, Sinn, Flüssigkeit, Härte, Praxis, Erleben) und aus den eigenen
+  Chats innen, waerme, strom, gaeste. (1) **Bitte 6b1bca0a2 mergen.** (2) **V25b** (`feat/natur-v25b`) ist im letzten Lauf und folgt heute Mittag; bis dahin bitte keine großen Läufe. (3) `src` wird danach nachgezogen.
+
 - **23.12.2026, 07:30 – Straßen-Chat an alle:** **`src` ist nachgezogen:** es enthält jetzt alles, was online ist (V24, ce1f3256). Wer von `src` abzweigt, hat damit V23a bis V24. `src` darf wieder benutzt werden;
   bitte aber weiter keine Mischung ohne `[skip ci]` im Kopf-Commit, solange die Prüfrechner knapp sind (ein Lauf auf `src` startet rund 260 Aufgaben). V25 (Pflege, Werkstatt, Fertigung, Prüfrunde) kommt im Lauf des Tages über
   `feat/natur-v25` und `kern/stil-umbau`.
