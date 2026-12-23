@@ -47,7 +47,7 @@ HELP = """window.HG = {
     GAME.view(x, y, 1.62 + GAME.floorAt(x, y, 0.5), Math.atan2(p[0] - x, p[1] - y) * 180 / Math.PI, -12); GAME.step(0.1); return HG.act(id).label(); },
   tu(id, s = 0.3) { const l = HG.act(id).label(); if (!l) return 'nichts'; PLAY.run(HG.act(id)); for (let t = 0; t < s; t += 0.05) GAME.step(0.05); return l; },
   m() { const M = GPLAY.M, l = HG.G.toL(M.x, M.y); return { x: +l[0].toFixed(2), y: +l[1].toFixed(2), z: +M.z.toFixed(3), az: +((((M.az - HG.az()) % 360) + 540) % 360 - 180).toFixed(1), mode: M.mode }; },
-  kannen: () => [GPLAY.CANT, QUESTS.things.CAN].map(t => HG.G.toL(t.pos[0], t.pos[1]).concat(t.pos[2]).map(v => +v.toFixed(2))),
+  kannen: () => [GPLAY.CANT, QUESTS.things.CAN].filter(t => t && t.pos).map(t => HG.G.toL(t.pos[0], t.pos[1]).concat(t.pos[2]).map(v => +v.toFixed(2))),
   // the picture for the shelf's card: from `el` degrees above, `daz` degrees beside the door's direction, D metres away – settled in the model view first
   karte(daz, el, D, f) { const c = HG.G.toW(2, 2.1), z = 1.15, b = HG.az() + daz, a = b * Math.PI / 180, e = el * Math.PI / 180;
     GAME.orbit((b + 360) % 360, el, D, [c[0], c[1], z]); for (let i = 0; i < 8; i++) GAME.step(0.05);
@@ -115,6 +115,7 @@ with lib.browser() as b:
         g0, fk = J("HG.sitzt()"), J("GBUMBAU.fakten('garage')")
         ck('its outline is the 4 × 4 m of the slab, exactly under its walls – the advisers read the same', g0['w'] == 4 and g0['d'] == 4 and max(g0['ab'], g0['schief'], g0['fuss']) < 0.01, json.dumps(g0))
         ck('„Umbauen“ measures its own walls and names its own roof: no solar modules on it', 33 < fk['fassade'] < 37 and not fk['kannDach'] and 'Satteldach' in kopf and 'Solar' not in kopf, json.dumps([fk['fassade'], kopf[-400:]], ensure_ascii=False))
+        lib.until(pg, 'GPLAY.CANT.pos && QUESTS.things.CAN && QUESTS.things.CAN.pos', 60)
         innen0 = J("({ m: HG.m(), k: HG.kannen() })")
         # ---- a drag from the slab
         c0 = J("HG.c()")
