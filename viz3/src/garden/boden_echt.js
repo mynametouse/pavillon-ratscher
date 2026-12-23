@@ -9,6 +9,7 @@ import { QS } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { bldRects } from '../core/geo.js';
 import { KERN } from '../core/kern.js';
+import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { HEUTEFIX } from './heute_frueh.js';
@@ -272,9 +273,10 @@ export const BODENECHT = (() => {
       neu();
     }
     if (S.schritt) {
-      // (v26-fluss: small steps, as many a picture as fit into six ms)
-      const t0 = performance.now();
-      while (S.schritt && performance.now() - t0 < 6) if (S.schritt.next().done) S.schritt = null;
+      // (v26-fluss: small steps, as many a picture as fit into six ms, more where a picture takes long)
+      const t0 = performance.now(),
+        zeit = HAEPPCHEN.ms(6);
+      while (S.schritt && performance.now() - t0 < zeit) if (S.schritt.next().done) S.schritt = null;
       markDirty();
     } else if (S.faellig > 0 && (S.faellig -= dt) <= 0) S.schritt = arbeit();
   }

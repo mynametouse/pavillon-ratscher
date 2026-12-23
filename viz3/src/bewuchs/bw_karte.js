@@ -28,6 +28,7 @@ import { worldOf } from '../garden/site_base.js';
 import { COL, WALK } from '../core/geo.js'; // natur-stauden
 import { varOk } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { CG, WG } from '../game/walkable.js';
 import { BWFREI } from './bw_frei.js';
 export const BWKARTE = (() => {
@@ -360,7 +361,7 @@ export const BWKARTE = (() => {
         SITE,
       });
     // (v26-fluss: a whole new garden brings a hundred forms – their cells first, a few ms a picture)
-    if (S.site.formen && !DING.vorab(L, 6)) return false;
+    if (S.site.formen && !DING.vorab(L, HAEPPCHEN.ms(6))) return false;
     DING.lege(L);
     // garten-pflanzen (marked, V20s): areas planned in „Garten gestalten“ say what grows there – a lawn mown short, a hay meadow with its flowers
     // (gbau/gb_3d.js: window.SITE_KLASSE [{ r: rect { c, az, hx, hy } or outline (natur-wege), k: class }]); the vigour as the map has it

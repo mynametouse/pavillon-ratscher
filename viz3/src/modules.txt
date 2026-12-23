@@ -16,6 +16,7 @@ core/head.js                # renderer, scene, camera, query flags, small helper
 # feat/fotorealismus: the shader side of the sun's shadow cascades – before core/assets.js, whose patchSV copies three's lights chunk when it loads
 foto/schatten_glsl.js       # feat/fotorealismus sunShadow() in three's shadow chunks, sunLand() for the hills' shadows, the shared uniforms csmM/csmN/csmP/csmQ/csmL/csmH, three's own shadow pass (CSMU)
 core/kern.js                # KERN: ground, terrain, road surface, collision, place names – services the world modules provide
+core/haeppchen.js           # v26-fluss how long a bite of work between two pictures may last on this machine (HAEPPCHEN)
 core/tasks.js               # TASKS: tasks as data – steps advance on KERN events, saved (pav-tasks-v1), listed in the one journal
 core/rig.js                 # canonical bone names of the people (Mixamo, CC, Biped, UE) and the compact clip format
 core/assets.js              # loading manager, textures, PBR materials, patchSV (sky visibility, baked GI, figure shadows, lamp-spill mask)
