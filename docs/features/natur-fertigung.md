@@ -3,29 +3,39 @@
 Falko, 23.12.2026, 5:44: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden. Dafür gibt es ja diese eine Fräse, die ich mal rausgesucht habe, die bei Einlegen
 von einem Stirnholzrohling die Saftrille, die Schweizer Kante und auch das Planfräsen übernimmt … oder noch weiter automatisiert … Das natürlich trennen von der Gartenpflege.“
 
+Falko, 23.12.2026, 20:33 (V27c): Die dargestellte Fräse soll in Aufbau, Funktionen und Arbeitsweise eine echte Portalfräse für die Werkbank mit automatischem Werkzeugwechsler nachstellen. „Was sie bei uns machen würde: Planfräsen,
+Saftrille, Schweizer Kante und Anfasen, mit automatischem Werkzeugwechsel. Wenden, Schleifen und Ölen bleibt Handarbeit … Einfacher ist ein fester Anschlag in der Ecke, und ihr tippt die Brettmaße ein.“
+
 Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der Fräse „Der Fräse zusehen“, vor der offenen Seite der Werkstatt „Fertigung planen“.
 
 ## Was neu ist
 
 - **Ein Blatt, eine Zahl:** Minuten Arbeit je Brett, dazu Bretter am Tag und Tage bis zum Paket. Darunter ein Satz, wo es klemmt, und eine Balkenreihe: wie viele Bretter jeder Teil der Kette am
   Tag durchlässt. Der senkrechte Strich ist, was hinten herauskommt. Vier Stufen mit einem Klick: Wie heute, Halb automatisch, Zelle, Linie (Zukunft).
-- **Die ehrliche Antwort** (Beispielrechnung, 8 Stunden am Tag, alle Handzeiten angenommen): heute 154 Minuten je Brett und 2 Bretter am Tag, mit der Fräse 62 Minuten und 7, mit Magazin und Greifarm
-  52 Minuten und 9. Nicht die Fräse bremst (sie könnte 15 bis 26 am Tag), sondern Hände, Plätze unter Druck und Tage beim Trocknen. Die Fräse ist nach rund 150 bis 250 Brettern bezahlt, der Greifarm
-  erst nach mehreren Tausend.
-- **Jeder Schritt aufklappbar:** 16 Schritte vom Zuschnitt bis zum Karton, je 3 bis 4 Wege (von Hand, mit Vorrichtung, Maschine, von selbst) mit Minuten, Wartezeit, Plätzen, Preis und dem, was schiefgeht.
+- **Die ehrliche Antwort** (Beispielrechnung, 8 Stunden am Tag, alle Handzeiten angenommen): heute 155 Minuten je Brett und 2 Bretter am Tag, mit der Fräse 66 Minuten und 7, mit Magazin und Greifarm
+  56 Minuten und 8. Nicht die Fräse bremst (sie könnte 19 am Tag, mit dem Arm bis zehn Uhr abends 32), sondern Hände, Plätze unter Druck und Tage beim Trocknen. Die Fräse allein kostet mit Kompressor, Sauger, Funk-Taster und
+  Fräsern rund 7.300 € (angenommen aus Listenpreisen, Dezember 2026), spart 59 Minuten je Brett und ist nach rund 270 Brettern bezahlt. Der Greifarm braucht mehrere Tausend.
+- **Jeder Schritt aufklappbar:** 17 Schritte vom Zuschnitt bis zum Karton, je 3 bis 4 Wege (von Hand, mit Vorrichtung, Maschine, von selbst) mit Minuten, Wartezeit, Plätzen, Preis und dem, was schiefgeht.
   Eigene Zahlen lassen sich eintragen und bleiben im Browser. „Am meisten bringt jetzt …“ nennt den nächsten sinnvollen Schritt und sagt auch, wenn sich nichts mehr lohnt.
-- **Die Fräse bei der Arbeit:** Rohling einlegen, Backen zu, Haube zu, planen, Saftrille, Umriss, Kante, wenden, planen, Schweizer Kante, herausnehmen: 27 Schritte in 33 Minuten, in echter Zeit, zehnfach oder
-  sechzigfach. Das Brett ist ein Höhenfeld, in das jedes Werkzeug wirklich schneidet. Fünf Werkzeuge wechseln am Magazin, Späne fliegen, werden abgesaugt oder bleiben liegen, der Ton folgt dem Eingriff.
-  Am Ende hängt genau dieses Brett im Licht: erst die Rille, dann die Schweizer Kante, mit den Minuten daneben und den Tagen, die Leim und Öl brauchen.
-- **Mit Magazin und Greifarm** (Stufe Zelle oder Linie eingerichtet) legt niemand mehr ein: Der Arm hebt den obersten Rohling vom Stapel, schwenkt, legt ein, wendet und stellt das fertige Brett ab.
-- **Das Brett entwerfen:** Größe, Holz, Muster, Saftrille (Radius, Abstand), Kanten, Schweizer Kante (Winkel, Höhe), Ecken. Das Brett hängt dabei im Bild und dreht sich zu dem, was man gerade ändert.
-  Was hier steht, fräst die Fräse. **Rüstblatt** zum Drucken: Rohling, Maßbild, Werkzeugplätze, Ablauf mit Zeiten, Punkte vor dem Start.
+- **Die Fräse** ist offen, ohne Haube, auf einem Stahlgestell: Der Tisch steht, das Portal fährt darüber. Sie plant beide Seiten, fräst die Saftrille, fast die obere Kante an und fräst die Schweizer Kante. Den **Rand schneidet sie nicht**: Das Brett kommt
+  auf Länge und Breite gesägt zu ihr. „Auf Maß sägen“ ist deshalb ein eigener Schritt der Kette (Handkreissäge an der Schiene, Tischkreissäge mit Schlitten, Formatkreissäge). Größtes Brett 60 × 40 cm.
+- **Die Fräse bei der Arbeit:** Referenzfahrt, Rohling in die Ecke am festen Anschlag vorn links, Spanner anziehen, Länge, Breite und Dicke eintippen, planen, Saftrille, Kante anfasen, Spindel wartet hinten, wenden in derselben Ecke, planen, Schweizer Kante,
+  herausnehmen: 23 Minuten Maschine und knapp 2 Minuten Hand, in echter Zeit, zehnfach oder sechzigfach. Das Brett ist ein Höhenfeld, in das jedes Werkzeug wirklich schneidet. Die Werkzeuge hängen im Magazin hinten im Tisch und wechseln mit Druckluft, ein
+  Sensor misst ihre Länge, die Absaugung schwimmt mit ihren Borsten auf dem Holz. Am Ende hängt genau dieses Brett im Licht: erst die Rille, dann die Schweizer Kante, mit den Minuten daneben und den Tagen, die Leim und Öl brauchen.
+- **Mit Magazin und Greifarm** (Stufe Zelle oder Linie eingerichtet) legt niemand mehr ein: Der Arm steht rechts neben der Fräse, das Magazin dahinter an der Wand. Ein Bügel fasst das Brett an beiden Schmalseiten, über Anschlag und Spannern. Der Arm hebt den
+  obersten Rohling vom Stapel, legt ihn in die Ecke, dreht ihn in der Luft um und legt das fertige Brett auf den kleinen Tisch, solange das Portal hinten wartet. Er trägt 7 kg mit Greifer: Ist ein Brett schwerer, länger als 53 cm oder zu dünn, legen die
+  Hände ein, und das Blatt sagt es. Um Arm und offene Fräse gehört ein Zaun; um zehn Uhr abends ist Schluss, sie ist laut.
+- **Das Brett entwerfen:** Größe, Holz, Muster, Saftrille (Radius, Abstand), Kanten (oben ist die Fase voreingestellt), Schweizer Kante (Winkel, Höhe), Ecken. Länge, Breite und Dicke zieht oder tippt man. Was die Fräse nicht nehmen kann, wird **nie still
+  gekürzt**: Ein Satz sagt, warum, und schlägt eine Größe vor, die passt (kleiner oder gedreht). Bis man wählt, bleibt das Brett, wie es war. Das Brett hängt dabei im Bild und dreht sich zu dem, was man gerade ändert.
+- **Einlegen:** „Anschlag, Maße eintippen“ (voreingestellt) oder „Funk-Taster misst“, mit dem ehrlichen Satz dazu: Von Haus aus kann die Fräse das nicht, dafür braucht es ein eigenes Messprogramm.
+- **Rüstblatt** zum Drucken, ein Blatt Papier: vorn der Rohling auf Maß gesägt, eine Skizze, wie er in der Ecke liegt (Anschlag, Spanner und belegte Magazinplätze wie im Modell), die drei Maße zum Eintippen mit Platz für das Gemessene, Punkte vor dem Start
+  (Luft 8 bar am Wechsler, Kompressor 9 bis 10 bar, Absaugung, Not-Halt, Gehörschutz und Brille), Magazinplätze mit Werkzeug, Schaft, Drehzahl und Vorschub; hinten der Ablauf mit Zeiten.
 - **Einrichten:** stellt eine Stufe in einem Schritt in den Garten: eine Halle, die Schnee und Sturm am Ort trägt, die Maschinen in der Reihenfolge des Holzes, Pfeile am Boden für seinen Weg. Das Dach ist offen,
   solange das Blatt offen ist, und der Blick kommt von dort, wo keine Baumkrone davorsteht. Eine andere Stufe ersetzt die vorige, „Rückgängig“ nimmt alles zurück.
 - **Dem Holz folgen:** Steht eine Stufe, geht man mit einem Klick auf Augenhöhe durch die Halle, von der Säge bis zum Packtisch. An jeder Maschine steht, was dort geschieht, wie viele Minuten Arbeit, wie viele die Maschine
   allein, wie lange das Brett wartet und worauf es ankommt; ein kleines Bild zeigt, wie das Stück jetzt aussieht (Leisten, verleimt, gefräst, geölt, mit Zeichen, im Karton). Kappsäge und
   Trockenkammer laufen, solange man davorsteht, an der Fräse geht es mit einem Klick zum Zusehen und danach hier weiter. Ziehen schaut sich um. Am Ende steht die Zahl des Blatts.
-- **Acht neue Typen** in „Technik“ → Werkstatt: Tisch-CNC mit Werkzeugwechsler, Magazin, Greifarm auf Säule, Tauchbad, Trockenwagen, Laser (ein Brett oder vier), Leimstation (Zukunft), Prüfplatz mit
+- **Acht neue Typen** in „Technik“ → Werkstatt: Portalfräse mit Werkzeugwechsler, Magazin, Greifarm auf Säule, Tauchbad, Trockenwagen, Laser (ein Brett oder vier), Leimstation (Zukunft), Prüfplatz mit
   Kamera (Zukunft). Jeder mit Kartenbild, Preis, Strom, freier Fläche und Aufbau in Schritten.
 
 ## Technik
@@ -33,23 +43,29 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 | Datei | Was |
 |---|---|
 | `fert/fert_netz.js` (FNETZ) | Formen für Maschinen: Quader mit gebrochenen Kanten, Drehteile, Schläuche, Platten |
-| `fert/fert_mod_fraese.js` (FFRAESE), `fert_mod_zelle.js` (FZELLE) | die Modelle; der Arm mit seiner Rechnung (Winkel aus dem Ort des Greifers) |
+| `fert/fert_mass.js` (FMASS) | das Maßblatt der Fräse: Wege, Tisch, Anschlag, Magazin, Halter, Absaugung, Eilgang, größtes Brett. Rechtshändiger Rahmen: Für den, der davor steht, ist **+x links** |
+| `fert/fert_mod_fraese.js` (FFRAESE), `fert_mod_fraese_teile.js` (FTEILE), `fert_mod_fraese_gestell.js`, `fert_kleinteile.js`, `fert_leitung.js` | die Maschine; Werkzeuge in ihren Haltern, Anschlag und Spanner; Gestell mit Kompressor, Sauger, Bildschirm; Schläuche und Kabel |
+| `fert/fert_mod_zelle.js` (FZELLE), `fert_arm.js` (FARM) | Magazin, Greifarm mit Bügel, Tauchbad, Laser …; die Wege der Hand vom Stapel in die Ecke, über Kopf und hinaus |
 | `fert/fert_brett.js` (FBRETT), `fert_form.js` (FFORM) | das Brett: Leisten, Maserung, Umriss; seine fertige Form sofort, Schnittbild, Draufsicht |
 | `fert/fert_feld.js` (FFELD), `fert_bahn.js` (FBAHN) | Höhenfeld aus zwei Blättern, in das die Werkzeuge schneiden; das Fräsprogramm mit Vorschüben und Zeiten |
-| `fert/fert_ablauf.js` (FABLAUF) | die Kette: Schritte, Wege, Stufen, Engpass, Kosten, ab wie vielen Brettern sich etwas lohnt |
+| `fert/fert_blatt.js` (FBLATT) | was die Fräse nehmen kann (Satz und Vorschlag), das Rüstblatt mit der Lageskizze |
+| `fert/fert_ablauf.js` (FABLAUF) | die Kette: Schritte, Wege, Stufen, Engpass, Kosten, ab wie vielen Brettern sich etwas lohnt; `allein(E)` rechnet nur die Fräse |
 | `fert/fert_platz.js` (FPLATZ) | Aufstellungen der Stufen, Suche nach einem freien Platz (Grenze 3 m, Gebäude, Stämme, Geplantes) |
 | `fert/fert_weg.js` (FWEG) | der Gang durch die Halle: welcher Schritt an welcher Maschine, wo man steht (freie Sicht), der Weg dazwischen |
 | `fert/fert_typen.js` (FERTIGUNG), `fert_stoff.js`, `fert_ton.js` | Typen für den Katalog, Stoffe, Ton |
 | `gg/gg_fertigung.js` | Werkzeug und Fenster `#ggfertigung` (Regel von `natur-menue`: `GG.melde`), Aktionen zu Fuß |
 | `gg/gg_fertigung_kette.js`, `_platz.js`, `_weg.js`, `_brett.js`, `_fraese.js`, `_arm.js` | Blatt, Einrichten, Dem Holz folgen, Entwurf, Fräse bei der Arbeit, Greifarm |
 
-- Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, Eilgang höchstens 3 m/min. **Alle anderen Minuten, Wartezeiten und Preise sind angenommen** (23.12.2026) und heißen im Blatt auch so. Die Websuche gab in
-  dieser Nacht nur Titel ohne Text, damit ließ sich nichts belegen. Die Daten der Fräse (Arbeitsraum, Spindel, Vorschub, etwa 3.700 €) stammen aus dem Auftrag, Stand September 2026; Schrank, Haube und Spannzeug sind dazu angenommen.
+- Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel mit Längenmessung, Eilgang 5 m/min. **Alle anderen Minuten, Wartezeiten und Preise sind angenommen** (23.12.2026) und heißen im Blatt auch so. Die Websuche gab in
+  dieser Nacht nur Titel ohne Text, damit ließ sich nichts belegen. Die Maße der Fräse stehen in `FMASS`; ihr Preis ist mit allem Zubehör aus Listenpreisen angenommen (Dezember 2026).
+- Auf dem Tisch ist **ein** Platz: Solange Hände am Brett sind, steht die Fräse. Mit dem Arm läuft sie nach Feierabend weiter, bis das Magazin leer ist, höchstens bis zehn Uhr abends (`FABLAUF.VOR.bis`).
+- Runde Ecken (über 3 mm) schleift man vor dem Fräsen am Tellerschleifer: 2,5 Minuten mehr beim Sägen auf Maß.
 - Der Platz unter der Fräse, das Dach und die Maschinen kommen über `WPLATZ.setzeAlle` in einem Schritt. Hat der Katalog den Typ `werkschuppen` (natur-werkstatt), steht alles darunter, sonst auf einem gepflasterten Platz.
 - Der Platz: gleichlaufend mit den Gebäuden des Gartens, 7 m Hof vor der offenen Seite, 3 m zur Grenze, 1,5 m zu Gebäuden, nicht auf Stämmen, nicht in der Hecke, nicht über jungen Bäumen, Pflanzlöchern oder Bänken von heute. Die Sparren und Kopfbänder jeder Halle sind mit `GBLASTHILF` gerechnet und stehen
   in `FPLATZ.AUF` (`stark`), ein Einheitentest hält sie fest. Das Dach öffnet `GGWERK.oeffneDach` (natur-werkstatt).
 - Solange das Blatt offen ist, baut es in den Pausen vor, was die gewählte Stufe braucht (eine Maschine alle halbe Sekunde). Das erste „Einrichten“ und das erste Zusehen gehen dann ohne Warten.
-- Der Arm arbeitet nur, wenn Arm und Magazin so zur Fräse stehen, wie „Einrichten“ sie setzt (30 cm Spiel). Sonst legen die eigenen Hände ein.
+- Der Arm arbeitet nur, wenn Arm und Magazin so zur Fräse stehen, wie „Einrichten“ sie setzt (`FPLATZ.ZELLE`, 30 cm Spiel), und `FZELLE.kann` das Brett zulässt. Sonst legen die eigenen Hände ein. Hinter der Fräse bleiben 35 cm bis zur Wand frei, dort
+  schwingt ihr Saugschlauch.
 
 ## Kosten
 
@@ -78,3 +94,5 @@ freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Weg
 - `vs/vs_werk.js` liest neben `T.vs` auch `T.auf` (Aufbau einer Maschine in Schritten); `gb_3d.js` kennt die Stoffe `fert_*`.
 - In `gg/gg_ordnung.js` steht der Eintrag `fertigung` (Gruppe „planen“).
 - `werk/mod_lauf.js` lässt eine Maschine auch laufen, wenn „Dem Holz folgen“ davorsteht (vorher nur zu Fuß). `gg/gg_fertigung_weg.js` setzt wie die Fräse `CAMSET.fn` und `CAMSET.schatten` und stellt beide zurück.
+
+**V27c online seit 23.12.2026, 22:02** (ea733ba19): Prüfpaket 51433660361, Prüfen 51433660432, Feature 51433665094 (dazu 51430707751, 51430831540).

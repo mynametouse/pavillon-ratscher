@@ -50,6 +50,8 @@ E(`window.FB = {
     return { x: +e[12].toFixed(2), y: +(-e[14]).toFixed(2), z: +e[13].toFixed(2), hoch: +Math.hypot(e[4], e[5], e[6]).toFixed(4), rec: [q.x, q.y, +q.h.toFixed(2), +q.r.toFixed(2)],
       col: c ? [+((c[0] + c[1]) / 2).toFixed(2), +((c[2] + c[3]) / 2).toFixed(2), c[7] === 1e9] : null,
       stamm: idx < 2e6 ? WCOL.treeAt(q.x, q.y, 0.1) >= 0 : null,
+      // what a vehicle would drive against there (world/treehit.js): how high a tree it is
+      auto: idx < 2e6 ? ((i, t) => (i >= 0 && (t = TREEHIT.info(i)) ? [+(t.x - q.x).toFixed(1), +(t.y - q.y).toFixed(1), +(t.H - q.h).toFixed(2)] : null))(WCOL.treeAt(q.x, q.y, 0.1)) : null,
       drin: gemalt.length > 0 && gemalt.every(n => !n.boundingSphere || n.boundingSphere.center.distanceTo(new THREE.Vector3(e[12], e[13] + q.h * 0.6, e[14])) <= n.boundingSphere.radius + 0.05) };
   },
   netze: () => { let n = 0; GAME.scene.traverse(o => o.isMesh && n++); return n; },
@@ -231,6 +233,7 @@ async function lauf() {
     E(`GGBEST.groesse(${idx}, 'h', 1); 0`);
     const h1 = J(`GBBEST.baum(${idx})`),
       g1 = J(`FB.bild(${idx})`);
+    if (idx < 2e6) pruefe(`${name}: ein Auto träfe dort genau diesen Baum`, gleich(g1.auto, [0, 0, 0]), g1.auto);
     pruefe(`${name}: „+“ macht ihn höher`, h1.h > h0.h && nah(g1.hoch / vor.hoch, h1.h / h0.h0, 0.01), [h0.h, h1.h]);
     E(`GGBEST.stehtNicht('b:${idx}', true); 0`);
     T.schritt(2);

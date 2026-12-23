@@ -38,7 +38,7 @@ export const GGFERTIGUNG = (() => {
       it = GBAU.state.items.find(q => q.id === id);
       if (!it) {
         toast(
-          'Neben der Werkstatt ist kein Platz frei. Stell die Tisch-CNC aus der Bibliothek selbst auf, dann läuft sie dort.',
+          'Neben der Werkstatt ist kein Platz frei. Stell die Portalfräse aus der Bibliothek selbst auf, dann läuft sie dort.',
           5200
         );
         return false;
@@ -48,7 +48,7 @@ export const GGFERTIGUNG = (() => {
     if (U.an) zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
-    return imBild(it, () => FBLENDE(() => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o))));
+    return imBild(it, () => FBLENDE(() => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B, mass: K.Z.messen }, o))));
   }
   // „Einrichten“, or away with it
   function einrichten() {

@@ -1,0 +1,135 @@
+/* v27-fenster: the window „Waldgarten“ (#ggwaldgarten, viz3/src/gg/gg_waldgarten.js) – four pages at the left, calm: a picture, a sentence, at most one button in a
+   line; and the lines over the garden (#ggwaldnetz, gg_waldgarten_netz.js). Head, tabs and place come from css/gg_reiter.css and .gg-fenster (css/gg_menue.css). */
+#p-3d>#ggwaldgarten{width:432px;--gut:#4a7d3a;--schl:#b9651f}
+#ggwaldgarten button:focus-visible,#ggwaldgarten li:focus-visible,#ggwaldgarten input:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+#ggwaldgarten p,#ggwaldgarten ul,#ggwaldgarten h5{margin:0;padding:0}
+#ggwaldgarten ul{list-style:none}
+#ggwaldgarten h5{margin:12px 0 3px;font:700 13.5px/1.3 var(--f-display)}
+#ggwaldgarten .gg-inhalt>h5:first-child{margin-top:0}
+#ggwaldgarten .gg-inhalt{padding-bottom:10px;font:400 13px/1.38 var(--f-body)}
+/* a line: picture, sentence, button */
+.gg-wald-z{display:flex;align-items:center;gap:10px;min-height:40px;padding:3px 6px 3px 4px;border-radius:10px}
+.gg-wald-z>p{flex:1;min-width:0}
+.gg-wald-z>p>b{display:block;font:600 13px/1.3 var(--f-body)}
+.gg-wald-z small,.gg-wald-w small{display:block;margin-top:1px;font-size:11.5px;line-height:1.3;color:var(--muted)}
+.gg-wald-z>.gg-btn{flex:none}
+.gg-wald-l.eng .gg-wald-z{min-height:36px;padding-top:2px;padding-bottom:2px;line-height:1.3}
+.gg-wald-l.eng .gg-wald-b{width:36px;height:36px}
+.gg-wald-z[data-zu],.gg-wald-z[data-keys]:not([data-keys=""]){cursor:pointer}
+.gg-wald-z[data-zu]:hover,.gg-wald-z[data-keys]:not([data-keys=""]):hover,.gg-wald-z.an{background:var(--plate)}
+.gg-wald-b{position:relative;flex:none;display:block;width:42px;height:42px;overflow:hidden;box-sizing:border-box;border-radius:50%;background:#dfe5d6}
+.gg-wald-b img{display:block;width:100%;height:100%;object-fit:cover}
+.gg-wald-b svg{display:block;width:60%;margin:20%}
+.gg-wald-b.gross{width:66px;height:66px;border-radius:14px}
+.gg-wald-b.leer{padding:2px;border:1.5px dashed var(--schl);background:none}
+.gg-wald-b.leer img{border-radius:50%;opacity:.82}
+.gg-wald-bb{flex:none;display:flex}
+.gg-wald-bb.zwei .gg-wald-b{width:36px;height:36px;box-shadow:0 0 0 2px var(--paper)}
+.gg-wald-bb.zwei .gg-wald-b+.gg-wald-b{margin:9px 0 -3px -15px}
+.gg-wald-z.gut .gg-wald-b{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px color-mix(in srgb,var(--gut) 70%,transparent)}
+.gg-wald-z.schlecht .gg-wald-b{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px color-mix(in srgb,var(--schl) 75%,transparent)}
+#ggwaldgarten h5.gut::before,#ggwaldgarten h5.schlecht::before{content:"";display:inline-block;width:16px;height:3px;margin:0 7px 3px 0;border-radius:2px;background:var(--gut)}
+#ggwaldgarten h5.schlecht::before{background:var(--schl)}
+.gg-wald-mehr,.gg-wald-link{display:inline;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer}
+.gg-wald-mehr{display:block;margin-top:1px;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.gg-wald-mehr.weiter{margin:3px 0 0 4px;font-size:12px}
+.gg-wald-mehr:hover,.gg-wald-link:hover{color:var(--ink)}
+/* what else could fill a gap */
+.gg-wald-w{margin:0 0 6px 20px;padding-left:10px;border-left:2px solid color-mix(in srgb,var(--schl) 45%,transparent)}
+.gg-wald-w li{display:flex;align-items:center;gap:9px;padding:4px 6px 4px 0}
+.gg-wald-w li>div{flex:1;min-width:0}
+.gg-wald-w b{display:block;font:600 13px/1.25 var(--f-body)}
+.gg-wald-w .gg-wald-b{width:34px;height:34px}
+.gg-wald-tipp,.gg-wald-klein{color:var(--muted);font-size:12px;line-height:1.4}
+#ggwaldgarten .gg-wald-tipp{margin-top:10px}
+.gg-wald-tipp i{display:inline-block;width:15px;height:3px;margin:0 2px 3px 3px;border-radius:2px;background:var(--gut)}
+.gg-wald-tipp i.schlecht{background:var(--schl)}
+/* what was set last, and what it changes */
+#ggwaldgarten .gg-wald-neu{margin:0 0 10px;padding:7px 11px;border-radius:10px;border-left:3px solid var(--gut);background:var(--plate);font-size:12.5px;line-height:1.4}
+#ggwaldgarten .gg-wald-acht{margin:6px 0 0;padding:6px 11px;border-radius:10px;border-left:3px solid var(--schl);background:color-mix(in srgb,var(--schl) 9%,transparent);font-size:12.5px;line-height:1.4}
+#ggwaldgarten .gg-wald-acht summary{cursor:pointer;list-style:none}
+#ggwaldgarten .gg-wald-acht summary::-webkit-details-marker{display:none}
+#ggwaldgarten .gg-wald-acht:not([open]) summary::after{content:" mehr";color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}
+/* the chosen one */
+.gg-wald-kopf{display:flex;gap:12px;align-items:center}
+.gg-wald-kopf>div{flex:1;min-width:0}
+.gg-wald-kopf b{display:block;font:700 17px/1.25 var(--f-display)}
+#ggwaldgarten .gg-wald-kopf p{margin-top:2px;color:var(--muted);font-size:12.5px;line-height:1.35}
+#ggwaldgarten .gg-wald-alle{margin-top:12px}
+/* what one eats */
+#ggwaldgarten .gg-wald-satz{font:700 17px/1.25 var(--f-display)}
+#ggwaldgarten .gg-wald-klein{margin-top:3px}
+.gg-wald-anteil{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 8px}
+.gg-wald-anteil>div{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 6px}
+.gg-wald-anteil b{font:700 15px/1.2 var(--f-display);white-space:nowrap}
+.gg-wald-anteil span{font-size:12px;color:var(--muted)}
+.gg-wald-anteil i{grid-column:1/3;display:block;height:5px;margin-top:3px;border-radius:3px;background:linear-gradient(var(--gut),var(--gut)) no-repeat 0 0/max(var(--v),2px) 100%,var(--plate)}
+.gg-wald-teller{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin:0 -5px}
+.gg-wald-teller button{padding:3px 1px 4px;border:0;border-radius:12px;background:none;color:var(--muted);font:500 11.5px/1.2 var(--f-body);cursor:pointer}
+.gg-wald-teller button:hover{background:var(--plate)}
+.gg-wald-teller button[aria-pressed="true"]{background:var(--plate);color:var(--ink);font-weight:700}
+.gg-wald-teller svg{display:block;width:57px;height:58px;margin:0 auto}
+#ggwaldgarten .gg-wald-monat{margin:5px 0 0;font-size:13px}
+/* who lives here */
+.gg-wald-tiere{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px 0;margin:0 -6px}
+.gg-wald-tiere button{padding:3px 2px 4px;border:0;border-radius:12px;background:none;color:inherit;font:400 11px/1.2 var(--f-body);text-align:center;hyphens:manual;overflow-wrap:break-word;cursor:pointer}
+.gg-wald-tiere button:hover,.gg-wald-tiere button[aria-pressed="true"]{background:var(--plate)}
+.gg-wald-tiere button>span{display:block}
+.gg-wald-tier{display:block;width:54px;height:54px;margin:0 auto}
+.gg-wald-tier img,.gg-wald-tier svg{display:block;width:100%;height:100%;margin:0;object-fit:contain}
+.gg-wald-tier svg{box-sizing:border-box;padding:4px}
+.gg-wald-z .gg-wald-b.tier{overflow:visible;box-shadow:none;border-radius:0;background:none}
+.gg-wald-bb.zwei .gg-wald-b.tier{width:32px;height:32px}
+.gg-wald-bb.zwei .gg-wald-b.tier+.gg-wald-b.tier{margin:10px 0 -4px -7px}
+.gg-wald-b.tier .gg-wald-tier{width:100%;height:100%}
+.gg-wald-b.tier svg{padding:1px}
+/* the section */
+.gg-wald-schnitt{display:block;width:100%;height:auto}
+.gg-wald-schnitt text{font:500 12px/1 var(--f-body);fill:var(--ink)}
+.gg-wald-stock.fehlt text{fill:var(--schl)}
+.gg-wald-schnitt [data-k]{cursor:pointer}
+.gg-wald-schnitt [data-k]:hover,.gg-wald-schnitt .an{filter:brightness(1.12) drop-shadow(0 0 1.5px #fff)}
+#ggwaldgarten[data-stock] .gg-wald-leer{opacity:.25}
+#ggwaldgarten[data-stock="krone"] .gg-wald-leer[data-s="krone"],#ggwaldgarten[data-stock="unterkrone"] .gg-wald-leer[data-s="unterkrone"],#ggwaldgarten[data-stock="strauch"] .gg-wald-leer[data-s="strauch"],#ggwaldgarten[data-stock="staude"] .gg-wald-leer[data-s="staude"],#ggwaldgarten[data-stock="boden"] .gg-wald-leer[data-s="boden"],#ggwaldgarten[data-stock="wurzel"] .gg-wald-leer[data-s="wurzel"],#ggwaldgarten[data-stock="kletter"] .gg-wald-leer[data-s="kletter"],#ggwaldgarten[data-stock="pilz"] .gg-wald-leer[data-s="pilz"]{opacity:1}
+/* the year, for all four pages */
+#ggwaldgarten>footer.gg-wald-jahr{flex:none;padding:8px 16px 10px;border-top:1px solid var(--line)}
+.gg-wald-jahr label{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.gg-wald-jahr b{min-width:88px;color:var(--ink);font-weight:600}
+.gg-wald-jahr input{flex:1;min-width:0;height:18px;margin:0;accent-color:var(--larch)}
+
+/* ---- who helps whom, over the garden ---- */
+#ggwaldnetz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#ggwaldnetz g[data-l],#ggwaldnetz g[data-o]{pointer-events:auto;cursor:pointer}
+#ggwaldnetz path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#ggwaldnetz .gut{--c:#5fae45}
+#ggwaldnetz .schlecht{--c:#e8882f}
+#ggwaldnetz .s1{--w:2px}
+#ggwaldnetz .s2{--w:3.2px}
+#ggwaldnetz .s3{--w:4.8px}
+#ggwaldnetz .r{stroke:transparent;stroke-width:16px;pointer-events:stroke}
+#ggwaldnetz .b{stroke:rgba(255,255,255,.82);stroke-width:calc(var(--w) + 2.4px)}
+#ggwaldnetz .l{stroke:var(--c);stroke-width:var(--w)}
+#ggwaldnetz .p{stroke:#fff;stroke-width:calc(var(--w)*.62);stroke-dasharray:.1 26;animation:ggwaldnetz 2.4s linear infinite}
+#ggwaldnetz .leise .b,#ggwaldnetz .leise .l{opacity:.6}
+#ggwaldnetz .leise .p{display:none}
+#ggwaldnetz .an .b,#ggwaldnetz .an .l{opacity:1}
+#ggwaldnetz .an .p{display:inline}
+#ggwaldnetz .matt .b,#ggwaldnetz .matt .l{opacity:.2}
+#ggwaldnetz .matt .p{display:none}
+#ggwaldnetz .o circle{fill:#fff;stroke:#3c5a30;stroke-width:1.8}
+#ggwaldnetz .o.haupt circle{fill:#5fae45;stroke:#fff;stroke-width:2.6}
+#ggwaldnetz .o.matt{opacity:.35}
+#ggwaldnetz .m{fill:color-mix(in srgb,var(--c) 18%,transparent);stroke:var(--c);stroke-width:3;pointer-events:none}
+#ggwaldnetz text{text-anchor:middle;font:600 12.5px/1 var(--f-body);fill:#1d1d1b;paint-order:stroke;stroke:rgba(251,248,240,.94);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+#ggwaldnetz text.haupt{font-size:14px;font-weight:700}
+@keyframes ggwaldnetz{to{stroke-dashoffset:-26.1}}
+@media (prefers-reduced-motion:reduce){#ggwaldnetz .p{animation:none}}
+#ggwaldtip{position:absolute;z-index:7;max-width:260px;padding:7px 11px;box-sizing:border-box;border-radius:10px;border-left:3px solid #5fae45;background:var(--paper);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.28);font:400 13px/1.38 var(--f-body);pointer-events:none}
+#ggwaldtip.schlecht{border-left-color:#e8882f}
+#ggwaldtip[hidden]{display:none}
+#ggwaldtip p{margin:0}
+#ggwaldtip p+p{margin-top:4px;color:var(--muted)}
+/* while the chosen one has its lines its measures and its small menu step aside (moved, it has them again) */
+body[data-ggwald="wahl"]:not([data-ggweg="zieht"]) :is(#ggmasse,#ggamding){display:none!important}
+/* „Nur der Garten“ (G) and while something is moved: no lines either */
+body:is([data-ggnur="1"],[data-ggweg="zieht"],[data-ggweg="setzt"]) :is(#ggwaldnetz,#ggwaldtip){display:none!important}

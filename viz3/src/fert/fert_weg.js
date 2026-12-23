@@ -15,6 +15,7 @@ export const FWEG = (() => {
     hobeln: 0,
     leimen: 1,
     trocknen: 1,
+    format: 1,
     wenden: 1,
     'planen-o': 2,
     rille: 2,
@@ -33,6 +34,7 @@ export const FWEG = (() => {
     hobeln: 'Hobeln',
     leimen: 'Verleimen',
     trocknen: 'Trocknen',
+    format: 'Auf Maß sägen',
     wenden: 'Einlegen und Wenden',
     schleifen: 'Schleifen',
     waessern: 'Wässern',
@@ -84,7 +86,8 @@ export const FWEG = (() => {
     for (const h of L) {
       const cnc = h.ids.filter(k => !NAME[k]);
       h.cnc = cnc.length > 1;
-      h.name = h.cnc ? 'Fräsen: Flächen, Rille, Kanten' : worte(h.ids.map(k => NAME[k] || k));
+      // („Einlegen und Wenden“ are two things in a longer row)
+      h.name = h.cnc ? 'Fräsen: Flächen, Rille, Kanten' : worte(h.ids.flatMap(k => (NAME[k] || k).split(' und ')));
       h.allein = h.a > 0 && (h.allein || h.m < h.a * 0.25);
       if (h.cnc) h.a = J.cnc ? J.cnc.min : h.a;
       m += h.m;

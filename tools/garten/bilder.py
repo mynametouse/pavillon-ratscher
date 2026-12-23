@@ -10,7 +10,8 @@
 Boots the built page (viz3/dist, ?szenario=gartenbau, render tier „hoch“, a June afternoon), sets every entry alone on the open lawn east
 of the garden (PLATZ), frames it (the camera always looks the same way, BLICK; the thing is turned towards it) and saves
 viz3/extra/garten-bilder/dist/gbau/bilder/<art>-<id>.jpg (400 × 300, ≤ 30 kB) plus index.json – what GBBILD (viz3/src/gbau/gb_bilder.js)
-serves to the library. art: bau (GBKAT.TYPEN), vorlage (GBKAT.VORLAGEN), pflanze and gilde (the planner's database, ten years old, in leaf).
+serves to the library. art: bau (GBKAT.TYPEN), vorlage (GBKAT.VORLAGEN), pflanze and gilde (the planner's database, ten years old, in leaf),
+heutebaum (v27-arten: a tree or shrub that stands already, GBBESTREIN.ARTEN, on the day of the year one knows it by).
 
 Nothing may hide the thing. Every picture is rendered three times from the same camera – with the thing, without it, and with a plain
 box in its place – and checked: the thing changed the picture where it should stand (with ↔ without), and nothing stands in front of
@@ -25,8 +26,8 @@ import argparse, base64, hashlib, json, os, re, socket, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'viz3', 'test'))
 ZIEL = os.path.join(ROOT, 'viz3', 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
-ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute']
-KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel|heute)-[a-z0-9]+(-[a-z0-9]+)*$')
+ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute', 'heutebaum']
+KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel|heute|heutebaum)-[a-z0-9]+(-[a-z0-9]+)*$')
 BREIT, HOCH = 400, 300          # the picture saved
 MAX_BYTES = 30000               # each
 MAX_ALLE = 16 * 1024 * 1024     # all together – about 600 pictures (3 MB in the brief for 95 entries, then 5 and 6 MB; Falko 18.12.: 8 MB or more, for the future)
@@ -34,6 +35,7 @@ MAX_ALLE = 16 * 1024 * 1024     # all together – about 600 pictures (3 MB in t
 PLATZ = (30.0, -19.0)           # site metres: the meadow east of the garden, between its fence, the brook and the paddock
 BLICK = 50.0                    # compass direction the camera looks to: meadow, the brook's bank, the track, the field – no tree, no building
 ZEIT = 15 + 20 / 60             # game clock (1 June): the sun (232°, 52° high) stands behind the camera – fronts lit, the side a little less
+ZEIT_ART = {'heutebaum': 12.0}  # v27-arten: trees at noon (sun 147°, 58° high): lit from the side a crown has depth and its own green, lit from the front it is pale and flat
 WIESE_TAG = 174                 # day of the year for the vegetation only (23 June): this meadow is cut for hay between day 166 and 172,
                                 # then it is short and calm – on 1 June it stands 0.7 m high, in flower, and hides a bench
 WIESE_FREI = 0.75               # … checked at the start of every run: a box 40 cm high must stand this free at the place
@@ -58,6 +60,18 @@ ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they a
 WASSER = {'pf-mikro'} | {'vs-' + k for k in 'brunnen druck filter tischfilter wassertank erdtank regentank warmwasser dusche spuele toilette zapfstelle regner tropf kanister'.split()}     # natur-wasser
 
 
+# v27-arten: forest trees of the plant database whose card is the picture of the same kind in the shelf „Heute“ (heutebaum-…): copied by --index
+WIE_HEUTE = {'schwarzerle': 'alder', 'winterlinde': 'linde', 'stieleiche': 'eiche', 'rotbuche': 'buche', 'hainbuche': 'hainbuche', 'bergahorn': 'bergahorn',
+             'salweide': 'salweide', 'waldkiefer': 'kiefer', 'laerche': 'laerche', 'feldahorn': 'feldahorn', 'eibe': 'eibe'}
+
+
+def gemalt():
+    """The plants whose card tools/garten/obst_karten.mjs draws (the lines of its SORTEN)."""
+    t = open(os.path.join(ROOT, 'tools', 'garten', 'obst_karten.mjs'), encoding='utf-8').read()
+    t = t[t.index('const SORTEN = {'):]
+    return set(re.findall(r"^  '?([a-z0-9-]+)'?: ", t[:t.index('\n};')], re.M))
+
+
 def rezept(e):
     """How an entry is set and seen: dreh – the camera stands so many degrees right of the thing's front; el – its elevation;
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
@@ -77,6 +91,8 @@ def rezept(e):
         return dict(dreh=28, el=34, fov=40)
     if e['art'] == 'gilde':
         return dict(dreh=0, el=30, fov=40, frei=True)   # ten years old: grown up the middle tree (an alder: 20 m) hides the partners
+    if e['art'] == 'heutebaum':
+        return dict(dreh=0, el=9 if e['h'] > 5 else 13, fov=30)      # v27-arten: as one sees a tree standing in a meadow
     if e['art'] == 'pflanze':
         if e['schicht'] in ('baum', 'kleinbaum'):
             return dict(dreh=0, el=20, fov=30)
@@ -155,7 +171,9 @@ window.BT = (() => {
     const seen = new Set();
     for (const b of GPLAN.site().buildings) if (!seen.has(b.key)) { seen.add(b.key); L.push({ art: 'bestand', id: b.key, name: b.name, h: b.h }); }
     // garten-bestand (V20t): the small things of today (garden/heute_reg.js)
-    for (const H of window.HEUTE ? HEUTE.values() : []) L.push({ art: 'heute', id: H.key, name: H.name });
+    for (const H of window.HEUTE ? HEUTE.values() : []) if (!H.werk && !H.nachbar) L.push({ art: 'heute', id: H.key, name: H.name }); // (as GBBILD.alle: the machines and the neighbours' buildings have no card picture)
+    // v27-arten: the kinds of tree and shrub that stand already
+    for (const [id, A] of Object.entries(window.GBBAUMART ? GBBESTREIN.ARTEN : {})) L.push({ art: 'heutebaum', id, name: A.name, h: A.h, gruppe: A.gruppe });
     for (const d of window.GGDINGE ? GGDINGE.liste : [])
       L.push({ art: 'moebel', id: d.id, name: d.name, kat: d.kat, mass: d.mass, wand: !!d.wand, hoch: d.hoch || 0, decke: !!d.decke, klein: !!d.klein,
         licht: (d.nutzen || []).some(n => n.art === 'licht' || n.art === 'feuer'), rasen: !!d.neu && d.passt.includes('draussen') }); // natur-aussen: rasen – it stands on grass
@@ -219,9 +237,15 @@ window.BT = (() => {
     try { while (window.BWKARTE && BWKARTE.site && BWKARTE.site.job && n < 20000) { BWKARTE.tick(); n++; } } catch (e) {}
     return n;
   }
+  // v27-arten: the tree that stands already, set for its picture – gone again, the leaves of the day as before
+  function wegBaum(tag) {
+    if (S.baum) { GBBEST.grund(S.baum); S.baum = null; GBBAUMART.jetzt(); }
+    if (tag && S.tag) { S.tag = false; LAUBJAHR.setze(); }
+  }
   // ---- empty the place ----
   function leer() {
     wegDing();
+    wegBaum(true);
     for (const it of GBAU.state.items.slice()) GBAU.remove(it.id);
     if (GPLAN.state.items.length) { GPLAN.state.items.length = 0; GPLAN.changed({ now: true }); }
     if (S.bare) { GRASS.bare('garten-bilder', null); S.bare = false; }
@@ -302,6 +326,21 @@ window.BT = (() => {
         S.wand.visible = true;
         S.wand.updateMatrixWorld(true);
       }
+    } else if (e.art === 'heutebaum') {
+      const A = GBBESTREIN.ARTEN[e.id], L = GBBAUMREIN.LOOK[e.id], n = 4000, m = new T.Matrix4(), v = new T.Vector3();
+      LAUBJAHR.setze(L.tag || 172);
+      S.tag = true;
+      S.baum = GBBEST.grundState();
+      GBBEST.grund([...S.baum.filter(q => q[0] !== 'nr'), ['neu', n, x, y, e.id, A.h, A.r]]);
+      step(1);
+      GBBAUMART.jetzt();
+      // its leaves and its foot, where they are drawn (its place is kept in metres: gbau/gb_baumart.js)
+      const K = GBBAUMART.form(L.form), b = GBBEST.baeume ? [...BAUMREG.keys()].find(i => { const q = GBBEST.baum(i); return q && q.neu && Math.hypot(q.x - x, q.y - y) < 0.05; }) : null;
+      if (!K || b == null) throw new Error('kein Baum ' + e.id);
+      const [im, i] = BAUMREG.get(b).inst[0], P = K.gbStufen[0].attributes.position;
+      im.getMatrixAt(i, m);
+      for (let k = 0; k < P.count; k += 9) { v.set(P.getX(k) / K.R, Math.max(0, P.getY(k)) / K.H, P.getZ(k) / K.R).applyMatrix4(m); pts.push(v.x, -v.z, v.y); }
+      pts.push(x, y, gnd(x, y));
     } else if (e.art === 'bau') {
       // natur-aussen: lanterns that hang in a tree need one (an apple tree of ten years stands there for the picture)
       if (e.o && e.o.kette === 'baum') { GPLAN.setShow(true); GPLAN.setAge(12); GPLAN.add('apfel-rebella', x, y, { quiet: true }); GPLAN.changed({ now: true }); step(3); }
@@ -558,6 +597,7 @@ window.BT = (() => {
     const box = rahmen(pts);
     // without it (the cleared lawn, the floor and the wall stay: only the thing itself is asked)
     wegDing();
+    wegBaum();
     for (const it of GBAU.state.items.slice()) GBAU.remove(it.id);
     if (GPLAN.state.items.length) { GPLAN.state.items.length = 0; GPLAN.changed({ now: true }); }
     step(1);
@@ -641,6 +681,33 @@ window.BT = (() => {
     const c = S.pic[nach] || (S.pic[nach] = Object.assign(document.createElement('canvas'), { width: W, height: H }));
     c.getContext('2d', { willReadFrequently: true }).drawImage(S.pic[von], 0, 0);
   }
+  // v27-arten: the thing sharp, what lies behind it soft, as a lens shows a tree in a meadow – read more easily as small as a card, and half the bytes.
+  // What differs between the picture with it and the one without stays (its shadow, too)
+  // (box: the share of the frame the tree fills – beside it, above the grass, what differs is a car on the road or a crow: that goes soft with the meadow)
+  function weich(r, box) {
+    const neu = () => Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
+    const g = neu(), A = S.pic.mit.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H), O = S.pic.ohne.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, a = A.data;
+    g.filter = `blur(${r}px)`;
+    g.drawImage(S.pic.ohne, -10, -8, W + 20, H + 16);
+    g.filter = 'none';
+    const b = g.getImageData(0, 0, W, H).data, m = neu(), M = m.createImageData(W, H);
+    for (let i = 0; i < a.length; i += 4) {
+      const d = Math.max(Math.abs(a[i] - O[i]), Math.abs(a[i + 1] - O[i + 1]), Math.abs(a[i + 2] - O[i + 2]));
+      const k = i / 4, neben = box && Math.abs((k % W) - W / 2) > (box[0] / 2 + 0.04) * W && k < W * H * 0.62;
+      M.data[i + 3] = neben ? 0 : Math.max(0, Math.min(255, (d - 12) * 9));
+    }
+    // (the mask a pixel wider and soft: no edge of the old meadow round the leaves, no holes between them)
+    m.putImageData(M, 0, 0);
+    const n = neu();
+    n.filter = 'blur(1.6px)';
+    for (let k = 0; k < 3; k++) n.drawImage(m.canvas, 0, 0);
+    const q = n.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < a.length; i += 4) {
+      const f = q[i + 3] / 255;
+      for (let k = 0; k < 3; k++) a[i + k] = a[i + k] * f + b[i + k] * (1 - f);
+    }
+    (S.pic.weich = g.canvas).getContext('2d').putImageData(A, 0, 0);
+  }
   function jpeg(slot, w, h, max) {
     const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
     g.imageSmoothingEnabled = true;
@@ -679,7 +746,7 @@ window.BT = (() => {
     for (let i = 0; i < d.length; i += 4) l += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
     return { lum: +(l / (d.length / 4)).toFixed(1), lost: GAME.R.getContext().isContextLost(), programme: GAME.R.info.programs.length };
   }
-  return { S, sonne, liste, bereite, warte, leer, setze, passe, ruhe, bild, maske, kasten, aufnahme, bestand, halte, jpeg, step, gnd, probe, wiese, hole, buehne };
+  return { S, weich, sonne, liste, bereite, warte, leer, setze, passe, ruhe, bild, maske, kasten, aufnahme, bestand, halte, jpeg, step, gnd, probe, wiese, hole, buehne };
 })();
 """
 
@@ -833,6 +900,10 @@ def main(argv):
     os.makedirs(ziel, exist_ok=True)
     os.makedirs(out, exist_ok=True)
     if a.index:
+        for pid, art in WIE_HEUTE.items():
+            von = os.path.join(ziel, f'heutebaum-{art}.jpg')
+            if os.path.exists(von):
+                open(os.path.join(ziel, f'pflanze-{pid}.jpg'), 'wb').write(open(von, 'rb').read())
         keys, bad = write_index(ziel)
         sheet(ziel, out)
         return 1 if bad else 0
@@ -953,7 +1024,9 @@ def main(argv):
             elif not a.neu:
                 todo = [e for e in todo if not os.path.exists(os.path.join(ziel, e['art'] + '-' + e['id'] + '.jpg'))]
             if not nur:  # natur-baeume: a fruit tree's card shows its fruit and habit – drawn by tools/garten/obst_karten.mjs, here only when asked for by name
-                todo = [e for e in todo if not e.get('obst')]
+                # (v27-arten: so do the berry bushes and climbers; a forest tree has the picture of the one that stands already)
+                mal = gemalt()
+                todo = [e for e in todo if not e.get('obst') and not (e['art'] == 'pflanze' and (e['id'] in mal or e['id'] in WIE_HEUTE))]
             if a.erkunden and not nur and not a.gruppe and not a.art:
                 todo = []
             log(f'{len(todo)} Bilder zu rechnen' + (' (erkunden: nichts wird gespeichert)' if a.erkunden else ''))
@@ -976,6 +1049,9 @@ def main(argv):
                     E("(async () => { BT.tag0 = DN.e0; DN.e0 = Date.UTC(2026, 7, 20) / 864e5 - Math.floor(CLOCK.t / 1440); DN.update(true); const id = GBAU.add('pf-erntearm', 0, 60, { az: 0, o: {} }); BT.step(2); await GBSTAUDE.fertig(); BT.step(2); await GBSTAUDE.fertig(); GBAU.remove(id); BT.step(2); return true; })()")
                 elif E("BT.tag0 !== undefined"):
                     E("DN.e0 = BT.tag0; BT.tag0 = undefined; DN.update(true); BT.step(2)")
+                stunde = a.zeit if a.zeit != ZEIT else ZEIT_ART.get(e['art'], ZEIT)
+                if E('BT.stunde') != stunde and (E('BT.stunde') is not None or stunde != ZEIT):
+                    E(f"BT.stunde = {stunde}; CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {stunde} * 60; DN.update(true); BT.step(40)")
                 if e['art'] == 'moebel' and not pg.evaluate(f"BT.hole({json.dumps(e['id'])})"):
                     return None, ['Modell nicht geladen'], None
                 for dw in AUSWEICH:
@@ -1050,7 +1126,11 @@ def main(argv):
                     failed.append((key, bad))
                     log(f'FEHLT {key}: ' + '; '.join(bad))
                     continue
-                j = J(f"BT.jpeg('{slot}', {BREIT}, {HOCH}, {MAX_BYTES})")
+                grenze = MAX_BYTES
+                if e['art'] == 'heutebaum':
+                    E(f"BT.weich(5, {json.dumps(R['fuell'])})")
+                    slot, grenze = 'weich', 10500   # (the soft meadow costs next to nothing; all pictures together have a limit)
+                j = J(f"BT.jpeg('{slot}', {BREIT}, {HOCH}, {grenze})")
                 data = base64.b64decode(j['url'].split(',')[1])
                 if len(data) > MAX_BYTES or jpeg_size(data) != (BREIT, HOCH):
                     failed.append((key, [f'JPEG {len(data)} Bytes, {jpeg_size(data)}']))

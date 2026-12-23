@@ -20,6 +20,7 @@ import { GBPROJ } from '../../src/gbau/gb_projekte.js';
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import '../../src/gbau/gb_innen.js';
+import '../../src/gg/gg_szenen_dinge.js'; // (v27-insel: the corners' own things too, as in the page – without them other gardens come out)
 G.dinge = GGDATEN;
 const lies = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8')),
   ECHT = lies('./fixtures/garten_site_echt.json'),
@@ -62,7 +63,8 @@ test('one planting comes back in all beds, a second one stands only beside the m
         .items.filter(it => it.typ === 'beet-frei')
         .map(it => it.o.pflanzung),
       eigen = g.organ.beet,
-      dazu = [g.organ.kiesBeet, 'schatten', 'gemuese', 'kraeuter'];
+      // (v27-insel: a garden may name a planting of its own for the shade, and one for the foot of its trees)
+      dazu = [g.organ.kiesBeet, g.organ.schatten, g.organ.fuss && g.organ.fuss.art, 'schatten', 'gemuese', 'kraeuter'];
     assert.ok(eigen.length >= 1 && eigen.length <= 2, g.id + ': ' + eigen);
     for (const b of beete) assert.ok(eigen.includes(b) || dazu.includes(b), `${g.id}: a bed with ${b}`);
     if (beete.length > 3)

@@ -639,6 +639,13 @@ export const GBIDEEN = (() => {
       vorP = vor ? eckenVon(it, vor) : null;
     // natur-ideen: the small things of today as the adviser knows them (site.klein): a surface may lie under them, nothing stands on one
     if (!F.flaeche && (L.site.klein || []).some(k => polyDist(poly, k.P) < 0.05)) return false;
+    // (v27-insel: a garden of islands leaves the hedge of today where it is)
+    if (
+      W.organ &&
+      W.organ.inseln &&
+      (L.site.busch || []).some(b => inP([b[0], b[1]], poly) || edgeDist(b[0], b[1], poly) < 0.48 * b[2])
+    )
+      return false;
     // what stands already: no overlap, a metre between buildings, sparks, free doors
     for (const s of W.stand) {
       const dc = Math.hypot(s.cx - x, s.cy - y);
@@ -1466,7 +1473,8 @@ export const GBIDEEN = (() => {
     if (L.dB[k] < 6.3 && (b.staunaesse === 'nein' || !(b.feuchte || []).some(f => f === 'feucht' || f === 'nass')))
       return false;
     // crowns of today: a new tree keeps out of them, a shrub may stand at their edge
-    if (L.krD[k] < (tree ? 0.55 * R : woody ? -0.5 : -99)) return false;
+    // (v27-insel: q.krone false – an island round an old tree is planted under it on purpose, with what bears half shade)
+    if (q.krone !== false && L.krD[k] < (tree ? 0.55 * R : woody ? -0.5 : -99)) return false;
     // light as the adviser counts it: full sun for those that need it
     const s6 = L.s6[k];
     if (licht.length === 1 && licht[0] === 'sonne' ? s6 < 9.5 : !licht.includes('schatten') && s6 < 5) return false;
@@ -1495,13 +1503,16 @@ export const GBIDEEN = (() => {
     }
     // natur-ideen: off the swinging ways – a tree so far that nobody ducks under its lowest boughs, a shrub with its whole width
     if (W.wegD && W.wegD[k] < (tree ? clamp(0.62 * R, 0.9, 2.3) : woody ? clamp(R, 0.7, 1.7) : 0.3)) return false;
+    // (v27-insel: a small fruit tree is grown after ten years: with all of its crown off the way)
+    if (tree && W.wegD && W.organ && W.organ.inseln && W.wegD[k] < Math.min(2.4, GPMODEL.sizeAt(p, 10).w / 2 - 0.3))
+      return false;
     for (const a of W.flaechen) {
       if (a.weg && a.form) continue;
       if (Math.hypot(a.cx - x, a.cy - y) > a.rad + R + 1) continue;
       // a tree or a shrub may stand in a meadow, not on the lawn people play on
       const weich = a.typ === 'wiese' || a.typ === 'rasen',
         inn = inP([x, y], a.poly);
-      if (inn && !(a.typ === 'wiese' && woody && q.inWiese !== false)) return false;
+      if (inn && !(a.typ === 'wiese' && woody && q.inWiese !== false && !a.fest)) return false; // (v27-insel: fest – a clearing stays one)
       if (inn && a.art === 'huegel') return false; // (v25-stimmig: a mound is for flowers, no shrub on it)
       if (a.typ === 'rasen' && !inn && edgeDist(x, y, a.poly) < 0.8) return false;
       const d = inn ? 0 : edgeDist(x, y, a.poly);
@@ -4131,6 +4142,7 @@ export const GBIDEEN = (() => {
     'achse',
     'rabatten',
     'lichtung',
+    'waldlichtung', // (v27-insel)
     'werkhof',
     'trockenplatz',
     'kuechengarten',
@@ -4144,6 +4156,16 @@ export const GBIDEEN = (() => {
     'sternplatz',
     'bienenhuegel',
     'bachufer',
+    // (v27-insel, gb_ideen_insel.js: right after the way, before all that fills – first the one that has only one place, then the largest)
+    'lichtungsbaeume',
+    'insel-schatten',
+    'insel-apfel',
+    'insel-sonne',
+    'insel-beeren',
+    'insel-nuss',
+    'insel-hummel',
+    'insel-pilz',
+    'bachwald',
     'feuerrund', // (natur-ideen: before the lawn to play on – it needs five metres to everything)
     'spielwiese',
     'teichplatz', // (v25-stimmig: before the table, which may stand beside it)
@@ -4164,6 +4186,8 @@ export const GBIDEEN = (() => {
     'waldgarten',
     'beeren',
     'ruhebaum', // (v25-stimmig, gb_ideen_raum.js)
+    'wildecke', // (v27-insel)
+    'rankwand',
     'gehoelz',
   ];
   // (natur-ideen: the bed round the seat and those in the bends come first – hedges and meadows answer them)
@@ -4173,6 +4197,7 @@ export const GBIDEEN = (() => {
     'bogenweg',
     'saum',
     'wegbeete',
+    'waldfuss', // (v27-insel)
     'sichthecke',
     'wildhecke',
     'jungwuchs', // (v25-stimmig: before the meadows – the island round the young trees of today)
@@ -4181,6 +4206,9 @@ export const GBIDEEN = (() => {
     'bienen',
     'lichterweg',
     'ecken',
+    'baumfuss', // (v27-insel: at the very end – nothing else of a garden moves)
+    'totholz',
+    'altholz',
   ];
   // natur-ideen (Falko, 22.12.2026: „alles ist sehr gerade, eckig …“): a style that says `organ` lays out its garden in free forms – these recipes
   // (gbau/gb_ideen_natur.js) take the place of those above, which go on finding the places of what stands
@@ -4210,6 +4238,8 @@ export const GBIDEEN = (() => {
     passtFl,
     suche,
     suchePfl,
+    passtPfl, // (v27-insel)
+    entferne,
     pflanz,
     leg,
     polyZellen,
@@ -4234,6 +4264,7 @@ export const GBIDEEN = (() => {
     'achse',
     'rabatten',
     'lichtung',
+    'waldlichtung', // (v27-insel)
     'kiesgarten',
     // (natur-ideen, gb_ideen_natur3.js)
     'duftrund',
@@ -4845,6 +4876,8 @@ export const GBIDEEN = (() => {
       graeser: '#cdb878',
       bauern: '#d99a68',
       feucht: '#7f9fb5',
+      essbar: '#a9b765', // v27-insel
+      waldboden: '#7fa06c',
     },
     'wiese-frei': { bunt: '#d5e39c', margerite: '#dfe8b8', mohn: '#e3dba0', hoch: '#cbd48a' },
   };
@@ -4862,6 +4895,8 @@ export const GBIDEEN = (() => {
     graeser: ['#e6d8a4', '#a98f4e', '#f0e8c8', '#8f9a5a'],
     bauern: ['#e0653a', '#f2c14b', '#d9558a', '#f6ead2'],
     feucht: ['#5a6fc0', '#b45fa8', '#f0c83c', '#6f9a5a'],
+    essbar: ['#c65a3a', '#e3a63c', '#b48ab8', '#6f9440'], // v27-insel
+    waldboden: ['#f3f3ea', '#c0402f', '#4d7a50', '#a9c79a'],
   };
   function skizzeFrei(it) {
     const f = it.o.f,

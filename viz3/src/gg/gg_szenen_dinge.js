@@ -42,6 +42,10 @@ export const GGSZDINGE = (() => {
     sz_nadelhell: { c: 0x587d4c, r: 0.9, zwei: true },
     sz_lila: { c: 0x8f74b8, r: 0.9, zwei: true },
     sz_thymian: { c: 0x6f8a56, r: 0.95, zwei: true },
+    sz_pilz: { c: 0x8a5a34, r: 0.8 }, // v27-insel
+    sz_pilzdunkel: { c: 0x6d4527, r: 0.8 },
+    sz_auster: { c: 0xb3a798, r: 0.75 },
+    sz_lamelle: { c: 0xeadfc8, r: 0.9 },
     sz_rotglas: { c: 0x5a120c, r: 0.25, glow: 0xff2d14, kraft: 1.0 },
     sz_licht: { c: 0xfff0cf, r: 0.3, glow: 0xffc874, kraft: 1.1 },
   };
@@ -330,6 +334,27 @@ export const GGSZDINGE = (() => {
       passt: [D, 'schuppen'],
       such: 'Holz Bretter trocknen Stapel',
       preis: 40,
+    },
+    // v27-insel: what a forest garden's shade is good for
+    {
+      id: 'sz-pilzstaemme',
+      name: 'Stämme mit Pilzen',
+      text: 'Buchenstämme, mit gekaufter Brut beimpft: Shiitake und Austernseitlinge, ab dem zweiten Herbst.',
+      kat: 'draussen',
+      bau: 'szpilze',
+      passt: [D],
+      such: 'Pilze Shiitake Austernseitling Pilzzucht Stamm Waldgarten Schatten',
+      preis: 60,
+    },
+    {
+      id: 'sz-totholz',
+      name: 'Totholz',
+      text: 'Ein alter Stamm, der liegen bleiben darf: Wildbienen und Käfer wohnen darin, Kröten darunter.',
+      kat: 'draussen',
+      bau: 'sztotholz',
+      passt: [D],
+      such: 'Totholz Baumstamm Käfer Wildbienen Insekten Kröte Waldgarten Baumstumpf',
+      preis: 10,
     },
   ];
   // ---------------------------------------------------------------- helpers of this file ----------------------------------------------------------------
@@ -1221,6 +1246,137 @@ export const GGSZDINGE = (() => {
           kipp: [['z', 40 + i * 150, [0, 0, 0]]],
         });
       H.halme(K, 'halmgruen', [-0.17, 0.1, 0], 0.05, 8, 0.05, 0.12, R);
+    },
+    // v27-insel: logs of beech leaning from both sides on a cross piece between two stakes, shiitake on some, oyster mushrooms in tiers on the others
+    szpilze: K => {
+      const R = GGDATEN.zufall(941);
+      for (const x of [-0.52, 0.54])
+        H.stamm(K, 'rinde', [x, 0.02, 0], [x + R.r(-0.02, 0.02), 0, 0.62], 0.034, 0.027, R, {
+          krumm: 0.012,
+          seg: 7,
+          n: 2,
+          ende: 'stirn',
+          enden: [1],
+        });
+      H.stamm(K, 'rinde', [-0.68, 0, 0.605], [0.7, 0.012, 0.605], 0.042, 0.035, R, {
+        krumm: 0.018,
+        seg: 7,
+        n: 3,
+        ende: 'stirn',
+      });
+      const pilz = (c, d, r, hut) => {
+        const q = [c[0] + d[0] * (r * 0.9), c[1] + d[1] * (r * 0.9), c[2] + 0.012];
+        K.kugel(hut, q, r, { s: [1, 1, 0.52], seg: [8, 4] });
+        K.kugel('sz_lamelle', [q[0] + d[0] * 0.001, q[1] + d[1] * 0.001, q[2] - r * 0.13], r * 0.9, {
+          s: [1, 1, 0.42],
+          seg: [6, 3],
+        });
+      };
+      for (const [i, [x, s]] of [
+        [-0.43, 1],
+        [-0.27, -1],
+        [-0.13, 1],
+        [0.05, -1],
+        [0.17, 1],
+        [0.34, -1],
+        [0.44, 1],
+      ].entries()) {
+        const r = R.r(0.055, 0.078),
+          M = H.stamm(
+            K,
+            'rinde',
+            [x + R.r(-0.03, 0.03), s * R.r(0.36, 0.44), 0.022],
+            [x + R.r(-0.05, 0.05), -s * R.r(0.03, 0.07), R.r(0.78, 0.92)],
+            r,
+            r * 0.93,
+            R,
+            { seg: 10, n: 3, krumm: 0.012, ende: 'stirn', enden: [1], ast: 0.05 }
+          ),
+          auster = i % 3 === 2;
+        // out of the side that looks outwards, a little to the left and right of it
+        if (auster)
+          for (const [t0, a0] of [
+            [0.34, -0.3],
+            [0.66, 0.4],
+          ])
+            for (let k = 0; k < 4; k++) {
+              const a = a0 + (k - 1.5) * 0.32 + R.r(-0.08, 0.08),
+                c = M(min(0.95, t0 + (k % 2) * 0.05 + R.r(0, 0.03))),
+                d = [sin(a), s * cos(a)],
+                g = R.r(0.028, 0.045),
+                q = [c[0] + d[0] * (r + g * 0.45), c[1] + d[1] * (r + g * 0.45), c[2]];
+              K.kugel('sz_auster', q, g, { s: [1.05, 1.05, 0.34], seg: [8, 4] });
+              K.kugel('sz_lamelle', [q[0], q[1], q[2] - g * 0.12], g * 0.88, { s: [1, 1, 0.26], seg: [7, 3] });
+            }
+        else
+          for (let k = 0; k < (s > 0 ? 5 : 2); k++) {
+            const a = R.r(-1.05, 1.05),
+              c = M(0.18 + (k + R.r(0.1, 0.8)) * (s > 0 ? 0.15 : 0.34)),
+              d = [sin(a), s * cos(a)];
+            pilz([c[0] + d[0] * r, c[1] + d[1] * r, c[2]], d, R.r(0.022, 0.04), k % 3 ? 'sz_pilz' : 'sz_pilzdunkel');
+          }
+      }
+      H.halme(K, 'halmgruen', [-0.35, 0.44, 0], 0.09, 9, 0.05, 0.14, R);
+      H.halme(K, 'halmgruen', [0.36, -0.4, 0], 0.07, 7, 0.05, 0.12, R);
+    },
+    // an old trunk on the ground and what is left of the one it broke from: moss on its back, brackets of fungus, the round doors of wild bees and beetles
+    sztotholz: K => {
+      const R = GGDATEN.zufall(953),
+        M = H.stamm(K, 'rinde', [-0.86, 0.1, 0.16], [0.62, -0.12, 0.16], 0.175, 0.145, R, {
+          krumm: 0.05,
+          seg: 15,
+          n: 8,
+          ende: 'stirn',
+          ast: 0.1,
+          oval: 0.08,
+        }),
+        S = H.stamm(K, 'rinde', [0.68, 0.24, 0], [0.71, 0.23, 0.55], 0.15, 0.12, R, {
+          krumm: 0.015,
+          seg: 14,
+          n: 4,
+          ende: 'stirn',
+          enden: [1],
+          ast: 0.12,
+          oval: 0.09,
+        });
+      // a bough that still leans on it
+      H.stamm(K, 'rinde', [-0.52, 0.44, 0.03], [0.04, -0.22, 0.56], 0.038, 0.02, R, {
+        krumm: 0.04,
+        seg: 7,
+        n: 4,
+        ende: 'stirn',
+        enden: [1],
+      });
+      for (let i = 0; i < 34; i++) {
+        const c = M(R.r(0.05, 0.95)),
+          a = R.r(-0.75, 0.9);
+        K.kugel('moos', [c[0] + R.r(-0.02, 0.02), c[1] + sin(a) * 0.145, c[2] + cos(a) * 0.145], R.r(0.022, 0.05), {
+          s: [1.5, 1, 0.5],
+          seg: [6, 4],
+        });
+      }
+      // brackets on the stump, one above the other
+      for (const [a, z, r] of [
+        [0.5, 0.2, 0.062],
+        [0.25, 0.29, 0.052],
+        [0.75, 0.36, 0.044],
+        [2.3, 0.24, 0.05],
+      ]) {
+        const c = S(z / 0.55),
+          q = [c[0] + sin(a) * 0.135, c[1] + cos(a) * 0.135, z];
+        K.kugel('sz_pilzdunkel', q, r, { s: [1, 1, 0.34], seg: [10, 5] });
+        K.kugel('sz_lamelle', [q[0], q[1], z - r * 0.12], r * 0.93, { s: [1, 1, 0.26], seg: [9, 4] });
+      }
+      // holes: beetles went out, wild bees moved in
+      for (let i = 0; i < 13; i++) {
+        const c = S(R.r(0.25, 0.92)),
+          a = R.r(-1.2, 1.6),
+          q = [c[0] + sin(a) * 0.131, c[1] + cos(a) * 0.131, c[2]];
+        K.kugel('sz_schwarz', q, R.r(0.005, 0.009), { s: [1, 1, 1], seg: [6, 4] });
+      }
+      H.halme(K, 'halmgruen', [-0.7, 0.3, 0], 0.12, 12, 0.07, 0.2, R);
+      H.halme(K, 'halmgruen', [0.45, -0.28, 0], 0.1, 9, 0.06, 0.17, R);
+      H.halme(K, 'halmgruen', [0.9, 0.3, 0], 0.08, 8, 0.06, 0.18, R);
     },
     // beech on four legs, the vice in front, a shelf below; on it a plane, a mallet, a rule and long shavings
     szhobelbank: K => {
@@ -2409,6 +2565,8 @@ export const GGSZDINGE = (() => {
     'sz-rotlicht': [0.1, 0.17, 0.1],
     'sz-hobelbank': [1.52, 0.98, 0.74],
     'sz-bretterstapel': [1.64, 0.37, 0.54],
+    'sz-pilzstaemme': [1.38, 0.91, 1.01],
+    'sz-totholz': [1.89, 0.59, 0.84],
   };
   for (const d of DINGE) {
     d.mass = MASS[d.id];

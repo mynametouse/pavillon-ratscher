@@ -106,6 +106,12 @@ export const GBIDNATUR3 = X => {
         continue;
       if ([...W.L.site.buildings, ...(W.L.site.reserve || [])].some(b => N.nahe(P, b.foot, 0.05))) continue;
       if ((W.L.site.klein || []).some(k => N.nahe(P, k.P, 0.05))) continue;
+      // (v27-insel, q.hecke, a garden of islands: not in a shrub of today)
+      if (
+        (q.hecke || W.organ.inseln) &&
+        (W.L.site.busch || []).some(b => inP([b[0], b[1]], P) || X.edgeDist(b[0], b[1], P) < 0.55 * b[2])
+      )
+        continue;
       // not on a trail of today (the adviser: the way through the garden stays free), nor on a plant
       if ((W.L.site.paths || []).some(L => N.randD(L.pts || L, px, py, true) < Math.hypot(hx, hy) + 0.05)) continue;
       if (W.baeume.some(t => inP([t.x, t.y], P) || X.edgeDist(t.x, t.y, P) < 0.15)) continue;
@@ -1338,6 +1344,8 @@ export const GBIDNATUR3 = X => {
           if (!nahe(p) || W.flaechen.some(a => a.hof && inP(p, a.poly))) continue;
           // (v26-stimmig: nor in the hazel and elder of today)
           if ((W.L.site.busch || []).some(b => weit(b, p) < 0.55 * b[2])) continue;
+          // (v27-insel: nor where the main way passes the compost or the shed)
+          if (W.items.some(it => /^(kompost|schuppen)$/.test(it.typ) && weit([it.x, it.y], p) < 4.3)) continue;
           e = ding(W, ids, p[0], p[1], q.p, { st, spiel: 0.25, imBeet: true, klar: 0.1 });
           if (e) break;
         }

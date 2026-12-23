@@ -437,19 +437,22 @@ export const GBHAUS = (() => {
         continue;
       }
       if (W.HOF && W.HOF.kahlNeu) W.HOF.kahlNeu();
-      // (no grass where it stands now – at its old place too, once it is back: the map of what grows was made while it stood elsewhere)
+      if (W.BWKARTE && W.BWKARTE.neu) W.BWKARTE.neu(); // … and the map round the camera, read while it stood elsewhere
+      // no grass where it stands now. Back at its old place it needs none of this: there the map of what grows knows it (HOF.kahl, asked anew above) – kept as a
+      // worn patch it wore the lawn all round it. (frisch: put there a moment ago, the ground round it is as it was)
       const q = LAGE.get(k);
       if (window.GRASS && window.GRASS.bare)
         window.GRASS.bare(
           'heute:' + k,
-          q && q.aus
-            ? null
-            : {
-                c: q ? q.L.f(H.r0.c[0], H.r0.c[1]) : H.r0.c.slice(),
-                az: H.r0.az - (q ? (q.L.th * 180) / Math.PI : 0),
+          q && !q.aus
+            ? {
+                c: q.L.f(H.r0.c[0], H.r0.c[1]),
+                az: H.r0.az - (q.L.th * 180) / Math.PI,
                 hx: H.r0.hx + 0.15,
                 hy: H.r0.hy + 0.15,
+                frisch: true,
               }
+            : null
         );
     }
   }, 'gbau/gb_fernhaus');

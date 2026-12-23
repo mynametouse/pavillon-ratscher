@@ -257,6 +257,13 @@ export const GG = (() => {
       wie: `${T('W')} ${T('A')} ${T('S')} ${T('D')} gehen, die Maus schaut. ${T('Alt')} oder ${T('Esc')} gibt die Maus frei.`,
     },
     {
+      id: 'augen',
+      order: 61,
+      ansicht: ['fuss'],
+      was: 'Eigene Augen',
+      wie: `${T('V')} wechselt zwischen eigenen Augen und Figur, das Mausrad auch. ${T('H')} vergleicht mit heute.`,
+    },
+    {
       id: 'ansicht',
       order: 70,
       was: 'Ansicht',

@@ -438,3 +438,35 @@ test('the cards of the fruit trees: each variety is drawn as itself, no two card
     bilder.set(b, p.id);
   }
 });
+
+// v27-arten: „Johannisbeere“, „Aronia“ and „Felsenbirne“ were the same dark bush on the shelf – what one eats from is drawn like the fruit trees now, a forest
+// tree has the picture of the one that stands already (tools/garten/bilder.py WIE_HEUTE)
+test('the cards of bushes, climbers and forest trees: each kind is drawn as itself or has the picture of the same tree of today', () => {
+  const X = new URL('../../extra/', import.meta.url),
+    B = new URL('garten-bilder/dist/gbau/bilder/', X),
+    arten = JSON.parse(fs.readFileSync(new URL('pflanzen/dist/gartenplaner/pflanzen.json', X), 'utf8')).arten,
+    holz = arten.filter(p => ['baum', 'kleinbaum', 'strauch', 'kletter'].includes(p.schicht)),
+    py = fs.readFileSync(new URL('../../../tools/garten/bilder.py', import.meta.url), 'utf8'),
+    wie = Object.fromEntries(
+      [
+        ...py.slice(py.indexOf('WIE_HEUTE = {'), py.indexOf('def gemalt')).matchAll(/'([a-z0-9-]+)': '([a-z0-9-]+)'/g),
+      ].map(m => [m[1], m[2]])
+    ),
+    seen = new Map();
+  assert.ok(holz.length >= 70);
+  for (const p of holz) {
+    assert.ok(
+      OBSTKARTEN.SORTEN[p.id] || wie[p.id],
+      p.id + ': neither a line in SORTEN (tools/garten/obst_karten.mjs) nor in WIE_HEUTE (tools/garten/bilder.py)'
+    );
+    const b = fs.readFileSync(new URL('pflanze-' + p.id + '.jpg', B)).toString('base64');
+    assert.ok(!seen.has(b), p.id + ' shows the picture of ' + seen.get(b));
+    seen.set(b, p.id);
+    if (wie[p.id])
+      assert.equal(
+        b,
+        fs.readFileSync(new URL('heutebaum-' + wie[p.id] + '.jpg', B)).toString('base64'),
+        p.id + ': python3 tools/garten/bilder.py --index copies it'
+      );
+  }
+});

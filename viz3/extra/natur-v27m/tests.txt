@@ -1,0 +1,4 @@
+# feat/natur-v27m: V27c, die Portalfräse wie sie ist (Lead), die Prüfung vor dem Livegang: Maschine bei der Arbeit, Kette, Entwurf und Rüstblatt, Aufstellen, Greifarm und Gang durch die Halle
+natur_fertigung:fraese
+natur_fertigung:kette,brett
+natur_fertigung:einrichten

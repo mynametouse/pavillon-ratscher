@@ -147,7 +147,7 @@ export const GGPFLEGE = (() => {
   // today's fruit trees, the largest crown first
   const obstbaeume = () =>
     (GPLAN.site().trees || [])
-      .filter(t => t[4] === 'apple' || t[4] === 'cherry')
+      .filter(t => ['apple', 'cherry', 'birne', 'pflaume'].includes(t[4])) // (v27-arten: the last two)
       .sort((a, b) => b[2] - a[2])
       .map(t => [t[0], t[1]]);
   // what stands on the lawn: today's small things and the draft; ort: one goes there, short grass stays round it

@@ -5,7 +5,8 @@
 //   art: 'bau' (a type of GBKAT.TYPEN), 'vorlage' (GBKAT.VORLAGEN, its id without 'v:'), 'pflanze' (a plant of the planner's database),
 //        'gilde' (a guild), 'bestand' (a building of today by its key: pavillon, garage, werkstatt, holzhaus, bungalow, greenhouse …),
 //        'moebel' (a thing of the furnishing, by its GGDINGE id: tagesbett, saunaofen, giesskanne … – or one of GBINNEN.EIGEN: kopfstuetze),
-//        'heute' (a small thing of today by its key in garden/heute_reg.js HEUTE: tisch, bank, terrasse … – garten-bestand V20t)
+//        'heute' (a small thing of today by its key in garden/heute_reg.js HEUTE: tisch, bank, terrasse … – garten-bestand V20t),
+//        'heutebaum' (a tree or shrub that stands already, by its kind: gbau/gb_bestand_rein.js ARTEN – v27-arten)
 // Nothing at page load: the index is fetched once when the garden mode starts (event gbau:modus – or the frame calls GBBILD.lade()).
 // Until it is there, and for an entry without a picture, url() gives '' – the library then shows the entry without one.
 //   GBBILD.lade() → Promise<number of pictures>     GBBILD.url(art, id) → 'gbau/bilder/bau-sauna.jpg' | ''
@@ -14,10 +15,11 @@
 import { KERN } from '../core/kern.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBMEHR } from './gb_mehr.js';
+import { GBBESTREIN } from './gb_bestand_rein.js'; // v27-arten
 export const GBBILD = (() => {
   const DIR = 'gbau/bilder/';
-  const ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute'];
-  const KEY_RE = /^(bau|vorlage|pflanze|gilde|bestand|moebel|heute)-[a-z0-9]+(-[a-z0-9]+)*$/;
+  const ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute', 'heutebaum'];
+  const KEY_RE = /^(bau|vorlage|pflanze|gilde|bestand|moebel|heute|heutebaum)-[a-z0-9]+(-[a-z0-9]+)*$/;
   const S = { st: 'none', idx: {}, n: 0, p: null };
   const base = () => window.ASSET_BASE || '';
   const key = (art, id) => art + '-' + id;
@@ -98,6 +100,8 @@ export const GBBILD = (() => {
     // (v25-werkstatt: the machines in today's workshop have no card of their own – they are chosen in it)
     for (const H of (window.HEUTE && window.HEUTE.values()) || [])
       if (!H.werk && !H.nachbar) L.push({ art: 'heute', id: H.key, name: H.name }); // (v27-nachbarn: their buildings have no picture of their own)
+    // v27-arten: the trees and shrubs one sets because they stand there already
+    for (const [id, A] of Object.entries(GBBESTREIN.ARTEN)) L.push({ art: 'heutebaum', id, name: A.name });
     const DG = window.GGDINGE;
     if (DG && Array.isArray(DG.liste)) for (const d of DG.liste) L.push({ art: 'moebel', id: d.id, name: d.name });
     // the furnishing's own things (gbau/gb_innen.js: the head rest) stand on the same shelf

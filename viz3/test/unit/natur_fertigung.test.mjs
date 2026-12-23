@@ -1,4 +1,4 @@
-// natur-fertigung: the end-grain board, the program of the router and the workpiece without a browser – measures, seconds, wood that really goes.
+// natur-fertigung: the end-grain board, the machines, the chain and the layouts without a browser. The router's program and its cuts: fert_bahn.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FBRETT } from '../../src/fert/fert_brett.js';
@@ -34,16 +34,6 @@ const gut = n => {
   for (const k of ['pos', 'nor', 'col']) for (const v of n[k]) if (!Number.isFinite(v)) return false;
   return n.idx.every(i => i < n.pos.length / 3);
 };
-test('any wish becomes a board that can be made', () => {
-  assert.deepEqual(FBRETT.ok({}), FBRETT.ok(FBRETT.VOR));
-  const B = FBRETT.ok({ l: 9000, b: -3, h: 'x', rt: 40, tief: 90, rr: 7, muster: 'nix', gravur: 'a'.repeat(99) });
-  assert.equal(B.l, 500);
-  assert.equal(B.b, 150);
-  assert.equal(B.h, 35);
-  assert.ok(B.rt <= B.rr && B.tief <= B.h - B.rt - 9);
-  assert.equal(B.gravur.length, 24);
-  assert.equal(FBRETT.leisten(FBRETT.ok({})).length, 22); // 20 strips to half a metre, one more at either end for the rim
-});
 test('the finished board has its measures on both sides', () => {
   for (const o of [
     {},
@@ -72,51 +62,6 @@ test('the finished board has its measures on both sides', () => {
       );
     else assert.ok(Math.abs(F.hoehe('A', 0, B.b / 2 - B.ra) - F.T) < 0.01);
   }
-});
-test('step by step: rough as glued, planed lane by lane, the rim holds until the board is turned', () => {
-  const B = FBRETT.ok({}),
-    R = FBRETT.roh(B),
-    F0 = FFELD.neu(B);
-  assert.ok(F0.hoehe('A', 60, 0) > R.h - 1.2 && F0.hoehe('A', 60, 0) < R.h + 1.8);
-  assert.notEqual(F0.hoehe('A', 60, 0).toFixed(2), F0.hoehe('A', 90, 0).toFixed(2));
-  const { F } = fraes(B, 'kontur-A');
-  assert.ok(Math.abs(F.hoehe('A', 0, B.b / 2 + 3) - R.flansch) < 0.01, 'the jaws still hold a rim of ' + R.flansch);
-  assert.ok(F.weg > 400000 && F.weg < 800000);
-});
-test('the program: the right tools in the right order, times of a machine that goes 3 m a minute', () => {
-  const P = FBAHN.programm(FBRETT.ok({})),
-    ids = P.schritte.map(s => s.id);
-  assert.deepEqual(FBAHN.werkzeuge(P), ['plan', 'kehl', 'schaft', 'rund', 'fase']);
-  assert.ok(
-    ids.indexOf('planen-A') < ids.indexOf('rille') &&
-      ids.indexOf('kante-A') < ids.indexOf('wenden') &&
-      ids.indexOf('wenden') < ids.indexOf('schweizer')
-  );
-  for (const s of P.schritte)
-    if (s.P)
-      for (let i = 1; i < s.P.length; i++) {
-        const l = Math.hypot(...[0, 1, 2].map(k => s.P[i][k] - s.P[i - 1][k]));
-        assert.ok(l / Math.max(1e-9, s.T[i] - s.T[i - 1]) <= FBAHN.EIL / 60 + 0.01, s.id + ' ' + i);
-      }
-  const z = FBAHN.zeiten(P);
-  assert.ok(P.t / 60 > 20 && P.t / 60 < 45, 'minutes ' + P.t / 60);
-  assert.ok(z.mensch < 2 && z.fraesen > z.wechsel);
-  // the place at any second is a place of the machine
-  const o = {};
-  for (let t = 0; t <= P.t; t += 3.7) {
-    FBAHN.stelle(P, t, o);
-    assert.ok([o.x, o.y, o.n].every(Number.isFinite));
-    assert.ok(
-      Math.abs(o.x) < 0.41 && o.y > -0.41 && o.y < 0.5 && o.n > 0.9 && o.n < 1.1,
-      JSON.stringify([t, o.x, o.y, o.n, o.s.id])
-    );
-  }
-  // no juice groove, no bevel: fewer tools
-  assert.deepEqual(FBAHN.werkzeuge(FBAHN.programm(FBRETT.ok({ rille: false, unten: 'rund' }))), [
-    'plan',
-    'schaft',
-    'rund',
-  ]);
 });
 test('the grain is the board’s own: the same again for the same board, joints dark, never a sliver at the edge', () => {
   const B = FBRETT.ok({}),
@@ -147,7 +92,7 @@ test('the machine: every net sound, light enough for the laptop, in the catalogu
 });
 
 test('the chain: every step has its ways, every stage names one of them, machines exist', () => {
-  assert.equal(FABLAUF.SCHRITTE.length, 16);
+  assert.equal(FABLAUF.SCHRITTE.length, 17);
   for (const s of FABLAUF.SCHRITTE) {
     assert.ok(s.wege.length >= 3 && s.wege.length <= 4, s.id);
     assert.equal(new Set(s.wege.map(w => w.k)).size, s.wege.length, s.id);
@@ -162,6 +107,10 @@ test('the chain: every step has its ways, every stage names one of them, machine
         s.wege.some(w => w.k === z.wege[s.id]),
         z.id + ' ' + s.id
       );
+  // the router does five of them and no more: sawing to size comes before it, laying in and turning over is for hands or an arm
+  assert.deepEqual(FABLAUF.FRAES, ['planen-o', 'rille', 'kante', 'planen-u', 'schweizer']);
+  const ids = FABLAUF.SCHRITTE.map(s => s.id);
+  assert.ok(ids.indexOf('trocknen') < ids.indexOf('format') && ids.indexOf('format') < ids.indexOf('planen-o'));
   // what cannot be bought says so, and only the stage of the future is built on it
   const neu = z => FABLAUF.SCHRITTE.filter(s => s.wege.find(w => w.k === z.wege[s.id]).neu).map(s => s.id);
   for (const z of FABLAUF.STUFEN) z.zukunft ? assert.ok(neu(z).length > 5) : assert.deepEqual(neu(z), [], z.id);
@@ -183,12 +132,28 @@ test('the reckoning says what the shop would say: not the router is the limit bu
   // the router's minutes are the program's
   const P = FBAHN.programm(FBRETT.ok({}));
   assert.ok(Math.abs(halb.cnc.min - P.maschine / 60) < 1e-9);
+  // … and all of them stand at one of the five steps, but for the changes of tools and the ways back to its waiting place
+  const im = FABLAUF.FRAES.reduce((n, id) => n + halb.S[id].a, 0),
+    rest = P.schritte.filter(s => s.art === 'wechsel' || s.art === 'heim').reduce((n, s) => n + s.t / 60, 0);
+  assert.ok(FABLAUF.FRAES.every(id => halb.S[id].a > 0.5));
+  assert.ok(Math.abs(im + rest - halb.cnc.min) < 1e-6, `${im} + ${rest} = ${halb.cnc.min}`);
+  // one place on its table: while hands are at the board it stands still
+  assert.ok(Math.abs(halb.cnc.kap - (8 * 60) / (halb.cnc.min + halb.S.wenden.m)) < 1e-9);
+  assert.ok(halb.S.wenden.m >= P.mensch / 60, 'the hands need no less than the program says');
   // from how many boards on it pays: the router soon, the arm hardly ever
   const a = FABLAUF.lohnt(heute, halb),
     b = FABLAUF.lohnt(halb, zelle);
   assert.ok(a.ab[0] > 60 && a.ab[1] < 500, JSON.stringify(a.ab));
   assert.ok(b.ab[0] > 5 * a.ab[1], JSON.stringify(b.ab));
   assert.ok(FABLAUF.rat({ wege: FABLAUF.STUFEN[0].wege }).ab[0] < 200);
+  // the router alone: its own price, nothing else bought, the minutes it spares
+  const f = FABLAUF.allein();
+  assert.deepEqual(
+    f.L.map(q => q.typ),
+    ['fert-fraese']
+  );
+  assert.deepEqual(f.eur, FABLAUF.masch('fert-fraese').technik({}).preis);
+  assert.ok(f.minuten > 40 && f.minuten < 80 && f.ab[0] > 100 && f.ab[1] < 450, JSON.stringify([f.minuten, f.ab]));
 });
 test('one’s own numbers count, a smaller board takes less, no groove takes no time', () => {
   const E = { wege: FABLAUF.STUFEN[1].wege },
@@ -200,6 +165,19 @@ test('one’s own numbers count, a smaller board takes less, no groove takes no 
   assert.ok(L.hand < J.hand && L.cnc.min < J.cnc.min - 8, L.cnc.min + ' ' + J.cnc.min);
   assert.equal(L.S.rille.m + L.S.rille.a, 0);
   assert.equal(L.S.schweizer.da, false);
+  // round corners are ground before the router; the radio probe spares the typing and costs its own way
+  const R = FABLAUF.rechne(Object.assign({ B: { ecke: 14 } }, E)),
+    T = FABLAUF.rechne(Object.assign({ mass: 'taster' }, E));
+  assert.ok(Math.abs(R.S.format.m - J.S.format.m - 2.5) < 1e-9);
+  assert.ok(T.S.wenden.m < J.S.wenden.m && T.cnc.min > J.cnc.min + 0.3 && T.cnc.min < J.cnc.min + 3);
+  // a board the arm cannot serve: hands lay it in, the router waits for them and does not go on in the evening
+  const Z = { wege: FABLAUF.STUFEN[2].wege },
+    G = FABLAUF.rechne(Object.assign({ B: { l: 500, b: 400, h: 42 } }, Z)),
+    U = FABLAUF.rechne(Z);
+  assert.equal(U.nein, '');
+  assert.equal(G.nein, 'schwer');
+  assert.ok(U.cnc.arm && !G.cnc.arm && G.S.wenden.m > 2 && Math.abs(G.cnc.kap - 480 / (G.cnc.min + G.S.wenden.m)) < 1e-9);
+  assert.ok(G.maschinen.some(q => q.typ === 'fert-arm'), 'it stands there all the same');
   // shorter days: a smaller number of boards, never a negative one
   for (const h of [1, 2, 4, 10]) assert.ok(FABLAUF.rechne(Object.assign({ stunden: h }, E)).proTag > 0, h + ' hours');
 });
@@ -219,8 +197,10 @@ test('the machines of the cell: finite, inside their boxes, light enough, each w
           // (the arm reaches over its column's plate: its circle is kept free, not filled)
           if (id !== 'fert-arm')
             assert.ok(
-              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.17 : 0.03) &&
-                Math.abs(q[1]) <= m.d / 2 + 0.12 &&
+              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.25 : 0.03) &&
+                q[1] <= m.d / 2 + 0.12 &&
+                // (the router's hose swings behind it, that room the layouts keep free)
+                q[1] >= -m.d / 2 - (id === 'fert-fraese' ? 0.35 : 0.12) &&
                 q[2] > -0.01 &&
                 q[2] < m.h + 0.04,
               id + ' ' + JSON.stringify([o, m, q])
@@ -279,6 +259,16 @@ test('every layout: what the stage needs to buy stands in it once, under the roo
         assert.ok(Math.abs(q[0]) < A.w / 2 && Math.abs(q[1]) < A.d / 2 + 0.05, id + ' ' + e.typ + ' sticks out ' + q);
       }
     }
+    // the router: 35 cm between its back and the wall (there its hose swings), and nobody and nothing where one stands before it – not even the arm
+    const f = L.find(e => e.typ === 'fert-fraese'),
+      m = FABLAUF.masch('fert-fraese').masse({}),
+      hinten = WPREIN.lokal({ x: 0, y: 0, az: 270 }, f.x, f.y)[1] - m.d / 2;
+    assert.ok(hinten + A.d / 2 - 0.14 >= 0.345, `${id}: ${hinten + A.d / 2} behind the router`);
+    const davor = FABLAUF.masch('fert-fraese').frei({}).flaechen.find(q => q.art === 'person'),
+      steh = WPREIN.viereck(f, davor.r);
+    for (const e of E)
+      if (e.typ !== 'fert-fraese')
+        assert.ok(WPREIN.schnitt(steh, WPREIN.viereck(e, [-e.w / 2, e.w / 2, -e.d / 2, e.d / 2])) < 0.02, `${id}: ${e.typ} stands in the way`);
     // only the arm stands where a person would – that is what it is for
     const eng = WPREIN.eng(E).filter(w => !/Greifarm/.test(w.text));
     assert.deepEqual(

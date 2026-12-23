@@ -56,51 +56,53 @@ export const GGNEU = (() => {
   // V27a (Falko, 23.12.2026: „bestehende Bäume, wenn ich sie sehe, umsetzen … auch die Gebäude auf den Nachbargrundstücken … Bäume aller Couleur möchte ich
   // setzen können, um erstmal den heutigen Stand hinzubekommen“)
   const V27 = [
+    // v27-zusammen (Falko, 23.12.2026, 19:35: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden“): the answer first. The photo with
+    // the trees to pull is one click further, the first card of the shelf „Heute“
     {
-      name: 'Bäume an ihren Platz',
-      satz: 'Das Luftbild liegt darunter: jede Krone einfach hinziehen',
-      bild: () => BASE + 'luftbild/garten.jpg',
-      hin: () => window.GGLUFT.oeffne('baum'),
+      name: 'Grenze verschieben',
+      satz: 'Jede Ecke auf dem Luftbild ziehen, Länge und Fläche stehen dabei',
+      // (drawn on the photo as the plan has it now, no picture of its own)
+      bild: () => (window.GGLUFT && window.GGLUFT.linienBild('grenze')) || BASE + 'luftbild/garten.jpg',
+      hin: () => window.GGLUFT.oeffne('grenze'),
     },
     {
       name: 'Bäume, die schon dastehen',
-      satz: 'Birke, Kopfweide, alter Apfel: Art wählen und hinklicken',
-      bild: () => karte('pflanze', 'winterlinde'),
+      satz: 'Art wählen und hinklicken, jede Krone lässt sich ziehen',
+      bild: () => BASE + 'natur/neu_baeume.jpg',
       hin: GG => GG.bibliothek.zeige('bestand', 'Bäume von heute', 'bestandsbaum'),
     },
     {
       name: 'Auch bei den Nachbarn',
       satz: 'Werkstatt, Schuppen, Haus: anklicken und zurechtrücken',
-      bild: () => karte('bestand', 'werkstatt'),
+      bild: () => BASE + 'natur/neu_nachbarn.jpg',
       hin: regal('bestand', 'Nachbarn'),
     },
+    // v27-fenster, V27b (Falko, 23.12.2026: „aus Waldgartenperspektive … wie die Pflanzen untereinander interagieren … Also ich möchte mich auch von dem
+    // Garten ernähren können“)
     {
-      name: 'Eine Karte je Art',
-      satz: 'Zaun, Bank, Laterne: je eine Karte, darin alle Ausführungen',
-      bild: () => karte('bau', 'zaun-frei-kastanie'),
-      hin: regal('wege', 'Zaun, Hecke, Mauer'),
+      name: 'Waldgarten: wer wem hilft',
+      satz: 'Linien im Bild von Pflanze zu Pflanze, und was noch fehlt',
+      bild: () => karte('gilde', 'apfel-gilde'),
+      hin: GG => GG.tue('miteinander'),
     },
     {
-      name: 'Gärten ohne Warten',
-      satz: 'Boden, Wege, Häuser, Pflanzen: Er wächst vor den Augen',
-      bild: () => {
-        const g = window.GGFERTIG && window.GGFERTIG.liste.find(q => q.bild);
-        return g ? `${BASE}gaerten/${g.id}-tag.jpg` : GGSZBILD.url('abendbank', 'tag');
-      },
-      hin: regal('gaerten'),
+      name: 'Vom Garten essen',
+      satz: 'Zwölf Teller zeigen, was in welchem Monat darauf liegt',
+      bild: () => karte('pflanze', 'apfel-topaz'),
+      hin: GG => GG.tue('essen'),
     },
     {
-      name: 'Das Gartenjahr',
-      satz: 'Blüte, Arbeiten und Ernte Monat für Monat an einem Ort',
-      bild: () => karte('bau', 'beet-frei-stauden'),
-      hin: GG => GG.tue('bluete'),
+      name: 'Pflanzinseln',
+      satz: 'Obstbaum, Beeren und Kräuter, die zusammengehören, mit einem Klick',
+      bild: () => GGSZBILD.url('insel-apfel', 'tag') || karte('gilde', 'zwetschen-gilde'),
+      hin: regal('ecken', 'Pflanzinseln'),
     },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V27 and its name.
   const LISTEN = [
-      { v: 'V27a', L: KANN },
-      { v: 'V27a', L: V27 },
+      { v: 'V27b', L: KANN },
+      { v: 'V27b', L: V27 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown
@@ -169,7 +171,7 @@ export const GGNEU = (() => {
         try {
           u = n.bild() || '';
         } catch (e) {}
-        return `<button type="button" class="gg-neu-e" data-neu="${i}">${u ? `<img src="${esc(u)}" alt="">` : ''}<b>${esc(n.name)}</b><small>${esc(n.satz)}</small></button>`;
+        return `<button type="button" class="gg-neu-e" data-neu="${i}">${!u ? '' : u.startsWith('<svg') ? u : `<img src="${esc(u)}" alt="">`}<b>${esc(n.name)}</b><small>${esc(n.satz)}</small></button>`;
       }).join('') +
       `</div><footer><span class="gg-leise">Später unter „Werkzeuge“. Taste G zeigt nur den Garten.</span>${da ? `<button type="button" class="gg-btn" data-neu="w">${neu ? 'Was der Garten noch kann' : 'Was ist neu?'}</button>` : ''}<button type="button" class="gg-btn pri" data-neu="x">Los geht’s</button></footer></div>`;
     el.hidden = false;

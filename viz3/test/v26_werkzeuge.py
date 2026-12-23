@@ -14,7 +14,8 @@ OUT = lib.out('v26_werkzeuge')
 ck = lib.Checks('v26_werkzeuge')
 W, H = 1280, 631
 EL = {'entwurf': 'ggreiter', 'vorher': 'ggreiter', 'luftbild': 'ggluft', 'gaeste': 'gggaeste', 'sonne': 'ggsonne', 'zonen': 'ggreiter', 'pfade': 'ggpfade', 'bluete': 'ggbluete', 'arbeiten': 'ggarbeiten',
-      'ernte': 'ggernte', 'wochenende': 'ggwochenende', 'projekte': 'ggproj', 'tagebuch': 'ggtb', 'pflege': 'ggpflege', 'versorgung': 'ggvs', 'fertigung': 'ggfertigung', 'jahre': 'ggjahre'}
+      'ernte': 'ggernte', 'wochenende': 'ggwochenende', 'projekte': 'ggproj', 'tagebuch': 'ggtb', 'pflege': 'ggpflege', 'versorgung': 'ggvs', 'fertigung': 'ggfertigung', 'jahre': 'ggjahre',
+      'miteinander': 'ggwaldgarten', 'essen': 'ggwaldgarten', 'tiere': 'ggwaldgarten', 'aufbau': 'ggwaldgarten'}  # (v27-fenster: „Waldgarten“, one window for its four tabs)
 # the head of every window that can be seen: its name, its tabs, its ×, where the window stands; what sticks out of the head
 KOPF = """(() => { const L = []; for (const id of %s) { const e = document.getElementById(id); if (!e || e.hidden || !e.getClientRects().length) continue;
   const k = e.querySelector('.gg-kopf, .gg-tb-kopf'), r = e.getBoundingClientRect(), q = k && k.getBoundingClientRect(), x = k && k.querySelector('.gg-kopf-x, .gg-tb-x'), xr = x && x.getBoundingClientRect();
@@ -78,7 +79,7 @@ with lib.browser() as b:
           return { namen: Z.map(z => z.querySelector('b').textContent), spalten: [...e.querySelectorAll('.gg-wz h5')].map(h => h.textContent), teile: T.map(t => t.textContent), wo: [r.left, r.top, r.right, r.bottom].map(Math.round), rollt: e.scrollHeight > e.clientHeight + 1,
             raus: [...Z, ...T].filter(q => R(q).right > r.right || R(q).bottom > r.bottom || q.scrollWidth > q.clientWidth + 1).map(q => q.textContent), hoch: T.map(t => Math.round(R(t).height)) }; })()""")
         bild('01_werkzeuge')
-        ck('ten names in three columns, the parts below their tool, nothing cut off and nothing to roll', len(w['namen']) == 10 and len(set(w['namen'])) == 10 and w['spalten'] == ['Ansehen', 'Prüfen', 'Machen'] and len(w['teile']) == 17
+        ck('ten names in three columns, the parts below their tool, nothing cut off and nothing to roll', len(w['namen']) == 10 and len(set(w['namen'])) == 10 and w['spalten'] == ['Ansehen', 'Prüfen', 'Machen'] and len(w['teile']) == 23
            and not w['raus'] and not w['rollt'] and w['wo'][3] < H - 60, json.dumps(w, ensure_ascii=False)[:700])
         pg.keyboard.press('Escape'); ruhe(2)
 
@@ -106,8 +107,8 @@ with lib.browser() as b:
             n = 0
             while n < 4 and J(KOPF): pg.keyboard.press('Escape'); n += 1; lande()
             if J(KOPF) or n > 2 or E("!!HUD.open"): rot.append([g, 'Esc', n]); E("HUD.setMenu && HUD.setMenu(false)")
-        # the tools of one window: the same head without tabs
-        for t in ('jahre', 'fertigung'):
+        # the tools of one window: the same head without tabs (v27-fenster: „Jahre“ belongs to „Zeitraffer“ now and is opened above by that name)
+        for t in ('fertigung',):
             frei(); menue(); pg.click(f'#ggpop [data-w="{t}"], #ggpop [data-knopf="{t}"]'); lande(); K = J(KOPF)
             if [k['id'] for k in K] != [EL[t]] or K[0]['name'] != J(f"GGORD.WERKZEUG['{t}'].name"): rot.append([t, 'shows', K]); continue
             koepfe.append(K[0]); bild(f'1_{t}'); pg.keyboard.press('Escape'); lande()
@@ -137,7 +138,7 @@ with lib.browser() as b:
 
         # ---- every name of before
         frei(); weg = []
-        for i in ('rundgang', 'vorher', 'jahre', 'bluete', 'verweilen', 'musik', 'gaeste', 'messen', 'zonen', 'sonne', 'pfade', 'luftbild', 'projekte', 'wochenende', 'versorgung', 'pflege', 'ernte', 'fertigung', 'tagebuch'):
+        for i in ('rundgang', 'vorher', 'jahre', 'bluete', 'verweilen', 'musik', 'gaeste', 'messen', 'zonen', 'sonne', 'pfade', 'luftbild', 'projekte', 'wochenende', 'versorgung', 'pflege', 'ernte', 'fertigung', 'tagebuch', 'miteinander', 'essen', 'tiere', 'aufbau'):
             E(f"GG.tue('{i}')"); lande()
             if not E(f"GG.werkzeugAn('{i}')"): weg.append(i)
             frei()
