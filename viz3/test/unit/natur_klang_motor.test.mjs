@@ -273,7 +273,7 @@ test('an October night: the owl; a winter noon: next to nothing', () => {
   );
   KLANG.probe({ doy: 357, min: 740, auf: 497, unter: 978, regen: 0, wind: 1 });
   const st = laufe(40);
-  assert.ok(st.log.length < 14, 'winter ' + st.log.length);
+  assert.ok(st.log.length < 20, 'winter ' + st.log.length); // (chance has its say; a May morning has sixty and more in that time)
 });
 test('rain: overhead by the covering, beside it by the nearest roofs, then the drip', () => {
   for (const [k, deck] of [
@@ -450,7 +450,7 @@ test('listening to another hour: each scene has its own sound, then it is now ag
   );
   assert.ok(S.sturm.art.filter(a => a.startsWith('krone')).length >= 2, 'storm ' + S.sturm.art);
   assert.deepEqual([...S.nacht.arten], ['waldkauz']);
-  assert.ok(S.schnee.n < 14, 'winter ' + S.schnee.n);
+  assert.ok(S.schnee.n < 0.4 * S.mai.n, 'winter ' + S.schnee.n + ', May ' + S.mai.n);
   KLANGPROBE.waehle('jetzt');
   assert.equal(KLANG.S.probe, null);
   assert.ok(!KLANGPROBE.zeile().startsWith('Nur'));

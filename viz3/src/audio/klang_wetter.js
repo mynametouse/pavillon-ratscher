@@ -1,6 +1,6 @@
 // ===================== natur-klang 3: rain, wind, water and fire as numbers (KLANGWETTER, pure) =====================
-// Falko, 22.12.2026 (ticked): „Regen je Dach, Wind je Baum“. What rain sounds like is what it falls on: a sheet of tin rings and drums, tiles hiss, glass
-// is bright, taut cloth pats dryly, shingles are dull; and every kind of crown has its own wind: an aspen’s leaves flutter, needles hum, the oak’s dry leaves rattle.
+// Falko, 22.12.2026 (ticked): „Regen je Dach, Wind je Baum“. What rain sounds like is what it falls on: a sheet of tin rings and drums, tiles hiss, a pane
+// drums and tinkles after, taut cloth pats dryly, shingles are dull; and every kind of crown has its own wind: an aspen’s leaves flutter, needles hum, the oak’s dry leaves rattle.
 // Each sound is a loop of some seconds without a seam, made once of thousands of drops, leaves, bubbles – in slices, so that no picture waits.
 //   KLANGWETTER.schleife(art, dichte)   → { x: Float32Array, weiter(ms) → true when done }    dichte 0 single drops · 1 steady rain · 2 a downpour (rain only)
 //   KLANGWETTER.tropfen(auf, R)         one drop falling from the eaves: auf 'stein' | 'boden' | 'wasser' | 'laub' | 'blech' → Float32Array
@@ -116,24 +116,29 @@ export const KLANGWETTER = (() => {
     },
     ziegel(x, R, t) {
       const a = schwer(R, 3) * sgn(R);
-      T.mode(x, t, lw(R, 900, 2100), 0.4 * a, 0.007, 0.0004);
-      T.mode(x, t, lw(R, 2300, 4600), 0.26 * a, 0.004, 0.0002);
+      T.mode(x, t, lw(R, 230, 800), 0.36 * a, 0.012, 0.001);
+      T.mode(x, t, lw(R, 800, 2100), 0.4 * a, 0.007, 0.0004);
+      T.mode(x, t, lw(R, 2300, 4600), 0.24 * a, 0.004, 0.0002);
     },
-    // a pane in its frame: bright, it rings for a moment
+    // a pane in its frame: the pane drums, and behind it each drop rings for a moment
     glas(x, R, t) {
       const a = schwer(R, 2.4) * sgn(R),
         s = [2480, 3150, 3900][Math.floor(R() * 3)] * zw(R, 0.985, 1.015);
-      T.mode(x, t, s, 0.36 * a, 0.045, 0.0003);
-      T.mode(x, t, s * 1.83, 0.26 * a, 0.028, 0.0002);
-      T.mode(x, t, s * 2.71, 0.14 * a, 0.016, 0.0001);
-      T.mode(x, t, 620 * zw(R, 0.9, 1.1), 0.16 * a, 0.02, 0.0008);
+      T.mode(x, t, lw(R, 190, 480), 0.3 * a, 0.03, 0.0012);
+      T.mode(x, t, lw(R, 480, 1150), 0.36 * a, 0.018, 0.0006);
+      T.mode(x, t, lw(R, 1150, 2500), 0.32 * a, 0.01, 0.0004);
+      T.mode(x, t, s, 0.13 * a, 0.04, 0.0003);
+      T.mode(x, t, s * 1.83, 0.09 * a, 0.024, 0.0002);
+      T.mode(x, t, s * 2.71, 0.05 * a, 0.014, 0.0001);
     },
     // wood under felt or shingles
     schindel(x, R, t) {
       const a = schwer(R, 2.8) * sgn(R);
-      T.mode(x, t, lw(R, 210, 420), 0.42 * a, 0.03, 0.0016);
-      T.mode(x, t, lw(R, 560, 1150), 0.26 * a, 0.014, 0.0009);
-      T.mode(x, t, lw(R, 1700, 2900), 0.1 * a, 0.004, 0.0004);
+      T.mode(x, t, lw(R, 120, 250), 0.16 * a, 0.04, 0.002);
+      T.mode(x, t, lw(R, 210, 520), 0.36 * a, 0.026, 0.0014);
+      T.mode(x, t, lw(R, 520, 1250), 0.38 * a, 0.013, 0.0008);
+      T.mode(x, t, lw(R, 1250, 2900), 0.27 * a, 0.006, 0.0004);
+      T.mode(x, t, lw(R, 2900, 7000), 0.13 * a, 0.003, 0.0002);
     },
     // taut cloth: a dry pat, brighter than one thinks, and a soft thud below it
     plane(x, R, t) {
@@ -149,7 +154,8 @@ export const KLANGWETTER = (() => {
         f = lw(R, 0.9, 1.12);
       T.mode(x, t, 385 * f, 0.42 * a, 0.034, 0.001);
       T.mode(x, t, 910 * f, 0.3 * a, 0.022, 0.0006);
-      T.mode(x, t, lw(R, 1800, 3600), 0.16 * a, 0.007, 0.0003);
+      T.mode(x, t, lw(R, 1200, 2300), 0.24 * a, 0.012, 0.0004);
+      T.mode(x, t, lw(R, 2300, 5200), 0.2 * a, 0.006, 0.0003);
     },
     gruen(x, R, t) {
       const a = schwer(R, 3) * sgn(R);
@@ -181,15 +187,15 @@ export const KLANGWETTER = (() => {
     ziegel: [
       0.5,
       [
-        ['bp', 2100, 0.42],
+        ['bp', 1050, 0.3],
         ['lp', 5200, 0.7],
       ],
     ],
-    glas: [0.05, [['hp', 2300, 0.6]]],
+    glas: [0.07, [['bp', 800, 0.4]]],
     schindel: [
       0.17,
       [
-        ['lp', 1250, 0.6],
+        ['lp', 1900, 0.6],
         ['hp', 140, 0.7],
       ],
     ],
