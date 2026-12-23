@@ -697,7 +697,7 @@ export const GGD_TOPF = {
             // (outside more than inside: there is room for a child)
             w = k % 3 ? a + R.r(-1.3, 1.3) : k * 2.4 + i,
             aus = R.r(0.0, 0.07),
-            q = [p[0] + Math.cos(w) * aus, p[1] + Math.sin(w) * aus, p[2] - 0.01],
+            q = [p[0] + Math.cos(w) * aus, p[1] + Math.sin(w) * aus, Math.max(0.09, p[2] - 0.01)],
             y = 90 - (w * 180) / Math.PI;
           BL.push([
             ...q,
@@ -805,7 +805,7 @@ export const GGD_TOPF = {
             Bt.push([
               ...p,
               90 - (a * 180) / Math.PI + R.r(-12, 12),
-              R.r(-24, 4),
+              t < 0.24 ? R.r(4, 26) : R.r(-24, 4),
               l * R.r(1.25, 1.5),
               w * (i % 2 ? 1 : -1) + R.r(-20, 20),
             ]);
