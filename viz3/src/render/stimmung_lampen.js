@@ -1,6 +1,6 @@
 // ===================== natur-stimmung: the lamps of the houses come on at dusk (STIMLAMPEN) =====================
-// When the light goes (time/abend.js), the lamps in the bungalow, the wooden house and the caravan and the porch lamp come on by themselves while one is
-// in the garden mode (their switches as before, garden/garten_in.js – one shared point light, no new one). By day, and when the mode ends,
+// When the light goes (time/abend.js), the lamps in the bungalow, the wooden house and the caravan, the porch lamp, the strings of lights at the porch and in the
+// greenhouse and the lanterns at porch and washhouse come on by themselves while one is in the garden mode (their switches as before, garden/garten_in.js – one shared point light, no new one). By day, and when the mode ends,
 // the lamps lit here go out again; one that somebody switched by hand is left alone – until the switch for all lights is used.
 // Who paints what (agreed in the night of 23.12.2026): the light in the windows of the houses of today is garden/details_haus1_licht.js and
 // details_haus2.js, lamps, fires and strings of lights in the garden gg/gg_dinge_abend.js. What nobody else does is done here: the panes of the
@@ -16,7 +16,18 @@ import { GGINNENFENSTER } from '../gg/gg_innen_fenster.js'; // natur-innen
 import { P } from '../game/walkable.js';
 import { ABEND } from '../time/abend.js'; // v26
 export const STIMLAMPEN = (() => {
-  const LAMPEN = ['bungalow', 'holzhaus', 'wohnwagen', 'aussen'];
+  const LAMPEN = [
+      'bungalow',
+      'holzhaus',
+      'wohnwagen',
+      'aussen',
+      'lichterkette',
+      'sturmlaterne',
+      'gewaechshaus',
+      'waschlaterne',
+    ],
+    // lit by hand only, but the switch for all lights puts them out too
+    KLEIN = ['leselampe', 'nachttisch', 'kerzen'];
   const S = { an: false, k: 0, meine: new Set(), acc: 0, mal: 0 };
   const PANES = []; // the glowing twins, each a child of its pane
   let GM = null,
@@ -87,7 +98,7 @@ export const STIMLAMPEN = (() => {
       an = garten && ABEND.drin,
       alle = garten && S.mal !== ABEND.mal; // the switch for all lights was used: it goes for every lamp, also for one lit by hand
     S.mal = ABEND.mal;
-    if (alle && !an) for (const key of LAMPEN) if (GARTEN.isOn(key)) S.meine.add(key);
+    if (alle && !an) for (const key of [...LAMPEN, ...KLEIN]) if (GARTEN.isOn(key)) S.meine.add(key);
     if (an !== S.an || alle) schalte(an);
     if (!an) return;
     if (neu) {
