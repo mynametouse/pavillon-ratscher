@@ -1018,11 +1018,19 @@ const F = {
         gl: 1.3,
       });
     }
-    kugel(B, [0, 0.012 * g + 0.004, 0], [0, 1, 0], 0.03 * misch(0.3, 1, g), 'frucht', ton(s.tr > 0.15 ? '#b98448' : '#cfc49a'), {
-      flach: 0.8,
-      seg: fein > 0.7 ? 9 : 6,
-      gl: 0.7,
-    });
+    kugel(
+      B,
+      [0, 0.012 * g + 0.004, 0],
+      [0, 1, 0],
+      0.03 * misch(0.3, 1, g),
+      'frucht',
+      ton(s.tr > 0.15 ? '#b98448' : '#cfc49a'),
+      {
+        flach: 0.8,
+        seg: fein > 0.7 ? 9 : 6,
+        gl: 0.7,
+      }
+    );
   },
   lauch(B, s) {
     const { R, fein, g } = s,

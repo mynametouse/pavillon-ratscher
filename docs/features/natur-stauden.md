@@ -28,7 +28,7 @@ füllt sich, sobald die Modelle da sind (Bruchteil einer Sekunde nach dem Setzen
 
 ## Was neu ist
 
-- **87 Pflanzen mit eigenem Bausatz**, jede nach ihrem echten Aufbau und aus eigenen gemalten Blättern und Blüten mit Adern, Rand, Verlauf und Relief:
+- **77 Pflanzen mit eigenem Bausatz**, jede nach ihrem echten Aufbau und aus eigenen gemalten Blättern und Blüten mit Adern, Rand, Verlauf und Relief:
   - Beet: Lavendel, Katzenminze, Steppen-Salbei, roter und gelber Sonnenhut, Fetthenne, Aster, Frauenmantel, Rose, Storchschnabel, Rittersporn, Margerite, Pfingstrose, Taglilie, Phlox, Schafgarbe,
     Türkenmohn, Zierlauch, Purpurglöckchen, Eisenkraut, Wolfsmilch, Steinkraut, Thymian, Dahlie, Sonnenblume, Stockrose, Tagetes, Geranie, Ringelblume
   - Gräser: Chinaschilf, Reitgras, Lampenputzergras, Federgras, Blauschwingel
@@ -89,7 +89,7 @@ Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet
 - Unit `viz3/test/unit/natur_stauden.test.mjs` (16): Größe, Dreiecke, Blüten, keine Ecke unter dem Boden, Laub steht, das Jahr, Bilder und Karten, Platzvergabe (63 Arten zugleich; 1500 Wechsel), Pflanzen ohne Früchte.
 - Browser `viz3/test/natur_stauden.py`, Teile `beet`, `arten`, `alt`, `jahr`. Bilder aus 40 cm, 1,5 m, 5 m, 15 m, Gegenlicht, von oben, jede Art an ihrem besten Tag.
 - Lauf 51212946082 (Stand 31d1dfe): `beet`, `alt`, `jahr`, `gartenbau`, `smoke` grün. Rot waren zwei Punkte, beide von diesem Zweig verursacht:
-  - `arten`: Für 7 von 75 nacheinander gezeigten Arten war kein Platz mehr auf dem Bilderblatt. Neue Platzvergabe (`gb_staude_platz.js`), im Unit-Test geprüft.
+  - `arten`: Für 7 von 74 nacheinander gezeigten Arten war kein Platz mehr auf dem Bilderblatt. Neue Platzvergabe (`gb_staude_platz.js`), im Unit-Test und ohne Browser mit allen 77 Arten nacheinander geprüft.
   - `natur_jahre`: Das Programm des Heckenlaubs wurde erst beim Öffnen von „Jahre“ übersetzt; vorher hielten die Pflanzenkarten es mit warm. Es entsteht jetzt mit der ersten Hecke.
   - **Beide Behebungen hat noch kein Browser-Lauf gesehen.**
 
