@@ -17,26 +17,33 @@ speichert und neu lädt, und die Behebung dessen, was er gefunden hat.
   Es bleiben die letzten fünf und von jedem früheren Tag der letzte. Sie stehen eingeklappt im Menü der Entwürfe („+“ neben den Buchstaben):
   „gestern, 21:14 · Laube am Teich · 43 Dinge, 12 Pflanzen · Zurückholen“. Ein zurückgeholter Stand wird ein neuer Entwurf, ersetzt wird nichts.
 - **Browser speichert nichts** (privates Fenster, Speicher voll): Das sagt der Planer einmal und zeigt den Weg zur Datei.
+- **Als Datei gesichert?** Im selben Menü steht, wann zuletzt: „Noch nie gesichert: Der Plan liegt nur in diesem Browser.“ oder „Zuletzt gesichert:
+  gestern, 21:14.“
 
-**Dinge für draußen stehen im Garten.** 24 kleine Dinge aus dem Regal „draußen“ (Gießkanne, Eimer, Tontopf, Körbe, Kissen, Tablett …) ließen sich
+**Dinge für draußen stehen im Garten.** 22 kleine Dinge aus dem Regal „draußen“ (Gießkanne, Eimer, Tontopf, Körbe, Kissen, Tablett …) ließen sich
 nur drinnen auf einen Tisch stellen; ein Klick auf den Rasen tat nichts. Was wirklich eine Wand, eine Decke oder einen Raum braucht, sagt das jetzt
 beim Klick: „Hängelampe: hängt an der Decke. Dafür zuerst ein Haus aus dem Regal ‚Bauten‘ setzen, dann hineinklicken.“
 
 ## Was behoben ist
 
-| Fund | Schwere | jetzt |
-|---|---|---|
-| Ein Ding, das nur die neuere Fassung kennt, löscht den ganzen Plan | 3 | `gbau/gb_fremd.js`, siehe oben |
-| Zwei offene Fenster überschreiben sich | 3 | `core/save.js` (`SAVE.folge`): Plan, Pflanzen, Garten von heute, Ernte |
-| „Als neuen Entwurf kopieren“ verlor alle Kabel und Rohre | 3 | die Kopie kennt die Enden |
-| 24 Dinge aus „draußen“ ließen sich nicht in den Garten stellen | 3 | `gg/gg_einrichten.js` |
-| Kopie, Datei und Vorschlag rundeten jeden Ort auf 10 cm und ganze Grad; Zaunecken klafften | 2 | auf ein Zehntel Millimeter |
-| „Rückgängig“ merkte sich 40 Schritte, die Liste oben 80: Klicks ohne Wirkung, falsche Reihenfolge beim Wiederholen | 2 | gleich viele, eine Gruppe ist ein Schritt |
-| Pultdach mit 25° sprang auf 10° zurück, ein Zaun von 1,05 m war nach dem Laden 1 m hoch | 2 | `GBKAT.knapp`: aufgehoben wird, was sonst anders zurückkäme |
-| Dieselbe Wahl noch einmal war ein leerer Schritt in „Rückgängig“ | 1 | kein Schritt, auch bei Anbauten und am Bach |
-| Zahlenfeld behielt 99 m, wenn 6 m erlaubt sind; ein leeres Feld blieb leer | 1 | zeigt wieder, was gilt |
-| „NaN cm Luft über dem Wasser“ bei der Bohlenbrücke, „-Infinity cm“ im Bauheft des schmalen Schäferwagens | 1 | Zahlen |
-| Dachüberstand kam anders aus dem Speicher zurück (5 → 10 cm) | 1 | Schritte von 5 cm |
+| Fund                                                                                                               | Schwere | jetzt                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------- |
+| Ein Ding, das nur die neuere Fassung kennt, löscht den ganzen Plan                                                 | 3       | `gbau/gb_fremd.js`, siehe oben                                         |
+| Zwei offene Fenster überschreiben sich                                                                             | 3       | `core/save.js` (`SAVE.folge`): Plan, Pflanzen, Garten von heute, Ernte |
+| „Als neuen Entwurf kopieren“ verlor alle Kabel und Rohre                                                           | 3       | die Kopie kennt die Enden                                              |
+| 22 Dinge aus „draußen“ ließen sich nicht in den Garten stellen                                                     | 3       | `gg/gg_einrichten.js`                                                  |
+| Browser hebt nichts auf, und niemand sagt es                                                                       | 3       | eine Meldung, frühere Stände machen vorher Platz                       |
+| Im Markt lag „Im Korb: 1 Artikel · 3,49 €“ unter der Uhr, lesbar war nur „Im K“                                    | 2       | unten rechts, ganz zu lesen                                            |
+| Kopie, Datei und Vorschlag rundeten jeden Ort auf 10 cm und ganze Grad; Zaunecken klafften                         | 2       | auf ein Zehntel Millimeter                                             |
+| „Rückgängig“ merkte sich 40 Schritte, die Liste oben 80: Klicks ohne Wirkung, falsche Reihenfolge beim Wiederholen | 2       | gleich viele, eine Gruppe ist ein Schritt                              |
+| Pultdach mit 25° sprang auf 10° zurück, ein Zaun von 1,05 m war nach dem Laden 1 m hoch                            | 2       | `GBKAT.knapp`: aufgehoben wird, was sonst anders zurückkäme            |
+| Dieselbe Wahl noch einmal war ein leerer Schritt in „Rückgängig“                                                   | 1       | kein Schritt, auch bei Anbauten und am Bach                            |
+| Zahlenfeld behielt 99 m, wenn 6 m erlaubt sind; ein leeres Feld blieb leer                                         | 1       | zeigt wieder, was gilt                                                 |
+| „NaN cm Luft über dem Wasser“ bei der Bohlenbrücke, „-Infinity cm“ im Bauheft des schmalen Schäferwagens           | 1       | Zahlen                                                                 |
+| Dachüberstand kam anders aus dem Speicher zurück (5 → 10 cm)                                                       | 1       | Schritte von 5 cm                                                      |
+| Rund fünfzig Dinge mit fester Größe zeigten Zahlenfelder, in denen nichts hielt, was man eintippte                 | 1       | die Größe steht als Text da                                            |
+| „Rückgängig“ nahm beim Garten von heute nach zwei schnellen Klicks etwas anderes zurück                            | 1       | `gg_bestand.js` fasst nur zusammen, was wirklich oben liegt            |
+| Absaugrohr: nach dem Laden ein anderes Maß                                                                         | 1       | das Maß folgt der begradigten Leitung                                  |
 
 ## Technik
 
@@ -54,14 +61,14 @@ beim Klick: „Hängelampe: hängt an der Decke. Dafür zuerst ein Haus aus dem 
 Klick kostet Millisekunden statt Sekunden. `haerte_seite.js` und `haerte_teile.js` sind das Skript in der Seite; dasselbe läuft im echten Browser
 (`viz3/test/v25_haerte.py`).
 
-| Teil | was er tut |
-|---|---|
-| `nachbau=karten` | jede Karte jedes Regals mit jedem Knopf; Dinge für drinnen in ein Haus |
-| `nachbau=zufall` | dreimal 14 Minuten Zufall mit festem Startwert, jede Handlung im Protokoll |
-| `nachbau=wechsel` | jedes Fenster unter „Werkzeuge“ in allen drei Ansichten, jeder Knopf darin |
-| `nachbau=speichern+alt+laden+lecks+fremd+zwei` | voller Plan, Entwürfe aus V21q bis V23b (mit dem Code von damals erzeugt), Kasse, Wachsendes, Unbekanntes, zwei Fenster |
-| `nachbau=rein` | der Katalog allein: jeder Typ an seinen Grenzen, jede Wahl, Zufall |
-| `karten,1…4` · `laden+speichern+wechsel` · `zufall` | dasselbe im echten Browser, so weit die Zeit reicht |
+| Teil                                                | was er tut                                                                                                                                                       |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nachbau=karten`, `nachbau=karten:um`               | jede Karte jedes Regals mit jedem Knopf, von vorn oder von hinten; Dinge für drinnen in ein Haus                                                                 |
+| `nachbau=zufall`                                    | dreimal 14 Minuten Zufall mit festem Startwert, jede Handlung im Protokoll                                                                                       |
+| `nachbau=wechsel`                                   | jedes Fenster unter „Werkzeuge“ in allen drei Ansichten, jeder Knopf darin                                                                                       |
+| `nachbau=speichern+alt+laden+lecks+fremd+zwei`      | voller Plan, Entwürfe aus V21q bis V23b (mit dem Code von damals erzeugt), Kasse, Wachsendes, Unbekanntes; `zwei`: zwei Fenster, frühere Stände, voller Speicher |
+| `nachbau=rein`                                      | der Katalog allein: jeder Typ an seinen Grenzen, jede Wahl, Zufall                                                                                               |
+| `karten,1…4` · `laden+speichern+wechsel` · `zufall` | dasselbe im echten Browser, so weit die Zeit reicht                                                                                                              |
 
 Einzeln: `node viz3/test/nachbau/haerte.mjs karten typ=laube`, `… zufall 7`. Dazu die Unit-Tests `v25_haerte`, `gb_fremd`, `gg_staende`, `save`.
 
