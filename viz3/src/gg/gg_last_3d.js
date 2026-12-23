@@ -16,10 +16,10 @@ export const GGLAST3D = (() => {
   const M = {}; // the show's own materials, made at first use, kept
   const mat = (k, o) => M[k] || (M[k] = plain(o));
   const klar = () =>
-      mat('klar', { color: 0xdfe6ea, roughness: 0.6, transparent: true, opacity: 0.16, depthWrite: false }),
+      mat('klar', { color: 0xdfe6ea, roughness: 0.6, transparent: true, opacity: 0.1, depthWrite: false }),
     schnee = () => mat('schnee', { color: 0xf3f6fa, roughness: 0.97 }),
     schneeKlar = () =>
-      mat('schneeKlar', { color: 0xf3f6fa, roughness: 0.9, transparent: true, opacity: 0.42, depthWrite: false });
+      mat('schneeKlar', { color: 0xf3f6fa, roughness: 0.9, transparent: true, opacity: 0.36, depthWrite: false });
   const S = { builds: 0, ms: 0, msBild: 0, punkte: 0, netze: 0 };
   const GOLD = 0xffa52c; // what is new glows
   const V3 = THREE.Vector3;
@@ -184,7 +184,7 @@ export const GGLAST3D = (() => {
     }
     for (const T of HAUT.values()) {
       const glas = T.m === 'glas' || T.m === 'dach_glas',
-        haut = !!T.m && R0.haut(T.m);
+        haut = !T.m || R0.haut(T.m); // (a door leaf has its own material)
       dazu(T, T.mat || GB3D.mat(T.m, o), { haut, glas, schatten: !glas, reihe: glas ? 2 : 0 });
     }
     // the timbers: one material each, their colour follows how far they are used
@@ -201,6 +201,7 @@ export const GGLAST3D = (() => {
     }
     // ---- the snow on the roof's skin ----
     const SCHNEE = [],
+      OBEN = [], // where snow lies: { a0, a1, b0, b1, zo }
       ax = R.form.ax,
       leg = (E, bg) => {
         const T = topf(),
@@ -249,6 +250,7 @@ export const GGLAST3D = (() => {
           [u, v] = [Q[3][1], Q[2][1]],
           zo = b => u + ((v - u) * (b - b0)) / (b1 - b0),
           paar = D.length > 1 || (R.last.sprung && true);
+        OBEN.push({ a0: p.a0, a1: p.a1, b0, b1, zo });
         leg(
           R0.decke({
             a0: p.a0,
@@ -265,6 +267,7 @@ export const GGLAST3D = (() => {
       if (!D.length)
         for (const p of B.parts.filter(q => q.bt === 'Auflageholz')) {
           const a = p.a;
+          OBEN.push({ a0: a[0], a1: a[1], b0: a[2], b1: a[3], zo: () => a[5] });
           leg(
             R0.decke({
               a0: a[0] - 0.09,
@@ -285,16 +288,23 @@ export const GGLAST3D = (() => {
     if (SACK) kipp.add(SACK.g);
     const LAUB = blaetter(R, B, W.d);
     group.add(LAUB.mesh);
+    const STAUB = OBEN.length ? staub(R, OBEN, ax, W.d) : null;
+    if (STAUB) kipp.add(STAUB.mesh);
     // … and a tarpaulin hung between the posts of an open roof beats in the gusts
     const PLANE = B.facts.geschlossen ? null : plane(B, W.d);
     if (PLANE) kipp.add(PLANE.mesh);
     // ---- in place: the building's own meshes rest ----
-    const war = new Map();
+    const war = new Map(),
+      INNEN = []; // its furniture stays, and goes along when the house lets go of the ground
     for (const c of L.group.children) {
-      if (/^gginnen:/.test(c.name)) continue; // (its furniture stays)
+      if (/^gginnen:/.test(c.name)) {
+        INNEN.push({ c, p: c.position.clone(), q: c.quaternion.clone() });
+        continue;
+      }
       war.set(c, c.visible);
       c.visible = false;
     }
+    let geht = false;
     for (const D of TUER) D.group.visible = false;
     L.group.add(group);
     // the translucent look and the snow compiled before they are first seen
@@ -422,8 +432,17 @@ export const GGLAST3D = (() => {
       kipp.position.x += dW[0] * schub;
       kipp.position.z += dW[1] * schub;
       kipp.position.y += hoch;
+      const jetzt = dreh !== 0 || hoch !== 0 || schub !== 0;
+      if (jetzt || geht)
+        for (const { c, p, q } of INNEN) {
+          c.quaternion.copy(Qk).multiply(q);
+          c.position.copy(p).applyQuaternion(Qk).add(kipp.position);
+          c.updateMatrixWorld(true);
+        }
+      geht = jetzt;
       if (SACK) SACK.takt(v, t, !!st.sturm);
       LAUB.takt(v, t, !!st.sturm);
+      if (STAUB) STAUB.takt(st.sturm ? st.ts || 0 : -1, t);
       if (PLANE) PLANE.takt(v, t);
       S.msBild = +(performance.now() - t1).toFixed(2);
     }
@@ -438,6 +457,11 @@ export const GGLAST3D = (() => {
     function weg() {
       for (const [c, v] of war) c.visible = v;
       for (const D of TUER) D.group.visible = true;
+      for (const { c, p, q } of INNEN) {
+        c.position.copy(p);
+        c.quaternion.copy(q);
+        c.updateMatrixWorld(true);
+      }
       if (group.parent) group.parent.remove(group);
       group.traverse(x => {
         if (x.isMesh) x.geometry.dispose();
@@ -585,6 +609,60 @@ export const GGLAST3D = (() => {
       g.computeVertexNormals();
     }
     takt(0, 0);
+    return { mesh, takt };
+  }
+  // the snow the storm takes off the roof: flakes that start all over it in the first three seconds and are gone downwind
+  function staub(R, OBEN, ax, d) {
+    const n = 150,
+      P = new Float32Array(n * 9),
+      ge = new THREE.BufferGeometry(),
+      N = new Float32Array(P.length);
+    for (let i = 0; i < N.length; i += 3) N[i + 1] = 1;
+    ge.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage));
+    ge.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    ge.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 6), 2));
+    const mesh = new THREE.Mesh(ge, mat('staub', { color: 0xf6f9fc, roughness: 1, side: THREE.DoubleSide }));
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    const Z = (i, k) => {
+        const v = Math.sin(i * 91.7 + k * 47.3) * 43758.5453;
+        return v - Math.floor(v);
+      },
+      F = Array.from({ length: n }, (_, i) => {
+        const O = OBEN[Math.floor(Z(i, 1) * OBEN.length)],
+          a = O.a0 + (O.a1 - O.a0) * Z(i, 2),
+          b = O.b0 + (O.b1 - O.b0) * Z(i, 3),
+          z = O.zo(b) + R.last.hoch * (0.4 + 0.6 * Z(i, 4));
+        return {
+          p: ax === 'x' ? [a, z, -b] : [b, z, -a],
+          ab: 0.35 + 2.3 * Z(i, 5),
+          v: 4 + 5 * Z(i, 6),
+          r: 0.03 + 0.05 * Z(i, 7),
+          h: Z(i, 8) - 0.35,
+        };
+      });
+    function takt(ts, t) {
+      mesh.visible = ts > 0.3 && ts < 4.4;
+      if (!mesh.visible) return;
+      F.forEach((f, i) => {
+        const u = ts - f.ab,
+          da = u > 0 && u < 1.6,
+          r = da ? f.r * (1 - u / 1.7) : 0,
+          l = f.v * u * (0.6 + 0.5 * u),
+          x = f.p[0] + d[0] * l + 0.15 * Math.sin(t * 6 + i),
+          y = f.p[1] + 0.9 * f.h * u + 0.12 * Math.sin(t * 8 + 2 * i),
+          z = f.p[2] - d[1] * l + 0.15 * Math.cos(t * 5 + i),
+          w = t * 9 + i;
+        for (let k = 0; k < 3; k++) {
+          const g = w + (k * 2 * Math.PI) / 3,
+            j = i * 9 + k * 3;
+          P[j] = x + r * Math.cos(g);
+          P[j + 1] = y + r * Math.sin(g);
+          P[j + 2] = z + r * Math.sin(g * 0.7 + i);
+        }
+      });
+      ge.attributes.position.needsUpdate = true;
+    }
     return { mesh, takt };
   }
   // leaves and dust the gusts carry past: small double-sided flakes in one mesh

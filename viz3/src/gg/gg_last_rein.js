@@ -64,8 +64,9 @@ export const GGLASTREIN = (() => {
     'Ankerband',
   ]);
   const amBoden = p => !(p.ph > 0) || p.ph === 8 || ERDE.has(p.bt);
-  // cladding and roofing: translucent when one looks into the timber
-  const haut = m => m === 'fassV' || m === 'fassH' || m === 'schal' || (m.startsWith('dach_') && m !== 'dach_glas');
+  // cladding, roofing and the boards round them: translucent when one looks into the timber
+  const haut = m =>
+    m === 'fassV' || m === 'fassH' || m === 'schal' || /^trim/.test(m) || (m.startsWith('dach_') && m !== 'dach_glas');
   // ---------------------------------------------------------------- how it moves ----------------------------------------------------------------
   // R: the check, B: the building. → f(p, x, y, z, out): out = how far this point of part p moves under the full snow (metres, x y z)
   function feld(R, B) {
@@ -208,7 +209,7 @@ export const GGLASTREIN = (() => {
     return m(m(rausch(i, j), rausch(i + 1, j), u), m(rausch(i, j + 1), rausch(i + 1, j + 1), u), v);
   };
   // how high the snow lies at d metres from the nearest edge (share of the full height): a rounded shoulder, not a cut block
-  const schulter = (d, r = 0.36) => (d >= r ? 1 : d <= 0 ? 0.1 : 0.1 + 0.9 * sqrt(1 - (1 - d / r) ** 2));
+  const schulter = (d, r = 0.36) => (d >= r ? 1 : d <= 0 ? 0.2 : 0.2 + 0.8 * sqrt(1 - (1 - d / r) ** 2));
   // the snow on a sloping rectangle: a0 … a1 along the ridge, b0 … b1 across, zo(b) the roof's skin; offen: [edges at b0, b1, a0, a1 that are free
   // (a ridge is not)]. → { P: [a, b, z, …] on the skin, H: [share of the height …], I: triangles, rand: the skirt's share }
   function decke({ a0, a1, b0, b1, zo, offen = [1, 1, 1, 1], q = 0.15, k = 1, r = 0.36 }) {

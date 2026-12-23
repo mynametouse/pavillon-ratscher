@@ -64,6 +64,35 @@ export const GGLAST = (() => {
     return L ? safe(() => GBLAST.von(L.B), null) : null;
   };
   // ---------------------------------------------------------------- weather ----------------------------------------------------------------
+  // a winter storm of its own (a weather to try, wetter/wx_data.js, while the film runs): snow driven flat, the way the test blows
+  function schneesturm() {
+    const T = safe(() => window.WETTER.data.PRESETS, null);
+    if (!T || !S.B) return 'sturm';
+    const d = S.R.form.wind ? S.R.form.wind.d : [1, 0],
+      a = S.B.wo([0, 0, 0]),
+      b = S.B.wo([d[0], d[1], 0]),
+      von = (Math.atan2(a[0] - b[0], a[1] - b[1]) * 180) / Math.PI;
+    T.haertetest = {
+      WC: 73,
+      C: 100,
+      P: 0.8,
+      SN: 1.3,
+      V: 3200,
+      W: 62,
+      G: 98,
+      D: (Math.round(von) + 360) % 360,
+      T: -2,
+      SD: 0.08,
+    };
+    return 'haertetest';
+  }
+  // the ground whitens with the roof, and the flakes and the trees feel the same gusts (both eased by the weather: too slowly for a film)
+  function boden(weiss, v) {
+    const W = window.WETTER;
+    if (!W || !W.S) return;
+    if (weiss > 0) W.S.snowC = Math.max(W.S.snowC || 0, 0.97 * weiss);
+    if (v > 0 && W.fall && W.fall.S) W.fall.S.gustK = W.fall.S.gustTo = klemm((v - 0.55) / 0.45, 0, 1);
+  }
   function wetter(name) {
     const W = window.WETTER;
     if (!W || !W.preset) return;
@@ -192,29 +221,34 @@ export const GGLAST = (() => {
       key += c;
       h = zeile(
         c + ' cm',
-        'gesetzter Schnee auf dem Dach',
+        `gesetzter Schnee auf ${L.offen ? 'den Balken' : 'dem Dach'}`,
         S.vorher
           ? `Neu eingebaut: ${esc(S.vorher.name)}.`
-          : `Das sind ${Math.round(kg(L.s * s))} kg auf jeden m², auf dem ganzen Dach ${rund(kg(L.gesamt * s))}${s > 0.97 ? ', ' + H.vergleich(L.gesamt) : ''}.`
+          : `Das sind ${Math.round(kg(L.s * s))} kg auf jeden m², ${L.offen ? 'zusammen' : 'auf dem ganzen Dach'} ${rund(kg(L.gesamt * s))}${s > 0.97 ? ', ' + H.vergleich(L.gesamt) : ''}.`
       );
     } else if (st.ph === 'holz') {
       const f = S.B.U,
         e = R.teile.filter(q => !q.menschen && q.w > 0.0004).sort((a, b) => b.w - a.w)[0],
         sch = R.ganz.find(q => q.id === 'schub');
       h =
-        zeile(
-          f.zuviel ? 'gibt nach' : f.f > 1 ? de(f.f, 0) + '-fach' : 'in echt',
-          f.zuviel
-            ? 'so weit käme es nicht, vorher bricht etwas'
-            : f.f > 1
-              ? 'überhöht: so biegt sich das Holz'
-              : 'so weit biegt sich das Holz',
-          sch && sch.stufe
-            ? `Die ${sch.offen ? 'Balken auf den Pfosten' : 'Wände'} weichen ${Math.round(sch.w * 1000)} mm aus, der First sackt nach.`
-            : e
-              ? `Am meisten: ${esc(e.name)}, in Wirklichkeit ${Math.max(1, Math.round(e.w * 1000))} mm auf ${de(e.l, 1)} m.`
-              : 'Kaum zu messen.'
-        ) + SKALA;
+        (sch && sch.stufe) || (e && e.w >= 0.0012) || f.zuviel
+          ? zeile(
+              f.zuviel ? 'gibt nach' : f.f > 1 ? de(f.f, 0) + '-fach' : 'in echt',
+              f.zuviel
+                ? 'so weit käme es nicht, vorher bricht etwas'
+                : f.f > 1
+                  ? 'überhöht: so biegt sich das Holz'
+                  : 'so weit biegt sich das Holz',
+              sch && sch.stufe
+                ? `Die ${sch.offen ? 'Balken auf den Pfosten' : 'Wände'} weichen ${Math.round(sch.w * 1000)} mm aus, der First sackt nach.`
+                : `Am meisten: ${esc(e.name)}, in Wirklichkeit ${Math.round(e.w * 1000)} mm auf ${de(e.l, 1)} m.`
+            )
+          : zeile(
+              'kaum',
+              'etwas biegt sich',
+              `Selbst ${de(f.f, 0)}-fach überhöht sieht man fast nichts: Das Holz trägt den Schnee leicht.`
+            );
+      h += SKALA;
     } else if (st.ph === 'sturm') {
       const k = Math.round((L.boe * v) / 2) * 2,
         ha = R.ganz.find(q => q.id === 'halt'),
@@ -344,6 +378,18 @@ export const GGLAST = (() => {
       Bodenbalken: 'Bodenbalken',
       Lagerholz: 'Lagerhölzer',
     };
+  // in the timber: what is weak and what bends visibly; when nothing does, the one that has most to bear
+  const gebogen = R => {
+    const L = R.alle.filter(e => !e.wind && !e.menschen && e.id !== 'pfosten'),
+      E = L.filter(e => e.stufe || e.w >= 0.002);
+    return (E.length ? E : L).slice(0, E.length ? 3 : 1);
+  };
+  // in the storm: what gives way; when nothing does, how it stands on the ground
+  const stuermisch = R => {
+    const L = R.alle.filter(e => e.wind),
+      E = L.filter(e => e.stufe);
+    return (E.length ? E : L.filter(e => e.id === 'halt')).slice(0, 2);
+  };
   function marken(st) {
     const U = S.ui,
       R = S.R,
@@ -355,9 +401,9 @@ export const GGLAST = (() => {
       E = frisch
         ? frisch.slice(0, 4)
         : st.ph === 'holz'
-          ? R.alle.filter(e => !e.wind && !e.menschen && e.id !== 'pfosten').slice(0, 4)
+          ? gebogen(R)
           : wind
-            ? R.alle.filter(e => e.wind).slice(0, 2)
+            ? stuermisch(R)
             : st.ph === 'ergebnis'
               ? R.alle.filter(e => e.stufe > 1).slice(0, 3)
               : [],
@@ -514,6 +560,9 @@ export const GGLAST = (() => {
     if (S.ui) S.ui.el.remove();
     S.ui = null;
     wetter(undefined);
+    // (back in the plan at once, not after half a minute of thaw)
+    if (safe(() => window.WETTER.S.snowC > 0.02, false)) safe(() => window.WETTER.snap());
+    safe(() => delete window.WETTER.data.PRESETS.haertetest);
     delete document.body.dataset.gglast;
     const G = window.GG,
       v = S.vor,
@@ -581,9 +630,11 @@ export const GGLAST = (() => {
       R = S.R,
       ha = R.ganz.find(e => e.id === 'halt'),
       F = R0.FILM[S.art];
+    const schwach = R.alle.some(e => e.stufe > 1 && !e.wind);
     if (st.ph !== S.ph) {
       S.ph = st.ph;
-      wetter({ schnee: 'schnee', holz: 'schnee', sturm: 'sturm' }[st.ph]);
+      // at the end: what is weak stands in the snow once more, what holds in the weather that was
+      wetter(st.ph === 'sturm' ? schneesturm() : st.ph !== 'ergebnis' || schwach ? 'schnee' : undefined);
       markDirty(true);
       KERN.emit('last:phase', { id: S.id, ph: st.ph });
       S.ui.wege.forEach(b => b.setAttribute('aria-current', b.dataset.ph === st.ph ? 'step' : 'false'));
@@ -592,7 +643,6 @@ export const GGLAST = (() => {
       v = 0,
       holz = false,
       los = 0;
-    const schwach = R.alle.some(e => e.stufe > 1 && !e.wind);
     if (st.ph === 'schnee') s = R0.schneit(st.t, F[0][1]);
     else if (st.ph === 'holz') {
       s = 1;
@@ -611,7 +661,15 @@ export const GGLAST = (() => {
     // after a strengthening one looks into the timber from the start: what is new glows while the first snow falls
     const neu = S.neu.length && st.ph === 'schnee' ? 1 - R0.weich((st.t - F[0][1] + 0.9) / 0.8) : 0;
     if (S.neu.length && st.ph === 'schnee') holz = true;
-    S.B.stelle({ schnee: s, holz, boe: v, los: S.los, t: S.t, sturm: st.ph === 'sturm', neu });
+    // the colours come as the snow grows heavy, and go when nothing is weak
+    const farbe =
+      st.ph === 'schnee' && !S.neu.length
+        ? R0.weich((s - 0.45) / 0.5)
+        : st.ph === 'ergebnis' && R.stufe < 2
+          ? 1 - R0.weich((st.t - 0.6) / 1.6)
+          : 1;
+    S.B.stelle({ schnee: s, holz, boe: v, los: S.los, t: S.t, ts: st.t, sturm: st.ph === 'sturm', neu, farbe });
+    boden(st.ph === 'schnee' ? s : st.ph !== 'ergebnis' || schwach ? 1 : 0, st.ph === 'sturm' ? v : 0);
     ton(st, v, S.los);
     sage(st, s, v);
     marken(st);

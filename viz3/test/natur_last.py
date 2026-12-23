@@ -17,6 +17,8 @@ HELP = r"""window.LT = {
   zaehl() { const R = GAME.R, rbd = R.renderBufferDirect, I = [0, 0, 0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0; const k = s ? 0 : 2;
       I[k]++; I[k + 1] += Math.round(Math.min(n, g.drawRange.count) / 3) * (o.isInstancedMesh ? o.count : 1); return rbd.call(this, c, s, g, m, o, gr); };
     try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; } return { calls: I[0], tris: I[1], shCalls: I[2], shTris: I[3], programs: R.info.programs.length }; },
+  // what the show itself adds, in the very same view: counted with its group and without
+  kosten() { const g = GGLAST.S.B.group, a = LT.zaehl(); g.visible = false; const b = LT.zaehl(); g.visible = true; return { calls: a.calls - b.calls, tris: a.tris - b.tris, shCalls: a.shCalls - b.shCalls, shTris: a.shTris - b.shTris, programs: a.programs, ganz: a.calls }; },
   // the building's own meshes that show, the stand-ins, the doors
   bau(id) { const L = GB3D.LIVE.get(id); if (!L) return null; const s = L.group.children.find(c => c.name === 'gglast:' + id);
     return { eigen: L.group.children.filter(c => c !== s && c.isMesh && c.visible).length, da: !!s, tuer: L.doors.every(k => DOORS[k] && DOORS[k].group.visible) }; },
@@ -56,7 +58,7 @@ with lib.browser() as b:
     def bild(name, t, art='page', hold=16):
         """the film at t seconds, the weather settled, the camera where it wants to be"""
         E(f"GGLAST.S.pause = false; GGLAST.zu({t} - {hold} * 0.02); 0")
-        E("window.WETTER && WETTER.snap && WETTER.snap(); 0")
+        E("window.WETTER && WETTER.snap && WETTER.snap(); GGLAST.zu(GGLAST.S.t); 0")
         # (the camera goes on its slow way while the film stands)
         for _ in range(hold):
             E("GAME.step(0.02)")
@@ -154,17 +156,18 @@ with lib.browser() as b:
         s2 = lauf('c_schnee_voll', 8.7)
         txt = E("document.querySelector('#gglast .gg-last-inhalt').innerText")
         ck('the snow grows to the height the place asks for', 0.15 < s1['s'] < 0.85 and s2['s'] > 0.97 and '49 cm' in txt, json.dumps([s1['s'], s2['s'], txt], ensure_ascii=False))
-        k1 = J("LT.zaehl()")
+        k1 = J("LT.kosten()")
+        ck('the ground is white too', J("WETTER.state().snowCover") > 0.9)
         s3 = lauf('d_holz', 12.8)
-        k2 = J("LT.zaehl()")
+        k2 = J("LT.kosten()")
         txt = E("document.querySelector('#gglast').innerText")
         ck('one looks into the timber: larger than life, said how much, the weak places marked', s3['holz'] and ('-fach' in txt or 'in echt' in txt) and 'Dachschub' in txt, txt.replace('\n', ' ')[:300])
         s4 = lauf('e_sturm_1', 16 + 6.2)
         s5 = lauf('f_sturm_2', 16 + 10.5)
         ck('the storm: the second gust, then the full one – it slides off its stones', s4['v'] > 0.7 and s5['v'] > 0.95 and s5['los'] > 0.3 and s5['s'] == 0, json.dumps([s4, s5])[:420])
-        k3 = J("LT.zaehl()")
+        k3 = J("LT.kosten()")
         n = J(f"LT.netz({i})")
-        ck('the cost while it is shown stays small', k1['calls'] - k0['calls'] < 45 and n['punkte'] < 90000 and k2['programs'] - k0['programs'] <= 4, json.dumps({'vorher': k0, 'schnee': k1, 'holz': k2, 'sturm': k3, 'netz': n}))
+        ck('what the show itself costs stays small', max(k['calls'] for k in (k1, k2, k3)) < 40 and n['punkte'] < 60000 and k3['programs'] - k0['programs'] <= 2, json.dumps({'vorher': k0, 'schnee': k1, 'holz': k2, 'sturm': k3, 'netz': n}))
         lauf('g_ergebnis', 32.5)
         lib.until(pg, "GGLAST.S.PL", 40)
         txt = E("document.querySelector('#gglast .gg-last-inhalt').innerText")
@@ -182,11 +185,13 @@ with lib.browser() as b:
         o = J(f"GBAU.state.items.find(q => q.id === {i}).o.stark || null")
         st = J("GGLAST.stand()")
         ck('„Alles verstärken“: in the plan at once, and the test runs again', bool(o) and 'f' in o and 'a' in o and st and st['ph'] == 'schnee' and st['art'] == 'kurz' and st['stufe'] == 0, json.dumps([o, st]))
-        lauf('h_verstaerkt_holz', 5.4)
-        s8 = lauf('i_verstaerkt_sturm', 6.5 + 10.5)
+        s7 = lauf('h_neu', 1.7)
+        ck('what is new glows and carries its name', s7['neu'] > 0.9 and 'neu' in E("document.querySelector('#gglast .gg-last-marken').innerText"), json.dumps(s7))
+        lauf('h_verstaerkt_holz', 5.6)
+        s8 = lauf('i_verstaerkt_sturm', 7 + 10.5)
         ck('it stands in the full gust', s8['v'] > 0.95 and s8['los'] == 0, json.dumps(s8))
         lib.until(pg, "GGLAST.S.PL", 40)
-        lauf('j_haelt', 23)
+        lauf('j_haelt', 26)
         txt = E("document.querySelector('#gglast .gg-last-inhalt').innerText")
         ck('a satisfied sentence with the reserve, before and after in one line', 'Hält.' in txt and 'Reserve' in txt and 'Vorher' in txt and 'Jetzt' in txt, txt.replace('\n', ' ')[:500])
 
@@ -197,7 +202,7 @@ with lib.browser() as b:
         steps(6)
         v1 = J("({ wx: WETTER.state().preset, sel: GG.sel, mode: GAME.P.mode })")
         B1 = J(f"LT.bau({i})")
-        ck('at the end the building, its door, the weather, the choice and the view are back', B1['eigen'] > 3 and not B1['da'] and B1['tuer'] and v1 == v0 and not E("!!document.getElementById('gglast')"), json.dumps([v0, v1, B1]))
+        ck('at the end the building, its door, the weather, the choice and the view are back', B1['eigen'] > 3 and not B1['da'] and B1['tuer'] and v1 == v0 and J("WETTER.state().snowCover") < 0.05 and not E("!!document.getElementById('gglast')"), json.dumps([v0, v1, B1]))
         time.sleep(0.5)
         steps(4)
         ck('the adviser is quiet now', J(f"GBAU.warnings.filter(w => w.id === {i} && w.k === 'last').length") == 0)

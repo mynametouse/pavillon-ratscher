@@ -520,6 +520,7 @@ export const GBLAST = (() => {
       g: gd,
       neig,
       hoch: s / WICHTE.gesetzt, // metres of settled snow
+      offen: pergola, // it lies on bare beams
       gesamt: s * grund, // kN on the whole roof
       flaeche: grund,
       rand,

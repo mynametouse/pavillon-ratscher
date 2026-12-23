@@ -267,7 +267,7 @@ export const GBLASTHILF = (() => {
     if (e.id === 'schub')
       return e.stufe ? `${e.offen ? 'Balken' : 'Wand'} weicht ${Math.round(e.w * 1000)} mm aus` : 'hält zusammen';
     if (e.w >= 0.0005) return `biegt sich ${Math.max(1, Math.round(e.w * 1000))} mm`;
-    return e.id === 'pfosten' ? 'steht gerade' : 'biegt sich nicht';
+    return e.id === 'pfosten' ? 'steht gerade' : 'hält';
   }
   // what snow or gusts may do to it, the end of a clause: „49 cm Schnee können …, Böen ab 80 km/h …“ (reckoned with the usual margins, so „können“)
   const TUT = {
