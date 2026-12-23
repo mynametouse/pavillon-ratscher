@@ -865,7 +865,7 @@ export const GPBLUETE = (() => {
         pfade.push('M' + o.join('L') + 'L' + u.reverse().join('L') + 'Z');
         // blossoms: closer in the middle of its time, a little up and down, none like the next
         const schritt = (H * 0.72) / (0.7 + 0.3 * st);
-        for (let x = a + schritt * (0.42 + 0.3 * h01(z.key + 'a')); x < b - schritt * 0.3; ) {
+        for (let x = a + schritt * (0.42 + 0.3 * h01(z.key + 'a')); x < b - schritt * 0.3;) {
           const k = z.key + nr++,
             mitte = clamp(min(x - a, b - x) / rand, 0, 1);
           bl.push({
