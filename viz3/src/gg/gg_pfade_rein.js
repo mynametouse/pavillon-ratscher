@@ -18,6 +18,22 @@ export const GGPFREIN = (() => {
     HALB = 38; // passes after which 63 % of the sward is gone
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const tret = w => 1 - Math.exp(-w / HALB);
+  const h2 = (i, j) => {
+    const v = Math.sin(i * 127.1 + j * 311.7 + 0.71) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  // soft noise over the ground, 0 … 1
+  function rausch(x, y) {
+    const i = Math.floor(x),
+      j = Math.floor(y),
+      s = t => t * t * (3 - 2 * t),
+      u = s(x - i),
+      v = s(y - j),
+      a = h2(i, j),
+      b = h2(i + 1, j),
+      c = h2(i, j + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + h2(i + 1, j + 1)) * u * v;
+  }
   const passes = t => -HALB * Math.log(1 - clamp(t, 0, 0.999));
 
   function gitter(box) {
@@ -662,6 +678,8 @@ export const GGPFREIN = (() => {
   return {
     C,
     HALB,
+    h2,
+    rausch,
     gitter,
     zelle,
     wert,

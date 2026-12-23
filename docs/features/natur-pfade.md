@@ -30,7 +30,7 @@ Der Planer schlägt genau dort einen Weg vor.“
 - Ein Gang zählt in der Mitte der Spur 1, unabhängig von der Bildrate. Wie zertreten: `1 − e^(−Gänge/38)`.
 - Haken in `bewuchs/bw_halm.js` (`bwTritt`, Textur `tBwT`) und eine Zeile in `bw_blume.js`: kleiner, blasser, dünner, umgelegt, Tau. Ohne Pfade liest der Shader nichts.
 - `garden/grass.js` fragt `GRASS.zertreten`: Löwenzahn, Farn und Büschel verschwinden, wo es kahl ist.
-- Die Erde nimmt Material und Programm der gezeichneten Wege (`GBWEG3D`, `weg_erde`): der Rand löst sich Korn für Korn auf. Unter Bauten, Wegen und Beeten wird nichts gezählt
+- Die Erde hat ein kleines eigenes Grafikprogramm (`pfaderde`) mit den Bildern `natur/erde_*.webp` aus `extra/natur-wege` (CC0): der Rand löst sich Krümel für Krümel auf. Unter Bauten, Wegen und Beeten wird nichts gezählt
   und nichts gezeigt (`GRASS.footRects`).
 - Linien: teuerster Weg läuft im Dünnen, billigster auf dem Kamm der Spur; der längste ist die Hauptlinie, der Rest Äste.
 - Wege: Dijkstra auf 0,4 m, drei Runden – wo schon viele gehen, geht es sich leichter; so laufen Wege zusammen, statt nebeneinander.

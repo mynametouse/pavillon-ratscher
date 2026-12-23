@@ -3,7 +3,7 @@
 // neighbours over the garden's grass, forgets with the game's days, is kept in the browser (pav-pfade-v1) and shows itself:
 //   · the blades and flowers read it as a texture (one hook, bewuchs/bw_halm.js bwTritt): bent for a minute, then lower, paler, thinner, gone; dew swept off
 //   · the ground: a soft tint (straw, then earth) over the lawn – that is what the plan and the Vogelblick see from afar
-//   · trodden earth with its grain where little grass is left (the program of the ways, gbau/gb_weg3d.js): its edge frays grain by grain; a few stones in it;
+//   · trodden earth with its grain where little grass is left (the scan the ways use too): its edge frays grain by grain; a few stones in it;
 //     dark and glossy after rain, pale in a dry summer
 //   · single footprints in snow and in wet earth
 // Written at most once a second and only where somebody went; standing still nothing is written. The picture costs up to four draw calls.
@@ -14,10 +14,10 @@
 //   GGPFADE.schau(G | null)            shows another grid instead of the real one (gg_pfade_plan.js: what a summer of walking would do)
 //   GGPFADE.S                          state, counts, milliseconds (tests)
 import * as THREE from 'three';
-import { QS, scene, V } from '../core/head.js';
+import { BASE, QS, scene, V } from '../core/head.js';
 import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
-import { ANISO, markDirty, patchSV } from '../core/assets.js';
+import { ANISO, markDirty, patchSV, plain, TXL } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { NOPATH } from '../garden/env.js';
@@ -28,7 +28,6 @@ import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { WXBODEN } from '../wetter/wx_boden.js';
 import { BWHALM } from '../bewuchs/bw_halm.js';
-import { GBWEG3D } from '../gbau/gb_weg3d.js';
 import { GGPFREIN as RN } from './gg_pfade_rein.js';
 export const GGPFADE = (() => {
   const S = {
@@ -49,11 +48,7 @@ export const GGPFADE = (() => {
       const t = clamp((x - a) / (b - a), 0, 1);
       return t * t * (3 - 2 * t);
     },
-    rausch = (x, y) => GBWEG3D.rausch(x, y),
-    h2 = (i, j) => {
-      const v = Math.sin(i * 127.1 + j * 311.7 + 0.71) * 43758.5453;
-      return v - Math.floor(v);
-    };
+    { rausch, h2 } = RN;
   // ---------------- the grid over the garden, in its drawing ----------------
   const G = (() => {
     const L = STREAM.GARTEN.map(q => LAGE.zurueck(q[0], q[1])),
@@ -215,6 +210,52 @@ export const GGPFADE = (() => {
   const STROH = [138, 131, 70],
     ERDE = [122, 101, 74];
   const O = { mat: null, tint: null, erde: null, eMat: null, stein: null, sohle: null };
+  // Trodden earth: the scan of a field soil that the ways use too (extra/natur-wege, CC0), its height in the alpha channel. Where the cover of a point falls,
+  // only the higher crumbs stay – the edge frays crumb by crumb, nothing see-through. One small program of its own.
+  function erdeMat() {
+    const px = new Uint8Array([107, 90, 69, 200]),
+      grau = new THREE.DataTexture(px, 1, 1),
+      eben = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
+    grau.colorSpace = THREE.SRGBColorSpace;
+    grau.needsUpdate = eben.needsUpdate = true;
+    const m = new THREE.MeshStandardMaterial({
+      map: grau,
+      normalMap: eben,
+      vertexColors: true,
+      roughness: 1,
+      metalness: 0,
+      envMapIntensity: 0.8,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -4,
+    });
+    m.normalScale.set(0.55, 0.55); // (the scan is a ploughed field: feet have smoothed it)
+    m.name = 'pfade-erde';
+    m.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        `{ float pfH = clamp( ( diffuseColor.a - 0.35 ) / 0.65, 0.0, 1.0 );   // how high the crumb stands
+         float pfR = vColor.a * 1.18 + ( pfH - 1.0 ) * 0.66;
+         if ( pfR < 0.0 ) discard;
+         diffuseColor.rgb *= vColor.rgb * mix( 0.7, 1.0, smoothstep( 0.0, 0.2, pfR ) );
+         diffuseColor.a = 1.0; }`
+      );
+    };
+    m.customProgramCacheKey = () => 'pfaderde';
+    patchSV(m);
+    for (const [slot, art] of [
+      ['map', 'col'],
+      ['normalMap', 'nrm'],
+    ])
+      TXL.load(`${BASE}natur/erde_${art}.webp`, t => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        if (slot === 'map') t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = ANISO;
+        m[slot] = t;
+        markDirty(true);
+      });
+    return m;
+  }
   function mache() {
     if (O.tint) return;
     // (the material of the mower's tint in garden/grass.js: the same program)
@@ -239,8 +280,7 @@ export const GGPFADE = (() => {
     m.renderOrder = 1;
     m.name = 'pfade-ton';
     O.tint = m;
-    O.eMat = GBWEG3D.mat('weg_erde');
-    O.eMat.normalScale.set(0.55, 0.55); // (the scan is a ploughed field: feet have smoothed it)
+    O.eMat = erdeMat();
     const leer = () => {
       const g = new THREE.BufferGeometry();
       for (const [k, d] of [
@@ -257,7 +297,7 @@ export const GGPFADE = (() => {
     O.erde.name = 'pfade-erde';
     const st = leer();
     st.setAttribute('color', new THREE.BufferAttribute(new Float32Array(9), 3));
-    O.stein = new THREE.Mesh(st, GBWEG3D.mat('weg_lose'));
+    O.stein = new THREE.Mesh(st, plain({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.75 }));
     O.stein.name = 'pfade-steine';
     for (const q of [O.erde, O.stein]) {
       q.receiveShadow = true;
