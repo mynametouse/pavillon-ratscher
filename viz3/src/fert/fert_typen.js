@@ -89,7 +89,8 @@ export const FERTIGUNG = (() => {
     {
       masse: () => ({ w: 1.34, d: 1.31, h: 1.6 }),
       frei: () => ({
-        flaechen: [f('person', -0.67, 0.67, 0.66, 1.56), f('tuer', -0.67, 0.67, 0.66, 1.06)],
+        // (one stands before its middle and its left; at the right corner there may be an arm. The flap swings up: it needs a hand's breadth)
+        flaechen: [f('person', -0.3, 0.67, 0.66, 1.56), f('tuer', -0.67, 0.67, 0.66, 0.76)],
         op: [0, 1.1],
         ein: [0.95, 0.4],
         aus: [0.95, 0.4],
@@ -265,7 +266,7 @@ export const FERTIGUNG = (() => {
       ),
     }
   );
-  const ARMP = [0.5, 0.0, 1.02];
+  const ARMP = [0.72, 0.16, 1.1];
   mach(
     'fert-arm',
     'Greifarm auf Säule',
@@ -280,13 +281,13 @@ export const FERTIGUNG = (() => {
           volt: 230,
           kg: 75,
           db: 60,
-          preis: [6000, 16000],
-          quelle: `Angenommen für einen kleinen Arm mit sechs Gelenken, 5 kg Traglast, mit Greifer und Säule, ${TAG}`,
+          preis: [7000, 18000],
+          quelle: `Angenommen für einen kleinen Arm mit sechs Gelenken, 7 kg Traglast, mit Greifer und Säule, ${TAG}`,
         }),
       netze: () =>
         ruhe('arm', () => {
           const R = FZELLE.arm(),
-            P = FZELLE.pose(FZELLE.winkel(ARMP, 0.35), 0);
+            P = FZELLE.pose(FZELLE.winkel(ARMP, 0.5), 0);
           return stelle(R, P);
         }),
       cols: [[-0.2, 0.2, -0.2, 0.2, 0, 1.0]],
@@ -563,7 +564,7 @@ export const FERTIGUNG = (() => {
           r.h = m.h;
         },
         masch: masch[M.id],
-        auf: M.auf,
+        auf: M.auf, // (vs/vs_werk.js: how it is set up)
       };
     });
   return { typen, klein: Object.fromEntries(L.map(M => [M.id, klein])), masch, KENN: L.map(M => M.id), lege, ANN };
