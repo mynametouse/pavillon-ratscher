@@ -4,11 +4,10 @@ Eine Änderung an dieser Datei lässt `.github/workflows/fluss-direct3d.yml` auf
 Direct3D 11 mit der Software-Grafik von Windows, die Seite, wie sie live ist, und die dieses Zweigs. Was gemessen wird, steht in `viz3/test/natur_direct3d.py`; die Ergebnisse in `natur-fluss.md`.
 
 ```
-lauf=4
+lauf=5
 nur=live,jetzt
-runden=2
-was=besuche,umbau
-teile=5
+runden=1
+was=besuche,bildzeit,zweimal
 ```
 
 - Lauf 1 (51263324512): live gegen diesen Zweig, jedes Programm einzeln gestoppt.
@@ -16,4 +15,6 @@ teile=5
   **Die Zeiten je Programm aus Lauf 1 und 2 gelten nicht:** Die Seite zeichnete währenddessen weiter, jede Messung wartete auf ein Software-Bild (etwa 250 ms).
 - Lauf 3: dasselbe mit stillstehender Seite; dazu alle Programme zu viert nebeneinander. Ergebnis: 191 Programme einzeln 67,5 s, zu viert 32 s; ohne die Hinweise X3595 genauso lange. Teuer sind die vier Schatten (die Hälfte eines üblichen Programms) und
   das Licht, das dreimal im Text steht. (Der zweite Besuch dieses Laufs gilt nicht: Die Versuche davor hatten den Zwischenspeicher des Browsers verdrängt.)
-- Lauf 4: Besuche zuerst und je zweimal im Wechsel, nichts dazwischen; danach kürzere Texte für dasselbe Bild (`umbau`): jede Schattenkachel und jedes Licht nur einmal im Text.
+- Lauf 4: Besuche zuerst und je zweimal im Wechsel, nichts dazwischen; danach kürzere Texte für dasselbe Bild (`umbau`): jede Schattenkachel und jedes Licht nur einmal im Text. Ergebnis (Shader-Schritt): erster Besuch 36,0 und 36,9 s → 24,3 und 23,8 s,
+  zweiter 18,1 und 21,4 s → 10,0 und 11,5 s; der kürzere Text spart je üblichem Programm 20 bis 27 % (am besten mit einem Zweig statt der Schleife beim Schatten der Hügel).
+- Lauf 5: der umgebaute Text in der App; Zeit eines Bildes (die Software-Grafik arbeitet dieselben Befehle ab, die eine Karte bekäme); dasselbe Programm ein zweites Mal, mit und ohne abgeschaltete Textteile.
