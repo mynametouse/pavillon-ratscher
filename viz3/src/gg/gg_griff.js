@@ -1532,6 +1532,11 @@ export const GGGRIFF = (() => {
       k = S.hover.art === 'heute' ? 'h:' + S.hover.id : S.hover.art === 'baum' ? 'b:' + S.hover.id : S.hover.id;
     return B != null && String(B) === String(k) ? 'grab' : 'pointer';
   }
+  // v27-ferne: a tree chosen that can only be taken out (a shrub the map's growth has strewn)
+  const nurWeg = () => {
+    const c = gewaehlt();
+    return !!c && c.art === 'baum' && !!window.GBBEST && window.GBBEST.fest('b:' + c.id);
+  };
   function zeiger(a) {
     const c = zeigerArt(a);
     if (c === S.zeiger) return;
@@ -1858,7 +1863,12 @@ export const GGGRIFF = (() => {
       h =
         window.GGBEST && window.GGBEST.S.an
           ? ''
-          : `<b>Verschieben</b> in den Eigenschaften lässt es ziehen · Klick daneben hebt die Auswahl auf`;
+          : (nurWeg()
+              ? '<b>Steht nicht (mehr)</b> in den Eigenschaften nimmt es weg'
+              : `<b>Verschieben</b> in den Eigenschaften lässt es ziehen`) + ' · Klick daneben hebt die Auswahl auf';
+    // v27-ferne: what does not stand in reality is neither dragged nor turned
+    else if (P.mode === 'orbit' && gewaehlt() && gewaehlt().art === 'fehlt')
+      h = '<b>Steht doch</b> in den Eigenschaften holt es zurück · Klick daneben hebt die Auswahl auf';
     else if (P.mode === 'orbit' && window.GGEINR && window.GGEINR.id)
       h = `<b>Möbel</b> anklicken und ziehen · neue links aus dem Regal setzen`; // natur-innen
     else if (P.mode === 'orbit' && linieAn())

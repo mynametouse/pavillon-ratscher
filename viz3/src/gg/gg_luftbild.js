@@ -821,8 +821,27 @@ export const GGLUFT = (() => {
     if (U.an && a && a.art === 'heutebaum' && U.was !== 'baum')
       setTimeout(() => U.an && GGBEST.hand.art() && was('baum'), 0);
   });
-  // v27-menue: the sentence follows what is chosen …
-  for (const w of ['gg:arm', 'gg:auswahl']) KERN.on(w, () => U.an && U.was === 'baum' && panel());
+  // v27-menue: the sentence follows what is chosen; a building or a bench chosen in the library is taken, too: „Häuser und Dinge“ …
+  KERN.on('gg:arm', () => U.an && U.was === 'baum' && panel());
+  KERN.on('gg:auswahl', a => {
+    if (!nurBaum()) return;
+    if (a && (a.art === 'bestand' || a.art === 'heute')) was('dinge');
+    else panel();
+  });
+  // a building as it looks from above, for its card: the piece of the photo it stands in and its outline as the model has it – whether they fit shows at a
+  // glance. In metres; '' outside the photo
+  function ausschnitt(r) {
+    const [x, y] = r.c,
+      w = Math.max(18, 2.5 * Math.max(r.hx, r.hy) + 7),
+      h = w * 0.6;
+    if (x - w / 2 < X0 || x + w / 2 > X1 || y - h / 2 < Y0 || y + h / 2 > Y1) return '';
+    const f = v => v.toFixed(2);
+    return `<svg viewBox="${f(x - X0 - w / 2)} ${f(Y1 - y - h / 2)} ${f(w)} ${f(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/><polygon points="${rectCorners(
+      r
+    )
+      .map(p => f(p[0] - X0) + ',' + f(Y1 - p[1]))
+      .join(' ')}" fill="none" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+  }
   // … and from a tree of today, wherever it was chosen, a way leads to the photo: there one sees where it really stands
   (window.GGQ = window.GGQ || []).push(GG => {
     const ort = s => {
@@ -901,6 +920,9 @@ export const GGLUFT = (() => {
       ])
         GG.taste(t, e => (schiebe(x * (e.shiftKey ? 1 : 0.1), y * (e.shiftKey ? 1 : 0.1)), true), { wenn });
       for (const t of ['delete', 'backspace']) GG.taste(t, () => (entfernen(), true), { wenn });
+      // v27-menue: Esc puts away what is in the hand, then lets go of what is chosen – only then the photo goes (it is a window of its own: gg/gg_fenster.js)
+      GG.taste('escape', () => (GG.arm(null), true), { wenn: () => U.an && plan() && !!GG.armiert });
+      GG.taste('escape', () => (GG.waehle(null), true), { wenn: () => nurBaum() && !!GG.sel });
       GG.taste('escape', () => ((U.zug = null), (U.wahl = null), (U.panKey = ''), panel(), neuZeichnen(), true), {
         wenn,
       });
@@ -921,6 +943,7 @@ export const GGLUFT = (() => {
   return {
     zeige,
     oeffne, // v27-menue
+    ausschnitt, // v27-menue: a building's piece of the photo with its outline (svg), for a card
     mix,
     lage,
     was,

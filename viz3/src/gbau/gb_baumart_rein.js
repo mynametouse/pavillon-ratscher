@@ -333,7 +333,8 @@ export const GBBAUMREIN = (() => {
       },
       nach: 'kopf',
     },
-    // a weeping willow: strong limbs that rise and arch, from them rods that hang to the ground
+    // a weeping willow: strong limbs that rise and arch over, from them rods that bend down and hang to a man's height above the ground (the pull goes towards
+    // the ground: away from the sky a thin rod would swing past the plumb line and up again)
     trauerweide: {
       preset: 'Ash Medium',
       seed: 415,
@@ -342,18 +343,18 @@ export const GBBAUMREIN = (() => {
       mod(o, H) {
         H.wuchs(o, {
           levels: 2,
-          children: { 0: 15, 1: 15 },
-          angle: { 1: 40, 2: 70 },
-          length: { 0: 22, 1: 21, 2: 27 },
-          radius: { 0: 1.9, 1: 0.46, 2: 0.2 },
-          sections: { 0: 8, 1: 9, 2: 9 },
+          children: { 0: 15, 1: 19 },
+          angle: { 1: 38, 2: 62 },
+          length: { 0: 16, 1: 19, 2: 13.5 },
+          radius: { 0: 1.9, 1: 0.5, 2: 0.24 },
+          sections: { 0: 8, 1: 9, 2: 10 },
           segments: { 0: 10, 1: 6, 2: 3 },
-          start: { 1: 0.45, 2: 0.3 },
-          taper: { 0: 0.5, 1: 0.6, 2: 0.5 },
-          gnarliness: { 0: 0.06, 1: 0.08, 2: 0.012 },
-          force: H.kraft(-0.12, 0),
+          start: { 1: 0.56, 2: 0.24 },
+          taper: { 0: 0.8, 1: 0.6, 2: 0.5 },
+          gnarliness: { 0: 0.06, 1: 0.07, 2: 0.01 },
+          force: { direction: { x: 0, y: -1, z: 0 }, strength: 0.052, stamm: 0 },
         });
-        H.karten(o, 'laub_weide', 9, 5.4, 0.3, 0.12, 6);
+        H.karten(o, 'laub_weide', 9, 5.2, 0.3, 0.14, 5);
         H.borke(o, 2, 2.4, 'willow');
       },
     },

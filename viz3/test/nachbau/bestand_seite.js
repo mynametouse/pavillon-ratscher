@@ -76,15 +76,25 @@ window.BE = (() => {
     if (i >= 1e6 && i < 2e6 && window.WCOL && WCOL.ready) q.stamm = WCOL.treeAt(b.x, b.y, 0.4) >= 0;
     return q;
   }
-  // everything one runs into, as one number each: what a change moved and whether „Rückgängig“ brought all of it back
-  const kol = () => KOL().map(c => [0, 1, 2, 3, 4, 5, 6, 7].map(i => (typeof c[i] === 'number' ? Math.round(c[i] * 1000) : c[i] == null ? 0 : c[i])).join(' '));
+  // everything one runs into, one line each: middle, half sizes, turn, heights and from which phase on – whether it is kept as a box of the world or turned about a
+  // point ([9] = { cx, cy, c, s }: game/walkable.js)
+  const kol = () => KOL().map(c => {
+      const r = c[9], x = (c[0] + c[1]) / 2, y = (c[2] + c[3]) / 2, Q = v => Math.round(v * 1000) || 0,
+        P = r ? [r.cx + x * r.c - y * r.s, r.cy + x * r.s + y * r.c, Math.atan2(r.s, r.c)] : [x, y, 0], w = ((Math.round((P[2] * 180) / Math.PI * 10) / 10) % 90 + 90) % 90 % 90;
+      return [Q(P[0]), Q(P[1]), ...[c[1] - c[0], c[3] - c[2]].map(v => Q(v / 2)).sort((a, b) => a - b), w, Q(c[4]), Q(c[5]), c[7] == null || c[7] === 0 ? 0 : c[7]].join(' ');
+    });
   function anders(a, b) {
     let k = Math.abs(a.length - b.length);
     for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) k++;
     return k;
   }
   const welche = (a, b) => { const L = []; for (let i = 0; i < Math.max(a.length, b.length) && L.length < 4; i++) if (a[i] !== b[i]) L.push(i + ': ' + b[i] + ' → ' + a[i]); return L; };
-  const waende = () => Array.from(RATSCHER.walls || [], v => Math.round(v * 1000));
+  // the walls of the houses, as the vehicles and whoever walks out there meet them (world/worldcol.js), within 300 m
+  function waende() {
+    const L = [];
+    WCOL.each(-300, -300, 300, 300, (s, A) => L.push(s + ': ' + [0, 1, 2, 3].map(k => Math.round(A[s * 4 + k] * 1000)).join(' ')));
+    return L.sort();
+  }
   // what is drawn in the garden of today: nets that show, and all of them
   function netze() {
     let alle = 0, da = 0;

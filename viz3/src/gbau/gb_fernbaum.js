@@ -16,14 +16,12 @@
 //   GBFERN.amGarten()               the measured trees put right that stand in or at the garden now, as the site's list has its trees
 //   GBFERN.imBild(x0, y0, x1, y1)   those that stand in a rectangle [{ idx, x, y, r, h, wo }]
 import * as THREE from 'three';
+import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { COL } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
-import { RATSCHER } from '../world/ratscher.js';
-import { WCOL } from '../world/worldcol.js';
-import { TREEHIT } from '../world/treehit.js';
-import { STRAUCHREG } from '../garden/trees.js';
+import { STRAUCHREG, TREEG } from '../garden/trees.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBSTRAUCH } from './gb_strauch.js';
 import { GBFERNREIN as R } from './gb_fernbaum_rein.js';
@@ -38,6 +36,8 @@ export const GBFERN = (() => {
   let ORT = null, // the measured places → [idx …], worked out when an entry is looked for the first time
     da0 = false; // the trees stand (nothing is applied before)
   const S = { n: 0, ms: 0 };
+  // (the world round the garden is asked for when it is needed – a test that builds the garden alone has none)
+  const welt = () => window.RATSCHER || {};
   // ---------------- the shrubs the map's growth has strewn (bewuchs/bw_strauch.js): one gets its number when somebody asks for it; it can only be taken out ----------------
   const WL = [], // its record { x, y, h, r }
     WI = new Map(); // 'x:y' → its number
@@ -64,7 +64,7 @@ export const GBFERN = (() => {
     const a = art(idx);
     if (a === 'wild') return WL[idx - WILD] || null;
     return a === 'fern'
-      ? (RATSCHER.treeRecs || [])[idx - FERN] || null
+      ? (welt().treeRecs || [])[idx - FERN] || null
       : a === 'strauch'
         ? STRAUCHREG[idx - STRAUCH] || null
         : null;
@@ -82,7 +82,7 @@ export const GBFERN = (() => {
     return !leereM(M4);
   }
   const boden = (idx, x, y) => {
-    if (art(idx) === 'fern') return RATSCHER.hAt ? RATSCHER.hAt(x, y) || 0 : 0;
+    if (art(idx) === 'fern') return welt().hAt ? welt().hAt(x, y) || 0 : 0;
     const h = KERN.ground ? KERN.ground(x, y) : 0;
     return Number.isFinite(h) ? h : 0;
   };
@@ -157,9 +157,10 @@ export const GBFERN = (() => {
     else Z.set(idx, { dx: e.dx, dy: e.dy, h: e.h, r: e.r, weg: e.weg });
   }
   // the bounding spheres of the meshes that draw a changed instance: the camera's cut and the levels by distance go by them
+  // (a shrub's mesh of twigs alone is not in the picture – bark and leaves are one there: those that share its matrices stand in the garden's tree group)
   function kugeln() {
     for (const im of NEU)
-      for (const m of im.parent ? im.parent.children : [im])
+      for (const m of im.parent ? im.parent.children : [im, ...TREEG.children, ...scene.children])
         if (m.isInstancedMesh && m.instanceMatrix === im.instanceMatrix) {
           m.computeBoundingSphere();
           if (m.boundingBox) m.computeBoundingBox();
@@ -192,14 +193,15 @@ export const GBFERN = (() => {
         [c[0], c[1], c[2], c[3]] = [q.x - 0.3, q.x + 0.3, q.y - 0.3, q.y + 0.3];
         c[7] = e.weg ? NIE : undefined;
       }
-      const T = RATSCHER.treeXY || [];
+      const T = welt().treeXY || [];
       let i = 0;
       while (i + 2 < T.length && !(Math.abs(T[i] - x0) < 1e-6 && Math.abs(T[i + 1] - y0) < 1e-6)) i += 3;
       if (i + 2 < T.length) {
         if (e.weg) T.splice(i, 3);
         else [T[i], T[i + 1], T[i + 2]] = [q.x, q.y, q.h];
       } else if (!e.weg) T.push(q.x, q.y, q.h);
-      if (TREEHIT.versetzt) TREEHIT.versetzt(q, WCOL.versetze(x0, y0, q.x, q.y, e.weg ? 0 : q.h));
+      const n = window.WCOL && window.WCOL.versetze ? window.WCOL.versetze(x0, y0, q.x, q.y, e.weg ? 0 : q.h) : -1;
+      if (window.TREEHIT && window.TREEHIT.versetzt) window.TREEHIT.versetzt(q, n);
     }
     u.st = [q.x, q.y];
   }
@@ -215,7 +217,7 @@ export const GBFERN = (() => {
         if (!ORT.has(k)) ORT.set(k, []);
         ORT.get(k).push(n0 + i);
       });
-    nimm('fern', RATSCHER.treeRecs || [], FERN);
+    nimm('fern', welt().treeRecs || [], FERN);
     nimm('strauch', STRAUCHREG, STRAUCH);
     return ORT;
   }
@@ -251,6 +253,7 @@ export const GBFERN = (() => {
   // what is kept is what is shown and solid – true when something changed
   function anwenden() {
     if (!da0) return false;
+    AM = null;
     const t0 = performance.now(),
       soll = new Map();
     const wildNeu = wildWeg();
@@ -279,6 +282,7 @@ export const GBFERN = (() => {
   // (what the plan of the site says of them; without a list: none was put right)
   function setze(L) {
     E.clear();
+    AM = null;
     for (const e of R.lies(L)) E.set(R.name(e), e);
     return anwenden();
   }
@@ -335,7 +339,9 @@ export const GBFERN = (() => {
       neu: false,
       t,
       con: !!q.con,
-      wo: wo(q.x, q.y),
+      get wo() {
+        return wo(q.x, q.y);
+      },
       // the shrubs are set as the photos of today show them (garden/trees.js hedges)
       woher:
         t === 'fern'
@@ -376,10 +382,14 @@ export const GBFERN = (() => {
   }
   // those put right that stand in the garden or within eight metres of it now, as the site's list has its trees [[x, y, crown radius, height, 'tree'] …] –
   // the advisers and the sun map count them with the garden's own (gplan/gplan.js site)
+  // (asked with every look at the site's picture: worked out anew only when something was put right or the border is another)
+  let AM = null;
   function amGarten() {
-    const P = GBLAGE.garten,
-      out = [];
-    if (!da0 || !P) return out;
+    const P = GBLAGE.garten;
+    if (!da0 || !P) return [];
+    if (AM && AM.k === GBLAGE.grenzeKey) return AM.L;
+    const out = [];
+    AM = { k: GBLAGE.grenzeKey, L: out };
     for (const e of E.values()) {
       const idx = e.weg ? -1 : idxVon(e),
         q = idx >= 0 ? satz(idx) : null;
@@ -389,7 +399,7 @@ export const GBFERN = (() => {
   }
   // ---------------- what a ray meets, what is near a point ----------------
   const ALLE = () => [
-    [RATSCHER.treeRecs || [], FERN],
+    [welt().treeRecs || [], FERN],
     [STRAUCHREG, STRAUCH],
   ];
   function treffer(o, d, weit = 300) {
