@@ -79,14 +79,30 @@ function buildComposer() {
 }
 // photographic finish after tone mapping: a touch of contrast and colour (AgX alone is a little flat) and a soft lens vignette
 export const GRADE = { contrast: { value: 1.06 }, sat: { value: 1.08 }, vig: { value: 0.32 }, lift: { value: 0.0 } };
+// natur-stimmung: the mood of the moment (render/stimmung.js) – typed arrays, which three shares between the passes instead of cloning
+// them: a (colour, contrast, corners, brightness), s the tint of the shade, l of the light; all ones: the picture as before
+export const STIMFARBE = {
+  a: new Float32Array([1, 1, 1, 1]),
+  s: new Float32Array([1, 1, 1]),
+  l: new Float32Array([1, 1, 1]),
+};
 function gradePass() {
   return new ShaderPass({
-    uniforms: Object.assign({ tDiffuse: { value: null } }, GRADE),
+    uniforms: Object.assign(
+      {
+        tDiffuse: { value: null },
+        stA: { value: STIMFARBE.a },
+        stS: { value: STIMFARBE.s },
+        stL: { value: STIMFARBE.l },
+      }, // natur-stimmung
+      GRADE
+    ),
     vertexShader:
       'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, sat, vig, lift; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, sat, vig, lift; uniform vec4 stA; uniform vec3 stS, stL; varying vec2 vUv;
     void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 x = c.rgb; float l = dot(x, vec3(0.2126, 0.7152, 0.0722));
-      x = mix(vec3(l), x, sat); x = (x - 0.5) * contrast + 0.5 + lift; vec2 d = vUv - 0.5; x *= 1.0 - vig * dot(d, d) * 1.4;
+      x *= mix(stS, stL, smoothstep(0.12, 0.62, l)) * stA.w; l = dot(x, vec3(0.2126, 0.7152, 0.0722));
+      x = mix(vec3(l), x, sat * stA.x); x = (x - 0.5) * contrast * stA.y + 0.5 + lift; vec2 d = vUv - 0.5; x *= 1.0 - vig * stA.z * dot(d, d) * 1.4;
       gl_FragColor = vec4(clamp(x, 0.0, 1.0), c.a); }`,
   });
 }
