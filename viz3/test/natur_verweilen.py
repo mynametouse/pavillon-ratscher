@@ -110,7 +110,7 @@ def main():
             ck('the hammock, bench, fire bowl and lanterns stand in the garden', ok, json.dumps(J("GBAU.state.items.map(i => [i.id, i.typ, (i.o.moebel || []).map(m => m.d)])")))
             E("GBAU.view('walk')")
             steps(6)
-            p0 = E("NV.progs()")
+            p0 = E("NV.progs()"); L0 = lib.progs_liste(pg)
 
             # ---------------- the hammock in the afternoon ----------------
             if teil('matte') or teil('buch') or teil('musik'):
@@ -391,7 +391,7 @@ def main():
                 steps(8)
                 ck('Q gets one up', E("!PLAY.seat && !document.body.dataset.ruhe"))
                 ck('… and the lantern goes with the reader', E("GGBUCH.stand().laterne === null && !GAME.scene.children.some(c => c.userData && c.userData.ding === 'laterne-haken')"))
-            p1 = E("NV.progs()")  # (what a seat somewhere else shows has nothing to do with resting)
+            p1 = E("NV.progs()"); neu = lib.progs_neu(L0, lib.progs_liste(pg))  # (what a seat somewhere else shows has nothing to do with resting)
             # ---------------- a seat of today: the same rest there ----------------
             if teil('heute'):
                 # the scene „Feierabend im Garten“ in a garden without a plan: the bench of today, low sun, music
@@ -417,7 +417,7 @@ def main():
                 steps(6)
             ok, rep = lib.check_gl(pg)
             ck('every shader program within 16 textures, none broken', ok, json.dumps({k: rep[k] for k in ('programs', 'maxFrag', 'bad', 'broken')})[:300])
-            ck('hardly any new shader program', p1 - p0 <= 6, f"{p0} → {p1}")
+            ck('hardly any new shader program', p1 - p0 <= 6, json.dumps([p0, p1, neu]))
         except Exception as ex:
             import traceback
             traceback.print_exc()

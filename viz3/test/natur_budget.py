@@ -74,6 +74,7 @@ with lib.browser() as b:
         # (V23b: folded to one line at first, like „Stil“ – the panel has to do without scrolling at 1280 × 760)
         zu = J(f"(s => s && [s.querySelector('details').open, s.querySelector('summary').textContent])(document.querySelector('{SEC}'))")
         ck('at first „Budget“ is one line with the sum', bool(zu) and zu[0] is False and 'Budget' in zu[1] and '€' in zu[1], json.dumps(zu, ensure_ascii=False))
+        ck('folded, it holds no levels yet: a click on a house does not wait for them', E(f"document.querySelectorAll('{SEC} [data-s]').length") == 0)
         click(f'{SEC} summary')
         settle(3)
         u = J(UI)
