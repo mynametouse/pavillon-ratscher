@@ -106,6 +106,29 @@ with lib.browser() as b:
         E("GBAU.bestand('greenhouse', null)")
         steps(12)
         fertig()
+        # ---- planned things: a first faint track to a new house, none through a bed of a free form
+        n1 = J("BODENECHT.jetzt().n")
+        ids = J("""(() => { const add = (t, x, y, az) => { const p = LAGE.nach(x, y); return GBAU.add(t, p[0], p[1], { az: LAGE.az(az) }); };
+            const a = [add('laube', -6, -3, 90), add('beet-frei', 1, -11, 90)]; GG.waehle && GG.waehle(null); return a; })()""")
+        steps(30)
+        fertig()
+        G = J("""(() => { const L = GB3D.LIVE.get(IDS[0]), f = L.B.foot, a = (L.it.az * Math.PI) / 180, y = f.hy + (f.ver || 0) + 0.7, x = (f.door[0] + f.door[1]) / 2;
+            const tuer = [L.it.x + x * Math.sin(a) - y * Math.cos(a), L.it.y + x * Math.cos(a) + y * Math.sin(a)];
+            const P = GRASS.kahl().find(q => q.id === 'gbau:' + IDS[1]).P, m = P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length], [0, 0]);
+            let imBeet = 0; for (const p of P) for (const t of [0, 0.3, 0.6]) imBeet = Math.max(imBeet, BODENECHT.an(m[0] + (p[0] - m[0]) * t, m[1] + (p[1] - m[1]) * t)[1]);
+            return { tuer, imBeet, n: BODENECHT.jetzt().n }; })()""".replace('IDS', json.dumps(ids)))
+        w2 = E(f"{WEAR}({G['tuer'][0]}, {G['tuer'][1]}, 0.6)")
+        ck('a planned house gets a first faint track to its door, nobody walks through the planned bed', G['n'] > n1 and 0.08 < w2 < 0.6 and G['imBeet'] < 0.1, json.dumps([w2, G]))
+        E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
+        steps(3)
+        mi = J("LAGE.nach(-1, -5)")
+        E(f"GAME.orbit(215, 42, 28, [{mi[0]}, {mi[1]}, 0])")
+        steps(5)
+        lib.shot(pg, OUT, 'juni_geplant')
+        for i in ids:
+            E(f"GBAU.remove({json.dumps(i)})")
+        steps(12)
+        fertig()
         # ---- October: fallen leaves
         zeit('herbst')
         J2 = J("BODENGLSL.U.uBoJ.value.toArray()")

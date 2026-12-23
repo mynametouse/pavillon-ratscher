@@ -17,7 +17,6 @@
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
-import { inRect } from '../core/geo.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { NOPATH } from '../garden/env.js';
 import { gravelMask, GRASS, inPoly } from '../garden/grass.js';
@@ -353,7 +352,8 @@ export const BWKARTE = (() => {
     const SK = window.SITE_KLASSE;
     if (SK && SK.length)
       for (const q of SK)
-        if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y)) c = q.k | (c & 0xe0 || 0x60);
+        // natur-wege: imFleck – a free form counts inside its outline
+        if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && GRASS.imFleck(q.r, x, y)) c = q.k | (c & 0xe0 || 0x60);
     if (STREAM.inDitch(x, y, 0.2)) c = ECHT ? uferCode(x, y) : 0;
     if (!(c & 31)) return 0;
     // … and nothing where the runtime knows better
@@ -364,7 +364,8 @@ export const BWKARTE = (() => {
     if (STREAM.onBridge(x, y)) return 0;
     for (const f of window.SITE_FOOT || []) if (inLocal(f.b, x, y, f.hx, f.hy, f.ox, f.oy)) return 0;
     if (!NOPATH.value && gravelMask(x, y) > 0.08) return 0;
-    for (const q of R) if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y, q.pad ?? 0.12)) return 0; // (pad: natur-boden)
+    for (const q of R)
+      if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && GRASS.imFleck(q.r, x, y, q.pad ?? 0.12)) return 0; // natur-wege: imFleck, natur-boden: pad
     // a lawn inside Falko's garden is his own (class 18): it grows until he mows it
     if ((c & 31) === 1 && inPoly(x, y, STREAM.GARTEN)) c = (c & 0xe0) | 18;
     const T = STREAM.TERR;

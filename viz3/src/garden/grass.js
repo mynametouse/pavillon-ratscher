@@ -47,6 +47,10 @@ function footHideReg(im, kind = 'plant') {
 }
 // feat/garage: worn patches where nothing grows, switched by their owner (GRASS.bare(id, rect | null), rect { c, az, hx, hy } as above)
 const BARE = new Map();
+// natur-wege: a rect may carry P, an outline [[x, y] …] in site metres (free forms, gbau/gb_form.js): then only what lies inside it counts
+// (PP: several such outlines)
+const imFleck = (r, x, y, m = 0) =>
+  r.PP ? r.PP.some(P => inPoly(x, y, P)) : r.P ? inPoly(x, y, r.P) : inRect(r, x, y, m);
 // natur-boden: does the garage of the later phases stand (BUILD.garage)? In the garden of today it does not, unless a draft put it there – its
 // place in the meadow was a bare rectangle nobody could explain
 const garageDa = () => (window.PHASE | 0) > 0 || !!(window.GARAGE && window.GARAGE.stand === 'neu');
@@ -95,7 +99,7 @@ function footHideOne(e, R) {
     let h = e.kind === 'plant' && !((window.PHASE | 0) > 0) && inRect(amPavillonrand, x, y) ? 1 : 0; // natur-boden: the tufts and ferns along the pavilion's edge stood in a row in the open lawn
     if (!h)
       for (const q of R)
-        if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && inRect(q.r, x, y, 0.12)) {
+        if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && imFleck(q.r, x, y, 0.12)) {
           h = 1;
           break;
         }
@@ -457,6 +461,7 @@ Object.assign(GRASS, {
   platz,
   kahl: () => [...BARE].map(([id, r]) => ({ ...r, id })),
 }); // feat/bewuchs: footRects, bw; natur-boden: garageDa …
+GRASS.imFleck = imFleck; // natur-wege
 window.GRASS = GRASS;
 export function footHideApply() {
   const R = footRects();

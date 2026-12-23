@@ -178,12 +178,19 @@ export const LKAUF = (() => {
     }
     panel.innerHTML = h;
     panel.hidden = false;
+    // (Falko, 22.12.2026: „konnte ich das Einkaufsfenster nicht schließen“ – the mouse was still caught by the game)
+    if (window.HUD && window.HUD.fenster) window.HUD.fenster(panel, close);
     const x = panel.querySelector('h3 button');
     if (x) x.onclick = close;
     if (wire) wire(panel);
+    const haupt = panel.querySelector('.b.main:not([disabled])');
+    if (haupt) haupt.focus({ preventScroll: true }); // Enter does it
   }
   function close() {
     if (panel) panel.hidden = true;
+    // closed while the goods are being scanned: that ends, too – they stay in the basket
+    clearTimeout(S.scanT);
+    S.busy = false;
     if (S.till) {
       S.till.K.walker = false;
       S.till = null;

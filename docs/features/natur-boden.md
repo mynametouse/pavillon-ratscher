@@ -59,24 +59,29 @@ nur wenn sich etwas ändert. **Auf dem Laptop (UHD 620) nicht gemessen** – hie
 ## Tests
 
 - `node --test viz3/test/unit/natur_boden.test.mjs` (6): Wege um Häuser, ohne Knick, der zweite nutzt den ersten; die Suche endet; geschlossener Ring; die Karte.
-- `viz3/test/natur_boden.py` (11 Prüfungen, am echten Platz) mit Bildern in `out/natur_boden/`; `viz3/extra/natur-boden/tests.txt` dazu `bewuchs`, `garten_jahr`,
+- `viz3/test/natur_boden.py` (12 Prüfungen, am echten Platz) mit Bildern in `out/natur_boden/`; `viz3/extra/natur-boden/tests.txt` dazu `bewuchs`, `garten_jahr`,
   `garten_jahr_boden`, `garage`. Keine bestehende Prüfung geändert.
 
 ## Entscheidungen
 
 - Die Pfade sind geschätzt (kürzester bequemer Weg vom Tor zu den Türen), nicht nach Fotos. `boden_echt.js` `plan()` ist die eine Stelle dafür.
-- Geplantes, das breiter als 1,6 m ist, wird umgangen; schmaleres (Weg, Zaun) darf der Pfad kreuzen. Zu geplanten Häusern führt noch kein eigener Pfad.
+- Geplantes, das breiter als 1,6 m ist, wird umgangen; schmaleres (Weg, Zaun) darf der Pfad kreuzen. Um Beete in freier Form geht man herum, auf einem gezeichneten Weg
+  geht man entlang (dort wird nichts abgetreten). Zu jedem geplanten Haus führt eine erste, blasse Spur. Ab 20 m gezeichneter Wege sind die Pfade von heute weg (Lead, V23a).
 - Das Ufer ist nur am echten Platz (`LAGE.an`) bewachsen; „wie gezeichnet“ bleibt es kahl wie bisher.
 
 ## Noch offen
 
-- Trampelpfade zu geplanten Häusern; eine Möglichkeit, einen Pfad von Hand wegzunehmen.
-- Unebenheiten nur im Licht, nicht in der Form. Steine in der bloßen Erde.
+- Eine Möglichkeit, einen Pfad von Hand wegzunehmen (Pfade durch eigenes Gehen: `natur-pfade`).
+- Unebenheiten nur im Licht, nicht in der Form. Steine und Krümel ganz nah: `natur-nah`.
 - Die Sägefläche der Werkstatt und Huberts Seite haben keine Trampelspuren.
 - `?noboden` lässt nur die Karte weg (keine Pfade, keine Büschel), nicht die neuen Farben.
 
 ## Für den Lead
 
+0. **Zusammengeführt mit eurem V23a-Stand b1345be** (23.12., 02:30). In V23a steckt nur mein erster Zwischenstand 67debcaba; dieser Zweig bringt den Rest: Bachufer, Klee
+   aus der Nähe, Zweige, Karte in Schritten, Laufzeit der Wegsuche, Pfade um Geplantes. Die Konflikte in `bw_karte.js` (`imFleck` **und** `pad`, dazu `uferCode`) und
+   `boden_echt.js` (eure freien Formen und `angelegt`, meine Büschel an Geplantem) sind hier gelöst – bei Zweifel diese beiden Dateien von hier nehmen. `frisch` aus
+   `natur-aussen` (bb2646d) ist schon berücksichtigt. `natur-pfade` enthält meinen Stand 17016a8, also ohne diese Zusammenführung.
 1. `modules.txt`: drei neue Zeilen – `boden_rein.js`, `boden_glsl.js` vor `garden/env.js`, `boden_echt.js` nach `bewuchs/bewuchs.js` (es hängt sich an dessen `GRASS.onFoot`).
 2. **`flaechen` und andere:** wer Boden belegt, meldet ihn wie bisher mit `GRASS.bare(id, rect)` bzw. `SITE_KLASSE`; Kennungen `gbau:…` gelten als Geplantes (Büschel am Rand,
    Pfade gehen herum), alle anderen als abgetretene Stelle. Freie Umrisse: in `boden_echt.js` `sammle()` ergänzen, sobald es sie als Umriss gibt.

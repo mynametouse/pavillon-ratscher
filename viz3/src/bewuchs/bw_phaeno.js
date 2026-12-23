@@ -220,6 +220,21 @@ export const BWPHAENO = (() => {
       seeds: 0.25,
       col: lawnCol,
     },
+    // natur-flaechen: a flower meadow planned in the garden (gbau/gb_flaeche.js wiese-frei): the sward of a poor hay meadow, dense at its foot, cut
+    // in the middle of July and at the end of September; its flowers are models of their own (gbau/gb_gruen.js) – none drawn here
+    31: {
+      h0: 0.07,
+      hMax: 0.5,
+      g: 0.0125,
+      mow: { cuts: [196, 268], spread: 0 },
+      dens: 1,
+      w: 0.0062,
+      bend: 0.55,
+      flowers: 0,
+      seeds: 0.4,
+      kraft: { d: [1, 1], h: [1, 1], f: [0, 0] },
+      col: meadowCol,
+    },
   };
   const NC = 32;
   // growth per class: its own monthly rates (m/day; the species table's wachstum_cm_tag) or the common curve × its peak rate g
