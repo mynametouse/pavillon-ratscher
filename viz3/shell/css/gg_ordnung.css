@@ -107,6 +107,19 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{width:min(680px,ca
 #ggeig .gg-eb>.gg-teil>.gg-assi-anbau:only-child>span,#ggeig .gg-eb>.gg-teil>.gg-aufbau:not(.on):only-child>.gg-btn>span{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #ggeig .gg-eb>.gg-teil>details.gg-oe-box:only-child:not([open])>summary::after,#ggeig .gg-eb>.gg-teil>.gg-assi-anbau:only-child::after,#ggeig .gg-eb>.gg-teil>.gg-aufbau:not(.on):only-child>.gg-btn::after{content:"";position:absolute;right:11px;top:50%;width:6px;height:6px;margin-top:-4px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
 
+/* a low window (his laptop: 631 px): the same things a little closer together, so that a house with all its sections still needs no scrolling */
+@media (max-height:700px){
+#ggeig{padding:10px 12px}
+#ggeig .gg-eb{gap:6px}
+#ggeig .gg-eh>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px}
+#ggeig .gg-eh small{margin-top:0}
+#ggeig .gg-teil+.gg-teil{padding-top:6px}
+#ggeig .gb-row{margin:4px 0}
+#ggeig .gb-cost{margin-top:6px;padding:5px 9px}
+#ggeig .gg-schau-ein{gap:5px}
+#ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary,#ggeig .gg-eb>.gg-teil>.gg-assi-anbau:only-child,#ggeig .gg-eb>.gg-teil>.gg-aufbau:not(.on):only-child>.gg-btn{height:38px;gap:0}
+}
+
 /* ---- „Was ist neu?“ ---- */
 #ggneu{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,22,16,.42);font:400 13px/1.4 var(--f-body);color:var(--ink)}
 #ggneu[hidden]{display:none}
