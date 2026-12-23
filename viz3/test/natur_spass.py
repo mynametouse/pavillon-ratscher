@@ -475,7 +475,7 @@ with lib.browser() as b:
             n0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             pg.keyboard.press('e')
             spur = []
-            for n in range(60):
+            for n in range(80):  # (twenty seconds: with the water the right way round it runs a quarter too fast at first and takes ten to calm down)
                 steps(5)
                 spur.append(J(f"(() => {{ const Z = TS.X({i}).z; return [+Z.front.toFixed(2), +Z.S.w.toFixed(2), GGSPRAD.S.toene]; }})()"))
                 if n in (6, 12, 13, 14, 15):
