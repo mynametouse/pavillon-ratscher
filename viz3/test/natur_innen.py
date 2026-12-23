@@ -109,6 +109,13 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'sitzt')
         E("GAME.step(0.3, 1)")
         steps(6)
+        # ---- a small thing to do: the page of the book on the table
+        E(f"(() => {{ const t = NI.L({a}).B.innen.liste.find(e => e.d === 'lesezeug'), R = NI.L({a}).B.innen.raum; NI.stell({a}, (t.x + (t.x > 0 ? -0.75 : 0.75)) / R.hw, (t.y + 0.55) / R.hd, 180, -25); }})()")
+        time.sleep(0.4)
+        steps(6)
+        l = E("KERN.acts().find(q => q.id === 'gginnen:tun').label()")
+        E("KERN.acts().find(q => q.id === 'gginnen:tun').run()")
+        ck('something to do with the things: reading, the cat, a record …', bool(l) and E("GGINNENTUN.S.getan") == 1, str(l))
         E(f"GBAU.remove({a})")
         steps(4)
         # ---- every room

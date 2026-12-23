@@ -312,6 +312,7 @@ gg/gg_innen_buendel.js      # natur-innen the things of a room merged per materi
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
+gg/gg_innen_tun.js          # natur-innen little things to do in a room: read, stroke the cat, chords, a record (GGINNENTUN)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
 # echt-bauen werkplan: how every planned building is really built, part by part and hand by hand (after the furnishing whose things it places)
 gbau/gb_werk_texte.js       # echt-bauen werkplan what is said at every step: what, how one sees it is right, the usual mistake, tools, material – pure (GBWTEXT)

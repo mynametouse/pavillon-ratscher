@@ -374,7 +374,7 @@ export const INNENWERK = H => {
     const f = o.voll ?? 0.75;
     if (inhalt) K.rund(inhalt, [x, y, z + 0.004], [x, y, z + h * f], r * 0.92, { seg: 12 });
     K.dreh(
-      'glas',
+      'glasklar',
       [x, y, z],
       [
         [0, 0],

@@ -439,7 +439,7 @@ export const INNEN_C = (H, W, A) => {
         [0.2, 0.026],
         [0.2, 0.0],
       ],
-      { ax: 'y', seg: 44, kipp: [['z', 180, [0, -0.0, 0]]] }
+      { ax: 'y', seg: 44 }
     );
     K.scheibe('spiegel', [0, 0.004, 0.23], 0.202, 'y', { seg: 40 });
     K.box('leder', -0.012, 0.012, -0.016, -0.013, 0.44, 0.67, { g: 'z' });
@@ -459,16 +459,16 @@ export const INNEN_C = (H, W, A) => {
         [0.152, 0.043],
         [0.142, 0.036],
       ],
-      { ax: 'y', seg: 44, kipp: [['z', 180, [0, 0, 0]]] }
+      { ax: 'y', seg: 44 }
     );
     blatt(K, 'uhrblatt', 33, 2, (i, j) => {
       const a = (i / 32) * 2 * PI,
         r = j ? 0.143 : 0;
       return [
-        -Math.sin(a) * r,
+        Math.sin(a) * r,
         0.0125,
         0.16 + Math.cos(a) * r,
-        0.5 + (Math.sin(a) * j) / 2,
+        0.5 - (Math.sin(a) * j) / 2,
         0.5 + (Math.cos(a) * j) / 2,
       ];
     });
@@ -1139,14 +1139,14 @@ export const INNEN_C = (H, W, A) => {
         b = 0.5 * Math.pow(Math.sin(Math.pow(t, 0.72) * PI), 0.8) + 0.02;
       blattform.push([b * (i % 2 && i > 2 && i < 11 ? 0.62 : 1), t - 0.12]);
     }
-    const V = { blattdunkel: { v: [], i: [] }, fblatt: { v: [], i: [] } };
+    const V = { fblattd: { v: [], i: [] }, fblatt: { v: [], i: [] } };
     for (let k = 0; k < 13; k++) {
       const a = k * 2.4 + R.r(-0.2, 0.2),
         h = 0.55 + (k / 13) * 0.5 + R.r(-0.04, 0.04),
         w = 0.31 * (1 - k / 22) * R.r(0.8, 1.05) * (k < 2 ? 0.8 : 1),
         g = R.r(0.2, 0.3) * (1 - k / 40),
         e = [Math.cos(a) * w, Math.sin(a) * w, h],
-        M = V[k % 3 ? 'blattdunkel' : 'fblatt'];
+        M = V[k % 3 ? 'fblattd' : 'fblatt'];
       K.rohr(
         'blattstiel',
         [
@@ -1686,7 +1686,7 @@ export const INNEN_C = (H, W, A) => {
       const x = -0.285 + i * 0.114;
       K.rund('zink', [x, 0, z - 0.018], [x, 0, z], 0.038, { seg: 18 });
       K.dreh(
-        'glas',
+        'glasklar',
         [x, 0, 0],
         [
           [0, 0],
@@ -1798,7 +1798,7 @@ export const INNEN_C = (H, W, A) => {
     K.rund('fichte', [-0.13, 0.0, 0.14], [-0.17, -0.05, 0.262], 0.006, { seg: 7 });
   };
   BAU.malzeug = K => {
-    glas(K, -0.15, -0.05, 0, 0.042, 0.11, 'wasser', { deckel: null, voll: 0.5 });
+    glas(K, -0.15, -0.05, 0, 0.042, 0.11, 'klarwasser', { deckel: null, voll: 0.5 });
     [
       [-0.02, 0.012, 0.21, 'fichte', 'kohle'],
       [0.018, -0.008, 0.24, 'rotlack', 'seil'],

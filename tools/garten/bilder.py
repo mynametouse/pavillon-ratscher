@@ -359,6 +359,7 @@ window.BT = (() => {
     if (cv().width !== W || cv().height !== H) throw new Error('Bildfläche ' + cv().width + ' × ' + cv().height + ' statt ' + W + ' × ' + H);
     P.mode = 'walk'; P.x = K.C[0]; P.y = K.C[1]; P.feet = K.C[2] - P.eyeH; P.yaw = K.blick; P.pitch = -K.el; P.body = K.blick;
     window.FOVX = K.fov;
+    delete cam._ort; // natur-innen: core/matrizen.js keeps the camera's old matrix when it comes back to the same place from the model view (lookAt left it half made)
     try { GAME.shot(); } finally {
       const c = S.pic[slot] || (S.pic[slot] = Object.assign(document.createElement('canvas'), { width: W, height: H }));
       c.getContext('2d', { willReadFrequently: true }).drawImage(cv(), 0, 0, W, H);

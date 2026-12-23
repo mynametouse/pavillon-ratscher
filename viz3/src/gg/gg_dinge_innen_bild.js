@@ -16,7 +16,7 @@ export const INNENMAT = (() => {
       return c;
     };
   const M = {
-    'i-weiss': t(MAT.linen, 1.02, 1.0, 0.95),
+    'i-weiss': t(MAT.linen, 1.42, 1.5, 1.6),
     'i-senf': t(MAT.linen, 0.72, 0.4, 0.075),
     'i-rost': t(MAT.linen, 0.5, 0.135, 0.06),
     'i-salbei': t(MAT.linen, 0.31, 0.37, 0.25),
@@ -30,6 +30,13 @@ export const INNENMAT = (() => {
     'i-holzsalbei': t(MAT.kvh, 0.37, 0.6, 0.72),
     'i-fichtedecke': t(MAT.kvh, 1.0, 0.82, 0.55),
     'i-spiegel': () => plain({ map: INNENBILD.spiegel(), roughness: 0.16 }),
+    // clear glass in a room: hardly any sky in it
+    'i-glas': () => {
+      const m = plain({ color: 0xe6eeea, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.27 });
+      m.envMapIntensity = 0.35;
+      m.depthWrite = false;
+      return m;
+    },
     'i-bernstein': () => {
       const m = plain({
         color: 0xc9822e,
@@ -341,6 +348,30 @@ export const INNENBILD = (() => {
         q.fillRect(x, y + 1.4, 2, 1.4);
         q.fillStyle = `rgba(255,253,247,${R.r(0.15, 0.5)})`;
         q.fillRect(x, y, 2, 1.6);
+      }
+    }),
+    // a red tabby: short hair along the body, darker bands across it
+    katzenfell: leinwand(256, 256, [1, 1], (q, w, h, R) => {
+      q.fillStyle = '#c4874f';
+      q.fillRect(0, 0, w, h);
+      for (let i = 0; i < 9; i++) {
+        const y = (i + 0.5) * (h / 9);
+        q.strokeStyle = 'rgba(140,78,38,0.34)';
+        q.lineWidth = R.r(6, 11);
+        q.beginPath();
+        for (let x = -8; x <= w + 8; x += 8)
+          q.lineTo(x, y + 5 * Math.sin((x / w) * 12.566 + i) + 2 * Math.sin((x / w) * 25.13));
+        q.stroke();
+      }
+      for (let i = 0; i < 9000; i++) {
+        q.strokeStyle = `rgba(${R() > 0.5 ? '246,206,156' : '104,54,24'},${R.r(0.08, 0.32)})`;
+        q.lineWidth = 0.9;
+        const x = R() * w,
+          y = R() * h;
+        q.beginPath();
+        q.moveTo(x, y);
+        q.lineTo(x + R.r(-2, 2), y + R.r(5, 11));
+        q.stroke();
       }
     }),
     // a fleece: curls of wool, thousands of small arcs from shade to light

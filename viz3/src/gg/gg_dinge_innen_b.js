@@ -982,7 +982,7 @@ export const INNEN_B = (H, W) => {
       { seg: 32 }
     );
     K.ring('emailleblau', [-0.05, 0.02, z + 0.102], 0.178, 0.0032, 'z', { seg: 32, rad: 6 });
-    K.scheibe('wasser', [-0.05, 0.02, z + 0.058], 0.141, 'z', { seg: 28 });
+    K.scheibe('klarwasser', [-0.05, 0.02, z + 0.058], 0.141, 'z', { seg: 28 });
     const kr = [0.21, -0.11, z];
     K.dreh(
       'emaille',
@@ -1256,7 +1256,7 @@ export const INNEN_B = (H, W) => {
       glas(K, x, y, 0, r, h, inh, { deckel: i > 2 ? 'zink' : null });
       if (i < 3) {
         // a glass lid, the rubber ring, the wire clip
-        K.rund('glas', [x, y, h], [x, y, h + 0.012], r * 0.92, { seg: 14 });
+        K.rund('glasklar', [x, y, h], [x, y, h + 0.012], r * 0.92, { seg: 14 });
         K.ring('orangelack', [x, y, h], r * 0.92, 0.0032, 'z', { seg: 18, rad: 5 });
         K.rohr(
           'blank',
@@ -1489,7 +1489,7 @@ export const INNEN_B = (H, W) => {
       [0.108, 0.045, 0.045, 0.1, 0.035],
     ].forEach(([x, y, r, h, k]) => {
       K.dreh(
-        'glas',
+        'glasklar',
         [x, y, 0],
         [
           [0, 0.004],
@@ -1500,14 +1500,14 @@ export const INNEN_B = (H, W) => {
         ],
         { seg: 20 }
       );
-      K.ring('glas', [x, y, h], r, 0.0016, 'z', { seg: 20, rad: 4 });
+      K.ring('glasklar', [x, y, h], r, 0.0016, 'z', { seg: 20, rad: 4 });
       K.scheibe('sand', [x, y, 0.011], r * 0.9, 'z', { seg: 16 });
       kerze(K, x, y, 0.011, r * 0.56, k);
     });
   };
   BAU.lichterglas = K => {
     K.dreh(
-      'glas',
+      'glasklar',
       [0, 0, 0],
       [
         [0, 0.004],
@@ -1743,7 +1743,7 @@ export const INNEN_B = (H, W) => {
     );
     for (const z of [0.05, 0.165]) K.ring('kupfer', [0, 0, z], 0.2465, 0.004, 'z', { seg: 40, rad: 5, s: [1, 0.862] });
     K.platte(
-      'wasser',
+      'klarwasser',
       Array.from({ length: 24 }, (_, i) => [
         Math.cos((i / 24) * 2 * PI) * 0.224,
         Math.sin((i / 24) * 2 * PI) * 0.224 * 0.86,

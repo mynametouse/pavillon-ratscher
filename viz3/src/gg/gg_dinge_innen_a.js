@@ -163,7 +163,7 @@ export const INNEN_A = (H, W) => {
       text: 'Dreibeiniger Schemel aus Eiche, wackelt auf keinem Boden.',
       kat: 'sitzen',
       bau: 'dreibein',
-      mass: [0.36, 0.45, 0.36],
+      mass: [0.37, 0.45, 0.37],
       passt: [L, S, G, U],
       nutzen: [sitz(0, 0.45)],
       preis: 55,
@@ -606,59 +606,94 @@ export const INNEN_A = (H, W) => {
   };
   BAU.katzenkorb = K => {
     W.korb(K, 'weide', 0, 0, 0, 0.2, 0.262, 0.17, { s: [1, 0.86], reihen: 8, n: 18 });
-    decke(K, 'wollhell', -0.178, 0.178, -0.15, 0.15, 0.1, 0.05, {
-      r: 0.045,
-      bauch: -0.015,
-      knitter: 0.006,
-      nx: 7,
-      ny: 7,
+    // a round cushion of wool
+    K.dreh(
+      'wollhell',
+      [0, 0, 0],
+      [
+        [0.19, 0.03],
+        [0.196, 0.06],
+        [0.178, 0.092],
+        [0.12, 0.102],
+        [0, 0.096],
+      ],
+      { seg: 28, s: [1, 0.85] }
+    );
+    // the cat, rolled up: one skin from the rump round the basket to the neck, its middle filled; head on the paws, the tail over them
+    const m = 'katzenfell',
+      nu = 19,
+      nv = 27,
+      weg = t => {
+        const a = (-60 + t * 262) * (PI / 180);
+        return [Math.cos(a) * 0.088, Math.sin(a) * 0.072, 0.156 + 0.01 * Math.sin(t * PI)];
+      };
+    blatt(K, m, nu, nv, (i, j) => {
+      const t = j / (nv - 1),
+        p = weg(t),
+        q = weg(Math.min(1, t + 0.02)),
+        o = weg(Math.max(0, t - 0.02)),
+        l = Math.hypot(q[0] - o[0], q[1] - o[1]),
+        dx = (q[0] - o[0]) / l,
+        dy = (q[1] - o[1]) / l,
+        w = (i / (nu - 1)) * 2 * PI,
+        r = (0.074 - 0.02 * t) * Math.pow(Math.sin(PI * Math.min(1, 0.07 + t * 0.86)), 0.42),
+        c = Math.cos(w) * r * 1.02,
+        s = Math.sin(w) * r * 1.0;
+      return [p[0] + dy * c, p[1] - dx * c, p[2] + s, (i / (nu - 1)) * 2, t * 2.4];
     });
-    // the cat, rolled up: the back round the basket, head on the paws, tail along the nose
-    const m = 'katze',
-      pts = [];
-    for (let i = 0; i <= 17; i++) {
-      const a = (-35 + i * 14.6) * (PI / 180);
-      pts.push([Math.cos(a) * 0.092, Math.sin(a) * 0.076 + 0.005, 0.158 + 0.006 * Math.sin(i / 2)]);
-    }
-    pts.forEach((p, i) => {
-      const t = i / 17,
-        r = 0.05 + 0.027 * Math.sin(t * PI * 0.95 + 0.25);
-      K.kugel(m, p, r, { s: [1.05, 1.05, 1], seg: [12, 7] });
+    K.kugel(m, [0, 0.0, 0.15], 0.07, { s: [1.05, 0.9, 0.85], seg: [16, 10] });
+    const kopf = [-0.075, 0.06, 0.192],
+      kd = [['z', -28, kopf]];
+    K.kugel(m, kopf, 0.046, { s: [1.04, 1, 0.86], seg: [20, 14], kipp: kd });
+    K.kugel('katzehell', [kopf[0], kopf[1] + 0.036, kopf[2] - 0.013], 0.019, {
+      s: [1.25, 0.9, 0.72],
+      seg: [14, 10],
+      kipp: kd,
     });
-    K.kugel(m, [0, 0.005, 0.155], 0.075, { s: [1.1, 0.95, 0.8], seg: [14, 9] });
-    const kopf = [0.072, 0.078, 0.187];
-    K.kugel(m, kopf, 0.045, { s: [1.05, 1, 0.9], seg: [16, 12] });
-    K.kugel('katzehell', [kopf[0] - 0.028, kopf[1] + 0.024, kopf[2] - 0.012], 0.021, {
-      s: [1.1, 1, 0.75],
-      seg: [10, 8],
+    K.kugel('blueterosaz', [kopf[0], kopf[1] + 0.053, kopf[2] - 0.006], 0.0042, {
+      s: [1.3, 0.7, 0.8],
+      seg: [8, 6],
+      kipp: kd,
     });
     for (const q of [-1, 1]) {
-      const c = [kopf[0] + 0.008 + q * 0.016, kopf[1] - 0.008 + q * 0.025, kopf[2] + 0.03];
+      // closed eyes, ears with their pale insides
+      K.rohr(
+        'schwarzeisen',
+        [-0.009, 0, 0.009].map(a => [
+          kopf[0] + q * 0.019 + a,
+          kopf[1] + 0.0445 - Math.abs(a) * 0.2 - 0.004,
+          kopf[2] + 0.004 - 0.0035 * (1 - Math.pow(a / 0.009, 2)),
+        ]),
+        0.0011,
+        { seg: 6, rad: 4, kipp: kd }
+      );
+      const c = [kopf[0] + q * 0.027, kopf[1] - 0.004, kopf[2] + 0.027];
       K.dreh(
         m,
         c,
         [
-          [0.0165, 0],
-          [0.012, 0.014],
-          [0, 0.032],
+          [0.0175, 0],
+          [0.013, 0.015],
+          [0.0, 0.034],
         ],
-        { seg: 6, s: [0.6, 1], kipp: [['z', -30, c]] }
+        { seg: 10, s: [1, 0.5], kipp: [['y', q * 16, c], ...kd] }
       );
     }
     K.rohr(
       m,
       [
-        [0.1, -0.05, 0.14],
-        [0.14, 0.02, 0.135],
-        [0.12, 0.09, 0.135],
-        [0.05, 0.125, 0.14],
-        [-0.02, 0.125, 0.145],
+        [0.075, -0.05, 0.135],
+        [0.135, 0.0, 0.132],
+        [0.115, 0.08, 0.135],
+        [0.05, 0.118, 0.14],
+        [-0.03, 0.125, 0.145],
+        [-0.075, 0.12, 0.15],
       ],
-      0.016,
-      { seg: 16, rad: 8 }
+      0.0145,
+      { seg: 30, rad: 9 }
     );
     for (const q of [0, 1])
-      K.kugel(m, [0.005 - q * 0.014, 0.098 + q * 0.02, 0.14], 0.019, { s: [1.7, 1, 0.8], seg: [10, 7] });
+      K.kugel(m, [-0.05 + q * 0.034, 0.098 + q * 0.006, 0.147], 0.0165, { s: [1, 1.7, 0.8], seg: [12, 8] });
   };
   // wool locks on a surface: small tufts, each a bent flat cone; ort(u, v) → [x, y, z, up-normal …]
   function locken(K, R, n0, ort, g = 0.022) {
@@ -954,7 +989,7 @@ export const INNEN_A = (H, W) => {
         t * 0.75,
       ];
     });
-    K.kugel('strick', [0, 0, 0.31], 0.022, { s: [1, 1, 0.5], seg: [10, 6] });
+    K.kugel('strick', [0, 0, 0.308], 0.062, { s: [1, 1, 0.24], seg: [18, 8] });
   };
   BAU.bodenkissen = K => {
     const st = (m, x, y, z, a, k) =>
@@ -990,33 +1025,28 @@ export const INNEN_A = (H, W) => {
       ],
       { seg: 28 }
     );
+    // the fleece on it: thicker in the middle, its curls hanging a little over the edge
     const R = zufall(4);
-    blatt(
-      K,
-      'fell',
-      17,
-      5,
-      (i, j) => {
-        const a = -(i / 16) * 2 * PI,
-          r = 0.178 * Math.sin(((j / 4) * PI) / 2);
-        return [
-          Math.sin(a) * -r,
-          Math.cos(a) * -r,
-          0.434 - 0.02 * Math.pow(j / 4, 4),
-          Math.sin(a) * r,
-          Math.cos(a) * r,
-        ];
-      },
-      null
-    );
+    blatt(K, 'fell', 33, 8, (i, j) => {
+      const a = -(i / 32) * 2 * PI,
+        t = j / 7,
+        locke = i % 32 === 0 ? 0 : Math.sin(i * 2.7) * 0.5 + Math.sin(i * 4.9) * 0.5,
+        r = 0.182 * Math.sin((t * PI) / 2) * (1 + 0.035 * locke * t);
+      return [
+        Math.sin(a) * -r,
+        Math.cos(a) * -r,
+        0.444 - 0.034 * Math.pow(t, 3.5) + 0.004 * locke * t * (1 - t) * 4 - (j === 7 ? 0.016 + 0.006 * locke : 0),
+        Math.sin(a) * r,
+        Math.cos(a) * r,
+      ];
+    });
     locken(
       K,
       R,
-      150,
-      (u, v) => {
-        const a = u * 2 * PI,
-          r = 0.172 * Math.sqrt(v);
-        return [Math.cos(a) * r, Math.sin(a) * r, 0.43 - 0.018 * Math.pow(r / 0.17, 4)];
+      130,
+      u => {
+        const a = u * 2 * PI;
+        return [Math.cos(a) * 0.172, Math.sin(a) * 0.172, 0.42, -35];
       },
       0.02
     );
@@ -1200,7 +1230,7 @@ export const INNEN_A = (H, W) => {
       return [
         x,
         y + 0.008 * Math.sin(u * 9),
-        0.008 + 0.0035 * Math.sin(u * 13 + v * 3) * (0.4 + rand) + 0.004 * Math.max(0, Math.sin(u * 6 + 2)) * rand,
+        0.0085 + 0.0018 * Math.sin(u * 13 + v * 3) + 0.004 * Math.max(0, Math.sin(u * 6 + 2)) * rand,
         u,
         v,
       ];
