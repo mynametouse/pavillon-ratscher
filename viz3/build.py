@@ -126,7 +126,9 @@ def three_ohne_doppelte():
     if not os.path.exists(f) or open(f, encoding='utf8').read() != src:
         open(f + '.%d' % os.getpid(), 'w', encoding='utf8').write(src); os.replace(f + '.%d' % os.getpid(), f)
     n = os.path.join(H, 'node_modules', 'three', 'examples')
-    return ['--alias:three=' + f, '--alias:three/examples=' + n, '--alias:three/addons=' + os.path.join(n, 'jsm')]
+    # laden: the rounded box worked out once per shape, the same numbers (src/boot/laden_rundbox.js); an exact path goes before the folder's alias
+    return ['--alias:three=' + f, '--alias:three/examples=' + n, '--alias:three/addons=' + os.path.join(n, 'jsm'),
+            '--alias:three/examples/jsm/geometries/RoundedBoxGeometry.js=' + os.path.join(H, 'src', 'boot', 'laden_rundbox.js')]
 cmd = ['npx', '--yes', 'esbuild@0.24.0', os.path.join(H, 'src', '_main.js'), '--bundle', '--format=esm', '--target=es2020', '--outfile=' + os.path.join(D, 'app.js'), '--log-level=warning']
 cmd += three_ohne_doppelte()
 if minify: cmd.append('--minify')

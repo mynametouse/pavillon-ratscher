@@ -84,7 +84,7 @@ function frame0(now) {
   } // back in the 3D tab: fresh size and a sharp frame at once
   // laden: while the files come and the scene is built from them the world stands still. It used to run on, sixty times a second, half built: the
   // walkers, the lawn's map (worked out anew at every change, seconds each time), the blades, the zones – all of it taken from the loading. From the
-  // preparation of the graphics on it runs, a quarter of the time at most: what it works out in small steps is ready when the page opens
+  // preparation of the graphics on it runs, a third of the time at most: what it works out in small steps is ready when the page opens
   if (!LOAD.ready) {
     if (!LOAD.finished || LOAD.flushing || performance.now() < weltDran) {
       requestAnimationFrame(frame);
@@ -124,7 +124,7 @@ function frame0(now) {
   // compiling in the background (seconds each on Windows without a graphics card) and froze the page
   if (!LOAD.ready) {
     const jetzt = performance.now();
-    weltDran = jetzt + 3 * (jetzt - weltT0); // laden
+    weltDran = jetzt + 2 * (jetzt - weltT0); // laden
     requestAnimationFrame(frame);
     return;
   }

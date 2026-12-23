@@ -105,6 +105,7 @@ pavilion/phases.js          # construction phases with materials and costs (data
 pavilion/phaseui.js         # 
 npc/npc.js                  # Hubert, Ronald, goats, tractor: walkers, dialogue UI
 npc/npc_real.js             # rigged glTF figures for the neighbours, figure shadows
+boot/laden_netze.js         # natur-laden the parts of many meshes written straight into one net, bit for bit as three would – pure (LADENETZE)
 render/zmerge.js            # merges the static meshes created so far (later modules are not merged)
 # feat/garten-buendel-fern
 render/fern_buendel.js      # garten-buendel-fern the parts of each door (leaf, frame of a pane …) and of the band saw's head merged per material inside their moving group, once at load (FERNBUENDEL, ?nobuendelfern)

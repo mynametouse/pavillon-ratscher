@@ -30,11 +30,11 @@ def dist_daneben(ziel, aus=os.path.join(V3, 'dist')):
         if f in ('app.js', 'index.html', 'pavillon-ratscher.html') or re.match(r'(app|teil)[-.].*js$', f): continue
         if not os.path.lexists(os.path.join(ziel, f)): os.symlink(os.path.realpath(os.path.join(aus, f)), os.path.join(ziel, f))
 
-def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False):
+def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0):
     """One load to the end; returns the sections (s), LADEZEIT's numbers when the build has them, the files, errors, the CPU profile."""
     with lib.browser() as b:
         errs = []; pg = lib.page(b, 1280, 631, errs, tier=tier)
-        pg.add_init_script("try { performance.setResourceTimingBufferSize(4000) } catch (e) {}")
+        pg.add_init_script("try { performance.setResourceTimingBufferSize(4000); window.__LT = []; new PerformanceObserver(l => { for (const e of l.getEntries()) __LT.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}")
         cdp = pg.context.new_cdp_session(pg)
         if warm:   # a second visit: the files come from the browser's own store
             pg.goto(f'http://localhost:{p}/index.html{query}', timeout=300000, wait_until='domcontentloaded')
@@ -59,6 +59,11 @@ def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False):
           e.encodedBodySize, e.decodedBodySize, e.initiatorType]))"""))
         r['info'] = json.loads(pg.evaluate("""JSON.stringify({ prog: GAME.R.info.programs.length, tex: GAME.R.info.memory.textures, geo: GAME.R.info.memory.geometries, prep: GAME.RENDER.prepMs, tier: GAME.RENDER.tier,
           mem: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, meshes: (() => { let n = 0; GAME.scene.traverse(o => { if (o.isMesh) n++; }); return n; })() })"""))
+        # the first seconds of the open page: how long it was busy at a stretch (what was put off must not make it stutter now)
+        if nach:
+            pg.wait_for_timeout(nach * 1000); a = (r['log']['t0'] + [t for t, x in r['log']['steps'] if x == 'fertig'][0]) if fertig else 0
+            lt = [d for t, d in json.loads(pg.evaluate("JSON.stringify(window.__LT)")) if a < t < a + nach * 1000]
+            r['danach'] = {'n': len(lt), 'ms': sum(lt), 'max': max(lt or [0]), 'prog': pg.evaluate("GAME.R.info.programs.length")}
         r['errs'] = [e for e in errs if 'Texture marked' not in e]
     return r
 
@@ -177,7 +182,7 @@ if 'vergleich' in WAS:
             R = {k: [] for k in ZU}
             for i in range(n):
                 for k in (list(ZU) if i % 2 == 0 else list(ZU)[::-1]):
-                    r = lade(ZU[k], bremse=bremse); a = abschnitte(r); R[k].append((a, r)); print(f"{lage:12s} {k:8s} {a} files {len(r['files'])} {r['info']}", flush=True)
+                    r = lade(ZU[k], bremse=bremse, nach=12); a = abschnitte(r); R[k].append((a, r)); print(f"{lage:12s} {k:8s} {a} files {len(r['files'])} {r['info']} then {r['danach']}", flush=True)
                     ck(f'{lage} {k} {i + 1}: opens without errors', r['fertig'] and not [e for e in r['errs'] if e.startswith('PAGEERR')], ' | '.join(r['errs'][:2])[:200])
             names = []
             for k in ZU:
@@ -186,6 +191,8 @@ if 'vergleich' in WAS:
             for x in names:
                 v = {k: statistics.median([a.get(x, 0) for a, _ in R[k]]) for k in ZU}
                 print(f"   {x:22s} vorher {v['vorher']:6.1f}   nachher {v['nachher']:6.1f}   {v['nachher'] - v['vorher']:+6.1f}")
+            for x in ('n', 'ms', 'max'):
+                v = {k: statistics.median([r['danach'][x] for _, r in R[k]]) for k in ZU}; print(f"   the 12 s after it opened, long tasks {x:4s} vorher {v['vorher']:6.0f}   nachher {v['nachher']:6.0f}")
             mb = {k: sum(f[3] for f in R[k][0][1]['files'] if f[1] < R[k][0][0]['gesamt'] * 1000) / 1e6 for k in ZU}
             print(f"   files until the end: vorher {mb['vorher']:.1f} MB, nachher {mb['nachher']:.1f} MB")
             json.dump({k: [(a, {q: w for q, w in r.items() if q != 'profil'}) for a, r in v] for k, v in R.items()}, open(os.path.join(OUT, 'vergleich_' + lage.replace(' ', '_') + '.json'), 'w'))

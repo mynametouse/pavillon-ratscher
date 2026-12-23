@@ -254,6 +254,36 @@ const softHint = () => {
     2500
   );
 };
+// laden: the world's first steps behind the loading screen. What is worked out in small steps beside the game – the map of the lawn, of the blades,
+// the houses' plans, the streets' things – waited while the page loaded (game/game.js); it is done now, at most two and a half seconds, until a step
+// costs next to nothing: the page opens calm, and nothing on the lawn changes under one's eyes
+async function vorlauf() {
+  if (OFFLINE || window.FREEZE) return;
+  LADEZEIT.beginne('Vorlauf');
+  const offen = () =>
+    (window.BODENECHT && BODENECHT.jetzt().offen) || (window.BWKARTE && BWKARTE.site && BWKARTE.site.job);
+  const t0 = performance.now(),
+    grenze = GLINFO.soft ? 6000 : 2500;
+  let ruhig = 0,
+    luft = t0;
+  while (ruhig < 8 && performance.now() - t0 < grenze) {
+    const a = performance.now();
+    if (window.BWKARTE && BWKARTE.site) for (let k = 0; k < 8 && BWKARTE.site.job; k++) BWKARTE.tick();
+    KERN.update(0.033);
+    for (const fn of window.TICKS || [])
+      try {
+        fn(0.033);
+      } catch (e) {}
+    const d = performance.now() - a;
+    ruhig = d < 7 && !offen() ? ruhig + 1 : 0;
+    if (performance.now() - luft > 60) {
+      LOAD.alive = performance.now();
+      await new Promise(r => setTimeout(r, 0));
+      luft = performance.now();
+    }
+  }
+  LOADLOG.note('Vorlauf ' + Math.round(performance.now() - t0) + ' ms' + (offen() ? ', noch nicht fertig' : ''), true);
+}
 whenLoaded(() => {
   LOAD.prepStart = performance.now();
   FARBBUENDEL.start(); // farb-buendel: the many small things drawn together, before the shaders are made
@@ -261,6 +291,7 @@ whenLoaded(() => {
   // finished pavilion's pictures and shadow went up first, and the garden's own followed when the loading screen was gone)
   prepareGPU(sayLoading, startPhase)
     .catch(e => console.warn('prepare', e))
+    .then(vorlauf) // laden
     .then(() => {
       hideLoading();
       softHint();
