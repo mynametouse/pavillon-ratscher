@@ -37,7 +37,8 @@ Ladeprotokoll sagte nicht, wofür – es behielt nur die letzten 40 Schritte.
 - **`LADEMALEN`** (`boot/laden_malen.js`): Körner und Sprenkel des Bodens gehen direkt in die Bildpunkte statt als 140 000 einzelne Zeichenbefehle, weiche Flecken werden
   nur in ihrem Kasten verwischt.
 - **Bilder gehen hoch, während die Grafikkarte Programme übersetzt** (`render/render.js` `compileShown` → `nebenher`): Vorher wartete die Seite erst auf alle Programme
-  und lud dann die Bilder hoch. Ohne `KHR_parallel_shader_compile` (GitHub, Software-Grafik) wird kein Programm mehr einzeln abgefragt: Jede Abfrage hielt die Seite an.
+  und lud dann die Bilder hoch. Ohne `KHR_parallel_shader_compile` (GitHub, Software-Grafik) wird kein Programm mehr einzeln abgefragt; das dauert dort gleich lang, aber die Tests
+  gehen so denselben Weg wie eine echte Grafikkarte.
   Im Test spielt ein Skript die Erweiterung nach. `LADESHADER.frueh` (Programme schon bestellen, während die Dateien kommen) läuft nur mit der Erweiterung, also mit
   einer echten Grafikkarte; auf GitHub steht dort 0, das ist so gewollt (`?frueh=1` erzwingt es).
 - **Der Ladebildschirm geht erst weg, wenn das erste Bild fertig ist.** Vorher ging er, während die Grafik noch rechnete, und man sah ein stehendes Bild. Das Protokoll

@@ -329,9 +329,8 @@ async function compileShown(say, vorBild) {
     if (o.isLight) lampen.push(o);
   });
   const buehne = Object.create(scene, { traverseVisible: { value: f => lampen.forEach(f) } });
-  // laden: without the extension (a software renderer) there is no asking without waiting. Asked one by one, each program held up the page, and the first
-  // picture still had to wait 13 s for the graphics (GitHub, 23.12.2026); nobody asking, with the pictures going up meanwhile, the whole start took 24 s
-  // instead of 41. So there a program counts as done 40 ms after it was asked for, and the first picture waits for what is not
+  // laden: without the extension (a software renderer) there is no asking without waiting – there a program counts as done 40 ms after it was asked for, and
+  // the first picture waits for what is not. So the tests on GitHub go the same way as a graphics card (it costs them the same time as asking one by one)
   const progs = () => R.info.programs || [],
     ready = p => {
       if (p._pavReady) return true;
