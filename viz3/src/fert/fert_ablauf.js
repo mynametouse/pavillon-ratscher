@@ -545,6 +545,25 @@ export const FABLAUF = (() => {
       ],
     },
   ];
+  // (for sentences)
+  const BEI = {
+    zuschnitt: 'beim Zuschnitt',
+    hobeln: 'beim Hobeln',
+    leimen: 'beim Verleimen',
+    trocknen: 'beim Trocknen',
+    'planen-o': 'beim Planen',
+    rille: 'bei der Saftrille',
+    kante: 'bei den Kanten',
+    wenden: 'beim Einlegen',
+    'planen-u': 'beim Planen',
+    schweizer: 'bei der Schweizer Kante',
+    schleifen: 'beim Schleifen',
+    waessern: 'beim Wässern',
+    oelen: 'beim Ölen',
+    gravur: 'beim Gravieren',
+    kontrolle: 'bei der Kontrolle',
+    verpacken: 'beim Verpacken',
+  };
   const GRUPPEN = [
     { id: 'holz', name: 'Leisten sägen und hobeln' },
     { id: 'leim', name: 'Verleimen und trocknen' },
@@ -958,6 +977,7 @@ export const FABLAUF = (() => {
   }
   return {
     SCHRITTE,
+    BEI,
     GRUPPEN,
     STUFEN,
     VOR,

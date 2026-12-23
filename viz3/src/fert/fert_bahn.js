@@ -186,13 +186,14 @@ export const FBAHN = (() => {
     );
     return P;
   }
+  const HEIM = [M[0] * 1000, FFRAESE.RECHEN.y * 1000, NHOCH]; // where the spindle waits, mm of the machine
   function programm(B, o = {}) {
     const R = FBRETT.roh(B),
       T = R.dicke,
       PL = platz(B),
       S = [];
     let wz = null,
-      wo = [M[0] * 1000, (M[1] - 0.28) * 1000, NHOCH];
+      wo = [...HEIM];
     const dazu = s => {
       s.i = S.length;
       S.push(s);
@@ -236,6 +237,17 @@ export const FBAHN = (() => {
       const e = Q[Q.length - 1];
       wo = [e[0] + p[0] * 1000, e[1] + p[1] * 1000, e[2] + FFRAESE.Z0 * 1000 + L];
     };
+    // the spindle goes back over its rack: both places are free for the hands
+    const heim = id => {
+      const P = [
+          [...wo, EIL, 0],
+          [wo[0], wo[1], NHOCH, EIL, 0],
+          [...HEIM, EIL, 0],
+        ],
+        t = dauer(P);
+      dazu({ art: 'heim', id, wz, P, T: t, t: t[t.length - 1], text: 'Spindel fährt zurück' });
+      wo = [...HEIM];
+    };
     const hand = (id, t, text, extra) => dazu(Object.assign({ art: 'mensch', id, t, text }, extra));
     hand('einlegen', 30, 'Rohling vorn einlegen');
     dazu({ art: 'spannen', id: 'spannen-A', platz: 0, t: 1.4, text: 'Backen schließen' });
@@ -265,6 +277,7 @@ export const FBAHN = (() => {
         'Kante brechen',
         { fein: true }
       );
+    heim('heim-A');
     dazu({ art: 'auf', id: 'auf', t: 2.6, text: 'Haube auf' });
     dazu({ art: 'loesen', id: 'loesen-A', platz: 0, t: 1.0, text: 'Backen auf' });
     hand('wenden', 34, 'Brett wenden, hinten einlegen');
@@ -293,17 +306,7 @@ export const FBAHN = (() => {
       bahn('kante-B', 'B', 'fase', aussen(B, [B.h - 3 - 2], 2, WZ.fase.vf, { weit: 34 }), 'Unterkante brechen', {
         fein: true,
       });
-    // the spindle goes home, the way is free for the hands
-    {
-      const e = [M[0] * 1000, (M[1] - 0.28) * 1000, NHOCH],
-        P = [
-          [...wo, EIL, 0],
-          [wo[0], wo[1], NHOCH, EIL, 0],
-          [...e, EIL, 0],
-        ],
-        t = dauer(P);
-      dazu({ art: 'heim', id: 'heim', wz, P, T: t, t: t[t.length - 1], text: 'Spindel fährt zurück' });
-    }
+    heim('heim');
     dazu({ art: 'auf', id: 'auf-2', t: 2.6, text: 'Haube auf' });
     dazu({ art: 'loesen', id: 'loesen-B', platz: 1, t: 1.0, text: 'Backen auf' });
     hand('entnehmen', 20, 'Fertig gefrästes Brett herausnehmen');

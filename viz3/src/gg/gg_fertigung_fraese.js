@@ -19,6 +19,7 @@ import { FFELD } from '../fert/fert_feld.js';
 import { FFRAESE } from '../fert/fert_mod_fraese.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FTON } from '../fert/fert_ton.js';
+import { FABLAUF } from '../fert/fert_ablauf.js';
 export const GGFRAESE = (() => {
   const { min, max, sin, cos, PI, hypot, abs, floor, random, atan2 } = Math,
     clamp = (v, a, b) => max(a, min(b, v)),
@@ -41,6 +42,7 @@ export const GGFRAESE = (() => {
     ms: 0,
     msMax: 0,
     fertig: false,
+    schau: 0, // seconds since the board is done: it is shown from above, then turned over
   };
   const M = FFRAESE,
     Z0 = M.Z0;
@@ -64,6 +66,9 @@ export const GGFRAESE = (() => {
     g.portal.add(g.schlitten);
     g.schlitten.add(g.pinole);
     g.klappe.position.copy(ort(0, M.HAUBE.knick + 0.014, M.HAUBE.z1));
+    // the panes: seen from outside they belong to the machine, near the tool they would only lie over the picture
+    g.glas = [];
+    for (const q of [g.fest, g.klappe]) q.traverse(m => m.isMesh && /:glas$/.test(m.name) && g.glas.push(m));
     // the tools: one hangs in the spindle, the others in the rack
     for (const w of FBAHN.SLOT) {
       const q = M.werkzeug(w, { r: B.rr }),
@@ -206,7 +211,7 @@ export const GGFRAESE = (() => {
     markDirty(true);
   }
   // ---------------------------------------------------------------- chips ----------------------------------------------------------------
-  const NS = 520, // flying and lying ones in one instanced mesh
+  const NS = 900, // flying and lying ones in one instanced mesh
     SP = { m: null, i: 0, x: null, v: null, w: null, z: null, rest: 0, da: 0 };
   function spaeneBau() {
     const g = new THREE.BufferGeometry(),
@@ -245,8 +250,14 @@ export const GGFRAESE = (() => {
     const f = new THREE.Color(),
       H = FBRETT.HOLZ[S.B.holz];
     for (let i = 0; i < NS; i++) {
-      const k = 0.85 + random() * 0.35;
-      f.setRGB((H.a[0] / 255) * k, (H.a[1] / 255) * k, (H.a[2] / 255) * k * 0.95, THREE.SRGBColorSpace);
+      const k = 1.02 + random() * 0.4;
+      // freshly cut wood is lighter than any face of it
+      f.setRGB(
+        min(1, (H.a[0] / 255) * k),
+        min(1, (H.a[1] / 255) * k),
+        min(1, (H.a[2] / 255) * k * 0.95),
+        THREE.SRGBColorSpace
+      );
       m.setColorAt(i, f);
     }
     if (SP.m) {
@@ -292,19 +303,19 @@ export const GGFRAESE = (() => {
       SP.i = (SP.i + 1) % NS;
       const i = SP.i,
         w = random() * 2 * PI,
-        f = 0.5 + random() * 0.9;
+        f = 0.55 + random() * 1.15;
       SP.z[i] = 1;
       SP.x[i * 3] = wo.x + cos(w) * r;
       SP.x[i * 3 + 1] = Z0 + wo.z + 0.002 + random() * 0.004;
       SP.x[i * 3 + 2] = -(wo.y + sin(w) * r);
       // clockwise seen from above, a little outward and up
       SP.v[i * 3] = (sin(w) * 0.9 + cos(w) * 0.5) * f;
-      SP.v[i * 3 + 1] = 0.35 + random() * 0.8;
+      SP.v[i * 3 + 1] = 0.45 + random() * 1.0;
       SP.v[i * 3 + 2] = -(-cos(w) * 0.9 + sin(w) * 0.5) * f;
       SP.w[i * 4] = random() * 6;
       SP.w[i * 4 + 1] = (random() - 0.5) * 40;
-      SP.w[i * 4 + 2] = 0.55 + random() * 1.1;
-      SP.w[i * 4 + 3] = random() < 0.62 ? 1 : 0; // this one the nozzle gets
+      SP.w[i * 4 + 2] = 0.75 + random() * 1.45;
+      SP.w[i * 4 + 3] = random() < 0.45 ? 1 : 0; // this one the nozzle gets
     }
   }
   function spaene(dt, wo, saugt) {
@@ -323,7 +334,7 @@ export const GGFRAESE = (() => {
         SP.v[a + 1] -= 9.8 * dt;
         SP.v[a] *= 1 - 2.2 * dt;
         SP.v[a + 2] *= 1 - 2.2 * dt;
-        if (saugt && SP.w[i * 4 + 3] && random() < dt * 9) SP.z[i] = 3;
+        if (saugt && SP.w[i * 4 + 3] && random() < dt * 6) SP.z[i] = 3;
       } else {
         // drawn to the nozzle
         const ex = dx - SP.x[a],
@@ -481,6 +492,8 @@ export const GGFRAESE = (() => {
       }
     }
     biege(w);
+    const scheibe = S.kam === 'ganz';
+    for (const m of R.glas) m.visible = scheibe;
     // hood: open while hands are at it
     const auf = haube(P, w);
     R.klappe.rotation.x = auf * 1.32;
@@ -520,37 +533,62 @@ export const GGFRAESE = (() => {
       d = nach(P, w, 'wenden'),
       f = nach(P, w, 'entnehmen'),
       // hands need a moment before and after
-      q = t => glatt((t - 0.12) / 0.7),
-      bogen = (a, b, t, h) => [
-        a[0] + (b[0] - a[0]) * glatt((t - 0.1) / 0.8),
-        a[1] + (b[1] - a[1]) * glatt((t - 0.1) / 0.8),
-        a[2] + (b[2] - a[2]) * t + h * sin(PI * clamp(t, 0, 1)) ** 0.7,
-      ];
+      q = t => glatt((t - 0.12) / 0.76),
+      // up, across, down; vor: how far it swings out towards the one who carries it, round the panel at the corner of the machine
+      bogen = (a, b, t, h, vor) => {
+        const u = glatt((t - 0.08) / 0.84),
+          k = sin(PI * clamp(t, 0, 1));
+        return [
+          a[0] + (b[0] - a[0]) * u,
+          a[1] + (b[1] - a[1]) * u + vor * k,
+          a[2] + (b[2] - a[2]) * t + h * max(0, k) ** 0.7,
+        ];
+      };
     let p,
-      k = 0;
+      k = 0,
+      gier = 0;
     N.liegt = null;
-    if (f > 0) {
-      p = bogen(B, W0, q(f), 0.3);
+    if (S.fertig) {
+      // done: it lies there a breath, then it is held into the light – the groove first, then slowly over, so that one sees the edge below
+      const u = S.schau,
+        h = glatt((u - 0.7) / 1.4),
+        r = max(0, u - 2.4) % 17,
+        kipp = 0.42 - 1.62 * (glatt((r - 3.2) / 3.2) - glatt((r - 11) / 3.4));
+      p = [WAG.x, WAG.y + 0.16 * h, WAG.z + 0.3 * h];
+      k = -kipp * h;
+      gier = h * 0.3 * sin(max(0, u - 1.4) * 0.32);
+    } else if (f > 0) {
+      p = bogen(B, W0, q(f), 0.24, 0.5);
       k = PI * (1 + q(f));
     } else if (d > 0) {
-      p = bogen(A, B, q(d), 0.26);
+      p = bogen(A, B, q(d), 0.27, 0.16);
       k = PI * q(d);
       if (d >= 1) N.liegt = 1;
     } else {
-      p = bogen(W0, A, q(e), 0.3);
+      p = bogen(W0, A, q(e), 0.2, 0.34);
       if (e >= 1) N.liegt = 0;
     }
     // turned: the thickness it has then stands above the table
     const m = T / 2;
     ort(p[0], p[1], p[2] + m, o.position);
-    o.rotation.x = -k;
+    o.rotation.set(-k, gier, 0, 'YXZ');
     N.m.position.set(0, -m, 0);
-    // … and once the lower side is faced it lies lower by what was taken off
-    if (f > 0.99) o.position.y -= 0;
-    S.traegt = (e > 0 && e < 1) || (d > 0 && d < 1) || (f > 0 && f < 1);
+    S.traegt = !S.fertig && ((e > 0 && e < 1) || (d > 0 && d < 1) || (f > 0 && f < 1));
   }
   // ---------------------------------------------------------------- camera ----------------------------------------------------------------
-  const K = { pos: v3(), ziel: v3(), sp: v3(), sz: v3(), fov: 42, da: false, az: 0.5, el: 0.55, r: 1.1, alt: null };
+  const K = {
+    pos: v3(),
+    ziel: v3(),
+    sp: v3(),
+    sz: v3(),
+    fov: 42,
+    fj: 42,
+    da: false,
+    az: 0.5,
+    el: 0.55,
+    r: 1.1,
+    alt: null,
+  };
   function soll() {
     const w = WO,
       s = w.s,
@@ -566,42 +604,114 @@ export const GGFRAESE = (() => {
         .add(K.sz);
       return;
     }
-    if (art === 'auto')
+    if (S.fertig && art !== 'ganz') art = 'schluss';
+    else if (art === 'auto')
       art =
-        s.art === 'mensch' ||
-        s.art === 'spannen' ||
-        s.art === 'loesen' ||
-        s.art === 'zu' ||
-        s.art === 'auf' ||
-        s.art === 'heim'
-          ? 'person'
-          : s.art === 'wechsel'
-            ? 'rechen'
-            : 'nah';
+        s.art === 'mensch'
+          ? 'traegt'
+          : s.art === 'spannen' || s.art === 'loesen' || s.art === 'zu' || s.art === 'auf' || s.art === 'heim'
+            ? 'person'
+            : s.art === 'wechsel'
+              ? 'rechen'
+              : 'nah';
+    S.blick = art;
     if (art === 'ganz') {
+      const f = frei();
       ort(0, 0, 0.98, K.sz);
-      ort(-1.25, 2.0, 1.92, K.sp);
+      K.sp.copy(f);
       K.fov = 40;
+    } else if (art === 'schluss') {
+      const b = N.o.position;
+      K.sz.set(b.x, b.y - 0.012, b.z);
+      ort(WAG.x - 0.16, WAG.y + 0.98, WAG.z + 0.72, K.sp);
+      K.fov = 40;
+    } else if (art === 'traegt') {
+      // the eyes of the one who carries it: they go with the board, near enough for both hands
+      const b = N.o.position,
+        y = -b.z;
+      ort(b.x, y - 0.03, b.y, K.sz);
+      ort(b.x * 0.7, max(0.42, y + 0.5), max(1.42, b.y + 0.5), K.sp);
+      K.fov = 58;
     } else if (art === 'person') {
-      // the eyes of the one who stands there
-      ort(0.1, 0.12, 0.92, K.sz);
-      ort(-0.1, 1.18, 1.74, K.sp);
+      ort(0.02, 0.1, 0.92, K.sz);
+      ort(-0.12, 1.2, 1.66, K.sp);
       K.fov = 50;
     } else if (art === 'rechen') {
       ort(w.x * 0.5, M.RECHEN.y + 0.03, M.RECHEN.z - 0.02, K.sz);
       ort(-0.3, 0.36, 1.21, K.sp);
       K.fov = 44;
     } else {
-      // near the cutter: half on the tool, half on the board, from the front and above; for the edges lower
+      // near the cutter, always inside the hood: half on the tool, half on the board, from the front and above; for the edges lower
       const p = P.platz[s.platz ?? 0],
         tief = /kontur|kante|schweizer/.test(s.id || ''),
         x = p[0] + (w.x - p[0]) * 0.55,
         y = p[1] + (w.y - p[1]) * 0.5;
       ort(x, y, Z0 + 0.03, K.sz);
-      const a = 0.42 * sin(S.uhr * 0.07) - 0.42;
-      ort(x + sin(a) * 0.62, min(1.25, y + cos(a) * 0.62), Z0 + (tief ? 0.3 : 0.4), K.sp);
-      K.fov = 42;
+      const a = 0.42 * sin(S.uhr * 0.07) - 0.42,
+        ey = min(M.HAUBE.y1 - 0.05, y + cos(a) * 0.62),
+        // what the hood takes from the distance it gives back in height
+        fehlt = y + cos(a) * 0.62 - ey;
+      ort(clamp(x + sin(a) * 0.62, -0.52, 0.52), ey, min(1.36, Z0 + (tief ? 0.3 : 0.4) + fehlt * 0.35), K.sp);
+      K.fov = 42 + fehlt * 26;
     }
+  }
+  // the whole machine: from where nothing stands between (asked again when it is shown anew)
+  let FREI = null;
+  const _ray = new THREE.Raycaster();
+  function frei() {
+    if (FREI) return FREI;
+    const L = [],
+      mitte = R.G.localToWorld(ort(0, 0, 1.05, v3())),
+      kugel = new THREE.Sphere();
+    scene.traverseVisible(m => {
+      if (!m.isMesh || !m.geometry || m.isSkinnedMesh || m.isInstancedMesh) return;
+      for (let q = m; q; q = q.parent) if (q === R.G) return;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      if (!m.geometry.boundingSphere) return;
+      kugel.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
+      if (kugel.radius < 0.05 || kugel.distanceToPoint(mitte) > 3) return;
+      const n = m.geometry.index
+        ? m.geometry.index.count
+        : m.geometry.attributes.position
+          ? m.geometry.attributes.position.count
+          : 0;
+      if (n < 240000) L.push(m);
+    });
+    let best = null;
+    for (const [w, r, h] of [
+      [-32, 2.36, 1.92],
+      [30, 2.36, 1.92],
+      [-52, 2.3, 1.95],
+      [54, 2.3, 1.95],
+      [-8, 2.3, 2.05],
+      [-28, 1.75, 1.8],
+      [28, 1.75, 1.8],
+      [-84, 2.2, 2],
+      [84, 2.2, 2],
+      [-20, 1.5, 2.3],
+    ]) {
+      const p = R.G.localToWorld(ort(sin((w * PI) / 180) * r, cos((w * PI) / 180) * r, h, v3()));
+      let zu = 0;
+      for (const [x, y, z] of [
+        [0, 0.1, 1.0],
+        [-0.5, 0.45, 1.0],
+        [0.5, 0.45, 1.0],
+        [0, 0.5, 0.45],
+        [0, -0.3, 1.5],
+      ]) {
+        const q = R.G.localToWorld(ort(x, y, z, v3())),
+          d = q.sub(p),
+          l = d.length();
+        _ray.set(p, d.normalize());
+        _ray.near = 0.02;
+        _ray.far = l - 0.15;
+        if (_ray.intersectObjects(L, false).length) zu++;
+      }
+      if (!best || zu < best.zu) best = { zu, p: ort(sin((w * PI) / 180) * r, cos((w * PI) / 180) * r, h, v3()) };
+      if (!zu) break;
+    }
+    S.verdeckt = best.zu;
+    return (FREI = best.p);
   }
   function kamera() {
     if (!S.an || !R) return false;
@@ -612,8 +722,8 @@ export const GGFRAESE = (() => {
     cam.up.set(0, 1, 0);
     cam.lookAt(_c);
     if (cam.fov !== K.f || cam.near !== 0.04) {
-      K.f = K.fov;
-      cam.fov = K.fov;
+      K.f = K.fj;
+      cam.fov = K.fj;
       cam.near = 0.04;
       cam.updateProjectionMatrix();
     }
@@ -624,21 +734,26 @@ export const GGFRAESE = (() => {
     if (!K.da) {
       K.pos.copy(K.sp);
       K.ziel.copy(K.sz);
+      K.fj = K.fov;
       K.da = true;
       return;
     }
-    const k = 1 - Math.exp(-dt * (S.kam === 'hand' ? 14 : 2.4));
+    const k = 1 - Math.exp(-dt * (S.kam === 'hand' ? 14 : S.blick === 'traegt' || S.blick === 'person' ? 3.4 : 2.4));
     K.pos.lerp(K.sp, k);
     K.ziel.lerp(K.sz, k);
+    if (S.kam !== 'hand') K.fj += abs(K.fov - K.fj) < 0.05 ? K.fov - K.fj : (K.fov - K.fj) * k;
   }
   // ---------------------------------------------------------------- hands ----------------------------------------------------------------
-  // while a board is carried and the view is that of the one who stands there: both hands at its ends (gg/gg_ernte_hand.js)
-  const HR = { p: v3(), z: v3(), y: v3(), pose: 'grip' },
-    HL = { p: v3(), z: v3(), y: v3(), pose: 'grip' };
+  // while a board is carried and the view is that of the one who stands there: both hands under its narrow ends, open, the thumbs up along the edge
+  // (gg/gg_ernte_hand.js). As long as an arm would not reach, there is none
+  const HR = { p: v3(), z: v3(), y: v3(), pose: 'cradle' },
+    HL = { p: v3(), z: v3(), y: v3(), pose: 'cradle' };
   let haendeAn = false;
   function haende(dt) {
     const HD = window.GGERNTEHAND,
-      da = HD && S.traegt && S.kam === 'auto' && WO.s.art === 'mensch';
+      s = WO.s,
+      u = S.traegt && s && s.t ? (S.t - s.t0) / s.t : 0,
+      da = HD && S.haende !== false && S.traegt && S.kam === 'auto' && s.art === 'mensch' && u > 0.05 && u < 0.95;
     if (!da) {
       if (haendeAn) {
         haendeAn = false;
@@ -647,25 +762,61 @@ export const GGFRAESE = (() => {
       return;
     }
     R.G.updateMatrixWorld(true);
-    const l = S.prog.R.l / 2000 + 0.008;
-    for (const [h, s] of [
-      [HR, -1],
-      [HL, 1],
+    const l = S.prog.R.l / 2000,
+      m = S.feld.T / 2000;
+    // before it is lifted and after it is laid down the hands come and go from the side
+    const weg = 0.16 * (1 - glatt((u - 0.05) / 0.07)) + 0.16 * glatt((u - 0.88) / 0.07);
+    for (const [h, sd] of [
+      [HR, 1],
+      [HL, -1],
     ]) {
-      // (who looks to the back has the machine's right on the left)
-      h.p.set(s * l, 0, 0.02);
+      // the end of the board on this side of the picture, whichever way it is turned
+      const ax = _n1.set(1, 0, 0).applyQuaternion(N.o.getWorldQuaternion(_q));
+      const re = _n2.set(1, 0, 0).applyQuaternion(cam.quaternion);
+      const r = ax.dot(re) >= 0 ? 1 : -1;
+      h.p.set(0, 0, 0);
       N.o.localToWorld(h.p);
-      _d.set(-0.2 * s, -0.34, 0.1)
-        .applyQuaternion(cam.quaternion)
-        .add(cam.position);
-      h.z.copy(_d).sub(h.p).normalize();
-      h.y
-        .set(0, 0.8, 0)
-        .add(_t.set(0, 0, -0.6).applyQuaternion(cam.quaternion))
-        .normalize();
+      h.p.addScaledVector(ax, sd * r * (l + 0.004 + weg));
+      // under its lower edge, whichever face looks down just now; a little nearer to the one who carries it than its middle
+      h.p.y -= m * 0.6;
+      h.p.addScaledVector(_t.set(0, 0, 1).applyQuaternion(cam.quaternion).setY(0).normalize(), 0.03);
+      // the wrist: outside, behind and below
+      h.z.copy(re).multiplyScalar(sd * 0.62);
+      h.z.y -= 0.34;
+      h.z.addScaledVector(_t, 0.72).normalize();
+      // the index side looks forward
+      h.y.copy(_t).multiplyScalar(-1);
+      h.y.y += 0.25;
+      h.y.normalize();
     }
     haendeAn = HD.zeig({ R: HR, L: HL }, dt) || haendeAn;
   }
+  // ---------------------------------------------------------------- light ----------------------------------------------------------------
+  // two of the lamps the game has anyway: under the hood while it works, over the finished board at the end
+  KERN.lights.borrow({
+    id: 'fert-fraese',
+    n: 2,
+    prio: 6,
+    want: () => S.an,
+    on: () => markDirty(true),
+    tick: ls => {
+      if (!R || !N) return;
+      const ende = S.fertig && S.kam !== 'ganz',
+        b = N.o.position;
+      ls.forEach((l, i) => {
+        if (ende) {
+          if (i) ort(b.x + 0.62, -b.z - 0.5, b.y + 0.52, _c);
+          else ort(b.x - 0.42, -b.z + 0.7, b.y + 0.62, _c);
+        } else ort(i ? 0.34 : -0.34, (WO.y || 0) - M.VOR + (i ? 0.3 : 0.08), i ? 1.5 : M.LEUCHTE + 0.02, _c);
+        l.position.copy(R.G.localToWorld(_c));
+        l.distance = ende ? 4 : 3.2;
+        l.decay = 1.7;
+        l.color.setHex(ende && i ? 0xffe2b8 : 0xfff3e0);
+        l.intensity = ende ? (i ? 1.5 : 1.9) : i ? 1.7 : 0.75;
+      });
+    },
+    off: () => markDirty(true),
+  });
   // ---------------------------------------------------------------- a frame ----------------------------------------------------------------
   S.uhr = 0;
   let schatten = 0,
@@ -678,6 +829,7 @@ export const GGFRAESE = (() => {
     const t0 = performance.now(),
       P = S.prog;
     let vol = 0;
+    S.schau = S.fertig ? S.schau + dt : 0;
     if (S.lauf && !S.fertig) {
       // hands are not sixty times as fast: such steps take a second and a half at least
       const s = WO.s || P.schritte[0],
@@ -698,7 +850,7 @@ export const GGFRAESE = (() => {
     // chips: as many as wood goes, never more than the eye can follow
     volRate += (vol / max(1e-3, dt) - volRate) * min(1, dt * 10);
     if (vol > 0) {
-      SP.rest += min(5, vol / 55);
+      SP.rest += min(9, vol / 24);
       const n = floor(SP.rest);
       SP.rest -= n;
       if (n) {
@@ -760,7 +912,7 @@ export const GGFRAESE = (() => {
     e.id = 'ggfraese';
     e.className = 'gg-pan';
     e.setAttribute('aria-label', 'Die Fräse bei der Arbeit');
-    e.innerHTML = `<div class="ggf-buehne" aria-hidden="true"></div><div class="ggf-leiste">
+    e.innerHTML = `<div class="ggf-buehne" aria-hidden="true"></div><div class="ggf-schluss" hidden></div><div class="ggf-leiste">
       <button type="button" class="gg-sq" data-f="lauf" title="Anhalten oder weiter (Leertaste)" aria-label="Anhalten oder weiter"></button>
       <div class="ggf-was"><b></b><small></small></div>
       <div class="ggf-zeit" role="slider" aria-label="Ablauf" tabindex="0"><div class="ggf-teile"></div><i></i></div>
@@ -844,6 +996,15 @@ export const GGFRAESE = (() => {
     }
     lauf(!S.lauf);
   }
+  // what the minutes at the router are worth beside the days round them
+  function schluss() {
+    const P = S.prog,
+      J = FABLAUF.rechne({ B: S.B, wege: FABLAUF.STUFEN[1].wege }),
+      zahl = (v, n) => v.toLocaleString('de-DE', { maximumFractionDigits: n }),
+      std = z =>
+        z.w >= 1440 ? `${zahl(z.w / 1440, 0)} ${z.w >= 2880 ? 'Tage' : 'Tag'}` : `${zahl(z.w / 60, 1)} Stunden`;
+    return `<div><b>${zahl(P.maschine / 60, 0)}</b><span>Minuten<br>Maschine</span></div><div><b>${zahl(P.mensch / 60, 1)}</b><span>Minuten<br>Hand</span></div><div><b>${zahl(J.warten / 1440, 0)}</b><span>Tage warten: Leim ${std(J.S.leimen)},<br>ruhen ${std(J.S.trocknen)}, Öl ${std(J.S.oelen)}</span></div>`;
+  }
   const FARB = { mensch: 'm', bahn: 'b', wechsel: 'w' };
   function leiste(alles) {
     if (!S.an || !EL) return;
@@ -854,7 +1015,7 @@ export const GGFRAESE = (() => {
       setz = (e, t) => {
         if (e.textContent !== t) e.textContent = t;
       };
-    if (EL.dataset.prog !== S.prog.id0) {
+    if (!S.prog.id0 || EL.dataset.prog !== S.prog.id0) {
       S.prog.id0 = EL.dataset.prog = String(Date.now() + random());
       EL.querySelector('.ggf-teile').innerHTML = P.schritte
         .map(
@@ -864,11 +1025,16 @@ export const GGFRAESE = (() => {
         .join('');
       alles = true;
     }
+    const sch = EL.querySelector('.ggf-schluss');
+    if (sch.hidden === S.fertig) {
+      sch.hidden = !S.fertig;
+      if (S.fertig) sch.innerHTML = schluss();
+    }
     setz(EL.querySelector('.ggf-was b'), S.fertig ? 'Fertig gefräst' : s.text);
     setz(
       EL.querySelector('.ggf-was small'),
       S.fertig
-        ? `${Math.round(P.maschine / 60)} Minuten Maschine, ${(P.mensch / 60).toFixed(1).replace('.', ',')} Minuten Hand – dann schleifen und ölen`
+        ? 'Danach schleifen, wässern, ölen'
         : s.art === 'bahn'
           ? `${q.name} ${s.wz === 'kehl' ? 'R ' + S.B.rr : q.mass} · ${q.rpm.toLocaleString('de-DE')} je min · ${(q.vf / 1000).toFixed(1).replace('.', ',')} m/min`
           : s.art === 'mensch'
@@ -907,6 +1073,7 @@ export const GGFRAESE = (() => {
     leiste(true);
   }
   function kameraWahl(k) {
+    if (k === 'ganz') FREI = null;
     S.kam = k;
     leiste(true);
   }
@@ -941,6 +1108,7 @@ export const GGFRAESE = (() => {
     S.uhr = 0;
     S.msMax = 0;
     K.da = false;
+    FREI = null;
     MAG.vor = CAMSET.fn;
     CAMSET.fn = kamera;
     MAG.cam = { fov: cam.fov, near: cam.near };

@@ -14,6 +14,7 @@ export const FFRAESE = (() => {
     MITTE = [0, 0.05],
     VERSATZ = 0.055, // the middle of its box lies so far behind the frame's zero: the catalogue wants it at 0
     VOR = 0.128, // the spindle's axis stands so far in front of the gantry's middle
+    LEUCHTE = 1.073, // the band of light under the gantry's beam
     RECHEN = { y: -0.405, z: 0.945, x: [-0.26, -0.13, 0, 0.13, 0.26] }; // the tool rack: the holders' collars hang at z
   const FARBE = {
     rahmen: '#33383c',
@@ -314,6 +315,11 @@ export const FFRAESE = (() => {
     N.stoff('metall');
     quader(-0.51, 0.51, -0.131, -0.103, 1.255, 1.2605, '#aeb3b6');
     // ---- the carriage that runs along the beam ----
+    // a band of light under the beam: it goes with the tool
+    N.stoff('metall');
+    quader(-0.44, 0.44, -0.03, -0.006, LEUCHTE + 0.004, LEUCHTE + 0.013, '#d8dbdc', { f: 0.001 });
+    N.stoff('licht');
+    quader(-0.43, 0.43, -0.027, -0.009, LEUCHTE, LEUCHTE + 0.004, '#ffffff', { f: 0 });
     N.teil('schlitten').stoff('metall');
     for (const z of [1.108, 1.232])
       for (const x of [-0.045, 0.045])

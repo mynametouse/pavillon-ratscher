@@ -5,51 +5,42 @@
 import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { toast } from '../audio/audio.js';
-import { WORKS } from '../garden/workshop.js';
 import { GBAU } from '../gbau/gb_modus.js';
-import { GB3D } from '../gbau/gb_3d.js';
-import { FBRETT } from '../fert/fert_brett.js';
 import { GGFRAESE } from './gg_fertigung_fraese.js';
+import { GGFKETTE } from './gg_fertigung_kette.js';
+import { GGFPLATZ } from './gg_fertigung_platz.js';
 export const GGFERTIGUNG = (() => {
-  const U = { an: false, el: null, B: FBRETT.ok({}) };
+  const K = GGFKETTE,
+    U = { an: false, el: null };
   const rahmen = () => (window.GG && window.GG.on ? window.GG : null);
   const meine = typ => (GBAU.state.items || []).find(q => q.typ === typ) || null;
-  // where the router goes when there is none: a free place in or at the workshop (werk/platz.js), else before its open front
-  function ort(typ) {
-    const W = window.WPLATZ;
-    if (W && W.platz) {
-      const p = W.platz(typ, {});
-      if (p) return p;
-    }
-    const T = window.BUILD && window.BUILD.werkstatt,
-      p = T ? T.tf(-3.1, -35.6) : [0, 0];
-    void WORKS;
-    return { x: p[0], y: p[1], az: 90 + (T ? T.da || 0 : 0) };
-  }
-  function stelle(typ, name) {
-    const p = ort(typ);
-    let id = 0;
-    const tu = () => {
-        id = GBAU.add(typ, p.x, p.y, { az: p.az });
-      },
-      R = rahmen();
-    if (R && R.verlauf && R.verlauf.gruppe) R.verlauf.gruppe(name, tu);
-    else tu();
-    GB3D.sync(GBAU.state.items);
-    return id;
-  }
   function fraese(o = {}) {
     let it = meine('fert-fraese');
     if (!it) {
-      const id = stelle('fert-fraese', 'Tisch-CNC');
+      const id = GGFPLATZ.fraese();
       it = GBAU.state.items.find(q => q.id === id);
-      if (!it) return false;
-      toast('Die Fräse steht jetzt an der Werkstatt.', 2600);
+      if (!it) {
+        toast(
+          'Neben der Werkstatt ist kein Platz frei. Stell die Tisch-CNC aus der Bibliothek selbst auf, dann läuft sie dort.',
+          5200
+        );
+        return false;
+      }
+      toast('Die Fräse steht jetzt bei der Werkstatt.', 2600);
     }
     if (U.an) zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
-    return GGFRAESE.zeig(it.id, Object.assign({ B: U.B }, o));
+    return GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o));
+  }
+  // „Einrichten“, or away with it
+  function einrichten() {
+    const R = rahmen(),
+      r = GGFPLATZ.richte(K.Z.stufe === 'eigen' ? 'halb' : K.Z.stufe);
+    if (R && R.waehle) R.waehle(null);
+    if (!r) toast('Für diese Stufe ist kein Platz frei. Räum etwas weg oder nimm eine kleinere.', 4200);
+    neu();
+    return r;
   }
   function mache() {
     if (U.el) return U.el;
@@ -63,18 +54,39 @@ export const GGFERTIGUNG = (() => {
     e.setAttribute('aria-label', 'Fertigung');
     ((bib && bib.parentNode) || ($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(e);
     e.addEventListener('click', ev => {
-      const b = ev.target.closest('[data-akt]');
-      if (!b) return;
-      if (b.dataset.akt === 'zu') zeige(false);
-      if (b.dataset.akt === 'fraese') fraese();
+      const b = ev.target.closest('[data-akt]'),
+        akt = b && b.dataset.akt;
+      if (akt === 'zu') return zeige(false);
+      if (akt === 'fraese') return fraese();
+      if (akt === 'einrichten') return void einrichten();
+      if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
+      if (K.klick(ev)) neu();
     });
+    for (const k of ['input', 'change']) e.addEventListener(k, ev => K.eingabe(ev) && neu());
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
       e.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
     return e;
   }
+  function steht() {
+    const s = GGFPLATZ.steht();
+    if (!s) return '';
+    const name = { halb: 'Halb automatisch', zelle: 'Zelle', linie: 'Linie' }[s.stufe] || '';
+    return `<p class="ff-steht"><b>${name}</b> steht im Garten: ${s.n} Maschinen ${s.dach ? 'unter einem Dach' : 'auf einem gepflasterten Platz'}, die Pfeile zeigen den Weg des Holzes. <button type="button" class="ff-link" data-akt="weg">Wieder wegräumen</button></p>`;
+  }
+  // drawn anew where it stands: the scroll and the focus stay
   function neu() {
-    mache().innerHTML = `<header><b>Fertigung</b><button type="button" class="gg-sq sm" data-akt="zu" aria-label="Schließen">×</button></header>
-<div class="gg-inhalt"><button type="button" class="gg-btn acc" data-akt="fraese">Der Fräse zusehen</button></div>`;
+    const e = mache(),
+      alt = e.querySelector('.gg-inhalt'),
+      y = alt ? alt.scrollTop : 0,
+      f = document.activeElement && e.contains(document.activeElement) ? document.activeElement : null,
+      wer = f && Object.entries(f.dataset || {}).find(([k]) => /^(stufe|gr|schritt|falt|akt|regler|zahl|weg)$/.test(k));
+    e.innerHTML = `<header><b>Fertigung</b><button type="button" class="gg-sq sm" data-akt="zu" aria-label="Schließen">×</button></header>
+<div class="gg-inhalt ff">${K.html({ steht: steht() })}</div>`;
+    e.querySelector('.gg-inhalt').scrollTop = y;
+    if (wer) {
+      const q = e.querySelector(`[data-${wer[0]}="${wer[1]}"]${f.type === 'radio' ? '[value="' + f.value + '"]' : ''}`);
+      if (q) q.focus({ preventScroll: true });
+    }
   }
   function zeige(v = !U.an) {
     U.an = !!v;
@@ -82,6 +94,7 @@ export const GGFERTIGUNG = (() => {
     U.el.hidden = !U.an;
     if (U.an) document.body.dataset.ggfertigung = '1';
     else delete document.body.dataset.ggfertigung;
+    GGFPLATZ.linie(U.an && !!GGFPLATZ.steht());
     const R = rahmen();
     if (R && R.neu) R.neu();
   }
@@ -114,6 +127,13 @@ export const GGFERTIGUNG = (() => {
     if (GGFRAESE.S.an) GGFRAESE.zu();
     if (U.an) zeige(false);
   });
-  return { U, zeige, fraese, meine, zustand: () => ({ an: U.an, fraese: GGFRAESE.S.an, B: U.B }) };
+  return {
+    U,
+    zeige,
+    fraese,
+    einrichten,
+    meine,
+    zustand: () => ({ an: U.an, fraese: GGFRAESE.S.an, B: K.Z.B, stufe: K.Z.stufe }),
+  };
 })();
 window.GGFERTIGUNG = GGFERTIGUNG;
