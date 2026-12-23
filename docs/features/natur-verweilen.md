@@ -14,6 +14,13 @@ zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei T
 - **Bis zum Abend (T):** Der Tag läuft in 30–60 Sekunden bis zur Dämmerung, am langsamsten, wenn das Licht am schönsten ist. Wenn die Sonne die Hügel
   berührt, geht das Feuer in der Nähe an, dann Kerzen und Laternen von nah nach fern, zuletzt die Lampen; die ersten Sterne stehen am Himmel. In
   der Nacht führt derselbe Knopf zum Morgen.
+- **Gartenbuch (B):** Zwei Hände halten ein aufgeschlagenes Buch. Für alles, was im Plan steht oder heute schon da ist, hat es eine Seite mit Zeichnung,
+  ein paar Sätzen, Blüte- und Erntezeit; dazwischen stehen Gedichte, die zur Jahreszeit passende zuerst. Blättern: Klick auf die rechte oder linke
+  Seite, Seite mit der Maus ziehen, Pfeiltasten, ‹ ›. Das Blatt biegt sich, seine Länge bleibt, es wirft einen weichen Schatten, der Daumen lässt los.
+  Wer hochschaut, sieht über das Buch hinweg in den Garten. Ab der Dämmerung brennt neben dem Leser eine Kerze, ihr Schein liegt auf den Seiten.
+- **Musik (M, N):** Drei Stimmungen – „Gitarre im Garten“, „Leises Klavier“, „Abendruhe“. Jedes Stück wird neu komponiert (eigene Tonfolgen, rund
+  zwei bis drei Minuten, dazwischen eine Pause), Ton für Ton errechnet: gezupfte Saiten mit Korpus und Raum, Klavier, Glas, leise Fläche. Steht ein
+  Radio oder eine Ukulele in der Nähe, kommt sie von dort. Auch als Note oben in der Leiste von „Garten gestalten“.
 
 ## Technik
 - `gg/gg_verweilen.js` (GGVERWEILEN) schaut je Bild nach `PLAY.seat`; jeder Sitz (`kind` „sit“/„lie“) im Garten kommt zur Ruhe, außer Einsätze,
@@ -24,11 +31,25 @@ zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei T
   schwingt. Rechnung in `gg/gg_verweilen_rein.js` (Pendel, Tuch, Weg zum Abend), der Körper in `gg/gg_verweilen_koerper.js` (Netze aus gerundeten
   Knochen), Töne in `gg/gg_verweilen_ton.js` – alles ohne Aufnahmen und ohne Modelle.
 - Weitere Teile hängen sich an: `GGVERWEILEN.teil({ id, order, knopf(k), klick(id), taste(k), takt(dt), ende(), esc(), offen(), rad(d) })`.
+- Gartenbuch: `gg/gg_buch.js` (GGBUCH) zeichnet es als etwas Gehaltenes (`HELD`), aber fest vor dem Leser statt vor der Kamera. Inhalt, Satz und Biegung in
+  `gg/gg_buch_rein.js`, Zeichnungen in `gg/gg_buch_bilder.js`, Texte in `gg/gg_buch_texte.js`, Netze (Deckel, Blatt, Hände) in `gg/gg_buch_form.js`. Höchstens
+  acht Seitenbilder (744 × 1056) gleichzeitig, beim Weglegen alle frei. Die Kerze meldet sich bei `GGABEND` (`vw:buchkerze`), kein neues Licht.
+- Musik: `gg/gg_musik_rein.js` (Noten, Instrumente, Raum als reine Rechnung), `gg/gg_musik.js` (GGMUSIK) gibt sie an die Spiel-Tontechnik, ein Ton je Bild,
+  Sekunden bevor man ihn hört. Tonfolgen, die wie ein bekanntes Lied anfangen (Liste `BEKANNT`), werden neu gewürfelt.
 - Haken: eine Zeile in `gg/gg_nutzen.js` (`GGVERWEILEN.vor` vor `PLAY.sit`).
 
 ## Kosten
 - Keine neuen Lichter, keine neuen Shader-Programme (Leinen der Seite getönt, einfache Materialien mit gemaltem Bild). In der Hängematte acht statt vier
-  Zeichenaufrufe, rund 50 000 Dreiecke für den eigenen Körper; einmal gebaut (im Leerlauf, sobald man näher als 9 m kommt).
+  Zeichenaufrufe, rund 58 000 Dreiecke für den eigenen Körper; einmal gebaut (im Leerlauf, sobald man näher als 9 m kommt).
+- Buch: sieben Zeichenaufrufe, neun während ein Blatt wendet, rund 38 000 Dreiecke, ein Shader-Programm; Hände und Programm entstehen im Leerlauf, sobald man
+  ruht. Ein wendendes Blatt kostet gut 1 ms je Bild.
+- Musik, gemessen als WAV (75 s je Stimmung): −25,0 / −25,4 / −25,0 LUFS, Spitze −8,6 / −8,8 / −5,9 dBTP, Schwerpunkt des Klangs 341 / 432 / 285 Hz, kein Knacken außerhalb der
+  Anschläge, Stimmung auf 1 Cent. Ein Saitenton braucht etwa 28 ms Rechenzeit, einmal je Tonhöhe.
 
 ## Tests
-- `viz3/test/unit/natur_verweilen.test.mjs`, `viz3/test/natur_verweilen.py` (Bilder in `out/natur_verweilen/`).
+- `viz3/test/unit/natur_verweilen.test.mjs`, `natur_buch.test.mjs`, `natur_musik.test.mjs`; `viz3/test/natur_verweilen.py` (Bilder in `out/natur_verweilen/`; Teile `matte`,
+  `buch`, `musik`, `abend` einzeln wählbar).
+
+## Für den Lead
+- Neuer Speicherplatz `pav-ggmusik-v1` (gewählte Stimmung, meldet sich selbst an): bitte in `core/save.js` eintragen.
+- Neue Fensternamen: GGVERWEILEN, GGMATTE, GGVREIN, GGKOERPER, GGVTON, GGBUCH, GGMUSIK, GGMUSIKREIN.
