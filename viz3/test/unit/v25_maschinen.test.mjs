@@ -6,6 +6,7 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBHEFTBILD } from '../../src/gbau/gb_heft_bild.js';
 
 const RANG = ['lager', 'zuschnitt', 'hobel', 'leim', 'trocken', 'plan', 'fraes', 'schleif', 'oel', 'regal', 'neben'];
 const TYPEN = GBKAT.TYPEN.filter(T => T.masch && T.gruppe === 'Werkstatt');
@@ -204,4 +205,20 @@ test('the duct: drawn from point to point, elbows, stands and gates on the list,
       const s = GBLISTE.summe(B).alles;
       assert.ok(s > 180 && s < 700, wo + ' ' + s);
     }
+});
+
+test('the booklet draws a machine as it stands: every body fills its own box, upright', () => {
+  for (const id of ['ws-tischkreissaege', 'ws-absaugung', 'ws-blockbandsaege', 'ws-rohr']) {
+    const B = GBBAU.build(id, {});
+    for (const p of B.parts.filter(q => q.mw)) {
+      const K = GBHEFTBILD.koerper(p);
+      for (let c = 0; c < 3; c++) {
+        const L = K.V.map(v => v[c]);
+        assert.ok(
+          Math.abs(Math.min(...L) - p.a[2 * c]) < 2e-3 && Math.abs(Math.max(...L) - p.a[2 * c + 1]) < 2.5e-3,
+          `${id} ${p.bt} ${'xyz'[c]}`
+        );
+      }
+    }
+  }
 });

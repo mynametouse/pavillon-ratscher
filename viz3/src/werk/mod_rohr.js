@@ -129,6 +129,7 @@ export const MODROHR = (() => {
     B.zE = o.h;
     B.top = o.h;
     B.bare = false;
+    B.drape = !o.spaene; // over a lawn it follows the ground on its stands, in a building the floor is level
     B.phasen = VSWERK.phasen(T0.auf);
     B.info = { rohr: { dn, laenge: m, traegt: traegt(dn) } };
     return B;
@@ -227,6 +228,12 @@ export const MODROHR = (() => {
       { k: 'ab', name: 'Abgänge', def: 'beide', opt: opt([['beide', 'an beiden Enden'], ['eins', 'am Anfang'], ['keiner', 'keiner']]) }, // prettier-ignore
     ],
     zeichen: { fuell: '#aab4b8' },
+    aufBoden: true, // its stands stand on the floor of the building they are in (gb_3d.js boden)
+    // sheet metal turns in elbows: every point a corner, on the plan as in the model
+    ok: (o, r) => {
+      if (r.f && r.f.p) r.f = Object.assign({}, r.f, { p: r.f.p.map(p => [p[0], p[1], 1]) });
+      if (o.spaene === true) r.spaene = true; // in a building (gb_modus.js)
+    },
     auf: { phasen: PHASEN, schritte },
   });
   return { typ, klein, traegt, staender, bauen, ENDE };

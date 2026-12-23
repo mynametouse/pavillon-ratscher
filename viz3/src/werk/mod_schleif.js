@@ -80,7 +80,7 @@ export const MODSCHLEIF = (() => {
       const a = s * 0.302,
         b = s * (m.d / 2 - 0.02);
       S.kasten('blank', xc - B / 2, xc + B / 2, a, b - s * 0.045, z - 0.006, z - 0.001, { k: 0, lang: 'x' });
-      S.kasten('stahl', xc - B / 2, xc + B / 2, b - s * 0.05, b - s * 0.045, z - 0.05, z - 0.002, { k: 0 });
+      S.kasten('stahl', xc - B / 2, xc + B / 2, b - s * 0.05, b - s * 0.044, z - 0.05, z - 0.002, { k: 0 });
       S.zyl('blank', [xc - B / 2, b - s * 0.02, z - 0.018], 0.0165, B, { ax: 'x', seg: 12 });
       for (const c of [xc - B / 2 + 0.006, xc + B / 2 - 0.006])
         S.kasten('blaugrau', c - 0.006, c + 0.006, s * 0.25, b - s * 0.004, z - 0.06, z - 0.006, { k: 0 });
