@@ -241,3 +241,39 @@ test('worked out beside the page (lazy/raumlicht.js): every room can be sent the
   // a room it does not know: an answer that says so, no silence
   assert.ok(schick({ id: 'nichts', nr: 1, S: TAG, d }).fehler);
 });
+
+test('the sun’s beam: it comes in only where the sun stands before the window, below the shade of the eaves, and ends at floor or wall', () => {
+  const R = {
+      teile: [RR.quader(-2, 2, -2, 2, 0, 2.4)],
+      oeff: [
+        { g: 'sued', t: 0.7, dach: [0.5, 0.9], c: [0, -2, 1.5], n: [0, 1, 0], u: [0.5, 0, 0], v: [0, 0, 0.4] },
+        { g: 'nord', t: 0.7, dach: null, c: [0, 2, 1.5], n: [0, -1, 0], u: [0.5, 0, 0], v: [0, 0, 0.4] },
+      ],
+      moebel: [],
+      farbe: { boden: [0.3, 0.3, 0.3], wand: [0.7, 0.7, 0.7], decke: [0.7, 0.7, 0.7] },
+    },
+    w = (az, el) => [
+      Math.sin((az * Math.PI) / 180) * Math.cos((el * Math.PI) / 180),
+      Math.cos((az * Math.PI) / 180) * Math.cos((el * Math.PI) / 180),
+      Math.sin((el * Math.PI) / 180),
+    ],
+    tief = RR.strahlen(R, w(180, 20)),
+    hoch = RR.strahlen(R, w(180, 50));
+  assert.equal(tief.length, 1);
+  assert.ok(tief[0].c[1] < -1.9 && Math.abs(tief[0].hv - 0.4) < 1e-9, 'the low sun fills the window');
+  assert.ok(hoch.length === 1 && hoch[0].hv < 0.36 && hoch[0].c[2] < 1.5, 'the high one only its lower part');
+  // where it ends: on the floor or the wall across, nowhere outside
+  for (const [q, W] of [
+    [tief[0], w(180, 20)],
+    [hoch[0], w(180, 50)],
+  ]) {
+    const e = q.c.map((v, k) => v - W[k] * q.l);
+    assert.ok(Math.abs(RR.tiefe(R, ...e)) < 0.15, e.join());
+  }
+  assert.ok(hoch[0].l < tief[0].l);
+  assert.equal(RR.strahlen(R, w(180, 80)).length, 0, 'at noon in summer the eaves keep it out');
+  assert.equal(RR.strahlen(R, w(90, 20)).length, 0, 'along the wall');
+  assert.equal(RR.strahlen(R, [0, -1, -0.1]).length, 0, 'at night');
+  assert.equal(RR.strahlen(R, w(180, 20), g => (g === 'sued' ? 0.2 : 1)).length, 0, 'behind a drawn curtain');
+  assert.equal(RR.strahlen(R, w(0, 20))[0].c[1] > 1.9, true);
+});

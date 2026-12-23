@@ -689,6 +689,34 @@ export const RAUMREIN = (() => {
     else sol.Q.push(neu);
     return s;
   }
+  // where the sun shines in: the openings its beam comes through (w: the way to it), an: how open a group is → [{ c, u, hu, v, hv, l, k }] the strongest first:
+  // the middle of the part of the opening it reaches (a roof that stands out shades its upper part), its two directions with half their lengths, how far
+  // the beam gets through the room, how much light it carries
+  function strahlen(R, w, an = () => 1) {
+    const out = [];
+    if (w[2] < 0.03) return out;
+    for (const q of R.oeff || []) {
+      const offen = an(q.g || 'fest'),
+        vn = w[0] * q.n[0] + w[1] * q.n[1] + w[2] * q.n[2];
+      if (offen < 0.25 || q.t < 0.3 || vn > -0.1) continue;
+      const hu = hypot(...q.u),
+        hv = hypot(...q.v),
+        u = q.u.map(e => e / hu),
+        v = q.v.map(e => e / hv);
+      let oben = hv;
+      if (q.dach && v[2] > 0.5) oben = min(hv, (q.dach[1] - (q.dach[0] * w[2]) / -vn) / v[2]);
+      if (oben < 0.12 - hv) continue;
+      const m = (oben - hv) / 2,
+        h = (oben + hv) / 2,
+        c = q.c.map((e, k) => e + v[k] * m + q.n[k] * 0.03);
+      let l = 0;
+      while (l < 7 && tiefe(R, c[0] - w[0] * (l + 0.1), c[1] - w[1] * (l + 0.1), c[2] - w[2] * (l + 0.1)) > -0.02)
+        l += 0.1;
+      if (l < 0.4) continue;
+      out.push({ c, u, hu, v, hv: h, l, k: offen * q.t * -vn * 4 * hu * h });
+    }
+    return out.sort((a, b) => b.k - a.k);
+  }
   // The eye gets used to a room: what a thirtieth of the light outside is there looks like a third of it. How much brighter the daylight is shown than
   // it is: so much that at the height of a table the room has on average what a pleasant room of its windows has
   const HIM = 1,
@@ -884,6 +912,7 @@ export const RAUMREIN = (() => {
     gitter,
     loese,
     sonne,
+    strahlen,
     gewinnVon,
     anpassung,
     mische,

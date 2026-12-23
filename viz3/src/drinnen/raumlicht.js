@@ -400,6 +400,15 @@ export const RAUMLICHT = (() => {
     neu,
     jetzt,
     draussen,
+    // the room the eye itself is in, once its light is there: { E, F: its frame, R, w: the way to the sun in it, hell: the sun's light, an: how open a group is }
+    auge() {
+      const E = S.in && ALL.get(S.in);
+      if (!E || !E.sol || abstand(E) > 0) return null;
+      const F = E.rahmen(),
+        so = sonne(F),
+        st = E.stand ? E.stand() : {};
+      return { E, F, R: E.sol.R, w: so.w, hell: Y(so.e), an: g => (st[g] === undefined ? 1 : st[g]) };
+    },
     get in() {
       return S.in;
     },
