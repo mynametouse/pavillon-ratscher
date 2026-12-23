@@ -116,7 +116,8 @@ export const GGFRAESE = (() => {
     });
     G.add(g.leit);
     g.wagen = wagen();
-    G.add(g.wagen);
+    g.schirm = schirm();
+    G.add(g.wagen, g.schirm.o);
     R = g;
     lage = '';
     brett(B);
@@ -126,9 +127,149 @@ export const GGFRAESE = (() => {
     S.msBau = Math.round(performance.now() - t0);
     return G;
   }
-  // a small table on castors left of the machine: the blank waits there, the finished board comes to lie there
-  const WAG = { x: 0.98, y: 0.34, z: M.TISCH.h },
-    WAG_HAND = [0.98, 0.34];
+  // ---- the screen: what the control says just now – axes, tool, step, how far it is; while hands are asked it shows what to type in ----
+  const SCHIRM = FTEILE.SCHIRM || { c: [0.55, 0.45, 1.165], dreh: 0.56, kipp: 0.2, b: 0.345, h: 0.215 };
+  function schirm() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 320;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(SCHIRM.b, SCHIRM.h),
+      new THREE.MeshBasicMaterial({ map: tex, color: 0xd8d8d8 })
+    );
+    m.name = 'fert:schirm';
+    m.userData.noMerge = true;
+    // (its plane looks to the front; dreh turns it about the upright axis, kipp leans it back)
+    const o = new THREE.Group();
+    ort(...SCHIRM.c, o.position);
+    o.rotation.set(0, SCHIRM.dreh + PI, 0);
+    m.rotation.x = -SCHIRM.kipp;
+    m.position.set(0, 0.0098 * sin(SCHIRM.kipp), 0.0098);
+    o.add(m);
+    return { o, m, c, x: c.getContext('2d'), tex, t: -1, was: '' };
+  }
+  function maleSchirm(w) {
+    const Q = R.schirm;
+    if (!Q || !Q.x || !Q.x.fillText || S.uhr - Q.t < 0.16) return;
+    const s = w.s,
+      P = S.prog,
+      f = (v, n = 7) =>
+        (v < 0 ? '−' : ' ') +
+        abs(v)
+          .toFixed(2)
+          .padStart(n - 1, '0')
+          .replace('.', ','),
+      p = P.platz[0],
+      // as the control counts: from the corner of the stop, to the right and to the back, up from the table
+      X = (p[0] + P.R.b / 2000 - w.x) * 1000,
+      Y = (p[1] + P.R.l / 2000 - w.y) * 1000,
+      Z = w.z * 1000,
+      tipp = s.art === 'eingeben' ? (S.t - s.t0) / s.t : 1,
+      key = [f(X), f(Y), f(Z), s.id, w.wz, Math.round(w.rpm / 50), tipp < 1 ? floor(tipp * 24) : ''].join();
+    if (key === Q.was) return;
+    Q.was = key;
+    Q.t = S.uhr;
+    const x = Q.x,
+      text = (t, a, b, g, c, fett = 500, r = 'left') => {
+        x.font = `${fett} ${g}px ui-monospace, Menlo, Consolas, monospace`;
+        x.fillStyle = c;
+        x.textAlign = r;
+        x.fillText(t, a, b);
+      },
+      hell = '#dfeceb',
+      matt = '#7fa3a6';
+    x.fillStyle = '#10201f';
+    x.fillRect(0, 0, 512, 320);
+    x.fillStyle = '#1d3a3c';
+    x.fillRect(0, 0, 512, 26);
+    x.fillStyle = s.hand ? '#e0b44c' : '#5fc97a';
+    x.fillRect(10, 8, 11, 11);
+    text(s.hand ? 'Wartet auf dich' : S.lauf ? 'Läuft' : 'Hält', 30, 18, 14, hell, 600);
+    text(minsek(S.t) + ' / ' + minsek(P.t), 502, 18, 13, matt, 500, 'right');
+    if (s.art === 'eingeben') {
+      // three fields, filled one after the other
+      text('Maße des Rohlings in Millimetern', 22, 62, 17, hell, 600);
+      [
+        ['Länge', P.R.l],
+        ['Breite', P.R.b],
+        ['Dicke', P.R.h],
+      ].forEach(([n, v], i) => {
+        const y = 84 + i * 58,
+          u = clamp(tipp * 3.6 - i, 0, 1),
+          z = String(v).replace('.', ',');
+        text(n, 22, y + 30, 20, matt);
+        x.fillStyle = u > 0 && u < 1 ? '#27494b' : '#182e2f';
+        x.fillRect(140, y, 200, 44);
+        text(
+          z.slice(0, Math.ceil(u * z.length)) + (u > 0 && u < 1 && floor(S.uhr * 3) % 2 ? '|' : ''),
+          156,
+          y + 31,
+          26,
+          hell,
+          600
+        );
+      });
+      x.fillStyle = tipp > 0.86 ? '#3f8f56' : '#24423a';
+      x.fillRect(370, 200, 120, 44);
+      text('Start', 430, 229, 20, hell, 600, 'center');
+      text('Nullpunkt: Ecke am Anschlag', 22, 296, 14, matt);
+    } else {
+      [
+        ['X', X],
+        ['Y', Y],
+        ['Z', Z],
+      ].forEach(([n, v], i) => {
+        text(n, 16, 66 + i * 38, 24, matt, 600);
+        text(f(v), 46, 66 + i * 38, 26, hell, 600);
+      });
+      const q = w.wz && FBAHN.WZ[w.wz];
+      text(q ? `T${String(q.nr).padStart(2, '0')} ${wer(w.wz)}` : 'kein Fräser', 16, 180, 16, hell);
+      text(Math.round(w.rpm / 10) * 10 + ' U/min', 16, 204, 16, w.rpm > 60 ? hell : matt);
+      x.fillStyle = '#27494b';
+      x.fillRect(8, 222, 224, 26);
+      text(s.text, 16, 240, 14, hell, 600);
+      text((P.schritte[w.i + 1] || { text: 'Ende' }).text, 16, 266, 14, matt);
+      // the board from above, the way that is done of this step, where the tool stands
+      const k = min(230 / P.R.b, 262 / P.R.l),
+        a = 376 - (P.R.b * k) / 2,
+        b = 168 + (P.R.l * k) / 2;
+      x.fillStyle = '#a98250';
+      x.fillRect(a, b - P.R.l * k, P.R.b * k, P.R.l * k);
+      if (s.art === 'bahn') {
+        x.strokeStyle = '#eef6f5';
+        x.lineWidth = 1.6;
+        x.beginPath();
+        let auf = true;
+        for (let i = max(2, w.k - 260); i <= w.k; i++) {
+          const e = s.P[i];
+          if (!e[4]) {
+            auf = true;
+            continue;
+          }
+          const u = a + (P.R.b / 2 + e[1]) * k,
+            v = b - (P.R.l / 2 - e[0]) * k;
+          if (auf) x.moveTo(u, v);
+          else x.lineTo(u, v);
+          auf = false;
+        }
+        x.lineTo(a + X * k, b - Y * k);
+        x.stroke();
+      }
+      x.fillStyle = '#d8503c';
+      x.fillRect(a + X * k - 9, b - Y * k - 1, 18, 2);
+      x.fillRect(a + X * k - 1, b - Y * k - 9, 2, 18);
+      x.fillStyle = '#27494b';
+      x.fillRect(16, 292, 480, 8);
+      x.fillStyle = '#5fc97a';
+      x.fillRect(16, 292, (480 * S.t) / P.t, 8);
+    }
+    Q.tex.needsUpdate = true;
+  }
+  // a small table on castors right of the machine (left stands the screen): the blank waits there, the finished board comes to lie there
+  const WAG_HAND = [-0.86, 0.3],
+    WAG = { x: WAG_HAND[0], y: WAG_HAND[1], z: M.TISCH.h };
   function wagen() {
     const o = FSTOFF.gruppe(M.beistell(), 'wagen');
     o.position.copy(ort(WAG.x, WAG.y, 0));
@@ -405,7 +546,7 @@ export const GGFRAESE = (() => {
     r: 1.1,
     alt: null,
   };
-  // the view for what happens just now. x > 0 lies to the left of the one who stands before the machine; the hose hangs right of the tool: so one looks from the left
+  // the view for what happens just now. x > 0 lies to the left of the one who stands before the machine: there stands the screen, the hose hangs right of the tool
   function soll() {
     const w = WO,
       s = w.s,
@@ -434,7 +575,9 @@ export const GGFRAESE = (() => {
                 ? 'start'
                 : s.art === 'mensch'
                   ? 'traegt'
-                  : 'person';
+                  : s.art === 'eingeben'
+                    ? 'schirm'
+                    : 'person';
     S.blick = art;
     if (art === 'ganz') {
       ort(0, 0, 0.92, K.sz);
@@ -450,7 +593,7 @@ export const GGFRAESE = (() => {
       const b = N.o.position,
         y = -b.z;
       ort(b.x * 0.95, y - 0.05, b.y - 0.02, K.sz);
-      ort(b.x * 0.72 + 0.04, max(0.62, y + 0.56), max(1.4, b.y + 0.47), K.sp);
+      ort(b.x * 0.74, max(0.66, y + 0.56), max(1.4, b.y + 0.47), K.sp);
       K.fov = 56;
     } else if (art === 'zelle') {
       // arm, magazine and router in one picture
@@ -460,13 +603,19 @@ export const GGFRAESE = (() => {
       K.fov = 46;
     } else if (art === 'start') {
       // the whole machine while its axes look for their zero
-      ort(0.02, -0.06, 0.98, K.sz);
-      ort(0.72 - 0.12 * sin(S.uhr * 0.2), 1.12, 1.5, K.sp);
+      ort(0.06, -0.02, 0.98, K.sz);
+      ort(-0.62 + 0.12 * sin(S.uhr * 0.2), 1.22, 1.5, K.sp);
       K.fov = 46;
     } else if (art === 'person') {
       ort(p[0] * 0.6, p[1] + 0.02, Z0 + 0.03, K.sz);
-      ort(0.12, 0.98, 1.52, K.sp);
+      ort(-0.06, 0.98, 1.5, K.sp);
       K.fov = 48;
+    } else if (art === 'schirm') {
+      // before the screen: what one types in stands there
+      const q = SCHIRM.c;
+      ort(q[0] - 0.02, q[1] - 0.05, q[2] - 0.05, K.sz);
+      ort(q[0] - 0.36, q[1] + 0.5, q[2] + 0.17, K.sp);
+      K.fov = 42;
     } else if (art === 'rechen') {
       // over the board to the magazine: the changer comes down on its block, the sensor stands at the right
       const x = clamp(w.x, -0.2, 0.2);
@@ -474,14 +623,15 @@ export const GGFRAESE = (() => {
       ort(x * 0.7 + 0.16, W.MAG.y + 0.56, Z0 + 0.27, K.sp);
       K.fov = 40;
     } else {
-      // near the cutter: half on the tool, half on the board, from the front and above; for the edges lower
+      // near the cutter: more on the tool than on the board, from the front and above, between the screen and the hose; for the edges lower
       const tief = /kante|schweizer|tasten/.test(s.id || ''),
-        x = p[0] + (w.x - p[0]) * 0.6,
-        y = p[1] + (w.y - p[1]) * 0.6,
-        a = 0.52 + 0.3 * sin(S.uhr * 0.07),
-        r = 0.56 + S.prog.R.l * 0.00016;
-      ort(x, y, Z0 + 0.03, K.sz);
-      ort(x + sin(a) * r, y + cos(a) * r, Z0 + (tief ? 0.27 : 0.37), K.sp);
+        x = p[0] + (w.x - p[0]) * 0.72,
+        y = p[1] + (w.y - p[1]) * 0.72,
+        // (along the right edge one stands further to the right: there one sees the bevel grow)
+        a = 0.02 + 0.24 * sin(S.uhr * 0.07) - (tief ? 0.42 * glatt((p[0] - w.x) / (S.prog.R.b / 2000)) : 0),
+        r = 0.5 + S.prog.R.l * 0.0001;
+      ort(x - 0.01, y + 0.015, Z0 + 0.035, K.sz);
+      ort(min(0.3, x + sin(a) * r), y + cos(a) * r, Z0 + (tief ? 0.24 : 0.33), K.sp);
       K.fov = 42;
     }
   }
@@ -509,16 +659,16 @@ export const GGFRAESE = (() => {
     });
     let best = null;
     for (const [w, r, h] of [
-      [32, 1.95, 1.72],
-      [-30, 1.95, 1.72],
-      [52, 1.95, 1.75],
-      [-54, 1.95, 1.75],
-      [8, 1.95, 1.85],
-      [28, 1.6, 1.65],
-      [-28, 1.6, 1.65],
-      [84, 1.9, 1.8],
-      [-84, 1.9, 1.8],
-      [20, 1.35, 2.05],
+      [-24, 2.0, 1.7],
+      [-6, 2.0, 1.75],
+      [-46, 2.0, 1.72],
+      [14, 2.0, 1.8],
+      [38, 2.0, 1.8],
+      [-20, 1.65, 1.65],
+      [6, 1.65, 1.7],
+      [-78, 1.95, 1.8],
+      [60, 1.95, 1.9],
+      [-10, 1.4, 2.05],
     ]) {
       const p = R.G.localToWorld(ort(sin((w * PI) / 180) * r, cos((w * PI) / 180) * r, h, v3()));
       let zu = 0;
@@ -641,7 +791,7 @@ export const GGFRAESE = (() => {
         if (ende) {
           if (i) ort(b.x + 0.62, -b.z - 0.5, b.y + 0.52, _c);
           else ort(b.x - 0.42, -b.z + 0.7, b.y + 0.62, _c);
-        } else if (i) ort(0.5, (WO.y || 0) + 0.55, 1.55, _c);
+        } else if (i) ort(-0.3, (WO.y || 0) + 0.6, 1.55, _c);
         else ort(0.12, (WO.y || 0) - W.VOR + 0.09, Z0 + W.DURCHLASS - 0.01, _c);
         l.position.copy(R.G.localToWorld(_c));
         l.distance = ende ? 4 : 3.2;
@@ -720,6 +870,7 @@ export const GGFRAESE = (() => {
     }
     marke(w, f, dt);
     ton(w, vol, dt);
+    maleSchirm(w);
     fahre(min(dt, 0.1));
     kamera();
     haende(dt);
@@ -1135,6 +1286,8 @@ export const GGFRAESE = (() => {
       const bleibt = S.fertig && ablegen();
       SP.m.dispose();
       SP = null;
+      R.schirm.tex.dispose();
+      R.schirm.m.material.dispose();
       R.G.removeFromParent();
       FSTOFF.frei(R.G);
       if (!bleibt && N && N.m.material.map) N.m.material.map.dispose();

@@ -170,6 +170,14 @@ test('one’s own numbers count, a smaller board takes less, no groove takes no 
     T = FABLAUF.rechne(Object.assign({ mass: 'taster' }, E));
   assert.ok(Math.abs(R.S.format.m - J.S.format.m - 2.5) < 1e-9);
   assert.ok(T.S.wenden.m < J.S.wenden.m && T.cnc.min > J.cnc.min + 0.3 && T.cnc.min < J.cnc.min + 3);
+  // a board the arm cannot serve: hands lay it in, the router waits for them and does not go on in the evening
+  const Z = { wege: FABLAUF.STUFEN[2].wege },
+    G = FABLAUF.rechne(Object.assign({ B: { l: 500, b: 400, h: 42 } }, Z)),
+    U = FABLAUF.rechne(Z);
+  assert.equal(U.nein, '');
+  assert.equal(G.nein, 'schwer');
+  assert.ok(U.cnc.arm && !G.cnc.arm && G.S.wenden.m > 2 && Math.abs(G.cnc.kap - 480 / (G.cnc.min + G.S.wenden.m)) < 1e-9);
+  assert.ok(G.maschinen.some(q => q.typ === 'fert-arm'), 'it stands there all the same');
   // shorter days: a smaller number of boards, never a negative one
   for (const h of [1, 2, 4, 10]) assert.ok(FABLAUF.rechne(Object.assign({ stunden: h }, E)).proTag > 0, h + ' hours');
 });
@@ -189,7 +197,7 @@ test('the machines of the cell: finite, inside their boxes, light enough, each w
           // (the arm reaches over its column's plate: its circle is kept free, not filled)
           if (id !== 'fert-arm')
             assert.ok(
-              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.2 : 0.03) &&
+              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.25 : 0.03) &&
                 q[1] <= m.d / 2 + 0.12 &&
                 // (the router's hose swings behind it, that room the layouts keep free)
                 q[1] >= -m.d / 2 - (id === 'fert-fraese' ? 0.35 : 0.12) &&

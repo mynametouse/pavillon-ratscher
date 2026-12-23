@@ -3,6 +3,7 @@
 // clear hose goes along the right side to the back and up. Left the unit that cleans and regulates the air, front left the screen on its arm, front right the
 // emergency stop; every cable ends where it belongs. Everything in the machine’s frame (FMASS), part „fest“; +x is the left hand of the one who stands before it.
 //   FGESTELL.bau()      { 'fest:lack', 'fest:metall', … }      .SAUGER   the upper end of the fixed hose: from there the moving one goes on
+//   .SCHIRM             the face of the screen (p, w, h, n, r, o): the page lays a live picture on it
 //   .MASS               what it takes up: the stand, the screen, all of it: [x0, x1, y0, y1, z0, z1]
 import { FNETZ } from './fert_netz.js';
 import { FMASS } from './fert_mass.js';
@@ -34,8 +35,8 @@ export const FGESTELL = (() => {
     SAUGER = [-0.28, -0.555, 0.6];
   const MASS = {
     gestell: [-P.x, P.x, P.y0, P.y1, 0, HB],
-    schirm: [0.385, 0.72, 0.255, 0.6, 0.55, 1.29],
-    alles: [-0.41, 0.72, -0.65, 0.6, 0, 1.29],
+    schirm: [0.33, 0.67, 0.255, 0.6, 0.55, 1.29],
+    alles: [-0.41, 0.67, -0.65, 0.6, 0, 1.29],
   };
   // ---------------------------------------------------------------- the frame ----------------------------------------------------------------
   function rahmen(N) {
@@ -481,13 +482,13 @@ export const FGESTELL = (() => {
       bogen(
         [
           von,
-          [von[0], von[1] + 0.055, von[2]],
-          [x + 0.026, von[1] + 0.055, von[2] - 0.075],
-          [x + 0.026, y + 0.15, z + 0.006],
+          [von[0], von[1] + 0.07, von[2]],
+          [x + 0.026, von[1] + 0.09, von[2] - 0.012],
+          [x + 0.026, von[1] + 0.095, z + 0.006],
           [x + 0.026, y + 0.074, z + 0.006],
         ],
-        0.045,
-        45
+        0.05,
+        36
       ),
       0.0055,
       S.luft
@@ -546,8 +547,9 @@ export const FGESTELL = (() => {
           [x - 0.055, y, HB + 0.003],
           [-0.4035, y, HB + 0.003],
           [-0.4035, y - 0.02, zu - 0.012],
-          [-0.394, -0.5235, zu - 0.012],
-          [0.2, -0.5235, zu],
+          [-0.394, -0.5168, zu - 0.012],
+          [0.2, -0.5168, zu - 0.012],
+          [0.2, -0.53, HB - 0.02],
           [0.2, -0.53, HB + 0.03],
           [0.2, -0.492, HB + 0.03],
         ],
@@ -560,7 +562,48 @@ export const FGESTELL = (() => {
   }
   // ---------------------------------------------------------------- the screen on its arm, front left ----------------------------------------------------------------
   const MAST = [0.43, 0.28],
-    SCHIRM = { c: [0.55, 0.45, 1.165], dreh: 0.56, kipp: 0.2, b: 0.345, h: 0.215 };
+    SCHIRM = { c: [0.5, 0.45, 1.165], dreh: 0.56, kipp: 0.2, b: 0.345, h: 0.215 };
+  // the face of its picture, for a live one laid on it: the middle p (half a millimetre before the painted one), w × h, and the way it looks: turned by dreh about the
+  // upright axis, then leant back by kipp; n points to the one who looks, r to his right, o up along the screen – the machine’s frame
+  const BILD = (() => {
+    const { c, dreh: d, kipp: k, b, h } = SCHIRM,
+      n = [-sin(d) * cos(k), cos(d) * cos(k), sin(k)],
+      o = [sin(d) * sin(k), -cos(d) * sin(k), cos(k)],
+      r = [-cos(d), -sin(d), 0];
+    return { p: c.map((v, i) => v + n[i] * 0.0088), w: b, h, dreh: d, kipp: k, n, r, o };
+  })();
+  function schluessel(N) {
+    const [x, y] = [0.06, 0.457];
+    N.stoff('metall');
+    kabel(
+      N,
+      [
+        [x - 0.09, y, HB + 0.0085],
+        [x + 0.075, y - 0.006, HB + 0.0025],
+      ],
+      0.0023,
+      '#c9cdd0',
+      6
+    );
+    N.stoff('lack');
+    N.mit(reihe(an(x - 0.098, y, HB + 0.0085), um.z(-0.036), um.x(PI / 2)), () =>
+      scheit(
+        N,
+        [
+          [-0.007, -0.006],
+          [0.007, -0.006],
+          [0.009, 0],
+          [0.007, 0.006],
+          [-0.007, 0.006],
+          [-0.009, 0],
+        ],
+        -0.0205,
+        0.0205,
+        S.petrol,
+        { f: 0.002, g: 0.002, kante: S.kante }
+      )
+    );
+  }
   function schirm(N) {
     const [mx, my] = MAST,
       { c, dreh, kipp, b, h } = SCHIRM,
@@ -591,6 +634,12 @@ export const FGESTELL = (() => {
     ])
       N.mit(an(x, y, z), () => scheit(N, viel(12, 0.0195), -0.018, 0.018, '#4d5458', { f: 0.002, kante: '#80898e' }));
     N.stoff('lack');
+    klotz(N, mx - 0.017, mx + 0.017, my + 0.012, my + 0.03, 0.985, 1.045, S.graphit, { f: 0.002, kante: '#4d5458' });
+    N.flach(
+      eck(-0.003, 0.003, -0.003, 0.003).map(q => [mx + q[0], my + 0.0302, 1.034 + q[1]]),
+      '#5fc97a',
+      [mx, my, 1]
+    );
     const stange = (p, q, z, hh, d) => {
       // a flat bar between two joints
       const l = hypot(q[0] - p[0], q[1] - p[1]);
@@ -918,8 +967,8 @@ export const FGESTELL = (() => {
         [0.3965, MAST[1] - 0.016, HB - 0.036],
         [MAST[0], MAST[1] - 0.016, HB - 0.02],
         [MAST[0], MAST[1] - 0.016, 1.04],
-        [0.565, 0.4, 1.03],
-        [0.565, 0.4, 1.1],
+        [0.515, 0.4, 1.03],
+        [0.515, 0.4, 1.1],
       ],
       0.0027
     );
@@ -930,9 +979,10 @@ export const FGESTELL = (() => {
     sauger(N);
     wartung(N, verdichter(N));
     nothalt(N);
+    schluessel(N);
     schirm(N);
     strom(N);
     return N.fertig();
   }
-  return { bau, SAUGER, MASS };
+  return { bau, SAUGER, MASS, SCHIRM: BILD };
 })();

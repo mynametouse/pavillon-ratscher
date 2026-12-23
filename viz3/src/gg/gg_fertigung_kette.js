@@ -144,6 +144,13 @@ export const GGFKETTE = (() => {
     if (frei < 0.12) return '';
     return `Die Fräse bremst nicht: Sie könnte ${amTag(J.cnc.kap)} am Tag${J.cnc.arm ? ', bis zehn Uhr abends mitgezählt' : ''}.`;
   }
+  // … and why it does not lay in this board
+  const NEIN = {
+    schwer: 'Dieses Brett ist dem Greifarm zu schwer: Mit dem Greifer trägt er 7 kg.',
+    lang: 'Dieses Brett ist zu lang für das Magazin, 53 cm sind das Meiste.',
+    duenn: 'Dieses Brett ist dem Greifarm zu dünn: Seine Backen kämen an den Anschlag.',
+  };
+  const armSatz = J => (J.nein ? `${NEIN[J.nein]} Du legst es selbst ein.` : '');
   // ---------------------------------------------------------------- the page ----------------------------------------------------------------
   const F = { gruppe: null, schritt: null };
   const ZEI = {
@@ -246,6 +253,7 @@ export const GGFKETTE = (() => {
 <p class="ff-satz">${st ? esc(st.satz) : 'Eigene Mischung.'}</p>
 <div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
 <p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
+${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
 <div class="ff-knoepfe"><button type="button" class="gg-btn acc" data-akt="fraese">Der Fräse zusehen</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>`}</div>
 ${teile.steht || ''}
 ${kette(J)}
