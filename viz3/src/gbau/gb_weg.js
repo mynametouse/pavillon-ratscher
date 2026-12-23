@@ -1262,6 +1262,8 @@ export const GBWEG = (() => {
         hoch: 0.012,
         tritt: 0.8,
       });
+      // where the mower turned: uncut tufts lean in from both sides
+      K.P.push(GBWEGGRUEN.teil(gruen(band(0.06).P, 'wiese', 1)));
       K.fl('Garten', 'Mähen: alle zwei Wochen, 5 cm hoch', r1(A), 'm²');
     } else if (art === 'tritt') {
       const R = tritte(K, Lp, { b, k }),
@@ -1393,14 +1395,31 @@ export const GBWEG = (() => {
         'Einen Punkt neben dem Stamm greifen und zur Seite ziehen – der Weg schwingt dann darum herum. Eine Armlänge Abstand schont die Wurzeln.'
       );
     // through a building of today: more than its end at the door
+    // (the site's list names the pavilion also while there is none – it is only an idea; today the old garage stands on that slab)
     const M = F.welt({ x: it.x, y: it.y, az: it.az }, F.kurve(o.f.p, false, 0.4)),
-      h = (site.buildings || []).find(b => M.filter(q => x.inP(q, b.foot)).length > 2);
+      heute = !(typeof window !== 'undefined' && window.PHASE | 0),
+      h = (site.buildings || [])
+        .map(b =>
+          heute && b.key === 'pavillon'
+            ? {
+                name: 'Garage',
+                g: 'f',
+                foot: b.platte || [
+                  [0, 0],
+                  [4, 0],
+                  [4, 4],
+                  [0, 4],
+                ],
+              }
+            : b
+        )
+        .find(b => M.filter(q => x.inP(q, b.foot)).length > 2);
     if (h)
       add(
         it.id,
         'hint',
         'weg-haus',
-        `${nm} läuft durch ${h.name}.`,
+        `${nm} läuft durch ${{ m: 'den ', f: 'die ', n: 'das ' }[h.g] || ''}${h.name}.`,
         'Besser endet er an der Tür – die Punkte dahinter herausnehmen (Entf).'
       );
     if (T) add(it.id, 'tipp', 'weg-art', T[0], T[1]);

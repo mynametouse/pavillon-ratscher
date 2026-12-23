@@ -182,6 +182,13 @@ with lib.browser() as b:
             zwischen['bilder'] = E("window.DIRTY && DIRTY.frame")
             zwischen['korn'] = J("(() => { const p = document.querySelector('#gggriff .gg-zei-korn'), b = document.querySelector('#ggzeikorn image'); return [(p.getAttribute('d') || '').length, b.getAttribute('href') || '', document.querySelector('#ggzeikorn').getAttribute('patternTransform') || '']; })()")
             bild('01_ziehen')
+            # (the picture above leaves out what an SVG only refers to – the grain: here the screen itself)
+            try:
+                q = px((CX - 1, CY + 0.6))
+                pg.screenshot(path=os.path.join(OUT, '01b_band_echt.png'), clip={'x': max(0, q[0] - 330), 'y': max(0, q[1] - 170), 'width': 640, 'height': 340}, timeout=60000, animations='allow')
+                print('shot 01b_band_echt', flush=True)
+            except Exception as ex:
+                print('note no screenshot', repr(ex)[:160], flush=True)
 
         hand(S_KURVE, halt=halb)
         ck('while the hand draws the band follows it', zwischen.get('band', 0) > 200, zwischen)
@@ -379,11 +386,15 @@ with lib.browser() as b:
         s1 = einer('platten', 'weich', [(CX - 5.6, CY + 3), (CX - 5.2, CY + 1), (CX - 5, CY - 0.8)], b=1.0)
         steps(4)
         ruhe(0.3)
-        AUF = '''(id => { const A = GB3D.LIVE.get(id), W = [...GB3D.LIVE.values()].find(q => q.B.o.rand === 'stein' && q.it.id === %d), P = W.B.foot.form.map(q => GB3D.toSite(W.r, q[0], q[1])); const f = [];
-          for (const e of A.own) { const p = e.g.attributes.position, c = e.g.attributes.color; for (let i = 0; i < p.count; i++) { const w = GB3D.toSite(A.r, p.getX(i), -p.getZ(i)), s = GBFORM.abstand(P, w[0], w[1]);
-            if (/^weg_(mulch|erde)$/.test(e.m) && s > 0.45) f.push(c.getW(i)); if (/^weg_platte/.test(e.m) && s > 0.3 && p.getY(i) > -0.3) f.push(9); } } return [f.length, Math.max(0, ...f)]; })(%d)'''
+        # the cover deep inside the gravel is gone (its alpha is the distance from its edge: below 0.5 none is left); of the slabs none whose middle lies on it
+        AUF = '''(id => { const A = GB3D.LIVE.get(id), W = [...GB3D.LIVE.values()].find(q => q.B.o.rand === 'stein' && q.it.id === %d), P = W.B.foot.form.map(q => GB3D.toSite(W.r, q[0], q[1])); let n = 0, deckt = 0, platten = 0, liegen = 0;
+          const tief = (x, z) => { const w = GB3D.toSite(A.r, x, -z); return GBFORM.abstand(P, w[0], w[1]); };
+          for (const e of A.own) { const p = e.g.attributes.position, c = e.g.attributes.color, k = e.g.userData.stk;
+            if (/^weg_(mulch|erde)$/.test(e.m)) for (let i = 0; i < p.count; i++) if (tief(p.getX(i), p.getZ(i)) > 0.45) { n++; deckt = Math.max(deckt, c.getW(i)); }
+            if (/^weg_platte/.test(e.m)) for (let i = 0; i < k.length; ) { let j = i, x = 0, z = 0, y = -9; for (; j < k.length && k[j] === k[i]; j++) for (let v = j * 3; v < j * 3 + 3; v++) { x += p.getX(v); z += p.getZ(v); y = Math.max(y, p.getY(v)); } const m = (j - i) * 3; if (tief(x / m, z / m) > 0.08) { platten++; if (y > -0.3) liegen++; } i = j; } }
+          return { n, deckt: +deckt.toFixed(2), platten, liegen }; })(%d)'''
         u = [J(AUF % (a, i)) for i in (m, s1)]
-        ck('bark and slabs that end on a gravel path thin out over its edge, no slab lies on it', all(q[0] > 0 and q[1] < 0.5 for q in u), u)
+        ck('bark and slabs that end on a gravel path thin out over its edge, no slab lies with its middle on it', all(q['n'] > 0 and q['deckt'] < 0.5 for q in u) and u[1]['platten'] > 0 and u[1]['liegen'] == 0, u)
         E("GG.waehle(null)")
         E(f"GAME.setView3 && GAME.setView3(false, true); GAME.view({CX + 5.4}, {CY + 2.2}, 1.65, 218, -30, 60)")
         bild('11_mulch_auf_kies', ui=False)
@@ -395,6 +406,10 @@ with lib.browser() as b:
         E("TW.leer()")
         D = J("GGZEICHNEN.tueren.map(d => ({ id: d.id, p: d.p, v: d.v }))")
         ck('the doors of today are known, each on its wall', len(D) >= 4 and all(abs(math.hypot(*d['v']) - 1) < 0.01 for d in D), D)
+        # (the start is today: the garage on its slab, no pavilion – its door is there, on the slab's edge)
+        g = [d for d in D if d['id'] == 'heute:garage']
+        z = J("GPLAN.site().buildings.filter(b => b.key === 'pavillon').map(b => b.platte)") if g else []
+        ck('the garage has its door on the edge of its slab, nothing needs the pavilion', len(g) == 1 and bool(z) and abs(E(f"GBFORM.abstand({json.dumps(z[0])}, {g[0]['p'][0]}, {g[0]['p'][1]})")) < 0.25, [g, z])
         s = J("GPLAN.site().buildings.map(b => b.foot)")
         # the one with the most free ground before it
         frei = J('''GGZEICHNEN.tueren.map(d => { const s = GPLAN.site(); let n = 0; for (let t = 0.6; t < 6; t += 0.3) { const x = d.p[0] + d.v[0] * t, y = d.p[1] + d.v[1] * t; if (!GBREGELN.inP([x, y], s.boundary) || s.buildings.some(b => GBREGELN.inP([x, y], b.foot))) break; n++; } return n; })''')

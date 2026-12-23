@@ -212,10 +212,17 @@ export const GGZEICHNEN = (() => {
     try {
       const q = window.GBIDEEN && GBIDEEN.quelle ? GBIDEEN.quelle().site : null,
         H = window.GPLAN && GPLAN.site ? GPLAN.site().buildings : [];
+      // (GPLAN.site() names the pavilion also while there is none: the garden of today is the garage on its slab – Falko, 23.12.: „der große Pavillon ist
+      // … nur zur Inspiration“. The garage's door is where it stands today, only as long as it stands there)
+      const HEUTE = H.filter(b => b.key !== 'pavillon'),
+        garage = !(window.PHASE | 0) && !(window.GBBEST && GBBEST.aend && GBBEST.aend('garage'));
       for (const d of (q && q.doors) || []) {
         const a = LAGE.nach(d.ax, d.ay);
         let p = LAGE.nach(d.x, d.y);
-        for (const b of H) if (Math.hypot(p[0] - b.foot[0][0], p[1] - b.foot[0][1]) < 14) p = Z.vorWand(a, p, b.foot);
+        // (a building taken away or moved in the draft has no door here)
+        if (d.key === 'garage' ? !garage : !HEUTE.some(b => GBFORM.abstand(b.foot, p[0], p[1]) > -0.9)) continue;
+        for (const b of HEUTE)
+          if (Math.hypot(p[0] - b.foot[0][0], p[1] - b.foot[0][1]) < 14) p = Z.vorWand(a, p, b.foot);
         dazu('heute:' + d.key, p, a);
       }
     } catch (e) {

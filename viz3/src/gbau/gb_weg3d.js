@@ -59,7 +59,8 @@ export const GBWEG3D = (() => {
       rauh: 1,
       saum: 0.24,
       moos: 0,
-      hell: 1.25,
+      hell: 1.18,
+      saft: 0.45,
     },
     weg_erde: {
       datei: 'erde',
@@ -167,9 +168,11 @@ export const GBWEG3D = (() => {
     }
     return RAUSCH;
   }
-  // wgK: metres a picture covers, width of the thinning edge, moss inside the edge too (soil between slabs), how light the trodden middle gets
+  // wgK: metres a picture covers, width of the thinning edge, moss inside the edge too (soil between slabs), how light the trodden middle gets; wgG0: how much
+  // humus and green lies between the grains at the sides
   const KOPF = `uniform sampler2D wgRausch;
 uniform vec4 wgK;
+uniform float wgG0;
 float wgM = 0.0, wgT2 = 0.0;
 vec2 wgU2 = vec2( 0.0 );
 `,
@@ -199,7 +202,7 @@ vec2 wgU2 = vec2( 0.0 );
     wgG = mix( wgG, wgMittel * wgK.w, wgM * ( 0.62 - 0.42 * wgH ) );
     // at the sides lies humus between them, green in the damp; soil between slabs is mossy everywhere
     float wgQ = max( wgFest ? 0.0 : 1.0 - smoothstep( 0.05, 0.42, wgE ), wgK.z * wgMoos ) * ( 1.0 - 0.8 * wgH );
-    wgG = mix( wgG, wgErde * 1.25, wgQ * 0.85 );
+    wgG = mix( wgG, wgErde * 1.25, wgQ * wgG0 );
     diffuseColor.rgb *= wgG * vec3( vColor.r, vColor.g, vColor.g * vColor.g / max( vColor.r, 0.001 ) ) * mix( 0.6, 1.0, smoothstep( 0.0, 0.2, wgR ) );
   }
   diffuseColor.a = 1.0; }`,
@@ -227,6 +230,7 @@ vec2 wgU2 = vec2( 0.0 );
     m.onBeforeCompile = sh => {
       sh.uniforms.wgRausch = { value: rauschen() };
       sh.uniforms.wgK = { value: K };
+      sh.uniforms.wgG0 = { value: B.saft ?? 0.85 };
       sh.fragmentShader =
         KOPF +
         sh.fragmentShader

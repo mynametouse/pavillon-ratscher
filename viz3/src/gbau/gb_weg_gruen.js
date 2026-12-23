@@ -42,7 +42,7 @@ export const GBWEGGRUEN = (() => {
     mulch: [
       ['weg_gras', 0.56, -0.06, 0.07, 0.7, 1.2],
       ['weg_gras_hoch', 0.18, -0.1, 0.0, 0.75, 1.15],
-      ['weg_moos', 0.16, 0.0, 0.12, 0.7, 1.4],
+      ['weg_moos', 0.16, 0.0, 0.12, 0.45, 0.85],
       ['weg_klee', 0.06, -0.08, 0.02, 0.7, 1.1],
       ['weg_gaense', 0.04, -0.12, -0.02, 0.8, 1.2],
     ],
@@ -51,7 +51,7 @@ export const GBWEGGRUEN = (() => {
       ['weg_gras', 0.46, -0.05, 0.05, 0.65, 1.1],
       ['weg_thymian', 0.22, -0.02, 0.07, 0.5, 1.1],
       ['weg_gras_hoch', 0.08, -0.1, -0.02, 0.7, 1.1],
-      ['weg_moos', 0.1, -0.01, 0.06, 0.6, 1.1],
+      ['weg_moos', 0.1, -0.01, 0.06, 0.45, 0.85],
       ['weg_klee', 0.08, -0.08, 0.02, 0.7, 1.1],
       ['weg_gaense', 0.08, -0.12, 0.0, 0.8, 1.2],
     ],
@@ -61,7 +61,14 @@ export const GBWEGGRUEN = (() => {
       ['weg_thymian', 0.18, 0.0, 0.05, 0.45, 0.95],
       ['weg_klee', 0.09, -0.05, 0.0, 0.6, 0.95],
       ['weg_gaense', 0.07, -0.07, -0.01, 0.8, 1.15],
-      ['weg_moos', 0.06, 0.0, 0.05, 0.7, 1.1],
+      ['weg_moos', 0.06, 0.0, 0.05, 0.45, 0.8],
+    ],
+    // a path mown through a meadow: what the blade just missed
+    wiese: [
+      ['weg_gras_hoch', 0.46, -0.12, 0.05, 0.8, 1.5],
+      ['weg_gras', 0.34, -0.05, 0.1, 0.8, 1.4],
+      ['weg_klee', 0.1, -0.05, 0.12, 0.7, 1.1],
+      ['weg_gaense', 0.1, -0.02, 0.22, 0.8, 1.2],
     ],
     // behind an edging: what the mower leaves standing against it
     rand: [

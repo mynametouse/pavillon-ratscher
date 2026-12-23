@@ -278,3 +278,33 @@ test('while a point is dragged a way is built light: no plants, no loose stones,
     assert.equal(GBLISTE.summe(B).alles, GBLISTE.summe(A).alles);
   }
 });
+
+test('the start is today: a way over the slab runs through the garage, never through a pavilion that is only an idea', () => {
+  const site = {
+      buildings: [
+        { key: 'pavillon', name: 'Pavillon', g: 'm', foot: [[-3, -3], [7, -3], [7, 7], [-3, 7]], platte: [[0, 0], [4, 0], [4, 4], [0, 4]] },
+        { key: 'holzhaus', name: 'Holzhaus', g: 'n', foot: [[10, 0], [14, 0], [14, 4], [10, 4]] },
+      ],
+      trees: [],
+    },
+    inP = (q, P) => GBFORM.drin(P, q[0], q[1]),
+    worte = p => {
+      const r = GBFORM.legen(p, { b: 1, az: 90 }),
+        it = { id: 1, typ: 'weg-frei', x: r.x, y: r.y, az: r.az, o: Object.assign({ belag: 'kies' }, r.o) },
+        out = [];
+      it.B = GBBAU.build('weg-frei', it.o);
+      GBWEG.rat((...a) => out.push(a), it, { P: [], site, inP });
+      return out.filter(a => a[2] === 'weg-haus').map(a => a[3]);
+    };
+  // beside the slab, inside the outline the pavilion would have: nothing to say
+  assert.deepEqual(worte([[-2, 6], [2, 5.6], [6, 6]]), []);
+  assert.deepEqual(worte([[-2, 2], [2, 2.2], [6, 2]]), ['Kiesweg läuft durch die Garage.']);
+  assert.deepEqual(worte([[8, 2], [12, 2.2], [16, 2]]), ['Kiesweg läuft durch das Holzhaus.']);
+});
+
+test('a path mown through a meadow has uncut tufts at both sides, none where one walks', () => {
+  const T = GBBAU.build('weg-frei', { belag: 'gras', f: S }).parts.filter(p => p.t === 'gruen'),
+    L = GBFORM.kurve(S.p, false, 0.1).slice(6, -6);
+  assert.ok(T.length === 1 && T[0].liste.length > 40 && T[0].liste.some(e => e.art === 'weg_gras_hoch'));
+  for (const e of T[0].liste) assert.ok(Math.min(...L.map(q => Math.hypot(q[0] - e.x, q[1] - e.y))) > 0.22);
+});
