@@ -414,14 +414,17 @@ export const GGIDEEN = (() => {
   // the variants of a style garden: as it stands, and a few changes the settings allow (which ones: by the seed – so the next garden
   // tries others), one building at a time
   const UMBAU_STRAF = { weg: 10, versetzen: 15, anbau: 3 };
-  // (natur-haus2: the garage too goes as it stands – the ideas start from today's garden, there it is the old tin one, 4 × 4 m, its door to the north)
+  // (natur-haus2: the garage too goes as it stands – the ideas start from today's garden, there it is the old tin one: the 4 × 4 m under its walls, its
+  // door to the north. What the ideas keep free of the slab, PLATTE, is a hand's breadth more)
   function versatz(k, s0) {
-    const d = (s0.doors || []).find(d => d.key === k || d.key.startsWith(k));
+    const d = (s0.doors || []).find(d => d.key === k || d.key.startsWith(k)),
+      rects = s0.buildings.filter(b => b.key === k).map(b => b.foot),
+      alt = k === 'garage' && rects.length > 0;
     return {
       key: k,
       name: GBBEST.name(k),
-      rects: s0.buildings.filter(b => b.key === k).map(b => b.foot),
-      tuer: d ? [d.x, d.y] : null,
+      rects: alt ? [rectCorners({ c: LAGE.D, az: 90, hx: 2, hy: 2 })] : rects,
+      tuer: alt ? [LAGE.D[0], LAGE.D[1] + 2] : d ? [d.x, d.y] : null,
       nah: k === 'werkstatt' ? 2 : null,
       sonne: k === 'greenhouse',
     };
