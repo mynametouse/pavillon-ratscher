@@ -238,9 +238,9 @@ export const FERN = (() => {
       back = false;
     for (const e of CULL.list) {
       let far = false;
-      // (v26-fluss: the wick and the glass of a lantern that is not lit: of a planned thing only what is less than a pixel across goes, by day)
+      // (v26-fluss: the wick and the glass of a lantern: of a planned thing goes only what is less than a pixel or so across, and only by day – it may be lit)
       if (e.fx) {
-        if (e.g && !dunkel && e.r < 0.05)
+        if (!dunkel && e.r < 0.05)
           far = FERNREIN.klein(e.r, _v.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p), sk, false, 0.6);
       } else if (!e.big && !chosen(e, key)) {
         // the size as it is now (a mesh scaled or given another geometry since CULL's scan: its sphere and scale of this moment)
