@@ -36,7 +36,7 @@ HELP = """window.GHT = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -80,7 +80,7 @@ with lib.browser() as b:
     try:
         E("localStorage.removeItem('pav-gbau-v1')")
         E(HELP)
-        L = J("[...HEUTE.values()].map(H => { let m = 0; H.root.traverse(o => { if (o.isMesh) m++; }); return { k: H.key, m, col: H.col[1] - H.col[0], seats: H.seats.length, hx: H.r0.hx, hy: H.r0.hy, fest: H.fest, merged: H.root.children.every(o => !o.isMesh || o.userData.merged || o.userData.noMerge) }; })")
+        L = J("[...HEUTE.values()].filter(H => !H.werk).map(H => { let m = 0; H.root.traverse(o => { if (o.isMesh) m++; }); return { k: H.key, m, col: H.col[1] - H.col[0], seats: H.seats.length, hx: H.r0.hx, hy: H.r0.hy, fest: H.fest, merged: H.root.children.every(o => !o.isMesh || o.userData.merged || o.userData.noMerge) }; })")
         keys = [q['k'] for q in L]
         tisch = next((q for q in L if q['k'] == 'tisch'), None)
         bank = next((q for q in L if q['k'] == 'bank'), None)
