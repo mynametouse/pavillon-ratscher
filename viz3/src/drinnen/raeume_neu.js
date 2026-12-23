@@ -168,7 +168,7 @@ export const RAEUMENEU = (() => {
         const e = echt(id),
           rec = gross && e && GLAMPS.find(l => l.key === e),
           // (cosy, not lit up: the dusk itself brings the rest, raum_rein.js; the sauna's one lamp is small and shaded)
-          st = { 'fass-sauna': 0.8, teehaus: 1.3 }[L.it.typ] || 1.1,
+          st = { 'fass-sauna': 0.8, teehaus: 1.5, rundhaus: 1.25, schaeferwagen: 1.25 }[L.it.typ] || 1.1,
           warm = k => [1, 0.56, 0.22].map(v => v * k * st * d);
         return [
           ...(gross

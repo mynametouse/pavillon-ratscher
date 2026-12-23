@@ -429,6 +429,27 @@ export const RAUMLICHT = (() => {
         st = E.stand ? E.stand() : {};
       return { w: so.w, hell: Y(so.e), an: g => (st[g] === undefined ? 1 : st[g]) };
     },
+    // the floors of the closed rooms near a place (metres, y north; r: how far round it): (x, y) => is that on one of them? null: none near.
+    // Nothing of the lawn lies there (render/nah.js)
+    boden(x, y, r) {
+      const L = [];
+      for (const E of ALL.values()) {
+        if (E.offen || (E.da && !E.da())) continue;
+        const F = E.rahmen();
+        if (Math.hypot(x - F.cx, y - F.cy) > (E.r || 2.5) * 1.5 + r) continue;
+        L.push([F, E.sol ? E.sol.R.teile : E.plan || (E.plan = E.raum().teile)]);
+      }
+      return L.length
+        ? (a, b) =>
+            L.some(([F, T]) => {
+              const dx = a - F.cx,
+                dy = b - F.cy,
+                u = dx * F.c + dy * F.s,
+                v = -dx * F.s + dy * F.c;
+              return T.some(({ box: B }) => u > B[0] - 0.12 && u < B[1] + 0.12 && v > B[2] - 0.12 && v < B[3] + 0.12);
+            })
+        : null;
+    },
     // the room the eye itself is in, once its light is there: { E, F: its frame, R, w: the way to the sun in it, hell: the sun's light, an: how open a group is }
     auge() {
       const E = S.in && ALL.get(S.in);
