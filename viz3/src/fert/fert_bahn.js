@@ -216,7 +216,7 @@ export const FBAHN = (() => {
     return P;
   }
   // what a breath of air, a grip takes; the motor needs a while to stop and to come up again
-  const PAUSE = { heb: 0.4, los: 0.6, fest: 0.6, senk: 0.4 },
+  const PAUSE = { halt: 0.5, heb: 0.4, los: 0.6, fest: 0.6, senk: 0.4 },
     AUSLAUF = 2.5,
     HOCHLAUF = 2;
   // seconds for every stretch: a rapid move takes as long as its slowest axis, a change of direction costs a moment
@@ -259,7 +259,8 @@ export const FBAHN = (() => {
       Zv = max(von[2], reise(alt)),
       Zn = reise(neu),
       P = [[...von, EIL, 0]];
-    // up, the bristles lifted, over the old place, down until the collar lies in its block
+    // the motor is switched off; up, the bristles lifted, over the old place, down until the collar lies in its block
+    if (alt && WZ[alt].rpm) P.push([...von, EIL, 0, 'halt']);
     P.push([von[0], von[1], Zv, EIL, 0]);
     if (!gehoben) P.push([von[0], von[1], Zv, EIL, 0, 'heb']);
     if (alt) {
