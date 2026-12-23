@@ -130,6 +130,31 @@ export const PFGERAET = (() => {
       quelle: 'angenommen',
       zeit: { mon: [7, 10], von: 7, bis: 19, regen: false, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'sammelt, was fällt' },
     },
+    // v25-roboter (pflege/rob_arm.js): what one cannot buy for a garden yet
+    erntearm: {
+      typ: 'pf-erntearm',
+      name: 'Erntearm',
+      tut: ['ernten'],
+      spart: c => ({ ernten: Math.min(4, ((c.h && c.h.ernten) || 0) * 0.1) }),
+      wh: 160,
+      liter: 0,
+      preis: [2500, 5000],
+      braucht: ['strom'],
+      grenze:
+        'Er sieht nur, was nicht hinter Blättern hängt, und kann bis jetzt nur Tomaten. Kaufen kann man ihn für den Garten noch nicht.',
+      stand: 'versuch',
+      quelle: 'angenommen',
+      zeit: {
+        mon: [7, 10],
+        von: 9,
+        bis: 18,
+        regen: true,
+        nass: false,
+        tage: [0, 1, 2, 3, 4, 5, 6],
+        wort: 'erntet Tomaten',
+      },
+      anbieten: false,
+    },
     // v25-roboter (pflege/rob_huehner.js): four hens – they bring work with them, but little: feeder and drinker last a week, the hatch goes with the sun
     huehner: {
       typ: 'pf-huehner',

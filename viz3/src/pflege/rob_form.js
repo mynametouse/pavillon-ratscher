@@ -779,6 +779,56 @@ export const ROBFORM = (() => {
         }
       }
   };
+  // ripe tomatoes: v { orte: [[x, y, z, r, k] …], lose } – five soft ribs, a green star, a stalk upwards (lose: none) – always the same number of corners (TOMATE)
+  const TN = 12,
+    TM = 7,
+    TOMATE = (TN * (TM - 1) * 2 + 5 * 2 + 4) * 3;
+  ART.tomate = (B, v) => {
+    const rot = zelle('rot'),
+      gruen = zelle('halmgruen');
+    for (const [x, y, z, r, k] of v.orte) {
+      const n = v.lose
+          ? eins([wurf(k, 1) - 0.5, wurf(k, 2) - 0.5, 0.4])
+          : eins([0.3 * (wurf(k, 1) - 0.5), 0.3 * (wurf(k, 2) - 0.5), 1]),
+        [e1, e2] = quer(n),
+        P = (i, j) => {
+          const a = (i / TN) * TAU,
+            b = (j / TM) * PI,
+            rip = 1 + 0.035 * cos(5 * a) * sin(b) * (1 + cos(b)),
+            q = r * 1.06 * sin(b) * rip,
+            h = r * (0.86 * cos(b) - 0.2 * pow(max(0, cos(b)), 8)),
+            d = plus(e1.map(c => c * cos(a)), e2, sin(a)); // prettier-ignore
+          return [plus(plus([x, y, z], d, q), n, h), eins(plus(d.map(c => c * sin(b)), n, cos(b) * 1.1))]; // prettier-ignore
+        };
+      for (let i = 0; i < TN; i++)
+        for (let j = 0; j < TM; j++) {
+          const a = P(i, j),
+            b = P(i + 1, j),
+            c = P(i + 1, j + 1),
+            d = P(i, j + 1);
+          if (j) drei(B, a[0], b[0], c[0], a[1], b[1], c[1], rot, rot, rot);
+          if (j < TM - 1) drei(B, a[0], c[0], d[0], a[1], c[1], d[1], rot, rot, rot);
+        }
+      // the star of leaves on it
+      const o = plus([x, y, z], n, r * 0.72);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU + k,
+          d = plus(e1.map(c => c * cos(a)), e2, sin(a)), // prettier-ignore
+          q = plus(e1.map(c => -c * sin(a)), e2, cos(a)), // prettier-ignore
+          m = plus(plus(o, d, r * 0.42), n, r * 0.13),
+          sp = plus(plus(o, d, r * 0.92), n, r * (0.02 + 0.2 * wurf(k, i)));
+        drei(B, o, plus(m, q, r * 0.12), plus(m, q, -r * 0.12), n, n, n, gruen, gruen, gruen);
+        drei(B, plus(m, q, r * 0.12), sp, plus(m, q, -r * 0.12), n, n, n, gruen, gruen, gruen);
+      }
+      const l = v.lose ? r * 0.35 : 0.055,
+        s1 = plus(plus(o, n, l), e1, l * 0.25);
+      for (const q of [e1, e2])
+        for (const s of [1, -1]) {
+          const m = kreuz(n, q).map(c => c * s);
+          drei(B, plus(o, q, 0.0022), plus(o, q, -0.0022), s1, m, m, m, gruen, gruen, gruen);
+        }
+    }
+  };
   // weeds: v { orte: [[x, y, z, size, k] …] } – a rosette of seven leaves each, always the same number of corners (KRAUT), so that one can vanish alone
   const KRAUT = 7 * 12;
   ART.kraut = (B, v) => {
@@ -911,6 +961,8 @@ export const ROBFORM = (() => {
         const w = achsen(v.ax);
         return weit([v.c], w.map(q => v.R * sqrt(max(0, 1 - q * q)) + v.r)); // prettier-ignore
       }
+      case 'tomate':
+        return v.orte.reduce((e, [x, y, z, r]) => [min(e[0], x - r * 1.15), max(e[1], x + r * 1.15), min(e[2], y - r * 1.15), max(e[3], y + r * 1.15), min(e[4], z - r * 1.1), max(e[5], z + r * 1.2 + (v.lose ? 0 : 0.03))], [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]); // prettier-ignore
       case 'scheibe':
         return weit([v.c], achsen(v.ax).map(q => v.r * sqrt(max(0, 1 - q * q)) + 0.001)); // prettier-ignore
       case 'kuppel':
@@ -1034,6 +1086,7 @@ export const ROBFORM = (() => {
     NETZ,
     huelle,
     KRAUT,
+    TOMATE,
     erdhoehe,
     kettenlage,
     uvIn,

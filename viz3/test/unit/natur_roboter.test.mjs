@@ -10,6 +10,7 @@ const { ROBBEET } = await import('../../src/pflege/rob_beet.js');
 const { ROBERNTE } = await import('../../src/pflege/rob_ernte.js');
 const { ROBGLAS } = await import('../../src/pflege/rob_glas.js');
 const { ROBHUEHNER } = await import('../../src/pflege/rob_huehner.js');
+const { ROBARM } = await import('../../src/pflege/rob_arm.js');
 const { PFGERAET } = await import('../../src/pflege/pf_geraete.js');
 const { VSWFORM } = await import('../../src/vs/vs_wasser_form.js');
 const { GBBAU } = await import('../../src/gbau/gb_bau.js');
@@ -172,6 +173,7 @@ const bauten = [
   ['pf-mikro', { w: 4, d: 2.4 }],
   ['pf-netz', { w: 3.6, d: 3.8 }],
   ['pf-huehner', {}],
+  ['pf-erntearm', {}],
   ['gewaechshaus', { klima: 'wachs' }],
 ];
 for (const [typ, o] of bauten)
@@ -379,6 +381,35 @@ test('die Hühner: von jedem freien Platz führt ein Weg zu jedem anderen, um al
     assert.ok(H.platz(p) && H.weg(P[3], p), String(p));
   const im = m => Array.from({ length: 200 }, (_, k) => H.eier(m, k)).reduce((a, b) => a + b, 0) / 200;
   assert.ok(im(5) > 3.2 && im(12) < 1.6 && im(12) > 0.4, `${im(5)} im Mai, ${im(12)} im Dezember`);
+});
+test('der Erntearm: erreicht jede Tomate, der Weg hat keinen Sprung, die Hand kommt nie in die Erde, die Frucht landet in der Kiste', () => {
+  const A = ROBARM,
+    M = A.masse();
+  let von = A.HEIM;
+  for (const f of A.fruechte()) {
+    const L = A.runde(f, von),
+      ende = L[L.length - 1][0];
+    let h0 = null;
+    assert.ok(ende > 6 && ende < 16, ende + ' s');
+    for (let t = 0; t <= ende; t += 0.04) {
+      const { q } = A.wo(L, t),
+        G = A.gelenke(q);
+      assert.ok(G, `Tomate ${f[4]} bei ${t.toFixed(2)} s nicht erreichbar`);
+      nah(Math.hypot(...G.p2.map((v, k) => v - G.p1[k])), M.L1, 1e-9, 'Oberarm');
+      nah(Math.hypot(...G.p3.map((v, k) => v - G.p2[k])), M.L2, 1e-9, 'Unterarm');
+      assert.ok(G.hand[2] > 0.5 && G.p2[2] > M.zs - 0.05);
+      if (h0) assert.ok(Math.hypot(...G.hand.map((v, k) => v - h0[k])) < 0.06, 'kein Sprung');
+      h0 = G.hand;
+    }
+    // where it grips, and where it lets go
+    const g = L.find(e => e[2] === 'greift')[1],
+      l = L.find(e => e[2] === 'legt')[1];
+    A.gelenke(g).hand.forEach((v, k) => nah(v, f[k], 1e-6, 'Griff'));
+    const K = A.gelenke(l).hand;
+    nah(K[0], l.x + M.korb, 0.02, 'über der Kiste');
+    assert.ok(K[2] > M.zr + 0.15 && K[2] < M.zr + 0.32);
+    von = L[L.length - 1][1];
+  }
 });
 test('das Glashaus aus einem alten Plan bleibt, wie es war; „von selbst“ ist eine Wahl', () => {
   assert.equal(GBKAT.opts('gewaechshaus', {}).klima, 'hand');

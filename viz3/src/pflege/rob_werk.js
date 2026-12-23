@@ -323,6 +323,65 @@ export const ROBWERK = (() => {
       ),
     ],
   };
+  const erntearm = {
+    phasen: [
+      [
+        'Trog und Tomaten',
+        'Trog',
+        'Ein langer Trog aus Lärche, innen mit Folie, unten mit Löchern. Fünf Tomaten stehen in einer Reihe an Stäben. So hängen die Früchte alle auf einer Seite, und der Arm muss nicht suchen, wo er hindurchgreift.',
+      ],
+      [
+        'Schiene',
+        'Schiene',
+        'Vor dem Trog liegt eine Schiene aus Aluminium auf drei Stützen. Ein Zahnriemen zieht den Wagen hin und her. Sie muss genau waagerecht liegen, sonst greift die Hand am Ende daneben.',
+      ],
+      [
+        'Wagen, Arm, Kamera',
+        'Arm',
+        'Auf dem Wagen steht ein leichter Arm mit drei Gelenken und einer Hand aus drei weichen Fingern. Die Kamera darüber vergleicht das Rot. Die Kiste fährt mit. Für eine Tomate braucht er etwa zehn Sekunden.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Trog bauen und bepflanzen',
+        'Bretter zu einem Kasten schrauben, Folie hinein, unten Löcher bohren. Erde mit Kompost füllen, Mitte Mai die Pflanzen an ihre Stäbe setzen.',
+        'Zwischen zwei Pflanzen passt ein Unterarm.',
+        'Dichter pflanzen. Dann verdecken Blätter die Früchte, und die Kamera sieht nichts.',
+        { minuten: 210, leute: 2, werkzeug: ['Akkuschrauber', 'Säge', 'Bohrer'], teile: ['Pflanztrog', 'Erde'] }
+      ),
+      s(
+        2,
+        'Schiene ausrichten',
+        'Drei Platten legen, Stützen aufschrauben, Schiene darauf. Mit der Wasserwaage prüfen und mit dünnen Blechen ausgleichen.',
+        'Der Wagen bleibt an jeder Stelle stehen, wenn man ihn loslässt.',
+        'Die Schiene am Trog festschrauben, ohne sie abzustützen. Der Trog arbeitet mit jedem Gießen.',
+        { minuten: 90, leute: 2, werkzeug: ['Innensechskant', 'Wasserwaage'], teile: ['Schiene'] }
+      ),
+      s(
+        3,
+        'Wagen und Arm aufsetzen',
+        'Wagen einschieben, Riemen einhängen und spannen. Den Arm auf den Wagen schrauben, Kiste einhängen.',
+        'Ohne Strom lässt sich der Arm mit zwei Fingern bewegen.',
+        'Einen starken Arm nehmen. Er soll nachgeben, wenn jemand davorsteht.',
+        {
+          minuten: 120,
+          leute: 2,
+          werkzeug: ['Innensechskant', 'Drehmomentschlüssel'],
+          teile: ['Wagen', 'Arm', 'Hand'],
+          sicher: 'Der rote Knopf hält alles an. Kinder und Haare bleiben aus seiner Reichweite, solange er arbeitet.',
+        }
+      ),
+      s(
+        3,
+        'Anlernen',
+        'Die Kamera vor eine reife und eine grüne Tomate halten. Dann langsam die erste Reihe ernten lassen und danebenstehen.',
+        'Er dreht die Frucht ab, statt an ihr zu ziehen.',
+        'Ihn gleich allein lassen. Es ist ein Versuch und bleibt eine Weile einer.',
+        { minuten: 240, leute: 1, werkzeug: ['Rechner'], teile: ['Steuerkasten', 'Tomaten'] }
+      ),
+    ],
+  };
   const huehner = {
     phasen: [
       [
@@ -409,6 +468,7 @@ export const ROBWERK = (() => {
     'pf-fuehler': fuehler,
     'pf-mikro': mikro,
     'pf-netz': netz,
+    'pf-erntearm': erntearm,
     'pf-huehner': huehner,
   };
 })();
