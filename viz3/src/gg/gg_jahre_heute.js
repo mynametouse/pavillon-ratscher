@@ -154,7 +154,7 @@ export const GGJAHREHEUTE = (() => {
       const t = window.GBBEST && GBBEST.baum(idx),
         s = window.SITE.trees[idx];
       if (!t || t.weg || t.fehlt || !GBFORM.drin(B, t.x, t.y)) continue;
-      if (s && (s[4] === 'apple' || s[4] === 'cherry')) obst++;
+      if (s && ['apple', 'cherry', 'birne', 'pflaume'].includes(s[4])) obst++; // (v27-arten: the last two)
       laub += Math.PI * t.r * t.r;
     }
     return { gras: Math.max(0, g), obst, hecke: hecken(B), laub };

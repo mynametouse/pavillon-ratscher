@@ -203,7 +203,8 @@ export const GGNUR = (() => {
     }
   }, 'gg/gg_nur');
   // the first walk in the planner: what the hands need, in the line of the hints, for a moment, once
-  const WORT = 'W A S D gehen, die Maus schaut · B holt die Bibliothek · G nur der Garten · Tab zurück zum Plan';
+  const WORT =
+    'W A S D gehen, die Maus schaut · V eigene Augen oder Figur · B Bibliothek · G nur der Garten · Tab zurück zum Plan';
   function ersteSchritte() {
     if (!SAVE.once('pav-gg-fuss-v1')) return;
     let n = 0;

@@ -14,6 +14,10 @@ import { LATE } from '../core/late.js'; // natur-fluss: LATE.applyCam
 import { LADETAKT } from './laden_takt.js';
 export const LADESHADER = (() => {
   const S = { an: !/[?&]noshaderfrueh/.test(location.search), frueh: 0, schatten: 0, bild: 0, fehler: '' };
+  // altlasten (23.12.2026): programs that belong to no thing of the scene – a little pass of a module's own, a thing built when it is first needed. Whoever has
+  // one says here how it is made; it is made with the others: before the first picture where a program holds up the page (no graphics card), else in the
+  // background behind the start screen (render/programme.js rest)
+  const DAZU = [];
   const LEER = new THREE.Scene(),
     // (kept: three counts who uses a program and drops one that nobody does)
     TIEFE = new Map(),
@@ -272,6 +276,6 @@ export const LADESHADER = (() => {
     }
     return L;
   }
-  return { frueh, schatten, bild, sicht, uebersetze, art, S };
+  return { frueh, schatten, bild, sicht, uebersetze, art, dazu: fn => DAZU.push(fn), DAZU, S };
 })();
 window.LADESHADER = LADESHADER; // tests

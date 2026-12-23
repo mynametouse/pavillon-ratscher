@@ -568,7 +568,7 @@ export const GGSCHAU = (() => {
       'escape',
       nur(() => ende())
     );
-    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'v', '?', 'arrowup', 'arrowdown', 'enter', 'm', 'f1'])
+    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'v', 'h', '?', 'arrowup', 'arrowdown', 'enter', 'm', 'f1'])
       GG.taste(k, nur(null));
     for (const k of ['z', 'y', 'd']) GG.taste(k, nur(null), { strg: true });
     // … and while one builds along: Esc ends it, N leaves something to the others, I folds the explanation; the workplace's own wait

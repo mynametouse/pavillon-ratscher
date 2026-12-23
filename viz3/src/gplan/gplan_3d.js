@@ -63,6 +63,35 @@ export const GP3D = (() => {
     phlox: 'phlox',
     sonnenhut: 'sonnenhut_rot',
     akelei: 'storchschnabel',
+    // v27-wissen: the new plants of the forest garden (v27-arten: with a model of their own where another plant stood for them, gbau/gb_gruen_arten.js)
+    'ewiger-kohl': 'gruenkohl',
+    'guter-heinrich': 'guter_heinrich',
+    topinambur: 'topinambur',
+    meerrettich: 'meerrettich',
+    pastinake: 'pastinake',
+    'dicke-bohne': 'dicke_bohne',
+    feuerbohne: 'feuerbohne',
+    winterheckenzwiebel: 'heckenzwiebel',
+    etagenzwiebel: 'etagenzwiebel',
+    sauerampfer: 'sauerampfer',
+    suessdolde: 'suessdolde',
+    knoblauchsrauke: 'knoblauchsrauke',
+    brennnessel: 'brennnessel',
+    giersch: 'giersch',
+    pimpinelle: 'pimpinelle',
+    kuemmel: 'kuemmel',
+    maedesuess: 'maedesuess',
+    rotklee: 'rotklee',
+    zaunwicke: 'zaunwicke',
+    suesslupine: 'rittersporn',
+    gundermann: 'gundermann',
+    taubnessel: 'taubnessel',
+    taglilie: 'taglilie',
+    funkie: 'funkie',
+    fetthenne: 'fetthenne',
+    lungenkraut: 'lungenkraut',
+    schluesselblume: 'schluesselblume',
+    straussenfarn: 'farn',
   };
   let kartenWarten = false;
   const m4 = new THREE.Matrix4(),
@@ -946,6 +975,7 @@ export const GP3D = (() => {
       return nMark;
     },
     kindOf,
+    spitzen, // v27-arten: where blossom sits in a crown (gbau/gb_baumart.js)
     KARTE,
     // the planner's redraw for when the bed pictures have come (gplan/gplan.js)
     set neu(f) {

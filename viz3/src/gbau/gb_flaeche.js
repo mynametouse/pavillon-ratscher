@@ -238,6 +238,13 @@ export const GBFLAECHE = (() => {
     }, // v25-stimmig
     { id: 'schatten', name: 'Schattenbeet', text: 'Farne, Funkien, Astilben – unter Bäumen und an der Nordseite' },
     { id: 'kraeuter', name: 'Kräuterbeet', text: 'Salbei, Thymian, Rosmarin, Schnittlauch, Ringelblumen' },
+    // v27-insel: the two layers of a forest garden near the ground
+    {
+      id: 'essbar',
+      name: 'Essbares Beet',
+      text: 'Rhabarber, Liebstöckel, Erdbeeren, Kräuter – kommt jedes Jahr wieder',
+    },
+    { id: 'waldboden', name: 'Waldboden', text: 'Farn, Funkie, Bärlauch, Waldmeister, Walderdbeeren – unter Bäumen' },
     { id: 'steingarten', name: 'Steingarten', text: 'Findlinge im Splitt, Polster und Gräser, trocken und sonnig' },
     // natur-flaechen, natur-ernte: vegetables and herbs in rows, to harvest
     { id: 'gemuese', name: 'Küchengarten', text: 'Tomaten, Bohnen, Salat, Möhren und Kräuter in Reihen, zum Ernten' },
@@ -333,7 +340,7 @@ export const GBFLAECHE = (() => {
         m: 'gruen',
         ph: 0,
         // natur-ernte: numbered plants – what was pulled is missing, stakes only in the season (GPKUECHE.beet) · v26-haerte: a herb bed is cut from, too
-        kueche: gemuese || o.pflanzung === 'kraeuter',
+        kueche: gemuese || ['kraeuter', 'essbar', 'waldboden'].includes(o.pflanzung),
         c: [0, 0, 0.3],
         r: hypot(o.w, o.d) / 2,
         // a large bed takes fewer leaves to the plant: about 60 000 triangles, whatever its size
@@ -355,6 +362,8 @@ export const GBFLAECHE = (() => {
       bauern: 'Bauerngartenbeet',
       schatten: 'Schattenbeet',
       kraeuter: 'Kräuterbeet',
+      essbar: 'Essbares Beet', // v27-insel
+      waldboden: 'Waldboden',
       steingarten: 'Steingarten',
       gemuese: 'Küchengarten',
     }[o.pflanzung];
@@ -510,6 +519,18 @@ export const GBFLAECHE = (() => {
             name: 'Kräuterbeet',
             text: 'Salbei, Thymian, Rosmarin, Schnittlauch, Ringelblumen – für Küche und Bienen.',
             o: { pflanzung: 'kraeuter' },
+          },
+          {
+            id: 'essbar',
+            name: 'Essbares Beet',
+            text: 'Rhabarber, Liebstöckel, Minze, Schnittlauch, Erdbeeren: einmal gepflanzt, jedes Jahr wieder da.',
+            o: { pflanzung: 'essbar' },
+          },
+          {
+            id: 'waldboden',
+            name: 'Waldboden',
+            text: 'Bärlauch, Waldmeister, Farn und Walderdbeeren – unter Bäumen, wo sonst nichts wächst.',
+            o: { pflanzung: 'waldboden' },
           },
           {
             id: 'steingarten',

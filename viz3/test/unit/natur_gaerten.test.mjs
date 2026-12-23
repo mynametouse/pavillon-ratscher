@@ -18,6 +18,7 @@ import { GPMODEL } from '../../src/gplan/gplan_model.js';
 import { GPSUN } from '../../src/gplan/gplan_sun.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import '../../src/gbau/gb_innen.js';
+import '../../src/gg/gg_szenen_dinge.js'; // (v27-insel: the corners' own things too, as in the page – without them other gardens come out)
 G.dinge = GGDATEN;
 const lies = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8')),
   ECHT = lies('./fixtures/garten_site_echt.json'),

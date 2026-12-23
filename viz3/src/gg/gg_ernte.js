@@ -198,6 +198,47 @@ export const GGERNTE = (() => {
         ernte: { monate: [9, 10], kg_jahr: [35, 55] },
       },
     },
+    // v27-arten: set as „steht schon da“
+    birne: {
+      s: 'birne',
+      p: {
+        id: 'alt-birne',
+        name: 'Der alte Birnbaum',
+        form: 'hochstamm',
+        schicht: 'baum',
+        ernte: { monate: [9, 10], kg_jahr: [30, 60] },
+      },
+    },
+    pflaume: {
+      s: 'zwetsche',
+      p: {
+        id: 'alt-pflaume',
+        name: 'Der alte Pflaumenbaum',
+        form: 'hochstamm',
+        schicht: 'baum',
+        ernte: { monate: [8, 9], kg_jahr: [20, 40] },
+      },
+    },
+    walnuss: {
+      s: 'walnuss',
+      p: {
+        id: 'alt-walnuss',
+        name: 'Der alte Walnussbaum',
+        form: 'hochstamm',
+        schicht: 'baum',
+        ernte: { monate: [9, 10], kg_jahr: [15, 40] },
+      },
+    },
+    hasel: {
+      s: 'haselnuss',
+      p: {
+        id: 'alt-hasel',
+        name: 'Die Hasel',
+        form: 'strauch',
+        schicht: 'strauch',
+        ernte: { monate: [9, 9], kg_jahr: [1, 3] },
+      },
+    },
   };
   // the very plants that stand for one of the plan (a row of carrots is four of them), as gplan/gplan_3d.js draws them
   function tuffs(e, sz, z) {
@@ -272,7 +313,8 @@ export const GGERNTE = (() => {
     const T = safe(() => GPLAN.site().trees, []) || [];
     T.forEach((t, i) => {
       const q = HEUTE[t[4]];
-      if (!q) return;
+      // (v27-arten: site() names trees up to eight metres beyond the fence, too: what falls there is the neighbour's)
+      if (!q || (window.GBFERN && GBFERN.wo && GBFERN.wo(t[0], t[1]) !== 'garten')) return;
       const z = KERN.ground(t[0], t[1]);
       out.push({
         key: 'h:' + t[4] + i,

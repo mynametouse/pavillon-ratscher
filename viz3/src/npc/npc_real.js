@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skelClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BASE, cam, HQ0, OFFLINE, QS, R, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js'; // v26-fluss
+import { vergroebert } from '../core/grob.js'; // altlasten
 import { canonBone, decodeClip } from '../core/rig.js';
 import { ANISO, FIGSH, gltfDataURIs, markDirty, patchSV, toFloatAttrs, whenLoaded } from '../core/assets.js';
 import { sun, sunDir } from '../garden/env.js';
@@ -104,6 +105,48 @@ const camNear = (g, d) => {
   g.getWorldPosition(_rv);
   return _rv.distanceToSquared(cam.position) < d * d;
 };
+// altlasten: a goat has 16,800 triangles – the three of them drawn whole on their pasture 75 m away, and from the village at 230 m, where a goat is five points
+// long. Beyond 40 m it is drawn with a net whose corners were drawn together on a grid (2.5 cm, half a point there), beyond 90 m on one of 5 cm, beyond 200 m
+// not at all: the same material, bones and attributes, so no program of its own. All goats share the nets.
+const STUFEN = []; // { model, me: its skinned mesh, fein: its own geometry, L: [{ ab: m, g }], weg: m }
+KERN.tick(() => {
+  if (!STUFEN.length) return;
+  const zoom = Math.tan((cam.fov * Math.PI) / 360) / 0.6; // (the view of 62° the distances are meant for)
+  for (const s of STUFEN) {
+    s.model.getWorldPosition(_rv);
+    const d = _rv.distanceTo(cam.position) * zoom;
+    let g = s.fein;
+    for (const q of s.L) if (d > q.ab * (s.me.geometry === q.g ? 0.92 : 1)) g = q.g;
+    if (s.me.geometry !== g) s.me.geometry = g;
+    const an = d < s.weg * (s.an ? 1.05 : 1);
+    if (an !== s.an) s.me.layers.mask = (s.an = an) ? 1 : 1 << 29; // (CULL's layer, as above)
+  }
+}, 'npc/npc_real:stufen');
+// (made one after the other when the goats stand there: 20 to 40 ms each)
+function ziegenStufen(models) {
+  const M = [];
+  for (const model of models)
+    model.traverse(x => {
+      if (x.isSkinnedMesh && x.geometry.index && x.geometry.index.count > 9000) M.push({ model, me: x });
+    });
+  if (!M.length) return;
+  const fein = M[0].me.geometry,
+    L = [];
+  if (M.some(s => s.me.geometry !== fein)) return;
+  for (const s of M) STUFEN.push(Object.assign(s, { fein, L, weg: 200, an: true }));
+  for (const [ab, k] of [
+    [40, 45],
+    [90, 22],
+  ])
+    setTimeout(() => {
+      try {
+        L.push({ ab, g: vergroebert(fein, k) });
+        L.sort((a, b) => a.ab - b.ab);
+      } catch (e) {
+        console.warn('Ziegen, grobe Stufe', e);
+      }
+    }, 60 * ab);
+}
 // ---- people ----
 function strawHat() {
   const c = document.createElement('canvas');
@@ -1075,6 +1118,7 @@ async function loadReal() {
         l: 1.25 * (GT[gt.gname] || { len: 1.1 }).len,
         h: 0.55,
       });
+    ziegenStufen(GOATS.map(gt => gt.fig.model));
     fsAdd(NPCS.hubert.fig, 1.05, 0.9);
     fsAdd(NPCS.ronald.fig, 1.05, 0.9);
     for (const gt of GOATS) fsAdd(gt.fig, 0.85, 0.5);

@@ -331,6 +331,8 @@ export const GBIDRAUM = X => {
       rosen: ['Hagebutten', GRAU],
       kraeuter: [GRAU],
       steingarten: ['Gräser', GRAU],
+      essbar: ['das Grün von Erdbeeren und Salbei'], // v27-insel
+      waldboden: ['das Grün der Erdbeeren'],
     },
     HIMMELAN = new Set(['waldkiefer']);
   const artikel = name => (/^(Apfel|Wildapfel|Holunder|Weißdorn|Feldahorn)|schneeball$/.test(name) ? 'der' : 'die');

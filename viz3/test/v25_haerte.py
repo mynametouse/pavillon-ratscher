@@ -7,7 +7,7 @@
 #   nachbau=…   the whole model in node, without a browser and without a picture – a click takes milliseconds, so everything is tried, several at a time
 #   the others  a real browser: fewer steps, but real pointers, real CSS, real shaders, every thing drawn
 #   python3 viz3/test/v25_haerte.py 8951 karten,1          one part (the number: which slice)
-# Parts: nachbau=karten · nachbau=zufall · nachbau=wechsel · nachbau=speichern+alt+laden+lecks+fremd+zwei · nachbau=tueren · nachbau=bestand · nachbau=rein (the catalogue alone, without the page) ·
+# Parts: nachbau=karten · nachbau=zufall · nachbau=wechsel · nachbau=speichern+alt+laden+lecks+fremd+zwei · nachbau=tueren · nachbau=bestand · nachbau=waldgarten · nachbau=rein (the catalogue alone, without the page) ·
 #   nachbau=karten:um – the last cards first: what the time did not reach
 #   karten,1 … karten,4 · speichern · wechsel · zufall · laden – several browser parts one after the other: laden+speichern+wechsel
 import sys, os, json, time, subprocess, re
@@ -42,6 +42,8 @@ def nachbau(was):
         elif teil == 'tueren': L += [('tueren', 'klick', 'figur'), ('tueren', 'klick', 'augen')]
         # (v27: trees and buildings of today put right with the mouse, trees set as „steht schon da“, the page started anew: bestand.mjs)
         elif teil == 'bestand': L += [('bestand', 'klick', t) for t in ([w.replace(',', '+')] if w else ['baeume+plan+fuss', 'haeuser', 'setzen+arten'])]
+        # (v27: the trees that stand already and the forest garden together, every island, the finished garden, the page started anew: waldgarten.mjs)
+        elif teil == 'waldgarten': L.append(('waldgarten', 'klick', '1/1'))
         elif w: L.append(('haerte', teil, w))
         elif teil == 'zufall': L += [('haerte', teil, str(s + 1)) for s in range(N)]
         elif teil in ('karten', 'wechsel'): L += [('haerte', teil, f'{i + 1}/{N}') for i in range(N)]
@@ -55,6 +57,8 @@ def nachbau(was):
         n = f"{'rein_' if skript == 'rein' else ''}{teil}_{w}".replace('/', '-').replace(':', '_').replace('=', '_').replace(',', '-')
         aus = os.path.join(OUT, n)
         env = dict(os.environ, MINUTEN=minuten, AUS=aus + '.json', PAV_DIST=dist)
+        # (v27-zusammen: not all of them at once – five models of old plans, two to three gigabytes each, brought GitHub's machine down, and the job hung for forty minutes)
+        while sum(q[4].poll() is None for q in P) >= int(os.environ.get('ZUGLEICH', '4')): time.sleep(1)
         f = open(aus + '.txt', 'w')
         P.append((n, w, aus, f, subprocess.Popen(['node', '--no-warnings', '--max-old-space-size=4000', os.path.join(NB, skript + '.mjs'), teil, w], cwd=lib.ROOT, env=env, stdout=f, stderr=subprocess.STDOUT)))
     n = 0

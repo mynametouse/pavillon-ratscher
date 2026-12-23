@@ -20,7 +20,7 @@ const WURZEL = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..
   PFLANZEN = path.join(WURZEL, 'viz3/extra/pflanzen/dist/gartenplaner/pflanzen.json'),
   B = 400,
   H = 300,
-  MAX = 30000;
+  MAX = process.argv.includes('--kb') ? +process.argv.splice(process.argv.indexOf('--kb'), 2)[1] * 1000 : 30000;
 
 // ---------------- numbers, colours, noise ----------------
 const klemm = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x),
@@ -670,6 +670,51 @@ const quitte = {
       auf(lin('#3a1030'), stufe(0.5, 0.92, reif));
     },
   };
+// small berries: thin skin; klar: light goes through (currants), reif: wax on it, adern: pale lines from the stem down (gooseberry), punkte: silver
+// scales (goumi, sea buckthorn), kelch: the dark rest of the flower at the lower end, jung: some are still this colour
+function beeren(o) {
+  const g = lin(o.grund),
+    h = lin(o.hell || o.grund),
+    wachs = lin(o.wachs || '#aeb8de'),
+    ke = lin(o.kelchFarbe || '#3b2a1c'),
+    j = o.jung && lin(o.jung);
+  return {
+    weich: o.klar ? 0.45 : 0.2,
+    wolke: 0.9,
+    farbe(_, a, t, s) {
+      const z = s - Math.floor(s);
+      setze(g, o.rau ?? 0.2, o.glanz ?? 1.3);
+      auf(h, 0.7 * stufe(0.25, 0.85, wolke(a * 3 + s, t * 2.4, 1)) * (o.spiel ?? 0.6));
+      if (j) auf(j, stufe(1 - (o.jungAnteil ?? 0.2), 1.02 - (o.jungAnteil ?? 0.2) * 0.5, z));
+      if (o.adern) auf(lin(o.aderFarbe || '#eef0c4'), (o.aderStark ?? 0.62) * Math.pow(Math.abs(Math.cos(a * Math.PI * o.adern)), 26) * Math.sin(Math.PI * t));
+      if (o.punkte) auf(lin(o.punktFarbe || '#e8dcc0'), 0.75 * tupfen(a, t, 20, s | 0, 0.16));
+      if (o.reif) {
+        const w = klemm(o.reif * (0.4 + 1.3 * stufe(0.3, 0.7, wolke(a * 5 + s, t * 4, 4, 3))));
+        auf(wachs, 0.6 * w);
+        C.rau += 0.35 * w;
+        C.glanz *= 1 - 0.7 * w;
+      }
+      if (o.kelch) auf(ke, 0.95 * stufe(1 - o.kelch, 1 - o.kelch * 0.6, t));
+      if (o.stern) auf(ke, 0.8 * stufe(1 - o.stern, 1 - o.stern * 0.7, t + 0.35 * o.stern * Math.cos(a * 10 * Math.PI)));
+      if (o.klar) {
+        C.tr = C.r * o.klar;
+        C.tg = C.g * o.klar;
+        C.tb = C.b * o.klar;
+      }
+      C.samt = o.samt || 0;
+    },
+  };
+}
+// hazelnuts: brown with fine stripes, the pale foot in the husk
+const nuss = {
+  weich: 0.1,
+  farbe(_, a, t, s) {
+    setze(lin('#a8713a'), 0.42, 0.8);
+    auf(lin('#7a4a22'), 0.6 * rausch(a * 46 + s, t * 2, 3));
+    auf(lin('#d9b98a'), 0.85 * (1 - stufe(0.22, 0.4, t + 0.05 * rausch(a * 9, s, 2))));
+    auf(lin('#5b3717'), 0.6 * stufe(0.93, 0.98, t));
+  },
+};
 // twigs, stems, sepals; q = (round, along, seed)
 const rinde = (hell, dunkel, quer = 0) => {
   const a = lin(hell),
@@ -734,6 +779,22 @@ const FORM = {
       ];
     },
     rippe: (a, t) => 1 - 0.03 * gl(a > Math.PI ? a - 2 * Math.PI : a, 0, 0.25) * Math.sin(Math.PI * t),
+  },
+  // spindle tree: four blunt lobes
+  huetchen: {
+    prof: (t, o) => {
+      const p = Math.PI * t;
+      return [Math.pow(Math.sin(p), 0.7), (o.lang || 0.72) * (Math.cos(p) - 0.25 * gl(p, 0, 0.5) - 0.2 * gl(p, Math.PI, 0.5))];
+    },
+    rippe: (a, t) => 1 - 0.3 * Math.pow(Math.abs(Math.sin(2 * a)), 1.2) * (0.4 + 0.6 * Math.sin(Math.PI * t)),
+  },
+  // a nut: round, a little pointed below
+  nuss: {
+    prof: t => {
+      const p = Math.PI * t;
+      return [Math.pow(Math.sin(p), 0.85) * (1 + 0.1 * Math.cos(p)), 1.02 * Math.cos(p) - 0.16 * gl(p, Math.PI, 0.3)];
+    },
+    rippe: (a, t) => 1 + 0.03 * Math.cos(2 * a),
   },
   pfirsich: {
     prof: (t, o) => {
@@ -801,6 +862,34 @@ const LAUB = {
   quitte: { b: 0.33, w: umriss(0.8, 0.5, 0.75), zahn: 0, zn: 1, falt: 12, bieg: 34, ober: '#567a36', unter: '#b4bd9c', ader: '#a9b77c', rau: 0.62, adern: 6, l: 0.32 },
   mispel: { b: 0.2, w: umriss(0.95, 0.62, 0.8), zahn: 0.01, zn: 20, falt: 12, bieg: 50, ober: '#4d7a2c', unter: '#9aa978', ader: '#a8b96c', rau: 0.55, adern: 9, l: 0.44 },
   maulbeere: { b: 0.42, w: umriss(0.6, 0.38, 1.0), zahn: 0.07, zn: 16, falt: 14, bieg: 36, ober: '#4c8a26', unter: '#8cb05e', ader: '#c3d583', rau: 0.36, adern: 5, l: 0.4 },
+  // … of the berry bushes: lappen – lobes from one foot, fieder – pairs of leaflets (fl: their length, a share of the leaf's)
+  johannisbeere: { b: 0.36, w: umriss(0.86, 0.66, 0.9), zahn: 0.12, zn: 11, falt: 12, bieg: 24, ober: '#5a8c34', unter: '#92ae66', ader: '#a9c070', rau: 0.55, adern: 5, l: 0.33, lappen: [[0, 1], [-52, 0.8], [52, 0.8], [-102, 0.5], [102, 0.5]] },
+  stachelbeere: { b: 0.36, w: umriss(0.84, 0.6, 0.7), zahn: 0.14, zn: 8, falt: 12, bieg: 22, ober: '#5f9136', unter: '#94b068', ader: '#aac472', rau: 0.45, adern: 4, l: 0.24, lappen: [[0, 1], [-50, 0.84], [50, 0.84], [-98, 0.55], [98, 0.55]] },
+  wein: { b: 0.38, w: umriss(0.88, 0.7, 0.95), zahn: 0.16, zn: 9, falt: 10, bieg: 22, ober: '#5c9034', unter: '#97b36a', ader: '#b9cc7c', rau: 0.5, adern: 5, l: 0.36, lappen: [[0, 1], [-50, 0.84], [50, 0.84], [-104, 0.62], [104, 0.62]] },
+  weissdorn: { b: 0.2, w: umriss(0.8, 0.55, 0.7), zahn: 0.1, zn: 7, falt: 12, bieg: 24, ober: '#467a2a', unter: '#87a55e', ader: '#a2ba66', rau: 0.36, adern: 4, l: 0.27, lappen: [[0, 1], [-36, 0.84], [36, 0.84], [-66, 0.56], [66, 0.56]] },
+  schneeball: { b: 0.3, w: umriss(0.82, 0.62, 0.95), zahn: 0.12, zn: 8, falt: 12, bieg: 28, ober: '#4d822e', unter: '#8caa62', ader: '#a5bd6a', rau: 0.5, adern: 5, l: 0.34, lappen: [[0, 1], [-44, 0.92], [44, 0.92]] },
+  elsbeere: { b: 0.24, w: umriss(0.86, 0.6, 1.05), zahn: 0.08, zn: 12, falt: 12, bieg: 26, ober: '#4a7f2c', unter: '#8aa860', ader: '#a6bd6a', rau: 0.4, adern: 6, l: 0.36, lappen: [[0, 1], [-34, 0.86], [34, 0.86], [-66, 0.62], [66, 0.62]] },
+  himbeere: { b: 0.32, w: umriss(0.76, 0.5, 1.0), zahn: 0.07, zn: 18, falt: 16, bieg: 26, ober: '#558b30', unter: '#c3cdb4', ader: '#a8c070', rau: 0.6, adern: 7, l: 0.44, fieder: 1, fl: 0.62 },
+  brombeere: { b: 0.36, w: umriss(0.76, 0.5, 0.95), zahn: 0.08, zn: 18, falt: 14, bieg: 24, ober: '#3f7426', unter: '#8ba864', ader: '#9fba62', rau: 0.42, adern: 7, l: 0.46, fieder: 1, fl: 0.64, winkel: 66 },
+  rose: { b: 0.32, w: umriss(0.8, 0.55, 0.85), zahn: 0.08, zn: 16, falt: 14, bieg: 18, ober: '#4a7f2c', unter: '#8eab66', ader: '#a4bc68', rau: 0.36, adern: 6, l: 0.42, fieder: 3, fl: 0.36, winkel: 64 },
+  holunder: { b: 0.23, w: umriss(0.82, 0.6, 1.05), zahn: 0.05, zn: 22, falt: 14, bieg: 32, ober: '#497e2c', unter: '#8aa962', ader: '#a3bc68', rau: 0.5, adern: 8, l: 0.56, fieder: 2, fl: 0.5, winkel: 60 },
+  eberesche: { b: 0.15, w: umriss(0.86, 0.6, 0.8), zahn: 0.07, zn: 20, falt: 12, bieg: 20, ober: '#4c822c', unter: '#93af70', ader: '#a7bf6c', rau: 0.5, adern: 9, l: 0.6, fieder: 6, fl: 0.31, winkel: 66 },
+  walnuss: { b: 0.23, w: umriss(0.86, 0.62, 0.95), zahn: 0, zn: 1, falt: 12, bieg: 30, ober: '#558a30', unter: '#90b066', ader: '#aec676', rau: 0.46, adern: 9, l: 0.62, fieder: 3, fl: 0.42, winkel: 62 },
+  erbse: { b: 0.26, w: umriss(0.95, 0.6, 0.6), zahn: 0, zn: 1, falt: 10, bieg: 14, ober: '#6d9c40', unter: '#a4bd7e', ader: '#b3c883', rau: 0.55, adern: 5, l: 0.4, fieder: 5, fl: 0.26, winkel: 58 },
+  aronia: { b: 0.3, w: umriss(0.98, 0.78, 0.7), zahn: 0.02, zn: 30, falt: 14, bieg: 34, ober: '#3c7026', unter: '#8aa963', ader: '#9ab860', rau: 0.3, adern: 7, l: 0.32 },
+  heidelbeere: { b: 0.27, w: umriss(0.86, 0.6, 0.8), zahn: 0.02, zn: 22, falt: 12, bieg: 24, ober: '#5a9038', unter: '#9cb884', ader: '#adc47c', rau: 0.4, adern: 6, l: 0.27 },
+  maibeere: { b: 0.23, w: umriss(0.86, 0.55, 0.6), zahn: 0, zn: 1, falt: 10, bieg: 20, ober: '#64904a', unter: '#a5b992', ader: '#b0c48a', rau: 0.62, adern: 6, l: 0.28 },
+  goumi: { b: 0.25, w: umriss(0.84, 0.55, 0.75), zahn: 0, zn: 1, falt: 12, bieg: 26, ober: '#5b8c3c', unter: '#cdd2c2', ader: '#b5c58c', rau: 0.45, adern: 6, l: 0.32 },
+  kornel: { b: 0.28, w: umriss(0.8, 0.55, 1.15), zahn: 0, zn: 1, falt: 18, bieg: 34, ober: '#4b8030', unter: '#90ad68', ader: '#afc577', rau: 0.36, adern: 4, l: 0.36 },
+  felsenbirne: { b: 0.32, w: umriss(0.84, 0.6, 0.75), zahn: 0.03, zn: 26, falt: 14, bieg: 28, ober: '#578a38', unter: '#9cb680', ader: '#b0c47c', rau: 0.5, adern: 7, l: 0.3 },
+  sanddorn: { b: 0.055, w: umriss(0.9, 0.6, 0.7), zahn: 0, zn: 1, falt: 10, bieg: 26, ober: '#7e946c', unter: '#cbd0c2', ader: '#a9b795', rau: 0.6, adern: 3, l: 0.36 },
+  weide: { b: 0.075, w: umriss(0.9, 0.6, 0.8), zahn: 0, zn: 1, falt: 10, bieg: 30, ober: '#5f8f3a', unter: '#b7c4a4', ader: '#b0c37c', rau: 0.42, adern: 12, l: 0.46 },
+  hasel: { b: 0.42, w: umriss(0.88, 0.5, 0.9), zahn: 0.09, zn: 15, falt: 14, bieg: 30, ober: '#568a34', unter: '#96b16e', ader: '#aec677', rau: 0.62, adern: 7, l: 0.44 },
+  schlehe: { b: 0.21, w: umriss(0.95, 0.7, 0.75), zahn: 0.04, zn: 22, falt: 14, bieg: 24, ober: '#44762a', unter: '#87a560', ader: '#9fb966', rau: 0.5, adern: 6, l: 0.26 },
+  faulbaum: { b: 0.3, w: umriss(0.88, 0.62, 0.9), zahn: 0, zn: 1, falt: 12, bieg: 26, ober: '#4d822e', unter: '#8fac66', ader: '#abc170', rau: 0.36, adern: 8, l: 0.32 },
+  spindel: { b: 0.2, w: umriss(0.84, 0.6, 1.0), zahn: 0.03, zn: 28, falt: 14, bieg: 30, ober: '#54883a', unter: '#93ae6c', ader: '#abc174', rau: 0.45, adern: 7, l: 0.36 },
+  liguster: { b: 0.16, w: umriss(0.86, 0.62, 0.95), zahn: 0, zn: 1, falt: 14, bieg: 24, ober: '#3f7228', unter: '#87a55e', ader: '#97b15e', rau: 0.3, adern: 5, l: 0.32 },
+  kiwi: { b: 0.37, w: umriss(0.78, 0.5, 1.25), zahn: 0.03, zn: 34, falt: 14, bieg: 34, ober: '#4a8230', unter: '#8fae68', ader: '#aac46e', rau: 0.34, adern: 6, l: 0.38 },
 };
 function blattstoff(B0) {
   const ob = lin(B0.ober),
@@ -841,7 +930,7 @@ function blatt(N, L, wo, hin, oben, lang, m, saat, w) {
     falt = ((L.falt + (w() - 0.5) * 12) * Math.PI) / 180,
     welle = 0.05 + 0.08 * w(),
     ph = w() * 6,
-    J = 84,
+    J = L.fieder || L.lappen ? 40 : 84,
     mitte = [wo],
     ax = [],
     nn = norm(kreuz(seite0, hin));
@@ -877,6 +966,47 @@ function blatt(N, L, wo, hin, oben, lang, m, saat, w) {
   );
 }
 
+// a leaf as it grows: simple, with lobes (currant, vine, hawthorn: L.lappen [turn °, length] – blades from one foot that overlap) or feathered
+// (elder, rowan, raspberry, rose: L.fieder pairs of leaflets along a stalk and one at its end)
+function laubblatt(N, L, wo, hin, oben, lang, m, saat, w) {
+  if (!L.lappen && !L.fieder) return blatt(N, L, wo, hin, oben, lang, m, saat, w);
+  const s = norm(kreuz(hin, oben)),
+    auf0 = norm(kreuz(s, hin)),
+    dreh = (g, k = 0) => {
+      const b = (g * Math.PI) / 180;
+      return norm([0, 1, 2].map(i => hin[i] * Math.cos(b) + s[i] * Math.sin(b) + auf0[i] * k));
+    };
+  if (L.lappen) {
+    for (const [g, f] of L.lappen)
+      blatt(N, L, plus(wo, auf0, 0.004 * lang * w()), dreh(g + (w() - 0.5) * 8), oben, lang * f, m, saat, w);
+    return;
+  }
+  const n = L.fieder,
+    st = t => plus(plus(wo, hin, lang * t), auf0, -0.16 * lang * t * t);
+  rohr(
+    N,
+    [0, 0.25, 0.5, 0.75, 1].map(t => st(t * 0.72)),
+    [1, 0.9, 0.8, 0.7, 0.6].map(v => v * 0.011 * lang),
+    6,
+    3,
+    saat
+  );
+  for (let i = 0; i < n; i++)
+    for (const q of [-1, 1])
+      blatt(
+        N,
+        L,
+        st(0.72 * ((i + 0.45 + 0.08 * q) / n) + 0.06),
+        dreh(q * ((L.winkel ?? 58) + (w() - 0.5) * 12)),
+        oben,
+        lang * L.fl * (0.82 + 0.3 * Math.sin((Math.PI * (i + 0.7)) / (n + 0.6))) * (0.94 + 0.12 * w()),
+        m,
+        saat,
+        w
+      );
+  blatt(N, L, st(0.72), dreh((w() - 0.5) * 14), oben, lang * L.fl * 1.12, m, saat, w);
+}
+
 // ---------------- the twig in front: places in shares of the picture's height, x to the right (0…1.33), y up, z towards the viewer ----------------
 // a fruit: [x, y, z, size, tipped towards the viewer °, leaning °, turned °]
 // prettier-ignore
@@ -888,6 +1018,14 @@ const GRUPPE = {
   sechs: [[0.83, 0.52, 0, 1, 14, -10, 0], [0.99, 0.41, 0.08, 1.04, 10, -3, 50], [1.165, 0.37, 0.05, 1, 6, 6, 90], [1.29, 0.5, -0.06, 0.98, 10, 10, 150], [1.13, 0.57, -0.14, 0.95, 4, 0, 200], [0.96, 0.62, -0.18, 0.95, 0, -6, 260]],
   kirschen: [[0.88, 0.4, 0.02, 1, 14, -14, 0], [1.075, 0.33, 0.1, 1.02, 10, -2, 60], [1.26, 0.42, 0, 1, 12, 14, 130], [0.99, 0.52, -0.16, 0.95, 8, -6, 200], [1.17, 0.54, -0.18, 0.95, 6, 8, 260]],
   kronen: [[0.95, 0.5, 0, 1, -56, 6, 0], [1.225, 0.41, -0.12, 0.94, -24, -16, 40]],
+  // berries: strings, bunches, plates, raspberries (each looks a little another way)
+  rispen: [[0.9, 0.44, 0, 1, 0, -4, 0], [1.1, 0.4, 0.1, 1.04, 0, 2, 60], [1.27, 0.5, 0, 1, 0, 5, 120], [1.0, 0.6, -0.16, 0.92, 0, -2, 200], [1.18, 0.62, -0.18, 0.92, 0, 4, 260]],
+  trauben: [[0.99, 0.37, 0, 1, 0, -3, 0], [1.28, 0.44, -0.2, 0.9, 0, 6, 120]],
+  dolden: [[0.93, 0.45, 0, 1, 14, -8, 0], [1.22, 0.4, -0.06, 0.96, 8, 8, 90]],
+  dolden3: [[0.88, 0.47, 0, 1, 12, -8, 0], [1.09, 0.37, 0.08, 1, 6, 2, 70], [1.28, 0.5, -0.1, 0.96, 4, 10, 150]],
+  blueten: [[0.88, 0.5, 0, 1, -66, -10, 0], [1.08, 0.4, 0.08, 1.05, -58, 4, 40], [1.26, 0.5, 0, 0.96, -72, 12, 80], [1.02, 0.62, -0.16, 0.86, -40, -4, 120]],
+  himbeeren: [[0.86, 0.47, 0, 1, 12, -12, 0], [1.05, 0.37, 0.12, 1.04, 8, 0, 50], [1.25, 0.46, 0, 1, 6, 10, 110], [1.13, 0.6, -0.14, 0.92, 0, 4, 170], [0.96, 0.64, -0.18, 0.86, 0, -6, 230]],
+  viele: [[0.82, 0.55, 0, 1, 12, -10, 0], [0.93, 0.44, 0.08, 1, 8, -4, 40], [1.05, 0.55, 0.1, 1.02, 10, 2, 90], [1.13, 0.4, 0.06, 1, 4, 4, 130], [1.26, 0.5, 0.04, 0.98, 8, 10, 170], [1.0, 0.66, -0.12, 0.95, 4, 0, 210], [1.2, 0.65, -0.12, 0.95, 0, 6, 250], [1.3, 0.36, -0.1, 0.95, 0, 8, 290], [0.86, 0.68, -0.14, 0.92, 0, -6, 330]],
 };
 // prettier-ignore
 const ZWEIG = [[1.5, 0.965, -0.02], [1.3, 0.895, 0], [1.08, 0.805, 0.01], [0.88, 0.775, 0.02], [0.7, 0.815, 0.03]];
@@ -908,6 +1046,178 @@ const BLAETTER = [
   [0.22, 318, 0.2, 0.9, 0.8],
   [0.12, 84, 0.1, 1, 0.8],
 ];
+// so many balls of radius r, pushed apart until they only touch: [[x, y, z] …] from first places
+function draengen(L, r, runden, halt) {
+  for (let k = 0; k < runden; k++)
+    for (let i = 0; i < L.length; i++) {
+      for (let j = i + 1; j < L.length; j++) {
+        const d = plus(L[j], L[i], -1),
+          l = Math.hypot(...d) || 1e-6,
+          x = (1.9 * r - l) / 2;
+        if (x <= 0) continue;
+        for (let c = 0; c < 3; c++) {
+          L[i][c] -= (d[c] / l) * x;
+          L[j][c] += (d[c] / l) * x;
+        }
+      }
+      if (halt) halt(L[i], i);
+    }
+  return L;
+}
+// sepals or bracts round the axis through `ort` (T turns it): n narrow leaves from radius r0 at height y, long l, turned outwards
+function kraenzchen(N, ort, T, { n, r0, y, l, breit, auf: ab, hoch, m, dreh = 0 }) {
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * 2 * Math.PI + dreh;
+    flaeche(
+      N,
+      4,
+      8,
+      (u, v) => {
+        const b = breit * Math.pow(Math.sin(Math.PI * Math.pow(misch(0.16, 1, v), 0.8)), 0.8) * (2 * u - 1),
+          e = r0 + l * Math.sin(ab) * v,
+          t = y + hoch * l * Math.cos(ab) * v - 0.25 * l * v * v * hoch;
+        return plus(ort, T(Math.cos(a) * e - Math.sin(a) * b, t, Math.sin(a) * e + Math.cos(a) * b));
+      },
+      (u, v) => [u, v, k],
+      m
+    );
+  }
+}
+// how berries hang together; each gives back where the stem sits (oben) and what lies behind it (hoch), as frucht() does
+// S.n berries of radius S.r (cm), S.lang the bunch (cm), S.weit its width (cm)
+const BUENDEL = {
+  // currants: a string, the largest at the top
+  rispe(N, S, w, ort, T, g, q) {
+    const L = S.lang * (0.86 + 0.28 * w()),
+      n = Math.round(S.n * (0.86 + 0.28 * w())),
+      kr = (w() - 0.5) * 0.14,
+      ax = t => plus(ort, T(kr * L * Math.sin(Math.PI * t * 0.9), L * (0.5 - t), 0)),
+      O = [];
+    for (let k = 0; k < n; k++) {
+      const t = 0.06 + (0.94 * (k + 0.5)) / n,
+        a = k * 2.399963 + q,
+        r = g * (1.04 - 0.34 * t) * (0.94 + 0.12 * w()),
+        z = ax(t);
+      O.push([z[0] + Math.cos(a) * r * 1.15, z[1] - 0.25 * r, z[2] + Math.sin(a) * r * 1.15, r, t]);
+    }
+    const P = draengen(
+      O.map(o => o.slice(0, 3)),
+      g * 0.86,
+      14
+    );
+    P.forEach((p, k) => {
+      const [, , , r, t] = O[k];
+      kugel(N, p, r, 26, 20, 0, q + k * 1.37 + w());
+      if (S.rest) rohr(N, [plus(p, [0, -r * 0.96, 0]), plus(p, [0, -r * 1.36, 0])], [r * 0.16, r * 0.24], 6, 4, k);
+      rohr(N, [ax(t - 0.05), plus(p, [0, r * 0.95, 0])], [0.03, 0.026], 5, 3, k);
+    });
+    rohr(
+      N,
+      [0, 0.2, 0.4, 0.6, 0.8, 1].map(ax),
+      [0.06, 0.055, 0.05, 0.045, 0.04, 0.03],
+      7,
+      3,
+      q
+    );
+    return { oben: ax(0), hoch: plus(ax(0), [0, 0.12 * L, 0]) };
+  },
+  // grapes: shoulders above, a tail below, close together
+  traube(N, S, w, ort, T, g, q) {
+    const L = S.lang,
+      R = t => (S.weit / 2) * (0.62 + 0.62 * Math.sin(Math.PI * Math.min(1, 0.14 + 0.62 * t))) * (1 - 0.8 * Math.pow(t, 2.2)),
+      O = [];
+    for (let k = 0; k < S.n; k++) {
+      const t = Math.pow((k + 0.5) / S.n, 0.86),
+        a = k * 2.399963 + q,
+        e = R(t) * (k % 3 ? 0.9 : 0.35);
+      O.push([Math.cos(a) * e, L * (0.5 - t), Math.sin(a) * e]);
+    }
+    draengen(O, g, 40, p => {
+      const t = klemm(0.5 - p[1] / L),
+        e = Math.hypot(p[0], p[2]),
+        m = Math.max(0.2 * g, R(t) - 0.2 * g);
+      if (e > m) for (const c of [0, 2]) p[c] *= m / e;
+    });
+    O.forEach((p, k) => kugel(N, plus(ort, T(...p)), g * (0.92 + 0.14 * w()), 26, 20, 0, q + k * 1.37 + w()));
+    const ax = t => plus(ort, T(0, L * (0.5 - t), 0));
+    rohr(N, [ax(-0.1), ax(0.1), ax(0.6)], [0.13, 0.12, 0.08], 8, 3, q);
+    return { oben: ax(-0.1), hoch: ax(-0.22) };
+  },
+  // rowan, elder, aronia, hawthorn: many stalks from one point, the berries in a shallow bowl (S.auf 1: it looks up, −1: ripe, it nods)
+  dolde(N, S, w, ort, T, g, q) {
+    const W = S.weit / 2,
+      auf0 = S.auf ?? -1,
+      j0 = plus(ort, T(0, S.tief, 0)),
+      O = [];
+    for (let k = 0; k < S.n; k++) {
+      const r = W * Math.sqrt((k + 0.5) / S.n),
+        a = k * 2.399963 + q;
+      O.push([Math.cos(a) * r, (auf0 < 0 ? 1 : -1) * 0.45 * W * (r / W) ** 2 + (w() - 0.5) * g, Math.sin(a) * r]);
+    }
+    draengen(O, g, 26);
+    const strahl = S.strahl || 5;
+    O.forEach((p, k) => {
+      const z = plus(ort, T(...p)),
+        r = g * (0.9 + 0.2 * w());
+      kugel(N, z, r, S.fein || 18, Math.round((S.fein || 18) * 0.75), 0, q + k * 1.37 + w());
+      if (S.krone) kraenzchen(N, z, (x, y, zz) => [x, y, zz], { n: 5, r0: r * 0.12, y: -r * 0.92, l: r * S.krone, breit: r * 0.16, auf: 0.75, hoch: -1, m: 4, dreh: k });
+      const s = Math.floor((k * strahl) / S.n) % strahl,
+        kn = plus(j0, plus(z, j0, -1), 0.48);
+      kn[1] += 0.12 * W;
+      rohr(N, [j0, kn, plus(z, [0, auf0 < 0 ? r * 0.9 : -r * 0.9, 0])], [S.strich || 0.05, (S.strich || 0.05) * 0.8, (S.strich || 0.05) * 0.62], 5, 3, s);
+    });
+    return { oben: j0, hoch: plus(j0, [0, 0.3 * W, 0]) };
+  },
+  // raspberries, blackberries: little drupes round a cone, sepals at the stem
+  sammel(N, S, w, ort, T, g, q) {
+    const n = S.n,
+      l = g * S.lang,
+      z = q - Math.floor(q),
+      e = t => Math.pow(Math.sin(Math.PI * Math.pow(misch(0.14, 0.985, t), S.spitz || 0.82)), 0.72);
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n,
+        a = k * 2.399963 + q,
+        r = g * e(t),
+        p = plus(ort, T(r * Math.cos(a), l * (1 - 2 * t), r * Math.sin(a)));
+      kugel(N, p, g * S.kern * (0.93 + 0.14 * w()), 16, 12, 0, k + klemm(z * 0.999));
+    }
+    kraenzchen(N, ort, T, { n: 5, r0: 0.12 * g, y: l * 0.98, l: g * 1.25, breit: g * 0.24, auf: 1.25, hoch: 1, m: 5, dreh: q });
+    return { oben: plus(ort, T(0, l * 0.98, 0)), hoch: plus(ort, T(0, l * 1.4, 0)) };
+  },
+  // hazel: two or three nuts, each in a ragged green ruff
+  nuesse(N, S, w, ort, T, g, q) {
+    const wo = [[-0.86, 0, 0.1], [0.82, -0.18, 0.2], [0.05, 0.5, -0.75]].slice(0, S.n || 3);
+    for (const [k, p] of wo.entries()) {
+      const o = plus(ort, T(p[0] * g, p[1] * g, p[2] * g)),
+        D = drehung(10 + 14 * w(), p[0] * 26, k * 90);
+      frucht(N, 'nuss', S, o, g, D, 0, q + k * 3.1);
+      kraenzchen(N, o, D, { n: 8, r0: 0.62 * g, y: 0.86 * g, l: 1.3 * g, breit: 0.36 * g, auf: 0.55, hoch: -1, m: 5, dreh: k });
+      kraenzchen(N, o, D, { n: 7, r0: 0.5 * g, y: 0.96 * g, l: 1.15 * g, breit: 0.34 * g, auf: 1.05, hoch: -1, m: 5, dreh: k + 0.4 });
+    }
+    const o = plus(ort, [0, 1.35 * g, 0]);
+    for (const p of wo) rohr(N, [o, plus(ort, T(p[0] * g, p[1] * g + 0.95 * g, p[2] * g))], [0.1 * g, 0.14 * g], 7, 3, q);
+    return { oben: o, hoch: plus(o, [0, 0.5 * g, 0]) };
+  },
+  // a white flower that nods, dark anthers round its middle (the male kiwi berry)
+  bluete(N, S, w, ort, T, g, q) {
+    kraenzchen(N, ort, T, { n: 5, r0: 0.08 * g, y: 0, l: g, breit: 0.44 * g, auf: 1.25, hoch: -1, m: 5, dreh: q });
+    for (let k = 0; k < 22; k++) {
+      const a = k * 2.399963,
+        e = 0.34 * g * Math.sqrt((k + 1) / 22);
+      kugel(N, plus(ort, T(Math.cos(a) * e, -0.42 * g + 0.4 * e, Math.sin(a) * e)), 0.045 * g, 7, 5, 0, k);
+    }
+    return { oben: ort, hoch: plus(ort, [0, 0.5 * g, 0]) };
+  },
+  // spindle: the pink cap, an orange seed looks out of each lobe
+  huetchen(N, S, w, ort, T, g, q) {
+    const F = frucht(N, 'huetchen', S, ort, g, T, 0, q);
+    for (let k = 0; k < 4; k++) {
+      const a = (k + 0.5) * 1.5708;
+      kugel(N, plus(ort, T(Math.cos(a) * 0.42 * g, -0.78 * g, Math.sin(a) * 0.42 * g)), g * 0.34, 14, 10, 5, k);
+    }
+    return F;
+  },
+};
 function vorn(S, saat) {
   const w = wuerfel(saat),
     N = new Netz(),
@@ -923,6 +1233,7 @@ function vorn(S, saat) {
       rinde(...(S.rinde || ['#8a7354', '#55432f'])),
       stiel(...(S.stiel || ['#7d7a3a', '#6b4f2c'])),
       Object.assign({}, S.kelch || rinde('#6f5a3a', '#4a3a24'), { blatt: true }),
+      Object.assign({}, S.zwei || stiel('#86a24c', '#5f7d36'), { blatt: true }), // sepals, the ruff of a nut, the seed in a spindle's cap
     ];
   // the twig, a little uneven where buds and spurs sit
   const pts = [],
@@ -933,7 +1244,25 @@ function vorn(S, saat) {
   }
   rohr(N, pts, rad, 12, 2, w() * 9);
   const r = S.r / R;
-  for (const [i, f] of GRUPPE[S.gruppe].entries()) {
+  // sea buckthorn: berries sit close along the old wood
+  if (S.amZweig) {
+    const O = [],
+      M = [];
+    for (let k = 0; k < S.amZweig; k++) {
+      const t = 0.1 + 0.86 * ((k + 0.5) / S.amZweig),
+        m = zw(t),
+        a = k * 2.399963,
+        e = R * 0.014 + S.r * (k % 3 ? 1 : 1.9);
+      M.push(m);
+      O.push([m[0] + (w() - 0.5) * S.r, m[1] + Math.cos(a) * e, m[2] + Math.sin(a) * e]);
+    }
+    draengen(O, S.r, 24);
+    O.forEach((o, k) => {
+      kugel(N, o, S.r * (0.88 + 0.22 * w()), 24, 18, 0, (saat % 97) + k * 1.37 + w());
+      rohr(N, [M[k], o], [0.05, 0.035], 5, 3, k);
+    });
+  }
+  for (const [i, f] of (GRUPPE[S.gruppe] || []).entries()) {
     const T = drehung(f[4] + (w() - 0.5) * 8, f[5] + (w() - 0.5) * 6, f[6]),
       ort = K([f[0], f[1], f[2]]),
       g = S.r * f[3],
@@ -953,7 +1282,8 @@ function vorn(S, saat) {
         kugel(N, p, g * (0.36 + 0.05 * w()), 14, 10, 0, klemm(reif - 0.22 * w() * (reif < 0.9 ? 2 : 0.4)));
       }
       F = { oben: plus(ort, T(0, g * l, 0)), hoch: plus(ort, T(0, g * l * 1.25, 0)) };
-    } else F = frucht(N, S.form, S, ort, g, T, 0, q);
+    } else if (BUENDEL[S.form]) F = BUENDEL[S.form](N, S, w, ort, T, g, q + w());
+    else F = frucht(N, S.form, S, ort, g, T, 0, q);
     // the stem, up to the twig; a long way: a spur of wood first
     const lang = (S.stielLang ?? 0.09) * R,
       dick = (S.stielDick ?? 0.0075) * R;
@@ -1059,7 +1389,7 @@ function vorn(S, saat) {
       3,
       w() * 9
     );
-    blatt(N, L, p2, hin, oben, lang, 1, Math.floor(w() * 90) + w() * (S.herbst ?? 0.45), w);
+    laubblatt(N, L, p2, hin, oben, lang, 1, Math.floor(w() * 90) + w() * (S.herbst ?? 0.45), w);
   }
   return { N, stoffe, r };
 }
@@ -1205,16 +1535,25 @@ const KRONE = {
   oval: { v: 0.72, R: t => Math.pow(Math.sin(Math.PI * Math.pow(t, 0.72)), 0.85), haeng: 0.01, leit: 0.95, n: 38 },
   ueberhaengend: { v: 1.36, R: t => Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.6), haeng: 0.36, leit: 0.62, n: 46 },
 };
-const STAMM = { hochstamm: 1.8, halbstamm: 1.25, solitaer: 1.5, spindel: 0.5, busch: 0.6 };
+Object.assign(KRONE, {
+  // bushes: many stems from the ground
+  buschig: { v: 1, R: t => Math.pow(Math.sin(Math.PI * Math.pow(misch(0.1, 0.99, t), 0.72)), 0.55), haeng: 0.08, leit: 0.35, n: 40 },
+  schirm: { v: 0.9, R: t => Math.pow(Math.sin(Math.PI * Math.pow(misch(0.05, 0.99, t), 1.05)), 0.7), haeng: 0.08, leit: 0.6, n: 40 },
+  flach: { v: 1.5, R: () => 1, haeng: 0, leit: 0.5, n: 44 },
+});
+const STAMM = { hochstamm: 1.8, halbstamm: 1.25, solitaer: 1.5, spindel: 0.5, busch: 0.6, strauch: 0.06, kletter: 0.55 };
 function hinten(p, S, saat) {
   const w = wuerfel(saat + 11),
     N = new Netz(),
     d = p.darstellung,
-    G = (p.hoehe_m[0] + p.hoehe_m[1]) / 2,
+    strauch = p.form === 'strauch',
+    wand = p.form === 'kletter', // (on two posts with wires, as high as one reaches)
+    G = wand ? 2.3 : (p.hoehe_m[0] + p.hoehe_m[1]) / 2,
     K = KRONE[d.krone] || KRONE.rund,
-    s0 = Math.max(STAMM[p.form] ?? 1.2, 0.17 * G),
+    s0 = Math.max(STAMM[p.form] ?? 1.2, (strauch ? 0.1 : 0.17) * G),
     hk = G - s0,
-    br = K.v * hk * 0.86 + ((p.breite_m[0] + p.breite_m[1]) / 2) * 0.14,
+    breit = (p.breite_m[0] + p.breite_m[1]) / 2,
+    br = wand ? 3 : strauch ? breit : K.v * hk * 0.86 + breit * 0.14,
     // the picture: a big tree fills more of it than a small one; its foot stands 66 px below the horizon
     teil = misch(0.56, 0.8, klemm((G - 3) / 7)),
     ppm = Math.min((teil * H) / G, 232 / br),
@@ -1245,6 +1584,23 @@ function hinten(p, S, saat) {
       X[last].z + (w() - 0.5) * 0.035 * G,
       last
     );
+  if (strauch)
+    for (let k = 0, m = 7; k < m; k++) {
+      const a = (k / m) * 6.2832 + w(),
+        e = (0.3 + 0.35 * w()) * (br / 2),
+        h = hk * (0.55 + 0.25 * w());
+      let v = add(Math.cos(a) * 0.05 * br, 0, Math.sin(a) * 0.05 * br, -1);
+      for (let i = 1; i <= 5; i++) {
+        const t = i / 5;
+        v = add(Math.cos(a) * (0.05 * br + e * Math.pow(t, 1.3)), h * t, Math.sin(a) * (0.05 * br + e * Math.pow(t, 1.3)), v);
+      }
+    }
+  if (wand)
+    for (const q of [-1, 1])
+      for (let r = 0; r < 3; r++) {
+        let v = 5;
+        for (let i = 1; i <= 6; i++) v = add(q * (br / 2) * 0.92 * (i / 6), s0 + hk * (0.2 + 0.34 * r) + (w() - 0.5) * 0.04, (w() - 0.5) * 0.06, v);
+      }
   const verbinde = (z, ab, krumm, n) => {
     let b = 4,
       best = 1e9;
@@ -1291,7 +1647,9 @@ function hinten(p, S, saat) {
           (br / 2) *
           misch(0.35, 0.84, Math.sqrt(w())) *
           (0.9 + 0.2 * rausch(Math.cos(a) * 2 + (saat % 50), t * 3, Math.sin(a) * 2)),
-        q = [r * Math.cos(a), s0 + hk * t * 0.94, r * Math.sin(a)];
+        q = wand
+          ? [(w() - 0.5) * br * 0.94, s0 + hk * t * 0.94, (w() - 0.5) * 0.34]
+          : [r * Math.cos(a), s0 + hk * t * 0.94, r * Math.sin(a)];
       let e = 1e9;
       for (const m of M) e = Math.min(e, Math.hypot(m[0] - q[0], (m[1] - q[1]) * 1.15, m[2] - q[2]));
       if (e > weitest) {
@@ -1302,7 +1660,7 @@ function hinten(p, S, saat) {
     M.push(gut);
   }
   M.sort((a, b) => Math.hypot(a[0], a[1] - s0, a[2]) - Math.hypot(b[0], b[1] - s0, b[2]));
-  const rk = 0.2 * Math.cbrt(br * br * hk),
+  const rk = wand ? 0.27 : 0.2 * Math.cbrt(br * br * hk),
     zweige = [];
   for (const m of M) {
     const ab = X.length;
@@ -1322,7 +1680,8 @@ function hinten(p, S, saat) {
   const hx = X[5].x;
   for (const q of X) {
     const r = Math.hypot(q.x - hx, q.z) / (br / 2);
-    if (q.y > s0 * 0.98) q.y = Math.max(0.42 * s0 + 0.25, q.y - K.haeng * hk * Math.pow(Math.min(r, 1.25), 2.1));
+    if (q.y > s0 * 0.98)
+      q.y = Math.max(0.42 * s0 + (strauch ? 0.05 * G : 0.25), q.y - K.haeng * hk * Math.pow(Math.min(r, 1.25), 2.1));
   }
   // thickness from the ends to the foot
   const E = 2.3,
@@ -1330,17 +1689,18 @@ function hinten(p, S, saat) {
     sum = X.map(() => 0);
   for (let i = X.length - 1; i >= 0; i--) {
     const q = X[i];
-    q.r = kids[i] ? Math.pow(sum[i], 1 / E) : 0.0055;
+    q.r = kids[i] ? Math.pow(sum[i], 1 / E) : strauch || wand ? 0.0022 : 0.0055;
     if (q.v >= 0) {
       kids[q.v]++;
       sum[q.v] += Math.pow(q.r, E);
     }
   }
-  const dick = (0.0145 * G + 0.03) / X[2].r,
+  const duenn = strauch || wand ? 0.0024 : 0.006,
+    dick = (strauch ? 0.004 * G + 0.006 : wand ? 0.03 : 0.0145 * G + 0.03) / X[2].r,
     erbe = X.map(() => -1);
   for (const [i, q] of X.entries()) if (q.v >= 0 && (erbe[q.v] < 0 || X[erbe[q.v]].r < q.r)) erbe[q.v] = i;
   const rad = q =>
-    Math.max(0.006, misch(q.r, q.r * dick, stufe(0.006, 0.05, q.r)) * (1 + 0.55 * Math.exp(-q.y / (0.05 * G + 0.05))));
+    Math.max(duenn, misch(q.r, q.r * dick, stufe(0.006, 0.05, q.r)) * (1 + 0.55 * Math.exp(-q.y / (0.05 * G + 0.05))));
   for (const [i, q] of X.entries()) {
     if (q.v >= 0 && erbe[q.v] === i) continue;
     const kette = q.v >= 0 ? [X[q.v]] : [];
@@ -1359,9 +1719,16 @@ function hinten(p, S, saat) {
     );
   }
   // ---- leaves: each a small folded lozenge of about 3.4 px, lit as part of its clump
-  const bl = 3.5 / ppm,
-    je = Math.round(35000 / zweige.length),
-    schmal = S.blatt === 'pfirsich' ? 0.2 : S.blatt === 'mispel' ? 0.24 : 0.3;
+  // (a bush is seen from near: its leaves are as large as they are)
+  const bl = strauch || wand ? Math.max(3.5 / ppm, S.blattM ?? 0.05) : 3.5 / ppm,
+    je = Math.round((35000 / zweige.length) * Math.pow(3.5 / ppm / bl, 1.6)),
+    schmal = S.schmal ?? (S.blatt === 'pfirsich' ? 0.2 : S.blatt === 'mispel' ? 0.24 : 0.3);
+  if (wand) {
+    for (const q of [-1, 1])
+      rohr(N, [[q * (br / 2 + 0.06), -0.1, -0.1], [q * (br / 2 + 0.06), G * 1.02, -0.1]], [0.045, 0.042], 10, 2, q);
+    for (let r = 0; r < 3; r++)
+      rohr(N, [[-br / 2, s0 + hk * (0.2 + 0.34 * r), -0.08], [br / 2, s0 + hk * (0.2 + 0.34 * r), -0.08]], [0.004, 0.004], 4, 2, r);
+  }
   for (const { i, v, m } of zweige) {
     const a = X[i],
       b = X[X[i].v],
@@ -1396,14 +1763,15 @@ function hinten(p, S, saat) {
   }
   // ---- fruits in the crown: where the ends of its twigs look out
   const fr = Math.max(S.baumR ?? 0.05, (S.baumPx ?? 1.75) / ppm),
+    nah = strauch || wand ? 0.2 : 1,
     vorneDran = zweige.filter(z => X[z.i].z > -0.12 * br && punkt(z.v, norm(z.m)) > -0.2);
   for (let k = 0; k < (S.baumZahl ?? 120) && vorneDran.length; k++) {
     const { i, v } = vorneDran[Math.floor(w() * vorneDran.length)],
       q = X[i],
       p = [
-        q.x + v[0] * fr * 1.6 + (w() - 0.5) * 0.25,
-        q.y - fr * 1.2 + (w() - 0.5) * 0.15,
-        q.z + v[2] * fr * 1.6 + fr + (w() - 0.5) * 0.2,
+        q.x + v[0] * fr * 1.6 + (w() - 0.5) * 0.25 * nah,
+        q.y - fr * 1.2 + (w() - 0.5) * 0.15 * nah,
+        q.z + v[2] * fr * 1.6 + fr + (w() - 0.5) * 0.2 * nah,
       ];
     for (let j = 0; j < (S.baumBueschel ?? 1); j++)
       kugel(
@@ -1416,7 +1784,7 @@ function hinten(p, S, saat) {
         w()
       );
   }
-  const scheibe = 0.36 + 0.035 * G;
+  const scheibe = strauch ? 0.18 + 0.14 * br : 0.36 + 0.035 * G;
   wiese(N, w, { f, auge, weit, mitteX, hor, frei: [[0, 0, scheibe]] });
   // ---- colours
   const laub = lin(d.laub || '#5f8a3a'),
@@ -1517,6 +1885,42 @@ const SORTEN = {
   pfirsich: PFIRSICH,
   nektarine: mit(PFIRSICH, { r: 3.3, haut: pfirsich({ grund: '#eba63a', rot: '#b3161c', deck: 0.92 }), baumFarbe: '#cc2c22' }),
   aprikose: mit(PFIRSICH, { r: 2.3, rahmen: 15, gruppe: 'drei', blatt: 'aprikose', lang: 1.0, haut: pfirsich({ grund: '#f0a030', rot: '#de5226', deck: 0.5, samt: 0.35, punktig: true, tief: 0.2 }), baumFarbe: '#f29a2c', baumZahl: 130 }),
+  // the bushes and climbers with something to eat, the wild ones with their berries (v27-arten)
+  'johannisbeere-rot': { form: 'rispe', r: 0.52, n: 16, lang: 7.8, rest: 1, rahmen: 15.5, gruppe: 'rispen', blatt: 'johannisbeere', stielLang: 0.05, stielDick: 0.004, stiel: ['#a8b45c', '#8c9a48'], haut: beeren({ grund: '#c0101a', hell: '#f0503c', klar: 0.6, adern: 7, aderFarbe: '#f08a72', aderStark: 0.3, kelch: 0.05 }), baumBueschel: 6, baumR: 0.009, baumPx: 1.1, baumZahl: 110 },
+  'johannisbeere-schwarz': { form: 'rispe', r: 0.6, n: 8, lang: 5.8, rest: 1, rahmen: 15, gruppe: 'rispen', blatt: 'johannisbeere', stielLang: 0.05, stielDick: 0.004, stiel: ['#a8b45c', '#8c9a48'], haut: beeren({ grund: '#1a0f1c', hell: '#4a2538', kelch: 0.09, kelchFarbe: '#6b5136' }), baumBueschel: 4, baumR: 0.011, baumPx: 1.2, baumZahl: 120 },
+  'johannisbeere-gold': { form: 'rispe', r: 0.58, n: 5, lang: 4.4, rest: 1, rahmen: 13.5, gruppe: 'rispen', blatt: 'stachelbeere', stielLang: 0.05, stielDick: 0.004, haut: beeren({ grund: '#2a1220', hell: '#7a2a3a', kelch: 0.08, kelchFarbe: '#a8854a', jung: '#c8722a', jungAnteil: 0.25 }), baumBueschel: 3, baumR: 0.012, baumPx: 1.2, baumZahl: 130 },
+  jostabeere: { form: 'rispe', r: 0.82, n: 4, lang: 4.6, rest: 1, rahmen: 14.5, gruppe: 'rispen', blatt: 'stachelbeere', stielLang: 0.06, stielDick: 0.0045, haut: beeren({ grund: '#1f1026', hell: '#532a50', reif: 0.1, kelch: 0.08, kelchFarbe: '#6b5136' }), baumBueschel: 3, baumR: 0.013, baumPx: 1.25, baumZahl: 130 },
+  stachelbeere: { form: 'kirsche', r: 1.2, lang: 1.14, rahmen: 12.4, gruppe: 'sechs', blatt: 'stachelbeere', stielLang: 0.05, stielDick: 0.0055, stiel: ['#9fb052', '#83953f'], kelchLang: 0.42, kelchTief: 0.04, kelchAuf: 0.28, kelchBreit: 0.12, haut: beeren({ grund: '#a7bb46', hell: '#d6dc92', klar: 0.5, adern: 10, rau: 0.3 }), baumBueschel: 2, baumR: 0.016, baumPx: 1.3, baumZahl: 120, baumFarbe: '#c3cf6c' },
+  'himbeere-herbst': { form: 'sammel', r: 1.02, lang: 1.1, n: 74, kern: 0.205, spitz: 0.74, rahmen: 11.6, gruppe: 'himbeeren', blatt: 'himbeere', stielLang: 0.07, stielDick: 0.006, stiel: ['#a3b45a', '#8a7a44'], rinde: ['#a5845a', '#7a5a3c'], haut: beeren({ grund: '#ad1230', hell: '#e24a62', samt: 0.22, glanz: 0.7, rau: 0.34, klar: 0.22 }), baumBueschel: 2, baumR: 0.014, baumPx: 1.3, baumZahl: 130 },
+  'himbeere-sommer': { form: 'sammel', r: 1.08, lang: 1.18, n: 78, kern: 0.2, spitz: 0.72, rahmen: 11.8, gruppe: 'himbeeren', blatt: 'himbeere', stielLang: 0.07, stielDick: 0.006, stiel: ['#a3b45a', '#8a7a44'], rinde: ['#a5845a', '#7a5a3c'], haut: beeren({ grund: '#c81e30', hell: '#f2665c', samt: 0.22, glanz: 0.7, rau: 0.34, klar: 0.25 }), baumBueschel: 2, baumR: 0.014, baumPx: 1.3, baumZahl: 130 },
+  'brombeere-dornenlos': { form: 'sammel', r: 1.2, lang: 1.16, n: 44, kern: 0.28, spitz: 0.82, rahmen: 12.8, gruppe: 'himbeeren', blatt: 'brombeere', stielLang: 0.07, stielDick: 0.0062, stiel: ['#93a24e', '#7a5a40'], rinde: ['#7a5a44', '#573a30'], haut: beeren({ grund: '#130b16', hell: '#3d1c36', glanz: 1.5, rau: 0.17, jung: '#a8182c', jungAnteil: 0.24 }), baumBueschel: 3, baumR: 0.015, baumPx: 1.3, baumZahl: 120 },
+  aronia: { form: 'dolde', r: 0.62, n: 10, weit: 5.4, tief: 3.4, krone: 0.34, rahmen: 15, gruppe: 'dolden3', blatt: 'aronia', stielLang: 0.06, stielDick: 0.0055, stiel: ['#9a5a48', '#7a3e38'], strich: 0.07, haut: beeren({ grund: '#150d19', hell: '#3d2342', reif: 0.08 }), baumBueschel: 6, baumR: 0.012, baumPx: 1.2, baumZahl: 90, herbst: 0.3 },
+  kulturheidelbeere: { form: 'dolde', r: 0.88, n: 7, weit: 4, tief: 2.5, krone: 0.42, rahmen: 13.4, gruppe: 'dolden3', blatt: 'heidelbeere', stielLang: 0.05, stielDick: 0.0055, strich: 0.07, kelch: stiel('#5a6796', '#39447a'), haut: beeren({ grund: '#232d5a', hell: '#3f4c88', reif: 0.95, wachs: '#a9bae4', jung: '#a8445a', jungAnteil: 0.16 }), baumBueschel: 5, baumR: 0.013, baumPx: 1.25, baumZahl: 100, baumFarbe: '#5a6cab' },
+  maibeere: { form: 'pflaume', r: 0.52, lang: 2.1, rahmen: 10.4, gruppe: 'viele', blatt: 'maibeere', stielLang: 0.035, stielDick: 0.0055, haut: pflaume({ grund: '#1b2352', reif: 0.8, wachs: '#93a8dc' }), baumBueschel: 2, baumR: 0.012, baumPx: 1.2, baumZahl: 130 },
+  'sanddorn-weiblich': { form: 'kugel', r: 0.44, amZweig: 84, rahmen: 10.8, blatt: 'sanddorn', schmal: 0.12, haut: beeren({ grund: '#ea7208', hell: '#ffb03c', klar: 0.28, punkte: 1, kelch: 0.05 }), baumBueschel: 6, baumR: 0.012, baumPx: 1.2, baumZahl: 170, herbst: 0.15 },
+  'sanddorn-maennlich': { form: 'kugel', r: 0.2, amZweig: 34, rahmen: 10.8, blatt: 'sanddorn', schmal: 0.12, haut: beeren({ grund: '#8a5a30', hell: '#b07a44', rau: 0.6, glanz: 0.4 }), baumZahl: 0, herbst: 0.1 },
+  goumi: { form: 'pflaume', r: 0.74, lang: 1.3, rahmen: 11.6, gruppe: 'sechs', blatt: 'goumi', stielLang: 0.2, stielDick: 0.0048, stiel: ['#b3a45a', '#a8703c'], haut: beeren({ grund: '#bd1818', hell: '#ee5a3c', punkte: 1, klar: 0.3 }), baumBueschel: 2, baumR: 0.013, baumPx: 1.2, baumZahl: 140 },
+  kornelkirsche: { form: 'pflaume', r: 0.74, lang: 1.5, rahmen: 11.4, gruppe: 'sechs', blatt: 'kornel', stielLang: 0.09, stielDick: 0.0055, haut: beeren({ grund: '#a00c1a', hell: '#e0302a', klar: 0.16, glanz: 1.5, kelch: 0.02 }), baumR: 0.02, baumPx: 1.2, baumBueschel: 2, baumZahl: 170 },
+  felsenbirne: { form: 'dolde', r: 0.52, n: 8, weit: 5.4, tief: 3.1, krone: 0.42, rahmen: 13.4, gruppe: 'dolden3', blatt: 'felsenbirne', stielLang: 0.06, stielDick: 0.005, stiel: ['#b08a58', '#9a5a48'], strich: 0.055, haut: beeren({ grund: '#33102c', hell: '#7c2448', reif: 0.3, jung: '#c02a3c', jungAnteil: 0.34 }), baumBueschel: 5, baumR: 0.014, baumPx: 1.15, baumZahl: 110 },
+  hasel: { form: 'nuesse', r: 1.02, n: 3, rahmen: 14.6, gruppe: 'dolden', blatt: 'hasel', stielLang: 0.05, stielDick: 0.008, haut: nuss, zwei: stiel('#a5bd62', '#7f9c44'), baumBueschel: 2, baumR: 0.024, baumPx: 1.3, baumZahl: 110, baumFarbe: '#c0a868', blattM: 0.08 },
+  'walnuss-nr26': { form: 'pflaume', r: 2.35, lang: 1.1, rahmen: 21.5, gruppe: 'drei', blatt: 'walnuss', stielLang: 0.03, stielDick: 0.012, haut: beeren({ grund: '#6a9636', hell: '#97bb54', punkte: 1, punktFarbe: '#cddca0', rau: 0.5, glanz: 0.55, kelch: 0.025 }), baumBueschel: 2, baumR: 0.05, baumPx: 1.3, baumZahl: 90, baumFarbe: '#9dbb5e' },
+  holunder: { form: 'dolde', r: 0.34, n: 96, weit: 11.5, tief: 5.2, fein: 12, rahmen: 22, gruppe: 'dolden', blatt: 'holunder', stielLang: 0.05, stielDick: 0.008, stiel: ['#96304c', '#6e1c38'], strich: 0.075, haut: beeren({ grund: '#120b14', hell: '#331a2c' }), baumBueschel: 12, baumR: 0.014, baumPx: 1.15, baumZahl: 60, blattM: 0.08 },
+  hundsrose: { form: 'pflaume', r: 0.84, lang: 1.42, rahmen: 12.6, gruppe: 'sechs', blatt: 'rose', stielLang: 0.1, stielDick: 0.0055, kelchLang: 0.8, kelchTief: 0.04, kelchAuf: 0.75, kelchBreit: 0.1, haut: beeren({ grund: '#bd1a0e', hell: '#f2622a', glanz: 1.5, klar: 0.12 }), baumR: 0.016, baumPx: 1.25, baumBueschel: 2, baumZahl: 130 },
+  schlehe: { form: 'pflaume', r: 0.7, lang: 0.98, rahmen: 10.6, gruppe: 'viele', blatt: 'schlehe', stielLang: 0.035, stielDick: 0.0055, rinde: ['#5a4a42', '#3a2e2a'], haut: pflaume({ grund: '#1a1c40', reif: 0.62, wachs: '#93a9d8' }), baumR: 0.014, baumPx: 1.2, baumBueschel: 3, baumZahl: 130, baumFarbe: '#46588c', herbst: 0.6 },
+  weissdorn: { form: 'dolde', r: 0.56, n: 8, weit: 5.2, tief: 3, krone: 0.3, rahmen: 13.4, gruppe: 'dolden3', blatt: 'weissdorn', stielLang: 0.05, stielDick: 0.0055, strich: 0.055, haut: beeren({ grund: '#a01016', hell: '#dc4630', kelch: 0.05 }), baumBueschel: 6, baumR: 0.014, baumPx: 1.15, baumZahl: 120, herbst: 0.6 },
+  eberesche: { form: 'dolde', r: 0.46, n: 74, weit: 10.6, tief: 4.6, fein: 14, rahmen: 21, gruppe: 'dolden', blatt: 'eberesche', stielLang: 0.05, stielDick: 0.008, strich: 0.06, haut: beeren({ grund: '#d2330c', hell: '#f88430', kelch: 0.07 }), baumBueschel: 14, baumR: 0.03, baumPx: 1.15, baumZahl: 70, baumFarbe: '#e0481c' },
+  speierling: { form: 'apfel', r: 1.4, rahmen: 12.8, gruppe: 'drei', blatt: 'eberesche', stielLang: 0.1, stielDick: 0.0065, kelchLang: 0.2, kelchTief: 0.06, haut: apfel({ grund: '#c6ae48', rot: '#c4502a', deck: 0.5, streif: 0.25, tupfen: 1 }), baumBueschel: 3, baumR: 0.04, baumPx: 1.2, baumZahl: 110, baumFarbe: '#cf8a3c' },
+  elsbeere: { form: 'dolde', r: 0.64, n: 11, weit: 6.4, tief: 3.4, krone: 0.2, rahmen: 15.4, gruppe: 'dolden3', blatt: 'elsbeere', stielLang: 0.05, stielDick: 0.0058, strich: 0.06, haut: beeren({ grund: '#6e4220', hell: '#a8743e', punkte: 1, punktFarbe: '#e2cda4', rau: 0.5, glanz: 0.5 }), baumBueschel: 5, baumR: 0.03, baumPx: 1.15, baumZahl: 100, herbst: 0.6 },
+  faulbaum: { form: 'kirsche', r: 0.46, lang: 0.95, rahmen: 9.4, gruppe: 'viele', blatt: 'faulbaum', stielLang: 0.06, stielDick: 0.0055, haut: beeren({ grund: '#17101c', hell: '#3c2030', jung: '#b81c28', jungAnteil: 0.4 }), baumBueschel: 2, baumR: 0.011, baumPx: 1.15, baumZahl: 130 },
+  pfaffenhuetchen: { form: 'huetchen', r: 0.86, rahmen: 11.4, gruppe: 'sechs', blatt: 'spindel', stielLang: 0.16, stielDick: 0.0046, haut: beeren({ grund: '#c43c68', hell: '#ec8eaa', rau: 0.5, glanz: 0.6 }), zwei: beeren({ grund: '#e8740f', hell: '#ff9c34' }), baumBueschel: 2, baumR: 0.013, baumPx: 1.25, baumZahl: 170, herbst: 0.6 },
+  'gemeiner-schneeball': { form: 'dolde', r: 0.52, n: 36, weit: 8.4, tief: 4, rahmen: 18, gruppe: 'dolden', blatt: 'schneeball', stielLang: 0.05, stielDick: 0.007, strich: 0.06, haut: beeren({ grund: '#b30b12', hell: '#f2402e', klar: 0.55 }), baumBueschel: 9, baumR: 0.014, baumPx: 1.2, baumZahl: 80, herbst: 0.5 },
+  liguster: { form: 'dolde', r: 0.42, n: 24, weit: 4.6, tief: 3.6, rahmen: 13.4, gruppe: 'dolden3', blatt: 'liguster', stielLang: 0.05, stielDick: 0.0055, strich: 0.05, haut: beeren({ grund: '#120f18', hell: '#2e2838', glanz: 1.6 }), baumBueschel: 8, baumR: 0.011, baumPx: 1.15, baumZahl: 90, herbst: 0.1 },
+  erbsenstrauch: { form: 'pflaume', r: 0.3, lang: 6, rahmen: 12.6, gruppe: 'viele', blatt: 'erbse', stielLang: 0.05, stielDick: 0.0045, haut: beeren({ grund: '#8c8a3a', hell: '#bfa65a', rau: 0.6, glanz: 0.45 }), baumR: 0.016, baumPx: 1.1, baumBueschel: 2, baumZahl: 110, herbst: 0.2 },
+  'wein-venus': { form: 'traube', r: 0.95, n: 62, lang: 12.4, weit: 8, rahmen: 26, gruppe: 'trauben', blatt: 'wein', stielLang: 0.06, stielDick: 0.007, rinde: ['#8a6a4a', '#5f4632'], haut: beeren({ grund: '#241646', hell: '#5c2f6c', reif: 0.34 }), baumBueschel: 14, baumR: 0.02, baumPx: 1.2, baumZahl: 26, blattM: 0.09 },
+  'wein-regent': { form: 'traube', r: 0.86, n: 64, lang: 12, weit: 7.2, rahmen: 25, gruppe: 'trauben', blatt: 'wein', stielLang: 0.06, stielDick: 0.007, rinde: ['#8a6a4a', '#5f4632'], haut: beeren({ grund: '#170f30', hell: '#40204e', reif: 0.22 }), baumBueschel: 14, baumR: 0.018, baumPx: 1.2, baumZahl: 28, blattM: 0.09 },
+  'kiwibeere-maennlich': { form: 'bluete', r: 1.7, rahmen: 14, gruppe: 'blueten', blatt: 'kiwi', stielLang: 0.12, stielDick: 0.0055, stiel: ['#a3a552', '#96603a'], haut: beeren({ grund: '#2a1c24' }), zwei: { weich: 0.4, farbe(_, u, v) { setze(lin('#f6f3e6'), 0.6, 0.4); auf(lin('#c9d29a'), 0.6 * (1 - stufe(0.05, 0.4, v))); C.tr = C.tg = C.tb = 0.5; } }, baumBueschel: 2, baumR: 0.02, baumPx: 1.3, baumZahl: 70, baumFarbe: '#f4f0e0', blattM: 0.09, herbst: 0.05 },
+  korbweide: { form: 'kugel', r: 0.2, rahmen: 14, blatt: 'weide', schmal: 0.12, haut: beeren({ grund: '#8a5a30' }), rinde: ['#a89a4a', '#7a6a34'], stamm: ['#9a9050', '#6b6238'], baumZahl: 0, herbst: 0.15, blattM: 0.07 },
+  'kiwibeere-weiki': { form: 'pflaume', r: 1.28, lang: 1.3, rahmen: 14.4, gruppe: 'sechs', blatt: 'kiwi', stielLang: 0.12, stielDick: 0.0055, stiel: ['#a3a552', '#96603a'], haut: beeren({ grund: '#6b9632', hell: '#a2c252', glanz: 1, rau: 0.3, kelch: 0.03, spiel: 1 }), baumBueschel: 3, baumR: 0.02, baumPx: 1.3, baumZahl: 70, baumFarbe: '#a5c05a', blattM: 0.09 },
   maulbeere: { form: 'maulbeere', r: 0.62, lang: 1.95, rahmen: 8.6, gruppe: 'vier', blatt: 'maulbeere', stielLang: 0.07, stielDick: 0.006, baumZahl: 170, baumPx: 1.35, baumFarbe: '#5a1a40', herbst: 0.1, stiel: ['#9fae4e', '#86903c'], haut: beere },
 };
 const VON = {
@@ -1679,7 +2083,7 @@ function zeichne(p, fein) {
 const PY = `import sys, io
 from PIL import Image
 im = Image.frombytes('RGB', (${B}, ${H}), sys.stdin.buffer.read())
-for q, s in ((90, 0), (86, 0), (82, 0), (82, 1), (78, 1), (78, 2), (72, 2), (66, 2), (58, 2)):
+for q, s in ((90, 0), (86, 0), (82, 0), (82, 1), (78, 1), (78, 2), (75, 2), (72, 2), (69, 2), (66, 2), (62, 2), (58, 2), (54, 2)):
     b = io.BytesIO(); im.save(b, 'JPEG', quality=q, subsampling=s, optimize=True, progressive=True)
     if b.tell() <= ${MAX}: break
 open(sys.argv[1], 'wb').write(b.getvalue()); print(q, s, b.tell())`;
@@ -1692,7 +2096,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     grob = !!nimm('--grob', 1),
     dir = (nimm('--nach', 2) || [])[1] || ZIEL,
     obst = JSON.parse(fs.readFileSync(PFLANZEN, 'utf8')).arten.filter(
-      p => p.darstellung && p.darstellung.typ === 'obstbaum'
+      p => p.darstellung && (p.darstellung.typ === 'obstbaum' || SORTEN[p.id])
     ),
     alle = [...obst.map(p => p.id), ...Object.keys(HEUTE)],
     fremd = args.filter(a => !alle.includes(a));

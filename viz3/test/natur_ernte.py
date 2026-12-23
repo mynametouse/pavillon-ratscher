@@ -98,6 +98,8 @@ with lib.browser() as b:
         p0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
         except Exception: print('note: the figure is not loaded yet', flush=True)
+        # (v27-zusammen: the calendar's part before it leaves its plants standing, and since V27b it fills a gap with nasturtium – to be eaten, ripe in June: an empty garden first)
+        E("(() => { for (let i = 0; i < 60 && GPLAN.state.items.length; i++) GG.verlauf.zurueck(); return 0; })()"); steps(6)
         lib.werkzeug(pg, 'ernte', timeout=120000); steps(2); warte(0.8, 6); z = J("GGERNTE.zustand()")
         ck('„Ernten“ opens the sheet; before anything is planted it says that nothing is ripe', z['an'] and not z['reif'] and 'nichts reif' in E("document.querySelector('#ggernte .gg-kopf-s').textContent"), json.dumps(z)[:300]); seite('ernte_winter')
         n0 = J("GBAU.state.items.length"); klick('#ggernte [data-akt="anlegen"]'); warte(1.5, 12); warte(0.6, 6); lib.settle_light(pg)
