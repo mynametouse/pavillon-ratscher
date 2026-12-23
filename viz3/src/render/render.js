@@ -8,6 +8,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { SMAABlendShader, SMAAWeightsShader } from 'three/examples/jsm/shaders/SMAAShader.js'; // v25-fluss
 import { N8AOPass } from 'n8ao';
 import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
@@ -19,6 +20,10 @@ import { pmrem, sun, sunDir } from '../garden/env.js';
 import { LADEBILDER } from '../boot/laden_bilder.js'; // laden
 import { LADESHADER } from '../boot/laden_shader.js'; // laden
 import { LADESTUFE } from '../boot/laden_stufe.js'; // laden
+// v25-fluss: three says „level zero“ in the smoothing of the edges with a bias, for Direct3D a lookup with screen derivatives: it unrolled the four searches
+// along an edge. These pictures have one level – the same pixels
+for (const S of [SMAAWeightsShader, SMAABlendShader])
+  S.fragmentShader = S.fragmentShader.replace(/texture2D\( (\w+), (.+?), 0\.0 \)/g, 'textureLod( $1, $2, 0.0 )');
 export const TIERS = {
   hoch: { label: 'hoch', pr: Math.min(DPR, 1.5), ao: 'Medium' },
   mittel: { label: 'mittel', pr: Math.min(DPR, 1.0), ao: 'Performance' },
