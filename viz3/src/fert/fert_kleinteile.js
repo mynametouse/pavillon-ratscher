@@ -8,6 +8,7 @@ export const FKLEIN = (() => {
     { an, um, reihe } = FNETZ;
   // turned with seg sides (a multiple of three), whatever the radius
   function rund(N, ax, c, prof, col, seg = 18, o = {}) {
+    if (N.grob) return N.dreh(ax, c, prof, col, Object.assign({ seg: 9 }, o)); // (the still picture)
     const k = ceil(seg / 3);
     for (let i = 0; i < k; i++)
       N.dreh(ax, c, prof, col, Object.assign({ seg: 3, von: (i * TAU) / k, bis: ((i + 1) * TAU) / k }, o));
@@ -28,6 +29,7 @@ export const FKLEIN = (() => {
   }
   // a plate cut out along a convex outline (counter-clockwise), from h0 to h1 along z; its edges broken by f above and by g below, the breaks in the colour „kante“
   function scheit(N, U, h0, h1, col, { f = 0.0006, g = 0, kante } = {}) {
+    if (N.grob) f = g = 0;
     const n = U.length,
       k = kante || col,
       m = [U.reduce((s, q) => s + q[0], 0) / n, U.reduce((s, q) => s + q[1], 0) / n, (h0 + h1) / 2],
@@ -146,6 +148,7 @@ export const FKLEIN = (() => {
   const viel = (n, r) => Array.from({ length: n }, (_, i) => [r * cos((i * TAU) / n), r * sin((i * TAU) / n)]);
   // a socket cap screw standing on z: its head and the dark socket; r of the head, h its height
   function kopf(N, x, y, z, r = 0.005, h = 0.006, c = '#4a4f53') {
+    if (N.grob) return N.scheibe('z', [x, y, z], r, 0.0004, c);
     N.mit(an(x, y, z), () => {
       scheit(N, viel(10, r), 0, h, c, { f: 0.0006, kante: '#80878b' });
       N.flach(
@@ -158,6 +161,7 @@ export const FKLEIN = (() => {
     N.mit(an(x, y, z), () => scheit(N, viel(12, r), 0, h, c, { f: 0 }));
   // washer, hexagon nut and the end of the stud: 7 mm over the plate it holds
   function mutter(N, x, y, z) {
+    if (N.grob) return N.scheibe('z', [x, y, z], 0.006, 0.002, '#a9b0b4');
     scheibchen(N, x, y, z, 0.0061, 0.0011);
     N.mit(reihe(an(x, y, z + 0.0011), um.z(0.3)), () => {
       scheit(N, sechs(0.01, 0.0112), 0, 0.0046, '#a9b0b4', { f: 0.0006, kante: '#d0d4d6' });
@@ -214,6 +218,7 @@ export const FKLEIN = (() => {
   }
   // the wire in the wall of a clear hose: a band wound round its way, st from turn to turn, b wide, n pieces a turn
   function wendel(N, P, r, st, c, b = 0.0022, n = 8) {
+    if (N.grob) ((st *= 2), (b *= 1.6), (n = 6));
     const L = [0];
     for (let i = 1; i < P.length; i++) L.push(L[i - 1] + lang(minus(P[i], P[i - 1])));
     // a frame that does not twist, at every point
