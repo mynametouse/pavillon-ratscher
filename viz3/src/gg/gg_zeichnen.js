@@ -1299,8 +1299,8 @@ export const GGZEICHNEN = (() => {
         id: 'zeichnen',
         order: 14,
         ansicht: ['plan', 'vogel'],
-        was: 'Wege und Beete zeichnen',
-        wie: 'Maus gedrückt halten und ziehen, sie werden von selbst rund · danach die Punkte ziehen',
+        was: 'Zeichnen',
+        wie: 'Wege und Beete: Maus gedrückt halten und ziehen, sie werden von selbst rund.',
       });
   });
   return {
