@@ -2615,6 +2615,234 @@ export const GPEFORM = (() => {
       () => lin('#2a2420')
     );
   });
+  // a crock of grey stoneware with a flower painted in cobalt, as they stand in the cellars here: for gherkins and cabbage
+  def('steintopf', [0.1, 0.233, 3200], (G, M, R) => {
+    const grau = lin('#9b988f'),
+      blau = lin('#2a4170'),
+      k = R() * 9,
+      haut = (t, a, r, y) => hell(grau, 0.84 + 0.22 * rausch(a * 4, y * 60, a * 9 + y * 90, k) + 0.1 * sin(y * 30 + 1));
+    dreh(
+      G,
+      M,
+      [
+        [0, 0.004],
+        [0.078, 0],
+        [0.084, 0.006],
+        [0.0905, 0.034],
+        [0.0935, 0.052],
+        [0.0955, 0.08],
+        [0.096, 0.11],
+        [0.0955, 0.14],
+        [0.094, 0.165],
+        [0.0905, 0.177],
+        [0.0925, 0.184],
+        [0.0965, 0.19],
+        [0.0965, 0.1975],
+        [0.0915, 0.1995],
+        [0.0885, 0.196],
+        [0.088, 0.186],
+        [0, 0.185],
+      ],
+      34,
+      haut
+    );
+    dreh(
+      G,
+      M,
+      [
+        [0, 0.19],
+        [0.086, 0.1895],
+        [0.0872, 0.195],
+        [0.083, 0.203],
+        [0.05, 0.2085],
+        [0.016, 0.21],
+        [0.0125, 0.2145],
+        [0.0155, 0.222],
+        [0.0135, 0.23],
+        [0, 0.2325],
+      ],
+      30,
+      (t, a, r, y) => (r > 0.0865 || abs(r - 0.05) < 0.002 ? blau : haut(t, a, r, y))
+    );
+    // on the wall of the pot: a – round it, y – up; a stroke of the brush lies half in the glaze
+    const wand = y => {
+        const L = [
+          [0, 0.084],
+          [0.034, 0.0905],
+          [0.052, 0.0935],
+          [0.08, 0.0955],
+          [0.11, 0.096],
+          [0.14, 0.0955],
+          [0.165, 0.094],
+          [0.2, 0.0905],
+        ];
+        let i = 1;
+        while (i < L.length - 1 && L[i][0] < y) i++;
+        return mix(L[i - 1][1], L[i][1], clamp((y - L[i - 1][0]) / (L[i][0] - L[i - 1][0]), 0, 1));
+      },
+      ort = (u, y) => {
+        const r = wand(y) + 0.0002,
+          a = PI / 2 - u / 0.096;
+        return [cos(a) * r, y, sin(a) * r];
+      },
+      strich = (L, d) =>
+        rohr(
+          G,
+          M,
+          kurve(
+            L.map(q => ort(q[0], q[1])),
+            3
+          ),
+          t => (d / 4) * (0.45 + 0.75 * sin(clamp(t, 0.04, 0.96) * PI)),
+          6,
+          t => hell(blau, 0.85 + 0.35 * sin(t * PI)),
+          { flach: 4 }
+        );
+    // two lines round the pot, above and below
+    for (const y of [0.026, 0.158])
+      rohr(
+        G,
+        M,
+        Array.from({ length: 41 }, (_, i) => ort((i / 40) * TAU * 0.096, y)),
+        0.0005,
+        4,
+        () => blau,
+        { flach: 3 }
+      );
+    for (const s of [-1, 1]) {
+      strich(
+        [
+          [0, 0.04],
+          [s * 0.017, 0.056],
+          [s * 0.034, 0.075],
+          [s * 0.05, 0.079],
+        ],
+        0.0021
+      );
+      for (const [u, y] of [
+        [0.02, 0.05],
+        [0.036, 0.064],
+      ])
+        strich(
+          [
+            [s * u, y + 0.008],
+            [s * (u + 0.013), y + 0.001],
+            [s * (u + 0.027), y - 0.002],
+          ],
+          0.0034
+        );
+      // a bud at the end of each side stem
+      for (const w of [-0.5, 0.15, 0.8])
+        strich(
+          [
+            [s * 0.05, 0.079],
+            [s * (0.05 + 0.011 * cos(w)), 0.079 + 0.011 * sin(w) + 0.004],
+            [s * (0.05 + 0.02 * cos(w)), 0.079 + 0.02 * sin(w) + 0.004],
+          ],
+          0.0026
+        );
+    }
+    strich(
+      [
+        [0, 0.036],
+        [0.002, 0.06],
+        [-0.001, 0.086],
+        [0, 0.1],
+      ],
+      0.0022
+    );
+    for (let i = 0; i < 7; i++) {
+      const w = (i / 7) * TAU + 0.2;
+      strich(
+        [
+          [0.007 * cos(w), 0.112 + 0.007 * sin(w)],
+          [0.016 * cos(w - 0.16), 0.112 + 0.016 * sin(w - 0.16)],
+          [0.0265 * cos(w), 0.112 + 0.0265 * sin(w)],
+        ],
+        0.0044
+      );
+    }
+    for (let i = 0; i < 6; i++) {
+      const w = i * 1.05;
+      strich(
+        [
+          [0.0028 * cos(w), 0.112 + 0.0028 * sin(w)],
+          [0.004 * cos(w + 0.5), 0.112 + 0.004 * sin(w + 0.5)],
+        ],
+        0.0017
+      );
+    }
+    for (const s of [-1, 1])
+      rohr(
+        G,
+        M,
+        kurve(
+          [
+            [s * 0.0915, 0.146, -0.026],
+            [s * 0.108, 0.15, -0.017],
+            [s * 0.113, 0.151, 0],
+            [s * 0.108, 0.15, 0.017],
+            [s * 0.0915, 0.146, 0.026],
+          ],
+          3
+        ),
+        0.0072,
+        7,
+        (t, a) => hell(grau, 0.86 + 0.12 * sin(a)),
+        { flach: 1.2 }
+      );
+  });
+  // a ball of twine, its end lying loose
+  def('garn', [0.045, 0.07, 100], (G, M, R) => {
+    const f = lin('#b99a63'),
+      r = 0.0335,
+      o = mal(M, an(0, r + 0.0012, 0));
+    dreh(G, o, kugelProf(r - 0.0012, 2 * r - 0.0024, 9, -r + 0.0012), 14, () => hell(f, 0.32));
+    // layer on layer, each wound another way
+    const lagen = [
+      [0.3, 0.2, 1.0],
+      [1.45, 0.9, 1.012],
+      [0.9, 2.3, 1.024],
+    ];
+    lagen.forEach(([kipp, dr, s], j) => {
+      const Q = reihe(o, um.y(dr), um.x(kipp));
+      for (let i = 0; i < 11; i++) {
+        const v = (i / 10 - 0.5) * 1.5,
+          c = cos(v) * r * s,
+          y = sin(v) * r * s;
+        rohr(
+          G,
+          Q,
+          Array.from({ length: 17 }, (_, m) => {
+            const a = (m / 16) * TAU;
+            return [cos(a) * c, y + 0.0022 * sin(a * 2 + i), sin(a) * c];
+          }),
+          0.0014,
+          3,
+          t => hell(f, 0.82 + 0.3 * abs(sin(t * 60 + i * 2 + j))),
+          { zu: false }
+        );
+      }
+    });
+    rohr(
+      G,
+      M,
+      kurve(
+        [
+          [r * 0.92, 0.024, 0.004],
+          [r * 1.05, 0.006, 0.01],
+          [r * 1.1, 0.0014, 0.022],
+          [r * 0.8, 0.0014, 0.036],
+          [r * 0.2, 0.0014, 0.034],
+          [-r * 0.3, 0.0014, 0.042],
+        ],
+        4
+      ),
+      0.0012,
+      4,
+      t => hell(f, 0.85 + 0.25 * abs(sin(t * 50)))
+    );
+  });
   // a small bowl of a basket for bread: slices leaning in it
   def('brotkorb', [0.11, 0.07, 500], (G, M, R) => {
     dreh(
