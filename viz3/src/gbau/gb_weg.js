@@ -119,8 +119,9 @@ export const GBWEG = (() => {
             (nx * si + ny * co) / nl,
             nz,
             c,
-            X,
-            Y + zz * h
+            // (natur-flaechen: the photo unfolds outwards down the sides – drawn out there it looked like the grain of wood)
+            X + (Math.cos(g) * co - Math.sin(g) * si) * h * (1 - zz),
+            Y + (Math.cos(g) * si + Math.sin(g) * co) * h * (1 - zz)
           )
         );
       }
