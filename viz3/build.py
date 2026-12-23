@@ -94,7 +94,8 @@ def module_files():
     miss = [f for f in out if not os.path.exists(f)]
     if miss: sys.exit('modules.txt: fehlt ' + ', '.join(miss))
     return out
-main = ''.join("import './%s';\n" % os.path.relpath(f, os.path.join(H, 'src')).replace(os.sep, '/') for f in module_files())
+# laden: a mark behind each module (boot/laden_zeit.js) – so the start's log names the dear ones on every machine
+main = ''.join("import './%s';\nimport 'data:text/javascript,window.PAVZ&&PAVZ(%%22%s%%22)';\n" % (_m, _m) for _m in (os.path.relpath(f, os.path.join(H, 'src')).replace(os.sep, '/') for f in module_files()))
 open(os.path.join(H, 'src', '_main.js'), 'w').write(main)
 # ---- three.js with one small correction (docs/features/shader.md) ----
 # The number of lights in the scene is part of the key by which three finds a shader program again – also for materials that use no light at all. The shadow
@@ -125,7 +126,9 @@ def three_ohne_doppelte():
     if not os.path.exists(f) or open(f, encoding='utf8').read() != src:
         open(f + '.%d' % os.getpid(), 'w', encoding='utf8').write(src); os.replace(f + '.%d' % os.getpid(), f)
     n = os.path.join(H, 'node_modules', 'three', 'examples')
-    return ['--alias:three=' + f, '--alias:three/examples=' + n, '--alias:three/addons=' + os.path.join(n, 'jsm')]
+    # laden: the rounded box worked out once per shape, the same numbers (src/boot/laden_rundbox.js); an exact path goes before the folder's alias
+    return ['--alias:three=' + f, '--alias:three/examples=' + n, '--alias:three/addons=' + os.path.join(n, 'jsm'),
+            '--alias:three/examples/jsm/geometries/RoundedBoxGeometry.js=' + os.path.join(H, 'src', 'boot', 'laden_rundbox.js')]
 cmd = ['npx', '--yes', 'esbuild@0.24.0', os.path.join(H, 'src', '_main.js'), '--bundle', '--format=esm', '--target=es2020', '--outfile=' + os.path.join(D, 'app.js'), '--log-level=warning']
 cmd += three_ohne_doppelte()
 if minify: cmd.append('--minify')
@@ -150,9 +153,11 @@ def shell_text():   # the page: shell/parts.txt lists its parts in order (head, 
     return ''.join(open(os.path.join(H, 'shell', n)).read() for n in names if n)
 shell = shell_text()
 shell = shell.replace('<!--CREDITS-->', M['credits'])
+_ll = os.path.join(H, 'extra', 'natur-laden', 'ladeliste.json')   # laden: only files that are there
+VORLADEN = 'window.PAV_LADELISTE=' + json.dumps([f for f in (json.load(open(_ll)) if os.path.exists(_ll) else []) if os.path.exists(os.path.join(D, f[0]))], separators=(',', ':')) + ';\n' + open(os.path.join(H, 'shell', 'vorladen.js')).read()
 def page(extra_head=''):   # the first script: an error while loading is shown on the loading screen (V16b5: only while loading – after that boot.js names it, the model runs on)
     js = app.replace('</script', '<\\/script')
-    return shell.replace('<!--SCRIPTS-->', '<script>' + extra_head + 'window.addEventListener("error",e=>{if(window.PAV_LOADED||/ResizeObserver|^Script error/i.test(e.message||""))return;const l=document.getElementById("loading");if(l){l.hidden=false;l.textContent="Das 3D-Modell konnte nicht geladen werden ("+(e.message||"Fehler")+").";}});\n' + inject + '</script>\n<script type="module">\n' + js + '\n</script>')
+    return shell.replace('<!--SCRIPTS-->', '<script>' + extra_head + 'window.PAV_T0=performance.now();window.addEventListener("error",e=>{if(window.PAV_LOADED||/ResizeObserver|^Script error/i.test(e.message||""))return;const l=document.getElementById("loading");if(l){l.hidden=false;l.textContent="Das 3D-Modell konnte nicht geladen werden ("+(e.message||"Fehler")+").";}});\n' + inject + '</script>\n<script type="module">\n' + js + '\n</script>\n<script>\n' + VORLADEN + '\n</script>')   # laden: the start's files sent for while the code runs (shell/vorladen.js)
 open(os.path.join(D, 'pavillon-ratscher.html'), 'w').write(page())
 open(os.path.join(D, 'index.html'), 'w').write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>' + page('window.OFFLINE=!!new URLSearchParams(location.search).get("offline");') + '</body></html>')
 if not fast and os.environ.get('PACK', '1') == '1': print('packed glTF', BA.pack_gltf([os.path.join(D, s) for s in ('models', 'grass', 'chars')]))
