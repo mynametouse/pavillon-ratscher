@@ -46,7 +46,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, Eilgang höchstens 3 m/min. **Alle anderen Minuten, Wartezeiten und Preise sind angenommen** (23.12.2026) und heißen im Blatt auch so. Die Websuche gab in
   dieser Nacht nur Titel ohne Text, damit ließ sich nichts belegen. Die Daten der Fräse (Arbeitsraum, Spindel, Vorschub, etwa 3.700 €) stammen aus dem Auftrag, Stand September 2026; Schrank, Haube und Spannzeug sind dazu angenommen.
 - Der Platz unter der Fräse, das Dach und die Maschinen kommen über `WPLATZ.setzeAlle` in einem Schritt. Hat der Katalog den Typ `werkschuppen` (natur-werkstatt), steht alles darunter, sonst auf einem gepflasterten Platz.
-- Der Platz: 3 m zur Grenze, 0,8 m zu Gebäuden, nichts auf Stämmen, junge Bäume, Pflanzlöcher und Bänke von heute werden gemieden. Die Sparren und Kopfbänder jeder Halle sind mit `GBLASTHILF` gerechnet und stehen
+- Der Platz: gleichlaufend mit den Gebäuden des Gartens, 7 m Hof vor der offenen Seite, 3 m zur Grenze, 1,5 m zu Gebäuden, nicht auf Stämmen, nicht in der Hecke, nicht über jungen Bäumen, Pflanzlöchern oder Bänken von heute. Die Sparren und Kopfbänder jeder Halle sind mit `GBLASTHILF` gerechnet und stehen
   in `FPLATZ.AUF` (`stark`), ein Einheitentest hält sie fest. Das Dach öffnet `GGWERK.oeffneDach` (natur-werkstatt).
 - Solange das Blatt offen ist, baut es in den Pausen vor, was die gewählte Stufe braucht (eine Maschine alle halbe Sekunde). Das erste „Einrichten“ und das erste Zusehen gehen dann ohne Warten.
 - Der Arm arbeitet nur, wenn Arm und Magazin so zur Fräse stehen, wie „Einrichten“ sie setzt (30 cm Spiel). Sonst legen die eigenen Hände ein.

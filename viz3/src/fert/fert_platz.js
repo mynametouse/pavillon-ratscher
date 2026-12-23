@@ -43,6 +43,7 @@ export const FPLATZ = (() => {
       G = S.boundary || null,
       // (trunks: [x, y, half the crown's breadth, …])
       baum = (S.trees || []).filter(t => hypot(t[0] - nahe[0], t[1] - nahe[1]) < weit + 14),
+      busch = (S.busch || []).filter(t => hypot(t[0] - nahe[0], t[1] - nahe[1]) < weit + 14),
       mitte = G ? [G.reduce((s, p) => s + p[0], 0) / G.length, G.reduce((s, p) => s + p[1], 0) / G.length] : [0, 0];
     let best = null;
     function probe(x, y, q, a) {
@@ -67,10 +68,20 @@ export const FPLATZ = (() => {
       }
       if (best && wert >= best.wert) return;
       if (S.brook && K.some(p => S.brook(p[0], p[1]) < 5)) return;
-      if (bau.some(B => abstand(K, B) < 0.8 || abstand(V, B) < 0.2)) return;
+      if (bau.some(B => abstand(K, B) < 1.55 || abstand(V, B) < 0.2)) return;
       if (items.some(B => abstand(K, B) < 0.4 || abstand(V, B) < 0.1)) return;
       // (a young tree, a planting hole, a bench of today never under the roof while there is another place at all; before it they may stand)
       for (const B of klein) wert += abstand(K, B) < 0.3 ? 40 : abstand(V, B) < 0.1 ? 2 : 0;
+      // the hedge: never in it, and not with one's nose at it either
+      for (const t of busch) {
+        const p = [t[0], t[1]];
+        if (drin(p, K)) wert += 30;
+        else {
+          const dk = min(...K.map((k, e) => seg(p, k, K[(e + 1) % 4]))) - (t[2] || 1);
+          if (dk < 0) wert += 3 - dk * 4;
+          else if (drin(p, V)) wert += 1.5;
+        }
+      }
       if (best && wert >= best.wert) return;
       for (const L of S.paths || [])
         for (let e = 0; e + 1 < L.length; e++)
@@ -119,17 +130,21 @@ export const FPLATZ = (() => {
     }
     const nah = 3 * r,
       T = (S.trees || []).filter(t => hypot(t[0] - P.x, t[1] - P.y) < nah),
+      // what leaves there are, as eggs: [middle, half breadth, half height] – crowns, and the bushes of the hedge down to the ground
+      EI = [
+        ...T.map(t => [[t[0], t[1], (t[3] || 6) * 0.61], (t[2] || 2) * 1.08, (t[3] || 6) * 0.41]),
+        ...(S.busch || [])
+          .filter(t => hypot(t[0] - P.x, t[1] - P.y) < nah)
+          .map(t => [[t[0], t[1], (t[3] || 1.6) * 0.5], (t[2] || 1) * 1.05, (t[3] || 1.6) * 0.55]),
+      ],
       H = (S.buildings || []).filter(b => b.foot && b.foot.some(p => hypot(p[0] - P.x, p[1] - P.y) < nah));
     // 1: free · 0: something stands in the way · between: a stem, a narrow one
     const frei = (a, b) => {
       const D = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
       let f = 1;
-      for (const t of T) {
-        const h = t[3] || 6,
-          c = [t[0], t[1], h * 0.61],
-          e = [(t[2] || 2) * 1.08, h * 0.41],
-          q = [(a[0] - c[0]) / e[0], (a[1] - c[1]) / e[0], (a[2] - c[2]) / e[1]],
-          g = [D[0] / e[0], D[1] / e[0], D[2] / e[1]],
+      for (const [c, br, ho] of EI) {
+        const q = [(a[0] - c[0]) / br, (a[1] - c[1]) / br, (a[2] - c[2]) / ho],
+          g = [D[0] / br, D[1] / br, D[2] / ho],
           A = g[0] * g[0] + g[1] * g[1] + g[2] * g[2],
           B = q[0] * g[0] + q[1] * g[1] + q[2] * g[2],
           C = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] - 1,
@@ -139,8 +154,8 @@ export const FPLATZ = (() => {
           const k = (-B - Math.sqrt(W)) / A;
           if (k > 0 && k < 1) return 0;
         }
-        if (seg([t[0], t[1]], a, b) < 0.25) f = min(f, 0.6);
       }
+      for (const t of T) if (seg([t[0], t[1]], a, b) < 0.25) f = min(f, 0.6);
       for (let i = 1; i < 40; i++) {
         const p = [a[0] + (D[0] * i) / 40, a[1] + (D[1] * i) / 40],
           z = a[2] + (D[2] * i) / 40,
@@ -168,7 +183,11 @@ export const FPLATZ = (() => {
             tgt = [o[0] + c * seite * R, o[1] - s * seite * R, 0.6],
             auge = [tgt[0] + s * cos(el * RAD) * R, tgt[1] + c * cos(el * RAD) * R, tgt[2] + sin(el * RAD) * R],
             zu = 1 - Z.reduce((q, z) => q + frei(auge, z), 0) / Z.length,
-            wert = zu * 10 + i * 0.5 + j * 0.45 + m * 0.3;
+            // (twigs right before the eye are as bad as a crown in the way)
+            zweige = EI.some(
+              ([c, br, ho]) => hypot(auge[0] - c[0], auge[1] - c[1]) < br + 1 && abs(auge[2] - c[2]) < ho + 0.8
+            ),
+            wert = zu * 10 + i * 0.5 + j * 0.45 + m * 0.3 + (zweige ? 2.5 : 0);
           if (!best || wert < best.wert - 1e-9) best = { az, el, r: R, zu, tgt, wert };
         }
     return best;
