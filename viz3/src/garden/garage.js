@@ -633,15 +633,66 @@ const WB = { x0: 1.2, x1: 2.9, y0: 0.12, y1: 0.72, z: Z0 + 0.9 };
 col(2.98, 3.88, 0.12, 0.8, Z0, Z0 + 0.6);
 col(0.13, 0.78, 2.06, 3.88, Z0, Z0 + 0.66);
 // natur-haus2: the small things in and round it, the traces of the years (garden/details_haus2.js); they stand and go with this garage
-garageDinge({ Z0, HW, WB, col });
+const ALTB = { c: LAGE.nach(0, 0), az: LAGE.az(90) }; // its corner and the heading of its x axis: where its seat, its radio and its lantern are
+garageDinge({ Z0, HW, WB, col, b: ALTB });
+// natur-haus2: what it stands on where a draft puts it – a concrete base like the slab, which stays where it is (Falko, 20.12.2026: „das Betonfundament der
+// Garage aber nicht“). A finger's breadth smaller than the slab and a hair lower, so that nothing flickers where the two lie in each other
+const SOCKEL = new THREE.Group(),
+  SOCKELW = WALK.length;
+SOCKEL.userData.platte = true;
+SOCKEL.visible = false;
+scene.add(SOCKEL);
+B(-0.14, 4.14, -0.14, 4.14, -0.35, Z0 - 0.003, MAT.conc, { parent: SOCKEL, walk: 'stone', col: false, noMerge: true });
 phase(null);
 const ALTG = new THREE.Group();
 ALTG.name = 'garage-alt';
 ALTG.userData.mergeRoot = 'garage:alt';
-for (const o of scene.children.slice(ALT0.n)) ALTG.add(o);
+for (const o of scene.children.slice(ALT0.n)) if (!o.userData.platte) ALTG.add(o);
+ALTG.add(SOCKEL);
 scene.add(LAGE.stelle(ALTG)); // lage: with the slab under it at its real place (?lage=echt)
-const ALTC = COL.slice(ALT0.col);
+for (const o of scene.children.slice(ALT0.n)) if (o.userData.platte) LAGE.stelle(o); // … and what belongs to the slab itself
+const ALTC = COL.slice(ALT0.col),
+  ALTW = WALK[SOCKELW];
 if (LAGE.an) for (const e of ALTC) e[9] = LAGE9;
+ALTW[6] = 1e9; // (no floor as long as it stands on the slab)
+// ---- natur-haus2 (Falko, 23.12.2026: „grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“): as long as the garden of
+// today is shown this one is the garage – also where a draft of the planner moves or turns it: walls, leaves, shelves and everything in them, lamp, seat,
+// colliders and the footprint go as one rigid body (GARAGE.entwurf). ORT: null on its slab, else the frame its drawing (0 … 4) lies in, as a collider's
+// (core/geo.js, index 9: site = (cx, cy) + turned local) ----
+const ALT9 = { cx: 0, cy: 0, c: 1, s: 0 },
+  HEIM = { p: ALTG.position.clone(), q: ALTG.quaternion.clone() };
+let ORT = null;
+const altW = (x, y) => (ORT ? [ORT.cx + x * ORT.c - y * ORT.s, ORT.cy + x * ORT.s + y * ORT.c] : LAGE.nach(x, y)),
+  altL = (x, y) =>
+    ORT
+      ? [(x - ORT.cx) * ORT.c + (y - ORT.cy) * ORT.s, -(x - ORT.cx) * ORT.s + (y - ORT.cy) * ORT.c]
+      : LAGE.zurueck(x, y);
+// ort: { c: its middle, az: the compass heading of its door } or null: back on the slab, exactly as built → true when it moved
+function altStellen(ort) {
+  if (!ort && !ORT) return false;
+  if (ort) {
+    const a = (-ort.az * Math.PI) / 180,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      cx = ort.c[0] - 2 * c + 2 * s,
+      cy = ort.c[1] - 2 * s - 2 * c;
+    if (ORT && Math.abs(cx - ORT.cx) + Math.abs(cy - ORT.cy) + Math.abs(c - ORT.c) + Math.abs(s - ORT.s) < 1e-7)
+      return false;
+    ORT = Object.assign(ALT9, { cx, cy, c, s });
+    ALTG.position.copy(V(cx, cy, 0));
+    ALTG.rotation.set(0, a, 0);
+  } else {
+    ORT = null;
+    ALTG.position.copy(HEIM.p);
+    ALTG.quaternion.copy(HEIM.q);
+  }
+  ALTG.updateMatrixWorld(true);
+  for (const e of ALTC) e[9] = ORT || LAGE9;
+  ALTW[9] = ORT || LAGE9;
+  ALTB.c = altW(0, 0);
+  ALTB.az = ORT ? (((ort.az + 90) % 360) + 360) % 360 : LAGE.az(90);
+  return true;
+}
 // ======================= from phase 1: the same garage at the south end of the garden, the store for the Klingenholz =======================
 // (garden/env.js built it as a closed box until 23.10.2026) Corrugated walls on a plank floor over concrete pads, the flat roof with its two
 // PV modules, the north end open under a lintel with a rail and the two sliding leaves; inside boards stacked on stickers along the walls,
@@ -928,7 +979,7 @@ export function oliveCan(root) {
   return root;
 }
 // ======================= where the things stand =======================
-// the two garages: the old one on the slab (phase 0; its frame is the garden's drawing: LAGE) and the one at the south end (from phase 1; its frame follows
+// the two garages: the old one on the slab (phase 0; its frame is the garden's drawing: LAGE – or where a draft puts it: altW, altL above) and the one at the south end (from phase 1; its frame follows
 // the building when it is moved in the plan view – BUILD.garage.tf). Per garage: toW/toL between its frame and the site, axes, inside,
 // the door (opening x0..x1 at the outside face y), the leaves, home places in its frame ([lx, ly, compass degrees in the frame])
 const sW = (lx, ly) => {
@@ -947,12 +998,12 @@ const GAR = {
     id: 'alt',
     ph: [PHN.bestand, PHN.garage],
     leaves,
-    toW: LAGE.nach,
-    toL: LAGE.zurueck,
+    toW: altW,
+    toL: altL,
     axes: () => {
-      const o = LAGE.nach(0, 0),
-        x = LAGE.nach(1, 0),
-        y = LAGE.nach(0, 1);
+      const o = altW(0, 0),
+        x = altW(1, 0),
+        y = altW(0, 1);
       return { o, ax: [x[0] - o[0], x[1] - o[1]], ay: [y[0] - o[0], y[1] - o[1]] };
     },
     inside: (lx, ly) => lx > 0.1 && lx < 3.9 && ly > 0.1 && ly < 3.9,
@@ -991,38 +1042,46 @@ export const GARAGE = {
   alt: ALTG, // the old one on the slab, all its parts
   leaves: [...GAR.alt.leaves, ...GAR.sued.leaves],
   tube: TUBE,
-  light: [...LAGE.nach(2.0, 2.0), HW - 0.16], // where the tube's light shines from
-  switch: [...LAGE.nach(0.55, 3.86), Z0 + 1.36],
+  // where the tube's light shines from, its switch (natur-haus2: where the garage stands now)
+  get light() {
+    return [...altW(2.0, 2.0), HW - 0.16];
+  },
+  get switch() {
+    return [...altW(0.55, 3.86), Z0 + 1.36];
+  },
   Z0,
   OP,
   LEAF,
   // garten-umbau (V21u): the garage in a draft of the garden (gbau/gb_bestand.js, after every change): '' as it is; 'weg' taken down –
-  // the slab is bare; 'neu' moved – the old one is off the slab, and the one that stands where the draft puts it (BUILD.garage, else
-  // there from phase 1 on) is there in phase 0 too. The slab stays (Falko, 20.12.2026). n: counted up there whenever the garage's
-  // place has changed (garden/garage_play.js: the mower and the cans go along)
+  // the slab is bare; 'neu' moved: natur-haus2 (23.12.2026) – in the garden of today the old one itself stands where the draft puts it (ort: its middle and
+  // the heading of its door), on a base of its own; the garage of the later phases (BUILD.garage) follows the draft by itself and is not shown before its
+  // phase. The slab stays (Falko, 20.12.2026). off: taken down. n: counted up there whenever the garage's place has changed, z: here with every step of
+  // it, a drag's too (garden/garage_play.js: the mower and the cans go along)
   stand: '',
   n: 0,
+  z: 0,
   off: false,
-  entwurf(st) {
-    if (st === GARAGE.stand) return false;
-    const B = BUILD.garage,
-      von = GARAGE.stand === 'neu' ? PHN.bestand : PHN.garage,
-      auf = st === 'neu' ? PHN.bestand : PHN.garage;
+  entwurf(st, ort = null) {
+    const bewegt = altStellen(ort);
+    if (st === GARAGE.stand && !bewegt) return false;
     GARAGE.stand = st;
-    GARAGE.off = !!st;
-    ALTG.visible = !st;
-    for (const e of ALTC) e[7] = st ? 1e9 : PHN.bestand;
-    if (von !== auf && B) {
-      B.root.traverse(o => {
-        if (o.userData.ph !== von) return;
-        o.userData.ph = auf;
-        o.visible = auf <= (window.PHASE | 0);
-      });
-      for (const e of COL) if (e && e[9] && B.rotSet.has(e[9]) && e[7] === von) e[7] = auf;
-      for (const e of WALK) if (e && e[9] && B.rotSet.has(e[9]) && e[6] === von) e[6] = auf;
-    }
+    GARAGE.off = ALTB.weg = st === 'weg';
+    ALTG.visible = !GARAGE.off;
+    SOCKEL.visible = !!ORT;
+    for (const e of ALTC) e[7] = GARAGE.off ? 1e9 : PHN.bestand;
+    ALTW[6] = GARAGE.off || !ORT ? 1e9 : PHN.bestand;
+    GARAGE.z++;
     return true;
   },
+  // its frame now, a copy ({ cx, cy, c, s }: site = (cx, cy) + turned drawing)
+  lage: () => {
+    const { o, ax } = GAR.alt.axes();
+    return { cx: o[0], cy: o[1], c: ax[0], s: ax[1] };
+  },
+  // its footprint: the 4 × 4 m under its walls (core/geo.js inRect: az the heading of its x axis)
+  recht: () => (ORT ? { c: altW(2, 2), az: ALTB.az, hx: 2, hy: 2 } : LAGE.kasten([0, 4, 0, 4])),
+  // the sheet to paint on it, m²: its four sides (the leaves cover the opening) and the two gables
+  blech: 4 * 3.96 * (HW - Z0) + 3.96 * 0.46,
   // a coat of paint in a draft (gbau/gb_umbau.js, the same sum as its paint on sheet): the old garage's walls and leaves; null: as today
   anstrich(hex) {
     if (hex == null) PAINT.color.copy(PAINT0);
@@ -1031,12 +1090,10 @@ export const GARAGE = {
       PAINT.color.setRGB(c.r / 0.34, c.g / 0.34, c.b / 0.34);
     }
   },
-  // the phase that counts for the garage: one that a draft moved is the garage of the later phases
-  ph: ph => (GARAGE.stand === 'neu' ? Math.max(ph, PHN.garage) : ph),
   // the garage standing in phase ph
-  at: ph => (GARAGE.ph(ph) <= PHN.bestand ? GAR.alt : GAR.sued),
+  at: ph => (ph <= PHN.bestand ? GAR.alt : GAR.sued),
   // inside the old garage (site coordinates)
-  inside: (x, y) => GAR.alt.inside(...LAGE.zurueck(x, y)),
+  inside: (x, y) => GAR.alt.inside(...altL(x, y)),
   // inside the garage of phase ph
   insideAt(ph, x, y) {
     const G = GARAGE.at(ph),
@@ -1066,11 +1123,11 @@ window.GARAGE = GARAGE;
 // natur-haus2: the eye opens in the dark tin garage – the deeper one stands in it, less when one looks out through the open door, a little already on the
 // threshold when one looks in
 GROOMS.push((x, y) => {
-  if (GARAGE.ph(window.PHASE ?? 99) > PHN.bestand) return 0;
-  const [lx, ly] = LAGE.zurueck(x, y),
+  if ((window.PHASE ?? 99) > PHN.bestand || GARAGE.off) return 0;
+  const [lx, ly] = altL(x, y),
     P = window.GAME && window.GAME.P,
     auf = Math.max(...GAR.alt.leaves.map(L => L.k)),
-    raus = P ? Math.cos(((P.yaw - LAGE.az(0)) * Math.PI) / 180) : 0;
+    raus = P ? Math.cos(((P.yaw - headOf(GAR.alt)) * Math.PI) / 180) : 0;
   if (lx < 0.1 || lx > 3.9 || ly < 0.1 || ly > 5) return 0;
   if (ly > 3.9) return lx > 0.75 && lx < 3.25 ? (1.2 * auf * Math.max(0, -raus) * (5 - ly)) / 1.1 : 0;
   const tief = Math.max(0, Math.min(1, (3.7 - ly) / 1.6));

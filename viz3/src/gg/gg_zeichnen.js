@@ -215,10 +215,11 @@ export const GGZEICHNEN = (() => {
       // (GPLAN.site() names the pavilion also while there is none: the garden of today is the garage on its slab – Falko, 23.12.: „der große Pavillon ist
       // … nur zur Inspiration“. The garage's door is where it stands today, only as long as it stands there)
       const HEUTE = H.filter(b => b.key !== 'pavillon'),
-        garage = !(window.PHASE | 0) && !(window.GBBEST && GBBEST.aend && GBBEST.aend('garage'));
+        garage = !(window.PHASE | 0) && window.GARAGE && !window.GARAGE.off ? window.GARAGE.GAR.alt : null; // natur-haus2: where it stands now
       for (const d of (q && q.doors) || []) {
-        const a = LAGE.nach(d.ax, d.ay);
-        let p = LAGE.nach(d.x, d.y);
+        const nach = d.key === 'garage' && garage ? garage.toW : LAGE.nach,
+          a = nach(d.ax, d.ay);
+        let p = nach(d.x, d.y);
         // (a building taken away or moved in the draft has no door here)
         if (d.key === 'garage' ? !garage : !HEUTE.some(b => GBFORM.abstand(b.foot, p[0], p[1]) > -0.9)) continue;
         for (const b of HEUTE)

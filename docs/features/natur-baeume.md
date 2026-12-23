@@ -77,7 +77,8 @@ Zusammen: 5 % weniger Aufrufe im ganzen Bild, Gartenbäume 13 % weniger Aufrufe 
 
 - **Zeit für ein Bild**, veröffentlichte Seite und dieser Zweig nacheinander auf demselben Rechner ohne Grafikkarte (`natur_baeume_zeit.py`, sechs Blicke zusammen): Stand d1805aa
   23,1 → 24,6 s, das ganze Bild also 7 % langsamer (Bäume allein 9,7 → 11,2 s; Lauf 51214225096). Danach wurde der Blattstoff sparsamer (matt, siehe oben) und die Kronen mit den meisten
-  Lagen dünner (Erle −36 %, Birke −25 %, Weide −17 % Karten). <!-- ZEIT2 -->
+  Lagen dünner (Erle −36 %, Birke −25 %, Weide −17 % Karten). Neue Messung mit V23a als „vorher“ (Lauf 51229005892, wieder beide Seiten auf
+  einem Rechner): 31,7 → 29,8 s, das ganze Bild **6 % schneller als die veröffentlichte Seite**, die Bäume allein 14 % (13,7 → 11,8 s).
 - Beim Laden: 14 Arten statt 9, dafür jede nur einmal erzeugt (vorher zweimal) – zusammen 675 ms auf dem langsamen Testrechner von GitHub.
 - Bilder: 14 WebP mit 512 px, zusammen etwa 1,2 MB; Blüte, Frucht, Reisig und Bodenlaub werden erst geladen, wenn ihre Jahreszeit kommt.
 - Shader: dieselben Programme wie vorher (der Blattstoff tritt an die Stelle des alten), dazu eines für den Schatten der Heckenstämme.
@@ -98,7 +99,8 @@ Zusammen: 5 % weniger Aufrufe im ganzen Bild, Gartenbäume 13 % weniger Aufrufe 
 - `viz3/test/natur_baeume_blick.py`: Bilder von festen Plätzen, mit Kosten je Bild; `seite=live` misst dieselben Blicke auf der veröffentlichten Seite.
 - Geändert, weil die Erwartung nicht mehr stimmte: `garten_laub.py` (die Hecke hat eigene grüne Bilder statt des gelben Espenzweigs; die Apfelkrone
   ist so groß wie das Modell, nicht ein verkleinerter Bausatzbaum; im Winter zeigen die Karten Reisig statt nichts), `garten_bestand2.py` (die Bäume stehen
-  ein wenig schief: „so hoch wie vorher“ gilt auf 2 mm statt auf ein Millionstel), `garten_jahr.test.mjs` (die Hasel hat ein eigenes Herbstgelb, das gemeinsame Gold wird an der Espe geprüft).
+  ein wenig schief: „so hoch wie vorher“ gilt auf 2 mm statt auf ein Millionstel), `garten_jahr.test.mjs` (die Hasel hat ein eigenes Herbstgelb, das gemeinsame Gold wird an der Espe geprüft),
+  `garten_laub.py` und `garten_jahr.py` (die gelben Espen des Dorfs: geprüft wird das Grün, das man sieht – Bild mal Faktor –, nicht mehr der Faktor allein; der Blattstoff nimmt dem Bild selbst schon Gelb).
 
 ## Für den Lead
 

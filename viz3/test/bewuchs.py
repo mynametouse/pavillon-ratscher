@@ -203,7 +203,7 @@ with lib.browser() as b:
             # stage 5b: the crops' plants from the acker atlas – the atlas three pictures high, every crop with its pictures; maize in August
             # with its cobs (the phase kolben, cells 128–191), and a field of maize, beet or potatoes (class 21) seen from its edge
             bl = J("BWBLUME.stats()")
-            ck('the crops have their plants from the acker atlas (cells 128–191, an atlas of 8 × 24 cells)', len(bl['acker']) >= 6 and bool(bl['atlasPx']) and bl['atlasPx'][1] == 3 * bl['atlasPx'][0], json.dumps({k: bl[k] for k in ('acker', 'atlasPx')}))
+            ck('the crops have their plants from the acker atlas (cells 128–191; natur-stauden: the wild flowers at 256 px a cell, beds and crops at 128 px beside each other below them – one sheet, half as high again as wide)', len(bl['acker']) >= 6 and bool(bl['atlasPx']) and bl['atlasPx'][1] * 2 == 3 * bl['atlasPx'][0], json.dumps({k: bl[k] for k in ('acker', 'atlasPx')}))
             E("BEWUCHS.set({ doy: 232 })")
             for i in range(3):
                 E("GAME.step(0.1)")

@@ -2112,6 +2112,53 @@ export const INSREIN = (() => {
     heuschrecke: huepfer,
   };
   // it touches something: no wings, the legs carry it
+  // the upright panes in a net of quads, two triangles each: P (three's attribute), X its index or null, m the 16 numbers of the mesh's matrix →
+  // [{ x, y, z (the middle, garden axes), n (outwards, by the way the triangles run), b, h (width, height) }]; what lies flat (light on the ground) is none
+  function scheiben(P, X, m) {
+    const L = [],
+      N = X ? X.count : P.count,
+      p = [0, 0, 0].map(() => [0, 0, 0]);
+    for (let i = 0; i + 5 < N; i += 6) {
+      const lo = [1e9, 1e9, 1e9],
+        hi = [-1e9, -1e9, -1e9];
+      for (let k = 0; k < 6; k++) {
+        const j = X ? X.getX(i + k) : i + k,
+          a = P.getX(j),
+          b = P.getY(j),
+          c = P.getZ(j),
+          q = [
+            m[0] * a + m[4] * b + m[8] * c + m[12],
+            -(m[2] * a + m[6] * b + m[10] * c + m[14]),
+            m[1] * a + m[5] * b + m[9] * c + m[13],
+          ];
+        if (k < 3) p[k] = q;
+        for (let e = 0; e < 3; e++) {
+          lo[e] = Math.min(lo[e], q[e]);
+          hi[e] = Math.max(hi[e], q[e]);
+        }
+      }
+      const u = [0, 1, 2].map(e => p[1][e] - p[0][e]),
+        v = [0, 1, 2].map(e => p[2][e] - p[0][e]),
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+        l = hyp(n[0], n[1], n[2]);
+      if (!(l > 1e-6) || Math.abs(n[2]) > 0.5 * l) continue;
+      const q = hyp(n[0], n[1]),
+        b = hyp(hi[0] - lo[0], hi[1] - lo[1]),
+        h = hi[2] - lo[2];
+      // (a pane closed in a draft is as small as nothing)
+      if (b < 0.15 || h < 0.15) continue;
+      L.push({
+        x: (lo[0] + hi[0]) / 2,
+        y: (lo[1] + hi[1]) / 2,
+        z: (lo[2] + hi[2]) / 2,
+        n: [n[0] / q, n[1] / q, 0],
+        b,
+        h,
+      });
+    }
+    return L;
+  }
+
   // a flower of lawn and meadow is two cards that stand square to each other (bewuchs/bw_blume.js flPlant: the second turned by half a turn, then by a
   // quarter): which way the picture runs on the first (s 0) or the second (s 1), from the first one's direction
   const karte = (ux, uy, s) => (s ? [uy, -ux] : [ux, uy]);
@@ -2300,6 +2347,7 @@ export const INSREIN = (() => {
     strasseSchritt,
     strasseOrt,
     schnitt,
+    scheiben,
     karte,
     RUHT,
   };

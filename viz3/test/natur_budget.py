@@ -77,8 +77,9 @@ with lib.browser() as b:
         click(f'{SEC} summary')
         settle(3)
         u = J(UI)
+        # (natur-ordnung, 23.12.2026: size and turning come first now, then the folded sections)
         ck('an arbour chosen: „Budget“ right after „Stil“, four prices that rise, no level on yet, the sum is what it costs now',
-           u and [q for q in u['order'] if not q.startswith('assi')][:3] == ['bau', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
+           u and [q for q in u['order'] if not q.startswith('assi')][:4] == ['bau', 'bau-rest', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
            and u['zahl'] == E(f"GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {a}))).alles"), json.dumps(u, ensure_ascii=False))
         E("GBAU.view('3d')")
         settle(4)
@@ -184,6 +185,8 @@ with lib.browser() as b:
         v1 = [opts(a), opts(s2)]
         both = E(f"[{a}, {s2}].reduce((s, i) => s + GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === i))).alles, 0)")
         ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 3600, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
+        t6 = J("(() => { const t = document.getElementById('toast'), a = t.getBoundingClientRect(), b = document.getElementById('ggpop').getBoundingClientRect(); return [!t.hidden, a.left, a.right, b.left]; })()")
+        ck('the message says who got what, beside the window and not under it', t6[0] and 324 <= t6[1] < t6[2] <= t6[3], json.dumps(t6))
         page_shot('06_verteilt')
         pg.keyboard.press('Control+z')
         settle(4)

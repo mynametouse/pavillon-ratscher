@@ -37,7 +37,7 @@ test('a point at a tree is tied to it, one at a house hangs on its wall, everywh
   assert.ok(St[2].z < 2.45 && St[2].z > 2, 'under the eaves');
 });
 
-test('a cord longer than 7 m gets posts in between; points close together do not make a forest of posts', () => {
+test('a cord longer than 9 m gets posts in between, not in the middle of a table; points close together do not make a forest of posts', () => {
   const lang = KT.stuetzen(
     [
       [0, 20],
@@ -47,7 +47,19 @@ test('a cord longer than 7 m gets posts in between; points close together do not
     { h: 2.4 }
   );
   assert.equal(lang.length, 4);
-  for (let i = 1; i < lang.length; i++) assert.ok(Math.hypot(lang[i].x - lang[i - 1].x, 0) <= 7.2);
+  for (let i = 1; i < lang.length; i++) assert.ok(Math.hypot(lang[i].x - lang[i - 1].x, 0) <= 9.4);
+  // a table stands where the post would be: it goes beside it, on the line
+  const tisch = (x, y) => !(Math.abs(x - 6) < 1.2 && Math.abs(y - 20) < 0.6),
+    um = KT.stuetzen(
+      [
+        [0, 20],
+        [12, 20],
+      ],
+      { frei: tisch },
+      { h: 2.7 }
+    );
+  assert.equal(um.length, 3);
+  assert.ok(tisch(um[1].x, um[1].y) && Math.abs(um[1].x - 6) < 1.6 && um[1].y === 20, 'at ' + um[1].x);
   const eng = KT.stuetzen(
     Array.from({ length: 21 }, (_, i) => [i * 0.4, 20 + Math.sin(i)]),
     {},
@@ -108,6 +120,11 @@ test('the cord begins and ends at its hooks and sags as one with weight does', (
   const tief = 2.4 - B(0.5)[2];
   assert.ok(tief > 0.45 && tief < 0.9, 'sag over 6 m: ' + tief);
   assert.ok(2.4 - KT.bogen(a, [3, 0, 2.4], 0.075)(0.5)[2] < tief * 0.55, 'a short one sags less');
+  // drawn tighter where it would hang into the faces of those who walk under it; a short one is left as it hangs
+  const E = KT.bogen([0, 0, 2.7], [9, 0, 2.6], 0.075, 1.95);
+  for (let t = 0; t <= 1; t += 0.02) assert.ok(E(t)[2] > 1.94, 'height ' + E(t)[2]);
+  assert.ok(E(0.5)[2] < 2.1, 'it still hangs');
+  assert.deepEqual(KT.bogen(a, [3, 0, 2.4], 0.075, 1.95)(0.5), KT.bogen(a, [3, 0, 2.4], 0.075)(0.5));
   // between a high and a low hook the lowest point lies nearer to the low one
   const C = KT.bogen([0, 0, 3], [6, 0, 2], 0.075);
   let t0 = 0;

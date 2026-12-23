@@ -80,7 +80,9 @@ with lib.browser() as b:
             steps(8)
             E("GG.waehle(null)")
             steps(3)
-            E("(async () => { for (let i = 0; i < 100; i++) { if ([...GBLINBILD.M.values()].every(m => !m.map || (m.map.image && m.map.image.width))) return; await new Promise(r => setTimeout(r, 100)); } })()")
+            # (every picture of this thing, not only those of the leaves: the turf behind the first wall with a bed fetches the lawn's photo only now. One that never
+            # comes stays red: after 30 s the check below reads what is there)
+            E(f"(async () => {{ const M = [...GBLINBILD.M.values()]; GB3D.LIVE.get({i}).group.traverse(x => {{ if (x.isMesh && x.userData.gbau) M.push(x.material); }}); for (let n = 0; n < 300; n++) {{ if (M.every(m => !m.map || (m.map.image && (m.map.image.width || m.map.source.data)))) return; await new Promise(r => setTimeout(r, 100)); }} }})()")
             T[art] = J(f"LT.teile({i})")
             # (every kind near; far and at the gate with ‚natur_linien:alle‘ – a picture takes this machine half a minute)
             bild(f'{art}_nah', ZX - 1.6, ZY - 3.0, ZX + 0.6, ZY, zh=0.6 if h > 0.6 else 0.2, fov=52)
