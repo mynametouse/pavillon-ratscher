@@ -304,7 +304,7 @@ export const PFWEGE = (() => {
       name: 'Tropfrohr mit Uhr',
       satz: x =>
         `Jeden Morgen bekommt jede Wurzel ihr Wasser, auch wenn keiner da ist. Für ${x.n} ${x.n === 1 ? 'Beet' : 'Beete'}, mit Fühler in der Erde.`,
-      braucht: 'Einen Hahn mit Druck. Vor dem Frost leeren.',
+      braucht: 'Wasser mit Druck, von selbst über eine Druckstation. Vor dem Frost leeren.',
       liter: x => x.liter,
       ops(E, R, K) {
         if (std(R, 'giessen') < 1 || !K.kennt('vs-tropf')) return null;
@@ -432,7 +432,8 @@ export const PFWEGE = (() => {
         const it = E.items.find(q => q.id === id);
         return s + (it ? eur(it.typ, it.eigen || it.o) : 0);
       }, 0),
-      neu = O.dazu.reduce((s, d) => s + eur(d.typ, d.o), 0),
+      // (a tap gets its line from the pump: rund 90 euros, as the supply reckons it)
+      neu = O.dazu.reduce((s, d) => s + eur(d.typ, d.o) + (d.typ === 'vs-zapfstelle' ? 90 : 0), 0),
       v = Math.max(0, neu - alt);
     return [rund(v * 0.85, 10), rund(v * 1.2, 10)];
   }

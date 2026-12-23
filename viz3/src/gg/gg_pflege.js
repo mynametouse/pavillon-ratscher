@@ -422,8 +422,8 @@ export const GGPFLEGE = (() => {
   const GIBT = {
     kalt: ['druck', 'pumpe', 'regen', 'tank'],
     ac230: ['speicher', 'station', 'zentrale', 'haus'],
-    dc12: ['station', 'zentrale', 'speicher'],
-    dc48: ['station', 'zentrale', 'speicher'],
+    dc12: ['station', 'zentrale', 'speicher', 'haus'],
+    dc48: ['station', 'zentrale', 'speicher', 'haus'],
   };
   function anschliessen(ids) {
     const GV = window.GGVS,
@@ -443,11 +443,18 @@ export const GGPFLEGE = (() => {
         if (da || (a.netz !== 'kalt' && strom)) continue;
         const gibt = q =>
             q.id !== id &&
-            ((q.haus && a.netz === 'ac230' && N.wohnen && q.id === N.wohnen.id) ||
+            ((q.haus && a.netz !== 'kalt' && N.wohnen && q.id === N.wohnen.id) ||
               (!q.haus && !(q.w && q.w.hand) && (q.anschl || []).some(s => s.netz === a.netz && !s.ein))),
-          z = GIBT[a.netz]
+          vom = GIBT[a.netz]
             .map(art => [...N.knoten.values()].find(q => (art === 'haus' ? q.haus : q.art === art) && gibt(q)))
             .find(Boolean);
+        // today's garden pump has no connection in the graph: the line starts at the house beside it, as the supply does it
+        let z = vom;
+        if (!z && a.netz === 'kalt') {
+          const P = [...N.knoten.values()].find(q => q.heute && q.art === 'pumpe' && !(q.w && q.w.hand)),
+            weit = h => Math.hypot(h.p[0] - P.p[0], h.p[1] - P.p[1]);
+          if (P) z = N.knoten.get(P.im) || N.haus.slice().sort((x, y) => weit(x) - weit(y))[0];
+        }
         if (!z) continue;
         const l = GV.verbinde(id, a.id, z.id);
         if (l) {

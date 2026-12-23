@@ -41,13 +41,14 @@ export const GGPFSEITEN = (() => {
         return J ? J.monat[m - 1].strom.deckung : 1;
       };
       const tank = L.filter(k => k.art === 'regen' || (k.art === 'tank' && typeof k.id === 'number')),
-        pumpe = L.find(k => k.art === 'druck') || L.find(k => k.art === 'pumpe' && !(k.w && k.w.hand));
+        druck = L.some(k => k.art === 'druck'),
+        pumpe = druck || L.some(k => k.art === 'pumpe' && !(k.w && k.w.hand));
       return (U.N = {
         N,
         an,
         strom,
         wasser: pumpe
-          ? { art: 'pumpe' }
+          ? { art: 'pumpe', druck }
           : tank.length
             ? { art: 'tank', l: tank.reduce((q, k) => q + ((k.w && k.w.l) || 300), 0), dach: 20 }
             : { art: 'keins' },
@@ -209,7 +210,13 @@ export const GGPFSEITEN = (() => {
           if (!(U.E.geraete || []).some(q => q.key === 'giessuhr'))
             return ['warn', 'von Hand', 'Ohne Uhr am Hahn muss es jemand aufdrehen.'];
         } else if (da && !v.an(e.id).some(q => q.netz === 'kalt'))
-          return ['warn', 'Schlauch fehlt', 'Es fehlt die Leitung vom Speicher oder von der Pumpe.'];
+          return ['warn', 'Leitung fehlt', 'Es fehlt die Leitung vom Speicher oder von der Pumpe.'];
+        else if (v.wasser.art === 'pumpe' && !v.wasser.druck)
+          return [
+            'warn',
+            'Druck fehlt',
+            'Dafür muss die Pumpe unter Druck bleiben. Das macht eine Druckstation, auch wenn keiner da ist.',
+          ];
       }
       return ['ok', 'läuft', ''];
     }
@@ -245,8 +252,28 @@ export const GGPFSEITEN = (() => {
         st = new Map(L.map(e => [e.id, laeuft(e)])),
         gut = [...st.values()].filter(q => q[0] === 'ok').length,
         nun = PFPLAN.jetzt();
+      // today's greenhouse with an opener: no thing of the draft, but it works by itself all the same
+      if (getan('oeffner') || (U.gewohnt || []).includes('oeffner'))
+        W.push({
+          id: 0,
+          name: 'Fensteröffner im Gewächshaus',
+          tut: 'lueften',
+          tage: [],
+          immer: true,
+          ruht: m < 4 || m > 10,
+          satz: 'Eine Wachspatrone drückt das Fenster auf, sobald es warm wird. Ganz ohne Strom.',
+        });
+      const auf = k => L.reduce((q, e) => q + (+(typeof e.R[k] === 'function' ? e.R[k](e.o || {}) : e.R[k]) || 0), 0),
+        wh = auf('wh'),
+        l = auf('liter'),
+        brauch = [
+          wh >= 1
+            ? `${wh < 950 ? `${Math.round(wh / 10) * 10} Wattstunden` : `${(wh / 1000).toFixed(1).replace('.', ',')} Kilowattstunden`} Strom`
+            : '',
+          l >= 1 ? `${Math.round(l / 10) * 10} Liter Wasser` : '',
+        ].filter(Boolean);
       let h =
-        `<div class="gg-pf-z"><b>${gut === L.length ? (gut === 1 ? 'Es läuft' : 'Alles läuft') : `${gut} von ${L.length} ${gut === 1 ? 'läuft' : 'laufen'}`}</b><span>${L.length === 1 ? 'Ein Helfer' : `${L.length} Helfer`} im Entwurf</span></div>` +
+        `<div class="gg-pf-z"><b>${gut === L.length ? (gut === 1 ? 'Es läuft' : 'Alles läuft') : gut ? `${gut} von ${L.length} ${gut === 1 ? 'läuft' : 'laufen'}` : 'Es fehlt noch etwas'}</b><span>${L.length === 1 ? 'Ein Helfer' : `${L.length} Helfer`} im Entwurf${brauch.length ? `, an einem Arbeitstag rund ${brauch.join(' und ')}` : ''}</span></div>` +
         `<div class="gg-pf-kopf"><span class="gg-mono">Eine Woche im ${VSWETTER.NAME[m - 1]}</span>${monate('am', m)}</div>` +
         `<div class="gg-pf-wt" aria-hidden="true">${PFPLAN.WTK.map(t => `<span>${t}</span>`).join('')}</div><ul class="gg-pf-team">`;
       for (const E of W) {
