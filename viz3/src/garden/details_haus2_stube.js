@@ -837,7 +837,8 @@ export function kerzenglas(S, r = 0.036, h = 0.092) {
   S.rohr(ring(18, r * 0.92, h * 0.88), 0.0016, 0x9a7b4a, { seg: 4, zu: true });
 }
 // a storm lantern as one has had for a hundred years: tank, burner, a bulged glass between two tubes, the cap, the bail; it burns
-export function sturmlaterne(S, f = 0x355a4c) {
+// (o.haengt: its bail upright, for a hook 0.336 over its foot)
+export function sturmlaterne(S, f = 0x355a4c, o = {}) {
   const lack = (x, y, z) => (rausch(x * 50 + 3, y * 50 + z * 40) > 0.8 ? lin(0x6b4a38) : lin(f)),
     b = { k: 'g', seg: 18 },
     draht = 0x8c8f90;
@@ -916,7 +917,11 @@ export function sturmlaterne(S, f = 0x355a4c) {
   S.rohr(
     Array.from({ length: 13 }, (_, i) => {
       const a = (i / 12) * Math.PI;
-      return [Math.cos(a) * 0.0935, -Math.sin(a) * 0.045, 0.176 + Math.sin(a) * 0.145];
+      return [
+        Math.cos(a) * 0.0935,
+        o.haengt ? 0 : -Math.sin(a) * 0.045,
+        0.176 + Math.sin(a) * (o.haengt ? 0.16 : 0.145),
+      ];
     }),
     0.002,
     draht,

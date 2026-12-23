@@ -1062,4 +1062,4 @@ export const GARAGE = {
   },
 };
 window.GARAGE = GARAGE;
-GROOMS.push((x, y) => GARAGE.ph(window.PHASE ?? 99) <= PHN.bestand && GARAGE.inside(x, y)); // natur-haus2: the eye opens in the dark tin garage
+GROOMS.push((x, y) => (GARAGE.ph(window.PHASE ?? 99) <= PHN.bestand && GARAGE.inside(x, y) ? 1.7 : 0)); // natur-haus2: the eye opens in the dark tin garage

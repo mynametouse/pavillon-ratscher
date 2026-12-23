@@ -680,11 +680,12 @@ function abend({ b, g, FZ, zf, yi0, LP }, innen) {
       selbst = true;
       G.set('holzhaus', true, true);
     }
-    if ((d > 0.4 && nah) !== laterne) {
+    // (the one light goes to the lantern only while the pendant is off: from outside the nearer of two lit lamps would get it)
+    const lampe = G.isOn('holzhaus');
+    if ((d > 0.4 && nah && !lampe) !== laterne) {
       laterne = !laterne;
       G.set(KEY, laterne, true);
     }
-    const lampe = G.isOn('holzhaus');
     if (SCHIRM.emissiveIntensity > 0 !== lampe) {
       SCHIRM.emissiveIntensity = lampe ? 0.75 : 0;
       markDirty();
@@ -833,6 +834,7 @@ export function wohnwagenDinge(CV) {
   // ---- on the table: a doily under the lantern, cards, two glasses of tea ----
   CV.deko = new THREE.Group();
   E.an({ x: 1.65, y: 0, z: zf + 0.72 }, () => T.deckchen(E, 0.15));
+  T.flamme(E, [1.65, 0, zf + 0.815], 0.034); // in the lantern (its model stands here); a flame shows only after dark
   E.an({ x: 1.72, y: 0.26, z: zf + 0.72, dreh: 100 }, () => T.karten(E));
   for (const [x, y] of [
     [1.55, 0.31],
@@ -869,12 +871,41 @@ export function wohnwagenDinge(CV) {
     g,
     (CV.windows || []).map(([s, x0, x1, z0, z1]) => ['x', x0, x1, s * 1.112, z0, z1, s])
   );
-  let t = 1;
+  // the lantern on the table is lit when somebody is in there after dark and the ceiling light is off (the garden's one light goes to it)
+  const KEY = 'wagen-laterne',
+    B = CV.b;
+  GLAMPS.push({
+    key: KEY,
+    b: B,
+    lx: CV.cvx + 1.65,
+    ly: CV.cvy,
+    z: zf + 1.02,
+    mat: null,
+    glow: 0,
+    dist: 3.9,
+    inten: 2.6,
+    color: 0xffb060,
+    sw: null,
+    label: '',
+    room: (x, y, z) => CV.inside(x, y, z),
+    r: 0,
+  });
+  let t = 1,
+    an = false;
   KERN.tick(dt => {
     t += dt;
     if (t < 0.5) return;
     t = 0;
-    F(scheinK(dunkel(), 'wohnwagen', 0.5));
+    const G2 = window.GARTEN,
+      P = window.GAME && window.GAME.P,
+      d = dunkel();
+    if (!G2) return;
+    const soll = d > 0.4 && !G2.isOn('wohnwagen') && !!P && P.mode === 'walk' && CV.inside(P.x, P.y, P.feet + 1);
+    if (soll !== an) {
+      an = soll;
+      G2.set(KEY, an, true);
+    }
+    F(scheinK(d, 'wohnwagen', 0.5));
   }, 'garden/details_haus2_innen:wagen');
 }
 // „Wie heute“, the eighties: curtains with a brown and orange band at every window, crocheted and corduroy cushions, a runner of rags (L the style's layer)

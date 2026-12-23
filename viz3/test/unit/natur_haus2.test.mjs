@@ -6,6 +6,7 @@ import { lin, satz } from '../../src/garden/details_haus2_netz.js';
 import * as D from '../../src/garden/details_haus2_dinge.js';
 import * as T from '../../src/garden/details_haus2_stube.js';
 import * as O from '../../src/garden/details_haus2_ton.js';
+import * as G from '../../src/garden/details_haus2_garage.js';
 import { FELDER, FLECKEN_N, malFeld, ZELLE } from '../../src/garden/details_haus2_flecken.js';
 
 // name → [what builds it, from where to where it reaches (lowest, highest: metres), at most so many triangles]
@@ -78,6 +79,16 @@ const STEHT = {
   schale: [S => O.gefaess(S, 'schale', 0.075, 0.068, 'glasur', 0x2d4f8c), 0, [0.066, 0.07], 1300],
   toepferbecher: [S => O.gefaess(S, 'becher', 0.036, 0.08, 'leder'), 0, [0.078, 0.082], 1100],
   krug: [S => O.gefaess(S, 'krug', 0.066, 0.185, 'schrueh'), 0, [0.18, 0.2], 2000],
+  // the garage of today (garden/details_haus2_garage.js)
+  giesskanne: [S => G.giesskanne(S), 0, [0.37, 0.39], 2300],
+  skier: [S => G.skier(S), 0, [0.08, 0.11], 1100],
+  stangen: [S => G.stangen(S), 0, [0.034, 0.046], 1500],
+  obststiege: [S => G.obststiege(S), 0, [0.18, 0.21], 5200],
+  kartoffelstiege: [S => G.obststiege(S, 'kartoffel'), 0, [0.18, 0.21], 5200],
+  hocker: [S => G.hocker(S), 0, [0.44, 0.455], 1000],
+  zeitung: [S => G.zeitung(S), 0, [0.0088, 0.0095], 320],
+  gummimatte: [S => G.gummimatte(S, 0, 1, 0, 0.5), 0, [0.0104, 0.0106], 240],
+  reparatur: [S => G.reparatur(S), 0, [0.014, 0.019], 960],
 };
 const HAENGT = {
   wickel: [S => D.wickel(S, 0.13, 0.008, 0xd0601c), 2200],
@@ -85,6 +96,10 @@ const HAENGT = {
   nistkasten: [S => D.nistkasten(S, { fertig: 1 }), 400],
   hufeisen: [S => D.hufeisen(S), 200],
   ofenregler: [S => O.ofenregler(S), 700],
+  erdsieb: [S => G.erdsieb(S), 1000],
+  astschere: [S => G.astschere(S), 400],
+  schluesselbrett: [S => G.schluesselbrett(S), 900],
+  thermometer: [S => G.thermometer(S), 700],
   glasHaengt: [S => D.glas(S, 1, { haengt: 1 }), 300],
   wespennest: [S => D.wespennest(S), 500],
   hakenleiste: [S => T.hakenleiste(S), 700],

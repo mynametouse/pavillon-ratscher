@@ -97,15 +97,17 @@ export function houseAt(x0, y0, feet) {
     (feet >= g.zE - 0.3 || (x > 0 && x < 4 && y > 0 && y < 4))
   );
 }
-// natur-haus2: the garden's rooms that asked for it (the wooden house, the caravan, the old tin garage)
-const raum = (x, y, feet) => houseAt(x, y, feet) || GROOMS.some(f => f(x, y, feet + 1));
+// natur-haus2: the garden's rooms that asked for it (the wooden house, the caravan, the old tin garage) → how far the eye opens there: 0 not at all, 1 as in
+// the pavilion, more in a dark shed
+const raum = (x, y, feet) => (houseAt(x, y, feet) ? 1 : GROOMS.reduce((k, f) => Math.max(k, +f(x, y, feet + 1)), 0));
 export function adaptExposure(dt, snap, pos) {
   const M = MODES[MODE];
   if (!M) return;
   const ins = pos
     ? raum(pos[0], pos[1], pos[2])
     : typeof LATE.P !== 'undefined' && LATE.P.mode === 'walk' && raum(LATE.P.x, LATE.P.y, LATE.P.feet);
-  const want = ins ? M.expIn || 1 : 1;
+  const e = M.expIn || 1, // (natur-haus2: ins is how far; after dark never more than 1)
+    want = 1 + (e - 1) * (e > 1 ? +ins : Math.min(1, +ins));
   if (snap || Math.abs(ADAPT.k - want) < 0.004) ADAPT.k = want;
   else {
     ADAPT.k += (want - ADAPT.k) * Math.min(1, dt * 1.6);

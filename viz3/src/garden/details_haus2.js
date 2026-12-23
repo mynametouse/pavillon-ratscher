@@ -13,11 +13,13 @@ import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { BUILD, tagPh } from '../core/geo.js';
 import { MAT } from '../core/mats.js';
-import { bulbMat, GACTS, GSEATS, KM, twin } from './garten_kit.js';
+import { bulbMat, GACTS, GLAMPS, GSEATS, KM, twin } from './garten_kit.js';
 import { lcol, siteGroup, worldOf } from './site_base.js';
 import { rausch, satz } from './details_haus2_netz.js';
 import * as D from './details_haus2_dinge.js';
 import * as W from './details_haus2_werkzeug.js';
+import * as T from './details_haus2_stube.js';
+import * as A from './details_haus2_garage.js';
 import { FELDER, FLECKEN_N, malFeld, ZELLE as Z } from './details_haus2_flecken.js';
 // ---------------- materials ----------------
 const mat = (name, o) => {
@@ -53,7 +55,11 @@ DM.w.visible = false;
 DM.l = bulbMat(0xf3e2bf);
 DM.l.emissive.set(0xffc474);
 DM.l.name = 'haus2:birne';
-DM.w.userData.own = DM.l.userData.own = true;
+// nail holes in an old tin roof: by day the sky shines through them
+DM.n = bulbMat(0x4a5058);
+DM.n.emissive.set(0xe6efff);
+DM.n.name = 'haus2:nagelloch';
+DM.w.userData.own = DM.l.userData.own = DM.n.userData.own = true;
 // how dark it is outside: 0 by day … 1 when the sun is three degrees down
 export const dunkel = () => {
   const d = window.DN;
@@ -73,6 +79,7 @@ export const dunkel = () => {
     DM.w.visible = d > 0.05;
     DM.w.emissiveIntensity = 1.2 + 2.6 * d;
     DM.l.emissiveIntensity = 3.2 * d;
+    DM.n.emissiveIntensity = 7 * (1 - d) ** 2;
     markDirty();
   }, 'garden/details_haus2:glut');
 }
@@ -866,10 +873,158 @@ export function garageDinge({ Z0, HW, WB, col }) {
     ],
   ])
     netz(F, p, a, c);
+  wohnlich({ g, G, K, b, da, Z0, HW, WB, col });
   fertig(g, REGALE, { name: 'garage:regale', fern: 0.24 });
   fertig(g, G, { name: 'garage:gross', fern: 0.35 });
   fertig(g, K, { name: 'garage:klein', fern: 0.11, schatten: true });
   fertig(g, F, { name: 'garage:spuren', fern: 0.3 });
+}
+// 23.12.2026 – Falko: everybody begins with today's garden, so this garage is a room like the others: hooks by the door, tools on the free walls, things of
+// the winter overhead, apples in their crates, a lantern, a place to sit in the open door. Nothing stands where the mower goes in and out (x 1.6 … 2.4)
+function wohnlich({ g, G, K, b, da, Z0, HW, WB, col }) {
+  const west = (y, z, fn, S = K) => S.an({ x: 0.101, y, z: Z0 + z, dreh: -90 }, fn),
+    nord = (x, z, fn, S = K) => S.an({ x, y: 3.899, z: Z0 + z, dreh: 180 }, fn);
+  // ---- the west wall over the wheelbarrow, under the boards ----
+  west(2.62, 1.3, () => A.erdsieb(G), G);
+  west(3.06, 1.33, () => {
+    K.rohr(
+      [
+        [0, -0.004, 0.012],
+        [0, 0.05, 0.006],
+        [0, 0.128, 0.004],
+        [0, 0.148, 0.008],
+        [0, 0.156, 0.022],
+      ],
+      0.0042,
+      0x4a4540,
+      { k: 'b', seg: 7 }
+    );
+  });
+  G.an({ x: 0.101, y: 3.06, z: Z0 + 1.33, dreh: -90 }, () =>
+    G.an({ x: -0.01, y: 0.128, z: 0.0085 + 0.0075 - 0.3835, dreh: 180 }, () => A.giesskanne(G))
+  );
+  west(3.5, 1.29, () => A.astschere(K));
+  west(3.74, 1.2, () => D.wickel(K, 0.095, 0.0065, 0xb59a68, { n: 8 }));
+  // ---- by the door: the thermometer and the keys left, the work jacket and gloves right ----
+  nord(0.3, 1.64, () => A.thermometer(K));
+  nord(0.3, 1.28, () => A.schluesselbrett(K));
+  nord(3.6, 1.7, () => {
+    const H = T.hakenleiste(K, 0.5, 2, 0x8a7a62);
+    G.an({ x: 3.6, y: 3.899, z: Z0 + 1.7, dreh: 180 }, () =>
+      G.an({ x: H[1][0], y: H[1][1], z: H[1][2] }, () => T.jacke(G, 'arbeit'))
+    );
+    K.an({ x: H[0][0], y: H[0][1] - 0.02, z: H[0][2] }, () => D.handschuhe(K, 0xa98a5a));
+  });
+  // ---- overhead: bean poles and the old skis lie on the south wall and on the truss, herbs dry beside the onions ----
+  const auf = (x, fn) => G.an({ x, y: 0.062, z: HW, kipp: 1.19 }, fn);
+  auf(0.85, () => A.stangen(G, 2.32));
+  auf(3.12, () => A.skier(G));
+  K.an({ x: 0.74, y: 2.0, z: HW }, () => T.kraeuterbund(K, 'salbei'));
+  K.an({ x: 1.33, y: 2.0, z: HW, dreh: 40 }, () => T.kraeuterbund(K, 'lavendel', 0.3));
+  // ---- the dead corner before the sacks: potatoes below, apples on top ----
+  G.an({ x: 3.155, y: 1.0, z: Z0, dreh: 2 }, () => A.obststiege(G, 'kartoffel'));
+  G.an({ x: 3.15, y: 1.003, z: Z0 + 0.192, dreh: -3 }, () => A.obststiege(G, 'apfel'));
+  col(2.9, 3.42, 0.8, 1.18, Z0, Z0 + 0.4);
+  // ---- at the bench: a rubber mat to stand on, the mower's spark plug on a rag of newspaper ----
+  K.an({ z: Z0 }, () => A.gummimatte(K, 1.45, 2.62, 0.8, 1.32));
+  K.an({ x: WB.x0 + 0.52, y: 0.42, z: WB.z, dreh: -8 }, () => A.zeitung(K));
+  K.an({ x: WB.x0 + 0.47, y: 0.39, z: WB.z + 0.0092, dreh: 12 }, () => A.reparatur(K));
+  // ---- a place in the door: the stool, a crate for a table, coffee, the paper ----
+  G.an({ x: 1.27, y: 3.3, z: Z0 }, () => A.hocker(G));
+  col(1.13, 1.41, 3.16, 3.44, Z0, Z0 + 0.44);
+  G.an({ x: 0.99, y: 3.62, z: Z0 + 0.27, dreh: 6, kipp: 180 }, () => D.kiste(G, 0.36, 0.27, 0.27, 0xa88f6a));
+  col(0.82, 1.17, 3.49, 3.76, Z0, Z0 + 0.27);
+  K.an({ x: 0.98, y: 3.62, z: Z0 + 0.2705, dreh: 14 }, () => A.zeitung(K));
+  K.an({ x: 1.05, y: 3.57, z: Z0 + 0.2797, dreh: 200 }, () => D.becher(K, 0x3f6a86, { rand: 0xe9e4d6 }));
+  K.an({ x: 1.22, y: 3.7, z: Z0 }, () => W.thermos(K, 0x8a3b32));
+  const offen = () => Math.max(0, ...((window.GARAGE && window.GARAGE.GAR.alt.leaves) || []).map(L => L.k));
+  GSEATS.push({
+    key: 'garage-hocker',
+    b,
+    lx: 1.27,
+    ly: 3.3,
+    eye: Z0 + 0.45 + 0.72,
+    yaw: -78,
+    pitch: -3,
+    kind: 'sit',
+    label: () => (da() && offen() > 0.5 ? 'In die offene Tür setzen' : null),
+    at: [1.35, 3.0],
+    r: 1.0,
+  });
+  // ---- the lantern on its hook at the truss: lit by itself when somebody comes in the evening (the garden's one light goes to it) ----
+  K.rohr(
+    [
+      [3.24, 2.0, HW + 0.012],
+      [3.24, 1.974, HW + 0.03],
+      [3.24, 1.97, HW - 0.004],
+      [3.24, 1.985, HW - 0.032],
+      [3.24, 2.0, HW - 0.042],
+      [3.24, 2.012, HW - 0.032],
+    ],
+    0.0032,
+    0x4a4540,
+    { k: 'b', seg: 6 }
+  );
+  K.an({ x: 3.24, y: 2.0, z: HW - 0.042 - 0.331, dreh: 90 }, () => T.sturmlaterne(K, 0x7a3228, { haengt: 1 }));
+  const KEY = 'garage-laterne',
+    innen = (x, y) => da() && !!window.GARAGE && window.GARAGE.inside(x, y),
+    zl = HW - 0.27;
+  GLAMPS.push({
+    key: KEY,
+    b,
+    lx: 3.24,
+    ly: 2.0,
+    z: zl,
+    mat: null,
+    glow: 0,
+    dist: 5.2,
+    inten: 3.6,
+    color: 0xffb468,
+    sw: [3.24, 2.0, Z0 + 1.4],
+    label: 'Laterne',
+    room: innen,
+    swRoom: (x, y) => dunkel() > 0.2 && innen(x, y),
+    r: 1.3,
+  });
+  // what falls out through the open door onto the meadow
+  const L = lichtfeld(g, [3.24, 2.0, zl], [['x', 0.78, 3.22, 4.0, Z0 + 0.02, HW, 1]]);
+  let an = false,
+    t = 1;
+  KERN.tick(dt => {
+    t += dt;
+    if (t < 0.4) return;
+    t = 0;
+    const Q = window.GARTEN,
+      P = window.GAME && window.GAME.P;
+    if (!Q) return;
+    const d = da() ? dunkel() : 0,
+      nah = !!P && P.mode === 'walk' && Math.hypot(P.x - b.c[0], P.y - b.c[1]) < 14;
+    if ((d > 0.4 && nah) !== an) {
+      an = !an;
+      Q.set(KEY, an, true);
+    }
+    L(Q.isOn(KEY) ? d * offen() : 0);
+  }, 'garden/details_haus2:garage');
+  // ---- the sky through the nail holes: along the purlins where the screws let go, a few in the walls ----
+  const N = satz(437),
+    zu = x => HW + 0.08 + (0.4 * ((x < 2 ? x : 4 - x) + 0.12)) / 2.12 - 0.016;
+  for (let i = 0; i < 26; i++) {
+    const x = [0.55, 1.05, 1.55, 2.45, 2.95, 3.45][i % 6] + N.z(0.024, 0.034) * (i % 2 ? 1 : -1),
+      y = 0.3 + N.r() * 3.4,
+      r = N.z(0.0016, 0.0036);
+    N.rund([x, y, zu(x) - 0.0015], [x, y, zu(x) - 0.0005], r, r, 0xffffff, { k: 'l', seg: 7 });
+  }
+  for (let i = 0; i < 9; i++) {
+    const y = 0.35 + N.r() * 3.2,
+      z = Z0 + 0.5 + N.r() * 1.5,
+      r = N.z(0.0014, 0.003),
+      s = i % 3 === 0;
+    N.rund(s ? [3.8995, y, z] : [0.1005, y, z], s ? [3.8985, y, z] : [0.1015, y, z], r, r, 0xffffff, {
+      k: 'l',
+      seg: 7,
+    });
+  }
+  fertig(g, N, { name: 'garage:loecher', fern: 0.06, schatten: false, mat: { l: DM.n } });
 }
 // ======================= the workshop of today: the open lean-to (construction phase 0) =======================
 // the workshop's coordinates as built (garden/workshop.js): the lean-to x LX0 … LX1, its annex to EX1, the back wall's inner face at LYB, the front posts at LYF.

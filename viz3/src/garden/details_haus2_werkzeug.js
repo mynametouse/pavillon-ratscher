@@ -542,13 +542,13 @@ export function kerben(S, x0, x1, y0, y1, n = 30) {
       [x + Math.cos(a) * l, y + Math.sin(a) * l, 0.0002],
       S.z(0.0007, 0.0016),
       0.0005,
-      i % 5 ? 0x4f3a26 : 0x3a3f4a,
+      i % 5 ? 0x8a6d4c : 0x6f6250,
       { kappe: false }
     );
   }
   for (let i = 0; i < n / 3; i++) {
     const x = S.z(x0 + 0.05, x1 - 0.05);
-    S.kasten(x, x + S.z(0.0012, 0.002), y1 - S.z(0.008, 0.026), y1 + 0.0004, -S.z(0.004, 0.011), 0.0003, 0x32241a, {
+    S.kasten(x, x + S.z(0.0012, 0.002), y1 - S.z(0.008, 0.026), y1 + 0.0004, -S.z(0.004, 0.011), 0.0003, 0x6b5138, {
       fest: false,
     });
   }
