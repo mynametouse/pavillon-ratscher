@@ -571,7 +571,10 @@ export const GBBEST = (() => {
       gross: GROSS.has(idx),
       fehlt: GFEHLT.has(idx),
       neu: NEUB.has(idx),
-      wo: GBFERN.wo(o[0] + (d ? d[0] : 0), o[1] + (d ? d[1] : 0)), // v27-ferne: 'garten' | 'nachbar' | 'umgebung'
+      // v27-ferne: 'garten' | 'nachbar' | 'umgebung' (worked out when asked)
+      get wo() {
+        return GBFERN.wo(this.x, this.y);
+      },
     };
   }
   // ---------------- garten-bestand2: trees the model lacks – built like a near tree of garden/trees.js, one set of meshes each ----------------

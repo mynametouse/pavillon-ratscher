@@ -251,6 +251,7 @@ export const GBFERN = (() => {
   // what is kept is what is shown and solid – true when something changed
   function anwenden() {
     if (!da0) return false;
+    AM = null;
     const t0 = performance.now(),
       soll = new Map();
     const wildNeu = wildWeg();
@@ -279,6 +280,7 @@ export const GBFERN = (() => {
   // (what the plan of the site says of them; without a list: none was put right)
   function setze(L) {
     E.clear();
+    AM = null;
     for (const e of R.lies(L)) E.set(R.name(e), e);
     return anwenden();
   }
@@ -335,7 +337,9 @@ export const GBFERN = (() => {
       neu: false,
       t,
       con: !!q.con,
-      wo: wo(q.x, q.y),
+      get wo() {
+        return wo(q.x, q.y);
+      },
       // the shrubs are set as the photos of today show them (garden/trees.js hedges)
       woher:
         t === 'fern'
@@ -376,10 +380,14 @@ export const GBFERN = (() => {
   }
   // those put right that stand in the garden or within eight metres of it now, as the site's list has its trees [[x, y, crown radius, height, 'tree'] …] –
   // the advisers and the sun map count them with the garden's own (gplan/gplan.js site)
+  // (asked with every look at the site's picture: worked out anew only when something was put right or the border is another)
+  let AM = null;
   function amGarten() {
-    const P = GBLAGE.garten,
-      out = [];
-    if (!da0 || !P) return out;
+    const P = GBLAGE.garten;
+    if (!da0 || !P) return [];
+    if (AM && AM.k === GBLAGE.grenzeKey) return AM.L;
+    const out = [];
+    AM = { k: GBLAGE.grenzeKey, L: out };
     for (const e of E.values()) {
       const idx = e.weg ? -1 : idxVon(e),
         q = idx >= 0 ? satz(idx) : null;
