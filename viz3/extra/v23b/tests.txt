@@ -1,7 +1,5 @@
-# V23b „Zum Wohlfühlen“ (branch feat/v23b): trees, rooms lived in, evening light and fire, today's garage in the planner, budget, helpers, fences with gates,
-# bees and butterflies, hammock, book and music, ready corners, ten ready gardens – the topics themselves, then the neighbours they touch.
-# wetter is red on src as well (two checks: a late program, hoarfrost at noon); tiere went green with V23a and is not touched here.
-heute_garage
+# V23b „Zum Wohlfühlen“ (branch feat/v23b), first run of everything merged: the topics themselves and the card pictures; the frame's own tests (garten_klar,
+# garten_rahmen …) come with natur-ordnung in the second run.
 natur_baeume
 natur_baeume_zeit
 natur_haus1
@@ -32,33 +30,21 @@ einrichtung_draussen
 werkstatt_heute:nogeo=1
 garage
 garten_laub
-garten_zaeune
-garten_huelle
-garten_anbau
-garten_bestand
+garten_jahr
 garten_bestand2
-garten_ideen
-garten_ideen_regal
-garten_umbau
-stil_umbau
-garten_stile
-garten_innen
-garten_innen_nutzen
-garten_klar
-garten_rahmen
-garten_echt
-garten_heft
 garten_schau
 garten_leben
+garten_innen
+garten_innen_nutzen
+garten_huelle
+garten_echt
 garten_tempo
-garten_griff
-garten_wasser
-garten_jahr
-garten_flott
-gartenbau
-gartenplaner
 bewuchs
 ki
-modus
-menu
+gartenbau
+garten_flott
 wissen
+natur_aussen_bilder
+natur_flaechen_bilder
+natur_linien_bilder
+natur_wege_bilder

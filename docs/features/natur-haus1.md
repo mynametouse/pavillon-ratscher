@@ -106,7 +106,7 @@ Dachüberstand, Efeu an der Ecke, Matte, Gartenclogs, Spritzwasserrand.
   hinter der Scheibe behalten Farbe und Zeichnung. Rund um den Bungalow liegt **ein** Quadrat (128 × 128 Punkte), dessen Bild die Summe aller Fenster und Laternen ist und nur neu gerechnet
   wird, wenn eine Lampe oder ein Vorhang sich ändert; dazu ein kleines Netz je Fensterscheibe. Tagsüber und ohne Lampe ist nichts davon in der Szene. Nach Sonnenuntergang wächst es
   langsam (Sonne von +1° bis −9°).
-- **Auge:** `render/modes.js` (`adaptExposure`, markierte Zeilen) fragt `FENSTERLICHT.auge(x, y, z, k)`: in Bungalow und Waschhaus 65 % der Anpassung, die für den Pavillon gilt (Tag heller,
+- **Auge:** `render/modes.js` (`adaptExposure`, markierte Zeilen) fragt `FENSTERLICHT.auge(x, y, z, k)`: in Bungalow und Waschhaus dieselbe Anpassung wie im Pavillon (Tag heller,
   Nacht im Lampenlicht etwas dunkler). Die anderen Häuser melden sich über `GROOMS` (`natur-haus2`); in `feat/v23b` sind beide Wege zusammengeführt.
 - `H.dach(…)`: das ganze Dachholz entsteht mit den Dachüberständen `u` – schneidet ein Entwurf den Überstand zurück (`HUELLE.baue`), sind Pfetten und Sparren kürzer.
 - Die Anbau-Planung (`gbau/gb_passung*.js`) misst den Giebel am Modell; vor dem Vordergiebel ist bis unter die Sparren frei.
@@ -118,6 +118,8 @@ Dachüberstand, Efeu an der Ecke, Matte, Gartenclogs, Spritzwasserrand.
   neben dem First; die Sparren selbst 2,45 m). Ein Satteldach passt dort weiterhin nicht: die Lampe neben der Tür hängt im Weg.
 - `test/unit/garten_huelle.test.mjs`: Grenze der Netze je Haus 80 → 100 (Kleines, Stoffe und Fensterlicht sind eigene Netze: 91 von 5264 Teilen).
 - `test/unit/daten/haeuser_heute.json`: dazu Lichterkette und Windspiel am Vordach, Rinne und Fallrohr am Waschhaus.
+- `test/unit/fixtures/garten_site0.json` (was heute im Garten steht, für die Ideen): Tischchen, Zinkwanne, Hackklotz, Korb und Holzstapel dazu, die alte Regentonne weg –
+  so schreibt sie der Browser-Lauf 51221594233 (`garten_ideen/site0_live.json`); sonst ist `garten_ideen` dort rot.
 - `test/unit/daten/haeuser_heute.json` (Hülle des Bungalows aus dem Modell) und `test/unit/fixtures/garten_bauten.json` (Prüfsumme der Teile):
   neu aus dem Modell gelesen, nur die Zeilen dieser drei Gebäude.
 
@@ -129,6 +131,7 @@ Gemessen im Feature-Lauf (Stufe „mittel“, Blick aus Augenhöhe, `H1.kosten()
 |---|---|---|---|---|
 | außen fertig, innen wie früher (9076b07) | 22 / 7.820 | 20 / 7.792 | 194 | 395 / 1,68 Mio. |
 | innen eingerichtet (3764933) | 44 / 69.907 | 41 / 69.859 | 183 | 425 / 1,74 Mio. |
+| mit Kerzen, Katze, Licht am Abend (270bb2b, zusammen mit allen anderen in `feat/v23b`) | 45 / 74.635 | 42 / 74.591 | 188 | 447 / 1,98 Mio. |
 
 - Zusammengefasst (alle Reichweiten, an einem Ort nie alles auf einmal): Bungalow 90 Netze / 148.000 Dreiecke, Gewächshaus 30 / 46.000, Waschhaus 28 / 30.000. Kleines verschwindet ab 20 m
   (Tassen, Bücher) bzw. 60 m (Möbelstoffe, Eimer).
@@ -144,8 +147,8 @@ Gemessen im Feature-Lauf (Stufe „mittel“, Blick aus Augenhöhe, `H1.kosten()
 
 - Beim Zusammenführen die markierten Zeilen in fremden Dateien mitnehmen: `render/zmerge.js` (`fernR`), `render/modes.js` (Auge), `garden/stil_bauten.js` (Sofa und Couchtisch),
   `garden/garten_kit.js` (`KM.ceil`), `garden/stil.js` (vier Bilder), sieben Zeilen in `modules.txt`.
-- In `feat/v23b` steckt dieser Zweig bis 270bb2b. Danach kamen: Stühle zum Tisch und Kissen darauf, Hauswurz, die vier gemalten Bilder (`stil.js`), Scheiben und Boden am Abend etwas
-  schwächer, das Auge in Bungalow und Waschhaus 65 statt 80 %, V23a (29b7aa98) hineingemischt. `render/modes.js` aus `feat/v23b` behalten.
+- In `feat/v23b` steckt dieser Zweig bis 270bb2b. Danach kamen: Stühle zum Tisch und Kissen darauf, Hauswurz, die vier gemalten Bilder (`stil.js`), Scheiben und Gewächshaus am Abend
+  weniger weiß, das Auge im Bungalow und im Waschhaus wie in den anderen Häusern, V23a (29b7aa98) hineingemischt. `render/modes.js` aus `feat/v23b` behalten.
 - Einziger Konflikt dort ist `test/unit/fixtures/garten_bauten.json`: nach dem Zusammenführen neu aufzeichnen (Bungalow, Gewächshaus, Waschhaus).
 - Am Vordach des Bungalows, im Gewächshaus und im Waschhaus hängen von hier Lichterkette und Laternen (Schalter am Ort). Der Schalter „Alle Lichter an“ aus `natur-aussen` kennt sie noch
   nicht: `GARTEN.set('lichterkette' | 'sturmlaterne' | 'gewaechshaus' | 'waschlaterne' | 'bungalow', true, true)`.

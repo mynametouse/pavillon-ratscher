@@ -49,7 +49,7 @@ Einzelblätter, die frei in der Luft hingen.
 
 - **Geteilt bleibt geteilt:** `oakA`, `oakB`, `ash`, `aspen` und `pine` stehen auch im Dorf, in den Städten und im Wald – sie werden dort mit schöner.
   Blüten, Früchte und Herbsttage ändern nur Arten, die es allein im Garten gibt.
-- Im Garten tragen die Arten, die auch das Dorf zeichnet, einen eigenen Blattstoff mit demselben Programm (`laub_jahr.js`, `GETEILT`) – nur so können sie im
+- Im Garten tragen die Arten, die auch das Dorf zeichnet, einen eigenen Blattstoff mit demselben Programm (`K.eigen()` in `trees.js`) – nur so können sie im
   Winter Reisig zeigen, ohne dass sich im Dorf etwas ändert.
 - **Sträucher sind ein Netz:** die dünnen Stämme liegen im Netz des Laubs (`einNetz`), ein Zeichenaufruf statt zwei.
 - **Ein Blatt ist matt:** der Blattstoff rechnet jede Lampe einmal und liest die Himmelskarte einmal statt dreimal. Den Glanz einer lackierten Fläche, den
@@ -75,7 +75,9 @@ Gemessen auf GitHub mit demselben Dorf, Wald und Licht: **vorher** die veröffen
 
 Zusammen: 5 % weniger Aufrufe im ganzen Bild, Gartenbäume 13 % weniger Aufrufe und **44 % weniger Dreiecke**, Schattenkarte 22 % weniger Dreiecke – in keinem Blick mehr als vorher.
 
-<!-- ZEIT -->
+- **Zeit für ein Bild**, veröffentlichte Seite und dieser Zweig nacheinander auf demselben Rechner ohne Grafikkarte (`natur_baeume_zeit.py`, sechs Blicke zusammen): Stand d1805aa
+  23,1 → 24,6 s, das ganze Bild also 7 % langsamer (Bäume allein 9,7 → 11,2 s; Lauf 51214225096). Danach wurde der Blattstoff sparsamer (matt, siehe oben) und die Kronen mit den meisten
+  Lagen dünner (Erle −36 %, Birke −25 %, Weide −17 % Karten). <!-- ZEIT2 -->
 - Beim Laden: 14 Arten statt 9, dafür jede nur einmal erzeugt (vorher zweimal) – zusammen 675 ms auf dem langsamen Testrechner von GitHub.
 - Bilder: 14 WebP mit 512 px, zusammen etwa 1,2 MB; Blüte, Frucht, Reisig und Bodenlaub werden erst geladen, wenn ihre Jahreszeit kommt.
 - Shader: dieselben Programme wie vorher (der Blattstoff tritt an die Stelle des alten), dazu eines für den Schatten der Heckenstämme.
@@ -90,7 +92,8 @@ Zusammen: 5 % weniger Aufrufe im ganzen Bild, Gartenbäume 13 % weniger Aufrufe 
 
 ## Tests
 
-- `viz3/test/unit/natur_baeume.test.mjs` (ohne Browser): Licht einer Krone, Normalen, Rinde, Wurzeln, Astlöcher, Blattbilder, Apfelkrone, Arten, Blüte und Frucht, Laubfall.
+- `viz3/test/unit/natur_baeume.test.mjs` (ohne Browser): Licht einer Krone, Normalen, Rinde, Wurzeln, Astlöcher, Blattbilder, Apfelkrone, Arten, Blüte und Frucht, Laubfall,
+  Blattstoff (jede Zeile findet ihren Platz im Shader von three und in der Mischung von `n8ao`).
 - `viz3/test/natur_baeume.py`: im Browser – Arten, Stufen ohne Sprung, Apfelkrone, Licht- und Schattenseite, Jahreslauf, Kosten im Vogelblick.
 - `viz3/test/natur_baeume_blick.py`: Bilder von festen Plätzen, mit Kosten je Bild; `seite=live` misst dieselben Blicke auf der veröffentlichten Seite.
 - Geändert, weil die Erwartung nicht mehr stimmte: `garten_laub.py` (die Hecke hat eigene grüne Bilder statt des gelben Espenzweigs; die Apfelkrone

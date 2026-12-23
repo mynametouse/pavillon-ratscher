@@ -742,7 +742,7 @@ export const WERKEL = (() => {
           ],
         ],
         [['gewaechshaus', 1]],
-        0.55
+        0.3
       );
       FENSTERLICHT.lache(g, 0, 0, 0.09, 2.7, [['gewaechshaus', 0.75]]);
       da('kette', 'Lichterkette am First, abends leuchtet das ganze Haus');
