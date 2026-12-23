@@ -28,13 +28,14 @@ füllt sich, sobald die Modelle da sind (Bruchteil einer Sekunde nach dem Setzen
 
 ## Was neu ist
 
-- **84 Pflanzen mit eigenem Bausatz** (mit den sieben weißen Sorten des Weißen Gartens), jede nach ihrem echten Aufbau und aus eigenen gemalten Blättern und Blüten mit Adern, Rand, Verlauf und Relief:
+- **92 Pflanzen mit eigenem Bausatz** (mit den sieben weißen Sorten des Weißen Gartens), jede nach ihrem echten Aufbau und aus eigenen gemalten Blättern und Blüten mit Adern, Rand, Verlauf und Relief:
   - Beet: Lavendel, Katzenminze, Steppen-Salbei, roter und gelber Sonnenhut, Fetthenne, Aster, Frauenmantel, Rose, Storchschnabel, Rittersporn, Margerite, Pfingstrose, Taglilie, Phlox, Schafgarbe,
     Türkenmohn, Zierlauch, Purpurglöckchen, Eisenkraut, Wolfsmilch, Steinkraut, Thymian, Dahlie, Sonnenblume, Stockrose, Tagetes, Geranie, Ringelblume
   - Gräser: Chinaschilf, Reitgras, Lampenputzergras, Federgras, Blauschwingel
   - Frühling, Wiese, Schatten: Tulpe, Narzisse, Klatschmohn, Kornblume, Rotklee, Farn, Funkie, Elfenblume, Astilbe, Salomonssiegel
   - Teich: Iris, Sumpfdotterblume, Segge, Rohrkolben, Schilf, Blutweiderich, Vergissmeinnicht, Wasserminze, Hechtkraut, Tannenwedel, Pfennigkraut
   - Küchengarten: Salat, Kohl, Grünkohl, Mangold, Möhre, Zwiebel, Lauch, Kartoffel, Bohne, Tomate, Kürbis, Rhabarber, Erdbeere
+  - Aus dem Gartenplaner, vorher von einer anderen Pflanze geliehen: Beinwell, Bärlauch, Kapuzinerkresse, Weißklee, Waldmeister, Zucchini, Buschbohne, Erbse
   - Kräuter: Schnittlauch, Rosmarin, Küchen-Salbei, Minze, Petersilie, Dill, Liebstöckel, Oregano, Kamille
 - **Vor dem Beet knien:** Bis etwa 8 m steht jede Pflanze als kleines Modell da, Blatt für Blatt. Gegen die Sonne leuchten die Blätter, Halme und Ähren wiegen sich im Wind des Gartens, im Inneren ist es dunkler.
   Keine zwei Pflanzen sind gleich: drei Varianten je Art, Farbe und Größe je Pflanze, Knospen neben offenen und verblühten Blüten, einzelne gelbe Blätter.
@@ -96,16 +97,15 @@ Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet
 
 - **Auf `flaechen` gebaut, nicht daneben:** Namen, Jahr und Pflanzabstände der Arten stehen weiter in `gb_gruen_arten.js`, die Anordnung in `gb_pflanzung.js`. Die Breite `b` dort ist der Platz im Beet, nicht die Breite des Modells.
 - **Wiesen bleiben bei `flaechen`:** Tausend Halme sind kein Fall für einzelne Modelle.
-- **Schärfe der Fernkarten nach Platz:** Je voller das gemeinsame Bilderblatt, desto kleiner beginnt eine neue Art. So haben alle 84 Arten zugleich Platz, in jeder Reihenfolge, und keine fehlt still im Beet.
-- **Arten ohne eigenes Modell im Gartenplaner** leihen sich die ähnlichste: Beinwell den Küchen-Salbei, Akelei den Storchschnabel, Kapuzinerkresse die Tagetes, Bärlauch die Funkie, Knoblauch den Lauch, Buschbohne die Kartoffel,
-  Erbse die Stangenbohne, Zucchini den Kürbis, Weißklee den Rotklee, Waldmeister die Elfenblume.
+- **Schärfe der Fernkarten nach Platz:** Je voller das gemeinsame Bilderblatt, desto kleiner beginnt eine neue Art. So haben alle 92 Arten zugleich Platz, in jeder Reihenfolge, und keine fehlt still im Beet.
+- **Arten ohne eigenes Modell im Gartenplaner** leihen sich die ähnlichste: Akelei den Storchschnabel, Knoblauch den Lauch.
 - **Ausgangspunkt der Bilder** ist der Garten von heute (`?bauphase=0`).
 
 - **Kartenbilder im Regal** (37 Stauden, Kräuter, Gemüse) kommen aus denselben Modellen, ohne Browser: `python3 tools/garten/stauden_karten.py [<id> …]`. Vorher zeigten Grünkohl und Pflücksalat einen weißen Kohlkopf.
 
 ## Tests
 
-- Unit `viz3/test/unit/natur_stauden.test.mjs` (17): Größe, Dreiecke, Blüten, keine Ecke unter dem Boden, Laub steht, das Jahr, Bilder und Karten, Platzvergabe (84 Arten zugleich; 1500 Wechsel), Pflanzen ohne Früchte, die weißen Sorten.
+- Unit `viz3/test/unit/natur_stauden.test.mjs` (17): Größe, Dreiecke, Blüten, keine Ecke unter dem Boden, Laub steht, das Jahr, Bilder und Karten, Platzvergabe (92 Arten zugleich; 1500 Wechsel), Pflanzen ohne Früchte, die weißen Sorten.
 - Unit `viz3/test/unit/natur_frei.test.mjs` (6): was ein Ding freihält, Türen, Stufen, Tische, Rechenzeit.
 - Browser `viz3/test/natur_wild.py`, Teile `heute` (Platten, Türen, vier Orte aus den Befunden), `sofort` (setzen, schieben, wegnehmen, eine ganze Ecke im ersten Bild), `wiese`. **Noch nicht gelaufen** (im Chat-Rechner beendete
   Speichermangel den Browser beim Laden).
@@ -120,7 +120,7 @@ Gemessen im Feature-Lauf 51212946082 auf GitHub, Stufe `mittel`, ein freies Beet
 - Bilder vom Naturteich mit diesen Pflanzen gibt es noch nicht (`natur_flaechen:teich` steht dafür in der Testliste).
 - Auf dem Laptop messen: Bilder je Sekunde vor einem vollen Beet, Stufe `mittel` und `schnell`.
 - Wildblumen und Gräser der Wiese ringsum sind weiter Karten, jetzt in echter Größe und warmen Farben. Wer davor kniet, sieht, dass sie flach sind.
-- Eigene Bausätze für die Arten, die sich im Gartenplaner noch eine andere leihen.
+- Eigene Bausätze für Akelei und Knoblauch.
 
 ## Für den Lead
 
