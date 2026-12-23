@@ -14,6 +14,7 @@ import { GBHUEGEL } from './gb_huegel.js';
 import { GBIDNATUR2 } from './gb_ideen_natur2.js';
 import { GBIDNATUR3 } from './gb_ideen_natur3.js';
 import { GBIDRAUM } from './gb_ideen_raum.js'; // v25-stimmig
+import { GBIDINSEL } from './gb_ideen_insel.js'; // v27-insel
 export const GBIDNATUR = X => {
   const N = GBNATUR,
     F = GBFORM,
@@ -32,7 +33,9 @@ export const GBIDNATUR = X => {
     for (; E.st < W.stand.length; E.st++) E.dazu(W.stand[E.st].poly);
     for (; E.fl < W.flaechen.length; E.fl++) {
       const a = W.flaechen[E.fl];
-      if (!a.weg && !a.hof && (a.fest || a.typ === 'rasen')) E.dazu(a.poly);
+      // (v27-insel: a garden of islands has three times as many beds – every third point of an outline is fine enough for the raster)
+      if (!a.weg && !a.hof && (a.fest || a.typ === 'rasen'))
+        E.dazu(W.organ && W.organ.inseln && a.poly.length > 36 ? a.poly.filter((p, i) => i % 3 === 0) : a.poly);
     }
     for (; E.ba < W.baeume.length; E.ba++) {
       const t = W.baeume[E.ba];
@@ -117,14 +120,20 @@ export const GBIDNATUR = X => {
     return e;
   }
   // may an area lie here? U: its outline. q: { rand: metres to the border, bach: to the brook's axis, luft: to what stands, fuge: to what lies,
-  // ueber: things it may lie under, aus: areas it may touch, gangOk, pfadOk: on ways, on the trails of today }
+  // ueber: things it may lie under, aus: areas it may touch, gangOk, pfadOk: on ways, on the trails of today, stammOk: up to a trunk (v27-insel) }
   function passtForm(W, typ, U, q = {}) {
     const L = W.L,
       E = umwelt(W),
       weich = typ === 'wiese' || typ === 'rasen',
       weg = typ === 'kies' || typ === 'platten',
       mask =
-        BIT.BAUT | BIT.RES | BIT.DING | BIT.ORT | BIT.BACH | (weich ? 0 : BIT.STAMM) | (weg || q.pfadOk ? 0 : BIT.WEG),
+        BIT.BAUT |
+        BIT.RES |
+        BIT.DING |
+        BIT.ORT |
+        BIT.BACH |
+        (weich || q.stammOk ? 0 : BIT.STAMM) |
+        (weg || q.pfadOk ? 0 : BIT.WEG),
       rand = q.rand ?? 0.6,
       bach = q.bach ?? (typ === 'wiese' ? 0 : 10.35),
       luft = q.luft ?? 0.3,
@@ -154,7 +163,7 @@ export const GBIDNATUR = X => {
       if (fern(a.cx, a.cy, a.rad + fuge)) continue;
       if (N.nahe(U, a.poly, fuge)) return false;
     }
-    if (!weich)
+    if (!weich && !q.stammOk)
       for (const t of W.baeume) {
         if (fern(t.x, t.y, 0.6)) continue;
         if (inP([t.x, t.y], U) || edgeDist(t.x, t.y, U) < (weg ? 0.3 : 0.5)) return false;
@@ -561,7 +570,7 @@ export const GBIDNATUR = X => {
       (std <= 8 && feld(W, 'krD', p[0], p[1]) < -0.8) ||
       W.baeume.some(t => t.tree && weit([t.x, t.y], p) < t.r + 0.4)
     )
-      return 'schatten';
+      return W.organ.schatten || 'schatten'; // (v27-insel: a forest garden has its own)
     const art = L[1] && A && weit([A.cx, A.cy], p) < A.rad + 4.5 ? L[1] : L[0];
     return art === 'schatten' && std > 8 ? L.find(q => q !== 'schatten') || 'stauden' : art;
   }
@@ -1538,7 +1547,9 @@ export const GBIDNATUR = X => {
   const Z3 = GBIDNATUR3(Object.assign(X2, { Z2 }));
   // … and what makes a garden hang together (v25-stimmig, gb_ideen_raum.js): a back for every place, groups of trees where one looks out of the garden
   const Z4 = GBIDRAUM(Object.assign(X2, { Z3, fuelle, gehoelz0: STUECK.gehoelz }));
-  Object.assign(STUECK, Z2.STUECK, Z3.STUECK, Z4.STUECK);
+  // … and the forest garden's (v27-insel, gb_ideen_insel.js)
+  const Z5 = GBIDINSEL(X2);
+  Object.assign(STUECK, Z2.STUECK, Z3.STUECK, Z4.STUECK, Z5.STUECK);
   return {
     STUECK,
     nachziehen: Z2.nachziehen,

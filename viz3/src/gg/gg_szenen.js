@@ -884,7 +884,10 @@ export const GGSZENEN = (() => {
         bild: bild(Z.id),
         zeile: `${Z.kurz}`,
         text: Z.gut,
-        such: 'Ecke Szene fertig gemütlich Abend Licht ' + Z.kurz,
+        such:
+          (gr === 'insel' // v27-insel
+            ? 'Pflanzinsel Insel Gilde Pflanzgemeinschaft Waldgarten Permakultur Mischkultur essbar ernten Ecke '
+            : 'Ecke Szene fertig gemütlich Abend Licht ') + Z.kurz,
         an: () => S.id === Z.id && (!!armiert() || frisch()),
         klick: () => waehle(Z.id),
       }))

@@ -631,7 +631,27 @@ export const GBSZENEN = (() => {
     'brombeere-dornenlos': 1,
     'johannisbeere-rot': 0.7,
     'himbeere-herbst': 0.5,
+    // v27-insel
+    'himbeere-sommer': 0.6,
+    maibeere: 0.9,
+    jostabeere: 1.1,
+    goumi: 1.1,
+    hasel: 1.7,
+    salweide: 2,
+    schwarzerle: 4,
   };
+  // v27-insel: how far from the boundary the neighbour law wants it (regeln.json, m) – a shrub 1 m, these more
+  const GRENZE = { 'apfel-rebella': 2, 'apfel-rewena': 2, mispel: 2, schwarzerle: 2, salweide: 1.5 };
+  // … a plant at p (the garden's metres) too near to it, or on the slope of the brook, moves towards the corner's middle, at most 1.2 m, or stays out (null)
+  function vonDerGrenze(id, p, S, g, bach) {
+    const need = WUCHS[id] ? (GRENZE[id] || 1) + 0.02 : 0.4,
+      l = hypot(S.x - p[0], S.y - p[1]) || 1;
+    for (let s = 0; s <= min(1.2, l); s += 0.15) {
+      const q = [p[0] + ((S.x - p[0]) / l) * s, p[1] + ((S.y - p[1]) / l) * s];
+      if (inP(q, g) && randD(q, g) >= need && !(bach && bach(q[0], q[1]) < 2.4)) return q;
+    }
+    return null;
+  }
   // a plant at p (the corner's frame) moves away from a house it would grow into: at most two metres – or it stays out (null)
   function vonDerWand(p, r, H) {
     let [x, y] = p;
@@ -725,13 +745,24 @@ export const GBSZENEN = (() => {
         L.pflanzen.some(
           q => q.baum && (U.baeume || []).some(t => hypot(t.x - welt(S, q.x, q.y)[0], t.y - welt(S, q.x, q.y)[1]) < 2.6)
         );
+    let ohneB = 0; // (v27-insel: the corner's own tree is not missed where one stands)
     L.pflanzen.forEach((q, i) => {
-      if (q.baum && hatBaum) return;
+      if (q.baum && hatBaum) return void ohneB++;
       const z = vonDerWand([q.x, q.y], WUCHS[q.id] || 0.2, H);
       if (!z) return;
-      const p = welt(S, z[0], z[1]);
-      if (g && (!inP(p, g) || randD(p, g) < 0.4)) return;
-      if (H.some(h => inP(z, h.P)) || steht.some(P => inP(z, P))) return;
+      const p0 = welt(S, z[0], z[1]),
+        p = g ? vonDerGrenze(q.id, p0, S, g, U.bach) : p0;
+      if (!p) return;
+      // (moved off the border it does not end up in its neighbour)
+      if (
+        hypot(p[0] - p0[0], p[1] - p0[1]) > 0.05 &&
+        pflanzen.some(o => hypot(o.x - p[0], o.y - p[1]) < 0.75 * ((WUCHS[o.id] || 0.2) + (WUCHS[q.id] || 0.2)))
+      )
+        return;
+      const z1 = lokal(S, p[0], p[1]);
+      if (H.some(h => inP(z1, h.P)) || steht.some(P => inP(z1, P))) return;
+      // (the trails of today are 1.2 m wide: nothing is planted in one)
+      if ((U.wege || []).some(w => w.some((a, j) => j + 1 < w.length && segD(p, a, w[j + 1]) < 0.77))) return;
       pflanzen.push({ id: q.id, x: r2(p[0]), y: r2(p[1]), i });
     });
     // how it fits, in one line
@@ -755,6 +786,15 @@ export const GBSZENEN = (() => {
       lv = 1;
       text = `Das Gelände fällt hier um ${String(round(fall * 10) / 10).replace('.', ',')} m – eben sitzt es sich besser.`;
     } else if (bewegt > 0.25) text = 'Weicht dem aus, was hier schon steht.';
+    // v27-insel: an island is its plants – one that finds no room counts like a thing that finds none
+    const pw = L.pflanzen.length - ohneB - pflanzen.length;
+    if (pw > 0 && !kernWeg && lv < 2 && (BY.get(L.id) || {}).gruppe === 'insel') {
+      lv = pw > L.pflanzen.length * 0.34 ? 2 : 1;
+      text =
+        lv > 1
+          ? 'Hier ist es zu eng – ein Stück zur Seite.'
+          : `Etwas eng: ${pw === 1 ? 'Eine Pflanze fällt' : pw + ' Pflanzen fallen'} weg.`;
+    }
     return { items, pflanzen, weg, lv, text, bewegt: r2(bewegt), fall: r2(fall) };
   }
   // the ground's highest less its lowest point under a disc

@@ -292,7 +292,9 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer]].join(' '),
         });
       }
-    for (const g of db.guilds || []) {
+    // (v27-insel: the plant islands among the corners are what the guilds were, with beds, a way and a seat – one card per kind of thing)
+    const inseln = window.GBSZENEN && window.GBSZENEN.LISTE.some(z => z.gruppe === 'insel');
+    for (const g of inseln ? [] : db.guilds || []) {
       let n = 0;
       try {
         n = M.guildPlace(g, db, 0, 0).length;
