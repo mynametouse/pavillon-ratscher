@@ -51,6 +51,12 @@ const BARE = new Map();
 // (PP: several such outlines)
 const imFleck = (r, x, y, m = 0) =>
   r.PP ? r.PP.some(P => inPoly(x, y, P)) : r.P ? inPoly(x, y, r.P) : inRect(r, x, y, m);
+// natur-boden: does the garage of the later phases stand (BUILD.garage)? In the garden of today it does not, unless a draft put it there – its
+// place in the meadow was a bare rectangle nobody could explain
+const garageDa = () => (window.PHASE | 0) > 0 || !!(window.GARAGE && window.GARAGE.stand === 'neu');
+// natur-boden: what lies in the middle – today the slab with the old garage (4 × 4 m), later the pavilion in its bed of gravel
+const platz = () => LAGE.kasten((window.PHASE | 0) > 0 ? [-1.0, 6.8, -1.0, 5.0] : [0, 4, 0, 4]);
+const amPavillonrand = LAGE.kasten([-2.2, 8.2, -2.2, 6.2]);
 function footRects() {
   const R = [];
   for (const r of BARE.values()) {
@@ -65,14 +71,15 @@ function footRects() {
       y1: Math.max(...ys) + 0.2,
     });
   }
-  for (const B of Object.values(window.BUILD || {}))
-    for (const r of B.weg ? [] : bldRects(B)) {
+  for (const [k, B] of Object.entries(window.BUILD || {}))
+    for (const r of B.weg || (k === 'garage' && !garageDa()) ? [] : bldRects(B)) {
       // garten-bestand: a building taken away in the draft (gbau/gb_bestand.js) leaves its grass
       const c = rectCorners(r),
         xs = c.map(q => q[0]),
         ys = c.map(q => q[1]);
       R.push({
         r,
+        pad: -0.1, // natur-boden: the outline has a hand's breadth of air round the wall – the grass grows up to it
         x0: Math.min(...xs) - 0.2,
         x1: Math.max(...xs) + 0.2,
         y0: Math.min(...ys) - 0.2,
@@ -89,12 +96,13 @@ function footHideOne(e, R) {
   for (let i = 0; i < n; i++) {
     const x = e.pos[i * 2],
       y = e.pos[i * 2 + 1];
-    let h = 0;
-    for (const q of R)
-      if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && imFleck(q.r, x, y, 0.12)) {
-        h = 1;
-        break;
-      }
+    let h = e.kind === 'plant' && !((window.PHASE | 0) > 0) && inRect(amPavillonrand, x, y) ? 1 : 0; // natur-boden: the tufts and ferns along the pavilion's edge stood in a row in the open lawn
+    if (!h)
+      for (const q of R)
+        if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && imFleck(q.r, x, y, 0.12)) {
+          h = 1;
+          break;
+        }
     if (h === e.hid[i]) continue;
     e.hid[i] = h;
     ch = true;
@@ -437,7 +445,22 @@ function bare(id, r) {
   else BARE.delete(id);
   if (r || had) footHideApply();
 }
-Object.assign(GRASS, { cut, grow, cutSave, cutLoad, cutArea, cutCount, bare, MOW, TINT, footRects, bw: BW }); // feat/bewuchs: footRects, bw
+Object.assign(GRASS, {
+  cut,
+  grow,
+  cutSave,
+  cutLoad,
+  cutArea,
+  cutCount,
+  bare,
+  MOW,
+  TINT,
+  footRects,
+  bw: BW,
+  garageDa,
+  platz,
+  kahl: () => [...BARE.values()],
+}); // feat/bewuchs: footRects, bw; natur-boden: garageDa …
 GRASS.imFleck = imFleck; // natur-wege
 window.GRASS = GRASS;
 export function footHideApply() {

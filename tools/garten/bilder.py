@@ -718,6 +718,7 @@ def urteil(R, e, rz):
     # the thing changed the picture where it stands: its middle, or – for things one looks through or that lie flat – a share of its frame
     # (a string of lights, a thermometer on the wall – 5 cm deep or less – fill little of their frame: 2 % is enough there)
     duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
+    duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
@@ -871,6 +872,9 @@ def main(argv):
             if a.erkunden and not nur and not a.gruppe and not a.art:
                 todo = []
             log(f'{len(todo)} Bilder zu rechnen' + (' (erkunden: nichts wird gespeichert)' if a.erkunden else ''))
+            # natur-wege: the photos of gravel, bark … are fetched when the first of them is laid – here before the first picture is taken
+            if any(e['art'] == 'bau' and '-frei' in e['id'] for e in todo):
+                E("(async () => { if (!window.GBWEG3D) return false; for (const k of ['weg_kies', 'weg_splitt', 'weg_mulch', 'weg_erde']) GB3D.mat(k, {}); await GBWEG3D.bereit; return true; })()")
             def versuche_ding(e, rz, key):
                 # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it
                 R, bad, used = None, ['nicht versucht'], None

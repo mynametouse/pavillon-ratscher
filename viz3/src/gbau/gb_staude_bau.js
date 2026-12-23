@@ -14,6 +14,7 @@ import { STAUDEN_B } from './gb_staude_b.js';
 import { STAUDEN_C } from './gb_staude_c.js';
 import { STAUDEN_D } from './gb_staude_d.js';
 import { STAUDEN_E } from './gb_staude_e.js';
+import { STAUDEN_F } from './gb_staude_f.js';
 import { STAUDEN_STIELE } from './gb_staude_stiel.js';
 import { RAHMEN } from './gb_staude_rahmen.js';
 export const GBSTAUDEBAU = (() => {
@@ -29,10 +30,10 @@ export const GBSTAUDEBAU = (() => {
   const ARTEN = {};
   for (const [id, A] of Object.entries(GBGRUEN.ARTEN))
     if (id !== 'w_boden') ARTEN[id] = { hoch: A.h, breit: A.b, gruen: true, zellen: ['gruen'] };
-  for (const [id, A] of Object.entries(Object.assign({}, STAUDEN_A, STAUDEN_B, STAUDEN_C, STAUDEN_D, STAUDEN_E)))
+  for (const [id, A] of Object.entries(Object.assign({}, STAUDEN_A, STAUDEN_B, STAUDEN_C, STAUDEN_D, STAUDEN_E, STAUDEN_F)))
     ARTEN[id] = Object.assign({ hoch: 0.5, breit: 0.5 }, ARTEN[id], A, { gruen: false });
   // the variants of these differ in the colour of their flowers
-  for (const id of ['rose', 'aster', 'rittersporn', 'astilbe', 'tulpe', 'phlox', 'pfingstrose', 'taglilie'])
+  for (const id of 'rose aster rittersporn astilbe tulpe phlox pfingstrose taglilie dahlie stockrose geranie tagetes mangold'.split(' '))
     if (ARTEN[id]) ARTEN[id].bunt = true;
   for (const [id, A] of Object.entries(ARTEN)) A.rahmen = RAHMEN[id] || [A.breit * 0.9, A.hoch * 1.35];
   const kennt = art => (ARTEN[art] ? art : ALIAS[art] || null);
@@ -161,3 +162,4 @@ export const GBSTAUDEBAU = (() => {
   }
   return { ARTEN, STUFEN, ALIAS, STIELE: Object.keys(STAUDEN_STIELE), kennt, zustand, modell, stiel };
 })();
+if (typeof window !== 'undefined') window.GBSTAUDEBAU = GBSTAUDEBAU;

@@ -18,25 +18,22 @@ import { rebuildGrids } from '../game/walkable.js';
 import { GPMODEL as M } from './gplan_model.js';
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
-  // garten-pflanzen (V20s): the perennials, bulbs and ground covers of the plan drawn like the beds of Ratscher – the bed atlas's picture
-  // of the day on crossed cards (gbau/gb_karten.js, window.GBKARTEN: it loads later) – instead of a small bush with dots. The atlas has
-  // no drawing of every species: the nearest in look stands in (comfrey – catmint's purple spikes, chives – the onion's tubes, wild garlic
-  // and lady's mantle – soft broad leaves, clover and woodruff – a low evergreen carpet, garlic – the leek's upright leaves).
+  // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
+  // (gbau/gb_staude.js: small models near, their pictures far; window.GBKARTEN loads later). The few kinds without a model of their own borrow the nearest
+  // in look: comfrey – sage's broad cushion, columbine – cranesbill, marigold and nasturtium – tagetes, wild garlic – lily of the plantain kind, garlic –
+  // the leek, bush bean – the potato's leafy clump, pea – the pole bean, courgette – the pumpkin, white clover – the red one, woodruff – barrenwort.
   const KARTE = {
-    'beinwell-bocking-14': 'katzenminze',
-    schnittlauch: 'zwiebel',
+    'beinwell-bocking-14': 'kuechensalbei',
+    schnittlauch: 'schnittlauch',
     narzisse: 'narzisse',
-    baerlauch: 'frauenmantel',
+    baerlauch: 'funkie',
     kapuzinerkresse: 'tagetes',
-    schafgarbe: 'fetthenne',
+    schafgarbe: 'schafgarbe',
     rhabarber: 'rhabarber',
     walderdbeere: 'erdbeere',
-    weissklee: 'immergruen',
-    waldmeister: 'immergruen',
+    weissklee: 'rotklee',
+    waldmeister: 'elfenblume',
     knoblauch: 'lauch',
-    // the kitchen garden and the herbs (18.12.2026): most have their own drawing (V21o: chard, kale and lovage have their own too); the
-    // stand-ins: bush bean – the potato's leafy clump, pea – the pole bean, parsley and dill – the carrot's feathery leaves, thyme,
-    // sage and mint – catmint (the same family), rosemary – lavender, marigold – tagetes, phlox – the dahlia, columbine – catmint's blue
     gartenerdbeere: 'erdbeere',
     tomate: 'tomate',
     buschbohne: 'kartoffel',
@@ -50,19 +47,19 @@ export const GP3D = (() => {
     mangold: 'mangold',
     gruenkohl: 'gruenkohl',
     lauch: 'lauch',
-    petersilie: 'moehre',
-    dill: 'moehre',
-    thymian: 'katzenminze',
-    salbei: 'katzenminze',
-    rosmarin: 'lavendel',
-    minze: 'katzenminze',
+    petersilie: 'petersilie',
+    dill: 'dill',
+    thymian: 'thymian',
+    salbei: 'kuechensalbei',
+    rosmarin: 'rosmarin',
+    minze: 'minze',
     liebstoeckel: 'liebstoeckel',
     lavendel: 'lavendel',
     ringelblume: 'tagetes',
     sonnenblume: 'sonnenblume',
-    phlox: 'dahlie',
+    phlox: 'phlox',
     sonnenhut: 'sonnenhut_rot',
-    akelei: 'katzenminze',
+    akelei: 'storchschnabel',
   };
   let kartenWarten = false;
   const m4 = new THREE.Matrix4(),
@@ -250,15 +247,27 @@ export const GP3D = (() => {
       return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color('#b9d97a'), 0.45).getHexString(), avg, k);
     return tint(C.leaf, avg, k);
   }
+  const WAHL = new Map(); // natur-jahre
   // blossom or fruit: n dots on leaf cards of the crown (deterministic), in world space through the plant's matrix
   function dotsOn(out, geo, mat, n, size, hex, seed) {
     const C = cards(geo),
       nc = C.length / 3;
     if (!nc) return;
+    // natur-jahre: which cards, how large – drawn by lot once per plant (the time-lapse asks every frame)
+    let W = WAHL.get(seed);
+    if (!W || W.length < n * 2) {
+      W = new Float32Array(n * 2);
+      for (let i = 0; i < n; i++) {
+        W[i * 2] = M.hash01(seed + ':' + i);
+        W[i * 2 + 1] = 0.8 + 0.4 * M.hash01(seed + 's' + i);
+      }
+      if (WAHL.size > 1500) WAHL.clear();
+      WAHL.set(seed, W);
+    }
     for (let i = 0; i < n; i++) {
-      const j = Math.floor(M.hash01(seed + ':' + i) * nc);
+      const j = Math.floor(W[i * 2] * nc);
       v3.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]).applyMatrix4(mat);
-      out.push([v3.x, v3.y, v3.z, size * (0.8 + 0.4 * M.hash01(seed + 's' + i)), hex]);
+      out.push([v3.x, v3.y, v3.z, size * W[i * 2 + 1], hex]);
     }
   }
   // the plan in 3D. list: [{ p, x, y, age (null: not in the ground in the year shown), seed, vis (the plant stands; default true), picked
@@ -295,6 +304,17 @@ export const GP3D = (() => {
         se = M.season(p, month),
         z0 = e.z0 !== undefined ? e.z0 : KERN.ground(e.x, e.y),
         sh = shapeOf(p);
+      // natur-jahre: pressed by its neighbours a plant stays smaller; between two months the leaves are between, too
+      if (e.kraft < 1) {
+        s.h *= 0.5 + 0.5 * e.kraft;
+        s.w *= e.kraft;
+      }
+      if (o.monatF) {
+        const m0 = Math.floor(o.monatF),
+          k0 = M.season(p, ((m0 + 11) % 12) + 1).k,
+          k1 = M.season(p, (m0 % 12) + 1).k;
+        se.k = k0 + (k1 - k0) * (o.monatF - m0);
+      }
       // a perennial with a picture of the bed atlas: its picture of the day (it knows the year itself)
       const GK = window.GBKARTEN;
       if (sh === 'herb' && KARTE[p.id] && GK) {
@@ -343,7 +363,7 @@ export const GP3D = (() => {
             dots,
             K.gpLeaf,
             m4,
-            Math.round(THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 170)),
+            Math.round(THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 170) * (e.bluete || 1)), // (natur-jahre)
             small ? 0.025 : 0.04,
             C.bloom,
             e.seed
@@ -384,9 +404,9 @@ export const GP3D = (() => {
     });
     dm.count = dots.length;
     done(dm);
-    const nk = drawKarten(karten, month);
+    const nk = drawKarten(karten, month, o.flott);
     const np = drawParts(props, potList);
-    setCols(cols);
+    if (!o.flott) setCols(cols); // natur-jahre: not while the years run
     S.stats = {
       trees: nt,
       bushes: nb,
@@ -399,11 +419,55 @@ export const GP3D = (() => {
     markDirty(true);
   }
   // the perennials as pictures: one mesh in the shared material of the beds' pictures; a ground cover is several plants over its width
-  function drawKarten(L, month) {
+  // natur-jahre: while the years run (flott) the pictures of a month are kept: once the perennials are grown every May is the same May
+  const VORRAT = new Map();
+  function vorratWeg() {
+    for (const V0 of VORRAT.values()) for (const g of V0.g) if (g) g.dispose();
+    VORRAT.clear();
+  }
+  function drawKartenFlott(L, month) {
+    const GK = window.GBKARTEN;
+    if (!L.length || !GK || !GK.bereit) return drawKarten(L, month);
+    const key = month + L.map(q => '|' + q.e.i + ':' + Math.round(q.s.h * 12) + ',' + Math.round(q.s.w * 6)).join('');
+    let V0 = VORRAT.get(key);
+    const ST = window.GBSTAUDE; // natur-stauden: the kept beds show their pictures of this month
+    if (V0 && V0.g.some(g => g && !ST.gilt(g, Math.round((month - 1) * 30.44 + 15)))) {
+      VORRAT.delete(key);
+      V0 = null;
+    }
+    if (!V0) {
+      if (VORRAT.size > 40) {
+        for (const k of ['karten', 'kartenCode'])
+          if (S[k]) {
+            S.G.remove(S[k]);
+            S[k] = null;
+          }
+        vorratWeg();
+      }
+      drawKarten(L, month);
+      V0 = { g: [S.karten && S.karten.geometry, S.kartenCode && S.kartenCode.geometry] };
+      VORRAT.set(key, V0);
+      return L.length;
+    }
+    ['karten', 'kartenCode'].forEach((k, i) => {
+      if (S[k]) S[k].visible = !!V0.g[i];
+      if (!V0.g[i]) return;
+      if (!S[k]) {
+        const m = (S[k] = ST.netz(new THREE.Mesh(V0.g[i], i ? GK.materialCode() : GK.material())));
+        m.name = 'gplan-karten';
+        m.userData.noMerge = true;
+        S.G.add(m);
+      }
+      S[k].geometry = V0.g[i];
+    });
+    return L.length;
+  }
+  function drawKarten(L, month, flott) {
+    if (flott) return drawKartenFlott(L, month);
     for (const key of ['karten', 'kartenCode']) {
       if (S[key]) {
         S.G.remove(S[key]);
-        S[key].geometry.dispose();
+        if (![...VORRAT.values()].some(q => q.g.includes(S[key].geometry))) S[key].geometry.dispose(); // (natur-jahre)
         S[key] = null;
       }
     }
@@ -696,6 +760,7 @@ export const GP3D = (() => {
     tagGeo = () => TG || (TG = new THREE.BoxGeometry(1, 1, 1));
   return {
     sync,
+    vorratWeg, // natur-jahre
     potSet,
     potSize,
     sets: () =>

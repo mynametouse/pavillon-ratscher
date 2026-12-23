@@ -12,7 +12,8 @@
 //   GBSTAUDE.kennt(art)               there is a model of that kind (ids of BWARTEN.beet and of gb_gruen_arten.js)
 //   GBSTAUDE.geo(liste, tag)          [{ art, c: [x, y, z up], s: scale, k: seed, auf? }] → the cards as one geometry; userData.stauden: what the near net
 //                                     reads, userData.blueten: open flowers { x, y, z, n, r, art } in the net's frame (for the insects)
-//   GBSTAUDE.fuege(geos)              merges card geometries with what they carry
+//   GBSTAUDE.fuege(geos)              merges card geometries with what they carry · .gilt(geo, tag) one kept from before is shown again on that day (false:
+//                                     build it anew)
 //   GBSTAUDE.material()               the cards' material · .netz(mesh) makes a mesh with such a geometry one of ours (shadow)
 //   GBSTAUDE.stiel(art, k, o)         a cut stalk with its flower: { geo, mat, l, blueten } – foot at 0, upwards y (bunches, harvest, vases)
 //   GBSTAUDE.S                        { arten, bereit, nah, tris, ecken, ms … } · .fertig() → Promise: everything asked for has come (tests, pictures)
@@ -603,6 +604,21 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     g.userData.blueten = [];
     return g;
   }
+  // a geometry kept from before is shown again (the garden through the years keeps the beds of every month): its pictures are asked for that day;
+  // false: a kind of it has given up its place, it must be built anew
+  function gilt(g, tag) {
+    const w = woche(tag),
+      L = new Set((g.userData.stauden || []).map(e => e.E));
+    for (const E of L) if (ART.get(E.key) !== E) return false;
+    for (const E of L) {
+      E.zuletzt = performance.now();
+      if (E.soll !== w) {
+        E.soll = w;
+        auftrag(E);
+      }
+    }
+    return true;
+  }
   // several such geometries as one; what they carry goes along (given back: the new one – the old ones are the caller's to dispose of)
   function fuege(L) {
     if (L.length === 1) return L[0];
@@ -1027,6 +1043,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     STIELE: SB.STIELE,
     geo,
     fuege,
+    gilt,
     netz,
     material,
     nahMaterial,

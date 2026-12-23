@@ -804,6 +804,8 @@ export const GBSTAUDEKIT = (() => {
       let h = 0,
         b = 0;
       for (let i = 0; i < this.P.length; i += 3) {
+        // what bends below its foot lies on the ground
+        if (this.P[i + 1] < 0.003) this.P[i + 1] = 0.003 + (this.P[i + 1] - 0.003) * 0.08;
         h = max(h, this.P[i + 1]);
         b = max(b, hypot(this.P[i], this.P[i + 2]));
       }
