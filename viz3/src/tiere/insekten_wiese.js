@@ -6,7 +6,8 @@
 // picture of numbers, and that is read back without waiting for it (a fence, a few frames later). One small program, one draw of 6300 dots every few
 // metres one walks – and only while somebody is about who wants flowers. On each plant the heads are found in its picture by the flower's colour
 // (tiere/insekten_orte.js blueten): the upper edge of a head is where an insect stands.
-//   INSWIESE.frag(x, y, dann)   ask for the flowers round (x, y); dann(list) when they are there: [{ x, y, z, n, r, art, oben, wiese }], or null
+//   INSWIESE.frag(x, y, dann)   ask for the flowers round (x, y); dann(list) when they are there: [{ x, y, z, n, r, art, oben, wiese,
+//                               fx, fy, fz, fh (the plant's foot and height) }], or null
 //   INSWIESE.halme()            the tips of the tall plants there (over 35 cm), as asked last: [{ x, y, z, n, wt }]
 //   INSWIESE.deckung(map, dann) what of a picture is to be seen: { n, A }, null until the card has answered, undefined where it cannot
 //   INSWIESE.geht()             false where the card cannot tell (no float targets, no flowers drawn): then insekten.js goes by the table
@@ -152,7 +153,8 @@ void main() {
         U[o + 3] = 0;
       }
       A.iT.needsUpdate = A.iU.needsUpdate = true;
-      A.cam.position.set(x, 1.6, -y);
+      // (far above: right before the eye no plant is drawn, but whoever walks on is soon somewhere else – who may sit where is asked then, INSREIN.vorLinse)
+      A.cam.position.set(x, 500, -y);
       A.cam.updateMatrixWorld(true);
       const rt0 = R.getRenderTarget(),
         ac = R.autoClear;
@@ -306,7 +308,10 @@ void main() {
       Z = zellen(),
       tex = BWBLUME.U.map.value || BWBLUME.U.map,
       im = tex && tex.image,
-      reihen = BWBLUME.U.uFlRows.value;
+      reihen = BWBLUME.U.uFlRows.value,
+      // (the heights of the ground at the corners of the squares, as they were asked)
+      T = Q.iT.array,
+      U = Q.iU.array;
     let n = 0;
     S.H = [];
     if (!im || !im.width) return L;
@@ -319,6 +324,9 @@ void main() {
         n++;
         const c = Math.round(d[b + 2]),
           z = Z.get(c),
+          // (from the ground up to the tip of its card: INSREIN.vorLinse)
+          fz = Math.min(d[a + 2], T[t * 4 + 2], T[t * 4 + 3], U[t * 4], U[t * 4 + 1]),
+          fh = d[a + 2] + H - fz,
           // where on the sheet that picture lies
           [sp, ze, zs, zz] = INSREIN.zelle(c, reihen);
         // (all of them: ninety, as it was, can already stand in the lawn's south-west corner)
@@ -334,6 +342,11 @@ void main() {
               n: [0, 0, 1],
               wt: H * p.v * p.v,
               frei: 0,
+              // (the plant's foot and height)
+              fx: d[a],
+              fy: d[a + 1],
+              fz,
+              fh,
             });
         }
         if (!z) continue;
@@ -365,6 +378,10 @@ void main() {
             wt: H * p.v * p.v,
             wiese: 1,
             frei: 0,
+            fx: x,
+            fy: y,
+            fz,
+            fh,
           });
           if (L.length > 700) break;
         }
