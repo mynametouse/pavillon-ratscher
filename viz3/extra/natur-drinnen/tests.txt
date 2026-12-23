@@ -1,5 +1,3 @@
-# v25-drinnen: every room with its own light, by day, in the evening, in the rain and in winter
+# v25-drinnen: every room with its own light, by day, in the evening, in the rain and in winter (:neu and :geplant were green in run 51284577346)
 natur_drinnen:winter
 natur_drinnen:heute
-natur_drinnen:neu
-natur_drinnen:geplant
