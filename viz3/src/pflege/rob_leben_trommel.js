@@ -69,6 +69,14 @@ export const ROBTROMMELLEBEN = (() => {
   }
   function schritt(dt) {
     for (const T of DA.values()) {
+      // (a thing with plants is built anew every week, without a word: gbau/gb_3d.js)
+      const L = GB3D.LIVE.get(T.id);
+      if (L && L !== T.L) {
+        sammeln();
+        break;
+      }
+    }
+    for (const T of DA.values()) {
       const an = T.Z.w !== 0 || T.Z.a !== 0;
       if (!an) continue;
       ROBTROMMEL.schwung(T.Z, min(dt, 0.1));

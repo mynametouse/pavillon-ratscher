@@ -128,6 +128,14 @@ export const ROBKARRELEBEN = (() => {
       }
   }
   function schritt(dt) {
+    for (const T of DA.values()) {
+      // (a thing with plants is built anew every week, without a word: gbau/gb_3d.js)
+      const L = GB3D.LIVE.get(T.id);
+      if (L && L !== T.L) {
+        sammeln();
+        break;
+      }
+    }
     dt = min(dt, 0.1);
     for (const T of DA.values()) {
       const Z = T.Z;
