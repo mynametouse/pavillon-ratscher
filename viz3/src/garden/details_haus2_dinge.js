@@ -1697,15 +1697,17 @@ export function haube(S, x0, x1, y0, y1, z0, z1, o = {}) {
     { k: 'g', dicke: 0.004, j: 0 }
   );
   if (schnur) {
-    const n = 60,
+    // (it is tight: from crest to crest of the folds, never into them; its points are the cloth's own)
+    const n = o.nu || 96,
       z = u => z1 - 0.022 - schnur * (Hh - 0.022) + 0.012 * Math.sin(u * TAU * 2 + ph),
       P = Array.from({ length: n }, (_, i) => {
         const u = i / n,
           [x, y, nx, ny] = rand(u, 0.07 + 0.07 * schnur),
-          f = (o.flare ?? 0.09) * schnur * schnur + Math.max(falte(u, schnur), 0.004) - einzug(schnur) + 0.007;
+          kamm = Math.max(...[-3, -2, -1, 0, 1, 2, 3].map(q => falte(u + q / n, schnur) - 0.0012 * Math.abs(q))),
+          f = (o.flare ?? 0.09) * schnur * schnur + kamm - einzug(schnur) + 0.0055;
         return [cx + x + nx * f, cy + y + ny * f, z(u)];
       });
-    S.rohr(P, 0.0045, 0xcfc4a6, { seg: 5, zu: true });
+    S.rohr(P, 0.0052, 0xb5a988, { seg: 6, zu: true });
     const k = P[Math.floor(n * (o.knoten ?? 0.62))];
     S.kugel(k, [0.014, 0.014, 0.011], 0xc9bd9c, { n: 7, m: 5 });
     for (const [a, l] of [

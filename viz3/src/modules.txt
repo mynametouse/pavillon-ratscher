@@ -43,6 +43,7 @@ garden/huelle.js            # echt-bauen umbau: the hulls of the buildings of to
 garden/details_haus2_netz.js # natur-haus2 a kit for things made by hand: triangles with their colours in one net – pure, imports nothing (satz)
 garden/details_haus2_dinge.js # natur-haus2 the things themselves: firewood, axe, bicycle, cat, tins, nettles … – pure
 garden/details_haus2_stube.js # natur-haus2 what makes a room one stays in: cushions, plaids, jackets, books, lantern, candles, flowers – pure
+garden/details_haus2_ton.js # natur-haus2 the potter's corner: wheel, kiln, buckets of glaze, clay in bags – pure
 garden/details_haus2_werkzeug.js # natur-haus2 hand tools, clamps, offcuts, what stands on shelves in a garage – pure
 garden/details_haus2_flecken.js # natur-haus2 stains of rain, rust, oil, mud and birds painted into one small picture – pure (ZELLE)
 garden/details_haus2.js     # natur-haus2 where they lie, their materials, what one can do with them (DHAUS2)

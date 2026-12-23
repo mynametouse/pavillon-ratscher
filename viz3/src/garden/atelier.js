@@ -87,14 +87,11 @@ AM.canvas.map = canvasTex(256, 320);
 const CLAY = {
   wet: new THREE.MeshStandardMaterial({ color: 0x8b8176, roughness: 0.55 }),
   leather: new THREE.MeshStandardMaterial({ color: 0xa79d92, roughness: 0.9 }),
-  bisque: new THREE.MeshStandardMaterial({ color: 0xe7d4c4, roughness: 0.85 }),
   glaze: [0x9dbfae, 0x2d4f8c, 0xc0883a, 0xf1ede5, 0x3b2418, 0x7a9a5a].map(
     c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.22 })
   ),
 };
-const wheelBody = new THREE.MeshStandardMaterial({ color: 0x5f7584, roughness: 0.45, metalness: 0.2 }),
-  panM = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.5 }),
-  kilnM = new THREE.MeshStandardMaterial({ color: 0xb8bcbd, roughness: 0.35, metalness: 0.65 });
+const panM = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.5 });
 // (these plain colours become swatches of the shared palette – paletteize at the end – no programs of their own)
 // ===================== the furniture that stays in every style =====================
 // ---- work table under the window band (painting, glazing): paints, brushes in jars, a palette, a sketchbook; a clamp lamp ----
@@ -118,78 +115,7 @@ for (let i = 0; i < 4; i++)
     { cast: false }
   );
 gB(g, wt.x0 + 0.1, wt.x1 - 0.1, wt.y1 - 0.42, wt.y1 - 0.08, FZ + 0.24, FZ + 0.36, AM.wood, { cast: false });
-{
-  const z = wt.z;
-  // palette (thin board with paint blobs)
-  put(g, new THREE.CylinderGeometry(0.17, 0.17, 0.008, 22), AM.wood, wt.x0 + 0.3, 0.05, z + 0.004, {
-    s: [1, 1, 0.7],
-    cast: false,
-  });
-  const blobs = [0xd8452f, 0xf3c43b, 0x2d4f8c, 0xf4f1ea, 0x3f6b3a, 0x6b3a2a, 0xe0a0a0];
-  blobs.forEach((c, i) => {
-    const a = (i / blobs.length) * Math.PI * 1.6 - 0.4;
-    put(
-      g,
-      new THREE.SphereGeometry(0.018, 8, 5),
-      new THREE.MeshStandardMaterial({ color: c, roughness: 0.3 }),
-      wt.x0 + 0.3 + Math.cos(a) * 0.11,
-      0.05 + Math.sin(a) * 0.075,
-      z + 0.009,
-      { s: [1, 0.35, 1], cast: false }
-    );
-  });
-  // a water jar, tubes of paint, a rag (natur-haus2: the brushes in their jars, the pencils, the tea: garden/details_haus2_innen.js)
-  put(g, new THREE.CylinderGeometry(0.05, 0.045, 0.13, 12), KM.glassJar, wt.x0 + 0.42, 0.62, z + 0.065, {
-    cast: false,
-  });
-  put(
-    g,
-    new THREE.CylinderGeometry(0.046, 0.041, 0.07, 12),
-    new THREE.MeshStandardMaterial({ color: 0x8a9a8f, roughness: 0.3 }),
-    wt.x0 + 0.42,
-    0.62,
-    z + 0.035,
-    { cast: false }
-  );
-  for (let i = 0; i < 9; i++) {
-    const c = blobs[i % blobs.length];
-    put(
-      g,
-      new THREE.CylinderGeometry(0.012, 0.013, 0.09, 8),
-      MAT.alu,
-      wt.x0 + 0.38 + (i % 3) * 0.03,
-      -0.18 + Math.floor(i / 3) * 0.035,
-      z + 0.012,
-      { rx: Math.PI / 2, rz: 0.2 + R() * 0.3, cast: false }
-    );
-    put(
-      g,
-      new THREE.CylinderGeometry(0.008, 0.008, 0.015, 8),
-      new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }),
-      wt.x0 + 0.38 + (i % 3) * 0.03,
-      -0.13 + Math.floor(i / 3) * 0.035,
-      z + 0.012,
-      { rx: Math.PI / 2, cast: false }
-    );
-  }
-  soft(g, wt.x0 + 0.12, wt.x0 + 0.34, -0.25, -0.05, z, z + 0.03, 0.012, KM.cream, { ry: 0.3, cast: false });
-  // the sketchbook lies by the palette
-  gB(g, wt.x0 + 0.06, wt.x0 + 0.3, 0.2, 0.36, z, z + 0.014, MAT.black, { cast: false });
-  gB(g, wt.x0 + 0.068, wt.x0 + 0.292, 0.207, 0.353, z + 0.014, z + 0.016, KM.cream, { cast: false });
-  // clamp lamp at the window edge of the table: a post, an arm reaching over the work, the shade looking down
-  const lx = wt.x0 + 0.05,
-    ly = 0.32,
-    zp = z + 0.48,
-    ax = wt.x0 + 0.4,
-    az = z + 0.4;
-  gB(g, lx - 0.03, lx + 0.03, ly - 0.03, ly + 0.03, z - 0.05, z + 0.02, MAT.blacksteel, { cast: false });
-  beam([lx, ly, z + 0.02], [lx, ly, zp], 0.014, 0.014, MAT.blacksteel, { parent: g });
-  beam([lx, ly, zp], [ax, ly - 0.08, az], 0.012, 0.012, MAT.blacksteel, { parent: g });
-  put(g, new THREE.ConeGeometry(0.07, 0.1, 16, 1, true), MAT.blacksteel, ax + 0.02, ly - 0.085, az - 0.05, {
-    cast: false,
-  });
-  put(g, new THREE.SphereGeometry(0.022, 8, 6), KM.porcelain, ax + 0.02, ly - 0.085, az - 0.085, { cast: false });
-}
+// (natur-haus2: the palette, tubes, a rag, the sketchbook, the lamp, the brushes in their jars, the tea: garden/details_haus2_innen.js)
 lcol(r, wt.x0, wt.x1, wt.y0, wt.y1, FZ, wt.z, 'table');
 // (natur-haus2: the apron by the door, the jackets on their hooks: garden/details_haus2_innen.js)
 // ---- the easel with a canvas (painted further while playing), facing south-south-west: the window band lights it from the side ----
@@ -224,77 +150,7 @@ for (const x of [SH.x0, 0.26, SH.x1 - 0.025])
   gB(g, x, x + 0.025, SH.y0, SH.y1, FZ, FZ + 1.84, AM.wood, { grain: 'z', cast: false });
 for (const z of SH.z) gB(g, SH.x0, SH.x1, SH.y0, SH.y1, z, z + 0.022, AM.wood, { cast: false });
 lcol(r, SH.x0, SH.x1, SH.y0, SH.y1, FZ, FZ + 1.84, 'shelf');
-{
-  const ym = (SH.y0 + SH.y1) / 2;
-  // bottom: clay in plastic bags, a bucket of slip
-  for (const [x, c] of [
-    [-0.1, 0xd9dcd8],
-    [0.1, 0xc9ccc7],
-  ])
-    soft(
-      g,
-      x - 0.1,
-      x + 0.1,
-      SH.y0 + 0.04,
-      SH.y1 - 0.03,
-      SH.z[0] + 0.022,
-      SH.z[0] + 0.22,
-      0.04,
-      new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }),
-      { puff: 0.02, cast: false }
-    );
-  put(
-    g,
-    new THREE.CylinderGeometry(0.11, 0.1, 0.26, 16),
-    new THREE.MeshStandardMaterial({ color: 0x3f6e9a, roughness: 0.5 }),
-    0.5,
-    ym,
-    SH.z[0] + 0.15,
-    { cast: false }
-  );
-  put(g, new THREE.CylinderGeometry(0.1, 0.1, 0.01, 16), CLAY.wet, 0.5, ym, SH.z[0] + 0.27, { cast: false });
-  // drying (leather-hard): bowls, cups, a vase
-  const row = (z, mats, kinds) =>
-    kinds.forEach((k, i) => {
-      const x = SH.x0 + 0.1 + i * 0.13,
-        [kind, rr, hh] = k;
-      vessel(g, kind, x, ym, z + 0.022, rr, hh, mats[i % mats.length]);
-    });
-  row(
-    SH.z[1],
-    [CLAY.leather],
-    [
-      ['bowl', 0.06, 0.06],
-      ['cup', 0.035, 0.08],
-      ['cup', 0.035, 0.08],
-      ['vase', 0.05, 0.2],
-    ]
-  );
-  row(
-    SH.z[2],
-    [CLAY.bisque],
-    [
-      ['vase', 0.055, 0.22],
-      ['bowl', 0.07, 0.065],
-      ['jug', 0.05, 0.16],
-      ['cup', 0.035, 0.08],
-      ['bowl', 0.05, 0.05],
-      ['bottle', 0.045, 0.2],
-      ['cup', 0.035, 0.08],
-    ]
-  );
-  row(SH.z[3], CLAY.glaze, [
-    ['vase', 0.06, 0.24],
-    ['bowl', 0.075, 0.07],
-    ['jug', 0.055, 0.18],
-    ['bottle', 0.05, 0.22],
-    ['cup', 0.038, 0.085],
-    ['bowl', 0.06, 0.06],
-    ['vase', 0.045, 0.17],
-  ]);
-  vessel(g, 'vase', 0.05, ym, SH.z[4] + 0.022, 0.09, 0.34, CLAY.glaze[1]);
-  vessel(g, 'jug', 0.45, ym, SH.z[4] + 0.022, 0.07, 0.24, CLAY.glaze[2]);
-}
+// (natur-haus2: clay in tied bags, slip, the pots in their three stages: garden/details_haus2_ton.js gefaess)
 // the bowls turned on the wheel while playing: six places on the drying shelf (second board), shown as they are made
 const MYBOWLS = [],
   BOWLM = {
@@ -323,11 +179,7 @@ const MYBOWLS = [],
 // ---- the pottery corner: wheel with splash pan and pedal, a stool; wedging table with clay and tools along the south wall ----
 const WH = { x: -0.84, y: -1.0 };
 {
-  gB(g, WH.x - 0.24, WH.x + 0.24, WH.y - 0.2, WH.y + 0.2, FZ, FZ + 0.32, wheelBody, { bevel: 0.02, cast: false });
-  put(g, new THREE.CylinderGeometry(0.29, 0.26, 0.09, 26, 1, true), panM, WH.x, WH.y, FZ + 0.37, { cast: false });
-  put(g, new THREE.CylinderGeometry(0.26, 0.26, 0.01, 26), panM, WH.x, WH.y, FZ + 0.33, { cast: false });
-  put(g, new THREE.CylinderGeometry(0.03, 0.03, 0.06, 10), MAT.steel, WH.x, WH.y, FZ + 0.36, { cast: false });
-  gB(g, WH.x + 0.3, WH.x + 0.46, WH.y + 0.1, WH.y + 0.24, FZ, FZ + 0.05, MAT.black, { cast: false });
+  // (natur-haus2: housing, splash pan, pedal, the slip bucket beside it: garden/details_haus2_ton.js)
   // the stool (seat at 0.45) east of the wheel: one sits facing west, the window light from the left
   const sx = WH.x + 0.52;
   put(g, new THREE.CylinderGeometry(0.17, 0.17, 0.04, 18), AM.wood, sx, WH.y, FZ + 0.43, { cast: false });
@@ -343,13 +195,6 @@ const WH = { x: -0.84, y: -1.0 };
       { rx: Math.sin(a) * 0.12, rz: -Math.cos(a) * 0.12, cast: false }
     );
   }
-  // slip bucket and a sponge beside the wheel
-  put(g, new THREE.CylinderGeometry(0.12, 0.1, 0.3, 16), MAT.zinc, WH.x - 0.05, WH.y + 0.42, FZ + 0.15, {
-    cast: false,
-  });
-  put(g, new THREE.CylinderGeometry(0.11, 0.11, 0.01, 16), CLAY.wet, WH.x - 0.05, WH.y + 0.42, FZ + 0.27, {
-    cast: false,
-  });
 }
 lcol(r, WH.x - 0.3, WH.x + 0.3, WH.y - 0.3, WH.y + 0.3, FZ, FZ + 0.42, 'wheel');
 lcol(r, WH.x + 0.36, WH.x + 0.68, WH.y - 0.16, WH.y + 0.16, FZ, FZ + 0.45, 'stool');
@@ -390,18 +235,14 @@ const bowlGeo = new THREE.LatheGeometry(
 );
 const lumpPos = clayGeo.attributes.position.array.slice();
 {
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.025, 28), MAT.alu);
-  disc.position.y = 0.012;
-  head.add(disc);
+  // (natur-haus2: the disc with its rings: garden/details_haus2_innen.js toepferei)
   const clay = new THREE.Mesh(clayGeo, plain({ color: 0x8b8176, roughness: 0.55 }));
   clay.position.y = 0.025;
   clay.name = 'clay';
   head.add(clay);
-  for (const o of [disc, clay]) {
-    o.userData.noMerge = true;
-    o.castShadow = false;
-    o.receiveShadow = true;
-  }
+  clay.userData.noMerge = true;
+  clay.castShadow = false;
+  clay.receiveShadow = true;
 }
 function clayShape(k) {
   const p = clayGeo.attributes.position,
@@ -424,54 +265,9 @@ function clayShape(k) {
   gB(g, x0 + 0.01, x1 - 0.01, y0 + 0.01, y1 - 0.01, z, z + 0.008, KM.cream, { cast: false });
   soft(g, x0 + 0.22, x0 + 0.46, y0 + 0.08, y0 + 0.26, z + 0.008, z + 0.13, 0.03, CLAY.wet, { ry: 0.2, cast: false });
   soft(g, x0 + 0.52, x0 + 0.64, y0 + 0.12, y0 + 0.24, z + 0.008, z + 0.07, 0.03, CLAY.leather, { cast: false });
-  soft(g, x1 - 0.2, x1 - 0.1, y0 + 0.2, y0 + 0.28, z + 0.008, z + 0.04, 0.012, KM.yellow, { cast: false });
   vessel(g, 'bowl', x1 - 0.12, y0 + 0.1, z + 0.008, 0.07, 0.06, panM);
-  for (const [dx, m] of [
-    [0.06, AM.wood],
-    [0.16, AM.wood],
-  ])
-    put(g, new THREE.CylinderGeometry(0.012, 0.012, 0.08, 6), m, x0 + dx, y1 - 0.06, z + 0.02, {
-      rz: Math.PI / 2,
-      cast: false,
-    });
-  gB(g, x0 + 0.07, x0 + 0.15, y1 - 0.065, y1 - 0.055, z + 0.019, z + 0.021, MAT.steel, { cast: false });
-  for (let k = 0; k < 4; k++)
-    gB(
-      g,
-      x0 + 0.7 + k * 0.05,
-      x0 + 0.74 + k * 0.05,
-      y1 - 0.14,
-      y1 - 0.04,
-      z + 0.008,
-      z + 0.012,
-      [AM.wood, MAT.steel, AM.wood, KM.red][k],
-      { cast: false }
-    );
-  // below: two bags of clay, a reclaim bucket
-  soft(
-    g,
-    x0 + 0.08,
-    x0 + 0.42,
-    y0 + 0.04,
-    y1 - 0.04,
-    FZ,
-    FZ + 0.2,
-    0.05,
-    new THREE.MeshStandardMaterial({ color: 0xdcdedb, roughness: 0.35 }),
-    { puff: 0.02, cast: false }
-  );
-  soft(
-    g,
-    x0 + 0.46,
-    x0 + 0.78,
-    y0 + 0.04,
-    y1 - 0.04,
-    FZ,
-    FZ + 0.18,
-    0.05,
-    new THREE.MeshStandardMaterial({ color: 0xd0d3cf, roughness: 0.35 }),
-    { puff: 0.02, cast: false }
-  );
+  // (natur-haus2: the canvas, the cutting wire, the tools, the sponge)
+  // (below: two bags of clay – natur-haus2)
   lcol(r, x0, x1, y0, y1, FZ, z + 0.1, 'wedging');
 }
 // ---- the kiln (a small top loader on a stand) in the north-east corner, its controller on the east wall ----
@@ -479,40 +275,13 @@ const KI = { x: 1.1, y: 1.4 };
 const kilnLed = bulbMat(0x2a0d08),
   kilnEye = bulbMat(0x1a0d06);
 {
-  for (const [dx, dy] of [
-    [-0.18, -0.18],
-    [0.18, -0.18],
-    [-0.18, 0.18],
-    [0.18, 0.18],
-  ])
-    gB(g, KI.x + dx - 0.015, KI.x + dx + 0.015, KI.y + dy - 0.015, KI.y + dy + 0.015, FZ, FZ + 0.3, MAT.blacksteel, {
-      cast: false,
-    });
-  gB(g, KI.x - 0.22, KI.x + 0.22, KI.y - 0.22, KI.y + 0.22, FZ + 0.28, FZ + 0.31, MAT.blacksteel, { cast: false });
-  put(g, new THREE.CylinderGeometry(0.26, 0.26, 0.5, 8), kilnM, KI.x, KI.y, FZ + 0.56, {
-    ry: Math.PI / 8,
-    cast: false,
-  });
-  for (const z of [0.36, 0.56, 0.76])
-    put(g, new THREE.CylinderGeometry(0.265, 0.265, 0.02, 8), MAT.steel, KI.x, KI.y, FZ + z, {
-      ry: Math.PI / 8,
-      cast: false,
-    });
-  put(g, new THREE.CylinderGeometry(0.25, 0.26, 0.06, 8), MAT.blacksteel, KI.x, KI.y, FZ + 0.84, {
-    ry: Math.PI / 8,
-    cast: false,
-  });
-  gB(g, KI.x - 0.12, KI.x + 0.12, KI.y - 0.02, KI.y + 0.02, FZ + 0.87, FZ + 0.9, MAT.black, { cast: false });
+  // (natur-haus2: stand, jacket, bands, lid, the control box and its hose: garden/details_haus2_ton.js; here what glows)
   put(g, new THREE.CylinderGeometry(0.018, 0.018, 0.02, 10), kilnEye, KI.x - 0.25, KI.y, FZ + 0.58, {
     rz: Math.PI / 2,
     cast: false,
   });
-  // controller box with a display on the east wall, a cable
-  gB(g, xi1 - 0.08, xi1, KI.y - 0.12, KI.y + 0.08, FZ + 1.1, FZ + 1.36, MAT.black, { cast: false });
-  gB(g, xi1 - 0.085, xi1 - 0.08, KI.y - 0.08, KI.y + 0.04, FZ + 1.26, FZ + 1.32, kilnLed, { cast: false });
-  put(g, new THREE.CylinderGeometry(0.008, 0.008, 0.7, 5), MAT.black, xi1 - 0.03, KI.y - 0.02, FZ + 0.75, {
-    cast: false,
-  });
+  // the display of the control box on the east wall
+  gB(g, xi1 - 0.0835, xi1 - 0.0812, KI.y - 0.08, KI.y + 0.04, FZ + 1.26, FZ + 1.32, kilnLed, { cast: false });
 }
 lcol(r, KI.x - 0.3, xi1, KI.y - 0.3, yi1, FZ, FZ + 0.9, 'kiln');
 // ---- the PV battery and charge controller (they were there before) under the south wall ----
@@ -1361,16 +1130,7 @@ GACTS.push({
 });
 // ---- glazing: three buckets of glaze in front of the shelves; the bisque-fired bowls are dipped (then a glaze firing) ----
 {
-  const cols = [0x9dbfae, 0x2d4f8c, 0xf1ede5];
-  cols.forEach((c, i) => {
-    const x = 0.22 + i * 0.2,
-      y = 1.3;
-    put(g, new THREE.CylinderGeometry(0.085, 0.075, 0.2, 16), MAT.zinc, x, y, FZ + 0.1, { cast: false });
-    put(g, new THREE.CylinderGeometry(0.078, 0.078, 0.01, 16), plain({ color: c, roughness: 0.4 }), x, y, FZ + 0.19, {
-      cast: false,
-    });
-  });
-  put(g, new THREE.TorusGeometry(0.05, 0.006, 4, 12, Math.PI), MAT.steel, 0.42, 1.3, FZ + 0.26, { cast: false });
+  // (natur-haus2: the buckets: garden/details_haus2_ton.js)
   lcol(r, 0.12, 0.74, 1.2, 1.4, FZ, FZ + 0.22, 'glaze');
 }
 GACTS.push({
@@ -1609,7 +1369,7 @@ GACTS.push({
   });
 }
 // natur-haus2 (23.12.2026): what makes it a room one stays in, and its light in the evening (garden/details_haus2_innen.js)
-atelierDinge({ b, g, r, FZ, zf, zTop, xi0, xi1, yi0, yi1, wt, SB, AM, LP, innen: atelierIn });
+atelierDinge({ b, g, r, FZ, zf, zTop, xi0, xi1, yi0, yi1, wt, SB, AM, LP, WH, KI, SH, head, innen: atelierIn });
 // ---- static parts: the room's furniture into the palette, no sun shadows indoors ----
 paletteize(g, []);
 bldEnd();

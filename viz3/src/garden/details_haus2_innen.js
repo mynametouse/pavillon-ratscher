@@ -14,9 +14,10 @@ import { KERN } from '../core/kern.js';
 import { bulbMat, GLAMPS, GROOMS, KM, twin } from './garten_kit.js';
 import { gB, lcol } from './site_base.js';
 import { dunkel, fertig, LEINEN, lichtfeld, scheinfenster, scheinK } from './details_haus2.js';
-import { satz } from './details_haus2_netz.js';
+import { lin, rausch, satz } from './details_haus2_netz.js';
 import * as D from './details_haus2_dinge.js';
 import * as T from './details_haus2_stube.js';
+import * as O from './details_haus2_ton.js';
 // ---------------- cloth in the style's colours ----------------
 const zwilling = (m, name) => {
   const s = twin(m);
@@ -361,6 +362,21 @@ export function atelierDinge(C) {
     );
   }
   // ---- the work table: brushes with bristles, pencils, and tea, because one stays longer than one meant to ----
+  // (one works at it from the room, looking out: the drawing's upper edge towards the window)
+  {
+    const F = [0xd8452f, 0xf3c43b, 0x2d4f8c, 0xf4f1ea, 0x3f6b3a, 0x6b3a2a, 0xe0a0a0],
+      auf = (u, y, dreh, fn) => K.an({ x: wt.x0 + u, y, z: wt.z, dreh }, fn);
+    auf(0.302, -0.075, 97, () => O.palette(K, F));
+    F.forEach((c, i) =>
+      auf(0.042 + (i % 3) * 0.006, -0.262 + i * 0.037, [8, -5, 12, -9, 3, -12, 6][i], () =>
+        O.farbtube(K, c, [1, 0.35, 0.8, 0.15, 1, 0.6, 0.9][i])
+      )
+    );
+    auf(0.1, 0.098, 74, () => O.lappen(K, 0.15, 0.14, F));
+    auf(0.428, 0.27, 84, () => O.skizzenbuch(K));
+    auf(0.1, 0.285, -4, () => O.gelenklampe(K));
+    auf(0.44, 0.625, 0, () => O.malglas(K));
+  }
   K.an({ x: wt.x0 + 0.12, y: 0.42, z: wt.z }, () => T.pinselglas(K, 9));
   K.an({ x: wt.x0 + 0.19, y: 0.545, z: wt.z }, () => T.pinselglas(K, 7, { krug: 0x9dbfae }));
   K.an({ x: wt.x0 + 0.47, y: 1.21, z: wt.z }, () => D.stiftdose(K));
@@ -466,6 +482,7 @@ export function atelierDinge(C) {
     for (const p of D.lichterkette(K, P, 4, 0.07))
       K.kugel(p, [0.0105, 0.0105, 0.0165], 0xffffff, { k: 'l', n: 8, m: 6 });
   }
+  toepferei(C, K, G);
   fertig(g, G, { name: 'atelier:gross', fern: 0.4, schatten: false });
   fertig(g, K, { name: 'atelier:klein', fern: 0.13, schatten: false });
   // ---- the bunch at the south window follows the year: garden flowers, then what was dried, fir and rose hips in winter ----
@@ -499,6 +516,120 @@ export function atelierDinge(C) {
   });
   lcol(r, wt.x0 + 0.06, wt.x0 + 0.5, -0.26, 0.1, FZ, FZ + 0.18, 'kiste');
   abend(C, innen);
+}
+const CANVAS = [0xd6ccb8, 0xc4b9a6].map(lin);
+// the potter's corner: the wheel, its turning head, the kiln with its control box, clay in bags, slip and glazes
+function toepferei({ FZ, xi0, xi1, yi0, WH, KI, SH, head }, K, G) {
+  G.an({ x: WH.x, y: WH.y, z: FZ }, () => O.drehscheibe(G));
+  K.an({ x: WH.x, y: WH.y, z: FZ }, () => {
+    K.kugel([-0.19, -0.1, 0.341], [0.036, 0.028, 0.017], 0xd2a74c, {
+      n: 12,
+      m: 7,
+      form: d => 0.94 + 0.12 * Math.sin(d[0] * 9 + d[1] * 7) * Math.cos(d[2] * 8),
+    });
+  });
+  G.an({ x: WH.x - 0.05, y: WH.y + 0.42, z: FZ, dreh: 40 }, () => D.eimer(G, 0.115, 0.29, { voll: 0x8b8176 }));
+  const H = satz(518);
+  H.drehe(
+    [
+      [0, -0.0005],
+      [0.147, -0.0005],
+      [0.15, 0.0025],
+      [0.15, 0.022],
+      [0.1475, 0.0245],
+      [0.1365, 0.0245],
+      [0.1355, 0.0232],
+      [0.1335, 0.0232],
+      [0.1325, 0.0245],
+      [0.1185, 0.0245],
+      [0.1175, 0.0232],
+      [0.1155, 0.0232],
+      [0.1145, 0.0245],
+      [0, 0.0245],
+    ],
+    0xc2c6c8,
+    { k: 'b', seg: 44 }
+  );
+  // the film of slip round the clay
+  H.drehe(
+    [
+      [0.124, 0.0247],
+      [0.112, 0.0252],
+      [0, 0.0252],
+    ],
+    0x9d9286,
+    { k: 'g', seg: 30, form: w => 0.95 + 0.07 * Math.sin(w * 3 + 1) * Math.sin(w * 7) }
+  );
+  fertig(head, H, { name: 'atelier:scheibe', fern: 0.13, schatten: false });
+  G.an({ x: KI.x, y: KI.y, z: FZ }, () => O.brennofen(G));
+  K.an({ x: xi1, y: KI.y - 0.02, z: FZ + 1.1, dreh: 90 }, () => O.ofenregler(K));
+  // clay: on the lowest board of the shelf and under the wedging table; slip in the blue bucket
+  const ym = (SH.y0 + SH.y1) / 2,
+    zb = SH.z[0] + 0.022;
+  G.an({ x: -0.102, y: ym + 0.004, z: zb, dreh: 3 }, () => O.tonsack(G, 0.088, 0.1, 0.17));
+  G.an({ x: 0.104, y: ym - 0.004, z: zb, dreh: -4 }, () =>
+    O.tonsack(G, 0.088, 0.1, 0.16, { f: 0x9a5f42, band: 0x2f6f9f })
+  );
+  G.an({ x: 0.5, y: ym, z: zb, dreh: 200 }, () => D.eimer(G, 0.108, 0.25, { k: 'g', f: 0x3f6e9a, voll: 0x8b8176 }));
+  G.an({ x: xi0 + 0.25, y: yi0 + 0.18, z: FZ, dreh: 2 }, () => O.tonsack(G, 0.16, 0.13, 0.17));
+  G.an({ x: xi0 + 0.62, y: yi0 + 0.175, z: FZ, dreh: -5 }, () => O.tonsack(G, 0.15, 0.125, 0.15, { band: 0xe0b02e }));
+  // the shelf: pots drying (the player's bowls beside them: garden/atelier.js MYBOWLS), fired once, glazed; two great ones on top
+  {
+    const auf = (S, brett, x, y, art, q, h, stufe, f, o = {}) =>
+        S.an({ x, y: ym + y, z: SH.z[brett] + 0.022 + (o.z || 0), dreh: o.dreh ?? S.z(0, 360) }, () =>
+          O.gefaess(S, art, q, h, stufe, f, o)
+        ),
+      [SALBEI, BLAU, HONIG, WEISS, BRAUN, MOOS] = [0x9dbfae, 0x2d4f8c, 0xc0883a, 0xf1ede5, 0x3b2418, 0x7a9a5a];
+    auf(K, 1, -0.125, 0.01, 'schale', 0.062, 0.058, 'leder');
+    auf(K, 1, -0.015, -0.035, 'becher', 0.036, 0.082, 'leder', 0, { dreh: 40 });
+    auf(K, 1, 0.075, 0.045, 'becher', 0.036, 0.08, 'leder', 0, { dreh: 95 });
+    auf(K, 1, 0.19, 0.0, 'vase', 0.066, 0.2, 'leder');
+    auf(K, 2, -0.14, 0.02, 'vase', 0.074, 0.225, 'schrueh');
+    auf(K, 2, -0.02, -0.02, 'schale', 0.07, 0.064, 'schrueh');
+    auf(K, 2, 0.09, 0.05, 'becher', 0.036, 0.08, 'schrueh', 0, { dreh: 130 });
+    auf(K, 2, 0.195, 0.0, 'krug', 0.062, 0.165, 'schrueh', 0, { dreh: 235 });
+    auf(K, 2, 0.345, -0.03, 'schale', 0.052, 0.05, 'schrueh');
+    auf(K, 2, 0.445, 0.04, 'flasche', 0.066, 0.205, 'schrueh');
+    auf(K, 2, 0.535, -0.05, 'becher', 0.035, 0.08, 'schrueh', 0, { dreh: 70 });
+    for (let i = 0; i < 3; i++)
+      auf(K, 2, 0.633 + i * 0.001, 0.025, 'schale', 0.063, 0.052, 'schrueh', 0, { z: i * 0.017 });
+    auf(K, 3, -0.135, 0.015, 'vase', 0.08, 0.245, 'glasur', SALBEI, { f2: 0x54785f });
+    auf(K, 3, 0.0, -0.025, 'schale', 0.075, 0.068, 'glasur', BLAU);
+    auf(K, 3, 0.155, 0.02, 'krug', 0.066, 0.185, 'glasur', HONIG, { dreh: 215, f2: 0x8a5524 });
+    auf(K, 3, 0.35, 0.02, 'flasche', 0.074, 0.225, 'glasur', WEISS, { f2: 0x6f8fa6 });
+    auf(K, 3, 0.45, -0.045, 'becher', 0.038, 0.085, 'glasur', BRAUN, { dreh: 110, f2: 0xb98a4a });
+    auf(K, 3, 0.55, 0.02, 'schale', 0.061, 0.056, 'glasur', MOOS);
+    auf(K, 3, 0.655, 0.0, 'vase', 0.064, 0.175, 'glasur', SALBEI);
+    auf(G, 4, 0.05, 0.0, 'vase', 0.125, 0.345, 'glasur', BLAU, { f2: 0x1c3563 });
+    auf(G, 4, 0.45, 0.01, 'krug', 0.09, 0.245, 'glasur', HONIG, { dreh: 200 });
+  }
+  // the wedging table: its canvas, the cutting wire, the tools, a sponge
+  {
+    const x = xi0,
+      y = yi0,
+      z = FZ + 0.808;
+    K.kasten(
+      x + 0.009,
+      -0.449,
+      y + 0.009,
+      y + 0.351,
+      z,
+      z + 0.0012,
+      (u, v) => (rausch(u * 9, v * 9) > 0.62 ? CANVAS[1] : CANVAS[0]),
+      { k: 's' }
+    );
+    K.an({ x: x + 0.112, y: y + 0.292, z: z + 0.0012, dreh: 3 }, () => O.schneidedraht(K));
+    K.an({ x: x + 0.675, y: y + 0.265, z: z + 0.0012 }, () => O.toepferwerkzeug(K));
+    K.kugel([x + 0.1, y + 0.1, z + 0.019], [0.052, 0.038, 0.0185], 0xd2a74c, {
+      n: 14,
+      m: 8,
+      form: d => 0.93 + 0.1 * Math.sin(d[0] * 11 + d[1] * 8) * Math.cos(d[2] * 9 + d[0] * 5),
+    });
+  }
+  // the three glazes before the shelves (the bowls are dipped here: garden/atelier.js „glasieren“)
+  [0x9dbfae, 0x2d4f8c, 0xf1ede5].forEach((c, i) =>
+    G.an({ x: 0.22 + i * 0.2, y: 1.3, z: FZ }, () => O.glasureimer(G, c, { stab: i === 1 }))
+  );
 }
 // ===================== the evening =====================
 // The lantern, the candles and the string glow when it gets dark; somebody near: the one garden light goes to the lantern (its own lamp of the list, without a

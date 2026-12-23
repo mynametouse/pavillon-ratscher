@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { lin, satz } from '../../src/garden/details_haus2_netz.js';
 import * as D from '../../src/garden/details_haus2_dinge.js';
 import * as T from '../../src/garden/details_haus2_stube.js';
+import * as O from '../../src/garden/details_haus2_ton.js';
 import { FELDER, FLECKEN_N, malFeld, ZELLE } from '../../src/garden/details_haus2_flecken.js';
 
 // name → [what builds it, from where to where it reaches (lowest, highest: metres), at most so many triangles]
@@ -52,12 +53,38 @@ const STEHT = {
   kaktus: [S => T.topfpflanze(S, 'kaktus'), 0, [0.13, 0.19], 1900],
   basilikum: [S => T.topfpflanze(S, 'basilikum'), 0, [0.15, 0.23], 1900],
   sukkulente: [S => T.topfpflanze(S, 'sukkulente'), 0, [0.09, 0.15], 900],
+  // the potter's corner (garden/details_haus2_ton.js)
+  drehscheibe: [S => O.drehscheibe(S), 0, [0.415, 0.425], 5600],
+  brennofen: [S => O.brennofen(S), 0, [1.09, 1.12], 3400],
+  tonsack: [S => O.tonsack(S, 0.16, 0.13, 0.17), 0, [0.25, 0.28], 2300],
+  glasureimer: [S => O.glasureimer(S, 0x2d4f8c), 0, [0.198, 0.206], 1900],
+  glasureimerStab: [S => O.glasureimer(S, 0x2d4f8c, { stab: 1 }), 0, [0.32, 0.35], 1900],
+  palette: [
+    S => O.palette(S, [0xd8452f, 0xf3c43b, 0x2d4f8c, 0xf4f1ea, 0x3f6b3a, 0x6b3a2a, 0xe0a0a0]),
+    0,
+    [0.014, 0.024],
+    2600,
+  ],
+  farbtube: [S => O.farbtube(S, 0xd8452f), 0, [0.021, 0.026], 420],
+  farbtubeLeer: [S => O.farbtube(S, 0xd8452f, 0.15), 0, [0.021, 0.026], 420],
+  lappen: [S => O.lappen(S, 0.15, 0.14, [0xd8452f, 0x2d4f8c]), 0, [0.015, 0.05], 900],
+  skizzenbuch: [S => O.skizzenbuch(S), 0, [0.012, 0.04], 2600],
+  malglas: [S => O.malglas(S), 0, [0.13, 0.131], 900],
+  gelenklampe: [S => O.gelenklampe(S), 0, [0.43, 0.47], 2900],
+  toepferwerkzeug: [S => O.toepferwerkzeug(S), 0, [0.01, 0.014], 600],
+  schneidedraht: [S => O.schneidedraht(S), 0, [0.016, 0.018], 300],
+  vase: [S => O.gefaess(S, 'vase', 0.08, 0.245, 'glasur', 0x9dbfae, { f2: 0x54785f }), 0, [0.24, 0.25], 2300],
+  flasche: [S => O.gefaess(S, 'flasche', 0.074, 0.225, 'glasur', 0xf1ede5), 0, [0.22, 0.23], 2200],
+  schale: [S => O.gefaess(S, 'schale', 0.075, 0.068, 'glasur', 0x2d4f8c), 0, [0.066, 0.07], 1300],
+  toepferbecher: [S => O.gefaess(S, 'becher', 0.036, 0.08, 'leder'), 0, [0.078, 0.082], 1100],
+  krug: [S => O.gefaess(S, 'krug', 0.066, 0.185, 'schrueh'), 0, [0.18, 0.2], 2000],
 };
 const HAENGT = {
   wickel: [S => D.wickel(S, 0.13, 0.008, 0xd0601c), 2200],
   gehoerschutz: [S => D.gehoerschutz(S), 700],
   nistkasten: [S => D.nistkasten(S, { fertig: 1 }), 400],
   hufeisen: [S => D.hufeisen(S), 200],
+  ofenregler: [S => O.ofenregler(S), 700],
   glasHaengt: [S => D.glas(S, 1, { haengt: 1 }), 300],
   wespennest: [S => D.wespennest(S), 500],
   hakenleiste: [S => T.hakenleiste(S), 700],
