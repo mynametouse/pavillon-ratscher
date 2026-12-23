@@ -409,15 +409,16 @@ float bwFB( vec2 p ) { return 0.5 + 0.5 * sin( p.x + 1.7 * sin( p.y * 0.73 + 1.1
 // v25-blick: tramlines in the two fields next to the garden (on the photo they are freshly sown and bare) – the tractor's wheels, a pair every 18 m along
 // the field's long side, as the drill went on the photo. Nothing says so plainly from above that a green plane is a field. fw: the pixel on the ground (m)
 float bwSpur( vec2 p, float fw ) {
-  float a = dot( p, vec2( 0.7785, 0.6276 ) ), b = dot( p, vec2( 0.97, - 0.242 ) ), s;
+  float a = dot( p, vec2( 0.7785, 0.6276 ) ), b = dot( p, vec2( 0.97, - 0.242 ) ), s = 0.0, k = 1.0;
   if ( a > 26.0 && a < 135.0 && abs( dot( p, vec2( 0.6276, - 0.7785 ) ) ) < 170.0 ) s = a - 38.0;
   else if ( b < - 72.0 && b > - 200.0 && abs( p.y - 55.0 ) < 80.0 ) s = b + 86.0;
-  else return 0.0;
+  else k = 0.0;
   s = abs( abs( s - 18.0 * floor( s / 18.0 + 0.5 ) ) - 0.9 );
-  return clamp( ( 0.2 - s ) / fw + 0.5, 0.0, 1.0 ) * min( 1.0, 0.4 / fw );
+  return k * clamp( ( 0.2 - s ) / fw + 0.5, 0.0, 1.0 ) * min( 1.0, 0.4 / fw );
 }
 // a field's crop as one surface in its colour of today (cls: its class; c: the photo's colour there) – the full tint, weighted by the caller
 vec3 bwCropT( int cls, vec2 p, vec3 c, float dist, float sinEl, float fw ) {
+  vec3 r = c; // (v25-fluss: one way out, X4000)
   int row = bwCrop( cls, p ) - ${BWPHAENO.CROP0};
   if ( row >= 0 && row < ${NC} ) {
     vec4 fc = uBwFc[ row ], fh = uBwFh[ row ];
@@ -439,9 +440,9 @@ vec3 bwCropT( int cls, vec2 p, vec3 c, float dist, float sinEl, float fw ) {
     // the soil between the plants, in their shade
     // (only from where the plants are too small to see one by one: close by they stand there themselves, on their soil)
     float app = 1.0 - pow( 1.0 - cover, mix( 1.0, min( 1.0 / sinEl, 6.0 ), smoothstep( 8.0, 45.0, dist ) ) );
-    return mix( mix( soil * ( 1.0 - 0.35 * cover ), can, app ), c, 0.15 );
+    r = mix( mix( soil * ( 1.0 - 0.35 * cover ), can, app ), c, 0.15 );
   }
-  return c;
+  return r;
 }
 vec3 bwFar( vec2 p, vec3 c, float dist ) {
   vec2 dx = dFdx( p ), dy = dFdy( p );
