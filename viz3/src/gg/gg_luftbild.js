@@ -196,22 +196,29 @@ export const GGLUFT = (() => {
   }
   function kronen(pr) {
     const nur = U.was === 'baum',
-      K = kasten();
-    let h = '';
-    for (const b of GGBEST.baeume(K ? { kasten: K } : undefined)) {
-      if (b.weg || b.fehlt) continue;
-      const c = pr(b.x, b.y, 0.05),
-        e = pr(b.x + b.r, b.y, 0.05),
-        r = Math.hypot(e[0] - c[0], e[1] - c[1]),
+      K = nur ? kasten() : null; // (with houses, fences and border only the garden's own, as ever)
+    let h = '',
+      an = false;
+    const kreis = (x, y, r, cls) => {
+      const c = pr(x, y, 0.05),
+        e = pr(x + r, y, 0.05),
         xy = `cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}"`;
-      h += `<circle class="gg-luft-baum${nur ? ' nur' : ''}${nur && U.ueber === b.idx ? ' an' : ''}" ${xy} r="${r.toFixed(1)}"/>`;
+      h += `<circle class="gg-luft-baum${cls}" ${xy} r="${Math.hypot(e[0] - c[0], e[1] - c[1]).toFixed(1)}"/>`;
+      return xy;
+    };
+    const baum = b => {
+      const hier = nur && U.ueber === b.idx,
+        xy = kreis(b.x, b.y, b.r, (nur ? ' nur' : '') + (hier ? ' an' : ''));
+      if (hier) an = true;
       if (nur) h += `<circle class="gg-luft-stamm" ${xy} r="2.2"/>`;
-    }
+    };
+    for (const b of GGBEST.baeume(K ? { kasten: K } : undefined)) if (!b.weg && !b.fehlt) baum(b);
+    // (beyond the edge of the photo only the one under the pointer)
+    const q = nur && U.ueber != null && !an ? GBBEST.baum(U.ueber) : null;
+    if (q) baum(q);
     if (nur && U.neu && GGBEST.hand.art() === U.neu.art) {
-      const m = GGBEST.inDerHand ? GGBEST.inDerHand() : null, // (as large as it will stand: the wheel chooses, v27-arten)
-        c = pr(U.neu.x, U.neu.y, 0.05),
-        e = pr(U.neu.x + ((m && m.r) || GBBESTREIN.ARTEN[U.neu.art].r || 3), U.neu.y, 0.05);
-      h += `<circle class="gg-luft-baum nur neu" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.hypot(e[0] - c[0], e[1] - c[1]).toFixed(1)}"/>`;
+      const m = GGBEST.inDerHand ? GGBEST.inDerHand() : null; // (as large as it will stand: the wheel chooses, v27-arten)
+      kreis(U.neu.x, U.neu.y, (m && m.r) || GBBESTREIN.ARTEN[U.neu.art].r || 3, ' nur neu');
     }
     return h;
   }
@@ -575,9 +582,10 @@ export const GGLUFT = (() => {
       return true;
     }
     G.ansicht('plan', ort ? o : { ganz: true });
+    // (when the flight is over – on a slow computer that takes a while; who goes elsewhere meanwhile is not called back)
     let n = 0;
     const t = setInterval(() => {
-      if (!rahmen() || ++n > 75) return clearInterval(t);
+      if (!rahmen() || ++n > 750 || (n > 25 && !plan())) return clearInterval(t);
       if (!plan() || fliegt()) return;
       clearInterval(t);
       los();

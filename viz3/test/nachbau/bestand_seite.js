@@ -88,6 +88,8 @@ window.BE = (() => {
     for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) k++;
     return k;
   }
+  // … only where each of them is, how high and from when on: a model's box lies closer round it once it was moved (turned with it instead of round its corners)
+  const ort = L => L.map(t => t.split(' ')).map(q => [q[0], q[1], q[5], q[6], q[7]].join(' '));
   const welche = (a, b) => { const L = []; for (let i = 0; i < Math.max(a.length, b.length) && L.length < 4; i++) if (a[i] !== b[i]) L.push(i + ': ' + b[i] + ' → ' + a[i]); return L; };
   // the walls of the houses, as the vehicles and whoever walks out there meet them (world/worldcol.js), within 300 m
   function waende() {
@@ -130,5 +132,5 @@ window.BE = (() => {
     if (n) q.bild = [dx / n, dy / n];
     return q;
   }
-  return { cv, ev, wie, pix, boden, wo, sicht, treffer, baum, kol, anders, welche, waende, netze, best, heute, sel, eig, mitte, hoch, rec };
+  return { cv, ev, wie, pix, boden, wo, sicht, treffer, baum, kol, ort, anders, welche, waende, netze, best, heute, sel, eig, mitte, hoch, rec };
 })();

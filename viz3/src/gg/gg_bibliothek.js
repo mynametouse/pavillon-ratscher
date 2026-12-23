@@ -468,7 +468,13 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       // v27-menue: a building of the neighbours is put right, never a change of the draft – they are no things of the garden, dinge({ nachbar: true }) gives them
       const nebenan = d => !!d.nachbar || /^h:nb-/.test(d.key),
         D = window.GBBEST && window.GBBEST.dinge ? window.GBBEST.dinge.bind(window.GBBEST) : () => [];
-      for (const d of [...D().filter(d => !nebenan(d)), ...D({ nachbar: true }).filter(nebenan)]) {
+      // (the ones next to the garden first)
+      const g = window.GBLAGE && window.GBLAGE.garten,
+        weit = d => (g && GPLAN.RULES ? GPLAN.RULES.edgeDist(d.r.c[0], d.r.c[1], g) : 0),
+        NB = D({ nachbar: true })
+          .filter(nebenan)
+          .sort((a, b) => weit(a) - weit(b));
+      for (const d of [...D().filter(d => !nebenan(d)), ...NB]) {
         const id = d.key.slice(2),
           nb = nebenan(d);
         out.push({

@@ -38,6 +38,7 @@ gbau/gb_fremd.js            # v25-haerte what a saved plan holds that this versi
 gbau/gb_lage.js             # lage what the planner's modules share with the garden at its real place: rounding and headings along the garden, the border, computing in the drawing, stored plans (GBLAGE)
 gbau/gb_bestand_rein.js     # feat/garten-bestand2 the garden of today put right: the format in the plan of the site (trees, small things, buildings), sizes – pure (GBBESTREIN)
 gbau/gb_baumart_rein.js     # v27-arten how each kind of tree and shrub that already stands looks: shape, leaves, bark, days, blossom – data only (GBBAUMREIN)
+gbau/gb_baumschmuck_rein.js # v27-arten blossom and fruit of the trees that already stand: a crown's bunches as one net of small plates – pure, imports nothing (GBSCHMUCK)
 garden/heute_frueh.js       # garten-richtig the trees of today put right, read from this browser's plan before the ground is painted (HEUTEFIX)
 garden/rasen_echt.js        # garten-echt the lawn seen from above: drier and lusher places, shade under crowns and by the brook, trodden tracks – painted once (RASENECHT)
 garden/boden_rein.js        # natur-boden what the ground is like place by place: trodden ways, tufts, damp and dry – pure (BODENREIN)

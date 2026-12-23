@@ -15,13 +15,17 @@ import * as THREE from 'three';
 import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, patchSV, VEG } from '../core/assets.js';
-import { buildTreeKind, TREEG, treeLeafLevels, TREES } from '../garden/trees.js';
+import { blattStoff, buildTreeKind, TREEG, treeLeafLevels, TREES } from '../garden/trees.js';
 import { BAUMARTEN } from '../garden/baum_arten.js';
 import { BAUMLICHT } from '../garden/baum_licht.js';
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { LAUBJAHR } from '../garden/laub_jahr.js';
 import { getBarkTexture, getLeafTexture, leafTextureLater } from '../eztree/textures.js';
+import { GPBLFORM } from '../gplan/gp_bluete_form.js';
+import { GP3D } from '../gplan/gplan_3d.js';
 import { GBBAUMREIN } from './gb_baumart_rein.js';
+import { GBBESTREIN } from './gb_bestand_rein.js';
+import { GBSCHMUCK } from './gb_baumschmuck_rein.js';
 export const GBBAUMART = (() => {
   const { LOOK, BAU, stofffarbe } = GBBAUMREIN,
     HILF = { karten: BAUMARTEN.karten, wuchs: BAUMARTEN.wuchs, borke: BAUMARTEN.borke, kraft: BAUMARTEN.kraft },
@@ -148,6 +152,8 @@ export const GBBAUMART = (() => {
       ton: [], // i → its own shade of green
       tage: [], // i → days ahead of its kind or behind
       stufe: [],
+      putz: [], // the meshes of its blossom and its fruit
+      putzNetz: {}, // … and their nets: 'bl' | 'frucht' → [near, further off]
       leit: null,
       lv: null,
       doy: null,
@@ -245,6 +251,13 @@ export const GBBAUMART = (() => {
     netze(g);
   }
   function netze(g) {
+    // (its blossom and fruit hang on the places of its leaves: they come again with the day)
+    for (const m of g.putz) {
+      NETZE.remove(m);
+      m.dispose();
+    }
+    g.putz.length = 0;
+    g.doy = null;
     if (g.lv)
       for (const [b, l] of g.lv) {
         NETZE.remove(b, l);
@@ -270,6 +283,68 @@ export const GBBAUMART = (() => {
       return [b, l];
     });
     g.v = -1;
+  }
+  // ---------------- blossom and fruit: bunches at the tips of the twigs, one net a kind, drawn where its leaves are (gbau/gb_baumschmuck_rein.js) ----------------
+  let BLSTOFF = null;
+  function putzNetz(g, was) {
+    if (g.putzNetz[was]) return g.putzNetz[was];
+    const q = g.L[was],
+      A = GBBESTREIN.ARTEN[g.art],
+      [form, w, hoch, je] = was === 'bl' ? GBSCHMUCK.BL[q.id] : [q.form, q.w, q.t, q.n],
+      V = GPBLFORM.strauss(), // (the plain spot beside the leaves in the picture, and what makes white of it)
+      n = GBSCHMUCK.zahl(je, A.r, A.h),
+      b = GBSCHMUCK.netz(GP3D.spitzen(g.K.gbStufen[0]), {
+        form,
+        w,
+        t: hoch,
+        n,
+        ux: g.K.R / A.r,
+        uy: g.K.H / A.h,
+        hex: q.hex,
+        uv: [V.uv[0], V.uv[1]],
+        farbe: [0, 1, 2].map(i => V.col[i] / 0.62),
+        los: A.h * 7,
+      }),
+      att = [
+        ['position', b.pos, 3],
+        ['normal', b.nor, 3],
+        ['uv', b.uv, 2],
+        ['color', b.col, 3],
+      ].map(([k, a, i]) => [k, new THREE.BufferAttribute(a, i)]),
+      geo = [0, 1].map(() => {
+        const o = new THREE.BufferGeometry();
+        for (const [k, a] of att) o.setAttribute(k, a);
+        o.computeBoundingSphere();
+        return o;
+      });
+    return (g.putzNetz[was] = { geo, n: b.n, je: b.je });
+  }
+  // k: how much of it is out (0 … 1)
+  function putze(g, was, k) {
+    let L = g.putz.filter(m => m.userData.was === was);
+    if (k > 0 && !L.length) {
+      const N = putzNetz(g, was);
+      if (!BLSTOFF) BLSTOFF = blattStoff((TREES.oakA || TREES.ash).leaf.map, 0xffffff);
+      L = g.lv.map(([, l], s) => {
+        const m = new THREE.InstancedMesh(N.geo[s ? 1 : 0], BLSTOFF, 1);
+        m.instanceMatrix = l.instanceMatrix;
+        m.receiveShadow = true;
+        m.userData.noMerge = true;
+        m.userData.was = was;
+        m.userData.stufe = s;
+        m.count = 0;
+        m.visible = false;
+        m.name = g.leit.name + (was === 'bl' ? ', Blüten ' : ', Früchte ') + s;
+        NETZE.add(m);
+        g.putz.push(m);
+        return m;
+      });
+    }
+    if (!L.length) return;
+    const N = g.putzNetz[was];
+    // (further off half of them)
+    N.geo.forEach((o, i) => o.setDrawRange(0, Math.round(N.n * k * (i ? 0.5 : 1)) * N.je));
+    for (const m of L) m.userData.an = k > 0;
   }
   // ---------------- the year ----------------
   const tag = () => (LAUBJAHR.aus ? 172 : (LAUBJAHR.tag() ?? 172));
@@ -320,6 +395,11 @@ export const GBBAUMART = (() => {
     } else {
       zeige(g, null);
       eigen = !J.immer && (Z.phase !== 'sommer' || Z.f > 0.8);
+    }
+    for (const was of ['bl', 'frucht']) {
+      const q = L[was];
+      if (q && !q.voll)
+        putze(g, was, d >= q.von && d < q.bis ? Math.min(1, (d - q.von + 2) / 6, (q.bis - d + 1) / 5) : 0);
     }
     g.f = i => (eigen ? LAUBREIN.eigen(d, J, g.tage[i]).farbe : f);
     g.anteil = anteil;
@@ -379,6 +459,12 @@ export const GBBAUMART = (() => {
       b.computeBoundingSphere();
       l.computeBoundingSphere();
     });
+    for (const m of g.putz) {
+      const n1 = m.userData.an ? Z[m.userData.stufe] : 0;
+      m.count = n1;
+      m.visible = n1 > 0;
+      if (n1) m.computeBoundingSphere();
+    }
     return true;
   }
   function schritt(alles) {
@@ -483,6 +569,7 @@ export const GBBAUMART = (() => {
         bild: g.bild || null,
         anteil: g.anteil ?? null,
         phase: g.phase || null,
+        putz: [...new Set(g.putz.filter(m => m.userData.an).map(m => m.userData.was))],
         farbe: g.farbe ? g.farbe.map(v => Math.round(v * 1000) / 1000) : null,
         H: g.K ? g.K.H : null,
         R: g.K ? g.K.R : null,

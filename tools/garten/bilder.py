@@ -10,7 +10,8 @@
 Boots the built page (viz3/dist, ?szenario=gartenbau, render tier „hoch“, a June afternoon), sets every entry alone on the open lawn east
 of the garden (PLATZ), frames it (the camera always looks the same way, BLICK; the thing is turned towards it) and saves
 viz3/extra/garten-bilder/dist/gbau/bilder/<art>-<id>.jpg (400 × 300, ≤ 30 kB) plus index.json – what GBBILD (viz3/src/gbau/gb_bilder.js)
-serves to the library. art: bau (GBKAT.TYPEN), vorlage (GBKAT.VORLAGEN), pflanze and gilde (the planner's database, ten years old, in leaf).
+serves to the library. art: bau (GBKAT.TYPEN), vorlage (GBKAT.VORLAGEN), pflanze and gilde (the planner's database, ten years old, in leaf),
+heutebaum (v27-arten: a tree or shrub that stands already, GBBESTREIN.ARTEN, on the day of the year one knows it by).
 
 Nothing may hide the thing. Every picture is rendered three times from the same camera – with the thing, without it, and with a plain
 box in its place – and checked: the thing changed the picture where it should stand (with ↔ without), and nothing stands in front of
@@ -25,8 +26,8 @@ import argparse, base64, hashlib, json, os, re, socket, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'viz3', 'test'))
 ZIEL = os.path.join(ROOT, 'viz3', 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
-ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute']
-KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel|heute)-[a-z0-9]+(-[a-z0-9]+)*$')
+ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute', 'heutebaum']
+KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel|heute|heutebaum)-[a-z0-9]+(-[a-z0-9]+)*$')
 BREIT, HOCH = 400, 300          # the picture saved
 MAX_BYTES = 30000               # each
 MAX_ALLE = 16 * 1024 * 1024     # all together – about 600 pictures (3 MB in the brief for 95 entries, then 5 and 6 MB; Falko 18.12.: 8 MB or more, for the future)
@@ -77,6 +78,8 @@ def rezept(e):
         return dict(dreh=28, el=34, fov=40)
     if e['art'] == 'gilde':
         return dict(dreh=0, el=30, fov=40, frei=True)   # ten years old: grown up the middle tree (an alder: 20 m) hides the partners
+    if e['art'] == 'heutebaum':
+        return dict(dreh=0, el=9 if e['h'] > 5 else 13, fov=30)      # v27-arten: as one sees a tree standing in a meadow
     if e['art'] == 'pflanze':
         if e['schicht'] in ('baum', 'kleinbaum'):
             return dict(dreh=0, el=20, fov=30)
@@ -155,7 +158,9 @@ window.BT = (() => {
     const seen = new Set();
     for (const b of GPLAN.site().buildings) if (!seen.has(b.key)) { seen.add(b.key); L.push({ art: 'bestand', id: b.key, name: b.name, h: b.h }); }
     // garten-bestand (V20t): the small things of today (garden/heute_reg.js)
-    for (const H of window.HEUTE ? HEUTE.values() : []) L.push({ art: 'heute', id: H.key, name: H.name });
+    for (const H of window.HEUTE ? HEUTE.values() : []) if (!H.werk && !H.nachbar) L.push({ art: 'heute', id: H.key, name: H.name }); // (as GBBILD.alle: the machines and the neighbours' buildings have no card picture)
+    // v27-arten: the kinds of tree and shrub that stand already
+    for (const [id, A] of Object.entries(window.GBBAUMART ? GBBESTREIN.ARTEN : {})) L.push({ art: 'heutebaum', id, name: A.name, h: A.h, gruppe: A.gruppe });
     for (const d of window.GGDINGE ? GGDINGE.liste : [])
       L.push({ art: 'moebel', id: d.id, name: d.name, kat: d.kat, mass: d.mass, wand: !!d.wand, hoch: d.hoch || 0, decke: !!d.decke, klein: !!d.klein,
         licht: (d.nutzen || []).some(n => n.art === 'licht' || n.art === 'feuer'), rasen: !!d.neu && d.passt.includes('draussen') }); // natur-aussen: rasen – it stands on grass
@@ -219,9 +224,15 @@ window.BT = (() => {
     try { while (window.BWKARTE && BWKARTE.site && BWKARTE.site.job && n < 20000) { BWKARTE.tick(); n++; } } catch (e) {}
     return n;
   }
+  // v27-arten: the tree that stands already, set for its picture – gone again, the leaves of the day as before
+  function wegBaum(tag) {
+    if (S.baum) { GBBEST.grund(S.baum); S.baum = null; GBBAUMART.jetzt(); }
+    if (tag && S.tag) { S.tag = false; LAUBJAHR.setze(); }
+  }
   // ---- empty the place ----
   function leer() {
     wegDing();
+    wegBaum(true);
     for (const it of GBAU.state.items.slice()) GBAU.remove(it.id);
     if (GPLAN.state.items.length) { GPLAN.state.items.length = 0; GPLAN.changed({ now: true }); }
     if (S.bare) { GRASS.bare('garten-bilder', null); S.bare = false; }
@@ -302,6 +313,21 @@ window.BT = (() => {
         S.wand.visible = true;
         S.wand.updateMatrixWorld(true);
       }
+    } else if (e.art === 'heutebaum') {
+      const A = GBBESTREIN.ARTEN[e.id], L = GBBAUMREIN.LOOK[e.id], n = 4000, m = new T.Matrix4(), v = new T.Vector3();
+      LAUBJAHR.setze(L.tag || 172);
+      S.tag = true;
+      S.baum = GBBEST.grundState();
+      GBBEST.grund([...S.baum.filter(q => q[0] !== 'nr'), ['neu', n, x, y, e.id, A.h, A.r]]);
+      step(1);
+      GBBAUMART.jetzt();
+      // its leaves and its foot, where they are drawn (its place is kept in metres: gbau/gb_baumart.js)
+      const K = GBBAUMART.form(L.form), b = GBBEST.baeume ? [...BAUMREG.keys()].find(i => { const q = GBBEST.baum(i); return q && q.neu && Math.hypot(q.x - x, q.y - y) < 0.05; }) : null;
+      if (!K || b == null) throw new Error('kein Baum ' + e.id);
+      const [im, i] = BAUMREG.get(b).inst[0], P = K.gbStufen[0].attributes.position;
+      im.getMatrixAt(i, m);
+      for (let k = 0; k < P.count; k += 9) { v.set(P.getX(k) / K.R, Math.max(0, P.getY(k)) / K.H, P.getZ(k) / K.R).applyMatrix4(m); pts.push(v.x, -v.z, v.y); }
+      pts.push(x, y, gnd(x, y));
     } else if (e.art === 'bau') {
       // natur-aussen: lanterns that hang in a tree need one (an apple tree of ten years stands there for the picture)
       if (e.o && e.o.kette === 'baum') { GPLAN.setShow(true); GPLAN.setAge(12); GPLAN.add('apfel-rebella', x, y, { quiet: true }); GPLAN.changed({ now: true }); step(3); }
@@ -558,6 +584,7 @@ window.BT = (() => {
     const box = rahmen(pts);
     // without it (the cleared lawn, the floor and the wall stay: only the thing itself is asked)
     wegDing();
+    wegBaum();
     for (const it of GBAU.state.items.slice()) GBAU.remove(it.id);
     if (GPLAN.state.items.length) { GPLAN.state.items.length = 0; GPLAN.changed({ now: true }); }
     step(1);

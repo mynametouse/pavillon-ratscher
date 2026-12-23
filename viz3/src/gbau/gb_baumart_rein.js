@@ -2,11 +2,12 @@
 // Falko, 23.12.2026: „Bäume aller Couleur möchte ich setzen können, um erstmal den heutigen Stand hinzubekommen.“ Each kind of GBBESTREIN.ARTEN is to be told
 // at ten metres: by its outline, the colour of its leaves, its bark, its blossom in the right weeks, its autumn, and whether it is bare in winter. It is made of
 // what the garden has already: a shape of the tree kit (garden/baum_arten.js, or one grown here: BAU), a picture of leaves, a bark, the days of its year
-// (garden/laub_jahr_rein.js), flowers and berries (gplan/gp_bluete_form.js).
+// (garden/laub_jahr_rein.js), flowers and berries (gbau/gb_baumschmuck_rein.js).
 //   GBBAUMREIN.LOOK[art]   { form: a key of garden/trees.js TREES or of BAU, bild?: another picture on its leaf cards, laub: what its crown looks like in June
 //                            (sRGB, on average), rinde?: [bark, tint, times round, sections], jahr: as LAUBREIN.ARTEN (immer: green all year),
-//                            reisig?: the colour of its bare twigs (factors), bl?: its blossom { id: a recipe of GPBLFORM, hex, von, bis (days of the year),
-//                            n: how many bunches (1: usual), voll?: the whole crown wears the picture of fruit blossom }, frucht?: { hex, von, bis, s: m, n } }
+//                            reisig?: the colour of its bare twigs (factors), bl?: its blossom { id: a shape of GBSCHMUCK.BL, hex, von, bis (days of the year),
+//                            voll?: the whole crown wears the picture of fruit blossom }, frucht?: { hex, von, bis, form, w, t (m), n: on a square metre (GBSCHMUCK) } }
+//                            tag?: the day of the year one knows it by, for its picture on the cards (else a day in June)
 //   GBBAUMREIN.BAU[form]   a shape of its own: { preset, seed, hoch, look, mod(o, H) } for buildTreeKind (H: the helpers of BAUMARTEN), nach?: a last touch
 //   GBBAUMREIN.MITTEL      the mean colour of each leaf picture (linear, measured once)
 //   GBBAUMREIN.stofffarbe(bild, laub)   → [r, g, b] the material's colour that makes a crown with that picture look like `laub` (linear)
@@ -31,7 +32,6 @@ export const GBBAUMREIN = (() => {
       laub: '#54663f',
       rinde: ['oak', 0x9a8c7a, 2, 0.9],
       jahr: LJ.eiche,
-      frucht: { hex: '#7a6a34', von: 255, bis: 290, s: 0.02, n: 0.5 },
     },
     buche: {
       form: 'dom',
@@ -46,7 +46,8 @@ export const GBBAUMREIN = (() => {
       laub: '#687c49',
       rinde: ['oak', 0x8a8072, 3, 1],
       jahr: { aus: 0, herbst: -6, gold: [5.4, 2.1, 0.45], braun: [3.4, 1.05, 0.45] },
-      bl: { id: 'winterlinde', hex: '#e4dc9a', von: 176, bis: 198, n: 2 },
+      bl: { id: 'winterlinde', hex: '#e4dc9a', von: 176, bis: 198 },
+      tag: 186,
     },
     bergahorn: {
       form: 'kuppel',
@@ -61,7 +62,7 @@ export const GBBAUMREIN = (() => {
       laub: '#647a42',
       rinde: ['oak', 0x86807a, 3, 1.2],
       jahr: { aus: 2, herbst: -4, gold: [6.4, 2.3, 0.3], braun: [4.6, 1.4, 0.35] },
-      bl: { id: 'faulbaum', hex: '#c8d24e', von: 104, bis: 118, n: 3 },
+      bl: { id: 'faulbaum', hex: '#c8d24e', von: 104, bis: 118 },
     },
     feldahorn: {
       form: 'strauchbaum',
@@ -94,7 +95,7 @@ export const GBBAUMREIN = (() => {
       laub: '#465c39',
       jahr: { aus: -2, herbst: 12, gruen: true, start: 0.1 },
       reisig: [0.88, 0.98, 0.92],
-      bl: { id: 'schwarzerle', hex: '#8a5a50', von: 62, bis: 92, n: 2 },
+      bl: { id: 'schwarzerle', hex: '#8a5a50', von: 62, bis: 92 },
     },
     willow: { form: 'weide', laub: '#6b7d52', jahr: LJ.weide, reisig: [1.5, 1.38, 0.7] },
     silberweide: {
@@ -117,7 +118,8 @@ export const GBBAUMREIN = (() => {
       bild: 'laub_rund',
       laub: '#66785a',
       jahr: { aus: 4, herbst: 6, gold: [3.0, 1.5, 0.5], braun: [2.4, 1.0, 0.45] },
-      bl: { id: 'salweide', hex: '#dccb58', von: 74, bis: 104, n: 3 },
+      bl: { id: 'salweide', hex: '#dccb58', von: 74, bis: 104 },
+      tag: 94,
     },
     espe: {
       form: 'aspen',
@@ -144,14 +146,16 @@ export const GBBAUMREIN = (() => {
       bild: 'laub_eiche',
       laub: '#4a633a',
       jahr: { aus: -6, herbst: -16, gold: [4.0, 1.25, 0.45], braun: [3.2, 0.85, 0.4] },
-      bl: { id: 'rosskastanie', hex: '#f6efe2', von: 128, bis: 150, n: 1.6 },
+      bl: { id: 'rosskastanie', hex: '#f6efe2', von: 128, bis: 150 },
+      tag: 140,
     },
     robinie: {
       form: 'ash',
       laub: '#748752',
       rinde: ['oak', 0x6e5e4c, 1.4, 0.7],
       jahr: { aus: 16, herbst: -4, gold: [3.4, 1.7, 0.6], braun: [2.4, 1.1, 0.5] },
-      bl: { id: 'robinie', hex: '#f8f5ea', von: 152, bis: 168, n: 2 },
+      bl: { id: 'robinie', hex: '#f8f5ea', von: 152, bis: 168 },
+      tag: 160,
     },
     eberesche: {
       form: 'aspen',
@@ -159,8 +163,9 @@ export const GBBAUMREIN = (() => {
       laub: '#5f7546',
       rinde: ['birch', 0x9a948a, 1, 0.6],
       jahr: { aus: -2, herbst: -6, gold: [5.6, 1.05, 0.5], braun: [3.6, 0.7, 0.4] },
-      bl: { id: 'eberesche', hex: '#f4f1e4', von: 136, bis: 156, n: 1.6 },
-      frucht: { hex: '#c8341c', von: 214, bis: 306, s: 0.055, n: 1.4 },
+      bl: { id: 'eberesche', hex: '#f4f1e4', von: 136, bis: 156 },
+      frucht: { hex: '#c8341c', von: 214, bis: 306, form: 'beeren', w: 0.18, t: 0.11, n: 5 },
+      tag: 255,
     },
     vogelkirsche: {
       form: 'kuppel',
@@ -170,6 +175,7 @@ export const GBBAUMREIN = (() => {
       jahr: LJ.kirsche,
       bl: { id: 'vogelkirsche', hex: '#fbfaf6', von: 108, bis: 123, voll: 1 },
       reisig: [1.0, 0.98, 0.86],
+      tag: 116,
     },
     walnuss: {
       form: 'kirsche',
@@ -177,7 +183,7 @@ export const GBBAUMREIN = (() => {
       laub: '#697c49',
       rinde: ['oak', 0xa8a294, 2, 0.8],
       jahr: { aus: 14, herbst: -4, gold: [3.4, 1.45, 0.5], braun: [2.4, 0.9, 0.4] },
-      frucht: { hex: '#6d8a3a', von: 205, bis: 275, s: 0.045, n: 0.5 },
+      frucht: { hex: '#6d8a3a', von: 205, bis: 275, form: 'kugel', w: 0.05, t: 0.055, n: 2.4 },
     },
     // ---- conifers
     spruce: { form: 'pine', laub: '#3d5239', jahr: LJ.immer },
@@ -190,6 +196,7 @@ export const GBBAUMREIN = (() => {
       laub: '#7b9052',
       jahr: { aus: -6, herbst: 24, gold: [4.4, 1.9, 0.35], braun: [3.4, 1.3, 0.35], start: 0.4 },
       reisig: [1.3, 1.1, 0.8],
+      tag: 300,
     },
     thuja: { form: 'thuja', bild: 'pine', laub: '#586b3c', jahr: LJ.immer },
     eibe: {
@@ -197,7 +204,6 @@ export const GBBAUMREIN = (() => {
       bild: 'pine',
       laub: '#2f4231',
       jahr: LJ.immer,
-      frucht: { hex: '#c23a30', von: 240, bis: 300, s: 0.012, n: 0.8 },
     },
     // ---- fruit trees, old standards
     apple: {
@@ -206,7 +212,8 @@ export const GBBAUMREIN = (() => {
       laub: '#61764a',
       jahr: LJ.obst,
       bl: { id: 'apfel', hex: '#f7e1e6', von: 120, bis: 136, voll: 1 },
-      frucht: { hex: '#b5402a', von: 228, bis: 292, s: 0.06, n: 0.8 },
+      frucht: { hex: '#b5402a', von: 228, bis: 292, form: 'kugel', w: 0.085, t: 0.08, n: 4.5 },
+      tag: 255,
     },
     birne: {
       form: 'birne',
@@ -214,7 +221,8 @@ export const GBBAUMREIN = (() => {
       laub: '#566e3e',
       jahr: { ...LJ.obst, gold: [4.6, 1.5, 0.45] },
       bl: { id: 'birne', hex: '#fbf9f2', von: 112, bis: 126, voll: 1 },
-      frucht: { hex: '#b3a546', von: 232, bis: 282, s: 0.055, n: 0.7 },
+      frucht: { hex: '#b3a546', von: 232, bis: 282, form: 'kugel', w: 0.075, t: 0.11, n: 4.5 },
+      tag: 255,
     },
     cherry: {
       form: 'kirsche',
@@ -222,7 +230,8 @@ export const GBBAUMREIN = (() => {
       jahr: LJ.kirsche,
       reisig: [1.0, 0.98, 0.86],
       bl: { id: 'suesskirsche', hex: '#fbfbf6', von: 110, bis: 125, voll: 1 },
-      frucht: { hex: '#8c1620', von: 172, bis: 203, s: 0.03, n: 1.4 },
+      frucht: { hex: '#8c1620', von: 172, bis: 203, form: 'beeren', w: 0.07, t: 0.07, n: 9 },
+      tag: 190,
     },
     pflaume: {
       form: 'apfel',
@@ -231,7 +240,8 @@ export const GBBAUMREIN = (() => {
       rinde: ['oak', 0x6e645c, 2, 1.2],
       jahr: { ...LJ.obst, gold: [4.2, 1.5, 0.45] },
       bl: { id: 'zwetsche', hex: '#f8f7f0', von: 108, bis: 122, voll: 1 },
-      frucht: { hex: '#3b2d58', von: 226, bis: 266, s: 0.036, n: 1 },
+      frucht: { hex: '#3b2d58', von: 226, bis: 266, form: 'kugel', w: 0.042, t: 0.052, n: 10 },
+      tag: 245,
     },
     // ---- shrubs
     busch: { form: 'ruten', laub: '#5c7044', jahr: LJ.hasel },
@@ -239,49 +249,55 @@ export const GBBAUMREIN = (() => {
       form: 'ruten',
       laub: '#647848',
       jahr: LJ.hasel,
-      bl: { id: 'hasel', hex: '#d2c062', von: 42, bis: 84, n: 2 },
+      bl: { id: 'hasel', hex: '#d2c062', von: 42, bis: 84 },
     },
     holunder: {
       form: 'holler',
       laub: '#4f683c',
       jahr: { aus: -10, herbst: -3, gold: [3.6, 1.6, 0.6], braun: [2.8, 1.1, 0.5] },
-      bl: { id: 'holunder', hex: '#f4f0dc', von: 150, bis: 177, n: 2 },
-      frucht: { hex: '#231326', von: 234, bis: 282, s: 0.05, n: 1.2 },
+      bl: { id: 'holunder', hex: '#f4f0dc', von: 150, bis: 177 },
+      frucht: { hex: '#231326', von: 234, bis: 282, form: 'beeren', w: 0.18, t: 0.12, n: 3.4 },
+      tag: 164,
     },
     weissdorn: {
       form: 'dorn',
       laub: '#4c623a',
       jahr: { aus: -4, herbst: 4, gold: [4.1, 1.05, 0.5], braun: [2.9, 0.7, 0.4] },
-      bl: { id: 'weissdorn', hex: '#f8f5ee', von: 134, bis: 154, n: 4 },
-      frucht: { hex: '#8e1f1c', von: 248, bis: 335, s: 0.024, n: 2 },
+      bl: { id: 'weissdorn', hex: '#f8f5ee', von: 134, bis: 154 },
+      frucht: { hex: '#8e1f1c', von: 248, bis: 335, form: 'beeren', w: 0.07, t: 0.06, n: 14 },
+      tag: 146,
     },
     schlehe: {
       form: 'dorn',
       laub: '#52643e',
       jahr: { aus: 8, herbst: 4, gold: [3.6, 1.4, 0.5], braun: [2.6, 0.9, 0.4] },
-      bl: { id: 'schlehe', hex: '#faf9f3', von: 98, bis: 118, n: 6 },
-      frucht: { hex: '#2d3652', von: 240, bis: 335, s: 0.018, n: 2 },
+      bl: { id: 'schlehe', hex: '#faf9f3', von: 98, bis: 118 },
+      frucht: { hex: '#2d3652', von: 240, bis: 335, form: 'beeren', w: 0.055, t: 0.05, n: 14 },
+      tag: 108,
     },
     flieder: {
       form: 'flieder',
       bild: 'laub_rund',
       laub: '#586f4c',
       jahr: { aus: -8, herbst: 6, gruen: true },
-      bl: { id: 'flieder', hex: '#a583c6', von: 128, bis: 150, n: 2.4 },
+      bl: { id: 'flieder', hex: '#a583c6', von: 128, bis: 150 },
+      tag: 138,
     },
     forsythie: {
       form: 'bogen',
       laub: '#667c46',
       jahr: { aus: 6, herbst: 8, gold: [3.6, 1.5, 0.5], braun: [2.6, 1.0, 0.45] },
       reisig: [1.5, 1.25, 0.75],
-      bl: { id: 'forsythie', hex: '#f0cc18', von: 90, bis: 116, n: 6 },
+      bl: { id: 'forsythie', hex: '#f0cc18', von: 90, bis: 116 },
+      tag: 104,
     },
     hundsrose: {
       form: 'bogen',
       laub: '#60744a',
       jahr: { aus: -1, herbst: 6, gold: [4.6, 1.35, 0.45], braun: [3.2, 0.9, 0.4] },
-      bl: { id: 'hundsrose', hex: '#f4c8d0', von: 154, bis: 184, n: 3 },
-      frucht: { hex: '#b9281b', von: 252, bis: 350, s: 0.022, n: 2 },
+      bl: { id: 'hundsrose', hex: '#f4c8d0', von: 154, bis: 184 },
+      frucht: { hex: '#b9281b', von: 252, bis: 350, form: 'kugel', w: 0.022, t: 0.03, n: 16 },
+      tag: 168,
     },
     hartriegel: {
       form: 'holler',
@@ -289,21 +305,24 @@ export const GBBAUMREIN = (() => {
       rinde: ['willow', 0xa03c30, 0.5, 2],
       jahr: { aus: 0, herbst: -4, gold: [4.6, 0.72, 0.62], braun: [3.4, 0.6, 0.5] },
       reisig: ROT,
-      bl: { id: 'hartriegel', hex: '#f2efe2', von: 140, bis: 164, n: 1.6 },
+      bl: { id: 'hartriegel', hex: '#f2efe2', von: 140, bis: 164 },
+      tag: 286,
     },
     liguster: {
       form: 'dorn',
       laub: '#475f39',
       jahr: { aus: -12, herbst: 26, gruen: true, start: 0.5 },
-      bl: { id: 'liguster', hex: '#f6f3e6', von: 166, bis: 190, n: 3 },
-      frucht: { hex: '#1f1b2a', von: 255, bis: 340, s: 0.02, n: 1.4 },
+      bl: { id: 'liguster', hex: '#f6f3e6', von: 166, bis: 190 },
+      frucht: { hex: '#1f1b2a', von: 255, bis: 340, form: 'beeren', w: 0.075, t: 0.08, n: 9 },
+      tag: 178,
     },
     brombeere: {
       form: 'bogen',
       laub: '#4b6039',
       jahr: { aus: -10, herbst: 34, gruen: true, start: 0.5 },
-      bl: { id: 'brombeere', hex: '#f6eef0', von: 154, bis: 198, n: 3 },
-      frucht: { hex: '#24182a', von: 205, bis: 262, s: 0.024, n: 2 },
+      bl: { id: 'brombeere', hex: '#f6eef0', von: 154, bis: 198 },
+      frucht: { hex: '#24182a', von: 205, bis: 262, form: 'beeren', w: 0.055, t: 0.045, n: 14 },
+      tag: 240,
     },
   };
   // the shapes the garden does not have. H: { karten, wuchs, borke, kraft } of garden/baum_arten.js
@@ -782,3 +801,4 @@ export const GBBAUMREIN = (() => {
   }
   return { LOOK, BAU, MITTEL, SATT, linear, stofffarbe };
 })();
+if (typeof window !== 'undefined') window.GBBAUMREIN = GBBAUMREIN; // (the tool of the card pictures and the tests ask it)

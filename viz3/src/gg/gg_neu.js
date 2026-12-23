@@ -65,13 +65,13 @@ export const GGNEU = (() => {
     {
       name: 'Bäume, die schon dastehen',
       satz: 'Birke, Kopfweide, alter Apfel: Art wählen und hinklicken',
-      bild: () => karte('pflanze', 'winterlinde'),
+      bild: () => BASE + 'natur/neu_baeume.jpg',
       hin: GG => GG.bibliothek.zeige('bestand', 'Bäume von heute', 'bestandsbaum'),
     },
     {
       name: 'Auch bei den Nachbarn',
       satz: 'Werkstatt, Schuppen, Haus: anklicken und zurechtrücken',
-      bild: () => karte('bestand', 'werkstatt'),
+      bild: () => BASE + 'natur/neu_nachbarn.jpg',
       hin: regal('bestand', 'Nachbarn'),
     },
     // v27-fenster, V27b (Falko, 23.12.2026: „aus Waldgartenperspektive … wie die Pflanzen untereinander interagieren … Also ich möchte mich auch von dem

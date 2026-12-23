@@ -81,7 +81,7 @@ with lib.browser() as b:
         return False
 
     try:
-        lib.garten(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1&lage=echt')  # (as on the page itself: at the real place the neighbours' buildings are things of their own)
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-regal-v1')")
         settle(8)
         pg.wait_for_function("GPLAN.ready", timeout=120000)

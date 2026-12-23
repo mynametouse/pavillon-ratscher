@@ -131,7 +131,7 @@ with lib.browser() as b:
         # (natur-ordnung: grouped by what they are for – fruit trees, berries, vegetables … –, each group a tile; the row of layers said the same a second time)
         pg.click('#ggbib h5[data-gruppe="Obstbäume"]'); raf()
         n_tree = E("document.querySelectorAll('#ggbib h5[data-gruppe=\"Obstbäume\"] + .gg-grid .gg-card').length")
-        # counted against the data base itself (109 plants since 18.12.2026)
+        # counted against the data base itself (137 plants since 23.12.2026)
         # (v26-menue: the sorts of a fruit – four apples, five pears – are one card)
         soll = J("(K => [K.length + GPLAN.data.db.guilds.length, K.filter(e => e.obst).length])(GGFAM.karten(GPLAN.data.db.list.map(p => ({ id: p.id, art: 'pflanze', name: p.name, obst: GGORD.pflanze(p) === 'obst' }))))")
         ck('the plants: all of the data base with the guilds; a tile opens one group, the others step back', n_all >= 49 and [n_all, n_tree] == soll

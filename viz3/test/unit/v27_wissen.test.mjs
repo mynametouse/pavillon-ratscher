@@ -112,7 +112,12 @@ test('poison and look-alikes are named where one eats', () => {
     ['rhabarber', /Blätter nicht essen/],
     ['kartoffel', /giftig/],
     ['tomate', /giftig/],
-    ['stockschwaemmchen', /Gift-Häubling/],
+    ['austernseitling', /giftige Pilze/],
+    ['shiitake', /giftige Pilze/],
+    ['thuja', /Ziegen und Pferde/],
+    ['robinie', /Ziegen und Pferde/],
+    ['faulbaum', /giftig/],
+    ['akelei', /[Gg]iftig/],
     ['giersch', /Schierling/],
     ['suessdolde', /Schierling/],
     ['straussenfarn', /Ziegen/],
@@ -129,6 +134,15 @@ test('poison and look-alikes are named where one eats', () => {
       W.warnungen.some(w => wort.test(w.was)),
       String(wort)
     );
+  const gift = W.warnungen.find(w => /Goldregen/.test(w.was)).satz;
+  for (const wort of 'Eibe Efeu Pfaffenhütchen Liguster Akelei Thuja Robinie Faulbaum Schneeball Ziegen Pferden'.split(
+    ' '
+  ))
+    assert.ok(gift.includes(wort), wort);
+  // the sheathed woodtuft stays out: the deadly funeral bell looks like it and grows on inoculated logs, too; only the warning names it
+  assert.ok(!W.arten.stockschwaemmchen);
+  assert.doesNotMatch(JSON.stringify([W.arten, W.beziehungen, W.tiere]), /stockschw/i);
+  assert.match(W.warnungen.find(w => w.was === 'Pilze').satz, /Gift-Häubling/);
   // a fern nobody named (the planned beds draw one) is never food, whatever the ostrich fern gives
   assert.ok(W.arten.farn && !W.arten.farn.isst && /giftig/.test(W.arten.farn.satz));
 });
