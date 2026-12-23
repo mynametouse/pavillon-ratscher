@@ -130,7 +130,7 @@ export const GBBUDGET = (() => {
   // the verdict for a building: { stufe 0 holds | 1 just about | 2 does not, cm, mehr, cmSoll, boe, boeSoll, ort }, null without natur-last
   function wetter(typ, o) {
     const w = haerte(),
-      e = w && bau(typ, voll(typ, o));
+      e = w && bau(typ, o || {});
     if (!e) return null;
     try {
       const R = w.GBLAST.von(e.B),
@@ -392,6 +392,7 @@ export const GBBUDGET = (() => {
     },
   ];
   // ---------------------------------------------------------------- a building and its price ----------------------------------------------------------------
+  // (the options as they are in the plan: gone through GBKAT.opts twice, an overhang of 15 cm became 20 and the cube cost 50 € more than in the list)
   const BAU = new Map();
   function bau(typ, o) {
     const q = Object.assign({}, o);
@@ -564,6 +565,24 @@ export const GBBUDGET = (() => {
     if (s1 && s0 && s1.fach > s0.fach * 1.15)
       return `Sparren und Stürze tragen ${de(s1.traegt / s0.traegt, 1)}-mal so viel`;
     return b.sonst || 'die bessere Ausführung';
+  }
+  // what it costs as it stands; and how many levels it has, from the options alone – both without building the ladder, which takes a moment
+  const kosten = (typ, o) => (bau(typ, o || {}) || { eur: 0 }).eur;
+  function anzahl(typ, o, opt = {}) {
+    if (!geht(typ)) return 0;
+    const T = GBKAT.typ(typ),
+      fest = festVon(opt.fest),
+      nur = p => Object.fromEntries(Object.entries(p).filter(([k]) => !fest.has(k) && !(T.fest || []).includes(k))),
+      G = new Set([0]);
+    let q = voll(typ, o, nur(grund(T, voll(typ, o))));
+    for (const s of SPROSSEN) {
+      const p = nur(s.o(T, q) || {}),
+        n = voll(typ, q, p);
+      if (Object.keys(p).every(k => gleich(n[k], q[k]))) continue;
+      G.add(s.g);
+      q = n;
+    }
+    return G.size;
   }
   // the levels: each ends on the last rung that belongs to it; one that adds nothing is left out (a pergola has two)
   function stufen(typ, o, opt = {}) {
@@ -778,7 +797,7 @@ export const GBBUDGET = (() => {
   const HALT = { erd: 2.5, punkt: 0.9, schraub: 2.6, pfosten: 1.9 };
   function sturm(typ, o) {
     const T = GBKAT.typ(typ),
-      e = bau(typ, voll(typ, o));
+      e = bau(typ, o || {});
     if (!T || !e) return null;
     const q = e.o,
       f = e.B.facts,
@@ -812,7 +831,7 @@ export const GBBUDGET = (() => {
     D.ANSTRICH[q.farbe] || ((offen ? !q.qGeruest : q.qHolz === 'fichte') ? [4, 1.2, 0.2, 'ölen'] : null);
   // ---- upkeep: what falls due over the years, by the year: paint, the roof and the cladding put by for, gutters cleaned
   function pflege(typ, o) {
-    const e = bau(typ, voll(typ, o)),
+    const e = bau(typ, o || {}),
       q = e.o,
       J = jahre(typ, q),
       m2W = e.B.list
@@ -888,7 +907,7 @@ export const GBBUDGET = (() => {
   const reihe = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1]);
   // one sentence: what it costs, how long it lasts, what one has to do on it in ten years
   function satz(typ, o) {
-    const e = bau(typ, voll(typ, o));
+    const e = bau(typ, o || {});
     if (!e) return '';
     const H = haelt(typ, e.o),
       Z = zehn(typ, e.o);
@@ -912,7 +931,7 @@ export const GBBUDGET = (() => {
   const SCHOEN =
     /^(Klappläden|Blumenkasten|Bänder, Riegel|Sprossen für|Geschnitztes|Giebelspieß|Wetterhahn|Gesims|Laterne|Bank aus|Holznägel|Dielen Eiche|Dachrinne \(halbrund, Kupfer|Fallrohr \(Kupfer|Regenfass)/;
   function toepfe(typ, o) {
-    const e = bau(typ, voll(typ, o));
+    const e = bau(typ, o || {});
     if (!e) return [];
     const S = Object.fromEntries(TOPF.map(t => [t[0], 0])),
       R = GBLISTE.rows(e.B);
@@ -938,7 +957,7 @@ export const GBBUDGET = (() => {
     return TOPF.map(([id, name]) => ({ id, name, eur: S[id], teil: S[id] / alles })).filter(t => t.teil > 0.004);
   }
   function wie(typ, o) {
-    const e = bau(typ, voll(typ, o));
+    const e = bau(typ, o || {});
     if (!e) return null;
     const std = GBPROJ.arbeit(e.B),
       profi = Math.max(1, Math.round(std * D.HAND.tempo));
@@ -952,9 +971,9 @@ export const GBBUDGET = (() => {
       jahre: jahre(typ, e.o),
       quelle: quelle(typ, e.o),
       schnee: schnee(typ, e.o),
-      sturm: sturm(typ, e.o),
-      wetter: wetter(typ, e.o),
-      pflege: pflege(typ, e.o),
+      sturm: sturm(typ, o),
+      wetter: wetter(typ, o),
+      pflege: pflege(typ, o),
     };
   }
   // ---------------------------------------------------------------- the whole garden ----------------------------------------------------------------
@@ -1087,6 +1106,8 @@ export const GBBUDGET = (() => {
     SPROSSEN,
     geht,
     leiter,
+    kosten,
+    anzahl,
     stufen,
     fuer,
     vonHand,

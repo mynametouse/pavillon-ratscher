@@ -4,6 +4,7 @@
 // never values), where one stands – and offers it to copy (into the chat with Claude) or as a prefilled GitHub issue.
 // Menu → Einstellungen → „Fehlerbericht“, and on the loading screen next to „Protokoll“ (boot/boot.js). Works even when parts failed:
 // every source is read in its own try.
+import { LADEZEIT } from './laden_zeit.js';
 import { SAVE } from '../core/save.js';
 import { DPR, HQ0 } from '../core/head.js';
 import { LOADLOG } from '../core/assets.js';
@@ -74,6 +75,8 @@ export const REPORT = (() => {
     const steps = get(() => LOADLOG.steps, []);
     L.push('', 'Ladeprotokoll (' + steps.length + ' Schritte, die letzten 15):');
     for (const s of steps.slice(-15)) L.push('  ' + sec(s[0]) + '  ' + s[1]);
+    // laden: where the time of the start went, section by section
+    for (const z of get(() => LADEZEIT.zeilen(), [])) L.push('  ' + z);
     const keys = get(() => SAVE.keys().filter(k => !k.secret && SAVE.raw(k.key) != null), []);
     L.push(
       '',

@@ -869,12 +869,22 @@ export function fahrrad(S, f = 0x2f5d52) {
   S.stab([-0.803, 0, 0.56], [-0.78, 0, 0.6], 0.04, 0.012, 0xa8201a, { k: 'g' });
 }
 // ---------------- plants where no mower gets ----------------
+// (W { zu: [x, y], frei }: a wall `frei` metres away in the direction zu – what grows beside it ends before it: leaves stay shorter there, blades bend
+// away. Without it they came out on the other side: green tips behind the workshop's bench)
 // a nettle: a square stem, leaves in pairs, each pair turned by 90° to the one below, toothed look by two tones; about h high
-export function nessel(S, h = 0.6) {
-  const a0 = S.z(0, TAU),
-    sx = S.z(-0.1, 0.1),
-    sy = S.z(-0.1, 0.1),
-    q = t => [sx * h * t * t, sy * h * t * t, h * t],
+export function nessel(S, h = 0.6, W = null) {
+  const a0 = S.z(0, TAU);
+  let sx = S.z(-0.1, 0.1),
+    sy = S.z(-0.1, 0.1);
+  if (W) {
+    const k = (sx * W.zu[0] + sy * W.zu[1]) * h,
+      m = Math.max(0, W.frei - 0.03);
+    if (k > m) {
+      sx -= ((k - m) / h) * W.zu[0];
+      sy -= ((k - m) / h) * W.zu[1];
+    }
+  }
+  const q = t => [sx * h * t * t, sy * h * t * t, h * t],
     n = Math.max(4, Math.round(h / 0.062)),
     F = [0x3c5a2b, 0x4a6b33, 0x35512a, 0x557a3a];
   S.rohr([q(0), q(0.35), q(0.7), q(1)], t => 0.0035 * (1 - 0.6 * t), 0x55603a, { seg: 3, kappe: false });
@@ -884,13 +894,19 @@ export function nessel(S, h = 0.6) {
       l = h * 0.16 * (1.2 - 0.62 * t) + 0.026,
       p = q(t);
     for (const s of [0, Math.PI]) {
-      const b = a + s + S.z(-0.18, 0.18);
-      S.blatt(p, [Math.cos(b), Math.sin(b), S.z(0.05, 0.5)], l, l * 0.6, F[(i + (s ? 1 : 0)) % 4], { hang: 0.42 });
+      const b = a + s + S.z(-0.18, 0.18),
+        auf = S.z(0.05, 0.5),
+        // how long the leaf may be: the wall's distance from its place on the stem against what its tip or its broad side reaches that way
+        k = W ? Math.cos(b) * W.zu[0] + Math.sin(b) * W.zu[1] : 0,
+        c = Math.max(k, 0.38 * k + 0.3 * Math.sqrt(1 - Math.min(1, k * k))),
+        m = W && c > 0.02 ? Math.min(l, (W.frei - p[0] * W.zu[0] - p[1] * W.zu[1] - 0.008) / c) : l;
+      if (m < 0.03) continue;
+      S.blatt(p, [Math.cos(b), Math.sin(b), auf], m, m * 0.6, F[(i + (s ? 1 : 0)) % 4], { hang: 0.42 });
     }
   }
 }
 // a tuft of grass: n blades from one spot, bent outwards
-export function grasbuschel(S, h = 0.32, n = 11, f = [0x54722f, 0x8a9a4a]) {
+export function grasbuschel(S, h = 0.32, n = 11, f = [0x54722f, 0x8a9a4a], W = null) {
   for (let i = 0; i < n; i++) {
     const a = S.z(0, TAU),
       l = h * S.z(0.55, 1.1),
@@ -898,8 +914,10 @@ export function grasbuschel(S, h = 0.32, n = 11, f = [0x54722f, 0x8a9a4a]) {
       w = S.z(0.15, 0.62),
       x0 = S.z(-0.035, 0.035),
       y0 = S.z(-0.035, 0.035),
-      c = Math.cos(a),
-      s = Math.sin(a);
+      k0 = W ? Math.cos(a) * W.zu[0] + Math.sin(a) * W.zu[1] : 0,
+      um = W && k0 > 0 && k0 * l * w + 0.045 > W.frei ? 2 * k0 : 0, // (away from the wall)
+      c = Math.cos(a) - um * (W ? W.zu[0] : 0),
+      s = Math.sin(a) - um * (W ? W.zu[1] : 0);
     S.tuch(
       1,
       3,
@@ -913,7 +931,8 @@ export function grasbuschel(S, h = 0.32, n = 11, f = [0x54722f, 0x8a9a4a]) {
     );
   }
 }
-// a strip where no mower gets, along the points P (the wall on the left of the way): grass everywhere, nettles in groups, `dicht` per metre
+// a strip where no mower gets, along the points P (the wall on the left of the way, o.wand metres from the line – less than 0: the line runs under it):
+// grass everywhere, nettles in groups, `dicht` per metre
 export function saum(S, P, o = {}) {
   const tief = o.tief ?? 0.22,
     dicht = o.dicht ?? 9,
@@ -928,19 +947,21 @@ export function saum(S, P, o = {}) {
     for (let k = 0; k < n; k++) {
       const s = ((k + S.r()) / n) * l,
         g = rausch(s * 1.7 + i * 9.1 + (o.seed || 0), 3.3), // groups: thick and thin places
-        d = Math.pow(S.r(), 1.4) * tief,
+        d = Math.max(Math.pow(S.r(), 1.4) * tief, o.wand === undefined ? 0 : 0.045 - o.wand),
         x = x0 + ux * s + uy * d,
-        y = y0 + uy * s - ux * d;
+        y = y0 + uy * s - ux * d,
+        W = o.wand === undefined ? null : { zu: [-uy, ux], frei: d + o.wand };
       if (o.frei && o.frei(x, y)) continue;
       if (g > 0.5 && S.r() < (o.nessel ?? 0.6))
-        S.an({ x, y, z: -0.01 }, () => nessel(S, hoch * S.z(0.5, 1.15) * (0.7 + 0.5 * g)));
+        S.an({ x, y, z: -0.01 }, () => nessel(S, hoch * S.z(0.5, 1.15) * (0.7 + 0.5 * g), W));
       else if (g > 0.22)
         S.an({ x, y, z: -0.01 }, () =>
           grasbuschel(
             S,
             S.z(0.16, 0.36) * (0.7 + 0.5 * g),
             8 + Math.floor(S.r() * 5),
-            S.r() < 0.3 ? [0x7c7a3e, 0xb3a56a] : undefined
+            S.r() < 0.3 ? [0x7c7a3e, 0xb3a56a] : undefined,
+            W
           )
         );
     }
@@ -1599,6 +1620,61 @@ export function sonnensegel(S, E, sack = 0.13, f = [0x3d5786, 0x6c84ab]) {
     { k: 'g', dicke: 0.003, j: 0 }
   );
 }
+// ---------------- the caravan's wheel ----------------
+// a pressed steel rim, radius r, its middle at the origin, z outwards: the bead of the edge, the dish with its eight holes, five nuts, the cap; the
+// silver paint has stood outside for forty years: dull, brown where water stays (u 1: its y points down, −1: up)
+export function felge(S, r = 0.17, u = 1) {
+  const s = S.z(0, 9),
+    lack = (x, y, z) => {
+      const q = Math.hypot(x, y) / r,
+        m = rausch(x * 34 + s, y * 34);
+      return mische(
+        L(0xa9adab, 0xc3c5c1, m),
+        lin(0x6b4a34),
+        Math.max(0, (y * u > 0 ? 0.5 : 0.22) * q * q * (m - 0.35) * 2.2)
+      );
+    };
+  S.drehe(
+    [
+      [r, 0],
+      [r * 0.995, 0.011],
+      [r * 0.955, 0.013],
+      [r * 0.92, 0.006],
+      [r * 0.87, 0.0015],
+      [r * 0.76, 0.002],
+      [r * 0.64, 0.011],
+      [r * 0.56, 0.0135],
+      [r * 0.44, 0.0085],
+      [r * 0.3, 0.008],
+      [0, 0.008],
+    ],
+    lack,
+    { k: 'b', seg: 40, j: 0 }
+  );
+  S.drehe(
+    [
+      [r * 0.25, 0.008],
+      [r * 0.245, 0.02],
+      [r * 0.2, 0.027],
+      [r * 0.08, 0.03],
+      [0, 0.0302],
+    ],
+    (x, y) => L(0x8f9494, 0xd5d8d6, rausch(x * 60 + s, y * 60)),
+    { k: 'b', seg: 22, j: 0 }
+  );
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + 0.2,
+      c = Math.cos(a) * r * 0.77,
+      d = Math.sin(a) * r * 0.77;
+    S.rund([c, d, 0.0005], [c, d, 0.0034], r * 0.088, r * 0.083, 0x191715, { seg: 14, j: 0 });
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + 0.5,
+      c = Math.cos(a) * r * 0.37,
+      d = Math.sin(a) * r * 0.37;
+    S.rund([c, d, 0.0075], [c, d, 0.0185], 0.0098, 0.009, 0x7d7f7c, { k: 'b', seg: 6 });
+  }
+}
 // ---------------- cloth, gear, small beasts ----------------
 // a tarpaulin thrown over a machine and tied round with a cord: the machine x0 … x1, y0 … y1, its top at z1, the hem about z0. It sags a little on top, lies
 // round over the edges, gathers in folds at the corners; its creases from the shop still show, the sun has bleached the top, eyelets along the hem
@@ -1610,6 +1686,7 @@ export function haube(S, x0, x1, y0, y1, z0, z1, o = {}) {
     Hh = z1 - z0,
     ph = S.z(0, 9),
     schnur = o.schnur ?? 0.56,
+    REIHEN = 20, // the cloth's rows from the middle of the top to the hem
     U = 4 * (hx + hy),
     // a point of the outline (u 0 … 1 round it) with its way out, the corners rounded by r
     rand = (u, r) => {
@@ -1678,7 +1755,7 @@ export function haube(S, x0, x1, y0, y1, z0, z1, o = {}) {
     C = lin(0x5c5a50);
   S.tuch(
     o.nu || 96,
-    20,
+    REIHEN,
     punkt,
     (x, y, z) => {
       const oben = Math.max(0, Math.min(1, (z - z1 + 0.1) * 12)),
@@ -1697,15 +1774,24 @@ export function haube(S, x0, x1, y0, y1, z0, z1, o = {}) {
     { k: 'g', dicke: 0.004, j: 0 }
   );
   if (schnur) {
-    // (it is tight: from crest to crest of the folds, never into them; its points are the cloth's own)
+    // (it is tight: from crest to crest of the folds, never into them; its points are the cloth's own – and the cloth is straight between its rows:
+    // measured at the bottom of the dent the cord makes, it sank into the sheet and showed only in dashes)
     const n = o.nu || 96,
-      z = u => z1 - 0.022 - schnur * (Hh - 0.022) + 0.012 * Math.sin(u * TAU * 2 + ph),
+      welle = u => 0.012 * Math.sin(u * TAU * 2 + ph),
+      weit = (u, t) => (o.flare ?? 0.09) * t * t + falte(u, t) - einzug(t),
+      netz = (u, t) => {
+        const v = (0.36 + 0.64 * t) * REIHEN,
+          k = Math.floor(v),
+          T = q => (q / REIHEN - 0.36) / 0.64;
+        return weit(u, T(k)) * (1 - v + k) + weit(u, T(k + 1)) * (v - k);
+      },
       P = Array.from({ length: n }, (_, i) => {
         const u = i / n,
-          [x, y, nx, ny] = rand(u, 0.07 + 0.07 * schnur),
-          kamm = Math.max(...[-3, -2, -1, 0, 1, 2, 3].map(q => falte(u + q / n, schnur) - 0.0012 * Math.abs(q))),
-          f = (o.flare ?? 0.09) * schnur * schnur + kamm - einzug(schnur) + 0.0055;
-        return [cx + x + nx * f, cy + y + ny * f, z(u)];
+          t = schnur - welle(u) / (Hh - 0.022 + saum(u) * schnur),
+          [x, y, nx, ny] = rand(u, 0.07 + 0.07 * t),
+          kamm = Math.max(...[-3, -2, -1, 0, 1, 2, 3].map(q => netz(u + q / n, t) - 0.0012 * Math.abs(q))),
+          f = kamm + 0.0072;
+        return [cx + x + nx * f, cy + y + ny * f, z1 - 0.022 - t * (Hh - 0.022 + saum(u) * t)];
       });
     S.rohr(P, 0.0052, 0xb5a988, { seg: 6, zu: true });
     const k = P[Math.floor(n * (o.knoten ?? 0.62))];
@@ -1776,16 +1862,19 @@ export function schutzbrille(S) {
   S.rund([0, -0.01, 0], [0, 0.045, 0.006], 0.004, 0.004, H.eisen, { k: 'b', seg: 5 });
   S.an({ y: 0.02, z: -0.004, neig: 78 }, () => {
     for (const s of [-1, 1]) {
-      S.tuch(
-        8,
-        5,
-        (u, v) => {
-          const x = s * (0.006 + u * 0.062);
-          return [x, 0.012 + 0.016 * Math.cos(u * 1.3) - 0.01 * v, 0.024 - v * 0.046 * (1 - 0.35 * u * u)];
-        },
-        [0xbcd3da, 0xe4eef0],
-        { k: 'g', j: 0.02 }
-      );
+      const glas = (u, v) => [
+        s * (0.006 + u * 0.062),
+        0.012 + 0.016 * Math.cos(u * 1.3) - 0.01 * v,
+        0.024 - v * 0.046 * (1 - 0.35 * u * u),
+      ];
+      S.tuch(8, 5, glas, 0xffffff, { k: 'k', j: 0 });
+      // its rim, thicker at the brow
+      const rand = [];
+      for (let i = 0; i < 6; i++) rand.push(glas(i / 6, 0));
+      for (let i = 0; i < 3; i++) rand.push(glas(1, i / 3));
+      for (let i = 6; i > 0; i--) rand.push(glas(i / 6, 1));
+      for (let i = 3; i > 0; i--) rand.push(glas(0, i / 3));
+      S.rohr(rand, 0.0017, 0x2c6b86, { k: 'g', seg: 5, zu: true });
       S.rohr(
         [
           [s * 0.004, 0.027, 0.025],
@@ -1823,16 +1912,36 @@ export function masken(S) {
       S.an({ z: -0.115, kipp: -90 }, () =>
         S.drehe(
           [
-            [0.057, 0],
-            [0.052, 0.018],
-            [0.036, 0.036],
-            [0.014, 0.046],
-            [0, 0.047],
+            // (a flat welded edge, the cup with its two pressed ribs)
+            [0.0615, 0],
+            [0.062, 0.0022],
+            [0.0555, 0.003],
+            [0.0535, 0.0075],
+            [0.0505, 0.0185],
+            [0.0465, 0.0262],
+            [0.0452, 0.0246],
+            [0.0415, 0.0302],
+            [0.0345, 0.037],
+            [0.0328, 0.0357],
+            [0.026, 0.0405],
+            [0.0135, 0.0448],
+            [0, 0.0455],
           ],
-          (px, py, z) => L(0xe9e8e2, 0xbfb49c, rausch(px * 30, py * 30) * (z > 0.02 ? 0.65 : 0.2)),
-          { seg: 16, form: w => 1 + 0.16 * Math.cos(2 * w) }
+          (px, py, z) => {
+            const q = Math.hypot(px, py),
+              staub = rausch(px * 30, py * 30) * (z > 0.02 ? 0.6 : 0.2),
+              rille = Math.abs(q - 0.0456) < 0.0012 || Math.abs(q - 0.0333) < 0.0012 ? 0.5 : 0;
+            return L(0xe6e5de, 0xb3a68c, Math.max(staub, rille, z < 0.0025 ? 0.35 : 0));
+          },
+          { seg: 26, form: w => 1 + 0.13 * Math.cos(2 * w) }
         )
       );
+      // the valve one breathes out through
+      S.an({ y: 0.0435, z: -0.117, kipp: -90 }, () => {
+        S.rund([0, 0, -0.002], [0, 0, 0.0062], 0.0172, 0.016, 0xcfc9b4, { k: 'g', seg: 18 });
+        for (const q of [-0.0075, -0.0025, 0.0025, 0.0075])
+          S.kasten(-0.0098, 0.0098, q - 0.0009, q + 0.0009, 0.0058, 0.0068, 0x7d7868, { j: 0 });
+      });
       S.stab([-0.02, 0.03, -0.075], [0.02, 0.03, -0.075], 0.005, 0.0015, 0xa9aeb0, { k: 'b' });
     });
 }
@@ -1844,43 +1953,73 @@ export function handschuhe(S, f = 0xb98a4e) {
     [1, 0.036, 10],
   ])
     S.an({ x: s * 0.012, y, z: 0.004, neig: d }, () => {
-      const g = (x, yy, z) =>
-        z > -0.062
-          ? L(0xc9c2ae, 0x9fa9a0, Math.floor(z * 90) % 2 ? 0.8 : 0)
-          : L(f, 0x7a5a36, rausch(x * 40 + s, z * 34) * 0.9);
-      S.rohr(
+      const leder = (x, yy, z) => L(f, 0x6f5232, 0.15 + 0.8 * rausch(x * 40 + s * 7, z * 34 + yy * 20)),
+        stoff = (x, yy, z) =>
+          L(0xc4bda8, 0x8f988f, (Math.floor((z + 1) * 150) % 3 ? 0.12 : 0.6) + 0.25 * rausch(x * 50, z * 50)),
+        // flat as an empty glove is: wide in x, thin in y
+        flach = k => w => 1 / Math.hypot(Math.cos(w), Math.sin(w) / k);
+      // the cuff, open at the top (dark inside), a seam where the leather begins
+      S.drehe(
         [
-          [0, 0, 0],
-          [0, 0.002, -0.05],
-          [0, 0, -0.1],
-          [0, 0, -0.145],
+          [0.041, -0.066],
+          [0.045, -0.03],
+          [0.05, -0.002],
+          [0.049, 0.001],
+          [0.046, 0.001],
+          [0.043, -0.022],
+          [0, -0.022],
         ],
-        t => 0.036 + 0.007 * Math.sin(t * 3),
-        g,
-        { seg: 9 }
+        (x, yy, z) => (Math.hypot(x, yy * 2.6) < 0.0465 && z > -0.024 ? lin(0x37322b) : stoff(x, yy, z)),
+        { seg: 18, form: flach(0.42), j: 0 }
+      );
+      S.drehe(
+        [
+          [0.0425, -0.0665],
+          [0.0432, -0.064],
+          [0.0425, -0.0615],
+        ],
+        0x5f4730,
+        { seg: 18, form: flach(0.43), j: 0 }
+      );
+      // the hand
+      S.drehe(
+        [
+          [0, -0.148],
+          [0.03, -0.147],
+          [0.041, -0.14],
+          [0.0455, -0.118],
+          [0.0445, -0.092],
+          [0.0405, -0.068],
+          [0.0415, -0.063],
+        ],
+        leder,
+        { seg: 18, form: flach(0.4), j: 0 }
       );
       for (let i = 0; i < 4; i++) {
-        const x = -0.027 + i * 0.018;
+        const x = -0.0315 + i * 0.021,
+          l = [0.05, 0.066, 0.062, 0.044][s > 0 ? i : 3 - i];
         S.rohr(
           [
-            [x, 0, -0.125],
-            [x * 1.15, 0.006, -0.165],
-            [x * 1.2, 0.016, -0.2 - (i === 1 || i === 2 ? 0.014 : 0)],
+            [x * 0.96, 0, -0.13],
+            [x * 1.05, 0.003, -0.13 - l * 0.45],
+            [x * 1.08, 0.01, -0.13 - l * 0.82],
+            [x * 1.08, 0.016, -0.13 - l],
           ],
-          0.0095,
-          g,
-          { seg: 6 }
+          t => 0.0108 * (1 - 0.35 * Math.pow(t, 6)),
+          leder,
+          { seg: 8, j: 0.03 }
         );
       }
       S.rohr(
         [
-          [s * -0.03, 0.004, -0.075],
-          [s * -0.052, 0.012, -0.112],
-          [s * -0.05, 0.02, -0.142],
+          [s * -0.03, 0.001, -0.082],
+          [s * -0.05, 0.007, -0.106],
+          [s * -0.057, 0.012, -0.13],
+          [s * -0.056, 0.016, -0.146],
         ],
-        0.0105,
-        g,
-        { seg: 6 }
+        t => 0.0125 * (1 - 0.3 * Math.pow(t, 5)),
+        leder,
+        { seg: 8, j: 0.03 }
       );
     });
 }

@@ -113,7 +113,7 @@ with lib.browser() as b:
         # ---- a round and a long pond on the lawn
         X, Y = -10, 6
         blick(250, 25, 9, X, Y)
-        p0 = E("GAME.R.info.programs.length")
+        p0 = lib.progs_liste(pg)
         rund = E(f"GBAU.add('teich-rund', {X}, {Y}, {{}})")
         lang = E(f"GBAU.add('teich-lang', {X} + 1, {Y} + 5, {{ az: 90 }})")
         steps(6)
@@ -192,10 +192,10 @@ with lib.browser() as b:
         top2 = max(w['lvl0'] for w in F2)
         ck('the highest piece taken away: the rest lies lower, at the highest of what is left', top2 < top - 0.3 and all(abs(w['lvl'] - top2) < 1e-4 and abs(w['lo'] - (top2 + 0.05)) < 1e-3 for w in F2),
            json.dumps([ih, round(top, 3), round(top2, 3), [round(w['lvl'], 3) for w in F2]]))
-        p1 = E("GAME.R.info.programs.length")
+        neu = lib.progs_neu(p0, lib.progs_liste(pg))
         bp = J("WA.bach()")
-        ck('no new shader program: all waters are drawn with the garden brook’s own', p1 == p0 and bool(bp) and bp['prog'] is not None and R['prog'] == bp['prog'] and W[0]['prog'] == bp['prog'],
-           json.dumps([p0, p1, bp, R['prog'], W[0]['prog']]))
+        ck('no new shader program: all waters are drawn with the garden brook’s own', not neu and bool(bp) and bp['prog'] is not None and R['prog'] == bp['prog'] and W[0]['prog'] == bp['prog'],
+           json.dumps([len(p0), neu, bp, R['prog'], W[0]['prog']]))
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
         try:
