@@ -15,6 +15,7 @@ import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege: what it says about a way
 import { GBFLAECHE } from './gb_flaeche.js'; // natur-flaechen: its words on beds, meadows, places … in free forms
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 import { GBLINIE } from './gb_linie.js'; // natur-linien
@@ -679,6 +680,8 @@ export const GBREGELN = (() => {
             licht = B.extra && B.extra.licht;
           add(it.id, 'tipp', 'zaun', z[0].replace('{licht}', (licht || 0).toFixed(2).replace('.', ',')), z[1]);
         }
+        // natur-bach: what is built for the bank of the brook
+        for (const w of GBUFER.rat(GBKAT.typ(ty), B, db, QUELLE.bach)) add(it.id, ...w);
         if (db < 10 && (ty === 'gemuese' || ty === 'stauden' || ty === 'rasen'))
           add(
             it.id,

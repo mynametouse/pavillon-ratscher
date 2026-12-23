@@ -1756,7 +1756,7 @@ export const GBKAT = (() => {
       ];
     return V;
   };
-  const vorlage = id => VORLAGEN.find(v => v.id === id) || freiVor(id);
+  const vorlage = id => VORLAGEN.find(v => v.id === id) || GBMEHR.gruppen.find(v => v.id === id) || freiVor(id); // natur-bach: corners at the brook
   return {
     TYPEN,
     VORLAGEN,

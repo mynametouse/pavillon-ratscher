@@ -36,7 +36,8 @@ import { GSZ, mkGroundMat } from './env.js';
     ts.push(t);
     const dS = Math.min(...ST.STAIRS.map(s => Math.abs(t - s.t))),
       dB = Math.abs(t - ST.TB);
-    t += dS < 1.2 ? 0.12 : dB < 7 ? 0.3 : dB < 45 ? 0.6 : 1.2;
+    // (natur-bach: along the garden fine enough for the bays of the water's edge)
+    t += dS < 1.2 ? 0.12 : dB < 7 || (LAGE.an && t > ST.TB - 17 && t < ST.TB + 13) ? 0.3 : dB < 45 ? 0.6 : 1.2;
   }
   ts.push(ST.tLim[1]);
   const ditchMat = mkGroundMat(false),
@@ -151,7 +152,9 @@ import { GSZ, mkGroundMat } from './env.js';
   {
     const tw0 = ST.tLim[0] + 14,
       tw1 = ST.TE != null && ST.tLim[1] >= ST.TE ? ST.TE - 0.2 : ST.tLim[1] - 14, // the water from the pipe's mouth on
-      WS = [-ST.WW, -ST.WW / 2, 0, ST.WW / 2, ST.WW];
+      // natur-bach: at the real place the bank's edge swings (stream_geo.js bucht) – the sheet of water reaches under it, the ground cuts its edge
+      WB2 = ST.WW + (LAGE.an ? 0.24 : 0),
+      WS = [-WB2, -ST.WW / 2, 0, ST.WW / 2, WB2];
     for (let t0 = tw0; t0 < tw1; t0 += 30) {
       const pos = [],
         uv = [],
@@ -206,7 +209,20 @@ import { GSZ, mkGroundMat } from './env.js';
       }
       geo.computeVertexNormals();
     }
+    // natur-bach: what the brook has rolled has no facets – the corners' normals of the rounded stone, and it is grey, not brown
+    {
+      const p = geo.attributes.position,
+        n = geo.attributes.normal;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i),
+          y = p.getY(i) / 0.38, // (flattened: the normals of the flat ball)
+          z = p.getZ(i),
+          l = Math.hypot(x, y, z) || 1;
+        n.setXYZ(i, x / l, y / l, z / l);
+      }
+    }
     const mat = pbrMat('flagstone', { fallback: 0x7d786c, color: 0x9a968c, nrm: 1.0, rough: 0.75, tile: [0.6, 0.6] });
+    if (mat.map) mat.color.setRGB(0.66, 0.8, 1.06);
     const pts = [];
     for (let i = 0; i < 150; i++) {
       const t0 = ST.TB + (rnd() * 2 - 1) * 70,

@@ -229,7 +229,9 @@ export const GGGEIST = (() => {
       };
       for (const e of p.list) {
         const g = e.g.index ? e.g.toNonIndexed() : e.g;
-        put(g.attributes.position.array, g.attributes.normal ? g.attributes.normal.array : null);
+        // natur-bach: stones, walls, a bridge stay in one piece on the bank
+        const uf = e.fuss && window.GBUFERMAT ? GBUFERMAT.vorschau(e, GBKAT.typ(p.t.typ), p.B.o) : null;
+        put(uf || g.attributes.position.array, g.attributes.normal ? g.attributes.normal.array : null);
         if (g !== e.g) g.dispose();
       }
       if (p.sheet) put(p.sheet, null);

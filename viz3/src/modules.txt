@@ -252,6 +252,11 @@ gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges,
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_kette.js           # natur-aussen strings of lights, lanterns, pennants from point to point: what holds them, how they hang – pure (GBKETTE)
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
+gbau/gb_bachufer_bild.js   # natur-bach what grows at the bank as one picture, painted here; the gravel – pure (GBUFERBILD)
+gbau/gb_bachufer.js        # natur-bach stones, herbs, water plants as triangles; where a thing takes its place at the brook – pure (GBUFER)
+gbau/gb_bachrand.js        # natur-bach the brook's own edge along the garden: stones, grass, moss, the trees' roots, never evenly – pure (GBBACHRAND)
+gbau/gb_bachspiel.js       # natur-bach a small step with its splashing, a water wheel, roots and driftwood, a bird bath with a basket – pure (BACHSPIEL)
+gbau/gb_bachdinge.js       # natur-bach wild herbs, stepping stones, a plank bridge, a bench, lights at the brook – pure (BACHDINGE)
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
@@ -268,6 +273,7 @@ gbau/gb_heft_szene.js       # echt-bauen heft … what each of its pictures show
 gbau/gb_heft_seiten.js      # echt-bauen heft … laid out as A4 pages, nothing torn, nothing running over – pure (GBHEFTSEITEN)
 gbau/gb_regeln.js           # feat/gartenbau the adviser for buildings: building law and practice – pure (GBREGELN)
 gbau/gb_platz_rein.js       # echt-bauen the search for a free spot for what stands in a planned building's place – pure (GBPLATZREIN)
+gbau/gb_bachufer_mat.js     # natur-bach the looks of it: stone with moss and wet, plants, gravel; feet on the bank (GBUFERMAT)
 gbau/gb_karten.js           # garten-pflanzen the plants of planned beds as the pictures of Ratscher's beds: crossed cards, the picture of the day (GBKARTEN)
 gbau/gb_linie_bild.js       # natur-linien … drawn: wood, bark, stone and leaves with a colour at every corner, the leaf of a gate (GBLINBILD)
 gbau/gb_weg3d.js           # natur-wege … drawn: the grain with its height, soft stony edges, tones of the place, where ways meet (GBWEG3D)
@@ -371,6 +377,7 @@ gg/gg_luftbild.js           # luftbild the official aerial photo over the plan, 
 gg/gg_zeichnen_rein.js      # natur-wege the stroke of a hand calmed, points on a line, calmer and livelier, what the pointer takes – pure (GGZREIN)
 gg/gg_zeichnen.js           # natur-wege free forms drawn by hand in the plan and the Vogelblick, their points as handles, the section „Form“ (GGZEICHNEN)
 gg/gg_linien.js             # natur-linien the section „Durchgang“ of the properties: a gate or a gap anywhere along a fence, a hedge, a wall (GGLINIEN)
+gg/gg_bachufer.js          # natur-bach „Am Bach“: the shelf of what belongs to the bank of the brook (GGBACH)
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
 gg/gg_anbau.js              # garten-anbau a lean-to in the properties: where it leans, how it was fitted; the veranda's railings (GGANBAU)
 gg/gg_umbau.js              # garten-umbau a building of today in the properties: paint the façade, cover the roof anew, what it takes (GGUMBAU)
@@ -384,6 +391,9 @@ gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets lai
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
 gg/gg_dinge_tun.js         # natur-aussen pieces that move: a wind chime that rings, a pump's handle and its water (GGTUN)
+gg/gg_bachlicht.js          # natur-bach candles and lanterns at the brook by night: halo, pool of light, their trail on the water, one mesh (GGBACHLICHT)
+gg/gg_bachleben.js          # natur-bach the things at the brook in use: seats, the wheel turning, the splashing, the lights (GGBACHLEBEN)
+gg/gg_bachrand.js          # natur-bach the brook's own edge, drawn stretch by stretch while the garden is planned (GGBACHRAND)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
 gg/gg_dinge_wand.js         # natur-aussen a lamp or a wreath takes hold of the wall of a house (GGWAND)
 gg/gg_szenen.js             # natur-szenen ready-made corners: on the shelf, at the pointer as they will stand, set with one click, by evening light (GGSZENEN)

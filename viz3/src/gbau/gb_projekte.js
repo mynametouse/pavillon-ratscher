@@ -15,6 +15,7 @@
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
 export const GBPROJ = (() => {
   const VON = 2026,
     BIS = 2040;
@@ -77,6 +78,7 @@ export const GBPROJ = (() => {
     'teich-frei': 2.8,
     'platz-frei': 1.6,
     'rasen-frei': 0.2,
+    ...GBUFER.STUNDEN, // natur-bach, per m² of their place
     // per metre
     hecke: 0.6,
     wildhecke: 0.8,
