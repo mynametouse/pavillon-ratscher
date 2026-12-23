@@ -103,6 +103,10 @@ with lib.browser() as b:
         s = J("[3, 7, 12, 19].map(h => GGVSTAG.stelle(h))")
         ck('a dark January day in plain sentences', all(' Uhr, ' in q and 'undefined' not in q and 'NaN' not in q for q in s) and len(set(s)) == 4, json.dumps(s, ensure_ascii=False))
         lib.page_shot(pg, OUT, '3_tag')
+        # the draft given on (as a file, a copy): new ids, the lines still hold their devices
+        d = J("""(() => { const L = JSON.parse(JSON.stringify(GBAU.state.items)), n = L.filter(i => i.typ === 'leitung').length, k0 = GBAU.state.entw.cur, k = GBAU.draftNew('Kopie', { items: L.slice().reverse() }),
+          N = GGVS.graph(), m = N.kanten.length, frei = N.mangel.length; GBAU.draft(k0); GBAU.draftClear(k); return [n, m, frei]; })()""")
+        ck('a draft given on keeps its lines at their devices', d[0] == d[1] and d[0] > 5 and d[2] == 0, json.dumps(d))
         # closed: the library is back, nothing runs on
         pg.keyboard.press('Escape')
         steps(3)

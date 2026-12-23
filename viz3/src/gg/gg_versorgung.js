@@ -192,8 +192,8 @@ export const GGVS = (() => {
     ],
     wasser: [
       [
-        'Erst das Labor, dann der Filter',
-        'Die Probe zeigt, ob Keime, Eisen, Mangan oder Nitrat im Wasser sind. Jeder Filter hält nur einen Teil davon auf. Danach einmal im Jahr wieder messen.',
+        'Wie viel Wasser ist das?',
+        'Hier sind es 25 bis 60 Liter am Tag und Kopf, zu Hause rund 120. Zum Trinken und Kochen braucht man davon nur vier.',
       ],
       [
         'Darf ich das?',
