@@ -6,12 +6,16 @@
 //   FTEILE.klemmen(l, b)         { netze, HUB }  stop and clamps round a blank of l × b mm (l along y, b along x; its middle at 0/0, z = 0 the table): parts spann
 //                                (stays), spannX (right, closes towards +x) and spannY (at the back, closes towards +y) – drawn closed, open they stand HUB away
 //   FTEILE.beistell(n), .TISCH   the little table beside it with n blanks that wait
+//   FTEILE.gestell(), .SAUGER, .GESTELL   the stand (part „fest“), the upper end of its hose, the boxes it takes up
 import { FNETZ } from './fert_netz.js';
 import { FMASS } from './fert_mass.js';
+import { FKLEIN } from './fert_kleinteile.js';
+import { FGESTELL } from './fert_mod_fraese_gestell.js';
 export const FTEILE = (() => {
   const { min, max, sin, cos, tan, PI, hypot, abs } = Math,
     TAU = 2 * PI,
     { an, um, reihe } = FNETZ,
+    { rund, scheit, eck, innen, huelle, sechs, viel, kopf, scheibchen, mutter } = FKLEIN,
     { HALTER: H, LAENGE, HUB, ECKE, TAFEL } = FMASS;
   const S = {
     rahmen: '#33383c',
@@ -25,179 +29,6 @@ export const FTEILE = (() => {
     blank: '#eef1f2', // a ground edge
     lot: '#b08d5a', // the seam of solder behind it
   };
-  // ---------------------------------------------------------------- shapes for near eyes ----------------------------------------------------------------
-  // turned, and round also where the lens stands a hand’s breadth away: seg sides (a multiple of three), whatever the radius
-  function rund(N, ax, c, prof, col, seg = 18, o = {}) {
-    const k = Math.ceil(seg / 3);
-    for (let i = 0; i < k; i++)
-      N.dreh(ax, c, prof, col, Object.assign({ seg: 3, von: (i * TAU) / k, bis: ((i + 1) * TAU) / k }, o));
-  }
-  // an outline drawn in by d (counter-clockwise, convex)
-  function innen(U, d) {
-    const n = U.length;
-    return U.map((q, i) => {
-      const a = U[(i + n - 1) % n],
-        b = U[(i + 1) % n],
-        l = hypot(q[0] - a[0], q[1] - a[1]) || 1,
-        m = hypot(b[0] - q[0], b[1] - q[1]) || 1,
-        na = [-(q[1] - a[1]) / l, (q[0] - a[0]) / l],
-        nb = [-(b[1] - q[1]) / m, (b[0] - q[0]) / m],
-        k = d / max(0.2, 1 + na[0] * nb[0] + na[1] * nb[1]);
-      return [q[0] + (na[0] + nb[0]) * k, q[1] + (na[1] + nb[1]) * k];
-    });
-  }
-  // a plate cut out along a convex outline, from h0 to h1 along z; its edges broken by f above and by g below, the breaks in the colour „kante“
-  function scheit(N, U, h0, h1, col, { f = 0.0006, g = 0, kante } = {}) {
-    const n = U.length,
-      k = kante || col,
-      m = [U.reduce((s, q) => s + q[0], 0) / n, U.reduce((s, q) => s + q[1], 0) / n, (h0 + h1) / 2],
-      O = f ? innen(U, f) : U,
-      T = g ? innen(U, g) : U,
-      z0 = h0 + g,
-      z1 = h1 - f;
-    N.flach(
-      T.map(q => [...q, h0]),
-      col,
-      m
-    );
-    N.flach(
-      O.map(q => [...q, h1]),
-      col,
-      m
-    );
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      N.flach(
-        [
-          [...U[i], z0],
-          [...U[j], z0],
-          [...U[j], z1],
-          [...U[i], z1],
-        ],
-        col,
-        m
-      );
-      if (f)
-        N.flach(
-          [
-            [...U[i], z1],
-            [...U[j], z1],
-            [...O[j], h1],
-            [...O[i], h1],
-          ],
-          k,
-          m
-        );
-      if (g)
-        N.flach(
-          [
-            [...T[i], h0],
-            [...T[j], h0],
-            [...U[j], z0],
-            [...U[i], z0],
-          ],
-          k,
-          m
-        );
-    }
-  }
-  const eck = (x0, x1, y0, y1) => [
-    [x0, y0],
-    [x1, y0],
-    [x1, y1],
-    [x0, y1],
-  ];
-  // a body from ring to ring: R = [[z, [[x, y] …]] …], every ring counter-clockwise with as many points; farbe(i, j) → a colour or [at i, at i + 1]
-  function huelle(N, R, farbe) {
-    const n = R[0][1].length;
-    for (let j = 0; j < R.length - 1; j++)
-      for (let i = 0; i < n; i++) {
-        const k = (i + 1) % n,
-          [z0, A] = R[j],
-          [z1, B] = R[j + 1],
-          c = farbe(i, j);
-        N.flach(
-          [
-            [...A[i], z0],
-            [...A[k], z0],
-            [...B[k], z1],
-            [...B[i], z1],
-          ],
-          Array.isArray(c) ? [c[0], c[1], c[1], c[0]] : c
-        );
-      }
-    for (const [j, s] of [
-      [0, -1],
-      [R.length - 1, 1],
-    ]) {
-      const [z, P] = R[j];
-      for (const t of FNETZ.ohren(P.map(q => [q[0] * 1e3, q[1] * 1e3])))
-        N.flach(
-          (s > 0 ? t : t.slice().reverse()).map(i => [...P[i], z]),
-          farbe(-1, j)
-        );
-    }
-  }
-  // ---- screws: closed bodies, everything a size smaller than one thinks ----
-  // a hexagon with its corners turned off, the way nuts are: af across the flats, d over the corners
-  const sechs = (af, d) => {
-    const w = Math.acos(af / d);
-    return Array.from({ length: 12 }, (_, i) => {
-      const a = (((i - (i % 2)) / 2) * PI) / 3 + (i % 2 ? w : -w);
-      return [(d / 2) * cos(a), (d / 2) * sin(a)];
-    });
-  };
-  const viel = (n, r) => Array.from({ length: n }, (_, i) => [r * cos((i * TAU) / n), r * sin((i * TAU) / n)]);
-  // a socket cap screw standing on z: its head, a dark socket; r of the head, h its height
-  function kopf(N, x, y, z, r = 0.005, h = 0.006, c = '#4a4f53') {
-    N.dreh(
-      'z',
-      [x, y, z],
-      [
-        [0, 0],
-        [r, 0],
-        [r, h - 0.0006],
-        [r - 0.0006, h],
-        [0, h],
-      ],
-      c,
-      { seg: 12 }
-    );
-    N.scheibe('z', [x, y, z], r * 0.52, h + 0.0001, '#0e0f10');
-  }
-  const ring = (N, x, y, z, r, h, c = '#b4babd') =>
-    N.dreh(
-      'z',
-      [x, y, z],
-      [
-        [0, 0],
-        [r, 0],
-        [r, h],
-        [0, h],
-      ],
-      c,
-      { seg: 14 }
-    );
-  // washer, hexagon nut and the end of the stud: 7 mm over the plate it holds
-  function mutter(N, x, y, z) {
-    ring(N, x, y, z, 0.0061, 0.0011);
-    N.mit(reihe(an(x, y, z + 0.0011), um.z(0.3)), () =>
-      scheit(N, sechs(0.01, 0.0112), 0, 0.0046, '#a9b0b4', { f: 0.0006 })
-    );
-    N.dreh(
-      'z',
-      [x, y, z + 0.0057],
-      [
-        [0, 0],
-        [0.003, 0],
-        [0.003, 0.0008],
-        [0.0022, 0.0014],
-        [0, 0.0014],
-      ],
-      '#7f868a',
-      { seg: 8 }
-    );
-  }
   // ---------------------------------------------------------------- tools ----------------------------------------------------------------
   // above its nut every tool is the same: stud, steep cone, collar with the groove the magazine’s spring holds, the nut with its flats, the collet’s face
   function halter(N, L) {
@@ -383,9 +214,7 @@ export const FTEILE = (() => {
       // three square inserts of carbide, each with its screw: the lower edge planes, the outer one stands 1.2 mm out of the body
       for (let k = 0; k < 3; k++)
         N.mit(um.z((k * TAU) / 3), () => {
-          N.mit(reihe(an(0, 0.0017, 0), um.x(PI / 2)), () =>
-            scheit(N, eck(0.0032, 0.015, 0, 0.0118), 0, 0.0017, S.hart, { f: 0.0005, kante: S.blank })
-          );
+          N.mit(reihe(an(0, 0.0017, 0), um.x(PI / 2)), () => platte(N, eck(0.0032, 0.015, 0, 0.0118), 0.0017));
           N.mit(reihe(an(0.0091, 0, 0.0059), um.x(PI / 2)), () => {
             scheit(N, viel(6, 0.0026), 0, 0.0006, '#9aa0a4', { f: 0.0005, kante: '#cfd3d5' });
             N.scheibe('z', [0, 0, 0], 0.0013, 0.0007, '#121314');
@@ -422,6 +251,38 @@ export const FTEILE = (() => {
       schaft(N, fluegel(N, [...P, [a + r, r + 0.0028]], 0.0036, 0.0046), oben);
     } else if (id === 'taster') taster(N, L, oben);
     return { netze: N.fertig(), L };
+  }
+  // an insert of carbide: the face that cuts looks along +z, d thick, a bright line round it; behind the edge it draws in
+  function platte(N, U, d) {
+    const I = innen(U, 0.0007),
+      R = innen(U, 0.0005),
+      m = [U.reduce((s, q) => s + q[0], 0) / U.length, U.reduce((s, q) => s + q[1], 0) / U.length, d / 2],
+      an_ = (L, z) => L.map(q => [...q, z]);
+    N.flach(an_(I, d), S.hart, m);
+    N.flach(an_(R, 0), S.hart, m);
+    U.forEach((q, i) => {
+      const j = (i + 1) % U.length;
+      N.flach(
+        [
+          [...q, d],
+          [...U[j], d],
+          [...I[j], d],
+          [...I[i], d],
+        ],
+        S.blank,
+        [m[0], m[1], 0]
+      );
+      N.flach(
+        [
+          [...R[i], 0],
+          [...R[j], 0],
+          [...U[j], d],
+          [...q, d],
+        ],
+        '#a9afb3',
+        m
+      );
+    });
   }
   // the probe with its radio: a black cylinder, a small lamp in a ring round it, below the cap that gives way, the pin and the ruby
   function taster(N, L, oben) {
@@ -518,7 +379,7 @@ export const FTEILE = (() => {
       S.alu
     );
     for (const y of L) {
-      ring(N, -a, y, 0.0036, 0.006, 0.0012);
+      scheibchen(N, -a, y, 0.0036, 0.006, 0.0012);
       kopf(N, -a, y, 0.0048, 0.005, 0.0058);
       if (quer) stein(N, -a, y, 0.028, 0.0028);
     }
@@ -727,10 +588,9 @@ export const FTEILE = (() => {
     TISCH,
     FTMASS,
     NUTEN,
-    gestell: () => {
-      const N = FNETZ.neu();
-      N.teil('fest').stoff('metall');
-      return N.fertig();
-    },
+    // the stand and what is under it, part „fest“ in the machine’s frame; the end of its hose; the boxes it takes up
+    gestell: FGESTELL.bau,
+    SAUGER: FGESTELL.SAUGER,
+    GESTELL: FGESTELL.MASS,
   };
 })();
