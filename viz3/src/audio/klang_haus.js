@@ -10,20 +10,23 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { bldRects, BUILD, inRect, PHN } from '../core/geo.js';
 import { DKEYS, DOOR, doorOn, PHASE } from '../game/walkable.js';
 import { sitePlace } from '../garden/places.js';
+import { INSIDE, worldOf } from '../garden/site_base.js';
 import { GARAGE } from '../garden/garage.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { KLANGREIN } from './klang_rein.js';
 export const KLANGHAUS = (() => {
-  // the buildings of today: the covering, the walls, the height of the eaves; quer: the eaves are the short sides; rinne: which corner the downpipe stands at
+  // the buildings of today: the covering, the walls, the height of the eaves (m); traufe: [the eaves are the sides across the long axis, which of the two];
+  // rinne: the corner the downpipe stands at (along the axis, to its left)
   const HEUTE = {
-    bungalow: { deck: 'holz', wand: 'massiv', h: 2.3, rinne: 1 },
-    holzhaus: { deck: 'schindel', wand: 'holz', h: 2.2, rinne: 0 },
-    greenhouse: { deck: 'glas', wand: 'glas', h: 1.7 },
-    washhouse: { deck: 'pappe', wand: 'holz', h: 2.1 },
-    carport: { deck: 'blech', offen: true, h: 2.9 },
-    garage: { deck: 'blech', wand: 'blech', h: 2.3 },
-    werkstatt: { deck: 'schindel', wand: 'holz', h: 2.8, rinne: 2 },
+    bungalow: { deck: 'holz', wand: 'massiv', h: 2.3, traufe: [false, [1]] },
+    anbau: { deck: 'holz', wand: 'massiv', h: 2.1, traufe: [false, [0]], rinne: [1, -1] },
+    holzhaus: { deck: 'schindel', wand: 'holz', h: 2.2, traufe: [true, [0]], rinne: [-1, 1] },
+    greenhouse: { deck: 'glas', wand: 'glas', h: 1.7, traufe: [false, [0, 1]] },
+    washhouse: { deck: 'pappe', wand: 'holz', h: 2.1, traufe: [false, [1]] },
+    carport: { deck: 'blech', offen: true, h: 2.9, traufe: [false, [0, 1]] },
+    garage: { deck: 'blech', wand: 'blech', h: 2.3, traufe: [false, [0, 1]] },
+    werkstatt: { deck: 'schindel', wand: 'holz', h: 2.8, traufe: [false, [0, 1]], rinne: [1, 1] },
   };
   let L = [],
     wann = -9,
@@ -48,33 +51,31 @@ export const KLANGHAUS = (() => {
         ];
     return seiten.map(i => [...K[i][0], ...K[i][1]]);
   }
-  const ECKEN = [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ];
   function lies() {
     const O = [];
-    for (const [k, H] of Object.entries(HEUTE)) {
-      const B = BUILD[k];
-      if (!B || B.weg) continue;
-      bldRects(B).forEach((r, i) => {
+    const heute = (k, haus, r, i) => {
+      const H = HEUTE[k];
+      O.push({
+        id: k + (i || ''),
+        haus,
+        ...r,
+        h: H.h,
         // (before the workshop is built its place holds the old lean-to under sheet metal)
-        const deck = k === 'werkstatt' && PHASE <= PHN.bestand ? 'blech' : H.deck;
-        O.push({
-          id: k + (i || ''),
-          haus: k,
-          ...r,
-          h: H.h,
-          deck: KLANGREIN.dach(deck),
-          wand: H.wand || null,
-          offen: !!H.offen,
-          traufen: kanten(r, r.hy > r.hx, [0, 1]),
-          rinne: H.rinne !== undefined && !i ? ecke(r, ...ECKEN[H.rinne]) : null,
-        });
+        deck: KLANGREIN.dach(k === 'werkstatt' && PHASE <= PHN.bestand ? 'blech' : H.deck),
+        wand: H.wand || null,
+        offen: !!H.offen,
+        traufen: kanten(r, ...H.traufe),
+        rinne: H.rinne && !i ? ecke(r, ...H.rinne) : null,
       });
+    };
+    for (const k of Object.keys(HEUTE)) {
+      const B = BUILD[k];
+      if (B && !B.weg) bldRects(B).forEach((r, i) => heute(k, k, r, i));
     }
+    // the annex of the bungalow has a roof of its own
+    for (const i of INSIDE)
+      if (/Anbau/.test(i.name) && !i.b.weg)
+        heute('anbau', 'bungalow', { c: worldOf(i.b, i.ox, i.oy), az: i.b.az, hx: i.hx, hy: i.hy }, 0);
     // the old tin garage on the slab, until the pavilion begins
     if (PHASE <= PHN.bestand && !GARAGE.off) {
       const r = LAGE.kasten([0, 4, 0, 4]);

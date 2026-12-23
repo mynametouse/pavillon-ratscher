@@ -671,7 +671,7 @@ export const KLANGREIN = (() => {
     return { v: clamp(0.42 + 0.2 * Math.log2(1 + mm), 0, 1.15), w: [s(1 - x), s(1 - Math.abs(x - 1)), s(x - 1)] };
   }
   // m/s in the crown → its loudness in dB at 8 m (a breath is hardly there, a storm drowns the voices)
-  const windLaut = w => (w < 0.7 ? -80 : Math.max(-80, -45 + 26 * Math.log10(w / 1.6)));
+  const windLaut = w => (w < 0.7 ? -80 : Math.max(-80, -45 + 24 * Math.log10(w / 1.6)));
 
   // ---------------- in the crowns ----------------
   // garden/trees.js kinds and the names of the plan → the voice of the wind in it; laub: 0 bare … 1 in full leaf, gelb: 0 green … 1 dry and brown

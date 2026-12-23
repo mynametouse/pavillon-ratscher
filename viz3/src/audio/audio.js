@@ -786,7 +786,7 @@ export const audio = (() => {
       toast(
         IOS
           ? 'Ton an. Falls es still bleibt: Lautstärke hoch und Stummschalter prüfen.'
-          : 'Ton an: Wind, Vögel, Schritte und Türen sind echte Aufnahmen.'
+          : 'Ton an: Es singt, wer um diese Zeit hier singt, und jeder Boden klingt anders.' // natur-klang
       );
     }
   }

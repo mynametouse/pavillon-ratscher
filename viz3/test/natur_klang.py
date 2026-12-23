@@ -63,6 +63,7 @@ with lib.browser() as b:
         P = sorted(m[0] for m in M); laut = P[int(len(P) * 0.9)]; spitze = max(m[1] for m in M); hoch = sorted(m[2] for m in M)[int(len(M) * 0.8)]
         print('      level (90 %)', laut, 'dB, quiet', P[int(len(P) * 0.1)], 'dB, peak', spitze, ', treble over bass', hoch, 'dB', flush=True)
         ck('one hears them: between -45 and -14 dB, never near clipping, the energy where birds sing', (not laeuft) or (-45 < laut < -14 and spitze < 0.9 and hoch > -6), json.dumps([laut, spitze, hoch]))
+        z = E('KLANG.zeile()'); ck('the line under the slider says who is singing', z.startswith('Gerade zu hören: ') and 'Amsel' in z or len(z) > 30, z)
         ck('at most ten voices at once', max([0] + [len([v for v in st['stimmen'] if v.get('art')])]) <= 10, str(len(st['stimmen'])))
         ck('under a millisecond a picture', st['ms'] < 1, f"mean {st['ms']} ms, longest {st['msMax']} ms, {st['gerechnet']} sounds computed")
         E('KLANG.probe(null); 0'); return A, laut
@@ -162,7 +163,12 @@ with lib.browser() as b:
 
     def kraniche():
         E('NK.uhr(10, 20, 900)'); ort(3, 12); E("KLANG.probe({ regen: 0, wind: 1, zug: 1 }); 0"); lauf(12); st = stand(); Kr = [e for e in st['log'] if e.get('art') == 'kranich']; print('      cranes', json.dumps(Kr[:3]), st['zug'], flush=True)
-        ck('on an October day a flock of cranes passes over', len(Kr) >= 1 and st['zug'] is not None, json.dumps([Kr[:2], st['zug']])); E('KLANG.probe(null); 0')
+        ck('on an October day a flock of cranes passes over, and one sees it', len(Kr) >= 1 and st['zug'] is not None and st['zugSichtbar'], json.dumps([Kr[:2], st['zug'], st['zugSichtbar']]))
+        lauf(26); z = stand()['zug']
+        if z:
+            n0 = E("GAME.R.info.programs.length"); e = J("[GAME.P.x, GAME.P.y]"); dx, dy = z[0] - e[0], z[1] - e[1]; import math
+            yaw = math.degrees(math.atan2(dx, dy)); pitch = min(85, math.degrees(math.atan2(z[2], math.hypot(dx, dy)))); E(f"GAME.view({e[0]}, {e[1]}, KERN.ground({e[0]}, {e[1]}) + 1.6, {yaw}, {pitch}, 32)"); lib.shot(pg, OUT, 'kraniche'); print('      picture, programs', n0, E("GAME.R.info.programs.length"), 'flock at', z, flush=True)
+        E('KLANG.probe(null); 0'); ck('… and is gone when the hour changes', not stand()['zugSichtbar'], '')
 
     def aus():
         E('NK.uhr(5, 20, 330)'); lauf(4); E("GAME.audio.enable(false); 0"); a = J('({ t: KLANG.S.t, n: KLANG.S.gerechnet, log: KLANG.S.log.length })'); E('GAME.step(8)'); c = J('({ t: KLANG.S.t, n: KLANG.S.gerechnet, log: KLANG.S.log.length, v: KLANG.S.voegel.length, jobs: KLANG.stand().jobs })')

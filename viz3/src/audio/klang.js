@@ -29,6 +29,8 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
+import { BWPHAENO } from '../bewuchs/bw_phaeno.js';
+import { BWKARTE } from '../bewuchs/bw_karte.js';
 import { WXWIND } from '../wetter/wx_wind.js';
 import { WETTER } from '../wetter/wetter.js';
 import { audio } from './audio.js';
@@ -37,10 +39,11 @@ import { KLANGREIN } from './klang_rein.js';
 import { KLANGSCHRITT } from './klang_schritte.js';
 import { KLANGVOGEL } from './klang_voegel.js';
 import { KLANGWETTER } from './klang_wetter.js';
+import { KLANGZUG } from './klang_zug.js';
 export const KLANG = (() => {
   const MAXV = 10, // voices of birds at once
     MAXD = 14, // drops and cracks at once
-    MAXL = 14, // loops at once
+    MAXL = 18, // loops at once
     ZIEL = -21, // a blackbird 10 m away (dB, its loudest 50 ms) – a step on gravel is as loud
     SCHEIBE = 0.5; // ms of computing a picture
   const S = {
@@ -228,6 +231,7 @@ export const KLANG = (() => {
       frost: 0,
       nass: 0,
       kalt: 0,
+      temp: 12,
     };
   const LICHT = { day: 11 * 60, gold: 19 * 60, dusk: 22 * 60 };
   function lageJetzt() {
@@ -255,7 +259,8 @@ export const KLANG = (() => {
     W.schnee = w.snowC || 0;
     W.frost = w.frostC || 0;
     W.nass = w.wet || 0;
-    W.kalt = zeigt && w.w && Number.isFinite(w.w.temp) ? clamp((2 - w.w.temp) / 10, 0, 1) : 0;
+    W.temp = zeigt && w.w && Number.isFinite(w.w.temp) ? w.w.temp : 12;
+    W.kalt = clamp((2 - W.temp) / 10, 0, 1);
     if (S.probe) {
       for (const k of Object.keys(Z)) if (S.probe[k] !== undefined) Z[k] = S.probe[k];
       for (const k of Object.keys(W)) if (S.probe[k] !== undefined) W[k] = S.probe[k];
@@ -383,7 +388,16 @@ export const KLANG = (() => {
     }
     return best;
   }
+  // (the perches above come with their height over the ground; the land rises towards the Klinge)
+  const gelaende = (x, y) => {
+    const z = KERN.ground(x, y);
+    return Number.isFinite(z) ? z : 0;
+  };
   function platz(art, wo, lage) {
+    const q = platz0(art, wo, lage);
+    return q && [q[0], q[1], q[2] + gelaende(q[0], q[1])];
+  }
+  function platz0(art, wo, lage) {
     const O = orte();
     if (!O.baum.length && !O.dorf.length) {
       // the towns: no list of their trees – somebody sits on the gables there too
@@ -417,7 +431,9 @@ export const KLANG = (() => {
     // (others have their say too: in the futures' dead forest hardly anybody is left, zukunft/zk_zeitwelt_ton.js – what the weather says is in the rules)
     const amb = WETTER.S.amb ? WETTER.S.amb.birds : 1,
       fremd = audio.vogelmass && !S.probe ? clamp(audio.vogelmass() / Math.max(0.04, amb), 0, 1) : 1,
-      L = KLANGREIN.stunde(Z, W).filter(e => (e.v *= fremd) > 0.02 || (e.ruf *= fremd) > 0.03);
+      L = KLANGREIN.stunde(Z, W)
+        .map(e => ({ ...e, v: e.v * fremd, ruf: e.ruf * fremd }))
+        .filter(e => e.v > 0.02 || e.ruf > 0.03);
     wunsch.clear();
     for (const e of L) wunsch.set(e.art, e);
     S.chor = KLANGREIN.chor(Z, W) * fremd;
@@ -428,6 +444,16 @@ export const KLANG = (() => {
         d = hyp(b.p[0] - OHR.x, b.p[1] - OHR.y),
         weit = b.wo === 'fern' ? 420 : b.wo === 'wald' ? 280 : 175;
       if (!wunsch.has(b.art) || d > weit) S.voegel.splice(i, 1);
+    }
+    // when evening comes the blackbird moves to the ridge
+    for (const b of S.voegel) {
+      const e = wunsch.get(b.art);
+      if (b.lage === e.lage || b.singt) continue;
+      if (b.art === 'amsel' && (e.lage === 'abend' || b.lage === 'abend')) {
+        const q = platz(b.art, b.wo, e.lage);
+        if (q) b.p = q;
+      }
+      b.lage = e.lage;
     }
     for (const e of L) {
       if (e.art === 'kranich') continue;
@@ -448,7 +474,8 @@ export const KLANG = (() => {
           art: e.art,
           wo: V.wo,
           V: KLANGVOGEL.vogel(e.art, 1 + Math.floor(zuf() * 1e6)),
-          p: p.slice(0, 3),
+          p,
+          lage: e.lage,
           t: S.t + zw(0.2, 7) / clamp(e.v, 0.15, 1),
           singt: null,
         });
@@ -492,7 +519,7 @@ export const KLANG = (() => {
         // now and then it flies on to another perch
         if (zuf() < 0.1) {
           const q = platz(b.art, b.wo, e.lage);
-          if (q) b.p = q.slice(0, 3);
+          if (q) b.p = q;
         }
       });
     }
@@ -502,6 +529,8 @@ export const KLANG = (() => {
     S.log.push(e);
     if (S.log.length > 80) S.log.shift();
   }
+  // how much comes back from all around: more in the wood, hardly anything over fresh snow
+  const echo = () => (1 + 0.8 * waldHier) * (1 - 0.7 * W.schnee);
   // ---------------- a voice in the world ----------------
   function spiele(buf, p, v, o = {}) {
     const c = N.ctx,
@@ -519,7 +548,7 @@ export const KLANG = (() => {
     s.connect(lp);
     lp.connect(a);
     if (h) {
-      h.gain.value = v * g.hall * (1 + 0.8 * waldHier);
+      h.gain.value = v * g.hall * echo();
       lp.connect(h);
       h.connect(N.hallIn);
     }
@@ -548,7 +577,7 @@ export const KLANG = (() => {
       if (M.o.fest) continue;
       const g = weg(M.p, M.o);
       M.a.gain.setTargetAtTime(M.v * g.v, t, 0.07);
-      if (M.h) M.h.gain.setTargetAtTime(M.v * g.hall * (1 + 0.8 * waldHier), t, 0.15);
+      if (M.h) M.h.gain.setTargetAtTime(M.v * g.hall * echo(), t, 0.15);
       M.lp.frequency.setTargetAtTime(g.lp, t, 0.09);
       if (M.pn) M.pn.pan.setTargetAtTime(g.pan, t, 0.06);
     }
@@ -600,7 +629,11 @@ export const KLANG = (() => {
       const T0 = GBKAT.typ(it.typ),
         haus = T0 && (T0.kind === 'haus' || T0.kind === 'offen');
       if (!drin && !(haus && Math.abs(u) < o.w / 2 + 1 && Math.abs(v) < o.d / 2 + (o.veranda || 0) + 1)) continue;
-      const art = o.belag || FLAECHE[it.typ] || null;
+      const art =
+        o.belag ||
+        (it.typ === 'beet-frei' && { steingarten: 'splitt', gemuese: 'erde', leer: 'erde' }[o.pflanzung]) ||
+        FLAECHE[it.typ] ||
+        null;
       if (haus) best = { typ: it.typ, haus: drin && T0.kind === 'haus', offen: T0.kind === 'offen' && drin, id: it.id };
       else if (art && !(best && best.haus)) best = { typ: it.typ, art, id: it.id };
     }
@@ -632,9 +665,10 @@ export const KLANG = (() => {
           r = KERN.surface(x, y);
         } catch (e) {}
         if (r && r.e > -0.15) B.art = STRASSE[r.surf] || 'gras';
-        else B.art = waldHier > 0.6 ? 'waldboden' : 'gras';
+        else B.art = waldHier > 0.6 ? 'waldboden' : halme(x, y) > 0.28 ? 'wiese' : 'gras';
       }
       // from the end of October leaves lie under the crowns and the hedges, until spring there less and less
+      if (drin && B.art === 'gras') B.art = 'erde'; // (no lawn grows in a house)
       if (Z.doy > 296 || Z.doy < 84)
         B.laub = laubUnten(x, y) * (Z.doy > 296 ? clamp((Z.doy - 296) / 16, 0, 1) : clamp((84 - Z.doy) / 60, 0, 1));
     } else if (B.t !== 'leiter') {
@@ -647,6 +681,15 @@ export const KLANG = (() => {
       B.hohl = !drin;
     }
     return B;
+  }
+  // how high the grass stands there today (m) – the vegetation's own map and year (bewuchs/bw_karte.js, bw_phaeno.js)
+  function halme(x, y) {
+    try {
+      const k = BWPHAENO.K[BWKARTE.codeAt(x, y) & 31];
+      return k ? BWPHAENO.heightAt(k, Z.doy) : 0;
+    } catch (e) {
+      return 0;
+    }
   }
   function laubUnten(x, y) {
     const O = orte();
@@ -721,7 +764,14 @@ export const KLANG = (() => {
       const B = KLANGREIN.belag(boden(x, y, KERN.ground(x, y) + 0.2)),
         b = B && vorrat(B, 0).shift();
       if (!b) return false;
-      spiele(b, [x, y, 0.1], laut * 2.4, { art: 'schritt', ref: 3, laub: 0, rate: zw(0.93, 1.07), ziel: N.sfx, fest: true });
+      spiele(b, [x, y, 0.1], laut * 2.4, {
+        art: 'schritt',
+        ref: 3,
+        laub: 0,
+        rate: zw(0.93, 1.07),
+        ziel: N.sfx,
+        fest: true,
+      });
       return true;
     } catch (e) {
       melde(e);
@@ -812,12 +862,13 @@ export const KLANG = (() => {
   let nachlauf = 0; // what still runs off the roofs, 0 … 1
   function regnen() {
     const R = KLANGREIN.regen(W.regen),
-      nass = R.v > 0;
+      nass = R.v > 0,
+      tau = W.schnee > 0.1 && W.temp > 1.2 ? clamp((W.temp - 1) / 6, 0.12, 0.8) : 0; // the snow on the roofs melts
     nachlauf += ((nass ? 1 : 0) - nachlauf) * (nass ? 0.02 : 0.0022);
     S.ueber = null;
     S.tropft = [];
     S.blattTropf = 0;
-    if (P.mode === 'top' || (!nass && nachlauf < 0.02)) return;
+    if (P.mode === 'top' || (!nass && !tau && nachlauf < 0.02)) return;
     const x = OHR.x,
       y = OHR.y,
       D = [];
@@ -853,7 +904,7 @@ export const KLANG = (() => {
       }
     }
     // the eaves: every spot drips at its own beat, slower and slower when the rain is over
-    const q = nass ? clamp(0.35 + W.regen * 0.45, 0.35, 2.4) : nachlauf > 0.03 ? nachlauf * 0.7 : 0;
+    const q = nass ? clamp(0.35 + W.regen * 0.45, 0.35, 2.4) : Math.max(nachlauf > 0.03 ? nachlauf * 0.7 : 0, tau);
     if (q > 0)
       for (const e of D.slice(0, 2)) {
         if (e.d > 14) break;
@@ -966,6 +1017,7 @@ export const KLANG = (() => {
       KRONEN = [];
       for (const c of C) {
         if (KRONEN.some(e => e.K.art === c.K.art && hyp(e.q[0] - c.q[0], e.q[1] - c.q[1]) < 9)) continue;
+        c.p = [c.q[0], c.q[1], c.q[2] + gelaende(c.q[0], c.q[1])];
         KRONEN.push(c);
         if (KRONEN.length >= 4) break;
       }
@@ -978,7 +1030,7 @@ export const KLANG = (() => {
         sw = 0.5 + 0.5 * (0.6 * Math.sin(z * 1.3 + ph) + 0.4 * Math.sin(z * 2.9 + ph * 1.7)),
         wk = w * (0.72 + 0.42 * sw),
         v = db(KLANGREIN.windLaut(wk) + 22) * c.K.v * clamp(Math.sqrt(c.q[3] / 9), 0.4, 1.3);
-      halte('krone' + c.id, WINDART[c.K.art], 1, c.q, v, { ref: 8, lp: 1500 + 1150 * wk, traege: 0.3 });
+      halte('krone' + c.id, WINDART[c.K.art], 1, c.p, v, { ref: 8, lp: 1500 + 1150 * wk, traege: 0.3 });
     }
   }
 
@@ -1118,8 +1170,13 @@ export const KLANG = (() => {
     for (const M of S.stimmen) if (M.art === 'kranich') M.p = p;
     if (ZUG.l > 900) {
       ZUG = null;
+      KLANGZUG.weg();
       return;
     }
+    // seen by day, as far as the air allows
+    if (Z.min > Z.auf - 20 && Z.min < Z.unter + 20 && hyp(p[0] - OHR.x, p[1] - OHR.y, p[2]) < Math.min(1100, W.sicht))
+      KLANGZUG.zeige(p, ZUG.r, S.t);
+    else KLANGZUG.weg();
     if (ZUG.t > S.t || ZUG.baut) return;
     ZUG.baut = true;
     const Q = ZUG,
@@ -1186,10 +1243,42 @@ export const KLANG = (() => {
     S.tropft = [];
     S.blattTropf = 0;
     ZUG = null;
+    KLANGZUG.weg();
     // (what was asked for and not made yet has to be asked for again)
     for (const [k, b] of BUF) if (!b.buf) BUF.delete(k);
     for (const [name, M] of LAUF) ende(name, M);
   }
+  // ---------------- „Gerade zu hören“: one line under the slider „Natur“ (Menü → Einstellungen → Ton) ----------------
+  function zeile() {
+    if (S.aus || !S.t || !audio.ready()) return '';
+    const V = new Map();
+    // who sang in the last 25 seconds, the nearest first
+    for (const e of S.log) if (e.art && S.t - e.t < 25 && !(V.get(e.art) < e.d)) V.set(e.art, e.d);
+    const W0 = [...V].sort((a, b) => a[1] - b[1]).map(([a]) => KLANGVOGEL.ARTEN[a].name),
+      laut = (re, m) => [...LAUF].some(([k, M]) => re.test(k) && M.laut > m);
+    const D = [];
+    if (S.ueber) D.push('Regen auf dem Dach');
+    else if (W.regen > 0.05) D.push('Regen');
+    if (laut(/^krone/, 0.09)) D.push('Wind in den Bäumen');
+    if (laut(/^bach/, 0.12)) D.push('der Bach');
+    if (laut(/^feuer/, 0.1)) D.push('das Feuer');
+    const L = [...W0.slice(0, 6 - D.length), ...D];
+    return L.length ? 'Gerade zu hören: ' + L.join(', ') + '.' : 'Gerade ist es still.';
+  }
+  const NOTIZ = (() => {
+    const box = document.querySelector('#volbox');
+    if (!box) return null;
+    const p = document.createElement('p');
+    p.className = 'mnote';
+    p.id = 'naturnote';
+    box.after(p);
+    setInterval(() => {
+      if (p.offsetParent === null) return; // (the menu is shut)
+      const z = zeile();
+      if (p.textContent !== z) p.textContent = z;
+    }, 700);
+    return p;
+  })();
   KERN.tick(takt, 'audio/klang');
   const API = {
     S,
@@ -1197,6 +1286,8 @@ export const KLANG = (() => {
     schrittBei,
     feuer,
     boden,
+    zeile,
+    notiz: NOTIZ,
     takt,
     // what audio/audio.js asks: does this module do the birds, how full is the choir of the far ones (0 … 1)
     voegelHier: () => !S.aus && S.t > 0,
@@ -1248,6 +1339,7 @@ export const KLANG = (() => {
       wind: +(S.windJetzt || 0).toFixed(1),
       nachlauf: +nachlauf.toFixed(2),
       zug: ZUG && ZUG.p ? ZUG.p.map(Math.round) : null,
+      zugSichtbar: KLANGZUG.da(),
       mb: +([...BUF.values()].reduce((a, b) => a + (b.buf ? b.buf.length * 4 : 0), 0) / 1048576).toFixed(1),
       jobs: JOBS.length,
       gerechnet: S.gerechnet,
