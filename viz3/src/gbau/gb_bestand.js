@@ -100,10 +100,10 @@ import { GARAGE } from '../garden/garage.js'; // garten-umbau (V21u): the old ga
 import { GBUMBAU } from './gb_umbau.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 import { GBBESTREIN } from './gb_bestand_rein.js';
+import { GBBAUMART } from './gb_baumart.js'; // v27-arten
 import { GBFERN } from './gb_fernbaum.js'; // v27-ferne: the trees round the garden and today's shrubs
 import { GBFERNREIN } from './gb_fernbaum_rein.js';
 import { GBHAUS } from './gb_fernhaus.js'; // v27-nachbarn: the neighbours' buildings and the houses round the garden
-import { GBBAUMART } from './gb_baumart.js'; // v27-arten
 export const GBBEST = (() => {
   const NAMEN = {
     bungalow: 'Bungalow',
@@ -372,28 +372,32 @@ export const GBBEST = (() => {
   // garten-bestand2: without those that do not stand in reality (o.alle: with them, marked fehlt)
   // v25-werkstatt: the machines of the workshop only when asked for (o.werk), and only while today's workshop stands
   function dinge(o = {}) {
-    return HKEYS()
-      .filter(k => o.alle || !HFEHLT.has(k))
-      .filter(k => !hDing(k).werk || (o.werk && window.WSTUECK && window.WSTUECK.da()))
-      .filter(k => o.nachbar || !nachbar(k)) // v27-nachbarn: what is the neighbours' only when asked for – no draft, no adviser clears it away
-      .map(k => {
-        const H = hDing(k),
-          c = AKT[k] || null;
-        return {
-          key: k,
-          name: H.name,
-          art: H.art,
-          fest: H.fest,
-          weg: !!(c && c.weg),
-          fehlt: HFEHLT.has(k),
-          r: dingRecht(H, EFF[k] || null),
-          ...(H.werk && { werk: true, typ: H.typ, o: H.S.o }),
-          ...(H.nachbar && { nachbar: true, haus: !!H.haus }), // v27-nachbarn (haus: one of the houses round the garden)
-        };
-      });
+    return (
+      HKEYS()
+        .filter(k => o.alle || !HFEHLT.has(k))
+        .filter(k => !hDing(k).werk || (o.werk && window.WSTUECK && window.WSTUECK.da()))
+        // v27-nachbarn: what is the neighbours' only when asked for – no draft, no adviser clears it away; a house round the garden only once it was put
+        // right (o.haus: every one that was ever pointed at)
+        .filter(k => !nachbar(k) || (o.nachbar && (!hDing(k).haus || o.haus || !!GRUNDH[k] || HFEHLT.has(k))))
+        .map(k => {
+          const H = hDing(k),
+            c = AKT[k] || null;
+          return {
+            key: k,
+            name: H.name,
+            art: H.art,
+            fest: H.fest,
+            weg: !!(c && c.weg),
+            fehlt: HFEHLT.has(k),
+            r: dingRecht(H, EFF[k] || null),
+            ...(H.werk && { werk: true, typ: H.typ, o: H.S.o }),
+            ...(H.nachbar && { nachbar: true, haus: !!H.haus }), // v27-nachbarn (haus: one of the houses round the garden)
+          };
+        })
+    );
   }
   // v25-werkstatt: one small thing of today by its key ('h:…'), the workshop's too, or null
-  const ding = k => (hDing(k) && dinge({ werk: true, nachbar: true }).find(q => q.key === k)) || null;
+  const ding = k => (hDing(k) && dinge({ werk: true, nachbar: true, haus: true }).find(q => q.key === k)) || null;
   // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft, put right for good ----------------
   // A felled tree: its instances (bark, crown, every level) get an empty matrix, its trunk's collider is off. One put right (V20v):
   // its instances are shifted, its collider too. Both start from the matrix and the collider as they were built (kept at the first touch).
@@ -573,8 +577,8 @@ export const GBBEST = (() => {
       gross: GROSS.has(idx),
       fehlt: GFEHLT.has(idx),
       neu: NEUB.has(idx),
-      wo: GBFERN.wo(o[0] + (d ? d[0] : 0), o[1] + (d ? d[1] : 0)), // v27-ferne: 'garten' | 'nachbar' | 'umgebung'
       art: NEUB.has(idx) ? NEUB.get(idx).art : null, // v27-arten
+      wo: GBFERN.wo(o[0] + (d ? d[0] : 0), o[1] + (d ? d[1] : 0)), // v27-ferne: 'garten' | 'nachbar' | 'umgebung'
     };
   }
   // ---------------- garten-bestand2: trees the model lacks ----------------
@@ -1328,7 +1332,7 @@ export const GBBEST = (() => {
       k,
     wegOk: k => WEG_OK.has(k) || (!!hDing(k) && !nachbar(k)),
     nachbar, // v27-nachbarn
-    fest: k => !!(hDing(k) && hDing(k).fest),
+    fest: k => !!(hDing(k) && hDing(k).fest) || (bIdx(k) != null && GBFERN.nurWeg(bIdx(k))), // (v27-ferne: a strewn shrub)
     dinge,
     ding, // v25-werkstatt
     schluessel: () => KEYS.concat(HKEYS().filter(k => !nachbar(k))),

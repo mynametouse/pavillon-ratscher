@@ -23,6 +23,8 @@ def ruhe(pg, n=14):
 
 def bild(pg, name):
     # (the picture alone, without the panels: what the comparison needs)
+    # (without the people and the goats: they go their ways, a picture later they are somewhere else – on a layer no camera sees)
+    pg.evaluate("for (const q of [...Object.values(NPC.NPCS), ...NPC.GOATS]) for (const f of [q.fig, q.root, q.g]) if (f && f.traverse) f.traverse(o => o.layers.set(30)); 0")
     d = pg.evaluate("(() => { GAME.R.shadowMap.needsUpdate = true; GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/png'); })()"); lib.shot(pg, OUT, name); return d
 
 def anders(pg, a, b, name=None):
@@ -66,7 +68,7 @@ if WAS == 'hand':
         def liegt(k): return J(pg, f"((SITEPLAN.siteState().heute || {{}}).ding || {{}})['{k}'] || null")
         # from the garden, as it is today
         pg.evaluate("GG.ansicht('fuss'); 0"); pg.evaluate(von_garten); ruhe(pg); g0 = bild(pg, 'garten_vorher')
-        W = zug('nb-werkstatt', 'Huberts Werkstatt', 60, -46); tafel = pg.evaluate("(document.querySelector('.gg-eig, #gg-eig, [data-gg=eig]') || document.body).innerText")
+        W = zug('nb-werkstatt', 'Huberts Werkstatt', 60, -46); tafel = pg.evaluate("[...document.querySelectorAll('.gg-eh')].map(e => e.parentElement.textContent).join(' ')")
         ck('its panel: „Richtigstellen“, everywhere – nothing of a draft, removing or costs', 'Richtigstellen' in tafel and 'Zurück zum Grundstand' in tafel and 'Abreißen' not in tafel, tafel[:200].replace('\n', ' · '))
         S = zug('nb-scheune', 'Ronalds lange Scheune', -70, 30, 34)
         pg.evaluate("GG.waehle(null); GG.ansicht('fuss'); 0"); pg.evaluate(von_garten); ruhe(pg); g1 = bild(pg, 'garten_nachher'); z = anders(pg, g0, g1, 'garten_unterschied'); print('   from the garden:', z and round(z[0], 2), '% of the points differ')

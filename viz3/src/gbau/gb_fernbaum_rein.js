@@ -5,11 +5,13 @@
 //   0 … 999 999          the site's own list and those added to it (gbau/gb_bestand.js)
 //   1 000 000 + i        a measured tree of the surroundings (world/ratscher.js treeRecs[i])
 //   2 000 000 + i        a shrub of today (garden/trees.js STRAUCHREG[i]: the hedge along the border, the bushes on the brook's banks)
+//   3 000 000 + n        a shrub the map's growth has strewn (bewuchs/bw_strauch.js), the n-th one somebody asked for: it can only be taken out
 // Kept in the plan of the site beside the trees of the garden (site.heute.baum, gbau/gb_bestand_rein.js):
 //   ['fern',    x0, y0, dx, dy, h, r, weg]     the measured tree at (x0, y0) stands dx east and dy north of there, is h m high with a crown of r m radius
 //   ['strauch', x0, y0, dx, dy, h, r, weg]     (0: as measured), and does not stand in reality (weg: 1)
+//   ['wild',    x0, y0, 0, 0, h, r, 1]         the strewn shrub at (x0, y0), h m high, does not stand there
 // It is named by its measured place, not by its number: the surroundings may be cut anew. An older version of the page passes such entries over.
-//   GBFERNREIN.art(idx)                 'fern' | 'strauch' | ''
+//   GBFERNREIN.art(idx)                 'fern' | 'strauch' | 'wild' | ''
 //   GBFERNREIN.lies(L)                  a stored list → [{ t, x0, y0, dx, dy, h, r, weg }], every value checked, each tree once
 //   GBFERNREIN.liste(E)                 … and back, in a fixed order; what changes nothing is left out
 //   GBFERNREIN.hoehe(t, h)              a height in its limits            .hoeheSchritt(t, h, ±1)
@@ -20,22 +22,25 @@
 export const GBFERNREIN = (() => {
   const FERN = 1000000,
     STRAUCH = 2000000,
+    WILD = 3000000,
+    ARTEN = ['fern', 'strauch', 'wild'],
     WEIT = 80, // put right by this many metres at most
     FERNE = 5000, // the measured surroundings lie within this square
     MAX = 2000, // so many entries of a stored list count
     SCHMAL = 0.75,
     BREIT = 1.3,
-    H = { fern: [1.5, 45], strauch: [0.5, 8] };
+    H = { fern: [1.5, 45], strauch: [0.5, 8], wild: [0.2, 12] };
   const r2 = v => Math.round(v * 100) / 100 || 0,
     klemm = (v, a, b) => Math.max(a, Math.min(b, v));
-  const art = idx => (!Number.isInteger(idx) || idx < FERN ? '' : idx < STRAUCH ? 'fern' : 'strauch');
+  const art = idx =>
+    !Number.isInteger(idx) || idx < FERN ? '' : idx < STRAUCH ? 'fern' : idx < WILD ? 'strauch' : 'wild';
   const name = e => e.t + ':' + e.x0 + ':' + e.y0;
   function lies(L) {
     const out = [],
       da = new Set();
     if (!Array.isArray(L)) return out;
     for (const q of L) {
-      if (!Array.isArray(q) || (q[0] !== 'fern' && q[0] !== 'strauch') || q.length < 5) continue;
+      if (!Array.isArray(q) || !ARTEN.includes(q[0]) || q.length < 5) continue;
       if (out.length >= MAX) break;
       const [t, x0, y0, dx, dy, h = 0, r = 0, weg = 0] = q;
       if (![x0, y0, dx, dy, h, r].every(Number.isFinite) || h < 0 || r < 0 || (weg !== 0 && weg !== 1)) continue;
@@ -50,13 +55,14 @@ export const GBFERNREIN = (() => {
         r: r ? r2(klemm(r, 0.2, 20)) : 0,
         weg: weg === 1,
       };
+      if (t === 'wild') e.dx = e.dy = 0;
       if (leer(e) || da.has(name(e))) continue;
       da.add(name(e));
       out.push(e);
     }
     return out;
   }
-  const leer = e => !e.dx && !e.dy && !e.h && !e.r && !e.weg;
+  const leer = e => (e.t === 'wild' ? !e.weg : !e.dx && !e.dy && !e.h && !e.r && !e.weg);
   const liste = E =>
     [...E]
       .filter(e => !leer(e))
@@ -67,7 +73,7 @@ export const GBFERNREIN = (() => {
   // half a metre at a time below six metres, a metre above; a shrub a quarter below two metres, half a metre above
   function hoeheSchritt(t, h, d) {
     const v = hoehe(t, h),
-      [grenze, klein, gross] = t === 'strauch' ? [2, 0.25, 0.5] : [6, 0.5, 1],
+      [grenze, klein, gross] = t === 'fern' ? [6, 0.5, 1] : [2, 0.25, 0.5],
       s = d > 0 ? (v < grenze ? klein : gross) : v <= grenze ? klein : gross;
     return hoehe(t, Math.round((v + (d > 0 ? s : -s)) / klein) * klein);
   }
@@ -129,6 +135,7 @@ export const GBFERNREIN = (() => {
   return {
     FERN,
     STRAUCH,
+    WILD,
     WEIT,
     art,
     name,

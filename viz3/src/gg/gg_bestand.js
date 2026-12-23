@@ -62,11 +62,11 @@ import { SITEPLAN } from '../world/siteplan.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBBESTREIN } from '../gbau/gb_bestand_rein.js';
-import { GBFERN } from '../gbau/gb_fernbaum.js'; // v27-ferne: the trees round the garden and today's shrubs
-import { GBFERNREIN } from '../gbau/gb_fernbaum_rein.js';
 import { GBBAUMART } from '../gbau/gb_baumart.js'; // v27-arten
 import { GBBAUMREIN } from '../gbau/gb_baumart_rein.js'; // v27-arten
 import { GGGRIFFREIN } from './gg_griff_rein.js'; // v27-arten
+import { GBFERN } from '../gbau/gb_fernbaum.js'; // v27-ferne: the trees round the garden and today's shrubs
+import { GBFERNREIN } from '../gbau/gb_fernbaum_rein.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 export const GGBEST = (() => {
@@ -309,6 +309,8 @@ export const GGBEST = (() => {
     if (!b || !A || b.fehlt || (b.neu && artVon(idx) === art)) return false;
     const name = A.name + ' statt ' + b.name;
     if (b.neu) return baumSchritt(idx, name, () => GBBEST.baumArt(idx, art));
+    const nein = zuVoll(b.x, b.y);
+    if (nein) return (toast(nein, 3200), false);
     let neu = -1;
     const ok = baumSchritt(-1, name, () => {
       neu = GBBEST.baumNeu(art, b.x, b.y, b.h, b.r);
@@ -967,7 +969,7 @@ export const GGBEST = (() => {
   }
   function nimmMit(idx) {
     const b = GBBEST.baum(idx);
-    if (!b || b.fehlt || b.weg || !zuFuss() || S.traegt) return false;
+    if (!b || b.fehlt || b.weg || !zuFuss() || S.traegt || GBBEST.fest('b:' + idx)) return false;
     const c0 = aendOf('b:' + idx);
     S.traegt = { idx, c0, x0: b.x - c0.dx, y0: b.y - c0.dy, c: null, sch: 0, name: b.name };
     GGr.hinweis(`${b.name}: steht, wohin du schaust · Klick setzt ihn ab · Q lässt ihn, wo er war`);
@@ -1037,7 +1039,7 @@ export const GGBEST = (() => {
       if (S.traegt) return S.traegt.name + ' hier absetzen';
       const s = GGr.sel,
         b = s && s.art === 'baum' && !GGr.armiert ? GBBEST.baum(s.id) : null;
-      return b && !b.weg && !b.fehlt ? b.name + ' umsetzen' : null;
+      return b && !b.weg && !b.fehlt && !GBBEST.fest('b:' + s.id) ? b.name + ' umsetzen' : null;
     },
     pos() {
       const s = GGr && GGr.sel,
@@ -1294,9 +1296,11 @@ export const GGBEST = (() => {
           : (b.t && !b.gross ? b.woher + '. ' : '') +
             (b.richtig
               ? `Richtiggestellt: ${de(weit)} m neben dem Platz ${b.t ? 'im Modell' : 'aus dem Luftbild'}.`
-              : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
+              : GBBEST.fest(k)
+                ? ''
+                : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
       }${anders} Das gilt überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">`;
-    if (!b.weg)
+    if (!b.weg && !GBBEST.fest(k))
       h += fuss
         ? kn(
             'data-gbest="mit"',
@@ -1328,7 +1332,7 @@ export const GGBEST = (() => {
       h += `<div class="gb-row gg-best-art"><label>Art</label><select data-gbest-artsel aria-label="Art des Baums">${art0 ? '' : '<option value="" selected>nicht bekannt</option>'}${artWahl(art0)}</select></div>`;
       h += `<div class="gg-akt">${kn('data-gbest="nochmal"', 'copy', 'Noch einer wie dieser', 'Gleiche Art, Höhe und Krone in die Hand nehmen: jeder Klick setzt einen')}</div>`;
     }
-    if (!b.neu && !b.weg) h += fehltFrage(b.t === 'strauch' ? 'den Strauch' : 'den Baum');
+    if (!b.neu && !b.weg) h += fehltFrage(b.t === 'strauch' || b.t === 'wild' ? 'den Strauch' : 'den Baum');
     // garten-bestand2: a tree the model lacks – set from here (one button; the kinds behind it), in the plan or the Vogelblick
     const a = GGr.armiert && GGr.armiert.art === 'heutebaum' ? GGr.armiert.id : null;
     h += `<p class="gg-fein">Fehlt im Modell ein Baum? <button type="button" class="gg-btn sm${S.arten ? ' on' : ''}" data-gbest="arten" aria-pressed="${S.arten ? 'true' : 'false'}" title="Art wählen, dann im Plan oder im Vogelblick dorthin klicken, wo er in echt steht">Baum ergänzen …</button></p>`;
@@ -1350,7 +1354,7 @@ export const GGBEST = (() => {
     const k = s.id;
     if (!GGr || !GBBEST.fehlt(k)) return '';
     const { ic } = GGr,
-      strauch = istBaum(k) && (GBBEST.baum(+k.slice(2)) || {}).t === 'strauch', // v27-ferne
+      strauch = istBaum(k) && /^(strauch|wild)$/.test((GBBEST.baum(+k.slice(2)) || {}).t), // v27-ferne
       pub = SITEPLAN.S.published,
       ph = (pub && pub.site && pub.site.heute) || {},
       hier = SITEPLAN.siteState().heute || {},
@@ -1611,19 +1615,25 @@ export const GGBEST = (() => {
       }
     return n % 2 === 1;
   }
+  // too far out, or four hundred stand already – a sentence, or null
+  function zuVoll(x, y) {
+    if (Math.hypot(x, y) > GBBESTREIN.RAND)
+      return 'Weiter als 400 m vom Garten entfernt lässt sich nichts mehr setzen.';
+    if (GBBEST.baumZahl() >= GBBESTREIN.MAX_NEU)
+      return 'Mehr als 400 gesetzte Bäume gehen nicht – nimm erst welche heraus.';
+    return null;
+  }
   // what is in the way of a tree there – a sentence, or null
   function setzGrund(x, y) {
+    const voll = zuVoll(x, y);
+    if (voll) return voll;
     const R = window.GPLAN && window.GPLAN.RULES,
       St = window.GPLAN && window.GPLAN.site ? window.GPLAN.site() : null,
       B = window.STREAM;
-    if (Math.hypot(x, y) > GBBESTREIN.RAND)
-      return 'Weiter als 400 m vom Garten entfernt lässt sich nichts mehr setzen.';
     if ((St && R && St.buildings.some(b => R.inPoly(x, y, b.foot))) || imHaus(x, y))
       return 'Dort steht ein Gebäude – der Baum braucht einen Platz daneben.';
     if (B && B.open && B.open(x, y) && Math.abs(B.across(x, y)) < B.WW + 0.1 && !B.onBridge(x, y))
       return 'Im Wasser steht kein Baum – am Ufer schon.';
-    if (GBBEST.baumZahl && GBBEST.baumZahl() >= GBBESTREIN.MAX_NEU)
-      return 'Mehr als 400 gesetzte Bäume gehen nicht – nimm erst welche heraus.';
     return null;
   }
   function setzeBaum(gp) {
@@ -1653,11 +1663,11 @@ export const GGBEST = (() => {
       );
     return true;
   }
-  // „Noch einer wie dieser“: its kind, height and crown in the hand (a measured tree does not know its kind: broadleaf or shrub by its size)
+  // „Noch einer wie dieser“: its kind, height and crown in the hand (a measured tree does not know its kind: conifer, broadleaf or shrub)
   function nochEiner(idx) {
     const b = GBBEST.baum(idx);
     if (!b || !GGr) return false;
-    const art = artVon(idx) || (b.h < 4 ? 'busch' : 'tree');
+    const art = artVon(idx) || (b.con ? 'spruce' : b.t === 'strauch' || b.h < 4 ? 'busch' : 'tree');
     if (armB() === art) GGr.arm(null);
     SETZ.wie = { art, h: b.h, r: b.r };
     GGr.arm('heutebaum', art);
@@ -1714,25 +1724,6 @@ export const GGBEST = (() => {
       SETZ.rad = 0;
     },
     { capture: true, passive: false }
-  );
-  window.addEventListener(
-    'keydown',
-    e => {
-      if (
-        !armB() ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')
-      )
-        return;
-      const d = e.key === '+' || e.key === '=' ? 1 : e.key === '-' || e.key === '−' ? -1 : 0;
-      if (!d) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      setzGroesse(d);
-    },
-    { capture: true }
   );
   // the tree at the pointer
   KERN.tick(() => {
@@ -1944,6 +1935,14 @@ export const GGBEST = (() => {
     // it is chosen). Esc gives up a drag; without one it is the frame's (the choice goes, and „Verschieben“ with it)
     GG.taste('r', e => (S.an ? (drehe(S.an, e && e.shiftKey ? 5 : 15), true) : false), { wenn: () => !!S.an });
     GG.taste('escape', () => (ende(true), true), { wenn: () => !!S.zieht });
+    // v27-arten: larger and smaller while a kind is in the hand (+ and − lie beside Enter; „=“ is + without Shift on many keyboards)
+    for (const [z, d] of [
+      ['+', 1],
+      ['=', 1],
+      ['-', -1],
+      ['−', -1],
+    ])
+      GG.taste(z, () => setzGroesse(d), { wenn: () => !!armB() });
     // v27-ferne: on foot a tree that is carried stays where it was
     GG.taste('escape', () => lassen(), { wenn: () => !!S.traegt });
     GG.taste('q', () => lassen(), { wenn: () => !!S.traegt });
