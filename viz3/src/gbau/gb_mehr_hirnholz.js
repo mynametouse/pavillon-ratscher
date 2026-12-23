@@ -1541,8 +1541,12 @@ export const HIRNHOLZ = (() => {
       rb = 0.12,
       zt = 0.75,
       dk = 0.045,
-      nx = Math.max(4, Math.round((o.w - 2 * rb) / a0)),
-      ny = Math.max(4, Math.round((o.d - 2 * rb) / a0)),
+      // (a chess board has eight by eight fields, whatever the table's size)
+      schach = o.bild === 'schach',
+      nx = schach
+        ? 8 * Math.max(1, Math.round((o.w - 2 * rb) / (o.d - 2 * rb)))
+        : Math.max(4, Math.round((o.w - 2 * rb) / a0)),
+      ny = schach ? 8 : Math.max(4, Math.round((o.d - 2 * rb) / a0)),
       a = (o.w - 2 * rb) / nx,
       b = (o.d - 2 * rb) / ny,
       hw = o.w / 2,
@@ -1718,6 +1722,15 @@ export const HIRNHOLZ = (() => {
         [TIEF - 0.19, 0.06],
         { bt: 'Feuerboden', ph: 1 }
       );
+      // a sheet of steel on spacers between the brick and the wood beside it
+      for (const q of [-1, 1])
+        bt(
+          'zink',
+          [q * (hw - 0.004), yh + 0.02, zk / 2 + 0.02],
+          [q * (hw - 0.004), yv - 0.02, zk / 2 + 0.02],
+          [0.002, zk - 0.04],
+          { bt: 'Schutzblech', ph: 1 }
+        );
       // embers and logs, wood to dry below
       bt('glut', [-0.17, 0, 0.475], [0.17, 0, 0.475], [0.26, 0.03], { bt: 'Feuer', ph: 3 });
       H.teil('Scheit', N, 3);
@@ -2374,7 +2387,7 @@ export const HIRNHOLZ = (() => {
       halt: o.dach2 === 'mit' ? '20 Jahre und mehr unter dem Dach' : '8 bis 12 Jahre, mit Haube im Winter länger',
       rat: Ar.includes('gas')
         ? 'Die Gasflasche braucht unten eine Öffnung von zwei Handflächen: Gas ist schwerer als Luft und sammelt sich am Boden.'
-        : 'Rauch zieht vom Haus und von den Nachbarn weg. Zum Holz bleiben 25 cm Abstand.',
+        : 'Rauch zieht vom Haus und von den Nachbarn weg. Zwischen Herd und Holz sitzt ein Blech mit einem Finger Luft dahinter.',
     });
     phasen(B, 'kueche');
     B.info.module = Ar;
@@ -2561,7 +2574,7 @@ export const HIRNHOLZ = (() => {
             opt: [
               { id: 'ruhig', name: 'ruhig', text: 'eine Holzart' },
               { id: 'band', name: 'mit Band', text: 'eine dunkle Reihe läuft um' },
-              { id: 'schach', name: 'Schach', text: 'hell und dunkel im Wechsel' },
+              { id: 'schach', name: 'Schach', text: 'acht mal acht Felder, zum Spielen' },
             ],
           },
           ober('oel'),

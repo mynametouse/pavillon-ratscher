@@ -184,3 +184,13 @@ test('what a trunk gives: never more than it is, more boards from a thicker one'
   assert.ok(Math.abs(GBSTAMM.fm(40, 1) - 0.126) < 0.001);
   assert.ok(GBSTAMM.trocken('eiche', 6) > 2 * GBSTAMM.trocken('laerche', 6));
 });
+
+test('kitchen modules set beside each other close up by themselves', async () => {
+  const { GBMASSE } = await import('../../src/gbau/gb_masse.js');
+  const mk = (id, x, y) => ({ id, typ: 'kuechenmodul', x, y, az: 90, o: {} }),
+    a = mk(1, 0, 0),
+    b = mk(2, 1, 0.12);
+  for (const it of [a, b]) it.B = GBBAU.build(it.typ, it.o);
+  const r = GBMASSE.raste(b, b.x, b.y, [a, b], null, {});
+  assert.ok(Math.abs(r.x - 0.9) < 0.011 && Math.abs(r.y) < 0.011, JSON.stringify([r.x, r.y]));
+});

@@ -262,8 +262,14 @@ export const GBHIRN = (() => {
           // which way a sawn face lies in the trunk: a flat one shows the parabolas over the pith, a standing one plain lines
           liegt = Math.abs(p1[0] - p0[0]) > Math.abs(p1[1] - p0[1]),
           I = [];
-        for (let i = 0; i < st.length; i++) {
-          const sl = e === 'l' ? 0 : neigung(i, j);
+        // turned from a whole trunk: where it is thick one sees the sapwood, where it is slim the heart – each band of its length for itself
+        const kernBis = x.gedreht ? 1 - GBHIRNBILD.ARTEN[art].sp / 168 : 0,
+          ganz = GBHIRNBILD.ARTEN[art].weich ? 1 : 0,
+          B = x.gedreht ? st.slice(1).flatMap((_, i) => [i, i + 1]) : st.map((_, i) => i);
+        for (const [bi, i] of B.entries()) {
+          const sl = e === 'l' ? 0 : neigung(i, j),
+            bd = bi >> 1,
+            splint = x.gedreht && !ganz && (st[bd][1] + st[Math.min(bd + 1, st.length - 1)][1]) / 2 > kernBis;
           for (const [q, uu] of [
             [j, 0],
             [j + 1, len],
@@ -278,7 +284,12 @@ export const GBHIRN = (() => {
               v = s + ab;
             } else if (e === 's') {
               u = (s + ab) / 1.6;
-              v = x.gedreht ? (um + uu) / 0.4 : 0.905 + ((um + uu) / 0.4) * 0.3;
+              if (x.gedreht) {
+                // there and back again, so that the round closes without a seam
+                const w = (q % n) / n,
+                  t = q >= n ? 0 : w < 0.5 ? w * 2 : 2 - 2 * w;
+                v = splint ? 0.945 + 0.045 * t : 0.2 + 0.55 * t;
+              } else v = 0.905 + ((um + uu) / 0.4) * 0.3;
             } else {
               const y = Q[0].P[q % n];
               u = (s + ab) / 1.6;
@@ -287,7 +298,7 @@ export const GBHIRN = (() => {
             I.push(put(m, pt(F, p[0], p[1], p[2]), N, u, v, c));
           }
         }
-        for (let i = 0; i + 1 < st.length; i++) {
+        for (let i = 0; i + 1 < B.length; i += x.gedreht ? 2 : 1) {
           const a = i * 2;
           m.tri.push(I[a], I[a + 1], I[a + 3], I[a], I[a + 3], I[a + 2]);
         }
@@ -310,7 +321,8 @@ export const GBHIRN = (() => {
           N = ri(F, w ? 1 : -1, 0, 0),
           uv = (y, z) => {
             if (lang) return [y / 1.6 + ab, 0.5 + z / breit];
-            const g = sc.R * sc.b(Math.atan2(z, y)) * 2.01;
+            // (without bark: the picture's own ring of bark stays outside)
+            const g = sc.R * sc.b(Math.atan2(z, y)) * (sc.E.includes('r') ? 2.01 : sc.E.includes('s') ? 2.24 : 2.01);
             let a = y / g,
               b = z / g;
             if (!x.satz) return [0.5 + a, 0.5 + b];
