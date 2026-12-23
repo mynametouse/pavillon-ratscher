@@ -25,6 +25,7 @@ import {
 } from './garten_kit.js';
 import { CV, CW } from './carport.js';
 import { BUNG, BW } from './bungalow.js';
+import { BDACH } from './bungalow_dach.js'; // natur-innen
 import { sofaSound } from './atelier.js';
 import { WOHNEN } from './details_haus1_bungalow.js'; // natur-haus1: the sofa corner of „Wie heute“
 import {
@@ -56,11 +57,12 @@ const BSTYLES = [
   {
     id: 'heute',
     name: 'Wie heute',
-    note: 'Datsche wie sie ist: Kiefernholzdecke, Dielen, rote Karos, flaschengrüner Sessel, Flickenteppich',
+    note: 'Datsche wie sie ist: offen bis unters Dach, Kiefernbretter, Dielen, rote Karos, flaschengrüner Sessel, Flickenteppich',
     sw: [0xf6efe2, 0x55705a, 0xb8352c],
     acc: 1,
     wall: 0xf6efe2,
     ceil: 0xd9b98c,
+    sparren: ['larch', 0xe9d2ae], // natur-innen
     floor: ['oakF', 0xc49a70],
     wood: ['oak', 0xffffff],
     velvet: 0x55705a,
@@ -86,6 +88,7 @@ const BSTYLES = [
     acc: 4,
     wall: 0xf8f7f3,
     ceil: 0xf1eee8,
+    sparren: ['larch', 0xfff1dc], // natur-innen
     floor: ['paint', 0xe4e0d7],
     wood: ['larch', 0xfff3e2],
     velvet: 0xb7c2c8,
@@ -115,6 +118,7 @@ const BSTYLES = [
     acc: 1,
     wall: 0xf2e7cf,
     ceil: 0xd9b98c,
+    sparren: ['oak', 0xd9b184], // natur-innen
     floor: ['oak', 0xcfa982],
     wood: ['oak', 0xf2d2a6],
     velvet: 0x8f3f34,
@@ -146,6 +150,7 @@ const BSTYLES = [
     acc: 3,
     wall: 0xa3a09a,
     ceil: 0x4a423a,
+    sparren: ['larch', 0x5c4d40], // natur-innen
     floor: ['conc', 0xcfcac2],
     wood: ['larch', 0x54473c],
     velvet: 0x3e3d3b,
@@ -179,6 +184,7 @@ const BSTYLES = [
     acc: 7,
     wall: 0xead5b4,
     ceil: 0xd9b98c,
+    sparren: ['oak', 0xffffff], // natur-innen
     floor: ['oakF', 0xe2c09a],
     wood: ['oak', 0xffffff],
     velvet: 0xc99a3a,
@@ -216,6 +222,7 @@ function bApply(h) {
   paintColor(KM.ceil, s.ceil);
   surf(KM.floor, s.floor);
   surf(BW.wood, s.wood);
+  surf(BDACH.HOLZ, s.sparren); // natur-innen: rafters, purlin and ties of the open roof
   KM.velvet.color.set(s.velvet);
   KM.front.color.set(s.fronts[0]);
   KM.wardrobe.color.set(s.fronts[1]);
@@ -414,7 +421,8 @@ function bBuild(L, h) {
     );
   const potM = s.id === 'skandi' ? pal(0xf4f2ee) : s.id === 'loft' ? MAT.blacksteel : KM.terracotta;
   for (const [kind, x, y, size, zz] of s.plants || []) pottedPlant(L, x, y, zz ? zz() : zf, size, kind, potM, h.R);
-  for (const [x, y, len] of s.hang || []) hangingPlant(L, x, y, B.zw, len, 0.42, potM, h.R);
+  // (natur-innen: from the slope over them, the pots as high as before)
+  for (const [x, y, len] of s.hang || []) hangingPlant(L, x, y, B.decke(y), len + B.decke(y) - B.zw, 0.42, potM, h.R);
   // the reading chair (annex): a sheepskin; a throw in the accent colour
   if (s.skin) sheepskin(L, 0.62, B.AY0 + 0.5, zf + 0.44, 0.4, 0.5, 0.3);
   if (s.country) {

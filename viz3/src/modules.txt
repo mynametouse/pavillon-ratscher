@@ -51,6 +51,7 @@ garden/details_haus1_bungalow.js # natur-haus1 the bungalow lived in: what stand
 garden/carport.js           # 
 garden/holzhaus.js          # 
 garden/greenhouse.js        # 
+garden/bungalow_dach.js     # natur-innen the bungalow's roof from inside: open up to the ridge, rafters, ties, gables (BDACH)
 garden/bungalow.js          # 
 garden/washhouse.js         # 
 # feat/garten: new garden modules below this line (before render/zmerge.js, so their static meshes get merged)

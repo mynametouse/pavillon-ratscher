@@ -150,21 +150,30 @@ const dinge = (k, fn) => {
 };
 const rund = B => B.map(v => +v.toFixed(3)).join(' ');
 
-test('in the bungalow nothing sticks through a wall, the floor or the ceiling, and the way from door to door is free', () => {
+test('in the bungalow nothing sticks through a wall, the floor, the roof or the ceiling, and the way from door to door is free', () => {
   const e = 0.006,
     schlecht = [];
   let n = 0;
-  dinge('bungalow', (B, o) => {
+  // natur-innen (Falko, 23.12.2026: slopes inside, no flat ceiling): over the room itself the boards of the roof, corner by corner
+  const schraege = y => 2.15 + (2.5 - Math.abs(y)) * 0.42 - 0.02 * Math.hypot(1, 0.42);
+  dinge('bungalow', (B, o, E) => {
     const mx = (B[0] + B[1]) / 2,
       my = (B[2] + B[3]) / 2,
       mz = (B[4] + B[5]) / 2;
-    const haupt = Math.abs(mx) < 2.4 && my > -2.4 && my < 2.4 && mz > 0.1 && mz < 2.14,
+    const haupt = Math.abs(mx) < 2.4 && my > -2.4 && my < 2.4 && mz > 0.1 && mz < schraege(my),
       anbau = mx > -2.4 && mx < 1.4 && my > -3.9 && my <= -2.4 && mz > 0.1 && mz < 2.0;
     if (!haupt && !anbau) return;
     n++;
     // (in the kitchen window's and the other windows' depth a sill reaches into the wall)
     const x1 = anbau || my < -2.4 ? 1.4 : 2.4,
-      raus = [-2.4 - B[0], B[1] - x1, -3.9 - B[2], B[3] - 2.4, 0.14 - B[4], B[5] - (my > -2.5 ? 2.13 : 1.98)];
+      raus = [
+        -2.4 - B[0],
+        B[1] - x1,
+        -3.9 - B[2],
+        B[3] - 2.4,
+        0.14 - B[4],
+        haupt ? Math.max(...E.map(e => e[2] - schraege(e[1]))) : B[5] - (my > -2.5 ? 2.13 : 1.98),
+      ];
     if (Math.max(...raus) > e)
       schlecht.push(rund(B) + ' ' + o.geometry.type + ' ' + raus.map(v => v.toFixed(3)).join('/'));
     // the runner from the front door to the back door: only cloth, fringes and shadow on it

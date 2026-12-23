@@ -90,7 +90,7 @@ export const WOHNEN = (() => {
     da('kerzen', 'Kerzen auf Tisch und Fensterbänken zum Anzünden');
   }
   // ---------------- what the bulb and the lamps hang on: cables on the wall as they were laid in the seventies, sockets ----------------
-  function elektrik({ g, H, W, zf, xi0, xi1, zw, AX }) {
+  function elektrik({ g, H, W, zf, xi0, xi1, zw, AX, dach }) {
     const c = F(0xe6dfcd, 0.55),
       zc = zw - 0.02,
       schelle = (G, x, y, z, dx, dy, dz) => gB(G, x - dx, x + dx, y - dy, y + dy, z - dz, z + dz, c, N),
@@ -122,13 +122,18 @@ export const WOHNEN = (() => {
       g,
       0.1,
       G => {
-        // from the rose under the ceiling to the wall, along it to the corner of the door's casing
-        const y0 = -0.15,
+        // natur-innen: from the rose under the ridge purlin along its side to the gable, down there and over to the corner of the door's casing
+        const y0 = -0.056,
           ya = -0.578,
-          x1 = xi1 - 0.03;
-        stab(G, [0.13, y0, zc - 0.005], [x1, y0, zc - 0.005], 0.0046, c, 6, 0.0046, N);
-        stab(G, [x1, y0, zc - 0.005], [x1, ya, zc - 0.005], 0.0046, c, 6, 0.0046, N);
-        for (const x of [0.5, 0.95, 1.4, 1.85, 2.25]) schelle(G, x, y0, zc - 0.005, 0.005, 0.009, 0.0062);
+          x1 = xi1 - 0.0055,
+          zd = dach.z + 0.03;
+        stab(G, [0.1, -0.03, dach.z - 0.006], [0.1, y0, dach.z - 0.006], 0.0046, c, 6, 0.0046, N);
+        stab(G, [0.1, y0, dach.z - 0.006], [0.1, y0, zd], 0.0046, c, 6, 0.0046, N);
+        stab(G, [0.1, y0, zd], [x1, y0, zd], 0.0046, c, 6, 0.0046, N);
+        stab(G, [x1, y0, zd], [x1, y0, 2.3], 0.0046, c, 6, 0.0046, N);
+        stab(G, [x1, y0, 2.3], [x1, ya, 2.3], 0.0046, c, 6, 0.0046, N);
+        for (const x of [0.5, 0.95, 1.4, 1.85, 2.25]) schelle(G, x, y0 + 0.002, zd, 0.005, 0.0062, 0.009);
+        for (const z of [2.42, 2.66, 2.88]) schelle(G, x1, y0, z, 0.0062, 0.009, 0.005);
         // the radio's flex and its plug, the reading lamp's across the floor
         dose(G, xi0, 1, 1.405, zf + 0.3, true);
         draht(
@@ -171,7 +176,8 @@ export const WOHNEN = (() => {
         0.1,
         G => {
           const x = xi1 - 0.0055;
-          for (const y of [-0.572, -0.584]) stab(G, [x, y, 1.12], [x, y, zc - 0.012], 0.0046, c, 6, 0.0046, N);
+          for (const y of [-0.572, -0.584])
+            stab(G, [x, y, 1.12], [x, y, dach ? 2.3 : zc - 0.012], 0.0046, c, 6, 0.0046, N); // natur-innen: 2.3
           for (const z of [1.22, 1.5, 1.8, 2.06]) schelle(G, x, -0.578, z, 0.0062, 0.017, 0.005);
           stab(G, [x, -0.572, 1.12], [x, -0.63, 1.12], 0.0046, c, 6, 0.0046, N);
           stab(G, [x, -0.584, 1.06], [x, -0.77, 1.06], 0.0046, c, 6, 0.0046, N);
@@ -185,7 +191,7 @@ export const WOHNEN = (() => {
     da('leitungen', 'Aufputzleitungen, Steckdosen, Stecker an Radio und Leselampe');
   }
   // ---------------- the woodwork that ends a room: skirting, casings, a strip under the ceiling, curtain rods ----------------
-  function holzwerk({ g, H, W, zf, xi0, xi1, yi1, AX, AY, zw, za }) {
+  function holzwerk({ g, H, W, zf, xi0, xi1, yi1, AX, AY, zw, za, dach }) {
     const S = MATS.white,
       o = { cast: false, bevel: 0.004 },
       fuss = (run, c, dir, a0, a1) => {
@@ -224,11 +230,14 @@ export const WOHNEN = (() => {
       zu = za - 0.02;
     // (the beam over the opening to the annex is 12 cm thick: the laths run along it on both sides and end at it)
     const [b0, b1] = [-2.56, -2.44];
-    oben('x', yi1, -1, xi0, xi1, zo);
-    oben('y', xi1, -1, e, yi1, zo);
-    oben('y', xi0, 1, b1, yi1, zo);
-    oben('x', b1, 1, xi0, AX, zo);
-    oben('x', e, 1, AX, xi1, zo);
+    // natur-innen: only under a flat ceiling – in the room itself the rafters stand on a plate now (garden/bungalow_dach.js)
+    if (!dach) {
+      oben('x', yi1, -1, xi0, xi1, zo);
+      oben('y', xi1, -1, e, yi1, zo);
+      oben('y', xi0, 1, b1, yi1, zo);
+      oben('x', b1, 1, xi0, AX, zo);
+      oben('x', e, 1, AX, xi1, zo);
+    }
     oben('x', AY, 1, xi0, AX, zu);
     oben('x', b0, -1, xi0, AX, zu);
     oben('y', xi0, 1, AY, b0, zu);
@@ -289,7 +298,7 @@ export const WOHNEN = (() => {
     da('stangen', 'Vorhangstangen mit Ringen');
   }
   // ---------------- soft shadows of the room ----------------
-  function schatten({ g, zf, xi0, xi1, yi1, AX, AY, zw, za, KX, KY, kz }) {
+  function schatten({ g, zf, xi0, xi1, yi1, AX, AY, zw, za, KX, KY, kz, dach }) {
     const { amBoden, rund, anWand, wandKante, wandEcke, bodenKante } = HI,
       e = -2.4,
       z = zf + 0.011;
@@ -313,6 +322,11 @@ export const WOHNEN = (() => {
           ['y', AX, -1, AY, e, za - 0.02, 1],
           ['x', e, 1, AX, xi1, zw - 0.02, 2],
         ]) {
+          // natur-innen: under the slopes a soft edge along the plate, none across the gables, which go on up to the ridge
+          if (dach && zz > za) {
+            if (run === 'x') wandKante(G, run, c, d, a0, a1, 1.95, 1.62, s);
+            continue;
+          }
           wandKante(G, run, c, d, a0, a1, zz, zz - 0.42, s);
           bodenKante(G, run, a0, a1, c, c + d * 0.45, zz, s, true);
         }
