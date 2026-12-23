@@ -14,7 +14,9 @@ import * as THREE from 'three';
 import { QS, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { rectCorners } from '../core/geo.js';
 import { sun } from '../garden/env.js';
+import { WORKS } from '../garden/workshop.js';
 import { BLOBS } from '../npc/npc.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBECHTREIN } from './gb_echt_rein.js';
@@ -147,26 +149,6 @@ export const GBECHT = (() => {
     S.heute.tris = S.heute.bau = S.heute.baum = 0;
     markDirty();
   }
-  // v25-blick: in construction phase 0 the workshop is the open lean-to of the photos (garden/workshop.js T0), not the hall of the plan. The hall's outline,
-  // twice as wide and deep and shaded like a closed house, lay round the small roof on the lawn as a dark green cloud (and black on its floor)
-  function schlepp() {
-    const B = window.BUILD && window.BUILD.werkstatt,
-      T = window.WORKS && window.WORKS.T0;
-    if (!B || !T || (window.PHASE | 0) > 0) return null;
-    return [
-      [T.LX0, T.LX1],
-      [T.LX1, T.EX1],
-    ].map(([x0, x1]) => ({
-      foot: [
-        [x0, T.LYB],
-        [x1, T.LYB],
-        [x1, T.LYF],
-        [x0, T.LYF],
-      ].map(p => B.tf(p[0], p[1])),
-      h: 2.2,
-      art: 'offen',
-    }));
-  }
   // built anew when the site (a building moved or taken away, a tree felled or put right), the day or the leaves changed
   function heute() {
     if (!HEUTE.on || !S.an) return heuteWeg();
@@ -180,14 +162,12 @@ export const GBECHT = (() => {
         return;
       }
       const t0 = performance.now(),
-        heuteWerk = schlepp(), // v25-blick
+        // v25-blick: the workshop's outlines are the ground it takes up; the shade is its roofs' (garden/workshop.js)
+        werk = site.buildings.find(b => b.key === 'werkstatt'),
         bau = site.buildings
-          .filter(b => b.key !== 'pavillon')
-          // natur-boden: the workshop's third outline is the ground of its band saw, no house – it lay on the lawn as a black cloud
-          .filter((b, i, L) => !(b.key === 'werkstatt' && L.findIndex(q => q.key === b.key) + 2 === i))
-          .filter(b => !(heuteWerk && b.key === 'werkstatt'))
-          .map(b => ({ foot: b.foot, h: b.h, art: ART[b.key] || 'zu' }))
-          .concat(heuteWerk || []),
+          .filter(b => b.key !== 'pavillon' && b.key !== 'werkstatt')
+          .concat(werk ? WORKS.daecher().map(r => ({ key: 'werkstatt', h: 2.4, foot: rectCorners(r) })) : [])
+          .map(b => ({ foot: b.foot, h: b.h, art: ART[b.key] || 'zu' })),
         baum = site.trees,
         boden = (x, y) => {
           const z = KERN.ground ? KERN.ground(x, y) : 0;
