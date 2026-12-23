@@ -41,6 +41,7 @@ test('the sheet: the blank sawn to size, the corner, three measures to type in, 
     {},
     { l: 600, b: 400, h: 40, kante: 'fase' },
     { l: 300, b: 200, rille: false, unten: 'rund', ecke: 14 },
+    { winkel: 30, tief: 9 },
   ]) {
     const B = FBRETT.ok(o),
       R = FBRETT.roh(B),
@@ -71,7 +72,7 @@ test('the sheet: the blank sawn to size, the corner, three measures to type in, 
       assert.match(
         t,
         new RegExp(
-          ` ${FMASS.NR[k]} ${w.name} ${FBLATT.wzMass(k, B)} 8 mm ${w.schneiden} ${w.rpm.toLocaleString('de-DE')} `
+          ` ${FMASS.NR[k]} ${FBLATT.wzName(k, B)} ${FBLATT.wzMass(k, B)} 8 mm ${w.schneiden} ${w.rpm.toLocaleString('de-DE')} `
         ),
         k
       );

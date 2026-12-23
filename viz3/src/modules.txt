@@ -670,6 +670,7 @@ gg/gg_jahre.js              # natur-jahre „Jahre“: the draft from today to t
 gg/gg_ernte_bild.js        # natur-ernte the harvest drawn: many small models in one net, little pictures of them (GGERNTEBILD)
 gg/gg_ernte.js             # natur-ernte harvesting by hand, ripe fruit on the plants, the basket, the sheet „Vom Beet auf den Teller“ (GGERNTE)
 gg/gg_ernte_kueche.js      # natur-ernte the drying rack under the porch, jars with labels, cooking over the fire, the laid table (GGERNTEKUECHE)
+fert/fert_blick.js          # v27c from where one watches the router: never through its screen – pure (FBLICK)
 fert/fert_spaene.js         # v27c chips of the router, whirled inside the bristles and sucked away (FSPAENE)
 fert/fert_ton.js            # v25-fertigung the router's sound, computed (FTON)
 gg/gg_fertigung_arm.js      # v25-fertigung the arm at work: lifts the blank off the magazine, lays it in, turns it over, puts the board down (GGFARM)

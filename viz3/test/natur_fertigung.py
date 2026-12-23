@@ -62,14 +62,15 @@ with lib.browser() as b:
         zu('einlegen', 0.3, 12); seite('einlegen_1'); steps(10); seite('einlegen'); ck('one’s own hands carry the blank, the strip says where to', E("!!(window.GGERNTEHAND && GGERNTEHAND.S.an)") and 'Anschlag' in ' '.join(wort()), json.dumps(wort(), ensure_ascii=False))
         zu('spannen-A', 0.4, 10); seite('spannen'); zu('eingeben', 0.4, 10); seite('eingeben'); w = wort(); ck('the measures to type in stand there', 'Länge 500' in w[1] and 'Dicke 38' in w[1], json.dumps(w, ensure_ascii=False))
         h0 = J("GGFRAESE.S.feld.hoehe('A', 60, 0)"); zu('planen-A', 0.3, 26); seite('planen'); s = J("({ t: GGFRAESE.S.t, weg: GGFRAESE.S.feld.weg, da: GGFRAESE.SP.da, liegt: GGFRAESE.SP.z.reduce((n, v) => n + (v === 2), 0), ms: +GGFRAESE.S.ms.toFixed(1), max: +GGFRAESE.S.msMax.toFixed(1), blick: GGFRAESE.S.blick, licht: KERN.lights.status().find(l => l.id === 'fert-fraese') })"); print('     ', json.dumps(s), flush=True)
-        h = J("[GGFRAESE.S.feld.hoehe('A', 60, -130), GGFRAESE.S.feld.hoehe('A', 60, 130)]"); ck('the cutter really takes the wood: planed on one side, still rough on the other', h[1] < 37.02 < h[0] and s['weg'] > 20000, json.dumps([h0, h, s])); ck('chips whirl to the hose, a few slip out and lie', s['da'] > 5 and s['liegt'] > 0, json.dumps(s)); bild('planen_nah')
+        h = J("[GGFRAESE.S.feld.hoehe('A', 60, -130), GGFRAESE.S.feld.hoehe('A', 60, 130)]"); ck('the cutter really takes the wood: planed on one side, still rough on the other', h[1] < 37.02 < h[0] and s['weg'] > 20000, json.dumps([h0, h, s])); ck('chips whirl to the hose', s['da'] > 5, json.dumps(s)); bild('planen_nah')
         q = wo(); ck('the shoe of the extraction floats on the wood, the motor turns', abs(q['absaug'] - 0.038) < 0.002 and q['rpm'] == 14000 and q['blick'] == 'nah', json.dumps(q))
         ck('lamps of the store light it', (s['licht'] or {}).get('has', 0) > 0, json.dumps(s['licht']))
         zu('wechsel-kehl', 0.3, 12); seite('wechsel'); q = wo(); ck('a change of tools: the motor stands, the shoe is lifted, one looks at the magazine', q['rpm'] < 5 and q['absaug'] > q['n'] - 0.84 + 0.045 and q['blick'] == 'rechen', json.dumps(q)); bild('wechsel_nah')
         zu('wechsel-kehl', 0.47, 12); seite('wechsel_greift'); zu('wechsel-kehl', 0.84, 12); seite('laengensensor'); q = wo(); ck('its length is felt at the sensor', abs(q['x'] + 0.235) < 0.001 and q['wz'] == 'kehl', json.dumps(q))
         zu('rille', 0.45, 24); seite('rille'); g = J("GGFRAESE.S.feld.hoehe('A', 0, 150 - GGFRAESE.S.B.ra)"); print('      groove', g, flush=True)
         zu('kante-A', 0.6, 24); seite('kante'); zu('loesen-A', 0.5, 10); seite('loesen')
-        zu('wenden', 0.42, 14); seite('wenden'); zu('planen-B', 0.3, 22); seite('planen_unten'); zu('schweizer', 0.62, 26); seite('schweizer'); bild('schweizer_nah')
+        zu('wenden', 0.42, 14); seite('wenden'); zu('planen-B', 0.3, 22); seite('planen_unten'); zu('schweizer', 0.62, 40); seite('schweizer'); bild('schweizer_nah')
+        s = J("({ da: GGFRAESE.SP.da, liegt: GGFRAESE.SP.z.reduce((n, v) => n + (v === 2), 0) })"); ck('at the edge, where the bristles hang half in the air, a few chips slip out and lie', s['liegt'] > 0, json.dumps(s))
         E("GGFRAESE.kamera('ganz'); 0"); steps(50); seite('ganz'); ck('the whole machine: nothing stands between', J("GGFRAESE.S.verdeckt") == 0, str(J("GGFRAESE.S.verdeckt"))); E("GGFRAESE.kamera('auto'); 0")
         E("GGFRAESE.springe(GGFRAESE.S.prog.t - 0.2); GGFRAESE.tempo(10); GGFRAESE.lauf(true); 0"); steps(62); seite('fertig')
         F = J("({ fertig: GGFRAESE.S.fertig, t: GGFRAESE.S.prog.t / 60, mitte: GGFRAESE.S.feld.hoehe('B', 0, 0), rille: GGFRAESE.S.feld.T - GGFRAESE.S.feld.hoehe('A', 0, 150 - GGFRAESE.S.B.ra), kante: GGFRAESE.S.B.h - GGFRAESE.S.feld.hoehe('B', 0, 149.5), h: GGFRAESE.S.B.h })"); print('     ', json.dumps(F), flush=True)
@@ -96,8 +97,10 @@ with lib.browser() as b:
         klick('#ggfertigung input[data-weg="leimen"][value="drei"]'); warte(0.2, 3); n1 = zahl(); ck('another way: more work, fewer boards', int(n1[0]) > int(n0[0]) and J("GGFKETTE.Z.stufe") == 'eigen', json.dumps([n0, n1]))
         pg.fill('#ggfertigung input[data-zahl="leimen.drei.m"]', '40'); pg.keyboard.press('Tab'); warte(0.2, 3); n2 = zahl(); ck('one’s own number counts', int(n2[0]) >= int(n1[0]) + 20, json.dumps([n1, n2]))
         klick('#ggfertigung [data-akt="zahl-weg"]'); klick('#ggfertigung [data-stufe="halb"]')
+        # V27c: the board is sawn to size before the router – a step of its own; laid into the corner, its measures typed in
+        klick('#ggfertigung [data-gr="fraes"]'); warte(0.2, 3); t = T(); ck('sawing to size comes before the router, laying in and turning over stay by hand', 'Auf Maß sägen' in t and 'Maße eintippen' in t and t.index('Auf Maß sägen') < t.index('Planen oben') and 'Umriss' not in t and 'Haube' not in t, t[:900]); seite('kette_fraes'); klick('#ggfertigung [data-gr="fraes"]')
         for f in ('geld', 'zahlen', 'quelle'): klick(f'#ggfertigung [data-falt="{f}"]')
-        E("document.querySelector('#ggfertigung .gg-inhalt').scrollTop = 1e6"); warte(0.2, 3); seite('kette_geld'); t = T(); ck('money, own numbers, where the numbers are from', 'Dazu zu kaufen' in t and 'Angenommen' in t and 'Arbeitstag' in t, t[-600:])
+        E("document.querySelector('#ggfertigung .gg-inhalt').scrollTop = 1e6"); warte(0.2, 3); seite('kette_geld'); t = T(); ck('money, own numbers, where the numbers are from', 'Dazu zu kaufen' in t and 'Angenommen' in t and 'Arbeitstag' in t, t[-600:]); ck('the router alone: its price, from how many boards on it is paid', 'Davon die Fräse allein' in t and '7.000–7.600 €' in t, t[-1500:])
         for f in ('geld', 'zahlen', 'quelle'): klick(f'#ggfertigung [data-falt="{f}"]')
         pg.keyboard.press('Escape'); steps(3); ck('Esc closes the sheet', not J("GGFERTIGUNG.zustand().an"))
 
@@ -125,11 +128,11 @@ with lib.browser() as b:
             if st != 'zelle': continue
             # nobody lays it in here: the arm takes it off the magazine
             klick('#ggfertigung [data-akt="fraese"]'); warte(0.8, 8); ck('the arm serves the router', bool(J("GGFRAESE.S.arm")) and E("!!GGFARM.S.H"), str(J("GGFRAESE.S.arm")))
-            for sid, u, name in (('einlegen', 0.27, 'arm_hebt'), ('einlegen', 0.47, 'arm_schwenkt'), ('einlegen', 0.7, 'arm_einlegen'), ('wenden', 0.45, 'arm_wenden'), ('entnehmen', 0.7, 'arm_ablegen')): zu(sid, u, 24); seite(name)
-            ck('it holds the board where its clamp is', E("(() => { const c = GGFRAESE.netz.o.position, W = GGFARM.S.lage.W, d = Math.hypot(c.x - W[0], -c.z - W[1]); return Math.abs(d - GGFARM.S.D) < 0.02; })()") and J("GGFARM.S.weit") < 1.17, str(J("[GGFARM.S.weit, GGFARM.S.D]")))
+            for sid, u, name in (('einlegen', 0.24, 'arm_hebt'), ('einlegen', 0.42, 'arm_schwenkt'), ('einlegen', 0.73, 'arm_einlegen'), ('wenden', 0.5, 'arm_wenden'), ('entnehmen', 0.8, 'arm_ablegen')): zu(sid, u, 24); seite(name)
+            ck('its yoke holds the board by both narrow sides', E("(() => { const c = GGFRAESE.netz.o.position, W = GGFARM.S.lage.W, d = Math.hypot(c.x - W[0], -c.z - W[1]); return Math.abs(d - GGFARM.S.D) < 0.02; })()") and J("GGFARM.S.weit") < 1.17, str(J("[GGFARM.S.weit, GGFARM.S.D]")))
             E("GGFRAESE.springe(GGFRAESE.S.prog.t - 0.2); GGFRAESE.tempo(10); GGFRAESE.lauf(true); 0"); steps(62); seite('arm_fertig'); E("GGFRAESE.springe(0); 0"); steps(2)
-            # … and on into the night
-            E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 20; DN.update(true); 0"); steps(4); zu('einlegen', 0.42, 24); seite('nacht_arm'); zu('planen-A', 0.6, 26); seite('nacht_fraese')
+            # … and on into the evening (at ten it stops: an open machine is loud)
+            E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 21 * 60 + 40; DN.update(true); 0"); steps(4); zu('einlegen', 0.42, 24); seite('abend_arm'); zu('planen-A', 0.6, 26); seite('abend_fraese')
             E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 14 * 60; DN.update(true); 0"); steps(4)
             pg.keyboard.press('Escape'); steps(4); ck('closed: the still arm stands there again', not E("!!GGFARM.S.H") and E("(() => { let v = 0; GB3D.LIVE.get(GBAU.state.items.find(q => q.typ === 'fert-arm').id).group.traverse(m => { if (m.isMesh && m.visible) v++; }); return v; })()") > 1)
         c = J("(() => { const i = GAME.R.info; i.autoReset = false; i.reset(); GAME.shot(); const a = [i.render.calls, i.render.triangles]; i.autoReset = true; return a; })()"); print('      calls and triangles', c, flush=True)
@@ -149,8 +152,16 @@ with lib.browser() as b:
         E("(() => { const r = document.getElementById('ffb-tief'); r.value = 18; r.dispatchEvent(new Event('input', { bubbles: true })); })()"); steps(3); ck('while a slider moves the form follows', E("GGFBRETT.S.m.geometry.attributes.position.array.join().length") != v and J("GGFKETTE.Z.B.tief") > 14, str(J("GGFKETTE.Z.B")))
         E("document.getElementById('ffb-tief').dispatchEvent(new Event('change', { bubbles: true }))")
         for _ in range(14): steps(4)
-        seite('brett_unten'); h = E("GGFBRETT.blatt(GGFKETTE.Z.B)"); ck('one page for the shop: blank, tools, order, what to look at', all(w in h for w in ('Rohling', 'Werkzeuge im Magazin', 'Ablauf', 'Vor dem Start', 'in der Luft', '40 × 25')), h[:200])
-        open(os.path.join(OUT, 'ruestblatt.html'), 'w', encoding='utf8').write(h); p2 = b.new_page(viewport={'width': 794, 'height': 1123}); p2.set_content(h); p2.screenshot(path=os.path.join(OUT, 'ruestblatt.png')); p2.close()
+        seite('brett_unten'); h = E("FBLATT.blatt(GGFKETTE.Z.B, { mass: 'tippen' })"); ck('the sheet for the shop: blank, corner, measures to type in, magazine, order, what to look at', all(w in h for w in ('Rohling', 'Ecke am Anschlag', 'eintippen', 'Magazin', 'Ablauf', 'Vor dem Start', '8 bar', 'Not-Halt', 'in der Luft', '40 × 25')), h[:200])
+        open(os.path.join(OUT, 'ruestblatt.html'), 'w', encoding='utf8').write(h); p2 = b.new_page(viewport={'width': 794, 'height': 1123}); p2.set_content(h); p2.screenshot(path=os.path.join(OUT, 'ruestblatt.png'), full_page=True); breit = p2.evaluate("[document.documentElement.scrollWidth, innerWidth]"); ck('nothing on it runs over the side', breit[0] <= breit[1], json.dumps(breit)); n = 0
+        try: p2.pdf(path=os.path.join(OUT, 'ruestblatt.pdf'), prefer_css_page_size=True); n = open(os.path.join(OUT, 'ruestblatt.pdf'), 'rb').read().count(b'/Type /Page\n')
+        except Exception as ex: print('note no pdf here', repr(ex)[:200], flush=True)
+        print('      pages', n, flush=True); ck('both sides of one sheet of paper, no more', n <= 2, str(n)); p2.close()
+        # V27c: what the router cannot take is never cut down in silence; every millimetre can be typed
+        def tippe(k, v): pg.fill(f'#ggfertigung input[data-bs="{k}"][data-cm]', v); pg.keyboard.press('Tab'); warte(0.2, 3)
+        vor = J("GGFKETTE.Z.B"); tippe('l', '72'); w = E("document.querySelector('#ggfertigung [data-bz=zu]').innerText"); seite('brett_zu_gross'); ck('too long: a sentence, a proposal, the board stays as it was', 'zu groß' in w and 'nehmen' in w and J("GGFKETTE.Z.B") == vor and E("document.querySelector('#ggfertigung .ffb [data-akt=fraese]').disabled"), json.dumps([w, vor], ensure_ascii=False))
+        klick('#ggfertigung [data-br^="nimm"]'); ck('one click takes what fits', J("GGFKETTE.Z.B.l") == 600 and not E("document.querySelector('#ggfertigung [data-bz=zu]').innerText.trim()"), str(J("GGFKETTE.Z.B"))); tippe('l', '43.7'); ck('typed to the millimetre', J("GGFKETTE.Z.B.l") == 437, str(J("GGFKETTE.Z.B.l")))
+        klick('#ggfertigung [data-br="messen:taster"]'); w = E("document.querySelector('#ggfertigung .ffb').innerText"); ck('the probe: it is said that it needs a program of its own', 'eigenes Messprogramm' in w, w[-500:]); klick('#ggfertigung [data-br="messen:tippen"]')
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:versatz"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="mass:500x300"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
