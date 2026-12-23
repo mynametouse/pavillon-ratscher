@@ -306,6 +306,38 @@ export const RAUMREIN = (() => {
       gr: [0, 1, 2].map(i => n[i] * st[i]),
     };
   }
+  // a point of the grid that lies in a cupboard or a table takes the light before its nearest face (the top, else a side): what one sees of furniture is its
+  // faces, and they would otherwise be half as dark as its inside. Deep in it and near the floor – under a table, behind the sofa – it stays dark
+  function ausMoebel(R, p, st) {
+    let q = p;
+    for (const b of R.moebel || []) {
+      if (q[0] <= b[0] || q[0] >= b[1] || q[1] <= b[2] || q[1] >= b[3] || q[2] <= b[4] || q[2] >= b[5]) continue;
+      let best = null,
+        bd = 1;
+      for (const [i, w, k, f] of [
+        [2, b[5], 1, 1.05],
+        [0, b[0], -1, 0.55],
+        [0, b[1], 1, 0.55],
+        [1, b[2], -1, 0.55],
+        [1, b[3], 1, 0.55],
+      ]) {
+        const d = abs(q[i] - w) / (st[i] * f);
+        if (d >= bd || (i < 2 && q[2] < b[4] + 0.4)) continue;
+        const r = q.slice();
+        r[i] = w + 0.04 * k;
+        if (tiefe(R, ...r) < 0.03) continue;
+        if (
+          R.moebel.some(
+            c => c !== b && r[0] > c[0] && r[0] < c[1] && r[1] > c[2] && r[1] < c[3] && r[2] > c[4] && r[2] < c[5]
+          )
+        )
+          continue;
+        [best, bd] = [r, d];
+      }
+      if (best) return best;
+    }
+    return q;
+  }
   const NQ = 6; // numbers a point and source: phi r g b, D x y z
   function* loese(R, opt = {}) {
     const G = gitter(R, opt.h),
@@ -318,8 +350,7 @@ export const RAUMREIN = (() => {
         for (let l = 0; l < n[0]; l++, i++) {
           const p = [o[0] + l * st[0], o[1] + j * st[1], o[2] + k * st[2]];
           T[i] = tiefe(R, ...p);
-          const q = T[i] < 0.05 ? hinein(R, p, 0.05) : p;
-          P.set(q, i * 3);
+          P.set(ausMoebel(R, T[i] < 0.05 ? hinein(R, p, 0.05) : p, st), i * 3);
         }
     yield 'gitter';
     const F = flaechen(R, opt.f || 0.62),
@@ -664,19 +695,31 @@ export const RAUMREIN = (() => {
     GRU = 0.3;
   function gewinnVon(sol) {
     const { G, T, Q, R } = sol,
-      b = G.b;
+      b = G.b,
+      // (the inside of a cupboard is no part of the room)
+      inMoebel = (x, y, z) =>
+        (R.moebel || []).some(m => x > m[0] && x < m[1] && y > m[2] && y < m[3] && z > m[4] && z < m[5]);
     let s = 0,
       m = 0;
+    for (const q of Q) q.m = 0;
     for (let k = 0, i = 0; k < G.n[2]; k++)
       for (let j = 0; j < G.n[1]; j++)
         for (let l = 0; l < G.n[0]; l++, i++) {
           const z = G.o[2] + k * G.st[2];
-          if (T[i] < 0.12 || z < b[4] + 0.4 || z > b[4] + 1.6) continue;
+          if (
+            T[i] < 0.12 ||
+            z < b[4] + 0.4 ||
+            z > b[4] + 1.6 ||
+            inMoebel(G.o[0] + l * G.st[0], G.o[1] + j * G.st[1], z)
+          )
+            continue;
           let e = 0;
           for (const q of Q)
             if (q.art === 'himmel' || q.art === 'grund') {
-              const a = i * NQ;
-              e += ((q.art === 'himmel' ? HIM : GRU) * (q.A[a] + q.A[a + 1] + q.A[a + 2])) / 12;
+              const a = i * NQ,
+                v = ((q.art === 'himmel' ? HIM : GRU) * (q.A[a] + q.A[a + 1] + q.A[a + 2])) / 12;
+              e += v;
+              q.m += v; // (what this source brings on the whole: anpassung)
             }
           s += log2(max(e, 1e-5));
           m++;
@@ -685,8 +728,20 @@ export const RAUMREIN = (() => {
     const mittel = pow(2, s / m); // (as the eye takes it: by steps)
     const fl = (R.oeff || []).reduce((q, o) => q + 4 * hypot(...o.u) * hypot(...o.v) * o.t, 0),
       bo = sol.F.filter(f => f.art === 'boden').reduce((q, f) => q + f.a, 0) || 1,
-      ziel = 0.34 + 0.2 * min(1, fl / bo / 0.16);
+      ziel = 0.42 + 0.24 * min(1, fl / bo / 0.16);
     return max(1, min(26, ziel / mittel));
+  }
+  // … and when the gate, the door or the curtains are shut the eye makes up for half of what is missing (by steps), five times at the most: a garage with
+  // its gate shut is dusky, not black
+  function anpassung(sol, an) {
+    let voll = 0,
+      jetzt = 0;
+    for (const q of sol.Q)
+      if (q.m) {
+        voll += q.m;
+        jetzt += q.m * an(q.g);
+      }
+    return voll > 0 ? max(1, min(5, sqrt(voll / max(jetzt, 1e-9)))) : 1;
   }
   // ---------------- the two pictures ----------------
   // S: { himmel: [r, g, b], grund: [r, g, b], sonne: [r, g, b], g: { group: 0 … 1 }, lampe: { key: [r, g, b] }, direkt: { key: false }, dreh } – light outside on
@@ -701,7 +756,8 @@ export const RAUMREIN = (() => {
       B = ziel ? ziel.b : new Uint8Array(N * 4),
       X = sol.X || (sol.X = new Float32Array(N * NQ));
     X.fill(0);
-    const an = k => (S.g && S.g[k] !== undefined ? S.g[k] : 1);
+    const an = k => (S.g && S.g[k] !== undefined ? S.g[k] : 1),
+      gewinn = min(48, sol.gewinn * anpassung(sol, an));
     let lampen = null;
     for (const q of Q) {
       let c, Y;
@@ -714,7 +770,7 @@ export const RAUMREIN = (() => {
       } else {
         const k = q.art === 'sonne' ? 1 : an(q.g);
         if (k < 0.004) continue;
-        c = (S[q.art] || [0, 0, 0]).map(v => v * k * sol.gewinn);
+        c = (S[q.art] || [0, 0, 0]).map(v => v * k * gewinn);
         if (c[0] + c[1] + c[2] < 1e-5) continue;
         Y = X;
       }
@@ -730,9 +786,10 @@ export const RAUMREIN = (() => {
       }
     }
     sol.yRein = false;
-    // daylight close to a window: the eye takes it in as less than it is (a soft shoulder at what is as bright as outside)
+    // daylight close to a window: the eye takes it in as less than it is – a soft shoulder, so that a face that looks straight at the window comes near what
+    // lies in the shade outside, but not over it
     const H = S.himmel || [1, 1, 1],
-      oben = max(1e-6, (0.2126 * H[0] + 0.7152 * H[1] + 0.0722 * H[2]) * 1.15);
+      oben = max(1e-6, (0.2126 * H[0] + 0.7152 * H[1] + 0.0722 * H[2]) * 1.3);
     // a room of brown wood throws back brown light; the eye takes half of that for white
     const F3 = [0, 0, 0];
     for (let i = 0; i < N; i += 3) if (T[i] > 0.1) for (let m = 0; m < 3; m++) F3[m] += X[i * NQ + m];
@@ -743,7 +800,10 @@ export const RAUMREIN = (() => {
     let hoch = 1e-6;
     for (let i = 0; i < N * NQ; i += NQ) {
       const y = (0.2126 * X[i] + 0.7152 * X[i + 1] + 0.0722 * X[i + 2]) / 4,
-        k = 1 / (1 + y / oben) / 4;
+        // (the light on that face: licht() at its fullest)
+        l = y > 1e-9 ? min(0.98, hypot(X[i + 3], X[i + 4], X[i + 5]) / (4 * y)) : 0,
+        a = (1 - l) / (1 + l),
+        k = 1 / (1 + (y * (a + (1 - a) * (2 + 2 * l))) / oben) / 4;
       for (let m = 0; m < 3; m++) X[i + m] *= (k * w3[m]) / wy;
       for (let m = 3; m < NQ; m++) X[i + m] *= k;
       if (lampen) for (let m = 0; m < NQ; m++) X[i + m] += lampen[i + m] / 4;
@@ -818,12 +878,14 @@ export const RAUMREIN = (() => {
     boxVon,
     flaechen,
     freiVon,
+    ausMoebel,
     proben,
     draussen,
     gitter,
     loese,
     sonne,
     gewinnVon,
+    anpassung,
     mische,
     licht,
     lies,

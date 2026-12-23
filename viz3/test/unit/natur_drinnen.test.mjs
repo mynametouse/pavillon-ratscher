@@ -136,7 +136,14 @@ const { RAUMLICHT, RAEUMENEU } = globalThis,
   { GBBAU } = await import('../../src/gbau/gb_bau.js');
 
 test('the rooms of today: windows in their walls and nowhere else, furniture inside, every lamp hangs in its room, bright enough to live in', () => {
-  assert.deepEqual([...RAUMLICHT.ALL.keys()].sort(), ['bungalow', 'holzhaus', 'washhouse', 'wohnwagen']);
+  assert.deepEqual([...RAUMLICHT.ALL.keys()].sort(), [
+    'bungalow',
+    'garage',
+    'holzhaus',
+    'washhouse',
+    'werkstatt',
+    'wohnwagen',
+  ]);
   for (const [id, E] of RAUMLICHT.ALL) {
     const R = E.raum();
     for (const o of R.oeff) {
@@ -153,10 +160,24 @@ test('the rooms of today: windows in their walls and nowhere else, furniture ins
         RR.tiefe(R, (m[0] + m[1]) / 2, (m[2] + m[3]) / 2, Math.min(m[5], (m[4] + m[5]) / 2 + 0.1)) > -0.05,
         id + ': furniture ' + m
       );
-    for (const l of R.lampen) assert.ok(RR.tiefe(R, ...l.c) > -0.3, id + ': lamp ' + l.g + ' ' + l.c);
+    for (const l of R.lampen)
+      for (const c of l.orte || [l.c]) assert.ok(RR.tiefe(R, ...c.slice(0, 3)) > -0.3, id + ': lamp ' + l.g + ' ' + c);
     const sol = RR.ganz(RR.loese(R));
     assert.ok(sol.gewinn >= 1 && sol.gewinn <= 26, id + ' ' + sol.gewinn);
     assert.ok(sol.G.N < 9000 && sol.nf < 420, id + ' ' + sol.G.N + ' ' + sol.nf);
+    if (id === 'garage') {
+      // from the open gate the light falls onto the floor and fades towards the bench; the gate shut it is dusky there, not black
+      const z = R.teile[0].box[4],
+        tag = k => RR.mische(sol, { ...TAG, g: { 'tor:garageW': k, 'tor:garageO': k } }),
+        auf = tag(1),
+        zu = tag(0),
+        an = (M, y) => licht(sol, M, [2, y, z], [0, 0, 1]);
+      assert.ok(
+        an(auf, 3.6) > 1.5 * an(auf, 2) && an(auf, 2) > 1.2 * an(auf, 0.9),
+        [3.6, 2, 0.9].map(y => an(auf, y)).join()
+      );
+      assert.ok(an(zu, 2) < 0.3 * an(auf, 2) && an(zu, 2) > 0.02 * an(auf, 2), an(zu, 2) + ' ' + an(auf, 2));
+    }
     if (id !== 'bungalow') continue;
     // the doors shut, the curtains open: the wall beside the sofa's window is darker than the one across, under the table it is dark, the floor before the
     // windows bright, the corner behind the sofa darkest

@@ -18,6 +18,9 @@ HELP = r"""window.ND = (() => {
   const sicht = (p, q, ez, tz, fov) => { const dx = q[0] - p[0], dy = q[1] - p[1]; GAME.view(p[0], p[1], ez, Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(tz - ez, Math.hypot(dx, dy)) * 180 / Math.PI, fov || 60); GAME.step(0.05); };
   return {
     blick(k, e, t, fov) { sicht(W(k, e[0], e[1]), W(k, t[0], t[1]), e[2], t[2], fov); RAUMLICHT.S.an && RAUMLICHT.jetzt(); return RAUMLICHT.in; },
+    // … in a room's own frame (garage, workshop: no building of their own in the list)
+    raum(id, e, t, fov) { const F = RAUMLICHT.ALL.get(id).rahmen(), W = (x, y) => [F.cx + x * F.c - y * F.s, F.cy + x * F.s + y * F.c]; sicht(W(e[0], e[1]), W(t[0], t[1]), e[2], t[2], fov); RAUMLICHT.S.an && RAUMLICHT.jetzt(); return RAUMLICHT.in; },
+    tor(k) { for (const L of GARAGE.GAR.alt.leaves) L.want = k; for (let i = 0; i < 40; i++) GAME.step(0.06); return GARAGE.GAR.alt.leaves.map(l => l.k); },
     plan(id, a, b, fov) { const L = GB3D.LIVE.get(id), p = GB3D.toSite(L.r, a[0], a[1]), q = GB3D.toSite(L.r, b[0], b[1]); sicht(p, q, L.gz + a[2], L.gz + b[2], fov); RAUMLICHT.S.an && RAUMLICHT.jetzt(); return RAUMLICHT.in; },
     uhr(h) { if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true); return 0; },
     // the light on a small white face at p that looks along n, in the room's own frame, as the materials read it
@@ -60,10 +63,24 @@ with lib.browser() as b:
         for v in [('bungalow_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64), ('bungalow_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.85], 62), ('bungalow_tisch', 'bungalow', [-0.05, -0.55, 1.5], [0.78, -1.5, 0.85], 60),
                   ('bungalow_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66), ('bungalow_aussen', 'bungalow', [6.4, 2.6, 1.65], [2.4, 0.2, 1.4], 58), ('holzhaus', 'holzhaus', [1.0, -1.0, 1.95], [-1.1, 0.7, 1.45], 78, True), ('holzhaus_2', 'holzhaus', [-0.9, 1.0, 1.95], [1.1, -1.0, 1.3], 78),
                   ('waschhaus', 'washhouse', [-0.86, 0.35, 1.62], [0.4, -0.8, 0.95], 76, True), ('wohnwagen', 'carport', [1.2, -0.35, 1.95], [-1.9, -0.35, 1.35], 74, True), ('wohnwagen_2', 'carport', [-0.9, -0.3, 1.95], [2.4, -0.45, 1.25], 74)]: bild(*v)
+        # the old garage: the gate open, seen from it and towards it, then shut; the open workshop
+        def raum(name, id, e, t, fov=70, vgl=False):
+            js = f"ND.raum('{id}', {json.dumps(e)}, {json.dumps(t)}, {fov})"
+            wo = E(js); steps(2); wo = E(js)
+            if vgl: ohne(js, name)
+            lib.shot(pg, OUT, name); return wo
+        z = E('GARAGE.Z0'); E('ND.tor(1)')
+        w1 = raum('garage', 'garage', [2.35, 3.7, z + 1.6], [1.7, 0.2, z + 1.0], 78, True); g1 = J(f"[3.6, 2, 0.9].map(y => ND.lies([2, y, {z}], [0, 0, 1]))"); raum('garage_tor', 'garage', [0.95, 0.75, z + 1.6], [2.5, 3.9, z + 1.0], 78); raum('garage_aussen', 'garage', [2.8, 8.2, z + 1.5], [2.0, 1.5, z + 1.0], 50)
+        E('ND.tor(0)'); raum('garage_zu', 'garage', [2.35, 3.5, z + 1.6], [1.7, 0.2, z + 1.0], 78); g0 = J(f"ND.lies([2, 2, {z}], [0, 0, 1])")
+        ck('the garage: bright before the open gate, less with every step; dusky when it is shut', w1 == 'garage' and g1[0] > g1[1] > g1[2] and g0 < 0.3 * g1[1], json.dumps([w1, g1, g0]))
+        E('ND.tor(1)')
+        w2 = raum('werkstatt', 'werkstatt', [0.6, 0.55, 1.62], [-3.4, -1.5, 1.0], 76, True); raum('werkstatt_ost', 'werkstatt', [-3.3, 0.45, 1.62], [1.0, -1.6, 1.0], 76); raum('werkstatt_aussen', 'werkstatt', [-0.8, 5.2, 1.65], [-0.8, -1.5, 1.15], 58)
+        ck('the workshop has its own light', w2 == 'werkstatt', w2)
         # the sun at other hours: in the morning over the bed, in the evening through the kitchen and over the sofa
         uhr(8.4); bild('bungalow_0824_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66); bild('bungalow_0824', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76)
         uhr(18.6); bild('bungalow_1836', 'bungalow', [-2.1, -0.9, 1.6], [1.4, 1.2, 1.0], 76); bild('holzhaus_1836', 'holzhaus', [1.0, -1.0, 1.95], [-1.1, 0.7, 1.45], 78)
-        uhr(22.2); E("GARTEN.set('bungalow', true, true); 0"); steps(6)
+        uhr(22.2); E("GARTEN.set('bungalow', true, true); 0"); steps(6); raum('werkstatt_abend', 'werkstatt', [0.6, 0.55, 1.62], [-3.4, -1.5, 1.0], 76); steps(20)
+        raum('werkstatt_abend', 'werkstatt', [0.6, 0.55, 1.62], [-3.4, -1.5, 1.0], 76); raum('garage_abend', 'garage', [2.35, 3.7, z + 1.6], [1.7, 0.2, z + 1.0], 78)
         bild('bungalow_abend', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76, True)
         E("GARTEN.set('nachttisch', true, true); GARTEN.set('leselampe', true, true); GARTEN.set('bungalow', false, true); 0"); steps(6); bild('bungalow_abend_lampen', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 70)
     # ---- the six new houses, or planned ones with a room ----
