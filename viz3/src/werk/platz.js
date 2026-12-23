@@ -11,12 +11,15 @@
 //   WPLATZ.platz(typ, o, nahe)  the nearest free place { x, y, az } (nahe: [x, y], default the middle of the workshop) or null
 //   WPLATZ.pruefe(key?)         what is wrong: [{ key, mit, art: 'eng' | 'draussen', text }]
 //   WPLATZ.gebaeude()           { key, x, y, az, l, d, h, innen: [outline], offen: [sides 'n' | 'o' | 's' | 'w' without a wall, in the building's own frame] } or null
+//   WPLATZ.tausche(key, typ, o) → key   a machine of today replaced by one of the library, in its place
+//   WPLATZ.strom()              { gibt, saetze: [plain sentences] } – generator, three phases, dust extraction
 //   WPLATZ.gute() → Promise     „Gute Aufstellung“: everything set in the order of the work in one step → the keys that moved
 //   WPLATZ.an(fn) → off         after every change (the event werk:platz of the kernel is the same)
 //   WPLATZ.masch(typ)           { name, rang, masse, frei, technik } of a kind
 import { KERN } from '../core/kern.js';
 import { BUILD } from '../core/geo.js';
 import { HEUTE } from '../garden/heute_reg.js';
+import { WORKS } from '../garden/workshop.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -219,6 +222,36 @@ export const WPLATZ = (() => {
       los();
     }));
   }
+  // a machine of today put away while another of its kind stands in the draft: the game works there (garden/workshop.js S.ers)
+  function ersatz() {
+    if (!WSTUECK.da()) return;
+    let neu = false;
+    const L = GBAU.state.items;
+    for (const S of WORKS.stk.values()) {
+      if (!S.masch) continue;
+      const it = S.weg ? L.find(q => q.typ === S.typ) : null,
+        e = it ? WSTUECK.imBau(WSTUECK.aenderung('h:ws-' + S.key, { x: it.x, y: it.y, az: it.az })) : null;
+      if (JSON.stringify(e) === JSON.stringify(S.ers || null)) continue;
+      S.ers = e;
+      neu = true;
+    }
+    if (neu) WORKS.umgestellt();
+  }
+  // the machine of today k replaced by one of the library: its back where the old one's was, one step of „Rückgängig“ → its key
+  function tausche(k, typ, o = {}) {
+    const E = eintrag(k),
+      M = masch(typ);
+    if (!E || !M || !GBKAT.typ(typ)) return null;
+    const m = M.masse(o),
+      p = welt(E, 0, (m.d - E.d) / 2);
+    return setzeAlle(
+      [
+        { key: k, weg: true },
+        { typ, x: Math.round(p[0] * 100) / 100, y: Math.round(p[1] * 100) / 100, az: E.az, o },
+      ],
+      GBKAT.typ(typ).name + ' statt ' + E.name
+    )[1];
+  }
   // ---------------- who follows ----------------
   const FN = new Set();
   let t = 0;
@@ -226,6 +259,7 @@ export const WPLATZ = (() => {
     if (t) return;
     t = setTimeout(() => {
       t = 0;
+      ersatz();
       KERN.emit('werk:platz', {});
       for (const f of [...FN])
         try {
@@ -240,6 +274,21 @@ export const WPLATZ = (() => {
     FN.add(fn);
     return () => FN.delete(fn);
   };
-  return { liste, eintrag, setze, setzeAlle, platz, pruefe, gebaeude, heuteBau, istBau, gute, an, masch };
+  return {
+    liste,
+    eintrag,
+    setze,
+    setzeAlle,
+    platz,
+    pruefe,
+    gebaeude,
+    heuteBau,
+    istBau,
+    gute,
+    tausche,
+    strom: () => WPREIN.strom(liste()),
+    an,
+    masch,
+  };
 })();
 window.WPLATZ = WPLATZ;

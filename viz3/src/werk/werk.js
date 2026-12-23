@@ -3578,6 +3578,7 @@ export const WERK = (() => {
       const k = ph === 0 ? STUECK[S.key] : null,
         fort = !!k && !!WORKS.stk.get(k)?.weg;
       S.at = beim(S.AT[ph], k);
+      if (k) S.at[2] += WORKS.ort(0, 0, k).dz; // (a bench of another height)
       S.op = fort ? null : beim(S.OP[ph], k);
       S.name = S.NAME[ph];
       S.hold.position.copy(V(S.at[0], S.at[1], S.at[2]));

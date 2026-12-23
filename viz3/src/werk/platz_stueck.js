@@ -39,7 +39,7 @@ export const WSTUECK = (() => {
     grund0 = null;
   function recht(S, c) {
     const f = c ? imBau(c) : [0, 0],
-      M = S.masse(WPREIN.voll(S.typ, c && c.o)),
+      M = S.masse(WPREIN.voll(S.art, c && c.o)),
       m = Bw().tf(S.P[0] + f[0], S.P[1] + f[1]);
     return { c: m, az: n360(S.az - ((c && c.da) || 0) - Bw().da), hx: M.w / 2, hy: M.d / 2 };
   }
@@ -48,13 +48,15 @@ export const WSTUECK = (() => {
     S.c = c || null;
     S.weg = !!(c && c.weg);
     S.ch = c && (f[0] || f[1] || c.da) ? { dx: f[0], dy: f[1], da: c.da || 0 } : null;
-    S.o = WPREIN.voll(S.typ, c && c.o);
+    S.o = WPREIN.voll(S.art, c && c.o);
     if (S.baue) S.baue(S.o);
     WORKS.legen(S);
     neu = true;
   }
   function an(S) {
     const T = WPREIN.TYP[S.typ];
+    // a bench has the measures it was built with, and others to choose
+    S.art = S.typ === 'ws-werkbank' && S.mass ? { o: S.mass, wahl: WPREIN.bankWahl(S.mass) } : S.typ;
     // (a bench has the measures it was built with; the kind reckons with them)
     if (!S.masse) S.masse = S.mass ? o => T.masse(Object.assign({}, S.mass, o)) : T.masse;
     if (S.mass)
@@ -62,7 +64,7 @@ export const WSTUECK = (() => {
         masse: S.masse,
         frei: o => T.frei(Object.assign({}, S.mass, o)),
       });
-    S.o = WPREIN.voll(S.typ);
+    S.o = WPREIN.voll(S.art);
     const H = {
       key: 'ws-' + S.key,
       name: S.name,
@@ -75,7 +77,8 @@ export const WSTUECK = (() => {
       walk: [0, 0],
       seats: [],
       S,
-      wahl: T.wahl || null,
+      wahl: (S.art.wahl || T.wahl) ?? null,
+      o0: WPREIN.voll(S.art), // as today
       get c() {
         return Bw().tf(S.P[0], S.P[1]);
       },
@@ -83,7 +86,7 @@ export const WSTUECK = (() => {
         return recht(S, null);
       },
       normO(o) {
-        const n = WPREIN.optNorm(S.typ, o);
+        const n = WPREIN.optNorm(S.art, o);
         return Object.keys(n).length ? n : null;
       },
       recht: c => recht(S, c),
@@ -134,6 +137,7 @@ export const WSTUECK = (() => {
   function dach(ab) {
     if (T.dach === !!ab) return;
     T.dach = !!ab;
+    WORKS.ansehen(!!ab); // (the tarpaulins too)
     zeigen();
   }
   // gbau/gb_bestand.js wegSetzen asks this for the workshop (B.nurHaus)
@@ -198,12 +202,24 @@ export const WSTUECK = (() => {
       o,
     });
   }
+  // … a bench other measures without moving its back edge (away from the front: heading az − 90°)
+  function rueckenFest(key, o, c) {
+    const S = von(key),
+      a = WPREIN.voll(S.art, c && c.o).d,
+      b = WPREIN.voll(S.art, o).d,
+      w = (n360(S.az - 90 - ((c && c.da) || 0) - grund()) * Math.PI) / 180;
+    return Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, c, {
+      dx: r2(((c && c.dx) || 0) + (Math.sin(w) * (b - a)) / 2),
+      dy: r2(((c && c.dy) || 0) + (Math.cos(w) * (b - a)) / 2),
+      o,
+    });
+  }
   // the change that puts the piece's middle at x, y (metres of the garden) with heading az, with these choices – what is not given stays as it is in the draft
   function aenderung(key, v) {
     const S = von(key),
       B = Bw(),
       c = Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, window.GBBEST && window.GBBEST.aend('h:ws-' + S.key));
-    if (v.o) c.o = Object.assign({}, WPREIN.voll(S.typ, c.o), v.o);
+    if (v.o) c.o = Object.assign({}, WPREIN.voll(S.art, c.o), v.o);
     if (v.weg !== undefined) c.weg = !!v.weg;
     if (Number.isFinite(v.az)) c.da = r2(n360(S.az - B.da - v.az + 180) - 180);
     if (Number.isFinite(v.x) && Number.isFinite(v.y)) {
@@ -214,6 +230,26 @@ export const WSTUECK = (() => {
     }
     return c;
   }
-  return { an, da, von, kopfFest, aenderung, um, recht, grund, dach, dachAb: () => T.dach, haus, geaendert };
+  // a draft's change as the workshop was built: { dx, dy, da } in its own frame
+  const alsGebaut = c => {
+    const f = imBau(c);
+    return { dx: r2(f[0]), dy: r2(f[1]), da: c.da || 0 };
+  };
+  return {
+    an,
+    da,
+    von,
+    imBau: alsGebaut,
+    kopfFest,
+    rueckenFest,
+    aenderung,
+    um,
+    recht,
+    grund,
+    dach,
+    dachAb: () => T.dach,
+    haus,
+    geaendert,
+  };
 })();
 window.WSTUECK = WSTUECK;

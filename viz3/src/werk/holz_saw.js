@@ -338,6 +338,11 @@ export const HOLZSAW = (() => {
       warn(`Zu lang für die Säge (höchstens ${de(ZONE().max)} m bei ${de(SAWs().l || 7)} m Schienen).`);
       return 'wait';
     }
+    // v25-werkstatt: its opening (today 70 cm)
+    if (l.dm > ((SAWs().o && SAWs().o.durch) || 70)) {
+      warn(`Zu dick für die Säge (höchstens ${SAWs().o.durch} cm).`);
+      return 'wait';
+    }
     if (lm[2] - r > BUNK + (HOLZ.SETTLE || 0.3)) return 'wait';
     seat(l);
     S.clamp = false;

@@ -69,7 +69,7 @@ export const WERKBAU2 = (() => {
         dach: 'pult',
         first: 'traufe',
         neig: 8,
-        ueb: 0.35,
+        ueb: 0.2,
         deck: 'well',
         wand: 'deckel',
         farbe: 'natur',

@@ -1,8 +1,8 @@
-# feat/natur-werkstatt: today's workshop set up in the garden mode – every machine and bench chosen, moved, turned, put away, the band mill shorter (docs/features/natur-werkstatt.md)
+# feat/natur-werkstatt: today's workshop set up in the garden mode – every machine and bench chosen, moved, turned, put away, other sizes, the lean-to rebuilt, a hall (docs/features/natur-werkstatt.md)
 natur_werkstatt
+# the card of the building „Werkstatt“ (gbau/gb_mehr_werkbau.js); comes back in the artifact
+v25_maschinen_bilder:--nur+bau-werkschuppen
 # the workshop's game in the lean-to of today: tarpaulins, machines, one step at each station
 werkstatt_heute:nogeo=1
-# the small things and buildings of today in a draft (gbau/gb_bestand.js, gg/gg_bestand.js were extended)
-garten_bestand
 # a log on the fork, on the mill, clamped, planned, cut
 v16d:fork,saw

@@ -385,6 +385,7 @@ gbau/gb_teich_3d.js         # natur-flaechen … laid into the closed ground: dr
 gbau/gb_spass_stoff.js     # natur-spass their materials: peeled larch, sawn ends, straw, a sail, a pumpkin's skin (GBSPSTOFF)
 gbau/gb_innen_mat.js        # natur-innen the materials of walls, ceilings and floors inside (INNENRAUMMAT)
 werk/mod_stoff.js          # v25-maschinen the one material of all machines and its geometry (MODSTOFF)
+werk/platz_saege.js         # v25-werkstatt today's band mill in another size: bed, head and unit from the one model of all mills (WSAEGE)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)

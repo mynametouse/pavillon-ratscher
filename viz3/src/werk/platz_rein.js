@@ -11,6 +11,7 @@
 //                           of a catalogue type (gbau/gb_mehr_werkstatt.js brings its own; what is there comes first)
 //   WPREIN.optNorm(typ, o)  only what differs from today, only values there are → {} for none
 //   WPREIN.eng(L)           what stands in the way of what: one plain sentence each        WPREIN.suche(E, L, H, nahe)   the nearest free place
+//   WPREIN.strom(L)         what the generator carries at once, what needs three phases, whether the extraction draws enough: plain sentences
 //   WPREIN.ordne(L, G)      „Gute Aufstellung“: a generator, one piece per step, its return value the new places
 //   WPREIN.RANG             the order of the work: storing, cutting, planing, gluing … (for „Gute Aufstellung“)
 export const WPREIN = (() => {
@@ -150,13 +151,15 @@ export const WPREIN = (() => {
       o: SAEGE.HEUTE,
       wahl: {
         l: { name: 'Schienen', einheit: 'm', werte: SAEGE.L },
+        durch: { name: 'Stamm bis', einheit: 'cm', werte: [50, 60, 70, 80, 90] },
+        antrieb: { name: 'Antrieb', werte: ['benzin', 'strom'], namen: { benzin: 'Benzin', strom: 'Strom, 400 V' } },
         stand: {
           name: 'Steht auf',
           werte: ['kloetze', 'fuesse', 'fahrgestell'],
           namen: { kloetze: 'Holzklötzen', fuesse: 'Stahlfüßen', fahrgestell: 'Fahrgestell' },
         },
       },
-      masse: o => ({ w: o.l, d: 1.9, h: 1.95 }),
+      masse: o => ({ w: o.l, d: r2(1.9 + (o.durch - 70) / 100), h: r2(1.25 + o.durch / 100) }),
       frei(o) {
         const l = o.l,
           [a, b] = SAEGE.zone(l),
@@ -257,14 +260,75 @@ export const WPREIN = (() => {
     },
   };
   // o cleaned up: only the choices the type has, only values there are, nothing that is as today
+  // (typ: a kind, or a piece of its own { wahl, o } – a bench has the measures it was built with)
   function optNorm(typ, o) {
-    const T = TYP[typ],
+    const T = typeof typ === 'string' ? TYP[typ] : typ,
       out = {};
     if (!T || !T.wahl || !o || typeof o !== 'object') return out;
     for (const [k, W] of Object.entries(T.wahl)) if (W.werte.includes(o[k]) && o[k] !== T.o[k]) out[k] = o[k];
     return out;
   }
-  const voll = (typ, o) => Object.assign({}, TYP[typ] && TYP[typ].o, o);
+  const voll = (typ, o) => Object.assign({}, (typeof typ === 'string' ? TYP[typ] : typ)?.o, o);
+  // the measures a bench of today can take (m): its own among them
+  function bankWahl({ w, d, h }) {
+    const mit = (L, v) => [...new Set([...L, v])].sort((a, b) => a - b);
+    return {
+      w: { name: 'Länge', einheit: 'm', werte: mit([0.8, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3], w) },
+      d: { name: 'Tiefe', einheit: 'm', werte: mit([0.5, 0.6, 0.7, 0.8, 0.9], d) },
+      h: { name: 'Höhe', einheit: 'm', werte: mit([0.76, 0.82, 0.86, 0.9, 0.94, 1], h) },
+    };
+  }
+  // ---------------- electricity ----------------
+  // L: the list (WPLATZ.liste()); → { gibt, volt, saetze: [plain sentences] } – what the generator carries at the same time, what needs three phases,
+  // whether the dust extraction draws enough. A machine draws kw while it works and `anlauf` times that for a moment when it starts.
+  const de1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+  function strom(L) {
+    const S = L.filter(E => !E.weg && E.technik),
+      quelle = S.find(E => E.technik.gibt),
+      M = S.filter(E => E.technik.kw > 0),
+      dreh = M.filter(E => E.technik.volt === 400),
+      einph = M.filter(E => E.technik.volt === 230).sort((a, b) => b.technik.kw - a.technik.kw),
+      saetze = [],
+      nenne = A => (A.length > 2 ? A.slice(0, 2).join(', ') + ` und ${A.length - 2} weitere` : A.join(' und '));
+    if (!M.length) return { gibt: quelle ? quelle.technik.gibt : 0, saetze };
+    const gibt = quelle ? quelle.technik.gibt : 0;
+    if (gibt) {
+      const allein = einph
+        .filter(E => E.technik.kw * Math.min(E.technik.anlauf || 1, 2.2) > gibt * 1.35)
+        .map(E => E.name);
+      let zugleich = null;
+      for (let i = 0; i < einph.length && !zugleich; i++)
+        for (let k = i + 1; k < einph.length; k++)
+          if (einph[i].technik.kw + einph[k].technik.kw > gibt) {
+            zugleich = [einph[i], einph[k]];
+            break;
+          }
+      if (allein.length)
+        saetze.push(`Das Aggregat gibt ${de1(gibt)} kW: Für ${nenne(allein)} ist es beim Anlaufen zu schwach.`);
+      if (zugleich)
+        saetze.push(
+          `Das Aggregat gibt ${de1(gibt)} kW. ${zugleich[0].name} und ${zugleich[1].name} brauchen zusammen ${de1(zugleich[0].technik.kw + zugleich[1].technik.kw)} kW – nacheinander einschalten.`
+        );
+      else if (!allein.length && einph.length)
+        saetze.push(`Das Aggregat gibt ${de1(gibt)} kW, das reicht für alle Maschinen mit 230 Volt.`);
+    } else if (einph.length)
+      saetze.push(
+        `Kein Aggregat in der Werkstatt: ${nenne(einph.map(E => E.name))} ${einph.length > 1 ? 'brauchen' : 'braucht'} einen Anschluss vom Haus.`
+      );
+    if (dreh.length)
+      saetze.push(
+        `${nenne(dreh.map(E => E.name))} ${dreh.length > 1 ? 'brauchen' : 'braucht'} Drehstrom (400 Volt), den gibt das Aggregat nicht.`
+      );
+    // dust: one machine is sucked at a time; through hoses about half of what a fan blows free arrives
+    const saug = S.filter(E => E.technik.foerdert > 0).sort((a, b) => b.technik.foerdert - a.technik.foerdert)[0],
+      staub = M.filter(E => E.technik.luft > 0).sort((a, b) => b.technik.luft - a.technik.luft)[0];
+    if (saug && staub && saug.technik.foerdert * 0.5 < staub.technik.luft)
+      saetze.push(
+        `Die Absaugung ist für ${staub.name} zu klein: Es kommen etwa ${Math.round((saug.technik.foerdert * 0.5) / 50) * 50} von ${Math.round(staub.technik.luft / 50) * 50} m³ Luft je Stunde an.`
+      );
+    else if (!saug && staub) saetze.push(`Keine Absaugung: Bei ${staub.name} Maske tragen und nach der Arbeit fegen.`);
+    return { gibt, saetze };
+  }
   // ---------------- what stands in the way ----------------
   // E: { key, name, x, y, az, w, d, frei: [outline …], freiR: [{ art, r }], weg } as WPLATZ.liste() has them.
   // which side of its machine an area lies on (it begins at the machine's edge), how deep it is
@@ -614,6 +678,8 @@ export const WPREIN = (() => {
     TYP,
     optNorm,
     voll,
+    bankWahl,
+    strom,
     seite,
     koerper,
     rest,

@@ -76,21 +76,66 @@ export const GGWERK = (() => {
     if (h) h = '<h4>Größe</h4>' + h;
     if (c && c.o)
       h += `<div class="gg-akt">${kn('data-gw="gross0"', 'undo', 'Größe wie heute', 'So, wie sie heute dasteht')}</div>`;
+    h += tauschHtml(k, s.id);
     return h + warn;
+  }
+  // „Andere Ausführung“: what the library has for the same step of the work, set in its place – with its own sizes to choose
+  const STATT = {
+    'ws-kreissaege': ['ws-tischkreissaege', 'ws-formatsaege', 'ws-bandsaege', 'ws-kappsaege'],
+    'ws-schleifer': ['ws-trommelschleifer', 'ws-breitband', 'ws-kantenschleifer'],
+    'ws-bank-hinten': ['ws-leimtisch', 'ws-hobelbank', 'ws-presse', 'ws-packtisch'],
+    'ws-bank-west': ['ws-hobelbank', 'ws-bohrmaschine', 'ws-packtisch'],
+    'ws-bank-weiss': ['ws-hobelbank', 'ws-leimtisch', 'ws-packtisch'],
+    'ws-bank-anbau': ['ws-hobelbank', 'ws-packtisch', 'ws-trockenregal'],
+    'ws-tisch': ['ws-hobelbank', 'ws-packtisch'],
+    'ws-schubladen': ['ws-trockenregal', 'ws-kompressor', 'ws-absaugung'],
+    'ws-holz': ['ws-kragarm', 'ws-plattenwagen', 'ws-trockenregal'],
+  };
+  let TAUSCH = null; // the piece whose list is open
+  function tauschHtml(k, id) {
+    const L = (STATT[id] || []).filter(t => GBKAT.typ(t) && WPLATZ.masch(t));
+    if (!L.length) return '';
+    const auf = TAUSCH === k;
+    return (
+      `<div class="gg-akt"><button type="button" class="gg-btn sm${auf ? ' on' : ''}" data-gw="tausch" aria-pressed="${auf ? 'true' : 'false'}" title="Eine Maschine aus der Bibliothek an ihre Stelle – mit eigenen Größen">${GGr.ic('copy', 14)}Andere Ausführung …</button></div>` +
+      (auf
+        ? `<div class="gb-chips gg-werk-liste">${L.map(t => `<button type="button" data-gw-typ="${t}">${esc(GBKAT.typ(t).name)}</button>`).join('')}</div>`
+        : '')
+    );
   }
   function groesse(k, o) {
     const H = HEUTE.get(k.slice(2)),
       c = GBBEST.aend(k),
       neu = Object.assign({}, H.S.o, o);
-    // the end where the head is parked stays where it is
+    // the end where the head is parked stays where it is, a bench keeps its back at the wall
     const n =
-      'l' in neu ? WSTUECK.kopfFest(k, neu, c) : Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, c, { o: neu });
+      'l' in neu
+        ? WSTUECK.kopfFest(k, neu, c)
+        : 'd' in neu
+          ? WSTUECK.rueckenFest(k, neu, c)
+          : Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, c, { o: neu });
     return GBAU.bestand(k, n);
   }
   function klick(t, s) {
     const k = stueck(s),
-      b = t.closest('[data-gw],[data-gw-o]');
+      b = t.closest('[data-gw],[data-gw-o],[data-gw-typ]');
     if (!k || !b) return;
+    if (b.dataset.gwTyp) {
+      TAUSCH = null;
+      const alt = GBBEST.name(k),
+        neu = WPLATZ.tausche(k, b.dataset.gwTyp);
+      if (!neu) return;
+      waehle(neu);
+      toast(
+        `${GBKAT.typ(b.dataset.gwTyp).name} steht jetzt statt ${alt}. Größe und Ausstattung stellst du rechts ein.`,
+        3600
+      );
+      return;
+    }
+    if (b.dataset.gw === 'tausch') {
+      TAUSCH = TAUSCH === k ? null : k;
+      return void GGr.neu();
+    }
     const H = HEUTE.get(s.id),
       o = H.S.o,
       a = b.dataset.gw;
@@ -99,7 +144,7 @@ export const GGWERK = (() => {
       groesse(k, { [n]: v });
     } else if (a === 'kurz')
       groesse(k, { l: 4 }) && toast('Schienen jetzt 4 m – Stämme bis 2,8 m passen darauf.', 2600);
-    else if (a === 'gross0') groesse(k, WPREIN.TYP[H.typ].o);
+    else if (a === 'gross0') groesse(k, H.o0);
     else if (/^\w+[+-]$/.test(a)) {
       const n = a.slice(0, -1),
         W = H.wahl[n].werte,
@@ -128,6 +173,7 @@ export const GGWERK = (() => {
       ).join('') +
       '</div>' +
       (W.length ? `<p class="gg-note warn">${GGr.ic('warn', 14)}<span>${esc(W[0].text)}</span></p>` : '') +
+      stromHtml() +
       '<div class="gg-akt">' +
       kn(
         'data-gw="gut"',
@@ -160,6 +206,11 @@ export const GGWERK = (() => {
         ) +
         '</div>';
     return h;
+  }
+  // what the generator carries, what needs three phases, whether the extraction draws enough – one line folded together
+  function stromHtml() {
+    const S = WPLATZ.strom().saetze;
+    return S.length ? `<p class="gg-fein">${S.map(esc).join(' ')}</p>` : '';
   }
   function bauKlick(t) {
     const b = t.closest('[data-gw-st],[data-gw]');
@@ -194,19 +245,9 @@ export const GGWERK = (() => {
           add({ typ: 'werkschuppen', x: Math.round(p[0] * 1e4) / 1e4, y: Math.round(p[1] * 1e4) / 1e4, az: H.az, o });
         };
         // (its back wall stays where it is, the hall reaches further to the front)
-        if (halle)
-          setz(0, -H.d / 2 + 2.5, {
-            w: 8,
-            d: 5,
-            h: 2.5,
-            zu: 'rund',
-            dach: 'sattel',
-            neig: 20,
-            licht: 'halb',
-            boden: 'beton',
-          });
+        if (halle) setz(0, -H.d / 2 + 2.5, { w: 8, d: 5, h: 2.4, zu: 'rund', licht: 'halb', boden: 'beton' });
         else {
-          setz(-0.9, 0, { w: 5, d: 2.6, h: 2 });
+          setz(-0.9, 0, { w: 5, d: 2.6, h: 2, ueb: 0.3 });
           setz(2.5, 0, {
             w: 1.8,
             d: 2.6,
@@ -241,6 +282,9 @@ export const GGWERK = (() => {
       tu = () => {
         for (const id of neu) GBAU.remove(id);
         if (Object.keys(L).length) GBAU.bestand(L);
+        // a machine of the library that stood in the place of one of today's goes too
+        for (const w of WPREIN.eng(WPLATZ.liste()))
+          if (w.was === 'koerper' && w.key.startsWith('g:') && w.mit.startsWith('h:')) GBAU.remove(+w.key.slice(2));
       };
     if (!neu.length && !Object.keys(L).length) return false;
     if (GGr && GGr.on && GGr.verlauf) GGr.verlauf.gruppe('Werkstatt wie heute', tu);
@@ -348,7 +392,8 @@ export const GGWERK = (() => {
       const zu = new Set(eng.filter(w => w.key === E.key).map(w => w.was));
       E.frei.forEach((A, i) => {
         const art = E.freiR[i].art;
-        if (ganz && art !== 'person') return;
+        // (the whole workshop chosen: only what is too narrow, and the ways of the wood)
+        if (ganz && !(zu.has(art) && art === 'person')) return;
         T[zu.has(art) ? 'eng' : art].push(A);
       });
       if (zu.has('koerper')) T.eng.push(WPREIN.koerper(E));

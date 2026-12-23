@@ -572,11 +572,23 @@ export const GGBEST = (() => {
     if (istBaum(Z.key)) GBBEST.grund(GBBEST.grundState());
     zeigeHinweis();
   }
+  // v25-werkstatt: with the workshop (or something in it) chosen a press on a machine means the machine: it is chosen and follows the pointer at once
+  function werkGriff(gp, e, id) {
+    const s = GGr && GGr.on && GGr.sel;
+    if (!id || !gp || !s || S.zieht || !frei(gp)) return false;
+    if (!((s.art === 'bestand' && s.id === 'werkstatt') || (s.art === 'heute' && /^ws-/.test(s.id) && s.id !== id)))
+      return false;
+    GGr.waehle('heute', id);
+    if (!S.an) return false;
+    start('h:' + id, gp, e);
+    return true;
+  }
   // the plan view: first of the plan's hooks while „Verschieben“ is on (world/siteplan.js)
   const HAKEN = {
     down(e, gp) {
       // garten-bestand2: a tree of today is being set – nothing is taken, the tap sets it
       if (armB()) return 'keep';
+      if (e.button <= 0 && werkGriff(gp, e, werkBei(gp[0], gp[1]))) return 'take';
       if (!S.an || !GGr || !GGr.on || e.button > 0 || !trifft(S.an, gp) || !frei(gp)) return false;
       start(S.an, gp);
       return 'take';
@@ -700,6 +712,11 @@ export const GGBEST = (() => {
         continue;
       }
       for (let o = hit.object; o; o = o.parent) {
+        // v25-werkstatt: a bench is part of the building's nets until it is moved for the first time – what stands where the ray met them
+        if (o.userData && o.userData.bldRoot === 'werkstatt' && hit.point.y < 1.75) {
+          const w = werkBei(hit.point.x, -hit.point.z);
+          if (w) return { art: 'heute', id: w };
+        }
         if (o.userData && o.userData.bldRoot) return { art: 'bestand', id: o.userData.bldRoot };
         if (o === alt) return { art: 'bestand', id: 'garage' };
         if (o.userData && o.userData.heute) return { art: 'heute', id: o.userData.heute };
@@ -749,11 +766,25 @@ export const GGBEST = (() => {
     }
     if (!S.an || !GGr || !GGr.on || sicht() !== 'vogel' || e.button !== 0) return;
     const gp = SITEPLAN.ground(e);
+    if (S.an === 'werkstatt' || istWerk(S.an)) {
+      const g = getroffen(e);
+      if (g && g.art === 'heute' && gp && werkGriff(gp, e, g.id)) {
+        tipp = null;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+    }
     // garten-richtig (V20v): a tree is taken at its trunk or crown too (the ground under the pointer lies far behind it there)
     let da = trifft(S.an, gp) && frei(gp);
     if (!da && gp && istBaum(S.an)) {
       const g = getroffen(e);
       da = !!g && g.art === 'baum' && 'b:' + g.id === S.an;
+    }
+    // (v25-werkstatt: a machine too – one takes it at its top, the ground under the pointer lies behind it)
+    if (!da && gp && istWerk(S.an)) {
+      const g = getroffen(e);
+      da = !!g && g.art === 'heute' && 'h:' + g.id === S.an;
     }
     if (!da) return;
     e.stopImmediatePropagation();
