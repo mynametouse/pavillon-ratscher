@@ -23,6 +23,7 @@ export const GGMATTE = (() => {
     S = { gebaut: 0, ms: 0, an: false, stups: 0, knarz: 0 };
   // the middle of a lying person: 0.80 m above the ground, the hooks at 1.139 m
   let PEND = V.pendel({ H: V.HAKEN.z, z: 0.8, k: 0.13 });
+  const STAND = PEND.T;
   let T = null; // what is built once: { g, schwing, tuch, seile, leib, stangen }
   const Z = {
     an: false,
@@ -389,6 +390,8 @@ export const GGMATTE = (() => {
   function leib(an) {
     if (T) T.haut.visible = T.hemd.visible = T.hose.visible = an;
   }
+  // a longer pendulum gets the smaller push: it swings as wide as the one in the stand, about ten degrees
+  const ruck = () => STAND / PEND.T;
   // how far one has got in: k 0 (beside it) … 1 (lying)
   function hinein(k) {
     if (!Z.an) return;
@@ -398,7 +401,7 @@ export const GGMATTE = (() => {
     // one's weight comes from one side: that sets it swinging
     if (k > 0.45 && !Z.vor) {
       Z.vor = 1;
-      Z.s.v += Z.seite * -0.85;
+      Z.s.v += Z.seite * -0.85 * ruck();
       ton('tuch', 0.5);
       wach();
     }
@@ -408,7 +411,7 @@ export const GGMATTE = (() => {
     // pushed in the direction it is already going – against it one would stop it
     const r = Math.abs(Z.s.v) > 0.05 ? Math.sign(Z.s.v) : Math.sign(Z.s.w || 1) * -1;
     if (V.weite(Z.s, PEND) > 0.4) return false;
-    Z.s.v += r * 0.8 * st;
+    Z.s.v += r * 0.8 * st * ruck();
     S.stups++;
     ton('stups', 0.35);
     wach();
