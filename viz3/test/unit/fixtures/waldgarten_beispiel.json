@@ -946,6 +946,7 @@
     "licht": "gut",
     "traegt": 1,
     "h": 8.1,
+    "breit": 6.3,
     "kg": 0,
     "saetze": [
      "Die Weide steht heute schon da, 8 m hoch."
@@ -959,9 +960,11 @@
     "licht": "gut",
     "traegt": 1,
     "h": 5.4,
+    "breit": 5.8,
     "kg": 28.74,
     "saetze": [
-     "Der Apfelbaum steht heute schon da, 5 m hoch."
+     "Der Apfelbaum steht heute schon da, 5 m hoch.",
+     "Rund 29 kg im Jahr kann man davon ernten."
     ]
    },
    "b:2": {
@@ -972,6 +975,7 @@
     "licht": "gut",
     "traegt": 1,
     "h": 13.6,
+    "breit": 8.4,
     "kg": 0,
     "saetze": [
      "Der Laubbaum steht heute schon da, 14 m hoch."

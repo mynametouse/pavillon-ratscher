@@ -900,6 +900,7 @@ export const GPWALD = (() => {
         n = k.e.name,
         S = [];
       if (i >= nP) {
+        const kg = kgs.get(k.key) || 0;
         je[k.key] = {
           name: n,
           stockwerk: k.w.stockwerk,
@@ -908,8 +909,15 @@ export const GPWALD = (() => {
           licht: 'gut',
           traegt: 1,
           h: r1(k.h),
-          kg: r2(kgs.get(k.key) || 0),
-          saetze: [`${T.gross(T.der(n))} steht heute schon da, ${T.zahl(k.h, 0)} m hoch.`],
+          breit: r1(k.R * 2),
+          kg: r2(kg),
+          saetze: [
+            `${T.gross(T.der(n))} steht heute schon da, ${T.zahl(k.h, 0)} m hoch.`,
+            kg >= 1 &&
+              (leiter(k.e) < 0.95
+                ? `Rund ${T.kg(kg)} im Jahr erreicht man mit der Leiter, den Rest holen die Vögel.`
+                : `Rund ${T.kg(kg)} im Jahr kann man davon ernten.`),
+          ].filter(Boolean),
         };
         continue;
       }
@@ -1267,6 +1275,9 @@ export const GPWALD = (() => {
       ])
       .filter(q => q[3] > 0);
   }
+  // what of an old tree one gets at: apples, pears and nuts fall and are picked up, cherries and plums want a ladder of four metres
+  const FAELLT = /apfel|birne|quitte|nuss|kastanie|eiche|buche/i,
+    leiter = e => (FAELLT.test(e.name + e.p.name) ? 1 : clamp(3.5 / max(3.5, e.h - 2), 0.15, 1));
   // a small thing of the library (gg/gg_dinge_daten.js) by its name
   const dingVon = e => (e.typ === 'ding' && ((e.o.moebel || [])[0] || {}).d) || '';
   function posten(Z, t) {
@@ -1313,7 +1324,8 @@ export const GPWALD = (() => {
     for (const e of Z.B) {
       if (!e.p || !e.w.isst || !(e.p.funktionen || []).includes('ertrag')) continue;
       const s = e.w.isst[0],
-        kg = M.kgFull(Object.assign({}, e.p, { form: 'hochstamm' })) * clamp((PI * e.r * e.r) / 30, 0.1, 1.6);
+        kg =
+          M.kgFull(Object.assign({}, e.p, { form: 'hochstamm' })) * clamp((PI * e.r * e.r) / 30, 0.1, 1.6) * leiter(e);
       if (s && s.monate) dazu(e.p, e.w, s, kg, e.key);
     }
     // the beds: vegetables as many kilos as „Jahre“ says, spread over what stands in them; herbs and strawberries by their number
@@ -1438,7 +1450,7 @@ export const GPWALD = (() => {
     const a = E.anteil,
       viel2 = E.uebrig > E.kg * 0.25 && E.uebrig > 15;
     return (
-      `${wann(t)} kommen rund ${T.kg(E.kg)} im Jahr zusammen${E.alt_kg > 10 && E.alt_kg > E.kg * 0.25 ? `, davon ${T.kg(E.alt_kg)} von den alten Obstbäumen` : ''}. Für zwei Menschen sind das ${T.prozent(a.energie)} der Energie${E.tage >= 2 ? ` (${E.tage} Tage satt)` : ''}, ${T.prozent(a.eiweiss)} des Eiweißes und ${T.prozent(a.vitc)} des Vitamin C.` +
+      `${wann(t)} kommen rund ${T.kg(E.kg)} im Jahr zusammen${E.alt_kg > E.kg * 0.95 ? ', alles von den alten Obstbäumen' : E.alt_kg > 10 && E.alt_kg > E.kg * 0.25 ? `, davon ${T.kg(E.alt_kg)} von den alten Obstbäumen` : ''}. Für zwei Menschen sind das ${T.prozent(a.energie)} der Energie${E.tage >= 2 ? ` (${E.tage} Tage satt)` : ''}, ${T.prozent(a.eiweiss)} des Eiweißes und ${T.prozent(a.vitc)} des Vitamin C.` +
       (viel2
         ? ` Rund ${T.kg(E.uebrig)} sind zu viel auf einmal: ${E.saft && E.saft.energie >= 0.01 ? `Als Saft gäbe das Obst ${T.zahl(round(E.saft.liter / 10) * 10, 0)} Liter und noch einmal ${T.prozent(E.saft.energie)} der Energie` : 'einkochen, trocknen, verschenken'}.`
         : '')
