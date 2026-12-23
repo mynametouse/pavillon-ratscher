@@ -1,7 +1,9 @@
 // ===================== natur-ernte 10: hanging up, preserving, cooking over the fire, eating (GGERNTEKUECHE) =====================
-// Falko, 23.12.2026: „… trocknen, einkochen, am Feuer kochen“. Two places:
+// Falko, 23.12.2026: „… trocknen, einkochen, am Feuer kochen“, and: the starting point is always the garden of today – so the kitchen is the bungalow's.
+// Three places:
 //   the rack   a wooden frame under the bungalow's porch, dry, airy and in the shade: bunches of herbs hang head down on its rail and pale with the days of
 //              the garden's calendar, apple rings on a string, jars with written labels on its shelves. What hangs there is what was hung up.
+//   the stove  of the bungalow (garden/bungalow.js: its enamel cooker): sauce, jam and apple sauce simmer there, the jars are filled beside it.
 //   the fire   the draft's own fire place (gg/gg_feuer.js): a tripod with the pot, a grate with the pan, potatoes in the embers, bread on a stick. The
 //              hands put in what the basket holds, it simmers and steams, then the table beside it is laid – one sits down and eats.
 // The recipes and the times are gplan/gp_ernte.js and gp_ernte_daten.js. All things are nets of gg/gg_ernte_bild.js in one material; the wood of rack and
@@ -831,7 +833,7 @@ export const GGERNTEKUECHE = (() => {
     return any;
   }
   // ---------------- the kitchen over the fire ----------------
-  const HOOK = 0.92;
+  const HOOK = 0.85;
   function kochstelle(f, r, g) {
     raeum(U.koch && U.koch.g);
     const grp = new THREE.Group();
@@ -873,8 +875,8 @@ export const GGERNTEKUECHE = (() => {
     K.voll = voll;
     const g = K.gericht;
     if (K.art === 'topf') {
-      const o = voll > 0.05 ? { c: g.c, d: g.d, stuecke: g.stuecke, voll: 0.035 + 0.068 * voll } : {};
-      B.setze(K.topf, [{ ding: 'topf', o, M: F.an(0, HOOK - 0.283, 0) }]);
+      const o = voll > 0.05 ? { c: g.c, d: g.d, stuecke: g.stuecke, voll: 0.035 + 0.08 * voll } : {};
+      B.setze(K.topf, [{ ding: 'topf', o, M: F.an(0, K.herd ? 0 : HOOK - 0.283, 0) }]);
     } else if (K.art === 'pfanne') {
       const L = (g.inhalt || []).map(([c, n, q]) => [c, round(n * voll), q]);
       B.setze(K.topf, [
@@ -1057,6 +1059,236 @@ export const GGERNTEKUECHE = (() => {
     B.setze(T.speise, L);
     markDirty(true);
   }
+  // ---------------- the stove of the bungalow: its own frame (garden/bungalow.js), x to the front gable, y to the west ----------------
+  const HERD = {
+    ich: [1.48, 0.99],
+    platte: [2.21, 1.0],
+    glas: [1.87, 1.236],
+    korb: [2.05, 1.57],
+    boden: 0.14,
+    topf: 1.057,
+    brett: 1.041,
+  };
+  const imHaus = (x, y, z) => V(...worldOf(BLD.bungalow, x, y), z);
+  const hausDa = () => {
+    const b = window.BUILD && window.BUILD.bungalow;
+    return !!b && !b.weg && b.root.visible;
+  };
+  // the jars beside the cooker, one behind the other, their labels to the cook; voll: how many are filled
+  function herdGlaeser(g, voll) {
+    let T = U.tisch;
+    if (!T || !T.herd) {
+      raeum(T && T.g);
+      const grp = new THREE.Group(),
+        b = BLD.bungalow,
+        a = (b.az * PI) / 180,
+        p = imHaus(...HERD.glas, HERD.brett);
+      grp.name = 'ernte-glaeser';
+      grp.userData.noMerge = true;
+      grp.position.copy(p);
+      // its +z looks back into the room
+      grp.rotation.y = atan2(-sin(a), cos(a));
+      const speise = B.mesh([], 'speise');
+      grp.add(speise);
+      scene.add(grp);
+      T = U.tisch = { g: grp, speise, herd: true, f: null, o: { x: p.x, y: -p.z }, essen: null, rest: 1 };
+    }
+    const Ms = [],
+      L = [];
+    for (let i = 0; i < g.glaeser; i++) {
+      const M = F.reihe(F.an(0.006 * sin(i * 5), 0, -i * 0.095), F.um.y(0.16 * sin(i * 2.3)));
+      Ms.push(M);
+      if (i < voll)
+        L.push({ ding: 'glas', o: { k: i % 4, c: g.c, d: g.d, stoff: g.stoff || undefined, deckel: g.deckel }, M });
+    }
+    if (!T.haut) {
+      T.haut = B.glaeser(Ms, 'neueglaeser');
+      T.g.add(T.haut);
+    }
+    if (voll >= g.glaeser && !T.schild) {
+      T.schild = schilder(
+        Ms,
+        Ms.map(() => ({ name: g.name, tag: G.tag(), stoff: g.stoff })),
+        'tisch'
+      );
+      T.g.add(T.schild);
+    }
+    B.setze(T.speise, L);
+    markDirty(true);
+  }
+  let LO = null;
+  // the wooden spoon in the pot: its bowl at p, the hand holds its upper end; null: put away
+  function ruehre(p) {
+    if (!p) {
+      if (LO) {
+        LO.removeFromParent();
+        LO.geometry.dispose();
+        LO = null;
+      }
+      return;
+    }
+    if (!LO) {
+      LO = B.mesh([{ ding: 'kochloeffel', o: {} }], 'kochloeffel');
+      LO.matrixAutoUpdate = false;
+      scene.add(LO);
+    }
+    const d = v3(0, 0.86, 0).addScaledVector(_f, -0.34).addScaledVector(_r, 0.3).normalize(),
+      M = F.entlang([p.x, p.y, p.z], [d.x, d.y, d.z]);
+    LO.matrix.set(M[0], M[1], M[2], M[9], M[3], M[4], M[5], M[10], M[6], M[7], M[8], M[11], 0, 0, 0, 1);
+    LO.matrixWorldNeedsUpdate = true;
+    hp.copy(p).addScaledVector(d, 0.25);
+    hand('R', hp, 'grip');
+  }
+  function amHerd(q, g, sofort) {
+    const b = BLD.bungalow,
+      [x, y] = worldOf(b, ...HERD.ich),
+      platte = imHaus(...HERD.platte, HERD.topf);
+    raeum(U.koch && U.koch.g);
+    raeum(U.tisch && U.tisch.g);
+    U.tisch = null;
+    const auftun = () => {
+      const grp = new THREE.Group(),
+        topf = B.mesh([], 'topf');
+      grp.name = 'ernte-herd';
+      grp.userData.noMerge = true;
+      grp.position.copy(platte);
+      grp.rotation.y = 0.5 - (b.az * PI) / 180;
+      grp.add(topf);
+      scene.add(grp);
+      grp.updateMatrixWorld(true);
+      U.koch = {
+        g: grp,
+        topf,
+        f: { x: platte.x, y: -platte.z, z: 0, id: null, q: null },
+        r: q.r,
+        gericht: g,
+        art: 'topf',
+        herd: true,
+        voll: 0,
+        stand: '',
+      };
+      topfZeig(0);
+      return U.koch;
+    };
+    const ende = () => {
+      auf();
+      U.n.gerichte++;
+      G.korbWeg();
+      herdGlaeser(g, g.glaeser);
+      U.tisch.essen = g;
+      insVorrat(g);
+      topfZeig(0.12);
+      PLAY.think(g.wort, 5200);
+      G.speichere();
+      G.neu();
+      KERN.emit('ernte:gekocht', { id: g.id, name: g.name, glaeser: g.glaeser });
+      markDirty(true);
+    };
+    if (sofort) {
+      auftun();
+      ende();
+      return g;
+    }
+    hinUnd(x, y, b.az, () => {
+      auftun();
+      if (window.GG && window.GG.on && G.an) G.zeige(false);
+      const [bx, by] = worldOf(b, HERD.ich[0] - 0.3, HERD.ich[1]);
+      platz(x, y, HERD.boden + 1.6, b.az, -33, [bx, by, HERD.boden]);
+      blick();
+      const kp = imHaus(...HERD.korb, HERD.brett),
+        nimmt = g.nimmt.slice(0, 4),
+        ueber = h => v3(platte.x, platte.y + h, platte.z),
+        ort = [platte.x, -platte.z],
+        L = [
+          {
+            d: 0.6,
+            an: () => {
+              G.korbAn('boden', kp.x, -kp.z, HERD.brett);
+              G.fuelle();
+              if (SFX.click) SFX.click();
+              PLAY.think(g.schritte[0], 3000);
+            },
+          },
+        ];
+      nimmt.forEach(([k], i) =>
+        L.push(
+          trag({
+            ding: S[k].ding,
+            o: { k: i },
+            von: () => v3(kp.x, kp.y + 0.26, kp.z),
+            nach: () => ueber(0.19),
+            da: () => {
+              topfZeig((i + 1) / nimmt.length);
+              GGFEUER.klang('wasser', ort, 0.3);
+              dampfe(ueber(0.2), 1);
+            },
+          })
+        )
+      );
+      const dauer = clamp(q.r.min * 0.22, 5.5, 9);
+      let naechst = 0,
+        satz = 0;
+      L.push({
+        d: dauer,
+        lauf(k, dt) {
+          naechst -= dt;
+          if (naechst <= 0) {
+            naechst = 0.26;
+            dampfe(ueber(0.2), 1, 1.05);
+            if (Math.random() < 0.2) GGFEUER.klang('zischen', ort, 0.5);
+          }
+          if (!satz && k > 0.15) PLAY.think(g.schritte[++satz], 3400);
+          const w = k * dauer * 3.1,
+            c = ueber(0.075);
+          ruehre(v3(c.x + cos(w) * 0.055, c.y, c.z + sin(w) * 0.055));
+        },
+        aus() {
+          ruehre(null);
+          CLOCK.t += q.r.min;
+          if (CLOCK.ui) CLOCK.ui();
+          PLAY.think(g.schritte[2], 3400);
+          herdGlaeser(g, 0);
+        },
+      });
+      // ladle after ladle into the jars, hot and brim-full
+      for (let i = 0; i < g.glaeser; i++)
+        L.push({
+          d: 0.95,
+          lauf(k) {
+            const a = ueber(0.17),
+              z = U.tisch.g.localToWorld(v3(0, 0.17, -i * 0.095));
+            if (k < 0.55) hp.lerpVectors(a, z, glatt(k / 0.55));
+            else hp.copy(z);
+            hp.y += 0.05 * sin(min(1, k / 0.55) * PI);
+            hand('R', hp, 'grip');
+          },
+          aus() {
+            herdGlaeser(g, i + 1);
+            topfZeig(1 - (0.85 * (i + 1)) / g.glaeser);
+            GGFEUER.klang('wasser', ort, 0.35);
+            dampfe(U.tisch.g.localToWorld(v3(0, 0.12, -i * 0.095)), 1, 0.5);
+          },
+        });
+      L.push({ d: 0.3 });
+      spiele(L, ende);
+    });
+    return g;
+  }
+  // jars just filled belong to the stores; until they are carried off they stand where they were filled
+  function insVorrat(g) {
+    const Z = G.Z;
+    for (let i = 0; i < g.glaeser; i++)
+      Z.glaeser.push({ name: g.name, c: g.c, d: g.d, stoff: g.stoff || null, tag: G.tag(), st: true });
+    while (Z.glaeser.length > 48) Z.glaeser.shift();
+    U.n.glaeser += g.glaeser;
+    toast(
+      g.glaeser +
+        (g.glaeser === 1 ? ' Glas ' : ' Gläser ') +
+        g.name +
+        '. Sie kühlen noch ab, dann kommen sie ins Regal.',
+      4200
+    );
+  }
   // ---------------- cooking ----------------
   // a tea is a recipe of its own: water in the pot, a handful of herbs, poured into the can
   function teeRezept(s) {
@@ -1092,6 +1324,12 @@ export const GGERNTEKUECHE = (() => {
       return false;
     }
     if (U.tisch && U.tisch.essen && U.tisch.essen.glaeser) insRegal();
+    // preserving is work for the kitchen
+    if (q.r.art === 'glas' && hausDa()) {
+      const g0 = E.kochen(q, G.Z.korb);
+      G.speichere();
+      return amHerd(q, g0, o.sofort);
+    }
     let f = feuer();
     if (!f) {
       const nr = feuerSetzen();
@@ -1118,7 +1356,7 @@ export const GGERNTEKUECHE = (() => {
       const l = hypot(s.x - f.x, s.y - f.y) || 1,
         bx = s.x + ((s.x - f.x) / l) * 0.62,
         by = s.y + ((s.y - f.y) / l) * 0.62;
-      platz(s.x, s.y, z + 1.17, yaw, -22, [bx, by, KERN.ground(bx, by)]);
+      platz(s.x, s.y, z + 1.27, yaw, -27, [bx, by, KERN.ground(bx, by)]);
       blick();
       // the basket at the left knee
       const a = (yaw * PI) / 180,
@@ -1194,9 +1432,8 @@ export const GGERNTEKUECHE = (() => {
           if (K.art === 'topf') {
             // the spoon in the pot
             const w = k * dauer * 3.1,
-              c = ueberTopf(HOOK - 0.02);
-            hp.set(c.x + cos(w) * 0.045 + _r.x * 0.05, c.y + 0.03, c.z + sin(w) * 0.045 + _r.z * 0.05);
-            hand('R', hp, 'grip');
+              c = ueberTopf(HOOK - 0.283 + 0.075);
+            ruehre(v3(c.x + cos(w) * 0.055, c.y, c.z + sin(w) * 0.055));
           } else if (K.art === 'pfanne') {
             topfZeig(1, k);
             // the pan is given a shake now and then
@@ -1225,6 +1462,7 @@ export const GGERNTEKUECHE = (() => {
           }
         },
         aus() {
+          ruehre(null);
           if (stock) {
             stock.m.removeFromParent();
             stock.m.geometry.dispose();
@@ -1246,19 +1484,8 @@ export const GGERNTEKUECHE = (() => {
     tisch(f, s);
     U.tisch.essen = g;
     if (g.glaeser) {
-      const Z = G.Z;
-      for (let i = 0; i < g.glaeser; i++)
-        Z.glaeser.push({ name: g.name, c: g.c, d: g.d, stoff: g.stoff || null, tag: G.tag(), st: true });
-      while (Z.glaeser.length > 48) Z.glaeser.shift();
-      U.n.glaeser += g.glaeser;
+      insVorrat(g);
       topfZeig(0.15);
-      toast(
-        g.glaeser +
-          (g.glaeser === 1 ? ' Glas ' : ' Gläser ') +
-          g.name +
-          '. Sie kühlen auf dem Tisch ab, dann kommen sie ins Regal.',
-        4200
-      );
     } else {
       topfZeig(0.4, 1);
       toast(g.name + ' ist fertig – der Tisch neben dem Feuer ist gedeckt.', 3600);
@@ -1450,7 +1677,7 @@ export const GGERNTEKUECHE = (() => {
     const K = U.koch;
     if (K && !SP.L) {
       const d = hypot(P.x - K.f.x, P.y - K.f.y);
-      if (!GB3D.LIVE.has(K.f.id) || d > 60) {
+      if ((!K.herd && !GB3D.LIVE.has(K.f.id)) || d > (K.herd ? 14 : 60)) {
         raeum(K.g);
         U.koch = null;
         if (U.tisch) {
@@ -1476,7 +1703,12 @@ export const GGERNTEKUECHE = (() => {
       hypot(P.x - BLD.bungalow.c[0], P.y - BLD.bungalow.c[1]) < 90
     )
       regalBau();
-    if (U.regal) regalInhalt();
+    if (U.regal) {
+      // (another draft may have moved the bungalow)
+      const o = regalOrt();
+      if (hypot(o.x - U.platz.x, o.y - U.platz.y) > 0.02) stelleRegal();
+      regalInhalt();
+    }
   }, 'gg/gg_ernte_kueche');
   // jars left on the table when the page was closed stand in the rack
   for (const q of G.Z.glaeser) q.st = false;
@@ -1535,7 +1767,7 @@ export const GGERNTEKUECHE = (() => {
                 ? B.bildchen('pfanne', { k: 1, inhalt: g.inhalt, braun: 0.8 })
                 : B.bildchen(g.art === 'glut' ? 'glutkartoffel' : 'brotkorb', { k: 1 }),
         zu = q.nimmt.map(([s, kg]) => (S[s].bund ? S[s].n : E.gewicht(kg) + ' ' + S[s].n)).join(', ');
-      h += `<div class="gg-er-r${q.geht ? '' : ' zu'}">${b ? `<img alt="" src="${b}">` : ''}<span><b>${esc(g.name)}</b><small>${esc(q.geht ? (zu ? zu + ' · ' : 'Mehl, Hefe, Salz · ') + q.r.min + ' Minuten' : E.fehltSatz(q))}</small></span>${q.geht ? `<button type="button" class="gg-btn sm" data-akt="koche" data-r="${q.r.id}">${g.art === 'glas' ? 'Einkochen' : 'Kochen'}</button>` : ''}</div>`;
+      h += `<div class="gg-er-r${q.geht ? '' : ' zu'}">${b ? `<img alt="" src="${b}">` : ''}<span><b>${esc(g.name)}</b><small>${esc(q.geht ? (zu ? zu + ' · ' : 'Mehl, Hefe, Salz · ') + q.r.min + ' Minuten' + (g.art === 'glas' && hausDa() ? ' · Herd im Bungalow' : '') : E.fehltSatz(q))}</small></span>${q.geht ? `<button type="button" class="gg-btn sm" data-akt="koche" data-r="${q.r.id}">${g.art === 'glas' ? 'Einkochen' : 'Kochen'}</button>` : ''}</div>`;
     }
     h += '</div></div>';
     return h;

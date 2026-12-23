@@ -2406,6 +2406,41 @@ export const GPEFORM = (() => {
           farbe: () => lin('#3f7f2c'),
         });
   });
+  // a wooden cooking spoon along +y: its bowl at the origin, 32 cm
+  def('kochloeffel', [0.025, 0.32, 40], (G, M, R) => {
+    const h = lin('#c79a63'),
+      n = lin('#8a5f38'),
+      f = y => hell(mf(n, h, clamp(0.35 + y * 7, 0, 1)), 0.9 + 0.16 * rausch(1, y * 60, 2, 3));
+    rohr(
+      G,
+      M,
+      [
+        [0, 0.045, 0.004],
+        [0, 0.12, 0.001],
+        [0.001, 0.22, 0],
+        [0, 0.32, 0.001],
+      ],
+      t => 0.0052 + 0.0016 * t,
+      8,
+      t => f(0.045 + 0.275 * t)
+    );
+    // the bowl: a shallow oval, hollow in front
+    dreh(
+      G,
+      reihe(M, an(0, 0.022, 0), um.x(PI / 2), gross(0.72, 1, 1)),
+      [
+        [0, -0.0065],
+        [0.018, -0.004],
+        [0.031, 0.002],
+        [0.0325, 0.0045],
+        [0.0305, 0.0045],
+        [0.017, -0.0005],
+        [0, -0.0025],
+      ],
+      20,
+      (t, g, r) => hell(n, 0.8 + 0.25 * t)
+    );
+  });
   // a portion from the pan, heaped on a plate (its own origin: the plate's)
   def('portion', [0.08, 0.04, 200], (G, M, R, o) =>
     bratgut(

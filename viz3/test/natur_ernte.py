@@ -176,7 +176,10 @@ with lib.browser() as b:
         ck('one sits down and eats: five spoons, then the bowl is empty', bool(E("GGERNTEKUECHE.iss()"))); spiel_bis("GGERNTEKUECHE.SP.i === 2 && GGERNTEKUECHE.SP.t > 0.35", 80); lib.settle_light(pg); steps(1); seite('essen'); spiel_ende(); warte(0.3, 4); z = J("GGERNTEKUECHE.zustand()"); ck('… empty', z['tisch'] and z['tisch']['leer'] and z['tisch']['rest'] < 0.05, json.dumps(z['tisch'], ensure_ascii=False))
         for rid, nm in (('pfanne', 'pfanne'), ('stockbrot', 'stockbrot'), ('glutkartoffeln', 'glut')):
             ok, z = koche(rid, nm); ck(nm + ': cooked over the fire', ok and bool(z['koch']), json.dumps(z['koch'])); tischbild('tisch_' + nm, 1.15, 1.4, 0.35)
-        ok, z = koche('marmelade', 'marmelade'); z = J("GGERNTEKUECHE.zustand()"); ck('jam: hot into jars, they cool on the table', len(z['glaeser']) >= 3 and all('Erdbeer' in g for g in z['glaeser']), json.dumps(z['glaeser'], ensure_ascii=False)); tischbild('tisch_glaeser', 1.0, 1.35, 0.3)
+        # preserving: at the cooker of the bungalow, the jars filled one after the other beside it
+        E("GGERNTE.zeige(true); GGERNTE.neu(true); 0"); steps(2); klick('#ggernte [data-akt="koche"][data-r="marmelade"]'); ok = spiel_bis("P.mode === 'walk' && !!GGERNTEKUECHE.U.koch && GGERNTEKUECHE.U.koch.herd && GGERNTEKUECHE.SP.i === 2 && GGERNTEKUECHE.SP.t > 2.5", 400); lib.settle_light(pg); steps(1); seite('herd_kocht')
+        spiel_bis("GGERNTEKUECHE.SP.i === 4 && GGERNTEKUECHE.SP.t > 0.6", 200); steps(1); seite('herd_glaeser'); spiel_ende(); warte(0.4, 5); z = J("GGERNTEKUECHE.zustand()")
+        ck('jam: at the stove of the bungalow, hot into jars, they cool beside it', ok and len(z['glaeser']) >= 3 and all('Erdbeer' in g for g in z['glaeser']), json.dumps([ok, z['glaeser']], ensure_ascii=False)); E("P.pitch = -30; 0"); steps(4); seite('herd_fertig')
         E("GGERNTEKUECHE.insRegal(); GGERNTEKUECHE.zumRegal(); 0"); warte(0.6, 8); regalbild('regal_marmelade', 0.95, 1.2)
         p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), flush=True); ck('no flood of new shader programs at the fire', p1 - p0 <= 10, json.dumps([p0, p1]))
 

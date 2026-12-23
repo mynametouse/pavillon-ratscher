@@ -34,13 +34,15 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
 ### Trocknen und einmachen
 - Unter dem Vordach des Bungalows, östlich der Haustür, steht ein Holzgestell. Kräuter hängen dort kopfüber an Haken und werden mit den Tagen des Kalenders
   blasser, Apfelringe hängen auf der Schnur. „Eine Woche später“ lässt die Zeit vergehen; was raschelt, kommt in Gläser.
-- Tomatensoße, Marmelade (33 Sorten Obst, jede in ihrer Farbe) und Apfelmus werden am Feuer eingekocht. Die Gläser haben ein beschriftetes Etikett mit Datum,
-  kühlen auf dem Tisch ab und stehen dann im Regal.
+- Tomatensoße, Marmelade (33 Sorten Obst, jede in ihrer Farbe) und Apfelmus werden **am Herd im Bungalow** eingekocht: Topf auf der freien Platte, Korb auf der
+  Spüle, die Hand rührt mit dem Kochlöffel und füllt Glas um Glas. Die Gläser haben ein beschriftetes Etikett mit Datum; „Gläser ins Regal bringen“ stellt sie
+  vor die Haustür ins Gestell. Steht im Entwurf kein Bungalow mehr, wird am Feuer eingekocht.
 
 ### Kochen am Feuer
 - „Kochen“ im Blatt: an der Feuerstelle des Entwurfs (gibt es keine, wird eine gesetzt) steht ein Dreibein. Gemüseeintopf, Tomatensuppe, Kompott im Topf,
   Gemüsepfanne und Bratkartoffeln auf dem Rost, Kartoffeln in der Glut, Stockbrot. Die Hände geben hinein, was im Korb ist, es dampft und zischt.
 - Danach ist der Tisch neben dem Feuer gedeckt: Schüsseln, Becher, Brot, Ringelblumen, eine Kerze. E: hinsetzen und essen.
+- Tee aus frischem oder selbst getrocknetem Kraut (Pfefferminze, Salbei, Thymian, Lavendel, Ringelblume, Rosmarin, Hagebutte): „Aufgießen“, dann trinken.
 
 ## Technik
 
@@ -71,6 +73,14 @@ sprudelnd kochen, Gelierprobe, heiß und randvoll füllen – REWE, „Marmelade
 
 **Gespeichert** wird unter `pav-ernte-v1` (Korb, Vorrat, was gepflückt ist).
 
+## Kosten
+
+- Reife Früchte: zwei Netze für den ganzen Garten (nah bis 8,5 m als Modelle, höchstens etwa 60 000 Dreiecke, sonst als Kugeln aus 20 Dreiecken). Neu gebaut
+  nur, wenn sich der Tag, der Entwurf oder die nächsten Pflanzen ändern; ein Blick alle 0,4 s.
+- Küchengarten 6 × 3 m: etwa 25 000 Dreiecke in einem Aufruf (dasselbe Programm wie die freien Beete), Gemüsebeet 4,2 × 2,7 m etwa 18 000.
+- Korb 12 600 Dreiecke, sein Inhalt bis etwa 30 000; Regal, Kochstelle und Tisch je zwei bis fünf Aufrufe und nur, solange sie gebraucht werden.
+- Keine eigenen Shader-Programme, keine neuen Lichter. Gemessene Zeiten im Browser: siehe „Noch offen“.
+
 ## Entscheidungen
 
 - Ein Knopf in der Reihe der Werkzeuge, kein neuer in der oberen Leiste (die ist voll).
@@ -78,8 +88,18 @@ sprudelnd kochen, Gelierprobe, heiß und randvoll füllen – REWE, „Marmelade
 - Blüten, die man vom Weg aus nicht sieht (Eiche, Johannisbeere), füllen keine Lücke.
 - Kein Lavendel als erster Vorschlag: er mag den Lehm nicht; wo er vorgeschlagen wird, steht „etwas Kies oder Sand in den Lehm mischen“ dabei.
 
+- Das Trockengestell steht vor der Haustür des Bungalows, weil dort Schatten, Luft und ein Dach zusammenkommen und die Küche daneben liegt. Dreht oder
+  verschiebt ein Entwurf das Haus, geht es mit.
+- Was man im Zeitsprung (Mitte August) hängt oder einkocht, bleibt nach „zurück zum heutigen Tag“ so alt, wie es war; gepflückt ist dann noch nichts.
+- Die Hand nimmt, was man ansieht – im dichten Beet steht sonst das Nächste im Weg.
+
 ## Tests
 
+- `viz3/test/unit/natur_ernte.test.mjs` (14): Zeiten, Sätze, Mengen gleich der Zehn-Jahres-Seite, Überwintern von Lauch und Grünkohl, Reihen im Umriss, nichts
+  hängt ohne Blatt in der Luft, Korb, Trocknen, Tee, Rezepte, gespeicherter Stand. `natur_ernte_form.test.mjs` (5): alle Modelle.
+- `viz3/test/unit/natur_ernte_ablauf.test.mjs` (7): der ganze Weg ohne Browser – pflücken, einkochen am Herd, am Feuer kochen, essen, aufhängen, abnehmen – mit den
+  echten Modulen und einer nachgestellten Seite (`natur_ernte_welt.mjs`).
+- `viz3/test/natur_ernte.py:ernte`, `:vorrat`, `:feuer` im Browser mit E, mit Bildern.
 - `viz3/test/unit/natur_ernte_bluete.test.mjs` (11): jede Pflanze hat ihre Blüte, Erntetage aus den Worten, Lücken des Gartens von heute, Vorschläge für jede
   Lücke, vier Pflanzen schließen alle, guter Platz (Grenze, Haus, Weg, Bach, Krone, Sonne, leeres Beet), Streifen.
 - `viz3/test/natur_ernte.py:bluete` im Browser mit der Maus.
