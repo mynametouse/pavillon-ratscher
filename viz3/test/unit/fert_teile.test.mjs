@@ -155,6 +155,8 @@ const ROHLINGE = [
   [300, 200],
   [260, 160],
   [200, 150],
+  [200, 120],
+  [215, 400],
 ];
 test('stop and clamps: against the edges of the blank, under 12 mm, out of the way of the cone that goes round it', () => {
   for (const [l, b] of ROHLINGE) {
@@ -217,7 +219,7 @@ test('what holds them sits in the slots of the table, and the fixed corner never
     const E = ecken(netze, k => k.startsWith('spann:'))
       .map(p => [p[0] + mx, p[1] + my, p[2]])
       .filter(
-        p => p[1] > M.ECKE[1] - 0.19 && p[0] > M.ECKE[0] - 0.145 && (p[0] > M.ECKE[0] - 1e-6 || p[1] > M.ECKE[1] - 1e-6)
+        p => p[1] > M.ECKE[1] - 0.19 && p[0] > M.ECKE[0] - 0.115 && (p[0] > M.ECKE[0] - 1e-6 || p[1] > M.ECKE[1] - 1e-6)
       )
       .map(p => p.map(v => Math.round(v * 1e5)).join())
       .sort()
@@ -276,4 +278,32 @@ test('the little table has moved in as it was', () => {
   const K = kasten(ecken(FTEILE.beistell(2)));
   nah(K[4], 0, 0.001, 'castors on the floor');
   nah(K[5], FTEILE.TISCH.h, 0.001, 'its top');
+});
+test('the face of the screen: one who stands before the machine reads it, a live picture lies just before the painted one', () => {
+  const { p, w, h, n, r, o } = FTEILE.SCHIRM,
+    mal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (const v of [n, r, o]) nah(Math.hypot(...v), 1, 1e-9, 'unit');
+  for (const [a, b] of [
+    [n, r],
+    [n, o],
+    [r, o],
+  ])
+    nah(mal(a, b), 0, 1e-9, 'square');
+  // r × o = n: nothing is mirrored; and it looks towards his eyes
+  nah(r[1] * o[2] - r[2] * o[1], n[0], 1e-9, 'not mirrored');
+  const auge = [0, 1.0, 1.62].map((v, i) => v - p[i]);
+  assert.ok(mal(auge, n) / Math.hypot(...auge) > 0.9, 'it is turned to him');
+  // what is painted lies within a millimetre behind it
+  const B = ecken(FTEILE.gestell(), k => /matt/.test(k)).filter(
+    q =>
+      Math.abs(mal([q[0] - p[0], q[1] - p[1], q[2] - p[2]], n)) < 0.003 &&
+      Math.abs(q[2] - p[2]) < h / 2 + 0.01 &&
+      q[0] > 0.38
+  );
+  assert.ok(B.length > 200, String(B.length));
+  for (const q of B) {
+    const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+    assert.ok(mal(d, n) < -0.0004, 'before the live picture');
+    assert.ok(Math.abs(mal(d, r)) < w / 2 + 1e-4 && Math.abs(mal(d, o)) < h / 2 + 1e-4, 'outside the face');
+  }
 });

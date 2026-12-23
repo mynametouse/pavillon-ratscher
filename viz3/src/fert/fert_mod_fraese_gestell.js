@@ -3,6 +3,7 @@
 // clear hose goes along the right side to the back and up. Left the unit that cleans and regulates the air, front left the screen on its arm, front right the
 // emergency stop; every cable ends where it belongs. Everything in the machine’s frame (FMASS), part „fest“; +x is the left hand of the one who stands before it.
 //   FGESTELL.bau()      { 'fest:lack', 'fest:metall', … }      .SAUGER   the upper end of the fixed hose: from there the moving one goes on
+//   .SCHIRM             the face of the screen (p, w, h, n, r, o): the page lays a live picture on it
 //   .MASS               what it takes up: the stand, the screen, all of it: [x0, x1, y0, y1, z0, z1]
 import { FNETZ } from './fert_netz.js';
 import { FMASS } from './fert_mass.js';
@@ -561,6 +562,15 @@ export const FGESTELL = (() => {
   // ---------------------------------------------------------------- the screen on its arm, front left ----------------------------------------------------------------
   const MAST = [0.43, 0.28],
     SCHIRM = { c: [0.55, 0.45, 1.165], dreh: 0.56, kipp: 0.2, b: 0.345, h: 0.215 };
+  // the face of its picture, for a live one laid on it: the middle p (half a millimetre before the painted one), w × h, and the way it looks: turned by dreh about the
+  // upright axis, then leant back by kipp; n points to the one who looks, r to his right, o up along the screen – the machine’s frame
+  const BILD = (() => {
+    const { c, dreh: d, kipp: k, b, h } = SCHIRM,
+      n = [-sin(d) * cos(k), cos(d) * cos(k), sin(k)],
+      o = [sin(d) * sin(k), -cos(d) * sin(k), cos(k)],
+      r = [-cos(d), -sin(d), 0];
+    return { p: c.map((v, i) => v + n[i] * 0.0088), w: b, h, dreh: d, kipp: k, n, r, o };
+  })();
   function schirm(N) {
     const [mx, my] = MAST,
       { c, dreh, kipp, b, h } = SCHIRM,
@@ -934,5 +944,5 @@ export const FGESTELL = (() => {
     strom(N);
     return N.fertig();
   }
-  return { bau, SAUGER, MASS };
+  return { bau, SAUGER, MASS, SCHIRM: BILD };
 })();
