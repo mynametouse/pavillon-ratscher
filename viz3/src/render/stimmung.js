@@ -70,9 +70,9 @@ export const STIMMUNG = (() => {
 	uniform vec4 stimM;
 	uniform vec4 stimN;
 	uniform vec4 stimR[ ${1 + 2 * NR} ];
-	float stDach( vec4 a, vec4 b, vec3 p ) {
+	float stDach( vec4 a, vec4 b, vec3 p, float k ) {
 		vec2 d = p.xz - a.xy;
-		return smoothstep( -0.15, 1.1, min( a.z - abs( dot( d, b.xy ) ), a.w - abs( d.x * b.y - d.y * b.x ) ) + 0.12 * sin( p.x * 5.3 ) * sin( p.z * 4.7 ) ) * step( p.y, b.z );
+		return smoothstep( -0.15, 1.1, min( a.z - abs( dot( d, b.xy ) ), a.w - abs( d.x * b.y - d.y * b.x ) ) + k ) * step( p.y, b.z );
 	}`
     );
     C.fog_fragment = C.fog_fragment.replace(
@@ -104,8 +104,9 @@ export const STIMMUNG = (() => {
 			// nothing under a roof, the ground under a carport neither. A little uneven, a dusting on leaves; water and glass let it slide
 			vec3 stQ = cameraPosition + vLuft;
 			vec2 stB = step( stimR[ 0 ].xy, stQ.xz ) * step( stQ.xz, stimR[ 0 ].zw );
-			float stD = max( max( max( stDach( stimR[ 1 ], stimR[ 2 ], stQ ), stDach( stimR[ 3 ], stimR[ 4 ], stQ ) ), max( stDach( stimR[ 5 ], stimR[ 6 ], stQ ), stDach( stimR[ 7 ], stimR[ 8 ], stQ ) ) ),
-				max( stDach( stimR[ 9 ], stimR[ 10 ], stQ ), stDach( stimR[ 11 ], stimR[ 12 ], stQ ) ) );
+			float stK = 0.12 * sin( stQ.x * 5.3 ) * sin( stQ.z * 4.7 ); // (the edge a little uneven)
+			float stD = max( max( max( stDach( stimR[ 1 ], stimR[ 2 ], stQ, stK ), stDach( stimR[ 3 ], stimR[ 4 ], stQ, stK ) ), max( stDach( stimR[ 5 ], stimR[ 6 ], stQ, stK ), stDach( stimR[ 7 ], stimR[ 8 ], stQ, stK ) ) ),
+				max( stDach( stimR[ 9 ], stimR[ 10 ], stQ, stK ), stDach( stimR[ 11 ], stimR[ 12 ], stQ, stK ) ) );
 			// (what a roof keeps bare keeps its own colour: wetter/wx_boden.js damped it for the glow of the snow, it lay there like asphalt. The wind blows a
 			// little in from the sides)
 			diffuseColor.rgb *= 1.0 + stE * stD * ( 1.0 / ( 1.0 - 0.72 * stimN.y ) - 1.0 );
