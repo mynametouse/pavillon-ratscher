@@ -5,6 +5,7 @@
 #   fenster    every window: nothing lies on anything else, how much of the garden is left, Esc closes it – one at a time; one window at one place
 #   weg        dragging, setting, a slider: the windows step back and are there again; the properties give way to the thing
 #   fuss       on foot: the library waits folded, the small plan folds, G there as well (remembered for the next visit)
+#   einstieg   the first two minutes: a finished garden, a house, a bench with the mouse alone
 #   schau      three ready-made gardens without the menus, by day, in the evening, in winter
 #   schmal     a laptop window pulled narrow: 712 × 1182, 900 × 700, 1100 × 631
 # Pictures in out/natur_menue/ (page_shot: optional on machines without a graphics card).
@@ -165,6 +166,11 @@ with lib.browser() as b:
             k1 = J(KN); bild('15_leiste_am_ding'); pg.click('#ggamding [data-ad=mehr]'); settle(5); time.sleep(0.3)
             me = J("({ an: GGNUR.an, sel: GG.sel && GG.sel.id, eig: (MN.teile().ggeig || [0, 0, 0, 0]), leiste: " + KN + " })")
             ck('without the menus „Mehr“ at the thing brings its properties, and the small bar goes', 'mehr' in k1 and not me['an'] and me['sel'] == E("GBAU.state.items[0].id") and me['eig'][3] - me['eig'][1] > 200 and me['leiste'] == [], json.dumps([k1, me]))
+            # the plan with a house chosen: no name of the site under or over the sign of a distance
+            E("GG.waehle('bau', GBAU.state.items[0].id); GG.ansicht('plan', { ganz: true })"); lande(); settle(5); bild('16_plan_haus')
+            v = J("""(() => { const r = e => e.getBoundingClientRect(), S = [...document.querySelectorAll('#topsvg .gg-masse-p rect')].map(r), T = [...document.querySelectorAll('#topsvg text.bl, #topsvg text.nb, #topsvg text.gb-lb')].map(e => [e.textContent, r(e)]);
+              return { schilder: S.length, namen: T.length, auf: T.filter(([t, a]) => S.some(b => a.left < b.right - 2 && a.right > b.left + 2 && a.top < b.bottom - 3 && a.bottom > b.top + 3)).map(q => q[0]) }; })()""")
+            ck('the plan with a house chosen: its distances stand free, the names of the site keep clear of them', v['schilder'] >= 2 and v['namen'] >= 3 and v['auf'] == [], json.dumps(v, ensure_ascii=False))
             # in the plan: the plan as a drawing, with its scale and its sources
             E("GG.waehle(null); GG.ansicht('plan', { ganz: true })"); lande()
             pg.keyboard.press('g'); settle(4); time.sleep(0.3); pl = J("Object.keys(MN.teile())"); bild('13_plan_nur')
@@ -336,6 +342,37 @@ with lib.browser() as b:
             pg.keyboard.press('Escape'); settle(2)
             ck('B opens the library on foot', auf, '')
             E("GG.ansicht('vogel', { ganz: true })"); lande()
+
+        if teil('einstieg'):
+            # somebody who has never seen it: a finished garden, a house, a bench, the walk – with the mouse alone, every step where one looks for it
+            frei(); klicks = 0
+            E("GGNEU.zeige()"); settle(4); bild('90_willkommen')
+            pg.click('#ggneu [data-neu="0"]'); klicks += 1; settle(4)
+            g0 = J("[GG.bibliothek.fachId, document.querySelectorAll('#ggbib .gg-card').length]")
+            pg.click('#ggbib .gg-card >> nth=0'); klicks += 1
+            lib.until(pg, "GGFERTIG.stand.gezeigt && !GGFERTIG.stand.laeuft", 120); settle(8); lande(); bild('91_garten')
+            n1 = E("GBAU.state.items.length")
+            ck('two clicks to a finished garden', n1 > 25, json.dumps([g0, n1]))
+            # a draft of one's own for the house and the bench
+            E("GBAU.draft(GBAU.ALLE.find(k => !GBAU.draftUsed(k)))"); settle(5); E("GG.ansicht('vogel', { ganz: true })"); lande()
+            def setze(fach, gruppe, wort):
+                k = 0
+                lib.regal(pg, fach, gruppe); k += 2; settle(3)
+                pg.click(f'#ggbib h5[data-gruppe="{gruppe}"] + .gg-grid .gg-card:has-text("{wort}") >> nth=0'); k += 1; settle(3)
+                p = J("""(() => { const a = GG.armiert, L = []; if (!a) return null; const r = document.querySelector('#stage canvas').getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect();
+                  for (let x = b.right + 60; x < r.right - 60; x += 40) for (let y = r.top + 130; y < r.bottom - 150; y += 34) L.push([x, y]); return L; })()""")
+                n0 = E("GBAU.state.items.length")
+                for q in p or []:
+                    pg.mouse.move(q[0], q[1]); steps(2)
+                    if E("GGGEIST.S.an && GGGEIST.S.lv === 0"):  # (0: it may stand here, the outline is green)
+                        pg.mouse.click(q[0], q[1]); k += 1; settle(4); break
+                E("GG.arm(null)"); settle(2)
+                return k, E("GBAU.state.items.length") - n0
+            h = setze('bauten', 'Häuser', 'Gartenlaube'); b_ = setze('dinge', 'Sitzen', 'bank')
+            bild('92_haus_und_bank')
+            ck('four clicks each for a house and a bench, set where the preview is green', h[1] == 1 and b_[1] >= 1 and h[0] <= 4 and b_[0] <= 4, json.dumps([h, b_]))
+            r = J("GG.funktionen().filter(f => /rundgang|verweilen/.test(f.id)).map(f => f.id)")
+            print('walks at hand', json.dumps(r), 'clicks', klicks + h[0] + b_[0], flush=True)
 
         if teil('schau'):
             # what one sees without the menus: three of the ready-made gardens, by day, in the evening, in winter – and with them nothing lies on anything
