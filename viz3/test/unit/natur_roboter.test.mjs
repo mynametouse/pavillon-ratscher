@@ -176,6 +176,7 @@ const bauten = [
   ['pf-huehner', {}],
   ['pf-erntearm', {}],
   ['pf-karre', {}],
+  ['pf-trommel', {}],
   ['gewaechshaus', { klima: 'wachs' }],
 ];
 for (const [typ, o] of bauten)
