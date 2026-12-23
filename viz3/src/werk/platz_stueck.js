@@ -85,8 +85,8 @@ export const WSTUECK = (() => {
       get r0() {
         return recht(S, null);
       },
-      normO(o, g) {
-        const n = WPREIN.optNorm(S.art, o, g);
+      normO(o, g, alles) {
+        const n = WPREIN.optNorm(S.art, o, g, alles);
         return Object.keys(n).length ? n : null;
       },
       recht: c => recht(S, c),
@@ -145,6 +145,7 @@ export const WSTUECK = (() => {
     const B = Bw();
     if (!!B.weg === !!weg) return false;
     B.weg = !!weg;
+    neu = true; // (what the game keeps on its walls follows)
     // every piece out of the building's nets first
     if (weg) WORKS.loese();
     if (!T.col) {

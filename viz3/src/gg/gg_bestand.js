@@ -284,9 +284,10 @@ export const GGBEST = (() => {
   function planSchritt(name, neu, dazu) {
     const alt = SITEPLAN.siteState(),
       tu = () => {
-        GGr.verlauf.schritt({ name, zurueck: () => SITEPLAN.applySite(alt), vor: () => SITEPLAN.applySite(neu) });
         SITEPLAN.applySite(neu);
         if (dazu) dazu();
+        // (v25-werkstatt: noted last, so taken back first – a size in the draft counts against the one of today)
+        GGr.verlauf.schritt({ name, zurueck: () => SITEPLAN.applySite(alt), vor: () => SITEPLAN.applySite(neu) });
       };
     if (!GGr || !GGr.verlauf || JSON.stringify(alt) === JSON.stringify(neu)) return false;
     GGr.verlauf.gruppe(name, tu);

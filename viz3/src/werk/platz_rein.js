@@ -262,13 +262,14 @@ export const WPREIN = (() => {
   };
   // o cleaned up: only the choices the type has, only values there are, nothing that is as today
   // (typ: a kind, or a piece of its own { wahl, o } – a bench has the measures it was built with)
-  // (g: the size it really has, when that is not the model's)
-  function optNorm(typ, o, g) {
+  // (g: the size it really has, when that is not the model's; alles: everything there is, the same as today too)
+  function optNorm(typ, o, g, alles) {
     const T = typeof typ === 'string' ? TYP[typ] : typ,
       out = {};
     if (!T || !T.wahl || !o || typeof o !== 'object') return out;
     const ist = Object.assign({}, T.o, g);
-    for (const [k, W] of Object.entries(T.wahl)) if (W.werte.includes(o[k]) && o[k] !== ist[k]) out[k] = o[k];
+    for (const [k, W] of Object.entries(T.wahl))
+      if (W.werte.includes(o[k]) && (alles || o[k] !== ist[k])) out[k] = o[k];
     return out;
   }
   const voll = (typ, o) => Object.assign({}, (typeof typ === 'string' ? TYP[typ] : typ)?.o, o);
@@ -387,12 +388,22 @@ export const WPREIN = (() => {
   // W: the walls round them (waende), which stand in the way but are asked nothing themselves
   function eng(L, W = []) {
     const out = [],
-      S = L.filter(E => !E.weg).map(E => ({ E, P: koerper(E) })),
-      M = W.map(E => ({ E, P: koerper(E) }));
+      // (R: how far its body and its areas reach from its middle, r: its body alone)
+      mach = E => ({
+        E,
+        P: koerper(E),
+        r: Math.hypot(E.w, E.d) / 2,
+        R: (E.freiR || []).reduce(
+          (m, q) => Math.max(m, Math.hypot(Math.max(-q.r[0], q.r[1]), Math.max(-q.r[2], q.r[3]))),
+          Math.hypot(E.w, E.d) / 2
+        ),
+      }),
+      S = L.filter(E => !E.weg).map(mach),
+      M = W.map(mach);
     for (const a of S) {
       const T = [];
       for (const b of [...S, ...M]) {
-        if (a === b) continue;
+        if (a === b || Math.hypot(a.E.x - b.E.x, a.E.y - b.E.y) > a.R + b.r) continue;
         const f = schnitt(a.P, b.P),
           wand = !!b.E.wand,
           weg = wand ? '' : ` Im Weg: ${b.E.name}.`;
