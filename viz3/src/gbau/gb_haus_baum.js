@@ -1106,7 +1106,7 @@ export const HBAUM = (() => {
       D.laterne([door.a0 - 0.2, hd + 0.17, ZP + 1.36], 'eisen', 1, 10);
       D.laterne([xs - 0.62, ys + 0.05, 0.02], 'eisen', 1.2, 20);
       const fx = cx + hw * 0.62,
-        fy = yv - 0.42;
+        fy = yv - 0.3;
       D.bei([fx, fy, ZP], 24, () => {
         for (let i = 0; i < 3; i++)
           D.draht(
@@ -1158,7 +1158,7 @@ export const HBAUM = (() => {
           14
         );
       });
-      K.col(fx - 0.16, fx + 0.16, fy - 0.16, fy + 0.16, ZP, ZP + 1.1);
+      K.col(fx - 0.1, fx + 0.1, fy - 0.1, fy + 0.1, ZP, ZP + 1.1);
       const px = cx + hw - 0.5,
         py = yv + 0.42;
       D.draht(

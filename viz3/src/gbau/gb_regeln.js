@@ -908,7 +908,8 @@ export const GBREGELN = (() => {
             );
         }
       }
-      if (dk && B.facts.dach > 0) {
+      // (natur-haeuser: a round or bent roof has no one pitch; those houses say themselves what theirs needs)
+      if (dk && B.facts.dach > 0 && !(GBKAT.typ(it.typ) || {}).ganz) {
         // (echt-bauen passung: a winter garden's roof may be of translucent panels – those are tight from 5° on)
         if (it.typ === 'anbau-wintergarten' && o.wgdach !== 'vsg' && neigIst >= 5 && neigIst < dk.min)
           add(

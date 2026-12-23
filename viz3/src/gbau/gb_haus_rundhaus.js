@@ -1155,9 +1155,9 @@ export const HRUNDHAUS = (() => {
       };
       an(gross ? feld(210) - 6 : 204, Ri - 0.012, ZF + 1.5, () => D.uhr([0, 0, 0], 0.14));
       if (gross)
-        an(feld(240), Ri - 0.012, ZF + 1.48, () => {
-          D.bild([-0.16, 0, 0], 0.34, 0.28, 'bild1');
-          D.bild([0.17, 0, 0.03], 0.22, 0.3, 'bild3', 'kiefer');
+        an(eng ? 245 : feld(240), Ri - 0.012, ZF + 1.48, () => {
+          D.bild([eng ? 0 : -0.16, 0, 0], 0.34, 0.28, 'bild1');
+          if (!eng) D.bild([0.17, 0, 0.03], 0.22, 0.3, 'bild3', 'kiefer');
         });
       an(gross ? feld(210) + 6.5 : 232, Ri - 0.012, ZF + 1.52, () =>
         D.kranz([0, 0, 0], 0.15, 0, 6, ['blattgrau', 'salbei', 'heu'], 'wein')
@@ -1464,7 +1464,7 @@ export const HRUNDHAUS = (() => {
           'tipp',
           'rundhaus',
           `Das Gründach wiegt nass rund ${Math.round((mD * 190) / 100) / 10 < 10 ? String(Math.round((mD * 190) / 100) / 10).replace('.', ',') : Math.round((mD * 190) / 1000)} t, dazu kommt im Winter der Schnee.`,
-          `Das Rundholz trägt das nur mit den richtigen Durchmessern und Verbindungen: Tragwerk vorher von einem Statiker rechnen lassen. ${PF.length} Stützen und der Lichtring tragen zusammen; das weite Dach hält dem Lehm den Schlagregen fern.`,
+          `Das Rundholz trägt das nur mit den richtigen Durchmessern und Verbindungen: Tragwerk vorher von einem Statiker rechnen lassen. ${PF.length} Stützen und der Lichtring tragen zusammen; das weite Dach hält dem Lehm den Schlagregen fern. Bei 22° Neigung braucht die Erde Halt: Latten quer zum Gefälle, am Lichtring aufgehängt.`,
         ],
         [
           'hint',
@@ -1745,19 +1745,23 @@ export const HRUNDHAUS = (() => {
           id: 'gruen',
           ph: 5,
           titel: 'Erde aufs Dach, säen und pflanzen',
-          was: 'Außen einen Streifen Kies, innen zwölf Zentimeter mageres Substrat, eimerweise und gleichmäßig verteilt. Fetthenne, Thymian, Gräser und Schafgarbe kommen mit Trockenheit zurecht. Sechs Wochen feucht halten, danach reicht der Regen.',
+          was: 'Zuerst ein Vlies, darauf Latten quer zum Gefälle, mit Gurten oben am Lichtring gehalten: Bei 22° Neigung würde die Erde sonst rutschen. Dann außen einen Streifen Kies, innen zwölf Zentimeter mageres Substrat, eimerweise und gleichmäßig verteilt. Fetthenne, Thymian, Gräser und Schafgarbe kommen mit Trockenheit zurecht. Sechs Wochen feucht halten, danach reicht der Regen.',
           achten: 'Die Schicht ist überall gleich dick, ein Stab zeigt es.',
-          fehler: 'Gartenerde nehmen. Sie wird nass doppelt so schwer und zieht Unkraut an.',
+          fehler: 'Die Latten durch die Dachbahn schrauben. Jede Schraube ist ein Leck, deshalb hängen sie am Ring.',
           sicher: 'Die Erde rundherum gleichmäßig auftragen, nie nur auf einer Seite.',
           werkzeug: ['Eimer und Seil', 'Rechen', 'Gießkanne'],
-          material: ['Kies', 'Dachsubstrat', 'Saat und Flachballen'],
+          material: ['Vlies, Latten, Gurte', 'Kies', 'Dachsubstrat (keine Gartenerde)', 'Saat und Flachballen'],
           min: 720,
           leute: 4,
           art: 'legen',
           fest: null,
           aus: [
             ['Kiesrand', 'Kies', { je: 'alles', kg: 900, lager: 'schuett' }],
-            ['Gründach', 'Substrat und Pflanzen', { je: 'alles', kg: 4200, lager: 'schuett' }],
+            [
+              'Gründach',
+              'Substrat und Pflanzen',
+              { je: 'alles', kg: Math.round(x.Ra * x.Ra * Math.PI * 1.15) * 100, lager: 'schuett' },
+            ],
           ],
         },
         {

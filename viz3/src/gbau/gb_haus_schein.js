@@ -75,6 +75,19 @@ export const HSCHEIN = (() => {
     return x > b[0] - e && x < b[1] + e && y > b[2] - e && y < b[3] + e && z > b[4] - e && z < b[5] + e;
   };
   const punkt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  // a corner and the way it looks as one number (steps of 1/f metre, a tenth of a turn; good for ten metres round the middle)
+  const schluessel = (p, n, f, g, s) =>
+    ((((((Math.round(p[0] * f) + 2048) * 4096 + Math.round(p[1] * f) + 2048) * 4096 + Math.round(p[2] * f) + 2048) * 9 +
+      Math.round(n[0] * g) +
+      4) *
+      9 +
+      Math.round(n[1] * g) +
+      4) *
+      9 +
+      Math.round(n[2] * g) +
+      4) *
+      2 +
+    s;
   // the panes of a house: where each is, how big, which way it looks into the room; the doors' panes with the leaves shut
   function fenster(B) {
     const R = B.lichtRaum,
@@ -190,17 +203,7 @@ export const HSCHEIN = (() => {
     // every corner is asked once (neighbouring triangles share most of them)
     const WEISS = new Map();
     const licht = (p, n, L) => {
-      const k =
-        Math.round(p[0] * 200) +
-        ',' +
-        Math.round(p[1] * 200) +
-        ',' +
-        Math.round(p[2] * 200) +
-        ',' +
-        Math.round(n[0] * 4) +
-        Math.round(n[1] * 4) +
-        Math.round(n[2] * 4) +
-        (L === IN ? 'i' : 'o');
+      const k = schluessel(p, n, 200, 4, L === IN ? 1 : 0);
       let e = WEISS.get(k);
       if (e !== undefined) return e;
       e = 0;
@@ -224,16 +227,7 @@ export const HSCHEIN = (() => {
     };
     const TAGE = new Map();
     const tageslicht = (p, n) => {
-      const k =
-        Math.round(p[0] * 100) +
-        ',' +
-        Math.round(p[1] * 100) +
-        ',' +
-        Math.round(p[2] * 100) +
-        ',' +
-        Math.round(n[0] * 3) +
-        Math.round(n[1] * 3) +
-        Math.round(n[2] * 3);
+      const k = schluessel(p, n, 100, 3, 0);
       let e = TAGE.get(k);
       if (e !== undefined) return e;
       e = grund * (1 + 0.25 * n[2]); // (what looks up gets a little more of it)
@@ -440,7 +434,7 @@ export const HSCHEIN = (() => {
     const k = 6.5 * d * f;
     OHNE.color.setRGB(k, k, k);
     MIT.color.setRGB(k * 0.34, k * 0.34, k * 0.34);
-    TAG.color.setScalar(8 * hell);
+    TAG.color.setScalar(15 * hell);
     const cur = window.GARTEN && window.GARTEN.S ? window.GARTEN.S.cur : null;
     for (const [id, E] of ALL) {
       if (!E.mesh) continue;

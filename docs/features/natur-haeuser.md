@@ -20,8 +20,12 @@ sechs neue Bauten für die Bibliothek des Planers, auch runde und gewachsene For
   der Sauna einen Aufguss machen.
 - **Eingerichtet nach seinem Zweck:** Bettzeug, Kissen, Bücher, Geschirr, Tee, Obst, Kräuter, Blumensträuße, Kerzen, Bilder, Garderobe, Stiefel,
   Gitarre, Brennholz. Rund 45 Kleinteile, alle selbst geformt, keine geladenen Modelle.
+- **Tags hell:** Durch Fenster, Glastüren, Lichtkuppel, offene Schiebewand und Zelttuch fällt Tageslicht in die Räume, am Fenster heller als in
+  der Ecke.
 - **Abends warmes Licht:** Lampen, Kerzen und Lichterketten beleuchten die Räume, Papierwände und Zelttuch scheinen von innen durch, vor der Tür
   stehen Laternen.
+- **Klein genug für einen Garten:** Kein Haus lässt sich größer als 30 m² Grundfläche ziehen (Falko, 23.12.: so ein großes Gebäude wie den
+  Pavillon dürfen sie dort wohl nicht bauen). Der Berater weist trotzdem bei jedem darauf hin, dass im Außenbereich vorher das Bauamt zu fragen ist.
 - **Bauschau und Bauplan** Schritt für Schritt, mit Werkzeug, Material, Achtung, Fehlern, Wartezeiten; Mengen und Preise aus den gebauten Teilen.
 
 ## Technik
@@ -40,8 +44,10 @@ sechs neue Bauten für die Bibliothek des Planers, auch runde und gewachsene For
 - `T.ganz: true` heißt: kein Haus aus dem Fachwerk-Baukasten, sondern eines mit eigenem Aufbau. `T.wahl` sind seine eigenen Einstellungen,
   `T.passe(r, o)` hält Maße zusammen, die zusammengehören (rund bleibt rund).
 - Frei geformte Teile sind `{ t: 'stein', netz: { pos, nor, uv, n } }`. `HKIT.dreh` lässt an Spitzen das zweite, unsichtbare Dreieck weg.
-- **Abendlicht** (`HSCHEIN`): `B.licht` nennt Ort, Stärke und Weite jeder Lampe, `B.lichtRaum` den Innenraum (`box`, `rund` oder `tonne`).
-  Bei Dämmerung wird für das nächste Haus einmal gerechnet, tagsüber wird nichts gezeichnet. Zelttuch (`tuch_*`) lässt einen Teil durch.
+- **Licht ohne Lampen** (`HSCHEIN`): `B.licht` nennt Ort, Stärke und Weite jeder Lampe, `B.lichtRaum` den Innenraum (`box`, `rund` oder `tonne`),
+  `B.tag` Besonderes für den Tag (offene Front, leuchtendes Tuch). Aus den Scheiben der Teile wird, was tags hereinkommt. Beides wird je Haus
+  einmal gerechnet, in Portionen von 7 ms je Bild, damit nichts ruckelt, sobald man näher als 25 m kommt oder es dunkel wird. Über denselben
+  Dreiecken liegen dann zwei Farbsätze: abends der eine, tags (näher als 17 m) der andere.
 - Kleines im Haus wird ab 34 m Entfernung nicht mehr gezeichnet und wirft keinen Schatten der Sonne.
 
 ## Kosten
@@ -52,16 +58,35 @@ Dreiecke und Materialien je Haus in Standardgröße (gezählt aus den Teilen, `m
 |---|---|---|
 | Schäferwagen | 50 000 | 25 |
 | Jurte | 56 000 | 22 |
-| Rundhaus | 92 000 | 27 |
-| Teehaus | 29 000 | 19 |
+| Rundhaus | 89 000 | 27 |
+| Teehaus | 28 000 | 19 |
 | Baumhaus | 59 000 | 23 |
 | Fass-Sauna | 19 000 | 22 |
 
-Dazu abends je Haus ein Aufruf für das Licht. Keine neuen Lampen, keine geladenen Modelle, eine neue Textur (512 × 512) für alle Häuser zusammen.
+Dazu je Haus ein Aufruf für das Licht (60 000 bis 107 000 Dreiecke, tags nur in der Nähe). Keine neuen Lampen, keine geladenen Modelle, eine neue
+Textur (512 × 512) für alle Häuser zusammen, ein neues Programm für die Grafikkarte (ohne Beleuchtung, wird vorgewärmt).
+
+## Noch offen
+
+- Tageslicht, sanfteres Abendlicht, Bankpolster, Außenbretter am Baumhaus und die ganze Fass-Sauna sind gerechnet und grob gezeichnet, aber noch
+  nicht im Browser gesehen: Bis V23a live ist, durfte kein Testlauf starten.
+- Kartenbilder für Rundhaus, Teehaus, Baumhaus und Fass-Sauna fehlen noch; `garten_bilder` bleibt bis dahin rot. Sie entstehen im nächsten Lauf.
+- Die Kräuter auf dem Gründach sind die vorhandenen Pflanzenbilder und wirken blass; mit den echten Stauden (`stauden`) wird das besser.
+
+## Für den Lead
+
+- **Zusammenführen mit V23a:** drei kleine Konflikte. `gb_3d.js` (Türblatt): erst `d.teile ? ausTeilen(d.teile, o)`, dann `d.ln ? GBLINBILD.torblatt(d)`.
+  `gb_katalog.js`: zweimal dieselbe Zeile `T.passe(r, o)`, eine genügt. `gbau.test.mjs`: V23a nehmen, dazu die Zeile mit `T.ganz` und in `nums` den
+  Fall `'stab'`.
+- **Kartenbilder holen:** `gh run download <lauf> -n out-natur_haeuser_bilder-…`, die Bilder `bau-rundhaus`, `bau-teehaus`, `bau-baumhaus`,
+  `bau-fass-sauna` (und neu `bau-schaeferwagen`, `bau-jurte`) nach `viz3/extra/garten-bilder/dist/gbau/bilder`, dann
+  `python3 tools/garten/bilder.py --index`. `bau-hangterrasse` steht nur in der Liste, weil sie das Rasenfoto lädt (sonst ist das Gründach schwarz).
+- **Haken in fremden Dateien** (alle mit `natur-haeuser` markiert): `gb_3d.js`, `gb_katalog.js`, `gb_liste.js`, `gb_aufbau.js`, `gb_regeln.js`,
+  `gb_oeffnung_rein.js`, `gb_innen.js`, `gb_werk.js`, `gb_heft_bild.js`, `gg/gg_nutzen.js`, `gg/gg_dinge_daten.js`, `game/walkable.js`, `modules.txt`.
 
 ## Tests
 
-- `viz3/test/unit/natur_haeuser.test.mjs`: jeder Bau in kleinster, mittlerer und größter Größe und mit jeder Einstellung – Teile endlich, Platz für
+- `viz3/test/unit/natur_haeuser.test.mjs`: jeder Bau in mehreren Größen und mit seinen Einstellungen – Teile endlich, Platz für
   die Einrichtung, begehbar, Bauplan vollständig (`GBWERK.pruefe`), Preise.
 - `viz3/test/natur_haeuser.py` (Browser, auf GitHub): jedes Haus von fern, nah, innen, tags und abends; Zahl der Materialien und Dreiecke, Türen,
   Abendlicht an und wieder aus, spurlos entfernt. Bilder in `out/natur_haeuser`.
