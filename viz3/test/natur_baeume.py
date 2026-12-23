@@ -64,6 +64,7 @@ with lib.browser() as b:
         A = J("NB.arten()")
         LAUB = [k for k in A if k != 'pine']
         print('note arten', json.dumps(A), flush=True)
+        print('note bauzeit der arten', E('TREEG.userData.artenMs'), 'ms', flush=True)
         ck('every broadleaf kind of the kit carries its crown’s light on every level of its leaves and its bark, drawn with the leaf light',
            len(LAUB) >= 8 and all(len(A[k]['stufen']) >= 1 and all(A[k]['stufen']) and all(A[k]['rinde']) and A[k]['blatt'] and A[k]['borke'] for k in LAUB)
            and sum(len(A[k]['stufen']) == 3 for k in LAUB) >= 7, json.dumps({k: len(A[k]['stufen']) for k in LAUB}))
@@ -119,6 +120,16 @@ with lib.browser() as b:
         F = J("NB.toene()")
         g = [round(t[0] / max(t[1], 1e-3), 2) for t in F]
         ck('in October every tree has its own day: some are still green, others gold', max(g) > 2.0 and min(g) < 1.2, json.dumps([len(g), min(g), max(g)]))
+        # under the trees: leaves in October, old ones in January, petals in May, windfalls in September, a clean lawn in June
+        U = {}
+        for n, d in (('juni', 172), ('mai', 131), ('september', 262), ('oktober', 308), ('januar', 15)):
+            tag(d)
+            U[n] = J("BAUMBODEN.jetzt()")
+        lib.settle_light(pg, 4)
+        z = lambda n, k: U[n].get(k, 0)
+        ck('under the trees: leaves lie there in October, old brown ones in January, petals in May, windfalls in September – and nothing in June',
+           z('oktober', 'rund') > 200 and z('oktober', 'fein') > 20 and z('januar', 'alt') > 200 and z('januar', 'rund') == 0 and z('mai', 'blueten apple') > 20 and z('september', 'aepfel') > 10
+           and all(v == 0 for k, v in U['juni'].items() if k != 'doy'), json.dumps(U))
         tag(152)
         E("GGANSICHT.geh('fuss', { sofort: true, x: -1.5, y: -7.5 }); 0")
         steps(3)

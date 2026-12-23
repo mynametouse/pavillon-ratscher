@@ -100,7 +100,9 @@ export const LAUBJAHR = (() => {
   // the cards of a set of leaves in a shuffled order (a card: two triangles, six entries of the index) – always the same shuffle.
   // Drawing the first share of the index then thins the crown evenly.
   function mische(geo) {
-    const ix = geo.index.array,
+    // (natur-baeume: a shrub's stems lie at the beginning of its mesh – garden/trees.js einNetz – and stay there)
+    const holz = geo.userData.holz | 0,
+      ix = geo.index.array.subarray(holz),
       n = Math.floor(ix.length / 6);
     let s = 20261211;
     const zufall = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -129,6 +131,7 @@ export const LAUBJAHR = (() => {
     t.boundingBox = g.boundingBox ? g.boundingBox.clone() : null;
     t.boundingSphere = g.boundingSphere ? g.boundingSphere.clone() : null;
     t.name = (g.name || 'leaves') + ' (season)';
+    t.userData.holz = g.userData.holz;
     ZW.set(g, mische(t));
     return t;
   }
@@ -259,7 +262,8 @@ export const LAUBJAHR = (() => {
     for (const o of scene.children) {
       if (!o.isInstancedMesh || o.name || !nach.has(o.material)) continue;
       const A = nach.get(o.material);
-      if (o.geometry === A.K.lgFar && o.customDepthMaterial === A.K.depth) nimm(A, o);
+      if ((o.geometry === A.K.lgFar || (A.K.eins && o.geometry === A.K.eins[1])) && o.customDepthMaterial === A.K.depth)
+        nimm(A, o);
     }
     // the model of the old apple trees: its leaf materials by name (the model is the apple trees' alone; its cards stay as they are:
     // few, and not cards of two triangles)
@@ -350,7 +354,8 @@ export const LAUBJAHR = (() => {
       // how many of the cards are drawn (bare: none)
       for (const g of A.geos) {
         const n = g.userData.laubKarten | 0,
-          zahl = !Z.sichtbar ? 0 : Z.anteil >= 1 ? Infinity : Math.max(1, Math.round(n * Z.anteil)) * 6;
+          holz = g.userData.holz | 0,
+          zahl = !Z.sichtbar ? holz : Z.anteil >= 1 ? Infinity : holz + Math.max(1, Math.round(n * Z.anteil)) * 6;
         if (g.drawRange.count !== zahl) {
           g.setDrawRange(0, zahl);
           neu = true;
@@ -359,11 +364,13 @@ export const LAUBJAHR = (() => {
       }
       // garten-jahr: a bare crown's meshes are not drawn at all (the layer of core/assets.js CULL that no camera draws)
       const lage = Z.sichtbar ? 1 : 1 << ((window.CULL && window.CULL.BIT) || 29);
-      for (const im of A.netze)
-        if (im.layers.mask !== lage) {
-          im.layers.mask = lage;
+      for (const im of A.netze) {
+        const l = im.geometry.userData.holz ? 1 : lage; // (a shrub's bare stems stay)
+        if (im.layers.mask !== l) {
+          im.layers.mask = l;
           neu = true;
         }
+      }
       // the apple model's own leaves
       if (A.mat) {
         const c = A.mat.color;
@@ -429,7 +436,7 @@ export const LAUBJAHR = (() => {
       faktor: F.map(r3),
       baeume: A.farben.reduce((n, s) => n + s.attr.count, 0),
       karten: A.geos.map(g => [
-        Number.isFinite(g.drawRange.count) ? g.drawRange.count / 6 : g.userData.laubKarten,
+        Number.isFinite(g.drawRange.count) ? (g.drawRange.count - (g.userData.holz | 0)) / 6 : g.userData.laubKarten,
         g.userData.laubKarten,
       ]),
       gelb: A.gelb,

@@ -11,13 +11,17 @@
 //   from afar     a crown has three sets of cards (garden/trees.js treeLeafLevels: all near, not half of them but larger from 30 m, a fifth from
 //                 110 m). The cards that go shrink away and those that stay grow before the change comes (attribute karte: how far a corner lies
 //                 from its card's middle, and what becomes of the card), so nobody sees one crown turn into another
+//   wood          the thin stems of a shrub lie in the mesh of its leaves (garden/trees.js einNetz – one draw call a kind and cell instead of
+//                 two); they are told by their place beside the picture (uv.x > 1.5) and painted here
 //   the normal    a card is seen from both sides, but the normal of a leaf is the crown's there (garden/baum_krone.js): three turned it round on
 //                 every card seen from behind – half of the leaves on the sunny side were dark, half of those in the shade bright, and the
 //                 crown was a flat grey
 //   through       leaves let light through: looking towards the sun the crown's edge glows yellow-green, and the side away from the sun is not
 //                 dead (the sun's shadow map still counts: only leaves the sun reaches)
-//   sheen         the sky's reflection on thousands of small leaves is a grey veil: a third of it is left, and what comes from around is a
-//                 little greener (light that has been in other leaves before)
+//   sheen         the sky's reflection on thousands of small leaves is a grey veil: a third of it is left
+//   the shade     light is thrown from leaf to leaf in a crown: what comes from around counts a third more and is a little greener. The pictures'
+//                 green is a fifth less saturated – measured on the page's own pictures the shade of the crowns was nearly black and a poster's
+//                 green (sRGB 1/9/0 to 10/32/4), leaves in the shade are about 25/33/18
 // The numbers were set by eye on pictures of the same trees from near and far, with and against the sun (docs/features/natur-baeume.md).
 //   BAUMLICHT.blatt(mat, { px, weit })   patches a MeshStandardMaterial with map, alphaTest and vertexColors, returns it. px: how many pixels of the
 //                 picture a card shows (512; 256 when it is a quarter of one), weit: { value } the factor on the levels' distances (VEG.lodK),
@@ -40,6 +44,7 @@ float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return
   vec4 sampledDiffuseColor = texture2D( map, vMapUv, - 0.6 );
   diffuseColor *= sampledDiffuseColor;
   diffuseColor.rgb /= max( diffuseColor.a, 0.12 );
+  diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) ) ), diffuseColor.rgb, 0.8 );
   {
     vec2 lbX = dFdx( vMapUv ), lbY = dFdy( vMapUv );
     float lbL = 0.5 * log2( lbPx * lbPx * max( dot( lbX, lbX ), dot( lbY, lbY ) ) + 1e-6 );
@@ -51,6 +56,11 @@ float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return
     diffuseColor.rgb *= 1.0 + 0.7 * lbG * ( lbH - 0.5 );
     vec3 lbN = cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ), lbV = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
     lbE = max( lbFlach, smoothstep( 0.06, 0.34, abs( dot( lbN, lbV ) ) / max( length( lbN ), 1e-12 ) ) );
+    if ( vMapUv.x > 1.5 ) {
+      diffuseColor = vec4( vec3( 0.142, 0.114, 0.086 ) * ( 0.78 + 0.44 * lbHash( floor( vMapUv * vec2( 26.0, 2.0 ) ) ) ), 1.0 );
+      lbG = 0.0;
+      lbE = 1.0;
+    }
   }
 #endif`;
   const TEST = `#ifdef USE_ALPHATEST
@@ -70,7 +80,7 @@ float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return
     reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3( 1.22, 1.16, 0.22 ) * ( 0.4 * nbV * nbV * nbV + 0.22 * nbN ) * RECIPROCAL_PI;
   }
 #endif
-  reflectedLight.indirectDiffuse *= vec3( 1.08, 1.14, 0.92 );
+  reflectedLight.indirectDiffuse *= vec3( 1.36, 1.4, 1.24 );
   reflectedLight.indirectSpecular *= 0.34;
   reflectedLight.directSpecular *= 0.5;`;
   const EINS = { value: 1 };

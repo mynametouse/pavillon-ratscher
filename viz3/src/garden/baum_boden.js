@@ -4,9 +4,9 @@
 // under the apple trees from the end of August.
 // Flat patches of a good metre with a picture of scattered leaves (laub_boden.webp, tools/garten/baum_blatt.mjs BODEN), lying on the ground as it
 // slopes, drawn with the leaves' own shader program (garden/trees.js blattStoff): one draw call for the round leaves, one for the fine ones, one
-// for the petals, one for the apples – and only in their weeks: nothing of it is built before the season asks for it the first time.
+// for a kind's petals, one for the apples – and only in their weeks: nothing of it is built before the season asks for it the first time.
 // The day comes from LAUBJAHR (folge); a tree felled in a draft of the garden mode takes its litter along (its instance has no size then).
-//   BAUMBODEN.jetzt()   { doy, rund, fein, alt, blueten, aepfel: how many patches (apples) lie there now } (tests)
+//   BAUMBODEN.jetzt()   { doy, rund, fein, alt, 'blueten kirsche', 'blueten apple', aepfel: how many patches (apples) lie there now } (tests)
 import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -50,11 +50,7 @@ export const BAUMBODEN = (() => {
     const h = KERN.ground(x, y),
       e = 0.5;
     if (!Number.isFinite(h)) return null;
-    N.set(
-      KERN.ground(x - e, y) - KERN.ground(x + e, y),
-      2 * e,
-      KERN.ground(x, y + e) - KERN.ground(x, y - e)
-    ).normalize();
+    N.set(h - KERN.ground(x + e, y), e, KERN.ground(x, y + e) - h).normalize();
     if (!(N.y > 0.6)) return null; // (a wall, a steep bank)
     Q.setFromUnitVectors(AUF, N).multiply(D.setFromAxisAngle(AUF, z() * 6.283));
     return new THREE.Matrix4().compose(P.copy(V(x, y, h + 0.018 + 0.012 * z())), Q, G.set(gr, gr, gr));
@@ -91,6 +87,8 @@ export const BAUMBODEN = (() => {
     TREEG.parent.add(im);
     return (S.netze[name] = { im, L, n: -1 });
   }
+  const OBST = ['kirsche', 'apple'],
+    bluete = art => LAUBREIN.BILDER[art].find(b => b.was === 'bluete');
   const BAU = {
     // (the round and the fine leaves; the old ones: two thirds of both places)
     laub() {
@@ -113,18 +111,19 @@ export const BAUMBODEN = (() => {
       netz('fein', 1, F);
       netz('alt', 3, A);
     },
+    // (a set for each kind that blooms white: the cherry's petals are gone when the apple's fall)
     blueten() {
-      const L = [];
-      for (const t of BAUMLISTE) {
-        const B = (LAUBREIN.BILDER[t.kind] || []).find(b => b.bild === 'laub_bluete');
-        if (!B) continue;
-        for (const [x, y] of unter(t, Math.round(10 + 3 * t.r * t.r), 1.1)) {
-          const m = lege(x, y, 0.8 + 0.6 * z()),
-            u = z();
-          if (m) L.push({ m, tag: B.von + 5 + u * (B.bis - B.von), bis: B.bis + 9, c: [1, 1, 1], idx: t.idx });
-        }
+      for (const art of OBST) {
+        const B = bluete(art),
+          L = [];
+        for (const t of BAUMLISTE)
+          if (t.kind === art)
+            for (const [x, y] of unter(t, Math.round(10 + 3 * t.r * t.r), 1.1)) {
+              const m = lege(x, y, 0.8 + 0.6 * z());
+              if (m) L.push({ m, tag: B.von + 5 + z() * (B.bis - B.von), c: [1, 1, 1], idx: t.idx });
+            }
+        netz('blueten ' + art, 2, L);
       }
-      netz('blueten', 2, L);
     },
     // windfalls: apples a hand's width apart in the grass, half of them with a brown or a green side
     aepfel() {
@@ -172,13 +171,11 @@ export const BAUMBODEN = (() => {
   function setze(doy) {
     const d = ((Math.round(doy) - 1 + 366) % 366) + 1,
       T = LAUBREIN.streu(d),
-      B = LAUBREIN.BILDER,
-      kb = B.kirsche.find(b => b.was === 'bluete'),
-      ab = B.apple.find(b => b.was === 'bluete'),
-      af = B.apple.find(b => b.was === 'frucht'),
+      af = LAUBREIN.BILDER.apple.find(b => b.was === 'frucht'),
+      da = art => d >= bluete(art).von + 5 && d < bluete(art).bis + 8,
       will = {
         laub: T.frisch > 0 || T.alt > 0,
-        blueten: d >= kb.von + 5 && d < ab.bis + 9,
+        blueten: OBST.some(da),
         aepfel: d >= af.von + 6 && d < af.bis + 24,
       };
     S.tag = d;
@@ -205,15 +202,7 @@ export const BAUMBODEN = (() => {
       spaet = d > 300 || d < 100;
     for (const n of ['rund', 'fein']) neu = zeig(n, T.frisch ? bis(L(n), d) * T.frisch : 0) || neu;
     neu = zeig('alt', spaet ? L('alt').length * T.alt : 0) || neu;
-    neu =
-      zeig(
-        'blueten',
-        will.blueten
-          ? d > kb.bis + 9
-            ? L('blueten').filter(e => e.tag <= d && d < e.bis).length
-            : bis(L('blueten'), d)
-          : 0
-      ) || neu;
+    for (const art of OBST) neu = zeig('blueten ' + art, da(art) ? bis(L('blueten ' + art), d) : 0) || neu;
     neu = zeig('aepfel', will.aepfel ? bis(L('aepfel'), d) : 0) || neu;
     weg(true);
     return neu;

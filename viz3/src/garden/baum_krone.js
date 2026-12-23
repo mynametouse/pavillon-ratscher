@@ -22,10 +22,10 @@ import * as THREE from 'three';
 export const BAUMKRONE = (() => {
   const STANDARD = {
     dicht: 1.5, // how strongly the leaves hold back the light
-    dunkel: 0.5, // the colour's factor in the deepest hollow …
+    dunkel: 0.55, // the colour's factor in the deepest hollow …
     hell: 1.16, // … and at the tips
     innen: [0.86, 0.97, 1.1], // the green inside (factors on the leaf picture × the kind's tint)
-    aussen: [1.17, 1.05, 0.66], // the green of the sunlit tips
+    aussen: [1.15, 1.05, 0.76], // the green of the sunlit tips
     gruppe: 0.1, // how much the clumps differ: yellower and bluer greens
     streu: 0.16, // … and one card from the next
     karte: 0.34, // how far a card's own direction turns its normal …

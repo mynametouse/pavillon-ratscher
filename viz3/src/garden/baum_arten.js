@@ -193,7 +193,7 @@ export const BAUMARTEN = (() => {
       hoch: 12,
       look: {
         dicht: 1.2,
-        dunkel: 0.42,
+        dunkel: 0.48,
         innen: [0.84, 0.95, 1.06],
         aussen: [1.1, 1.08, 0.84],
         triebe: 0.12,
@@ -303,7 +303,7 @@ export const BAUMARTEN = (() => {
       seed: 1311,
       tint: 0xd8e6bc,
       hoch: 3.6,
-      look: { fuss: 0, dicht: 1.8, dunkel: 0.44, moos: 0.6 },
+      look: { fuss: 0, dicht: 1.8, dunkel: 0.5, moos: 0.6 },
       mod: o => {
         borke(o, 0.5, 2);
         wuchs(o, {

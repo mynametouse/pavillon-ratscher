@@ -113,6 +113,16 @@ export function buildTreeKind(k) {
       map: ol.map,
       alphaTest: leaf.alphaTest,
     });
+  if (k.viertel != null) {
+    // (the stems in the leaves' mesh throw their shadow too: einNetz)
+    leafDepthMats[bild].onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <map_fragment>',
+        '#include <map_fragment>\n if ( vMapUv.x > 1.5 ) diffuseColor.a = 1.0;'
+      );
+    };
+    leafDepthMats[bild].customProgramCacheKey = () => 'laub, holz';
+  }
   // V17g: the bark's levels of detail (barkLOD): without the twigs from 30 m, only the stem and the main boughs from 110 m
   const L = t.options.branch.levels,
     meta = t.branchMeta || [],
@@ -124,7 +134,20 @@ export function buildTreeKind(k) {
       [bgFar, 0.4],
     ])
       BAUMKRONE.fuss(g, Math.max(3, Math.round(meta[0][2] * kSeg)), fuss);
-  return { bg, bgMid, bgFar, lg, bark, leaf, depth: leafDepthMats[bild], H, R: Rr, items: [], hoch: k.hoch };
+  return {
+    bg,
+    bgMid,
+    bgFar,
+    lg,
+    bark,
+    leaf,
+    depth: leafDepthMats[bild],
+    H,
+    R: Rr,
+    items: [],
+    hoch: k.hoch,
+    strauch: k.viertel != null,
+  };
 }
 // V17g: a coarser bark from the rings of the full model, so nothing moves when the level changes: branches up to maxLevel, of each about
 // kSec of its rings and kSeg of its sides (at least 3). The bark was the largest cost of a frame (the alder alone 10 000 triangles, drawn
@@ -181,6 +204,9 @@ const STUFEN = [
 export function treeLeafLevels(K) {
   if (!K.lgFar) K.lgFar = thinCards(K.lg, ...STUFEN[0]);
   if (!K.lgFar2) K.lgFar2 = thinCards(K.lg, ...STUFEN[1]);
+  // (the same corners in every level: only where they lie differs – the rest is there once)
+  for (const g of [K.lgFar, K.lgFar2])
+    for (const n of ['normal', 'uv', 'color']) if (K.lg.attributes[n]) g.setAttribute(n, K.lg.attributes[n]);
   if (!K.lg.attributes.karte)
     [K.lg, K.lgFar].forEach((g, st) => {
       const P = g.attributes.position,
@@ -205,6 +231,31 @@ export function treeLeafLevels(K) {
       g.setAttribute('karte', new THREE.BufferAttribute(A, 4));
     });
   return [K.lg, K.lgFar, K.lgFar2];
+}
+// natur-baeume: a shrub's thin stems and its leaves in one mesh – half the draw calls of the hedge, and the stems sway with the leaves. The stems come
+// first in the index (userData.holz entries: garden/laub_jahr.js draws them alone in winter), beside the picture (uv.x + 2: garden/baum_licht.js)
+function einNetz(bg, lg) {
+  const nb = bg.attributes.position.count,
+    nl = lg.attributes.position.count,
+    G = new THREE.BufferGeometry();
+  for (const [n, k] of [
+    ['position', 3],
+    ['normal', 3],
+    ['uv', 2],
+    ['color', 3],
+    ['karte', 4],
+  ]) {
+    const A = new Float32Array((nb + nl) * k);
+    if (bg.attributes[n]) A.set(bg.attributes[n].array);
+    if (lg.attributes[n]) A.set(lg.attributes[n].array, nb * k);
+    if (n === 'uv') for (let i = 0; i < nb; i++) A[i * 2] += 2;
+    G.setAttribute(n, new THREE.BufferAttribute(A, k));
+  }
+  G.setIndex([...bg.index.array, ...Array.from(lg.index.array, v => v + nb)]);
+  G.userData.holz = bg.index.count;
+  G.computeBoundingBox();
+  G.computeBoundingSphere();
+  return G;
 }
 export const TREES = {};
 const treeTrunks = [];
@@ -313,7 +364,8 @@ function flushTreeInst() {
     const near = [],
       far = [];
     for (const a of K.items) (Math.hypot(a[0] - 2, a[1] - 2) < 55 ? near : far).push({ x: a[0], y: a[1], a });
-    const LG = treeLeafLevels(K);
+    let LG = treeLeafLevels(K);
+    if (K.strauch) LG = K.eins = K.eins || [K.bg, K.bgMid, K.bgFar].map((b, j) => einNetz(b, LG[j])); // natur-baeume
     // one InstancedMesh per 24 m cell in the garden (trees behind the camera are not drawn); the thinned ring outside is one mesh per kind
     const cellKey = it => (it.a[4] ?? '') + ':' + Math.floor(it.x / 24) + ':' + Math.floor(it.y / 24);
     for (const [grp, isFar] of [
@@ -322,7 +374,7 @@ function flushTreeInst() {
     ]) {
       const parent = grp[0].a[4] != null ? phaseGroup(grp[0].a[4]) : isFar ? scene : TREEG;
       const ib = new THREE.InstancedMesh(isFar ? K.bgMid : K.bg, K.bark, grp.length),
-        il = new THREE.InstancedMesh(isFar ? K.lgFar : K.lg, K.leaf, grp.length);
+        il = new THREE.InstancedMesh(LG[isFar ? 1 : 0], K.leaf, grp.length);
       grp.forEach(({ a }, i) => {
         const [x, y, h, r] = a;
         if (a[5] != null && BAUMREG.has(a[5])) BAUMREG.get(a[5]).inst.push([ib, i]); // garten-bestand
@@ -340,19 +392,23 @@ function flushTreeInst() {
         il.setColorAt(i, new THREE.Color(hell * (1 + 0.13 * ton), hell * (1 + 0.03 * ton), hell * (1 - 0.18 * ton)));
       });
       il.instanceMatrix = ib.instanceMatrix; // bark and crown of every level: one set of instance matrices
-      const ms = [ib, il];
+      const ms = K.strauch ? [il] : [ib, il]; // (natur-baeume: a shrub is one mesh)
       // V17g near cells: three levels each for bark and crown (full within 30 m of the camera, mid to 110 m, far beyond); the shadow map is
       // drawn with the mid level
       const lv = isFar
         ? []
         : [1, 2].map(j => [
-            new THREE.InstancedMesh(j === 1 ? K.bgMid : K.bgFar, K.bark, grp.length),
+            K.strauch ? null : new THREE.InstancedMesh(j === 1 ? K.bgMid : K.bgFar, K.bark, grp.length),
             new THREE.InstancedMesh(LG[j], K.leaf, grp.length),
           ]);
       for (const [b, l] of lv) {
-        b.instanceMatrix = l.instanceMatrix = ib.instanceMatrix;
+        l.instanceMatrix = ib.instanceMatrix;
         l.instanceColor = il.instanceColor;
-        ms.push(b, l);
+        if (b) {
+          b.instanceMatrix = ib.instanceMatrix;
+          ms.push(b);
+        }
+        ms.push(l);
       }
       for (const im of ms) {
         im.castShadow = !isFar;
@@ -363,7 +419,7 @@ function flushTreeInst() {
         parent.add(im);
       }
       if (!isFar) {
-        VEG.add({ ms: [ib, lv[0][0], lv[1][0]], d: [30, 110], sh: 1 });
+        if (!K.strauch) VEG.add({ ms: [ib, lv[0][0], lv[1][0]], d: [30, 110], sh: 1 });
         VEG.add({ ms: [il, lv[0][1], lv[1][1]], d: [30, 110], sh: 1 });
       }
     }
@@ -555,6 +611,7 @@ function hedges() {
 // distant ring: cheap crown blobs
 const farBlobs = [];
 function buildTrees() {
+  const t0 = performance.now();
   for (const k of TREE_KINDS) {
     try {
       TREES[k.key] = buildTreeKind(k);
@@ -562,6 +619,7 @@ function buildTrees() {
       console.warn('tree', k.key, e);
     }
   }
+  TREEG.userData.artenMs = Math.round(performance.now() - t0); // (what the kinds cost at the load: viz3/test/natur_baeume.py)
   // the garden's trees as Falko's photos of 26.10.2026 show them carry their kind (site.js: [x, y, crown radius, height, kind]); the
   // others (the measured crowns round the garden) get one from their size
   const KIND_OF = { alder: 'alder', cherry: 'kirsche', apple: 'apple', tree: 'ash', willow: 'weide' }; // natur-baeume
