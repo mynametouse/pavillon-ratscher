@@ -5,6 +5,7 @@ import { FNETZ } from './fert_netz.js';
 import { FFRAESE } from './fert_mod_fraese.js';
 import { FZELLE } from './fert_mod_zelle.js';
 import { VSWERK } from '../vs/vs_werk.js';
+import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FERTIGUNG = (() => {
   const TAG = '23.12.2026',
     ANN = `Angenommen, ${TAG}`,
@@ -511,6 +512,8 @@ export const FERTIGUNG = (() => {
         masse: (o = {}) => M.masse(o || {}),
         frei: (o = {}) => M.frei(o || {}),
         technik: (o = {}) => M.technik(o || {}),
+        // (v25-sinn: gbau/gb_modus.js shows it when one is chosen – without it the window of its properties stayed empty)
+        zeile: (o = {}) => WSMASCH.daten(M.technik(o || {})),
       },
     ])
   );

@@ -38,6 +38,14 @@ test('a house with every roof, small, usual and large: its door opens under the 
   const D = o => m.GBBAU.build('laube', o).doors[0];
   assert.ok(D({ first: 'traufe' }).z1 < D({}).z1 - 0.05 && D({ first: 'traufe' }).z1 > D({}).z0 + 1.8);
 });
+test('every machine of workshop and production tells what it draws and costs when one chooses it', () => {
+  const L = m.GBKAT.TYPEN.filter(T => T.masch);
+  assert.ok(L.length >= 20, 'machines ' + L.length);
+  for (const T of L) {
+    const z = T.masch.zeile(m.GBKAT.opts(T.id, {}));
+    assert.ok(/ kg · neu .* €$/.test(z.text) && z.quelle.length > 8, `${T.id}: ${JSON.stringify(z)}`);
+  }
+});
 test('no loose thing hangs in the air', () => {
   assert.equal(zeig(offen(dinge(m)).filter(f => f.lv === 1)), '');
 });
