@@ -336,9 +336,9 @@ export const MODUS = (() => {
     const ld = $('loading'),
       f = LOAD.total ? Math.min(1, LOAD.done / LOAD.total) : 0;
     box.querySelector('i').style.setProperty('--f', String(Math.max(0.04, f)));
-    box.querySelector('span').textContent =
-      (ld && ld.textContent ? ld.textContent.split('\n')[0].slice(0, 90) : 'Das Modell wird geladen …') +
-      (f ? ` (${Math.round(f * 100)} %)` : '');
+    const was = ld && ld.textContent ? ld.textContent.split('\n')[0].slice(0, 90) : 'Das Modell wird geladen …';
+    // (the loader's own line may say how far it is)
+    box.querySelector('span').textContent = was + (f && !was.includes('%') ? ` (${Math.round(f * 100)} %)` : '');
   }
   function makePicker() {
     if (U.el) return U.el;

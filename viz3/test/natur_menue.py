@@ -159,7 +159,13 @@ with lib.browser() as b:
             # working without the menus: a click takes the thing and shows its handles, Esc lets go of it, the next Esc brings the menus with what was chosen before
             k = J("GGFENSTER.dingKasten()"); o = J("(() => { const r = MN.host().getBoundingClientRect(); return [r.left, r.top]; })()")
             pg.keyboard.press('g'); settle(4); w0 = J("({ sel: GG.sel, greif: document.body.dataset.gggreif || '' })")
-            pg.mouse.click(o[0] + (k[0] + k[2]) / 2, o[1] + (k[1] + k[3]) / 2); settle(5); time.sleep(0.3)
+            # … and the pointer resting on something is told what it is
+            cx, cy = o[0] + (k[0] + k[2]) / 2, o[1] + (k[1] + k[3]) / 2
+            pg.mouse.move(cx - 40, cy - 10); pg.mouse.move(cx, cy); settle(2); time.sleep(0.4); settle(4); time.sleep(0.3)
+            sch = J("[GGSCHILD.was, +getComputedStyle(document.getElementById('ggschild') || document.body).opacity]"); bild('14_schild')
+            bk = J("(() => { const b = GPLAN.site().buildings.find(q => q.key === 'bungalow'), c = b.foot.reduce((s, p) => [s[0] + p[0] / b.foot.length, s[1] + p[1] / b.foot.length], [0, 0]); return c; })()")
+            ck('the pointer rests on a thing: a small sign says its name and size', sch[0] and 'aube' in sch[0][0] and '×' in sch[0][1] and sch[1] > 0.5, json.dumps([sch, bk], ensure_ascii=False))
+            pg.mouse.click(cx, cy); settle(5); time.sleep(0.3)
             w1 = J("({ sel: GG.sel && GG.sel.art, an: GGNUR.an, griff: getComputedStyle(document.getElementById('gggriff')).visibility, t: Object.keys(MN.teile()) })"); bild('14_ohne_menues_anfassen')
             pg.keyboard.press('Escape'); settle(4); w2 = J("({ sel: GG.sel, an: GGNUR.an })")
             pg.keyboard.press('Escape'); settle(5); w3 = J("({ sel: GG.sel && GG.sel.art, an: GGNUR.an, menu: !!HUD.open })")

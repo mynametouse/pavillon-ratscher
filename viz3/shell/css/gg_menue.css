@@ -17,12 +17,19 @@ body[data-ggnur="1"] #p-3d>#actrow{left:12px;right:12px;bottom:calc(max(14px,env
 #ggnur.still:not(:hover):not(:focus-visible){opacity:0}
 #ggnur:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 
+/* ---- … and a small sign beside what one points at (gg_schild.js) ---- */
+#ggschild{position:absolute;z-index:9;left:0;top:0;display:flex;flex-direction:column;gap:3px;box-sizing:border-box;max-width:280px;padding:8px 12px 9px;border-radius:10px;background:rgba(24,24,22,.86);color:#f6f3ea;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .18s}
+#ggschild.da{opacity:1}
+#ggschild b{font:700 14.5px/1.2 var(--f-display)}
+#ggschild span{font:400 12px/1.25 var(--f-body);opacity:.8}
+#ggschild span:empty{display:none}
+
 /* ---- something is dragged, turned, drawn: the windows are gone; something is in the hand: they only breathe ---- */
 body[data-gg="1"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster){transition:opacity .16s}
 body[data-ggweg="zieht"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster,.gg-ansicht-mini){opacity:0!important;pointer-events:none!important}
 body[data-ggweg="setzt"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster){opacity:.13!important}
 body[data-ggweg="regelt"] #p-3d>#ggbib{opacity:.13}
-@media (prefers-reduced-motion:reduce){body[data-gg="1"] #p-3d>*,#ggnur{transition:none!important}}
+@media (prefers-reduced-motion:reduce){body[data-gg="1"] #p-3d>*,#ggnur,#ggschild{transition:none!important}}
 
 /* ---- the lever, the hint, the tools, the action stand in the middle of what is free (gg_fenster.js measures it) ---- */
 body[data-gg="1"]:not([data-ggnur="1"]) #p-3d>:is(#gghebel,#ggwerk,#gghin,#ggfrei,#actrow){left:var(--gg-l,324px);right:var(--gg-r,12px);max-width:calc(100% - var(--gg-l,324px) - var(--gg-r,12px))}

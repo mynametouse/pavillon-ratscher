@@ -425,6 +425,7 @@ gg/gg_natuerlich.js         # natur-ideen „Natürlicher machen“: the button 
 gg/gg_griff_rein.js         # feat/garten-griff rays and the ground, the preview's place and turn, the adviser about one candidate, staking out, picking, the quick bar – pure (GGGRIFFREIN)
 gg/gg_geist.js              # feat/garten-griff the translucent preview of a catalogue thing, a group or a plant, its outline and label over the picture (GGGEIST)
 gg/gg_griff.js              # feat/garten-griff on foot: the preview at the crosshair, wheel, click, Q, Alt, E takes up; Vogelblick: setting, choosing, dragging, the ring; staking out (GGGRIFF)
+gg/gg_schild.js             # v25-menue a name for what one points at while the menus are away (GGSCHILD)
 gg/gg_schnell.js            # feat/garten-griff the quick bar: eight things at hand on foot and in the Vogelblick, keys 1–8, kept through SAVE (GGSCHNELL)
 # feat/garten-modelle: the things of the garden mode's library – furniture and small things, free models (CC0) and built ones
 # natur-aussen: the things for outside of 22.12.2026, each kind in a file of its own (pure; gathered by gg/gg_dinge_daten.js)
