@@ -1,7 +1,7 @@
 # Wärme: Öfen, Brennholz, Dämmung (Versorgung, Teil `waerme`)
 
 Falko, 22.12.2026, 23:32: „Wir haben auch Holz aus dem Wald, oben aus der Klinge, also diese ganze Infrastruktur, um möglichst in eigentlich allen Jahreszeiten sich aufhalten zu können …“
-Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `waerme`. Branch `feat/natur-waerme`: enthält V23b (dritter Lauf) und alle vier Gewerke der Versorgung.
+Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `waerme`. Branch `feat/natur-waerme`: alle vier Gewerke der Versorgung, zusammengeführt mit V23b und V23c.
 
 ## Was neu ist
 
@@ -52,13 +52,15 @@ gemeinsamen. Nichts läuft, solange kein Gerät im Entwurf steht.
 
 ## Zusammenführen: was der Zweig enthält
 
-| Commit | Inhalt |
-|---|---|
-| 5ce082e6c | Versorgung mit allen vier Gewerken auf V23a |
-| 8d77034e7, 38fb692ee | … auf V23b (zweiter und dritter Lauf), zehn Überschneidungen von Hand gelöst |
-| 85c30ee20, 6238b5c3e | … mit dem neuesten Stand von `feat/natur-strom` („Was darf es kosten“, Holzgestell, „Selbst bauen“) |
+Kern, Strom, Wasser und Wärme sind darin auf ihrem letzten Stand. Wer die Versorgung übernimmt, nimmt einen dieser Commits, je nachdem, worauf er aufbaut:
 
-Wer die Versorgung übernimmt, nimmt `feat/natur-waerme` allein; Kern, Strom, Wasser und Wärme sind darin auf ihrem letzten Stand.
+| Commit | Versorgung auf | geprüft |
+|---|---|---|
+| 5ce082e6c | V23a (live seit 03:12) | Einzeltests 1051 von 1051 |
+| 5b2d782b7 | V23b (7c9e5f53b, dritter Lauf) | Einzeltests 1381 von 1381; `garten_versorgung` 33 von 33, `natur_wasser` 35 von 35, `natur_waerme` 17 von 17, `garten_schau` 20 von 20 |
+| 0098626d0 | V23c (`feat/natur-zusammen` abebbe3e4) | Einzeltests 1704 von 1708, die vier roten sind dort ebenso rot; `garten_versorgung` 33 von 33 |
+
+Neuere Stände von V23b und V23c lassen sich danach ohne Überschneidung dazuholen (c38aca90 geprüft).
 
 ## Für den Lead
 
@@ -68,11 +70,13 @@ Wer die Versorgung übernimmt, nimmt `feat/natur-waerme` allein; Kern, Strom, Wa
   meldet `garten_werk` „hängt in der Luft“.
 - Die Versorgung öffnet sich über „Werkzeuge“ (natur-ordnung); die Tests klicken mit `lib.werkzeug`.
 
-**In Zweigen anderer gesehen, nicht angefasst:**
-- `natur-haeuser`: Das Ofenrohr des Rundhauses endet auf Höhe der Lichtkuppel (es fehlen rund 40 cm über dem First), das der Jurte 64 cm über der Krone statt 80 cm (§ 9 ThürFeuVO, weiche Bedachung).
-- `natur-haeuser` × `natur-budget`: `hausPreis` erkennt Terrassendielen am Zeilenanfang „Terrassendielen Lärche“ und macht aus der alten `anbau-veranda` 2 120 statt 1 900 €; dann wird die Prüfung
-  „a plan from before is untouched“ rot.
-- Der Hinweis „Auch was heute im Garten steht, lässt sich verändern …“ liegt beim ersten Öffnen über dem Fenster „Werkzeuge“ und verdeckt vier Einträge.
+- `gb_3d.js`, `gb_heft_bild.js`, `gb_heft.js`: erst die Formen der Versorgung (`p.vsw`), dann die von natur-spass, dann der Quader. `gb_werk_klein.js`: Hirnholz, eigene Pläne, dann die der Geräte.
+- `gg_ordnung.js`: Mit der Versorgung hätte „Dinge“ draußen 16 Gruppen, die Kacheln fassen 15. Die Klappkiste stand allein in „Regale und Kisten“ und steht jetzt unter „Werkzeug“.
+- `gb_haus_rundhaus.js`, `gb_haus_jurte.js`: Das Ofenrohr endete auf Höhe der Lichtkuppel und 64 cm über dem Zelt. Jetzt 40 cm über der Kuppel und 80 cm über dem Tuch.
+
+**In V23c gesehen, nicht angefasst:** Vier Einzeltests sind auf `feat/natur-zusammen` rot: die vier fehlenden Kartenbilder, `garten_passung` (Anbau am Schäferwagen, wohl `anbau` für `ganz` ausschließen) und
+zwei in `natur_ernte_bluete` (acht Arten ohne Namen, zum Beispiel Erbse und Zucchini). Der Hinweis „Auch was heute im Garten steht, lässt sich verändern …“ liegt beim ersten Öffnen über dem
+Fenster „Werkzeuge“ und verdeckt vier Einträge.
 
 **Kleine Stellen in Dateien anderer:** `gb_3d.js` (Materialien `vsw_*`; `boden()`: ein Ofen im Haus wird nicht zweimal auf den Boden gehoben), `gb_werk.js` (`pruefe`: Boden des Hauses, `o.zb`),
 `gb_bau.js` (`innenhaut` nach der Einrichtung), `gb_katalog.js`, `gb_modus.js` (`VSWORT.passe` in `changed`), `gb_regeln.js`, `gb_mehr_versorgung.js` (Kartenbild je Gerät), `gg_feuer.js` (`raum`),
@@ -80,7 +84,8 @@ Wer die Versorgung übernimmt, nimmt `feat/natur-waerme` allein; Kern, Strom, Wa
 Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.js` nach `gb_bau`.
 
 **Geänderte Tests:** `garten_masse` (ein Gerät mit fester Größe hat keine Griffe), `gbau` (eine Leitung ist keine freie Fläche), `garten_versorgung` (Knopf unter „Werkzeuge“), `tools/garten/bilder.py`
-(bei kleinen Geräten Gras weg, längere Brennweite, Schwelle 0,9).
+(bei kleinen Geräten Gras weg, längere Brennweite, Schwelle 0,9). Mit V23c: `natur_hand` (Geräte zählen nicht zu den Bauten mit Balken), `natur_ordnung` (drinnen zählt, was die Bibliothek
+drinnen zeigt).
 
 ## Noch offen
 
