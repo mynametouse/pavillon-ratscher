@@ -112,6 +112,7 @@ export const GGSCHNELL = (() => {
   // ---------------- on the page ----------------
   function sichtbar() {
     if (!S.an || HUD.open || PLAN.on) return false;
+    if (document.body.dataset.gggaeste) return false; // natur-gaeste: a party is on, the number keys belong to it
     if (P.mode === 'walk') return !PLAY.seated();
     return P.mode === 'orbit';
   }

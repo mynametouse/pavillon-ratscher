@@ -85,6 +85,7 @@ export const GGGAESTE = (() => {
     HOLE = Math.floor(V0.t / 1440) * 1440;
     DN.e0 = e - Math.floor(V0.t / 1440);
     safe(() => window.WETTER.preset(D.winter ? 'schnee' : 'heiter'));
+    if (D.winter) safe(() => window.WETTER.snap()); // (the snow lies there already)
     return new Date(e * 864e5);
   }
   function tagZurueck() {
@@ -208,6 +209,7 @@ export const GGGAESTE = (() => {
     S.stand = 'fertig';
     S.wahl = -1;
     S.mehr = false;
+    delete document.body.dataset.gggaeste;
     ruhe();
     KERN.emit('gaeste:fertig', { fest: S.fest, n: S.n, befunde: S.L.map(q => q.k) });
     zeichne();
@@ -517,6 +519,9 @@ export const GGGAESTE = (() => {
     },
   };
   function hook(an) {
+    // (while a party is on its own keys and its window are enough: the bar of things makes room)
+    if (an) document.body.dataset.gggaeste = '1';
+    else delete document.body.dataset.gggaeste;
     const i = SITEPLAN.hooks.indexOf(HOOK);
     if (an && i < 0) SITEPLAN.hooks.push(HOOK);
     if (!an && i >= 0) SITEPLAN.hooks.splice(i, 1);
@@ -606,7 +611,7 @@ export const GGGAESTE = (() => {
       return false;
     }
     q.erledigt = true;
-    toast(A.name + ': erledigt. Mit „Noch einmal einladen“ zeigt sich, ob es reicht.', 4200);
+    toast(A.name + ': erledigt. „Noch einmal“ zeigt, ob es reicht.', 4200);
     zeichne();
     return ids;
   }

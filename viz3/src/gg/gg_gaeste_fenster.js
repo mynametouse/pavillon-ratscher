@@ -29,7 +29,7 @@ export const GGGAFEN = (() => {
     nacht:
       '<path d="M1.500 13.500 7 4l5.500 9.500zM7 4 6 2.300M7 4l1-1.700M5.300 13.500 7 9.500l1.700 4M12 2.300a2.300 2.300 0 1 0 2.400 3.200A2 2 0 0 1 12 2.300z"/>',
   };
-  const GRUPPE = { tag: 'Am Tag', abend: 'Am Abend', nacht: 'Über Nacht' };
+  const GRUPPE = { tag: 'Am Tag', abend: 'Am Abend und über Nacht' };
   const uhr = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m) % 60).padStart(2, '0');
   // ---------------------------------------------------------------- before ----------------------------------------------------------------
   function vorher(S) {
@@ -38,7 +38,7 @@ export const GGGAFEN = (() => {
       h += `<h5>${GRUPPE[g]}</h5><div class="gg-gaeste-k">`;
       for (const k in FE.FESTE) {
         const f = FE.FESTE[k];
-        if (f.gruppe !== g) continue;
+        if ((f.gruppe === 'tag') !== (g === 'tag')) continue;
         h += `<button type="button" class="gg-gaeste-f${S.fest === k ? ' on' : ''}" data-ga="fest" data-k="${k}" aria-pressed="${S.fest === k}">${svg(BILD[k], 22, 'gg-gaeste-b')}<span>${esc(f.name)}</span></button>`;
       }
       h += '</div>';
@@ -54,7 +54,7 @@ export const GGGAFEN = (() => {
     for (const [k, t, w] of [['nachbarn', 'Hubert und Ronald', 'Die beiden Nachbarn kommen auch'], ['schauer', 'Ein Regenschauer', 'Mittendrin regnet es: Wer findet ein Dach?']]) // prettier-ignore
       if (k !== 'schauer' || !f.winter) h += `<button type="button" class="gg-chip${S[k] ? ' on' : ''}" data-ga="${k}" aria-pressed="${!!S[k]}" title="${w}">${t}</button>`; // prettier-ignore
     h +=
-      '</div><div class="gg-akt"><button type="button" class="gg-btn pri" data-ga="los">Einladen</button><button type="button" class="gg-btn" data-ga="zettel">Einkaufszettel</button></div>';
+      '</div><div class="gg-akt fest"><button type="button" class="gg-btn pri" data-ga="los">Einladen</button><button type="button" class="gg-btn" data-ga="zettel">Einkaufszettel</button></div>';
     return h;
   }
   // ---------------------------------------------------------------- while it runs ----------------------------------------------------------------
@@ -85,7 +85,7 @@ export const GGGAFEN = (() => {
     return n === F.n ? `alle ${F.n} sind da` : F.min < F.D.von + 50 ? `${n} von ${F.n} sind da` : `noch ${n} da`;
   }
   function was(F) {
-    if (F.eile > 1) return 'Alle schlafen. Die Nacht vergeht.';
+    if (F.eile > 2) return 'Alle schlafen. Die Nacht vergeht.';
     const M = F.M && !F.M.aus ? F.M : null;
     if (M)
       return M.phase === 'kommt'
@@ -128,9 +128,8 @@ export const GGGAFEN = (() => {
       h += '</ol></details>';
     }
     h +=
-      '<div class="gg-akt"><button type="button" class="gg-btn pri" data-ga="nochmal">Noch einmal einladen</button><button type="button" class="gg-btn" data-ga="zettel">Einkaufszettel</button><button type="button" class="gg-btn" data-ga="anders">Anderes Fest</button></div>';
-    h +=
       '<p class="gg-fein">Lautstärke nach VDI 3770 geschätzt, Richtwerte der TA Lärm für Dörfer. Schatten für den 21. Juni gerechnet. Preise sind grobe Richtwerte.</p>';
+    h += '<div class="gg-akt fest"><button type="button" class="gg-btn pri" data-ga="nochmal">Noch einmal</button><button type="button" class="gg-btn" data-ga="zettel">Einkaufszettel</button><button type="button" class="gg-btn" data-ga="anders">Anderes Fest</button></div>'; // prettier-ignore
     return h;
   }
   // ---------------------------------------------------------------- the shopping list ----------------------------------------------------------------
@@ -150,7 +149,7 @@ export const GGGAFEN = (() => {
     }
     h += `<p class="gg-gaeste-sum"><span>Zusammen etwa</span><b>${FE.summe(L)} €</b></p></div>`;
     h +=
-      '<div class="gg-akt"><button type="button" class="gg-btn pri" data-ga="kopieren">Liste kopieren</button><button type="button" class="gg-btn" data-ga="zettelzu">Zurück</button></div>';
+      '<div class="gg-akt fest"><button type="button" class="gg-btn pri" data-ga="kopieren">Liste kopieren</button><button type="button" class="gg-btn" data-ga="zettelzu">Zurück</button></div>';
     return h;
   }
   function zettelText(fest, G) {

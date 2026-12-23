@@ -201,6 +201,8 @@ export const GGGADING = (() => {
     stockbrot: () => ({ matt: [stab([0, 0, 0], [0, 1.05, -0.12], 0.008, 0x7a5a38, 6, 0.005), ...Array.from({ length: 6 }, (_, i) => kug(0.022, i % 2 ? 0xd9b06a : 0xc4924a, Math.cos(i * 2.2) * 0.006, 0.86 + i * 0.032, -0.098 - i * 0.0036, 1, 0.8, 1, 7))] }), // prettier-ignore
     telefon: () => ({ glanz: [kiste(0.15, 0.009, 0.074, 0x23262a, 0, 0, -0.037), kiste(0.02, 0.004, 0.02, 0x0c0d0f, -0.055, 0.006, 0.006)] }), // prettier-ignore
     loeffel: () => ({ matt: [stab([0, 0, 0], [0, 0.3, -0.05], 0.009, HOLZ, 7), kug(0.028, HOLZ, 0, 0.32, -0.054, 0.8, 1.2, 0.35, 9)] }), // prettier-ignore
+    // a scarf round the eyes
+    binde: () => ({ matt: [t(new THREE.CylinderGeometry(0.112, 0.112, 0.055, 22, 1, true).scale(0.86, 1, 1.05), 0x44617a, 0, 0, 0.05), stab([0.02, -0.12, 0.05], [0.05, -0.2, -0.02], 0.016, 0x44617a, 6), stab([-0.02, -0.12, 0.05], [-0.05, -0.19, -0.04], 0.016, 0x44617a, 6)] }), // prettier-ignore
     wurfholz: () => ({ matt: [stab([0, -0.15, 0], [0, 0.15, 0], 0.021, 0xc9a066, 10)] }),
     gitarre: () => {
       const bauch = (r, x, sx, f, d) => t(new THREE.CylinderGeometry(r, r, d, 26).rotateX(Math.PI / 2).scale(sx, 1, 1), f, x, 0, 0); // prettier-ignore
@@ -315,21 +317,22 @@ export const GGGADING = (() => {
     },
     // ---- a tent for two: a tunnel, the door in front
     zeltauf: v => {
-      const F = [[0x66804c, 0x4d6339], [0xc4934a, 0xa3732f], [0x5f7d99, 0x47617a]][v % 3], m = 14, SP = [[-1.12, 0.32, 0.24], [-0.95, 0.66, 0.78], [-0.45, 0.78, 1.08], [0.35, 0.8, 1.14], [0.86, 0.76, 1.04]], P = []; // prettier-ignore
+      const F = [[0x66804c, 0x4d6339], [0xc4934a, 0xa3732f], [0x5f7d99, 0x47617a]][v % 3], m = 14, SP = [[-1.12, 0.32, 0.24], [-0.95, 0.66, 0.78], [-0.45, 0.78, 1.08], [0.35, 0.8, 1.14], [0.86, 0.76, 1.04]]; // prettier-ignore
       const pt = (k, i) => {
         const w = Math.PI * (i / m),
           [y, a, h] = SP[k];
         return [Math.cos(w) * a, y, Math.pow(Math.sin(w), 0.82) * h];
       };
-      const pos = [],
-        col = [];
-      const dreieck = (a, b, c, f) => {
+      // three bands of cloth, one above the other, and the door: with a lamp inside the lower ones glow more
+      const BD = [0, 1, 2, 3].map(() => ({ pos: [], col: [] }));
+      const dreieck = (a, b, c, f, k) => {
         for (const q of [a, b, c]) {
-          pos.push(q[0], q[2], -q[1]);
+          BD[k].pos.push(q[0], q[2], -q[1]);
           C.set(f);
-          col.push(C.r, C.g, C.b);
+          BD[k].col.push(C.r, C.g, C.b);
         }
       };
+      const band = i => (i < 3 || i > m - 4 ? 0 : i < 5 || i > m - 6 ? 1 : 2);
       for (let k = 0; k + 1 < SP.length; k++)
         for (let i = 0; i < m; i++) {
           const a = pt(k, i),
@@ -337,25 +340,27 @@ export const GGGADING = (() => {
             c = pt(k + 1, i + 1),
             d = pt(k + 1, i),
             f = i > 3 && i < m - 4 ? F[0] : F[1];
-          dreieck(a, d, b, f);
-          dreieck(b, d, c, f);
+          dreieck(a, d, b, f, band(i));
+          dreieck(b, d, c, f, band(i));
         }
-      // front (with a darker door) and back
+      // front (with a lighter door) and back
       for (let i = 0; i < m; i++) {
         const e = SP.length - 1,
           tuer = i > 2 && i < m - 3;
-        dreieck([0, SP[e][0] + 0.02, 0.02], pt(e, i + 1), pt(e, i), tuer ? 0xd8cdb2 : F[1]);
-        dreieck([0, SP[0][0], 0.02], pt(0, i), pt(0, i + 1), F[1]);
+        dreieck([0, SP[e][0] + 0.02, 0.02], pt(e, i + 1), pt(e, i), tuer ? 0xd8cdb2 : F[1], tuer ? 3 : band(i));
+        dreieck([0, SP[0][0], 0.02], pt(0, i), pt(0, i + 1), F[1], 0);
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
-      g.computeVertexNormals();
-      void P;
+      const stoff = BD.map(({ pos, col }) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+        g.computeVertexNormals();
+        return g;
+      });
       const seile = [];
       for (const [x, y] of [[1, 1.35], [-1, 1.35], [0.85, -1.6], [-0.85, -1.6]]) seile.push(stab([x * 0.62, y > 0 ? 0.7 : -0.9, y > 0 ? 0.72 : 0.5], [x * 1.12, y, 0.02], 0.004, 0xe8e2d0, 4), stab([x * 1.12, y, 0], [x * 1.16, y, 0.1], 0.009, STAHL, 5)); // prettier-ignore
-      return { stoff: [g], matt: seile };
+      return { stoff0: [stoff[0]], stoff1: [stoff[1]], stoff2: [stoff[2]], stoff3: [stoff[3]], matt: seile };
     },
     // ---- a bicycle: its front looks along y
     rad: v => {
@@ -425,6 +430,7 @@ export const GGGADING = (() => {
   };
   // ---------------------------------------------------------------- made once, copied ----------------------------------------------------------------
   const BAU = new Map();
+  const tuch = () => plain({ vertexColors: true, roughness: 0.85, metalness: 0, envMapIntensity: 0.75, emissive: 0xffffff, emissiveIntensity: 0 }); // prettier-ignore
   function neu(name, v = 0) {
     const f = A[name];
     if (!f) return null;
@@ -433,7 +439,7 @@ export const GGGADING = (() => {
     if (!B) {
       const T = f(v);
       B = [];
-      for (const m of ['stoff', 'matt', 'glanz', 'glut', 'licht'])
+      for (const m of ['stoff0', 'stoff1', 'stoff2', 'stoff3', 'matt', 'glanz', 'glut', 'licht'])
         if (T[m] && T[m].length) {
           const g = T[m].length > 1 ? mergeGeometries(T[m], false) : T[m][0];
           for (const q of T[m]) if (q !== g) q.dispose();
@@ -447,8 +453,7 @@ export const GGGADING = (() => {
     g.userData.ding = name;
     for (const { geo, m } of B) {
       // (a tent has a cloth of its own: it glows when somebody inside has a light on)
-      const x = new THREE.Mesh(geo, m === 'stoff' ? M().matt.clone() : M()[m]);
-      if (m === 'stoff') x.material.emissive.setHex(0xff9c42).multiplyScalar(0);
+      const x = new THREE.Mesh(geo, m.startsWith('stoff') ? tuch() : M()[m]);
       x.userData.teil = m;
       x.userData.noMerge = true;
       x.castShadow = m !== 'licht' && m !== 'glut';

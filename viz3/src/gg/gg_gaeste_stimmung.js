@@ -249,7 +249,7 @@ export const GGGASTIM = (() => {
         s: s0,
       });
       for (let i = 0; i < 18 * g; i++) L.push({ a: 'funke', p: [q.x + Math.cos(i * 2.4) * 0.14, q.y + Math.sin(i * 2.4) * 0.14, q.z + 0.25], w: 0.013, h: 0.013, s: i + s0 }); // prettier-ignore
-      helle(q.key, L, [{ p: [q.x, q.y, q.z + 0.45 * g], cd: 38 * g, w: 10.5, gr: 0.5, fl: 0.55, c: 0xff8a38, s: s0 }]);
+      helle(q.key, L, [{ p: [q.x, q.y, q.z + 0.45 * g], cd: 30 * g, w: 10, gr: 0.5, fl: 0.55, c: 0xff8a38, s: s0 }]);
       return;
     }
     if (!an) {

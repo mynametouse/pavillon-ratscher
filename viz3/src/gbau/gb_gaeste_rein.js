@@ -150,7 +150,8 @@ export const GBGAESTE = (() => {
       programm: D.prog.filter(q => n0 >= (PR.AB[q[1]] || 1)).map(q => ({ min: q[0], id: q[1], name: q[2], war: false })), // prettier-ignore
       dunkel: o.dunkel || 21.6 * 60, // when it gets dark, minutes
       hell: 1440 + (o.hell || 5 * 60),
-      eile: 1,
+      eile: 1, // how fast the clock goes: 1 the usual, 30 at night
+      kommen: !D.einzeln, // the first ones are on their way
       regen: false,
       wirt: null,
       wespe: null,
@@ -212,7 +213,7 @@ export const GBGAESTE = (() => {
       const mit = F.G.filter(p => p.gruppe === q.gruppe),
         ab = D.einzeln
           ? D.von - 2 + (q.gruppe / gruppen) * dauer * 0.5 + mit.length * 0.9
-          : D.von - 3 + q.gruppe * Math.min(9, (Math.min(dauer, 330) * 0.14) / gruppen) + mit.length * 0.9;
+          : D.von - 3 + q.gruppe * Math.min(5, 22 / gruppen) + mit.length * 0.5;
       if (!mit.length) bleibt[q.gruppe] = zuf(70, 110);
       F.G.push(
         Object.assign(q, {
@@ -983,9 +984,13 @@ export const GBGAESTE = (() => {
       // which path he is on (each walk counts once)
       const c = N.zelle(a.x, a.y),
         k = c >= 0 ? N.weg[c] : -1;
+      // (a walk along it counts, not a step across)
       if (k !== a.aufWeg) {
-        if (k >= 0) mess.weg[k].mal++;
         a.aufWeg = k;
+        a.wegL = 0;
+      } else if (k >= 0 && a.wegL < 2.5) {
+        a.wegL += st;
+        if (a.wegL >= 2.5) mess.weg[k].mal++;
       }
     }
     // ---------------- the grill: flames, embers, one load after the other ----------------
@@ -1203,6 +1208,14 @@ export const GBGAESTE = (() => {
           i = S.L.indexOf(a.i),
           p = S.platz[i];
         if (a.dann && !T.wichtig) return frei(a);
+        // somebody who came later stands nearer to the front already: he goes first
+        const b = S.L[i + 1] === undefined ? null : F.G[S.L[i + 1]],
+          weg = Math.hypot(p[0] - a.x, p[1] - a.y);
+        if (b && b.zust === 'wartet' && weg > 0.5 && Math.hypot(p[0] - b.x, p[1] - b.y) < weg - 0.2) {
+          S.L[i] = b.i;
+          S.L[i + 1] = a.i;
+          return;
+        }
         // the queue moves up
         if (Math.hypot(p[0] - a.x, p[1] - a.y) > 0.2 && platzFrei0(p[0], p[1], a, 0.62)) {
           T.ziel = p;
@@ -1275,9 +1288,9 @@ export const GBGAESTE = (() => {
       if (q.id !== 'schlafen' && L < Math.max(2, F.n * 0.5) && F.min < q.min + 25) return;
       q.war = true;
       if (F.min > q.min + 60 && q.id !== 'schlafen') return;
-      const M = F.mach(q.id, { name: q.name, wartet: F.min < (q.min0 ?? q.min) + 40 });
+      const M = F.mach(q.id, { name: q.name, wartet: F.min < (q.min0 ?? q.min) + 60 });
       q.ging = !M.grund;
-      if (M.warten && F.min < (q.min0 ?? q.min) + 40) {
+      if (M.warten && F.min < (q.min0 ?? q.min) + 60) {
         q.war = false;
         q.min0 = q.min0 ?? q.min;
         q.min = F.min + 3;
@@ -1288,7 +1301,10 @@ export const GBGAESTE = (() => {
       F.s += dt;
       F.nr++;
       // the night goes by in a few seconds while they all sleep
-      F.eile = F.nacht && F.min < D.auf - 2 && F.G.every(a => a.zust === 'weg' || (a.drin && a.drin !== 'auto')) ? 30 : 1; // prettier-ignore
+      // while they arrive it runs slower (forty metres on foot are not half an hour)
+      const nacht = F.nacht && F.min < D.auf - 2 && F.G.every(a => a.zust === 'weg' || (a.drin && a.drin !== 'auto')); // prettier-ignore
+      if (F.kommen && (F.min > D.von + 40 || F.G.every(a => a.begruesst && !a.traegt))) F.kommen = false;
+      F.eile = nacht ? 30 : F.kommen ? 0.42 : 1;
       F.min += dt * TAKT * F.eile;
       api.dt = dt;
       AN.takt(F, dt, api);

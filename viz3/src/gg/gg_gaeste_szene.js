@@ -125,7 +125,10 @@ export const GGGASZENE = (() => {
       }
       if (!e) {
         e = ZE[i] = { o: da('zeltauf', z.x, z.y, z.az, i), auf: -1, h: -1 };
-        e.stoff = e.o.children.find(m => m.userData.teil === 'stoff').material;
+        e.stoff = e.o.children.filter(m => /^stoff/.test(m.userData.teil)).map(m => m.material);
+        e.stoff.forEach((m, k) =>
+          m.emissive.setHex([[0x8fa050, 0xffb45a, 0x7fa4d6][i % 3], 0xffd9a0][k === 3 ? 1 : 0])
+        );
       }
       S.zelte++;
       e.o.visible = true;
@@ -134,16 +137,18 @@ export const GGGASZENE = (() => {
         e.auf = z.auf;
         const u = z.auf,
           w = u < 1 ? Math.sin(u * 26) * 0.06 * (1 - u) : 0;
-        e.o.scale.set(0.7 + 0.3 * Math.min(1, u * 2), Math.max(0.05, u * u * (3 - 2 * u)) + w, 0.8 + 0.2 * Math.min(1, u * 1.6)); // prettier-ignore
-        e.o.rotation.z = w * 1.5;
+        // (first the cloth lies flat on the grass)
+        const hoch = Math.max(0, (u - 0.38) / 0.62);
+        e.o.scale.set(0.82 + 0.18 * Math.min(1, u * 1.4), 0.035 + 0.965 * hoch * hoch * (3 - 2 * hoch) + w * hoch, 0.86 + 0.14 * Math.min(1, u * 1.4)); // prettier-ignore
+        e.o.rotation.z = w * 1.5 * hoch;
         markDirty(true);
       }
       // a lamp inside, until they sleep
       const wach = dunkel && F.eile === 1 && F.G.some(a => a.drin === 'zelt' && a.tun && a.tun.zelt === i),
-        h = wach ? 0.5 : 0;
+        h = wach ? 1 : 0;
       if (e.h !== h) {
         e.h = h;
-        e.stoff.emissive.setHex(0xff9c42).multiplyScalar(h);
+        e.stoff.forEach((m, k) => (m.emissiveIntensity = h * [0.34, 0.22, 0.12, 0.42][k]));
         STIM.helle('zelt' + i, h ? [{ a: 'hof', p: [z.x, z.y, boden(z.x, z.y) + 0.6], w: 2.2, h: 1.6, k: 0.16, c: 0xffa850, fl: 0.05, s: i * 0.3 }] : null, [{ p: [z.x, z.y, boden(z.x, z.y) + 0.7], cd: 5, w: 4, gr: 0.7, fl: 0.05, c: 0xffa850, s: i * 0.3 }]); // prettier-ignore
         markDirty(true);
       }
@@ -427,7 +432,7 @@ export const GGGASZENE = (() => {
     for (const w of WA.values()) fort(w);
     WA.clear();
     momentWeg();
-    for (const e of ZE) if (e) e.stoff.dispose();
+    for (const e of ZE) if (e) for (const m of e.stoff) m.dispose();
     ZE.length = 0;
     if (FI) {
       if (FI.b) {

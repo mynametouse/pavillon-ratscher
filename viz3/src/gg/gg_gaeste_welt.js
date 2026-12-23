@@ -112,6 +112,11 @@ export const GGGAWELT = (() => {
       W.zu.push([toWorld(q, q[0], q[2]), toWorld(q, q[1], q[2]), toWorld(q, q[1], q[3]), toWorld(q, q[0], q[3])]);
     }
     for (const t of T.trees) W.zu.push(kreis(t[0], t[1], 0.18));
+    // ---- one's own car at the edge of the lane, the tractor
+    for (const v of (window.VEH && window.VEH.list) || []) {
+      const c = v.st;
+      if (c && nah([c.x, c.y])) W.zu.push(NZ.ecken(c.x, c.y, 90 - (c.psi * 180) / Math.PI, 4.7, 1.9));
+    }
     // ---- plants of the plan that one does not walk through
     if (GPLAN.ready)
       for (const it of GPLAN.state.items) {

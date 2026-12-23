@@ -23,7 +23,7 @@ export const GGGAFIG = (() => {
   const avail = () => !!PM.pclips_m && !QS.get('lowfig');
   const BASEN = new Map(), // file|colour → { gl, … }
     SETS = {}; // 'm' | 'f' → { name: { clip, speed } }
-  const CLIPS = ['idle', 'walk', 'jog', 'sit', 'talk', 'greet', 'kneelIdle', 'crawl'];
+  const CLIPS = ['idle', 'walk', 'jog', 'sit', 'talk', 'greet', 'kneelIdle'];
   const _v = new THREE.Vector3(),
     _s = new THREE.Vector3(),
     _q = new THREE.Quaternion(),
@@ -202,7 +202,7 @@ export const GGGAFIG = (() => {
   }
   // ---------------------------------------------------------------- how they stand, sit, dance ----------------------------------------------------------------
   // a pose is laid over the clip that runs: K = { t: seconds of the party, u: seconds in this pose, i, kind, sitzt, laeuft, boden, arm(e, forward, outward, bent, inward,
-  // forearm inward), dreh(bone, x, y, z), takt(bpm, phase) → −1 … 1 }; what it returns: { hoch: metres off the ground, ding: what is in the hands }
+  // forearm inward), dreh(bone, x, y, z), neig(x, y, z) the back }; what it returns: { hoch: metres off the ground, ding: what is in the hands }
   const beide = (K, ...w) => (K.arm('Left', ...w), K.arm('Right', ...w));
   const schritte = (K, tempo, hub = 0.5) => {
     for (const [e, p] of [
@@ -214,9 +214,11 @@ export const GGGAFIG = (() => {
       K.dreh(e + 'Leg', w * hub * 1.5);
     }
   };
+  // how far below the hands a thing hangs that is held at its sides
+  const TIEF = { getraenke: -0.24, blumen: -0.16, zelt: -0.14, decke: -0.06, geschenk: -0.05, kessel: -0.12 };
   const klatsch = (K, tempo, weite) => {
     const w = Math.abs(Math.sin((K.t * tempo + K.i * 0.17) * 3.1416));
-    beide(K, 0.62, 0.04, 1.25, 0.28, 0.42 - w * weite);
+    beide(K, 0.62, 0.02, 1.25, 0.34, 0.78 - w * weite);
   };
   const POSE = {
     glas: K => (K.arm('Right', 0.42, 0.05, 1.2), { glas: true }),
@@ -233,13 +235,13 @@ export const GGGAFIG = (() => {
     },
     lacht(K) {
       const w = Math.sin(K.t * 14) * 0.03;
-      K.dreh('Spine1', -0.1 + w);
+      K.neig(-0.1 + w);
       K.dreh('Head', -0.16 - w);
       return { glas: K.glas };
     },
     singt(K) {
       const w = Math.sin(K.t * 3.1);
-      K.dreh('Spine', 0, 0, w * 0.055);
+      K.neig(0, 0, w * 0.055);
       K.dreh('Head', -0.08, 0, -w * 0.06);
       if (!K.sitzt || K.i % 2) klatsch(K, 1.55, 0.4);
     },
@@ -247,17 +249,17 @@ export const GGGAFIG = (() => {
     klatschtSanft: K => (K.t + K.i * 1.7) % 6 < 2 && klatsch(K, 2.4, 0.32),
     ruft(K) {
       beide(K, 1.02, 0.1, 2.05, 0.18, 0.25);
-      K.dreh('Spine1', 0.12);
+      K.neig(0.12);
     },
     hoert: K => K.dreh('Head', 0.03, 0, Math.sin(K.t * 0.5 + K.i) * 0.05),
     freut(K) {
       beide(K, 0.72, 0, 1.75, 0.22, 0.4);
-      K.dreh('Spine1', 0, 0, Math.sin(K.t * 3.1) * 0.03);
+      K.neig(0, 0, Math.sin(K.t * 3.1) * 0.03);
     },
     puste(K) {
       const w = Math.min(1, K.u * 2.2);
-      K.dreh('Spine', w * 0.32);
-      K.dreh('Spine1', w * 0.22);
+      K.neig(w * 0.32);
+      K.neig(w * 0.22);
       K.dreh('Head', -w * 0.12);
       beide(K, 0.3, 0.05, 0.6);
     },
@@ -279,13 +281,14 @@ export const GGGAFIG = (() => {
       return { hoch: s * 0.15 - (1 - s) * 0.03 };
     },
     foto(K) {
-      // an arm round the neighbour
-      K.arm(K.i % 2 ? 'Left' : 'Right', 0.1, 0.75, 0.55);
-      K.dreh('Head', -0.03, 0, (K.i % 3) * 0.05 - 0.05);
+      // close together, one hand on the neighbour's back
+      K.arm(K.i % 2 ? 'Left' : 'Right', -0.35, 0.3, 0.5, 0.2);
+      K.neig(0, 0, (K.i % 2 ? -1 : 1) * 0.05);
+      K.dreh('Head', -0.03, 0, (K.i % 3) * 0.06 - 0.06);
     },
-    hockt: K => (beide(K, 0.55, 0.05, 0.9, 0.15), null),
+    hockt: K => (K.neig(-0.62), K.dreh('Head', -0.28), beide(K, 0.42, 0.02, 0.62, 0.12, 0.2), null),
     knipst: K => (beide(K, 1.12, 0.12, 1.12, 0.3), { ding: 'telefon', x: 0, z: 0.87, v: -0.36 }),
-    traegt: K => (beide(K, 0.42, 0.02, 1.18, 0.05), null),
+    traegt: K => (beide(K, 0.3, 0.03, 1.12, 0.06), null),
     tanz(K) {
       const s = Math.sin(K.t * 6.2 + K.i),
         c = Math.cos(K.t * 6.2 + K.i);
@@ -293,7 +296,7 @@ export const GGGAFIG = (() => {
       K.arm('Left', 0.75 + s * 0.6, 0.25, 1.25);
       K.arm('Right', 0.75 - s * 0.6, 0.25, 1.25);
       K.dreh('Hips', 0, s * 0.16, c * 0.05);
-      K.dreh('Spine1', 0, -s * 0.2, -c * 0.06);
+      K.neig(0, -s * 0.2, -c * 0.06);
       K.dreh('Head', Math.sin(K.t * 12.4) * 0.05);
       return { hoch: Math.abs(c) * 0.025 };
     },
@@ -303,12 +306,12 @@ export const GGGAFIG = (() => {
       K.arm('Left', 1.05, 0.12, 0.55, 0.05);
       K.arm('Right', 0.95, 0.12, 0.62, 0.05);
       K.dreh('Hips', 0, 0, s * 0.05);
-      K.dreh('Spine1', 0, s * 0.08, -s * 0.05);
+      K.neig(0, s * 0.08, -s * 0.05);
       return { hoch: Math.abs(s) * 0.015 };
     },
     kette(K) {
       beide(K, 1.32, 0.02, 0.18, 0.06);
-      K.dreh('Spine1', 0, 0, Math.sin(K.t * 5.6) * 0.07);
+      K.neig(0, 0, Math.sin(K.t * 5.6) * 0.07);
       K.dreh('Head', -0.05, 0, Math.sin(K.t * 5.6) * 0.08);
       if (!K.laeuft) schritte(K, 0.9, 0.3);
     },
@@ -316,7 +319,7 @@ export const GGGAFIG = (() => {
       const s = Math.sin(K.t * 5.6);
       K.arm('Right', 2.3 + s * 0.3, 0.2, 0.5);
       K.arm('Left', 0.6 - s * 0.3, 0.2, 0.9);
-      K.dreh('Spine1', 0, 0, s * 0.08);
+      K.neig(0, 0, s * 0.08);
       if (!K.laeuft) schritte(K, 0.9, 0.3);
     },
     // the arm goes back, comes through under the hip, the stick leaves the hand after a second
@@ -325,7 +328,7 @@ export const GGGAFIG = (() => {
         v = u < 0.75 ? -0.95 * Math.min(1, u / 0.5) : u < 1.02 ? -0.95 + ((u - 0.75) / 0.27) * 2.1 : Math.max(0, 1.15 - (u - 1.02) * 0.9); // prettier-ignore
       K.arm('Right', v, 0.06, 0.12);
       K.arm('Left', 0.25 - v * 0.3, 0.12, 0.3);
-      K.dreh('Spine', 0.16 + v * 0.05);
+      K.neig(0.16 + v * 0.05);
       K.dreh('RightUpLeg', 0.22);
       K.dreh('LeftUpLeg', -0.28);
       K.dreh('LeftLeg', 0.3);
@@ -333,8 +336,8 @@ export const GGGAFIG = (() => {
     },
     sucht(K) {
       const w = 0.5 + 0.5 * Math.sin(K.t * 0.9 + K.i * 2);
-      K.dreh('Spine', 0.38 + w * 0.2);
-      K.dreh('Spine1', 0.18, Math.sin(K.t * 1.3 + K.i) * 0.25);
+      K.neig(0.38 + w * 0.2);
+      K.neig(0.18, Math.sin(K.t * 1.3 + K.i) * 0.25);
       K.arm('Left', 0.75, 0.1, 0.45 + w * 0.3);
       K.arm('Right', 0.85, 0.1, 0.35);
       K.dreh('Head', -0.1, Math.sin(K.t * 1.6 + K.i) * 0.4);
@@ -344,7 +347,7 @@ export const GGGAFIG = (() => {
       K.arm('Left', 0.62, 0.5, 1.3, 0.1, 0.05);
       K.arm('Right', 0.3, 0.42, 1.25 + s * 0.4, 0.15, 0.62 + s);
       K.dreh('Head', 0.1, 0.12, Math.sin(K.t * 1.7) * 0.05);
-      K.dreh('Spine1', 0.05, 0, Math.sin(K.t * 1.7) * 0.03);
+      K.neig(0.05, 0, Math.sin(K.t * 1.7) * 0.03);
       return { ding: 'gitarre', x: 0.02, z: 0.2, v: -0.21, rz: Math.PI + 0.28 };
     },
     warm(K) {
@@ -352,7 +355,7 @@ export const GGGAFIG = (() => {
       if ((K.t + K.i * 3) % 13 < 4)
         beide(K, 0.72, 0, 1.45, 0.26, 0.42 + s * 0.06); // rubs them
       else beide(K, 0.85, 0.02, 0.62 + s * 0.03, 0.08);
-      K.dreh('Spine', 0.07);
+      K.neig(0.07);
     },
     stock(K) {
       K.arm('Right', 0.55, 0.06, 0.95, 0.12);
@@ -361,7 +364,7 @@ export const GGGAFIG = (() => {
     },
     kniet(K) {
       const s = Math.sin(K.t * 4 + K.i);
-      K.dreh('Spine', 0.28);
+      K.neig(0.28);
       K.arm('Left', 0.85 + s * 0.2, 0.05, 0.5);
       K.arm('Right', 0.85 - s * 0.25, 0.05, 0.6);
       K.dreh('Head', 0.12);
@@ -369,12 +372,12 @@ export const GGGAFIG = (() => {
     zieht(K) {
       const s = Math.sin(K.t * 2.6 + K.i);
       beide(K, 1 + s * 0.18, 0.05, 0.55 - s * 0.35);
-      K.dreh('Spine', -0.08 - s * 0.1);
+      K.neig(-0.08 - s * 0.1);
     },
     hampelt(K) {
       const s = Math.sin(K.t * 9 + K.i);
       beide(K, 0.38, -0.05, 0.62, 0.35, 0.3);
-      K.dreh('Spine', 0.14);
+      K.neig(0.14);
       K.dreh('LeftUpLeg', -0.16 - s * 0.14, 0, -0.1);
       K.dreh('LeftLeg', 0.35 + s * 0.2);
       K.dreh('RightUpLeg', -0.16 + s * 0.14, 0, 0.1);
@@ -388,14 +391,14 @@ export const GGGAFIG = (() => {
     },
     doest(K) {
       const s = Math.sin(K.t * 1.5) * 0.03;
-      K.dreh('Spine1', 0.1 + s);
+      K.neig(0.1 + s);
       K.dreh('Neck', 0.22);
       K.dreh('Head', 0.3 + s, 0, 0.16);
       beide(K, 0.2, -0.02, 0.62, 0.3, 0.35);
     },
     rad(K) {
       beide(K, 0.98, 0.12, 0.28, 0.04);
-      K.dreh('Spine', 0.2);
+      K.neig(0.2);
       K.dreh('Head', -0.18);
       for (const [e, p] of [
         ['Left', 0],
@@ -414,34 +417,58 @@ export const GGGAFIG = (() => {
       K.dreh('Head', -0.1);
       return { ding: 'teller-popcorn', x: 0, z: 0.1, v: -0.27 };
     },
-    schautFilm: K => (K.dreh('Head', -0.1, 0, (K.i % 3) * 0.05 - 0.05), beide(K, 0.12, 0.1, 0.45, 0.2)),
+    schautFilm(K) {
+      K.neig(-0.12);
+      K.dreh('Head', -0.08, 0, (K.i % 3) * 0.05 - 0.05);
+      if (K.boden && K.i % 2) {
+        // leaning back on both hands
+        for (const e of ['Left', 'Right']) K.arm(e, -0.85, 0.28, -0.5);
+      } else beide(K, 0.62, 0.02, 0.55, 0.12, 0.25);
+    },
     streckt(K) {
       const w = Math.sin(Math.min(1, K.u / 2.8) * 3.1416);
       K.arm('Left', w * 2.7, 0.32, 0.4);
       K.arm('Right', w * 2.7, 0.32, 0.25);
-      K.dreh('Spine1', -w * 0.18);
+      K.neig(-w * 0.18);
       K.dreh('Head', -w * 0.25);
     },
     nass(K) {
       K.arm('Right', 2.15, 0.1, 1.5, 0.2);
-      K.dreh('Spine', 0.12);
+      K.neig(0.12);
       K.dreh('Head', 0.12);
     },
     zeigt(K) {
       const w = Math.max(0, Math.sin((K.t * 0.32 + K.i) * 3.1416));
       K.arm('Right', w * 1.35, 0.1, 0.12 + (1 - w) * 0.3);
     },
-    kriecht: K => ({ ding: 'loeffel', hand: true, ab: 0.02, binde: true, K }),
+    // on hands and knees: the body lies level, the thighs and the arms stand under it
+    kriecht(K) {
+      const s = K.rutscht ? Math.sin(K.t * 5.2) : 0,
+        klopf = K.rutscht ? 0 : Math.max(0, Math.sin(K.t * 11));
+      K.dreh('Hips', 1.32);
+      for (const [e, v] of [
+        ['Left', s],
+        ['Right', -s],
+      ]) {
+        K.dreh(e + 'UpLeg', -1.36 + v * 0.26);
+        K.dreh(e + 'Leg', 1.52 - v * 0.1);
+        K.dreh(e + 'Foot', 0.7);
+      }
+      K.arm('Left', 1.5 - s * 0.24, 0.06, 0.1);
+      K.arm('Right', 1.62 + s * 0.24 + klopf * 0.5, 0.06, 0.25 - klopf * 0.2);
+      K.dreh('Head', -0.62, Math.sin(K.t * 1.4) * 0.3);
+      return { ding: 'loeffel', hand: true, ab: 0.02, rx: -0.5, hoch: K.knie, binde: true };
+    },
     grillt(K) {
       const u = (K.t + K.i) % 9;
       if (u < 4.5) {
         const s = Math.sin(K.t * 3.3);
         K.arm('Right', 0.82 + s * 0.08, 0.02, 0.55 + s * 0.12, 0.08);
-        K.dreh('Spine', 0.1);
+        K.neig(0.1);
         K.dreh('Head', 0.16);
       } else K.arm('Right', 0.25, 0.05, 1.3);
       K.arm('Left', 0.12, 0.25, 0.9, 0.3);
-      return { ding: 'zange', hand: true, ab: 0 };
+      return { ding: 'zange', hand: true, ab: 0, rx: u < 4.5 ? -0.75 : -1.25 };
     },
   };
   function person(vorlage, set, q) {
@@ -490,11 +517,22 @@ export const GGGAFIG = (() => {
     B.Hips.getWorldPosition(_v);
     const hy = _v.y,
       hf = -_v.z;
+    // kneeling: how far the lower knee is above the ground in the clip
+    let kn = 0;
+    if (A.kneelIdle) {
+      nur('kneelIdle');
+      mixer.update(0);
+      model.updateMatrixWorld(true);
+      kn = Math.min(...['LeftLeg', 'RightLeg'].map(k => (B[k] ? B[k].getWorldPosition(_v).y : 1))) - 0.055 * s;
+      if (!(kn > 0 && kn < 0.6)) kn = 0;
+    }
     nur('idle');
     mixer.update(0);
     model.updateMatrixWorld(true);
     B.Hips.getWorldPosition(_v);
-    const hs = _v.y; // … and standing
+    const hs = _v.y; // … and standing; a thigh is so long
+    const schenkel =
+      B.LeftUpLeg && B.LeftLeg ? B.LeftUpLeg.getWorldPosition(_v).distanceTo(B.LeftLeg.getWorldPosition(_s)) : 0.4;
     model.traverse(o => {
       if (o.isSkinnedMesh) o.frustumCulled = true;
     });
@@ -540,6 +578,7 @@ export const GGGAFIG = (() => {
     const K = {
       i: q.i,
       kind: q.kind,
+      knie: schenkel + 0.05 * s - hs, // hips above the knees on the ground
       t: 0,
       u: 0,
       weg: 0,
@@ -547,6 +586,11 @@ export const GGGAFIG = (() => {
         if (x) boneTurn(sv, _q, B[b], 1, 0, 0, x);
         if (y) boneTurn(sv, _q, B[b], 0, 1, 0, y);
         if (z) boneTurn(sv, _q, B[b], 0, 0, 1, z);
+      },
+      // the back bends in its two upper joints (the thighs hang at the lowest one)
+      neig(x, y = 0, z = 0) {
+        K.dreh('Spine1', x * 0.55, y * 0.5, z * 0.55);
+        K.dreh('Spine2', x * 0.45, y * 0.5, z * 0.45);
       },
       arm(e, vor, seit = 0, beuge = 0, ein = 0, ein2 = 0) {
         const l = e === 'Left' ? 1 : -1,
@@ -624,7 +668,7 @@ export const GGGAFIG = (() => {
         const laeuft = a.v > 0.08 && !faehrt,
           p = a.zust === 'grillt' ? 'grillt' : faehrt ? 'rad' : a.pose;
         let want = 'idle';
-        if (p === 'kriecht') want = 'crawl';
+        if (p === 'kriecht') want = 'idle';
         else if (laeuft) want = a.v > 1.9 * (q.kind ? 0.8 : 1) ? 'jog' : 'walk';
         else if (sitzt > 0.35 || boden || faehrt) want = 'sit';
         else if (p === 'kniet' || p === 'hockt') want = 'kneelIdle';
@@ -651,7 +695,6 @@ export const GGGAFIG = (() => {
         }
         A.walk.timeScale = THREE.MathUtils.clamp(a.v / geh, 0.5, 1.7);
         if (A.jog) A.jog.timeScale = THREE.MathUtils.clamp(a.v / renn, 0.6, 1.5);
-        if (A.crawl) A.crawl.timeScale = a.kriechV ? 1.3 : 0.12;
         A.idle.timeScale = q.alter > 60 ? 0.75 : 0.9;
         for (const [b, o] of sv) b.quaternion.copy(o);
         sv.clear();
@@ -664,21 +707,37 @@ export const GGGAFIG = (() => {
         }
         model.updateMatrixWorld(true);
         model.getWorldQuaternion(_q).invert();
-        if (boden)
-          for (const e of ['Left', 'Right']) {
-            boneTurn(sv, _q, B[e + 'UpLeg'], 1, 0, 0, 0.02);
-            boneTurn(sv, _q, B[e + 'Leg'], 1, 0, 0, e === 'Left' ? -1.25 : -0.95);
+        if (boden) {
+          // on the grass: the knees up, or one leg stretched out, a hand behind him
+          const lang = q.i % 3;
+          for (const [e, k] of [
+            ['Left', 1],
+            ['Right', 2],
+          ]) {
+            boneTurn(sv, _q, B[e + 'UpLeg'], 1, 0, 0, lang === k ? -0.2 : -0.68);
+            boneTurn(sv, _q, B[e + 'Leg'], 1, 0, 0, lang === k ? -1.12 : 0.12);
           }
+          if (!p && !a.teller && lang) {
+            const l = lang === 1 ? 'Right' : 'Left';
+            boneTurn(sv, _q, B[l + 'Arm'], 0, 0, 1, l === 'Left' ? 0.3 : -0.3);
+            boneTurn(sv, _q, B[l + 'Arm'], 1, 0, 0, 0.75);
+            boneTurn(sv, _q, B[l + 'ForeArm'], 1, 0, 0, 0.45);
+          }
+        }
         // ---- the pose over it
         K.t = F.s;
         K.u = F.s - a.pt;
         K.sitzt = sitzt > 0.5 || boden;
+        K.boden = boden;
         K.laeuft = laeuft;
         K.weg = weg;
+        K.rutscht = !!a.kriechV;
         K.glas = !!a.glas;
         const E =
           (p && (!laeuft || p === 'kette' || p === 'fuehrt' || p === 'traegt') && POSE[p] && POSE[p](K)) || null;
-        hoch += (((E && E.hoch) || 0) - hoch) * Math.min(1, t * 22);
+        const zielH = want === 'kneelIdle' ? -kn : (E && E.hoch) || 0;
+        // (down on the knees takes its time, a hop does not)
+        hoch += (zielH - hoch) * Math.min(1, t * (zielH < -0.04 || hoch < -0.04 ? 6 : 22));
         const hh = K.sitzt ? hy : hs;
         // ---- carried in front of him with both hands; a tent, a blanket under the arm looks the same from far
         const trag = haelt ? hat('traegt', a.traegt) : hat('traegt', null);
@@ -689,7 +748,7 @@ export const GGGAFIG = (() => {
           B.RightHand.getWorldPosition(_s);
           _v.add(_s).multiplyScalar(0.5);
           g.worldToLocal(_v);
-          trag.position.set(0, _v.y + 0.035, _v.z - 0.09);
+          trag.position.set(0, _v.y + 0.03 + (TIEF[a.traegt] || 0), _v.z - 0.09);
         }
         // ---- the plate in the left hand, the glass in the right; now and then the hand goes to the mouth
         const ruhig = !laeuft && a.zust !== 'setzt' && a.zust !== 'auf',
@@ -713,11 +772,20 @@ export const GGGAFIG = (() => {
         // ---- what belongs to the pose: a guitar, a stick, the tongs
         const w = hat('zeug', E && E.ding);
         if (T || GL || w || (E && E.binde)) model.updateMatrixWorld(true);
+        const bi = hat('binde', E && E.binde ? 'binde' : null);
+        if (bi && B.Head) {
+          B.Head.getWorldPosition(_v);
+          g.worldToLocal(_v);
+          bi.position.set(_v.x, _v.y + 0.02, _v.z - 0.06);
+          bi.rotation.set(p === 'kriecht' ? 0.55 : 0, 0, 0);
+        }
         if (T) anHand(T, B.LeftHand, 0.07, 0.015);
         if (GL) anHand(GL, B.RightHand, 0.06, -0.055);
         if (w) {
-          if (E.hand) anHand(w, B.RightHand, 0.05, E.ab || 0);
-          else {
+          if (E.hand) {
+            anHand(w, B.RightHand, 0.05, E.ab || 0);
+            w.rotation.x = E.rx || 0;
+          } else {
             w.position.set(E.x || 0, E.z < 0.8 || K.sitzt ? hh + (E.z > 0.8 ? 0.62 : E.z) : q.h * E.z, E.v || 0);
             w.rotation.set(E.rx || 0, E.ry || 0, E.rz || 0);
           }
