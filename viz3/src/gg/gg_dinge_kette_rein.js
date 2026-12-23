@@ -194,6 +194,8 @@ export const GGKETTEREIN = (() => {
         for (const s of [-1, 1])
           K.ring('bambusring', [c[0], c[1], c[2] + pr[s < 0 ? 0 : 14][1]], pr[0][0], 0.0036, 'z', { seg: 10, rad: 3 });
         K.hof(c, r * 4.2, { farbe: SCHEIN[f], k: 0.5, stumm: true });
+        // the candle behind the paper
+        K.hof([c[0], c[1], c[2] - r * 0.12], r * 2.9, { vor: r * 1.04, k: 0.9, farbe: SCHEIN[f], stumm: true });
         K.lampe(c, { cd: 14 * r, weite: 3.2 + 6 * r, gr: r * 1.5, farbe: SCHEIN[f] });
       }
     },

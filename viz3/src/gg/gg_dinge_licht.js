@@ -21,6 +21,7 @@ export const GGD_LICHT = {
     solar: { c: 0x1b2740, r: 0.18, me: 0.35 },
     wachs: { c: 0xf1e4c4, r: 0.55, glow: 0xffa03c, kraft: 0.42 },
     milch: { c: 0xefece2, r: 0.38, glow: 0xffdca8, kraft: 1.0 },
+    milchkugel: { c: 0xefece2, r: 0.38, glow: 0xffc284, kraft: 0.34 }, // (a large one is not white all over: the lamp in it is a halo of its own)
     docht: { c: 0x1a1512, r: 1 },
     schilfhalm: { c: 0x4e5a3a, r: 0.8 },
     zapfen: { c: 0x7a5638, r: 0.95 },
@@ -33,10 +34,10 @@ export const GGD_LICHT = {
     wurst: { c: 0x8c4a2c, r: 0.45 },
     stirn: { bild: 'stirn', c: 0xcfab78 },
     // paper lanterns, pennants of old cloth (gg_dinge_kette_rein.js)
-    lampion1: { c: 0xf2e4c8, r: 0.9, glow: 0xffb45e, kraft: 0.85, zwei: true },
-    lampion2: { c: 0xe8b7a4, r: 0.9, glow: 0xff8f6a, kraft: 0.75, zwei: true },
-    lampion3: { c: 0xc9d8b4, r: 0.9, glow: 0xb6d67e, kraft: 0.6, zwei: true },
-    lampion4: { c: 0xe9a55c, r: 0.9, glow: 0xff8a2c, kraft: 0.8, zwei: true },
+    lampion1: { c: 0xf2e4c8, r: 0.9, glow: 0xffb45e, kraft: 0.4, zwei: true },
+    lampion2: { c: 0xe8b7a4, r: 0.9, glow: 0xff8f6a, kraft: 0.38, zwei: true },
+    lampion3: { c: 0xc9d8b4, r: 0.9, glow: 0xb6d67e, kraft: 0.32, zwei: true },
+    lampion4: { c: 0xe9a55c, r: 0.9, glow: 0xff8a2c, kraft: 0.4, zwei: true },
     wimpelblau: { c: 0x5f7f9c, r: 0.95, zwei: true },
     wimpelgelb: { c: 0xdcae4e, r: 0.95, zwei: true },
     wimpelgruen: { c: 0x7f9a72, r: 0.95, zwei: true },
@@ -972,7 +973,7 @@ export const GGD_LICHT = {
         [0.22, 0.2, 0.15],
         [0.48, -0.2, 0.11],
       ]) {
-        K.kugel('milch', [x, y, r * 0.985], r, { gl: true, seg: [24, 16] });
+        K.kugel('milchkugel', [x, y, r * 0.985], r, { gl: true, seg: [24, 16] });
         K.dreh(
           'kunststoff',
           [x, y, 0],
@@ -984,6 +985,8 @@ export const GGD_LICHT = {
           { seg: 16 }
         );
         K.hof([x, y, r], r * 4.6);
+        // the lamp in it shines through the skin: brightest where one looks straight in
+        K.hof([x, y, r * 0.985], r * 3.1, { vor: r * 1.03, k: 1.1, farbe: 0xffd3a0, stumm: true });
         K.lache(x, y, r * 5);
         for (let i = 0; i < 4; i++) {
           const a = R() * 6.28;

@@ -108,20 +108,18 @@ export const GGWAND = (() => {
         V[i * 3 + 2] = x * n[0] + y * n[1];
       }
       const G = geo.groups && geo.groups.length && Array.isArray(o.material) ? geo.groups : null,
+        // (a furnished house has some hundred thousand triangles: what is not near the outside of this wall is passed over first)
         tri = (a, b, art1) => {
           for (let k = a; k + 2 < b; k += 3) {
-            const q = [0, 1, 2].map(j => {
-              const i = (ix ? ix.getX(k + j) : k + j) * 3;
-              return [V[i], V[i + 1], V[i + 2]];
-            });
-            if (
-              q.every(v => v[2] > 0.4) ||
-              q.every(v => v[2] < -0.3) ||
-              q.every(v => v[0] < -W) ||
-              q.every(v => v[0] > W)
-            )
-              continue;
-            REIN.male(K, q[0], q[1], q[2], art1);
+            const i = (ix ? ix.getX(k) : k) * 3,
+              j = (ix ? ix.getX(k + 1) : k + 1) * 3,
+              l = (ix ? ix.getX(k + 2) : k + 2) * 3,
+              d0 = V[i + 2],
+              d1 = V[j + 2],
+              d2 = V[l + 2];
+            if ((d0 > 0.4 && d1 > 0.4 && d2 > 0.4) || (d0 < -0.3 && d1 < -0.3 && d2 < -0.3)) continue;
+            if ((V[i] < -W && V[j] < -W && V[l] < -W) || (V[i] > W && V[j] > W && V[l] > W)) continue;
+            REIN.male(K, [V[i], V[i + 1], d0], [V[j], V[j + 1], d1], [V[l], V[l + 1], d2], art1);
           }
         },
         zahl = ix ? ix.count : P.count,
