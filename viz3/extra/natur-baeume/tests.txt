@@ -1,10 +1,8 @@
 # natur-baeume (22.12.2026): the garden's trees and shrubs – crowns with light and volume, leaf sprays, kinds with a character of their own.
-# Own checks, what they cost beside the published page, the tall alder beside the wooden house before (published page) and after, pictures
-# from fixed places through the day and the year, and the neighbours that draw with the tree kit
+# Own checks, pictures from fixed places through the day and the year, and the neighbours that draw with the tree kit. By hand when the leaf
+# material changes: natur_baeume_zeit (a picture's time beside the published page), natur_baeume_blick:name=vorher,seite=live (the same places there)
 natur_baeume
-natur_baeume_zeit
-natur_baeume_blick:name=vorher,seite=live,bild=juni-13,nur=erle
-natur_baeume_blick:name=jetzt,bild=juni-13+juni-19.5+126-13+winter-13,nur=erle+norden+apfel+hecke+vogel_tief+krone
+natur_baeume_blick:name=jetzt,bild=juni-13+juni-19.5+126-13+winter-13,nur=erle+norden+apfel+hecke+vogel_tief
 garten_laub
 garten_jahr
 garten_bestand2
