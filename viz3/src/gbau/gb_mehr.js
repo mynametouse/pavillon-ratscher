@@ -10,8 +10,9 @@ import { FORMEN } from './gb_mehr_formen.js';
 import { HAEUSER2 } from './gb_mehr_haeuser.js';
 import { AUSSEN2 } from './gb_mehr_aussen.js';
 import { BACH2 } from './gb_mehr_bach.js';
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 export const GBMEHR = (() => {
-  const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2],
+  const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2, TIERE2], // natur-tierchen: TIERE2
     alle = k => Object.assign({}, ...L.map(m => m[k] || {}));
   return {
     typen: (H, KLEIN) => L.flatMap(m => (m.typen ? m.typen(H, KLEIN) : [])),

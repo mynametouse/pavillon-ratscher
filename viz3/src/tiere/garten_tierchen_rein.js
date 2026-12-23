@@ -162,7 +162,7 @@ export const GTREIN = (() => {
       name: 'Igel',
       latin: 'Erinaceus europaeus',
       grund: 0.18,
-      braucht: { hecke: 0.35, laub: 0.4, holz: 0.2, kompost: 0.1, wiese: 0.1 },
+      braucht: { igelhaus: 0.45, hecke: 0.35, laub: 0.4, holz: 0.2, kompost: 0.1, wiese: 0.15 },
       zeit: l => auf(1, -4, l.el) * zw(l, 85, 318) * auf(3, 7, l.temp),
       size: '20–30 cm, 0,8–1,5 kg; bis 8000 Stacheln',
       wann: 'Von Ende März bis Mitte November, ab der Dämmerung. Den Winter verschläft er in einem Nest aus Laub.',
@@ -208,7 +208,7 @@ export const GTREIN = (() => {
       name: 'Grasfrosch',
       latin: 'Rana temporaria',
       grund: 0.35,
-      braucht: { teich: 0.6, lauf: 0.25, wiese: 0.1, laub: 0.05 },
+      braucht: { teich: 0.6, lauf: 0.25, wiese: 0.2, laub: 0.05 },
       zeit: l => zw(l, 60, 300) * auf(4, 9, l.temp) * (0.45 + 0.55 * Math.max(nacht(l), l.nass)),
       size: '6–9 cm',
       wann: 'Von März bis Oktober; im März knurren die Männchen leise am Laichgewässer.',
@@ -271,7 +271,7 @@ export const GTREIN = (() => {
       name: 'Zauneidechse',
       latin: 'Lacerta agilis',
       grund: 0.08,
-      braucht: { stein: 0.6, holz: 0.2, sand: 0.1, wiese: 0.05 },
+      braucht: { stein: 0.6, holz: 0.2, sand: 0.1, wiese: 0.15 },
       zeit: l => zw(l, 95, 270) * auf(12, 24, l.el) * auf(13, 18, l.temp) * auf(0.85, 0.5, l.wolken) * trocken(l),
       size: '18–24 cm mit Schwanz',
       wann: 'Von April bis September, wenn die Sonne die Steine wärmt.',
@@ -286,7 +286,7 @@ export const GTREIN = (() => {
       name: 'Blindschleiche',
       latin: 'Anguis fragilis',
       grund: 0.05,
-      braucht: { kompost: 0.3, laub: 0.2, stein: 0.2, holz: 0.15, wiese: 0.1 },
+      braucht: { kompost: 0.3, laub: 0.2, stein: 0.2, holz: 0.15, wiese: 0.25 },
       zeit: l => zw(l, 90, 285) * auf(0, 8, l.el) * auf(35, 20, l.el) * auf(11, 16, l.temp),
       size: '30–45 cm',
       wann: 'Von April bis Oktober, morgens und am späten Nachmittag.',
@@ -316,7 +316,7 @@ export const GTREIN = (() => {
       name: 'Hain-Bänderschnecke',
       latin: 'Cepaea nemoralis',
       grund: 0.35,
-      braucht: { beet: 0.15, hecke: 0.2, wiese: 0.15 },
+      braucht: { beet: 0.15, hecke: 0.2, wiese: 0.2 },
       zeit: l => zw(l, 85, 305) * auf(5, 9, l.temp) * auf(0.15, 0.5, l.nass),
       size: 'Gehäuse etwa 2 cm',
       wann: 'Von März bis Oktober, nach Regen.',
@@ -353,7 +353,8 @@ export const GTREIN = (() => {
   // ---------- what the planned things offer ----------
   const TAGS = [
     ['hecke', /hecke|benjes/],
-    ['laub', /laub(?!e)|igelhaus/],
+    ['laub', /laub(?!e)/],
+    ['igelhaus', /igelhaus/],
     ['holz', /holzlager|holzsto|holzstapel|brennholz|totholz|reisig|benjes|steinundholz/],
     ['stein', /trockenmauer|steingarten|steinhaufen|lesestein|hangterrasse|gabion|mauer-frei|findling/],
     ['teich', /teich/],
@@ -363,7 +364,7 @@ export const GTREIN = (() => {
     ['kompost', /kompost/],
     ['wiese', /wiese/],
     ['beet', /beet|stauden|gemuese|kraeuter/],
-    ['sand', /sandkasten|sand\b/],
+    ['sand', /sandkasten|sand\b|steinhaufen/], // (the heap of field stones has its bed of sand)
     ['platz', /platten|platz|holzdeck|terrasse/],
     ['lampe', /lampe|laterne|leuchte|licht/],
     ['haus', /laube|haus$|schuppen|sauna|orangerie|kubus/],
@@ -373,7 +374,8 @@ export const GTREIN = (() => {
     if (typ === 'ding' && o && Array.isArray(o.moebel) && o.moebel[0]) s = String(o.moebel[0].d || '').toLowerCase();
     if (o && (o.pflanzung === 'steingarten' || o.decke === 'stein')) s += ' steingarten';
     if (o && o.decke === 'wiese') s += ' wiese';
-    return TAGS.filter(([, re]) => re.test(s)).map(t => t[0]);
+    // (a feeder and a hedgehog's hut are no houses one goes into)
+    return TAGS.filter(([t, re]) => re.test(s) && !(t === 'haus' && /futter|igel/.test(s))).map(t => t[0]);
   }
   function merkmale(items) {
     const G = {};
@@ -400,6 +402,7 @@ export const GTREIN = (() => {
   const WORT = {
     hecke: 'Hecke',
     laub: 'Laubhaufen',
+    igelhaus: 'Igelhaus',
     holz: 'Holzstapel',
     stein: 'Trockenmauer',
     teich: 'Teich',
@@ -445,7 +448,7 @@ export const GTREIN = (() => {
       text:
         `Hierher kommen: ${namen(W2.map(nm))}.` +
         (tipp
-          ? ` ${nm(tipp.id)} noch lieber mit ${{ hecke: 'einer Hecke', laub: 'einem Laubhaufen', holz: 'einem Holzstapel', stein: 'einer Trockenmauer', teich: 'einem Teich', lauf: 'einem Bachlauf', nist: 'einem Nistkasten', futter: 'einem Futterhaus', kompost: 'einem Kompost', wiese: 'einer Blumenwiese', sand: 'offenem Sand', lampe: 'Licht am Abend' }[tipp.tag]}.`
+          ? ` ${W2.length > 1 ? nm(tipp.id) + ' noch' : 'Noch'} lieber mit ${{ hecke: 'einer Hecke', laub: 'einem Laubhaufen', igelhaus: 'einem Igelhaus', holz: 'einem Holzstapel', stein: 'einer Trockenmauer', teich: 'einem Teich', lauf: 'einem Bachlauf', nist: 'einem Nistkasten', futter: 'einem Futterhaus', kompost: 'einem Kompost', wiese: 'einer Blumenwiese', sand: 'offenem Sand', lampe: 'Licht am Abend' }[tipp.tag]}.`
           : ''),
     };
   }

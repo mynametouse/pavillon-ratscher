@@ -1,11 +1,11 @@
 # natur-tierchen (Falko 22.12.2026: „Kleine Tiere überall“): the small animals of the garden in the page – who comes at which hour, that each
 # does what it does (worm, nut, ball, plop, dust bath, dive), flees in its own way, is found in the discovery book, sleeps in the plan, costs one
 # draw call each; and pictures of each from near and in the garden (out/natur_tierchen/ – look at them).
-#   python3 viz3/test/natur_tierchen.py 9216 [garten,nah]
+#   python3 viz3/test/natur_tierchen.py 9216 [garten,nah,dinge]     dinge: what one plans for them – nest box, feeder, heaps, hedgehog's hut
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
 port = sys.argv[1] if len(sys.argv) > 1 else '8951'
-want = set((sys.argv[2] if len(sys.argv) > 2 else 'garten,nah').split(','))
+want = set((sys.argv[2] if len(sys.argv) > 2 else 'garten,nah,dinge').split(','))
 only = sys.argv[3].split(',') if len(sys.argv) > 3 else None
 ck = lib.Checks('natur_tierchen')
 OUT = lib.out('natur_tierchen')
@@ -146,5 +146,47 @@ with lib.browser() as b:
             at(h, 0, d); E(f"GTIERCHEN.leer(); GTIERCHEN.probe = {json.dumps({'regen': 0, 'nass': 0, 'wolken': 0.2, **pr})}; 0"); steh(ort[0], ort[1], 0)
             ck(f'{id_} passes by', E(f"GTIERCHEN.rufe('{id_}')"))
             lauf(1)
+    if 'dinge' in want:
+        E("GTIERCHEN.halt = false; GTIERCHEN.leer(); GTIERCHEN.max = 5; GAME.setView3(false, true); 0")
+        E("""(() => { GBAU.clear(); const N = LAGE.nach, setz = (t, x, y, o) => { const p = N(x, y); return GBAU.add(t, p[0], p[1], { az: LAGE.az(-90), o }); };
+          window.__d = { nistkasten: setz('nistkasten', -5, -5.5, {}), futterhaus: setz('futterhaus', -2.5, -5.5, {}), laubhaufen: setz('laubhaufen', -0.6, -8, {}), steinhaufen: setz('steinhaufen', -3.2, -10, {}), igelhaus: setz('igelhaus', -6, -9, {}) }; })(); 0""")
+        steps(1.2)
+        st = J("GTIERCHEN.state().garten")
+        ck('the animals know the five things', all(st.get(k) for k in ('nist', 'futter', 'laub', 'stein', 'igelhaus')), str(st))
+        ck('the plan says whom each of them brings', all('Hierher kommen: ' in (z or '') for z in J("Object.values(__d).map(id => GG.teile.find(t => t.id === 'tierchen').html({ art: 'bau', id }))")),
+           E("GG.teile.find(t => t.id === 'tierchen').html({ art: 'bau', id: __d.igelhaus }).replace(/<[^>]+>/g, '')"))
+        ck('each has a plan to build it by', all(n >= 4 for n in J("Object.values(__d).map(id => GBWERK.planVon(GB3D.LIVE.get(id).B).schritte.length)")))
+        z = J("Object.keys(__d).map(k => { let n = 0; GB3D.LIVE.get(__d[k]).group.traverse(o => { if (o.isMesh && o.visible) n++; }); return [k, n, GB3D.LIVE.get(__d[k]).tris]; })")
+        ck('each is one mesh', all(n <= 1 for _, n, _ in z), str(z))
+        front = (E("GBAU.state.items.find(i => i.id === __d.nistkasten).az") - 90) % 360
+        def bis(bed, n=700):
+            return E("(() => { for (let i = 0; i < %d; i++) { for (let k = 0; k < 3; k++) __takt(0.04); if (GTIERCHEN.live[0] && (%s)) return i; } return -1; })()" % (n, bed))
+        def bild(name, D, eh, dw):
+            a = J("(() => { const a = GTIERCHEN.live[0]; return [a.x, a.y, a.z]; })()"); w = math.radians(front + dw)
+            v = [a[0] + math.sin(w) * D, a[1] + math.cos(w) * D, a[2] + eh, front + dw + 180, -math.degrees(math.atan2(eh - 0.05, D))]
+            E("GTIERCHEN.halt = true; 0"); view(*v, 26); steps(0.3); E("GTIERCHEN.zeige(); 0"); view(*v, 26); lib.shot(pg, OUT, name); E("GTIERCHEN.halt = false; 0")
+        stand = J("LAGE.nach(2.5, -2.5)")
+        def holt(id_, was, pr, d, h):
+            at(h, 0, d); steh(stand[0], stand[1])
+            E(f"GTIERCHEN.leer(); GTIERCHEN.max = 3; GTIERCHEN.probe = {json.dumps({'regen': 0, 'nass': 0, 'wolken': 0.2, **pr})}; 0")
+            ok = E(f"GTIERCHEN.rufe('{id_}')"); E("GTIERCHEN.wahlT = 1e9; 0")
+            if was: E(f"GTIERCHEN.live[0].heim = GTIERCHEN.umgebung().ding.find(q => q.was === '{was}'); 0")
+            return ok
+        ok = holt('kohlmeise', 'nistkasten', {'el': 40, 'temp': 14}, (5, 12), 10)
+        k = bis("GTIERCHEN.live[0].stamm && GTIERCHEN.live[0].stamm.t === null && !GTIERCHEN.live[0].unter")
+        if ck('in May a tit clings to the hole of the nest box', ok and k >= 0, str(k)):
+            lauf(0.3); bild('ding_nistkasten', 1.1, 0.1, 40)
+            # (one step back, and once more: so near she would not stay)
+            holt('kohlmeise', 'nistkasten', {'el': 40, 'temp': 14}, (5, 12), 10)
+            ck('… slips in and comes out again', bis("GTIERCHEN.live[0].unter") >= 0 and bis("!GTIERCHEN.live[0].unter", 120) >= 0 and E("GTIERCHEN.stat.kasten") > 0)
+        ok = holt('blaumeise', 'futterhaus', {'el': 15, 'temp': 0}, (12, 20), 11)
+        k = bis("GTIERCHEN.live[0].sitzt && GTIERCHEN.live[0].sitzt.was === 'futterhaus' && !GTIERCHEN.live[0].luft")
+        if ck('in winter a tit sits on the rim of the feeder', ok and k >= 0, str(k)): lauf(0.4); bild('ding_futterhaus', 1.3, 0.14, 25)
+        da = 0
+        for n in range(4):
+            holt('haussperling', None, {'el': 15, 'temp': 0}, (12, 20), 11)
+            da = max(da, bis("GTIERCHEN.live.filter(a => a.sitzt && a.sitzt.was === 'futterhaus' && !a.luft).length >= 2", 160))
+            if da > 0: break
+        if ck('the sparrows come to it together', da > 0, str(da)): lauf(0.4); bild('ding_spatzen', 1.6, 0.2, 30)
     ck.errors(errs)
 ck.done()

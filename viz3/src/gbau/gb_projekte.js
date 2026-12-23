@@ -14,6 +14,7 @@
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 export const GBPROJ = (() => {
   const VON = 2026,
     BIS = 2040;
@@ -49,6 +50,7 @@ export const GBPROJ = (() => {
     fruehbeet: 5,
     grill: 14,
     insektenhotel: 4,
+    ...TIERE2.STUNDEN, // natur-tierchen
     // per m²
     holzdeck: 2.5,
     rasen: 0.15,

@@ -28,6 +28,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { TARTEN } from './tiere_arten.js';
 import { TIERE } from './tiere.js';
+import { TIERE2 } from '../gbau/gb_mehr_tierchen.js';
 import { GTREIN } from './garten_tierchen_rein.js';
 import { GTKOERPER } from './garten_tierchen_koerper.js';
 import { GTTON } from './garten_tierchen_ton.js';
@@ -176,6 +177,7 @@ export const GTIERCHEN = (() => {
           h: it.o.h || 0.5,
           tags: GTREIN.zieht(it.typ, it.o),
           flach: FLACH.test(it.typ),
+          sitz: TIERE2.sitz(it.typ, it.o),
           dach: !!f.roof,
           get root() {
             const l = GB3D.LIVE.get(it.id);
@@ -213,7 +215,8 @@ export const GTIERCHEN = (() => {
     const V = (x, y, art) => frei(x, y, 0.1) && U.versteck.push({ x, y, art });
     for (const q of U.ding) {
       if (q.flach) continue;
-      const art = q.tags.find(t => /hecke|laub|holz|stein|kompost/.test(t)) || 'wand';
+      const art =
+        q.tags.find(t => /hecke|laub|holz|stein|kompost/.test(t)) || (q.tags.includes('igelhaus') ? 'laub' : 'wand');
       for (let k = -q.hx; k <= q.hx + 0.01; k += Math.max(0.5, q.hx / 4))
         for (const s of [1, -1]) V(...welt(q, k, s * (q.hy + 0.3)), art);
     }
@@ -425,11 +428,20 @@ export const GTIERCHEN = (() => {
     a.o.kopf = rnd(-0.9, 0.9);
     a.o.kipp = Math.random() < 0.4 ? rnd(-0.5, 0.5) : 0;
   };
+  // the places a thing keeps for birds (gbau/gb_mehr_tierchen.js): the feeder's rim, the hole of the nest box; k: which one
+  function platzAn(q, art, k) {
+    const M = ((q && q.sitz) || []).filter(s => s.art === art);
+    if (!M.length) return null;
+    const s = M[(k ?? Math.floor(Math.random() * M.length)) % M.length],
+      p = welt(q, s.x, s.y),
+      v = welt(q, s.x + s.nx, s.y + s.ny);
+    return { x: p[0], y: p[1], z: (KERN.ground(q.x, q.y) || 0) + s.z, nx: v[0] - p[0], ny: v[1] - p[1], q, art };
+  }
   // where a tit goes next: its box or the feeder, a trunk, the hedge's top, a bench, an eave
   function meisenziel(a) {
     const w = Math.random();
-    if (a.heim && w < 0.5) {
-      const p = safe(() => GTORT.warte(a.heim), null);
+    if (a.heim && w < 0.55) {
+      const p = platzAn(a.heim, 'loch') || platzAn(a.heim, 'rand') || safe(() => GTORT.warte(a.heim), null);
       if (p) return { ...p, q: a.heim };
     }
     if (w < 0.75) {
@@ -568,7 +580,11 @@ export const GTIERCHEN = (() => {
           const g = S.zeit - S.grab.t < 90,
             nah = g || ich.still > 4;
           const warteZeit = a.hoch && Math.random() < 0.62,
-            s = !a.hoch && Math.random() < 0.2 ? sitzplatz(a.x, a.y, 0.5, 8, null, 1.7) : null;
+            // (while somebody digs its look-out is close by: the handle of the spade, the next stone)
+            s =
+              !a.hoch && Math.random() < 0.2
+                ? sitzplatz(g ? S.grab.x : a.x, g ? S.grab.y : a.y, 0.5, g ? 3.5 : 8, null, 1.7)
+                : null;
           if (warteZeit) {
             // stays on its look-out, turns round now and then
             if (Math.random() < 0.4) a.az += rnd(90, 200);
@@ -632,7 +648,20 @@ export const GTIERCHEN = (() => {
           if (!p) break;
           yield* flieg(a, p.x, p.y, p.z, { bogen: 1 });
           a.sitzt = p.q || null;
-          if (p.t) {
+          if (p.art === 'loch') {
+            // at the hole: she clings to the board, looks about, slips in; from April to July the young beg inside, and soon she is out for the next beakful
+            a.stamm = { t: null, ang: 0, h: p.z, auf: 1, nx: p.nx, ny: p.ny, lx: 0, ly: 0 };
+            a.hoch = true;
+            yield* warte(a, rnd(0.8, 1.8), (u, t) => (a.o.kopf = Math.sin(t * 5) * 0.8));
+            const brut = L.m >= 3 && L.m <= 6; // (April to July)
+            a.unter = true;
+            S.stat.kasten = (S.stat.kasten || 0) + 1;
+            if (brut) GTTON.play('meise', a.x, a.y, 0.45);
+            yield* warte(a, brut ? rnd(3, 7) : rnd(1.5, 4));
+            a.unter = false;
+            a.o.kopf = 0;
+            yield* warte(a, rnd(0.3, 0.8));
+          } else if (p.t) {
             // along the bark, head up, head down, a peck into every crack
             let ang = p.ang,
               h = p.z;
@@ -645,9 +674,10 @@ export const GTIERCHEN = (() => {
             }
           } else {
             const isst = p.q && p.q === a.heim && a.heim.tags.includes('futter');
+            if (p.art === 'rand') a.az = (Math.atan2(-p.nx, -p.ny) * 180) / Math.PI;
             for (let k = 0; k < (isst ? 6 : 3); k++) {
               kopf(a);
-              if (Math.random() < 0.4) a.az += rnd(-120, 120);
+              if (Math.random() < (isst ? 0.15 : 0.4)) a.az += rnd(-120, 120);
               yield* warte(a, rnd(0.4, 1.2), (u, t) => (a.o.pick = Math.sin(t * 11) > (isst ? 0.1 : 0.75) ? 0.8 : 0));
             }
           }
@@ -674,14 +704,20 @@ export const GTIERCHEN = (() => {
       start: (a, i, schar) => {
         if (!i) {
           const h = U.versteck.filter(v => /hecke|wand/.test(v.art) && weit(v) > 5.5 && weit(v) < 15),
-            q = h.length ? wahl(h) : null;
-          schar.p = (q && platz(q.x, q.y, 0.4, 2.5, false, 0.2, 0.1)) || platz(ich.x, ich.y, 6.5, 13, true, 0.2, 0.1);
+            q = h.length ? wahl(h) : null,
+            f = U.ding.filter(d => (d.sitz || []).some(s => s.art === 'rand') && weit(d) > 4.4 && weit(d) < 24);
+          // (a feeder draws them, in winter nearly always)
+          schar.f = f.length && Math.random() < (L.m >= 10 || L.m <= 2 ? 0.9 : 0.5) ? wahl(f) : null;
+          schar.p =
+            (schar.f && platz(schar.f.x, schar.f.y, 0.3, 1.6, false, 0.2, 0.1)) ||
+            (q && platz(q.x, q.y, 0.4, 2.5, false, 0.2, 0.1)) ||
+            platz(ich.x, ich.y, 6.5, 13, true, 0.2, 0.1);
           schar.staub = L.el > 14 && L.temp > 14 && L.nass < 0.1 && Math.random() < 0.6;
           // first they sit in a row on the hedge or the eave
           schar.oben = schar.p && sitzplatz(schar.p.x, schar.p.y, 0.5, 9, null, 5);
         }
         const p = schar.p && platz(schar.p.x, schar.p.y, 0.15 + i * 0.2, 0.9 + i * 0.2, false, 0.05, 0.1),
-          o = schar.oben && safe(() => GTORT.warte(schar.oben.q), null);
+          o = schar.f ? platzAn(schar.f, 'rand', i * 2 + 1) : schar.oben && safe(() => GTORT.warte(schar.oben.q), null);
         a.erst = o;
         return p && anflug(a, o || p) && ((a.ziel = p), true);
       },
@@ -691,11 +727,13 @@ export const GTIERCHEN = (() => {
           const o = a.erst;
           a.erst = null;
           yield* flieg(a, o.x, o.y, o.z, { bogen: 1 });
-          a.sitzt = a.schar.oben.q;
-          for (let k = 0; k < 3; k++) {
+          a.sitzt = o.q || a.schar.oben.q;
+          if (o.art) a.az = (Math.atan2(-o.nx, -o.ny) * 180) / Math.PI;
+          for (let k = o.art ? 8 : 3; k > 0; k--) {
             kopf(a);
-            if (Math.random() < 0.6) GTTON.play('tschilp', a.x, a.y);
-            yield* warte(a, rnd(0.7, 2));
+            if (Math.random() < (o.art ? 0.25 : 0.6)) GTTON.play('tschilp', a.x, a.y);
+            yield* warte(a, rnd(0.7, 2), (u, t) => o.art && (a.o.pick = Math.sin(t * 9 + a.x) > 0.2 ? 0.8 : 0));
+            a.o.pick = 0;
           }
         }
         yield* flieg(a, a.ziel.x, a.ziel.y, boden(a.ziel.x, a.ziel.y), { bogen: 1 });

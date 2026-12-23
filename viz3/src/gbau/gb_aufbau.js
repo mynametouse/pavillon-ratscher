@@ -12,6 +12,7 @@
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 export const GBAUFBAU = (() => {
   const de = GBLISTE.de;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -371,6 +372,7 @@ export const GBAUFBAU = (() => {
           `Feuerwanne und Rost zwischen die Mauern legen${o.w >= 1.5 ? ', daneben die Ablage aus Lärche' : ''}. Den Mörtel einige Tage trocknen lassen, bevor das erste Feuer brennt.`,
       ],
     ],
+    ...TIERE2.SCHRITTE, // natur-tierchen
     insektenhotel: [
       [
         'Pfosten',

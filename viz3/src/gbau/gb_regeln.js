@@ -18,6 +18,7 @@ import { GBFLAECHE } from './gb_flaeche.js'; // natur-flaechen: its words on bed
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a terrace, a mound needs
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 import { GBLINIE } from './gb_linie.js'; // natur-linien
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 export const GBREGELN = (() => {
   // garten-zaeune (V21e): [the tip, why and how] for the fences and gates of the catalogue's group „Hecken und Zäune“
   const ZAUN_TIPP = {
@@ -1141,6 +1142,7 @@ export const GBREGELN = (() => {
               : 'Die offene Seite nach Südost bis Süd drehen; im Schatten und bei Wetterseite bleibt es leer.'
           );
       }
+      for (const q of TIERE2.rat(typeOf(it), B.o, GPSUN.wahr(frontDeg(it)))) add(it.id, ...q); // natur-tierchen: nest box, feeder, leaves, stones
       // ---- the tub: water, heating, emptying ----
       if (B.extra && B.extra.liter)
         add(

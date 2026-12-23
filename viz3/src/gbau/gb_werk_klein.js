@@ -3,6 +3,7 @@
 // are taken by their names (gbau/gb_bau.js: K.teil); the tools – components, grips, helper pieces – come from gbau/gb_werk.js, which
 // calls GBWKLEIN.plan(W, K). What the model does not draw (ground sleeves, fleece, a foundation) is said in the text („nicht gezeichnet“).
 import { GBWTEXT } from './gb_werk_texte.js';
+import { TIERWERK } from './gb_werk_tierchen.js'; // natur-tierchen
 export const GBWKLEIN = (() => {
   const { S, de, m, cm, zahl, Zahl, kg, m3 } = GBWTEXT;
   const BAND = 'Maßband',
@@ -2277,6 +2278,8 @@ export const GBWKLEIN = (() => {
     K.gelaender(W, 3);
     K.schluss(W, R, false);
   };
+  // natur-tierchen: nest box, feeder, heaps of leaves and of stones, hedgehog's hut
+  Object.assign(BAU, TIERWERK({ S, de, m, cm, zahl, platz, schritt, alles, hv, mv, rahmen, BAND, WW, AS, K: () => K }));
   // true: planned. The rest of the parts (none, when everything has its name) falls to the general step of its phase
   function plan(W, werkzeug) {
     const f = BAU[W.B.typ];

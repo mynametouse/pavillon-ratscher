@@ -86,6 +86,8 @@ def rezept(e):
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
+    if e['id'] in ('nistkasten', 'futterhaus'):
+        return dict(dreh=30, el=12 if e['id'] == 'nistkasten' else 14, fov=30, oben=0.7)   # natur-tierchen: what matters stands on a post
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -366,6 +368,9 @@ window.BT = (() => {
     if (cv().width !== W || cv().height !== H) throw new Error('Bildfläche ' + cv().width + ' × ' + cv().height + ' statt ' + W + ' × ' + H);
     P.mode = 'walk'; P.x = K.C[0]; P.y = K.C[1]; P.feet = K.C[2] - P.eyeH; P.yaw = K.blick; P.pitch = -K.el; P.body = K.blick;
     window.FOVX = K.fov;
+    // (natur-tierchen: the model view keeps five metres off; from nearer – a small low thing – its camera was still in force in the third picture)
+    GAME.view(K.C[0], K.C[1], K.C[2], K.blick, -K.el, K.fov);
+    cam.updateMatrixWorld(true);
     try { GAME.shot(); } finally {
       const c = S.pic[slot] || (S.pic[slot] = Object.assign(document.createElement('canvas'), { width: W, height: H }));
       c.getContext('2d', { willReadFrequently: true }).drawImage(cv(), 0, 0, W, H);
@@ -473,6 +478,14 @@ window.BT = (() => {
     const front = o.blick + 180 - (rz.dreh || 0);
     let pts = setze(e, o.x, o.y, front, rz, o.blick);
     if (pts.length < 6) throw new Error('nichts zu sehen: ' + R.key);
+    if (rz.oben) {
+      // (natur-tierchen: only the upper part – from this share of its height – fills the picture)
+      let a = 1e9, b = -1e9;
+      for (let i = 2; i < pts.length; i += 3) { a = Math.min(a, pts[i]); b = Math.max(b, pts[i]); }
+      const q = [];
+      for (let i = 0; i < pts.length; i += 3) if (pts[i + 2] > a + (b - a) * rz.oben) q.push(pts[i], pts[i + 1], pts[i + 2]);
+      pts = q;
+    }
     // a first fit, then the thing's own middle is moved onto the place (porches, groups, guilds are not centred on their origin)
     let K = passe(pts, o.blick, rz.el, rz.fov, o.fuell[0], o.fuell[1]);
     if (rz.frei) {

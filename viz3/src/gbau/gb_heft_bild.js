@@ -268,6 +268,31 @@ export const GBHEFTBILD = (() => {
     for (const e of K.E) e[4] = 0;
     return K;
   }
+  // natur-tierchen: a mesh (gbau/gb_bau.js K.netz) with its own triangles, its points welded. p.blatt: loose leaves, seeds, twigs – seen from both
+  // sides, without lines of their own (the fine line where another thing begins is enough)
+  function masche(p) {
+    const M = new Map(),
+      V = [],
+      I = [],
+      F = [];
+    for (let i = 0; i < p.pos.length; i += 3) {
+      const k = [0, 1, 2].map(j => Math.round(p.pos[i + j] * 5e3)).join();
+      if (!M.has(k)) {
+        M.set(k, V.length);
+        V.push([p.pos[i], p.pos[i + 1], p.pos[i + 2]]);
+      }
+      I.push(M.get(k));
+    }
+    for (let i = 0; i < p.tri.length; i += 3) {
+      const v = [I[p.tri[i]], I[p.tri[i + 1]], I[p.tri[i + 2]]],
+        q = kreuz(sub(V[v[1]], V[v[0]]), sub(V[v[2]], V[v[0]]));
+      if (Math.hypot(...q) > 1e-10) F.push({ v, n: norm(q), tri: [v] });
+    }
+    if (!F.length) return null;
+    const K = fertig(V, F, { blatt: p.blatt });
+    if (p.blatt) K.E = [];
+    return K;
+  }
   function koerper(p) {
     let K = KOERPER.get(p);
     if (K !== undefined) return K;
@@ -313,6 +338,8 @@ export const GBHEFTBILD = (() => {
         sz: (p.h * 0.42) / Math.min(0.15, p.h * 0.22),
       });
     else if (p.t === 'huelle') K = koerper({ t: 'box', a: p.a });
+    else if (p.t === 'netz')
+      K = masche(p); // natur-tierchen
     else if (p.t === 'plane') {
       const [x0, x1, y0, y1] = p.a;
       K = fertig(
@@ -553,7 +580,7 @@ export const GBHEFTBILD = (() => {
         const N3 = k.N,
           vorn = new Float32Array(N3.length / 3);
         for (let j = 0, f = 0; j < N3.length; j += 3, f++) vorn[f] = N3[j] * zx + N3[j + 1] * zy + N3[j + 2] * zz;
-        D.push({ e, i: i + 1, k, P, m: p.m, c: e.farbe || farbe(p.m, e.art), glas: !!DURCH[p.m], vorn });
+        D.push({ e, i: i + 1, k, P, m: p.m, c: e.farbe || farbe(p.hm || p.m, e.art), glas: !!DURCH[p.m], vorn });
       }
     });
     // how strongly light and shade differ: clearly on what is new, softly on what stands already

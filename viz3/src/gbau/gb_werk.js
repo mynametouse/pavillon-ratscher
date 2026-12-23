@@ -133,8 +133,8 @@ export const GBWERK = (() => {
       );
     }
     let h;
-    if (p.t === 'box' || p.t === 'huelle' || p.t === 'stein')
-      h = p.a; // (echt-bauen gelaende: a stone brings its box along)
+    if (p.t === 'box' || p.t === 'huelle' || p.t === 'stein' || (p.t === 'netz' && p.a))
+      h = p.a; // (echt-bauen gelaende: a stone brings its box along; natur-tierchen: a mesh too)
     else if (p.t === 'pipe') {
       const R = Math.max(p.r, p.r2 || 0),
         d = 'xyz'.split('').map(a => (a === p.ax ? p.len / 2 : R));
