@@ -169,7 +169,7 @@ const bauten = [
   ['pf-fuehler', {}],
   ['pf-mikro', { w: 4, d: 2.4 }],
   ['pf-netz', { w: 3.6, d: 3.8 }],
-  ['gewaechshaus', {}],
+  ['gewaechshaus', { klima: 'wachs' }],
 ];
 for (const [typ, o] of bauten)
   test(`${typ} ${JSON.stringify(o)}: ganze Dreiecke, Normalen nach außen, Bilder in ihrem Feld`, () => {

@@ -3,12 +3,16 @@
 //   const W = await welt();   → { V: file URL of viz3/src/, hol(path) → a module of the program }
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
-import { fileURLToPath } from 'node:url';
-export const SRC = new URL('../../viz3/src/', import.meta.url).href;
+import { fileURLToPath, pathToFileURL } from 'node:url';
+// another working copy of the program can be looked at from here: PAV_ROOT=/where/it/is node tools/pruef/sinn.mjs …
+export const WURZEL = process.env.PAV_ROOT
+  ? pathToFileURL(process.env.PAV_ROOT.replace(/\/*$/, '/'))
+  : new URL('../../', import.meta.url);
+export const SRC = new URL('viz3/src/', WURZEL).href;
 // real: everything pure. A stand-in: what reaches for the page, the picture, the sound (a file here may still be named as real)
 const ATTRAPPE =
     /^(core|render|game|audio|garden|world|foto|wetter|time|npc|werk|bewuchs|tiere|chars|boot|dinge|netz|ki)\//,
-  ECHT = /_rein\.js$|^bewuchs\/bw_arten|^dinge\/.*_daten|^core\/zufall/;
+  ECHT = /_rein\.js$|^bewuchs\/bw_arten|^dinge\/.*_daten|^core\/zufall|^werk\/mod_/;
 const NICHTS = `const N = globalThis.__pruef_nichts || (globalThis.__pruef_nichts = (() => { const f = function () {}; const p = new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : k === 'length' ? 0 : p, apply: () => p, construct: () => p, set: () => true, has: () => true }); return p; })());\n`;
 const namen = s => {
   const N = new Set();
