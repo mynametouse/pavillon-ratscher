@@ -40,7 +40,7 @@ Bilder: `natur-pfade/gaenge_020.jpg`, `gaenge_150.jpg`, `sommer_fuss.jpg`, `somm
 
 ## Kosten
 
-Höchstens einmal je Sekunde, nur wenn jemand gegangen ist: 3–7 ms auf dem Testrechner ohne Grafikkarte; ein neues Grafikprogramm im Test. Bis zu vier Zeichenaufrufe; ein Pfad von
+Höchstens einmal je Sekunde, nur wenn jemand gegangen ist: 3–7 ms auf dem Testrechner ohne Grafikkarte; ein neues Grafikprogramm im Test. Gemessen auf der Wiese mit einem Pfad von 20 m: 335 → 338 Zeichenaufrufe, 1,747 → 1,777 Mio. Dreiecke je Bild; auf dem Laptop nicht gemessen. Bis zu vier Zeichenaufrufe; ein Pfad von
 20 m etwa 5 000 Dreiecke, der ganze Garten „einen Sommer lang“ etwa 40 000. Die Wege des Entwurfs: 0,3–0,45 s einmal je Änderung, nur bei offenem Werkzeug. Speicher im Browser: rund 1 KB
 je Pfad, nie über 40 KB.
 
