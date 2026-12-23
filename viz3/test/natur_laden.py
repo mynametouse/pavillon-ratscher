@@ -11,6 +11,11 @@ port = int(sys.argv[1]); WAS = (sys.argv[2] if len(sys.argv) > 2 and sys.argv[2]
 ck = lib.Checks('natur_laden'); OUT = lib.out('natur_laden'); ROOT = lib.ROOT; V3 = os.path.join(ROOT, 'viz3')
 WEB = '?bauphase=0&lage=echt&tex2=0&vorladen=1'   # what the website does (localhost has other defaults: finished pavilion, drawn place, KTX2, no files fetched ahead)
 
+PARALLEL = """(() => { const P = WebGL2RenderingContext.prototype, ge = P.getExtension, gp = P.getProgramParameter, lp = P.linkProgram, T = new WeakMap();
+  P.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91B1 } : ge.call(this, n); };
+  P.linkProgram = function (p) { T.set(p, performance.now()); return lp.call(this, p); };
+  P.getProgramParameter = function (p, k) { return k === 0x91B1 ? performance.now() - (T.get(p) || 0) > 60 : gp.call(this, p, k); }; })()"""
+
 def warte(p):
     for _ in range(100):
         with socket.socket() as s:
@@ -68,11 +73,12 @@ def ladebilder(pg):
         pg.wait_for_timeout(250)
     return o
 
-def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0, dann=None, dabei=None):
+def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0, dann=None, dabei=None, init=None):
     """One load to the end; returns the sections (s), LADEZEIT's numbers when the build has them, the files, errors, the CPU profile."""
     with lib.browser() as b:
         errs = []; pg = lib.page(b, 1280, 631, errs, tier=tier)
         pg.add_init_script("try { performance.setResourceTimingBufferSize(4000); window.__LT = []; new PerformanceObserver(l => { for (const e of l.getEntries()) __LT.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}")
+        if init: pg.add_init_script(init)
         cdp = pg.context.new_cdp_session(pg)
         if warm:   # a second visit: the files come from the browser's own store
             pg.goto(f'http://localhost:{p}/index.html{query}', timeout=300000, wait_until='domcontentloaded')
@@ -203,10 +209,10 @@ def profil_auswerten(r, seite):
     for (n, m), v in wer['alles'].most_common(70): print(f'{v:9.0f}  {n[:46]:46s} {m}')
 
 if 'start' in WAS:
-    r = lade(port, nach=12, dabei=ladebilder, dann=lambda pg: {'zu': json.loads(pg.evaluate("JSON.stringify({ d: getComputedStyle(document.getElementById('ladebild')).display, i: (document.getElementById('loadinfo') || {}).offsetHeight || 0, v: window.PAV_VORGELADEN || 0 })")), 'pixel': json.loads(pg.evaluate(PIXEL)), 'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'bi': json.loads(pg.evaluate("JSON.stringify(LADEBILDER.S)")), 'boden': json.loads(pg.evaluate("JSON.stringify(BODENECHT.jetzt())"))}); json.dump({k: v for k, v in r.items() if k != 'profil'}, open(os.path.join(OUT, 'start.json'), 'w'))
+    r = lade(port, nach=12, dabei=ladebilder, dann=lambda pg: {'zu': json.loads(pg.evaluate("JSON.stringify({ d: getComputedStyle(document.getElementById('ladebild')).display, i: (document.getElementById('loadinfo') || {}).offsetHeight || 0, v: window.PAV_VORGELADEN || 0 })")), 'pixel': json.loads(pg.evaluate(PIXEL)), 'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'b': bilder('start')(pg), 'bi': json.loads(pg.evaluate("JSON.stringify(LADEBILDER.S)")), 'boden': json.loads(pg.evaluate("JSON.stringify(BODENECHT.jetzt())"))}); json.dump({k: ({x: y for x, y in v.items() if x != 'b'} if k == 'dann' else v) for k, v in r.items() if k != 'profil'}, open(os.path.join(OUT, 'start.json'), 'w'))
     print('\n'.join(r['lz']['z']) if r['lz'] else 'no LADEZEIT'); print(abschnitte(r), r['info']); zeige_dateien(r, r['lz'] and r['lz']['e'])
     ck('the start says where its time went', r['lz'] and len(r['lz']['w']['module']) > 400 and len(r['lz']['w']['bau']) > 30 and any(a['name'] == 'Dateien' for a in r['lz']['w']['abschnitte']), f"{len(r['lz']['w']['module'])} modules, {len(r['lz']['w']['bau'])} callbacks")
-    ck('the page opens', r['fertig'], f"{r['wand']} s"); d = r['dann']; print('then', r['danach'], {k: v for k, v in d.items() if k != 'pixel'})
+    ck('the page opens', r['fertig'], f"{r['wand']} s"); d = r['dann']; print('then', r['danach'], {k: v for k, v in d.items() if k not in ('pixel', 'b')})
     # the calm loading screen: a picture, a bar that only grows, a German sentence, the log behind its button – and gone when the garden is there
     q = r['dabei']; w = [q[n] for n in q if not n.startswith('protokoll')]; bk = [x['balken'] for x in w]
     print('loading screen', json.dumps(q, ensure_ascii=False))
@@ -217,9 +223,14 @@ if 'start' in WAS:
     ck('pictures unpacked beside the page: the same pixels', len(d['pixel']) >= 9 and all(m <= 1 and z and n == 1 and i for _, _, _, m, z, n, i in d['pixel']), str([p for p in d['pixel'] if p[3] > 1 or p[5] != 1][:3]) or f"{len(d['pixel'])} compared")
     ck('… and used for the textures of the start', d['bi']['n'] >= 40 and d['bi']['fehler'] == 0, str(d['bi']))
     ck('the programs of shadow and passes are made before the first picture', d['sh']['schatten'] + d['sh']['bild'] >= 6 and not d['sh']['fehler'], str(d['sh']))
-    # asked for while the files came (with a graphics card always, here only with ?frueh=1): the same programs in the end, none for nothing
-    f = lade(port, WEB + '&frueh=1', nach=3, dann=lambda pg: {'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'tot': pg.evaluate("GAME.R.info.programs.filter(p => p.usedTimes < 1).length")})
-    ck('programs asked for early: many, and none too many', f['dann']['sh']['frueh'] >= 15 and not f['dann']['sh']['fehler'] and abs(f['info']['prog'] - r['info']['prog']) <= 3, f"{f['dann']} {f['info']['prog']} programs, without {r['info']['prog']}")
+    # as with a graphics card: the driver makes the programs beside the page (KHR_parallel_shader_compile, played here: each one done 60 ms after it was
+    # asked for). Asked for while the files come: the same programs in the end, none for nothing; the pictures go up meanwhile; the garden looks the same
+    f = lade(port, WEB + '&frueh=1', nach=3, init=PARALLEL, dann=lambda pg: {'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'bi': json.loads(pg.evaluate("JSON.stringify(LADEBILDER.S)")),
+        'tot': pg.evaluate("GAME.R.info.programs.filter(p => p.usedTimes < 1).length"), 'b': bilder('parallel')(pg)})
+    ck('programs asked for early: many, and none too many', f['dann']['sh']['frueh'] >= 15 and not f['dann']['sh']['fehler'] and abs(f['info']['prog'] - r['info']['prog']) <= 3, f"{f['dann']['sh']} unused {f['dann']['tot']} {f['info']['prog']} programs, without {r['info']['prog']}")
+    ck('pictures go up while the driver makes the programs', f['dann']['bi']['neben'] >= 60 and f['dann']['bi']['fehler'] == 0, str(f['dann']['bi'])); print(abschnitte(f))
+    for n in d['b']: x = abweichung(d['b'][n], f['dann']['b'][n]); ck(f'… and the garden looks the same: {n}', x < 6, f'mean difference {x:.1f} of 255')
+    ck.errors(f['errs'])
     ck('the lawn is worked out once and done when the page opens', d['boden']['n'] <= 2 and not d['boden']['offen'], str(d['boden']))
     ck.errors(r['errs'])
 

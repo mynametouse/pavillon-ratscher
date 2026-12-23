@@ -11,6 +11,7 @@ core/save.js                # SAVE: every value kept in this browser (registry, 
 boot/laden_bilder.js        # natur-laden textures from pictures: unpacked by the browser's helpers just ahead of their upload – imports nothing (LADEBILDER)
 boot/laden_stufe.js         # natur-laden the quality tier the graphics test found, kept for the next visits on the same machine (LADESTUFE)
 core/matrizen.js             # farb-buendel the matrices of what stands still are not worked out anew in every picture (MATRIZEN; ?nomatrizen)
+boot/laden_klon.js          # natur-laden a net is copied without building a standard one of its class first (BufferGeometry.clone)
 core/gartenrahmen.js         # lage the garden turned to its real place against the world: the one place that knows the turn (LAGE; ?lage=echt)
 core/head.js                # renderer, scene, camera, query flags, small helpers (THREE also on window)
 # feat/fotorealismus: the shader side of the sun's shadow cascades – before core/assets.js, whose patchSV copies three's lights chunk when it loads

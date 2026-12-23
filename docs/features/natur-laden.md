@@ -24,6 +24,18 @@ Ladeprotokoll sagte nicht, wofür – es behielt nur die letzten 40 Schritte.
 - **Beim Laden steht die Welt still** (`game/game.js`). Ab der Grafikvorbereitung läuft sie höchstens ein Drittel der Zeit, kurz vor dem Öffnen rechnet
   `vorlauf()` (`boot/boot.js`, höchstens 2,5 s) fertig, was in Scheiben entsteht: Der Rasen ändert sich nicht mehr vor den Augen.
 - **Der Garten von heute wird vorbereitet**, nicht der Pavillon. Dessen Bilder gehen nach dem Öffnen einzeln hoch, nur wenn die Kamera steht (`LADEBILDER.nach`).
+- **Ladebildschirm** (`shell/panel_3d.html` `#ladebild`, `shell/css/laden.css`, `boot/laden_bild.js` → `LADEBILD`): ein Bild des heutigen Gartens (eigene Aufnahme aus
+  dem Modell, `extra/natur-laden/dist/laden/garten.webp`), ein Balken und ein kurzer Satz, was gerade kommt. Der Balken läuft in jedem Abschnitt so lange, wie der
+  beim letzten Start auf diesem Rechner dauerte; er bewegt sich auch, während die Seite rechnet (nur `transform` und `opacity`). Das Protokoll liegt hinter dem Knopf
+  „Protokoll“ und nennt die Schritte in Klartext (`LADEZEIT.name`); `?diag=1` öffnet es gleich. Die technische Zeile `#loading` bleibt für die Tests im Hintergrund;
+  Meldungen, die man lesen muss (Laden gescheitert, Grafik zurückgesetzt), liegen über dem Bild (`body.lade-meldung`).
+- **Dateien kommen, während der Code läuft** (`shell/vorladen.js`, hinter dem Programm in der Seite): vorher schickte der Browser erst nach dem Ende des Programms
+  nach den Bildern, die Leitung stand so lange leer. Die Liste ist die des letzten Starts dieser Version (`pav-ladeliste-v1`), sonst
+  `extra/natur-laden/ladeliste.json`. Nur auf der Website; auf Testservern mit `?vorladen=1`, nirgends mit `?vorladen=0`.
+- **`LADEMALEN`** (`boot/laden_malen.js`): Körner und Sprenkel des Bodens gehen direkt in die Bildpunkte statt als 140 000 einzelne Zeichenbefehle, weiche Flecken werden
+  nur in ihrem Kasten verwischt.
+- **Bilder gehen hoch, während die Grafikkarte Programme übersetzt** (`render/render.js` `compileShown` → `nebenher`): nur mit `KHR_parallel_shader_compile`, also mit
+  einer echten Grafikkarte. Vorher wartete die Seite erst auf alle Programme und lud dann die Bilder hoch. Im Test spielt ein Skript diese Erweiterung nach.
 - **`LADEBILDER`**: die nächsten Bilder entpackt der Browser neben der Seite, höchstens zehn auf Vorrat. Pixel gleich (Test). `?nobilder` schaltet es ab.
 - **`LADESHADER`**: die Programme von Schatten, Umgebungsverdeckung, Farbabschluss und Kantenglättung entstehen mit den anderen. `?noshaderfrueh` schaltet es ab.
 - **`LADESTUFE`**: die gemessene Grafikstufe gilt 14 Tage (hoch) oder 3 Tage (mittel, schnell), solange Grafikkarte, Bildschirmdichte und ungefähr die Fenstergröße

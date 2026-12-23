@@ -354,7 +354,7 @@ async function compileShown(say, vorBild) {
       const w0 = performance.now();
       while (fresh.some(p => !ready(p))) {
         tell(i);
-        await sleep(30);
+        await nebenher(30);
         if (performance.now() - w0 > 30000) {
           console.warn('compile: a program takes > 30 s');
           break;
@@ -376,13 +376,31 @@ async function compileShown(say, vorBild) {
   const zugleich = COARSE ? 3 : Math.max(3, Math.min(8, Math.round((navigator.hardwareConcurrency || 4) * 0.75)));
   let i = 0,
     unterwegs = [];
+  // laden: while the driver works on its own cores the page has nothing to do but wait – the pictures of the first view go up meanwhile, not after it
+  // (what is missing then goes up afterwards as before; without the extension the page itself waits for each program, there is no such time)
+  const bilder = ext && !COARSE ? texturesOf(true) : [],
+    hoch = LADEBILDER.reihe(bilder);
+  let nb = 0,
+    luft = performance.now();
+  const nebenher = async ms => {
+    if (nb >= bilder.length) return sleep(ms);
+    const t = bilder[nb];
+    try {
+      await hoch(nb, () => R.initTexture(t));
+    } catch (e) {}
+    LADEBILDER.S.neben = ++nb;
+    if (performance.now() - luft > 40) {
+      await sleep(0);
+      luft = performance.now();
+    }
+  };
   const platz = async i => {
     const w0 = performance.now();
     while (unterwegs.length >= zugleich && performance.now() - w0 < 30000) {
       unterwegs = unterwegs.filter(p => !ready(p));
       if (unterwegs.length < zugleich) break;
       tell(i);
-      await sleep(12);
+      await nebenher(12);
     }
     if (unterwegs.length >= zugleich) {
       console.warn('compile: a program takes > 30 s');

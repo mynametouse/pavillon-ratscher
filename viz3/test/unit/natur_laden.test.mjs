@@ -56,3 +56,20 @@ test('grains painted into the pixels: colour, opacity and the share of a corner 
   assert.deepEqual(at(8, 8), [24, 48, 136, 255]); assert.deepEqual(at(9, 8), at(8, 8)); // (half of each pixel, half as opaque)
   assert.deepEqual(at(15, 15), [28, 88, 84, 255]); // (a quarter of the last one; nothing beyond the edge)
 });
+test('a copied net: class, corners, groups, parameters as with three’s own clone()', async () => {
+  const bogen = new THREE.CatmullRomCurve3([[0, 0, 0], [1, 0.2, 0], [1.4, 1, 0.3]].map(p => new THREE.Vector3(...p))), form = new THREE.Shape([[0, 0], [1, 0], [0.6, 0.8]].map(p => new THREE.Vector2(...p)));
+  const eigen = new THREE.BufferGeometry(); eigen.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  const L = [new THREE.BoxGeometry(0.3, 1, 2), new THREE.CylinderGeometry(0.1, 0.2, 1, 7), new THREE.ConeGeometry(0.3, 1, 5), new THREE.SphereGeometry(0.4, 9, 5), new THREE.TubeGeometry(bogen, 6, 0.05, 5), new THREE.PlaneGeometry(2, 1, 2, 2),
+    new THREE.LatheGeometry([[0, 0], [0.3, 0.1], [0.2, 0.6]].map(p => new THREE.Vector2(...p)), 6), new THREE.ExtrudeGeometry(form, { depth: 0.2, bevelEnabled: false }), new THREE.IcosahedronGeometry(1, 1), new THREE.TorusGeometry(1, 0.2, 5, 9), eigen, new THREE.InstancedBufferGeometry()];
+  L[1].computeBoundingSphere(); L[0].userData.x = 1; L[0].name = 'kiste'; L[3].setDrawRange(0, 12);
+  const alt = L.map(g => g.clone()); await import('../../src/boot/laden_klon.js');
+  L.push(new RoundedBoxGeometry(0.4, 0.1, 1, 1, 0.01)); alt.push(L.at(-1)); // (its own standard shape differs in the parameters it names)
+  L.forEach((g, i) => {
+    const a = alt[i], b = g.clone(), w = g.type + ': ';
+    assert.notEqual(b, g); assert.equal(b.constructor, g.constructor, w + 'class'); assert.equal(b.type, a.type); assert.equal(b.name, a.name); assert.deepEqual(b.groups, a.groups); assert.deepEqual(b.parameters, a.parameters); assert.deepEqual(b.userData, a.userData);
+    assert.deepEqual(b.drawRange, a.drawRange); assert.deepEqual(b.boundingSphere, a.boundingSphere); assert.deepEqual(Object.keys(b.attributes), Object.keys(a.attributes));
+    for (const k in a.attributes) { gleich(b.attributes[k].array, a.attributes[k].array, w + k); assert.notEqual(b.attributes[k].array, g.attributes[k].array, w + 'its own numbers'); }
+    assert.equal(!!b.index, !!a.index); if (a.index) gleich(b.index.array, a.index.array, w + 'index'); assert.equal(b instanceof THREE.BufferGeometry, true); assert.notEqual(b.uuid, g.uuid); assert.notEqual(b.id, g.id);
+  });
+  const c = new THREE.CylinderGeometry(1, 1, 1, 6).clone(); c.translate(0, 1, 0); assert.ok(c.attributes.position.getY(0) > 1); c.dispose();
+});

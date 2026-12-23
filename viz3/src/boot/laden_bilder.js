@@ -7,7 +7,7 @@
 // browser does not give out, an old browser – goes up as before.
 export const LADEBILDER = (() => {
   const VOR = Math.max(4, Math.min(10, (navigator.hardwareConcurrency || 4) + 1));
-  const S = { an: !/[?&]nobilder/.test(location.search), n: 0, nach: 0, fehler: 0 };
+  const S = { an: !/[?&]nobilder/.test(location.search), n: 0, neben: 0, nach: 0, fehler: 0 }; // neben: while the shaders were made
   const geht = t => {
     const im = t && t.image;
     return !!(

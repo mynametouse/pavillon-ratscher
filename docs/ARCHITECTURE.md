@@ -296,7 +296,8 @@ Reihenfolge und Kurzbeschreibung: `viz3/src/modules.txt`. Ordner:
 - `werk/` – Schutzausrüstung, Werkstatt-Spiel, Werkstatt-Fenster; Holz vom Stamm zum Brett (`holz`, `holz_saw`, `holz_dry`, V16d);
   Rückewinde und Kran (`winde`, `kran`)
 - `boot/` – Start; `laden_*.js` (natur-laden): wo die Startzeit bleibt (`LADEZEIT`), gemerkte Grafikstufe (`LADESTUFE`), Bilder neben der Seite entpacken
-  (`LADEBILDER`), Schatten- und Bildprogramme vorab (`LADESHADER`), Netze in einem Zug (`LADENETZE`), runde Kästen (`laden_rundbox`, Alias in `build.py`)
+  (`LADEBILDER`), Schatten- und Bildprogramme vorab (`LADESHADER`), Netze in einem Zug (`LADENETZE`), runde Kästen (`laden_rundbox`, Alias in `build.py`),
+  Ladebildschirm (`LADEBILD`), Körner und Flecken direkt in die Bildpunkte (`LADEMALEN`); `shell/vorladen.js` holt die Dateien des Starts, während der Code läuft
 - `vehicles/` – Fahrzeug-Kern (`vehicle`: Physik, Ein-/Aussteigen, Kameras, Licht, HUD), Töne (`vsound`), Auto (`car`), Traktor mit Frontlader (`tractor`), Rungenanhänger (`trailer`, V16d), Karte beim Fahren (`minimap`)
 
 ## 10 Leistung (gemessen, SwiftShader-Test, test/prof.py, test/leistung.py)
