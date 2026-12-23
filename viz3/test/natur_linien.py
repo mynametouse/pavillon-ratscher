@@ -30,7 +30,7 @@ HELP = r"""window.LT = {
   bei(id, s, quer = 0) { const L = GB3D.LIVE.get(id), W = GBLINIE.linie(L.B.o.f), q = W.at(s); return GB3D.toSite(GB3D.rotOf(L.it), q.x + q.nx * quer, q.y + q.ny * quer); },
   tor(id) { const k = Object.keys(DOORS).find(k => DOORS[k].gbau === id); if (!k) return null; const D = DOORS[k]; let t = 0; D.group.traverse(x => { if (x.isMesh) t += x.geometry.attributes.position.count / 3; }); return { label: D.label, t: +D.t.toFixed(2), tris: t, w: +D.w.toFixed(2) }; },
 }"""
-# (site metres at the garden's real place: the open lawn south of the wooden house, between the apple tree and the border)
+# (site metres at the garden's real place: the open lawn south-west of the slab, clear of the border, the wire fence and the trees)
 SCHWUNG = [[-5, -0.9], [-2.6, 0.7], [0.4, -0.2], [3, -1], [5.2, 0.8]]
 
 with lib.browser() as b:
@@ -66,7 +66,7 @@ with lib.browser() as b:
         E("document.querySelectorAll('#toast').forEach(e => (e.style.visibility = 'hidden'))")
         k0 = J("LT.zaehl()")
         # ---- one line of every kind, one after the other at the same place, a picture far and near
-        ZX, ZY = -2.0, -19.0
+        ZX, ZY = -6.5, -18.5
         f = lambda b: json.dumps({'p': SCHWUNG, 'b': b})
         ALLE = [('zaun-frei', z, {'zaun': z, 'tor': 7}, h) for z, h in J("Object.keys(GBLINIE.ZAEUNE).map(z => [z, 1.05])")] + \
                [('hecke-frei', h, {'hecke': h}, {'schnitt': 1.5, 'wolke': 1.3, 'buchs': 0.35}.get(h, 1.0)) for h in J("Object.keys(GBLINIE.HECKEN)")] + \
