@@ -76,6 +76,7 @@ garden/atelier.js           # feat/einrichtung: the wooden house as an atelier �
 garden/stil_bauten.js       # feat/einrichtung: interior styles of the bungalow and the caravan (furnishing layers, colours)
 garden/places.js            # place names and indoor test for the existing buildings
 garden/stream.js            # 
+werk/platz_rein.js          # v25-werkstatt where a machine stands, the room it needs, what it takes; the band mill's rails – pure, imports nothing (WPREIN)
 garden/workshop.js          # workshop building Klingenholz with machines, band sawmill, generator (WORKS)
 garden/fences.js            # fences (FENCES)
 # feat/garage: the old tin garage below this line (static, before render/zmerge.js)
@@ -112,6 +113,7 @@ npc/npc.js                  # Hubert, Ronald, goats, tractor: walkers, dialogue 
 npc/npc_real.js             # rigged glTF figures for the neighbours, figure shadows
 boot/laden_netze.js         # natur-laden the parts of many meshes written straight into one net, bit for bit as three would – pure (LADENETZE)
 render/zmerge.js            # merges the static meshes created so far (later modules are not merged)
+werk/platz_stueck.js        # v25-werkstatt the machines and the furniture of today's workshop as things of today a draft can change (WSTUECK)
 # feat/garten-buendel-fern
 render/fern_buendel.js      # garten-buendel-fern the parts of each door (leaf, frame of a pane …) and of the band saw's head merged per material inside their moving group, once at load (FERNBUENDEL, ?nobuendelfern)
 render/fern_rein.js         # garten-buendel-fern how big a small thing is on screen; the largest piece of each thing of today – pure, imports nothing (FERNREIN)
@@ -386,6 +388,7 @@ gbau/gb_linie_stoss.js     # natur-linien where hedges, fences and walls meet ea
 gbau/gb_budget_solide.js    # natur-budget … the buildings of the catalogue in the level „Solide“, as the library sets them (written by tools/garten/solide.mjs) – pure, imports nothing (GBBSOLIDE)
 gbau/gb_budget.js           # natur-budget a sum of money becomes the best building it can pay for: the ladder, the four levels, what one gets, the whole garden – pure (GBBUDGET)
 gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, properties, plan view hooks, the saved plan pav-gbau-v1 (GBAU)
+werk/platz.js               # v25-werkstatt the layout of the workshop: what stands where, free floor, changes in one step, the building (WPLATZ)
 gbau/gb_platz.js            # echt-bauen clears the small things of today out of a planned building's place, one undo step (GBPLATZ)
 # feat/garten-buendel-plan: the planned things in few draw calls (after the 3D garden whose meshes it draws together)
 gbau/gb_buendel.js          # garten-buendel-plan the planned things' meshes merged per material in site space and drawn in their stead; far furniture of closed houses hidden (GBBUENDEL)

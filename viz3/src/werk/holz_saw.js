@@ -62,7 +62,6 @@ export const HOLZSAW = (() => {
     } else scene.add(G);
   }
   const WT = (x, y) => (window.BUILD && BUILD.werkstatt ? BUILD.werkstatt.tf(x, y) : [x, y]);
-  const OFF = () => (SAWs() && SAWs().off) || [0, 0]; // the phase's offset of the mill (workshop as built)
   const toLoc = p => {
     G.updateWorldMatrix(true, false);
     const v = V(p[0], p[1], p[2]);
@@ -296,16 +295,19 @@ export const HOLZSAW = (() => {
     return g;
   };
   // ---------------- the sawmill ----------------
-  const BUNKS = [-33.35, -32.0, -30.65, -29.9],
-    LY0 = -33.75,
-    LY1 = -29.55;
+  // v25-werkstatt: the rails have a length of their own in a draft (garden/workshop.js SAW.stamm: where a log lies, the longest one) – the middle of a log
+  // of length L, the blocks beside it as far as the log's zone reaches
+  const ZONE = L => (SAWs() && SAWs().stamm ? SAWs().stamm(L) : { y0: -34.05, y1: -28.25, m: -31.65, max: 5.8 }),
+    YC = L => ZONE(L).m,
+    LY0 = () => Math.max(ZONE().y0, YC() - 2.1),
+    LY1 = () => Math.min(ZONE().y1, YC() + 2.1);
   const MX = () => (SAWs() ? SAWs().xc : -1.5);
   // the log axis on the bunks, leveled (a real mill shims the top end): butt to the south
   function seat(l) {
     const r0 = l.d0 / 200,
       r1 = l.d1 / 200,
       rm = Math.max(r0, r1),
-      yc = (LY0 + LY1) / 2,
+      yc = YC(l.L),
       z = BUNK + rm;
     const a = toW([MX(), yc - l.L / 2, z]),
       b = toW([MX(), yc + l.L / 2, z]);
@@ -321,7 +323,7 @@ export const HOLZSAW = (() => {
     const la = toLoc(a),
       lb = toLoc(b),
       lm = toLoc(m);
-    if (Math.abs(lm[0] - MX()) > 0.75 || lm[1] < LY0 - 0.8 || lm[1] > LY1 + 0.8) return null;
+    if (Math.abs(lm[0] - MX()) > 0.75 || lm[1] < ZONE().y0 - 0.5 || lm[1] > ZONE().y1 + 0.5) return null;
     const ax = [lb[0] - la[0], lb[1] - la[1]],
       cosA = Math.abs(ax[1]) / (Math.hypot(ax[0], ax[1]) || 1);
     if (cosA < 0.9) {
@@ -332,8 +334,8 @@ export const HOLZSAW = (() => {
       warn('Auf der Säge liegt schon ein Stamm.');
       return 'wait';
     }
-    if (l.L > 4.6) {
-      warn('Zu lang für die Säge (höchstens 4,6 m).');
+    if (l.L > ZONE().max + 1e-6) {
+      warn(`Zu lang für die Säge (höchstens ${de(ZONE().max)} m bei ${de(SAWs().l || 7)} m Schienen).`);
       return 'wait';
     }
     if (lm[2] - r > BUNK + (HOLZ.SETTLE || 0.3)) return 'wait';
@@ -640,7 +642,7 @@ export const HOLZSAW = (() => {
     }
     const r0 = l.d0 / 200,
       r1 = l.d1 / 200,
-      yc = (LY0 + LY1) / 2,
+      yc = YC(l.L),
       top = p.cuts[S.cut - 1] - KERF;
     const b = { sp: l.sp, L: l.L, r0, r1, zb: -Math.max(r0, r1) * 1.001, zt: top },
       m = new THREE.Matrix4().makeTranslation(...V(MX(), yc - l.L / 2, p.zc).toArray());
@@ -659,7 +661,7 @@ export const HOLZSAW = (() => {
       const bs = S.boards.filter(b => b.st === 'pile' && b.lid === lid).sort((a, b) => a.n - b.n);
       let z = 0.14;
       const x = MX() + 1.35 + k * 0.7,
-        yc = (LY0 + LY1) / 2;
+        yc = YC(Math.max(...bs.map(b => b.L)));
       for (const b of bs) {
         const m = new THREE.Matrix4().makeTranslation(...V(x, yc - b.L / 2, z - b.zb).toArray());
         list.push({ b: Object.assign({}, b), m });
@@ -667,13 +669,18 @@ export const HOLZSAW = (() => {
       }
     });
     PG = S.mergeSet(list, G, PG);
-    const o = OFF(); // the colliders in the workshop as built: with the phase's offset of the mill
+    // the colliders in the mill's own frame, where it stands now (v25-werkstatt: it may be turned)
+    const O = toW([0, 0, 0]),
+      E = toW([1, 0, 0]),
+      F = { cx: O[0], cy: O[1], c: E[0] - O[0], s: E[1] - O[1] };
     HOLZ.setCol(
       'holzblock',
       logs.map((lid, k) => {
-        const x = MX() + 1.35 + k * 0.7 + o[0],
-          h = S.boards.filter(b => b.st === 'pile' && b.lid === lid).reduce((a, b) => a + b.t, 0.14);
-        return [x - 0.3, x + 0.3, LY0 - 0.25 + o[1], LY1 + 0.25 + o[1], 0, h];
+        const x = MX() + 1.35 + k * 0.7,
+          bs = S.boards.filter(b => b.st === 'pile' && b.lid === lid),
+          L = Math.max(...bs.map(b => b.L)),
+          h = bs.reduce((a, b) => a + b.t, 0.14);
+        return [x - 0.3, x + 0.3, YC(L) - L / 2 - 0.05, YC(L) + L / 2 + 0.05, 0, h, F];
       })
     );
     // the timbers under the blocks
@@ -681,14 +688,19 @@ export const HOLZSAW = (() => {
       const mat = MAT.kvh || new THREE.MeshStandardMaterial({ color: 0x8a6a48 });
       S.under = new THREE.Group();
       for (let k = 0; k < 3; k++)
-        for (const y of [LY0 + 0.5, LY1 - 0.5]) {
+        for (const e of [0, 1]) {
           const me = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.12), mat);
-          me.position.copy(V(MX() + 1.35 + k * 0.7, y, 0.06));
+          me.userData.e = e;
+          me.position.copy(V(MX() + 1.35 + k * 0.7, 0, 0.06));
           me.castShadow = me.receiveShadow = true;
           S.under.add(me);
         }
       G.add(S.under);
     }
+    for (const me of S.under.children)
+      me.position.z = -(me.userData.e
+        ? LY1() - Math.min(0.5, (LY1() - LY0()) / 4)
+        : LY0() + Math.min(0.5, (LY1() - LY0()) / 4));
     S.under.visible = logs.length > 0; // the timbers lie there only while there are boards on them
   }
   S.pileBoards = () => S.boards.filter(b => b.st === 'pile');
@@ -700,7 +712,7 @@ export const HOLZSAW = (() => {
     const l = HOLZ.by && HOLZ.by[id];
     if (!l || l.st === 'sawn' || l.st === 'fork' || l.st === 'trailer') return null;
     if (S.log && S.log !== l.id) return null;
-    if (l.L > 4.6) return null;
+    if (l.L > ZONE().max + 1e-6) return null;
     seat(l);
     hideDeco();
     const p = planCuts(l, t),
@@ -754,7 +766,7 @@ export const HOLZSAW = (() => {
   }
   function register() {
     const pos = () => {
-      const [x, y] = toW([MX() + 0.95, (LY0 + LY1) / 2 - 2.3, 0]);
+      const [x, y] = toW([MX() + 0.95, (SAWs() ? SAWs().s0 : -34.3) + 0.35, 0]);
       return [x, y, 0.9];
     };
     PLAY.act({

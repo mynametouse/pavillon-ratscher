@@ -613,10 +613,9 @@ export const GPLAY = (() => {
     C.refillAt = Math.round(CLOCK.t + CLOCK.until(7, 0));
   }
   // ======================= the generator at the workshop (petrol) =======================
-  const genM = WORKS.machines.find(m => m.key === 'gen');
   const genW = () => {
     const B0 = window.BUILD && window.BUILD.werkstatt,
-      p = genM ? [genM.pos[0], genM.pos[1] - 0.8] : [4.35, -38.6];
+      p = WORKS.GEN && WORKS.GEN.at ? WORKS.GEN.at(WORKS.GEN.x, WORKS.GEN.y) : [4.35, -38.6]; // (v25-werkstatt: a draft may have moved and turned it)
     return B0 ? B0.tf(p[0], p[1]) : p;
   };
   KERN.act({
