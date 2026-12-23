@@ -879,6 +879,37 @@ export const GPWALD = (() => {
         }
       }
     }
+    // ---- one after the other: what blooms just before keeps the bumblebees near until the turn of this one comes (experience; the nearest says it) ----
+    const futter = k => ((k.w.bienen || {}).pollen || 0) + ((k.w.bienen || {}).nektar || 0),
+      besucht = new Set(out.filter(q => q.wodurch === 'bestaeubung' && q.wirkung === 'hilft').map(q => q.b));
+    for (const b of K.slice(0, nP)) {
+      const m = b.p.bluete && b.p.bluete.monate[0];
+      if (
+        !m ||
+        besucht.has(b.key) ||
+        !(b.w.isst || []).length ||
+        !(b.p.funktionen || []).includes('ertrag') ||
+        futter(b) < 3
+      )
+        continue;
+      let a = null,
+        da = 12;
+      for (const k of K) {
+        const t = k.p && k.p.name !== b.p.name && k.p.bluete && futter(k) >= 4 && k.p.bluete.monate,
+          d = t && t[0] < m && t[1] >= m - 1 ? hypot(k.x - b.x, k.y - b.y) : 99;
+        if (d < da) [a, da] = [k, d];
+      }
+      if (a)
+        dazu(
+          a,
+          b,
+          'hilft',
+          'bestaeubung',
+          0.3 * (1 - da / 24),
+          `${T.gross(T.der(name(a, b)))} blüht vor ${T.dem(name(b, a))} und hält Hummeln und Wildbienen am Ort.`,
+          { beleg: 'erfahrung' }
+        );
+    }
     const N = new Map(K.map(k => [k.key, { kurz: k.e.name, voll: voll(k) }]));
     let L2 = out.sort((p, q) => q.zaehlt - p.zaehlt || q.staerke - p.staerke);
     // not more lines than one can look at: the strongest eight of each plant, and whatever harms it

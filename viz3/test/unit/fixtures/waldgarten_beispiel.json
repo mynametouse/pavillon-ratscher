@@ -256,6 +256,30 @@
     "gruppe": 2
    },
    {
+    "a": "johannis2",
+    "b": "apfel2",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.26,
+    "abstand_m": 2.9,
+    "satz": "Die Schwarze Johannisbeere blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 4
+   },
+   {
+    "a": "apfel1",
+    "b": "erbse1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.25,
+    "abstand_m": 3.9,
+    "satz": "Der Apfel blüht vor dem Erbsenstrauch und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 5
+   },
+   {
     "a": "beinwell1",
     "b": "apfel1",
     "wirkung": "hilft",
@@ -266,7 +290,7 @@
     "beleg": "gut",
     "zaehlt": true,
     "menge": 4,
-    "gruppe": 4
+    "gruppe": 7
    },
    {
     "a": "apfel1",
@@ -281,6 +305,90 @@
     "gruppe": 2
    },
    {
+    "a": "hasel1",
+    "b": "erdbeere2",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.21,
+    "abstand_m": 7.2,
+    "satz": "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 6
+   },
+   {
+    "a": "hasel1",
+    "b": "erdbeere3",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.21,
+    "abstand_m": 6.8,
+    "satz": "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 6
+   },
+   {
+    "a": "hasel1",
+    "b": "apfel1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.2,
+    "abstand_m": 7.8,
+    "satz": "Die Haselnuss blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 9
+   },
+   {
+    "a": "hasel1",
+    "b": "johannis1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.2,
+    "abstand_m": 7.7,
+    "satz": "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 8
+   },
+   {
+    "a": "hasel1",
+    "b": "erdbeere1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.2,
+    "abstand_m": 7.7,
+    "satz": "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 6
+   },
+   {
+    "a": "hasel1",
+    "b": "johannis2",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.19,
+    "abstand_m": 9,
+    "satz": "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 8
+   },
+   {
+    "a": "hasel1",
+    "b": "goumi1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.15,
+    "abstand_m": 11.7,
+    "satz": "Die Haselnuss blüht vor dem Goumi und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 10
+   },
+   {
     "a": "erbse1",
     "b": "baerlauch2",
     "wirkung": "hilft",
@@ -291,7 +399,7 @@
     "beleg": "gut",
     "zaehlt": true,
     "menge": 0.8,
-    "gruppe": 5
+    "gruppe": 11
    },
    {
     "a": "apfel1",
@@ -316,7 +424,7 @@
     "beleg": "gut",
     "zaehlt": true,
     "menge": 0.02,
-    "gruppe": 6
+    "gruppe": 12
    },
    {
     "a": "klee1",
@@ -330,7 +438,7 @@
     "zaehlt": true,
     "menge": 0.94,
     "klein": true,
-    "gruppe": 7
+    "gruppe": 13
    },
    {
     "a": "erbse1",
@@ -344,7 +452,7 @@
     "zaehlt": true,
     "menge": 0.83,
     "klein": true,
-    "gruppe": 8
+    "gruppe": 14
    },
    {
     "a": "klee2",
@@ -358,7 +466,7 @@
     "zaehlt": true,
     "menge": 0.78,
     "klein": true,
-    "gruppe": 7
+    "gruppe": 13
    },
    {
     "a": "goumi1",
@@ -372,7 +480,7 @@
     "zaehlt": true,
     "menge": 0.36,
     "klein": true,
-    "gruppe": 9
+    "gruppe": 15
    },
    {
     "a": "erbse1",
@@ -386,7 +494,7 @@
     "zaehlt": true,
     "menge": 0.15,
     "klein": true,
-    "gruppe": 10
+    "gruppe": 16
    },
    {
     "a": "erbse1",
@@ -400,7 +508,7 @@
     "zaehlt": true,
     "menge": 0.01,
     "klein": true,
-    "gruppe": 11
+    "gruppe": 17
    }
   ],
   "gruppen": [
@@ -467,6 +575,50 @@
    },
    {
     "a": [
+     "johannis2"
+    ],
+    "b": [
+     "apfel2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.26,
+    "satz": "Die Schwarze Johannisbeere blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "apfel1"
+    ],
+    "b": [
+     "erbse1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.25,
+    "satz": "Der Apfel blüht vor dem Erbsenstrauch und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "erdbeere2",
+     "erdbeere3",
+     "erdbeere1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.24,
+    "satz": "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
      "beinwell1"
     ],
     "b": [
@@ -477,6 +629,49 @@
     "staerke": 0.23,
     "satz": "Der Schnitt des Beinwells, unter den Apfel gelegt, hält den Boden feucht und gibt rund 4 g Stickstoff im Jahr.",
     "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "johannis1",
+     "johannis2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.22,
+    "satz": "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.2,
+    "satz": "Die Haselnuss blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "goumi1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.15,
+    "satz": "Die Haselnuss blüht vor dem Goumi und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
     "zaehlt": true
    },
    {
@@ -604,7 +799,8 @@
     "saetze": [
      "Der Apfel steht richtig: 15½ Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
      "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m.",
-     "Zwei- bis dreimal im Jahr geschnitten und unter den Apfel gelegt, hält der Beinwell den Boden feucht und gibt rund 4 g Stickstoff im Jahr."
+     "Zwei- bis dreimal im Jahr geschnitten und unter den Apfel gelegt, hält der Beinwell den Boden feucht und gibt rund 4 g Stickstoff im Jahr.",
+     "Die Haselnuss blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort."
     ]
    },
    "apfel2": {
@@ -625,7 +821,8 @@
     "kg": 6.5,
     "saetze": [
      "Der Apfel steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
-     "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m."
+     "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m.",
+     "Die Schwarze Johannisbeere blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort."
     ]
    },
    "erbse1": {
@@ -645,7 +842,8 @@
     "traegt": 1,
     "kg": 0.3,
     "saetze": [
-     "Der Erbsenstrauch steht richtig: 14 Stunden Sonne am Tag im Juni, und der Boden reicht ihm."
+     "Der Erbsenstrauch steht richtig: 14 Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
+     "Der Apfel blüht vor dem Erbsenstrauch und hält Hummeln und Wildbienen am Ort."
     ]
    },
    "goumi1": {
@@ -665,7 +863,8 @@
     "traegt": 1,
     "kg": 2.3,
     "saetze": [
-     "Der Goumi steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihm."
+     "Der Goumi steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
+     "Die Haselnuss blüht vor dem Goumi und hält Hummeln und Wildbienen am Ort."
     ]
    },
    "johannis1": {
@@ -686,7 +885,8 @@
     "kg": 1.59,
     "saetze": [
      "Etwas knapp versorgt (78 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.",
-     "Sie blüht früh, und im Tal gibt es Spätfrost: Gerechnet ist mit einer Ernte in sieben von zehn Jahren."
+     "Sie blüht früh, und im Tal gibt es Spätfrost: Gerechnet ist mit einer Ernte in sieben von zehn Jahren.",
+     "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort."
     ]
    },
    "johannis2": {
@@ -707,7 +907,8 @@
     "kg": 1.69,
     "saetze": [
      "Etwas knapp versorgt (78 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.",
-     "Sie blüht früh, und im Tal gibt es Spätfrost: Gerechnet ist mit einer Ernte in sieben von zehn Jahren."
+     "Sie blüht früh, und im Tal gibt es Spätfrost: Gerechnet ist mit einer Ernte in sieben von zehn Jahren.",
+     "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort."
     ]
    },
    "beinwell1": {
@@ -813,7 +1014,8 @@
     "kg": 0.09,
     "saetze": [
      "Die Walderdbeere steht richtig: 14 Stunden Sonne am Tag im Juni, und der Boden reicht ihr.",
-     "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere."
+     "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
+     "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort."
     ]
    },
    "erdbeere2": {
@@ -834,7 +1036,8 @@
     "kg": 0.09,
     "saetze": [
      "Die Walderdbeere steht richtig: 13½ Stunden Sonne am Tag im Juni, und der Boden reicht ihr.",
-     "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere."
+     "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
+     "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort."
     ]
    },
    "erdbeere3": {
@@ -855,6 +1058,7 @@
     "kg": 0.09,
     "saetze": [
      "Die Walderdbeere steht richtig: 11 Stunden Sonne am Tag im Juni, und der Boden reicht ihr.",
+     "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
      "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere."
     ]
    },

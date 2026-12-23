@@ -161,3 +161,18 @@ test(
     assert.ok(kg(['speierling'], 20) > 1);
   }
 );
+test(
+  'Beeren in einer Reihe: wer vor der Nachbarin blüht, hält die Hummeln am Ort; nie eine Art vor sich selbst',
+  mit,
+  () => {
+    const L = ['johannisbeere-rot', 'aronia', 'himbeere-sommer', 'stachelbeere', 'brombeere-dornenlos', 'jostabeere'],
+      R = GPWALD.rechne({ daten: D, site: FELD, bauten: [], jahr: 5, pflanzen: L.map((id, i) => ({ key: id, id, x: i * 1.8, y: 0 })) }), // prettier-ignore
+      F = R.paare.filter(p => p.wodurch === 'bestaeubung' && / blüht vor /.test(p.satz));
+    assert.ok(F.length >= 3, F.map(p => p.satz).join('\n'));
+    for (const p of F) {
+      const [a, b] = [p.a, p.b].map(id => D.db.byId.get(id).bluete.monate);
+      assert.ok(a[0] < b[0] && a[1] >= b[0] - 1 && p.a !== p.b, p.satz);
+    }
+    assert.ok(R.je.aronia.saetze.some(s => /^Die Rote Johannisbeere blüht vor der Aronia/.test(s)));
+  }
+);
