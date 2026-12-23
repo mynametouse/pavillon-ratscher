@@ -91,21 +91,21 @@ with lib.browser() as b:
             txt = E("[...document.querySelectorAll('#ggbib .gg-card')].map(e => e.title).join(' | ')")
             fehlt = [i for i in J('GGFERTIG.liste.map(g => g.idee)') + J('GBIDEEN.D.GESTALT.map(g => g.idee)') if i not in txt]
             ck('the shelf: the card of every garden and style says its idea first', not fehlt, json.dumps(fehlt[:3], ensure_ascii=False))
-            pg.screenshot(path=os.path.join(OUT, 'regal_1.jpg'), type='jpeg', quality=88)
+            lib.page_shot(pg, OUT, 'regal_1')
             E("(e => e && e.scrollBy(0, 620))([...document.querySelectorAll('#ggbib, #ggbib *')].find(e => e.scrollHeight > e.clientHeight + 200 && getComputedStyle(e).overflowY !== 'visible')); 0"); raf(3); time.sleep(0.8)
-            pg.screenshot(path=os.path.join(OUT, 'regal_2.jpg'), type='jpeg', quality=88)
+            lib.page_shot(pg, OUT, 'regal_2')
         if not NUR or 'blick' in NUR:
             E("GG.entwurf.leeren ? GG.entwurf.leeren() : 0; 0")
             # a bench somebody sets by hand, turned to the neighbours' yard; a pond a few steps to its side
             q = J("(() => { const [x, y] = LAGE.nach(-6, -11), [u, v] = LAGE.nach(-0.8, -9.5); GBAU.add('teich-rund', u, v, {}); GBAU.add('gartenbank', x, y, { az: LAGE.az(0) }); const it = GBAU.state.items[GBAU.state.items.length - 1]; GG.waehle('bau', it.id); GG.neu(); return { id: it.id, az: it.az }; })()"); steps(8); raf(3)
             t = E("(e => e ? e.innerText : '')(document.querySelector('.gg-blick'))"); a = J(f"GGBLICK.rat({q['id']})")
             ck('„Blick“ says that one looks at the yard and offers something better', 'Nachbarhof' in t and a['dreh'] is not None, json.dumps({'Text': t, 'rat': a}, ensure_ascii=False))
-            pg.screenshot(path=os.path.join(OUT, 'blick_1.jpg'), type='jpeg', quality=88)
+            lib.page_shot(pg, OUT, 'blick_1')
             u0 = E('GBAU.ui.undo.length')
             E("document.querySelector('[data-blick=dreh]').click(); 0"); steps(8); raf(3)
             az = J(f"GBAU.state.items.find(i => i.id === {q['id']}).az"); t2 = E("(e => e ? e.innerText : '')(document.querySelector('.gg-blick'))"); u1 = E('GBAU.ui.undo.length')
             ck('one click turns the bench, one step of „Rückgängig“', az != q['az'] and 'Nachbarhof' not in t2.split('.')[0] and u1 == u0 + 1, json.dumps({'az': [q['az'], az], 'Text': t2, 'Schritte': u1 - u0}, ensure_ascii=False))
-            pg.screenshot(path=os.path.join(OUT, 'blick_2.jpg'), type='jpeg', quality=88)
+            lib.page_shot(pg, OUT, 'blick_2')
             E('GBAU.undo(); 0'); steps(6)
             ck('… and it looks as before', J(f"GBAU.state.items.find(i => i.id === {q['id']}).az") == q['az'])
         for gid in [i for i in fertig + [s['id'] for s in stile] if not NUR or i in NUR]:
@@ -127,10 +127,11 @@ with lib.browser() as b:
                 # the project list of the first garden: what is cleared away first, the garden over three years with one click and back with one step
                 PROJ.append(gid); E('GGPROJEKTE.oeffne(); 0'); raf(3); time.sleep(0.3)
                 t, u0 = E("document.querySelector('#ggproj').innerText"), E('GBAU.ui.undo.length')
-                pg.screenshot(path=os.path.join(OUT, 'projekte_1.jpg'), type='jpeg', quality=88)
+                lib.page_shot(pg, OUT, 'projekte_1')
+                E("(e => { e.scrollTop = 1e6; })(document.querySelector('#ggproj .gg-projekte-in').scrollHeight > document.querySelector('#ggproj .gg-projekte-in').clientHeight + 4 ? document.querySelector('#ggproj .gg-projekte-in') : document.querySelector('#ggproj')); 0"); raf(2); lib.page_shot(pg, OUT, 'projekte_1_unten')
                 E("document.querySelector('#ggproj [data-proj=etappen]').click(); 0"); steps(8); raf(3); time.sleep(0.4)
                 j, u1 = J('GBAU.state.items.map(i => GBPROJ.jahrOf(i, 0))'), E('GBAU.ui.undo.length')
-                pg.screenshot(path=os.path.join(OUT, 'projekte_2.jpg'), type='jpeg', quality=88)
+                lib.page_shot(pg, OUT, 'projekte_2')
                 n = [j.count(y) for y in sorted(set(j))]
                 ck('the project list: holes to fill first, the garden over three years with one click', 'Pflanzlöcher verfüllen' in t and len(n) == 3 and min(n) >= 2 and u1 == u0 + 1, json.dumps({'Jahre': sorted(set(j)), 'n': n, 'Schritte': u1 - u0}))
                 E('GBAU.undo(); 0'); steps(6); ck('… and back with one step', len(set(J('GBAU.state.items.map(i => GBPROJ.jahrOf(i, 0))'))) == 1)
@@ -138,7 +139,7 @@ with lib.browser() as b:
                 E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); time.sleep(0.4)
                 k = E("(document.querySelector('#ggbib .gg-fertig') || {}).innerText || ''")
                 ck('the shelf says what the garden shown is about, and where its buttons lead', J(f"GGFERTIG.liste.find(g => g.id === '{gid}').idee") in k and 'Hineingehen' in k and 'Alle Häuser in' in k, k[:300].replace('\n', ' · '))
-                pg.screenshot(path=os.path.join(OUT, 'regal_3.jpg'), type='jpeg', quality=88)
+                lib.page_shot(pg, OUT, 'regal_3')
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             bild(gid + '_1_oben', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
             # (a style: from where the piece that carries it is seen best, gbau/gb_ideen_daten.js foto – the photo of its card)
