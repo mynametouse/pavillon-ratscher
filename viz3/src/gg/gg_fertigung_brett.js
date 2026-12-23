@@ -2,8 +2,11 @@
 // Falko: „die Saftrille, die Schweizer Kante und auch das Planfräsen“. The fold „Das Brett“ of the sheet: while a slider moves, the board itself hangs in the
 // picture beside the sheet, turned so that one sees what is being changed – the face for the wood and the groove, the lower edge for the bevel –, and below
 // the section with its measures, the minutes at the router, the tools. What is chosen here is what the router mills. „Rüstblatt“ is one page to print.
+// V27c: the router takes boards up to 600 × 400 mm (FMASS.BRETT). What is larger is never cut down in silence: a sentence says so and what helps, the board
+// stays as it was until one chooses. „Einlegen“: typed measures at the fixed stop, or the radio probe – which would need a program of its own, and that is said.
 //   GGFBRETT.html()          the fold's page        .klick(e) .eingabe(e)  → 'neu' (draw the page anew) | 'live' | false        .an(bool)  the board in the picture
-//   GGFBRETT.ruestblatt()    the page for the printer, in a window of its own        .blatt(B)  its HTML (tests)        .S  { an, mesh … }
+//   GGFBRETT.ruestblatt()    the page for the printer, in a window of its own        .blatt(B, { mass })  its HTML (tests)        .S  { an, mesh … }
+//   GGFBRETT.grenze({ l, b, h })   null, or why the router cannot take it and what it could: { satz, nimm: [l, b, h] } (mm)
 import * as THREE from 'three';
 import { cam, scene, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -14,6 +17,7 @@ import { warmUp } from '../render/render.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FBAHN } from '../fert/fert_bahn.js';
 import { FFORM } from '../fert/fert_form.js';
+import { FMASS } from '../fert/fert_mass.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { GGFKETTE as K } from './gg_fertigung_kette.js';
 export const GGFBRETT = (() => {
@@ -31,28 +35,82 @@ export const GGFBRETT = (() => {
     dreh: 0,
     kipp: 0.9,
     malt: false,
+    wunsch: null, // { l, b, h } that was asked for and does not go, until one chooses
   };
-  const groesse = v => de(v / 10, 1);
+  const groesse = v => de(v / 10, 1),
+    paar = (l, b) => `${groesse(l)} × ${groesse(b)}`;
+  // ---------------------------------------------------------------- what the router can take ----------------------------------------------------------------
+  const KLEIN = FBRETT.ok({ l: 1, b: 1, h: 1 }),
+    GROSS = FBRETT.ok({ l: 1e4, b: 1e4, h: 1e4 });
+  function grenze(W) {
+    const zu = FMASS.passt(W.l, W.b),
+      h = max(KLEIN.h, min(GROSS.h, W.h)),
+      satz = (kurz, dann, l, b) => ({ kurz, dann, satz: `${kurz} ${dann}`, nimm: [l, b, h] });
+    if (zu === 'drehen')
+      return satz(
+        `${paar(W.l, W.b)} cm passt nur gedreht.`,
+        `Die lange Seite liegt nach hinten, dort ist Platz für ${groesse(FMASS.BRETT.l)} cm, quer für ${groesse(FMASS.BRETT.b)} cm.`,
+        W.b,
+        W.l
+      );
+    if (zu)
+      return satz(
+        `${paar(W.l, W.b)} cm ist zu groß für die Fräse.`,
+        `Sie nimmt Bretter bis ${paar(FMASS.BRETT.l, FMASS.BRETT.b)} cm. Mehr ginge nur in zwei Lagen: eine Hälfte fräsen, verschieben, die andere fräsen. Dafür gibt es hier kein Programm.`,
+        min(max(W.l, W.b), FMASS.BRETT.l),
+        min(min(W.l, W.b), FMASS.BRETT.b)
+      );
+    if (W.l < KLEIN.l || W.b < KLEIN.b)
+      return satz(
+        `${paar(W.l, W.b)} cm ist zu klein.`,
+        `Unter ${paar(KLEIN.l, KLEIN.b)} cm finden Anschlag und Spanner keinen Halt.`,
+        max(W.l, KLEIN.l),
+        max(W.b, KLEIN.b)
+      );
+    if (W.h !== h)
+      return satz(
+        `${groesse(W.h)} cm Dicke geht nicht.`,
+        W.h > h
+          ? `Bis ${groesse(GROSS.h)} cm fährt der Fräser sicher darüber.`
+          : `Unter ${groesse(KLEIN.h)} cm stößt der Fräser für die untere Kante an die Spanner.`,
+        W.l,
+        W.b
+      );
+    return null;
+  }
   // ---------------------------------------------------------------- the page ----------------------------------------------------------------
   const knopf = (k, v, t, an, extra = '') =>
     `<button type="button" class="gg-chip sm${an ? ' on' : ''}" data-br="${k}:${v}" aria-pressed="${an}">${extra}${t}</button>`;
   const regler = (k, name, v, a, b, st, wort) =>
     `<label for="ffb-${k}">${name}</label><input id="ffb-${k}" type="range" min="${a}" max="${b}" step="${st}" value="${v}" data-bs="${k}"><output data-bo="${k}">${wort}</output>`;
+  // a measure one drags or types, in centimetres; the slider goes further than the machine, so that one meets the limit and reads why
+  const mass = (k, name, v, a, b, st) =>
+    `<label for="ffb-${k}">${name}</label><input id="ffb-${k}" type="range" min="${a}" max="${b}" step="${st}" value="${v}" data-bs="${k}"><span class="ffb-cm"><input type="number" min="1" max="300" step="0.1" inputmode="decimal" value="${v / 10}" data-bs="${k}" data-cm="1" aria-label="${name} in Zentimetern">cm</span>`;
   const WORT = {
-    l: v => groesse(v) + ' cm',
-    b: v => groesse(v) + ' cm',
-    h: v => groesse(v) + ' cm',
     ra: v => v + ' mm',
     tief: v => v + ' mm',
     ecke: v => v + ' mm',
   };
+  // how a cutter is called for this board: the round-nose one by its radius, the bevelling one by its angle
+  const wzMass = (k, B) => (k === 'kehl' ? 'R ' + B.rr : k === 'fase' ? FBRETT.schraeg(B) + '°' : FBAHN.WZ[k].mass);
+  const cutter = Q => FBAHN.werkzeuge(Q).filter(k => k !== 'taster');
   function kurz(B = K.Z.B) {
-    const Q = FBAHN.programm(B),
-      W = FBAHN.werkzeuge(Q).map(k => `${FBAHN.WZ[k].name} ${k === 'kehl' ? 'R ' + B.rr : FBAHN.WZ[k].mass}`);
-    return `<b>${de(Q.maschine / 60, 0)} Minuten</b> auf der Fräse, ${de(FBAHN.meter(Q), 0)} Meter Fräsweg. Das Brett wiegt ${de(FBRETT.kilo(B), 1)} kg.<small>${W.length} Werkzeuge: ${W.join(', ')}.</small>`;
+    const Q = FBAHN.programm(B, { mass: K.Z.messen }),
+      W = cutter(Q).map(k => `${FBAHN.WZ[k].name} ${wzMass(k, B)}`);
+    return `<b>${de(Q.maschine / 60, 0)} Minuten</b> auf der Fräse, ${de(FBAHN.meter(Q), 0)} Meter Fräsweg. Das Brett wiegt ${de(FBRETT.kilo(B), 1)} kg.<small>${W.length} Werkzeuge, sie wechselt selbst: ${W.join(', ')}.</small>`;
+  }
+  // too large, too small: the sentence, and what one can take instead
+  function warnung() {
+    const g = S.wunsch && grenze(S.wunsch);
+    if (!g) return '';
+    const [l, b, h] = g.nimm,
+      B = K.Z.B;
+    return `<div class="ff-klemmt" role="status">${K.ZEI.warn}<span><b>${g.kurz}</b> ${g.dann} Bis du wählst, bleibt es bei ${paar(B.l, B.b)} × ${groesse(B.h)} cm. <button type="button" class="ff-link" data-br="nimm:${l}x${b}x${h}">${paar(l, b)}${h === B.h ? '' : ' × ' + groesse(h)} cm nehmen</button></span></div>`;
   }
   function html() {
     const B = K.Z.B,
+      V = Object.assign({}, B, S.wunsch),
+      zu = !!S.wunsch,
       punkt = h => {
         const c = FBRETT.HOLZ[h].a;
         return `<i class="ffb-p" style="background:rgb(${c})"></i>`;
@@ -60,13 +118,15 @@ export const GGFBRETT = (() => {
     return `<div class="ffb"><div class="ffb-schnitt" data-bz="schnitt">${FFORM.querschnitt(B, { w: 344, h: 70 })}</div>
 <p class="ffb-kurz" data-bz="kurz">${kurz(B)}</p>
 <div class="gg-row">${[
+      [600, 400],
       [500, 300],
       [400, 250],
       [300, 200],
     ]
-      .map(([l, b]) => knopf('mass', l + 'x' + b, `${l / 10} × ${b / 10}`, B.l === l && B.b === b))
+      .map(([l, b]) => knopf('mass', l + 'x' + b, `${l / 10} × ${b / 10}`, !zu && B.l === l && B.b === b))
       .join('')}</div>
-<div class="ff-regler">${regler('l', 'Länge', B.l, 200, 500, 10, WORT.l(B.l))}${regler('b', 'Breite', B.b, 150, 300, 10, WORT.b(B.b))}${regler('h', 'Dicke', B.h, 25, 45, 1, WORT.h(B.h))}</div>
+<div class="ff-regler">${mass('l', 'Länge', V.l, KLEIN.l, 700, 10)}${mass('b', 'Breite', V.b, KLEIN.b, 500, 10)}${mass('h', 'Dicke', V.h, KLEIN.h, GROSS.h, 1)}</div>
+<div data-bz="zu">${warnung()}</div>
 <h5>Holz und Muster</h5>
 <div class="gg-row">${Object.entries(FBRETT.HOLZ)
       .map(([k, q]) => knopf('holz', k, q.name, B.holz === k, punkt(k)))
@@ -81,9 +141,19 @@ ${B.rille ? `<div class="ff-regler">${regler('ra', 'Abstand', B.ra, B.rr + 8, 45
 <div class="gg-row"><span class="ffb-w">oben</span>${knopf('kante', 'rund', 'rund', B.kante === 'rund')}${knopf('kante', 'fase', 'gefast', B.kante === 'fase')}${knopf('kante', 'scharf', 'gebrochen', B.kante === 'scharf')}</div>
 <div class="gg-row"><span class="ffb-w">unten</span>${knopf('unten', 'schweizer', 'Schweizer Kante', B.unten === 'schweizer')}${knopf('unten', 'rund', 'rund', B.unten === 'rund')}${knopf('unten', 'fase', 'gefast', B.unten === 'fase')}</div>
 ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</span>${knopf('winkel', '45', '45°', B.winkel === 45)}${knopf('winkel', '30', '30°, flacher', B.winkel === 30)}</div>` : ''}
-<div class="ff-regler">${B.unten === 'schweizer' ? regler('tief', 'Höhe der Fase', B.tief, 6, 18, 1, WORT.tief(B.tief)) : ''}${regler('ecke', 'Ecken', B.ecke, 4, 30, 1, 'R ' + B.ecke)}</div>
-<div class="gg-row"><button type="button" class="gg-btn sm" data-br="blatt:1">Rüstblatt drucken</button><button type="button" class="gg-btn sm" data-akt="fraese">So fräsen</button></div></div>`;
+<div class="ff-regler">${B.unten === 'schweizer' ? regler('tief', 'Höhe der Fase', B.tief, 6, 18, 1, WORT.tief(B.tief)) : ''}${regler('ecke', 'Ecken', B.ecke, 2, 30, 1, 'R ' + B.ecke)}</div>
+${B.ecke > 3 ? '<p class="gg-leise">Runde Ecken schleifst du vor dem Fräsen am Tellerschleifer. Die Fräse fährt ihnen nach, sie schneidet sie nicht.</p>' : ''}
+<h5>Einlegen</h5>
+<div class="gg-row">${knopf('messen', 'tippen', 'Anschlag, Maße eintippen', K.Z.messen !== 'taster')}${knopf('messen', 'taster', 'Funk-Taster misst', K.Z.messen === 'taster')}</div>
+<p class="gg-leise">${EINLEGEN[K.Z.messen === 'taster' ? 'taster' : 'tippen']}</p>
+<div class="gg-row"><button type="button" class="gg-btn sm" data-br="blatt:1"${zu ? ' disabled' : ''}>Rüstblatt drucken</button><button type="button" class="gg-btn sm" data-akt="fraese"${zu ? ' disabled' : ''}>So fräsen</button></div></div>`;
   }
+  const EINLEGEN = {
+    tippen:
+      'Der Rohling liegt in der Ecke am festen Anschlag, vorn links. Du spannst ihn und tippst Länge, Breite und Dicke ein.',
+    taster:
+      'Die Fräse holt den Funk-Taster aus dem Magazin und tastet das Brett ringsum und oben an. Von Haus aus kann sie das nicht: Dafür braucht es ein eigenes Messprogramm, das erst noch jemand schreiben muss.',
+  };
   // ---------------------------------------------------------------- what is chosen ----------------------------------------------------------------
   const BLICK = {
     rille: 'oben',
@@ -102,6 +172,12 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
     tief: 'unten',
   };
   function setze(x, k) {
+    if (['l', 'b', 'h'].some(q => q in x) || S.wunsch) {
+      const { l, b, h } = Object.assign({}, K.Z.B, S.wunsch, x);
+      S.wunsch = grenze({ l, b, h }) ? { l, b, h } : null;
+      // what does not go is not taken over, not even a little of it
+      x = Object.assign({}, x, S.wunsch ? { l: K.Z.B.l, b: K.Z.B.b, h: K.Z.B.h } : { l, b, h });
+    }
     K.Z.B = FBRETT.ok(Object.assign({}, K.Z.B, x));
     K.merke();
     S.blick = BLICK[k] || 'oben';
@@ -116,23 +192,38 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
       ruestblatt();
       return false;
     }
-    if (k === 'mass') {
-      const [l, w] = v.split('x').map(Number);
-      setze({ l, b: w }, k);
+    if (k === 'mass' || k === 'nimm') {
+      const [l, w, h] = v.split('x').map(Number);
+      S.wunsch = null;
+      setze(h ? { l, b: w, h } : { l, b: w }, 'mass');
+    } else if (k === 'messen') {
+      K.Z.messen = v === 'taster' ? 'taster' : 'tippen';
+      K.merke();
     } else if (k === 'rille') setze({ rille: false }, k);
     else if (k === 'rr') setze({ rille: true, rr: +v, rt: +v === 8 ? 6 : 5 }, k);
     else setze({ [k]: /^\d+$/.test(v) ? +v : v }, k);
     return 'neu';
   }
   function eingabe(e, wurzel) {
-    const k = e.target.dataset && e.target.dataset.bs;
+    const t = e.target,
+      k = t.dataset && t.dataset.bs;
     if (!k) return false;
-    setze({ [k]: +e.target.value }, k);
+    if (t.dataset.cm) {
+      // (typed: only when it is finished, or „5“ of „50“ would be five centimetres)
+      if (e.type !== 'change') return 'live';
+      const v = parseFloat(String(t.value).replace(',', '.'));
+      if (Number.isFinite(v)) setze({ [k]: round(v * 10) }, k);
+      return 'neu';
+    }
+    setze({ [k]: +t.value }, k);
     if (e.type === 'change') return 'neu';
     const B = K.Z.B,
       q = s => wurzel.querySelector(`[data-bz="${s}"]`),
       o = wurzel.querySelector(`[data-bo="${k}"]`);
     if (o) o.textContent = k === 'ecke' ? 'R ' + B.ecke : WORT[k](B[k]);
+    const cm = wurzel.querySelector(`[data-bs="${k}"][data-cm]`);
+    if (cm) cm.value = (S.wunsch || B)[k] / 10;
+    if (q('zu')) q('zu').innerHTML = warnung();
     if (q('schnitt')) q('schnitt').innerHTML = FFORM.querschnitt(B, { w: 344, h: 70 });
     if (q('kurz')) q('kurz').innerHTML = kurz(B);
     return 'live';
@@ -212,7 +303,7 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
       B = K.Z.B,
       d = max(0.45, cam.near * 2.4),
       // half of the free width, seen at this distance
-      mass = min((2 * d * breit * (frei / W) * 0.6) / (max(B.l, 380) / 1000), (2 * d * hoch * 0.62) / 0.42);
+      mass = min((2 * d * breit * (frei / W) * 0.6) / (max(B.l, 380) / 1000), (2 * d * hoch * 0.62) / max(0.42, (B.b / 1000) * 1.3));
     _v.set(((L + frei / 2) / W) * 2 - 1, 0.06, 0);
     S.G.position
       .set(_v.x * breit * d, _v.y * hoch * d, -d)

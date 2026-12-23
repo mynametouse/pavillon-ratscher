@@ -5,7 +5,7 @@
 // V27c (Falko, 23.12.2026, 20:33): the router faces, cuts the groove, chamfers and bevels, and changes its tools itself. It does not cut the outline: the board is
 // sawn to length and width before (step „format“), lies in the corner of a fixed stop, its measures are typed in, and hands turn it over once.
 //   FABLAUF.SCHRITTE          the steps with their ways            FABLAUF.STUFEN  four ready ways through all of them
-//   FABLAUF.rechne(E)         E = { B, wege, stunden, satz, strom, magazin, zahlen } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, dazu, … }
+//   FABLAUF.rechne(E)         E = { B, mass, wege, stunden, satz, strom, magazin, zahlen } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, dazu, … }
 //   FABLAUF.stufe(id, E)      … for a ready stage       .lohnt(a, b)  from how many boards on b pays against a       .rat(E)  what would help most now
 //   FABLAUF.maschinen(wege)   what has to stand there: [{ typ, o, n }]        .allein(E)  the router alone against today's shop: price, minutes, boards
 // Every number of a way is ASSUMED for the usual board (50 × 30 × 3,5 cm, 20 strips) by one person with some practice; the router's minutes are not: they come
@@ -23,7 +23,7 @@ export const FABLAUF = (() => {
   //      there, neu: 'Versuch' | 'Zukunft' (nothing to buy ready-made for a small shop), f: what goes wrong
   const w = (k, art, n, x) =>
     Object.assign({ k, art, n, m: 0, a: 0, r: 0, w: 0, p: 0, kw: 0, mit: [], eur: [0, 0], vb: 0 }, x);
-  const CNC = (n, f) => w('cnc', 'maschine', n, { cnc: true, mit: [['fert-fraese', {}]], f });
+  const CNC = (n, f, r = 0) => w('cnc', 'maschine', n, { cnc: true, r, mit: [['fert-fraese', {}]], f });
   const plan = seite => [
     w('schlitten', 'hilfe', 'Oberfräse auf dem Schlitten', {
       m: 20,
@@ -51,7 +51,8 @@ export const FABLAUF = (() => {
       mit: [['ws-breitband', {}]],
       f: 'braucht 400 Volt und viel Druckluft',
     }),
-    CNC('Portalfräse, Planfräser' + (seite ? ', zweite Seite' : ''), 'Rohling muss satt aufliegen'),
+    // (once a day: switch on, open the air, the reference run, look at the tools)
+    CNC('Portalfräse, Planfräser' + (seite ? ', zweite Seite' : ''), 'Rohling muss satt aufliegen', seite ? 0 : 6),
   ];
   const SCHRITTE = [
     {
@@ -336,12 +337,6 @@ export const FABLAUF = (() => {
         w('anschlag', 'hilfe', 'Fester Anschlag in der Ecke, Maße eintippen', {
           m: 2.2,
           f: 'ein Span in der Ecke, und das Brett liegt schief',
-        }),
-        w('taster', 'maschine', 'Der Funk-Taster misst das Brett', {
-          m: 1.9,
-          a: 1.5,
-          neu: 'Versuch',
-          f: 'braucht ein eigenes Messprogramm, das gibt es noch nicht',
         }),
         w('arm', 'auto', 'Magazin und Greifarm, auch nach Feierabend', {
           m: 0.5,
@@ -720,11 +715,11 @@ export const FABLAUF = (() => {
   const masch = typ => FERTIGUNG.masch[typ] || WSMASCH.masch[typ] || null;
   const weg = (s, k) => s.wege.find(q => q.k === k) || s.wege[0];
   const merk = { s: '', p: null };
-  function programm(B) {
-    const s = JSON.stringify(B);
+  function programm(B, mass) {
+    const s = JSON.stringify([B, mass]);
     if (merk.s !== s) {
       merk.s = s;
-      merk.p = FBAHN.programm(B);
+      merk.p = FBAHN.programm(B, { mass });
     }
     return merk.p;
   }
@@ -775,7 +770,9 @@ export const FABLAUF = (() => {
     // the router: one program for all it does; what it leaves to other machines is taken out of the program's time
     let cnc = null;
     if (cncSchritte) {
-      const P = programm(B),
+      // (the radio probe spares the typing and costs its own way round the board)
+      if (E.mass === 'taster' && S.wenden.weg !== 'arm') S.wenden.m = max(0, S.wenden.m - 0.3);
+      const P = programm(B, E.mass === 'taster' ? 'taster' : 'tippen'),
         nach = {
           'planen-o': 'planen-A',
           rille: 'rille',
