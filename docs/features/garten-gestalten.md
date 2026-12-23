@@ -1,5 +1,7 @@
 # Garten gestalten – der Arbeitsplatz des Gartenmodus (feat/garten-rahmen, ab V20l)
 
+> Der Arbeitsplatz heißt seit V26 überall **„Garten planen“**, wie auf der Startseite ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 3.12.2026: der Gartenmodus „hat wesentlich mehr Potenzial … Sowohl zur Inspiration, aber auch … zur detaillierten Planung. Und
 dafür … muss die Bedienung einfacher werden … es muss einfach enorm nützlich werden und praktisch.“ Plan und Reihenfolge:
 `docs/plans/plan_garten_gestalten.md`; Aufträge der Hilfs-Agenten: `docs/plans/auftraege/garten-*.md`.

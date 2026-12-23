@@ -260,7 +260,7 @@ export const GG = (() => {
       id: 'ansicht',
       order: 70,
       was: 'Ansicht',
-      wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. ${T('G')} zeigt nur den Garten, ohne Menüs; noch einmal ${T('G')}: alles wieder da.`,
+      wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. ${T('G')} zeigt nur den Garten, noch einmal ${T('G')} die Menüs.`,
     },
     // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
     {

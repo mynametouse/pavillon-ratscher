@@ -1,5 +1,7 @@
 # V25 Praxis: Hilft es im echten Garten?
 
+> „Dieses Wochenende“ steht seit V26 unter „Werkzeuge“: **Bauen: Wochenende** ([v26-praxis.md](v26-praxis.md)).
+
 Zweig `feat/natur-praxis`. Drei Vorhaben wurden von Anfang bis Ende durchgespielt wie von einem Handwerker: (a) Hochbeet mit Bank an einem
 Wochenende zu zweit, (b) Geräteschuppen aus eigenem Holz mit zwei Helfern, (c) Strom und Wasser ohne Anschluss. Was dabei nicht stimmte, ist
 behoben. Neu dazugekommen ist ein Fenster, das die Teile verbindet, und auf Wunsch des Leads das Teilen eines Entwurfs.

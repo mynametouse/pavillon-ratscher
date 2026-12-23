@@ -1,5 +1,7 @@
 # Versorgung: Strom, Wasser, Wärme für den Garten (Kern, Leitungen, Stufen)
 
+> Seit V26 unter „Werkzeuge“: **Pflege und Technik: Versorgung** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 22.12.2026, 23:32: „… wie bekommen die Gebäude Energie, Strom, Wärme, Wasser? … möglichst autark … Stufe für Stufe ausgebaut … von der Menüführung her übersichtlich“.
 Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `versorgung`. Branch `feat/natur-versorgung`.
 

@@ -184,7 +184,7 @@ with lib.browser() as b:
 
         if teil('werkzeuge'):
             pg.click('#ggtop [data-gg=werkzeuge]'); settle(3)
-            w = J("(() => { const p = document.getElementById('ggpop'); return { r: NO.box(p), rollt: p.scrollHeight - p.clientHeight, was: [...p.querySelectorAll('.gg-fk')].map(b => [b.dataset.w || b.dataset.knopf, b.querySelector('small').scrollWidth <= b.querySelector('small').clientWidth + 1]) }; })()")
+            w = J("(() => { const p = document.getElementById('ggpop'); return { r: NO.box(p), rollt: p.scrollHeight - p.clientHeight, was: [...p.querySelectorAll('.gg-fk')].map(b => { const s = b.querySelector('small') || b; return [b.dataset.w || b.dataset.knopf || b.dataset.gruppe, s.scrollWidth <= s.clientWidth + 1]; }) }; })()")
             bild('07_werkzeuge')
             ck('„Werkzeuge“ in this window: everything in sight, nothing to scroll', w['r'] and w['r'][3] <= H and w['rollt'] <= 2 and len(w['was']) >= 7, json.dumps(w))
             pg.click('#ggpop [data-w=luftbild]')

@@ -1,5 +1,7 @@
 # Pfade entstehen beim Gehen (`natur-pfade`)
 
+> Seit V26 unter „Werkzeuge“: **Sonne und Platz: Laufwege** ([v26-praxis.md](v26-praxis.md)).
+
 Straßen-Chat, Extra-Chat `pfade`, 23.12.2026, Branch `feat/natur-pfade`. Falko, 22.12.2026: „Pfade entstehen beim Gehen – wo du oft läufst, wird das Gras dünner.
 Der Planer schlägt genau dort einen Weg vor.“
 
