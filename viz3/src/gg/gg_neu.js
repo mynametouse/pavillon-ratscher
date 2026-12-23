@@ -4,7 +4,7 @@
 // as a welcome. For the next version: VERSION and NEU below – nothing else.
 //   GGNEU.zeige()   open it      GGNEU.zu()   close it
 // Not in tests (webdriver) unless the address says ?neu. Nothing runs, no picture is loaded before it opens.
-import { $, QS, stage } from '../core/head.js';
+import { $, BASE, QS, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { GGSZBILD } from './gg_szenen_bild.js';
@@ -17,31 +17,34 @@ export const GGNEU = (() => {
     {
       name: 'Fertige Gärten',
       satz: 'Ein ganzer Garten mit einem Klick, bei Tag und am Abend',
-      bild: () => GGSZBILD.url('abendbank', 'tag'),
+      bild: () => {
+        const g = window.GGFERTIG && window.GGFERTIG.liste.find(q => q.bild);
+        return g ? `${BASE}gaerten/${g.id}-abend.jpg` : GGSZBILD.url('abendbank', 'abend');
+      },
       hin: regal('gaerten'),
     },
     {
       name: 'Fertige Ecken',
-      satz: 'Leseecke, Grillabend, Laternenweg: wählen und hinsetzen',
-      bild: () => GGSZBILD.url('leseecke', 'tag'),
+      satz: 'Feuerplatz, Leseecke, Laternenweg: wählen und hinsetzen',
+      bild: () => GGSZBILD.url('feuerplatz', 'abend'),
       hin: regal('ecken'),
     },
     {
       name: 'Wege und Beete zeichnen',
       satz: 'Mit gedrückter Maus ziehen, die Bögen kommen von selbst',
-      bild: () => karte('bau', 'weg-frei-kies-stein'),
+      bild: () => GGSZBILD.url('laternenweg', 'tag'),
       hin: regal('wege', 'Wege'),
     },
     {
       name: 'Licht am Abend',
       satz: 'Lichterketten, Laternen, Fackeln und Feuer',
-      bild: () => GGSZBILD.url('laternenweg', 'abend'),
+      bild: () => GGSZBILD.url('kerzentisch', 'abend'),
       hin: regal('dinge', 'Licht'),
     },
     {
       name: 'Die Seele baumeln lassen',
       satz: 'In die Hängematte legen, im Buch blättern, Musik hören',
-      bild: () => karte('moebel', 'haengematte'),
+      bild: () => GGSZBILD.url('haengematte', 'tag'),
       hin: GG => GG.tue('verweilen'),
     },
     {

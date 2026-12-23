@@ -984,7 +984,7 @@ export const GGEINR = (() => {
         // the same a second time and left room for two cards
         return T
           ? `<p class="gg-leise"><b>${ST.id === id ? 'Einrichten' : 'Passt in'}:</b> ${esc(T.name)}</p>`
-          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ – dann zeigt dieses Regal, was hineinpasst.</p>';
+          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ anklicken.</p>'; // (natur-ordnung: one line)
       },
       klick(t) {
         const b = t.closest('[data-ikat]');

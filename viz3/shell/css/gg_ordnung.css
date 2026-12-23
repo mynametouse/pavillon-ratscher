@@ -19,9 +19,9 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggbib .gg-liste{container-type:size}
 #ggbib .gg-liste.kacheln{display:grid;grid-template-columns:repeat(var(--sp,2),minmax(0,1fr));align-content:start;gap:8px;margin-right:0;padding-right:0}
 #ggbib .gg-liste.kacheln>:not(h5){grid-column:1/-1}
-#ggbib .gg-liste.kacheln h5.gg-gr{position:relative;display:block;margin:0;padding:0;height:clamp(66px,calc((100cqh - var(--kopf,0px) - (var(--z,4) - 1)*8px)/var(--z,4)),116px);border-radius:11px;overflow:hidden;background:var(--plate);box-shadow:inset 0 0 0 1px var(--line)}
+#ggbib .gg-liste.kacheln h5.gg-gr{position:relative;display:block;margin:0;padding:0;height:clamp(54px,calc((100cqh - var(--kopf,0px) - (var(--z,4) - 1)*8px)/var(--z,4)),116px);border-radius:11px;overflow:hidden;background:var(--plate);box-shadow:inset 0 0 0 1px var(--line)}
 #ggbib .gg-liste.kacheln:has(>.gg-ort){--kopf:40px}
-#ggbib .gg-liste.kacheln:has(>.gg-ort):has(>.gg-kopf){--kopf:84px}
+#ggbib .gg-liste.kacheln:has(>.gg-ort):has(>.gg-kopf){--kopf:66px}
 #ggbib .gg-liste.kacheln:not(:has(>.gg-ort)):has(>.gg-kopf){--kopf:64px}
 #ggbib .gg-liste.kacheln h5.gg-gr::before{display:none}
 #ggbib .gg-gb{position:absolute;inset:0;display:block;color:var(--muted)}
@@ -69,7 +69,7 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggbib .gg-fund{display:flex;flex-direction:column;gap:4px;margin-bottom:4px}
 #ggbib .gg-fund .gg-fk{border-color:var(--line);background:var(--gg-feld)}
 #ggbib .gg-fund .gg-fk:hover{border-color:var(--muted)}
-#ggpop[data-k="werkzeuge"]{width:min(640px,calc(100% - 24px));right:auto;padding:14px 12px 12px}
+#ggpop[data-k="werkzeuge"]{width:min(612px,calc(100% - 24px));right:auto;padding:14px 12px 12px}
 #ggpop .gg-wz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;padding-right:0}
 #ggpop .gg-wz h5{margin:2px 8px 6px}
 #ggpop .gg-wz-fuss{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:10px 8px 0;border-top:1px solid var(--line);font-size:12px}
@@ -86,7 +86,7 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggwerk .gg-chip .gg-ic{opacity:.75}
 
 /* ---- the properties: what is folded stands two beside each other ---- */
-#ggeig .gg-eb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#ggeig .gg-eb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:8px}
 #ggeig .gg-eb>.gg-teil{grid-column:1/-1;min-width:0}
 #ggeig .gg-teil+.gg-teil{margin-top:0}
 #ggeig .gg-eb>.gg-teil:is(:has(>details.gg-falt:only-child:not([open])),:has(>details.gg-oe-box:only-child:not([open])),:has(>.gg-assi-anbau:only-child),:has(>.gg-aufbau:not(.on):only-child)){grid-column:auto;margin:0;padding:0;border:0}
@@ -96,7 +96,9 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary::after{position:absolute;right:9px;top:50%;margin:-4px 0 0}
 #ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary>.gg-falt-w,#ggeig .gg-eb>.gg-teil>details.gg-oe-box:not([open])>summary>small{margin:0;font:400 11.5px/1.2 var(--f-body);color:var(--muted)}
-#ggeig .gg-eb>.gg-teil>:is(.gg-assi-anbau,.gg-aufbau) .gg-ic,#ggeig .gg-eb>.gg-teil>.gg-assi-anbau svg{display:none}
+#ggeig .gg-eb>.gg-teil>.gg-assi-anbau:only-child svg,#ggeig .gg-eb>.gg-teil>.gg-aufbau:not(.on):only-child>.gg-btn svg,#ggeig .gg-eb>.gg-teil>details.gg-oe-box:only-child:not([open])>summary::before{display:none}
+#ggeig .gg-eb>.gg-teil>.gg-assi-anbau:only-child>span,#ggeig .gg-eb>.gg-teil>.gg-aufbau:not(.on):only-child>.gg-btn>span{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#ggeig .gg-eb>.gg-teil>details.gg-oe-box:only-child:not([open])>summary::after,#ggeig .gg-eb>.gg-teil>.gg-assi-anbau:only-child::after,#ggeig .gg-eb>.gg-teil>.gg-aufbau:not(.on):only-child>.gg-btn::after{content:"";position:absolute;right:11px;top:50%;width:6px;height:6px;margin-top:-4px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
 
 /* ---- „Was ist neu?“ ---- */
 #ggneu{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,22,16,.42);font:400 13px/1.4 var(--f-body);color:var(--ink)}
@@ -121,3 +123,8 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggbib[data-fach="gaerten"] .gg-liste>*{flex:none}
 #ggbib[data-fach="gaerten"] :is(.gg-ideen-bestand,.gg-ideen-kopf>.gg-falt){order:2}
 #ggbib[data-fach="gaerten"] .gg-liste>h5:nth-of-type(n+2),#ggbib[data-fach="gaerten"] .gg-liste>h5:nth-of-type(n+2)~.gg-grid{order:3}
+
+/* ---- seen in the test pictures (auge, 23.12.2026): long words of the place finder's legend ran out of it, a word of the game stood under an open window ---- */
+body[data-gg="1"] .gg-zonen-e{align-items:flex-start;white-space:normal;line-height:1.2}
+body[data-gg="1"] .gg-zonen-f{margin-top:1px}
+body[data-gg="1"] .toast{z-index:9}

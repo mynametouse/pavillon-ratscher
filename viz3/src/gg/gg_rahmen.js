@@ -1068,13 +1068,15 @@ export const GG = (() => {
       'pop',
       `<button type="button" class="gg-sq sm gg-popx" data-akt="zu" aria-label="Schließen">${ic('x', 13)}</button>` + h
     );
-    // the tools' window hangs under its button
+    // the tools' window hangs under its button, clear of the properties
     let x = '';
     if (G.pop === 'werkzeuge') {
       const b = G.el.top.querySelector('[data-gg="werkzeuge"]').getBoundingClientRect(),
         q = el.parentNode.getBoundingClientRect(),
         w = el.offsetWidth;
-      x = Math.round(Math.max(12, Math.min(q.width - w - 12, b.left - q.left + b.width / 2 - w / 2))) + 'px';
+      x =
+        Math.round(Math.max(12, Math.min(q.width - w - (G.sel ? 336 : 12), b.left - q.left + b.width / 2 - w / 2))) +
+        'px';
     }
     if (el.style.left !== x) el.style.left = x;
   }
