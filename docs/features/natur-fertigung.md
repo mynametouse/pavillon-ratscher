@@ -28,8 +28,8 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - **Das Brett entwerfen:** Größe, Holz, Muster, Saftrille (Radius, Abstand), Kanten (oben ist die Fase voreingestellt), Schweizer Kante (Winkel, Höhe), Ecken. Länge, Breite und Dicke zieht oder tippt man. Was die Fräse nicht nehmen kann, wird **nie still
   gekürzt**: Ein Satz sagt, warum, und schlägt eine Größe vor, die passt (kleiner oder gedreht). Bis man wählt, bleibt das Brett, wie es war. Das Brett hängt dabei im Bild und dreht sich zu dem, was man gerade ändert.
 - **Einlegen:** „Anschlag, Maße eintippen“ (voreingestellt) oder „Funk-Taster misst“, mit dem ehrlichen Satz dazu: Von Haus aus kann die Fräse das nicht, dafür braucht es ein eigenes Messprogramm.
-- **Rüstblatt** zum Drucken: Rohling auf Maß gesägt, eine Skizze, wie er in der Ecke liegt, die drei Maße zum Eintippen (mit Platz für das Gemessene), Magazinplätze mit Werkzeug, Schaft, Drehzahl und Vorschub, Punkte vor dem Start (Luft 8 bar am Wechsler,
-  Kompressor 9 bis 10 bar, Absaugung, Not-Halt, Gehörschutz und Brille), Ablauf mit Zeiten.
+- **Rüstblatt** zum Drucken, ein Blatt Papier: vorn der Rohling auf Maß gesägt, eine Skizze, wie er in der Ecke liegt (Anschlag, Spanner und belegte Magazinplätze wie im Modell), die drei Maße zum Eintippen mit Platz für das Gemessene, Punkte vor dem Start
+  (Luft 8 bar am Wechsler, Kompressor 9 bis 10 bar, Absaugung, Not-Halt, Gehörschutz und Brille), Magazinplätze mit Werkzeug, Schaft, Drehzahl und Vorschub; hinten der Ablauf mit Zeiten.
 - **Einrichten:** stellt eine Stufe in einem Schritt in den Garten: eine Halle, die Schnee und Sturm am Ort trägt, die Maschinen in der Reihenfolge des Holzes, Pfeile am Boden für seinen Weg. Das Dach ist offen,
   solange das Blatt offen ist, und der Blick kommt von dort, wo keine Baumkrone davorsteht. Eine andere Stufe ersetzt die vorige, „Rückgängig“ nimmt alles zurück.
 - **Dem Holz folgen:** Steht eine Stufe, geht man mit einem Klick auf Augenhöhe durch die Halle, von der Säge bis zum Packtisch. An jeder Maschine steht, was dort geschieht, wie viele Minuten Arbeit, wie viele die Maschine

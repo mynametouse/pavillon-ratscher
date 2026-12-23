@@ -96,8 +96,10 @@ with lib.browser() as b:
         klick('#ggfertigung input[data-weg="leimen"][value="drei"]'); warte(0.2, 3); n1 = zahl(); ck('another way: more work, fewer boards', int(n1[0]) > int(n0[0]) and J("GGFKETTE.Z.stufe") == 'eigen', json.dumps([n0, n1]))
         pg.fill('#ggfertigung input[data-zahl="leimen.drei.m"]', '40'); pg.keyboard.press('Tab'); warte(0.2, 3); n2 = zahl(); ck('one’s own number counts', int(n2[0]) >= int(n1[0]) + 20, json.dumps([n1, n2]))
         klick('#ggfertigung [data-akt="zahl-weg"]'); klick('#ggfertigung [data-stufe="halb"]')
+        # V27c: the board is sawn to size before the router – a step of its own; laid into the corner, its measures typed in
+        klick('#ggfertigung [data-gr="fraes"]'); warte(0.2, 3); t = T(); ck('sawing to size comes before the router, laying in and turning over stay by hand', 'Auf Maß sägen' in t and 'Maße eintippen' in t and t.index('Auf Maß sägen') < t.index('Planen oben') and 'Umriss' not in t and 'Haube' not in t, t[:900]); seite('kette_fraes'); klick('#ggfertigung [data-gr="fraes"]')
         for f in ('geld', 'zahlen', 'quelle'): klick(f'#ggfertigung [data-falt="{f}"]')
-        E("document.querySelector('#ggfertigung .gg-inhalt').scrollTop = 1e6"); warte(0.2, 3); seite('kette_geld'); t = T(); ck('money, own numbers, where the numbers are from', 'Dazu zu kaufen' in t and 'Angenommen' in t and 'Arbeitstag' in t, t[-600:])
+        E("document.querySelector('#ggfertigung .gg-inhalt').scrollTop = 1e6"); warte(0.2, 3); seite('kette_geld'); t = T(); ck('money, own numbers, where the numbers are from', 'Dazu zu kaufen' in t and 'Angenommen' in t and 'Arbeitstag' in t, t[-600:]); ck('the router alone: its price, from how many boards on it is paid', 'Davon die Fräse allein' in t and '7.000–7.600 €' in t, t[-1500:])
         for f in ('geld', 'zahlen', 'quelle'): klick(f'#ggfertigung [data-falt="{f}"]')
         pg.keyboard.press('Escape'); steps(3); ck('Esc closes the sheet', not J("GGFERTIGUNG.zustand().an"))
 
@@ -125,11 +127,11 @@ with lib.browser() as b:
             if st != 'zelle': continue
             # nobody lays it in here: the arm takes it off the magazine
             klick('#ggfertigung [data-akt="fraese"]'); warte(0.8, 8); ck('the arm serves the router', bool(J("GGFRAESE.S.arm")) and E("!!GGFARM.S.H"), str(J("GGFRAESE.S.arm")))
-            for sid, u, name in (('einlegen', 0.27, 'arm_hebt'), ('einlegen', 0.47, 'arm_schwenkt'), ('einlegen', 0.7, 'arm_einlegen'), ('wenden', 0.45, 'arm_wenden'), ('entnehmen', 0.7, 'arm_ablegen')): zu(sid, u, 24); seite(name)
-            ck('it holds the board where its clamp is', E("(() => { const c = GGFRAESE.netz.o.position, W = GGFARM.S.lage.W, d = Math.hypot(c.x - W[0], -c.z - W[1]); return Math.abs(d - GGFARM.S.D) < 0.02; })()") and J("GGFARM.S.weit") < 1.17, str(J("[GGFARM.S.weit, GGFARM.S.D]")))
+            for sid, u, name in (('einlegen', 0.24, 'arm_hebt'), ('einlegen', 0.42, 'arm_schwenkt'), ('einlegen', 0.73, 'arm_einlegen'), ('wenden', 0.5, 'arm_wenden'), ('entnehmen', 0.8, 'arm_ablegen')): zu(sid, u, 24); seite(name)
+            ck('its yoke holds the board by both narrow sides', E("(() => { const c = GGFRAESE.netz.o.position, W = GGFARM.S.lage.W, d = Math.hypot(c.x - W[0], -c.z - W[1]); return Math.abs(d - GGFARM.S.D) < 0.02; })()") and J("GGFARM.S.weit") < 1.17, str(J("[GGFARM.S.weit, GGFARM.S.D]")))
             E("GGFRAESE.springe(GGFRAESE.S.prog.t - 0.2); GGFRAESE.tempo(10); GGFRAESE.lauf(true); 0"); steps(62); seite('arm_fertig'); E("GGFRAESE.springe(0); 0"); steps(2)
-            # … and on into the night
-            E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 20; DN.update(true); 0"); steps(4); zu('einlegen', 0.42, 24); seite('nacht_arm'); zu('planen-A', 0.6, 26); seite('nacht_fraese')
+            # … and on into the evening (at ten it stops: an open machine is loud)
+            E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 21 * 60 + 40; DN.update(true); 0"); steps(4); zu('einlegen', 0.42, 24); seite('abend_arm'); zu('planen-A', 0.6, 26); seite('abend_fraese')
             E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 14 * 60; DN.update(true); 0"); steps(4)
             pg.keyboard.press('Escape'); steps(4); ck('closed: the still arm stands there again', not E("!!GGFARM.S.H") and E("(() => { let v = 0; GB3D.LIVE.get(GBAU.state.items.find(q => q.typ === 'fert-arm').id).group.traverse(m => { if (m.isMesh && m.visible) v++; }); return v; })()") > 1)
         c = J("(() => { const i = GAME.R.info; i.autoReset = false; i.reset(); GAME.shot(); const a = [i.render.calls, i.render.triangles]; i.autoReset = true; return a; })()"); print('      calls and triangles', c, flush=True)
@@ -149,8 +151,16 @@ with lib.browser() as b:
         E("(() => { const r = document.getElementById('ffb-tief'); r.value = 18; r.dispatchEvent(new Event('input', { bubbles: true })); })()"); steps(3); ck('while a slider moves the form follows', E("GGFBRETT.S.m.geometry.attributes.position.array.join().length") != v and J("GGFKETTE.Z.B.tief") > 14, str(J("GGFKETTE.Z.B")))
         E("document.getElementById('ffb-tief').dispatchEvent(new Event('change', { bubbles: true }))")
         for _ in range(14): steps(4)
-        seite('brett_unten'); h = E("GGFBRETT.blatt(GGFKETTE.Z.B)"); ck('one page for the shop: blank, tools, order, what to look at', all(w in h for w in ('Rohling', 'Werkzeuge im Magazin', 'Ablauf', 'Vor dem Start', 'in der Luft', '40 × 25')), h[:200])
-        open(os.path.join(OUT, 'ruestblatt.html'), 'w', encoding='utf8').write(h); p2 = b.new_page(viewport={'width': 794, 'height': 1123}); p2.set_content(h); p2.screenshot(path=os.path.join(OUT, 'ruestblatt.png')); p2.close()
+        seite('brett_unten'); h = E("FBLATT.blatt(GGFKETTE.Z.B, { mass: 'tippen' })"); ck('the sheet for the shop: blank, corner, measures to type in, magazine, order, what to look at', all(w in h for w in ('Rohling', 'Ecke am Anschlag', 'eintippen', 'Magazin', 'Ablauf', 'Vor dem Start', '8 bar', 'Not-Halt', 'in der Luft', '40 × 25')), h[:200])
+        open(os.path.join(OUT, 'ruestblatt.html'), 'w', encoding='utf8').write(h); p2 = b.new_page(viewport={'width': 794, 'height': 1123}); p2.set_content(h); p2.screenshot(path=os.path.join(OUT, 'ruestblatt.png'), full_page=True); breit = p2.evaluate("[document.documentElement.scrollWidth, innerWidth]"); ck('nothing on it runs over the side', breit[0] <= breit[1], json.dumps(breit)); n = 0
+        try: p2.pdf(path=os.path.join(OUT, 'ruestblatt.pdf'), prefer_css_page_size=True); n = open(os.path.join(OUT, 'ruestblatt.pdf'), 'rb').read().count(b'/Type /Page\n')
+        except Exception as ex: print('note no pdf here', repr(ex)[:200], flush=True)
+        print('      pages', n, flush=True); ck('both sides of one sheet of paper, no more', n <= 2, str(n)); p2.close()
+        # V27c: what the router cannot take is never cut down in silence; every millimetre can be typed
+        def tippe(k, v): pg.fill(f'#ggfertigung input[data-bs="{k}"][data-cm]', v); pg.keyboard.press('Tab'); warte(0.2, 3)
+        vor = J("GGFKETTE.Z.B"); tippe('l', '72'); w = E("document.querySelector('#ggfertigung [data-bz=zu]').innerText"); seite('brett_zu_gross'); ck('too long: a sentence, a proposal, the board stays as it was', 'zu groß' in w and 'nehmen' in w and J("GGFKETTE.Z.B") == vor and E("document.querySelector('#ggfertigung .ffb [data-akt=fraese]').disabled"), json.dumps([w, vor], ensure_ascii=False))
+        klick('#ggfertigung [data-br^="nimm"]'); ck('one click takes what fits', J("GGFKETTE.Z.B.l") == 600 and not E("document.querySelector('#ggfertigung [data-bz=zu]').innerText.trim()"), str(J("GGFKETTE.Z.B"))); tippe('l', '43.7'); ck('typed to the millimetre', J("GGFKETTE.Z.B.l") == 437, str(J("GGFKETTE.Z.B.l")))
+        klick('#ggfertigung [data-br="messen:taster"]'); w = E("document.querySelector('#ggfertigung .ffb').innerText"); ck('the probe: it is said that it needs a program of its own', 'eigenes Messprogramm' in w, w[-500:]); klick('#ggfertigung [data-br="messen:tippen"]')
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:versatz"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="mass:500x300"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:

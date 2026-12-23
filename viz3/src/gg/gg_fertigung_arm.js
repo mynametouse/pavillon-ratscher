@@ -22,7 +22,7 @@ import { FSTOFF } from '../fert/fert_stoff.js';
 export const GGFARM = (() => {
   const { sin, cos, atan2, hypot } = Math;
   const TEILE = ['fest', 'dreh', 'ober', 'unter', 'hand', 'greif', 'vorn', 'hinten'];
-  const S = { an: false, still: [], g: {}, H: null, Q: [0, 0, 0], az: 0, W: null, roll: 0, lage: null };
+  const S = { an: false, still: [], g: {}, H: null, Q: [0, 0, 0], az: 0, W: null, lage: null, weit: 0, D: FARM.D };
   // ---------------------------------------------------------------- who serves this router ----------------------------------------------------------------
   function da(id, B = null) {
     const L = GBAU.state.items || [],
@@ -87,7 +87,6 @@ export const GGFARM = (() => {
     _y.set(1, 0, 0).transformDirection(_m);
     S.W = FARM.neu({ Q: S.Q, A: L.A, T: L.T, M: [_x.x, -_x.z, _x.y - L.m], ax: atan2(-_y.z, _y.x), b: L.b });
     S.an = true;
-    S.roll = 0;
     stelle('', 0);
   }
   function setze(o) {
