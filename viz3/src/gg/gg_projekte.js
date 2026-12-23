@@ -200,12 +200,11 @@ export const GGPROJEKTE = (() => {
       );
     h += `<p class="gg-leise">${[nB ? nB + (nB === 1 ? ' Bau' : ' Bauten') : '', nU ? nU + (nU === 1 ? ' Umbau' : ' Umbauten') : '', nP ? nP + (nP === 1 ? ' Pflanze' : ' Pflanzen') : ''].filter(Boolean).join(' · ')} · ${eur(G.summe.alles + G.pflanzEur)} gekauft · ${eur(G.summe.eigen + G.pflanzEur)} mit eigenem Holz</p>`;
     // what this year asks for (and what is left over from earlier years)
-    h += `<section class="gg-projekte-jetzt"><h5>Steht ${R.heute} an</h5>`;
+    const auf = GBPROJ.raeumen(GBAU.state.best); // v25-stimmig: what is to be cleared away comes before everything else
+    h += `<section class="gg-projekte-jetzt"><h5>Steht ${R.heute} an</h5>${auf ? `<p class="gg-leise gg-projekte-raeum">${esc(auf.satz)}</p>` : ''}`;
     h += R.ansteht.length
       ? `<ul>${R.ansteht.map(r => zeile(r, R, true)).join('')}</ul>`
       : `<p class="gg-leise">Für ${R.heute} ist nichts mehr offen.</p>`;
-    const auf = GBPROJ.raeumen(GBAU.state.best); // v25-stimmig
-    if (auf) h += `<p class="gg-leise gg-projekte-raeum">${esc(auf.satz)}</p>`;
     h += '</section>';
     for (const F of GBPROJ.belegt(R)) {
       const ist = F.jahr === R.heute && F !== R.frueher && F !== R.spaeter;
