@@ -11,6 +11,7 @@ import { BAUMJUNG } from '../../src/garden/baum_jung.js';
 import { BAUMLICHT } from '../../src/garden/baum_licht.js';
 import { LAUBREIN } from '../../src/garden/laub_jahr_rein.js';
 import { BAUMBLATT } from '../../../tools/garten/baum_blatt.mjs';
+import { OBSTKARTEN } from '../../../tools/garten/obst_karten.mjs';
 
 // a round crown of leaf cards: n crosses of two, as large as the kit makes them, in a ball of radius R at the height H
 function kugel(n = 900, R = 10, H = 20) {
@@ -420,4 +421,20 @@ test('dug earth: a rim that holds the water, crumbs beyond it in the grass, a ho
   const H = BAUMJUNG.haufen(0.22);
   H.computeBoundingBox();
   assert.ok(H.boundingBox.max.y > 0.11 && H.boundingBox.max.y < 0.3);
+});
+
+// the shelf showed the same dark tree for Rebella, Rewena, Remo and the plums: every variety has its own fruit now (tools/garten/obst_karten.mjs)
+test('the cards of the fruit trees: each variety is drawn as itself, no two cards are the same picture', () => {
+  const X = new URL('../../extra/', import.meta.url),
+    obst = JSON.parse(fs.readFileSync(new URL('pflanzen/dist/gartenplaner/pflanzen.json', X), 'utf8')).arten.filter(
+      p => p.darstellung && p.darstellung.typ === 'obstbaum'
+    ),
+    bilder = new Map();
+  assert.ok(obst.length >= 26);
+  for (const p of obst) {
+    assert.ok(OBSTKARTEN.SORTEN[p.id], p.id + ': no line in SORTEN of tools/garten/obst_karten.mjs');
+    const b = fs.readFileSync(new URL('garten-bilder/dist/gbau/bilder/pflanze-' + p.id + '.jpg', X)).toString('base64');
+    assert.ok(!bilder.has(b), p.id + ' shows the picture of ' + bilder.get(b));
+    bilder.set(b, p.id);
+  }
 });

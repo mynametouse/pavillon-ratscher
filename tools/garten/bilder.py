@@ -140,7 +140,7 @@ window.BT = (() => {
     }
     for (const v of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: v.id, name: v.name });
     const db = GPLAN.data.db;
-    for (const p of db.list) L.push({ art: 'pflanze', id: p.id, name: M().fullName(p), schicht: p.schicht, form: p.form });
+    for (const p of db.list) L.push({ art: 'pflanze', id: p.id, name: M().fullName(p), schicht: p.schicht, form: p.form, obst: !!p.darstellung && p.darstellung.typ === 'obstbaum' }); // natur-baeume: obst
     for (const g of db.guilds) L.push({ art: 'gilde', id: g.id, name: g.name });
     const seen = new Set();
     for (const b of GPLAN.site().buildings) if (!seen.has(b.key)) { seen.add(b.key); L.push({ art: 'bestand', id: b.key, name: b.name, h: b.h }); }
@@ -931,6 +931,8 @@ def main(argv):
                 todo = [e for e in todo if e['art'] + '-' + e['id'] in nur or e['id'] in nur]
             elif not a.neu:
                 todo = [e for e in todo if not os.path.exists(os.path.join(ziel, e['art'] + '-' + e['id'] + '.jpg'))]
+            if not nur:  # natur-baeume: a fruit tree's card shows its fruit and habit – drawn by tools/garten/obst_karten.mjs, here only when asked for by name
+                todo = [e for e in todo if not e.get('obst')]
             if a.erkunden and not nur and not a.gruppe and not a.art:
                 todo = []
             log(f'{len(todo)} Bilder zu rechnen' + (' (erkunden: nichts wird gespeichert)' if a.erkunden else ''))
