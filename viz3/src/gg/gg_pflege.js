@@ -226,6 +226,8 @@ export const GGPFLEGE = (() => {
     U.L = U.T = U.F = U.V = U.N = null;
     U.ms = performance.now() - t0;
     zeichne();
+    // (a day of the holiday is being looked at: the garden shows it with what has changed)
+    if (U.seite === 'urlaub' && U.ur.tag && !U.ur.spielt) safe(() => WEITER.zeigTag(U.ur.tag));
     suche();
     return U.R;
   }
@@ -642,11 +644,22 @@ export const GGPFLEGE = (() => {
       h = safe(html, U.html);
     if (h === U.html) return;
     const s = b.scrollTop,
-      offen = [...b.querySelectorAll('details[open]>summary')].map(q => q.textContent);
+      offen = [...b.querySelectorAll('details[open]>summary')].map(q => q.textContent),
+      // (whoever goes through it with the keyboard stays where he is)
+      akt = document.activeElement,
+      wo =
+        akt && b.contains(akt)
+          ? [...akt.attributes]
+              .filter(q => q.name.startsWith('data-'))
+              .map(q => `[${q.name}="${CSS.escape(q.value)}"]`)
+              .join('')
+          : '';
     U.html = h;
     b.innerHTML = h;
     b.scrollTop = s;
     for (const q of b.querySelectorAll('details>summary')) if (offen.includes(q.textContent)) q.parentNode.open = true;
+    const da = wo && b.querySelector(wo);
+    if (da) da.focus({ preventScroll: true });
   }
   function seite(id) {
     if (!SEITE[id]) return U.seite;
