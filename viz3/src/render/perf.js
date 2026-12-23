@@ -28,10 +28,11 @@ export async function perfTest() {
   const views = [
     ['Modell', 'modell'],
     ['Garten', 'garten'],
-    ['Vor der Tür', 'eingang'],
-    ['Bibliothek', 'bibliothek'],
-    ['Arbeitsraum', 'arbeitsraum'],
-    ['Dachterrasse', 'dach'],
+    // (the garden of today: the pavilion is only an idea – Falko, 23.12.2026)
+    ['Bungalow', 'bungalow'],
+    ['Holzhaus', 'holzhaus'],
+    ['Wohnwagen', 'wohnwagen'],
+    ['Werkstatt', 'werkstatt'],
   ];
   const rows = [];
   let calls = 0,

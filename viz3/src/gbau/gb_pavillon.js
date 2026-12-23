@@ -1,6 +1,6 @@
 // ===================== the pavilion in the garden mode (GBPAV) – Falko, 2.12.2026: „Gartenplaner, wo auch dazu gehört, dass dieser Turm in
 // der Mitte entsteht“ =====================
-// The tab „Pavillon“ of the mode „Garten & Pavillon planen“ (gbau/gb_modus.js renders it into its panel): the construction phase from today's
+// The tab „Pavillon“ of the mode „Garten planen“ (gbau/gb_modus.js renders it into its panel): the construction phase from today's
 // garage to the finished house (in steps of a building section or phase by phase, with work, material and cost of the phase), the variant
 // (ladder or tower), the façade and the furnishing (their own panels, which take the panel's place while open), the garden buildings' style,
 // and the rooms to look into. Only what the model already has – collected in one place instead of five menu entries.
@@ -50,7 +50,7 @@ export const GBPAV = (() => {
       allE = PHASES.reduce((s, q) => s + (q.eigen || 0), 0),
       v = variant();
     let h =
-      '<p class="gb-hint">Das Aussichtshaus auf der alten Garagenplatte: unten die Bibliothek mit Ofen, oben das Arbeitszimmer, darüber die Dachterrasse. Hier wächst es von heute bis fertig.</p>';
+      '<p class="gb-hint">Das Aussichtshaus auf der alten Garagenplatte: unten die Bibliothek mit Ofen, oben das Arbeitszimmer, darüber die Dachterrasse. Nur eine Idee zur Inspiration: Hier siehst du es von heute bis fertig wachsen.</p>';
     h += '<h4>Bauphase</h4>';
     h += `<div class="gb-ph"><button type="button" data-pav="prev" aria-label="Eine Phase zurück" ${PHASE ? '' : 'disabled'}>◀</button><input type="range" data-pav="ph" min="0" max="${n}" step="1" value="${PHASE}" aria-label="Bauphase"><button type="button" data-pav="next" aria-label="Eine Phase weiter" ${PHASE < n ? '' : 'disabled'}>▶</button></div>`;
     h += `<p class="gb-facts"><b>${PHASE}. ${esc(p.name)}</b> · ${esc(p.short || '')}${p.days && p.days !== '–' ? ' · etwa ' + esc(p.days) + ' zu zweit' : ''}</p>`;

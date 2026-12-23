@@ -684,8 +684,24 @@ export const HUD = (() => {
     const el = $(id);
     if (el) mo.observe(el, { attributes: true, attributeFilter: ['hidden'] });
   }
+  // a window that is made later (the till of a shop, laeden/kauf.js): it frees the mouse while it is open, Esc closes it like the others
+  const SPAET = new Map(); // its id → how it closes
+  function fenster(el, zu) {
+    if (!el || !el.id || SPAET.has(el.id)) return;
+    PANELS.push(el.id);
+    SPAET.set(el.id, zu);
+    mo.observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    if (LOCK.on && !el.hidden) unlock();
+  }
   // ---------------- keys ----------------
   function closeTop() {
+    for (const [id, zu] of SPAET) {
+      const el = $(id);
+      if (el && !el.hidden && el.isConnected) {
+        zu();
+        return true;
+      }
+    }
     for (const id of [
       'machwin',
       'gearwin',
@@ -956,6 +972,7 @@ export const HUD = (() => {
     lockNow,
     unlock,
     panelOpen,
+    fenster,
   };
 })();
 LATE.HUD = HUD;

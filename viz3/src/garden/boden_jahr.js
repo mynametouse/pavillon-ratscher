@@ -14,9 +14,25 @@
 //   BODENJAHR.jetzt()   { doy, k, ton, wirkt: the ground shaders take the season } (tests)
 import { LAUBREIN } from './laub_jahr_rein.js';
 import { LAUBJAHR } from './laub_jahr.js';
+import { BODENGLSL } from './boden_glsl.js'; // natur-boden
 export const BODENJAHR = (() => {
   const S = { doy: null, k: 0, ton: null, wirkt: false };
+  // natur-boden: fallen leaves on the ground (0–1): from the first days of October more every day until mid-November, over the winter they
+  // rot and are raked, by April they are gone
+  const laub = d => {
+    const s = (a, b) => Math.min(1, Math.max(0, (d - a) / (b - a)));
+    return d > 200 ? s(272, 312) : 0.55 * (1 - s(20, 100));
+  };
   function setze(d) {
+    const J = BODENGLSL.U.uBoJ.value;
+    J.x = laub(d);
+    J.y =
+      d < 130
+        ? 0.35
+        : d < 215
+          ? 0.35 + (0.65 * (d - 130)) / 85
+          : Math.max(0.35, 1 - (0.65 * (d - 235)) / 45 > 1 ? 1 : 1 - (0.65 * (d - 235)) / 45); // dry places: most in August
+    J.w = LAUBREIN.boden(d).k;
     const B = LAUBREIN.boden(d),
       U = window.ROADS && window.ROADS.U ? window.ROADS.U.uJahr : null,
       v = U && U.value && U.value.isVector4 ? U.value : null;

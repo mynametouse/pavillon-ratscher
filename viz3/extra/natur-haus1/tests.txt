@@ -1,0 +1,6 @@
+# feat/natur-haus1: the bungalow, the greenhouse and the washhouse of today (garden/bungalow.js, greenhouse.js, washhouse.js, details_haus1.js) and the
+# neighbours they could break: walking in, lamps, the extension planner that measures the gables, openings and roof edges in drafts
+natur_haus1
+garten:nogeo=1
+garten_anbau
+garten_huelle
