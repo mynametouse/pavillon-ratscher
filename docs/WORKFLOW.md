@@ -56,7 +56,8 @@ python3 viz3/test/run.py --serve gate            # Prüfpaket vor dem Veröffent
 - Chromium läuft hier mit SwiftShader (Software-GPU): ein Bild braucht Sekunden, das Laden **≈ 2 min** (mit `lib.preset`, sonst 5–6 min
   wegen des GPU-Tests), mit `?nogeo=1` (ohne echte Umgebung) ≈ 1 min. Die Tests stoppen die Schleife (`window.FREEZE = true`) und
   treiben die Welt mit `GAME.step(sek)`; Bilder mit `GAME.shot()` → `lib.shot()`. Ausgaben nach `out/<test>/` (nicht eingecheckt).
-- `viz3/test/lib.py`: `browser()`, `page()`, `preset()`, `boot()`, `shot()`, `out()`, `settle_light()` (nach Uhr-/Lichtwechsel warten,
+- `viz3/test/lib.py`: `browser()`, `page()`, `preset()`, `boot()`, `garten()` (für alles im Garten: der Garten von heute, `bauphase=0`; ohne Angabe zeigt der Testrechner
+  den fertigen Pavillon), `shot()`, `out()`, `settle_light()` (nach Uhr-/Lichtwechsel warten,
   bis Himmel, Umgebungslicht und GI-Mischung fertig sind), `check_gl(pg, 16)` (Texturen je kompiliertem Programm, kaputte Programme).
 - SwiftShader erlaubt 32 Texturen je Shader, echte GPUs oft nur 16 – deshalb prüft `check_gl` gegen 16, nicht gegen das, was der Test-Browser kann.
 - Wichtige Tests:
