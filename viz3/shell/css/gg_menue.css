@@ -59,6 +59,12 @@ body[data-ggeig="links"] #p-3d>#ggeig{right:auto;left:324px}
 body[data-ggeig="links"] #p-3d>#ggbib.zu~#ggeig{left:12px;top:120px;max-height:calc(100% - 132px)}
 body[data-gg="1"][data-ggeig="links"] #p-3d>:is(#ggpop:not([data-k="entwplus"]):not([data-k="hilfe"]),#ggproj,#gggaeste){right:12px}
 
+/* ---- windows one reads: opaque (the names in the plan shone through), and at the right down to the edge – the lever keeps clear of them now ---- */
+body[data-gg="1"] #p-3d>:is(#ggpop,#ggproj,#gggaeste,#ggvs,#ggassi,#ggernte,#ggbluete){background:var(--paper)}
+body[data-gg="1"] #p-3d>:is(#ggpop:is([data-k="listen"],[data-k="hinweise"]),#ggproj,#gggaeste){max-height:calc(100% - 68px - max(14px,env(safe-area-inset-bottom,0px)))}
+/* a word of the program while a list hangs from the bar: beside the legend, not on it */
+body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>#ggpop:not([hidden])):has(>.gg-zonen-leg:not([hidden]))>.toast.toast{right:calc(var(--gg-r,12px) + 162px);max-width:min(440px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px) - 162px))}
+
 /* ---- a click on the name folds the properties to this one line ---- */
 #ggeig .gg-eh>div{cursor:pointer}
 #ggeig .gg-eh>div>b::after{content:"";display:inline-block;width:6px;height:6px;margin:0 3px 3px 9px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg)}
