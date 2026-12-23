@@ -103,6 +103,8 @@ export const PFGERAET = (() => {
       typ: 'gewaechshaus',
       wenn: o => o.klima === 'wachs',
       name: 'Glashaus, das selbst lüftet',
+      o: { klima: 'wachs' }, // (what „Einbauen“ sets)
+      ort: 'glashaus',
       tut: ['lueften'],
       spart: c => ({ lueften: ((c.h && c.h.lueften) || 0) * 0.95 }),
       wh: 60, // (the fan; the sashes need none)
@@ -127,6 +129,24 @@ export const PFGERAET = (() => {
       stand: 'selbst bauen',
       quelle: 'angenommen',
       zeit: { mon: [7, 10], von: 7, bis: 19, regen: false, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'sammelt, was fällt' },
+    },
+    // v25-roboter (pflege/rob_huehner.js): four hens – they bring work with them, but little: feeder and drinker last a week, the hatch goes with the sun
+    huehner: {
+      typ: 'pf-huehner',
+      name: 'Hühnerstall mit Sonnenklappe',
+      tut: ['tiere'],
+      spart: c => ({ tiere: -26, beet: Math.min(3, ((c.h && c.h.beet) || 0) * 0.06) }),
+      wh: 0, // (its own small module)
+      liter: 1,
+      preis: [650, 1400],
+      braucht: [],
+      satz: 'Vier Hühner fressen Schnecken und Küchenreste. Eine halbe Stunde Arbeit in der Woche kommt dazu, Eier auch.',
+      grenze:
+        'Länger als eine Woche geht es nicht ohne Nachbarn, der nach ihnen sieht. Und im Gemüsebeet scharren sie alles um.',
+      stand: 'selbst bauen',
+      quelle: 'angenommen',
+      ort: 'ecke',
+      anbieten: false, // (who wants less work is not offered animals)
     },
     // v25-roboter (pflege/rob_wasser.js): the clock that opens one circle after the other
     ventilkasten: {

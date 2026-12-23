@@ -328,6 +328,7 @@ pflege/rob_beet.js           # v25-roboter … the bed robot: a raised bed with 
 pflege/rob_wasser.js         # v25-roboter … watering by itself: valve box, weather mast, micro sprinklers – pure (ROBWASSER)
 pflege/rob_glas.js           # v25-roboter … a greenhouse that looks after its air: sashes pushed by wax, a cloth against the sun, a fan – pure (ROBGLAS)
 pflege/rob_ernte.js          # v25-roboter … a harvest that comes to you: a net under the tree, chute, crate, an apple's way – pure (ROBERNTE)
+pflege/rob_huehner.js        # v25-roboter … a hen house on legs: hatch, ramp, nest, a run – pure (ROBHUEHNER)
 pflege/rob_werk.js           # v25-roboter … how the helpers are put up, step by step: the words – pure, imports nothing (ROBWERK)
 gbau/gb_mehr_pflege.js       # v25-roboter devices that mow, water, weed and help with the harvest, for the catalogue – pure (PFLEGEDING)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
@@ -426,6 +427,7 @@ pflege/rob_leben_beet.js    # v25-roboter … the bed robot's day: tool after to
 pflege/rob_leben_wasser.js  # v25-roboter … watering at work: the box and its lid, wet earth under the drippers, fine rain, cups in the wind (ROBWASSERLEBEN)
 pflege/rob_leben_glas.js    # v25-roboter … the greenhouse opens its sashes as it gets warm, draws its cloth, its fan turns (ROBGLASLEBEN)
 pflege/rob_leben_ernte.js   # v25-roboter … apples fall, roll down the net into the crate; shaking the tree, emptying the crate (ROBERNTELEBEN)
+pflege/rob_leben_huehner.js # v25-roboter … hens in their run: the hatch with the sun, scratching, a handful of grain, eggs, up the ramp at dusk (ROBHUEHNERLEBEN)
 vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a point, what is there now, one sentence (VSMESSEN)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)

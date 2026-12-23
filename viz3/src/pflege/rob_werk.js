@@ -323,12 +323,93 @@ export const ROBWERK = (() => {
       ),
     ],
   };
+  const huehner = {
+    phasen: [
+      [
+        'Stall auf Beinen',
+        'Stall',
+        'Ein kleines Haus aus Lärche auf vier Pfosten. Unter ihm ist es trocken, und keine Ratte wohnt gern dort. Zinkkragen an den Beinen halten Marder und Mäuse unten. Innen zwei Stangen zum Schlafen und ein Nest, das man von außen öffnet.',
+      ],
+      [
+        'Klappe und Rampe',
+        'Klappe',
+        'Ein Fühler merkt, ob es hell ist, ein kleiner Motor zieht die Klappe an einer Schnur hoch und lässt sie abends wieder hinunter. Den Strom liefert das Modul auf dem Dach. Vorher gehen die Hühner von selbst hinein, das tun sie jeden Abend.',
+      ],
+      [
+        'Futter, Wasser, Auslauf',
+        'Auslauf',
+        'Unter dem Haus hängt der Futterautomat, trocken und ohne Spatzen. Aus dem Eimer trinken sie an kleinen Nippeln. Beides reicht vier Hühnern eine Woche. Sandbad, Sitzast und ein Zaun aus Pfosten und Draht gehören dazu.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Beine setzen, Boden bauen',
+        'Vier Platten ins Kiesbett legen, Pfosten darauf, die drei Balken anschrauben. Dann die Bodenbretter mit einem Hauch Abstand.',
+        'Der Boden liegt eine gute Kniehöhe über dem Gras und ist waagerecht.',
+        'Den Stall gleich auf die Erde stellen. Dann zieht bald jemand darunter ein.',
+        { minuten: 180, leute: 2, werkzeug: ['Akkuschrauber', 'Wasserwaage', 'Säge'], teile: ['Beine', 'Boden'] }
+      ),
+      s(
+        1,
+        'Wände, Fenster und Nest',
+        'Die Bretter übereinander anschrauben, die Öffnung für die Klappe frei lassen. Das Fenster bekommt Draht statt Glas, außen kommt der Nestkasten daran.',
+        'Es zieht nicht, wo die Stangen sind, und oben kann die feuchte Luft hinaus.',
+        'Alles dicht machen. Feuchte Luft schadet Hühnern mehr als Kälte.',
+        {
+          minuten: 420,
+          leute: 2,
+          werkzeug: ['Säge', 'Akkuschrauber', 'Stichsäge'],
+          teile: ['Wand', 'Fenster', 'Legenest'],
+        }
+      ),
+      s(
+        1,
+        'Dach auflegen und begrünen',
+        'Bretter auf die Schräge schrauben, Randleisten daran, Folie hineinlegen. Substrat zwei Finger hoch, die Fetthenne darauf.',
+        'Wasser läuft nach hinten ab und steht nirgends.',
+        'Dachpappe ohne Schatten nehmen. Unter ihr wird es im Sommer heiß wie im Backofen.',
+        { minuten: 180, leute: 2, werkzeug: ['Akkuschrauber', 'Schere'], teile: ['Dach', 'Dachbegrünung'] }
+      ),
+      s(
+        2,
+        'Klappe, Motor und Rampe',
+        'Schienen neben die Öffnung schrauben, Blech einschieben, Schnur an den Motor. Die Rampe bekommt alle zehn Zentimeter eine Leiste.',
+        'Die Klappe fällt nicht, sie gleitet. Unter ihr bleibt ein Huhn unverletzt, das zu spät kommt.',
+        'Die Schnur zu kurz lassen. Dann schließt die Klappe nicht ganz, und dem Marder reicht ein Spalt.',
+        { minuten: 120, leute: 1, werkzeug: ['Akkuschrauber', 'Metallsäge'], teile: ['Klappe', 'Türöffner', 'Rampe'] }
+      ),
+      s(
+        3,
+        'Pfosten und Draht',
+        'Pfosten einschlagen, Draht außen anheften und unten eine Handbreit nach außen in die Erde legen. Zuletzt das Tor.',
+        'Der Draht liegt unten fest auf. Kein Fuchs gräbt an einer Stelle, an der er auf Draht steht.',
+        'Weiten Maschendraht nehmen. Ein Marder kommt durch jedes Loch, durch das ein Ei passt.',
+        { minuten: 300, leute: 2, werkzeug: ['Vorschlaghammer', 'Drahtschere', 'Akkuschrauber'], teile: ['Auslauf'] }
+      ),
+      s(
+        3,
+        'Einrichten und einziehen',
+        'Stroh hinein, Futter und Wasser auffüllen, Sand ins Bad. Die Hühner abends hineinsetzen und zwei Tage im Stall lassen, dann wissen sie, wo sie wohnen.',
+        'Am dritten Abend gehen alle von selbst die Rampe hinauf.',
+        'Ein Huhn allein halten. Es braucht die anderen.',
+        {
+          minuten: 90,
+          leute: 1,
+          werkzeug: ['Eimer', 'Schaufel'],
+          teile: ['Futterautomat', 'Tränke', 'Sandbad', 'Sitzast'],
+          sicher: 'Hühner meldet man beim Veterinäramt und bei der Tierseuchenkasse an, auch vier. Sie werden geimpft.',
+        }
+      ),
+    ],
+  };
   return {
     'pf-beetroboter': beetroboter,
     'pf-ventile': ventile,
     'pf-fuehler': fuehler,
     'pf-mikro': mikro,
     'pf-netz': netz,
+    'pf-huehner': huehner,
   };
 })();
 if (typeof window !== 'undefined') window.ROBWERK = ROBWERK;

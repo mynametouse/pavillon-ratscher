@@ -45,6 +45,12 @@ export const ROBPROD = {
     ['Fensteröffner mit Wachszylinder', 45, 'Stück'],
     ['Schattentuch auf Spanndrähten', 9, 'm²'],
     ['Umluftgebläse 15 W', 55, 'Stück'],
+    ['Lärchenholz und Schrauben für den Hühnerstall', 245, 'Satz'],
+    ['Folie, Substrat und Fetthenne für das Stalldach', 62, 'Satz'],
+    ['Hühnerklappe mit Lichtfühler, Motor und Solarmodul', 165, 'Satz'],
+    ['Futterautomat und Tränke für eine Woche', 72, 'Satz'],
+    ['Geflügeldraht mit Pfosten und Tor', 14, 'm'],
+    ['Huhn, legereif', 22, 'Stück'],
   ],
 };
 if (typeof window !== 'undefined') window.ROBPROD = ROBPROD;

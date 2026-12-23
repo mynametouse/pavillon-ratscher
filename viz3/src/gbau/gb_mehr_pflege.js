@@ -8,6 +8,7 @@ import { ROBMAEHER } from '../pflege/rob_maeher.js';
 import { ROBBEET } from '../pflege/rob_beet.js';
 import { ROBWASSER } from '../pflege/rob_wasser.js';
 import { ROBERNTE } from '../pflege/rob_ernte.js';
+import { ROBHUEHNER } from '../pflege/rob_huehner.js';
 import { ROBWERK } from '../pflege/rob_werk.js';
 export const PFLEGEDING = (() => {
   const stueck = (K, bez, n = 1, e = 'Stück') => K.fl('Versorgung', bez, n, e);
@@ -144,15 +145,15 @@ export const PFLEGEDING = (() => {
       T(
         'pf-mikro',
         'Mikrosprüher über dem Beet',
-        'Kleine Drehsprüher auf Stäben legen einen feinen Regen über das Beet. Gut für Salat, Saat und Beeren, die flach wurzeln, und sparsamer als ein großer Sprenger.',
-        [3, 1.2, 0.3],
+        'Kleine Drehsprüher auf kniehohen Stäben legen einen feinen Regen über das Beet. Gut für Salat, Saat und Beeren, die flach wurzeln, und sparsamer als ein großer Sprenger.',
+        [3, 1.2, 0.61],
         {
           gr: [
             ['ein Beet', 3, 1.2],
             ['langes Beet', 6, 1.2],
             ['Doppelbeet', 4, 2.4],
           ],
-          lim: { w: [1, 10], d: [0.8, 4], h: [0.3, 0.3] },
+          lim: { w: [1, 10], d: [0.8, 4], h: [0.61, 0.61] },
           vs: {
             gewerk: 'wasser',
             art: 'mikro',
@@ -177,6 +178,15 @@ export const PFLEGEDING = (() => {
           ],
           lim: { w: [2.6, 5.4], d: [3, 5.6], h: [1.46, 1.46] },
           vs: { art: 'erntenetz', anschl: [], w: () => ({}), bedarf: () => [] },
+        }
+      ),
+      T(
+        'pf-huehner',
+        'Hühnerstall mit Sonnenklappe',
+        'Vier Hühner, die Schnecken und Küchenreste fressen und Eier legen. Die Klappe geht mit der Sonne auf und in der Dämmerung zu, Futter und Wasser reichen eine Woche. Der Stall steht auf Beinen, das Dach ist begrünt.',
+        [4.4, 2.4, 1.64],
+        {
+          vs: { art: 'huehner', anschl: [], w: () => ({}), bedarf: () => [] },
         }
       ),
     ];
@@ -245,6 +255,20 @@ export const PFLEGEDING = (() => {
       stueck(K, 'Obstkiste', 2);
       stueck(K, 'Rollsammler mit Stiel');
       stueck(K, 'Beerenkamm');
+      B.phasen = phasen(T0);
+      return Object.assign(fertig(B, q), { bare: false });
+    },
+    'pf-huehner': (K, T0, o, B) => {
+      const q = ROBHUEHNER.bau(K);
+      K.phase(1);
+      stueck(K, 'Lärchenholz und Schrauben für den Hühnerstall', 1, 'Satz');
+      stueck(K, 'Folie, Substrat und Fetthenne für das Stalldach', 1, 'Satz');
+      K.phase(2);
+      stueck(K, 'Hühnerklappe mit Lichtfühler, Motor und Solarmodul', 1, 'Satz');
+      K.phase(3);
+      stueck(K, 'Futterautomat und Tränke für eine Woche', 1, 'Satz');
+      stueck(K, 'Geflügeldraht mit Pfosten und Tor', 13, 'm');
+      stueck(K, 'Huhn, legereif', 4);
       B.phasen = phasen(T0);
       return Object.assign(fertig(B, q), { bare: false });
     },

@@ -9,6 +9,8 @@ const { ROBMAEHER } = await import('../../src/pflege/rob_maeher.js');
 const { ROBBEET } = await import('../../src/pflege/rob_beet.js');
 const { ROBERNTE } = await import('../../src/pflege/rob_ernte.js');
 const { ROBGLAS } = await import('../../src/pflege/rob_glas.js');
+const { ROBHUEHNER } = await import('../../src/pflege/rob_huehner.js');
+const { PFGERAET } = await import('../../src/pflege/pf_geraete.js');
 const { VSWFORM } = await import('../../src/vs/vs_wasser_form.js');
 const { GBBAU } = await import('../../src/gbau/gb_bau.js');
 const { GBKAT } = await import('../../src/gbau/gb_katalog.js');
@@ -169,7 +171,8 @@ const bauten = [
   ['pf-fuehler', {}],
   ['pf-mikro', { w: 4, d: 2.4 }],
   ['pf-netz', { w: 3.6, d: 3.8 }],
-  ['gewaechshaus', {}],
+  ['pf-huehner', {}],
+  ['gewaechshaus', { klima: 'wachs' }],
 ];
 for (const [typ, o] of bauten)
   test(`${typ} ${JSON.stringify(o)}: ganze Dreiecke, Normalen nach außen, Bilder in ihrem Feld`, () => {
@@ -178,7 +181,8 @@ for (const [typ, o] of bauten)
       falsch = 0;
     for (const p of B.parts) {
       if (!p.vsw) continue;
-      const N = Pn(p);
+      const N = Pn(p),
+        tuch = (p.vsw.v || p.vsw).art === 'tuch'; // (both sides of the shading cloth are lit from above: light comes through it)
       assert.equal(N.pos.length % 9, 0);
       for (let i = 0; i < N.pos.length; i += 9) {
         const [a, b, c] = [0, 3, 6].map(k => [N.pos[i + k], N.pos[i + k + 1], N.pos[i + k + 2]]),
@@ -187,7 +191,7 @@ for (const [typ, o] of bauten)
           g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
           m = [0, 1, 2].map(k => N.nor[i + k] + N.nor[i + 3 + k] + N.nor[i + 6 + k]);
         n++;
-        if (Math.hypot(...g) > 1e-10 && g[0] * m[0] + g[1] * m[1] + g[2] * m[2] < -1e-9) falsch++;
+        if (!tuch && Math.hypot(...g) > 1e-10 && g[0] * m[0] + g[1] * m[1] + g[2] * m[2] < -1e-9) falsch++;
       }
       for (const q of N.pos) assert.ok(Number.isFinite(q));
       // its box is reckoned without triangles: they all lie in it, and it is not much larger
@@ -332,7 +336,7 @@ test('das Erntenetz: von überall rollt ein Apfel um den Stamm herum in die Rinn
 
 test('das Glashaus: Dach erkannt, zwei Fenster zwischen den Sparren, der Zylinder reicht in jeder Größe', () => {
   for (const o of [{}, { w: 1.8, d: 1.8 }, { w: 4.5, d: 6 }]) {
-    const B = GBBAU.build('gewaechshaus', GBKAT.opts('gewaechshaus', o)),
+    const B = GBBAU.build('gewaechshaus', GBKAT.opts('gewaechshaus', Object.assign({ klima: 'wachs' }, o))),
       D = ROBGLAS.dach(B.parts);
     assert.ok(D, JSON.stringify(o));
     const L = ROBGLAS.luken(D);
@@ -349,6 +353,38 @@ test('das Glashaus: Dach erkannt, zwei Fenster zwischen den Sparren, der Zylinde
   );
 });
 
+test('die Hühner: von jedem freien Platz führt ein Weg zu jedem anderen, um alles herum, was dort steht; Eier nach der Jahreszeit', () => {
+  const H = ROBHUEHNER,
+    P = [];
+  for (let i = 0; P.length < 90; i++) {
+    const p = [-2 + 4 * ROBFORM.wurf(i, 1), -1 + 2 * ROBFORM.wurf(i, 2)];
+    if (H.platz(p)) P.push(p);
+  }
+  for (let i = 0; i + 1 < P.length; i++) {
+    const w = H.weg(P[i], P[i + 1]);
+    assert.ok(w && w.length < 9, `kein Weg von ${P[i]} nach ${P[i + 1]}`);
+    let a = P[i];
+    for (const b of w) {
+      for (let k = 0; k <= 20; k++) {
+        const q = [a[0] + ((b[0] - a[0]) * k) / 20, a[1] + ((b[1] - a[1]) * k) / 20];
+        assert.ok(q[0] > H.RAND.x0 - 0.01 && q[0] < H.RAND.x1 + 0.01 && Math.abs(q[1]) <= 1.01);
+        for (const [x, y, r] of H.HIND) assert.ok(Math.hypot(q[0] - x, q[1] - y) > r - 0.002);
+      }
+      a = b;
+    }
+    assert.deepEqual(a, P[i + 1]);
+  }
+  // feeder, drinker, the dry places under the house, the foot of the ramp: all of them can be reached
+  for (const p of [...H.ORT.futter, ...H.ORT.trink, ...H.ORT.unten, H.ORT.fuss, H.ORT.sand])
+    assert.ok(H.platz(p) && H.weg(P[3], p), String(p));
+  const im = m => Array.from({ length: 200 }, (_, k) => H.eier(m, k)).reduce((a, b) => a + b, 0) / 200;
+  assert.ok(im(5) > 3.2 && im(12) < 1.6 && im(12) > 0.4, `${im(5)} im Mai, ${im(12)} im Dezember`);
+});
+test('das Glashaus aus einem alten Plan bleibt, wie es war; „von selbst“ ist eine Wahl', () => {
+  assert.equal(GBKAT.opts('gewaechshaus', {}).klima, 'hand');
+  assert.ok(!GBBAU.build('gewaechshaus', {}).parts.some(p => p.m.startsWith('vsb:')));
+  assert.ok(PFGERAET.glashausluft.wenn(GBKAT.opts('gewaechshaus', PFGERAET.glashausluft.o)));
+});
 test('das Bild wird in Scheiben gemalt, kein Feld bleibt leer', () => {
   const M = ROBMAL.maler();
   let n = 0;
