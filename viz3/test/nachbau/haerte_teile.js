@@ -30,9 +30,15 @@
         }
         // the last first: what the time did not reach before
         if (um) M.reverse();
-        const Z0 = H.zaehl();
-        let k = 0;
+        let Z0 = H.zaehl(),
+          W0 = H.wovon(),
+          k = 0;
         for (const e of M) {
+          // (what is kept to be quick – figures, tools, pictures – is there after the first cards: from then on nothing may grow)
+          if (k === 40) {
+            await H.neuAnfang();
+            [Z0, W0] = [H.zaehl(), H.wovon()];
+          }
           if (!reicht()) {
             zeile(`Zeit um: ${k} von ${M.length} Karten`);
             break;
@@ -53,12 +59,24 @@
             `${k}/${M.length} ${[e.fach, e.ort, e.gruppe, e.name].filter(Boolean).join(' / ')} · ${K ? K.art + (K.gesetzt != null ? ' · gesetzt ' + K.gesetzt : '') + (K.zug ? ' · Ziehen: ' + K.zug : '') + (K.dreh ? ' · Drehen: ' + K.dreh : '') : ''} · ${H.n - n} Handlungen · ${Math.round((Date.now() - t) / 100) / 10} s${H.funde.length > f ? ' · FUNDE ' + (H.funde.length - f) : ''}`
           );
         }
+        await H.neuAnfang();
         const Z1 = H.zaehl();
+        zeile(waechst(W0, H.wovon()));
         zeile('lebt vorher  ' + JSON.stringify(Z0) + '\nlebt nachher ' + JSON.stringify(Z1));
         return { karten: k, vonAllen: M.length, vorher: Z0, nachher: Z1 };
       },
     };
 
+  // what has grown since, by where it hangs
+  const waechst = (W0, W1) =>
+    'dazugekommen: ' +
+    (Object.entries(W1)
+      .map(([k, v]) => [k, v - (W0[k] || 0)])
+      .filter(e => e[1] > 5)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 16)
+      .map(e => e.join(' +'))
+      .join(' · ') || 'nichts');
   // ---------------------------------------------------------------- chance, the same every time (mulberry32) ----------------------------------------------------------------
   function wuerfel(saat) {
     let a = saat >>> 0;
@@ -331,9 +349,9 @@
       [5, 'gehen'],
       [4, 'heute'],
     ];
-    const Z0 = H.zaehl(),
-      W0 = H.wovon();
-    let n = 0,
+    let Z0 = H.zaehl(),
+      W0 = H.wovon(),
+      n = 0,
       zuletzt = Date.now();
     while (reicht()) {
       const a = R.gew(G),
@@ -385,6 +403,7 @@
         await H.esc('Zufall, Schritt ' + n);
         await H.neuAnfang(R.aus(O));
         H.tu('— leeres Blatt —');
+        if (n === 660) [Z0, W0] = [H.zaehl(), H.wovon()]; // (as with the cards: what is kept to be quick is there by now)
       }
       if (Date.now() - zuletzt > 60000) {
         zuletzt = Date.now();
@@ -398,16 +417,7 @@
     const Z1 = H.zaehl(),
       W1 = H.wovon();
     zeile(`Saat ${saat}: ${n} Schritte ${JSON.stringify(zaehler)}`);
-    zeile(
-      'dazugekommen: ' +
-        Object.entries(W1)
-          .map(([k, v]) => [k, v - (W0[k] || 0)])
-          .filter(e => e[1] > 5)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 16)
-          .map(e => e.join(' +'))
-          .join(' · ')
-    );
+    zeile(waechst(W0, W1));
     zeile('lebt vorher  ' + JSON.stringify(Z0) + '\nlebt nachher ' + JSON.stringify(Z1));
     return { saat, schritte: n, vorher: Z0, nachher: Z1 };
   };
