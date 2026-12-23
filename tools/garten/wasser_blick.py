@@ -31,7 +31,15 @@ B = {
     'zapf': ('vs-zapfstelle', {}, 30, 14, 2.6, .5),
     'zapf-frost': ('vs-zapfstelle', {'bauart': 'frost'}, 30, 14, 2.6, .5),
     'zapf-uhr': ('vs-zapfstelle', {'bauart': 'uhr'}, 30, 16, 2.4, .5),
+    'tropf': ('vs-tropf', {}, 30, 26, 3.0, .05),
     'regner': ('vs-regner', {}, 30, 24, 1.3, .1),
+    # with the water running (gg/gg_wasser.js)
+    'lauf-pumpe': ('vs-brunnen', {'produkt': 'pumpe-hand'}, 40, 14, 2.0, .5),
+    'lauf-spuele': ('vs-spuele', {}, 22, 26, 1.9, .95),
+    'lauf-dusche': ('vs-dusche', {'bauart': 'kabine'}, 20, 8, 4.2, 1.2),
+    'lauf-sonne': ('vs-dusche', {}, 28, 8, 3.6, 1.0),
+    'lauf-zapf': ('vs-zapfstelle', {}, 34, 14, 1.7, .5),
+    'lauf-regner': ('vs-regner', {}, 0, 12, 9, .8),
 }
 if __name__ == '__main__':
     port = sys.argv[1]
@@ -58,6 +66,10 @@ if __name__ == '__main__':
             # an item with az 270 has its front to the south (its local +y): the camera stands south of it, turned by `dreh`
             E(f"GAME.orbit({180 - dreh}, 30, {max(3, dist)}, [{X}, {Y}, {z}])")
             for _ in range(5): E('GAME.step(0.05)')
+            if k.startswith('lauf-'):
+                E(f'GGWASSER.auf({i})')
+                if k == 'lauf-regner': E(f'GGWASSER.AN.get({i}).t = 3.6')     # the throw across the picture
+                for _ in range(5): E('GAME.step(0.05)')
             # the eye itself, set by hand (as tools/garten/bilder.py does): any height, any distance, 34 degrees wide
             jpg = E(f"""(() => {{ const P = GAME.P, a = {-dreh} * Math.PI / 180, e = {el} * Math.PI / 180, D = {dist} * 1.0, g = KERN.ground({X}, {Y}) || 0;
               window.CAM3.want = false; P.mode = 'walk'; P.x = {X} - Math.sin(a) * Math.cos(e) * D; P.y = {Y} - Math.cos(a) * Math.cos(e) * D; P.feet = g + {z} + Math.sin(e) * D - P.eyeH;

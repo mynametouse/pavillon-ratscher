@@ -342,6 +342,7 @@ gg/gg_versorgung_ort.js     # natur-versorgung a place for every device of a ste
 gg/gg_versorgung_plan.js    # natur-versorgung cables and pipes as coloured lines over plan and Vogelblick, what flows in one (GGVSPLAN)
 gg/gg_versorgung_tag.js     # natur-versorgung a day of the supply hour by hour (GGVSTAG)
 gg/gg_versorgung.js         # natur-versorgung the tool: two questions, three lines, the ladder of steps, installing (GGVS)
+gg/gg_wasser.js              # natur-wasser water that runs: a sprinkler's circle over the plan, taps, pump, shower and sprinkler used on foot (GGWASSER)
 # echt-bauen: four people build a planned thing step by step – to watch and to build along (docs/plans/auftraege/echt-bauen.md)
 gg/gg_werkzeug.js           # echt-bauen hand the tools in the builders' hands (GGWERKZEUG)
 gg/gg_hand_rig.js           # echt-bauen hand the skeleton of a builder: poses from clips, arms and legs that reach (GGRIG)

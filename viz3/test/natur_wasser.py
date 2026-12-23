@@ -1,0 +1,101 @@
+# natur wasser: the water devices in the garden (vs/vs_wasser*.js, gg/gg_wasser.js). All stand in the picture with one shared material and without a new
+# shader program after the first; the sprinkler's circle over the plan is as wide as it throws, and moves with it; taps, pump, shower and sprinkler run and
+# stop on foot and leave nothing behind; the price list, the work plan and the check know them; no error. Pictures in out/natur_wasser/ (for the eye only).
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9232 --serve natur_wasser
+import sys, os, json, base64
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+OUT = lib.out('natur_wasser')
+ck = lib.Checks('natur_wasser')
+ALLE = [('vs-brunnen', {'produkt': 'pumpe-hand'}), ('vs-brunnen', {'produkt': 'pumpe-solar'}), ('vs-druck', {}), ('vs-filter', {'stufen': 'voll'}), ('vs-tischfilter', {}),
+        ('vs-wassertank', {}), ('vs-erdtank', {}), ('vs-regentank', {}), ('vs-warmwasser', {}), ('vs-dusche', {}), ('vs-dusche', {'bauart': 'kabine'}), ('vs-spuele', {}),
+        ('vs-toilette', {}), ('vs-schilfbeet', {}), ('vs-zapfstelle', {}), ('vs-zapfstelle', {'bauart': 'uhr'}), ('vs-regner', {}), ('vs-tropf', {})]
+
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 1280, 760, errs, tier='schnell')
+    E = pg.evaluate
+    J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+    def steps(n=4):
+        for _ in range(n):
+            E('GAME.step(0.05)')
+
+    def bild(name):
+        jpg = E("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.88); })()")
+        open(os.path.join(OUT, name + '.jpg'), 'wb').write(base64.b64decode(jpg.split(',')[1]))
+
+    try:
+        lib.boot(pg, port, '?gg&modus=garten&lage=echt')
+        E("localStorage.removeItem('pav-gbau-v1')")
+        steps(8)
+        ck('nothing over the picture before there is a sprinkler', J("[!document.getElementById('ggw-ov'), GGWASSER.AN.size]") == [True, 0])
+        # all of them in rows on the free lawn; the first alone, then the programs are counted
+        E("GBAU.state.items.slice().forEach(i => GBAU.remove(i.id))")
+        ids = []
+        prog = None
+        for k, (t, o) in enumerate(ALLE):
+            ids.append(E(f"GBAU.add('{t}', {-18 + 4 * (k % 6)}, {2 + 4 * (k // 6)}, {{ az: 270, o: {json.dumps(o)} }})"))
+            if k == 3:
+                steps(6)
+                prog = E('GAME.R.info.programs.length')
+        steps(8)
+        ck('all eighteen stand', all(ids) and E('GB3D.LIVE.size') == len(ALLE), json.dumps(ids))
+        q = J("""(() => { const M = new Set(); let n = 0, t = 0; for (const L of GB3D.LIVE.values()) L.group.traverse(o => { if (!o.isMesh) return; n++;
+                 t += o.geometry.attributes.position.count / 3; if (/^vsw/.test(o.material.name)) M.add(o.material.name); });
+                 return { M: [...M].sort(), n, t: Math.round(t), p: GAME.R.info.programs.length, leer: [...GB3D.LIVE.values()].filter(L => !L.group.children.length).length }; })()""")
+        ck('their own parts share three materials', set(q['M']) <= {'vsw', 'vsw_klar', 'vsw_nass'} and 'vsw' in q['M'], json.dumps(q))
+        ck('none is empty, together under 140 000 triangles', q['leer'] == 0 and q['t'] < 140000, json.dumps(q))
+        ck('at most two new programs after the first four', q['p'] - prog <= 2, f"{prog} -> {q['p']}")
+        # list and check
+        ck('every one has a price', J("GBAU.state.items.map(i => { const s = GBLISTE.summe(GBBAU.build(i.typ, i.o)); return s.alles > 20; })") == [True] * len(ALLE))
+        ck('the check speaks German and has an answer for each finding', J("VSWASSER.pruefe(VSKERN.netz(GBAU.state.items, GPLAN.site())).every(p => p.text.length > 20 && p.warum.length > 20 && !/undefined|NaN/.test(p.text + p.warum))"))
+        # the circle in the plan
+        rid = ids[16]
+        E("GG.ansicht('plan')")
+        steps(30)
+        r = J(f"""(() => {{ const it = GBAU.state.items.find(i => i.id === {rid}), g = document.querySelectorAll('#ggw-ov path'), b = [...g].map(p => p.getBBox()).sort((a, b) => b.width - a.width)[0],
+                 S = (x, y) => {{ const v = new THREE.Vector3(...GGGRIFFREIN.szene(x, y, KERN.ground(x, y))).project(GAME.cam), c = document.getElementById('stage'); return [(v.x + 1) / 2 * c.clientWidth, (1 - v.y) / 2 * c.clientHeight]; }},
+                 a = S(it.x - 8, it.y), e = S(it.x + 8, it.y); return {{ n: g.length, w: b.width, soll: Math.hypot(e[0] - a[0], e[1] - a[1]), t: document.querySelector('#ggw-ov').textContent }}; }})()""")
+        ck('the circle over the plan is 16 m wide, the drip bed is shown too', r['n'] == 2 and abs(r['w'] - r['soll']) < 0.03 * r['soll'], json.dumps(r))
+        lib.page_shot(pg, OUT, '1_plan')
+        E(f"GBAU.remove({rid})")
+        steps(3)
+        ck('it goes with the sprinkler', E("document.querySelectorAll('#ggw-ov path').length") == 1)
+        E("GG.waehle(null); GG.ansicht('vogel')")
+        steps(60)
+        ck('in the Vogelblick it is quiet while the tool is closed', E("getComputedStyle(document.getElementById('ggw-ov')).display") == 'none')
+        ids[16] = E("GBAU.add('vs-regner', 6, 10, { az: 270, o: {} })")
+        steps(4)
+        # water runs and stops (the Vogelblick's own programs are there before the count)
+        steps(20)
+        E('GAME.shot()')
+        vor = E('GAME.R.info.programs.length')
+        for k in (0, 7, 9, 10, 11, 14, 15, 16):
+            i = ids[k]
+            t = ALLE[k][0]
+            ck(f'{t} {k}: runs', E(f'GGWASSER.auf({i})') is True and E(f'GGWASSER.laeuft({i})'))
+        steps(6)
+        n = E("(() => { let n = 0; GAME.scene.traverse(o => { if (o.name === 'gg-wasser' && o.visible) n++; }); return n; })()")
+        ck('jets in the picture, all of one material', n >= 8 and E("(() => { const M = new Set(); GAME.scene.traverse(o => { if (o.name === 'gg-wasser') M.add(o.material.uuid); }); return M.size; })()") == 1, str(n))
+        ck('running water brings no further program than one', E('GAME.R.info.programs.length') - vor <= 1, f"{vor} -> {E('GAME.R.info.programs.length')}")
+        bild('2_wasser')
+        for _ in range(8):
+            E('for (let i = 0; i < 10; i++) GAME.step(0.05)')
+        ck('the pump stops by itself', not E(f'GGWASSER.laeuft({ids[0]})'))
+        E('[...GGWASSER.AN.keys()].forEach(GGWASSER.zu)')
+        ck('closed: nothing is left in the scene', E("(() => { let n = 0; GAME.scene.traverse(o => { if (o.name === 'gg-wasser') n++; }); return n; })()") == 0)
+        # on foot: the button offers it
+        E("GG.ansicht('fuss')")
+        steps(30)
+        lab = J(f"""(() => {{ const a = KERN.acts().find(a => a.id === 'gg-wasser:{ids[14]}'), p = a.pos(); return [a.label(), p.every(Number.isFinite)]; }})()""")
+        ck('the tap is an entry of the action button', lab == ['Wasser holen', True], json.dumps(lab))
+        E("GBAU.state.items.slice().forEach(i => GBAU.remove(i.id))")
+        steps(4)
+        ck('gone with the devices', J("KERN.acts().filter(a => /^gg-wasser/.test(a.id || '')).length") == 0)
+        ck('no error on the page', not errs, json.dumps(errs[:4]))
+    except Exception as ex:
+        ck('ran through', False, str(ex)[:600])
+ck.done()

@@ -276,6 +276,12 @@ export const VSWWERK = (() => {
       { id: 'schlauch', ph: 2, l: 1, min: 10, teile: ['Schlauch', 'Regnerkopf'], t: S('Kopf und Schlauch', 'Den Regnerkopf aufschrauben und den Schlauch anstecken. Dreiviertelzoll statt Halbzoll: Auf 20 Metern bleibt damit fast der ganze Druck übrig.', 'Die Kupplung rastet hörbar ein.', 'Den Schlauch über den Weg legen, dort stolpert man.', ['Schlauchschere'], ['Gartenschlauch ¾ Zoll']) }, // prettier-ignore
       { id: 'kopf', ph: 2, l: 1, min: 20, t: S('Kreis und Weite einstellen', 'Zwei Drahtbügel begrenzen den Winkel, eine Schraube bricht den Strahl. Drei Gläser auf den Rasen stellen und messen: Zehn Millimeter sind genug für eine Woche.', 'In allen Gläsern steht etwa gleich viel.', 'Mittags sprengen. Ein Drittel verdunstet, bevor es unten ankommt.', ['drei Trinkgläser', 'Lineal'], [P.regner.name]) }, // prettier-ignore
     ],
+    'vs-tropf': o => [
+      { id: 'beet', ph: 0, l: 1, min: 20, t: S('Das Beet vorbereiten', 'Jäten, glatt rechen und einmal kräftig gießen. Trockene Erde weist Tropfwasser ab, feuchte saugt es zur Seite.', 'Die Fläche ist eben, das Rohr liegt überall auf.', 'Auf Erdklumpen verlegen. Dann läuft das Wasser am Rohr entlang zum tiefsten Punkt.', ['Rechen', 'Gießkanne']) }, // prettier-ignore
+      { id: 'verteiler', ph: 1, l: o.d > 2.8 ? 2 : 1, min: 25, teile: ['Verteiler'], t: S('Verteiler mit Druckminderer', 'Erst der Feinfilter, dann der Druckminderer auf 1,5 Bar, dann das Verteilrohr quer am Beetanfang. Die Tropfer haben Löcher so fein wie ein Haar.', 'Der Pfeil auf dem Druckminderer zeigt zum Beet.', 'Den Filter weglassen. Brunnenwasser mit Eisen setzt die Tropfer in einem Sommer zu.', ['Rohrschere'], ['Druckminderer mit Feinfilter', 'Verteilrohr']) }, // prettier-ignore
+      { id: 'rohre', ph: 2, l: 2, min: 20 + 10 * Math.round(o.d / 0.4), teile: ['Tropfrohr'], t: S('Tropfrohr auslegen', `Alle 40 Zentimeter eine Reihe von ${m(o.w)}. Das Rohr erst eine halbe Stunde in die Sonne legen, dann rollt es sich nicht mehr ein. Das Ende umknicken und klemmen.`, 'Am offenen Ende kommt klares Wasser, erst dann knicken.', 'Das Rohr straff ziehen. In der Kälte wird es kürzer und rutscht vom Verteiler.', ['Rohrschere', 'warmes Wasser'], [P.tropfrohr.name]) }, // prettier-ignore
+      { id: 'haken', ph: 3, l: 1, min: 25, teile: ['Haken', 'Tropfer', 'Fühler'], t: S('Haken, Fühler, Probelauf', 'Alle 90 Zentimeter ein Haken. Den Fühler zwischen zwei Reihen stecken, eine Handbreit tief. Eine Stunde laufen lassen: Jeder Tropfer gibt 1,6 Liter, darunter wird ein Fleck von 30 Zentimetern dunkel.', 'Die Flecken berühren sich fast.', 'Jeden Tag zehn Minuten wässern. Zweimal in der Woche eine Stunde schickt die Wurzeln nach unten. Darüber Mulch, das spart noch einmal ein Drittel.', ['Handschuhe'], ['Rohrhaken', P.bodenfeuchte.name]) }, // prettier-ignore
+    ],
   };
   // what the phases of a device are called in „Aufbau zeigen“ (gbau/gb_aufbau.js): number → [id, name, short, text]
   const PH = {
@@ -337,6 +343,11 @@ export const VSWWERK = (() => {
       3: ['hahn', 'Hahn', 'Hahn und Zubehör'],
     },
     'vs-regner': { 1: ['spiess', 'Spieß', 'Spieß eintreten'], 2: ['kopf', 'Regner', 'Kopf und Schlauch'] },
+    'vs-tropf': {
+      1: ['verteiler', 'Verteiler', 'Filter, Druckminderer, Rohr'],
+      2: ['rohre', 'Tropfrohr', 'Reihe für Reihe'],
+      3: ['haken', 'Haken und Fühler', 'Feststecken und prüfen'],
+    },
   };
   // the words of a phase are those of its steps
   function phasen(id, o) {

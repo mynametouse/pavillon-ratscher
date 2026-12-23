@@ -168,7 +168,7 @@ test('devices: every choice builds, stands inside its place, carries prices and 
   for (const [T, o, tag] of FORMEN) {
     const B = GBBAU.build(T.id, o),
       q = B.o;
-    assert.ok(B.parts.length > 5 && B.cols.length, tag);
+    assert.ok(B.parts.length > 5 && (B.cols.length || T.id === 'vs-tropf'), tag); // nobody bumps into a drip pipe
     for (const p of B.parts) {
       assert.ok(p.ph > 0 && p.bt, tag + ' unnamed part ' + p.m);
       if (p.vsw) assert.ok(p.a.every(Number.isFinite) && p.a[5] <= 3.2, tag);

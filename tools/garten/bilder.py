@@ -84,8 +84,8 @@ def rezept(e):
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
-    if e['id'].startswith('vs-') and e['kind'] == 'klein' and max(e['w'], e['d']) < 2.3:
-        return dict(dreh=24, el=34 if e['h'] < 0.6 else 18, fov=30, frei=True)     # natur-wasser: a tap, a pump, a vessel: the hay round it is taken away
+    if e['id'].startswith('vs-') and e['kind'] == 'klein' and (max(e['w'], e['d']) < 2.3 or e['id'] == 'vs-tropf'):
+        return dict(dreh=24, el=42 if e['h'] < 0.9 else 30, fov=30, frei=True, nah=True)     # natur-wasser: a tap, a pump, a vessel: the hay round it is taken away, so no box is asked (it starts 40 cm up, higher than many of them)
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -712,11 +712,11 @@ def urteil(R, e, rz):
         return bad
     # the thing changed the picture where it stands: its middle, or – for things one looks through or that lie flat – a share of its frame
     # (a string of lights, a thermometer on the wall – 5 cm deep or less – fill little of their frame: 2 % is enough there)
-    duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
+    duenn = (e.get('art') == 'moebel' and e['mass'][2] <= 0.05) or e['id'] in ('vs-regner', 'vs-tropf')     # natur-wasser: a hose, thin pipes
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
-    if R.get('kasten') is not None and R['kasten'] < 0.965:
+    if R.get('kasten') is not None and R['kasten'] < 0.965 and not rz.get('nah'):
         bad.append(f"etwas steht davor (Kasten nur zu {round(R['kasten'] * 100)} % frei)")
     # framed as asked (the fit and the page's camera agree)
     fw, fh = R['fuell']
