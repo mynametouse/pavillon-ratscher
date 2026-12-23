@@ -78,8 +78,9 @@ with lib.browser() as b:
         st = J("(() => { const o = GBAU.state.items.find(i => i.typ === 'vs-ofen'), h = GBAU.state.items[0]; return { o: o && o.o, id: o && o.id, first: GBAU.built(h).facts.first, warn: GBAU.warnings.filter(w => /^ueber/.test(w.k)).length, drin: o && Math.hypot(o.x - h.x, o.y - h.y) }; })()")
         ck('one click: the stove stands inside on the floor, its chimney ends 40 cm over the ridge, the adviser has nothing against the place',
            st['o'] and abs(st['o']['zb'] - 0.25) < 0.02 and 0.2 < st['o']['zk'] - st['first'] < 0.6 and st['warn'] == 0 and st['drin'] < 2.2, json.dumps(st))
-        # … and so it stands in the picture: its plate on the boards, the cap of the chimney over the ridge (a floor counted twice would lift it)
-        H3 = J(f"(() => {{ const l = GB3D.LIVE.get({st['id']}), h = GB3D.LIVE.get({a}), b = new THREE.Box3(); let u = 9, o = 0; for (const c of l.group.children) {{ if (/gbecht/.test(c.name)) continue; b.setFromObject(c); u = Math.min(u, b.min.y); o = Math.max(o, b.max.y); }} return {{ u, o, boden: h.gz + h.B.innen.raum.zf, first: h.gz + h.B.facts.first }}; }})()")
+        # … and so it stands in the picture: its plate on the boards, the cap of the chimney over the ridge (a floor counted twice would lift it; the pipe for
+        # the air, of zinc, goes down through the boards)
+        H3 = J(f"(() => {{ const l = GB3D.LIVE.get({st['id']}), h = GB3D.LIVE.get({a}), b = new THREE.Box3(); let u = 9, o = 0; for (const c of l.group.children) {{ if (/gbecht/.test(c.name) || c.material === GB3D.mat('zink', l.B.o)) continue; b.setFromObject(c); u = Math.min(u, b.min.y); o = Math.max(o, b.max.y); }} return {{ u, o, boden: h.gz + h.B.innen.raum.zf, first: h.gz + h.B.facts.first }}; }})()")
         ck('… in the picture its plate lies on the boards and the chimney ends over the ridge', abs(H3['u'] - H3['boden']) < 0.02 and 0.3 < H3['o'] - H3['first'] < 0.75, json.dumps(H3))
         v0 = E(f"VSWHAUS.verlust(GGWAERME.lage({{ art: 'bau', id: {a} }}).S).h")
         zeige('bau', a)
