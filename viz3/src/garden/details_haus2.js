@@ -8,7 +8,6 @@
 // largest piece in a mesh is: the small things are drawn from about 25 m, the big ones from about 90 m. Nothing runs per frame.
 import * as THREE from 'three';
 import { ANISO, markDirty, plain, whenLoaded } from '../core/assets.js';
-import { LAGE } from '../core/gartenrahmen.js';
 import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { BUILD, tagPh } from '../core/geo.js';
@@ -641,13 +640,18 @@ export function regalding(k, axis, a, t0, t1, z, a1) {
       return null;
   }
 }
-export function garageDinge({ Z0, HW, WB, col }) {
-  const g = new THREE.Group();
+// b: where its things to use are (garden/garage.js: the garage's corner and the heading of its x axis – kept up when a draft moves it)
+export function garageDinge({ Z0, HW, WB, col, b }) {
+  const g = new THREE.Group(),
+    gp = new THREE.Group(); // what belongs to the slab – it stays when a draft moves the garage or takes it down
+  gp.userData.platte = true;
   scene.add(g);
+  scene.add(gp);
   const G = satz(431),
     K = satz(432),
     F = satz(433),
-    b = { c: LAGE.nach(0, 0), az: LAGE.az(90) }, // where its things to use are (the garage as drawn, turned with the garden)
+    SK = satz(438),
+    SF = satz(439),
     da = () => (window.PHASE | 0) === 0 && !(window.GARAGE && window.GARAGE.off),
     zb = WB.z;
   // ---- over the workbench: a board on two brackets, screwed under it by their lids: jars with screws, nails, plugs; on it the radio and odds and ends ----
@@ -790,11 +794,11 @@ export function garageDinge({ Z0, HW, WB, col }) {
   G.an({ x: 0.008, y: 0.55, z: Z0, dreh: 90 }, () => D.dachziegel(G, 17));
   col(-0.2, 0.02, 0.5, 1.05, 0, Z0 + 0.38);
   G.an({ x: 3.72, y: 4.102, z: Z0, dreh: 4 }, () => D.ziegel(G));
-  K.an({ x: 4.32, y: 0.55, dreh: 20 }, () => D.eimer(K, 0.14, 0.25));
+  SK.an({ x: 4.32, y: 0.55, dreh: 20 }, () => D.eimer(SK, 0.14, 0.25));
   K.an({ x: 1.13, y: 0.36, z: Z0, dreh: 0 }, () => D.besen(K, 9.5, 1.4));
   // ---- the strip round the slab no mower reaches ----
   D.saum(
-    K,
+    SK,
     [
       [-0.17, 3.7],
       [-0.17, -0.2],
@@ -802,7 +806,7 @@ export function garageDinge({ Z0, HW, WB, col }) {
     { dicht: 9, tief: 0.3, hoch: 0.6, seed: 12, nessel: 0.6 }
   );
   D.saum(
-    K,
+    SK,
     [
       [-0.2, -0.17],
       [4.2, -0.17],
@@ -810,7 +814,7 @@ export function garageDinge({ Z0, HW, WB, col }) {
     { dicht: 8, tief: 0.26, hoch: 0.42, seed: 17, nessel: 0.35 }
   );
   D.saum(
-    K,
+    SK,
     [
       [4.17, -0.2],
       [4.17, 3.8],
@@ -839,7 +843,7 @@ export function garageDinge({ Z0, HW, WB, col }) {
     [-0.135, 2.4],
     [2.6, -0.135],
   ])
-    boden(F, 'laub', x, y, Z0 + 0.003, 0.32, 0.13, x < 0 ? 90 : 0);
+    boden(SF, 'laub', x, y, Z0 + 0.003, 0.32, 0.13, x < 0 ? 90 : 0);
   // ---- traces inside: oil where the mower stands and under the bench's machine, tracks from the door, leaves the wind brought, webs in the corners ----
   boden(F, 'oel', 2.08, 2.62, Z0 + 0.003, 0.34, 0.3, 20);
   boden(F, 'oel', 1.35, 3.05, Z0 + 0.003, 0.17, 0.15, 200);
@@ -878,6 +882,8 @@ export function garageDinge({ Z0, HW, WB, col }) {
   fertig(g, G, { name: 'garage:gross', fern: 0.35 });
   fertig(g, K, { name: 'garage:klein', fern: 0.11, schatten: true });
   fertig(g, F, { name: 'garage:spuren', fern: 0.3 });
+  fertig(gp, SK, { name: 'garage:platte', fern: 0.11, schatten: true });
+  fertig(gp, SF, { name: 'garage:platte', fern: 0.3 });
 }
 // 23.12.2026 – Falko: everybody begins with today's garden, so this garage is a room like the others: hooks by the door, tools on the free walls, things of
 // the winter overhead, apples in their crates, a lantern, a place to sit in the open door. Nothing stands where the mower goes in and out (x 1.6 … 2.4)
@@ -999,7 +1005,7 @@ function wohnlich({ g, G, K, b, da, Z0, HW, WB, col }) {
     if (!Q) return;
     // (that light casts no shadows: through the shut leaves it would shine onto the lawn – so only for who is inside, or looks in from the north)
     const d = da() ? dunkel() : 0,
-      [px, py] = P ? LAGE.zurueck(P.x, P.y) : [0, -99],
+      [px, py] = P && window.GARAGE ? window.GARAGE.GAR.alt.toL(P.x, P.y) : [0, -99],
       nah =
         !!P && P.mode === 'walk' && (innen(P.x, P.y) || (offen() > 0.4 && py > 3.5 && py < 16 && Math.abs(px - 2) < 9));
     if ((d > 0.4 && nah) !== an) {

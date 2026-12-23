@@ -76,7 +76,12 @@ with lib.browser() as b:
         c = J("NF.zaehle()"); print('     ', json.dumps([a, c, J("NF.dinge()"), J("GBGRUEN3D.S"), J("GB3D.S")]), flush=True)
         ck('one add sets a finished bed: an outline of its own, planted', it and B['n'] and B['n'] > 20 and B['info']['pflanzen'] > 30 and len(B['info']['arten']) >= 8, json.dumps(B))
         ck('few new programs (the soil of the ways, the plants and their shadow), a handful of draw calls', c['programs'] - a['programs'] <= 5 and c['calls'] - a['calls'] <= 8, json.dumps([a, c]))
-        inn, aus = J(f"NF.rand({i}, 0.3)"), J(f"NF.rand({i}, -0.35)")
+        # (the vegetation's map follows in slices: waited for, and said how long it took)
+        for k in range(40):
+            inn, aus = J(f"NF.rand({i}, 0.3)"), J(f"NF.rand({i}, -0.35)")
+            if all(v == 0 for v in inn): break
+            steps(20); time.sleep(0.4)
+        print('      the lawn gave way after', 60 + 20 * k, 'steps', flush=True)
         ck('no blade inside the outline, the lawn just outside it, all round', all(v == 0 for v in inn) and sum(1 for v in aus if v > 0) >= 0.9 * len(aus), json.dumps([inn, aus]))
         bild('beet_fuss', fuss(x - 1.5, y - 4.2, 14, -14)); bild('beet_nah', fuss(x + 0.6, y - 2.4, 0, -34)); bild('beet_tief', fuss(x - 0.8, y - 2.5, 16, -8, 60, 0.7))
         ansicht('vogel'); bild('beet_vogel', f"GAME.orbit(200, 38, 9, [{x}, {y}, 0.3])"); bild('beet_oben', f"GAME.orbit(180, 80, 9, [{x}, {y}, 0.3])")

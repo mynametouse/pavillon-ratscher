@@ -133,6 +133,67 @@ test('an arch and a string of lights between two posts are solid only where they
   }
 });
 
+test('the herb spiral: a wall of stones laid close, course upon course, rising in one sweep – no gaps, no towers', () => {
+  const { P } = netz('sz-kraeuterspirale'),
+    c = [-0.12, 0.07], // its middle (three: x, z)
+    // does a level ray from the middle at the height h towards the angle a meet stone, and how far out
+    trifft = (a, h) => {
+      const dx = Math.cos(a),
+        dz = Math.sin(a);
+      let best = null;
+      for (const [T, n] of P) {
+        for (let i = 0; i < n * 9; i += 9) {
+          const y0 = T[i + 1],
+            y1 = T[i + 4],
+            y2 = T[i + 7];
+          if (Math.max(y0, y1, y2) < h || Math.min(y0, y1, y2) > h) continue;
+          // where the triangle cuts the level h: a short line, met by the ray or not
+          const S = [];
+          for (const [p, q] of [[0, 3], [3, 6], [6, 0]]) {
+            const a1 = T[i + p + 1] - h,
+              b1 = T[i + q + 1] - h;
+            if (a1 * b1 > 0 || a1 === b1) continue;
+            const t = a1 / (a1 - b1);
+            S.push([T[i + p] + (T[i + q] - T[i + p]) * t - c[0], T[i + p + 2] + (T[i + q + 2] - T[i + p + 2]) * t - c[1]]);
+          }
+          if (S.length < 2) continue;
+          const s0 = S[0][0] * dz - S[0][1] * dx,
+            s1 = S[1][0] * dz - S[1][1] * dx;
+          if (s0 * s1 > 0) continue;
+          const t = Math.abs(s0 - s1) < 1e-9 ? 0 : s0 / (s0 - s1),
+            r = (S[0][0] + (S[1][0] - S[0][0]) * t) * dx + (S[0][1] + (S[1][1] - S[0][1]) * t) * dz;
+          if (r > 0.08 && (best === null || r < best)) best = r;
+        }
+      }
+      return best;
+    };
+  // only the stones count: herbs would hide a gap
+  const stein = D.teile('sz-kraeuterspirale').filter(p => /^stein_/.test(p.m)).map(p => { const g = D.geo(K, p), a = g.attributes.position; return [a.array, a.count / 3]; });
+  P.length = 0;
+  P.push(...stein);
+  for (const h of [0.05, 0.13, 0.3, 0.45, 0.6]) {
+    const n = 240,
+      L = Array.from({ length: n }, (_, i) => trifft((i / n) * 2 * Math.PI, h)),
+      luecken = [];
+    // runs of directions in which nothing stands
+    const start = L.findIndex((v, i) => v !== null && L[(i + n - 1) % n] === null);
+    if (start >= 0)
+      for (let i = 0, lang = 0; i <= n; i++) {
+        const v = L[(start + i) % n];
+        if (v === null && i < n) lang++;
+        else {
+          if (lang) luecken.push(lang);
+          lang = 0;
+        }
+      }
+    const breit = luecken.filter(l => l * ((2 * Math.PI) / n) * 0.35 > 0.03);
+    assert.ok(breit.length <= 1, `at ${h} m: ${breit.length} gaps wider than 3 cm (${breit.map(l => (l * 360) / n + '°')}) – only where it begins or ends`);
+  }
+  // and it rises: the wall is higher the further in one goes
+  const hoch = r => Math.max(...stein.flatMap(([T, n]) => Array.from({ length: n * 3 }, (_, i) => (Math.abs(Math.hypot(T[i * 3] - c[0], T[i * 3 + 2] - c[1]) - r) < 0.05 ? T[i * 3 + 1] : 0))));
+  assert.ok(hoch(0.85) < 0.3 && hoch(0.55) > 0.3 && hoch(0.28) > 0.6, [0.85, 0.55, 0.28].map(hoch).join(' '));
+});
+
 test('what lies on a seat or a table touches it', () => {
   // rays from above through the triangles of the built things (the models are measured by hand, gb_szenen.js)
   const oben = (id, x, y, zmax) => {
