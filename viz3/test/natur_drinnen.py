@@ -58,6 +58,14 @@ with lib.browser() as b:
         ck('the wall beside the window is darker than the one across, the table’s underside darker than its top, the corner darkest; outside the room nothing changes', l['neben'] < 0.8 * l['gegenueber'] and l['drunter'] < l['tisch'] and l['ecke'] < l['neben'] * 1.1 and l['draussen'] is None, json.dumps(l))
         k = J('ND.kosten()'); print('KOSTEN innen', json.dumps(k), flush=True)
         ck('no program is added, the light is worked out in the background and mixed in a moment', k['programme'] - p0['programme'] <= 6 and k['raum']['ms1'] < 120, json.dumps([p0['programme'], k['programme'], k['raum']]))
+        # beside the page (lazy/raumlicht.js): the worker answers, and what it sends is what the page works out itself
+        l0 = J("ND.lies([1.9, -2.4, 1.4], [0, 1, 0])"); d0 = J('RAUMLICHT.S')['dort']; E("(() => { const e = RAUMLICHT.ALL.get('bungalow'); e.dort = false; })(); 0")
+        for _ in range(80):
+            E('GAME.step(0.25)')
+            if J('RAUMLICHT.S')['dort'] > d0: break
+            time.sleep(0.25)
+        s1 = J('RAUMLICHT.S'); l1 = J("ND.lies([1.9, -2.4, 1.4], [0, 1, 0])")
+        ck('the light is worked out beside the page, the same as on it', s1['dort'] > d0 and not s1['fehler'] and l0 and l1 and abs(l1 / l0 - 1) < 0.05, json.dumps([l0, l1, s1]))
         t0 = J("ND.lies([-1.9, -0.9, 0.2], [0, 0, 1])"); E("DOORS.bungalowS.t = 1; RAUMLICHT.jetzt()"); t1 = J("ND.lies([-1.9, -0.9, 0.2], [0, 0, 1])"); E("DOORS.bungalowS.t = 0; RAUMLICHT.jetzt()")
         ck('a door that opens lets the day in', t1 > t0 * 1.08, json.dumps([t0, t1]))
         for v in [('bungalow_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64), ('bungalow_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.85], 62), ('bungalow_tisch', 'bungalow', [-0.05, -0.55, 1.5], [0.78, -1.5, 0.85], 60),

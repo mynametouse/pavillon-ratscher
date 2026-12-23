@@ -1,6 +1,7 @@
 // ===================== v25-drinnen: the light of the room one stands in or looks into (RAUMLICHT) =====================
 // drinnen/raum_rein.js works out how light spreads in a room; this module knows the rooms, chooses the one that counts for the picture (the one the eye is
-// in, else the nearest within 16 m – seen through its windows), has it worked out a few milliseconds a frame, tells it how bright it is outside now, which
+// in, else the nearest within 16 m – seen through its windows), has it worked out beside the page (lazy/raumlicht.js, a worker; where there is none a few
+// milliseconds a frame), tells it how bright it is outside now, which
 // doors, curtains and lamps are open and lit, and hands the two little pictures to all materials at once (core/assets.js RAUMU). No lamp, no program, no
 // draw call: walls, furniture, cups, the cat and whoever sits on the sofa read the same numbers.
 //   RAUMLICHT.an(id, { rahmen, raum, stand?, lampen?, wer? })   a room: rahmen() → { cx, cy, c, s, z } where its frame lies in the garden now (c, s: its x axis),
@@ -9,24 +10,30 @@
 //   RAUMLICHT.weg(id)     gone            RAUMLICHT.neu(id)   furnished or rebuilt: work it out again
 //   RAUMLICHT.in          the room that is lit so now (id) or ''          ?noraumlicht   without it (compare)
 import * as THREE from 'three';
-import { cam, QS, scene } from '../core/head.js';
+import { BASE, cam, QS, scene } from '../core/head.js';
 import { GI, markDirty, RAUMU } from '../core/assets.js';
 import { KERN } from '../core/kern.js';
 import { sun } from '../garden/env.js';
 import { DN } from '../time/daynight.js';
 import { RAUMREIN as RR } from './raum_rein.js';
 export const RAUMLICHT = (() => {
-  const S = { an: !QS.has('noraumlicht'), in: '', job: '', ms: 0, n: 0, gemischt: 0, ms1: 0 };
+  const S = { an: !QS.has('noraumlicht'), in: '', job: '', ms: 0, n: 0, gemischt: 0, ms1: 0, dort: 0, fehler: '' };
   const ALL = new Map();
   const NAH = 16, // metres: from here on a room is looked into
-    SCHEIBE = 4.5; // milliseconds a frame while one is worked out
+    SCHEIBE = 4.5; // milliseconds a frame while one is worked out on the page itself
   const Y = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   function an(id, r) {
     const alt = ALL.get(id);
     if (alt) leer(alt);
-    ALL.set(id, Object.assign({ id, sol: null, tex: null, job: null, sig: '', so: null }, r));
+    ALL.set(
+      id,
+      Object.assign({ id, sol: null, tex: null, job: null, sig: '', so: null, nr: 0, dort: false, soD: null }, r)
+    );
   }
   function leer(E) {
+    if (E.dort && W) W.postMessage({ weg: E.id });
+    E.dort = false;
+    E.nr++;
     if (E.tex) for (const t of [E.tex.a, E.tex.b]) t.dispose();
     E.tex = E.sol = E.job = null;
     E.sig = '';
@@ -42,8 +49,11 @@ export const RAUMLICHT = (() => {
   // worked out anew: the old light stays until the new one is there
   function neu(id) {
     const E = ALL.get(id);
-    if (E) E.job = null;
-    if (E) E.alt = true;
+    if (!E) return;
+    E.job = null;
+    E.alt = true;
+    E.dort = false;
+    E.nr++;
   }
   function aus() {
     if (!S.in) return;
@@ -163,8 +173,8 @@ export const RAUMLICHT = (() => {
     }
     return schneeK;
   }
-  // everything the light depends on now; mixed again only when something of it has changed
-  function mische(E, sofort) {
+  // everything the light depends on now, and a mark that changes when something of it has changed so far that one sees it
+  function staerken(E) {
     const F = E.rahmen(),
       H = draussen(),
       so = sonne(F),
@@ -181,33 +191,49 @@ export const RAUMLICHT = (() => {
         F.c.toFixed(3),
         E.so ? E.so.n : 0,
       ].join();
-    if (sig === E.sig && !sofort) return false;
-    E.sig = sig;
+    return {
+      F,
+      sig,
+      w: 1 / Math.max(1e-4, Y(H)),
+      so,
+      S: {
+        himmel: H,
+        grund,
+        sonne: so.e.map(v => v * 0.75),
+        g: st,
+        lampe: Object.fromEntries(la.map(l => [l.g, l.farbe])),
+        direkt: Object.fromEntries(la.map(l => [l.g, !!l.direkt])),
+      },
+    };
+  }
+  // mixed on the page itself
+  function mische(E, sofort) {
+    const q = staerken(E),
+      { F } = q;
+    if (q.sig === E.sig && !sofort) return false;
+    E.sig = q.sig;
     const t0 = performance.now(),
       M = RR.mische(
         E.sol,
-        {
-          himmel: H,
-          grund,
-          sonne: so.e.map(v => v * 0.75),
-          g: st,
-          lampe: Object.fromEntries(la.map(l => [l.g, l.farbe])),
-          direkt: Object.fromEntries(la.map(l => [l.g, !!l.direkt])),
-          // the way it comes from, turned into the world of three
-          dreh: (x, y, z) => [x * F.c - y * F.s, z, -(x * F.s + y * F.c)],
-        },
+        // (the way it comes from, turned into the world of three)
+        { ...q.S, dreh: (x, y, z) => [x * F.c - y * F.s, z, -(x * F.s + y * F.c)] },
         { a: E.tex.a.image.data, b: E.tex.b.image.data }
       );
-    E.tex.lo = M.lo;
-    E.tex.hi = M.hi;
-    E.tex.w = 1 / Math.max(1e-4, Y(H));
-    E.tex.a.needsUpdate = E.tex.b.needsUpdate = true;
-    S.gemischt++;
+    nimm(E, M, q.w);
     S.ms1 = +(performance.now() - t0).toFixed(1);
     return true;
   }
+  function nimm(E, M, w) {
+    E.tex.lo = M.lo;
+    E.tex.hi = M.hi;
+    E.tex.w = w;
+    E.tex.a.needsUpdate = E.tex.b.needsUpdate = true;
+    S.gemischt++;
+  }
   function zeige(E, sofort) {
-    const neuer = mische(E, sofort);
+    schalteAn(E, E.sol.Q ? mische(E, sofort) : false);
+  }
+  function schalteAn(E, neuer) {
     if (S.in !== E.id || neuer) {
       RAUMU.a = E.tex.a;
       RAUMU.b = E.tex.b;
@@ -234,13 +260,82 @@ export const RAUMLICHT = (() => {
     E.sig = '';
     yield* sonnenlauf(E);
   }
-  const sonneWeiter = E => {
-    if (!E.so) return true;
+  const sonneWeiter = (E, alt = E.so) => {
+    if (!alt) return true;
     const so = sonne(E.rahmen()),
       da = so.e[1] > 0.02,
       w = da ? so.w : [0, 0, -1];
-    return w[0] * E.so.w[0] + w[1] * E.so.w[1] + w[2] * E.so.w[2] < (da ? 0.9994 : 0.9);
+    return w[0] * alt.w[0] + w[1] * alt.w[1] + w[2] * alt.w[2] < (da ? 0.9994 : 0.9);
   };
+  // ---------------- beside the page ----------------
+  // W: the worker, false: none here (then the page does it itself, a few milliseconds a frame); one order after the other
+  let W = null,
+    fragt = null;
+  function werk() {
+    if (W !== null) return W;
+    W = false;
+    if (typeof Worker === 'undefined' || QS.has('raumlichthier')) return W;
+    try {
+      W = new Worker(new URL('lazy/raumlicht.js', new URL(BASE, document.baseURI)).href, { type: 'module' });
+      W.onmessage = e => antwort(e.data);
+      W.onerror = e => ohneWerk(String((e && e.message) || 'worker'));
+    } catch (e) {
+      ohneWerk(String((e && e.message) || e));
+    }
+    return W;
+  }
+  function ohneWerk(f) {
+    S.fehler = f;
+    W = false;
+    fragt = null;
+    for (const E of ALL.values()) E.dort = false;
+  }
+  function frage(E) {
+    if (fragt) return;
+    const q = staerken(E),
+      o = { id: E.id, nr: E.nr, S: q.S, d: [q.F.c, q.F.s] };
+    if (!E.dort) {
+      o.R = E.raum();
+      E.dort = true;
+      E.soD = null;
+      S.job = E.id;
+    }
+    if (sonneWeiter(E, E.soD)) {
+      o.w = q.so.e[1] > 0.02 ? q.so.w : [0, 0, -1];
+      E.soD = { w: o.w };
+    }
+    if (!o.R && !o.w && q.sig === E.sig) return;
+    fragt = { E, sig: q.sig, w: q.w, R: o.R };
+    W.postMessage(o);
+  }
+  function antwort(r) {
+    const o = fragt;
+    fragt = null;
+    if (!o || ALL.get(r.id) !== o.E || r.nr !== o.E.nr) return; // (furnished anew or gone meanwhile)
+    if (r.fehler) {
+      console.warn('Raumlicht:', r.id, r.fehler);
+      return ohneWerk(r.fehler);
+    }
+    const E = o.E;
+    if (r.G) {
+      // (a whole solution the page has worked out itself – jetzt() – stays, as long as it is this room's)
+      if (E.alt || !E.sol || !E.sol.Q) {
+        E.sol = { R: o.R, G: r.G, gewinn: r.gewinn };
+        E.alt = false;
+        E.so = null;
+        texturen(E);
+      }
+      S.n++;
+      S.job = '';
+    }
+    E.tex.a.image.data = r.a;
+    E.tex.b.image.data = r.b;
+    E.sig = o.sig;
+    nimm(E, r, o.w);
+    S.ms = Math.round(r.ms);
+    S.dort++;
+    if (wer === E && S.an) schalteAn(E, true);
+  }
   function laufe(E, zeit) {
     const t0 = performance.now();
     let q;
@@ -266,8 +361,13 @@ export const RAUMLICHT = (() => {
       acc = 0;
       wer = waehle();
       if (!wer) aus();
-      else {
-        if (!wer.job && (!wer.sol || wer.alt)) {
+      else if (werk()) {
+        wer.job = null;
+        frage(wer);
+        if (wer.sol && wer.tex) schalteAn(wer, false);
+        else if (S.in && S.in !== wer.id) aus();
+      } else {
+        if (!wer.job && (!wer.sol || !wer.sol.Q || wer.alt)) {
           wer.job = arbeit(wer);
           S.job = wer.id;
         } else if (!wer.job && sonneWeiter(wer)) wer.job = sonnenlauf(wer);
@@ -286,7 +386,7 @@ export const RAUMLICHT = (() => {
       aus();
       return '';
     }
-    if (!wer.sol || wer.alt) wer.job = arbeit(wer);
+    if (!wer.sol || !wer.sol.Q || wer.alt) wer.job = arbeit(wer);
     else if (sonneWeiter(wer)) wer.job = sonnenlauf(wer);
     if (wer.job) laufe(wer, 1e9);
     zeige(wer);

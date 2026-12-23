@@ -211,3 +211,33 @@ test('the six new houses: their panes are openings of their rooms, their lamps b
     assert.ok(A > 2 && A < 40, T.id + ' ' + A);
   }
 });
+
+test('worked out beside the page (lazy/raumlicht.js): every room can be sent there, and what comes back is what the page itself would have got', async () => {
+  const post = [];
+  globalThis.self = { postMessage: (m, L) => post.push([structuredClone(m), L ? L.length : 0]) };
+  await import('../../src/lazy/raumlicht.js');
+  const schick = o => (globalThis.self.onmessage({ data: structuredClone(o) }), post.pop()[0]);
+  const w = [0.36, -0.48, 0.8],
+    c = Math.cos(0.7),
+    s = Math.sin(0.7),
+    d = [c, s],
+    dreh = (x, y, z) => [x * c - y * s, z, -(x * s + y * c)];
+  for (const id of ['holzhaus', 'garage']) {
+    const R = RAUMLICHT.ALL.get(id).raum(),
+      Z = { ...TAG, sonne: [2, 1.8, 1.5], g: {}, lampe: {}, direkt: {} },
+      r = schick({ id, nr: 3, R, w, S: Z, d }),
+      sol = RR.ganz(RR.loese(R));
+    RR.ganz(RR.sonne(sol, w));
+    const M = RR.mische(sol, { ...Z, dreh });
+    assert.equal(r.nr, 3);
+    assert.deepEqual(r.G.n, sol.G.n);
+    assert.deepEqual([...r.a], [...M.a], id);
+    assert.deepEqual([...r.b], [...M.b], id);
+    // only other strengths: the grid is not sent again
+    const q = schick({ id, nr: 4, S: { ...Z, himmel: Z.himmel.map(v => v / 8) }, d });
+    assert.ok(q.G === null && q.hi < r.hi - 1, id);
+  }
+  for (const [id, E] of RAUMLICHT.ALL) assert.doesNotThrow(() => structuredClone(E.raum()), id);
+  // a room it does not know: an answer that says so, no silence
+  assert.ok(schick({ id: 'nichts', nr: 1, S: TAG, d }).fehler);
+});
