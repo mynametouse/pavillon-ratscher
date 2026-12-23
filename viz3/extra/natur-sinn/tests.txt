@@ -1,4 +1,2 @@
-# natur sinn: blossoms from near, the snow on what lies under a smooth eave, gardens in the snow; the planner whose plants blossom
-natur_sinn:strauch,gaerten
-gartenplaner
-natur_haeuser_bilder:bau-hirnkueche-ecke+bau-hirnkueche-bogen
+# natur sinn: umbels from near, the snow hint that goes away by itself
+natur_sinn:strauch,blueten

@@ -1,9 +1,10 @@
 // ===================== natur-sinn: a blossom of the planned trees and shrubs, seen from near (GPBLFORM, pure) =====================
 // Until now every blossom was a die with twenty faces, eight centimetres large: white from afar, a stone in the tree when one stands under it. Now it is a small
 // bunch: twelve flowers of five petals each on a ball, their faces outwards – seen from every side, sixty triangles, the same material. The flat bunches of
-// elder, guelder rose, rowan are the same one pressed flat and larger.
+// elder, guelder rose, rowan are six small ones side by side, the middle one highest: one large one looked like a paper parasol.
 //   GPBLFORM.strauss()        { pos, nor, uv } Float32Arrays, radius about 1
 //   GPBLFORM.wie(id, klein)   { s: its radius in metres, f: how flat (1 round), n: how many against the usual number } of a plant
+//   GPBLFORM.teile([x, y, z, s, colour, f])   the bunches to draw for one blossom, in the same form
 import { GPBLDATEN } from './gp_bluete_daten.js';
 export const GPBLFORM = (() => {
   function strauss() {
@@ -58,6 +59,16 @@ export const GPBLFORM = (() => {
     if (klein) return { s: 0.026, f: 1, n: 1 };
     return F === 'dolde' ? { s: 0.075, f: 0.45, n: 0.6 } : { s: 0.043, f: 1, n: 1 };
   };
-  return { strauss, wie };
+  // (turned by its place, or all umbels of a garden would show the same star)
+  const teile = e => {
+    const [x, y, z, s, hex, f] = e;
+    if (!(f < 1)) return [e];
+    return [0, 1, 2, 3, 4, 5].map(i => {
+      const a = x * 37 + z * 91 + i * 1.2566,
+        r = i ? 0.77 * s : 0;
+      return [x + Math.cos(a) * r, y + (i ? 0 : 0.27 * s), z + Math.sin(a) * r, 0.4 * s, hex, 0.6];
+    });
+  };
+  return { strauss, wie, teile };
 })();
 window.GPBLFORM = GPBLFORM;
