@@ -86,8 +86,9 @@ export const GBIDNATUR3 = X => {
         ].map(c => ort({ x: px, y: py, az }, c[0], c[1]));
       // (nothing in the ten metres beside the brook: a flood would carry it off)
       // … and nothing small of today under it: asked along its whole outline and its middle, a row of lights is longer than a young tree is wide
-      const T = [...P, [px, py]];
-      if (hx > 0.5)
+      // (v25-stimmig: q.amBaum – a round bench has its trunk in the middle)
+      const T = q.amBaum ? P.slice() : [...P, [px, py]];
+      if (hx > 0.5 && !q.amBaum)
         T.push(
           ...N.gleich([...P, P[0]], 0.35),
           ...N.gleich([ort({ x: px, y: py, az }, -hx, 0), ort({ x: px, y: py, az }, hx, 0)], 0.35)
@@ -180,6 +181,15 @@ export const GBIDNATUR3 = X => {
     return r;
   };
   const wohin = W => (W.L.haus ? [W.L.haus.ax, W.L.haus.ay] : W.L.tor);
+  // (v25-stimmig) 0 … 1: how much of the neighbours' yard lies in the compass direction a from m
+  const hinter = (W, m, a) => {
+    const u = richt(a);
+    let v = 0;
+    for (const P of W.L.site.neigh || [])
+      for (let t = 6; t < 46 && v < 1 - t / 60; t += 2.5)
+        if (inP([m[0] + u[0] * t, m[1] + u[1] * t], P)) v = 1 - t / 60;
+    return v;
+  };
   const hausWeit = (W, x, y) => (W.L.haus ? weit([x, y], [W.L.haus.x, W.L.haus.y]) : 0);
   // a low wall in a bow: from angle a0 to a1 (compass) round m
   function bogenmauer(W, m, a0, a1, r, o, st) {
@@ -196,10 +206,49 @@ export const GBIDNATUR3 = X => {
 
   // ================================================ the pieces ================================================
   // ---------------- the fire: a ring of seats, a wall one sits on in its back ----------------
+  // (v25-stimmig) O.feuer: what one sits on and what burns – every garden with a fire has its own, and one place has one kind of seat with one that goes with it:
+  // 'sessel' three broad chairs and a log bench · 'stamm' all of it from the trunk, the kettle over the flames · 'korb' a basket of fire, deck chairs round it
+  const FEUER = {
+    sessel: {
+      r: [3.3, 3, 2.7],
+      feuer: ['lagerfeuer'],
+      sitze: [
+        [172, ['lehnsessel', 'gartenstuhl']],
+        [208, ['lehnsessel', 'schaukelstuhl']],
+        [244, ['lehnsessel', 'gartenstuhl']],
+        [112, ['stammbank', 'bank'], { auf: [[['kissen-decke'], -0.45, 0, 0, 'sitz']] }],
+        [300, ['stammbank', 'bank']],
+      ],
+      wer: 'Sessel und Stammbänke',
+    },
+    stamm: {
+      r: [3.3, 3, 2.7],
+      feuer: ['kesselfeuer', 'lagerfeuer'],
+      sitze: [
+        [180, ['stammbank', 'bank'], { auf: [[['kissen-decke'], -0.45, 0, 0, 'sitz']] }],
+        [110, ['stammbank', 'bank']],
+        [250, ['stammbank', 'bank']],
+        [305, ['sitzkloetze', 'hocker']],
+      ],
+      wer: 'Stammbänke und Sitzklötze',
+    },
+    korb: {
+      r: [2.7, 2.5],
+      feuer: ['feuerkorb', 'feuerschale', 'lagerfeuer'],
+      sitze: [
+        [150, ['liegestuhl', 'gartenstuhl']],
+        [210, ['liegestuhl', 'gartenstuhl']],
+        [90, ['stammbank', 'bank'], { auf: [[['kissen-decke'], -0.45, 0, 0, 'sitz']] }],
+        [270, ['stammbank', 'bank']],
+      ],
+      wer: 'Liegestühle und Stammbänke',
+    },
+  };
   STUECK.feuerrund = W => {
     const O = W.organ,
+      ART = FEUER[O.feuer] || FEUER.sessel,
       o = { w: 2.4, d: 2.4 };
-    for (const r of [3.3, 3, 2.7]) {
+    for (const r of ART.r) {
       const p = suche(W, 'feuerstelle', o, {
         az: [0],
         nimm: 3,
@@ -216,34 +265,36 @@ export const GBIDNATUR3 = X => {
       const m = [p.x, p.y],
         st = 'feuerrund',
         // the flames of the library, or the fire place of the catalogue
-        feuer = nimm(['lagerfeuer']) ? ding(W, ['lagerfeuer'], p.x, p.y, 0, { st, spiel: 0, klar: 0 }) : null,
+        feuer = nimm(ART.feuer) ? ding(W, ART.feuer, p.x, p.y, 0, { st, spiel: 0, klar: 0 }) : null,
         e = feuer || leg(W, 'feuerstelle', o, p.x, p.y, 0, st);
       e.funken = true;
       e.typ = 'feuerstelle';
-      const hof = rundplatz(W, m, 2 * r, 2 * r - 0.3, 0, { belag: O.platz || 'kies', rand: 'stein' }, st, {
-          ueber: [e],
-        }),
+      const hof = rundplatz(
+          W,
+          m,
+          2 * r,
+          2 * r - 0.3,
+          0,
+          { belag: O.platz || 'kies', rand: O.platzRand || 'stein' },
+          st,
+          {
+            ueber: [e],
+          }
+        ),
         her = kompass(m, wohin(W)), // one comes from the house
         rs = r - 0.95;
       // the wall behind the seats, away from where one comes in
       const mauer = bogenmauer(
         W,
         m,
-        her + 105,
-        her + 255,
-        r + 0.35,
+        her + 118,
+        her + 242,
+        r + 0.42,
         { mauer: 'sitz', stein: 'sand', wuchs: 'etwas', h: 0.45 },
         st
       );
       const S = [];
-      for (const [a, ids, q] of [
-        [62, ['lehnsessel', 'gartenstuhl'], { auf: [] }],
-        [112, ['stammbank', 'bank'], { auf: [[['kissen-decke'], -0.45, 0, 0, 'sitz']] }],
-        [172, ['lehnsessel', 'gartenstuhl'], {}],
-        [208, ['lehnsessel', 'schaukelstuhl'], {}],
-        [262, ['stammbank', 'bank'], {}],
-        [312, ['sitzkloetze', 'hocker'], {}],
-      ]) {
+      for (const [a, ids, q] of ART.sitze) {
         const z = ring(m, her + a, rs),
           s = ding(W, ids, z[0], z[1], m, Object.assign({ st, spiel: 0.4 }, q));
         if (s) S.push(s);
@@ -256,42 +307,129 @@ export const GBIDNATUR3 = X => {
       ding(W, ['laternen-gruppe', 'laterne'], l[0], l[1], wohin(W), { st, spiel: 0.6 });
       const R0 = merk(W, 'feuerrund', hof || e, 60);
       W.feuerE = { e, hof, m, r, her, mauer };
+      (W.fenster = W.fenster || {}).feuerrund = n360(her); // (v25-stimmig: the seats look to the house over the flames)
       ziel(W, hof ? m : ring(m, her, r), 2, 2.4);
       // (at the end: the garden's own tree house or cherry tree may stand nearer than what is there today)
       satz(W, 8, () => {
         const q = X.naechst(W, p.x, p.y);
-        return `Das Feuer liegt frei ${R0 ? R0.name : 'im Garten'}, ${de(q.bau, 0)} m vom nächsten Bau und ${de(q.krone, 0)} m von der nächsten Krone; ringsum ${mauer ? 'Sessel, Stammbänke und eine niedrige Sitzmauer' : 'Sessel und Bänke'} auf ${O.platz === 'splitt' ? 'Splitt' : 'Kies'}.`;
+        return `Das Feuer liegt frei ${R0 ? R0.name : 'im Garten'}, ${de(q.bau, 0)} m vom nächsten Bau und ${de(q.krone, 0)} m von der nächsten Krone; ringsum ${mauer ? ART.wer + ', im Rücken eine niedrige Sitzmauer' : ART.wer}.`;
       });
       return true;
     }
     return false;
   };
   // ---------------- a table in the evening sun ----------------
-  // O.tafel: 'gross' the long table, else one for four; strings of lights over it, a bouquet and candles on it
-  STUECK.tafelrund = W => {
-    const L = W.L,
-      O = W.organ,
-      gross = O.tafel === 'gross' && !!nimm(['tafel']),
-      st = 'tafelrund';
-    for (const [w, d] of gross
-      ? [
+  // (v25-stimmig) O.tisch: every garden sits at a table of its own – before, nine of the ten had the same round one with four odd chairs:
+  //   'rund'  a round table, four chairs of one kind (O.stuhl)       'klapp'  a folding table for two       'picknick'  one with benches for the whole family
+  //   'stamm' a slice of one's own trunk between two log benches     'gross'  the long table, strings of lights on both sides, the oven at its end
+  // O.kette: false – nothing hangs over it, the lights stay low (a garden for the stars)
+  const STRAUSS = [['strauss-wiese', 'strauss-dahlien', 'vase'], 0.08, 0.04],
+    GLAS = ['glaeser-licht', 'kerze'],
+    TISCHE = {
+      gross: {
+        mass: [
           [6.6, 5.2],
           [5.8, 4.8],
-        ]
-      : [
+        ],
+        tisch: ['tafel'],
+      },
+      rund: {
+        mass: [
           [5, 4.6],
           [4.4, 4.1],
           [3.8, 3.6],
-        ]) {
+        ],
+        tisch: ['tisch-rund', 'tisch-holz'],
+        auf: [STRAUSS, [GLAS, -0.2, -0.12], [['becher'], 0.22, -0.18], [['krug'], -0.05, 0.26]],
+      },
+      klapp: {
+        mass: [
+          [3.8, 3.5],
+          [3.3, 3.1],
+        ],
+        tisch: ['gartengarnitur', 'tisch-rund'],
+        auf: [
+          [['strauss-wiese', 'vase'], 0, 0.08, 0, 0.731],
+          [GLAS, 0.02, -0.16, 0, 0.731],
+        ],
+      },
+      picknick: {
+        mass: [
+          [5.8, 5],
+          [5.2, 4.6],
+        ],
+        tisch: ['picknicktisch', 'tafel'],
+        auf: [
+          [['strauss-wiese', 'vase'], 0.1, 0, 0, 0.74],
+          [GLAS, 0.75, 0.04, 0, 0.74],
+          [['krug'], -0.42, 0.1, 0, 0.74],
+          [['becher'], -0.75, -0.12, 0, 0.74],
+          [['brotbrett', 'schneidebrett'], -1.1, 0.06, 8, 0.74],
+        ],
+      },
+      stamm: {
+        mass: [
+          [4.4, 4],
+          [3.8, 3.6],
+        ],
+        tisch: ['baumscheibe', 'tisch-niedrig'],
+        auf: [
+          [GLAS, -0.06, 0.02],
+          [['becher'], 0.18, -0.1],
+        ],
+      },
+    };
+  STUECK.tafelrund = W => {
+    const L = W.L,
+      O = W.organ,
+      art = O.tafel === 'gross' ? 'gross' : TISCHE[O.tisch] ? O.tisch : 'rund',
+      gross = art === 'gross' && !!nimm(['tafel']),
+      TI = TISCHE[gross ? 'gross' : art === 'gross' ? 'rund' : art],
+      st = 'tafelrund';
+    const bei = O.tischBei && W.plaetze[O.tischBei]; // (beside another piece: a table by the pond)
+    const huegel = W.flaechen.filter(e => e.art === 'huegel');
+    // (O.tischGegen: across the open middle from another seat, in its view – two places that see each other, in the evening the lights of one from the other)
+    const gegen = O.tischGegen && W.sicht && W.sicht[O.tischGegen],
+      frei = (a, b) => !W.L.site.buildings.some(q => N.gleich([a, b], 0.7).some(z => inP(z, q.foot)));
+    for (const [w, d] of TI.mass) {
       const p = mitteFuer(
         W,
         Math.max(w, d) / 2 + 0.1,
         (x, y) => {
           const h = hausWeit(W, x, y);
+          if (bei) {
+            // (a mound between the table and the water would hide it; nearer to the house rather than behind it)
+            if (
+              huegel.some(H =>
+                N.gleich(
+                  [
+                    [x, y],
+                    [bei.x, bei.y],
+                  ],
+                  0.6
+                ).some(q => inP(q, H.poly))
+              )
+            )
+              return -Infinity;
+            return (
+              -0.5 * Math.abs(weit([x, y], [bei.x, bei.y]) - 6.2) +
+              0.2 * feld(W, 'ab', x, y) +
+              0.3 * feld(W, 'ruhe', x, y) -
+              0.06 * h
+            );
+          }
+          if (gegen) {
+            const d = weit(gegen.m, [x, y]),
+              ab = Math.abs(((kompass(gegen.m, [x, y]) - gegen.a + 540) % 360) - 180);
+            if (ab < 42 && d > 7.5 && d < 19 && frei(gegen.m, [x, y]))
+              return (
+                3 - 0.28 * Math.abs(d - 11.5) - 0.03 * ab + 0.2 * feld(W, 'ab', x, y) + 0.2 * feld(W, 'ruhe', x, y)
+              );
+          }
           return (
             0.45 * feld(W, 'ab', x, y) +
             0.08 * feld(W, 's6', x, y) -
-            0.17 * Math.abs(h - (gross ? 13 : 9)) +
+            0.17 * Math.abs(h - (O.tischWeit ?? (gross ? 13 : 9))) +
             0.3 * feld(W, 'ruhe', x, y) +
             0.06 * Math.min(6, feld(W, 'krD', x, y))
           );
@@ -300,37 +438,42 @@ export const GBIDNATUR3 = X => {
       );
       if (!p) continue;
       const m = [p.x, p.y],
-        hof = rundplatz(W, m, w, d, 0, { belag: O.sitz || 'platten', rand: O.sitzRand || 'weich' }, st);
+        hof = rundplatz(W, m, w, d, 0, { belag: O.tischBoden || O.sitz || 'platten', rand: O.sitzRand || 'weich' }, st);
       if (!hof) continue;
       const quer = L.haus ? n360(kompass(m, [L.haus.x, L.haus.y])) : 0; // the long side to the house
-      let tisch = null;
-      if (gross) tisch = ding(W, ['tafel'], m[0], m[1], quer, { st, spiel: 0.5, schief: 6 });
-      else {
-        tisch = ding(W, ['tisch-rund', 'tisch-holz'], m[0], m[1], quer, {
+      const tisch = ding(W, TI.tisch, m[0], m[1], quer, {
           st,
-          spiel: 0.3,
-          auf: [
-            [['strauss-wiese', 'strauss-dahlien', 'vase'], 0.08, 0.04],
-            [['glaeser-licht', 'kerze'], -0.2, -0.12],
-            [['becher'], 0.22, -0.18],
-            [['krug'], -0.05, 0.26],
-          ],
-        });
-        for (const [a, ids] of [
-          [40, ['bauernstuhl', 'holzstuhl']],
-          [128, ['bauernstuhl', 'holzstuhl']],
-          [221, ['holzstuhl', 'bauernstuhl']],
-          [310, ['bauernstuhl', 'holzstuhl']],
-        ]) {
-          const z = ring(tisch ? [tisch.cx, tisch.cy] : m, quer + a, 0.98);
-          ding(W, ids, z[0], z[1], m, { st, spiel: 0.5, luft: 0.03, schief: 9 });
+          spiel: gross ? 0.5 : 0.3,
+          schief: gross ? 6 : 4,
+          auf: TI.auf || [],
+        }),
+        c = tisch ? [tisch.cx, tisch.cy] : m;
+      if (TI === TISCHE.rund) {
+        // four chairs, the first one – where the button „An den Tisch setzen“ leads – looks into the garden, not at the neighbours' yard
+        const stuhl = O.stuhl ? [O.stuhl, 'bauernstuhl', 'holzstuhl'] : ['bauernstuhl', 'holzstuhl'];
+        for (const a of [40, 128, 221, 310]
+          .map(a => ({ a, v: hinter(W, c, quer + a + 180) }))
+          .sort((x, y) => x.v - y.v || x.a - y.a)
+          .map(q => q.a)) {
+          const z = ring(c, quer + a, 0.98);
+          ding(W, stuhl, z[0], z[1], c, { st, spiel: 0.5, luft: 0.03, schief: 9 });
         }
-      }
+      } else if (TI === TISCHE.stamm)
+        for (const a of [0, 180]) {
+          const z = ring(c, quer + a, 1.05);
+          ding(W, ['stammbank', 'bank'], z[0], z[1], c, {
+            st,
+            spiel: 0.4,
+            luft: 0.05,
+            auf: a ? [] : [[['kissen-decke'], -0.45, 0, 0, 'sitz']],
+          });
+        }
       // the lights: behind the table, for the long one on both sides
-      for (const s of gross ? [1, -1] : [1]) {
-        const z = ring(m, quer + 180 * (s > 0 ? 1 : 0), d / 2 - 0.05);
-        ding(W, ['lichterkette-pfosten'], z[0], z[1], m, { st, spiel: 0.7, schief: 3 });
-      }
+      if (O.kette !== false)
+        for (const s of gross ? [1, -1] : [1]) {
+          const z = ring(m, quer + 180 * (s > 0 ? 1 : 0), d / 2 - 0.05);
+          ding(W, ['lichterkette-pfosten'], z[0], z[1], m, { st, spiel: 0.7, schief: 3 });
+        }
       const l = ring(m, quer + 70, w / 2 - 0.4);
       ding(W, ['laternen-gruppe', 'laterne'], l[0], l[1], wohin(W), { st, spiel: 0.6 });
       if (gross) {
@@ -344,7 +487,7 @@ export const GBIDNATUR3 = X => {
       satz(
         W,
         6,
-        `Der Tisch steht ${L.haus ? de(hausWeit(W, m[0], m[1]), 0) + ' m vom Bungalow' : 'im Garten'} und hat im Juni ${de(L.at(L.ab, m[0], m[1]), 0)} Stunden Abendsonne${nimm(['lichterkette-pfosten']) ? '; wenn es dunkel wird, gehen darüber die Lichter an' : ''}.`
+        `Der Tisch steht ${bei ? 'am Wasser' : L.haus ? de(hausWeit(W, m[0], m[1]), 0) + ' m vom Bungalow' : 'im Garten'} und hat im Juni ${de(L.at(L.ab, m[0], m[1]), 0)} Stunden Abendsonne${O.kette !== false && nimm(['lichterkette-pfosten']) ? '; wenn es dunkel wird, gehen darüber die Lichter an' : ''}.`
       );
       return true;
     }
@@ -477,7 +620,13 @@ export const GBIDNATUR3 = X => {
           U = N.umriss('beet', Q);
         if (F.kreuzt(U) || !passtForm(W, 'stauden', U, { fuge: 0.03, luft: 0.2, rand: 0.7, gangOk: true })) continue;
         beete.push(
-          legForm(W, 'beet', Q, { pflanzung: i === 1 ? 'stauden' : 'kraeuter', rand: O.beetRand || 'stein' }, st)
+          legForm(
+            W,
+            'beet',
+            Q,
+            { pflanzung: (O.beet || [])[i === 1 ? 1 : 0] || 'kraeuter', rand: O.beetRand || 'stein' },
+            st
+          )
         );
       }
       if (beete.length < 2) {
@@ -518,7 +667,7 @@ export const GBIDNATUR3 = X => {
       satz(
         W,
         9,
-        `Mitten im Duft: ${bank ? 'eine Bank' : 'ein runder Platz'} ${R0 ? R0.name : 'im Garten'}, ringsum drei Beete mit Kräutern und Stauden${lav ? ', dahinter Lavendel in zwei Bögen' : ''} – ${de(L.at(L.s6, m[0], m[1]), 0)} Stunden Sonne im Juni${hausWeit(W, m[0], m[1]) < 30 ? `, ${de(hausWeit(W, m[0], m[1]), 0)} m bis zur Küche im Bungalow` : ''}` +
+        `Mitten im Duft: ${bank ? 'eine Bank' : 'ein runder Platz'} ${R0 ? R0.name : 'im Garten'}, ringsum drei Beete mit Kräutern und ${(O.beet || [])[1] === 'rosen' ? 'Rosen' : 'Stauden'}${lav ? ', dahinter Lavendel in zwei Bögen' : ''} – ${de(L.at(L.s6, m[0], m[1]), 0)} Stunden Sonne im Juni${hausWeit(W, m[0], m[1]) < 30 ? `, ${de(hausWeit(W, m[0], m[1]), 0)} m bis zur Küche im Bungalow` : ''}` +
           (kr.length ? `; dazwischen ${[...new Set(kr.map(t => t.p.name))].slice(0, 4).join(', ')}.` : '.')
       );
       return true;
@@ -641,6 +790,7 @@ export const GBIDNATUR3 = X => {
       ziel(W, ort(bank.it, 0, 1.1), 2, 1.6);
     } else ziel(W, ring([T.x, T.y], aus, Math.max(1.6, T.r * 0.75)), 2, 2);
     W.waldE = { baeume, str, seite, aus };
+    if (bank) (W.sicht = W.sicht || {}).waldrand = { m: [bank.cx, bank.cy], a: aus }; // (v25-stimmig)
     satz(
       W,
       8,
@@ -924,14 +1074,20 @@ export const GBIDNATUR3 = X => {
           !passtForm(W, 'stauden', U, { gangOk: true, fuge: 0.04, luft: 0, ueber: bogen, rand: 0.7, pfadOk: true })
         )
           continue;
-        legForm(W, 'beet', P, { pflanzung: 'stauden', rand: W.organ.beetRand || 'weich' }, 'bogenweg');
+        legForm(
+          W,
+          'beet',
+          P,
+          { pflanzung: X.pflanzungFuer(W, F.mitte(U)), rand: W.organ.beetRand || 'weich' },
+          'bogenweg'
+        );
         m2 += F.inhalt(U);
       }
     W.stuecke.push('bogenweg');
     satz(
       W,
       9,
-      `${out.length === 1 ? 'Ein Rosenbogen steht' : (out.length === 2 ? 'Zwei' : 'Drei') + ' Rosenbögen stehen'} über dem Hauptweg, zu beiden Seiten Stauden (${de(m2, 0)} m²) – man geht hindurch wie durch eine Laube.`
+      `${out.length === 1 ? 'Ein Rosenbogen steht' : (out.length === 2 ? 'Zwei' : 'Drei') + ' Rosenbögen stehen'} über dem Hauptweg, zu beiden Seiten ${W.organ.beet[0] === 'rosen' ? 'Rosen, Lavendel und Rittersporn' : 'Stauden'} (${de(m2, 0)} m²) – man geht hindurch wie durch eine Laube.`
     );
     return true;
   };
@@ -1119,7 +1275,7 @@ export const GBIDNATUR3 = X => {
       for (const s of [0, Math.PI])
         uferbeet(W, hof, a0 + s - 0.95, a0 + s + 0.95, {
           tief: 1.5,
-          pflanzung: 'praerie',
+          pflanzung: (O.beet || ['praerie'])[0],
           rand: O.beetRand || 'weich',
           st,
           profil: wolke(2, W.seed),
@@ -1144,8 +1300,10 @@ export const GBIDNATUR3 = X => {
     if (!nimm(ids) || !W.wege) return false;
     const out = [];
     const nahe = p => out.every(q => weit(q, p) > je * 0.62);
+    // (v25-stimmig: the main way first, then the ways to where one sits – nobody walks by lantern light to the compost or the shed)
+    const DUNKEL = new Set(['kompostplatz', 'geraete', 'tuer', 'bach', 'runde', 'beeren', 'kinderbeete']);
     for (const k of W.wege) {
-      if (['tuer', 'bach'].includes(k.st) && F.laenge(k.L) < 6) continue;
+      if (DUNKEL.has(k.st)) continue;
       const G = F.laenge(k.L);
       let v = rnd(k.L.length, W.seed) < 0.5 ? 1 : -1;
       for (
@@ -1189,6 +1347,28 @@ export const GBIDNATUR3 = X => {
     // a bench of the catalogue gets a lantern beside it
     for (const s of W.stand.filter(q => q.typ === 'gartenbank').slice(0, 3))
       ding(W, ['laternen-gruppe', 'laterne'], ...ort(s.it, 1.45, 0.05), n360(s.it.az - 90), { st, spiel: 0.5 });
+    // (v25-stimmig) a light at the far shore of the pond, seen from the bench: it stands in the water a second time
+    for (const t of W.flaechen.filter(a => a.typ === 'teich')) {
+      const b = W.stand.find(s => s.typ === 'gartenbank' && s.st === 'teichplatz');
+      if (!b) continue;
+      const hin = kompass([b.cx, b.cy], [t.cx, t.cy]);
+      let n = 0;
+      for (const da of [-34, 30, 0, -58, 56]) {
+        if (n > 1) break;
+        const a = hin + da,
+          r = X.Z2.strahl(t.poly, [t.cx, t.cy], Math.PI / 2 - (a * Math.PI) / 180);
+        if (
+          ding(
+            W,
+            n ? ['laterne', 'sturmlaterne'] : ['laternen-gruppe', 'laterne'],
+            ...ring([t.cx, t.cy], a, r + 0.55),
+            [b.cx, b.cy],
+            { st, spiel: 0.6 }
+          )
+        )
+          n++;
+      }
+    }
     // light balls or grasses of light in the meadow
     for (const f of (W.flaechen || []).filter(a => a.art === 'wiese').slice(0, O.kugeln || 0)) {
       const a = 360 * rnd(f.cx * 3, W.seed),

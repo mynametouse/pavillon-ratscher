@@ -1042,7 +1042,7 @@ export const GGIDEEN = (() => {
     name: c.G.name,
     bild: c.svg,
     zeile: zeile(c.idee),
-    text: `${c.G.kurz}. ${c.idee.name}: ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`,
+    text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',
     such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz,
     an: () => R.gezeigt === c.idee,
@@ -1050,7 +1050,7 @@ export const GGIDEEN = (() => {
       zeigeImRahmen(c.idee);
       gewachsen(c.idee);
       R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
-      R.status = `${c.G.name}: „${c.idee.name}“, Pflanzen nach 10 Jahren.`;
+      R.status = `${c.G.idee ? c.G.idee + ' ' : ''}Gezeigt wird „${c.idee.name}“, die Pflanzen zehn Jahre alt.`; // (v25-stimmig)
       neuZeichnen();
     },
   });

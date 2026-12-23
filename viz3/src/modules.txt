@@ -416,6 +416,7 @@ gbau/gb_ideen_daten.js      # feat/garten-ideen themes, pieces, colour schemes, 
 gbau/gb_natuerlich.js       # natur-ideen straight ways, rectangles and rows of a plan → gentle ones; swinging ways, soft shapes, the adapter to the free types – pure (GBNATUR)
 gbau/gb_ideen_natur2.js     # natur-ideen the main pieces of the other styles in free forms: a lawn like a lake with deep borders, soft and modern, a clearing, gravel – pure (GBIDNATUR2)
 gbau/gb_ideen_natur3.js     # natur-ideen what carries them: a fire with seats, a table under lights, hammock, herbs round a bench, edge of a wood, lanterns along the ways – pure (GBIDNATUR3)
+gbau/gb_ideen_raum.js       # v25-stimmig what makes a garden hang together: a back for every place, groups of trees where a seat looks out of the garden, the young trees of today in tall grass, a bench at the far end – pure (GBIDRAUM)
 gbau/gb_ideen_natur.js      # natur-ideen the generator's recipes for gardens that swing by themselves: main path, side paths, beds in the bends, meadows, pond, round seat – pure (GBIDNATUR)
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gbau/gb_ideen_blick.js      # natur-ideen where one stands to see such a garden at its best, on foot – pure (GBIDBLICK)

@@ -121,6 +121,16 @@ export const GBPFLANZUNG = (() => {
       streu: ['eisenkraut', 'zierlauch'],
       streuJe: 0.9,
     },
+    // v25-stimmig: by the water and where the ground stays wet – iris and sedge like blades, purple spires of loosestrife, day lilies; lady's mantle holds the drops
+    feucht: {
+      struktur: ['t_weiderich', 'chinaschilf'],
+      hoch: ['t_weiderich', 't_iris', 'astilbe'],
+      mitte: ['taglilie', 't_iris', 'astilbe', 't_segge', 'funkie'],
+      vorn: ['frauenmantel', 't_segge', 'storchschnabel', 't_sumpfdotter'],
+      saum: ['frauenmantel', 't_vergiss', 'storchschnabel', 't_sumpfdotter'],
+      streu: [],
+      streuJe: 0,
+    },
     // as at grandmother's: hollyhocks, dahlias, peonies, marigolds all together – and enough of them for the vase
     bauern: {
       struktur: ['stockrose'],

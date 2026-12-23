@@ -1,0 +1,209 @@
+// v25-stimmig (Falko, 23.12.2026: „… der aber insgesamt immer noch stimmig, harmonisch und funktional ist“): what makes a garden hang together, asked of all ten
+// ready-made gardens and all eight styles at the garden's real place (gbau/gb_ideen_raum.js and the data of gb_ideen_gaerten.js, gb_ideen_daten.js): one idea in one
+// sentence, one planting, one meadow, one kind of chair at a table, a back for the places, trees where a seat looks out of the garden, no lantern on the way to the
+// compost, nothing poisonous beside the goats' pasture, something in bloom from spring to September and something left in winter.
+// Run: node --test viz3/test/unit/v25_stimmig.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GBFORM as F } from '../../src/gbau/gb_form.js';
+import { GBIDEEN as G } from '../../src/gbau/gb_ideen.js';
+import { GBIDBLICK as B } from '../../src/gbau/gb_ideen_blick.js';
+import { GPMODEL } from '../../src/gplan/gplan_model.js';
+import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
+import '../../src/gbau/gb_innen.js';
+G.dinge = GGDATEN;
+const lies = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8')),
+  ECHT = lies('./fixtures/garten_site_echt.json'),
+  PF = '../../extra/pflanzen/dist/gartenplaner/',
+  DB = GPMODEL.index({
+    pflanzen: lies(PF + 'pflanzen.json'),
+    regeln: lies(PF + 'regeln.json'),
+    gilden: lies(PF + 'gilden.json'),
+  }),
+  L = G.D.GAERTEN,
+  S = G.D.GESTALT,
+  ALLE = [...L, ...S],
+  DA = new Map(ALLE.map(g => [g.id, G.erzeuge({ site: ECHT, db: DB, gestalt: g.id, seed: g.beste[0], zeit: 1e9 })]));
+const was = it => (it.o && it.o.moebel ? it.o.moebel[0].d : it.typ),
+  umriss = it => F.welt(it, F.umriss(it.o.f, { q: 0.4 })),
+  winkel = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+test('every garden and every style says what it is about in one sentence – calm, without an exclamation, no two alike', () => {
+  for (const g of ALLE) {
+    assert.ok(g.idee, g.id + ': an idea');
+    assert.ok(g.idee.length >= 40 && g.idee.length <= 125, `${g.id}: ${g.idee.length} letters`);
+    assert.match(g.idee, /^[A-ZÄÖÜ].*\.$/, g.id);
+    assert.ok(!/[!;]|\b(ihr|euch|dein|du|Sie|Ihr)\b/.test(g.idee), g.id + ': ' + g.idee);
+    // (one or two short sentences, not a list)
+    assert.ok((g.idee.match(/\. /g) || []).length <= 1, g.id + ': ' + g.idee);
+    assert.ok(DA.get(g.id).idee === g.idee, g.id + ': the drawn garden knows it');
+  }
+  assert.equal(new Set(ALLE.map(g => g.idee)).size, ALLE.length);
+});
+test('one planting comes back in all beds, a second one stands only beside the main piece; one meadow, one more at most between gate and house', () => {
+  for (const g of ALLE) {
+    const beete = DA.get(g.id)
+        .items.filter(it => it.typ === 'beet-frei')
+        .map(it => it.o.pflanzung),
+      eigen = g.organ.beet,
+      dazu = [g.organ.kiesBeet, 'schatten', 'gemuese', 'kraeuter'];
+    assert.ok(eigen.length >= 1 && eigen.length <= 2, g.id + ': ' + eigen);
+    for (const b of beete) assert.ok(eigen.includes(b) || dazu.includes(b), `${g.id}: a bed with ${b}`);
+    if (beete.length > 3)
+      assert.ok(
+        beete.filter(b => b === eigen[0]).length >= Math.min(2, beete.length / 3),
+        `${g.id}: ${beete.join(', ')}`
+      );
+    const wiesen = new Set(
+      DA.get(g.id)
+        .items.filter(it => it.typ === 'wiese-frei')
+        .map(it => it.o.wiese)
+    );
+    assert.ok(wiesen.size <= 2 && g.organ.wiese.length <= 2, `${g.id}: ${[...wiesen].join(', ')}`);
+  }
+  // … and the ten gardens differ: at least six plantings among them
+  assert.ok(new Set(L.map(g => g.organ.beet[0])).size >= 6, L.map(g => g.organ.beet[0]).join(', '));
+});
+test('at one table one kind of chair, in the ten gardens at least four kinds of tables, three kinds of fire places', () => {
+  const tische = new Set(),
+    feuer = new Set();
+  for (const g of L) {
+    const am = DA.get(g.id)
+        .items.filter(it => it.st === 'tafelrund' && it.typ === 'ding')
+        .map(was),
+      stuehle = new Set(am.filter(d => /stuhl/.test(d)));
+    assert.ok(stuehle.size <= 1, `${g.id}: ${[...stuehle].join(', ')}`);
+    const t = am.find(d => /tafel|tisch|garnitur|baumscheibe/.test(d));
+    if (t) tische.add(t);
+    const f = DA.get(g.id).items.find(it => it.st === 'feuerrund' && it.typ === 'ding' && /feuer/.test(was(it)));
+    if (f) feuer.add(was(f));
+  }
+  assert.ok(tische.size >= 4, [...tische].join(', '));
+  assert.ok(feuer.size >= 3, [...feuer].join(', '));
+});
+test('the places have a back: beds or a low wall along their edge, and the way in stays open', () => {
+  let mit = 0,
+    alle = 0;
+  for (const g of ALLE) {
+    const I = DA.get(g.id).items,
+      wege = I.filter(it => it.typ === 'weg-frei').map(umriss);
+    for (const st of ['feuerrund', 'tafelrund', 'sitzplatz', 'sternplatz', 'teichplatz']) {
+      const hof = I.find(it => it.st === st && it.typ === 'platz-frei');
+      if (!hof) continue;
+      alle++;
+      const P = umriss(hof),
+        an = I.filter(
+          it =>
+            it.st === st &&
+            ['beet-frei', 'mauer-frei', 'teich-frei'].includes(it.typ) &&
+            umriss(it).some(p => -F.abstand(P, p[0], p[1]) < 1)
+        );
+      if (an.length) mit++;
+      assert.ok(
+        wege.some(w => w.some(p => -F.abstand(P, p[0], p[1]) < 0.6)),
+        `${g.id}/${st}: a way leads to it`
+      );
+    }
+  }
+  assert.ok(alle >= 14, alle + ' places');
+  assert.ok(mit >= 0.75 * alle, `${mit} of ${alle} places have something in their back`);
+});
+test('trees stand where a seat looks out of the garden onto the neighbours’ yard, always the same few kinds', () => {
+  const { unruhe } = G._.NAT;
+  let gut = 0,
+    n = 0;
+  for (const g of ALLE) {
+    const i = DA.get(g.id),
+      T = i.pflanzen.filter(p => p.st === 'gehoelz'),
+      hof = i.items.find(
+        it => ['feuerrund', 'tafelrund', 'sternplatz', 'sitzplatz'].includes(it.st) && it.typ === 'platz-frei'
+      );
+    if (!T.length) continue;
+    assert.ok(new Set(T.map(p => p.id)).size <= 4, `${g.id}: ${[...new Set(T.map(p => p.id))].join(', ')}`);
+    if (!hof) continue;
+    n++;
+    if (
+      T.some(p => {
+        const a = (Math.atan2(p.x - hof.x, p.y - hof.y) * 180) / Math.PI;
+        return (
+          Math.hypot(p.x - hof.x, p.y - hof.y) < 20 &&
+          unruhe({ neigh: ECHT.neigh }, [hof.x, hof.y], (a + 360) % 360) > 0.3
+        );
+      })
+    )
+      gut++;
+  }
+  assert.ok(n >= 8 && gut >= 0.7 * n, `${gut} of ${n} gardens`);
+});
+test('lanterns stand along the ways to where one sits, not on the way to the compost or the shed', () => {
+  for (const g of L) {
+    const I = DA.get(g.id).items,
+      am = I.filter(it => it.st === 'lichterweg'),
+      dunkel = I.filter(it => ['kompost', 'schuppen'].includes(it.typ));
+    assert.ok(am.length >= 3, `${g.id}: ${am.length} lights along the ways`);
+    for (const l of am)
+      assert.ok(
+        dunkel.every(k => Math.hypot(k.x - l.x, k.y - l.y) > 4),
+        g.id
+      );
+  }
+  // one kind of lamp along the ways of a garden
+  for (const g of L)
+    assert.equal(
+      new Set(
+        DA.get(g.id)
+          .items.filter(it => it.st === 'lichterweg')
+          .map(was)
+      ).size,
+      1,
+      g.id
+    );
+});
+test('nothing that kills a goat grows beside their pasture (yew, spindle, privet)', () => {
+  const gift = ['eibe', 'pfaffenhuetchen', 'liguster'];
+  for (const g of ALLE) {
+    const text = JSON.stringify(g.pal || {});
+    for (const id of gift) assert.ok(!text.includes(`"${id}"`), `${g.id}: ${id}`);
+  }
+});
+test('the year: something begins to bloom by May, the beds go on to September, something stands in winter', () => {
+  for (const g of ALLE) {
+    const t = DA.get(g.id).text,
+      m = /Im (Februar|März|April|Mai) blüht als Erstes (?:der|die) ([^,;.]+)/.exec(t);
+    if (!DA.get(g.id).pflanzen.length) continue;
+    assert.ok(m, `${g.id}: ${t.slice(-160)}`);
+    assert.ok(
+      DA.get(g.id).pflanzen.some(p => DB.byId.get(p.id).name.startsWith(m[2])),
+      `${g.id}: ${m[2]} stands there`
+    );
+  }
+  assert.ok(
+    ALLE.filter(g => /im Winter bleiben/.test(DA.get(g.id).text)).length >= 14,
+    'most gardens keep something for the winter'
+  );
+});
+test('one looks at what the garden is about: nothing upright right before it, the same place by day and in the evening', () => {
+  for (const g of L) {
+    const i = DA.get(g.id),
+      o = { site: ECHT, db: DB, zeig: g.zeig[0], sicht: g.sicht },
+      p = B.platz(i, { ...o, abend: false }),
+      q = B.platz(i, { ...o, abend: true });
+    assert.deepEqual(p, q, g.id);
+    const held = { feuerrund: /feuer/, tafelrund: /tafel|tisch/, haengeplatz: /haengematte/, sternplatz: /liege/ }[
+        g.zeig[0]
+      ],
+      h = held && i.items.find(it => it.st === g.zeig[0] && held.test(was(it)));
+    if (!h) continue;
+    const w = (Math.atan2(h.x - p.x, h.y - p.y) * 180) / Math.PI;
+    assert.ok(winkel(w, p.yaw) < 12, `${g.id}: ${was(h)} is in the middle of the picture`);
+    for (const l of i.items.filter(it => was(it) === 'laterne-haken')) {
+      const d = Math.hypot(l.x - p.x, l.y - p.y),
+        a = (Math.atan2(l.x - p.x, l.y - p.y) * 180) / Math.PI;
+      assert.ok(
+        d > Math.hypot(h.x - p.x, h.y - p.y) - 0.6 || winkel(a, p.yaw) > 5,
+        `${g.id}: a lantern stands before it`
+      );
+    }
+  }
+});

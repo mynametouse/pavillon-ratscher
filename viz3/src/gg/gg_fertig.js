@@ -53,7 +53,7 @@ export const GGFERTIG = (() => {
     const i = await GBIDEEN.erzeugeLangsam({ gestalt: id, seed: g.beste[0] }, pause);
     if (!i) return null;
     i.fertig = id;
-    i.text = g.hier + ' ' + i.text;
+    i.text = [g.idee, g.hier, i.text].filter(Boolean).join(' '); // (v25-stimmig: first what it is about, then why here, then what is there)
     DA.set(id, { site, idee: i, blick: {} });
     return i;
   }
@@ -79,7 +79,7 @@ export const GGFERTIG = (() => {
     return 21.5 * 60;
   }
   // the camp fire of a garden burns in the evening (gg/gg_feuer.js knows a fire once its thing is there: asked again a little later)
-  const LAGERFEUER = new Set(['lagerfeuer', 'feuerkorb', 'schwedenfeuer', 'feuerschale']);
+  const LAGERFEUER = new Set(['lagerfeuer', 'feuerkorb', 'schwedenfeuer', 'feuerschale', 'kesselfeuer']); // (v25-stimmig: the kettle)
   function feuerAn() {
     const FE = window.GGFEUER,
       G = window.GBAU;
@@ -239,7 +239,7 @@ export const GGFERTIG = (() => {
       name: g.name,
       bild: bild(g),
       zeile: R.laeuft === g.id ? 'wird angelegt …' : `${zahlen(g)} · ${g.charakter}`, // (a narrow card cuts the end off)
-      text: `${g.kurz}. ${g.hier} ${g.text}`,
+      text: `${g.idee || g.kurz + '.'} ${g.hier} ${g.text}`,
       gruppe: 'Zum Wohlfühlen',
       such:
         'garten fertig gemütlich abend nacht licht beleuchtung laterne kerze lichterkette lagerfeuer ruhe ' +
@@ -251,6 +251,15 @@ export const GGFERTIG = (() => {
       an: () => R.gezeigt === g.id && GGIDEEN.regal.gezeigt === g.name,
       klick: () => zeige(g.id),
     }));
+  // (v25-stimmig: the button says where it leads)
+  const ZWEI = {
+    tafelrund: 'Zum Tisch',
+    feuerrund: 'Zum Feuer',
+    rueckzug: 'Zum Wagen',
+    bachufer: 'Zur Bank am Bach',
+    ruhebaum: 'Zur Rundbank',
+    teichplatz: 'Zum Teich',
+  };
   function kopf() {
     if (!LISTE.length) return '';
     const g = finde(R.gezeigt),
@@ -265,9 +274,10 @@ export const GGFERTIG = (() => {
       (wird || R.fehler
         ? `<p class="gg-fertig-hier" role="status">${wird ? `„${esc(wird.name)}“ wird angelegt …` : esc(R.fehler)}</p>`
         : da
-          ? `<p class="gg-fertig-hier"><b>${esc(g.name)}</b> ${esc(g.hier)}</p>` +
+          ? // (v25-stimmig: its idea in one sentence; why it suits this plot says the card's own text)
+            `<p class="gg-fertig-hier" title="${esc(g.hier)}"><b>${esc(g.name)}</b> ${esc(g.idee || g.hier)}</p>` +
             '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="hin">Hineingehen</button>' +
-            '<button type="button" class="gg-btn sm" data-fertig="hin2">Zum zweiten Platz</button>' +
+            `<button type="button" class="gg-btn sm" data-fertig="hin2">${esc(ZWEI[g.zeig[1]] || 'Zum zweiten Platz')}</button>` +
             (s ? `<button type="button" class="gg-btn sm" data-fertig="ruhe">${esc(s.text)}</button>` : '') +
             '</div>'
           : '') +
