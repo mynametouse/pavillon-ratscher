@@ -5,7 +5,7 @@ speichert und neu lädt, und die Behebung dessen, was er gefunden hat.
 
 ## Was neu ist
 
-**Falkos Plan geht nicht mehr verloren.** Vier Wege, auf denen das passieren konnte, sind zu:
+**Falkos Plan geht nicht mehr verloren.** Die Wege, auf denen das passieren konnte, sind zu:
 
 - **Neues Ding, alte Fassung.** Seite und Vorschau teilen sich den Speicher im Browser. Ein einziges Ding, das die ältere Fassung nicht kannte
   (ein Roboter, eine Maschine), machte dort den ganzen Plan „kaputt“: leerer Garten, und die nächste Änderung schrieb ihn leer zurück. Jetzt nimmt
@@ -13,6 +13,9 @@ speichert und neu lädt, und die Behebung dessen, was er gefunden hat.
   Sie bleiben gespeichert und stehen dort wieder da.“ Das gilt auch für wartende Entwürfe, Kopien, Dateien und Pflanzen.
 - **Zwei Fenster.** Waren Seite und Vorschau gleichzeitig offen, überschrieb das eine, was im anderen geplant war. Jetzt zeigt ein Fenster, was im
   anderen gespeichert wurde, und schreibt nicht, solange es noch den alten Stand hat.
+- **Alter Tab.** Ein Tab, der seit der Fassung davor offen ist, weiß nichts von dem, was im neuen geplant wurde, und schreibt bei der nächsten Änderung
+  seinen alten Plan darüber. Das neue Fenster hebt dann sofort auf, was sonst fehlen würde (jeden Entwurf, von dem drei Dinge oder mehr weg wären), und
+  sagt, wo es liegt. Das geht auch, wenn es gerade im Hintergrund ist.
 - **Frühere Stände.** Der Planer hebt den gezeigten Entwurf von selbst auf: beim Öffnen, nach je zwanzig Minuten Planen und bevor er geleert wird.
   Es bleiben die letzten fünf und von jedem früheren Tag der letzte. Sie stehen eingeklappt im Menü der Entwürfe („+“ neben den Buchstaben):
   „gestern, 21:14 · Laube am Teich · 43 Dinge, 12 Pflanzen · Zurückholen“. Ein zurückgeholter Stand wird ein neuer Entwurf, ersetzt wird nichts.
@@ -30,6 +33,7 @@ beim Klick: „Hängelampe: hängt an der Decke. Dafür zuerst ein Haus aus dem 
 | ------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------- |
 | Ein Ding, das nur die neuere Fassung kennt, löscht den ganzen Plan                                                 | 3       | `gbau/gb_fremd.js`, siehe oben                                         |
 | Zwei offene Fenster überschreiben sich                                                                             | 3       | `core/save.js` (`SAVE.folge`): Plan, Pflanzen, Garten von heute, Ernte |
+| Ein alter Tab schreibt seinen alten Plan über den neuen                                                            | 3       | `gg/gg_staende.js` hebt vorher auf, was fehlen würde                   |
 | „Als neuen Entwurf kopieren“ verlor alle Kabel und Rohre                                                           | 3       | die Kopie kennt die Enden                                              |
 | 22 Dinge aus „draußen“ ließen sich nicht in den Garten stellen                                                     | 3       | `gg/gg_einrichten.js`                                                  |
 | Browser hebt nichts auf, und niemand sagt es                                                                       | 3       | eine Meldung, frühere Stände machen vorher Platz                       |
@@ -51,6 +55,7 @@ beim Klick: „Hängelampe: hängt an der Decke. Dafür zuerst ein Haus aus dem 
   Anbau an einem wartenden Ding wartet mit, sonst würde er abgeräumt. Gespeichert neben dem Entwurf als `fremd`, mitgedreht von `gb_rahmen.js`.
 - `core/save.js`: `SAVE.folge(schlüssel, fn)` – ein anderes Fenster hat geschrieben. Sofort, wenn das Fenster zu sehen ist, sonst beim Zurückkommen.
   Was sich nicht lesen lässt, bleibt unter `<schlüssel>~alt` liegen.
+  `SAVE.ehe(fn)`: Bescheid, sobald ein anderes Fenster geschrieben hat und bevor hier neu gelesen wird.
 - `gg/gg_staende.js`, `gg/gg_staende_rein.js`: frühere Stände im Format der Entwurfs-Dateien, höchstens 400.000 Zeichen. Wird der Speicher voll,
   machen sie zuerst Platz.
 - `GBAU.alsEins`, `GPLAN.alsEins`: mehrere Änderungen als ein Schritt.
@@ -61,14 +66,14 @@ beim Klick: „Hängelampe: hängt an der Decke. Dafür zuerst ein Haus aus dem 
 Klick kostet Millisekunden statt Sekunden. `haerte_seite.js` und `haerte_teile.js` sind das Skript in der Seite; dasselbe läuft im echten Browser
 (`viz3/test/v25_haerte.py`).
 
-| Teil                                                | was er tut                                                                                                                                                       |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `nachbau=karten`, `nachbau=karten:um`               | jede Karte jedes Regals mit jedem Knopf, von vorn oder von hinten; Dinge für drinnen in ein Haus                                                                 |
-| `nachbau=zufall`                                    | dreimal 14 Minuten Zufall mit festem Startwert, jede Handlung im Protokoll                                                                                       |
-| `nachbau=wechsel`                                   | jedes Fenster unter „Werkzeuge“ in allen drei Ansichten, jeder Knopf darin                                                                                       |
-| `nachbau=speichern+alt+laden+lecks+fremd+zwei`      | voller Plan, Entwürfe aus V21q bis V23b (mit dem Code von damals erzeugt), Kasse, Wachsendes, Unbekanntes; `zwei`: zwei Fenster, frühere Stände, voller Speicher |
-| `nachbau=rein`                                      | der Katalog allein: jeder Typ an seinen Grenzen, jede Wahl, Zufall                                                                                               |
-| `karten,1…4` · `laden+speichern+wechsel` · `zufall` | dasselbe im echten Browser, so weit die Zeit reicht                                                                                                              |
+| Teil                                                | was er tut                                                                                                                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `nachbau=karten`, `nachbau=karten:um`               | jede Karte jedes Regals mit jedem Knopf, von vorn oder von hinten; Dinge für drinnen in ein Haus                                                                               |
+| `nachbau=zufall`                                    | dreimal 14 Minuten Zufall mit festem Startwert, jede Handlung im Protokoll                                                                                                     |
+| `nachbau=wechsel`                                   | jedes Fenster unter „Werkzeuge“ in allen drei Ansichten, jeder Knopf darin                                                                                                     |
+| `nachbau=speichern+alt+laden+lecks+fremd+zwei`      | voller Plan, Entwürfe aus V21q bis V24 (mit dem Code von damals erzeugt), Kasse, Wachsendes, Unbekanntes; `zwei`: zwei Fenster, ein alter Tab, frühere Stände, voller Speicher |
+| `nachbau=rein`                                      | der Katalog allein: jeder Typ an seinen Grenzen, jede Wahl, Zufall                                                                                                             |
+| `karten,1…4` · `laden+speichern+wechsel` · `zufall` | dasselbe im echten Browser, so weit die Zeit reicht                                                                                                                            |
 
 Einzeln: `node viz3/test/nachbau/haerte.mjs karten typ=laube`, `… zufall 7`. Dazu die Unit-Tests `v25_haerte`, `gb_fremd`, `gg_staende`, `save`.
 
@@ -80,4 +85,3 @@ Im Betrieb nichts je Bild: Alles hängt an Ereignissen. Ein früherer Stand kost
 
 - Kleine Dinge stehen draußen auf dem Boden, noch nicht auf einem geplanten Gartentisch. „Den Tisch decken“ wäre der nächste Schritt: Das Ding muss
   dann mitgehen, wenn der Tisch verschoben wird.
-- Ein fertiger Garten erscheint erst, wenn er ausgerechnet ist. Wer inzwischen weiterarbeitet, dem springt er dazwischen. Verloren geht nichts.
