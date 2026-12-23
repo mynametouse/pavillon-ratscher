@@ -1,0 +1,1 @@
+# CI of the branch feat/qwen-draufsicht-quer-3-neu-2 (order A-2026-12-16-009): quick checks, smoke and these; removed again when it is merged
