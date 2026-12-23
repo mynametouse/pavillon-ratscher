@@ -514,7 +514,15 @@ export const GBWIESENBILD = (() => {
     const tag = round(o.tag ?? 160),
       cut = o.schnitt ? o.schnitt.filter(c => c <= tag) : [],
       nach = cut.length ? tag - cut[cut.length - 1] : 999,
-      wuchs = nach > 200 ? 1 : cut.length > 1 ? 0 : clamp((nach - 6) / 52, 0, 1),
+      // (v25-blick: short through the winter, as gb_gruen.js)
+      wuchs =
+        o.schnitt && o.schnitt.length > 1 && tag < 150
+          ? clamp((tag - 80) / 62, 0, 1)
+          : nach > 200
+            ? 1
+            : cut.length > 1
+              ? 0
+              : clamp((nach - 6) / 52, 0, 1),
       jahr = LAUBREIN.boden(tag),
       liste = p.liste || [],
       halme = p.halme || [];
@@ -636,7 +644,7 @@ export const GBWIESENBILD = (() => {
       fahl = c => {
         const l = (0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]) * 0.86,
           k = 0.85 * jahr.k;
-        return c.map((e, i) => e + (l * jahr.ton[i] - e) * k);
+        return c.map((e, i) => e + (l * (0.3 + 0.7 * jahr.ton[i]) - e) * k); // (v25-blick: dry grass is pale, not ochre)
       },
       // (v25-blick: nearer to the blades of the sward they stand in – they were pale tussocks on a green ground)
       G0 = fahl(lin('#7d984a')),

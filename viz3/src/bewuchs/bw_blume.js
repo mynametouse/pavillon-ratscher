@@ -805,6 +805,8 @@ void flPlant( out vec3 P ) {
   bool fein = s2.z > 0.5 && ( cls == 18 || cls == 1 );
   if ( s2.z > 0.5 && ( cls == 18 || cls == 1 || cls == 2 || ( cls >= 15 && cls <= 17 ) ) ) hf *= 0.45; // natur-stauden: in a lawn they stand a hand high
   if ( s2.z > 0.5 ) { zb = max( 0.0, hc - 0.5 * hf ); hf = hc + hf - zb; }
+  // (v25-blick: in a lawn that is mown they stay low and small – plantains stood there like agaves, knee-high and nearly black)
+  else if ( cls == 18 || cls == 1 || ( cls >= 15 && cls <= 17 ) ) hf = min( hf * 0.72, max( hc * 1.3, 0.07 ) );
   else if ( hc > 0.02 ) hf = min( hf, max( hc * 2.2, 0.08 ) );
   // (natur-stauden: nothing before the lens. natur-insekten: the taller, the further off – who kneels down sees the daisies and the clover from close by;
   // the insects reckon with this very line, tiere/insekten_rein.js linse)
@@ -821,7 +823,7 @@ void flPlant( out vec3 P ) {
   // glass. Its foot stands in the shade of the grass, only its head in the sun, and the light on it is warm; a grass head is green at its foot
   if ( wood < 0.5 && cls < ${BWPHAENO.CROP0} ) {
     if ( s2.z > 0.5 ) vFlTint.rgb = mix( vec3( 0.26, 0.4, 0.1 ), vFlTint.rgb * vec3( 1.0, 0.97, 0.8 ), aQ.y );
-    else vFlTint.rgb *= mix( vec3( 0.4, 0.45, 0.3 ), vec3( 1.0, 0.98, 0.82 ), aQ.y );
+    else vFlTint.rgb *= mix( cls == 18 || cls == 1 || ( cls >= 15 && cls <= 17 ) ? vec3( 0.86, 0.92, 0.66 ) : vec3( 0.4, 0.45, 0.3 ), vec3( 1.0, 0.98, 0.82 ), aQ.y );
   }
   vFlTint.a = wood * step( fract( rS * 517.3 + th * 2.3 ), 0.05 ) * mix( 0.5, 0.85, ry );
   // (z: a wood's plant keeps its cover when it is small in the picture – the fragment shader's lines before the alpha test)

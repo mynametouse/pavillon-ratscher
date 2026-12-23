@@ -46,8 +46,9 @@ vec3 boTon( vec2 q, vec4 M, out vec3 z, out vec3 n ) {
   c = mix( c, vec3( 0.222, 0.206, 0.066 ), 0.85 * trocken );
   c = mix( c, vec3( 0.066, 0.120, 0.020 ), 0.75 * feucht );
   // clover in patches of a metre or two, ragged at their edge, less where it is worn or in deep shade
-  z.x = smoothstep( 0.56, 0.68, 0.62 * n.x + 0.28 * n.y + 0.1 * n.z + 0.06 ) * ( 1.0 - M.g ) * ( 1.0 - 0.8 * M.r );
-  c = mix( c, vec3( 0.072, 0.142, 0.036 ), 0.62 * z.x );
+  // (v25-blick: smaller, softer at the edge, hardly bluer than the grass – from above the lawn wore a soldier's jacket)
+  z.x = smoothstep( 0.54, 0.74, 0.42 * n.x + 0.4 * n.y + 0.18 * n.z + 0.05 ) * ( 1.0 - M.g ) * ( 1.0 - 0.8 * M.r );
+  c = mix( c, vec3( 0.088, 0.152, 0.033 ), 0.6 * z.x );
   // moss where it stays damp under trees and north of a wall
   z.z = smoothstep( 0.35, 0.8, feucht ) * smoothstep( 0.42, 0.62, 0.6 * n.y + 0.4 * n.z );
   c = mix( c, vec3( 0.135, 0.165, 0.028 ), 0.6 * z.z );
@@ -57,6 +58,8 @@ vec3 boTon( vec2 q, vec4 M, out vec3 z, out vec3 n ) {
   z.y = smoothstep( 0.52, 0.88, g );
   // tall tufts: a fuller, darker green
   c = mix( c, vec3( 0.082, 0.138, 0.022 ), 0.6 * M.b * ( 1.0 - z.y ) );
+  // v25-blick: no two hands' breadths of a sward stand alike – denser and thinner, a little yellower where it is light: seen from above it was one coat of paint
+  c *= mix( vec3( 0.87, 0.9, 0.86 ), vec3( 1.14, 1.1, 1.05 ), smoothstep( 0.15, 0.85, 0.45 * n.y + 0.55 * n.z ) );
   return c;
 }
 vec4 boKarte( vec2 q ) { return texture( uBoT, ( q - uBoB.xy ) * uBoB.z ); }
