@@ -29,7 +29,7 @@ was es kostet.
 - **Schauer:** alle laufen unters nächste Dach, einer bleibt am Grill; bei tiefer Sonne steht danach ein Regenbogen.
 - **Abreisen:** verabschieden, Autos mit Licht, zuletzt die Räder. Wer über Nacht bleibt, schläft im Zelt, im Haus oder im Auto.
 
-**Stimmung.** Lichterkette an vier Pfosten, Laternen, Kerzen, Glut, Funken, Rauch, Zelte leuchten von innen; am Winterabend schimmert der Schnee im
+**Stimmung.** Lichterkette an vier Pfosten, Laternen, Kerzen, Glut, Funken, Rauch, Zelte leuchten von innen; am Winterabend liegt der Schnee im
 Feuerschein. Leise Stimmen, Lachen, Gläser, Zischen, eigene kleine Melodien – alles gerechnet, keine Aufnahmen; ein Radio mit gemeinfreier Musik.
 
 **Mittendrin.** „Dazugehen“: mit E reden, Würstchen wenden oder im Kessel rühren, sich etwas nehmen, Holz auflegen, Stockbrot halten, beim Wikingerschach werfen. Tasten 1 bis 6:
@@ -58,7 +58,7 @@ Wetter gehören zum Fest (Sommerfest im Juni, Glühwein im Dezember) und sind na
 | `gg/gg_gaeste_dinge.js` | was sie tragen, halten, spielen, worin sie schlafen; der Stummfilm (`GGGADING`) |
 | `gg/gg_gaeste_fig.js` | Figuren: jede Datei einmal, geteilte Bewegungen, Haltungen, Kinder mit eigenen Farben (`GGGAFIG`) |
 | `gg/gg_gaeste_ton.js` | Stimmen, Geräusche, Melodien, Radio (`GGGATON`) |
-| `gg/gg_gaeste_stimmung.js` | Tisch, Grill, Feuer, Lichterkette, Rauch, Schneeschimmer (`GGGASTIM`) |
+| `gg/gg_gaeste_stimmung.js` | Tisch, Grill, Feuer, Lichterkette, Rauch (`GGGASTIM`) |
 | `gg/gg_gaeste_szene.js` | Autos, Räder, Zelte, Spiele, Leinwand, Konfetti (`GGGASZENE`) |
 | `gg/gg_gaeste_spiel.js` | Sprechblasen, Mitmachen zu Fuß, Gruppenfoto (`GGGASPIEL`) |
 | `gg/gg_gaeste_fenster.js` | das Fenster (`GGGAFEN`) |
@@ -94,8 +94,6 @@ Takt).
 - In V23c steckt bisher nur der erste Stand (vier Feste, ohne Anreise, Programm und Nacht).
 - Von anderen Themen benutzt, immer mit Rückfall, wenn es fehlt: `GGSCHEIN.frei` (aussen), `GGFEUER` (Feuerstelle aus dem Plan), `GGMUSIK` (verweilen:
   nie zwei Musiken zugleich), `VKMOD` (Autos des Verkehrs), `WETTER`, `LIFE`/`NPC` (Hubert und Ronald).
-- Schnee ist in `wetter/wx_boden.js` als Eigenleuchten gemalt; Lampen zeigen deshalb das Gras darunter. Das Fest legt am Winterabend einen warmen Schimmer
-  darüber. Eine Lösung im Bodenmaterial wäre für alle Abendlichter besser.
 
 ## Noch offen
 

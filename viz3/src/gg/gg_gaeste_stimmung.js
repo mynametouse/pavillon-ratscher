@@ -567,64 +567,9 @@ export const GGGASTIM = (() => {
       puff(g.x, g.y, g.z + 0.9, { gross: 1.5, dicht: 0.15, s: 6.5, steigt: 0.75 });
     }
   }
-  // ---- snow takes the light as the grass under it would (its white is painted as a glow of its own, wetter/wx_boden.js): a warm shimmer on the ground makes up for it
-  let GLANZ = null; // [{ m, an(): 0 … 1, h }]
-  function schimmer(x, y, r, k, an) {
-    const n = 14,
-      pos = [],
-      col = [],
-      ix = [];
-    for (let j = 0; j <= n; j++)
-      for (let i = 0; i <= n; i++) {
-        const u = (i / n) * 2 - 1,
-          v = (j / n) * 2 - 1,
-          d = Math.min(1, Math.hypot(u, v)),
-          f = (k * (1 - d) * (1 - d)) / (1 + 2.2 * d * d);
-        pos.push(x + u * r, boden(x + u * r, y + v * r) + 0.035, -(y + v * r));
-        col.push(f, f * 0.66, f * 0.36);
-        if (i < n && j < n) {
-          const a = j * (n + 1) + i;
-          ix.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1);
-        }
-      }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setIndex(ix);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); // prettier-ignore
-    m.name = 'fest schnee';
-    m.userData.noMerge = true;
-    m.renderOrder = 2;
-    m.visible = false;
-    G.add(m);
-    GLANZ.push({ m, an, h: 0 });
-  }
-  function schnee(dt) {
-    if (!GLANZ) {
-      if (!S.brennt && !F.feuerAn) return;
-      GLANZ = [];
-      let da = 0;
-      try {
-        da = window.WETTER.state().snowCover;
-      } catch (e) {}
-      if (!(da > 0.3)) return;
-      if (P.feuer) schimmer(P.feuer.x, P.feuer.y, 6.5, 0.6, () => (F.feuerAn ? 0.86 + 0.09 * Math.sin(t * 8.3) + 0.05 * Math.sin(t * 21.7) : 0)); // prettier-ignore
-      const Q = P.pfosten;
-      if (Q.length > 1) {
-        const m = [0, 1].map(k => Q.reduce((q, p) => q + p[k], 0) / Q.length);
-        schimmer(m[0], m[1], 3 + Math.max(...Q.map(p => Math.hypot(p[0] - m[0], p[1] - m[1]))), 0.24, () => +S.brennt); // prettier-ignore
-      }
-    }
-    for (const q of GLANZ) {
-      q.h += (q.an() - q.h) * Math.min(1, dt * 5);
-      q.m.visible = q.h > 0.01;
-      q.m.material.color.setScalar(q.h);
-    }
-  }
   function takt(dt) {
     if (!S.an || !F) return;
     t += dt;
-    if (F.D.winter) schnee(dt);
     gedeck();
     if (GRILL) kohlen(dt);
     if (FEUER) feuer(dt);
@@ -682,8 +627,7 @@ export const GGGASTIM = (() => {
       G = null;
     }
     if (BIRNE) BIRNE.dispose();
-    for (const q of GLANZ || []) q.m.material.dispose();
-    BIRNE = GLANZ = null;
+    BIRNE = null;
     BIRNEN = [];
     TISCH = GRILL = FEUER = P = F = null;
     S.an = S.brennt = S.feuer = false;
