@@ -48,8 +48,8 @@ export const GGPFADEPLAN = (() => {
     ['kies', 'Kies'],
     ['mulch', 'Rindenmulch'],
     ['tritt', 'Trittsteine'],
-    ['platten', 'Platten'],
-    ['gras', 'Rasenweg'],
+    ['platten', 'Naturstein'],
+    ['gras', 'Gemähter Pfad'],
   ];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const de = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
@@ -258,7 +258,9 @@ export const GGPFADEPLAN = (() => {
         box
       ).map(l => Object.assign(l, { P: l.P.map(q => LAGE.nach(q[0], q[1])), mal: l.w / 4 }));
     } else L = GGPFADE.linien({ ab: 14, lang: 2.5 });
+    const alle = L.length;
     L = L.filter(l => !wegDa(l.P) && l.lang > 3).slice(0, 5);
+    U.belegt = alle > L.length;
     for (const l of L) l.name = benenne(l, ziele());
     return L;
   }
@@ -390,7 +392,7 @@ export const GGPFADEPLAN = (() => {
       ) +
       '</div>';
     if (!U.L.length)
-      h += `<p class="gg-pfade-satz">${w ? 'Hier führen schon überall Wege hin.' : 'Noch kein Pfad. Geh zu Fuß durch den Garten: Wo du oft läufst, wird das Gras dünner – und hier steht dann der Vorschlag.'}</p>`;
+      h += `<p class="gg-pfade-satz">${w ? 'Hier führen schon überall Wege hin.' : U.belegt ? 'Wo du oft läufst, liegt schon ein Weg.' : 'Noch kein Pfad. Geh zu Fuß durch den Garten: Wo du oft läufst, wird das Gras dünner – und hier steht dann der Vorschlag.'}</p>`;
     else {
       h += '<ol class="gg-pfade-liste">';
       U.L.forEach((l, i) => {

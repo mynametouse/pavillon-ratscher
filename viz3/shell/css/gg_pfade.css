@@ -3,7 +3,7 @@
 #topsvg .gg-pfade-l.on{stroke:#f4c542;stroke-opacity:.92}
 #topsvg .gg-pfade-n circle{fill:#fbf8f0;stroke:#6d5335;stroke-width:1.6}
 #topsvg .gg-pfade-n.on circle{fill:#f4c542;stroke:#1d1d1b}
-#topsvg .gg-pfade-n text{font:700 11px/1 var(--f-body);text-anchor:middle;fill:#1d1d1b}
+#topsvg .gg-pfade-n text{font:700 11px/1 var(--f-body);text-anchor:middle;fill:#1d1d1b;stroke:none}
 #topsvg .gg-pfade-leise{fill:none;stroke:#fbf8f0;stroke-opacity:.75;stroke-width:1.6;stroke-dasharray:2 7;stroke-linecap:round}
 #topsvg .gg-pfade-m circle{fill:#fbf8f0;stroke:#6d5335;stroke-width:1.4}
 #topsvg .gg-pfade-m path{fill:#6d5335}
