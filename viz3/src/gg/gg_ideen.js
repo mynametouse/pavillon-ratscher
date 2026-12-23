@@ -1441,8 +1441,9 @@ export const GGIDEEN = (() => {
     get idee() {
       return U.idee;
     },
+    // (from the click until the garden lies there: since V26 it comes up in steps after it is drawn)
     get laeuft() {
-      return U.laeuft;
+      return U.laeuft || R.zeichnet;
     },
     // has the site of today been read yet? (nothing is read before somebody asks for an idea)
     get wach() {
