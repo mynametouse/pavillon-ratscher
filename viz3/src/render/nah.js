@@ -34,7 +34,7 @@ export const NAH = (() => {
       fuellungen: 0,
       err: '',
     },
-    MAXN = 9000,
+    MAXN = NAHBODEN.PLATZ.flach,
     ST = 20, // floats an instance
     BUDGET = 1.6, // ms a frame for working things out
     WEIT = 8.4, // m: beyond this nothing of the layer is seen
@@ -188,7 +188,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     mp.depthWrite = true;
     mp.polygonOffset = false;
     mp.forceSinglePass = true;
-    PFL = eins(5200, mp, 'nah:pflanzen', 0.4);
+    PFL = eins(NAHBODEN.PLATZ.pflanzen, mp, 'nah:pflanzen', 0.4);
     MESH = eins(MAXN, m, 'nah', 0.5);
     return MESH;
   }
@@ -279,6 +279,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
       A[o + 18] = 0.84;
       o += ST;
     }
+    ab.push(o / ST); // the drops after the webs: when there are too many, it is they that are left out
     for (const d of T) {
       v0.set(d.p[0], d.p[2], -d.p[1]).applyMatrix4(M);
       A[o] = v0.x;
@@ -652,7 +653,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     const L = [...Q.values()].filter(q => q.P && q.an).sort((p, q) => p.d - q.d);
     let o = 0,
       g = 0;
-    for (let l = 0; l < LAGEN; l++) for (const q of L) o = lege(M, q.P.A, q.P.ab[l] * ST, q.P.ab[l + 1] * ST, o);
+    for (let l = 0; l <= LAGEN; l++) for (const q of L) o = lege(M, q.P.A, q.P.ab[l] * ST, q.P.ab[l + 1] * ST, o);
     for (const q of L) if (q.G) g = lege(PFL, q.G.A, 0, q.G.n * ST, g);
     // the ants last: they move
     if (RENDER.tier !== 'schnell' && y - (KERN.ground(x, -z) || 0) < 2.4) ameisen(x, -z);

@@ -10,6 +10,8 @@ import { GBNAH } from '../gbau/gb_nah.js';
 export const NAHBODEN = (() => {
   const CELL = 1.25,
     BLOCK = 6,
+    // how many instances render/nah.js holds at once: what lies round a person who crouches on an open lawn at dawn, and a building beside it
+    PLATZ = { pflanzen: 8600, flach: 12000 },
     { floor, max, hypot, cos, sin, PI } = Math,
     clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   // soft noise of the place, 0 … 1 (value noise, two octaves), k: which one
@@ -133,14 +135,15 @@ export const NAHBODEN = (() => {
         art: 2,
       });
       // a drop of dew on two or three of its tips
+      // (seen as far as the tuft itself, no further)
       if (rnd.oft(0.4))
-        for (let k = 0; k < 2; k++)
+        for (let k = rnd.oft(0.5) ? 2 : 1; k > 0; k--)
           D.push({
             perle: 1,
             p: wo(x + rnd.r(-0.45, 0.45) * h, y + rnd.r(-0.45, 0.45) * h, h * rnd.r(0.45, 0.98)),
             g: rnd.r(0.7, 1.7),
             s: 2,
-            r: 2.9,
+            r: Math.min(fern, 2.3),
           });
     }
     // ---- clover in patches: three leaves on a stalk, hovering at the height of the sward ----
@@ -388,5 +391,5 @@ export const NAHBODEN = (() => {
     if (o.klasse && p.some(([x, y]) => !(o.klasse(x, y) & 31))) return null;
     return { p, n: floor(rnd.r(26, 44)), L };
   }
-  return { zelle, strasse, feld, CELL, BLOCK, FALL };
+  return { zelle, strasse, feld, CELL, BLOCK, FALL, PLATZ };
 })();

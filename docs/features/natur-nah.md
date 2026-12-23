@@ -9,20 +9,22 @@ Eine Schicht, die nur um das Auge herum lebt (je nach Ding 2,5 bis 8 m, weich ei
 den Boden wirkt. Nichts davon ist hingewürfelt – jedes Ding sitzt da, wo es hingehört:
 
 - **Schrauben und Nägel nur, wo Holz auf Holz liegt.** Zu jedem Brett wird gesucht, welches Holz dahinter liegt; darüber stehen die Köpfe in einer Reihe,
-  je nach Brettbreite einer, zwei oder drei, nie auf einer Leiste, die den Kopf verdecken würde. Dielen und Möbel: Edelstahl mit Stern, Latten verzinkt mit
-  Kreuz, gestrichene Schalung Nägel. Alte Häuser haben Nägel, einige bluten Rost.
+  je nach Brettbreite einer, zwei oder drei, nie unter einer Leiste oder Verkleidung, die den Kopf verdecken würde. Liegen zwei Hölzer dicht hintereinander,
+  gibt es trotzdem nur eine Reihe. Ein Bau hat **eine** Art: außen Edelstahl mit Stern, im Raum gelb verzinkt mit Kreuz, ein alter Bau Nägel, von denen
+  einige rosten.
 - **Beschläge:** Pfostenschuh aus Stahl zwischen Fundament und Pfosten mit zwei Schraubbolzen, Winkel unter der Pfette (nur wo kein Kopfband sitzt),
-  Balkenschuhe, wo ein Balken seitlich an einen anderen stößt, Holznägel in den Zapfen der Kopfbänder, Gummidichtung um jede Scheibe.
-- **Holz:** Hirnholz mit Jahrringen und Rissen an jedem sichtbaren Schnittende (jedes ein anderer Ausschnitt), Trockenrisse an dicken Hölzern, abgegriffene
-  helle Kanten, ab und zu ein Harztropfen. Aus Armlänge hat das Holz eine feine Maserung mit Poren, Stein und Beton ein Korn (das Foto allein wird da weich).
-- **Moos nach Himmelsrichtung:** Polster, Algenschleier und ein Moosband am Fuß der Nordseite und auf den Fundamenten, auf der Nordhälfte des Dachs, in den
+  Balkenschuhe, wo ein Balken seitlich an einen anderen stößt, Holznägel in den Zapfen der Kopfbänder, Gummidichtung um jede Scheibe. Türen geplanter Häuser:
+  zwei lange Bänder mit Schrauben und Bolzen auf der Seite, zu der sie aufgehen, innen ein Schieberiegel, Halter unter dem Griff; Glastüren drei Rollenbänder.
+- **Holz:** Hirnholz mit Jahrringen und Rissen an jedem sichtbaren Schnittende (jedes ein anderer Ausschnitt), Trockenrisse an dicken Hölzern, gebrochene
+  Kanten (eine gemalte Fase: der Körper selbst bleibt kantig), Äste in der Innenschalung, ab und zu ein Harztropfen. Aus Armlänge hat das Holz eine feine Maserung mit Poren, Stein und Beton ein Korn (das Foto allein wird da weich).
+- **Moos nach Himmelsrichtung:** einzelne Polster und Algenschleier am Fuß der Nordseite, ein Moosband an Fundamenten, auf der Nordhälfte des Dachs, in den
   Fugen der Trockenmauer. Auf einer Südwand wächst keins (Test). Flechten auf Stein und Dach, auch in der Sonne.
-- **Wetter:** Wasserläufe unter den Enden der Fensterbänke, Erdspritzer am Wandfuß, Rostfahnen unter alten Nägeln.
+- **Wetter:** Wasserläufe unter den Enden der Fensterbänke, Erdspritzer am Wandfuß, Rostfahnen unter alten Nägeln, Staubrand und Tropfflecken auf Scheiben.
 - **Spinnweben:** Radnetz im Winkel von Kopfband und Pfette, zwischen Zaunlatten, wirre Netze unter der Traufe und in den oberen Ecken eines Raums. Nie in
   einer Türöffnung oder ihrem Schwenk (Test). Die Fäden glänzen quer zum Licht wie echte Seide; morgens hängen Tautropfen daran.
 - **Morgentau** (Frühling bis Herbst, klare stille Nächte, bis gegen neun Uhr): Tropfen auf Halmen, Klee, Netzen, Bank und Tisch. Nach einem Schauer
   Regentropfen, bis es abtrocknet. Eine Schneckenspur, die vormittags noch glänzt.
-- **Boden, wo man steht:** kurze Grasbüschel, Klee in Flecken, Gänseblümchen, Wegerich, Löwenzahn, Kiesel, Erdkrümel, dürre Halme, Zweige; Moos im Schatten der
+- **Boden, wo man steht:** kurze Grasbüschel, dicht um die Füße und nach außen dünner, Klee in Flecken, Gänseblümchen, Wegerich, Löwenzahn, Kiesel, Erdkrümel, dürre Halme, Zweige; Moos im Schatten der
   Kronen, darunter im Herbst Laub, unter Eichen Eicheln, selten eine Feder. In jedem zweiten Winkel des Gartens eine Ameisenstraße, die läuft.
 - **Auf dem Tisch** und der Bank: einzelne Blätter (im Oktober mehr), selten eine Feder.
 
@@ -37,13 +39,15 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
 | `render/nah_boden.js` (neu, rein) | `NAHBODEN.zelle(ix, iy, o)`: was auf 1,25 m Boden liegt und wächst, nach der Bodenkarte des Bewuchses und den Bäumen; `strasse`: Ameisen |
 | `render/nah_rein.js` (neu, rein) | `NAHREIN.wetter`: wie viel Tau, Tropfen, Schneckenspur zu Uhrzeit, Monat, Wolken, Wind, Regen |
 | `render/nah_heute.js` (neu) | liest die Kästen der Gebäude von heute aus ihren zusammengefassten Netzen zurück (36 Ecken, sechs Normalen, Name des Materials) |
+| `render/nah_tuer.js` (neu) | `NAHTUER.beschlag(D)`: Bänder, Riegel und Griffhalter einer Tür als ein kleines Netz in `MAT.blacksteel`, Kind des Türblatts (schwenkt mit); was wohin gehört, rechnet `GBNAH.tuer` |
 | `render/nah.js` (neu) | die Schicht: zwei Instanz-Netze mit **einem** Material und **einem** Shader-Programm (`nah`), beim Laden vorgewärmt; was flach liegt, Fäden und Tropfen in einem Aufruf, Pflanzen (schreiben Tiefe) im zweiten; dazu je nahem Bau ein kleines Netz Beschläge in `MAT.galv` |
 | `render/nah_zellen.js`, `viz3/extra/natur-nah/dist/nah/*.webp` | die Bildtafel (1024², Farbe + Neigung/Rauheit, zusammen 0,57 MB), selbst gerechnet mit `tools/garten/nah_bilder.py`; die Tabelle ihrer Felder |
 | `core/assets.js` (Haken `natur-nah`) | feine Maserung in den Materialien mit `grime`, nur näher als 2,4 m; kein neues Programm, keine Textur |
 | `gbau/gb_3d.js` (Haken `natur-nah`) | waagerechte Bretter; geplante Schalung mit der Verwitterung von `MAT.larch` (gleiche Zahlen, gleiches Programm) |
 
-- **Je Bild:** höchstens 1,6 ms Rechnen, nur wenn ein neues Ding in die Nähe kommt; der Puffer wird neu gefüllt, wenn man 60 cm gegangen ist. Im Stand nichts
-  (die Ameisen bitten um zehn Bilder je Sekunde, wenn man vor ihnen hockt).
+- **Je Bild:** ein Budget von 1,6 ms, nur wenn ein neues Ding in die Nähe kommt. Es wird nach jedem Schritt geprüft, ein einzelner Schritt kann es also
+  überziehen (Zahlen unter Kosten). Der Puffer wird neu gefüllt, wenn man 60 cm gegangen ist. Im Stand nichts (die Ameisen bitten um zehn Bilder je Sekunde,
+  wenn man vor ihnen hockt).
 - **Weich:** jede Instanz hat ihre Reichweite, der Shader blendet nach Abstand aus; der Puffer hält 75 cm mehr, als man sieht.
 - **Stufen:** „hoch“ volle Reichweite, „mittel“ 92 %, „schnell“ 55 % und kein Boden. `?nonah` lässt alles weg.
 - **Andere Module** können eigene Dinge melden: `NAH.quelle(id, { x, y, r, sig, baue })`.
@@ -56,8 +60,9 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
 
 ## Tests
 
-- `viz3/test/unit/natur_nah.test.mjs` (9): Schrauben nur, wo Holz auf Holz liegt; eine gerade Reihe über dem Ständer; Moos nach der Himmelsrichtung; kein Netz in der
-  Tür; Hirnholz nur, wo man es sieht; gleiche Dinge, gleiche Details; Tau; Bretter der Bilder; Beschläge.
+- `viz3/test/unit/natur_nah.test.mjs` (13): Schrauben nur, wo Holz auf Holz liegt, und offen an der Luft; eine gerade Reihe über dem Ständer; keine zwei Reihen
+  dicht untereinander, eine Art je Bau; Moos nach der Himmelsrichtung; kein Netz in der Tür; Hirnholz nur, wo man es sieht; gleiche Dinge, gleiche Details; Tau;
+  Bretter der Bilder; Beschläge; Türbänder auf der richtigen Seite; Äste nur in der Innenschalung; Boden nah dicht, fern dünn, nichts auf Kies.
 - `viz3/test/natur_nah.py`: dieselben Ansichten aus 30 cm bis 1 m ohne und mit der Schicht (`viz3/extra/natur-nah/views.json`), Kosten, Texturen je Programm.
 
 ## Für den Lead

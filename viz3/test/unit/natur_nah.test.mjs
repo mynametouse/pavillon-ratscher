@@ -240,3 +240,50 @@ test('the ground: dense round the feet and thinner further off, nothing on a pat
   assert.ok(!NAHBODEN.zelle(1, 1, { monat: 5, klasse: () => 0 }).P.length, 'no grass on gravel');
   assert.deepEqual(NAHBODEN.zelle(2, 3, o), NAHBODEN.zelle(2, 3, o));
 });
+
+test('knots only on the boarding of a room, inside the boards and not over their joints', () => {
+  const { A, K } = bau('laube', {}),
+    N = A.D.filter(d => d.z === 'ast');
+  assert.ok(N.length > 20, 'some ' + N.length);
+  for (const d of N) {
+    const k = K.find(q => q.m === 'schal' && q.tafel && q.drin(add(d.p, d.n, -0.002)));
+    assert.ok(k, 'on the boarding ' + d.p.map(v => v.toFixed(2)));
+    const f = k.F.find(q => q.breit && q.n[0] * d.n[0] + q.n[1] * d.n[1] + q.n[2] * d.n[2] > 0.99),
+      v = d.p[0] * f.v[0] + d.p[1] * f.v[1] + d.p[2] * f.v[2],
+      o = f.c[0] * f.v[0] + f.c[1] * f.v[1] + f.c[2] * f.v[2];
+    assert.ok(
+      GBNAH.bretter('schal', o - f.hv, o + f.hv).some(([a, b]) => v - d.h / 2 > a - 1e-6 && v + d.h / 2 < b + 1e-6),
+      'within one board'
+    );
+  }
+});
+
+test('the buffers hold what lies round a person crouching on an open lawn at dawn, with room for the building beside it', () => {
+  const o = { monat: 5, klasse: () => 18, baeume: [] },
+    C = NAHBODEN.CELL,
+    M = new Map(),
+    zelle = (i, j) => {
+      const k = i + ':' + j;
+      if (!M.has(k)) M.set(k, NAHBODEN.zelle(i, j, o));
+      return M.get(k);
+    };
+  let pflanzen = 0,
+    flach = 0;
+  for (let s = 0; s < 16; s++) {
+    const x = (s % 4) * 3.1,
+      y = Math.floor(s / 4) * 2.7;
+    let p = 0,
+      f = 0;
+    for (let i = Math.floor((x - 3.6) / C); i <= Math.floor((x + 3.6) / C); i++)
+      for (let j = Math.floor((y - 3.6) / C); j <= Math.floor((y + 3.6) / C); j++) {
+        // (as render/nah.js fills them: a detail's range and 75 cm more, the eye 40 cm over the ground)
+        const nah = d => Math.hypot(d.p[0] - x, d.p[1] - y, d.p[2] - 0.4) < d.r + 0.75;
+        p += zelle(i, j).P.filter(nah).length;
+        f += zelle(i, j).D.filter(nah).length;
+      }
+    pflanzen = Math.max(pflanzen, p);
+    flach = Math.max(flach, f);
+  }
+  assert.ok(pflanzen > 2000 && pflanzen < NAHBODEN.PLATZ.pflanzen, 'plants ' + pflanzen);
+  assert.ok(flach < NAHBODEN.PLATZ.flach - 4000, 'flat finds and drops ' + flach);
+});

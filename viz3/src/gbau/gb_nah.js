@@ -510,7 +510,7 @@ export const GBNAH = (() => {
       };
     let k = 0;
     for (const K of L) {
-      if (++k % 12 === 0) yield aus;
+      if (++k % 5 === 0) yield aus;
       if (K.a !== 'holz' && K.a !== 'lack') continue;
       if (K.D > 0.046 || !(K.B >= 0.028) || K.L < 0.1 || (!K.e && !K.balken)) continue; // boards, laths, pales, sheets of boards
       if (/Fensterrahmen|Innenbrett|Kasten|Fensterbrett/.test(K.bt)) continue;
@@ -522,7 +522,10 @@ export const GBNAH = (() => {
           S = halt(K, f, G, traegt, L).sort((a, b) => b.reihe - a.reihe),
           sitzt = [],
           weit = min(0.2, K.L * 0.35);
+        let w0 = 0;
+        if (S.length > 24) yield aus;
         for (const s of S) {
+          if (++w0 % 24 === 0) yield aus; // (a deck is one sheet with hundreds of heads)
           const j = 0.0016,
             q = add(add(s.q, f.u, rnd.r(-j, j) * 2), f.v, rnd.r(-j, j));
           if (sitzt.some(e => abs(e.b - s.b) < 0.03 && abs(e.l - s.l) < weit)) continue;
@@ -576,6 +579,36 @@ export const GBNAH = (() => {
     k = 0;
     for (const K of L) {
       if (++k % 16 === 0) yield aus;
+      // the boarding of a room is plain in its picture: knots, one or two a board, in the boards' middles, not on their joints
+      if (K.tafel && K.m === 'schal')
+        for (const f of K.F) {
+          if (!f.breit || !drinnen(add(f.c, f.n, 0.05))) continue;
+          const o = dot(f.c, f.v),
+            BR = bretter(K.m, o - f.hv, o + f.hv);
+          for (let i = min(60, f.hu * f.hv * 4 * 3.2 + rnd()) | 0; i > 0 && BR.length; i--) {
+            const [a, b] = BR[floor(rnd() * BR.length)],
+              g = min(rnd.r(0.02, 0.048), (b - a) * 0.8),
+              q = add(
+                add(f.c, f.u, rnd.r(-1, 1) * (f.hu - 0.04)),
+                f.v,
+                (a + b) / 2 - o + rnd.r(-0.2, 0.2) * (b - a - g)
+              );
+            if (g < 0.014 || !weg(q, f.n, K)) continue;
+            D.push({
+              z: 'ast',
+              p: q,
+              n: f.n,
+              u: mal(f.u, rnd.oft(0.5) ? 1 : -1),
+              w: g * rnd.r(1, 1.5),
+              h: g,
+              a: rnd.r(0.55, 0.9),
+              t: null,
+              r: 4.6,
+              l: 1,
+            });
+          }
+          yield aus;
+        }
       if (K.a !== 'holz' || (K.tafel && K.m !== 'boden')) continue;
       const grau = K.m === 'boden' || K.m === 'gel_palisade' || K.m === 'grauholz';
       for (const f of K.F) {
