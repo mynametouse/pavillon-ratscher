@@ -1432,7 +1432,7 @@
       "darstellung": { "typ": "obstbaum", "krone": "breit", "laub": "#3a6a2a", "bluete": "#f5f5f0", "frucht": "#7a2020", "herbst": "#d44a2a" },
       "text": "Wildform der Süßkirsche: im April ein weißer Blütenbaum, im Sommer kleine, herbsüße Kirschen für Vögel und Naschkatzen, im Herbst orangerotes Laub. Blüht früh und ist dann frostgefährdet.",
       "quellen": ["wiki-vogelkirsche"],
-      "ernte": { "monate": [6, 7], "kg_jahr": [10, 30], "text": "Kleine Kirschen, meist sind die Vögel schneller" }
+      "ernte": { "monate": [6, 7], "kg_jahr": [2, 8], "text": "Kleine Kirschen, meist sind die Vögel schneller" }
     },
     {
       "id": "salweide",
@@ -2202,7 +2202,7 @@
       "laub": "sommergruen",
       "funktionen": ["ertrag", "insekten", "voegel"],
       "befruchtung": { "selbstfruchtbar": "teilweise", "befruchter": ["zweite Elsbeere in der Nähe"] },
-      "ernte": { "monate": [9, 10], "kg_jahr": [10, 30], "text": "Nach Frost oder Lagerung (teig) essbar; Vögel holen die Früchte gern" },
+      "ernte": { "monate": [9, 10], "kg_jahr": [2, 8], "text": "Nach Frost oder Lagerung (teig) essbar; Vögel holen die Früchte gern" },
       "pflanzzeit": [10, 4],
       "pflege": "Wächst langsam, braucht Licht und Freistellung. Die Wurzeln werden von Wühlmäusen benagt – im Drahtkorb pflanzen. Junge Pflanzen leiden unter Spätfrost; nicht an nasse Stellen.",
       "schutz": ["wuehlmauskorb", "verbissschutz", "pfahl"],
