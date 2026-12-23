@@ -8,7 +8,9 @@ Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `waerme`. Branch `
 - **Regal „Dinge“, Gruppe Wärme, elf Dinge:** Kaminofen in vier Modellen (Stahl, klein, Guss, Speicherofen), Speicherofen mit Kachelbank, Holzherd, Badeofen, Ofen mit
   Wassertasche, Holzkessel, Pufferspeicher, Raketenofen, Holzhausen (runder Brennholzstapel), Dämmung als aufgeschnittenes Wandstück, Kohlenmonoxid-Melder.
 - **Ein Ofen passt sich dem Gebäude an.** Er steht auf dessen Boden, bekommt Funkenschutzplatte, Hitzeschutzblech, Zuluft durch den Boden, Rauchrohr und gedämmten Schornstein durch genau
-  dieses Dach. Die Mündung liegt 40 cm über dem First, über einem Zeltdach 80 cm. Das gilt für geplante Häuser, Bungalow, Holzhaus und Waschhaus.
+  dieses Dach. Die Mündung liegt 40 cm über dem First, über einem Zeltdach 80 cm. Der Blechkragen liegt auf der Deckung, die Blende unter der Decke, beide mit der Neigung des Dachs.
+  Das Rohr geht zwischen zwei Sparren hindurch: „Ofen hineinstellen“ und die Versorgung suchen den Platz danach aus; steht ein Ofen darunter, sagt es die Tafel und rückt ihn auf einen Klick.
+  Das gilt für geplante Häuser, Bungalow, Holzhaus und Waschhaus.
 - **Eigenschaften → „Wärme“** bei jedem geschlossenen Gebäude: ein Januarmorgen als Kurve („1,2 Stunden bis 18 Grad“), wo die Wärme hingeht (Balken), Dämmen mit einem Klick, Holz im Jahr, was
   bei Frost zu tun ist, Annahmen. „Ofen hineinstellen“ sucht den besten Platz an der Wand; „Platz schaffen“ räumt Möbel weg, die näher als 40 cm stehen.
 - **Die sechs neuen Häuser** (Schäferwagen, Jurte, Rundhaus, Teehaus, Baumhaus, Fass-Sauna) rechnen mit ihrem eigenen Aufbau und ihrem eingebauten Ofen. Statt „Dämmen mit einem Klick“ steht da,
@@ -30,7 +32,7 @@ Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `waerme`. Branch `
 | `vs/vs_waerme.js` `VSWAERME` | Geräte, die Stunde für den Kern (`start`, `rechne`, `pruefe`), `hausjahr` für ein Gebäude |
 | `vs/vs_waerme_bau.js` `VSWBAU` | das Aussehen, die Zuluft, die Innenschalung |
 | `vs/vs_waerme_werk.js` `VSWWERK` | Bauschritte in Worten |
-| `vs/vs_waerme_ort.js` `VSWORT` | Boden, Dach, Mündung, Flächen aus dem Gebäude (`GBAU.changed`) |
+| `vs/vs_waerme_ort.js` `VSWORT` | Boden, Mündung, Flächen aus dem Gebäude; Höhe und Neigung von Dach und Decke und die Sparren aus den Teilen, aus denen es gebaut ist (`GBAU.changed`) |
 | `vs/vs_produkte_waerme.js` | Produkte mit Preis, Datum und Quelle |
 | `gg/gg_waerme.js` `GGWAERME` | Abschnitt „Wärme“, Feuer, das Aufklappen der Häuser beim Zuschauen |
 
@@ -52,15 +54,8 @@ gemeinsamen. Nichts läuft, solange kein Gerät im Entwurf steht.
 
 ## Zusammenführen: was der Zweig enthält
 
-Kern, Strom, Wasser und Wärme sind darin auf ihrem letzten Stand. Wer die Versorgung übernimmt, nimmt einen dieser Commits, je nachdem, worauf er aufbaut:
-
-| Commit | Versorgung auf | geprüft |
-|---|---|---|
-| 5ce082e6c | V23a (live seit 03:12) | Einzeltests 1051 von 1051 |
-| 5b2d782b7 | V23b (7c9e5f53b, dritter Lauf) | Einzeltests 1381 von 1381; `garten_versorgung` 33 von 33, `natur_wasser` 35 von 35, `natur_waerme` 17 von 17, `garten_schau` 20 von 20 |
-| 0098626d0 | V23c (`feat/natur-zusammen` abebbe3e4) | Einzeltests 1704 von 1708, die vier roten sind dort ebenso rot; `garten_versorgung` 33 von 33 |
-
-Neuere Stände von V23b und V23c lassen sich danach ohne Überschneidung dazuholen (c38aca90 geprüft).
+`feat/natur-waerme` enthält V23b wie veröffentlicht (f55192385), V23c (`feat/natur-zusammen` c6f827daf, zweiter Lauf) und Kern, Strom (a2fd638f8), Wasser und Wärme auf ihrem letzten Stand.
+Der Zweig lässt sich ohne Überschneidung in `feat/natur-zusammen` mischen. Ohne V23c: `feat/natur-strom` a2fd638f8 (dort fehlt die Arbeit am Schornstein), auf V23a: 5ce082e6c.
 
 ## Für den Lead
 
@@ -72,6 +67,7 @@ Neuere Stände von V23b und V23c lassen sich danach ohne Überschneidung dazuhol
 
 - `gb_3d.js`, `gb_heft_bild.js`, `gb_heft.js`: erst die Formen der Versorgung (`p.vsw`), dann die von natur-spass, dann der Quader. `gb_werk_klein.js`: Hirnholz, eigene Pläne, dann die der Geräte.
 - `gg_ordnung.js`: Mit der Versorgung hätte „Dinge“ draußen 16 Gruppen, die Kacheln fassen 15. Die Klappkiste stand allein in „Regale und Kisten“ und steht jetzt unter „Werkzeug“.
+- `gg_mitbau.js`: `natur-strom` und `natur-hand` hatten beide behoben, dass ein Griff von weitem sofort abbricht. Es gilt die Fassung von `natur-hand`.
 - `gb_haus_rundhaus.js`, `gb_haus_jurte.js`: Das Ofenrohr endete auf Höhe der Lichtkuppel und 64 cm über dem Zelt. Jetzt 40 cm über der Kuppel und 80 cm über dem Tuch.
 
 **In V23c gesehen, nicht angefasst:** Vier Einzeltests sind auf `feat/natur-zusammen` rot: die vier fehlenden Kartenbilder, `garten_passung` (Anbau am Schäferwagen, wohl `anbau` für `ganz` ausschließen) und
