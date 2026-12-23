@@ -1,5 +1,6 @@
 # v25-stimmig: the ten ready-made gardens and the eight styles as a landscape architect walks through them (viz3/test/v25_stimmig.py)
 v25_stimmig:regal,haengematte,tafelgarten,mediterran
 v25_stimmig:landhaus,japanisch,modern,sternengarten
+natur_ideen:stile
 garten_listen
 garten_listen_plan
