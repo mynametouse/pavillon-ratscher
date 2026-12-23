@@ -1,0 +1,5 @@
+# natur-strom: modules on the real roofs, the best places, wiring, the check, the properties; the neighbours it could break
+natur_strom
+gartenbau
+garten_griff
+garten_listen

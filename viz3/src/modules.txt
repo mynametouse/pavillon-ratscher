@@ -214,7 +214,14 @@ vs/vs_produkte_wasser.js     # natur-versorgung … water – data
 vs/vs_produkte_waerme.js     # natur-versorgung … heat – data
 vs/vs_grund.js               # natur-versorgung plain stand-ins for kinds of devices no trade brings – pure (VSGRUND)
 vs/vs_produkte.js            # natur-versorgung … together, prices of the list's rows – pure (VSPROD)
+vs/vs_strom_rein.js          # natur-strom the electrical rules: modules in rows, voltage drop, fuses, motors, wind, a day with a battery – pure, imports nothing (VSELEK)
+vs/vs_strom_bau.js           # natur-strom … the devices as they stand in the garden: modules on stands and roofs, station, switchboard, lamps, mower – pure, imports nothing (VSSBAU)
+vs/vs_strom_werk.js          # natur-strom … how each is put up, step by step: the words – pure, imports nothing (VSSWERK)
 vs/vs_strom.js               # natur-versorgung power: devices, the hour, the check – pure (VSTROM)
+vs/vs_wasser_regeln.js       # natur-wasser pressure, flow, filters, frost, hot water, watering – pure, imports nothing (VSWR)
+vs/vs_wasser_form.js         # natur-wasser turned, bent, softened shapes for pumps, vessels, taps – pure, imports nothing (VSWFORM)
+vs/vs_wasser_geraete.js      # natur-wasser the devices piece by piece, their connections – pure (VSWBAU)
+vs/vs_wasser_werk.js         # natur-wasser how each is set up, step by step – pure (VSWWERK)
 vs/vs_wasser.js              # natur-versorgung water … (VSWASSER)
 vs/vs_waerme_haus.js         # natur-waerme heat loss of a building from its size and build-up, insulation, dew point, warming up – pure (VSWHAUS)
 vs/vs_waerme_holz.js         # natur-waerme firewood: heating values, drying, hours, the forest – pure (VSWHOLZ)
@@ -241,6 +248,7 @@ gbau/gb_heft_seiten.js      # echt-bauen heft … laid out as A4 pages, nothing 
 gbau/gb_regeln.js           # feat/gartenbau the adviser for buildings: building law and practice – pure (GBREGELN)
 gbau/gb_platz_rein.js       # echt-bauen the search for a free spot for what stands in a planned building's place – pure (GBPLATZREIN)
 gbau/gb_karten.js           # garten-pflanzen the plants of planned beds as the pictures of Ratscher's beds: crossed cards, the picture of the day (GBKARTEN)
+vs/vs_wasser_bild.js         # natur-wasser the one picture and the materials the water devices share (VSWBILD)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)
@@ -265,6 +273,9 @@ gbau/gb_echt.js             # garten-echt … drawn: one small mesh per planned 
 # feat/garten-sonne: the sun map below this line
 gplan/gp_sonnenkarte.js     # feat/garten-sonne sun hours per cell over a day with the shadows of what stands and what is planned – pure (GPSONNE)
 gg/gg_sonne.js              # feat/garten-sonne the sun map in the plan and the Vogelblick: months, years, with or without what is planned, a click (GGSONNE)
+vs/vs_strom_sonne.js        # natur-strom what modules harvest at a place with the shade of the garden, roofs read from a model, the best places – pure (VSSONNE)
+vs/vs_strom_orte.js         # natur-strom … in this garden: roofs, walls, open ground; modules lie down on the roof they are drawn to (VSORTE)
+vs/vs_strom_ui.js           # natur-strom … shown: the meter, the wiring, the year, the best places in the properties (VSSUI)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
 gg/gg_zonen.js              # feat/garten-zonen the place finder: the field under the plan's outlines and draped over the terrain, follows the mode (GGZONEN)

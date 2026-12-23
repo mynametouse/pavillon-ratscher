@@ -34,17 +34,21 @@ export const VSPROD = (() => {
     let v = 0,
       n = 0;
     // the longest beginning that fits wins („Akku 100“ before „Akku“)
-    for (const e of Object.values(P)) if (e.name.length > n && bez.startsWith(e.name)) [v, n] = [e.eur, e.name.length];
+    for (const e of L.flatMap(q => Object.values(q.produkte)))
+      if (e.name.length > n && bez.startsWith(e.name)) [v, n] = [e.eur, e.name.length];
     for (const e of mat) if (e[0].length > n && bez.startsWith(e[0])) [v, n] = [e[1], e[0].length];
     CACHE.set(bez, v);
     return v;
   }
+  const GW = { strom: 0, wasser: 1, waerme: 2 },
+    vonG = g => (g in GW ? L[GW[g]].produkte : P);
   return {
     alle: P,
-    von: k => P[k] || null,
-    liste: ks =>
+    // (two trades may use the same key: gewerk 'strom' | 'wasser' | 'waerme' says whose)
+    von: (k, gewerk) => vonG(gewerk)[k] || null,
+    liste: (ks, gewerk) =>
       ks
-        .map(k => P[k] && Object.assign({ key: k }, P[k]))
+        .map(k => vonG(gewerk)[k] && Object.assign({ key: k }, vonG(gewerk)[k]))
         .filter(Boolean)
         .sort((a, b) => a.eur - b.eur),
     preis,

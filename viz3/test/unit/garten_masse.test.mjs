@@ -296,8 +296,7 @@ test('handles: eight on the footprint, the side opposite stays, 10-cm steps with
   // a size that is fixed has no handle: a fence only at its two ends, a bench likewise
   assert.deepEqual(M.griffe(it(1, 'zaun', 0, 0), GBKAT.typ('zaun').lim).map(h => h.g), [[-1, 0], [1, 0]]);
   assert.deepEqual(M.griffe(it(1, 'gartenbank', 0, 0), GBKAT.typ('gartenbank').lim).map(h => h.g), [[-1, 0], [1, 0]]);
-  // (natur-versorgung: a device comes in the size it is sold in)
-  for (const T2 of GBKAT.TYPEN) assert.ok((T2.vs ? [0, 2, 8] : [2, 8]).includes(M.griffe(it(1, T2.id, 0, 0), T2.lim).length), T2.id);
+  for (const T2 of GBKAT.TYPEN) assert.ok((T2.vs ? [0, 2, 8] : [2, 8]).includes(M.griffe(it(1, T2.id, 0, 0), T2.lim).length), T2.id); // (natur-strom: a device is as large as it is sold)
 });
 
 test('the tape: legs and their sum, where a look meets the ground, corners catch', () => {

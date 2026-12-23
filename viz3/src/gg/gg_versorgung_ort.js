@@ -166,11 +166,11 @@ export const GGVSORT = (() => {
     };
     function reihe({ typ, o, n }) {
       const q = GBKAT.opts(typ, o),
-        neig = o.neig ?? 35,
+        neig = q.neig ?? 35,
         az = (((270 + GPSUN.nord) % 360) + 360) % 360, // its face to true south
-        je = Math.min(n, 5),
-        zeilen = Math.ceil(n / je),
         b = q.w + 0.03,
+        je = Math.max(1, Math.min(n, Math.floor(12 / b))),
+        zeilen = Math.ceil(n / je),
         t = q.d + Math.max(1.4, 2.6 * Math.sin((neig * Math.PI) / 180)), // the low December sun passes over the row before
         W = je * b,
         D = (zeilen - 1) * t + q.d,

@@ -18,6 +18,8 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
+import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
+import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
@@ -183,10 +185,68 @@ export const GB3D = (() => {
     gel_schnur: () => P(0xe8632a, { roughness: 0.6 }),
     gel_folie: () => P(0x1e2124, { roughness: 0.45 }),
     gel_vlies: () => P(0xd9dcd8, { roughness: 1 }),
+    // natur-strom: solar cells, frames, cases, wires (plain materials, no new program)
+    vs_zellen: () => zellen(),
+    vs_alu: () => MAT.alu,
+    vs_rahmen: () => P(0x1c1e21, { metalness: 0.4, roughness: 0.45 }),
+    vs_dunkel: () => P(0x2b2e32, { roughness: 0.55 }),
+    vs_grau: () => P(0x8d9398, { roughness: 0.5 }),
+    vs_weiss: () => P(0xeceeec, { roughness: 0.45 }),
+    vs_regler: () => P(0x4b5a66, { roughness: 0.5 }),
+    vs_stoff: () => P(0x35393f, { roughness: 1 }),
+    vs_gelb: () => P(0xe8c21c, { roughness: 0.5 }),
+    vs_blau: () => P(0x2a5caa, { roughness: 0.5 }),
+    vs_erde: () => P(0x9dbb1e, { roughness: 0.55 }),
+    vs_glut: () => P(0xb9c3c8, { roughness: 0.25, metalness: 0.2 }),
+    vs_gruen: () => P(0x2e7d42, { emissive: 0x3fd06a, emissiveIntensity: 0.8, roughness: 0.5 }),
+    vs_anzeige: () => P(0xbfe6ee, { emissive: 0x9ad9e6, emissiveIntensity: 0.7, roughness: 0.4 }),
+    messing: () => P(0xb08d4a, { metalness: 0.75, roughness: 0.38 }),
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
+    // natur-wasser
+    vsw: () => VSWBILD.fest(),
+    vsw_klar: () => VSWBILD.klar(),
+    vsw_nass: () => VSWBILD.nass(),
   };
+  // natur-strom: the face of a module – 6 × 18 half cells, almost black, a hair of blue that differs from cell to cell, ten fine wires on each,
+  // the gap in the middle, the pale corners of the cells; u runs along the module's long side
+  function zellen() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 320;
+    const q = c.getContext('2d');
+    q.fillStyle = '#07090c';
+    q.fillRect(0, 0, 512, 320);
+    const cw = 27,
+      ch = 50.5;
+    let s = 7;
+    const z = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 18; i++)
+      for (let j = 0; j < 6; j++) {
+        const x = 9 + i * cw + (i > 8 ? 8 : 0),
+          y = 8.5 + j * ch,
+          a = z() * 7;
+        q.fillStyle = `rgb(${17 + a * 0.5},${20 + a * 0.7},${29 + a * 1.4})`;
+        q.fillRect(x + 0.8, y + 0.8, cw - 1.6, ch - 1.6);
+        q.fillStyle = 'rgba(175,182,194,0.30)';
+        for (let k = 0; k < 10; k++) q.fillRect(x, y + 3 + k * 4.9, cw, 0.7);
+        // (cut corners on the outer side of the half cell)
+        q.fillStyle = '#0d1016';
+        const u = i % 2 ? x + cw : x;
+        for (const v of [y, y + ch]) {
+          q.beginPath();
+          q.arc(u, v, 3, 0, 7);
+          q.fill();
+        }
+      }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = ANISO;
+    const m = P(0xffffff, { map: t, roughness: 0.12, metalness: 0.1 });
+    m.name = 'vs_zellen';
+    return m;
+  }
   // garten-zaeune (V21e): a fence of wire is a thin sheet with a picture of its wires for the alpha – the material of the garden's
   // chain-link fence of today (garden/fences.js: same settings, so the same program). 'maschen': its lozenges of 5 cm; 'stab': the
   // grid of a rigid panel, upright wires every 5 cm, pairs of lying wires every 20 cm. The sheets' texture coordinates are metres.
@@ -593,6 +653,15 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     let g;
+    if (p.vsw) {
+      // natur-wasser: a turned, bent or softened shape – its triangles come from vs/vs_wasser_form.js
+      const n = VSWFORM.netz(p);
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
+      return g;
+    }
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
@@ -643,7 +712,12 @@ export const GB3D = (() => {
         g.rotateZ(-Math.PI / 2);
       } else {
         g = new THREE.BoxGeometry(len, p.q[1], p.q[0]);
-        siteUV(g, p.von[0], p.von[2], p.von[1], 'x', [len, p.q[0]]);
+        if (!p.uv1) siteUV(g, p.von[0], p.von[2], p.von[1], 'x', [len, p.q[0]]);
+        else if (p.uv1 === 'q') {
+          // natur-strom: the glass of a solar module – one picture over the face, u up the slope; 'q': the module lies across
+          const uv = g.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+        }
       }
       g.applyMatrix4(new THREE.Matrix4().makeBasis(dir, hoch, side).setPosition(v0.add(v1).multiplyScalar(0.5)));
     } else if (p.t === 'pipe') {
