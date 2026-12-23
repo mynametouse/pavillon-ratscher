@@ -9,7 +9,7 @@ import { VSWWERK } from './vs_wasser_werk.js';
 import { VSPROD_WASSER, VSWRECHT } from './vs_produkte_wasser.js';
 export const VSWASSER = (() => {
   const P = VSPROD_WASSER.produkte,
-    { anschl, FILTER, breite, pumpeArt, warmArt } = VSWBAU,
+    { anschl, FILTER, breite, pumpeArt, warmArt, tropfReihen } = VSWBAU,
     de = VSWR.de;
 
   // ---------------------------------------------------------------- pumps ----------------------------------------------------------------
@@ -46,7 +46,10 @@ export const VSWASSER = (() => {
       lim: x.lim || { w: [w, w], d: [d, d], h: [h, h] },
       fest: FEST,
       wahl: x.wahl,
-      vs: Object.assign({ gewerk: 'wasser', art, anschl: anschl[id], w: {}, werk: VSWWERK.bau(id) }, x.vs || {}),
+      vs: Object.assign(
+        { gewerk: 'wasser', art, anschl: anschl[id], w: {}, werk: VSWWERK.bau(id), bild: true },
+        x.vs || {}
+      ),
     });
     const L = [
       ding(
@@ -340,6 +343,27 @@ export const VSWASSER = (() => {
           },
         }
       ),
+      ding(
+        'vs-tropf',
+        'Tropfrohr im Beet',
+        'Braune Rohre auf der Erde geben jeder Wurzel ihr Wasser, Tropfen für Tropfen. Es verdunstet kaum etwas, die Blätter bleiben trocken, und für ein Beet reicht ein Zehntel vom Sprenger.',
+        'tropf',
+        [3, 1.2, 0.1],
+        {
+          gr: [['ein Beet', 3, 1.2], ['langes Beet', 6, 1.2], ['Doppelbeet', 4, 2.4]], // prettier-ignore
+          lim: { w: [1, 10], d: [0.4, 4], h: [0.1, 0.1] },
+          vs: {
+            w: o => {
+              const m = tropfReihen(o) * o.w;
+              return { m, lh: VSWR.tropf(m).lh, bar: 1.5 };
+            },
+            // a vegetable bed in June asks for about 100 mm a month, the rain gives half of it: 2 litres on a square metre a day
+            bedarf: o => [
+              { id: 'giessen', name: 'Beet mit Tropfrohr', netz: 'kalt', l: Math.round(o.w * o.d * 2), wann: 'immer', monate: [4, 5, 6, 7, 8] }, // prettier-ignore
+            ],
+          },
+        }
+      ),
     ];
     return L;
   };
@@ -498,7 +522,7 @@ export const VSWASSER = (() => {
           ? 20
           : k.art === 'pumpe'
             ? (k.w.lh || 1200) / 60
-            : k.art === 'sprenger'
+            : k.art === 'sprenger' || k.art === 'tropf'
               ? k.w.lh / 60
               : k.art === 'hahn' || k.art === 'tank'
                 ? 15
@@ -586,6 +610,9 @@ export const VSWASSER = (() => {
       if (lh < k.w.lh)
         sag(1, k.id, `Der Sprenger braucht ${k.w.lh} Liter in der Stunde, die Pumpe gibt ${Math.round(lh)}.`, 'Kleinere Wurfweite wählen, aus dem Tank mit Druckpumpe sprengen oder Tropfrohr legen, das braucht ein Zehntel.'); // prettier-ignore
     }
+    for (const k of neu('tropf'))
+      if (k.w.m > 60)
+        sag(1, k.id, `${Math.round(k.w.m)} m Tropfrohr an einem Hahn sind viel.`, 'Am Ende kommt weniger an als am Anfang. Zwei Hälften nacheinander wässern, die Gießuhr hat zwei Ausgänge.'); // prettier-ignore
     for (const k of neu('toilette'))
       sag(
         1,

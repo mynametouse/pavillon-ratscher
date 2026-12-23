@@ -167,7 +167,7 @@ export const VSWBAU = (() => {
     for (let i = 0; i < 8; i++) K.stab('sack', B[i], B[i + 1], [0.011, 0.011], { rund: 6 });
   }
   // the plate before and under the stove: 50 cm to the front, 30 cm to the sides of the door (FeuV § 4 Abs. 8)
-  function platte(K, hw, hd, zb, m = 'stahl') {
+  function platte(K, hw, hd, zb, m = 'ofen') {
     K.teil('Funkenschutzplatte');
     const b = Math.max(hw + 0.06, 0.42);
     K.box(m, -b, b, -hd - 0.08, hd + 0.52, zb, zb + 0.008, 'x', N);
@@ -237,7 +237,7 @@ export const VSWBAU = (() => {
       for (let z = zi + 0.5; z < zk - 0.12; z += 0.5) K.pipe('stahl', 'z', [x, y, z], 0.045, R + 0.006, { seg: 24 });
       // the ring that keeps the timber of the ceiling away, the flashing on the roof, the storm collar
       K.teil('Deckenblende');
-      K.box('stahl', x - R - 0.09, x + R + 0.09, y - R - 0.09, y + R + 0.09, decke - 0.012, decke - 0.004, 'x', N);
+      K.box('stahl', x - R - 0.07, x + R + 0.07, y - R - 0.07, y + R + 0.07, decke - 0.092, decke - 0.084, 'x', N);
       K.teil('Dachdurchführung');
       const zd = o.zd ?? zk - 0.8;
       dreh(
@@ -331,11 +331,21 @@ export const VSWBAU = (() => {
     for (let i = 0; i < 6; i++) {
       const x = x0 + b * (0.22 + (0.56 * i) / 5),
         h = (z1 - z0) * (0.38 + 0.4 * rnd(k + i));
-      K.pipe('vsw_flamme', 'z', [x, yc + (rnd(k + i + 2) - 0.5) * 0.05, z0 + 0.05 + h / 2], h, 0.003, {
-        r2: 0.022 + 0.01 * rnd(k + i + 5),
-        seg: 7,
-        cast: false,
-      });
+      const fy = yc + (rnd(k + i) - 0.5) * 0.06,
+        fr = 0.017 + 0.009 * rnd(k + i + 5);
+      for (const [a, b, r0, r1] of [
+        [0, 0.22, 0.55, 1],
+        [0.22, 0.6, 1, 0.62],
+        [0.6, 1, 0.62, 0.06],
+      ])
+        K.pipe(
+          'vsw_flamme',
+          'z',
+          [x + (rnd(k + i + 8) - 0.5) * 0.02 * a, fy, z0 + 0.05 + (h * (a + b)) / 2],
+          h * (b - a),
+          fr * r1,
+          { r2: fr * r0, seg: 8, cast: false }
+        );
     }
     for (let i = 0; i < 2; i++)
       scheit(
@@ -875,7 +885,31 @@ export const VSWBAU = (() => {
       cx = (x0 + xo) / 2;
     K.phase(1);
     K.teil('Funkenschutzplatte');
-    K.box('klinker', x0 - 0.05, xe + 0.02, -hd - 0.04, hd + 0.5, zb, zb + 0.008, 'x', N);
+    // bricks laid flat in half bond, a finger's width of joint
+    {
+      const bx0 = x0 - 0.05,
+        bx1 = xe + 0.02,
+        by0 = -hd - 0.04,
+        by1 = hd + 0.5;
+      K.box('vsw_putz', bx0, bx1, by0, by1, zb, zb + 0.004, 'x', N);
+      for (let r = 0, y = by0; y < by1 - 0.03; r++, y += 0.125)
+        for (let q = 0, x = bx0 - (r % 2) * 0.125; x < bx1 - 0.03; q++, x += 0.25) {
+          const u = Math.max(bx0, x) + 0.004,
+            v = Math.min(bx1, x + 0.25) - 0.004;
+          if (v - u > 0.03)
+            K.box(
+              rnd(r * 13 + q) > 0.6 ? 'vsw_klinker2' : 'klinker',
+              u,
+              v,
+              y + 0.004,
+              Math.min(by1, y + 0.125) - 0.004,
+              zb + 0.002,
+              zb + 0.008,
+              'x',
+              N
+            );
+        }
+    }
     K.phase(2);
     K.teil('Ofenkörper');
     korpus(K, 'vsw_putz', [x0, xo, -hd, hd, z0, z0 + 1.5], [F[0] - 0.05, F[1] + 0.05, F[2] - 0.05, F[3] + 0.05, 0.28]);
@@ -919,7 +953,22 @@ export const VSWBAU = (() => {
     K.box('vsw_putz', xo, xe, -hd, -hd + 0.09, z0 + 0.38, z0 + 0.86, 'x');
     K.box('moebel', xo, xe, -hd - 0.005, -hd + 0.11, z0 + 0.86, z0 + 0.885, 'x');
     K.teil('Kissen');
-    K.box('stoff', xe - 0.44, xe - 0.08, -hd + 0.1, -hd + 0.2, z0 + 0.42, z0 + 0.74, 'z');
+    for (const [e, t] of [
+      [0, 0.035],
+      [0.025, 0.07],
+      [0.06, 0.1],
+      [0.11, 0.12],
+    ])
+      K.box(
+        'stoff',
+        xe - 0.46 + e,
+        xe - 0.08 - e,
+        -hd + 0.16 - t / 2,
+        -hd + 0.16 + t / 2,
+        z0 + 0.41 + e,
+        z0 + 0.77 - e,
+        'z'
+      );
     K.box('teppich', xo + 0.12, xo + 0.5, -hd + 0.13, -hd + 0.42, z0 + 0.405, z0 + 0.45, 'x');
     K.box('stoff', xo + 0.13, xo + 0.49, -hd + 0.14, -hd + 0.41, z0 + 0.45, z0 + 0.48, 'x');
     K.teil('Putzdeckel');
@@ -1428,8 +1477,8 @@ export const VSWBAU = (() => {
     const quer = (W, a0, a1, p, q, z0, z1) => {
       const t0 = W.t - W.out * q,
         t1 = W.t - W.out * p;
-      if (W.run === 'x') K.box(m, a0, a1, Math.min(t0, t1), Math.max(t0, t1), z0, z1, 'x', N);
-      else K.box(m, Math.min(t0, t1), Math.max(t0, t1), a0, a1, z0, z1, 'y', N);
+      if (W.run === 'x') K.box(m, a0, a1, Math.min(t0, t1), Math.max(t0, t1), z0, z1, 'z', N);
+      else K.box(m, Math.min(t0, t1), Math.max(t0, t1), a0, a1, z0, z1, 'z', N);
     };
     const sattel = R.kind === 'sattel';
     for (const k of ['v', 'h', 'l', 'r']) {
@@ -1437,15 +1486,7 @@ export const VSWBAU = (() => {
         h = W.run === 'x' ? hw : hd,
         ops = (OPS[k] || []).map(e => ({ a0: e.a0 - 0.01, a1: e.a1 + 0.01, s: e.s - 0.01, h: e.h + 0.01 })),
         oben = zf + W.top - 0.02;
-      for (const [a0, a1, z0, z1] of cut(-h, h, zf, oben, ops))
-        if (a1 - a0 > 0.005) {
-          // boards of 14 cm lying one on the other
-          for (let z = zf; z < oben - 1e-4; z += 0.14) {
-            const u = Math.max(z0, z),
-              v = Math.min(z1, z + 0.137);
-            if (v - u > 0.004) quer(W, a0, a1, T, T + D, u, v);
-          }
-        }
+      for (const [a0, a1, z0, z1] of cut(-h, h, zf, oben, ops)) if (a1 - a0 > 0.005) quer(W, a0, a1, T, T + D, z0, z1);
     }
     // the triangles of the gables, the wedges of a mono-pitch roof
     const halb = R.ax === 'y' ? hw : hd,

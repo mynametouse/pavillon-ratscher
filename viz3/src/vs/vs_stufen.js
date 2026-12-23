@@ -57,7 +57,7 @@ export const VSSTUFEN = (() => {
   }
   const ja = b => (b ? 1 : 0),
     anteil = (...L) => L.reduce((s, v) => s + Math.max(0, Math.min(1, v)), 0) / L.length;
-  const winterDa = J => (J ? Math.min(...J.monat.map(e => e.strom.deckung)) / 0.965 : 1);
+  const winterDa = J => (J ? Math.min(...J.monat.map(e => e.strom.deckung)) / 0.9 : 1); // (a few dark days at which one saves are no reason for another field)
   // the steps. da(Q, G, J): how far it stands (1: done); G: the sizes this use needs, J: the year as it comes out
   const L = [
     {
@@ -198,7 +198,7 @@ export const VSSTUFEN = (() => {
         'Im Dezember kommt nur ein Zehntel der Junisonne an. Dagegen hilft kein größerer Akku, sondern mehr Fläche: Module sind billig. Steil gestellt fangen sie die tiefe Sonne und der Schnee rutscht ab. Der Akku überbrückt die trüben Tage dazwischen.',
       vorher: ['sommer'],
       ab: 1,
-      da: (Q, G, J) => anteil(Q.wp / G.winter.wp, Q.kwh / G.winter.kwh, winterDa(J)),
+      da: (Q, G, J) => Math.min(anteil(Q.wp / G.winter.wp, Q.kwh / G.winter.kwh), winterDa(J)),
       kraft: (G, Q) => ({
         wp: Q.wp >= G.winter.wp && Q.kwh >= G.winter.kwh ? Q.wp + 1700 : G.winter.wp,
         kwh: G.winter.kwh,
@@ -455,7 +455,8 @@ export const VSSTUFEN = (() => {
         const v = passend(l.w.pv || 0, l.w.kwh + kwh, l.w.ac || 0);
         if (v.w.kwh > l.w.kwh + 0.1) groesser(l, v);
       }
-    for (let i = 0; i < 4 && (frei() < wp * 0.9 || kwh > K.kwh * 0.03); i++)
+    // (two stores at most: each takes its own share day and night)
+    for (let i = 0; i < 4 && L.length < 2 && (frei() < wp * 0.9 || kwh > K.kwh * 0.03); i++)
       neuer(passend(Math.max(0, Math.min(wp - frei(), VS[VS.length - 1].w.pv || 0)), kwh, 0));
     // the fields: on every store as much as it takes, in the size that suits its input
     for (const l of L)
@@ -539,7 +540,10 @@ export const VSSTUFEN = (() => {
     if (g === 'strom') {
       if (!N.inseln(['pv', 'dc12', 'dc48', 'ac230']).some(i => i.knoten.some(k => k.w && (k.w.kwh || k.w.wp))))
         return 'Es gibt noch keine Quelle für Strom.';
-      if (A.lv === 'gut') return 'Alle Monate gedeckt, auch der dunkelste.';
+      if (A.lv === 'gut')
+        return A.knapp.length
+          ? `Im ${mo} sind es ${proz(M[schl].strom.deckung)}: An ein paar trüben Tagen heißt es sparen.`
+          : 'Alle Monate gedeckt, auch der dunkelste.';
       return `Am knappsten im ${mo}: ${proz(M[schl].strom.deckung)} von dem, was du brauchst.`;
     }
     if (g === 'wasser') {

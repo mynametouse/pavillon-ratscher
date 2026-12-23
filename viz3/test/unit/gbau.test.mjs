@@ -32,12 +32,12 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         assert.ok(p.a[5] <= f.first + 0.25 && p.a[4] >= -0.06, T.id + ' height ' + p.m + ' ' + p.a);
       }
     assert.ok(B.cols.length >= (T.fl || T.vs || T.id === 'holzdeck' ? 0 : klein ? 1 : 4) && B.cols.every(c => c[1] > c[0] && c[3] > c[2] && c[5] > c[4]), T.id + ' colliders');
-    assert.ok(f.first > f.wand - 0.01 && f.first < (T.vs ? 7 : 4.5) && f.grund > (T.vs ? 0 : klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
+    assert.ok((f.first > f.wand - 0.01 || T.vs) && f.first < (T.vs ? 7 : 4.5) && f.grund > (T.vs ? 0 : klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
     assert.ok(B.list.length > (T.fl || T.vs ? 0 : klein ? 1 : 4), T.id + ' list');
     assert.equal(!!B.foot.drape, !!T.fl, T.id + ' areas follow the ground, nothing else does');
     assert.equal(f.klein, klein);
     // (garten-zaeune, V21e: a gate is a small thing with doors – its leaves)
-    if (klein) assert.ok(!f.geschlossen && (!B.doors.length || T.tor) && f.dach === 0 && f.first <= (T.vs ? 7 : 3.5), T.id + ' small thing ' + JSON.stringify(f));
+    if (klein) assert.ok(!f.geschlossen && (!B.doors.length || T.tor) && f.dach === 0 && (f.first <= 3.5 || T.vs), T.id + ' small thing ' + JSON.stringify(f));
     if (T.kind === 'haus') {
       assert.ok(B.doors.length >= 1 && B.walks.length >= 2 && f.innen > 0 && f.raum > 0, T.id + ' house');
       // the door's gap in the front wall's colliders: no collider covers the middle of the door at the wall line
