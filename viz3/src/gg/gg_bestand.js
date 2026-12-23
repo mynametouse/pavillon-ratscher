@@ -1325,7 +1325,7 @@ export const GGBEST = (() => {
       );
     h += '</div>';
     // v27-arten: what it is (an added tree changes its kind; one of the measured ones is replaced by one of that kind) – and one more like it
-    if (!b.weg && !b.fehlt) {
+    if ((!b.weg || b.neu) && !b.fehlt) {
       const art0 = artVon(s.id);
       h += `<div class="gb-row gg-best-art"><label>Art</label><select data-gbest-artsel aria-label="Art des Baums">${art0 ? '' : '<option value="" selected>nicht bekannt</option>'}${artWahl(art0)}</select></div>`;
       h += `<div class="gg-akt">${kn('data-gbest="nochmal"', 'copy', 'Noch einer wie dieser', 'Gleiche Art, Höhe und Krone in die Hand nehmen: jeder Klick setzt einen')}</div>`;
@@ -1630,7 +1630,7 @@ export const GGBEST = (() => {
       B = window.STREAM;
     if ((St && R && St.buildings.some(b => R.inPoly(x, y, b.foot))) || imHaus(x, y))
       return 'Dort steht ein Gebäude – der Baum braucht einen Platz daneben.';
-    if (B && B.open && B.open(x, y) && Math.abs(B.across(x, y)) < B.WW + 0.1 && !B.onBridge(x, y))
+    if (B && B.inDitch(x, y) && Math.abs(B.across(x, y)) < B.WW + 0.1 && !B.onBridge(x, y))
       return 'Im Wasser steht kein Baum – am Ufer schon.';
     return null;
   }
