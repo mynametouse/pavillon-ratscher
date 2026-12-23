@@ -166,11 +166,11 @@ export function lichtfeld(g, [lx, ly, lz], L) {
     WURF.magFilter = WURF.minFilter = THREE.LinearFilter;
     WURF.needsUpdate = true;
   }
-  // (what comes back from it is the grass's own colour in lamp light)
+  // (the lamp's own warm white: the green of the grass is underneath already – mixed in here once more the light lay outside much yellower than inside)
   const m = plain({
       map: WURF,
       color: 0x000000,
-      emissive: 0x94823c,
+      emissive: 0x8c7b52,
       emissiveIntensity: 0,
       roughness: 1,
       transparent: true,
