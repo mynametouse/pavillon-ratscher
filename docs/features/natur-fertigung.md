@@ -64,15 +64,17 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - Eigene Zahlen von Falko: eine Woche mitmessen, dann stimmt die Rechnung für ihn.
 - Frage an Falko: Werden die Leisten aus einer vorher verleimten Platte gesägt? Dann kommt eine zweite Leimzeit dazu, sie ist nicht eingerechnet.
 - Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht.
-- Gravur und Tauchen sind Schritte der Rechnung, zu sehen sind Laser und Tauchbad nur als Maschinen. In Bewegung sind bisher Fräse und Greifarm.
+- Gravur und Tauchen sind Schritte der Rechnung, zu sehen sind Laser und Tauchbad nur als Maschinen. In Bewegung sind bisher Fräse und Greifarm, im Gang auch
+  Kappsäge und Trockenkammer.
 - Der Ton der Fräse ist gerechnet und noch von niemandem gehört (im Prüfstand gibt es keinen).
 
 ## Tests
 
-`viz3/test/natur_fertigung.py` mit den Teilen `fraese`, `kette`, `brett`, `einrichten` (mit Greifarm); Einheitentests `viz3/test/unit/natur_fertigung.test.mjs` (Maße des fertigen Bretts, Zeiten, Kette, Zelle, Aufstellungen, Platzsuche auf dem
-echten Grundstück).
+`viz3/test/natur_fertigung.py` mit den Teilen `fraese`, `kette`, `brett`, `einrichten` (mit Greifarm und dem Gang durch die Halle); Einheitentests `viz3/test/unit/natur_fertigung.test.mjs` (Maße des fertigen Bretts, Zeiten, Kette, Zelle, Aufstellungen, Platzsuche und
+freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs).
 
 ## Für den Lead
 
 - `vs/vs_werk.js` liest neben `T.vs` auch `T.auf` (Aufbau einer Maschine in Schritten); `gb_3d.js` kennt die Stoffe `fert_*`.
 - In `gg/gg_ordnung.js` steht der Eintrag `fertigung` (Gruppe „planen“).
+- `werk/mod_lauf.js` lässt eine Maschine auch laufen, wenn „Dem Holz folgen“ davorsteht (vorher nur zu Fuß). `gg/gg_fertigung_weg.js` setzt wie die Fräse `CAMSET.fn` und `CAMSET.schatten` und stellt beide zurück.
