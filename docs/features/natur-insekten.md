@@ -59,6 +59,8 @@ Außerdem gilt für alles der Regler „Umgebung“.
   225 × 28 Pixeln, das ohne Warten zurückgelesen wird – alle paar Meter, und nur, wenn jemand fliegt, der Blüten sucht.
 - **Vertrag für echte Blüten** (`stauden` und andere): `geometry.userData.blueten = [{ x, y, z, n: [nx, ny, nz], r, art }]` im Rahmen des Netzes. Alle
   sichtbaren Netze in `GB3D.LIVE` und `GP3D.group` werden gelesen, auch InstancedMesh.
+- **Dinge im Garten:** Nisthilfen, Bienenstock, Vogeltränke und Tische werden am Namen erkannt – als Bautyp oder als frei aufgestelltes Ding der
+  Einrichtung (`typ: 'ding'`, Name in `o.moebel[0].d`): `insektenh…`, `nisthilf…`, `bienen…`, `beute`, `vogelbad`, `vogeltraenke`, `tisch…`, `picknick…`.
 - **Weitere Orte:** `INSEKTEN.quelle(fn)`, `INSEKTEN.besuch(fn)` (wo sich ein Falter auf jemanden setzen darf, der ruht).
 - **Wo ein Falter ruht, wie hoch die Ameisen laufen:** Um eine Lampe wird einmal ausgeschnitten, was dort wirklich gezeichnet ist (in Stücken von einer
   Millisekunde je Bild), dann fragen Strahlen nur noch diese paar hundert Dreiecke. So sitzt der Falter auf der Wand, dem Türblatt oder dem Tisch und
@@ -73,9 +75,10 @@ Außerdem gilt für alles der Regler „Umgebung“.
 
 - Zwei Zeichenaufrufe (nahe Insekten, ferne Punkte), zwei Programme, dazu ein kleines für die Rücklese; keine Lampe, ein Bild 512².
 - Ein nahes Insekt rund 1100 Dreiecke; Haare wachsen nur, wenn es groß im Bild ist.
-- Rechenzeit gemessen im Feature-Lauf (Rechner ohne Grafikkarte): 0,1–0,2 ms je Bild mit rund 35 Insekten am Beet; die Rücklese der Blumen 2 bis 3 ms,
-  alle paar Meter einmal. Programme im Garten 186–189, höchstens 16 Bilder je Programm.
-- Aufgebaut wird in Schritten, sobald zum ersten Mal jemand fliegt; das Laden wird nicht länger. Nichts läuft, wenn niemand fliegt; steht die Kamera, bitten nahe Insekten um jedes Bild, ferne um fünfzehn je Sekunde.
+- Rechenzeit gemessen im Feature-Lauf 51210240850 (Rechner ohne Grafikkarte): 0,1–0,3 ms je Bild; die Rücklese der Blumen 1 bis 3 ms, alle paar Meter
+  einmal; höchstens 16 Bilder je Programm.
+- Aufgebaut wird in Schritten, sobald zum ersten Mal jemand fliegt; das Laden wird nicht länger. Im Feature-Lauf zusammen 94 ms, das längste Stück 26 ms.
+- Das Ertasten (Ruheplätze, Fenster, Tische, Nisthilfen) bekommt höchstens eine Millisekunde je Bild und nur, wenn etwas Neues in der Nähe ist. Nichts läuft, wenn niemand fliegt; steht die Kamera, bitten nahe Insekten um jedes Bild, ferne um fünfzehn je Sekunde.
 
 ## Tests
 
