@@ -693,7 +693,7 @@ export const ROBBEET = (() => {
     const E = ketten(M);
     ROBFORM.kit(K, 'ketteX').kette(E.x);
     ROBFORM.kit(K, 'ketteY').kette(E.y);
-    // what falls from the rose: seen only while it waters
+    // what falls from the rose: seen only while it waters, bright threads against the dark earth
     K.teil('Wasser');
     const W = ROBFORM.kit(K, 'strahl'),
       [x, y] = M.start,
@@ -701,7 +701,7 @@ export const ROBBEET = (() => {
     for (let q = 0; q < 13; q++) {
       const r = q < 1 ? 0 : q < 5 ? 0.0085 : 0.0172,
         a = q < 5 ? (q * PI) / 2 : (q * PI) / 4 + 0.3;
-      W.put({ art: 'rohr', f: 'hellblau', p: [[x + r * cos(a), y + r * sin(a), z], [x + r * 1.5 * cos(a), y + r * 1.5 * sin(a), z - 0.066], [x + r * 1.75 * cos(a), y + r * 1.75 * sin(a), z - STRAHL]], r: 0.0011, biege: 0, seg: 4, zu: false }, 'vsw_nass'); // prettier-ignore
+      W.put({ art: 'rohr', f: 'weiss', p: [[x + r * cos(a), y + r * sin(a), z], [x + r * 1.5 * cos(a), y + r * 1.5 * sin(a), z - 0.066], [x + r * 1.75 * cos(a), y + r * 1.75 * sin(a), z - STRAHL]], r: 0.0013, biege: 0, seg: 4, zu: false }, 'vsw'); // prettier-ignore
     }
     kasten(K, R, M);
     K.col(-M.hw, M.hw, -M.bd, M.bd, 0, M.h + 0.05);
