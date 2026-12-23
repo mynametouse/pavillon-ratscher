@@ -32,17 +32,19 @@ Was es für den Garten nicht zu kaufen gibt, heißt im Namen und in `PFGERAET.st
   seinem Schatten davon.
 - Das Huhn (`tiere/tiere_koerper.js`) hat seit hier Kragen, Flügel und Schwanzfedern und kippt beim Picken nach vorn.
 - E am Gerät geht vor „anfassen“ (`prio: 2.3`, `gg/gg_griff.js` hat 2).
+- **Stiller Neubau:** Dinge mit Pflanzen baut `gb_3d.js` neu, sobald deren Bilder geladen sind und in jeder neuen Woche, ohne `gbau:geaendert` zu melden. Wer Teile eines Dings bewegt, vergleicht deshalb vor jedem Schritt
+  `GB3D.LIVE.get(id)` mit dem, was er festhält (Anfang von `schritt` in jedem `rob_leben*.js`). Sonst bewegt er ein Modell, das niemand mehr sieht, und alle Zahlen stimmen trotzdem. Prüfungen im Browser sehen darum auf `GB3D.LIVE.get(id).group`.
 - `GRASS.robot([{ z, von, bis, t, w }], t)`: gemähte Zellen mit Zeit und Fahrtrichtung; Halme und Blumen lesen denselben Kanal wie der Rasenmäher von Hand.
 
 ## Kosten
 
-- Ein Stoff, ein Bild, **kein neues Zeichenprogramm** (das Netz benutzt den Maschendraht, der Regen den Wasserstoff der Versorgung), kein neues Licht.
-- Gemessen auf Actions (im Bild mit dem Ding weniger ohne): Mäher in Fahrt 4 Aufrufe, Station 7, Beetroboter 13, Ventilkasten 2, Erntenetz 4. Bauen eines Geräts etwa 10 ms.
+- Ein Stoff, ein Bild, **kein neues Zeichenprogramm** (das Netz benutzt den Maschendraht, der feine Regen das Programm für klaren Kunststoff aus `vs_wasser_bild.js`), kein neues Licht.
+- Gemessen auf Actions (im Bild mit dem Ding weniger ohne): Mäher in Fahrt 4 Aufrufe und 11.000 Dreiecke, Station 7 und 27.000, Beetroboter samt Gemüse 17 und 33.000, Ventilkasten 2 und 800, Erntenetz 4 und 20.000, Hühnerstall 12 und 36.000, Erntearm 14 und 13.000. Bauen eines Geräts etwa 10 ms.
 - Es bewegt sich nur, wo man zu Fuß in der Nähe ist (18 bis 30 m); sonst steht alles dort, wo die Uhr es haben will.
 
 ## Tests
 
-- `node --test viz3/test/unit/natur_roboter.test.mjs`: Rasen und Bahnen, ganzer Tag ohne Sprung, Formen (Dreiecke, Normalen, Maße), Preis und Bauschritt zu jedem Teil, Runden des Beetroboters, Weg der Äpfel, Dachfenster in jeder Größe, Tropfer an jeder Tomate, Wege der Hühner, der Arm erreicht jede Frucht ohne Sprung, die Karre hält Abstand.
+- `node --test viz3/test/unit/natur_roboter.test.mjs`: Rasen und Bahnen, ganzer Tag ohne Sprung, Formen (Dreiecke, Normalen, Maße), Preis und Bauschritt zu jedem Teil, Runden des Beetroboters, Weg der Äpfel, Dachfenster in jeder Größe, Tropfer an jeder Tomate, Wege der Hühner, der Arm erreicht jede Frucht ohne Sprung, die Karre hält Abstand, der feine Regen bleibt im Kreis und über dem Boden, jeder Antrieb merkt den stillen Neubau.
 - `natur_roboter:maeher|beet|wasser|ernte|glas|huehner|arm|karre|trommel` im Browser (Garten von heute, Bauphase 0), Bilder in `out/natur_roboter/`. `natur_roboter_bilder` rechnet die Karten (`tools/garten/bilder.py`, Regeln mit `v25-roboter`).
 
 ## Angenommen
