@@ -644,6 +644,11 @@ export const GGIDEEN = (() => {
           }),
           pause
         );
+      // natur-ideen: an idea by theme or wish swings as the style gardens do (o.gerade: as the generator drew it)
+      if (idee && !o.gestalt && !o.gerade) {
+        await pause();
+        GBIDEEN.schwinge(idee, site ? { site } : {});
+      }
       if (idee && site) {
         const fort = imWeg(idee, dinge);
         idee.best = Object.fromEntries(weg.map(k => [k, { weg: true }]).concat(fort.map(d => [d.key, { weg: true }])));

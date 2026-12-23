@@ -46,8 +46,9 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
 ## Kosten
 
 - Ein Ding: höchstens 4 400 Dreiecke und 6 Netze, Schaustücke (Tafel, Insektenhotel, Rankbogen, Lichterbogen) bis 8 000. Eine Lichterkette von 9 m: 3 300–8 000.
-- Shader-Programme an der Feuerecke: 187 bei Tag, 189 am Abend (Lauf 51205173104, `:abend`). Zeichenaufrufe und Dreiecke eines ganzen Abends sind noch **nicht**
-  verlässlich gemessen: der Vergleich im Test (`COST …`) mischt zwei verschiedene Zustände der Szene.
+- Shader-Programme an der Feuerecke: 187 bei Tag, 189 am Abend (Lauf 51205173104, `:abend`).
+- Ein voller Abend am Bungalow, 26 Dinge mit 21 Lampen (Lauf 51221594233, `:haus`, mit – ohne – wieder mit): 496 statt 413 Zeichenaufrufe, 2,09 statt
+  2,02 Millionen Dreiecke. Seitdem hat jede Laubkarte eine Rückseite (etwa doppelt so viele Dreiecke im Laub, gleich viele Aufrufe): noch nicht neu gemessen.
 - Der Takt läuft nur, solange etwas brennt; ohne ein einziges Ding wird nichts geladen und nichts gerechnet.
 
 ## Tests
@@ -60,7 +61,8 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
 
 ## Noch offen
 
-- Die Kosten eines ganzen Abends (Zeichenaufrufe, Dreiecke) sind noch zu messen: Zeile `COST …` aus `natur_aussen:haus`.
+- Lichterketten am Abend und in der Nacht hat noch niemand im Bild gesehen (am Tag ja): Bilder `k_abend_…`, `k_nacht_…` aus `natur_aussen:kette`.
+- Kartenbilder neu rechnen: Liste `viz3/extra/natur-aussen/bilder_neu.txt`, Thema `natur_aussen_bilder`; danach die Liste leeren.
 
 ## Für den Lead
 

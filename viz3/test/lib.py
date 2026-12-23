@@ -64,9 +64,11 @@ def werkzeug(pg, wid, timeout=60000):
     picture (#ggwerk), everything else stands in the window „Werkzeuge“ of the bar."""
     sel = lambda wo: f'{wo} [data-w="{wid}"], {wo} [data-knopf="{wid}"]'
     if pg.evaluate("s => (e => !!e && e.getClientRects().length > 0)(document.querySelector(s))", sel('#ggwerk')):
-        return pg.click(sel('#ggwerk'), timeout=timeout)
+        pg.click(sel('#ggwerk'), timeout=timeout)
+        return True
     if pg.evaluate("GG.fenster !== 'werkzeuge'"): pg.click('#ggtop [data-gg=werkzeuge]', timeout=timeout)
     pg.click(sel('#ggpop'), timeout=timeout)
+    return True
 
 def regal(pg, fach, gruppe=None, timeout=60000):
     """… one of the seven shelves by a real click on its sign, and one of its groups by a click on its tile (a long shelf shows its groups first)."""
