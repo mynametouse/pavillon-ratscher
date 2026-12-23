@@ -1,6 +1,6 @@
 # Zweite Welle zusammengeführt: V23c (`natur-zusammen`)
 
-Zweig `feat/natur-zusammen`, Grundlage `feat/natur-v23b` mit der neuen Ordnung (`docs/features/natur-ordnung.md`). Hier steht, was drin ist, was an den Nahtstellen entschieden wurde, was es jetzt
+Zweig `feat/natur-zusammen`, Grundlage `feat/natur-v23b` (3aeca53, zum Veröffentlichen) mit der neuen Ordnung (`docs/features/natur-ordnung.md`). Hier steht, was drin ist, was an den Nahtstellen entschieden wurde, was es jetzt
 doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigenen Beschreibung `docs/features/natur-<name>.md`.
 
 ## Was drin ist
@@ -8,11 +8,13 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
 | Thema | Stand | Thema | Stand | Thema | Stand |
 |---|---|---|---|---|---|
 | bach | dc67b20 | ernte | 50c2460 | boden | e27c11b |
-| stauden | 6b703de | hand | 6aea1b9 | jahre | 5e6c5b8 |
+| stauden | 15e052d | hand | 0ee1669 | jahre | 5e6c5b8 |
 | haeuser | a427611 | tagebuch | 694c7f4 | tierchen | 7c3f194 |
 | spass | dd45296 | last | 0ecc653 | gaeste | a2246e1 |
 | nah | 977e0be | stimmung | 86e84b6 | pfade | f927d7c |
 | klang | 758b12b | innen | 79ca6e1 | hirnholz | b23e436 |
+
+Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen 2d82c25, ideen 017beb5.
 
 ## Wo man es findet
 
@@ -37,7 +39,8 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 
 - **Ein Küchengarten statt zwei.** `flaechen` hatte ein Gemüsebeet im freien Beet, `ernte` einen Küchengarten zum Ernten. Jetzt gibt es eine Bepflanzung
   „Küchengarten“ (`gemuese`): Ein fast gerades Beet bekommt gerade Reihen (`GPKUECHE.garten`), ein geschwungenes die Anordnung von `flaechen` mit den Sorten von `ernte`
-  (`GPKUECHE.sorten`). Beides lässt sich ernten, auch mit den feinen Modellen von `stauden`: Was geerntet ist, fehlt.
+  (`GPKUECHE.sorten`). Beides lässt sich ernten, auch mit den feinen Modellen von `stauden`: Was geerntet ist, fehlt. Die Früchte hängt `ernte` auf, die Modelle lassen ihre eigenen
+  weg (`GBSTAUDE.fruechte(false)`), jetzt auch bei Zucchini, Buschbohne und Erbse; sonst hingen sie doppelt und blieben nach dem Pflücken hängen.
 - **Eine Innenverkleidung.** Ein gedämmtes Haus (`budget`) ist innen schon verbrettert. `innen` legt dort keine zweite Schicht davor, sondern gibt der
   vorhandenen die gewählte Oberfläche; ein Eichenboden bleibt, solange man keinen anderen wählt.
 - **Regen klingt einmal.** `klang` rechnet den Regen nach Dach und Boden, der Ton aus `stimmung` schweigt dann.
