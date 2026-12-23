@@ -119,7 +119,7 @@ with lib.browser() as b:
            and 'Gartenlaube' in cut['kopf'] and cut['dach'] > 0, json.dumps(cut, ensure_ascii=False))
         # ---- a card arms a thing; clicks into the room set it; it stays armed; Esc ends
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => c.querySelector('b').textContent)")
-        ck('the shelf lists things that fit (chairs, tables, lamps …)', 'Hocker' in cards and 'Holztisch' in cards and len(cards) >= 15, json.dumps(cards, ensure_ascii=False))
+        ck('the shelf lists things that fit (chairs, tables, lamps …)', 'Hocker' in cards and 'Esstisch' in cards and 'Lampe' in cards and len(cards) >= 15, json.dumps(cards, ensure_ascii=False))
         # (natur-ordnung: a long shelf shows its groups as tiles; v26-menue: the stools are one card among „Sitzen und Tische“, the wooden one its first kind)
         SITZEN = '#ggbib h5[data-gruppe="Sitzen und Tische"]'
         zu = E("s => (h => !!h && h.classList.contains('zu') && +h.dataset.n >= 3)(document.querySelector(s))", SITZEN)

@@ -178,14 +178,14 @@ export const GG = (() => {
       order: 10,
       ansicht: ['plan'],
       was: 'Setzen',
-      wie: 'Eine Karte links anklicken, dann in den Plan klicken. Fertige Ecken kommen als Ganzes.',
+      wie: 'Karte links anklicken, dann in den Plan klicken. „6 Arten“ zeigt andere Ausführungen.', // v26-menue
     },
     {
       id: 'setzen-vogel',
       order: 10,
       ansicht: ['vogel'],
       was: 'Setzen',
-      wie: `Eine Karte links anklicken, dann in den Garten klicken. ${T('R')} dreht vorher. Fertige Ecken kommen als Ganzes.`,
+      wie: `Karte links anklicken, dann in den Garten. ${T('R')} dreht vorher. „6 Arten“: andere Ausführungen.`, // v26-menue: one line
     },
     {
       id: 'setzen-fuss',
