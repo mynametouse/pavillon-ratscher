@@ -3,7 +3,7 @@
 // können, so wie alle anderen Geräte“. Every machine is a type of the catalogue (group „Werkstatt“, shelf „Technik“) in the sizes that are really sold.
 // Beside what the catalogue wants each type carries `masch`, so that others can reckon with it (werk/platz.js, fert/*.js):
 //   masch: { id, name, rang, masse(o), frei(o), technik(o) }
-//   frame: the middle is 0/0, x along the width w, +y the front – where the person stands –, z up from the floor; metres
+//   frame: the middle is 0/0, x along the width w, +y the front – where the person stands, −x on his right –, z up from the floor; metres
 //   rang        its place in the way of the wood: lager zuschnitt hobel leim trocken plan fraes schleif oel regal neben
 //   masse(o)  → { w, d, h }
 //   frei(o)   → { flaechen: [{ art: 'person' | 'ein' | 'aus' | 'tuer', r: [x0, x1, y0, y1] }], op: [x, y], ein: [x, y], aus: [x, y], holz: [[x, y] …], lang }
@@ -12,6 +12,11 @@
 //               kw while it works · anlauf: how much more it draws while it starts · luft m³/h it needs, from its ports (stutzen, mm) at 20 m/s ·
 //               foerdert m³/h a dust extractor blows free · db at the ear of the one who works, dB(A)
 // Numbers are those of data sheets and shop pages (QU: which page, which day; no maker's name stands in the program), or they are said to be assumed (ann).
+import { MODFORM } from '../werk/mod_form.js';
+import { MODSAEGE } from '../werk/mod_saege.js';
+import { MODZUSCHNITT } from '../werk/mod_zuschnitt.js';
+import { MODSCHLEIF } from '../werk/mod_schleif.js';
+import { MODNEBEN } from '../werk/mod_neben.js';
 export const WSMASCH = (() => {
   const TAG = '23.12.2026',
     QU = {
@@ -47,11 +52,27 @@ export const WSMASCH = (() => {
     // a rectangle of floor that has to stay free
     f = (art, x0, x1, y0, y1) => ({ art, r: [r2(x0), r2(x1), r2(y0), r2(y1)] }),
     P = 0.9, // a person needs that much depth to work
-    { max, min, round, PI } = Math,
+    { max, min, round, abs, PI } = Math,
     lang = (o, d) => max(0.3, min(8, Number.isFinite(o.lang) ? o.lang : d));
 
   const L = [];
-  const mach = (id, name, rang, text, x) => L.push(Object.assign({ id, name, rang, text }, x));
+  // Below a machine is written down as one draws it from the front, x to the right. Who stands before it has −x on his right: so it is changed over once, here
+  // and in its model (fest: not – the sawmill, its head parks at +x)
+  const um = F => {
+    const p = q => [r2(-q[0]) || 0, q[1]];
+    return Object.assign(F, {
+      flaechen: F.flaechen.map(e => ({ art: e.art, r: [r2(-e.r[1]) || 0, r2(-e.r[0]) || 0, e.r[2], e.r[3]] })),
+      op: p(F.op),
+      ein: p(F.ein),
+      aus: p(F.aus),
+    });
+  };
+  const mach = (id, name, rang, text, x) => {
+    const M = Object.assign({ id, name, rang, text }, x),
+      frei = M.frei;
+    if (!M.fest) M.frei = o => um(frei(o));
+    L.push(M);
+  };
   // a choice of the panel: its key, its name, the usual one, [value, word, more]
   const W = (k, name, def, opt, wenn) =>
     Object.assign(
@@ -77,6 +98,7 @@ export const WSMASCH = (() => {
     'lager',
     'Sägt Bretter aus dem eigenen Stamm. Die Schienen kommen in Stücken, die Länge lässt sich jederzeit ändern.',
     {
+      fest: true,
       wahl: [
         W(
           'l',
@@ -1202,16 +1224,50 @@ export const WSMASCH = (() => {
       q = e && e.opt.find(p => p.id === String(o[e.k] ?? e.def));
     return M.name + (q ? `, ${e.name} ${q.name}` : '');
   }
-  // models by id, put here by werk/mod_*.js: (K, o, m: its measures, t: its technik, B) → { info, … } | nothing. Without one a machine is a plain box and has no
-  // card on the shelf
-  const MODELL = {};
+  // the models (werk/mod_*.js): (S, { o, m: its measures, t: its technik, K, B }) → { cols } | nothing; S collects the shapes. Without one a machine is a plain
+  // box and has no card on the shelf
+  const MODELL = {
+    'ws-blockbandsaege': (S, { o, m, K }) => {
+      const q = saegeO(o),
+        L = MODSAEGE.stamm(q);
+      MODSAEGE.ganz(S, q, { z: L.z });
+      // a log lies on it, in the bark of the garden's own logs; its cut is fresh
+      S.teil('Stamm');
+      K.teil('Stamm');
+      K.prism('stamm', 'x', L.x0, L.x1, L.poly);
+      const b = L.poly[0][0];
+      S.kasten('fichte', L.x0 - 0.001, L.x1 + 0.001, -abs(b) + 0.004, abs(b) - 0.004, L.z - 0.004, L.z + 0.0015, {
+        k: 0,
+        lang: 'x',
+      });
+      for (const s of [-1, 1])
+        S.flaeche('stirn', 'x', s < 0 ? L.x0 - 0.002 : L.x1 + 0.002, L.poly.map(p => [p[0] * 0.95, L.c + (p[1] - L.c) * 0.95]), [-L.r, L.r, L.c - L.r, L.c + L.r], s); // prettier-ignore
+      return { cols: [[-m.w / 2, m.w / 2, -0.55, 0.55, 0, 0.56], [L.x0, L.x1, -L.r, L.r, 0.5, L.z], [m.w / 2 - 0.9, m.w / 2 - 0.1, -m.d / 2 + 0.1, m.d / 2, 0, m.h]] }; // prettier-ignore
+    },
+    'ws-kappsaege': (S, { o, m }) => MODZUSCHNITT.kappsaege(S, kappO(o), m),
+    'ws-tischkreissaege': (S, { o, m }) => MODZUSCHNITT.tischsaege(S, { ...tischO(o), b: tischB(o) }, m),
+    'ws-trommelschleifer': (S, { o, m }) => MODSCHLEIF.trommel(S, { breite: trommelO(o) }, m),
+    'ws-breitband': (S, { o, m }) => MODSCHLEIF.breitband(S, { breite: breitO(o) }, m),
+    'ws-kantenschleifer': (S, { o, m }) => MODSCHLEIF.kanten(S, { band: kantO(o) }, m),
+    'ws-absaugung': (S, { o, m }) => MODNEBEN.absaugung(S, { groesse: saugO(o) }, m),
+    'ws-kompressor': (S, { o, m }) => MODNEBEN.kompressor(S, { kessel: kesselO(o) }, m),
+    'ws-bohrmaschine': (S, { o, m }) => MODNEBEN.bohr(S, { tisch: bohrO(o) }, m),
+  };
   function klein(K, T0, o, B) {
     const M = BY.get(T0.id),
       m = M.masse(o),
       t = M.technik(o);
     K.phase(1);
-    if (MODELL[T0.id]) Object.assign(B, MODELL[T0.id](K, o, m, t, B) || {});
-    else {
+    if (MODELL[T0.id]) {
+      const S = MODFORM.sammler(),
+        q = { o, m, t, K, B };
+      let x = null;
+      if (M.fest) x = MODELL[T0.id](S, q);
+      else S.spiegel(() => (x = MODELL[T0.id](S, q)));
+      MODFORM.inTeile(K, S);
+      for (const [a, b, ...c] of (x && x.cols) || [[-m.w / 2, m.w / 2, -m.d / 2, m.d / 2, 0, m.h]])
+        M.fest ? K.col(a, b, ...c) : K.col(-b, -a, ...c);
+    } else {
       K.teil('Maschine');
       K.box('vs_grau', -m.w / 2, m.w / 2, -m.d / 2, m.d / 2, 0, m.h, 'z');
       K.col(-m.w / 2, m.w / 2, -m.d / 2, m.d / 2, 0, m.h);
