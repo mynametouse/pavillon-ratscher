@@ -188,8 +188,11 @@ if (TEILE.includes('baeume')) {
     await zieh(p, q);
     const m = J(`BE.baum(${b.i})`),
       soll = [vorher.x + b.d[0], vorher.y + b.d[1]];
-    // (taken at its crown the way is a little shorter than on the ground: what one took stays under the pointer)
-    pr(`${b.name}: gezogen steht er dort`, nah([m.x, m.y], soll, 0.3 * Math.hypot(...b.d)) && J(`(g => !!g && g.art === 'baum' && g.id === ${b.i})(BE.treffer(${JSON.stringify(q)}))`), { soll, ist: [m.x, m.y], unter: J(`BE.treffer(${JSON.stringify(q)})`) });
+    // (taken high in its crown the way is shorter than on the ground, by as much as the point is nearer to the eye: what one took stays under the pointer –
+    // unless another crown stands before it there)
+    const u = J(`BE.treffer(${JSON.stringify(q)})`);
+    pr(`${b.name}: gezogen steht er dort`, nah([m.x, m.y], soll, 0.42 * Math.hypot(...b.d)) && Math.hypot(m.x - vorher.x, m.y - vorher.y) > 0.5 * Math.hypot(...b.d), { soll, ist: [m.x, m.y] });
+    if (b.i < 2e6) pr(`${b.name}: … und bleibt unter dem Zeiger`, !!u && u.art === 'baum' && u.id === b.i, u);
     pr(`${b.name}: … und wird dort gezeichnet`, m.bild && nah([m.bild[0] - vorher.bild[0], m.bild[1] - vorher.bild[1]], [m.x - vorher.x, m.y - vorher.y], 0.1), { vorher: vorher.bild, ist: m.bild });
     if (vorher.kol) pr(`${b.name}: … und man läuft dort dagegen`, m.kol && nah([m.kol[0] - vorher.kol[0], m.kol[1] - vorher.kol[1]], [m.x - vorher.x, m.y - vorher.y], 0.1), { vorher: vorher.kol, ist: m.kol });
     if (vorher.stamm) {
@@ -339,7 +342,8 @@ if (TEILE.includes('haeuser')) {
   for (const [id, name] of NB) {
     const k = JSON.stringify(id),
       v = J(`BE.mitte(${k})`),
-      kol0 = J(`BE.kol()`);
+      kol0 = J(`BE.kol()`),
+      wand0 = J(`BE.waende()`);
     if (!v || !Number.isFinite(v.m[0])) {
       pr(`${name}: hat eine Gestalt`, false, v);
       continue;
@@ -360,8 +364,9 @@ if (TEILE.includes('haeuser')) {
     // (taken at its roof the way is a little shorter than on the ground)
     pr(`${name}: 2 m gezogen steht es dort`, nah([m.m[0] - v.m[0], m.m[1] - v.m[1]], [1.6, -1.2], 0.7), [m.m[0] - v.m[0], m.m[1] - v.m[1]]);
     pr(`${name}: … und wird dort gezeichnet`, m.bild && nah(m.bild, [m.m[0] - v.m[0], m.m[1] - v.m[1]], 0.02), { bild: m.bild });
-    const kn = J(`BE.anders(BE.kol(), ${JSON.stringify(kol0)})`);
-    pr(`${name}: was man anstößt, geht mit`, kn > 0, kn + ' Kanten');
+    // (the near ones have posts and walls of their own, the larger ones the walls of the village's houses)
+    const kn = [J(`BE.anders(BE.kol(), ${JSON.stringify(kol0)})`), J(`BE.anders(BE.waende(), ${JSON.stringify(wand0)})`)];
+    pr(`${name}: was man anstößt, geht mit`, kn[0] + kn[1] > 0, kn.join(' Stützen und Möbel, ') + ' Wände');
     pr(`${name}: gespeichert als Heute`, J(`!!(BE.heute().ding || {})[${k}]`), J(`BE.heute().ding || {}`));
     entwurf(name);
     E(`GGBEST.drehe('h:' + ${k}, 5); 0`);
@@ -377,8 +382,8 @@ if (TEILE.includes('haeuser')) {
     await zurueck();
     pr(
       `${name}: „Rückgängig“ bringt alles zurück`,
-      nah(J(`BE.mitte(${k})`).m, v.m, 0.005) && J(`BE.anders(BE.kol(), ${JSON.stringify(kol0)})`) === 0,
-      { ist: J(`BE.mitte(${k})`).m, soll: v.m, kanten: J(`BE.welche(BE.kol(), ${JSON.stringify(kol0)})`), ding: J(`BE.heute().ding || {}`) }
+      nah(J(`BE.mitte(${k})`).m, v.m, 0.005) && J(`BE.anders(BE.kol(), ${JSON.stringify(kol0)})`) === 0 && J(`BE.anders(BE.waende(), ${JSON.stringify(wand0)})`) === 0,
+      { ist: J(`BE.mitte(${k})`).m, soll: v.m, kanten: J(`BE.welche(BE.kol(), ${JSON.stringify(kol0)})`), waende: J(`BE.welche(BE.waende(), ${JSON.stringify(wand0)})`), ding: J(`BE.heute().ding || {}`) }
     );
   }
   // two of them stay put right for the start anew

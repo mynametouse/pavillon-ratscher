@@ -578,7 +578,11 @@ export const GBBEST = (() => {
       fehlt: GFEHLT.has(idx),
       neu: NEUB.has(idx),
       art: NEUB.has(idx) ? NEUB.get(idx).art : null, // v27-arten
-      wo: GBFERN.wo(o[0] + (d ? d[0] : 0), o[1] + (d ? d[1] : 0)), // v27-ferne: 'garten' | 'nachbar' | 'umgebung'
+      z: NEUM.has(idx) ? NEUM.get(idx).z : 0, // (v27-ferne: the ground it stands on)
+      // v27-ferne: 'garten' | 'nachbar' | 'umgebung' (worked out when asked)
+      get wo() {
+        return GBFERN.wo(this.x, this.y);
+      },
     };
   }
   // ---------------- garten-bestand2: trees the model lacks ----------------
