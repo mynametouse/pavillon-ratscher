@@ -1,8 +1,6 @@
-# feat/natur-blick (V26): what looked like a computer's from near by (docs/features/v25-blick.md): between the garden's gate and the brook, the blossoms of planned trees and shrubs
-v25_blick:tor,bluete
-# today's small things can still be moved, taken away and sat on (garden/garten_heute.js, new shapes)
-garten_heute
-# the bank and the steps (garden/stream_geo.js: the cut under the top step)
-natur_bach
-# the mist lies in the ditch and lets go near the eye
-natur_stimmung
+# feat/natur-blick (V27a, „arten“): trees and shrubs that stand already, of forty-six kinds – set with the real mouse, what they cost, loaded anew
+v27_arten:setzen
+# … every kind side by side in January, May, June and October
+v27_arten:bogen,reihe
+# the garden of today put right (site.heute): the seven kinds of before, sizes, „steht nicht“, the published plan, broken values
+garten_bestand2

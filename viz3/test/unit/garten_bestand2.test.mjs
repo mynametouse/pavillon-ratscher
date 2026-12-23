@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GBBESTREIN } from '../../src/gbau/gb_bestand_rein.js';
 
-const { ARTEN, baumLies, baumListe, hoehe, hoeheSchritt, kroneBand, krone, kroneSchritt, dingLies, dingListe } = GBBESTREIN;
+const { ARTEN, baumLies, baumListe, hoehe, hoeheSchritt, kroneBand, krone, kroneSchritt, dingLies, dingListe } =
+  GBBESTREIN;
 // where a made-up site has its trees
 const ORIG = [
   [0, 0],
@@ -14,13 +15,28 @@ const ORIG = [
 ];
 const rund = L => JSON.parse(JSON.stringify(baumListe(baumLies(L, ORIG), ORIG)));
 
-test('the kinds a tree can be added as: a name, a kind of the tree kit, a usual size in the limits', () => {
-  assert.deepEqual(Object.keys(ARTEN), ['apple', 'cherry', 'alder', 'willow', 'birch', 'spruce', 'tree']);
-  for (const A of Object.values(ARTEN)) {
-    assert.ok(A.name && /^[A-ZÄÖÜ]/.test(A.name));
-    assert.ok(['apple', 'oakA', 'alder', 'bushB', 'aspen', 'pine', 'ash'].includes(A.kit));
-    assert.equal(hoehe(A.h), A.h);
-    assert.ok(A.r > 0.5 && A.r < A.h);
+// v27-arten: from seven kinds to forty-six; the seven of V26 keep their ids, so a plan of then finds its trees again
+test('the kinds a tree can be added as: a name, a group, a kind of the tree kit, a usual and an old size in the limits', () => {
+  const ids = Object.keys(ARTEN),
+    zahl = g => ids.filter(id => ARTEN[id].gruppe === g).length;
+  for (const id of ['apple', 'cherry', 'alder', 'willow', 'birch', 'spruce', 'tree']) assert.ok(ARTEN[id], id);
+  assert.deepEqual([ids.length, zahl('laub'), zahl('nadel'), zahl('obst'), zahl('strauch')], [46, 24, 7, 4, 11]);
+  assert.equal(new Set(ids.map(id => ARTEN[id].name)).size, 46);
+  for (const [id, A] of Object.entries(ARTEN)) {
+    assert.ok(A.name && /^[A-ZÄÖÜ]/.test(A.name), id);
+    assert.ok(/^(apple|oakA|oakB|alder|birke|weide|aspen|kirsche|pine|ash|bush[ABCD])$/.test(A.kit), id);
+    assert.equal(hoehe(A.h), A.h, id);
+    assert.ok(A.r > 0.5 && A.r < A.h, id);
+    // small, medium, grown, old: each larger than the one before, all within the limits
+    const G = [0, 1, 2, 3].map(s => GBBESTREIN.groesse(id, s));
+    assert.deepEqual(G[2], [A.h, A.r], id);
+    assert.deepEqual(G[3], A.alt, id);
+    for (let s = 0; s < 4; s++) {
+      assert.equal(hoehe(G[s][0]), G[s][0], id);
+      // (what the band of its shape makes of it: at most a twelfth)
+      assert.ok(Math.abs(krone(G[s][1], G[s][0], A.r / A.h) / G[s][1] - 1) < 0.085, `${id} ${s}: ${G[s]}`);
+      if (s) assert.ok(G[s][0] > G[s - 1][0] && G[s][1] > G[s - 1][1], id + ' ' + s);
+    }
   }
 });
 
@@ -30,25 +46,57 @@ test('a plan from before (V20v): four numbers per tree, read and written back un
     [10, 5, -2, 0],
   ];
   const Z = baumLies(alt, ORIG);
-  assert.deepEqual([...Z.M], [
-    [0, [3, 1.5]],
-    [1, [-2, 0]],
-  ]);
+  assert.deepEqual(
+    [...Z.M],
+    [
+      [0, [3, 1.5]],
+      [1, [-2, 0]],
+    ]
+  );
   assert.equal(Z.G.size + Z.F.size + Z.N.size + Z.nr, 0);
   assert.deepEqual(rund(alt), alt);
 });
 
 test('a tree is named by where the site has it: the nearest within 30 cm, each tree once; nonsense is left out', () => {
   const Z = baumLies(
-    [[0.1, -0.1, -1.5, 0.5], [9999, 9999, 1, 1], 'unsinn', [0, 0, 500, 0], [0, 0, 2, 2], null, [1, 2], [10.2, 5.1, NaN, 1], { x: 1 }],
+    [
+      [0.1, -0.1, -1.5, 0.5],
+      [9999, 9999, 1, 1],
+      'unsinn',
+      [0, 0, 500, 0],
+      [0, 0, 2, 2],
+      null,
+      [1, 2],
+      [10.2, 5.1, NaN, 1],
+      { x: 1 },
+    ],
     ORIG
   );
   assert.deepEqual([...Z.M], [[0, [-1.5, 0.5]]]);
   // a move of more than 80 m is no entry and does not take the tree away from the entry that follows
-  assert.deepEqual([...baumLies([[0, 0, 500, 0], [0, 0, 2, 2]], ORIG).M], [[0, [2, 2]]]);
+  assert.deepEqual(
+    [
+      ...baumLies(
+        [
+          [0, 0, 500, 0],
+          [0, 0, 2, 2],
+        ],
+        ORIG
+      ).M,
+    ],
+    [[0, [2, 2]]]
+  );
   assert.deepEqual(baumLies('kaputt', ORIG).M.size, 0);
   // a size is two numbers, „steht nicht“ a 0 or 1: an entry with anything else there is left out as a whole
-  const B = baumLies([[0, 0, 0, 0, 'a', 'b', 1], [10, 5, 1, 1, 12, 3, 'ja'], [15, 3.6, 0, 0, -4, 3], [-6.05, 28.21, 0, 0, 900, 0.01, 0]], ORIG);
+  const B = baumLies(
+    [
+      [0, 0, 0, 0, 'a', 'b', 1],
+      [10, 5, 1, 1, 12, 3, 'ja'],
+      [15, 3.6, 0, 0, -4, 3],
+      [-6.05, 28.21, 0, 0, 900, 0.01, 0],
+    ],
+    ORIG
+  );
   assert.equal(B.M.size + B.F.size, 0);
   assert.deepEqual([...B.G], [[2, [35, 0.3]]]);
   assert.deepEqual(baumLies([[0, 0, 1, 1]], null).M.size, 0);
@@ -64,14 +112,20 @@ test('size, „steht nicht“ and added trees: read, cleaned up, written in one 
     [-6.05, 28.21, 0.5, 0],
   ];
   const Z = baumLies(L, ORIG);
-  assert.deepEqual([...Z.M], [
-    [0, [1, -1]],
-    [2, [0.5, 0]],
-  ]);
-  assert.deepEqual([...Z.G], [
-    [3, [22, 7]],
-    [1, [12.5, 0]],
-  ]);
+  assert.deepEqual(
+    [...Z.M],
+    [
+      [0, [1, -1]],
+      [2, [0.5, 0]],
+    ]
+  );
+  assert.deepEqual(
+    [...Z.G],
+    [
+      [3, [22, 7]],
+      [1, [12.5, 0]],
+    ]
+  );
   assert.deepEqual([...Z.F].sort(), [0, 3]);
   // the added trees are the site's trees n0 + their number
   assert.deepEqual([...Z.N.keys()].sort(), [4, 5]);
@@ -88,11 +142,16 @@ test('size, „steht nicht“ and added trees: read, cleaned up, written in one 
   ]);
   assert.deepEqual(rund(out), out);
   // an older page reads the first four numbers of an entry and leaves entries that do not start with numbers: the same check
-  const alt = out.filter(e => Array.isArray(e) && e.length >= 4 && e.slice(0, 4).every(Number.isFinite) && (e[2] || e[3]));
-  assert.deepEqual(alt.map(e => e.slice(0, 4)), [
-    [0, 0, 1, -1],
-    [-6.05, 28.21, 0.5, 0],
-  ]);
+  const alt = out.filter(
+    e => Array.isArray(e) && e.length >= 4 && e.slice(0, 4).every(Number.isFinite) && (e[2] || e[3])
+  );
+  assert.deepEqual(
+    alt.map(e => e.slice(0, 4)),
+    [
+      [0, 0, 1, -1],
+      [-6.05, 28.21, 0.5, 0],
+    ]
+  );
 });
 
 test('added trees: unknown kinds, broken numbers, a number twice and places far outside are left out; no number is given twice', () => {
@@ -107,7 +166,7 @@ test('added trees: unknown kinds, broken numbers, a number twice and places far 
       ['neu', 4, 1, 2, 'toString', 5, 2],
       ['neu', 5, 1, 2, 'birch', 99, 2],
       ['neu', 5, 7, 7, 'spruce', 9, 2],
-      ['neu', 999, 1, 2, 'apple', 5, 2],
+      ['neu', GBBESTREIN.MAX_NR, 1, 2, 'apple', 5, 2],
     ],
     ORIG
   );
@@ -115,9 +174,49 @@ test('added trees: unknown kinds, broken numbers, a number twice and places far 
   assert.equal(Z.nr, 6);
   // a number given up is kept (a draft that felled that tree does not fell the next one)
   assert.deepEqual(rund([['nr', 3]]), [['nr', 3]]);
-  assert.deepEqual(rund([['neu', 1, 0, 0, 'tree', 10, 3], ['nr', 5]]), [['neu', 1, 0, 0, 'tree', 10, 3], ['nr', 5]]);
-  assert.deepEqual(rund([['neu', 4, 0, 0, 'tree', 10, 3], ['nr', 5]]), [['neu', 4, 0, 0, 'tree', 10, 3]]);
-  assert.deepEqual(rund([['nr', -2], ['nr', 'x'], ['nr', 1e9]]), []);
+  assert.deepEqual(
+    rund([
+      ['neu', 1, 0, 0, 'tree', 10, 3],
+      ['nr', 5],
+    ]),
+    [
+      ['neu', 1, 0, 0, 'tree', 10, 3],
+      ['nr', 5],
+    ]
+  );
+  assert.deepEqual(
+    rund([
+      ['neu', 4, 0, 0, 'tree', 10, 3],
+      ['nr', 5],
+    ]),
+    [['neu', 4, 0, 0, 'tree', 10, 3]]
+  );
+  assert.deepEqual(
+    rund([
+      ['nr', -2],
+      ['nr', 'x'],
+      ['nr', 1e9],
+    ]),
+    []
+  );
+});
+
+// v27-arten: four hundred may stand (the way to today's stock is long), and numbers go on after some were taken out again
+test('at most 400 added trees, and a number above 400 is a number like any other', () => {
+  const L = Array.from({ length: 460 }, (_, i) => ['neu', i, i % 50, i % 40, 'birch', 12, 3]);
+  assert.equal(baumLies(L, ORIG).N.size, GBBESTREIN.MAX_NEU);
+  assert.equal(GBBESTREIN.MAX_NEU, 400);
+  assert.deepEqual(rund([['neu', 1203, 4, 5, 'eiche', 18, 6]]), [['neu', 1203, 4, 5, 'eiche', 18, 6]]);
+  assert.equal(
+    baumLies(
+      [
+        ['neu', 1, 400, -400, 'linde', 18, 6],
+        ['neu', 2, 401, 0, 'linde', 18, 6],
+      ],
+      ORIG
+    ).N.size,
+    1
+  );
 });
 
 test('heights: within 1.5 and 35 m, half a metre at a time below six metres and a metre above', () => {
@@ -188,7 +287,9 @@ test('small things and buildings: put right, not standing, both – only known k
   });
   assert.deepEqual(dingListe(dingLies(out, o)), out);
   // an older page (V20w) reads dx, dy, da of the keys it knows: the bench is put right, nothing else
-  assert.deepEqual(dingListe({ lage: { bank: { dx: 1.5, dy: -0.5, da: 30 } } }), { bank: { dx: 1.5, dy: -0.5, da: 30 } });
+  assert.deepEqual(dingListe({ lage: { bank: { dx: 1.5, dy: -0.5, da: 30 } } }), {
+    bank: { dx: 1.5, dy: -0.5, da: 30 },
+  });
   assert.deepEqual(dingListe({ lage: {}, fehlt: [], bau: [] }), {});
 });
 

@@ -11,6 +11,8 @@
 //   BWSTRAUCH.tick(x, y, doy)   the shrubs round the camera (again when it moved > 20 m, the day changed, a cell or a kind came)
 //   BWSTRAUCH.set({ on, r, cap }) on/off, radius (m), most shrubs drawn
 //   BWSTRAUCH.state()           { on, sp, cells, near, drawn, kinds, queue, dots, solid, pushes, err }
+//   BWSTRAUCH.ohne(L)           v27-ferne: no shrub is strewn within r of (x, y): [[x, y, r] …], all of them (gbau/gb_fernbaum.js: it does not stand there)
+//   BWSTRAUCH.umkreis(x, y, r, fn)   fn(x, y, height, width, species) for every one that stands within r
 // Solid from 1 m (the plan: like the trunks, a lower one is walked through): a body on foot goes round them (KERN.pushOut, below).
 import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
@@ -169,9 +171,42 @@ export const BWSTRAUCH = (() => {
           }
         }
     }
-    c.shrubs = new Float32Array(out);
-    solidOf(c);
+    c.alle = new Float32Array(out);
+    lichten(c);
     S.dirty = true;
+  }
+  // v27-ferne: what stands of a cell's shrubs – all but those in a circle somebody cleared
+  let OHNE = [];
+  function lichten(c) {
+    const A = c.alle,
+      L = OHNE.filter(
+        q =>
+          q[0] > c.i * CELL - 9 && q[0] < (c.i + 1) * CELL + 9 && q[1] > c.j * CELL - 9 && q[1] < (c.j + 1) * CELL + 9
+      );
+    c.shrubs = A;
+    if (L.length) {
+      const da = [];
+      for (let o = 0; o + 5 < A.length; o += 6)
+        if (!L.some(q => Math.hypot(A[o] - q[0], A[o + 1] - q[1]) < q[2])) da.push(...A.subarray(o, o + 6));
+      c.shrubs = new Float32Array(da);
+    }
+    solidOf(c);
+  }
+  function ohne(L) {
+    OHNE = L;
+    for (const c of BWKARTE.cells.values()) if (c.alle && c.shrubs) lichten(c);
+    S.dirty = true;
+    markDirty(true);
+  }
+  function umkreis(x, y, r, fn) {
+    if (!S.on || !S.G || !S.G.visible) return;
+    for (const c of BWKARTE.cells.values()) {
+      const A = c.shrubs;
+      if (!A || Math.max(Math.abs((c.i + 0.5) * CELL - x), Math.abs((c.j + 0.5) * CELL - y)) > CELL / 2 + r) continue;
+      for (let o = 0; o + 5 < A.length; o += 6)
+        if (Math.abs(A[o] - x) < r && Math.abs(A[o + 1] - y) < r)
+          fn(A[o], A[o + 1], A[o + 3], A[o + 4], S.sp[A[o + 2]].id);
+    }
   }
   // ---------- solid from 1 m ----------
   // each placed cell keeps its shrubs of 1 m and more in a 4 m hash ([x, y, r] each; r: 0.55 of the crown's radius – the outer twigs give
@@ -650,7 +685,7 @@ export const BWSTRAUCH = (() => {
       err: S.err,
     };
   };
-  Object.assign(S, { fromArten, tick, set, state, leaves, dots, pushOut });
+  Object.assign(S, { fromArten, tick, set, state, leaves, dots, pushOut, ohne, umkreis });
   return S;
 })();
 if (typeof window !== 'undefined') window.BWSTRAUCH = BWSTRAUCH;

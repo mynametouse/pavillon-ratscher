@@ -298,13 +298,13 @@ export const GGFENSTER = (() => {
         BOX.expandByPoint(V.set(b.x + b.r, z + b.h, -b.y + b.r));
       }
     } else if (sel.art === 'heute') {
-      const d = GBBEST.dinge().find(q => q.key === 'h:' + sel.id);
+      const d = GBBEST.dinge({ nachbar: true, haus: true }).find(q => q.key === 'h:' + sel.id); // v27-nachbarn: a building of the neighbours too
       if (d) {
         const [x, y] = d.r.c,
           z = KERN.ground(x, y) || 0,
           w = Math.max(d.r.hx, d.r.hy);
         BOX.expandByPoint(V.set(x - w, z, -y - w));
-        BOX.expandByPoint(V.set(x + w, z + 1, -y + w));
+        BOX.expandByPoint(V.set(x + w, z + (d.nachbar ? 4 : 1), -y + w));
       }
     }
     if (BOX.isEmpty()) return null;

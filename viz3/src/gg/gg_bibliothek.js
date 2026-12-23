@@ -13,6 +13,7 @@
 // cards belong together: gg/gg_familie.js. The search finds every variant by its name and shows the card with exactly that one.
 //   GG.bibliothek.zeige(id)   a shelf by its own name or by the one handed in („hecken“ opens „Wege“ at „Zaun, Hecke, Mauer“)
 //   GG.bibliothek.suche(q)    the search, with a word in it if one is given
+import { BASE } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { GG } from './gg_rahmen.js';
@@ -23,6 +24,7 @@ import { GGDATEN } from './gg_dinge_daten.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBBESTREIN } from '../gbau/gb_bestand_rein.js'; // v27-menue
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
@@ -50,9 +52,11 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
     el: null,
     arten: '', // the family whose variants are open under its card
     fokus: '', // the variant that gets the keys back after the list was drawn anew
+    teil: '', // v27-menue: the part of a long strip that is shown (broadleaf, conifer …)
   };
   // garten-klar: a shelf with more cards than this is a long one
-  const LANG = 24;
+  const LANG = 24,
+    RICHTIG = 40; // v27-menue: so many corrections of today are shown as cards, the last ones
   // the variant of every kind taken last { family: key }, kept for the next visit
   const ARTEN_KEY = 'pav-gg-arten-v1',
     artenOk = v =>
@@ -79,7 +83,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
   // which variant the card of a family shows: the one in the hand, else the one taken last
   const wahl = f => {
     const a = GG.armiert ? GGFAM.key(GG.armiert) : '';
-    return f.karten.includes(a) ? a : wahlen()[f.id] || '';
+    return f.karten.includes(a) || (f.alle && GG.armiert && GG.armiert.art === f.alle) ? a : wahlen()[f.id] || '';
   };
   function merkeArt(e) {
     const f = GGFAM.von(e),
@@ -390,9 +394,22 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
     id: 'bestand',
     name: 'Bestand',
     order: 90,
-    kopf: () =>
-      // garten-klar: two lines instead of six (what each thing can do stands in its properties)
-      '<p class="gg-leise">Was heute im Garten steht. Gewählt lässt es sich im Entwurf verschieben, abreißen oder ersetzen – der Garten von heute bleibt.</p>',
+    // garten-klar: two lines instead of six (what each thing can do stands in its properties). v27-menue (Falko, 23.12.2026: „um erstmal den heutigen Stand
+    // hinzubekommen“): above all groups the way to the photo, where one sees what does not stand right; what is on it already has no need of the way
+    kopf: () => {
+      const g = GG.bibliothek.gruppe,
+        an = !!(window.GGLUFT && window.GGLUFT.an);
+      if (g) return '';
+      return (
+        (an || !window.GGLUFT
+          ? ''
+          : `<button type="button" class="gg-heute-luft" data-heute="luft"><img src="${esc(BASE)}luftbild/garten.jpg" alt="" loading="lazy" decoding="async"><span><b>Stimmt hier alles?</b><small>Luftbild auflegen, Bäume und Häuser an ihren Platz ziehen</small></span></button>`) +
+        '<p class="gg-leise">Ziehen gilt bei Bäumen und Nachbarn überall, bei allem anderen nur im Entwurf.</p>'
+      );
+    },
+    klick: t => {
+      if (t.closest('[data-heute="luft"]') && window.GGLUFT) window.GGLUFT.oeffne('baum');
+    },
     eintraege: () => {
       const S = GPLAN.site ? GPLAN.site() : null,
         seen = new Set(),
@@ -444,31 +461,48 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
         jung: '<circle cx="32" cy="15" r="8"/><path d="M32 23v15M24 38h16"/><ellipse cx="32" cy="38.5" rx="12" ry="2"/>',
         weg: '<ellipse cx="16" cy="36" rx="6" ry="2.6"/><ellipse cx="30" cy="28" rx="6" ry="2.6"/><ellipse cx="44" cy="20" rx="6" ry="2.6"/>',
         ding: '<path d="M22 38V18h20v20M26 18v-4h12v4"/>',
+        haus: '<path d="M10 22 32 8l22 14M15 20v18h34V20M28 38V27h8v11"/>',
       };
-      for (const d of window.GBBEST && window.GBBEST.dinge ? window.GBBEST.dinge() : []) {
-        const id = d.key.slice(2);
+      // v27-menue: a building of the neighbours is put right, never a change of the draft – they are no things of the garden, dinge({ nachbar: true }) gives them
+      const nebenan = d => !!d.nachbar || /^h:nb-/.test(d.key),
+        D = window.GBBEST && window.GBBEST.dinge ? window.GBBEST.dinge.bind(window.GBBEST) : () => [];
+      for (const d of [...D().filter(d => !nebenan(d)), ...D({ nachbar: true }).filter(nebenan)]) {
+        const id = d.key.slice(2),
+          nb = nebenan(d);
         out.push({
           id: d.key,
           sel: ['heute', id],
           name: d.name,
+          ...(nb && { nb, such: 'nebenan bestand haus gebaeude grundstueck', frage: ['nachbar', 'nebenan'] }),
           bild:
+            (nb && window.GGLUFT && window.GGLUFT.ausschnitt(d.r)) ||
             bild('heute', id) ||
-            `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${d.weg ? ' stroke-dasharray="3 3"' : ''}>${HEUTE_SVG[d.art] || HEUTE_SVG.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
-          zeile: d.weg ? 'im Entwurf entfernt' : GBBEST.aend(d.key) ? 'im Entwurf verändert' : 'steht heute im Garten',
-          text:
-            d.name +
-            (d.fest
-              ? ' von heute – im Entwurf entfernen.'
-              : ' von heute – im Entwurf verschieben, drehen oder entfernen.'),
-          gruppe: 'Kleines von heute',
+            `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${d.weg ? ' stroke-dasharray="3 3"' : ''}>${(nb && HEUTE_SVG.haus) || HEUTE_SVG[d.art] || HEUTE_SVG.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
+          zeile: nb
+            ? 'steht nebenan'
+            : d.weg
+              ? 'im Entwurf entfernt'
+              : GBBEST.aend(d.key)
+                ? 'im Entwurf verändert'
+                : 'steht heute im Garten',
+          text: nb
+            ? d.name + ' – hinfliegen und an den echten Platz ziehen, R dreht. Das gilt überall, nicht nur im Entwurf.'
+            : d.name +
+              (d.fest
+                ? ' von heute – im Entwurf entfernen.'
+                : ' von heute – im Entwurf verschieben, drehen oder entfernen.'),
+          gruppe: nb ? 'Nachbarn' : 'Kleines von heute',
           klick: () => {
             GG.waehle('heute', id);
-            if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
+            // (v27-menue: with the photo on it is put right there)
+            if (nb && window.GGLUFT && window.GGLUFT.richtig) GG.ansicht('plan', { x: d.r.c[0], y: d.r.c[1], r: 18 });
+            else if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
           },
         });
       }
-      // garten-bestand: the trees of today in the garden – chosen, one can be felled in the draft
-      for (const b of window.GGBEST ? GGBEST.baeume() : [])
+      // garten-bestand: the trees of today in the garden – chosen, one can be felled in the draft (v27-menue: every tree one sees can be taken hold of where it
+      // stands; nineteen cards „Laubbaum“ do not say which is which – only what this draft has felled stays here, to stand again)
+      for (const b of window.GGBEST ? GGBEST.baeume().filter(q => q.weg) : [])
         out.push({
           id: 'baum' + b.idx,
           sel: ['baum', b.idx],
@@ -480,7 +514,56 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           klick: () => GG.waehle('baum', b.idx),
         });
       // garten-bestand2: „Hier steht ein Baum“ (the kinds of a tree the model lacks, to set) and what was put right (gg/gg_bestand.js)
-      if (window.GGBEST && GGBEST.regal) out.push(...GGBEST.regal());
+      if (window.GGBEST && GGBEST.regal) {
+        const L = GGBEST.regal(),
+          stehen = GGBEST.baeume().filter(b => !b.weg && !b.fehlt).length,
+          richtig = L.filter(e => e.art === 'richtig');
+        // v27-menue: the kinds of a tree that stands already are one card with parts; of a long list of corrections the last ones, and how many more there are
+        for (const e of L)
+          if (e.art === 'heutebaum') {
+            const A = GBBESTREIN.ARTEN[e.id] || {},
+              pf = A.pflanze && GPLAN.data && GPLAN.data.db && GPLAN.data.db.byId.get(A.pflanze); // („Hasel“ is „Haselnuss“ among the plants)
+            out.push(
+              Object.assign({}, e, {
+                teil: GGFAM.TEILE[A.gruppe] ? A.gruppe : 'laub',
+                kurz: A.kurz || '',
+                zaehlt: stehen,
+                auch: (pf && pf.name) || '',
+                such: [e.such, A.such, pf && pf.name, 'steht schon da vorhanden heute'].filter(Boolean).join(' '),
+                // (asked for as a whole: the card, not one kind of it)
+                ...(e === L[0] && {
+                  frage: ['baum setz', 'baume setz', 'baum fehlt', 'baum erganz', 'baum hinzu', 'bestand', 'bestehend'],
+                }),
+              })
+            );
+          } else if (e.art !== 'richtig') out.push(e);
+        const zeig = richtig.slice(-RICHTIG);
+        if (richtig.length > zeig.length)
+          zeig[zeig.length - 1] = Object.assign({}, zeig[zeig.length - 1], { rest: richtig.length - zeig.length });
+        out.push(...zeig);
+      }
+      if (window.GGLUFT)
+        out.push({
+          id: 'baum-luft',
+          art: 'weg',
+          name: 'Bäume umsetzen',
+          bild: BASE + 'luftbild/garten.jpg',
+          zeile: 'auf dem Luftbild',
+          text: 'Das Luftbild unter den Plan legen: Jede Krone lässt sich an ihren echten Platz ziehen, auch bei den Nachbarn.',
+          such: 'versetzen richtigstellen bestand bestehend luftbild krone nachbar',
+          frage: [
+            'bestand',
+            'baum umsetz',
+            'baume umsetz',
+            'baum verschieb',
+            'baume verschieb',
+            'baum versetz',
+            'baume versetz',
+          ],
+          gruppe: 'Bäume von heute',
+          an: () => !!window.GGLUFT.nurBaeume,
+          klick: () => window.GGLUFT.oeffne('baum'),
+        });
       return out;
     },
   });
@@ -494,7 +577,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
   const bildchen = b =>
     b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async">` : '';
   // what makes a variant different from the others, in a word or two
-  const kurz = a => GGFAM.kurz(GGFAM.key(a), a.name, a.pflanze && a.pflanze.sorte);
+  const kurz = a => GGFAM.kurz(GGFAM.key(a), a.name, a.kurz || (a.pflanze && a.pflanze.sorte));
   // a card; the one of a family has its name, the variant it holds under it, and how many there are (a click on that opens them)
   function karte(e) {
     const i = B.shown.push(e) - 1,
@@ -506,21 +589,29 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       // which one it holds now, then size and price as on every card
       unten = (f && !e.gesucht && e.eigen !== e.name ? `<i>${esc(kurz(e.gewaehlt))}</i>` : '') + esc(e.zeile || '');
     return (
-      `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}" data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
-      `<span class="gg-bild">${bildchen(e.bild || '')}</span>` +
-      `<b>${esc(name)}</b><small>${unten}</small>` +
+      `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}${breit(e) ? ' breit' : ''}${e.nb ? ' nb' : ''}" data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
+      `<span class="gg-bild">${bildchen(e.bild || '')}${e.steht ? '<i class="gg-da">steht schon da</i>' : ''}</span>` +
+      `<b>${esc(name)}</b><small>${breit(e) ? esc(f.satz) : unten}</small>` +
       (f
         ? `<span class="gg-arten-n${auf ? ' on' : ''}" data-arten="${f.id}" role="button" tabindex="0" aria-expanded="${!!auf}" title="${auf ? 'Zuklappen' : 'Alle Arten zeigen'}">${GGFAM.arten(e.arten.length, f)}</span>`
         : '') +
       '</button>'
     );
   }
-  // the variants of a family, right under its card
+  // v27-menue: a card over the whole width (its family says so) – not in the search, where it is one kind among others
+  const breit = e => !!(e.fam && e.fam.breit && !e.gesucht);
+  // the variants of a family, right under its card; a long one has its parts on top, one of them is shown
   function streifen(e) {
-    const jetzt = GGFAM.key(e.gewaehlt);
+    const jetzt = GGFAM.key(e.gewaehlt),
+      teile = Object.keys(GGFAM.TEILE).filter(t => e.arten.some(a => a.teil === t)),
+      teil = teile.length < 2 ? '' : teile.includes(B.teil) ? B.teil : e.gewaehlt.teil || teile[0];
     return (
       `<div class="gg-arten" lang="de" role="listbox" aria-label="${esc(e.name)}: Arten" data-fam="${e.fam.id}">` +
+      (teil
+        ? `<span class="gg-arten-t" role="tablist" aria-label="Was für ein Baum">${teile.map(t => `<button type="button" role="tab" data-teil="${t}" aria-selected="${t === teil}">${GGFAM.TEILE[t]}</button>`).join('')}</span>`
+        : '') +
       e.arten
+        .filter(a => !teil || a.teil === teil)
         .map(a => {
           const k = GGFAM.key(a),
             da = k === jetzt;
@@ -534,8 +625,19 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
   function gitter(K) {
     const H = K.map(karte),
       j = B.arten ? K.findIndex(e => e.fam && e.fam.id === B.arten) : -1;
-    if (j >= 0) H.splice(Math.min(K.length, (j | 1) + 1), 0, streifen(K[j]));
-    return H.join('');
+    if (j >= 0) {
+      // (two beside each other; a wide one has its row for itself)
+      let i = j;
+      if (!breit(K[j])) {
+        let v = 0;
+        for (let k = j - 1; k >= 0 && !breit(K[k]); k--) v++;
+        if (v % 2 === 0 && K[j + 1] && !breit(K[j + 1])) i = j + 1;
+      }
+      H.splice(i + 1, 0, streifen(K[j]));
+    }
+    // (of a long list only the last ones are drawn)
+    const r = K.reduce((s, e) => s + (e.rest || 0), 0);
+    return H.join('') + (r ? `<p class="gg-leise gg-rest">Dazu ${r} weitere. Im Luftbild siehst du alle.</p>` : '');
   }
   // ---- the cards of the shelves handed in, each with its place
   let ORT = '',
@@ -597,6 +699,12 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           `<button type="button" class="${B.ort === k ? 'on' : ''}" data-ort="${k}" aria-pressed="${B.ort === k}">${n}</button>`
       )
       .join('')}</div>`;
+  // how many there are in a group: its cards, and those of a long list that are not drawn; a family that is a group of its own counts by its kinds
+  // (v27-menue: „Bäume von heute“ counts the trees that stand there, not its cards)
+  const zahl = g => {
+    const z = g.karten.find(e => Number.isFinite(e.zaehlt));
+    return z ? z.zaehlt : g.karten.reduce((s, e) => s + 1 + (e.rest || 0), 0);
+  };
   // the heading of a group; with a picture it is a tile of the table of contents
   const ueber = (g, auf, kachel, zurueck) => {
     const t = GGORD.TITEL[g.name],
@@ -607,7 +715,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           ? (t && g.karten.flatMap(k => k.arten || [k]).find(k => k.id === t && k.bild)) || g.karten.find(k => k.bild)
           : null;
     return (
-      `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g.name)}" data-n="${g.karten.length}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? (zurueck ? 'Zurück zu allen Gruppen' : 'Einklappen') : 'Aufklappen'}">` +
+      `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g.name)}" data-n="${zahl(g)}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? (zurueck ? 'Zurück zu allen Gruppen' : 'Einklappen') : 'Aufklappen'}">` +
       (kachel ? `<span class="gg-gb">${bildchen((e && e.bild) || '')}</span>` : '') +
       // (a long word may break where it is put together)
       `<b>${esc(g.name).replace('Kletterpfl', 'Kletter&shy;pfl')}</b></h5>`
@@ -680,38 +788,65 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       if (da.has(f)) continue;
       da.add(f);
       const A = L.filter(k => GGFAM.von(k) === f),
-        art = GGORD.norm(f.name).startsWith(w),
+        // (v27-menue: a tree that stands already is meant as a kind only when a kind was named – „Birke“, „Haselnuss“, not „Baum setzen“, „Bestand“)
+        allgemein = GGORD.norm(f.name),
+        genannt =
+          !f.alle ||
+          w
+            .split(/[^a-z0-9]+/)
+            .some(x => x.length > 2 && !allgemein.includes(x) && GGORD.norm([e.name, e.auch].join(' ')).includes(x)),
+        art = GGORD.norm(f.name).startsWith(w) || !genannt,
         k = GGFAM.karte(f, A, art ? wahl(f) : GGFAM.key(e));
       if (k.fam) k.gesucht = !art;
+      if (f.alle && !art) k.steht = true;
       out.push(k);
     }
     return out;
   }
   function gefunden(q) {
     const T = (GG.funktionen ? GG.funktionen() : []).filter(f => f.name),
-      tt = GGORD.finde(q, T),
+      tt = GGORD.finde(q, T, { werk: true }),
       L = vorrat(),
       r = GGORD.finde(q, L),
       // a tool only when it is really meant: one found by a slip of the finger gives way to cards
-      tun = tt.statt && r.treffer.length && !r.statt ? [] : tt.treffer.slice(0, 4).map(i => T[i]);
+      tun = (tt.statt && r.treffer.length && !r.statt) || r.genau ? [] : tt.treffer.slice(0, 4).map(i => T[i]);
     // (what is made of one's own trunk stands with its kind; asked for as a whole it comes with its question „Was wird aus diesem Stamm?“)
     let h = q === GGORD.ZIEL.stamm.suche ? kopfVon(regal('stamm')) : '';
     if (r.statt || (!r.treffer.length && tt.statt))
       h += `<p class="gg-leise">Gemeint ist wohl „${esc(r.statt || tt.statt)}“:</p>`;
+    let w = '';
     if (tun.length) {
-      h += '<h5 class="gg-mono">Werkzeuge</h5><div class="gg-fund">';
+      w += '<h5 class="gg-mono">Werkzeuge</h5><div class="gg-fund">';
       for (const t of tun)
-        h += `<button type="button" class="gg-fk" data-fund="${B.tun.push(t) - 1}">${t.bild || ''}<span><b>${esc(t.name)}</b><small>${esc(t.satz || '')}</small></span></button>`;
-      h += '</div>';
+        w += `<button type="button" class="gg-fk" data-fund="${B.tun.push(t) - 1}">${t.bild || ''}<span><b>${esc(t.name)}</b><small>${esc(t.satz || '')}</small></span></button>`;
+      w += '</div>';
     }
+    // (v27-menue: a tool that only knows the word stands below the cards that have it in their name – „Eiche“ is a tree first, then a wood of the workshop)
+    const hinten = !!w && r.guete < 3 && tt.guete >= 3;
+    if (!hinten) h += w;
     const M = new Map();
     for (const e of zusammen(q, L, r.treffer)) {
       const f = e.platz.fach;
       if (!M.has(f)) M.set(f, []);
       M.get(f).push(e);
     }
+    // v27-menue: „Birke“ – first the one to plant, right beside it the one that stands already
+    const P = M.get('pflanzen'),
+      H = M.get('heute'),
+      s = P && H ? H.findIndex(e => e.steht) : -1;
+    if (s >= 0) {
+      const b = H[s].gewaehlt || H[s],
+        A = GBBESTREIN.ARTEN[b.id] || {},
+        n = GGORD.norm(b.name),
+        i = P.findIndex(e => (e.arten || [e]).some(a => String(a.id) === A.pflanze || n.includes(GGORD.norm(a.name))));
+      if (i >= 0) {
+        P.splice(i + 1, 0, H.splice(s, 1)[0]);
+        if (!H.length) M.delete('heute');
+      }
+    }
     for (const [f, K] of M)
       h += `<h5 class="gg-mono">${esc(GGORD.fach(f).titel)}</h5><div class="gg-grid">${gitter(K)}</div>`;
+    if (hinten) h += w;
     if (!h) h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p>`;
     return { html: h, art: '', n: 0 };
   }
@@ -857,6 +992,11 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
         merke();
         return GG.neu();
       }
+      const tl = t.closest('.gg-arten-t [data-teil]');
+      if (tl) {
+        B.teil = tl.dataset.teil;
+        return GG.neu();
+      }
       const ar = t.closest('[data-arten]');
       if (ar) {
         clearTimeout(rast);
@@ -886,7 +1026,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       if (gr) {
         const auf = gr.classList.contains('zu'),
           l = el.querySelector('.gg-liste');
-        B.arten = '';
+        B.arten = auf ? offenMit(gr.dataset.gruppe) : '';
         if (l.classList.contains('kacheln') || l.classList.contains('eine')) {
           B.auf[B.fach] = auf ? gr.dataset.gruppe : '';
           B.gast = '';
@@ -908,6 +1048,9 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       }
     });
   }
+  // v27-menue: a group that is there for one family opens with its kinds in sight
+  const offenMit = g =>
+    (GGFAM.FAMILIEN.find(f => f.breit && GGORD.GRUPPE.heute[f.platz.split('/')[1]] === g) || {}).id || '';
   function pick(e) {
     if (!e) return;
     if (imStreifen()) B.fokus = GGFAM.key(e);
@@ -953,8 +1096,9 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       }
       GG.neu();
     },
-    // a shelf: by its own id, or by the id of a shelf handed in – then the group its things stand in is open; gruppe: a group by its name
-    zeige(id, gruppe) {
+    // a shelf: by its own id, or by the id of a shelf handed in – then the group its things stand in is open; gruppe: a group by its name; art: a family whose
+    // kinds lie open (v27-menue)
+    zeige(id, gruppe, art) {
       const f = GGORD.fach(id) || (GG.regale.some(r => r.id === id) ? GGORD.fach(GGORD.fachVon(id)) : null);
       const Z = GGORD.ZIEL[id];
       if (Z && Z.suche && !gruppe) return GG.bibliothek.suche(Z.suche); // v26-menue
@@ -971,6 +1115,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
         if (B.zuIn[welt()]) auf();
       }
       leere();
+      if (art || B.auf[B.fach]) B.arten = art || (B.fach === 'heute' ? offenMit(B.auf[B.fach]) : '');
       GG.neu();
     },
     // natur-menue (gg/gg_fenster.js): there is no room beside the windows that are open – fold until there is
@@ -995,7 +1140,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           s = a || B.el.querySelector('.gg-arten .gg-art.on') || B.el.querySelector('.gg-arten .gg-art');
         // (opened with the mouse: the first arrow goes to the one that is taken)
         if (!a) return (s && s.focus(), true);
-        const L = [...a.parentNode.children],
+        const L = [...a.parentNode.querySelectorAll('.gg-art')],
           n = Math.max(1, L.filter(e => e.offsetTop === L[0].offsetTop).length),
           z = L[L.indexOf(a) + d(n)];
         if (z) z.focus();
