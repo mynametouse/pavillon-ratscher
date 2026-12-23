@@ -25,6 +25,7 @@ css/gartenplaner.css
 css/gartenbau.css
 css/gg_stile.css
 css/gg_griff.css
+css/gg_zeichnen.css
 css/gg_aufbau.css
 css/gg_masse.css
 css/gg_ansicht.css
@@ -42,6 +43,7 @@ css/gg_frei.css
 css/gg_assistent.css
 css/gg_leben.css
 css/gg_gaeste.css
+css/gg_jahre.css
 css/modus.css
 css/ki.css
 css/verkehr.css
