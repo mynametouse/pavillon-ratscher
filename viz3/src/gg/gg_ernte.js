@@ -175,8 +175,10 @@ export const GGERNTE = (() => {
     }
     return q.P;
   }
+  // while the garden shows another year („Jahre“, gg/gg_jahre.js) the planner's own small dots are its fruit – its trees have another size then
+  const jahre = () => !!(window.GGJAHRE && window.GGJAHRE.an);
   // this plant's fruit is drawn here: no dots for it
-  const zeichnet = e => !!E.sorte(e.p);
+  const zeichnet = e => !jahre() && !!E.sorte(e.p);
   // the old trees of the garden: their windfalls lie in the grass
   const HEUTE = {
     apple: {
@@ -815,7 +817,8 @@ export const GGERNTE = (() => {
     zL = new THREE.Vector3(),
     yR = new THREE.Vector3(),
     lp = new THREE.Vector3();
-  const TZ = [0.34, 0.2, 0.42, 0.12]; // reach, hold, carry, let go (s)
+  const GREIFEN = [0.34, 0.2, 0.42, 0.12], // reach, hold, carry, let go (s)
+    ZIEHEN = [0.36, 0.62, 0.46, 0.12];
   function lauf(dt) {
     const L = U.lauf;
     if (!L) return;
@@ -837,7 +840,9 @@ export const GGERNTE = (() => {
       m = L.m[L.i],
       t = L.t - los,
       heraus = L.q.tat === 'ziehen' || L.q.tat === 'graben',
-      schnitt = L.q.tat === 'schneiden';
+      schnitt = L.q.tat === 'schneiden',
+      // what one pulls comes slowly, one sees the root leave the earth
+      TZ = heraus ? ZIEHEN : GREIFEN;
     if (!T) return void fertig(L);
     zp.set(T.x, T.z + (T.neu ? 0 : 0.025), -T.y);
     // at rest: low on the right
@@ -863,12 +868,12 @@ export const GGERNTE = (() => {
         if (SFX.pick && !schnitt && !heraus) SFX.pick();
       }
       // a small tug: down for fruit, up for what sits in the earth
-      if (heraus) hoch = glatt(p) * 0.16 + sin(p * 16) * 0.006;
+      if (heraus) hoch = glatt(p) * 0.3 + sin(p * 22) * 0.006;
       else hp.y -= sin(p * PI) * 0.018;
       hp.y += hoch;
     } else if (t < TZ[0] + TZ[1] + TZ[2]) {
       p = glatt((t - TZ[0] - TZ[1]) / TZ[2]);
-      hoch = heraus ? 0.16 : 0;
+      hoch = heraus ? 0.3 : 0;
       zp.y += hoch;
       hp.lerpVectors(zp, kp, p);
       hp.y += sin(p * PI) * 0.09;
@@ -963,8 +968,12 @@ export const GGERNTE = (() => {
         if (G && G.visible) G.visible = false;
         if (K.wo) korbWeg();
       } else {
-        if (G) G.visible = true;
-        zeichne();
+        const j = jahre();
+        if (G && G.visible === j) {
+          G.visible = !j;
+          markDirty(true);
+        }
+        if (!j) zeichne();
       }
     }
     // the basket on the arm while one walks

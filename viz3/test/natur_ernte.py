@@ -118,7 +118,7 @@ with lib.browser() as b:
             lab = J("(() => { const b = document.getElementById('doorbtn'); return b ? b.textContent : ''; })()"); st = J(f"GGERNTE.U.L.find(o => o.key === {json.dumps(key)}).st"); k0 = J(f"(GGERNTE.Z.korb.find(q => q.s === {json.dumps(s)}) || {{ kg: 0 }}).kg")
             pg.keyboard.press('e'); steps(3)
             if not E("!!GGERNTE.U.lauf"): print('note: E did not start it, label', lab, flush=True); E(f"GGERNTE.ernte({json.dumps(key)}); 0")
-            an = E("!!GGERNTE.U.lauf"); warte(0.3, 4); ok = lauf_bis(f'halt{grip}'); E('GAME.step(0.06)'); lib.settle_light(pg); seite('griff_' + name); h = J("GGERNTE.zustand().haende"); lauf_bis(f'los{grip}'); seite('korb_' + name)
+            an = E("!!GGERNTE.U.lauf"); warte(0.3, 4); ok = lauf_bis(f'halt{grip}'); [E('GAME.step(0.06)') for _ in range(8 if s in ('moehre', 'zwiebel', 'kartoffel') else 1)]; lib.settle_light(pg); seite('griff_' + name); h = J("GGERNTE.zustand().haende"); lauf_bis(f'los{grip}'); seite('korb_' + name)
             lauf_ende(); warte(0.3, 6); k1 = J(f"(GGERNTE.Z.korb.find(q => q.s === {json.dumps(s)}) || {{ kg: 0 }}).kg")
             ck(f'{name}: E says what it does, the hand goes there, the basket gets exactly these', an and ok and st['menge'] in lab and abs(k1 - k0 - st['kg']) < 0.002, json.dumps([lab, st['menge'], k0, k1, 'Hände' if h else 'ohne Hände'], ensure_ascii=False)); return key, h
         k, h = pflueck('tomate', 'tomaten'); ck('one sees one’s own hands', h, '')
@@ -185,7 +185,7 @@ with lib.browser() as b:
         p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), flush=True); ck('no flood of new shader programs at the fire', p1 - p0 <= 10, json.dumps([p0, p1]))
 
     try:
-        E("window.GPRULESX = GPLAN.RULES; 0")
+        E("window.GPRULESX = GPLAN.RULES; window.P = GAME.P; 0")
         teil('bluete', bluete)
         teil('ernte', ernte)
         teil('vorrat', vorrat)
