@@ -95,7 +95,7 @@ with lib.browser() as b:
     PLAN_DA = "GG.ansichtNow() === 'plan' && GAME.P.mode === 'top' && " + RUHE
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1')")
         settle(10)
         pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=120000)

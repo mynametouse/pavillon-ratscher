@@ -1,14 +1,16 @@
-// ===================== natur-ordnung: what stands where in „Garten planen“ (GGORD, pure – imports nothing) =====================
+// ===================== natur-ordnung: what stands where in „Garten planen“ (GGORD, pure) =====================
 // Falko: „super einfach und effizient zu steuern und übersichtlich … ohne überladen zu wirken“ (15.12.2026), „Wo finde ich im Menü die vorgefertigten
 // Gärten?“ (20.12.), „versuche aber das Spiel nicht zu überladen“ (22.12.). The modules go on handing in their shelves, buttons, tools and sections as they
 // always did (GG.bibliothek.regal, GG.leiste.knopf, GG.werkzeug, GG.eigenschaften.teil); this file alone says where each of them is shown:
-//   FACH                 the eight shelves one sees, each fed by one or more of the shelves handed in (von)
+//   FACH                 the eight shelves one sees, each fed by one or more of the shelves handed in
 //   platz(e)             a card { regal, id, art, gruppe, typ, ding, pflanze } → { fach, gruppe, rang }; what nobody knows stands in „Dinge“ under its own name
-//   ordne(L, ort)        the cards of one shelf → its groups in order, each thing once (a straight fence is a small button on the card of the drawn one)
+//   ordne(L, ort, o)     the cards of one shelf → its groups in order, one card per kind of thing (gg/gg_familie.js: its variants open on the card itself)
+//   gruppe(fach, name)   the name a group has now, asked for by an earlier one („Zäune und Tore“, „Kissen und Betten“)
 //   finde(q, L)          the search: everyday words („Klo“, „Hütte“), plurals, a slip of the finger; the best first
 //   WERKZEUG, REITER, SPALTEN    the window „Werkzeuge“: ten tools, their parts, their columns (v26-praxis)
 //   kopf(id, zu, dazu), reiter(id)    the head of a tool's window: name, tabs, ×
 // A new topic: hand in the shelf as before and, if its things belong somewhere else than „Dinge“, add a line to REGAL, TYP or EINZELN below.
+import { GGFAM } from './gg_familie.js';
 export const GGORD = (() => {
   // ---------------------------------------------------------------- the eight shelves ----------------------------------------------------------------
   // regal: the shelf handed in that gives this one its head and its old name; offen: its groups stand open one under the other (photos first)
@@ -70,41 +72,39 @@ export const GGORD = (() => {
     bach: ['wege', 'ecken'],
     pflanzen: ['pflanzen'],
     ausstattung: ['bauten', 'wege', 'dinge', 'technik'],
-    versorgung: ['technik'],
+    // v26-menue: a family stands in one place, whichever shelf its cards were handed in with (the miniature pond is a pond, the rain barrel a tank)
+    einrichtung: ['dinge', 'wege', 'technik'],
+    stamm: ['dinge', 'wege'],
+    versorgung: ['technik', 'bauten', 'wege'],
     bestand: ['heute'],
   };
   // asked for by the name of a shelf handed in (GG.bibliothek.zeige): the group to open, and for things whether outside or inside
   const ZIEL = {
     selbst: { gruppe: 'Selbst bauen' },
-    hecken: { gruppe: 'Zäune und Tore' },
-    gelaende: { gruppe: 'Mauern und Hügel' },
-    bach: { gruppe: 'Am Bach' },
+    hecken: { gruppe: 'Zaun, Hecke, Mauer' },
+    gelaende: { gruppe: 'Zaun, Hecke, Mauer' },
+    bach: { gruppe: 'Teich und Bach' },
     ausstattung: { ort: 'draussen' },
     einrichtung: { ort: 'drinnen' },
     spass: { ort: 'draussen', gruppe: 'Spiel und Spaß' },
-    stamm: { ort: 'draussen', gruppe: 'Aus dem eigenen Stamm' },
+    stamm: { suche: 'eigener Stamm' }, // (what is made of one's own trunk stands with its kind now: the search shows all of it)
     versorgung: { gruppe: 'Strom' },
   };
   // ---------------------------------------------------------------- the groups on them ----------------------------------------------------------------
+  // (v26-menue: at most eight on a shelf, none of one or two cards)
   const GRUPPE = {
     bauten: {
       haeuser: 'Häuser',
       anbauten: 'Anbauten',
       sauna: 'Sauna und Baden',
-      glas: 'Glashäuser',
       offen: 'Offene Bauten',
       selbst: 'Selbst bauen',
     },
     wege: {
-      wege: 'Wege',
-      beete: 'Beete',
-      rasen: 'Rasen und Wiese',
-      plaetze: 'Plätze',
-      wasser: 'Teich und Wasser',
-      bach: 'Am Bach',
-      hecken: 'Hecken',
-      zaeune: 'Zäune und Tore',
-      mauern: 'Mauern und Hügel',
+      wege: 'Wege und Plätze',
+      beete: 'Beete und Wiesen',
+      wasser: 'Teich und Bach',
+      grenzen: 'Zaun, Hecke, Mauer',
     },
     pflanzen: {
       obst: 'Obstbäume',
@@ -114,24 +114,18 @@ export const GGORD = (() => {
       blumen: 'Blumen',
       baeume: 'Bäume',
       straeucher: 'Sträucher',
-      klettern: 'Kletterpflanzen',
       gilden: 'Gilden',
     },
     dinge: {
-      sitzen: 'Sitzen',
-      tische: 'Tische',
+      sitzen: 'Sitzen und Tische',
       licht: 'Licht',
-      feuer: 'Feuer und Grill',
-      deko: 'Deko',
-      schlafen: 'Kissen und Betten',
-      kueche: 'Ofen und Küche',
-      regale: 'Regale und Kisten',
+      kueche: 'Feuer und Küche',
       toepfe: 'Töpfe und Ranken',
-      wasser: 'Wasser',
+      stoffe: 'Betten und Stoffe',
+      deko: 'Deko',
       tiere: 'Für Tiere',
       spiel: 'Spiel und Spaß',
-      stamm: 'Aus dem eigenen Stamm',
-      geraet: 'Werkzeug',
+      geraet: 'Regale und Werkzeug',
     },
     technik: {
       strom: 'Strom',
@@ -139,23 +133,49 @@ export const GGORD = (() => {
       waerme: 'Wärme',
       pflege: 'Pflege',
       werkstatt: 'Werkstatt',
+      fertigung: 'Fertigung',
     },
     heute: { gebaeude: 'Gebäude' },
   };
+  // the names groups had before (links, „Was ist neu?“, tests) → where their things stand now; a shelf's own first
+  const FRUEHER = {
+    'wege/Wege': 'Wege und Plätze',
+    'wege/Plätze': 'Wege und Plätze',
+    'wege/Beete': 'Beete und Wiesen',
+    'wege/Rasen und Wiese': 'Beete und Wiesen',
+    'wege/Teich und Wasser': 'Teich und Bach',
+    'wege/Am Bach': 'Teich und Bach',
+    'wege/Hecken': 'Zaun, Hecke, Mauer',
+    'wege/Zäune und Tore': 'Zaun, Hecke, Mauer',
+    'wege/Mauern und Hügel': 'Zaun, Hecke, Mauer',
+    'bauten/Glashäuser': 'Häuser',
+    'pflanzen/Kletterpflanzen': 'Beeren und Nüsse',
+    'dinge/Sitzen': 'Sitzen und Tische',
+    'dinge/Tische': 'Sitzen und Tische',
+    'dinge/Feuer und Grill': 'Feuer und Küche',
+    'dinge/Ofen und Küche': 'Feuer und Küche',
+    'dinge/Kissen und Betten': 'Betten und Stoffe',
+    'dinge/Regale und Kisten': 'Regale und Werkzeug',
+    'dinge/Werkzeug': 'Regale und Werkzeug',
+  };
+  const gruppe = (f, name) => FRUEHER[f + '/' + name] || name || '';
+  // a group with fewer cards than this in what is shown (things for outside, or for inside) joins another
+  const KLEIN = 4,
+    ZU = { 'Betten und Stoffe': 'Deko', 'Für Tiere': 'Deko' };
   // a type of the catalogue by its own group (GBKAT.TYPEN[].gruppe)
   const TYP = {
     Häuser: 'bauten/haeuser',
     Anbauten: 'bauten/anbauten',
     Sauna: 'bauten/sauna',
-    Glashäuser: 'bauten/glas',
+    Glashäuser: 'bauten/haeuser',
     'Offene Bauten': 'bauten/offen',
-    'Flächen und Beete': 'wege/plaetze',
-    'Hecken und Zäune': 'wege/zaeune',
-    Gelände: 'wege/mauern',
-    'Am Bach': 'wege/bach',
+    'Flächen und Beete': 'wege/wege',
+    'Hecken und Zäune': 'wege/grenzen',
+    Gelände: 'wege/grenzen',
+    'Am Bach': 'wege/wasser',
     'Garten und Ausstattung': 'dinge/deko',
     Verrücktes: 'dinge/spiel',
-    'Aus dem eigenen Stamm': 'dinge/stamm',
+    'Aus dem eigenen Stamm': 'dinge/deko',
     Strom: 'technik/strom',
     Leitungen: 'technik/strom',
     Wasser: 'technik/wasser',
@@ -166,117 +186,41 @@ export const GGORD = (() => {
   // a loose thing by its kind (GGDATEN.DINGE[].kat)
   const KAT = {
     sitzen: 'sitzen',
-    tisch: 'tische',
-    schlafen: 'schlafen',
+    tisch: 'sitzen',
+    schlafen: 'stoffe',
     licht: 'licht',
     ofen: 'kueche',
-    regal: 'regale',
+    regal: 'geraet',
     pflanze: 'toepfe',
     deko: 'deko',
     geraet: 'geraet',
-    feuer: 'feuer',
-    wasser: 'wasser',
+    feuer: 'kueche',
+    wasser: 'deko',
     draussen: 'deko',
   };
-  // single things that belong elsewhere than their kind
+  // single things that belong elsewhere than their kind (what is in a family stands where the family stands: gg/gg_familie.js)
   const EINZELN = {
     // the catalogue
     badezuber: 'bauten/sauna',
-    'kissen-decke': 'dinge/schlafen',
-    dusche: 'bauten/sauna',
-    'weg-frei': 'wege/wege',
-    trittsteine: 'wege/wege',
-    mulchweg: 'wege/wege',
-    'beet-frei': 'wege/beete',
-    gemuese: 'wege/beete',
-    stauden: 'wege/beete',
     hochbeet: 'wege/beete',
     fruehbeet: 'wege/beete',
-    kompost: 'wege/beete',
-    rasen: 'wege/rasen',
-    wiese: 'wege/rasen',
-    'rasen-frei': 'wege/rasen',
-    'wiese-frei': 'wege/rasen',
-    holzdeck: 'wege/plaetze',
-    teich: 'wege/wasser',
-    'teich-rund': 'wege/wasser',
-    'teich-lang': 'wege/wasser',
-    teichfrei: 'wege/wasser',
-    'teich-frei': 'wege/wasser',
     wasserlauf: 'wege/wasser',
     quellstein: 'wege/wasser',
-    staustufe: 'wege/wasser',
-    holzsteg: 'wege/wasser',
-    hecke: 'wege/hecken',
-    wildhecke: 'wege/hecken',
-    'hecke-frei': 'wege/hecken',
-    'mauer-frei': 'wege/mauern',
-    gartenbank: 'dinge/sitzen',
-    sitzplatz: 'dinge/tische',
-    feuerstelle: 'dinge/feuer',
-    grill: 'dinge/feuer',
-    wassertank: 'dinge/wasser',
-    schaukel: 'dinge/spiel',
-    sandkasten: 'dinge/spiel',
-    rosenbogen: 'dinge/toepfe',
-    'lichterkette-frei': 'dinge/licht',
-    'lichterkette-frei:wimpel': 'dinge/deko',
-    insektenhotel: 'dinge/tiere',
+    schwellenstufen: 'wege/wege',
     nistkasten: 'dinge/tiere', // natur-tierchen
     futterhaus: 'dinge/tiere',
-    laubhaufen: 'dinge/tiere',
-    steinhaufen: 'dinge/tiere',
-    igelhaus: 'dinge/tiere',
+    'fert-fraese': 'technik/fertigung',
+    'fert-arm': 'technik/fertigung',
+    'fert-tauchbad': 'technik/fertigung',
+    'fert-laser': 'technik/fertigung',
+    'fert-kamera': 'technik/fertigung',
+    'ws-packtisch': 'technik/fertigung',
     // the loose things
-    regentonne: 'dinge/wasser',
     sonnenschirm: 'dinge/sitzen',
-    haengematte: 'dinge/sitzen',
-    feuerschale: 'dinge/feuer',
-    insektenhaus: 'dinge/tiere',
     vogeltraenke: 'dinge/tiere',
     katzenkorb: 'dinge/tiere',
-    'sz-bienenstock': 'dinge/tiere',
-    'sz-bienenstock-ocker': 'dinge/tiere',
-    'sz-bienenstock-blau': 'dinge/tiere',
-    'sz-smoker': 'dinge/tiere',
-    'sz-tipi': 'dinge/spiel',
-    'sz-sandspielzeug': 'dinge/spiel',
     'sz-fernrohr': 'dinge/spiel',
-    kinderzelt: 'dinge/spiel',
     kindertisch: 'dinge/spiel',
-    teddy: 'dinge/spiel',
-    bauklotz: 'dinge/spiel',
-    brettspiel: 'dinge/spiel',
-    'sz-wolldecke': 'dinge/schlafen',
-  };
-  // a drawn thing (its shape free, by hand) and the same thing in straight pieces or with fixed measures: one card, the straight one a small button on it
-  const GERADE = {
-    'weg-frei:mulch': ['mulchweg', 'gerade'],
-    'weg-frei:tritt': ['trittsteine', 'gerade'],
-    'beet-frei:stauden': ['stauden', 'eckig'],
-    'beet-frei:gemuese': ['gemuese', 'eckig'],
-    'wiese-frei:bunt': ['wiese', 'eckig'],
-    'rasen-frei:weich': ['rasen', 'eckig'],
-    'platz-frei:platten': ['platten', 'eckig'],
-    'platz-frei:kies': ['kies', 'eckig'],
-    'teich-frei:natur': ['teichfrei', 'abstecken'],
-    'hecke-frei:schnitt': ['hecke', 'gerade'],
-    'hecke-frei:wild': ['wildhecke', 'gerade'],
-    'zaun-frei:zaun': ['zaun', 'gerade'],
-    'zaun-frei:weidenzaun': ['weidenzaun', 'gerade'],
-    'zaun-frei:lattenzaun': ['lattenzaun', 'gerade'],
-    'zaun-frei:koppelzaun': ['koppelzaun', 'gerade'],
-    'zaun-frei:jaegerzaun': ['jaegerzaun', 'gerade'],
-    'zaun-frei:sichtschutz': ['sichtschutz', 'gerade'],
-    'zaun-frei:maschendraht': ['maschendraht', 'gerade'],
-    'mauer-frei:trocken': ['trockenmauer', 'gerade'],
-    insektenhaus: ['insektenhotel', 'selbst bauen'], // natur-insekten: one insect hotel on the shelf
-  };
-  const GERADE_SAGT = {
-    gerade: 'In geraden Stücken abstecken',
-    eckig: 'Rechteckig, in festen Maßen',
-    abstecken: 'Ecke für Ecke abstecken',
-    'selbst bauen': 'Schlichter, dafür mit Holzliste und Anleitung',
   };
   // the same thing twice in two catalogues: outside only the one built of real timber (with its wood list) is shown
   const DOPPELT_DRAUSSEN = new Set(['bank']);
@@ -296,7 +240,7 @@ export const GGORD = (() => {
     const f = p.funktionen || [],
       s = p.schicht,
       ertrag = f.includes('ertrag');
-    if (s === 'kletter') return 'klettern';
+    if (s === 'kletter') return ertrag ? 'beeren' : 'straeucher'; // (v26-menue: grapes and kiwi berries stand with the berries)
     if (NICHT_KRAUT[p.id]) return NICHT_KRAUT[p.id];
     if (KEINE_BEERE.has(p.id)) return 'straeucher';
     if (s === 'baum' || s === 'kleinbaum') return ertrag && !WILD.has(p.id) ? 'obst' : 'baeume';
@@ -318,8 +262,15 @@ export const GGORD = (() => {
     if (r === 'ecken') return { fach: 'ecken', gruppe: e.gruppe || 'Fertige Ecken', rang: /^v:/.test(id) ? 95 : 0 };
     if (r === 'selbst') return { fach: 'bauten', gruppe: GRUPPE.bauten.selbst, rang: 50 };
     if (r === 'bestand') return { fach: 'heute', gruppe: e.gruppe || GRUPPE.heute.gebaeude, rang: e.gruppe ? 1 : 0 };
-    if (r === 'pflanzen')
-      return stelle('pflanzen/' + (e.art === 'gilde' ? 'gilden' : e.pflanze ? pflanze(e.pflanze) : 'blumen'));
+    if (r === 'pflanzen') {
+      const f = GGFAM.von(e);
+      return stelle(
+        f ? f.platz : 'pflanzen/' + (e.art === 'gilde' ? 'gilden' : e.pflanze ? pflanze(e.pflanze) : 'blumen')
+      );
+    }
+    // v26-menue: a card of a family stands where the family stands
+    const f0 = GGFAM.von(e);
+    if (f0) return stelle(f0.platz);
     const w =
       // (a loose thing may have the name of one of the catalogue: it stays among the things)
       (id !== k && EINZELN[id]) ||
@@ -336,32 +287,38 @@ export const GGORD = (() => {
       G = GRUPPE[f];
     return { fach: f, gruppe: G[g], rang: Object.keys(G).indexOf(g) };
   }
-  // the cards of one shelf in their groups. L: cards with e.platz (platz(e)); → [{ name, karten: [e] }], a card may carry e.auch = { wort, sagt, e }
-  function ordne(L, ort) {
-    const da = new Map(L.map(e => [String(e.id), e])),
-      weg = new Set();
-    for (const e of L) {
-      const g = GERADE[e.id],
-        z = g && da.get(g[0]);
-      if (!z || z === e) continue;
-      e.auch = { wort: g[1], sagt: GERADE_SAGT[g[1]], e: z };
-      weg.add(z);
-    }
-    const G = new Map();
-    for (const e of L) {
-      if (weg.has(e) || (ort === 'draussen' && e.ding && DOPPELT_DRAUSSEN.has(e.id))) continue;
+  // the cards of one shelf in their groups. L: cards with e.platz (platz(e)); ort: things for 'draussen', 'drinnen' or ''; o.wahl(family) → the variant taken
+  // last; o.einzeln: every variant for itself (the search) → [{ name, karten: [e] }], the card of a family carries e.fam, e.arten, e.eigen, e.gewaehlt
+  function ordne(L, ort, o = {}) {
+    const E = L.filter(e => !GGFAM.alt(e) && !(ort === 'draussen' && e.ding && DOPPELT_DRAUSSEN.has(e.id))),
+      nr = new Map(E.map((e, i) => [e, i])),
+      reihe = e => (e.fam ? GGFAM.FAMILIEN.indexOf(e.fam) : 1000 + (e.ding && e.ding.neu ? 0 : 1000) + nr.get(e)),
+      G = new Map(),
+      K = o.einzeln ? E : GGFAM.karten(E, o);
+    for (const e of K) {
       const p = e.platz;
       if (!G.has(p.gruppe)) G.set(p.gruppe, { name: p.gruppe, rang: p.rang, karten: [] });
       const g = G.get(p.gruppe);
       g.rang = Math.min(g.rang, p.rang);
       g.karten.push(e);
     }
-    const nr = new Map(L.map((e, i) => [e, i])),
-      // inside a group: drawn by hand and new things first, else as they came
-      vorn = e => (e.ding && e.ding.neu ? 0 : 1);
+    // a handful that would be a shelf of its own
+    if (ort && !o.einzeln)
+      for (const [von, zu] of Object.entries(ZU)) {
+        const g = G.get(von),
+          z = G.get(zu);
+        if (g && z && g.karten.length < KLEIN) {
+          z.karten.push(...g.karten);
+          G.delete(von);
+        }
+      }
+    // inside a group: the kinds in their order, new things, the rest as they came
     return [...G.values()]
       .sort((a, b) => a.rang - b.rang)
-      .map(g => ({ name: g.name, karten: g.karten.sort((a, b) => vorn(a) - vorn(b) || nr.get(a) - nr.get(b)) }));
+      .map(g => ({
+        name: g.name,
+        karten: o.einzeln ? g.karten : g.karten.slice().sort((a, b) => reihe(a) - reihe(b)),
+      }));
   }
   // ---------------------------------------------------------------- the search ----------------------------------------------------------------
   // everyday words → words that stand on the cards (both sides without umlauts and endings: norm, stamm)
@@ -821,7 +778,14 @@ export const GGORD = (() => {
     Sträucher: 'hundsrose',
     Licht: 'laternen-gruppe',
     Deko: 'strauss-dahlien',
-    'Kissen und Betten': 'kissen-decke',
+    'Betten und Stoffe': 'kissen-decke',
+    'Wege und Plätze': 'weg-frei:kies',
+    'Beete und Wiesen': 'beet-frei:stauden',
+    'Teich und Bach': 'teich-frei:natur',
+    'Zaun, Hecke, Mauer': 'zaun-frei:kastanie',
+    'Sitzen und Tische': 'gartengarnitur',
+    'Feuer und Küche': 'feuerstelle',
+    'Regale und Werkzeug': 'spaten',
     // (a picture that is no card of the group: art/id as GBBILD.url takes them)
     'Bäume von heute': 'pflanze/winterlinde',
   };
@@ -838,7 +802,7 @@ export const GGORD = (() => {
     REGAL,
     SPEIST,
     ZIEL,
-    GERADE,
+    gruppe,
     WERKZEUG,
     REITER,
     SPALTEN,

@@ -394,7 +394,8 @@ window.HAERTE = (() => {
     return O.slice(0, n);
   }
   // ---------------------------------------------------------------- the shelves ----------------------------------------------------------------
-  // every card of every shelf: { fach, ort, gruppe, i, name, auch }
+  // every card of every shelf: { fach, ort, gruppe, i, name, auch, art }
+  // (v26: one card stands for a kind of thing – „8 Arten“ on it opens the strip with all of them; here every one of them is listed for itself)
   async function regale() {
     const L = [];
     for (const F of GGORD.FACH)
@@ -404,6 +405,17 @@ window.HAERTE = (() => {
           G = qa('#ggbib .gg-liste h5[data-gruppe]').map(h => h.dataset.gruppe);
         for (const g of G.length ? G : ['']) {
           await gruppe(F.id, ort, g, lang);
+          for (let i = 0; i < karten(g).length; i++) {
+            const n = q('.gg-arten-n', karten(g)[i]),
+              name = (q('b', karten(g)[i]) || { textContent: '?' }).textContent;
+            if (!n) continue;
+            for (const a of await streifen(g, i))
+              L.push({ fach: F.id, ort, gruppe: g, lang, i, art: a.dataset.key, name: name + ' · ' + a.textContent });
+          }
+          if (q('#ggbib .gg-arten')) {
+            GG.bibliothek.arten && klick(q('#ggbib .gg-arten-n.on'));
+            await ruhe(1);
+          }
           karten(g).forEach((c, i) => {
             const b = q('b', c);
             L.push({ fach: F.id, ort, gruppe: g, lang, i, name: b ? b.textContent : '?' });
@@ -451,6 +463,11 @@ window.HAERTE = (() => {
   async function gruppe(fach, ort, g) {
     if (!g) return;
     const h = () => qa('#ggbib .gg-liste h5[data-gruppe]').find(e => e.dataset.gruppe === g);
+    // (while a building is chosen the shelf for indoors shows what fits into it: no beds in a tool shed. Let go, all of it is there again)
+    if (!h() && GG.sel) {
+      GG.waehle(null);
+      await ruhe(3);
+    }
     if (!h()) await regal(fach, ort);
     for (let i = 0; i < 60 && !h(); i++) await bildDa();
     if (!h())
@@ -470,12 +487,24 @@ window.HAERTE = (() => {
       await ruhe(1);
     }
   }
+  // the variants of a card, opened under it
+  async function streifen(g, i) {
+    const c = () => karten(g)[i],
+      da = () => c() && q(`#ggbib .gg-arten[data-fam="${c().dataset.fam}"]`);
+    if (!da()) {
+      klick(q('.gg-arten-n', c()));
+      await ruhe(1);
+      for (let k = 0; k < 60 && !da(); k++) await bildDa();
+    }
+    return da() ? qa('.gg-art', da()) : [];
+  }
   async function karteVon(e) {
     if (GG.bibliothek.fachId !== e.fach || (e.ort && !q(`#ggbib .gg-ort [data-ort="${e.ort}"].on`)))
       await regal(e.fach, e.ort);
     await gruppe(e.fach, e.ort, e.gruppe);
     for (let i = 0; i < 60 && !karten(e.gruppe)[e.i]; i++) await bildDa();
     const c = karten(e.gruppe)[e.i];
+    if (c && e.art) return (await streifen(e.gruppe, e.i)).find(a => a.dataset.key === e.art);
     return c && e.auch ? q('.gg-auch', c) : c;
   }
   // ---------------------------------------------------------------- one card, everything once ----------------------------------------------------------------

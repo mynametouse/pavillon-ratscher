@@ -449,7 +449,7 @@ with lib.browser() as b:
                         pg.mouse.click(q[0], q[1]); k += 1; settle(4); break
                 E("GG.arm(null)"); settle(2)
                 return k, E("GBAU.state.items.length") - n0
-            h = setze('bauten', 'Häuser', 'Gartenlaube'); b_ = setze('dinge', 'Sitzen', 'Gartenbank')
+            h = setze('bauten', 'Häuser', 'Gartenlaube'); b_ = setze('dinge', 'Sitzen und Tische', 'Bank')
             bild('92_haus_und_bank')
             ck('four clicks each for a house and a bench, set where the preview is green', h[1] == 1 and b_[1] >= 1 and h[0] <= 4 and b_[0] <= 4, json.dumps([h, b_]))
             r = J("GG.funktionen().filter(f => /rundgang|verweilen/.test(f.id)).map(f => f.id)")

@@ -223,6 +223,7 @@ export const GGWERK = (() => {
     if (a === 'heute') wieHeute();
     else if (a === 'gut')
       WPLATZ.gute().then(L => {
+        if (!L) return; // v26-haerte: stopped
         toast(
           L.length
             ? `${L.length === 1 ? 'Ein Stück steht' : L.length + ' Stücke stehen'} jetzt anders – in der Reihenfolge der Arbeit. „Rückgängig“ stellt alles zurück.`

@@ -485,8 +485,23 @@ export const GG = (() => {
   // ---------------- one undo and redo for everything ----------------
   const un = s => (s === 'gbau' ? GBAU.undo() : s === 'gplan' ? GPLAN.undo() : s.zurueck()),
     re = s => (s === 'gbau' ? GBAU.redo() : s === 'gplan' ? GPLAN.redo() : s.vor());
+  // v26-haerte: something still being worked out (the good arrangement of the workshop, a ready garden) has not happened yet: „Rückgängig“ stops it and leaves
+  // alone what was done before. It took that away, and a moment later the arrangement came after all.
+  let unterwegs = null, // { name, halt, nr }
+    nr = 0; // steps made so far
+  // name: what one reads when it is stopped · halt(): stops it → to be called when it is there (or has come to nothing)
+  function rechnet(name, halt) {
+    const U = (unterwegs = { name, halt, nr });
+    neu();
+    return () => {
+      if (unterwegs !== U) return;
+      unterwegs = null;
+      neu();
+    };
+  }
   function schritt(s) {
     if (G.busy || !s) return;
+    nr++;
     G.hist.push(s);
     if (G.hist.length > 80) G.hist.shift();
     G.redo.length = 0;
@@ -504,6 +519,14 @@ export const GG = (() => {
     return !!s;
   }
   function zurueck() {
+    const U = unterwegs;
+    if (U) {
+      unterwegs = null;
+      safe(U.halt);
+      toast(`${U.name}: angehalten.`, 2200);
+      // (nothing else done since the click: that was all)
+      if (U.nr === nr) return neu();
+    }
     if (!geh(G.hist, G.redo, un)) toast('Nichts zum Zurücknehmen.', 1600);
   }
   function vor() {
@@ -686,7 +709,7 @@ export const GG = (() => {
       h += `<button type="button" class="gg-chip sm${cur ? ' on' : ''}" data-entw="${k}" aria-pressed="${cur}" title="${esc(cur ? 'Entwurf ' + k + (nm ? ': ' + nm : '') + ' – benennen, kopieren, leeren' : 'Entwurf ' + k + (nm ? ': ' + nm : '') + ' zeigen')}">${k}${cur && nm ? '<span class="gg-en"> · ' + esc(nm) + '</span>' : ''}</button>`;
     }
     h += `<button type="button" class="gg-chip sm" data-gg="entwplus" title="Entwurf: neu, kopieren, benennen, leeren" aria-label="Entwürfe verwalten">${ic('plus', 12)}</button></span>`;
-    h += `<span class="gg-sp"></span><button type="button" class="gg-sq" data-gg="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"${G.hist.length ? '' : ' disabled'}>${ic('undo')}</button><button type="button" class="gg-sq" data-gg="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"${G.redo.length ? '' : ' disabled'}>${ic('redo')}</button><span class="gg-sep"></span>`;
+    h += `<span class="gg-sp"></span><button type="button" class="gg-sq" data-gg="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"${G.hist.length || unterwegs ? '' : ' disabled'}>${ic('undo')}</button><button type="button" class="gg-sq" data-gg="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"${G.redo.length ? '' : ' disabled'}>${ic('redo')}</button><span class="gg-sep"></span>`;
     // natur-ordnung: in the bar itself only the season with the clock (one place for time and light); every other button of a module stands in the window
     // „Werkzeuge“, with a sign and a sentence
     const cb = $('clockbtn'),
@@ -1632,7 +1655,8 @@ export const GG = (() => {
       return performance.now() - MOTION.lastMove;
     },
     // (oben: is this step the one „Rückgängig“ takes back next – v25-haerte)
-    verlauf: { schritt, zurueck, vor, gruppe, oben: s => G.hist[G.hist.length - 1] === s },
+    // (rechnet: something is still being worked out, „Rückgängig“ stops it – v26-haerte)
+    verlauf: { schritt, zurueck, vor, gruppe, rechnet, oben: s => G.hist[G.hist.length - 1] === s },
     entwurf: { neu: entwurfNeu, zeige: entwurf },
     start,
     stop,

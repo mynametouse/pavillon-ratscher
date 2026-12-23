@@ -99,7 +99,7 @@ with lib.browser() as b:
         cdp.send('Profiler.setSamplingInterval', {'interval': 1000})
         cdp.send('Profiler.start')
     t0 = time.time()
-    lib.boot(pg, port, '?gg' + Q, freeze=False)
+    lib.garten(pg, port, '?gg' + Q, freeze=False)
     res['load_s'] = round(time.time() - t0)
     if NUR == 'laden':
         a = agg(cdp.send('Profiler.stop')['profile'], 30)

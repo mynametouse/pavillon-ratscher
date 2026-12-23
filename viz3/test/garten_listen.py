@@ -64,7 +64,7 @@ with lib.browser() as b:
         w: p.offsetWidth, top: p.getBoundingClientRect().top }; })()"""
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1')")
         settle(10)
         st = J("""({ pan: !!document.getElementById('ggproj'), api: !!window.GGPROJEKTE && !!window.GBPROJ, gg: !!(window.GG && GG.on),

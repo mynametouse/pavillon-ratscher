@@ -629,16 +629,15 @@
     GG.entwurf.zeige('A');
     await H.ruhe(6);
     vergleiche(soll, 'nach Entwurf B und zurück');
-    return {
-      soll,
-      speicher: Object.fromEntries(
-        Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).map(k => [
-          k,
-          localStorage.getItem(k),
-        ])
-      ),
-    };
+    return gemerkt(soll);
   };
+  // what has to be there after the next start, and the store to start with
+  const gemerkt = (soll = JSON.parse(JSON.stringify(lies()))) => ({
+    soll,
+    speicher: Object.fromEntries(
+      Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).map(k => [k, localStorage.getItem(k)])
+    ),
+  });
   // … after the page was loaded anew with that store
   TEILE.istDa = async ({ wahl, zeile }) => {
     const soll = JSON.parse(wahl);
@@ -926,6 +925,289 @@
     H.extern();
     await H.neuAnfang();
   };
+  // v26-haerte: four things that were broken stay whole
+  TEILE.heil = async ({ zeile }) => {
+    const O = H.plaetze(6),
+      gleich = (a, b, was) => a === b || (H.fund(was, '', H.erst(a, b)), false),
+      bis = async (f, ms = 8000) => {
+        for (const t0 = Date.now(); !f() && Date.now() - t0 < ms;) await H.warte(40);
+        return f();
+      };
+    // ---- „Gute Aufstellung“ is worked out for a moment: „Rückgängig“ stops it and takes nothing else back
+    if (window.WPLATZ && GGWERKDA()) {
+      const an = async () => {
+          GG.waehle('bestand', 'werkstatt');
+          await H.ruhe(2);
+          return H.q('#ggeig [data-gw=gut]');
+        },
+        klick = async () => {
+          const b = await an();
+          if (!b) return H.fund('Knopf fehlt', 'Gute Aufstellung');
+          H.tu('Gute Aufstellung');
+          b.click();
+        };
+      GBAU.add('gartenbank', O[0][0], O[0][1], {});
+      await H.ruhe(2);
+      const v = H.stand();
+      await klick();
+      GG.verlauf.zurueck();
+      await H.warte(2500);
+      gleich(v, H.stand(), 'Gute Aufstellung und sofort Rückgängig: der Plan ist ein anderer');
+      await klick();
+      GBAU.add('gartenbank', O[1][0], O[1][1], {});
+      GG.verlauf.zurueck();
+      await H.warte(2500);
+      gleich(v, H.stand(), 'Gute Aufstellung, eine Bank, Rückgängig: der Plan ist ein anderer');
+      await klick();
+      if (!(await bis(() => H.stand() !== v))) H.fund('Gute Aufstellung kommt nicht', '');
+      const n = H.stand();
+      GG.verlauf.zurueck();
+      await H.ruhe(1);
+      gleich(v, H.stand(), 'Gute Aufstellung, dann Rückgängig: der Plan ist ein anderer');
+      GG.verlauf.vor();
+      await H.ruhe(1);
+      gleich(n, H.stand(), 'Gute Aufstellung, Rückgängig, Wiederholen: der Plan ist ein anderer');
+      GG.verlauf.zurueck();
+      zeile('Gute Aufstellung und Rückgängig: ' + H.funde.length + ' Funde');
+      H.pruefe('Gute Aufstellung');
+    }
+    // ---- herbs are cut from the herb bed, and grow again
+    await H.neuAnfang();
+    if (window.GGERNTE) {
+      GGERNTE.datum(175);
+      const id = GBAU.add('beet-frei', O[0][0], O[0][1], { o: { pflanzung: 'kraeuter' } });
+      await H.ruhe(4);
+      const L = GGERNTE.orte(true).filter(o => o.it === id),
+        arten = [...new Set(L.map(o => o.s))],
+        reif = L.find(o => o.st && o.st.reif);
+      zeile(`Kräuterbeet: ${L.length} Stellen zum Ernten, ${arten.join(' ')}`);
+      for (const s of ['thymian', 'rosmarin', 'salbei', 'schnittlauch', 'petersilie'])
+        if (!arten.includes(s)) H.fund('Im Kräuterbeet nicht zu ernten', s, arten.join(' '));
+      if (!reif)
+        H.fund('Im Kräuterbeet ist Ende Juni nichts reif', '', JSON.stringify(L.slice(0, 4).map(o => [o.s, o.st])));
+      else {
+        const k0 = GGERNTE.Z.korb.length;
+        H.tu('ernten: ' + reif.s);
+        GGERNTE.ernte(reif.key, true);
+        await H.ruhe(3);
+        const q = GGERNTE.orte(true).find(o => o.key === reif.key);
+        if (GGERNTE.Z.korb.length <= k0) H.fund('Der Korb bleibt leer', reif.s);
+        if (q && q.st && q.st.reif) H.fund('Geerntet und gleich wieder reif', reif.s);
+      }
+      H.pruefe('Kräuterbeet');
+    }
+    // ---- a large meadow lives through the years, and is what it was afterwards
+    await H.neuAnfang();
+    if (window.GGJAHRE) {
+      const id = GBAU.add('wiese-frei', O[0][0], O[0][1], { o: { w: 13, d: 9 } });
+      await H.ruhe(4);
+      const netz = n => GB3D.LIVE.get(id).group.children.find(c => c.isMesh && c.material.name === n),
+        weit = netz('wiese'),
+        g0 = weit && weit.geometry,
+        zahl = () => (weit.visible ? weit.geometry.index.count : 0),
+        hoch = () => {
+          const p = weit.geometry.attributes.position.array;
+          let m = -1e9;
+          for (let i = 1; i < p.length; i += 3) m = Math.max(m, p[i]);
+          return +m.toFixed(3);
+        };
+      if (!weit) H.fund('Eine große Wiese ohne die Fläche aus Halmen', '');
+      else {
+        GGJAHRE.zeige(true);
+        await H.ruhe(3);
+        const B = [];
+        // (today is the first of June: each time early summer, before it is mown)
+        for (const t of [0, 1, 5]) {
+          GGJAHRE.zeit(t);
+          await H.ruhe(2);
+          B.push([t, zahl(), hoch(), weit.geometry !== g0]);
+        }
+        zeile('Wiese über die Jahre: ' + JSON.stringify(B));
+        if (B.some(b => !b[3]) || new Set(B.map(b => b[1] + ':' + b[2])).size < 2)
+          H.fund('Die große Wiese wächst in „Jahre“ nicht mit', '', JSON.stringify(B));
+        H.pruefe('Jahre');
+        GGJAHRE.zeige(false);
+        await H.ruhe(3);
+        if (weit.geometry !== g0 || !weit.visible) H.fund('Nach „Jahre“ ist die Wiese nicht mehr dieselbe', '');
+      }
+    }
+    // ---- a tree house: its plants are there in the pictures of its styles and while one sees how it is built
+    await H.neuAnfang();
+    if (GBKAT.typ('baumhaus')) {
+      const id = GBAU.add('baumhaus', O[0][0], O[0][1], {});
+      GG.waehle('bau', id);
+      await H.ruhe(3);
+      const pflanzen = () => {
+          let n = 0;
+          GB3D.LIVE.get(id).group.traverse(m => {
+            if (m.isMesh && m.visible && /^(gruen|wiese)$|pflanze/.test(m.material.name || '')) n++;
+          });
+          return n;
+        },
+        sonst = pflanzen();
+      if (GGAUFBAU.zeige(id, 99) !== false) {
+        await H.ruhe(4);
+        zeile(`Baumhaus: ${sonst} Netze mit Pflanzen, im Aufbau ${pflanzen()}`);
+        if (sonst && !pflanzen()) H.fund('„Aufbau zeigen“ am Baumhaus zeigt keine Pflanzen', '');
+        GGAUFBAU.ende();
+      }
+      const st = H.q('#ggeig [data-stil-var]');
+      if (st) {
+        st.click();
+        await H.ruhe(6);
+      }
+      H.pruefe('Baumhaus');
+    }
+    await H.neuAnfang();
+  };
+  const GGWERKDA = () => WPLATZ.liste().length > 2;
+  // v26-haerte: the guard for whoever tidies up. A plan as an older version saved it is loaded, thing by thing compared with what V25b made of it (ref: one
+  // short mark per thing, nachbau/schutz_v25b.json), every thing is taken hold of once – chosen, pushed, turned, its „Ausführung“ changed – and each of that
+  // taken back; in the end the plan is what it was, is saved as that and comes back as that (the second start: haerte.mjs).
+  // no ref: the marks are only collected (SCHREIB=1 haerte.mjs schutz V25b writes them down)
+  const marke = it => {
+    const o = JSON.stringify([it.typ, +it.x.toFixed(3), +it.y.toFixed(3), +it.az.toFixed(2), it.o], (k, v) =>
+      v && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+        : typeof v === 'number'
+          ? +v.toFixed(4)
+          : v
+    );
+    let h = 0x811c9dc5;
+    for (let i = 0; i < o.length; i++) h = Math.imul(h ^ o.charCodeAt(i), 0x01000193) >>> 0;
+    return h.toString(36);
+  };
+  // the row „Ausführung“ in the properties of the thing chosen (gg/gg_familie_tausch.js): its buttons but for the one that is set
+  const ausfuehrung = () =>
+    H.qa('#ggeig [role=group][aria-label="Ausführung"] button').filter(
+      b => !b.disabled && b.getAttribute('aria-pressed') !== 'true'
+    );
+  TEILE.schutz = async ({ wahl, zeile, reicht }) => {
+    const { plaene, nurMarken } = JSON.parse(wahl),
+      marken = {},
+      n = { dinge: 0, geschoben: 0, gedreht: 0, mitAusfuehrung: 0, getauscht: 0 };
+    for (const [nr, p] of plaene.entries()) {
+      // (the first one lies in the store since the start; the next ones come as if another window of the page had written them: the same reading)
+      if (nr) {
+        const s = JSON.stringify(p.plan);
+        localStorage.setItem('pav-gbau-v1', s);
+        window.dispatchEvent(
+          Object.assign(new Event('storage'), { key: 'pav-gbau-v1', newValue: s, storageArea: localStorage })
+        );
+        await H.warte(500);
+        await H.ruhe(6);
+      }
+      marken[p.name] = await einer(p, n, zeile, reicht, nurMarken);
+      if (nurMarken && H.ablage) H.ablage(p.name, marken[p.name]);
+    }
+    await H.warte(400);
+    return { marken, zahlen: n, ...gemerkt() };
+  };
+  async function einer({ name, plan: P, ref }, n, zeile, reicht, nurMarken) {
+    const E = GBAU.state.entw,
+      marken = {};
+    GBAU.draftName(E.cur, GBAU.draftName(E.cur));
+    H.pruefe('Entwurf aus ' + name);
+    const soll = H.stand();
+    for (const k of ['A', ...Object.keys(P.entw.rest)]) {
+      if (GBAU.state.entw.cur !== k) GG.entwurf.zeige(k);
+      await H.ruhe(5);
+      const wer = name + ', Entwurf ' + k;
+      H.pruefe(wer);
+      const I = GBAU.state.items,
+        war = P.entw.rest[k] ? P.entw.rest[k].items : P.items;
+      if (I.length !== war.length) H.fund('Dinge fehlen', wer + ': ' + I.length + ' statt ' + war.length);
+      marken[k] = I.map(it => it.id + ':' + marke(it)).join(' ');
+      if (ref) {
+        const soll = new Map((ref[k] || '').split(' ').map(t => t.split(':')));
+        for (const it of I) {
+          const w = soll.get(String(it.id));
+          soll.delete(String(it.id));
+          if (w !== marke(it))
+            H.fund('steht anders da als in V25b', it.typ, wer + ' ' + JSON.stringify([it.id, it.x, it.y, it.az, it.o]));
+        }
+        if (soll.size) H.fund('Dinge fehlen gegenüber V25b', [...soll.keys()].join(' '), wer);
+      }
+      if (!nurMarken) await anfassen(wer, n, reicht);
+      zeile(`${wer}: ${I.length} Dinge, bis hier ${JSON.stringify(n)}, ${H.funde.length} Funde`);
+    }
+    if (GBAU.state.entw.cur !== 'A') GG.entwurf.zeige('A');
+    await H.ruhe(5);
+    if (H.stand() !== soll) H.fund('Entwurf A ist nicht mehr, was er war', name, H.erst(soll, H.stand()));
+    return marken;
+  }
+  // every thing of the draft shown: chosen, pushed along, turned, exchanged – each of it taken back
+  async function anfassen(wer, n, reicht) {
+    const anfang = H.stand();
+    for (const { id, typ } of [...GBAU.state.items]) {
+      const T = GBKAT.typ(typ),
+        it = () => GBAU.state.items.find(e => e.id === id),
+        wo = `${wer}: ${typ} ${id}`,
+        waehle = async () => {
+          GG.waehle('bau', id);
+          await H.ruhe(1);
+        };
+      if (!reicht()) return void H.fund('Die Zeit reicht nicht', wer);
+      if (!T || typ === 'leitung') continue;
+      n.dinge++;
+      await waehle();
+      H.pruefe('gewählt: ' + wo);
+      const e = H.q('#ggeig');
+      if (!GG.sel || GG.sel.id !== id) H.fund('lässt sich nicht wählen', wo);
+      else if (!e || !e.textContent.trim()) H.fund('zeigt keine Eigenschaften', wo);
+      const v = H.stand(),
+        // (what leans on a wall or belongs to the brook takes its place anew: it may stay where it is)
+        fest = T.anbau || T.anWand || T.ufer;
+      GBAU.setze(id, { x: it().x + 0.4, y: it().y + 0.2 });
+      await H.ruhe(1);
+      H.pruefe('geschoben: ' + wo);
+      if (H.stand() !== v) {
+        n.geschoben++;
+        await H.rund(v, 'schieben: ' + wo, true);
+      } else if (!fest) H.fund('lässt sich nicht schieben', wo);
+      await waehle();
+      H.taste('r');
+      await H.ruhe(1);
+      H.pruefe('gedreht: ' + wo);
+      if (H.stand() !== v) {
+        n.gedreht++;
+        await H.rund(v, 'drehen: ' + wo, true);
+      } else if (!fest) H.fund('lässt sich nicht drehen', wo);
+      // another „Ausführung“: the same place, the same heading, one step of „Rückgängig“
+      await waehle();
+      const zahl = ausfuehrung().length;
+      if (zahl) n.mitAusfuehrung++;
+      for (const i of new Set([0, Math.floor(zahl / 2), zahl - 1])) {
+        const b = i >= 0 && ausfuehrung()[i];
+        if (!b) continue;
+        const a = it(),
+          [x, y, az] = [a.x, a.y, a.az],
+          m = GBAU.state.items.length,
+          was = wo + ' → ' + (b.title || b.getAttribute('aria-label') || b.textContent).trim().slice(0, 40);
+        H.tu(was);
+        b.click();
+        await H.ruhe(2);
+        H.pruefe(was);
+        if (H.stand() === v) continue; // (the one it has)
+        n.getauscht++;
+        // (a straight piece of old becomes a drawn form with a middle of its own, and takes the pieces along that it hung together with)
+        const j = GBAU.state.items.find(q => q.id === (GG.sel || {}).id),
+          form = !!T.frei || (j && !!(GBKAT.typ(j.typ) || {}).frei);
+        if (GBAU.state.items.length !== m && !form)
+          H.fund('Tauschen ändert die Zahl der Dinge', was, GBAU.state.items.length + ' statt ' + m);
+        if (!j) H.fund('Nach dem Tauschen ist nichts gewählt', was);
+        else if (
+          !fest &&
+          (Math.hypot(j.x - x, j.y - y) > (form ? 3 : 0.01) ||
+            (!form && Math.abs(((j.az - az + 540) % 360) - 180) > 0.1))
+        )
+          H.fund('Nach dem Tauschen steht es woanders', was, JSON.stringify([x, y, az, j.x, j.y, j.az]));
+        await H.rund(v, 'tauschen: ' + was, true);
+        await waehle();
+      }
+    }
+    if (H.stand() !== anfang) H.fund('am Ende ist der Plan ein anderer', wer, H.erst(anfang, H.stand()));
+  }
   TEILE.alt = async ({ wahl, zeile }) => {
     const P = JSON.parse(wahl),
       I = GBAU.state.items,

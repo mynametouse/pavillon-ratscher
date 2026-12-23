@@ -14,7 +14,7 @@ alle anderen Nachbarn grün). Letzter Lauf: siehe Bericht an den Lead.
 
 | Lieferung | Inhalt | Stand |
 |---|---|---|
-| 0 | Blick mit der echten Maus (Probe, `viz3/test/garten_griff3_probe.py`), Liste der Haken | fertig – Lauf 49664302090 |
+| 0 | Blick mit der echten Maus (Probe), Liste der Haken | fertig – Lauf 49664302090 |
 | 1 | Abstecken: fangen, genau treffen, Rücktaste / Eingabe / Doppelklick / Esc, auch im Plan; eben Gesetztes ziehen; kleine Dinge treffen; Einrasten nach Bildmaßstab; Mauszeiger | fertig |
 | 2 | Ein Tor reiht sich in die Zaunlinie ein (setzen, ziehen, im Zaun verschieben, herausziehen) – Vogelblick, zu Fuß, Plan | fertig, live mit V21h |
 | Block 1 (16.12. früh) | Größe ändern im Vogelblick mit den Griffen; eine abgesteckte Linie als Ganzes verschieben und löschen | fertig – `f58137bee`, Lauf 49713358855 grün (`garten_griff3` 68/68 und alle Nachbarn) |
@@ -181,7 +181,7 @@ Keiner der vorhandenen Tests wurde geändert. `garten_griff`, `garten_griff_gg`,
 - `viz3/test/unit/garten_griff3.test.mjs` – 5 Tests der reinen Logik (Stücke, Fangen, Winkel in Worten, Tor im Zaun, Zaun schließt sich).
 - `viz3/test/garten_griff3.py` – mit echter Maus und Tasten, Stufe „mittel“, mit dem Arbeitsplatz (`?gg`); Teile `zaun`, `neu`,
   `tor`, `plan`, `fuss`. Bilder `out/garten_griff3/*.jpg` (das Bild mit allem, was darüber gezeichnet ist).
-- `viz3/test/garten_griff3_probe.py` – der Blick vom Anfang (nur Notizen, kein Urteil); nicht in `tests.txt`.
+- Der Blick vom Anfang (`garten_griff3_probe`, nur Notizen, kein Urteil) ist seit V26 gelöscht.
 - `viz3/extra/garten-griff3/tests.txt`: `garten_griff3` und die Nachbarn `garten_griff`, `garten_griff_gg`, `garten_zaeune`,
   `garten_wasser`, `garten_masse` (drei Teile), `garten_rahmen`, `garten_tempo`, `garten_anbau`.
 

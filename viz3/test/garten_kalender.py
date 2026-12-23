@@ -42,7 +42,7 @@ with lib.browser() as b:
         groups: L.filter(g => g.rows.length), leer: L.every(g => !g.rows.length) ? G[0].querySelector('.gg-leise').textContent : null }; })()"""
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         pg.wait_for_function("GPLAN.ready", timeout=60000)
         raf()
         for i, pid in enumerate(['apfel-topaz', 'tomate', 'hainbuche']):

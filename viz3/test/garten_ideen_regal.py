@@ -47,7 +47,7 @@ with lib.browser() as b:
 
     benutzt = "GBAU.ALLE.filter(k => GBAU.draftUsed(k)).length"
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1')")
         steps(6)
         raf()

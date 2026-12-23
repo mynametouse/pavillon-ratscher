@@ -8,7 +8,8 @@ port = sys.argv[1]
 arg = sys.argv[2] if len(sys.argv) > 2 else ''
 opts = dict(a.split('=', 1) if '=' in a else (a, '1') for a in arg.split(',') if a)
 TIER = opts.get('tier', 'schnell')
-QUERY = '?nogeo=1' if opts.get('nogeo') == '1' else ''
+# (the finished garden with its pavilion is what this one is about: not lib.heute)
+QUERY = '?bauphase=fertig' + ('&nogeo=1' if opts.get('nogeo') == '1' else '')
 ONLY = set(opts.get('only', '').split('+')) - {''}
 OUT = lib.out('garten')
 ck = lib.Checks('garten')
