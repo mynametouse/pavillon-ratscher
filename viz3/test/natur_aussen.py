@@ -393,6 +393,11 @@ def main():
                 print('STRINGS', json.dumps(L), flush=True)
                 ck('every string stands: held by posts, a wall, a tree, not too heavy', all(v['st'] and (len(v['st']) >= 2 or k == 'im-baum') and 400 < v['tris'] < 9000 for k, v in L.items()), json.dumps({k: [v['st'], v['tris']] for k, v in L.items()})[:900])
                 ck('by day they are out', E("[...GGKETTE.DA.values()].every(e => !e.an)"))
+                dreh = "(() => { const e = [...GGKETTE.DA.values()].find(q => q.sp.length && Math.hypot(q.g.matrixWorld.elements[12] - GAME.cam.position.x, q.g.matrixWorld.elements[14] - GAME.cam.position.z) < 9); return e ? e.sp.map(q => +(2 * Math.asin(Math.hypot(q[0].quaternion.x, q[0].quaternion.y, q[0].quaternion.z)) * 57.3).toFixed(3)) : null; })()"
+                w0 = J(dreh)
+                steps(9)
+                w1 = J(dreh)
+                ck('the strings swing a little in the wind, never far', w0 is not None and w0 != w1 and max(w1) < 9, json.dumps([w0, w1])[:300])
                 sicht = {'weit': ((-1.2, -9.2), (0.2, 0.6, 1.5), 58), 'tisch': ((-2.7, -4.0), (0.3, 0.4, 1.35), 66), 'unten': ((-1.9, -1.6), (1.6, 1.2, 1.75), 70), 'laub': ((0.2, 1.4), (-0.7, 3.8, 1.9), 52),
                          'wimpel': ((0.6, 1.2), (2.4, 2.9, 1.9), 52), 'lampions': ((-1.3, -1.6), (-4.0, 0.6, 1.95), 52), 'laternen': ((1.7, -0.2), (4.0, 0.3, 1.75), 50), 'punkte': ((0.0, -6.0), (0.4, -4.1, 1.9), 46)}
                 for zeit, h in (('tag', 16.5), ('abend', 21.85), ('nacht', 23.1)):
@@ -432,7 +437,7 @@ def main():
                 n0 = E("GAME.R.info.memory.geometries")
                 E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id)")
                 steps(14)
-                ck('taken away, nothing of them stays', E("GGKETTE.DA.size === 0 && !GAME.scene.children.some(o => String(o.name).startsWith('gg-kette:'))") and E("GAME.R.info.memory.geometries") < n0, json.dumps([n0, E("GAME.R.info.memory.geometries")]))
+                ck('taken away, nothing of them stays', E("(() => { let n = 0; GAME.scene.traverse(o => { if (String(o.name).startsWith('gg-kette:')) n++; }); return GGKETTE.DA.size === 0 && n === 0; })()") and E("GAME.R.info.memory.geometries") < n0, json.dumps([n0, E("GAME.R.info.memory.geometries")]))
 
             if SEC == 'nah' or ARG.startswith('nur=') or ARG.startswith('neu='):
                 # ---- the evening from near: every thing that shines or burns, lit ----

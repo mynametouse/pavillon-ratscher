@@ -11,7 +11,7 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
   anders. In der Dämmerung geht draußen alles von selbst an. In „Jahreszeit und Licht“ steht der Schalter **„Alle Lichter an“** (aus: alles dunkel).
 - **Lichterketten von Punkt zu Punkt**, gezeichnet wie ein Weg (Regal „Einrichtung“ → „Licht“): an einem Baum mit einem Seil um den Stamm, wie er wirklich
   dasteht, an einem Haus am Haken unter der Traufe (Blechgarage von heute, Bungalow, Holzhaus, Carport, geplante Bauten), sonst an eigenen Pfosten; dazwischen
-  hängen sie durch. Sieben Arten: Birnen, feine Lichtpunkte, Lampions, Laternen am Seil, Laternen in den Ästen eines Baums, Wimpel aus Stoff, Girlande mit Rosen
+  hängen sie durch und schwingen im Wind. Sieben Arten: Birnen, feine Lichtpunkte, Lampions, Laternen am Seil, Laternen in den Ästen eines Baums, Wimpel aus Stoff, Girlande mit Rosen
   und Licht.
 - **Licht** (12): Lichterkette an zwei Pfosten, Laterne am Schäferhaken, drei Laternen, Bambusfackeln, Windlichter im Glas, Wegleuchten, Leuchtkugeln,
   Wandlaterne, Wandleuchte (beide greifen die Hauswand unter dem Zeiger), Strahler für Bäume, Leuchtgräser, Lichterbogen.

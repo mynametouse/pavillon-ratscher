@@ -3,7 +3,7 @@
 // grass, the loop round a trunk – from the parts and materials of the garden's things (GGDINGE.ausTeilen), one group per string. It is made anew when the
 // string, a tree or a house near it changes. At dusk it comes on with the other lights (gg_dinge_abend.js).
 import * as THREE from 'three';
-import { cam, scene, V } from '../core/head.js';
+import { cam, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -180,12 +180,19 @@ export const GGKETTE = (() => {
     if (!E) return;
     if (E.g) {
       GGSCHEIN.merke(E.g, false);
-      scene.remove(E.g);
+      if (E.g.parent) E.g.parent.remove(E.g);
       GGDINGE.freigeben(E.g);
     }
     DA.delete(id);
     S.n = DA.size;
     markDirty(true);
+  }
+  // it hangs in the group of its planned thing, so that it is picked, dragged, hidden and shown with it; its own axes are the site's
+  function haenge(L, g, z) {
+    g.position.set(0, z - L.group.position.y, 0);
+    g.rotation.y = -L.group.rotation.y;
+    L.group.add(g);
+    L.group.updateMatrixWorld(true);
   }
   function baue(id, L, sig, St) {
     const t0 = performance.now();
@@ -201,7 +208,6 @@ export const GGKETTE = (() => {
           )
         : REIN.teile(St, o, O),
       { g, LI } = GGDINGE.ausTeilen('kette', T);
-    g.position.copy(V(O[0], O[1], O[2]));
     g.name = 'gg-kette:' + id;
     g.traverse(m => {
       if (!m.isMesh) return;
@@ -210,15 +216,14 @@ export const GGKETTE = (() => {
       m.userData.gbau = id;
       m.userData.noMerge = true;
     });
-    scene.add(g);
-    g.updateMatrixWorld(true);
+    haenge(L, g, O[2]);
     // the spans: their meshes with the line they swing about, in three's axes
     const sp = [];
     g.traverse(m => {
       const a = m.userData.achse;
       if (a) sp.push([m, new THREE.Vector3(a[0], a[2], -a[1]), +m.userData.teil.slice(8) || 0]);
     });
-    DA.set(id, { sig, g, LI, St, sp, an: null });
+    DA.set(id, { sig, g, LI, St, sp, z: O[2], f: O[0], an: null });
     S.n = DA.size;
     S.bauten++;
     S.ms = +(performance.now() - t0).toFixed(1);
@@ -238,10 +243,15 @@ export const GGKETTE = (() => {
         P = GBFORM.welt(L.it, (o.f && o.f.p) || []);
       if (P.length < 2) continue;
       const St = fein(GBKETTE.stuetzen(P, umfeld(P), { h: o.h }), o.h),
-        sig =
-          o.kette + '|' + St.map(s => s.art + s.x.toFixed(2) + ',' + s.y.toFixed(2) + ',' + s.z.toFixed(2)).join('|');
+        sig = [
+          o.kette,
+          L.it.x,
+          L.it.y,
+          ...St.map(q => q.art + q.x.toFixed(2) + ',' + q.y.toFixed(2) + ',' + q.z.toFixed(2)),
+        ].join('|');
       const E = DA.get(id);
       if (!E || E.sig !== sig) baue(id, L, sig, St);
+      else haenge(L, E.g, E.z); // (the thing was made anew or turned, the string is the same)
     }
     for (const id of [...DA.keys()]) if (!da.has(id)) weg(id);
   }
@@ -259,13 +269,9 @@ export const GGKETTE = (() => {
     if (!n && !DA.size) return;
     if (neu || n !== DA.size) pruefe();
     for (const [id, E] of DA) {
-      const L = GB3D.LIVE.get(id),
-        sicht = !!L && L.group.visible;
-      if (E.g.visible !== sicht) {
-        E.g.visible = sicht;
-        markDirty(true);
-      }
-      schalte(E, (hand ?? GGABEND.an) && !!E.LI && sicht);
+      const L = GB3D.LIVE.get(id);
+      if (L && E.g.parent !== L.group) neu = true;
+      schalte(E, (hand ?? GGABEND.an) && !!E.LI && !!L && L.group.visible);
     }
   }
   // in the wind: every span to its own beat, only where one stands near enough to see it, thirty times a second at most
@@ -279,13 +285,13 @@ export const GGKETTE = (() => {
     const w = GGTUN.wind();
     let was = false;
     for (const E of DA.values()) {
-      if (!E.g.visible || !E.sp.length) continue;
+      if (!E.sp.length || !E.g.parent || !E.g.parent.visible) continue;
       const nah = E.St.some(
         s => Math.hypot(s.x - cam.position.x, -s.y - cam.position.z) < 15 && Math.abs(cam.position.y - s.zb) < 12
       );
       if (!nah) continue;
       for (const [m, a, k] of E.sp) {
-        const f = k * 2.1 + E.g.position.x;
+        const f = k * 2.1 + E.f;
         m.quaternion.setFromAxisAngle(
           a,
           (0.008 + 0.035 * w) * (Math.sin(uhr * (2.3 + 0.17 * k) + f) + 0.7 * Math.sin(uhr * 0.61 + f * 1.7) + 0.5 * w)
