@@ -203,6 +203,17 @@ with lib.browser() as b:
         wb = E(f"!!GI.L({d}).group.children.find(c => c.name === 'gginnen-wasser')")
         ck('the shower: E lets the water run from the rose, E stops it', dl == 'Duschen' and wa and dl2 == 'Wasser aus' and not wb, json.dumps([dl, wa, dl2, wb]))
         # ---- beds, cold frame, glass house, the tank's tap
+        # (natur-ernte: what is ripe in a bed comes first on E; once it lies in the basket the bed is watered and the lids come off as before)
+        E(f"GI.vor({ids['hochbeet']}, 'Hochbeet gießen')")
+        steps(3)
+        e0 = E("GI.best()")
+        ne = E("(() => { let n = 0; if (window.GGERNTE) for (let k = 0; k < 60; k++) { const o = GGERNTE.orte(true).find(q => q.st.reif); if (!o || !GGERNTE.ernte(o.key, true)) break; n++; } return n; })()")
+        steps(6)
+        # (a bed without its lettuce is built anew: its uses are registered again a moment later)
+        for typ in ('fruehbeet', 'gewaechshaus', 'wassertank', 'hochbeet'):
+            E(f"GI.raus({ids[typ]})")
+            warte(f"GGINNEN.ALL.has({ids[typ]}) && GI.acts({ids[typ]}).length > 0", 30)
+        print('harvested first', ne, 'E at the raised bed before it:', e0, flush=True)
         r = []
         for typ, p in [('hochbeet', 'Hochbeet gießen'), ('wassertank', 'Gießkanne füllen'), ('gewaechshaus', 'Beete gießen'), ('gewaechshaus', 'Lüften')]:
             r.append(benutze(ids[typ], p, typ))

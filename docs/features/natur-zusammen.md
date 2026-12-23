@@ -85,7 +85,8 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 - Zeichenprogramme zählen siebzehn Tests jetzt ohne die, die absichtlich erst nach dem Start kommen (`pavAnkunft`, wie `lib.progs_liste`).
 - `garten_innen_ein` sucht die Zeile mit „Ding“ (darüber steht jetzt „Wände“). `natur_ernte` wartet auf der langsamen Seite 120 s auf einen Klick. `natur_hirnholz` nennt neue Programme und lässt
   die der Nachbarn weg (185 → 186). `natur_spass`: das Wasserrad bekommt 20 s bis zum ruhigen Lauf, der Strahl auf die Leinwand rechnet deren Eltern mit.
-- `natur_boden` misst das Gras an der Wand nur dort, wo kein Ding davor steht. `natur_flaechen`: der Ring um die Wiese ohne Trampelpfad und Dinge, 12 statt 10 Zeichenaufrufe. `natur_linien`: Zaunecke
+- `natur_boden` misst das Gras an der Wand nur dort, wo kein Ding davor steht. `natur_flaechen`: um die Wiese zählt nur Rasen, den man wirklich sieht (ohne Trampelpfad und Dinge und
+  was Schuppen, Säge oder die eigenen hohen Blumen verdecken), 12 statt 10 Zeichenaufrufe. `natur_linien`: Zaunecke
   3,2 m weiter östlich, wo keine Werkstatt steht. `natur_tagebuch`: Fotos liegen auf 0,06 statt 0,05 aufeinander (andere Ecken der Häuser von heute).
 - `natur_last`: der Abschnitt wird erst aufgeklappt, geprüft wird Zeile, Satz und Knopf. `natur_ordnung`: die vierte Karte von „Was ist neu?“ nach ihrem Namen, die Liste ist die von V23c.
 
@@ -109,8 +110,6 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 
 - **Bilder:** `nah` hat die Schalungen verändert, einige ältere Kartenbilder zeigen noch die alten Bretter (ebenso die Hecken). Hängematten-, Bach-, Waldrand- und Familiengarten zeigen auf der Karte ihren
   Plan, bis Fotos ihrer neuen Fassung da sind. Vier neue Ecken (Kino, Schäferwagen, Boule, Spiel am Bach) warten auf ihre Bilder: nach dem Lauf `natur_szenen:karten=…` in `DA` in `gg/gg_szenen_bild.js`.
-- **Wetter:** In `wetter.js` fallen Schneedecke, Nässe und Reif über etwa 33 Bildern je Sekunde immer auf 0 zurück. Vorschlag von `last`: nur beim Abnehmen auf 0 setzen, etwa
-  `if (S.snowC < 0.005 && !S.snowWant) S.snowC = 0`.
 - **Jahre:** große Wiesen (`halme`, Material `wiese`) wachsen in der Vorschau nicht mit.
 - **Schrauben im Nahbild** folgen den aufgemalten Brettern. Wo `budget` echte Bretter baut, liegen sie womöglich daneben – ansehen.
 - **Ernte:** Das Kräuterbeet lässt sich noch nicht ernten; die gezogene Möhre in der Hand ist noch das ältere Modell.
