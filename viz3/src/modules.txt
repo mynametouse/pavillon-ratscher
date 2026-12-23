@@ -331,6 +331,7 @@ gbau/gb_werk_klein.js       # echt-bauen werkplan the small things' plans (raise
 gbau/gb_werk.js             # echt-bauen werkplan the plan of a building: components, helper pieces, steps, grips, and the laws that check any plan – pure (GBWERK)
 # feat/garten-listen: the project list with year and state, the year slider, the garden plan to print (after the frame whose queue it uses)
 gbau/gb_projekte.js         # feat/garten-listen year and state of every planned thing, the project list by year with cost, wood and work – pure (GBPROJ)
+gg/gg_jahre_heute.js        # natur-jahre … the trees, bushes and the lawn of today grow older with it (GGJAHREHEUTE)
 gg/gg_jahre.js              # natur-jahre „Jahre“: the draft from today to ten years – slider, play, care, the page (GGJAHRE)
 gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
 gg/gg_gartenplan.js         # feat/garten-listen the garden plan as a page to print: plan with measures, pictures of the views, years, lists, hints (GGGARTENPLAN)
