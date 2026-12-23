@@ -785,6 +785,7 @@ def main(argv):
                 pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=120000)
                 # garten-pflanzen (V20s): the plants of beds and the planner's perennials are pictures of the bed atlas – loaded first
                 E("window.GBKARTEN ? GBKARTEN.lade().then(() => 1) : 0")
+                E("window.GBLINBILD && GBLINBILD.lade ? GBLINBILD.lade().then(() => 1) : 0")  # natur-linien: the leaves of the hedges
                 E(JS.replace('BODEN_HOCH', str(BODEN_HOCH)).replace('BODEN_GROSS', str(BODEN_GROSS)) + '\n0')
                 # the model view, eyes instead of the figure, a June afternoon, the clock stands
                 E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); BT.step(2)")

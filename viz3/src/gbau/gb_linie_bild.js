@@ -7,6 +7,7 @@
 //                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so and sk bare in winter
 //   GBLINBILD.torblatt(d, holen)   a gate's leaf (gb_linie.js torblatt) as a group for core/geo.js hingeDoor
 //   GBLINBILD.jahr(doy)      the leaves in the colours of that day
+//   GBLINBILD.lade()         a promise: both leaf pictures are there
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
 import { grime, markDirty, patchSV, pbrMat, TXL } from '../core/assets.js';
@@ -16,6 +17,7 @@ import { GBLINIE } from './gb_linie.js';
 export const GBLINBILD = (() => {
   const M = new Map(),
     BILD = new Map(),
+    DA = new Set(), // the pictures that are loaded
     MOOS = { value: 0.75 };
   let warm = false;
   const holzig = (tex, o) => {
@@ -26,11 +28,27 @@ export const GBLINBILD = (() => {
   };
   function bild(name) {
     if (BILD.has(name)) return BILD.get(name);
-    const t = TXL.load(BASE + 'gbau/linie/' + name + '.webp', () => markDirty(true));
+    const t = TXL.load(BASE + 'gbau/linie/' + name + '.webp', () => {
+      DA.add(name);
+      jahr();
+      markDirty(true);
+      for (const f of WARTET.splice(0)) f();
+    });
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     BILD.set(name, t);
     return t;
+  }
+  // both pictures loaded (tools/garten/bilder.py asks for them before it takes the cards' pictures)
+  const WARTET = [];
+  function lade() {
+    const N = ['hecke', 'wild'];
+    N.forEach(bild);
+    return new Promise(ok => {
+      const pruefe = () => (N.every(n => DA.has(n)) ? ok(true) : WARTET.push(pruefe));
+      pruefe();
+      setTimeout(() => ok(false), 20000);
+    });
   }
   const BILDER = { hb: 'hecke', ig: 'hecke', sk: 'hecke' }, // (else 'wild')
     // from which day to which flowers and berries are seen: March/April, May, June, roses, autumn
@@ -47,6 +65,7 @@ export const GBLINBILD = (() => {
       })
     );
     m.userData.art = art;
+    m.userData.bild = BILDER[art] || 'wild';
     m.userData.dicht = dicht;
     if (ZEIT[art]) m.roughness = 0.62;
     return m;
@@ -121,9 +140,11 @@ export const GBLINBILD = (() => {
   };
   JAHR.sk = JAHR.so;
   function faerbe(m, d) {
-    const F = ZEIT[m.userData.art];
+    // (nothing of a hedge is seen before its picture has come: without it a shrub would be a bunch of dark balls)
+    const da = DA.has(m.userData.bild),
+      F = ZEIT[m.userData.art];
     if (F) {
-      m.visible = d >= F[0] && d <= F[1];
+      m.visible = da && d >= F[0] && d <= F[1];
       return;
     }
     const J = JAHR[m.userData.art] || JAHR.ig;
@@ -134,9 +155,9 @@ export const GBLINBILD = (() => {
     m.color.setRGB(f[0], f[1], f[2]);
     if (J[i].length > 2) {
       const a = J[i][2] + (J[i + 1][2] - J[i][2]) * t;
-      m.visible = a < 1;
+      m.visible = da && a < 1;
       m.alphaTest = Math.min(a, 0.98);
-    }
+    } else m.visible = da;
   }
   function jahr(d) {
     let n = 0;
@@ -176,6 +197,6 @@ export const GBLINBILD = (() => {
     }
     return G;
   }
-  return { mat, torblatt, jahr, bild, M };
+  return { mat, torblatt, jahr, bild, lade, M };
 })();
 window.GBLINBILD = GBLINBILD;
