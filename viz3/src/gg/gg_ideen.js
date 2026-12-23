@@ -852,7 +852,7 @@ export const GGIDEEN = (() => {
   async function vorlegen(idee, sagt, K = { halt: false }) {
     let zuletzt = performance.now();
     const luft = async () => {
-      if (K.halt) throw new Error('angehalten'); // v26-haerte
+      if (K.halt) throw Object.assign(new Error('angehalten'), { halt: true }); // v26-haerte
       if (sagt && performance.now() - zuletzt > 800) {
         zuletzt = performance.now(); // (the line stays while it goes on)
         sagt();
