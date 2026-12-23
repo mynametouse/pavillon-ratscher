@@ -372,7 +372,6 @@ export const ROBBEET = (() => {
       brett([x, -M.gleis + 0.055, M.h + 0.013], [x, M.gleis - 0.055, M.h + 0.013], 0.085, 0.026, [0, 0, 1], 70 + s);
     }
     // ---- soil, clods, a little straw ----
-    K.phase(2);
     K.teil('Erde');
     const E = ROBFORM.kit(K, 'erde');
     E.erdbett(M.bettform);
@@ -388,7 +387,7 @@ export const ROBBEET = (() => {
 
   function gleise(K, R, M) {
     const { F } = R;
-    K.phase(3);
+    K.phase(2);
     K.teil('Schiene');
     for (const s of [-1, 1]) {
       const y = s * M.gleis,
@@ -413,7 +412,7 @@ export const ROBBEET = (() => {
     const { F } = R,
       G = M.regal,
       x = G.x - 0.034;
-    K.phase(4);
+    K.phase(2);
     K.teil('Werkzeugregal');
     // two short posts on the end board, a bar across, on it four forks of green plastic
     for (const s of [-1, 1]) R.zug('alu', [[x - 0.02, s * 0.36, M.h + 0.026], [x - 0.02, s * 0.36, G.z + 0.012]], ROBFORM.nut(0.02, 0.02, 0.0035, 0.006), { biege: 0 }); // prettier-ignore
@@ -502,7 +501,7 @@ export const ROBBEET = (() => {
     const R = ROBFORM.kit(K, 'portal'),
       { F } = R,
       x = M.start[0] - M.vor;
-    K.phase(5);
+    K.phase(3);
     K.teil('Portal');
     for (const s of [-1, 1]) {
       const y = s * M.gleis,
@@ -627,7 +626,7 @@ export const ROBBEET = (() => {
       x = M.x1,
       zb = M.h - 0.1,
       hoch = M.h > 0.4;
-    K.phase(6);
+    K.phase(3);
     K.teil('Steuerkasten');
     const z0 = hoch ? zb - 0.2 : 0.16,
       z1 = z0 + 0.27,
@@ -677,7 +676,6 @@ export const ROBBEET = (() => {
     const M = masse(o),
       R = ROBFORM.kit(K);
     kiste(K, R, M, o);
-    K.phase(2);
     K.teil('Pflanze');
     for (const p of pflanzen(M))
       K.pflanze(p.art, [p.x, p.y, ROBFORM.erdhoehe(M.bettform, p.x, p.y) - 0.004], p.gr, p.k);

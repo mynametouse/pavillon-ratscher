@@ -7,34 +7,19 @@ export const ROBWERK = (() => {
   const beetroboter = {
     phasen: [
       [
-        'Beet bauen',
+        'Beet bauen und füllen',
         'Beet',
-        'Ein Kasten aus Lärche, innen mit Noppenfolie, oben ein breites Randbrett. Es muss gerade liegen: Auf ihm laufen später die Schienen, und jeder Buckel wird zu einem schiefen Portal.',
+        'Ein Kasten aus Lärche mit breitem Randbrett, innen Noppenfolie, unten Äste, oben gute Erde. Er muss gerade liegen: Auf ihm laufen später die Schienen. Gepflanzt wird in Reihen mit festen Abständen, damit der Roboter jede Pflanze wiederfindet.',
       ],
       [
-        'Füllen und pflanzen',
-        'Erde',
-        'Unten Äste und Laub, darüber Kompost, oben zwanzig Zentimeter gute Erde. Gepflanzt wird in Reihen mit festen Abständen, damit der Roboter jede Pflanze wiederfindet.',
-      ],
-      [
+        'Schienen und Werkzeuge',
         'Schienen',
-        'Schienen',
-        'Zwei Schienen aus Aluminium liegen auf den Randbrettern, genau gleich weit auseinander. Auf jeder liegt ein Zahnriemen, an dem sich das Portal entlangzieht.',
+        'Zwei Schienen aus Aluminium liegen genau gleich weit auseinander auf den Randbrettern. Am Kopfende hängen Nadel, Brause, Hacke und Fühler in ihren Gabeln. Magnete halten jedes Werkzeug, der Roboter holt es sich selbst.',
       ],
       [
-        'Werkzeuge',
-        'Werkzeuge',
-        'Am Kopfende hängen Nadel, Brause, Hacke und Fühler in ihren Gabeln, daneben stehen die Schalen mit den Samen. Magnete halten jedes Werkzeug, der Roboter holt es sich selbst.',
-      ],
-      [
+        'Portal und Anschluss',
         'Portal',
-        'Portal',
-        'Zwei Stützen und ein Balken fahren über das Beet, am Balken läuft ein Schlitten, an ihm fährt eine Stange auf und ab. So kommt das Werkzeug an jede Stelle.',
-      ],
-      [
-        'Strom und Wasser',
-        'Anschluss',
-        'Ein Kasten am Beetende steuert die Motoren. Er braucht eine Steckdose mit Fehlerstromschutz und einen Schlauch, der unter Druck stehen darf. Das Ventil macht der Roboter selbst auf und zu.',
+        'Ein Balken auf zwei Stützen fährt über das Beet, daran läuft ein Schlitten mit einer Stange, die auf und ab fährt. Der Kasten am Beetende braucht eine Steckdose mit Fehlerstromschutz und einen Schlauch unter Druck.',
       ],
     ],
     schritte: o => [
@@ -52,7 +37,7 @@ export const ROBWERK = (() => {
         }
       ),
       s(
-        2,
+        1,
         'Füllen und pflanzen',
         'Grobes nach unten, gute Erde nach oben, dann einen Tag setzen lassen. Danach in Reihen pflanzen und die Abstände aufschreiben.',
         'Zwischen Erde und Rand bleiben vier Zentimeter frei.',
@@ -65,7 +50,7 @@ export const ROBWERK = (() => {
         }
       ),
       s(
-        3,
+        2,
         'Schienen ausrichten',
         'Die erste Schiene verschrauben, die zweite mit einem Abstandsholz daneben setzen. Zahnriemen einlegen und an beiden Enden klemmen.',
         'Das Abstandsholz passt vorn, in der Mitte und hinten gleich.',
@@ -73,7 +58,7 @@ export const ROBWERK = (() => {
         { minuten: 90, leute: 2, werkzeug: ['Akkuschrauber', 'Zollstock', 'Abstandsholz'], teile: ['Schiene'] }
       ),
       s(
-        4,
+        2,
         'Regal und Samenschalen anbringen',
         'Das Regal ans Kopfende schrauben und die vier Werkzeuge einhängen. Dem Roboter einmal zeigen, wo jedes hängt.',
         'Jedes Werkzeug gleitet ohne Ruck heraus.',
@@ -81,7 +66,7 @@ export const ROBWERK = (() => {
         { minuten: 60, leute: 1, werkzeug: ['Innensechskant'], teile: ['Werkzeugregal', 'Werkzeug'] }
       ),
       s(
-        5,
+        3,
         'Portal zusammenschrauben',
         'Stützen, Balken, Schlitten und Hubachse auf einem Tisch verschrauben. Zu zweit auf die Schienen setzen und die Rollen einstellen.',
         'Von Hand geschoben läuft es über die ganze Länge gleich leicht.',
@@ -94,7 +79,7 @@ export const ROBWERK = (() => {
         }
       ),
       s(
-        6,
+        3,
         'Anschließen und einfahren',
         'Kabel und Schlauch in die Ketten legen, Steuerkasten verbinden, Wasser aufdrehen. Dann fährt er das Beet einmal leer ab.',
         'Der rote Knopf hält alles sofort an. Den zuerst ausprobieren.',
@@ -195,6 +180,14 @@ export const ROBWERK = (() => {
     schritte: () => [
       s(
         1,
+        'Den Platz aussuchen',
+        'Einen Stab an die Stelle stecken und einen Tag lang zusehen, wann Schatten darauf fällt und ob der Wind frei hinkommt.',
+        'Mittags liegt die Stelle in der Sonne, und das Beet mit den Fühlern ist nah.',
+        'Ihn dorthin setzen, wo gerade Platz ist.',
+        { minuten: 20, leute: 1, werkzeug: ['Markierstab'] }
+      ),
+      s(
+        1,
         'Mast betonieren',
         'Ein Loch von vierzig Zentimetern graben, Rohr senkrecht einbetonieren und zwei Tage in Ruhe lassen.',
         'Der Mast steht mindestens drei Meter von Wand und Baum.',
@@ -245,6 +238,14 @@ export const ROBWERK = (() => {
     schritte: () => [
       s(
         1,
+        'Kreise abstecken',
+        'Mit Stäben markieren, wo die Köpfe stehen: rundum einen halben Meter vom Rand und gut einen Meter auseinander.',
+        'Von jedem Kopf reicht der Regen bis zum nächsten.',
+        'Zu wenige Köpfe setzen. Dazwischen bleiben trockene Flecken.',
+        { minuten: 20, leute: 1, werkzeug: ['Zollstock', 'Markierstab'] }
+      ),
+      s(
+        1,
         'Rohr auslegen',
         'Das Rohr eine Stunde in die Sonne legen, dann lässt es sich glatt auslegen. Mit Haken feststecken, das Ende umknicken und klemmen.',
         'Vorn sitzt der Filter vor dem Druckminderer.',
@@ -258,6 +259,14 @@ export const ROBWERK = (() => {
         'Die Köpfe stehen eine Handbreit über den Blättern.',
         'Mittags laufen lassen. Die Hälfte verdunstet, bevor sie die Erde erreicht.',
         { minuten: 60, leute: 1, werkzeug: ['Lochzange'], teile: ['Sprüher'] }
+      ),
+      s(
+        2,
+        'Probelauf mit Gläsern',
+        'Vier Gläser im Beet verteilen und eine Viertelstunde laufen lassen. Dann die Höhe in den Gläsern vergleichen.',
+        'In allen Gläsern steht ungefähr gleich viel, drei bis fünf Millimeter.',
+        'Nach Gefühl gießen. Obendrauf ist es nass, eine Handbreit tiefer staubtrocken.',
+        { minuten: 30, leute: 1, werkzeug: ['Gläser', 'Zollstock'] }
       ),
     ],
   };

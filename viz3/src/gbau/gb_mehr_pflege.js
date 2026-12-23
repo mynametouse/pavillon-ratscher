@@ -174,14 +174,12 @@ export const PFLEGEDING = (() => {
       K.phase(1);
       stueck(K, 'Lärchenbohlen 38 mm für das Beet', R(2 * (l + 2 * M.bd) * M.h + 0.22 * l), 'm²');
       stueck(K, 'Noppenfolie für das Beet', R(2 * (l + 2 * M.bd) * M.h), 'm²');
-      K.phase(2);
       stueck(K, 'Erde, Kompost, Häcksel für das Beet', R(l * 2 * M.bd * M.erde), 'm³');
       stueck(K, 'Jungpflanzen und Samen für das Beet', R(l * 2 * M.bd), 'm²');
-      K.phase(3);
+      K.phase(2);
       stueck(K, 'Schiene aus Aluminium mit Zahnriemen', R(2 * l), 'm');
-      K.phase(5);
+      K.phase(3);
       stueck(K, 'Beetroboter als Bausatz (Portal, Motoren, Steuerung, vier Werkzeuge)');
-      K.phase(6);
       stueck(K, 'Magnetventil mit Schlauch und Kupplungen', 1, 'Satz');
       B.phasen = phasen(T0);
       return fertig(B, q);
