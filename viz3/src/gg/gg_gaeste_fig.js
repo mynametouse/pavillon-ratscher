@@ -396,17 +396,24 @@ export const GGGAFIG = (() => {
       K.dreh('Head', 0.3 + s, 0, 0.16);
       beide(K, 0.2, -0.02, 0.62, 0.3, 0.35);
     },
+    // the hands on the bar, the feet on the pedals: thigh and shin as the place of the pedal wants them
     rad(K) {
-      beide(K, 0.98, 0.12, 0.28, 0.04);
+      K.arm('Left', 0.46, 0.2, 0.25);
+      K.arm('Right', 0.58, 0.2, 0.25);
       K.neig(0.2);
-      K.dreh('Head', -0.18);
-      for (const [e, p] of [
-        ['Left', 0],
-        ['Right', 3.1416],
+      K.dreh('Head', -0.2);
+      const l = (0.395 * K.q.h) / 1.82;
+      for (const [e, p, o0, u0] of [
+        ['Left', 0, 0.998, -0.168],
+        ['Right', 3.1416, 1.009, -0.443],
       ]) {
-        const w = K.weg * 2.1 + p;
-        K.dreh(e + 'UpLeg', 0.75 - Math.sin(w) * 0.36);
-        K.dreh(e + 'Leg', -0.35 + Math.cos(w) * 0.35);
+        const w = K.weg * 1.6 + p,
+          y = 0.067 + 0.16 * Math.sin(w), // from the hip: ahead, down
+          z = 0.587 - 0.16 * Math.cos(w),
+          o = Math.atan2(y, z) + Math.acos(Math.min(0.996, Math.hypot(y, z) / (2 * l))),
+          u = Math.atan2(y - l * Math.sin(o), z - l * Math.cos(o));
+        K.dreh(e + 'UpLeg', o0 - o);
+        K.dreh(e + 'Leg', u0 - o0 + o - u);
       }
     },
     popcorn(K) {
@@ -578,6 +585,7 @@ export const GGGAFIG = (() => {
     const K = {
       i: q.i,
       kind: q.kind,
+      q,
       knie: schenkel + 0.05 * s - hs, // hips above the knees on the ground
       t: 0,
       u: 0,

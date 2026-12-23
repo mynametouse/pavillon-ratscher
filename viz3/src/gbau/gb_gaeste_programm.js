@@ -362,9 +362,28 @@ export const GBGAPROG = (() => {
           };
         reihe(S, -2.1, false);
         reihe(vorn, -1.3, true);
+        M.rand = k => ort((k % 2 ? 1 : -1) * (S.length / 2 + 0.2 + (k >> 1)) * 0.62, -2.1);
         if (knipst) {
           M.knipst = knipst.i;
           hol(M, api, knipst, nahe(api.N, blick[0], blick[1], 0.8) || blick, { blick: M.auf });
+        }
+      },
+      los(M, F, api) {
+        // whoever is late stands at the end of the back row: nobody climbs over the others
+        let k = 0;
+        for (const a of leute(M, F)) {
+          if (da(M, a) || a.i === M.knipst) continue;
+          const p = nahe(api.N, ...M.rand(k++), 0.7),
+            T = a.dann && a.dann.M === M ? a.dann : a.tun && a.tun.M === M ? a.tun : null;
+          if (!p || !T) continue;
+          T.ziel = p;
+          T.kniet = false;
+          const Q = T === a.tun && a.zust === 'geht' ? pfad(api.N, [a.x, a.y], p) : null;
+          if (Q) {
+            a.pfad = Q;
+            a.pi = 1;
+            a.neu = a.neuT = true;
+          }
         }
       },
       takt(M, F, api, u) {
@@ -373,7 +392,9 @@ export const GBGAPROG = (() => {
           a.teller = null;
           if (a !== k) api.pose(a, u > 6.7 && u < 9.6 ? 'jubelt' : a.tun.kniet ? 'hockt' : 'foto');
         }
-        if (k) api.pose(k, 'knipst');
+        // (no picture without the one who takes it)
+        if (k && !da(M, k) && u < 0.5 && (M.harrt = (M.harrt || 0) + api.dt) < 25) return void (M.u = 0.3);
+        if (k && da(M, k)) api.pose(k, 'knipst');
         if (api.jetzt(M, 0.6)) api.wort(k || leute(M, F)[0], 'foto', { i: 0 });
         if (api.jetzt(M, 3.4)) api.wort(k || leute(M, F)[0], 'foto', { i: 1 });
         if (api.jetzt(M, 6.7)) api.wort(k || leute(M, F)[0], 'foto', { i: 2 });
@@ -1148,9 +1169,12 @@ export const GBGAPROG = (() => {
           if (h.length) api.wort(h[0], h[0].tun.nass ? 'nass' : 'trocken');
         }
       },
-      ende(M, F) {
+      ende(M, F, api) {
         F.regen = false;
         F.E.push({ art: 'regen', an: false });
+        // (a low sun and rain that moves on: a rainbow opposite it)
+        const h = hier(M, F)[0] || F.G.find(a => api.da(a));
+        if (h && F.min > F.dunkel - 210 && F.min < F.dunkel - 30) api.wort(h, 'regenbogen');
       },
       sofort: true,
     },

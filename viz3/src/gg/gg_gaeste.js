@@ -158,6 +158,7 @@ export const GGGAESTE = (() => {
     // a look at the place, not from the plan's far height – unless one stands in the garden
     if (G && P.mode !== 'walk' && !o.still)
       safe(() => G.ansicht('vogel', { x: P0.mi[0], y: P0.mi[1], r: 17, fokus: null }));
+    TON.stimmen(S.F.G.some(a => a.kind));
     KERN.emit('gaeste:kommen', { fest: S.fest, n: S.n });
     zeichne();
     markDirty(true);
@@ -265,7 +266,7 @@ export const GGGAESTE = (() => {
     SPIEL.weg();
     DING.weg();
     S.figs = [];
-    regen(false);
+    trocken(false);
     nachbarnFort(false);
     tagZurueck();
   }
@@ -312,11 +313,24 @@ export const GGGAESTE = (() => {
       NB.push(w);
     }
   }
-  let nass = false;
+  // ---------------- the shower: it pours at once; when it moves on, the clouds break and with a low sun a rainbow stands opposite it ----------------
+  let nass = false,
+    bogen = 0; // seconds it still stands there
   function regen(an) {
     if (an === nass) return;
     nass = an;
-    safe(() => window.WETTER.preset(an ? 'schauer' : S.F && S.F.D.winter ? 'schnee' : 'heiter'));
+    bogen = an ? 0 : 30;
+    safe(() => {
+      if (an) window.WETTER.preset('schauer');
+      window.WETTER.shower(an ? 1 : 0);
+    });
+  }
+  function trocken(auch) {
+    if (!nass && !bogen) return;
+    nass = false;
+    bogen = 0;
+    safe(() => window.WETTER.shower(null));
+    if (auch) safe(() => window.WETTER.preset('heiter'));
   }
   // ---------------- the swing swings: its ropes and seats give way to a pair of its own that hangs from the beam ----------------
   let SCHW = [];
@@ -464,6 +478,10 @@ export const GGGAESTE = (() => {
       SZENE.los(e);
       SPIEL.horch(e);
     }
+    if (bogen && (bogen -= dt) <= 0) {
+      bogen = 1;
+      trocken(true);
+    }
     klangbild(F);
     SPIEL.takt(dt);
     TON.takt();
@@ -508,9 +526,10 @@ export const GGGAESTE = (() => {
       m = musik && M && (M.id === 'tanz' || M.id === 'polonaise') ? musik : '';
     const t = S.P0.tisch || { x: S.P0.m[0], y: S.P0.m[1] };
     TON.dauer('band', m || null, t.x, t.y, { laut: 0.42, nah: 5, musik: true });
-    if (M && M.phase === 'kommt' && (M.id === 'staendchen' || M.id === 'gitarre') && !M.bereit) {
+    const lied = M && { staendchen: 'hoch', gitarre: 'gitarre', tanz: 'tanz', polonaise: 'polonaise' }[M.id];
+    if (lied && !M.bereit) {
       M.bereit = true;
-      TON.bereit(M.id === 'gitarre' ? 'gitarre' : 'hoch');
+      TON.bereit(lied);
     }
   }
   KERN.tick(takt, 'gg/gg_gaeste');

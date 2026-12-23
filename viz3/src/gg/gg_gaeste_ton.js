@@ -6,7 +6,8 @@
 // a guitar at the fire to which they hum, a birthday tune on „la“ with three cheers – no recording, no known song.
 //   GGGATON.rechne(art, k) → Float32Array (pure)      art: 'm' | 'f' | 'k' voices, 'lachen-m' …, 'klirren', the names in GERAEUSCH and MUSIK
 //   GGGATON.spiele(art, x, y, laut)      at its place, through the game's effects volume      GGGATON.dauer(key, art | null, x, y, o) what goes on
-//   GGGATON.bereit(art)      GGGATON.radio(an, x, y)      GGGATON.takt() · GGGATON.weg()
+//   GGGATON.bereit(art, k)   GGGATON.stimmen(children?)   worked out ahead, a few thousandths of a second a frame      GGGATON.radio(an, x, y)
+//   GGGATON.takt() · GGGATON.weg()
 import { BASE, cam } from '../core/head.js';
 import { audio } from '../audio/audio.js';
 export const GGGATON = (() => {
@@ -30,7 +31,7 @@ export const GGGATON = (() => {
     [330, 870, 2240],
     [480, 1350, 2400],
   ];
-  function stimme(g, k, lacht) {
+  function* stimme(g, k, lacht) {
     const R = wuerfel(k * 13 + HOEHE[g]),
       T = lacht ? 1.1 + R() * 0.7 : 1.8 + R() * 1.9,
       n = Math.round(T * SR),
@@ -82,6 +83,7 @@ export const GGGATON = (() => {
         }
         x[i0 + i] += y * env * a * 0.2;
       }
+      yield;
     }
     return x;
   }
@@ -311,12 +313,10 @@ export const GGGATON = (() => {
   };
   // ---------------------------------------------------------------- singing, playing (tunes of our own) ----------------------------------------------------------------
   const hz = m => 440 * 2 ** ((m - 69) / 12);
-  // a voice sings notes [[midi note, beats, vowel 0 … 4] …] on open vowels; s: seconds a beat
-  function gesang(L, s, g, k) {
-    let T = 0;
-    for (const n of L) T += n[1] * s;
-    const x = leer(T + 0.4),
-      R = wuerfel(k * 29 + HOEHE[g]),
+  // (all of these are worked out a piece at a time – they yield after every note or bar –, so that no picture is held up by a song)
+  // a voice sings notes [[midi note, beats, vowel 0 … 4] …] on open vowels into x from i00 on, v loud; s: seconds a beat
+  function* gesang(x, i00, laut, L, s, g, k) {
+    const R = wuerfel(k * 29 + HOEHE[g]),
       z = [
         [0, 0],
         [0, 0],
@@ -329,7 +329,7 @@ export const GGGATON = (() => {
     for (const [m, b, v] of L) {
       const d = b * s,
         n = Math.round(d * SR),
-        i0 = Math.round(t0 * SR);
+        i0 = i00 + Math.round(t0 * SR);
       t0 += d;
       if (!m) continue;
       const ziel = hz(m + (R() - 0.5) * 0.16); // (nobody hits it quite)
@@ -351,10 +351,10 @@ export const GGGATON = (() => {
           z[j][0] = e;
           y += e * [1, 0.55, 0.22][j];
         }
-        x[i0 + i] += y * env * 0.2;
+        x[i0 + i] += y * env * 0.2 * laut;
       }
+      yield;
     }
-    return x;
   }
   // a plucked string (Karplus and Strong): a burst of noise runs round and loses its brightness
   function saite(x, t0, m, d, v, R) {
@@ -414,28 +414,31 @@ export const GGGATON = (() => {
     A: [[48, 0], [48, 0], [43, 0], [43, 0], [43, 0], [43, 0], [48, 0], [48, 0], [41, 0], [41, 0], [48, 0], [48, 0], [43, 0], [43, 0], [48, 0], [48, 0]], // prettier-ignore
     L: [72, 1, 76, 1, 79, 1, 76, 1, 72, 1, 76, 1, 79, 2, 77, 1, 74, 1, 71, 1, 74, 1, 77, 2, 79, 2, 74, 1, 77, 1, 81, 1, 77, 1, 74, 1, 77, 1, 81, 2, 79, 1, 76, 1, 72, 1, 76, 1, 79, 4, 81, 1, 77, 1, 81, 1, 84, 1, 81, 2, 77, 2, 79, 1, 76, 1, 79, 1, 84, 1, 79, 2, 76, 2, 77, 1, 79, 1, 77, 1, 74, 1, 71, 1, 74, 1, 79, 2, 72, 2, 76, 2, 72, 4], // prettier-ignore
   };
-  function kapelle(Q, k) {
+  function* kapelle(Q, k) {
     const R = wuerfel(k + 5),
       x = leer(Q.A.length * Q.bar * Q.s);
-    Q.A.forEach(([g, moll], i) => {
-      const t0 = i * Q.bar * Q.s,
+    for (let i = 0; i < Q.A.length; i++) {
+      const [g, moll] = Q.A[i],
+        t0 = i * Q.bar * Q.s,
         T = [g + 12, g + 15 + (moll ? 0 : 1), g + 19];
       for (let b = 0; b < Q.bar; b += 4) {
         bass(x, t0 + b * Q.s, b ? g - 5 : g, Q.s * 2.6, 0.3);
         for (const c of [2, 3.4]) if (c === 2 || Q.bar === 8) for (const m of T) balg(x, t0 + (b + c) * Q.s, m, Q.s * (c === 2 ? 1 : 0.45), 0.055); // prettier-ignore
         for (let e = 0; e < 4; e++) besen(x, t0 + (b + e) * Q.s, e === 2 ? 0.34 : 0.13, R);
       }
-    });
+      yield;
+    }
     let t = 0;
     for (let i = 0; i < Q.L.length; i += 2) {
       const d = Q.L[i + 1] * Q.s;
       if (Q.L[i]) balg(x, t, Q.L[i], d * 0.93, 0.13);
       t += d;
+      if (i % 12 === 10) yield;
     }
     return x;
   }
   // at the fire: four chords in broken strings, sixteen bars, and after the first half some of them hum along
-  function feuerlied(k) {
+  function* feuerlied(k) {
     const R = wuerfel(k + 17),
       s = 0.31,
       A = [[40, 55, 59, 64, 67], [36, 55, 60, 64, 67], [43, 55, 59, 62, 67], [38, 57, 62, 66, 69]], // prettier-ignore
@@ -444,21 +447,20 @@ export const GGGATON = (() => {
       const C = A[b % 4],
         t0 = b * 8 * s;
       [0, 2, 3, 4, 1, 3, 4, 2].forEach((c, i) => saite(x, t0 + i * s + (R() - 0.5) * 0.012, C[c], i ? 1.7 : 2.6, (i ? 0.42 : 0.6) * (0.85 + R() * 0.25), R)); // prettier-ignore
+      yield;
     }
     const M = [[71, 4, 3], [74, 2, 3], [71, 2, 3], [72, 6, 0], [67, 2, 3], [71, 4, 3], [69, 2, 3], [67, 2, 3], [66, 6, 0], [69, 2, 3], [71, 4, 3], [76, 2, 3], [74, 2, 3], [72, 6, 0], [71, 2, 3], [74, 4, 3], [71, 2, 3], [67, 2, 3], [69, 8, 0]]; // prettier-ignore
     for (const [g, o, v] of [
       ['f', 0, 0.3],
       ['m', -12, 0.42],
     ]) {
-      // prettier-ignore
-      const y = gesang(M.map(([m, e, l]) => [m + o, e, l]), s, g, k + 3), // prettier-ignore
-        i0 = Math.round(8 * 8 * s * SR);
-      for (let i = 0; i < y.length && i0 + i < x.length; i++) x[i0 + i] += y[i] * v;
+      const N = M.map(([m, e, l]) => [m + o, e, l]);
+      yield* gesang(x, Math.round(8 * 8 * s * SR), v, N, s, g, k + 3);
     }
     return x;
   }
   // for the birthday: a small tune on „la“, all together, and three cheers
-  function hoch(k) {
+  function* hoch(k) {
     const s = 0.36,
       L = [[67, 1, 0], [67, 1, 0], [72, 2, 0], [76, 1, 1], [79, 2, 0], [76, 1, 1], [72, 3, 0], [67, 1, 0], [71, 1, 0], [74, 2, 0], [77, 1, 1], [79, 2, 0], [77, 1, 1], [74, 3, 0], [76, 1, 0], [77, 1, 1], [79, 2, 0], [76, 1, 1], [74, 2, 0], [71, 1, 0], [72, 3, 3], [0, 1, 0]], // prettier-ignore
       H = [[79, 1, 3], [0, 0.6, 0], [79, 1, 3], [0, 0.6, 0], [84, 2, 3]]; // prettier-ignore
@@ -469,26 +471,30 @@ export const GGGATON = (() => {
       ['m', -12, 0.5, 3],
       ['k', 0, 0.34, 4],
     ]) {
-      // prettier-ignore
-      const y = gesang(L.concat(H).map(([m, d, l]) => [m ? m + o : 0, d, l]), s, g, k + e); // prettier-ignore
-      for (let i = 0; i < y.length && i < x.length; i++) x[i] += y[i] * v;
+      const N = L.concat(H).map(([m, d, l]) => [m ? m + o : 0, d, l]);
+      yield* gesang(x, 0, v, N, s, g, k + e);
     }
     return x;
   }
   const MUSIK = { tanz: k => kapelle(TANZ, k), polonaise: k => kapelle(POLO, k), gitarre: feuerlied, hoch };
+  const fertig = g => {
+    let r = g.next();
+    while (!r.done) r = g.next();
+    return r.value;
+  };
+  const murmeln = (art, k) => (art.startsWith('lachen-') ? stimme(art.slice(7), k, true) : stimme(art, k, false));
   const rechne = (art, k = 0) =>
     GERAEUSCH[art]
       ? GERAEUSCH[art](wuerfel(k * 7 + 101), k)
       : MUSIK[art]
-        ? MUSIK[art](k)
+        ? fertig(MUSIK[art](k))
         : art === 'klirren'
           ? klirren(k)
-          : art.startsWith('lachen-')
-            ? stimme(art.slice(7), k, true)
-            : stimme(art, k, false);
+          : fertig(murmeln(art, k));
   // ---------------- playing ----------------
   const BUF = new Map();
-  let RAD = null;
+  let RAD = null,
+    ARBEIT = []; // tunes and voices on their way: { art, k, g }
   const roh = () => {
     try {
       return audio.raw();
@@ -500,7 +506,10 @@ export const GGGATON = (() => {
     const n = art + k;
     let b = BUF.get(n);
     if (!b) {
-      const x = rechne(art, k);
+      // (begun already: only what is left of it)
+      const a = ARBEIT.find(q => q.art === art && q.k === k);
+      if (a) ARBEIT.splice(ARBEIT.indexOf(a), 1);
+      const x = a ? a.x || fertig(a.g) : rechne(art, k);
       b = ctx.createBuffer(1, x.length, SR);
       b.getChannelData(0).set(x);
       BUF.set(n, b);
@@ -594,10 +603,29 @@ export const GGGATON = (() => {
     q.nah = o.nah || 2.6;
     if (o.rate) q.s.playbackRate.value = o.rate;
   }
-  // worked out before it is needed (a tune takes a few hundredths of a second)
-  function bereit(art) {
-    const r = roh();
-    if (r) puffer(r.ctx, art, 0);
+  // worked out before it is needed, a few thousandths of a second in every frame
+  function bereit(art, k = 0) {
+    if (!roh() || GERAEUSCH[art] || BUF.has(art + k) || ARBEIT.some(q => q.art === art && q.k === k)) return;
+    const q = { art, k, g: MUSIK[art] ? MUSIK[art](k) : murmeln(art, k) };
+    if (MUSIK[art]) ARBEIT.unshift(q);
+    else ARBEIT.push(q);
+  }
+  // the voices of a party
+  function stimmen(kinder) {
+    for (let k = 0; k < 5; k++) for (const g of kinder ? 'mfk' : 'mf') (bereit(g, k), bereit('lachen-' + g, k));
+  }
+  function arbeite() {
+    const a = ARBEIT[0],
+      t0 = performance.now();
+    while (performance.now() - t0 < 3) {
+      const r = a.g.next();
+      if (!r.done) continue;
+      a.x = r.value;
+      const q = roh();
+      if (q) puffer(q.ctx, a.art, a.k);
+      else ARBEIT.shift();
+      return;
+    }
   }
   function radio(an, x = 0, y = 0, stueck = 'mapleleaf') {
     S.radio = !!an;
@@ -636,6 +664,7 @@ export const GGGATON = (() => {
     if (p && p.catch) p.catch(() => {});
   }
   function takt() {
+    if (ARBEIT.length) arbeite();
     for (const q of DAUER.values()) {
       const o = ort(q.x, q.y, q.nah);
       q.g.gain.setTargetAtTime(o.d > 60 ? 0 : q.laut * o.laut, q.ctx.currentTime, 0.1);
@@ -649,6 +678,7 @@ export const GGGATON = (() => {
     radio(false);
     for (const k of [...DAUER.keys()]) dauer(k, null);
     BUF.clear();
+    ARBEIT = [];
   }
-  return { S, SR, rechne, spiele, dauer, bereit, radio, takt, weg, GERAEUSCH, MUSIK };
+  return { S, SR, rechne, spiele, dauer, bereit, stimmen, radio, takt, weg, GERAEUSCH, MUSIK };
 })();

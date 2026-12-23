@@ -112,6 +112,7 @@ export const GBGAWORTE = (() => {
     regen: ['Schnell, unters Dach!', 'Der Salat! Rettet den Salat!'],
     nass: ['Nur ein kleiner Schauer, sagt er.', 'Jetzt bin ich wenigstens sauber.'],
     trocken: ['Hier bleiben wir, bis es aufhört.', 'Im Trockenen klingt Regen am schönsten.'],
+    regenbogen: ['Schaut mal, ein Regenbogen!', 'Ein Regenbogen! Der war bestellt.'],
     tschuess: ['Danke, das war so schön!', 'Nächstes Mal bei uns!', 'Bis bald!', 'Wir kommen wieder!'],
   };
   const PLAUSCH = [
