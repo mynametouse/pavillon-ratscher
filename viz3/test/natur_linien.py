@@ -69,10 +69,11 @@ with lib.browser() as b:
         ZX, ZY = 1.0, -21.0
         f = lambda b: json.dumps({'p': SCHWUNG, 'b': b})
         ALLE = [('zaun-frei', z, {'zaun': z, 'tor': 7}, h) for z, h in J("Object.keys(GBLINIE.ZAEUNE).map(z => [z, 1.05])")] + \
-               [('hecke-frei', h, {'hecke': h}, {'schnitt': 1.5, 'wolke': 1.3, 'buchs': 0.35}.get(h, 1.0)) for h in J("Object.keys(GBLINIE.HECKEN)")]
+               [('hecke-frei', h, {'hecke': h}, {'schnitt': 1.5, 'wolke': 1.3, 'buchs': 0.35}.get(h, 1.0)) for h in J("Object.keys(GBLINIE.HECKEN)")] + \
+               [('mauer-frei', m, {'mauer': m, 'stein': st or 'sand', 'wuchs': 'viel' if m == 'kalk' else 'etwas'}, h) for m, st, h in J("Object.entries(GBLINIE.MAUERN).map(([k, m]) => [k, m.stein, m.h[1]])")]
         T, teuer = {}, []
         for typ, art, o, h in ALLE:
-            br = {'buchs': 0.32, 'wolke': 1.0, 'lavendel': 0.5, 'wild': 1.6}.get(art, 0.7)
+            br = {'buchs': 0.32, 'wolke': 1.0, 'lavendel': 0.5, 'wild': 1.6}.get(art, 0.5 if typ == 'mauer-frei' else 0.7)
             i = E(f"GBAU.add('{typ}', {ZX}, {ZY}, {{ az: 90, o: Object.assign({json.dumps(o)}, {{ h: {h}, f: {f(br)} }}) }})")
             steps(8)
             E("GG.waehle(null)")
@@ -87,12 +88,12 @@ with lib.browser() as b:
             teuer.append([art, k['calls'], k['tris'], k['shCalls'], k['programs']])
             E(f"GBAU.remove({i})")
             steps(4)
-        ck('every kind of fence and hedge stands: at most five meshes, each with colours of its own or a covering’s, pictures loaded',
+        ck('every kind of fence, hedge and wall stands: at most five meshes, each with colours of its own or a covering’s, pictures loaded',
            all(T[a] and 1 <= T[a]['n'] <= 5 and all(q['bild'] for q in T[a]['teile'].values()) and any(q['farbe'] for q in T[a]['teile'].values()) for _, a, _, _ in ALLE), json.dumps(T)[:1500])
         ck('its length is the way’s, not its box’s', all(T[a] and abs(T[a]['lang'] - 11.7) < 0.3 for _, a, _, _ in ALLE), json.dumps({a: T[a] and T[a]['lang'] for _, a, _, _ in ALLE}))
         print('cost', json.dumps({'without': k0, 'with': teuer}), flush=True)
-        # (two programs for wood and leaves, two to three for the bark strip of natur-wege)
-        ck('at most two new shader programs for all fences and hedges (and three for the strip under a hedge)', J("LT.zaehl()")['programs'] - k0['programs'] <= 6, json.dumps([k0['programs'], teuer[-1]]))
+        # (two programs for wood, bark, stone and for leaves, two to three for the bark strip of natur-wege, one or two for the plants of natur-flaechen in the joints)
+        ck('at most two new shader programs for all fences, hedges and walls (and those of the strip under a hedge, of the plants in a wall)', J("LT.zaehl()")['programs'] - k0['programs'] <= 8, json.dumps([k0['programs'], teuer[-1]]))
         # ---- the walker: stopped along the curve, through at the gate
         i = E(f"GBAU.add('zaun-frei', {ZX}, {ZY}, {{ az: 90, o: {{ zaun: 'lattenzaun', tor: 7, h: 1.1, f: {f(0.12)} }} }})")
         steps(8)
@@ -116,7 +117,24 @@ with lib.browser() as b:
         kahl = J(f"""(() => {{ const R = GRASS.footRects(), in_ = (x, y) => R.some(q => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && GRASS.imFleck(q.r, x, y)); const o = [[], []];
             for (const s of [1, 3, 5, 7, 9, 11]) {{ o[0].push(in_(...LT.bei({i}, s, 0))); o[1].push(in_(...LT.bei({i}, s, 1.0)) || in_(...LT.bei({i}, s, -1.0))); }} return o; }})()""")
         ck('the lawn goes along the hedge’s curve only', all(kahl[0]) and not any(kahl[1]), json.dumps(kahl))
+        E(f"GBAU.remove({i})")
+        steps(4)
+        # ---- a wall stops the walker, too, and its plants follow the year
+        i = E(f"GBAU.add('mauer-frei', {ZX}, {ZY}, {{ az: 90, o: {{ mauer: 'trocken', h: 0.9, tor: 6, wuchs: 'viel', f: {f(0.5)} }} }})")
+        steps(8)
+        halt = []
+        for s in (1.5, 4.2, 8.4, 10.5):
+            a, z = J(f"LT.bei({i}, {s}, -1.9)"), J(f"LT.bei({i}, {s}, 1.9)")
+            halt.append(E(f"LT.geh({a[0]}, {a[1]}, {z[0]}, {z[1]})"))
+        a, z = J(f"LT.bei({i}, 6, -1.9)"), J(f"LT.bei({i}, 6, 1.9)")
+        durch = E(f"LT.geh({a[0]}, {a[1]}, {z[0]}, {z[1]})")
+        ck('the wall stops the walker, its gap lets him through', all(0.8 < v < 1.75 for v in halt) and durch > 2.4, json.dumps([halt, durch]))
+        bild('mauer_luecke', *J(f"LT.bei({i}, 4.6, -3.0)"), *J(f"LT.bei({i}, 6, 0)"), zh=0.4)
+        E(f"GBAU.remove({i})")
+        steps(4)
         # ---- the adviser: along the whole curve
+        i = E(f"GBAU.add('hecke-frei', {ZX}, {ZY}, {{ az: 90, o: {{ hecke: 'schnitt', h: 1.4, f: {f(0.7)} }} }})")
+        steps(4)
         time.sleep(0.6)
         steps(3)
         W = J(f"GBAU.warnings.filter(w => w.id === {i}).map(w => [w.k, w.lvl, w.text])")

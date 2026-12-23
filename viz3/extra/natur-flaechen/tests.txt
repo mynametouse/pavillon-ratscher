@@ -1,4 +1,5 @@
-# natur-flaechen: beds, meadows, places, ponds, mounds in free forms (:karten – the pictures of the library, one job of its own)
+# natur-flaechen: beds, meadows, places, ponds, mounds in free forms (_bilder: the pictures of the library, tools/garten/bilder.py)
 natur_flaechen
-natur_flaechen:karten
 natur_flaechen:jahr
+natur_flaechen:huegel
+natur_flaechen_bilder

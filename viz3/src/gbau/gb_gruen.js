@@ -9,6 +9,7 @@
 //   GBGRUEN.stufe(art, tag, k)       { g, bl, sa, tr } how far grown, how much in bloom, in seed, how dry – or null (nothing above the ground)
 //   GBGRUEN.ARTEN                    the kinds: h (m), b (spread, m), zeit (days of the year), bau (how it is built)
 // Pure: no three, no page. Deterministic: the same plant always looks the same. Drawn by gbau/gb_gruen_3d.js with one material.
+import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBARTEN } from './gb_gruen_arten.js';
 export const GBGRUEN = (() => {
   const { sin, cos, PI, min, max, sqrt, abs, floor, hypot, pow, atan2 } = Math,
@@ -446,16 +447,24 @@ export const GBGRUEN = (() => {
     for (let py = 0; py < 32; py++)
       for (let px = 0; px < 32; px++) tupf(O[0] + px, O[1] + py, 0.92 + 0.06 * sin(px * 2.1), 1);
     O = Z.rispe;
-    strich(32, 1, 0, 120, 2, 0.75);
-    for (let i = 0; i < 12; i++)
+    strich(32, 1, 0, 120, 1.5, 0.75);
+    for (let i = 0; i < 15; i++)
       for (const s of [-1, 1]) {
-        const y = 14 + i * 8.6,
-          l = 26 * (1 - i / 13.5) * (0.8 + R() * 0.4),
-          w = s * (0.95 - i * 0.03);
-        strich(32, y, w, l, 1.4, 0.72);
-        for (let j = 0; j < 5; j++) {
-          const t = 0.3 + j * 0.17;
-          form(32 + sin(w) * l * t, y + cos(w) * l * t, w + (R() - 0.5) * 1.4, 6.5, 3.2, ei, () => 0.8 + R() * 0.2);
+        const y = 10 + i * 7.1,
+          l = 25 * (1 - i / 16.5) * (0.7 + R() * 0.5),
+          w = s * (1.05 - i * 0.045) + (R() - 0.5) * 0.2;
+        strich(32, y, w, l, 0.9, 0.7);
+        for (let j = 0; j < 4; j++) {
+          const t = 0.35 + j * 0.2;
+          form(
+            32 + sin(w) * l * t,
+            y + cos(w) * l * t,
+            w * 0.5 + (R() - 0.5) * 0.9,
+            6.2,
+            2.3,
+            ei,
+            () => 0.78 + R() * 0.22
+          );
         }
       }
     O = Z.klee;
@@ -575,9 +584,28 @@ export const GBGRUEN = (() => {
     return [px, py, pz];
   }
   // a stem along points [[x, y, z] …], three-sided
+  // (Q.flach: the thin stems of a meadow as a ribbon – a third of the triangles, a millimetre more of width)
   function stiel(G, Q, L, r0, r1, c) {
     let v0 = -1;
     const n = L.length - 1;
+    if (Q.flach) {
+      const g = Q.a0 + L[0][0] * 91 + L[0][1] * 57,
+        dx = cos(g),
+        dy = sin(g),
+        [u0, vv] = uv(Z.voll, 0.5, 0.5);
+      for (let i = 0; i <= n; i++) {
+        const r = misch(r0, r1, i / n) * 1.5,
+          p = L[i],
+          cc = mal(c, dunkel(Q, p[0], p[1], p[2])),
+          w = wiegen(Q, p[2]),
+          a = G.v;
+        for (const e of [-1, 1])
+          ecke(G, p[0] + dx * r * e, p[1] + dy * r * e, p[2], -dy * 0.4, dx * 0.4, 0.82, u0, vv, cc, 1, w);
+        if (v0 >= 0) G.i.push(v0, v0 + 1, a, a, v0 + 1, a + 1);
+        v0 = a;
+      }
+      return;
+    }
     for (let i = 0; i <= n; i++) {
       const r = misch(r0, r1, i / n),
         p = L[i],
@@ -637,6 +665,7 @@ export const GBGRUEN = (() => {
   }
   // a small dome or ball (the middle of a daisy, a bud, a seed pod): r wide, h high, facing n
   function knopf(G, Q, p, n, r, h, q, c, cu) {
+    if (Q.flach) return kegel(G, Q, p, n, r, h, q, c, cu || mal(c, 0.7), { seg: 5 });
     const [U, V] = quer(n),
       w = wiegen(Q, p[2]),
       seg = 5,
@@ -785,11 +814,13 @@ export const GBGRUEN = (() => {
         ke = lin(A.kc || '#d9a520');
       if (w === 'bl') {
         const c = eigen(lin(A.farben ? A.farben[floor(R() * A.farben.length)] : A.fb), R, 0.08);
+        // (the middle stands on the petals: they rise towards it)
+        const auf = A.hang ? A.hang * 0.55 : r * 0.1;
         kegel(G, Q, e, n, r, A.hang ?? r * 0.12, A.breit ? Z.korb12 : Z.korb, mal(c, 0.8), c, { seg: 7, a0: R() * 6 });
         knopf(
           G,
           Q,
-          [e[0] + n[0] * (A.hang ?? 0) * 0.55, e[1] + n[1] * (A.hang ?? 0) * 0.55, e[2] + n[2] * (A.hang ?? 0) * 0.55],
+          [e[0] + n[0] * auf, e[1] + n[1] * auf, e[2] + n[2] * auf],
           n,
           r * (A.km || 0.3),
           r * (A.kh || 0.16),
@@ -1016,7 +1047,7 @@ export const GBGRUEN = (() => {
               (bl.el ?? 0.55) + (R() - 0.5) * 0.5 - tr * 0.9,
               bl.l * f * (0.8 + 0.4 * R()) * (0.5 + 0.5 * s.g),
               bl.b * f,
-              bl.seg || 2,
+              bl.seg || (A.flach ? 1 : 2),
               (bl.bogen ?? 0.8) + tr * 0.6,
               Z[bl.z || 'blatt'],
               mal(cg, 0.92),
@@ -1030,6 +1061,32 @@ export const GBGRUEN = (() => {
       const u = R(),
         K = KOPF[A.kopf];
       if (!K || s.g < 0.55) return;
+      // a spray: more heads on short stalks of their own below the first (asters)
+      for (let j = 1; j < (A.strauss || 1); j++) {
+        const p = q.ort(0.74 + 0.2 * R()),
+          a = q.az + j * 2.399963 + R(),
+          l = Q.H * (0.1 + 0.1 * R()),
+          e = [p[0] + cos(a) * l * 0.75, p[1] + sin(a) * l * 0.75, p[2] + l * 0.8],
+          w = R() < s.bl ? 'bl' : s.sa > 0 && (R() < s.sa || tr > 0.6) ? 'sa' : s.bl > 0.04 ? 'knospe' : null;
+        if (!w) continue;
+        stiel(G, Q, [p, e], (A.dick || 0.004) * 0.5, 0.0012, welk(cg, tr));
+        K(
+          G,
+          Q,
+          {
+            L: [p, e],
+            az: a,
+            h: l,
+            ort: t => [misch(p[0], e[0], t), misch(p[1], e[1], t), misch(p[2], e[2], t)],
+            auf: [0, 0, 1],
+            s: q.s,
+          },
+          R,
+          s,
+          A,
+          w
+        );
+      }
       if (u < s.bl) K(G, Q, q, R, s, A, 'bl');
       else if (s.sa > 0 && (R() < s.sa || tr > 0.6)) K(G, Q, q, R, s, A, 'sa');
       else if (s.bl > 0.04 || (A.knospen && s.g > 0.8 && s.sa === 0 && tr < 0.3)) K(G, Q, q, R, s, A, 'knospe');
@@ -1162,7 +1219,7 @@ export const GBGRUEN = (() => {
         el,
         l,
         A.breit * (0.75 + 0.5 * R()),
-        l > 0.5 ? 4 : 3,
+        A.flach ? 2 : l > 0.5 ? 4 : 3,
         (A.bogen ?? 1.3) * (0.7 + 0.6 * R()),
         Z[A.riemen ? 'halm2' : 'halm'],
         welk(gr, max(tr, c * 0.6), STROH),
@@ -1237,7 +1294,7 @@ export const GBGRUEN = (() => {
         k = u * 0.9,
         nn = [cos(az) * k, sin(az) * k, 1 - 0.45 * u],
         l = hypot(...nn),
-        c = mal(farbe(gr, gs, R()), 0.72 + 0.28 * (1 - u) + 0.1 * R());
+        c = mal(farbe(gr, gs, R()), 0.86 + 0.16 * (1 - u) + 0.12 * R());
       kegel(
         G,
         Q,
@@ -1247,8 +1304,8 @@ export const GBGRUEN = (() => {
         0.012 + h * 0.14,
         Z.polster,
         c,
-        mal(c, 0.72),
-        { seg: 6, a0: R() * 6, licht: 0.35 }
+        mal(c, 0.86),
+        { seg: 6, a0: R() * 6, licht: 0.5 }
       );
       // sprigs sticking out of it
       if (A.zweig && i % 2 === 0)
@@ -1278,13 +1335,18 @@ export const GBGRUEN = (() => {
   }
   // the foot of a meadow: low leaves lying close, dark between them – instead of the bright lawn under single blades
   function teppich(G, Q, R, s, A, d) {
-    const gr = eigen(lin(A.gruen), R, 0.16),
-      gs = eigen(lin(A.spitzen), R, 0.16),
+    // (it is part of the lawn: in winter it goes dull and olive with the ground round it)
+    const fahl = c => {
+        const l = (0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]) * 0.86;
+        return farbe(c, [l * Q.jahr.ton[0], l * Q.jahr.ton[1], l * Q.jahr.ton[2]], 0.85 * Q.jahr.k);
+      },
+      gr = fahl(eigen(lin(A.gruen), R, 0.12)),
+      gs = fahl(eigen(lin(A.spitzen), R, 0.12)),
       n = 2;
     for (let i = 0; i < n; i++) {
       const a = R() * 6.2832,
         r = Q.B * 0.4 * i,
-        c = mal(gr, 0.62 + 0.3 * R()),
+        c = mal(gr, 0.86 + 0.3 * R()),
         t = [(R() - 0.5) * 0.24, (R() - 0.5) * 0.24, 1],
         l = hypot(...t);
       kegel(
@@ -1296,8 +1358,8 @@ export const GBGRUEN = (() => {
         0.02 + 0.03 * R(),
         Z.polster,
         c,
-        mal(c, 0.8),
-        { seg: 6, a0: a, licht: 0.5 }
+        mal(c, 0.92),
+        { seg: 6, a0: a, licht: 0.6 }
       );
     }
     const m = Math.round(5 * d * s.g);
@@ -1324,7 +1386,70 @@ export const GBGRUEN = (() => {
       );
     }
   }
-  const BAU = { staude, busch, gras, rosette, polster, teppich };
+  // a shrub of arching canes: sprigs all along them, bare at the foot, flowers in small clusters at their ends and on side shoots (a rose)
+  function strauch(G, Q, R, s, A, d) {
+    const z = A.zweige,
+      tr = s.tr,
+      gr = eigen(lin(A.gruen), R),
+      gs = eigen(lin(A.spitzen || A.gruen), R),
+      S = stengel(Q, R, A.triebe, A.fuss, Q.H * (0.55 + 0.45 * s.g), A.neig, { glieder: 3 }),
+      je = Math.round((z.n / A.triebe) * d * s.g * (1 - 0.7 * tr));
+    for (const q of S) {
+      stiel(G, Q, q.L, A.dick, A.dick * 0.5, lin(A.stielc));
+      for (let i = 0; i < je; i++) {
+        const t = misch(z.von ?? 0.2, 1, pow((i + R()) / je, 0.85)),
+          p = q.ort(t),
+          l = z.l * (0.7 + 0.6 * R());
+        band(
+          G,
+          Q,
+          p[0],
+          p[1],
+          p[2],
+          q.az + i * 2.399963 + (R() - 0.5) * 1.2,
+          0.1 + 0.9 * R() - tr * 0.6,
+          l,
+          l * z.b,
+          2,
+          z.bogen ?? 0.6,
+          Z[z.z || 'zweig'],
+          welk(mal(gr, 0.92), tr),
+          welk(gs, tr),
+          { dreh: (R() - 0.5) * 1.3, flach: 0.35 }
+        );
+      }
+    }
+    const K = KOPF[A.kopf],
+      m = Math.round(A.n * d);
+    if (!K || s.g < 0.55) return;
+    for (let i = 0; i < m; i++) {
+      const w = R() < s.bl ? 'bl' : s.sa > 0 && R() < s.sa ? 'sa' : s.bl > 0.04 ? 'knospe' : null,
+        q = S[i % S.length],
+        p = q.ort(i < S.length ? 0.97 : misch(0.5, 0.96, sqrt(R()))),
+        a = q.az + i * 2.1 + R(),
+        l = (A.stl || 0.1) * (0.6 + 0.8 * R()),
+        e = [p[0] + cos(a) * l * 0.7, p[1] + sin(a) * l * 0.7, p[2] + l * 0.85];
+      if (!w) continue;
+      stiel(G, Q, [p, e], A.dick * 0.45, 0.0018, mal(gs, 1));
+      K(
+        G,
+        Q,
+        {
+          L: [p, e],
+          az: a,
+          h: l,
+          ort: t => [misch(p[0], e[0], t), misch(p[1], e[1], t), misch(p[2], e[2], t)],
+          auf: [0, 0, 1],
+          s: q.s,
+        },
+        R,
+        s,
+        A,
+        w
+      );
+    }
+  }
+  const BAU = { staude, busch, gras, rosette, polster, teppich, strauch };
 
   // the kinds and their year: gb_gruen_arten.js
   const ARTEN = GBARTEN;
@@ -1350,6 +1475,7 @@ export const GBGRUEN = (() => {
     const G = o.G || neu(),
       tag = o.tag ?? 160,
       cut = o.schnitt ? o.schnitt.filter(c => c <= tag) : [],
+      jahr = LAUBREIN.boden(tag),
       nach = cut.length ? tag - cut[cut.length - 1] : 999,
       wuchs = nach > 200 ? 1 : cut.length > 1 ? 0 : glatt(6, 58, nach);
     for (const e of liste) {
@@ -1371,7 +1497,9 @@ export const GBGRUEN = (() => {
           B: (A.b / 2) * (e.h || 1) * (0.9 + 0.2 * R()),
           a0: R() * 6.2832,
           weich: A.weich || 1,
+          flach: A.flach,
           dicht: A.dicht,
+          jahr,
         };
       BAU[A.bau](G, Q, R, s, A, clamp(o.fein ?? 1, 0.25, 1));
     }

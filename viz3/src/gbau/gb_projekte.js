@@ -72,6 +72,7 @@ export const GBPROJ = (() => {
     // natur-flaechen, per m² of their real area
     'beet-frei': 0.7,
     'wiese-frei': 0.15,
+    'huegel-frei': 0.35,
     // per metre
     hecke: 0.6,
     wildhecke: 0.8,
