@@ -274,6 +274,8 @@ window.BT = (() => {
         S.wand.updateMatrixWorld(true);
       }
     } else if (e.art === 'bau') {
+      // natur-aussen: lanterns that hang in a tree need one (an apple tree of ten years stands there for the picture)
+      if (e.o && e.o.kette === 'baum') { GPLAN.setShow(true); GPLAN.setAge(12); GPLAN.add('apfel-rebella', x, y, { quiet: true }); GPLAN.changed({ now: true }); step(3); }
       const id = GBAU.add(e.typ || e.id, x, y, { az, o: e.o || {} });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);

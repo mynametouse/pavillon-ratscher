@@ -3,7 +3,7 @@
 // grass, the loop round a trunk – from the parts and materials of the garden's things (GGDINGE.ausTeilen), one group per string. It is made anew when the
 // string, a tree or a house near it changes. At dusk it comes on with the other lights (gg_dinge_abend.js).
 import * as THREE from 'three';
-import { scene, V } from '../core/head.js';
+import { cam, scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -18,6 +18,7 @@ import { GGDINGE } from './gg_dinge.js';
 import { GGSCHEIN } from './gg_dinge_schein.js';
 import { GGABEND } from './gg_dinge_abend.js';
 import { GGWAND } from './gg_dinge_wand.js';
+import { GGTUN } from './gg_dinge_tun.js';
 export const GGKETTE = (() => {
   const S = { n: 0, bauten: 0, ms: 0 };
   const DA = new Map(); // id → { sig, g, LI, St: what holds it, an }
@@ -211,7 +212,13 @@ export const GGKETTE = (() => {
     });
     scene.add(g);
     g.updateMatrixWorld(true);
-    DA.set(id, { sig, g, LI, St, an: null });
+    // the spans: their meshes with the line they swing about, in three's axes
+    const sp = [];
+    g.traverse(m => {
+      const a = m.userData.achse;
+      if (a) sp.push([m, new THREE.Vector3(a[0], a[2], -a[1]), +m.userData.teil.slice(8) || 0]);
+    });
+    DA.set(id, { sig, g, LI, St, sp, an: null });
     S.n = DA.size;
     S.bauten++;
     S.ms = +(performance.now() - t0).toFixed(1);
@@ -261,7 +268,35 @@ export const GGKETTE = (() => {
       schalte(E, (hand ?? GGABEND.an) && !!E.LI && sicht);
     }
   }
+  // in the wind: every span to its own beat, only where one stands near enough to see it, thirty times a second at most
+  let uhr = 0,
+    takt = 0;
+  function schwinge(dt) {
+    uhr = (uhr + dt) % 3600;
+    takt += dt;
+    if (takt < 0.033) return;
+    takt = 0;
+    const w = GGTUN.wind();
+    let was = false;
+    for (const E of DA.values()) {
+      if (!E.g.visible || !E.sp.length) continue;
+      const nah = E.St.some(
+        s => Math.hypot(s.x - cam.position.x, -s.y - cam.position.z) < 15 && Math.abs(cam.position.y - s.zb) < 12
+      );
+      if (!nah) continue;
+      for (const [m, a, k] of E.sp) {
+        const f = k * 2.1 + E.g.position.x;
+        m.quaternion.setFromAxisAngle(
+          a,
+          (0.008 + 0.035 * w) * (Math.sin(uhr * (2.3 + 0.17 * k) + f) + 0.7 * Math.sin(uhr * 0.61 + f * 1.7) + 0.5 * w)
+        );
+      }
+      was = true;
+    }
+    if (was) markDirty(false, true);
+  }
   KERN.tick(dt => {
+    if (DA.size) schwinge(dt);
     acc += dt;
     if (acc < 0.3) return;
     acc = 0;
