@@ -1,14 +1,14 @@
 # Pavillon Ratscher – Quellcode
 
-Begehbares 3D-Modell (three.js) des geplanten Gartenpavillons bei Ratscher (Thüringen) – mit Spiel: Werkstatt (Stirnholzbrett),
-Tag und Nacht nach der Spieluhr, Nachbarn mit Aufgaben, Umgebung aus offenen Geodaten.
+Ein echter Garten bei Ratscher (Thüringen) als begehbares 3D-Modell im Browser (three.js): von heute aus planen – Häuser, Wege, Beete, Möbel, Strom und Wasser, Pflege –,
+zu Fuß darin herumgehen und wohnen, in der Werkstatt Stirnholzbretter fertigen; dazu ein Spiel in der Gegend drumherum (Umgebung aus offenen Geodaten).
 
 | Was | Wo |
 |---|---|
 | Website (für alle, ohne Anmeldung) | https://mynametouse.github.io/pavillon-ratscher/ – Branch `gh-pages` (gebaut) |
-| Artefakt in Claude | https://claude.ai/artifact/Py7y37HTE5ojmFp1Wrg7MC |
 | Quellcode, Werkzeuge, Doku | dieser Branch `src` |
-| Stand der Planung (für Menschen) | Claude-Projekt „Garten“, Dokument `claude/pavillon-ratscher-stand.md` |
+| Neu in dieser Sitzung? | `docs/UEBERGABE.md` – Stand, Regeln, offene Punkte auf zwei Seiten |
+| Was wann kam | `docs/CHANGELOG.md`; für Menschen im Claude-Projekt „Garten“: `claude/pavillon-versionen.md` |
 
 ## Schnellstart in einer neuen Sitzung
 
@@ -29,7 +29,7 @@ viz3/              die App
   manifests.json   Asset-Manifeste des letzten Voll-Builds (macht den Schnell-Build ohne Original-Assets möglich)
   test/            Browser-Tests (Playwright) + lib.py
 tools/             bootstrap, Testserver, Veröffentlichung, Werkzeuge der Asset-Pipelines (Texturen, Himmel, Figuren, Geodaten, Ton, Sterne …)
-docs/              ARCHITECTURE.md · WORKFLOW.md · CHANGELOG.md · plans/
+docs/              UEBERGABE.md · WORKFLOW.md · ARCHITECTURE.md · PARALLEL.md · CHANGELOG.md · features/ (je Thema) · plans/
 ```
 
 Weiterlesen: **docs/WORKFLOW.md** (bauen, testen, veröffentlichen, parallel arbeiten) und **docs/ARCHITECTURE.md** (wie die App aufgebaut ist, Modulkarte).

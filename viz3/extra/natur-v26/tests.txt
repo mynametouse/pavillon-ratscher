@@ -1,0 +1,10 @@
+# feat/natur-v26, erster kleiner Lauf: ein Schalter für alle Lichter am Abend, eine Musik (der große Lauf mit sechzig Themen kommt nach dem Mischen)
+natur_aussen
+natur_innen:kurz
+natur_haeuser:schaeferwagen+jurte
+natur_stimmung
+natur_bach:abend
+natur_verweilen:musik
+natur_gaeste
+natur_haus1
+natur_strom_anlage

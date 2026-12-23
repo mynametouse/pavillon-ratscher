@@ -1,4 +1,4 @@
-// ===================== natur-aussen: what the small lamps of the evening light up, and the switch for all of them (GGABEND) =====================
+// ===================== natur-aussen: what the small lamps of the evening light up (GGABEND) =====================
 // Falko, 23.12.2026: „schöne Dekorationen in der Nacht, also auch Beleuchtung, ob jetzt an den Gebäuden, … auf den Wiesen, … das flackernde Lagerfeuer …
 // stimmungsvolle Kerzen, stimmungsvolle Lichter, alles was sozusagen gemütlich macht“. A lamp in the garden shows three things: the lamp itself (its glass, its
 // flame), its glow (gg_dinge_schein.js) – and that the grass, the wall, the chair and the face next to it are lit. That third part is this module: every
@@ -8,14 +8,12 @@
 //   GGABEND.melde(key, l)    a lamp burns: { x, y, z } site metres, farbe 0x…, cd its strength (candela: 1 a candle, 60 a camp fire), weite how far it
 //                            reaches (m), gr its size (m: a big one lights softer), fl its flicker 0 … 1, s a number; an: false: noted, but dark
 //   GGABEND.weg(key)         it is gone
-//   GGABEND.alle(v)          the switch: true all lights on, false all off, null by themselves (on at dusk) → what holds now
-//   GGABEND.an               should the garden's lights burn now
+//   GGABEND.alle(v), .an, .hand   the switch for all lights of the evening, that of the houses and the brook too: time/abend.js (ABEND)
 //   GGABEND.dran(x, y)       … and has the turn come to the one at (x, y)? They do not all come on at once: the near ones first, in four seconds the last
 import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, NAHLICHT } from '../core/assets.js';
-import { CLOCK } from '../time/clock.js';
-import { DN } from '../time/daynight.js';
+import { ABEND } from '../time/abend.js'; // v26
 import { RENDER } from '../render/render.js';
 import { GGLICHTREIN as REIN } from './gg_dinge_abend_rein.js';
 export const GGABEND = (() => {
@@ -161,6 +159,8 @@ export const GGABEND = (() => {
 
   // without the slow coming on: for a picture taken at once (tools/garten/bilder.py, tests)
   function sofort() {
+    ABEND.sofort();
+    folge();
     seit = 99;
     waehle();
     for (let i = FELD.length - 1; i >= 0; i--) {
@@ -175,19 +175,8 @@ export const GGABEND = (() => {
     ruhig = false;
   }
 
-  // ---------------- the switch: on by themselves at dusk, or by hand until the day turns ----------------
-  let hand = null, // { an, nacht }: what somebody chose, for this night or this day
-    nacht = null,
-    an = false;
-  const istNacht = () => {
-    try {
-      if (DN.mode === 'night') return true;
-      if (!DN.active) return false;
-      return DN.sky(DN.jdOf(CLOCK.t)).sunEl < -1.2;
-    } catch (e) {
-      return false;
-    }
-  };
+  // ---------------- they follow the switch for all lights (time/abend.js) ----------------
+  let an = false;
   // v25-erleben: at dusk the lights come on one after the other, outwards from where one stands (by hand: quicker). seit: s since the switch, von: the eye then
   let seit = 99,
     von = null,
@@ -198,28 +187,18 @@ export const GGABEND = (() => {
     const z = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
     return seit * eile > Math.min(3.4, Math.hypot(x - von[0], y - von[1]) * 0.17) + z * 0.6;
   };
-  function schalte() {
-    const n = istNacht();
-    if (n !== nacht) {
-      nacht = n;
-      if (hand && hand.nacht !== n) hand = null;
-    }
-    const v = hand ? hand.an : n;
-    S.hand = hand ? hand.an : null;
-    if (v === an) return;
-    an = v;
-    if (an) S.nr++;
+  function folge() {
+    S.hand = ABEND.hand;
+    S.nr = ABEND.nr;
+    if (ABEND.an === an) return;
+    an = ABEND.an;
     seit = an && !(window.FREEZE && !S.immer) ? 0 : 99; // v25-erleben
     von = [cam.position.x, -cam.position.z];
-    eile = hand ? 2.4 : 1;
-    KERN.emit('ggabend', { an, hand: !!hand });
+    eile = S.hand === null ? 1 : 2.4;
   }
   function alle(v) {
-    if (v === undefined) return an;
-    hand = v === null ? null : { an: !!v, nacht: istNacht() };
-    schalte();
-    KERN.emit('ggabend', { an, hand: !!hand });
-    markDirty(true);
+    ABEND.alle(v);
+    folge();
     return an;
   }
 
@@ -229,7 +208,7 @@ export const GGABEND = (() => {
     acc += dt;
     if (acc > 0.35) {
       acc = 0;
-      schalte();
+      folge();
       // the eye has moved a good step: other lamps may matter now (only when there are more than there is room for)
       const k =
         L.size > N
@@ -269,12 +248,11 @@ export const GGABEND = (() => {
     alle,
     dran,
     sofort,
-    istNacht,
     get an() {
       return an;
     },
     get hand() {
-      return hand ? hand.an : null;
+      return ABEND.hand;
     },
   };
 })();

@@ -724,7 +724,7 @@ export const GGSONNE = (() => {
     h += '</div>';
     // natur-aussen: all lights of the garden at once (gg/gg_dinge_abend.js) – they come on by themselves at dusk
     if (window.GGABEND)
-      h += `<div class="gg-sonne-reihe" role="group" aria-label="Lichter im Garten">${chip('licht', '1', window.GGABEND.an, 'Alle Lichter an', 'Lichterketten, Laternen, Kerzen und Feuer – in der Dämmerung gehen sie von selbst an')}</div>`;
+      h += `<div class="gg-sonne-reihe" role="group" aria-label="Lichter im Garten">${chip('licht', '1', window.GGABEND.an, 'Alle Lichter an', 'Laternen, Kerzen und Feuer, Lampen in den Häusern und am Bach – in der Dämmerung gehen sie von selbst an')}</div>`;
     if (Z.notiz) h += `<p class="gg-sonne-notiz">${esc(Z.notiz)}</p>`;
     h += `<div class="gg-sonne-reihe gg-sonne-fuss"><button type="button" class="gg-btn sm" data-heute${Z.heute ? '' : ' disabled'}>Zurück zu heute</button><button type="button" class="gg-btn sm" data-zu>Fertig</button></div>`;
     if (Z.menu.dataset.h !== h) {
