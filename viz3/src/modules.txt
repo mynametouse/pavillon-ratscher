@@ -279,6 +279,8 @@ gg/gg_dinge_sitz.js         # natur-aussen places to sit and lie: armchair, loun
 gg/gg_dinge_bilder.js       # natur-aussen the pictures they wear, drawn when first used: end grain, straw, wicker, fleece (GGBILDER)
 gg/gg_dinge_topf.js         # natur-aussen plants in things: herb crates, hanging basket, espalier pear, bean wigwam, tubs – pure
 gg/gg_dinge_wasser.js       # natur-aussen water in small things: bird bath, zinc tub pond, hand pump, bowl with candles – pure
+gg/gg_dinge_blumen.js       # natur-aussen flowers one recognises, built petal by petal; bouquets, sprigs – pure (GGBLUMEN)
+gg/gg_dinge_deko.js         # natur-aussen what makes it cosy: bouquets, wreaths, cushions, picnic, laid table, wind chime, insect house, rose arch – pure
 gg/gg_dinge_abend_rein.js   # natur-aussen which small lamps light up what, how a flame flickers – pure (GGLICHTREIN)
 gg/gg_dinge_abend.js        # natur-aussen the lamps of the evening: what they light up, the switch for all of them (GGABEND)
 gg/gg_dinge_schein.js       # natur-aussen flames that move, halos, sparks, only while something burns (GGSCHEIN)
@@ -326,7 +328,9 @@ gg/gg_oeffnung.js           # garten-oeffnung „Fenster und Türen“ in the pr
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
+gg/gg_dinge_tun.js         # natur-aussen pieces that move: a wind chime that rings, a pump's handle and its water (GGTUN)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
+gg/gg_dinge_wand.js         # natur-aussen a lamp or a wreath takes hold of the wall of a house (GGWAND)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
 # echt-bauen werkplan: how every planned building is really built, part by part and hand by hand (after the furnishing whose things it places)
 gbau/gb_werk_texte.js       # echt-bauen werkplan what is said at every step: what, how one sees it is right, the usual mistake, tools, material – pure (GBWTEXT)

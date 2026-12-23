@@ -115,7 +115,7 @@ def main():
             steps(10)
             time.sleep(1.0)
             E(HELF)
-            E("document.querySelectorAll('.ov,#doorbtn,#act2,#joy,header,#ppanel,#talkbtn,#npcsub,#toast').forEach(e => e.style.visibility = 'hidden'); window.GGZONEN && GGZONEN.zeige && GGZONEN.zeige(false)")
+            E("document.querySelectorAll('.ov,#doorbtn,#act2,#joy,header,#ppanel,#talkbtn,#npcsub,#toast').forEach(e => e.style.visibility = 'hidden'); window.GGZONEN && GGZONEN.schalte && GGZONEN.schalte(false)")
             E("window.NAHV = GGABEND.V")
             E("NA.zeit(15.3); CLOCK.setRate && CLOCK.setRate('stop')")
             lib.settle_light(pg)

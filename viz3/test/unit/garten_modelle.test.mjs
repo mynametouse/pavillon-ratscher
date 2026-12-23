@@ -99,7 +99,8 @@ test('what belongs where: groups of buildings, the filter, the library line, a s
   // seats at a sitting height (the upper bench of a sauna higher); every seat and bed within the thing
   for (const d of D.DINGE)
     for (const n of d.nutzen || [])
-      if (n.art === 'sitzen') assert.ok(n.eye > 0.9 && n.eye < (d.kat === 'sitzen' && d.bau ? 1.85 : 1.45), d.id + ' eye ' + n.eye);
+      // (natur-aussen: on a picnic blanket one sits on the ground)
+      if (n.art === 'sitzen') assert.ok(n.eye > (d.id === 'picknick' ? 0.75 : 0.9) && n.eye < (d.kat === 'sitzen' && d.bau ? 1.85 : 1.45), d.id + ' eye ' + n.eye);
 });
 
 test('built things: their parts make sound geometry in the size the data states, standing on z = 0, within the budget', () => {

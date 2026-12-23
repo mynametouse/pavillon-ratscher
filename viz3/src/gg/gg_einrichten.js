@@ -27,6 +27,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
+import { GGWAND } from './gg_dinge_wand.js'; // natur-aussen
 import { GGAR } from './gg_ansicht_rein.js';
 export const GGEINR = (() => {
   const S = { schnitt: 0, ms: 0, gesetzt: 0, gewaehlt: 0, gezogen: 0 };
@@ -55,7 +56,7 @@ export const GGEINR = (() => {
       !!t &&
       Array.isArray(t.passt) &&
       t.passt.includes('draussen') &&
-      !(t.wand && (t.hoch || t.lehnt)) &&
+      (!(t.wand && (t.hoch || t.lehnt)) || GGWAND.haengt(t)) && // natur-aussen: a lamp, a wreath on the wall of a house
       !t.decke &&
       (!t.klein || !!t.boden)
     );
@@ -74,9 +75,11 @@ export const GGEINR = (() => {
           600
         )
       : null;
+  // natur-aussen: where a thing goes under this ray: on the ground, or – a lamp, a wreath – on the wall of a house (.wand)
+  const ort = (d, rc) => (GGWAND.haengt(GBINNEN.ding(d)) ? rc && GGWAND.unter(rc, GBINNEN.ding(d)) : bodenPunkt(rc));
   // its front towards a point (the walker, the camera): compass-like as the planned things turn (90 = front to the north)
   const zuMir = (g, px, py) => ((((Math.atan2(px - g[0], py - g[1]) * 180) / Math.PI + 90) % 360) + 360) % 360;
-  function setzeFrei(d, x, y, az) {
+  function setzeFrei(d, x, y, az, wand) {
     const t = GBINNEN.ding(d);
     if (!t) return 0;
     const m = t.mass || [0.8, 0.8, 0.8],
@@ -87,6 +90,20 @@ export const GGEINR = (() => {
         h: r1(Math.max(0.2, m[1])),
         moebel: [{ d, x: 0, y: 0, az: 90 }],
       };
+    if (wand) {
+      // natur-aussen: exactly on its wall (the garden's grid is 10 cm – the rest stands in the thing's own frame), at its height
+      az = Math.round(wand.az);
+      const a = (az * Math.PI) / 180,
+        dx = x - r1(x),
+        dy = y - r1(y);
+      o.moebel[0] = {
+        d,
+        x: +(dx * Math.sin(a) + dy * Math.cos(a)).toFixed(2),
+        y: +(dy * Math.sin(a) - dx * Math.cos(a)).toFixed(2),
+        az: 90,
+        z: +wand.z.toFixed(2),
+      };
+    }
     const id = GBAU.add('ding', r1(x), r1(y), { az: Math.round(az) % 360, o });
     if (id) {
       S.gesetzt++;
@@ -528,7 +545,8 @@ export const GGEINR = (() => {
       G0.p = null;
       return;
     }
-    G0.p = { frei: true, x: +g[0].toFixed(2), y: +g[1].toFixed(2), az: Math.round(az) };
+    if (g.wand) az = g.wand.az; // natur-aussen
+    G0.p = { frei: true, x: +g[0].toFixed(2), y: +g[1].toFixed(2), az: Math.round(az), wand: g.wand };
     if (!G0.g) return;
     if (G0.g.parent !== scene) scene.add(G0.g);
     G0.g.position.set(g[0], g[2], -g[1]);
@@ -582,7 +600,8 @@ export const GGEINR = (() => {
         // with a thing armed: a click sets the preview
         if (!ST.geist || !ST.geist.p) return;
         const q = ST.geist.p;
-        if (q.frei) setzeFrei(d, q.x, q.y, q.az);
+        if (q.frei)
+          setzeFrei(d, q.x, q.y, q.az, q.wand); // natur-aussen: wand
         else setze(q.id, d, q.x, q.y, ST.gaz);
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -659,10 +678,16 @@ export const GGEINR = (() => {
         const B = boden(rc, ST.id && LIVE(ST.id) ? ST.id : 0, d) || boden(rc, 0, d);
         if (!B) {
           // feat/einrichtung-draussen: a thing for outdoors on free ground stands there on its own
-          const g = draussen(d) ? bodenPunkt(rc) : null;
+          const g = draussen(d) ? ort(d, rc) : null; // natur-aussen: ort
           if (!g) return;
           const cp = cam.position;
-          setzeFrei(d, g[0], g[1], ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : zuMir(g, cp.x, -cp.z));
+          setzeFrei(
+            d,
+            g[0],
+            g[1],
+            ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : zuMir(g, cp.x, -cp.z),
+            g.wand // natur-aussen
+          );
           e.stopImmediatePropagation();
           return;
         }
@@ -729,7 +754,7 @@ export const GGEINR = (() => {
       // feat/einrichtung-draussen: outside every room a thing for outdoors stands where the crosshair meets the ground (within 8 m),
       // its front to the walker; the wheel turns it
       if (!drin && draussen(d)) {
-        const g = bodenPunkt(strahl(null));
+        const g = ort(d, strahl(null)); // natur-aussen: ort
         geistFrei(
           d,
           g && Math.hypot(g[0] - P.x, g[1] - P.y) < 8 ? g : null,
@@ -739,7 +764,7 @@ export const GGEINR = (() => {
     } else if (d && sicht() === 'vogel' && P.mode === 'orbit' && draussen(d) && ST.maus) {
       // in the Vogelblick it follows the pointer over free ground (on a furnished floor a click sets it into that room, as before)
       const rc = strahl(ST.maus),
-        g = boden(rc, 0, d) ? null : bodenPunkt(rc),
+        g = boden(rc, 0, d) ? null : ort(d, rc), // natur-aussen: ort
         cp = cam.position;
       geistFrei(d, g, g ? zuMir(g, cp.x, -cp.z) : 90);
     } else if (ST.geist) {
@@ -1032,6 +1057,7 @@ export const GGEINR = (() => {
     start,
     stop,
     setze,
+    setzeFrei, // natur-aussen: a thing on free ground or – with wand of GGWAND.unter – on the wall of a house
     waehle,
     dreh,
     schiebe,
