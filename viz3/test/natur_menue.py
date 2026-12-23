@@ -51,6 +51,8 @@ HELF = """window.MN = {
   mass: () => { const t = MN.teile(); return { auf: GGFREIN.ueberlappt(t, 3), zu: Math.round(GGFREIN.bedeckt(MN.bild(), t) * 100) / 100, t }; },
   offen: () => GGFENSTER.offen().map(w => w.id),
 };"""
+# the buttons of the small bar at the chosen thing that one sees
+KN = "(e => e && e.getClientRects().length ? [...e.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.dataset.ad) : [])(document.getElementById('ggamding'))"
 # what may lie on something else: a list that drops from the bar and the „?“ (they go with the next click), the toast
 DARF = {'ggpop', 'toast', 'ggzeit', 'hint', 'where'}
 
@@ -196,7 +198,6 @@ with lib.browser() as b:
             h0 = J("MN.teile().ggeig"); pg.click('#ggeig .gg-eh > div'); settle(4)
             h1 = J("MN.teile().ggeig"); bild('12_eigenschaften_klein')
             # … and four handles stand under the thing itself: turned with one click, taken back with one Strg+Z
-            KN = "(e => e && e.getClientRects().length ? [...e.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.dataset.ad) : [])(document.getElementById('ggamding'))"
             kn = J(KN); az0 = E("GBAU.state.items[0].az"); u = J("[MN.teile().ggamding, GGFENSTER.dingKasten()]")
             pg.click('#ggamding [data-ad=dreh]'); settle(4); az1 = E("GBAU.state.items[0].az"); pg.keyboard.press('Control+z'); settle(4); az2 = E("GBAU.state.items[0].az")
             ck('with the properties folded a small bar under the thing turns it, copies it, takes it away', kn == ['dreh', 'kopie', 'weg', 'mehr'] and abs(((az1 - az0) % 360) - 15) < 1.1 and az2 == az0 and u[0] and u[1] and (u[0][1] >= u[1][3] or u[0][3] <= u[1][1]), json.dumps([kn, az0, az1, az2, u]))
