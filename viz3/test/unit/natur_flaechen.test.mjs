@@ -19,7 +19,8 @@ const form = (w, d, k) => GBFORM.kurve(GBFORM.rund(w, d, k, { wellig: 0.13 }), t
   STILE = Object.keys(GBPFLANZUNG.STILE),
   A = GBGRUEN.ARTEN;
 const alle = f => {
-  for (const [w, d, k] of BEETE) for (const s of STILE) f(GBPFLANZUNG.beet(form(w, d, k), s, { k }), form(w, d, k), s, `${s} ${w} × ${d}`);
+  for (const [w, d, k] of BEETE)
+    for (const s of STILE) f(GBPFLANZUNG.beet(form(w, d, k), s, { k }), form(w, d, k), s, `${s} ${w} × ${d}`);
 };
 
 test('every plant stands inside the outline, five to ten to the square metre, the same every time', () => {
@@ -42,7 +43,10 @@ test('low at the edge, tall in the middle', () => {
       rand = fest.filter(p => p.d < 0.35),
       innen = fest.filter(p => p.d > Math.max(0.5, B.D * 0.6));
     if (innen.length < 3) return;
-    assert.ok(mitte(innen) > mitte(rand) + 0.2, `${n}: ${mitte(rand).toFixed(2)} at the edge, ${mitte(innen).toFixed(2)} inside`);
+    assert.ok(
+      mitte(innen) > mitte(rand) + 0.2,
+      `${n}: ${mitte(rand).toFixed(2)} at the edge, ${mitte(innen).toFixed(2)} inside`
+    );
     assert.ok(rand.filter(p => h(p) <= 0.55).length >= rand.length * 0.8, `${n}: something tall stands at the edge`);
   });
 });
@@ -68,7 +72,10 @@ test('groups, not a mixture: most kinds stand three, five or seven together; nei
         const a = fest[i],
           b = fest[j],
           d = Math.hypot(a.x - b.x, a.y - b.y);
-        assert.ok(d > 0.1 + 0.18 * Math.min(A[a.art].b, A[b.art].b), `${n}: ${a.art} and ${b.art} ${d.toFixed(2)} m apart`);
+        assert.ok(
+          d > 0.1 + 0.18 * Math.min(A[a.art].b, A[b.art].b),
+          `${n}: ${a.art} and ${b.art} ${d.toFixed(2)} m apart`
+        );
       }
   });
 });
@@ -120,12 +127,21 @@ test('every kind can be built on any day: finite numbers, unit normals, nothing 
   for (const art of Object.keys(A))
     for (const tag of [15, 100, 135, 160, 200, 240, 280, 340]) {
       const n = GBGRUEN.netz([{ art, x: 0.4, y: -0.3, z: 0.1, h: 1, k: 7 }], { tag });
-      assert.ok(n.pos.every(Number.isFinite) && n.nor.every(Number.isFinite) && n.uv.every(v => v >= 0 && v <= 1) && n.col.every(v => v >= 0 && v < 1.6), `${art} ${tag}`);
+      assert.ok(
+        n.pos.every(Number.isFinite) &&
+          n.nor.every(Number.isFinite) &&
+          n.uv.every(v => v >= 0 && v <= 1) &&
+          n.col.every(v => v >= 0 && v < 1.6),
+        `${art} ${tag}`
+      );
       assert.ok(n.n < 2600, `${art} on day ${tag}: ${n.n} triangles`);
       for (let i = 0; i < n.pos.length; i += 3) {
         assert.ok(n.pos[i + 1] > 0.05, `${art} ${tag}: a corner ${n.pos[i + 1]} below the ground`);
         assert.ok(Math.abs(Math.hypot(n.nor[i], n.nor[i + 1], n.nor[i + 2]) - 1) < 0.35, `${art} ${tag}: normal`);
-        assert.ok(Math.hypot(n.pos[i] - 0.4, n.pos[i + 2] - 0.3) < A[art].b * 1.3 + 0.75 * A[art].h, `${art} ${tag}: reaches ${Math.hypot(n.pos[i] - 0.4, n.pos[i + 2] - 0.3).toFixed(2)} m`);
+        assert.ok(
+          Math.hypot(n.pos[i] - 0.4, n.pos[i + 2] - 0.3) < A[art].b * 1.3 + 0.75 * A[art].h,
+          `${art} ${tag}: reaches ${Math.hypot(n.pos[i] - 0.4, n.pos[i + 2] - 0.3).toFixed(2)} m`
+        );
       }
       const m = n.pos.length / 3;
       assert.ok(n.idx.every(i => i < m));
@@ -142,10 +158,19 @@ test('a meadow in clouds: its main flowers there, a lower rim, not evenly thick'
     assert.ok(B.pflanzen.length > F * 5 && B.pflanzen.length <= 1100, `${art}: ${B.pflanzen.length}`);
     const [haupt] = Object.entries(GBPFLANZUNG.WIESEN[art].arten).sort((a, b) => b[1] - a[1])[0];
     assert.ok(z[haupt] > B.pflanzen.length * 0.1, `${art}: ${haupt} ${z[haupt]}`);
-    for (const p of B.pflanzen) assert.ok(p.d > 0.04 && GBFORM.drin(P, p.x, p.y));
+    // it runs out into the lawn: single stems up to 40 cm beyond its outline, fewer the further out, none beyond
+    const aus = B.pflanzen.filter(p => !GBFORM.drin(P, p.x, p.y)),
+      A2 = q => GBFORM.abstand(P, q.x, q.y);
+    assert.ok(aus.length > 12 && aus.length < B.pflanzen.length * 0.2, `${art}: ${aus.length} beyond the outline`);
+    assert.ok(
+      [...B.pflanzen, ...B.boden].every(p => A2(p) > -0.42),
+      art
+    );
+    assert.ok(aus.filter(p => A2(p) < -0.2).length < aus.filter(p => A2(p) >= -0.2).length, art);
     // thick and thin: cells of a metre differ much more than chance
     const C = new Map();
-    for (const p of B.pflanzen.filter(q => q.d > 0.8)) C.set(Math.floor(p.x) + ',' + Math.floor(p.y), (C.get(Math.floor(p.x) + ',' + Math.floor(p.y)) || 0) + 1);
+    for (const p of B.pflanzen.filter(q => q.d > 0.8))
+      C.set(Math.floor(p.x) + ',' + Math.floor(p.y), (C.get(Math.floor(p.x) + ',' + Math.floor(p.y)) || 0) + 1);
     const v = [...C.values()];
     assert.ok(Math.max(...v) >= 2 * Math.min(...v), `${art}: ${v}`);
   }
@@ -165,9 +190,68 @@ test('the types: a natural outline without being asked, the size of the box from
     for (const c of T.karten) assert.ok(c.name && c.text && GBBAU.build(id, c.o));
   }
   // drawn by hand: the outline is the drawn one
-  const f = { p: [[-2, -1], [2, -1.2], [2.4, 0.8], [0, 1.4], [-2.2, 0.9]], zu: true },
+  const f = {
+      p: [
+        [-2, -1],
+        [2, -1.2],
+        [2.4, 0.8],
+        [0, 1.4],
+        [-2.2, 0.9],
+      ],
+      zu: true,
+    },
     B = GBBAU.build('beet-frei', { f, rand: 'stein', pflanzung: 'praerie' });
   assert.deepEqual(B.o.f.p, f.p);
   assert.ok(B.parts.some(p => p.t === 'gruen') && B.list.some(r => r.bez.startsWith('Feldsteine')));
   assert.ok(GBBAU.build('beet-frei', { pflanzung: 'leer' }).parts.every(p => p.t !== 'gruen'));
+});
+
+test('a gentle mound: no edge at its rim, no slope steeper than soil lies, its height kept or said why not', async () => {
+  const { GBHUEGEL } = await import('../../src/gbau/gb_huegel.js');
+  const { GBFLAECHE } = await import('../../src/gbau/gb_flaeche.js');
+  for (const [w, d, h, k] of [
+    [6.6, 4.8, 0.55, 9],
+    [9, 6, 0.8, 2],
+    [5, 4, 0.35, 4],
+    [16, 7, 1.1, 6],
+  ]) {
+    const f = { p: GBFORM.rund(w, d, k, { wellig: 0.14 }), zu: true },
+      F = GBHUEGEL.feld(f, h),
+      P = GBFORM.umriss(f);
+    assert.ok(F.hoch <= h * 1.12 && F.hoch > Math.min(h, GBHUEGEL.hoechst(F.D)) * 0.85, `${w} × ${d}: ${F.hoch}`);
+    assert.ok(F.steil < 0.62, `${w} × ${d}: slope ${F.steil}`);
+    // level at the rim and outside it, highest well inside
+    for (const q of P) assert.ok(F.hoehe(q[0], q[1]) < 0.03, 'an edge at the rim');
+    for (const q of GBFORM.streu(P, 0.5, 1)) {
+      const a = GBFORM.abstand(P, q[0], q[1]);
+      if (a < 0.25) assert.ok(F.hoehe(q[0], q[1]) < 0.1 * h + 0.03);
+      assert.ok(F.hoehe(q[0], q[1]) >= 0);
+    }
+    assert.equal(F.hoehe(w, d), 0);
+    assert.ok(F.m3 > 0 && F.m3 < GBFORM.inhalt(P) * F.hoch * 0.7);
+  }
+  const T = GBKAT.typ('huegel-frei');
+  assert.ok(T && T.gruppe === 'Gelände' && T.frei === 'flaeche');
+  assert.equal(GBKAT.opts('huegel-frei', { hoch: 0.8 }).h, 0.8);
+  assert.equal(GBKAT.opts('huegel-frei', { h: 0.4, hoch: 0.8 }).h, 0.4);
+  for (const c of T.karten) {
+    const B = GBBAU.build('huegel-frei', c.o);
+    assert.ok(B.parts.some(p => p.t === 'haut') && B.facts.name === c.name && B.extra.m3 > 1, c.id);
+    assert.ok(GBLISTE.summe(B).alles > 20);
+  }
+  // a narrow one asked to be high: the adviser says so
+  const B = GBBAU.build('huegel-frei', {
+    f: {
+      p: [
+        [-2, -0.8],
+        [2, -0.8],
+        [2, 0.8],
+        [-2, 0.8],
+      ],
+      zu: true,
+    },
+    h: 1.1,
+  });
+  assert.ok(GBFLAECHE.rat('huegel-frei', B).some(q => q[1] === 'huegel-schmal'));
+  assert.ok(GBFLAECHE.rat('huegel-frei', GBBAU.build('huegel-frei', {})).every(q => q[1] !== 'huegel-schmal'));
 });

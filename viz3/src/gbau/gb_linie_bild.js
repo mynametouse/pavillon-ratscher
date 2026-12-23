@@ -5,7 +5,6 @@
 // compiled before the first line stands; then both programs are warmed up at once.
 //   GBLINBILD.mat(key)       the material of a part of gb_linie.js: ln_holz, ln_rinde, ln_stein, ln_laub:<art>, ln_kern:<art>
 //                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so bare in winter
-//   GBLINBILD.geo(p)         the geometry of a part { t: 'linie', pos, nor, uv, col }
 //   GBLINBILD.torblatt(d)    a gate's leaf (gb_linie.js torblatt) as a group for core/geo.js hingeDoor
 //   GBLINBILD.jahr(doy)      the leaves in the colours of that day
 import * as THREE from 'three';
@@ -130,8 +129,6 @@ export const GBLINBILD = (() => {
     g.setAttribute('color', new THREE.BufferAttribute(p.col, 3));
     return g;
   }
-  // (a copy of the places: gb_3d.js lays them on the ground)
-  const geo = p => geoVon({ pos: p.pos.slice(), nor: p.nor, uv: p.uv, col: p.col });
   function torblatt(d) {
     const G = new THREE.Group();
     for (const { m, N } of GBLINIE.torblatt(d, d.dir < 0 ? -1 : 1)) {
@@ -150,6 +147,6 @@ export const GBLINBILD = (() => {
     }
     return G;
   }
-  return { mat, geo, torblatt, jahr, bild, M };
+  return { mat, torblatt, jahr, bild, M };
 })();
 window.GBLINBILD = GBLINBILD;
