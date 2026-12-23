@@ -200,6 +200,10 @@ if 'programme' in WAS:
         ck('the page opens before the last program is made', P['an'] and P['rest'] > 100, json.dumps(P)); t0 = time.time()
         while time.time() - t0 < 240 and pg.evaluate('PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0'): pg.wait_for_timeout(1000)
         P = J('PROGRAMME.S'); m = J('GAME.R.info.programs.length'); ck('the others are made in the background', P['rest'] == 0 and P['offen'] == 0 and m > n, f'{n} → {m} programs in {time.time() - t0:.0f} s, {json.dumps(P)}')
+        # those of the first view once more at the very end: the browser keeps the latest ones for the next visit
+        t0 = time.time()
+        while time.time() - t0 < 150 and pg.evaluate('PROGRAMME.S.zuFrischen > 0'): pg.evaluate('GAME.render(); 0'); pg.wait_for_timeout(1000)
+        P = J('PROGRAMME.S'); ck("the first view's programs are made once more when all is done", P['frisch'] >= 30 and P['zuFrischen'] == 0 and pg.evaluate('GAME.R.getContext().getError()') == 0, f'{json.dumps(P)} in {time.time() - t0:.0f} s'); k = J('GAME.R.info.programs.length'); ck('… and thrown away again', k <= m + 3, f'{m} → {k}')
         # a picture of the loop shows what the complete one shows
         ZAHL = "(k => { const R = GAME.R, f = R.renderBufferDirect; let n = 0; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (s === GAME.scene) n++; return f.call(this, c, s, g, m, o, gr); }; const a = PROGRAMME.S.ausgelassen; try { k === null ? GAME.shot() : 0; } finally { if (k === null) R.renderBufferDirect = f; } window.__zaehl = { get n() { return n; }, aus: () => (R.renderBufferDirect = f, PROGRAMME.S.ausgelassen - a) }; return n; })"
         voll = pg.evaluate(f"(() => {{ GAME.view(6.5, 9.5, KERN.ground(6.5, 9.5) + 1.62, 215, -4); GAME.step(0.1); return {ZAHL}(null); }})()"); pg.evaluate(f"{ZAHL}(1); GAME.render(); 0"); pg.wait_for_timeout(9000); z = J('[__zaehl.n, __zaehl.aus()]')
@@ -258,7 +262,8 @@ if 'entsteht' in WAS:
         a = J(Z); ms = pg.evaluate("(() => { const I = GBAU.state.items; GB3D.sync([]); const t = performance.now(); GB3D.sync(I); return Math.round(performance.now() - t); })()"); z = J(Z); ck('the same garden as in one go: things, triangles, what one bumps into and walks on', a == z, f'{a} {z}, in one go {ms} ms')
         # the free things' models in the batches (gbau/gb_buendel.js): everything drawn once, in fewer calls
         G = """(() => { const R = GAME.R, f = R.renderBufferDirect, Z = [0, 0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (!(o.isInstancedMesh && !o.count)) { const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); if (s === GAME.scene) { Z[0]++; Z[1] += Math.round(t); } else if (!s && m.isMeshDepthMaterial) Z[2]++; } return f.call(this, c, s, g, m, o, gr); }; R.shadowMap.needsUpdate = true; GAME.shot(); R.renderBufferDirect = f; return Z; })()"""
-        pg.evaluate('for (let i = 0; i < 6; i++) { GAME.step(0.2); GAME.shot(); } 0'); a = J(G); pg.evaluate('GBBUENDEL.schalte(false); GAME.shot(); 0'); z = J(G); pg.evaluate('GBBUENDEL.schalte(true); 0'); ck('in the batches everything is drawn once, in fewer calls', a[1] == z[1] and a[0] < z[0] - 80, f'with batches {a}, without {z} (calls, triangles, calls of the shadow)')
+        # (the world stands still while it is counted: a car, a bird, a tree's level changing between the two pictures is a triangle more or less)
+        pg.evaluate('for (let i = 0; i < 6; i++) { GAME.step(0.2); GAME.shot(); } window.FREEZE = true; 0'); pg.wait_for_timeout(500); a = J(G); pg.evaluate('GBBUENDEL.schalte(false); GAME.shot(); 0'); z = J(G); pg.evaluate('GBBUENDEL.schalte(true); window.FREEZE = false; 0'); ck('in the batches everything is drawn once, in fewer calls', a[1] == z[1] and a[0] < z[0] - 80, f'with batches {a}, without {z} (calls, triangles, calls of the shadow)')
     ck.errors(errs)
 
 if 'zahlen' in WAS or 'wer' in WAS:
