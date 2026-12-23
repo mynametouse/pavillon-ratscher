@@ -28,7 +28,7 @@ with lib.browser() as b:
         open(os.path.join(OUT, name + '.jpg'), 'wb').write(base64.b64decode(jpg.split(',')[1]))
 
     try:
-        lib.boot(pg, port, '?gg&modus=garten&lage=echt')
+        lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')  # the garden of today with the old garage: the pavilion is only an idea (Falko, 23.12.2026)
         E("localStorage.removeItem('pav-gbau-v1')")
         steps(8)
         ck('nothing over the picture before there is a sprinkler', J("[!document.getElementById('ggw-ov'), GGWASSER.AN.size]") == [True, 0])
