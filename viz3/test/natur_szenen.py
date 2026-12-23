@@ -15,7 +15,7 @@ NUR = [a for a in NUR.replace(',', '+').split('+') if a]
 OUT = lib.out('natur_szenen')
 ck = lib.Checks('natur_szenen')
 T0 = time.time()
-NAH = {'winter', 'laternenweg', 'abendbank', 'kaffeetafel', 'kraeuterspirale', 'trockenmauer', 'kinderecke', 'werkbank'}  # cards taken from close by
+NAH = {'winter', 'laternenweg', 'abendbank', 'kaffeetafel', 'kraeuterspirale', 'trockenmauer', 'kinderecke', 'werkbank', 'bachbank', 'fruehstueck', 'kompostecke'}  # cards taken from close by
 HELP = r"""window.NSZ = {
   // a corner set at its i-th best place (or at o) through the module itself
   setz(id, g = 1, k = 0, i = 0, o = null) { const U = GGSZENEN.umfeld(), L = GBSZENEN.baue(id, { g, k }), O = o ? [o] : GBSZENEN.plaetze(id, U, 3, L), q = O[Math.min(i, O.length - 1)]; if (!q) return null;
@@ -26,6 +26,7 @@ HELP = r"""window.NSZ = {
   // the eye alone, nobody stands in the picture; a crown or a house in between: the next direction that is free
   frei(q, a, r, h) { const U = GGSZENEN.umfeld(), ok = w => { const p = GBSZENEN.welt(q, Math.sin(w * Math.PI / 180) * r, Math.cos(w * Math.PI / 180) * r); if (h > 4) return true;
       for (const t of U.baeume || []) { const dx = q.x - p[0], dy = q.y - p[1], l = Math.hypot(dx, dy), v = ((t.x - p[0]) * dx + (t.y - p[1]) * dy) / l, n = Math.abs((t.x - p[0]) * dy - (t.y - p[1]) * dx) / l; if (v > -0.8 && v < l * 0.72 && n < Math.min(1.1, (t.R || 1.5) * 0.6)) return false; }
+      for (const t of U.straeucher || []) { const dx = q.x - p[0], dy = q.y - p[1], l = Math.hypot(dx, dy), v = ((t.x - p[0]) * dx + (t.y - p[1]) * dy) / l, n = Math.abs((t.x - p[0]) * dy - (t.y - p[1]) * dx) / l; if (t.h > 0.9 && v > -0.6 && v < l * 0.7 && n < t.r * 0.9 + 0.2) return false; }
       for (const b of U.bauten || []) for (let i = 0; i <= 8; i++) if (GBREGELN.inP([p[0] + (q.x - p[0]) * i / 12, p[1] + (q.y - p[1]) * i / 12], b.P)) return false; return true; };
     for (const d of [0, 18, -18, 36, -36, 54, -54, 75, -75, 100, -100]) if (ok(a + d)) return a + d; return a; },
   blick(q, a, r, h, z, fov) { a = NSZ.frei(q, a, r, h); if (GAME.setView3) GAME.setView3(false); const p = GBSZENEN.welt(q, Math.sin(a * Math.PI / 180) * r, Math.cos(a * Math.PI / 180) * r), gz = KERN.ground(q.x, q.y), Z = Math.max(KERN.ground(p[0], p[1]) + Math.min(h, 1.2), gz + h), d = Math.hypot(q.x - p[0], q.y - p[1]);
