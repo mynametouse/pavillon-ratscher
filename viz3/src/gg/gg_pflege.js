@@ -679,14 +679,18 @@ export const GGPFLEGE = (() => {
     rechne();
     return true;
   }
-  // where to look at a place from. The camera stands in the garden – along the border grow bushes no list knows –, as low as it can with a free line to as
-  // much of the place as possible: P points of it [[x, y]], r metres away, id: the thing itself (it does not stand in its own light)
+  // where to look at a place from. The camera stands in the garden, as low as it can with a free line to as much of the place as possible. Branches reach
+  // farther and lower than the list of trees says, and along the border grow bushes no list knows (taken as three metres high, two and a half deep): P points of it [[x, y]], r metres away, id: the thing itself (it does not stand in its own light)
   function blickAuf(P, r, id = 0) {
     const A = window.GGANSICHT;
     if (!A || !A.hindernisse || !P.length) return null;
     const R = A.rein,
       S = GPLAN.site(),
-      H = A.hindernisse(id ? { art: 'bau', id } : null),
+      H0 = A.hindernisse(id ? { art: 'bau', id } : null),
+      H = {
+        koerper: H0.koerper,
+        kronen: H0.kronen.map(k => ({ x: k.x, y: k.y, z: k.z - k.rv * 0.3, rh: k.rh * 1.2, rv: k.rv * 1.3 })),
+      },
       x = P.reduce((s, p) => s + p[0], 0) / P.length,
       y = P.reduce((s, p) => s + p[1], 0) / P.length,
       z = A.boden(x, y) + 0.5,
@@ -695,7 +699,20 @@ export const GGPFLEGE = (() => {
       // (farther when a window covers a part of the picture, as the view itself does it)
       weg = r * Math.max(1, Math.min(1.7, W / Math.max(200, W - links))),
       Q = P.map(p => [p[0], p[1], A.boden(p[0], p[1]) + 0.35]),
-      RAD = Math.PI / 180;
+      RAD = Math.PI / 180,
+      // a point of a sight line low above the ground, close to the border
+      busch = (c, q) => {
+        for (let t = 0.1; t < 1; t += 0.1) {
+          const a = q[0] + (c[0] - q[0]) * t,
+            b = q[1] + (c[1] - q[1]) * t,
+            h = q[2] + (c[2] - q[2]) * t - A.boden(a, b);
+          if (h > 3) return false;
+          // (the place itself is clear, two metres round it)
+          if (Math.hypot(a - q[0], b - q[1]) < 2) continue;
+          if (R.polyAbstand(a, b, S.boundary) < 2.5 || !R.inPoly(a, b, S.boundary)) return true;
+        }
+        return false;
+      };
     let best = null;
     for (const el of [24, 34, 46, 60])
       for (let az = 0; az < 360; az += 18) {
@@ -706,15 +723,23 @@ export const GGPFLEGE = (() => {
         ];
         if (c[2] < A.boden(c[0], c[1]) + 1.2) continue;
         if (H.koerper.some(b => c[2] < b.z1 + 0.6 && R.inPoly(c[0], c[1], b.poly))) continue;
+        // (not among the leaves either)
+        if (
+          H.kronen.some(
+            k => ((c[0] - k.x) ** 2 + (c[1] - k.y) ** 2) / (k.rh + 1.2) ** 2 + ((c[2] - k.z) / (k.rv + 1.2)) ** 2 < 1
+          )
+        )
+          continue;
         const frei = Q.filter(
-          q => !H.kronen.some(k => R.durchKrone(c, q, k)) && !H.koerper.some(b => R.durchKoerper(c, q, b))
+          q =>
+            !busch(c, q) && !H.kronen.some(k => R.durchKrone(c, q, k)) && !H.koerper.some(b => R.durchKoerper(c, q, b))
         ).length;
         // (all else being equal from the side one always looks from: there the sun is behind one)
         const quer = Math.abs(((az - R.AZ_GANZ + 540) % 360) - 180) / 180,
           wert = frei / Q.length + (R.inPoly(c[0], c[1], S.boundary) ? 0.45 : 0) - (el - 24) * 0.008 - quer * 0.12;
-        if (!best || wert > best.wert + 1e-9) best = { az, el, wert };
+        if (!best || wert > best.wert + 1e-9) best = { az, el, wert, frei: frei / Q.length };
       }
-    return best && { x, y, h: 1, fest: { tgt: [x, y, z], r: weg, az: best.az, el: best.el } };
+    return best && { x, y, h: 1, frei: best.frei, fest: { tgt: [x, y, z], r: weg, az: best.az, el: best.el } };
   }
   // the camera goes where something has changed, in the middle of the picture beside the window: a thing or a few close together from near, a piece of
   // ground from a little farther (a meadow in several pieces: the largest), things all over the garden the way one always looks at it. What is planted

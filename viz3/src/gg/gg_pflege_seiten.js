@@ -195,20 +195,24 @@ export const GGPFSEITEN = (() => {
     function hin() {
       const F = window.GG;
       if (!F || !F.on || !F.ansicht || F.ansichtNow() === 'fuss') return;
-      const V = probe(),
-        B = V.ohne.beete
-          .filter(b => typeof b.id === 'number' && Number.isFinite(b.x))
-          .sort((a, b) => (a.haengt || 99) - (b.haengt || 99))[0],
-        g = (U.E.heute && U.E.heute.glasOrt) || null,
-        o = B || g;
-      // (one looks at it already)
-      if (!o || (P.mode === 'orbit' && P.r < 20 && Math.hypot(P.tgt[0] - o.x, P.tgt[1] - o.y) < 6)) return;
-      // (the bed and the grass round it)
-      const Q = [[o.x, o.y]];
-      for (let a = 0; a < 6; a++)
-        for (const r of [1.2, 3])
-          Q.push([o.x + r * Math.cos((a * Math.PI) / 3), o.y + r * Math.sin((a * Math.PI) / 3)]);
-      const f = H.blickAuf(Q, 8, B ? B.id : 0);
+      const g = (U.E.heute && U.E.heute.glasOrt) || null,
+        // (the bed and the grass round it)
+        sicht = o => {
+          const Q = [[o.x, o.y]];
+          for (let a = 0; a < 6; a++)
+            for (const r of [1.2, 3])
+              Q.push([o.x + r * Math.cos((a * Math.PI) / 3), o.y + r * Math.sin((a * Math.PI) / 3)]);
+          return H.blickAuf(Q, 8, typeof o.id === 'number' ? o.id : 0);
+        },
+        L = probe()
+          .ohne.beete.filter(b => typeof b.id === 'number' && Number.isFinite(b.x))
+          .sort((a, b) => (a.haengt || 99) - (b.haengt || 99))
+          .slice(0, 4);
+      // (one looks at one of them already)
+      if (P.mode === 'orbit' && P.r < 20 && L.some(o => Math.hypot(P.tgt[0] - o.x, P.tgt[1] - o.y) < 4)) return;
+      // the first to suffer that can be seen well, else the one seen best
+      const F1 = (L.length ? L : g ? [g] : []).map(sicht).filter(Boolean),
+        f = F1.find(q => q.frei >= 0.75) || F1.sort((a, b) => b.frei - a.frei)[0];
       if (f) F.ansicht('vogel', { fokus: f });
     }
     function halt() {
