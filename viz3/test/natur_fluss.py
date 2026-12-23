@@ -157,14 +157,15 @@ def profil_auswerten(P, nav, html, von, bis, lang):
 
 GRAFIK = {'bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'texStorage2D', 'compressedTexSubImage2D', 'compressedTexImage2D', 'generateMipmap', 'getProgramParameter', 'getProgramInfoLog', 'getShaderParameter', 'linkProgram', 'compileShader', 'getError', 'getImageData', 'readPixels', 'clientWaitSync', 'finish', 'flush', 'getUniformLocation', 'getActiveUniform', 'getActiveAttrib', 'getAttribLocation'}
 def grafik(P, nav, lang):
-    """of each long piece the ms the page stood waiting for the graphics to take something (here the processor draws: an upload waits until all before it is done)"""
-    N = {n['id']: n['callFrame'] for n in P['nodes']}; aus = [0.0] * len(lang); t = P['startTime']; dt = P['timeDeltas']
+    """of each long piece the ms [the page stood waiting for the graphics to take something (here the processor draws: an upload waits until all before it is done),
+    the browser cleared up its memory]"""
+    N = {n['id']: n['callFrame'] for n in P['nodes']}; aus = [[0.0, 0.0] for _ in lang]; t = P['startTime']; dt = P['timeDeltas']
     for i, sid in enumerate(P['samples']):
-        t += dt[i]; ms = (t - nav * 1e6) / 1000; c = N[sid]
-        if c['functionName'] not in GRAFIK or c['url']: continue
+        t += dt[i]; ms = (t - nav * 1e6) / 1000; c = N[sid]; f = c['functionName']
+        if c['url'] or not (f in GRAFIK or f == '(garbage collector)'): continue
         d = (dt[i + 1] if i + 1 < len(dt) else 0) / 1000
         for j, (a, l) in enumerate(lang):
-            if a <= ms <= a + l: aus[j] += d
+            if a <= ms <= a + l: aus[j][f not in GRAFIK] += d
     return aus
 
 def baum(P, nav, nm, a, l):
@@ -313,11 +314,14 @@ if 'stehen' in WAS:
                 pg.wait_for_timeout(3000); z = pg.evaluate('performance.now()'); R = J('window.__r') or [{}, z]; L = sorted(J('__L'), key=lambda x: -x[1]); B = J('__B'); G = sorted((round(y - x) for x, y in zip(B, B[1:])), reverse=True); P = cdp.send('Profiler.stop')['profile']; nav = {x['name']: x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}['NavigationStart']
                 print(f"\n== {was} ({id}): there after {(R[1] - a) / 1000:.1f} s, {len(B)} pictures meanwhile; longest pieces {[round(x[1]) for x in L[:20]]}, longest between two pictures {G[:12]}; {J('GBENTWURF.stand')}", flush=True)
                 profil_auswerten(P, nav, os.path.join(klar, 'index.html'), a, z, [x for x in L if x[1] > 60][:14]); BAEUME()
-                ck(f'{was}: the garden is there', R[0].get('ok'), str(R[0])[:200]); W = grafik(P, nav, L); E = sorted(([round(x[1] - w), round(w)] for x, w in zip(L, W)), reverse=True); print(f'   {was}: the longest pieces [the page\'s own work, waiting for the graphics]: {E[:14]}', flush=True)
+                ck(f'{was}: the garden is there', R[0].get('ok'), str(R[0])[:200]); L = [x for x in L if x[0] >= a]; W = grafik(P, nav, L); E = sorted(([round(x[1] - w - m), round(m), round(w)] for x, (w, m) in zip(L, W)), reverse=True); print(f'   {was}: the longest pieces [the page\'s own work, clearing up the memory, waiting for the graphics]: {E[:14]}', flush=True)
                 ck(f'{was}: the picture goes on, none of the page\'s own work holds it up for more than a tenth of a second', not E or E[0][0] <= 100, str(E[:8]))
-            # the library: every shelf opened once, with its layout (what is drawn afterwards – pictures – comes by itself)
-            B = J("(() => { const L = {}; for (let k = 0; k < 40; k++) { const b = [...document.querySelectorAll('.gg-fach')].find(q => !((q.dataset.regal + ' ' + q.dataset.fach) in L)); if (!b) break; const n = b.dataset.regal + ' ' + b.dataset.fach, t = performance.now(); b.click(); void document.body.offsetHeight; L[n] = Math.round(performance.now() - t); } return L; })()"); print('   the shelves, ms to open each:', json.dumps(B), flush=True)
-            if B: ck('every shelf of the library opens in a tenth of a second', max(B.values()) <= 100, str(sorted(B.items(), key=lambda x: -x[1])[:5]))
+                ck(f'{was}: nor does the browser clearing up its memory', max([x[1] for x in E] or [0]) <= 100, str(sorted(E, key=lambda x: -x[1])[:4]))
+            # the library: every shelf opened once. A click asks for the next picture (GG.neu); from before that picture's callback until the shelf stands there with its
+            # layout (what is drawn afterwards – pictures – comes by itself), and from the click on, with the garden's own picture between
+            pg.evaluate("""(async () => { const L = {}, bild = f => new Promise(r => requestAnimationFrame(() => r(f && f()))); for (let k = 0; k < 40; k++) { const b = [...document.querySelectorAll('.gg-fach')].find(q => !((q.dataset.regal + ' ' + q.dataset.fach) in L)); if (!b) break; const n = b.dataset.regal + ' ' + b.dataset.fach, c = performance.now(); let t = 0; bild(() => (t = performance.now())); b.click(); await bild(() => { void document.body.offsetHeight; const z = performance.now(); L[n] = [Math.round(z - t), Math.round(z - c), document.querySelectorAll('.gg-liste .gg-card, .gg-liste h5').length]; }); await bild(); await bild(); } window.__reg = L; })()""")
+            B = J('window.__reg') or {}; print('   the shelves [ms to build one, ms from the click on, cards and headings in it]:', json.dumps(B), flush=True)
+            if B: ck('every shelf of the library opens in a tenth of a second', max(x[1] for x in B.values()) <= 100 and min(x[2] for x in B.values()) > 0, str(sorted(B.items(), key=lambda x: -x[1][1])[:5]))
             # beside the page and on it: the same garden
             pg.evaluate("""(async () => { const A = []; for (const g of GGFERTIG.liste) { const o = () => ({ gestalt: g.id, seed: g.beste[0], zeit: 1e9, zeig: [{ zeig: g.zeig[0], sicht: g.sicht || '' }, { zeig: g.zeig[1], sicht: '' }] }), a = await GBIDEEN.erzeugeLangsam(o(), () => new Promise(r => setTimeout(r, 0))), n = GBENTWURF.stand.n,
               b = GBIDEEN.erzeuge(o()); b.blicke = o().zeig.map(z => GBIDBLICK.platz(b, Object.assign({ site: GGIDEEN.site0(), db: GPLAN.data.db }, z))); const x = JSON.stringify(a), y = JSON.stringify(b); let i = 0; while (i < x.length && x[i] === y[i]) i++; A.push([g.id, x === y, n, x === y ? '' : x.slice(i - 60, i + 60) + ' || ' + y.slice(i - 60, i + 60)]); }
