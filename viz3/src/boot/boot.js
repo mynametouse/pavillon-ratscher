@@ -4,6 +4,7 @@
 // under the loading text, the others and the GPU preparation still run (before, the rest of the start was skipped and the page stayed at
 // „Modell wird aufgebaut …“ for ever)
 import { LADEZEIT } from './laden_zeit.js';
+import { LADESHADER } from './laden_shader.js';
 import { SAVE } from '../core/save.js';
 import { $, cam, OFFLINE, QS, R, scene, VARIANT } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -66,6 +67,8 @@ bootStep('Luken', () => {
   for (const k of ['hatch', 'roofhatch']) setDoorNow(k, true);
 }); // the trapdoor and the roof hatch usually stand open
 requestAnimationFrame(frame);
+// laden: the graphics driver begins with the programs while the files are still on their way
+setTimeout(() => LADESHADER.frueh(() => !LOAD.allIn), 0);
 // phase 2: ?szenario=name starts in a situation a feature registered (KERN.scenario, core/kern.js) – once the model is up
 {
   const sz = QS.get('szenario');

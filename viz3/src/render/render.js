@@ -12,7 +12,7 @@ import { N8AOPass } from 'n8ao';
 import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
 import { COARSE, BASE, cam, DPR, HQ0, OFFLINE, QS, R, scene, stage, VARIANT } from '../core/head.js';
-import { CULL, FIGSH, GI, LM, LOAD, LOADLOG, markDirty, SV, VEG } from '../core/assets.js';
+import { b64bytes, CULL, FIGSH, GI, LM, LOAD, LOADLOG, markDirty, SV, VEG } from '../core/assets.js';
 import { PHN } from '../core/geo.js';
 import { GLCHECK } from '../core/detail.js';
 import { pmrem, sun, sunDir } from '../garden/env.js';
@@ -415,7 +415,6 @@ async function compileShown(say, vorBild) {
   }
   if (ext) await settle(unterwegs, objs.length);
   {
-    const n0 = progs().length;
     // (laden: one thing for every way a material is drawn – plain, instanced, skinned … – not all ten thousand)
     const da = new Set(),
       rest = [];
@@ -448,7 +447,10 @@ async function compileShown(say, vorBild) {
       renderFrame();
       renderFrame('motion');
     });
-    await settle(progs().slice(n0), objs.length);
+    await settle(
+      progs().filter(p => !p._pavReady), // laden: those asked for while the files came as well (LADESHADER.frueh)
+      objs.length
+    );
   }
   tell(objs.length);
   rt.dispose();
@@ -678,9 +680,7 @@ export function envLoad(mode) {
   new THREE.FileLoader(LM).setResponseType('json').load(
     BASE + 'hdri/' + h.file,
     j => {
-      const bin = atob(j.b64),
-        u8 = new Uint8Array(bin.length);
-      for (let i = 0; i < u8.length; i++) u8[i] = bin.charCodeAt(i);
+      const u8 = b64bytes(j.b64); // laden (core/assets.js)
       const rl = new RGBELoader().setDataType(THREE.FloatType);
       const img = rl.parse(u8.buffer);
       if (!img) {

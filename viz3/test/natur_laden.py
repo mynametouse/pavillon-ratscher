@@ -30,7 +30,21 @@ def dist_daneben(ziel, aus=os.path.join(V3, 'dist')):
         if f in ('app.js', 'index.html', 'pavillon-ratscher.html') or re.match(r'(app|teil)[-.].*js$', f): continue
         if not os.path.lexists(os.path.join(ziel, f)): os.symlink(os.path.realpath(os.path.join(aus, f)), os.path.join(ziel, f))
 
-def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0):
+# pictures unpacked beside the page (boot/laden_bilder.js) against the browser's own way: the same pixels on the graphics card, also with holes
+PIXEL = r"""async () => { const R = GAME.R, gl = R.getContext(), out = [];
+  const files = [...new Set(performance.getEntriesByType('resource').map(e => new URL(e.name).pathname.slice(1)))].filter(f => /^(tex|tree|bewuchs)\/[^/]+\.(webp|png|jpg)$/.test(f));
+  const L = [...files.filter(f => f.startsWith('tex/')).slice(0, 4), ...files.filter(f => !f.startsWith('tex/') && /png|webp/.test(f)).slice(0, 5)];
+  const lies = (t, w, h) => { const fb = gl.createFramebuffer(), px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, R.properties.get(t).__webglTexture, 0); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); R.resetState(); return px; };
+  for (const f of L) for (const [srgb, flip] of [[true, true], [false, true], [false, false]]) {
+    const mk = im => { const t = new THREE.Texture(im); t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+    const im = new Image(); im.src = f; await im.decode(); const a = mk(im), b = mk(im), n0 = LADEBILDER.S.n; R.initTexture(a); await LADEBILDER.reihe([b])(0, () => R.initTexture(b));
+    const w = im.naturalWidth, h = im.naturalHeight, x = lies(a, w, h), y = lies(b, w, h); let m = 0, z = 0; for (let i = 0; i < x.length; i++) { const d = Math.abs(x[i] - y[i]); if (d > m) m = d; if (x[i]) z++; }
+    out.push([f, srgb, flip, m, z > 0, LADEBILDER.S.n - n0, b.image === im]); a.dispose(); b.dispose(); }
+  return JSON.stringify(out); }"""
+
+def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0, dann=None):
     """One load to the end; returns the sections (s), LADEZEIT's numbers when the build has them, the files, errors, the CPU profile."""
     with lib.browser() as b:
         errs = []; pg = lib.page(b, 1280, 631, errs, tier=tier)
@@ -64,8 +78,27 @@ def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0):
             pg.wait_for_timeout(nach * 1000); a = (r['log']['t0'] + [t for t, x in r['log']['steps'] if x == 'fertig'][0]) if fertig else 0
             lt = [d for t, d in json.loads(pg.evaluate("JSON.stringify(window.__LT)")) if a < t < a + nach * 1000]
             r['danach'] = {'n': len(lt), 'ms': sum(lt), 'max': max(lt or [0]), 'prog': pg.evaluate("GAME.R.info.programs.length")}
+        if dann: r['dann'] = dann(pg)
         r['errs'] = [e for e in errs if 'Texture marked' not in e]
     return r
+
+ORTE = [('eingang', 4.2, 30.5, 0.2, 190, -4), ('garage', 6.5, 9.5, 0.1, 215, -5), ('wiese', -6.0, -12.0, 0.1, 40, -4), ('oben', None, 0, 0, 0, 0)]
+def bilder(name):
+    """Four views with the world stopped, as data URLs (and as files to look at) – the build before and after must show the same garden."""
+    def f(pg):
+        pg.evaluate("window.FREEZE = true"); o = {}
+        for n, x, y, z, yaw, pitch in ORTE:
+            pg.evaluate("GAME.go('modell')" if x is None else f"GAME.view({x}, {y}, {z} + 1.62, {yaw}, {pitch}, 60)")
+            u = pg.evaluate("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.9); })()"); o[n] = u
+            import base64; open(os.path.join(OUT, f'{n}_{name}.jpg'), 'wb').write(base64.b64decode(u.split(',')[1]))
+        return o
+    return f
+def abweichung(a, b):
+    """mean difference of two pictures (0–255), worked out by a blank page"""
+    with lib.browser() as br:
+        pg = br.new_page(); pg.goto('about:blank')
+        return pg.evaluate("""async ([a, b]) => { const g = async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = 320; c.height = 158; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 320, 158); return x.getImageData(0, 0, 320, 158).data; };
+          const x = await g(a), y = await g(b); let s = 0; for (let i = 0; i < x.length; i++) s += Math.abs(x[i] - y[i]); return s / x.length / 0.75; }""", [a, b])
 
 # the sections out of the load log's steps – the same for a build with and without LADEZEIT (seconds since the page was asked for)
 ARTEN = [('Dateien', r'^Dateien|^Modell wird geladen'), ('Aufbau', r'^Aufbau 1/'), ('Shader', r'Shader'), ('Texturen', r'Texturen \d+ von'), ('erstes Bild', r'erstes Bild'), ('fertig', r'^fertig')]
@@ -146,10 +179,18 @@ def profil_auswerten(r, seite):
     for (n, m), v in wer['alles'].most_common(70): print(f'{v:9.0f}  {n[:46]:46s} {m}')
 
 if 'start' in WAS:
-    r = lade(port); json.dump({k: v for k, v in r.items() if k != 'profil'}, open(os.path.join(OUT, 'start.json'), 'w'))
+    r = lade(port, nach=12, dann=lambda pg: {'pixel': json.loads(pg.evaluate(PIXEL)), 'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'bi': json.loads(pg.evaluate("JSON.stringify(LADEBILDER.S)")), 'boden': json.loads(pg.evaluate("JSON.stringify(BODENECHT.jetzt())"))}); json.dump({k: v for k, v in r.items() if k != 'profil'}, open(os.path.join(OUT, 'start.json'), 'w'))
     print('\n'.join(r['lz']['z']) if r['lz'] else 'no LADEZEIT'); print(abschnitte(r), r['info']); zeige_dateien(r, r['lz'] and r['lz']['e'])
     ck('the start says where its time went', r['lz'] and len(r['lz']['w']['module']) > 400 and len(r['lz']['w']['bau']) > 30 and any(a['name'] == 'Dateien' for a in r['lz']['w']['abschnitte']), f"{len(r['lz']['w']['module'])} modules, {len(r['lz']['w']['bau'])} callbacks")
-    ck('the page opens', r['fertig'], f"{r['wand']} s"); ck.errors(r['errs'])
+    ck('the page opens', r['fertig'], f"{r['wand']} s"); d = r['dann']; print('then', r['danach'], {k: v for k, v in d.items() if k != 'pixel'})
+    ck('pictures unpacked beside the page: the same pixels', len(d['pixel']) >= 9 and all(m <= 1 and z and n == 1 and i for _, _, _, m, z, n, i in d['pixel']), str([p for p in d['pixel'] if p[3] > 1 or p[5] != 1][:3]) or f"{len(d['pixel'])} compared")
+    ck('… and used for the textures of the start', d['bi']['n'] >= 40 and d['bi']['fehler'] == 0, str(d['bi']))
+    ck('the programs of shadow and passes are made before the first picture', d['sh']['schatten'] + d['sh']['bild'] >= 6 and not d['sh']['fehler'], str(d['sh']))
+    # asked for while the files came (with a graphics card always, here only with ?frueh=1): the same programs in the end, none for nothing
+    f = lade(port, WEB + '&frueh=1', nach=3, dann=lambda pg: {'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'tot': pg.evaluate("GAME.R.info.programs.filter(p => p.usedTimes < 1).length")})
+    ck('programs asked for early: many, and none too many', f['dann']['sh']['frueh'] >= 15 and not f['dann']['sh']['fehler'] and abs(f['info']['prog'] - r['info']['prog']) <= 3, f"{f['dann']} {f['info']['prog']} programs, without {r['info']['prog']}")
+    ck('the lawn is worked out once and done when the page opens', d['boden']['n'] <= 2 and not d['boden']['offen'], str(d['boden']))
+    ck.errors(r['errs'])
 
 if 'profil' in WAS:
     klar = os.path.join(V3, 'dist_klar'); dist_daneben(klar)
@@ -182,8 +223,11 @@ if 'vergleich' in WAS:
             R = {k: [] for k in ZU}
             for i in range(n):
                 for k in (list(ZU) if i % 2 == 0 else list(ZU)[::-1]):
-                    r = lade(ZU[k], bremse=bremse, nach=12); a = abschnitte(r); R[k].append((a, r)); print(f"{lage:12s} {k:8s} {a} files {len(r['files'])} {r['info']} then {r['danach']}", flush=True)
+                    r = lade(ZU[k], bremse=bremse, nach=12, dann=bilder(k) if i == 0 and not bremse else None); a = abschnitte(r); R[k].append((a, r)); print(f"{lage:12s} {k:8s} {a} files {len(r['files'])} {r['info']} then {r['danach']}", flush=True)
                     ck(f'{lage} {k} {i + 1}: opens without errors', r['fertig'] and not [e for e in r['errs'] if e.startswith('PAGEERR')], ' | '.join(r['errs'][:2])[:200])
+            if not bremse:
+                for n, *_ in ORTE:
+                    d = abweichung(R['vorher'][0][1]['dann'][n], R['nachher'][0][1]['dann'][n]); ck(f'the same picture before and after: {n}', d < 9, f'mean difference {d:.1f} of 255')
             names = []
             for k in ZU:
                 for a, _ in R[k]: names += [x for x in a if x not in names]

@@ -5,10 +5,13 @@
 // Bild“. Here they are handed to the graphics driver with the rest: schatten() goes through what casts a shadow and asks for the very programs
 // three's shadow pass will ask for; bild() goes through the first pictures once without drawing (R.renderBufferDirect only takes notes) and asks for
 // those of the passes. The pictures are the same and so are the programs, only made earlier. ?noshaderfrueh switches it off.
+// And while the files are still on their way – on a first visit or a slow line the longest part of the start, with the graphics driver idle – frueh()
+// already asks for the programs of all materials that will not change any more: three's own or with the garden's light (core/assets.js patchSV) alone.
+// A material whose shader is put together by other modules (ground, roads, water, leaves …) waits as before until those are built.
 import * as THREE from 'three';
-import { cam, R, scene } from '../core/head.js';
+import { cam, COARSE, R, scene } from '../core/head.js';
 export const LADESHADER = (() => {
-  const S = { an: !/[?&]noshaderfrueh/.test(location.search), schatten: 0, bild: 0, fehler: '' };
+  const S = { an: !/[?&]noshaderfrueh/.test(location.search), frueh: 0, schatten: 0, bild: 0, fehler: '' };
   const LEER = new THREE.Scene(),
     // (kept: three counts who uses a program and drops one that nobody does)
     TIEFE = new Map(),
@@ -31,7 +34,69 @@ export const LADESHADER = (() => {
     const x = Object.create(o, { material: { value: m }, geometry: { value: g } });
     R.compile({ traverse: f => f(x), traverseVisible() {} }, cam, sc);
   }
-  const zahl = () => (R.info.programs || []).length;
+  const zahl = () => (R.info.programs || []).length,
+    pause = ms => new Promise(r => setTimeout(r, ms)),
+    NICHTS = THREE.Material.prototype.onBeforeCompile;
+  const fest = m =>
+    m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial
+      ? m.userData.svPatched
+        ? m.svPrev === NICHTS && m.onBeforeCompile === m.svObc
+        : m.onBeforeCompile === NICHTS
+      : false;
+  // weiter(): the page still waits for files. Only where the driver works beside the page (KHR_parallel_shader_compile; ?frueh=1: anyway, for tests)
+  async function frueh(weiter) {
+    const gl = R.getContext(),
+      ext = gl.getExtension('KHR_parallel_shader_compile'),
+      zugleich = COARSE ? 2 : Math.max(2, Math.min(6, Math.round((navigator.hardwareConcurrency || 4) / 2)));
+    if (!S.an || COARSE || (!ext && !/[?&]frueh=1/.test(location.search))) return;
+    try {
+      const L = [],
+        da = new Set(),
+        lampen = [];
+      scene.traverseVisible(o => o.isLight && lampen.push(o));
+      const buehne = Object.create(scene, { traverseVisible: { value: f => lampen.forEach(f) } }),
+        rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+      scene.traverse(o => {
+        if (!(o.isMesh || o.isPoints || o.isLine) || !o.geometry || !o.material) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          const k = m && m.uuid + '|' + art(o, o.geometry);
+          if (!m || da.has(k) || !fest(m)) continue;
+          da.add(k);
+          L.push([o, m]);
+        }
+      });
+      let unterwegs = [],
+        t0 = performance.now();
+      for (const [o, m] of L) {
+        if (!weiter()) break;
+        if (!o.geometry || !o.geometry.attributes.position) continue;
+        const n0 = zahl(),
+          ziel = R.getRenderTarget();
+        R.setRenderTarget(rt);
+        try {
+          uebersetze(o, m, o.geometry, buehne);
+        } finally {
+          R.setRenderTarget(ziel);
+        }
+        S.frueh += zahl() - n0;
+        if (ext) {
+          unterwegs.push(...R.info.programs.slice(n0));
+          while (unterwegs.length >= zugleich && weiter()) {
+            unterwegs = unterwegs.filter(p => !gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR));
+            if (unterwegs.length >= zugleich) await pause(20);
+          }
+        }
+        if (performance.now() - t0 > 8) {
+          await pause(0);
+          t0 = performance.now();
+        }
+      }
+      rt.dispose();
+    } catch (e) {
+      S.fehler = 'früh: ' + ((e && e.message) || e);
+      console.warn('laden: frühe Programme', e);
+    }
+  }
   // the depth programs, as three's WebGLShadowMap getDepthMaterial makes its materials (rt: a render target, as in the pass)
   function schatten(rt) {
     if (!S.an || !R.shadowMap.enabled) return 0;
@@ -119,6 +184,6 @@ export const LADESHADER = (() => {
     S.bild += zahl() - n0;
     return zahl() - n0;
   }
-  return { schatten, bild, art, S };
+  return { frueh, schatten, bild, art, S };
 })();
 window.LADESHADER = LADESHADER; // tests

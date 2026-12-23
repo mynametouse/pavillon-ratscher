@@ -555,6 +555,11 @@ export const TEX2 = (() => {
 // to fetch() data: URIs, so every model failed there. The parser now decodes them itself: buffers with atob, images through
 // createImageBitmap from a Blob (an <img> where that is missing). The loading manager stays busy until a model is fully parsed.
 export function b64bytes(uri) {
+  // laden: the browser's own way where it has one (Chrome since 2025) – ten times as fast, and no text of the same length in between
+  if (Uint8Array.fromBase64)
+    try {
+      return Uint8Array.fromBase64(uri.slice(uri.indexOf(',') + 1));
+    } catch (e) {}
   const s = atob(uri.slice(uri.indexOf(',') + 1));
   const u = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
@@ -935,6 +940,7 @@ export function patchSV(m) {
         .replace('#include <lights_fragment_begin>', lfb)
         .replace('void main() {', (LFB_FIG ? FIGSH_GLSL : '') + (lfb === LFB_LEAK ? LEAK_GLSL : '') + 'void main() {');
   };
+  m.svObc = m.onBeforeCompile; // laden: nothing else was added to the shader as long as this is still it (boot/laden_shader.js)
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
   m.svKeyPrev = key; // garten-stile (V20p): see svPrev
   m.customProgramCacheKey = () =>
