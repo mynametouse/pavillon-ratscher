@@ -6,6 +6,7 @@ import { FBRETT } from '../../src/fert/fert_brett.js';
 import { FFELD } from '../../src/fert/fert_feld.js';
 import { FBAHN } from '../../src/fert/fert_bahn.js';
 import { FFRAESE } from '../../src/fert/fert_mod_fraese.js';
+import { FBLICK } from '../../src/fert/fert_blick.js';
 const WUNSCH = [
   {},
   { l: 600, b: 400, h: 60, tief: 18, rr: 8, rt: 6 },
@@ -334,4 +335,31 @@ test('times: 20 to 35 minutes on the machine for the usual board, hands less tha
     s = P.schritte.find(q => q.id === 'planen-A');
   FBAHN.stelle(P, s.t0 + s.t * 0.3, w);
   assert.ok(Math.abs(w.absaug * 1000 - P.R.h) < 0.01 && w.rpm === FBAHN.WZ.plan.rpm, JSON.stringify([w.absaug, w.rpm]));
+});
+
+test('the eye: the screen front left never stands between it and the tool, the eye never at its face', () => {
+  for (const { o, mass, P } of programme)
+    for (const w of gang(P, 0.6)) {
+      const kind = FBLICK.art(w.s),
+        p = P.platz[0];
+      for (const uhr of [0, 22, 67]) {
+        const wo = JSON.stringify([o, mass, w.s.id, kind, uhr]);
+        // a board on its way: over its place, over the table at the right
+        for (const brett of kind === 'traegt'
+          ? [
+              [p[0], p[1], M.Z0 + 0.02],
+              [p[0] - 0.2, p[1] + 0.34, M.Z0 + 0.28],
+              [-0.86, 0.3, 0.76],
+            ]
+          : [undefined]) {
+          const q = FBLICK.auge(kind, w, P, { uhr, brett, tisch: [-0.86, 0.3, 0.742] });
+          assert.ok([...q.p, ...q.z, q.fov].every(Number.isFinite), wo);
+          if (kind === 'schirm') continue; // (there one looks at it)
+          assert.ok(FBLICK.frei(q.p, q.z), wo + ' ' + q.p + ' → ' + q.z);
+          if (kind === 'nah' || kind === 'rechen')
+            assert.ok(FBLICK.frei(q.p, [w.x, w.y, M.Z0 + w.z]), wo + ' the tool ' + q.p);
+          if (brett) assert.ok(FBLICK.frei(q.p, brett), wo + ' the board');
+        }
+      }
+    }
 });

@@ -17,6 +17,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { FMASS } from '../fert/fert_mass.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FBAHN } from '../fert/fert_bahn.js';
+import { FBLICK } from '../fert/fert_blick.js';
 import { FFELD } from '../fert/fert_feld.js';
 import { FFRAESE } from '../fert/fert_mod_fraese.js';
 import { FTEILE } from '../fert/fert_mod_fraese_teile.js';
@@ -117,7 +118,7 @@ export const GGFRAESE = (() => {
     G.add(g.leit);
     g.wagen = wagen();
     g.schirm = schirm();
-    G.add(g.wagen, g.schirm.o);
+    G.add(g.wagen, g.schirm.m);
     R = g;
     lage = '';
     brett(B);
@@ -128,7 +129,7 @@ export const GGFRAESE = (() => {
     return G;
   }
   // ---- the screen: what the control says just now – axes, tool, step, how far it is; while hands are asked it shows what to type in ----
-  const SCHIRM = FTEILE.SCHIRM || { c: [0.55, 0.45, 1.165], dreh: 0.56, kipp: 0.2, b: 0.345, h: 0.215 };
+  const SCHIRM = FTEILE.SCHIRM; // its middle p, w × h, the directions right r, up o, to the one who looks n (fert/fert_mod_fraese_gestell.js)
   function schirm() {
     const c = document.createElement('canvas');
     c.width = 512;
@@ -136,19 +137,16 @@ export const GGFRAESE = (() => {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(SCHIRM.b, SCHIRM.h),
+      new THREE.PlaneGeometry(SCHIRM.w, SCHIRM.h),
       new THREE.MeshBasicMaterial({ map: tex, color: 0xd8d8d8 })
     );
     m.name = 'fert:schirm';
     m.userData.noMerge = true;
-    // (its plane looks to the front; dreh turns it about the upright axis, kipp leans it back)
-    const o = new THREE.Group();
-    ort(...SCHIRM.c, o.position);
-    o.rotation.set(0, SCHIRM.dreh + PI, 0);
-    m.rotation.x = -SCHIRM.kipp;
-    m.position.set(0, 0.0098 * sin(SCHIRM.kipp), 0.0098);
-    o.add(m);
-    return { o, m, c, x: c.getContext('2d'), tex, t: -1, was: '' };
+    m.quaternion.setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(ort(...SCHIRM.r), ort(...SCHIRM.o), ort(...SCHIRM.n))
+    );
+    ort(...SCHIRM.p.map((v, i) => v + SCHIRM.n[i] * 0.0006), m.position);
+    return { m, c, x: c.getContext('2d'), tex, t: -1, was: '' };
   }
   function maleSchirm(w) {
     const Q = R.schirm;
@@ -493,6 +491,7 @@ export const GGFRAESE = (() => {
     } else if (d > 0) {
       // out to the front, across before one's chest, over, back into the corner
       p = bogen(A, A, d, 0.27, 0.34);
+      p[0] -= 0.2 * sin(PI * clamp((d - 0.02) / 0.74, 0, 1)); // (left stands the screen)
       p[0] -= schub(d) * (d > 0.5 ? 1 : 0);
       p[1] -= schub(d) * (d > 0.5 ? 1 : 0);
       th = VIERTEL * (1 - teil(d, 0.08, 0.28) + teil(d, 0.54, 0.72));
@@ -546,15 +545,14 @@ export const GGFRAESE = (() => {
     r: 1.1,
     alt: null,
   };
-  // the view for what happens just now. x > 0 lies to the left of the one who stands before the machine: there stands the screen, the hose hangs right of the tool
+  // the view for what happens just now (fert/fert_blick.js), or one's own
   function soll() {
     const w = WO,
-      s = w.s,
-      p = S.prog.platz[0],
-      m = ort(0, 0.02, Z0 + 0.06, PV);
+      b = N.o.position;
     let art = S.kam;
     if (art === 'hand') {
-      K.sz.copy(S.fertig ? N.o.position : m);
+      if (S.fertig) K.sz.copy(b);
+      else ort(0, 0.02, Z0 + 0.06, K.sz);
       K.sz.y += K.dz || 0;
       K.sp
         .set(-sin(K.az) * cos(K.el), sin(K.el), -cos(K.az) * cos(K.el))
@@ -562,78 +560,19 @@ export const GGFRAESE = (() => {
         .add(K.sz);
       return;
     }
-    if (S.fertig && art !== 'ganz') art = 'schluss';
-    else if (art === 'auto')
-      art =
-        s.art === 'wechsel'
-          ? 'rechen'
-          : s.art === 'bahn'
-            ? 'nah'
-            : S.arm
-              ? 'zelle'
-              : s.art === 'start'
-                ? 'start'
-                : s.art === 'mensch'
-                  ? 'traegt'
-                  : s.art === 'eingeben'
-                    ? 'schirm'
-                    : 'person';
-    S.blick = art;
     if (art === 'ganz') {
+      S.blick = art;
       ort(0, 0, 0.92, K.sz);
       K.sp.copy(frei());
       K.fov = 40;
-    } else if (art === 'schluss') {
-      const b = N.o.position;
-      K.sz.set(b.x - 0.03, b.y - 0.045, b.z); // (the numbers stand below it)
-      ort(WAG.x - 0.05, WAG.y + 1.03, WAG.z + 0.83, K.sp);
-      K.fov = 40;
-    } else if (art === 'traegt') {
-      // the eyes of the one who carries it: they go with the board, near enough for both hands
-      const b = N.o.position,
-        y = -b.z;
-      ort(b.x * 0.95, y - 0.05, b.y - 0.02, K.sz);
-      ort(b.x * 0.74, max(0.66, y + 0.56), max(1.4, b.y + 0.47), K.sp);
-      K.fov = 56;
-    } else if (art === 'zelle') {
-      // arm, magazine and router in one picture
-      const a = 0.16 * sin(S.uhr * 0.13);
-      ort(-0.5, 0.5, 0.95, K.sz);
-      ort(1.25 - a, 2.5, 1.9, K.sp);
-      K.fov = 46;
-    } else if (art === 'start') {
-      // the whole machine while its axes look for their zero
-      ort(0.06, -0.02, 0.98, K.sz);
-      ort(-0.62 + 0.12 * sin(S.uhr * 0.2), 1.22, 1.5, K.sp);
-      K.fov = 46;
-    } else if (art === 'person') {
-      ort(p[0] * 0.6, p[1] + 0.02, Z0 + 0.03, K.sz);
-      ort(-0.06, 0.98, 1.5, K.sp);
-      K.fov = 48;
-    } else if (art === 'schirm') {
-      // before the screen: what one types in stands there
-      const q = SCHIRM.c;
-      ort(q[0] - 0.02, q[1] - 0.05, q[2] - 0.05, K.sz);
-      ort(q[0] - 0.36, q[1] + 0.5, q[2] + 0.17, K.sp);
-      K.fov = 42;
-    } else if (art === 'rechen') {
-      // over the board to the magazine: the changer comes down on its block, the sensor stands at the right
-      const x = clamp(w.x, -0.2, 0.2);
-      ort(x * 0.9, W.MAG.y + 0.02, Z0 + 0.055, K.sz);
-      ort(x * 0.7 + 0.16, W.MAG.y + 0.56, Z0 + 0.27, K.sp);
-      K.fov = 40;
-    } else {
-      // near the cutter: more on the tool than on the board, from the front and above, between the screen and the hose; for the edges lower
-      const tief = /kante|schweizer|tasten/.test(s.id || ''),
-        x = p[0] + (w.x - p[0]) * 0.72,
-        y = p[1] + (w.y - p[1]) * 0.72,
-        // (along the right edge one stands further to the right: there one sees the bevel grow)
-        a = 0.02 + 0.24 * sin(S.uhr * 0.07) - (tief ? 0.42 * glatt((p[0] - w.x) / (S.prog.R.b / 2000)) : 0),
-        r = 0.5 + S.prog.R.l * 0.0001;
-      ort(x - 0.01, y + 0.015, Z0 + 0.035, K.sz);
-      ort(min(0.3, x + sin(a) * r), y + cos(a) * r, Z0 + (tief ? 0.24 : 0.33), K.sp);
-      K.fov = 42;
+      return;
     }
+    if (art === 'auto' || S.fertig) art = FBLICK.art(w.s, { arm: S.arm, fertig: S.fertig });
+    S.blick = art;
+    const q = FBLICK.auge(art, w, S.prog, { uhr: S.uhr, brett: [b.x, -b.z, b.y], tisch: [WAG.x, WAG.y, WAG.z] });
+    ort(...q.p, K.sp);
+    ort(...q.z, K.sz);
+    K.fov = q.fov;
   }
   // the whole machine: from where nothing stands between (asked again when it is shown anew)
   let FREI = null;
@@ -748,22 +687,34 @@ export const GGFRAESE = (() => {
     // before it is lifted and after it is laid down the hands come and go from the side
     const weg = 0.16 * (1 - glatt((u - 0.03) / 0.05)) + 0.16 * glatt((u - 0.93) / 0.05);
     N.o.getWorldQuaternion(_q);
-    const re = _n2.set(1, 0, 0).applyQuaternion(cam.quaternion),
-      // where the board's outline ends to the left and to the right of the one who looks, however it is turned
-      kx = abs(_n1.set(1, 0, 0).applyQuaternion(_q).dot(re)),
-      kz = abs(_n1.set(0, 0, 1).applyQuaternion(_q).dot(re)),
-      ky = abs(_n1.set(0, 1, 0).applyQuaternion(_q).dot(re)),
-      weit = min(l / max(kx, 0.01), b / max(kz, 0.01), kx + kz < 0.3 ? m / max(ky, 0.01) : 9);
+    // the board as it lies before the eyes: its long and its short direction, to the right and away from the one who looks. One holds it at its left and right
+    // edge, nearer to oneself than its middle
+    const re = _n2.set(1, 0, 0).applyQuaternion(cam.quaternion).setY(0).normalize(),
+      zu = _t.set(0, 0, 1).applyQuaternion(cam.quaternion).setY(0).normalize(),
+      a1 = _n1.set(1, 0, 0).applyQuaternion(_q),
+      a2 = _d.set(0, 0, 1).applyQuaternion(_q),
+      d1 = a1.dot(re),
+      d2 = a2.dot(re),
+      vor = 0.42 * (l * abs(a1.dot(zu)) + b * abs(a2.dot(zu))),
+      c1 = vor * a1.dot(zu),
+      c2 = vor * a2.dot(zu),
+      rand = sd =>
+        min(
+          abs(d1) > 0.08 ? (l * sd * Math.sign(d1) - c1) / (sd * d1) : 9,
+          abs(d2) > 0.08 ? (b * sd * Math.sign(d2) - c2) / (sd * d2) : 9
+        );
     for (const [h, sd] of [
       [HR, 1],
       [HL, -1],
     ]) {
-      h.p.set(0, 0, 0);
-      N.o.localToWorld(h.p);
-      h.p.addScaledVector(re, sd * (weit + 0.004 + weg));
-      // under its lower edge, whichever face looks down just now; a little nearer to the one who carries it than its middle
+      const w = min(0.4, rand(sd)) * sd,
+        u = c1 + w * d1,
+        v = c2 + w * d2;
+      N.o.getWorldPosition(h.p);
+      h.p.addScaledVector(a1, u).addScaledVector(a2, v);
+      h.p.addScaledVector(re, sd * (0.004 + weg));
+      // under its lower edge, whichever face looks down just now
       h.p.y -= m * 0.6;
-      h.p.addScaledVector(_t.set(0, 0, 1).applyQuaternion(cam.quaternion).setY(0).normalize(), 0.03);
       // the wrist: outside, behind and below
       h.z.copy(re).multiplyScalar(sd * 0.62);
       h.z.y -= 0.34;
