@@ -226,7 +226,7 @@ with lib.browser() as b:
             steps(8)
             bild('g1_zu_zweit')
             bis('richten', 8)
-            steps(16)
+            steps(24)
             bild('g2_daneben')
             sagt = E("GGSELBST.S.K.S.hinweis")
             u = J("GGSELBST.S.zeig")
