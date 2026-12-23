@@ -154,6 +154,54 @@ export const FERN = (() => {
     }
     return out;
   }
+  // ---- altlasten (23.12.2026): on foot, too, the furniture of a closed house is not drawn – by day, from more than GEH_D m outside its walls. Since the
+  // rooms were furnished in detail (V23b to V25) they were half a million triangles; from the garden gate 220,000 of them lay behind walls, 30 calls. What
+  // one sees of a room is what hangs at its windows: curtains carry no mark (garden/details_haus2_innen.js) and stay. In the evening the lit rooms show
+  // from afar and everything stays; a door that opens brings all of it back. ----
+  const GEH_D = 22;
+  // the building a mesh lies in: the one it was made for (userData.drin), or the one its box fits into
+  function drin(o, H, box = _b) {
+    const g = o.geometry,
+      u = o.userData.drin;
+    if (u) return H.has(u) ? u : null;
+    if (!g) return null;
+    if (!g.boundingBox) g.computeBoundingBox();
+    box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+    const B = [box.min.x, box.max.x, -box.max.z, -box.min.z, box.min.y, box.max.y];
+    for (const h of H.values()) if (FERNREIN.innen(B, h.rects, h.zf)) return h.k;
+    return null;
+  }
+  // (kept until the buildings move)
+  function haus(e, H) {
+    if (e.gS !== siteObj) {
+      e.gS = siteObj;
+      e.gK = drin(e.o, H);
+    }
+    return e.gK;
+  }
+  // may anything in it be seen from outside through a door?
+  function auf(h) {
+    for (const d of Object.values(window.DOORS || {}))
+      if (d && d.pos && (d.t > 0.02 || d.target > 0) && Math.hypot(d.pos[0] - h.c[0], d.pos[1] - h.c[1]) < h.rad + 0.8)
+        return true;
+    if (h.k === 'garage' && window.GARAGE)
+      for (const L of window.GARAGE.leaves || []) if (L.want > 0.02 || L.t > 0.02) return true;
+    return false;
+  }
+  // CULL.update on foot: null, or which entries of its list stand in a house one does not look into from p
+  function gehend(p) {
+    if (!S.on || (window.DN && DN.active && DN.state && DN.state.sunEl < 4)) return null;
+    const H = haeuserJetzt();
+    if (!H) return null;
+    const x = p.x,
+      y = -p.z,
+      zu = new Set();
+    for (const h of H.values()) if (FERNREIN.abstand(x, y, h.rects) > GEH_D && !auf(h)) zu.add(h.k);
+    if (!zu.size) return null;
+    if (CULL.list !== S.list) markAll(CULL.list);
+    const key = selKey();
+    return e => !e.fx && zu.has(haus(e, H)) && !chosen(e, key);
+  }
   function shadowSoon() {
     const now = performance.now();
     if (now - S.shT > 700) {
@@ -252,6 +300,12 @@ export const FERN = (() => {
     PX: FERNREIN.PX,
     update,
     aus,
+    gehend,
+    // render/farb_buendel.js: does this mesh stand in a house (one that can be closed)?
+    drinnen(o) {
+      const H = haeuserJetzt();
+      return !!H && !!drin(o, H);
+    },
     // tests and the console: the state of the last decision
     stat: () => ({
       on: S.on && CULL.on,

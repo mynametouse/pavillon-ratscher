@@ -34,6 +34,19 @@ COUNT = r"""
            top: [...L].sort((a, b) => b[1][0] - a[1][0]).slice(0, 24).map(([k, q]) => [k, q[0], q[1]]) };
 })()
 """
+# altlasten: what is left out must not be missed – the same moment drawn with the whole ground (world/gelaende_sicht.js) and with the furniture of the closed
+# houses (render/fern.js gehend) → [pixels that differ clearly, the same, pixels of the picture]
+GLEICH = r"""
+(() => {
+  const k = document.createElement('canvas'), pix = () => { GAME.shot(); const c = document.querySelector('#stage canvas'); k.width = c.width; k.height = c.height; const q = k.getContext('2d', { willReadFrequently: true }); q.drawImage(c, 0, 0); return q.getImageData(0, 0, k.width, k.height).data; },
+    anders = (A, B) => { let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2])) > 24) n++; return n; },
+    neu = () => { CULL.last.set(1e9, 0, 0); CULL.t = -1e9; };
+  neu(); pix(); const A = pix();
+  GELSICHT.S.an = false; const B = pix(); GELSICHT.S.an = true;
+  const g = FERN.gehend; FERN.gehend = () => null; neu(); const n0 = CULL.n, C = pix(), n1 = CULL.n; FERN.gehend = g; neu(); GAME.shot();
+  return [anders(A, B), anders(A, C), A.length / 4, n0, n1];
+})()
+"""
 SPOTS = [
     ('Gartentor', "GAME.view(2.6, 29.0, KERN.ground(2.6, 29.0) + 1.6, 180, -4, 62)", 1050, 2.6e6, 700e3),
     ('Huberts Hof', "GAME.view(-4.0, 34.5, KERN.ground(-4.0, 34.5) + 1.6, 285, -3, 62)", 500, 1.6e6, 600e3),
@@ -58,6 +71,9 @@ with lib.browser() as b:
         ck(f'{name}: draw calls', r['calls'] <= lc, f"{r['calls']} (≤ {lc}), {r['tris'] / 1e6:.2f} M triangles, {r['culled']} far small meshes not drawn, {r['lod']} of {r['lodSets']} tree sets coarser")
         ck(f'{name}: triangles', r['tris'] <= lt, f"{r['tris'] / 1e6:.2f} M (≤ {lt / 1e6:.1f} M)")
         ck(f'{name}: shadow map', r['shTris'] <= ls, f"{r['shCalls']} calls, {r['shTris'] / 1e3:.0f} k triangles (≤ {ls / 1e3:.0f} k)")
+        d = E(GLEICH); r['gleich'] = d; lib.shot(pg, OUT, name.lower().replace(' ', '_'))
+        ck(f'{name}: the ground behind one\'s back left out, the same picture', d[0] <= 20, f'{d[0]} of {d[2]} pixels differ clearly')
+        ck(f'{name}: the furniture of closed houses far away left out, hardly a pixel changes', d[1] <= 0.0005 * d[2], f'{d[1]} of {d[2]} pixels differ clearly, {d[3]} small things not drawn, {d[4]} with the rule off')
     an = res['spots']['Anger']
     ck('the Anger: small things far away not drawn', an['culled'] > 100, f"{an['culled']} meshes")
     ck('the Anger: the garden trees in their coarse levels', an['lod'] > 10, f"{an['lod']} sets")
