@@ -1,5 +1,4 @@
-# V27a: the shelf „Heute“, one card for a tree that stands already, the aerial photo's „Bäume“, the neighbours in library and search
-# (afterwards, when the machines are free: garten_bestand2, garten_klar)
+# V27a: the shelf „Heute“, one card for a tree that stands already, the aerial photo's „Bäume“, the neighbours in library and search – the joint state with all kinds
 v27_menue
-natur_ordnung:regale,familie,suche
-garten_luftbild
+garten_klar
+garten_bestand2

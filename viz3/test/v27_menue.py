@@ -66,10 +66,12 @@ with lib.browser() as b:
         const p = new THREE.Vector3(b.x, 0.05, -b.y).project(GAME.cam), x = r.left + (p.x + 1) / 2 * r.width, y = r.top + (1 - p.y) / 2 * r.height;
         if (x < 340 || x > r.right - 360 || y < 200 || y > r.bottom - 110 || document.elementFromPoint(x, y) !== s) continue; out.push([b.idx, +b.x.toFixed(2), +b.y.toFixed(2), +b.r.toFixed(2)]); } return out; })"""
 
-    def teil(name):
-        ok = not only or name in only
-        if ok: print('---', name, flush=True)
-        return ok
+    TEILE = []
+
+    def teil(f):
+        name = f.__name__
+        if not only or name in only: TEILE.append((name, f))
+        return f
 
     def foto_an():
         for _ in range(90):
@@ -86,7 +88,8 @@ with lib.browser() as b:
         rufe0 = E("(GAME.shot(), GAME.R.info.render.calls)")
         print('draw calls of the garden of today:', rufe0, flush=True)
 
-        if teil('regal'):
+        @teil
+        def regal():
             lib.regal(pg, 'heute'); settle(3); time.sleep(0.8); raf()
             s = J(SEHEN); bild('01_heute')
             g = [k[0] for k in s['kacheln']]
@@ -110,25 +113,27 @@ with lib.browser() as b:
             pg.keyboard.press('Escape'); settle(3); ck('Esc lets go', J("GG.armiert") is None, json.dumps(J("GG.armiert")))
             E("GG.bibliothek.zeige('bestand')"); settle(2)
 
-        if teil('suche'):
-            def suche(q):
+        @teil
+        def suche():
+            def finde(q):
                 E(f"GG.bibliothek.suche({json.dumps(q)})"); settle(2); raf()
                 return J("[...document.querySelectorAll('#ggbib .gg-liste h5, #ggbib .gg-liste .gg-card, #ggbib .gg-liste .gg-fk')].map(e => e.tagName === 'H5' ? '# ' + e.textContent : e.querySelector('b').textContent + (e.querySelector('.gg-da') ? ' *' : ''))")
             for q in ('Baum setzen', 'Bestand'):
-                r = suche(q); ck(f'„{q}“ leads to the card of the trees that stand already', r[1:2] == ['Baum, der schon da steht'], json.dumps(r[:5], ensure_ascii=False))
-            r = suche('Winterlinde'); bild('04_suche_linde')
+                r = finde(q); ck(f'„{q}“ leads to the card of the trees that stand already', r[1:2] == ['Baum, der schon da steht'], json.dumps(r[:5], ensure_ascii=False))
+            r = finde('Winterlinde'); bild('04_suche_linde')
             ck('a kind of tree: first the plant, right beside it the one that stands already, and it says so', r[1:3] == ['Winterlinde', 'Winterlinde *'], json.dumps(r[:6], ensure_ascii=False))
-            r = suche('Birke'); ck('„Birke“: no plant of the library – the one that stands already comes first', 'Birke *' in r[1:3], json.dumps(r[:6], ensure_ascii=False))
-            r = suche('Eiche'); ck('„Eiche“ is a tree, not the tool „Vergleichen“', not any(x.startswith('Vergleichen') for x in r) and any(x.endswith('*') for x in r), json.dumps(r[:6], ensure_ascii=False))
+            r = finde('Birke'); ck('„Birke“: no plant of the library – the one that stands already comes first', 'Birke *' in r[1:3], json.dumps(r[:6], ensure_ascii=False))
+            r = finde('Eiche'); ck('„Eiche“ is a tree, not the tool „Vergleichen“', not any(x.startswith('Vergleichen') for x in r) and any(x.endswith('*') for x in r), json.dumps(r[:6], ensure_ascii=False))
             nb = J("GBBEST.dinge({ nachbar: true }).filter(d => d.nachbar || /^h:nb-/.test(d.key)).map(d => d.name)")
             if nb:
-                r = suche('Nachbar'); ck('„Nachbar“: their buildings first', r[1] in nb, json.dumps([r[:6], nb], ensure_ascii=False))
-                r = suche('Hubert'); ck('„Hubert“: his workshops', any('Hubert' in x for x in r[1:3]), json.dumps(r[:6], ensure_ascii=False))
-                r = suche('Ronald'); ck('„Ronald“: his yard', any('Ronald' in x for x in r[1:3]), json.dumps(r[:6], ensure_ascii=False))
+                r = finde('Nachbar'); ck('„Nachbar“: their buildings first', r[1] in nb, json.dumps([r[:6], nb], ensure_ascii=False))
+                r = finde('Hubert'); ck('„Hubert“: his workshops', any('Hubert' in x for x in r[1:3]), json.dumps(r[:6], ensure_ascii=False))
+                r = finde('Ronald'); ck('„Ronald“: his yard', any('Ronald' in x for x in r[1:3]), json.dumps(r[:6], ensure_ascii=False))
             else: print('note: no building of the neighbours is a thing of its own in this state', flush=True)
-            suche(''); settle(2)
+            finde(''); settle(2)
 
-        if teil('luft'):
+        @teil
+        def luft():
             lib.regal(pg, 'heute'); settle(3)
             if not E("!!(e => e && e.getClientRects().length)(document.querySelector('#ggbib .gg-heute-luft'))"): pg.click('#ggbib .gg-regale [data-fach=heute]'); settle(3)
             pg.click('#ggbib .gg-heute-luft'); an = foto_an()
@@ -166,7 +171,9 @@ with lib.browser() as b:
             # … put right right away, with or without a kind in the hand
             ziehe([neu[2], neu[3]], [neu[2] + 1.5, neu[3] + 1]); b1 = BAUM(neu[0])
             ck('it can be dragged at once', abs(b1['x'] - neu[2] - 1.5) < 0.3 and abs(b1['y'] - neu[3] - 1) < 0.3 and E("GGBEST.baeume().length") == n1 and J("GG.armiert") == hand, json.dumps([neu, b1, J("GG.armiert")], ensure_ascii=False))
-            if hand: pg.keyboard.press('Escape'); settle(2)
+            if hand:
+                pg.keyboard.press('Escape'); settle(2)
+                ck('Esc puts the kind away, the photo stays', J("GG.armiert") is None and E("GGLUFT.nurBaeume"), json.dumps([J("GG.armiert"), E("GGLUFT.an")]))
             # a tree outside the garden (the neighbours', the wood's)
             L = [q for q in (J(FREI + "({ wo: 'nachbar' })") + J(FREI + "({ wo: 'umgebung' })")) if q[3] > 1]
             if L:
@@ -179,13 +186,20 @@ with lib.browser() as b:
             da = J("GGBEST.baeume().map(b => [b.name, +b.x.toFixed(1), +b.y.toFixed(1)])")
             ck('loaded anew: the birch stands where it was put' + (' – and the neighbours’ tree too' if j is not None else ''), any(q[0] == 'Birke' and abs(q[1] - b1['x']) < 0.11 and abs(q[2] - b1['y']) < 0.11 for q in da) and (j is None or BAUM(j) == c1), json.dumps([b1, da[-3:], j is not None and BAUM(j)], ensure_ascii=False))
 
-        if teil('neu'):
+        @teil
+        def neu():
             E("GGNEU.zeige()"); settle(3)
             if E("document.querySelector('#ggneu-t').textContent") != 'Was ist neu?': pg.click('#ggneu [data-neu=w]'); settle(3)
             lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
             n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || 0]) })"); bild('09_was_ist_neu')
             ck('„Was ist neu?“ names it first, every card has its picture', n['v'] == 'V27a' and n['k'][0][0] == 'Bäume an ihren Platz' and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']), json.dumps(n, ensure_ascii=False))
             pg.click('#ggneu [data-neu="0"]'); ck('and its card leads to the photo with „Bäume“', foto_an(), json.dumps(J("GGLUFT.zustand()"))[:300])
+
+        import traceback
+        for name, f in TEILE:
+            print('---', name, flush=True)
+            try: f()
+            except Exception as ex: traceback.print_exc(); ck(f'ran through: {name}', False, repr(ex)[:300]); E("GG.arm(null); GG.waehle(null); window.GGNEU && GGNEU.zu()")
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:300])
     pg.close(); ck.errors(errs); ck.done()
