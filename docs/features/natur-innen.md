@@ -137,7 +137,7 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 
 ## Für den Lead
 
-- Der Zweig enthält `feat/natur-v24` (Stand c1daaf2ad) und lässt sich dort ohne Konflikte zusammenführen. In V23c steckt er bis 8f4d2d783; **neu seitdem:** Licht aus Fenstern und Tür als ein
+- Der Zweig enthält `feat/natur-v24` (Stand 8b7d966b4) und lässt sich dort ohne Konflikte zusammenführen. In V23c steckt er bis 8f4d2d783; **neu seitdem:** Licht aus Fenstern und Tür als ein
   gemaltes Bild je Haus, freier Blick beim Einrichten von oben (auch am Abend beleuchtet), Ofenrohr durchs Dach, Ausbau als eigene Schritte in „Echt bauen“, Test wartet auf die Knöpfe.
 - **`core/matrizen.js`** (nicht angefasst): nach `lookAt` bleibt bei der Kamera eine halb gerechnete Matrix liegen, wenn sie genau in die gemerkte Stellung zurückkehrt; `matrix` wird dann nicht neu
   zusammengesetzt, obwohl `matrixWorldNeedsUpdate` steht. Eine Zeile dort würde genügen; in `tools/garten/bilder.py` steht als Umweg `delete cam._ort`.

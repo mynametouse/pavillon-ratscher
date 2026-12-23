@@ -92,9 +92,48 @@ export const GGNEU = (() => {
       hin: GG => GG.tue('tagebuch'),
     },
   ];
+  const V24 = [
+    {
+      name: 'Versorgung',
+      satz: 'Strom, Wasser, Wärme: was reicht und was fehlt, Monat für Monat',
+      bild: () => karte('bau', 'vs-zentrale'),
+      hin: GG => GG.tue('versorgung'),
+    },
+    {
+      name: 'Strom aus der Sonne',
+      satz: 'Solarmodule, Powerstation, Steckdosen und Licht im Garten',
+      bild: () => karte('bau', 'vs-modul'),
+      hin: regal('technik', 'Strom'),
+    },
+    {
+      name: 'Wasser aus dem Brunnen',
+      satz: 'Pumpe, Filter, Dusche, Regentank und Tropfschlauch',
+      bild: () => karte('bau', 'vs-brunnen'),
+      hin: regal('technik', 'Wasser'),
+    },
+    {
+      name: 'Ofen und Brennholz',
+      satz: 'Welcher Ofen passt und wie warm es im Januar wird',
+      bild: () => karte('bau', 'vs-ofen'),
+      hin: regal('technik', 'Wärme'),
+    },
+    {
+      name: 'Ein dunkler Januartag',
+      satz: 'Stunde für Stunde zusehen, ob der Strom bis abends reicht',
+      bild: () => karte('bau', 'vs-station'),
+      hin: () => window.GGVS.auf('tag'),
+    },
+    {
+      name: 'Mähroboter',
+      satz: 'In den Rasen klicken, dann zu Fuß zusehen, wie er mäht',
+      bild: () => karte('bau', 'vs-maeher'),
+      hin: GG => GG.arm('bau', 'vs-maeher'),
+    },
+  ];
   const LISTEN = [
       { v: 'V23b', L: V23B },
       { v: 'V23c', L: V23C },
+      { v: 'V24', L: V24 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown
