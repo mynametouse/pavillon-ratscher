@@ -1,5 +1,3 @@
 # natur-last: „Härtetest“ – snow and storm on the planned buildings (gbau/gb_last*.js, gg/gg_last*.js) and the neighbours that could break
+# (stands in between run natur_last alone, the runners are shared; the neighbours were green with 7a4facf and run again with the last one)
 natur_last
-garten_aufbau
-garten_anbau
-gartenbau

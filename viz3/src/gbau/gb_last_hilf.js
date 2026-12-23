@@ -2,6 +2,7 @@
 // For every weak spot gbau/gb_last.js finds the smallest strengthening that cures it: tried out for real – the building is built with it
 // (gbau/gb_last_bau.js) and worked out anew –, with what it costs more and how much work it is. And the words for all of it, in plain German.
 //   plan(typ, o) → { vor, nach, L: [{ id, key, name, warum, eur, aufwand, vor, nach, patch, oder }], patch, eur }
+//   nebenher(typ, o, f) → the same handed to f, a few milliseconds of work per picture (it builds the thing ten to thirty times)
 //   satz(R, name) → one sentence for the adviser · urteil(R) → { t, s } the verdict at the end · kurz(e) → a line for an entry
 import { GBBAU } from './gb_bau.js';
 import { GBLAST } from './gb_last.js';
@@ -90,9 +91,38 @@ export const GBLASTHILF = (() => {
     return r;
   };
   // tried one after another until nothing is weak any more (or nothing helps)
-  const MERK = new Map();
-  function plan(typ, o0) {
-    const key = typ + '|' + JSON.stringify(o0 || {});
+  const MERK = new Map(),
+    schluessel = (typ, o) => typ + '|' + JSON.stringify(o || {});
+  function plan(typ, o) {
+    const g = suche(typ, o);
+    for (;;) {
+      const r = g.next();
+      if (r.done) return r.value;
+    }
+  }
+  function nebenher(typ, o, fertig, ms = 5) {
+    const g = suche(typ, o),
+      uhr = () => (typeof performance === 'undefined' ? 0 : performance.now());
+    let aus = false;
+    const weiter = () => {
+      if (aus) return;
+      const t0 = uhr();
+      let r;
+      try {
+        do r = g.next();
+        while (!r.done && uhr() - t0 < ms);
+      } catch (e) {
+        r = { done: true, value: null }; // (nothing to offer then)
+      }
+      if (r.done) fertig(r.value);
+      else setTimeout(weiter, 24);
+    };
+    setTimeout(weiter, 0);
+    return () => (aus = true);
+  }
+  // (stops after every building tried: plan() runs it through, nebenher() a little at a time)
+  function* suche(typ, o0) {
+    const key = schluessel(typ, o0);
     if (MERK.has(key)) return MERK.get(key);
     const o = o0 || {},
       B0 = GBBAU.build(typ, o),
@@ -110,6 +140,7 @@ export const GBLASTHILF = (() => {
       const M = mittel(e, B);
       let best = null;
       for (const p of M.L) {
+        yield;
         const P2 = dazu(patch, p),
           B2 = bau(typ, o, P2),
           R2 = B2 && GBLAST.pruefe(B2);
@@ -143,6 +174,7 @@ export const GBLASTHILF = (() => {
         };
       // another way to the same end
       if (M.oder) {
+        yield;
         const B3 = bau(typ, o, dazu(patch, M.oder)),
           R3 = B3 && GBLAST.pruefe(B3),
           n3 = R3 && finde(R3, e.id);
@@ -343,6 +375,6 @@ export const GBLASTHILF = (() => {
     } else if (B.facts.glas) T.push(zu.trim());
     return T;
   }
-  return { plan, hinweise, euro, bau, mittel, name, warum, kurz, satz, urteil, vergleich, kmh, dazu, mass };
+  return { plan, nebenher, hinweise, euro, bau, mittel, name, warum, kurz, satz, urteil, vergleich, kmh, dazu, mass };
 })();
 if (typeof window !== 'undefined') window.GBLASTHILF = GBLASTHILF;

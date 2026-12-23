@@ -106,7 +106,8 @@ with lib.browser() as b:
           GAME.orbit(GBREGELN.frontDeg(it) + {daz}, {el}, Math.max(7, Math.max(B.o.w, B.o.d + B.foot.ver) * {k}), [it.x, it.y, g + 1.3]); }})(); 0""")
         steps(2)
 
-    ZX, ZY = 1.0, -21.0
+    # (the free place of garten_aufbau: its front looks east, no tree before it)
+    ZX, ZY, AZ = 4, -30, 180
     Z = {}
 
     def anfang():
@@ -122,7 +123,7 @@ with lib.browser() as b:
 
     # ---- the arbour: the adviser's sentence, the line in the properties
     def planen():
-        i = Z['i'] = E(f"GBAU.add('laube', {ZX}, {ZY}, {{ az: 60 }})")
+        i = Z['i'] = E(f"GBAU.add('laube', {ZX}, {ZY}, {{ az: {AZ} }})")
         steps(6)
         time.sleep(0.6)
         steps(4)
@@ -208,7 +209,7 @@ with lib.browser() as b:
 
     # ---- others: a shed, a roof on posts, a glass house, a wood store, a pergola
     def anderer(typ, o, name):
-        i = E(f"GBAU.add('{typ}', {ZX}, {ZY}, {{ az: 60, o: {json.dumps(o)} }})")
+        i = E(f"GBAU.add('{typ}', {ZX}, {ZY}, {{ az: {AZ}, o: {json.dumps(o)} }})")
         steps(5)
         nahe(i, 32, 15, 2.5)
         E(f"GGLAST.start({i}); 0")
@@ -229,7 +230,7 @@ with lib.browser() as b:
 
     # ---- leaving the mode in the middle of it leaves nothing behind
     def mittendrin():
-        i = E(f"GBAU.add('laube', {ZX}, {ZY}, {{ az: 60 }})")
+        i = E(f"GBAU.add('laube', {ZX}, {ZY}, {{ az: {AZ} }})")
         steps(4)
         E(f"GGLAST.start({i}); 0")
         steps(6)

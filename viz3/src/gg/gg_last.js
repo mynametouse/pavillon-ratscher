@@ -44,6 +44,7 @@ export const GGLAST = (() => {
     pause: false,
     los: 0,
     wx: undefined, // the weather that was tried out before (null: none)
+    sonne: false, // the sun's map was on
     vor: null, // the view before
     kam: null,
     hand: false, // the picture was turned by hand
@@ -265,10 +266,28 @@ export const GGLAST = (() => {
     if (PL && PL.L.length > 1)
       h += `<button type="button" class="gg-btn acc" data-l="alles">Alles verstärken ${eur(PL.eur)}</button>`;
     h += `<button type="button" class="gg-btn" data-l="neu">${ic('neu')}Noch einmal</button><button type="button" class="gg-btn" data-l="zu">Fertig</button></div>`;
+    h += rechnung(R);
     for (const t of safe(() => H.hinweise(R.B, R, umfeld()), [])) h += `<p class="gg-last-neben">${esc(t)}</p>`;
     h +=
       '<p class="gg-last-klein">Eine Vorbemessung mit den Lasten für Ratscher, kein Standsicherheitsnachweis. Bevor ihr baut, schaut ein Zimmermann oder Statiker darüber.</p>';
     return h;
+  }
+  // the sums behind it, folded away: the loads, then timber by timber what it bears – for the carpenter who looks it over
+  function rechnung(R) {
+    const L = R.last,
+      O = GBLAST.ORT;
+    return (
+      '<details class="gg-last-rech"><summary>So ist gerechnet</summary>' +
+      `<p>Schneelastzone ${O.zone}, gerechnet für ${O.A} m Höhe (der Garten liegt auf ${O.hoehe} m): ${de(L.sk, 2)} kN/m² am Boden, ${de(L.s, 2)} auf dem Dach${L.sprung ? ', mit dem Schnee, der vom Haus herüberweht' : ''}. Windzone ${O.wind}, Böe ${de(L.qp, 2)} kN/m². Dach ${de(L.g, 2)} kN/m². Nadelholz C24, Sicherheiten 1,35 und 1,5.</p>` +
+      R.alle
+        .filter(e => e.rechnung && e.rechnung.length)
+        .map(
+          e =>
+            `<h4 class="${['gut', 'knapp', 'nein'][e.stufe]}"><span>${esc(e.name)}</span><b>${GBLAST.pro(e.eta)}</b></h4><ul>${e.rechnung.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
+        )
+        .join('') +
+      '</details>'
+    );
   }
   // the tall trees round the building that could reach it: [{ name, h, d }], the most dangerous first (a tree of the site: [x, y, crown, height, kind])
   const BAUM = { willow: 'Die Weide', cherry: 'Der Kirschbaum', apple: 'Der Apfelbaum', alder: 'Die Erle' };
@@ -338,13 +357,13 @@ export const GGLAST = (() => {
       S.ui.stand = S.ui.mk = '';
       S.ui.el.querySelector('h3').textContent = L.B.facts.name;
     }
-    // the remedies are tried out while the snow falls, not when the button is pressed
-    const n = S.n;
-    setTimeout(() => {
-      if (!S.an || S.n !== n) return;
-      const it = GBAU.state.items.find(q => q.id === S.id);
-      S.PL = it ? safe(() => H.plan(it.typ, it.o), null) : null;
-    }, 500);
+    // the remedies are tried out while the snow falls, a little per picture, not when the button is pressed
+    const n = S.n,
+      it = GBAU.state.items.find(q => q.id === S.id);
+    if (it)
+      H.nebenher(it.typ, it.o, PL => {
+        if (S.an && S.n === n) S.PL = PL;
+      });
     return true;
   }
   function abbau() {
@@ -389,6 +408,9 @@ export const GGLAST = (() => {
     } else if (window.GGANSICHT) window.GGANSICHT.geh('vogel', { fokus: { art: 'bau', id } });
     safe(() => (G && G.on ? (G.arm(null), G.waehle(null)) : GBAU.select(0)));
     if (window.GGMASSE && window.GGMASSE.misst) safe(() => window.GGMASSE.messen(false));
+    // (the sun's map on the ground rests: snow lies there now)
+    S.sonne = safe(() => !!window.GGSONNE.zustand().an, false);
+    if (S.sonne) safe(() => window.GGSONNE.zeige(false));
     document.body.dataset.gglast = '1';
     S.ui = panel();
     if (!aufbau(L)) return ende();
@@ -429,6 +451,8 @@ export const GGLAST = (() => {
       }
       if (live(id)) safe(() => (G && G.on ? G.waehle('bau', id) : GBAU.select(id)));
     }
+    if (S.sonne) safe(() => window.GGSONNE.zeige(true));
+    S.sonne = false;
     S.vor = null;
     S.L = S.R = S.PL = null;
     if (G && G.on) safe(() => G.neu());
@@ -460,10 +484,10 @@ export const GGLAST = (() => {
     P.r += (zielR - P.r) * f;
     P.el += (zielEl - P.el) * f;
     P.az += dt * (ph === 'ergebnis' ? 0.6 : 1.7);
-    // the card covers the right edge: the building a little to the left of the middle
-    const s = stage.clientWidth > 900 ? 0.13 * P.r : 0,
-      zx = S.L.it.x + Math.cos(a) * -s * (S.seite || 1),
-      zy = S.L.it.y + Math.sin(a) * s * (S.seite || 1);
+    // the card covers the right edge (342 px): the building in the middle of what is left (45° upright, applyCam)
+    const s = stage.clientWidth > 900 ? (Math.tan(Math.PI / 8) * P.r * 342) / Math.max(400, stage.clientHeight) : 0,
+      zx = S.L.it.x - Math.cos(a) * s,
+      zy = S.L.it.y + Math.sin(a) * s;
     P.tgt = [P.tgt[0] + (zx - P.tgt[0]) * f, P.tgt[1] + (zy - P.tgt[1]) * f, P.tgt[2] + (g + h - P.tgt[2]) * f];
     S.kam = { az: P.az, el: P.el, r: P.r };
   }
@@ -548,13 +572,13 @@ export const GGLAST = (() => {
     if (wartet !== k) {
       wartet = k;
       setTimeout(() => {
-        if (PREIS.size > 40) PREIS.clear();
-        PREIS.set(
-          k,
-          safe(() => H.plan(it.typ, it.o), null)
-        );
-        wartet = '';
-        if (window.GG && window.GG.on) safe(() => window.GG.neu());
+        if (wartet !== k) return; // (another building or another size is chosen by now)
+        H.nebenher(it.typ, it.o, PL => {
+          if (PREIS.size > 40) PREIS.clear();
+          PREIS.set(k, PL);
+          if (wartet === k) wartet = '';
+          if (window.GG && window.GG.on) safe(() => window.GG.neu());
+        });
       }, 350);
     }
     return null;
@@ -577,10 +601,14 @@ export const GGLAST = (() => {
     );
   }
   (window.GGQ = window.GGQ || []).push(GG => {
-    GG.eigenschaften.teil({
-      id: 'last',
-      order: 29,
-      fuer: sel => !!sel && sel.art === 'bau' && !!pruefe(sel.id),
+    // where something is weak: high up, before the sizes; else below, with „Echt bauen“
+    const teil = (id, order, schwach) => ({
+      id,
+      order,
+      fuer(sel) {
+        const R = sel && sel.art === 'bau' ? pruefe(sel.id) : null;
+        return !!R && R.stufe > 1 === schwach;
+      },
       html: sel => html(sel.id),
       klick(t, sel) {
         const b = t.closest('[data-last]');
@@ -597,6 +625,8 @@ export const GGLAST = (() => {
         }
       },
     });
+    GG.eigenschaften.teil(teil('last', 11.6, true));
+    GG.eigenschaften.teil(teil('last-gut', 29, false));
     const nur = f => e => {
       if (!S.an) return false;
       if (f && !(e && e.repeat)) f(e);
