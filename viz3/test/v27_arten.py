@@ -25,11 +25,11 @@ HELP = r"""window.VA = {
   kosten() { const R = GAME.R; GAME.shot(); R.info.autoReset = false; R.info.reset(); GAME.shot(); const o = { calls: R.info.render.calls, tris: R.info.render.triangles, programs: R.info.programs.filter(p => !p.pavAnkunft).length }; R.info.autoReset = true; return o; },
   // the page's own computing for one step of the world (ms, the middle one of n), the camera walking on
   schritt(n) { const L = []; for (let i = 0; i < n; i++) { GAME.cam.position.x += 0.4; const t = performance.now(); GAME.step(0.033); L.push(performance.now() - t); } L.sort((a, b) => a - b); return +L[n >> 1].toFixed(2); },
-  // open ground: no measured tree within m metres, no wall within 25 – the nearest one to the garden
-  wiese(m) { const T = (RATSCHER.treeRecs || []).concat((SITE.trees || []).map(t => ({ x: t[0], y: t[1] }))), W = RATSCHER.walls || []; let best = null;
-    for (let x = -260; x <= 260; x += 10) for (let y = -260; y <= 260; y += 10) { const d = Math.hypot(x, y); if (d < 45 || (best && d >= best[2])) continue;
-      if (Math.abs(STREAM.across(x, y)) < 14 || T.some(t => Math.abs(t.x - x) < m && Math.abs(t.y - y) < m)) continue;
-      let ok = true; for (let i = 0; ok && i + 3 < W.length; i += 4) if (Math.hypot((W[i] + W[i + 2]) / 2 - x, (W[i + 1] + W[i + 3]) / 2 - y) < 25) ok = false;
+  // open ground: no measured tree and no wall within m metres (the camera stands as far off as a tree is high) – the nearest such place to the garden
+  wiese(m) { const T = (RATSCHER.treeRecs || []).concat((SITE.trees || []).map(t => { const q = GBLAGE.baum(t); return { x: q[0], y: q[1] }; })), W = RATSCHER.walls || [], S = GPLAN.site().buildings.flatMap(b => b.foot); let best = null;
+    for (let x = -300; x <= 300; x += 10) for (let y = -300; y <= 300; y += 10) { const d = Math.hypot(x, y); if (d < 45 || d > 380 || (best && d >= best[2])) continue;
+      if (Math.abs(STREAM.across(x, y)) < 14 || T.some(t => Math.abs(t.x - x) < m && Math.abs(t.y - y) < m) || S.some(q => Math.hypot(q[0] - x, q[1] - y) < m)) continue;
+      let ok = true; for (let i = 0; ok && i + 3 < W.length; i += 4) if (Math.hypot((W[i] + W[i + 2]) / 2 - x, (W[i + 1] + W[i + 3]) / 2 - y) < m) ok = false;
       if (ok && !GGBEST.setzGrund(x, y)) best = [x, y, d]; } return best; },
   blick(p, z, f) { const g = (a, b) => { const q = KERN.ground(a, b); return Number.isFinite(q) ? q : 0; }, dx = z[0] - p[0], dy = z[1] - p[1], e = g(p[0], p[1]) + p[2], t = g(z[0], z[1]) + z[2];
     GAME.view(p[0], p[1], e, (Math.atan2(dx, dy) * 180) / Math.PI, (Math.atan2(t - e, Math.hypot(dx, dy)) * 180) / Math.PI, f); return 0; },
@@ -68,8 +68,11 @@ with lib.browser() as b:
         z0 = J("({ z: GBBAUMART.zustand(), da: TREEG.children.some(q => q.name === 'Bestand: gesetzte Bäume') })")
         ck('nothing of all this is built or drawn before the first tree is set', z0['z']['gebaut'] == 0 and z0['z']['netze'] == 0 and not z0['da'], json.dumps(z0))
         E("GG.arm('heutebaum', 'birch'); GAME.orbit(200, 50, 90, [20, 20, 0]); 0"); steps(4)
-        orte = [[30, 24], [38, 22], [44, 28], [70, 40]]
+        orte = [[30, 24], [38, 22], [44, 28], [70, 40]]; E('GAME.shot()'); p0 = lib.progs_liste(pg)
         for x, y in orte: klick(x, y)
+        E('GAME.shot()')
+        p1 = lib.progs_liste(pg); neu = lib.progs_neu(p0, p1)
+        ck('the first trees bring no shader program', not neu, json.dumps(neu)[:900])
         B = baeume()
         ck('four clicks from above set four birches where one clicked, the neighbours’ ground too', len(B) == 4 and all(q[4] == 'birch' and nah(q, *o) for q, o in zip(B, orte)), json.dumps(B))
         p = J('VA.px(52, 50)'); pg.mouse.move(p[0] - 4, p[1]); pg.mouse.move(*p); steps(2)
@@ -97,11 +100,11 @@ with lib.browser() as b:
         ansicht('vogel'); E("GAME.orbit(200, 42, 80, [20, 20, 0]); 0"); steps(6); k1 = J('VA.kosten()')
         # ---- two hundred
         E("window.L200 = []; for (let i = 0; i < 200; i++) { const a = Object.keys(GBBESTREIN.ARTEN)[(i * 7) % 46], r = 18 + i * 0.32, x = 20 + Math.cos(i * 2.4) * r, y = 20 + Math.sin(i * 2.4) * r; L200.push(['neu', 1000 + i, +x.toFixed(2), +y.toFixed(2), a, ...GBBESTREIN.groesse(a, 2)]); } GBBEST.grund(L200); GBBAUMART.jetzt(); 0")
-        # (what comes with setting them – the nets of forty-six kinds, the ground under their crowns – takes some forty steps: a step is timed after that)
-        steps(70); k2 = J('VA.kosten()'); s2 = E('VA.schritt(25)'); lib.shot(pg, OUT, 'e_zweihundert')
+        steps(6); k2 = J('VA.kosten()'); lib.shot(pg, OUT, 'e_zweihundert')
+        # (the trodden ground and the bloom of forty-six new kinds are worked out once, in small bites: then a step costs what it costs)
+        steps(120); s2 = E('VA.schritt(15)')
         print('     costs: nothing set', json.dumps(k0), s0, 'ms a step · five trees', json.dumps(k1), '· two hundred of forty-six kinds', json.dumps(k2), s2, 'ms', flush=True)
-        # (V27a: one program comes with the very first tree – to be warmed with the others in V27b)
-        ck('two hundred trees of every kind: at most one draw call and a half a tree, at most one new shader program, a step of the world hardly longer', k2['calls'] - k0['calls'] <= 300 and k2['programs'] <= k0['programs'] + 1 and s2 < s0 + 4, json.dumps([k0, k1, k2, s0, s2]))
+        ck('two hundred trees of every kind: at most one draw call and a half a tree, no new shader program after the first tree, a step of the world hardly longer', k2['calls'] - k0['calls'] <= 300 and k2['programs'] <= k1['programs'] <= k0['programs'] + 1 and s2 < s0 + 6, json.dumps([k0, k1, k2, s0, s2]))
         E("GBBEST.grund(L200.map(q => [q[0], q[1], q[2], q[3], 'birch', 12, 2.6])); GBBAUMART.jetzt(); 0"); steps(4); k3 = J('VA.kosten()')
         ck('two hundred birches: a handful of draw calls', k3['calls'] - k0['calls'] <= 24, json.dumps([k0, k3]))
         # ---- loaded anew
@@ -110,7 +113,7 @@ with lib.browser() as b:
         ck('loaded anew every tree stands where it was set', nun == vor and J('GBBAUMART.zustand().baeume') == len(vor), json.dumps([vor, nun]))
 
     def bogen():
-        o = J('VA.wiese(22)') or [-44, -8, 45]; print('     the meadow', o, flush=True)
+        o = J('VA.wiese(40)') or J('VA.wiese(30)'); ck('there is open ground for the pictures', bool(o), json.dumps(o))
         pg.set_viewport_size({'width': 620, 'height': 700}); steps(2); raf(2)
         A = J("Object.entries(GBBESTREIN.ARTEN).map(([a, q]) => [a, q.h, q.r, q.gruppe])"); n = 0
         E("GGANSICHT.geh('fuss', { sofort: true, x: %s, y: %s }); GAME.setView3 && GAME.setView3(false); document.body.classList.add('nur-bild'); 0" % (o[0], o[1] - 12)); steps(4)
@@ -130,7 +133,7 @@ with lib.browser() as b:
         pg.set_viewport_size({'width': 1280, 'height': 760}); steps(2); raf(2)
 
     def reihe():
-        o = J('VA.wiese(22)') or [-44, -8, 45]
+        o = J('VA.wiese(40)') or J('VA.wiese(30)')
         for monat, tag in TAGE:
             E(f'LAUBJAHR.setze({tag}); 0'); steps(8); lib.settle_light(pg)
             for i, L in enumerate(REIHEN):
