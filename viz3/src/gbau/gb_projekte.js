@@ -10,6 +10,7 @@
 //   GBPROJ.pflanzEur(p)                                     rough price of one plant with its protection – an estimate, PFLANZE below
 //   GBPROJ.jahre(items, plants, { heute, von, bis })        the project list by year with sums (shape at the function)
 //   GBPROJ.text(L, o)                                       the project list as text (copy, print)
+//   GBPROJ.raeumen(best)                                    { min, satz } what is to be cleared away first (v25-stimmig), or null
 // garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
@@ -165,6 +166,29 @@ export const GBPROJ = (() => {
     else h = STD[typ] || 6;
     if (B.list) h += GBBDAT.stunden(B.list); // natur-budget: base, shutters, insulation … take their time
     return Math.max(1, Math.round(h));
+  }
+  // v25-stimmig: small things of today that give way in the draft leave a little work before anything else (guide values in minutes): one sentence, or null
+  const RAEUM = {
+    'h:pflanzloecher': ['die zwei Pflanzlöcher verfüllen', 20],
+    'h:feuerstelle': ['die alte Feuerstelle einebnen und einsäen', 60],
+    'h:waesche': ['die Wäschestange herausnehmen', 30],
+    'h:tank': ['den Wassertank umsetzen', 30],
+    'h:bretter': ['den Bretterstapel unters Dach räumen', 60],
+    'h:liegestuhl': ['den Liegestuhl wegräumen', 5],
+  };
+  function raeumen(best) {
+    const L = Object.keys(RAEUM)
+      .filter(k => best && best[k] && best[k].weg)
+      .map(k => RAEUM[k]);
+    if (!L.length) return null;
+    const min = L.reduce((s, v) => s + v[1], 0),
+      std = Math.round(min / 30) / 2,
+      n = L.map(v => v[0]),
+      was = n.length > 1 ? n.slice(0, -1).join(', ') + ' und ' + n[n.length - 1] : n[0];
+    return {
+      min,
+      satz: `Zuerst aufräumen: ${was}, etwa ${min < 50 ? min + ' Minuten' : std === 1 ? 'eine Stunde' : de(std, std % 1 ? 1 : 0) + ' Stunden'}.`,
+    };
   }
   // ---------------- plants: a rough price at the nursery with what protects them – an estimate ----------------
   // Guide values 2026 (our estimate from nursery price lists): fruit tree half or full standard about 45 €, small tree 30 €, shrub and
@@ -383,6 +407,7 @@ export const GBPROJ = (() => {
     summeText,
     fachName,
     text,
+    raeumen,
   };
 })();
 if (typeof window !== 'undefined') window.GBPROJ = GBPROJ;

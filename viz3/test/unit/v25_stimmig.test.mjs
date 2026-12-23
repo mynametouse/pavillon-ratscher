@@ -10,6 +10,12 @@ import { GBFORM as F } from '../../src/gbau/gb_form.js';
 import { GBIDEEN as G } from '../../src/gbau/gb_ideen.js';
 import { GBIDBLICK as B } from '../../src/gbau/gb_ideen_blick.js';
 import { GBBLICKRAT as BR } from '../../src/gbau/gb_blickrat.js';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GBGRUEN } from '../../src/gbau/gb_gruen.js';
+import { GBPFLANZUNG } from '../../src/gbau/gb_pflanzung.js';
+import { GBPROJ } from '../../src/gbau/gb_projekte.js';
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import '../../src/gbau/gb_innen.js';
@@ -250,6 +256,116 @@ test('one looks at what the garden is about: nothing upright right before it, th
   }
 });
 
+test('nothing upright within 2,5 m before the camera, and no wall over a third of the picture – from both places to stand in all ten gardens', () => {
+  for (const g of L) {
+    const i = DA.get(g.id),
+      // circles [what, x, y, r] and outlines [what, corners], gathered here once more and not asked of the code that chose the place
+      K = ECHT.trees.map(t => ['a tree of today', t[0], t[1], 0.3]),
+      H = ECHT.buildings.map(b => [b.key, b.foot]);
+    for (const q of i.pflanzen) if (GPMODEL.isTree(DB.byId.get(q.id))) K.push([q.id, q.x, q.y, 0.1]);
+    for (const it of i.items) {
+      if (it.o && it.o.f) continue;
+      const a = (it.az * Math.PI) / 180,
+        am = l => [it.x + l * Math.sin(a), it.y + l * Math.cos(a)];
+      if (was(it) === 'lichterkette-pfosten')
+        for (const l of [-2.05, 2.05]) K.push(['a post of the lights', ...am(l), 0.05]);
+      else if (/laterne-haken|fackel|wegweiser/.test(was(it))) K.push([was(it), it.x, it.y, 0.03]);
+      else if (it.typ === 'rosenbogen') for (const l of [-it.o.w / 2, it.o.w / 2]) K.push(['the arch', ...am(l), 0.15]);
+      else if ((GBKAT.typ(it.typ) || {}).kind === 'haus')
+        H.push([it.typ, GBREGELN.grundriss(it, GBBAU.build(it.typ, it.o)), it.st]);
+    }
+    for (const [k, st] of g.zeig.entries()) {
+      const p = B.platz(i, { site: ECHT, db: DB, zeig: st, sicht: k ? '' : g.sicht });
+      assert.ok(p, `${g.id}/${st}: a place to stand`);
+      let wand = 0,
+        n = 0;
+      for (let da = -42; da <= 42; da += 1.5, n++) {
+        const u = [Math.sin(((p.yaw + da) * Math.PI) / 180), Math.cos(((p.yaw + da) * Math.PI) / 180)];
+        for (let t = 0.05; t < 6; t += 0.05) {
+          const x = p.x + u[0] * t,
+            y = p.y + u[1] * t,
+            h = H.find(([, P]) => F.drin(P, x, y)),
+            c = t < 2.45 && K.find(q => Math.hypot(q[1] - x, q[2] - y) < q[3]);
+          assert.ok(!c, `${g.id}/${st}: ${c && c[0]} ${t.toFixed(1)} m before the camera, ${da}° beside the middle`);
+          if (!h) continue;
+          assert.ok(t > 2.45, `${g.id}/${st}: ${h[0]} ${t.toFixed(1)} m before the camera, ${da}° beside the middle`);
+          if (h[2] !== st) wand++;
+          break;
+        }
+      }
+      assert.ok(wand / n < 0.3, `${g.id}/${st}: a wall closes ${Math.round((100 * wand) / n)} % of the picture`);
+    }
+  }
+});
+test('a finished garden leaves no planting hole open; of what lies about today only that gives way which one looks at', () => {
+  for (const g of ALLE) {
+    const weg = B.reste(DA.get(g.id), ECHT);
+    assert.ok(weg.includes('h:pflanzloecher'), g.id);
+    // the table, the bench, the terrace, the fence, the young trees stay
+    for (const k of weg)
+      assert.ok(
+        ['h:pflanzloecher', 'h:waesche', 'h:liegestuhl', 'h:tank', 'h:bretter', 'h:feuerstelle'].includes(k),
+        k
+      );
+  }
+  const klein = ECHT.klein.find(k => k.key === 'h:waesche'),
+    m = F.mitte(klein.P),
+    leer = { items: [], pflanzen: [] },
+    offen = { ...ECHT, buildings: [] };
+  assert.deepEqual(B.reste(leer, offen), ['h:pflanzloecher'], 'nobody looks at the washing post');
+  assert.ok(B.reste(leer, offen, [{ x: m[0], y: m[1] - 5, yaw: 0 }]).includes('h:waesche'), 'it stands in the picture');
+  assert.ok(!B.reste(leer, offen, [{ x: m[0], y: m[1] - 5, yaw: 180 }]).includes('h:waesche'), 'behind one’s back');
+  // … and the project list says it in one line
+  assert.equal(GBPROJ.raeumen({}), null);
+  assert.equal(
+    GBPROJ.raeumen({ 'h:pflanzloecher': { weg: true } }).satz,
+    'Zuerst aufräumen: die zwei Pflanzlöcher verfüllen, etwa 20 Minuten.'
+  );
+  assert.match(
+    GBPROJ.raeumen({ 'h:waesche': { weg: true }, 'h:pflanzloecher': { weg: true }, 'h:bank': { dx: 1 } }).satz,
+    /^Zuerst aufräumen: die zwei Pflanzlöcher verfüllen und die Wäschestange herausnehmen, etwa eine Stunde\.$/
+  );
+});
+test('in January something stands in every bed: grasses, seed heads, evergreens, the canes of the roses', () => {
+  const P = [
+    [-3, -1.1],
+    [0, -1.5],
+    [3, -1],
+    [3.2, 0.6],
+    [0.4, 1.4],
+    [-3, 1],
+  ];
+  for (const st of Object.keys(GBPFLANZUNG.STILE)) {
+    let alle = 0,
+      da = 0;
+    for (let k = 1; k <= 6; k++)
+      for (const q of GBPFLANZUNG.beet(P, st, { k }).pflanzen) {
+        const A = GBGRUEN.ARTEN[q.art];
+        if (!A) continue;
+        const f = (A.b * (q.h || 1)) ** 2,
+          s = GBGRUEN.stufe(q.art, 15, q.k | 0);
+        alle += f;
+        if (s && s.g > 0.3) da += f;
+      }
+    assert.ok(da / alle > 0.27, `${st}: ${Math.round((100 * da) / alle)} % stand in January`);
+  }
+  // a rose is a shrub: canes with hips all winter, no leap when the leaves come
+  for (const d of [15, 60, 80, 95, 110]) assert.ok(GBGRUEN.stufe('rose', d, 3).g >= 0.86, 'rose, day ' + d);
+  assert.equal(GBGRUEN.stufe('rose', 15, 3).bl, 0);
+});
+test('no bench at the brook stands in the elder and hazel of today', () => {
+  const bank = DA.get('bachgarten').items.find(it => it.typ === 'ufer-bank'),
+    busch = [[bank.x, bank.y, 1.3, 2.5]],
+    i = G.erzeuge({
+      site: { ...ECHT, busch },
+      db: DB,
+      gestalt: 'bachgarten',
+      seed: L.find(g => g.id === 'bachgarten').beste[0],
+      zeit: 1e9,
+    }),
+    neu = i.items.find(it => it.typ === 'ufer-bank');
+  assert.ok(!neu || Math.hypot(neu.x - bank.x, neu.y - bank.y) > 1.5, 'it looks for another place');
+});
 test('what one looks at from a seat: the yard is named, a goal in reach is offered, a seat that looks at the pond is left alone', () => {
   const W = {
       neigh: [

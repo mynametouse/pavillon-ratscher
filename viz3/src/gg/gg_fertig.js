@@ -33,7 +33,7 @@ import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 export const GGFERTIG = (() => {
   GBIDEEN.dinge = GGDATEN; // (the generator's loose things: lanterns, chairs, the hammock)
   const LISTE = GBIDEEN.D.GAERTEN || [],
-    DA = new Map(), // id → { site, idee, blick } the gardens drawn, each for the site it was drawn for
+    DA = new Map(), // id → { site, idee } the gardens drawn, each for the site it was drawn for (idee.blicke: the places to stand)
     R = { abend: false, gezeigt: null, vorher: null, laeuft: null, fehler: '' };
   const esc = s =>
     String(s == null ? '' : s).replace(
@@ -60,7 +60,10 @@ export const GGFERTIG = (() => {
     if (!i) return null;
     i.fertig = id;
     i.text = [g.idee, g.hier, i.text].filter(Boolean).join(' '); // (v25-stimmig: first what it is about, then why here, then what is there)
-    DA.set(id, { site, idee: i, blick: {} });
+    // (v25-stimmig: the two places to stand – one picture by day and in the evening; what lies about in them gives way, gg/gg_ideen.js)
+    const auf = (zeig, sicht) => GBIDBLICK.platz(i, { site, db: GPLAN.data.db, zeig, sicht });
+    i.blicke = [auf(g.zeig[0], g.sicht || ''), auf(g.zeig[1], '')];
+    DA.set(id, { site, idee: i });
     return i;
   }
 
@@ -153,19 +156,13 @@ export const GGFERTIG = (() => {
       neu();
     }
   }
-  // the place to stand, in the garden as it lies: n 0 before the piece that carries it (by day or in the evening), 1 before the second one
+  // the place to stand, in the garden as it lies: n 0 before the piece that carries it, 1 before the second one
   function platz(n = 0) {
     const g = finde(R.gezeigt),
       da = g && DA.get(g.id);
     if (!da) return null;
-    const k = n ? 'zwei' : R.abend ? 'abend' : 'tag';
-    if (da.blick[k] === undefined) {
-      const o = { site: da.site, db: GPLAN.data.db, abend: !!n || R.abend },
-        [a, b] = g.zeig,
-        auf = zeig => GBIDBLICK.platz(da.idee, Object.assign({ zeig, sicht: zeig === a ? g.sicht : '' }, o));
-      da.blick[k] = n ? auf(b) : auf(a) || auf(b);
-    }
-    const p = da.blick[k];
+    const [a, b] = da.idee.blicke,
+      p = n ? b : a || b;
     if (!p) return null;
     const [x, y] = LAGE.nach(p.x, p.y);
     return { x, y, yaw: LAGE.az(p.yaw) };
