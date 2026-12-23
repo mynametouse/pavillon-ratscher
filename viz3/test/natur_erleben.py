@@ -182,12 +182,13 @@ with lib.browser() as b:
             while E('GGRUNDGANG.S.halt') and n < 200:
                 steps(1); n += 1
                 if n % 6 == 0: raf(1)
-            K.append(J('EL.kam()')['p']); T.append([n, J("[new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, WETTER.S.preset, +WETTER.S.snowC.toFixed(2)]")]); steps(30); raf(2); bild(f'j_{i}_{L[i][1].lower()}')
+            letzt = i == len(L) - 1; K.append(J('EL.kam()')['p']); T.append([n, J("[new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, WETTER.S.preset, +WETTER.S.snowC.toFixed(2)]")]); steps(110 if letzt else 30); raf(2); bild(f'j_{i}_{L[i][1].lower()}')
             m = 0
             while E(f'GGRUNDGANG.S.i === {i} && !GGRUNDGANG.S.schluss') and m < 200: steps(1); m += 1
             K.append(J('EL.kam()')['p']) if i == len(L) - 1 else None
         print('      steps waited, month, weather, snow', json.dumps(T), flush=True)
         ck('the months follow each other, the last lies in snow', [t[1][0] for t in T] == [4, 5, 6, 8, 9, 10, 12, 1] and T[-1][1][2] > 0.5, json.dumps(T))
+        ck('the last evening in the snow: the lights are on', E('GGABEND.an') and E('DN.state.sunEl') < -1.5, json.dumps([E('DN.state.sunEl'), E('GGABEND.S.lampen')]))
         D = [math.dist(K[i], K[i + 1]) for i in range(len(K) - 1)]; ck('the camera hardly moves from month to month, and never jumps', max(D) < 1.1, json.dumps([round(d, 2) for d in D]))
         ck('at its end one may stay, see it again or go back', J("[...document.querySelectorAll('#ggrund .gr-schluss button')].filter(b => b.getClientRects().length).map(b => b.textContent)") == ['Hier bleiben', 'Noch einmal', 'Zurück'])
         pg.click('#ggrund [data-gr="zurueck"]', timeout=60000); steps(6); raf(2); nach = J('EL.vorher()')
@@ -199,7 +200,7 @@ with lib.browser() as b:
         E("(() => { const S = GBAU.state; for (const it of S.items.slice()) GBAU.remove ? GBAU.remove(it.id) : 0; })(); 0"); steps(6)
         E("GGANSICHT.geh('fuss', { sofort: true, ganz: true }); 0"); steps(10)
         print('      items', E('GBAU.state.items.length'), flush=True)
-        lib.werkzeug(pg, 'rundgang'); steps(1)
+        pg.click('#ggtop [data-gg=werkzeuge]', timeout=60000); steps(2); raf(2); lib.page_shot(pg, OUT, 'h_werkzeuge'); lib.werkzeug(pg, 'rundgang'); steps(1)
         ck('it stands in the window „Werkzeuge“ and works without a draft too', E('GGRUNDGANG.an'))
         gang(None, [0.5], 'h')
         E('GGRUNDGANG.ende(false); 0'); steps(6)
@@ -246,6 +247,7 @@ with lib.browser() as b:
         da = E('BLENDE.an'); K.pop(); steps(4); raf(2); lib.page_shot(pg, OUT, 'w_ankommen_oben'); steps(56); time.sleep(1.4); steps(2); end = J('EL.kam()'); D = [math.dist(K[i]['p'], K[i + 1]['p']) for i in range(len(K) - 1)]
         ck('the first time one comes in by the gate at eye height, a few steps, then the garden from above dissolves in', E('window.__a') is True and all(k['p'][2] < 2.5 for k in K) and 50 < n < 70 and max(D) < 0.12 and da and math.dist(end['p'], ref['p']) < 0.05, json.dumps([n * 0.05, K[0]['p'], round(max(D), 3), da, end['p'], ref['p']]))
         ck('… the tools come to hand only up there', bool(zu) and zu['anteil'] == 0 and J('EL.drueber()')['anteil'] > 0.05 and not E('document.body.dataset.ankommen'), json.dumps([zu, J('EL.drueber()')]))
+        E("GGHINEIN.S.zuletzt = -99; GGANSICHT.geh('fuss'); 0"); steps(44); bild('w_erster_schritt'); E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); steps(4)
         # a click ends it at once
         E("GGHINEIN.S.da = false; GGANSICHT.geh('vogel', { ganz: true }); GGHINEIN.ankommen(true); 0"); steps(8); pg.keyboard.press('Shift'); steps(1)
         ck('a key or a click ends it at once', not E('!!GGHINEIN.S.tor') and not E('!!GGHINEIN.S.sinkt') and math.dist(J('EL.kam()')['p'], ref['p']) < 0.05, json.dumps(J('EL.kam()')['p'])); steps(4); time.sleep(1.2)

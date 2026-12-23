@@ -10,17 +10,22 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
   rund einer Minute, mit den Geräuschen der Stunde und der leisen Gitarre. Er geht für jeden Entwurf und ohne Entwurf für den Garten von heute. Alle Bedienteile sind weg; eine kleine Leiste kommt mit
   der Maus. Leertaste hält an, Pfeile gehen vor und zurück, Esc beendet ihn: Ansicht, Uhr, Wetter und Musik sind wieder wie vorher.
 - Am Ende steht das letzte Bild und fragt: **Hier bleiben** (man sitzt abends am schönsten Platz, die Bedienteile bleiben weg) · **Ein Jahr ansehen** · **Noch einmal** · **Zurück**.
-- **„Ein Jahr ansehen“:** derselbe Platz an acht Tagen von April bis in den Januarschnee, die Kamera steht fast, nur das Jahr geht weiter – eine halbe Minute.
+- **„Ein Jahr ansehen“:** derselbe Platz an acht Tagen von der Kirschblüte bis in den Januarschnee, die Kamera steht fast, nur das Jahr geht weiter; am letzten Abend gehen Feuer und Laternen im
+  Schnee an – eine halbe Minute.
 - **Hineingehen:** Der Weg hinunter in den Garten dauert 1,65 s statt 0,6 s (gleich danach noch einmal: 0,95 s), führt über die Kronen statt hindurch, die Figur geht die letzten Schritte zu ihrem
   Platz, man hört sie auf dem Belag, der dort liegt, und der Klang des Gartens öffnet sich. Ein Klick oder eine Taste beendet es sofort.
-- **Ankommen:** Wer auf der Startseite „Garten planen“ wählt, geht beim ersten Mal drei Sekunden durchs Tor herein, dann erscheint der ganze Garten von oben und die Werkzeuge kommen dazu.
+- **Ankommen:** Wer auf der Startseite „Garten planen“ wählt, geht beim ersten Mal vier Sekunden vom Weg durchs offene Tor und über die Brücke herein, man hört die eigenen Schritte, dann erscheint
+  der ganze Garten von oben und die Werkzeuge kommen dazu. Ein Klick, eine Taste oder das Mausrad überspringt es. Die Figur wartet dort, wo man
+  hereinkam: „Zu Fuß“ geht von da aus weiter.
 - **Das Licht, in dem man plant:** Der Planer öffnet im schönsten Licht des Tages statt um 07:30 (flache Sonne, der Rasen ganz im Schatten): Sonne halb hoch und seitlich, am 1. Juni 16:10. Die Uhr des
-  Spiels wartet so lange und ist beim Verlassen wie vorher, gespeichert wird sie nicht. Zu Fuß läuft die Zeit im Planer so langsam wie draußen, damit das gewählte Licht bleibt (vorher war es nach
+  Spiels wartet so lange und ist beim Verlassen wie vorher, gespeichert wird sie nicht. Dazu ist das Wetter klar, von oben windstill (das stehende Bild wird dann immer schärfer), zu Fuß mit leichter
+  Brise: Mit Internet zeigt das Spiel sonst das echte Wetter jenes Tages, oft ein graues, und kein Test sieht das. Zu Fuß läuft die Zeit im Planer so langsam wie draußen, damit das gewählte Licht bleibt (vorher war es nach
   wenigen Minuten Nacht). Eine selbst gewählte Zeit oder Stimmung gilt, bis man geht; „Zurück zu heute“ führt in dieses Licht zurück.
 - **Weiche Übergänge:** Plan und Garten (der Plan hat immer Mittagslicht), Stimmung, Jahres- und Tageszeit, „Bei Tag“ und „Am Abend“ und ein neu gewählter fertiger Garten blenden ineinander. Vorher
   sprang das Bild und zeigte halbfertigen Himmel.
 - **Ton von oben:** Im Vogelblick und im Plan war es so laut wie auf der Wiese, und das Ohr saß fest neben dem Pavillon. Jetzt geht es mit der Kamera mit: von oben leiser und dumpfer.
 - **Lichter am Abend** gehen nacheinander an, von nah nach fern, das letzte nach rund vier Sekunden (von Hand geschaltet schneller).
+- Beim Planen hängt das gelbe Zielzeichen der Aufgaben nicht mehr über dem Nachbarn (`game/quests.js`), und die Zeile „Gerade zu hören“ vergisst nach einem Zeitsprung, wer vorher sang.
 
 ## Technik
 - `gg/gg_rundgang_rein.js` (GGRUNDREIN, rein, ohne Seite prüfbar): was für den Film was wert ist (`WERT`, `art`), was zusammensteht (`gruppen`), von wo man es am besten sieht (`stand`: Ringe um den
@@ -33,9 +38,10 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
   (`DN.ready`). `BLENDE.ueber(fn, { ms, min, max, fertig })` für alle, die etwas auf einmal ändern.
 - `gg/gg_hinein.js` (GGHINEIN): Landung (hört auf `gg:flug`, verlängert den Flug, `flug(…, steil)` sucht den Weg ohne Kronen und Häuser), Übergang beim Plan (`vor`), Ankommen am Tor, `senken()` (der
   Vogelblick setzt sich).
-- `gg/gg_tageslicht.js` (GGTAGLICHT): das geliehene Licht des Planers; `CLOCK.leihe(true)` in `time/clock.js` hält das Speichern an und lässt die Uhr in Echtzeit gehen.
+- `gg/gg_tageslicht.js` (GGTAGLICHT): das geliehene Licht des Planers; `CLOCK.leihe(true)` in `time/clock.js` hält das Speichern an und lässt die Uhr in Echtzeit gehen; Wetter `planer` in
+  `wetter/wx_data.js`. Die Stunde rechnet `GGRUNDREIN.schoenste`: Sonne um 42° hoch und um 38° neben dem Betrachter. Verglichen mit 07:30, 10:15, 17:15, 18:15 (Lauf 51264942852).
 - Geänderte gemeinsame Dateien, je wenige Zeilen, markiert `v25-erleben`: `audio/audio.js` und `audio/klang.js` (Ohr mit der Kamera, `audio.ohr()`), `game/camera.js` (`CAMSET.schatten`), `game/game.js`
-  (Sonnenschatten folgt der Filmkamera), `time/clock.js` (`leihe`), `gg/gg_ansicht.js` (`vor`, `steht()`, `eigeneKamera`, `steil`), `gg/gg_ansicht_rein.js` (`flug`: fünfter Wert), `gg/gg_rahmen.js`
+  (Sonnenschatten folgt der Filmkamera), `time/clock.js` (`leihe`), `wetter/wx_data.js` (`planer`), `gg/gg_ansicht.js` (`vor`, `steht()`, `eigeneKamera`, `steil`), `gg/gg_ansicht_rein.js` (`flug`: fünfter Wert), `gg/gg_rahmen.js`
   (eine Zeile im Start), `gg/gg_sonne.js`, `gg/gg_fertig.js`, `gg/gg_ordnung.js` (Zeile „Rundgang“), `gg/gg_dinge_abend.js` (`dran`), `gg/gg_nutzen.js`, `gg/gg_dinge_kette.js`.
 - Auf einer angehaltenen Seite (`window.FREEZE`, alle Browser-Tests) sind Übergänge, Landung und Ankommen aus, damit andere Tests messen wie bisher; der eigene Test schaltet sie ein
   (`BLENDE.S.immer`, `GGHINEIN.S.immer`).
@@ -45,4 +51,5 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
   zu Fuß, die Stunden in ihrer Reihenfolge; der steilere Weg hinunter; das Licht, in dem man plant.
 - `viz3/test/natur_erleben.py`: `rundgang` (echte Klicks, Bild von jedem Platz, Ende, Zurück, Hierbleiben, Jahr), `heute`, `wechsel`, `licht`, `ton` (Pegel an Plan, Vogelblick, Wiese, auf dem Weg
   hinunter), `tag` (Tor am Morgen, Mittag, Abend, Nacht, Regen, Schnee, acht Gäste – Bild und Pegel), `weg` (vom Tor über jeden Weg, bleibt jemand hängen?).
-- Geänderte Erwartung: `viz3/test/garten_sonne.py`, „Beenden“ mit gesetzter Jahreszeit – zurück kommt jetzt die Stunde des Spiels, nicht die des Planers.
+- Geänderte Erwartungen, weil der Planer jetzt eigenes Licht und Wetter hat: `viz3/test/garten_sonne.py` und `viz3/test/natur_stimmung.py`, jeweils nach „Beenden“ – zurück kommen Stunde und Wetter des
+  Spiels, nicht die des Planers.

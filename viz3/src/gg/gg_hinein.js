@@ -184,6 +184,14 @@ export const GGHINEIN = (() => {
     S.da = true;
     S.n.tor++;
     S.tor = { kam: A.kam, t: 0, tritt: 0 };
+    // the figure waits where one has come in, looking along the way: „Zu Fuß“ goes on from there
+    const e = GGRUNDREIN.ankommen(W, { weg: TORWEG + 4 }).kam(1),
+      q = safe(() => GGANSICHT.platz(e.p[0], e.p[1]), null);
+    if (q && q.ok) {
+      Object.assign(P, { x: q.x, y: q.y, yaw: GGRUNDREIN.kompass(e.p, e.b), pitch: -2, vz: 0, air: false });
+      P.body = P.yaw;
+      P.feet = floorAt(q.x, q.y, boden(q.x, q.y) + 0.6);
+    }
     CAMSET.fn = torKamera;
     document.body.dataset.ankommen = '1';
     markDirty(true);

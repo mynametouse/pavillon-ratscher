@@ -137,7 +137,7 @@ function pruefe(name, W) {
         assert.ok(!(c.p[2] < k.z1 && GGAR.inPoly(c.p[0], c.p[1], k.poly)), `${name}/${q.name}`);
       assert.ok(GGAR.inPoly(c.p[0], c.p[1], W.rand), `${name}/${q.name}: over the fence`);
     }
-    assert.ok(q.min > AUF && q.min < UNTER, `${name}/${q.name}: by day`);
+    assert.ok(q.min > AUF && (q.ende ? q.min > UNTER : q.min < UNTER), `${name}/${q.name}: by day, the last at dusk`);
   });
   // the day goes on, never back
   L.reduce((a, q) => (assert.ok(q.min > a, `${name}: ${q.art} at ${q.min}`), q.min), -1);

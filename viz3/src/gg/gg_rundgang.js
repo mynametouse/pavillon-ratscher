@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { $, cam, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { COL } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
@@ -20,7 +21,7 @@ import { setMode } from '../render/modes.js';
 import { BLENDE } from '../render/blende.js';
 import { CAMSET, FAR0, GGCAM } from '../game/camera.js';
 import { CAM3, go, opt } from '../game/player.js';
-import { floorAt, P } from '../game/walkable.js';
+import { floorAt, P, phOk, toWorld } from '../game/walkable.js';
 import { HUD } from '../game/hud.js';
 import { PLAY } from '../game/play.js';
 import { CLOCK } from '../time/clock.js';
@@ -77,6 +78,14 @@ export const GGRUNDGANG = (() => {
         nass: (x, y) => safe(() => STREAM.inDitch(x, y, 0.35) && !STREAM.onBridge(x, y), false),
         steht: safe(() => GGANSICHT.steht(), null),
       };
+    // what stands up thin and tall: posts, poles, lamps – never across the picture
+    W.pfosten = [];
+    const M = schwer(T.boundary);
+    for (const c of COL) {
+      if (!(c[5] - c[4] > 1.3) || c[1] - c[0] > 0.45 || c[3] - c[2] > 0.45 || !phOk(c)) continue;
+      const q = toWorld(c, (c[0] + c[1]) / 2, (c[2] + c[3]) / 2);
+      if (Math.abs(q[0] - M[0]) < 45 && Math.abs(q[1] - M[1]) < 45) W.pfosten.push(q);
+    }
     // where today's houses have their doors: that side is their face
     const tueren = (safe(() => window.GGIDEEN.site0().doors, []) || []).map(d => LAGE.nach(d.ax, d.ay));
     // the houses of today, each once
