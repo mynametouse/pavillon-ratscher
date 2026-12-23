@@ -35,13 +35,18 @@ export const GGFKETTE = (() => {
     B: null,
     steht: null,
   };
+  // (a way that has another name since: with one place on the router's table there is no „two places“ any more)
+  const NEU = { wenden: { zwei: 'anschlag' } };
   function sauber(v) {
     const Z = Object.assign({}, STD, { zahlen: {} });
     if (!obj(v) || v.v !== 1) return Z;
     if (A.STUFEN.some(s => s.id === v.stufe) || v.stufe === 'eigen') Z.stufe = v.stufe;
     if (obj(v.wege)) {
       Z.wege = {};
-      for (const s of A.SCHRITTE) if (s.wege.some(w => w.k === v.wege[s.id])) Z.wege[s.id] = v.wege[s.id];
+      for (const s of A.SCHRITTE) {
+        const k = (NEU[s.id] || {})[v.wege[s.id]] || v.wege[s.id];
+        if (s.wege.some(w => w.k === k)) Z.wege[s.id] = k;
+      }
     }
     if (Z.stufe === 'eigen' && !Z.wege) Z.stufe = 'halb';
     const zahl = (x, a, b, d) => (Number.isFinite(+x) ? max(a, min(b, +x)) : d);
@@ -88,6 +93,7 @@ export const GGFKETTE = (() => {
       gegen: Z.stufe === 'heute' ? null : A.lohnt(H, J, E()),
       davor: davor ? { name: A.STUFEN[i - 1].name, L: A.lohnt(davor, J, E()) } : null,
       rat: A.rat(E()),
+      allein: J.cnc ? A.allein(E()) : null,
     });
   }
   // ---------------------------------------------------------------- sentences ----------------------------------------------------------------
@@ -126,7 +132,7 @@ export const GGFKETTE = (() => {
     if (!J.cnc || J.klemmt.cnc) return '';
     const frei = 1 - (J.proTag * J.cnc.min) / (J.cnc.arm ? J.cnc.kap * J.cnc.min : J.T);
     if (frei < 0.12) return '';
-    return `Die Fräse bremst nicht: Sie könnte ${amTag(J.cnc.kap)} am Tag${J.cnc.arm ? ', die Nacht mitgezählt' : ''}.`;
+    return `Die Fräse bremst nicht: Sie könnte ${amTag(J.cnc.kap)} am Tag${J.cnc.arm ? ', bis zehn Uhr abends mitgezählt' : ''}.`;
   }
   // ---------------------------------------------------------------- the page ----------------------------------------------------------------
   const F = { gruppe: null, schritt: null };
@@ -197,7 +203,7 @@ export const GGFKETTE = (() => {
     }</div>`;
   }
   function geld(R) {
-    const { J, gegen, davor } = R;
+    const { J, gegen, davor, allein } = R;
     if (!gegen)
       return `<p>Das ist der Stand, mit dem alles andere verglichen wird: ${de(J.m)} Minuten je Brett, Strom ${de(J.strom, 2)} €, Leim, Öl und Schleifpapier rund ${de(J.vb)} €.</p>`;
     const nach = gegen.L.slice().sort((a, b) => b.eur[1] - a.eur[1]);
@@ -205,6 +211,10 @@ export const GGFKETTE = (() => {
       .map(q => `<tr><td>${esc(q.name)}${q.n > 1 ? ` × ${q.n}` : ''}</td><td>${eur(q.eur)}</td></tr>`)
       .join('')}<tr class="sum"><td>Dazu zu kaufen</td><td>${eur(gegen.eur)}</td></tr></tbody></table>
 <p>${gegen.ab ? `Je Brett bleiben ${de(gegen.minuten)} Minuten und bei ${de(Z.satz)} € die Stunde rund ${de(gegen.jeBrett)} € übrig. Bezahlt hat es sich nach <b>${de(rund(gegen.ab[0]))} bis ${de(rund(gegen.ab[1]))} Brettern</b>.` : 'Bei diesem Stundensatz rechnet es sich nicht.'}</p>${
+      allein
+        ? `<p>Davon die Fräse allein: ${eur(allein.eur)} mit Kompressor, Sauger, Funk-Taster und Fräsern. Sie spart ${de(allein.minuten)} Minuten je Brett${allein.ab ? ` und ist nach rund <b>${de(rund((allein.ab[0] + allein.ab[1]) / 2))} Brettern</b> bezahlt` : ', bei diesem Stundensatz bezahlt sie sich nicht'}.</p>`
+        : ''
+    }${
       davor && davor.L.ab
         ? `<p>Gegen „${esc(davor.name)}“ gerechnet: ${eur(davor.L.eur)} mehr für ${de(davor.L.minuten)} Minuten weniger je Brett, das braucht <b>${de(rund(davor.L.ab[0]))} bis ${de(rund(davor.L.ab[1]))} Bretter</b>.</p>`
         : ''
@@ -233,7 +243,7 @@ ${
   rat
     ? `<p class="ff-rat">${
         rat.gut
-          ? `<b>Am meisten bringt jetzt ${rat.cnc ? 'die Fräse' : A.BEI[rat.id]}:</b> ${esc(rat.cnc ? 'Tisch-CNC, einlegen auf zwei Plätzen' : rat.n)}. ${rat.minuten >= 1 ? `${de(rat.minuten)} Minuten weniger je Brett` : `${de(rat.mehr, 1)} Bretter mehr am Tag`}, ${eur(rat.eur)}, bezahlt nach ${de(rund(rat.ab[0]))} bis ${de(rund(rat.ab[1]))} Brettern. <button type="button" class="ff-link" data-akt="rat">So rechnen</button>`
+          ? `<b>Am meisten bringt jetzt ${rat.cnc ? 'die Fräse' : A.BEI[rat.id]}:</b> ${esc(rat.cnc ? 'Portalfräse mit Werkzeugwechsler, das Brett liegt in der Ecke am Anschlag' : rat.n)}. ${rat.minuten >= 1 ? `${de(rat.minuten)} Minuten weniger je Brett` : `${de(rat.mehr, 1)} Bretter mehr am Tag`}, ${eur(rat.eur)}, bezahlt nach ${de(rund(rat.ab[0]))} bis ${de(rund(rat.ab[1]))} Brettern. <button type="button" class="ff-link" data-akt="rat">So rechnen</button>`
           : `<b>Mehr Maschine lohnt hier kaum.</b> Am ehesten ${A.BEI[rat.id]}: ${esc(rat.n)}, ${de(max(0, rat.minuten))} Minuten weniger, bezahlt erst nach ${rat.ab ? de(rund(rat.ab[0])) : 'sehr vielen'} Brettern.`
       }</p>`
     : ''
@@ -249,7 +259,7 @@ ${auf(
 <label for="ff-strom">Strom je kWh</label><input id="ff-strom" type="range" min="0.1" max="0.8" step="0.01" value="${Z.strom}" data-regler="strom"><output>${de(Z.strom, 2)} €</output></div>
 <p class="gg-leise">Minuten, Wartezeiten und Plätze änderst du bei jedem Schritt oben. ${Object.keys(Z.zahlen).length ? `${Object.keys(Z.zahlen).length} eigene Zahlen. <button type="button" class="ff-link" data-akt="zahlen-weg">Alle zurücksetzen</button>` : 'Alles bleibt in diesem Browser.'}</p>`
 )}
-${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel, bei höchstens 3 Metern in der Minute.</p><p>Angenommen sind alle anderen Minuten, Wartezeiten und Preise, für ein Brett von 50 × 30 × 3,5 cm und einen Menschen mit Übung (Stand 23.12.2026). Miss eine Woche mit und trag deine Zahlen ein, dann stimmt die Rechnung für dich.</p><p>Leim braucht Druck und Ruhe, Öl braucht Luft. Diese drei Tage macht keine Maschine kürzer, sie lassen sich nur mit mehr Plätzen überbrücken.</p>`)}`;
+${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel, leere Wege mit 5 Metern in der Minute.</p><p>Die Fräse kostet mit Kompressor, Sauger, Funk-Taster und Fräsern rund 7.300 € (angenommen aus Listenpreisen, Dezember 2026).</p><p>Angenommen sind alle anderen Minuten, Wartezeiten und Preise, für ein Brett von 50 × 30 × 3,5 cm und einen Menschen mit Übung (Stand 23.12.2026). Miss eine Woche mit und trag deine Zahlen ein, dann stimmt die Rechnung für dich.</p><p>Leim braucht Druck und Ruhe, Öl braucht Luft. Diese drei Tage macht keine Maschine kürzer, sie lassen sich nur mit mehr Plätzen überbrücken.</p>`)}`;
   }
   // ---------------------------------------------------------------- what is done with it ----------------------------------------------------------------
   function setzeWege(w) {
@@ -312,7 +322,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
           t.value
         );
       // the router needs somebody or something that puts the board in; without it nothing is left for an arm
-      if (W.cnc && w.wenden === 'hand') w.wenden = 'zwei';
+      if (W.cnc && w.wenden === 'hand') w.wenden = 'anschlag';
       setzeWege(w);
       return true;
     }
