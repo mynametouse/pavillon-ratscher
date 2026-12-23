@@ -89,6 +89,8 @@ export const GGBEST = (() => {
     );
   // garten-bestand (V20t): the footprint of a building of today or of a small thing ('h:' + key)
   const istDing = k => typeof k === 'string' && k.startsWith('h:');
+  // v25-werkstatt: a machine or bench of the workshop
+  const istWerk = k => istDing(k) && !!(GBBEST.ding(k) || {}).werk;
   // garten-richtig (V20v): a tree of today ('b:' + its index)
   const istBaum = k => typeof k === 'string' && k.startsWith('b:');
   const gibt = k =>
@@ -111,6 +113,9 @@ export const GGBEST = (() => {
   }
   // ---------------- the footprint: middle, direction of the long side, length and depth (all its rectangles together) ----------------
   function umriss(k) {
+    // v25-werkstatt: the workshop's own is that of its lean-to – what is written down for it is the hall and the yard of the plan
+    const H = k === 'werkstatt' && window.WPLATZ && window.WPLATZ.heuteBau();
+    if (H) return { x: H.x, y: H.y, az: H.az, w: H.l, d: H.d };
     const R = rechte(k);
     if (!R.length) return null;
     const g = R.reduce((a, r) => (r.hx * r.hy > a.hx * a.hy ? r : a)),
@@ -306,7 +311,9 @@ export const GGBEST = (() => {
     const c = GBBEST.aend(k);
     if (!c || c.weg || !(c.dx || c.dy || c.da) || istBaum(k) || !gibt(k) || GBBEST.fest(k) || heuteGarage(k))
       return false;
-    return planSchritt(GBBEST.name(k) + ' als Heute übernommen', grundMit(k, c), () => GBAU.bestand(k, null));
+    return planSchritt(GBBEST.name(k) + ' als Heute übernommen', grundMit(k, c), () =>
+      GBAU.bestand(k, c.o ? { o: c.o } : null)
+    );
   }
   // luftbild (22.12.2026): while the aerial photo lies over the plan (gg/gg_luftbild.js), a move or a turn says where the thing really
   // stands – straight into the garden of today; what the draft changed of it stays on top. Pushes that follow at once are one step.
@@ -415,12 +422,18 @@ export const GGBEST = (() => {
     c.da += foto() && Math.abs(grad) === 15 ? grad / 15 : grad; // (against the photo a degree at a time, with Umschalt five)
     return ort(k, c);
   }
+  // v25-werkstatt: a way on the ground as the draft keeps it – a machine goes along with the building it stands in (werk/platz_stueck.js)
+  const zug = (k, dx, dy) => {
+    const H = istDing(k) && window.HEUTE && window.HEUTE.get(k.slice(2));
+    return H && H.zug ? H.zug(dx, dy) : [dx, dy];
+  };
   // garten-tempo (V20u): pushed by d = [dx, dy] metres (the arrow keys of the frame); s: the frame's choice
   function schiebe(s, d) {
     const k = keyVon(s);
     if (!k || !gibt(k) || GBBEST.weg(k) || GBBEST.fest(k) || GBBEST.fehlt(k)) return false;
-    const c = aendOf(k);
-    [c.dx, c.dy] = GBLAGE.schub(c.dx + d[0], c.dy + d[1], v => Math.round(v * 20) / 20);
+    const c = aendOf(k),
+      z = zug(k, d[0], d[1]);
+    [c.dx, c.dy] = GBLAGE.schub(c.dx + z[0], c.dy + z[1], v => Math.round(v * 20) / 20);
     return ort(k, c);
   }
   function abreissen(k, aus = true) {
@@ -431,9 +444,10 @@ export const GGBEST = (() => {
   }
   function zurueck(k) {
     const c = aendOf(k);
-    return setze(k, c.weg ? { weg: true } : null);
+    // (v25-werkstatt: its place only – the size chosen for a machine stays)
+    return setze(k, c.weg || c.o ? Object.assign({ weg: c.weg }, c.o && { o: c.o }) : null);
   }
-  // the types that can stand in its place: buildings, open buildings and a few areas
+  // the types that can stand in its place: buildings, open buildings and a few areas (v25-werkstatt: a workshop first in the workshop's)
   const ERSATZ = [
     'laube',
     'pulthaus',
@@ -502,7 +516,7 @@ export const GGBEST = (() => {
               : foto()
                 ? ': an den echten Platz ziehen · Pfeiltasten 10 cm · R dreht um 1° · gilt überall, nicht nur im Entwurf'
                 : ': ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf ' +
-                  (istDing(k) ? 'entfernt' : 'reißt ab') +
+                  (istWerk(k) ? 'stellt weg' : istDing(k) ? 'entfernt' : 'reißt ab') +
                   ' · alles nur in diesem Entwurf')
         : null
     );
@@ -530,7 +544,8 @@ export const GGBEST = (() => {
   function lauf(gp) {
     const Z = S.zieht;
     if (!Z || !gp) return;
-    const s5 = GBLAGE.schub(Z.c0.dx + gp[0] - Z.x0, Z.c0.dy + gp[1] - Z.y0, v => Math.round(v * 20) / 20),
+    const z = zug(Z.key, gp[0] - Z.x0, gp[1] - Z.y0),
+      s5 = GBLAGE.schub(Z.c0.dx + z[0], Z.c0.dy + z[1], v => Math.round(v * 20) / 20),
       c = Object.assign({}, Z.c0, { dx: s5[0], dy: s5[1] });
     if (Z.c && Z.c.dx === c.dx && Z.c.dy === c.dy) return;
     Z.c = c;
@@ -557,11 +572,23 @@ export const GGBEST = (() => {
     if (istBaum(Z.key)) GBBEST.grund(GBBEST.grundState());
     zeigeHinweis();
   }
+  // v25-werkstatt: with the workshop (or something in it) chosen a press on a machine means the machine: it is chosen and follows the pointer at once
+  function werkGriff(gp, e, id) {
+    const s = GGr && GGr.on && GGr.sel;
+    if (!id || !gp || !s || S.zieht || !frei(gp)) return false;
+    if (!((s.art === 'bestand' && s.id === 'werkstatt') || (s.art === 'heute' && /^ws-/.test(s.id) && s.id !== id)))
+      return false;
+    GGr.waehle('heute', id);
+    if (!S.an) return false;
+    start('h:' + id, gp, e);
+    return true;
+  }
   // the plan view: first of the plan's hooks while „Verschieben“ is on (world/siteplan.js)
   const HAKEN = {
     down(e, gp) {
       // garten-bestand2: a tree of today is being set – nothing is taken, the tap sets it
       if (armB()) return 'keep';
+      if (e.button <= 0 && werkGriff(gp, e, werkBei(gp[0], gp[1]))) return 'take';
       if (!S.an || !GGr || !GGr.on || e.button > 0 || !trifft(S.an, gp) || !frei(gp)) return false;
       start(S.an, gp);
       return 'take';
@@ -593,12 +620,12 @@ export const GGBEST = (() => {
         h += `<text class="gg-best-weg-t" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(GBBEST.name(k))} – abgerissen</text>`;
       }
       // garten-bestand (V20t): a small thing taken away – its place dashed
-      for (const d of GBBEST.dinge()) {
+      for (const d of GBBEST.dinge({ werk: true })) {
         if (!d.weg) continue;
         const pts = rectCorners(d.r).map(p => pr(p[0], p[1], 0.05)),
           q = pr(d.r.c[0], d.r.c[1], 0.1);
         h += `<polygon class="gg-best-weg" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
-        h += `<text class="gg-best-weg-t klein" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(d.name)} – entfernt</text>`;
+        h += `<text class="gg-best-weg-t klein" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(d.name)} – ${d.werk ? 'weggestellt' : 'entfernt'}</text>`;
       }
       // garten-richtig (V20v): a tree put right – a thin line from where the site has it; the chosen tree – the ring that takes it
       // (garten-bestand2: the list has more than places – only the trees that were moved and stand get a line)
@@ -664,7 +691,8 @@ export const GGBEST = (() => {
       // instances (one set of matrices) – whichever of them shows is what the pointer is on
       erste = new Map();
     // garten-bestand (V20t): the small things of today
-    for (const H of (window.HEUTE && window.HEUTE.values()) || []) if (H.root.visible) roots.push(H.root);
+    // (v25-werkstatt: the machines of the workshop stand in its group)
+    for (const H of (window.HEUTE && window.HEUTE.values()) || []) if (!H.werk && H.root.visible) roots.push(H.root);
     // heute: the old garage on the slab
     const alt = window.GARAGE && window.GARAGE.alt;
     if (alt && alt.visible && heuteGarage('garage')) roots.push(alt);
@@ -684,6 +712,11 @@ export const GGBEST = (() => {
         continue;
       }
       for (let o = hit.object; o; o = o.parent) {
+        // v25-werkstatt: a bench is part of the building's nets until it is moved for the first time – what stands where the ray met them
+        if (o.userData && o.userData.bldRoot === 'werkstatt' && hit.point.y < 1.75) {
+          const w = werkBei(hit.point.x, -hit.point.z);
+          if (w) return { art: 'heute', id: w };
+        }
         if (o.userData && o.userData.bldRoot) return { art: 'bestand', id: o.userData.bldRoot };
         if (o === alt) return { art: 'bestand', id: 'garage' };
         if (o.userData && o.userData.heute) return { art: 'heute', id: o.userData.heute };
@@ -733,11 +766,25 @@ export const GGBEST = (() => {
     }
     if (!S.an || !GGr || !GGr.on || sicht() !== 'vogel' || e.button !== 0) return;
     const gp = SITEPLAN.ground(e);
+    if (S.an === 'werkstatt' || istWerk(S.an)) {
+      const g = getroffen(e);
+      if (g && g.art === 'heute' && gp && werkGriff(gp, e, g.id)) {
+        tipp = null;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+    }
     // garten-richtig (V20v): a tree is taken at its trunk or crown too (the ground under the pointer lies far behind it there)
     let da = trifft(S.an, gp) && frei(gp);
     if (!da && gp && istBaum(S.an)) {
       const g = getroffen(e);
       da = !!g && g.art === 'baum' && 'b:' + g.id === S.an;
+    }
+    // (v25-werkstatt: a machine too – one takes it at its top, the ground under the pointer lies behind it)
+    if (!da && gp && istWerk(S.an)) {
+      const g = getroffen(e);
+      da = !!g && g.art === 'heute' && 'h:' + g.id === S.an;
     }
     if (!da) return;
     e.stopImmediatePropagation();
@@ -829,7 +876,7 @@ export const GGBEST = (() => {
     if (S.ersetzen === k && !weg) {
       const U = umriss(k);
       h += `<div class="gg-best-ers"><p class="gg-note"><span>Statt ${esc(GBBEST.name(k))} (${U ? de(U.w) + ' × ' + de(U.d) + ' m' : ''}) – in seiner Größe, so weit der Typ es zulässt:</span></p><div class="gg-best-liste">`;
-      for (const id of ERSATZ) {
+      for (const id of k === 'werkstatt' ? ['werkschuppen', ...ERSATZ] : ERSATZ) {
         const T = GBKAT.typ(id);
         if (!T) continue;
         const bild = window.GBBILD && GBBILD.url ? GBBILD.url('bau', id) : '';
@@ -908,7 +955,8 @@ export const GGBEST = (() => {
     else if (a === 'weg')
       abreissen(k, true) &&
         toast(
-          GBBEST.name(k) + (istDing(k) ? ' ist in diesem Entwurf entfernt.' : ' ist in diesem Entwurf abgerissen.'),
+          GBBEST.name(k) +
+            ` ist in diesem Entwurf ${istWerk(k) ? 'weggestellt' : istDing(k) ? 'entfernt' : 'abgerissen'}.`,
           2200
         );
     else if (a === 'auf') abreissen(k, false);
@@ -1045,17 +1093,18 @@ export const GGBEST = (() => {
     jung: 'baum',
     weg: 'weg',
     ding: 'haus',
+    maschine: 'werk', // v25-werkstatt
   };
   function dingHtml(s) {
     const k = 'h:' + s.id,
-      d = GBBEST.dinge().find(q => q.key === k);
+      d = GBBEST.ding(k);
     if (!d || !GGr) return '';
     const { ic } = GGr,
       c = GBBEST.aend(k),
       kn = (attr, icon, text, title, an) =>
         `<button type="button" class="gg-btn sm${an ? ' on' : ''}" ${attr}${an != null ? ` aria-pressed="${an ? 'true' : 'false'}"` : ''} title="${esc(title)}">${icon ? ic(icon, 14) : ''}${esc(text)}</button>`;
     let st;
-    if (d.weg) st = 'In diesem Entwurf entfernt.';
+    if (d.weg) st = d.werk ? 'In diesem Entwurf weggestellt.' : 'In diesem Entwurf entfernt.';
     else if (c && (c.dx || c.dy) && c.da)
       st = `In diesem Entwurf ${de(Math.hypot(c.dx, c.dy))} m verschoben und um ${de(Math.abs(c.da), 0)}° gedreht.`;
     else if (c && (c.dx || c.dy)) st = `In diesem Entwurf ${de(Math.hypot(c.dx, c.dy))} m verschoben.`;
@@ -1063,7 +1112,7 @@ export const GGBEST = (() => {
     else st = 'Steht, wo es heute steht.';
     const gr = `Etwa ${de(d.r.hx * 2)} × ${de(d.r.hy * 2)} m.`;
     let h =
-      `<header class="gg-eh"><div><b>${esc(d.name)}</b><small>${d.weg ? 'im Entwurf entfernt' : c ? 'im Entwurf verändert' : 'steht heute im Garten'}</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
+      `<header class="gg-eh"><div><b>${esc(d.name)}</b><small>${d.weg ? (d.werk ? 'im Entwurf weggestellt' : 'im Entwurf entfernt') : c ? 'im Entwurf verändert' : d.werk ? 'steht heute in der Werkstatt' : 'steht heute im Garten'}</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
       `<h4>${foto() ? 'Nach dem Luftbild richtigstellen' : 'Im Entwurf verändern'}</h4><p class="gg-note">${ic(DING_IC[d.art] || 'haus', 14)}<span>${foto() ? esc(gr + ' ' + FOTO_SATZ) : `${esc(gr)} ${esc(st)}${d.fest ? ' Lässt sich nur entfernen.' : ''} Gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.`}</span></p><div class="gg-akt">`;
     if (d.weg)
       h += kn('data-gbest="auf"', 'haus', 'Wieder hinstellen', 'Steht wieder (an seinem Platz in diesem Entwurf)');
@@ -1079,7 +1128,10 @@ export const GGBEST = (() => {
         h += kn('data-gbest="l"', 'rotl', '', `Um ${foto() ? 1 : 15}° nach links drehen`);
         h += kn('data-gbest="r"', 'rotr', '', `Um ${foto() ? 1 : 15}° nach rechts drehen`);
       }
-      if (!foto()) h += kn('data-gbest="weg"', 'trash', 'Entfernen', 'In diesem Entwurf entfernen');
+      if (!foto())
+        h += d.werk
+          ? kn('data-gbest="weg"', 'trash', 'Wegstellen', 'Aus der Werkstatt nehmen – lässt sich wieder hinstellen')
+          : kn('data-gbest="weg"', 'trash', 'Entfernen', 'In diesem Entwurf entfernen');
     }
     if (c && (c.dx || c.dy || c.da)) h += kn('data-gbest="zur"', 'undo', 'Zurück', 'An seinen Platz von heute');
     return h + '</div>';
@@ -1098,10 +1150,26 @@ export const GGBEST = (() => {
     const k = art === 'heute' ? 'h:' + id : art === 'bestand' ? id : null;
     if (!k || GBBEST.weg(k) || !abreissen(k, true)) return false;
     toast(
-      GBBEST.name(k) + (istDing(k) ? ' ist in diesem Entwurf entfernt.' : ' ist in diesem Entwurf abgerissen.'),
+      GBBEST.name(k) + ` ist in diesem Entwurf ${istWerk(k) ? 'weggestellt' : istDing(k) ? 'entfernt' : 'abgerissen'}.`,
       2200
     );
     return true;
+  }
+  // v25-werkstatt: the machine or bench of the workshop at a point – under the roof only once the workshop (or something in it) is chosen: the first tap
+  // means the building, the next what stands in it
+  function werkBei(x, y) {
+    if (!window.WPLATZ) return null;
+    const s = GGr && GGr.sel,
+      drin = !!s && ((s.art === 'bestand' && s.id === 'werkstatt') || (s.art === 'heute' && /^ws-/.test(s.id))),
+      H = window.WPLATZ.gebaeude();
+    let best = null;
+    for (const d of GBBEST.dinge({ werk: true })) {
+      if (!d.werk || d.weg || !inRect(d.r, x, y, 0.1)) continue;
+      if (!drin && H && H.innen.some(P => window.WPREIN.innen(d.r.c, P))) continue;
+      const a = d.r.hx * d.r.hy;
+      if (!best || a < best.a) best = { k: d.key.slice(2), a };
+    }
+    return best ? best.k : null;
   }
   // the small thing of today at a point (a tap in the plan): its key, the smallest footprint first
   function dingBei(x, y) {
@@ -1360,6 +1428,7 @@ export const GGBEST = (() => {
     gesagt = true;
     setTimeout(() => {
       if (!GGr || !GGr.on || Object.keys(GBAU.state.best || {}).length || (GBAU.state.baeume || []).length) return;
+      if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis: somebody came to look at a garden he was sent
       toast(
         'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz: anklicken und hinziehen, das gilt dann überall.',
         9000
@@ -1395,6 +1464,7 @@ export const GGBEST = (() => {
     baumBei,
     faelle,
     dingBei,
+    werkBei, // v25-werkstatt
     entferne,
     // garten-bestand2
     stehtNicht,
@@ -1405,6 +1475,7 @@ export const GGBEST = (() => {
     zeige,
     setzeBaum,
     regal, // the entries for the shelf „Bestand“: the groups „Hier steht ein Baum“ and „Richtiggestellt“
+    treffer: getroffen, // v25-menue: what of today is under the pointer ({ art, id } or null)
   };
 })();
 window.GGBEST = GGBEST;

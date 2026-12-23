@@ -1479,7 +1479,15 @@ export const GBGRUEN = (() => {
       cut = o.schnitt ? o.schnitt.filter(c => c <= tag) : [],
       jahr = LAUBREIN.boden(tag),
       nach = cut.length ? tag - cut[cut.length - 1] : 999,
-      wuchs = nach > 200 ? 1 : cut.length > 1 ? 0 : glatt(6, 58, nach);
+      // (v25-blick: cut at the end of September it goes short into the winter and grows again from the end of March – in January it stood as tall as in June)
+      wuchs =
+        o.schnitt && o.schnitt.length > 1 && tag < 150
+          ? glatt(80, 142, tag)
+          : nach > 200
+            ? 1
+            : cut.length > 1
+              ? 0
+              : glatt(6, 58, nach);
     for (const e of liste) {
       const A = ARTEN[e.art];
       if (!A) continue;

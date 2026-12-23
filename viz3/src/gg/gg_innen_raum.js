@@ -280,7 +280,8 @@ export const GGINNENRAUM = (() => {
         const I = L.B.innen,
           R = I && I.raum;
         if (!R || !R.tuer || !L.B.facts) continue;
-        if (L.B.facts.glas) {
+        // (… and the room one furnishes from above, its roof off)
+        if (L.B.facts.glas || (P.mode !== 'walk' && window.GGEINR && window.GGEINR.id === id)) {
           glas.push(id);
           continue;
         }
@@ -300,7 +301,9 @@ export const GGINNENRAUM = (() => {
         el = 45;
       }
     }
-    const hell = DN.mode === 'night' ? 0 : Math.max(0, Math.min(1, (el + 3) / 14));
+    // (v25-drinnen: where the room has its own light, worked out from its windows, no lamp has to stand for the day)
+    const eigen = hier && window.RAUMLICHT && window.RAUMLICHT.in === hier[0],
+      hell = DN.mode === 'night' || eigen ? 0 : Math.max(0, Math.min(1, (el + 3) / 14));
     if (!hier || hell <= 0.02) {
       if (tag.id) {
         tag.id = 0;

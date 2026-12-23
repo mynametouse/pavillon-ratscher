@@ -254,52 +254,85 @@ export const GBWIESENBILD = (() => {
           );
         });
       },
+      // v25-blick: panicles as they are – a thread of a stalk, whorls of hair-thin branches, longer below, each with a few narrow spikelets hanging out at its end;
+      // air between them. They were cobs of thick grains, straw-white in June
       rispe() {
-        strich(0, -1, 0.03, 0.95, 0.016, 0.01, [0.62, 0.6, 0.4]);
-        for (let i = 0; i < 26; i++) {
-          const v = -0.55 + (i / 26) * 1.45,
-            l = 0.62 * (1 - (v + 0.55) / 1.75),
-            e = i % 2 ? 1 : -1,
-            x = e * l * (0.6 + 0.4 * R()),
-            y = v + 0.2 + 0.1 * R();
-          strich(0.01, v, x, y, 0.008, 0.007, [0.62, 0.6, 0.42]);
-          for (let j = 1; j < 5; j++) {
-            const g = 0.82 + 0.3 * R(),
-              X = (x * j) / 4 + (R() - 0.5) * 0.06,
-              Y = v + ((y - v) * j) / 4 - 0.03 * R();
+        const G = [0.5, 0.55, 0.33];
+        strich(0, -1, 0.02, 0.25, 0.013, 0.01, G);
+        strich(0.02, 0.25, 0.09, 0.94, 0.01, 0.004, G, [0.66, 0.62, 0.42]);
+        const ast = (x, y, e, l, hoch) => {
+          const x1 = x + e * l * 0.62,
+            y1 = y + l * hoch,
+            x2 = x1 + e * l * 0.38,
+            y2 = y1 + l * (hoch * 0.35 - 0.12);
+          strich(x, y, x1, y1, 0.005, 0.0045, G, [0.6, 0.58, 0.38]);
+          strich(x1, y1, x2, y2, 0.0045, 0.004, [0.6, 0.58, 0.38]);
+          const n = max(3, round(l * 12));
+          for (let q = 0; q < n; q++) {
+            const t = 0.34 + (0.66 * (q + 0.5 * R())) / n,
+              X = t < 0.62 ? x + ((x1 - x) * t) / 0.62 : x1 + ((x2 - x1) * (t - 0.62)) / 0.38,
+              Y = t < 0.62 ? y + ((y1 - y) * t) / 0.62 : y1 + ((y2 - y1) * (t - 0.62)) / 0.38,
+              g = 0.8 + 0.34 * R(),
+              rot = R() < 0.35 ? 0.07 : 0; // (a breath of violet on some)
             strich(
               X,
-              Y - 0.02,
-              X * 1.03,
-              Y + 0.05,
-              0.028,
-              0.012,
-              [0.78 * g, 0.72 * g, 0.5 * g],
-              [0.9 * g, 0.84 * g, 0.62 * g],
+              Y,
+              X + e * (0.012 + 0.03 * R()),
+              Y - 0.04 - 0.05 * R(),
+              0.011,
+              0.021,
+              [0.62 * g, 0.59 * g, 0.38 * g],
+              [(0.8 + rot * 0.4) * g, (0.74 - rot) * g, (0.5 + rot) * g],
+              0.28
+            );
+          }
+        };
+        for (let i = 0; i < 10; i++) {
+          const t = i / 9.4,
+            v = -0.5 + 1.3 * t,
+            l = 0.6 * Math.pow(1 - t, 0.75) + 0.1,
+            m = i > 7 ? 2 : 4;
+          for (let q = 0; q < m; q++)
+            ast(
+              0.012 + 0.07 * max(0, t - 0.4),
+              v + 0.03 * q,
+              (q + i) % 2 ? 1 : -1,
+              l * (0.42 + 0.58 * R()),
+              0.42 + 0.55 * R()
+            );
+        }
+        for (let q = 0; q < 4; q++) punkt(0.07 + 0.012 * q, 0.8 + 0.035 * q, 0.014, [0.68, 0.62, 0.42], 0.3);
+      },
+      // … cock's-foot: thick little bunches on one side, one of them on a longer branch below
+      knaul() {
+        const G = [0.5, 0.56, 0.34];
+        strich(0, -1, 0.02, 0.3, 0.014, 0.011, G);
+        strich(0.02, 0.3, 0.05, 0.86, 0.01, 0.005, G);
+        const bund = (x, y, r, w) => {
+          for (let i = 0; i < 22; i++) {
+            const a = w + (R() - 0.5) * 1.5,
+              l = r * (0.5 + 0.6 * R()),
+              g = 0.76 + 0.34 * R(),
+              u = x + (R() - 0.5) * r * 0.7,
+              v = y + (R() - 0.5) * r * 0.9;
+            strich(
+              u,
+              v,
+              u + sin(a) * l,
+              v + cos(a) * l,
+              0.021,
+              0.011,
+              [0.58 * g, 0.6 * g, 0.38 * g],
+              [0.78 * g, 0.7 * g, 0.52 * g],
               0.3
             );
           }
-        }
-      },
-      knaul() {
-        strich(0, -1, 0.02, 0.8, 0.02, 0.012, [0.6, 0.6, 0.38]);
-        for (let i = 0; i < 70; i++) {
-          const v = -0.25 + 1.1 * R(),
-            b = 0.2 * (1 - Math.abs(v - 0.3) * 0.75) * (v < -0.02 ? 1.8 : 1),
-            x = (R() - 0.5) * 2 * b + (v < -0.02 ? 0.22 : 0),
-            g = 0.8 + 0.3 * R();
-          strich(
-            x,
-            v,
-            x * 1.25,
-            v + 0.12,
-            0.035,
-            0.02,
-            [0.62 * g, 0.62 * g, 0.42 * g],
-            [0.8 * g, 0.72 * g, 0.54 * g],
-            0.3
-          );
-        }
+        };
+        strich(0.01, -0.28, 0.24, 0.04, 0.008, 0.006, G);
+        bund(0.26, 0.08, 0.13, 0.5);
+        [0.2, 0.36, 0.52, 0.68, 0.8].forEach((v, i) =>
+          bund(0.03 + 0.07 * (i % 2 ? -0.4 : 1) * (1 - i / 6), v, 0.15 - 0.018 * i, 0.25)
+        );
       },
       busch(n, k) {
         // blades from one foot, light at their tips; the lighter ones in front
@@ -481,7 +514,15 @@ export const GBWIESENBILD = (() => {
     const tag = round(o.tag ?? 160),
       cut = o.schnitt ? o.schnitt.filter(c => c <= tag) : [],
       nach = cut.length ? tag - cut[cut.length - 1] : 999,
-      wuchs = nach > 200 ? 1 : cut.length > 1 ? 0 : clamp((nach - 6) / 52, 0, 1),
+      // (v25-blick: short through the winter, as gb_gruen.js)
+      wuchs =
+        o.schnitt && o.schnitt.length > 1 && tag < 150
+          ? clamp((tag - 80) / 62, 0, 1)
+          : nach > 200
+            ? 1
+            : cut.length > 1
+              ? 0
+              : clamp((nach - 6) / 52, 0, 1),
       jahr = LAUBREIN.boden(tag),
       liste = p.liste || [],
       halme = p.halme || [];
@@ -603,10 +644,11 @@ export const GBWIESENBILD = (() => {
       fahl = c => {
         const l = (0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]) * 0.86,
           k = 0.85 * jahr.k;
-        return c.map((e, i) => e + (l * jahr.ton[i] - e) * k);
+        return c.map((e, i) => e + (l * (0.3 + 0.7 * jahr.ton[i]) - e) * k); // (v25-blick: dry grass is pale, not ochre)
       },
-      G0 = fahl(lin('#99aa5b')),
-      G1 = fahl(lin('#c6c987'));
+      // (v25-blick: nearer to the blades of the sward they stand in – they were pale tussocks on a green ground)
+      G0 = fahl(lin('#7d984a')),
+      G1 = fahl(lin('#a5b468'));
     const plan = (x, y, v0) => {
       stiele[st++] = v0;
       stiele[st++] = v - v0;
@@ -757,10 +799,17 @@ export const GBWIESENBILD = (() => {
               wd
             );
         } else {
-          const l = (gras ? (A.kl || 0.12) * 1.5 : (A.kl || 0.12) * 1.25) * (e.h || 1),
-            b = l * (gras ? (e.art === 'w_knaul' ? 0.34 : 0.42) : 0.36),
+          const l = (gras ? (A.kl || 0.12) * (1.25 + 0.5 * h01(e.k, 90 + i)) : (A.kl || 0.12) * 1.25) * (e.h || 1),
+            b = l * (gras ? (e.art === 'w_knaul' ? 0.32 : 0.3 + 0.12 * h01(e.k, 100 + i)) : 0.36),
             q = w + 1.1,
-            tb = gras && (sa || s.tr > 0) ? welk(EINS, 0) : c;
+            // v25-blick: a panicle in bloom is grey-green, straw only when it is ripe
+            tb = gras
+              ? [0, 1, 2].map(
+                  u =>
+                    [0.8, 0.86, 0.66][u] +
+                    ([1, 0.95, 0.8][u] - [0.8, 0.86, 0.66][u]) * clamp(max(sa ? 0.85 : 0, s.tr * 1.6), 0, 1)
+                )
+              : c;
           karte(
             [x, y, z - l * 0.08],
             [cos(q) * b, sin(q) * b, 0],

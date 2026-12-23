@@ -260,6 +260,8 @@ export const WXDATA = (() => {
     // natur-stimmung: the planner's moods (gg/gg_stimmung.js; not offered in the clock window) – NASS: how wet the ground still is, BOGEN: a shower stands opposite the sun
     still: { NAME: 'klar und windstill', WC: 1, C: 6, V: 30000, W: 3, G: 6, D: 240, T: 11, H: 96 },
     sonnig: { NAME: 'sonnig', WC: 1, C: 12, V: 40000, W: 9, G: 18, D: 260, T: 24 },
+    // v25-erleben: the light one plans by (gg/gg_tageslicht.js) – as sonnig, but nothing moves: a picture that stands gets sharper and sharper
+    planer: { NAME: 'sonnig und windstill', WC: 1, C: 12, V: 40000, W: 3, G: 5, D: 260, T: 22 },
     herbst: { NAME: 'Herbstsonne', WC: 2, C: 14, V: 26000, W: 9, G: 18, D: 250, T: 11 },
     nachregen: { NAME: 'nach dem Regen', WC: 2, C: 24, V: 26000, W: 6, G: 12, D: 260, T: 15, H: 92, NASS: 1, BOGEN: 1 },
     verschneit: { NAME: 'verschneit', WC: 1, C: 12, V: 32000, W: 5, G: 10, D: 60, T: -5, SD: 0.14 },

@@ -51,6 +51,7 @@ export const GBECHTREIN = (() => {
     'stabmatte',
     'pflanze',
     'heckelaub',
+    'eichenlaub', // v25-blick
     'rasen1',
     'rasen2',
     'fl_erde',

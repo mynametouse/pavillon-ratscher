@@ -159,12 +159,14 @@ with lib.browser() as b:
             E("GGJAHRE.zeige(false); 0"); steps(6)
         E("GGSTIMMUNG.waehle('lampen')"); steps(12)
         # ---- the end of the mode: nothing left
+        # (v25-erleben: the planner has a weather of its own to plan by, gg/gg_tageslicht.js – leaving it, the game's comes back)
+        wx0 = E("window.GGTAGLICHT && GGTAGLICHT.S.vor ? GGTAGLICHT.S.vor.preset : WETTER.S.preset")
         E("GBAU.exit(); 0")
         steps(24)
         r = J("({ gg: GG.on, a: [...STIMMUNG.M].concat([...STIMMUNG.N]), f: STIMMUNG.state().farbe, g: STIMDINGE.G.visible, l: STIMLAMPEN.state(), an: GARTEN.isOn('bungalow'), wx: WETTER.S.preset, e0: DN.e0 })")
         if not r['gg']:
             ck('„Beenden“ leaves nothing: colours, mist, wet, things, lamps, weather, date', r['a'][0] == 0 and r['a'][4] == 0 and r['a'][5] == 0 and r['f']['a'] == [1, 1, 1, 1] and not r['g']
-               and not r['l']['an'] and r['an'] == v0['an'] and r['wx'] == v0['wx'] and r['e0'] == v0['e0'], json.dumps(r))
+               and not r['l']['an'] and r['an'] == v0['an'] and r['wx'] == wx0 and r['e0'] == v0['e0'], json.dumps(r))
         else:
             ck('the mode can be ended', False, json.dumps(r)[:200])
         # the falling rain itself (wetter/wx_fall.js), to be looked at: faint thin streaks, none like a white stick before the eye; and the young trees in the snow

@@ -26,6 +26,7 @@ import { GBIDAT } from './gb_ideen_daten.js';
 import { GBANBAUREIN } from './gb_anbau_rein.js';
 import { GBFORM } from './gb_form.js'; // natur-ideen: free forms
 import { GBNATUR } from './gb_natuerlich.js';
+import { GBIDSINN } from './gb_ideen_sinn.js'; // v25-sinn
 import { GBIDNATUR } from './gb_ideen_natur.js';
 export const GBIDEEN = (() => {
   const D = GBIDAT;
@@ -173,11 +174,8 @@ export const GBIDEEN = (() => {
   }
   function knapp(typ, o) {
     const T = GBKAT.typ(typ),
-      full = GBKAT.opts(typ, o || {}),
-      r = {};
-    if (!T || !full) return {};
-    for (const k of Object.keys(full)) if (full[k] !== T.def[k]) r[k] = full[k];
-    return r;
+      full = GBKAT.opts(typ, o || {});
+    return T && full ? GBKAT.knapp(typ, full) : {}; // v25-haerte
   }
   const SUMME = new Map();
   function summe(typ, o) {
@@ -342,19 +340,24 @@ export const GBIDEEN = (() => {
   }
   // coarse sun hours on the ground (0.3 m up, every metre): 21 June, 21 March (bare crowns shade half), and the evening hours of June
   function sonne(L, site) {
-    const cast = [];
-    for (const b of L.S.buildings) cast.push({ foot: b.foot, h: b.h || 3 });
-    for (const q of site.neigh || []) cast.push({ foot: q, h: 6 });
+    const cast = [],
+      heute = new Set(); // v25-sinn: what stands today – not the big pavilion, which is only an idea and kept free for (L.S has both)
+    for (const b of L.S.buildings) {
+      cast.push({ foot: b.foot, h: b.h || 3 });
+      if (!(site.reserve || []).includes(b)) heute.add(cast[cast.length - 1]);
+    }
+    for (const q of site.neigh || []) cast.push({ foot: q, h: 6, nachbar: 1 });
     for (const t of site.trees || [])
       cast.push({ x: t[0], y: t[1], c: { zb: t[3] * 0.35, zc: t[3] * 0.65, a: t[3] * 0.32, r: t[2] } });
     const Z = 0.3,
       { nx, ny } = L;
-    const lauf = (m, d, t0, t1, step, feld, kahl, abend) => {
+    const lauf = (m, d, t0, t1, step, feld, kahl, abend, nur) => {
       for (let t = t0; t <= t1 + 1e-6; t += step) {
         const s = GPSUN.sun(2026, m, d, t);
         if (s.el < 5) continue;
         const sh = [];
         for (const k of cast) {
+          if (nur && k.foot && k.c === undefined && k.nachbar === undefined && !heute.has(k)) continue;
           if (k.foot) {
             const p = GPSUN.boxShadow(k.foot, k.h, s.az, s.el, Z);
             if (!p) continue;
@@ -401,6 +404,10 @@ export const GBIDEEN = (() => {
         }
     };
     lauf(6, 21, 5.5, 21, 0.75, L.s6, false, L.ab);
+    // v25-sinn: June as it is today – what grows in a bed goes by it (gb_ideen_natur.js pflanzungFuer); where things go is still weighed with the pavilion there
+    if ((site.reserve || []).length)
+      lauf(6, 21, 5.5, 21, 0.75, (L.s6h = new Float32Array(L.s6.length)), false, null, true);
+    else L.s6h = L.s6;
     lauf(3, 21, 7, 18.5, 0.75, L.s3, true, null);
   }
   // ---- garden rooms along the plot's length (the brook's strip is room 0); k inner rooms, cut at the edges of today's buildings ----
@@ -4458,6 +4465,13 @@ export const GBIDEEN = (() => {
     if (W.pflanzen.length < pf0) raus += bereinige(W, [0, 10, 20]);
     // … and what a recipe laid in straight pieces gets its gentle outline
     if (W.organ && NAT.nachziehen(W)) raus += bereinige(W, null);
+    // v25-sinn: no trunk on a way, no way into a post
+    GBIDSINN.nachsehen(W.items, W.pflanzen, {
+      bau,
+      baum: id => !!(db && db.byId.get(id) && GPMODEL.isTree(db.byId.get(id))),
+      grenze: site.boundary,
+      gut: () => !pruefe({ items: [], pflanzen: W.pflanzen }, site, db, {}).some(e => !e.ok),
+    });
     // natur-budget: the garden's buildings stand in the level „Solide“ – same place, same look, but they bear the snow and the storm
     for (const it of W.items)
       if (GBBUDGET.geht(it.typ)) {

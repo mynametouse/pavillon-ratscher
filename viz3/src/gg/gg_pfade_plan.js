@@ -383,7 +383,7 @@ export const GGPFADEPLAN = (() => {
     const chip = (a, v, on, t, tip) =>
       `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-pf-${a}="${v}" aria-pressed="${on}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(t)}</button>`;
     let h =
-      '<div class="gg-pfade-kopf"><b>Laufwege</b></div><div class="gg-pfade-reihe" role="group" aria-label="Welche Wege">' +
+      '<button type="button" class="gg-sq sm gg-fx" data-weg title="Schließen (Esc)" aria-label="Schließen">×</button><div class="gg-pfade-kopf"><b>Laufwege</b></div><div class="gg-pfade-reihe" role="group" aria-label="Welche Wege">' +
       chip('art', 'gegangen', !w, 'Gegangen', 'wo die Wiese vom Laufen dünner geworden ist') +
       chip(
         'art',
@@ -428,6 +428,7 @@ export const GGPFADEPLAN = (() => {
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
+    if ('weg' in d) return void zeige(false); // v25-menue: every window has its ×
     if (d.pfArt) art(d.pfArt);
     else if (d.pfL) waehle(+d.pfL);
     else if (d.pfBelag) {

@@ -549,17 +549,21 @@ export const GBIDNATUR = X => {
     };
   }
   // (v25-stimmig: O.beet = [the garden's own planting, the one beside its main piece]. The first comes back in every bed – before, the beds took turns and
-  // no garden had a colour of its own –, the second stands only round the place that carries the garden; under a crown and in the shade grow ferns)
+  // no garden had a colour of its own –, the second stands only round the place that carries the garden; under a crown and in the shade grow ferns.
+  // v25-sinn: counted with the sun of today, 's6h' – the pavilion that is not there made shade beds in full sun –, and ferns and hostas scorch in the sun of a
+  // whole day: there only under a crown that is planned)
   function pflanzungFuer(W, p) {
     const L = W.organ.beet || ['stauden'],
-      A = W.ankerE;
+      A = W.ankerE,
+      std = feld(W, 's6h', p[0], p[1]);
     if (
-      feld(W, 's6', p[0], p[1]) < 5.5 ||
-      feld(W, 'krD', p[0], p[1]) < -0.8 ||
+      std < 5.5 ||
+      (std <= 8 && feld(W, 'krD', p[0], p[1]) < -0.8) ||
       W.baeume.some(t => t.tree && weit([t.x, t.y], p) < t.r + 0.4)
     )
       return 'schatten';
-    return L[1] && A && weit([A.cx, A.cy], p) < A.rad + 4.5 ? L[1] : L[0];
+    const art = L[1] && A && weit([A.cx, A.cy], p) < A.rad + 4.5 ? L[1] : L[0];
+    return art === 'schatten' && std > 8 ? L.find(q => q !== 'schatten') || 'stauden' : art;
   }
   // clouds of perennials: the back of a bed in soft lobes
   const wolke = (n, k) => t => 0.84 + 0.3 * Math.abs(Math.sin(Math.PI * n * t + rnd(3, k)));

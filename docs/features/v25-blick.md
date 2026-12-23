@@ -1,0 +1,54 @@
+# Realismus draußen: der Blick eines Fotografen (`v25-blick`)
+
+23.12.2026, Prüfer `blick` der Runde V25, Zweig `feat/natur-blick` (auf V24, b45fbbe4). Falko, 23.12., 05:44: „Detailverliebtheit ist wirklich enorm wichtig. Natürlich muss es
+immer noch flüssig laufen.“ Auftrag: die Stellen finden, an denen man sofort „Computer“ denkt, und ihre Ursache beheben.
+
+Angesehen: der Garten von heute, Abendgarten, Bienenwiese (zwei der zehn fertigen Gärten), der japanische Stil-Garten, Rundhaus, Teehaus, Baumhaus, Solarmodule, Schaltkasten und
+Mähroboter, bei Tag, im Abendlicht, mit Lampen und im Schnee; dazu die Bilder der zweiten Welle (Lauf 51251147805) und von V23b (51239308933).
+
+## Was besser ist
+
+| Wo | Vorher | Jetzt | Ursache |
+|---|---|---|---|
+| Rasen unter den Füßen | ein flaches Grasfoto wie Filz, darauf einzelne dunkle Halme | eine geschlossene Narbe aus kurzen Blättern, unten schattig, an der Spitze hell; Halme biegen sich | zu wenige Halme, der Boden dazwischen war ein Bild und so hell wie die Halme |
+| Klee | runde Schuppen wie Schlangenhaut, Flecken mit scharfem Rand | Blätter zu dritt, das höhere über dem tieferen; kleine, weiche Flecken | Muster aus gleich großen Kreisen |
+| Rasen von oben | große, scharf begrenzte Flecken wie Tarnstoff | ruhig, eine Handbreit heller, die nächste dunkler | Kleefarbe zu blau, kein feines Muster |
+| Wegerich im Rasen | dunkle, kniehohe Rosetten wie Agaven | niedrig und grün | Höhe der Wiese galt auch im Rasen |
+| Hohes Gras am Rand | fast schwarze, fingerdicke, gerade Stäbe | feine Halme, jeder vierte hängt über, unten nicht mehr schwarz | Breite für die Ferne galt auch aus der Nähe |
+| Blumenwiesen | Gräser als weiße Kolben, blasse Büschel | lockere Rispen mit Ährchen an dünnen Ästen, im Juni graugrün, erst reif strohfarben | gemaltes Bild zu dicht, immer die Farbe des Hochsommers |
+| Baumhaus | Krone aus dunklen, klobigen Klumpen | dieselbe Eiche wie im Garten: Äste, Laub, Schatten in der Krone, Jahreszeiten | 48 Quader Heckenlaub |
+| Pflanzlöcher | Wulst aus Schokolade mit Perlenkranz, Gras und Gänseblümchen darin | geworfene, oben getrocknete Erde, die in den Rasen ausläuft | die Form; am echten Platz war die kahle Stelle nicht mit umgezogen |
+| Feld jenseits des Wegs | leuchtendes Grün lief wie verschüttete Farbe in Braun | eine Frucht bis an den Rand, gedecktes Grün | gemalter Acker und Feldfrucht lagen übereinander |
+| Nachbarwiese und Hof | Wiese wie ein Brett; Kies gekachelt mit Schnittkante; Aufbau wie gefaltetes Papier | Büschel im Fußmaß; Kies, Späne und Erde laufen in den Rasen aus; Aufbau mit Nähten, Laufspuren, Laub auf dem Dach | eine Farbe je Fläche, große Flecken im kleinen Kachelbild |
+| Geplante Bäume | türkis | lebendiges Grün | Farben der Pflanzendatenbank fast ohne Rot |
+| Kies-, Splitt- und Mulchplätze | eine einzige Farbe | hier trocken und hell, dort feucht und dunkel, ab und zu ein Blatt | fehlte |
+| Abendlicht | Kies, Blech und Rinde violett | grau bleibt grau, Blüten behalten ihre Farbe | warme Sonne und blauer Himmel addieren sich zu Violett |
+| Schnee | nur über 2,35 m und auf dem Rasen; Terrasse, Bank, Hecke, Steine kahl; Boden unterm Carport weiß | liegt auf allem, was offen steht, nichts unterm Dach | der Schnee kannte keine Dächer |
+| Wiese im Winter | im Januar so hoch wie im Juni, ocker | kurz und blass bis Ende März | der Schnitt vom September war am 1. Januar vergessen |
+| Wald in der Ferne | Bäume wie Papier: senkrecht verschmiert, olivgrün, dunkler Rand, alle gleich | einzelne Kronen mit Sonnen- und Schattenseite, jede in ihrem eigenen Grün | zwei gekreuzte Scheiben je Baum, schräg gesehen auf wenige Bildpunkte gestaucht; der Rand kam aus der Löschfarbe des Bildes |
+| Bäume im Dezember | lila, als blühten sie | graubraune Zweige | das Zweigbild (braun) wurde mit dem Faktor gefärbt, der grünes Laub grau macht |
+| Werkstatt von oben | zwei Meter breiter schwarzgrüner Hof im Rasen, auch auf der Sonnenseite | Schatten nur unter dem Dach, das heute steht | gerechnet wurde mit der geplanten Halle (11,8 × 4,6 m) statt mit dem Schuppen (5,6 × 3,3 m) |
+| Nachbarwiese von oben | schwarze Punkte | ruhige Wiese | Wildblumen und Halme, feiner als ein Bildpunkt, wurden auch aus 50 m Höhe gezeichnet |
+| Westseite des Gartens | Brennnesseln und Wiesenkerbel im Gänsemarsch quer über den gemähten Rasen | Rasen; hohes Gras nur an der echten Grenze | ein halber Meter Saum an der Grenze der alten Zeichnung |
+| Schafgarbe und Zierlauch | gelber Pfannkuchen, glatte lila Kugel | gewölbte Dolden aus kleinen Bündeln in zwei Gelbtönen, verschieden groß; Kugel aus Sternen mit Luft dazwischen | eine Scheibe je Dolde, zwei Kuppeln mit aufgemaltem Bild |
+| Baumhaus-Eiche im Winter | Äste enden in Stacheln | feine Zweige wie an den Bäumen im Garten | das Zweigbild fehlte |
+
+Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
+
+## Technik
+
+- **Rasennarbe** (`bewuchs/bw_halm.js`, `bewuchs.js`): ein vierter Ring `rasen` um die Kamera, je m² 1.700 Blätter aus einem Dreieck („hoch“ 2.200, „schnell“ 1.000), Radius 5,6 m (7 / 4), ab
+  der Hälfte dünner. Derselbe Shader wie die anderen Halme – alle Ringe teilen sich jetzt **ein** Programm statt drei. Halme, die der Abstand ausblendet, steigen aus, bevor eine Karte gelesen
+  wird. Ab 3–6 m Kamerahöhe verschwindet die Narbe, ab 10–18 m auch die beiden nahen Ringe, ab 12–22 m der äußere, ab 9–18 m die Wildblumen darauf. Der Boden darunter liegt in ihrem Schatten (`BODENGLSL.U.uBoR`).
+- **Boden** (`garden/boden_glsl.js`, `env.js`): `boKorn` mischt das Grasfoto in einem Maß mit sich selbst, gedreht; `boKlee` zeichnet Blätter zu dritt.
+- **Baumkrone am Bau** (`gbau/gb_krone.js`, neu): `GBKRONE` holt Äste und Laub der Garten-Eiche (`TREES.oakA`) in das Haus; Teile `eichenrinde`, `eichenlaub`. Die alten Klumpen bleiben in der
+  Teileliste (`p.krone = 0`): Bauheft, Gewicht und Schritte rechnen weiter mit ihnen, gezeichnet werden sie nicht.
+- **Schnee** (`render/stimmung.js`): Feld `stimR` mit dem Rechteck des Gartens und den sechs nächsten Dächern (aus `KLANGHAUS.daecher()`), viermal je Sekunde und nur bei Schnee.
+- **Ferne Bäume** (`garden/baum_karte.js`, neu): `BAUMKARTE` hält die Zeilen für alle Baumkarten – Dorf, Weltwald, Kleinstadtgrün, Suhl, Grenzland, Zukunft (Material `geotree`) und
+  der Fichtenwald an der Klinge (`forest_far`). Ab 34 bis 50 m dreht sich die erste Scheibe zum Betrachter, die zweite klappt zusammen; näher bleibt das Kreuz. Von oben gesehen lehnt sie sich
+  zurück. Umgefahrene Bäume bleiben liegen. Der Atlas hat 512 statt 256 Punkte je Baum (Handy: 256), 7 statt 1,7 MB Grafikspeicher, kein Programm mehr.
+- **Dächer der Werkstatt** (`garden/workshop.js` `WORKS.daecher()`): was heute überdacht ist. Bodenschatten (`gb_echt.js`), Regengeräusch (`klang_haus.js`) und Schnee fragen danach. Die Umrisse in
+  `BUILD.werkstatt` bleiben, was sie sind: der Platz, den sie einnimmt.
+- **Farbabgleich** (`render/render.js`): in schwach gesättigten Tönen wird Violett zurückgenommen.
+- **Ausgetretener Boden** (`garden/hof_hubert.js` `decal`): Netz mit ausgefranstem Rand, die Farbe geht am Rand in die des Rasens über.
+

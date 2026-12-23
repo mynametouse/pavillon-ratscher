@@ -294,7 +294,8 @@ export const GGKETTE = (() => {
     for (const [id, E] of DA) {
       const L = GB3D.LIVE.get(id);
       if (L && E.g.parent !== L.group) neu = true;
-      schalte(E, (hand ?? GGABEND.an) && !!E.LI && !!L && L.group.visible);
+      const an = hand ?? (GGABEND.an && (!L || GGABEND.dran(L.it.x, L.it.y))); // v25-erleben: dran
+      schalte(E, an && !!E.LI && !!L && L.group.visible);
     }
   }
   // in the wind: every span to its own beat, only where one stands near enough to see it, thirty times a second at most

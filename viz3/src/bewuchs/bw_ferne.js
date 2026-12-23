@@ -408,6 +408,7 @@ ${BWHALM.fieldGlsl('bwFHc')}
 float bwFB( vec2 p ) { return 0.5 + 0.5 * sin( p.x + 1.7 * sin( p.y * 0.73 + 1.1 ) ) * sin( p.y * 1.13 + 1.3 * sin( p.x * 0.61 + 2.3 ) ); }
 // a field's crop as one surface in its colour of today (cls: its class; c: the photo's colour there) – the full tint, weighted by the caller
 vec3 bwCropT( int cls, vec2 p, vec3 c, float dist, float sinEl ) {
+  vec3 r = c; // (v25-fluss: one way out, X4000)
   int row = bwCrop( cls, p ) - ${BWPHAENO.CROP0};
   if ( row >= 0 && row < ${NC} ) {
     vec4 fc = uBwFc[ row ], fh = uBwFh[ row ];
@@ -420,13 +421,16 @@ vec3 bwCropT( int cls, vec2 p, vec3 c, float dist, float sinEl ) {
     // the photo's light and dark stay (tramlines, wet hollows, the one field paler than the next), its colour only a little
     float l = dot( c, vec3( 0.3, 0.59, 0.11 ) ), m = clamp( sqrt( l / 0.14 ), 0.78, 1.28 );
     soil *= m; can *= m * ( 0.9 + 0.2 * bwFB( p * 0.045 + 3.1 ) );
+    // v25-blick: a green stand seen from outside is stalks, ears and shade, not leaf upon leaf in full sun – duller, a breath of yellow (it glowed like felt)
+    float gn = smoothstep( 0.0, 0.05, can.g - 1.15 * can.r );
+    can = mix( can, mix( vec3( dot( can, vec3( 0.3, 0.59, 0.11 ) ) ), can, 0.76 ) * vec3( 1.1, 0.93, 0.92 ), gn );
     // the stand as one surface, closed the flatter the view (the plants stand before the soil behind them); looking down into it
     // the soil between the plants, in their shade
     // (only from where the plants are too small to see one by one: close by they stand there themselves, on their soil)
     float app = 1.0 - pow( 1.0 - cover, mix( 1.0, min( 1.0 / sinEl, 6.0 ), smoothstep( 8.0, 45.0, dist ) ) );
-    return mix( mix( soil * ( 1.0 - 0.35 * cover ), can, app ), c, 0.15 );
+    r = mix( mix( soil * ( 1.0 - 0.35 * cover ), can, app ), c, 0.15 );
   }
-  return c;
+  return r;
 }
 vec3 bwFar( vec2 p, vec3 c, float dist ) {
   vec2 dx = dFdx( p ), dy = dFdy( p );

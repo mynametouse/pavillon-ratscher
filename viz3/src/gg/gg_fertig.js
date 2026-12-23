@@ -19,6 +19,7 @@ import { markDirty } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { PLAY } from '../game/play.js';
+import { P } from '../game/walkable.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
@@ -129,7 +130,18 @@ export const GGFERTIG = (() => {
     neu();
     try {
       const i = await idee(id),
-        r = i ? GGIDEEN.zeigeKarte(i) : { ok: false };
+        lege = () => GGIDEEN.zeigeKarte(i),
+        // v25-erleben: it comes up out of the garden there is, instead of jumping in piece by piece (render/blende.js)
+        r = !i
+          ? { ok: false }
+          : window.BLENDE
+            ? window.BLENDE.ueber(lege, {
+                ms: 1400,
+                min: 0.7,
+                max: 2.6,
+                fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
+              })
+            : lege();
       if (r && r.ok) {
         R.gezeigt = id;
         if (R.abend) feuerBald();
@@ -323,7 +335,9 @@ export const GGFERTIG = (() => {
         : da
           ? // (v25-stimmig: its idea in one sentence; why it suits this plot says the card's own text)
             `<p class="gg-fertig-hier" title="${esc(g.hier)}"><b>${esc(g.name)}</b> ${esc(g.idee || g.hier)}</p>` +
-            '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="hin">Hineingehen</button>' +
+            // v25-erleben: the garden shows itself; then one's own ways into it: to its first place, to its second (v25-stimmig: the button says where it leads)
+            '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="rundgang" title="Ein ganzer Tag in einer Minute: vom Tor bis in die Nacht">Rundgang</button>' +
+            '<button type="button" class="gg-btn sm" data-fertig="hin">Hineingehen</button>' +
             `<button type="button" class="gg-btn sm" data-fertig="hin2">${esc(ZWEI[g.zeig[1]] || 'Zum zweiten Platz')}</button>` +
             (s ? `<button type="button" class="gg-btn sm" data-fertig="ruhe">${esc(s.text)}</button>` : '') +
             (T
@@ -338,9 +352,13 @@ export const GGFERTIG = (() => {
     const b = t.closest('[data-fertig]');
     if (!b) return false;
     const a = b.dataset.fertig;
-    if (a === 'tag' || a === 'abend') abend(a === 'abend');
-    else if (a === 'ruhe') ruhe();
+    if (a === 'tag' || a === 'abend') {
+      // v25-erleben: the evening dissolves in
+      if (window.BLENDE && (a === 'abend') !== R.abend && P.mode !== 'top') window.BLENDE.ueber(null, { ms: 1100 });
+      abend(a === 'abend');
+    } else if (a === 'ruhe') ruhe();
     else if (a === 'ton') streiche(!(ton() || {}).an);
+    else if (a === 'rundgang') return (window.GGRUNDGANG && window.GGRUNDGANG.start(), true);
     else hin(a === 'hin2' ? 1 : 0);
     neu();
     return true;

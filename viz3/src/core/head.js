@@ -63,6 +63,17 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
     );
   } else console.warn('Lampen als Schleife: three-Shader geändert, aus');
 }
+// v25-fluss (23.12.2026): a shadow map has one level – read without screen derivatives its lookups may stay inside their branch. With them Direct3D has to
+// run both sides: every pixel of the village paid for the lookups of a shadow box that ends sixteen metres from the walker (the same picture, 140 shaders)
+{
+  const C = THREE.ShaderChunk,
+    t = 'unpackRGBAToDepth( texture2D( depths, uv ) )';
+  if (C.shadowmap_pars_fragment.includes(t))
+    C.shadowmap_pars_fragment = C.shadowmap_pars_fragment
+      .split(t)
+      .join('unpackRGBAToDepth( textureLod( depths, uv, 0.0 ) )');
+  else console.warn('Schatten ohne Ableitung: three-Shader geändert, aus');
+}
 export const BASE = window.ASSET_BASE || '';
 export const V = (x, y, z) => new THREE.Vector3(x, z, -y);
 let _s = 12345;

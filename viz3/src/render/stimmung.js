@@ -7,9 +7,9 @@
 // they are skipped), the sky's lines sit in its own program, the colours in the grade pass (render/render.js STIMFARBE). Nothing runs per
 // frame but a look at the clock four times a second.
 //   ?nostimmung     as before (pieces unchanged)
-//   STIMMUNG.state(), STIMMUNG.schalte(v) (compare), STIMMUNG.M / N (uniforms)
+//   STIMMUNG.state(), STIMMUNG.schalte(v) (compare), STIMMUNG.M / N (uniforms); v25-blick: snow on what stands low (stimR)
 import * as THREE from 'three';
-import { QS, scene } from '../core/head.js';
+import { cam, QS, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { P } from '../game/walkable.js';
@@ -21,14 +21,19 @@ import { RENDER, STIMFARBE } from './render.js';
 import { WERTE } from './werte.js';
 import { STIMREIN } from './stimmung_rein.js';
 import { sky } from '../garden/env.js';
+import { STREAM } from '../garden/stream_geo.js';
 export const STIMMUNG = (() => {
   const AUS = QS.has('nostimmung');
   // M: the ground mist – x its density per metre at the eye's height (0: none), y the height of its floor (world y), z 1 / its thickness,
   //    w how high the eye stands above the floor, in thicknesses (x and w for each camera, below)
   // N: x how wet what lies open is (0–1), y how much snow lies, z the world height roofs begin at (above it whatever faces the sky is
   //    white), w a slow drift of the mist
-  const M = new Float32Array([0, 0, 0.62, 0]),
-    N = new Float32Array([0, 0, 0, 0]);
+  // R (v25-blick): where snow lies on what stands low, too – a terrace, a bench, a hedge, a stone: [0] the garden's box (x, z from – to), then the six roofs
+  //    nearest to the eye, two each: [middle x, z, half its length, half its width], [its axis x, z, the height its roof begins at, 0]
+  const NR = 6,
+    M = new Float32Array([0, 0, 0.62, 0]),
+    N = new Float32Array([0, 0, 0, 0]),
+    DACH = new Float32Array(4 * (1 + 2 * NR));
   const S = {
     ok: false,
     an: !AUS,
@@ -61,7 +66,14 @@ export const STIMMUNG = (() => {
   ) {
     C.fog_pars_fragment = C.fog_pars_fragment.replace(
       'uniform vec4 luftG;',
-      'uniform vec4 luftG;\n\tuniform vec4 stimM;\n\tuniform vec4 stimN;'
+      `uniform vec4 luftG;
+	uniform vec4 stimM;
+	uniform vec4 stimN;
+	uniform vec4 stimR[ ${1 + 2 * NR} ];
+	float stDach( vec4 a, vec4 b, vec3 p ) {
+		vec2 d = p.xz - a.xy;
+		return smoothstep( -0.15, 1.1, min( a.z - abs( dot( d, b.xy ) ), a.w - abs( d.x * b.y - d.y * b.x ) ) + 0.12 * sin( p.x * 5.3 ) * sin( p.z * 4.7 ) ) * step( p.y, b.z );
+	}`
     );
     C.fog_fragment = C.fog_fragment.replace(
       'vec3 luftC =',
@@ -88,8 +100,24 @@ export const STIMMUNG = (() => {
 		// becomes the snow's own colour in the light there is; and above the eaves all that faces the sky carries some
 		if ( stimN.y > 0.003 ) {
 			float stE = emissive.r > 0.02 && emissive.r < 0.99 && abs( emissive.r - emissive.b ) < 0.07 && abs( emissive.r - emissive.g ) < 0.035 ? 1.0 : 0.0;
+			// v25-blick: … and in the garden everything low that lies open (it was white only above the eaves: bare terraces, benches and hedges in deep snow);
+			// nothing under a roof, the ground under a carport neither. A little uneven, a dusting on leaves; water and glass let it slide
+			vec3 stQ = cameraPosition + vLuft;
+			vec2 stB = step( stimR[ 0 ].xy, stQ.xz ) * step( stQ.xz, stimR[ 0 ].zw );
+			float stD = max( max( max( stDach( stimR[ 1 ], stimR[ 2 ], stQ ), stDach( stimR[ 3 ], stimR[ 4 ], stQ ) ), max( stDach( stimR[ 5 ], stimR[ 6 ], stQ ), stDach( stimR[ 7 ], stimR[ 8 ], stQ ) ) ),
+				max( stDach( stimR[ 9 ], stimR[ 10 ], stQ ), stDach( stimR[ 11 ], stimR[ 12 ], stQ ) ) );
+			// (what a roof keeps bare keeps its own colour: wetter/wx_boden.js damped it for the glow of the snow, it lay there like asphalt. The wind blows a
+			// little in from the sides)
+			diffuseColor.rgb *= 1.0 + stE * stD * ( 1.0 / ( 1.0 - 0.72 * stimN.y ) - 1.0 );
+			stD *= 0.93;
+			float stL = stB.x * stB.y * smoothstep( 0.55, 0.85, stO ) * smoothstep( 0.12, 0.3, roughnessFactor ) * step( emissive.r, 0.15 );
+			stL *= 0.9 + 0.2 * sin( stQ.x * 7.3 + 1.7 * sin( stQ.z * 5.1 ) ) * sin( stQ.z * 6.7 + 1.3 * sin( stQ.x * 4.3 ) );
+			#ifdef USE_ALPHATEST
+				// (a dusting on leaves; what lies flat – the sward of a planned meadow – is gone under it: it lay there as grey plates)
+				stL *= mix( 0.62, 1.0, smoothstep( 0.93, 0.99, stO ) );
+			#endif
 			stO = smoothstep( 0.35, 0.7, stO );
-			float stS = stimN.y * max( stE * ( 0.35 + 0.65 * stO ), stO * step( stimN.z, cameraPosition.y + vLuft.y ) );
+			float stS = stimN.y * min( 1.0, max( max( stE * ( 0.35 + 0.65 * stO ), stL ) * ( 1.0 - stD ), stO * step( stimN.z, stQ.y ) ) );
 			diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.8, 0.83, 0.88 ), stS );
 			roughnessFactor = mix( roughnessFactor, 0.72, stS );
 			totalEmissiveRadiance *= 1.0 - 0.94 * stE * stimN.y;
@@ -102,9 +130,11 @@ export const STIMMUNG = (() => {
       if (!L || !L.uniforms || !L.uniforms.fogColor) continue;
       L.uniforms.stimM = { value: M };
       L.uniforms.stimN = { value: N };
+      L.uniforms.stimR = { value: DACH };
     }
     WERTE.ALLE.add('stimM');
     WERTE.ALLE.add('stimN');
+    WERTE.ALLE.add('stimR');
     S.ok = true;
   } else if (!AUS) console.warn('Stimmung: three-Shader geändert, Nebel und Nässe aus');
   // ---------------- the sky: its horizon coloured by the low sun, the zenith deeper, the mist in front of it ----------------
@@ -297,11 +327,49 @@ export const STIMMUNG = (() => {
       markDirty();
     }
     N[2] = drin ? 1e5 : (Number.isFinite(S.boden) ? S.boden : 0) + 2.35;
+    daecher();
     if (Math.abs(n - N[0]) > 0.015 || (n === 0 && N[0] > 0)) {
       N[0] = n;
       S.nass = n;
       markDirty();
     }
+  }
+  // v25-blick: the garden's box and the roofs nearest to the eye (audio/klang_haus.js knows them all, where a draft has left them) – asked while snow lies
+  function daecher() {
+    const K = window.KLANGHAUS,
+      V = new Float32Array(DACH.length);
+    for (let i = 0; i < NR; i++) V[4 + i * 8 + 6] = -1e6; // (an empty place holds no roof)
+    if (!K || !K.daecher || !(N[1] > 0)) V[0] = V[1] = 1e6;
+    else {
+      const G = STREAM.GARTEN,
+        X = G.map(q => q[0]),
+        Y = G.map(q => q[1]),
+        ex = cam.position.x,
+        ey = -cam.position.z,
+        weit = r => Math.hypot(r.c[0] - ex, r.c[1] - ey) - Math.max(r.hx, r.hy);
+      V.set([Math.min(...X), -Math.max(...Y), Math.max(...X), -Math.min(...Y)]);
+      [...K.daecher()]
+        .sort((a, b) => weit(a) - weit(b))
+        .slice(0, NR)
+        .forEach((r, i) => {
+          const a = (r.az * Math.PI) / 180,
+            u = Math.sin(a),
+            v = Math.cos(a),
+            dx = ex - r.c[0],
+            dy = ey - r.c[1],
+            // (of the house one stands in nothing is snowed on, its loft neither)
+            drin = Math.abs(dx * u + dy * v) < r.hx && Math.abs(dy * u - dx * v) < r.hy && N[2] > 1e4,
+            z = r.plan ? r.h : Math.max(0, KERN.ground(r.c[0], r.c[1]) || 0) + r.h;
+          V.set([r.c[0], -r.c[1], r.hx, r.hy, u, -v, drin ? 1e5 : z - 0.1, 0], 4 + i * 8);
+        });
+    }
+    let neu = false;
+    for (let i = 0; i < V.length; i++)
+      if (Math.abs(V[i] - DACH[i]) > 1e-3) {
+        DACH[i] = V[i];
+        neu = true;
+      }
+    if (neu && N[1] > 0) markDirty();
   }
   KERN.tick(takt, 'render/stimmung');
   function schalte(v) {
@@ -327,6 +395,7 @@ export const STIMMUNG = (() => {
     lage: S.L,
     M: [...M],
     N: [...N],
+    dach: [...DACH].map(v => +v.toFixed(2)),
     farbe: { a: [...STIMFARBE.a], s: [...STIMFARBE.s], l: [...STIMFARBE.l] },
   });
   return { S, M, N, HU, state, schalte, nebel, aktiv, bump };

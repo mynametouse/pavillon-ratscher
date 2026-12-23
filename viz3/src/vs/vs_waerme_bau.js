@@ -185,13 +185,23 @@ export const VSWBAU = (() => {
         K.pipe('stahl', 'y', [s * (b - 0.05), y + 0.005, zb + z], 0.006, 0.008, { cap: true });
     }
   }
+  // a square sheet round the pipe lying on a slope through (x, y, z): b half its side, d thick, sx/sy how the slope rises along x and y
+  function blatt(K, m, x, y, z, b, d, sx, sy) {
+    const l = Math.hypot(sx, sy),
+      [u, v] = l > 1e-3 ? [sx / l, sy / l] : [1, 0],
+      k = b / Math.hypot(1, l);
+    K.stab(m, [x - u * k, y - v * k, z - l * k], [x + u * k, y + v * k, z + l * k], [2 * b, d], { n: [-sx, -sy, 1] });
+  }
   // the flue: black pipe from the stove, then the insulated steel chimney through the roof, its mouth 40 cm over the ridge (o.zk)
   // (x, y, z0) the stove's pipe socket, dn the pipe's diameter m
   function rohr(K, o, x, y, z0, dn, liste = true) {
     const r = dn / 2,
       frei = o.zk == null,
       zk = frei ? Math.max(z0 + 0.9, 2.3) : o.zk,
-      decke = frei ? zk : (o.zd ?? zk - 0.8) - 0.14,
+      zd = o.zd ?? zk - 0.8, // the roof's skin and the ceiling's underside where the pipe goes through, and how they rise there
+      decke = frei ? zk : (o.zi ?? zd - 0.14),
+      sx = o.zx || 0,
+      sy = o.zy || 0,
       // the insulated chimney begins 40 cm under the ceiling (a black pipe keeps that distance to timber)
       zi = frei ? zk - 0.35 : Math.max(z0 + 0.35, decke - 0.4),
       R = r + 0.028;
@@ -235,20 +245,21 @@ export const VSWBAU = (() => {
         { seg: 24 }
       );
       for (let z = zi + 0.5; z < zk - 0.12; z += 0.5) K.pipe('stahl', 'z', [x, y, z], 0.045, R + 0.006, { seg: 24 });
-      // the ring that keeps the timber of the ceiling away, the flashing on the roof, the storm collar
+      // the plate under the ceiling, lying against it; the flashing lying on the roof, its boot round the pipe, the storm collar over it
       K.teil('Deckenblende');
-      K.box('stahl', x - R - 0.07, x + R + 0.07, y - R - 0.07, y + R + 0.07, decke - 0.092, decke - 0.084, 'x', N);
+      blatt(K, 'stahl', x, y, decke - (o.zi == null ? 0.09 : 0.011), R + 0.07, 0.008, o.zf ? 0 : sx, o.zf ? 0 : sy);
       K.teil('Dachdurchführung');
-      const zd = o.zd ?? zk - 0.8;
+      const zo = zd + (R + 0.04) * Math.hypot(sx, sy); // the upper side of the pipe's hole
+      blatt(K, 'zink', x, y, zd + 0.008, R + 0.2, 0.006, sx, sy);
+      blatt(K, 'zink', x, y, zd + 0.03, R + 0.06, 0.044, sx, sy);
       dreh(
         K,
         'zink',
         x,
         y,
         [
-          [R + 0.13, zd - 0.06],
-          [R + 0.05, zd + 0.1],
-          [R + 0.012, zd + 0.16],
+          [R + 0.045, zo + 0.02],
+          [R + 0.012, zo + 0.15],
         ],
         { seg: 20 }
       );
@@ -258,17 +269,21 @@ export const VSWBAU = (() => {
         x,
         y,
         [
-          [R + 0.05, zd + 0.17],
-          [R + 0.004, zd + 0.215],
+          [R + 0.05, zo + 0.17],
+          [R + 0.004, zo + 0.215],
         ],
         { seg: 20 }
       );
       if (zk - zd > 1.5) {
         // more than 1.5 m over the roof: two struts hold it against the wind
         for (const s of [-1, 1])
-          K.stab('stahl', [x, y, zd + (zk - zd) * 0.66], [x + s * 0.7, y - 0.35, zd - 0.05], [0.016, 0.016], {
-            rund: 6,
-          });
+          K.stab(
+            'stahl',
+            [x, y, zd + (zk - zd) * 0.66],
+            [x + s * 0.7, y - 0.35, zd + s * 0.7 * sx - 0.35 * sy],
+            [0.016, 0.016],
+            { rund: 6 }
+          );
       }
     } else {
       K.teil('Schornstein');
@@ -666,6 +681,7 @@ export const VSWBAU = (() => {
       K.teil('Holzwagen');
       K.box(m, -hw + 0.04, hw - 0.04, hd, hd + 0.018, z0 + 0.11, z0 + 0.27, 'x');
       K.pipe('stahl', 'x', [0, hd + 0.04, z0 + 0.22], 0.3, 0.007, { cap: true });
+      for (const x of [-0.13, 0.13]) K.pipe('stahl', 'y', [x, hd + 0.028, z0 + 0.22], 0.024, 0.005, { cap: true }); // v25-sinn
       // the rail round the plate and a towel on it
       K.teil('Reling');
       const zr = z0 + 0.79,
@@ -961,9 +977,20 @@ export const VSWBAU = (() => {
     K.box('vsw_putz', x0 + 0.05, xo - 0.05, -hd, hd - 0.06, z0 + 1.5, z0 + 1.62, 'x');
     K.box('vsw_putz', x0 + 0.1, xo - 0.1, -hd, hd - 0.13, z0 + 1.62, z0 + 1.72, 'x');
     ganz(K, 'Ofentür', () => {
-      feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2], F[3], 17);
+      feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2] - 0.045, F[3], 17); // (v25-sinn: on the floor of its chamber)
       tuer(K, F[0], F[1], hd - 0.002, F[2], F[3]);
       luft(K, cx, hd, z0 + 0.3);
+      // (v25-sinn: the iron frame the door hangs in – a gap of 4 cm ran round it into the fire)
+      K.teil('Ofentür');
+      const r0 = 0.03,
+        r1 = 0.062;
+      for (const [a, b, c, d] of [
+        [F[0] - r1, F[1] + r1, F[2] - r1, F[2] - r0],
+        [F[0] - r1, F[1] + r1, F[3] + r0, F[3] + r1],
+        [F[0] - r1, F[0] - r0, F[2] - r0, F[3] + r0],
+        [F[1] + r0, F[1] + r1, F[2] - r0, F[3] + r0],
+      ])
+        K.box('ofen', a, b, hd - 0.02, hd + 0.006, c, d, 'x', N);
     });
     K.phase(3);
     K.teil('Ofenbank');
@@ -992,7 +1019,8 @@ export const VSWBAU = (() => {
     // the backrest, a cushion and a folded blanket
     K.teil('Lehne');
     K.box('vsw_putz', xo, xe, -hd, -hd + 0.09, z0 + 0.38, z0 + 0.86, 'x');
-    K.box('moebel', xo, xe, -hd - 0.005, -hd + 0.11, z0 + 0.86, z0 + 0.885, 'x');
+    // (v25-sinn: the board, the cushion and the blanket keep clear of the stove and of the hot pipe, which rose through the cushion)
+    K.box('moebel', xo + 0.1, xe - 0.4, -hd - 0.005, -hd + 0.11, z0 + 0.86, z0 + 0.885, 'x');
     K.teil('Kissen');
     for (const [e, t] of [
       [0, 0.035],
@@ -1002,16 +1030,16 @@ export const VSWBAU = (() => {
     ])
       K.box(
         'stoff',
-        xe - 0.46 + e,
-        xe - 0.08 - e,
+        xe - 0.86 + e,
+        xe - 0.48 - e,
         -hd + 0.16 - t / 2,
         -hd + 0.16 + t / 2,
         z0 + 0.41 + e,
         z0 + 0.77 - e,
         'z'
       );
-    K.box('teppich', xo + 0.12, xo + 0.5, -hd + 0.13, -hd + 0.42, z0 + 0.405, z0 + 0.45, 'x');
-    K.box('stoff', xo + 0.13, xo + 0.49, -hd + 0.14, -hd + 0.41, z0 + 0.45, z0 + 0.48, 'x');
+    K.box('teppich', xo + 0.1, xo + 0.44, -hd + 0.13, -hd + 0.42, z0 + 0.4, z0 + 0.45, 'x');
+    K.box('stoff', xo + 0.11, xo + 0.43, -hd + 0.14, -hd + 0.41, z0 + 0.45, z0 + 0.48, 'x');
     K.teil('Putzdeckel');
     K.box('ofen', xe - 0.3, xe - 0.16, hd - 0.04, hd - 0.032, z0 + 0.1, z0 + 0.2, 'x');
     const z1 = rohr(K, o, xe - 0.16, -hd + 0.2, z0 + 0.4, 0.15);
@@ -1330,9 +1358,10 @@ export const VSWBAU = (() => {
     K.teil('Scheitdach');
     // the roof: three rings of logs bark up, each lying over the next lower one
     for (const [r0, zz, mm] of [
-      [R + 0.03, zr + 0.05, m * 0.9],
-      [R * 0.74, zr + 0.05 + 0.27 * R * 0.36, m * 0.68],
-      [R * 0.46, zr + 0.05 + 0.27 * R * 0.72, m * 0.42],
+      // (v25-sinn: 3 cm lower – it hung above the stack)
+      [R + 0.03, zr + 0.02, m * 0.9],
+      [R * 0.74, zr + 0.02 + 0.27 * R * 0.36, m * 0.68],
+      [R * 0.46, zr + 0.02 + 0.27 * R * 0.72, m * 0.42],
     ]) {
       const g = Math.round(mm);
       for (let i = 0; i < g; i++) {
