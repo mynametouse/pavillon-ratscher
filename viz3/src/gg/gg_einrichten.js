@@ -653,6 +653,12 @@ export const GGEINR = (() => {
     },
     true
   );
+  // natur-innen: the click was ours – and the game's camera is told that the pointer is up (game/input.js), else it went on turning with the next move
+  const meins = e => {
+    e.stopImmediatePropagation();
+    const cv = stage.querySelector('canvas');
+    if (cv) cv.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: false }));
+  };
   window.addEventListener(
     'pointerup',
     e => {
@@ -662,7 +668,7 @@ export const GGEINR = (() => {
       ST.drag = null;
       ST.down = null;
       if (D) {
-        e.stopImmediatePropagation();
+        meins(e);
         if (D.moved && D.p) {
           const p = D.p;
           aendere(D.id, L => {
@@ -690,21 +696,21 @@ export const GGEINR = (() => {
             ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : zuMir(g, cp.x, -cp.z),
             g.wand // natur-aussen
           );
-          e.stopImmediatePropagation();
+          meins(e);
           return;
         }
         setze(B.id, d, B.lx, B.ly);
-        e.stopImmediatePropagation();
+        meins(e);
         return;
       }
       const h = dingUnter(rc);
       if (h) {
         waehle(h.id, h.i);
-        e.stopImmediatePropagation();
+        meins(e);
       } else if (selM() && boden(rc, selM().id)) {
         // a click on the free floor of the room lets the thing go (the building stays chosen)
         GG.waehle('bau', selM().id);
-        e.stopImmediatePropagation();
+        meins(e);
       }
     },
     true

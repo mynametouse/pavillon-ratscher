@@ -18,6 +18,7 @@ import { GBINNEN } from '../gbau/gb_innen.js';
 import { GGDINGE } from './gg_dinge.js';
 import { GGINNENRAUM } from './gg_innen_raum.js'; // natur-innen
 import { GGINNENBUENDEL } from './gg_innen_buendel.js'; // natur-innen
+import { GGINNENSCHATTEN } from './gg_innen_schatten.js'; // natur-innen
 export const GGINNEN = (() => {
   const S = { gebaut: 0, dinge: 0, fehlt: 0, eigen: 0, ms: 0, lite: false }; // counted for the tests and the feature doc
   const NAH = 35;
@@ -104,7 +105,7 @@ export const GGINNEN = (() => {
     if (t.d && t.d.seil) GGINNENRAUM.seil(t, g); // natur-innen: the cord from the rafters down to a lamp
     g.updateMatrixWorld(true);
   }
-  const sigOf = I => JSON.stringify(I.liste) + '|' + (lite() ? 1 : 0);
+  const sigOf = (I, it) => JSON.stringify(I.liste) + '|' + (lite() ? 1 : 0) + '|' + ((it.o || {}).is || ''); // natur-innen: is – the colours of the cloths
   // the things of one building made, or taken over from before (the same thing at the same index keeps its group)
   function lade(L) {
     const id = L.it.id,
@@ -115,7 +116,7 @@ export const GGINNEN = (() => {
     if (old) GGINNENBUENDEL.loese(old); // natur-innen
     group.name = 'gginnen:' + id;
     if (group.parent !== L.group) L.group.add(group);
-    const E = { id, L, sig: sigOf(I), group, things: [], wait: 0 };
+    const E = { id, L, sig: sigOf(I, L.it), group, things: [], wait: 0 };
     // registered before the things are made: a thing made at once (built, or a model already loaded) calls back right away
     ALL.set(id, E);
     const pool = new Map();
@@ -128,6 +129,7 @@ export const GGINNEN = (() => {
       const p = pool.get(e.d);
       if (p && p.length) {
         t.g = p.shift();
+        GGDINGE.farbwelt(t.g, (L.it.o || {}).is); // natur-innen
         stelle(t, zf);
         return;
       }
@@ -145,6 +147,7 @@ export const GGINNEN = (() => {
           return;
         }
         t.g = g;
+        if ((L.it.o || {}).is) GGDINGE.farbwelt(g, L.it.o.is); // natur-innen
         group.add(g);
         stelle(t, zf);
         S.dinge++;
@@ -164,6 +167,7 @@ export const GGINNEN = (() => {
     const E = ALL.get(id);
     if (!E) return;
     GGINNENBUENDEL.loese(E); // natur-innen
+    GGINNENSCHATTEN.weg(E.group); // natur-innen
     for (const t of E.things) weg(t);
     E.things = [];
     if (E.group.parent) E.group.parent.remove(E.group);
@@ -189,7 +193,7 @@ export const GGINNEN = (() => {
         continue;
       }
       if (E) {
-        if (E.L !== L || E.sig !== sigOf(I)) lade(L);
+        if (E.L !== L || E.sig !== sigOf(I, L.it)) lade(L);
         continue;
       }
       if (!I.liste.length && !(I.raum.eingebaut || []).length) continue;
@@ -210,6 +214,7 @@ export const GGINNEN = (() => {
       if (vis && window.GBBUENDEL && !window.GBBUENDEL.innen(E.L)) vis = false; // garten-buendel-plan: a closed house seen from far
       if (vis && !GGINNENBUENDEL.sichtbar(E.L)) vis = false; // natur-innen: no opening faces the camera
       GGINNENBUENDEL.takt(E); // natur-innen: one mesh per material while nobody furnishes
+      GGINNENSCHATTEN.takt(E); // natur-innen: the soft shades where things touch
       if (E.group.visible !== vis) {
         E.group.visible = vis;
         markDirty(true);

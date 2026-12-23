@@ -355,6 +355,7 @@ gbau/gb_innen_raum.js       # natur-innen walls, ceiling and floor inside: board
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
 gg/gg_innen_raum.js         # natur-innen the ready rooms, walls, ceiling and floor in the properties; cords of hanging things; daylight in a room (GGINNENRAUM)
 gg/gg_innen_buendel.js      # natur-innen the things of a room merged per material, the small ones only from near (GGINNENBUENDEL)
+gg/gg_innen_schatten.js     # natur-innen soft shades under and behind the things of a room, in its corners (GGINNENSCHATTEN)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
 gg/gg_dinge_tun.js         # natur-aussen pieces that move: a wind chime that rings, a pump's handle and its water (GGTUN)

@@ -16,7 +16,7 @@ import { MAT } from '../core/mats.js';
 import { KM, PAL } from '../garden/garten_kit.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGDATEN } from './gg_dinge_daten.js';
-import { INNENBILD, INNENMAT } from './gg_dinge_innen_bild.js'; // natur-innen
+import { INNENBILD, INNENMAT, INNENWELT } from './gg_dinge_innen_bild.js'; // natur-innen
 import { GGBILDER } from './gg_dinge_bilder.js'; // natur-aussen
 import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen: flames that move, halos, sparks – and the lamps that light what is near
 
@@ -451,6 +451,26 @@ export const GGDINGE = (() => {
     SMAT.set(key, m);
     return m;
   }
+  // natur-innen: the cloths of a thing in the colours of a room's world (INNENWELT) – its materials exchanged, the geometry shared as ever; '' or
+  // 'natur': as they were
+  function farbwelt(g, welt) {
+    g.traverse(m => {
+      if (!m.isMesh || Array.isArray(m.material) || m.userData.flamme || m.userData.leucht) return;
+      let k = m.userData.stoff;
+      if (k === undefined) {
+        k = '';
+        for (const [q, v] of SMAT) if (v === m.material) k = q;
+        m.userData.stoff = k;
+      }
+      if (!k) return;
+      const b = SMAT.get(k),
+        n = INNENWELT.mat(welt, k, b) || b;
+      if (m.material !== n) {
+        m.material = n;
+        markDirty();
+      }
+    });
+  }
   function baue(d, T = D.teile(d.id)) {
     const by = new Map(),
       col = new THREE.Color(),
@@ -704,6 +724,7 @@ export const GGDINGE = (() => {
     platz,
     info,
     fuss, // natur-aussen
+    farbwelt, // natur-innen
     lichter: id => (PROTO.get(id) && PROTO.get(id).LI) || null, // natur-aussen: its flames, halos and lamps (tests)
     ausTeilen, // natur-aussen (and the two below)
     freigeben,

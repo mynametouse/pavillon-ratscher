@@ -17,7 +17,7 @@ import { HAUS1 } from './details_haus1.js';
 import { HI } from './details_haus1_innen.js';
 export const BDACH = (() => {
   // (what light reaches it from below comes back from floor and walls, not from the brown earth outside: garden/garten_kit.js KM.ceil)
-  const HOLZ = dimIndoor(twin(MAT.larch, { color: 0xe4c49a }), 0.95, 0.85);
+  const HOLZ = dimIndoor(twin(MAT.larch, { color: 0xe4c49a }), 0.9, 0.85);
   const { nah, merke, stab } = HAUS1;
   const { sin, PI } = Math;
   // a flat piece standing across x: outline P [[y, z] …] (counter-clockwise seen from +x), d thick from x on; the wood's grain along y
@@ -182,6 +182,7 @@ export const BDACH = (() => {
     }
     ablage(g, Z, z1);
     trocken(g, Z[1] - SW / 2 - D, z0);
+    behang(g, xi0, 0, 2.9, 1.02, 0.62);
     // ---- the shoulder camera stays below the slopes and the ties (surfaces nobody reaches) ----
     for (const [a, b] of [
       [0, 0.5],
@@ -366,6 +367,90 @@ export const BDACH = (() => {
       { cast: false }
     );
     merke('bungalow', 'trockenblumen', 'Sommerblumen, kopfüber zum Trocknen am Balken über dem Tisch');
+  }
+  // a woven hanging on the plaster of the back gable, what one sees first on coming in: the cloth of the runner on the floor (the style paints both), on a
+  // turned rod from two nails, its fringe below. Its middle at y, the rod at z, w wide, h long
+  function behang(g, x, y, z, w, h) {
+    const n = 14,
+      m = 6,
+      pos = [],
+      uv = [],
+      ix = [];
+    for (let j = 0; j <= m; j++)
+      for (let i = 0; i <= n; i++) {
+        const u = i / n,
+          v = j / m,
+          // it hangs in soft folds, the lower corners a little forward
+          d = 0.019 + 0.005 * sin(u * 9 + 0.7) * v + 0.009 * v * v * Math.abs(2 * u - 1) ** 3;
+        pos.push(x + d, z - 0.012 - v * h, -(y - w / 2 + u * w));
+        uv.push(v * h, u * w);
+        if (i < n && j < m) {
+          const a = j * (n + 1) + i;
+          ix.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2);
+        }
+      }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    // (the side that faces the room)
+    const a = new THREE.Vector3(...pos.slice(0, 3)),
+      b = new THREE.Vector3(...pos.slice(3 * (n + 1), 3 * (n + 1) + 3)).sub(a),
+      c = new THREE.Vector3(...pos.slice(3, 6)).sub(a);
+    if (b.cross(c).x < 0) for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]];
+    geo.setIndex(ix);
+    geo.computeVertexNormals();
+    const me = new THREE.Mesh(geo, KM.rag);
+    me.castShadow = false;
+    me.receiveShadow = true;
+    g.add(me);
+    tagPh(me);
+    nah(
+      g,
+      0.4,
+      G => {
+        HI.anWand(G, 'y', x, 1, y - w / 2, y + w / 2, z - h, z, 0.05, 2);
+        put(G, new THREE.CylinderGeometry(0.011, 0.011, w + 0.12, 12), MAT.oak, x + 0.022, y, z, {
+          rx: PI / 2,
+          cast: false,
+        });
+        for (const s of [-1, 1]) {
+          put(G, new THREE.SphereGeometry(0.019, 12, 9), MAT.oak, x + 0.022, y + s * (w / 2 + 0.066), z, {
+            cast: false,
+          });
+          stab(
+            G,
+            [x, y + s * w * 0.36, z + 0.014],
+            [x + 0.036, y + s * w * 0.36, z + 0.02],
+            0.0026,
+            MAT.blacksteel,
+            6,
+            0.0026,
+            {
+              cast: false,
+            }
+          );
+        }
+        // the warp's ends, knotted in little bundles
+        for (let i = 0; i < 24; i++) {
+          const q = y - w / 2 + ((i + 0.5) * w) / 24,
+            v = 0.034 + 0.009 * sin(i * 2.7);
+          stab(
+            G,
+            [x + 0.022, q, z - 0.012 - h],
+            [x + 0.021, q + 0.006 * sin(i * 1.9), z - 0.012 - h - v],
+            0.0032,
+            KM.twine,
+            4,
+            0.0052,
+            {
+              cast: false,
+            }
+          );
+        }
+      },
+      { cast: false }
+    );
+    merke('bungalow', 'behang', 'Gewebter Wandbehang im hinteren Giebel');
   }
   return { HOLZ, bauen, scheibe };
 })();

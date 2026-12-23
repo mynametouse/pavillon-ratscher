@@ -22,6 +22,7 @@ import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGFEUER } from './gg_feuer.js';
 import { GGABEND } from './gg_dinge_abend.js'; // natur-aussen
+import { GGINNENRAUM } from './gg_innen_raum.js'; // natur-innen
 export const GGNUTZEN = (() => {
   const S = { acts: 0, lampen: 0, sitzt: 0, licht: 0 };
   // per building: { sig, acts: [ids], lamps: [lamp] }
@@ -611,7 +612,18 @@ export const GGNUTZEN = (() => {
       if (lp.hand && lp.hand.nacht !== nt) lp.hand = null;
       const nah = !!o && Math.hypot(o[0] - L.it.x, o[1] - L.it.y) < 40,
         // natur-aussen: in the evening the lights of the garden burn, candles, lanterns and torches too (GGABEND.alle: the switch in the menu)
-        want = lp.hand ? lp.hand.an : innen(lp.id) ? lp.elektrisch && nt && nah : GGABEND.an;
+        // natur-innen: in a room the light one has chosen for its evenings (o.il): which lamps burn by themselves, how bright
+        LI = innen(lp.id) ? GGINNENRAUM.lampe(lp, L) : null,
+        want = lp.hand ? lp.hand.an : LI ? LI.an && nah : GGABEND.an;
+      if (LI) {
+        const v = +((lp.n.staerke || 1) * (lp.elektrisch ? 3.2 : 2.4) * (lp.hand ? Math.max(1, LI.k) : LI.k)).toFixed(
+          2
+        );
+        if (lp.rec.inten !== v) {
+          lp.rec.inten = v;
+          if (GARTEN.cur() === lp.key) safe(() => GARTEN.place(true));
+        }
+      }
       setze(lp, want);
       // a lamp whose thing has just loaded shows its glow
       const t = GGINNEN.dinge(lp.id).find(q => q.i === lp.i);
