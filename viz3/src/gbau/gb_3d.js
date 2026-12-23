@@ -996,9 +996,10 @@ export const GB3D = (() => {
   ]);
   const keyOf = it =>
     it.typ +
+    (it.o && it.o.qLaden ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') + // natur-budget: a house with flower boxes
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
-    (PFL.has(it.typ) || (it.o && it.o.qLaden) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '');
+    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '');
   const rotOf = it => {
     const a = (it.az * Math.PI) / 180;
     return { cx: it.x, cy: it.y, c: Math.sin(a), s: Math.cos(a) };

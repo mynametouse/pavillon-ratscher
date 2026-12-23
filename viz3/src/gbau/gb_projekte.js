@@ -12,9 +12,9 @@
 //   GBPROJ.text(L, o)                                       the project list as text (copy, print)
 // garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
-import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 export const GBPROJ = (() => {
   const VON = 2026,
     BIS = 2040;
