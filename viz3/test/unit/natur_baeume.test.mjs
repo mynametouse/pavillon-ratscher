@@ -198,6 +198,25 @@ test('the old apple tree’s crown: sprays on the model’s own boughs, inside t
   );
 });
 
+test('the model’s boughs: what hangs together stays, crumbs in the air go', () => {
+  // two boughs of forty small pieces each that touch end to end, and three crumbs a hand's width off
+  const pos = [],
+    idx = [],
+    stueck = (x, y, z) => {
+      const b = pos.length / 3;
+      pos.push(x, y, z, x + 0.06, y, z, x + 0.03, y + 0.02, z, x + 0.03, y, z + 0.02);
+      idx.push(b, b + 1, b + 2, b, b + 1, b + 3);
+    };
+  for (let i = 0; i < 40; i++) (stueck(i * 0.06, 1, 0), stueck(i * 0.06, 2, 0.3));
+  for (let i = 0; i < 3; i++) stueck(1 + i * 0.4, 1.5, 0.15);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  assert.equal(BAUMAPFEL.ohneLose(g), 6);
+  assert.equal(g.index.count / 3, 160);
+  assert.equal(BAUMAPFEL.ohneLose(g), 0, 'done once, nothing is left to take');
+});
+
 test('the kinds: every one has a size, a leaf picture that is there, days of its own if it loses its leaves', () => {
   const da = f => fs.existsSync(new URL('../../extra/natur-baeume/dist/tree/' + f + '.webp', import.meta.url)),
     keys = BAUMARTEN.LISTE.map(k => k.key);

@@ -165,7 +165,8 @@ export const LAUBJAHR = (() => {
       Q = new THREE.Quaternion(),
       S = new THREE.Vector3(),
       { min, max } = BAUMAPFEL.STAMM,
-      ORIG = (window.HEUTEFIX && window.HEUTEFIX.ORIG) || [];
+      ORIG = (window.HEUTEFIX && window.HEUTEFIX.ORIG) || [],
+      lose = new Set();
     for (const [idx, R] of REG) {
       const e = R.inst.find(([im]) => {
         const m = Array.isArray(im.material) ? im.material[0] : im.material;
@@ -185,6 +186,16 @@ export const LAUBJAHR = (() => {
       P.set(min[0] - gb.min.x * S.x, min[1] - gb.min.y * S.y, min[2] - gb.min.z * S.z);
       M.multiply(N.compose(P, Q.identity(), S).invert());
       M.decompose(P, Q, S);
+      // (its boughs lost some crumbs that hang in the air: the same scale as the trunk's mesh or their own – measured by its box of floats)
+      for (const [ast] of R.inst) {
+        const m = Array.isArray(ast.material) ? ast.material[0] : ast.material;
+        if (!m || !/^island_tree_02_branches$/i.test(m.name || '') || lose.has(ast.geometry)) continue;
+        lose.add(ast.geometry);
+        if (!ast.geometry.boundingBox) ast.geometry.computeBoundingBox();
+        const b = ast.geometry.boundingBox,
+          w = 4.2077 / Math.max(1e-6, b.max.x - b.min.x); // (the boughs reach 4.21 m across in the model)
+        S0.lose = (S0.lose || 0) + BAUMAPFEL.ohneLose(ast.geometry, [w, w, w]);
+      }
       const o = ORIG[idx] ? LAGE.nach(ORIG[idx][0], ORIG[idx][1]) : null; // (lage: the list is kept as drawn)
       L.push({ idx, m: new THREE.Matrix4().compose(o ? P.set(o[0], P.y, -o[1]) : P, Q, S), R });
     }

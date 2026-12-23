@@ -7,6 +7,7 @@
 //   BAUMAPFEL.orte()             [[x, y, z, dx, dy, dz, size 0…1] …] in the model's metres (y up, the trunk's foot at the origin)
 //   BAUMAPFEL.krone(o)           → BufferGeometry: leaf cards as the kit makes them (four vertices a card, two crossed cards a spray)
 //                                o: gross: a spray's length at size 1 (the model's metres), je: sprays a place, saat
+//   BAUMAPFEL.ohneLose(geo, sk)  the model's boughs without the crumbs that hang in the air → how many triangles went
 //   BAUMAPFEL.STAMM              the trunk's box in the model's metres – how the model's own mesh lies in its frame (garden/laub_jahr.js)
 // Pure: no page, no clock (viz3/test/unit/natur_baeume.test.mjs).
 import * as THREE from 'three';
@@ -99,5 +100,58 @@ export const BAUMAPFEL = (() => {
     geo.computeBoundingSphere();
     return geo;
   }
-  return { STAMM, orte, krone };
+  // The model's boughs are some 1600 single pieces; a hundred crumbs of them hang in the air beside the crown (what carried them was left out when the
+  // model was made smaller). Pieces that touch (a grid of g metres) belong together; groups of less than `min` triangles go. sk: metres per unit of
+  // the geometry [x, y, z]. Changes the geometry's index → how many triangles went
+  function ohneLose(geo, sk = [1, 1, 1], g = 0.05, min = 60) {
+    const P = geo.attributes.position,
+      I = geo.index.array,
+      n = P.count,
+      pa = Int32Array.from({ length: n }, (_, i) => i),
+      von = i => {
+        while (pa[i] !== i) {
+          pa[i] = pa[pa[i]];
+          i = pa[i];
+        }
+        return i;
+      },
+      zu = (a, b) => {
+        a = von(a);
+        b = von(b);
+        if (a !== b) pa[Math.max(a, b)] = Math.min(a, b);
+      },
+      V = new Map(),
+      N = 2048;
+    for (let t = 0; t < I.length; t += 3) (zu(I[t], I[t + 1]), zu(I[t], I[t + 2]));
+    for (let i = 0; i < n; i++) {
+      const z = [P.getX(i), P.getY(i), P.getZ(i)].map((v, k) => Math.floor((v * sk[k]) / g) + N / 2),
+        k = (z[0] * N + z[1]) * N + z[2];
+      V.has(k) ? zu(i, V.get(k)) : V.set(k, i);
+    }
+    // (the neighbours of a cell, each pair once)
+    const NACH = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+      [1, 1, 0],
+      [1, 0, 1],
+      [0, 1, 1],
+      [1, -1, 0],
+      [1, 0, -1],
+      [0, 1, -1],
+    ].map(([a, b, c]) => (a * N + b) * N + c);
+    for (const [k, i] of V)
+      for (const d of NACH) {
+        const j = V.get(k + d);
+        if (j != null) zu(i, j);
+      }
+    const gross = new Map();
+    for (let t = 0; t < I.length; t += 3) gross.set(von(I[t]), (gross.get(von(I[t])) || 0) + 1);
+    const L = [];
+    for (let t = 0; t < I.length; t += 3) if (gross.get(von(I[t])) >= min) L.push(I[t], I[t + 1], I[t + 2]);
+    const weg = (I.length - L.length) / 3;
+    if (weg) geo.setIndex(L);
+    return weg;
+  }
+  return { STAMM, orte, krone, ohneLose };
 })();
