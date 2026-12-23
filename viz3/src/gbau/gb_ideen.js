@@ -4475,6 +4475,7 @@ export const GBIDEEN = (() => {
       baum: id => !!(db && db.byId.get(id) && GPMODEL.isTree(db.byId.get(id))),
       grenze: site.boundary,
       gut: () => !pruefe({ items: [], pflanzen: W.pflanzen }, site, db, {}).some(e => !e.ok),
+      alles: () => pruefe({ items: W.items, pflanzen: W.pflanzen }, site, db, {}).filter(e => !e.ok).length,
       // (v26-stimmig: what stands in soft forms; the old gardens in straight pieces stay as they are)
       krone: W.organ
         ? id => {

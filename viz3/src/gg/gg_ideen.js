@@ -1143,10 +1143,10 @@ export const GGIDEEN = (() => {
       c.G.bild && !R.bestand
         ? `<span class="gg-fertig-bild gg-stil-bild">${c.svg}<img class="gg-fertig-t" src="${BASE}gaerten/stil-${esc(c.G.id)}.jpg" alt="" loading="lazy" decoding="async"></span>`
         : c.svg,
-    zeile: zeile(c.idee),
+    zeile: `${eur(c.idee.kosten.alles)} · ${GBIDBLICK.lichter(c.idee)} Lichter`, // (v26-stimmig: as the ten gardens say it)
     text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',
-    such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz,
+    such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz + ' ' + (c.G.such || ''),
     an: () => R.gezeigt === c.idee,
     klick: immer =>
       karteKommt(
@@ -1347,7 +1347,8 @@ export const GGIDEEN = (() => {
       if (r && r.ok) {
         gewachsen(idee);
         R.letzte = null;
-        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
+        // (its name and what it is about stand right above: gg/gg_fertig.js kopf)
+        R.status = `Liegt in Entwurf ${r.entwurf}. So sieht der Garten in zehn Jahren aus.`;
       }
       return r;
     },

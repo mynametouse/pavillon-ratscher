@@ -4,6 +4,7 @@
 //   GBIDSINN.nachsehen(items, pflanzen, { bau, baum, grenze, gut })   changes both lists in place → { wege: ways that stop earlier, pflanzen: trees put aside }
 //     bau(typ, o)  a built thing (GBBAU.build, remembered) · baum(id)  is it a tree or a shrub with wood? · grenze  the plot's outline
 //     gut()  what the plant adviser says to the lists as they are now: a tree only moves where he has nothing against it
+//     alles()  v26-stimmig: how much both advisers find in the lists as they are now (a crown may grow over an arbour or a fire)
 //     krone(id)  v26-stimmig: how far its twigs reach at the height of the eye after ten years (0: one looks over it) – nobody walks through a crown
 import { GBFORM } from './gb_form.js';
 import { GBREGELN } from './gb_regeln.js';
@@ -61,7 +62,7 @@ export const GBIDSINN = (() => {
     it.o = Object.assign({}, it.o, neu.o);
     return true;
   }
-  function nachsehen(items, pflanzen, { bau, baum, grenze, gut, krone }) {
+  function nachsehen(items, pflanzen, { bau, baum, grenze, gut, krone, alles }) {
     const W = items.filter(istWeg),
       S = solide(items, bau),
       aus = { wege: 0, pflanzen: 0 };
@@ -105,38 +106,51 @@ export const GBIDSINN = (() => {
           break suche;
         }
     }
-    if (krone) aus.pflanzen += kronen(pflanzen, L, { frei, gut, krone, baum, items });
+    if (krone) aus.pflanzen += kronen(pflanzen, L, { frei, gut, krone, baum, items, B, alles });
     return aus;
   }
   // v26-stimmig: the way of the self-supplier's garden ran between two apple trees; on foot one saw nothing but leaves. So a crown stays off a way as far as it
   // will reach after ten years, half a metre more off the main way (the longest; the camera walks behind the one who walks there). A tree that has herbs of its
   // own round it stays where it is, and so does one that finds no better place within two and a half steps.
-  function kronen(pflanzen, L, { frei, gut, krone, baum, items }) {
+  function kronen(pflanzen, L, { frei, gut, krone, baum, items, B, alles }) {
     const lang = w => w.L.reduce((s, p, i) => (i ? s + hypot(p[0] - w.L[i - 1][0], p[1] - w.L[i - 1][1]) : 0), 0),
       haupt = L.reduce((a, b) => (lang(b) > lang(a) ? b : a)),
       beete = items
         .filter(it => /^(beet|hecke|mauer)-frei$/.test(it.typ) && it.o.f)
         .map(it => GBFORM.welt(it, GBFORM.umriss(it.o.f)).map(p => [p[0], p[1]]));
-    let n = 0;
+    let n = 0,
+      fund = -1; // (what the advisers find before the first tree moves; asked only when one does)
     for (const q of pflanzen) {
       const R = krone(q.id);
       if (!R || pflanzen.filter(z => !baum(z.id) && hypot(z.x - q.x, z.y - q.y) < 2.9).length > 1) continue;
       // how much of the crown hangs over a way (0: none)
       const ueber = p => L.reduce((m, w) => max(m, R + (w === haupt ? 0.5 : 0) - (linD(p, w.L) - w.b / 2)), 0),
         alt = [q.x, q.y],
-        u0 = ueber(alt);
+        u0 = ueber(alt),
+        // (nor over the roof of an arbour: it grows on after the ten years)
+        dach = p => B.every(P => polD(p, P) > R + 1 || polD(p, P) >= polD(alt, P));
       if (u0 < 0.35) continue;
       const K = [];
       for (let s = 0.4; s < 2.5; s += 0.3)
         for (let i = 0; i < 16; i++) {
           const p = [r2(q.x + cos((i * PI) / 8) * s), r2(q.y + sin((i * PI) / 8) * s)],
             u = ueber(p);
-          if (u < u0 - 0.3 && frei(p, 0.35, q) && beete.every(P => polD(p, P) > 0.25)) K.push([u + 0.12 * s, p]);
+          if (u < u0 - 0.3 && frei(p, 0.35, q) && dach(p) && beete.every(P => polD(p, P) > 0.25))
+            K.push([u + 0.12 * s, p]);
         }
       K.sort((a, b) => a[0] - b[0]);
+      // (both advisers together take a tenth of a second: they are asked where an arbour or a fire is near)
+      const nah = p =>
+        items.some(
+          it =>
+            !/-frei$/.test(it.typ) &&
+            (it.typ !== 'ding' || /feuer|korb|grill|ofen/.test(((it.o.moebel || [])[0] || {}).d || '')) &&
+            hypot(it.x - p[0], it.y - p[1]) < R + 5.5
+        );
       for (const [, p] of K.slice(0, 8)) {
+        if (alles && fund < 0 && nah(p)) fund = alles();
         [q.x, q.y] = p;
-        if (!gut || gut()) {
+        if ((!gut || gut()) && (!alles || !nah(p) || alles() <= fund)) {
           n++;
           break;
         }

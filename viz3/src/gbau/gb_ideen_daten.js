@@ -612,7 +612,8 @@ export const GBIDAT = (() => {
       beste: [10, 2, 5], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['teichplatz', 'hinten'],
       bild: true,
-      name: 'Japanisch inspiriert',
+      name: 'Japanisch', // (v26-stimmig: names that fit on a card; such: further words for the search)
+      such: 'japanisch inspiriert Zen',
       idee: 'Wenig, und das mit Bedacht: Wasser, Kies, Steine, ein Ahorn.',
       kurz: 'Kies, Wasser, Ahorn',
       text: 'Nach japanischem Vorbild mit Pflanzen, die hier wachsen: eine Kiesfläche mit Trittsteinen am Teich, Feldahorn statt Fächerahorn, Felsenbirne statt Kirsche, ein Holzdeck zum Schauen, dunkles Holz, viel Ruhe.',
@@ -717,7 +718,8 @@ export const GBIDAT = (() => {
       beste: [5, 2, 1], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['rabatten'],
       bild: true,
-      name: 'Englischer Landhausgarten',
+      name: 'Landhausgarten',
+      such: 'Englischer Landhausgarten englisch Cottage',
       idee: 'Ein Rasen wie ein See, und an beiden Ufern Staudenbeete, die mit jedem Monat ihre Farbe wechseln.',
       kurz: 'Rasen, Staudenbeete, Rosenbögen',
       text: 'Ein englischer Landhausgarten: ein Rasen wie ein See mit tiefen Staudenbeeten an beiden Ufern, Rosenbögen zwischen den Gartenräumen, Hecken, eine weiße Laube und eine Pergola mit Wein.',
@@ -822,7 +824,8 @@ export const GBIDAT = (() => {
       beste: [9, 4, 3], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['kiesgarten'],
       bild: true,
-      name: 'Mediterran, winterhart',
+      name: 'Mediterran',
+      such: 'winterhart Süden Italien Toskana',
       idee: 'Warmer Kies, graues Laub und Wein über dem Tisch: ein Stück Süden, das den Winter übersteht.',
       kurz: 'Kies, Lavendel, Pergola mit Wein',
       text: 'Mediterran mit winterharten Pflanzen: ein Platz aus Kies mit Feuerkorb und Liegestühlen, ringsum Lavendel, Thymian und Fetthenne, eine Pergola mit Wein über dem Tisch, Quitte und Mispel, warme Ockertöne.',
@@ -878,7 +881,8 @@ export const GBIDAT = (() => {
       beste: [9, 8, 4], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['lichtung'],
       bild: true,
-      name: 'Skandinavisch, Wald',
+      name: 'Skandinavisch',
+      such: 'Wald Waldgarten nordisch Norden',
       idee: 'Eine Lichtung zwischen Bäumen, und an ihrem Rand ein Deck in der Abendsonne.',
       kurz: 'Lichtung, Holzdeck, Sauna',
       text: 'Skandinavisch: eine Lichtung zwischen Kiefern, Lärchen und Ebereschen, Walderdbeeren und Bärlauch im Schatten, ein Holzdeck am Rand, Feuerstelle und Sauna in Schwedenrot.',

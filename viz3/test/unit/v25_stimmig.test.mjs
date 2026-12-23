@@ -49,6 +49,13 @@ test('every garden and every style says what it is about in one sentence – cal
   }
   assert.equal(new Set(ALLE.map(g => g.idee)).size, ALLE.length);
 });
+test('the names fit on a card (two side by side in the shelf), and none reads like the beginning of another one’s', () => {
+  // („Bauerngarten mit …“ stood beside „Bauerngarten“, „Duft- und Kräuterg…“ and „Garten für lange T…“ below them)
+  for (const g of ALLE) {
+    assert.ok(g.name.length <= 17, `${g.name}: ${g.name.length} letters`);
+    for (const h of ALLE) if (h !== g) assert.ok(!h.name.startsWith(g.name.slice(0, 11)), `${g.name} – ${h.name}`);
+  }
+});
 test('one planting comes back in all beds, a second one stands only beside the main piece; one meadow, one more at most between gate and house', () => {
   for (const g of ALLE) {
     const beete = DA.get(g.id)

@@ -1,6 +1,6 @@
-# v26-stimmig: the ten ready-made gardens and the eight styles by day and in the evening (viz3/test/v25_stimmig.py; kurz: without winter and paint), two photos for the corners
-v25_stimmig:kurz,regal,selbstversorger,landhaus,naturgarten
-v25_stimmig:kurz,bauerngarten,japanisch,modern
-v25_stimmig:kurz,wald,mediterran,tafelgarten,bachgarten,haengematte,abendgarten
-natur_szenen:karten=kino+bachspiel
-v25_stimmig:kurz,duftgarten,waldrandgarten,rosenbogen,bienenwiese,familiengarten,sternengarten
+# v26-stimmig: the ten ready-made gardens and the eight styles by day and in the evening (viz3/test/v25_stimmig.py; kurz: without winter and paint; suche: what the black frame in „Skandinavisch“ is)
+v25_stimmig:kurz,suche,wald,japanisch,tafelgarten,bachgarten
+v25_stimmig:kurz,selbstversorger,landhaus,haengematte,abendgarten
+v25_stimmig:kurz,naturgarten,modern,duftgarten,waldrandgarten
+v25_stimmig:kurz,bauerngarten,mediterran,rosenbogen,bienenwiese
+v25_stimmig:kurz,regal,familiengarten,sternengarten
