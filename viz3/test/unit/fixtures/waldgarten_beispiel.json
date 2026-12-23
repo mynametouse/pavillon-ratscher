@@ -949,7 +949,7 @@
     "breit": 6.3,
     "kg": 0,
     "saetze": [
-     "Die Weide steht heute schon da, 8 m hoch."
+     "Die Weide steht heute schon da, 7 m hoch."
     ]
    },
    "b:1": {
@@ -978,7 +978,7 @@
     "breit": 8.4,
     "kg": 0,
     "saetze": [
-     "Der Laubbaum steht heute schon da, 14 m hoch."
+     "Der Laubbaum steht heute schon da, 12 m hoch."
     ]
    }
   },
@@ -1018,7 +1018,7 @@
      "b:0"
     ],
     "m2": 45.8,
-    "satz": "Zwei Schwarze Johannisbeeren, Erbsenstrauch, Goumi und eine weitere Art, dazu ein Baum von heute."
+    "satz": "Zwei Schwarze Johannisbeeren, Erbsenstrauch, Goumi und eine weitere Art, dazu ein Strauch von heute."
    },
    {
     "id": "staude",

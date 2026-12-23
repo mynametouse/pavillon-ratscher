@@ -40,7 +40,7 @@ export const GPWALDTIERE = (() => {
     const K = G.K,
       hat = f => K.some(f),
       namen = f => [...new Set(K.filter(f).map(k => k.e.name.replace(/\s*\(.*?\)/g, '')))],
-      busch = K.filter(k => !k.heute && k.w.stockwerk === 'strauch' && k.h > 1),
+      busch = K.filter(k => k.w.stockwerk === 'strauch' && k.h > 1),
       wort = L => T.liste(L.slice(0, 2)),
       bach = typeof S.brook === 'function' || (S.bach && S.bach.line);
     // three shrubs close together are a hedge to a bird
@@ -67,7 +67,7 @@ export const GPWALDTIERE = (() => {
         : false;
     H.stein = n.stein ? ['warme Steine', 'warme Steine'] : false;
     H['offene-erde'] = n.sand ? ['offene Erde', 'offene Erde'] : false;
-    const hohl = namen(k => !k.heute && HOHL.test(k.p.id));
+    const hohl = namen(k => k.p && HOHL.test(k.p.id));
     H.stengel = Z.X.some(e => /insektenhotel|insektenhaus/.test(e.typ + ding(e)))
       ? ['Insektenhotel', 'ein Insektenhotel']
       : hohl.length

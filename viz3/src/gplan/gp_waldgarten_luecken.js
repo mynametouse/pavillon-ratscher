@@ -125,8 +125,8 @@ export const GPWALDLUECKEN = (() => {
       anzahl = (p, w) => {
         const eine = (PI * (M.finalSize(p).w / 2) ** 2 * bienen(w)) / 6,
           fehlt = max(...deckt(p).map(m => SOLL - wert[m - 1]), 0.1),
-          z = min(p.schicht === 'baum' || p.schicht === 'strauch' ? 3 : 24, max(1, Math.ceil((fehlt * 1.1) / eine)));
-        return [max(z, w.stockwerk === 'krone' || w.stockwerk === 'unterkrone' ? 1 : z), min(1, (z * eine) / fehlt)];
+          z = min({ baum: 1, strauch: 3 }[p.schicht] || 24, max(1, Math.ceil((fehlt * 1.1) / eine)));
+        return [z, min(1, (z * eine) / fehlt)];
       };
     return suche(
       Z,
@@ -137,7 +137,12 @@ export const GPWALDLUECKEN = (() => {
         (bienen(w) / 8 + (1.6 * deckt(p).length) / bl.length) * anzahl(p, w)[1] - (anzahl(p, w)[0] > 12 ? 0.8 : 0),
       n
     ).map(([p, w]) =>
-      vorschlag(p, w, grund(p, w, `blüht ${T.im(deckt(p))}`, 'bienen'), max(anzahl(p, w)[0], N[w.stockwerk] || 1))
+      vorschlag(
+        p,
+        w,
+        grund(p, w, `blüht ${T.im(deckt(p))}`, 'bienen'),
+        p.schicht === 'baum' ? 1 : max(anzahl(p, w)[0], N[w.stockwerk] || 1)
+      )
     );
   };
   function finde(Z, G, R) {
