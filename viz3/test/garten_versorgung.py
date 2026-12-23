@@ -39,7 +39,7 @@ with lib.browser() as b:
         E("GBAU.add('gewaechshaus', -6, -6, {}); GBAU.add('dusche', -2, -9, {}); GBAU.add('laube', -10, -12, {}); GBAU.add('wassertank', -3, -12, {}); GG.ansicht('vogel', { x: -5, y: -9, r: 16, fokus: null })")
         steps(40)
         E("GBAU.clear()"); steps(6)
-        E("window.K0 = new Set(GAME.R.info.programs.map(p => p.id))")
+        E("window.K0 = new Set(GAME.R.info.programs.map(p => p.id)); window.K1 = new Set(GAME.R.info.programs.map(p => p.name).filter(Boolean))")
         pg.click('#ggtop [data-knopf="versorgung"]', timeout=20000)
         rest()
         st = J("({ gew: [...document.querySelectorAll('#ggvs .gg-vs-l b')].map(e => e.textContent), m: document.querySelectorAll('#ggvs .gg-vs-m').length, st: document.querySelectorAll('#ggvs .gg-vs-st li').length, bib: getComputedStyle(document.getElementById('ggbib')).display, ms: GGVS.stand.ms })")
@@ -108,9 +108,10 @@ with lib.browser() as b:
         steps(3)
         ck('Esc closes it, the library is back', J("[GGVS.an, document.getElementById('ggvs').hidden, getComputedStyle(document.getElementById('ggbib')).display !== 'none']") == [False, True, True])
         ck('watching: a device brings its steps along', E("(() => { const i = GBAU.state.items.find(q => GBKAT.typ(q.typ).vs && GBKAT.typ(q.typ).vs.art === 'speicher'); return !!i && GGSCHAU.plan(GBAU.built(i)).schritte.length >= 4; })()"))
+        # (the garden's own boards – program „boards“ – are compiled once more under other lights: that is no new one)
         # (a flight may bring a far thing with a program of its own into the picture: only the devices' own materials count)
         pr = J("""(() => { const out = []; for (const L of GB3D.LIVE.values()) if (GBKAT.typ(L.it.typ).vs || L.it.typ === 'leitung') L.group.traverse(o => { if (!o.isMesh) return;
-          const p = GAME.R.properties.get(o.material).currentProgram; if (p && !K0.has(p.id)) out.push(L.it.typ); }); return out; })()""")
+          const p = GAME.R.properties.get(o.material).currentProgram; if (p && !K0.has(p.id) && !(p.name && K1.has(p.name))) out.push([L.it.typ, p.name, o.material.color.getHexString()]); }); return out; })()""")
         ck('the devices bring no new shader program', pr == [], json.dumps(pr))
     except Exception as ex:
         import traceback
