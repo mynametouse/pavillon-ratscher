@@ -1,0 +1,6 @@
+# V25, first load: the shelves and heights with the new groups, the finished gardens after stimmig, sinn and blick, grass after blick and roboter, power with the new mower
+natur_ordnung
+garten_klar
+natur_gaerten
+natur_strom
+bewuchs
