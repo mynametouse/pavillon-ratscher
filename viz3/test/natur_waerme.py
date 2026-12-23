@@ -1,6 +1,8 @@
 # natur waerme: heat in the garden mode – a stove set into a planned house by one click takes floor, roof and chimney from it; insulation by one click
 # boards the house inside and cuts the loss; the section „Wärme“ of a planned building and of the bungalow; the stove is lit by the action button, its
-# flames show only then; no page error, few new programs.   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9231 --serve natur_waerme
+# flames show only then; watching how it is put up opens the house to its floor and closes it again. The garden of today at its real place, the old garage
+# on the slab, no pavilion (Falko, 23.12.2026). No page error, few new programs.
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9231 --serve natur_waerme
 import sys, os, time, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -11,7 +13,7 @@ ck = lib.Checks('natur_waerme')
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 800, errs, tier='mittel')
-    lib.boot(pg, port, '?gg')
+    lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
     E = pg.evaluate
     J = lambda js: json.loads(E('JSON.stringify(' + js + ')'))
 
@@ -38,7 +40,9 @@ with lib.browser() as b:
         lib.settle_light(pg)
         for i in J('GBAU.state.items.map(i => i.id)'):
             E(f'GBAU.remove({i})')
-        a = E("GBAU.add('blockhaus', 8, -29, { az: 270, o: { w: 4.6, d: 3.4 } })")
+        ck('the garden of today: phase 0, nothing reckons with a pavilion', E("(window.PHASE | 0) === 0 && !GGWAERME.netz().knoten.has('b:pavillon') && GGWAERME.netz().knoten.has('b:bungalow')"))
+        # (a free place on the meadow, given as it was drawn)
+        a = E("(p => GBAU.add('blockhaus', p[0], p[1], { az: LAGE.az(270), genau: true, o: { w: 4.6, d: 3.4 } }))(LAGE.nach(8, -29))")
         steps(4)
         p0 = E('GAME.R.info.programs.length')
         t0 = ''

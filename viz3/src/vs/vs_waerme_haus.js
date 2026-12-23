@@ -10,6 +10,7 @@
 //   VSWHAUS.taupunkt(warm, { ti, rh, ta, bremse }) → { tau, wo: mm from inside, nass, text }
 //   VSWHAUS.vonKnoten(k, warm)  the same from a node of the supply's graph (vs_kern.js)
 import { GBOEFFREIN } from '../gbau/gb_oeffnung_rein.js';
+import { VSWART } from './vs_waerme_arten.js';
 export const VSWHAUS = (() => {
   const RSI = 0.13,
     RSE = 0.04,
@@ -87,7 +88,13 @@ export const VSWHAUS = (() => {
   // ---------------- a planned building ----------------
   function vonO(T0, o, warm) {
     if (!T0 || T0.kind !== 'haus' || !o) return null;
+    if (T0.ganz) return VSWART.von(T0, o); // a yurt, a wagon: a build-up of its own
     const w = warmOk(warm),
+      // what a bigger budget has built in already (gbau/gb_budget.js qDaemm): 6 cm of wood fibre in walls and roof, boards before it
+      schon = o.qDaemm === 'faser' && !w.cm,
+      U6 = (1 - HF) / (0.44 + 0.06 / 0.038) + HF / (0.44 + 0.06 / HOLZL),
+      // … or only the boards, for the looks (gbau/gb_innen_raum.js iw)
+      verkleidet = typeof o.iw === 'string' && o.iw !== 'roh',
       T = 0.09,
       M = GBOEFFREIN.masse(GBOEFFREIN.liste(o, T0) || GBOEFFREIN.alt(o, T0), o),
       fl = tuer => M.filter(e => e.tuer === tuer).reduce((s, e) => s + (e.a1 - e.a0) * (e.h - e.s), 0),
@@ -121,9 +128,11 @@ export const VSWHAUS = (() => {
         U:
           kabine && !gedaemmt
             ? 0.62
-            : o.wand === 'block' && !gedaemmt
-              ? uVon([['w', 0.045, HOLZL]])
-              : uGefach(w, 0.02, 0),
+            : schon
+              ? U6
+              : o.wand === 'block' && !gedaemmt
+                ? uVon([['w', 0.045, HOLZL], ...(verkleidet ? [['b', 0.012, HOLZL], { r: 0.16 }] : [])])
+                : uGefach(w, 0.02, verkleidet && !gedaemmt ? 0.012 : 0),
         f: 1,
       });
     teile.push({ k: 'glas', name: glasw ? 'Glaswände' : 'Fenster', A: fa, U: G.u, f: 1 });
@@ -139,7 +148,15 @@ export const VSWHAUS = (() => {
       k: 'dach',
       name: dglas ? 'Glasdach' : 'Dach',
       A: dachA,
-      U: dglas ? Math.max(1.1, G.u) : kabine && !gedaemmt ? 0.55 : gedaemmt ? uGefach(w, 0, 0) : dach0[o.deck] || 3.4,
+      U: dglas
+        ? Math.max(1.1, G.u)
+        : kabine && !gedaemmt
+          ? 0.55
+          : gedaemmt
+            ? uGefach(w, 0, 0)
+            : schon
+              ? U6
+              : dach0[o.deck] || 3.4,
       f: 1,
     });
     const platte = o.innen === 'orangerie' || o.innen === 'gewaechshaus' || o.fund === 'beton';
@@ -158,7 +175,7 @@ export const VSWHAUS = (() => {
       name: T0.name,
       V,
       grund,
-      n: kabine ? 2 : glasw ? 1.5 : gedaemmt ? 0.5 : 1.2,
+      n: kabine ? 2 : glasw ? 1.5 : gedaemmt ? 0.5 : schon ? 0.8 : 1.2,
       teile,
       glas: glasw ? fa * 0.85 + (dglas ? dachA * 0.9 : 0) : fenster,
       g: G.g,
@@ -167,7 +184,8 @@ export const VSWHAUS = (() => {
       warm: w,
       kabine,
       glashaus: glasw,
-      annahme: ['Luftwechsel ' + (gedaemmt ? '0,5' : glasw ? '1,5' : '1,2') + ' je Stunde'],
+      schon: schon && !kabine && !glasw,
+      annahme: ['Luftwechsel ' + (gedaemmt ? '0,5' : glasw ? '1,5' : schon ? '0,8' : '1,2') + ' je Stunde'],
     };
   }
   // ---------------- the buildings of today: sizes from the model (site.js, garden/*.js), what is inside the walls is assumed ----------------
@@ -291,7 +309,7 @@ export const VSWHAUS = (() => {
       A = S.holz,
       gedaemmt = S.warm && S.warm.cm > 0,
       // the inner skin that takes part in the first hours: 15 mm of boards, or two centimetres of plates in a glass house
-      cW = A * (S.glashaus ? 14e3 : 0.013 * 450 * 1600),
+      cW = A * (S.haut || (S.glashaus ? 14e3 : 0.013 * 450 * 1600)),
       cL = S.V * 1.2 * 1005 + S.grund * 9000, // the air, chairs, blankets, crockery
       hi = 7.5 * A, // air and stove radiation to the skin, W/K
       ua = 1 / Math.max(1e-6, 1 / V.ht - 1 / hi), // … and from the skin outwards
