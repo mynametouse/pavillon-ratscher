@@ -328,7 +328,8 @@ function buehne(typ) {
     fuss: (x, y, z) => z,
   };
 }
-const HAEUSER = GBKAT.TYPEN.map(t => t.id);
+// (V24: without the devices of natur-versorgung – a tank, a stove, a post brings its own words along, few of its steps have a level piece)
+const HAEUSER = GBKAT.TYPEN.filter(t => !t.vs).map(t => t.id);
 const LAUBE = buehne('laube'),
   schritt = titel => LAUBE.W.schritte.findIndex(s => s.titel.includes(titel));
 function amBau(titel, art) {
