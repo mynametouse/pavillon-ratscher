@@ -275,7 +275,7 @@ export const VSWBAU = (() => {
       [y0, zh + b],
     ];
     K.teil('Dachbrett');
-    K.prism('schal', 'x', x0, x1, st(0, 0.02));
+    K.prism('moebel', 'x', x0, x1, st(0, 0.02));
     K.teil('Dachhaut');
     K.prism('dach_schindel', 'x', x0 - 0.015, x1 + 0.015, st(0.02, 0.03));
     K.teil('Blende');
@@ -3195,7 +3195,7 @@ export const VSWBAU = (() => {
     ];
     for (const x of [-hw + 0.06, 0, hw - 0.06]) K.prism('holz', 'x', x - 0.03, x + 0.03, st(0, 0.08));
     K.teil('Dachschalung');
-    K.prism('schal', 'x', -hw - 0.12, hw + 0.12, st(0.08, 0.1));
+    K.prism('moebel', 'x', -hw - 0.12, hw + 0.12, st(0.08, 0.1));
     K.teil('Deckung');
     K.prism('dach_schindel', 'x', -hw - 0.14, hw + 0.14, st(0.1, 0.112, -hd - 0.18, hd + 0.3));
     K.teil('Blende');
