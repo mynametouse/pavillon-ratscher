@@ -99,13 +99,13 @@ with lib.browser() as b:
             E(f'GBAU.remove({ib}); GBAU.remove({il})'); warte(0.2)
             for name, h in (('daemmerung', 21.5), ('nacht', 22.6)):
                 uhr(h); E(HELP + '; 0')
-                il = setz('ufer-lichter', t2); steps(14); ql = J(f'NB.lage({il})'); r = J('({ n: GGBACHLICHT.S.lampen, an: GGBACHLICHT.S.an, da: GAME.scene.getObjectByName("ufer:schein").visible, quads: GGBACHLICHT.S.quads })')
-                if name == 'nacht': ck('by night they burn', r['an'] > 0.9 and r['da'], json.dumps(r))
+                il = setz('ufer-lichter', t2); steps(14); ql = J(f'NB.lage({il})'); r = J('({ n: GGBACHLICHT.S.lampen, an: GGBACHLICHT.S.an, da: GAME.scene.getObjectByName("ufer:schein").visible, quads: GGBACHLICHT.S.quads, kaefer: GGBACHLICHT.S.kaefer, tag: Math.round(GBKARTEN.doy()) })')
+                if name == 'nacht': ck('by night they burn', r['an'] > 0.9 and r['da'], json.dumps(r)); ck('glow-worms in their weeks, else none', (r['kaefer'] > 0) == (160 < r['tag'] < 214), json.dumps(r))
                 bild('6_lichter_' + name, ql['t'] - 3.1, 1.35, 0.95, 2.6, -0.45, -0.5, 52); bild('6_lichter_nah_' + name, ql['t'] - 1.5, 1.7, 0.5, 1.4, -0.35, -0.55, 50); bild('6_lichter_laengs_' + name, ql['t'] - 4.6, 0.25, 0.7, 4.6, 0.0, -0.5, 46); E(f'GBAU.remove({il})'); warte(0.2)
                 for id in ('ufer-bank', 'ufer-bruecke', 'ufer-tritte', 'ufer-stufe', 'ufer-rad', 'ufer-traenke'):
                     if id not in ID or (name == 'daemmerung' and id != 'ufer-bank'): continue
                     i = setz(id, t2); steps(12); blick_auf(ID[id], J(f'NB.lage({i})')['t'], '7_' + id[5:] + '_' + name); E(f'GBAU.remove({i})'); warte(0.2)
-            k1 = J('NB.kosten()'); print('KOSTEN nachts', json.dumps(k1), flush=True)
+            k1 = J('NB.kosten()'); print('KOSTEN nachts', json.dumps(k1), flush=True); bild('9_nur_bach_nacht', t2 - 5.2, 2.6, 1.3, 5.6, 0.5, -0.45, 55); bild('9_nur_bach_ufer_nacht', t2 - 3.4, 0.2, 0.55, 5, 0.1, -0.5, 52)
             # ---------------- a whole corner with one click: from the far bank, along the brook, from the meadow, at night and in the evening sun ----------------
             for name, h in (('nacht', 22.6), ('abendsonne', 19.9)):
                 uhr(h)

@@ -4,7 +4,9 @@
 // would throw the flame to the eye, between flame and viewer, each trembling by itself. Everything is one mesh with one round picture, added to what
 // is behind it: one call for all the lights of the brook, nothing by day, no light source of its own. The one lamp the garden has for such things
 // (garden/garten_in.js) goes to the nearest group, so that stones and leaves round it are really lit.
-//   GGBACHLICHT.S         { lampen, an (0 … 1), quads }
+// On warm nights from mid-June to the end of July the glow-worms are there too: some sit in the grass and glow steadily, some drift low over the
+// bank, on for a few breaths, off again – two of the same round pictures each, in the same mesh.
+//   GGBACHLICHT.S         { lampen, an (0 … 1), quads, kaefer }
 //   GGBACHLICHT.neu()     after the things at the brook have changed (gg/gg_bachleben.js)
 import * as THREE from 'three';
 import { cam, scene } from '../core/head.js';
@@ -17,13 +19,16 @@ import { warmUp } from '../render/render.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { GBFORM } from '../gbau/gb_form.js';
+import { GBKARTEN } from '../gbau/gb_karten.js';
 import { GBUFER } from '../gbau/gb_bachufer.js';
 export const GGBACHLICHT = (() => {
-  const S = { lampen: 0, an: 0, quads: 0 };
+  const S = { lampen: 0, an: 0, quads: 0, kaefer: 0 };
   const GLANZ = 13, // of the trail on the water: five long soft pieces, eight glints on them
     ZELLEN = 4, // the pool's cells across
     WEIT = 60; // m: farther away nothing trembles
   let LAMPEN = [], // { x, y, z, k, s: its seed, laterne, boden, wz }
+    KAEFER = [], // the glow-worms: { x, y, z, r: how far it drifts, s: its seed, sitzt }
     GRUPPEN = [], // the shared lamp's records
     mesh = null,
     POS = null,
@@ -78,17 +83,17 @@ export const GGBACHLICHT = (() => {
       mesh.geometry.dispose();
       mesh = null;
     }
-    S.quads = LAMPEN.length * QUADS;
-    if (!LAMPEN.length) return;
-    const n = S.quads,
-      g = new THREE.BufferGeometry(),
+    const nl = LAMPEN.length * QUADS,
+      n = (S.quads = nl + KAEFER.length * 2);
+    if (!n) return;
+    const g = new THREE.BufferGeometry(),
       uv = new Float32Array(n * 8),
       idx = new Uint32Array(n * 6);
     POS = new THREE.BufferAttribute(new Float32Array(n * 12), 3).setUsage(THREE.DynamicDrawUsage);
     COL = new THREE.BufferAttribute(new Float32Array(n * 12), 3).setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < n; i++) {
       const im = i % QUADS,
-        z = im - JE,
+        z = i < nl ? im - JE : -1,
         cx = z >= 0 ? z % ZELLEN : 0,
         cy = z >= 0 ? Math.floor(z / ZELLEN) : 0,
         e = z >= 0 ? 1 / ZELLEN : 1;
@@ -238,7 +243,55 @@ export const GGBACHLICHT = (() => {
         }
       }
     });
+    KAEFER.forEach((k, j) => {
+      const o = LAMPEN.length * QUADS + j * 2,
+        t = uhr * (0.16 + 0.05 * Math.sin(k.s)) + k.s * 6,
+        ph = (uhr / (5 + 2.5 * Math.sin(k.s * 3) + 2.5) + k.s) % 1,
+        an = k.sitzt ? 0.75 + 0.25 * Math.sin(uhr * 0.6 + k.s * 5) : ss(0, 0.13, ph) * (1 - ss(0.42, 0.6, ph)),
+        f = clamp((N - 0.55) / 0.35, 0, 1) * an,
+        x = k.x + k.r * (Math.sin(t) + 0.4 * Math.sin(2.3 * t + k.s)),
+        y = k.y + k.r * (Math.cos(0.8 * t + k.s) + 0.4 * Math.cos(1.9 * t)),
+        z = k.z + (k.sitzt ? 0 : 0.16 * Math.sin(1.7 * t + k.s * 4)),
+        c = [x, z, -y],
+        R = q => [RE.x * q, RE.y * q, RE.z * q],
+        A = q => [AUF.x * q, AUF.y * q, AUF.z * q];
+      quad(o, c, R(0.12), A(0.12), 0.13 * f, 0.3 * f, 0.045 * f);
+      quad(o + 1, c, R(0.017), A(0.017), 1.5 * f, 3.2 * f, 0.5 * f);
+    });
     POS.needsUpdate = COL.needsUpdate = true;
+  }
+  const ss = (a, b, v) => {
+    const t = clamp((v - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  // is it their season, and is the garden being planned? Then sixteen of them along the brook, always at the same places
+  function kaeferzeit() {
+    const d = GBKARTEN.doy ? GBKARTEN.doy() : 0;
+    return !!(window.GG && window.GG.on && window.STREAM && window.STREAM.cOff && d > 160 && d < 214);
+  }
+  let saison = false;
+  function kaefer() {
+    KAEFER = [];
+    saison = kaeferzeit();
+    if (!saison) return;
+    const B = window.STREAM,
+      A = GBUFER.abschnitt(),
+      n = 16;
+    for (let i = 0; i < n; i++) {
+      const rnd = GBFORM.rnd,
+        t = A.von + ((A.bis - A.von) * (i + rnd(i, 61))) / n,
+        a = (rnd(i, 62) < 0.55 ? 1 : -1) * (0.85 + 1.7 * rnd(i, 63)),
+        [x, y] = B.wpt(t, B.cOff(t) + a),
+        sitzt = rnd(i, 64) < 0.4;
+      KAEFER.push({
+        x,
+        y,
+        z: KERN.ground(x, y) + (sitzt ? 0.12 + 0.16 * rnd(i, 65) : 0.5 + 0.7 * rnd(i, 66)),
+        r: sitzt ? 0 : 0.35 + 0.6 * rnd(i, 67),
+        s: 1 + rnd(i, 68) * 5,
+        sitzt,
+      });
+    }
   }
   // the flames of everything that stands at the brook now
   function neu() {
@@ -300,13 +353,15 @@ export const GGBACHLICHT = (() => {
       r: 1,
     }));
     GLAMPS.push(...GRUPPEN);
+    kaefer();
+    S.kaefer = KAEFER.length;
     baue();
     letzte = -1;
     if (mesh) setTimeout(() => mesh && warmUp(mesh), 40);
     schalte(true);
   }
   function schalte(zwang) {
-    const d = LAMPEN.length ? dunkel() : 0;
+    const d = LAMPEN.length || KAEFER.length ? dunkel() : 0;
     if (!zwang && Math.abs(d - letzte) < 0.015) return;
     const an = d > 0.02,
       war = letzte > 0.02;
@@ -325,14 +380,14 @@ export const GGBACHLICHT = (() => {
   const VOR = new THREE.Matrix4();
   let schau = 0;
   KERN.tick(dt => {
-    if (!LAMPEN.length) return;
     schau += dt;
     if (schau > 0.5) {
       schau = 0;
+      if (kaeferzeit() !== saison) neu();
       schalte(false);
     }
     if (!mesh || !mesh.visible) return;
-    const l = LAMPEN[0],
+    const l = LAMPEN[0] || KAEFER[8],
       nah = Math.hypot(cam.position.x - l.x, cam.position.z + l.y) < WEIT;
     if (!nah) return;
     uhr = (uhr + Math.min(dt, 0.1)) % 10000;
