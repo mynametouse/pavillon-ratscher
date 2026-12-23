@@ -21,6 +21,7 @@ import { GBINNEN } from '../gbau/gb_innen.js';
 import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGFEUER } from './gg_feuer.js';
+import { GGABEND } from './gg_dinge_abend.js'; // natur-aussen
 export const GGNUTZEN = (() => {
   const S = { acts: 0, lampen: 0, sitzt: 0, licht: 0 };
   // per building: { sig, acts: [ids], lamps: [lamp] }
@@ -401,11 +402,29 @@ export const GGNUTZEN = (() => {
     });
     return aid;
   }
+  // natur-aussen: what a thing does when one takes it in the hand (gg_dinge_tun.js): a pump's handle
+  function dingAct(id, n, k) {
+    const aid = 'gginnen:' + id + ':' + k;
+    KERN.act({
+      id: aid,
+      r: 1.5,
+      get prio() {
+        return 0 + vorGriff();
+      },
+      label: () => (PLAY.seat || !lebt(id) || !seite(id, n) ? null : n.label),
+      pos: posOf(id, n),
+      run: () => {
+        if (window.GGTUN && GGTUN.tue(id, n.i, n.was) && n.was === 'pumpen')
+          denke('Kaltes Wasser aus dem Brunnenrohr – nach ein paar Hüben läuft es von selbst weiter in den Trog.');
+      },
+    });
+    return aid;
+  }
   // ---------------- lamps ----------------
   function lampe(id, L, n, k) {
     const d = GBINNEN.ding(n.d),
       key = 'gginnen:' + id + ':' + n.i + ':' + n.k,
-      elektrisch = !!(d && (d.decke || (d.wand && d.hoch))),
+      elektrisch = !!(d && (d.decke || (d.wand && d.hoch) || d.daemmer)), // natur-aussen: daemmer – solar, comes on at dusk
       R = L.B.innen.raum,
       // where the light comes from: just under a ceiling lamp's shade, in the glass of a lantern
       rec = {
@@ -423,6 +442,8 @@ export const GGNUTZEN = (() => {
         label: d ? d.name : 'Lampe',
         room: (x, y, z) => {
           const l = lebt(id);
+          // natur-aussen: a lamp outside lights whoever is near it, not only who stands in it
+          if (l && l.it.typ === 'ding') return Math.hypot(x - l.it.x, y - l.it.y) < (n.weite || 4) * 1.3;
           return !!l && drin(l, x, y, z);
         },
         r: 1.3,
@@ -439,7 +460,8 @@ export const GGNUTZEN = (() => {
       hand: null,
       verandaLampe: R.veranda && n.y > R.hd,
     };
-    GLAMPS.push(rec);
+    // natur-aussen: what stands outside or under an open roof lights up what is near it by itself (gg_dinge_abend.js) – the shared lamp is for rooms
+    if (innen(id)) GLAMPS.push(rec);
     LAMPEN.set(key, lp);
     const aid = 'gginnen:' + id + ':' + k;
     KERN.act({
@@ -452,7 +474,7 @@ export const GGNUTZEN = (() => {
         const l = lebt(id);
         if (!l || PLAY.seat || !seite(id, n.schalter ? { x: n.schalter[0], y: n.schalter[1] } : n)) return null;
         if (elektrisch) return lp.an ? 'Licht aus' : 'Licht an';
-        const nm = d && d.id === 'laterne' ? 'Laterne' : 'Lampe';
+        const nm = (d && d.zuend) || (d && d.id === 'laterne' ? 'Laterne' : 'Lampe'); // natur-aussen: zuend – what one lights
         return lp.an ? nm + ' löschen' : nm + ' anzünden';
       },
       pos: () => {
@@ -466,12 +488,17 @@ export const GGNUTZEN = (() => {
     });
     return aid;
   }
+  // natur-aussen: stands it in a closed house ('innen') or in the open ('')
+  const innen = id => {
+    const l = lebt(id);
+    return l && l.it.typ !== 'ding' && l.B.innen.raum.tuer ? 'innen' : '';
+  };
   function setze(lp, an) {
     if (lp.an === an) return;
     lp.an = an;
     safe(() => GARTEN.set(lp.key, an, true));
     const t = GGINNEN.dinge(lp.id).find(q => q.i === lp.i);
-    if (t && t.g) GGDINGE.licht(t.g, an);
+    if (t && t.g) GGDINGE.licht(t.g, an, innen(lp.id)); // natur-aussen: innen
     S.licht += an ? 1 : 0;
     KERN.emit('gginnen:licht', { id: lp.id, i: lp.i, an });
     markDirty(true);
@@ -542,6 +569,8 @@ export const GGNUTZEN = (() => {
             k
           )
         );
+      else if (n.art === 'tun')
+        E.acts.push(dingAct(id, n, k)); // natur-aussen
       else if (n.art === 'licht') {
         E.acts.push(lampe(id, L, n, k));
         const lp = LAMPEN.get('gginnen:' + id + ':' + n.i + ':' + n.k),
@@ -581,11 +610,12 @@ export const GGNUTZEN = (() => {
       lp.rec.z = L.gz + L.B.innen.raum.zf + lp.n.z;
       if (lp.hand && lp.hand.nacht !== nt) lp.hand = null;
       const nah = !!o && Math.hypot(o[0] - L.it.x, o[1] - L.it.y) < 40,
-        want = lp.hand ? lp.hand.an : lp.elektrisch && nt && nah;
+        // natur-aussen: in the evening the lights of the garden burn, candles, lanterns and torches too (GGABEND.alle: the switch in the menu)
+        want = lp.hand ? lp.hand.an : innen(lp.id) ? lp.elektrisch && nt && nah : GGABEND.an;
       setze(lp, want);
       // a lamp whose thing has just loaded shows its glow
       const t = GGINNEN.dinge(lp.id).find(q => q.i === lp.i);
-      if (t && t.g && !!t.g.userData.an !== lp.an) GGDINGE.licht(t.g, lp.an);
+      if (t && t.g && !!t.g.userData.an !== lp.an) GGDINGE.licht(t.g, lp.an, innen(lp.id)); // natur-aussen: innen
     }
   }, 'gg/gg_nutzen');
   return {

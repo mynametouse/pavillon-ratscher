@@ -626,6 +626,7 @@ export const GBINNEN = (() => {
           }
         }
         if (n.art === 'wasser') p.liter = n.liter || 0;
+        if (n.art === 'tun') Object.assign(p, { was: n.was, label: n.label }); // natur-aussen: something of its own (gg/gg_dinge_tun.js)
         out.push(p);
       });
     });
@@ -1091,6 +1092,9 @@ export const GBINNEN = (() => {
         // feat/einrichtung-draussen: a thing on its own is called by its name
         name: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).name : undefined,
         preis: T0.id === 'ding' && liste[0] && ding(liste[0].d) ? ding(liste[0].d).preis || 0 : undefined, // … and costs what it costs
+        // natur-aussen: … and hangs on the wall of a house (a lamp, a wreath)
+        haengt:
+          T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && !!(ding(liste[0].d).wand && ding(liste[0].d).hoch),
       };
     },
   };
