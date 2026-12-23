@@ -219,6 +219,11 @@ export const GGWALDREIN = (() => {
       viel = genau && kg >= 0.1 ? `, ${kilo(kg)}${m.teller > 1 ? ` für ${rund(m.teller)} Portionen` : ''}` : '';
     return `${MON[i]}${viel}: ${F.length ? liste(F) + (V.length ? ', ' : ' frisch') : ''}${V.length ? 'aus dem Vorrat ' + liste(V) : ''}.`;
   }
+  // where a long name may be broken („Zwergfleder|maus“): no browser knows it without a dictionary
+  const silben = n =>
+    n.length < 12
+      ? n
+      : n.replace(/([a-zäöüß]{3,})(maus|schwanz|falter|käfer|hörnchen|würmchen|fliege|biene|wespen|auge|kehlchen|sperling|schleiche|eidechse|punkt)(?=$|[^a-zäöüß])/g, '$1\u00ad$2'); // prettier-ignore
   // the first sentence of several (a date „5. Mai“ is no end)
   const erster = t => (/^(.+?[^\d\s][.!?])\s+(?=[A-ZÄÖÜ„])/.exec(t || '') || [, t || ''])[1];
   // … so short that it stands whole in two lines beside a button: what follows a comma or a colon goes, unless it is the point („… aber keine Höhle“)
@@ -268,6 +273,7 @@ export const GGWALDREIN = (() => {
     knapp,
     erster,
     kurzSatz,
+    silben,
     satt,
     satz1,
     klemm,

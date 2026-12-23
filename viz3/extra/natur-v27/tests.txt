@@ -1,32 +1,29 @@
-# feat/natur-v27, V27b „Waldgarten“: das Fenster, der fertige Garten, acht Pflanzinseln, 28 neue essbare Pflanzen, gesetzte Bäume mit Blüten und Früchten – auf V27a
-# das Fenster „Waldgarten“, zehn Werkzeuge mit „Zeitraffer“
+# feat/natur-v27, V27b „Waldgarten“, zweiter gemeinsamer Lauf: was im ersten (51411710739, 193844d8c) rot war oder sich seitdem geändert hat
+# das Fenster „Waldgarten“
 v27_waldgarten
-v26_werkzeuge
 natur_menue:fenster
-natur_ordnung
-natur_jahre
-# der fertige Waldgarten in drei Jahren und Jahreszeiten, die Inseln; alle Gärten und Stile nach den kleinen Eingriffen
+# der fertige Waldgarten, die acht Inseln; Fotos für die Karten (kommen im Artefakt „out“ zurück)
 v27_insel:garten
 v27_insel:inseln
-# … die fehlenden Kartenbilder rechnen (kommen im Artefakt „out“ zurück): acht Inseln, Pilzstämme und Totholz
-natur_szenen:karten=insel-apfel,insel-nuss,insel-beeren,insel-bach
-natur_szenen:karten=insel-sonne,insel-schatten,insel-hummel,insel-pilz
-garten_bilder_rechnen:--nur+moebel-sz-pilzstaemme,moebel-sz-totholz
-v25_stimmig:kurz,tafelgarten,bachgarten,haengematte,abendgarten,sternengarten
-v25_stimmig:kurz,duftgarten,waldrandgarten,rosenbogen,bienenwiese,familiengarten
-v25_stimmig:kurz,bauerngarten,japanisch,modern,mediterran
-v25_stimmig:kurz,regal,selbstversorger,landhaus,naturgarten,wald
-# neue Pflanzen und Bäume: Blüte, Ernte, Kalender (jede Art im Bild und garten_bestand2: eigener Lauf von feat/natur-blick auf demselben Programm)
+v25_stimmig:kurz,waldgarten
+natur_szenen:karten=insel-bach,insel-beeren,insel-sonne,insel-nuss
+natur_gaerten:waldgarten
+# gesetzte Bäume, Blüte und Ernte
 v27_arten:setzen
 natur_ernte:bluete,ernte
-garten_kalender
-garten_rahmen
-# der Bestand stimmt weiter
-natur_bestand:vogel
-natur_bestand:setzen,plan,fuss
+# Rasen vor der zurückgestellten Scheune
+natur_nachbarn
+# Regale und „Was ist neu?“: Grenze und Zäune, Pflanzinseln statt Gilden
 v27_menue
-# ohne Browser: beide Hälften von V27 zusammen, alte Entwürfe, Grundfunktionen, jede Karte
-v25_haerte:nachbau=waldgarten+bestand
-v25_haerte:nachbau=schutz
-v25_haerte:nachbau=heil+gross+wechsel+speichern+fremd+zwei+tueren
+garten_klar
+garten_rahmen
+natur_ordnung:neu
+# ohne Browser: jede Karte einmal (Rückgängig bei Bäumen von heute), beide Hälften von V27 zusammen
 v25_haerte:nachbau=karten:um
+v25_haerte:nachbau=waldgarten+bestand
+# altlasten: Hinweis ohne Grafikkarte, Traktor durchs Tor, Farbnetze, Shader-Programme, Dreiecke
+softgl
+lage_modi
+farb_buendel
+garten_huelle
+leistung

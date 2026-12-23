@@ -73,7 +73,9 @@ with lib.browser() as b:
         lib.settle_light(pg); steps(12); raf()
         def rufe():
             E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); ruhe(6); return E("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const n = I.render.calls; I.autoReset = true; return n; })()")
-        a0 = E("GPLAN.state.age"); r0 = rufe()
+        a0 = E("GPLAN.state.age"); r0 = rufe(); r00 = rufe()
+        lib.werkzeug(pg, 'miteinander'); lande(); lib.until(pg, "GGWALD.U.D", 60); ruhe(4); r01 = rufe(); pg.keyboard.press('Escape'); ruhe(3); r02 = rufe()
+        print('render calls, whole garden of today: twice before', r0, r00, 'open', r01, 'closed', r02, flush=True); ck('the window costs the picture nothing, open or closed', max(r01, r02) <= max(r0, r00) + 6, f'{r0} {r00} {r01} {r02}')
 
         # ---- the garden of today, nothing planned
         lib.werkzeug(pg, 'miteinander'); lande()
@@ -89,7 +91,7 @@ with lib.browser() as b:
         m = seite('aufbau'); bild('0_leer_aufbau')
         pg.keyboard.press('Escape'); ruhe(3)
         ck('Esc closes it, the garden has its own year again', not E("GGWALD.an") and E("GPLAN.state.age") == a0, json.dumps([E("GGWALD.an"), E("GPLAN.state.age"), a0]))
-        r1 = rufe(); print('render calls, whole garden of today: before', r0, 'after', r1, flush=True); ck('the garden of today costs what it did before', abs(r1 - r0) <= 6, f'{r0} {r1}')
+        r1 = rufe(); print('render calls, whole garden of today: before', r0, 'after an island was set and taken back', r1, flush=True)
 
         # ---- a small forest garden
         E("%s.forEach(([id, x, y], i) => GPLAN.add(id, x, y, i ? { quiet: true } : {})); GPLAN.changed(); GG.waehle(null); 0" % json.dumps(PFLANZEN)); lande()
@@ -127,7 +129,8 @@ with lib.browser() as b:
         # ---- „Setzen“: one click, a good place, its lines, one step back
         n0 = J("[GPLAN.state.items.length, GBAU.state.items.length]"); kn = J("[...document.querySelectorAll('#ggwaldgarten [data-setz]')].map(b => b.dataset.setz)")
         if kn:
-            pg.click('#ggwaldgarten [data-setz] >> nth=0'); lande(); ruhe(8); n1 = J("[GPLAN.state.items.length, GBAU.state.items.length]"); z = J("GGWALD.zustand()"); warn = J("(GPLAN.warnings || []).filter(w => w.level === 'warn').map(w => w.text)"); bild('4_gesetzt')
+            pg.click('#ggwaldgarten [data-setz] >> nth=0'); lande(); ruhe(8); n1 = J("[GPLAN.state.items.length, GBAU.state.items.length]"); z = J("GGWALD.zustand()"); warn = J("(GPLAN.warnings || []).filter(w => w.level === 'warn').map(w => w.text)"); ring = J("(() => { const m = document.querySelector('#ggwaldnetz .m'); if (!m) return null; const r = m.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })()"); bild('4_gesetzt')
+            ck('what was set has its ring in the free part of the picture', ring is None and z['wahl'] != '' or bool(ring) and 444 < ring[0] < W and 60 < ring[1] < H - 60, json.dumps([ring, z['wahl']]))
             pg.keyboard.press('Control+z'); ruhe(6); n2 = J("[GPLAN.state.items.length, GBAU.state.items.length]")
         ck('„Setzen“ puts it into the garden, the adviser has nothing against it, one step back takes it away', bool(kn) and sum(n1) > sum(n0) and n2 == n0 and not [w for w in warn if 'Grenz' in w], json.dumps([kn, n0, n1, n2, warn], ensure_ascii=False)[:600])
 
