@@ -11,12 +11,17 @@ export const VSWTEXT = (() => {
     { id: 'eisen', name: 'Eisen', einheit: 'mg/l', max: 50 },
     { id: 'mangan', name: 'Mangan', einheit: 'mg/l', max: 10 },
     { id: 'nitrat', name: 'Nitrat', einheit: 'mg/l', max: 500 },
-    { id: 'bakterien', name: 'Keime', einheit: 'in 100 ml', max: 100000 },
+    { id: 'bakterien', name: 'Keime', einheit: '/100 ml', max: 100000 },
     { id: 'pestizid', name: 'Spritzmittel', einheit: 'µg/l', max: 100 },
     { id: 'uran', name: 'Uran', einheit: 'µg/l', max: 1000 },
+    { id: 'arsen', name: 'Arsen', einheit: 'µg/l', max: 1000 },
+    { id: 'blei', name: 'Blei', einheit: 'µg/l', max: 1000 },
     { id: 'ph', name: 'pH-Wert', einheit: '', max: 14 },
   ];
-  const URAN = 10; // µg/l, TrinkwV 2023, annex 2
+  // µg/l, TrinkwV 2023, annex 2 (read 23.12.2026). From 12 January 2028 lead may be 5, arsenic in new plants 4
+  const METALL = { uran: 10, arsen: 10, blei: 10 };
+  // without these numbers nobody can call a well's water drinkable
+  const PFLICHT = ['bakterien', 'nitrat', 'uran', 'arsen', 'blei'];
   function laborOk(v) {
     const r = {};
     for (const q of LABOR) {
@@ -57,13 +62,17 @@ export const VSWTEXT = (() => {
     } else if (typ === 'vs-filter') {
       const lab = laborOk(labor),
         K = VSWR.kette(w.stufen || [], lab),
-        uran = lab && lab.uran > URAN && K.rest.metalle > 0;
+        metall = lab && K.rest.metalle > 0 ? Object.keys(METALL).filter(k => lab[k] > METALL[k]) : [],
+        name = k => LABOR.find(q => q.id === k).name,
+        fehlt = lab ? PFLICHT.filter(k => lab[k] == null).map(name) : [];
       R.kette = K.stufen.map(q => ({ name: q.name, kurz: q.kurz, tut: q.tut, wechsel: q.wechsel }));
       R.tafel = VSWR.STOFFE.map(q => ({ name: q.name, lv: K.rest[q.id], wort: WORT[K.rest[q.id]] }));
       R.hinweise = K.hinweise.slice();
-      if (uran) R.hinweise.push({ lv: 1, text: `Uran: ${de(lab.uran)} µg/l, erlaubt sind ${URAN}.`, warum: 'Das hält nur eine Umkehrosmose sicher zurück.' }); // prettier-ignore
+      for (const k of metall)
+        R.hinweise.push({ lv: 1, text: `${name(k)}: ${de(lab[k])} µg/l, erlaubt sind ${METALL[k]}.`, warum: 'Das hält nur eine Umkehrosmose sicher zurück.' }); // prettier-ignore
+      if (fehlt.length && K.sperre) R.hinweise.push({ lv: 2, text: `Noch kein Trinkwasser: Es fehlt ${fehlt.join(', ')}.`, warum: 'Bitte das Labor auch danach suchen lassen und die Werte hier eintragen.' }); // prettier-ignore
       z('Druckverlust', `${de(K.bar)} bar bei 10 Litern in der Minute`);
-      if (K.trinkbar && !uran)
+      if (K.trinkbar && !metall.length && !fehlt.length)
         s('Mit diesen Laborwerten hält die Reihe alle eingetragenen Grenzwerte ein. Einmal im Jahr nachmessen.');
     } else if (typ === 'vs-tischfilter') {
       z('Schafft', `etwa ${w.lTag} Liter am Tag`);

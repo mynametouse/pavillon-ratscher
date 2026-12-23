@@ -45,6 +45,7 @@ Laborwerte liegen im Browser unter `pav-vs-labor`, sie gelten für den ganzen Ga
 **Entscheidungen**
 - Reihenfolge der Filter: Sieb → Enteisenung → Feinfilter → Aktivkohle → Membran (oder Osmose) → UV-Licht. Osmose nur bei Nitrat oder Metallen, sie braucht Strom und verwirft Wasser.
 - Trinkwasser heißt nie „sicher“, solange keine Laborwerte da sind. Der Tischfilter gilt nicht als Sperre gegen Viren.
+- Das Ja zum Trinkwasser kommt erst, wenn Keime, Nitrat, Uran, Arsen und Blei eingetragen sind und passen. Fehlt einer, nennt ihn die Wand.
 - Frost: Vorgabe 80 bis 100 cm wie im Auftrag. Für Hauptleitungen im Mittelgebirge werden sonst 1,2 bis 1,5 m genannt. Unter geräumten Wegen steht der Hinweis im Text.
 - Leeren kommt vor Dämmen und Heizkabel: 5 m Kabel mit 10 W/m brauchen im Winter rund 118 kWh.
 - Graben und Rohrverlegung zeigt der Kern (`vs/vs_graben.js`), hier ist nichts doppelt gebaut.
@@ -63,7 +64,6 @@ Die Links stehen in `VSWRECHT`, die der Produkte bei jedem Produkt.
 
 ## Noch offen
 
-- Laborwerte kann man für Eisen, Mangan, Nitrat, Keime, Spritzmittel, Uran und pH eintragen, Blei und Arsen noch nicht.
 - Tropfrohr liegt auf dem Boden des Gartens, nicht auf der Erde eines Hochbeets.
 - `eslint` ist auf dem Rechner dieses Chats nicht installiert, `tools/check/lint.mjs` lief dort nicht.
 

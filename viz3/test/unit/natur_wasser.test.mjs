@@ -211,7 +211,9 @@ test('words: every choice of every device says something true and readable', () 
   assert.equal(lv(f(L('sieb fein kohle uf uv')), 'Bakterien'), 0);
   assert.ok(f(L('sieb fein kohle uf uv')).hinweise.some(h => /Labor/.test(h.text)), 'the laboratory first');
   assert.ok(f(L('sieb fein kohle uf uv'), { nitrat: 80 }).hinweise.some(h => /Nitrat/.test(h.text)));
-  assert.ok(f(L('sieb fein kohle uf uv'), { nitrat: 12, eisen: 0.1, bakterien: 4, ph: 7 }).satz.some(t => /Grenzwerte/.test(t)));
+  assert.ok(f(L('sieb fein kohle uf uv'), { nitrat: 12, eisen: 0.1, bakterien: 4, ph: 7, uran: 1, arsen: 1, blei: 0 }).satz.some(t => /Grenzwerte/.test(t)));
+  const halb = f(L('sieb fein kohle uf uv'), { ph: 7 });
+  assert.ok(!halb.satz.length && halb.hinweise.some(h => /Noch kein Trinkwasser.*Nitrat.*Blei/.test(h.text)), 'half a laboratory sheet never says yes');
   const u = f(L('sieb fein kohle uf uv'), { uran: 22, nitrat: 5 });
   assert.ok(u.hinweise.some(h => /Uran: 22/.test(h.text)) && !u.satz.length, 'uranium is no drinking water');
   assert.ok(!f(L('sieb eisen fein kohle osmose uv'), { uran: 22 }).hinweise.some(h => /Uran/.test(h.text)));
