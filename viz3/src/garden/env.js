@@ -12,6 +12,7 @@ import { STREAM } from './stream_geo.js';
 import { HEUTEFIX } from './heute_frueh.js';
 import { RASENECHT } from './rasen_echt.js'; // garten-echt
 import { BODENGLSL } from './boden_glsl.js'; // natur-boden
+import { LADEMALEN } from '../boot/laden_malen.js'; // laden
 export const S0 = window.SITE;
 // lage: a point of the garden's drawing (its further values kept) where it really lies; without ?lage=echt the point itself
 const echt = q => (LAGE.an ? [...LAGE.nach(q[0], q[1]), ...q.slice(2)] : q);
@@ -379,16 +380,13 @@ export const gpaint = mkCanvasG(GPX),
   const g = gpaint.getContext('2d'),
     p = GPX,
     toPx = toPxF(p);
-  g.fillStyle = '#71834d';
-  g.fillRect(0, 0, p, p);
-  g.globalAlpha = 0.4; // natur-boden: (seen from above these grains were spots all over the neighbours' meadows)
-  for (let k = 0; k < (p * p) / 90; k++) {
-    const c = new THREE.Color('#71834d');
-    c.offsetHSL(rr(-0.025, 0.025), rr(-0.08, 0.06), rr(-0.08, 0.08));
-    g.fillStyle = '#' + c.getHexString();
-    g.fillRect(rnd() * p, rnd() * p, rr(1, 3), rr(1, 4));
-  }
-  g.globalAlpha = 1;
+  // natur-boden: 0.4 (seen from above these grains were spots all over the neighbours' meadows). laden: straight into the pixels (boot/laden_malen.js)
+  const c0 = new THREE.Color('#71834d'),
+    ton = c0.getHSL({ h: 0, s: 0, l: 0 });
+  LADEMALEN.sprenkel(g, p, 0x71834d, 0.4, Math.ceil((p * p) / 90), () => {
+    c0.setHSL(ton.h + rr(-0.025, 0.025), ton.s + rr(-0.08, 0.06), ton.l + rr(-0.08, 0.08));
+    return [c0.getHex(), rnd() * p, rnd() * p, rr(1, 3), rr(1, 4)];
+  });
   for (let k = 0; k < 70; k++) {
     const cx = rr(-GSZ / 2, GSZ / 2),
       cy = rr(-GSZ / 2, GSZ / 2);
@@ -443,15 +441,15 @@ export const gpaint = mkCanvasG(GPX),
   for (const o of [-0.7, 0.7]) poly(along(o));
   g.fillStyle = '#829a58';
   // natur-boden: no lawn ends along a ruler – the garden's green runs out over a metre and a half
-  g.filter = 'blur(' + (p / GSZ) * 0.8 + 'px)';
-  g.beginPath();
-  STREAM.GARTEN.forEach((q, i) => {
-    const pp = toPx(q[0], q[1]);
-    i ? g.lineTo(...pp) : g.moveTo(...pp);
+  const GP = STREAM.GARTEN.map(q => toPx(q[0], q[1]));
+  LADEMALEN.weich(g, GP, (p / GSZ) * 2.6, () => {
+    g.filter = 'blur(' + (p / GSZ) * 0.8 + 'px)';
+    g.beginPath();
+    GP.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
+    g.closePath();
+    g.fill();
+    g.filter = 'none';
   });
-  g.closePath();
-  g.fill();
-  g.filter = 'none';
   // garten-echt: the lawn seen from above is not one colour – drier and lusher places (garden/rasen_echt.js); ?noecht: as before.
   // natur-boden: shade under the crowns, the green along the brook, the trodden ways and doors come from the map of the ground
   // (garden/boden_echt.js), which follows buildings that are moved; here only what still shows where that map ends
@@ -520,31 +518,46 @@ export const gpaint = mkCanvasG(GPX),
   grd.addColorStop(1, 'rgb(0,0,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, p, p);
-  g.filter = 'blur(' + (p / GSZ) * 0.8 + 'px)';
-  g.fillStyle = 'rgb(0,255,0)';
-  g.beginPath();
-  STREAM.GARTEN.forEach((q, i) => {
-    const pp = toPx(q[0], q[1]);
-    i ? g.lineTo(...pp) : g.moveTo(...pp);
+  const GP = STREAM.GARTEN.map(q => toPx(q[0], q[1]));
+  LADEMALEN.weich(g, GP, (p / GSZ) * 2.6, () => {
+    g.filter = 'blur(' + (p / GSZ) * 0.8 + 'px)';
+    g.fillStyle = 'rgb(0,255,0)';
+    g.beginPath();
+    GP.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
+    g.closePath();
+    g.fill();
   });
-  g.closePath();
-  g.fill();
-  g.filter = 'blur(' + Math.max(1, (p / GSZ) * 0.12) + 'px)';
-  g.fillStyle = 'rgb(255,255,0)';
-  padFill(g, toPx);
+  // (each stroke with a blur is a layer of its own: only as large as it must be)
+  const fein = Math.max(1, (p / GSZ) * 0.12);
+  LADEMALEN.weich(
+    g,
+    [
+      [-2, 6],
+      [8, 6],
+      [8, -2],
+      [-2, -2],
+    ].map(q => toPx(...(LAGE.an ? LAGE.nach(q[0], q[1]) : q))),
+    fein * 4,
+    () => {
+      g.filter = 'blur(' + fein + 'px)';
+      g.fillStyle = 'rgb(255,255,0)';
+      padFill(g, toPx);
+    }
+  );
   g.strokeStyle = 'rgb(255,255,0)';
   g.lineCap = 'round';
   g.lineJoin = 'round';
   PATHS.forEach((P, k) => {
-    g.lineWidth = (p / GSZ) * (k ? 0.9 : 1.15);
-    g.beginPath();
-    P.forEach((q, i) => {
-      const pp = toPx(q[0], q[1]);
-      i ? g.lineTo(...pp) : g.moveTo(...pp);
+    const PP = P.map(q => toPx(q[0], q[1])),
+      br = (p / GSZ) * (k ? 0.9 : 1.15);
+    LADEMALEN.weich(g, PP, br + fein * 4, () => {
+      g.filter = 'blur(' + fein + 'px)';
+      g.lineWidth = br;
+      g.beginPath();
+      PP.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
+      g.stroke();
     });
-    g.stroke();
   });
-  g.filter = 'none';
   STREAM.paintMask(g, toPx);
 }
 const gpTex = new THREE.CanvasTexture(gpaint);
@@ -796,7 +809,23 @@ vec3 fieldCol( vec2 w ) {
   float e = min( min( lc.x, SZ.x - lc.x ), min( lc.y, SZ.y - lc.y ) );
   return mix( vec3( 0.12, 0.19, 0.055 ), c, smoothstep( 1.2, 3.5 + aa, e ) ); }
 `;
-{
+// laden (23.12.2026): with the geodata package (GEO_REAL) this land was worked out at every start – 58 000 corners of noise, five thousand blobs of
+// forest – and thrown away unseen when the real terrain stood. Now it is made only where there is no package, or late when its files are missing
+// (world/ratscher.js calls landErsatz). The shared random numbers go on exactly as before: what comes after them stands where it stood.
+function ersatzWald() {
+  const pts = [];
+  for (let i = 0; i < 14000; i++) {
+    const a = rnd() * 6.283,
+      rr2 = 450 + Math.pow(rnd(), 1.3) * 3800;
+    const x = Math.sin(a) * rr2,
+      y = Math.cos(a) * rr2;
+    const h = terrainH(x, y);
+    if (!forestAt(x, y, h) || inLake(x, y) < 1.3) continue;
+    pts.push([x, y, h]);
+  }
+  return pts;
+}
+export function landErsatz(pts = ersatzWald()) {
   const N = 240,
     SZ = 14000;
   const g = new THREE.PlaneGeometry(SZ, SZ, N, N);
@@ -858,16 +887,6 @@ vec3 fieldCol( vec2 w ) {
   tm.userData.noMerge = true;
   scene.add(tm);
   FAKEENV.push(tm);
-  const pts = [];
-  for (let i = 0; i < 14000; i++) {
-    const a = rnd() * 6.283,
-      rr2 = 450 + Math.pow(rnd(), 1.3) * 3800;
-    const x = Math.sin(a) * rr2,
-      y = Math.cos(a) * rr2;
-    const h = terrainH(x, y);
-    if (!forestAt(x, y, h) || inLake(x, y) < 1.3) continue;
-    pts.push([x, y, h]);
-  }
   // forest belts 0.45–4 km away: 20-triangle blobs in 8 sectors (frustum culled; at that distance a blob is a few pixels)
   const geo = new THREE.IcosahedronGeometry(1, 0),
     mat = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.5 }),
@@ -893,6 +912,8 @@ vec3 fieldCol( vec2 w ) {
     FAKEENV.push(im);
   }
 }
+if (!GEO_REAL) landErsatz();
+else for (let i = ersatzWald().length * 3; i > 0; i--) rnd(); // (three numbers a blob)
 {
   const lg = new THREE.CircleGeometry(1, 64);
   const lm = new THREE.Mesh(

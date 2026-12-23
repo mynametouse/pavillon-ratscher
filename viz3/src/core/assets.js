@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { LADEZEIT } from '../boot/laden_zeit.js';
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
@@ -28,6 +29,7 @@ export const LOADLOG = (() => {
           t: Math.round(performance.now() - L.t0),
           steps: L.steps.slice(-40),
           errs: L.errs.slice(-6),
+          z: LADEZEIT.kurz(), // laden: the sums per section
           tex: window.TEXHALF ? window.TEXHALF.level : 0,
           gl: window.GLINFO ? LATE.GLINFO.renderer.slice(0, 90) : '',
           ua: navigator.userAgent.slice(0, 140),
@@ -38,6 +40,7 @@ export const LOADLOG = (() => {
   };
   // a step: kept when it is a new kind of step (text before the numbers) or a second has passed since the last one
   L.note = (txt, force) => {
+    LADEZEIT.schritt(String(txt)); // laden: the section it begins
     const now = performance.now(),
       kind = String(txt)
         .replace(/[\d\s.,%()]+/g, ' ')
@@ -161,14 +164,20 @@ async function flushLoaded() {
   LOAD.flushT = 0;
   LOAD.finished = true;
   LOAD.flushing = true;
-  let k = 0;
+  let k = 0,
+    luft = -1e9; // laden: when the page last drew itself
   while (LOAD.cbs.length) {
     const f = LOAD.cbs.shift(),
       n = ++k + LOAD.cbs.length,
       l = $('loading');
     if (l && !l.hidden && n > 1) l.textContent = 'Modell wird aufgebaut … ' + k + ' von ' + n;
-    LOADLOG.note('Aufbau ' + k + '/' + n + ': ' + String(f).replace(/\s+/g, ' ').slice(0, 70), true);
-    await breathe(); // the count above is on the screen while this step runs – a step that hangs shows its number
+    LOADLOG.note('Aufbau ' + k + '/' + n + ': ' + LADEZEIT.name(f), true); // laden: in plain words, not its source code
+    // the count above is on the screen while the steps run. (laden: a breath every 120 ms, not before each of some sixty steps, most of them a
+    // millisecond long – each breath waited for the next picture. Which step hangs still stands in the log.)
+    if (performance.now() - luft > 120) {
+      await breathe();
+      luft = performance.now();
+    }
     const a = performance.now();
     try {
       f();
@@ -176,6 +185,7 @@ async function flushLoaded() {
       console.error(e);
       LOADLOG.err(e);
     }
+    LADEZEIT.bau(f, performance.now() - a); // laden
     LOAD.alive = performance.now();
     if (performance.now() - a > 400)
       LOADLOG.note('Aufbau ' + k + ' fertig nach ' + Math.round(performance.now() - a) + ' ms', true);
@@ -189,7 +199,10 @@ LM.onError = u => {
 };
 export function whenLoaded(f) {
   if (LOAD.finished) f();
-  else LOAD.cbs.push(f);
+  else {
+    LOAD.cbs.push(f);
+    LADEZEIT.merke(f); // laden: which module it belongs to
+  }
 }
 // standalone single-file version: assets come from blob URLs built from the embedded data
 if (window.EMBED_URL) {
@@ -542,6 +555,11 @@ export const TEX2 = (() => {
 // to fetch() data: URIs, so every model failed there. The parser now decodes them itself: buffers with atob, images through
 // createImageBitmap from a Blob (an <img> where that is missing). The loading manager stays busy until a model is fully parsed.
 export function b64bytes(uri) {
+  // laden: the browser's own way where it has one (Chrome since 2025) – ten times as fast, and no text of the same length in between
+  if (Uint8Array.fromBase64)
+    try {
+      return Uint8Array.fromBase64(uri.slice(uri.indexOf(',') + 1));
+    } catch (e) {}
   const s = atob(uri.slice(uri.indexOf(',') + 1));
   const u = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
@@ -933,6 +951,7 @@ export function patchSV(m) {
         .replace('#include <lights_fragment_begin>', lfb)
         .replace('void main() {', (LFB_FIG ? FIGSH_GLSL : '') + (lfb === LFB_LEAK ? LEAK_GLSL : '') + 'void main() {');
   };
+  m.svObc = m.onBeforeCompile; // laden: nothing else was added to the shader as long as this is still it (boot/laden_shader.js)
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
   m.svKeyPrev = key; // garten-stile (V20p): see svPrev
   m.customProgramCacheKey = () =>
