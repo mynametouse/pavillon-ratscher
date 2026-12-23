@@ -208,8 +208,9 @@ export const GGLUFT = (() => {
       if (nur) h += `<circle class="gg-luft-stamm" ${xy} r="2.2"/>`;
     }
     if (nur && U.neu && GGBEST.hand.art() === U.neu.art) {
-      const c = pr(U.neu.x, U.neu.y, 0.05),
-        e = pr(U.neu.x + (GBBESTREIN.ARTEN[U.neu.art].r || 3), U.neu.y, 0.05);
+      const m = GGBEST.inDerHand ? GGBEST.inDerHand() : null, // (as large as it will stand: the wheel chooses, v27-arten)
+        c = pr(U.neu.x, U.neu.y, 0.05),
+        e = pr(U.neu.x + ((m && m.r) || GBBESTREIN.ARTEN[U.neu.art].r || 3), U.neu.y, 0.05);
       h += `<circle class="gg-luft-baum nur neu" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.hypot(e[0] - c[0], e[1] - c[1]).toFixed(1)}"/>`;
     }
     return h;
