@@ -285,7 +285,7 @@ def main():
             if teil('hin') and E("!PLAY.seat"):
                 E("GBAU.view('3d')")
                 steps(12, 0.1)
-                da = E("(() => { const b = document.querySelector('[data-w=\"verweilen\"]'); if (!b) return false; b.click(); return true; })()")
+                da = lib.werkzeug(pg, 'verweilen')  # (it stands in the window „Werkzeuge“: natur-ordnung)
                 flog = E("GGANSICHT.fliegt")
                 ok = warte("GGVERWEILEN.an", 40)
                 steps(30, 0.1)
