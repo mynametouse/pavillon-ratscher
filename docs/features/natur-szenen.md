@@ -56,20 +56,25 @@ gemütlich macht … so, dass man sich einfach grundsätzlich wohlfühlen kann i
 
 ## Kosten
 
-Gemessen am echten Ort, Stufe „mittel“, jede Ecke in mittlerer Größe, dasselbe Bild mit und ohne sie (Lauf 51213006303, `natur_szenen:2`):
+Gemessen am echten Ort, Stufe „mittel“, jede Ecke in mittlerer Größe, dasselbe Bild mit und ohne sie (Lauf 51213006303, alle 24, vor den schwingenden Ketten):
 
 | | Zeichenaufrufe | Dreiecke | Schattenaufrufe | neue Programme |
 |---|---|---|---|---|
-| kleinste (Werkbank) | 27 | 26 000 | 23 | 0 |
-| größte (Wintergemütlichkeit / Bienenplatz) | 67 | 86 000 | 60 | 0 |
-| Garten ohne Ecke zum Vergleich | 285–520 | 1,2–1,7 Mio. | 108–162 | – |
+| kleinster Wert (Picknick / Leseecke / Kompostecke) | 24 | 24 000 | 20 | 0 |
+| größter Wert (Winter / Picknick mit Mohnwiese / Winter) | 67 | 111 000 | 60 | 0 |
+| Garten ohne Ecke zum Vergleich | 285–520 | 1,2–1,8 Mio. | 108–162 | – |
 
 Die Vorschau am Zeiger braucht 57 ms für Aufstellen und Einpassen auf GitHubs langsamem Rechner und kein neues Programm. Kartenbilder: zwei je Ecke, je höchstens
 38 kB, erst geladen, wenn das Regal offen ist.
 
 ## Noch offen
 
-- Steht im Abschlussbericht.
+- **Im Browser noch nicht gesehen** (nach dem Lauf 51213006303 gebaut, weil bis „V23a ist live“ nur ohne Testlauf hochgeladen werden durfte): schwingende Ketten und
+  Lampions in den Ecken, Wandlaternen, echte Hauswände und alte Garage in der Platzsuche, kurzer Rasen unter den Ecken, das leuchtende Tipi, die gewendete Decke,
+  Buchseiten und Axt. Einheitentests, Lint und Bau sind dafür grün.
+- Die 48 Kartenbilder im Regal stammen aus dem Lauf 51213006303, zeigen also noch den Stand davor. `natur_szenen:karten` nimmt sie neu auf: aus dem Artefakt nach
+  `extra/natur-szenen/dist/gbau/szenen/` kopieren. Ebenso vier Einzelbilder (`moebel-sz-tipi`, `-buch`, `-wiesendecke`, `-hackklotz`) nach `extra/garten-bilder/`.
+- Teich in freier Form: Sobald es einen Typ `teich-frei` mit freiem Umriss gibt, nimmt ihn das Rezept von selbst.
 
 ## Tests
 
