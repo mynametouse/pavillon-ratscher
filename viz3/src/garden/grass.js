@@ -89,7 +89,7 @@ function footHideOne(e, R) {
   for (let i = 0; i < n; i++) {
     const x = e.pos[i * 2],
       y = e.pos[i * 2 + 1];
-    let h = 0;
+    let h = GRASS.zertreten && GRASS.zertreten(x, y) ? 1 : 0; // natur-pfade: nothing tall stands on a trodden path (gg/gg_pfade.js)
     for (const q of R)
       if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && imFleck(q.r, x, y, 0.12)) {
         h = 1;

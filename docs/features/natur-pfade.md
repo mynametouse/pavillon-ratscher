@@ -5,10 +5,10 @@ Der Planer schlägt genau dort einen Weg vor.“
 
 ## Was neu ist
 
-- **Die Wiese merkt sich, wo gegangen wird.** Gezählt werden deine Figur, Hubert und Ronald und die Ziegen, solange sie im Garten auf Gras gehen – nicht der Mäher,
+- **Die Wiese merkt sich, wo gegangen wird.** Gezählt werden deine Figur, Hubert, Ronald, die Ziegen und die Bauhelfer, solange sie im Garten auf Gras gehen – nicht der Mäher,
   nicht Fahrzeuge, nicht Fliegen, nicht Sprünge der Ansicht. Nasser Boden leidet mehr, Schnee schützt.
 - **Man sieht es:** Das Gras liegt hinter dir um und steht nach etwa einer Minute wieder. Nach rund 5 Gängen ist die Spur zu ahnen, nach 20 eine blasse, dünnere Linie, nach 60
-  schaut die Erde durch, nach 150 ist es ein Pfad aus getretener Erde mit kleinen Steinen. Der Rand franst aus, die Ecken runden sich. Nach Regen ist er dunkel und glänzt,
+  schaut die Erde durch, nach 150 ist es ein Pfad aus getretener Erde mit kleinen Steinen und Breitwegerich am Rand. Der Rand franst aus, die Ecken runden sich. Nach Regen ist er dunkel und glänzt,
   im trockenen Sommer hell. Fußabdrücke bleiben im Schnee und in nasser Erde; früh am Morgen (April bis Oktober) bleibt eine dunkle Spur im Tau.
 - **Es wächst zu:** Wer drei Wochen nicht geht, findet halb so viel; im Mai geht es doppelt so schnell, im Winter fast gar nicht. Nackte Erde braucht doppelt so lange.
 - **Der Planer hört zu:** Liegt irgendwo ein deutlicher Pfad, steht im Plan ein kleines Zeichen „Hier läufst du oft: Weg anlegen?“. Ein Klick öffnet „Laufwege“
@@ -29,6 +29,7 @@ Der Planer schlägt genau dort einen Weg vor.“
 
 - Ein Gang zählt in der Mitte der Spur 1, unabhängig von der Bildrate. Wie zertreten: `1 − e^(−Gänge/38)`.
 - Haken in `bewuchs/bw_halm.js` (`bwTritt`, Textur `tBwT`) und eine Zeile in `bw_blume.js`: kleiner, blasser, dünner, umgelegt, Tau. Ohne Pfade liest der Shader nichts.
+- `garden/grass.js` fragt `GRASS.zertreten`: Löwenzahn, Farn und Büschel verschwinden, wo es kahl ist.
 - Die Erde nimmt Material und Programm der gezeichneten Wege (`GBWEG3D`, `weg_erde`): der Rand löst sich Korn für Korn auf. Unter Bauten, Wegen und Beeten wird nichts gezählt
   und nichts gezeigt (`GRASS.footRects`).
 - Linien: teuerster Weg läuft im Dünnen, billigster auf dem Kamm der Spur; der längste ist die Hauptlinie, der Rest Äste.
@@ -49,8 +50,7 @@ je Pfad, nie über 40 KB.
 
 ## Noch offen
 
-- Die Bauhelfer (`GGHAND`) und Gäste rufen `GGPFADE.tritt` noch nicht auf.
-- Die einzelnen hohen Stauden der Wiese aus `garden/grass.js` (Löwenzahn, Farn) bleiben am Pfad stehen.
+- Gäste (Chat `gaeste`) rufen `GGPFADE.tritt` noch nicht auf. Die Bauhelfer tun es (eine Zeile in `gg/gg_hand.js`).
 
 ## Tests
 

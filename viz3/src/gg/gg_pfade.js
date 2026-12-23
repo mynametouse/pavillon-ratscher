@@ -21,7 +21,7 @@ import { ANISO, markDirty, patchSV } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { NOPATH } from '../garden/env.js';
-import { gravelMask, GRASS, inPoly } from '../garden/grass.js';
+import { footHideApply, gravelMask, GRASS, inPoly } from '../garden/grass.js';
 import { warmUp } from '../render/render.js';
 import { floorInfo, P } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
@@ -427,6 +427,18 @@ export const GGPFADE = (() => {
         if (!aufGras(x, y)) continue;
         kiesel(s, x, y, KERN.ground(x, y, 0) + 0.014, 0.012 + 0.042 * h2(a + 1, b + 5) ** 2.6, h2(a, b + 2), a * 7 + b);
       }
+    // greater plantain: the one plant that likes being trodden on – flat rosettes along the edge of the path
+    for (let j = 0; j < 9; j++)
+      for (let i = 0; i < 9; i++) {
+        const a = (ci * 9 + i) * 1.73 + 41,
+          b = (cj * 9 + j) * 1.39 - 17,
+          u = u0 + ((i + h2(a, b)) * ST) / 9,
+          v = v0 + ((j + h2(b, a + 5)) * ST) / 9,
+          t = RN.tret(RN.wert(F, u, v));
+        if (t < 0.22 || t > 0.7 || h2(a + 9, b + 2) > 0.8) continue;
+        const [x, y] = LAGE.nach(u, v);
+        if (aufGras(x, y)) wegerich(s, x, y, KERN.ground(x, y, 0) + 0.014, 0.05 + 0.05 * h2(a, b + 8), a * 3 + b);
+      }
     teile.set(k, { pos, nor, uv, col, idx, s });
     return true;
   }
@@ -465,6 +477,42 @@ export const GGPFADE = (() => {
       const a = n0 + i,
         b = n0 + ((i + 1) % E);
       s.idx.push(a, b, b + E, a, b + E, a + E, a + E, b + E, n0 + 2 * E);
+    }
+  }
+  // six to nine broad leaves lying on the ground, each a little arched, ribbed by its colour, one or two chewed or yellow
+  function wegerich(s, x, y, z, r, k) {
+    const m = 6 + Math.floor(h2(k, 1.1) * 4),
+      w0 = h2(k, 2.7) * 6.283;
+    for (let q = 0; q < m; q++) {
+      const a = w0 + q * 2.4 + (h2(k + q, 5.3) - 0.5) * 0.4,
+        l = r * (0.65 + 0.5 * h2(k + q, 3.9)),
+        b = l * (0.3 + 0.08 * h2(k + q, 7.7)),
+        co = Math.cos(a),
+        si = Math.sin(a),
+        welk = h2(k + q, 9.1) > 0.86 ? 1 : 0,
+        c = [0.075 + 0.2 * welk, 0.15 + 0.08 * welk, 0.035],
+        n0 = s.pos.length / 3;
+      // along the leaf: stalk, shoulders, middle, tip – left, rib, right
+      for (const [f, h, br] of [
+        [0.12, 0.1, 0.12],
+        [0.45, 0.24, 0.9],
+        [0.75, 0.2, 0.82],
+        [1, 0.04, 0.12],
+      ])
+        for (const sd of [-1, 0, 1]) {
+          const px = f * l,
+            py = sd * br * b,
+            hell = sd ? 1 : 1.35;
+          s.pos.push(x + px * co - py * si, z + h * l * (sd ? 1 : 0.82), -(y + px * si + py * co));
+          s.nor.push(-0.25 * sd * si, 0.95, -0.25 * sd * co);
+          s.uv.push(px, py);
+          s.col.push(c[0] * hell, c[1] * hell, c[2] * hell);
+        }
+      for (let i = 0; i < 3; i++)
+        for (const o of [0, 1]) {
+          const e = n0 + i * 3 + o;
+          s.idx.push(e, e + 4, e + 1, e, e + 3, e + 4);
+        }
     }
   }
   function fuege(mesh, L, fk) {
@@ -515,6 +563,24 @@ export const GGPFADE = (() => {
     markDirty();
   }
   // every piece anew (after loading, forgetting, something laid over it) – some milliseconds a frame
+  // the tall single plants of the meadow (garden/grass.js) go where a path has become bare – asked again when a piece turned to earth or grew over
+  let staude = '',
+    staudeT = 0;
+  GRASS.zertreten = (x, y) => {
+    const q = LAGE.zurueck(x, y),
+      z = RN.zelle(G, q[0], q[1]);
+    return z >= 0 && G.w[z] > 18;
+  };
+  function stauden(sek) {
+    if ((staudeT += sek) < 12) return;
+    staudeT = 0;
+    let c = 0;
+    for (let z = 0; z < n; z++) if (G.w[z] > 18) c++;
+    const k = String(Math.round(c / 6));
+    if (k === (staude || '0')) return;
+    staude = k;
+    footHideApply();
+  }
   function alles() {
     for (let j = 0; j * ST < G.ny * G.c; j++) for (let i = 0; i * ST < G.nx * G.c; i++) warten.set(i + ',' + j, 99);
     bildAlt = true;
@@ -773,6 +839,7 @@ export const GGPFADE = (() => {
     arbeite(5);
     farbe();
     spuren();
+    stauden(sek);
     if (offen && (sichT += sek) > 15) sichere();
     S.ms = +(performance.now() - t0).toFixed(2);
     S.msMax = Math.max(S.msMax, S.ms);
@@ -870,6 +937,7 @@ export const GGPFADE = (() => {
       if (S.neu) zusammen();
       farbe();
       spuren();
+      stauden(99);
     },
   };
 })();
