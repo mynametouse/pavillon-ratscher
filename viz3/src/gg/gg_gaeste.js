@@ -479,6 +479,9 @@ export const GGGAESTE = (() => {
     SZENE.takt(dt, spaet);
     // what there is to hear, to see, to read
     for (const e of F.E.splice(0)) {
+      const f = e.wer !== undefined && S.figs[e.wer]; // (his face goes with what one hears)
+      if (f && e.art === 'lachen') f.lacht = F.s + 1.8;
+      else if (f && e.art === 'gruss') f.spricht = F.s + 0.9;
       hoeren(e);
       SZENE.los(e);
       SPIEL.horch(e);

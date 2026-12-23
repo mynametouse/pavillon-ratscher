@@ -11,6 +11,7 @@ import { GBGAANREISE as AN } from '../../src/gbau/gb_gaeste_anreise.js';
 import { GBGAPROG as PR } from '../../src/gbau/gb_gaeste_programm.js';
 import { GBGAWORTE as WO } from '../../src/gbau/gb_gaeste_worte.js';
 import { GBGAREGELN as B } from '../../src/gbau/gb_gaeste_regeln.js';
+import { GBGAMIENE as MI } from '../../src/gbau/gb_gaeste_miene.js';
 
 const box = (x0, x1, y0, y1) => [
   [x0, y0],
@@ -361,6 +362,51 @@ test('the group picture: somebody takes it, the others stand in front of him and
   }
   for (let i = 0; i < L.length; i++)
     for (let j = i + 1; j < L.length; j++) assert.ok(Math.hypot(L[i].x - L[j].x, L[i].y - L[j].y) > 0.3);
+});
+test('faces: always within what a face can do; asleep with closed eyes, laughing wide, speaking moves the mouth, one always blinks in the picture', () => {
+  const F = fest(welt({ klo: true }), 'geburtstag', 8, 4),
+    a = F.G[1],
+    mal = (p, o, n = 60) =>
+      Array.from({ length: n }, (_, i) => MI.wunsch(a, Object.assign({}, F, { s: 100 + i / 30, M: null }), p, o));
+  lauf(F, F => {
+    if (F.nr % 7) return;
+    for (const g of F.G) {
+      const W = MI.wunsch(g, F, g.pose, { spricht: g.redet, isst: !!g.teller, essen: (F.s * 0.7) % 1 });
+      for (const [k, von, bis] of [['froh', -1, 1.3], ['auf', 0, 1], ['zu', 0, 1], ['braue', -1, 1]]) assert.ok(W[k] >= von && W[k] <= bis, `${g.pose} ${k} ${W[k]}`); // prettier-ignore
+    }
+  });
+  const auf = L => [Math.min(...L.map(W => W.auf)), Math.max(...L.map(W => W.auf))];
+  assert.ok(mal('doest').every(W => W.zu === 1 && W.auf > 0 && W.auf < 0.4));
+  assert.ok(mal(null, { lacht: true }).every(W => W.froh === 1 && W.auf > 0.25));
+  assert.ok(auf(mal(null, { spricht: true }))[0] < 0.1 && auf(mal(null, { spricht: true }))[1] > 0.2);
+  assert.ok(auf(mal('singt'))[1] > 0.35);
+  assert.ok(
+    mal('hampelt').every(W => W.froh < 0),
+    'who must go does not smile'
+  );
+  // a blink every few seconds, and short: closed for well under a tenth of the time
+  const Z = Array.from({ length: 3600 }, (_, i) => MI.lid(i / 60, 3)),
+    blinz = Z.filter((z, i) => z > 0.5 && !(Z[i - 1] > 0.5)).length;
+  assert.ok(blinz >= 8 && blinz <= 30, 'in einer Minute ' + blinz);
+  assert.ok(Z.filter(z => z > 0.5).length < 3600 * 0.09);
+  // the picture: all smile, exactly one has his eyes shut at the click, only then
+  const P = fest(welt({ klo: true }), 'geburtstag', 8, 4);
+  G.durch(P, P.D.von + 95);
+  if (P.M) P.M.schluss();
+  P.M = null;
+  assert.ok(!P.mach('foto').grund);
+  while (P.M && (P.M.phase !== 'los' || P.M.u < 5.8)) P.takt(0.05);
+  const L = P.M.L.filter(i => i !== P.M.knipst).map(i => P.G[i]),
+    W = L.map(g => MI.wunsch(g, P, g.pose, {}));
+  assert.ok(
+    W.every(w => w.froh > 0.9),
+    L.map((g, i) => g.pose + W[i].froh).join()
+  );
+  assert.equal(W.filter(w => w.zu === 1).length, 1);
+  // … and they stand close: nobody has a gap of a metre beside him, nobody's arm lies round thin air
+  const R = L.filter(g => !g.tun.kniet && g.zust === 'moment'),
+    n = g => Math.min(...R.filter(b => b !== g).map(b => Math.hypot(b.x - g.x, b.y - g.y)));
+  for (const g of R) assert.ok(n(g) < 0.75, `${g.name}: ${n(g).toFixed(2)} m bis zum Nächsten`);
 });
 test('the host among them: they come up to him to say hello, and leave him room', () => {
   const F = fest(welt(), 'kaffee', 4, 2);

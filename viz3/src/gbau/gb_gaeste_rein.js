@@ -634,7 +634,9 @@ export const GBGAESTE = (() => {
         // whoever has had nothing yet gets hungrier: hardly anybody goes home from coffee and cake without a piece (at the open garden many do)
         lust = hatte(a) || D.einzeln ? 0 : 16 * clamp((F.min - t0) / (0.55 * (t1 - t0)), 0, 1),
         L = [];
-      if (F.grill && F.grillt === null && F.kohle.zust !== 'aus' && !a.kind && !nacht && F.min >= (D.grillAb || D.essen[0] - 34)) L.push(['grillen', 30]); // prettier-ignore
+      // (a kettle that is done needs nobody any more once they all have had a bowl)
+      const braucht = F.grill && F.grillt === null && F.kohle.zust !== 'aus' && (!D.kessel || F.kohle.zust !== 'glut' || F.G.some(hungrig)); // prettier-ignore
+      if (braucht && !a.kind && !nacht && F.min >= (D.grillAb || D.essen[0] - 34)) L.push(['grillen', 30]);
       if (P0.feuer && D.feuer && !F.feuerAn && F.min >= D.feuer - 4 && !nacht && F.zuendet === undefined && !a.kind) L.push(['anfeuern', 40]); // prettier-ignore
       if (a.teller) {
         // first a sausage to the salad
@@ -746,7 +748,7 @@ export const GBGAESTE = (() => {
       if (T.art === 'gruss') {
         a.zust = 'gruesst';
         a.begruesst = true;
-        F.E.push({ art: 'gruss', x: a.x, y: a.y, g: a.g, kind: a.kind });
+        F.E.push({ art: 'gruss', x: a.x, y: a.y, g: a.g, kind: a.kind, wer: a.i });
         if (!F.G.some(b => b !== a && b.gruppe === a.gruppe && b.begruesst)) wort(a, 'hallo', { wirt: T.wirt });
         return;
       }
@@ -792,7 +794,7 @@ export const GBGAESTE = (() => {
       }
       a.zust = T.art === 'grillen' ? 'grillt' : T.art === 'boden' ? 'boden' : T.art === 'winken' ? 'winkt' : 'steht';
       if (T.art === 'winken') {
-        F.E.push({ art: 'gruss', x: a.x, y: a.y, g: a.g, kind: a.kind });
+        F.E.push({ art: 'gruss', x: a.x, y: a.y, g: a.g, kind: a.kind, wer: a.i });
         if (!F.G.some(b => b !== a && b.gruppe === a.gruppe && b.winkte)) wort(a, 'tschuess');
       }
       if (T.art === 'waermen') pose(a, 'warm');
@@ -855,7 +857,7 @@ export const GBGAESTE = (() => {
       }
       return true;
     }
-    const stehtAuf = b => (b.zust === 'auf' && b.hoch && b.tun && b.tun.s ? b.tun.s.zuP : null);
+    const stehtAuf = b => (b.zust === 'auf' && b.hoch && b.tun && b.tun.s ? b.tun.aufP || b.tun.s.zuP : null);
     const WINKEL = [0, 22, -22, 45, -45, 70, -70, 100, -100];
     const TRAEGE = { getraenke: 0.75, zelt: 0.8, torteK: 0.7, torte: 0.85 }; // what is heavy or must not tip slows one down
     function denke(a) {
@@ -1014,7 +1016,11 @@ export const GBGAESTE = (() => {
       const K = F.kohle,
         g = F.grillt === null ? null : F.G[F.grillt],
         dran = !!g && g.zust === 'grillt';
-      if (!F.grill || K.zust === 'aus') return;
+      if (!F.grill) return;
+      if (K.zust === 'aus') {
+        if (dran && g.tun) g.tun.dauer = Math.min(g.tun.dauer, g.t + 3); // (nobody stands at a cold grill)
+        return;
+      }
       if (K.zust === 'kalt') {
         if (dran) {
           K.zust = 'an';
@@ -1108,6 +1114,7 @@ export const GBGAESTE = (() => {
         return;
       }
       if (g) selbst(g);
+      if (g && g.tun && !F.G.some(hungrig)) g.tun.dauer = Math.min(g.tun.dauer, g.t + 3); // he may go to the others
       // (over the embers it stays warm until they go to bed: nobody has to go to sleep hungry)
       if (F.fertig <= 0 || F.min > (D.bett ? D.bett - 12 : D.essen[1] + 45)) {
         F.fertig = 0;
@@ -1239,6 +1246,7 @@ export const GBGAESTE = (() => {
         const u = clamp(a.t / 0.95, 0, 1),
           w = a.zust === 'setzt' ? u : 1 - u,
           s = T.s,
+          z = (a.zust === 'auf' && T.aufP) || s.zuP,
           e = w * w * (3 - 2 * w);
         if (a.zust === 'auf' && !a.hoch) {
           // somebody stands in front of the seat, or the neighbour is just getting up to the same place: wait. After two seconds he steps aside.
@@ -1248,16 +1256,19 @@ export const GBGAESTE = (() => {
             b = F.G.find(q => q !== a && da(q) && (stehtAuf(q) ? nah(...stehtAuf(q)) : aufBeinen(q) && nah(q.x, q.y)));
           a.t = 0;
           a.harrt += dt;
-          if ((b || (F.wirt && nah(F.wirt.x, F.wirt.y))) && a.harrt < 9) {
+          if ((b || (F.wirt && nah(F.wirt.x, F.wirt.y))) && a.harrt < 25) {
             if (b && a.harrt > 2) weiter(b);
-            return;
+            // (a queue stands there and does not move: up to a free place beside it)
+            const p = a.harrt > 3 ? nahe(N, x, y, 0.9, (p, q) => platzFrei0(p, q, a, 0.5) && F.G.every(c => c === a || !stehtAuf(c) || Math.hypot(stehtAuf(c)[0] - p, stehtAuf(c)[1] - q) > NAH)) : null; // prettier-ignore
+            if (!p) return;
+            T.aufP = p;
           }
           a.harrt = 0;
           a.hoch = true;
           return;
         }
-        a.x = s.zuP[0] + (s.x - s.zuP[0]) * e;
-        a.y = s.zuP[1] + (s.y - s.zuP[1]) * e;
+        a.x = z[0] + (s.x - z[0]) * e;
+        a.y = z[1] + (s.y - z[1]) * e;
         a.sitz = e;
         if (a.zust === 'setzt') a.az = a.von[2] + dreh(a.von[2], s.yaw) * Math.min(1, u * 1.6);
         if (u < 1) return;

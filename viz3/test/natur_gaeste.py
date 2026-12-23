@@ -150,6 +150,9 @@ with lib.browser() as b:
         steps(10, 0.2)
         o = J('(() => { const M = GGGAESTE.S.F.M; return M && M.ort ? [M.ort.x, M.ort.y] : GGGAESTE.S.P0.mi; })()')
         rund('5_anstossen', o, 4.4)
+        q = J("GGGAESTE.S.figs.filter(f => f && f.g.visible && f.gesicht).map(f => { const s = f.gesicht.stand(); return [+f.naehe.toFixed(1), +s.froh.toFixed(2), +s.auf.toFixed(2), s.ruht]; })")
+        nah, fern = [s for s in q if s[0] < 12], [s for s in q if s[0] > 15]
+        ck('faces: whoever is near smiles, whoever is far is at rest', len(nah) > 0 and not any(s[3] for s in nah) and max(s[1] for s in nah) > 0.4 and all(s[3] for s in fern), json.dumps(q)[:400])
         warte("!GGGAESTE.S.F.M", 60, 0.25)
         warte("GGGAESTE.S.F.G.some(a => !a.drin && ['steht', 'sitzt'].includes(a.zust))", 60)
         E("(() => { const a = GGGAESTE.S.F.G.find(a => !a.drin && ['steht', 'sitzt'].includes(a.zust)); GAME.view(a.x + 1.1, a.y, 1.6, 270, -8, 60); })(); 0")

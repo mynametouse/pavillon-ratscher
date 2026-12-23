@@ -179,9 +179,9 @@ export const GBGAFESTE = (() => {
     },
   };
   const ZAHLEN = [2, 4, 8, 12];
-  // the figures (Microsoft Rocketbox): who they are in the game, how old, how tall; warm: dressed for a winter's evening
+  // the figures (Microsoft Rocketbox): who they are in the game, how old, how tall; warm: dressed for a winter's evening; rock: in a skirt
   const FIGUREN = [
-    { fig: 'vk_f02', name: 'Sabine', g: 'f', h: 1.68, alter: 44, warm: 1 },
+    { fig: 'vk_f02', name: 'Sabine', g: 'f', h: 1.68, alter: 44, warm: 1, rock: 1 },
     { fig: 'vk_m07', name: 'Frank', g: 'm', h: 1.78, alter: 48, warm: 1 },
     { fig: 'vk_f14', name: 'Bettina', g: 'f', h: 1.64, alter: 63, warm: 1 },
     { fig: 'vk_m02', name: 'Thomas', g: 'm', h: 1.8, alter: 54, warm: 1 },
@@ -189,7 +189,7 @@ export const GBGAFESTE = (() => {
     { fig: 'dorf_jens', name: 'Jens', g: 'm', h: 1.82, alter: 34 },
     { fig: 'dorf_ingrid', name: 'Ingrid', g: 'f', h: 1.67, alter: 58, warm: 1 },
     { fig: 'dorf_gerhard', name: 'Gerhard', g: 'm', h: 1.76, alter: 72, warm: 1 },
-    { fig: 'vk_f15', name: 'Claudia', g: 'f', h: 1.67, alter: 41 },
+    { fig: 'vk_f15', name: 'Claudia', g: 'f', h: 1.67, alter: 41, rock: 1 },
     { fig: 'dorf_uwe', name: 'Uwe', g: 'm', h: 1.8, alter: 46, warm: 1 },
     { fig: 'dorf_katrin', name: 'Katrin', g: 'f', h: 1.68, alter: 39, warm: 1 },
     { fig: 'dorf_manfred', name: 'Manfred', g: 'm', h: 1.78, alter: 56 },
