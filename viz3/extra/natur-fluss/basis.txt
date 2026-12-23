@@ -1,2 +1,2 @@
-# the state live before V26 (V25b, 23.12., 10:58)
-V25b 038b0b805376e5694a6dd90d117af3d33b893b94
+# the state live before V27 (V26, 23.12., 17:10)
+V26 a344d3c2ed9f85c2228cce32c2513505d0e1e86d

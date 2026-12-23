@@ -95,8 +95,10 @@ export const GGBEST = (() => {
   const istWerk = k => istDing(k) && !!(GBBEST.ding(k) || {}).werk;
   // garten-richtig (V20v): a tree of today ('b:' + its index)
   const istBaum = k => typeof k === 'string' && k.startsWith('b:');
+  // v27-nachbarn: a building of the neighbours – it is only ever put right (everywhere, no draft, no costs), with or without the aerial photo
+  const nachbar = k => istDing(k) && GBBEST.nachbar(k);
   const gibt = k =>
-    istBaum(k) ? !!GBBEST.baum(+k.slice(2)) : istDing(k) ? GBBEST.schluessel().includes(k) : !!BUILD[k];
+    istBaum(k) ? !!GBBEST.baum(+k.slice(2)) : istDing(k) ? nachbar(k) || GBBEST.schluessel().includes(k) : !!BUILD[k];
   const rechte = k =>
     istDing(k) || istBaum(k)
       ? GBBEST.rechtecke(k)
@@ -365,7 +367,7 @@ export const GGBEST = (() => {
     return true;
   }
   // a place or a turn worked out against the draft: the draft's change – or, with the photo, how it really is
-  const ort = (k, c, c0 = aendOf(k)) => (foto() && !istBaum(k) ? richtigOrt(k, c, c0) : setze(k, c));
+  const ort = (k, c, c0 = aendOf(k)) => ((foto() || nachbar(k)) && !istBaum(k) ? richtigOrt(k, c, c0) : setze(k, c)); // v27-nachbarn
   // a small thing of today back where the site has it (a building's base is moved in the Draufsicht or here by „Als Heute übernehmen“)
   // (garten-bestand2: a tree – its place and its size; a building – where the model has it)
   function grundZurueck(k) {
@@ -432,7 +434,7 @@ export const GGBEST = (() => {
   function drehe(k, grad) {
     if (!gibt(k) || GBBEST.fest(k) || istBaum(k)) return false;
     const c = aendOf(k);
-    c.da += foto() && Math.abs(grad) === 15 ? grad / 15 : grad; // (against the photo a degree at a time, with Umschalt five)
+    c.da += (foto() || nachbar(k)) && Math.abs(grad) === 15 ? grad / 15 : grad; // (against the photo a degree at a time, with Umschalt five – v27-nachbarn too)
     return ort(k, c);
   }
   // v25-werkstatt: a way on the ground as the draft keeps it – a machine goes along with the building it stands in (werk/platz_stueck.js)
@@ -526,7 +528,7 @@ export const GGBEST = (() => {
         ? GBBEST.name(k) +
             (istBaum(k)
               ? ': ziehen stellt ihn richtig · Pfeiltasten 10 cm · gilt überall, nicht nur im Entwurf'
-              : foto()
+              : foto() || nachbar(k)
                 ? ': an den echten Platz ziehen · Pfeiltasten 10 cm · R dreht um 1° · gilt überall, nicht nur im Entwurf'
                 : ': ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf ' +
                   (istWerk(k) ? 'stellt weg' : istDing(k) ? 'entfernt' : 'reißt ab') +
@@ -795,7 +797,8 @@ export const GGBEST = (() => {
       da = !!g && g.art === 'baum' && 'b:' + g.id === S.an;
     }
     // (v25-werkstatt: a machine too – one takes it at its top, the ground under the pointer lies behind it)
-    if (!da && gp && istWerk(S.an)) {
+    if (!da && gp && (istWerk(S.an) || nachbar(S.an))) {
+      // (v27-nachbarn: a building is taken at its roof or wall)
       const g = getroffen(e);
       da = !!g && g.art === 'heute' && 'h:' + g.id === S.an;
     }
@@ -904,7 +907,7 @@ export const GGBEST = (() => {
   // verändern“ – with „Steht nicht (mehr)“ for what does not exist in reality. Nothing of it while the draft has taken the thing away.
   function heuteHtml(s) {
     const k = keyVon(s);
-    if (!GGr || !k || !gibt(k) || GBBEST.fehlt(k) || GBBEST.weg(k) || heuteGarage(k)) return '';
+    if (!GGr || !k || !gibt(k) || GBBEST.fehlt(k) || GBBEST.weg(k) || heuteGarage(k) || nachbar(k)) return ''; // (v27-nachbarn: nachbarHtml has it)
     // (a building too says when the plan of the site has it elsewhere than the model – moved in the Draufsicht or taken over)
     const { ic } = GGr,
       c = GBBEST.aend(k),
@@ -1139,10 +1142,47 @@ export const GGBEST = (() => {
     if (GGr) GGr.neu();
     return true;
   }
+  // v27-nachbarn: a building of the neighbours – the words and buttons of a tree of today: where it really stands, everywhere, no draft, no costs
+  function nachbarHtml(s, d) {
+    const k = 'h:' + s.id,
+      { ic } = GGr,
+      kn = (attr, icon, text, title, an) =>
+        `<button type="button" class="gg-btn sm${an ? ' on' : ''}" ${attr}${an != null ? ` aria-pressed="${an ? 'true' : 'false'}"` : ''} title="${esc(title)}">${icon ? ic(icon, 14) : ''}${esc(text)}</button>`,
+      b = GBBEST.basis(k),
+      weit = Math.hypot(b.dx, b.dy),
+      anders = weit || b.da,
+      pub = SITEPLAN.S.published,
+      ph = (pub && pub.site && pub.site.heute && pub.site.heute.ding) || {},
+      hier = (SITEPLAN.siteState().heute || {}).ding || {};
+    return (
+      `<header class="gg-eh"><div><b>${esc(d.name)}</b><small>steht heute ${d.haus ? 'in der Umgebung' : 'beim Nachbarn'}</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
+      `<h4>Richtigstellen</h4><p class="gg-note">${ic('haus', 14)}<span>Etwa ${de(d.r.hx * 2)} × ${de(d.r.hy * 2)} m. ${
+        anders
+          ? `Richtiggestellt: ${[weit && de(weit) + ' m verschoben', b.da && de(Math.abs(b.da), 0) + '° gedreht'].filter(Boolean).join(', ')}.`
+          : 'Steht es in echt etwas anders? Ziehen, die Pfeiltasten oder R stellen es richtig.'
+      } Das gilt überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">` +
+      kn(
+        'data-gbest="zieh"',
+        'zoom',
+        'Verschieben',
+        'An: im Plan oder im Vogelblick ziehen, Pfeiltasten schieben 10 cm, R dreht um 1° (mit Umschalt um 5°). Aus: ein Zug darauf dreht die Ansicht',
+        S.an === k
+      ) +
+      kn('data-gbest="l"', 'rotl', '', 'Um 1° nach links drehen') +
+      kn('data-gbest="r"', 'rotr', '', 'Um 1° nach rechts drehen') +
+      (anders ? kn('data-gbest="grund0"', 'undo', 'Zurück zum Grundstand', 'Platz und Drehung wie im Modell') : '') +
+      '</div>' +
+      fehltFrage('das Gebäude') +
+      (JSON.stringify(ph) === JSON.stringify(hier)
+        ? ''
+        : `<p class="gg-fein">Für andere Geräte: den Planstand veröffentlichen. <button type="button" class="gg-btn sm" data-gbest="teilen" title="Öffnet „Teilen“: Planstand für alle veröffentlichen">Teilen …</button></p>`)
+    );
+  }
   function dingHtml(s) {
     const k = 'h:' + s.id,
       d = GBBEST.ding(k);
     if (!d || !GGr) return '';
+    if (d.nachbar) return GBBEST.fehlt(k) ? '' : nachbarHtml(s, d); // v27-nachbarn
     const { ic } = GGr,
       c = GBBEST.aend(k),
       kn = (attr, icon, text, title, an) =>
@@ -1186,8 +1226,8 @@ export const GGBEST = (() => {
   }
   // Entf / Rücktaste on what stands today (gg/gg_rahmen.js): a building taken away, a small thing removed, a tree felled – as the buttons
   function entferne(art, id) {
-    // luftbild: against the photo it means that the thing does not stand there in reality
-    if (foto()) {
+    // luftbild: against the photo it means that the thing does not stand there in reality (v27-nachbarn: of the neighbours' always)
+    if (foto() || (art === 'heute' && nachbar('h:' + id))) {
       const f = art === 'baum' ? 'b:' + id : art === 'heute' ? 'h:' + id : art === 'bestand' ? id : null;
       if (!f || !stehtNicht(f, true)) return false;
       toast(GBBEST.name(f) + ' steht nicht (mehr) – gilt überall. „Rückgängig“ holt es zurück.', 3200);
@@ -1230,7 +1270,9 @@ export const GGBEST = (() => {
     // garten-bestand2: under a wide footprint (the fence along the field path is 25 m of it) a tap at a trunk means the tree –
     // the trees at the fence could not be chosen in the plan
     if (best && best.a > 6 && baumBei(x, y) != null) return null;
-    return best ? best.k : null;
+    // v27-nachbarn: a building of the neighbours, a house round the garden
+    if (!best) return baumBei(x, y) == null && window.GBHAUS ? window.GBHAUS.bei(x, y) : null;
+    return best.k;
   }
   // ---------------- garten-bestand2: „Hier steht ein Baum“ – a kind armed in the shelf, set with a click in the plan or the Vogelblick ----------------
   function armB() {

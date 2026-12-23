@@ -414,6 +414,10 @@ export const VNEAR = (() => {
     S.offTick = null;
     S.on = false;
   };
+  // v27-nachbarn: a house was put right – what stands round it is built anew (b: its record of VILLAGE.bld, gbau/gb_fernhaus.js)
+  S.neu = b => {
+    for (const c of S.cells.values()) if (c.ready && c.bld.includes(b)) dropCell(c);
+  };
   S.mat = () => M || (M = mat()); // feat/dorfkern: the same material for the hedges and fences of the centre (world/dorfkern.js)
   S.state = () => ({
     cells: S.cells.size,

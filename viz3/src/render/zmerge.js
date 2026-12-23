@@ -88,6 +88,7 @@ import { LADENETZE } from '../boot/laden_netze.js'; // laden
         const b = buckets.get(key);
         // echt-bauen umbau: where the parts of a building's hull lie in the merged mesh (garden/huelle.js) – [part, first vertex, vertices]
         if (o.userData.hue) (b.t || (b.t = [])).push([o.userData.hue, b.vn || 0, gr.count]);
+        if (o.userData.nb) (b.nb || (b.nb = [])).push([o.userData.nb, b.vn || 0, gr.count]); // v27-nachbarn: … and those of a neighbour's building (gbau/gb_fernhaus.js)
         b.vn = (b.vn || 0) + gr.count;
         const voll = g.index ? g.index.count : g.attributes.position.count;
         b.s.push({ g, m: m4, von: gr.start, n: Math.max(0, Math.min(gr.count, voll - gr.start)) });
@@ -116,6 +117,7 @@ import { LADENETZE } from '../boot/laden_netze.js'; // laden
     me.matrixAutoUpdate = false;
     me.userData.merged = true;
     if (b.t) me.userData.hueT = b.t; // echt-bauen umbau
+    if (b.nb) me.userData.nbT = b.nb; // v27-nachbarn
     if (b.m.userData.fernR) me.userData.fernR = b.m.userData.fernR; // natur-haus1: small things, drawn from near only (garden/details_haus1.js)
     if (b.ph !== undefined) me.userData.ph = b.ph;
     if (b.phEnd !== undefined) me.userData.phEnd = b.phEnd;

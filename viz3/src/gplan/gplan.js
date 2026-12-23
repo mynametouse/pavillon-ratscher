@@ -195,6 +195,7 @@ export const GPLAN = (() => {
           .map(b => (BUILD[b] ? BUILD[b].dx + ',' + BUILD[b].dy + ',' + BUILD[b].da + (BUILD[b].weg ? 'w' : '') : ''))
           .concat(window.GBBEST ? ['b' + GBBEST.baumKey] : [])
           .concat(['g' + GBLAGE.grenzeKey]) // luftbild: the border put right
+          .concat(window.GBHAUS && GBHAUS.key ? ['n' + GBHAUS.key] : []) // v27-nachbarn: the neighbours' buildings put right
           .join('|');
     if (siteC && k === siteK) return siteC;
     siteK = k;
