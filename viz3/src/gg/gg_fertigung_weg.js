@@ -266,8 +266,11 @@ export const GGFWEG = (() => {
   const C = { p: [0, 0, 1.6], z: [0, 0, 1], um: [0, 0], fov: 50 }; // um: looked aside by dragging (to the left, up)
   function ort(i) {
     if (S.O[i]) return S.O[i];
-    const j = S.M.findIndex(q => q.typ === S.L[i].typ);
-    return (S.O[i] = FWEG.stand(S.M, j, S.H));
+    // (two shelves: one for the blanks, the other for what is oiled)
+    const typ = S.L[i].typ,
+      J = [...S.M.keys()].filter(j => S.M[j].typ === typ),
+      nr = S.L.slice(0, i).filter(h => h.typ === typ).length;
+    return (S.O[i] = FWEG.stand(S.M, J[nr % J.length], S.H));
   }
   // the machine one stands at runs while one is there, where its kind can (werk/mod_lauf.js)
   function laeuft(an) {
