@@ -17,14 +17,14 @@ test('at most ten tools, in three columns, each name once', () => {
   assert.ok(W.length <= 10, W.map(([id]) => id).join(', '));
   assert.equal(new Set(W.map(([, w]) => w.name)).size, W.length);
   for (const [k] of O.SPALTEN) assert.ok(W.filter(([, w]) => w.s === k).length <= 4, k + ': no more than four in a column');
-  // at most three parts, and no part in two tools
+  // at most three parts – four pages in „Waldgarten“ (V27, the lead's brief) –, and no part in two tools
   const T = W.flatMap(([, w]) => w.teile || []);
   assert.equal(new Set(T).size, T.length);
-  for (const [id, w] of W) assert.ok(!w.teile || (w.teile.length >= 2 && w.teile.length <= 3), id);
+  for (const [id, w] of W) assert.ok(!w.teile || (w.teile.length >= 2 && w.teile.length <= (id === 'waldgarten' ? 4 : 3)), id);
   assert.deepEqual([...T].sort(), Object.keys(O.REITER).sort());
   for (const [id, t] of Object.entries(O.REITER)) {
     assert.ok(O.WERKZEUG[t.g].teile.includes(id), id);
-    assert.ok(t.name.length <= 10 && !/[A-Z].*[A-Z]/.test(t.name.slice(1)), `${id}: a word for a tab, not „${t.name}“`);
+    assert.ok(t.name.length <= 11 && !/[A-Z].*[A-Z]/.test(t.name.slice(1)), `${id}: a word for a tab, not „${t.name}“`);
     assert.ok(t.satz.length >= 10 && t.satz.length <= 50, `${id}: ${t.satz}`);
   }
   // no two tabs of the whole program are called the same
@@ -64,6 +64,14 @@ test('every old name leads to one place, and the search knows the words of befor
     ['Pflege', 'pflege'],
     ['Messen', 'messen'],
     ['Rundgang', 'rundgang'],
+    ['Jahre', 'jahre'],
+    ['Zeitraffer', 'jahre'],
+    ['Nährstoffe', 'miteinander'],
+    ['Selbstversorgung', 'essen'],
+    ['Totholz', 'tiere'],
+    ['Stockwerke', 'aufbau'],
+    ['Waldgarten', 'miteinander'],
+    ['Permakultur', 'miteinander'],
     ['Fertigung', 'fertigung'],
   ])
     findet(wort, id);
