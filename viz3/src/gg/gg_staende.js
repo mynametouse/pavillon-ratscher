@@ -1,9 +1,10 @@
 // ===================== v25-haerte: earlier states of a draft, kept by themselves (GGSTAENDE) =====================
 // A plan lives in this browser only, and „Rückgängig“ ends with the visit. So the workplace keeps the draft shown from time to time: when it is opened, after every
-// twenty minutes of planning, before it is emptied – the last five, and of every earlier day the last one (gg/gg_staende_rein.js). They wait folded up in the
-// drafts’ menu (the „+“ beside the letters). One taken back is a new draft: nothing that is there is replaced. Kept as a draft’s file is (gg/gg_datei.js), so
+// twenty minutes of planning, before it is emptied, before the older plan of another window takes its place – the last five, and of every earlier day the last
+// one (gg/gg_staende_rein.js). They wait folded up in the drafts’ menu (the „+“ beside the letters). One taken back is a new draft: nothing that is there is replaced. Kept as a draft’s file is (gg/gg_datei.js), so
 // that reading one is the same as loading a file – with the garden at its other place, with things only another version knows.
-//   GGSTAENDE.merke()    keep the draft shown → true if it was not kept yet      GGSTAENDE.liste() → [{ t, wann, name, inhalt }], the youngest first
+//   GGSTAENDE.merke(p?)  keep the draft shown (or this package) → true if it was not kept yet
+//   GGSTAENDE.liste()    → [{ t, wann, name, inhalt }], the youngest first
 //   GGSTAENDE.weniger()  the store is full: all but the youngest go → true if there was something to give
 //   GGSTAENDE.hole(t)    → the letter of the new draft or null                    GGSTAENDE.html()  the fold-out for the drafts’ menu
 import { KERN } from '../core/kern.js';
@@ -24,15 +25,54 @@ export const GGSTAENDE = (() => {
     esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   let GGr = null,
     zuletzt = 0,
-    warte = 0;
+    warte = 0,
+    eigen = false; // something was planned in this window since the plan was read
   const alle = () => (SAVE.get(K) || { L: [] }).L;
-  function merke() {
+  function merke(p = GGDATEI.paket()) {
     zuletzt = Date.now();
-    const p = GGDATEI.paket(),
-      L = alle();
+    const L = alle();
     if (R.leer(p) || R.schon(L, p)) return false;
-    return SAVE.set(K, { v: 1, L: R.bleiben([...L, { t: zuletzt, p }]) });
+    // (its time is what a state is called by: never two of the same)
+    const t = L.reduce((m, q) => Math.max(m, q.t + 1), zuletzt);
+    return SAVE.set(K, { v: 1, L: R.bleiben([...L, { t, p }]) });
   }
+  // Another window has written the plan, and this one is about to read it. As a rule that is the same plan, one step on. But an old tab, open since before an
+  // update, knows nothing of what was planned here and writes its old plan over the new one. So every draft of which three things or more would be gone is
+  // kept first – at once, also when this window lies behind the other and is never looked at again – and it is said.
+  const KB = 'pav-gbau-v1',
+    KP = 'pav-gplan-v1';
+  function sage() {
+    if (document.hidden) return void document.addEventListener('visibilitychange', sage, { once: true });
+    setTimeout(
+      () =>
+        toast(
+          'Das andere Fenster hatte einen älteren Plan. Was hier geplant war, liegt bei „Frühere Stände“ im Menü „+“ neben den Entwürfen.',
+          9000
+        ),
+      600
+    );
+  }
+  function rette(key) {
+    if (!eigen || (key !== KB && key !== KP)) return;
+    const neu = SAVE.get(KB),
+      E = neu && neu.entw,
+      P = key === KP ? (SAVE.get(KP) || {}).items : null;
+    if (!E || !E.rest) return;
+    let n = 0;
+    for (const k of GBAU.ALLE.filter(q => GBAU.draftUsed(q))) {
+      const p = GGDATEI.paket([k]),
+        a = p.entwuerfe[0],
+        b = k === E.cur ? neu : E.rest[k] || {};
+      if (!a) continue;
+      if (
+        R.verlust(a, { items: b.items, best: b.best, pflanzen: k === E.cur ? P || a.pflanzen : b.pfl }) > 2 &&
+        merke(p)
+      )
+        n++;
+    }
+    if (n) sage();
+  }
+  SAVE.ehe(rette);
   const liste = () =>
     alle()
       .slice()
@@ -93,7 +133,11 @@ export const GGSTAENDE = (() => {
     KERN.on('gg:modus', d => d && d.on && beginn());
     KERN.on('gbau:entwurf', () => GG.on && beginn());
     for (const k of ['gbau:geaendert', 'gplan:geaendert'])
-      KERN.on(k, () => GG.on && Date.now() - zuletzt > PAUSE && merke());
+      KERN.on(k, () => {
+        eigen = true;
+        if (GG.on && Date.now() - zuletzt > PAUSE) merke();
+      });
+    KERN.on('gbau:gelesen', () => setTimeout(() => (eigen = false)));
     if (GG.on) beginn();
     // folded up or down: as one left it (the menu is written anew with every change)
     document.addEventListener(

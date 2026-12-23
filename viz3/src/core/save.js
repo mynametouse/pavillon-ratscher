@@ -6,6 +6,7 @@
 //   const K = SAVE.key('pav-x-v1', { owner: 'x', kind: 'json', def: null, check: s => s && s.v === 1 });
 //   SAVE.get(K) → value or default · SAVE.set(K, v) → true if kept · SAVE.del(K) · SAVE.once('pav-v17') → true on the first visit only
 //   SAVE.folge(K, fn) → fn when another window of this browser has written K (v25-haerte)
+//   SAVE.ehe(fn) → fn(K) as soon as it has: this one still has what stood here before, and can keep it (v25-haerte)
 // Kinds: 'json' (any JSON value), 'text' (a string), 'num' (a finite number), 'flag' ('1' = true). The stored format is the same as before
 // SAVE existed (plain JSON or plain text), so saved states of earlier versions keep working.
 /**
@@ -65,6 +66,8 @@ export const SAVE = (() => {
   function folge(key, fn) {
     FOLGT.set(key, fn);
   }
+  /** @type {((key: string) => void)[]} */
+  const EHE = [];
   function liesFremdes() {
     clearTimeout(fremdT);
     const L = [...fremd];
@@ -83,6 +86,12 @@ export const SAVE = (() => {
       if (!e.key || e.newValue == null || mem.get(e.key) === e.newValue) return;
       mem.delete(e.key);
       if (!FOLGT.has(e.key)) return;
+      for (const f of EHE)
+        try {
+          f(e.key);
+        } catch (x) {
+          note(e.key, 'follow', x);
+        }
       fremd.add(e.key);
       if (document.hidden) return;
       clearTimeout(fremdT);
@@ -191,6 +200,7 @@ export const SAVE = (() => {
     set,
     del: rawDel,
     folge,
+    ehe: f => void EHE.push(f),
     once,
     raw,
     setRaw: (k, v) => rawSet(k, String(v)), // for modules that keep their own text format

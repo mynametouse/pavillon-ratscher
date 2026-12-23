@@ -86,6 +86,24 @@ for (const T of GBKAT.TYPEN)
     });
     n++;
   }
+// cables and pipes between the devices, as that version's own tool laid them (since V24): of every net the first three pairs that fit
+const KERN = path.join(R, 'src/vs/vs_kern.js');
+let leitungen = 0;
+if (fs.existsSync(KERN)) {
+  const { VSKERN } = await hol('vs/vs_kern.js'),
+    N = VSKERN.netz(items, SITE),
+    A = [...N.knoten.values()].flatMap(k => (k.anschl || []).map(q => ({ id: k.id, q }))),
+    je = {};
+  for (const v of A.filter(e => !e.q.ein))
+    for (const z of A.filter(e => e.q.ein && e.q.netz === v.q.netz && e.id !== v.id)) {
+      if ((je[v.q.netz] = je[v.q.netz] || new Set()).size >= 3 || je[v.q.netz].has(z.id)) continue;
+      const L = VSKERN.leitung(N, v.q.netz, [v.id, v.q.id], [z.id, z.q.id]);
+      if (!L) continue;
+      je[v.q.netz].add(z.id);
+      items.push({ id: id++, typ: L.typ, x: L.x, y: L.y, az: L.az, o: L.o });
+      leitungen++;
+    }
+}
 const garten = (thema, saat) => {
   const e = GBIDEEN.erzeuge({ site: SITE, db: DB, thema, seed: saat, dichte: 0.5, zeit: 1e9 });
   return {
@@ -138,6 +156,8 @@ console.log(
   GBKAT.TYPEN.length,
   'Dinge',
   items.length,
+  'davon Leitungen',
+  leitungen,
   'Gärten',
   B.name,
   B.items.length,
