@@ -184,6 +184,42 @@ export const GGRUNDREIN = (() => {
     }
     return da / ziele.length;
   }
+  // How much of the picture's width something fills that stands far nearer than what one looks at, r metres away: a trunk, a bush, a wall beside the line of
+  // sight hides nothing and still takes a third of the picture. 0 … 1; from p (eye height z) along yaw, 42 degrees to both sides (fov 50, twice as wide as high).
+  const FACH = 21,
+    HALB = 42;
+  function voll(p, z, yaw, r, W) {
+    const F = new Array(FACH).fill(0),
+      dazu = (von, bis, e) => {
+        // (as near as two fifths of the way: all of it; from three quarters on it belongs to the picture)
+        const w = clamp((0.75 * r - e) / (0.35 * r), 0, 1);
+        if (!w) return;
+        const i0 = max(0, Math.ceil(((von + HALB) / (2 * HALB)) * (FACH - 1))),
+          i1 = min(FACH - 1, Math.floor(((bis + HALB) / (2 * HALB)) * (FACH - 1)));
+        for (let i = i0; i <= i1; i++) F[i] = max(F[i], w);
+      },
+      seite = q => ((((kompass(p, q) - yaw) % 360) + 540) % 360) - 180,
+      rund = (x, y, rh) => {
+        const d = max(rh + 0.05, weit(p, [x, y])),
+          a = seite([x, y]),
+          h = Math.asin(rh / d) / RAD;
+        dazu(a - h, a + h, d - rh);
+      };
+    for (const s of W.staemme || []) rund(s[0], s[1], s[2] || 0.2);
+    for (const k of W.kronen) {
+      // (a crown over one's head or at one's feet is not in it)
+      const d = weit(p, [k.x, k.y]);
+      if (k.z - k.rv < z + 0.4 * d && k.z + k.rv > z - 0.2 * d) rund(k.x, k.y, k.rh);
+    }
+    for (const k of W.koerper) {
+      if (k.z1 < z - 0.4) continue;
+      const A = k.poly.map(seite),
+        a = min(...A),
+        b = max(...A);
+      if (b - a < 180) dazu(a, b, GGAR.polyAbstand(p[0], p[1], k.poly));
+    }
+    return F.reduce((s, w) => s + w, 0) / FACH;
+  }
   // the garden round a place only: what may be in the way within r metres (two hundred places to stand ask for every wall and every crown)
   function umher(W, Z, r) {
     return Object.assign({}, W, {
@@ -237,6 +273,7 @@ export const GGRUNDREIN = (() => {
           else w += (s < 40 ? -2 : s < 75 ? -0.9 : 0) * (['haus', 'dach', 'stube'].includes(Z.art) ? 2 : 1);
         }
         for (const q of o.ausser || []) if (weit(q, p) < 5) w -= 3.5;
+        w -= 10 * max(0, voll(p, z, yaw, r, W) - 0.08);
         C.push({ w, p, yaw, frei: v, r });
       }
     // a post, a lamp, the back of a chair right before the lens: asked only of the best ones
@@ -591,6 +628,7 @@ export const GGRUNDREIN = (() => {
     gruppen,
     frei,
     sicht,
+    voll,
     stand,
     bogen,
     linie,

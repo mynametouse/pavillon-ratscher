@@ -26,7 +26,7 @@ import { FARBBUENDEL } from '../render/farb_buendel.js';
 import { LADETAKT } from './laden_takt.js'; // v25-fluss
 import { PLAY } from '../game/play.js';
 import { VEH } from '../vehicles/vehicle.js';
-import { frame, physics } from '../game/game.js';
+import { frame, gangart, physics } from '../game/game.js';
 import { REPORT } from './report.js';
 const bootStep = (name, f) => {
   try {
@@ -438,6 +438,7 @@ window.GAME = {
       cam.updateProjectionMatrix();
     }
   },
+  gangart, // v25-erleben: the pace the loop would take (tests)
   step(secs, f = 0, turn = 0, side = 0, run = 1) {
     for (let t = 0; t < secs - 1e-9; t += 0.025) {
       physics(0.025, f, turn, side, run);
