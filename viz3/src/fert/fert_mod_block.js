@@ -439,10 +439,9 @@ export const FMBLOCK = (() => {
     N.teil('saege').stoff('metall');
     quader(-0.165, 0.028, -0.13, 0.17, 0, 0.004, '#b9bfc1', { f: 0.001 });
     N.stoff('lack');
-    // the hood over the blade, stepped to a round
-    quader(-0.018, 0.018, -0.092, 0.092, 0.004, 0.062, '#8d9599', { f: 0.008 });
-    quader(-0.0175, 0.0175, -0.075, 0.075, 0.05, 0.09, '#8d9599', { f: 0.012 });
-    quader(-0.017, 0.017, -0.048, 0.048, 0.08, 0.109, '#8d9599', { f: 0.014 });
+    // the hood over the blade: a round, a narrower one on it so that its rim looks broken
+    for (const [r, x] of [[0.092, 0.016], [0.089, 0.0185]]) // prettier-ignore
+      N.platte('x', [[-r, 0.004], ...Array.from({ length: 19 }, (_, i) => [-r * Math.cos((i * Math.PI) / 18), ACHSE + r * Math.sin((i * Math.PI) / 18)]), [r, 0.004]], -x, x, '#8d9599'); // prettier-ignore
     N.stoff('matt');
     // the motor beside it, its handle behind, the knob in front, the cable
     zyl('x', [0, -0.004, 0.066], 0.043, 0.018, 0.15, dunkel, { seg: 22, f: 0.006 });
@@ -452,7 +451,7 @@ export const FMBLOCK = (() => {
     rohr([[0.024, 0.03, 0.1], [0.03, -0.01, 0.17], [0.03, -0.06, 0.2], [0.03, -0.15, 0.185], [0.03, -0.185, 0.12], [0.028, -0.12, 0.05]], 0.0165, dunkel, { seg: 12 }); // prettier-ignore
     zyl('z', [0.03, 0.1, 0], 0.012, 0.004, 0.135, dunkel, { seg: 12 });
     zyl('z', [0.03, 0.1, 0], 0.021, 0.13, 0.17, dunkel, { seg: 16, f: 0.008 });
-    rohr([[0.03, -0.18, 0.13], [0.05, -0.27, 0.15], [0.16, -0.36, 0.05], [0.26, -0.38, -0.3], [0.3, -0.36, -0.7]], 0.0042, '#17191a', { seg: 6 }); // prettier-ignore
+    rohr([[0.03, -0.18, 0.12], [0.06, -0.23, 0.095], [0.13, -0.29, -0.04], [0.2, -0.32, -0.34], [0.23, -0.31, -0.73]], 0.0042, '#17191a', { seg: 6 }); // prettier-ignore
     N.teil('blatt').stoff('metall');
     zyl('x', [0, 0, 0], 0.08, -0.0011, 0.0011, '#cfd4d6', { seg: 40 });
     for (let i = 0; i < 5; i++) {

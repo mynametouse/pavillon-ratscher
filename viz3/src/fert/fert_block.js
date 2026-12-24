@@ -164,7 +164,7 @@ export const FBLOCK = (() => {
     const K = P.kauf,
       lang = ceil(P.platten / K.stueck);
     if (K.teile > 1)
-      dazu('leimen', 'teilen', 11, lang * K.schnitte * 2 + 5, `${lang} lange Platten in je ${K.teile} Stücke sägen`, `${(K.P.l / 1000).toFixed(2).replace('.', ',')} m × ${K.P.b / 10} cm: immer drei übereinander, an der Schiene entlang. Jedes Stück wird ${komma(K.l / 10, 0)} cm lang${lang * K.stueck > P.platten ? `, ${lang * K.stueck - P.platten === 1 ? 'eines bleibt' : lang * K.stueck - P.platten + ' bleiben'} übrig` : ''}.`, { hand: true }); // prettier-ignore
+      dazu('leimen', 'teilen', 11, lang * K.schnitte * 2 + 5, `${lang} lange Platten in je ${K.teile} Stücke sägen`, `Immer drei übereinander, die Säge läuft an der Schiene. ${lang * K.stueck} Stücke zu ${komma(K.l / 10, 0)} cm${lang * K.stueck > P.platten ? `, ${lang * K.stueck - P.platten === 1 ? 'eines bleibt' : lang * K.stueck - P.platten + ' bleiben'} übrig` : ''}.`, { hand: true }); // prettier-ignore
     dazu('leimen', 'platten', 5, 10, `${P.platten} Platten bereitlegen`, `Eiche, ${P.w / 10} × ${komma(P.l / 10, 0)} cm, 1,8 cm dick. Staub abwischen, jede kommt hinten rechts an den Anschlag.`, { hand: true }); // prettier-ignore
     for (let i = 1; i < P.platten; i++)
       dazu('leimen', 'leim-' + i, i < 3 ? 4.2 : max(0.5, 1.5 - i * 0.1), 0.5, i < 3 ? 'Leim auftragen, Platte darauf' : `Platte ${i + 1} von ${P.platten}`, i < 3 ? 'Dünn und bis an den Rand, mit der Rolle. Dann die nächste Platte auflegen und in die Ecke schieben.' : `Zügig: Der Leim bleibt nur rund zehn Minuten offen.`, { hand: i < 3, i }); // prettier-ignore

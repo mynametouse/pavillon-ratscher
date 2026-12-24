@@ -17,6 +17,8 @@ export const GGFPRESSE = (() => {
   const { min, max, PI } = Math,
     { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, viele, ausNetz } = GGFKIT,
     Q = FPRESSE.M,
+    HV = 0.5, // the stand behind the table: there the panels wait, later the corner lies on it. So high, and so far behind that somebody has room between them
+    YV = 1.36,
     ZW = FMBLOCK.ZW,
     p1 = v3(),
     p2 = v3(),
@@ -132,7 +134,7 @@ export const GGFPRESSE = (() => {
       hin = YT - w / 2 - H.luft - H.dick - H.leiste, // where the fixed jaws of the clamps across lie: at the ribs of the corner
       unten = ZW.h + ZW.lauf;
     // the corner stands there from the beginning; when all lie in it the battens come in front, a clamp across for each, only lightly. All of it goes with the clamps
-    bogen(ort(XT - 0.4 + r.P.l / 2000, YT, r.auflage, p1), ort(XT, YT - 0.98, 0.09, p2), fort, 0.3, r.anschlag.position); // prettier-ignore
+    bogen(ort(XT - 0.4 + r.P.l / 2000, YT, r.auflage, p1), ort(XT, YT - YV, HV, p2), fort, 0.3, r.anschlag.position); // prettier-ignore
     for (const [i, v] of [
       [0, 1],
       [1, -1],
@@ -242,7 +244,7 @@ export const GGFPRESSE = (() => {
     }
     for (const v of [r.stangen, r.scheiben, r.muttern]) v.zahl(10);
     // ---- so that nothing swims away: the corner from the beginning, now two battens in front, each with a wedge against its rod ----
-    bogen(ort(XT - 0.4 + r.P.l / 2000, YT, r.auflage, p1), ort(XT, YT - 0.98, 0.09, p2), fort, 0.3, r.anschlag.position); // prettier-ignore
+    bogen(ort(XT - 0.4 + r.P.l / 2000, YT, r.auflage, p1), ort(XT, YT - YV, HV, p2), fort, 0.3, r.anschlag.position); // prettier-ignore
     const y0 = YT + w / 2 + 0.0006 + H.leiste,
       luecke = YT + Q.y - Q.stange / 2 - y0, // between batten and rod
       block = max(0, luecke - FMBLOCK.KEIL),
@@ -316,5 +318,5 @@ export const GGFPRESSE = (() => {
       return [[XT - 0.85 + 1.2 * u, YT + 1.95, 1.62 + 0.1 * u], [XT, YT, auflage + t / 2.4], 44, 'trocken'];
     return null;
   }
-  return { bau, stelle, blick };
+  return { bau, stelle, blick, HV, YV };
 })();

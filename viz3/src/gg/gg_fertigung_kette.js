@@ -288,8 +288,8 @@ export const GGFKETTE = (() => {
     }
     return `<div class="ff-laden" role="group" aria-label="Wo ihr die Platten kauft">${FPLATTE.LADEN.map(q => `<button type="button" data-laden="${q.id}" aria-pressed="${q.id === S.id}">${esc(q.name)}</button>`).join('')}</div>
 <p class="gg-leise">${esc(S.wie)}</p>
-<table class="ff-tab"><tbody>${zeile(`${P.platten} Platten${K.stueck > 1 ? `<small>aus ${lang} Platten ${m(K.P)}, je ${K.stueck} Stücke</small>` : ''}`, `${cm(P.w)} × ${cm(P.l)} × 1,8 cm`)}${zeile('Block', `${cm(P.w)} × ${cm(P.t)} cm, ${cm(P.l)} hoch, ${de(P.kilo)} kg`)}${zeile('Leim', `${de(P.leim)} g in ${P.fugen} Fugen, 4 Stunden pressen`)}${zeile('Sägen', `oben 1 cm weg, dann alle ${cm(P.hub)} cm`)}${zeile(`${P.n} Rohlinge`, `${cm(P.dicke)} cm dick, ${cm(P.rest)} cm bleiben übrig`)}${zeile('Eiche je Brett', `${geldst(P.preis / P.n)} €`)}</tbody></table>
-${K.teile > 1 ? `<p>So breite Platten gibt es nur lang. In ${K.teile === 3 ? 'drei' : 'zwei'} Stücken wird der Block ${cm(P.l)} cm hoch statt 80 und gibt ${P.n} Bretter.${S.zuschnitt ? '' : ` Das Teilen dauert rund ${de((lang * K.schnitte * 2 + 5) / 5) * 5} Minuten.`}</p>` : ''}
+<table class="ff-tab"><tbody>${zeile(`${P.platten} Platten`, `${cm(P.w)} × ${cm(P.l)} × 1,8 cm`)}${K.stueck > 1 ? zeile(`aus ${lang} großen`, `${m(K.P)}, je ${K.stueck} Stücke`) : ''}${zeile('Block', `${cm(P.w)} × ${cm(P.t)} cm, ${cm(P.l)} hoch, ${de(P.kilo)} kg`)}${zeile('Leim', `${de(P.leim)} g in ${P.fugen} Fugen, 4 Stunden pressen`)}${zeile('Sägen', `oben 1 cm weg, dann alle ${cm(P.hub)} cm`)}${zeile(`${P.n} Rohlinge`, `${cm(P.dicke)} cm dick, ${cm(P.rest)} cm bleiben übrig`)}${zeile('Eiche je Brett', `${geldst(P.preis / P.n)} €`)}</tbody></table>
+${K.teile > 1 ? `<p>${cm(P.w)} cm breit gibt es sie nur lang, also in ${K.teile === 3 ? 'drei' : 'zwei'} Stücken. Der Block wird ${cm(P.l)} cm hoch statt 80 und gibt ${P.n} Bretter.${S.zuschnitt ? '' : ` Das Teilen dauert rund ${round((lang * K.schnitte * 2 + 5) / 5) * 5} Minuten.`}</p>` : ''}
 <p class="gg-leise">So breit wie die Platte bleibt das Brett nicht: Besäumen kostet rundum mindestens 1 mm. ${J.B.holz === 'raeucher' ? ` Durch und durch dunkel ist es nach etwa ${de(FBLOCK.durch(J.B.h))} Stunden in der Kiste (angenommen).` : ''}</p>
 <h5>So viele Bretter brauche ich</h5><div class="ff-eigen ff-bedarf">${wahl}</div>
 ${kauf}`;
@@ -428,10 +428,13 @@ ${kauf}`;
     const B = Z.B;
     return `<div class="ff-stufen" role="group" aria-label="Stufe">${A.STUFEN.map(s => `<button type="button" data-stufe="${s.id}" aria-pressed="${s.id === Z.stufe}">${esc(s.name)}</button>`).join('')}</div>
 <p class="ff-satz">${st ? esc(st.satz) : 'Eigene Mischung.'}</p>
-<div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div><div><b>${de(J.kosten.alles)} €</b><span>je Brett, mit<br>eurer Zeit</span></div></div>
-<p class="ff-neben">${spalten(J)
-      .map(q => `<span${q.id === Z.stufe ? ' class="an"' : ''}>${esc(q.name)} <b>${de(q.J.kosten.alles)} €</b></span>`)
-      .join('')}<button type="button" class="ff-link" data-akt="kosten">im Einzelnen</button></p>
+<div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
+<div class="ff-neben" title="Holz, Verbrauch, Benzin und eure Zeit">${spalten(J)
+      .map(
+        q =>
+          `<span${q.id === Z.stufe ? ' class="an"' : ''}><small>${esc(q.name)}</small><b>${de(q.J.kosten.alles)} €</b></span>`
+      )
+      .join('')}<button type="button" class="ff-link" data-akt="kosten">Kosten<br>je Brett</button></div>
 <p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
 ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
 ${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : J.cnc ? `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>` : ''}</div>

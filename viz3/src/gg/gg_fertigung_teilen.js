@@ -13,6 +13,7 @@ import { GGFZWEI } from './gg_fertigung_zwei.js';
 export const GGFTEIL = (() => {
   const { v3, ort, q4, setz, clamp, mix, glatt, teil } = GGFKIT,
     { sin, PI } = Math;
+  const lauf = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
   const YC = 1.04, // the panels' middle line
     ZT = 0.74, // the trestles
     LATTE = 0.045,
@@ -34,7 +35,6 @@ export const GGFTEIL = (() => {
       halb: P.t / 2000,
       o: {},
     };
-    T.lang = T.n * T.l + (T.n - 1) * SP;
     T.g = new THREE.Group();
     T.g.userData.noMerge = true;
     for (const v of [-1, 1]) {
@@ -42,7 +42,7 @@ export const GGFTEIL = (() => {
       setz(b, T.XC + v * 0.68, YC, 0);
       T.g.add(b);
     }
-    T.g.add(setz(FSTOFF.gruppe(FMBLOCK.latten(T.lang - 0.1, T.b * 0.56, LATTE), 'latten'), T.XC, YC, ZT));
+    T.g.add(setz(FSTOFF.gruppe(FMBLOCK.latten(T.n * T.l - 0.1, T.b * 0.56, LATTE), 'latten'), T.XC, YC, ZT));
     const S = FMBLOCK.kreissaege();
     T.schiene = FSTOFF.gruppe(FMBLOCK.schiene(T.b + 0.42), 'schiene');
     T.saege = FSTOFF.gruppe(S, 'saege');
@@ -86,56 +86,41 @@ export const GGFTEIL = (() => {
     const O = T.o,
       runde = u < 0.5 ? 0 : 1,
       v = clamp(u * 2 - runde, 0, 1),
-      oben = T.schicht > 3 ? 3 : T.schicht, // … the upper ones
+      unten = Math.max(0, T.schicht - 3), // the lower ones wait for the second round
       z0 = ZT + LATTE,
-      // where the pieces lie: column by column, layer on layer
-      platz = (c, s, h, im) => {
-        ort(T.XC + (c - (T.n - 1) / 2) * (T.l + SP) + T.l / 2, YC, z0 + s * D - im, h.position);
+      // a joint is no gap before the saw was there
+      spalt = (s, j) => (!runde && s < unten ? 0 : v > RUNDE[j ? 5 : 2] - 0.01 ? SP : 0),
+      // where the pieces lie: column by column, layer on layer – and a layer never lies quite on the one below
+      platz = (j, im, h) => {
+        const s = T.schicht - 1 - Math.floor(j / T.n),
+          c = j % T.n,
+          e = (((s * 7 + 3) % 5) - 2) * 0.0013;
+        let x = T.XC - (T.n * T.l) / 2 + (c + 1) * T.l;
+        for (let q = 0; q < T.n - 1; q++) x += (spalt(s, q) * (c > q ? 1 : -1)) / 2;
+        ort(x + e * 0.6, YC + e, z0 + s * D - im, h.position);
         h.quaternion.copy(LIEGT);
       };
-    // (the first of the later pile are its lowest: cut first, they lie there already while the rest is sawn)
-    const unten = T.schicht - oben;
-    let ab = 0;
+    // (the later pile grows from below: what was cut first lies there already while the rest is sawn; gg_fertigung_block.js has put it there)
     for (const [i, h] of r.platten.entries()) {
-      const j = T.zahl - 1 - i, // from below
-        s = T.schicht - 1 - Math.floor(j / T.n),
-        c = j % T.n;
-      if (runde && s >= unten) continue; // (over there on the pile already: as gg_fertigung_block.js puts it)
+      const j = T.zahl - 1 - i;
+      if (runde && T.schicht - 1 - Math.floor(j / T.n) >= unten) continue;
       h.visible = true;
-      platz(c, s, h, i * D - T.halb);
-      ab++;
+      platz(j, i * D - T.halb, h);
     }
-    for (const [i, h] of T.rest.entries()) {
-      const j = T.zahl + i;
-      platz(j % T.n, T.schicht - 1 - Math.floor(j / T.n), h, -T.halb);
-    }
-    O.lagen = runde ? unten : T.schicht;
-    const top = z0 + O.lagen * D,
+    for (const [i, h] of T.rest.entries()) platz(T.zahl + i, -T.halb, h);
+    const lagen = runde ? unten : T.schicht,
+      top = z0 + lagen * D,
       zwei = v > RUNDE[2] + 0.02,
-      k = zwei
-        ? clamp((v - RUNDE[4]) / (RUNDE[5] - RUNDE[4]), 0, 1)
-        : clamp((v - RUNDE[1]) / (RUNDE[2] - RUNDE[1]), 0, 1),
-      x1 = T.XC - (T.n / 2 - 1) * (T.l + SP), // the joint between the first two columns
-      xs = x => mix(x1, x1 + (T.n - 2) * (T.l + SP), x),
-      hin = teil(v, RUNDE[2] + 0.02, RUNDE[3]),
-      x = xs(zwei ? hin : 0),
-      hub =
-        0.12 * sin(PI * clamp((v - RUNDE[2] - 0.01) / (RUNDE[3] - RUNDE[2]), 0, 1)) +
-        0.14 * (1 - teil(v, 0, RUNDE[0])) +
-        0.12 * teil(v, 0.92, 1);
-    O.k = k;
-    O.u = u;
-    O.runde = runde;
-    O.saegt = k > 0.03 && k < 0.95 && hub < 0.002;
-    O.an = v > 0.05 && v < 0.93;
-    ort(x, YC, top + hub, T.schiene.position);
+      k = lauf(v, ...(zwei ? [RUNDE[4], RUNDE[5]] : [RUNDE[1], RUNDE[2]])),
+      x = T.XC + ((zwei ? teil(v, RUNDE[2] + 0.02, RUNDE[3]) : 0) * (T.n - 2) - (T.n / 2 - 1)) * T.l, // the joint it stands on
+      hub = 0.12 * sin(PI * lauf(v, RUNDE[2] + 0.01, RUNDE[3])) + 0.14 * (1 - teil(v, 0, RUNDE[0])) + 0.12 * teil(v, 0.92, 1); // prettier-ignore
+    Object.assign(O, { x, k, runde, z: top, saegt: k > 0.03 && k < 0.95 && hub < 0.002, an: v > 0.05 && v < 0.93 });
     // away from the one who stands between the table and the trestles
     O.y = mix(YC - T.b / 2 - 0.13, YC + T.b / 2 + 0.05, k);
+    ort(x, YC, top + hub, T.schiene.position);
     ort(x, O.y, top + hub + 0.0045, T.saege.position);
-    O.x = x;
-    O.z = top;
     if (O.saegt) T.blatt.rotation.x -= 0.9;
-    ort(T.XC - T.lang / 2, YC, z0 + (O.lagen * D) / 2, T.ende.position);
+    ort(T.XC - (T.n * T.l) / 2, YC, z0 + (lagen * D) / 2, T.ende.position);
     return true;
   }
   const WER = [{}, {}];
@@ -143,7 +128,7 @@ export const GGFTEIL = (() => {
     const O = T.o,
       [F, C] = WER;
     Object.assign(F, { x: O.x + 0.02, y: Math.min(YC - T.b / 2 - 0.3, O.y - 0.5), az: 0, an: [O.x, YC, O.z], e: T.saege, pkt: T.saege.userData.pkt }); // prettier-ignore
-    Object.assign(C, { x: T.XC - T.lang / 2 - 0.36, y: YC, az: 90, an: [O.x, O.y, O.z], e: T.ende, pkt: T.ende.userData.pkt }); // prettier-ignore
+    Object.assign(C, { x: T.XC - (T.n * T.l) / 2 - 0.36, y: YC, az: 90, an: [O.x, O.y, O.z], e: T.ende, pkt: T.ende.userData.pkt }); // prettier-ignore
     return GGFZWEI.arbeit(T.g.parent, WER, dt);
   }
   function blick(T, u) {

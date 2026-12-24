@@ -269,8 +269,8 @@ export const GGFBLOCK = (() => {
     // ---- the gluing table and what presses: the clamps of today or the frame ----
     r.pr = GGFPRESSE.bau(G, P, S.A.presse, { XT, YT, XA, YA });
     for (const k of ['auflage', 'oben', 'halt']) r[k] = r.pr[k];
-    r.vorrat = FSTOFF.gruppe(FMBLOCK.bock(0.8, w / 1000), 'bock');
-    G.add(setz(r.vorrat, XT, YT - 0.98, 0));
+    r.vorrat = FSTOFF.gruppe(FMBLOCK.bock(0.8, w / 1000, GGFPRESSE.HV), 'bock');
+    G.add(setz(r.vorrat, XT, YT - GGFPRESSE.YV, 0));
     r.vorrat.rotation.y = PI / 2;
     r.block = new THREE.Group(); // the frame of the block: foot in the middle, z up the grain
     r.block.userData.noMerge = true;
@@ -518,8 +518,8 @@ export const GGFBLOCK = (() => {
         ab = teil(k, 0.58, 0.88);
       ort(
         XT + P.l / 2000 + rein,
-        YT - 0.98 * (1 - teil(k, 0.16, 0.7)) + rein,
-        mix(mix(0.09 + (P.platten - 1 - i) * 0.018 - im, r.auflage + r.halt + 0.05 - im, auf), liegtZ, ab),
+        YT - GGFPRESSE.YV * (1 - teil(k, 0.16, 0.7)) + rein,
+        mix(mix(GGFPRESSE.HV + (P.platten - 1 - i) * 0.018 - im, r.auflage + r.halt + 0.05 - im, auf), liegtZ, ab),
         h.position
       );
       h.quaternion.copy(LIEGT);

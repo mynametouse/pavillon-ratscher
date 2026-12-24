@@ -71,7 +71,7 @@ test('what a board costs: oak, what is used up, petrol, time – and every one o
 test('dividing the long panels: a step of the story and minutes for it, where the shop does not do it', () => {
   const A = FBLOCK.ablauf(GROSS, { hand: [], fraese: false });
   assert.equal(A.schritte[0].id, 'teilen');
-  assert.ok(/6 lange Platten in je 3 Stücke/.test(A.schritte[0].text) && /2,20 m × 50 cm/.test(A.schritte[0].tun) && /73 cm/.test(A.schritte[0].tun), A.schritte[0].tun); // prettier-ignore
+  assert.ok(/6 lange Platten in je 3 Stücke/.test(A.schritte[0].text) && /18 Stücke zu 73 cm, eines bleibt übrig/.test(A.schritte[0].tun) && /73 cm/.test(A.schritte[0].tun), A.schritte[0].tun); // prettier-ignore
   assert.equal(FBLOCK.ablauf(MITTEL, {}).schritte[0].id, 'platten');
   assert.equal(FBLOCK.ablauf(GROSS, { laden: 'globus' }).schritte[0].id, 'platten');
   const m = laden => FABLAUF.stufe('heute', { B: GROSS, laden }).S.platten.m;
