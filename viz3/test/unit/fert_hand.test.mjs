@@ -6,7 +6,8 @@ import { FWERDEN } from '../../src/fert/fert_werden.js';
 import { FWEGE } from '../../src/fert/fert_wege.js';
 import { FBRETT } from '../../src/fert/fert_brett.js';
 import { FBLOCK } from '../../src/fert/fert_block.js';
-const { abs, hypot, max, min, sin, cos, PI } = Math;
+const { abs, hypot, max, min, sin, cos, PI } = Math,
+  mix = (a, b, k) => a + (b - a) * k;
 const stufe = id => FWEGE.STUFEN.find(q => q.id === id).wege;
 const BRETTER = [...FBLOCK.GROESSEN, { l: 300, b: 200, h: 28, rille: false, unten: 'fase' }].map(g => FBRETT.ok(g));
 const WEGE = { heute: stufe('heute'), schnell: stufe('schnell') };
@@ -137,6 +138,35 @@ test('at the drum sander the wood lies on its belt while it goes through, and pa
         if (unterHaube) assert.ok(x + b2 < -0.57 || z - (o.roll ? b2 : 0) > 1.12 || z > 1.12, `${s.id} ${i} at ${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`); // prettier-ignore
       }
   });
+});
+
+test('board after board: every row is one pass further, laid on and taken off beside the one who stands there', () => {
+  for (const n of [6, 8]) {
+    const L = Array.from({ length: n + 1 }, (_, j) => FHANDW.eben(j, n));
+    assert.ok(L[0] === 0 && abs(L[n] - 1) < 1e-9 && L.every((v, i) => !i || v > L[i - 1]), L.join());
+  }
+  for (const B of BRETTER) {
+    const s = FHANDW.schritte(B, WEGE.schnell, () => 5).find(q => q.id === 'trommel-o'),
+      Q = bei(B, s, 0.5, FWERDEN.neu(B)).reihe,
+      w = [0, 0, 0];
+    let alt = null;
+    for (let i = 0; i <= 400; i++) {
+      const y = mix(Q.ein + Q.l, -Q.ein - Q.l, i / 400),
+        r = FHANDW.neben(Q, y, w);
+      if (abs(y) <= Q.ein) assert.ok(r === 0 && w[0] === 0 && abs(w[1] - y) < 1e-9 && w[2] === 0);
+      if (alt) assert.ok(hypot(w[0] - alt[0], w[1] - alt[1], w[2] - alt[2]) < 0.02, 'jumps at ' + y);
+      alt = w.slice();
+      // the edges of the row: in front of the machine's housing, and not in him who stands 94 cm from its middle (his front some 13 cm before that, 20 cm to either side)
+      const x = [FHANDW.TR.x + w[0] - (Q.q * Q.b) / 2, FHANDW.TR.x + w[0] + (Q.q * Q.b) / 2],
+        v = [abs(w[1]) - Q.l / 2, abs(w[1]) + Q.l / 2];
+      if (r > 0.3) assert.ok(v[0] > 0.215, 'in the hood ' + v);
+      if (x[1] > FHANDW.TR.x - 0.2) assert.ok(v[1] < 0.94 - 0.13 + 0.05, `${B.l} in his belly: ${x} ${v}`);
+    }
+    assert.ok(
+      bei(B, s, 0.95, FWERDEN.neu(B)).reihe.weg && !bei(B, s, 0.2, FWERDEN.neu(B)).reihe.weg,
+      'the first ones lie on the pile again'
+    );
+  }
 });
 
 test('at the table saw the sawn side runs along the blade, the board lies to the right of it, by sled or along the fence', () => {

@@ -3,7 +3,7 @@
 // sentence where it jams, a row of bars (how many boards a day every part of the chain lets through; the line is what comes out at the end), then the
 // things one can do: watch, set up – and, one by one, what makes it quicker with the machines that are there, then with a new one (Falko, 24.12.2026, 12:15: „…
 // effizientere, günstigere, funktionalere Möglichkeiten vorzuschlagen, wie wir mit den bestehenden Maschinen effizienter arbeiten“). Everything else is folded away.
-//   GGFKETTE.Z                what is chosen, kept in this browser: { stufe, wege, stunden, satz, strom, zahlen, B }
+//   GGFKETTE.Z                what is chosen, kept in this browser: { stufe, wege, stunden, satz, strom, zahlen, plan, B }
 //   GGFKETTE.html()           the page        .klick(e) .eingabe(e)   → true when the page has to be drawn anew        .rechnung()   the reckoning (FABLAUF)
 import { SAVE } from '../core/save.js';
 import { FBRETT } from '../fert/fert_brett.js';
@@ -37,6 +37,7 @@ export const GGFKETTE = (() => {
     satz: A.VOR.satz,
     strom: A.VOR.strom,
     zahlen: {},
+    plan: null, // so many times as long as reckoned it takes them to grind the blanks of a block level
     B: null,
     bedarf: { klein: 0, mittel: 20, gross: 0 }, // so many boards one wants to make: the shopping list of the block
     messen: 'tippen', // how the router learns the size of a blank: typed in at the stop, or 'taster': the radio probe
@@ -65,6 +66,7 @@ export const GGFKETTE = (() => {
     if (obj(v.zahlen))
       for (const [k, x] of Object.entries(v.zahlen).slice(0, 80))
         if (/^[a-z-]+\.[a-z]+\.[mawp]$/.test(k) && Number.isFinite(+x)) Z.zahlen[k] = max(0, min(20000, +x));
+    Z.plan = v.plan > 0 ? zahl(v.plan, 0.05, 10, null) : null;
     if (obj(v.B)) Z.B = FBRETT.ok(v.B);
     Z.bedarf = Object.assign({}, STD.bedarf);
     if (obj(v.bedarf)) for (const g of FBLOCK.GROESSEN) Z.bedarf[g.id] = round(zahl(v.bedarf[g.id], 0, 999, 0));
@@ -99,6 +101,7 @@ export const GGFKETTE = (() => {
     satz: Z.satz,
     strom: Z.strom,
     zahlen: Z.zahlen,
+    plan: Z.plan || 1,
   });
   let alt = null;
   function rechnung() {
@@ -217,7 +220,7 @@ export const GGFKETTE = (() => {
       const an = w.k === z.weg,
         L = w.mit.map(([typ, o]) => A.masch(typ).technik(o).preis),
         p = L.reduce((q, e) => [q[0] + e[0], q[1] + e[1]], w.eur.slice()),
-        t = an ? wort(z) : wort(A.je(s, w, Object.assign({}, J.B, { mehr: J.block.mehr })));
+        t = an ? wort(z) : wort(A.je(s, w, Object.assign({}, J.B, { mehr: J.block.mehr, plan: Z.plan || 1 })));
       return `<label class="ff-w${an ? ' an' : ''}"><input type="radio" name="ff-${s.id}" value="${w.k}" data-weg="${s.id}"${an ? ' checked' : ''}><span><b>${esc(w.n)}</b>${w.neu ? `<em>${w.neu}</em>` : ''}<small>${ART[w.art]} · ${w.cnc ? 'im Programm der Fräse' : t}${p[1] ? ` · ${eur(p)}` : ''}</small>${an ? `<small class="ff-f">Aufpassen: ${esc(w.f)}</small>` : ''}</span></label>`;
     };
     const W = z.W,
@@ -304,7 +307,7 @@ ${
       m = id => A.rechne(E(A.STUFEN.find(q => q.id === id).wege)).m;
     return `<section class="ff-tipps">${
       T.da.length
-        ? `<h4>Schneller mit euren Maschinen</h4><p>Alle zusammen: ${de(m('schnell'))} statt ${de(m('heute'))} Minuten je Brett, ohne neue Maschine. Was ihr hier anschaltet, seht ihr in „Vom Block zum Brett“.</p>${T.da
+        ? `<h4>Schneller mit euren Maschinen</h4><p>Alle zusammen: ${de(m('schnell'))} statt ${de(m('heute'))} Minuten je Brett, ohne neue Maschine. Was ihr hier anschaltet, seht ihr in „Vom Block zum Brett“.</p>${A.TROMMEL.includes(wege()['planen-o']) ? `<div class="ff-eigen ff-planzeit"><label>Einen Block plan schleifen, wie bisher<input type="number" min="0" step="any" inputmode="decimal" value="${String(round(A.planen(B) * (Z.plan || 1) * 10) / 10)}" data-plan="1"><span>Std.</span></label>${Z.plan ? '<button type="button" class="ff-link" data-akt="plan-weg">zurücksetzen</button>' : ''}</div>` : ''}${T.da
             .slice()
             .sort((a, b) => b.minuten - a.minuten)
             .map(t => zeile(t))
@@ -409,6 +412,11 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       merke();
       return true;
     }
+    if (d.akt === 'plan-weg') {
+      Z.plan = null;
+      merke();
+      return true;
+    }
     if (d.akt === 'zahlen-weg') {
       Z.zahlen = {};
       merke();
@@ -452,6 +460,13 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     }
     if (d.bedarf && e.type === 'change') {
       Z.bedarf[d.bedarf] = max(0, min(999, round(+t.value || 0)));
+      merke();
+      return true;
+    }
+    // (their own time for the whole block, both sides of all its blanks: all ways with the drum sander go with it)
+    if (d.plan && e.type === 'change') {
+      const v = parseFloat(String(t.value).replace(',', '.'));
+      Z.plan = v > 0 ? max(0.05, min(10, v / A.planen(Z.B))) : null;
       merke();
       return true;
     }

@@ -256,6 +256,18 @@ test('the proposals: each brings what it says, all of them are the stage „Schn
       assert.equal(FABLAUF.rechne(w(2)).block.mehr, k === 'cnc' ? 3 : 2, k); // (the router's program is made for three)
     }
   }
+  // … and their own time for a whole block: every way with the drum sander goes with it, the others do not
+  {
+    const B = { l: 398, b: 250, h: 30 },
+      W = k => Object.assign({}, FABLAUF.STUFEN[0].wege, { 'planen-o': k, 'planen-u': k }),
+      S = (k, plan) => FABLAUF.rechne({ B, wege: W(k), plan }).S['planen-o'].m,
+      H = FABLAUF.rechne({ B, wege: W('trommel') });
+    assert.ok(Math.abs(FABLAUF.planen(B) - ((H.S['planen-o'].m + H.S['planen-u'].m) * H.block.n) / 60) < 1e-9);
+    for (const k of FABLAUF.TROMMEL) assert.ok(Math.abs(S(k, 1.6) - 1.6 * S(k)) < 1e-9, k);
+    for (const k of ['lohn', 'breitband']) assert.equal(S(k, 1.6), S(k), k);
+    const mehr = p => FABLAUF.tipps({ B, plan: p }).da.find(q => q.id === 'grob').minuten;
+    assert.ok(mehr(2) > 1.7 * mehr(1), 'who takes twice as long gains twice as much');
+  }
   // where the router does it nobody is told to build a jig for it
   assert.deepEqual(FABLAUF.tipps({ wege: FABLAUF.STUFEN.find(z => z.id === 'halb').wege }).neu, []);
   // every way that is said to go with today's machines names none but those

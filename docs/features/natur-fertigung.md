@@ -61,6 +61,8 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
   - *Vorschläge:* Weg `grob` (vorn 40, hinten 80, alle Rohlinge hintereinander; er schließt `serie` ein: `auch`, `ohne`), Weg `lohn` (Breitbandschleifer beim Tischler, unter „Mit einer neuen Maschine, oder außer Haus“). Zwei Walzen sind für grob und fein in einem Durchgang gedacht (Prospekt der Maschine), eine Anleitung einer anderen Zweiwalzenmaschine paart 36 mit 60 oder 80. Dass 40er doppelt so viel wegnimmt wie 80er, ist geschätzt.
     Die Ursache ist die Säge: `zugabe` (kein Schritt, sondern ein Maß unter den Wegen, 3 oder 2 mm) sagt, wie viel dicker die Rohlinge gesägt werden. Mit 2 mm fällt an der Trommel ein Drittel der Durchgänge weg (`FABLAUF.je`), Block, Rohlinge und die Geschichte rechnen mit (`FBLOCK.plan` `o.mehr`, `B.mehr`). Der Fräse bleiben 3 mm, für sie ist ihr Programm gemacht.
     Mittleres Brett „Schneller“: 52 → 48 Minuten.
+  - *Eure Zeit (V31a):* ein Feld für die Stunden, die ein ganzer Block an der Trommel braucht (beide Seiten, alle Rohlinge, wie bisher). Gespeichert wird das Verhältnis zur gerechneten Zeit (`Z.plan`), es gilt für alle Größen und alle Wege mit dem Trommelschleifer (`FABLAUF.TROMMEL`), nicht für Tischler oder Breitbandschleifer.
+  - *Reihen (V31a):* `FHANDW.neben` führt eine Reihe neben der Maschine auf den Tisch und wieder herunter, auf der Seite der Bedienung. In der Ich-Sicht kommt sie weiter von unten.
   - *Seiten:* Die Modelle der Werkstatt sind mit x nach rechts gezeichnet, im Rahmen einer Maschine liegt −x rechts von dem, der davorsteht (`S.spiegel`). Anschlag, Schiebelade und Brett liegen an der Tischkreissäge jetzt rechts vom Blatt, das schräge Blatt neigt sich nach links, vom Brett weg.
 - **Die Fräse steht, wo sie hingestellt wurde** (Falko, 24.12.: „Dann soll da die Info kommen, dass die Fräse noch aufgebaut werden soll“): Niemand stellt sie mehr ungefragt auf oder leiht sie. Steht keine im Garten, heißt der Knopf „Fräse aufstellen“, und das Kapitel „Fräsen“ sagt es: aufstellen oder ohne sie weiter. Ist neben der
   Werkstatt kein Platz frei, hat man sie in der Hand und setzt sie selbst.
@@ -199,3 +201,5 @@ Einheitentests in `viz3/test/unit/`: `fert_hand` (Reihenfolge, das Brett wird nu
 **V30 online seit 24.12.2026, 14:56** (f7e45b4b0): Prüfpaket 51595702140, Prüfen 51595702188, Feature 51595701784 (block), 51593121108 (hand), 51590423503 (übrige Teile).
 
 **V31 online seit 24.12.2026, 15:26** (79b9edbfd): Prüfpaket 51600554899, Prüfen 51600554892, Feature 51600555118.
+
+**V31a online seit 24.12.2026, 15:48** (713fa217c): Prüfpaket 51604452242, Prüfen 51604452215, Feature 51604452259.

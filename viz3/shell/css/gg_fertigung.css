@@ -105,6 +105,7 @@ button.ff-z:hover { background: var(--plate); }
 .ff-eigen label { display: inline-flex; align-items: center; gap: 4px; }
 .ff-eigen input { width: 46px; height: 24px; box-sizing: border-box; padding: 0 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: 500 12px/1 var(--f-body); text-align: right; -moz-appearance: textfield; }
 .ff-eigen input::-webkit-inner-spin-button { display: none; }
+.ff-planzeit { padding-bottom: 8px; }
 .ff-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 /* what would make it quicker: a switch, its name and price, what it brings; opened, one sentence how */
 .ff-tipps { padding: 12px 0 10px; font-size: 12.5px; line-height: 1.42; }
