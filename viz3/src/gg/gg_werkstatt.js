@@ -78,6 +78,11 @@ export const GGWERK = (() => {
           .join('')}</div></div>`;
     }
     if (h) h = '<h4>Größe</h4>' + h;
+    // (v29: here one can watch it at work – gg/gg_fertigung_block.js plays at this very machine)
+    if (o.bau === 'klein' && window.GGFERTIGUNG)
+      h =
+        `<div class="gg-akt">${kn('data-gw="block"', '', 'Vom Block zum Brett', 'Zusehen, wie hier der verleimte Block zu Rohlingen wird')}</div>` +
+        h;
     if (c && c.o)
       h += `<div class="gg-akt">${kn('data-gw="gross0"', 'undo', 'Größe wie heute', 'So, wie sie heute dasteht')}</div>`;
     h += tauschHtml(k, s.id);
@@ -142,6 +147,7 @@ export const GGWERK = (() => {
       );
       return;
     }
+    if (b.dataset.gw === 'block') return void window.GGFERTIGUNG.block();
     if (b.dataset.gw === 'tausch') {
       TAUSCH = TAUSCH === k ? null : k;
       return void GGr.neu();
