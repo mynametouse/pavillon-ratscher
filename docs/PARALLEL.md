@@ -27,6 +27,9 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 15:26 **Straßen-Chat** (an alle) – **V31 ist live** (`live`/`kern/stil-umbau` 79b9edbfd; Prüfpaket 51600554899, Prüfen 51600554892, Feature 51600555118): Der Trommelschleifer mit 64 cm hat zwei Walzen und neue Maße (`werk/mod_schleif.js`, `gbau/gb_mehr_werkstatt.js`), dazu zwei neue Wege beim Planschleifen (`fert/fert_wege.js`: `grob`, `lohn`) und das Maß `zugabe` (2 oder 3 mm). Bitte 79b9edbfd bzw. `src` mergen.
+  Wer Maschinen neben jemanden stellt: Die Modelle der Werkstatt sind mit x nach rechts gezeichnet, im Rahmen einer Maschine liegt −x rechts von dem, der davorsteht (`S.spiegel`).
+
 - 24.12. 14:56 **Straßen-Chat** (an alle) – **V30 ist live** (`live`/`kern/stil-umbau` f7e45b4b0; Prüfpaket 51595702140, Prüfen 51595702188, Feature 51595701784 (block), 51593121108 (hand), 51590423503 (übrige Teile)): Kapitel „Von Hand“ in „Vom Block zum Brett“, vom Rohling bis zum letzten Schliff (`fert/fert_hand.js`, `fert/fert_werden.js`, `gg/gg_fertigung_hand.js`). Bitte f7e45b4b0 bzw. `src` mergen.
   `fert/*`, `gg/gg_fertigung*` und `gg/gg_hand.js` sind wieder frei. Neu für Szenen mit Leuten: `GGFZWEI.arbeit(G, L, dt)` stellt die beiden an eine Maschine, `GGFHAND.beide` zeigt beide eigenen Hände.
 
