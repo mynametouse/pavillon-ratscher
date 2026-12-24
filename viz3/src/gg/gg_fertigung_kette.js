@@ -8,6 +8,8 @@ import { SAVE } from '../core/save.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FABLAUF as A } from '../fert/fert_ablauf.js';
 import { FBLOCK } from '../fert/fert_block.js';
+import { FPRESSE } from '../fert/fert_presse.js';
+import { GGFDRUCK } from './gg_fertigung_druck.js';
 export const GGFKETTE = (() => {
   const { max, min, round, floor, abs } = Math;
   const KEY = 'pav-fertigung-v1',
@@ -234,14 +236,30 @@ export const GGFKETTE = (() => {
         g =>
           `<label>${g.name}<input type="number" min="0" max="999" step="1" inputmode="numeric" value="${Z.bedarf[g.id] || 0}" data-bedarf="${g.id}"><span>${g.nenn}</span></label>`
       ).join('');
-    return `<table class="ff-tab"><tbody>${zeile(`${P.platten} Platten`, `${cm(P.w)} × ${cm(P.l)} × 1,8 cm`)}${zeile('Block', `${cm(P.w)} × ${cm(P.t)} cm, ${cm(P.l)} hoch, ${de(P.kilo)} kg`)}${zeile('Leim', `${de(P.leim)} g in ${P.fugen} Fugen, 4 Stunden in den Zwingen`)}${zeile('Sägen', `oben 1 cm weg, dann alle ${cm(P.hub)} cm`)}${zeile('Rohlinge', `${P.n} Stück, je ${cm(P.dicke)} cm dick`)}${zeile('Fertig', `${cm(P.fertig[0])} × ${cm(P.fertig[1])} × ${cm(P.fertig[2])} cm`)}${zeile('Holz', `rund ${de(P.preis)} €, ${de(P.preis / P.n, 0)} € je Brett`)}</tbody></table>
-<p class="gg-leise">So breit wie die Platte bleibt das Brett nicht: Besäumen kostet rundum mindestens 1 mm. ${P.druck < 0.3 ? `Zehn Zwingen drücken hier mit rund ${de(P.druck, 2)} N/mm², das Merkblatt nennt für Hartholz 0,3 bis 0,5. Mehr Zwingen oder eine Presse halten die Fugen dichter.` : ''}${J.B.holz === 'raeucher' ? ` Durch und durch dunkel ist es nach etwa ${de(FBLOCK.durch(J.B.h))} Stunden in der Kiste (angenommen).` : ''}</p>
+    return `<table class="ff-tab"><tbody>${zeile(`${P.platten} Platten`, `${cm(P.w)} × ${cm(P.l)} × 1,8 cm`)}${zeile('Block', `${cm(P.w)} × ${cm(P.t)} cm, ${cm(P.l)} hoch, ${de(P.kilo)} kg`)}${zeile('Leim', `${de(P.leim)} g in ${P.fugen} Fugen, 4 Stunden in der Presse`)}${zeile('Sägen', `oben 1 cm weg, dann alle ${cm(P.hub)} cm`)}${zeile('Rohlinge', `${P.n} Stück, je ${cm(P.dicke)} cm dick`)}${zeile('Fertig', `${cm(P.fertig[0])} × ${cm(P.fertig[1])} × ${cm(P.fertig[2])} cm`)}${zeile('Holz', `rund ${de(P.preis)} €, ${de(P.preis / P.n, 0)} € je Brett`)}</tbody></table>
+<p class="gg-leise">So breit wie die Platte bleibt das Brett nicht: Besäumen kostet rundum mindestens 1 mm. ${J.B.holz === 'raeucher' ? ` Durch und durch dunkel ist es nach etwa ${de(FBLOCK.durch(J.B.h))} Stunden in der Kiste (angenommen).` : ''}</p>
 <h5>So viele Bretter brauche ich</h5><div class="ff-eigen ff-bedarf">${wahl}</div>
 ${
   Q.zeilen.length
     ? `<table class="ff-tab"><tbody>${Q.zeilen.map(z => zeile(`${z.bloecke} ${z.bloecke === 1 ? 'Block' : 'Blöcke'} ${z.B.name}`, `gibt ${z.gibt}${z.uebrig ? `, ${z.uebrig} auf Vorrat` : ''}`)).join('')}${Q.platten.map(([w, n]) => zeile(`${n} Platten`, `${cm(w)} × 80 cm`)).join('')}${zeile('Leim', `${de(Q.leim / 1000, 1)} kg`)}<tr class="sum"><td>Holz zusammen</td><td>rund ${de(Q.preis)} €</td></tr></tbody></table>`
     : ''
 }`;
+  }
+  // V29a: how the block is pressed so that every joint holds (Falko, 24.12.2026, 11:30), and what one has to buy for it once
+  function presse(J) {
+    const P = J.block,
+      Q = P.presse,
+      a = FPRESSE.spanne(P.w, P.t),
+      z = FPRESSE.spanne(P.w, P.t, 'zwingen'),
+      bild = (art, name, satz) =>
+        `<figure>${GGFDRUCK.bild(P.w, P.t, art)}<figcaption><b>${name}</b>${satz}</figcaption></figure>`;
+    return `<p>Der Leim hält, wenn jede Fuge überall gedrückt wird: 0,3 bis 0,5 N/mm² bei Hartholz. So kommt es in der äußersten Fuge an:</p>
+<div class="ff-druck">${bild('zwingen', 'Zehn Zwingen auf Leisten', `${de(z.unter * 100)} % der Fläche unter 0,2`)}${bild('rahmen', 'Pressrahmen', `überall ${de(a.min, 1)} bis ${de(a.max, 1)}`)}</div>
+<p>Die Leiste biegt sich, in der Mitte kommt nichts an. Im Rahmen geben zwei Längshölzer die Kraft weiter, jedes mit seiner Mitte ${de((P.w * (0.5 - FPRESSE.M.q)) / 10)} cm vom Rand. So drückt es gleichmäßig, auch wenn sich die Balken biegen. Die fünf Balken liegen quer darüber, alle 15,5 cm einer.</p>
+<ol class="ff-folge"><li>Druckplatten mit Paketband abkleben, sonst leimen sie mit fest. Den Anschlag hinten und an der Stirnseite anschrauben.</li><li>Zu zweit leimen, einer rollt, einer legt. Der Leim bleibt höchstens zehn Minuten offen.</li><li>Platte, Längshölzer und Balken auflegen, Stangen von der Seite in die Schlitze schieben, Muttern von Hand.</li><li>Vorn zwei Leisten mit Keilen gegen die Stangen.</li><li>Von der Mitte nach außen anziehen, in drei Runden, zuletzt mit <b>${Q.nm} Newtonmetern</b>: so viele, wie die Platte Zentimeter breit ist. Gewinde vorher fetten, sonst kommt weniger an.</li><li>Nach fünf Minuten nachziehen.</li></ol>
+<h5>Einmal kaufen, passt für alle drei Bretter</h5>
+<table class="ff-tab ff-teile"><tbody>${FPRESSE.TEILE.map(t => `<tr><td>${t.n} ${t.was}<small>${t.mass}</small></td><td>${de(t.eur)} €</td></tr>`).join('')}<tr class="sum"><td>Zusammen</td><td>rund ${de(FPRESSE.eur)} €</td></tr></tbody></table>
+<p class="gg-leise">Dazu ein Drehmomentschlüssel bis 60 Newtonmeter mit 24er Nuss. Preise aus Baumärkten vom 24.12.2026, Längshölzer und Muttern geschätzt. Der Druck ist gerechnet (Eiche quer zur Faser mit 1000 N/mm² angenommen), nicht gemessen.</p>`;
   }
   function geld(R) {
     const { J, gegen, davor, allein } = R;
@@ -292,6 +310,7 @@ ${
 }
 ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.h / 10, 1)} cm`, teile.brett || (() => ''))}
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
+${auf('presse', 'Die Presse', `rund ${de(FPRESSE.eur)} €`, () => presse(J))}
 ${auf('geld', 'Kosten', R.gegen ? (R.gegen.ab ? `bezahlt ab etwa ${de(rund(R.gegen.ab[0]))} Brettern` : 'rechnet sich nicht') : 'heute', () => geld(R))}
 ${auf(
   'zahlen',

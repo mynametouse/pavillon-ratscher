@@ -1,10 +1,13 @@
 // ===================== V28: what one needs from the glued panels to the smoked board (FMBLOCK, pure) =====================
-// Table, beams and clamps for the block, the board its rest stands on in the band sawmill, glue, roller, the box in which oak turns dark over night. Nets of
+// Table and press for the block (measures: fert/fert_presse.js), the board its rest stands on in the band sawmill, glue, roller, the box in which oak turns dark over night. Nets of
 // triangles (fert/fert_netz.js) in metres; x along the width, +y the front, z up. What moves has a part of its own.
 //   FMBLOCK.kiste({ n })   the smoking box for n boards on edge: 'fest', 'front', 'deckel' (its zero is the hinge), 'klappe' (its zero is its upper edge)
-//   FMBLOCK.anschlag(w, h) the corner the panels lie in, .leiste(h) a batten in front of them, .HALT where the clamps go across
-//   FMBLOCK.KISTE(n)       its measures        .tisch(w) .balken(w) .zwinge(h) .unterlage(l, b, d) .rolle() .eimer() .kanister() .schale() .lappen() .bock(l, b)
+//   FMBLOCK.anschlag(w, h) the corner the panels lie in, .leiste(h) a batten in front of them, .HALT where the two battens stand
+//   FMBLOCK.unten(w)       the table with the lower half of the press, .oben() its upper half: 'balken', 'laengs', 'platte', .stange(h) a rod: 'stange', 'scheibe', 'mutter';
+//                          .klemme() block and wedge between batten and rod, .schluessel() the torque wrench      .AUFBAU how high plate, timber and beam are together
+//   FMBLOCK.KISTE(n)       its measures        .zwinge(h) .unterlage(l, b, d) .rolle() .eimer() .kanister() .schale() .lappen() .bock(l, b)
 import { FNETZ } from './fert_netz.js';
+import { FPRESSE } from './fert_presse.js';
 export const FMBLOCK = (() => {
   const C = {
     holz: '#c2a070',
@@ -19,7 +22,7 @@ export const FMBLOCK = (() => {
     weiss: '#efeee6',
     blau: '#2f5d7c',
   };
-  const { max } = Math;
+  const { min } = Math;
   // ---------------------------------------------------------------- the smoking box ----------------------------------------------------------------
   const KISTE = (n = 12) => ({
     w: n * 0.085 + 0.2,
@@ -123,31 +126,130 @@ export const FMBLOCK = (() => {
     return N.fertig();
   }
   // ---------------------------------------------------------------- gluing ----------------------------------------------------------------
-  const TISCH = { h: 0.52, lauf: 0.09, l: 1.16 };
-  // low, because the block weighs half a hundredweight and more; two runners keep it up so that the clamps reach under the beams
-  function tisch(w) {
+  // The press (fert/fert_presse.js): its zero is the underside of the lower beams, in the middle; what lies above the stack has its zero at the stack's upper face
+  const Q = FPRESSE.M,
+    AUFBAU = Q.balken + Q.laengs[1] + Q.platte;
+  // low, because the block weighs half a hundredweight and more: with the press on it the panels lie at the height of a kitchen chair and a half. Narrower than the beams
+  // are long, so that the rods go down beside it
+  const TISCH = { h: 0.407, l: 1.0, b: 0.48 };
+  // a beam: a slot down through either end, the rod is pushed in from the side
+  function balken(N, x, y, z, q = 1) {
+    const { quader } = N,
+      B = Q.balken / 2,
+      L = Q.bl / 2,
+      s = Q.schlitz / 2,
+      y1 = Q.y - 0.014,
+      f = { f: 0.004 };
+    quader(x - B, x + B, y - y1, y + y1, z, z + Q.balken, C.bau, f);
+    for (const v of [-1, 1])
+      for (const u of [-1, 1]) {
+        const a = [x + (u > 0 ? s : -B), x + (u > 0 ? B : -s)],
+          e = [y + (v > 0 ? y1 : -L), y + (v > 0 ? L : -y1)];
+        quader(...a, ...e, z, z + Q.balken, C.bau, f);
+        // (its end grain)
+        if (q) quader(a[0] + 0.004, a[1] - 0.004, y + v * L - 0.0004, y + v * L + 0.0004, z + 0.004, z + Q.balken - 0.004, '#bb9560', { f: 0 }); // prettier-ignore
+      }
+  }
+  const laengs = (N, y, z) =>
+    N.quader(-Q.lang / 2, Q.lang / 2, y - Q.laengs[0] / 2, y + Q.laengs[0] / 2, z, z + Q.laengs[1], '#cfae7a', {
+      f: 0.004,
+    });
+  // three layers of plywood glued to one, both faces covered with parcel tape: glue does not hold on it
+  function platte(N, z) {
+    const { quader } = N,
+      X = Q.lang / 2,
+      Y = Q.breit / 2,
+      d = Q.platte;
+    N.stoff('matt');
+    quader(-X, X, -Y, Y, z + 0.0012, z + d - 0.0012, '#c7ab84', { f: 0 });
+    for (const h of [d / 3, (2 * d) / 3]) {
+      quader(-X - 0.0004, X + 0.0004, -Y - 0.0004, Y + 0.0004, z + h - 0.0012, z + h + 0.0012, C.dunkel, { f: 0 });
+    }
+    N.stoff('lack');
+    for (const h of [0, d - 0.0014]) quader(-X, X, -Y, Y, z + h, z + h + 0.0014, '#a27848', { f: 0 });
+    // (strip beside strip)
+    N.stoff('matt');
+    for (let i = 1; i < 10; i++)
+      quader(-Y * 1.6 + i * 0.08 - 0.0006, -Y * 1.6 + i * 0.08 + 0.0006, -Y, Y, z + d - 0.0001, z + d + 0.0002, '#7f5c36', { f: 0 }); // prettier-ignore
+  }
+  function unten(w) {
     const N = FNETZ.neu(),
       { quader } = N,
       X = TISCH.l / 2,
-      Y = max(0.3, w / 2 + 0.12),
+      Y = TISCH.b / 2,
       h = TISCH.h;
-    N.teil('tisch').stoff('matt');
-    quader(-X, X, -Y, Y, h - 0.04, h, '#b9986a', { f: 0.004 });
+    N.teil('unten').stoff('matt');
+    quader(-X, X, -Y, Y, h - 0.045, h, '#b9986a', { f: 0.004 });
     for (const x of [-X + 0.07, X - 0.07])
       for (const y of [-Y + 0.06, Y - 0.06])
-        quader(x - 0.04, x + 0.04, y - 0.04, y + 0.04, 0, h - 0.04, C.kante, { f: 0.004 });
-    for (const y of [-Y + 0.06, Y - 0.06]) quader(-X + 0.11, X - 0.11, y - 0.02, y + 0.02, 0.12, 0.2, C.kante);
-    for (const y of [-0.07, 0.07])
-      quader(-X + 0.1, X - 0.1, y - 0.03, y + 0.03, h, h + TISCH.lauf, C.bau, { f: 0.003 });
+        quader(x - 0.045, x + 0.045, y - 0.045, y + 0.045, 0, h - 0.045, C.kante, { f: 0.004 });
+    for (const y of [-Y + 0.06, Y - 0.06]) quader(-X + 0.115, X - 0.115, y - 0.02, y + 0.02, 0.1, 0.18, C.kante);
+    for (const x of Q.x) balken(N, x, 0, h);
+    for (const v of [-1, 1]) laengs(N, v * w * Q.q, h + Q.balken);
+    platte(N, h + Q.balken + Q.laengs[1]);
     return N.fertig();
   }
-  const BALKEN = 0.06;
-  // a beam across the stack, wrapped in tape where the glue runs
-  function balken(w) {
+  // the upper half, part by part: each has its zero where it lies on the one below
+  function oben() {
     const N = FNETZ.neu();
     N.teil('balken').stoff('matt');
-    N.quader(-0.03, 0.03, -w / 2 - 0.095, w / 2 + 0.095, 0, BALKEN, C.bau, { f: 0.003 });
-    N.quader(-0.0306, 0.0306, -w / 2 - 0.02, w / 2 + 0.02, -0.0004, BALKEN + 0.0004, '#c9a65e', { f: 0.003 });
+    balken(N, 0, 0, 0);
+    N.teil('laengs').stoff('matt');
+    laengs(N, 0, 0);
+    N.teil('platte');
+    platte(N, 0);
+    return N.fertig();
+  }
+  // a rod M16, a metre long, a square of steel and a nut at either end; h: from the underside of the lower to the upper side of the upper beam. Its zero is the lower beam's
+  // underside, that of 'scheibe' and 'mutter' the upper beam's upper side. What is too long hangs down below: so the key reaches the upper nut
+  function stange(h) {
+    const N = FNETZ.neu(),
+      { quader, zyl } = N,
+      [a, d] = Q.stahl,
+      [sw, hm] = Q.mutter,
+      r = sw / Math.sqrt(3),
+      auf = h + d + hm + 0.012;
+    N.teil('stange').stoff('metall');
+    zyl('z', [0, 0, 0], Q.stange / 2, auf - Q.sl, auf, '#a4aaad', { seg: 10 });
+    // (its thread, where one looks: a darker line every now and then)
+    for (let i = 0; i < 9; i++)
+      zyl('z', [0, 0, 0], Q.stange / 2 + 0.0003, 0.16 + i * 0.05, 0.162 + i * 0.05, '#7f8689', { seg: 10 });
+    quader(-a / 2, a / 2, -a / 2, a / 2, -d, 0, C.stahl, { f: 0.001, k: 1 });
+    zyl('z', [0, 0, 0], r, -d - hm, -d, C.zink, { seg: 6 });
+    N.teil('scheibe').stoff('metall');
+    quader(-a / 2, a / 2, -a / 2, a / 2, 0, d, C.stahl, { f: 0.001, k: 1 });
+    N.teil('mutter').stoff('metall');
+    zyl('z', [0, 0, 0], r, d, d + hm, C.zink, { seg: 6 });
+    return N.fertig();
+  }
+  // between batten and rod: a block (a tenth of a metre long, to be stretched) and a wedge driven in from above; +y to the rod, their zero at the batten
+  const KEIL = 0.012;
+  function klemme() {
+    const N = FNETZ.neu();
+    N.teil('klotz').stoff('matt');
+    N.quader(-0.0225, 0.0225, 0, 0.1, -0.0225, 0.0225, C.bau, { f: 0.002 });
+    N.teil('keil').stoff('matt');
+    N.platte('x', [[0, -0.05], [KEIL * 0.6, -0.05], [KEIL * 1.35, 0.075], [0, 0.075]], -0.02, 0.02, '#a87b45'); // prettier-ignore
+    return N.fertig();
+  }
+  // a torque wrench: its zero is the nut's centre at the height of the beam, the handle runs along −x
+  const GRIFF = { l: 0.36, h: 0.075 };
+  function schluessel() {
+    const N = FNETZ.neu(),
+      { quader, zyl } = N,
+      d = Q.stahl[1],
+      h = GRIFF.h;
+    N.teil('key').stoff('metall');
+    zyl('z', [0, 0, 0], 0.0172, d + 0.002, d + 0.05, '#c3c8ca', { seg: 16, f: 0.0015 }); // the socket
+    zyl('z', [0, 0, 0], 0.021, h - 0.013, h + 0.013, '#d2d6d8', { seg: 18, f: 0.003 }); // the ratchet
+    zyl('x', [0, 0, h], 0.0085, -0.25, -0.015, '#c9cdcf', { seg: 12 });
+    zyl('x', [0, 0, h], 0.0125, -0.305, -0.2, '#bfc4c6', { seg: 14, f: 0.0015 }); // the sleeve with the scale
+    N.stoff('matt');
+    for (let i = 0; i < 6; i++) quader(-0.214 - i * 0.014, -0.2125 - i * 0.014, -0.006, 0.006, h + 0.0118, h + 0.0129, C.schwarz, { f: 0 }); // prettier-ignore
+    zyl('x', [0, 0, h], 0.0165, -0.43, -0.3, C.schwarz, { seg: 14, f: 0.003 });
+    N.stoff('lack');
+    zyl('x', [0, 0, h], 0.0172, -0.312, -0.3, C.rot, { seg: 14 });
+    zyl('x', [0, 0, h], 0.0172, -0.434, -0.424, C.rot, { seg: 14 });
     return N.fertig();
   }
   // a screw clamp standing upright: z = 0 the lower jaw's face, h the upper one's; the rail stands at y = 0, the jaws reach to −y
@@ -170,25 +272,28 @@ export const FMBLOCK = (() => {
     return N.fertig();
   }
   // What keeps the panels from sliding while the glue is wet (Falko, 24.12.2026: „… dass beim Verleimen der Platten sich die Platten nicht seitlich verschieben“).
-  // A fixed corner behind the stack and at its end (−x), film on it so that no glue sticks; w: the panels' breadth, h: how high it reaches; its zero is the corner's foot
-  // in the middle of the stack. Two battens in front ('leiste'), each pulled to the corner by a clamp across the stack.
-  const HALT = { x: 0.255, dick: 0.018, luft: 0.003, leiste: 0.03 };
+  // A fixed corner behind the stack and at its end (−x), screwed to the lower plate; w: the panels' breadth, h: how high it reaches; its zero is the corner's foot in the
+  // middle of the stack. Two battens in front ('leiste') at the outermost rods, each wedged against its rod: that takes no clamp more, and none is in the way of the press
+  const HALT = { x: Q.x[3], dick: 0.018, luft: 0.003, leiste: 0.03 };
   function anschlag(w, h) {
     const N = FNETZ.neu(),
       { quader } = N,
-      { x, dick, luft, leiste } = HALT,
+      { dick, luft } = HALT,
       y1 = -w / 2 - luft,
       y0 = y1 - dick,
-      x1 = -0.4 - luft,
-      x0 = x1 - dick;
+      x1 = -Q.lang / 2 - luft,
+      x0 = x1 - dick,
+      frei = y1 <= -Q.breit / 2, // as wide as the plate: the corner goes down its edge
+      rippe = frei ? 0.014 : 0.03;
     N.teil('anschlag').stoff('lack');
-    quader(x0, 0.36, y0, y1, 0, h, '#5b3a28', { f: 0.001 });
-    quader(x0, x1, y1, w / 2 - 0.05, 0, h, '#5b3a28', { f: 0.001 });
+    quader(x0, 0.36, y0, y1, frei ? -Q.platte + 0.004 : 0, h, '#5b3a28', { f: 0.001 });
+    quader(x0, x1, y1, min(w / 2 - 0.05, Q.breit / 2), -Q.platte + 0.004, h, '#5b3a28', { f: 0.001 });
     N.stoff('matt');
-    // (the edges: plywood) and the ribs the clamps lie on, a corner block
+    // (the edges: plywood), ribs behind it, a corner block, a batten along its foot
     quader(x0 + 0.001, 0.359, y0 + 0.001, y1 - 0.001, h, h + 0.0006, C.bau, { f: 0 });
-    quader(x0 + 0.001, x1 - 0.001, y1, w / 2 - 0.051, h, h + 0.0006, C.bau, { f: 0 });
-    for (const s of [-1, 1]) quader(s * x - 0.022, s * x + 0.022, y0 - leiste, y0, 0, h, C.bau, { f: 0.002 });
+    quader(x0 + 0.001, x1 - 0.001, y1, min(w / 2 - 0.051, Q.breit / 2), h, h + 0.0006, C.bau, { f: 0 });
+    for (const s of [-1, 1]) quader(s * 0.232 - 0.022, s * 0.232 + 0.022, y0 - rippe, y0, 0, h, C.bau, { f: 0.002 });
+    if (!frei) quader(-0.4, 0.36, y0 - 0.03, y0, 0, 0.03, C.bau, { f: 0.002 });
     quader(x0 - 0.03, x0, y0, y0 + 0.05, 0, h * 0.9, C.bau, { f: 0.002 });
     return N.fertig();
   }
@@ -264,12 +369,17 @@ export const FMBLOCK = (() => {
     C,
     KISTE,
     TISCH,
-    BALKEN,
+    AUFBAU,
+    KEIL,
+    GRIFF,
     kiste,
     schale,
     kanister,
-    tisch,
-    balken,
+    unten,
+    oben,
+    stange,
+    klemme,
+    schluessel,
     zwinge,
     rolle,
     eimer,

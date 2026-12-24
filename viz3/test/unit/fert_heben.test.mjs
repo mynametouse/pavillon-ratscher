@@ -7,7 +7,7 @@ import { FHEBEN } from '../../src/fert/fert_heben.js';
 import { FMBLOCK } from '../../src/fert/fert_mod_block.js';
 import { KSAEGE } from '../../src/werk/mod_saege_klein.js';
 const M = KSAEGE.M,
-  AUF = FMBLOCK.TISCH.h + FMBLOCK.TISCH.lauf + FMBLOCK.BALKEN,
+  AUF = FMBLOCK.TISCH.h + FMBLOCK.AUFBAU,
   STREBE = -M.l / 2 + M.strebe, // the strut at the free end
   OBEN = M.ok + 0.008, // its upper edge
   XT = -2.65;

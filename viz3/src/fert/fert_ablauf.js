@@ -88,7 +88,7 @@ export const FABLAUF = (() => {
       id: 'leimen',
       g: 'block',
       name: 'Block verleimen',
-      satz: 'Leim in jede Fuge, jede Platte in die Ecke am Anschlag, vorn zwei Leisten dagegen, Zwingen von der Mitte nach außen, dann vier Stunden Ruhe',
+      satz: 'Leim in jede Fuge, jede Platte in die Ecke am Anschlag, vorn zwei Leisten dagegen, von der Mitte nach außen pressen, dann vier Stunden Ruhe',
       je: 'fuge',
       wege: [
         w('zwingen', 'hand', 'Leimrolle und zehn Zwingen, zu zweit', {
@@ -98,16 +98,17 @@ export const FABLAUF = (() => {
           p: 1,
           ganz: true,
           mit: [['ws-leimtisch', { zwingen: 9 }]],
-          f: 'ohne Anschlag und Leisten schwimmen die Platten beim Anziehen auf dem Leim zur Seite',
+          f: 'auf dünnen Leisten drücken Zwingen nur am Rand, in der Mitte bleiben die äußeren Fugen fast ohne Druck',
         }),
-        w('geraet', 'hilfe', 'Leimgerät mit Walze, zehn Zwingen', {
-          m: 30,
+        // (V29a: the frame of fert/fert_presse.js – 370 € of timber and ten rods; two minutes to lay it on, four to draw it tight)
+        w('geraet', 'hilfe', 'Leimgerät mit Walze, Pressrahmen mit zehn Stangen', {
+          m: 28,
           r: 5,
           w: FBLOCK.TROCKEN,
           p: 1,
           ganz: true,
-          mit: [['ws-leimtisch', { zwingen: 9 }]],
-          eur: [60, 140],
+          mit: [['ws-leimtisch', { zwingen: 3 }]],
+          eur: [430, 510],
           f: 'nach jedem Block auswaschen, sonst klebt die Walze fest',
         }),
         w('presse', 'maschine', 'Leimgerät und Rahmenpresse', {
