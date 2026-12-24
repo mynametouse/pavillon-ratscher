@@ -182,7 +182,7 @@ export const FBLOCK = (() => {
       dazu('leimen', 'teilen', 11, lang * K.schnitte * 2 + 5, `${lang} lange Platten in je ${K.teile} Stücke sägen`, `Immer drei übereinander, die Säge läuft an der Schiene. ${lang * K.stueck} Stücke zu ${komma(K.l / 10, 0)} cm${lang * K.stueck > P.platten ? `, ${lang * K.stueck - P.platten === 1 ? 'eines bleibt' : lang * K.stueck - P.platten + ' bleiben'} übrig` : ''}.`, { hand: true }); // prettier-ignore
     dazu('leimen', 'platten', 5, 10, `${P.platten} Platten bereitlegen`, `Eiche, ${P.w / 10} × ${komma(P.l / 10, 0)} cm, 1,8 cm dick. Staub abwischen, jede kommt hinten rechts an den Anschlag.`, { hand: true }); // prettier-ignore
     for (let i = 1; i < P.platten; i++)
-      dazu('leimen', 'leim-' + i, i < 3 ? 4.2 : max(0.5, 1.5 - i * 0.1), 0.5, i < 3 ? 'Leim auftragen, Platte darauf' : `Platte ${i + 1} von ${P.platten}`, i < 3 ? 'Dünn und bis an den Rand, mit der Rolle. Dann die nächste Platte auflegen und in die Ecke schieben.' : `Zügig: Der Leim bleibt nur rund zehn Minuten offen.`, { hand: i < 3, i }); // prettier-ignore
+      dazu('leimen', 'leim-' + i, i < 3 ? 4.6 : 1.7, 0.5, i < 3 ? 'Leim auftragen, Platte darauf' : `Platte ${i + 1} von ${P.platten}`, i < 3 ? 'Dünn und bis an den Rand, mit der Rolle. Dann die nächste Platte auflegen und in die Ecke schieben.' : `Zügig: Der Leim bleibt nur rund zehn Minuten offen.`, { hand: i < 3, i }); // prettier-ignore
     // Falko, 24.12.2026, 11:30: „… gut aneinander gepresst … auf der Fläche gut verteilt … mit möglichst einfachen, aber effizienten Mitteln“: plate, timbers, beams, ten rods.
     // Under pressure the panels swim on the wet glue: before it comes they are held at the sides. No pins: the band saw goes through all of it
     const Q = P.presse;
@@ -229,8 +229,8 @@ export const FBLOCK = (() => {
     for (const q of o.hand || []) if (o.fraese === false || (o.wege && o.wege[zu(q.id)] !== 'cnc')) S.push(q);
     // ---- smoked, oiled ----
     if (o.rauch) {
-      dazu('rauch', 'kiste', 5.5, 10, 'Fertig geschliffen in die Kiste', 'Auf die Kante, mit Abstand: Das Gas muss an beide Seiten.', { hand: true }); // prettier-ignore
-      dazu('rauch', 'schale', 5, 4, 'Salmiakgeist in die Schale', 'Draußen, mit Atemschutz (Filter K), dichter Brille und Handschuhen.', { hand: true }); // prettier-ignore
+      dazu('rauch', 'kiste', 9.5, 10, 'Fertig geschliffen in die Kiste', 'Auf die Kante, mit Abstand: Das Gas muss an beide Seiten.', { hand: true }); // prettier-ignore
+      dazu('rauch', 'schale', 7, 4, 'Salmiakgeist in die Schale', 'Draußen, mit Atemschutz (Filter K), dichter Brille und Handschuhen.', { hand: true }); // prettier-ignore
       dazu('rauch', 'zu', 2, 1, 'Deckel und Klappe zu', 'Die Dichtung hält das Gas in der Kiste.', { hand: true });
       dazu('rauch', 'nacht', 9, stunden * 60, 'Über Nacht räuchern', 'Das Ammoniak färbt die Gerbsäure im Holz dunkel.', { warten: true, stunden }); // prettier-ignore
       dazu('rauch', 'auf', 4, 45, 'Öffnen und auslüften', 'Zurücktreten, erst lüften lassen, dann hineingreifen.', {
@@ -238,11 +238,11 @@ export const FBLOCK = (() => {
       });
       dazu('rauch', 'heraus', 6, 4, 'Dunkel bis tief ins Holz', `Nach ${stunden} Stunden rund ${komma(min(B.h / 2, tief(stunden)) / 10)} cm von jeder Seite${tief(stunden) >= B.h / 2 ? ', also ganz durch' : ''}.`, { schau: 'brett' }); // prettier-ignore
     }
-    dazu('oel', 'oelen', 8, 10, 'Mit Leinölfirnis einölen', 'Nach 20 Minuten abnehmen. Ölige Lappen ausbreiten, sie können sich entzünden.', { hand: true }); // prettier-ignore
+    dazu('oel', 'oelen', 9, 10, 'Mit Leinölfirnis einölen', 'Nach 20 Minuten abnehmen. Ölige Lappen ausbreiten, sie können sich entzünden.', { hand: true }); // prettier-ignore
     dazu('oel', 'fertig', 7, 0, 'Fertig', 'Noch zwei Tage, bis man es anfassen kann.', { schau: 'brett' });
     // ---- people at every machine that was chosen, up to the parcel (V39) ----
     const K9 = o.wege
-        ? FSTATION.kette(S, id => zu(id, o.wege), B, o.wege, o.min || (() => 0), [B.gravur ? 'gravur' : '', 'kontrolle', 'verpacken'].filter(Boolean), o) // prettier-ignore
+        ? FSTATION.kette(S, id => (id === 'teilen' ? '' : zu(id, o.wege)), B, o.wege, o.min || (() => 0), [B.gravur ? 'gravur' : '', 'kontrolle', 'verpacken'].filter(Boolean), o) // prettier-ignore
         : { L: S, fuer: new Map() },
       F = K9.L;
     let t = 0,

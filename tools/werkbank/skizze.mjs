@@ -510,7 +510,7 @@ function male(x0, y0, w, h) {
       ]);
     }
     const M = q.M,
-      T = M.userData.tex,
+      T = M.userData.tex || M.map?.image?.bild, // (a picture out of a file, or a canvas of ersatz_film.mjs)
       c = [M.color.r, M.color.g, M.color.b];
     col.copy(M.color).convertLinearToSRGB();
     const fb = [col.r * 255, col.g * 255, col.b * 255],
@@ -673,6 +673,7 @@ function tafel(zellen, spalten = 4) {
     cam.userData.r = z.r || 2.2;
     male(cx, cy, w - 3, h - 3);
     if (z.text) text(cx + 6, cy + 5, z.text);
+    globalThis.fege?.();
   });
   return zellen.length;
 }

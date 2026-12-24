@@ -36,6 +36,8 @@ WB.scene.add(G0);
 let H = null;
 function neu(id, B0 = {}) {
   if (H) GGFSTAT.frei(H);
+  H = null;
+  globalThis.fege?.();
   const D = FSTATION.L.find((d) => d.id === id);
   if (!D) throw new Error("no such scene: " + id);
   const B = FBRETT.ok(
@@ -62,6 +64,7 @@ function neu(id, B0 = {}) {
 }
 // the film up to second t, picture by picture, so that people walk and hands arrive
 const DT = 1 / 15;
+let FEGE = 0;
 const bei = (Q, t) => Q.L.findLast((q) => q.t0 <= t + 1e-9);
 function lauf(Q, von, bis, je) {
   for (let t = von; t <= bis + 1e-9; t += DT) {
@@ -69,6 +72,7 @@ function lauf(Q, von, bis, je) {
     GGFSTAT.stelle(H, s, Math.min(1, (t - s.t0) / s.d), Q.S);
     GGFSTAT.leute(H, DT);
     if (je) je(s, t);
+    if (!(++FEGE % 120)) globalThis.fege?.(); // (several of these run beside a browser: the memory is small)
   }
   return bei(Q, bis);
 }

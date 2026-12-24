@@ -5,12 +5,16 @@
 //       bau    once: Z.dazu(object, x, y, z, az) what stands there and what moves; keep what moves in Z.d
 //       bild   this moment (u: 0 … 1 through the step `teil`, t: its seconds): put everything where it is now – from u alone, one jumps to and fro – and return
 //              { leute: [w, w | null], ton, span, licht }
-//              w = { x, y, az (none: he looks where he goes), an: [x, y, z] what he looks at, e: an object he holds (Z.griff says where), or l, r: [x, y, z] places for his left and
-//                    right hand (oben: the hands come from above), tut: 'holen' | 'setzen' (he bends down for e) }
+//              w = { x, y, az (none: he looks where he goes), an: [x, y, z] what he looks at, e: an object he holds (Z.griff says where), tut: 'holen' | 'setzen' (he bends down for e),
+//                    l, r: [x, y, z] places for his left and right hand (oben: from above), beside e too, when only one hand holds that (its pkt has only l or only r); one of them
+//                    left out hangs. lh, rh: how that hand lies there, all of it may be left out: { art, f, n, r } – art: 'flach' the palm on the place · 'greif' round something
+//                    (r: its radius, m) · 'spitz' the pointing finger's tip on it (a key, a button) · 'haken' under an edge · 'kante' a sheet's or board's edge between thumb and
+//                    fingers · 'faust' · 'locker'; f: [x, y, z] the way of the fingers, n: where the palm looks. beugt: true – with e in his hands he bends after them, too }
+//                    Places may move, jump, change from step to step: a hand goes on from where it is
 //              ton = { rpm, last, v, sauger }     span = [x, y, z, how much] where dust flies
 //       blick  → [[x, y, z] eye, [x, y, z] aim, angle of view, name of the shot] (another name: a cut)
 //       sperr  [[x0, x1, y0, y1] …] on the floor where a machine stands (only for the check on the workbench)
-//   Z: G the frame, B the board (l, b, h in mm), weg the way, d for the scene's own things, S the story
+//   Z: G the frame, B the board (l, b, h in mm), wie the way chosen, d for the scene's own things, S the story
 //      .dazu(o, x, y, z, az, kx, ky) .hin(…) the same for what is there: turned to az, its +y side raised by kx, its +x side by ky (degrees)
 //      .neu() a net to draw with (FNETZ), .netz(nets, part) → group     .masch(MOD => …, piece => true) the workshop's machines (werk/mod_*.js) → group
 //      .brett(state) → one board, its middle at its zero, x its length (roh: the blank, no groove yet | fein | nass | rauch: as it comes out of the box | oel; after the box all of
@@ -224,44 +228,22 @@ export const GGFSTAT = (() => {
     return Z;
   }
   // ---------------------------------------------------------------- the two ----------------------------------------------------------------
-  // free hands: each on a place of its own
-  const FREI = [0, 1].map(() => {
-    const e = new THREE.Object3D();
-    e.userData.ghBox = { c: v3(), a: [v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1)], h: [0.05, 0.02, 0.02] };
-    return { e, l: [0, 0, 0], r: [0, 0, 0] };
-  });
-  const PKT = {}; // (the same few forms again and again: a new object would make the hands take hold anew)
+  // free hands: each on a place of its own (gg/gg_hand.js F.frei) – where nothing is in them, or beside a thing that the other hand holds
+  const HAND = [0, 1].map(() => ({ L: { p: null }, R: { p: null }, o: { L: null, R: null } }));
   const WER = [{}, {}];
-  function person(w, i) {
+  function hand(w, i) {
+    const H = HAND[i];
+    for (const [k, p, x] of [
+      ['L', w.l, w.lh],
+      ['R', w.r, w.rh],
+    ])
+      // prettier-ignore
+      H.o[k] = p ? Object.assign(H[k], { p, art: null, f: null, n: null, r: undefined, oben: !!w.oben }, x) : null;
+    return H.o;
+  }
+  function person(w, i, G) {
     if (!w) return null;
-    const q = Object.assign(WER[i], { x: w.x, y: w.y, az: w.az, an: w.an || null, e: w.e || null, pkt: w.pkt || (w.e && w.e.userData.pkt) || null, tut: w.tut || null, eilt: w.eilt }); // prettier-ignore
-    if (!q.e && (w.l || w.r)) {
-      const F = FREI[i],
-        m = w.l && w.r ? [0, 1, 2].map(k => (w.l[k] + w.r[k]) / 2) : w.l || w.r,
-        k = i + (w.l ? 'l' : '') + (w.r ? 'r' : '') + (w.oben ? 'o' : '');
-      ort(...m, F.e.position);
-      if (w.l) Object.assign(F.l, [w.l[0] - m[0], w.l[2] - m[2], m[1] - w.l[1]]);
-      if (w.r) Object.assign(F.r, [w.r[0] - m[0], w.r[2] - m[2], m[1] - w.r[1]]);
-      // (what they hold is thought of as a bar from one hand to the other)
-      const { a, h } = F.e.userData.ghBox;
-      if (w.l && w.r) {
-        a[0].set(F.l[0] - F.r[0], F.l[1] - F.r[1], F.l[2] - F.r[2]);
-        h[0] = a[0].length() / 2 + 0.05;
-        if (h[0] < 0.07) a[0].set(1, 0, 0);
-        a[0].normalize();
-        a[2].crossVectors(a[0], abs(a[0].y) > 0.9 ? v3(1, 0, 0) : v3(0, 1, 0)).normalize();
-        a[1].crossVectors(a[2], a[0]);
-      } else {
-        a[0].set(1, 0, 0);
-        a[1].set(0, 1, 0);
-        a[2].set(0, 0, 1);
-        h[0] = 0.05;
-      }
-      F.e.updateMatrixWorld(true);
-      q.e = F.e;
-      q.pkt = PKT[k] || (PKT[k] = Object.assign({ lokal: true, frei: true }, w.l && { l: F.l }, w.r && { r: F.r }, w.oben && { oben: true })); // prettier-ignore
-    }
-    return q;
+    return Object.assign(WER[i], { x: w.x, y: w.y, az: w.az, an: w.an || null, e: w.e || null, pkt: w.pkt || (w.e && w.e.userData.pkt) || null, tut: w.tut || null, eilt: w.eilt, hand: w.l || w.r || (w.e && w.beugt !== false) ? hand(w, i) : null }); // prettier-ignore
   }
   // ---------------------------------------------------------------- the story's side ----------------------------------------------------------------
   function bau(G0, r, S) {
@@ -300,7 +282,6 @@ export const GGFSTAT = (() => {
       Z.D = D;
       D.bau(Z);
       still(Z.G);
-      for (const f of FREI) if (f.e.parent !== H.G) H.G.add(f.e);
     }
     return Z;
   }
@@ -312,7 +293,7 @@ export const GGFSTAT = (() => {
     H.s = s;
     H.u = u;
     Z.S = S;
-    Z.weg = H.wege[s.schritt];
+    Z.wie = H.wege[s.schritt];
     H.o = Z.D.bild(Z, s.teil, u, u * s.d) || {};
     return H.o;
   }
@@ -326,7 +307,7 @@ export const GGFSTAT = (() => {
   function leute(H, dt) {
     const L = (H.o && H.o.leute) || [];
     H.G.updateMatrixWorld(true);
-    return GGFZWEI.arbeit(H.G, [person(L[0], 0), person(L[1], 1)], dt);
+    return GGFZWEI.arbeit(H.G, [person(L[0], 0, H.G), person(L[1], 1, H.G)], dt);
   }
   const TON = {};
   const ton = H => {
@@ -335,11 +316,10 @@ export const GGFSTAT = (() => {
   };
   const licht = (H, v) => v.copy(H.G.position);
   function frei(H) {
-    for (const f of FREI) f.e.removeFromParent();
     for (const Z of H.Z.values()) Z.frei();
     H.Z.clear();
     H.G.removeFromParent();
   }
-  return { SZENEN, FLUR, PL, zeichne, bau, flur, szene, stelle, ruht, blick, leute, ton, licht, frei, ZUSTAND };
+  return { SZENEN, FLUR, PL, zeichne, bau, flur, szene, stelle, ruht, blick, person, leute, ton, licht, frei, ZUSTAND };
 })();
 if (typeof window !== 'undefined') window.GGFSTAT = GGFSTAT;

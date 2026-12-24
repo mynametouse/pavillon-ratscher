@@ -721,6 +721,7 @@ gg/gg_fs_laser.js           # v39 drawn: branding iron, laser, camera
 gg/gg_fs_packen.js          # v39 drawn: checking and packing
 gg/gg_fs_arm.js             # v39 drawn: what the arm does by itself
 gg/gg_fertigung_hand.js     # v30 from the blank to the sanded board by hand, at the machines of the workshop and on a bench – to watch (GGFWERK)
+gg/gg_fs_fraese.js          # v39 the one who works at the router: lays the blank in, turns the key, types, steps back (GGFSFRAESE)
 gg/gg_fertigung_fraese.js   # v25-fertigung the router at work: moving parts, the board that changes, chips, hose, camera, one strip (GGFRAESE)
 gg/gg_fertigung_strom.js     # natur-werkstrom „Strom“ in the sheet: petrol today, the power stations, the sun, the money, into the garden (GGFSTROM)
 gg/gg_fertigung_treppe.js   # v35 „Stück für Stück besser“ in the sheet: the staircase, switches, „Zusehen“, „Haben wir jetzt“ (GGFTREPPE)
@@ -728,6 +729,7 @@ gg/gg_fertigung_kette.js    # v25-fertigung the sheet's first page: minutes per 
 gg/gg_fertigung_brett.js    # v25-fertigung the board designed: sliders, the board itself in the picture, one page to print (GGFBRETT)
 gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into the garden in one step, the view there, the way of the wood (GGFPLATZ)
 gg/gg_fertigung_lauf.js     # v34 the fold „Aufbau und Zeitplan“, the ways on the workshop's floor (GGFLAUF)
+gg/gg_fertigung_heute.js    # v39 the two at today's gluing table, at the box and with the oil: who stands where, what is in their hands, from where one sees it (GGFHEUTE)
 gg/gg_fertigung_block.js    # v28 from the panels to the smoked board: gluing, sawing blank by blank, the box, the oil – to watch (GGFBLOCK)
 gg/gg_fertigung_weg.js      # v25-fertigung following the wood through the hall: stop by stop, minutes, what the piece looks like now (GGFWEG)
 gg/gg_fertigung.js          # v25-fertigung the tool „Fertigung“: minutes per board, stages, the router (GGFERTIGUNG)

@@ -10,6 +10,7 @@
 //   GGFZWEI.presse(q, G, dt)      at the press: q = { x, y: the beam's two nuts at ±y, z: of the handles, keys: [in front, behind], da: [seen, seen], geht }
 //   GGFZWEI.arbeit(G, L, dt)      at a machine: L[i] = null or { x, y, az (degrees against G's +y), an: [x, y, z] what he looks at, e: what he holds, pkt } → true: seen
 //                                 tut: 'holen' | 'setzen': he bends for e, low as it is, his feet stay; 'wartet': stands; else he walks as it is said. eilt: a time lapse
+//                                 hand: { L, R } free hands, each null or { p, f, n, art, r, oben } in the frame of G (gg/gg_hand.js F.frei): the body bends after them, he stands or walks
 //   GGFZWEI.aus()                 gone, nothing in the hands
 import * as THREE from 'three';
 import { FHEBEN } from '../fert/fert_heben.js';
@@ -186,6 +187,42 @@ export const GGFZWEI = (() => {
     return out;
   };
   const _r = new V3();
+  // V39: free hands, from the frame of G into the site's
+  const HD = [0, 1].map(() => ({
+    L: null,
+    R: null,
+    an: null,
+    hL: { p: [0, 0, 0] },
+    hR: { p: [0, 0, 0] },
+    a: [0, 0, 0],
+  }));
+  const richtung = (G, v, out) => {
+    _r.set(v[0], v[2], -v[1]).transformDirection(G.matrixWorld);
+    out[0] = _r.x;
+    out[1] = -_r.z;
+    out[2] = _r.y;
+    return out;
+  };
+  function haende(G, i, q) {
+    const o = HD[i];
+    for (const sd of ['L', 'R']) {
+      const h = q.hand[sd],
+        z = o['h' + sd];
+      o[sd] = h ? z : null;
+      if (!h) continue;
+      G.localToWorld(_p.set(h.p[0], h.p[2], -h.p[1]));
+      welt(z.p);
+      z.f = h.f ? richtung(G, h.f, z.f0 || (z.f0 = [0, 0, 0])) : null;
+      z.n = h.n ? richtung(G, h.n, z.n0 || (z.n0 = [0, 0, 0])) : null;
+      z.art = h.art;
+      z.r = h.r;
+      z.oben = !!h.oben;
+      z.schnell = q.eilt ? 0.5 : 1;
+    }
+    if (q.an) G.localToWorld(_p.set(q.an[0], q.an[2], -q.an[1]));
+    o.an = q.an ? welt(o.a) : null;
+    return o;
+  }
   function arbeit(G, L2, dt) {
     const L = leute();
     if (L.length < 2 || !L.every(f => f && f.da())) return false;
@@ -234,7 +271,8 @@ export const GGFZWEI = (() => {
       }
       if (neu || !(dt > 0)) f.stelle(Q.p[0], Q.p[1], Q.p[2], Q.p[3]);
       else f.geh(Q.p, dt);
-      if (!q.e && q.an) {
+      if (q.hand) f.frei(haende(G, i, q));
+      else if (!q.e && q.an) {
         G.localToWorld(_p.set(q.an[0], q.an[2], -q.an[1]));
         Q.an[0] = _p.x;
         Q.an[1] = -_p.z;

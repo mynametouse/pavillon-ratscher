@@ -23,6 +23,10 @@
 //       → { treffer: how many blows so far, tief: 0…1 how far the tool is in, rel: [dx, dy, dz] a part being set is still away from its place }
 //   F.ruhe([x, y, z]?)        stands and looks there
 //   F.behalte(on)             the tool of the last grip stays in the hand meanwhile (between two places of the same work; before F.takt, every picture)
+//   F.frei({ L, R, an })      after stelle or geh, every picture: each hand on a place of its own, or null (it hangs; what it holds by traegt it keeps): { p: [x, y, z], art, f, n, r, oben }
+//       art: 'flach' the palm on p · 'greif' round something at p (r: its radius) · 'spitz' the pointing finger's tip on p · 'haken' under an edge, 'kante' an edge between thumb and
+//       fingers, 'rund', 'faust', 'locker'; f: the fingers' way, n: where the palm looks (both may be left out: as it is natural there; oben: from above). an: what he looks at.
+//       The trunk bends as far as the arms want it, the feet stand or walk; a place that jumps, another art: the hand goes there from where it is
 //   F.takt(dt)                works out the picture
 //   GGHAND.schlaege(art, dauer?) → { takt: seconds of one round, bei: [seconds of the blows in a round] }  (sounds). With dauer – the length of the
 //       grip as in F.griff – as the grip is then played: rounds are fitted into that time, a short grip plays the essential part of one round
@@ -953,9 +957,10 @@ export const GGHAND = (() => {
       if (C.dyDa) return C.dy;
       C.dyDa = true;
       let lo = 9;
+      const Q = R.pose(); // (one of its own: V keeps the posture that one comes from)
       for (let i = 0; i < 16; i++) {
-        R.probe(C, (C.d * i) / 16, V);
-        R.setze(V);
+        R.probe(C, (C.d * i) / 16, Q);
+        R.setze(Q);
         R.fk();
         for (const sd of SEITEN) {
           const F0 = R.fuss[sd],
@@ -965,6 +970,376 @@ export const GGHAND = (() => {
         }
       }
       return (C.dy = clamp(-lo, -0.05, 0.05));
+    }
+
+    // ---- V39: at work with free hands (F.frei): each has a place of its own, a way for its fingers, a side its palm looks to. The trunk bends after them as far as the
+    // arms want it, the feet stand or walk. Whatever comes next, a hand goes there from where it was: nothing begins anew ----
+    const freiNeu = () => ({
+      an: false, // it has a place in this picture
+      war: '', // what it did in the picture before ('': nothing, 'hang', or its art)
+      P: new V3(), // the goal: the middle of what it holds, and the hand's frame (three's world)
+      Q: new QT(),
+      G: new V3(), // the goal of the picture before, how fast it went
+      V: new V3(),
+      vP: new V3(), // from where it comes …
+      vQ: new QT(),
+      t: 1, // … and how far it is
+      auf: 0,
+      oft: 0, // how often it was sent somewhere else on its way
+      T: 0.4,
+      W: new V3(), // the wrist and the hand's frame as they were drawn last
+      WQ: new QT(),
+      h: 'locker',
+      h0: 'locker',
+      r: 0,
+      w0: 0, // how much of it the trunk had to go after when it set out, and now
+      w: 0,
+    });
+    const FH = { da: false, war: false, neu: true, x: 0, y: 0, v: 0, L: freiNeu(), R: freiNeu() };
+    // art → the pose of the fingers, how far the middle of what it holds is from the palm
+    const FREI = {
+      flach: ['flach', -0.004],
+      greif: ['greif', 0.012],
+      rund: ['rund', 0.03],
+      haken: ['haken', 0.02],
+      kante: ['kante', 0.004],
+      faust: ['faust', 0.01],
+      locker: ['locker', 0.004],
+      spitz: ['zeig', 0],
+    };
+    const _tip = { L: null, R: null };
+    // the tip of the pointing finger, and the middle of a handle, in the hand's bone
+    function tipp(sd) {
+      if (_tip[sd]) return _tip[sd];
+      const hd = R.hand[sd],
+        j = R.n[(sd === 'L' ? 'Left' : 'Right') + 'HandIndex3'];
+      R.setze(R.ruhe);
+      R.finger(sd, 'zeig');
+      R.fk(0, R.NB);
+      return (_tip[sd] = j.off
+        .clone()
+        .setLength(j.off.length() * 0.85 + 0.004)
+        .applyQuaternion(j.wq)
+        .add(j.wp)
+        .sub(hd.H.wp)
+        .applyQuaternion(hd.H.wq.clone().invert()));
+    }
+    const mitte = (sd, r, out) => out.copy(R.hand[sd].f).multiplyScalar(R.hand[sd].L * 0.78).addScaledVector(R.hand[sd].innen, 0.012 + r); // prettier-ignore
+    const richt = (v, out) => {
+      const a = FR.az * D2R,
+        s = Math.sin(a),
+        c = Math.cos(a);
+      return out.set(-(v[0] * c - v[1] * s), v[2], v[0] * s + v[1] * c);
+    };
+    const _hf = new V3(),
+      _ht = new V3(),
+      _hn = new V3(),
+      _hq = new QT(),
+      _hb = new QT();
+    // the goal of a hand as it was asked for, into FH[sd] (world)
+    function freiZiel(sd, o) {
+      const z = FH[sd],
+        k = sd === 'L' ? 1 : -1,
+        art = FREI[o.art] ? o.art : o.oben ? 'flach' : 'greif',
+        [h, r0] = FREI[art],
+        r = o.r ?? r0;
+      hin(o.p[0], o.p[1], o.p[2], _a);
+      // the fingers ahead, away from the shoulder and a little inwards; the palm down, or to the other hand, or up under an edge
+      _b.set(_a.x - 0.19 * k, 0, Math.max(0.25, _a.z)).normalize();
+      if (o.f) richt(o.f, _hf);
+      else if (art === 'haken' || art === 'kante') _hf.set(_b.x - 0.3 * k, 0.02, _b.z);
+      else if (art === 'greif' && !o.oben) _hf.set(_b.x, -0.12, _b.z);
+      else _hf.set(_b.x - 0.22 * k, art === 'flach' ? -0.06 : -0.55, _b.z);
+      if (o.n) richt(o.n, _hn);
+      else if (art === 'haken' || art === 'kante') _hn.set(-0.55 * k, 1, 0);
+      else if (art === 'greif' && !o.oben) _hn.set(-k, 0, 0);
+      else _hn.set(0, -1, art === 'flach' ? 0 : 0.2);
+      if (sd === 'L') _ht.crossVectors(_hn, _hf);
+      else _ht.crossVectors(_hf, _hn);
+      // (flat: the palm counts more than the way of the fingers)
+      if (o.n || art === 'flach') _hf.addScaledVector(_hn, -_hf.dot(_hn) / _hn.lengthSq());
+      GGRIG.basis(_hf, _ht, _hq);
+      if (art === 'spitz') {
+        // the finger's tip at the place
+        _hb.copy(_hq).multiply(R.hand[sd].iq);
+        _a.add(mitte(sd, r, _b).sub(tipp(sd)).applyQuaternion(_hb));
+      }
+      z.P.copy(zuWelt(_a));
+      z.Q.multiplyQuaternions(qF(FR.az, _q), _hq);
+      z.r = r;
+      freiWeg(z, art, h, sd, o.schnell);
+    }
+    // it sets out: from where the hand is now to its goal
+    function freiLos(z, art, sd, schnell) {
+      _hb.copy(z.WQ).multiply(R.hand[sd].iq); // (the bone's turn)
+      z.vP.copy(z.W).add(mitte(sd, z.r, _c).applyQuaternion(_hb));
+      z.vQ.copy(z.WQ);
+      const weit = z.vP.distanceTo(z.P),
+        w = 2 * Math.acos(Math.min(1, Math.abs(z.vQ.dot(z.Q))));
+      // (one that sets out again and again arrives all the same)
+      z.oft = z.t < 1 ? z.oft + 1 : 0;
+      z.T =
+        (clamp(Math.max(0.16 + weit / 1.5, w / 5), 0.18, 0.75) * (schnell || 1)) / (1 + 0.6 * Math.max(0, z.oft - 1));
+      z.t = 0;
+      z.w0 = z.war ? z.w : 0;
+      z.h0 = z.war ? z.h : 'locker';
+      // (from beside the leg up over the edge of a table first, down there again last)
+      z.auf = art === 'hang' ? -1 : z.war === 'hang' ? 1 : 0;
+    }
+    // has the goal jumped, or does the hand begin something else?
+    function freiWeg(z, art, h, sd, schnell) {
+      const dt = R.dt;
+      let los = !z.war || (z.war !== art && (!FREI[z.war] || art === 'hang' || FREI[z.war][0] !== h));
+      if (!los && dt > 0) {
+        _c.copy(z.G).addScaledVector(z.V, dt);
+        los = _c.distanceTo(z.P) > (art === 'hang' ? 9 : 0.035 + 1.3 * dt);
+      }
+      if (FH.neu || !(dt > 0)) z.t = 1;
+      else if (los) freiLos(z, art, sd, schnell);
+      if (dt > 0 && !los) z.V.subVectors(z.P, z.G).multiplyScalar(1 / dt);
+      else z.V.set(0, 0, 0);
+      z.G.copy(z.P);
+      z.h = h;
+      z.war = art;
+      if (z.t < 1) z.t = Math.min(1, z.t + dt / z.T);
+    }
+    // where it is now on this way: into the goal H[sd] (figure)
+    function freiHand(sd, Z) {
+      const z = FH[sd],
+        w = glatt(z.t);
+      Z.P.copy(z.P);
+      _hq.copy(z.Q);
+      if (w < 1) {
+        const weit = z.vP.distanceTo(z.P);
+        const frueh = glatt(Math.min(1, z.t * 1.55)),
+          spaet = glatt((z.t - 0.3) / 0.7);
+        Z.P.lerpVectors(z.vP, z.P, z.auf > 0 ? spaet : z.auf < 0 ? frueh : w);
+        Z.P.y = z.vP.y + (z.P.y - z.vP.y) * (z.auf > 0 ? frueh : z.auf < 0 ? spaet : w);
+        Z.P.y += Math.sin(Math.PI * w) * Math.min(0.07, weit * 0.16);
+        _hq.slerpQuaternions(z.vQ, z.Q, w);
+      }
+      weltZu(Z.P);
+      _hq.premultiply(qF(FR.az, _q).invert());
+      Z._f.set(1, 0, 0).applyQuaternion(_hq);
+      Z.f = Z._f;
+      Z.fl = null;
+      Z.t.set(0, 1, 0).applyQuaternion(_hq);
+      Z.r = z.r;
+      Z.h = z.h0;
+      Z.h2 = z.h;
+      Z.hw = w;
+      Z.kneif = false;
+      Z.qw = null;
+      Z.teil = null;
+      z.w = z.w0 + ((z.war === 'hang' ? 0 : 1) - z.w0) * w;
+      return z.w;
+    }
+    // how far the trunk bends so that a hand gets there with its elbow still bent
+    function freiBeuge() {
+      const sk = P.h / 1.8;
+      let tief = 0,
+        x = 0,
+        z = 0,
+        n = 0;
+      for (const sd of SEITEN) {
+        const q = H[sd];
+        if (!q.w) continue;
+        // (low down the knees give way, too)
+        tief = Math.max(tief, clamp((0.74 * sk - q.P.y) / (0.62 * sk), 0, 1) * 0.5 * q.w);
+        x += q.P.x * q.w;
+        z += Math.max(0.2, q.P.z) * q.w;
+        n += q.w;
+      }
+      const stell = b => {
+        GGGRIFFE.steh(H, 0.3, 0.1, 0.006 + tief + 0.05 * Math.max(0, b - 0.5), b);
+        // (from the hips, the back stays long; far over a table they do not go back so much, over something low they do)
+        const o = 1 - glatt(tief / 0.2);
+        H.pp = b * (0.5 + 0.18 * o);
+        H.tp = b * (0.5 - 0.18 * o);
+        H.hz *= 1 - 0.65 * o * glatt((b - 0.45) / 0.6);
+        if (tief > 0.15) H.fL.ferse = H.fR.ferse = clamp((tief - 0.15) * 1.2, 0, 0.35);
+        H.knieAus = 0.18 + 0.35 * tief;
+        H.ty = n ? clamp(Math.atan2(x / n, z / n) * 0.4, -0.32, 0.32) : 0;
+      };
+      R.setze(BAS);
+      // (the farther he has to reach, the longer he makes his arm)
+      const fehlt = b => {
+        stell(b);
+        rumpf();
+        let f = -1;
+        for (const sd of SEITEN) {
+          const q = H[sd];
+          if (!q.w) continue;
+          _d.subVectors(q.P, R.arm[sd].A.wp);
+          f = Math.max(f, _d.length() - (R.arm[sd].L + 0.07) * Math.min(0.99, 0.8 + 0.3 * b + tief * 0.4) - (1 - q.w));
+        }
+        return f;
+      };
+      let u = 0.03;
+      if (n && fehlt(u) > 0) {
+        let o = 1.2;
+        for (let i = 0; i < 6; i++) {
+          const m = (u + o) / 2;
+          if (fehlt(m) > 0) u = m;
+          else o = m;
+        }
+        u = (u + o) / 2;
+      }
+      stell(u);
+      // he breathes, his weight goes from one leg to the other
+      H.hx = 0.012 * Math.sin(S.t * 0.55 + P.h * 9);
+      H.tp += 0.007 * Math.sin(S.t * 1.7);
+    }
+    const _gP = { L: new V3(), R: new V3() },
+      _gQ = { L: new QT(), R: new QT() },
+      _gK = { L: new V3(), R: new V3() };
+    function freiBild(o) {
+      // (a short slow step is a small one: the clip's long strides would carry a foot into what he stands at)
+      FH.v += ((S.v || 0) - FH.v) * Math.min(1, R.dt * 9);
+      const geht = glatt(Math.min(S.geh, FH.v / 0.75)),
+        walk = geht > 0.001 ? R.clip('walk') : null;
+      if (Math.hypot(S.x - FH.x, S.y - FH.y) > 0.8) FH.neu = true;
+      FH.x = S.x;
+      FH.y = S.y;
+      if (T) teilRahmen();
+      haltungLeer(H);
+      let hoch = 1;
+      if (walk) {
+        // the legs of the walk
+        R.probe(walk, (S.weg / (walk.weg * R.s)) * walk.d, W);
+        W[R.NB * 4 + 1] += dyVon(walk);
+        R.setze(W);
+        R.fk();
+        for (const sd of SEITEN) {
+          const G = R.bein[sd];
+          _gP[sd].copy(G.E.wp);
+          _gQ[sd].copy(G.E.wq);
+          _gK[sd].copy(G.M.wp).sub(_a.addVectors(G.A.wp, G.E.wp).multiplyScalar(0.5));
+          if (_gK[sd].lengthSq() < 1e-4) _gK[sd].set(0, 0, 1);
+          _gK[sd].normalize();
+        }
+        hoch = R.n.Root.wp.y / R.mass.wurzel;
+      }
+      for (const sd of SEITEN) {
+        const Z = H[sd],
+          q = o[sd];
+        FH[sd].an = false;
+        if (T && TG[sd].da) {
+          // at the part: it takes hold of that, too, from where it is
+          const z = FH[sd],
+            dt = R.dt;
+          Z.teil = T.obj;
+          z.P.copy(zuWelt(teilOrt(sd, Z.P)));
+          weltZu(Z.P);
+          _c.copy(z.G).addScaledVector(z.V, dt);
+          const los = z.war !== 'teil' || _c.distanceTo(z.P) > 0.05 + 1.5 * dt;
+          if (FH.neu || !(dt > 0)) z.t = 1;
+          else if (los) {
+            z.r = 0.004;
+            z.Q.copy(z.WQ);
+            freiLos(z, 'teil', sd);
+          }
+          if (dt > 0 && !los) z.V.subVectors(z.P, z.G).multiplyScalar(1 / dt);
+          else z.V.set(0, 0, 0);
+          z.G.copy(z.P);
+          z.war = 'teil';
+          z.h = 'kante';
+          if (z.t < 1) z.t = Math.min(1, z.t + dt / z.T);
+          const w = glatt(z.t);
+          if (w < 1) Z.P.lerp(weltZu(_b.copy(z.vP)), 1 - w);
+          z.w = z.w0 + (1 - z.w0) * w;
+          Z.w = Math.max(0.01, w < 1 ? z.w : 1);
+        } else if (q && q.p) {
+          freiZiel(sd, q);
+          Z.w = Math.max(0.01, freiHand(sd, Z));
+          FH[sd].an = true;
+        } else if (FH[sd].war && FH[sd].war !== 'hang') {
+          // let go of just now: the trunk comes up while the hand goes
+          weltZu(Z.P.copy(FH[sd].P));
+          Z.w = 1;
+        } else if (FH[sd].war === 'hang' && FH[sd].t < 1) Z.w = freiHand(sd, Z);
+      }
+      freiBeuge();
+      if (walk) H.hy *= 1 + (hoch - 1) * geht;
+      if (o.an) {
+        hin(o.an[0], o.an[1], o.an[2], H.blick);
+        H.blickW = H.blick.z > -0.1 ? 0.88 : 0;
+      }
+      augen();
+      R.setze(BAS);
+      for (let i = 0; i < 5; i++) {
+        rumpf();
+        if (!reich()) break;
+      }
+      for (const sd of SEITEN) {
+        const f = sd === 'L' ? H.fL : H.fR,
+          k = sd === 'L' ? 1 : -1;
+        fussZiel(sd, f, _fp, _fq);
+        _c.set(Math.sin(f.yaw * 0.7) + H.knieAus * k, 0, Math.cos(f.yaw * 0.7));
+        if (walk) {
+          _fp.lerp(_gP[sd], geht);
+          _fq.slerp(_gQ[sd], geht);
+          _c.lerp(_gK[sd], geht);
+        }
+        R.setzeBein(sd, _fp, _fq, _c);
+        if (f.ferse) zehen(sd, f.ferse * (1 - geht));
+      }
+      kopf(H.blick, H.blickW);
+      R.brustkorb();
+      mess.hand = mess.gelenk = mess.dreh = mess.spitze = 0;
+      for (const sd of SEITEN) freiArm(sd, true);
+      FH.neu = false;
+    }
+    // one arm: at its place, on the part, or hanging down – quietly, from the shoulder, however far he bends
+    function freiArm(sd, zuerst) {
+      const Z = H[sd];
+      if (Z.teil) {
+        teilZiel(sd, Z);
+        const z = FH[sd];
+        if (z.t < 1) {
+          // (how it will lie there is known now: the way to it)
+          const o = Z.teil,
+            hd = R.hand[sd];
+          zuWelt(z.P.copy(hd.H.wp).add(mitte(sd, z.r, _c).applyQuaternion(hd.H.wq)));
+          z.Q.multiplyQuaternions(qF(FR.az, _q), hd.H.wq).multiply(hd.gq);
+          freiHand(sd, Z);
+          R.greife(sd, Z);
+          R.finger(sd, Z.h, Z.h2, Z.hw);
+          Z.teil = o;
+        }
+      } else {
+        if (!FH[sd].an) {
+          const z = FH[sd],
+            G = R.arm[sd],
+            k = sd === 'L' ? 1 : -1;
+          if (zuerst) {
+            R.schulter(sd, null);
+            _a.copy(G.A.wp);
+            _a.y -= G.L * 0.97 + 0.07;
+            _a.x += 0.05 * k;
+            _a.z += 0.05;
+            z.P.copy(zuWelt(_a));
+            GGRIG.basis(_hf.set(-0.05 * k, -1, 0.16), _ht.set(-0.25 * k, 0.15, 1), _hq);
+            z.Q.multiplyQuaternions(qF(FR.az, _q), _hq);
+            z.r = 0;
+            freiWeg(z, 'hang', 'locker', sd);
+          }
+          freiHand(sd, Z);
+        }
+        R.greife(sd, Z);
+        R.finger(sd, Z.h, Z.h2, Z.hw);
+      }
+      if (zuerst && Z.w) messe(sd);
+    }
+    // the hands as they are now: from there they go on
+    function freiMerk() {
+      for (const sd of SEITEN) {
+        const h = R.hand[sd],
+          z = FH[sd];
+        zuWelt(z.W.copy(h.H.wp));
+        z.WQ.multiplyQuaternions(qF(FR.az, _q), h.H.wq).multiply(h.gq);
+        if (!FH.da) z.war = '';
+      }
     }
 
     // ---- from one posture into the next: the feet step, the rest flows ----
@@ -1036,6 +1411,10 @@ export const GGHAND = (() => {
         // what was in the hands before stays in them
         R.brustkorb();
         for (const sd of SEITEN) if (TG[sd].da) teilZiel(sd, H[sd]);
+      }
+      if (FH.da) {
+        R.brustkorb();
+        for (const sd of SEITEN) if (FH[sd].an) freiArm(sd, false);
       }
     }
 
@@ -1324,7 +1703,10 @@ export const GGHAND = (() => {
       },
       stelle(x, y, z, az) {
         const l = Math.hypot(x - S.x, y - S.y);
-        if (l > 1) UE.w = 1;
+        if (l > 1) {
+          UE.w = 1;
+          UE.neu = FH.neu = true; // (somewhere else at once: nothing flows over from there, not the hands either)
+        }
         S.x = x;
         S.y = y;
         S.z = z;
@@ -1389,6 +1771,12 @@ export const GGHAND = (() => {
       behalte(an) {
         S.behalte = !!an;
       },
+      // V39: free hands, see the head
+      frei(o) {
+        S.rief |= 8;
+        S.art = null;
+        S.frei = o;
+      },
       // natur-trupp: how far his chest (or his shoulder) is now from where it is when he stands upright at his place: [east, north, up] – what
       // else he carries goes with it; null as long as he only stands or walks
       senkt(schulter) {
@@ -1412,7 +1800,7 @@ export const GGHAND = (() => {
         if (S.art && S.geh > 0) S.geh = 0;
         if (!g.visible || (U.cam && zuWeit())) {
           UE.w = 1;
-          UE.neu = true;
+          UE.neu = FH.neu = true;
           Kkey = '';
           K = null;
           for (const k in wz) wz[k].g.visible = false;
@@ -1445,13 +1833,17 @@ export const GGHAND = (() => {
         }
         const o = S.o,
           key = !S.art ? '' : gleich(o) ? Kkey : S.art + ' ' + ++Knr;
-        if (key !== Kkey || Tda !== S.Tvor) {
+        FH.war = FH.da;
+        FH.da = !!(rief & 8) && !S.art;
+        if (key !== Kkey || Tda !== S.Tvor || FH.da !== FH.war) {
           // something new begins, or a part is taken up or let go: from the picture of now
           const z0 = S.zVor;
-          if (!UE.neu && dt > 0 && dt < 0.4 && (key || Kkey || Tda !== S.Tvor)) {
+          // (free hands, before and now: each goes over by itself, and the trunk after them)
+          const selbst = FH.da && FH.war && !Kkey;
+          if (!selbst && !UE.neu && dt > 0 && dt < 0.4 && (key || Kkey || Tda !== S.Tvor || FH.da !== FH.war)) {
             merke();
             UE.dauer = key === Kkey ? 0.3 : 0.5;
-          } else UE.w = 1;
+          } else if (!selbst || UE.neu || !(dt > 0 && dt < 0.4)) UE.w = 1;
           if (T && Tda !== S.Tvor) T.fest = false;
           S.Tvor = Tda;
           S.zVor = z0;
@@ -1476,7 +1868,10 @@ export const GGHAND = (() => {
           UE.dauer = 0.6 + 0.4 * BK.h;
         }
         if (K) griffBild(S.tg);
-        else {
+        else if (FH.da) {
+          rahmen(S.x, S.y, S.z, S.az);
+          freiBild(S.frei);
+        } else {
           if (BK.an) rahmen(BK.x, BK.y, BK.z, BK.az);
           else rahmen(S.x, S.y, S.z, S.az);
           haltungLeer(H);
@@ -1488,6 +1883,7 @@ export const GGHAND = (() => {
         if (T && UE.w >= 1) T.fest = true;
         if (!BK.an && UE.w >= 1) bockWeg();
         UE.neu = false;
+        freiMerk();
         R.bildEnde();
         g.position.set(FR.x, FR.z, -FR.y);
         g.rotation.y = -FR.az * D2R;

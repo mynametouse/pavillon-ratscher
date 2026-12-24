@@ -2,7 +2,7 @@
 // Falko: „… oder noch weiter automatisiert“ – a magazine that lifts the next blank, an arm that puts it in, turns it over and takes it out, a bath of oil, a
 // trolley the oiled boards dry on, a laser under a coloured lid; for the line of the future a glue station and a camera. Nobody's shape, no names. Frame of a
 // machine: x along the width, +y the front, z up, metres. Surfaces and shapes: fert_netz.js.
-//   FZELLE.magazin({ n })   .tauchbad()   .wagen({ n })   .laser({ breit })   .leimstation()   .kamera()      → nets, part 'fest' (magazine also 'heber')
+//   FZELLE.magazin({ n })   .tauchbad()   .wagen({ n })   .laser({ breit, teile })   .leimstation()   .kamera({ teile })      → nets, part 'fest' (magazine also 'heber')
 //   FZELLE.arm({ l })       parts: fest · dreh (about z) · ober (shoulder) · unter (elbow) · hand (keeps level) · greif (the yoke) · vorn, hinten (its legs)
 //   FZELLE.kann({ l, b, h })  may the arm serve this blank (mm)? '' · 'lang' (for the magazine) · 'schwer' · 'duenn' (its pads would meet the stop)
 //   FZELLE.winkel(p)        the arm's angles for a grip at p = [x, y, z] (its own frame, metres), reaching level towards it: { dreh, ober, unter, hand }
@@ -58,16 +58,20 @@ export const FZELLE = (() => {
   // ---------------------------------------------------------------- the magazine ----------------------------------------------------------------
   // two shafts: blanks at the left of the operator (a stack on a lift, the uppermost always at the same height), finished boards at the right in a comb
   const MAG = { w: 1.3, d: 0.52, h: 1.32, x: [0.31, -0.31], oben: 0.93, stapel: 12, lang: 530 }; // lang: the longest blank between its guides, mm
-  function magazin({ n = 10, fertig = 5 } = {}) {
+  // V39 (gg/gg_fs_arm.js): halb – only the shaft of the blanks (x = 0 … 0.62), its guides set to boards of l × b × h metres
+  function magazin({ n = 10, fertig = 5, halb = false, l = 0.512, b = 0.312, h = 0.0385 } = {}) {
     const N = FNETZ.neu(),
-      { quader, zyl, dreh, rohr, profil, platte, schraube } = N;
+      { quader, zyl, dreh, rohr, profil, platte, schraube } = N,
+      XS = halb ? [0, 0.62] : [-0.62, 0, 0.62],
+      gx = l / 2 + 0.016,
+      gy = min(0.13, b / 2 - 0.026);
     N.teil('fest').stoff('metall');
     // (the half with the blanks is low and open above: the arm lifts the uppermost one off)
     const TIEFE = 0.78,
-      hoch = x => (x > 0.3 ? TIEFE : MAG.h - 0.04);
-    for (const x of [-0.62, 0, 0.62]) for (const y of [-0.22, 0.22]) profil('z', 0.05, hoch(x), x, y, 0.04, 0.04);
+      hoch = x => (halb || x > 0.3 ? TIEFE : MAG.h - 0.04);
+    for (const x of XS) for (const y of [-0.22, 0.22]) profil('z', 0.05, hoch(x), x, y, 0.04, 0.04);
     for (const y of [-0.22, 0.22]) {
-      for (const z of [0.09, MAG.h - 0.06]) profil('x', -0.6, -0.02, y, z, 0.04, 0.04);
+      for (const z of halb ? [] : [0.09, MAG.h - 0.06]) profil('x', -0.6, -0.02, y, z, 0.04, 0.04);
       for (const z of [0.09, TIEFE - 0.02]) profil('x', 0.02, 0.6, y, z, 0.04, 0.04);
     }
     // (the upper one in the middle stands back a little: the beam of the arm's yoke comes down beside it)
@@ -75,33 +79,35 @@ export const FZELLE = (() => {
       [-0.62, 0.09],
       [-0.62, MAG.h - 0.06],
       [0, 0.09],
-      [-0.075, MAG.h - 0.06],
+      halb ? [0, TIEFE - 0.02] : [-0.075, MAG.h - 0.06],
       [0.62, 0.09],
       [0.62, TIEFE - 0.02],
     ])
-      profil('y', -0.2, 0.2, x, z, 0.04, 0.04);
+      if (!halb || x >= 0) profil('y', -0.2, 0.2, x, z, 0.04, 0.04);
+    if (halb) for (const s of [-1, 1]) quader(MAG.x[0] + s * gx - 0.012, MAG.x[0] + s * gx + 0.012, -0.2, 0.2, 0.1, 0.112, F.alu, { f: 0.001 }); // prettier-ignore
     // corner plates with their screws, feet
     N.stoff('metall');
-    for (const x of [-0.62, 0.62])
+    for (const x of halb ? XS : [-0.62, 0.62])
       for (const z of [0.135, hoch(x) - 0.065]) {
-        const s = z > 0.5 ? -1 : 1;
+        const s = z > 0.5 ? -1 : 1,
+          aus = x > 0 ? 1 : -1;
         platte(
           'y',
           [
-            [x + Math.sign(x) * 0.018, z - 0.06 * s],
-            [x - Math.sign(x) * 0.09, z - 0.06 * s],
-            [x + Math.sign(x) * 0.018, z + 0.05 * s],
+            [x + aus * 0.018, z - 0.06 * s],
+            [x - aus * 0.09, z - 0.06 * s],
+            [x + aus * 0.018, z + 0.05 * s],
           ],
           0.2405,
           0.2435,
           F.alu
         );
         schraube('y', x, 0.2435, z - 0.04 * s);
-        schraube('y', x - Math.sign(x) * 0.055, 0.2435, z - 0.045 * s);
+        schraube('y', x - aus * 0.055, 0.2435, z - 0.045 * s);
         schraube('y', x, 0.2435, z + 0.012 * s);
       }
     N.stoff('matt');
-    for (const x of [-0.62, 0, 0.62])
+    for (const x of XS)
       for (const y of [-0.22, 0.22]) {
         zyl('z', [x, y, 0], 0.03, 0, 0.018, F.schwarz, { seg: 16 });
         N.stoff('metall');
@@ -112,10 +118,10 @@ export const FZELLE = (() => {
     const X = MAG.x[0];
     N.stoff('metall');
     for (const [x, y] of [
-      [X - 0.272, -0.13],
-      [X - 0.272, 0.13],
-      [X + 0.272, -0.13],
-      [X + 0.272, 0.13],
+      [X - gx, -gy],
+      [X - gx, gy],
+      [X + gx, -gy],
+      [X + gx, gy],
     ])
       zyl('z', [x, y, 0], 0.008, 0.11, MAG.oben + 0.06, F.edel, { seg: 12 });
     dreh(
@@ -177,10 +183,10 @@ export const FZELLE = (() => {
     // the shaft of the finished boards: combs of beech pins, two and two
     const Y = MAG.x[1];
     N.stoff('metall');
-    for (const x of [Y - 0.272, Y + 0.272])
+    for (const x of halb ? [] : [Y - 0.272, Y + 0.272])
       for (const y of [-0.12, 0.12]) profil('z', 0.11, MAG.h - 0.08, x, y, 0.02, 0.02, '#b9bec1', { nu: 1, nv: 1 });
     N.stoff('matt');
-    for (let k = 0; k < 9; k++)
+    for (let k = 0; k < (halb ? 0 : 9); k++)
       for (const x of [Y - 0.262, Y + 0.262])
         for (const y of [-0.12, 0.12])
           zyl(
@@ -193,29 +199,28 @@ export const FZELLE = (() => {
             { seg: 10 }
           );
     const zz = FNETZ.zufall(19);
-    for (let k = 0; k < fertig; k++) brett(N, Y, 0, 0.2285 + k * 0.105, { zz, n: 14 });
+    for (let k = 0; k < (halb ? 0 : fertig); k++) brett(N, Y, 0, 0.2285 + k * 0.105, { zz, n: 14 });
     // signs
     N.stoff('matt');
     quader(X - 0.09, X + 0.09, 0.2405, 0.2425, TIEFE - 0.035, TIEFE - 0.005, '#efe9da', { f: 0 });
     quader(X - 0.07, X + 0.02, 0.2425, 0.2428, TIEFE - 0.024, TIEFE - 0.016, '#4a463d', { f: 0 });
-    quader(Y - 0.09, Y + 0.09, 0.2405, 0.2425, MAG.h - 0.075, MAG.h - 0.045, '#efe9da', { f: 0 });
-    quader(Y - 0.07, Y + 0.05, 0.2425, 0.2428, MAG.h - 0.064, MAG.h - 0.056, '#4a463d', { f: 0 });
+    if (!halb) {
+      quader(Y - 0.09, Y + 0.09, 0.2405, 0.2425, MAG.h - 0.075, MAG.h - 0.045, '#efe9da', { f: 0 });
+      quader(Y - 0.07, Y + 0.05, 0.2425, 0.2428, MAG.h - 0.064, MAG.h - 0.056, '#4a463d', { f: 0 });
+    }
     // ---- the lift with its stack; the uppermost blank lies with its top at MAG.oben
     N.teil('heber').stoff('lack');
-    const zP = -n * 0.0392 - 0.012;
-    quader(X - 0.25, X + 0.25, -0.145, 0.145, zP - 0.012, zP, '#5b6368', { f: 0.003 });
+    const je = h + 0.0007,
+      zP = -n * je - 0.012,
+      px = min(0.25, l / 2 - 0.005),
+      py = min(0.145, b / 2 - 0.01);
+    quader(X - px, X + px, -py, py, zP - 0.012, zP, '#5b6368', { f: 0.003 });
     N.stoff('metall');
-    quader(X - 0.045, X + 0.045, -0.225, -0.14, zP - 0.02, zP + 0.012, F.alu);
+    quader(X - 0.045, X + 0.045, -0.225, -py + 0.005, zP - 0.02, zP + 0.012, F.alu);
     zyl('z', [X, -0.2, 0], 0.017, zP - 0.032, zP + 0.02, F.messing, { seg: 16 });
     const z2 = FNETZ.zufall(31);
     for (let k = 0; k < n; k++)
-      brett(N, X + (z2() - 0.5) * 0.008, (z2() - 0.5) * 0.008, zP + k * 0.0392, {
-        zz: z2,
-        n: 20,
-        l: 0.512,
-        b: 0.312,
-        h: 0.0385,
-      });
+      brett(N, X + (z2() - 0.5) * 0.008, (z2() - 0.5) * 0.008, zP + k * je, { zz: z2, n: 20, l, b, h });
     return N.fertig();
   }
   // ---------------------------------------------------------------- the arm ----------------------------------------------------------------
@@ -236,7 +241,8 @@ export const FZELLE = (() => {
     eigen: 1.5,
   };
   // l: the length of the board it holds, metres
-  function arm({ l = 0.5 } = {}) {
+  // V39 (gg/gg_fs_arm.js): balken – half the beam; motor – what turns the board (false: none, a number: so high over the pads); kipp – beam, legs and cylinder hang in a fork and tilt about the beam (a part 'balken' of their own)
+  function arm({ l = 0.5, balken = ARM.balken, motor = true, kipp = false, buegel = ARM.buegel } = {}) {
     const N = FNETZ.neu(),
       { quader, zyl, dreh, rohr, platte, schraube, profil } = N,
       huelle = '#d6dadb',
@@ -413,30 +419,47 @@ export const FZELLE = (() => {
     );
     // ---- the yoke (V27c): a beam across, two legs that slide on it, at their feet small rubber pads that turn. The board hangs between them by the middles of its
     // two narrow sides, above the stop and the clamps of the router's table (they are 12 mm high) – so it comes in from above and is turned over in the air
-    const H = ARM.buegel,
-      G = ARM.greif;
+    const H = buegel,
+      G = ARM.greif,
+      hm = motor === true ? 0.07 : motor,
+      zl = min(0.13, l / 2 - 0.012); // half the cylinder: between the legs
     N.teil('greif').stoff('metall');
     zyl('x', [0, 0, 0], 0.031, 0.0, 0.014, F.alu, { seg: 22 });
-    quader(0.014, G - 0.02, -0.024, 0.024, -0.019, 0.019, '#9aa0a4', { f: 0.003 });
-    profil('y', -ARM.balken, ARM.balken, G, 0, 0.04, 0.04);
+    if (kipp) {
+      quader(0.014, G - 0.075, -0.024, 0.024, -0.019, 0.019, '#9aa0a4', { f: 0.003 });
+      quader(G - 0.075, G - 0.063, -0.055, 0.055, -0.024, 0.024, F.alu, { f: 0.002 });
+      for (const s of [-1, 1]) quader(G - 0.064, G + 0.02, min(s * 0.043, s * 0.055), max(s * 0.043, s * 0.055), -0.024, 0.024, F.alu, { f: 0.002 }); // prettier-ignore
+      N.stoff('lack');
+      zyl('y', [G, 0, 0], 0.027, 0.055, 0.1, '#2b2f32', { seg: 18, f: 0.004 });
+      N.teil('balken').stoff('metall');
+    } else quader(0.014, G - 0.02, -0.024, 0.024, -0.019, 0.019, '#9aa0a4', { f: 0.003 });
+    profil('y', -balken, balken, G, 0, 0.04, 0.04);
     for (const y of [-0.045, 0.045]) schraube('x', G + 0.02, y, 0, 0.0055, 0.004);
     // the cylinder that closes both legs at once, its rods, its hose
-    zyl('y', [G, 0, 0.036], 0.0145, -0.13, 0.13, '#aab0b3', { seg: 18, f: 0.002 });
+    zyl('y', [G, 0, 0.036], 0.0145, -zl, zl, '#aab0b3', { seg: 18, f: 0.002 });
     zyl('y', [G, 0, 0.036], 0.0045, -l / 2 - 0.02, l / 2 + 0.02, F.edel, { seg: 10 });
     N.stoff('matt');
     for (const s of [-1, 1]) {
-      const y = s * ARM.balken;
+      const y = s * balken;
       quader(G - 0.0205, G + 0.0205, min(y, y + s * 0.004), max(y, y + s * 0.004), -0.0205, 0.0205, F.schwarz, {
         f: 0.001,
       });
     }
+    if (kipp) N.teil('greif'); // (its hose ends at the fork)
     rohr(
-      [
-        [0.03, 0.036, 0.018],
-        [0.075, 0.05, 0.05],
-        [G - 0.02, 0.07, 0.062],
-        [G, 0.085, 0.05],
-      ],
+      kipp
+        ? [
+            [0.03, 0.036, 0.018],
+            [0.06, 0.064, 0.036],
+            [G - 0.03, 0.082, 0.036],
+            [G - 0.006, 0.08, 0.024],
+          ]
+        : [
+            [0.03, 0.036, 0.018],
+            [0.075, 0.05, 0.05],
+            [G - 0.02, 0.07, 0.062],
+            [G, 0.085, 0.05],
+          ],
       0.003,
       F.kabel,
       { seg: 6 }
@@ -461,11 +484,11 @@ export const FZELLE = (() => {
         seg: 16,
         f: 0.001,
       });
-      if (s < 0) continue;
+      if (s < 0 || !motor) continue;
       // the little motor that turns the board, its belt under a cover
       N.stoff('lack');
-      q(G - 0.0085, G + 0.0085, 0.008, 0.014, -H - 0.005, -H + 0.085, '#2b2f32', { f: 0.002 });
-      zyl('y', [G, 0, -H + 0.07], 0.0145, y0 + 0.014, y0 + 0.058, '#2b2f32', { seg: 18, f: 0.003 });
+      q(G - 0.0085, G + 0.0085, 0.008, 0.014, -H - 0.005, -H + hm + 0.015, '#2b2f32', { f: 0.002 });
+      zyl('y', [G, 0, -H + hm], 0.0145, y0 + 0.014, y0 + 0.058, '#2b2f32', { seg: 18, f: 0.003 });
     }
     return N.fertig();
   }
@@ -518,10 +541,15 @@ export const FZELLE = (() => {
     return h / 2 < 18 && b < 290 ? 'duenn' : '';
   }
   // ---------------------------------------------------------------- the bath of oil ----------------------------------------------------------------
-  function tauchbad() {
+  // in the film: the tray (its floor at the far and at the near end), how far the lip reaches, the bow, how deep the lid is
+  const BAD = { boden: 0.52, blech: [0.873, 0.855], lippe: 0.036, buegel: [-0.572, 0.953], deckel: 0.45, scharnier: [-0.226, 0.894] }; // prettier-ignore
+  // teile: what moves in the film has a part and a zero of its own – 'oel' (its floor, one metre high: to be stretched to its level), 'korb' (the middle of its lower wires),
+  // 'deckel' (its hinge, shut); no boards. The shallow end is a sloping tray there with a lip over the bath and a bow that holds one end of the basket up
+  function tauchbad({ teile = false } = {}) {
     const N = FNETZ.neu(),
       { quader, zyl, rohr, platte, schraube } = N,
-      Z = 0.52; // the tub's floor
+      Z = 0.52, // the tub's floor
+      stueck = (name, m, fn) => (teile ? (N.teil(name).mit(m, fn), N.teil('fest')) : fn());
     N.teil('fest').stoff('lack');
     for (const x of [-0.6, 0.6])
       for (const y of [-0.24, 0.24]) {
@@ -566,54 +594,89 @@ export const FZELLE = (() => {
       quader(x0, x1, y1 - d, y1 + 0.018, z1, z1 + 0.003, F.alu, { f: 0.001 });
     };
     wanne(0.0, 0.6, -0.21, 0.21, Z, Z + 0.37); // deep: two boards stand in it on edge
-    wanne(-0.6, -0.03, -0.21, 0.21, Z + 0.24, Z + 0.37); // shallow: they drip off here, it runs back
+    if (teile) {
+      const [za, ze] = BAD.blech;
+      platte('y', [[-0.6, za], [-0.03, ze], [-0.03, ze - 0.002], [-0.6, za - 0.002]], -0.21, 0.21, F.edel); // prettier-ignore
+      for (const y of [-0.21, 0.208]) quader(-0.6, -0.03, y, y + 0.002, ze - 0.002, Z + 0.372, F.edel, { f: 0 });
+      for (const x of [-0.6, -0.032]) quader(x, x + 0.002, -0.21, 0.21, ze - 0.002, Z + 0.372, F.edel, { f: 0 });
+      for (const y of [-0.228, 0.208]) quader(-0.618, -0.03, y, y + 0.02, Z + 0.37, Z + 0.373, F.alu, { f: 0 });
+      quader(-0.618, -0.598, -0.21, 0.21, Z + 0.37, Z + 0.373, F.alu, { f: 0 });
+      // the lip, the bow
+      quader(-0.032, BAD.lippe, -0.024, 0.024, ze - 0.002, ze, F.edel, { f: 0 });
+      for (const y of [-0.026, 0.024])
+        quader(-0.032, BAD.lippe, y, y + 0.002, ze - 0.002, ze + 0.014, F.edel, { f: 0 });
+      const [bx, bz] = BAD.buegel;
+      rohr([[bx, -0.16, za - 0.01], [bx, -0.16, bz - 0.012], [bx, -0.148, bz], [bx, 0.148, bz], [bx, 0.16, bz - 0.012], [bx, 0.16, za - 0.01]], 0.004, F.edel, { seg: 6 }); // prettier-ignore
+    } else wanne(-0.6, -0.03, -0.21, 0.21, Z + 0.24, Z + 0.37); // shallow: they drip off here, it runs back
     N.stoff('lack');
     for (const x of [-0.56, -0.07])
-      for (const y of [-0.19, 0.19]) quader(x - 0.012, x + 0.012, y - 0.012, y + 0.012, Z - 0.006, Z + 0.24, F.rahmen);
+      for (const y of [-0.19, 0.19])
+        quader(x - 0.012, x + 0.012, y - 0.012, y + 0.012, Z - 0.006, Z + (teile ? 0.334 : 0.24), F.rahmen);
     // the oil, amber and still; a drain with a tap
-    N.stoff('glas');
-    quader(0.003, 0.597, -0.207, 0.207, Z + 0.004, Z + 0.3, '#a8651b', { f: 0 });
+    if (teile) {
+      N.teil('oel').stoff('lack');
+      quader(0.002, 0.598, -0.208, 0.208, 0, 1, '#84500f', { f: 0 });
+      N.teil('fest');
+    } else {
+      N.stoff('glas');
+      quader(0.003, 0.597, -0.207, 0.207, Z + 0.004, Z + 0.3, '#a8651b', { f: 0 });
+    }
     N.stoff('metall');
     zyl('y', [0.3, 0, Z + 0.03], 0.012, 0.21, 0.27, F.messing, { seg: 14 });
     quader(0.294, 0.306, 0.24, 0.252, Z + 0.03, Z + 0.075, F.messing);
     quader(0.27, 0.33, 0.243, 0.249, Z + 0.072, Z + 0.08, F.rot);
-    // the basket: wire frame with a handle, hanging in the oil with two boards
-    const draht = (P, r = 0.003) => rohr(P, r, F.edel, { seg: 6 });
-    for (const y of [-0.13, -0.045, 0.045, 0.13]) {
-      draht([
-        [0.04, y, Z + 0.4],
-        [0.04, y, Z + 0.03],
-        [0.56, y, Z + 0.03],
-        [0.56, y, Z + 0.4],
-      ]);
+    stueck('korb', FNETZ.an(-0.3, 0, -Z - 0.03), () => {
+      // the basket: wire frame with a handle, hanging in the oil with two boards
+      const draht = (P, r = 0.003) => rohr(P, r, F.edel, { seg: 6 });
+      for (const y of [-0.13, -0.045, 0.045, 0.13]) {
+        draht([
+          [0.04, y, Z + 0.4],
+          [0.04, y, Z + 0.03],
+          [0.56, y, Z + 0.03],
+          [0.56, y, Z + 0.4],
+        ]);
+      }
+      for (const x of [0.04, 0.56])
+        draht([
+          [x, -0.13, Z + 0.4],
+          [x, 0.13, Z + 0.4],
+        ]);
+      draht(
+        [
+          [0.04, 0, Z + 0.4],
+          [0.05, 0, Z + 0.52],
+          [0.12, 0, Z + 0.56],
+          [0.48, 0, Z + 0.56],
+          [0.55, 0, Z + 0.52],
+          [0.56, 0, Z + 0.4],
+        ],
+        0.005
+      );
+      N.stoff('matt');
+      zyl('x', [0, 0, Z + 0.56], 0.014, 0.2, 0.4, '#2a2c2e', { seg: 14 });
+    });
+    if (!teile) {
+      const zz = FNETZ.zufall(5);
+      for (const y of [-0.0875, 0.0875])
+        brett(N, 0.3, y, Z + 0.036, { steh: 'y', oel: true, n: 14, zz, l: 0.5, b: 0.3 });
+      // one more drips off in the shallow end, leaning on pegs
+      for (const y of [-0.06, 0.06])
+        brett(N, -0.315, y, Z + 0.246, { steh: 'y', oel: true, n: 14, zz, l: 0.5, b: 0.3 });
+      N.stoff('matt');
+      for (const x of [-0.5, -0.13])
+        for (const y of [-0.12, 0, 0.12]) zyl('z', [x, y, 0], 0.006, Z + 0.24, Z + 0.33, '#c9a877', { seg: 8 });
     }
-    for (const x of [0.04, 0.56])
-      draht([
-        [x, -0.13, Z + 0.4],
-        [x, 0.13, Z + 0.4],
-      ]);
-    draht(
-      [
-        [0.04, 0, Z + 0.4],
-        [0.05, 0, Z + 0.52],
-        [0.12, 0, Z + 0.56],
-        [0.48, 0, Z + 0.56],
-        [0.55, 0, Z + 0.52],
-        [0.56, 0, Z + 0.4],
-      ],
-      0.005
-    );
-    N.stoff('matt');
-    zyl('x', [0, 0, Z + 0.56], 0.014, 0.2, 0.4, '#2a2c2e', { seg: 14 });
-    const zz = FNETZ.zufall(5);
-    for (const y of [-0.0875, 0.0875]) brett(N, 0.3, y, Z + 0.036, { steh: 'y', oel: true, n: 14, zz, l: 0.5, b: 0.3 });
-    // one more drips off in the shallow end, leaning on pegs
-    for (const y of [-0.06, 0.06]) brett(N, -0.315, y, Z + 0.246, { steh: 'y', oel: true, n: 14, zz, l: 0.5, b: 0.3 });
-    N.stoff('matt');
-    for (const x of [-0.5, -0.13])
-      for (const y of [-0.12, 0, 0.12]) zyl('z', [x, y, 0], 0.006, Z + 0.24, Z + 0.33, '#c9a877', { seg: 8 });
     // the lid stands open at the back on its hinges
     N.stoff('metall');
+    if (teile) {
+      N.teil('deckel');
+      quader(-0.018, 0.618, 0.002, BAD.deckel, 0, 0.003, F.edel, { f: 0 });
+      quader(-0.018, 0.618, BAD.deckel - 0.002, BAD.deckel, -0.022, 0, F.edel, { f: 0 });
+      quader(0.18, 0.42, BAD.deckel, BAD.deckel + 0.026, -0.012, -0.007, F.stahl, { f: 0.001 });
+      N.teil('fest');
+      for (const x of [0.1, 0.5]) zyl('x', [0, -0.226, Z + 0.374], 0.006, x - 0.03, x + 0.03, F.stahl, { seg: 10 });
+      return N.fertig();
+    }
     platte(
       'x',
       [
@@ -697,7 +760,63 @@ export const FZELLE = (() => {
     return N.fertig();
   }
   // ---------------------------------------------------------------- the laser ----------------------------------------------------------------
-  function laser({ breit = false } = {}) {
+  // V39 (gg/gg_fs_laser.js): teile – no boards in it, and what moves stands by itself: 'deckel' (zero: the middle of its hinge at y0 + 0.004, z1; shut it lies towards +y, a flap with a
+  // bar for the hands at its front), 'feder' and 'stange' (a gas spring; zero: its pins, on the housing at y0 + 0.36, T + 0.05, on the lid 0.17 before the hinge; both along +y),
+  // 'bruecke' (zero: the middle of its x), 'kopf' (zero: x and y of the beam, 31 mm beside the bridge), 'strahl' (zero: the nozzle's tip at T + 0.078; one metre down)
+  function laserTeile(N, { x0, x1, y0, y1, z1, T }) {
+    const { quader, zyl, dreh, profil } = N,
+      ly = y1 - y0 - 0.004,
+      hz = -0.15, // the flap reaches a finger over the front wall
+      sw = '#2b2f32';
+    N.teil('fest').stoff('metall');
+    for (const s of [-1, 1]) {
+      const x = s > 0 ? x1 : x0;
+      zyl('x', [0, y0 + 0.36, T + 0.05], 0.006, min(x, x + s * 0.022), max(x, x + s * 0.022), F.stahl, { seg: 10 });
+      zyl('x', [0, y0 + 0.36, T + 0.05], 0.013, min(x, x + s * 0.003), max(x, x + s * 0.003), F.stahl, { seg: 14 });
+    }
+    N.stoff('lack');
+    zyl('y', [x0 + 0.135, 0, T + 0.0575], 0.009, y1 + 0.004, y1 + 0.013, '#2f9e57', { seg: 16, f: 0.002 });
+    N.teil('deckel');
+    for (const [a, b] of [
+      [0, 0.024],
+      [ly - 0.024, ly + 0.013],
+    ])
+      quader(x0, x1, a, b, 0.001, 0.015, sw, { f: 0.002, k: true });
+    for (const x of [x0, x1 - 0.024]) {
+      quader(x, x + 0.024, 0.024, ly - 0.024, 0.001, 0.015, sw, { f: 0.002, k: true });
+      quader(x, x + 0.024, ly + 0.001, ly + 0.013, hz, 0.001, sw, { f: 0.002, k: true });
+    }
+    quader(x0 + 0.024, x1 - 0.024, ly + 0.001, ly + 0.013, hz, hz + 0.028, sw, { f: 0.002, k: true });
+    N.stoff('glas');
+    quader(x0 + 0.02, x1 - 0.02, 0.02, ly - 0.02, 0.006, 0.009, '#c8461a', { f: 0 });
+    quader(x0 + 0.02, x1 - 0.02, ly + 0.005, ly + 0.008, hz + 0.02, 0.002, '#c8461a', { f: 0 });
+    N.stoff('metall');
+    zyl('x', [0, ly + 0.05, hz + 0.014], 0.009, -0.17, 0.17, F.edel, { seg: 14 });
+    for (const x of [-0.145, 0.145]) zyl('y', [x, 0, hz + 0.014], 0.006, ly + 0.013, ly + 0.048, F.edel, { seg: 10 });
+    for (const s of [-1, 1]) {
+      const x = s > 0 ? x1 : x0;
+      zyl('x', [0, 0.17, 0.008], 0.006, min(x, x + s * 0.022), max(x, x + s * 0.022), F.stahl, { seg: 10 });
+    }
+    N.teil('feder').stoff('lack');
+    zyl('y', [0, 0, 0], 0.0095, 0.008, 0.24, F.schwarz, { seg: 14, f: 0.002 });
+    zyl('x', [0, 0, 0], 0.0095, -0.005, 0.005, F.schwarz, { seg: 12 });
+    N.teil('stange').stoff('metall');
+    zyl('y', [0, 0, 0], 0.0042, 0.006, 0.262, F.edel, { seg: 10 });
+    zyl('x', [0, 0, 0], 0.0085, -0.005, 0.005, F.schwarz, { seg: 12 });
+    N.teil('bruecke').stoff('metall');
+    profil('y', y0 + 0.04, y1 - 0.04, 0, T + 0.192, 0.02, 0.04);
+    N.stoff('lack');
+    for (const y of [y0 + 0.04, y1 - 0.04]) quader(-0.026, 0.026, y - 0.017, y + 0.017, T + 0.171, T + 0.214, sw, { f: 0.002, k: true }); // prettier-ignore
+    N.teil('kopf');
+    quader(-0.019, 0.02, -0.028, 0.027, T + 0.1, T + 0.222, '#24282b', { f: 0.005 });
+    N.stoff('metall');
+    for (let i = 0; i < 6; i++) quader(-0.021, 0.019, -0.024 + i * 0.008, -0.021 + i * 0.008, T + 0.196, T + 0.231, '#8d9397', { f: 0 }); // prettier-ignore
+    dreh('z', [0, 0, T], [[0.011, 0.1], [0.011, 0.086], [0.004, 0.078], [0, 0.078]], F.messing, { seg: 14 }); // prettier-ignore
+    N.teil('strahl').stoff('licht');
+    zyl('z', [0, 0, 0], 0.0008, -1, 0, '#7fa8ff', { seg: 6, f: 0 });
+    N.teil('fest');
+  }
+  function laser({ breit = false, teile = false } = {}) {
     const N = FNETZ.neu(),
       { quader, zyl, rohr, dreh, schraube, profil } = N,
       X = breit ? 0.62 : 0.4,
@@ -763,7 +882,7 @@ export const FZELLE = (() => {
             [0.28, 0.16],
           ]
         : [[0.02, 0]];
-    for (const [x, y] of orte) {
+    for (const [x, y] of teile ? [] : orte) {
       brett(N, x, y, T + 0.0355, { zz, n: 20, oel: true });
       N.stoff('matt');
       // a branded leaf in the corner
@@ -784,65 +903,68 @@ export const FZELLE = (() => {
     // the gantry with its head
     N.stoff('metall');
     for (const y of [y0 + 0.04, y1 - 0.04]) profil('x', x0 + 0.02, x1 - 0.02, y, T + 0.15, 0.02, 0.04);
-    const gx = 0.12;
-    profil('y', y0 + 0.04, y1 - 0.04, gx, T + 0.17, 0.02, 0.04);
-    N.stoff('lack');
-    quader(gx - 0.05, gx - 0.011, 0.03, 0.085, T + 0.1, T + 0.215, '#24282b', { f: 0.005 });
-    N.stoff('metall');
-    for (let i = 0; i < 6; i++)
-      quader(gx - 0.052, gx - 0.012, 0.034 + i * 0.008, 0.037 + i * 0.008, T + 0.19, T + 0.225, '#8d9397', { f: 0 });
-    dreh(
-      'z',
-      [gx - 0.031, 0.058, T],
-      [
-        [0.011, 0.1],
-        [0.011, 0.086],
-        [0.004, 0.078],
-        [0, 0.078],
-      ],
-      F.messing,
-      { seg: 14 }
-    );
-    N.stoff('licht');
-    zyl('z', [gx - 0.031, 0.058, 0], 0.0008, T + 0.0705, T + 0.078, '#7fa8ff', { seg: 6, f: 0 });
-    // the lid, a hand open
-    const kl = 0.42,
-      ly = y1 - y0,
-      L = (u, h) => [y0 + 0.004 + u * cos(kl) - h * sin(kl), z1 + u * sin(kl) + h * cos(kl)];
-    N.stoff('glas');
-    N.platte(
-      'x',
-      [L(0.02, 0.002), L(ly - 0.02, 0.002), L(ly - 0.02, 0.005), L(0.02, 0.005)],
-      x0 + 0.02,
-      x1 - 0.02,
-      '#c8461a'
-    );
-    N.stoff('lack');
-    for (const [u0, u1] of [
-      [0, 0.024],
-      [ly - 0.024, ly],
-    ])
-      N.platte('x', [L(u0, -0.004), L(u1, -0.004), L(u1, 0.012), L(u0, 0.012)], x0, x1, '#2b2f32');
-    for (const x of [x0, x1 - 0.024])
+    if (teile) laserTeile(N, { x0, x1, y0, y1, z1, T });
+    else {
+      const gx = 0.12;
+      profil('y', y0 + 0.04, y1 - 0.04, gx, T + 0.17, 0.02, 0.04);
+      N.stoff('lack');
+      quader(gx - 0.05, gx - 0.011, 0.03, 0.085, T + 0.1, T + 0.215, '#24282b', { f: 0.005 });
+      N.stoff('metall');
+      for (let i = 0; i < 6; i++)
+        quader(gx - 0.052, gx - 0.012, 0.034 + i * 0.008, 0.037 + i * 0.008, T + 0.19, T + 0.225, '#8d9397', { f: 0 });
+      dreh(
+        'z',
+        [gx - 0.031, 0.058, T],
+        [
+          [0.011, 0.1],
+          [0.011, 0.086],
+          [0.004, 0.078],
+          [0, 0.078],
+        ],
+        F.messing,
+        { seg: 14 }
+      );
+      N.stoff('licht');
+      zyl('z', [gx - 0.031, 0.058, 0], 0.0008, T + 0.0705, T + 0.078, '#7fa8ff', { seg: 6, f: 0 });
+      // the lid, a hand open
+      const kl = 0.42,
+        ly = y1 - y0,
+        L = (u, h) => [y0 + 0.004 + u * cos(kl) - h * sin(kl), z1 + u * sin(kl) + h * cos(kl)];
+      N.stoff('glas');
       N.platte(
         'x',
-        [L(0.02, -0.004), L(ly - 0.02, -0.004), L(ly - 0.02, 0.012), L(0.02, 0.012)],
-        x,
-        x + 0.024,
-        '#2b2f32'
+        [L(0.02, 0.002), L(ly - 0.02, 0.002), L(ly - 0.02, 0.005), L(0.02, 0.005)],
+        x0 + 0.02,
+        x1 - 0.02,
+        '#c8461a'
       );
-    N.stoff('metall');
-    for (const x of [x0 + 0.03, x1 - 0.03]) {
-      const p = L(ly * 0.45, -0.004);
-      rohr(
-        [
-          [x, y0 + 0.19, T + 0.2],
-          [x, p[0], p[1]],
-        ],
-        0.004,
-        F.edel,
-        { seg: 8 }
-      );
+      N.stoff('lack');
+      for (const [u0, u1] of [
+        [0, 0.024],
+        [ly - 0.024, ly],
+      ])
+        N.platte('x', [L(u0, -0.004), L(u1, -0.004), L(u1, 0.012), L(u0, 0.012)], x0, x1, '#2b2f32');
+      for (const x of [x0, x1 - 0.024])
+        N.platte(
+          'x',
+          [L(0.02, -0.004), L(ly - 0.02, -0.004), L(ly - 0.02, 0.012), L(0.02, 0.012)],
+          x,
+          x + 0.024,
+          '#2b2f32'
+        );
+      N.stoff('metall');
+      for (const x of [x0 + 0.03, x1 - 0.03]) {
+        const p = L(ly * 0.45, -0.004);
+        rohr(
+          [
+            [x, y0 + 0.19, T + 0.2],
+            [x, p[0], p[1]],
+          ],
+          0.004,
+          F.edel,
+          { seg: 8 }
+        );
+      }
     }
     // panel, key switch, warning sign
     N.stoff('lack');
@@ -867,9 +989,27 @@ export const FZELLE = (() => {
   }
   // ---------------------------------------------------------------- the line of the future ----------------------------------------------------------------
   // strips run over a glue roller onto a table; a press with warm plates closes over them
-  function leimstation() {
+  // V39, block: { w, l }: the same station for whole panels of that breadth and length (metres), in parts that move – 'fest' · 'walze', 'rolle' (the glue roller and the one below,
+  // each about its axle) · 'platte' (the upper warm plate, its zero is its lower face) · 'kolben' (one metre of rod, down from its zero) · 'schieber' (its zero is the face
+  // it pushes the block with, on the lower plate). Where that is: FZELLE.LEIM(block)
+  const LEIM = ({ w, l }) => ({
+    walze: [0.86, 0.908], // x, height of the axle
+    rolle: [0.86, 0.83],
+    band: 0.86, // so high the panels run
+    presse: -0.58,
+    tisch: 0.85, // the lower warm plate
+    auf: 1.3 + (w < 0.25 ? 0.06 : 0), // the upper one at rest
+    joch: 1.52,
+    pfosten: [l / 2 + 0.08, max(w / 2, 0.2) + 0.07],
+    pult: [-1.28, 0.47], // the desk with its two buttons
+    knoepfe: 0.13,
+    ph: 1.046, // … and how high they are
+  });
+  function leimstation({ block = null } = {}) {
     const N = FNETZ.neu(),
-      { quader, zyl, rohr, profil, schraube } = N;
+      { quader, zyl, rohr, profil, schraube } = N,
+      Q = block && LEIM(block),
+      teil = t => (block ? N.teil(t) : N);
     N.teil('fest').stoff('lack');
     // base frame and table
     for (const x of [-1.05, -0.2, 0.2, 1.05])
@@ -878,64 +1018,147 @@ export const FZELLE = (() => {
       for (const y of [-0.36, 0.36]) quader(-1.08, 1.08, y - 0.025, y + 0.025, z - 0.025, z + 0.025, F.rahmen);
     N.stoff('metall');
     quader(-1.1, 1.1, -0.4, 0.4, 0.805, 0.825, '#aeb3b6', { f: 0.002 });
-    // at the left of the operator: the strips on a belt, the roller with its tray
-    N.stoff('matt');
-    quader(0.35, 1.08, -0.19, 0.19, 0.825, 0.84, '#2a2d2f', { f: 0.004 });
     const zz = FNETZ.zufall(41);
-    for (let i = 0; i < 9; i++)
-      quader(0.52 + i * 0.058, 0.545 + i * 0.058, -0.15, 0.15, 0.84, 0.875, FNETZ.hell(EICHE, 0.82 + 0.3 * zz()), {
-        f: 0.0008,
-      });
-    N.stoff('metall');
-    for (const z of [0.9, 0.965]) {
-      zyl('y', [0.42, 0, z], 0.03, -0.17, 0.17, z > 0.93 ? '#d9d3c0' : F.edel, { seg: 22 });
-      zyl('y', [0.42, 0, z], 0.009, -0.19, 0.19, F.edel, { seg: 10 }); // v25-sinn: its axle, in the cheeks
+    if (block) {
+      // the way in and the way out of the rollers, their cheeks, the trough above
+      const [x, z] = Q.walze,
+        h = block.w / 2 + 0.012;
+      N.stoff('matt');
+      quader(-0.04, x - 0.045, -h, h, 0.825, Q.band - 0.0008, '#2a2d2f', { f: 0.004 });
+      quader(x + 0.045, 1.1, -h, h, 0.825, Q.band - 0.0008, '#2a2d2f', { f: 0.004 });
+      N.stoff('lack');
+      for (const v of [-1, 1]) quader(x - 0.06, x + 0.06, v * (h + 0.03) - 0.014, v * (h + 0.03) + 0.014, 0.825, 1.06, '#5b6368', { f: 0.004 }); // prettier-ignore
+      quader(x - 0.07, x + 0.07, -h, h, 1.02, 1.08, '#e4e6e3', { f: 0.006 });
+      N.stoff('metall');
+      zyl('y', [x + 0.046, 0, z + 0.046], 0.018, -h, h, F.edel, { seg: 16 }); // it takes off what is too much
+      N.stoff('matt');
+      rohr(
+        FNETZ.linie([[x, -0.1, 1.08], [x, -0.16, 1.2], [x, -0.3, 1.25], [x, -0.43, 1.12], [x, -0.44, 0.8], [x, -0.36, 0.66], [x, -0.2, 0.59]], 3), // prettier-ignore
+        0.012,
+        '#cfd3cf',
+        { seg: 8 }
+      );
+      N.dreh(
+        'z',
+        [x, -0.17, 0],
+        [
+          [0, 0],
+          [0.145, 0],
+          [0.15, 0.01],
+          [0.15, 0.54],
+          [0.156, 0.545],
+          [0.156, 0.575],
+          [0, 0.58],
+        ],
+        ['#2f5f8a', '#2f5f8a', '#2f5f8a', '#2f5f8a', '#1d1f21', '#2c3135'],
+        { seg: 24 }
+      ); // prettier-ignore // prettier-ignore
+      N.teil('walze').stoff('matt');
+      zyl('y', [0, 0, 0], 0.03, -h, h, '#d9d3c0', { seg: 22 });
+      for (let i = 0; i < 10; i++) N.mit(FNETZ.um.y((i * PI) / 5), () => quader(-0.002, 0.002, -h + 0.002, h - 0.002, 0.028, 0.0305, '#8f8a78', { f: 0 })); // prettier-ignore
+      N.teil('rolle').stoff('metall');
+      zyl('y', [0, 0, 0], 0.03, -h, h, F.edel, { seg: 22 });
+      N.teil('fest');
+    } else {
+      // at the left of the operator: the strips on a belt, the roller with its tray
+      N.stoff('matt');
+      quader(0.35, 1.08, -0.19, 0.19, 0.825, 0.84, '#2a2d2f', { f: 0.004 });
+      for (let i = 0; i < 9; i++)
+        quader(0.52 + i * 0.058, 0.545 + i * 0.058, -0.15, 0.15, 0.84, 0.875, FNETZ.hell(EICHE, 0.82 + 0.3 * zz()), {
+          f: 0.0008,
+        });
+      N.stoff('metall');
+      for (const z of [0.9, 0.965]) {
+        zyl('y', [0.42, 0, z], 0.03, -0.17, 0.17, z > 0.93 ? '#d9d3c0' : F.edel, { seg: 22 });
+        zyl('y', [0.42, 0, z], 0.009, -0.19, 0.19, F.edel, { seg: 10 }); // v25-sinn: its axle, in the cheeks
+      }
+      N.stoff('lack');
+      for (const y of [-0.2, 0.2]) quader(0.36, 0.48, y - 0.014, y + 0.014, 0.825, 1.06, '#5b6368', { f: 0.004 });
+      quader(0.35, 0.49, -0.17, 0.17, 1.02, 1.08, '#e4e6e3', { f: 0.006 });
+      N.stoff('matt');
+      rohr(
+        [
+          [0.42, -0.1, 1.08],
+          [0.42, -0.14, 1.2],
+          [0.42, -0.24, 1.26],
+          [0.42, -0.33, 1.1],
+          [0.42, -0.36, 0.6],
+        ],
+        0.012,
+        '#cfd3cf',
+        { seg: 8 }
+      );
     }
-    N.stoff('lack');
-    for (const y of [-0.2, 0.2]) quader(0.36, 0.48, y - 0.014, y + 0.014, 0.825, 1.06, '#5b6368', { f: 0.004 });
-    quader(0.35, 0.49, -0.17, 0.17, 1.02, 1.08, '#e4e6e3', { f: 0.006 });
-    N.stoff('matt');
-    rohr(
-      [
-        [0.42, -0.1, 1.08],
-        [0.42, -0.14, 1.2],
-        [0.42, -0.24, 1.26],
-        [0.42, -0.33, 1.1],
-        [0.42, -0.36, 0.6],
-      ],
-      0.012,
-      '#cfd3cf',
-      { seg: 8 }
-    );
     // the press: four posts, two warm plates with felt, a board of strips between them, cylinders above
+    const xp = block ? Q.presse : -0.58,
+      [px, py] = block ? Q.pfosten : [0.34, 0.28],
+      [hx, hy] = block ? [block.l / 2 + 0.01, max(block.w / 2, 0.2) + 0.01] : [0.37, 0.3],
+      ab = block ? 1.035 : 0; // (the upper plate as a part of its own has its zero at its lower face)
     N.stoff('metall');
-    for (const x of [-0.92, -0.24])
-      for (const y of [-0.28, 0.28]) zyl('z', [x, y, 0], 0.022, 0.825, 1.62, F.edel, { seg: 18 });
+    for (const x of block ? [xp - px, xp + px] : [-0.92, -0.24])
+      for (const y of [-py, py]) zyl('z', [x, y, 0], 0.022, 0.825, 1.62, F.edel, { seg: 18 });
     N.stoff('lack');
-    quader(-1.0, -0.16, -0.34, 0.34, 1.52, 1.62, F.petrol, { f: 0.006 });
-    quader(-0.96, -0.2, -0.31, 0.31, 1.06, 1.12, '#5b6368', { f: 0.004 });
+    if (block) quader(xp - px - 0.08, xp + px + 0.08, -py - 0.06, py + 0.06, 1.52, 1.62, F.petrol, { f: 0.006 });
+    else quader(-1.0, -0.16, -0.34, 0.34, 1.52, 1.62, F.petrol, { f: 0.006 });
+    teil('platte');
+    if (block) quader(xp - hx + 0.01, xp + hx - 0.01, -hy, hy, 1.06 - ab, 1.12 - ab, '#5b6368', { f: 0.004 });
+    else quader(-0.96, -0.2, -0.31, 0.31, 1.06, 1.12, '#5b6368', { f: 0.004 });
     N.stoff('matt');
-    quader(-0.95, -0.21, -0.3, 0.3, 1.035, 1.06, '#b5542f', { f: 0.002 });
-    quader(-0.95, -0.21, -0.3, 0.3, 0.825, 0.85, '#b5542f', { f: 0.002 });
-    brett(N, -0.58, 0, 0.85, { zz, n: 20, l: 0.51, b: 0.31, h: 0.0385 });
+    if (block) quader(xp - hx, xp + hx, -hy, hy, 1.035 - ab, 1.06 - ab, '#b5542f', { f: 0.002 });
+    else quader(-0.95, -0.21, -0.3, 0.3, 1.035, 1.06, '#b5542f', { f: 0.002 });
+    teil('fest');
+    if (block) quader(xp - hx, xp + hx, -hy, hy, 0.825, 0.85, '#b5542f', { f: 0.002 });
+    else quader(-0.95, -0.21, -0.3, 0.3, 0.825, 0.85, '#b5542f', { f: 0.002 });
+    if (block) {
+      // two rails the pusher runs on, and what it is
+      N.stoff('metall');
+      for (const v of [-1, 1]) quader(xp - px - 0.02, xp + px + 0.02, v * (hy + 0.02) - 0.008, v * (hy + 0.02) + 0.008, 0.825, 0.862, F.stahl, { f: 0 }); // prettier-ignore
+      N.teil('schieber').stoff('lack');
+      quader(0, 0.026, -hy - 0.03, hy + 0.03, 0.02, 0.1, F.gelb, { f: 0.003 });
+      for (const v of [-1, 1]) quader(-0.02, 0.05, v * (hy + 0.02) - 0.014, v * (hy + 0.02) + 0.014, 0.013, 0.05, F.dunkel, { f: 0.003 }); // prettier-ignore
+      N.stoff('matt');
+      quader(-0.003, 0, -hy + 0.02, hy - 0.02, 0.026, 0.094, F.schwarz, { f: 0 });
+      N.teil('fest');
+    } else brett(N, -0.58, 0, 0.85, { zz, n: 20, l: 0.51, b: 0.31, h: 0.0385 });
     N.stoff('metall');
-    for (const x of [-0.78, -0.38]) {
+    for (const x of block ? [xp - 0.22, xp + 0.22] : [-0.78, -0.38]) {
       zyl('z', [x, 0, 0], 0.05, 1.62, 1.78, F.alu, { seg: 22 });
+      if (block) continue;
       zyl('z', [x, 0, 0], 0.02, 1.12, 1.52, F.edel, { seg: 16 });
     }
-    profil('x', -0.98, -0.18, 0.352, 1.57, 0.02, 0.04);
-    N.stoff('lack');
-    quader(-0.12, 0.12, 0.3, 0.38, 1.12, 1.4, '#24282b', { f: 0.006 });
-    quader(-0.02, 0.02, 0.33, 0.37, 0.825, 1.12, F.rahmen);
-    N.stoff('licht');
-    quader(-0.1, 0.1, 0.38, 0.381, 1.2, 1.37, '#3f7d86', { f: 0 });
-    N.stoff('lack');
-    zyl('y', [0, 0, 1.155], 0.018, 0.38, 0.4, F.rot, { seg: 18, f: 0.004 });
+    if (block) {
+      N.teil('kolben');
+      for (const x of [xp - 0.22, xp + 0.22]) zyl('z', [x, 0, 0], 0.02, -1, 0, F.edel, { seg: 16 });
+      N.teil('fest');
+      profil('x', xp - px, xp + px, py + 0.072, 1.57, 0.02, 0.04);
+    } else profil('x', -0.98, -0.18, 0.352, 1.57, 0.02, 0.04);
+    const pult = () => {
+      N.stoff('lack');
+      quader(-0.12, 0.12, 0.3, 0.38, 1.12, 1.4, '#24282b', { f: 0.006 });
+      if (!block) quader(-0.02, 0.02, 0.33, 0.37, 0.825, 1.12, F.rahmen);
+      N.stoff('licht');
+      quader(-0.1, 0.1, 0.38, 0.381, 1.2, 1.37, '#3f7d86', { f: 0 });
+      N.stoff('lack');
+      zyl('y', [0, 0, 1.155], 0.018, 0.38, 0.4, F.rot, { seg: 18, f: 0.004 });
+    };
+    if (block) {
+      // the desk on a foot of its own: one button for either hand
+      const [x, y] = Q.pult;
+      N.mit(FNETZ.an(x, y - 0.38, 0), pult);
+      N.stoff('lack');
+      quader(x - 0.16, x + 0.16, y - 0.09, y + 0.09, 0, 0.02, F.dunkel, { f: 0.004 });
+      quader(x - 0.03, x + 0.03, y - 0.055, y + 0.005, 0.02, 1.12, F.rahmen, { f: 0.003 });
+      quader(x - 0.19, x + 0.19, y - 0.04, y + 0.12, 0.99, 1.02, '#24282b', { f: 0.005 });
+      for (const v of [-1, 1]) {
+        zyl('z', [x + v * Q.knoepfe, y + 0.055, 0], 0.03, 1.02, 1.028, F.gelb, { seg: 18 });
+        zyl('z', [x + v * Q.knoepfe, y + 0.055, 0], 0.024, 1.028, Q.ph, '#2f7d46', { seg: 18, f: 0.004 });
+      }
+    } else pult();
     for (const x of [-1.05, 1.05]) for (const y of [-0.36, 0.36]) schraube('z', x, y, 0.825, 0.008, 0.006);
     return N.fertig();
   }
-  // a gate of two light bars and an eye above the belt
-  function kamera() {
+  // a gate of two light bars and an eye above the belt (V39, gg/gg_fs_laser.js, teile: without belt and board – they run through it there)
+  function kamera({ teile = false } = {}) {
     const N = FNETZ.neu(),
       { quader, zyl, dreh, rohr, profil } = N;
     N.teil('fest').stoff('metall');
@@ -947,8 +1170,10 @@ export const FZELLE = (() => {
     N.stoff('matt');
     for (const x of [-0.44, 0.44])
       for (const y of [-0.26, 0.26]) zyl('z', [x, y, 0], 0.028, 0, 0.03, F.schwarz, { seg: 14 });
-    quader(-0.42, 0.42, -0.24, 0.24, 0.762, 0.774, '#23272a', { f: 0.002 });
-    brett(N, 0, 0, 0.774, { n: 20, oel: true, zz: FNETZ.zufall(9) });
+    if (!teile) {
+      quader(-0.42, 0.42, -0.24, 0.24, 0.762, 0.774, '#23272a', { f: 0.002 });
+      brett(N, 0, 0, 0.774, { n: 20, oel: true, zz: FNETZ.zufall(9) });
+    }
     N.stoff('lack');
     quader(-0.045, 0.045, -0.045, 0.045, 1.36, 1.47, '#24282b', { f: 0.004 });
     // v25-sinn: what holds it all – a beam across over the eye, an angle at each end of the light bars, a plate behind the screen
@@ -994,6 +1219,23 @@ export const FZELLE = (() => {
     );
     return N.fertig();
   }
-  return { magazin, arm, kann, tauchbad, wagen, laser, leimstation, kamera, winkel, pose, brett, MAG, ARM, WAG };
+  return {
+    magazin,
+    arm,
+    kann,
+    tauchbad,
+    wagen,
+    laser,
+    leimstation,
+    LEIM,
+    kamera,
+    winkel,
+    pose,
+    brett,
+    MAG,
+    ARM,
+    WAG,
+    BAD,
+  };
 })();
 if (typeof window !== 'undefined') window.FZELLE = FZELLE;

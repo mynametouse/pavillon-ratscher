@@ -1,7 +1,12 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V38: Verbrauch, wie er wirklich ist
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V39: Menschen an jeder Maschine
 natur_fertigung:kette
 natur_fertigung:strom
 natur_fertigung:aufbau
 natur_fertigung:einrichten
-natur_fertigung:block
+natur_fertigung:block_a
+natur_fertigung:block_b
+natur_fertigung:block_c
+natur_fertigung:hand
+natur_fertigung:zusehen
+natur_fertigung:fraese
 natur_fertigung:brett

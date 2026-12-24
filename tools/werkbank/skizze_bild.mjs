@@ -3,6 +3,11 @@ import { registerHooks } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import v8 from 'node:v8';
+import vm from 'node:vm';
+// (every picture leaves some hundred megabytes behind: swept away at once, several of these run side by side with a browser)
+v8.setFlagsFromString('--expose_gc');
+globalThis.fege = vm.runInNewContext('gc');
 const HIER = import.meta.dirname,
   VIZ = pathToFileURL(path.resolve(HIER, '../../viz3/src/_x.js')).href;
 globalThis.window = globalThis;
@@ -12,6 +17,8 @@ registerHooks({
   resolve(s, c, next) {
     if (s.endsWith('/buehne.js')) return next(pathToFileURL(path.join(HIER, 'skizze.mjs')).href, c);
     if (/^three(\/|$)/.test(s)) return next(s, { ...c, parentURL: VIZ });
+    // the whole film (film.js): the parts of the page it asks for
+    if (seite.startsWith('film') && /\/viz3\/src\//.test(c.parentURL || '') && /(^|\/)(head|kern|assets|render|camera|walkable|platz|platz_stueck|platz_aggregat|gb_modus|gb_3d|workshop|audio|fert_ton)\.js$/.test(s)) return next(pathToFileURL(path.join(HIER, 'ersatz_film.mjs')).href, c);
     // the machines of the production (station.js): their materials without the page
     if (/\/(fert_stoff|mod_stoff)\.js$/.test(c.parentURL || '') && /\/core\/assets\.js$/.test(s)) return next(pathToFileURL(path.join(HIER, 'ersatz_assets.mjs')).href, c);
     // echt-bauen schau: building along asks for the game – stand-ins
