@@ -216,8 +216,8 @@ test('the proposals: each brings what it says, all of them are the stage „Schn
       assert.deepEqual(Object.assign({}, H.wege, t.wege, an.wege), Object.assign({}, H.wege, ohne));
     }
     assert.deepEqual(Object.assign({}, H.wege, ...T.da.map(t => t.wege)), S.wege);
-    // the machines are those of today: jigs, timber, a hand planer, no more
-    assert.deepEqual(S.maschinen.map(q => q.typ).sort(), H.maschinen.map(q => q.typ).sort());
+    // the machines are those of today: jigs, timber, a hand planer, a bench to pack on, no more
+    assert.deepEqual(S.maschinen.map(q => q.typ).filter(t => t !== 'ws-packtisch').sort(), H.maschinen.map(q => q.typ).sort()); // prettier-ignore
     // two more boards out of one block (or three: thinner blanks), and they really fit under the blade
     assert.ok([2, 3].includes(S.block.n - H.block.n) && S.block.rest >= 18, JSON.stringify([H.block.n, S.block.n, S.block.rest])); // prettier-ignore
     // a new machine: with a price, paid the later the better one works already

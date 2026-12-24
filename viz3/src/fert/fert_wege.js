@@ -859,6 +859,14 @@ export const FWEGE = (() => {
       wege: { waessern: 'spitzen', oelen: 'spitzen' },
       wie: 'Leisten mit Schrauben von unten, in einem Gestell übereinander: Die Bretter liegen auf den Spitzen. So sprüht, rollt und wischt ihr beide Seiten in einem Gang, und ein ganzer Block trocknet auf einem Quadratmeter statt vier Bretter auf der Bank.',
     },
+    // (with the layout of the shop in V34, among the steps since V35)
+    {
+      id: 'packen',
+      eur: [120, 320],
+      name: 'Ein Platz zum Prüfen und Packen',
+      wege: { kontrolle: 'lehre', verpacken: 'platz' },
+      wie: 'Ein Anschlag mit den drei Brettmaßen zeigt sofort, ob es passt. Eine Lampe flach von der Seite zeigt jeden Schleifkringel. Daneben die drei Kartongrößen gefaltet, Papier, Pflegezettel und Klebeband, alles im Griff. Dann alle Bretter hintereinander.',
+    },
     {
       id: 'klotz',
       eur: [5, 15],
