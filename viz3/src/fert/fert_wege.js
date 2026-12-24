@@ -460,7 +460,7 @@ export const FWEGE = (() => {
       satz: 'nass machen und trocknen lassen: Die Fasern stellen sich auf, der nächste Schliff nimmt sie weg',
       je: 'flaeche',
       wege: [
-        // (V35: a whole block is worked at in one go, so all its boards lie somewhere to dry – on benches, trestles, pallets. How many really do is asked under „Messen“)
+        // (V35: a whole block is worked at in one go, so all its boards lie somewhere to dry – on benches, trestles, pallets. How many really do is asked under „Eure Zeiten“)
         w('schwamm', 'hand', 'Schwamm, Brett für Brett', {
           m: 2.5,
           w: 90,

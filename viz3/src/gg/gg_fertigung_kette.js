@@ -46,6 +46,7 @@ export const GGFKETTE = (() => {
     zahlen: {},
     plan: null, // so many times as long as reckoned it takes them to grind the blanks of a block level
     tempo: {}, // the same for every other step they have timed: { saegen: 1.2 }
+    bloecke: [], // the blocks they have timed: { am, l, b, h, n boards, m minutes a board }
     B: null,
     bedarf: { klein: 0, mittel: 20, gross: 0 }, // so many boards one wants to make: the shopping list of the block
     messen: 'tippen', // how the router learns the size of a blank: typed in at the stop, or 'taster': the radio probe
@@ -59,7 +60,7 @@ export const GGFKETTE = (() => {
     leimen: { drei: 'zwingen', neun: 'geraet' },
   };
   function sauber(v) {
-    const Z = Object.assign({}, STD, { zahlen: {}, hat: [], tempo: {} });
+    const Z = Object.assign({}, STD, { zahlen: {}, hat: [], tempo: {}, bloecke: [] });
     if (!obj(v) || v.v !== 1) return Z;
     if ((v.seit >= 2 || v.stufe !== 'halb') && (A.STUFEN.some(s => s.id === v.stufe) || v.stufe === 'eigen'))
       Z.stufe = v.stufe;
@@ -84,6 +85,11 @@ export const GGFKETTE = (() => {
     Z.plan = v.plan > 0 ? zahl(v.plan, 0.05, 10, null) : null;
     if (obj(v.tempo))
       for (const s of A.SCHRITTE) if (v.tempo[s.id] > 0) Z.tempo[s.id] = zahl(v.tempo[s.id], 0.05, 20, 1);
+    if (Array.isArray(v.bloecke))
+      Z.bloecke = v.bloecke
+        .slice(-40)
+        .filter(e => obj(e) && /^\d{4}-\d\d-\d\d$/.test(e.am) && [e.l, e.b, e.h, e.n, e.m].every(x => x > 0 && x < 1e4))
+        .map(({ am, l, b, h, n, m }) => ({ am, l, b, h, n, m }));
     if (obj(v.B)) Z.B = FBRETT.ok(v.B);
     Z.bedarf = Object.assign({}, STD.bedarf);
     if (obj(v.bedarf)) for (const g of FBLOCK.GROESSEN) Z.bedarf[g.id] = round(zahl(v.bedarf[g.id], 0, 999, 0));
@@ -347,19 +353,35 @@ ${kauf}`;
     return n ? `${n} von ${L.length} Schritten` : 'noch alles geschätzt';
   };
   // V35: how long it really takes them, step by step for a whole block (fert/fert_messen.js); empty is as estimated
-  function messen(J) {
+  function messen({ block }) {
     const L = FMESSEN.zeilen(E()),
       platz = Z.zahlen[trocken()[0]],
+      eigen = L.some(z => z.eigen != null),
       { std } = FMESSEN;
     return `<p>Stoppt beim nächsten Block mit und tragt ein, was ihr wirklich braucht: alle Minuten zusammen, für den ganzen Block. Alles hier rechnet dann damit.</p>
-<table class="ff-tab ff-mess"><thead><tr><th>${J.block.n} Bretter</th><th>geschätzt</th><th>bei euch</th></tr></thead><tbody>${L.map(
+<table class="ff-tab ff-mess"><thead><tr><th>${block.n} Bretter</th><th>geschätzt</th><th>bei euch</th></tr></thead><tbody>${L.map(
       z =>
         `<tr><td>${esc(z.name)}</td><td>${de(z.min)} min</td><td><input type="number" min="0" step="any" inputmode="decimal" aria-label="${esc(z.name)}, Minuten für den Block" value="${z.eigen == null ? '' : round(z.eigen)}" data-mess="${z.id}"> min</td></tr>`
     ).join(
       ''
     )}<tr class="sum"><td>Zusammen</td><td>${std(L.reduce((n, z) => n + z.min, 0))}</td><td>${std(FMESSEN.summe(L))}</td></tr></tbody></table>
-<div class="ff-eigen"><label>Nach dem Ölen trocknen zugleich<input type="number" min="1" step="1" inputmode="numeric" value="${platz == null ? '' : platz}" placeholder="${J.block.n}" data-platz="1"><span>Bretter</span></label></div>
-<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${platz != null || L.some(z => z.eigen != null) ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>`;
+<div class="ff-eigen"><label>Nach dem Ölen trocknen zugleich<input type="number" min="1" step="1" inputmode="numeric" value="${platz == null ? '' : platz}" placeholder="${block.n}" data-platz="1"><span>Bretter</span></label></div>
+<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${eigen ? '<button type="button" class="gg-btn sm" data-akt="block-merken">Diesen Block merken</button>' : ''}${platz != null || eigen ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>${bloecke()}`;
+  }
+  // the blocks they have made so far, each with what it took a board: whether it really gets better, step by step
+  function bloecke() {
+    const L = Z.bloecke,
+      cm = v => de(v / 10, 1);
+    if (!L.length) return '';
+    const q = L[L.length - 1],
+      a = L.find(e => e !== q && e.l === q.l && e.b === q.b && e.h === q.h),
+      d = a ? a.m - q.m : 0;
+    return `<div class="ff-hat"><b>Eure Blöcke</b>${L.map(
+      (e, i) =>
+        `<span>${GGFTREPPE.tag(e.am)} ${e.n} Bretter ${cm(e.l)} × ${cm(e.b)}<small>${de(e.m)} min je Brett</small><button type="button" class="ff-link" data-akt="block-weg" data-nr="${i}">weg</button></span>`
+    ).join(
+      ''
+    )}${a && abs(d) >= 0.5 ? `<span>${d > 0 ? `${de(d)} Minuten weniger je Brett als am Anfang.` : `${de(-d)} Minuten mehr je Brett als am Anfang.`}</span>` : ''}</div>`;
   }
   // V33: what one board costs, today and tomorrow side by side
   function spalten(J) {
@@ -455,7 +477,7 @@ ${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button
 ${teile.steht || ''}
 ${kette(J)}
 ${GGFTREPPE.html(KK, R)}
-${auf('messen', 'Messen', gemessen(), () => messen(J))}
+${auf('messen', 'Eure Zeiten', gemessen(), () => messen(R.H))}
 ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.h / 10, 1)} cm`, teile.brett || (() => ''))}
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
 ${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
@@ -537,6 +559,18 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     }
     if (d.akt === 'zahl-weg') {
       for (const k of Object.keys(Z.zahlen)) if (k.startsWith(d.id)) delete Z.zahlen[k];
+      merke();
+      return true;
+    }
+    if (d.akt === 'block-merken') {
+      const { H } = rechnung(),
+        { l, b: br, h } = H.B;
+      Z.bloecke = [...Z.bloecke, { am: GGFTREPPE.heute(), l, b: br, h, n: H.block.n, m: FMESSEN.summe(FMESSEN.zeilen(E())) / H.block.n }].slice(-40); // prettier-ignore
+      merke();
+      return true;
+    }
+    if (d.akt === 'block-weg') {
+      Z.bloecke = Z.bloecke.filter((e, i) => i !== +d.nr);
       merke();
       return true;
     }
