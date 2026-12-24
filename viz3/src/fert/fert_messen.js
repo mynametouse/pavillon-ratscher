@@ -56,7 +56,7 @@ button{font:600 10.5pt system-ui;padding:2.2mm 5mm;border:0;border-radius:2mm;ba
       ''
     )}<tr class="sum"><td>Zusammen</td><td>${std(L.reduce((n, z) => n + z.min, 0))}</td><td></td><td></td><td></td><td></td></tr></tbody></table>
 <h2>Und außerdem</h2><div class="f"><span>Gut geworden sind … Bretter:</span><span>So viele trocknen zugleich:</span><span>Leim ruht so viele Stunden:</span><span>Benzin nachgetankt, Liter:</span></div>
-<h2>Was hat gehakt?</h2><div class="zeile"></div><div class="zeile"></div><div class="zeile"></div></body></html>`;
+<h2>Was hat gehakt?</h2>${'<div class="zeile"></div>'.repeat(5)}</body></html>`;
   }
   return { zeilen, faktor, blatt, std, summe: L => L.reduce((n, z) => n + (z.eigen == null ? z.min : z.eigen), 0) };
 })();
