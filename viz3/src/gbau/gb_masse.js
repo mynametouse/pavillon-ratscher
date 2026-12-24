@@ -582,6 +582,64 @@ export const GBMASSE = (() => {
     }
     return best ? { p: best, art: 'kante' } : null;
   }
+  // ---------------- the corner's place (eigene Vorlagen): a ring search for a place where every part of the saved corner fits ----------------
+  // eckPlatz(V, items, site, { start, schritt, abstand, grenze, ringe }) → { x, y, az } or null.
+  //   V: a corner { az, items: [[typ, gx, gy, daz, o]] } as in the catalog's groups; the parts stand around the anchor
+  //   (x, y), their fronts toward az − 90° (the same arithmetic as GBAU.vorItems, without the third).
+  //   items: what already stands (GBAU.state.items); site: { boundary: [[x, y] …], buildings: […] } as in the header.
+  //   A part fits when its outline lies inside the boundary at grenze m from it (small things and areas cast none,
+  //   as the adviser), overlaps nothing standing, and keeps abstand m from what stands (a string of lights hangs over
+  //   everything). Rings grow by schritt m around start (default: the boundary's middle), first the corner's own az,
+  //   then in 45° steps; the first place where every part fits is the result, otherwise null.
+  function eckPlatz(V, items, site, opts = {}) {
+    const bd = site && site.boundary,
+      hatGrenze = !!(bd && bd.length > 2),
+      P0 =
+        opts.start && opts.start.length === 2
+          ? [opts.start[0], opts.start[1]]
+          : hatGrenze
+            ? [bd.reduce((s, p) => s + p[0], 0) / bd.length, bd.reduce((s, p) => s + p[1], 0) / bd.length]
+            : [0, 0],
+      schritt = opts.schritt ?? 0.5,
+      abstand = opts.abstand ?? 0.5,
+      grenze = opts.grenze ?? 3,
+      ringe = Math.max(0, opts.ringe ?? 100),
+      A0 = Number.isFinite(V && V.az) ? ((V.az % 360) + 360) % 360 : 0;
+    const TEILE = [];
+    for (const [typ, gx, gy, daz, o] of (V && V.items) || []) {
+      const B = bau({ typ, o: o || {} });
+      if (!B) return null; // a part that cannot be built: the corner has no place
+      TEILE.push({ gx: gx || 0, gy: gy || 0, daz: daz || 0, B, nah: !!(B.facts.klein || B.facts.flaeche) });
+    }
+    if (!TEILE.length) return null;
+    const STEH = [];
+    for (const b of (site && site.buildings) || []) if (b.foot && b.foot.length > 2) STEH.push(b.foot);
+    for (const o of items || []) {
+      if (oben(o)) continue; // natur-aussen: a string of lights hangs over everything
+      const B = bau(o);
+      if (B) STEH.push(ecken(o, B));
+    }
+    const passt = (x, y, A) => {
+      const { u, v } = achsen(A);
+      for (const t of TEILE) {
+        const F = ecken({ x: x + t.gx * u[0] + t.gy * v[0], y: y + t.gx * u[1] + t.gy * v[1], az: A + t.daz, B: t.B });
+        if (hatGrenze && F.some(p => !GBREGELN.inP(p, bd))) return false;
+        if (hatGrenze && !t.nah && GBREGELN.polyDist(F, bd) < grenze) return false;
+        for (const P of STEH) if (GBREGELN.overlap(F, P) || GBREGELN.polyDist(F, P) < abstand) return false;
+      }
+      return true;
+    };
+    for (let r = 0; r <= ringe; r++)
+      for (let k = 0; k < 8; k++) {
+        if (!r && k) break; // the middle: one candidate, not eight
+        const A = A0 + 45 * k,
+          { u } = achsen(A),
+          x = P0[0] + r * schritt * u[0],
+          y = P0[1] + r * schritt * u[1];
+        if (passt(x, y, A)) return { x: r4(x), y: r4(y), az: A % 360 };
+      }
+    return null;
+  }
   return {
     abstaende,
     text,
@@ -596,6 +654,7 @@ export const GBMASSE = (() => {
     fang,
     fangAn,
     naechste,
+    eckPlatz,
     ecken,
     achsen,
     bau,
