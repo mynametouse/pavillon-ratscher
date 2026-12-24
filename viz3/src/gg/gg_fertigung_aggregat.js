@@ -4,11 +4,12 @@
 // mill with its blue plug, the drum sander, the table saw, the reel at the bench. It shakes and it is heard (fert/fert_ton.js). Frame G of the saw: x, y on the ground, z up, metres.
 //   GGFAGG.bau(G)                    → K, nothing shown yet          .legen(K)   where it stands, once G has its place
 //   GGFAGG.stelle(K, wo, A, an)      wo: a name for the place the cord comes from ('' nothing), A: { p, d, blau } in G: where it leaves the machine; an: something runs
-//   GGFAGG.nah(K)                    how loud it is for the one who watches, 0 … 1          .frei(K)
+//   GGFAGG.nah(K)                    how loud it is for the one who watches, 0 … 1          .auf(K)  how far the cord is above the ground (tests)          .frei(K)
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { V } from '../core/head.js';
 import { cam } from '../core/head.js';
+import { floorAt } from '../game/walkable.js';
 import { FMSTROM } from '../fert/fert_mod_strom.js';
 import { FKABEL } from '../fert/fert_kabel.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
@@ -55,11 +56,12 @@ export const GGFAGG = (() => {
     G.add(m);
     return K;
   }
-  // the ground below a place of G, in G's height
+  // what it lies on at a place of G: the lawn, or the pavers of the workshop, which are a little higher – in G's height
   const grund = (K, x, y) => {
     p1.set(x, 0, -y);
     K.G.localToWorld(p1);
-    return KERN.ground(p1.x, -p1.z) - K.y0;
+    const g = KERN.ground(p1.x, -p1.z);
+    return max(g, floorAt(p1.x, -p1.z, g + 0.05)) - K.y0;
   };
   function legen(K) {
     const G = K.G;
@@ -193,11 +195,17 @@ export const GGFAGG = (() => {
     K.G.localToWorld(p1.set(K.p[0], K.p[2] + 0.3, -K.p[1]));
     return 1 / (1 + (p1.distanceTo(cam.position) / 5) ** 2);
   }
+  // (for the tests) how far the middle of the cord is above what it lies on, where it is lowest
+  function auf(K) {
+    let t = 9;
+    for (let i = 0; i < NP; i++) t = min(t, K.P[3 * i + 2] - grund(K, K.P[3 * i], K.P[3 * i + 1]));
+    return t;
+  }
   function frei(K) {
     WAGG.laeuft(false);
     if (KOPIE) KOPIE.removeFromParent();
     K.da = false;
   }
-  return { bau, legen, stelle, nah, frei };
+  return { bau, legen, stelle, nah, auf, frei };
 })();
 window.GGFAGG = GGFAGG;
