@@ -391,6 +391,7 @@ fert/fert_blatt.js          # v27c what the router can take, and the sheet one t
 fert/fert_typen.js         # v25-fertigung the router and its cell as things of the planner – pure (FERTIGUNG)
 fert/fert_platz.js          # v25-fertigung where the machines stand: a free place in the garden, a layout for every stage, the way of the wood – pure (FPLATZ)
 fert/fert_wege.js           # v29b every step of a board and the ways it can be done: today's, a quicker one with the same machines, new machines; five stages, proposals – pure (FWEGE)
+fert/fert_strom.js          # natur-werkstrom where the workshop's power comes from: petrol, a battery, the sun – what every machine draws, how long it lasts – pure (FSTROM)
 fert/fert_ablauf.js         # v25-fertigung the chain reckoned: minutes, waiting, money, where it jams, what each proposal brings – pure (FABLAUF)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_last_bau.js         # natur-last what makes a building stronger, worked into its parts and its list: rafters, ridge beam, braces, ground anchors – pure, imports nothing (GBLASTBAU)
