@@ -1,0 +1,2 @@
+# CI of the branch feat/qwen-fahrzeuge-garten-spaeter-3 (order A-2026-12-17-001): quick checks, smoke and these; removed again when it is merged
+fahrzeug_garten
