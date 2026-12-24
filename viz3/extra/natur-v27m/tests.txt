@@ -1,11 +1,5 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V29: die Säge, wie sie ist (klein, auf Steinen, zwei Durchgänge), Anschlag beim Leimen, Fräse, wo sie steht
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V29a: die Presse für den Block (fert/fert_presse.js), Druckbild, Falte „Die Presse“
 natur_fertigung:block
-natur_fertigung:fraese
 natur_fertigung:kette
-natur_fertigung:einrichten
 natur_fertigung:brett
-natur_werkstatt
-v25_maschinen
-natur_trupp
-garten_schau
-garten_anbau
+natur_fertigung:einrichten

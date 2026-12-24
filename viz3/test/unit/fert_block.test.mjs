@@ -65,7 +65,7 @@ test('smoked over night: about a centimetre and a half deep, the middle board da
   }
 });
 
-test('the story: chapters in their order, four hours in the clamps, a night in the box, the sanded board last before the oil', () => {
+test('the story: chapters in their order, four hours in the press, a night in the box, the sanded board last before the oil', () => {
   for (const B of FBLOCK.GROESSEN)
     for (const rauch of [false, true]) {
       const A = FBLOCK.ablauf(B, { rauch }),
@@ -78,8 +78,13 @@ test('the story: chapters in their order, four hours in the clamps, a night in t
       assert.equal(A.schritte.find(s => s.id === 'trocknen').min, 240);
       assert.equal(id.filter(q => /^scheibe-/.test(q)).length, A.P.n);
       assert.equal(id.filter(q => /^leim-/.test(q)).length, A.P.fugen);
-      // held at the sides before the pressure comes on
-      assert.ok(id.indexOf('ausrichten') === id.indexOf('zwingen') - 1 && id.indexOf('leim-' + A.P.fugen) === id.indexOf('ausrichten') - 1); // prettier-ignore
+      // the press is laid on, the stack held at the sides, only then the pressure comes on – and all that while the glue is open
+      const L0 = ['leim-' + A.P.fugen, 'auflegen', 'ausrichten', 'pressen', 'trocknen'];
+      assert.deepEqual(id.slice(id.indexOf(L0[0]), id.indexOf(L0[0]) + L0.length), L0);
+      const erst = A.schritte.find(s => s.id === 'leim-1'),
+        zu = A.schritte.find(s => s.id === 'pressen');
+      assert.ok(zu.m0 - erst.m0 <= 11, `the first joint waits ${zu.m0 - erst.m0} minutes for the press`);
+      assert.ok(zu.text.includes(`${A.P.presse.nm} Newtonmetern`));
       // as deep as the saw goes, out, the board, back onto it, on
       const S0 = ['scheibe-' + A.P.n1, 'tief', 'ausheben', 'brett', 'drauf', 'wieder', 'scheibe-' + (A.P.n1 + 1)];
       assert.deepEqual(id.slice(id.indexOf(S0[0]), id.indexOf(S0[0]) + S0.length), S0);
@@ -170,14 +175,19 @@ test('the chain: what is done at the block is shared by its boards, smoking only
       );
 });
 
-test('box, table, clamps: made of whole triangles, the boards fit into the box', () => {
+test('box, table, press, clamps: made of whole triangles, the boards fit into the box', () => {
   const K = FMBLOCK.KISTE(12);
   for (const B of FBLOCK.GROESSEN)
     assert.ok(B.l / 1000 < K.d - 0.04 && B.b / 1000 < K.h - K.boden + 0.03 && B.h / 1000 < K.abstand * 0.55, B.id);
   for (const [n, N] of Object.entries({
     kiste: FMBLOCK.kiste({ n: 12 }),
     gross: FMBLOCK.kiste({ n: 24 }),
-    tisch: FMBLOCK.tisch(0.4),
+    unten: FMBLOCK.unten(0.4),
+    oben: FMBLOCK.oben(),
+    stange: FMBLOCK.stange(0.778),
+    klemme: FMBLOCK.klemme(),
+    schluessel: FMBLOCK.schluessel(),
+    anschlagBreit: FMBLOCK.anschlag(0.5, 0.286),
     zwinge: FMBLOCK.zwinge(0.37),
     unterlage: FMBLOCK.unterlage(0.62, 0.58, 0.018),
     anschlag: FMBLOCK.anschlag(0.4, 0.232),

@@ -3,7 +3,8 @@
 // stehen, an der Stelle, wo sie in der Werkstatt geplant ist. Und daneben muss dann eben alles aufgebaut werden.“ So everything here is set up round the mill where it
 // stands: in line with its rails the gluing table, further out the smoking box (fert/fert_mod_block.js), behind the rails the pile of blanks, for as long as one watches;
 // nothing of it goes into the draft. The mill itself is the small one on its stones (werk/mod_saege_klein.js); while one watches, a copy that can move stands in its
-// place. Panel lies upon panel, clamps, four hours; two people let the block down between the rails, pull it to the strut with two clamps, slice after slice comes off as
+// place. Panel lies upon panel, into the press (fert/fert_presse.js: „… gut aneinander gepresst … auf der Fläche gut verteilt … mit möglichst einfachen, aber effizienten
+// Mitteln“, 24.12., 11:30), four hours; two people let the block down between the rails, pull it to the strut with two clamps, slice after slice comes off as
 // low as the blade goes; then out with it, a board between the rails, the rest back on it, on to the end – then the router (gg/gg_fertigung_fraese.js) –, the sanded
 // board turns dark over night in the box, last comes the oil. What happens when and for how long: fert/fert_block.js, where the two are: fert/fert_heben.js.
 //   GGFBLOCK.zeig({ B, kap, fraese, steht, stelle })   starts (kap: 'leimen' | 'saegen' | 'rauch' | 'oel'); fraese(o): shows the router at work, steht(): is there one,
@@ -28,6 +29,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { FPLATZ } from '../fert/fert_platz.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FBLOCK } from '../fert/fert_block.js';
+import { FPRESSE } from '../fert/fert_presse.js';
 import { FFORM } from '../fert/fert_form.js';
 import { FHEBEN } from '../fert/fert_heben.js';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
@@ -36,6 +38,7 @@ import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FBLENDE } from './gg_fertigung_fraese.js';
 import { GGFHAND } from './gg_fertigung_haende.js';
+import { GGFDRUCK } from './gg_fertigung_druck.js';
 import { GGFZWEI } from './gg_fertigung_zwei.js';
 export const GGFBLOCK = (() => {
   const { min, max, sin, cos, PI, abs, floor, random, exp } = Math,
@@ -69,8 +72,11 @@ export const GGFBLOCK = (() => {
     SAG = KSAEGE.HEUTE,
     AUSSEN = -MS.l / 2 + MS.strebe - 0.0025, // the strut at the free end of the rails: its outer face
     INNEN = AUSSEN + 0.005, // and its inner one: against it stands the block
+    Q = FPRESSE.M,
     XT = -2.65,
     YT = 0, // the gluing table in line with the rails: two people carry the block straight on, one at each side
+    XA = -3.86,
+    YA = -0.98, // where the upper half of the press waits, on two battens
     XP = -0.2,
     YP = -1.15, // the pile of blanks behind the rails
     XK = -4.65,
@@ -92,8 +98,6 @@ export const GGFBLOCK = (() => {
     // the clamps at the strut, their jaws down and inwards, in front and behind; and lying on the ground
     ZWINGE = [1, -1].map(v => q4(v3(0, v * Math.SQRT1_2, Math.SQRT1_2), v3(-1, 0, 0), v3(0, -Math.SQRT1_2, v * Math.SQRT1_2))), // prettier-ignore
     BODEN = q4(v3(0, -1, 0), v3(0, 0, -1), v3(1, 0, 0)),
-    // … across the stack of panels, their jaws down, the handle in front
-    QUER = q4(v3(-1, 0, 0), v3(0, 0, -1), v3(0, -1, 0)),
     // a board on its long edge in the box: its length runs to the front, its thickness along x
     KANTE = q4(v3(0, 0, -1), v3(1, 0, 0), v3(0, -1, 0));
   // ---------------------------------------------------------------- wood ----------------------------------------------------------------
@@ -305,20 +309,33 @@ export const GGFBLOCK = (() => {
     r.mLang = holzstoff(r.lang.tex);
     r.mBrett = holzstoff(r.gesicht.tex);
     const M2 = [r.mHirn, r.mLang];
-    // ---- the gluing table ----
-    G.add(setz(FSTOFF.gruppe(FMBLOCK.tisch(w / 1000), 'tisch'), XT, YT, 0));
-    r.auflage = FMBLOCK.TISCH.h + FMBLOCK.TISCH.lauf + FMBLOCK.BALKEN;
-    // the fixed corner, two battens in front, two clamps across: so nothing swims away on the wet glue
-    r.halt = t / 1000 - 0.02; // so high (the beams press the panels, not the corner)
+    // ---- the gluing table with the lower half of the press, and its upper half ----
+    G.add(setz(FSTOFF.gruppe(FMBLOCK.unten(w / 1000), 'unten'), XT, YT, 0));
+    r.auflage = FMBLOCK.TISCH.h + FMBLOCK.AUFBAU;
+    r.oben = r.auflage + t / 1000; // the stack's upper face: there the upper plate comes to lie
+    {
+      const O = FMBLOCK.oben(),
+        ST = FMBLOCK.stange(2 * FMBLOCK.AUFBAU + t / 1000),
+        KL = FMBLOCK.klemme();
+      r.platteO = FSTOFF.gruppe(O, 'platte');
+      r.laengsO = viele(ausNetz(O, 'laengs'), 2);
+      r.balkenO = viele(ausNetz(O, 'balken'), 5);
+      r.stangen = viele(ausNetz(ST, 'stange'), 10);
+      r.scheiben = viele(ausNetz(ST, 'scheibe'), 10);
+      r.muttern = viele(ausNetz(ST, 'mutter'), 10);
+      r.klotz = viele(ausNetz(KL, 'klotz'), 2);
+      r.keil = viele(ausNetz(KL, 'keil'), 2);
+      r.key = FSTOFF.gruppe(FMBLOCK.schluessel(), 'key');
+      for (const v of [r.laengsO, r.balkenO, r.stangen, r.scheiben, r.muttern, r.klotz, r.keil]) G.add(v.G);
+      const ab = setz(FSTOFF.gruppe(FMBLOCK.bock(Q.lang, Q.breit), 'bock'), XA, YA, 0);
+      ab.rotation.y = PI / 2;
+      G.add(r.platteO, r.key, ab);
+    }
+    // the fixed corner and two battens in front, wedged against the rods: so nothing swims away on the wet glue
+    r.halt = t / 1000 - 0.02; // so high (the press is to press the panels, not the corner)
     r.anschlag = FSTOFF.gruppe(FMBLOCK.anschlag(w / 1000, r.halt), 'anschlag');
     r.leisten = viele(ausNetz(FMBLOCK.leiste(r.halt), 'leiste'), 2);
-    {
-      const H = FMBLOCK.HALT,
-        Z = FMBLOCK.zwinge(w / 1000 + 2 * (H.luft + H.leiste) + H.dick);
-      r.quUnten = viele(ausNetz(Z, 'zwinge'), 2);
-      r.quOben = viele(ausNetz(Z, 'zwoben'), 2);
-    }
-    G.add(r.anschlag, r.leisten.G, r.quUnten.G, r.quOben.G);
+    G.add(r.anschlag, r.leisten.G);
     r.vorrat = FSTOFF.gruppe(FMBLOCK.bock(0.8, w / 1000), 'bock');
     G.add(setz(r.vorrat, XT, YT - 0.98, 0));
     r.vorrat.rotation.y = PI / 2;
@@ -383,20 +400,14 @@ export const GGFBLOCK = (() => {
       }
       return { p, g: s ? v3(0.45, 4 + 9 * random(), 0.4) : v3(4 + 7 * random(), 0.45, 0.4) };
     });
-    const bk = FMBLOCK.balken(w / 1000),
-      zw = FMBLOCK.zwinge(t / 1000 + 2 * FMBLOCK.BALKEN);
-    r.balken = viele(ausNetz(bk, 'balken'), 10);
-    r.zwUnten = viele(ausNetz(zw, 'zwinge'), 10);
-    r.zwOben = viele(ausNetz(zw, 'zwoben'), 10);
-    G.add(r.balken.G, r.zwUnten.G, r.zwOben.G);
     r.rolle = FSTOFF.gruppe(FMBLOCK.rolle(), 'rolle');
     r.eimer = setz(FSTOFF.gruppe(FMBLOCK.eimer(), 'eimer'), XT - 0.8, YT + 0.22, 0);
     G.add(r.rolle, r.eimer);
     // ---- the saw ----
-    const Q = saege();
-    r.bett = Q.bett;
-    r.kopf = Q.kopf;
-    r.einheit = Q.einheit;
+    const SG = saege();
+    r.bett = SG.bett;
+    r.kopf = SG.kopf;
+    r.einheit = SG.einheit;
     for (const g of [r.bett, r.kopf, r.einheit]) G.add(g);
     setz(r.bett, 0, 0, 0);
     // two long clamps from the far side of the block over the strut, and the board for the second half
@@ -483,7 +494,7 @@ export const GGFBLOCK = (() => {
     }
     G.add(r.brett);
     r.lappen = FSTOFF.gruppe(FMBLOCK.lappen(), 'lappen');
-    r.dose = setz(FSTOFF.gruppe(FMBLOCK.dose(), 'dose'), XT - 0.44, YT + 0.24, FMBLOCK.TISCH.h);
+    r.dose = setz(FSTOFF.gruppe(FMBLOCK.dose(), 'dose'), XT - 0.335, YT + 0.16, r.auflage);
     G.add(r.lappen, r.dose);
     // haze when the box is opened
     r.dunst = Array.from({ length: 12 }, (_, i) => {
@@ -527,7 +538,8 @@ export const GGFBLOCK = (() => {
   const p1 = v3(),
     p2 = v3(),
     p3 = v3(),
-    _q = new THREE.Quaternion();
+    _q = new THREE.Quaternion(),
+    _qm = new THREE.Quaternion();
   // which way the two are on, and for how many seconds: with the whole block, or with its rest
   const gangJetzt = () => (S.t < R.tHeraus ? ['block', S.t - R.tHeben] : ['rest', S.t - R.tHeraus]);
   // from a to b over a hump
@@ -544,7 +556,7 @@ export const GGFBLOCK = (() => {
       u = W.u;
     S.traegt = null;
     // ---- the stack on the table ----
-    const zwo = nach('zwingen'),
+    const zwo = nach('pressen'),
       los = nach('loesen'),
       halb = t / 2000,
       liegtZ = r.auflage + halb, // the middle of the lying block over the ground
@@ -587,73 +599,10 @@ export const GGFBLOCK = (() => {
       ort(XT + 0.4 - l, YT + quer, z, r.rolle.position);
       r.rolle.rotation.y = PI / 2 + 0.25 * cos(ro * PI * 5);
     } else if (s.id === 'platten') setz(r.rolle, XT - 0.8, YT + 0.22, 0.2);
-    // the corner stands there from the beginning; when all lie in it the battens come in front, a clamp across for each, only lightly. All of it goes with the clamps
-    {
-      const H = FMBLOCK.HALT,
-        rt = nach('ausrichten'),
-        fort = teil(los, 0.66, 1),
-        hin = YT - w / 2000 - H.luft - H.dick - H.leiste; // where the fixed jaws lie: at the ribs of the corner
-      bogen(ort(XT, YT, r.auflage, p1), ort(XT, YT - 0.98, 0.09, p2), fort, 0.3, r.anschlag.position);
-      for (const [i, v] of [
-        [0, 1],
-        [1, -1],
-      ]) {
-        const da = teil(rt, i * 0.1, 0.36 + i * 0.1),
-          zw = teil(rt, 0.44 + i * 0.12, 0.66 + i * 0.12) - teil(los, 0.44 + i * 0.05, 0.6 + i * 0.05),
-          fest = teil(rt, 0.66 + i * 0.14, 0.84 + i * 0.14) - teil(los, 0.36, 0.46);
-        ort(XT + v * H.x, YT + w / 2000 + 0.0006 + 0.42 * (1 - da), r.auflage - 0.25 * (1 - da), p1);
-        bogen(p1, ort(XT + v * H.x, YT - 0.7 + 0.06 * i, 0.1, p2), fort, 0.34, p1);
-        r.leisten.setz(i, p1, AUFRECHT, da > 0.01 ? 1 : 0.0001);
-        ort(XT + v * H.x, hin, r.auflage + t / 1000 + 0.017 + 0.36 * (1 - zw), p1);
-        r.quUnten.setz(i, p1, QUER, zw > 0.01 ? 1 : 0.0001);
-        p1.z -= 0.04 * (1 - fest); // (open: further to the front)
-        r.quOben.setz(i, p1, QUER, zw > 0.01 ? 1 : 0.0001);
-        if (da > 0.02 && da < 0.98 && fort === 0) {
-          S.traegt = r.griff;
-          r.griff.position.set(
-            XT,
-            r.auflage - 0.25 * (1 - da) + r.halt / 2,
-            -(YT + w / 2000 + 0.015 + 0.42 * (1 - da))
-          );
-          r.griff.quaternion.copy(AUFRECHT);
-          S.mass = { l: H.x + 0.02, b: 0.015, m: r.halt / 2, u: da };
-        }
-      }
-      r.leisten.zahl(2);
-      r.quUnten.zahl(2);
-      r.quOben.zahl(2);
-    }
-    // beams and clamps: they come from the middle outwards, and go the same way
-    for (let i = 0; i < 5; i++) {
-      const gx = XT + [0, 0.17, -0.17, 0.34, -0.34][i],
-        an = teil(zwo, i * 0.05, i * 0.05 + 0.22) - teil(los, 0.34 + i * 0.05, 0.54 + i * 0.05),
-        zu = teil(zwo, 0.22 + i * 0.13, 0.46 + i * 0.13) - teil(los, i * 0.06, 0.22 + i * 0.06);
-      r.balken.setz(i, ort(gx, YT, FMBLOCK.TISCH.h + FMBLOCK.TISCH.lauf, p1));
-      r.balken.setz(
-        5 + i,
-        ort(gx, YT, r.auflage + t / 1000 + 0.42 * (1 - an) + 0.0002, p1),
-        AUFRECHT,
-        an > 0.01 ? 1 : 0.0001
-      );
-      for (const [k, sd] of [
-        [0, 1],
-        [1, -1],
-      ]) {
-        const y = YT + sd * (w / 2000 + 0.078 + 0.3 * (1 - zu)),
-          q = sd > 0 ? AUFRECHT : _q.set(0, 1, 0, 0),
-          da = zu > 0.02 ? 1 : 0.0001;
-        ort(gx, y, FMBLOCK.TISCH.h + FMBLOCK.TISCH.lauf, p1);
-        r.zwUnten.setz(i * 2 + k, p1, q, da);
-        p1.y += 0.05 * (1 - teil(zu, 0.7, 1));
-        r.zwOben.setz(i * 2 + k, p1, q, da);
-      }
-    }
-    r.balken.zahl(10);
-    r.zwUnten.zahl(10);
-    r.zwOben.zahl(10);
+    presse(los);
     // glue comes out of the joints while they are drawn tight, and is scraped off before the saw
-    const aus = teil(zwo, 0.35, 1) * (1 - teil(los, 0.55, 1));
-    r.perlen.G.visible = fest && aus > 0.01;
+    const aus = teil(zwo, 0.12, 0.95) * (1 - teil(los, 0.6, 1));
+    r.perlen.G.visible = aus > 0.01;
     if (r.perlen.G.visible) {
       for (const [i, e] of r.perlOrt.entries())
         r.perlen.setz(i, e.p, AUFRECHT, p2.copy(e.g).multiplyScalar(max(0.001, aus)));
@@ -663,7 +612,7 @@ export const GGFBLOCK = (() => {
     const [weg2, hs] = gangJetzt(),
       L = FHEBEN.block(weg2, max(0, hs), r.heb);
     r.ganz.visible = fest;
-    if (fest) {
+    if (fest || aus > 0.01) {
       ort(...L.p, p1);
       _q.copy(LIEGT).slerp(ROLLT, L.roll).slerp(AUFRECHT, L.kipp);
       r.block.quaternion.copy(_q);
@@ -779,6 +728,109 @@ export const GGFBLOCK = (() => {
     r.schale.visible = r.kanister.visible = S.A.rauch;
     r.kiste.visible = S.A.rauch;
   }
+  // ---- the press: plate, timbers, beams from the middle outwards, the rods pushed into their slots from front and back; battens and wedges; then nut after nut ----
+  // in the order in which one tightens them: beam 0 (the middle) in front and behind, then its neighbours, last the outermost
+  const MUTTER = Array.from({ length: 10 }, (_, j) => [j >> 1, j % 2 ? -1 : 1]),
+    zugVon = j => (j ? 0.2 + (j - 1) * 0.086 : 0.02),
+    zugBis = j => (j ? 0.276 + (j - 1) * 0.086 : 0.19);
+  // how tight nut j is: 0 … 1
+  const zug = j => teil(nach('pressen'), zugVon(j) + 0.02, zugBis(j) - 0.01) * (1 - teil(nach('loesen'), 0.004 * j, 0.06 + 0.004 * j)); // prettier-ignore
+  const _sk = v3(1, 1, 1);
+  function presse(los) {
+    const r = R,
+      w = r.P.w / 1000,
+      H = FMBLOCK.HALT,
+      um = nach('auflegen'),
+      rt = nach('ausrichten'),
+      zu = nach('pressen'),
+      fort = teil(los, 0.7, 1),
+      // piece by piece from the pile beside the table onto the stack, and the other way round back there: the plate lies on top of the pile, the beams lowest.
+      // u: how high in the pile, h: how high above the upper face of the panels
+      lage = (x, y, u, h, k, hub) =>
+        bogen(ort(XA + x, YA + y, 0.09 + u, p1), ort(XT + x, YT + y, r.oben + h + 0.0002, p2), k, hub, p1);
+    lage(0, 0, Q.balken + Q.laengs[1], 0, teil(um, 0.02, 0.26) - teil(los, 0.66, 0.84), 0.3);
+    r.platteO.position.copy(p1);
+    for (const [i, v] of [
+      [0, 1],
+      [1, -1],
+    ]) {
+      const k = teil(um, 0.2 + i * 0.05, 0.38 + i * 0.05) - teil(los, 0.54 + i * 0.04, 0.7 + i * 0.04);
+      r.laengsO.setz(i, lage(0, v * w * Q.q, Q.balken, Q.platte, k, 0.26));
+    }
+    r.laengsO.zahl(2);
+    const bz = Q.platte + Q.laengs[1],
+      unten = FMBLOCK.TISCH.h,
+      oben = r.oben + bz + Q.balken;
+    for (let i = 0; i < 5; i++) {
+      const k = teil(um, 0.36 + i * 0.055, 0.54 + i * 0.055) - teil(los, 0.34 + i * 0.05, 0.5 + i * 0.05);
+      r.balkenO.setz(i, lage(Q.x[i], 0, 0, bz, k, 0.24));
+    }
+    r.balkenO.zahl(5);
+    for (const [j, [b, v]] of MUTTER.entries()) {
+      const k = teil(um, 0.74 + j * 0.014, 0.87 + j * 0.014) - teil(los, 0.12 + j * 0.012, 0.28 + j * 0.012),
+        da = k > 0.02 ? 1 : 0.0001,
+        y = YT + v * (Q.y + 0.5 * (1 - k)),
+        q = v > 0 ? AUFRECHT : _q.set(0, 1, 0, 0),
+        // the nut: by hand down onto its steel while the rod is there, and a last bit with the key
+        auf = 0.012 * (1 - teil(um, 0.86 + j * 0.01, 0.94 + j * 0.006)) + 0.012 * teil(los, 0.04, 0.12);
+      r.stangen.setz(j, ort(XT + Q.x[b], y, unten, p1), q, da);
+      r.scheiben.setz(j, ort(XT + Q.x[b], y, oben, p1), q, da);
+      ort(XT + Q.x[b], y, oben + auf, p1);
+      r.muttern.setz(j, p1, _qm.setFromAxisAngle(HOCH, -(zug(j) * 5 + auf * 400)), da);
+    }
+    for (const v of [r.stangen, r.scheiben, r.muttern]) v.zahl(10);
+    // ---- so that nothing swims away: the corner from the beginning, now two battens in front, each with a wedge against its rod ----
+    bogen(ort(XT, YT, r.auflage, p1), ort(XT, YT - 0.98, 0.09, p2), fort, 0.3, r.anschlag.position);
+    const y0 = YT + w / 2 + 0.0006 + H.leiste,
+      luecke = YT + Q.y - Q.stange / 2 - y0, // between batten and rod
+      block = max(0, luecke - FMBLOCK.KEIL),
+      mitte = r.auflage + r.halt * 0.5;
+    for (const [i, v] of [
+      [0, 1],
+      [1, -1],
+    ]) {
+      const da = teil(rt, i * 0.1, 0.32 + i * 0.1),
+        kl = teil(rt, 0.42 + i * 0.1, 0.62 + i * 0.1) - teil(los, 0.16 + i * 0.03, 0.3 + i * 0.03),
+        ke = teil(rt, 0.6 + i * 0.12, 0.8 + i * 0.12) - teil(los, 0.1 + i * 0.03, 0.18 + i * 0.03),
+        x = XT + v * H.x;
+      // (between the rods it goes in from the end of the stack, there is room)
+      ort(x + v * 0.3 * (1 - da), y0 - H.leiste + 0.12 * (1 - da), r.auflage - 0.12 * (1 - da), p1);
+      bogen(p1, ort(x, YT - 0.7 + 0.06 * i, 0.1, p2), fort, 0.34, p1);
+      r.leisten.setz(i, p1, AUFRECHT, da > 0.01 ? 1 : 0.0001);
+      ort(x + v * 0.26 * (1 - kl), y0, mitte + 0.04 * (1 - kl), p1);
+      _sk.set(1, 1, block * 10);
+      r.klotz.setz(i, p1, AUFRECHT, kl > 0.01 && block > 0.002 ? _sk : 0.0001);
+      ort(x, y0 + block, mitte + 0.16 * (1 - ke), p1);
+      _sk.set(1, 1, min(1, luecke / FMBLOCK.KEIL));
+      r.keil.setz(i, p1, AUFRECHT, ke > 0.01 ? _sk : 0.0001);
+      if (da > 0.02 && da < 0.98 && fort === 0) {
+        S.traegt = r.griff;
+        ort(x + v * 0.3 * (1 - da), y0 + 0.12 * (1 - da), r.auflage + r.halt * 0.5 - 0.12 * (1 - da), r.griff.position);
+        r.griff.quaternion.copy(AUFRECHT);
+        S.mass = { l: 0.026, b: 0.015, m: r.halt / 2, u: da };
+      }
+    }
+    for (const v of [r.leisten, r.klotz, r.keil]) v.zahl(2);
+    // ---- the key goes from nut to nut, two pulls at each ----
+    S.key = null;
+    r.key.visible = zu > 0.001 && zu < 0.985 && los === 0;
+    if (r.key.visible) {
+      let j = 0;
+      while (j < 9 && zu >= zugVon(j + 1)) j++;
+      const [b, v] = MUTTER[j],
+        a = zugVon(j),
+        k = clamp((zu - a) / (zugBis(j) - a), 0, 1),
+        an = teil(k, 0, 0.16) * (1 - teil(k, 0.9, 1)),
+        // back and forth: it ratchets on the way back
+        hub = j ? k * 2 : k * 3,
+        zieht = hub % 1 < 0.62 ? glatt((hub % 1) / 0.62) : 1 - glatt(((hub % 1) - 0.62) / 0.38);
+      ort(XT + Q.x[b], YT + v * Q.y, oben + 0.16 * (1 - an), r.key.position);
+      const w0 = -0.42 + 0.78 * zieht;
+      r.key.rotation.y = (v > 0 ? 0 : PI) + w0;
+      S.key = v > 0 && j === 0 ? r.key : null;
+    }
+    S.kraft = Q.x.map((_, i) => (zug(2 * i) + zug(2 * i + 1)) / 2);
+  }
   // where slice i comes to lie on the pile: put down by hand, none exactly over the other, so that one can count them
   const QST = new THREE.Quaternion(),
     HOCH = v3(0, 1, 0);
@@ -866,7 +918,7 @@ export const GGFBLOCK = (() => {
     }
   }
   // the one board: out of the box into the light, on the table under the cloth, at last held up again
-  const TISCHZ = () => R.auflage; // (on the beams: air under it)
+  const TISCHZ = () => R.auflage; // (on the lower plate of the press)
   function brettStelle() {
     const r = R,
       s = W.s,
@@ -902,7 +954,7 @@ export const GGFBLOCK = (() => {
       x = (i % 2 ? 1 - f : f) - 0.5,
       y = ((i + 0.5) / 8 - 0.5) * (B.b / 1000);
     ort(XT + x * (B.l / 1000), YT + y, p1.y + B.h / 2000 + 0.002, r.lappen.position);
-    if (u > 0.9) ort(XT - 0.3, YT + 0.24, FMBLOCK.TISCH.h, r.lappen.position);
+    if (u > 0.9) ort(XT - 0.335, YT - 0.02, TISCHZ(), r.lappen.position);
     r.lappen.rotation.y = 0.3 * sin(S.uhr * 3);
     S.wischt = u < 0.9;
     return true;
@@ -982,10 +1034,22 @@ export const GGFBLOCK = (() => {
     }
     if (s.kap === 'leimen' && s.i)
       return blick([XT - 0.5 + 0.06 * sin(a * 0.4), YT + 0.98, oben + 0.62], [XT - 0.02, YT - 0.05, oben], 46);
-    if (s.id === 'zwingen' || s.id === 'loesen' || s.id === 'ausrichten')
-      return blick([XT - 0.95 + 0.25 * u, YT + 1.25, 1.32], [XT, YT, R.auflage + P.t / 2000], 44);
+    const oz = R.oben + FMBLOCK.AUFBAU; // the upper side of the press
+    if (s.id === 'auflegen')
+      return blick([XT - 0.95 + 0.35 * u, YT + 1.95, 1.95], [mix(XT - 0.45, XT - 0.05, u), YT - 0.2, 0.82], 50);
+    if (s.id === 'ausrichten')
+      return blick([XT - 1.0 + 0.3 * u, YT + 1.42, 1.3], [XT, YT + 0.1, R.auflage + P.t / 2000], 46);
+    if (s.id === 'pressen') {
+      // the first nut with one's own hands, then a step back
+      const nah = u < 0.195;
+      schnittZu(nah ? 'mutter' : 'presse');
+      return nah
+        ? blick([XT - 0.2, YT + Q.y + 0.5, oz + 0.47], [XT - 0.13, YT + Q.y - 0.06, oz - 0.02], 58)
+        : blick([XT - 1.05 + 0.45 * u, YT + 1.62, oz + 0.56], [XT - 0.12, YT, R.auflage + 0.27], 45);
+    }
+    if (s.id === 'loesen') return blick([XT - 1.15 + 0.25 * u, YT + 1.95, 1.85], [XT - 0.25, YT - 0.1, 0.78], 48);
     if (s.id === 'trocknen')
-      return blick([XT - 0.7 + 1.1 * u, YT + 1.55, 1.36 + 0.1 * u], [XT, YT, R.auflage + P.t / 2400], 42);
+      return blick([XT - 0.85 + 1.2 * u, YT + 1.95, 1.62 + 0.1 * u], [XT, YT, R.auflage + P.t / 2400], 44);
     if (/^(heben|spannen|ausheben|brett|drauf|wieder)$/.test(s.id)) {
       const [w2, q] = gangJetzt(),
         Z = FHEBEN.ZEIT[w2],
@@ -1153,7 +1217,10 @@ export const GGFBLOCK = (() => {
   }
   const TON = { leimen: 'holz', saegen: 'holz', rauch: 'holz', oel: 'tick' };
   const ton1 = s =>
-    FTON.klang(/zwingen|loesen|keile/.test(s.id) ? 'ratsche' : s.id === 'schale' ? 'luft' : TON[s.kap] || 'holz', 0.55);
+    FTON.klang(
+      /pressen|loesen|ausrichten/.test(s.id) ? 'ratsche' : s.id === 'schale' ? 'luft' : TON[s.kap] || 'holz',
+      0.55
+    );
   function haende(dt) {
     R.G.updateMatrixWorld(true);
     const [weg, h] = gangJetzt(),
@@ -1164,6 +1231,10 @@ export const GGFBLOCK = (() => {
     if (S.traegt && S.mass) {
       S.mass.nah = true;
       return GGFHAND.tragen(S.traegt, S.mass, dt);
+    }
+    if (S.key) {
+      p1.set(-FMBLOCK.GRIFF.l, FMBLOCK.GRIFF.h, 0).applyQuaternion(S.key.quaternion).add(S.key.position);
+      return GGFHAND.greifen(R.G, p1, dt, false, true);
     }
     if (R.rolle.visible && W.s.i && W.s.i < 4) {
       p1.set(0, 0.112, -0.18).applyQuaternion(R.rolle.quaternion).add(R.rolle.position);
@@ -1190,7 +1261,7 @@ export const GGFBLOCK = (() => {
     e.id = 'ggfblock';
     e.className = 'gg-pan';
     e.setAttribute('aria-label', 'Vom Block zum Brett');
-    e.innerHTML = `<div class="ggf-buehne" aria-hidden="true"></div><div class="ggf-schluss" hidden></div><div class="ggf-leiste">
+    e.innerHTML = `<div class="ggf-buehne" aria-hidden="true"></div><div class="ggf-druck" hidden></div><div class="ggf-schluss" hidden></div><div class="ggf-leiste">
       <button type="button" class="gg-sq" data-f="lauf" title="Anhalten oder weiter (Leertaste)" aria-label="Anhalten oder weiter"></button>
       <div class="ggf-was"><b></b><small></small><i></i></div>
       <div class="ggf-wahl" data-w="kap"></div>
@@ -1313,6 +1384,11 @@ export const GGFBLOCK = (() => {
     setzT(
       EL.querySelector('.ggf-was small'),
       s.id === 'nacht' ? `Stunde ${floor(W.u * A.stunden) + 1} von ${A.stunden}. ${s.tun}` : s.tun
+    );
+    // while the nuts are drawn tight: what of it arrives in the joint
+    GGFDRUCK.karte(
+      EL.querySelector('.ggf-druck'),
+      /^(pressen|trocknen)$/.test(s.id) ? { P: A.P, kraft: S.kraft } : null
     );
     EL.querySelector('.ggf-was').classList.toggle('hand', !!s.hand);
     EL.querySelector('.ggf-zeit i').style.left = ((S.t / A.d) * 100).toFixed(2) + '%';

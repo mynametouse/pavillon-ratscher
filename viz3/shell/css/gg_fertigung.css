@@ -171,3 +171,30 @@ button.ff-z:hover { background: var(--plate); }
 #ggfblock .ggf-schluss p { margin: 0; max-width: 270px; font-size: 12px; line-height: 1.35; }
 #ggfblock .ggf-schluss p b { display: block; font: 700 14px/1.3 var(--f-body); margin-bottom: 2px; }
 #ggfblock .ggf-schluss p span { white-space: normal; }
+
+/* V29a: how hard the joints are pressed: the card over the strip, two pictures in the sheet */
+#ggfblock .ggf-druck { position: absolute; right: 12px; bottom: 92px; box-sizing: border-box; width: 235px; padding: 12px 14px 11px; pointer-events: none; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); animation: ggf-auf .5s ease-out both; }
+#ggfblock .ggf-druck[hidden] { display: none; }
+#ggfblock .ggf-druck > b { display: block; font-size: 12.5px; font-weight: 650; }
+#ggfblock .ggd-feld { position: relative; margin: 6px 0 4px; }
+#ggfblock .ggd-feld canvas { position: absolute; display: block; border-radius: 2px; outline: 1px solid var(--line); }
+#ggfblock .ggd-feld i { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--muted); background: var(--paper); }
+#ggfblock .ggd-feld i.fest { border-color: #3f7a55; background: #3f7a55; }
+#ggfblock .ggf-druck p { margin: 0 0 5px; font-size: 12px; }
+#ggfblock .ggf-druck strong { font: 700 23px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.ggd-skala { display: block; height: 7px; border-radius: 4px; }
+#ggfblock .ggd-zahl { position: relative; height: 15px; font-size: 10.5px; color: var(--muted); }
+#ggfblock .ggd-zahl span { position: absolute; top: 1px; }
+#ggfblock .ggd-zahl span:nth-child(2) { left: 50%; translate: -50% 0; }
+#ggfblock .ggd-zahl span:nth-child(3) { left: 83.3%; translate: -50% 0; }
+#ggfblock .ggf-druck small { display: block; margin-top: 3px; font-size: 11px; line-height: 1.35; opacity: .8; }
+@media (max-height: 560px) { #ggfblock .ggf-druck small { display: none; } }
+@media (prefers-reduced-motion: reduce) { #ggfblock .ggf-druck { animation: none; } }
+#ggfertigung .ff-druck { display: flex; gap: 14px; margin: 8px 0; }
+#ggfertigung .ff-druck figure { flex: 1 1 0; min-width: 0; margin: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; }
+#ggfertigung .ff-druck img { display: block; max-width: 100%; border-radius: 2px; outline: 1px solid var(--line); }
+#ggfertigung .ff-druck figcaption { font-size: 12px; line-height: 1.3; color: var(--muted); }
+#ggfertigung .ff-druck figcaption b { display: block; color: var(--ink); }
+#ggfertigung .ff-folge { margin: 8px 0; padding-left: 19px; }
+#ggfertigung .ff-folge li { margin: 2px 0; }
+#ggfertigung .ff-teile small { display: block; color: var(--muted); font-size: 11.5px; }

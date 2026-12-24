@@ -1,0 +1,165 @@
+// ===================== V29a: the press for the block (FPRESSE, pure) =====================
+// Falko, 24.12.2026, 11:30: „… dass sie natürlich gut aneinander gepresst werden, die Leimholzplatten … auf der Fläche gut verteilt … Mit möglichst einfachen, aber effizienten
+// Mitteln, die auch praktisch sind.“ Ten clamps on thin battens press the rim of a panel: a batten bends, and in the middle of 40 cm nothing arrives in the outer joints.
+// So a frame of timber from any store: under and over the stack a thick plate, on it two timbers down its length, each not quite a quarter of the breadth from the edge, across
+// them five beams, through the slots in their ends ten threaded rods. However a beam bends, each of its two timbers gets exactly what the nut on its side pulls – so the load goes
+// into the plate near its quarters, and from there it is even. One frame for all three boards: only the two timbers are shifted.
+//   FPRESSE.M                      its measures, metres      .TEILE .eur   what one buys for it
+//   FPRESSE.nm(w)                  how tight each nut goes, Nm: as many as the panel is centimetres wide (w in mm)
+//   FPRESSE.werte(w)               { nm, kn: what one rod pulls, druck: N/mm² in the joints on an average }
+//   FPRESSE.quer(w, t, art)        the pressure in the outermost joint across the breadth, 1 on an average, N places ('rahmen', or 'zwingen': ten clamps on battens)
+//   FPRESSE.karte(w, t, f, art)    the same over the whole panel in N/mm²: NX × NY places; f: how tight each of the five beams is, 0 … 1
+//   FPRESSE.spanne(w, t, art)      { min, max, mittel, unter: the share of the panel with less than 0.2 }
+export const FPRESSE = (() => {
+  const { min, max, abs, round } = Math;
+  const M = {
+    lang: 0.8, // the plates: as long as the panels
+    breit: 0.5, // … and as wide as the widest
+    platte: 0.063, // three layers of plywood of 21 mm, glued to one: thinner and the middle of a wide panel gets too little
+    laengs: [0.1, 0.08], // the timbers down the length: breadth, height
+    balken: 0.12, // the beams across: square
+    bl: 0.7, // … their length
+    x: [0, 0.155, -0.155, 0.31, -0.31], // where they lie, from the middle outwards (the outer ones not at the very end, or the ends get twice as much)
+    q: 0.28, // the timbers: this share of the panel's breadth from its middle, so 22 % from the edge – there they press the most evenly
+    y: 0.295, // the rods: so far from the middle line
+    schlitz: 0.018,
+    stange: 0.016, // M16
+    sl: 1, // … a metre long, as they are sold
+    stahl: [0.08, 0.008], // a square of steel under every nut
+    mutter: [0.024, 0.013], // across flats, height
+  };
+  const PLATTE = 800, // mm, the panels' length
+    // how much a turning moment pulls: a published table has 229 Nm and 79 kN for M16, so F = M / (0.181 · d)
+    K = 229 / (79000 * M.stange),
+    E_QUER = 1000, // N/mm² oak across its grain, about (700 to 1500 between the two directions)
+    E_PLATTE = 9000, // plywood
+    E_HOLZ = 11000, // spruce along its grain
+    ZWINGE = 6000; // N one common clamp gives (assumed)
+  // ten nuts pull as hard as the glue wants it: N/mm² × mm² shared by ten, times K·d – that comes to one newton metre per centimetre of the panel's breadth
+  const nm = w => round(w / 10);
+  function werte(w) {
+    const F = nm(w) / (K * M.stange);
+    return { nm: nm(w), kn: F / 1000, druck: (10 * F) / (w * PLATTE) };
+  }
+  // ---- a beam on a bed that gives a little and does not hold on to it: LEN mm long, EI N mm², bed k N/mm² per mm of its length; loads [[middle, breadth, N]].
+  // Finite pieces of a beam (deflection and slope at every place), solved with the band of the matrix only → N per mm at N places
+  const N = 41;
+  function bett(LEN, EI, k, lasten) {
+    const L = LEN / (N - 1),
+      n = 2 * N,
+      B = 4, // half the band
+      c = EI / L ** 3,
+      KE = [
+        [12, 6 * L, -12, 6 * L],
+        [6 * L, 4 * L * L, -6 * L, 2 * L * L],
+        [-12, -6 * L, 12, -6 * L],
+        [6 * L, 2 * L * L, -6 * L, 4 * L * L],
+      ],
+      f = new Float64Array(n),
+      stab = i => (i === 0 || i === N - 1 ? 0.5 : 1);
+    for (const [m, b, F] of lasten) {
+      const J = [];
+      for (let i = 0; i < N; i++) if (abs(i * L - LEN / 2 - m) <= max(b / 2, L * 0.51)) J.push(i);
+      for (const i of J) f[2 * i] += F / J.length;
+    }
+    let an = new Uint8Array(N).fill(1),
+      w = null;
+    for (let runde = 0; runde < 12; runde++) {
+      const A = Array.from({ length: n }, () => new Float64Array(2 * B + 1)), // row i, column j at j − i + B
+        r = Float64Array.from(f);
+      for (let e = 0; e < N - 1; e++)
+        for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) A[2 * e + a][b - a + B] += c * KE[a][b];
+      for (let i = 0; i < N; i++) if (an[i]) A[2 * i][B] += k * L * stab(i);
+      for (let i = 0; i < n; i++)
+        for (let j = i + 1; j <= min(n - 1, i + B - 1); j++) {
+          const q = A[j][i - j + B] / A[i][B];
+          if (!q) continue;
+          for (let m = i; m <= min(n - 1, i + B - 1); m++) A[j][m - j + B] -= q * A[i][m - i + B];
+          r[j] -= q * r[i];
+        }
+      for (let i = n - 1; i >= 0; i--) {
+        let s = r[i];
+        for (let m = i + 1; m <= min(n - 1, i + B - 1); m++) s -= A[i][m - i + B] * r[m];
+        r[i] = s / A[i][B];
+      }
+      w = r;
+      const neu = Uint8Array.from({ length: N }, (_, i) => (w[2 * i] > 0 ? 1 : 0));
+      if (neu.every((v, i) => v === an[i])) break;
+      an = neu;
+    }
+    return Float64Array.from({ length: N }, (_, i) => (an[i] ? k * w[2 * i] : 0));
+  }
+  const eins = p => {
+    let s = 0;
+    for (let i = 0; i < N; i++) s += p[i] * (i === 0 || i === N - 1 ? 0.5 : 1);
+    s /= N - 1;
+    return p.map(v => v / s);
+  };
+  // the outermost joint gives against the middle of the stack: half its height of oak across the grain
+  const nachgiebig = t => E_QUER / (t / 2);
+  const MERK = new Map();
+  const merk = (k, fn) => {
+    if (!MERK.has(k)) MERK.set(k, fn());
+    return MERK.get(k);
+  };
+  function quer(w, t, art = 'rahmen') {
+    return merk(`q ${w} ${t} ${art}`, () => {
+      const s = PLATTE / 5, // one beam's share of the length
+        k = nachgiebig(t) * s;
+      if (art === 'zwingen') return eins(bett(w, (E_HOLZ * 60 * 45 ** 3) / 12, k, [[30 - w / 2, 40, 1000], [w / 2 - 30, 40, 1000]])); // prettier-ignore
+      const b = min(M.laengs[0] * 1000, w / 2);
+      return eins(bett(w, (E_PLATTE * s * (M.platte * 1000) ** 3) / 12, k, [[-w * M.q, b, 1000], [w * M.q, b, 1000]])); // prettier-ignore
+    });
+  }
+  // what one beam alone gives down the length; all five together come to 1 on an average
+  function laengs(w, t, art) {
+    return merk(`l ${w} ${t} ${art}`, () => {
+      const k = (nachgiebig(t) * w) / 2, // one timber carries half the breadth
+        I = art === 'zwingen' ? 0 : (E_HOLZ * M.laengs[0] * M.laengs[1] ** 3 * 1e12) / 12,
+        EI = I + (E_PLATTE * (w / 2) * (art === 'zwingen' ? 18 : M.platte * 1000) ** 3) / 12,
+        L = M.x.map(x => bett(PLATTE, EI, k, [[x * 1000, art === 'zwingen' ? 60 : M.balken * 1000, 1000]]));
+      let s = 0;
+      for (const p of L) for (let i = 0; i < N; i++) s += p[i] * (i === 0 || i === N - 1 ? 0.5 : 1);
+      s /= N - 1;
+      return L.map(p => p.map(v => v / s));
+    });
+  }
+  function karte(w, t, f = [1, 1, 1, 1, 1], art = 'rahmen') {
+    const q = quer(w, t, art),
+      l = laengs(w, t, art),
+      d = art === 'zwingen' ? (10 * ZWINGE) / (w * PLATTE) : werte(w).druck,
+      out = new Float64Array(N * N);
+    for (let i = 0; i < N; i++) {
+      let s = 0;
+      for (let b = 0; b < 5; b++) s += f[b] * l[b][i];
+      for (let j = 0; j < N; j++) out[j * N + i] = d * s * q[j];
+    }
+    return out;
+  }
+  function spanne(w, t, art = 'rahmen') {
+    return merk(`s ${w} ${t} ${art}`, () => {
+      const L = [...karte(w, t, undefined, art)],
+        s = L.slice().sort((a, b) => a - b);
+      // (a corner more or less does not count: from the fiftieth to the fiftieth last of 1681 places)
+      return {
+        min: s[round(s.length * 0.03)],
+        max: s[round(s.length * 0.97) - 1],
+        mittel: L.reduce((a, b) => a + b, 0) / L.length,
+        unter: L.filter(v => v < 0.2).length / L.length,
+      };
+    });
+  }
+  // what one buys for it: pieces, name, measure, € (looked up in stores 24.12.2026 where it says so, the rest reckoned)
+  const TEILE = [
+    { n: 10, was: 'Balken', mass: '12 × 12 cm, 70 cm lang', eur: 98 }, // 7 m, KVH 13.95 €/m (Bauhaus), 13.99 €/m (OBI)
+    { n: 4, was: 'Längshölzer', mass: '10 × 8 cm, 80 cm lang', eur: 26 }, // 3.2 m, reckoned with 8 €/m
+    // six pieces out of one sheet 122 × 250: 146 € (Hornbach). Bare plywood, not the filmed kind: on the film no glue holds, and the three have to become one
+    { n: 2, was: 'Druckplatten', mass: '50 × 80 cm, je drei Lagen Multiplex 21 mm, verleimt', eur: 146 },
+    { n: 10, was: 'Gewindestangen', mass: 'M16, 1 m', eur: 44 }, // 2 m for 8.85 € (Hornbach)
+    { n: 20, was: 'Stahlplatten', mass: '8 × 8 cm, 8 mm dick, Loch 17 mm', eur: 48 }, // from 2.10 to 2.60 € each (cut by laser)
+    { n: 20, was: 'Muttern', mass: 'M16', eur: 7 },
+  ];
+  const eur = round(TEILE.reduce((a, t) => a + t.eur, 0) / 10) * 10;
+  return { M, N, NX: N, NY: N, K, TEILE, eur, nm, werte, quer, karte, spanne };
+})();
+if (typeof window !== 'undefined') window.FPRESSE = FPRESSE;
