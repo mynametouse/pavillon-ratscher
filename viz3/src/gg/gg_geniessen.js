@@ -402,9 +402,10 @@ export const GGGENUSS = (() => {
     if (GGANSICHT.fliegt || NPCUI.cur()) return (S.war = null);
     const z = PLAY.zweite && !PLAY.carry && !PLAY.seat ? safe(() => PLAY.zweite(), null) : null;
     AB.z = z && z.allein ? z : null;
-    const L = [];
-    // (with full hands one does not lay the table, lie down in the grass …)
-    for (const a of AB.z ? K : K.concat(safe(() => GGGENTUN.nah(), []))) {
+    const L = [],
+      topf = kocht() && K.find(q => q.id === 'ggkorb');
+    // (with full hands one does not lay the table, lie down in the grass …; and where the basket is enough for a meal, the kitchen is there to cook it)
+    for (const a of AB.z || topf ? K : K.concat(safe(() => GGGENTUN.nah(), []))) {
       const p = safe(() => val(a.pos), null);
       if (!p || !Number.isFinite(p[0])) continue;
       const r = val(a.r) || 1.6;
@@ -424,7 +425,9 @@ export const GGGENUSS = (() => {
       pitch: (Math.asin(Math.max(-1, Math.min(1, _r.y))) * 180) / Math.PI,
       war: S.war && S.war.id,
     });
-    return (S.war = i >= 0 ? huelle(L[i].a) : AB.z ? huelle(AB) : null);
+    if (i >= 0) return (S.war = huelle(L[i].a));
+    const w = topf || (AB.z ? AB : PLAY.seat ? null : safe(() => GGGENTUN.wiese(), null));
+    return (S.war = w ? huelle(w) : null);
   }
   function klick() {
     if (GGANSICHT.fliegt) return true;
