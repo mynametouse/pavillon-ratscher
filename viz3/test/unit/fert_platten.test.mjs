@@ -57,7 +57,7 @@ test('what a board costs: oak, what is used up, petrol, time – and every one o
       nah(K.alles, K.eiche + K.lieferung + K.vb + K.strom + K.arbeit, 1e-9);
       nah(K.arbeit, (J.m / 60) * FABLAUF.VOR.satz, 1e-9);
       nah(K.strom, FSTROM.benzin(J.kraft.std, J.kraft.kwh) * FSTROM.LITER, 1e-9);
-      assert.ok(K.eiche > 5 && K.vb > 4 && K.vb < 10 && K.strom > 0.5 && K.strom < 6, B.id + ' ' + JSON.stringify(K));
+      assert.ok(K.eiche > 5 && K.vb > 4 && K.vb < 14 && K.strom > 0.5 && K.strom < 6, B.id + ' ' + JSON.stringify(K));
       nah(
         K.vb,
         Object.values(K.teile).reduce((n, v) => n + v, 0),
@@ -98,11 +98,14 @@ test('everything that is used up grows with the board', () => {
   }
   const J = FABLAUF.stufe('heute', { B: MITTEL }),
     { teile } = J.kosten;
-  // a pair of belts for 30 € does two blocks of the middle board
+  // a pair of belts for 30 € does two blocks of the middle board, a band for 56 € three of them, a bucket of glue for 29.99 € one and four tenths
   const belt = J.S['planen-o'].vb + J.S['planen-u'].vb;
-  nah(belt * J.block.n * 2, 30, 1.5);
-  // three tenths of a litre of oil a square metre, 12 € the litre
-  nah(teile.oel, 0.3 * 12 * (2 * 0.398 * 0.25 + 2 * (0.398 + 0.25) * 0.03), 0.05);
+  nah(belt * J.block.n * 2, 30, 1e-6);
+  nah(J.S.saegen.vb * J.block.n * 3, 56, 1e-6);
+  nah(teile.leim * J.block.n * 1.4, 29.99, 1e-6);
+  // 45 hundredths of a litre of oil a square metre, 12 € the litre
+  nah(teile.oel, 0.45 * 11.98 * (2 * 0.398 * 0.25 + 2 * (0.398 + 0.25) * 0.03), 1e-6);
+  nah(J.S.schleifen.vb + J.S.fein.vb, (2.9 * 16.99) / 80, 1e-6);
   // the joiner takes his 60 € a block, however many boards come out of it
   for (const B of FBLOCK.GROESSEN) {
     const L = FABLAUF.rechne({
@@ -120,10 +123,10 @@ const cent = v => Math.round(v * 100) / 100,
 test('reckoned a second time by another program, from the same measures and prices: the same to the cent', () => {
   // minutes and € of a board today, 25 € an hour (24.12.2026; the plain board, with the groove, with the Swiss edge, with both)
   const SOLL = [
-    [GLATT, [60.8, 72.7, 89.5], [40.97, 55.16, 79.74]],
-    [{ rille: true, unten: 'fase' }, [71.3, 84.0, 101.5], [45.59, 60.17, 85.15]],
-    [{ rille: false, unten: 'schweizer' }, [64.2, 76.6, 93.7], [42.4, 56.76, 81.54]],
-    [{ rille: true, unten: 'schweizer' }, [74.7, 87.8, 105.7], [47.03, 61.78, 86.94]],
+    [GLATT, [60.8, 72.7, 89.5], [42.48, 57.41, 83.18]],
+    [{ rille: true, unten: 'fase' }, [71.3, 84.0, 101.5], [47.11, 62.43, 88.59]],
+    [{ rille: false, unten: 'schweizer' }, [64.2, 76.6, 93.7], [43.92, 59.02, 84.97]],
+    [{ rille: true, unten: 'schweizer' }, [74.7, 87.8, 105.7], [48.55, 64.04, 90.38]],
   ];
   for (const [x, m, e] of SOLL)
     FBLOCK.GROESSEN.forEach((g, i) => {

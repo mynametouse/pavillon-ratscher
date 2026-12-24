@@ -128,7 +128,7 @@ export const FSTROM = (() => {
     }
     if (R.cnc) dazu('fraese', R.cnc.min);
     const std = (min / 60) * PAUSE,
-      liter = benzin(std, kwh);
+      liter = benzin(std, kwh) * (R.durst || 1); // (durst: what they have filled in against what is reckoned, fert/fert_messen.js)
     return { kwh, std, liter, eur: liter * preis, masch: [...L.values()].sort((a, b) => b.kwh - a.kwh) };
   }
 
@@ -245,7 +245,8 @@ export const FSTROM = (() => {
       std = (m1 / 60) * PAUSE,
       rs = ganz ? 0 : max(0, b.std - std),
       rk = ganz ? 0 : max(0, b.kwh - kwh),
-      rl = benzin(rs, rk),
+      durst = R.durst || 1,
+      rl = benzin(rs, rk) * durst,
       je = (ganz ? b.kwh : kwh) + (Q.idle * (ganz ? b.std : std)) / 1000,
       spart = b.eur - rl * preis,
       L = kosten(Q, N),
@@ -264,7 +265,7 @@ export const FSTROM = (() => {
       eur,
       ab: spart > 0.05 ? eur / spart : null,
       // no sun: the generator fills the battery at full load and is switched off again
-      notlade: { std: Q.wh / HIN_HER / Q.lade, liter: (je / HIN_HER) * (LEER / (Q.lade / 1000) + JE_KWH) },
+      notlade: { std: Q.wh / HIN_HER / Q.lade, liter: (je / HIN_HER) * (LEER / (Q.lade / 1000) + JE_KWH) * durst },
     });
   }
   // the darkest of these months is September

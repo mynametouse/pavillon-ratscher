@@ -75,7 +75,7 @@ export const GGFSTROM = (() => {
     const n = J.block.n,
       je = r.masch
         .filter(m => m.min)
-        .map(m => Object.assign({}, m, { l: F.benzin((m.min / 60) * F.PAUSE, m.kwh) }))
+        .map(m => Object.assign({}, m, { l: F.benzin((m.min / 60) * F.PAUSE, m.kwh) * J.durst }))
         .sort((a, b) => b.l - a.l),
       best = F.vorschlag(J),
       flott = J.cnc

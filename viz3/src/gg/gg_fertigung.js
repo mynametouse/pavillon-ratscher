@@ -183,7 +183,9 @@ export const GGFERTIGUNG = (() => {
       wer =
         f &&
         Object.entries(f.dataset || {}).find(([k]) =>
-          /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs|bedarf|kosten|mess|gut|platz|tipp\w*|lauf\w*)$/.test(k)
+          /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs|bedarf|kosten|mess|menge|gut|platz|tipp\w*|lauf\w*)$/.test(
+            k
+          )
         );
     e.innerHTML = `${GGORD.kopf('fertigung', 'data-akt="zu"')}
 <div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true, fraese: !!meine('fert-fraese'), lauf: GGFLAUF.falte })}</div>`;

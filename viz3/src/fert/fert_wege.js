@@ -7,9 +7,9 @@
 //                    (zugabe among the ways is a measure, no step: so many millimetres the blanks are sawn thicker than the board, 3 today)
 //   FWEGE.NEU        what a new machine or somebody else would take over: { id, name, wege, eur?, je: the price in words }
 //   FWEGE.stand(ids) these proposals are there by now: today's stage is reckoned with them      .ANFANG   today's ways without any of them
-// What is used up reckons with prices of December 2026: a pair of belts for the drum sander 30 € (two blocks of the middle board, 8 m², assumed), a disc for the sander 0.21, a
-// band for the saw 56 (eight blocks, 16 m², assumed), a blade for the table saw 43 (1500 m, assumed), a litre of linseed oil varnish 12 (0.3 l a square metre of outside, assumed),
-// a carton in the size of the board 1 to 1.20, a litre of ammonia water 14. vb is for a board of 50 × 30 × 3,5 cm; how it grows with the board: `verbrauch` in fert/fert_ablauf.js.
+// What is used up reckons with prices of December 2026: a blade for the table saw 43 € (1500 m, assumed), a carton in the size of the board 1 to 1.20, a litre of ammonia water 14.
+// vb is for a board of 50 × 30 × 3,5 cm; how it grows with the board: `verbrauch` in fert/fert_ablauf.js. How long glue, oil, belts, discs and the saw's band last stands there as
+// well (REICHT): a way only says how much of it it takes – band: of the pair of belts, scheiben: of the discs a board gets today, oel: of the oil two coats with a rag take.
 // Every number of a way is ASSUMED – for the block of the middle board (14 panels, 40 × 80 cm), for a board of 50 × 30 × 3,5 cm in everything after it –, for
 // one person with some practice; four hours under pressure and a night in the box are Falko's.
 import { FBLOCK } from './fert_block.js';
@@ -36,7 +36,7 @@ export const FWEGE = (() => {
       a: 8.2,
       r: 4,
       kw: 2.6,
-      vb: 0.56,
+      band: 0.5,
       mit: [['ws-trommelschleifer', {}]],
       f: 'Brandstellen im Stirnholz, wenn man zu schnell ist',
     }),
@@ -49,7 +49,7 @@ export const FWEGE = (() => {
       a: 2.75,
       r: 4,
       kw: 2.6,
-      vb: 0.56,
+      band: 0.5,
       mit: [['ws-trommelschleifer', {}]],
       f: 'das dickste Brett zuerst, sonst klemmt es unter der Trommel; zieht der Motor schwer, nur eine Reihe',
     }),
@@ -62,7 +62,7 @@ export const FWEGE = (() => {
       a: 1.5,
       r: 4,
       kw: 2.6,
-      vb: 0.49,
+      band: 0.43,
       eur: [15, 40],
       mit: [['ws-trommelschleifer', {}]],
       f: 'erst an einem Brett ausprobieren: Zu viel auf einmal brennt im Hirnholz',
@@ -193,7 +193,6 @@ export const FWEGE = (() => {
           m: 2.6,
           a: 1.1,
           block: 46,
-          vb: 0.53,
           mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
           f: 'ein stumpfes Band verläuft, und alle Rohlinge werden schief',
         }),
@@ -202,7 +201,6 @@ export const FWEGE = (() => {
           m: 2.6,
           a: 1.1,
           block: 56,
-          vb: 0.53,
           eur: [5, 15],
           plan: { klotz: true },
           mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
@@ -213,7 +211,6 @@ export const FWEGE = (() => {
           a: 1.1,
           block: 28,
           plan: { klotz: true },
-          vb: 0.53,
           eur: [180, 420],
           mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
           f: 'Bremse am Hubtisch fest, ehe der Block hinüberrutscht',
@@ -223,7 +220,6 @@ export const FWEGE = (() => {
           a: 1,
           block: 24,
           plan: { klotz: true },
-          vb: 0.53,
           eur: [900, 2600],
           neu: 'Versuch',
           mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
@@ -440,7 +436,7 @@ export const FWEGE = (() => {
           fix: 1.5,
           a: 8,
           kw: 1.4,
-          vb: 0.4,
+          scheiben: 0.33,
           f: 'Kringel sieht man erst nach dem Öl',
         }),
         w('trommel', 'hilfe', 'Das 120er Band auf dem Trommelschleifer, von Hand nur die Kanten', {
@@ -451,7 +447,7 @@ export const FWEGE = (() => {
           a: 1,
           r: 3,
           kw: 2.6,
-          vb: 0.2,
+          band: 0.18,
           eur: [0, 0],
           f: 'die geraden Riefen der Trommel nimmt erst das 150er ganz weg',
         }),
@@ -460,7 +456,7 @@ export const FWEGE = (() => {
           fix: 1,
           a: 4.5,
           kw: 1.4,
-          vb: 0.3,
+          scheiben: 0.25,
           nach: 'cnc',
           f: 'Rille und Fase bleiben Handarbeit',
         }),
@@ -480,7 +476,7 @@ export const FWEGE = (() => {
           a: 4.5,
           r: 6,
           kw: 1.2,
-          vb: 0.5,
+          scheiben: 0.4,
           allein: true,
           neu: 'Versuch',
           eur: [2500, 6000],
@@ -547,7 +543,7 @@ export const FWEGE = (() => {
           fix: 2.5,
           a: 15.5,
           kw: 1.4,
-          vb: 0.8,
+          scheiben: 0.67,
           f: 'eine Körnung auslassen, und die Kringel bleiben',
         }),
         w('kurz', 'hilfe', 'Exzenterschleifer, 150 und 240, dann Schluss', {
@@ -556,7 +552,7 @@ export const FWEGE = (() => {
           fix: 2,
           a: 10.5,
           kw: 1.4,
-          vb: 0.55,
+          scheiben: 0.46,
           f: 'erst zwei Bretter nebeneinander ölen und vergleichen',
         }),
         w('eins', 'hilfe', 'Nach der Fräse ein Gang mit 180', {
@@ -564,7 +560,7 @@ export const FWEGE = (() => {
           fix: 1.5,
           a: 7,
           kw: 1.4,
-          vb: 0.35,
+          scheiben: 0.3,
           nach: 'cnc',
           f: 'Rille und Fase nicht vergessen',
         }),
@@ -584,7 +580,7 @@ export const FWEGE = (() => {
           a: 5.5,
           r: 4,
           kw: 1.2,
-          vb: 0.6,
+          scheiben: 0.5,
           allein: true,
           neu: 'Versuch',
           mit: [['fert-arm', {}]],
@@ -642,7 +638,7 @@ export const FWEGE = (() => {
           w: 2 * TAG,
           p: 1,
           ganz: true,
-          vb: 1.3,
+          oel: 1,
           f: 'nasse Öllappen können sich selbst entzünden',
         }),
         w('spitzen', 'hilfe', 'Roller, auf Leisten mit Spitzen, beide Seiten in einem Gang', {
@@ -651,7 +647,7 @@ export const FWEGE = (() => {
           fix: 2,
           w: 2 * TAG,
           p: 48,
-          vb: 1.2,
+          oel: 0.92,
           eur: [60, 110],
           f: 'Überstand nach 20 Minuten abnehmen, auch unten',
         }),
@@ -660,7 +656,7 @@ export const FWEGE = (() => {
           fix: 2,
           w: 2 * TAG,
           p: 24,
-          vb: 1.2,
+          oel: 0.92,
           mit: [['ws-trockenregal', {}]],
           f: 'Überstand nach 20 Minuten abnehmen',
         }),
@@ -669,7 +665,7 @@ export const FWEGE = (() => {
           fix: 1.8,
           w: 2 * TAG,
           p: 40,
-          vb: 2.4,
+          oel: 1.25,
           mit: [
             ['fert-tauchbad', {}],
             ['fert-wagen', {}],
@@ -683,7 +679,7 @@ export const FWEGE = (() => {
           w: 2 * TAG,
           p: 40,
           kw: 0.3,
-          vb: 2.4,
+          oel: 1.25,
           allein: true,
           neu: 'Versuch',
           mit: [

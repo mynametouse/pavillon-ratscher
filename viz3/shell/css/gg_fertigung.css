@@ -164,6 +164,8 @@ button.ff-z:hover { background: var(--plate); }
 .ff-tab td { padding: 3px 0; vertical-align: top; }
 .ff-tab td + td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 10px; }
 .ff-tab .sum td { border-top: 1px solid var(--line); font-weight: 650; padding-top: 5px; }
+.ff-menge td { vertical-align: baseline; }
+.ff-menge td span { display: inline-block; width: 40px; text-align: left; }
 .ff-regler { display: grid; grid-template-columns: auto 1fr 58px; align-items: center; gap: 7px 10px; padding-bottom: 8px; }
 .ff-regler input { width: 100%; accent-color: var(--larch); }
 .ff-regler output { text-align: right; font-variant-numeric: tabular-nums; }

@@ -315,3 +315,35 @@ Geschätzt bleiben alle Minuten, der Ölverbrauch (0,3 l je m²) und wie lange B
 Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege gehen auf, Handgriffe, Extras, Ausschuss, eine Zahl überall), `natur_fertigung:kette` (Tafel, Posten, Schalter, gute Bretter).
 
 **V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
+
+## V38: Verbrauch, wie er wirklich ist (24.12.2026)
+
+Falko, 24.12., 21:02: „Und du denkst, der Verbrauchsmaterialverbrauch ist realistisch inkl. Kosten?“ Die Größenordnung stimmte, aber die Mengen waren zu niedrig: Sie kamen aus Merkblättern. Jetzt sind sie daran gemessen, was die Werkstatt für das gekaufte Holz wirklich einkauft (Zahlen dazu stehen nicht hier).
+
+- **Wie lange etwas reicht** steht an einer Stelle (`FABLAUF.REICHT`, für das mittlere Brett): ein Eimer Leim 1,4 Blöcke (bis V37 rechnerisch acht), 0,45 l Öl je m² (0,3), ein Paar Schleifbänder zwei Blöcke, 2,9 Schleifscheiben je Brett (3,8), ein Sägeband drei Blöcke (acht), Schwamm und Tuch 1,20 € (0,65 €). Ein Weg sagt nur noch, wie viel davon er nimmt (`band`, `scheiben`, `oel` in `fert/fert_wege.js`). Leim wächst mit der Fugenfläche, Öl mit der Oberfläche, Bänder, Scheiben und Sägeband mit der Brettfläche.
+- **„Eure Zeiten, euer Verbrauch“**: sieben Felder in der Sprache der Werkstatt („reicht für 1,4 Blöcke“, „je Brett 107 ml“, „je Block 27 Liter“), daneben, was es je Brett kostet (`FMESSEN.mengen`, `.menge`). Eingetippt wird für das gewählte Brett, behalten für das mittlere (`Z.reicht`, `E.reicht`), darum gilt es für jede Größe. Benzin wird als Verhältnis zur Rechnung behalten und geht in Benzin, Akku und Zeitplan gleich mit (`J.durst`, `fert/fert_strom.js`). „Wieder schätzen“ nimmt alles zurück.
+- **Leim:** In die Fugen eines mittleren Blocks passen 620 g. Der Rest des Eimers trocknet ein oder bleibt darin; luftdicht und frostfrei gelagert spart das bis zu 0,89 € je Brett. Das steht so unter den Feldern.
+- **Einkaufsliste** („Der Block“): ganze Eimer statt Kilogramm.
+- **Messblatt:** zusätzlich Leim vorher und nachher, Öl, Schleifscheiben, gewechselte Bänder. Eine Seite A4 wie bisher.
+
+| Heute, je Brett, ohne Saftrille und Schweizer Kante | Klein 30 × 20 | Mittel 40 × 25 | Groß 50 × 30 |
+|---|---|---|---|
+| Eiche und Lieferung | 8,09 € | 15,37 € | 30,64 € |
+| Leim und Öl | 1,35 € | 2,35 € | 3,92 € |
+| Schleifmittel | 0,82 € | 1,37 € | 2,05 € |
+| Fräser und Sägebänder | 0,84 € | 1,30 € | 1,85 € |
+| Karton und Papier | 1,49 € | 1,60 € | 1,69 € |
+| Pflegeset | 2,63 € | 2,63 € | 2,63 € |
+| Benzin | 1,93 € | 2,49 € | 3,11 € |
+| **Material und Benzin** | **17,15 €** | **27,11 €** | **45,89 €** |
+| Zeit | 61 min, 25,34 € | 73 min, 30,31 € | 90 min, 37,28 € |
+| **Zusammen** | **42,49 €** | **57,42 €** | **83,17 €** |
+| Mit Saftrille und Schweizer Kante | 48,55 € | 64,04 € | 90,37 € |
+| Schneller (gleiche Maschinen) | 27,92 € | 40,10 € | 60,45 € |
+| Mit Fräse | 25,12 € | 35,90 € | 55,21 € |
+
+Unsicher bleiben: Holz, das im Laden gekauft wurde, fehlt in dem Vergleich (mehr Bretter hieße weniger Verbrauch je Brett), das Benzin (kein Beleg), die Schleifbänder und der Salmiakgeist.
+
+Prüfungen: `viz3/test/unit/fert_messen.test.mjs` (jede Menge kommt zurück, wie sie eingetippt wurde, und kostet entsprechend, für alle Größen), `fert_platten.test.mjs` (zweite Rechnung), `natur_fertigung:kette` (sieben Felder, eintragen, wieder schätzen).
+
+**V38 online seit 24.12.2026, 21:48** (d86b48f9e): Prüfpaket 51661469055, Prüfen 51661469037, Feature 51661473619.
