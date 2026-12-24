@@ -406,7 +406,7 @@ export const FPLAN = (() => {
         /ist (zwei|drei)/,
         'sind $1'
       ),
-      dann: `Geschliffen am ${tag(P.schliff, a)} um ${uhr(P.schliff)} Uhr, das Öl trocken am ${tag(P.trocken, a)}, alles verpackt am ${tag(P.ende, a)}.`,
+      dann: `Geschliffen am ${tag(P.schliff, a)} um ${uhr(P.schliff)} Uhr, das Öl trocken ${tag(P.trocken, a) === tag(P.ende, a) ? 'und' : `am ${tag(P.trocken, a)},`} alles verpackt am ${tag(P.ende, a)}.`,
     };
   }
   return { plane, satz, uhr, tag, TAGE, FOLGE, NAME, AUSLAUF, art };

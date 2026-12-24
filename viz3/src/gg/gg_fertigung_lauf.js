@@ -72,10 +72,14 @@ export const GGFLAUF = (() => {
     }
     return M.get(sig);
   }
+  let wm = { sig: '', W: null };
   const wege = J => {
     const G = WPLATZ.gebaeude(),
       L = WPLATZ.liste();
-    return G && L.filter(E => !E.weg).length > 3 ? FLAUF.wege(L, J, { G }) : null;
+    if (!G || L.filter(E => !E.weg).length < 4) return null;
+    const sig = JSON.stringify([L.map(E => [E.key, E.x, E.y, E.az, E.w, E.d, !!E.weg]), G.key, G.l, G.d, G.offen, J.schritte.map(z => z.da && z.weg), J.block.n, J.block.kilo]); // prettier-ignore
+    if (wm.sig !== sig) wm = { sig, W: FLAUF.wege(L, J, { G }) };
+    return wm.W;
   };
   // ---------------------------------------------------------------- the picture of the days ----------------------------------------------------------------
   const GRUPPE = { block: 'Leimen und Sägen', fraes: 'Flächen und Kanten', schleif: 'Schleifen', rauch: 'Räuchern', oel: 'Ölen', ende: 'Packen' }; // prettier-ignore
@@ -127,18 +131,17 @@ export const GGFLAUF = (() => {
   function frueher(p, q) {
     const we = v => new Set(v.tage.filter(T => T.tag >= v.erst && T.tag * 1440 <= v.schliff).map(T => (v.o.wann === 'wochenende' ? floor((T.tag - 5) / 7) : T.tag))).size, // prettier-ignore
       d = we(p) - we(q);
-    if (d > 0) return v => (v ? 'spart ' : '') + (p.o.wann === 'wochenende' ? (d > 1 ? `${d} Wochenenden` : 'ein Wochenende') : d > 1 ? `${d} Tage` : 'einen Tag'); // prettier-ignore
+    if (d > 0) return `−${d} ${p.o.wann === 'wochenende' ? (d > 1 ? 'Wochenenden' : 'Wochenende') : d > 1 ? 'Tage' : 'Tag'}`; // prettier-ignore
     const m = (p.schliff - q.schliff) % 1440,
       gleich = floor(p.schliff / 1440) === floor(q.schliff / 1440);
     if (gleich && m >= 10)
-      return () => (m >= 75 ? `${de(round(m / 30) / 2, 1)} Std. früher` : `${round(m / 5) * 5} min früher`);
+      return m >= 75 ? `${de(round(m / 30) / 2, 1)} Std. früher` : `${round(m / 5) * 5} min früher`;
     const h = p.stunden.reduce((s, e) => s + e, 0) - q.stunden.reduce((s, e) => s + e, 0);
-    return h > 0.15 ? () => `−${round((h * 60) / 5) * 5} min Arbeit` : null;
+    return h > 0.15 ? `−${round((h * 60) / 5) * 5} min Arbeit` : null;
   }
   const PACK = { kontrolle: 'lehre', verpacken: 'platz' };
   function tipps(J, p, W) {
-    const n = J.block.n,
-      satz = K.Z.satz,
+    const satz = K.Z.satz,
       ab = (eur, min1) => {
         const je = (min1 / 60) * satz;
         return je > 0.02 ? rund((eur[0] + eur[1]) / 2 / je) : 0;
@@ -148,9 +151,8 @@ export const GGFLAUF = (() => {
         (an || bringt) && T.push({ id, name, eur, wie, an: !!an, bringt: bringt || '', bezahlt });
     const mit = (k, v0, v1) => {
       const ohne = plan(J, { [k]: v0 }),
-        q = plan(J, { [k]: v1 }),
-        f = frueher(ohne, q);
-      return f && f();
+        q = plan(J, { [k]: v1 });
+      return frueher(ohne, q);
     };
     dazu(
       'abend',
@@ -181,18 +183,15 @@ export const GGFLAUF = (() => {
         ab([40, 120], m)
       );
     }
-    if (W) {
-      const m = (W.min - W.wagen.min) / n;
+    if (W)
       dazu(
         'wagen',
         'Rollwagen für Block und Bretter',
         [60, 150],
-        `Ein Wagen in Tischhöhe, zwei Böden, große Rollen mit Bremse. Er spart nur ${de(max(1, round(W.min - W.wagen.min)))} Minuten je Block. Aber den Block mit seinen ${de(round(J.block.kilo))} kg trägt niemand mehr, und die Bretter liegen nie auf dem Boden.`,
+        `Ein Wagen in Tischhöhe, zwei Böden, große Rollen mit Bremse. Er spart nur ${de(max(1, round(W.min - W.wagen.min)))} ${W.min - W.wagen.min < 1.5 ? 'Minute' : 'Minuten'} je Block. Aber den Block mit seinen ${de(round(J.block.kilo))} kg trägt niemand mehr, und die Bretter liegen nie auf dem Boden.`,
         Z.an.wagen,
-        'schont den Rücken',
-        m > 0.05 ? ab([60, 150], m) : 0
+        'schont den Rücken'
       );
-    }
     // (these two are ways of the chain itself: switched there, they count everywhere)
     const an = Object.entries(PACK).every(([k, v]) => J.S[k].weg === v),
       ohne = an ? A.rechne(K.E(Object.assign({}, K.wege(), { kontrolle: 'auge', verpacken: 'hand' }))) : J,
@@ -270,7 +269,7 @@ ${tage(p)}
 <p>${p.o.leute > 1 ? `Ihr arbeitet ${h[0]} und ${h[1]} Stunden für ${de(p.n)} Bretter.` : `Das sind ${h[0]} Stunden für ${de(p.n)} Bretter.`}${p.eng ? ` Am längsten dauert: ${esc(p.eng.name)}, ${de(p.eng.min / 60, 1)} Stunden.` : ''}</p>
 ${T.length ? `<h5>Das macht es leichter</h5>${T.map(zeile).join('')}` : ''}
 <h5>Wege in der Werkstatt</h5>${wegeHtml(J, W)}
-<p class="gg-leise">Angenommen: Beginn um neun, mittags eine halbe Stunde Pause, am Generator läuft immer nur eine große Maschine, ein ganzer Block hat Platz zum Trocknen.${p.stufen > 1 ? ' Allein wird in zwei Hälften geleimt.' : ''} Der Arbeitstag steht unter „Meine Zahlen“.</p>`;
+<p class="gg-leise">Angenommen: Beginn um neun, mittags eine halbe Stunde Pause, am Generator läuft immer nur eine große Maschine, ein ganzer Block hat Platz zum Trocknen.${p.stufen > 1 ? ' Allein wird in zwei Hälften geleimt.' : ''} Preise sind geschätzt. Der Arbeitstag steht unter „Meine Zahlen“.</p>`;
   }
   const falte = (auf, R) => auf('lauf', 'Aufbau und Zeitplan', kurz(R.J), () => html(R.J));
   // ---------------------------------------------------------------- the ways on the floor ----------------------------------------------------------------
@@ -443,7 +442,11 @@ ${T.length ? `<h5>Das macht es leichter</h5>${T.map(zeile).join('')}` : ''}
     if (!G || !GG || !GG.on) return;
     const blatt = document.getElementById('ggfertigung'),
       links = blatt && !blatt.hidden ? blatt.offsetLeft + blatt.offsetWidth : 0,
-      R = max(10, G.l * 1.45),
+      W = wege(K.rechnung().J),
+      O = (W ? reihe(W).map(k => W.stationen[k].op || [W.stationen[k].x, W.stationen[k].y]) : []).map(p => WPREIN.lokal(G, p[0], p[1])), // prettier-ignore
+      u = [min(-G.l / 2, ...O.map(p => p[0])), max(G.l / 2, ...O.map(p => p[0]))],
+      M = WPREIN.welt(G, (u[0] + u[1]) / 2, 0.4),
+      R = max(10, (u[1] - u[0]) * 1.22),
       seite = (links / (stage.clientWidth || 1)) * Math.tan((cam.fov * PI) / 360) * cam.aspect * R,
       g = PI / 180,
       z0 = hoehe(G.x, G.y),
@@ -453,7 +456,7 @@ ${T.length ? `<h5>Das macht es leichter</h5>${T.map(zeile).join('')}` : ''}
       for (const [j, da] of [0, 28, -28, 56, -56, 180].entries()) {
         const az = WPREIN.n360(G.az - 90 + da),
           [sa, ca] = [Math.sin(az * g), Math.cos(az * g)],
-          tgt = [G.x + ca * seite, G.y - sa * seite],
+          tgt = [M[0] + ca * seite, M[1] - sa * seite],
           auge = [tgt[0] + sa * Math.cos(el * g) * R, tgt[1] + ca * Math.cos(el * g) * R, Math.sin(el * g) * R];
         let zu = 0;
         for (const u of [-0.45, -0.2, 0, 0.2, 0.45])
