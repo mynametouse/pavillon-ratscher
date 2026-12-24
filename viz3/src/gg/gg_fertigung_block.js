@@ -1153,6 +1153,7 @@ export const GGFBLOCK = (() => {
         sauger: false,
         pumpe: false,
         nah: motor ? 0.8 : 0,
+        agg: motor ? GGFWERK.agg(R.H) : 0, // feat/natur-geraete
       });
     fahre(min(dt, 0.1));
     kamera();

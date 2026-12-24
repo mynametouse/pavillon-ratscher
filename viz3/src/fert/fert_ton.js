@@ -2,12 +2,12 @@
 // Computed, not recorded: the router's motor sings with its fan and its brushes, at the pitch of its teeth when it cuts, comes up and runs out as the program
 // says; the motors of the axes whine with their speed; the extraction roars evenly, the compressor fills its tank now and then; a change of tools hisses and
 // clacks. Everything goes through the game's effects volume and falls off with the distance.
-//   FTON.lauf({ an, rpm, schneiden, last (0 … 1), v (mm/min), sauger, pumpe, nah (0 … 1) })   every frame while the machine runs
+//   FTON.lauf({ an, rpm, schneiden, last (0 … 1), v (mm/min), sauger, pumpe, nah (0 … 1), agg })   every frame while the machine runs; agg: the petrol generator, how near (0 … 1)
 //   FTON.klang(kind, loud)    single sounds: luft zisch klack tick ratsche ablass taste holz fertig          FTON.still()
 import { audio } from '../audio/audio.js';
 export const FTON = (() => {
   let K = null; // the running voices
-  const S = { an: false, einzeln: 0, letzter: '' };
+  const S = { an: false, einzeln: 0, letzter: '', agg: 0 };
   let RAUSCH = null;
   const rausch = ctx => {
     if (RAUSCH && RAUSCH.sampleRate === ctx.sampleRate) return RAUSCH;
@@ -76,12 +76,35 @@ export const FTON = (() => {
     hub.start();
     for (const x of [dreh, zahn, ober, schnitt, tief, luft, motor, rauh, pumpe, stoss]) x.a.connect(weich);
     weich.connect(g);
-    return { ctx, g, dreh, zahn, ober, schnitt, tief, luft, motor, rauh, pumpe, stoss, hub, hubA, drz: 0 };
+    // V34: the generator outside: one cylinder, four strokes, 3000 turns a minute – 25 beats a second out of its silencer, the fan over them. It has a way of its own to the ear
+    const agg = {
+      g: ctx.createGain(),
+      tief: ctx.createBiquadFilter(),
+      takt: osz('sawtooth', 25, 0.3),
+      zwei: osz('square', 50, 0.07),
+      puff: ger(150, 1.2, 0.5),
+      wind: ger(900, 0.5, 0.06),
+      hub: ctx.createOscillator(),
+      hubA: ctx.createGain(),
+    };
+    agg.g.gain.value = 0;
+    agg.tief.type = 'lowpass';
+    agg.tief.frequency.value = 620;
+    agg.hub.type = 'sawtooth';
+    agg.hub.frequency.value = 25;
+    agg.hubA.gain.value = 0.45;
+    agg.hub.connect(agg.hubA);
+    agg.hubA.connect(agg.puff.a.gain);
+    agg.hub.start();
+    for (const x of [agg.takt, agg.zwei, agg.puff, agg.wind]) x.a.connect(agg.tief);
+    agg.tief.connect(agg.g);
+    agg.g.connect(sfx);
+    return { ctx, g, dreh, zahn, ober, schnitt, tief, luft, motor, rauh, pumpe, stoss, hub, hubA, agg, drz: 0 };
   }
   function lauf(o) {
     const q = audio.raw();
     if (!q || !q.ctx || q.ctx.state === 'closed') return false;
-    if (!o.an && !o.sauger && !o.pumpe && !K) return false;
+    if (!o.an && !o.sauger && !o.pumpe && !o.agg && !K) return false;
     if (!K || K.ctx !== q.ctx) K = bau(q);
     const t = K.ctx.currentTime,
       zu = (p, v, z = 0.08) => p.setTargetAtTime(v, t, z);
@@ -108,6 +131,12 @@ export const FTON = (() => {
     zu(K.stoss.a.gain, o.pumpe ? 0.075 : 0, 0.25);
     zu(K.hubA.gain, o.pumpe ? 0.06 : 0, 0.25);
     zu(K.g.gain, 0.8 * (o.nah ?? 1), 0.12);
+    // (it goes down a little when a machine bites)
+    const T = 25 * (1 - 0.035 * l);
+    for (const x of [K.agg.takt.o, K.agg.hub]) zu(x.frequency, T, 0.15);
+    zu(K.agg.zwei.o.frequency, 2 * T, 0.15);
+    zu(K.agg.g.gain, 0.3 * (o.agg || 0) * (1 + 0.25 * l), 0.25);
+    S.agg = o.agg || 0;
     S.an = true;
     return true;
   }
@@ -116,11 +145,14 @@ export const FTON = (() => {
     const { ctx, g } = K,
       alt = K;
     g.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+    K.agg.g.gain.setTargetAtTime(0, ctx.currentTime, 0.18);
     setTimeout(() => {
-      for (const x of [alt.dreh, alt.zahn, alt.ober, alt.motor, alt.pumpe]) x.o.stop();
-      for (const x of [alt.schnitt, alt.tief, alt.luft, alt.rauh, alt.stoss]) x.s.stop();
+      for (const x of [alt.dreh, alt.zahn, alt.ober, alt.motor, alt.pumpe, alt.agg.takt, alt.agg.zwei]) x.o.stop();
+      for (const x of [alt.schnitt, alt.tief, alt.luft, alt.rauh, alt.stoss, alt.agg.puff, alt.agg.wind]) x.s.stop();
       alt.hub.stop();
+      alt.agg.hub.stop();
       alt.g.disconnect();
+      alt.agg.g.disconnect();
     }, 700);
     K = null;
     S.an = false;

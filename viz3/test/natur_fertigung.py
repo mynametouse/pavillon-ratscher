@@ -133,6 +133,7 @@ with lib.browser() as b:
         zwingen('spannen', 'spannen')
         an('gerade', 0.45); an('scheibe-1', 0.42)
         if zwei: a = J(LAGE); ck('V32: one pushes it through, both hands on the bar', a[0][0] and a[1][0] and a[0][1] < 0.03 and not E("GGFHAND.S.da"), json.dumps(a))
+        a = J("(() => { const K = GGFBLOCK.rig.H.agg; return [K.key.replace(/[-0-9].*/, ''), K.kabel.visible, K.stecker.map(g => g.visible), GGFBLOCK.rig.H.sl.m.visible]; })()"); ck('V34: the band mill hangs on the generator with its blue plug', a == ['block', True, [False, True], True], json.dumps(a))
         an('scheibe-1', 0.84, 24, 'scheibe_nehmen')
         if zwei: a = J(LAGE); ck('the other bends over the blank and has it in his hands', a[1][0] and a[1][1] < 0.03 and a[1][2] < 85 and not E("GGFHAND.S.da"), json.dumps(a))
         an('scheibe-1', 0.93, 24, 'scheibe_ab')
@@ -213,6 +214,11 @@ with lib.browser() as b:
         an('saeumen', 0.42, 26, 'saege_seite')
         if zwei: a = J(LEUTE); ck('from the side one sees him push it', a[0][0] and not a[1][0] and a[0][1] < 0.05, json.dumps(a))
         an('fase', 0.3, 26); a = J("[GGFHAND.S.was, GGFHAND.S.an, GGFBLOCK.rig.H.schablone.visible, GGFBLOCK.rig.H.kehl.visible]"); f = J(FORM); ck('the edges: level, trimmed, half way round with the small router', f[0] == 30 and f[1] == 1 and 0.1 < f[2] < 0.9 and f[3] == 0 and a[2:] == [False, False], json.dumps([a, f])); an('fase', 0.6, 20, 'fase_nah')
+        # V34: his router has a cord, his sander cord and hose; everything runs on the generator outside, one thing at a time
+        STROM = "(() => { const K = GGFBLOCK.rig.H.agg; return [K.key.replace(/[-0-9].*/, ''), K.kabel.visible, K.stecker.map(g => g.visible), K.an]; })()"
+        LEINE = "(() => { const H = GGFBLOCK.rig.H, L = H.leinen, k = L.k, p = H.w.fraese.position, z = H.zeug.position; let tief = 9; for (let i = 0; i < 29; i++) tief = Math.min(tief, k[3 * i + 2]); return [+Math.hypot(k[0] - p.x - z.x, -k[1] - p.z - z.z).toFixed(3), +(k[2] - p.y - z.y).toFixed(3), +tief.toFixed(3), +k[k.length - 1].toFixed(2), L.kabel.m.visible]; })()"
+        a = J(LEINE); ck('the cord leaves the router behind its head, lies on board and bench, hangs down to the reel', abs(a[0] - 0.0735) < 0.002 and abs(a[1] - 0.1925) < 0.002 and 0.899 < a[2] < 0.93 and a[3] < 0.35 and a[4], json.dumps(a))
+        a = J(STROM); E("GGFBLOCK.lauf(true); 0"); steps(5); b = J(STROM); E("GGFBLOCK.lauf(false); 0"); ck('one long cord from the generator to the reel at the bench; it runs while the router runs', a == ['tisch', True, [True, False], False] and b[3], json.dumps([a, b]))
         an('rille', 0.1, 20, 'rille_schablone'); an('rille', 0.5, 20, 'rille'); k = J("(() => { const H = GGFBLOCK.rig.H; return [H.schablone.visible, H.zu[0].G.children[0].count, H.kehl.visible, H.o.form.rille]; })()"); ck('the template held by two clamps, inside it the groove grows', k[:3] == [True, 2, True] and 0.05 < k[3] < 0.95, json.dumps(k))
         an('schweizer', 0.12, 26); k = J("(() => { const H = GGFBLOCK.rig.H; return [+(H.o.kipp).toFixed(3), H.lade.visible, H.stock.visible, H.o.form.bevel[0], GGFWERK.MASCH.saege.haube.visible]; })()"); ck('the blade leans by 45 degrees, the board runs along the fence, pushed with the stick', abs(k[0] + 0.785) < 0.001 and not k[1] and k[2] and 0 < k[3] < 1 and not k[4], json.dumps(k)); an('schweizer', 0.36, 26, 'schweizer_seite')
         an('g120', 0.4, 20); an('g120', 0.85, 20, 'g120_kante'); an('wasser', 0.5, 20); an('trocken', 0.5, 14); an('k150', 0.5, 16); an('k320', 0.6, 16); f = J(FORM); ck('at the end the board of the design', f == [30, 1, 1, 1, 1], json.dumps(f))
