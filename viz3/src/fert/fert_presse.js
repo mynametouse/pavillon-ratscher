@@ -151,7 +151,12 @@ export const FPRESSE = (() => {
   }
   // what one buys for it: pieces, name, measure, € (looked up in stores 24.12.2026 where it says so, the rest reckoned)
   const TEILE = [
-    { n: 10, was: 'Balken', mass: '12 × 12 cm, 70 cm lang', eur: 98 }, // 7 m, KVH 13.95 €/m (Bauhaus), 13.99 €/m (OBI)
+    {
+      n: 10,
+      was: 'Balken',
+      mass: '12 × 12 cm, 70 cm lang, an jedem Ende ein Schlitz, 18 mm breit und 7 cm tief',
+      eur: 98,
+    }, // 7 m, KVH 13.95 €/m (Bauhaus), 13.99 €/m (OBI)
     { n: 4, was: 'Längshölzer', mass: '10 × 8 cm, 80 cm lang', eur: 26 }, // 3.2 m, reckoned with 8 €/m
     // six pieces out of one sheet 122 × 250: 146 € (Hornbach). Bare plywood, not the filmed kind: on the film no glue holds, and the three have to become one
     { n: 2, was: 'Druckplatten', mass: '50 × 80 cm, je drei Lagen Multiplex 21 mm, verleimt', eur: 146 },
