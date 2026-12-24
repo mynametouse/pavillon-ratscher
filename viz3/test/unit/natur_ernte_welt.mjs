@@ -5,6 +5,8 @@ import * as T3 from 'three';
 const R = new URL('../../', import.meta.url).href;
 globalThis.window = globalThis;
 globalThis.addEventListener = () => {};
+// (core/gartenrahmen.js asks the address how the garden lies: at its real place, as on the website)
+globalThis.location = globalThis.location || { search: '?lage=echt', hostname: 'localhost' };
 const ctx2 = () =>
   new Proxy(
     { canvas: {} },
@@ -14,9 +16,11 @@ const ctx2 = () =>
           ? t[k]
           : k === 'createImageData'
             ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
-            : k === 'measureText'
-              ? s => ({ width: s.length * 15 })
-              : () => {},
+            : k === 'createRadialGradient' || k === 'createLinearGradient'
+              ? () => ({ addColorStop() {} })
+              : k === 'measureText'
+                ? s => ({ width: s.length * 15 })
+                : () => {},
       set: (t, k, v) => ((t[k] = v), true),
     }
   );
@@ -65,6 +69,7 @@ const boden = (x, y) => 0.02 * x + 0.01 * y;
 export const KERN = {
   ground: boden,
   act: o => ACTS.push(o),
+  acts: () => ACTS, // (natur-korb: a seat at the plate)
   tick: f => TICKS.push(f),
   on: (k, f) => (HOR[k] = HOR[k] || []).push(f),
   emit: (k, d) => {
@@ -87,7 +92,7 @@ export const SAVE = {
 export const siteUV = () => {};
 export const MAT = { larch: new T3.MeshStandardMaterial() };
 export const SFX = { pick() {}, match() {}, brush() {} };
-export const P = { mode: 'orbit', x: 0, y: 0, yaw: 0, pitch: 0, feet: 0, tgt: [0, 0, 0] };
+export const P = { mode: 'orbit', x: 0, y: 0, yaw: 0, pitch: 0, feet: 0, eyeH: 1.62, speed: 0, tgt: [0, 0, 0] };
 const kamera = () => {
   const s = PLAY.seat;
   cam.position.copy(V(P.x, P.y, s ? s.eye : boden(P.x, P.y) + 1.6));
@@ -100,8 +105,20 @@ const kamera = () => {
   );
   cam.updateMatrixWorld(true);
 };
+// natur-korb: the walk's floor (a house's floor lies 14 cm up), places as they are kept, what the new modules ask for besides
+export const BODEN = { extra: null };
+export const floorAt = (x, y, z) => (BODEN.extra ? (BODEN.extra(x, y, z) ?? boden(x, y)) : boden(x, y));
+// (what the drawing keeps can be a step beside the place: game/walkable.js neben)
+export const ORT = { merke: (x, y) => [x + 0.4, y - 0.7, 20], lies: (x, y) => [x, y, -20] };
+export const STREAM = { zAt: () => 0 };
+export const HUD = { open: false, invOpen: false };
+export const CV = { anchor: null, inside: () => false, zf: 0.5 };
+export const GGINNEN = { ALL: new Map() };
 export const PLAY = {
   seat: null,
+  carry: null,
+  hold: null,
+  select() {},
   sit(o) {
     if (PLAY.seat) return false;
     if (![o.x, o.y, o.eye, o.yaw, o.pitch].every(Number.isFinite)) throw new Error('sit ' + JSON.stringify(o));
@@ -124,6 +141,9 @@ export const PLAY = {
     return true;
   },
   think: t => LOG.push('denkt: ' + t),
+  zweitFns: [],
+  zweit: f => PLAY.zweitFns.push(f),
+  zweite: () => PLAY.zweitFns.map(f => f()).find(Boolean) || null,
 };
 export const CAM3 = { on: false, want: false },
   setView3 = v => {

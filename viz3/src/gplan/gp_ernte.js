@@ -559,7 +559,18 @@ export const GPERNTE = (() => {
     return g;
   }
   // ---------------- the state as it is stored ----------------
-  const LEER = () => ({ v: 1, korb: [], platz: null, trocken: [], glaeser: [], geerntet: {}, jahr: {}, nr: 1 });
+  const LEER = () => ({
+    v: 1,
+    korb: [],
+    platz: null,
+    trocken: [],
+    glaeser: [],
+    geerntet: {},
+    jahr: {},
+    nr: 1,
+    steht: null, // natur-korb: where the basket was set down { x, y, z, a, art }
+    teller: [], // … and the plates { g: the dish (gp_gerichte.js rein), rest, x, y, z, a, art, hand }
+  });
   function sanitize(v) {
     const o = LEER();
     if (!v || typeof v !== 'object' || v.v !== 1) return o;
@@ -587,6 +598,20 @@ export const GPERNTE = (() => {
           st: !!e.st,
         });
     if (typeof v.platz === 'string' && /^[a-z0-9:-]{1,40}$/i.test(v.platz)) o.platz = v.platz;
+    const ort = q =>
+      q && num(q.x, -5000, 5000) && num(q.y, -5000, 5000) && num(q.z, -50, 500) && num(q.a, -1000, 1000)
+        ? Object.assign(
+            { x: q.x, y: q.y, z: q.z, a: q.a, art: ['platte', 'kueche'].includes(q.art) ? q.art : 'boden' },
+            // (natur-korb: the very place, [x, y, heading, garden turned or not] – x and y above are the drawing's and may be a step beside it)
+            Array.isArray(q.e) && q.e.length === 4 && q.e.every(w => num(w, -5000, 5000)) ? { e: q.e.slice() } : null
+          )
+        : null;
+    o.steht = ort(v.steht);
+    for (const q of (Array.isArray(v.teller) ? v.teller : []).slice(0, 6)) {
+      const w = ort(q);
+      if (!w || !q.g || typeof q.g !== 'object' || Array.isArray(q.g) || !num(q.rest, 0, 1)) continue;
+      o.teller.push(Object.assign({ g: q.g, rest: q.rest }, w, q.hand === true ? { hand: true } : null));
+    }
     if (v.geerntet && typeof v.geerntet === 'object' && !Array.isArray(v.geerntet))
       for (const [k, e] of Object.entries(v.geerntet).slice(-400))
         if (k.length <= 90 && e && tagOk(e.t) && num(e.kg, 0, 1000)) {

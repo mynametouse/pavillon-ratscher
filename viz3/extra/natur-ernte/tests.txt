@@ -3,5 +3,6 @@
 natur_ernte:bluete
 natur_ernte:ernte
 natur_ernte:vorrat,feuer
+natur_ernte:korb
 natur_flaechen
 gartenplaner

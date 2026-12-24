@@ -649,6 +649,15 @@ export const PLAY = (() => {
     if (!a) return false;
     return run(a);
   }
+  // what Q does with free hands: whoever has something for it says so – { label, run, allein: its line stands alone } or null (PLAY.zweit), then a station of the yard
+  const zweitFns = [];
+  function zweite() {
+    for (const f of zweitFns) {
+      const q = f();
+      if (q) return q;
+    }
+    return (window.PLAY_SEC && PLAY_SEC()) || null;
+  }
   function secondary() {
     if (S.hold) {
       endHold(false);
@@ -659,7 +668,7 @@ export const PLAY = (() => {
       drop();
       return true;
     }
-    const q = window.PLAY_SEC && PLAY_SEC();
+    const q = zweite();
     if (q) {
       q.run();
       S.lastSec = null;
@@ -921,6 +930,9 @@ export const PLAY = (() => {
         }
       }
     }
+    // natur-korb: one hint at a time – looking at a place to set something down on, that alone is said (E still does what it does)
+    const q2 = !h && !S.seat && !S.carry && P.mode === 'walk' ? zweite() : null;
+    if (q2 && q2.allein) txt = '';
     if (txt && !COARSE && !h) txt += '  ·  E';
     else if (txt && h && h.g) txt += COARSE ? '  ·  tippen: Stopp' : '  ·  E: Stopp';
     if (txt !== S.lastLbl) {
@@ -943,10 +955,7 @@ export const PLAY = (() => {
         const ll = val(S.seat.leaveLabel);
         t2 = ride || ll === '' ? '' : ll || 'Aufstehen';
       } else if (S.carry) t2 = val(S.carry.dropLabel) || S.carry.name + ' ablegen';
-      else {
-        const q = window.PLAY_SEC && PLAY_SEC();
-        if (q) t2 = q.label;
-      }
+      else if (q2) t2 = q2.label;
     }
     if (t2 && !COARSE) t2 += '  ·  Q';
     if (b2 && t2 !== S.lastSec) {
@@ -1045,6 +1054,8 @@ export const PLAY = (() => {
     update,
     primary,
     secondary,
+    zweit: f => zweitFns.push(f),
+    zweite,
     tap,
     run,
     startHold,
