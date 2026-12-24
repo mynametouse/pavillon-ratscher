@@ -34,6 +34,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GGFHAND } from './gg_fertigung_haende.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
 import { GGFZWEI } from './gg_fertigung_zwei.js';
+import { GGFSTAT } from './gg_fertigung_station.js';
 import { GGFAGG } from './gg_fertigung_aggregat.js';
 import { KSAEGE } from '../werk/mod_saege_klein.js';
 export const GGFWERK = (() => {
@@ -42,7 +43,7 @@ export const GGFWERK = (() => {
     TT = FMWERK.TISCH,
     TR = FHANDW.TR,
     KS = FHANDW.KS,
-    TISCH = { x: -1.42, y: -1.5 },
+    TISCH = { x: -3.35, y: -0.2 }, // (V39: in the middle of the floor of slabs, gg/gg_fertigung_block.js BUEHNE)
     // a machine that stands nowhere in the draft is set up here for as long as one watches: [x, y, turned by]
     SONST = { trommel: [-3.4, -2.9, PI], saege: [-1.4, -3.6, PI] },
     TYP = { trommel: /^ws-trommelschleifer$/, saege: /^ws-(tischkreissaege|formatsaege)$/ },
@@ -851,7 +852,8 @@ export const GGFWERK = (() => {
   }
   // ---------------------------------------------------------------- the eye ----------------------------------------------------------------
   const inG = (H, k, a) => ort(...a, v3()).applyMatrix4(H.st[k].matrix);
-  function blick(H, s, u, t) {
+  // leute: so that he who works is seen, too (else with one's own eyes, where one stands)
+  function blick(H, s, u, t, leute) {
     const o = H.o,
       B = H.B,
       k = s.wo,
@@ -862,7 +864,7 @@ export const GGFWERK = (() => {
         return [inG(H, k, a), inG(H, k, z), f, s.id + nr, k !== 'tisch' && nr === 'a'];
       };
     if (k === 'trommel') {
-      const nah = s.id === 'trommel-o' && u < (s.serie ? 0.3 : 0.44);
+      const nah = !leute && s.id === 'trommel-o' && u < (s.serie ? 0.3 : 0.44);
       if (nah) return zu([TR.x + 0.1, clamp(o.p[1] + 0.52, 0.78, 1.14), 1.5], [TR.x, 0.14 + 0.3 * max(0, o.p[1]), TR.z + 0.06], 58, 'a'); // prettier-ignore
       return zu([1.05 + 0.12 * sin(t * 0.3), 1.62, 1.74], [-0.24, 0.02, 0.98], 50, 'b');
     }
@@ -870,15 +872,23 @@ export const GGFWERK = (() => {
       const j = min(3, floor(u * 4)),
         l = o.lade === null; // (along the fence)
       // one bends after what one pushes; then a step aside, one sees him who does it
-      if (j < 1) {
+      if (j < 1 && !leute) {
         const y = l ? o.p[1] + B.b / 2000 + 0.21 : o.lade + 0.288;
         return zu([l ? -0.04 : -0.2, max(0.37, y + (l ? 0.14 : 0.37)), 1.43], [l ? -0.07 : -0.14, 0.35 * y - (l ? 0.16 : 0.1), KS.z + 0.02], 60, 'a'); // prettier-ignore
       }
+      if (leute) return zu([0.98, 0.16, 1.6], [-0.1, 0.44, KS.z + 0.16], 62, 'c'); // (there stands a wall a step further out)
       return zu([0.98, l ? 0.44 : 0.34, 1.36], [-0.08, 0.1, KS.z + 0.04], l ? 44 : 48, 'b');
     }
     const y = H.yb,
       z = TT.h + TT.matte + B.h / 1000,
       Z = o.zeug;
+    if (leute) {
+      // over the bench at his face and his hands; near the cutter for a while
+      const x = Z.art ? clamp(Z.x / 1000, -0.22, 0.22) : 0;
+      if (s.id === 'trocken') return zu([-0.95 + 0.3 * u, y - 0.72, z + 0.6], [0.02, y + 0.06, z], 40, 'l');
+      if ((s.id === 'fase' || s.id === 'rille') && u > 0.34 && u < 0.7) return zu([0.55 * x - 0.58, y - 0.72, z + 0.52], [0.75 * x, y + 0.06, z + 0.09], 43, 'n'); // prettier-ignore
+      return zu([-0.94, y - 0.9, z + 0.74], [0.02, y + 0.16, z + 0.13], 47, 'l');
+    }
     if (s.id === 'trocken') return zu([-0.62 + 0.24 * u, y + 0.74, z + 0.42], [0, y, z], 42, 'a');
     const x = Z.art ? clamp(Z.x / 1000, -0.2, 0.2) : 0,
       // near the cutter one looks closer for a while, as long as it is on the far side
@@ -905,6 +915,7 @@ export const GGFWERK = (() => {
   // who stands where, seen from outside: before the machine, behind the drum sander, at the bench
   function leute(H, S) {
     const o = H.o,
+      s = H.s,
       B = H.B,
       [F, C] = WER;
     F.e = F.pkt = C.e = C.pkt = null;
@@ -927,15 +938,48 @@ export const GGFWERK = (() => {
       return [S.nah ? null : F, null];
     }
     const Z = o.zeug,
-      g = Z.art ? H.w[Z.art] : null;
-    Object.assign(F, { x: g ? clamp(Z.x / 1000, -0.25, 0.25) * 0.6 + 0.16 : 0.1, y: TT.d / 2 + 0.24, az: 180, an: [0, H.yb, TT.h] }); // prettier-ignore
-    if (g) Object.assign(F, { e: g, pkt: g.userData.pkt });
+      g = Z.art ? H.w[Z.art] : null,
+      zo = TT.h + TT.matte + B.h / 1000,
+      x = clamp(Z.x / 1000, -0.25, 0.25);
+    F.l = F.r = F.lh = F.rh = null;
+    Object.assign(F, { x: g ? 0.6 * x + 0.1 : 0.06, y: TT.d / 2 + 0.26, az: 180, an: [0, H.yb, TT.h], oben: true });
+    if (g) {
+      const p = (a, b, c) => {
+        g.updateWorldMatrix(true, false);
+        H.st.tisch.worldToLocal(g.localToWorld(p1.set(a, b, c)));
+        return [p1.x, -p1.z, p1.y];
+      };
+      F.an = p(0, 0, 0);
+      if (Z.art === 'fraese') {
+        // the right hand round its neck, the left one holds the board where the cutter is not
+        F.r = p(0, FMWERK.FR.griff, 0);
+        F.rh = { art: 'greif', r: FMWERK.FR.r };
+        const w = teil(x, 0.0, 0.16);
+        F.l = o.schablone ? [B.l / 2000 + 0.05 - 0.3 * w, H.yb + B.b / 2000 + 0.03, zo + FMWERK.PLATTE + 0.006] : [B.l / 2000 - 0.05 - 0.24 * w, H.yb + 0.02 + 0.03 * w, zo + 0.006]; // prettier-ignore
+        F.lh = { art: 'flach' };
+      } else if (Z.art === 'schleifer') {
+        // one on its head, one at its neck
+        F.r = p(0, FMWERK.SL.h + 0.004, 0.012);
+        F.rh = { art: 'flach' };
+        F.l = p(0, 0.082, 0.086);
+        F.lh = { art: 'greif', r: 0.027 };
+      } else {
+        F.r = p(0, 0.05, 0);
+        F.rh = { art: 'flach' };
+        F.l = [B.l / 2000 - 0.01, H.yb + 0.04, zo + 0.004];
+        F.lh = { art: 'flach' };
+      }
+    } else if (s.id === 'trocken') F.y += 0.5;
     return [S.nah ? null : F, null];
   }
   function haende(H, S, dt) {
     // from near one sees one's own hands, from further away the two themselves
-    S.nah = S.haende && S.kam === 'auto' && (H.wo === 'tisch' || H.nr === 'a');
-    H.leute = GGFZWEI.arbeit(H.st[H.o.wo], leute(H, S), dt);
+    S.nah = S.kam === 'augen' && (H.wo === 'tisch' || H.nr === 'a');
+    H.leute = GGFZWEI.arbeit(
+      H.st[H.o.wo],
+      leute(H, S).map((w, i) => GGFSTAT.person(w, i)),
+      dt
+    );
     if (!S.nah) return GGFHAND.aus();
     const o = H.o,
       B = H.B;
@@ -1033,7 +1077,7 @@ export const GGFWERK = (() => {
   };
   const agg = H => GGFAGG.nah(H.agg);
   const licht = (H, v) => v.copy(H.st[H.o.wo || 'tisch'].position);
-  const brett = H => ({ x: TISCH.x, y: TISCH.y + H.yb, z: TT.h + TT.matte });
+  const brett = H => ({ x: TISCH.x, y: TISCH.y + H.yb, z: H.st.tisch.position.y + TT.h + TT.matte });
   function frei(H) {
     for (const k of ['trommel', 'saege']) tausche(H, k, false);
     GGFAGG.frei(H.agg);

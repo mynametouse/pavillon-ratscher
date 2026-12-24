@@ -207,6 +207,13 @@ button.ff-z:hover { background: var(--plate); }
 
 /* V28: from the panels to the smoked board, the block and what one has to buy for it */
 #ggfblock .ggf-was { flex-basis: 330px; }
+/* V39: with eight chapters they stand over the bar, each as wide as it needs */
+#ggfblock .ggf-mitte { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#ggfblock .ggf-mitte .ggf-wahl { border-radius: 8px; }
+#ggfblock .ggf-mitte .ggf-wahl button { flex: 1 1 auto; padding: 4px 4px; font-size: 12px; white-space: nowrap; }
+#ggfblock .ggf-mitte .ggf-zeit { flex: none; height: 18px; }
+#ggfblock .ggf-mitte .ggf-teile { top: 5px; }
+#ggfblock .ggf-mitte .ggf-zeit i { top: 0; height: 18px; }
 #ggfblock .ggf-schluss, #ggfraese .ggf-schluss { align-items: center; }
 :is(#ggfblock, #ggfraese) .ggf-schluss .gg-btn { pointer-events: auto; white-space: nowrap; }
 #ggfblock .ggf-schluss { gap: 18px; }

@@ -17,7 +17,7 @@ export const GGFPRESSE = (() => {
   const { min, max, PI } = Math,
     { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, viele, ausNetz } = GGFKIT,
     Q = FPRESSE.M,
-    HV = 0.5, // the stand behind the table: there the panels wait, later the corner lies on it. So high, and so far behind that somebody has room between them
+    HV = 0.66, // the stand behind the table: there the panels wait, later the corner lies on it. So high, and so far behind that somebody has room between them
     YV = 1.36,
     ZW = FMBLOCK.ZW,
     p1 = v3(),
@@ -289,7 +289,7 @@ export const GGFPRESSE = (() => {
         ort(x, YT + v * Q.y, oben + 0.05 * auf, q.position);
         q.rotation.y = (i ? PI : 0) - 0.4 + 0.72 * zieht;
       }
-      const selbst = b === 0 && S.kam !== 'ganz'; // (then one is the one in front)
+      const selbst = b === 0 && S.kam === 'augen'; // (then one is the one in front)
       S.key = selbst ? r.keys[0] : null;
       S.zwei = { x, y: Q.y, z: oben + FMBLOCK.GRIFF.h, keys: r.keys, da: [!selbst, true], geht: gang < 1 };
     }

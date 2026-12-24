@@ -316,6 +316,30 @@ Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege 
 
 **V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
 
+## V39: Menschen an jeder Maschine (24.12.2026)
+
+Falko, 24.12.2026, 21:36: „… leider kann ich nur wenigen Geräten bzw. Prozessschritten realistisch zusehen. Alles wäre spannend, vom Greifarm, dem Gravierer, dem Tauchbad und so weiter, also ich will sehen, wie ein Mensch
+bzw. maximal zwei von Anfang bis Ende Bretter bauen, jeweils mit den verschiedenen Optionen, hochrealistisch.“
+
+- **Ein Film von der Platte bis zum Paket.** „Vom Block zum Brett“ hört nicht mehr nach dem Ölen auf: Es folgen Gravur (wenn auf dem Brett etwas steht), Prüfen und Packen. An jeder Station sieht man einen oder zwei Menschen
+  bei der Arbeit, auch bei allem, was dort bisher nur schwebende Hände zeigte (Leimtisch, Bank, Räucherkiste, Öl). Wer lieber mit eigenen Augen zusieht, wählt in der Leiste „Augen“.
+- **Was man wählt, sieht man.** Jeder Weg aus `fert/fert_wege.js` hat ein Bild. 31 Szenen und die Portalfräse, jede 20 bis 60 Sekunden, mit den Handgriffen eines Tischlers:
+  - *Platten und Leim:* einzeln tragen oder Plattenwagen, Leimgerät mit Pressrahmen, Rahmenpresse mit Pumpe, Leimstation mit warmen Platten
+  - *Formen:* Formatkreissäge, Handkreissäge an der Schiene, Breitbandschleifer (auch beim Tischler), Frästisch für Rille und Kante, Handhobel, Feile, Schleifgang nach der Fräse
+  - *Wässern, räuchern, ölen:* Sprühflasche am Regal, Nebel im Wagen, große Kiste mit Einschub, Schrank mit Lüfter, Rolle auf Leisten, Trockenregal, Tauchbad
+  - *Gravur, Prüfen, Packen:* Brennstempel, Laser mit einem oder vier Brettern, Lineal und Messschieber, Prüfplatz mit Lehre, Kamera am Band, Karton falten, Packtisch
+  - *Greifarm:* am Laser, am Tauchbad, mit dem Schleifteller, beim Einpacken; ein Mensch legt die Bretter ins Magazin, startet und tritt hinter die gelbe Linie
+  - *Portalfräse:* Er legt den Rohling ein, spannt mit dem Schlüssel, tippt die Maße, saugt ab, wendet. Im Film laufen die Fräsbahnen im Zeitraffer, der Faktor steht hinter der Uhr.
+- **Wo:** neben der Blockbandsäge auf einem Boden aus Platten (`BUEHNE` in `gg/gg_fertigung_block.js`); er gleicht das Gelände aus. Die Säge, der Trommelschleifer und die Tischkreissäge spielen weiter an ihrem Platz in der Werkstatt.
+- **Aufbau:** `fert/fert_station.js` (FSTATION, Verzeichnis der Szenen; `kette` setzt sie in die Geschichte ein), je Gruppe `fert/fert_st_<gruppe>.js` (Abschnitte, Sekunden, Texte) und `gg/gg_fs_<gruppe>.js` (Bild), die Bühne
+  `gg/gg_fertigung_station.js` (GGFSTAT), die beiden bei der Arbeit von heute `gg/gg_fertigung_heute.js` (GGFHEUTE), der Mensch an der Fräse `gg/gg_fs_fraese.js`. Freie Hände für alle Figuren: `gg/gg_hand.js` (`F.frei`).
+- **Werkbank ohne Browser:** `tools/werkbank/station.js` zeigt eine Szene als Kontaktbogen in zwei bis vier Sekunden und prüft Hände und Füße, `tools/werkbank/film.js` spielt den ganzen Film (`FILM.bogen`, `FILM.pruef`), beide mit
+  `node tools/werkbank/skizze_bild.mjs`. Drehbücher und Regeln für neue Szenen: `docs/plans/auftraege/zusehen.md`.
+- **Prüfungen:** Unit-Test `fert_station` (kein Weg ohne Bild, jede Szene gut erzählt, fünf Stufen bis zum Paket), Browser-Thema `natur_fertigung`, Teile `zusehen_a`, `zusehen_b`, `zusehen_c` (jede Szene einmal gesehen, Hände höchstens 9 cm daneben) und `block_a`, `block_b`,
+  `block_c` (der lange Teil läuft jetzt in Stücken nebeneinander).
+- **An der Säge:** Mit dem Weg „elektrische Höhe“ sitzt ein Motor mit Anzeige an der Stelle der Kurbel, ein Knopfdruck vor jedem Schnitt. Steht die Fräse, geht der Film dort nach vier Sekunden von selbst weiter.
+- **Noch offen:** Der Hubtisch an der Säge hat noch kein eigenes Bild. Die Rahmenpresse im Film ist breiter als das Modell in der Werkstatt, weil der Block dort nicht hineinpasst.
+
 ## V38: Verbrauch, wie er wirklich ist (24.12.2026)
 
 Falko, 24.12., 21:02: „Und du denkst, der Verbrauchsmaterialverbrauch ist realistisch inkl. Kosten?“ Die Größenordnung stimmte, aber die Mengen waren zu niedrig: Sie kamen aus Merkblättern. Jetzt sind sie daran gemessen, was die Werkstatt für das gekaufte Holz wirklich einkauft (Zahlen dazu stehen nicht hier).
@@ -347,3 +371,5 @@ Unsicher bleiben: Holz, das im Laden gekauft wurde, fehlt in dem Vergleich (mehr
 Prüfungen: `viz3/test/unit/fert_messen.test.mjs` (jede Menge kommt zurück, wie sie eingetippt wurde, und kostet entsprechend, für alle Größen), `fert_platten.test.mjs` (zweite Rechnung), `natur_fertigung:kette` (sieben Felder, eintragen, wieder schätzen).
 
 **V38 online seit 24.12.2026, 21:48** (d86b48f9e): Prüfpaket 51661469055, Prüfen 51661469037, Feature 51661473619.
+
+**V39 online seit 24.12.2026, 23:21** (22370dd31): Prüfpaket 51674729509, Prüfen 51674729460, Feature 51674699334.

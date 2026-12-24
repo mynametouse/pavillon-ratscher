@@ -378,6 +378,7 @@ fert/fert_arm.js           # v27c how the arm serves the router: the ways of its
 fert/fert_heben.js          # v28c two people carry the glued block from the table into the saw: where it is, where they are (FHEBEN)
 fert/fert_presse.js        # v29a the press for the block: its measures and parts, how tight the nuts, how evenly it presses – pure (FPRESSE)
 fert/fert_platten.js       # v33 the panels as one buys them: shops, sizes, prices, how a long one is divided, whole panels for an order – pure (FPLATTE)
+fert/fert_station.js       # v39 people at every machine, from the panel to the parcel: which scene shows which way of a step, its parts, its words – pure (FSTATION)
 fert/fert_block.js         # v28 from glued panels to blanks: the block, its cuts, what one has to buy, smoking, the steps one watches – pure (FBLOCK)
 fert/fert_mod_block.js     # v28, v29a table and press, the board between the rails, the smoking box – pure (FMBLOCK)
 fert/fert_mod_handwerk.js   # v30 what one holds in the hand: small router, template, sander, sponge, the sled of the table saw, the bench – pure (FMWERK)
@@ -391,6 +392,13 @@ fert/fert_form.js           # v25-fertigung the finished board as a form at once
 fert/fert_werden.js         # v30 the board as it becomes one by hand: behind the tool the new edge, before it the old one – pure (FWERDEN)
 fert/fert_hand.js           # v30 one board from the blank to the last sanding as they do it today: where it is, where the tool is – pure (FHANDW)
 fert/fert_blatt.js          # v27c what the router can take, and the sheet one takes to it: blank, corner, measures, magazine, steps – pure (FBLATT)
+fert/fert_st_leim.js       # v39 scenes: panels, glue, press – pure
+fert/fert_st_saege.js      # v39 scenes: panel saw, circular saw on its rail, wide-belt sander – pure
+fert/fert_st_tisch.js      # v39 scenes: router table, plane, file, sander after the router – pure
+fert/fert_st_oel.js        # v39 scenes: bath of oil, roller, rack, spray bottle, smoking box and cabinet – pure
+fert/fert_st_laser.js      # v39 scenes: branding iron, laser, camera – pure
+fert/fert_st_packen.js     # v39 scenes: checking and packing – pure
+fert/fert_st_arm.js        # v39 scenes: what the arm does by itself – pure
 fert/fert_typen.js         # v25-fertigung the router and its cell as things of the planner – pure (FERTIGUNG)
 fert/fert_platz.js          # v25-fertigung where the machines stand: a free place in the garden, a layout for every stage, the way of the wood – pure (FPLATZ)
 fert/fert_wege.js           # v29b every step of a board and the ways it can be done: today's, a quicker one with the same machines, new machines; five stages, proposals – pure (FWEGE)
@@ -705,7 +713,16 @@ gg/gg_fertigung_kit.js      # v29b what the scenes of the production share: a fr
 gg/gg_fertigung_teilen.js   # v33 long panels are divided into three with the circular saw on its rail, by two people (GGFTEIL)
 gg/gg_fertigung_presse.js   # v29b the block under pressure: today's small beams and clamps, or the frame of ten rods (GGFPRESSE)
 gg/gg_fertigung_aggregat.js # v34 the generator and its one long cord to whatever runs just now, shaking, heard (GGFAGG)
+gg/gg_fertigung_station.js  # v39 the stage for people at a machine: frame, boards in every state, hands, chips and mist (GGFSTAT)
+gg/gg_fs_leim.js            # v39 drawn: panels, glue, press
+gg/gg_fs_saege.js           # v39 drawn: panel saw, circular saw on its rail, wide-belt sander
+gg/gg_fs_tisch.js           # v39 drawn: router table, plane, file, sander after the router
+gg/gg_fs_oel.js             # v39 drawn: bath of oil, roller, rack, spray bottle, smoking box and cabinet
+gg/gg_fs_laser.js           # v39 drawn: branding iron, laser, camera
+gg/gg_fs_packen.js          # v39 drawn: checking and packing
+gg/gg_fs_arm.js             # v39 drawn: what the arm does by itself
 gg/gg_fertigung_hand.js     # v30 from the blank to the sanded board by hand, at the machines of the workshop and on a bench – to watch (GGFWERK)
+gg/gg_fs_fraese.js          # v39 the one who works at the router: lays the blank in, turns the key, types, steps back (GGFSFRAESE)
 gg/gg_fertigung_fraese.js   # v25-fertigung the router at work: moving parts, the board that changes, chips, hose, camera, one strip (GGFRAESE)
 gg/gg_fertigung_strom.js     # natur-werkstrom „Strom“ in the sheet: petrol today, the power stations, the sun, the money, into the garden (GGFSTROM)
 gg/gg_fertigung_treppe.js   # v35 „Stück für Stück besser“ in the sheet: the staircase, switches, „Zusehen“, „Haben wir jetzt“ (GGFTREPPE)
@@ -713,6 +730,7 @@ gg/gg_fertigung_kette.js    # v25-fertigung the sheet's first page: minutes per 
 gg/gg_fertigung_brett.js    # v25-fertigung the board designed: sliders, the board itself in the picture, one page to print (GGFBRETT)
 gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into the garden in one step, the view there, the way of the wood (GGFPLATZ)
 gg/gg_fertigung_lauf.js     # v34 the fold „Aufbau und Zeitplan“, the ways on the workshop's floor (GGFLAUF)
+gg/gg_fertigung_heute.js    # v39 the two at today's gluing table, at the box and with the oil: who stands where, what is in their hands, from where one sees it (GGFHEUTE)
 gg/gg_fertigung_block.js    # v28 from the panels to the smoked board: gluing, sawing blank by blank, the box, the oil – to watch (GGFBLOCK)
 gg/gg_fertigung_weg.js      # v25-fertigung following the wood through the hall: stop by stop, minutes, what the piece looks like now (GGFWEG)
 gg/gg_fertigung.js          # v25-fertigung the tool „Fertigung“: minutes per board, stages, the router (GGFERTIGUNG)
