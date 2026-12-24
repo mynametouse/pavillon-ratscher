@@ -23,13 +23,13 @@ Zu finden unter „Werkzeuge“ → „Fertigung“ → Falte „Aufbau und Zeit
   Zufallszahlen, also immer dasselbe Ergebnis), in Portionen von zwölf Millisekunden.
 - **Fest bleiben** Blockbandsäge und Fräse (Falko, 24.12. 9:29), Holzlager, Schubkarre und der Tisch draußen. Der **Generator** kommt fünf Meter weg von Dach und Arbeitsplätzen: Abgase sind giftig.
 
-## Ergebnisse für heute (mittleres Brett, 20 je Block)
+## Ergebnisse für heute (mittleres Brett, 20 je Block, Stand V37)
 
 | | allein | zu zweit |
 |---|---|---|
-| wie heute | zwei Wochenenden | zwei Wochenenden |
-| wie heute, am Freitagabend geleimt | zwei Wochenenden | ein Wochenende |
-| alle Vorschläge „Schneller“, am Freitagabend geleimt | ein Wochenende | Sonntagmittag |
+| wie heute, mit Saftrille und Schweizer Kante | drei Wochenenden | zwei Wochenenden |
+| wie heute, ohne beide | zwei Wochenenden | zwei Wochenenden, am Freitagabend geleimt eines |
+| alle Vorschläge „Schneller“, am Freitagabend geleimt | zwei Wochenenden | Sonntagmittag |
 
 Wege je Block: heute rund 145 m (knapp drei Minuten), umgestellt rund 90 m. Vier Stellen, an denen man anstößt, werden keine. Der Gewinn liegt im Platz, nicht in den Minuten: Das steht so auch im Blatt.
 
