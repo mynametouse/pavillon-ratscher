@@ -7,8 +7,9 @@
 //                    (zugabe among the ways is a measure, no step: so many millimetres the blanks are sawn thicker than the board, 3 today)
 //   FWEGE.NEU        what a new machine or somebody else would take over: { id, name, wege, eur?, je: the price in words }
 //   FWEGE.stand(ids) these proposals are there by now: today's stage is reckoned with them      .ANFANG   today's ways without any of them
-// What is used up reckons with prices of December 2026: a pair of belts for the drum sander 30 € (two blocks, assumed), a disc for the sander 0.21, a litre of linseed oil varnish
-// 12, a carton in the size of the board 1 to 1.20, a litre of ammonia water 14.
+// What is used up reckons with prices of December 2026: a pair of belts for the drum sander 30 € (two blocks of the middle board, 8 m², assumed), a disc for the sander 0.21, a
+// litre of linseed oil varnish 12 (0.3 l a square metre of outside, assumed), a carton in the size of the board 1 to 1.20, a litre of ammonia water 14. vb is for a board of
+// 50 × 30 × 3,5 cm; how it grows with the board: `verbrauch` in fert/fert_ablauf.js.
 // Every number of a way is ASSUMED – for the block of the middle board (14 panels, 40 × 80 cm), for a board of 50 × 30 × 3,5 cm in everything after it –, for
 // one person with some practice; four hours under pressure and a night in the box are Falko's.
 import { FBLOCK } from './fert_block.js';
@@ -32,7 +33,7 @@ export const FWEGE = (() => {
       a: 11,
       r: 4,
       kw: 2.6,
-      vb: 0.4,
+      vb: 0.56,
       mit: [['ws-trommelschleifer', {}]],
       f: 'Brandstellen im Stirnholz, wenn man zu schnell ist',
     }),
@@ -44,7 +45,7 @@ export const FWEGE = (() => {
       a: 2.3,
       r: 4,
       kw: 2.6,
-      vb: 0.4,
+      vb: 0.56,
       mit: [['ws-trommelschleifer', {}]],
       f: 'das dickste Brett zuerst, sonst klemmt es unter der Trommel; zieht der Motor schwer, nur eine Reihe',
     }),
@@ -57,7 +58,7 @@ export const FWEGE = (() => {
       a: 1.3,
       r: 4,
       kw: 2.6,
-      vb: 0.35,
+      vb: 0.49,
       eur: [15, 40],
       mit: [['ws-trommelschleifer', {}]],
       f: 'erst an einem Brett ausprobieren: Zu viel auf einmal brennt im Hirnholz',

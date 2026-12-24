@@ -55,7 +55,12 @@ test('what a board costs: oak, what is used up, petrol, time – and every one o
       nah(K.alles, K.eiche + K.vb + K.strom + K.arbeit, 1e-9);
       nah(K.arbeit, (J.m / 60) * FABLAUF.VOR.satz, 1e-9);
       nah(K.strom, FSTROM.benzin(J.kraft.std, J.kraft.kwh) * FSTROM.LITER, 1e-9);
-      assert.ok(K.eiche > 5 && K.vb > 3 && K.vb < 8 && K.strom > 0.5 && K.strom < 6, B.id + ' ' + JSON.stringify(K));
+      assert.ok(K.eiche > 5 && K.vb > 2 && K.vb < 8 && K.strom > 0.5 && K.strom < 6, B.id + ' ' + JSON.stringify(K));
+      nah(
+        K.vb,
+        Object.values(K.teile).reduce((n, v) => n + v, 0),
+        1e-9
+      );
     }
     assert.ok(H.kosten.alles > S.kosten.alles && S.kosten.alles > F.kosten.alles, B.id);
   }
@@ -76,4 +81,32 @@ test('dividing the long panels: a step of the story and minutes for it, where th
   assert.equal(FBLOCK.ablauf(GROSS, { laden: 'globus' }).schritte[0].id, 'platten');
   const m = laden => FABLAUF.stufe('heute', { B: GROSS, laden }).S.platten.m;
   assert.ok(m('bauhaus') - m('globus') > 1.5 && m('bauhaus') - m('globus') < 2.5, `${m('bauhaus')} ${m('globus')}`);
+});
+
+// Falko, 24.12.2026, 19:17: „Je Größe ist doch entscheidend“
+test('everything that is used up grows with the board', () => {
+  for (const id of ['heute', 'schnell', 'halb', 'zelle']) {
+    const [k, m, g] = FBLOCK.GROESSEN.map(B => FABLAUF.stufe(id, { B }).kosten);
+    for (const t of ['leim', 'oel', 'schleif', 'schnitt', 'karton'])
+      assert.ok(
+        k.teile[t] < m.teile[t] && m.teile[t] < g.teile[t],
+        `${id} ${t} ${k.teile[t]} ${m.teile[t]} ${g.teile[t]}`
+      );
+    for (const t of ['eiche', 'strom', 'arbeit', 'alles']) assert.ok(k[t] < m[t] && m[t] < g[t], `${id} ${t}`);
+  }
+  const J = FABLAUF.stufe('heute', { B: MITTEL }),
+    { teile } = J.kosten;
+  // a pair of belts for 30 € does two blocks of the middle board
+  const belt = J.S['planen-o'].vb + J.S['planen-u'].vb;
+  nah(belt * J.block.n * 2, 30, 1.5);
+  // three tenths of a litre of oil a square metre, 12 € the litre
+  nah(teile.oel, 0.3 * 12 * (2 * 0.398 * 0.25 + 2 * (0.398 + 0.25) * 0.03), 0.05);
+  // the joiner takes his 60 € a block, however many boards come out of it
+  for (const B of FBLOCK.GROESSEN) {
+    const L = FABLAUF.rechne({
+      B,
+      wege: Object.assign({}, FABLAUF.STUFEN[0].wege, { 'planen-o': 'lohn', 'planen-u': 'lohn' }),
+    });
+    nah((L.S['planen-o'].vb + L.S['planen-u'].vb) * L.block.n, 60, 1e-6);
+  }
 });

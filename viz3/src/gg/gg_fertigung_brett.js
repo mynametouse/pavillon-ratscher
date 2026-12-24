@@ -74,9 +74,7 @@ export const GGFBRETT = (() => {
         ['raeucher', 'geräuchert'],
       ];
     if (!L.some(q => q[0] === B.holz)) L.push([B.holz, FBRETT.HOLZ[B.holz].name]);
-    return `<div class="ff-wahl" role="group" aria-label="Welches Brett">${FBLOCK.GROESSEN.map(g =>
-      knopf('nimm', `${g.l}x${g.b}x${g.h}`, g.name, !S.wunsch && B.l === g.l && B.b === g.b && B.h === g.h)
-    ).join('')}<i></i>${L.map(([k, n]) => knopf('holz', k, n, B.holz === k)).join('')}</div>`;
+    return `<div class="ff-wahl" role="group" aria-label="Welches Holz">${L.map(([k, n]) => knopf('holz', k, n, B.holz === k)).join('')}</div>`;
   }
   function html() {
     const B = K.Z.B,

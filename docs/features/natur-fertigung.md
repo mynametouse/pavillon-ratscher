@@ -254,3 +254,22 @@ Prüfungen: `viz3/test/unit/fert_treppe.test.mjs`, `viz3/test/unit/fert_messen.t
 **V34 online seit 24.12.2026, 18:05** (c590599bd): Prüfpaket 51626440915, Prüfen 51626440953, Feature 51626446263.
 
 **V35 online seit 24.12.2026, 18:35** (c4d88e1cc): Prüfpaket 51631811307, Prüfen 51631811249, Feature 51631743287 (c97be702a, nur Doku anders).
+
+## V36: Kosten je Größe (24.12.2026)
+
+Falko, 24.12., 19:17: „Je Größe ist doch entscheidend.“
+
+- **Vorn im Blatt** steht statt der Zeile mit drei Kosten eine kleine Tafel: Klein, Mittel, Groß untereinander, Heute, Schneller, Mit Fräse nebeneinander (`preise` in `gg/gg_fertigung_kette.js`). Ein Klick auf eine Zeile wählt das Brett, die eigenen Knöpfe für die Größe entfallen. Ein Brett mit eigenen Maßen bekommt eine vierte Zeile.
+- **In der Falte „Kosten“** stehen alle Posten einzeln und auf den Cent: Eiche, Leim und Öl, Schleifmittel, Fräser und Sägebänder, Karton, Benzin, dann Arbeit und Zeit. Umschaltbar: „Nach Größe“ (für die gewählte Stufe) oder „Heute und morgen“ (für das gewählte Brett).
+- **Verbrauch wächst mit dem Brett** (`verbrauch` in `fert/fert_ablauf.js`, `kosten.teile`): Schleifmittel und Sägeband mit der Fläche, Fräser mit dem Umfang, Öl mit der ganzen Oberfläche (0,3 l je m², angenommen), der Karton in drei Größen nach den eigenen Bestellungen (1,00, 1,11 und 1,20 €). Ein Paar Bänder für den Trommelschleifer (30 €) hält zwei Blöcke des mittleren Bretts, also 8 m² (angenommen). Der Tischler nimmt 60 € je Block, gleich wie viele Bretter es sind.
+- **Nicht enthalten:** Lieferung, Kauf und Reparatur der Maschinen, Ausschuss, Versand, Steuern.
+
+| Heute, je Brett | Klein 30 × 20 | Mittel 40 × 25 | Groß 50 × 30 |
+|---|---|---|---|
+| Material | 13,62 € | 23,16 € | 39,23 € |
+| Zeit (25 € die Stunde) | 24,16 € | 33,69 € | 46,38 € |
+| Zusammen | 37,78 € | 56,85 € | 85,61 € |
+| Schneller | 24 € | 37 € | 56 € |
+| Mit Fräse | 21 € | 32 € | 49 € |
+
+Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (jeder Posten wächst mit dem Brett), `natur_fertigung:kette` (Tafel vorn, Posten addieren sich).

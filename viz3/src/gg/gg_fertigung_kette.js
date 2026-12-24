@@ -190,7 +190,7 @@ export const GGFKETTE = (() => {
   };
   const armSatz = J => (J.nein ? `${NEIN[J.nein]} Ihr legt es selbst ein.` : '');
   // ---------------------------------------------------------------- the page ----------------------------------------------------------------
-  const F = { gruppe: null, schritt: null, tipp: null };
+  const F = { gruppe: null, schritt: null, tipp: null, kosten: 'groesse' };
   const ZEI = {
     warn: '<svg class="ff-ic" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.2v3.6M8 11.6v.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     winkel: '<i class="ff-wi" aria-hidden="true"></i>',
@@ -394,47 +394,94 @@ ${kauf}`;
       const st = A.STUFEN.find(q => q.id === Z.stufe);
       L[st ? 2 : 1] = { id: Z.stufe, name: st ? st.name : 'Eure Mischung', J };
     }
-    // today it is the generator, or the battery they have by now; tomorrow what is chosen in the fold „Strom“ – a battery leaves to the petrol only what it is too weak for
-    const akku = GGFTREPPE.akku({ Z });
-    for (const q of L) {
-      q.K = q.J.kosten;
-      const wahl = q.id !== 'heute' && GGFSTROM.Z.q !== 'benzin';
-      if (!wahl && !akku) continue;
-      const strom = (wahl ? GGFSTROM.rechne(q.J) : FSTROM.rechne(q.J, akku)).rest.eur;
-      q.K = Object.assign({}, q.K, { strom, alles: q.K.alles - q.K.strom + strom });
-    }
+    for (const q of L) q.K = preis(q.id, q.J);
     return L;
   }
+  // today it is the generator, or the battery they have by now; tomorrow what is chosen in the fold „Strom“ – a battery leaves to the petrol only what it is too weak for
+  function preis(id, J) {
+    const K = Object.assign({ m: J.m }, J.kosten),
+      akku = GGFTREPPE.akku({ Z }),
+      wahl = id !== 'heute' && GGFSTROM.Z.q !== 'benzin';
+    if (!wahl && !akku) return K;
+    const strom = (wahl ? GGFSTROM.rechne(J) : FSTROM.rechne(J, akku)).rest.eur;
+    return Object.assign(K, { strom, alles: K.alles - K.strom + strom });
+  }
+  // V36 (Falko, 24.12.2026, 19:17: „Je Größe ist doch entscheidend“): the three sizes one under the other – and the one they have made up themselves, if it is none of them –,
+  // each with what it costs in the same columns
+  function groessen(S) {
+    const B = Z.B,
+      L = FBLOCK.GROESSEN.map(({ name, nenn, l, b, h }) => ({
+        name,
+        nenn,
+        l,
+        b,
+        h,
+        an: B.l === l && B.b === b && B.h === h,
+      }));
+    if (!L.some(g => g.an))
+      L.push({ name: 'Eures', nenn: `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)}`, l: B.l, b: B.b, h: B.h, an: true });
+    for (const g of L)
+      g.K = S.map(q =>
+        g.an
+          ? q.K
+          : preis(q.id, A.rechne(Object.assign(E(q.J.wege), { B: Object.assign({}, B, { l: g.l, b: g.b, h: g.h }) })))
+      );
+    return L;
+  }
+  // in front: what every size costs, today and tomorrow. A row is chosen with a click: everything else on the page is about that board
+  function preise(J) {
+    const S = spalten(J),
+      an = i => (S[i].id === Z.stufe ? ' class="an"' : '');
+    return `<table class="ff-preise"><thead><tr><th><button type="button" class="ff-link" data-akt="kosten" title="Alle Posten einzeln">Kosten je Brett</button></th>${S.map((q, i) => `<th${an(i)}>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>${groessen(
+      S
+    )
+      .map(
+        g =>
+          `<tr${g.an ? ' class="an"' : ''}><th scope="row"><button type="button" data-br="nimm:${g.l}x${g.b}x${g.h}" aria-pressed="${g.an}"><b>${g.name}</b> ${g.nenn}</button></th>${g.K.map((k, i) => `<td${an(i)}>${de(k.alles)} €</td>`).join('')}</tr>`
+      )
+      .join('')}</tbody></table>`;
+  }
+  // every item by itself: the three sizes the way chosen above, or the board chosen above on its way from today to the router. Rounded to cents first, so that it adds up
   function kostenTafel(J) {
-    const L = spalten(J),
+    const S = spalten(J),
+      nachStufe = F.kosten === 'stufe',
+      i = max(
+        0,
+        S.findIndex(q => q.id === Z.stufe)
+      ),
+      gross = groessen(S),
+      L = nachStufe
+        ? S.map(q => ({ name: q.name, an: q.id === Z.stufe, K: q.K }))
+        : gross.map(g => ({ name: g.name, an: g.an, K: g.K[i] })),
+      rauch = Z.B.holz === 'raeucher',
+      c = v => round(v * 100) / 100,
+      POSTEN = [
+        ['Eiche', k => k.eiche],
+        [rauch ? 'Leim, Öl, Salmiakgeist' : 'Leim und Öl', k => k.teile.leim + k.teile.oel],
+        ['Schleifmittel', k => k.teile.schleif],
+        ['Fräser und Sägebänder', k => k.teile.schnitt],
+        ['Karton', k => k.teile.karton],
+        ['Benzin für den Strom', k => k.strom],
+      ],
+      stoff = k => POSTEN.reduce((n, [, f]) => n + c(f(k)), 0),
+      e = f => k => `${geldst(f(k))} €`,
       zeile = (name, fn, k = '') =>
-        `<tr${k ? ` class="${k}"` : ''}><td>${name}</td>${L.map(q => `<td${q.id === Z.stufe ? ' class="an"' : ''}>${fn(q.K)}</td>`).join('')}</tr>`,
-      e = f => j => `${de(f(j), f(j) < 10 ? 1 : 0)} €`;
-    return `<table class="ff-tab ff-kosten"><thead><tr><th>Je Brett</th>${L.map(q => `<th${q.id === Z.stufe ? ' class="an"' : ''}>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>${zeile(
-      'Eiche',
-      e(k => k.eiche)
-    )}${zeile(
-      'Leim, Öl, Schleifmittel, Karton',
-      e(k => k.vb)
-    )}${zeile(
-      'Benzin für den Strom',
-      e(k => k.strom)
-    )}${zeile(
-      'Material zusammen',
-      e(k => k.alles - k.arbeit),
-      'sum'
-    )}${zeile(
+        `<tr${k ? ` class="${k}"` : ''}><td>${name}</td>${L.map(q => `<td${q.an ? ' class="an"' : ''}>${fn(q.K)}</td>`).join('')}</tr>`,
+      knopf = (k, t) =>
+        `<button type="button" data-kosten="${k}" aria-pressed="${(k === 'stufe') === nachStufe}">${t}</button>`;
+    return `<div class="ff-laden" role="group" aria-label="Kosten vergleichen">${knopf('groesse', 'Nach Größe')}${knopf('stufe', 'Heute und morgen')}</div>
+<table class="ff-tab ff-kosten"><thead><tr><th>${esc(nachStufe ? (gross.find(g => g.an) || {}).name : S[i].name)}, je Brett</th>${L.map(q => `<th${q.an ? ' class="an"' : ''}>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>${POSTEN.map(([name, f]) => zeile(name, e(f))).join('')}${zeile('Material', e(stoff), 'sum')}${zeile('Arbeit', k => `${de(k.m)} min`)}${zeile(
       `Eure Zeit, ${de(Z.satz)} € die Stunde`,
       e(k => k.arbeit)
     )}${zeile(
       'Zusammen',
-      e(k => k.alles),
+      e(k => stoff(k) + c(k.arbeit)),
       'sum'
     )}</tbody></table>`;
   }
   function geld(R) {
     const { J, gegen, davor, allein } = R,
-      oben = `${kostenTafel(J)}<p class="gg-leise">Ohne Lieferung und ohne die Maschinen selbst. ${GGFSTROM.Z.q === 'benzin' ? '' : `Die Spalten rechts rechnen mit Akku und Sonne (${esc(GGFSTROM.rechne(J).Q.kurz)}), wie unter „Strom“ gewählt. `}${GGFTREPPE.akku({ Z }) ? '' : `Heute läuft der Stromerzeuger je Brett ${de(R.H.kraft.std * 60)} Minuten und braucht ${de(R.H.kraft.liter, 1)} Liter (angenommen).`}</p>`;
+      oben = `${kostenTafel(J)}<p class="gg-leise">Ohne Lieferung, Ausschuss, Versand und ohne die Maschinen selbst. Die Preise sind von euren Bestellungen und aus dem Baumarkt (Dezember 2026). Geschätzt sind die Minuten und die Mengen: 0,3 Liter Öl je Quadratmeter, 150 Gramm Leim je Quadratmeter Fuge, ein Paar Schleifbänder für zwei Blöcke. ${GGFSTROM.Z.q === 'benzin' ? '' : `Die Spalten rechts rechnen mit Akku und Sonne (${esc(GGFSTROM.rechne(J).Q.kurz)}), wie unter „Strom“ gewählt. `}${GGFTREPPE.akku({ Z }) ? '' : `Heute läuft der Stromerzeuger je Brett ${de(R.H.kraft.std * 60)} Minuten und braucht ${de(R.H.kraft.liter, 1)} Liter (angenommen).`}</p>`;
     if (!gegen) return oben;
     const nach = gegen.L.slice().sort((a, b) => b.eur[1] - a.eur[1]);
     return `${oben}<table class="ff-tab"><tbody>${nach
@@ -465,12 +512,7 @@ ${kauf}`;
     return `<div class="ff-stufen" role="group" aria-label="Stufe">${A.STUFEN.map(s => `<button type="button" data-stufe="${s.id}" aria-pressed="${s.id === Z.stufe}">${esc(s.name)}</button>`).join('')}</div>
 <p class="ff-satz">${st ? (st.id === 'heute' && Z.hat.length ? `So arbeitet ihr jetzt, mit ${Z.hat.length === 1 ? 'einer Neuerung' : `${Z.hat.length} Neuerungen`} seit dem Anfang.` : esc(st.satz)) : 'Eigene Mischung.'}</p>
 <div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
-<div class="ff-neben" title="Holz, Verbrauch, Benzin und eure Zeit">${spalten(J)
-      .map(
-        q =>
-          `<span${q.id === Z.stufe ? ' class="an"' : ''}><small>${esc(q.name)}</small><b>${de(q.K.alles)} €</b></span>`
-      )
-      .join('')}<button type="button" class="ff-link" data-akt="kosten">Kosten<br>je Brett</button></div>
+${preise(J)}
 <p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
 ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
 ${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : J.cnc ? `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>` : ''}</div>
@@ -523,6 +565,10 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       Z.stufe = d.stufe;
       F.schritt = null;
       merke();
+      return true;
+    }
+    if (d.kosten) {
+      F.kosten = d.kosten;
       return true;
     }
     if (d.laden) {
