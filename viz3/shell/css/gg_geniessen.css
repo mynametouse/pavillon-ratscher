@@ -2,9 +2,17 @@
    also for what comes later; what stays is what one uses (a talk, the harvest, a machine's window, the piano, resting) and three things of its own: the
    sign at a thing, a quiet line, the way back. */
 body[data-gggenuss="2"] #p-3d>*{transition:opacity .6s ease}
-body[data-gggenuss="1"] #p-3d>:not(#stage):not(#gggwink):not(#gggzeile):not(#gggzurueck):not(#loading):not(#menu):not(#npcpanel):not(#npcsub):not(#machwin):not(#gearwin):not(#werkbuch):not(#clockwin):not(#invwin):not(#piano):not(#ggernte):not(#toast):not(.vw-bleibt):not(.ggg-bleibt),
+body[data-gggenuss="1"] #p-3d>:not(#stage):not(#gggwink):not(#gggzeile):not(#gggzurueck):not(#loading):not(#menu):not(#npcpanel):not(#npcsub):not(#machwin):not(#gearwin):not(#werkbuch):not(#clockwin):not(#invwin):not(#piano):not(#ggernte):not(#toast):not(#actrow):not(.vw-bleibt):not(.ggg-bleibt),
 body[data-gggenuss="1"] #stage>:not(canvas):not(#gggaestesp):not(#gggaestebild):not(.vw-bleibt):not(.ggg-bleibt){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .45s ease,visibility 0s .45s!important}
 body[data-gggenuss="1"] header.top{display:none}
+/* of the action row only what the kitchen makes of the basket stays: key, small picture, name – like the sign at a thing, no buttons (gg/gg_kochen.js) */
+body[data-gggenuss="1"] #actrow>:not(#ggkoch){display:none!important}
+body[data-gg][data-gggenuss="1"] #p-3d>#actrow{left:12px;right:12px;bottom:84px!important;transform:none;max-width:none;margin-inline:auto}
+body[data-gggenuss="1"] #ggkoch{gap:30px}
+body[data-gggenuss="1"] #ggkoch button{gap:5px;max-width:none;padding:4px 0;background:none;box-shadow:none;opacity:1!important;color:#fffaf0;font:600 14.5px/1.2 var(--f-body);white-space:nowrap;text-shadow:0 0 2px rgba(18,20,14,.9),0 1px 3px rgba(18,20,14,.75),0 0 16px rgba(18,20,14,.55)}
+body[data-gggenuss="1"] #ggkoch b{font-weight:600}
+body[data-gggenuss="1"] #ggkoch kbd{order:-1;flex:none;display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;padding:0;border:0;border-radius:50%;background:rgba(24,24,20,.58);box-shadow:inset 0 0 0 1.25px rgba(255,250,240,.72),0 1px 7px rgba(0,0,0,.3);font:600 11.5px/1 var(--f-body);text-shadow:none;opacity:1}
+body[data-gggenuss="1"][data-ggkoch] #p-3d>:is(#toast,#npcsub.think){bottom:154px}
 
 /* ---- the button at the lever: calm, in the green of the garden ---- */
 #gghebel .gg-genuss{display:flex;align-items:center;gap:7px;height:36px;margin:0 3px 0 5px;padding:0 14px 0 11px;border:0;border-radius:10px;background:var(--gg-okbg);color:var(--gg-okfg);font:600 13px/1 var(--f-body);white-space:nowrap;cursor:pointer}

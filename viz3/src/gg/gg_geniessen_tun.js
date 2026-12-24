@@ -4,6 +4,7 @@
 // (PLAY.sit, resting: gg/gg_verweilen.js), the fires (gg/gg_feuer.js), the lights of the evening (time/abend.js), the page's own sounds. A thought is one short
 // line, never advice. Only while one enjoys the garden: in the planner nothing new asks for attention.
 //   GGGENTUN.nah()   the entries near the walker, each { id, r, prio, label(), pos(), run() } as KERN.act has them – made once per thing
+//   GGGENTUN.wiese() the lawn before one's feet, for who looks at nothing else, or null
 //   GGGENTUN.weg()   what was put out for this walk (a tray on a table, small flames) goes again; the draft never knew of it
 // A new thing: one line in DING (loose things by their id in gg/gg_dinge_daten.js) or in BAU (types of the catalogue).
 import { KERN } from '../core/kern.js';
@@ -597,22 +598,21 @@ export const GGGENTUN = (() => {
       out.push(eintrag('t' + i, LEHNEN, { L: null, baum: t, stamm, pos: () => [t[0], t[1], boden(t[0], t[1]) + 1.2] }));
     });
   }
-  function gras(out) {
-    // only who looks down at the grass before his feet is asked: it lies everywhere
-    if (P.pitch > -36 || P.air || surfType(P.x, P.y, P.feet) !== 'grass' || STREAM.inDitch(P.x, P.y, 0.6)) return;
-    const a = (P.yaw * Math.PI) / 180;
-    out.push(
-      eintrag('gras', GRAS, {
-        L: null,
-        pos: () => {
-          // (it lies where one looks)
-          const l = Math.min(1.5, 1.6 / Math.max(0.5, Math.tan((-P.pitch * Math.PI) / 180))),
-            x = P.x + Math.sin(a) * l,
-            y = P.y + Math.cos(a) * l;
-          return [x, y, boden(x, y)];
-        },
-      })
-    );
+  // only who looks down at the grass before his feet, and at nothing else, is asked: it lies everywhere
+  function wiese() {
+    if (P.pitch > -36 || P.air || (P.speed || 0) > 0.3) return null;
+    if (surfType(P.x, P.y, P.feet) !== 'grass' || STREAM.inDitch(P.x, P.y, 0.6)) return null;
+    return eintrag('gras', GRAS, {
+      L: null,
+      pos: () => {
+        // (it lies where one looks)
+        const a = (P.yaw * Math.PI) / 180,
+          l = Math.min(1.5, 1.6 / Math.max(0.5, Math.tan((-P.pitch * Math.PI) / 180))),
+          x = P.x + Math.sin(a) * l,
+          y = P.y + Math.cos(a) * l;
+        return [x, y, boden(x, y)];
+      },
+    });
   }
   const nahBei = (L, w) => {
     const o = L.B.o || {};
@@ -637,7 +637,6 @@ export const GGGENTUN = (() => {
         ausDingen(id, I, L, out);
     }
     baeume(out);
-    if (!out.length) gras(out);
     return out;
   }
   function weg() {
@@ -647,6 +646,6 @@ export const GGGENTUN = (() => {
     E.clear();
     markDirty(true);
   }
-  return { S, nah, weg, DING, BAU, E, GEDECKT };
+  return { S, nah, wiese, weg, DING, BAU, E, GEDECKT };
 })();
 window.GGGENTUN = GGGENTUN;

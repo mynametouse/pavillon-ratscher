@@ -52,6 +52,7 @@ export const GGGENUSS = (() => {
     x: 0,
     y: 0,
     zeit: null, // the light chosen here
+    gras: 0, // one looks at the lawn before one's feet since
     tAb: 0, // T is held since
     tRad: false,
     tSoll: null,
@@ -402,9 +403,10 @@ export const GGGENUSS = (() => {
     if (GGANSICHT.fliegt || NPCUI.cur()) return (S.war = null);
     const z = PLAY.zweite && !PLAY.carry && !PLAY.seat ? safe(() => PLAY.zweite(), null) : null;
     AB.z = z && z.allein ? z : null;
-    const L = [];
-    // (with full hands one does not lay the table, lie down in the grass …)
-    for (const a of AB.z ? K : K.concat(safe(() => GGGENTUN.nah(), []))) {
+    const L = [],
+      topf = kocht() && K.find(q => q.id === 'ggkorb');
+    // (with full hands one does not lay the table, lie down in the grass …; and where the basket is enough for a meal, the kitchen is there to cook it)
+    for (const a of AB.z || topf ? K : K.concat(safe(() => GGGENTUN.nah(), []))) {
       const p = safe(() => val(a.pos), null);
       if (!p || !Number.isFinite(p[0])) continue;
       const r = val(a.r) || 1.6;
@@ -424,7 +426,14 @@ export const GGGENUSS = (() => {
       pitch: (Math.asin(Math.max(-1, Math.min(1, _r.y))) * 180) / Math.PI,
       war: S.war && S.war.id,
     });
-    return (S.war = i >= 0 ? huelle(L[i].a) : AB.z ? huelle(AB) : null);
+    const seit = S.gras;
+    S.gras = 0;
+    if (i >= 0) return (S.war = huelle(L[i].a));
+    if (topf || AB.z) return (S.war = huelle(topf || AB));
+    // (the lawn: only for who stands and looks down at it for a while)
+    const w = PLAY.seat ? null : safe(() => GGGENTUN.wiese(), null);
+    if (w) S.gras = seit || S.uhr;
+    return (S.war = w && S.uhr - S.gras > 0.8 ? huelle(w) : null);
   }
   function klick() {
     if (GGANSICHT.fliegt) return true;
@@ -437,7 +446,9 @@ export const GGGENUSS = (() => {
   function wink(dt) {
     const h = PLAY.hold,
       frei = !PLAY.seat && !NPCUI.cur() && !GGANSICHT.fliegt && !HUD.open,
-      a = frei ? (h ? h.a : PLAY.best) : null,
+      best = frei ? (h ? h.a : PLAY.best) : null,
+      // (what the kitchen makes of the basket stands below in small pictures, with its keys: gg/gg_kochen.js, the style in css/gg_geniessen.css)
+      a = best && best.id === 'ggkorb' && kocht() ? null : best,
       text = a ? safe(() => (h ? val(a.holdLabel) : '') || a.label(), '') : '';
     let id = '',
       t = '',
@@ -447,10 +458,9 @@ export const GGGENUSS = (() => {
     if (text) {
       id = a.id;
       t = text;
-      // (a dish has its name each time)
-      dot = !h && !(id === 'ggkorb' && kocht()) && (oft()[R.art(text)] || 0) >= OFT;
+      dot = !h && (oft()[R.art(text)] || 0) >= OFT;
       p = safe(() => val(a.pos), null);
-    } else if (frei && !h) {
+    } else if (frei && !h && !best) {
       // something in the hand: how it is put down
       const q = $('act2'),
         s = q && !q.hidden ? q.textContent.split('  ·  ')[0] : '';

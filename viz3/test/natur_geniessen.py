@@ -293,13 +293,13 @@ def main():
             if BILDER:
                 foto('teich_sitzen', 1)
             pg.keyboard.press('Escape')
-            steps(14)
+            steps(40)
             ck('feet in the pond, and up again', a['wink'] == 'Füße ins Wasser' and sitz and E("!PLAY.seat && GGGENUSS.an"), json.dumps(a, ensure_ascii=False))
 
             # ---------------- a word the first time, then a dot ----------------
             E(f"GT.vor({D['laterne']}, 'Laterne', 1.4)")
             a = wink()
-            ck('used once it is only a dot', a['wink'] == '•', json.dumps([a, J("GGGENUSS.oft()")], ensure_ascii=False))
+            ck('used once it is only a dot, nothing about the grass around it', a['wink'] == '•', json.dumps([a, J("GGGENUSS.oft()")], ensure_ascii=False))
 
             # ---------------- evening and night ----------------
             t0 = E("CLOCK.t")
