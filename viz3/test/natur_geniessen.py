@@ -215,6 +215,10 @@ def main():
             E(f"GT.vor({D['bank']}, 'Hinsetzen', 1.7)")
             nah = wink()
             ck('a sign only close to the bench and looking at it', fern['wink'] == '' and vorbei['wink'] == '' and nah['wink'] == 'Hinsetzen', json.dumps([fern['wink'], vorbei['wink'], nah], ensure_ascii=False))
+            # (it is set with the camera of the last picture drawn and then follows softly: give a slow machine these pictures)
+            for _ in range(6):
+                steps(5)
+                raf(1)
             q = J("(() => { const r = document.querySelector('#gggwink').getBoundingClientRect(); return [r.left + 12, r.top + 12, innerWidth, innerHeight, document.querySelectorAll('#gggwink').length]; })()")
             ck('… at the thing, in the middle of the picture', 0.2 < q[0] / q[2] < 0.8 and 0.2 < q[1] / q[3] < 0.95, json.dumps(q))
             bild('bank')
