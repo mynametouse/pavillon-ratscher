@@ -244,6 +244,32 @@ with lib.browser() as b:
     def zusehen_b(): zusehen('b')
     def zusehen_c(): zusehen('c')
 
+    # ---- V41: one film with the router in it: where it stands, the film goes on there by itself and comes back from it ----
+    def durch():
+        try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
+        except Exception: print('note: the figure is not loaded yet', flush=True)
+        E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'eiche', gravur: '', rille: true, unten: 'schweizer' }); GGFKETTE.merke(); 0"); oeffne()
+        f = J("(() => { const r = GGFERTIGUNG.stelle(); return [r === false, GBAU.state.items.filter(q => q.typ === 'fert-fraese').length]; })()"); steps(6); warte(0.6, 6); E("GGFRAESE.S.an && GGFRAESE.zu && GGFRAESE.zu(); 0"); steps(4); ck('a router is set up beside the workshop', f[1] == 1, json.dumps(f))
+        oeffne(); klick('#ggfertigung [data-stufe="halb"]'); klick('#ggfertigung [data-akt="block"]'); warte(1.2, 12)
+        E("GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'stapel').t0 + 5.4); GGFBLOCK.lauf(true); 0"); L = []
+        for i in range(260):
+            steps(1, 0.1); q = J("[GGFBLOCK.S.an ? GGFBLOCK.wo.s.id + '/' + GGFBLOCK.S.halt : '', !!GGFRAESE.S.an, !!GGFRAESE.S.film]")
+            if not L or L[-1] != q: L.append(q)
+            if q[1]: break
+            if i % 20 == 19: time.sleep(0.2)
+        seite('durch_halt'); ck('where the router stands the film goes on there by itself', bool(L) and L[-1][1] and L[-1][2], json.dumps(L))
+        for _ in range(80):
+            if E("!!(GGFRAESE.netz && GGFRAESE.netz.bild && GGFRAESE.netz.bild.fertig)"): break
+            steps(2)
+        steps(30); seite('durch_fraese'); E("GGFRAESE.springe(GGFRAESE.S.prog.t - 0.4); GGFRAESE.lauf(true); 0"); L = []
+        for i in range(300):
+            steps(1, 0.1); q = J("[!!GGFRAESE.S.an, GGFBLOCK.S.an ? GGFBLOCK.wo.s.kap : '', !!(GGFBLOCK.S.an && GGFBLOCK.S.lauf)]")
+            if not L or L[-1] != q: L.append(q)
+            if not q[0] and q[2]: break
+            if i % 20 == 19: time.sleep(0.2)
+        steps(20); seite('durch_weiter'); ck('… and comes back from it: sanding, by itself', bool(L) and not L[-1][0] and L[-1][1:] == ['hand', True], json.dumps(L))
+        E("GGFBLOCK.zu(); 0"); warte(0.8, 6); E("for (const q of GBAU.state.items.filter(q => q.typ === 'fert-fraese')) GBAU.remove(q.id); 0"); steps(3)
+
     # ---- V30: from the blank to the sanded board by hand, as they do it today, at the machines of the workshop and on a bench ----
     def hand():
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
@@ -475,7 +501,7 @@ with lib.browser() as b:
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:block"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="nimm:498x300x35"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
-        teil('kette', kette); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c)
+        teil('kette', kette); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()
