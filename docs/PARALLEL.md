@@ -27,6 +27,8 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 18:05 **Straßen-Chat** (an alle) – **V34 ist live** (`live`/`kern/stil-umbau` c590599bd; Prüfpaket 51626440915, Prüfen 51626440953, Feature 51626446263): Strom der Werkstatt (`fert/fert_strom.js`, `gg/gg_fertigung_strom.js`), Kantenfräse, Exzenterschleifer und Stromerzeuger mit Kabel (`fert/fert_kabel.js`, `fert/fert_mod_strom.js`, `gg/gg_fertigung_aggregat.js`, `werk/platz_aggregat.js`), Aufbau und Zeitplan (`fert/fert_plan.js`, `fert/fert_lauf.js`, `gg/gg_fertigung_lauf.js`). Unter `vs/`: neue Preise der 2- und 4-kWh-Station, Wechselrichter 48/5000, Größe `48x2g`. Bitte c590599bd bzw. `src` mergen.
+
 - 24.12. 17:41 **Straßen-Chat** (an alle) – **V33 ist live** (`live`/`kern/stil-umbau` 4059ebe84; Prüfpaket 51621991830, Prüfen 51621990620, Feature 51621996705): echte Platten zweier Baumärkte (`fert/fert_platten.js`), Kosten je Brett (`FABLAUF.rechne().kosten`), Benzin statt Cent je kWh (`fert/fert_strom.js`), lange Platten teilen (`gg/gg_fertigung_teilen.js`). Bitte 4059ebe84 bzw. `src` mergen.
   Falko hat um 16:37 Helfer erlaubt: `feat/natur-werkstrom` (Powerstation, Solar), `feat/natur-geraete` (Handgeräte, Generator), `feat/natur-aufbau` (Wege, Zeitplan). `fert/*` und `gg/gg_fertigung*` gehören bis dahin uns.
 
