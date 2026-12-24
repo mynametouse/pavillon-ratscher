@@ -390,21 +390,6 @@ export const GGKORB = (() => {
     if (traegt() && ab(true)) e.preventDefault();
   });
   // ---------------- E: the basket, the plates ----------------
-  // „Garten genießen“ (gg/gg_geniessen.js) knows only E and the click, at what one looks at: there a free table top is such a thing, too
-  KERN.act({
-    id: 'ggabstellen',
-    r: 1.7,
-    gest3: null,
-    prio: -1,
-    label: () =>
-      window.GGGENUSS && window.GGGENUSS.an && S.zeig && S.ziel && S.ziel.art === 'platte' && traegt() && !spielt() && !S.zug
-        ? traegt() === KORB
-          ? 'Korb abstellen'
-          : 'Teller abstellen'
-        : null,
-    pos: () => (S.ziel ? [S.ziel.x, S.ziel.y, S.ziel.z] : null),
-    run: () => ab(true),
-  });
   KERN.act({
     id: 'ggkorb',
     r: 1.55,
@@ -689,7 +674,7 @@ export const GGKORB = (() => {
         // on a top always, on the ground only when one looks down to it
         S.zeig = !!o && (o.art === 'platte' || P.pitch < -33);
         ring(S.zeig ? o : null, form(t === KORB ? null : t));
-      } else if (S.ruhig <= 0.18 && S.zeig) {
+      } else if (S.zeig && (S.ruhig <= 0.18 || (!da && hypot(blick.x - P.x, blick.y - P.y) > 0.7))) {
         S.zeig = false;
         S.ziel = null;
         blick.um = null;

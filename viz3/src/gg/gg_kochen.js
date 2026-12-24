@@ -8,7 +8,7 @@
 //     ich: [x, y], leer(an): takes away what stands on the plate }
 //   GGKOCHEN.kueche()  the one in reach    .vorschlaege()    .koche(i, sofort)    .zustand()  (tests)
 import * as THREE from 'three';
-import { $, cam, scene, stage } from '../core/head.js';
+import { $, cam, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
 import { PLAY, SFX } from '../game/play.js';
@@ -261,40 +261,14 @@ export const GGKOCHEN = (() => {
     return (U.el = el);
   }
   let html0 = '';
-  // „Garten genießen“ (gg/gg_geniessen.js) has no row of buttons: there a sign at the basket says what E does, the others stand as small lines below it
-  const genuss = () => !!(window.GGGENUSS && window.GGGENUSS.an);
-  function platz(el) {
-    const row = $('actrow'),
-      g = genuss();
-    if (g === el.classList.contains('ggg-bleibt')) return;
-    el.classList.toggle('ggg-bleibt', g);
-    el.style.transform = '';
-    if (g) row.parentNode.appendChild(el);
-    else row.insertBefore(el, row.firstChild);
-    ort.x = NaN;
-  }
-  const ort = { x: NaN, y: 0, p: new THREE.Vector3() };
-  function zeilen(dt) {
-    const o = G.U.steht,
-      el = U.el;
-    if (!o || !el) return;
-    const W = stage.clientWidth,
-      H = stage.clientHeight,
-      v = ort.p.set(o.x, o.z + 0.37, -o.y).project(cam),
-      x = max(W * 0.2, min(W * 0.74, ((v.x + 1) / 2) * W)),
-      y = max(H * 0.24, min(H * 0.78, ((1 - v.y) / 2) * H)),
-      k = Number.isFinite(ort.x) ? 1 - Math.exp(-dt * 14) : 1;
-    ort.x = k === 1 ? x : ort.x + (x - ort.x) * k;
-    ort.y = k === 1 ? y : ort.y + (y - ort.y) * k;
-    el.style.transform = `translate3d(${ort.x.toFixed(1)}px,${ort.y.toFixed(1)}px,0)`;
-  }
   // E is the first of them only while the button means the basket: one can look at the kettle meanwhile
+  let eins = true;
   function taste() {
-    const an = !!PLAY.best && PLAY.best.id === 'ggkorb',
-      w = an ? '1' : '2';
-    if (document.body.dataset.ggkoch === w) return;
-    document.body.dataset.ggkoch = w;
-    const b = U.el && U.el.querySelector('kbd');
+    const an = !!PLAY.best && PLAY.best.id === 'ggkorb';
+    if (an === eins || !U.el) return;
+    eins = an;
+    U.el.classList.toggle('anderes', !an);
+    const b = U.el.querySelector('kbd');
     if (b) b.textContent = an ? 'E' : '1';
   }
   function zeige(an) {
@@ -302,16 +276,17 @@ export const GGKOCHEN = (() => {
     if (an) {
       const el = mache();
       if (!el) return;
-      platz(el);
       const h = U.L.map(
         (v, i) =>
           `<button type="button" data-i="${i}" title="${esc(v.nimmt.map(([s, kg]) => E.menge(s, kg)).join(', '))}"><img alt="" src="${B.bildchen('gericht', { g: v.g }, 46)}"><b>${esc(v.name)}</b><kbd>${i ? i + 1 : 'E'}</kbd></button>`
       ).join('');
       if (h !== html0) {
         el.innerHTML = html0 = h;
-        delete document.body.dataset.ggkoch;
+        el.classList.remove('anderes');
+        eins = true;
       }
       el.hidden = false;
+      document.body.dataset.ggkoch = '1';
       taste();
     } else {
       if (U.el) U.el.hidden = true;
@@ -321,16 +296,21 @@ export const GGKOCHEN = (() => {
   // hands free, the basket set down, nothing under way
   const frei = () => !G.U.trage && !GGKORB.S.zug && !KU.SP.L && !PLAY.seat && !G.U.lauf && GGKORB.traegt() !== 'teller',
     bereit = () => !!U.K && frei();
-  // 2 and 3 choose the others (1 the first): before the bar of things gets the digits
+  // 2 and 3 choose the others (1 the first). In the planner the frame hands out the keys, its quick bar makes room meanwhile (gg/gg_schnell.js sichtbar);
+  // elsewhere they are taken before the game's bar of things gets them
+  const waehlt = i => U.zeigt && !!U.L[i];
+  (window.GGQ = window.GGQ || []).push(g => {
+    for (let i = 0; i < 3; i++) g.taste(String(i + 1), e => e.repeat || koche(i), { wenn: () => waehlt(i) });
+  });
   window.addEventListener(
     'keydown',
     e => {
-      if (!U.zeigt || e.repeat || e.ctrlKey || e.metaKey || e.altKey || HUD.open || HUD.invOpen) return;
-      const m = /^Digit([1-3])$/.exec(e.code || '');
-      if (!m || !U.L[+m[1] - 1]) return;
+      if ((window.GG && GG.on) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || HUD.open || HUD.invOpen) return;
+      const m = /^[1-3]$/.exec(e.key || '');
+      if (!m || !waehlt(+m[0] - 1)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      koche(+m[1] - 1);
+      koche(+m[0] - 1);
     },
     true
   );
@@ -1399,10 +1379,7 @@ export const GGKOCHEN = (() => {
         if (q.t <= 0) q.m.visible = false;
         markDirty();
       }
-    if (U.zeigt) {
-      taste();
-      if (U.el && U.el.classList.contains('ggg-bleibt')) zeilen(dt);
-    }
+    if (U.zeigt) taste();
     uhr -= dt;
     if (uhr > 0) return;
     uhr = 0.22;
@@ -1449,7 +1426,10 @@ export const GGKOCHEN = (() => {
     },
     // (tests) one stands before the kitchen whose name begins so, the basket beside its board
     vor(id) {
-      if (id === 'wagen' && CV.anchor) {
+      if (id === 'bungalow') {
+        const w = Q.imHaus(1.36, 1.28, 0.14);
+        [P.x, P.y, P.feet] = [w.x, -w.z, 0.14];
+      } else if (id === 'wagen' && CV.anchor) {
         const w = CV.anchor.localToWorld(v3(-0.1, CV.zf, 0.1));
         [P.x, P.y, P.feet] = [w.x, -w.z, w.y];
       }

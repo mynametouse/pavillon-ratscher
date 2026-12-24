@@ -233,24 +233,32 @@ export const GGABLAGE = (() => {
     }
     return null;
   }
-  // Behind the figure (third person) one does not look at the place: the nearest free top before it, a hand to the side first – there it is seen past the figure
-  const SEITE = [24, -24, 0, 42, -42],
-    HOEHE = [-52, -43, -35, -28];
+  // Behind the figure (third person) one does not look at the place: the nearest free top before it, a hand to the side – there it is seen past the figure
+  const SEITE = [24, -24, 0, 42, -42], // degrees beside the way the figure looks
+    HOEHE = [-52, -43, -35, -28],
+    VERSATZ = [0.36, -0.42, 0]; // m beside a top straight ahead: over the right shoulder first, where the camera is
   function vorDerFigur(f, reich) {
-    const O = [P.x, P.y, P.feet + (P.eyeH || 1.62)];
+    const O = [P.x, P.y, P.feet + (P.eyeH || 1.62)],
+      a0 = (P.yaw * PI) / 180,
+      ok = (x, y) => hypot(x - P.x, y - P.y) <= reich && hypot(x - P.x, y - P.y) > 0.3;
     let mal = 0;
     for (const s of SEITE)
       for (const h of HOEHE) {
-        const a = ((P.yaw + s) * PI) / 180,
+        const a = a0 + (s * PI) / 180,
           b = (h * PI) / 180,
           q = R.strahl(OBEN, no, O, [sin(a) * cos(b), cos(a) * cos(b), sin(b)], 2.4);
-        if (!q || hypot(q.x - P.x, q.y - P.y) > reich + 0.35) continue;
-        const p = R.platz(R.feld(T, n, q.x, q.y, q.z, 0.62, null, f.h + 0.02), f, q.x, q.y, (-P.yaw * PI) / 180, {
-          weit: 0.4,
-          ok: (x, y) => hypot(x - P.x, y - P.y) <= reich && hypot(x - P.x, y - P.y) > 0.3,
-        });
-        if (p)
-          return Object.assign(p, { z: q.z, art: abs(q.z - boden(q.x, q.y)) < 0.03 ? 'boden' : 'platte', blick: q.t });
+        if (!q || hypot(q.x - P.x, q.y - P.y) > reich + 0.3) continue;
+        for (const v of s ? [0] : VERSATZ) {
+          const x = q.x + cos(a0) * v,
+            y = q.y - sin(a0) * v,
+            p = R.platz(R.feld(T, n, x, y, q.z, 0.62, null, f.h + 0.02), f, x, y, -a0, { weit: v ? 0.24 : 0.4, ok });
+          if (p)
+            return Object.assign(p, {
+              z: q.z,
+              art: abs(q.z - boden(p.x, p.y)) < 0.03 ? 'boden' : 'platte',
+              blick: q.t,
+            });
+        }
         if (++mal > 2) return null;
         break; // (the next side)
       }
@@ -261,7 +269,7 @@ export const GGABLAGE = (() => {
     if (o.jetzt && !frisch(P.x, P.y, P.feet)) ganz();
     if (!um || hypot(um.x - P.x, um.y - P.y) > 1.1) return null;
     if (CAM3.on && !o.tief) {
-      const p = vorDerFigur(f, o.reich || 1.3);
+      const p = vorDerFigur(f, (o.reich || 1.3) + 0.14);
       if (p) return p;
     }
     const { o: O, d } = blick(o.tief),

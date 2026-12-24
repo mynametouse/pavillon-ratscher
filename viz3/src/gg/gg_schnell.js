@@ -113,6 +113,7 @@ export const GGSCHNELL = (() => {
   function sichtbar() {
     if (!S.an || HUD.open || PLAN.on) return false;
     if (document.body.dataset.gggaeste) return false; // natur-gaeste: a party is on, the number keys belong to it
+    if (document.body.dataset.ggkoch) return false; // natur-korb: the kitchen offers dishes, 1 to 3 choose one (gg/gg_kochen.js)
     if (P.mode === 'walk') return !PLAY.seated();
     return P.mode === 'orbit';
   }
