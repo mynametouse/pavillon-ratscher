@@ -138,3 +138,28 @@ test('coming in one looks where the garden is, not at a wall', () => {
   const z = R.blick([0, 0], 0, D, (x, yy) => x > 1 && x < 4 && yy > 1 && yy < 4);
   assert.ok(z < y || z > 340, String(z));
 });
+
+test('every thing that got a use of its own is one of the catalogue', async () => {
+  const { readFileSync } = await import('node:fs'),
+    { GBKAT } = await import('../../src/gbau/gb_katalog.js'),
+    { GBINNEN } = await import('../../src/gbau/gb_innen.js');
+  await import('../../src/gg/gg_dinge_daten.js');
+  const text = readFileSync(new URL('../../src/gg/gg_geniessen_tun.js', import.meta.url), 'utf8'),
+    keys = n =>
+      [
+        ...text
+          .split(`const ${n} = {`)[1]
+          .split('\n  };')[0]
+          .matchAll(/^ {4}'?([a-z0-9-]+)'?:/gm),
+      ].map(m => m[1]),
+    typen = new Set(GBKAT.TYPEN.map(t => t.id));
+  assert.ok(keys('BAU').length > 30 && keys('DING').length > 30);
+  assert.deepEqual(
+    keys('BAU').filter(k => !typen.has(k)),
+    []
+  );
+  assert.deepEqual(
+    keys('DING').filter(k => !GBINNEN.ding(k)),
+    []
+  );
+});

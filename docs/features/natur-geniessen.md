@@ -26,13 +26,15 @@ gartens“.
 | M                             | Menü des Spiels                                                                              |
 
 Alles vom Planen ist weg: Leisten, Karten, Maße, Umrisse, Griffe, „anfassen“. Ein Hinweis erscheint nur, wenn du nah vor etwas stehst und es anschaust: zwei,
-drei Wörter direkt am Ding, immer nur einer. Hast du so etwas schon einmal benutzt, ist es nur noch ein kleiner heller Punkt.
+drei Wörter direkt am Ding, immer nur einer. Hast du so etwas schon einmal benutzt, ist es nur noch ein kleiner heller Punkt. Auch die Kurzmeldungen des
+Spiels schweigen; ein Satz kommt nur, wenn du selbst etwas tust.
 
 ## Was du tun kannst
 
-- **Ausruhen:** Bank, Stuhl, Sessel, Sofa, Bett, Liege, Hängematte, Schaukel, Wanne. Neu dazu: Bänke und Hocker aus Stammholz, die Schwebebank (sie schwingt
-  ein paar Mal nach), Rand von Holzdeck, Steg, Terrasse und Trockenmauer, an einen Baum lehnen, ins Gras legen (nach unten schauen).
-- **Feuer und Küche:** Feuerstelle und Ofen brennen mit einem Tastendruck. Neu: Grill, Gas- und Holzherd der Außenküche, Hände waschen, Kräuter hacken.
+- **Ausruhen:** Bank, Stuhl, Sessel, Sofa, Bett, Liege, Hängematte, Schaukel, Wanne. Neu dazu: Bänke und Hocker aus Stammholz, die Bank am Wasser, die
+  Schwebebank (sie schwingt ein paar Mal nach), Rand von Holzdeck, Steg, Terrasse und Trockenmauer, an einen Baum lehnen, ins Gras legen (nach unten schauen).
+- **Feuer und Küche:** Feuerstelle, Feuerschale und Ofen brennen mit einem Tastendruck. Neu: Grill, Gas- und Holzherd der Außenküche, Hände waschen, Kräuter
+  hacken.
 - **Licht:** Laternen und Lampen einzeln; an Gartenleuchten alle zusammen.
 - **Wasser:** Dusche, Brunnen, Zuber. Neu: Füße in den Teich, Hand in den Bachlauf, Gießkanne, Vogeltränke.
 - **Tisch:** Tee hinstellen, dann einen Schluck trinken.
@@ -53,4 +55,6 @@ drei Wörter direkt am Ding, immer nur einer. Hast du so etwas schon einmal benu
 - Gemerkt wird nur, wie oft etwas benutzt wurde (`pav-gg-genuss-v1`), damit aus dem Wort ein Punkt wird.
 - Haken in fremden Dateien sind mit `natur-geniessen` markiert: `game/play.js`, `gg_rahmen.js`, `gg_fenster.js`, `gg_ansicht.js`, `gg_griff.js`, `gg_nur.js`,
   `gg_feuer.js` (kleine Flammen, Löschen), `gb_mehr_hirnholz.js` (Plätze der Küchenteile).
-- Tests: `viz3/test/unit/natur_geniessen.test.mjs`, im Browser `viz3/test/natur_geniessen.py`.
+- Was sonst von selbst spräche, wartet: `PLAY.think` fragt `GGGENUSS.still()`, Kurzmeldungen zeigt das CSS nur mit `body[data-gggtat]` (kurz nach einer Tat).
+- Tests: `viz3/test/unit/natur_geniessen.test.mjs`, im Browser `viz3/test/natur_geniessen.py` (`:leicht` für wenig Speicher, `:bilder` nur Bilder, ein Gang
+  durch den Abendgarten).
