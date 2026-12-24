@@ -371,3 +371,5 @@ Unsicher bleiben: Holz, das im Laden gekauft wurde, fehlt in dem Vergleich (mehr
 Prüfungen: `viz3/test/unit/fert_messen.test.mjs` (jede Menge kommt zurück, wie sie eingetippt wurde, und kostet entsprechend, für alle Größen), `fert_platten.test.mjs` (zweite Rechnung), `natur_fertigung:kette` (sieben Felder, eintragen, wieder schätzen).
 
 **V38 online seit 24.12.2026, 21:48** (d86b48f9e): Prüfpaket 51661469055, Prüfen 51661469037, Feature 51661473619.
+
+**V39 online seit 24.12.2026, 23:21** (22370dd31): Prüfpaket 51674729509, Prüfen 51674729460, Feature 51674699334.
