@@ -1836,6 +1836,8 @@ export const GGERNTEKUECHE = (() => {
     hausDa,
     imHaus,
     HERD,
+    // 1: the trunk stays upright, only the head bends down over the worktop (gg/gg_ernte_hand.js); 0: it goes with the look
+    rumpf: auf => (HAND.auf = auf),
     // out of the look over the shoulder first; back into it at the end (auf)
     drittes(f) {
       SP.v3 = true;

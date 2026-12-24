@@ -1,0 +1,13 @@
+# feat/natur-korb (V40): the basket set down and taken again, cooking from it, the plate carried out and eaten, all there after a reload (korb); the other
+# kitchens: the caravan's, an outdoor one, a small one in a planned house (kuechen)
+natur_ernte:korb
+natur_ernte:kuechen
+# what was there before: picking, the rack, jam at the bungalow's stove, the fire and its table
+natur_ernte:ernte
+natur_ernte:vorrat,feuer
+# neighbours it touches: the pot on the bungalow's stove, the caravan's inside, today's garden table, E and Q (game/play.js), the bar while one rests, the walk
+natur_haus1
+natur_haus2:bilder
+natur_verweilen
+garten_bestand
+natur_erleben:film,tempo

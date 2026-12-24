@@ -1,10 +1,109 @@
 /* natur-korb: what the kitchen offers, small pictures in the row of the action button (gg/gg_kochen.js) */
-#ggkoch{display:flex;gap:8px;pointer-events:auto}
-#ggkoch[hidden]{display:none}
-#ggkoch button{display:flex;align-items:center;gap:9px;font:500 14px/1.15 var(--f-body);color:var(--ov-ink-on);background:var(--ov-bg-on);border:0;border-radius:14px;padding:5px 12px 5px 6px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.25);text-align:left;max-width:210px}
-#ggkoch button:not(:first-child){font-size:13px;opacity:.92}
-#ggkoch img{width:44px;height:44px;flex:none;object-fit:contain}
-#ggkoch b{font-weight:500}
-#ggkoch kbd{font:500 11px/1 var(--f-mono);border:1px solid currentColor;border-radius:5px;padding:4px 6px;opacity:.6}
-body[data-ggkoch="1"] #doorbtn{display:none}
-body[data-ggkoch="1"] #actrow{flex-wrap:wrap;row-gap:8px}
+#ggkoch {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+#ggkoch[hidden] {
+  display: none;
+}
+#ggkoch button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 500 14px/1.15 var(--f-body);
+  color: var(--ov-ink-on);
+  background: var(--ov-bg-on);
+  border: 0;
+  border-radius: 14px;
+  padding: 5px 12px 5px 6px;
+  cursor: pointer;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  text-align: left;
+  max-width: 210px;
+}
+#ggkoch button:not(:first-child) {
+  font-size: 13px;
+  opacity: 0.92;
+}
+#ggkoch img {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: contain;
+}
+#ggkoch b {
+  font-weight: 500;
+}
+#ggkoch kbd {
+  font: 500 11px/1 var(--f-mono);
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  padding: 4px 6px;
+  opacity: 0.6;
+}
+body[data-ggkoch='1'] #doorbtn {
+  display: none;
+}
+body[data-ggkoch] #actrow {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+/* „Garten genießen“: no buttons – small lines under the sign at the basket, which itself says what E does (gg/gg_geniessen.js) */
+#ggkoch.ggg-bleibt {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  margin: 18px 0 0 -12px;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+}
+#ggkoch.ggg-bleibt[hidden] {
+  display: none;
+}
+#ggkoch.ggg-bleibt button {
+  max-width: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  color: #fffaf0;
+  font: 600 14px/22px var(--f-body);
+  opacity: 0.9;
+  text-shadow:
+    0 0 2px rgba(18, 20, 14, 0.9),
+    0 1px 3px rgba(18, 20, 14, 0.75),
+    0 0 16px rgba(18, 20, 14, 0.55);
+}
+#ggkoch.ggg-bleibt b {
+  font-weight: 600;
+}
+#ggkoch.ggg-bleibt img {
+  display: none;
+}
+#ggkoch.ggg-bleibt kbd {
+  order: -1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(24, 24, 20, 0.58);
+  box-shadow:
+    inset 0 0 0 1.25px rgba(255, 250, 240, 0.72),
+    0 1px 7px rgba(0, 0, 0, 0.3);
+  font: 600 11.5px/1 var(--f-body);
+  text-shadow: none;
+  opacity: 1;
+}
+body[data-ggkoch='1'] #ggkoch.ggg-bleibt button:first-child {
+  display: none;
+}
+body[data-ggkoch='2'] #ggkoch.ggg-bleibt {
+  display: none;
+}

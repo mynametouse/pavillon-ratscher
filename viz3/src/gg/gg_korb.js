@@ -359,7 +359,12 @@ export const GGKORB = (() => {
       const t = traegt();
       if (t) {
         if (S.zeig && S.ziel)
-          return { label: t === KORB ? 'Korb abstellen' : 'Abstellen', run: () => ab(true), allein: true };
+          return {
+            label: t === KORB ? 'Korb abstellen' : 'Abstellen',
+            run: () => ab(true),
+            allein: true,
+            pos: [S.ziel.x, S.ziel.y, S.ziel.z],
+          };
       } else {
         const q = S.kueche && S.kueche.q ? S.kueche.q() : null;
         if (q) return q;
@@ -385,6 +390,21 @@ export const GGKORB = (() => {
     if (traegt() && ab(true)) e.preventDefault();
   });
   // ---------------- E: the basket, the plates ----------------
+  // „Garten genießen“ (gg/gg_geniessen.js) knows only E and the click, at what one looks at: there a free table top is such a thing, too
+  KERN.act({
+    id: 'ggabstellen',
+    r: 1.7,
+    gest3: null,
+    prio: -1,
+    label: () =>
+      window.GGGENUSS && window.GGGENUSS.an && S.zeig && S.ziel && S.ziel.art === 'platte' && traegt() && !spielt() && !S.zug
+        ? traegt() === KORB
+          ? 'Korb abstellen'
+          : 'Teller abstellen'
+        : null,
+    pos: () => (S.ziel ? [S.ziel.x, S.ziel.y, S.ziel.z] : null),
+    run: () => ab(true),
+  });
   KERN.act({
     id: 'ggkorb',
     r: 1.55,

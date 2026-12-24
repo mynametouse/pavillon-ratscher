@@ -8,7 +8,7 @@
 //     ich: [x, y], leer(an): takes away what stands on the plate }
 //   GGKOCHEN.kueche()  the one in reach    .vorschlaege()    .koche(i, sofort)    .zustand()  (tests)
 import * as THREE from 'three';
-import { $, cam, scene } from '../core/head.js';
+import { $, cam, scene, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
 import { PLAY, SFX } from '../game/play.js';
@@ -261,18 +261,58 @@ export const GGKOCHEN = (() => {
     return (U.el = el);
   }
   let html0 = '';
+  // „Garten genießen“ (gg/gg_geniessen.js) has no row of buttons: there a sign at the basket says what E does, the others stand as small lines below it
+  const genuss = () => !!(window.GGGENUSS && window.GGGENUSS.an);
+  function platz(el) {
+    const row = $('actrow'),
+      g = genuss();
+    if (g === el.classList.contains('ggg-bleibt')) return;
+    el.classList.toggle('ggg-bleibt', g);
+    el.style.transform = '';
+    if (g) row.parentNode.appendChild(el);
+    else row.insertBefore(el, row.firstChild);
+    ort.x = NaN;
+  }
+  const ort = { x: NaN, y: 0, p: new THREE.Vector3() };
+  function zeilen(dt) {
+    const o = G.U.steht,
+      el = U.el;
+    if (!o || !el) return;
+    const W = stage.clientWidth,
+      H = stage.clientHeight,
+      v = ort.p.set(o.x, o.z + 0.37, -o.y).project(cam),
+      x = max(W * 0.2, min(W * 0.74, ((v.x + 1) / 2) * W)),
+      y = max(H * 0.24, min(H * 0.78, ((1 - v.y) / 2) * H)),
+      k = Number.isFinite(ort.x) ? 1 - Math.exp(-dt * 14) : 1;
+    ort.x = k === 1 ? x : ort.x + (x - ort.x) * k;
+    ort.y = k === 1 ? y : ort.y + (y - ort.y) * k;
+    el.style.transform = `translate3d(${ort.x.toFixed(1)}px,${ort.y.toFixed(1)}px,0)`;
+  }
+  // E is the first of them only while the button means the basket: one can look at the kettle meanwhile
+  function taste() {
+    const an = !!PLAY.best && PLAY.best.id === 'ggkorb',
+      w = an ? '1' : '2';
+    if (document.body.dataset.ggkoch === w) return;
+    document.body.dataset.ggkoch = w;
+    const b = U.el && U.el.querySelector('kbd');
+    if (b) b.textContent = an ? 'E' : '1';
+  }
   function zeige(an) {
     U.zeigt = an;
     if (an) {
       const el = mache();
       if (!el) return;
+      platz(el);
       const h = U.L.map(
         (v, i) =>
           `<button type="button" data-i="${i}" title="${esc(v.nimmt.map(([s, kg]) => E.menge(s, kg)).join(', '))}"><img alt="" src="${B.bildchen('gericht', { g: v.g }, 46)}"><b>${esc(v.name)}</b><kbd>${i ? i + 1 : 'E'}</kbd></button>`
       ).join('');
-      if (h !== html0) el.innerHTML = html0 = h;
+      if (h !== html0) {
+        el.innerHTML = html0 = h;
+        delete document.body.dataset.ggkoch;
+      }
       el.hidden = false;
-      document.body.dataset.ggkoch = '1';
+      taste();
     } else {
       if (U.el) U.el.hidden = true;
       delete document.body.dataset.ggkoch;
@@ -330,6 +370,17 @@ export const GGKOCHEN = (() => {
     _a = v3(),
     _b = v3();
   const punkt = p => (typeof p === 'function' ? p() : p);
+  // a hand on its place; how far that is tells the eyes how far to lean over (schau)
+  function greif(C, sd, p, pose) {
+    Q.hand(sd, p, pose);
+    lehne(C, p);
+  }
+  function lehne(C, p) {
+    const W = C.weit || (C.weit = { p: v3(), an: false });
+    if (W.an && W.p.distanceToSquared(cam.position) >= p.distanceToSquared(cam.position)) return;
+    W.p.copy(p);
+    W.an = true;
+  }
   // the right hand along points: P [[share of the time, place], …]; `teil` is in it from h[0] to h[1]
   function weg(C, o) {
     let m = null,
@@ -379,7 +430,7 @@ export const GGKOCHEN = (() => {
           lass();
           if (o.da) o.da();
         }
-        Q.hand('R', _p, haelt || (k > o.h[0] - 0.06 && k < o.h[1] + 0.03) ? 'grip' : 'relax');
+        greif(C, 'R', _p, haelt || (k > o.h[0] - 0.06 && k < o.h[1] + 0.03) ? 'grip' : 'relax');
         if (o.links) Q.hand('L', punkt(o.links), 'relax');
         schau(C, o.blick, dt);
       },
@@ -401,10 +452,23 @@ export const GGKOCHEN = (() => {
     const z = punkt(w || C.b),
       k = 1 - Math.exp(-dt * 4.2),
       // one stands before what one does, a step back from the counter
-      q = clamp((z.x - C.b.x) * C.re.x + (z.z - C.b.z) * C.re.z, -1.3, 1.3) * 0.62,
-      x = C.ich.x + C.re.x * q,
+      q = clamp((z.x - C.b.x) * C.re.x + (z.z - C.b.z) * C.re.z, -1.3, 1.3) * 0.62;
+    let x = C.ich.x + C.re.x * q,
       y = -(C.ich.z + C.re.z * q),
       eye = C.boden + 1.6 - eng;
+    // what the hand goes for has to be within the arm: one leans over
+    const W = C.weit;
+    if (W && W.an) {
+      W.an = false;
+      const ux = W.p.x - x,
+        uy = -W.p.z - y,
+        uz = W.p.y - (eye - 0.26),
+        l = hypot(ux, uy, uz) || 1,
+        zu = clamp(l - 0.55, 0, 0.38) / l;
+      x += ux * zu;
+      y += uy * zu;
+      eye += uz * zu * 0.8;
+    }
     s.x += (x - s.x) * k;
     s.y += (y - s.y) * k;
     s.eye += (eye - s.eye) * k;
@@ -464,6 +528,7 @@ export const GGKOCHEN = (() => {
     U.C = C;
     U.n.gekocht++;
     const ende = () => {
+      Q.rumpf(0);
       Q.auf();
       fertig(C);
     };
@@ -488,6 +553,7 @@ export const GGKOCHEN = (() => {
     if (PLAY.carry) PLAY.select(-1, true);
     PLAY.sit(s);
     C.sitz = PLAY.seat;
+    Q.rumpf(1);
     if (G.an) G.zeige(false);
     Q.spiele(ablauf(C), ende);
     return true;
@@ -835,13 +901,15 @@ export const GGKOCHEN = (() => {
           sch = floor(takt);
           G.ton('hack', 0.75);
         }
-        const h = auf(C, x + 0.004, 0.046 + 0.045 * hub, 0.135);
-        Q.hand('R', h, 'grip');
+        // the blade a little across, as one holds it: so one sees it, too
+        const h = auf(C, x + 0.05, 0.046 + 0.045 * hub, 0.125);
+        greif(C, 'R', h, 'grip');
         C.messer.position.copy(h);
-        C.messer.rotation.set(0, C.r, 0);
+        C.messer.rotation.set(0, C.r + 0.34, 0);
         C.messer.rotateX(-0.06 - 0.24 * hub);
+        C.messer.rotateZ(0.3);
         // the other hand steadies the rest, its fingers behind the blade
-        Q.hand('L', auf(C, max(-0.13, x - 0.075), 0.045 + m.r * 0.8, 0.012), 'relax');
+        greif(C, 'L', auf(C, max(-0.13, x - 0.075), 0.045 + m.r * 0.8, 0.012), 'relax');
         schau(C, C.b, dt, 0.06);
       },
       aus() {
@@ -966,6 +1034,7 @@ export const GGKOCHEN = (() => {
           const w = k * dauer * 3,
             c = herd(C, 0.085);
           Q.ruehre(v3(c.x + cos(w) * 0.05, c.y, c.z + sin(w) * 0.05));
+          lehne(C, herd(C, 0.24));
         } else {
           // the pan gets a shake now and then, its handle in the hand
           const r = abs(sin(k * 8)) > 0.8 ? 0.012 * sin(k * 240) : 0,
@@ -973,7 +1042,7 @@ export const GGKOCHEN = (() => {
           C.topf.position.copy(h).addScaledVector(C.re, r);
           // the handle: 38 cm out, turned towards the cook
           const a = C.r - 0.5;
-          Q.hand('R', v3(h.x + cos(a) * 0.3 + r, h.y + 0.085, h.z - sin(a) * 0.3), 'grip');
+          greif(C, 'R', v3(h.x + cos(a) * 0.3 + r, h.y + 0.085, h.z - sin(a) * 0.3), 'grip');
         }
         schau(C, () => herd(C, 0.04), dt);
       },
@@ -1010,7 +1079,7 @@ export const GGKOCHEN = (() => {
         );
         if (g.art === 'salat') gefaess(C, 0.35 + 0.65 * k, 0);
         if (Math.random() < dt * 2.2) G.ton(g.art === 'salat' ? 'laub' : 'korb', 0.4);
-        Q.hand('L', auf(C, -0.12, 0.05, 0.02), 'relax');
+        greif(C, 'L', auf(C, -0.12, 0.05, 0.02), 'relax');
         schau(C, C.b, dt, 0.05);
       },
       aus: () => Q.ruehre(null),
@@ -1040,7 +1109,8 @@ export const GGKOCHEN = (() => {
         C.topf.position.lerpVectors(a(), b(), e);
         C.topf.position.y += sin(e * PI) * 0.1;
         for (const s of [-1, 1])
-          Q.hand(
+          greif(
+            C,
             s > 0 ? 'R' : 'L',
             C.topf.position
               .clone()
@@ -1159,7 +1229,23 @@ export const GGKOCHEN = (() => {
         } else B.setze(C.tel, [{ ding: 'gericht', o }]);
         markDirty(true);
       },
-      teller = () => auf(C, 0, 0.05, 0);
+      teller = () => auf(C, 0, 0.05, 0),
+      // (the spoon reaches a hand's length beyond the hand)
+      griff = p => p.addScaledVector(C.zu, 0.13),
+      // what goes over on the big spoon: a few pieces of it, a ladleful
+      stueck = g.S.filter(s => S[s] && !S[s].bund),
+      loeffel = [
+        { ding: 'loeffel', o: {}, M: F.reihe(F.an(0, 0.006, -0.05), F.um.y(PI), F.um.x(0.1), F.gross(1.6)) },
+        ...(stueck.length && g.art !== 'brot' && g.art !== 'quark'
+          ? [
+              {
+                ding: 'schnitze',
+                o: { S: stueck, n: 6, r: 0.017, hauf: 0.01, braun: v.warm ? 0.3 : 0, k: 3 },
+                M: F.an(0, -0.004, -0.158),
+              },
+            ]
+          : []),
+      ];
     if (ganz) {
       L.push({
         d: 1,
@@ -1170,7 +1256,7 @@ export const GGKOCHEN = (() => {
         },
         lauf(k, dt) {
           const w = k * 12;
-          Q.hand('R', auf(C, 0.05 * sin(w), 0.2, 0.05 * cos(w)), 'grip');
+          greif(C, 'R', auf(C, 0.05 * sin(w), 0.2, 0.05 * cos(w)), 'grip');
           schau(C, C.b, dt, 0.16);
         },
       });
@@ -1195,16 +1281,16 @@ export const GGKOCHEN = (() => {
           weg(C, {
             d: 0.85,
             P: [
-              [0, i ? teller : ruheR],
-              [0.36, von],
-              [0.82, teller],
-              [1, () => teller().add(_a.set(0, 0.05, 0))],
+              [0, i ? () => griff(teller()) : ruheR],
+              [0.36, () => griff(von())],
+              [0.82, () => griff(teller())],
+              [1, () => griff(teller()).add(_a.set(0, 0.05, 0))],
             ],
-            h: [0, 1],
+            h: [0.34, 0.84],
+            teil: loeffel,
             blick: () => _b.copy(C.b).lerp(von(), 0.25),
             nimmt: () => GGFEUER.klang('wasser', [C.b.x, -C.b.z], C.art === 'topf' ? 0.25 : 0.05),
-            da: () => {},
-            aus: () => {
+            da: () => {
               tel([0.36, 0.7, 1][i]);
               if (C.art === 'topf') gefaess(C, 1 - 0.18 * (i + 1), 1);
               if (v.warm) Q.dampfe(teller(), 1, 0.7);
@@ -1217,7 +1303,7 @@ export const GGKOCHEN = (() => {
     L.push({
       d: 1.3,
       lauf(k, dt) {
-        if (k < 0.55) Q.hand('R', auf(C, 0.03 * sin(k * 40), 0.13 + 0.02 * sin(k * 24), 0.03 * cos(k * 33)), 'grip');
+        if (k < 0.55) greif(C, 'R', auf(C, 0.03 * sin(k * 40), 0.13 + 0.02 * sin(k * 24), 0.03 * cos(k * 33)), 'grip');
         if (v.warm && Math.random() < dt * 4) Q.dampfe(teller(), 1, 0.6);
         schau(C, C.b, dt, 0.3);
       },
@@ -1302,6 +1388,8 @@ export const GGKOCHEN = (() => {
   }
   // ---------------- every frame ----------------
   let uhr = 0;
+  // (the basket was just set down: look at once)
+  KERN.on('ernte:abgestellt', () => (U.t = uhr = 0));
   KERN.tick(dt => {
     for (const q of TROPF)
       if (q.t > 0) {
@@ -1311,6 +1399,10 @@ export const GGKOCHEN = (() => {
         if (q.t <= 0) q.m.visible = false;
         markDirty();
       }
+    if (U.zeigt) {
+      taste();
+      if (U.el && U.el.classList.contains('ggg-bleibt')) zeilen(dt);
+    }
     uhr -= dt;
     if (uhr > 0) return;
     uhr = 0.22;
@@ -1354,6 +1446,22 @@ export const GGKOCHEN = (() => {
       WAHL = safe(kuechen, []);
       U.K = frei() ? suche() : null;
       return U.K;
+    },
+    // (tests) one stands before the kitchen whose name begins so, the basket beside its board
+    vor(id) {
+      if (id === 'wagen' && CV.anchor) {
+        const w = CV.anchor.localToWorld(v3(-0.1, CV.zf, 0.1));
+        [P.x, P.y, P.feet] = [w.x, -w.z, w.y];
+      }
+      const K = kuechen().find(k => k.id.startsWith(id));
+      if (!K) return '';
+      const p = K.W(...K.ich, 0),
+        q = K.W(K.brett[0] - 0.42, K.brett[1], K.z);
+      Object.assign(P, { x: p.x, y: -p.z, feet: K.boden, yaw: K.H, pitch: -42 });
+      G.U.trage = false;
+      G.U.steht = { x: q.x, y: -q.z, z: q.y, a: 0, art: 'platte' };
+      G.korbSteht();
+      return K.id;
     },
     zustand: () => ({
       kueche: U.K ? U.K.id : '',
