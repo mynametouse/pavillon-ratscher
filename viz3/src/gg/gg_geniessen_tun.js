@@ -372,6 +372,33 @@ export const GGGENTUN = (() => {
     },
   };
   // ---------------- a tray of tea on a table, for this walk ----------------
+  // where on it: as far as it goes from what stands there already, the candles, the jug → [x, y] from its middle
+  function frei(X) {
+    const e = X.ding.e,
+      R = X.L.B.innen.raum,
+      T = GBINNEN.huelle(e, R),
+      I = GGINNEN.ALL.get(X.L.it.id),
+      auf = ((I && I.things) || [])
+        .filter(q => q !== X.ding)
+        .map(q => GBINNEN.huelle(q.e, R))
+        .filter(
+          h => h && h[4] > T[5] - 0.06 && h[4] < T[5] + 0.12 && h[1] > T[0] && h[0] < T[1] && h[3] > T[2] && h[2] < T[3]
+        );
+    if (!auf.length) return [0, 0];
+    const rx = Math.max(0, (T[1] - T[0]) / 2 - 0.24),
+      ry = Math.max(0, (T[3] - T[2]) / 2 - 0.24);
+    let best = [0, 0],
+      bs = -1;
+    for (let k = 0; k < 25; k++) {
+      const w = (k % 12) * (Math.PI / 6),
+        l = k === 24 ? 0 : k < 12 ? 1 : 0.55,
+        x = e.x + Math.sin(w) * rx * l,
+        y = e.y + Math.cos(w) * ry * l,
+        d = Math.min(...auf.map(h => Math.hypot(Math.max(h[0] - x, 0, x - h[1]), Math.max(h[2] - y, 0, y - h[3]))));
+      if (d > bs + 0.01) [best, bs] = [[x - e.x, y - e.y], d];
+    }
+    return best;
+  }
   function decke(X) {
     const q = X.pos(),
       o = X.spez.ort ? X.spez.ort(X.L) : null;
@@ -380,8 +407,9 @@ export const GGGENTUN = (() => {
     GGDINGE.bau('teetablett', g => {
       if (!g || !GEDECKT.has(X.key) || !X.L.group.parent) return void (g && GGDINGE.weg(g));
       const zf = (X.L.B.innen && X.L.B.innen.raum && X.L.B.innen.raum.zf) || 0,
-        a = grad(Math.atan2(P.x - q[0], P.y - q[1])) - GBREGELN.frontDeg(X.L.it);
-      if (X.ding) g.position.set(X.ding.e.x, zf + X.hoch, -X.ding.e.y);
+        a = grad(Math.atan2(P.x - q[0], P.y - q[1])) - GBREGELN.frontDeg(X.L.it),
+        w = X.ding ? frei(X) : [0, 0];
+      if (X.ding) g.position.set(X.ding.e.x + w[0], zf + X.hoch, -(X.ding.e.y + w[1]));
       else g.position.set(o[0], o[2], -o[1]);
       g.rotation.y = (-a * Math.PI) / 180;
       g.traverse(m => m.isMesh && ((m.userData.noMerge = true), (m.castShadow = true)));

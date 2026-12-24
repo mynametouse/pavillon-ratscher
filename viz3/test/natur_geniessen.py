@@ -3,13 +3,15 @@
 # the gate; nothing of the workplace is to be seen; a sign says what E does only close to a thing one looks at, after three times it is a dot; bench, lantern,
 # fire, barbecue, door, table are used; T makes it evening and night; Esc and L lead back to the same view, hour and draft. Pictures: out/natur_geniessen/*.png
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9312 --serve natur_geniessen
-#   … --serve natur_geniessen:bilder     with more pictures, in a finished garden
+#   … --serve natur_geniessen:bilder     with more pictures
+#   … --serve natur_geniessen:leicht     for a machine with little memory: without the real surroundings; every check is the same
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
 port = sys.argv[1]
 ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
+BILDER, LEICHT = 'bilder' in ARG, 'leicht' in ARG
 OUT = lib.out('natur_geniessen')
 ck = lib.Checks('natur_geniessen')
 T0 = time.time()
@@ -48,7 +50,7 @@ def main():
     with lib.browser() as b:
         errs = []
         pg = lib.page(b, 1280, 631, errs, tier=os.environ.get('TIER', 'schnell'))
-        lib.garten(pg, port, '?gg&lage=echt&modus=garten')
+        lib.garten(pg, port, '?gg&lage=echt&modus=garten' + ('&nogeo=1' if LEICHT else ''))
         E = pg.evaluate
         J = lambda js: json.loads(E('JSON.stringify(' + js + ')') or 'null')
 
@@ -109,7 +111,7 @@ def main():
             vor, entw = J("GT.lage()"), E("GT.entwurf()")
             hebel = J("[...document.querySelectorAll('#gghebel button')].map(b => b.textContent.trim())")
             ck('„Garten genießen“ stands beside the views, the tools are as many as before', any('genießen' in t for t in hebel) and E("!GG.werkzeugAn('geniessen')"), json.dumps(hebel, ensure_ascii=False))
-            if ARG:
+            if BILDER:
                 bild('vorher')
 
             # ---------------- in ----------------
@@ -161,7 +163,7 @@ def main():
             steps(12)
             z = J("[...GGFEUER.Q.values()].map(q => [q.id, q.brennt])")
             ck('one key lights the fire, without a word of advice', a['wink'] == 'Feuer anzünden' and [D['feuer'], True] in z and E("document.getElementById('npcsub').hidden"), json.dumps([a, z], ensure_ascii=False))
-            if ARG:
+            if BILDER:
                 bild('feuer')
             k = E(f"Object.keys(DOORS).find(k => k.startsWith('gbau:{D['laube']}'))")
             E(f"(() => {{ const d = DOORS['{k}']; GT.stell([d.pos[0], d.pos[1], d.z + 1], 1.5, 0, GB3D.LIVE.get({D['laube']})); }})()")
@@ -179,7 +181,7 @@ def main():
             pg.keyboard.press('e')
             ok = warte("[...GGGENTUN.GEDECKT.values()].some(Boolean)", 25)
             ck('tea on the table, for this walk', a['wink'] == 'Tee hinstellen' and ok, json.dumps(a, ensure_ascii=False))
-            if ARG:
+            if BILDER:
                 bild('tisch')
 
             # ---------------- after three times a dot ----------------
@@ -195,7 +197,7 @@ def main():
             pg.keyboard.press('t')
             steps(4)
             ab = J("({ z: GGGENUSS.S.zeit, t: CLOCK.t % 1440, el: DN.sky(DN.jdOf(CLOCK.t)).sunEl })")
-            if ARG:
+            if BILDER:
                 lib.settle_light(pg)
                 bild('abend')
             pg.keyboard.press('t')

@@ -8,7 +8,8 @@ gartens“.
 
 - **Hinein:** der grüne Knopf **„Garten genießen“** unten in der Leiste, neben „Plan, Vogelblick, Zu Fuß“, oder die Taste **L**. Aus Plan und Vogelblick
   schwebst du hinunter und stehst hinter dem Gartentor, mit Blick dorthin, wo am meisten steht. Bist du schon zu Fuß im Garten, bleibst du, wo du bist.
-  Auch über die Suche („genießen“), im Menü unter „Szenen“ und mit dem Link `?szenario=geniessen`.
+  Auf der Startseite steht er unter der Kachel „Garten planen“. Auch über die Suche („genießen“), im Menü unter „Szenen“ und mit dem Link
+  `?szenario=geniessen`.
 - **Zurück:** **Esc** oder noch einmal **L**, oder der kleine blasse Knopf „Zurück zum Planen“ unten rechts. Er verschwindet nach ein paar Sekunden und
   kommt wieder, wenn du die freie Maus bewegst. Du bist genau da, wo du vorher warst: gleiche Ansicht, gleiche Stelle, gleiche Uhrzeit, dasselbe Ding ausgewählt.
 - **Am Entwurf ändert sich nichts.** Tee auf dem Tisch oder Glut im Grill sind nur für diesen Spaziergang da.
@@ -21,6 +22,7 @@ gartens“.
 | **E** oder **linker Klick**   | benutzen, wovor du stehst und wohin du schaust                                               |
 | **T**                         | Morgen, Mittag, Abend, Nacht. T halten und am Mausrad drehen: eine Viertelstunde je Raste    |
 | **Esc**                       | aufstehen; wenn du schon stehst: zurück zum Planen                                           |
+| V oder Mausrad                | sich selbst von hinten sehen; sonst schaust du durch die eigenen Augen                       |
 | M                             | Menü des Spiels                                                                              |
 
 Alles vom Planen ist weg: Leisten, Karten, Maße, Umrisse, Griffe, „anfassen“. Ein Hinweis erscheint nur, wenn du nah vor etwas stehst und es anschaust: zwei,

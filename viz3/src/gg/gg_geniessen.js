@@ -20,7 +20,7 @@ import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { ABEND } from '../time/abend.js';
 import { floorAt, P } from '../game/walkable.js';
-import { CAM3 } from '../game/player.js';
+import { CAM3, setView3 } from '../game/player.js';
 import { GGCAM } from '../game/camera.js';
 import { PLAY } from '../game/play.js';
 import { HUD } from '../game/hud.js';
@@ -34,6 +34,7 @@ import { GGVERWEILEN } from './gg_verweilen.js';
 import { GGSPASS } from './gg_spass.js';
 import { GGRUNDREIN } from './gg_rundgang_rein.js';
 import { GGRUNDGANG } from './gg_rundgang.js';
+import { GGHINEIN } from './gg_hinein.js';
 import { GGGENTUN } from './gg_geniessen_tun.js';
 import { GGGENREIN as R } from './gg_geniessen_rein.js';
 export const GGGENUSS = (() => {
@@ -96,7 +97,16 @@ export const GGGENUSS = (() => {
   function zaehle(k) {
     const o = oft();
     o[k] = Math.min(99, (o[k] || 0) + 1);
-    safe(() => SAVE.set(KEY, { v: 1, n: o }));
+    merke();
+  }
+  const merke = () => safe(() => SAVE.set(KEY, { v: 1, n: oft() }));
+  // one looks through one's own eyes here: what one stands before is not behind one's own back. V or the wheel shows the figure as everywhere; who
+  // walked like that the last time comes in like that. The planner's own choice (pav-view) comes back on leaving.
+  function augen(figur) {
+    CAM3.want = !!figur;
+    if (figur) CAM3.cur = Math.min(CAM3.cur, 1.2);
+    safe(() => HUD.viewChanged(true));
+    markDirty(true);
   }
 
   // ---------------- what stands over the picture: the sign, a quiet line, the way back ----------------
@@ -197,6 +207,7 @@ export const GGGENUSS = (() => {
       sel: g.sel ? { art: g.sel.art, id: g.sel.id } : null,
       heute: GGANSICHT.vorherAn,
       lock: HUD.LOCK.on,
+      figur: CAM3.want,
     };
     // the draft as it is, all of it, and nothing in the hand
     if (GGANSICHT.vorherAn) safe(() => GGANSICHT.vorher(false));
@@ -210,11 +221,13 @@ export const GGGENUSS = (() => {
     body.dataset.gggenuss = '1';
     el.zurueck.hidden = false;
     KERN.emit('gg:genuss', { an: true });
+    const figur = !!oft().figur;
     if (P.mode !== 'walk' || !drin(P.x, P.y)) {
       const e = safe(eingang, null);
+      augen(figur);
       safe(() => GGANSICHT.geh('fuss', e ? { x: e.x, y: e.y, yaw: e.yaw, fokus: null } : { fokus: null }));
       P.pitch = -3;
-    }
+    } else if (CAM3.want !== figur) BLENDE.ueber(() => augen(figur), { ms: 500, kind: 'motion', max: 2 });
     // the mouse looks about from the first moment on (the game's own word about that says something else about Esc)
     HUD.LOCK.hinted = true;
     HUD.lockNow();
@@ -226,7 +239,8 @@ export const GGGENUSS = (() => {
         () => S.an && sage('W A S D gehen, die Maus schaut. E oder Klick benutzt, wovor du stehst.', 6200),
         1500
       );
-    if (n <= 3) setTimeout(() => S.an && !S.zeit && sage('T: Morgen, Mittag, Abend, Nacht', 4600), 9500);
+    if (n <= 3)
+      setTimeout(() => S.an && !S.zeit && sage('T stellt die Tageszeit, V zeigt dich von hinten.', 4600), 9500);
     zeigKnopf(5.5);
     markDirty(true);
     return true;
@@ -254,12 +268,18 @@ export const GGGENUSS = (() => {
     // (the tools fade in again)
     body.dataset.gggenuss = '2';
     setTimeout(() => body.dataset.gggenuss === '2' && (body.dataset.gggenuss = ''), 700);
+    if (!!oft().figur !== CAM3.want) {
+      oft().figur = CAM3.want ? 1 : 0;
+      merke();
+    }
     if (!V.lock) safe(() => HUD.unlock());
+    if (o.still || !g) setView3(V.figur, true);
     if (!o.still && g) {
       const zeit = Math.abs(CLOCK.t - V.t) > 6 || DN.e0 !== V.e0,
         // up again as one came down; over another hour, or from one place on foot to the other, the picture dissolves
         weich = zeit || V.mode === 'walk',
         zurueck = () => {
+          setView3(V.figur, true);
           if (zeit) {
             DN.e0 = V.e0;
             CLOCK.t = V.t;
@@ -594,6 +614,8 @@ export const GGGENUSS = (() => {
     const g = G();
     if (g) return void start();
     // from the open world or from an address (?szenario=geniessen): the garden planner opens, and one is in the garden at once
+    // (one comes in by the gate here too: the planner's own way in would be a second camera)
+    GGHINEIN.S.gewaehlt = false;
     if (!GBAU.on) GBAU.enter('3d');
     let n = 0;
     const t = setInterval(() => {
