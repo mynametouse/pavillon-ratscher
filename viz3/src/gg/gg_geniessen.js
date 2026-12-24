@@ -3,7 +3,7 @@
 // ‚anfassen‘ stünde, sondern in dem ich einfach den garten und alles was darin ist nutzen und genießen kann ohne planung, quasi zur erprobung des geplanten gartens“
 // One click at the lever of the views or the key L: from above one comes down to the gate, on foot one stays where one is, and everything of the workplace is
 // gone. What is planned stands there as if it were built. E or a click uses what one stands before and looks at; one small sign says what that is – for a
-// kind of thing used three times only a dot. T (or T and the wheel) lets it be morning, noon, evening, night. Esc or L leads back to where one was, to the
+// kind of thing used before only a dot. T (or T and the wheel) lets it be morning, noon, evening, night. Esc or L leads back to where one was, to the
 // view, the hour and what was chosen.
 // Nothing here changes the draft. What one can use is what the modules offer anyway (KERN.act); this module leaves out the planner's tools, chooses by the
 // look instead of by the distance alone, and says it in two words. Uses that things lack: gg/gg_geniessen_tun.js. The rules: gg/gg_geniessen_rein.js.
@@ -40,7 +40,7 @@ import { GGGENREIN as R } from './gg_geniessen_rein.js';
 export const GGGENUSS = (() => {
   const TASTE = 'l',
     HEREIN = 7.4, // m of the way in from the lane: behind the gate and the bridge, the garden before one
-    OFT = 3, // so often a kind of thing is named
+    OFT = 1, // so often a kind of thing is named (Falko: „ohne dass ständig dies oder das … stünde“), then a dot says it
     TAKT = 0.09; // s between two looks at what is meant
   const S = {
     an: false,
@@ -153,6 +153,15 @@ export const GGGENUSS = (() => {
     if (el.zurueck) el.zurueck.classList.add('da');
   }
 
+  // the game's own short messages („Die Sonne ist untergegangen …“) say nothing here, but for what one has just done oneself
+  let tatT = 0;
+  function tat(ms = 4500) {
+    body.dataset.gggtat = '1';
+    clearTimeout(tatT);
+    tatT = setTimeout(() => (body.dataset.gggtat = ''), ms);
+  }
+  KERN.on('ernte:geerntet', () => S.an && tat(3200));
+
   // ---------------- coming in ----------------
   const drin = (x, y) => {
     const b = safe(() => GPLAN.site().boundary, null);
@@ -208,7 +217,11 @@ export const GGGENUSS = (() => {
       heute: GGANSICHT.vorherAn,
       lock: HUD.LOCK.on,
       figur: CAM3.want,
+      wege: !!(window.GGFLAUF && window.GGFLAUF.F.wege),
     };
+    // what the planner laid over the garden itself: the tape measure, the ways on the workshop's floor (sun map and place finder show from above only)
+    if (window.GGMASSE && window.GGMASSE.misst) safe(() => window.GGMASSE.messen(false));
+    if (S.vor.wege) safe(() => window.GGFLAUF.zeige(false));
     // the draft as it is, all of it, and nothing in the hand
     if (GGANSICHT.vorherAn) safe(() => GGANSICHT.vorher(false));
     safe(() => g.arm(null));
@@ -233,15 +246,16 @@ export const GGGENUSS = (() => {
     HUD.lockNow();
     zaehle('herein');
     const n = oft().herein;
-    // what the hands need, the first few times
-    if (n <= 3)
+    // what the hands need, the first time
+    if (n <= 1)
       setTimeout(
         () => S.an && sage('W A S D gehen, die Maus schaut. E oder Klick benutzt, wovor du stehst.', 6200),
         1500
       );
-    if (n <= 3)
+    if (n <= 2)
       setTimeout(() => S.an && !S.zeit && sage('T stellt die Tageszeit, V zeigt dich von hinten.', 4600), 9500);
-    zeigKnopf(5.5);
+    // (whoever has come back a few times knows Esc: from then on it shows only when the free mouse moves)
+    if (n <= 3) zeigKnopf(5.5);
     markDirty(true);
     return true;
   }
@@ -300,6 +314,7 @@ export const GGGENUSS = (() => {
       if (V.heute) safe(() => GGANSICHT.vorher(true));
       if (V.sel && !V.heute && (V.sel.art !== 'bau' || GBAU.state.items.some(q => q.id === V.sel.id)))
         safe(() => g.waehle(V.sel.art, V.sel.id));
+      if (V.wege) safe(() => window.GGFLAUF.zeige(true, false));
       safe(() => g.neu());
     }
     KERN.emit('gg:genuss', { an: false });
@@ -337,6 +352,7 @@ export const GGGENUSS = (() => {
           S.stumm = RAT.test(a.id || '');
           S.n.tun++;
           zaehle(R.art(l));
+          tat();
           try {
             a.run(x);
             // the wood is laid: it burns at once
@@ -353,13 +369,35 @@ export const GGGENUSS = (() => {
     HUELLE.set(a, h);
     return h;
   }
+  // natur-korb (gg/gg_korb.js): the basket on the arm, a plate in the hand, and a place before one's eyes that takes it: E sets it down where nothing else is
+  // meant (Q does so anyway)
+  const AB = {
+    id: 'genuss:ab',
+    z: null,
+    gest3: null,
+    label: () => AB.z && AB.z.label,
+    pos: () => {
+      const o = window.GGKORB && window.GGKORB.S.ziel;
+      return o ? [o.x, o.y, o.z + 0.3] : null;
+    },
+    run: () => AB.z && AB.z.run(),
+  };
+  const kocht = () => body.dataset.ggkoch === '1';
   const _r = new THREE.Vector3();
   function waehle(K) {
     if (S.uhr - S.warT < TAKT) return S.war;
     S.warT = S.uhr;
     if (GGANSICHT.fliegt || NPCUI.cur()) return (S.war = null);
+    // the basket stands in the kitchen and pictures show what it is enough for: E is the first of them
+    if (kocht()) {
+      const a = K.find(q => q.id === 'ggkorb');
+      if (a && labelVon(a)) return (S.war = huelle(a));
+    }
+    const z = PLAY.zweite && !PLAY.carry && !PLAY.seat ? safe(() => PLAY.zweite(), null) : null;
+    AB.z = z && z.allein ? z : null;
     const L = [];
-    for (const a of K.concat(safe(() => GGGENTUN.nah(), []))) {
+    // (with full hands one does not lay the table, lie down in the grass …)
+    for (const a of AB.z ? K : K.concat(safe(() => GGGENTUN.nah(), []))) {
       const p = safe(() => val(a.pos), null);
       if (!p || !Number.isFinite(p[0])) continue;
       const r = val(a.r) || 1.6;
@@ -379,7 +417,7 @@ export const GGGENUSS = (() => {
       pitch: (Math.asin(Math.max(-1, Math.min(1, _r.y))) * 180) / Math.PI,
       war: S.war && S.war.id,
     });
-    return (S.war = i < 0 ? null : huelle(L[i].a));
+    return (S.war = i >= 0 ? huelle(L[i].a) : AB.z ? huelle(AB) : null);
   }
   function klick() {
     if (GGANSICHT.fliegt) return true;
@@ -392,7 +430,9 @@ export const GGGENUSS = (() => {
   function wink(dt) {
     const h = PLAY.hold,
       frei = !PLAY.seat && !NPCUI.cur() && !GGANSICHT.fliegt && !HUD.open,
-      a = frei ? (h ? h.a : PLAY.best) : null,
+      best = frei ? (h ? h.a : PLAY.best) : null,
+      // (what can be cooked stands there in small pictures, with its keys)
+      a = best && best.id === 'ggkorb' && kocht() ? null : best,
       text = a ? safe(() => (h ? val(a.holdLabel) : '') || a.label(), '') : '';
     let id = '',
       t = '',
@@ -404,7 +444,7 @@ export const GGGENUSS = (() => {
       t = text;
       dot = !h && (oft()[R.art(text)] || 0) >= OFT;
       p = safe(() => val(a.pos), null);
-    } else if (frei && !h) {
+    } else if (frei && !h && !best) {
       // something in the hand: how it is put down
       const q = $('act2'),
         s = q && !q.hidden ? q.textContent.split('  ·  ')[0] : '';
@@ -504,16 +544,16 @@ export const GGGENUSS = (() => {
       e.preventDefault();
       e.stopImmediatePropagation();
     };
-    const mod = e.ctrlKey || e.metaKey || e.altKey;
+    const mod = (e.ctrlKey || e.metaKey || e.altKey) && !['control', 'meta', 'alt', 'shift'].includes(k);
     if (!S.an) {
       if (k === TASTE && !mod && !e.repeat && G() && start()) halt();
       return;
     }
     if (/^f\d+$/.test(k)) return;
-    if (mod && !GEHEN.has(k)) {
-      // (Strg+Z and the like would change the draft unseen; what is the browser's own goes on: copy, reload …)
-      if (['z', 'y', 'd'].includes(k)) halt();
-      else e.stopImmediatePropagation();
+    if (mod) {
+      // (Strg+Z and the like would change the draft unseen; what is the browser's own goes on: reload …)
+      if (['z', 'y', 'd', 'c', 'x', 'v'].includes(k)) halt();
+      else if (!GEHEN.has(k)) e.stopImmediatePropagation();
       return;
     }
     if (k === TASTE) {
@@ -541,6 +581,8 @@ export const GGGENUSS = (() => {
       return halt();
     }
     if (k === 'q' && S.da && S.da.art) zaehle(S.da.art);
+    // (natur-korb: 2 and 3 cook the other dishes)
+    if (kocht() && /^[1-3]$/.test(k)) return;
     if (!GEHEN.has(k)) halt();
   }
   GGVTASTEN.nach = taste;

@@ -26,7 +26,7 @@ gartens“.
 | M                             | Menü des Spiels                                                                              |
 
 Alles vom Planen ist weg: Leisten, Karten, Maße, Umrisse, Griffe, „anfassen“. Ein Hinweis erscheint nur, wenn du nah vor etwas stehst und es anschaust: zwei,
-drei Wörter direkt am Ding, immer nur einer. Was du dreimal benutzt hast, zeigt nur noch einen kleinen hellen Punkt.
+drei Wörter direkt am Ding, immer nur einer. Hast du so etwas schon einmal benutzt, ist es nur noch ein kleiner heller Punkt.
 
 ## Was du tun kannst
 
@@ -37,6 +37,8 @@ drei Wörter direkt am Ding, immer nur einer. Was du dreimal benutzt hast, zeigt
 - **Wasser:** Dusche, Brunnen, Zuber. Neu: Füße in den Teich, Hand in den Bachlauf, Gießkanne, Vogeltränke.
 - **Tisch:** Tee hinstellen, dann einen Schluck trinken.
 - **Pflanzen:** ernten wie bisher; an Rosen, Beeten und Sträußen riechen, ein Blatt vom Thymian oder der Tomate reiben.
+- **Korb und Kochen:** Korb hinstellen und wieder mitnehmen geht hier auch mit **E** oder Klick: auf einen freien Platz schauen. In der Küche zeigen kleine
+  Bilder, was der Korb hergibt; **E** kocht das erste, **2** und **3** die anderen ([natur-ernte.md](natur-ernte.md)).
 - **Alles andere wie gehabt:** Türen, Fenster, Tore, Musik, Tiere, Gäste, Werkstatt.
 
 ## Technik

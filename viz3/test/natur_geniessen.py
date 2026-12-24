@@ -1,9 +1,10 @@
 # natur-geniessen (Falko, 24.12.2026: „… durch den garten gehen kann und alle dinge benutzen kann ohne dass ständig dies oder das ‚anfassen‘ stünde, sondern in
 # dem ich einfach den garten und alles was darin ist nutzen und genießen kann ohne planung“). From the bird's-eye view a click on „Garten genießen“ leads down to
-# the gate; nothing of the workplace is to be seen; a sign says what E does only close to a thing one looks at, after three times it is a dot; bench, lantern,
-# fire, barbecue, door, table are used; T makes it evening and night; Esc and L lead back to the same view, hour and draft. Pictures: out/natur_geniessen/*.png
+# the gate; nothing of the workplace is to be seen; a sign says what E does only close to a thing one looks at, used once it is a dot; bench, lantern,
+# fire, barbecue, door, table, kitchen, pond are used; T makes it evening and night; Esc and L lead back to the same view, hour and draft.
+# Pictures: out/natur_geniessen/*.png
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9312 --serve natur_geniessen
-#   … --serve natur_geniessen:bilder     with more pictures
+#   … --serve natur_geniessen:bilder     only pictures: a walk through a finished garden, by day, in the evening, at night
 #   … --serve natur_geniessen:leicht     for a machine with little memory: without the real surroundings; every check is the same
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,7 +12,8 @@ import lib
 
 port = sys.argv[1]
 ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
-BILDER, LEICHT = 'bilder' in ARG, 'leicht' in ARG
+RUNDE, LEICHT = 'bilder' in ARG, 'leicht' in ARG
+BILDER = not LEICHT
 OUT = lib.out('natur_geniessen')
 ck = lib.Checks('natur_geniessen')
 T0 = time.time()
@@ -78,17 +80,80 @@ def main():
         def sage(*a):
             print('     ', *a, round(time.time() - T0), 's', flush=True)
 
-        # the sign after one has stood there for a moment
-        def wink():
+        # the sign after one has stood there for a moment (kommt: it has to come, a little longer then)
+        def wink(kommt=True):
             steps(10)
+            for _ in range(10):
+                if not kommt or J("GGGENUSS.stand()")['wink']:
+                    break
+                steps(4)
             raf(1)
             return J("GGGENUSS.stand()")
+
+        # a picture for the eye: what stands on the page has faded in
+        def foto(name, s=0.5):
+            raf(1)
+            time.sleep(s)
+            bild(name)
+
+        # ---------------- only pictures: a finished garden ----------------
+        def runde():
+            E("GGFERTIG.zeige('abendgarten').then(r => { window.__f = 1; }).catch(e => { window.__f = 'x' + e; }); 0")
+            warte("window.__f", 120)
+            steps(10)
+            lib.settle_light(pg)
+            pg.click('#gghebel [data-genuss]')
+            warte("!GGANSICHT.fliegt", 40)
+            steps(30)
+            foto('r01_ankunft', 2)
+            A = J("(() => { const P = GAME.P, m = [P.x, P.y, P.feet], out = []; for (const a of KERN.acts()) { let p = null, l = null; try { p = typeof a.pos === 'function' ? a.pos() : a.pos; if (!p) continue; [P.x, P.y, P.feet] = [p[0], p[1], KERN.ground(p[0], p[1]) || 0]; l = a.label(); } catch (e) {} if (l) out.push([a.id, l, p]); } [P.x, P.y, P.feet] = m; return out; })()")
+            sage('uses', len(A))
+
+            def hin(teil, d=1.6, i=0, name=None, druck=None):
+                L = [q for q in A if teil in q[1]]
+                if len(L) <= i:
+                    return sage('none', teil)
+                E(f"GT.stell({json.dumps(L[i][2])}, {d}, 0, GB3D.LIVE.get(+(({json.dumps(L[i][0])}.match(/^gginnen:(\\d+)/) || [])[1])) || null)")
+                a = wink()
+                sage(teil, L[i][0], a)
+                if name:
+                    foto(name)
+                if druck:
+                    pg.keyboard.press('e')
+                    steps(30)
+                    foto(druck, 1.4)
+                    if E("!!PLAY.seat"):
+                        pg.keyboard.press('Escape')
+                        steps(14)
+
+            hin('Bank aus einem halben Stamm', 1.7, 0, 'r02_bank')
+            hin('Holz einlegen', 1.9, 0, 'r03_feuer', 'r04_feuer_an')
+            hin('Breiter Holzsessel', 1.5, 1, None, 'r05_sitzen')
+            E("GGGENUSS.zeit('abend'); 0")
+            steps(4)
+            lib.settle_light(pg)
+            steps(30)
+            hin('Breiter Holzsessel', 1.5, 1, None, 'r06_sitzen_abend')
+            hin('Laternen anzünden', 1.6, 0, 'r07_laternen', 'r08_laternen_an')
+            hin('Bank am Bach', 1.6, 0, 'r09_bach', 'r10_bach_sitzen')
+            E("GGGENUSS.zeit('nacht'); 0")
+            steps(4)
+            lib.settle_light(pg)
+            steps(40)
+            hin('Bauernstuhl', 1.7, 0, 'r11_tisch_nacht')
+            e = J("GGGENUSS.eingang()")
+            E(f"Object.assign(GAME.P, {{ x: {e['x']}, y: {e['y']}, yaw: {e['yaw']}, pitch: -3, feet: KERN.ground({e['x']}, {e['y']}) }})")
+            steps(30)
+            foto('r12_nacht')
 
         try:
             if not E("!!(window.GG && GG.on)"):
                 E("KERN.scenario('gartenbau').run()")
                 warte("window.GG && GG.on")
             E(HELF)
+            if RUNDE:
+                runde()
+                return
             E("GGGENUSS.vergiss(); GAME.setView3(false); for (const it of GBAU.state.items.slice()) GBAU.remove(it.id)")
             steps(4)
             X, Y, frei = J("GT.frei()")
@@ -96,14 +161,16 @@ def main():
             D = {
                 'bank': f"GT.setz('bank', {X}, {Y}, 180)",
                 'laterne': f"GT.setz('laterne', {X + 1.6}, {Y - 0.2}, 180)",
-                'feuer': f"GT.setz('feuerschale', {X}, {Y - 3.2}, 180)",
+                'feuer': f"GT.setz('feuerschale', {X - 4.2}, {Y - 3.8}, 180)",
                 'tisch': f"GT.setz('tisch-rund', {X - 3}, {Y - 0.5}, 180)",
                 'grill': f"GBAU.add('grill', {X + 4.2}, {Y - 2}, {{ az: 270 }})",
                 'laube': f"GBAU.add('laube', {X - 0.5}, {Y + 5.5}, {{ az: 270 }})",
+                'kueche': f"GBAU.add('hirnkueche', {X + 5}, {Y + 1.6}, {{ az: 0 }})",
+                'teich': f"GBAU.add('teich-rund', {X - 6}, {Y + 2.4}, {{ az: 270 }})",
             }
             D = {k: E(v) for k, v in D.items()}
-            ok = warte("GBAU.state.items.length === 6 && GBAU.state.items.filter(it => it.typ === 'ding').every(it => { const i = GGINNEN.info(it.id); return i && i.da === i.n; })", 90)
-            ck('bench, lantern, fire bowl, table, barbecue and arbour stand in the draft', ok, json.dumps(D))
+            ok = warte("GBAU.state.items.length === 8 && GBAU.state.items.filter(it => it.typ === 'ding').every(it => { const i = GGINNEN.info(it.id); return i && i.da === i.n; })", 90)
+            ck('bench, lantern, fire bowl, table, barbecue, arbour, kitchen and pond stand in the draft', ok, json.dumps(D))
             E(f"GG.waehle('bau', {D['bank']}); GG.ansicht('vogel', {{ ganz: true, sofort: true }})")
             warte("!GGANSICHT.fliegt", 30)
             steps(8)
@@ -124,14 +191,14 @@ def main():
             s = J("({ an: GGGENUSS.an, m: GAME.P.mode, drin: GPLAN.RULES.inPoly(GAME.P.x, GAME.P.y, GPLAN.site().boundary), sel: GG.sel, arm: GG.armiert })")
             ck('one click leads down on foot into the garden, softly, nothing in the hand', fl and ok and s['an'] and s['m'] == 'walk' and s['drin'] and not s['sel'] and not s['arm'], json.dumps(s))
             si, w = J("GT.sicht()"), E("GT.worte()")
-            ck('nothing of the workplace is to be seen', set(si) <= {'gggwink', 'gggzeile', 'gggzurueck', 'loading', 'geoattr', 'vwzeile', 'toast', 'npcsub'} and 'anfassen' not in w and 'Bibliothek' not in w, json.dumps([si, w], ensure_ascii=False))
+            ck('nothing of the workplace is to be seen', set(si) <= {'gggwink', 'gggzeile', 'gggzurueck', 'loading'} and 'anfassen' not in w and 'Bibliothek' not in w, json.dumps([si, w], ensure_ascii=False))
             bild('ankunft')
 
             # ---------------- only close to a thing, only when one looks at it ----------------
             E(f"GT.vor({D['bank']}, 'Hinsetzen', 4.6)")
-            fern = wink()
+            fern = wink(False)
             E(f"GT.vor({D['bank']}, 'Hinsetzen', 1.7, 75)")
-            vorbei = wink()
+            vorbei = wink(False)
             E(f"GT.vor({D['bank']}, 'Hinsetzen', 1.7)")
             nah = wink()
             ck('a sign only close to the bench and looking at it', fern['wink'] == '' and vorbei['wink'] == '' and nah['wink'] == 'Hinsetzen', json.dumps([fern['wink'], vorbei['wink'], nah], ensure_ascii=False))
@@ -146,6 +213,8 @@ def main():
             steps(80)
             time.sleep(1.2)
             ruht = J("GGVERWEILEN.stand()")
+            if BILDER:
+                bild('sitzen')
             ck('E sits down, one comes to rest, no sign then', sitzt['sitz'] and ruht['ruht'] and not J("GGGENUSS.stand()")['wink'], json.dumps([sitzt, ruht]))
             pg.keyboard.press('Escape')
             steps(14)
@@ -156,13 +225,16 @@ def main():
             a = wink()
             pg.mouse.click(640, 300)
             steps(12)
+            if BILDER:
+                bild('laterne')
             ck('a click lights the lantern', 'Laterne' in a['wink'] and E(f"GGNUTZEN.lampen({D['laterne']}).some(l => l.an)"), json.dumps(a, ensure_ascii=False))
             E(f"GT.vor({D['feuer']}, 'Holz|Feuer', 1.7)")
             a = wink()
             pg.keyboard.press('e')
             steps(12)
             z = J("[...GGFEUER.Q.values()].map(q => [q.id, q.brennt])")
-            ck('one key lights the fire, without a word of advice', a['wink'] == 'Feuer anzünden' and [D['feuer'], True] in z and E("document.getElementById('npcsub').hidden"), json.dumps([a, z], ensure_ascii=False))
+            t = E("(e => (e.hidden ? '' : e.className + ': ' + e.textContent))(document.getElementById('npcsub'))")
+            ck('one key lights the fire, without a word of advice', a['wink'] == 'Feuer anzünden' and [D['feuer'], True] in z and not t.startswith('think'), json.dumps([a, z, t], ensure_ascii=False))
             if BILDER:
                 bild('feuer')
             k = E(f"Object.keys(DOORS).find(k => k.startsWith('gbau:{D['laube']}'))")
@@ -170,11 +242,15 @@ def main():
             a = wink()
             pg.keyboard.press('e')
             steps(30)
+            if BILDER:
+                bild('tuer')
             ck('the door of the arbour opens', 'öffnen' in a['wink'] and E(f"DOORS['{k}'].t > 0.9"), json.dumps([k, a], ensure_ascii=False))
             E(f"GT.vor({D['grill']}, 'Grill', 1.5)")
             a = wink()
             pg.keyboard.press('e')
             steps(12)
+            if BILDER:
+                bild('grill')
             ck('the barbecue, that could do nothing before, burns', a['wink'] == 'Grill anzünden' and E(f"[...GGFEUER.Q.values()].some(q => q.id === {D['grill']} && q.brennt)"), json.dumps(a, ensure_ascii=False))
             E(f"GT.vor({D['tisch']}, 'Tee', 1.3)")
             a = wink()
@@ -184,13 +260,33 @@ def main():
             if BILDER:
                 bild('tisch')
 
-            # ---------------- after three times a dot ----------------
-            E(f"GT.vor({D['laterne']}, 'Laterne', 1.4)")
-            for _ in range(2):
-                wink()
-                pg.keyboard.press('e')
+            E(f"GT.vor({D['kueche']}, 'Herd', 1.2)")
             a = wink()
-            ck('used three times it is only a dot', a['wink'] == '•', json.dumps([a, J("GGGENUSS.oft()")], ensure_ascii=False))
+            if BILDER:
+                bild('kueche')
+            pg.keyboard.press('e')
+            steps(12)
+            ck('the cooker of the outdoor kitchen burns', a['wink'] == 'Herd anmachen' and E(f"[...GGFEUER.Q.values()].some(q => q.id === {D['kueche']} && q.brennt)"), json.dumps(a, ensure_ascii=False))
+            if BILDER:
+                bild('kueche_an')
+            # (the pond: from outside its edge, looking to its middle)
+            E(f"GT.stell([{X - 6}, {Y + 2.4}, KERN.ground({X - 6}, {Y + 2.4})], 2.1, 0, GB3D.LIVE.get({D['teich']})); GAME.P.pitch = -38")
+            a = wink()
+            if BILDER:
+                bild('teich')
+            pg.keyboard.press('e')
+            steps(20)
+            sitz = E("!!PLAY.seat")
+            if BILDER:
+                foto('teich_sitzen', 1)
+            pg.keyboard.press('Escape')
+            steps(14)
+            ck('feet in the pond, and up again', a['wink'] == 'Füße ins Wasser' and sitz and E("!PLAY.seat && GGGENUSS.an"), json.dumps(a, ensure_ascii=False))
+
+            # ---------------- a word the first time, then a dot ----------------
+            E(f"GT.vor({D['laterne']}, 'Laterne', 1.4)")
+            a = wink()
+            ck('used once it is only a dot', a['wink'] == '•', json.dumps([a, J("GGGENUSS.oft()")], ensure_ascii=False))
 
             # ---------------- evening and night ----------------
             t0 = E("CLOCK.t")
@@ -224,7 +320,9 @@ def main():
             nach = J("GT.lage()")
             gleich = nach['mode'] == vor['mode'] and all(abs(nach[k] - vor[k]) < 0.02 for k in ('r', 'az', 'el', 'e0')) and all(abs(a - b) < 0.02 for a, b in zip(nach['tgt'], vor['tgt'])) and abs(nach['t'] - vor['t']) < 3
             ck('Esc leads back to the same view and hour', gleich and not E("GGGENUSS.an"), json.dumps([vor, nach]))
-            ck('the draft is as it was, to the last figure', E("GT.entwurf()") == entw)
+            jetzt = E("GT.entwurf()")
+            wo = next((i for i, (p, q) in enumerate(zip(jetzt, entw)) if p != q), min(len(jetzt), len(entw)))
+            ck('the draft is as it was, to the last figure', jetzt == entw, '' if jetzt == entw else json.dumps([entw[max(0, wo - 60) : wo + 90], jetzt[max(0, wo - 60) : wo + 90]], ensure_ascii=False))
             ck('the bench is chosen again, tea and barbecue are gone', E(f"!!GG.sel && GG.sel.id === {D['bank']} && !GGGENTUN.GEDECKT.size && ![...GGFEUER.Q.keys()].some(k => String(k).startsWith('genuss'))"), json.dumps(J("GG.sel")))
             si = J("GT.sicht()")
             ck('the workplace is back', 'ggtop' in si and 'gghebel' in si and 'gggzurueck' not in si, json.dumps(si))

@@ -350,6 +350,15 @@ export const GGGENTUN = (() => {
     'teich-lang': ufer,
     teichfrei: ufer,
     'teich-frei': ufer,
+    // the plank on two stones, the brook before one's feet
+    'ufer-bank': sitze(
+      () => 0.43,
+      () => [-0.45, 0.45],
+      -0.33
+    ),
+    'ufer-lichter': lichtTexte,
+    'ufer-stufe': rinnt,
+    'ufer-traenke': Object.assign({}, rinnt, { rand: false, ort: () => [-0.17, 0.04, 0.5] }),
     quellstein: rinnt,
     wasserlauf: rinnt,
     staustufe: rinnt,
