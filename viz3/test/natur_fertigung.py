@@ -286,7 +286,7 @@ with lib.browser() as b:
             time.sleep(0.25)
         warte(0.6, 8); L1 = lage(); n1 = J("[WPLATZ.pruefe().length, Math.round(GGFLAUF.wege(GGFKETTE.rechnung().J).m)]"); weg = [k for k in L0 if L0[k] != L1.get(k)]; seite('aufbau_neu')
         ck('stood anew: shorter ways, less in the way, the band saw where it was', len(weg) >= 3 and 'h:ws-saege' not in weg and n1[0] < n0[0] and n1[1] < n0[1], json.dumps([n0, n1, weg]))
-        if E("!!(window.GG && GG.ansicht)"): E("GG.ansicht('fuss', { x: WPLATZ.gebaeude().x, y: WPLATZ.gebaeude().y }); 0"); warte(0.8, 10); seite('aufbau_fuss'); E("GG.ansicht('vogel'); 0"); warte(0.8, 10)
+        if E("!!(window.GG && GG.ansicht)"): E("GG.ansicht('fuss', { fokus: { art: 'bestand', id: 'werkstatt' } }); 0"); warte(1.2, 24); seite('aufbau_fuss'); E("GG.ansicht('vogel'); 0"); warte(0.8, 10)
         if not J("GGFERTIGUNG.zustand().an"): oeffne()
         if E("!!document.querySelector('#ggfertigung [data-akt=\"lauf-zurueck\"]')"): klick('#ggfertigung [data-akt="lauf-zurueck"]')
         warte(0.6, 6); L2 = lage(); ck('one click and everything stands as before', all(max(abs(a - b) for a, b in zip(L0[k], L2[k])) < 0.03 for k in L0), json.dumps([k for k in L0 if L0[k] != L2[k]]))
