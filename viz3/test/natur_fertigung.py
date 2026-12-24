@@ -261,6 +261,37 @@ with lib.browser() as b:
         for f in ('geld', 'zahlen', 'quelle'): klick(f'#ggfertigung [data-falt="{f}"]')
         pg.keyboard.press('Escape'); steps(3); ck('Esc closes the sheet', not J("GGFERTIGUNG.zustand().an"))
 
+    # ---- V35: who does what when, alone or in pairs; how far everything is carried, the workshop stood anew ----
+    def aufbau():
+        oeffne(); klick('#ggfertigung [data-stufe="heute"]'); klick('#ggfertigung [data-falt="lauf"]'); warte(0.2, 3); seite('aufbau_plan')
+        T = lambda: E("document.querySelector('#ggfertigung [data-falt=\"lauf\"]').parentNode.innerText"); t = T()
+        ck('a block for two: when it is sanded, when the oil is dry, when it is packed', 'Zu zweit ist ein Block' in t and 'Geschliffen am' in t and 'das Öl trocken am' in t and 'alles verpackt am' in t, t[:420])
+        q = J("""(() => { const B = [...document.querySelectorAll('#ggfertigung .ffl-bahn')], w = document.querySelector('#ggfertigung .gg-inhalt');
+            return { tage: B.length, balken: B.map(b => b.querySelectorAll('i').length), raus: B.flatMap(b => { const r = b.getBoundingClientRect(); return [...b.querySelectorAll('i')].filter(i => { const e = i.getBoundingClientRect(); return e.left < r.left - 1 || e.right > r.right + 1 || e.bottom > r.bottom + 1; }); }).length, breit: [w.scrollWidth, w.clientWidth] }; })()""")
+        ck('the days as bars, each inside its day, nothing wider than the sheet', q['tage'] >= 3 and min(q['balken']) > 0 and q['raus'] == 0 and q['breit'][0] <= q['breit'][1] + 1, json.dumps(q))
+        wann = lambda: J("(p => [p.schliff, p.ende, p.o.leute, p.o.bloecke, p.stunden.map(v => +v.toFixed(1))])(GGFLAUF.plan(GGFKETTE.rechnung().J))"); zwei = wann()
+        klick('#ggfertigung [data-lauf-leute="1"]'); warte(0.1, 2); allein = wann(); t = T(); ck('alone it takes longer, and one glues in two goes', 'Allein ist ein Block' in t and allein[0] > zwei[0] and 'in zwei Hälften' in t, json.dumps([zwei, allein])); seite('aufbau_allein')
+        klick('#ggfertigung [data-lauf-leute="2"]'); klick('#ggfertigung label[for="ffl-abend"]'); warte(0.1, 2); abend = wann(); ck('glued the evening before: sooner done', abend[0] < zwei[0] and 'Fr' in J("[...document.querySelectorAll('#ggfertigung .ffl-tag > b')].map(b => b.firstChild.textContent)"), json.dumps([zwei, abend])); seite('aufbau_abend')
+        klick('#ggfertigung [data-lauf-bloecke="2"]'); klick('#ggfertigung [data-lauf-wann="taeglich"]'); warte(0.1, 2); t = T(); ck('two blocks, every day', 'sind zwei Blöcke in' in t and 'Tagen' in t, t[:300])
+        klick('#ggfertigung [data-lauf-bloecke="1"]'); klick('#ggfertigung [data-lauf-wann="wochenende"]'); ids = J("[...document.querySelectorAll('#ggfertigung [data-lauf]')].map(e => e.dataset.lauf)"); ck('at most five things that make it easier', 2 <= len(ids) <= 5 and 'abend' in ids and 'pack' in ids, json.dumps(ids))
+        klick('#ggfertigung [data-laufauf="pack"]'); m0 = J("GGFKETTE.rechnung().J.m"); klick('#ggfertigung label[for="ffl-pack"]'); warte(0.1, 2); m1 = J("[GGFKETTE.rechnung().J.m, GGFKETTE.wege().kontrolle, GGFKETTE.wege().verpacken]"); ck('a place to check and pack counts in the whole sheet', m1[0] < m0 - 3 and m1[1:] == ['lehre', 'platz'], json.dumps([m0, m1])); klick('#ggfertigung label[for="ffl-pack"]')
+        ck('… and off again: today’s way', J("GGFKETTE.Z.stufe") == 'heute', str(J("GGFKETTE.Z.stufe")))
+        # the ways lie on the floor, the roof is off while one looks
+        lage = lambda: J("Object.fromEntries(WPLATZ.liste().map(E => [E.key, [E.x, E.y, E.az].map(v => +v.toFixed(2))]))"); L0 = lage(); n0 = J("[WPLATZ.pruefe().length, Math.round(GGFLAUF.wege(GGFKETTE.rechnung().J).m)]")
+        klick('#ggfertigung [data-akt="lauf-wege"]'); [steps(2) for _ in range(22)]; E("document.querySelector('#ggfertigung [data-akt=\"lauf-wege\"]').scrollIntoView({ block: 'center' }); 0"); warte(0.4, 6); seite('aufbau_wege'); z = J("[!!GGFLAUF.band && GGFLAUF.band.children.length, GGWERK.dach, document.querySelectorAll('#ggfertigung .ffl-orte li').length]")
+        ck('the ways on the floor, numbered as in the sheet, the roof off', z[0] == 2 and z[1] and z[2] >= 5, json.dumps(z))
+        klick('#ggfertigung [data-akt="lauf-um"]')
+        for _ in range(240):
+            if not J("GGFLAUF.F.laeuft"): break
+            time.sleep(0.25)
+        warte(0.6, 8); L1 = lage(); n1 = J("[WPLATZ.pruefe().length, Math.round(GGFLAUF.wege(GGFKETTE.rechnung().J).m)]"); weg = [k for k in L0 if L0[k] != L1.get(k)]; seite('aufbau_neu')
+        ck('stood anew: shorter ways, less in the way, the band saw where it was', len(weg) >= 3 and 'h:ws-saege' not in weg and n1[0] < n0[0] and n1[1] < n0[1], json.dumps([n0, n1, weg]))
+        if E("!!(window.GG && GG.ansicht)"): E("GG.ansicht('fuss', { x: WPLATZ.gebaeude().x, y: WPLATZ.gebaeude().y }); 0"); warte(0.8, 10); seite('aufbau_fuss'); E("GG.ansicht('vogel'); 0"); warte(0.8, 10)
+        if not J("GGFERTIGUNG.zustand().an"): oeffne()
+        if E("!!document.querySelector('#ggfertigung [data-akt=\"lauf-zurueck\"]')"): klick('#ggfertigung [data-akt="lauf-zurueck"]')
+        warte(0.6, 6); L2 = lage(); ck('one click and everything stands as before', all(max(abs(a - b) for a, b in zip(L0[k], L2[k])) < 0.03 for k in L0), json.dumps([k for k in L0 if L0[k] != L2[k]]))
+        pg.keyboard.press('Escape'); steps(4); ck('the sheet closed: no lines, the roof is on again', not J("GGFERTIGUNG.zustand().an") and not J("!!GGFLAUF.band") and not J("GGWERK.dach"), json.dumps(J("[!!GGFLAUF.band, GGWERK.dach]")))
+
     # ---- set up: a stage under its roof in one step ----
     def einrichten():
         n0 = J("GBAU.state.items.length")
@@ -321,7 +352,7 @@ with lib.browser() as b:
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:block"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="nimm:498x300x35"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
-        teil('kette', kette); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block); teil('hand', hand)
+        teil('kette', kette); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block); teil('hand', hand)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

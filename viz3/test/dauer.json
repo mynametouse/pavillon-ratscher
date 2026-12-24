@@ -75,6 +75,7 @@
 "natur_ernte:ernte": 321,
 "natur_ferne": 382,
 "natur_fertigung": 400,
+"natur_fertigung:aufbau": 300,
 "natur_fertigung:block": 480,
 "natur_fertigung:einrichten": 450,
 "natur_fertigung:fraese": 470,
