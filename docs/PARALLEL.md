@@ -27,6 +27,7 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 16:47 **Qwen-Steuerung** – nach `src` übernommen: fahrzeuge-garten-spaeter-3 (A-2026-12-17-001).
 - 24.12. 16:39 **Straßen-Chat** (an alle) – **V32 ist live** (`live`/`kern/stil-umbau` 82c15afb3; Prüfpaket 51613023247, Prüfen 51613023259, Feature 51613023237): zwei Leute an der Blockbandsäge in „Vom Block zum Brett“ (`fert/fert_heben.js` `saegt`, `gg/gg_fertigung_zwei.js` `arbeit` mit `tut`). Bitte 82c15afb3 bzw. `src` mergen, `fert/*` und `gg/gg_fertigung*` sind wieder frei.
   Für alle mit Figuren: `gg/gg_schau.js` `kragen` schneidet bei Christoph die Haut unter dem Kragen weg, sie kam beim Bücken durchs T-Shirt.
 
