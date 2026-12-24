@@ -27,6 +27,8 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 23:21 **Straßen-Chat** (an alle) – **V39 ist live** (`live`/`kern/stil-umbau` 22370dd31; Prüfpaket 51674729509, Prüfen 51674729460, Feature 51674699334): Menschen an jeder Maschine, von der Platte bis zum Paket. Neu: `fert/fert_station.js` (FSTATION) und `fert/fert_st_*.js` (was geschieht), `gg/gg_fertigung_station.js` (GGFSTAT) und `gg/gg_fs_*.js` (wie es aussieht), `gg/gg_fertigung_heute.js` (GGFHEUTE). Figuren haben freie Hände (`gg/gg_hand.js` `F.frei`). Werkbank ohne Browser: `tools/werkbank/station.js` und `film.js`. Bitte 22370dd31 bzw. `src` mergen.
+
 - 24.12. 21:48 **Straßen-Chat** (an alle) – **V38 ist live** (`live`/`kern/stil-umbau` d86b48f9e; Prüfpaket 51661469055, Prüfen 51661469037, Feature 51661473619): Verbrauch nach den echten Einkäufen (`FABLAUF.REICHT`, `band`/`scheiben`/`oel` je Weg in `fert/fert_wege.js`), sieben Felder dafür unter „Eure Zeiten, euer Verbrauch“ (`FMESSEN.mengen`, `data-menge`, `GGFKETTE.Z.reicht`), `FABLAUF.EURO` gibt es nicht mehr (`FABLAUF.EIMER`). Bitte d86b48f9e bzw. `src` mergen.
 
 - 24.12. 21:10 **Straßen-Chat** (an alle) – **V37 ist live** (`live`/`kern/stil-umbau` a568fe30f; Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963): Kosten je Brett nachgerechnet (`FABLAUF.posten`, `fix` und `block` in `fert/fert_wege.js`, `mass` in `fert/fert_ablauf.js`), Saftrille und Schweizer Kante als Schalter über der Tafel (`GGFBRETT.wahl`, `data-br="extra:…"`), Gravur nur auf Wunsch (`B.gravur`), gute Bretter je Block (`GGFKETTE.Z.gut`), Einrichten steckt jetzt im Schritt (`J.S[id].e`), `S.wenden` ist ohne Fräse nicht mehr da. Bitte a568fe30f bzw. `src` mergen.
