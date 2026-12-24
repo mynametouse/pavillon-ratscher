@@ -84,7 +84,7 @@ export const GGFTREPPE = (() => {
       cnc = !!R.J.cnc,
       hoch = Math.max(T.heute.m, ...T.davor.map(d => d.m));
     const saeule = (m, k, oben, unten, name, id = '') =>
-      `<${id ? `button type="button" data-tippauf="${id}"` : 'span'} class="${k}" title="${esc(name)}: ${de(m)} Minuten je Brett"><em>${oben}</em><i style="height:${((m / hoch) * 100).toFixed(1)}%"></i><small>${unten}</small></${id ? 'button' : 'span'}>`;
+      `<${id ? `button type="button" data-tippauf="${id}"` : 'span'} class="${k}" title="${esc(name)}: ${de(m)} Minuten je Brett"><em>${oben}</em><i style="--h:${(m / hoch).toFixed(3)}"></i><small>${unten}</small></${id ? 'button' : 'span'}>`;
     const bild = `<div class="ff-treppe" style="--n:${T.davor.length + 1 + T.L.length}">${T.davor
       .map(d => saeule(d.m, 'war', zahl(d.m), '', d.id ? `Damals mit „${d.name}“` : 'Am Anfang'))
       .join(

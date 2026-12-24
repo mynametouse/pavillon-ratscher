@@ -2,8 +2,8 @@
 .ff-treppe { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; align-items: end; height: 118px; margin: 10px 0 12px; }
 .ff-treppe > * { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; padding: 0; border: 0; background: none; color: inherit; font-size: 10.5px; line-height: 14px; text-align: center; }
 .ff-treppe em { font-style: normal; font-variant-numeric: tabular-nums; }
-.ff-treppe i { display: block; flex: 0 1 auto; max-height: calc(100% - 28px); border-radius: 3px 3px 0 0; background: color-mix(in srgb, #3f7a55 26%, var(--paper)); }
-.ff-treppe small { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.ff-treppe i { display: block; flex: none; height: calc((100% - 28px) * var(--h)); border-radius: 3px 3px 0 0; background: color-mix(in srgb, #3f7a55 26%, var(--paper)); }
+.ff-treppe small { height: 14px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 .ff-treppe .war i { background: color-mix(in srgb, var(--ink) 14%, var(--paper)); }
 .ff-treppe .war em { color: var(--muted); }
 .ff-treppe .jetzt i { background: var(--ink); }
