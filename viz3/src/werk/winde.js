@@ -100,6 +100,22 @@ export const WINDE = (() => {
     world.add(w);
     buildRope();
     buildChoker();
+    WN.onKey = (k, dn) => {
+      if (!dn) return k === 'n' || k === 'winch';
+      if (k === 'n' || k === 'winch') {
+        toggleLift();
+        return true;
+      }
+      if ((k === 'k' || k === 'hitch') && (WN.liftT < 0.9 || S.cable !== 'drum') && !(TRAILER && TRAILER.tow)) {
+        think(
+          'Mit der Winde unten oder dem Seil draußen geht kein Anhänger an den Traktor – erst Seil einholen und die Winde anheben (N).',
+          3800
+        );
+        return true;
+      }
+      return false;
+    };
+    WN.busy = () => S.cable !== 'drum' && !(S.cable === 'log' && S.atShield);
   };
   S.thing = PLAY.thing({
     id: 'winde:seil',
@@ -578,22 +594,6 @@ export const WINDE = (() => {
     } else think('Erst das Seil einholen – mit ausgezogenem Seil bleibt die Winde unten.', 3200);
   }
   S.toggleLift = toggleLift;
-  WN.onKey = (k, dn) => {
-    if (!dn) return k === 'n' || k === 'winch';
-    if (k === 'n' || k === 'winch') {
-      toggleLift();
-      return true;
-    }
-    if ((k === 'k' || k === 'hitch') && (WN.liftT < 0.9 || S.cable !== 'drum') && !(TRAILER && TRAILER.tow)) {
-      think(
-        'Mit der Winde unten oder dem Seil draußen geht kein Anhänger an den Traktor – erst Seil einholen und die Winde anheben (N).',
-        3800
-      );
-      return true;
-    }
-    return false;
-  };
-  WN.busy = () => S.cable !== 'drum' && !(S.cable === 'log' && S.atShield);
   function takeCable() {
     if (S.cable !== 'drum') return;
     if (!down()) {
