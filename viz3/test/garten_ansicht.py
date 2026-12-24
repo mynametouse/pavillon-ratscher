@@ -138,21 +138,13 @@ with lib.browser() as b:
         steps(3)
         c_plan = J("TA.now()")
         P0 = J("TA.P()")
-        ck('the plan shows the whole garden (straight down, long axis sideways)', P0['mode'] == 'top' and P0['th'] > 85 and abs(c_plan['p'][0] - P0['tx']) < 1e-6 and c_plan['p'][2] > 150, json.dumps(P0))
-        # the long garden (north-south) lies wide on the landscape screen, not tall
-        bw = J("(() => { const xs = window.SITE.garden.map(p => p[0]), ys = window.SITE.garden.map(p => p[1]); const a = TA.scr(Math.min(...xs), Math.min(...ys)), b = TA.scr(Math.max(...xs), Math.max(...ys)); return [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])]; })()")
-        ck('the plan shows the long garden sideways (wide, not tall)', bw[0] > 1.5 * bw[1], json.dumps(bw))
-        # the rotated plan puts north on the right: the arrow of the scale bar says so
-        nt = J("document.querySelector('#topscale b').textContent")
-        ck('the north hint of the scale says „N →“ (north lies right in the rotated plan)', nt == 'N →', nt)
+        ck('the plan shows the whole garden (north at the top, straight down)', P0['mode'] == 'top' and P0['th'] > 85 and abs(c_plan['p'][0] - P0['tx']) < 1e-6 and c_plan['p'][2] > 150, json.dumps(P0))
         page_shot('a_plan')
         # the direct jump to the Vogelblick as the reference
         E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")
         steps(3)
         ref = J("({ cam: TA.now(), P: TA.P(), fl: GGANSICHT.fliegt })")
         ck('a cut on request: the Vogelblick at once, the whole garden', not ref['fl'] and ref['P']['mode'] == 'orbit' and ref['P']['r'] >= 60, json.dumps(ref['P']))
-        nt2 = J("document.querySelector('#topscale b').textContent")
-        ck('after leaving the plan the north hint is back to „N ↑“', nt2 == 'N ↑', nt2)
         E("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
         steps(3)
         back = J("TA.now()")
@@ -593,43 +585,6 @@ with lib.browser() as b:
            not s1['fl'] and s1['mode'] == 'orbit' and not s2['fl'] and s2['mode'] == 'walk' and s2['n']['flug'] == n0['flug'] and s2['n']['schnitt'] == n0['schnitt'] + 2 and s3, json.dumps([n0, s1, s2, s3]))
 
     section('ruhig', ruhig)
-
-    # ---------------- production state (?lage=echt): the rotated plan keeps its centre and its arrow ----------------
-    def lage():
-        # the production site has the garden at its real place (LAGE.an): the plan is turned there too, and the frame must
-        # still put the whole garden in the middle of the free part of the picture, the arrow of the scale bar still „N →“
-        pg2 = lib.page(b, 1280, 760, errs, tier='schnell')
-        try:
-            lib.boot(pg2, port, query="?lage=echt&gg")
-            E2 = pg2.evaluate
-            J2 = lambda js: json.loads(pg2.evaluate('JSON.stringify(' + js + ')'))
-            st2 = lambda n=6, dt=0.05: [E2('GAME.step(' + str(dt) + ')') for _ in range(n)]
-            E2("KERN.scenario('gartenbau').run()")
-            st2(10); time.sleep(1.0); st2(4)
-            E2("GBAU.setKat('bauten'); GBAU.view('plan')")
-            st2(6)
-            pg2.wait_for_function("window.GPLAN && GPLAN.ready", timeout=90000)
-            st2(4)
-            st = J2("({ an: LAGE.an, mode: GAME.P.mode, b: document.querySelector('#topscale b').textContent })")
-            ck('lage on: the garden mode started on the turned garden', st['an'] and st['mode'] == 'top', json.dumps(st))
-            ck('lage on: the arrow of the scale bar in the rotated plan is „N →“ (north to the right)', st['b'] == 'N →', json.dumps(st))
-            E2("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
-            st2(40)
-            st = J2("""(() => { const g = LAGE.nach(2, -3),
-              H = Math.max(1, document.querySelector('#stage').clientHeight),
-              th = GAME.P.th,
-              wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),
-              l = wOf(document.getElementById('ggbib')),
-              r = wOf(document.getElementById('ggeig')),
-              dx = Math.abs(GAME.P.tx - (g[0] + 3 * th / H)),
-              dy = Math.abs(GAME.P.ty - (g[1] + (r - l) * th / (2 * H)));
-              return { an: LAGE.an, mode: GAME.P.mode, g, tx: GAME.P.tx, ty: GAME.P.ty, th, l, r, dx: +dx.toFixed(3), dy: +dy.toFixed(3) }; })()""")
-            ck('lage on: the whole garden, where it lies, is centred in the free part of the rotated plan',
-               st['mode'] == 'top' and st['dx'] < 0.5 and st['dy'] < 0.5, json.dumps(st))
-        finally:
-            pg2.close()
-
-    section('lage', lage)
 
     # ---------------- cost, the end of the mode ----------------
     try:
