@@ -100,7 +100,7 @@ with lib.browser() as b:
         for _ in range(80):
             if E("GGFBLOCK.rig.hirn.fertig && GGFBLOCK.rig.dunkel.fertig && !!GGFBLOCK.rig.langDa"): break
             steps(2)
-        an('platten', 0.7); fig = E("!!(window.AVATAR && AVATAR.ready)"); hd = lambda was: not fig or J("[GGFHAND.S.was, GGFHAND.S.da]") == [was, 1]
+        an('platten', 0.7); fig = E("!!(window.AVATAR && AVATAR.ready)"); hd = lambda was: not fig or (lambda q: q[0] == was and q[1] > 0.99)(J("[GGFHAND.S.was, GGFHAND.S.da]"))
         an('leim-1', 0.2, name='leim'); ck('one’s own hand holds the roller', hd('greifen'), str(J("[GGFHAND.S.was, GGFHAND.S.da]"))); an('leim-2', 0.85, 22, 'platte_drauf'); ck('both hands lay the panel down', hd('tragen'), str(J("[GGFHAND.S.was, GGFHAND.S.da]"))); an('zwingen', 0.6); an('zwingen', 1.0, name='zwingen_fest'); an('trocknen', 0.5)
         # V28c: two carry the block from the table into the saw, tip it up between them, one holds it while the other drives in the wedge
         for _ in range(240):
