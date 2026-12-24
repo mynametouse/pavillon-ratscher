@@ -58,7 +58,7 @@ export const FHANDW = (() => {
     }
     if (B.unten === 'schweizer') {
       const l = wege.schweizer === 'serie';
-      dazu('schweizer', 'saege', 8.4, m('schweizer'), 'Schweizer Kante', l ? 'Das Blatt einmal schräg, dann alle Bretter in der Schiebelade.' : B.winkel < 45 ? 'So flach geht es nur hochkant an einem hohen Anschlag.' : 'Das Blatt steht 45 Grad schräg. Mit Schiebestock, nie mit den Fingern.', { lade: l }); // prettier-ignore
+      dazu('schweizer', 'saege', 8.4, m('schweizer'), 'Schweizer Kante', l ? 'Das Blatt einmal schräg, dann alle Bretter in der Schiebelade.' : B.flach ? 'Weiter als 45 Grad neigt sich das Blatt nicht. Flacher geht es erst mit der Fräse.' : 'Das Blatt steht 45 Grad schräg. Mit Schiebestock, nie mit den Fingern.', { lade: l }); // prettier-ignore
     }
     dazu('g120', 'tisch', gang ? 4 : 8, m('schleifen'), gang ? 'Mit 120 nur noch die Kanten' : 'Schleifen mit 120', gang ? 'Die Flächen hat schon die Trommel gemacht.' : 'Bis man die Riefen der Trommel nicht mehr sieht, dann die Kanten.', { rand: gang }); // prettier-ignore
     const sp = wege.waessern === 'spitzen';

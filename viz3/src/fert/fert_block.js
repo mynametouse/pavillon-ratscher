@@ -178,8 +178,9 @@ export const FBLOCK = (() => {
       rohling = i => {
         const nah = i < 3,
           erster = i === P.n1 + 1,
-          neu = i > P.n2 ? P.n2 : i > P.n1 ? P.n1 : 0; // (the goes: at the first cut of each one sees it for longer)
-        dazu('saegen', 'scheibe-' + i, nah ? 7.4 : erster ? 3.4 : max(0.9, 2.6 - (i - neu) * 0.2), 1.3, `Rohling ${i} von ${P.n}`, nah ? `Die Säge ${komma(P.hub / 10)} cm tiefer: ${komma(P.dicke / 10)} cm Holz und der Schnitt. Dann durchschieben und abnehmen.` : erster ? 'Auf dem Brett kommt die Säge wieder heran.' : `Jeder ${komma(P.dicke / 10)} cm dick, 3 mm mehr als das fertige Brett.`, { schnitt: i, hand: nah }); // prettier-ignore
+          neu = i > P.n2 ? P.n2 : i > P.n1 ? P.n1 : 0, // (the goes: at the first cut of each one sees it for longer)
+          letzter = i === P.n1 || i === P.n2 || i === P.n;
+        dazu('saegen', 'scheibe-' + i, nah ? 7.4 : erster ? 3.4 : max(letzter ? 2.4 : 1.5, 2.6 - (i - neu) * 0.2), 1.3, `Rohling ${i} von ${P.n}`, nah ? `Die Säge ${komma(P.hub / 10)} cm tiefer: ${komma(P.dicke / 10)} cm Holz und der Schnitt. Dann durchschieben und abnehmen.` : erster ? 'Auf dem Brett kommt die Säge wieder heran.' : `Jeder ${komma(P.dicke / 10)} cm dick, 3 mm mehr als das fertige Brett.`, { schnitt: i, hand: nah }); // prettier-ignore
       };
     dazu('saegen', 'loesen', zw ? 5.4 : 7.5, 6, zw ? 'Zwingen, Balken und Anschlag ab' : 'Presse und Anschlag ab', 'Leimperlen mit dem Stecheisen abstoßen, sie machen das Sägeband stumpf.', { hand: true }); // prettier-ignore
     // (then no board has to be trimmed: Falko, 24.12.2026, 12:15: „… wie wir mit den bestehenden Maschinen effizienter arbeiten“)

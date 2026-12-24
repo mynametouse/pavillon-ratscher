@@ -1,5 +1,6 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V31a: die eigene Zeit am Trommelschleifer, Reihen neben den Leuten auf den Tisch
-natur_fertigung:hand
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V32: zu zweit an der Blockbandsäge
 natur_fertigung:block
+natur_fertigung:hand
 natur_fertigung:kette
-natur_fertigung:einrichten
+natur_trupp
+garten_schau

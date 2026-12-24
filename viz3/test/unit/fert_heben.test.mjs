@@ -127,3 +127,77 @@ test('they have it between them while it is in their hands, and over the rails t
     if (w === 'block' && b.kipp === 1) assert.ok(b.fuss + u > M.ok + 0.05, `over the rails, ${wo}`);
   });
 });
+
+// V32: at the cuts one pushes the saw along the rails, the other takes every blank off and lays it on the pile
+test('at the saw: nobody stands in its way, the bar and every blank are within reach, nothing jumps', () => {
+  const PARK = KSAEGE.masse(KSAEGE.HEUTE).ruhe,
+    ENDE = STREBE - 0.0025 - 0.025,
+    HALB = 0.62, // half as wide as the wheels' cover
+    glatt = t => ((t = Math.max(0, Math.min(1, t))), t * t * (3 - 2 * t)),
+    mix = (a, b, k) => a + (b - a) * k;
+  for (const [j, B] of FBLOCK.GROESSEN.entries()) {
+    const o = LAGEN[j],
+      P = FBLOCK.plan(B),
+      ST = FBLOCK.ablauf(B, { presse: 'zwingen' }).schritte,
+      hb = P.w / 2000,
+      ht = P.t / 2000,
+      xb = o.saege[0],
+      stapel = [-0.42 + hb, -1.15],
+      Q = { park: PARK, ende: ENDE, vH: (PARK - xb - hb - 0.03) / (PARK - ENDE), vB: (PARK - STREBE - 0.0025 + 0.008) / (PARK - ENDE) }, // prettier-ignore
+      F = {},
+      Z = {},
+      W = [{}, {}];
+    let alt = null,
+      altC = null,
+      genommen = 0;
+    for (const [i, s] of ST.entries()) {
+      if (s.schnitt === undefined) {
+        alt = null;
+        continue;
+      }
+      if (s.schnitt) genommen++;
+      const n = Math.round(s.d * 60);
+      for (let q = 0; q < n; q++) {
+        const u = q / n,
+          wo = `${B.name} ${s.id} ${u.toFixed(2)}`;
+        FHEBEN.fahrt(u, Q, F);
+        FHEBEN.wege(ST, i, u, Z);
+        const eilt = Z.vor < 1,
+          L = Object.assign({ u, xK: F.x, xb, stapel, kurbelt: false, wirft: !s.schnitt, weg: eilt ? Z.vor : Z.weg, frei: !eilt && u < FHEBEN.AB }, Q, { schnell: Z.schnell, los: Z.los, vorher: Z.vorher }); // prettier-ignore
+        for (const k of [0, 1]) FHEBEN.saegt(k, L, W[k]);
+        const [A, C] = W;
+        assert.ok([A.x, A.y, A.az, C.x, C.y, C.az].every(Number.isFinite), wo);
+        // the one who pushes: beside the wheels and the screw that tightens the blade, the bar (17 cm behind the blade) before him
+        assert.ok(A.y - 0.13 > 0.7, wo);
+        const arm = A.x - (F.x + 0.17);
+        assert.ok(arm > 0.17 && arm < 0.68, `${wo}: the bar ${arm.toFixed(2)} m before him`);
+        // the other: never where the wheels are, never in the pile
+        if (Math.abs(C.x - F.x) < 0.1 + 0.2)
+          assert.ok(C.y + 0.13 < -HALB, `${wo}: ${C.x.toFixed(2)} ${C.y.toFixed(2)}, the wheels at ${F.x.toFixed(2)}`);
+        assert.ok(C.x + 0.2 < stapel[0] - hb || C.y - 0.13 > stapel[1] + ht, wo);
+        // the blank in his hands: its nearest point
+        if (C.hand) {
+          const w = glatt(L.frei ? 0 : L.weg),
+            x = mix(xb, stapel[0], w),
+            y = mix(0, stapel[1], w),
+            d = Math.hypot(Math.max(0, x - hb - C.x, C.x - x - hb), Math.max(0, y - ht - C.y, C.y - y - ht));
+          assert.ok(d < 0.62 && d > 0.05, `${wo}: ${d.toFixed(2)} m away`);
+          // … and he looks towards it
+          const zu = (Math.atan2(x - C.x, y - C.y) * 180) / Math.PI,
+            ab = Math.abs(((zu - C.az + 540) % 360) - 180);
+          assert.ok(ab < 75, `${wo}: it lies ${ab.toFixed(0)} degrees beside him`);
+        }
+        // (the other one has three places: he waits, he bends over the blank, he stands before the pile – gg/gg_hand.js lets him step from one to the next)
+        const jetzt = [A.x, A.y, A.az / 200];
+        if (altC) assert.ok(Math.hypot(C.x - altC[0], C.y - altC[1]) < 0.26, wo);
+        altC = [C.x, C.y];
+        if (C.tut === 'holen') assert.ok(F.x > ENDE + 0.35, `${wo}: the wheels are still there`);
+        if (alt)
+          for (const [m, v] of jetzt.entries())
+            assert.ok(Math.abs(v - alt[m]) * 60 < 3.4, `${wo}: ${m} jumps by ${(v - alt[m]).toFixed(3)}`);
+        alt = jetzt;
+      }
+    }
+    assert.equal(genommen, P.n);
+  }
+});

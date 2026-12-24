@@ -9,6 +9,7 @@
 //   GGFZWEI.zwinge(k)             the same for the handle of a clamp
 //   GGFZWEI.presse(q, G, dt)      at the press: q = { x, y: the beam's two nuts at ±y, z: of the handles, keys: [in front, behind], da: [seen, seen], geht }
 //   GGFZWEI.arbeit(G, L, dt)      at a machine: L[i] = null or { x, y, az (degrees against G's +y), an: [x, y, z] what he looks at, e: what he holds, pkt } → true: seen
+//                                 tut: 'holen' | 'setzen': he bends for e, low as it is, his feet stay; 'wartet': stands; else he walks as it is said. eilt: a time lapse
 //   GGFZWEI.aus()                 gone, nothing in the hands
 import * as THREE from 'three';
 import { FHEBEN } from '../fert/fert_heben.js';
@@ -178,6 +179,12 @@ export const GGFZWEI = (() => {
     return true;
   }
   // ---- at a machine: each stands or steps where it is said, his hands on e as long as it is within reach ----
+  const welt = out => {
+    out[0] = _p.x;
+    out[1] = -_p.z;
+    out[2] = _p.y;
+    return out;
+  };
   const _r = new V3();
   function arbeit(G, L2, dt) {
     const L = leute();
@@ -202,6 +209,29 @@ export const GGFZWEI = (() => {
       Q.p[2] = _p.y;
       Q.p[3] = q.az + nord;
       f.traegt(q.e || null, q.pkt || null);
+      if (q.tut) {
+        f.stelle(Q.p[0], Q.p[1], Q.p[2], Q.p[3]);
+        if (q.tut === 'wartet') {
+          G.localToWorld(_p.set(q.an[0], q.an[2], -q.an[1]));
+          f.ruhe(welt(Q.an));
+        } else {
+          // (as in bild(): the place he works at lies before him, so far away as the grip wants it)
+          const a = q.az * D2R,
+            d = q.tut === 'holen' ? 0.48 : 0.55,
+            hoch = q.e ? q.e.position.y : 0.8;
+          if (Q.tut !== q.tut) Q.hoch = hoch;
+          G.localToWorld(_p.set(q.x + d * Math.sin(a), Q.hoch, -(q.y + d * Math.cos(a))));
+          welt(Q.an);
+          G.localToWorld(_p.set(q.x - Math.sin(a), 0, -(q.y - Math.cos(a))));
+          Q.n[0] = _p.x - Q.p[0];
+          Q.n[1] = -_p.z - Q.p[1];
+          Q.t = Q.tut === q.tut ? Q.t + dt : 0;
+          f.griff(q.tut, Object.assign(Q.o, { an: Q.an, n: Q.n, zu: null, teil: 'block', dauer: 1, boden: Q.p[2], film: q.eilt ? 0.5 : 0 }), Q.t); // prettier-ignore
+        }
+        Q.tut = q.tut;
+        f.takt(dt);
+        continue;
+      }
       if (neu || !(dt > 0)) f.stelle(Q.p[0], Q.p[1], Q.p[2], Q.p[3]);
       else f.geh(Q.p, dt);
       if (!q.e && q.an) {

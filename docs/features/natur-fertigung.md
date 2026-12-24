@@ -64,6 +64,10 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
   - *Eure Zeit (V31a):* ein Feld für die Stunden, die ein ganzer Block an der Trommel braucht (beide Seiten, alle Rohlinge, wie bisher). Gespeichert wird das Verhältnis zur gerechneten Zeit (`Z.plan`), es gilt für alle Größen und alle Wege mit dem Trommelschleifer (`FABLAUF.TROMMEL`), nicht für Tischler oder Breitbandschleifer.
   - *Reihen (V31a):* `FHANDW.neben` führt eine Reihe neben der Maschine auf den Tisch und wieder herunter, auf der Seite der Bedienung. In der Ich-Sicht kommt sie weiter von unten.
   - *Seiten:* Die Modelle der Werkstatt sind mit x nach rechts gezeichnet, im Rahmen einer Maschine liegt −x rechts von dem, der davorsteht (`S.spiegel`). Anschlag, Schiebelade und Brett liegen an der Tischkreissäge jetzt rechts vom Blatt, das schräge Blatt neigt sich nach links, vom Brett weg.
+- **V32, zu zweit an der Blockbandsäge:** `FHEBEN.saegt(i, q)` sagt, wo die beiden stehen: 0 schiebt an der Stange (`KSAEGE.GRIFF`), im Zeitraffer geht er nur den halben Weg mit, den Rest machen die Arme; 1 hat drei Plätze, dazwischen setzt `gg/gg_hand.js` einen Fuß vor den anderen (`tut`: wartet, holen, setzen).
+  `FHEBEN.fahrt` ist der Weg der Säge, `FHEBEN.wege` der des Rohlings. In den schnellen Schnitten (unter 3 s) kommt ein Rohling erst an, wenn der nächste Schnitt schon läuft, dafür gibt es ihn zweimal (`r.scheibe`, `r.scheibe2`). Kein Schnitt ist kürzer als 1,5 s.
+  Die Probe rechnet alle Schnitte aller drei Größen durch: Niemand steht den Rädern im Weg, Stange und Rohling sind immer in Reichweite. Der Stapel liegt 46 cm hoch auf einem Bock, seine linke Kante bei jeder Größe gleich weit weg. Eigene Hände gibt es beim Abnehmen nur noch, solange die beiden nicht geladen sind.
+  Von Hand geht die Schweizer Kante höchstens mit 45 Grad (`B.flach`), flacher erst mit der Fräse. `gg/gg_schau.js` `kragen` lässt bei Christoph das Stück Brust unter dem Kragen weg, das beim Bücken durchs Hemd kam.
 - **Die Fräse steht, wo sie hingestellt wurde** (Falko, 24.12.: „Dann soll da die Info kommen, dass die Fräse noch aufgebaut werden soll“): Niemand stellt sie mehr ungefragt auf oder leiht sie. Steht keine im Garten, heißt der Knopf „Fräse aufstellen“, und das Kapitel „Fräsen“ sagt es: aufstellen oder ohne sie weiter. Ist neben der
   Werkstatt kein Platz frei, hat man sie in der Hand und setzt sie selbst.
 - **Das Muster ist das echte:** jede Reihe eine Platte von 18 mm, darin die Stäbe von rund 4 cm, dieselben auf allen Brettern eines Blocks. Neu: Buche, und Streifen (jede vierte Platte aus anderem Holz; Buche bleibt beim Räuchern hell).
@@ -203,3 +207,5 @@ Einheitentests in `viz3/test/unit/`: `fert_hand` (Reihenfolge, das Brett wird nu
 **V31 online seit 24.12.2026, 15:26** (79b9edbfd): Prüfpaket 51600554899, Prüfen 51600554892, Feature 51600555118.
 
 **V31a online seit 24.12.2026, 15:48** (713fa217c): Prüfpaket 51604452242, Prüfen 51604452215, Feature 51604452259.
+
+**V32 online seit 24.12.2026, 16:39** (82c15afb3): Prüfpaket 51613023247, Prüfen 51613023259, Feature 51613023237.

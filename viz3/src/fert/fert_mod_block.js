@@ -398,11 +398,19 @@ export const FMBLOCK = (() => {
     for (let i = 0; i < n; i++) N.quader(-l / 2, l / 2, -b / 2 + (i * b) / n + 0.0008, -b / 2 + ((i + 1) * b) / n - 0.0008, 0, h, i % 2 ? C.bau : '#cbab74', { f: 0.003 }); // prettier-ignore
     return N.fertig();
   }
-  function bock(l, b) {
-    const N = FNETZ.neu();
+  // h: its height – two battens on the ground, or on legs, so that nobody has to bend down for every board
+  function bock(l, b, h = 0.09) {
+    const N = FNETZ.neu(),
+      z = h - 0.09;
     N.teil('bock').stoff('matt');
-    for (const s of [-1, 1])
-      N.quader(-b / 2 - 0.05, b / 2 + 0.05, s * l * 0.3 - 0.035, s * l * 0.3 + 0.035, 0, 0.09, C.dunkel, { f: 0.004 });
+    for (const s of [-1, 1]) {
+      const y = s * l * 0.3;
+      N.quader(-b / 2 - 0.05, b / 2 + 0.05, y - 0.035, y + 0.035, z, h, C.dunkel, { f: 0.004 });
+      if (z < 0.1) continue;
+      for (const v of [-1, 1]) N.quader(v * (b / 2) - 0.03, v * (b / 2) + 0.03, y - 0.03, y + 0.03, 0, z, C.bau, { f: 0.003 }); // prettier-ignore
+      N.quader(-b / 2 + 0.03, b / 2 - 0.03, y - 0.012, y + 0.012, 0.14, 0.2, C.bau, { f: 0.003 });
+    }
+    if (z > 0.1) N.quader(-0.03, 0.03, -l * 0.3 + 0.012, l * 0.3 - 0.012, 0.145, 0.195, C.bau, { f: 0.003 });
     return N.fertig();
   }
   // a folded cloth, wet with oil

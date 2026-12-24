@@ -29,6 +29,8 @@ export const KSAEGE = (() => {
     rad: 0.4125, // the wheels' axles, half their distance
     lang: 0.5, // the carriage behind the blade
   };
+  // what one takes hold of at the carriage, metres in its own frame: the bar it is pushed by, the grip of its crank
+  const GRIFF = { stange: [0.17, 0.8, M.ok + 0.94], kurbel: [0.32, 0.537, M.ok + 0.752] };
   const HEUTE = { bau: 'klein', l: M.l, durch: 36, antrieb: 'strom', stand: 'steine' }; // as it stands there
   const U = M.ok - M.steg, // under the rails
     AUF = U + M.stark; // on their flat legs: there lies the board
@@ -251,5 +253,5 @@ export const KSAEGE = (() => {
       S.schraube([-0.088, -yr + 0.07 * cos(a), rz + 0.07 * sin(a)], [-1, 0, 0], 0.006, 0.004);
     }
   }
-  return { M, AUF, HEUTE, bett, kopf, einheit, masse, teile };
+  return { M, AUF, GRIFF, HEUTE, bett, kopf, einheit, masse, teile };
 })();
