@@ -695,6 +695,7 @@ gg/gg_fertigung_kit.js      # v29b what the scenes of the production share: a fr
 gg/gg_fertigung_presse.js   # v29b the block under pressure: today's small beams and clamps, or the frame of ten rods (GGFPRESSE)
 gg/gg_fertigung_hand.js     # v30 from the blank to the sanded board by hand, at the machines of the workshop and on a bench – to watch (GGFWERK)
 gg/gg_fertigung_fraese.js   # v25-fertigung the router at work: moving parts, the board that changes, chips, hose, camera, one strip (GGFRAESE)
+gg/gg_fertigung_strom.js     # natur-werkstrom „Strom“ in the sheet: petrol today, the power stations, the sun, the money, into the garden (GGFSTROM)
 gg/gg_fertigung_kette.js    # v25-fertigung the sheet's first page: minutes per board, where it jams, stages, steps, money, own numbers (GGFKETTE)
 gg/gg_fertigung_brett.js    # v25-fertigung the board designed: sliders, the board itself in the picture, one page to print (GGFBRETT)
 gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into the garden in one step, the view there, the way of the wood (GGFPLATZ)

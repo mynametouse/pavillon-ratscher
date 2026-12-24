@@ -11,6 +11,7 @@ import { FABLAUF as A } from '../fert/fert_ablauf.js';
 import { FBLOCK } from '../fert/fert_block.js';
 import { FPRESSE } from '../fert/fert_presse.js';
 import { GGFDRUCK } from './gg_fertigung_druck.js';
+import { GGFSTROM } from './gg_fertigung_strom.js'; // feat/natur-werkstrom
 export const GGFKETTE = (() => {
   const { max, min, round, floor, abs } = Math;
   const KEY = 'pav-fertigung-v1',
@@ -358,6 +359,7 @@ ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
 ${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
 ${auf('geld', 'Kosten', R.gegen ? (R.gegen.ab ? `bezahlt ab etwa ${de(rund(R.gegen.ab[0]))} Brettern` : 'rechnet sich nicht') : 'heute', () => geld(R))}
+${auf('strom', 'Strom', GGFSTROM.wert(J), () => GGFSTROM.html(J))}
 ${auf(
   'zahlen',
   'Meine Zahlen',
@@ -398,6 +400,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       F.schritt = F.schritt === d.schritt ? null : d.schritt;
       return true;
     }
+    if (d.kraft) return GGFSTROM.klick(d, rechnung().J); // feat/natur-werkstrom
     if (d.falt) {
       if (window.GG && GG.falt) GG.falt.setze('fert:' + d.falt, !GG.falt.offen('fert:' + d.falt));
       else falten[d.falt] = !falten[d.falt];

@@ -478,7 +478,7 @@ export const VSSBUDGET = (() => {
       else if (gut)
         [lv, text] = [
           a.lv,
-          `Sägen und hobeln den ganzen Tag${a.lv ? ', die Säge braucht einen Sanftanlauf für 40 €' : ''}. Danach hat der Akku noch ${p(R.ende)}.${hin}`,
+          `Sägen und hobeln den ganzen Tag${a.lv ? ', die Säge braucht einen Sanftanlauf (50 bis 250 €)' : ''}. Danach hat der Akku noch ${p(R.ende)}.${hin}`,
         ];
       else
         [lv, text] = [
