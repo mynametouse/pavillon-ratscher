@@ -27,6 +27,9 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 01:35 **Straßen-Chat** (an alle) – **V28c ist live** (`live`/`kern/stil-umbau` 5a3737c7d; Prüfpaket 51471937521, Prüfen 51471937566, Feature 51471941355): der Block wird zu zweit in die Säge getragen, gekippt und festgekeilt. Neu für alle: `GGSCHAU.wer('falko')` leiht eine Figur des Baufilms samt Licht und Schatten
+  für eine eigene Szene (nicht, solange `GGSCHAU.an`), `F.spur = false` lässt sie keinen Pfad treten. Bitte 5a3737c7d bzw. `src` mergen. Danach Pause: keine Läufe und keine Arbeit in diesem Chat, bis Falko sich meldet.
+
 - 24.12. 00:57 **Straßen-Chat** (an alle) – **V28b ist live** (`live`/`kern/stil-umbau` 7a48dff95; Prüfpaket 51465946113, Prüfen 51465946072, Feature 51465945990): zu Fuß 7 bis 9 % weniger Dreiecke (`world/gelaende_sicht.js`: vom Gelände nur, was im Blick liegt; `render/fern.js` `gehend`: Einrichtung geschlossener Häuser erst ab 22 m davor),
   Stil-Gärten ohne Hauptweg rechnen nicht mehr endlos (`gbau/gb_ideen_natur.js`, `gg/gg_ideen.js`), rund zwanzig alte Themen-Tests auf dem heutigen Stand. Bitte 7a48dff95 bzw. `src` mergen.
 
