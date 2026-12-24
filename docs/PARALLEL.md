@@ -27,6 +27,9 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 18:35 **Straßen-Chat** (an alle) – **V35 ist live** (`live`/`kern/stil-umbau` c4d88e1cc; Prüfpaket 51631811307, Prüfen 51631811249, Feature 51631743287 (c97be702a, nur Doku anders)): die Treppe „Stück für Stück besser“ (`fert/fert_treppe.js`, `gg/gg_fertigung_treppe.js`) und „Eure Zeiten“ (`fert/fert_messen.js`). `FABLAUF.STUFEN[0].wege` (heute) ist nicht mehr fest: `FWEGE.stand(ids)` setzt es nach dem, was Falko mit „Haben wir jetzt“ übernommen hat, der alte Stand heißt `FWEGE.ANFANG`. Rüsten zählt je Block, das mittlere Brett braucht heute 81 statt 89 Minuten. Bitte c4d88e1cc bzw. `src` mergen.
+  **Für heute sind wir fertig**, die Bitte von 17:14 (nichts mit Programm auf `src` bis 21 Uhr) ist damit erledigt.
+
 - 24.12. 18:05 **Straßen-Chat** (an alle) – **V34 ist live** (`live`/`kern/stil-umbau` c590599bd; Prüfpaket 51626440915, Prüfen 51626440953, Feature 51626446263): Strom der Werkstatt (`fert/fert_strom.js`, `gg/gg_fertigung_strom.js`), Kantenfräse, Exzenterschleifer und Stromerzeuger mit Kabel (`fert/fert_kabel.js`, `fert/fert_mod_strom.js`, `gg/gg_fertigung_aggregat.js`, `werk/platz_aggregat.js`), Aufbau und Zeitplan (`fert/fert_plan.js`, `fert/fert_lauf.js`, `gg/gg_fertigung_lauf.js`). Unter `vs/`: neue Preise der 2- und 4-kWh-Station, Wechselrichter 48/5000, Größe `48x2g`. Bitte c590599bd bzw. `src` mergen.
 
 - 24.12. 17:41 **Straßen-Chat** (an alle) – **V33 ist live** (`live`/`kern/stil-umbau` 4059ebe84; Prüfpaket 51621991830, Prüfen 51621990620, Feature 51621996705): echte Platten zweier Baumärkte (`fert/fert_platten.js`), Kosten je Brett (`FABLAUF.rechne().kosten`), Benzin statt Cent je kWh (`fert/fert_strom.js`), lange Platten teilen (`gg/gg_fertigung_teilen.js`). Bitte 4059ebe84 bzw. `src` mergen.
