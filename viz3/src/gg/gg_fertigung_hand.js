@@ -889,6 +889,13 @@ export const GGFWERK = (() => {
       const x = Z.art ? clamp(Z.x / 1000, -0.22, 0.22) : 0;
       if (s.id === 'trocken') return zu([-0.95 + 0.3 * u, y - 0.72, z + 0.6], [0.02, y + 0.06, z], 40, 'l');
       if ((s.id === 'fase' || s.id === 'rille') && u > 0.34 && u < 0.7) return zu([0.55 * x - 0.58, y - 0.72, z + 0.52], [0.75 * x, y + 0.06, z + 0.09], 43, 'n'); // prettier-ignore
+      // (sanding and wetting: every step from somewhere else, the later the closer; his eyes, the pad on the wood, over his shoulder)
+      const B2 = B.b / 2000;
+      if (s.id === 'g120' && u > 0.62) return zu([-0.84, y - 0.54, z + 0.4], [0.06, y + 0.1, z + 0.15], 50, 'k');
+      if (s.id === 'wasser') return zu([-0.68 + 0.12 * u, y - 0.68, z + 0.52], [0.02, y + 0.09, z + 0.1], 46, 'w');
+      if (s.id === 'k150') return zu([-0.98, y - 0.16 - 0.1 * u, z + 0.36], [0.06, y + 0.12, z + 0.12], 46, 's');
+      if (s.id === 'k240') return zu([-0.5, y + B2 + 0.66, z + 0.92], [0.05, y - 0.03, z], 44, 'u');
+      if (s.id === 'k320') return zu([-0.5, y - 0.74, z + 0.46 - 0.08 * u], [0.02, y + 0.08, z + 0.13], 44, 'n');
       return zu([-0.94, y - 0.9, z + 0.74], [0.02, y + 0.16, z + 0.13], 47, 'l');
     }
     if (s.id === 'trocken') return zu([-0.62 + 0.24 * u, y + 0.74, z + 0.42], [0, y, z], 42, 'a');

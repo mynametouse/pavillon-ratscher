@@ -255,7 +255,7 @@ export const GGFBLOCK = (() => {
         film: G,
         P,
         xb: INNEN + w / 2000, // the middle of the block in the saw
-        tHeben: von('heben'),
+        tHeben: S.A.von.has('heben') ? von('heben') : von('gerade') - FHEBEN.ZEIT.block.fort, // (a scene takes its place: then it has just come to stand)
         tHeraus: von('ausheben'),
         tEins: von('gerade'), // the first cut of both goes
         tZwei: von('scheibe-' + (P.n1 + 1)),
