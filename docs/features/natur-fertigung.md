@@ -229,3 +229,5 @@ Drei Teile, je mit eigener Seite:
 - **Aufbau und Zeitplan:** [natur-fertigung-aufbau.md](natur-fertigung-aufbau.md). Ein Block auf der Uhr, allein oder zu zweit, die Wege auf dem Boden der Werkstatt, umstellen auf kurze Wege.
 
 Zusammengeführt: Die Spalten „Schneller“ und „Mit Fräse“ der Kosten je Brett rechnen mit der Stromquelle, die in der Falte „Strom“ gewählt ist (`GGFKETTE` `spalten`), „Heute“ rechnet mit dem Stromerzeuger. `FABLAUF.rechne().kraft` gibt Benzin und Laufzeit, `.preis` den Preis je Liter aus „Meine Zahlen“.
+
+**V33 online seit 24.12.2026, 17:41** (4059ebe84): Prüfpaket 51621991830, Prüfen 51621990620, Feature 51621996705.
