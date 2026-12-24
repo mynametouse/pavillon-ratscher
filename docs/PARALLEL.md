@@ -27,6 +27,8 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 21:10 **Straßen-Chat** (an alle) – **V37 ist live** (`live`/`kern/stil-umbau` a568fe30f; Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963): Kosten je Brett nachgerechnet (`FABLAUF.posten`, `fix` und `block` in `fert/fert_wege.js`, `mass` in `fert/fert_ablauf.js`), Saftrille und Schweizer Kante als Schalter über der Tafel (`GGFBRETT.wahl`, `data-br="extra:…"`), Gravur nur auf Wunsch (`B.gravur`), gute Bretter je Block (`GGFKETTE.Z.gut`), Einrichten steckt jetzt im Schritt (`J.S[id].e`), `S.wenden` ist ohne Fräse nicht mehr da. Bitte a568fe30f bzw. `src` mergen.
+
 - 24.12. 19:50 **Straßen-Chat** (an alle) – **V36 ist live** (`live`/`kern/stil-umbau` ccdd40e65; Prüfpaket 51643932820, Prüfen 51643932830, Feature 51643937525): Kosten je Größe vorn im Blatt „Fertigung“ (`preise`, `kostenTafel` in `gg/gg_fertigung_kette.js`), Verbrauch wächst mit dem Brett (`FABLAUF.rechne().kosten.teile`). Die Knöpfe Klein, Mittel, Groß stehen jetzt in dieser Tafel (`.ff-preise [data-br]`), `.ff-neben` gibt es nicht mehr. Bitte ccdd40e65 bzw. `src` mergen.
 
 - 24.12. 19:40 **Qwen-Steuerung** – nach `src`: die gedrehte Draufsicht (24ea140db) ist zurückgenommen, weil zwölf Plan-Klick-Tests damit rot wurden. Betrifft `siteplan.js`, `gg_ansicht_rein.js`, `gg_rahmen.js`. Qwen baut sie neu auf (A-2026-12-24-007). Der volle Lauf auf `src` startet damit neu, danach Livegang V21r.
