@@ -594,9 +594,15 @@ export const GGFWERK = (() => {
         };
       griff(H.lade, v3((-l - 0.07) / 2, 0.128, -0.288), l / 2, 0.018, { l: [-0.12, 0.128, -0.288], r: [0.05 - l, 0.128, -0.288] }); // prettier-ignore
       griff(H.stock, v3(0, 0.15, -0.21), 0.04, 0.016, { r: [0, 0.15, -0.21] });
-      const { FR, SL: Q } = FMWERK;
+      const { FR } = FMWERK;
       griff(w.fraese, v3(0, FR.griff, 0), FR.r, FR.r, { r: [0, FR.griff, 0] });
-      griff(w.schleifer, v3(0, Q.h - 0.014, 0.012), 0.044, 0.02, { r: [0, Q.h - 0.014, 0.012] });
+      // (seen from outside he holds it by its neck, over the paddle; with one's own eyes the palm lies on its head)
+      w.schleifer.userData.ghBox = {
+        c: v3(0, 0.082, 0.078),
+        a: [v3(0, 0, 1), v3(1, 0, 0), v3(0, 1, 0)],
+        h: [0.05, 0.03, 0.027],
+      };
+      w.schleifer.userData.pkt = { lokal: true, oben: true, r: [0, 0.082, 0.078] };
       griff(w.schwamm, v3(0, 0.028, 0), 0.06, 0.016, { r: [0, 0.028, 0] });
       const R = FBRETT.roh(B);
       H.brett.userData.kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [R.l / 1000, R.b / 1000, B.h / 1000] }; // prettier-ignore
