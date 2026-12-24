@@ -8,6 +8,7 @@
 //   GGFZWEI.schluessel(k, l, h)   once per wrench: what of it is held (its handle runs along its own −x, l to the middle of the grip, h high)
 //   GGFZWEI.zwinge(k)             the same for the handle of a clamp
 //   GGFZWEI.presse(q, G, dt)      at the press: q = { x, y: the beam's two nuts at ±y, z: of the handles, keys: [in front, behind], da: [seen, seen], geht }
+//   GGFZWEI.arbeit(G, L, dt)      at a machine: L[i] = null or { x, y, az (degrees against G's +y), an: [x, y, z] what he looks at, e: what he holds, pkt } → true: seen
 //   GGFZWEI.aus()                 gone, nothing in the hands
 import * as THREE from 'three';
 import { FHEBEN } from '../fert/fert_heben.js';
@@ -176,6 +177,44 @@ export const GGFZWEI = (() => {
     }
     return true;
   }
+  // ---- at a machine: each stands or steps where it is said, his hands on e as long as it is within reach ----
+  const _r = new V3();
+  function arbeit(G, L2, dt) {
+    const L = leute();
+    if (L.length < 2 || !L.every(f => f && f.da())) return false;
+    an = true;
+    // the heading of the frame's +y
+    _r.set(0, 0, -1).transformDirection(G.matrixWorld);
+    const nord = Math.atan2(_r.x, -_r.z) / D2R;
+    for (const [i, f] of L.entries()) {
+      const q = L2[i],
+        Q = ORT[i],
+        neu = !f.g.visible;
+      f.g.visible = !!q;
+      f.spur = false;
+      if (!q) {
+        f.traegt(null);
+        continue;
+      }
+      G.localToWorld(_p.set(q.x, 0, -q.y));
+      Q.p[0] = _p.x;
+      Q.p[1] = -_p.z;
+      Q.p[2] = _p.y;
+      Q.p[3] = q.az + nord;
+      f.traegt(q.e || null, q.pkt || null);
+      if (neu || !(dt > 0)) f.stelle(Q.p[0], Q.p[1], Q.p[2], Q.p[3]);
+      else f.geh(Q.p, dt);
+      if (!q.e && q.an) {
+        G.localToWorld(_p.set(q.an[0], q.an[2], -q.an[1]));
+        Q.an[0] = _p.x;
+        Q.an[1] = -_p.z;
+        Q.an[2] = _p.y;
+        f.ruhe(Q.an);
+      }
+      f.takt(dt);
+    }
+    return true;
+  }
   function aus() {
     an = false;
     for (const f of leute()) {
@@ -193,6 +232,7 @@ export const GGFZWEI = (() => {
     schluessel,
     zwinge,
     presse,
+    arbeit,
     aus,
     WER,
     get an() {

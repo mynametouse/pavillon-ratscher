@@ -1,4 +1,5 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V29b: der Weg von heute, Vorschläge, Zwingen oder Rahmen, der Rest auf einem Klotz
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V30: der ganze Weg von Hand zum Zusehen, vom Rohling bis zum letzten Schliff
+natur_fertigung:hand
 natur_fertigung:block
 natur_fertigung:kette
 natur_fertigung:brett

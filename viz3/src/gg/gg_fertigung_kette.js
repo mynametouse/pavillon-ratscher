@@ -300,7 +300,7 @@ ${
       m = id => A.rechne(E(A.STUFEN.find(q => q.id === id).wege)).m;
     return `<section class="ff-tipps">${
       T.da.length
-        ? `<h4>Schneller mit euren Maschinen</h4><p>Alle zusammen: ${de(m('schnell'))} statt ${de(m('heute'))} Minuten je Brett, ohne neue Maschine.</p>${T.da
+        ? `<h4>Schneller mit euren Maschinen</h4><p>Alle zusammen: ${de(m('schnell'))} statt ${de(m('heute'))} Minuten je Brett, ohne neue Maschine. Was ihr hier anschaltet, seht ihr in „Vom Block zum Brett“.</p>${T.da
             .slice()
             .sort((a, b) => b.minuten - a.minuten)
             .map(t => zeile(t))

@@ -5,6 +5,7 @@
 //   GGFHAND.drehen(G, p, t, dt)             the right hand turns the key in the cam at p (frame of the rig G) back and forth; t: 0 … 1 through this clamp
 //   GGFHAND.greifen(G, p, dt, flach, nah)  the right hand round something at p (frame of G): a handle, or flat on a cloth
 //   nah (greifen; tragen: in its measures) only what an arm really reaches is held; the hands come from below for it and go there again
+//   GGFHAND.beide(G, R, L, dt)             both hands (L: null for one only), each { p, art }: 'flach' on something, 'stab' round an upright grip, 'rund' round a thick tool
 //   GGFHAND.tippen(G, t, dt)                the right hand at the keyboard under the screen          .aus()    .S (tests)
 import * as THREE from 'three';
 import { cam } from '../core/head.js';
@@ -158,6 +159,42 @@ export const GGFHAND = (() => {
     if (flach) HR.y.y += 0.15;
     return (nah ? nahe : zeig)({ R: HR }, dt, 'greifen');
   }
+  // each hand in its own way, both only where an arm reaches
+  function beide(G, R, L, dt) {
+    blick();
+    if (KEY) KEY.visible = false;
+    for (const [h, q, sd] of [
+      [HR, R, 1],
+      [HL, L, -1],
+    ]) {
+      if (!q) continue;
+      G.localToWorld(h.p.copy(q.p));
+      if (q.art === 'flach') {
+        h.pose = 'offen';
+        h.z
+          .copy(zu)
+          .multiplyScalar(0.86)
+          .addScaledVector(re, 0.16 * sd);
+        h.z.y += 0.3;
+        h.y.copy(re).multiplyScalar(-sd);
+        h.y.y += 0.15;
+      } else {
+        // the index side up; round a thick tool the palm comes from behind and from its own side
+        const dick = q.art === 'rund';
+        h.pose = dick ? 'cradle' : 'grip';
+        h.z
+          .copy(zu)
+          .multiplyScalar(0.86)
+          .addScaledVector(re, (dick ? 0.6 : 0.25) * sd);
+        h.z.y -= 0.12;
+        if (dick) h.p.addScaledVector(h.z, 0.036);
+        h.y.set(0, 1, 0);
+      }
+      h.z.normalize();
+      h.y.normalize();
+    }
+    return nahe(L ? { R: HR, L: HL } : { R: HR }, dt, 'beide');
+  }
   // over the keys: a tap for every figure
   function tippen(G, t, dt) {
     blick();
@@ -187,6 +224,6 @@ export const GGFHAND = (() => {
   }
   // (the rig is thrown away: the key stays for the next one)
   const loese = () => KEY && KEY.removeFromParent();
-  return { S, tragen, drehen, greifen, tippen, aus, loese };
+  return { S, tragen, drehen, greifen, beide, tippen, aus, loese };
 })();
 window.GGFHAND = GGFHAND;

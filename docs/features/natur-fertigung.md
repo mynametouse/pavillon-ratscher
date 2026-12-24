@@ -46,7 +46,15 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
     `.zwinge`; `F.traegt` mit `oben: true`: die Hand kommt von oben an einen Griff). Falte „Pressen“: drei Druckbilder. Kleine Balken: am Rand bis 1,2 N/mm², in der Mitte nichts. Hölzer längs (10 Kanthölzer 10 × 8 × 80 cm, rund 65 €, die Zwingen ein Viertel der Breite hineingeschoben, `FPRESSE.LAENGS`):
     0,1 bis 0,3 mit zehn Zwingen; für 0,35 im Schnitt braucht es 10, 19, 24 Zwingen (Klein, Mittel, Groß). Rahmen: überall 0,3 bis 0,5.
   - *Der Rest auf einem Klotz* (`FBLOCK.plan(B, { klotz: true })`): Unter 5 cm über der Schiene kommt das Band nicht, 9 bis 11 cm Block bleiben liegen. Auf einen Holzklotz von 10 cm geschraubt (höchstens 18 mm tief) reicht es für zwei Bretter mehr. Zu sehen als Schritt `klotz`.
-  - *Nach dem Sägen* geht es in „Heute“ und „Schneller“ von Hand weiter; zu sehen ist das noch nicht (kommt als V30), die Fräse lässt sich trotzdem ansehen.
+- **V30, der Weg von Hand** (Falko, 24.12., 12:15): Kapitel „Von Hand“ in „Vom Block zum Brett“, immer wenn keine Fräse gewählt ist. Mit Fräse bleibt es beim Halt nach dem Sägen; ohne sie heißt ihr Knopf „Mit Fräse“ und zeigt den anderen Weg.
+  - *Der Ablauf* (`fert/fert_hand.js`, FHANDW, rein gerechnet, Einheitentest): `trommel-o`, `trommel-u`, `saeumen`, `fase`, `rille`, `schweizer`, `g120`, `wasser`, `trocken`, `k150`, `k240`, `k320`. `schritte(B, wege, m)` baut sie aus den Wegen des Blatts, `bild(B, s, u, o)` sagt für jeden Augenblick, wo das Brett ist, wie weit es ist
+    (`form`, `haut`), wo das Werkzeug steht, wer es hält, was läuft, wo Späne fliegen. Die Minuten kommen aus `FABLAUF.rechne`.
+  - *Das Brett wird* (`fert/fert_werden.js`, FWERDEN): ein Netz aus dem Querschnitt des fertigen Bretts, rundum geführt. Jede Stelle des Umrisses weiß, ob das Werkzeug schon da war: davor die alte Kante, dahinter die neue. Fase gegen den Uhrzeiger, Rille innen mit ihm. Fertig ist es genau das Brett aus `FFORM`.
+  - *Die Fläche* (`haut()` in `gg/gg_fertigung_hand.js`): dasselbe Hirnholzbild in acht Zuständen (Bandsäge, Trommel, 120, nass, aufgestellte Fasern, 150, 240, fertig). Zwischen zweien läuft der Weg des Werkzeugs als Maske.
+  - *Wo:* Trommelschleifer und Tischkreissäge stehen dort, wo sie in der Werkstatt oder im Entwurf stehen (`WPLATZ`); solange man zusieht, ist die stehende Maschine samt Plane und Schiebestock weg und eine bewegliche aus `werk/mod_schleif.js`, `werk/mod_zuschnitt.js` da. Alles andere geschieht an einem Werktisch neben dem Stapel
+    (`fert/fert_mod_handwerk.js`, FMWERK: Kantenfräse mit zwei Fräsern, Schablone, Exzenterschleifer mit Schlauch, Schwamm, Schiebelade, Schiebestock, Spitzen, Elektrohobel). Dort wird jetzt auch geölt.
+  - *Hände und Leute:* Aus der Nähe sind es die eigenen Hände (`GGFHAND.beide`: flach, um einen Griff, um ein dickes Werkzeug), von der Seite sieht man die beiden (`GGFZWEI.arbeit`): einer schiebt, am Trommelschleifer reicht der zweite das Brett zurück.
+  - *Die Vorschläge des Blatts sind zu sehen:* `block` = Schritt `hobeln` vor dem Heben, dann kein Besäumen; `serie` = Reihen Stoß an Stoß unter der Trommel; `gang` = mit 120 nur noch die Kanten; `rahmen` = Schablone mit vier Anschlägen, ohne Zwingen; `schraeg` = Schiebelade statt Anschlag; `spitzen`; `fein` = Schluss bei 240.
 - **Die Fräse steht, wo sie hingestellt wurde** (Falko, 24.12.: „Dann soll da die Info kommen, dass die Fräse noch aufgebaut werden soll“): Niemand stellt sie mehr ungefragt auf oder leiht sie. Steht keine im Garten, heißt der Knopf „Fräse aufstellen“, und das Kapitel „Fräsen“ sagt es: aufstellen oder ohne sie weiter. Ist neben der
   Werkstatt kein Platz frei, hat man sie in der Hand und setzt sie selbst.
 - **Das Muster ist das echte:** jede Reihe eine Platte von 18 mm, darin die Stäbe von rund 4 cm, dieselben auf allen Brettern eines Blocks. Neu: Buche, und Streifen (jede vierte Platte aus anderem Holz; Buche bleibt beim Räuchern hell).
@@ -143,7 +151,8 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 - Eigene Zahlen von Falko: eine Woche mitmessen, dann stimmt die Rechnung für ihn.
 - Beim Abnehmen der Rohlinge und beim Einstellen in die Kiste gehen die Dinge noch von selbst: Dort steht man zu weit weg für die eigenen Arme. Die beiden vom Heben könnten das übernehmen.
-- Fräsen und Schleifen nach der Fräse zeigt die Geschichte nicht einzeln: Sie geht vom fertigen Fräsen gleich zur Räucherkiste.
+- Schleifen und Wässern nach der Fräse zeigt die Geschichte nicht einzeln: Sie geht vom fertigen Fräsen gleich zur Räucherkiste. Ohne Fräse ist jeder Schritt zu sehen (V30).
+- Falkos Zahlen fehlen noch: wie viele Zwingen je Block, wie viele Minuten je Brett für Planschleifen, Rille und Schliff.
 - Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht. Ein Messprogramm für den Funk-Taster ebenso wenig, das steht auch so im Blatt.
 - Um Arm und offene Fräse gehört in echt ein Zaun oder ein Lichtvorhang. Die Texte sagen es, gezeichnet ist er nicht.
 - Die Handzeiten der neuen Schritte (Block 30 bis 44 Minuten, Sägen 1,3 Minuten je Schnitt, besäumen 5 Minuten, einlegen und wenden 2,2 Minuten, Rüsten der Fräse 6 Minuten am Tag) sind angenommen wie die anderen.
@@ -153,9 +162,9 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 ## Tests
 
-Im Browser: `viz3/test/natur_fertigung.py` mit den Teilen `block` (die ganze Geschichte, die Fräse als Kapitel, Einkaufsrechner), `fraese`, `kette`, `brett` (Grenzen, Eintippen, Rüstblatt auch als PDF), `einrichten` (mit Greifarm und dem Gang durch die Halle).
+Im Browser: `viz3/test/natur_fertigung.py` mit den Teilen `block` (die ganze Geschichte, die Fräse als Kapitel, Einkaufsrechner), `hand` (das Kapitel „Von Hand“ in „Heute“ und „Schneller“, Hände, Leute, alles steht danach wieder), `fraese`, `kette`, `brett` (Grenzen, Eintippen, Rüstblatt auch als PDF), `einrichten` (mit Greifarm und dem Gang durch die Halle).
 
-Einheitentests in `viz3/test/unit/`: `fert_block` (Falkos Zahlen, Ablauf, Muster, Besäumen ohne Rest, Kette), `fert_heben` (der Block geht durch nichts hindurch, niemand läuft durch Bett, Tisch oder den anderen), `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle: Maße auf den Millimeter, kein Teil steckt in einem anderen, nichts schwebt), `fert_fraese_lauf` (das ganze Programm gegen die Körper: vom ersten bis zum letzten Weg stößt nichts an),
+Einheitentests in `viz3/test/unit/`: `fert_hand` (Reihenfolge, das Brett wird nur kleiner, nichts springt, nichts geht durch die Maschinen, die Bahnen decken die ganze Fläche), `fert_werden` (fertig ist es das Brett des Entwurfs, die Fräse steht, wo die Kante endet), `fert_block` (Falkos Zahlen, Ablauf, Muster, Besäumen ohne Rest, Kette), `fert_heben` (der Block geht durch nichts hindurch, niemand läuft durch Bett, Tisch oder den anderen), `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle: Maße auf den Millimeter, kein Teil steckt in einem anderen, nichts schwebt), `fert_fraese_lauf` (das ganze Programm gegen die Körper: vom ersten bis zum letzten Weg stößt nichts an),
 `fert_blatt` (Grenzen in Sätzen, Rüstblatt, Lageskizze), `fert_arm` (Reichweite, das Brett kommt genau in die Ecke, nichts stößt an Portal, Tisch, Magazin oder Säule).
 
 ## Für den Lead
