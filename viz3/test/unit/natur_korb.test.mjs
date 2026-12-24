@@ -257,7 +257,16 @@ test('Q sets the basket on the table one looks at; the hint shows only then; E t
   ]);
   G.U.trage = true;
   step(0.05, 12);
-  assert.equal(GGKORB.zustand().hinweis, false, 'looking ahead: no hint');
+  // standing before it with the look over it: its top is offered, too; turned away it is not, nor while something ripe is in reach
+  assert.ok(GGKORB.zustand().hinweis && GGKORB.zustand().ziel.art === 'platte', 'the table before one');
+  PLAY.best = { id: 'ggernte', prio: 0.6 };
+  step(0.05, 2);
+  assert.equal(GGKORB.zustand().hinweis, false, 'picking goes first');
+  PLAY.best = null;
+  P.yaw = 180;
+  step(0.05, 12);
+  assert.equal(GGKORB.zustand().hinweis, false, 'turned away: no hint');
+  P.yaw = 0;
   P.pitch = -48;
   step(0.05, 12);
   const z = GGKORB.zustand();

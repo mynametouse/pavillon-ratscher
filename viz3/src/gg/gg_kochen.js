@@ -27,6 +27,7 @@ import { GGFEUER } from './gg_feuer.js';
 import { GGERNTEBILD as B } from './gg_ernte_bild.js';
 import { GGERNTE as G } from './gg_ernte.js';
 import { GGERNTEKUECHE as KU } from './gg_ernte_kueche.js';
+import { GGABLAGE } from './gg_ablage.js';
 import { GGKORB } from './gg_korb.js';
 export const GGKOCHEN = (() => {
   const F = B.F,
@@ -92,10 +93,10 @@ export const GGKOCHEN = (() => {
       leer: an => topf && (topf.visible = !an),
     };
   }
-  // a „Kleine Küche“ of the planner (gg/gg_dinge_innen_b.js BAU.kuechenzeile): its own frame has the front at +y, seen from there x runs to the left
+  // a „Kleine Küche“ of the planner (gg/gg_dinge_innen_b.js BAU.kuechenzeile): its own frame has the front at +y (three's −z), seen from there x runs to the left
   function zeile(id, L, q) {
     const g = q.g,
-      W = (x, y, z) => g.localToWorld(v3(-x, z, 0.3 - y)),
+      W = (x, y, z) => g.localToWorld(v3(-x, z, y - 0.3)),
       o = W(0, 0, 0),
       w = W(0, 1, 0);
     return {
@@ -152,13 +153,14 @@ export const GGKOCHEN = (() => {
       H,
       z: 0.905,
       boden: l.gz,
-      brett: [ib < 0 ? -0.42 : 0, 0.27],
+      // (on its own board lies a loaf: beside it, towards the fire)
+      brett: [ib < 0 ? -0.42 : hd[0] < 0 ? -0.17 : -0.23, 0.22],
       hahn: be && hypot(be[0], be[1]) < 1.7 ? [be[0], be[1], 1.16] : null,
       grund: 0.78,
       platte: [hd[0], hd[1], gas ? 0.948 : 0.927],
       ofen: null,
       gas,
-      ich: [0, -0.34],
+      ich: [ib < 0 ? -0.42 : -0.17, -0.34],
       lokal: true,
     };
   }
@@ -431,8 +433,9 @@ export const GGKOCHEN = (() => {
     if (!s || s !== C.sitz) return;
     const z = punkt(w || C.b),
       k = 1 - Math.exp(-dt * 4.2),
-      // one stands before what one does, a step back from the counter
-      q = clamp((z.x - C.b.x) * C.re.x + (z.z - C.b.z) * C.re.z, -1.3, 1.3) * 0.62;
+      // one stands before what one does, a step back from the counter, and goes along it
+      d0 = clamp((z.x - C.b.x) * C.re.x + (z.z - C.b.z) * C.re.z, -2.4, 2.4),
+      q = d0 - clamp(d0, -0.24, 0.24);
     let x = C.ich.x + C.re.x * q,
       y = -(C.ich.z + C.re.z * q),
       eye = C.boden + 1.6 - eng;
@@ -593,7 +596,34 @@ export const GGKOCHEN = (() => {
     scene.add(g);
     g.updateMatrixWorld(true);
     if (K.leer) K.leer(true);
+    beiseite(C);
     return C;
+  }
+  // the basket stands where the board goes: to the side, where it is free
+  function beiseite(C) {
+    const o = G.U.steht,
+      dx = o.x - C.b.x,
+      dz = -o.y - C.b.z,
+      weitWeg = (x, y) => {
+        const ax = x - C.b.x,
+          az = -y - C.b.z;
+        return abs(ax * C.re.x + az * C.re.z) > 0.43 || abs(ax * C.zu.x + az * C.zu.z) > 0.36;
+      };
+    if (hypot(dx, dz) > 0.7 || weitWeg(o.x, o.y)) return;
+    let p = safe(() => GGABLAGE.neben(GGKORB.KORB, o, weitWeg), null),
+      art = o.art;
+    // no room left up there: down beside one's feet
+    for (const x of p ? [] : [-0.6, 0.6, -0.85]) {
+      const q = C.K.W(C.K.ich[0] + x, C.K.ich[1], 0),
+        u = { x: q.x, y: -q.z, z: C.boden, a: o.a };
+      art = 'boden';
+      p = safe(() => GGABLAGE.neben(GGKORB.KORB, u, (a, b) => hypot(a - C.ich.x, b + C.ich.z) > 0.42, true), null);
+      if (p) break;
+    }
+    if (!p) return;
+    Object.assign(o, { x: p.x, y: p.y, z: p.z, a: p.az, art });
+    G.korbSteht();
+    GGKORB.speichere();
   }
   // a place on the board: x to the right, y up, z towards the cook
   const auf = (C, x, y, z) =>
@@ -1435,12 +1465,12 @@ export const GGKOCHEN = (() => {
       }
       const K = kuechen().find(k => k.id.startsWith(id));
       if (!K) return '';
-      const p = K.W(...K.ich, 0),
-        q = K.W(K.brett[0] - 0.42, K.brett[1], K.z);
-      Object.assign(P, { x: p.x, y: -p.z, feet: K.boden, yaw: K.H, pitch: -42 });
-      G.U.trage = false;
-      G.U.steht = { x: q.x, y: -q.z, z: q.y, a: 0, art: 'platte' };
-      G.korbSteht();
+      const p = K.W(...K.ich, 0);
+      Object.assign(P, { x: p.x, y: -p.z, feet: K.boden, yaw: K.H - 14, pitch: -42 });
+      G.U.trage = true;
+      GGABLAGE.vergiss();
+      GGKORB.ab(true);
+      P.yaw = K.H;
       return K.id;
     },
     zustand: () => ({

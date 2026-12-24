@@ -32,8 +32,9 @@ export const GGKORB = (() => {
   const KORB = { a: 0.158, b: 0.12, A: 0.2, B: 0.152, za: 0.1, h: 0.4 };
   const form = t => {
     if (!t) return KORB;
+    // (its foot is smaller, but nobody sets a plate down half over the edge)
     const [a, b, h] = GPTELLER.mass(t.g);
-    return { a: a * 0.62, b: b * 0.62, A: a * 0.95, B: b * 0.95, za: 0.02, h };
+    return { a: a * 0.9, b: b * 0.9, A: a * 0.96, B: b * 0.96, za: 0.02, h, rand: 0.05 };
   };
   const S = {
     ziel: null, // where it would stand
@@ -595,6 +596,12 @@ export const GGKORB = (() => {
   }
   // ---------------- every frame ----------------
   const blick = { um: null, t: null, x: 0, y: 0, yaw: 0, pitch: 0, d: false };
+  let gezeigt = null; // the place the ring lies on
+  // something ripe is in reach: E picks it, and that is what the one hint says (Q sets down all the same)
+  const pflueckt = () => {
+    const b = PLAY.best;
+    return !!b && b.id === 'ggernte' && b.prio > 0;
+  };
   const gleich = () =>
     blick.d === CAM3.on &&
     abs(blick.x - P.x) + abs(blick.y - P.y) < 0.01 &&
@@ -670,16 +677,15 @@ export const GGKORB = (() => {
       if (da && schau <= 0 && !(A.um === blick.um && t === blick.t && gleich())) {
         schau = 0.13;
         Object.assign(blick, { um: A.um, t, x: P.x, y: P.y, yaw: P.yaw, pitch: P.pitch, d: CAM3.on });
-        const o = safe(() => ziele(false), null);
-        S.ziel = o;
-        // on a top always, on the ground only when one looks down to it
-        S.zeig = !!o && (o.art === 'platte' || P.pitch < -33);
-        ring(S.zeig ? o : null, form(t === KORB ? null : t));
-      } else if (S.zeig && (S.ruhig <= 0.18 || (!da && hypot(blick.x - P.x, blick.y - P.y) > 0.7))) {
-        S.zeig = false;
-        S.ziel = null;
-        blick.um = null;
-        ring(null);
+        S.ziel = safe(() => ziele(false), null);
+      }
+      if (S.ziel && (S.ruhig <= 0.18 || (!da && hypot(blick.x - P.x, blick.y - P.y) > 0.7))) S.ziel = blick.um = null;
+      // on a top always, on the ground only when one looks down to it – and not while something ripe waits for the hand
+      const an = !!S.ziel && (S.ziel.art === 'platte' || P.pitch < -33) && !pflueckt();
+      if (an !== S.zeig || (an && S.ziel !== gezeigt)) {
+        S.zeig = an;
+        gezeigt = S.ziel;
+        ring(an ? S.ziel : null, form(t === KORB ? null : t));
       }
     }
     // a hot dish steams while one is near

@@ -6,7 +6,7 @@
 //                            o.tief: look down instead of straight ahead        .unter(x, y, z)   what carries at (x, y) at or below z (m) – and is it the ground
 //   GGABLAGE.takt(ms)        one bite of gathering                              .S  counted for the tests
 import * as THREE from 'three';
-import { cam, scene } from '../core/head.js';
+import { scene } from '../core/head.js';
 import { floorAt, P } from '../game/walkable.js';
 import { CAM3 } from '../game/player.js';
 import { STREAM } from '../garden/stream_geo.js';
@@ -214,13 +214,13 @@ export const GGABLAGE = (() => {
   // the ground one walks on, and whether something may stand there (not in the brook)
   const boden = (x, y) => floorAt(x, y, P.feet + 0.3);
   const nass = (x, y) => floorAt(x, y, P.feet + 0.3) < P.feet - 0.35 || STREAM.zAt(x, y) < -0.12;
-  // from the eyes along the look; behind the figure the camera is not where the eyes are
+  // from the eyes along the look. The eyes are where the walker stands, not where the camera was last drawn: behind the figure it is elsewhere, and right after a
+  // jump it still is where one came from
   function blick(tief) {
     const a = ((P.yaw + (CAM3.on ? 26 : 0)) * PI) / 180,
       hoch = CAM3.on ? min(P.pitch - 12, -52) : P.pitch,
-      b = ((tief ? tief : max(-88, hoch)) * PI) / 180,
-      o = CAM3.on || tief ? [P.x, P.y, P.feet + (P.eyeH || 1.62)] : [cam.position.x, -cam.position.z, cam.position.y];
-    return { o, d: [sin(a) * cos(b), cos(a) * cos(b), sin(b)] };
+      b = ((tief ? tief : max(-88, hoch)) * PI) / 180;
+    return { o: [P.x, P.y, P.feet + (P.eyeH || 1.62)], d: [sin(a) * cos(b), cos(a) * cos(b), sin(b)] };
   }
   // the first ground a look meets
   function amBoden(o, d, weit) {
@@ -237,18 +237,18 @@ export const GGABLAGE = (() => {
   const SEITE = [24, -24, 0, 42, -42], // degrees beside the way the figure looks
     HOEHE = [-52, -43, -35, -28],
     VERSATZ = [0.36, -0.42, 0]; // m beside a top straight ahead: over the right shoulder first, where the camera is
-  function vorDerFigur(f, reich) {
+  function vorn(f, reich, figur) {
     const O = [P.x, P.y, P.feet + (P.eyeH || 1.62)],
       a0 = (P.yaw * PI) / 180,
       ok = (x, y) => hypot(x - P.x, y - P.y) <= reich && hypot(x - P.x, y - P.y) > 0.3;
     let mal = 0;
-    for (const s of SEITE)
+    for (const s of figur ? SEITE : [0])
       for (const h of HOEHE) {
         const a = a0 + (s * PI) / 180,
           b = (h * PI) / 180,
           q = R.strahl(OBEN, no, O, [sin(a) * cos(b), cos(a) * cos(b), sin(b)], 2.4);
         if (!q || hypot(q.x - P.x, q.y - P.y) > reich + 0.3) continue;
-        for (const v of s ? [0] : VERSATZ) {
+        for (const v of s || !figur ? [0] : VERSATZ) {
           const x = q.x + cos(a0) * v,
             y = q.y - sin(a0) * v,
             p = R.platz(R.feld(T, n, x, y, q.z, 0.62, null, f.h + 0.02), f, x, y, -a0, { weit: v ? 0.24 : 0.4, ok });
@@ -268,10 +268,12 @@ export const GGABLAGE = (() => {
   function ziel(f, o = {}) {
     if (o.jetzt && !frisch(P.x, P.y, P.feet)) ganz();
     if (!um || hypot(um.x - P.x, um.y - P.y) > 1.1) return null;
-    if (CAM3.on && !o.tief) {
-      const p = vorDerFigur(f, (o.reich || 1.3) + 0.14);
-      if (p) return p;
-    }
+    if (o.tief) return blickZiel(f, o);
+    if (CAM3.on) return vorn(f, (o.reich || 1.3) + 0.14, true) || blickZiel(f, o);
+    // through one's own eyes the place one looks at – standing before a table with the look over it, its top
+    return blickZiel(f, o) || (P.pitch > -33 ? vorn(f, (o.reich || 1.3) - 0.1, false) : null);
+  }
+  function blickZiel(f, o) {
     const { o: O, d } = blick(o.tief),
       reich = o.reich || 1.3;
     const g = amBoden(O, d, 4.2);
@@ -330,6 +332,30 @@ export const GGABLAGE = (() => {
     if (!p) return null;
     return Object.assign(p, { z: boden(p.x, p.y), art: 'boden', blick: g.t });
   }
+  // a free place on the same top (unten: on the floor) nearest to where a thing stands now, wherever ok(x, y) says so
+  function neben(f, o, ok, unten) {
+    if (!frisch(P.x, P.y, P.feet, 400)) ganz();
+    let best = null;
+    for (const [dx, dy] of unten ? [[0, 0]] : RUND) {
+      const x = o.x + dx,
+        y = o.y + dy,
+        p = R.platz(R.feld(T, n, x, y, o.z, 0.62, unten ? boden : null, f.h + 0.02), f, x, y, o.a || 0, {
+          weit: unten ? 0.22 : 0.4,
+          eben: unten ? 0.05 : 0,
+          ok,
+        });
+      if (p) p.d = hypot(p.x - o.x, p.y - o.y);
+      if (p && (!best || p.d < best.d)) best = p;
+    }
+    return best && Object.assign(best, { z: unten ? boden(best.x, best.y) : o.z });
+  }
+  const RUND = [
+    [0, 0],
+    [0.4, 0],
+    [-0.4, 0],
+    [0, 0.4],
+    [0, -0.4],
+  ];
   // what carries at a place, at z or below it: for a thing whose table was taken away
   function unter(x, y, z) {
     const b = floorAt(x, y, min(z, P.feet + 1.4) + 0.05);
@@ -347,6 +373,7 @@ export const GGABLAGE = (() => {
     ganz,
     vergiss,
     unter,
+    neben,
     blick,
     boden,
     nass,

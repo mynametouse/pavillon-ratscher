@@ -1,4 +1,4 @@
-# feat/natur-korb (V40): the basket set down and taken again, cooking from it, the plate carried out and eaten, all there after a reload (korb); the other
+# feat/natur-korb (V41): the basket set down and taken again, cooking from it, the plate carried out and eaten, all there after a reload (korb); the other
 # kitchens: the caravan's, an outdoor one, a small one in a planned house (kuechen)
 natur_ernte:korb
 natur_ernte:kuechen

@@ -186,7 +186,7 @@ with lib.browser() as b:
         E("GGERNTEKUECHE.insRegal(); GGERNTEKUECHE.zumRegal(); 0"); warte(0.6, 8); regalbild('regal_marmelade', 0.95, 1.2)
         p1 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), flush=True); ck('no flood of new shader programs at the fire', p1 - p0 <= 10, json.dumps([p0, p1]))
 
-    # ---- V40: the basket set down and taken again, cooking from it in the kitchen, the plate carried out and eaten, all of it still there after a reload ----
+    # ---- V41: the basket set down and taken again, cooking from it in the kitchen, the plate carried out and eaten, all of it still there after a reload ----
     def zu_fuss(x, y, yaw, pitch):
         E(f"GG.ansicht('fuss', {{ x: {x}, y: {y}, yaw: {yaw}, fokus: null }}); 0")
         for _ in range(80):
@@ -247,6 +247,20 @@ with lib.browser() as b:
         i = E(f"GBAU.add('hirnkueche', {t[0]} - 9, {t[1]} - 4, {{ az: 180, o: {{}} }})"); steps(8)
         def draussen(): E(f"(() => {{ const q = GBAU.state.items.find(q => q.id === {i}); P.x = q.x; P.y = q.y - 1.6; P.feet = KERN.ground(P.x, P.y); }})(); 0"); steps(4)
         koch('draussen', 'aussen', [('tomate', 1.2), ('zwiebel', 0.2), ('basilikum', 0.03)], ((1, 'waschen'), (-7, 'topf'), (-6, 'ruehren')), draussen)
+        # the second dish with the key 2, its plate out to a table one has planned, sat down there, eaten (a way the helper of „Garten genießen“ found, 24.12.2026)
+        T = E(f"GBAU.add('ding', {t[0]} - 12, {t[1]} - 18, {{ az: 180, o: {{ w: 2, d: 1.8, moebel: [{{ d: 'picknicktisch', x: 0, y: 0, az: 90 }}] }} }})"); steps(6)
+        korb([('tomate', 1.3), ('zwiebel', 0.25), ('moehre', 0.4), ('zucchini', 0.5), ('petersilie', 0.03), ('apfel', 0.9), ('erdbeere', 0.25), ('rosmarin', 0.035)])
+        draussen(); E("GGKOCHEN.vor('draussen'); 0"); ok = bis("GGKOCHEN.zustand().zeigt", 160); v = J("GGKOCHEN.zustand().vorschlaege"); steps(4); pg.keyboard.press('2'); steps(4); k = J("GGKOCHEN.zustand().kocht"); arm = J("window.GGGRIFF && GGGRIFF.armiert ? GGGRIFF.armiert() : null")
+        ck('the key 2 cooks the second dish, nothing of the planner is taken up', ok and len(v) > 1 and k == v[1] and not arm, json.dumps([v, k, arm], ensure_ascii=False)); schritt(4); seite('aussen_schneiden')
+        spiel_ende(); steps(6); bis("[...document.querySelectorAll('#doorbtn')].some(b => /nehmen/.test(b.textContent))", 60); pg.keyboard.press('e'); steps(20); ck('E takes the plate', J("GGKORB.traegt()") == 'teller', '')
+        E(f"(() => {{ const q = GBAU.state.items.find(q => q.id === {T}); Object.assign(P, {{ x: q.x, y: q.y - 1.5, yaw: 0, pitch: -30, feet: KERN.ground(q.x, q.y - 1.5) }}); }})(); 0")
+        for _ in range(80):
+            steps(2)
+            if E(f"!!GGINNEN.ALL.get({T}) && GGINNEN.info({T}).wait === 0 && GGINNEN.info({T}).da > 0"): break
+            time.sleep(0.25)
+        ok = bis("GGKORB.zustand().hinweis && GGKORB.zustand().ziel.art === 'platte'", 300); steps(3); lib.settle_light(pg); seite('tisch_hinweis'); pg.keyboard.press('q'); steps(16); z = J("GGKORB.zustand().teller")
+        ck('a planned table takes the plate', ok and len(z) == 1 and z[0]['wo'] == 'platte' and abs(z[0]['z'] - J(f"KERN.ground({z[0]['x']}, {z[0]['y']})") - 0.74) < 0.06, json.dumps([ok, z], ensure_ascii=False)); pg.keyboard.press('e'); steps(4); s = J("PLAY.seat ? PLAY.seat.kind : ''")
+        bis("GGERNTEKUECHE.SP.i === 2 && GGERNTEKUECHE.SP.t > 0.4", 200); seite('tisch_essen'); spiel_ende(); steps(4); z = J("GGKORB.zustand().teller"); ck('one sits down at it and eats', s == 'sit' and z[0]['rest'] < 0.05, json.dumps([s, z], ensure_ascii=False)); E("PLAY.seat && PLAY.stand(true); 0"); E(weg); steps(2)
         j = E(f"GBAU.add('laube', {t[0]} - 12, {t[1]} - 12, {{ az: 180, o: {{ einr: 'kueche' }} }})"); steps(8)
         def drinnen():
             E(f"(() => {{ const q = GBAU.state.items.find(q => q.id === {j}); P.x = q.x; P.y = q.y; P.feet = KERN.ground(P.x, P.y) + 0.25; }})(); 0")
@@ -255,6 +269,8 @@ with lib.browser() as b:
                 if E(f"!!GGINNEN.ALL.get({j}) && GGINNEN.info({j}).wait === 0 && GGINNEN.info({j}).n > 0"): break
                 time.sleep(0.25)
         koch('zeile', 'laube', [('erdbeere', 0.4), ('himbeere', 0.2), ('minze', 0.02)], ((0, 'waschen'), (-7, 'ruehren')), drinnen)
+        d = J(f"(() => {{ const l = GB3D.LIVE.get({j}), R = l.B.innen.raum, o = GB3D.toSite(l.r, 0, 0), k = (x, y) => {{ const q = GB3D.toSite(l.r, x, y); return (P.x - o[0]) * (q[0] - o[0]) + (P.y - o[1]) * (q[1] - o[1]); }}; return [k(1, 0), k(0, 1), R.hw, R.hd]; }})()")
+        ck('in the planned house one stands in the room, before its kitchen', abs(d[0]) < d[2] - 0.15 and abs(d[1]) < d[3] - 0.15, json.dumps(d))
         # what the plates look like: one of each kind, close by, in the bungalow
         E("(() => { const p = GGERNTEKUECHE.B.imHaus(1.36, 1.28, 0.14); P.x = p.x; P.y = -p.z; P.feet = 0.14; })(); 0"); steps(4); namen = []
         for name, L, h in (('kuchen', [('apfel', 1.4)], 15), ('brot', [('schnittlauch', 0.03), ('petersilie', 0.03)], 18), ('tee', [('minze', 0.07)], 16), ('pell', [('kartoffel', 1.2), ('schnittlauch', 0.03)], 12), ('salat', [('salat', 0.4), ('gurke', 0.4), ('radieschen', 0.15)], 12), ('ei', [('mangold', 0.4), ('zwiebel', 0.15)], 9)):

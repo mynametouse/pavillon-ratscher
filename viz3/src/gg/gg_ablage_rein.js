@@ -6,7 +6,7 @@
 //   GGABLAGEREIN.strahl(T, n, o, d, weit)   the first face a look meets: { t, x, y, z, nz } or null
 //   GGABLAGEREIN.feld(T, n, x, y, z, halb, boden)   the top of things round (x, y) at the height z as a grid of 2.5 cm: what carries, what stands in the way
 //   GGABLAGEREIN.platz(F, form, x, y, az, ok)   the free place nearest to (x, y): { x, y, az, d } or null – form: { a, b: half breadths of the foot, A, B: of its widest
-//                                               part, za: from which height on it is that wide, h: its height }, az: how it should lie (rad), ok(x, y): within reach
+//                                               part, za: from which height on it is that wide, h: its height, rand: how much of the foot may hang over (0.2) }, az: how it should lie (rad), ok(x, y): within reach
 export const GGABLAGEREIN = (() => {
   const { min, max, abs, floor, ceil, round, sqrt, hypot, cos, sin, PI } = Math;
   const Q = 0.025, // the grid
@@ -203,7 +203,7 @@ export const GGABLAGEREIN = (() => {
       n = q.fuss.length / 2,
       m = q.rand.length / 2;
     // how many cells may hang over, how many may be taken: past that it is out at once
-    let frei = floor(n * 0.2),
+    let frei = floor(n * (f.rand ?? 0.2)),
       stoert = floor(n * 0.035),
       oben = floor(m * 0.045);
     for (let k = 0; k < q.fuss.length; k += 2) {
