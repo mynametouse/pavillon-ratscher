@@ -98,6 +98,7 @@ export const GGSCHAU = (() => {
       // the garden's own treatment of people's materials (skin, hair, the indoor shade), their programs compiled before they show
       prepModel(gl.scene, 1.8);
       gl.scene.traverse(x => {
+        if (x.isSkinnedMesh && x.material.name === 'player_christoph_head') kragen(x);
         for (const m of x.isMesh ? (Array.isArray(x.material) ? x.material : [x.material]) : [])
           if (m && /hair|lash|brow/i.test(m.name || '')) {
             m.alphaTest = Math.max(m.alphaTest || 0, 0.4);
@@ -106,6 +107,25 @@ export const GGSCHAU = (() => {
       });
       return gl;
     });
+  }
+  // His head comes from another figure, with a piece of its chest under the collar: whenever he bent down it came through the shirt. What lies more than a finger's
+  // breadth below the neckline is left out (measured at the file: the neckline runs from 0.638 in front, y −0.048, to 0.718 behind, y 0.093)
+  function kragen(o) {
+    const g = o.geometry,
+      p = g.attributes.position,
+      ix = g.index,
+      v = new THREE.Vector3(),
+      L = [];
+    if (!ix) return;
+    const unten = i => {
+      v.fromBufferAttribute(p, i).applyMatrix4(o.bindMatrix);
+      return v.z < 0.624 + 0.567 * (v.y + 0.048);
+    };
+    for (let t = 0; t < ix.count; t += 3) {
+      const q = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+      if (!q.every(unten)) L.push(...q);
+    }
+    g.setIndex(L);
   }
   let bereit = false;
   function umgebung() {

@@ -12,6 +12,13 @@
 //   FHEBEN.wer(w, i, s, o)   → { x, y, az, tut: 'kommt' | 'holen' | 'geht' | 'setzen' | 'wartet' | 'spannt' | 'weg' | 'fort', t: seconds since that began, dauer,
 //                               hand: has he the block in his hands }
 //       w: 'block' | 'rest' · i: 0 in front, 1 behind · az: compass degrees in the frame (90: towards the head … 180: he looks from the front to the back), null: where he goes
+//   FHEBEN.saegt(i, q, out)  → the two at the saw: 0 pushes it along the rails, 1 takes every blank off and lays it on the pile → { x, y, az, hand: 'stange' | 'kurbel' | 'scheibe' | '' }
+//       q = { u: 0 … 1 through this cut, schnell: one of the quick ones, los: until then (u) the blank of the cut before was on its way, vorher: was there a cut before this one,
+//             weg: 0 … 1 how far the blank in his hands is, frei: he has none, wirft: only the thin first slice, xK: the carriage, park, ende: its two places, xb: the block,
+//             stapel: [x, y], kurbelt, schaut: he looks at the pile }      tut (only 1): 'wartet' | 'holen' | 'setzen'
+//   FHEBEN.wege(ST, i, u, out) → { weg: 0 … 1 the blank of this cut on its way from the block to the pile, vor: the one of the cut before (in the quick cuts it arrives while the
+//                               next one has begun), schnell, los, vorher }      ST: the steps of the story (FBLOCK.ablauf), i: which of them, u: 0 … 1 through it
+//   FHEBEN.fahrt(u, q, out)   → { vor: 0 … 1 how far the carriage is out, x: where }      q: { park, ende, vH, vB: just before the wood, just behind it (as vor) }
 //   o = { tisch: [x, y, z of the middle of the block that lies there on its narrow side], saege: [x, y] its middle in the saw, brett: how high it stands on the board,
 //         ab: [x, y] where the rest waits, knie: [x, y] where he kneels, w: from one to the other, t: upright while it is carried, l: its height, rest: that of the rest }
 export const FHEBEN = (() => {
@@ -160,6 +167,59 @@ export const FHEBEN = (() => {
     const k = gang((s - Z.fest) / (Z.fort - Z.fest));
     return e(mix(o.knie[0], raus[0], k), mix(o.knie[1], raus[1], k), null, k < 1 ? 'weg' : 'fort', s - Z.fest);
   }
-  return { ZEIT, TRAG, UEBER, NEBEN, block, griff, zwingen, fest, wer };
+  // ---------------------------------------------------------------- at the saw ----------------------------------------------------------------
+  // (Falko, 24.12.2026, 9:29: „Und da fährt sie eben drüber. Dann sägen wir ihn … Schnitt für Schnitt.“ and what the picture says: push it through, take it off)
+  const AB = 0.79, // from here on the carriage is back and the blank can be taken
+    AN = 0.985,
+    RAST = 0.42; // … in the quick cuts it arrives while the next one has begun
+  const SCHNELL = 3; // a cut that takes fewer seconds than that is one of the quick ones
+  function wege(ST, i, u, out) {
+    const schnitt = q => !!q && q.schnitt !== undefined,
+      s = ST[i],
+      v = schnitt(ST[i - 1]) ? ST[i - 1].d : 0,
+      n = s.d < SCHNELL && schnitt(ST[i + 1]) ? ST[i + 1].d : 0,
+      eilt = v > 0 && v < SCHNELL,
+      T = (1 - AB) * v; // so long the one before has been in his hands already
+    out.schnell = s.d < SCHNELL;
+    out.vorher = v > 0;
+    out.los = eilt ? RAST : 0;
+    out.vor = eilt ? glatt((T + u * s.d) / (T + RAST * s.d)) : 1;
+    out.weg = glatt(((u - AB) * s.d) / (n ? (1 - AB) * s.d + RAST * n : (AN - AB) * s.d));
+    return out;
+  }
+  // quickly up to the wood, slowly through it, back
+  function fahrt(u, q, out) {
+    const k = clamp((u - 0.13) / 0.45, 0, 1);
+    out.vor = k < 0.24 ? (k / 0.24) * q.vH : k < 0.92 ? mix(q.vH, q.vB, (k - 0.24) / 0.68) : mix(q.vB, 1, (k - 0.92) / 0.08); // prettier-ignore
+    out.x = mix(mix(q.park, q.ende, out.vor), q.park, glatt((u - 0.6) / 0.2));
+    return out;
+  }
+  const STEHT = { hinten: 0.44, neben: 0.93, zurueck: -0.84, rein: 0.24, links: 0.36 };
+  function saegt(i, q, w) {
+    if (!i) {
+      // behind the bar, beside the rails; in the quick cuts he goes only half the way, his arms do the rest
+      const m = (q.park + q.ende) / 2,
+        k = q.kurbelt ? 1 : q.schnell ? 0 : glatt(q.u / 0.03) * (1 - glatt((q.u - 0.1) / 0.05)),
+        mit = v => (v ? 0.55 : 1),
+        teil = mix(mit(q.vorher ? q.los > 0 : q.schnell), mit(q.schnell), glatt(q.u / 0.5));
+      w.x = m + (q.xK - m) * teil + 0.17 + STEHT.hinten;
+      w.y = STEHT.neben;
+      w.az = 270 - 38 * k;
+      w.hand = k > 0.5 ? 'kurbel' : 'stange';
+      return w;
+    }
+    // a step back while the wheels come out on his side; then in for the blank, bent over it, and round to the pile (gg/gg_hand.js puts one foot after the other)
+    const zum = (Math.atan2(STEHT.links, -(STEHT.zurueck + STEHT.rein)) * 180) / PI,
+      ab = (Math.atan2(q.stapel[0] - (q.xb - STEHT.links), q.stapel[1] - STEHT.zurueck) * 180) / PI,
+      nimmt = q.frei ? q.u > 0.69 && q.u < AB + 0.01 : q.weg < 0.4,
+      legt = !q.frei && !nimmt && q.weg < 0.97 && !q.wirft; // (the first thin slice he just drops)
+    w.tut = nimmt ? 'holen' : legt ? 'setzen' : 'wartet';
+    w.x = q.xb - STEHT.links;
+    w.y = STEHT.zurueck + (nimmt ? STEHT.rein : 0);
+    w.az = legt || q.schaut ? ab : zum;
+    w.hand = nimmt || legt ? 'scheibe' : '';
+    return w;
+  }
+  return { ZEIT, TRAG, UEBER, NEBEN, STEHT, AB, block, griff, zwingen, fest, wer, wege, fahrt, saegt };
 })();
 if (typeof window !== 'undefined') window.FHEBEN = FHEBEN;

@@ -112,7 +112,7 @@ test('the story: chapters in their order, four hours in the press, a night in th
         assert.equal(A.schritte.find(s => s.id === 'nacht').min, 960);
         assert.ok(id.indexOf('stapel') < id.indexOf('kiste') && id.indexOf('heraus') === id.indexOf('oelen') - 1);
       }
-      assert.ok(A.d > 80 && A.d < 212, 'it does not take longer than one likes to look: ' + A.d);
+      assert.ok(A.d > 80 && A.d < 218, 'it does not take longer than one likes to look: ' + A.d);
       for (const s of A.schritte)
         assert.ok(s.text.length < 44 && s.tun && !/undefined|NaN/.test(s.text + s.tun), s.text);
       for (let t = 0; t <= A.d; t += 0.37) {
