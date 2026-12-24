@@ -26,6 +26,8 @@
 //   F.frei({ L, R, an })      after stelle or geh, every picture: each hand on a place of its own, or null (it hangs; what it holds by traegt it keeps): { p: [x, y, z], art, f, n, r, oben }
 //       art: 'flach' the palm on p · 'greif' round something at p (r: its radius) · 'spitz' the pointing finger's tip on p · 'haken' under an edge, 'kante' an edge between thumb and
 //       fingers, 'rund', 'faust', 'locker'; f: the fingers' way, n: where the palm looks (both may be left out: as it is natural there; oben: from above). an: what he looks at.
+//       'brett' round the edge of a board, nothing of the hand in the wood: p on the edge, halfway between the faces, f: the way into the board, n: from the fingers through it to the
+//       thumb, r: half its thickness (0.015). Without f and n: a board carried before him, the thumbs on top
 //       The trunk bends as far as the arms want it, the feet stand or walk; a place that jumps, another art: the hand goes there from where it is
 //   F.takt(dt)                works out the picture
 //   GGHAND.schlaege(art, dauer?) → { takt: seconds of one round, bei: [seconds of the blows in a round] }  (sounds). With dauer – the length of the
@@ -1036,8 +1038,50 @@ export const GGHAND = (() => {
       _hn = new V3(),
       _hq = new QT(),
       _hb = new QT();
+    // V40: round the edge of a board – the finger tips on one face, the thumb's on the other, the edge in the fork between. Searched with the figure's own skin, for a sheet, a thin board
+    // and boards of 25 to 45 mm: up to which thickness, the pose, how far the palm is tilted and rolled (degrees), how far its middle lies in from the edge and off the board's middle
+    // (and by which share of the thickness more)
+    const BRETT = [
+      [0.008, 'kante', 35, 10, 0.019, 0.021, 0],
+      [0.022, 'kante', 45, 20, -0.011, 0.015, 0],
+      [Infinity, 'locker', 30, 20, -0.006, 0.0225, 0.25],
+    ].map(([bis, art, th, ro, vor, ab, je]) => ({
+      bis,
+      art,
+      vor,
+      ab,
+      je,
+      c: Math.cos(th * D2R),
+      s: Math.sin(th * D2R),
+      cr: Math.cos(ro * D2R),
+      sr: Math.sin(ro * D2R),
+    }));
+    const brettNeu = () => ({ p: [0, 0, 0], art: '', f: [0, 0, 0], n: [0, 0, 0], r: 0, schnell: 0 }),
+      BR = { L: brettNeu(), R: brettNeu() };
+    function freiBrett(sd, { p, f, n, r = 0.015, schnell }) {
+      const q = BR[sd],
+        k = sd === 'L' ? 1 : -1,
+        h = 2 * r,
+        rein = f || [Math.sin(FR.az * D2R), Math.cos(FR.az * D2R), 0],
+        zu = n || [0, 0, 1];
+      let i = 0;
+      while (h >= BRETT[i].bis) i++;
+      const { art, vor, ab, je, c, s, cr, sr } = BRETT[i];
+      for (let i = 0; i < 3; i++) {
+        const a = (i + 1) % 3,
+          b = (i + 2) % 3,
+          quer = cr * zu[i] + sr * k * (rein[a] * zu[b] - rein[b] * zu[a]); // (rolled about the way in: the edge itself is the third direction)
+        q.p[i] = p[i] + vor * rein[i] - (ab + je * h) * zu[i];
+        q.f[i] = c * rein[i] - s * quer;
+        q.n[i] = s * rein[i] + c * quer;
+      }
+      q.art = art;
+      q.schnell = schnell;
+      return q;
+    }
     // the goal of a hand as it was asked for, into FH[sd] (world)
     function freiZiel(sd, o) {
+      if (o.art === 'brett') o = freiBrett(sd, o);
       const z = FH[sd],
         k = sd === 'L' ? 1 : -1,
         art = FREI[o.art] ? o.art : o.oben ? 'flach' : 'greif',

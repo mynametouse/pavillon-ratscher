@@ -3,6 +3,7 @@
 // edge of the bench, and hangs down to its socket; a hose is stiffer and goes there in one bow. Both are reckoned anew from where the tool is – nothing swings, nothing trembles, and
 // the same moment of the story always looks the same. Frame of the bench: x along it, +y towards the one who stands there, z up, metres.
 //   FKABEL.liegt(P, A, a, E, tief, r)      the limp cord: from A (direction a) to E at the bench's edge, over what tief(x, y) says is below      P: Float64Array, three numbers a point
+//   FKABEL.muffe(P, A, a, M, L, tief, r)     a hose into a mouth M that opens towards +y (the vacuum behind the bench): one bow to above it, then an elbow; else it hangs over the edge and climbs up again
 //   FKABEL.bogen(P, A, a, B, b, L, tief, r)  one bow of length L from A (direction a) to B (b: the direction out of B); tief: null, or what it must not sink into
 //   FKABEL.kante([x0, x1, y0, y1, z] …)    what lies below: boxes; past their edges it falls away steeply, so that a line bends over them
 //   FKABEL.netz(n, seg, colour)            { pos, nor, col, idx } for n points      .haut(N, P, r)   puts it round the line P; r: number or r(i, n)
@@ -251,6 +252,19 @@ export const FKABEL = (() => {
     }
     return N;
   }
-  return { kante, liegt, bogen, neben, netz, haut, lang };
+  // (V39, from the scenes at the bench; R: the elbow's radius, nk: how many of the points it has)
+  function muffe(P, A, a, M, L, tief, r = 0, R = 0.075, nk = 8) {
+    const n = P.length / 3;
+    bogen(P.subarray(0, 3 * (n - nk)), A, a, [M[0], M[1] + R, M[2] + R], [0, 0, 1], L, tief, r);
+    for (let i = 1; i <= nk; i++) {
+      const w = ((i / nk) * PI) / 2,
+        j = 3 * (n - nk + i - 1);
+      P[j] = M[0];
+      P[j + 1] = M[1] + R * cos(w);
+      P[j + 2] = M[2] + R * (1 - sin(w));
+    }
+    return P;
+  }
+  return { kante, liegt, bogen, muffe, neben, netz, haut, lang };
 })();
 if (typeof window !== 'undefined') window.FKABEL = FKABEL;

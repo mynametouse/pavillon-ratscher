@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { $, cam, scene, stage, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
-import { warmUp } from '../render/render.js';
+import { MOTION, warmUp } from '../render/render.js';
 import { CAMSET } from '../game/camera.js';
 import { MODFORM } from '../werk/mod_form.js';
 import { KSAEGE } from '../werk/mod_saege_klein.js';
@@ -1183,7 +1183,8 @@ export const GGFBLOCK = (() => {
   });
   // ---------------------------------------------------------------- a frame ----------------------------------------------------------------
   let vor = null,
-    schatten = 0;
+    schatten = 0,
+    takt = 0.016;
   function schritt(dt) {
     if (!S.an) return;
     S.uhr += dt;
@@ -1244,9 +1245,12 @@ export const GGFBLOCK = (() => {
     kamera();
     haende(dt);
     if (S.uhr - (S.uiT || 0) > 0.12) leiste();
+    // V39b: while it runs every picture is drawn, also when the camera stands (else a dozen a second); all shadows of the garden anew cost a laptop 10 ms: there not so often
+    takt += (min(dt, 0.1) - takt) * 0.05;
+    if (S.lauf && !S.fertig) MOTION.bis = performance.now() + 120;
     schatten -= dt;
     if (schatten <= 0) {
-      schatten = 0.25;
+      schatten = takt > 0.021 ? 0.6 : 0.25;
       markDirty(true);
     } else markDirty();
     S.ms += (performance.now() - t0 - S.ms) * 0.1;

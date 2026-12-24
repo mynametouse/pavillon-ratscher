@@ -341,7 +341,7 @@ export const GGFWERK = (() => {
   // V34: his router and his sander have a cord (Falko, 24.12.2026, 16:29). The router's falls over the board and the far edge of the bench to a reel on the ground; the sander's runs
   // along its hose to the vacuum, which has a socket for it. Lines of fert/fert_kabel.js, put anew where the tool is.
   const REEL = { x: -0.36, y: -0.74 },
-    PORT = { p: [0.5, -0.618, 0.34], d: [0, 1, 0] },
+    PORT = [0.5, -0.618, 0.34], // the mouth of the vacuum
     KD = 0.0036, // a cord of 7 mm, a hose of 33
     SD = 0.0165,
     NL = [30, 25, 60]; // points of the cord on the bench, of what hangs behind it, of the hose
@@ -430,7 +430,9 @@ export const GGFWERK = (() => {
         teile = [[L.kabel, L.k, KD]];
       } else {
         amTisch(H, g, FMWERK.ROHR, o1, o2);
-        FKABEL.bogen(L.s, o1, o2, PORT.p, PORT.d, 1.36, tief, SD);
+        // (how much of it is up there follows from how far it is, and whether it has to turn round over the tool)
+        const weit = Math.hypot(o1[0] - PORT[0], o1[1] - PORT[1] - 0.075, o1[2] - PORT[2] - 0.075);
+        FKABEL.muffe(L.s, o1, o2, PORT, 0.12 + 1.12 * weit + 0.1 * max(0, o2[2]), tief, SD);
         amTisch(H, g, FMWERK.KORD2, o3, o4);
         FKABEL.neben(L.s, L.q, o3, SD + KD * 0.8);
         // (at the vacuum it leaves the hose for the socket beside it)

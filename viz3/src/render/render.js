@@ -129,6 +129,7 @@ export const MOTION = {
   comp: null,
   level: 2,
   lastMove: -1e9,
+  bis: -1e9, // V39b: until then the picture counts as moving though the camera stands (a film runs: gg/gg_fertigung_block.js); else people in it move a dozen times a second
   stillDue: false,
   lastStill: -1e9,
   stillMs: 30,
@@ -199,7 +200,11 @@ export function motionTrack(now) {
   if (TIER_USER === 'fix' || MOTION.user != null) return; // feat/cockpit: a level chosen by hand stays
   // V17g: a step up that has to be taken back within 4 s doubles the wait before the next try (up to a minute) – the level swung between two
   // steps every few seconds, each change a new render target (a stutter) and a jump in sharpness
-  if (med > 20.5 && MOTION.level < MLEVELS.length - 1) {
+  // V39b: a film is looked at, not walked through: thirty pictures a second are enough for it, but it stays sharp
+  const film = now < MOTION.bis,
+    tiefst = film ? 3 : MLEVELS.length - 1;
+  if (film && MOTION.level > tiefst) return setMotionLevel(tiefst);
+  if (med > (film ? 42 : 20.5) && MOTION.level < tiefst) {
     setMotionLevel(MOTION.level + 1);
     if (now - MOTION.lastUp < 4000) MOTION.upWait = Math.min(60000, MOTION.upWait * 2);
     MOTION.lastDown = now;

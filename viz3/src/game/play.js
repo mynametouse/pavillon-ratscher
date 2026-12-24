@@ -43,6 +43,7 @@ export const HELD = (() => {
     fov: 0,
     lamp: 0,
     lampAt: null,
+    ohne: new Set(), // V39b: who shows a picture of its own just now (a film of the workshop): what one carries does not hang in it
   }; // away: the thing is in the figure's hand (third person)
   const mk = () => ({
     enabled: true,
@@ -52,7 +53,7 @@ export const HELD = (() => {
     setSize() {},
     dispose() {},
     render(r, wb, rb) {
-      if ((!H.obj && !H.fp) || H.away) return; // H.fp: arms in first person with nothing in the hand (feat/zombie, zombie/z_fp.js)
+      if ((!H.obj && !H.fp) || H.away || H.ohne.size) return; // H.fp: arms in first person with nothing in the hand (feat/zombie, zombie/z_fp.js)
       const ac = r.autoClear;
       r.autoClear = false;
       r.setRenderTarget(this.renderToScreen ? null : rb);
@@ -124,8 +125,9 @@ export const HELD = (() => {
     markDirty();
     return true;
   };
+  for (const film of ['fertigung:block', 'fertigung:fraese']) KERN.on(film, e => H.ohne[e.an ? 'add' : 'delete'](film));
   H.place = () => {
-    if ((!H.obj && !H.fp) || H.away) return;
+    if ((!H.obj && !H.fp) || H.away || H.ohne.size) return;
     if (H.obj) placeObj();
     // feat/zombie: the first-person arms (zombie/z_fp.js) may pose the thing themselves and put the hands on it
     if (H.post) H.post();

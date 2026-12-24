@@ -86,3 +86,22 @@ FSTATION.neu({
     ];
   },
 });
+// ---- into the saw by oneself: a lifting table carries the block, he only pushes and tips it (between the film's own steps `loesen` and `gerade`) ----
+FSTATION.neu({
+  id: 'hubtisch',
+  schritt: 'saegen',
+  wege: ['hub'],
+  kap: 'saegen',
+  ersetzt: ['heben', 'spannen'],
+  schritte: B => {
+    const P = FBLOCK.plan(B);
+    return [
+      ['kanten', 4.6, 'Auf die schmale Seite', `Nur eine Kante anheben, über die andere rollt er. Der Block wiegt ${Math.round(P.kilo)} Kilo.`], // prettier-ignore
+      ['rollen', 6, 'Hubtisch an den Leimtisch', 'Mit dem Fuß auf Tischhöhe pumpen, dann die Bremse zu.'],
+      ['hinueber', 4.4, 'Herüberschieben statt heben', 'Zwei runde Hölzer liegen auf der Plattform, darauf rollt der Block.'], // prettier-ignore
+      ['fahren', 6, 'Vor die Schienen, dann ablassen', 'Bis der Block auf der Querstrebe aufliegt. Bremse fest, ehe er hinüberrutscht.'], // prettier-ignore
+      ['kippen', 7.2, 'Über die Strebe hochkant', 'Bis zur Mitte vorschieben, dann kippt er fast von allein. Festhalten, bis er auf dem Boden steht.'], // prettier-ignore
+      ['zwingen', 8.6, 'Fest an die Querstrebe ziehen', 'Hubtisch weg, dann zwei lange Zwingen: Gedreht wird am Ende der Schienen, das andere Ende greift um den Block.'], // prettier-ignore
+    ];
+  },
+});

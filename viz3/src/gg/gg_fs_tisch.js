@@ -179,11 +179,14 @@ function maschine(Z) {
   platte('y', [[-0.05, 0], [-0.02, 0], [-0.02, t], [0.02, t], [0.02, 0], [0.13, 0], [0.13, 0.026], [-0.05, 0.026]], -0.003, 0.003, '#c7a04a'); // prettier-ignore
   return N;
 }
+// the mouth of the vacuum behind the bench; the hose comes to it from above (FKABEL.muffe)
+const MUND = [0.5, -0.618, 0.34],
+  OBEN = [MUND[0], MUND[1] + 0.075, MUND[2] + 0.075];
 // behind it on the ground the vacuum, its hose to A (it leaves there towards a)
 function sauger(Z, A, a, L) {
   Z.dazu(Z.netz(FMWERK.tisch(), 'sauger'));
   const P = new Float64Array(3 * 44);
-  FKABEL.bogen(P, A, a, [0.5, -0.618, 0.34], [0, 1, 0], L, FKABEL.kante(), 0.024);
+  FKABEL.muffe(P, A, a, MUND, L, FKABEL.kante(), 0.0255);
   const N = FKABEL.haut(FKABEL.netz(44, 12, '#33393c'), P, i => (i % 2 ? 0.0225 : 0.025));
   Z.dazu(GGFKIT.netz(FSTOFF.geo(N), FSTOFF.mat('matt'), 'schlauch'));
 }
@@ -276,7 +279,7 @@ GGFSTAT.zeichne('fraestisch', {
     d.kurbel = Z.dazu(teilVon('kurbel'));
     d.lehre = Z.dazu(teilVon('lehre'));
     d.spaene = Z.dazu(teilVon('spaene'));
-    sauger(Z, [0, -0.29, 0.62], [0, -1, -0.1], 0.86);
+    sauger(Z, [0, -0.29, 0.62], [0, -1, -0.1], 0.78);
     wagen(Z, -WX, WY, WH);
     wagen(Z, WX, WY, WH);
     const h = B.h / 1000;
@@ -494,7 +497,7 @@ GGFSTAT.zeichne('fraeskante', {
     Z.dazu(Z.netz(F, 'fest'));
     d.fraeser = Z.dazu(gruppe());
     d.fraeser.add(Z.netz(F, 'fraeser'));
-    sauger(Z, [0, -0.18, ZT + 0.045], [0, -1, 0], 1.12);
+    sauger(Z, [0, -0.18, ZT + 0.045], [0, -1, 0], 1.06); // (so long that it clears the edge of the table)
     wagen(Z, -WX, WY, WH);
     wagen(Z, WX, WY, WH);
     lege(stapel(Z, 5, 'roh', { rille: false, unten: 'fase', kante: 'scharf' }), 5, -WX, WY, WH, h);
@@ -1466,7 +1469,6 @@ function schleifplatz(Z, vor) {
   d.tuch = Z.dazu(Z.netz(F, 'tuch'));
   d.tuch.visible = vor !== 'nass';
   d.schlauch = leitung(Z, NL, 12, '#33393c');
-  d.schlauch.frei = d.schlauch.P.subarray(0, 3 * (NL - NK));
   d.kordel = leitung(Z, NL, 6, '#141617');
   d.H = [{}, {}];
 }
@@ -1507,11 +1509,7 @@ function anKante(B, k, seite, w) {
   // its head outwards, its tail with hose and cord up
   return KQ.setFromRotationMatrix(BASIS.makeBasis(X1.set(ny, 0, nx), X2.set(nx, 0, -ny), X3.set(0, 1, 0)));
 }
-// the hose: up out of the vacuum in an elbow, then in one bow to the sander; how much of it is up there follows from how far that is and whether it has to turn round over it
-const NK = 8, // (so many of its points are the elbow)
-  KR = 0.075,
-  MUND = [0.5, -0.618, 0.34],
-  OBEN = [MUND[0], MUND[1] + KR, MUND[2] + KR];
+// how much of the sander's hose is up there follows from how far it is to the vacuum, and whether it has to turn round over it
 function haenge(Z, oben) {
   const { d, B } = Z,
     g = d.geraet,
@@ -1520,14 +1518,7 @@ function haenge(Z, oben) {
     P = S.P,
     raus = nach(g, ...FMWERK.ROHR.d),
     weit = Math.hypot(A[0] - OBEN[0], A[1] - OBEN[1], A[2] - OBEN[2]);
-  FKABEL.bogen(S.frei, A, raus, OBEN, [0, 0, 1], 0.12 + 1.12 * weit + 0.1 * max(0, raus[2]), FKABEL.kante([-TT.w / 2, TT.w / 2, -TT.d / 2, TT.d / 2, TT.h], [-B.l / 2000, B.l / 2000, YB - B.b / 2000, YB + B.b / 2000, oben]), SD); // prettier-ignore
-  for (let i = 1; i <= NK; i++) {
-    const w = ((i / NK) * PI) / 2,
-      j = 3 * (NL - NK - 1 + i);
-    P[j] = MUND[0];
-    P[j + 1] = MUND[1] + KR * cos(w);
-    P[j + 2] = MUND[2] + KR * (1 - sin(w));
-  }
+  FKABEL.muffe(P, A, raus, MUND, 0.12 + 1.12 * weit + 0.1 * max(0, raus[2]), FKABEL.kante([-TT.w / 2, TT.w / 2, -TT.d / 2, TT.d / 2, TT.h], [-B.l / 2000, B.l / 2000, YB - B.b / 2000, YB + B.b / 2000, oben]), SD); // prettier-ignore
   S.haut(i => (i < 3 ? 0.0178 : i % 14 === 9 || i % 14 === 10 ? SD + 0.0019 : SD));
   FKABEL.neben(P, d.kordel.P, an(g, ...FMWERK.KORD2.p), SD + KD * 0.8);
   for (let i = NL - 10; i < NL; i++) d.kordel.P[3 * i] += 0.075 * teil(i, NL - 10, NL - 1);

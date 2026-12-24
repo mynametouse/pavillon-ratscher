@@ -141,7 +141,7 @@ function frame0(now) {
   if (DIRTY.frame) {
     const t0 = performance.now();
     applyCam();
-    const moved = camMoved();
+    const moved = camMoved() || now < MOTION.bis;
     if (moved || now - MOTION.lastMove < 160) {
       if (moved) {
         MOTION.lastMove = now;

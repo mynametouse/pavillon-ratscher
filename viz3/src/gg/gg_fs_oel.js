@@ -20,15 +20,6 @@ function halt(Z, o, a) {
   o.add(g);
   return g;
 }
-// both hands at an edge of a board: s its +y or its −y one, xl and xr where along it. The box they are told is the whole board, never narrower than what they take for a plate:
-// so they close over the edge, the thumb on one face, the fingers on the other (u: so far off its middle, towards the fingers)
-function anKante(Z, o, s, xl, xr, u = 0, mehr) {
-  const { B } = Z,
-    l = B.l / 1000,
-    b = B.b / 1000,
-    t = max(b, 0.244);
-  return halt(Z, o, Object.assign({ l: [xl, (s * b) / 2, 0], r: [xr, (s * b) / 2, 0], kasten: [l, t, B.h / 1000], mitte: [0, (s * (b - t)) / 2, u] }, mehr)); // prettier-ignore
-}
 const _q = new THREE.Quaternion(),
   X3 = new THREE.Vector3(1, 0, 0),
   Y3 = new THREE.Vector3(0, 1, 0),
@@ -40,21 +31,6 @@ function lage(o, x, y, z, kx = 0, kipp = 0, az = 0) {
     .setFromAxisAngle(Y3, -az * D2R)
     .multiply(_q.setFromAxisAngle(Z3, kipp * D2R))
     .multiply(_q.setFromAxisAngle(X3, kx * D2R));
-}
-// a board with its places for hands: at its +y edge (vorn), its −y edge (hinten), that edge near its +x end (lang), its +x end (ende)
-function brett(Z, zu) {
-  const { B } = Z,
-    l = B.l / 1000,
-    b = B.b / 1000,
-    g = Z.dazu(Z.brett(zu)),
-    kante = (s, xl, xr) => anKante(Z, g, s, xl, xr, 0, { oben: true });
-  g.userData.h = {
-    vorn: kante(1, 0.1, -0.1),
-    hinten: kante(-1, 0.1, -0.1),
-    lang: kante(-1, l / 2 - 0.035, l / 2 - 0.2),
-    ende: anKante(Z, g, 1, 0, 0, 0, { l: [l / 2, -b * 0.3, 0], r: [l / 2, b * 0.22, 0] }),
-  };
-  return g;
 }
 // the phases of a piece of work, [name, seconds] …: which one at second s, and how far
 function phase(P, s) {
@@ -157,14 +133,55 @@ function tuch(Z) {
   N.tafel('z', [[-0.07, -0.03], [-0.02, -0.046], [0.052, -0.038], [0.06, 0.03], [0.004, 0.044], [-0.06, 0.03]], 0.014, TUCH, '#c4b486', 0.003); // prettier-ignore
   return Z.dazu(Z.netz(N.fertig(), 't'));
 }
-// a hand against the left end of a board: it does not slide away under what the other one does
-const HAELT = { art: 'flach', f: [0, -1, -0.12], n: [-1, 0, 0] };
-// a hand at the edge of a board or a sheet, the fingers on one face, the thumb on the other: rein the way into the board, zu from the fingers through it to the thumb.
-// (its fingers are bent by a third of a right angle and more: so the palm stands across the edge)
-const amRand = (rein, zu, r = 0.004) => {
-  const [c, s] = [0.74, 0.67];
-  return { art: 'kante', r, f: rein.map((v, i) => v * c - zu[i] * s), n: rein.map((v, i) => v * s + zu[i] * c) };
-};
+// a flat hand on something hard: so far its middle lies off the thing when the skin just touches it (and on the cloth, which gives way)
+const AUF = 0.028,
+  WEICH = 0.019;
+// a hand against the left end of a board: it does not slide away under what the other one does; one that rests on the table meanwhile
+const HAELT = { art: 'flach', r: AUF, f: [0, -1, -0.12], n: [-1, 0, 0] },
+  RUHT = { art: 'flach', r: AUF, f: [-0.3, -1, 0] };
+// A hand (sd: 'l' or 'r') round the edge of a board (gg/gg_hand.js, 'brett'). p: a point on the edge, halfway between the faces; rein: the way into the board; zu: from the fingers through
+// it to the thumb; h: how thick it is
+function umKante(ich, sd, p, rein, zu, h) {
+  ich[sd] = p;
+  ich[sd + 'h'] = { art: 'brett', f: rein, n: zu, r: h / 2 };
+}
+// His finger tips on a face before him, the palm off it: no wrist bends so far that a whole hand would lie on a wall. p: where they touch, m: the way into the face, auf: along it, towards
+// it the fingers are turned off m by w degrees; gerade: nearly straight fingers, to stroke or to push a door, else bent ones
+function tippt(ich, sd, p, m, auf, w = 8, gerade = false) {
+  const [a, b] = gerade ? [0.097, 0.032] : [0.068, 0.056], // the tip of the middle finger in the hand
+    [c, s] = [cos(w * D2R), sin(w * D2R)];
+  ich[sd] = p.map((v, i) => v - (a * c + b * s) * m[i] - (a * s - b * c) * auf[i]);
+  ich[sd + 'h'] = {
+    art: gerade ? 'flach' : 'locker',
+    r: 0,
+    f: m.map((v, i) => c * v + s * auf[i]),
+    n: m.map((v, i) => s * v - c * auf[i]),
+  };
+}
+// umKante at a board that lies at P (as `lage` takes it): wo: [x, y] on its edge, rein: [x, y] the way into it there, seite: the fingers on its own upper (1) or lower (-1) face
+const _o = new THREE.Object3D(),
+  _w = new THREE.Vector3();
+function anBrett(ich, sd, P, wo, rein, seite, h) {
+  lage(_o, ...P);
+  const weg = (x, y, z) => {
+    _w.set(x, z, -y).applyQuaternion(_o.quaternion);
+    return [_w.x, -_w.z, _w.y];
+  };
+  const p = weg(wo[0], wo[1], 0).map((v, i) => v + P[i]);
+  umKante(ich, sd, p, weg(rein[0], rein[1], 0), weg(0, 0, -seite), h);
+}
+// A board turned over in the air: he has it by its two ends, the thumbs on top; its far edge comes up towards him and goes on down, till the thumbs are below. It lies at o, f: 0 … 1 how
+// far; ab, bis: when it turns. → where it is
+function gewendet(ich, o, f, { l, b, h }, ab, bis) {
+  const w = teil(f, ab, bis),
+    s = sin(PI * w),
+    P = [o[0], o[1] - 0.015 * s, o[2] + (b / 2 + 0.02) * s ** 0.7, -180 * w, 0, 0];
+  if (f < bis + 0.05) {
+    anBrett(ich, 'l', P, [l / 2, 0], [-1, 0], -1, h);
+    anBrett(ich, 'r', P, [-l / 2, 0], [1, 0], -1, h);
+  }
+  return P;
+}
 // a wet film over a face, taken away behind the cloth: a sheet one metre broad from its zero to −y
 function film(Z, o, s) {
   const { B } = Z,
@@ -346,16 +363,16 @@ const X0 = 0.85, // the bath's middle
   ZK = [FZELLE.BAD.blech[1] + 0.006 + 0.255 * sin(11 * D2R), W0 + 0.42, W0 + 0.006], // its zero: on the tray, over the rim, on the floor of the bath
   XT = -0.35, // the table
   YT = 0.07,
-  ZT = 0.928, // on its two battens
+  ZT = 0.945, // on its two battens: a hand has room under a board
   XW = -1.52, // the trolley
   YW = 0.72,
   FACH = 0.13 + 2 * 0.345 + 0.032, // its middle shelf
   PLATZ = [3, 2], // where the two go
   STEHT = 0.56;
 const fachY = i => YW - 0.49 + i * 0.14;
-const EINS = [['raus', 2.3], ['tuch', 0.45], ['oben', 1.7], ['weg', 0.2], ['um', 1.15], ['tuch2', 0.45], ['unten', 1.5], ['weg2', 0.25]], // prettier-ignore
+const EINS = [['raus', 2.2], ['tuch', 0.45], ['oben', 1.5], ['weg', 0.2], ['um', 1.6], ['tuch2', 0.45], ['unten', 1.35], ['weg2', 0.25]], // prettier-ignore
   WAGEN = [['hoch', 1], ['dreh', 1.2], ['rein', 1.2], ['schub', 1.1], ['los', 0.5]], // prettier-ignore
-  ZWEI = [['hin', 0.95], ['raus', 1.8], ['tuch', 0.35], ['oben', 1.1], ['weg', 0.15], ['um', 0.9], ['tuch2', 0.35], ['unten', 0.9], ['weg2', 0.15], ['hoch', 0.6], ['dreh', 0.85], ['rein', 0.65], ['schub', 0.7], ['los', 0.4]], // prettier-ignore
+  ZWEI = [['hin', 0.9], ['raus', 1.6], ['tuch', 0.3], ['oben', 0.85], ['weg', 0.15], ['um', 1.25], ['tuch2', 0.3], ['unten', 0.7], ['weg2', 0.15], ['hoch', 0.55], ['dreh', 0.75], ['rein', 0.55], ['schub', 0.6], ['los', 0.35]], // prettier-ignore
   FOLGE = ZWEI.map(p => p[0]),
   dauer = P => P.reduce((n, p) => n + p[1], 0);
 GGFSTAT.zeichne('tauchbad', {
@@ -419,7 +436,7 @@ GGFSTAT.zeichne('tauchbad', {
     V.zahl(k);
     // the two boards, the wet film on their faces
     d.b = [0, 1].map(() => {
-      const g = brett(Z, 'fein');
+      const g = Z.dazu(Z.brett('fein'));
       g.userData.film = [film(Z, g, 1), film(Z, g, -1)];
       return g;
     });
@@ -491,6 +508,11 @@ GGFSTAT.zeichne('tauchbad', {
         KIPP * rein,
       ];
     };
+    // both hands over the edge of a board that is raised or hangs from them: s: its own +y or -y edge; the fingers on the far side, the thumbs on his
+    const vonOben = (P, q, xl = 0.1, xr = -0.1) => {
+      anBrett(ich, 'l', P, [xl, (q * b) / 2], [0, -q], q, h);
+      anBrett(ich, 'r', P, [xr, (q * b) / 2], [0, -q], q, h);
+    };
     const ort = [null, null]; // [x, y, z, kx, kipp]
     let halte = false; // is a board in his hands?
     for (const k of [0, 1]) {
@@ -517,7 +539,7 @@ GGFSTAT.zeichne('tauchbad', {
       ich.x = mix(XT, X0 - 0.11, k ? teil(w, 0.28, 0.6) : teil(w, 0.24, 0.56) - teil(w, 0.9, 1.0) * 0.55);
       if (k) ich.x = mix(mix(X0 - 0.11, XT, 0.55), ich.x, teil(w, 0, 0.12));
       if (k) ich.y = STEHT - 0.04 * teil(w, 0.6, 1);
-      ich.e = halte ? d.b[k].userData.h.vorn : null;
+      if (halte) vonOben(ort[k], 1);
       ich.an = ort[k].slice(0, 3);
     } else if (I === 1 || I === 3) {
       steh();
@@ -538,15 +560,15 @@ GGFSTAT.zeichne('tauchbad', {
         y = FZELLE.BAD.scharnier[0] + L * cos(auf * D2R),
         z = FZELLE.BAD.scharnier[1] + L * sin(auf * D2R);
       ich.x = mix(mix(X0 - 0.11, X0 + 0.3, teil(u, 0.18, 0.4)), XK[0], teil(u, 0.86, 1));
-      ich.y = mix(STEHT - 0.04, 0.44, teil(u, 0.25, 0.42)) + 0.14 * teil(u, 0.55, 0.85);
+      ich.y = mix(STEHT - 0.04, 0.46, teil(u, 0.38, 0.5)) + 0.12 * teil(u, 0.55, 0.85);
       ich.an = u < 0.3 ? [XK[0], 0, zk + 0.1] : [X0 + 0.3, y, z];
       if (u > 0.4 && u < 0.9) {
-        // (the fingers behind the lid, the thumb on its inner side)
+        // (by the strip at its front: the fingers behind it, the thumbs on its inner side)
         const c2 = cos(auf * D2R),
-          s2 = sin(auf * D2R);
-        ich.l = [X0 + 0.42, y - 0.012 * c2, z - 0.012 * s2];
-        ich.r = [X0 + 0.18, y - 0.012 * c2, z - 0.012 * s2];
-        ich.lh = ich.rh = amRand([0, -c2, -s2], [0, s2, -c2]);
+          s2 = sin(auf * D2R),
+          p = [y + 0.024 * c2 + 0.0095 * s2, z + 0.024 * s2 - 0.0095 * c2];
+        umKante(ich, 'l', [X0 + 0.366, ...p], [0, -c2, -s2], [0, s2, -c2], 0.005);
+        umKante(ich, 'r', [X0 + 0.234, ...p], [0, -c2, -s2], [0, s2, -c2], 0.005);
       }
     }
     // ---- at the table and the trolley ----
@@ -559,7 +581,6 @@ GGFSTAT.zeichne('tauchbad', {
         n = FOLGE.indexOf(ph),
         g = d.b[k],
         F = g.userData.film,
-        H = g.userData.h,
         zl = ZT + h / 2,
         ist = v => n > FOLGE.indexOf(v), // that is behind him
         fl = b - 0.004;
@@ -572,7 +593,7 @@ GGFSTAT.zeichne('tauchbad', {
         const e = 1 - clamp((f - 0.14) / 0.8, 0, 1);
         ort[k] = korbweg(k, e, zl);
         ich.x = mix(XT, XK[0], teil(e, 0.24, 0.6));
-        ich.e = f < 0.97 ? H.vorn : null;
+        if (f < 0.97) vonOben(ort[k], 1);
         ich.an = ort[k].slice(0, 3);
         return;
       }
@@ -583,10 +604,9 @@ GGFSTAT.zeichne('tauchbad', {
         y1 = YT + b / 2 - 0.045,
         zuege = P === EINS ? 4 : 2,
         halten = () => {
-          ich.l = [XT + l / 2 + 0.003, YT + 0.02, ZT + h * 0.55];
+          ich.l = [XT + l / 2 + 0.001, YT + 0.02, ZT + h * 0.55];
           ich.lh = HAELT;
         };
-      let kx = 0;
       if (ph === 'tuch' || ph === 'tuch2') {
         const w = teil(f, 0.45, 1);
         tx = mix(TU[0], XT + x0, w);
@@ -604,7 +624,7 @@ GGFSTAT.zeichne('tauchbad', {
       if (/^(tuch|oben|weg|unten)/.test(ph)) {
         halten();
         ich.r = [tx, ty + 0.01, tz + TUCH];
-        ich.rh = { art: 'flach' };
+        ich.rh = { art: 'flach', r: WEICH };
         ich.an = [tx, ty, tz];
         ich.x = XT + (tx - XT) * 0.12;
       }
@@ -614,10 +634,7 @@ GGFSTAT.zeichne('tauchbad', {
       F[0].visible = F[0].scale.z > 0.01;
       F[1].visible = F[1].scale.z > 0.01;
       if (ph === 'um') {
-        const phi = 180 * teil(f, 0.2, 0.88);
-        kx = phi;
-        ort[k] = [XT, YT + 0.03 * sin(phi * D2R), zl + (b / 2 + 0.012) * sin(phi * D2R), kx, 0];
-        ich.e = f < 0.95 ? H.vorn : null;
+        ort[k] = gewendet(ich, [XT, YT, zl], f, { l, b, h }, 0.3, 0.9);
         ich.an = ort[k].slice(0, 3);
         return;
       }
@@ -646,7 +663,16 @@ GGFSTAT.zeichne('tauchbad', {
       ich.y = mix(STEHT, yf + 0.02, w);
       ich.az = ph === 'hoch' ? 180 : mix(180, 270, teil(w, 0, 0.7));
       ich.an = ph === 'hoch' ? ort[k].slice(0, 3) : [XW + 0.2, yf, FACH + 0.15];
-      ich.e = ph === 'hoch' ? H.hinten : ph === 'schub' ? H.ende : ph === 'los' ? null : H.lang;
+      // (up it hangs from both hands; before the trolley it lies along his way: his left hand comes over the edge from its other side; at last he pushes it home by its end)
+      if (ph === 'hoch') vonOben(ort[k], -1);
+      else if (ph === 'schub') {
+        anBrett(ich, 'l', ort[k], [l / 2, -b * 0.28], [-1, 0], 1, h);
+        anBrett(ich, 'r', ort[k], [l / 2, b * 0.2], [-1, 0], -1, h);
+      } else if (ph !== 'los') {
+        const v = ph === 'dreh' ? f : 1;
+        vonOben(ort[k], -1, 0.1, mix(-0.1, l / 2 - 0.2, teil(v, 0.1, 0.6)));
+        if (v > 0.4) anBrett(ich, 'l', ort[k], [l / 2 - 0.04, -b / 2], [0, 1], 1, h);
+      }
     };
     if (I === 5) arbeit(1, EINS, u * dauer(EINS));
     if (I === 6) arbeit(1, WAGEN, u * dauer(WAGEN));
@@ -846,7 +872,8 @@ const L_ROLLE = [['nimm', 0.5], ['satt', 1.2], ['hin', 0.5], ['bahn', 4.3], ['st
   L_PINSEL = [['weg', 0.7], ['nimm', 0.45], ['hin', 0.45], ['rund', 3.3], ['weg2', 0.6]], // prettier-ignore
   L_ZWEI = [['nimm', 0.5], ['satt', 0.9], ['hin', 0.45], ['bahn', 3.4], ['weg', 0.75]], // prettier-ignore
   L_TUCH = [['nimm', 0.55], ['oben', 2], ['kipp', 1], ['unten', 2.2], ['weg', 0.75]], // prettier-ignore
-  L_WEITER = [['fass', 0.45], ['hoch', 0.65], ['geh', 1.45], ['rein', 1.1], ['ab', 0.45], ['los', 0.25], ['zurueck', 1], ['nimm', 0.35], ['hoch2', 0.5], ['rueber', 0.9], ['ab2', 0.6], ['los2', 0.3]]; // prettier-ignore
+  L_WEITER = [['fass', 0.95], ['hoch', 0.65], ['geh', 1.3], ['rein', 1], ['ab', 0.4], ['los', 0.25], ['zurueck', 0.9], ['nimm', 0.35], ['hoch2', 0.5], ['rueber', 0.85], ['ab2', 0.55], ['los2', 0.3]], // prettier-ignore
+  NEIGT = 20; // so far its near edge stays up between cloth and carrying: his hands come under it
 GGFSTAT.zeichne('leisten', {
   sperr: [
     [-0.95, 0.95, -0.36, 0.36],
@@ -882,7 +909,7 @@ GGFSTAT.zeichne('leisten', {
     for (const z of STOCK) {
       N.stoff('matt');
       for (const y of [-0.2, 0.2]) quader(LG - X + 0.02, LG + X - 0.02, LGY + y - 0.012, LGY + y + 0.012, z - 0.062, z - 0.034, '#a98556', { f: 0.002 }); // prettier-ignore
-      for (const x of [-l * 0.3, l * 0.3]) {
+      for (const x of [-l * 0.42, l * 0.42]) {
         N.stoff('matt');
         quader(LG + x - 0.016, LG + x + 0.016, LGY - 0.21, LGY + 0.21, z - 0.034, z - 0.007, holz, { f: 0.002 });
         N.stoff('metall');
@@ -941,9 +968,7 @@ GGFSTAT.zeichne('leisten', {
         0.0125
       ),
     ];
-    d.fasst = anKante(Z, d.brett, -1, 0.12, -0.12);
     d.neu = Z.dazu(Z.brett('fein'));
-    d.neuH = anKante(Z, d.neu, 1, 0.12, -0.12);
   },
   bild(Z, was, u) {
     const { d, B } = Z,
@@ -955,7 +980,7 @@ GGFSTAT.zeichne('leisten', {
       zO = LZ + h, // the board's upper face
       ich = { x: LX - 0.02, y: 0.64, az: 180, an: [LX, LY, zO] },
       links = () => {
-        ich.l = [LX + l / 2 + 0.003, LY + 0.03, LZ + h * 0.55];
+        ich.l = [LX + l / 2 + 0.001, LY + 0.03, LZ + h * 0.55];
         ich.lh = HAELT;
       };
     let B0 = [LX, LY, LZ + h / 2, I > 2 ? 180 : 0, 0, 0], // the board
@@ -979,8 +1004,8 @@ GGFSTAT.zeichne('leisten', {
       }
       ich.e = ph === 'weg' && f > 0.9 ? null : d.walze.h;
       if (ph === 'nimm' || ph === 'satt') {
-        ich.l = [LX + 0.28, 0.3, 0.902];
-        ich.lh = { art: 'flach', f: [-0.3, -1, 0] };
+        ich.l = [LX + 0.28, 0.3, 0.9];
+        ich.lh = RUHT;
       } else links();
       ich.an = ro.slice(0, 3);
       ich.x = LX - 0.02 + (ro[0] - LX) * 0.35 * (ph === 'nimm' ? teil(f, 0, 1) : 1);
@@ -1025,24 +1050,13 @@ GGFSTAT.zeichne('leisten', {
       }
       if (k - n < 2.55) links();
       else {
-        ich.l = [LX + l / 2 + 0.13, 0.27, 0.902];
-        ich.lh = { art: 'flach', f: [-0.3, -1, 0] };
+        ich.l = [LX + l / 2 + 0.13, 0.27, 0.9];
+        ich.lh = RUHT;
       }
     }
     // ---- turned over, held by its two ends ----
     if (I === 2) {
-      const w = teil(u, 0.2, 0.86),
-        phi = 180 * w,
-        z = LZ + h / 2 + (b / 2 + 0.03) * sin(phi * D2R) ** 0.8 + 0.05 * sin(PI * w);
-      B0 = [LX, LY + 0.05 * sin(PI * w), z, phi, 0, 0];
-      if (u < 0.94) {
-        // (between his two palms: it turns in them)
-        const f = [0, -1, 0.55 * sin((w - 0.5) * PI)];
-        ich.l = [LX + l / 2 + 0.002, B0[1] + 0.012, z];
-        ich.r = [LX - l / 2 - 0.002, B0[1] + 0.012, z];
-        ich.lh = { art: 'flach', f, n: [-1, 0, 0] };
-        ich.rh = { art: 'flach', f, n: [1, 0, 0] };
-      }
+      B0 = gewendet(ich, B0, u, { l, b, h }, 0.2, 0.86);
       ich.an = B0.slice(0, 3);
     }
     // ---- twenty minutes: he goes to the stand and comes back ----
@@ -1066,7 +1080,7 @@ GGFSTAT.zeichne('leisten', {
         ya = -b / 2 + 0.05,
         ye = b / 2 - 0.05,
         ist = v => L_TUCH.findIndex(q => q[0] === ph) > L_TUCH.findIndex(q => q[0] === v);
-      kippt = ph === 'kipp' ? 74 * teil(f, 0.3, 1) : ist('kipp') ? 74 : 0;
+      kippt = ph === 'kipp' ? 74 * teil(f, 0.42, 1) : ph === 'weg' ? mix(74, NEIGT, teil(f, 0.3, 1)) : ist('kipp') ? 74 : 0; // prettier-ignore
       // on the raised board: v from its upper edge down, off its face that looks at him
       const c = cos(kippt * D2R),
         s = sin(kippt * D2R),
@@ -1092,13 +1106,7 @@ GGFSTAT.zeichne('leisten', {
       if (!(ph === 'weg' && f > 0.85)) {
         const e = d.tuchK * D2R; // (where its upper side looks: there the palm lies)
         ich.r = [tu[0], tu[1] - sin(e) * TUCH + 0.01 * (1 - steil), tu[2] + cos(e) * TUCH];
-        ich.rh = { art: 'flach', n: [0, sin(e), -cos(e)], f: [0.3, -cos(e) - 0.16 * sin(e), -sin(e) + 0.16 * cos(e)] };
-      }
-      if (ph === 'nimm' || ph === 'oben') links();
-      else {
-        const a = flaeche(l * 0.22, 0.004, -h / 2);
-        ich.l = a;
-        ich.lh = amRand([0, -c, -s], [0, s, -c], h / 2 + 0.003);
+        ich.rh = { art: 'flach', r: WEICH, n: [0, sin(e), -cos(e)], f: [0.3, -cos(e) - 0.16 * sin(e), -sin(e) + 0.16 * cos(e)] }; // prettier-ignore
       }
       ich.an = tu;
       ich.y = 0.64 + 0.03 * (kippt / 74);
@@ -1109,9 +1117,12 @@ GGFSTAT.zeichne('leisten', {
       B0 = [LX, LY - b / 2 + (b / 2) * c + (h / 2) * s * 0, LZ + (b / 2) * s, 180 + kippt, 0, 0];
       B0[1] -= (h / 2) * s;
       B0[2] += (h / 2) * c;
+      // (its near edge raised: his hand comes over it from above, the thumb towards him)
+      if (ph === 'nimm' || ph === 'oben') links();
+      else anBrett(ich, 'l', B0, [l * 0.22, -b / 2], [0, 1], -1, h);
     } else d.tuchK = 0;
     // ---- into the stand, the next one out of the pile ----
-    let N0 = [LP, LY, 0.92 + h * 3.5 + 0.002, 0, 0, 0];
+    let N0 = [LP, LY + 0.06, 0.92 + h * 3.5 + 0.002, 0, 0, 0]; // (it lies a little forward: his fingers find room under it)
     if (I === 6) {
       wisch = [2, 2];
       const [ph, f] = phase(L_WEITER, u * dauer(L_WEITER)),
@@ -1119,6 +1130,7 @@ GGFSTAT.zeichne('leisten', {
         ist = v => i > L_WEITER.findIndex(q => q[0] === v),
         w = (v, a = 0, e = 1) => (ph === v ? teil(f, a, e) : ist(v) ? 1 : 0),
         zi = STOCK[5] + h / 2,
+        xg = min(0.12, l * 0.42 - 0.066), // (between the battens of the stand)
         // carried before him, its near edge in both hands: the middle so far ahead, so high
         vor = 0.17 + b / 2;
       const hoch = w('hoch'),
@@ -1129,8 +1141,8 @@ GGFSTAT.zeichne('leisten', {
       ich.y = mix(0.64, 0.86, w('geh', 0, 0.5)) - 0.2 * rein;
       ich.az = 180 - 72 * sin(PI * geh);
       const a = ich.az * D2R,
-        s0 = 74 * D2R,
-        kipp = 74 * (1 - hoch) - 3 * hoch * (1 - rein),
+        s0 = NEIGT * D2R,
+        kipp = NEIGT * (1 - hoch) - 3 * hoch * (1 - rein),
         fern = [ich.x + vor * sin(a), ich.y + vor * cos(a), zi + 0.035 + 0.05 * (1 - rein)],
         von = [LX, LY - b / 2 + (b / 2) * cos(s0) - (h / 2) * sin(s0), LZ + (b / 2) * sin(s0) + (h / 2) * cos(s0)];
       B0 = [0, 1, 2].map(j => mix(von[j], fern[j], hoch) + (j === 2 ? 0.05 * sin(PI * hoch) : 0));
@@ -1138,11 +1150,15 @@ GGFSTAT.zeichne('leisten', {
         B0[0] = mix(B0[0], LG, rein);
         B0[1] = mix(0.86 - vor, LGY, rein);
       }
-      B0[2] = mix(B0[2], zi, ab);
-      if (ist('rein')) B0 = [LG, LGY, mix(zi + 0.035, zi, ab)];
+      // (the last bit it drops off his finger tips onto the points)
+      if (ist('rein')) B0 = [LG, LGY, zi + mix(0.035, 0.012, ab) * (1 - w('los', 0.1, 0.3) ** 2)];
       B0.push(180 + kipp, 0, ich.az - 180);
       if (i < 6) {
-        ich.e = i < 5 ? d.fasst : null;
+        const nimm = ph === 'fass' ? f : 1;
+        // (one hand after the other comes under the raised edge; then the thumbs are on top)
+        if (nimm < 0.5) anBrett(ich, 'l', B0, [l * 0.22, -b / 2], [0, 1], -1, h);
+        else if (i < 5) anBrett(ich, 'l', B0, [xg, -b / 2], [0, 1], 1, h);
+        if (i < 5) anBrett(ich, 'r', B0, [-xg, -b / 2], [0, 1], 1, h);
         ich.an = B0.slice(0, 3);
       } else {
         const zur = w('zurueck'),
@@ -1154,9 +1170,16 @@ GGFSTAT.zeichne('leisten', {
         ich.y = mix(0.66, 0.64, zur) + 0.12 * sin(PI * zur);
         ich.az = 180 + 65 * sin(PI * zur) + 16 * sin(PI * rue);
         const phi = 24 * sin(PI * 0.5 * auf) * (1 - ab2);
-        N0 = [mix(LP, LX, rue), LY + 0.03 * auf * (1 - ab2), mix(zp + 0.07 * auf, LZ + h / 2, ab2 * 1), phi, 0, 0];
+        N0 = [
+          mix(LP, LX, rue),
+          LY + 0.06 * (1 - rue) + 0.03 * auf * (1 - ab2),
+          mix(zp + 0.07 * auf, LZ + h / 2, ab2 * 1),
+          phi,
+          0,
+          0,
+        ];
         N0[2] += 0.5 * b * sin(phi * D2R) + 0.03 * sin(PI * rue);
-        ich.e = ph !== 'zurueck' && ph !== 'los2' ? d.neuH : null;
+        if (ph !== 'zurueck' && ph !== 'los2') for (const [sd, x] of [['l', 0.12], ['r', -0.12]]) anBrett(ich, sd, N0, [x, b / 2], [0, -1], -1, h); // prettier-ignore
         ich.an = N0.slice(0, 3);
       }
     }
@@ -1183,7 +1206,7 @@ GGFSTAT.zeichne('leisten', {
 // ---------------------------------------------------------------- into the rack ----------------------------------------------------------------
 const FX = -0.2, // the board on the table
   FY = 0.06,
-  FZ = 0.924, // on two battens
+  FZ = 0.945, // on two battens: a hand has room under it
   FS = [-0.76, 0.02], // the tray
   FR = 1.2, // the rack's middle
   FQ = { w: 1.15, d: 0.6, h: 1.75 },
@@ -1192,7 +1215,7 @@ const FX = -0.2, // the board on the table
   FT = [FR - FQ.w / 2 - 0.05, 0.12, FQ.h - 0.35]; // the grip of the rack, over it hangs the cloth
 const F_ROLLE = [['nimm', 0.5], ['satt', 1.2], ['hin', 0.5], ['bahn', 4.3]], // prettier-ignore
   F_HOCH = [['holt', 0.55], ['satt', 0.8], ['hin', 0.6], ['bahn', 4.1], ['weg', 0.95]], // prettier-ignore
-  F_FACH = [['fass', 0.45], ['hoch', 0.65], ['geh', 1.4], ['rein', 1.4], ['los', 0.4], ['fort', 1.2]], // prettier-ignore
+  F_FACH = [['senk', 0.45], ['fass', 0.7], ['hoch', 0.5], ['geh', 1.25], ['rein', 1.2], ['los', 0.35], ['fort', 1.05]], // prettier-ignore
   F_TUCH = [['komm', 0.8], ['nimm', 0.65], ['geh', 0.85], ['zieh', 0.7], ['oben', 2], ['drunter', 0.45], ['unten', 1.8], ['schieb', 0.75]], // prettier-ignore
   F_NAECH = [['geh', 0.6], ['zieh', 0.65], ['oben', 1.5], ['drunter', 0.4], ['unten', 1.3], ['schieb', 0.65], ['los', 0.4]]; // prettier-ignore
 GGFSTAT.zeichne('oelregal', {
@@ -1249,7 +1272,6 @@ GGFSTAT.zeichne('oelregal', {
     d.nass = [nassfilm(Z, d.brett, 1, oben), nassfilm(Z, d.brett, -1, unten)];
     d.nachbar = Z.dazu(Z.brett('oel'), FR - 0.265, 0, FB[FN] + h / 2);
     d.rest = [d.brett, d.nachbar].map(o => [rest(o, 1), rest(o, -1)]);
-    d.fasst = anKante(Z, d.brett, 1, 0.12, -0.12);
   },
   bild(Z, was, u) {
     const { d, B } = Z,
@@ -1262,7 +1284,7 @@ GGFSTAT.zeichne('oelregal', {
       P = rollplan(l, b, FX, FY, zO, FS),
       ich = { x: FX - 0.02, y: 0.64, az: 180, an: [FX, FY, zO] },
       links = () => {
-        ich.l = [FX + l / 2 + 0.003, FY + 0.03, FZ + h * 0.55];
+        ich.l = [FX + l / 2 + 0.001, FY + 0.03, FZ + h * 0.55];
         ich.lh = HAELT;
       },
       XF = FR + 0.265, // its place in the rack
@@ -1274,6 +1296,13 @@ GGFSTAT.zeichne('oelregal', {
     // seen from him: the face that looks at him while it stands; r from its foot upwards, ab off it
     const YP = FY - b / 2,
       flaeche = (x, r, ab, p) => [FX + x, YP + r * cos(p * D2R) + ab * sin(p * D2R), FZ + r * sin(p * D2R) - ab * cos(p * D2R)]; // prettier-ignore
+    // where the board is when it is tipped up by p; his left hand over its raised edge from above, the thumb towards him
+    const gekippt = p => {
+        const c = cos(p * D2R),
+          s = sin(p * D2R);
+        return [FX, YP + (b / 2) * c - (h / 2) * s, FZ + (b / 2) * s + (h / 2) * c, p, 0, 0];
+      },
+      haelt = P => anBrett(ich, 'l', P, [l * 0.24, b / 2], [0, -1], 1, h);
     let frei = null; // the roller on the raised face: [x, r, how far its grip stands off]
     if (I === 0) {
       const [ph, f] = phase(F_ROLLE, u * dauer(F_ROLLE));
@@ -1282,8 +1311,8 @@ GGFSTAT.zeichne('oelregal', {
       else if (ph === 'hin') ro = P.zu(P.satt(1, 3), P.auf(0), teil(f, 0, 1), 0.07);
       else ((ro = P.bahn(f)), (k = f * n));
       if (ph === 'nimm' || ph === 'satt') {
-        ich.l = [FX + 0.3, 0.3, 0.902];
-        ich.lh = { art: 'flach', f: [-0.3, -1, 0] };
+        ich.l = [FX + 0.3, 0.3, 0.9];
+        ich.lh = RUHT;
       } else links();
       ich.e = d.walze.h;
       ich.an = ro.slice(0, 3);
@@ -1304,14 +1333,8 @@ GGFSTAT.zeichne('oelregal', {
         const w = ph === 'hin' ? 1 - teil(f, 0, 1) : ph === 'weg' ? teil(f, 0, 0.85) : 0;
         if (w > 0) frei.push(w, ph === 'hin' ? P.satt(1, 2) : P.ruh);
       }
-      const a = flaeche(l * 0.24, b - 0.003, -h / 2, phi),
-        c = cos(phi * D2R),
-        s = sin(phi * D2R);
       if (ph === 'holt' && f < 0.5) links();
-      else {
-        ich.l = a;
-        ich.lh = amRand([0, -c, -s], [0, s, -c], h / 2 + 0.003);
-      }
+      else haelt(gekippt(phi));
       ich.e = ph === 'weg' && f > 0.9 ? null : d.walze.h;
       ich.x += ((frei ? FX + frei[0] : ro[0]) - FX) * 0.25 * (ph === 'weg' ? 1 - teil(f, 0.2, 1) : 1);
       ich.an = frei ? flaeche(frei[0], frei[1], 0, phi) : ro.slice(0, 3);
@@ -1334,17 +1357,20 @@ GGFSTAT.zeichne('oelregal', {
       ich.y = mix(0.64, 0.82, w('geh', 0, 0.5)) - 0.2 * rein;
       ich.az = 180 - 72 * sin(PI * geh);
       const a = ich.az * D2R,
-        s0 = 74 * D2R,
         fern = [ich.x + vor * sin(a), ich.y + vor * cos(a), zF + 0.02 + 0.03 * (1 - rein)],
-        von = [FX, YP + (b / 2) * cos(s0) - (h / 2) * sin(s0), FZ + (b / 2) * sin(s0) + (h / 2) * cos(s0)];
+        neigt = mix(74, NEIGT, w('senk')),
+        von = gekippt(neigt);
       B0 = [0, 1, 2].map(j => mix(von[j], fern[j], hoch) + (j === 2 ? 0.05 * sin(PI * hoch) : 0));
       if (rein) {
         B0[0] = XF;
         B0[1] = mix(0.82 - vor, 0, rein);
       }
       B0[2] = mix(B0[2], zF, ab);
-      B0.push(74 * (1 - hoch) - 3 * hoch * (1 - rein), 0, ich.az - 180);
-      ich.e = i < 4 ? d.fasst : null;
+      B0.push(neigt * (1 - hoch) - 3 * hoch * (1 - rein), 0, ich.az - 180);
+      // (one hand after the other comes under the raised edge; then the thumbs are on top)
+      if (ph === 'senk' || (ph === 'fass' && f < 0.5)) haelt(B0);
+      else if (i < 5) anBrett(ich, 'l', B0, [0.12, b / 2], [0, -1], -1, h);
+      if (i > 0 && i < 5) anBrett(ich, 'r', B0, [-0.12, b / 2], [0, -1], -1, h);
       ich.an = B0.slice(0, 3);
       if (ph === 'fort') {
         const g = Z.weg([[XF, 0.62], [XF - 0.3, 0.86], [FX + 0.25, 0.8]], teil(f, 0, 1)); // prettier-ignore
@@ -1418,24 +1444,19 @@ GGFSTAT.zeichne('oelregal', {
       }
       // his left hand under the near edge: it draws the board out, bears it, pushes it back
       if (ph === 'zieh' || (ist('zieh') && ph !== 'los')) {
-        ich.l = [X + l * 0.26, raus[j] + b / 2 - 0.003, zF];
-        ich.lh = amRand([0, -1, 0], [0, 0, 1], h / 2 + 0.003);
+        anBrett(ich, 'l', [X, raus[j], zF], [l * 0.26, b / 2], [0, -1], -1, h);
       }
       if (tu) {
         const e = tu[3] * D2R;
         ich.r = [tu[0], tu[1] - sin(e) * TUCH, tu[2] + cos(e) * TUCH];
-        ich.rh = tu[3] < -60 && tu[3] > -120 ? { art: 'greif', r: 0.012, f: [0.2, -1, -0.1], n: [0.6, 0, -0.8] } : { art: 'flach', n: [0, sin(e), -cos(e)], f: [0.25, -1, 0] }; // prettier-ignore
+        ich.rh = tu[3] < -60 && tu[3] > -120 ? { art: 'greif', r: 0.012, f: [0.2, -1, -0.1], n: [0.6, 0, -0.8] } : { art: 'flach', r: WEICH, n: [0, sin(e), -cos(e)], f: [0.25, -1, 0] }; // prettier-ignore
       } else if (ph === 'nimm') {
         ich.r = [FT[0] - 0.01, FT[1] + 0.03, FT[2] + 0.01];
         ich.rh = { art: 'greif', oben: true };
       }
     }
     // ---- where all of it is ----
-    if (!B0) {
-      const c = cos(phi * D2R),
-        s = sin(phi * D2R);
-      B0 = I > 2 ? [XF, raus[0], zF, 0, 0, 0] : [FX, YP + (b / 2) * c - (h / 2) * s, FZ + (b / 2) * s + (h / 2) * c, phi, 0, 0]; // prettier-ignore
-    }
+    if (!B0) B0 = I > 2 ? [XF, raus[0], zF, 0, 0, 0] : gekippt(phi);
     if (I > 2) k = 2 * n;
     lage(d.brett, ...B0);
     GGFKIT.setz(d.nachbar, FR - 0.265, raus[1], zF);
@@ -1460,7 +1481,7 @@ GGFSTAT.zeichne('oelregal', {
   },
   blick(Z, was, u) {
     if (was === 'hochkant' && u > 0.2) return [[-1.62, 0.02, 1.6], [-0.16, 0.26, 1.04], 40, 'seite'];
-    if (was === 'fach') return u < 0.2 ? [[-1.62, 0.02, 1.6], [-0.16, 0.26, 1.04], 40, 'seite'] : [[2.7, 1.35, 1.9], [0.95, 0.38, 1.0], 44, 'regal']; // prettier-ignore
+    if (was === 'fach') return u < 0.27 ? [[-1.62, 0.02, 1.6], [-0.16, 0.26, 1.04], 40, 'seite'] : [[2.7, 1.35, 1.9], [0.95, 0.38, 1.0], 44, 'regal']; // prettier-ignore
     if (was === 'warten') return [[0.92, 1.05, 1.75], [1.36, 0.02, 1.12], 40, 'nah'];
     if (was === 'tuch') return u < 0.2 ? [[-0.75, 1.25, 1.8], [0.55, 0.3, 1.12], 44, 'kommt'] : [[2.55, 0.95, 1.82], [1.34, 0.32, 1.1], 42, 'links']; // prettier-ignore
     if (was === 'naechstes') return [[-0.12, 1.02, 1.78], [1.0, 0.3, 1.12], 42, 'rechts'];
@@ -1557,8 +1578,8 @@ function salmiak(Z) {
       ich.r = von(0, -0.038, 0.318, true);
       ich.rh = { art: 'greif', r: 0.012, f: von(1, 0, 0), n: von(0, 0, -1) };
       if (!unten) return;
-      ich.l = von(0, -0.085, 0.012, true);
-      ich.lh = { art: 'flach', n: [0.35, 0, 0.94], f: [0.3, -0.95, -0.1] };
+      ich.l = von(0, -0.085, 0, true);
+      ich.lh = { art: 'flach', r: AUF, n: [0.35, 0, 0.94], f: [0.3, -0.95, -0.1] };
     },
     // the canister at K0 = [x, y, z, kx, kipp, az], the dish at S0 with voll of its liquor; it runs while lauft > 0
     stelle(K0, S0, voll, lauft) {
@@ -1783,15 +1804,13 @@ GGFSTAT.zeichne('grossekiste', {
       ich.y = mix(0, 0.12, w('geh')) + 0.2 * w('zu', 0.3, 1);
       ich.az = 270 - 34 * w('geh') * (1 - w('zu', 0.2, 1)) - 14 * w('zu', 0.5, 1);
       if (ph === 'zu') {
-        ich.l = kante(TB - 0.012, 0.52);
+        // (by its edge; for the last bit both hands push, no thumb is left in the gap)
         const e = [-sin(a), -cos(a), 0],
-          m = [cos(a), -sin(a), 0];
-        ich.lh = amRand(e, m.map(v => -v), 0.012); // prettier-ignore
-        if (f > 0.55) {
-          ich.r = kante(TB - 0.1, 0.44, GK.wand + 0.004);
-          ich.rh = { art: 'flach', n: m.map(v => -v), f: [0, 0.35, 0.9] };
-        }
-        ich.an = ich.l;
+          m = [-cos(a), sin(a), 0];
+        if (auf > 0.25) umKante(ich, 'l', kante(TB, 0.52, GK.wand / 2), e, m, GK.wand);
+        else tippt(ich, 'l', kante(TB - 0.22, 0.5, GK.wand), m, [0, 0, 1]);
+        if (f > 0.5) tippt(ich, 'r', kante(TB - 0.08, 0.5, GK.wand), m, [0, 0, 1]);
+        ich.an = kante(TB, 0.52);
       }
     } else if (I === 2 || I === 3) {
       ich.x = GX - 0.12 + (I === 3 ? 0.14 * w('auf', 0, 0.7) : 0);
@@ -1803,8 +1822,7 @@ GGFSTAT.zeichne('grossekiste', {
       const j = f < 0.5 ? 0 : 1;
       ich.r = amHebel(j);
       ich.rh = { art: 'greif', r: 0.008, f: [-0.5, -0.8, 0.2], n: [-0.8, 0.4, -0.3] };
-      ich.l = kante(TB - 0.2, 0.53, GK.wand + 0.004);
-      ich.lh = { art: 'flach', n: [-1, 0, 0], f: [0, 0.25, 0.95] };
+      tippt(ich, 'l', kante(TB - 0.22, 0.5, GK.wand), [-1, 0, 0], [0, 0, 1]);
       ich.an = ich.r;
       ich.x = GE + 0.62;
       ich.y = 0.32;
@@ -1816,40 +1834,41 @@ GGFSTAT.zeichne('grossekiste', {
         Object.assign(ich, { x: g.x, y: g.y, az: f > 0.08 && f < 0.86 ? undefined : f < 0.5 ? 300 : 180, an: [GX, Y, 0.2] }); // prettier-ignore
       } else {
         if (ph !== 'los') d.salmiak.haelt(ich, hoch > 0.3);
-        if (ph !== 'los' && hoch <= 0.3) {
-          // (the left hand on the ledge first)
-          ich.l = [GX + 0.27, Y + 0.24, GO + 0.002];
-          ich.lh = { art: 'flach' };
+        if (hoch <= 0.3) {
+          // (the left hand on the ledge before and after: he stays down)
+          ich.l = [GX + 0.27, Y + 0.24, GO];
+          ich.lh = { art: 'flach', r: AUF };
         }
         ich.an = hoch > 0.3 ? [GX, Y + 0.16, 0.12] : K0.slice(0, 3);
       }
     }
     if (I === 3) {
-      const kn = [
-        GX,
-        Y + 0.135 * sin(kw * D2R) * 0.93 + 0.03 * cos(kw * D2R),
-        GH[0] - 0.125 * cos(kw * D2R) + 0.03 * sin(kw * D2R),
-      ]; // the lower edge of the hatch
-      if (ph === 'auf' || ph === 'schieb' || (ph === 'zu' && f < 0.92)) {
-        ich.l = [GX + 0.1, kn[1], kn[2]];
-        ich.lh = { art: 'kante', f: [0, -0.35, 0.94], n: [0, -0.94, -0.35] };
+      const [c1, s1] = [cos(kw * D2R), sin(kw * D2R)],
+        an = (x, z, ab) => [GX + x, Y - z * s1 + ab * c1, GH[0] + z * c1 + ab * s1]; // a place on the hatch: z below its hinge, ab off its inner face
+      if (ph === 'auf' || ph === 'schieb' || (ph === 'zu' && f < 0.8)) {
+        // (by its button, then by its lower edge, the fingers behind it)
+        if (kw < 20) umKante(ich, 'l', an(0, -0.085, 0.038), [0, -c1, -s1], [0, -s1, c1], 0.021);
+        else umKante(ich, 'l', an(0.1, -0.135, 0.006), [0, -s1, c1], [0, c1, s1], 0.012);
       }
       if (ph === 'auf') {
-        ich.r = f < 0.24 ? [GX - 0.245, Y + 0.022, 0.16] : [S0[0] - 0.08, S0[1] + 0.145, S0[2] + 0.05];
-        ich.rh = f < 0.24 ? { art: 'spitz', n: [0, -1, 0] } : { art: 'flach', n: [0, -1, 0], f: [0.4, 0, 0.9] };
+        if (f < 0.24) Object.assign(ich, { r: [GX - 0.245, Y + 0.022, 0.16], rh: { art: 'spitz', n: [0, -1, 0] } });
+        else tippt(ich, 'r', [S0[0] - 0.05, S0[1] + 0.135, S0[2] + 0.03], [0, -1, 0], [0, 0, 1]);
       } else if (ph === 'schieb') {
         const zur = teil(f, 0.8, 1);
-        ich.r = [S0[0] - 0.02, mix(S0[1] + 0.137, Y + 0.2, zur), S0[2] + 0.032 + 0.05 * zur];
-        ich.rh = { art: 'flach', n: [0, -1, 0], f: [0.3, -0.2, 0.93] };
+        tippt(
+          ich,
+          'r',
+          [S0[0] - 0.03, mix(S0[1] + 0.13, Y + 0.14, zur), S0[2] + 0.03 + 0.05 * zur],
+          [0, -1, 0],
+          [0, 0, 1]
+        );
       } else if (ph === 'zu') {
-        ich.r = [GX - 0.12, kn[1] + 0.01, kn[2]];
-        ich.rh = { art: 'flach', n: [0, -cos(kw * D2R), sin(kw * D2R) * -1], f: [0.2, 0, 1] };
+        tippt(ich, 'r', an(-0.1, -0.1, 0.012), [0, -c1, -s1], [0, -s1, c1]);
       } else if (ph === 'riegel') {
         const j = f < 0.46 ? 0 : 1;
         ich[j ? 'l' : 'r'] = [GX + (j ? 0.215 : -0.215), Y + 0.022, 0.156];
         ich[j ? 'lh' : 'rh'] = { art: 'greif', r: 0.008, n: [j ? -0.4 : 0.4, -0.9, 0], f: [j ? -0.7 : 0.7, -0.3, 0.6] };
-        ich[j ? 'r' : 'l'] = [GX + (j ? -0.1 : 0.1), Y + 0.015, 0.15];
-        ich[j ? 'rh' : 'lh'] = { art: 'flach', n: [0, -1, 0], f: [0, 0, 1] };
+        tippt(ich, j ? 'r' : 'l', [GX + (j ? -0.1 : 0.1), Y + 0.012, 0.15], [0, -1, 0], [0, 0, 1]);
       } else {
         const g = Z.weg([[GX + 0.02, 0.98], [GE + 0.15, 0.95], [GE + 0.75, 0.4]], teil(f, 0, 1)); // prettier-ignore
         Object.assign(ich, {
@@ -1865,9 +1884,8 @@ GGFSTAT.zeichne('grossekiste', {
       const zur = w('zurueck');
       if (ph === 'hin') Object.assign(ich, { x: mix(GE + 0.75, GE + 0.62, w('hin')), y: mix(0.4, 0.32, w('hin')) });
       if (ph === 'auf') {
-        ich.l = kante(TB - 0.012, 0.52);
-        ich.lh = amRand([-sin(a), -cos(a), 0], [-cos(a), sin(a), 0], 0.012);
-        ich.an = ich.l;
+        umKante(ich, 'l', kante(TB, 0.52, GK.wand / 2), [-sin(a), -cos(a), 0], [-cos(a), sin(a), 0], GK.wand);
+        ich.an = kante(TB, 0.52);
       }
       if (i >= wann('auf')) {
         ich.x = GE + 0.62 + 0.14 * w('auf') + 0.72 * zur;
@@ -1886,8 +1904,8 @@ GGFSTAT.zeichne('grossekiste', {
       if (ph === 'schau') {
         // the palm over the edges of the boards
         const o = am(GL / 2 - 0.16 - 0.3 * teil(f, 0.35, 1), 0.06, 0.159 + d.breit);
-        ich.r = [o[0], o[1] + 0.03, o[2] + 0.004];
-        ich.rh = { art: 'flach' };
+        ich.r = [o[0], o[1] + 0.03, o[2]];
+        ich.rh = { art: 'flach', r: AUF };
         ich.l = [griff[0], -0.06, griff[2]];
         ich.lh = { art: 'greif', r: 0.0145, f: [-0.86, 0, 0.5], n: [-0.5, 0, -0.86] };
       }
@@ -2366,7 +2384,7 @@ GGFSTAT.zeichne('nebel', {
 const CB = { x: 0.47, y0: -1.02, y1: 0.45, z: 2.06, t: 0.022, b: 0.02 }, // inside half as wide, from, to, high; walls, floor
   CT = { b: 0.96, h: 1.96, d: 0.036 }, // the door
   CW = -0.28, // the trolley's middle when it is in
-  CH = [0.72, 1.5], // its two levers
+  CH = [0.96, 1.5], // its two levers
   CK = [CB.x + 0.075, CB.y1 + 0.03, 1.24], // the switch
   C_WAGEN = [['fass', 0.35], ['schub', 3.9], ['los', 0.55]], // prettier-ignore
   C_SCHALE = [['hin', 0.75], ['stell', 1.25], ['nimm', 0.75], ['heb', 1.15], ['giess', 2.1], ['ab', 1.1], ['schieb', 1.3], ['los', 0.3]], // prettier-ignore
@@ -2512,7 +2530,7 @@ GGFSTAT.zeichne('schrank', {
     // ---- canister and dish ----
     const rein = I < 1 ? 0 : I === 1 ? w('schieb', 0.25, 0.9) : 1,
       stell = I < 1 ? 0 : I === 1 ? w('stell', 0.22, 0.95) : 1, // (dish and canister wait beside the cabinet, out of the way of trolley and door)
-      S0 = [mix(0.7, 0, stell), mix(mix(CB.y1 + 0.33, CB.y1 + 0.13, stell), 0.06, rein), mix(0.001, CB.b + 0.001, stell) + 0.1 * sin(PI * stell)], // prettier-ignore
+      S0 = [mix(0.7, 0, stell), mix(mix(CB.y1 + 0.33, CB.y1 + 0.13, stell), 0.15, rein), mix(0.001, CB.b + 0.001, stell) + 0.1 * sin(PI * stell)], // prettier-ignore
       voll = I < 1 ? 0 : I === 1 ? w('giess', 0.16, 0.94) : 1,
       KA = [1.06, CB.y1 + 0.28, 0, 0, 0, 60],
       KB = [0.6, CB.y1 + 0.2, 0.14, -8, 0, 75],
@@ -2539,8 +2557,8 @@ GGFSTAT.zeichne('schrank', {
             ['l', 1],
             ['r', -1],
           ]) {
-            ich[q] = [S0[0] + 0.176 * v, S0[1] + 0.02, S0[2] + 0.034];
-            ich[q + 'h'] = { art: 'flach', n: [-v, 0, 0], f: [0, -0.75, -0.55] };
+            ich[q] = [S0[0] + 0.17 * v, S0[1] + 0.02, S0[2] + 0.034];
+            ich[q + 'h'] = { art: 'flach', r: AUF, n: [-v, 0, 0], f: [0, -0.75, -0.55] };
           }
           if (ph === 'stell' && f > 0.97) ich.l = ich.r = undefined;
         }
@@ -2553,8 +2571,7 @@ GGFSTAT.zeichne('schrank', {
           ['l', 0.09],
           ['r', -0.09],
         ]) {
-          ich[q] = [v, S0[1] + 0.134, S0[2] + 0.034];
-          ich[q + 'h'] = { art: 'flach', n: [0, -1, 0], f: [0, -0.35, 0.94] };
+          tippt(ich, q, [v, S0[1] + 0.13, S0[2] + 0.03], [0, -1, 0], [0, 0, 1]);
         }
         ich.an = S0;
       }
@@ -2582,13 +2599,10 @@ GGFSTAT.zeichne('schrank', {
           ich.r = anTuer(CT.b - 0.1, 1.11, CT.d + 0.045);
           ich.rh = { art: 'greif', r: 0.008, n: [ca, sa, 0], f: [sa * 0.95, -ca * 0.95, 0.15] };
         } else if (k > 0.42) {
-          ich.r = e;
-          ich.rh = amRand([-ca, -sa, 0], [sa, -ca, 0], CT.d / 2 + 0.002);
+          umKante(ich, 'r', anTuer(CT.b, 1.2, CT.d / 2), [-ca, -sa, 0], [sa, -ca, 0], CT.d);
         } else {
-          ich.r = anTuer(CT.b - 0.2, 1.3, CT.d + 0.004);
-          ich.rh = { art: 'flach', n: [sa, -ca, 0], f: [0.1, 0, 1] };
-          ich.l = anTuer(CT.b - 0.06, 1.12, CT.d + 0.004);
-          ich.lh = { art: 'flach', n: [sa, -ca, 0], f: [-0.1, 0, 1] };
+          tippt(ich, 'r', anTuer(CT.b - 0.2, 1.38, CT.d), [sa, -ca, 0], [0, 0, 1], 58, true);
+          tippt(ich, 'l', anTuer(CT.b - 0.06, 1.24, CT.d), [sa, -ca, 0], [0, 0, 1], 58, true);
         }
       } else Object.assign(ich, { x: 0.4, y: 1.0, az: 180 });
     }
@@ -2598,8 +2612,7 @@ GGFSTAT.zeichne('schrank', {
         o = anTuer(CT.b - 0.055 + 0.105 * sin(q), CH[j] + 0.004 + 0.105 * cos(q), CT.d + 0.02);
       Object.assign(ich, { x: 0.36, y: 0.98, az: 180, r: o, an: o });
       ich.rh = { art: 'greif', r: 0.0115, n: [cos(q), -0.25, -sin(q)], f: [-0.15 * cos(q), -0.9, 0.35] };
-      ich.l = [CB.x + 0.05, CB.y1 + 0.004, 1.02];
-      ich.lh = { art: 'flach', n: [0, -1, 0], f: [0.15, 0, 1] };
+      tippt(ich, 'l', [CB.x + 0.05, CB.y1, 1.16], [0, -1, 0], [0, 0, 1], 58, true);
     }
     if (I === 3) {
       ich.x = mix(0.36, 0.2, w('hin'));
@@ -2630,9 +2643,10 @@ GGFSTAT.zeichne('schrank', {
       ich.az = mix(202, 180, v) + 24 * w('schau');
       if (ph === 'fass' || ph === 'zieh') schiebt(ich, 0, griff[1], griff[2], 0.011);
       if (ph === 'schau') {
-        // his palm on the broad side of the first board on the shelf in the middle
-        ich.r = [0.05 - 0.08 * sin(PI * clamp((f - 0.3) / 0.7, 0, 1)), yw + 0.49 + Z.B.h / 2000 + 0.004, 0.13 + 3 * 0.345 + 0.033 + Z.B.b / 2000 + 0.02]; // prettier-ignore
-        ich.rh = { art: 'flach', n: [0, -1, 0], f: [-0.25, 0, 1] };
+        // his finger tips over the broad side of the first board on the shelf in the middle
+        const y = yw + 0.49 + Z.B.h / 2000,
+          z = 0.13 + 3 * 0.345 + 0.033 + Z.B.b * 0.0007;
+        tippt(ich, 'r', [0.05 - 0.08 * sin(PI * clamp((f - 0.3) / 0.7, 0, 1)), y, z], [0, -1, 0], [0, 0, 1], 58, true);
       }
       ich.an = [0, yw + 0.5, 1.2];
     }
