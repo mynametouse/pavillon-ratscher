@@ -1,3 +1,2 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V30: der ganze Weg von Hand zum Zusehen. Die übrigen Teile waren für dasselbe Programm grün (Lauf 51590423503)
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V30: der ganze Weg von Hand zum Zusehen. Die übrigen Teile waren für dasselbe Programm grün (Läufe 51590423503 und 51593121108)
 natur_fertigung:block
-natur_fertigung:hand
