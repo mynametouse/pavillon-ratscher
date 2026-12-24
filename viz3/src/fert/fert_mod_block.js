@@ -201,9 +201,9 @@ export const FMBLOCK = (() => {
     for (const s of [-1, 1])
       quader(s > 0 ? A + 0.002 : -A - 0.05, s > 0 ? A + 0.05 : -A - 0.002, -E, E, 0.04, h, C.kante);
     quader(-A - 0.06, A + 0.06, E + 0.05, E + 0.1, 0.04, h, C.kante);
+    // the wedge between the block and the front board, driven in from above; lower than the last cut
     N.teil('keil').stoff('matt');
-    for (const s of [-1, 1])
-      N.platte('z', [[s * 0.03, E + 0.002], [s * (A - 0.02), E + 0.002], [s * (A - 0.02), E + 0.046], [s * 0.03, E + 0.022]].sort(() => 0), 0.041, h - 0.002, '#b88a4c'); // prettier-ignore
+    N.platte('x', [[E + 0.003, 0.041], [E + 0.024, 0.041], [E + 0.049, h + 0.008], [E + 0.003, h + 0.008]], -0.055, 0.055, '#c79a5a'); // prettier-ignore
     return N.fertig();
   }
   // two battens on the floor: there the blanks are piled

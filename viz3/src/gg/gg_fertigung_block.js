@@ -18,6 +18,7 @@ import { WPREIN } from '../werk/platz_rein.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FBLOCK } from '../fert/fert_block.js';
 import { FFORM } from '../fert/fert_form.js';
+import { FHEBEN } from '../fert/fert_heben.js';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
 import { FNETZ } from '../fert/fert_netz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
@@ -26,6 +27,7 @@ import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FBLENDE } from './gg_fertigung_fraese.js';
 import { GGFHAND } from './gg_fertigung_haende.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
+import { GGFZWEI } from './gg_fertigung_zwei.js';
 export const GGFBLOCK = (() => {
   const { min, max, sin, cos, PI, abs, floor, random, exp } = Math,
     clamp = (v, a, b) => max(a, min(b, v)),
@@ -55,9 +57,9 @@ export const GGFBLOCK = (() => {
     o0 = {};
   // where things stand, metres in the frame of the yard (+x the left of the one who looks, +y the front)
   const XT = 2.45,
-    YT = 0.1,
     XS = 0.2,
     YS = -0.55, // the saw's track
+    YT = YS, // the table in line with it: two people carry the block straight on, one at each side of the bed
     XB = XS - 0.06, // the block in it
     XP = -1.75,
     YP = -0.2, // the pile of blanks
@@ -70,6 +72,8 @@ export const GGFBLOCK = (() => {
   const AUFRECHT = new THREE.Quaternion(),
     // lying: down the grain runs +x, up goes from panel to panel
     LIEGT = q4(v3(0, 0, -1), v3(1, 0, 0), v3(0, -1, 0)),
+    // tipped up from there between the two who carry it: its breadth still goes from one to the other, the panels stand one behind the other along the track
+    STEHT = q4(v3(0, 0, -1), v3(0, 1, 0), v3(1, 0, 0)),
     // a board on its long edge in the box: its length runs to the front, its thickness along x
     KANTE = q4(v3(0, 0, -1), v3(1, 0, 0), v3(0, -1, 0));
   // ---------------------------------------------------------------- wood ----------------------------------------------------------------
@@ -310,6 +314,8 @@ export const GGFBLOCK = (() => {
       G.add(h);
       return h;
     });
+    r.heb = { tisch: [XT, YT, r.auflage + t / 2000], saege: [XB, YS, ZR], w: w / 1000, t: t / 1000, l: 0.8 };
+    GGFZWEI.kanten(r.block, r.heb);
     r.ganz = netz(stueck(P, -w / 2, w / 2, -t / 2, t / 2, 0, 800), M2, 'block');
     r.ganz.userData.oben = [];
     {
@@ -354,7 +360,7 @@ export const GGFBLOCK = (() => {
     r.zwOben = viele(ausNetz(zw, 'zwoben'), 10);
     G.add(r.balken.G, r.zwUnten.G, r.zwOben.G);
     r.rolle = FSTOFF.gruppe(FMBLOCK.rolle(), 'rolle');
-    r.eimer = setz(FSTOFF.gruppe(FMBLOCK.eimer(), 'eimer'), XT - 0.78, YT + 0.28, 0);
+    r.eimer = setz(FSTOFF.gruppe(FMBLOCK.eimer(), 'eimer'), XT + 0.8, YT + 0.22, 0);
     G.add(r.rolle, r.eimer);
     // ---- the saw ----
     const Q = saege();
@@ -363,7 +369,7 @@ export const GGFBLOCK = (() => {
     r.einheit = Q.einheit;
     for (const g of [r.bett, r.kopf, r.einheit]) G.add(g);
     setz(r.bett, XS, YS, 0);
-    const RA = FMBLOCK.rahmen(w / 1000, t / 1000);
+    const RA = FMBLOCK.rahmen(t / 1000, w / 1000);
     r.rahmen = setz(FSTOFF.gruppe(RA, 'rahmen'), XB, YS, MODSAEGE.BANK);
     r.keil = setz(FSTOFF.gruppe(RA, 'keil'), XB, YS, MODSAEGE.BANK);
     G.add(r.rahmen, r.keil);
@@ -381,10 +387,10 @@ export const GGFBLOCK = (() => {
     const dunkel = FSTOFF.mat('matt').clone();
     dunkel.vertexColors = false;
     dunkel.color.setHex(0x2b1c0f);
-    r.fuge = netz(new THREE.BoxGeometry(1, 0.0022, (t + 0.6) / 1000), dunkel, 'fuge');
+    r.fuge = netz(new THREE.BoxGeometry(1, 0.0022, (w + 0.6) / 1000), dunkel, 'fuge');
     const voll = dunkel.clone();
     voll.color.setRGB(...FBRETT.HOLZ[hell.holz].a.map(v => (v / 255) ** 2.2 * 0.8));
-    r.voll = netz(new THREE.BoxGeometry(1, 0.0022, t / 1000), voll, 'voll');
+    r.voll = netz(new THREE.BoxGeometry(1, 0.0022, w / 1000), voll, 'voll');
     G.add(r.fuge, r.voll);
     r.eigen = [r.leim.material, r.mPerle, dunkel, voll];
     G.add(setz(FSTOFF.gruppe(FMBLOCK.bock(w / 1000, t / 1000), 'bock'), XP, YP, 0));
@@ -503,7 +509,7 @@ export const GGFBLOCK = (() => {
     const zwo = nach('zwingen'),
       los = nach('loesen'),
       heb = nach('heben'),
-      steht = nach('keile'),
+      hs = S.t - S.A.von.get('heben').t0, // seconds since the two came
       halb = t / 2000,
       liegtZ = r.auflage + halb, // the middle of the lying block over the ground
       fest = zwo > 0.999;
@@ -537,7 +543,7 @@ export const GGFBLOCK = (() => {
       const quer = (w / 2000 - 0.07) * sin(ro * PI * 5);
       ort(XT + 0.4 - l, YT + quer, z, r.rolle.position);
       r.rolle.rotation.y = PI / 2 + 0.25 * cos(ro * PI * 5);
-    } else if (s.id === 'platten') setz(r.rolle, XT - 0.78, YT + 0.28, 0.2);
+    } else if (s.id === 'platten') setz(r.rolle, XT + 0.8, YT + 0.22, 0.2);
     // beams and clamps: they come from the middle outwards, and go the same way
     for (let i = 0; i < 5; i++) {
       const gx = XT + [0, 0.17, -0.17, 0.34, -0.34][i],
@@ -577,50 +583,53 @@ export const GGFBLOCK = (() => {
     // ---- the block: from the table upright into the saw ----
     r.ganz.visible = fest;
     if (fest) {
-      const a = teil(heb, 0.02, 0.2),
-        d = teil(heb, 0.24, 0.78),
-        k = teil(heb, 0.12, 0.84),
-        ab = teil(heb, 0.82, 0.97);
-      // (its middle travels, its foot follows)
-      p1.set(
-        mix(XT, XB, k),
-        mix(liegtZ + 0.14 * a, ZR + 0.4 + 0.07 * (1 - ab), k) + 0.16 * sin(PI * k),
-        -mix(YT, YS, k) - 0.35 * sin(PI * k) * -1
-      );
-      _q.copy(LIEGT).slerp(AUFRECHT, d);
+      // (its middle travels, its foot follows; without the two – not loaded yet – one's own hands do it)
+      const L = FHEBEN.block(heb * S.A.von.get('heben').d, r.heb);
+      ort(...L.p, p1);
+      _q.copy(LIEGT).slerp(STEHT, L.kipp);
       r.block.quaternion.copy(_q);
       p2.set(0, -0.4, 0).applyQuaternion(_q);
       r.block.position.copy(p1).add(p2);
-      if (heb > 0.01 && heb < 0.985) {
+      if (L.hand) {
+        const d = L.kipp;
         S.traegt = r.griff;
         r.griff.position.copy(p1);
         r.griff.quaternion.copy(AUFRECHT);
-        S.mass = { l: mix(0.4, w / 2000, d), b: mix(w / 2000, halb, d), m: mix(halb, 0.3, d), u: heb };
+        S.mass = { l: mix(0.4, halb, d), b: w / 2000, m: mix(halb, 0.3, d), u: heb };
       }
     }
-    r.keil.position.z = -YS - 0.16 * (1 - teil(steht, 0.2, 0.9));
-    r.keil.visible = steht > 0.05;
+    r.keil.position.y = MODSAEGE.BANK + 0.026 * FHEBEN.keil(hs);
+    r.keil.visible = hs > FHEBEN.ZEIT.steht + 0.35;
     // ---- the saw ----
     const kS =
         s.schnitt === undefined ? (s.kap === 'leimen' || S.t < S.A.von.get('gerade').t0 ? -1 : P.n + 1) : s.schnitt,
       Hoehe = k => 790 - k * P.hub, // what is left of the block under cut k
       PARK = XS + MODSAEGE.masse(SAG).ruhe,
-      ENDE = XB - w / 2000 - 0.3,
+      HINTEN = XS - MODSAEGE.masse(SAG).ruhe, // out of the way of the two
+      ENDE = XB - halb - 0.3,
+      vH = (PARK - XB - halb - 0.03) / (PARK - ENDE), // where the band is just before the wood, and just behind it
+      vB = (PARK - XB + halb + 0.03) / (PARK - ENDE),
       zBand = k => ZR + (Hoehe(k) + 1) / 1000;
     let xK = PARK,
       zK = zBand(clamp(kS, 0, P.n)),
       cut = -1;
     if (kS >= 0 && kS <= P.n) {
       const runter = teil(u, 0, 0.15),
-        vor = clamp((u - 0.17) / 0.43, 0, 1),
+        // quickly up to the wood, slowly through it
+        weg0 = clamp((u - 0.15) / 0.47, 0, 1),
+        vor = weg0 < 0.24 ? (weg0 / 0.24) * vH : weg0 < 0.9 ? mix(vH, vB, (weg0 - 0.24) / 0.66) : mix(vB, 1, (weg0 - 0.9) / 0.1), // prettier-ignore
         rueck = teil(u, 0.7, 0.98);
       zK = mix(kS ? zBand(kS - 1) + 0.014 : zBand(0) + 0.05, zBand(kS), runter) + 0.014 * teil(u, 0.62, 0.7);
       xK = mix(mix(PARK, ENDE, vor), PARK, rueck);
       cut = vor;
-    } else if (kS < 0) zK = zBand(0) + 0.05;
+    } else if (kS < 0) {
+      // while the block comes it waits at the far end, then it goes back over it, the band a hand above
+      zK = zBand(0) + 0.05;
+      xK = mix(HINTEN, PARK, FHEBEN.saege(hs));
+    }
     setz(r.kopf, xK, YS, 0);
     setz(r.einheit, xK, YS, zK);
-    S.saegt = cut > 0.02 && cut < 0.98 && xK < XB + w / 2000 && xK > XB - w / 2000 - 0.02;
+    S.saegt = cut > 0.02 && cut < 0.98 && xK < XB + halb && xK > XB - halb - 0.02;
     hoch(r.ganz, kS < 0 ? 800 : Hoehe(min(kS, P.n)));
     // the slice over the kerf, then off to the pile
     const weg = kS >= 0 && kS <= P.n ? teil(u, 0.63, 0.92) : 0,
@@ -634,15 +643,16 @@ export const GGFBLOCK = (() => {
       const du = kS === 0 ? weg : 1;
       bogen(p1, ort(XS - 0.75, YS - 0.88, 0.012, p2), du, 0.12, DU.position);
       DU.rotation.set(0.5 * sin(PI * du), 0.4 * du, 0);
+      DU.quaternion.multiply(STEHT);
     }
     if (SL.visible) {
       ort(XB, YS, zS, p1);
-      SL.quaternion.copy(AUFRECHT).slerp(aufStapel(kS - 1, p2), weg);
+      SL.quaternion.copy(STEHT).slerp(aufStapel(kS - 1, p2), weg);
       p2.y = 0.09 + (kS - 0.5) * (P.dicke / 1000);
       bogen(p1, p2, weg, 0.14 + 0.1 * (kS / P.n), SL.position);
       if (weg > 0.01 && weg < 0.99 && kS < 3) {
         S.traegt = SL;
-        S.mass = { l: w / 2000, b: halb, m: P.dicke / 2000, u: weg };
+        S.mass = { l: halb, b: w / 2000, m: P.dicke / 2000, u: weg };
       }
     }
     // (laid down by hand: none exactly over the other)
@@ -655,8 +665,8 @@ export const GGFBLOCK = (() => {
     const offen = kS >= 0 && kS <= P.n && weg < 0.02;
     r.fuge.visible = r.voll.visible = offen;
     if (offen) {
-      const x0 = XB - w / 2000,
-        x1 = XB + w / 2000,
+      const x0 = XB - halb,
+        x1 = XB + halb,
         x = clamp(xK, x0, x1);
       r.fuge.scale.x = max(0.0001, x1 - x);
       ort((x + x1) / 2, YS, zK, r.fuge.position);
@@ -680,7 +690,7 @@ export const GGFBLOCK = (() => {
       return q - floor(q) - 0.5;
     };
     ort(XP + 0.014 * z(1), YP + 0.012 * z(2), 0, p);
-    return QST.setFromAxisAngle(HOCH, 0.05 * z(3));
+    return QST.setFromAxisAngle(HOCH, 0.05 * z(3)).multiply(STEHT);
   }
   const DREH = new THREE.Quaternion();
   function kisteStelle() {
@@ -808,7 +818,7 @@ export const GGFBLOCK = (() => {
         const e = Q.L[(Q.nr = (Q.nr + 1) % 500)];
         ort(
           R.kopf.position.x + (random() - 0.3) * 0.02,
-          YS + (P.t / 2000) * (random() < 0.7 ? 1 : random() * 2 - 1) + 0.004,
+          YS + (P.w / 2000) * (random() < 0.7 ? 1 : random() * 2 - 1) + 0.004,
           R.einheit.position.y - 0.002,
           e.p
         );
@@ -873,18 +883,32 @@ export const GGFBLOCK = (() => {
       return blick([XT - 0.95 + 0.25 * u, YT + 1.25, 1.32], [XT, YT, R.auflage + P.t / 2000], 44);
     if (s.id === 'trocknen')
       return blick([XT - 0.7 + 1.1 * u, YT + 1.55, 1.36 + 0.1 * u], [XT, YT, R.auflage + P.t / 2400], 42);
-    if (s.id === 'heben') return blick([mix(1.6, 0.6, u), 2.55, 1.62], [mix(XT - 0.2, XB + 0.2, u), -0.2, 0.92], 48);
-    if (s.id === 'keile') return blick([XB - 0.55, YS + 1.35, 1.0], [XB, YS, 0.66], 44);
+    if (s.id === 'heben') {
+      // ahead of the two, they come towards one; the saw would stand before it when they tip it up: from the other side then
+      const q = u * s.d,
+        L = FHEBEN.block(q, R.heb),
+        k = teil(q, FHEBEN.ZEIT.hoch - 0.4, FHEBEN.ZEIT.dort),
+        nr = q < FHEBEN.ZEIT.dort - 0.95 ? 1 : 2;
+      if (nr === 2 && K.bild === 1) K.da = false; // (a cut)
+      K.bild = nr;
+      return nr === 1
+        ? blick([mix(0.35, -0.3, k), mix(1.55, 1.7, k), 1.62], [L.p[0] + 0.04, YS + 0.05, mix(0.86, 0.94, k)], 46)
+        : blick([XB + 1.95 - 0.25 * k, YS + 1.5, 1.68], [XB + 0.1, YS + 0.06, 0.88], 46);
+    }
+    if (s.id === 'keile') {
+      const k = FHEBEN.saege(u * s.d + FHEBEN.ZEIT.steht);
+      return blick([mix(XB + 1.0, XB + 0.75, k), mix(YS + 1.05, YS + 1.95, k), mix(1.4, 1.62, k)], [XB + 0.03, YS + mix(0.2, 0.05, k), mix(0.62, 0.92, k)], mix(42, 46, k)); // prettier-ignore
+    }
     if (s.schnitt !== undefined) {
       const z = R.einheit.position.y,
         nah = s.schnitt < 3,
         ab = nah ? teil(u, 0.64, 0.78) * (1 - teil(u, 0.95, 1)) : 0;
       return blick(
         nah
-          ? [mix(XB - 0.72, XB - 1.0, ab), YS + mix(1.18, 1.75, ab), z + mix(0.36, 0.42, ab)]
+          ? [XB - 1.0, YS + mix(0.8, 1.75, ab), z + mix(0.36, 0.42, ab)] // (ahead of the saw: one sees the band come through the wood)
           : [XB - 1.15 + 0.12 * sin(a * 0.3), YS + 2.35, max(1.15, z + 0.5)],
         nah
-          ? [mix(XB + 0.02, XB - 0.75, ab), YS + mix(0, 0.15, ab), z - mix(0.03, 0.25, ab)]
+          ? [mix(XB, XB - 0.75, ab), YS + mix(0.03, 0.15, ab), z - mix(0.06, 0.25, ab)]
           : [XB - 0.62, YS + 0.1, mix(z, 0.55, 0.45)],
         nah ? 42 : 46
       );
@@ -1020,8 +1044,10 @@ export const GGFBLOCK = (() => {
   const ton1 = s =>
     FTON.klang(/zwingen|loesen|keile/.test(s.id) ? 'ratsche' : s.id === 'schale' ? 'luft' : TON[s.kap] || 'holz', 0.55);
   function haende(dt) {
-    if (!S.haende || S.kam === 'ganz') return GGFHAND.aus();
     R.G.updateMatrixWorld(true);
+    const h = S.t - S.A.von.get('heben').t0,
+      zwei = GGFZWEI.bild(h > 0 && h < FHEBEN.ZEIT.fort ? h : null, R.heb, R.G, dt);
+    if (!S.haende || S.kam === 'ganz' || zwei) return GGFHAND.aus();
     // (what is out of an arm's reach goes by itself: better no hands than hands that hold nothing)
     if (S.traegt && S.mass) {
       S.mass.nah = true;
@@ -1300,6 +1326,7 @@ export const GGFBLOCK = (() => {
     CAMSET.schatten = [R.G.position.x, -R.G.position.z, 11];
     MERK.cam = { fov: cam.fov, near: cam.near };
     K.da = false;
+    GGFZWEI.hol();
     leisteBau();
     EL.hidden = false;
     document.body.dataset.ggfblock = '1';
@@ -1318,6 +1345,7 @@ export const GGFBLOCK = (() => {
     S.lauf = false;
     FTON.still();
     GGFHAND.aus();
+    GGFZWEI.aus();
     hofFrei(false);
     CAMSET.fn = MERK.fn;
     CAMSET.schatten = MERK.schatten;

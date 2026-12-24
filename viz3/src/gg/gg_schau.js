@@ -444,14 +444,20 @@ export const GGSCHAU = (() => {
     return true;
   }
   // ---------------------------------------------------------------- per frame ----------------------------------------------------------------
-  function schatten() {
-    for (const e of S.B.LEUTE) {
-      const f = e.fig;
-      if (f && f.da() && !VERS.has(f)) {
-        VERS.set(f, true);
-        safe(() => fsAdd(f, 1.05, 0.9));
-      }
+  function wirft(f) {
+    if (f && f.da() && !VERS.has(f)) {
+      VERS.set(f, true);
+      safe(() => fsAdd(f, 1.05, 0.9));
     }
+    return f;
+  }
+  // V28c: one of these people for another scene (gg/gg_fertigung_zwei.js) – loads on the first call, with his shadow as soon as he is there
+  function wer(w) {
+    umgebung();
+    return wirft(GGHAND.figur(w));
+  }
+  function schatten() {
+    for (const e of S.B.LEUTE) wirft(e.fig);
     // the neighbour Ronald is on the site himself
     const r = NPCS.ronald && NPCS.ronald.fig;
     if (r && r.g.visible && S.B.LEUTE[3].sichtbar) r.g.visible = false;
@@ -649,6 +655,7 @@ export const GGSCHAU = (() => {
     punkt,
     boden,
     V,
+    wer,
     get an() {
       return S.an;
     },
