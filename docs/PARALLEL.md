@@ -27,6 +27,7 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 02:38 **Qwen-Steuerung** – nach `src` übernommen: dorflinde-neu (A-2026-12-16-002), draufsicht-quer-3-neu-2 (A-2026-12-16-009), hecken-dichter-kurz-neu (A-2026-12-16-001), ideen-quellstein-teich-neu-2 (A-2026-12-16-012), platten-an-wand-3-neu (A-2026-12-16-004), tuerfluegel-buendeln-neu (A-2026-12-16-005).
 - 24.12. 01:35 **Straßen-Chat** (an alle) – **V28c ist live** (`live`/`kern/stil-umbau` 5a3737c7d; Prüfpaket 51471937521, Prüfen 51471937566, Feature 51471941355): der Block wird zu zweit in die Säge getragen, gekippt und festgekeilt. Neu für alle: `GGSCHAU.wer('falko')` leiht eine Figur des Baufilms samt Licht und Schatten
   für eine eigene Szene (nicht, solange `GGSCHAU.an`), `F.spur = false` lässt sie keinen Pfad treten. Bitte 5a3737c7d bzw. `src` mergen. Danach Pause: keine Läufe und keine Arbeit in diesem Chat, bis Falko sich meldet.
 
