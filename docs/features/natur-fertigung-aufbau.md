@@ -9,8 +9,8 @@ Zu finden unter „Werkzeuge“ → „Fertigung“ → Falte „Aufbau und Zeit
 
 - **Ein Block auf der Uhr**, allein oder zu zweit, ein bis drei Blöcke, am Wochenende oder jeden Tag: wann geschliffen, wann das Öl trocken, wann verpackt ist. Darunter ein Balken je Tag und Person,
   gepunktet, was von allein weitergeht (Leim, Kiste, Öl).
-- **Höchstens fünf Schalter**, jeder mit dem, was er bringt: am Abend vorher leimen, ein zweiter Exzenterschleifer (zu zweit), eine Rollenbahn hinter dem Trommelschleifer (allein, wenn alle Bretter
-  hintereinander laufen), ein Rollwagen, ein Platz zum Prüfen und Packen. Der letzte stellt zwei Wege der Kette um (`kontrolle.lehre`, `verpacken.platz`) und zählt damit überall.
+- **Höchstens drei Schalter**, jeder mit dem, was er bringt: am Abend vorher leimen, ein zweiter Exzenterschleifer (zu zweit), eine Rollenbahn hinter dem Trommelschleifer (allein, wenn alle Bretter
+  hintereinander laufen), ein Rollwagen. (Der Platz zum Prüfen und Packen steht seit V35 in der Treppe „Stück für Stück besser“.)
 - **Wege in der Werkstatt:** Meter je Block, wo man anstößt, „Wege zeigen“ (Linien und Nummern auf dem Boden) und „So aufbauen“ (stellt um, ein Schritt „Rückgängig“, dazu „Wieder wie vorher“).
 
 ## Wie gerechnet wird

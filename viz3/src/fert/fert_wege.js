@@ -6,6 +6,7 @@
 //   FWEGE.TIPPS      what makes it quicker with what is there: { id, name, wege, eur, wie, ohne: its ways when it is switched off (else today's) }
 //                    (zugabe among the ways is a measure, no step: so many millimetres the blanks are sawn thicker than the board, 3 today)
 //   FWEGE.NEU        what a new machine or somebody else would take over: { id, name, wege, eur?, je: the price in words }
+//   FWEGE.stand(ids) these proposals are there by now: today's stage is reckoned with them      .ANFANG   today's ways without any of them
 // What is used up reckons with prices of December 2026: a pair of belts for the drum sander 30 € (two blocks, assumed), a disc for the sander 0.21, a litre of linseed oil varnish
 // 12, a carton in the size of the board 1 to 1.20, a litre of ammonia water 14.
 // Every number of a way is ASSUMED – for the block of the middle board (14 panels, 40 × 80 cm), for a board of 50 × 30 × 3,5 cm in everything after it –, for
@@ -459,10 +460,12 @@ export const FWEGE = (() => {
       satz: 'nass machen und trocknen lassen: Die Fasern stellen sich auf, der nächste Schliff nimmt sie weg',
       je: 'flaeche',
       wege: [
-        w('schwamm', 'hand', 'Schwamm, Brett für Brett auf der Bank', {
+        // (V35: a whole block is worked at in one go, so all its boards lie somewhere to dry – on benches, trestles, pallets. How many really do is asked under „Messen“)
+        w('schwamm', 'hand', 'Schwamm, Brett für Brett', {
           m: 2.5,
           w: 90,
-          p: 4,
+          p: 1,
+          ganz: true,
           f: 'eine Seite nass heißt krumm',
         }),
         w('spitzen', 'hilfe', 'Sprühflasche, alle auf Leisten mit Spitzen, beide Seiten', {
@@ -592,7 +595,8 @@ export const FWEGE = (() => {
         w('lappen', 'hand', 'Lappen, zwei Gänge', {
           m: 9,
           w: 2 * TAG,
-          p: 4,
+          p: 1,
+          ganz: true,
           vb: 1.3,
           f: 'nasse Öllappen können sich selbst entzünden',
         }),
@@ -856,7 +860,15 @@ export const FWEGE = (() => {
       eur: [60, 110],
       name: 'Wässern und ölen auf Spitzen',
       wege: { waessern: 'spitzen', oelen: 'spitzen' },
-      wie: 'Leisten mit Schrauben von unten, in einem Gestell übereinander: Die Bretter liegen auf den Spitzen. So sprüht, rollt und wischt ihr beide Seiten in einem Gang, und ein ganzer Block trocknet auf einem Quadratmeter statt vier Bretter auf der Bank.',
+      wie: 'Leisten mit Schrauben von unten, in einem Gestell übereinander: Die Bretter liegen auf den Spitzen. So sprüht, rollt und wischt ihr beide Seiten in einem Gang, und ein ganzer Block trocknet auf einem Quadratmeter statt verteilt auf Bänken und Paletten.',
+    },
+    // (with the layout of the shop in V34, among the steps since V35)
+    {
+      id: 'packen',
+      eur: [120, 320],
+      name: 'Ein Platz zum Prüfen und Packen',
+      wege: { kontrolle: 'lehre', verpacken: 'platz' },
+      wie: 'Ein Anschlag mit den drei Brettmaßen zeigt sofort, ob es passt. Eine Lampe flach von der Seite zeigt jeden Schleifkringel. Daneben die drei Kartongrößen gefaltet, Papier, Pflegezettel und Klebeband, alles im Griff. Dann alle Bretter hintereinander.',
     },
     {
       id: 'klotz',
@@ -867,6 +879,7 @@ export const FWEGE = (() => {
     },
     {
       id: 'presse',
+      gut: 'hält besser', // (what it is for: it spares next to no minutes)
       eur: [330, 410],
       name: 'Pressrahmen statt Zwingen',
       wege: { leimen: 'rahmen' },
@@ -877,7 +890,12 @@ export const FWEGE = (() => {
   const FRAESE = Object.assign({}, mitCnc, { wenden: 'anschlag', schleifen: 'zwei', fein: 'eins' });
   // ---- what a new machine would take over, on top of the ways one has now
   const NEU = [
-    { id: 'fraese', name: 'Portalfräse mit Werkzeugwechsler', wege: FRAESE },
+    {
+      id: 'fraese',
+      name: 'Portalfräse mit Werkzeugwechsler',
+      wege: FRAESE,
+      wie: 'Sie besäumt, plant beide Seiten, zieht Rille und Kanten und wechselt ihre Werkzeuge selbst. Ihr legt den Rohling an den Anschlag, tippt die Maße ein und wendet einmal.',
+    },
     {
       id: 'lohn',
       eur: [0, 0],
@@ -890,10 +908,31 @@ export const FWEGE = (() => {
       id: 'breitband',
       name: 'Breitbandschleifer',
       wege: { 'planen-o': 'breitband', 'planen-u': 'breitband', schleifen: 'breitband', fein: 'breitband' },
+      wie: 'Schleift jedes Brett in wenigen Durchgängen plan und fein. Er braucht 400 Volt und viel Druckluft, läuft also nicht an eurem Stromerzeuger.',
     },
-    { id: 'tisch', eur: [250, 700], name: 'Frästisch für Rille und Kante', wege: { rille: 'tisch', kante: 'tisch' } },
-    { id: 'hub', eur: [180, 420], name: 'Hubtisch an der Säge', wege: { saegen: 'hub' } },
-    { id: 'walze', eur: [60, 140], name: 'Leimgerät mit Walze', wege: { leimen: 'geraet' } },
+    {
+      id: 'tisch',
+      eur: [250, 700],
+      name: 'Frästisch für Rille und Kante',
+      wege: { rille: 'tisch', kante: 'tisch' },
+      wie: 'Der Fräser sitzt unter der Platte, das Brett liegt darauf und fährt an Anschlägen entlang: vier Stopps für die Saftrille, danach die Kanten. Keine Schablone, keine Zwingen.',
+    },
+    {
+      id: 'hub',
+      eur: [180, 420],
+      name: 'Hubtisch an der Säge',
+      wege: { saegen: 'hub' },
+      wie: 'Der Tisch trägt den Block auf Höhe der Schienen und lässt ihn hinübergleiten. So legt ihn einer allein ein und spannt um, und auch der Rest auf dem Klotz wird noch zu Brettern.',
+    },
+    // (only with the frame: the clamps of today would be set while the glue already grows thick)
+    {
+      id: 'walze',
+      eur: [60, 140],
+      name: 'Leimgerät mit Walze',
+      wege: { leimen: 'geraet' },
+      ohne: { leimen: 'rahmen' },
+      wie: 'Der Leim läuft aus dem Behälter über die Walze gleichmäßig auf die Platte, in einem Zug statt mit Rolle und Eimer. Nach jedem Block auswaschen.',
+    },
   ];
   const STUFEN = [
     {
@@ -964,6 +1003,17 @@ export const FWEGE = (() => {
       }),
     },
   ];
-  return { SCHRITTE, BEI, GRUPPEN, STUFEN, TIPPS, NEU, mitCnc };
+  // ---- „Heute“ goes along with what they have by now (Falko, 24.12.2026, 17:17: „… erstmal digital beobachten …, wie wir heute herstellen und dann Stück für Stück uns
+  // verbessern mit neuen Geräten“): ids of the proposals taken over, in that order. „Schneller“ then is today plus what is still open; a step a new machine has taken
+  // over stays with it. No ids: the way of December 2026
+  function stand(ids = []) {
+    const alle = [...TIPPS, ...NEU],
+      hat = ids.map(id => alle.find(t => t.id === id)).filter(Boolean),
+      neu = new Set(hat.filter(t => NEU.includes(t)).flatMap(t => Object.keys(t.wege)));
+    STUFEN[0].wege = Object.assign({}, HEUTE, ...hat.map(t => t.wege));
+    STUFEN[1].wege = Object.assign({}, STUFEN[0].wege, ...TIPPS.filter(t => !Object.keys(t.wege).some(k => neu.has(k))).map(t => t.wege)); // prettier-ignore
+    return STUFEN[0].wege;
+  }
+  return { SCHRITTE, BEI, GRUPPEN, STUFEN, TIPPS, NEU, ANFANG: HEUTE, stand, mitCnc };
 })();
 if (typeof window !== 'undefined') window.FWEGE = FWEGE;

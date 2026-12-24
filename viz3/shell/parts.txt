@@ -45,6 +45,7 @@ css/gg_projekte.css
 css/gg_sonne.css
 css/gg_ernte.css
 css/gg_fertigung.css
+css/gg_fertigung_treppe.css
 css/gg_fertigung_strom.css
 css/gg_fertigung_lauf.css
 css/gg_stimmung.css

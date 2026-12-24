@@ -1,0 +1,31 @@
+/* V35: „Stück für Stück besser“ (gg/gg_fertigung_treppe.js) – a staircase: what they have done, today, the steps to come, as high as a board takes minutes */
+.ff-treppe { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; align-items: end; height: 118px; margin: 10px 0 12px; }
+.ff-treppe > * { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; padding: 0; border: 0; background: none; color: inherit; font-size: 10.5px; line-height: 14px; text-align: center; }
+.ff-treppe em { font-style: normal; font-variant-numeric: tabular-nums; }
+.ff-treppe i { display: block; flex: none; height: calc((100% - 28px) * var(--h)); border-radius: 3px 3px 0 0; background: color-mix(in srgb, #3f7a55 26%, var(--paper)); }
+.ff-treppe small { height: 14px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.ff-treppe .war i { background: color-mix(in srgb, var(--ink) 14%, var(--paper)); }
+.ff-treppe .war em { color: var(--muted); }
+.ff-treppe .jetzt i { background: var(--ink); }
+.ff-treppe .jetzt :is(em, small) { font-weight: 700; color: var(--ink); }
+.ff-treppe .neu i { background: color-mix(in srgb, var(--larch) 30%, var(--paper)); }
+.ff-treppe .da.an i { background: #3f7a55; }
+.ff-treppe .neu.an i { background: var(--larch); }
+.ff-treppe button { cursor: pointer; }
+.ff-treppe button:hover i { filter: brightness(.92); }
+.ff-tipps h5 { margin: 13px 0 1px; font: 650 12.5px/1.3 var(--f-body); }
+.ff-tipps h5 + .ff-tipp { border-top: 0; }
+.ff-tipp input:disabled { cursor: default; }
+.ff-tipp .ff-wie { grid-column: 2 / -1; padding: 3px 0 4px; }
+.ff-tipp .ff-wie p + p { padding-top: 5px; }
+.ff-tipp .ff-wie .ff-knoepfe { padding: 8px 0 4px; }
+.ff-tipp .ff-wie .gg-btn { flex: 0 1 auto; }
+.ff-hat { display: grid; gap: 3px; padding: 8px 11px 9px; border-radius: 10px; background: var(--plate); }
+.ff-hat span { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; }
+.ff-hat small, .ff-hat .ff-link { font-size: 11.5px; color: var(--muted); }
+/* „Messen“: what they timed, step by step for a whole block */
+.ff-mess { margin-top: 8px; }
+.ff-mess th { padding: 0 0 3px; font-size: 11.5px; font-weight: 500; color: var(--muted); text-align: left; }
+.ff-mess :is(th, td) + :is(th, td) { text-align: right; padding-left: 10px; white-space: nowrap; }
+.ff-mess input { width: 52px; height: 24px; box-sizing: border-box; padding: 0 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: 500 12px/1 var(--f-body); text-align: right; -moz-appearance: textfield; }
+.ff-mess input::-webkit-inner-spin-button { display: none; }

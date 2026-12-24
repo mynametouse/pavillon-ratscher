@@ -1,9 +1,9 @@
 // ===================== natur-fertigung 13: the sheet's first page – minutes per board, where it jams, the five stages (GGFKETTE) =====================
 // Falko, 23.12.2026: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden“. One number first: how much work a board still is. Under it one
 // sentence where it jams, a row of bars (how many boards a day every part of the chain lets through; the line is what comes out at the end), then the
-// things one can do: watch, set up – and, one by one, what makes it quicker with the machines that are there, then with a new one (Falko, 24.12.2026, 12:15: „…
-// effizientere, günstigere, funktionalere Möglichkeiten vorzuschlagen, wie wir mit den bestehenden Maschinen effizienter arbeiten“). Everything else is folded away.
-//   GGFKETTE.Z                what is chosen, kept in this browser: { stufe, wege, stunden, satz, liter, laden, zahlen, plan, B }
+// things one can do: watch, set up – and, step by step, what makes it better with the machines that are there, then with new ones (gg/gg_fertigung_treppe.js). Everything
+// else is folded away.
+//   GGFKETTE.Z                what is chosen, kept in this browser: { stufe, wege, hat, stunden, satz, liter, laden, zahlen, plan, B }
 //   GGFKETTE.html()           the page        .klick(e) .eingabe(e)   → true when the page has to be drawn anew        .rechnung()   the reckoning (FABLAUF)
 import { SAVE } from '../core/save.js';
 import { FBRETT } from '../fert/fert_brett.js';
@@ -13,6 +13,9 @@ import { FPRESSE } from '../fert/fert_presse.js';
 import { FPLATTE } from '../fert/fert_platten.js';
 import { GGFDRUCK } from './gg_fertigung_druck.js';
 import { GGFSTROM } from './gg_fertigung_strom.js'; // feat/natur-werkstrom
+import { FSTROM } from '../fert/fert_strom.js';
+import { GGFTREPPE } from './gg_fertigung_treppe.js';
+import { FMESSEN } from '../fert/fert_messen.js';
 export const GGFKETTE = (() => {
   const { max, min, round, floor, abs } = Math;
   const KEY = 'pav-fertigung-v1',
@@ -35,12 +38,14 @@ export const GGFKETTE = (() => {
     seit: 2, // (since V29b the sheet opens with the way they really work; „mit Fräse“ was only the first thing one saw)
     stufe: 'heute',
     wege: null,
+    hat: [], // what they have by now: [{ id, am }] – today is reckoned with it (gg/gg_fertigung_treppe.js)
     stunden: A.VOR.stunden,
     satz: A.VOR.satz,
     liter: A.VOR.liter, // € for a litre of petrol: the machines run on a generator
     laden: FPLATTE.LADEN[0].id, // where the panels come from
     zahlen: {},
     plan: null, // so many times as long as reckoned it takes them to grind the blanks of a block level
+    tempo: {}, // the same for every other step they have timed: { saegen: 1.2 }
     B: null,
     bedarf: { klein: 0, mittel: 20, gross: 0 }, // so many boards one wants to make: the shopping list of the block
     messen: 'tippen', // how the router learns the size of a blank: typed in at the stop, or 'taster': the radio probe
@@ -54,7 +59,7 @@ export const GGFKETTE = (() => {
     leimen: { drei: 'zwingen', neun: 'geraet' },
   };
   function sauber(v) {
-    const Z = Object.assign({}, STD, { zahlen: {} });
+    const Z = Object.assign({}, STD, { zahlen: {}, hat: [], tempo: {} });
     if (!obj(v) || v.v !== 1) return Z;
     if ((v.seit >= 2 || v.stufe !== 'halb') && (A.STUFEN.some(s => s.id === v.stufe) || v.stufe === 'eigen'))
       Z.stufe = v.stufe;
@@ -72,10 +77,13 @@ export const GGFKETTE = (() => {
     Z.satz = zahl(v.satz, 0, 200, STD.satz);
     Z.liter = zahl(v.liter, 0.5, 4, STD.liter);
     Z.laden = FPLATTE.laden(v.laden).id;
+    Z.hat = GGFTREPPE.sauber(v.hat);
     if (obj(v.zahlen))
       for (const [k, x] of Object.entries(v.zahlen).slice(0, 80))
         if (/^[a-z-]+\.[a-z]+\.[mawp]$/.test(k) && Number.isFinite(+x)) Z.zahlen[k] = max(0, min(20000, +x));
     Z.plan = v.plan > 0 ? zahl(v.plan, 0.05, 10, null) : null;
+    if (obj(v.tempo))
+      for (const s of A.SCHRITTE) if (v.tempo[s.id] > 0) Z.tempo[s.id] = zahl(v.tempo[s.id], 0.05, 20, 1);
     if (obj(v.B)) Z.B = FBRETT.ok(v.B);
     Z.bedarf = Object.assign({}, STD.bedarf);
     if (obj(v.bedarf)) for (const g of FBLOCK.GROESSEN) Z.bedarf[g.id] = round(zahl(v.bedarf[g.id], 0, 999, 0));
@@ -94,6 +102,7 @@ export const GGFKETTE = (() => {
     });
   const Z = sauber(safe(() => SAVE.get(KEY), null));
   if (!Z.B) Z.B = FBRETT.ok({});
+  GGFTREPPE.setze({ Z });
   let spT = 0;
   function merke() {
     clearTimeout(spT);
@@ -112,6 +121,7 @@ export const GGFKETTE = (() => {
     laden: Z.laden,
     zahlen: Z.zahlen,
     plan: Z.plan || 1,
+    tempo: Z.tempo,
   });
   let alt = null;
   function rechnung() {
@@ -119,14 +129,12 @@ export const GGFKETTE = (() => {
     const J = A.rechne(E()),
       H = A.rechne(E(A.STUFEN[0].wege)),
       i = A.STUFEN.findIndex(s => s.id === Z.stufe),
-      davor = i > 1 ? A.rechne(E(A.STUFEN[i - 1].wege)) : null,
-      T = A.tipps(E());
+      davor = i > 1 ? A.rechne(E(A.STUFEN[i - 1].wege)) : null;
     return (alt = {
       J,
       H,
       gegen: Z.stufe === 'heute' ? null : A.lohnt(H, J, E()),
       davor: davor ? { name: A.STUFEN[i - 1].name, L: A.lohnt(davor, J, E()) } : null,
-      tipps: T,
       allein: J.cnc ? A.allein(E()) : null,
     });
   }
@@ -319,43 +327,39 @@ ${kauf}`;
 <p class="gg-leise">Dazu ein Drehmomentschlüssel bis 60 Newtonmeter mit 24er Nuss. Preise aus Baumärkten vom 24.12.2026, Längshölzer und Muttern geschätzt. Der Druck ist gerechnet (Eiche quer zur Faser mit 1000 N/mm² angenommen), nicht gemessen.</p>`;
   }
   // ---- what would make it quicker: a switch for each, what it brings, one sentence how ----
-  function tipps({ J, tipps: T }) {
-    if (!T.da.length && !T.neu.length) return '';
+  // the numbers of this block, put into the words of a step: {n} its boards, {s} its cuts on the table saw, {r} centimetres left over, {q} how many side by side under the drum
+  function fuelle(s) {
     const B = Z.B,
-      P = J.block,
-      setz = (t, m) =>
-        t
-          .replace('{mehr}', m > 0 ? ` Dazu gibt der Block ${m === 1 ? 'ein Brett' : `${m} Bretter`} mehr.` : '')
-          .replace('{n}', P.n)
-          .replace('{s}', P.n * 4)
-          .replace('{r}', de(P.uebrig / 10))
-          .replace('{q}', { 2: 'zwei', 3: 'drei', 4: 'vier' }[floor(640 / min(B.b, B.l))] || 'eins'),
-      bringt = t =>
-        t.mehr && t.minuten < 1
-          ? `+${t.mehr} ${t.mehr === 1 ? 'Brett' : 'Bretter'}`
-          : t.minuten >= 0.5
-            ? `−${de(t.minuten)} min`
-            : t.id === 'presse'
-              ? 'hält besser'
-              : '',
-      zeile = (t, neu) => {
-        const auf = F.tipp === t.id,
-          preis =
-            t.je || (t.eur[1] < 1 ? 'nichts zu kaufen' : t.eur[0] < 1 ? `bis ${de(rund(t.eur[1]))} €` : eur(t.eur)),
-          dann =
-            neu && t.ab && t.eur[1] >= 1 ? `, bezahlt nach etwa ${de(rund((t.ab[0] + t.ab[1]) / 2))} Brettern` : '';
-        return `<div class="ff-tipp${t.an ? ' an' : ''}"><input type="checkbox" id="fft-${t.id}" data-tipp="${t.id}"${t.an ? ' checked' : ''}><label for="fft-${t.id}"><b>${esc(t.name)}</b><small>${preis}${dann}</small></label><span class="ff-br">${bringt(t)}</span>${t.wie ? `<button type="button" class="ff-link" data-tippauf="${t.id}" aria-expanded="${auf}">${auf ? 'Zu' : 'Wie?'}</button>${auf ? `<p>${esc(setz(t.wie, t.mehr))}</p>` : ''}` : ''}</div>`;
-      },
-      m = id => A.rechne(E(A.STUFEN.find(q => q.id === id).wege)).m;
-    return `<section class="ff-tipps">${
-      T.da.length
-        ? `<h4>Schneller mit euren Maschinen</h4><p>Alle zusammen: ${de(m('schnell'))} statt ${de(m('heute'))} Minuten je Brett, ohne neue Maschine. Was ihr hier anschaltet, seht ihr in „Vom Block zum Brett“.</p>${A.TROMMEL.includes(wege()['planen-o']) ? `<div class="ff-eigen ff-planzeit"><label>Einen Block plan schleifen, wie bisher<input type="number" min="0" step="any" inputmode="decimal" value="${String(round(A.planen(B, Z.laden) * (Z.plan || 1) * 10) / 10)}" data-plan="1"><span>Std.</span></label>${Z.plan ? '<button type="button" class="ff-link" data-akt="plan-weg">zurücksetzen</button>' : ''}</div>` : ''}${T.da
-            .slice()
-            .sort((a, b) => b.minuten - a.minuten)
-            .map(t => zeile(t))
-            .join('')}`
-        : ''
-    }${T.neu.length ? `<h4>Mit einer neuen Maschine, oder außer Haus</h4>${T.neu.map(t => zeile(t, true)).join('')}` : ''}<p class="gg-leise">Die Minuten sind geschätzt. Stoppt einmal mit und tragt eure Zahlen oben beim Schritt ein, dann stimmt es für euch.</p></section>`;
+      P = (s.J || rechnung().J).block,
+      m = s.J && s.wege.zugabe ? P.n - A.rechne(E(Object.assign({}, s.alle, { zugabe: 3 }))).block.n : 0;
+    return s.wie
+      .replace('{mehr}', m > 0 ? ` Dazu gibt der Block ${m === 1 ? 'ein Brett' : `${m} Bretter`} mehr.` : '')
+      .replace('{n}', P.n)
+      .replace('{s}', P.n * 4)
+      .replace('{r}', de(P.uebrig / 10))
+      .replace('{q}', { 2: 'zwei', 3: 'drei', 4: 'vier' }[floor(640 / min(B.b, B.l))] || 'eins');
+  }
+  // (so many boards lie somewhere to dry at once, the way they do it today)
+  const trocken = () => ['oelen', 'waessern'].map(id => A.schluessel(id, A.STUFEN[0].wege[id], 'p'));
+  const gemessen = () => {
+    const L = FMESSEN.zeilen(E()),
+      n = L.filter(z => z.eigen != null).length;
+    return n ? `${n} von ${L.length} Schritten` : 'noch alles geschätzt';
+  };
+  // V35: how long it really takes them, step by step for a whole block (fert/fert_messen.js); empty is as estimated
+  function messen(J) {
+    const L = FMESSEN.zeilen(E()),
+      platz = Z.zahlen[trocken()[0]],
+      { std } = FMESSEN;
+    return `<p>Stoppt beim nächsten Block mit und tragt ein, was ihr wirklich braucht: alle Minuten zusammen, für den ganzen Block. Alles hier rechnet dann damit.</p>
+<table class="ff-tab ff-mess"><thead><tr><th>${J.block.n} Bretter</th><th>geschätzt</th><th>bei euch</th></tr></thead><tbody>${L.map(
+      z =>
+        `<tr><td>${esc(z.name)}</td><td>${de(z.min)} min</td><td><input type="number" min="0" step="any" inputmode="decimal" aria-label="${esc(z.name)}, Minuten für den Block" value="${z.eigen == null ? '' : round(z.eigen)}" data-mess="${z.id}"> min</td></tr>`
+    ).join(
+      ''
+    )}<tr class="sum"><td>Zusammen</td><td>${std(L.reduce((n, z) => n + z.min, 0))}</td><td>${std(FMESSEN.summe(L))}</td></tr></tbody></table>
+<div class="ff-eigen"><label>Nach dem Ölen trocknen zugleich<input type="number" min="1" step="1" inputmode="numeric" value="${platz == null ? '' : platz}" placeholder="${J.block.n}" data-platz="1"><span>Bretter</span></label></div>
+<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${platz != null || L.some(z => z.eigen != null) ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>`;
   }
   // V33: what one board costs, today and tomorrow side by side
   function spalten(J) {
@@ -368,11 +372,13 @@ ${kauf}`;
       const st = A.STUFEN.find(q => q.id === Z.stufe);
       L[st ? 2 : 1] = { id: Z.stufe, name: st ? st.name : 'Eure Mischung', J };
     }
-    // today it is the generator; tomorrow what is chosen in the fold „Strom“ – a battery leaves to the petrol only what it is too weak for
+    // today it is the generator, or the battery they have by now; tomorrow what is chosen in the fold „Strom“ – a battery leaves to the petrol only what it is too weak for
+    const akku = GGFTREPPE.akku({ Z });
     for (const q of L) {
       q.K = q.J.kosten;
-      if (q.id === 'heute' || GGFSTROM.Z.q === 'benzin') continue;
-      const strom = GGFSTROM.rechne(q.J).rest.eur;
+      const wahl = q.id !== 'heute' && GGFSTROM.Z.q !== 'benzin';
+      if (!wahl && !akku) continue;
+      const strom = (wahl ? GGFSTROM.rechne(q.J) : FSTROM.rechne(q.J, akku)).rest.eur;
       q.K = Object.assign({}, q.K, { strom, alles: q.K.alles - q.K.strom + strom });
     }
     return L;
@@ -406,7 +412,7 @@ ${kauf}`;
   }
   function geld(R) {
     const { J, gegen, davor, allein } = R,
-      oben = `${kostenTafel(J)}<p class="gg-leise">Ohne Lieferung und ohne die Maschinen selbst. ${GGFSTROM.Z.q === 'benzin' ? '' : `Die Spalten rechts rechnen mit Akku und Sonne (${esc(GGFSTROM.rechne(J).Q.kurz)}), wie unter „Strom“ gewählt. `}Heute läuft der Stromerzeuger je Brett ${de(R.H.kraft.std * 60)} Minuten und braucht ${de(R.H.kraft.liter, 1)} Liter (angenommen).</p>`;
+      oben = `${kostenTafel(J)}<p class="gg-leise">Ohne Lieferung und ohne die Maschinen selbst. ${GGFSTROM.Z.q === 'benzin' ? '' : `Die Spalten rechts rechnen mit Akku und Sonne (${esc(GGFSTROM.rechne(J).Q.kurz)}), wie unter „Strom“ gewählt. `}${GGFTREPPE.akku({ Z }) ? '' : `Heute läuft der Stromerzeuger je Brett ${de(R.H.kraft.std * 60)} Minuten und braucht ${de(R.H.kraft.liter, 1)} Liter (angenommen).`}</p>`;
     if (!gegen) return oben;
     const nach = gegen.L.slice().sort((a, b) => b.eur[1] - a.eur[1]);
     return `${oben}<table class="ff-tab"><tbody>${nach
@@ -435,7 +441,7 @@ ${kauf}`;
       fs = fraeseSatz(J);
     const B = Z.B;
     return `<div class="ff-stufen" role="group" aria-label="Stufe">${A.STUFEN.map(s => `<button type="button" data-stufe="${s.id}" aria-pressed="${s.id === Z.stufe}">${esc(s.name)}</button>`).join('')}</div>
-<p class="ff-satz">${st ? esc(st.satz) : 'Eigene Mischung.'}</p>
+<p class="ff-satz">${st ? (st.id === 'heute' && Z.hat.length ? `So arbeitet ihr jetzt, mit ${Z.hat.length === 1 ? 'einer Neuerung' : `${Z.hat.length} Neuerungen`} seit dem Anfang.` : esc(st.satz)) : 'Eigene Mischung.'}</p>
 <div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
 <div class="ff-neben" title="Holz, Verbrauch, Benzin und eure Zeit">${spalten(J)
       .map(
@@ -448,7 +454,8 @@ ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
 ${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : J.cnc ? `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>` : ''}</div>
 ${teile.steht || ''}
 ${kette(J)}
-${tipps(R)}
+${GGFTREPPE.html(KK, R)}
+${auf('messen', 'Messen', gemessen(), () => messen(J))}
 ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.h / 10, 1)} cm`, teile.brett || (() => ''))}
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
 ${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
@@ -476,6 +483,16 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     }
     merke();
   }
+  // a fold opened from elsewhere: the page is drawn anew first, then one goes down to it
+  function hin(id) {
+    if (window.GG && GG.falt) GG.falt.setze('fert:' + id, true);
+    else falten[id] = true;
+    setTimeout(() => {
+      const q = document.querySelector(`#ggfertigung .ff-falt [data-falt="${id}"]`);
+      if (q) q.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 60);
+    return true;
+  }
   function klick(e) {
     const b = e.target.closest('button,[data-gr]');
     if (!b) return false;
@@ -500,7 +517,12 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       F.schritt = F.schritt === d.schritt ? null : d.schritt;
       return true;
     }
-    if (d.kraft) return GGFSTROM.klick(d, rechnung().J); // feat/natur-werkstrom
+    if (d.habe || d.nicht) return GGFTREPPE.klick(d, KK);
+    if (d.kraft) {
+      const neu = GGFSTROM.klick(d, rechnung().J); // feat/natur-werkstrom
+      alt = null;
+      return d.akt === 'strom' ? hin('strom') : neu;
+    }
     if (d.falt) {
       if (window.GG && GG.falt) GG.falt.setze('fert:' + d.falt, !GG.falt.offen('fert:' + d.falt));
       else falten[d.falt] = !falten[d.falt];
@@ -511,22 +533,17 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       return true;
     }
     if (d.akt === 'kosten') {
-      // (the page is drawn anew first, then one goes down to it)
-      if (window.GG && GG.falt) GG.falt.setze('fert:geld', true);
-      else falten.geld = true;
-      setTimeout(() => {
-        const q = document.querySelector('#ggfertigung .ff-falt [data-falt="geld"]');
-        if (q) q.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      }, 60);
-      return true;
+      return hin('geld');
     }
     if (d.akt === 'zahl-weg') {
       for (const k of Object.keys(Z.zahlen)) if (k.startsWith(d.id)) delete Z.zahlen[k];
       merke();
       return true;
     }
-    if (d.akt === 'plan-weg') {
-      Z.plan = null;
+    if (d.akt === 'messen-weg') {
+      for (const s of A.SCHRITTE) for (const w of s.wege) delete Z.zahlen[A.schluessel(s.id, w.k, 'm')];
+      for (const k of trocken()) delete Z.zahlen[k];
+      Object.assign(Z, { plan: null, tempo: {} });
       merke();
       return true;
     }
@@ -552,9 +569,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       return true;
     }
     if (d.tipp && e.type === 'change') {
-      const T = rechnung().tipps,
-        q = [...T.da, ...T.neu].find(v => v.id === d.tipp);
-      if (q) setzeWege(Object.assign({}, wege(), q.wege));
+      setzeWege(GGFTREPPE.schalte(d.tipp, KK));
       return true;
     }
     if (d.regler) {
@@ -576,10 +591,22 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       merke();
       return true;
     }
-    // (their own time for the whole block, both sides of all its blanks: all ways with the drum sander go with it)
-    if (d.plan && e.type === 'change') {
-      const v = parseFloat(String(t.value).replace(',', '.'));
-      Z.plan = v > 0 ? max(0.05, min(10, v / A.planen(Z.B, Z.laden))) : null;
+    // (their own minutes for a whole block; the drum sander keeps its factor in `plan`: all ways with it go along)
+    if (d.mess && e.type === 'change') {
+      const f = FMESSEN.faktor(E(), d.mess, parseFloat(String(t.value).replace(',', '.')));
+      for (const id of d.mess === 'planen-o' ? ['planen-o', 'planen-u'] : [d.mess])
+        for (const w of A.SCHRITTE.find(s => s.id === id).wege) delete Z.zahlen[A.schluessel(id, w.k, 'm')];
+      if (d.mess === 'planen-o') Z.plan = f;
+      else if (f) Z.tempo[d.mess] = f;
+      else delete Z.tempo[d.mess];
+      merke();
+      return true;
+    }
+    if (d.platz && e.type === 'change') {
+      const v = round(+t.value);
+      for (const k of trocken())
+        if (v > 0) Z.zahlen[k] = min(200, v);
+        else delete Z.zahlen[k];
       merke();
       return true;
     }
@@ -597,8 +624,16 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     setzeWege(Object.assign({}, wege(), { [id]: k }));
     return wege();
   }
+  // „Zusehen“: the ways up to this step of the staircase, and where the story begins
+  function seh(id) {
+    const q = GGFTREPPE.seh(id, KK);
+    setzeWege(q.wege);
+    return q.ab ? { ab: q.ab } : {};
+  }
+  const KK = { Z, F, E, wege, setzeWege, merke, fuelle, de, eur, esc };
   return {
     waehle,
+    seh,
     Z,
     F,
     E,

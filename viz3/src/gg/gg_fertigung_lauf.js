@@ -11,7 +11,6 @@ import { markDirty } from '../core/assets.js';
 import { SAVE } from '../core/save.js';
 import { toast } from '../audio/audio.js';
 import { P } from '../game/walkable.js';
-import { FABLAUF as A } from '../fert/fert_ablauf.js';
 import { FPLAN } from '../fert/fert_plan.js';
 import { FLAUF } from '../fert/fert_lauf.js';
 import { WPLATZ } from '../werk/platz.js';
@@ -139,7 +138,6 @@ export const GGFLAUF = (() => {
     const h = p.stunden.reduce((s, e) => s + e, 0) - q.stunden.reduce((s, e) => s + e, 0);
     return h > 0.15 ? `−${round((h * 60) / 5) * 5} min Arbeit` : null;
   }
-  const PACK = { kontrolle: 'lehre', verpacken: 'platz' };
   function tipps(J, p, W) {
     const satz = K.Z.satz,
       ab = (eur, min1) => {
@@ -191,22 +189,6 @@ export const GGFLAUF = (() => {
         `Ein Wagen in Tischhöhe, zwei Böden, große Rollen mit Bremse. Er spart nur ${de(max(1, round(W.min - W.wagen.min)))} ${W.min - W.wagen.min < 1.5 ? 'Minute' : 'Minuten'} je Block. Aber den Block mit seinen ${de(round(J.block.kilo))} kg trägt niemand mehr, und die Bretter liegen nie auf dem Boden.`,
         Z.an.wagen,
         'schont den Rücken'
-      );
-    // (these two are ways of the chain itself: switched there, they count everywhere)
-    const an = Object.entries(PACK).every(([k, v]) => J.S[k].weg === v),
-      ohne = an ? A.rechne(K.E(Object.assign({}, K.wege(), { kontrolle: 'auge', verpacken: 'hand' }))) : J,
-      nach = an ? J : A.rechne(K.E(Object.assign({}, K.wege(), PACK))),
-      m = ohne.S.kontrolle.m + ohne.S.verpacken.m - nach.S.kontrolle.m - nach.S.verpacken.m,
-      eur = [120, 320];
-    if (an || (J.S.kontrolle.weg === 'auge' && J.S.verpacken.weg === 'hand'))
-      dazu(
-        'pack',
-        'Ein Platz zum Prüfen und Packen',
-        eur,
-        'Ein Anschlag mit den drei Brettmaßen zeigt sofort, ob es passt. Eine Lampe flach von der Seite zeigt jeden Schleifkringel. Daneben die drei Kartongrößen gefaltet, Papier, Pflegezettel und Klebeband, alles im Griff. Dann alle Bretter hintereinander.',
-        an,
-        `−${de(m, 1)} min je Brett`,
-        ab(eur, m)
       );
     return T;
   }
@@ -610,14 +592,9 @@ ${T.length ? `<h5>Das macht es leichter</h5>${T.map(zeile).join('')}` : ''}
     const t = e.target,
       id = t.dataset && t.dataset.lauf;
     if (!id || e.type !== 'change') return false;
-    if (id === 'pack') {
-      const w = t.checked ? PACK : { kontrolle: 'auge', verpacken: 'hand' };
-      for (const [k, v] of Object.entries(w)) K.waehle(k, v);
-    } else {
-      if (t.checked) Z.an[id] = true;
-      else delete Z.an[id];
-      merke();
-    }
+    if (t.checked) Z.an[id] = true;
+    else delete Z.an[id];
+    merke();
     return true;
   }
   return { falte, html, klick, eingabe, zeige, umstellen, zurueck, plan, wege, tipps, sauber, Z, F, abs, get band() { return N.g; } }; // prettier-ignore

@@ -22,7 +22,7 @@ import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FABLAUF = (() => {
   const { max, min, floor, ceil, round } = Math;
   const TAG = 1440;
-  const { SCHRITTE, BEI, GRUPPEN, STUFEN, TIPPS, NEU } = FWEGE;
+  const { SCHRITTE, BEI, GRUPPEN, STUFEN, TIPPS, NEU, ANFANG, stand } = FWEGE;
   const NACH = new Map(SCHRITTE.map(s => [s.id, s]));
   const FRAES = SCHRITTE.filter(s => s.wege.some(q => q.cnc)).map(s => s.id); // what the router's one program does
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
@@ -98,6 +98,8 @@ export const FABLAUF = (() => {
         })
       ),
       eigen = (s, k, f, v) => (Z[schluessel(s, k, f)] == null ? v : +Z[schluessel(s, k, f)]),
+      // (so many times as long as estimated a step takes them, whichever way they do it: fert/fert_messen.js. What a machine does by itself has its own pace)
+      tempo = (s, W) => (W.cnc || W.art === 'auto' ? 1 : (E.tempo && E.tempo[s]) || 1),
       // what the arm cannot serve – too heavy, too long, too thin – hands lay in, and the router waits for them again
       nein = wege.wenden === 'arm' ? FZELLE.kann(FBRETT.roh(B)) : '';
     const schritte = [],
@@ -115,8 +117,8 @@ export const FABLAUF = (() => {
           weg: W.k,
           W,
           da,
-          m: da ? eigen(s.id, W.k, 'm', q.m) : 0,
-          a: da ? eigen(s.id, W.k, 'a', q.a) : 0,
+          m: da ? eigen(s.id, W.k, 'm', q.m * tempo(s.id, W)) : 0,
+          a: da ? eigen(s.id, W.k, 'a', q.a * tempo(s.id, W)) : 0,
           r: da ? W.r : 0,
           w: da ? eigen(s.id, W.k, 'w', q.w) : 0,
           p: eigen(s.id, W.k, 'p', q.p),
@@ -229,8 +231,7 @@ export const FABLAUF = (() => {
       });
     }
     grenzen.sort((a, b) => a.kap - b.kap);
-    const proTag = grenzen[0].kap,
-      ganzTag = max(0.1, proTag);
+    const proTag = grenzen[0].kap;
     // ---- money and power
     // (the machines run on a petrol generator, one after the other: Falko, 24.12.2026, 16:29. What it drinks: fert/fert_strom.js)
     const preis = E.liter == null ? VOR.liter : E.liter, // € for a litre of petrol
@@ -273,7 +274,13 @@ export const FABLAUF = (() => {
       return Object.assign({ id: g.id, name: g.name, kurz: g.kurz, ids }, ids.length ? engste(ids) : {});
     }).filter(g => g.ids.length);
     const warten = schritte.reduce((n, z) => n + z.w, 0);
-    const minuten = hand + ruest / max(1, floor(ganzTag)),
+    // setting up: all blanks of a block go through a step one after the other, so it is done once for a block – or once more for every further day the step takes
+    const tageJe = z => {
+        const min1 = z.W.cnc ? cnc.min + cnc.steht : max(z.m, z.a);
+        return max(1, ceil((M.n * min1) / T - 0.1));
+      },
+      einrichten = schritte.reduce((n, z) => n + (z.r ? (z.r * tageJe(z)) / M.n : 0), 0);
+    const minuten = hand + einrichten,
       eiche = M.P.preis / M.n, // € of oak in one board, without the delivery
       strom = kraft.eur,
       arbeit = (minuten / 60) * (E.satz == null ? VOR.satz : E.satz);
@@ -418,6 +425,8 @@ export const FABLAUF = (() => {
     STUFEN,
     TIPPS,
     NEU,
+    ANFANG,
+    stand,
     VOR,
     FRAES,
     rechne,

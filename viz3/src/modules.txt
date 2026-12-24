@@ -397,6 +397,8 @@ fert/fert_wege.js           # v29b every step of a board and the ways it can be 
 fert/fert_strom.js          # natur-werkstrom where the workshop's power comes from: petrol, a battery, the sun – what every machine draws, how long it lasts – pure (FSTROM)
 fert/fert_ablauf.js         # v25-fertigung the chain reckoned: minutes, waiting, money, where it jams, what each proposal brings – pure (FABLAUF)
 # feat/natur-aufbau
+fert/fert_messen.js         # v35 the shop as it really is: a sheet to take along, and what was timed on it (FMESSEN)
+fert/fert_treppe.js         # v35 from today's workshop to tomorrow's, one step after the other, each on top of those before it (FTREPPE)
 fert/fert_plan.js           # v34 a block of boards on the clock: who does what when, alone or in pairs (FPLAN)
 fert/fert_lauf.js           # v34 how far everything is carried in the workshop, a layout with short ways (FLAUF)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
@@ -706,6 +708,7 @@ gg/gg_fertigung_aggregat.js # v34 the generator and its one long cord to whateve
 gg/gg_fertigung_hand.js     # v30 from the blank to the sanded board by hand, at the machines of the workshop and on a bench – to watch (GGFWERK)
 gg/gg_fertigung_fraese.js   # v25-fertigung the router at work: moving parts, the board that changes, chips, hose, camera, one strip (GGFRAESE)
 gg/gg_fertigung_strom.js     # natur-werkstrom „Strom“ in the sheet: petrol today, the power stations, the sun, the money, into the garden (GGFSTROM)
+gg/gg_fertigung_treppe.js   # v35 „Stück für Stück besser“ in the sheet: the staircase, switches, „Zusehen“, „Haben wir jetzt“ (GGFTREPPE)
 gg/gg_fertigung_kette.js    # v25-fertigung the sheet's first page: minutes per board, where it jams, stages, steps, money, own numbers (GGFKETTE)
 gg/gg_fertigung_brett.js    # v25-fertigung the board designed: sliders, the board itself in the picture, one page to print (GGFBRETT)
 gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into the garden in one step, the view there, the way of the wood (GGFPLATZ)
