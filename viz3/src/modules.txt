@@ -397,6 +397,7 @@ fert/fert_wege.js           # v29b every step of a board and the ways it can be 
 fert/fert_strom.js          # natur-werkstrom where the workshop's power comes from: petrol, a battery, the sun – what every machine draws, how long it lasts – pure (FSTROM)
 fert/fert_ablauf.js         # v25-fertigung the chain reckoned: minutes, waiting, money, where it jams, what each proposal brings – pure (FABLAUF)
 # feat/natur-aufbau
+fert/fert_messen.js         # v35 the shop as it really is: a sheet to take along, and what was timed on it (FMESSEN)
 fert/fert_treppe.js         # v35 from today's workshop to tomorrow's, one step after the other, each on top of those before it (FTREPPE)
 fert/fert_plan.js           # v34 a block of boards on the clock: who does what when, alone or in pairs (FPLAN)
 fert/fert_lauf.js           # v34 how far everything is carried in the workshop, a layout with short ways (FLAUF)

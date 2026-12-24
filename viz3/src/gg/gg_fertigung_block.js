@@ -1547,7 +1547,16 @@ export const GGFBLOCK = (() => {
     // (a table saw leans no further than 45 degrees: a flatter bevel is for the router)
     if (we.schweizer !== 'cnc' && B.winkel < 45) Object.assign(B, { winkel: 45, flach: true });
     const lang = wege =>
-      FABLAUF.rechne({ B, wege, plan: o.plan, zahlen: o.zahlen, laden: o.laden, liter: o.liter, satz: o.satz });
+      FABLAUF.rechne({
+        B,
+        wege,
+        plan: o.plan,
+        zahlen: o.zahlen,
+        tempo: o.tempo,
+        laden: o.laden,
+        liter: o.liter,
+        satz: o.satz,
+      });
     S.zeit = { jetzt: lang(we), heute: lang(FABLAUF.STUFEN[0].wege) };
     const MIN = Object.fromEntries(S.zeit.jetzt.schritte.map(q => [q.id, q.m])),
       A = (S.A = FBLOCK.ablauf(B, {

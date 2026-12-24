@@ -308,14 +308,15 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
     off: () => markDirty(),
   });
   // ---------------------------------------------------------------- one page for the shop ----------------------------------------------------------------
-  function ruestblatt() {
+  const ruestblatt = () => seite(FBLATT.blatt(K.Z.B, { mass: K.Z.messen }));
+  function seite(html) {
     const w = window.open('', '_blank');
     if (!w) {
       toast('Der Browser hat das Fenster nicht geöffnet. Bitte Fenster für diese Seite erlauben.', 4200);
       return false;
     }
     w.document.open();
-    w.document.write(FBLATT.blatt(K.Z.B, { mass: K.Z.messen }));
+    w.document.write(html);
     w.document.close();
     // the page itself carries no script: its button is answered from here
     w.document.addEventListener(
@@ -324,6 +325,6 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
     );
     return true;
   }
-  return { S, html, wahl, klick, eingabe, an, ruestblatt, kurz, takt };
+  return { S, html, wahl, klick, eingabe, an, ruestblatt, seite, kurz, takt };
 })();
 window.GGFBRETT = GGFBRETT;

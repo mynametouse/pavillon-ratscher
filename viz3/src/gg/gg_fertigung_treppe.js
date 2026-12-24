@@ -146,7 +146,7 @@ export const GGFTREPPE = (() => {
       da.length || G.length
         ? `<h5>Mit euren Maschinen</h5>${da.map((s, i) => zeile(s, i + 1)).join('')}${G.map(t => zeile(t, 0)).join('')}`
         : ''
-    }${neu.length || sonne ? `<h5>Mit neuen Geräten</h5>${neu.map((s, i) => zeile(s, da.length + i + 1)).join('')}${sonne}` : ''}${anders}<p class="gg-leise">Der Haken rechnet es oben mit. „Haben wir jetzt“ macht es zu eurem Heute. Die Minuten sind geschätzt: Stoppt einmal mit und tragt eure Zahlen oben beim Schritt ein.</p></section>`;
+    }${neu.length || sonne ? `<h5>Mit neuen Geräten</h5>${neu.map((s, i) => zeile(s, da.length + i + 1)).join('')}${sonne}` : ''}${anders}<p class="gg-leise">Der Haken rechnet es oben mit. „Haben wir jetzt“ macht es zu eurem Heute. Die Minuten sind geschätzt, bis ihr unter „Messen“ eure eigenen eintragt.</p></section>`;
   }
   function klick(d, K) {
     if (d.habe) {

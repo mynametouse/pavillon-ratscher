@@ -23,3 +23,9 @@
 .ff-hat { display: grid; gap: 3px; padding: 8px 11px 9px; border-radius: 10px; background: var(--plate); }
 .ff-hat span { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; }
 .ff-hat small, .ff-hat .ff-link { font-size: 11.5px; color: var(--muted); }
+/* „Messen“: what they timed, step by step for a whole block */
+.ff-mess { margin-top: 8px; }
+.ff-mess th { padding: 0 0 3px; font-size: 11.5px; font-weight: 500; color: var(--muted); text-align: left; }
+.ff-mess :is(th, td) + :is(th, td) { text-align: right; padding-left: 10px; white-space: nowrap; }
+.ff-mess input { width: 52px; height: 24px; box-sizing: border-box; padding: 0 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: 500 12px/1 var(--f-body); text-align: right; -moz-appearance: textfield; }
+.ff-mess input::-webkit-inner-spin-button { display: none; }

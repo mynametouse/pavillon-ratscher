@@ -231,3 +231,17 @@ Drei Teile, je mit eigener Seite:
 Zusammengeführt: Die Spalten „Schneller“ und „Mit Fräse“ der Kosten je Brett rechnen mit der Stromquelle, die in der Falte „Strom“ gewählt ist (`GGFKETTE` `spalten`), „Heute“ rechnet mit dem Stromerzeuger. `FABLAUF.rechne().kraft` gibt Benzin und Laufzeit, `.preis` den Preis je Liter aus „Meine Zahlen“.
 
 **V33 online seit 24.12.2026, 17:41** (4059ebe84): Prüfpaket 51621991830, Prüfen 51621990620, Feature 51621996705.
+
+## V35: Stück für Stück besser (24.12.2026)
+
+Falko, 24.12., 17:17: „… dass wir anhand dieses digitalen Zwillings unserer Werkstatt und unseres Herstellungsprozesses erstmal digital beobachten möchten, wie wir heute herstellen und dann Stück für Stück uns verbessern mit neuen Geräten, Maschinen und so weiter.“
+
+- **Beobachten.** In „Vom Block zum Brett“ steht bei jedem Schritt, wie viele Minuten er je Brett braucht, und in einer neuen Stufe daneben, wie viele es heute sind (`dauert` in `gg/gg_fertigung_block.js`). Am Ende steht die Summe, ebenfalls gegen heute.
+- **Die Treppe** (`fert/fert_treppe.js` `FTREPPE.bau`, `gg/gg_fertigung_treppe.js` `GGFTREPPE`) ersetzt die beiden Listen „Schneller mit euren Maschinen“ und „Mit einer neuen Maschine“. Jeder Vorschlag wird auf alle davor gerechnet: erst, was mit den vorhandenen Maschinen geht, dann die neuen, und immer der als Nächstes, der nach den wenigsten Brettern bezahlt ist. Unter einer halben Minute oder 15 Cent je Brett ist es keine Stufe. Was nur besser hält (Pressrahmen, `gut`), steht ohne Nummer dabei. Was jemand anderes oder eine andere Maschine statt einer Stufe machen könnte (Tischler, Breitbandschleifer, Frästisch), steht unter „Andere Wege“, für sich gegen heute gerechnet.
+- **„Zusehen“** stellt alle Stufen bis dahin ein und öffnet den Film genau an dem Schritt.
+- **„Haben wir jetzt“** macht einen Vorschlag zum Teil von heute: `Z.hat` in `pav-fertigung-v1` (`{ id, am }`, bei der Powerstation auch `q` und `n`), `FWEGE.stand(ids)` setzt daraus die Wege der Stufen „Heute“ und „Schneller“. Alles andere liest `STUFEN[0].wege` und geht damit von selbst mit, auch der Film und der Zeitplan. In der Treppe stehen die alten Stände grau vor „Heute“. „doch nicht“ nimmt es zurück.
+- **Portalfräse:** Auf alle Stufen davor gerechnet bringt sie noch 15 Minuten je Brett und ist nach rund 1.400 Brettern bezahlt. Käme sie zuerst, wären es 37 Minuten und rund 480 Bretter. Beides steht im Blatt.
+
+Mittleres Brett (39,8 × 25 × 3 cm): heute 89 Minuten und 61 €, mit euren Maschinen und 120 bis 430 € für Kleinteile 48 Minuten und 42 €, dazu Hubtisch und Portalfräse 32 Minuten und 35 €.
+
+Prüfungen: `viz3/test/unit/fert_treppe.test.mjs`, `natur_fertigung:kette` (Treppe, Schalter, „Haben wir jetzt“).

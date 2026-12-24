@@ -98,6 +98,8 @@ export const FABLAUF = (() => {
         })
       ),
       eigen = (s, k, f, v) => (Z[schluessel(s, k, f)] == null ? v : +Z[schluessel(s, k, f)]),
+      // (so many times as long as estimated a step takes them, whichever way they do it: fert/fert_messen.js. What a machine does by itself has its own pace)
+      tempo = (s, W) => (W.cnc || W.art === 'auto' ? 1 : (E.tempo && E.tempo[s]) || 1),
       // what the arm cannot serve – too heavy, too long, too thin – hands lay in, and the router waits for them again
       nein = wege.wenden === 'arm' ? FZELLE.kann(FBRETT.roh(B)) : '';
     const schritte = [],
@@ -115,8 +117,8 @@ export const FABLAUF = (() => {
           weg: W.k,
           W,
           da,
-          m: da ? eigen(s.id, W.k, 'm', q.m) : 0,
-          a: da ? eigen(s.id, W.k, 'a', q.a) : 0,
+          m: da ? eigen(s.id, W.k, 'm', q.m * tempo(s.id, W)) : 0,
+          a: da ? eigen(s.id, W.k, 'a', q.a * tempo(s.id, W)) : 0,
           r: da ? W.r : 0,
           w: da ? eigen(s.id, W.k, 'w', q.w) : 0,
           p: eigen(s.id, W.k, 'p', q.p),

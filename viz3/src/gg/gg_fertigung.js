@@ -13,6 +13,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { WPREIN } from '../werk/platz_rein.js';
 import { WPLATZ } from '../werk/platz.js';
 import { FPLATZ } from '../fert/fert_platz.js';
+import { FMESSEN } from '../fert/fert_messen.js';
 import { FBLENDE, GGFRAESE } from './gg_fertigung_fraese.js';
 import { GGFKETTE } from './gg_fertigung_kette.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
@@ -82,6 +83,7 @@ export const GGFERTIGUNG = (() => {
                 plan: K.Z.plan || 1,
                 laden: K.Z.laden,
                 zahlen: K.Z.zahlen,
+                tempo: K.Z.tempo,
                 fraese,
                 stelle,
                 steht: () => !!meine('fert-fraese'),
@@ -143,6 +145,7 @@ export const GGFERTIGUNG = (() => {
       if (akt === 'stelle') return void stelle();
       if (akt === 'block') return void block();
       if (akt === 'seh') return void block(K.seh(b.dataset.seh)); // (a step of the staircase, right where one sees it: gg/gg_fertigung_treppe.js)
+      if (akt === 'messblatt') return void GGFBRETT.seite(FMESSEN.blatt(K.E()));
       if (akt === 'einrichten') return void einrichten();
       if (akt === 'folgen') return void folgen();
       if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
@@ -179,7 +182,7 @@ export const GGFERTIGUNG = (() => {
       wer =
         f &&
         Object.entries(f.dataset || {}).find(([k]) =>
-          /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs|bedarf|tipp\w*|lauf\w*)$/.test(k)
+          /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs|bedarf|mess|tipp\w*|lauf\w*)$/.test(k)
         );
     e.innerHTML = `${GGORD.kopf('fertigung', 'data-akt="zu"')}
 <div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true, fraese: !!meine('fert-fraese'), lauf: GGFLAUF.falte })}</div>`;

@@ -15,6 +15,7 @@ import { GGFDRUCK } from './gg_fertigung_druck.js';
 import { GGFSTROM } from './gg_fertigung_strom.js'; // feat/natur-werkstrom
 import { FSTROM } from '../fert/fert_strom.js';
 import { GGFTREPPE } from './gg_fertigung_treppe.js';
+import { FMESSEN } from '../fert/fert_messen.js';
 export const GGFKETTE = (() => {
   const { max, min, round, floor, abs } = Math;
   const KEY = 'pav-fertigung-v1',
@@ -44,6 +45,7 @@ export const GGFKETTE = (() => {
     laden: FPLATTE.LADEN[0].id, // where the panels come from
     zahlen: {},
     plan: null, // so many times as long as reckoned it takes them to grind the blanks of a block level
+    tempo: {}, // the same for every other step they have timed: { saegen: 1.2 }
     B: null,
     bedarf: { klein: 0, mittel: 20, gross: 0 }, // so many boards one wants to make: the shopping list of the block
     messen: 'tippen', // how the router learns the size of a blank: typed in at the stop, or 'taster': the radio probe
@@ -57,7 +59,7 @@ export const GGFKETTE = (() => {
     leimen: { drei: 'zwingen', neun: 'geraet' },
   };
   function sauber(v) {
-    const Z = Object.assign({}, STD, { zahlen: {}, hat: [] });
+    const Z = Object.assign({}, STD, { zahlen: {}, hat: [], tempo: {} });
     if (!obj(v) || v.v !== 1) return Z;
     if ((v.seit >= 2 || v.stufe !== 'halb') && (A.STUFEN.some(s => s.id === v.stufe) || v.stufe === 'eigen'))
       Z.stufe = v.stufe;
@@ -80,6 +82,8 @@ export const GGFKETTE = (() => {
       for (const [k, x] of Object.entries(v.zahlen).slice(0, 80))
         if (/^[a-z-]+\.[a-z]+\.[mawp]$/.test(k) && Number.isFinite(+x)) Z.zahlen[k] = max(0, min(20000, +x));
     Z.plan = v.plan > 0 ? zahl(v.plan, 0.05, 10, null) : null;
+    if (obj(v.tempo))
+      for (const s of A.SCHRITTE) if (v.tempo[s.id] > 0) Z.tempo[s.id] = zahl(v.tempo[s.id], 0.05, 20, 1);
     if (obj(v.B)) Z.B = FBRETT.ok(v.B);
     Z.bedarf = Object.assign({}, STD.bedarf);
     if (obj(v.bedarf)) for (const g of FBLOCK.GROESSEN) Z.bedarf[g.id] = round(zahl(v.bedarf[g.id], 0, 999, 0));
@@ -117,6 +121,7 @@ export const GGFKETTE = (() => {
     laden: Z.laden,
     zahlen: Z.zahlen,
     plan: Z.plan || 1,
+    tempo: Z.tempo,
   });
   let alt = null;
   function rechnung() {
@@ -334,11 +339,24 @@ ${kauf}`;
       .replace('{r}', de(P.uebrig / 10))
       .replace('{q}', { 2: 'zwei', 3: 'drei', 4: 'vier' }[floor(640 / min(B.b, B.l))] || 'eins');
   }
-  // how long the drum sander takes for a whole block: their own hours, all ways with it go along
-  const planzeit = () =>
-    A.TROMMEL.includes(wege()['planen-o'])
-      ? `<div class="ff-eigen ff-planzeit"><label>Einen Block plan schleifen, wie bisher<input type="number" min="0" step="any" inputmode="decimal" value="${String(round(A.planen(Z.B, Z.laden) * (Z.plan || 1) * 10) / 10)}" data-plan="1"><span>Std.</span></label>${Z.plan ? '<button type="button" class="ff-link" data-akt="plan-weg">zurücksetzen</button>' : ''}</div>`
-      : '';
+  const gemessen = () => {
+    const L = FMESSEN.zeilen(E()),
+      n = L.filter(z => z.eigen != null).length;
+    return n ? `${n} von ${L.length} Schritten` : 'noch alles geschätzt';
+  };
+  // V35: how long it really takes them, step by step for a whole block (fert/fert_messen.js); empty is as estimated
+  function messen(J) {
+    const L = FMESSEN.zeilen(E()),
+      { std } = FMESSEN;
+    return `<p>Stoppt beim nächsten Block mit und tragt ein, was ihr wirklich braucht: alle Minuten zusammen, für den ganzen Block. Alles hier rechnet dann damit.</p>
+<table class="ff-tab ff-mess"><thead><tr><th>${J.block.n} Bretter</th><th>geschätzt</th><th>bei euch</th></tr></thead><tbody>${L.map(
+      z =>
+        `<tr><td>${esc(z.name)}</td><td>${std(z.min)}</td><td><input type="number" min="0" step="any" inputmode="decimal" aria-label="${esc(z.name)}, Minuten für den Block" value="${z.eigen == null ? '' : round(z.eigen)}" data-mess="${z.id}"> min</td></tr>`
+    ).join(
+      ''
+    )}<tr class="sum"><td>Zusammen</td><td>${std(L.reduce((n, z) => n + z.min, 0))}</td><td>${std(FMESSEN.summe(L))}</td></tr></tbody></table>
+<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${L.some(z => z.eigen != null) ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>`;
+  }
   // V33: what one board costs, today and tomorrow side by side
   function spalten(J) {
     const L = ['heute', 'schnell', 'halb'].map(id => {
@@ -432,7 +450,8 @@ ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
 ${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : J.cnc ? `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>` : ''}</div>
 ${teile.steht || ''}
 ${kette(J)}
-${GGFTREPPE.html(KK, R)}${planzeit()}
+${GGFTREPPE.html(KK, R)}
+${auf('messen', 'Messen', gemessen(), () => messen(J))}
 ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.h / 10, 1)} cm`, teile.brett || (() => ''))}
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
 ${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
@@ -517,8 +536,9 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       merke();
       return true;
     }
-    if (d.akt === 'plan-weg') {
-      Z.plan = null;
+    if (d.akt === 'messen-weg') {
+      for (const s of A.SCHRITTE) for (const w of s.wege) delete Z.zahlen[A.schluessel(s.id, w.k, 'm')];
+      Object.assign(Z, { plan: null, tempo: {} });
       merke();
       return true;
     }
@@ -566,10 +586,14 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       merke();
       return true;
     }
-    // (their own time for the whole block, both sides of all its blanks: all ways with the drum sander go with it)
-    if (d.plan && e.type === 'change') {
-      const v = parseFloat(String(t.value).replace(',', '.'));
-      Z.plan = v > 0 ? max(0.05, min(10, v / A.planen(Z.B, Z.laden))) : null;
+    // (their own minutes for a whole block; the drum sander keeps its factor in `plan`: all ways with it go along)
+    if (d.mess && e.type === 'change') {
+      const f = FMESSEN.faktor(E(), d.mess, parseFloat(String(t.value).replace(',', '.')));
+      for (const id of d.mess === 'planen-o' ? ['planen-o', 'planen-u'] : [d.mess])
+        for (const w of A.SCHRITTE.find(s => s.id === id).wege) delete Z.zahlen[A.schluessel(id, w.k, 'm')];
+      if (d.mess === 'planen-o') Z.plan = f;
+      else if (f) Z.tempo[d.mess] = f;
+      else delete Z.tempo[d.mess];
       merke();
       return true;
     }
