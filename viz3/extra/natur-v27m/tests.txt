@@ -1,7 +1,3 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V30: der ganze Weg von Hand zum Zusehen, vom Rohling bis zum letzten Schliff
-natur_fertigung:hand
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V30: der ganze Weg von Hand zum Zusehen. Die übrigen Teile waren für dasselbe Programm grün (Lauf 51590423503)
 natur_fertigung:block
-natur_fertigung:kette
-natur_fertigung:brett
-natur_fertigung:einrichten
-natur_fertigung:fraese
+natur_fertigung:hand

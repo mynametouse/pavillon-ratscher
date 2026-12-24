@@ -139,7 +139,7 @@ with lib.browser() as b:
         an('klotz', 0.5); an('klotz', 0.99, 12, 'klotz_drauf'); k = J("[+(GGFBLOCK.rig.block.position.y).toFixed(3), +(GGFBLOCK.rig.klotz.position.y).toFixed(3), GGFBLOCK.rig.klotz.visible, GGFBLOCK.rig.ganz.userData.mm]"); ck('the last nine centimetres stand on a wooden block of ten', k == [0.454, 0.354, True, 90], json.dumps(k)); an('scheibe-22', 0.5); an('stapel', 0.5)
         s = J("(() => { const r = GGFBLOCK.rig; return { ganz: r.ganz.userData.mm, stapel: r.stapel.G.children[0].count }; })()"); ck('twenty-two blanks on the pile, two centimetres are left', s == {'ganz': 20, 'stapel': 22}, json.dumps(s))
         E("GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'stapel').t0 + 5.6); GGFBLOCK.lauf(true); 0"); steps(20); t = E("(document.querySelector('#ggfblock .ggf-schluss') || {}).innerText"); seite('block_halt'); ck('there it waits; no router yet: it has to be set up, or on without it', E("GGFBLOCK.S.halt") == 'fraesen' and 'Die Fräse steht noch nicht' in t and 'Fräse aufstellen' in t and 'Ohne Fräse weiter' in t, str(t))
-        an('kiste', 0.35); an('kiste', 0.98, name='kiste_voll'); an('schale', 0.38); an('schale', 0.85, 14, 'schale_hinein'); an('nacht', 0.12); an('nacht', 0.75, name='nacht_spaet'); d = E("GGFBLOCK.S.dunkel"); ck('it darkens over night', 0.8 < d <= 1, str(d)); an('auf', 0.55); an('heraus', 0.8, 34); an('oelen', 0.5); ck('the cloth goes with the hand, on the lower plate', hd('greifen') and E("GGFBLOCK.rig.brett.position.y > GGFBLOCK.rig.auflage"), str(J("[GGFHAND.S.was, GGFHAND.S.da]"))); an('fertig', 0.8, 34)
+        an('kiste', 0.35); an('kiste', 0.98, name='kiste_voll'); an('schale', 0.38); an('schale', 0.85, 14, 'schale_hinein'); an('nacht', 0.12); an('nacht', 0.75, name='nacht_spaet'); d = E("GGFBLOCK.S.dunkel"); ck('it darkens over night', 0.8 < d <= 1, str(d)); an('auf', 0.55); an('heraus', 0.8, 34); an('oelen', 0.5); ck('the cloth goes with the hand, on the bench', hd('greifen') and E("Math.abs(GGFBLOCK.rig.brett.position.y - GGFWERK.brett(GGFBLOCK.rig.H).z - 0.016) < 0.002"), str(J("[GGFHAND.S.was, GGFHAND.S.da, GGFBLOCK.rig.brett.position.y]"))); an('fertig', 0.8, 34)
         E("GGFBLOCK.S.kam = 'ganz'; GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'scheibe-9').t0 + 0.4); 0"); steps(50); seite('block_ganz'); c = J("(() => { const i = GAME.R.info; i.autoReset = false; i.reset(); GAME.shot(); const a = [i.render.calls, i.render.triangles]; i.autoReset = true; return a; })()"); print('      calls and triangles', c, 'ms', E("GGFBLOCK.S.ms"), flush=True)
         # the router takes one of the blanks, trims it, and gives the story back
         E("GGFBLOCK.kapitel('fraesen'); 0"); warte(0.6, 6); ck('… the chapter „Fräsen“ says the same', J("[GGFBLOCK.S.an, GGFRAESE.S.an, GGFBLOCK.S.halt]") == [True, False, 'fraesen'] and J("GBAU.state.items.length") == n0, str(J("GGFBLOCK.S.halt")))
@@ -183,8 +183,8 @@ with lib.browser() as b:
         for _ in range(100):
             if E("GGFBLOCK.rig.hirn.fertig && !!GGFBLOCK.rig.langDa && GGFBLOCK.rig.H.da"): break
             steps(1)
-        for _ in range(60):
-            if E("GGFZWEI.da()"): break
+        for _ in range(240):
+            if E("GGFZWEI.da() && window.AVATAR && AVATAR.ready"): break
             steps(1); time.sleep(0.5)
         zwei = E("GGFZWEI.da()"); print('      the two are there' if zwei else 'note: the two are not loaded', round(time.time() - T0), 's', flush=True)
         klick('#ggfblock [data-kap="hand"]'); a = J("[GGFBLOCK.wo.s.id, GGFBLOCK.S.A.schritte.filter(s => s.kap === 'hand').map(s => s.id)]"); ck('the chapter „Von Hand“: drum, table saw, edge router, template, tilted blade, 120, water, 150, 240, 320', a == ['trommel-o', ['trommel-o', 'trommel-u', 'saeumen', 'fase', 'rille', 'schweizer', 'g120', 'wasser', 'trocken', 'k150', 'k240', 'k320']], json.dumps(a))
