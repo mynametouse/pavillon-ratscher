@@ -236,6 +236,8 @@ export const GGGENUSS = (() => {
     safe(() => g.waehle(null));
     if (GPLAN.state && !GPLAN.state.show) safe(() => GPLAN.setShow(true));
     if (document.activeElement && document.activeElement !== body) document.activeElement.blur();
+    // (a tool out of an earlier game does not hang before one's eyes; the basket and a plate are no such things)
+    safe(() => PLAY.haendeFrei(true));
     S.an = true;
     S.zeit = S.war = S.da = null;
     S.n.rein++;
@@ -282,6 +284,7 @@ export const GGGENUSS = (() => {
     S.tAb = 0;
     S.tSoll = null;
     safe(() => GGGENTUN.weg());
+    safe(() => PLAY.haendeFrei(false));
     if (ABEND.hand !== V.abend) safe(() => ABEND.alle(V.abend));
     el.wink.classList.remove('da');
     el.zurueck.classList.remove('da');
