@@ -134,7 +134,8 @@ export const GGFWERK = (() => {
     k240: { m: [252, 250, 246] },
     fein: { m: [255, 255, 255] },
   };
-  function haut(B, hell) {
+  // stift: pencil lines over the sawn face – where they are gone it is level, so nobody grinds a pass too many
+  function haut(B, hell, stift) {
     const w = hell.canvas.width,
       h = hell.canvas.height,
       R = FBRETT.roh(B),
@@ -194,6 +195,23 @@ export const GGFWERK = (() => {
             l = px * (0.4 + 0.9 * zahl(i + 29));
           q.moveTo(a, e);
           q.lineTo(a + l * cos(r), e + l * sin(r));
+        }
+        q.stroke();
+      }
+      if (stift && id === 'band') {
+        // one long line from hand, there and back
+        q.strokeStyle = 'rgba(38,40,47,0.62)';
+        q.lineWidth = px * 2.1;
+        q.lineCap = q.lineJoin = 'round';
+        q.beginPath();
+        const n = max(4, floor(R.l / 55));
+        for (let i = 0; i <= n * 24; i++) {
+          const t = i / 24,
+            hin = floor(t) % 2 ? 1 - (t % 1) : t % 1;
+          q.lineTo(
+            w * (0.05 + (0.9 * t) / n) + px * 5 * sin(t * 5.1 + 1),
+            h * (0.5 - 0.43 * cos(PI * hin)) + px * 4 * sin(t * 7.3)
+          );
         }
         q.stroke();
       }
@@ -320,7 +338,7 @@ export const GGFWERK = (() => {
     H.o.W = H.W;
     H.geo = FSTOFF.geo(H.W);
     for (const a of ['position', 'normal', 'uv', 'color']) H.geo.attributes[a].setUsage(THREE.DynamicDrawUsage);
-    H.haut = haut(B, r.hirn);
+    H.haut = haut(B, r.hirn, /^(serie|grob)$/.test(wege['planen-o']));
     H.mat = FSTOFF.holz(H.haut.tex);
     H.mesh = GGFKIT.netz(H.geo, H.mat, 'werkstueck');
     H.brett = new THREE.Group();

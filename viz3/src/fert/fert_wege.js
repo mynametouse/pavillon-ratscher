@@ -796,7 +796,7 @@ export const FWEGE = (() => {
       eur: [0, 0],
       name: 'Trommelschleifer: alle Bretter in einem Zug',
       wege: { 'planen-o': 'serie', 'planen-u': 'serie' },
-      wie: 'Je Durchgang geht nur ein Zehntelmillimeter weg, das sind rund 15 Durchgänge je Seite. Also immer alle {n} Rohlinge zusammen: {q} nebeneinander, Stoß an Stoß, einer gibt hinein, einer nimmt ab. Die Höhe stellt ihr einmal für alle, und die Enden bleiben eben.',
+      wie: 'Je Durchgang geht nur ein Zehntelmillimeter weg, das sind rund 15 Durchgänge je Seite. Also immer alle {n} Rohlinge zusammen: {q} nebeneinander, Stoß an Stoß, einer gibt hinein, einer nimmt ab. Die Höhe stellt ihr einmal für alle, und die Enden bleiben eben. Vorher mit dem Bleistift eine lange Schlangenlinie über jedes Brett: Ist sie überall weg, ist es plan, und kein Durchgang ist zu viel.',
     },
     {
       id: 'grob',
