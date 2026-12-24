@@ -239,8 +239,10 @@ export const FARBBUENDEL = (() => {
   // net and a shorter stretch of it, not three nets). altlasten: as small as those two see it – a merged bucket of boards and tools counts by its largest
   // piece (userData.fernR), not by the room it is spread over: with the walls it kept its whole net in the picture, from the village 117,000 triangles of
   // which 16,000 were to be seen; and six sizes instead of three
+  // … and what stands in a house comes last, by size again: from the gate or the village none of it is drawn (render/fern.js gehend)
   const STUFEN = [2, 1, 0.6, 0.3, 0.15], // m: the radii between them (2: CULL never leaves out anything larger)
-    NS = STUFEN.length + 1;
+    NG = STUFEN.length + 1,
+    NS = 2 * NG;
   function groesse(o) {
     const g = o.geometry,
       f = o.userData.fernR;
@@ -248,8 +250,8 @@ export const FARBBUENDEL = (() => {
     const r =
       (f > 0 ? Math.min(g.boundingSphere.radius, f) : g.boundingSphere.radius) * o.matrixWorld.getMaxScaleOnAxis();
     let k = 0;
-    while (k < NS - 1 && r < STUFEN[k]) k++;
-    return k;
+    while (k < NG - 1 && r < STUFEN[k]) k++;
+    return window.FERN && window.FERN.drinnen && window.FERN.drinnen(o) ? k + NG : k;
   }
   // see-through things are sorted by their distance: only those of one thing (a fence, a brook) are drawn together, and only with the very
   // same material – one colour over itself looks the same in any order

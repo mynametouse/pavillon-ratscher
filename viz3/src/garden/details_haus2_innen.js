@@ -43,7 +43,7 @@ const weiss = [1, 1, 1],
 // a set in one of these cloths, kept out of the style layers' own merging (garten_kit.js mergeGroup)
 const bezug = (g, S, m, name) => {
   const n = g.children.length;
-  fertig(g, S, { name, schatten: false, mat: { s: m, y: m } });
+  fertig(g, S, { name, schatten: false, mat: { s: m, y: m }, drin: 'holzhaus' });
   for (const o of g.children.slice(n)) o.userData.keep = true;
 };
 // ---- the sofa: two pads for the seat, two for the back with their buttons ----
@@ -86,14 +86,14 @@ export function bettzeug(bett, SB) {
     T.kissen(S, 0.5, 0.4, 0.13, 0xf3eee2, { knick: 0.25, paspel: 0x9fb0b8 })
   );
   S.an({ x: 0.8, y: SB.y0 + 0.24, z: z + 0.058, dreh: 92 }, () => T.faltdecke(S, 0.3, 0.62, 4, PLAID));
-  fertig(bett, S, { name: 'sofa:bett', schatten: false });
+  fertig(bett, S, { name: 'sofa:bett', schatten: false, drin: 'holzhaus' });
 }
 // ---- a rubber plant, its pot in the style's colour (into the style's layer L) ----
 export function zimmerpflanze(L, x, y, z, h, f) {
   const S = satz(516),
     n = L.children.length;
   S.an({ x, y, z, dreh: 40 }, () => T.gummibaum(S, h, h * 0.19, f));
-  fertig(L, S, { name: 'atelier:pflanze', schatten: false });
+  fertig(L, S, { name: 'atelier:pflanze', schatten: false, drin: 'holzhaus' });
   for (const o of L.children.slice(n)) o.userData.keep = true;
 }
 // ---- the enamelled shade round the pendant's bulb; its inside shines while the lamp is on (abend below) ----
@@ -106,7 +106,7 @@ export function emailschirm(L, LP) {
     n = L.children.length;
   A.an({ x: LP.x, y: LP.y, z: LP.z }, () => T.schirm2(A));
   B.an({ x: LP.x, y: LP.y, z: LP.z }, () => T.schirm2(B, true));
-  fertig(L, A, { name: 'atelier:schirm', schatten: false });
+  fertig(L, A, { name: 'atelier:schirm', schatten: false, drin: 'holzhaus' });
   fertig(L, B, { name: 'atelier:schirm:innen', schatten: false, mat: { l: SCHIRM } });
   for (const o of L.children.slice(n)) o.userData.keep = true;
 }
@@ -161,7 +161,7 @@ export function sofaDeko(deco, SB) {
   bezug(deco, A, STOFF.acc, 'sofa:kissen');
   bezug(deco, F, STOFF.fab2, 'sofa:kissen2');
   const n = deco.children.length;
-  fertig(deco, P, { name: 'sofa:decke', schatten: false });
+  fertig(deco, P, { name: 'sofa:decke', schatten: false, drin: 'holzhaus' });
   for (const o of deco.children.slice(n)) o.userData.keep = true;
 }
 // ---- the rocking chair: a cushion tied to the seat, a woollen blanket over the back; they rock with it (body: x forward, y to the left) ----
@@ -188,7 +188,7 @@ export function stuhlDeko(body) {
   );
   bezug(body, A, STOFF.fab2, 'stuhl:kissen');
   const n = body.children.length;
-  fertig(body, P, { name: 'stuhl:decke', schatten: false });
+  fertig(body, P, { name: 'stuhl:decke', schatten: false, drin: 'holzhaus' });
   for (const o of body.children.slice(n)) o.userData.keep = true;
 }
 // ---- the rug: a woven cloth that does not lie quite flat, one corner turned up a little; its pattern once over the whole of it ----
@@ -450,13 +450,14 @@ export function atelierDinge(C) {
   ])
     K.an({ x, y, z: zTop(x) + 0.002, dreh: K.z(0, 90) }, () => T.kraeuterbund(K, art, l));
   // ---- curtains at the ends of the window band, their rod on three brackets ----
+  const V = satz(519);
   {
     const z = zf + 2.13,
       x = xi0 + 0.055;
-    G.rund([x, -1.62, z], [x, 1.66, z], 0.0075, 0.0075, 0x5a4636, { k: 'g', seg: 8 });
-    for (const y of [-1.62, 1.66]) G.kugel([x, y, z], [0.014, 0.014, 0.014], 0x5a4636, { k: 'g', n: 9, m: 6 });
+    V.rund([x, -1.62, z], [x, 1.66, z], 0.0075, 0.0075, 0x5a4636, { k: 'g', seg: 8 });
+    for (const y of [-1.62, 1.66]) V.kugel([x, y, z], [0.014, 0.014, 0.014], 0x5a4636, { k: 'g', n: 9, m: 6 });
     for (const y of [-1.58, 0.0, 1.62])
-      G.rohr(
+      V.rohr(
         [
           [xi0, y, z - 0.03],
           [x - 0.012, y, z - 0.026],
@@ -471,8 +472,8 @@ export function atelierDinge(C) {
       [-1.41, 1],
       [1.3, -1],
     ])
-      G.an({ x, y, z, dreh: -90 }, () =>
-        T.vorhang(G, 0.36, s > 0 ? 1.08 : 1.02, 0xeee6d3, { band: 0.58, zu: s, streifen: 0xb98a5a })
+      V.an({ x, y, z, dreh: -90 }, () =>
+        T.vorhang(V, 0.36, s > 0 ? 1.08 : 1.02, 0xeee6d3, { band: 0.58, zu: s, streifen: 0xb98a5a })
       );
   }
   // ---- a string of lights along the window band's top and on under the roof ----
@@ -484,8 +485,9 @@ export function atelierDinge(C) {
       K.kugel(p, [0.0105, 0.0105, 0.0165], 0xffffff, { k: 'l', n: 8, m: 6 });
   }
   toepferei(C, K, G);
-  fertig(g, G, { name: 'atelier:gross', fern: 0.4, schatten: false });
-  fertig(g, K, { name: 'atelier:klein', fern: 0.13, schatten: false });
+  fertig(g, G, { name: 'atelier:gross', fern: 0.4, schatten: false, drin: 'holzhaus' });
+  fertig(g, V, { name: 'atelier:vorhang', fern: 0.6, schatten: false }); // (altlasten: without drin – at the window one sees them from afar)
+  fertig(g, K, { name: 'atelier:klein', fern: 0.13, schatten: false, drin: 'holzhaus' });
   // ---- the bunch at the south window follows the year: garden flowers, then what was dried, fir and rose hips in winter ----
   const STR = {};
   for (const [art, f, band] of [
@@ -561,7 +563,7 @@ function toepferei({ FZ, xi0, xi1, yi0, WH, KI, SH, head }, K, G) {
     0x9d9286,
     { k: 'g', seg: 30, form: w => 0.95 + 0.07 * Math.sin(w * 3 + 1) * Math.sin(w * 7) }
   );
-  fertig(head, H, { name: 'atelier:scheibe', fern: 0.13, schatten: false });
+  fertig(head, H, { name: 'atelier:scheibe', fern: 0.13, schatten: false, drin: 'holzhaus' });
   G.an({ x: KI.x, y: KI.y, z: FZ }, () => O.brennofen(G));
   K.an({ x: xi1, y: KI.y - 0.02, z: FZ + 1.1, dreh: 90 }, () => O.ofenregler(K));
   // clay: on the lowest board of the shelf and under the wedging table; slip in the blue bucket

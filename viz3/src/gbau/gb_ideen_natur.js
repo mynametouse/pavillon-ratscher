@@ -343,7 +343,7 @@ export const GBIDNATUR = X => {
         r = [...r.slice(0, i), [z[0] + (r[i][0] - z[0]) * t, z[1] + (r[i][1] - z[1]) * t]];
       }
     }
-    if (F.laenge(r) < 1.1) return { da: true };
+    if (F.laenge(r) < 1.1 || !W.wege.length) return { da: true };
     let v = W.wege[0],
       bd = 1e9;
     for (const k of W.wege) {
@@ -596,7 +596,8 @@ export const GBIDNATUR = X => {
         cand.push({ k, s: Math.min(4.5, F.laenge(k.L) * 0.45), v: -links, w: 0.55, keil: true });
       }
     }
-    if (O.rabatten) {
+    // (altlasten: with a building moved into its way a garden may have no main path – then no borders along it)
+    if (O.rabatten && W.wege.length) {
       const G = F.laenge(W.wege[0].L);
       for (let q = 4, i = 0; q < G - 4; q += 4.2, i++)
         for (const v of [1, -1]) cand.push({ k: W.wege[0], s: q, v, w: 0.2 + 0.1 * rnd(i, W.seed + v), rab: true });

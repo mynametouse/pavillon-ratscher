@@ -18,7 +18,8 @@ OUT = lib.out('garten_ideen')
 FIX = os.path.join(lib.ROOT, 'viz3', 'test', 'unit', 'fixtures', 'garten_site0.json')
 ck = lib.Checks('garten_ideen')
 # notes that come with a thing itself (as in the unit test): everything else the advisers say must not be in an idea
-MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost'}
+# (strauch-heute, since V25: a hedge says which wild shrub of today gives way for it – good to know, nothing wrong; as in garten_ideen_regal.py)
+MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'strauch-heute'}
 PFL_MIT = {'frost', 'boden', 'schutz'}
 
 with lib.browser() as b:

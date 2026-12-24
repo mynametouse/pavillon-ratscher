@@ -1,4 +1,4 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V28: Block, Blockbandsäge, Fräse mit Besäumen, Räucherkiste; Kette, Entwurf und Rüstblatt, Aufstellen, Gang durch die Halle
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V28b: die Vorführung findet auch im vollen Garten Platz; Fräse, Kette, Aufstellen
 natur_fertigung:block
 natur_fertigung:fraese
 natur_fertigung:kette,brett

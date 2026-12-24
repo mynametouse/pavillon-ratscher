@@ -588,7 +588,8 @@ with lib.browser() as b:
         f1 = J("GGMASSE.messung().fest")
         pg.keyboard.press('Escape')
         raf()
-        e1 = J(f"[GGMASSE.misst, {chip}.getAttribute('aria-pressed'), {hin}]")
+        # (natur-ordnung: a tool that is off has no chip under the picture any more)
+        e1 = J(f"[GGMASSE.misst, (c => c && c.getAttribute('aria-pressed'))({chip}), {hin}]")
         pg.keyboard.press('m')
         raf()
         m1 = E("GGMASSE.misst")
@@ -596,7 +597,7 @@ with lib.browser() as b:
         raf()
         m2 = J(f"[GGMASSE.misst, {hin}]")
         ck('with the frame: a click in the plan is a point of the tape (nothing chosen), 4 m; Enter keeps the line, Esc ends measuring and clears the hint; M on and off',
-           not fl and len(M['punkte']) == 2 and abs(M['teile'][0] - 4) < 0.1 and J("GG.sel") == sel0 and f1 and e1 == [False, 'false', ''] and m1 and m2 == [False, ''],
+           not fl and len(M['punkte']) == 2 and abs(M['teile'][0] - 4) < 0.1 and J("GG.sel") == sel0 and f1 and e1 == [False, None, ''] and m1 and m2 == [False, ''],
            json.dumps([fl, M, f1, e1, m1, m2], ensure_ascii=False)[:600])
         # a thing chosen with a click: its labels and handles; no label under a panel of the workplace
         a = E(f"GBAU.add('laube', {o[0]}, {o[1]}, {{ az: 90 }})")

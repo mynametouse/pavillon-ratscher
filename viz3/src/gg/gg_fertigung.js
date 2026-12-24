@@ -39,12 +39,17 @@ export const GGFERTIGUNG = (() => {
       it = GBAU.state.items.find(q => q.id === id);
       if (!it) {
         toast(
-          'Neben der Werkstatt ist kein Platz frei. Stell die Portalfräse aus der Bibliothek selbst auf, dann läuft sie dort.',
+          'Die Fräse ließ sich nicht aufstellen. Stell sie aus der Bibliothek selbst auf, dann läuft sie dort.',
           5200
         );
         return false;
       }
-      toast('Die Fräse steht jetzt bei der Werkstatt.', 2600);
+      toast(
+        GGFPLATZ.geliehen()
+          ? 'Im Garten ist kein Platz frei. Zum Zusehen steht die Fräse so lange auf der Wiese nebenan.'
+          : 'Die Fräse steht jetzt bei der Werkstatt.',
+        3600
+      );
     }
     if (U.an) zeige(false);
     const R = rahmen();
@@ -57,14 +62,17 @@ export const GGFERTIGUNG = (() => {
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
     const los = () => {
-      if (
-        !FBLENDE(
-          () =>
-            GGFBLOCK.zeig(Object.assign({ B: K.Z.B, fraese }, o)) ||
-            toast('Neben der Werkstatt ist kein Platz frei. Räum etwas weg, dann geht es.', 4200)
-        )
-      )
-        return;
+      // (there is always a place – GGFPLATZ.draussen –; should it fail all the same one reads why, instead of a click that does nothing)
+      try {
+        FBLENDE(() => GGFBLOCK.zeig(Object.assign({ B: K.Z.B, fraese }, o)));
+        if (GGFBLOCK.S.an) return;
+      } catch (e) {
+        console.warn('gg_fertigung block', e);
+      }
+      toast(
+        '„Vom Block zum Brett“ ließ sich hier nicht öffnen. Lade die Seite einmal neu und versuch es noch einmal.',
+        5200
+      );
     };
     if (P.mode === 'top' && R) {
       R.ansicht('vogel', { x: P.tgt[0], y: P.tgt[1], r: 14 });

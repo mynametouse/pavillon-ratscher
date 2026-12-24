@@ -139,8 +139,11 @@ with lib.browser() as b:
         i = setz('beet-frei', x - 0.5, y - 3.4); j = setz('wiese-frei', x + 0.5, y + 2.4); t0 = E("CLOCK.t"); zahl = {}
         for name, tag in (('juli', 205), ('september', 262), ('januar', 20), ('april', 112)):
             E(f"CLOCK.t = Math.floor({t0} / 1440) * 1440 + ({tag} - 152) * 1440 + 14 * 60; DN.update(true); 0"); steps(12); time.sleep(0.4); steps(12); lib.settle_light(pg)
-            zahl[name] = J("NF.dinge().map(d => d.tris)"); bild('jahr_' + name, fuss(x - 1.8, y - 7.6, 14, -13))
-        ck('the bed changes with the year: fullest in summer, bare or dry in January', zahl['juli'][0] > zahl['januar'][0] * 1.3, json.dumps(zahl))
+            # (natur-stauden: the plants come from a worker – until they are there a bed set a moment ago is bare earth – and the near ones stand in one net,
+            # GBSTAUDE.S.tris; the thing itself holds only the earth and three cards a plant)
+            E(fuss(x - 1.8, y - 7.6, 14, -13) + '; 0'); da = E("Promise.race([GBSTAUDE.fertig().then(() => true), new Promise(f => setTimeout(() => f(false), 90000))])"); steps(4); E("GBSTAUDE.waehle(true); 0"); steps(2)
+            zahl[name] = [da, J("GBSTAUDE.S.tris")] + J("NF.dinge().map(d => d.tris)"); bild('jahr_' + name, fuss(x - 1.8, y - 7.6, 14, -13))
+        ck('the bed changes with the year: fullest in summer, bare or dry in January', all(v[0] for v in zahl.values()) and zahl['januar'][1] >= 0 and zahl['juli'][1] > max(2000, zahl['januar'][1] * 1.3), json.dumps(zahl))
         E(f"CLOCK.t = {t0}; DN.update(true); 0"); steps(12); lib.settle_light(pg); leer()
 
     def huegel():

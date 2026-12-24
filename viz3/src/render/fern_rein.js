@@ -50,5 +50,21 @@ export const FERNREIN = (() => {
       [b[0], b[3]],
       [b[1], b[3]],
     ].every(q => rects.some(P => inPoly(q[0], q[1], P)));
-  return { PX, skala, pixel, klein, groesste, grenze, inPoly, innen };
+  // altlasten: metres from point (x, y) to the nearest of the footprints rects (0: inside one)
+  function abstand(x, y, rects) {
+    let d = Infinity;
+    for (const P of rects) {
+      if (inPoly(x, y, P)) return 0;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i],
+          b = P[(i + 1) % P.length],
+          u = b[0] - a[0],
+          v = b[1] - a[1],
+          t = Math.max(0, Math.min(1, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1)));
+        d = Math.min(d, Math.hypot(x - a[0] - t * u, y - a[1] - t * v));
+      }
+    }
+    return d;
+  }
+  return { PX, skala, pixel, klein, groesste, grenze, inPoly, innen, abstand };
 })();

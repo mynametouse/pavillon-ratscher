@@ -1,6 +1,7 @@
 {
 "bewuchs:rasen,maehen,wiese": 116,
 "farb_buendel": 711,
+"fotorealismus:ferne": 470,
 "garten_anbau": 307,
 "garten_ansicht": 250,
 "garten_ansicht_gg": 199,
@@ -204,5 +205,6 @@
 "v27_menue": 474,
 "v27_menue:nachbarn": 161,
 "v27_waldgarten": 311,
-"werkstatt_heute:nogeo=1": 106
+"werkstatt_heute:nogeo=1": 106,
+"wetter": 480
 }

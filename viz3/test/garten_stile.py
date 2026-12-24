@@ -93,8 +93,9 @@ with lib.browser() as b:
         ck('an arbour chosen: the section „Stil“ right after its name, size and turning, nine styles each with a small house, „wie im Katalog“, none on',
            u and len(u['chips']) == 9 and u['svg'] == 9 and u['on'] == [] and u['was'] == 'wie im Katalog'
            # (echt-bauen: the assistant's „Stimmen diese Maße?“ – section 'assi' – stands between the two; natur-ordnung, 23.12.2026: size, kind and
-           # turning – what one uses most – stand open right after the name, „Stil“ is the first of the folded ones)
-           and [q for q in u['order'] if q != 'assi'][:3] == ['bau', 'bau-rest', 'stile'], json.dumps(u, ensure_ascii=False))
+           # turning – what one uses most – stand open right after the name, „Stil“ is the first of the folded ones; natur-last: where the roof is too weak
+           # for the snow of the place „Schnee und Sturm“ – section 'last' – goes before it, in red)
+           and [q for q in u['order'] if q not in ('assi', 'last')][:3] == ['bau', 'bau-rest', 'stile'], json.dumps(u, ensure_ascii=False))
         page_shot('01_stile_katalog')
         E(f"GBAU.view('3d')")
         settle(4)
@@ -241,11 +242,14 @@ with lib.browser() as b:
         settle(1)
         mA = ruhig_mem()
         ck('„Varianten“ again closes them: pictures gone, the targets freed', J(UI) and not E("!!document.querySelector('.gg-stile-var')") and not E("GGSTILE.rig") and E("GGSTILE.offen") == 0, f'{mA}')
-        click(f'{SEC} [data-stil-var]')
-        pg.wait_for_function("GGSTILE.fertig", timeout=300000, polling=500)
-        click(f'{SEC} [data-stil-var]')
-        settle(1)
-        mB = ruhig_mem()
+        def auf_zu():
+            click(f'{SEC} [data-stil-var]')
+            pg.wait_for_function("GGSTILE.fertig", timeout=300000, polling=500)
+            click(f'{SEC} [data-stil-var]')
+            settle(1)
+            return ruhig_mem()
+        mB = auf_zu()
+        if mB != mA: print('once more', mA, mB, flush=True); mA, mB = mB, auf_zu()  # (what came late from the world round it is no leak: it happens once)
         ck('open and closed once more: no geometry, texture or program left behind', mB == mA, f'{mA} → {mB}')
         E("if (window.GBBUENDEL) GBBUENDEL.schalte(true); 0")
         pg.keyboard.press('Control+z')

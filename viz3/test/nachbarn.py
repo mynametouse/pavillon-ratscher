@@ -132,7 +132,9 @@ with lib.browser() as b:
         print('talk', t, hw, rw, flush=True)
         ck('Ronald walks over and both sit at the table', t >= 0 and hw['sit'] == 'sit' and rw['sit'] == 'sit', [hw, rw])
         E("GAME.view(-15.6, -6.6, 1.6, -96, -8, 55); GAME.step(0.05)")
-        sub = E("__N.until(() => { const s = document.getElementById('npcsub'); return s && !s.hidden && s.textContent.length > 5; }, 30)")
+        # (their lines, not a thought of one's own: an animal seen for the first time – since natur-tiere a wagtail at the brook – is named for 4.6 s, and a
+        # line said in passing does not cover it, npc/npc.js sub)
+        sub = E("__N.until(() => { const s = document.getElementById('npcsub'); return s && !s.hidden && /^(Hubert|Ronald):/.test(s.textContent); }, 60)")
         txt = E("(document.getElementById('npcsub') || {}).textContent || ''"); print('subtitle', sub, txt, flush=True)
         ck('their talk shows as subtitles (German)', sub >= 0 and (txt.startswith('Hubert:') or txt.startswith('Ronald:')), txt)
         E("document.getElementById('npcsub').style.visibility = 'visible'"); shot('talk_table')

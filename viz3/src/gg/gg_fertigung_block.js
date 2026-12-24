@@ -1259,10 +1259,21 @@ export const GGFBLOCK = (() => {
   }
   // ---------------------------------------------------------------- on, off ----------------------------------------------------------------
   const MERK = {};
+  // no blade through the gravel (nor through the dish that stands on it) as long as the yard is there; afterwards the meadow is as before
+  function hofFrei(an) {
+    const G = window.GRASS;
+    if (!G || !G.bare) return;
+    if (!an) return G.bare('fert-block', null);
+    const L = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      R.G.localToWorld(ort((a * HOF.w) / 2, (b * HOF.d) / 2, 0, p1));
+      return [p1.x, -p1.z];
+    }); // prettier-ignore
+    const [x0, x1, y0, y1] = [0, 1].flatMap(i => [min(...L.map(q => q[i])), max(...L.map(q => q[i]))]);
+    G.bare('fert-block', { c: [(x0 + x1) / 2, (y0 + y1) / 2], az: 0, hx: (x1 - x0) / 2, hy: (y1 - y0) / 2, P: L });
+  }
   function zeig(o = {}) {
     if (S.an) schliesse();
-    const ortP = GGFPLATZ.suche('block', []);
-    if (!ortP) return false;
+    const ortP = GGFPLATZ.suche('block', []) || GGFPLATZ.draussen('block'); // (there is always one)
     const B = (S.B = FBRETT.ok(o.B || {})),
       A = (S.A = FBLOCK.ablauf(B, { rauch: B.holz === 'raeucher' }));
     A.id = String(Date.now() + random());
@@ -1282,6 +1293,7 @@ export const GGFBLOCK = (() => {
     R.G.rotation.y = Math.atan2(e[1] - ortP.y, e[0] - ortP.x);
     scene.add(R.G);
     R.G.updateMatrixWorld(true);
+    hofFrei(true);
     MERK.fn = CAMSET.fn;
     CAMSET.fn = kamera;
     MERK.schatten = CAMSET.schatten;
@@ -1306,6 +1318,7 @@ export const GGFBLOCK = (() => {
     S.lauf = false;
     FTON.still();
     GGFHAND.aus();
+    hofFrei(false);
     CAMSET.fn = MERK.fn;
     CAMSET.schatten = MERK.schatten;
     cam.fov = MERK.cam.fov;

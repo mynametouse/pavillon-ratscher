@@ -18,9 +18,9 @@ ck = lib.Checks('fotorealismus')
 errs = []
 HELP = r"""
 window.__FT = {
-  // one frame with a new sun shadow map, its pixels read in the same task (the drawing buffer is not kept)
+  // one frame with a new sun shadow map, its pixels read in the same task (the drawing buffer is not kept; the picture's own buffer, whatever was drawn into last)
   grab() { const R = GAME.R, gl = R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
-    R.shadowMap.needsUpdate = true; GAME.shot(); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return { w, h, px }; },
+    R.shadowMap.needsUpdate = true; GAME.shot(); R.setRenderTarget(null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return { w, h, px }; },
   // of the lit pixels of b: the share clearly darker in a, and clearly brighter
   cmp(a, b) { let n = 0, dark = 0, bright = 0; for (let i = 0; i < a.px.length; i += 8) {
       const la = 0.3 * a.px[i] + 0.59 * a.px[i + 1] + 0.11 * a.px[i + 2], lb = 0.3 * b.px[i] + 0.59 * b.px[i + 1] + 0.11 * b.px[i + 2];
@@ -152,20 +152,25 @@ with lib.browser() as b:
         ck('one texture for bloom, classes and the far fields (512 × 1536; phones 512 × 1024)',
            J("[BWFERNE.U.tBwFar.value.image.width, BWFERNE.U.tBwFar.value.image.height]") == [512, 1024 if J("BWFERNE.state().far.on") is False else 1536])
         # a field of winter cereal (class 19) with nothing but field 30 m around it, 150–330 m from the garden: seen from 90 m away
+        # (from where one looks: a place 90 m off with nothing but this field – class 19, its edge 10 – on the way to it, the nearest to the garden's side.
+        # The straight line from the garden ends between the farm's two halls since they stand there as real buildings, the point measured was a black wall)
         spot = J("""(() => { let best = null; const is = (x, y) => (BWKARTE.codeAt(x, y) & 31) === 19;
+          const von = (x, y) => { const a0 = Math.atan2(2 - x, 2 - y); for (let k = 0; k < 16; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, u = x + 90 * Math.sin(a), v = y + 90 * Math.cos(a);
+            let ok = is(u, v); for (let t = 0; t < 1 && ok; t += 0.05) { const c = BWKARTE.codeAt(u + (x - u) * t, v + (y - v) * t) & 31; ok = c === 19 || c === 10; } if (ok) return [u, v]; } return null; };
           for (let x = -330; x <= 330; x += 10) for (let y = -330; y <= 330; y += 10) { const d = Math.hypot(x - 2, y - 2); if (d < 150 || d > 330 || !is(x, y)) continue;
             let ok = true; for (let a = 0; a < 8 && ok; a++) for (const r of [15, 30]) if (!is(x + r * Math.cos(a * 0.785), y + r * Math.sin(a * 0.785))) { ok = false; break; }
-            if (ok && (!best || d < best[2])) best = [x, y, d]; } return best; })()""")
+            if (ok && (!best || d < best[2])) { const w = von(x, y); if (w) best = [x, y, d, w[0], w[1]]; } } return best; })()""")
         print('field', spot, flush=True)
         ck('a field of winter cereal near the garden (the maps\' class 19)', bool(spot), spot)
         if spot:
             import math
-            fx, fy = spot[0], spot[1]
-            # from 90 m away on the garden's side, 2.5 m up, looking at it (yaw: degrees from north over east)
-            dx, dy = fx - 2, fy - 2; L = math.hypot(dx, dy); vx, vy = fx - dx / L * 90, fy - dy / L * 90
-            view(vx, vy, 2.5, math.degrees(math.atan2(dx, dy)), -1.5, 50, n=14)
+            fx, fy, vx, vy = spot[0], spot[1], spot[3], spot[4]
+            # from 90 m away, 2.5 m up, looking at it (yaw: degrees from north over east)
+            view(vx, vy, 2.5, math.degrees(math.atan2(fx - vx, fy - vy)), -1.5, 50, n=14)
             for i in range(30):
                 E("GAME.step(0.1)")
+            SAGT = "(f => { let n = 0; for (let i = 0; i < f.px.length; i += 16) if (f.px[i] + f.px[i + 1] + f.px[i + 2] < 6) n++; const v = GAME.cam.position.clone().set(%f, KERN.ground(%f, %f) + 0.2, %f).project(GAME.cam); return { black: +(n / f.px.length * 16).toFixed(4), at: [v.x, v.y, v.z].map(q => +q.toFixed(3)), size: [f.w, f.h] }; })" % (fx, fx, fy, -fy)
+            for k in range(3): print('frame', k, json.dumps(J(f"(() => {{ const f = __FT.grab(); return [__FT.at(f, {fx}, {fy}, 6), {SAGT}(f)]; }})()")), flush=True)
             c = J(f"(() => {{ window.__a = __FT.grab(); return __FT.at(__a, {fx}, {fy}, 6); }})()")
             lib.shot(pg, OUT, 'feld_juni')
             E("BWFERNE.U.uBwFarC.value.z = 0; 0")

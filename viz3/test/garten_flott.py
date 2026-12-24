@@ -20,8 +20,9 @@ HELP = """window.FL = {
   start() { const N = FL.n; N.motion = N.still = N.shadow = 0; FL.on = true; FL.seq.length = 0;
     if (!FL.hooked) { FL.hooked = true;
       const old = GAME.RENDER.draw; GAME.RENDER.draw = kind => { if (FL.on) { N[kind === 'motion' ? 'motion' : 'still']++; FL.seq.push(kind === 'motion' ? 'm' : 's'); } return old ? old(kind) : false; };
-      // who asks for a new shadow map (DIRTY is the render loops' own object: core/assets.js)
-      let sh = DIRTY.shadow; Object.defineProperty(DIRTY, 'shadow', { get: () => sh, set: v => { if (v && FL.on) N.shadow++; sh = v; } }); } },
+      // who asks for a new shadow map (DIRTY is the render loops' own object: core/assets.js). One step of a drag raises the flag twice – the moved
+      // thing and the drag itself, within a millisecond –: that is one map, counted once (looked at in node, 23.12.2026)
+      let sh = DIRTY.shadow, t0 = -1e9; Object.defineProperty(DIRTY, 'shadow', { get: () => sh, set: v => { if (v && FL.on) { const t = performance.now(); if (t - t0 > 20) N.shadow++; t0 = t; } sh = v; } }); } },
   stop() { FL.on = false; return Object.assign({}, FL.n); },
   scr(x, y, z) { SITEPLAN.ground({ clientX: 0, clientY: 0 }); const v = new THREE.Vector3(x, z || 0, -y); GAME.cam.updateMatrixWorld(); v.project(GAME.cam);
     const r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },

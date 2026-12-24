@@ -1,0 +1,2 @@
+# feat/natur-v28b: das eine Stück, dessen Prüfung nachgezogen wurde (24.12.2026)
+lage_modi:garten

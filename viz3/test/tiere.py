@@ -71,7 +71,14 @@ with lib.browser() as b:
         E("GAME.setView3(false, true); GAME.step(0.05)")
         pic('01_tafel_mittag')
         pb = progs()
-        ck('the bodies: no new shader program (one shared material, made at load)', pb <= pa, f'{pa} -> {pb} (load {p0}) ' + ' · '.join(lib.progs_neu(La, lib.progs_liste(pg)))[:900])
+        # (theirs: what their own materials are drawn with, and the shadow's programs – the sky draws its light anew while the clock runs, and that came in
+        # between, a program of the sky's dome without fog)
+        Lb = lib.progs_liste(pg)
+        eigen = set(J("[...new Set(__sheet.flatMap(A => { const L = []; A.g.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) L.push(...((GAME.R.properties.get(m).programs || new Map()).keys())); }); return L; }))].map(String)"))
+        alt = {k for _, k in La}
+        neu = [q for q in Lb if q[1] not in alt]
+        ihre = [q for q in neu if q[1] in eigen or (q[0] or '').startswith(('MeshDepth', 'MeshDistance'))]
+        ck('the bodies: no new shader program (one shared material, made at load)', eigen and not ihre, f'{pa} -> {pb} (load {p0}), {len(eigen)} their own; new: ' + ' · '.join(lib.progs_neu(La, Lb))[:900])
         tri = J("window.__sheet.map(A => ({ k: A.kind, tri: (A.mesh.geometry.index ? A.mesh.geometry.index.count : A.mesh.geometry.attributes.position.count) / 3, bones: A.mesh.skeleton.bones.length, h: +(new THREE.Box3().setFromObject(A.g).getSize(new THREE.Vector3()).y).toFixed(2), l: +(new THREE.Box3().setFromObject(A.g).getSize(new THREE.Vector3()).length()).toFixed(2) }))")
         print('models', tri, flush=True)
         H = {t['k']: t['h'] for t in tri}

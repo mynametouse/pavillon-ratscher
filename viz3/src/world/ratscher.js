@@ -20,6 +20,7 @@ import { GRADE } from '../render/render.js';
 import { P, rebuildGrids } from '../game/walkable.js';
 import { go } from '../game/player.js';
 import { applyCam } from '../game/camera.js';
+import { GELSICHT } from './gelaende_sicht.js'; // altlasten
 export const RATSCHER = (() => {
   const M = window.GEOMAN,
     S = {
@@ -311,6 +312,7 @@ export const RATSCHER = (() => {
       const me = new THREE.Mesh(g, mat);
       me.userData.noMerge = true;
       me.receiveShadow = false;
+      GELSICHT.ordne(me, 0, 0); // altlasten: only the directions in view are drawn
       scene.add(me);
       S.meshes.push(me);
     }
@@ -381,6 +383,7 @@ export const RATSCHER = (() => {
       const me = new THREE.Mesh(g, mat);
       me.userData.noMerge = true;
       me.receiveShadow = false;
+      GELSICHT.ordne(me, 0, 0); // altlasten: only the directions in view are drawn
       scene.add(me);
       S.meshes.push(me);
     }

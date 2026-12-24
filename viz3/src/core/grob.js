@@ -28,11 +28,12 @@ export function vergroebert(geo, k) {
     zelle = new Array(n),
     Z = new Map();
   for (let i = 0; i < n; i++) {
+    // (0.137: the grid stands a little askew – a seam lies on a model's plane of symmetry, and there its two sides must not fall into two cells by a rounding)
     const p = [P.getX(i), P.getY(i), P.getZ(i)],
       s =
-        Math.floor((p[0] - b.min.x) / z) +
-        1e3 * Math.floor((p[1] - b.min.y) / z) +
-        1e6 * Math.floor((p[2] - b.min.z) / z);
+        Math.floor((p[0] - b.min.x) / z + 0.137) +
+        1e3 * Math.floor((p[1] - b.min.y) / z + 0.137) +
+        1e6 * Math.floor((p[2] - b.min.z) / z + 0.137);
     let c = Z.get(s);
     if (!c) Z.set(s, (c = { n: 0, p: [0, 0, 0], e: 0, d: Infinity, T: new Map() }));
     c.n++;

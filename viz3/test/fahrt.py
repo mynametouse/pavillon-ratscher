@@ -257,7 +257,9 @@ with lib.browser() as b:
         E("VEH.auto = null")
         shot('d_markt')
         shot('e_markt_fahrer', third=False)
-        # the small map while driving: the roads beyond the square, the routes, where the car heads
+        # the small map while driving: the roads beyond the square, the routes, where the car heads (seen from behind the car – from the driver's seat, as in
+        # the picture just taken, the navi in the console shows the map and the one in the corner is hidden: feat/cockpit)
+        E("GAME.setView3(true)")
         E("for (let i = 0; i < 8; i++) GAME.step(0.025)")
         mp = E("(() => { const c = document.getElementById('vmap'); return c && !c.hidden ? c.toDataURL('image/png') : null; })()")
         lab = E("(() => { const l = document.getElementById('vmaplab'); return l ? l.textContent : ''; })()")

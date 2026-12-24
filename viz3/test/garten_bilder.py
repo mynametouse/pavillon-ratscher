@@ -38,12 +38,17 @@ with lib.browser() as b:
         pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=60000)
         steps(4)
         st = J("({ stand: GBBILD.stand, alle: GBBILD.alle().map(e => e.art + '-' + e.id), fehlt: GBBILD.fehlt(), url: GBBILD.url('bau', 'laube'), nix: GBBILD.url('bau', 'gibt-es-nicht') })")
+        # (v26-stimmig: the straight pieces of the first time, GGFAM.ALT, have no card any more and so no picture – they are left out here as in the unit test)
+        alt = {'bau-' + k for k in J("Object.keys(GGFAM.ALT)")}
         want = sorted(k for k in st['alle'] if k not in INDEX)
+        # without a photo so far, their cards show a drawn sign: the two beds of the forest garden (tools/garten/bilder.py takes its picture before their plants
+        # stand, 24.12.2026: bare earth; delete the names when it waits for them)
+        offen = {'bau-beet-frei-essbar', 'bau-beet-frei-waldboden'}
         ck('with the mode the index arrives: as many pictures as the files, a URL for a hut, none for what does not exist',
            st['stand'] == {'st': 'ok', 'n': len(INDEX)} and st['url'].endswith('gbau/bilder/bau-laube.jpg') and st['nix'] == '' and reqs == ['index.json'],
            json.dumps(st['stand']) + ' ' + st['url'] + ' ' + str(reqs[:4]))
         ck('what should have a picture: the catalogue (40 + 6), the plants and guilds, the buildings of today, the furniture (100); missing is what the files say' + (' – nothing' if VOLL else ''),
-           len(st['alle']) >= 200 and sorted(st['fehlt']) == want and (not VOLL or not want), f"{len(st['alle'])} entries, {len(st['fehlt'])} without a picture: {st['fehlt'][:6]}")
+           len(st['alle']) >= 200 and sorted(st['fehlt']) == want and (not VOLL or not set(want) - alt - offen), f"{len(st['alle'])} entries, without a picture beside the {len(alt)} old pieces: {sorted(set(st['fehlt']) - alt)[:12]}")
         # pictures load in the page: one of each kind that is there, at 400 × 300
         keys = [k for k in ('bau-laube', 'bau-orangerie', 'vorlage-saunaplatz', 'bau-teich', 'pflanze-apfel-rebella', 'gilde-apfel-gilde') if k in INDEX]
         got = json.loads(E("""async keys => { const out = [];
@@ -67,7 +72,9 @@ with lib.browser() as b:
         except Exception as ex:
             print('note: no gallery picture', repr(ex)[:200], flush=True)
         E("document.getElementById('gbb-gal').remove()")
-        ck('the gallery: every picture the index names loads', n == len(INDEX), f'{n} of {len(INDEX)}')
+        # (the garden of today has no pavilion yet: its picture waits for the finished garden)
+        ohne = sorted(set(INDEX) - set(st['alle']))
+        ck('the gallery: every picture the index names loads', n == len(INDEX) - len(ohne) and ohne == ['bestand-pavillon'], f'{n} of {len(INDEX)}, not shown today: {ohne}')
         # leaving the mode and starting it again asks nothing anew
         n0 = reqs.count('index.json')
         E("GBAU.exit()")
@@ -97,14 +104,18 @@ with lib.browser() as b:
         steps(4)
         st = J(r"""(() => { const out = { on: !!(window.GG && GG.on), neu: window.GBB_NEU, regale: {} };
           for (const R of GG.regale) { let L = []; try { L = R.eintraege() || []; } catch (e) {}
-            // (the trees of today keep a drawn sign – garten-bestand: nineteen trees, no picture each)
-            const M = L.filter(e => !(e.sel && e.sel[0] === 'baum'));
-            out.regale[R.id] = [M.length, M.filter(e => /gbau\/bilder\/[a-z]+-[a-z0-9-]+\.jpg$/.test(e.bild || '')).length]; }
+            // (drawn signs are wanted for the trees of today, one by one – garten-bestand – and by kind, „steht schon da“ – v27-arten; the straight pieces of
+            // the first time have no card any more – GGFAM.ALT; the ready-made corners bring their own photos, by day and in the evening – natur-szenen)
+            const M = L.filter(e => !(e.sel && e.sel[0] === 'baum') && e.art !== 'heutebaum' && !(e.art === 'bau' && GGFAM.ALT[e.id]));
+            out.regale[R.id] = [M.length, M.filter(e => /gbau\/(bilder|szenen)\/[a-z0-9-]+\.jpg/.test(e.bild || '')).length, M.filter(e => !/gbau\/(bilder|szenen)\/[a-z0-9-]+\.jpg/.test(e.bild || '')).map(e => e.id)]; }
           return out; })()""")
         R = st['regale']
+        # cards with a drawn sign: the two beds (no photo yet, see above), the island at the brook (gg/gg_szenen_bild.js) and trees, border, fences of
+        # today – no things but the way into the aerial photo
+        gezeichnet = {'beet-frei:essbar', 'beet-frei:waldboden', 'szene:insel-bach', 'baum-luft', 'grenze-luft', 'zaun-luft'}
         mit = {k: v for k, v in R.items() if k in ('bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand', 'ecken', 'einrichtung', 'moebel')}
         ck('with the frame: GBBILD asks it to draw again once the index is there, and every entry of its shelves carries its picture',
-           st['on'] and st['neu'] >= 1 and len(mit) >= 6 and all(v[0] > 0 and v[1] >= v[0] - (1 if k == 'ecken' else 0) for k, v in mit.items()),
+           st['on'] and st['neu'] >= 1 and len(mit) >= 6 and all(v[0] > 0 and len(set(v[2]) - gezeichnet) <= (1 if k == 'ecken' else 0) for k, v in mit.items()),
            json.dumps(st, ensure_ascii=False))
         # the quick bar of the walker (gg/gg_schnell.js, shown in the Vogelblick and on foot): its places show the pictures once the
         # index is there (it draws in the game's tick – stepped here)
