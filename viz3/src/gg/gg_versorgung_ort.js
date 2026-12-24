@@ -3,7 +3,7 @@
 // well, by the house. Reads the walker's colliders (they know every table and every stove), the site and the planned things; nothing is kept between calls.
 //   GGVSORT.neu(N)                      a search over the graph N (vs/vs_kern.js) → F
 //   F.setze({ typ, o, wo })             { x, y, az, typ, o } – and remembers it, so that the next one keeps clear of it
-//   F.reihe({ typ, o, n })              n modules in rows to the south where the winter sun reaches them → [{ x, y, az, typ, o }]
+//   F.reihe({ typ, o, n, bei })         n modules in rows to the south where the winter sun reaches them → [{ x, y, az, typ, o }]; bei: near this point, else near the house
 import { COL, DOORS } from '../core/geo.js';
 import { phOk, toLocal } from '../game/walkable.js';
 import { inLocal, INSIDE } from '../garden/site_base.js';
@@ -198,7 +198,8 @@ export const GGVSORT = (() => {
     };
     // the trade's own search knows roofs, walls and the shade of every month (vs/vs_strom_orte.js): the best place – a roof before the lawn when it brings
     // nearly as much; the lawn stays free that way
-    function platzStrom({ typ, o }) {
+    // (natur-werkstrom: bei – where the cable has to go when it is not the house: the workshop)
+    function platzStrom({ typ, o, bei }) {
       if (typ !== 'vs-modul' || !window.VSORTE || !window.VSORTE.suche) return null;
       // (natur-strom: modules set flat for the whole year are judged by the year)
       const ganz = !!o && o.winkel === 'jahr';
@@ -211,7 +212,7 @@ export const GGVSORT = (() => {
       }
       // the lawn near the house as this search finds it, judged by the trade's own sum
       const n0 = belegt.length,
-        eig = reiheRasen({ typ, o, n: 1 })[0];
+        eig = reiheRasen({ typ, o, n: 1, bei })[0];
       belegt.length = n0;
       if (eig && window.VSORTE.frei({ typ, x: eig.x, y: eig.y, az: eig.az, o })) {
         const e = window.VSORTE.ertrag({ typ, x: eig.x, y: eig.y, az: eig.az, o });
@@ -224,19 +225,19 @@ export const GGVSORT = (() => {
       });
       if (!frei.length) return null;
       // what comes from November to February, less for a long cable
-      const h = N.wohnen ? N.wohnen.p : [0, 0],
+      const h = bei || (N.wohnen ? N.wohnen.p : [0, 0]),
         w = p =>
           (ganz ? p.monat.reduce((a, b) => a + b, 0) : p.monat[10] + p.monat[11] + p.monat[0] + p.monat[1]) *
           (p.art === 'dach' ? 1.18 : 1) *
-          (1 - 0.012 * Math.max(0, Math.hypot(p.x - h[0], p.y - h[1]) - 8)),
+          Math.max(0.05, 1 - (bei ? 0.02 : 0.012) * Math.max(0, Math.hypot(p.x - h[0], p.y - h[1]) - 8)),
         p = frei.sort((x, y) => w(y) - w(x))[0];
       return merke({ typ, o: Object.assign({}, o, p.o), x: p.x, y: p.y, az: p.az });
     }
-    function reihe({ typ, o, n }) {
-      const S1 = Array.from({ length: n }, () => platzStrom({ typ, o }));
-      return S1.every(Boolean) ? S1 : reiheRasen({ typ, o, n });
+    function reihe({ typ, o, n, bei }) {
+      const S1 = Array.from({ length: n }, () => platzStrom({ typ, o, bei }));
+      return S1.every(Boolean) ? S1 : reiheRasen({ typ, o, n, bei });
     }
-    function reiheRasen({ typ, o, n }) {
+    function reiheRasen({ typ, o, n, bei }) {
       const q = GBKAT.opts(typ, o),
         neig = q.neig ?? 35,
         az = (((270 + GPSUN.nord) % 360) + 360) % 360, // its face to true south
@@ -246,7 +247,7 @@ export const GGVSORT = (() => {
         t = q.d + Math.max(1.4, 2.6 * Math.sin((neig * Math.PI) / 180)), // the low December sun passes over the row before
         W = je * b,
         D = (zeilen - 1) * t + q.d,
-        haus = N.wohnen ? N.wohnen.p : [0, 0],
+        haus = bei || (N.wohnen ? N.wohnen.p : [0, 0]),
         B = S.boundary ? GBFORM.kasten(S.boundary) : [-20, 20, -20, 20];
       const kand = [];
       for (let x = B[0]; x <= B[1]; x += 1.5)

@@ -12,6 +12,7 @@ import { FBLOCK } from '../fert/fert_block.js';
 import { FPRESSE } from '../fert/fert_presse.js';
 import { FPLATTE } from '../fert/fert_platten.js';
 import { GGFDRUCK } from './gg_fertigung_druck.js';
+import { GGFSTROM } from './gg_fertigung_strom.js'; // feat/natur-werkstrom
 export const GGFKETTE = (() => {
   const { max, min, round, floor, abs } = Math;
   const KEY = 'pav-fertigung-v1',
@@ -367,38 +368,45 @@ ${kauf}`;
       const st = A.STUFEN.find(q => q.id === Z.stufe);
       L[st ? 2 : 1] = { id: Z.stufe, name: st ? st.name : 'Eure Mischung', J };
     }
+    // today it is the generator; tomorrow what is chosen in the fold „Strom“ – a battery leaves to the petrol only what it is too weak for
+    for (const q of L) {
+      q.K = q.J.kosten;
+      if (q.id === 'heute' || GGFSTROM.Z.q === 'benzin') continue;
+      const strom = GGFSTROM.rechne(q.J).rest.eur;
+      q.K = Object.assign({}, q.K, { strom, alles: q.K.alles - q.K.strom + strom });
+    }
     return L;
   }
   function kostenTafel(J) {
     const L = spalten(J),
       zeile = (name, fn, k = '') =>
-        `<tr${k ? ` class="${k}"` : ''}><td>${name}</td>${L.map(q => `<td${q.id === Z.stufe ? ' class="an"' : ''}>${fn(q.J)}</td>`).join('')}</tr>`,
+        `<tr${k ? ` class="${k}"` : ''}><td>${name}</td>${L.map(q => `<td${q.id === Z.stufe ? ' class="an"' : ''}>${fn(q.K)}</td>`).join('')}</tr>`,
       e = f => j => `${de(f(j), f(j) < 10 ? 1 : 0)} €`;
     return `<table class="ff-tab ff-kosten"><thead><tr><th>Je Brett</th>${L.map(q => `<th${q.id === Z.stufe ? ' class="an"' : ''}>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>${zeile(
       'Eiche',
-      e(j => j.kosten.eiche)
+      e(k => k.eiche)
     )}${zeile(
       'Leim, Öl, Schleifmittel, Karton',
-      e(j => j.kosten.vb)
+      e(k => k.vb)
     )}${zeile(
       'Benzin für den Strom',
-      e(j => j.kosten.strom)
+      e(k => k.strom)
     )}${zeile(
       'Material zusammen',
-      e(j => j.kosten.alles - j.kosten.arbeit),
+      e(k => k.alles - k.arbeit),
       'sum'
     )}${zeile(
       `Eure Zeit, ${de(Z.satz)} € die Stunde`,
-      e(j => j.kosten.arbeit)
+      e(k => k.arbeit)
     )}${zeile(
       'Zusammen',
-      e(j => j.kosten.alles),
+      e(k => k.alles),
       'sum'
     )}</tbody></table>`;
   }
   function geld(R) {
     const { J, gegen, davor, allein } = R,
-      oben = `${kostenTafel(J)}<p class="gg-leise">Ohne Lieferung und ohne die Maschinen selbst. Der Stromerzeuger läuft je Brett ${de(J.kraft.std * 60)} Minuten und braucht ${de(J.kraft.liter, 1)} Liter (angenommen).</p>`;
+      oben = `${kostenTafel(J)}<p class="gg-leise">Ohne Lieferung und ohne die Maschinen selbst. ${GGFSTROM.Z.q === 'benzin' ? '' : `Die Spalten rechts rechnen mit Akku und Sonne (${esc(GGFSTROM.rechne(J).Q.kurz)}), wie unter „Strom“ gewählt. `}Heute läuft der Stromerzeuger je Brett ${de(R.H.kraft.std * 60)} Minuten und braucht ${de(R.H.kraft.liter, 1)} Liter (angenommen).</p>`;
     if (!gegen) return oben;
     const nach = gegen.L.slice().sort((a, b) => b.eur[1] - a.eur[1]);
     return `${oben}<table class="ff-tab"><tbody>${nach
@@ -432,7 +440,7 @@ ${kauf}`;
 <div class="ff-neben" title="Holz, Verbrauch, Benzin und eure Zeit">${spalten(J)
       .map(
         q =>
-          `<span${q.id === Z.stufe ? ' class="an"' : ''}><small>${esc(q.name)}</small><b>${de(q.J.kosten.alles)} €</b></span>`
+          `<span${q.id === Z.stufe ? ' class="an"' : ''}><small>${esc(q.name)}</small><b>${de(q.K.alles)} €</b></span>`
       )
       .join('')}<button type="button" class="ff-link" data-akt="kosten">Kosten<br>je Brett</button></div>
 <p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
@@ -445,6 +453,7 @@ ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
 ${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
 ${auf('geld', 'Kosten', `Material ${de(J.kosten.alles - J.kosten.arbeit)} €, Zeit ${de(J.kosten.arbeit)} €`, () => geld(R))}
+${auf('strom', 'Strom', GGFSTROM.wert(J), () => GGFSTROM.html(J))}
 ${auf(
   'zahlen',
   'Meine Zahlen',
@@ -490,6 +499,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       F.schritt = F.schritt === d.schritt ? null : d.schritt;
       return true;
     }
+    if (d.kraft) return GGFSTROM.klick(d, rechnung().J); // feat/natur-werkstrom
     if (d.falt) {
       if (window.GG && GG.falt) GG.falt.setze('fert:' + d.falt, !GG.falt.offen('fert:' + d.falt));
       else falten[d.falt] = !falten[d.falt];

@@ -25,6 +25,7 @@ export const VSTROM = (() => {
     12: { akku: 'a12', n: 1, regler: 'r100', wr: 'w12', u: 12 },
     48: { akku: 'a48', n: 1, regler: 'r150', wr: 'w48', u: 48 },
     '48x2': { akku: 'a48', n: 2, regler: 'r150', wr: 'w48', u: 48 },
+    '48x2g': { akku: 'a48', n: 2, regler: 'r150', wr: 'w48g', u: 48 }, // natur-werkstrom: for the machines of the workshop
   };
   // (measures and connections of a field come from the builder itself, run with a kit that keeps nothing)
   const NICHTS = new Proxy({}, { get: () => () => {} }),
@@ -241,6 +242,7 @@ export const VSTROM = (() => {
               ['12', '12 V · 1,3 kWh', 'Licht, Laden, Pumpe'],
               ['48', '48 V · 4,8 kWh', 'dazu Kühlschrank und Maschinen'],
               ['48x2', '48 V · 9,6 kWh', 'auch zwei trübe Tage'],
+              ['48x2g', '48 V · 9,6 kWh, 4 kW', 'auch für die Maschinen der Werkstatt'], // natur-werkstrom
             ]),
             wahl('regler', 'Laderegler', [
               ['1', 'einer', 'für ein Feld Module'],
@@ -937,7 +939,7 @@ export const VSTROM = (() => {
               1,
               q.id,
               `${b.name}: beim Anlaufen rund ${de(b.anlauf)} W, ${q.name} schafft kurz ${de(q.w.spitze)} W.`,
-              'Motoren ziehen im ersten Augenblick ein Mehrfaches. Ein Sanftanlauf davor (rund 40 €) hilft, oder ein größeres Gerät.'
+              'Motoren ziehen im ersten Augenblick ein Mehrfaches. Ein Sanftanlauf davor (50 bis 250 €) hilft, oder ein größeres Gerät.'
             );
         }
     }

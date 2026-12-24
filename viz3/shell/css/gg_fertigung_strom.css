@@ -1,0 +1,17 @@
+/* natur-werkstrom: the fold „Strom“ in the sheet of the production */
+.ff-kc { margin: 2px 0 8px; }
+.ff-kraft h5 { margin: 10px 0 2px; font-size: 12.5px; font-weight: 600; }
+.ff-kraft p + .ff-kc { margin-top: 8px; }
+.ff-kl { list-style: none; margin: 0 0 8px; padding: 0; }
+.ff-kl li { display: grid; grid-template-columns: 112px 1fr 62px; align-items: center; gap: 0 10px; padding: 3px 0; }
+.ff-kl b { font-weight: 500; }
+.ff-kl em { display: block; }
+.ff-kl i { height: 6px; border-radius: 3px; background: linear-gradient(var(--larch), var(--larch)) 0 0 / var(--b) 100% no-repeat, var(--plate); }
+.ff-kl span { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ff-kl small { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; line-height: 15px; }
+.ff-kl .lv2 { color: var(--muted); }
+.ff-kl .lv2 i { visibility: hidden; }
+.ff-kl .lv2 { grid-template-columns: 112px 1fr auto; }
+.ff-km thead td { color: var(--muted); }
+.ff-km td { font-size: 12px; }
+.ff-kraft .ff-knoepfe { margin: 10px 0 6px; }

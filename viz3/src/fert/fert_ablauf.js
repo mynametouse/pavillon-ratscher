@@ -233,7 +233,8 @@ export const FABLAUF = (() => {
       ganzTag = max(0.1, proTag);
     // ---- money and power
     // (the machines run on a petrol generator, one after the other: Falko, 24.12.2026, 16:29. What it drinks: fert/fert_strom.js)
-    const kraft = FSTROM.brett({ schritte, cnc }),
+    const preis = E.liter == null ? VOR.liter : E.liter, // € for a litre of petrol
+      kraft = FSTROM.brett({ schritte, cnc, preis }),
       kwh = kraft.kwh;
     const vb = schritte.reduce((n, z) => n + z.vb, 0) + (cnc ? 0.9 : 0);
     const L = maschinen(wege, B),
@@ -274,7 +275,7 @@ export const FABLAUF = (() => {
     const warten = schritte.reduce((n, z) => n + z.w, 0);
     const minuten = hand + ruest / max(1, floor(ganzTag)),
       eiche = M.P.preis / M.n, // € of oak in one board, without the delivery
-      strom = kraft.liter * (E.liter == null ? VOR.liter : E.liter),
+      strom = kraft.eur,
       arbeit = (minuten / 60) * (E.satz == null ? VOR.satz : E.satz);
     return {
       B,
@@ -296,7 +297,8 @@ export const FABLAUF = (() => {
       warten,
       tage: ceil(schritte.reduce((n, z) => n + (z.w >= 480 ? ceil(z.w / TAG) : 0), 0) + 1),
       kwh,
-      kraft, // { kwh, std, liter, … } of one board
+      kraft, // { kwh, std, liter, eur, masch } of one board, all of it from the generator
+      preis,
       // what one board costs: { eiche, vb: glue, sandpaper, oil, carton, strom: the generator's petrol, arbeit, alles }
       strom,
       kosten: { eiche, vb, strom, arbeit, alles: eiche + vb + strom + arbeit },
