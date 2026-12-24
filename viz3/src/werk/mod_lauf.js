@@ -23,7 +23,7 @@ export const MODLAUF = (() => {
     'ws-tischkreissaege': { ton: ['tablesaw_run', 0.85, 1.04], aus: 4, los: { blatt: ['dreh', 'x', -44] } },
     'ws-bandsaege': { ton: ['saw_run', 0.45, 1.18], aus: 5, los: { band: ['lauf', 11] } },
     'ws-hobel': { ton: ['planer', 0.85, 1], aus: 5, los: { welle: ['dreh', 'x', -38] } },
-    'ws-trommelschleifer': { ton: ['sander', 0.75, 1], aus: 3, los: { trommel: ['dreh', 'x', 30], vorschub: ['lauf', 0.05] } }, // prettier-ignore
+    'ws-trommelschleifer': { ton: ['sander', 0.75, 1], aus: 3, los: { trommel: ['dreh', 'x', 30], trommel2: ['dreh', 'x', 30], vorschub: ['lauf', 0.05] } }, // prettier-ignore
     'ws-breitband': { ton: ['sander', 0.8, 0.82], aus: 6, los: { vorschub: ['lauf', 0.08] } },
     'ws-kantenschleifer': { ton: ['sander', 0.6, 1.16], aus: 3, los: { band: ['lauf', 6] } },
     'ws-bohrmaschine': { ton: ['orbit', 0.35, 0.72], aus: 1.5, los: { spindel: ['dreh', 'z', 34] } },

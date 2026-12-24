@@ -90,25 +90,23 @@ export const FBRETT = (() => {
     B.ra = clamp(B.ra, B.rr + 8, round(B.b / 2 - 40));
     return B;
   }
-  // the blank is a slice of the block, 3 mm thicker than the board: so much is planed off on either side, a rough pass and a fine one; and so much is trimmed off
-  // all round (fert/fert_block.js: at most 3 mm, what would be more the table saw takes before)
-  const OBEN = 1.5,
-    UNTER = 1.5;
+  // the blank is a slice of the block, 3 mm thicker than the board (or B.mehr, when the band runs straight): half of it is planed off on either side, a rough pass
+  // and a fine one; and so much is trimmed off all round (fert/fert_block.js: at most 3 mm, what would be more the table saw takes before)
   const roh = B => {
-    const r = FBLOCK.rand(B.l, B.b);
+    const r = FBLOCK.rand(B.l, B.b),
+      z = (B.mehr || FBLOCK.SAEGE.mehr) / 2;
     return {
       l: B.l + 2 * r.l,
       b: B.b + 2 * r.b,
       rl: r.l,
       rb: r.b,
-      h: B.h + OBEN + UNTER,
-      dicke: B.h + UNTER, // when the upper side is done
-      oben: OBEN,
-      unter: UNTER,
+      h: B.h + 2 * z,
+      dicke: B.h + z, // when the upper side is done
+      oben: z,
+      unter: z,
       // on its side, from the table: half-way between the lowest cut from above and the highest from below
       naht:
-        UNTER +
-        (B.h - (B.kante === 'rund' ? 6 : 3) + (B.unten === 'schweizer' ? B.tief : B.unten === 'rund' ? 6 : 3)) / 2,
+        z + (B.h - (B.kante === 'rund' ? 6 : 3) + (B.unten === 'schweizer' ? B.tief : B.unten === 'rund' ? 6 : 3)) / 2,
     };
   };
   const schraeg = B => (B.unten === 'schweizer' ? B.winkel : 45);

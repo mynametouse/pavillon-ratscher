@@ -55,6 +55,7 @@ export const GGFKETTE = (() => {
         const k = (NEU[s.id] || {})[v.wege[s.id]] || v.wege[s.id];
         if (s.wege.some(w => w.k === k)) Z.wege[s.id] = k;
       }
+      Z.wege.zugabe = v.wege.zugabe === 2 ? 2 : 3;
     }
     if (Z.stufe === 'eigen' && !Z.wege) Z.stufe = 'halb';
     const zahl = (x, a, b, d) => (Number.isFinite(+x) ? max(a, min(b, +x)) : d);
@@ -216,7 +217,7 @@ export const GGFKETTE = (() => {
       const an = w.k === z.weg,
         L = w.mit.map(([typ, o]) => A.masch(typ).technik(o).preis),
         p = L.reduce((q, e) => [q[0] + e[0], q[1] + e[1]], w.eur.slice()),
-        t = an ? wort(z) : wort(A.je(s, w, J.B));
+        t = an ? wort(z) : wort(A.je(s, w, Object.assign({}, J.B, { mehr: J.block.mehr })));
       return `<label class="ff-w${an ? ' an' : ''}"><input type="radio" name="ff-${s.id}" value="${w.k}" data-weg="${s.id}"${an ? ' checked' : ''}><span><b>${esc(w.n)}</b>${w.neu ? `<em>${w.neu}</em>` : ''}<small>${ART[w.art]} · ${w.cnc ? 'im Programm der Fräse' : t}${p[1] ? ` · ${eur(p)}` : ''}</small>${an ? `<small class="ff-f">Aufpassen: ${esc(w.f)}</small>` : ''}</span></label>`;
     };
     const W = z.W,
@@ -234,7 +235,7 @@ export const GGFKETTE = (() => {
     const P = J.block,
       cm = v => de(v / 10, 1),
       L = FBLOCK.GROESSEN.map(g => ({ B: g, n: Z.bedarf[g.id] || 0 })),
-      Q = FBLOCK.bedarf(L, { klotz: P.klotz }),
+      Q = FBLOCK.bedarf(L, { klotz: P.klotz, mehr: P.mehr }),
       zeile = (n, t) => `<tr><td>${n}</td><td>${t}</td></tr>`,
       wahl = FBLOCK.GROESSEN.map(
         g =>
@@ -277,15 +278,16 @@ ${
     if (!T.da.length && !T.neu.length) return '';
     const B = Z.B,
       P = J.block,
-      setz = t =>
+      setz = (t, m) =>
         t
+          .replace('{mehr}', m > 0 ? ` Dazu gibt der Block ${m === 1 ? 'ein Brett' : `${m} Bretter`} mehr.` : '')
           .replace('{n}', P.n)
           .replace('{s}', P.n * 4)
           .replace('{r}', de(P.uebrig / 10))
           .replace('{q}', { 2: 'zwei', 3: 'drei', 4: 'vier' }[floor(640 / min(B.b, B.l))] || 'eins'),
       bringt = t =>
         t.mehr && t.minuten < 1
-          ? `+${t.mehr} Bretter`
+          ? `+${t.mehr} ${t.mehr === 1 ? 'Brett' : 'Bretter'}`
           : t.minuten >= 0.5
             ? `−${de(t.minuten)} min`
             : t.id === 'presse'
@@ -293,9 +295,11 @@ ${
               : '',
       zeile = (t, neu) => {
         const auf = F.tipp === t.id,
-          preis = t.eur[1] < 1 ? 'nichts zu kaufen' : t.eur[0] < 1 ? `bis ${de(rund(t.eur[1]))} €` : eur(t.eur),
-          dann = neu && t.ab ? `, bezahlt nach etwa ${de(rund((t.ab[0] + t.ab[1]) / 2))} Brettern` : '';
-        return `<div class="ff-tipp${t.an ? ' an' : ''}"><input type="checkbox" id="fft-${t.id}" data-tipp="${t.id}"${t.an ? ' checked' : ''}><label for="fft-${t.id}"><b>${esc(t.name)}</b><small>${preis}${dann}</small></label><span class="ff-br">${bringt(t)}</span>${t.wie ? `<button type="button" class="ff-link" data-tippauf="${t.id}" aria-expanded="${auf}">${auf ? 'Zu' : 'Wie?'}</button>${auf ? `<p>${esc(setz(t.wie))}</p>` : ''}` : ''}</div>`;
+          preis =
+            t.je || (t.eur[1] < 1 ? 'nichts zu kaufen' : t.eur[0] < 1 ? `bis ${de(rund(t.eur[1]))} €` : eur(t.eur)),
+          dann =
+            neu && t.ab && t.eur[1] >= 1 ? `, bezahlt nach etwa ${de(rund((t.ab[0] + t.ab[1]) / 2))} Brettern` : '';
+        return `<div class="ff-tipp${t.an ? ' an' : ''}"><input type="checkbox" id="fft-${t.id}" data-tipp="${t.id}"${t.an ? ' checked' : ''}><label for="fft-${t.id}"><b>${esc(t.name)}</b><small>${preis}${dann}</small></label><span class="ff-br">${bringt(t)}</span>${t.wie ? `<button type="button" class="ff-link" data-tippauf="${t.id}" aria-expanded="${auf}">${auf ? 'Zu' : 'Wie?'}</button>${auf ? `<p>${esc(setz(t.wie, t.mehr))}</p>` : ''}` : ''}</div>`;
       },
       m = id => A.rechne(E(A.STUFEN.find(q => q.id === id).wege)).m;
     return `<section class="ff-tipps">${
@@ -306,7 +310,7 @@ ${
             .map(t => zeile(t))
             .join('')}`
         : ''
-    }${T.neu.length ? `<h4>Mit einer neuen Maschine</h4>${T.neu.map(t => zeile(t, true)).join('')}` : ''}<p class="gg-leise">Die Minuten sind geschätzt. Stoppt einmal mit und tragt eure Zahlen oben beim Schritt ein, dann stimmt es für euch.</p></section>`;
+    }${T.neu.length ? `<h4>Mit einer neuen Maschine, oder außer Haus</h4>${T.neu.map(t => zeile(t, true)).join('')}` : ''}<p class="gg-leise">Die Minuten sind geschätzt. Stoppt einmal mit und tragt eure Zahlen oben beim Schritt ein, dann stimmt es für euch.</p></section>`;
   }
   function geld(R) {
     const { J, gegen, davor, allein } = R;
@@ -364,7 +368,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
   }
   // ---------------------------------------------------------------- what is done with it ----------------------------------------------------------------
   function setzeWege(w) {
-    const gl = A.STUFEN.find(s => A.SCHRITTE.every(q => s.wege[q.id] === w[q.id]));
+    const gl = A.STUFEN.find(s => A.SCHRITTE.every(q => s.wege[q.id] === w[q.id]) && s.wege.zugabe === (w.zugabe || 3));
     if (gl) Z.stufe = gl.id;
     else {
       Z.stufe = 'eigen';

@@ -46,6 +46,7 @@ export const FABLAUF = (() => {
     'planen-u': /^planen-B/,
     schweizer: /^schweizer/,
   };
+  const TROMMEL = ['trommel', 'serie', 'grob']; // the ways with the drum sander: pass by pass, so their minutes grow with what has to come off
   // what is done at the block is shared by the boards that come out of it
   function mass(B, o) {
     const P = FBLOCK.plan(B, o),
@@ -63,7 +64,7 @@ export const FABLAUF = (() => {
   }
   const JE_KG = 8; // € for a kilo of glue from the big bucket (assumed)
   function je(s, W, B, M = mass(B, W.plan)) {
-    const f = M[s.je];
+    const f = M[s.je] * (/^planen/.test(s.id) && TROMMEL.includes(W.k) ? M.P.mehr / FBLOCK.SAEGE.mehr : 1);
     return {
       m: W.m * f + (W.block || 0) / M.n + (s.plus ? s.plus(B, W) : 0),
       a: W.a * (s.je === 'stueck' ? 1 : f),
@@ -81,7 +82,13 @@ export const FABLAUF = (() => {
       strom = E.strom == null ? VOR.strom : E.strom,
       magazin = E.magazin || VOR.magazin,
       wege = Object.assign({}, STUFEN[0].wege, E.wege || {}),
-      M = mass(B, weg(NACH.get('saegen'), wege.saegen).plan),
+      // (the router's program is made for a blank 3 mm thicker)
+      M = mass(
+        B,
+        Object.assign({}, weg(NACH.get('saegen'), wege.saegen).plan, {
+          mehr: wege['planen-o'] === 'cnc' ? 0 : wege.zugabe,
+        })
+      ),
       eigen = (s, k, f, v) => (Z[schluessel(s, k, f)] == null ? v : +Z[schluessel(s, k, f)]),
       // what the arm cannot serve – too heavy, too long, too thin – hands lay in, and the router waits for them again
       nein = wege.wenden === 'arm' ? FZELLE.kann(FBRETT.roh(B)) : '';
@@ -140,7 +147,6 @@ export const FABLAUF = (() => {
       S.wenden.a = 0;
     } else S.wenden.m = eigen('wenden', 'hand', 'm', 0.6);
     // what goes quicker only after the router or the drum sander takes as long as by hand without it
-    const TROMMEL = ['trommel', 'serie'];
     for (const id of ['schleifen', 'fein']) {
       const n = S[id].W.nach;
       if (n && !(n === 'cnc' ? cnc : TROMMEL.includes(S['planen-o'].weg))) S[id].m = eigen(id, 'hand', 'm', weg(NACH.get(id), 'hand').m * M.flaeche); // prettier-ignore
@@ -349,11 +355,13 @@ export const FABLAUF = (() => {
     const satz = E.satz == null ? VOR.satz : E.satz,
       J = rechne(E),
       mit = w => rechne(Object.assign({}, E, { wege: Object.assign({}, J.wege, w) })),
+      // (a way can take in another one: board after board, and a coarse belt on top)
+      drin = (k, v) => J.wege[k] === v || (NACH.has(k) && (weg(NACH.get(k), J.wege[k]).auch || []).includes(v)),
       eins = t => {
-        const alt = Object.fromEntries(Object.keys(t.wege).map(k => [k, STUFEN[0].wege[k]])),
-          an = Object.entries(t.wege).every(([k, v]) => J.wege[k] === v),
+        const alt = Object.assign(Object.fromEntries(Object.keys(t.wege).map(k => [k, STUFEN[0].wege[k]])), t.ohne),
+          an = Object.entries(t.wege).every(([k, v]) => drin(k, v)),
           A = an ? mit(alt) : J, // without it
-          N = an ? J : mit(t.wege),
+          N = an && Object.entries(t.wege).every(([k, v]) => J.wege[k] === v) ? J : mit(t.wege),
           minuten = A.m - N.m,
           holz = A.block.preis / A.block.n - N.block.preis / N.block.n, // € of oak a board
           jeBrett = (minuten / 60) * satz + holz + (A.strom + A.vb - N.strom - N.vb),
@@ -362,6 +370,7 @@ export const FABLAUF = (() => {
           id: t.id,
           name: t.name,
           wie: t.wie || '',
+          je: t.je || '',
           wege: an ? alt : t.wege, // what a click makes of it
           an,
           minuten,
@@ -372,8 +381,13 @@ export const FABLAUF = (() => {
           ab: jeBrett > 0.05 ? eur.map(v => ceil(v / jeBrett)) : null,
         };
       },
+      // a proposal is offered as long as the step goes as today or as one of the proposals has it
       frei = t =>
-        Object.entries(t.wege).every(([k, v]) => J.S[k].da && (J.wege[k] === v || J.wege[k] === STUFEN[0].wege[k]));
+        Object.keys(t.wege).every(k =>
+          NACH.has(k)
+            ? J.S[k].da && (J.wege[k] === STUFEN[0].wege[k] || TIPPS.some(q => q.wege[k] === J.wege[k]))
+            : TROMMEL.includes(J.wege['planen-o'])
+        );
     return {
       J,
       da: TIPPS.filter(frei).map(eins),

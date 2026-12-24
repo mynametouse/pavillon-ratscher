@@ -39,7 +39,7 @@ export const WSMASCH = (() => {
         'Datenblatt eines Baumarkts zu einer Abricht-Dickenhobelmaschine 41 cm, Preis von der Seite eines Elektronikversands',
       trommel41: 'Datenblatt eines Maschinenhändlers zu einem offenen Trommelschleifer 406 mm',
       trommel56: 'Datenblatt und Shopseite eines Baumarkts zu einem Trommelschleifer 56 cm',
-      trommel64: 'Händlerangebot eines Trommelschleifers 64 cm',
+      trommel64: 'Datenblatt und Angebot eines Händlers zu einem Trommelschleifer 64 cm mit zwei Walzen (24.12.2026)',
       breit: 'Marktübersicht einer Fachzeitschrift zu Breitbandschleifmaschinen (Preise ohne Mehrwertsteuer)',
       kanten:
         'Datenblatt eines Baumarkts zu einer Kantenschleifmaschine 3000 × 200 mm, Händlerangebot zu einer mit 2260 mm Band',
@@ -566,15 +566,17 @@ export const WSMASCH = (() => {
       41: { w: 1.01, d: 0.95, h: 1.27, kw: 1.6, kg: 71, db: 85, kann: 81, preis: [900, 1500], ann: ['db', 'preis'] },
       56: { w: 1.1, d: 1.05, h: 1.25, kw: 1.5, kg: 118, db: 87, kann: 56, preis: [1700, 2200], ann: ['maße'] },
       64: {
-        w: 1.2,
-        d: 1.1,
-        h: 1.3,
+        // (v31: the one in the workshop, Falko, 24.12.2026: two drums, 230 V)
+        w: 1.14,
+        d: 0.71,
+        h: 1.32,
         kw: 2.1,
-        kg: 140,
+        kg: 195,
         db: 87,
         kann: 64,
-        preis: [1900, 2700],
-        ann: ['volt', 'kg', 'db', 'preis', 'maße'],
+        preis: [2600, 3000],
+        ann: ['db'],
+        zwei: true,
       },
     },
     trommelO = o => zahl(o.breite, [41, 56, 64], 64);
@@ -589,7 +591,7 @@ export const WSMASCH = (() => {
         W('breite', 'Breite', 64, [
           [41, '41 cm, offen', 'bis 81 cm in zwei Zügen'],
           [56, '56 cm'],
-          [64, '64 cm', 'wie heute'],
+          [64, '64 cm, zwei Walzen', 'wie heute'],
         ]),
       ],
       masse: o => {
@@ -620,15 +622,15 @@ export const WSMASCH = (() => {
           kw: T.kw,
           volt: 230,
           anlauf: 5,
-          luft: luft([100]),
-          stutzen: [100],
+          luft: luft(T.zwei ? [100, 100] : [100]),
+          stutzen: T.zwei ? [100, 100] : [100],
           db: T.db,
           kg: T.kg,
           preis: T.preis,
           quelle: qu('trommel' + k),
           ann: T.ann,
           breite: T.kann,
-          vorschub: [0, 3],
+          vorschub: T.zwei ? [1.8, 7.3] : [0, 3],
         };
       },
     }

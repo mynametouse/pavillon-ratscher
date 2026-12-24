@@ -11,9 +11,10 @@ const stufe = id => FWEGE.STUFEN.find(q => q.id === id).wege;
 const BRETTER = [...FBLOCK.GROESSEN, { l: 300, b: 200, h: 28, rille: false, unten: 'fase' }].map(g => FBRETT.ok(g));
 const WEGE = { heute: stufe('heute'), schnell: stufe('schnell') };
 const alle = fn => {
-  for (const B of BRETTER)
+  for (const B0 of BRETTER)
     for (const [w, wege] of Object.entries(WEGE)) {
-      const W = FWERDEN.neu(B),
+      const B = Object.assign({}, B0, { mehr: wege.zugabe }), // (3 mm to take off, 2 when the band runs straight)
+        W = FWERDEN.neu(B),
         S = FHANDW.schritte(B, wege, () => 5);
       for (const s of S) s.glatt = wege.format === 'hobel';
       fn(B, S, W, w);
@@ -52,6 +53,8 @@ test('today: drum, saw, router, template, tilted saw, 120, water, 150, 240, 320 
     von = id => Q.find(s => s.id === id);
   assert.ok(!von('saeumen') && !von('k320') && von('rille').rahmen && von('schweizer').lade && von('wasser').spitzen);
   assert.equal(von('trommel-o').serie, 2);
+  assert.ok(/40er/.test(von('trommel-o').tun) && /120/.test(von('trommel-u').tun), 'which belts');
+  assert.ok(/zwei 80er/i.test(L[0].tun));
   assert.ok(von('g120').rand && von('k240').letzt);
   // without a groove and with a plain edge below neither template nor tilted blade
   const O = FHANDW.schritte(BRETTER[3], WEGE.heute, () => 1).map(s => s.id);
@@ -115,31 +118,31 @@ test('nothing jumps: the board, the sled, the fence and the tool go their way st
   });
 });
 
-test('at the drum sander the wood lies on its belt while it goes through, and passes the machine on its left', () => {
+test('at the drum sander the wood lies on its belt while it goes through, and passes the machine at its right end', () => {
   alle((B, S) => {
     const R = FBRETT.roh(B),
       l2 = R.l / 2000,
-      b2 = R.b / 2000;
+      b2 = R.b / 2000,
+      T = FHANDW.TR;
     for (const s of S.filter(q => q.wo === 'trommel' && !q.serie))
       for (let i = 0; i <= 600; i++) {
         const o = bei(B, s, i / 600);
         const [x, y, z] = o.p,
-          unterHaube = abs(y) < l2 + FHANDW.TR.haube;
-        if (abs(z - FHANDW.TR.z) < 1e-6) {
-          assert.ok(x + b2 < -0.07 + 0.32 && x - b2 > -0.07 - 0.32);
+          unterHaube = abs(y) < l2 + T.haube;
+        if (abs(z - T.z) < 1e-6) {
+          assert.ok(x + b2 < T.x + 0.32 && x - b2 > T.x - 0.32);
           continue;
         }
-        // in the air: over the hood's edge or beside the machine (its left column goes up to 1.12, the hood to 1.12)
-        if (unterHaube) assert.ok(x + b2 < -0.6 || z - (o.roll ? b2 : 0) > 1.11 || z > 1.11, `${s.id} ${i} at ${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`); // prettier-ignore
+        // in the air: beside the machine (57 cm from its middle) or over its hood (up to 1.12 m)
+        if (unterHaube) assert.ok(x + b2 < -0.57 || z - (o.roll ? b2 : 0) > 1.12 || z > 1.12, `${s.id} ${i} at ${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`); // prettier-ignore
       }
   });
 });
 
-test('at the table saw the sawn side runs along the blade, inside the board nothing is cut', () => {
+test('at the table saw the sawn side runs along the blade, the board lies to the right of it, by sled or along the fence', () => {
   alle((B, S, W, w) => {
     for (const s of S.filter(q => q.wo === 'saege')) {
-      const e = s.id === 'schweizer' ? B.tief / 1000 / Math.tan((B.winkel * PI) / 180) : 0,
-        rechts = s.id === 'schweizer' && !s.lade;
+      const e = s.id === 'schweizer' ? B.tief / 1000 / Math.tan((B.winkel * PI) / 180) : 0;
       const seiten = new Set();
       for (let i = 0; i <= 800; i++) {
         const u = i / 800,
@@ -152,12 +155,14 @@ test('at the table saw the sawn side runs along the blade, inside the board noth
         const E = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => { const x = (a * B.l) / 2000, y = (b * B.b) / 2000; return [o.p[0] + x * cos(o.az) - y * sin(o.az), o.p[1] + x * sin(o.az) + y * cos(o.az)]; }); // prettier-ignore
         const X = E.map(q => q[0]);
         // its edge stands over the blade's line at the table by what is cut away there
-        assert.ok(abs((rechts ? -min(...X) : max(...X)) - e) < 1e-6, `${w} ${s.id} side ${j}: ${X}`);
+        assert.ok(abs(max(...X) - e) < 1e-6, `${w} ${s.id} side ${j}: ${X}`);
+        if (o.zaun !== null) assert.ok(abs(min(...X) - o.zaun) < 1e-6, `${w}: the fence is at its other side`);
         // it is side j that lies there: its middle is nearest to the blade
         const M = [[0, 1], [-1, 0], [0, -1], [1, 0]][j], mx = (M[0] * B.l) / 2000, my = (M[1] * B.b) / 2000; // prettier-ignore
         const x = o.p[0] + mx * cos(o.az) - my * sin(o.az);
-        assert.ok(abs(x - (rechts ? -e : e)) < 1e-6, `${s.id} side ${j} is not at the blade: ${x}`);
+        assert.ok(abs(x - e) < 1e-6, `${s.id} side ${j} is not at the blade: ${x}`);
         assert.ok(o.form[s.id === 'schweizer' ? 'bevel' : 'saum'][(j + 1) % 4] === (j === 3 ? 1 : 0));
+        assert.ok(s.id === 'schweizer' ? o.kipp < -0.5 : o.kipp === 0, 'it leans away from the board');
       }
       assert.equal(seiten.size, 4);
     }

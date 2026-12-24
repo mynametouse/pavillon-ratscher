@@ -1,7 +1,7 @@
 // ===================== V28: from the glued panels to the blanks (FBLOCK, pure) =====================
 // Falko, 23.12.2026, 22:08: how the boards are really made. Panels of glued oak from the store, 18 mm thick and 80 cm long, are laid flat upon one another with
 // wood glue and pressed (fert/fert_presse.js). The block is set upright into the band sawmill by two people: first a thin slice off the top so that it is straight, then blank after
-// blank from above, each 3 mm thicker than the board. The blade goes no higher than some 40 cm over the rails and no lower than 5 (Falko, 24.12.2026), so it takes two
+// blank from above, each 3 mm thicker than the board (o.mehr, B.mehr: 2, when the band runs straight). The blade goes no higher than some 40 cm over the rails and no lower than 5 (Falko, 24.12.2026), so it takes two
 // goes: standing on the ground between the rails for the upper half, on a board between them for the rest. End grain lies on top of every one of them. The sides are trimmed on the table saw today, by the router
 // tomorrow; last before the oil the sanded board goes over night into a box with ammonia water.
 // Millimetres, minutes, grams; nothing here knows the page.
@@ -69,7 +69,8 @@ export const FBLOCK = (() => {
   const KLOTZ = { h: 100, schraube: 18 };
   function plan(B, o = {}) {
     const P = passend(B.l, B.b) || passend(PLATTE.breiten[4] - 2, 300),
-      dicke = B.h + SAEGE.mehr,
+      mehr = o.mehr || B.mehr || SAEGE.mehr,
+      dicke = B.h + mehr,
       hub = dicke + SAEGE.spalt,
       // (the first cut: as high as the blade goes)
       oben = max(SAEGE.oben, PLATTE.l - BAND.hoch),
@@ -93,6 +94,7 @@ export const FBLOCK = (() => {
       kilo: m3 * DICHTE * 1000,
       presse: FPRESSE.werte(P.w), // { nm, kn, druck }: how tight its ten nuts, what each pulls, N/mm² in the joints
       preis: flaeche * P.n * PREIS,
+      mehr,
       dicke,
       n,
       n1,

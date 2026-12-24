@@ -3,7 +3,9 @@
 // it: „… effizientere, günstigere, funktionalere Möglichkeiten vorzuschlagen, wie wir mit den bestehenden Maschinen effizienter arbeiten“. So for every step: today's way, a
 // quicker one with the machines that are there (da: true), ways with a new machine, one that goes by itself. How they are reckoned with: fert/fert_ablauf.js.
 //   FWEGE.SCHRITTE   the steps with their ways      .GRUPPEN .BEI   where they belong, how one says it      .STUFEN   five ready ways through all of them
-//   FWEGE.TIPPS      what makes it quicker with what is there: { id, name, wege, eur, wie }      .NEU   what a new machine would take over: { id, name, wege, eur? }
+//   FWEGE.TIPPS      what makes it quicker with what is there: { id, name, wege, eur, wie, ohne: its ways when it is switched off (else today's) }
+//                    (zugabe among the ways is a measure, no step: so many millimetres the blanks are sawn thicker than the board, 3 today)
+//   FWEGE.NEU        what a new machine or somebody else would take over: { id, name, wege, eur?, je: the price in words }
 // Every number of a way is ASSUMED – for the block of the middle board (14 panels, 40 × 80 cm), for a board of 50 × 30 × 3,5 cm in everything after it –, for
 // one person with some practice; four hours under pressure and a night in the box are Falko's.
 import { FBLOCK } from './fert_block.js';
@@ -14,20 +16,14 @@ export const FWEGE = (() => {
   //      mit: machines [type, options], eur: other things to buy, vb: used up per board (€), cnc: done in the router's one program, allein: nobody has to be
   //      there, neu: 'Versuch' | 'Zukunft' (nothing to buy ready-made for a small shop), f: what goes wrong
   //      block: minutes once for a whole block, by all who lend a hand; ganz: its places hold blocks, not boards; plan: what it changes at the block (FBLOCK.plan)
-  //      da: goes with the machines that are there today, at most some timber, a tool or a jig; nach: only after 'cnc' (the router) or 'trommel' (the drum sander)
+  //      auch: it takes in these other ways of the same step      da: goes with the machines that are there today, at most some timber, a tool or a jig; nach: only after 'cnc' (the router) or 'trommel' (the drum sander)
   const w = (k, art, n, x) =>
     Object.assign({ k, art, n, m: 0, a: 0, r: 0, w: 0, p: 0, kw: 0, mit: [], eur: [0, 0], vb: 0 }, x);
   const CNC = (n, f, r = 0) => w('cnc', 'maschine', n, { cnc: true, r, mit: [['fert-fraese', {}]], f });
   const plan = seite => [
-    w('schlitten', 'hilfe', 'Oberfräse auf dem Schlitten', {
-      m: 20,
-      a: 17,
-      kw: 1.6,
-      eur: [60, 150],
-      vb: 0.4,
-      f: 'Rattermarken, viel Staub',
-    }),
-    w('trommel', 'maschine', 'Trommelschleifer, Brett für Brett', {
+    // (V31, Falko, 24.12.2026, 14:06: the blanks have „so ganz leichte Sägerillen … und sind nicht immer ganz plan“, so they go under the drums „normalerweise mit zwei 80er
+    // Schleifbändern … Es dauert aber“)
+    w('trommel', 'maschine', 'Trommelschleifer, Brett für Brett, zwei 80er Bänder', {
       m: 11,
       a: 11,
       r: 4,
@@ -46,7 +42,29 @@ export const FWEGE = (() => {
       kw: 2.6,
       vb: 0.6,
       mit: [['ws-trommelschleifer', {}]],
-      f: 'das dickste Brett zuerst, sonst klemmt es unter der Trommel',
+      f: 'das dickste Brett zuerst, sonst klemmt es unter der Trommel; zieht der Motor schwer, nur eine Reihe',
+    }),
+    // (two drums are there to take off with the first and make smooth with the second: a manual of such a machine pairs 36 with 60 or 80. How much more 40 takes than 80
+    // is assumed: twice as much, so eight passes instead of fifteen, and the belts are changed once for a whole block)
+    w('grob', 'hilfe', 'Alle hintereinander, vorn 40er Band, hinten 80er', {
+      da: true,
+      auch: ['serie'],
+      m: 2.7,
+      a: 1.3,
+      r: 4,
+      kw: 2.6,
+      vb: 0.5,
+      eur: [15, 40],
+      mit: [['ws-trommelschleifer', {}]],
+      f: 'erst an einem Brett ausprobieren: Zu viel auf einmal brennt im Hirnholz',
+    }),
+    // (a joiner with a wide belt sander: so much to load, drive and unload, so much for half an hour of his machine a block – both assumed)
+    w('lohn', 'hilfe', 'Beim Tischler mit Breitbandschleifer, blockweise', {
+      m: 1.4,
+      w: seite ? 0 : TAG,
+      p: 60,
+      vb: 1.5,
+      f: 'vorher fragen, ob er Stirnholz annimmt',
     }),
     w('breitband', 'maschine', 'Breitbandschleifer', {
       m: 3,
@@ -151,7 +169,7 @@ export const FWEGE = (() => {
       id: 'saegen',
       g: 'block',
       name: 'Rohlinge sägen',
-      satz: 'den Block hochkant zwischen die Schienen, Scheibe für Scheibe bis zur Hälfte, den Rest auf ein Brett stellen und weiter, jede 3 mm dicker als das Brett',
+      satz: 'den Block hochkant zwischen die Schienen, Scheibe für Scheibe bis zur Hälfte, den Rest auf ein Brett stellen und weiter, jede ein wenig dicker als das fertige Brett',
       je: 'schnitt',
       wege: [
         w('zwei', 'hand', 'Blockbandsäge, Block zu zweit hineinheben', {
@@ -740,8 +758,17 @@ export const FWEGE = (() => {
     { id: 'oel', name: 'Ölen', kurz: 'Ölen' },
     { id: 'ende', name: 'Gravur und Verpacken', kurz: 'Gravur und Verpacken' },
   ];
-  const mitCnc = { format: 'cnc', 'planen-o': 'cnc', rille: 'cnc', kante: 'cnc', 'planen-u': 'cnc', schweizer: 'cnc' };
+  const mitCnc = {
+    zugabe: 3,
+    format: 'cnc',
+    'planen-o': 'cnc',
+    rille: 'cnc',
+    kante: 'cnc',
+    'planen-u': 'cnc',
+    schweizer: 'cnc',
+  };
   const HEUTE = {
+    zugabe: 3,
     platten: 'einzeln',
     leimen: 'zwingen',
     saegen: 'zwei',
@@ -772,11 +799,27 @@ export const FWEGE = (() => {
       wie: 'Je Durchgang geht nur ein Zehntelmillimeter weg, das sind rund 15 Durchgänge je Seite. Also immer alle {n} Rohlinge zusammen: {q} nebeneinander, Stoß an Stoß, einer gibt hinein, einer nimmt ab. Die Höhe stellt ihr einmal für alle, und die Enden bleiben eben.',
     },
     {
+      id: 'grob',
+      eur: [15, 40],
+      name: 'Vorn ein 40er Band, hinten das 80er',
+      wege: { 'planen-o': 'grob', 'planen-u': 'grob' },
+      ohne: { 'planen-o': 'serie', 'planen-u': 'serie' },
+      wie: 'Mit zwei gleichen Bändern bleibt der zweiten Walze wenig zu tun. Grobes Korn nimmt mit derselben Kraft etwa doppelt so viel weg (geschätzt), das 80er dahinter glättet gleich nach. Gerechnet ist es für alle Rohlinge hintereinander, dann wechselt ihr die Bänder nur einmal je Block. Bänder gibt es als Rolle, den Zuschnitt nehmt ihr vom alten ab.',
+    },
+    // (the cause of it: „… und sind nicht immer ganz plan“, Falko, 24.12.2026, 14:06. What the band leaves crooked has to be ground away)
+    {
+      id: 'zugabe',
+      eur: [15, 40],
+      name: 'Gerader sägen, nur 2 mm zugeben',
+      wege: { zugabe: 2 },
+      wie: 'Was schief aus der Säge kommt, müsst ihr abschleifen. Ein scharfes, straff gespanntes Band, die Führung dicht am Block, langsam und gleichmäßig schieben, Harz und Leim zwischendurch vom Band wischen. Kommen die Rohlinge dann gerade heraus, reichen 2 mm mehr als das fertige Brett statt 3: ein Drittel weniger Durchgänge.{mehr}',
+    },
+    {
       id: 'gang',
       eur: [10, 25],
       name: 'Den 120er Gang macht die Trommel',
       wege: { schleifen: 'trommel' },
-      wie: 'Für die letzten zwei Durchgänge das 120er Band aufziehen. Von Hand bleiben nur die Kanten. Dann wässern und gleich mit 150 weiter.',
+      wie: 'Wenn alle plan sind, die Bänder einmal wechseln: vorn 80, hinten 120, noch zwei Durchgänge. Von Hand bleiben nur die Kanten. Dann wässern und gleich mit 150 weiter.',
     },
     {
       id: 'block',
@@ -833,6 +876,14 @@ export const FWEGE = (() => {
   // ---- what a new machine would take over, on top of the ways one has now
   const NEU = [
     { id: 'fraese', name: 'Portalfräse mit Werkzeugwechsler', wege: FRAESE },
+    {
+      id: 'lohn',
+      eur: [0, 0],
+      je: 'rund 3 € je Brett, nichts zu kaufen',
+      name: 'Planschleifen beim Tischler',
+      wege: { 'planen-o': 'lohn', 'planen-u': 'lohn' },
+      wie: 'Ein Breitbandschleifer hat zehnmal so viel Kraft und schafft alle Bretter eines Blocks in etwa einer halben Stunde. Fahrt und Laden sind mitgerechnet, der Preis ist geschätzt. Lohnt sich, wenn mehrere Blöcke auf einmal fertig sind.',
+    },
     {
       id: 'breitband',
       name: 'Breitbandschleifer',

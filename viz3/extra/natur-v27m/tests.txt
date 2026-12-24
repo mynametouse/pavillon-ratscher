@@ -1,7 +1,12 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V30: der ganze Weg von Hand zum Zusehen, vom Rohling bis zum letzten Schliff
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V31: der Trommelschleifer mit zwei Walzen, schneller plan schleifen
 natur_fertigung:hand
 natur_fertigung:block
 natur_fertigung:kette
 natur_fertigung:brett
 natur_fertigung:einrichten
 natur_fertigung:fraese
+natur_werkstatt
+natur_sinn:maschinen,gaerten
+v25_maschinen:fenster
+v25_maschinen:halle
+v25_maschinen:werkstatt

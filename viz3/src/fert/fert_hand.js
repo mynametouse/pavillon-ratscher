@@ -7,7 +7,8 @@
 //   FHANDW.schritte(B, wege, m)    the steps for the story (FBLOCK.ablauf, o.hand); m(id): minutes a board
 //   FHANDW.bild(B, s, u, o)        step s, 0 … 1 through it → o:
 //      wo 'trommel' | 'saege' | 'tisch'     p [x, y, z] the middle of its lower face there (metres; +y is where one stands), az, roll (radians)      form (FWERDEN.setz)
-//      haut { a, b, k, art: 'zug' | 'bahn' | 'alles', m }   face a turns into face b: a front along the board, the tool's way, everywhere; m: how much of it
+//      haut { a, b, k, art: 'zug' | 'bahn' | 'alles', m, fleck }   face a turns into face b: a front along the board, the tool's way, everywhere; m: how much of it (fleck: that
+//      share of the face, its high places first – the saw's lines stay in the hollows until it is level)
 //      zeug { art, x, y, z, dreh, neig, an }   the tool in the hand: millimetres of the board, metres over its lower face      lade (the sled's y) | null, zaun | null, kipp, hoch: the blade
 //      schablone { z, x, y, az, zu } | null     hand: does one hold the board oneself      wer: who has it at the drum sander (0 before it, 1 behind it, -1), zur: 0 … 1 on its way back round the machine
 //           motor { rpm, last, v }      span [x, y, z] | null: chips fly there      reihe | null: boards in a row
@@ -27,9 +28,10 @@ export const FHANDW = (() => {
     lauf = (t, a, b) => clamp((t - a) / (b - a), 0, 1),
     mix = (a, b, k) => a + (b - a) * k,
     komma = v => (round(v * 10) / 10).toString().replace('.', ',');
-  // the drum sander: the middle of its belt, the height of the wood, its hood before and behind the drum, passes a side (a tenth of a millimetre each)
-  const TR = { x: -0.07, z: 0.8605, haube: 0.145, breit: 0.64, gang: 15, stark: 1.5 },
-    // the table saw: table, blade, the sled's plate and where its fence is (+x is the left of the one who stands there)
+  // the drum sander of the workshop (V31, Falko, 24.12.2026, 14:04 and 14:06: two drums, 230 volts; „… so ganz leichte Sägerillen … und sind nicht immer ganz plan … normalerweise mit
+  // zwei 80er Schleifbändern plan“): the middle of its belt, the height of the wood, its hood before and behind the drums, passes a side (a tenth of a millimetre each, assumed)
+  const TR = { x: 0.07, z: 0.8605, haube: 0.215, breit: 0.64, gang: 15 },
+    // the table saw: table, blade, the sled's plate and where its fence is. Who stands at +y has −x on his right: there lie the sled and the board at the fence
     KS = { z: 0.8605, r: 0.127, hoch: 0.06, lade: 0.012, hinten: 0.265 };
   // ---------------------------------------------------------------- the steps ----------------------------------------------------------------
   function schritte(B, wege, m) {
@@ -37,11 +39,12 @@ export const FHANDW = (() => {
       R = FBRETT.roh(B),
       rund = B.kante === 'rund',
       dazu = (id, wo, d, mi, text, tun, x) => S.push(Object.assign({ kap: 'hand', id, wo, d, min: mi, text, tun, hand: true }, x)); // prettier-ignore
-    const serie = wege['planen-o'] === 'serie',
+    const grob = wege['planen-o'] === 'grob',
+      serie = grob || wege['planen-o'] === 'serie',
       gang = wege.schleifen === 'trommel',
       q = max(1, Math.floor((TR.breit * 1000) / (R.b + 8)));
-    dazu('trommel-o', 'trommel', 8, m('planen-o'), serie ? 'Alle Rohlinge hintereinander' : 'Eine Seite plan schleifen', serie ? `${q > 1 ? 'Zwei nebeneinander, Stoß' : 'Stoß'} an Stoß. Die Höhe stellt ihr einmal für alle ein.` : `Rund ${TR.gang} Durchgänge: jedes Mal ein Zehntelmillimeter, sonst brennt das Hirnholz.`, { serie: serie ? q : 0 }); // prettier-ignore
-    dazu('trommel-u', 'trommel', 5.6, m('planen-u') + m('wenden'), 'Umdrehen, die andere Seite', gang ? 'Die letzten zwei Durchgänge schon mit dem 120er Band.' : `Danach ist das Brett ${komma(B.h / 10)} cm dick und beidseitig eben.`, { serie: serie ? q : 0, gang }); // prettier-ignore
+    dazu('trommel-o', 'trommel', 8, m('planen-o'), serie ? 'Alle Rohlinge hintereinander' : 'Eine Seite plan schleifen', serie ? grob ? `${q > 1 ? 'Zwei nebeneinander' : 'Stoß an Stoß'}, vorn das grobe 40er Band, hinten das 80er.` : `${q > 1 ? 'Zwei nebeneinander, Stoß' : 'Stoß'} an Stoß. Die Höhe stellt ihr einmal für alle ein.` : 'Zwei Walzen, zwei 80er Bänder: dünner Zug um Zug, bis alle Sägerillen weg sind.', { serie: serie ? q : 0 }); // prettier-ignore
+    dazu('trommel-u', 'trommel', 5.6, m('planen-u') + m('wenden'), 'Umdrehen, die andere Seite', gang ? 'Für die letzten zwei Durchgänge vorn 80 und hinten 120.' : `Danach ist das Brett ${komma(B.h / 10)} cm dick und beidseitig eben.`, { serie: serie ? q : 0, gang }); // prettier-ignore
     const weg = (R.b - B.b) / 2;
     if (wege.format !== 'hobel')
       dazu('saeumen', 'saege', 10, m('format'), 'Vier Seiten auf der Tischkreissäge', `Die Schiebelade hält den Winkel. Rundum ${komma(weg) === '1' ? 'geht ein Millimeter' : `gehen ${komma(weg)} Millimeter`} weg.`); // prettier-ignore
@@ -52,7 +55,7 @@ export const FHANDW = (() => {
     }
     if (B.unten === 'schweizer') {
       const l = wege.schweizer === 'serie';
-      dazu('schweizer', 'saege', 8.4, m('schweizer'), 'Schweizer Kante', l ? 'Das Blatt einmal schräg, dann alle Bretter in der Schiebelade.' : `Das Blatt steht ${komma(90 - B.winkel)} Grad schräg. Mit Schiebestock, nie mit den Fingern.`, { lade: l }); // prettier-ignore
+      dazu('schweizer', 'saege', 8.4, m('schweizer'), 'Schweizer Kante', l ? 'Das Blatt einmal schräg, dann alle Bretter in der Schiebelade.' : B.winkel < 45 ? 'So flach geht es nur hochkant an einem hohen Anschlag.' : 'Das Blatt steht 45 Grad schräg. Mit Schiebestock, nie mit den Fingern.', { lade: l }); // prettier-ignore
     }
     dazu('g120', 'tisch', gang ? 4 : 8, m('schleifen'), gang ? 'Mit 120 nur noch die Kanten' : 'Schleifen mit 120', gang ? 'Die Flächen hat schon die Trommel gemacht.' : 'Bis man die Riefen der Trommel nicht mehr sieht, dann die Kanten.', { rand: gang }); // prettier-ignore
     const sp = wege.waessern === 'spitzen';
@@ -63,6 +66,8 @@ export const FHANDW = (() => {
       K = kurz ? [[150, 0.55], [240, 0.45]] : [[150, 0.4], [240, 0.33], [320, 0.27]]; // prettier-ignore
     for (const [i, [k, a]] of K.entries())
       dazu('k' + k, 'tisch', i ? 2.9 : 3.4, f * a, i ? `Dann mit ${k}` : `Feinschliff mit ${k}`, i === K.length - 1 ? (kurz ? 'Und Schluss: Unter Öl sieht man den Unterschied zu 320 kaum.' : 'Bis es sich weich anfühlt. Danach nur noch abstauben.') : i ? 'Vorher abstauben, sonst kratzt ein grobes Korn.' : 'Nimmt die aufgestellten Fasern weg.', { letzt: i === K.length - 1 }); // prettier-ignore
+    // (with 120 on the second drum the faces are as far as that from there on)
+    if (gang) for (const q of S) q.eben = /^(saeumen|fase|rille|schweizer)$/.test(q.id);
     return S;
   }
   // ---------------------------------------------------------------- ways of the tools ----------------------------------------------------------------
@@ -130,14 +135,13 @@ export const FHANDW = (() => {
       nach = k => i > VOR.indexOf(k),
       x = gehobelt ? 0 : (R.l - B.l) / 2,
       y = gehobelt ? 0 : (R.b - B.b) / 2;
-    o.dick = i === 0 ? R.h : i === 1 ? R.h - TR.stark : B.h;
+    o.dick = i === 0 ? R.h : i === 1 ? R.dicke : B.h;
     o.raus = [y, x, y, x];
     o.saum = (nach('saeumen') ? EINS4 : NULL4).slice();
     // (another lower edge than the Swiss one is made with the same small router, right after the upper one)
     o.bevel = (nach(B.unten === 'schweizer' ? 'schweizer' : 'fase') ? EINS4 : NULL4).slice();
     o.fase = nach('fase') ? 1 : 0;
     o.rille = nach('rille') ? 1 : 0;
-    o.gegen = false;
     return o;
   }
   // where the hand tool lies while it is not needed: on the table beside the board, to the right of the one who stands there
@@ -179,8 +183,15 @@ export const FHANDW = (() => {
       P[1] = y;
       P[2] = TR.z + (unten ? 0 : 0.18 * (1 - hin));
       const k = clamp((l2 - y) / (2 * l2), 0, 1);
-      F.dick = d0 - TR.stark * lauf(u, 0.1, 0.96);
-      Object.assign(o.haut, { a: 'band', b: 'trommel', art: k < 1 ? 'zug' : 'alles', k, m: k < 1 ? 0.6 : mix(0.6, 1, lauf(u, 0.3, 0.9)) }); // prettier-ignore
+      F.dick = d0 - R.oben * lauf(u, 0.1, 0.96);
+      Object.assign(o.haut, {
+        a: 'band',
+        b: s.gang ? 'k120' : 'trommel',
+        art: 'zug',
+        k,
+        m: mix(0.3, 1, lauf(u, 0.12, 0.92)),
+        fleck: true,
+      });
       o.motor.last = u > 0.1 ? 0.5 : 0.1;
       o.hand = !unten && u < 0.14;
       o.u = u / 0.14;
@@ -217,7 +228,7 @@ export const FHANDW = (() => {
         // (up behind the hood, round the machine's end, down before it)
         const k = glatt(zur),
           w = sin(PI * k);
-        P[0] = TR.x - 0.64 * w;
+        P[0] = TR.x - 0.8 * w;
         P[1] = mix(-ein, ein, teil(zur, 0.17, 0.83));
         P[2] = TR.z + 0.5 * w ** 0.6;
         if (u < a) o.roll = PI * teil(k, 0.25, 0.75);
@@ -226,10 +237,13 @@ export const FHANDW = (() => {
     if (unten && u >= a) o.roll = PI;
     const fort = clamp((gang + q) / n, 0, 1),
       k = clamp((l2 - P[1]) / (2 * l2), 0, 1);
-    F.dick = d0 - TR.stark * fort;
-    // (its new face: after the first pass one still sees the band saw)
+    F.dick = d0 - R.oben * fort;
+    // its new face: with every pass a little more of it is level, in the hollows one still sees the band saw („… sind nicht immer ganz plan“)
     if (unten && u < a && o.roll < PI / 2) o.haut.a = 'trommel';
-    else Object.assign(o.haut, gang || q > 0.98 ? { a: 'band', b: 'trommel', art: 'alles', k: 1, m: mix(0.45, 1, clamp((gang + q - 1) / (n - 1.4), 0, 1)) } : { a: 'band', b: 'trommel', art: 'zug', k: q > 0 ? k : 0, m: 0.45 }); // prettier-ignore
+    else {
+      const eben = g => 0.3 + 0.7 * clamp(g / (n - 1), 0, 1);
+      Object.assign(o.haut, { a: 'band', b: s.gang ? 'k120' : 'trommel', art: 'zug', k: gang || zur >= 1 ? (gang ? 1 : k) : 0, m: gang ? mix(eben(gang - 1), eben(gang), zur < 1 ? 0 : k) : 0.3, fleck: true }); // prettier-ignore
+    }
     const drin = Math.abs(P[1]) < l2 && zur >= 1;
     o.motor.last = drin ? 0.5 : 0.06;
     o.span = drin ? [TR.x, -0.16, TR.z + 0.05] : null;
@@ -255,42 +269,37 @@ export const FHANDW = (() => {
       quer = j % 2 ? l : b, // half of it across the blade, half along
       laengs = j % 2 ? b : l,
       dreh = teil(v, 0, 0.2);
-    o.kipp = schraeg ? ((90 - B.winkel) * PI) / 180 : 0;
-    // (leaning away from the board it may stand well out of the table: one sees where it is)
+    // (it leans away from the board, towards the offcut – and leaning it may stand well out of the table: one sees where it is)
+    o.kipp = schraeg ? -((90 - B.winkel) * PI) / 180 : 0;
     o.hoch = schraeg ? (lade ? KS.lade : 0) + (B.tief + 18) / 1000 : KS.hoch;
     o.motor.rpm = 4200;
-    const Q = schraeg ? F.bevel : F.saum;
+    const Q = schraeg ? F.bevel : F.saum,
+      neu = -(j + 1) * (PI / 2), // side j to the blade
+      vor = j % 2 ? b : l; // half of it across the blade while the last side was sawn
     for (let k = 0; k < 4; k++) Q[k] = k < j ? 1 : 0;
+    o.az = j ? mix(neu + PI / 2, neu, dreh) : neu;
+    o.p[0] = mix(j ? e - vor : e - quer, e - quer, dreh);
     // how far through: the teeth meet the wood a hand's breadth before the blade's middle
     const zahn = 0.075;
     if (lade) {
       const y = schub(v) + KS.hinten - laengs,
-        neu = -(j + 1) * (PI / 2),
         q = clamp((zahn - (y - laengs)) / (2 * laengs), 0, 1);
       o.lade = schub(v);
-      o.az = j ? mix(neu + PI / 2, neu, dreh) : neu;
-      o.p[0] = mix(j ? -(j % 2 ? b : l) + e : -quer + e, -quer + e, dreh);
-      o.p[1] = j ? mix(S0 + KS.hinten - (j % 2 ? l : b), y, dreh) : y;
+      o.p[1] = j ? mix(S0 + KS.hinten - quer, y, dreh) : y;
       o.p[2] = KS.z + KS.lade + (j ? 0.05 * sin(PI * dreh) : 0);
       if (v > 0.24) Q[j] = v < 0.8 ? q : 1;
-      o.kipp = -o.kipp; // (it leans away from the board: here to the right)
-      drueck(q, y);
+      drueck(q);
     } else {
-      // along the fence, the board to the left of the blade; the offcut stays free on the other side
+      // along the fence; the offcut stays free on the other side of the blade
       const A = 0.2 + laengs,
         E = -0.14 - laengs,
         y = v < 0.24 ? A : mix(A, E, clamp((v - 0.24) / 0.62, 0, 1)),
-        neu = PI / 2 - (j * PI) / 2,
-        vorher = -0.14 - (j % 2 ? l : b),
         q = clamp((zahn * 0.6 - (y - laengs)) / (2 * laengs), 0, 1);
-      o.az = j ? mix(neu + PI / 2, neu, dreh) : neu;
-      o.zaun = mix(j ? 2 * (j % 2 ? b : l) - e : 2 * quer - e, 2 * quer - e, dreh);
-      o.p[0] = mix(j ? (j % 2 ? b : l) - e : quer - e, quer - e, dreh);
-      o.p[1] = j ? mix(vorher, y, dreh) : y;
+      o.zaun = mix(j ? e - 2 * vor : e - 2 * quer, e - 2 * quer, dreh);
+      o.p[1] = j ? mix(-0.14 - quer, y, dreh) : y;
       o.p[2] = KS.z + (j ? 0.12 * sin(PI * dreh) : 0);
-      F.gegen = true;
       if (v > 0.24) Q[j] = q;
-      drueck(q, y);
+      drueck(q);
     }
     function drueck(q) {
       const drin = q > 0.001 && q < 0.999;
@@ -449,8 +458,8 @@ export const FHANDW = (() => {
     o.zur = 1;
     o.u = 0.5;
     form(B, s.id, o.form, s.glatt);
-    Object.assign(o.haut, { a: HAUT[s.id] || 'band', b: '', art: 'alles', k: 0, m: 0, bahn: null });
-    if (s.gang2 && HAUT[s.id]) o.haut.a = 'k120';
+    Object.assign(o.haut, { a: HAUT[s.id] || 'band', b: '', art: 'alles', k: 0, m: 0, bahn: null, fleck: false });
+    if (s.eben) o.haut.a = 'k120';
     Object.assign(o.zeug, { art: '', kehl: false, x: 0, y: 0, z: 0, dreh: 0, neig: null, an: 0 });
     Object.assign(o.motor, { rpm: 0, last: 0, v: 0, sauger: false });
     if (s.wo === 'trommel') trommel(B, R, s, u, o);

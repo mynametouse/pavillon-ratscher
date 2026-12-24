@@ -7,7 +7,7 @@
 //   FMWERK.schleifer()     'schleifer': zero in the middle of its disc, 'schlauch' the hose        .schwamm()   .hobel()   the planer, zero at its knife
 //   FMWERK.schlitten(l)    'schlitten': zero at the blade's line on the table, it lies to its left (−x); .LADE how thick it is
 //   FMWERK.spitzen(l)      'spitzen': two battens, points up, l long; zero on the points, .SPITZ over the table
-//   FMWERK.tisch()         'tisch' the bench all this is done on, 'matte' the mat that keeps the board from sliding; .TISCH its measures
+//   FMWERK.tisch()         'tisch' the bench all this is done on, 'matte' the mat that keeps the board from sliding, 'sauger' the vacuum behind it; .TISCH its measures
 //   FMWERK.stock()         'stock' the push stick, its zero at the notch        .auszug(x0, x1)   'auszug': the table saw's table pulled out to x1 for a wide board
 import { FNETZ } from './fert_netz.js';
 import { FMBLOCK } from './fert_mod_block.js';
@@ -224,6 +224,15 @@ export const FMWERK = (() => {
     zyl('z', [0.24, -0.02, 0], 0.115, 0.258, 0.45, '#2f5d7c', { seg: 24 });
     N.stoff('metall');
     zyl('z', [0.24, -0.02, 0], 0.118, 0.444, 0.452, C.zink, { seg: 24 });
+    // behind it on the ground the vacuum the sander's hose leads to
+    N.teil('sauger').stoff('matt');
+    quader(0.33, 0.71, -1.06, -0.64, 0.07, 0.3, '#3a4145', { f: 0.014 });
+    for (const x of [0.36, 0.68]) for (const y of [-1.0, -0.7]) zyl('x', [0, y, 0.045], 0.045, x - 0.018, x + 0.018, '#1b1d1f', { seg: 16, f: 0.004 }); // prettier-ignore
+    N.stoff('lack');
+    quader(0.34, 0.7, -1.05, -0.65, 0.302, 0.42, HAND.hell, { f: 0.022 });
+    quader(0.45, 0.59, -0.652, -0.644, 0.27, 0.33, HAND.warn, { f: 0.002, k: 1 });
+    N.stoff('matt');
+    zyl('y', [0.5, 0, 0.34], 0.026, -0.66, -0.63, '#1b1d1f', { seg: 16 });
     N.teil('matte').stoff('matt');
     quader(-0.36, 0.36, -0.19, 0.31, h, h + TISCH.matte, '#39443f', { f: 0 });
     return N.fertig();
@@ -239,12 +248,12 @@ export const FMWERK = (() => {
     N.rohr([[0, 0.14, 0.12], [0, 0.19, 0.145], [0, 0.235, 0.15]], 0.0165, '#2b3034', { seg: 10 }); // prettier-ignore
     return N.fertig();
   }
-  // two rails out of the saw's table and a strip across them, level with it (zero: the table's upper face)
+  // two rails out of the saw's table to the right of him who stands there (−x) and a strip across them, level with it (zero: the table's upper face)
   function auszug(x0, x1) {
     const N = FNETZ.neu();
     N.teil('auszug').stoff('metall');
-    for (const y of [-0.19, 0.19]) N.quader(x0, x1, y - 0.011, y + 0.011, -0.043, -0.021, C.zink, { f: 0.002, k: 1 });
-    N.quader(x1 - 0.075, x1, -0.3, 0.3, -0.021, 0, '#c4c9cc', { f: 0.002, k: 1 });
+    for (const y of [-0.19, 0.19]) N.quader(-x1, -x0, y - 0.011, y + 0.011, -0.043, -0.021, C.zink, { f: 0.002, k: 1 });
+    N.quader(-x1, 0.075 - x1, -0.3, 0.3, -0.021, 0, '#c4c9cc', { f: 0.002, k: 1 });
     return N.fertig();
   }
   return {

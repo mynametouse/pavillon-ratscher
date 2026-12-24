@@ -31,6 +31,13 @@ export const MODSCHLEIF = (() => {
   function trommel(S, q, m) {
     const B = q.breite / 100,
       offen = q.breite === 41,
+      // v31: the one that stands in the workshop has two drums one behind the other – the first takes off, the second makes smooth –, two outlets for the dust and hardly
+      // any table before and behind it (Falko, 24.12.2026, 14:04; measures and speeds: a dealer's data sheet of such a machine)
+      zwei = q.breite === 64,
+      TIEF = zwei ? 0.215 : 0.145, // half its hood
+      WALZEN = zwei ? [0.085, -0.085] : [0],
+      ROLLEN = zwei ? [-0.178, 0, 0.178] : [-0.1, 0.1],
+      RW = zwei ? 0.0635 : 0.066,
       W = m.w / 2,
       xc = offen ? -0.2 : -0.07, // the middle of the table
       xl = xc - B / 2 - 0.03,
@@ -56,8 +63,9 @@ export const MODSCHLEIF = (() => {
     S.kasten('stahl', W - 0.36, W - 0.14, -0.16, 0.04, 0.59, 0.6, { k: 0 });
     // columns: the wide one carries gear and panel
     S.teil('Ständer');
-    S.kasten('blaugrau', xr, W - 0.03, -0.17, 0.15, 0.632, 1.16, { k: 0.016 });
-    if (!offen) S.kasten('blaugrau', -W + 0.03, xl, -0.15, 0.13, 0.632, 1.12, { k: 0.016 });
+    const st = zwei ? 0.21 : 0.15;
+    S.kasten('blaugrau', xr, W - 0.03, -st - 0.02, st, 0.632, 1.16, { k: 0.016 });
+    if (!offen) S.kasten('blaugrau', -W + 0.03, xl, -st, st - 0.02, 0.632, 1.12, { k: 0.016 });
     S.profil('schwarz', 'x', W - 0.03, W - 0.004, rund([[-0.15, 0.4], [0.03, 0.4], [0.12, 0.9], [0.1, 1.08], [-0.1, 1.08], [-0.13, 0.9]], 0.05, 3), { k: 0.005 }); // prettier-ignore
     S.bild('strom', [W - 0.0035, 0, 0.98], 0.05, 0.05, { n: 'r' });
     // the table: a belt with grit carries the wood; tables of ground steel before and behind
@@ -85,68 +93,94 @@ export const MODSCHLEIF = (() => {
       for (const c of [xc - B / 2 + 0.006, xc + B / 2 - 0.006])
         S.kasten('blaugrau', c - 0.006, c + 0.006, s * 0.25, b - s * 0.004, z - 0.06, z - 0.006, { k: 0 });
     }
-    // the drum under its hood, rubber rollers before and behind it
+    // the drum (or two) under its hood, rubber rollers before and behind
     S.teil('Schleiftrommel');
-    const zt = z + 0.115;
-    S.los('trommel', () => {
-      S.zyl('schleif', [xc - B / 2, 0, zt], 0.066, B, { ax: 'x', seg: 26, k: 0 });
-      for (const s of [-1, 1]) S.zyl('alu', [xc + (s * B) / 2, 0, zt], 0.058, 0.012, { ax: [s, 0, 0], seg: 18 });
-    });
-    for (const s of [-1, 1]) {
-      S.zyl('gummi', [xc - B / 2, s * 0.1, z + 0.06], 0.019, B, { ax: 'x', seg: 12 });
-      S.zyl('stahl', [xl - 0.004, s * 0.1, z + 0.06], 0.007, xr - xl + 0.008, { ax: 'x', seg: 6, k: 0 });
+    const zt = z + (zwei ? 0.1 : 0.115);
+    for (const [i, y] of WALZEN.entries()) {
+      S.los(i ? 'trommel2' : 'trommel', () => {
+        S.zyl('schleif', [xc - B / 2, y, zt], RW, B, { ax: 'x', seg: 26, k: 0 });
+        for (const s of [-1, 1]) S.zyl('alu', [xc + (s * B) / 2, y, zt], RW - 0.008, 0.012, { ax: [s, 0, 0], seg: 18 });
+      });
+      S.zyl('stahl', [xl - 0.004, y, zt], 0.014, xr - xl + 0.008, { ax: 'x', seg: 10, k: 0 }); // its shaft in the bearings
     }
-    S.zyl('stahl', [xl - 0.004, 0, zt], 0.014, xr - xl + 0.008, { ax: 'x', seg: 10, k: 0 }); // the shaft in its bearings
+    for (const y of ROLLEN) {
+      S.zyl('gummi', [xc - B / 2, y, z + 0.06], 0.019, B, { ax: 'x', seg: 12 });
+      S.zyl('stahl', [xl - 0.004, y, z + 0.06], 0.007, xr - xl + 0.008, { ax: 'x', seg: 6, k: 0 });
+    }
     S.teil('Haube');
     const h0 = z + 0.075,
       h1 = z + 0.255,
-      U = rund([[-0.145, h0], [-0.145, h1 - 0.05], [-0.07, h1], [0.07, h1], [0.145, h1 - 0.05], [0.145, h0], [0.137, h0], [0.137, h1 - 0.055], [0.066, h1 - 0.009], [-0.066, h1 - 0.009], [-0.137, h1 - 0.055], [-0.137, h0]], [0, 0.03, 0.03, 0.03, 0.03, 0, 0, 0.026, 0.026, 0.026, 0.026, 0], 3); // prettier-ignore
+      // (its top half as broad as its foot)
+      T = TIEF,
+      t = zwei ? 0.13 : 0.07,
+      U = rund([[-T, h0], [-T, h1 - 0.05], [-t, h1], [t, h1], [T, h1 - 0.05], [T, h0], [T - 0.008, h0], [T - 0.008, h1 - 0.055], [t - 0.004, h1 - 0.009], [0.004 - t, h1 - 0.009], [0.008 - T, h1 - 0.055], [0.008 - T, h0]], [0, 0.03, 0.03, 0.03, 0.03, 0, 0, 0.026, 0.026, 0.026, 0.026, 0], 3); // prettier-ignore
     S.profil('grau', 'x', offen ? xl + 0.02 : xl, xr, U, { k: 0.002, quer: true });
     if (offen) S.profil('grau', 'x', xl + 0.012, xl + 0.024, rund([[-0.15, h0], [-0.15, h1 - 0.05], [-0.072, h1 + 0.004], [0.072, h1 + 0.004], [0.15, h1 - 0.05], [0.15, h0]], [0, 0.03, 0.03, 0.03, 0.03, 0], 3), { k: 0.003 }); // prettier-ignore
-    S.kasten('kunstrot', xc - 0.09, xc + 0.09, 0.1455, 0.153, h0 + 0.052, h0 + 0.068, { k: 0.002 }); // the catch
+    S.kasten('kunstrot', xc - 0.09, xc + 0.09, T + 0.0005, T + 0.008, h0 + 0.052, h0 + 0.068, { k: 0.002 }); // the catch
     for (const s of [-0.2, 0.2])
-      S.kasten('schwarz', xc + s * B - 0.02, xc + s * B + 0.02, -0.155, -0.12, h1 - 0.075, h1 - 0.04, { k: 0.003 });
-    S.bild('pfeil', [xc - B * 0.32, 0.1459, h0 + 0.045], 0.1, 0.038, { n: 'v' });
-    S.bild('schild', [xc + B * 0.3, 0.1459, h0 + 0.055], 0.1, 0.067);
+      S.kasten('schwarz', xc + s * B - 0.02, xc + s * B + 0.02, -T - 0.01, 0.025 - T, h1 - 0.075, h1 - 0.04, {
+        k: 0.003,
+      });
+    S.bild('pfeil', [xc - B * 0.32, T + 0.0009, h0 + 0.045], 0.1, 0.038, { n: 'v' });
+    S.bild('schild', [xc + B * 0.3, T + 0.0009, h0 + 0.055], 0.1, 0.067);
     // the outlet for the dust, a piece of hose on it
     S.teil('Absaugstutzen');
-    S.dreh(
-      'schwarz',
-      [xc, -0.03, h1 - 0.012],
-      [
-        [0.09, 0],
-        [0.085, 0.02],
-        [0.054, 0.055],
-        [0.052, 0.1],
-      ],
-      { seg: 20 }
-    );
-    S.ring('zink', [xc, -0.03, h1 + 0.082], 0.054, 0.0045, { seg: 18, seg2: 5 });
-    S.rohr('schlauch', [[xc, -0.03, h1 + 0.06], [xc, -0.05, h1 + 0.17], [xc, -0.2, h1 + 0.2], [xc, -m.d / 2 + 0.05, h1 + 0.12]], 0.0525, { biege: 0.12, seg: 14, zu: false }); // prettier-ignore
+    const AB = zwei ? [xc - 0.16, xc + 0.16] : [xc],
+      ya = zwei ? 0 : -0.03;
+    for (const x of AB) {
+      S.dreh(
+        'schwarz',
+        [x, ya, h1 - 0.012],
+        [
+          [0.09, 0],
+          [0.085, 0.02],
+          [0.054, 0.055],
+          [0.052, 0.1],
+        ],
+        { seg: 20 }
+      );
+      S.ring('zink', [x, ya, h1 + 0.082], 0.054, 0.0045, { seg: 18, seg2: 5 });
+    }
+    if (zwei) {
+      // both hoses into one branch behind the hood, from there one to the extraction
+      for (const s of [-1, 1])
+        S.rohr('schlauch', [[xc + s * 0.16, 0, h1 + 0.06], [xc + s * 0.16, -0.03, h1 + 0.15], [xc + s * 0.13, -0.17, h1 + 0.18], [xc + s * 0.035, -0.3, h1 + 0.13]], 0.0525, { biege: 0.1, seg: 14, zu: false }); // prettier-ignore
+      S.rohr('schwarz', [[xc, -0.27, h1 + 0.145], [xc, -m.d / 2 - 0.02, h1 + 0.08]], 0.062, { seg: 14 });
+    } else S.rohr('schlauch', [[xc, -0.03, h1 + 0.06], [xc, -0.05, h1 + 0.17], [xc, -0.2, h1 + 0.2], [xc, -m.d / 2 + 0.05, h1 + 0.12]], 0.0525, { biege: 0.12, seg: 14, zu: false }); // prettier-ignore
     // the crank that sets the height, a scale and its pointer
     S.teil('Höhenverstellung');
-    const xk = (xr + W) / 2 - 0.01;
-    S.zyl('schwarz', [xk, -0.02, 1.16], 0.034, 0.016, { seg: 18 });
-    S.zyl('blank', [xk, -0.02, 1.17], 0.011, 0.045, { seg: 10 });
-    S.handrad([xk, -0.02, 1.215], 'z', 0.085);
-    S.bild('hoehe', [xr + 0.035, 0.1508, 1.0], 0.03, 0.22, { staub: 0 });
-    S.kasten('kunstrot', xr + 0.052, xr + 0.078, 0.15, 0.1545, 0.985, 0.989, { k: 0 });
+    const xk = (xr + W) / 2 - 0.01,
+      yf = st; // the front of the wide column
+    if (zwei) {
+      // here the table goes up and down: the wheel sits in front below it, the scale at the left
+      S.zyl('blank', [xc, 0.24, 0.545], 0.011, 0.09, { ax: 'y', seg: 10 });
+      S.kasten('guss', xc - 0.045, xc + 0.045, 0.235, 0.262, 0.5, 0.62, { k: 0.004 });
+      S.handrad([xc, 0.345, 0.545], 'y', 0.085);
+      S.bild('hoehe', [xl - 0.055, st - 0.0192, 1.0], 0.03, 0.22, { staub: 0 });
+      S.kasten('kunstrot', xl - 0.038, xl - 0.012, st - 0.02, st - 0.0155, 0.985, 0.989, { k: 0 });
+    } else {
+      S.zyl('schwarz', [xk, -0.02, 1.16], 0.034, 0.016, { seg: 18 });
+      S.zyl('blank', [xk, -0.02, 1.17], 0.011, 0.045, { seg: 10 });
+      S.handrad([xk, -0.02, 1.215], 'z', 0.085);
+      S.bild('hoehe', [xr + 0.035, 0.1508, 1.0], 0.03, 0.22, { staub: 0 });
+      S.kasten('kunstrot', xr + 0.052, xr + 0.078, 0.15, 0.1545, 0.985, 0.989, { k: 0 });
+    }
     // the panel: switch, stop, the dial of the feed, a note one wrote oneself
     S.teil('Schaltfeld');
     const xp = xk + 0.005;
-    S.in({ t: [xp, 0.15, 0.8] }, () => {
+    S.in({ t: [xp, yf, 0.8] }, () => {
       S.schalter([-0.055, 0.05, 0]);
       S.notaus([0.055, 0.044, 0.028]);
     });
-    S.bild('drehzahl', [xp + 0.055, 0.1508, 0.752], 0.066, 0.066, { rund: true });
-    S.zyl('kunst', [xp + 0.055, 0.151, 0.752], 0.015, 0.02, { ax: 'y', seg: 12, k: 0.004 });
-    S.bild('zettel', [xp + 0.035, 0.1512, 1.07], 0.115, 0.077, { kipp: 0 });
-    S.bild('auge', [xp - 0.06, 0.1508, 0.92], 0.048, 0.048);
-    S.bild('ohr', [xp - 0.008, 0.1508, 0.92], 0.048, 0.048);
-    S.bild('staub', [xp + 0.044, 0.1508, 0.92], 0.048, 0.048);
+    S.bild('drehzahl', [xp + 0.055, yf + 0.0008, 0.752], 0.066, 0.066, { rund: true });
+    S.zyl('kunst', [xp + 0.055, yf + 0.001, 0.752], 0.015, 0.02, { ax: 'y', seg: 12, k: 0.004 });
+    S.bild('zettel', [xp + 0.035, yf + 0.0012, 1.07], 0.115, 0.077, { kipp: 0 });
+    S.bild('auge', [xp - 0.06, yf + 0.0008, 0.92], 0.048, 0.048);
+    S.bild('ohr', [xp - 0.008, yf + 0.0008, 0.92], 0.048, 0.048);
+    S.bild('staub', [xp + 0.044, yf + 0.0008, 0.92], 0.048, 0.048);
     // the board that goes in next
     S.teil('Brett');
-    brett(S, xc - 0.17, xc + 0.13, 0.09, 0.59 - (offen ? 0.06 : 0), z);
+    brett(S, xc - 0.17, xc + 0.13, zwei ? 0 : 0.09, zwei ? 0.45 : 0.59 - (offen ? 0.06 : 0), z);
     S.teil('Kabel');
     S.kabel([[W - 0.1, -0.17, 0.72], [W - 0.08, -0.26, 0.6], [W - 0.05, -0.3, 0.05], [W - 0.2, -0.4, 0.008], [W - 0.45, -0.42, 0.008]]); // prettier-ignore
     S.stecker([W - 0.45, -0.42, 0], 175);
