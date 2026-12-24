@@ -12,6 +12,8 @@ Tage sind auf „hoch“ entstanden. Auftrag: `docs/plans/auftraege/garten-echt.
 - 16.12. 02:00 – zweite: der Garten von heute sitzt genauso (Gebäude und Bäume im Gartenmodus); runde Kiesbetten laufen flach aus;
   mit `kern/garten-b` zusammengeführt – grün, Lauf 49688818412 (02c69b090: garten_echt 21/21 auf „mittel“ und „schnell“, alle
   Nachbarn grün).
+- 23.12. – E4.7: die Hecke wird zur Blattwand – Füllsträucher im dichten Gürtel zwischen den Hauptsträuchern,
+  ruhigere Höhen (2,6–3,4 m), höchstens 30 % mehr Sträucher; Test `viz3/test/garten_hecken.py` (zwei Bilder, Abschnitt 5).
 
 ## Wie hingeschaut wurde
 
@@ -127,6 +129,12 @@ die Malzeit beim Laden (einige hundert weiche Flecken auf das Übersichtsbild, e
 Bilder („mittel“, 1. Juni 13 Uhr, Sonne; vorher = `?noecht`), in `docs/features/garten-echt/`:
 `mittel_plan_ganz_vorher.jpg` / `_nachher.jpg`, `mittel_plan_nah_vorher.jpg` / `_nachher.jpg`,
 `mittel_vogel_ganz_vorher.jpg` / `_nachher.jpg`.
+
+### 5 Die Hecke wird zur Blattwand (`garden/trees.js` `hedges`, E4.7)
+
+Der dichte Gürtel (Norden, Süden, Südwest) trägt zwischen den Hauptsträuchern niedrigere Füllsträucher (1,6–2,4 m) bei
+ruhigeren Höhen (2,6–3,4 m), gedeckelt auf höchstens 30 % mehr Sträucher (20 % in `trees.js`); eigener Zufallszähler, damit die
+Bäume danach an ihren Plätzen bleiben.
 
 ## Technik
 

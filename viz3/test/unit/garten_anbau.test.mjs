@@ -262,6 +262,26 @@ test('(V20y) the timber terrace lies against a wall too: the wall passes through
   assert.ok(rat({}).some(k => k === 'ueber-bungalow'), JSON.stringify(rat({})));
 });
 
+test('(V20y) the stone terrace lies against a wall too: the wall passes through its options, the catalogue says so, the house is no overlap', () => {
+  const T = GBKAT.typ('platten');
+  assert.ok(T.anWand && !T.anbau);
+  assert.ok(T.text.includes('An eine Hauswand gezogen, legt sie sich b\u00fcndig an.'), T.text);
+  assert.deepEqual(
+    [GBKAT.opts('platten', {}).an, GBKAT.opts('platten', { an: 'bungalow' }).an, GBKAT.opts('platten', { an: 'bungalow', frei: true }).an],
+    ['', 'bungalow', '']
+  );
+  const a = GBBAU.build('platten', {}),
+    b = GBBAU.build('platten', { an: 'bungalow' });
+  assert.deepEqual(b.parts, a.parts);
+  assert.equal(b.facts.anbau, null);
+  // only the terrace gets the wall – not the lawn, the gravel or the pond
+  for (const id of ['rasen', 'kies', 'teich']) assert.ok(!GBKAT.typ(id).anWand, id);
+  // flush against the house: no overlap with the building
+  const site = { boundary: [[-30, -30], [30, -30], [30, 30], [-30, 30]], buildings: [{ key: 'bungalow', name: 'Bungalow', foot: [[0, 0], [6, 0], [6, 4], [0, 4]] }], paths: [], trees: [] },
+    rat = o => GBREGELN.check([{ id: 1, typ: 'platten', x: 3, y: -1.5, az: 270, o, B: GBBAU.build('platten', o) }], site, {}).map(e => e.k);
+  assert.ok(!rat({ an: 'bungalow' }).some(k => k.startsWith('ueber-')), JSON.stringify(rat({ an: 'bungalow' })));
+});
+
 // ---------------------------------------------------------------- V20y: rooms built on to a house ----------------------------------------------------------------
 // where a part begins towards the house (the smallest y)
 const hinten = p => (p.t === 'box' ? p.a[2] : p.t === 'prism' && p.ax === 'x' ? Math.min(...p.poly.map(q => q[0])) : p.t === 'prism' ? p.a0 : p.t === 'pipe' ? p.c[1] - (p.ax === 'y' ? p.len / 2 : p.r) : 0);

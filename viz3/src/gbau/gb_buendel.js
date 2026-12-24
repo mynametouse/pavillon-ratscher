@@ -49,6 +49,11 @@ export const GBBUENDEL = (() => {
     msZurueck: 0,
   };
   const RUHE = 400; // ms after its last move a dragged thing goes back into the batches (a drag given up without a drop)
+  // garten-buendel-plan E5.1: a door leaf of a planned thing may sit in the batches only while it is closed (no open
+  // angle, not opening), its house is not chosen and not dragged, and the thing is a planned one (not a house of today)
+  function tuerDarf(t, target, gewaehlt, gezogen, geplant) {
+    return geplant && t === 0 && target === 0 && !gewaehlt && !gezogen;
+  }
   const NAH = 20; // m: the furniture of a closed house is drawn while the camera is this near (from its walls)
   const ROOT = new THREE.Group();
   ROOT.name = 'gbau:buendel';
@@ -68,7 +73,7 @@ export const GBBUENDEL = (() => {
   function kandidat(c, id) {
     if (!c.isMesh || c.isInstancedMesh || c.isSkinnedMesh || c.isBatchedMesh) return false;
     const u = c.userData;
-    if (!(u.gbau === id || u.echt) || u.vsb) return false; // (vsb: natur-strom – a wheel, a mower: it moves)
+    if (!(u.gbau === id || u.echt || u.door === id) || u.vsb) return false; // (vsb: natur-strom – a wheel, a mower: it moves)
     const m = c.material;
     return !!m && !Array.isArray(m) && c.frustumCulled !== false && !!c.geometry;
   }
@@ -449,6 +454,16 @@ export const GBBUENDEL = (() => {
   let timer = 0;
   function haelt(id, D, now, griff, zug) {
     if (GB3D.steigt()) return true; // v25-fluss: a whole garden is rising: merged when it stands
+    if (D.tuer) {
+      // a door leaf: on its own while it is open (or opening), its house is chosen or dragged (E5.1)
+      const d = window.DOORS && window.DOORS[id];
+      if (!d || d.kind !== 'hinge') return true; // (no such door any more: on its own, safe)
+      const gewaehlt =
+        (window.GBAU && GBAU.ui && GBAU.ui.sel === D.parent) ||
+        (window.GG && GG.sel && GG.sel.art === 'bau' && GG.sel.id === D.parent);
+      const gezogen = ZIEHT.has(D.parent) || griff || zug;
+      return !tuerDarf(d.t, d.target, gewaehlt, gezogen, true);
+    }
     const t = ZIEHT.get(id);
     if (t != null) {
       if (zug || now - t < RUHE) return true;
@@ -483,12 +498,54 @@ export const GBBUENDEL = (() => {
         }
       }
     }
-    for (const [id, D] of DING)
-      if (!LIVE.has(id)) {
+    for (const [id, L] of LIVE) {
+      for (const k of L.doors) {
+        // garten-buendel-plan E5.1: the door leaves of the thing - into the batches while closed, on their own while
+        // open, chosen, or the house is dragged (the group is re-created on a move: re-point the entry, re-add meshes)
+        const d = window.DOORS && window.DOORS[k];
+        if (!d || d.kind !== 'hinge') continue;
+        let D = DING.get(k);
+        if (!D || D.L.group !== d.group) {
+          if (D) raus(D);
+          D = {
+            L: { it: { id: k }, group: d.group },
+            tuer: true,
+            parent: id,
+            fp: fpOf({ it: { id: k }, group: d.group }),
+            seit: now,
+            drin: false,
+            teile: [],
+            neu: !D,
+            halt: false,
+          };
+          DING.set(k, D);
+          S.aenderung = now;
+        } else {
+          const fp = fpOf({ it: { id: k }, group: d.group });
+          if (fp !== D.fp) {
+            D.fp = fp;
+            D.seit = now;
+            S.aenderung = now;
+            raus(D);
+          }
+        }
+      }
+    }
+    for (const [id, D] of DING) {
+      if (D.tuer) {
+        // a door leaf: gone when its house left the plan or this door is off
+        const P = LIVE.get(D.parent);
+        if (!P || P.doors.indexOf(id) < 0) {
+          raus(D);
+          DING.delete(id);
+          S.aenderung = now;
+        }
+      } else if (!LIVE.has(id)) {
         raus(D); // (its ranges degenerate; they go when the batches are merged anew)
         DING.delete(id);
         S.aenderung = now;
       }
+    }
     // a batch of nothing but things that went or were built anew goes at once (its geometry given back: no batch kept for nothing)
     for (const B of BERUEHRT) if (EIMER.get(B.key) === B && B.members.every(x => DING.get(x.id) !== x.D)) wegEimer(B);
     BERUEHRT.clear();
