@@ -388,10 +388,11 @@ export const GGGENUSS = (() => {
     if (S.uhr - S.warT < TAKT) return S.war;
     S.warT = S.uhr;
     if (GGANSICHT.fliegt || NPCUI.cur()) return (S.war = null);
-    // the basket stands in the kitchen and pictures show what it is enough for: E is the first of them
+    // the basket stands in the kitchen and pictures show what it is enough for: E is the first of them, unless one has turned away
     if (kocht()) {
-      const a = K.find(q => q.id === 'ggkorb');
-      if (a && labelVon(a)) return (S.war = huelle(a));
+      const a = K.find(q => q.id === 'ggkorb'),
+        p = a && labelVon(a) ? safe(() => val(a.pos), null) : null;
+      if (p && Math.abs(R.norm(R.kompass([P.x, P.y], p) - P.yaw)) < 55) return (S.war = huelle(a));
     }
     const z = PLAY.zweite && !PLAY.carry && !PLAY.seat ? safe(() => PLAY.zweite(), null) : null;
     AB.z = z && z.allein ? z : null;
@@ -604,10 +605,11 @@ export const GGGENUSS = (() => {
     () => {
       if (!S.an || document.pointerLockElement || !HUD.LOCK.on || HUD.LOCK.self || HUD.panelOpen() || GGSPASS.nutzung)
         return;
+      // (the game's own answer to it is its menu: game/hud.js)
+      HUD.LOCK.self = true;
       // (another window came to the front: one is still in the garden)
       setTimeout(() => {
         if (!S.an || document.pointerLockElement || document.hidden || !document.hasFocus()) return;
-        if (HUD.open) HUD.setMenu(false);
         if (!zuerst()) {
           if (PLAY.seat) PLAY.stand();
           else ende();

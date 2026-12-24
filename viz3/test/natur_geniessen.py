@@ -145,6 +145,12 @@ def main():
             E(f"Object.assign(GAME.P, {{ x: {e['x']}, y: {e['y']}, yaw: {e['yaw']}, pitch: -3, feet: KERN.ground({e['x']}, {e['y']}) }})")
             steps(30)
             foto('r12_nacht')
+            pg.keyboard.press('Escape')
+            warte("!GGANSICHT.fliegt", 40)
+            steps(8)
+            foto('r13_zurueck', 1.2)
+            E("MODUS.open(); 0")
+            foto('r14_startseite', 1.2)
 
         try:
             if not E("!!(window.GG && GG.on)"):
@@ -303,6 +309,18 @@ def main():
             na = J("({ z: GGGENUSS.S.zeit, t: CLOCK.t % 1440, el: DN.sky(DN.jdOf(CLOCK.t)).sunEl, licht: GGABEND.an })")
             ck('T: evening, then night with the lights on', ab['z'] == 'abend' and 2 < ab['el'] < 12 and na['z'] == 'nacht' and na['el'] < -5 and na['licht'], json.dumps([t0, ab, na]))
             bild('nacht')
+
+            # ---------------- T held and the wheel: a quarter of an hour a notch ----------------
+            t0 = E("CLOCK.t % 1440")
+            pg.mouse.move(640, 300)
+            pg.keyboard.down('t')
+            for _ in range(4):
+                pg.mouse.wheel(0, 100)
+            time.sleep(0.3)
+            pg.keyboard.up('t')
+            steps(12)
+            t1 = E("CLOCK.t % 1440")
+            ck('T held and the wheel: an hour earlier in four notches', abs((round(t0 / 15) * 15 - 60) - t1) < 3 and E("GGGENUSS.S.zeit") == 'hand', json.dumps([t0, t1]))
 
             # ---------------- the planner's keys are asleep ----------------
             for k in ('b', 'g', 'r', '1', 'Delete', 'Tab', 'Control+z'):
