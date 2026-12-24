@@ -44,6 +44,7 @@ css/gg_huelle.css
 css/gg_projekte.css
 css/gg_sonne.css
 css/gg_ernte.css
+css/gg_kochen.css
 css/gg_fertigung.css
 css/gg_fertigung_treppe.css
 css/gg_fertigung_strom.css
@@ -69,6 +70,7 @@ css/gg_ordnung.css
 css/gg_menue.css
 css/gg_reiter.css
 css/gg_waldgarten.css
+css/gg_geniessen.css
 css/modus.css
 css/ki.css
 css/verkehr.css

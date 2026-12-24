@@ -57,6 +57,9 @@ export const GGERNTE = (() => {
     raus: '', // the place whose plants are being pulled right now
     trage: false, // the basket goes along
     haelt: false, // … and the left hand shows on its handle
+    steht: null, // natur-korb: set down: { x, y, z, a, art } (gg/gg_korb.js)
+    halt: false, // … on its way there or back
+    voll: false, // … a plate is in the other hand
     zuletzt: null,
     buch: [], // what went into the planner's harvest book in this visit
     uhr: 0,
@@ -68,7 +71,11 @@ export const GGERNTE = (() => {
   if (!SAVE.keys().some(k => k.key === KEY))
     SAVE.key(KEY, { owner: 'Ernte: Korb, Vorrat, was gepflückt ist', kind: 'json', def: null, check: ok });
   let Z = E.sanitize(safe(() => SAVE.get(KEY), null));
-  SAVE.folge(KEY, () => (Z = E.sanitize(SAVE.get(KEY)))); // v25-haerte: picked in another window of the page
+  // v25-haerte: picked in another window of the page
+  SAVE.folge(KEY, () => {
+    Z = E.sanitize(SAVE.get(KEY));
+    if (window.GGKORB) safe(() => window.GGKORB.lade()); // natur-korb
+  });
   let spT = 0;
   function speichere() {
     clearTimeout(spT);
@@ -525,7 +532,8 @@ export const GGERNTE = (() => {
       markDirty(true);
     }
   }
-  function korbArm() {
+  // natur-korb: where it hangs on the arm: { p, r }
+  function armPlatz() {
     richtung();
     const T = CAM3.on
       ? _v
@@ -533,8 +541,46 @@ export const GGERNTE = (() => {
           .addScaledVector(_r, -0.33)
           .addScaledVector(_f, 0.05)
       : _v.copy(cam.position).addScaledVector(AUF, -0.83).addScaledVector(_r, -0.33).addScaledVector(_f, 0.47);
-    K.g.position.copy(T);
-    K.g.rotation.y = -((P.yaw * PI) / 180) + PI / 2;
+    return { p: T, r: -((P.yaw * PI) / 180) + PI / 2 };
+  }
+  function korbArm() {
+    const T = armPlatz();
+    K.g.position.copy(T.p);
+    K.g.rotation.y = T.r;
+  }
+  // natur-korb: it stands where it was set down
+  function korbSteht() {
+    const o = U.steht;
+    if (!o) return;
+    korbDa();
+    K.wo = 'steht';
+    K.g.position.set(o.x, o.z, -o.y);
+    K.g.rotation.y = o.a;
+    if (!K.g.visible) K.g.visible = true;
+    markDirty(true);
+  }
+  // … or beside the seat while one sits
+  function korbNeben() {
+    const b = PLAY.seat.back,
+      a = (P.yaw * PI) / 180,
+      x = b[0] - cos(a) * 0.3,
+      y = b[1] + sin(a) * 0.3;
+    korbDa();
+    K.wo = 'neben';
+    K.g.position.set(x, KERN.ground(x, y), -y);
+    if (abs(b[2] - K.g.position.y) < 0.6) K.g.position.y = max(K.g.position.y, b[2]);
+    K.g.rotation.y = -a + 0.4;
+    K.g.visible = true;
+    markDirty(true);
+  }
+  // the left hand on the handle, when one looks down at it (null: not to be seen)
+  function haltHand() {
+    if (!U.trage || K.wo !== 'arm' || CAM3.on || P.pitch >= -10) return null;
+    richtung();
+    lp.copy(K.g.position);
+    lp.y += 0.385;
+    zL.copy(cam.position).addScaledVector(AUF, -0.3).addScaledVector(_r, -0.24).sub(lp).normalize();
+    return { p: lp, z: zL, y: _f, pose: 'grip' };
   }
   function korbWeg() {
     if (K.g && K.g.visible) {
@@ -584,6 +630,15 @@ export const GGERNTE = (() => {
       } else if (art === 'korb') {
         n(t, 750, 1.4, 0.14, 0.07);
         n(t + 0.03, 1900, 1.6, 0.05, 0.06);
+      } else if (art === 'geschirr') {
+        // natur-korb: a plate touches wood
+        n(t, 3300, 14, 0.2, 0.12);
+        n(t + 0.004, 5200, 16, 0.09, 0.08);
+        n(t, 480, 1.2, 0.12, 0.05);
+      } else if (art === 'hack') {
+        // … the knife through a carrot onto the board
+        n(t, 1500, 1.6, 0.13, 0.03);
+        n(t + 0.012, 330, 1.4, 0.26, 0.055);
       }
     });
   }
@@ -759,6 +814,12 @@ export const GGERNTE = (() => {
       eye = g + (tief ? 0.96 : 1.6),
       ab = tief ? 0.6 : 0.62;
     lauf.tief = tief;
+    // natur-korb: set down within the hand's reach it stays there and gets filled; from farther away it comes along again
+    {
+      const w = U.steht;
+      lauf.dabei = !!w && hypot(w.x - mx + sin(s) * ab, w.y - my + cos(s) * ab) < 0.95 && abs(w.z - g) < 0.4;
+      if (w && !lauf.dabei) U.steht = null;
+    }
     U.lauf = lauf;
     U.n.ernten++;
     PLAY.sit({
@@ -852,7 +913,10 @@ export const GGERNTE = (() => {
     speichere();
     if (PLAY.seat && PLAY.seat.kind === 'pflueckt') PLAY.stand(true);
     if (L.v3) setView3(true, true);
-    U.trage = true;
+    if (!L.dabei) {
+      U.trage = true;
+      U.steht = null;
+    }
     // whole plants are gone, cut herbs shorter
     if (o.it !== undefined) {
       if (q.ganz || q.bund) safe(() => GB3D.sync(GBAU.state.items));
@@ -887,12 +951,15 @@ export const GGERNTE = (() => {
     const los = 0.5;
     richtung();
     // the basket hangs on the left arm, held up a little, so that one sees what falls in
-    if (K.wo !== 'arm') ton('korb');
-    korbDa();
-    K.wo = 'arm';
-    K.g.visible = true;
-    korbArm();
-    K.g.position.addScaledVector(AUF, 0.3).addScaledVector(_f, 0.12);
+    if (L.dabei) korbDa();
+    else {
+      if (K.wo !== 'arm') ton('korb');
+      korbDa();
+      K.wo = 'arm';
+      K.g.visible = true;
+      korbArm();
+      K.g.position.addScaledVector(AUF, 0.3).addScaledVector(_f, 0.12);
+    }
     kp.copy(K.g.position);
     kp.y += 0.24;
     const T = L.T[L.i],
@@ -983,7 +1050,7 @@ export const GGERNTE = (() => {
     lp.copy(K.g.position);
     lp.y += 0.385;
     zL.copy(cam.position).addScaledVector(AUF, -0.3).addScaledVector(_r, -0.24).sub(lp).normalize();
-    T2.L = { p: lp, z: zL, y: _f, pose: 'grip' };
+    if (!L.dabei) T2.L = { p: lp, z: zL, y: _f, pose: 'grip' };
     const mit = window.GGERNTEHAND && GGERNTEHAND.zeig(T2, dt);
     // the scissors in the cutting hand
     if (schnitt && mit) {
@@ -1037,34 +1104,40 @@ export const GGERNTE = (() => {
         if (!j) zeichne();
       }
     }
-    // the basket on the arm while one walks
-    const trag = U.trage && Z.korb.length && P.mode === 'walk' && !PLAY.seat && G && G.visible;
-    if (trag) {
-      korbDa();
-      if (!K.g.visible) K.g.visible = true;
-      K.wo = 'arm';
-      const s = P.x.toFixed(3) + P.y.toFixed(3) + P.yaw.toFixed(2) + P.pitch.toFixed(1) + CAM3.on;
-      if (s !== war) {
-        war = s;
-        korbArm();
-      }
-      // the own left hand on the handle, when one looks down at it
-      const sicht = !CAM3.on && P.pitch < -10;
-      if (sicht && window.GGERNTEHAND) {
-        richtung();
-        lp.copy(K.g.position);
-        lp.y += 0.385;
-        zL.copy(cam.position).addScaledVector(AUF, -0.3).addScaledVector(_r, -0.24).sub(lp).normalize();
-        U.haelt = GGERNTEHAND.zeig({ L: { p: lp, z: zL, y: _f, pose: 'grip' } }, dt);
-      } else if (U.haelt) {
-        U.haelt = false;
-        GGERNTEHAND.aus();
-      }
-    } else {
-      if (K.wo === 'arm') korbWeg();
-      if (U.haelt) {
-        U.haelt = false;
-        if (window.GGERNTEHAND) GGERNTEHAND.aus();
+    // the basket on the arm while one walks; set down, it stands there (natur-korb); one sits: it stands beside the seat
+    const KU = window.GGERNTEKUECHE,
+      spielt = !!(KU && KU.SP && KU.SP.L),
+      sitz = PLAY.seat,
+      mein = !!sitz && ['pflueckt', 'kocht', 'isst'].includes(sitz.kind),
+      geht = P.mode === 'walk' && !jahre();
+    if (!U.halt && !spielt) {
+      if (U.trage && geht && !sitz) {
+        korbDa();
+        if (!K.g.visible) K.g.visible = true;
+        if (K.wo !== 'arm') war = '';
+        K.wo = 'arm';
+        const s = P.x.toFixed(3) + P.y.toFixed(3) + P.yaw.toFixed(2) + P.pitch.toFixed(1) + CAM3.on;
+        if (s !== war) {
+          war = s;
+          korbArm();
+        }
+        // the own left hand on the handle, when one looks down at it
+        const h = U.voll ? null : haltHand();
+        if (h && window.GGERNTEHAND) U.haelt = GGERNTEHAND.zeig({ L: h }, dt);
+        else if (U.haelt) {
+          U.haelt = false;
+          if (!U.voll) GGERNTEHAND.aus();
+        }
+      } else {
+        if (U.haelt) {
+          U.haelt = false;
+          if (window.GGERNTEHAND && !U.voll) GGERNTEHAND.aus();
+        }
+        if (U.trage && geht && sitz && !mein) {
+          if (K.wo !== 'neben') korbNeben();
+        } else if (U.steht && !jahre()) {
+          if (K.wo !== 'steht' && K.wo !== 'boden') korbSteht();
+        } else if (['arm', 'neben', 'steht'].includes(K.wo)) korbWeg();
       }
     }
   }, 'gg/gg_ernte');
@@ -1238,6 +1311,32 @@ export const GGERNTE = (() => {
     else setTimeout(() => P.mode === 'walk' && da(), 1500);
     return true;
   }
+  // natur-korb: before the basket, eyes on it
+  function korbHin() {
+    const o = U.steht;
+    if (!o) return false;
+    const R = rahmen(),
+      p = window.GGANSICHT && GGANSICHT.platz ? safe(() => GGANSICHT.platz(o.x, o.y), null) : null,
+      x0 = p ? (p.x ?? p[0]) : o.x,
+      y0 = p ? (p.y ?? p[1]) : o.y,
+      d = hypot(x0 - o.x, y0 - o.y),
+      x = d > 0.5 ? x0 : o.x,
+      y = d > 0.5 ? y0 : o.y - 0.95,
+      yaw = (atan2(o.x - x, o.y - y) * 180) / PI,
+      da = () => {
+        P.x = x;
+        P.y = y;
+        P.yaw = yaw;
+        P.pitch = -36;
+        markDirty(true);
+      };
+    zeige(false);
+    if (P.mode === 'walk') return (da(), true);
+    if (R && R.ansicht) R.ansicht('fuss', { x, y, yaw, fokus: null });
+    else if (window.GGANSICHT) GGANSICHT.geh('fuss', { x, y, yaw, fokus: null });
+    setTimeout(() => P.mode === 'walk' && da(), 1500);
+    return true;
+  }
   // ---------------- the sheet ----------------
   function mache() {
     if (U.el) return U.el;
@@ -1337,6 +1436,10 @@ export const GGERNTE = (() => {
     h += `<div class="gg-er-t"><h4>Im Korb${Z.korb.length ? ' · ' + esc(E.gewicht(E.korb.gewicht(Z.korb))) : ''}</h4><div class="gg-er-l">`;
     // what one can do with it first, then the things themselves
     if (KU && Z.korb.length) h += KU.korbKnoepfe();
+    // natur-korb: where it stands
+    if (U.steht && !U.trage)
+      h +=
+        '<button type="button" class="gg-btn sm" data-akt="korbhin" title="Hingehen, wo du ihn abgestellt hast">Zum Korb</button>';
     h += Z.korb.length
       ? '<div class="gg-er-g">' +
         Z.korb
@@ -1386,6 +1489,7 @@ export const GGERNTE = (() => {
       return;
     }
     if (a === 'august') return void datum(228);
+    if (a === 'korbhin') return void korbHin();
     if (a && window.GGERNTEKUECHE) window.GGERNTEKUECHE.klick(a, b.dataset);
   }
   function zeige(v) {
@@ -1470,6 +1574,10 @@ export const GGERNTE = (() => {
     korbDa,
     korbAn,
     korbWeg,
+    korbSteht,
+    armPlatz,
+    haltHand,
+    sofort: () => (clearTimeout(spT), safe(() => SAVE.set(KEY, Z))),
     trage: v => {
       U.trage = !!v;
       if (!v && K.wo === 'arm') korbWeg();

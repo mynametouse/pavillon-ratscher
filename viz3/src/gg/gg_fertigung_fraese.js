@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { $, cam, scene, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
-import { warmUp } from '../render/render.js';
+import { MOTION, warmUp } from '../render/render.js';
 import { CAMSET } from '../game/camera.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { FMASS } from '../fert/fert_mass.js';
@@ -755,6 +755,7 @@ export const GGFRAESE = (() => {
     kamera();
     haende(dt);
     if (S.uhr - (S.uiT || 0) > 0.12) leiste();
+    if (S.lauf && !S.fertig) MOTION.bis = performance.now() + 120; // V39b, as in gg/gg_fertigung_block.js
     schatten -= dt;
     if (schatten <= 0) {
       // (the whole garden throws its shadows anew: three times a second is enough for a gantry that goes 5 cm a second)

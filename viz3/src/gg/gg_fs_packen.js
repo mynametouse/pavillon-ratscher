@@ -180,7 +180,7 @@ GGFSTAT.zeichne('pruefen', {
       } else {
         ich.r = u < 0.95 ? steg(1) : null;
         ich.rh = { art: 'rund', r: 0.02, f: [0.05, -1, -0.5], n: [0, 0, -1] };
-        ich.l = [bx + l / 2 + 0.004, y0 + 0.03, ZT + h * 0.6];
+        ich.l = [bx + l / 2 + 0.008, y0 + 0.03, ZT + h * 0.6 + 0.008];
         ich.lh = { art: 'kante', f: [-1, -0.6, -0.1], n: [0, 0, -1] };
       }
     } else if (was === 'dicke') {
@@ -285,8 +285,8 @@ function kartonBau(Z, Q, { L, W, K }) {
   return {
     G,
     W4,
-    // the four walls for this angle, the flaps: [short, long] above and below; nah: the long one above that is next to him
-    form(phi, oben, unten, nah = oben[1]) {
+    // the four walls for this angle, the flaps: [short, long] above and below; nah, nahU: the long one that is next to him, above and (as it stands on its head) below
+    form(phi, oben, unten, nah = oben[1], nahU = unten[1]) {
       const cp = cos(phi * D2R),
         sp = sin(phi * D2R),
         // (flat, the short walls lie in the planes of the long ones: two layers, one behind the other)
@@ -303,10 +303,11 @@ function kartonBau(Z, Q, { L, W, K }) {
         const j = e.lang ? 1 : 0;
         Z.hin(e.w, P[i][0], P[i][1], 0, P[i][2]);
         Z.hin(e.o, 0, 0, K - (j ? 0 : WAND + 0.0006), 0, -(i === 2 ? nah : oben[j]));
-        Z.hin(e.u, 0, 0, j ? 0 : WAND + 0.0006, 0, unten[j]);
+        Z.hin(e.u, 0, 0, j ? 0 : WAND + 0.0006, 0, i ? unten[j] : nahU);
       });
       c.set((W / 2) * cp, K / 2, -(W / 2 - (W / 2) * sp)); // its middle
       G.userData.nah = nah;
+      G.userData.nahU = nahU;
     },
     // its middle at x, y, z, turned as q says
     mitte(x, y, z, q) {
@@ -402,16 +403,20 @@ GGFSTAT.zeichne('packen', {
     }
     d.px = hand ? 1.75 : 2.06;
     d.hoch = 0.121 + 4 * (K + 0.002) + 0.001;
-    // cartons as they come, flat, on end at the left end of the table
+    // cartons as they come, flat, on end at the left end of the table, on a stand: their upper edge a hand above the table
     d.lehnt = 4.5;
     d.bx = TW / 2 + 0.012;
+    d.bz = max(0.06, 0.99 - L - W);
     if (hand) {
       N.teil('fest');
       const H = L + W;
       for (let i = 0; i < 6; i++)
-        N.mit(FNETZ.reihe(FNETZ.an(d.bx + 0.062 + i * 0.0105, 0.1, 0), FNETZ.um.y(-d.lehnt * D2R)), () => {
+        N.mit(FNETZ.reihe(FNETZ.an(d.bx + 0.062 + i * 0.0105, 0.1, d.bz), FNETZ.um.y(-d.lehnt * D2R)), () => {
           N.quader(-0.0045, 0.0045, -(K + W) / 2, (K + W) / 2, 0, H, i % 2 ? PAPPE : '#ae8455', { f: 0 });
         });
+      const w = (K + W) / 2 + 0.02;
+      N.quader(d.bx, d.bx + 0.17, 0.1 - w, 0.1 + w, d.bz - 0.02, d.bz - 0.001, '#a9824f', { f: 0.002 });
+      for (const y of [0.1 - w, 0.1 + w - 0.02]) N.quader(d.bx, d.bx + 0.17, y, y + 0.02, 0, d.bz - 0.02, '#b98f5e', { f: 0.002 }); // prettier-ignore
     }
     const Q = N.fertig(),
       n = k => Z.netz(Q, k);
@@ -559,8 +564,8 @@ GGFSTAT.zeichne('packen', {
     const mitteZ = ZT + W / 2 + K / 2, // upside down on its flaps
       tun = hand && was === 'falten';
     if (hand && fa < 1) {
-      const hebt = teil(fa, 0.1, 0.2),
-        dreht = teil(fa, 0.15, 0.3),
+      const hebt = teil(fa, 0.13, 0.22),
+        dreht = teil(fa, 0.17, 0.31),
         auf = teil(fa, 0.3, 0.42),
         ab = teil(fa, 0.38, 0.47),
         dreh = teil(fa, 0.86, 0.97);
@@ -568,12 +573,12 @@ GGFSTAT.zeichne('packen', {
       unten = [mix(90, 0, teil(fa, 0.48, 0.54)), mix(90, 0, teil(fa, 0.55, 0.62))];
       const H = (L + W) / 2,
         s = sin(d.lehnt * D2R);
-      T.form(phi, [90, 90], unten);
+      T.form(phi, [90, 90], unten, 90, mix(unten[1], 200, teil(fa, 0.44, 0.49) * (1 - teil(fa, 0.565, 0.605))));
       _q.slerpQuaternions(d.q0, d.q1, dreht);
       if (dreh > 0) _q.slerpQuaternions(d.q1, d.q2, dreh);
       const cx = mix(mix(d.bx + 0.052 - s * H, 0.42, dreht), xk, ab),
         cy = mix(mix(0.1, 0.3, dreht), yk, ab),
-        cz = mix(mix(mix(H, H + 0.42, hebt), 1.25, dreht), mitteZ, ab);
+        cz = mix(mix(H + d.bz + 0.36 * hebt, 1.25, dreht), mitteZ, ab);
       T.mitte(cx, cy, dreh > 0 ? mix(mitteZ, ZT + K / 2, dreh) + 0.13 * sin(PI * dreh) : cz, _q);
       if (dreh > 0 && dreh < 1) T.G.updateMatrixWorld(true);
     } else {
@@ -600,7 +605,7 @@ GGFSTAT.zeichne('packen', {
       T.mitte(kx, ky, kz + K / 2, d.q2);
     }
     // the tape: over the floor (still upside down), later over the lid
-    const klebt = [clamp((zu - 0.46) / 0.38, 0, 1), hand ? clamp((fa - 0.7) / 0.1, 0, 1) : 1],
+    const klebt = [teil(zu, 0.46, 0.84), hand ? teil(fa, 0.7, 0.8) : 1],
       GL = L + 0.09,
       band = (i, k) => {
         const { s, t } = d.band[i],
@@ -620,43 +625,57 @@ GGFSTAT.zeichne('packen', {
     band(1, klebt[1]);
     // the dispenser along the band: up at his left end, across, down at the other; the tape stays behind it
     const RUHE = [0.385, 0.336, ZT + LAGE],
+      FORT = [0.08, 0.31, ZT + LAGE], // (after the last strip: not where he takes the parcel)
       rolle = (k, z, von, bis) => {
         // von: on its way there, bis: on its way back (0 … 1)
         const w = k * GL,
           x = xk + L / 2 + 0.004 - clamp(w - 0.045, 0, L + 0.004),
           hoch = w < 0.045 ? w - 0.045 : w > L + 0.045 ? L + 0.045 - w : 0,
-          kipp = 90 * (1 - teil(w, 0.02, 0.07)) - 70 * teil(w, L + 0.03, L + 0.09),
+          kipp = 90 * (1 - teil(w, 0.005, 0.125)) - 70 * teil(w, L, L + 0.09),
           an = [x, yk, z + LAGE + hoch],
           weg = von < 1 ? 1 - von : bis,
-          p = [mix(an[0], RUHE[0], weg), mix(an[1], RUHE[1], weg), mix(an[2], RUHE[2], weg) + 0.12 * sin(PI * weg)];
+          O = was === 'zu' && bis > 0 ? FORT : RUHE,
+          p = [mix(an[0], O[0], weg), mix(an[1], O[1], weg), mix(an[2], O[2], weg) + 0.12 * sin(PI * weg)];
         Z.hin(d.abroller, ...p, 180, 0, kipp * (1 - weg));
         ich.r = ortVon(Z, d.abroller, 0.08, 0, 0.075);
         ich.rh = { art: 'greif', r: 0.016, f: wegVon(Z, d.abroller, 0, 1, 0), n: wegVon(Z, d.abroller, -1, 0, 0) };
         ich.an = p;
         return p;
       };
-    Z.hin(d.abroller, ...RUHE, 180);
+    Z.hin(d.abroller, ...(was === 'weg' || zu > 0.94 ? FORT : RUHE), 180);
+    // a place on a short flap, at the end that is next to him
+    const nahbei = o => {
+      const [a, e] = [1, -1].map(k => ortVon(Z, o, k * W * 0.3, -W * 0.42, -0.01));
+      return a[1] > e[1] ? a : e;
+    };
     // both hands shut the flaps: the short ones from the sides, the far long one is pulled over, the near one pushed
     const schliesst = (unterseite, kurz, lang) => {
       const F4 = T.W4.map(e => (unterseite ? e.u : e.o)),
         aus = unterseite ? -1 : 1,
-        an = (o, tief) => ortVon(Z, o, 0, -tief, aus * 0.006),
+        an = (o, tief) => ortVon(Z, o, 0, -tief, aus * 0.036), // (it is the finger tips that push)
         n = o => wegVon(Z, o, 0, 0, -aus);
       if (kurz) {
         // (W4: 1 lies at his right, 3 at his left – the carton stands turned)
         ich.r = an(F4[1], W * 0.34);
         ich.l = an(F4[3], W * 0.34);
-        ich.rh = { art: 'flach', n: n(F4[1]), f: [0.25, -1, 0] };
-        ich.lh = { art: 'flach', n: n(F4[3]), f: [-0.25, -1, 0] };
+        for (const [k, o] of [
+          ['rh', F4[1]],
+          ['lh', F4[3]],
+        ]) {
+          // (the fingers towards the free edge: so the arms come from the sides, not across the long flap)
+          const f = wegVon(Z, o, 0, -1, 0);
+          f[1] -= 0.45;
+          ich[k] = { art: 'flach', n: n(o), f };
+        }
       } else {
         const nah = unterseite ? 0 : 2,
           fern = 2 - nah;
         ich.r = ortVon(Z, F4[nah], unterseite ? L * 0.2 : -L * 0.2, -W * 0.18, aus * 0.024);
         ich.l = ortVon(Z, F4[fern], unterseite ? L * 0.2 : -L * 0.2, -W / 2 + 0.004, 0);
         ich.rh = { art: 'flach', n: n(F4[nah]), f: wegVon(Z, F4[nah], 0, -1, aus * 0.12) };
-        if (!unterseite && T.G.userData.nah > 104) {
+        if (T.G.userData[unterseite ? 'nahU' : 'nah'] > 104) {
           // it hangs outside: fingers under its free edge first
-          ich.r = ortVon(Z, F4[nah], -L * 0.2, -W / 2 + 0.006, 0);
+          ich.r = ortVon(Z, F4[nah], unterseite ? L * 0.2 : -L * 0.2, -W / 2 + 0.006, 0);
           ich.rh = { art: 'kante', f: [0.1, -1, -0.3], n: [0, -0.3, 1] };
         }
         ich.lh = { art: 'haken', n: [0, 0.6, -0.8], f: [0, -1, -0.45] };
@@ -665,11 +684,12 @@ GGFSTAT.zeichne('packen', {
     };
     if (tun) {
       const zt = ZT + W / 2 + K; // the floor, as it is above now
-      if (u < 0.12) ich.x = mix(x0, 0.66, teil(u, 0, 0.1));
-      else ich.x = mix(0.66, xk - 0.06, teil(u, 0.18, 0.44));
-      ich.az = 180 - 48 * (teil(u, 0.01, 0.09) - teil(u, 0.16, 0.28));
+      // (round the end of the table: the flat ones lean there)
+      if (u < 0.14) ich.x = mix(x0, 1.0, teil(u, 0, 0.13));
+      else ich.x = mix(1.0, xk - 0.02, teil(u, 0.18, 0.4)) + L * 0.3 * (teil(u, 0.62, 0.69) - teil(u, 0.74, 0.82));
+      ich.az = 180 + 6 * (teil(u, 0.06, 0.13) - teil(u, 0.18, 0.28));
       ich.an = ortVon(Z, T.G, 0, 0, K / 2);
-      if (u > 0.05 && u < 0.475) {
+      if (u > 0.09 && u < 0.475) {
         // one hand at either end; pushed towards each other the flat thing opens
         const cp = cos(phi * D2R),
           sp = sin(phi * D2R);
@@ -716,13 +736,13 @@ GGFSTAT.zeichne('packen', {
           fern = -(b / 2) * sin(kipp * D2R), // (the far edge hangs lower than the middle)
           z1 = ZT + K + 0.15 + h / 2 - fern;
         Z.hin(d.paket, mix(x0, xk, hin), mix(y0, yk, hin), mix(mix(z0, z1, hoch), drin[2] - fern * 0.98, ab), 0, kipp);
-        ich.x = mix(mix(hand ? xk - 0.06 : xk - 0.1, x0 + 0.04, teil(q, 0, 0.14)), xk - 0.04, hin);
+        ich.x = mix(mix(hand ? xk - 0.02 : xk - 0.1, x0 + 0.04, teil(q, 0, 0.14)), xk - 0.04, hin);
         ich.an = [mix(x0, xk, hin), yk, ZT + 0.1];
-        if (q > 0.08 && q < 0.88) {
-          // (both hands at the near edge)
+        if (q > 0.08 && q < 0.83) {
+          // (both hands at the near edge; the last bit it drops by itself)
           for (const [k, s] of [['l', 1], ['r', -1]]) ich[k] = ortVon(Z, d.paket, s * 0.3 * l, b / 2 + 0.003, -0.021); // prettier-ignore
           ich.lh = ich.rh = { art: 'kante', f: wegVon(Z, d.paket, 0, -1, -0.85), n: wegVon(Z, d.paket, 0, -0.85, 1) };
-        } else if (q >= 0.88) {
+        } else if (q >= 0.83) {
           ich.l = [xk + 0.13, yk + 0.06, ZT + K + 0.12];
           ich.r = [xk - 0.13, yk + 0.06, ZT + K + 0.12];
           ich.lh = ich.rh = { art: 'locker', n: [0, 0, -1], f: [0, -1, -0.5] };
@@ -730,21 +750,21 @@ GGFSTAT.zeichne('packen', {
           ich.x = mix(mix(x0, d.ab[0] - 0.14, teil(u, 0, 0.16)), xk - 0.1, teil(u, 0.23, 0.42));
           ich.an = [kx, ky, kz + K];
           if (u > 0.08 && u < 0.435) {
-            ich.l = [kx + L / 2 + 0.012, ky + 0.02, kz + K * 0.6];
-            ich.r = [kx - L / 2 - 0.012, ky + 0.02, kz + K * 0.6];
+            ich.l = [kx + L / 2 + 0.012, ky + W * 0.33, kz + K * 0.6];
+            ich.r = [kx - L / 2 - 0.012, ky + W * 0.33, kz + K * 0.6];
             ich.rh = flanke(-1);
             ich.lh = flanke(1);
           } else if (u >= 0.435) {
-            ich.r = ortVon(Z, T.W4[1].o, 0, -W * 0.4, -0.01);
-            ich.l = ortVon(Z, T.W4[3].o, 0, -W * 0.4, -0.01);
+            ich.r = nahbei(T.W4[1].o);
+            ich.l = nahbei(T.W4[3].o);
             ich.rh = { art: 'flach', n: [-1, 0, -0.3], f: [0, -1, -0.2] };
             ich.lh = { art: 'flach', n: [1, 0, -0.3], f: [0, -1, -0.2] };
           }
         } else if (hand && u < 0.12) {
           // the four flaps out of the way
-          ich.x = xk - 0.06;
-          ich.r = ortVon(Z, T.W4[1].o, 0, -W * 0.4, -0.01);
-          ich.l = ortVon(Z, T.W4[3].o, 0, -W * 0.4, -0.01);
+          ich.x = xk - 0.02;
+          ich.r = nahbei(T.W4[1].o);
+          ich.l = nahbei(T.W4[3].o);
           ich.rh = { art: 'flach', n: [-1, 0, -0.3], f: [0, -1, -0.2] };
           ich.lh = { art: 'flach', n: [1, 0, -0.3], f: [0, -1, -0.2] };
           ich.an = [xk, yk, ZT + K];
@@ -774,12 +794,19 @@ GGFSTAT.zeichne('packen', {
       if (was !== 'set' || u < a || (u >= e && i < 2)) return;
       ich.x = mix(mix(i ? xk - 0.2 : xk - 0.04, i === 2 ? -0.4 : -0.28, teil(q, 0, 0.36)), xk - 0.2, g);
       ich.an = [x, y, z];
-      if (q > 0.95) return;
+      if (q > 0.95) {
+        ich.r = [ich.x - 0.12, 0.34, ZT + 0.24];
+        ich.rh = { art: 'locker', f: [0, -1, -0.5], n: [0, 0, -1] };
+        return;
+      }
       // (the bottle as it stands in the fist: turning it over the palm goes down)
       const c = cos(w * D2R),
         si = -sin(w * D2R);
       ich.r = i === 0 ? ortVon(Z, o, 0, 0, 0.045) : i === 1 ? [x, y, z + 0.03] : [x + 0.015, y + 0.042, z + 0.012];
-      ich.rh = i === 0 ? { art: 'greif', r: 0.02, n: [c, 0, -si], f: [0.15, -1, -0.15] } : i === 1 ? { art: 'rund', r: 0.028, n: [0, 0, -1], f: [0.2, -1, -0.35] } : { art: 'kante', f: [0.15, -1, 0.22], n: [0, 0, -1] }; // prettier-ignore
+      // (down into the carton his hand comes from above, over the wall)
+      const ca = cos(0.95 * s),
+        sa = sin(0.95 * s);
+      ich.rh = i === 0 ? { art: 'greif', r: 0.02, n: [c, si * sa, -si * ca], f: [0.15, -ca, -0.15 - sa] } : i === 1 ? { art: 'rund', r: 0.028, n: [0, sa, -ca], f: [0.2, -ca, -0.35 - sa] } : { art: 'kante', f: [0.15, -ca, 0.22 * ca - sa], n: [0, sa, -ca] }; // prettier-ignore
       if (g > 0.3) {
         // the other one keeps the near flap down
         ich.l = ortVon(Z, T.W4[2].o, -L * 0.24, -W * 0.3, -WAND - 0.003);
@@ -796,7 +823,8 @@ GGFSTAT.zeichne('packen', {
         const von = teil(u, 0.385, 0.46),
           bis = teil(u, 0.85, 0.95),
           p = rolle(klebt[0], ZT + K, von, bis);
-        ich.x = mix(xk - 0.06, 0.3, bis);
+        // (a step to his left where the strip begins)
+        ich.x = mix(xk - 0.06 + L * 0.42 * (teil(u, 0.35, 0.45) - teil(u, 0.56, 0.76)), 0.3, bis);
         if (bis < 0.4) {
           ich.l = [xk + 0.05, yk + W * 0.3, ZT + K + 0.008];
           ich.lh = { art: 'flach', f: [-0.5, -1, 0] };

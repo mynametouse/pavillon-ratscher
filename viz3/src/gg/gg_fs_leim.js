@@ -1,15 +1,18 @@
-// V39: panels of oak become a pressed block – four ways to glue and to fetch (scenes of fert/fert_st_leim.js) – see gg/gg_fertigung_station.js
+// V39: panels of oak become a pressed block – four ways to glue and to fetch –, and it goes into the saw on a lifting table (scenes of fert/fert_st_leim.js) – see gg/gg_fertigung_station.js
 import * as THREE from 'three';
 import { FNETZ } from '../fert/fert_netz.js';
 import { FBLOCK } from '../fert/fert_block.js';
+import { FHEBEN } from '../fert/fert_heben.js';
 import { FPRESSE } from '../fert/fert_presse.js';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FZELLE } from '../fert/fert_mod_zelle.js';
 import { MODMOEBEL } from '../werk/mod_moebel.js';
+import { KSAEGE } from '../werk/mod_saege_klein.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
 import { GGFZWEI } from './gg_fertigung_zwei.js';
 import { GGFSTAT } from './gg_fertigung_station.js';
+import { GGGRIFFE } from './gg_hand_griffe.js';
 const { teil, mix, clamp, v3, glatt } = GGFKIT,
   { sin, cos, PI, max, min, round, floor, abs } = Math,
   D2R = PI / 180,
@@ -997,7 +1000,9 @@ function palette(N) {
     PZ = 0.144,
     WX = 1.8, // the cart
     GA = 1.02, // between it and the table one stands
-    NEIG = 8.6; // so many degrees the panels lean on it
+    NEIG = 8.6, // so many degrees the panels lean on it
+    AUGE = 0.16, // where the end of a panel is that he looks along (from GA, he stands 0.14 behind that)
+    FLACH = [0.08, 1.36]; // one that lies flat in his hands meanwhile: so much further away, and so high
   GGFSTAT.zeichne('plattenwagen', {
     sperr: [[TX - 0.8, TX + 0.8, -0.3, 0.3]], // prettier-ignore
     bau(Z) {
@@ -1148,11 +1153,14 @@ function palette(N) {
             zl = HT + m * DP + DP / 2,
             // its lower end: before his knees, up to the table's edge, then over it
             vor = mix(0.55, 0.34, teil(k, 0.13, 0.26)),
-            ky = k < 0.5 ? mix(90 - NEIG, 90, teil(k, 0.12, 0.2)) : 90 * (1 - teil(k, 0.55, 0.78)),
-            heb = teil(k, 0.46, 0.62),
-            ex = mix(GA + vor * sin(a), XE, teil(k, 0.58, 0.8)),
+            heb = teil(k, 0.44, 0.64),
+            ex = mix(GA + vor * sin(a), XE, teil(k, 0.6, 0.8)),
             ey = q[1] * (1 - teil(k, 0.13, 0.3)) + vor * cos(a) * (k < 0.58 ? 1 : 0),
             ez = mix(mix(q[2] - (l / 2) * cos(NEIG * D2R), 0.42, teil(k, 0.12, 0.26)), zl + 0.05, heb) - 0.05 * teil(k, 0.7, 0.82), // prettier-ignore
+            // it tips while it comes up, so it need not go higher than his shoulders – as far as the edge of the table and the pile lets it
+            vorn = Math.max(0.02, ex - XE - 0.035),
+            frei = Math.atan2(zl + 0.03 * Math.min(1, (vorn - 0.02) / 0.08) - ez, vorn) / D2R,
+            ky = k < 0.45 ? mix(90 - NEIG, 90, teil(k, 0.12, 0.2)) : Math.max(90 * (1 - teil(k, 0.45, 0.78)), Math.min(90, frei)), // prettier-ignore
             w0 = ky * D2R,
             // (from the leaning place into his hands without a jump)
             los = 1 - teil(k, 0.12, 0.26),
@@ -1176,13 +1184,17 @@ function palette(N) {
         // ---- along one edge, then along the other ----
         const an = rollt ? 1 : teil(u, 0, 0.14),
           nimmt = teil(u, 0.24, 0.4),
-          rolle = 80 * (teil(u, 0.36, 0.46) - 2 * teil(u, 0.62, 0.74) + teil(u, 0.9, 0.99)),
+          // no further up than his wrists follow both ways, and no corner of it in the pile below (its far end hangs a little)
+          hoch = Math.min(48, Math.asin(clamp((1.51 - HT - (n - 1) * DP) / w, 0.3, 1)) / D2R),
+          rolle = hoch * (teil(u, 0.36, 0.47) - 2 * teil(u, 0.58, 0.76) + teil(u, 0.89, 0.99)),
           zurueck = teil(u, 0.26, 0.42);
         auf = n - 1;
-        Object.assign(ich, { x: mix(xp, GA - 0.08, an) + 0.22 * zurueck, y: 0.72 * (1 - teil(u, 0.04, 0.16)) * (rollt ? 0 : 1), az: an > 0.03 && an < 0.9 && !rollt ? undefined : an ? 270 : 180 }); // prettier-ignore
+        Object.assign(ich, { x: mix(xp, GA - 0.08, an) + 0.22 * zurueck, y: 0.72 * (1 - teil(u, 0.04, 0.16)) * (rollt ? 0 : 1), az: an > 0.03 && an < 0.9 && !rollt ? undefined : an > 0.5 ? 270 : 180 }); // prettier-ignore
+        // on edge it is before his eye; to be turned it goes down and away from him, else its end would sweep through his face
         const kx = rolle * D2R,
-          oben = 1.6 - (w / 2) * Math.abs(sin(kx)) - 0.02;
-        Z.hin(hand, mix(xp, GA + 0.14 - 0.24 - l / 2, zurueck), 0, mix(HT + (n - 0.5) * DP, oben, nimmt), 180, rolle, -5 * nimmt); // prettier-ignore
+          flach = (cos(kx) - cos(hoch * D2R)) / (1 - cos(hoch * D2R)),
+          oben = mix(1.58 - (w / 2) * sin(hoch * D2R), FLACH[1], flach);
+        Z.hin(hand, mix(xp, GA - AUGE - FLACH[0] * flach - l / 2, zurueck), 0, mix(HT + (n - 0.5) * DP, oben, nimmt), 180, rolle, -5 * nimmt); // prettier-ignore
         L.push(hand);
         ich.e = u > 0.17 ? hand : null;
         ich.an = [GA - 0.9, -0.1 * sin(kx), 1.52];
@@ -1213,9 +1225,9 @@ function palette(N) {
           auf = n - 1;
           Z.hin(
             hand,
-            mix(GA + 0.14 - 0.24 - l / 2, xp, ab),
+            mix(GA - AUGE - FLACH[0] - l / 2, xp, ab),
             0,
-            mix(1.58, HT + (n - 0.5) * DP, ab),
+            mix(FLACH[1], HT + (n - 0.5) * DP, ab),
             180,
             0,
             -5 * (1 - ab)
@@ -1489,6 +1501,585 @@ function palette(N) {
       if (was === 'zu') return [[0.3, 2.0, 1.6], [-1.0, 0.18, 1.05], 48, 'zu'];
       if (was === 'warm') return [[-0.72 - 0.15 * u, 2.1, 1.5], [-0.98, 0.1, 1.06], 43, 'warm'];
       return [[-2.0, -2.0, 1.78], [-1.36, 0.12, 0.98], 48, 'heraus'];
+    },
+  });
+}
+// ---------------------------------------------------------------- into the saw with a lifting table ----------------------------------------------------------------
+// What free hands cannot do (gg/gg_hand.js): a foot on a pedal while both hands hold the bar, and down on one knee, a hand at either clamp. Where hands and foot are the scene says
+// picture by picture (its own frame); so this joins the grips of gg/gg_hand_griffe.js
+const HUB = { G: null, kniet: false, l: [0, 0, 0], r: [0, 0, 0], links: false, fuss: [0, 0, 0], auf: 0, dreh: 0, an: [0, 0, 0] }; // prettier-ignore
+{
+  const _a = v3(),
+    _f = v3(),
+    _t = v3();
+  // a place of the scene in the figure's frame: x left, y up, z ahead
+  const inIhm = (K, p) => {
+    HUB.G.localToWorld(GGFKIT.ort(...p, _a));
+    const a = K.fr.az * D2R,
+      x = _a.x - K.fr.x,
+      y = -_a.z - K.fr.y;
+    return _a.set(y * sin(a) - x * cos(a), _a.y - K.fr.z, x * sin(a) + y * cos(a));
+  };
+  GGGRIFFE.ART.hubtisch = {
+    weich: true,
+    abstand: 0.55,
+    stand(K) {
+      K.ab = 0.55;
+      K.kniet = HUB.kniet;
+    },
+    bewege(K, t, H, G) {
+      const kn = HUB.kniet;
+      if (kn) G.knien(H, K, 0, 0.53, 0.36);
+      else {
+        // the weight on one leg, the ball of the other foot on the pedal
+        const F = HUB.links ? H.fL : H.fR,
+          k = HUB.auf;
+        G.steh(H, 0.32, 0.04, 0.015, 0.14);
+        inIhm(K, HUB.fuss);
+        H.hx = (HUB.links ? -0.07 : 0.07) * k;
+        F.x = mix(F.x, _a.x, k);
+        F.z = mix(F.z, _a.z - 0.13, k);
+        F.y = _a.y * k;
+        F.yaw = mix(F.yaw, 0, k);
+      }
+      for (const [Z, p, s] of [
+        [H.L, HUB.l, 1],
+        [H.R, HUB.r, -1],
+      ]) {
+        // prettier-ignore
+        const a = 0.75 + s * HUB.dreh;
+        inIhm(K, p);
+        if (kn) G.hand(Z, _a, _f.set(-s * cos(a), -sin(a), 0.42), _t.set(s * 0.12, 0.34, 0.93), 'haken', 0.017);
+        else G.hand(Z, _a, _f.set(0, -0.36, 0.93), _t.set(-s, 0, 0), 'greif', 0.0165);
+      }
+      G.blick(H, inIhm(K, HUB.an), 0.9);
+    },
+  };
+}
+// The table on four castors: platform 45 × 70 cm, a pair of scissors, a pump for the foot, the lever that lets it down at the handle. Its zero lies on the floor in the middle, the
+// handle is at its −y end. On the platform two round pieces of wood in notches: over them the block rolls
+const HUBTISCH = { tief: 0.22, bein: 0.6, z0: 0.16, y0: 0.3, rund: 0.195, ueber: 0.045, bar: [-0.46, 0.95], mann: -0.83, last: 0.17, pedal: [-0.34, 0.17], bremse: [-0.35, 0.115], haken: [0.215, -0.45, 0.83] }; // prettier-ignore
+function hubwagen(N) {
+  const { quader, zyl, rohr } = N,
+    blau = '#2f5d7c',
+    Q = HUBTISCH;
+  N.teil('fest').stoff('lack');
+  for (const v of [-1, 1]) {
+    quader(v * 0.185 - 0.02, v * 0.185 + 0.02, -0.365, 0.335, 0.108, 0.148, LACK, { f: 0.003, k: 1 });
+    quader(-0.165, 0.165, v > 0 ? 0.3 : -0.36, v > 0 ? 0.335 : -0.325, 0.108, 0.148, LACK, { f: 0.003, k: 1 });
+  }
+  // the pump between the beams, its tank, the hose to the cylinder
+  quader(-0.05, 0.05, -0.33, -0.2, 0.112, 0.185, DUNKEL, { f: 0.006 });
+  zyl('y', [0.09, 0, 0.15], 0.03, -0.32, -0.12, DUNKEL, { seg: 16, f: 0.004 });
+  // the handle: one tube, bent twice; rubber where the hands are, a hook on either side
+  rohr(FNETZ.linie([[-0.185, -0.345, 0.14], [-0.185, -0.36, 0.45], [-0.185, Q.bar[0] + 0.015, 0.86], [-0.165, Q.bar[0], 0.94], [-0.12, ...Q.bar], [0.12, ...Q.bar], [0.165, Q.bar[0], 0.94], [0.185, Q.bar[0] + 0.015, 0.86], [0.185, -0.36, 0.45], [0.185, -0.345, 0.14]], 3), 0.0145, blau, { seg: 9 }); // prettier-ignore
+  N.stoff('matt');
+  for (const v of [-1, 1]) zyl('x', [0, ...Q.bar], 0.0175, v > 0 ? 0.06 : -0.15, v > 0 ? 0.15 : -0.06, '#1d1e20', { seg: 12, f: 0.003 }); // prettier-ignore
+  N.stoff('metall');
+  for (const v of [-1, 1])
+    rohr([[v * 0.19, Q.haken[1] + 0.012, 0.8], [v * 0.225, Q.haken[1] + 0.012, 0.8], [v * 0.235, Q.haken[1] + 0.012, 0.825]], 0.004, STAHL, { seg: 6 }); // prettier-ignore
+  // the lever under the bar, at his right hand
+  N.teil('hebel').stoff('lack');
+  rohr([[0, 0, 0], [0.03, 0.012, -0.012], [0.12, 0.012, -0.018]], 0.0055, '#b3261e', { seg: 7 }); // prettier-ignore
+  // pedal and brake: each turns about its axle
+  N.teil('pedal').stoff('lack');
+  rohr([[0, 0, 0], [0, -0.09, 0.028], [0, -0.17, 0.042]], 0.0105, LACK, { seg: 8 }); // prettier-ignore
+  N.stoff('matt');
+  quader(-0.045, 0.045, -0.24, -0.155, 0.04, 0.053, '#1d1e20', { f: 0.003, k: 1 });
+  N.teil('bremse').stoff('lack');
+  zyl('x', [0, -0.05, 0], 0.0085, -0.2, 0.2, '#b3261e', { seg: 10 });
+  for (const v of [-1, 1]) {
+    quader(v * 0.19 - 0.012, v * 0.19 + 0.012, -0.055, 0.01, -0.005, 0.005, '#b3261e', { f: 0 });
+    quader(v * 0.115 - 0.035, v * 0.115 + 0.035, -0.085, -0.045, -0.002, 0.008, '#b3261e', { f: 0.003, k: 1 });
+  }
+  // the platform: its zero is the middle of its upper face
+  N.teil('platte').stoff('lack');
+  quader(-0.225, 0.225, -0.35, 0.35, -0.045, -0.002, blau, { f: 0.004, k: 1 });
+  N.stoff('matt');
+  quader(-0.216, 0.216, -0.341, 0.341, -0.002, 0, '#26292c', { f: 0 });
+  for (const u of [-1, 1])
+    for (const v of [-1, 1])
+      for (const e of [-1, 1]) N.platte('y', [[u * Q.rund + e * 0.034, 0], [u * Q.rund + e * 0.034, 0.018], [u * Q.rund + e * 0.017, 0.03], [u * Q.rund + e * 0.006, 0.011], [u * Q.rund, 0.009], [u * Q.rund, 0]], v * 0.29 - 0.02, v * 0.29 + 0.02, '#b98f5e'); // prettier-ignore
+  N.teil('rund').stoff('matt');
+  zyl('y', [0, 0, 0], 0.018, -0.325, 0.325, '#cfae7a', { seg: 14, f: 0.002 });
+  for (const v of [-1, 1]) quader(0.0165, 0.0184, -0.3, 0.3, v * 0.004 - 0.0008, v * 0.004 + 0.0008, '#94744a', { f: 0 }); // prettier-ignore
+  // one leg of the scissors along +y, an axle across, the two halves of the cylinder
+  N.teil('bein').stoff('metall');
+  quader(-0.005, 0.005, -0.014, Q.bein + 0.014, -0.016, 0.016, '#8f9599', { f: 0.002, k: 1 });
+  N.teil('achse').stoff('metall');
+  zyl('x', [0, 0, 0], 0.0085, -0.172, 0.172, '#b9bfc2', { seg: 10 });
+  N.teil('rohr').stoff('lack');
+  zyl('y', [0, 0, 0], 0.026, 0, 0.27, DUNKEL, { seg: 16, f: 0.004 });
+  N.teil('stange').stoff('metall');
+  zyl('y', [0, 0, 0], 0.013, -0.26, 0, '#d6dadd', { seg: 12 });
+  // a castor: its zero on the floor under the pin, it goes +y
+  N.teil('rad').stoff('matt');
+  zyl('x', [0, -0.028, 0.05], 0.05, -0.014, 0.014, '#2b2d2f', { seg: 20, f: 0.005 });
+  N.stoff('metall');
+  zyl('x', [0, -0.028, 0.05], 0.016, -0.018, 0.018, '#b9bfc2', { seg: 12 });
+  for (const v of [-1, 1]) N.platte('x', [[-0.04, 0.045], [-0.016, 0.045], [0.022, 0.1], [-0.03, 0.1]], v * 0.019 - 0.0015, v * 0.019 + 0.0015, STAHL); // prettier-ignore
+  quader(-0.024, 0.024, -0.032, 0.026, 0.098, 0.108, STAHL, { f: 0 });
+}
+{
+  // the frame of the film, that of the saw (gg/gg_fertigung_block.js: AUSSEN, INNEN, XT, ZZ, BUEHNE), and where the floor of this scene lies in it
+  const BX = 3.35,
+    BY = 0.2,
+    MS = KSAEGE.M,
+    AUSSEN = -MS.l / 2 + MS.strebe - 0.0025,
+    INNEN = AUSSEN + 0.005,
+    XT = -2.65,
+    AUFL = 0.67, // so high the block lies on the gluing table
+    ZA = MS.ok + 0.01, // just over the strut: over its edge he tips the block
+    ZZ = 0.415; // the clamps' bars
+  const q4 = GGFKIT.q4,
+    // as the block lies on the table, on its narrow side, in the saw; the clamps drawn tight (all as in gg/gg_fertigung_block.js)
+    LIEGT = q4(v3(0, 0, 1), v3(-1, 0, 0), v3(0, -1, 0)),
+    ROLLT = q4(v3(0, 1, 0), v3(-1, 0, 0), v3(0, 0, 1)),
+    ZWINGE = [1, -1].map(v => q4(v3(0, v * Math.SQRT1_2, Math.SQRT1_2), v3(-1, 0, 0), v3(0, -Math.SQRT1_2, v * Math.SQRT1_2))), // prettier-ignore
+    // … hanging at the handle by the fixed jaw
+    HAENGT = q4(v3(1, 0, 0), v3(0, -1, 0), v3(0, 0, -1)),
+    // … in his hand, the fixed jaw ahead (to +y), both jaws down
+    TRAEGT = q4(v3(1, 0, 0), v3(0, 0, 1), v3(0, -1, 0)),
+    HOCH = v3(0, 1, 0),
+    VOR = v3(1, 0, 0),
+    p1 = v3(),
+    p2 = v3(),
+    q1 = new THREE.Quaternion(),
+    q2 = new THREE.Quaternion(),
+    q3 = new THREE.Quaternion();
+  // a curve through four points: [x, y, its way there]
+  const bezier = (P, k) => {
+    const a = 1 - k,
+      f = [a * a * a, 3 * a * a * k, 3 * a * k * k, k * k * k],
+      g = [-a * a, a * a - 2 * a * k, 2 * a * k - k * k, k * k];
+    return [0, 1].map(i => P.reduce((s, q, j) => s + q[i] * f[j], 0)).concat([0, 1].map(i => P.reduce((s, q, j) => s + q[i] * g[j], 0))); // prettier-ignore
+  };
+  // even walking: 0 before a, 1 after b, with a soft start and a soft end (or without: he comes from the step before, he goes on in the next)
+  const gang = (t, a, b, s0 = 1, s1 = 1) => {
+    const u = clamp((t - a) / (b - a), 0, 1),
+      q = 0.2,
+      f = u - (s0 ? (u < q ? u - (u * u) / (2 * q) : q / 2) : 0) - (s1 && u > 1 - q ? (u - 1 + q) ** 2 / (2 * q) : 0);
+    return f / (1 - ((s0 + s1) * q) / 2);
+  };
+  GGFSTAT.zeichne('hubtisch', {
+    sperr: [
+      [XT - 0.58 + BX, XT + 0.58 + BX, -0.32 + BY, 0.32 + BY],
+      [-0.8 + BX, 2.9, -0.36 + BY, 0.36 + BY],
+    ],
+    bau(Z) {
+      // the film counts its own lifting from the last step of this scene, and `gerade` would find the block still on its way down: it is over by then
+      if (Z.r && Z.r.tEins) Z.r.tHeben = Z.r.tEins - FHEBEN.ZEIT.block.fort;
+      const d = masse(Z, Z.d),
+        { P, w, l, t, n } = d,
+        zw = (Z.r && Z.r.pr ? Z.r.pr.art : 'zwingen') === 'zwingen',
+        halt = t - 0.02,
+        N = Z.neu(),
+        // (what belongs to the film stands in its frame)
+        F = (d.F = Z.dazu(gruppe())),
+        rein = (o, x = 0, y = 0, z = 0, az) => (F.add(o), Z.hin(o, x, y, z, az)),
+        inF = V => (F.add(V.G), V);
+      // ---- the gluing table as the step before has left it ----
+      if (zw) {
+        rein(FSTOFF.gruppe(FMBLOCK.tisch(w), 'tisch'), XT);
+        const V = inF(viele(Z, GGFKIT.ausNetz(FMBLOCK.klein(w), 'klein'), 5));
+        FPRESSE.wo('zwingen', P.l).forEach((x, i) => V.setz(i, XT + x, 0, FMBLOCK.ZW.h + FMBLOCK.ZW.lauf));
+      } else {
+        rein(FSTOFF.gruppe(FMBLOCK.unten(w, P.l), 'unten'), XT);
+        const O = FMBLOCK.oben(),
+          ab = [-3.86, -0.98],
+          LV = inF(viele(Z, GGFKIT.ausNetz(O, 'laengs'), 2)),
+          BV = inF(viele(Z, GGFKIT.ausNetz(O, 'balken'), 5));
+        rein(FSTOFF.gruppe(FMBLOCK.bock(M.lang, M.breit), 'bock'), ...ab, 0, 90);
+        rein(FSTOFF.gruppe(O, 'platte'), ...ab, 0.09 + M.balken + M.laengs[1]);
+        for (const i of [0, 1]) LV.setz(i, ab[0], ab[1] + (i ? -1 : 1) * w * M.q, 0.09 + M.balken);
+        FPRESSE.wo('rahmen', P.l).forEach((x, i) => BV.setz(i, ab[0] + x, ab[1], 0.09));
+      }
+      rein(FSTOFF.gruppe(FMBLOCK.bock(0.8, w, 0.5), 'bock'), XT, -1.36, 0, 90);
+      rein(FSTOFF.gruppe(zw ? FMBLOCK.anschlagZ(w, halt) : FMBLOCK.anschlag(w, halt), 'anschlag'), XT, -1.36, 0.5);
+      rein(FSTOFF.gruppe(FMBLOCK.eimer(), 'eimer'), XT - 0.8, 0.22, 0);
+      // ---- the block: the film's own, whole again ----
+      d.block = rein(gruppe());
+      if (Z.r && Z.r.ganz) {
+        const m = Z.r.ganz,
+          g = m.geometry.clone();
+        for (const i of m.userData.oben) {
+          g.attributes.position.setY(i, l);
+          if (i > 7) g.attributes.uv.setY(i, P.l / FBLOCK.PLATTE.l);
+        }
+        d.block.add(GGFKIT.netz(g, m.material, 'block'));
+      } else {
+        const z = FNETZ.zufall(23),
+          c0 = FNETZ.lin('#b98c57');
+        N.teil('block').stoff('matt');
+        for (let i = 0; i < n; i++) N.quader(-w / 2, w / 2, i * DP - t / 2, (i + 1) * DP - t / 2, 0, l, FNETZ.hell(c0, 0.8 + 0.34 * z()), { f: 0 }); // prettier-ignore
+      }
+      hubwagen(N);
+      const Q = N.fertig(),
+        g = k => Z.netz(Q, k),
+        inst = (k, m) => {
+          const V = viele(Z, GGFKIT.ausNetz(Q, k), m);
+          d.hub.add(V.G);
+          return V;
+        };
+      if (Q['block:matt']) d.block.add(g('block'));
+      // ---- the lifting table ----
+      d.hub = rein(gruppe(g('fest')));
+      for (const k of ['hebel', 'pedal', 'bremse', 'platte', 'rohr', 'stange']) d.hub.add((d[k] = g(k)));
+      d.rund = [-1, 1].map(v => {
+        const m = g('rund');
+        d.platte.add(GGFKIT.setz(m, v * HUBTISCH.rund, 0, 0.027));
+        return m;
+      });
+      d.bein = inst('bein', 4);
+      d.achse = inst('achse', 5);
+      d.rad = inst('rad', 4);
+      // ---- two long clamps, on their hooks ----
+      const K = FMBLOCK.zwinge(w + 0.005);
+      d.zu = inF(viele(Z, GGFKIT.ausNetz(K, 'zwinge'), 2));
+      d.zo = inF(viele(Z, GGFKIT.ausNetz(K, 'zwoben'), 2));
+      // ---- how it goes: he draws the block towards him by c1, over its edge at ye it rolls, then it lies at c2 ----
+      const halb = zw ? w / 2 + 0.075 : 0.25;
+      d.c1 = -0.8 * halb;
+      d.ye = w / 2 + d.c1;
+      d.c2 = d.ye + t / 2;
+      d.ende = XT + (zw ? 0.58 : 0.5); // of the gluing table
+      const C1 = [d.ende + 0.24, d.c2 - HUBTISCH.last],
+        C2 = [-MS.l / 2 - 0.04 - 0.225, -HUBTISCH.last],
+        C3 = [-1.2, -0.95];
+      d.weg = [
+        [[-1.27, -0.42], [-1.5, -0.45], [C1[0], C1[1] - 0.36], C1],
+        [C1, [-1.62, -0.5], [C2[0] - 0.035, -0.62], C2],
+        [C2, [C2[0] - 0.015, -0.55], [-1.12, -0.9], C3],
+      ]; // prettier-ignore
+    },
+    bild(Z, was, u) {
+      const { d } = Z,
+        { w, l, t, ye, c1, c2 } = d,
+        Q = HUBTISCH,
+        h0 = Z.G.parent ? Z.G.parent.position.y : 0, // the floor of slabs lies so high over the lawn the saw stands on
+        S = (x, y, z) => [x + BX, y + BY, z - h0],
+        R = ['kanten', 'rollen', 'hinueber', 'fahren', 'kippen', 'zwingen'].indexOf(was),
+        ist = k => (R > k ? 1 : R < k ? 0 : u);
+      GGFKIT.setz(d.F, BX, BY, -h0);
+      const [s0, s1, s2, s3, s4, s5] = [0, 1, 2, 3, 4, 5].map(ist);
+      // ---------------- the lifting table: where it is, how high ----------------
+      const k1 = teil(s1, 0.06, 0.3),
+        k2 = teil(s3, 0.13, 0.56),
+        k3 = teil(s5, 0.215, 0.385),
+        weg = k3 > 0 ? 2 : k2 > 0 ? 1 : 0,
+        kw = [k1, k2, k3][weg],
+        [cx, cy, vx, vy] = bezier(d.weg[weg], kw),
+        phi = weg === 0 ? 48 * (1 - k1) : weg === 1 ? 15 * sin(PI * k2) : 80 * teil(k3, 0.3, 1),
+        [sp, cp] = [sin(phi * D2R), cos(phi * D2R)],
+        am = (x, y, z) => [cx + x * cp + y * sp, cy - x * sp + y * cp, h0 + z], // a place on it, in the film's frame
+        H1 = AUFL - h0 - Q.ueber,
+        H2 = ZA - h0 - Q.ueber,
+        hub = clamp((s1 - 0.335) / 0.41, 0, 1) * 4, // four strokes of the foot
+        tritt = hub >= 4 ? 0 : hub % 1,
+        runter = teil(tritt, 0.12, 0.6),
+        ganz = (min(floor(hub), 4) + (hub < 4 ? runter : 0)) / 4,
+        sinkt = teil(s3, 0.6, 0.8),
+        Hp = mix(mix(Q.tief, H1, ganz), H2, sinkt),
+        fest = max(teil(s1, 0.82, 0.86) - teil(s3, 0.04, 0.08), teil(s3, 0.86, 0.9) - teil(s5, 0.16, 0.185)); // the brake
+      Z.hin(d.hub, cx, cy, h0, phi);
+      Z.hin(d.platte, 0, 0, Hp);
+      Z.hin(d.hebel, 0.045, Q.bar[0] + 0.012, Q.bar[1] - 0.016);
+      d.hebel.rotation.z = 0.2 * (teil(s3, 0.585, 0.61) - teil(s3, 0.79, 0.81));
+      const pw = 20 - 46 * (hub > 0 && hub < 4 ? runter * (1 - teil(tritt, 0.64, 1)) : 0);
+      Z.hin(d.pedal, 0, ...Q.pedal, 0, -(pw - 14));
+      Z.hin(d.bremse, 0, ...Q.bremse, 0, 20 * fest);
+      // the scissors: fixed at the far end, there lies the load; the near ends slide
+      {
+        const h = Hp - 0.06 - Q.z0,
+          a = Math.asin(clamp(h / Q.bein, 0, 0.99)),
+          c = Q.bein * cos(a),
+          kx = a / D2R;
+        for (const [i, v] of [-1, 1].entries()) {
+          d.bein.setz(i, v * 0.162, Q.y0, Q.z0, 0, 180 - kx);
+          d.bein.setz(2 + i, v * 0.148, Q.y0 - c, Q.z0, 0, kx);
+        }
+        [[Q.y0, 0], [Q.y0 - c, 0], [Q.y0 - c / 2, 0.5], [Q.y0, 1], [Q.y0 - c, 1]].forEach(([y, f], i) => d.achse.setz(i, 0, y, Q.z0 + f * h)); // prettier-ignore
+        const e = [Q.y0 - c * 0.36, Q.z0 + h * 0.64 - 0.004], // the rod takes hold of the scissors there
+          o = [-0.16, 0.135],
+          b = Math.atan2(e[1] - o[1], e[0] - o[0]) / D2R;
+        Z.hin(d.rohr, 0, ...o, 0, b);
+        Z.hin(d.stange, 0, ...e, 0, b);
+      }
+      // the castors turn into the way it goes
+      {
+        const da = Math.atan2(vx, vy) / D2R - phi,
+          a = weg ? mix(0, da, teil(kw, 0, 0.12)) : mix(-20, da, teil(kw, 0, 0.12));
+        for (let i = 0; i < 4; i++) d.rad.setz(i, (i % 2 ? 1 : -1) * 0.185, i < 2 ? -0.29 : 0.29, 0, kw >= 1 ? 0 : a);
+      }
+      // ---------------- the block ----------------
+      const zieht = teil(s0, 0.17, 0.32),
+        rk = clamp((s0 - 0.385) / 0.435, 0, 1),
+        rw = 90 * (rk < 0.62 ? 0.64 * glatt(rk / 0.62) ** 1.1 : 0.64 + 0.36 * glatt((rk - 0.62) / 0.38)), // (over the middle it wants to go by itself: he holds it back)
+        schub = teil(s2, 0.155, 0.77),
+        vorn = teil(s4, 0.21, 0.38),
+        kp = clamp((s4 - 0.42) / 0.41, 0, 1),
+        a = 90 * D2R * (kp < 0.5 ? 2 * kp * kp * (1.5 - kp) : 1 - 2 * (1 - kp) ** 2 * (0.5 + kp)), // how far it is tipped up
+        C2 = d.weg[1][3],
+        x1 = INNEN + ZA - l / 2; // its middle when it lies over the strut, ready to go
+      let bx = XT,
+        by = c1 * zieht,
+        bz = AUFL + t / 2,
+        baz = 0;
+      if (rk > 0) {
+        const r = rw * D2R;
+        by = ye - (w / 2) * cos(r) + (t / 2) * sin(r);
+        bz = AUFL + (w / 2) * sin(r) + (t / 2) * cos(r);
+      }
+      if (R > 1 || schub > 0) bx = mix(XT, d.weg[0][3][0], schub);
+      if (R > 2 || (R === 2 && schub >= 1)) [bx, by, bz, baz] = [...am(0, Q.last, Hp + Q.ueber + w / 2), phi];
+      if (R > 3) {
+        [bx, by, bz, baz] = [mix(C2[0], x1, vorn), 0, ZA + w / 2, 0];
+        // about the edge of the strut: its lower face stays on it, its foot comes down between the rails
+        bx = INNEN + (ZA - l / 2) * cos(a) + (w / 2) * sin(a);
+        bz = ZA - (ZA - l / 2) * sin(a) + (w / 2) * cos(a);
+        if (kp <= 0) bx = mix(C2[0], x1, vorn);
+      }
+      q1.copy(LIEGT).slerp(ROLLT, rk > 0 ? rw / 90 : 0);
+      if (a > 0) q1.copy(ROLLT).slerp(GGFKIT.AUFRECHT, a / (90 * D2R));
+      if (baz) q1.premultiply(q2.setFromAxisAngle(HOCH, -baz * D2R));
+      d.block.quaternion.copy(q1);
+      GGFKIT.ort(bx, by, bz, d.block.position).add(p2.set(0, -l / 2, 0).applyQuaternion(q1));
+      // the round woods turn as soon as it lies on them
+      for (const [i, m] of d.rund.entries()) {
+        const x = d.weg[0][3][0] + (i ? 1 : -1) * Q.rund,
+          auf1 = max(0, mix(XT, d.weg[0][3][0], schub) + l / 2 - x),
+          auf2 = R > 3 ? (x1 - C2[0]) * vorn : 0;
+        m.rotation.z = -(auf1 + auf2) / 0.018;
+      }
+      // ---------------- the two clamps ----------------
+      const nimmt = teil(s5, 0.4, 0.455),
+        legt = teil(s5, 0.57, 0.65),
+        rein = teil(s5, 0.725, 0.77),
+        um = teil(s5, 0.765, 0.815),
+        zuZ = clamp((s5 - 0.825) / 0.145, 0, 1),
+        lang = w + 0.005,
+        hd = [null, null], // where his hands hold them
+        // his way with them: from the handle to the end of the rails
+        M3 = am(0, Q.mann, 0),
+        W5 = Z.weg([[M3[0], M3[1]], [-1.78, -0.55], [-1.38, 0]], gang(s5, 0.45, 0.575)), // prettier-ignore
+        az5 = s5 < 0.46 ? phi : s5 > 0.555 ? 90 : W5.az;
+      for (const [i, v] of [
+        [0, 1],
+        [1, -1],
+      ]) {
+        // (the first one is the one in front: his left hand) hanging at its hook …
+        const [hx, hy, hz] = am(-v * Q.haken[0], Q.haken[1], Q.haken[2]);
+        GGFKIT.ort(hx, hy, hz, p1);
+        q1.copy(HAENGT).premultiply(q2.setFromAxisAngle(HOCH, -phi * D2R));
+        const griffZ = lang * mix(0.62, 1.05, legt); // so far from the fixed jaw he carries it; over the strut the rail slides on through his hand
+        if (nimmt > 0) {
+          // … carried at his side, the fixed jaw ahead
+          const b = az5 * D2R,
+            tx = W5.x + sin(b) * 0.12 - v * cos(b) * 0.27,
+            ty = W5.y + cos(b) * 0.12 + v * sin(b) * 0.27;
+          q2.copy(TRAEGT).premultiply(q3.setFromAxisAngle(HOCH, -b));
+          p2.set(0, griffZ, 0).applyQuaternion(q2);
+          p1.lerp(_p.set(tx, h0 + 0.8, -ty).sub(p2), nimmt);
+          q1.slerp(q2, nimmt);
+        }
+        // … over the strut beside the block, its jaws up; pushed on, turned in behind the block, drawn tight
+        if (legt > 0) {
+          const y = v * (t / 2 + 0.02);
+          q2.setFromAxisAngle(VOR, -v * 155 * D2R * (1 - um)).multiply(ZWINGE[i]);
+          _p.set(INNEN + w - 0.1 * (1 - rein), ZZ, -y);
+          p1.lerp(_p, legt);
+          p1.y += 0.1 * sin(PI * legt);
+          q1.slerp(q2, legt);
+        }
+        d.zu.roh(i, p1, q1);
+        // (the handle, the rail where he carries it)
+        const am2 = z => {
+          p2.set(0, z, z > lang ? 0.055 : 0)
+            .applyQuaternion(q1)
+            .add(p1);
+          return S(p2.x, -p2.z, p2.y);
+        };
+        hd[i] = s5 > 0.66 ? am2(lang + 0.18 + 0.05 * (1 - teil(zuZ, 0, 1))) : am2(griffZ);
+        d.zo.roh(i, p1.add(p2.set(0, 0.05 * (1 - teil(zuZ, 0, 1)), 0).applyQuaternion(q1)), q1);
+      }
+      // ---------------- he ----------------
+      const ich = { x: 0, y: 0, az: 0, an: null },
+        steht = (x, y, az, an) => Object.assign(ich, { x: x + BX, y: y + BY, az, an }),
+        geht = (P, k, az0, az1, an) => {
+          const q = Z.weg(P, k);
+          steht(q.x, q.y, k < 0.015 ? az0 : k > 0.93 ? az1 : undefined, an);
+        },
+        M0 = am(0, Q.mann, 0).slice(0, 2), // at the handle, wherever it is now
+        bar = v => S(...am(v * 0.105, ...Q.bar)),
+        stange = () => {
+          // both hands on the bar
+          ich.l = bar(-1);
+          ich.r = bar(1);
+          ich.lh = ich.rh = { art: 'greif', r: 0.0165, f: [sp * 0.93, cp * 0.93, -0.36], n: [sp * 0.3, cp * 0.3, -1] };
+        },
+        mitFuss = (links, p, k, an) => {
+          Object.assign(ich, { tut: 'hubtisch' });
+          Object.assign(HUB, { kniet: false, links, auf: k, fuss: S(...p), l: bar(-1), r: bar(1), an });
+        },
+        pedal = () => {
+          const b = pw * D2R;
+          return am(0, Q.pedal[0] - 0.2 * cos(b), Q.pedal[1] + 0.2 * sin(b) + 0.012);
+        },
+        bremst = (von, bis) => mitFuss(true, am(-0.115, Q.bremse[0] - 0.065, Q.bremse[1] + 0.012 - 0.022 * fest), teil(u, von, von + (bis - von) * 0.4) * (1 - teil(u, bis - (bis - von) * 0.3, bis)), S(...am(-0.1, -0.35, 0.1))); // prettier-ignore
+      HUB.G = Z.G;
+      const yT = c1 - w / 2 - 0.33,
+        W0 = d.weg[0][0],
+        // where he takes the handle of the waiting table
+        A0 = [W0[0] + Q.mann * sin(48 * D2R), W0[1] + Q.mann * cos(48 * D2R)],
+        C1 = d.weg[0][3],
+        A1 = [C1[0], C1[1] + Q.mann],
+        T1 = [XT - 0.07, max(-0.72, c2 - t / 2 - 0.66)], // … and stands when he begins to push the block
+        A2 = [C2[0], C2[1] + Q.mann],
+        V1 = [C2[0] - 0.24, 0.56], // … and in front of the rails
+        zb = AUFL, // the block's lower face on the table
+        zumHub = [[XT, yT + 0.12], [-2.2, -0.86], A0], // from the table to the handle of the waiting one, from there back to the block, round the lifting table to its front …
+        zumBlock = [A1, [-2.25, -0.8], T1],
+        herum = [A2, [C2[0] - 0.46, -0.78], [C2[0] - 0.53, 0.05], V1];
+      if (R === 0) {
+        const an = teil(u, 0, 0.12),
+          fort = 0.75 * gang(u, 0.85, 1, 1, 0);
+        steht(mix(XT - 0.32, XT, an), mix(-0.72, yT + 0.12 * teil(u, 0.6, 0.84), teil(u, 0.04, 0.3)), 0, S(bx, by, bz));
+        if (u > 0.05 && u < 0.33) {
+          // over it to its far edge: he draws it towards him until its near one stands out
+          const y = by + w / 2 - 0.05;
+          for (const [h, v] of [['l', -1], ['r', 1]]) ich[h] = S(bx + v * 0.17, y, zb + t + 0.004); // prettier-ignore
+          ich.lh = ich.rh = { art: 'flach', f: [0, 1, -0.2], n: [0, 0, -1] };
+        } else if (u < 0.845 && u > 0.33) {
+          // under that edge, up with it; when it hangs over the other one he holds it back
+          const r = rw * D2R,
+            tief = w - 0.055,
+            f = teil(rw, 20, 75);
+          for (const [h, v] of [['l', -1], ['r', 1]]) ich[h] = S(bx + v * 0.2, ye - tief * cos(r) - 0.004 * sin(r), zb + tief * sin(r) - 0.004 * cos(r)); // prettier-ignore
+          if (w < 0.3 && rw > 50) {
+            // (a low one: over its upper edge)
+            for (const [h, v] of [['l', -1], ['r', 1]]) ich[h] = S(bx + v * 0.2, ye - (w + 0.004) * cos(r) + 0.05 * sin(r), zb + (w + 0.004) * sin(r) + 0.05 * cos(r)); // prettier-ignore
+            ich.lh = ich.rh = { art: 'flach', n: [0, cos(r), -sin(r)], f: [0, sin(r), cos(r)] };
+          } else {
+            ich.lh = {
+              art: 'flach',
+              n: [0, sin(r), cos(r)],
+              f: [0.7 * sin(PI * f), cos(PI * f * 0.5) * cos(r), sin(r) * f],
+            };
+            ich.rh = { art: 'flach', n: [0, sin(r), cos(r)], f: [-0.7 * sin(PI * f), cos(PI * f * 0.5) * cos(r), sin(r) * f] }; // prettier-ignore
+          }
+        }
+        if (fort > 0) geht(zumHub, fort, 0, 48, S(W0[0], W0[1], 0.6));
+      } else if (R === 1) {
+        if (u < 0.05) geht(zumHub, 0.75 + 0.25 * gang(u, 0, 0.05, 0, 1), 48, 48, S(cx, cy, 0.5));
+        else if (u < 0.305) {
+          steht(...M0, phi, S(cx, cy + 0.2, 0.5));
+          stange();
+        } else if (u < 0.765) {
+          steht(...A1, 0, null);
+          mitFuss(false, pedal(), teil(u, 0.305, 0.355) * (1 - teil(u, 0.735, 0.765)), S(...am(0, 0.1, Hp)));
+        } else if (u < 0.89) {
+          steht(...A1, 0, null);
+          bremst(0.77, 0.89);
+        } else geht(zumBlock, 0.72 * gang(u, 0.89, 1, 1, 0), 0, 30, S(XT + 0.3, c2, 0.9));
+      } else if (R === 2) {
+        const hin = gang(u, 0.79, 0.95),
+          xe = bx - l / 2,
+          zz = zb + w * 0.55;
+        steht(mix(T1[0], C1[0] - 0.36, schub), T1[1], mix(30, 12, schub), S(bx, by, bz));
+        if (u < 0.06) geht(zumBlock, 0.72 + 0.28 * gang(u, 0, 0.06, 0, 1), 30, 30, S(bx, by, bz));
+        else if (u < 0.785) {
+          // the left hand behind its end, the right one keeps it straight
+          ich.l = S(xe - 0.004, c2 - 0.02, zz);
+          ich.r = S(xe + mix(0.42, 0.34, schub), c2 - t / 2 - 0.004, zz + 0.06);
+          ich.lh = { art: 'flach', n: [1, 0, 0], f: [0, 1, 0.3] };
+          ich.rh = { art: 'flach', n: [0, 1, 0], f: [0.6, 0, 0.8] };
+        }
+        if (hin > 0) geht([[C1[0] - 0.36, T1[1]], [C1[0] - 0.3, A1[1] + 0.02], A1], hin, 12, 0, S(...am(0, 0, 0.8))); // prettier-ignore
+        if (u > 0.95) stange();
+      } else if (R === 3) {
+        if (u < 0.11) {
+          steht(...A1, 0, null);
+          bremst(0, 0.11);
+        } else if (u < 0.825) {
+          steht(...M0, phi, u < 0.57 ? S(-0.9, 0, 0.5) : S(...am(0, 0.35, Hp)));
+          stange();
+        } else if (u < 0.925) {
+          steht(...A2, 0, null);
+          bremst(0.825, 0.925);
+        }
+        if (u >= 0.925) geht(herum, 0.26 * gang(u, 0.925, 1, 1, 0), 0, 180, S(-0.9, 0, 0.6));
+      } else if (R === 4) {
+        const xe = bx - l / 2;
+        if (u < 0.15) {
+          geht(herum, 0.26 + 0.74 * gang(u, 0, 0.15, 0, 1), 0, 180, S(-0.9, 0, 0.6));
+        } else if (u < 0.86) {
+          steht(mix(mix(V1[0], V1[0] + 0.27, vorn), -0.79, teil(a, 0.2, 1.4)), mix(0.56, 0.51, vorn), mix(180, 164, teil(a, 0.3, 1.3)), S(bx - 0.2 * cos(a), by, bz)); // prettier-ignore
+          const c = cos(a),
+            s = sin(a);
+          if (u < 0.395) {
+            // the right hand behind its end, the left one on it
+            ich.r = S(xe - 0.004, 0.02, ZA + w * 0.62);
+            ich.l = S(xe + 0.36, 0.03, ZA + w + 0.004);
+            ich.rh = { art: 'flach', n: [1, 0, 0], f: [0, -1, 0.15] };
+            ich.lh = { art: 'flach', n: [0, 0, -1], f: [0, -1, 0] };
+          } else {
+            // its upper end between both: the right one goes along with it, behind the end and, once that has come up, below it; the left one holds it back
+            const U = [INNEN - (l - ZA) * c, ZA + (l - ZA) * s], // the lower edge of that end
+              von = 0.07,
+              vl = mix(0.2, 0.1, teil(a, 0, 1.2));
+            const hoch = a > 0.52,
+              m = w * mix(0.62, 0.42, teil(a, 0, 0.5));
+            ich.r = hoch ? S(U[0] + von * c - 0.004 * s, 0.03, U[1] - von * s - 0.004 * c) : S(U[0] + m * s - 0.004 * c, 0.03, U[1] + m * c + 0.004 * s); // prettier-ignore
+            ich.l = S(U[0] + (w + 0.004) * s + vl * c, 0.05, U[1] + (w + 0.004) * c - vl * s);
+            ich.rh = { art: 'flach', n: hoch ? [s, 0, c] : [c, 0, -s], f: [0, -1, 0.1] };
+            ich.lh = { art: 'flach', n: [-s, 0, -c], f: [0, -1, 0] };
+          }
+          if (u > 0.845) ich.l = ich.r = null;
+        } else geht([[-0.79, 0.51], [-1.3, 0.52], [-1.5, 0.02]], gang(u, 0.86, 1, 1, 0), 164, undefined, S(-1, -0.4, 0.6)); // prettier-ignore
+      } else {
+        if (u < 0.135)
+          geht([[-1.5, 0.02], [-1.5, -0.72], A2], gang(u, 0, 0.135, 0, 1), undefined, 0, S(cx, cy, 0.6)); // prettier-ignore
+        else if (u < 0.21) {
+          steht(...A2, 0, null);
+          bremst(0.135, 0.21);
+        } else if (u < 0.4) {
+          steht(...M0, phi, S(...am(0, 0.2, 0.6)));
+          if (u < 0.388) stange();
+        } else if (u < 0.665) {
+          steht(
+            W5.x,
+            W5.y,
+            u < 0.46 ? phi : u > 0.555 ? 90 : undefined,
+            u < 0.56 ? S(-0.9, 0, 0.5) : S(-0.72, 0, 0.45)
+          );
+          if (u < 0.652) {
+            [ich.l, ich.r] = hd;
+            const b = az5 * D2R,
+              f = [sin(b) * 0.25, cos(b) * 0.25, -1];
+            ich.lh = { art: 'greif', r: 0.012, f, n: [cos(b), -sin(b), 0] };
+            ich.rh = { art: 'greif', r: 0.012, f, n: [-cos(b), sin(b), 0] };
+          }
+        } else {
+          // on his knees at the end of the rails, a handle in either hand
+          steht(-1.42, 0, 90, null);
+          ich.tut = 'hubtisch';
+          const p = (zuZ * 3) % 1,
+            hin = (p < 0.55 ? -1 + 2 * glatt(p / 0.55) : 1 - 2 * glatt((p - 0.55) / 0.45)) * (0.55 - 0.3 * zuZ);
+          Object.assign(HUB, { kniet: true, l: hd[0], r: hd[1], an: S(-0.8, 0, 0.42), dreh: zuZ > 0 && zuZ < 1 ? hin : 0 }); // prettier-ignore
+        }
+      }
+      return { leute: [null, ich] };
+    },
+    blick(Z, was, u) {
+      const h0 = Z.G.parent ? Z.G.parent.position.y : 0,
+        S = (x, y, z) => [x + BX, y + BY, z - h0],
+        B = (p, z, f, n) => [S(...p), S(...z), f, n];
+      if (was === 'kanten') return B([XT + 1.8, 1.08, 1.88], [XT - 0.08, -0.08, 0.92], 48, 'kanten');
+      if (was === 'rollen') return B([0.1, -0.2, 1.55], [-1.9, -0.5, 0.97], 51, 'pumpen');
+      if (was === 'hinueber') return B([-0.9, 1.7, 1.76], [-2.12, -0.12, 0.9], 48, 'hinueber');
+      if (was === 'fahren' || (was === 'kippen' && u < 0.14)) return B([-0.35, 2.0, 1.76], [-1.4, -0.25, 0.84], 49, 'fahren'); // prettier-ignore
+      if (was === 'kippen' && u < 0.86) return B([-2.72, -1.12, 1.74], [-0.88, 0.14, 0.74], 45, 'kippen');
+      return was === 'kippen' || u < 0.57 ? B([0.1, 2.2, 1.74], [-1.1, -0.2, 0.78], 48, 'weg') : B([-0.28, 1.72, 1.36], [-1.0, 0, 0.5], 46, 'zwingen'); // prettier-ignore
     },
   });
 }

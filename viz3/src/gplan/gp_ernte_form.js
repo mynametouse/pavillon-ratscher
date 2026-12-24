@@ -3351,5 +3351,10 @@ export const GPEFORM = (() => {
     glatt,
     clamp,
     atan2,
+    // natur-korb: what the dishes are made with (gp_teller_form.js)
+    def,
+    stueck,
+    rausch,
+    suppe,
   };
 })();

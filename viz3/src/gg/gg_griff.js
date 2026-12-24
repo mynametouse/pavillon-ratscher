@@ -1558,7 +1558,8 @@ export const GGGRIFF = (() => {
       cv.requestPointerLock &&
       !window.FREEZE
     );
-  const zuFuss = () => P.mode === 'walk' && !PLAN.on && !PLAY.seated();
+  // (natur-geniessen: while one enjoys the garden nothing is taken up, outlined or set)
+  const zuFuss = () => P.mode === 'walk' && !PLAN.on && !PLAY.seated() && !(window.GGGENUSS && window.GGGENUSS.an);
   function onMove(e) {
     S.maus.auf = e.target === cv;
     if ((S.maus.auf || S.zug) && !HUD.LOCK.on) {

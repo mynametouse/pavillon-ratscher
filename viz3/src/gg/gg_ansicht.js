@@ -832,7 +832,7 @@ export const GGANSICHT = (() => {
   function miniZeig(dt = 0) {
     const m = S.mini;
     if (!m || m.aus) return;
-    const zeig = S.on && P.mode === 'walk' && !S.fl;
+    const zeig = S.on && P.mode === 'walk' && !S.fl && !(window.GGGENUSS && window.GGGENUSS.an); // natur-geniessen
     if (m.el.hidden === zeig) {
       m.el.hidden = !zeig;
       m.t = 1;

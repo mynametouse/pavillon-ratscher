@@ -43,6 +43,7 @@ export const HELD = (() => {
     fov: 0,
     lamp: 0,
     lampAt: null,
+    ohne: new Set(), // V39b: who shows a picture of its own just now (a film of the workshop): what one carries does not hang in it
   }; // away: the thing is in the figure's hand (third person)
   const mk = () => ({
     enabled: true,
@@ -52,7 +53,7 @@ export const HELD = (() => {
     setSize() {},
     dispose() {},
     render(r, wb, rb) {
-      if ((!H.obj && !H.fp) || H.away) return; // H.fp: arms in first person with nothing in the hand (feat/zombie, zombie/z_fp.js)
+      if ((!H.obj && !H.fp) || H.away || H.ohne.size) return; // H.fp: arms in first person with nothing in the hand (feat/zombie, zombie/z_fp.js)
       const ac = r.autoClear;
       r.autoClear = false;
       r.setRenderTarget(this.renderToScreen ? null : rb);
@@ -124,8 +125,9 @@ export const HELD = (() => {
     markDirty();
     return true;
   };
+  for (const film of ['fertigung:block', 'fertigung:fraese']) KERN.on(film, e => H.ohne[e.an ? 'add' : 'delete'](film));
   H.place = () => {
-    if ((!H.obj && !H.fp) || H.away) return;
+    if ((!H.obj && !H.fp) || H.away || H.ohne.size) return;
     if (H.obj) placeObj();
     // feat/zombie: the first-person arms (zombie/z_fp.js) may pose the thing themselves and put the hands on it
     if (H.post) H.post();
@@ -377,9 +379,11 @@ export const PLAY = (() => {
   const NB = 8,
     INV = { slots: new Array(NB + 16).fill(null), sel: 0 },
     invFns = [];
+  // natur-geniessen: the hands are empty for a while (gg/gg_geniessen.js) – what was chosen stays chosen, also in the saved game; what one takes ends it
+  let frei = false;
   const slotOf = T => (T ? INV.slots.indexOf(T) : -1),
     has = T => slotOf(T) >= 0,
-    cur = () => (INV.sel >= 0 && INV.sel < NB ? INV.slots[INV.sel] : null);
+    cur = () => (!frei && INV.sel >= 0 && INV.sel < NB ? INV.slots[INV.sel] : null);
   let invT = null;
   function invChanged() {
     clearTimeout(invT);
@@ -406,6 +410,7 @@ export const PLAY = (() => {
   }
   function select(i, quiet) {
     if (S.hold) return false;
+    frei = false;
     INV.sel = i == null || i < 0 || i >= NB ? -1 : i;
     showHand(quiet);
     return true;
@@ -420,10 +425,12 @@ export const PLAY = (() => {
       INV.slots[j] = T;
       INV.slots[i] = o;
       INV.sel = j;
+      frei = false;
       showHand(true);
       return true;
     }
-    if (INV.sel !== i) {
+    if (INV.sel !== i || frei) {
+      frei = false;
       INV.sel = i;
       showHand(true);
     }
@@ -536,6 +543,8 @@ export const PLAY = (() => {
       (S.seat && (S.seat.kind === 'ride' || S.seat.drive))
     )
       return null;
+    // natur-geniessen: only what one stands before and looks at, none of the planner's tools (gg/gg_geniessen.js)
+    if (window.GGGENUSS && window.GGGENUSS.an) return window.GGGENUSS.waehle(candidates());
     const [fx, fy] = fwd();
     let best = null,
       bs = 1e9;
@@ -640,6 +649,15 @@ export const PLAY = (() => {
     if (!a) return false;
     return run(a);
   }
+  // what Q does with free hands: whoever has something for it says so – { label, run, allein: its line stands alone } or null (PLAY.zweit), then a station of the yard
+  const zweitFns = [];
+  function zweite() {
+    for (const f of zweitFns) {
+      const q = f();
+      if (q) return q;
+    }
+    return (window.PLAY_SEC && PLAY_SEC()) || null;
+  }
   function secondary() {
     if (S.hold) {
       endHold(false);
@@ -650,7 +668,7 @@ export const PLAY = (() => {
       drop();
       return true;
     }
-    const q = window.PLAY_SEC && PLAY_SEC();
+    const q = zweite();
     if (q) {
       q.run();
       S.lastSec = null;
@@ -726,6 +744,7 @@ export const PLAY = (() => {
     if (T.onTake) T.onTake();
     KERN.emit('take', { id: T.id, name: T.name });
     if (i < NB) {
+      frei = false;
       INV.sel = i;
       showHand(true);
     } else {
@@ -853,6 +872,7 @@ export const PLAY = (() => {
   // ---- thoughts (no voice): a subtitle line in italics ----
   function think(text, ms) {
     if (!sb || !text) return;
+    if (window.GGGENUSS && window.GGGENUSS.still()) return; // natur-geniessen: the planner's advice waits
     sb.textContent = text;
     sb.classList.add('think');
     sb.hidden = false;
@@ -910,6 +930,9 @@ export const PLAY = (() => {
         }
       }
     }
+    // natur-korb: one hint at a time – looking at a place to set something down on, that alone is said (E still does what it does)
+    const q2 = !h && !S.seat && !S.carry && P.mode === 'walk' ? zweite() : null;
+    if (q2 && q2.allein) txt = '';
     if (txt && !COARSE && !h) txt += '  ·  E';
     else if (txt && h && h.g) txt += COARSE ? '  ·  tippen: Stopp' : '  ·  E: Stopp';
     if (txt !== S.lastLbl) {
@@ -932,10 +955,7 @@ export const PLAY = (() => {
         const ll = val(S.seat.leaveLabel);
         t2 = ride || ll === '' ? '' : ll || 'Aufstehen';
       } else if (S.carry) t2 = val(S.carry.dropLabel) || S.carry.name + ' ablegen';
-      else {
-        const q = window.PLAY_SEC && PLAY_SEC();
-        if (q) t2 = q.label;
-      }
+      else if (q2) t2 = q2.label;
     }
     if (t2 && !COARSE) t2 += '  ·  Q';
     if (b2 && t2 !== S.lastSec) {
@@ -958,6 +978,7 @@ export const PLAY = (() => {
   const _v = new THREE.Vector3();
   // (vor, v26: how far away the door is that lies under the pointer, 0: none – then only what is in front of it counts)
   function tap(e, ray, vor = 0) {
+    if (window.GGGENUSS && window.GGGENUSS.an) return window.GGGENUSS.klick(); // natur-geniessen: a click does what E does
     if (P.mode !== 'walk' || S.hold || (S.seat && S.seat.drive) || (typeof PLAN !== 'undefined' && PLAN.on))
       return false;
     const r = cv.getBoundingClientRect(),
@@ -1033,6 +1054,8 @@ export const PLAY = (() => {
     update,
     primary,
     secondary,
+    zweit: f => zweitFns.push(f),
+    zweite,
     tap,
     run,
     startHold,
@@ -1040,6 +1063,10 @@ export const PLAY = (() => {
     slotOf,
     select,
     toHand: hold,
+    haendeFrei(v) {
+      frei = !!v;
+      showHand(true);
+    },
     moveSlot,
     NB,
     inv: INV,

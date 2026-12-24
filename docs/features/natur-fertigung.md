@@ -316,6 +316,17 @@ Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege 
 
 **V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
 
+## V40: Der Film läuft flüssig (25.12.2026)
+
+Auf Falkos Laptop gemessen (Intel-Grafik, Garten mit 64 Dingen, Stufe „hoch“): Ein Bild kostet dort 18 ms Rechenzeit und rund 30 ms auf der Grafikkarte, dreißig Bilder je Sekunde sind also die Grenze.
+
+- **Zwölf statt dreißig:** Steht die Kamera, zeichnet die Seite nur, was sich ändert, höchstens alle 45 bis 90 ms (`game/game.js`). Für einen Film ist das zu selten. Solange er läuft, setzt er `MOTION.bis` (`render/render.js`), dann gilt jedes Bild als bewegt. Die
+  Auflösung beim Bewegen sinkt im Film höchstens auf 72 Prozent.
+- **Schatten des ganzen Gartens** kosten 10 ms: auf langsamen Geräten alle 0,6 statt alle 0,25 Sekunden. Die beiden Menschen haben ihren eigenen, in jedem Bild.
+- **Leere Hände:** Was die Figur aus einem früheren Spiel trägt, wird im Film nicht gezeichnet (`HELD.ohne` in `game/play.js`).
+- **Hubtisch** (`hubtisch` in `fert/fert_st_leim.js`, `gg/gg_fs_leim.js`): einer allein bringt den Block in die Säge, er schiebt und kippt nur. Neue Griffart `brett` in `gg/gg_hand.js` für Bretter an der Kante.
+- **Schlauch:** Er läuft in einem Bogen zum Sauger (`FKABEL.muffe`), vorher hing er über die Tischkante und kletterte wieder hoch.
+
 ## V39: Menschen an jeder Maschine (24.12.2026)
 
 Falko, 24.12.2026, 21:36: „… leider kann ich nur wenigen Geräten bzw. Prozessschritten realistisch zusehen. Alles wäre spannend, vom Greifarm, dem Gravierer, dem Tauchbad und so weiter, also ich will sehen, wie ein Mensch
@@ -338,7 +349,7 @@ bzw. maximal zwei von Anfang bis Ende Bretter bauen, jeweils mit den verschieden
 - **Prüfungen:** Unit-Test `fert_station` (kein Weg ohne Bild, jede Szene gut erzählt, fünf Stufen bis zum Paket), Browser-Thema `natur_fertigung`, Teile `zusehen_a`, `zusehen_b`, `zusehen_c` (jede Szene einmal gesehen, Hände höchstens 9 cm daneben) und `block_a`, `block_b`,
   `block_c` (der lange Teil läuft jetzt in Stücken nebeneinander).
 - **An der Säge:** Mit dem Weg „elektrische Höhe“ sitzt ein Motor mit Anzeige an der Stelle der Kurbel, ein Knopfdruck vor jedem Schnitt. Steht die Fräse, geht der Film dort nach vier Sekunden von selbst weiter.
-- **Noch offen:** Der Hubtisch an der Säge hat noch kein eigenes Bild. Die Rahmenpresse im Film ist breiter als das Modell in der Werkstatt, weil der Block dort nicht hineinpasst.
+- **Noch offen:** Die Rahmenpresse im Film ist breiter als das Modell in der Werkstatt, weil der Block dort nicht hineinpasst.
 
 ## V38: Verbrauch, wie er wirklich ist (24.12.2026)
 
@@ -373,3 +384,5 @@ Prüfungen: `viz3/test/unit/fert_messen.test.mjs` (jede Menge kommt zurück, wie
 **V38 online seit 24.12.2026, 21:48** (d86b48f9e): Prüfpaket 51661469055, Prüfen 51661469037, Feature 51661473619.
 
 **V39 online seit 24.12.2026, 23:21** (22370dd31): Prüfpaket 51674729509, Prüfen 51674729460, Feature 51674699334.
+
+**V40 online seit 25.12.2026, 00:17** (024e8106d): Prüfpaket 51681944756, Prüfen 51681944861, Feature 51681894159.

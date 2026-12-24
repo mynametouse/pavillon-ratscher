@@ -100,7 +100,7 @@ with lib.browser() as b:
         n0 = J("GBAU.state.items.length"); p0 = E("GAME.R.info.programs.length")
         E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'raeucher' }); GGFKETTE.merke(); 0")
         E("for (const q of GBAU.state.items.filter(q => q.typ === 'fert-fraese')) GBAU.remove(q.id); 0"); n0 = J("GBAU.state.items.length")
-        oeffne(); klick('#ggfertigung [data-stufe="halb"]'); w = J("[...document.querySelectorAll('#ggfertigung .ff-preise tr.an b, #ggfertigung .ff-wahl button.on')].map(b => b.textContent)"); ck('above the button: which wood, what is on top of it, which size', w == ['geräuchert', 'Saftrille', 'Schweizer Kante', 'Mittel'], json.dumps(w, ensure_ascii=False)); seite('block_blatt'); wahl('leimen:rahmen', 'raeuchern:kiste', 'oelen:lappen'); klick('#ggfertigung [data-akt="block"]'); warte(1.2, 10)
+        oeffne(); klick('#ggfertigung [data-stufe="halb"]'); w = J("[...document.querySelectorAll('#ggfertigung .ff-preise tr.an b, #ggfertigung .ff-wahl button.on')].map(b => b.textContent)"); ck('above the button: which wood, what is on top of it, which size', w == ['geräuchert', 'Saftrille', 'Schweizer Kante', 'Mittel'], json.dumps(w, ensure_ascii=False)); seite('block_blatt'); wahl('leimen:rahmen', 'saegen:klotz', 'raeuchern:kiste', 'oelen:lappen'); klick('#ggfertigung [data-akt="block"]'); warte(1.2, 10)
         z = J("({ an: GGFBLOCK.S.an, ort: GGFBLOCK.S.ort, bau: GGFBLOCK.S.msBau, n: GGFBLOCK.S.A.schritte.length, P: GGFBLOCK.S.A.P })"); print('     ', json.dumps(z), flush=True)
         m = J("(() => { const E = WPLATZ.eintrag('h:ws-saege'), G = GGFBLOCK.rig.G.position; return [E.x - G.x, E.y + G.z, E.o.bau, E.w, WORKS.stk.get('saege').g.visible]; })()"); ck('one click: it plays at the mill where it stands in the workshop, the small one on its stones; nothing of it in the draft', z['an'] and z['ort']['key'] == 'h:ws-saege' and abs(m[0]) < 0.01 and abs(m[1]) < 0.01 and m[2:] == ['klein', 1.5, False] and J("GBAU.state.items.length") == n0, json.dumps([z, m])); ck('fourteen panels, twenty-two blanks of 3.3 cm in three goes', z['P']['platten'] == 14 and [z['P']['n'], z['P']['n1'], z['P']['n2'], z['P']['dicke'], z['P']['rest']] == [22, 10, 20, 33, 20], json.dumps(z['P']))
         weg = J("['ggtop', 'ggbib', 'ggeig', 'ggwerk', 'ggfertigung'].filter(i => { const e = document.getElementById(i); return e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'; })"); ck('nothing else stands over the picture', weg == [], json.dumps(weg))
@@ -243,6 +243,32 @@ with lib.browser() as b:
     def zusehen_a(): zusehen('a')
     def zusehen_b(): zusehen('b')
     def zusehen_c(): zusehen('c')
+
+    # ---- V41: one film with the router in it: where it stands, the film goes on there by itself and comes back from it ----
+    def durch():
+        try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
+        except Exception: print('note: the figure is not loaded yet', flush=True)
+        E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'eiche', gravur: '', rille: true, unten: 'schweizer' }); GGFKETTE.merke(); 0"); oeffne()
+        f = J("(() => { const r = GGFERTIGUNG.stelle(); return [r === false, GBAU.state.items.filter(q => q.typ === 'fert-fraese').length]; })()"); steps(6); warte(0.6, 6); E("GGFRAESE.S.an && GGFRAESE.zu && GGFRAESE.zu(); 0"); steps(4); ck('a router is set up beside the workshop', f[1] == 1, json.dumps(f))
+        oeffne(); klick('#ggfertigung [data-stufe="halb"]'); klick('#ggfertigung [data-akt="block"]'); warte(1.2, 12)
+        E("GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'stapel').t0 + 5.4); GGFBLOCK.lauf(true); 0"); L = []
+        for i in range(260):
+            steps(1, 0.1); q = J("[GGFBLOCK.S.an ? GGFBLOCK.wo.s.id + '/' + GGFBLOCK.S.halt : '', !!GGFRAESE.S.an, !!GGFRAESE.S.film]")
+            if not L or L[-1] != q: L.append(q)
+            if q[1]: break
+            if i % 20 == 19: time.sleep(0.2)
+        seite('durch_halt'); ck('where the router stands the film goes on there by itself', bool(L) and L[-1][1] and L[-1][2], json.dumps(L))
+        for _ in range(80):
+            if E("!!(GGFRAESE.netz && GGFRAESE.netz.bild && GGFRAESE.netz.bild.fertig)"): break
+            steps(2)
+        steps(30); seite('durch_fraese'); E("GGFRAESE.springe(GGFRAESE.S.prog.t - 0.4); GGFRAESE.lauf(true); 0"); L = []
+        for i in range(300):
+            steps(1, 0.1); q = J("[!!GGFRAESE.S.an, GGFBLOCK.S.an ? GGFBLOCK.wo.s.kap : '', !!(GGFBLOCK.S.an && GGFBLOCK.S.lauf)]")
+            if not L or L[-1] != q: L.append(q)
+            if not q[0] and q[2]: break
+            if i % 20 == 19: time.sleep(0.2)
+        steps(20); seite('durch_weiter'); ck('… and comes back from it: sanding, by itself', bool(L) and not L[-1][0] and L[-1][1:] == ['hand', True], json.dumps(L))
+        E("GGFBLOCK.zu(); 0"); warte(0.8, 6); E("for (const q of GBAU.state.items.filter(q => q.typ === 'fert-fraese')) GBAU.remove(q.id); 0"); steps(3)
 
     # ---- V30: from the blank to the sanded board by hand, as they do it today, at the machines of the workshop and on a bench ----
     def hand():
@@ -475,7 +501,7 @@ with lib.browser() as b:
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:block"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="nimm:498x300x35"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
-        teil('kette', kette); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c)
+        teil('kette', kette); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

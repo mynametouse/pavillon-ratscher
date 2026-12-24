@@ -1,14 +1,14 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V39: Menschen an jeder Maschine
-natur_fertigung:kette
-natur_fertigung:strom
-natur_fertigung:aufbau
-natur_fertigung:einrichten
-natur_fertigung:block_a
-natur_fertigung:block_b
-natur_fertigung:block_c
-natur_fertigung:hand
-natur_fertigung:zusehen_a
-natur_fertigung:zusehen_b
-natur_fertigung:zusehen_c
-natur_fertigung:fraese
-natur_fertigung:brett
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V41: Korb abstellen und daraus kochen
+natur_ernte:korb
+natur_ernte:kuechen
+natur_ernte:ernte
+natur_ernte:vorrat,feuer
+natur_haus1
+natur_haus2:bilder
+garten_bestand
+natur_verweilen
+natur_erleben:film,tempo
+natur_geniessen
+natur_ordnung
+natur_menue:nur,weg,fuss
+natur_fertigung:durch
