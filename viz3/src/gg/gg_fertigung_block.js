@@ -45,6 +45,7 @@ import { GGFKIT } from './gg_fertigung_kit.js';
 import { GGFPRESSE } from './gg_fertigung_presse.js';
 import { GGFTEIL } from './gg_fertigung_teilen.js';
 import { GGFWERK } from './gg_fertigung_hand.js';
+import { GGFSTAT } from './gg_fertigung_station.js';
 export const GGFBLOCK = (() => {
   const { min, max, sin, cos, PI, abs, floor, random, exp } = Math,
     { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, netz, viele, ausNetz } = GGFKIT;
@@ -86,7 +87,8 @@ export const GGFBLOCK = (() => {
     ZH = MS.ok + MS.hoch + 0.001, // the blade as high as it goes
     KLOTZ = FBLOCK.KLOTZ.h / 1000, // the wooden block under the last of it
     ZZ = 0.415, // the clamps' bars: over the strut and still under the blade
-    PLATZ = [-5.5, 1.05, -1.9, 1.35]; // what all this needs
+    PLATZ = [-5.5, 1.05, -1.9, 1.35], // what all this needs
+    BUEHNE = [-3.35, -0.2]; // … and the middle of the floor where a machine of its own is shown
   // (AUFRECHT is how it stands in the saw: the panels' breadth along the rails, from panel to panel across them)
   const // flat on the table as it was glued: down the grain runs +x, up goes from panel to panel
     LIEGT = q4(v3(0, 0, 1), v3(-1, 0, 0), v3(0, -1, 0)),
@@ -239,12 +241,14 @@ export const GGFBLOCK = (() => {
   }
   function bau(B) {
     const t0 = performance.now(),
+      GR = new THREE.Group(), // the frame of the saw; the saw itself stays in it, all else hangs in G and steps aside while a scene of its own is shown (GGFSTAT)
       G = new THREE.Group(),
       P = S.A.P,
       { w, t } = P,
-      von = id => S.A.von.get(id).t0,
+      von = id => (S.A.von.get(id) || S.A.fuer.get(id)).t0,
       r = {
-        G,
+        G: GR,
+        film: G,
         P,
         xb: INNEN + w / 2000, // the middle of the block in the saw
         tHeben: von('heben'),
@@ -253,8 +257,9 @@ export const GGFBLOCK = (() => {
         tZwei: von('scheibe-' + (P.n1 + 1)),
         tDrei: P.klotz ? von('klotz') : 1e9, // … and of the last, on its wooden block
       };
-    G.name = 'fert-block';
-    G.userData.noMerge = true;
+    GR.name = 'fert-block';
+    GR.userData.noMerge = G.userData.noMerge = true;
+    GR.add(G);
     // ---- wood ----
     const hell = Object.assign({}, B, { holz: B.holz === 'raeucher' ? 'eiche' : B.holz });
     r.hirn = FSTOFF.maserung(hell);
@@ -345,7 +350,7 @@ export const GGFBLOCK = (() => {
     r.bett = SG.bett;
     r.kopf = SG.kopf;
     r.einheit = SG.einheit;
-    for (const g of [r.bett, r.kopf, r.einheit]) G.add(g);
+    for (const g of [r.bett, r.kopf, r.einheit]) GR.add(g);
     setz(r.bett, 0, 0, 0);
     // two long clamps from the far side of the block over the strut, and the board for the second half
     {
@@ -465,6 +470,9 @@ export const GGFBLOCK = (() => {
     });
     r.griff = new THREE.Object3D();
     G.add(r.griff);
+    // people at a machine of its own (V39): they come where the table and the box stand, on a floor of slabs
+    r.X = GGFSTAT.bau(GR, r, S);
+    setz(r.X.G, ...BUEHNE, 0);
     S.msBau = Math.round(performance.now() - t0);
     return r;
   }
@@ -485,7 +493,9 @@ export const GGFBLOCK = (() => {
   // 0 before it, 1 after it
   const nach = id => {
     const s = S.A.von.get(id);
-    return s ? clamp((S.t - s.t0) / s.d, 0, 1) : 0;
+    if (s) return clamp((S.t - s.t0) / s.d, 0, 1);
+    const q = S.A.fuer.get(id); // (a scene shows it: done when that is over)
+    return q && S.t >= q.t0 + q.d - 1e-6 ? 1 : 0;
   };
   const p1 = v3(),
     p2 = v3(),
@@ -500,6 +510,17 @@ export const GGFBLOCK = (() => {
       s = W.s,
       u = W.u;
     S.traegt = null;
+    r.film.visible = !s.szene;
+    if (s.szene) {
+      S.zwei = S.saege = S.teilt = S.key = null;
+      S.saegt = S.wischt = false;
+      S.oel = 0;
+      setz(r.kopf, MODSAEGE.masse(SAG).ruhe, 0, 0);
+      setz(r.einheit, MODSAEGE.masse(SAG).ruhe, 0, ZH);
+      GGFSTAT.stelle(r.X, s, u, S);
+      return;
+    }
+    GGFSTAT.ruht(r.X);
     // ---- the stack on the table ----
     const zwo = nach('pressen'),
       los = nach('loesen'),
@@ -885,7 +906,7 @@ export const GGFBLOCK = (() => {
         e.v.set(0.5 + random() * 0.8, 0.5 + random() * 0.7, 0.4 + random() * 0.9);
         e.z = 1;
       }
-    const q = S.lauf ? GGFWERK.span(R.H) : null;
+    const q = S.lauf && !W.s.szene ? GGFWERK.span(R.H) : null;
     if (q)
       for (let k = 0; k < 6; k++) {
         const e = Q.L[(Q.nr = (Q.nr + 1) % 500)],
@@ -944,6 +965,13 @@ export const GGFBLOCK = (() => {
       K.sp.y = abs(K.sp.y);
       K.sp.add(K.sz);
       return;
+    }
+    if (s.szene) {
+      const [p, z, f, nr] = GGFSTAT.blick(R.X, s, u),
+        X = R.X.G.position;
+      schnittZu(s.szene + nr);
+      if (S.kam === 'ganz') return blick([X.x + 0.6, -X.z + 5.4, 2.7], [X.x, -X.z, 0.8], 46);
+      return blick([X.x + p[0], -X.z + p[1], X.y + p[2]], [X.x + z[0], -X.z + z[1], X.y + z[2]], f);
     }
     if (S.kam === 'ganz') {
       // (the drum sander and the table saw stand under the roof: from the lawn one looks in below its edge)
@@ -1082,7 +1110,7 @@ export const GGFBLOCK = (() => {
     tick: ls => {
       if (!R || !W.s) return;
       const kap = W.s.kap,
-        O = kap === 'hand' ? GGFWERK.licht(R.H, p2) : null, // (where one stands with the board)
+        O = W.s.szene ? GGFSTAT.licht(R.X, p2) : kap === 'hand' ? GGFWERK.licht(R.H, p2) : null, // (where one stands with the board)
         x = O ? O.x : kap === 'oel' ? R.bank.x : kap === 'leimen' ? XT : kap === 'rauch' ? XK : R.xb,
         y = O ? -O.z : kap === 'oel' ? R.bank.y : 0,
         // (the night in the box: dusk, dark, morning)
@@ -1141,7 +1169,7 @@ export const GGFBLOCK = (() => {
       leiste();
     }
     const motor = W.s.schnitt !== undefined && S.lauf,
-      werk = !S.lauf ? null : S.teilt ? GGFTEIL.ton(R.teil) : W.s.kap === 'hand' || W.s.id === 'hobeln' ? GGFWERK.ton(R.H) : null; // prettier-ignore
+      werk = !S.lauf ? null : W.s.szene ? GGFSTAT.ton(R.X) : S.teilt ? GGFTEIL.ton(R.teil) : W.s.kap === 'hand' || W.s.id === 'hobeln' ? GGFWERK.ton(R.H) : null; // prettier-ignore
     if (werk && (werk.an || FTON.S.an)) FTON.lauf(werk);
     else if (motor || FTON.S.an)
       FTON.lauf({
@@ -1187,6 +1215,10 @@ export const GGFBLOCK = (() => {
   }
   function haende(dt) {
     R.G.updateMatrixWorld(true);
+    if (W.s.szene) {
+      GGFSTAT.leute(R.X, dt);
+      return GGFHAND.aus();
+    }
     if (W.s.kap === 'hand') return GGFWERK.haende(R.H, S, dt);
     if (S.zwei) {
       // at the press: one in front (oneself, at the first nut), one behind
@@ -1323,28 +1355,25 @@ export const GGFBLOCK = (() => {
   const steht = () => !o0.steht || o0.steht();
   // V35 (Falko, 24.12.2026, 17:17: „… erstmal digital beobachten möchten, wie wir heute herstellen“): how long this step takes for one board – and where it is done another way
   // than today, how long it takes today
-  const SCHRITT = { teilen: 'platten', platten: 'platten', ausrichten: 'leimen', auflegen: 'leimen', pressen: 'leimen', hobeln: 'format', saeumen: 'format', 'trommel-o': 'planen-o', 'trommel-u': 'planen-u', fase: 'kante', rille: 'rille', schweizer: 'schweizer', g120: 'schleifen', wasser: 'waessern', k150: 'fein', k240: 'fein', k320: 'fein', oelen: 'oelen' }; // prettier-ignore
-  const zumWeg = id =>
-    SCHRITT[id] ||
-    (/^leim-/.test(id)
-      ? 'leimen'
-      : /^(scheibe-\d+|heben|spannen|gerade|tief|ausheben|brett|drauf|wieder|klotz)$/.test(id)
-        ? 'saegen'
-        : '');
-  function dauert(id) {
-    const k = zumWeg(id),
+  function dauert(q) {
+    const k =
+        q.schritt ||
+        (/^(trocknen|trocken|nacht|auf|heraus|zu|schale|fertig)$/.test(q.id) ? '' : FBLOCK.zu(q.id, S.wege)),
       a = k && S.zeit.jetzt.S[k],
       b = k && S.zeit.heute.S[k];
     if (!a || !(a.m > 0.05)) return '';
     const [neu, alt] = [a, b].map(z => z.m + z.e); // (with its share of setting up)
     return `${a.name}: ${de(neu, 1)} Minuten je Brett${abs(neu - alt) >= 0.25 ? `, heute ${de(alt, 1)}` : ''}`;
   }
+  // what comes after the router
+  const WORT = { hand: 'schleifen', rauch: 'räuchern', oel: 'ölen' };
+  const nachFraese = () => ['hand', 'rauch', 'oel'].find(id => S.A.kapitel.some(k => k.id === id));
   function schluss() {
     const P = S.A.P,
       J = S.zeit.jetzt,
       H = S.zeit.heute,
-      weiter = S.A.rauch ? 'rauch' : 'oel',
-      wort = S.A.rauch ? 'räuchern' : 'ölen';
+      weiter = nachFraese(),
+      wort = WORT[weiter];
     if (S.halt && !steht())
       return `<p><b>Die Fräse steht noch nicht.</b><span>Sie muss erst aufgebaut werden, dann läuft sie dort, wo du sie hinstellst.</span></p><button type="button" class="gg-btn acc" data-f="stelle">Fräse aufstellen</button><button type="button" class="gg-btn" data-kap="${S.A.hand ? 'hand' : weiter}">${S.A.hand ? 'Von Hand weiter' : 'Ohne Fräse weiter'}</button>`;
     if (S.halt)
@@ -1384,7 +1413,7 @@ export const GGFBLOCK = (() => {
       EL.querySelector('.ggf-was small'),
       s.id === 'nacht' ? `Stunde ${floor(W.u * A.stunden) + 1} von ${A.stunden}. ${s.tun}` : s.tun
     );
-    setzT(EL.querySelector('.ggf-was i'), dauert(s.id));
+    setzT(EL.querySelector('.ggf-was i'), dauert(s));
     // while the nuts are drawn tight: what of it arrives in the joint
     GGFDRUCK.karte(
       EL.querySelector('.ggf-druck'),
@@ -1444,7 +1473,7 @@ export const GGFBLOCK = (() => {
     const B = S.B,
       f = stelle ? o0.stelle : o0.fraese,
       alt = o0,
-      nachher = S.A.rauch ? 'rauch' : 'oel';
+      nachher = nachFraese();
     if (!f) return;
     if (!stelle && !steht()) {
       springe(S.A.kapitel.find(k => k.id === 'saegen').t1 - 1e-4);
@@ -1455,7 +1484,7 @@ export const GGFBLOCK = (() => {
       schliesse();
       f({
         B,
-        weiter: nachher === 'rauch' ? 'Weiter: räuchern' : 'Weiter: ölen',
+        weiter: 'Weiter: ' + WORT[nachher],
         danach: () => zeig(Object.assign({}, alt, { B, kap: nachher })),
       });
     });
@@ -1569,12 +1598,14 @@ export const GGFBLOCK = (() => {
         hobeln: we.format === 'hobel',
         fraese: we['planen-o'] === 'cnc',
         hand: FHANDW.schritte(B, we, id => MIN[id] || 0),
+        wege: we,
+        min: id => MIN[id] || 0,
       }));
     for (const q of A.schritte) if (q.kap === 'hand') q.glatt = we.format === 'hobel'; // (the block was planed: its slices have clean sides)
     A.id = String(Date.now() + random());
     A.von = new Map(A.schritte.map(s => [s.id, s]));
     A.dKlotz = A.P.klotz ? A.von.get('klotz').d : 0;
-    A.halte = A.hand ? [] : [A.kapitel.find(k => k.id === 'saegen').t1];
+    A.halte = A.fraese ? [A.kapitel.find(k => k.id === 'saegen').t1] : [];
     o0 = o;
     S.t = A.von.has(o.ab)
       ? A.von.get(o.ab).t0 + 1e-4
@@ -1592,6 +1623,22 @@ export const GGFBLOCK = (() => {
     scene.add(R.G);
     R.G.updateMatrixWorld(true);
     GGFWERK.legen(R.H);
+    {
+      // the floor lies on the highest place of the lawn there, its rim goes down to the lowest
+      const [n, m] = GGFSTAT.FLUR.map(k => (k * GGFSTAT.PL) / 2);
+      let hi = 0,
+        lo = 0;
+      for (let i = -4; i <= 4; i++)
+        for (let j = -4; j <= 4; j++) {
+          ort(BUEHNE[0] + (i / 4) * n, BUEHNE[1] + 0.3 + (j / 4) * m, 0, p1);
+          R.G.localToWorld(p1);
+          const h = KERN.ground(p1.x, -p1.z) - R.G.position.y;
+          hi = max(hi, h);
+          lo = min(lo, h);
+        }
+      R.X.G.position.y = hi + 0.03;
+      GGFSTAT.flur(R.X, hi - lo + 0.12);
+    }
     raum(ortP);
     MERK.fn = CAMSET.fn;
     CAMSET.fn = kamera;
@@ -1629,6 +1676,7 @@ export const GGFBLOCK = (() => {
     cam.updateProjectionMatrix();
     if (R) {
       GGFWERK.frei(R.H);
+      GGFSTAT.frei(R.X);
       // (the saw's three bodies stay for the next time)
       for (const g of [R.bett, R.kopf, R.einheit]) g.removeFromParent();
       R.G.removeFromParent();

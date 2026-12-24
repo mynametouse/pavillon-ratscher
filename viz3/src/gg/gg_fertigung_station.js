@@ -13,14 +13,16 @@
 //   Z: G the frame, B the board (l, b, h in mm), weg the way, d for the scene's own things, S the story
 //      .dazu(o, x, y, z, az, kx, ky) .hin(…) the same for what is there: turned to az, its +y side raised by kx, its +x side by ky (degrees)
 //      .neu() a net to draw with (FNETZ), .netz(nets, part) → group     .masch(MOD => …, piece => true) the workshop's machines (werk/mod_*.js) → group
-//      .brett(state) → one board, its middle at its zero, x its length (roh | fein | nass | oel; darker where the oak is smoked)     .farbe(board, state)
+//      .brett(state) → one board, its middle at its zero, x its length (roh: the blank, no groove yet | fein | nass | rauch: as it comes out of the box | oel; after the box all of
+//                       them are dark where the oak is smoked)     .farbe(board, state)
 //      .bretter(n, state) → { G, setz(i, x, y, z, az, kx, ky), zahl(k) } many of them     .tisch({ w, d, h, matte }) a plain work table, its top at h
 //      .griff(o, { l, r, oben, kasten: [lx, ly, lz], mitte }) where his hands take hold of o (in the frame of o, z up)
 //      .weg([[x, y] …], k) → { x, y, az } so far along a way     .fahne({ n, farbe, mass, leben, weit, g, streu }) → { G, stelle(t, p, v, an) } dust, chips, drops, mist
-// The story asks: GGFSTAT.bau(G, r, S) .legen(H) .stelle(H, s, u, S) .ruht(H) .blick(H, s, u) .leute(H, dt) .ton(H) .licht(H, v) .span(H) .frei(H)
+// The story asks: GGFSTAT.bau(G, r, S) .flur(H, deep) .stelle(H, s, u, S) .ruht(H) .blick(H, s, u) .leute(H, dt) .ton(H) .licht(H, v) .span(H) .frei(H)
 import * as THREE from 'three';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FNETZ } from '../fert/fert_netz.js';
+import { FFORM } from '../fert/fert_form.js';
 import { FZELLE } from '../fert/fert_mod_zelle.js';
 import { MODFORM } from '../werk/mod_form.js';
 import { MODSTOFF } from '../werk/mod_stoff.js';
@@ -28,7 +30,7 @@ import { GGFKIT } from './gg_fertigung_kit.js';
 import { GGFZWEI } from './gg_fertigung_zwei.js';
 export const GGFSTAT = (() => {
   const { v3, ort, setz, clamp } = GGFKIT,
-    { sin, cos, max, min, floor, hypot, atan2, PI } = Math,
+    { sin, max, min, hypot, atan2, abs, PI } = Math,
     D2R = PI / 180,
     SZENEN = new Map();
   const zeichne = (id, d) => SZENEN.set(id, d);
@@ -38,7 +40,9 @@ export const GGFSTAT = (() => {
     fein: [[1, 1, 1], 0.66],
     nass: [[0.7, 0.58, 0.46], 0.42],
     oel: [[0.86, 0.71, 0.53], 0.4],
+    rauch: [[0.55, 0.44, 0.35], 0.66], // (on the workbench; in the page: the picture of the smoked oak)
   };
+  const NACHHER = /^(oel|gravur|packen)$/; // the chapters after the box: there the smoked oak is dark
   const still = g => {
     g.traverse(m => {
       m.userData.noMerge = true;
@@ -49,7 +53,7 @@ export const GGFSTAT = (() => {
   const _e = new THREE.Euler(0, 0, 0, 'YXZ');
   const dreh = (q, az = 0, kx = 0, ky = 0) => q.setFromEuler(_e.set(kx * D2R, -az * D2R, ky * D2R, 'YXZ'));
   // ---------------------------------------------------------------- one scene ----------------------------------------------------------------
-  function kontext(H, id) {
+  function kontext(H, id, kap = '') {
     const G = new THREE.Group(),
       B = H.B,
       r = H.r,
@@ -62,8 +66,9 @@ export const GGFSTAT = (() => {
     // the same oak in one state: with the picture of its grain in the page, in strips of colour on the workbench
     const holz = zu => {
       if (mats[zu]) return mats[zu];
-      const [c, gl] = ZUSTAND[zu] || ZUSTAND.fein,
-        m = FSTOFF.holz(r.dunkel && B.holz === 'raeucher' && zu !== 'roh' ? r.dunkel.tex : r.hirn.tex);
+      const dunkel = r.dunkel && (zu === 'rauch' || (NACHHER.test(kap) && zu !== 'roh')),
+        [c, gl] = dunkel && zu !== 'oel' ? ZUSTAND.fein : ZUSTAND[zu] || ZUSTAND.fein,
+        m = FSTOFF.holz(dunkel ? r.dunkel.tex : r.hirn.tex);
       m.color.setRGB(...c);
       m.roughness = gl;
       return (mats[zu] = m);
@@ -72,8 +77,12 @@ export const GGFSTAT = (() => {
     // its meshes: [geometry, material] …, its middle at its zero
     const brettL = zu => {
       if (r && r.brettG) {
-        if (!r.brettM) (r.brettM = r.brettG.clone()).translate(0, -B.h / 2000, 0);
-        return [[r.brettM, holz(zu)]];
+        const k = zu === 'roh' ? 'rohM' : 'brettM';
+        if (!r[k]) {
+          r[k] = zu === 'roh' ? FSTOFF.geo(FFORM.netz(Object.assign({}, B, { rille: false, unten: 'gerade', kante: 'gerade' }))) : r.brettG.clone(); // prettier-ignore
+          r[k].translate(0, -B.h / 2000, 0);
+        }
+        return [[r[k], holz(zu)]];
       }
       const N = FNETZ.neu();
       N.teil('fest');
@@ -218,7 +227,7 @@ export const GGFSTAT = (() => {
   // free hands: each on a place of its own
   const FREI = [0, 1].map(() => {
     const e = new THREE.Object3D();
-    e.userData.ghBox = { c: v3(), a: [v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1)], h: [0.02, 0.02, 0.02] };
+    e.userData.ghBox = { c: v3(), a: [v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1)], h: [0.05, 0.02, 0.02] };
     return { e, l: [0, 0, 0], r: [0, 0, 0] };
   });
   const PKT = {}; // (the same few forms again and again: a new object would make the hands take hold anew)
@@ -231,11 +240,26 @@ export const GGFSTAT = (() => {
         m = w.l && w.r ? [0, 1, 2].map(k => (w.l[k] + w.r[k]) / 2) : w.l || w.r,
         k = i + (w.l ? 'l' : '') + (w.r ? 'r' : '') + (w.oben ? 'o' : '');
       ort(...m, F.e.position);
-      F.e.updateMatrixWorld(true);
       if (w.l) Object.assign(F.l, [w.l[0] - m[0], w.l[2] - m[2], m[1] - w.l[1]]);
       if (w.r) Object.assign(F.r, [w.r[0] - m[0], w.r[2] - m[2], m[1] - w.r[1]]);
+      // (what they hold is thought of as a bar from one hand to the other)
+      const { a, h } = F.e.userData.ghBox;
+      if (w.l && w.r) {
+        a[0].set(F.l[0] - F.r[0], F.l[1] - F.r[1], F.l[2] - F.r[2]);
+        h[0] = a[0].length() / 2 + 0.05;
+        if (h[0] < 0.07) a[0].set(1, 0, 0);
+        a[0].normalize();
+        a[2].crossVectors(a[0], abs(a[0].y) > 0.9 ? v3(1, 0, 0) : v3(0, 1, 0)).normalize();
+        a[1].crossVectors(a[2], a[0]);
+      } else {
+        a[0].set(1, 0, 0);
+        a[1].set(0, 1, 0);
+        a[2].set(0, 0, 1);
+        h[0] = 0.05;
+      }
+      F.e.updateMatrixWorld(true);
       q.e = F.e;
-      q.pkt = PKT[k] || (PKT[k] = Object.assign({ lokal: true }, w.l && { l: F.l }, w.r && { r: F.r }, w.oben && { oben: true })); // prettier-ignore
+      q.pkt = PKT[k] || (PKT[k] = Object.assign({ lokal: true, frei: true }, w.l && { l: F.l }, w.r && { r: F.r }, w.oben && { oben: true })); // prettier-ignore
     }
     return q;
   }
@@ -244,14 +268,35 @@ export const GGFSTAT = (() => {
     const G = new THREE.Group();
     G.userData.noMerge = true;
     G0.add(G);
-    return { G, r, B: S.B, wege: S.wege, Z: new Map(), z: null, o: null, s: null, u: 0 };
+    return { G, r, B: S.B, wege: S.wege, Z: new Map(), z: null, o: null, s: null, u: 0, boden: null };
   }
-  function szene(H, id) {
+  // a floor of slabs: machines do not stand in the grass. `tief`: so far its rim reaches down where the ground falls away
+  const PL = 0.9,
+    FLUR = [6, 4]; // slabs
+  function flur(H, tief) {
+    const N = FNETZ.neu(),
+      z = FNETZ.zufall(11),
+      [n, m] = FLUR;
+    N.teil('fest').stoff('matt');
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        const x = (i - n / 2) * PL,
+          y = (j - m / 2) * PL + 0.3,
+          g = 0.5 + 0.06 * z();
+        N.quader(x + 0.003, x + PL - 0.003, y + 0.003, y + PL - 0.003, -0.05, 0, [g * 0.7, g * 0.68, g * 0.64], { f: 0.003 }); // prettier-ignore
+      }
+    N.quader(-(n / 2) * PL + 0.02, (n / 2) * PL - 0.02, -(m / 2) * PL + 0.32, (m / 2) * PL + 0.28, -tief, -0.012, '#55524a', { f: 0 }); // prettier-ignore
+    const g = still(FSTOFF.gruppe(N.fertig(), 'fest'));
+    g.traverse(q => (q.castShadow = false));
+    g.visible = !!H.z;
+    H.G.add((H.boden = g));
+  }
+  function szene(H, id, kap) {
     let Z = H.Z.get(id);
     if (!Z) {
       const D = SZENEN.get(id);
       if (!D) throw new Error('GGFSTAT: no scene ' + id);
-      H.Z.set(id, (Z = kontext(H, id)));
+      H.Z.set(id, (Z = kontext(H, id, kap)));
       Z.D = D;
       D.bau(Z);
       still(Z.G);
@@ -260,8 +305,9 @@ export const GGFSTAT = (() => {
     return Z;
   }
   function stelle(H, s, u, S) {
-    const Z = szene(H, s.szene);
+    const Z = szene(H, s.szene, s.kap);
     for (const q of H.Z.values()) q.G.visible = q === Z;
+    if (H.boden) H.boden.visible = true;
     H.z = Z;
     H.s = s;
     H.u = u;
@@ -273,6 +319,7 @@ export const GGFSTAT = (() => {
   function ruht(H) {
     if (!H.z) return;
     H.z.G.visible = false;
+    if (H.boden) H.boden.visible = false;
     H.z = H.o = H.s = null;
   }
   const blick = (H, s, u) => H.z.D.blick(H.z, s.teil, u, u * s.d);
@@ -293,6 +340,6 @@ export const GGFSTAT = (() => {
     H.Z.clear();
     H.G.removeFromParent();
   }
-  return { SZENEN, zeichne, bau, szene, stelle, ruht, blick, leute, ton, licht, frei, ZUSTAND };
+  return { SZENEN, FLUR, PL, zeichne, bau, flur, szene, stelle, ruht, blick, leute, ton, licht, frei, ZUSTAND };
 })();
 if (typeof window !== 'undefined') window.GGFSTAT = GGFSTAT;

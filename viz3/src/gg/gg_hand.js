@@ -1432,10 +1432,13 @@ export const GGHAND = (() => {
         const Tda = T ? T.obj : null;
         if (T) {
           const eigen = !S.art && laeuft;
-          if (T.neu || (T.kasten && eigen !== T.eigen && (S.art || laeuft))) {
+          // (V39, pkt.frei: two hands on their own ways, no thing between them – read in every picture)
+          const frei = T.pkt && T.pkt.frei;
+          if (T.neu || frei || (T.kasten && eigen !== T.eigen && (S.art || laeuft))) {
             rahmen(S.x, S.y, S.z, S.az);
             teilRahmen();
             teilPunkte(eigen);
+            if (frei) T.ug = 1;
             T.neu = false;
             T.eigen = eigen;
           } else if (T.ug < 1) T.ug = Math.min(1, T.ug + Math.max(0, dt) / 0.4);
