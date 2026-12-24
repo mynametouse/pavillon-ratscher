@@ -210,15 +210,26 @@ export const GGGENTUN = (() => {
       },
     };
   // the stove of an outdoor kitchen, the barbecue: a small fire of its own (key 'genuss:…'), out again when one goes back to planning
-  const feuer = (ort, gross, w, aus, t) => ({
+  // (wo: the flame itself, where that is not the middle)
+  const feuer = (ort, gross, w, aus, t, wo = null) => ({
     w: X => (brennt(X) ? aus : w),
     r: 1.6,
     ort,
     tu: X => {
       const q = 'genuss:' + X.key;
       if (brennt(X)) return void GGFEUER.loesche(q);
-      const o = ort(X.L);
-      GGFEUER.quelle(q, { id: X.L.it.id, art: 'feuer', x: o[0], y: o[1], z: o[2] + 0.1, flue: null, i: -1, gross });
+      const o = wo ? wo(X.L) : ort(X.L);
+      GGFEUER.quelle(q, {
+        id: X.L.it.id,
+        art: 'feuer',
+        x: o[0],
+        y: o[1],
+        z: o[2] + (wo ? 0 : 0.1),
+        flue: null,
+        i: -1,
+        gross,
+        gas: !!wo,
+      });
       SFX.match();
       GGFEUER.einlegen(q);
       GGFEUER.anzuenden(q);
@@ -232,18 +243,30 @@ export const GGGENTUN = (() => {
   const modul = (L, arten) => ((L.B.extra && L.B.extra.platz) || []).filter(q => arten.includes(q.a)),
     vorne = q => [q.x - Math.sin(q.w || 0) * 0.02, q.y + Math.cos(q.w || 0) * 0.02, 0.96];
   // an outdoor kitchen: what stands nearest before one
-  const kueche = arten => L => {
-    const m = lokal(L, P.x, P.y),
-      M = modul(L, arten);
-    return M.length ? vorne(M.reduce((a, b) => (Math.hypot(b.x - m[0], b.y - m[1]) < Math.hypot(a.x - m[0], a.y - m[1]) ? b : a))) : null; // prettier-ignore
-  };
+  const naechstes = (L, arten) => {
+      const m = lokal(L, P.x, P.y),
+        weit = q => Math.hypot(q.x - m[0], q.y - m[1]);
+      return modul(L, arten).reduce((a, b) => (a && weit(a) <= weit(b) ? a : b), null);
+    },
+    kueche = arten => L => {
+      const q = naechstes(L, arten);
+      return q && vorne(q);
+    },
+    // the free burner beside the pan (gbau/gb_mehr_hirnholz.js)
+    brenner = L => {
+      const q = naechstes(L, ['gas']),
+        s = Math.sin(q.w || 0),
+        c = Math.cos(q.w || 0);
+      return [q.x + 0.145 * c + 0.02 * s, q.y + 0.145 * s - 0.02 * c, 0.94];
+    };
   const KUECHE = [
       feuer(
         kueche(['gas']),
         0.16,
         'Herd anmachen',
         'Herd ausmachen',
-        'Die blaue Flamme faucht leise. Was gibt es heute?'
+        'Die blaue Flamme faucht leise. Was gibt es heute?',
+        brenner
       ),
       feuer(kueche(['holz']), 0.4, 'Herd anfeuern', 'Feuer ausgehen lassen', 'Es knistert unter der Platte.'),
       {

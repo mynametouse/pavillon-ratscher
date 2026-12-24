@@ -58,6 +58,8 @@ export const GGGENUSS = (() => {
     tRuhe: 0,
     knopfT: 0,
     fehl: '', // what the first failing use said (tests)
+    tut: false, // a use is being done right now
+    darf: -9, // until then what follows from it may say something
     n: { rein: 0, tun: 0, zeit: 0 },
   };
   const body = document.body,
@@ -160,7 +162,13 @@ export const GGGENUSS = (() => {
     clearTimeout(tatT);
     tatT = setTimeout(() => (body.dataset.gggtat = ''), ms);
   }
-  KERN.on('ernte:geerntet', () => S.an && tat(3200));
+  KERN.on('ernte:geerntet', () => {
+    if (!S.an) return;
+    tat(3200);
+    S.darf = S.uhr + 1.5; // (what the harvest has to say about it comes a moment later)
+  });
+  // … and thoughts („Spatzen – immer mehrere …“) only come from what one does: a use, a throw, cooking, sitting at the table
+  const still = () => S.an && (!!S.stumm || !(S.tut || S.uhr < S.darf || PLAY.seat || GGSPASS.nutzung));
 
   // ---------------- coming in ----------------
   const drin = (x, y) => {
@@ -350,6 +358,7 @@ export const GGGENUSS = (() => {
         value: x => {
           const l = labelVon(a);
           S.stumm = RAT.test(a.id || '');
+          S.tut = true;
           S.n.tun++;
           zaehle(R.art(l));
           tat();
@@ -361,7 +370,7 @@ export const GGGENUSS = (() => {
               a.run(x);
             }
           } finally {
-            S.stumm = false;
+            S.stumm = S.tut = false;
           }
         },
       },
@@ -382,18 +391,12 @@ export const GGGENUSS = (() => {
     },
     run: () => AB.z && AB.z.run(),
   };
-  const kocht = () => body.dataset.ggkoch === '1';
+  const kocht = () => !!body.dataset.ggkoch; // (gg/gg_kochen.js: the kitchen offers dishes)
   const _r = new THREE.Vector3();
   function waehle(K) {
     if (S.uhr - S.warT < TAKT) return S.war;
     S.warT = S.uhr;
     if (GGANSICHT.fliegt || NPCUI.cur()) return (S.war = null);
-    // the basket stands in the kitchen and pictures show what it is enough for: E is the first of them, unless one has turned away
-    if (kocht()) {
-      const a = K.find(q => q.id === 'ggkorb'),
-        p = a && labelVon(a) ? safe(() => val(a.pos), null) : null;
-      if (p && Math.abs(R.norm(R.kompass([P.x, P.y], p) - P.yaw)) < 55) return (S.war = huelle(a));
-    }
     const z = PLAY.zweite && !PLAY.carry && !PLAY.seat ? safe(() => PLAY.zweite(), null) : null;
     AB.z = z && z.allein ? z : null;
     const L = [];
@@ -431,9 +434,7 @@ export const GGGENUSS = (() => {
   function wink(dt) {
     const h = PLAY.hold,
       frei = !PLAY.seat && !NPCUI.cur() && !GGANSICHT.fliegt && !HUD.open,
-      best = frei ? (h ? h.a : PLAY.best) : null,
-      // (what can be cooked stands there in small pictures, with its keys)
-      a = best && best.id === 'ggkorb' && kocht() ? null : best,
+      a = frei ? (h ? h.a : PLAY.best) : null,
       text = a ? safe(() => (h ? val(a.holdLabel) : '') || a.label(), '') : '';
     let id = '',
       t = '',
@@ -443,9 +444,10 @@ export const GGGENUSS = (() => {
     if (text) {
       id = a.id;
       t = text;
-      dot = !h && (oft()[R.art(text)] || 0) >= OFT;
+      // (a dish has its name each time)
+      dot = !h && !(id === 'ggkorb' && kocht()) && (oft()[R.art(text)] || 0) >= OFT;
       p = safe(() => val(a.pos), null);
-    } else if (frei && !h && !best) {
+    } else if (frei && !h) {
       // something in the hand: how it is put down
       const q = $('act2'),
         s = q && !q.hidden ? q.textContent.split('  ·  ')[0] : '';
@@ -693,8 +695,8 @@ export const GGGENUSS = (() => {
     waehle,
     klick,
     sage,
-    // game/play.js: is this thought the planner's advice?
-    still: () => S.an && !!S.stumm,
+    // game/play.js: does this thought wait? (the planner's advice, or nobody asked)
+    still,
     get an() {
       return S.an;
     },
