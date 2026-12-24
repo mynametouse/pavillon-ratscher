@@ -323,7 +323,7 @@ bzw. maximal zwei von Anfang bis Ende Bretter bauen, jeweils mit den verschieden
 
 - **Ein Film von der Platte bis zum Paket.** „Vom Block zum Brett“ hört nicht mehr nach dem Ölen auf: Es folgen Gravur (wenn auf dem Brett etwas steht), Prüfen und Packen. An jeder Station sieht man einen oder zwei Menschen
   bei der Arbeit, auch bei allem, was dort bisher nur schwebende Hände zeigte (Leimtisch, Bank, Räucherkiste, Öl). Wer lieber mit eigenen Augen zusieht, wählt in der Leiste „Augen“.
-- **Was man wählt, sieht man.** Jeder Weg aus `fert/fert_wege.js` hat ein Bild. 32 Szenen, jede 20 bis 60 Sekunden, mit den Handgriffen eines Tischlers:
+- **Was man wählt, sieht man.** Jeder Weg aus `fert/fert_wege.js` hat ein Bild. 31 Szenen und die Portalfräse, jede 20 bis 60 Sekunden, mit den Handgriffen eines Tischlers:
   - *Platten und Leim:* einzeln tragen oder Plattenwagen, Leimgerät mit Pressrahmen, Rahmenpresse mit Pumpe, Leimstation mit warmen Platten
   - *Formen:* Formatkreissäge, Handkreissäge an der Schiene, Breitbandschleifer (auch beim Tischler), Frästisch für Rille und Kante, Handhobel, Feile, Schleifgang nach der Fräse
   - *Wässern, räuchern, ölen:* Sprühflasche am Regal, Nebel im Wagen, große Kiste mit Einschub, Schrank mit Lüfter, Rolle auf Leisten, Trockenregal, Tauchbad
