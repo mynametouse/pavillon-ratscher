@@ -1,6 +1,7 @@
 // messknopf (E1.6): die reine Rechnung des Mess-Texts (gg/gg_messen_rein.js), erfundene Zahlen
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { stat, de, zahl, zeile, text } from '../../src/gg/gg_messen_rein.js';
 
 test('stat: Anzahl, Mittel, langsamste, Anteil über 50 ms, Bilder pro Sekunde', () => {
@@ -68,4 +69,10 @@ test('text: zwei Abschnitte, ihre Reihenfolge, Gerät und Datum drin', () => {
   assert.ok(L[4].startsWith('Plan:'));
   assert.ok(L[5].startsWith('Vogelblick:'));
   assert.equal(L[6], 'Browser: Beispiel-Browser 141');
+});
+
+test('Kopfkommentar: die Browser-Datei heißt gg_messen.js (ohne Tippfehler)', async () => {
+  const src = await readFile(new URL('../../src/gg/gg_messen_rein.js', import.meta.url), 'utf8');
+  const kopf = src.split('\n').slice(0, 5).join('\n');
+  assert.match(kopf, /gg\/gg_messen\.js/, 'Kopfkommentar muss die Browser-Datei gg/gg_messen.js nennen');
 });

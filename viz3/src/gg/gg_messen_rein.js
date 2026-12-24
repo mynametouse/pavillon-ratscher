@@ -1,4 +1,4 @@
-// Messknopf (E1.6): die reinen Zahlen → Text, ohne Browser. Die Zahlen kommen aus gg/gg_mssen.js
+// Messknopf (E1.6): die reinen Zahlen → Text, ohne Browser. Die Zahlen kommen aus gg/gg_messen.js
 // (Bildzeiten über requestAnimationFrame, Zeichenaufrufe/Dreiecke je Bild aus dem Renderer).
 // Diese Datei macht daraus nur den Text, damit sie sich unter node testen lässt
 // (viz3/test/unit/gg_messen_rein.test.mjs).
