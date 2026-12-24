@@ -1,0 +1,38 @@
+/* natur-geniessen – „Garten genießen“ (viz3/src/gg/gg_geniessen.js): everything of the workplace is away. One rule for all children of the 3D view's panel,
+   also for what comes later; what stays is what one uses (a talk, the harvest, a machine's window, the piano, resting) and three things of its own: the
+   sign at a thing, a quiet line, the way back. */
+body[data-gggenuss="2"] #p-3d>*{transition:opacity .6s ease}
+body[data-gggenuss="1"] #p-3d>:not(#stage):not(#gggwink):not(#gggzeile):not(#gggzurueck):not(#loading):not(#menu):not(#npcpanel):not(#npcsub):not(#machwin):not(#gearwin):not(#werkbuch):not(#clockwin):not(#invwin):not(#piano):not(#ggernte):not(#toast):not(.vw-bleibt):not(.ggg-bleibt),
+body[data-gggenuss="1"] #stage>:not(canvas):not(#gggaestesp):not(#gggaestebild):not(.vw-bleibt):not(.ggg-bleibt){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .45s ease,visibility 0s .45s!important}
+body[data-gggenuss="1"] header.top{display:none}
+
+/* ---- the button at the lever: calm, in the green of the garden ---- */
+#gghebel .gg-genuss{display:flex;align-items:center;gap:7px;height:36px;margin:0 3px 0 5px;padding:0 14px 0 11px;border:0;border-radius:10px;background:var(--gg-okbg);color:var(--gg-okfg);font:600 13px/1 var(--f-body);white-space:nowrap;cursor:pointer}
+#gghebel .gg-genuss:hover{filter:brightness(.96)}
+:root[data-theme="dark"] #gghebel .gg-genuss:hover{filter:brightness(1.15)}
+body[data-ggknapp="1"] #gghebel .gg-genuss .lang{display:none}
+body[data-ggschmal="1"] #gghebel .gg-genuss{gap:0;padding:0 11px;font-size:0}
+
+/* ---- the sign at a thing ---- */
+#gggwink{position:absolute;z-index:6;left:0;top:0;display:flex;align-items:center;gap:9px;margin:-12px 0 0 -12px;white-space:nowrap;color:#fffaf0;font:600 14.5px/24px var(--f-body);text-shadow:0 0 2px rgba(18,20,14,.9),0 1px 3px rgba(18,20,14,.75),0 0 16px rgba(18,20,14,.55);opacity:0;transition:opacity .34s ease;pointer-events:none;will-change:transform}
+#gggwink.da{opacity:1}
+#gggwink i{position:relative;flex:none;display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;border-radius:50%;background:rgba(24,24,20,.58);box-shadow:inset 0 0 0 1.25px rgba(255,250,240,.72),0 1px 7px rgba(0,0,0,.3);font:600 11.5px/1 var(--f-body);text-shadow:none}
+#gggwink.punkt i{background:#fffaf0;box-shadow:0 0 0 4px rgba(24,24,20,.26),0 1px 8px rgba(0,0,0,.45);width:9px;height:9px;margin:7.5px}
+#gggwink.laeuft i{background:conic-gradient(#ffd58a calc(var(--p,0)*360deg),rgba(24,24,20,.58) 0)}
+
+/* ---- a quiet line ---- */
+#gggzeile{position:absolute;z-index:6;left:50%;bottom:max(46px,calc(env(safe-area-inset-bottom,0px) + 30px));transform:translateX(-50%);max-width:min(680px,86vw);color:#fbf4e4;font:500 18px/1.4 var(--f-display);text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.75),0 2px 18px rgba(0,0,0,.55);opacity:0;transition:opacity .7s ease;pointer-events:none}
+#gggzeile.da{opacity:1}
+body[data-gggenuss="1"]:not([data-gggtat="1"]) #p-3d>#toast{display:none}
+body[data-gggenuss="1"] #p-3d>#toast{top:auto;left:50%;right:auto;bottom:88px;width:max-content;max-width:min(560px,86vw);margin:0;transform:translateX(-50%);padding:0;background:none;box-shadow:none;backdrop-filter:none;color:#fbf4e4;font:500 17px/1.4 var(--f-display);text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.75),0 2px 18px rgba(0,0,0,.55)}
+body[data-gggenuss="1"] #p-3d>#npcsub.think{left:50%;right:auto;bottom:88px;transform:translateX(-50%);background:none;backdrop-filter:none;box-shadow:none;color:#fbf4e4;font:italic 500 17px/1.4 var(--f-display);text-shadow:0 1px 3px rgba(0,0,0,.8),0 2px 18px rgba(0,0,0,.6)}
+
+/* ---- the way back: small, pale, gone after a moment ---- */
+#gggzurueck{position:absolute;z-index:9;right:14px;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:7px;box-sizing:border-box;height:32px;padding:0 9px 0 8px;border:0;border-radius:999px;background:rgba(24,24,20,.3);color:#fffaf0;font:500 12.5px/1 var(--f-body);text-shadow:0 1px 3px rgba(18,20,14,.6);white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .8s ease}
+#gggzurueck[hidden]{display:none}
+#gggzurueck.da{opacity:.72;pointer-events:auto;transition-duration:.3s}
+#gggzurueck:is(:hover,:focus-visible){opacity:1;pointer-events:auto;background:rgba(24,24,20,.78)}
+#gggzurueck kbd{padding:3px 5px;border:1px solid rgba(255,250,240,.4);border-radius:5px;background:none;font:500 10.5px/1 var(--f-mono);color:inherit}
+#gggzurueck:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+body[data-ruhe="1"] #gggzurueck{opacity:0!important;pointer-events:none!important}
+@media (prefers-reduced-motion:reduce){#gggwink,#gggzeile,#gggzurueck{transition:none}}

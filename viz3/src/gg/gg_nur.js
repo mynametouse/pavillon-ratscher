@@ -40,7 +40,8 @@ export const GGNUR = (() => {
   const welt = () => F.welt(GG ? GG.ansichtNow() : 'vogel');
   // another part of the workplace has the screen for itself: watching and building along, the diary, resting in the hammock, one's own hand, a test of strength,
   // arriving and the walk through the finished garden (natur-erleben)
-  const GANZ = ['ggschau', 'ggtb', 'ruhe', 'ggselbst', 'gglast', 'rundgang', 'ankommen'],
+  // (gggenuss: „Garten genießen“, gg/gg_geniessen.js – natur-geniessen)
+  const GANZ = ['ggschau', 'ggtb', 'ruhe', 'ggselbst', 'gglast', 'rundgang', 'ankommen', 'gggenuss'],
     // (… and every window handed in with platz: 'ganz' – GG.melde)
     besetzt = () =>
       GANZ.some(k => !!body.dataset[k]) || (!!GG && GG.gemeldet.some(w => w.platz === 'ganz' && w.offen && w.offen()));

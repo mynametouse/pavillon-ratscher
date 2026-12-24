@@ -54,6 +54,8 @@ export const MODUS = (() => {
         U.entwurf = '';
         if (k && k !== W.GBAU.state.entw.cur) W.GBAU.draft(k);
       },
+      // natur-geniessen: straight into it on foot, everything in use, no menus (gg/gg_geniessen.js)
+      alt: ['geniessen', 'Garten genießen, ohne Planung'],
       on: () => !!(W.GBAU && W.GBAU.on),
       stop: () => {
         if (W.GBAU && W.GBAU.on) W.GBAU.exit();
@@ -176,7 +178,8 @@ export const MODUS = (() => {
     U.busy = true;
     try {
       leaveOthers(m.id);
-      if (!(m.on && m.on())) {
+      // (natur-geniessen: the garden one plans is entered on foot also while the planner is open)
+      if (!(m.on && m.on()) || (how === 'alt' && m.id === 'garten')) {
         const scen = how === 'alt' && m.alt ? m.alt[0] : m.scen;
         if (scen) {
           const s = KERN.scenario(scen);

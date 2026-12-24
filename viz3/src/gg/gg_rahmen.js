@@ -58,6 +58,8 @@ export const GG = (() => {
     right: '<path d="M6 3l5 5-5 5"/>',
     haus: '<path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/><path d="M7 13v-3h2v3"/>',
     baum: '<circle cx="8" cy="6" r="4.2"/><path d="M8 10.2V14.5M6 14.5h4"/>',
+    blatt:
+      '<path d="M2.8 13.2C2.300 6.200 6.400 2.800 13.300 2.700c.3 6.900-3.300 10.900-9 10.300"/><path d="M2.800 13.200 8.800 7.200"/>', // natur-geniessen
     // garten-bestand (V20t): the small things of today
     stuhl: '<path d="M5 2.5V14M5 9h6v5"/>',
     flaeche: '<rect x="2.5" y="4" width="11" height="8" rx="1"/><path d="M6.2 4v8M9.8 4v8M2.5 8h11"/>',
@@ -659,6 +661,7 @@ export const GG = (() => {
     G.el.hebel.addEventListener('click', e => {
       if (e.target.closest('[data-hilfe]')) return pop('hilfe');
       if (e.target.closest('[data-nur]')) return void (window.GGNUR && window.GGNUR.setze(true)); // natur-menue
+      if (e.target.closest('[data-genuss]')) return void (window.GGGENUSS && window.GGGENUSS.start()); // natur-geniessen
       const b = e.target.closest('[data-v]');
       if (b) ansicht(b.dataset.v, { ganz: b.dataset.v === ansichtNow() });
     });
@@ -766,6 +769,10 @@ export const GG = (() => {
             `<button type="button" class="gg-seg${k === v ? ' on' : ''}" data-v="${k}" aria-pressed="${k === v}" title="${VNAME[k]} (Tab wechselt die Ansicht)">${ic(k)}${VNAME[k]}</button>`
         )
         .join('') +
+        // natur-geniessen: into the garden as it is planned, everything in use, no menus (gg/gg_geniessen.js)
+        (window.GGGENUSS
+          ? `<button type="button" class="gg-genuss" data-genuss title="Hindurchgehen und alles benutzen, ohne Menüs (L)">${ic('blatt', 16)}<span><span class="lang">Garten </span><span class="wort">genießen</span></span></button>`
+          : '') +
         // garten-klar: gestures and keys of this view on demand (they stood as permanent text before)
         // natur-menue: everything but the garden away, with one click or the key G
         `<button type="button" class="gg-sq sm gg-nurknopf" data-nur title="Nur der Garten: alle Menüs ausblenden (G)" aria-label="Nur der Garten: alle Menüs ausblenden">${ic('eye', 16)}</button>` +
@@ -862,6 +869,16 @@ export const GG = (() => {
       ],
       ['hilfe', 'So geht es', 'Gesten und Tasten dieser Ansicht', 'hilfe steuerung taste anleitung', 'eye'],
     ].map(([k, name, satz, such, i]) => ({ id: k, name, satz, such, bild: ic(i, 18), tu: () => api.zeigeFenster(k) }));
+    // natur-geniessen
+    if (window.GGGENUSS)
+      fest.push({
+        id: 'geniessen',
+        name: 'Garten genießen',
+        satz: 'Hindurchgehen und alles benutzen, ohne Menüs',
+        such: 'spazieren begehen ausprobieren erproben erleben benutzen probewohnen',
+        bild: ic('blatt', 18),
+        tu: () => window.GGGENUSS.start(),
+      });
     const zeit = G.knoepfe.find(k => k.id === 'jahreszeit');
     if (zeit)
       fest.push({
@@ -970,6 +987,7 @@ export const GG = (() => {
   });
   function render() {
     if (!G.on || !G.el.top) return;
+    if (window.GGGENUSS && window.GGGENUSS.an) return; // natur-geniessen: nothing of it is to be seen; it is drawn when one comes back
     document.body.dataset.ggv = ansichtNow();
     document.body.dataset.ggsel = G.sel ? G.sel.art : '';
     document.body.dataset.ggarm = G.armiert ? '1' : '';
