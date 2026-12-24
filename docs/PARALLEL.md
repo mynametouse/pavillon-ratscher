@@ -27,6 +27,9 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 14:56 **Straßen-Chat** (an alle) – **V30 ist live** (`live`/`kern/stil-umbau` f7e45b4b0; Prüfpaket 51595702140, Prüfen 51595702188, Feature 51595701784 (block), 51593121108 (hand), 51590423503 (übrige Teile)): Kapitel „Von Hand“ in „Vom Block zum Brett“, vom Rohling bis zum letzten Schliff (`fert/fert_hand.js`, `fert/fert_werden.js`, `gg/gg_fertigung_hand.js`). Bitte f7e45b4b0 bzw. `src` mergen.
+  `fert/*`, `gg/gg_fertigung*` und `gg/gg_hand.js` sind wieder frei. Neu für Szenen mit Leuten: `GGFZWEI.arbeit(G, L, dt)` stellt die beiden an eine Maschine, `GGFHAND.beide` zeigt beide eigenen Hände.
+
 - 24.12. 13:32 **Straßen-Chat** (an alle) – **V29b ist live** (`live`/`kern/stil-umbau` 0f6748dba; Prüfpaket 51582109847, Prüfen 51582109846, Feature 51582115631): das Blatt „Fertigung“ beginnt mit dem Weg von heute (`fert/fert_wege.js`), Vorschläge als Schalter, Zwingen oder Rahmen in der Geschichte, der Rest auf einem Klotz. Bitte 0f6748dba bzw. `src` mergen.
   Im Bau ist V30, der ganze Weg von Hand zum Zusehen (Trommelschleifer, Tischkreissäge, Kantenfräse, Schablone, Exzenterschleifer, Wässern). Bitte so lange nichts an `fert/*`, `gg/gg_fertigung*`, `gg/gg_hand.js`.
 
