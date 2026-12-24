@@ -134,7 +134,12 @@ test('the reckoning says what the shop would say: not the router is the limit bu
   // the block is shared by eighteen boards: it is one's hands that are the limit then, and where hands have hardly anything left to do, the router
   for (const J of [halb, zelle]) assert.ok(J.klemmt.art === 'mensch' && J.cnc.kap > J.proTag, J.klemmt.name);
   assert.ok(linie.klemmt.cnc);
-  assert.equal(heute.klemmt.art, 'platz');
+  // (V35: today, too – all boards of a block dry at once; with room for four of them only it is the oil again)
+  assert.equal(heute.klemmt.art, 'mensch');
+  const eng = FABLAUF.rechne({ zahlen: { 'oelen.lappen.p': 4 } });
+  assert.ok(eng.klemmt.art === 'platz' && eng.klemmt.id === 'oelen' && eng.proTag < heute.proTag, eng.klemmt.name);
+  // setting up counts once for a block, not once for every few boards
+  assert.ok(heute.m - heute.hand < 0.12 * heute.hand && Math.abs(eng.m - heute.m) < 1e-9, String(heute.m - heute.hand));
   // more than two days of waiting stay, however many machines there are
   for (const J of [heute, schnell, halb, zelle]) assert.ok(J.warten >= 2 * 1440, String(J.warten));
   // the router's minutes are the program's

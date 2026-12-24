@@ -339,6 +339,8 @@ ${kauf}`;
       .replace('{r}', de(P.uebrig / 10))
       .replace('{q}', { 2: 'zwei', 3: 'drei', 4: 'vier' }[floor(640 / min(B.b, B.l))] || 'eins');
   }
+  // (so many boards lie somewhere to dry at once, the way they do it today)
+  const trocken = () => ['oelen', 'waessern'].map(id => A.schluessel(id, A.STUFEN[0].wege[id], 'p'));
   const gemessen = () => {
     const L = FMESSEN.zeilen(E()),
       n = L.filter(z => z.eigen != null).length;
@@ -347,6 +349,7 @@ ${kauf}`;
   // V35: how long it really takes them, step by step for a whole block (fert/fert_messen.js); empty is as estimated
   function messen(J) {
     const L = FMESSEN.zeilen(E()),
+      platz = Z.zahlen[trocken()[0]],
       { std } = FMESSEN;
     return `<p>Stoppt beim nächsten Block mit und tragt ein, was ihr wirklich braucht: alle Minuten zusammen, für den ganzen Block. Alles hier rechnet dann damit.</p>
 <table class="ff-tab ff-mess"><thead><tr><th>${J.block.n} Bretter</th><th>geschätzt</th><th>bei euch</th></tr></thead><tbody>${L.map(
@@ -355,7 +358,8 @@ ${kauf}`;
     ).join(
       ''
     )}<tr class="sum"><td>Zusammen</td><td>${std(L.reduce((n, z) => n + z.min, 0))}</td><td>${std(FMESSEN.summe(L))}</td></tr></tbody></table>
-<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${L.some(z => z.eigen != null) ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>`;
+<div class="ff-eigen"><label>Nach dem Ölen trocknen zugleich<input type="number" min="1" step="1" inputmode="numeric" value="${platz == null ? '' : platz}" placeholder="${J.block.n}" data-platz="1"><span>Bretter</span></label></div>
+<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${platz != null || L.some(z => z.eigen != null) ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>`;
   }
   // V33: what one board costs, today and tomorrow side by side
   function spalten(J) {
@@ -538,6 +542,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     }
     if (d.akt === 'messen-weg') {
       for (const s of A.SCHRITTE) for (const w of s.wege) delete Z.zahlen[A.schluessel(s.id, w.k, 'm')];
+      for (const k of trocken()) delete Z.zahlen[k];
       Object.assign(Z, { plan: null, tempo: {} });
       merke();
       return true;
@@ -594,6 +599,14 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       if (d.mess === 'planen-o') Z.plan = f;
       else if (f) Z.tempo[d.mess] = f;
       else delete Z.tempo[d.mess];
+      merke();
+      return true;
+    }
+    if (d.platz && e.type === 'change') {
+      const v = round(+t.value);
+      for (const k of trocken())
+        if (v > 0) Z.zahlen[k] = min(200, v);
+        else delete Z.zahlen[k];
       merke();
       return true;
     }

@@ -460,10 +460,12 @@ export const FWEGE = (() => {
       satz: 'nass machen und trocknen lassen: Die Fasern stellen sich auf, der nächste Schliff nimmt sie weg',
       je: 'flaeche',
       wege: [
-        w('schwamm', 'hand', 'Schwamm, Brett für Brett auf der Bank', {
+        // (V35: a whole block is worked at in one go, so all its boards lie somewhere to dry – on benches, trestles, pallets. How many really do is asked under „Messen“)
+        w('schwamm', 'hand', 'Schwamm, Brett für Brett', {
           m: 2.5,
           w: 90,
-          p: 4,
+          p: 1,
+          ganz: true,
           f: 'eine Seite nass heißt krumm',
         }),
         w('spitzen', 'hilfe', 'Sprühflasche, alle auf Leisten mit Spitzen, beide Seiten', {
@@ -593,7 +595,8 @@ export const FWEGE = (() => {
         w('lappen', 'hand', 'Lappen, zwei Gänge', {
           m: 9,
           w: 2 * TAG,
-          p: 4,
+          p: 1,
+          ganz: true,
           vb: 1.3,
           f: 'nasse Öllappen können sich selbst entzünden',
         }),
@@ -857,7 +860,7 @@ export const FWEGE = (() => {
       eur: [60, 110],
       name: 'Wässern und ölen auf Spitzen',
       wege: { waessern: 'spitzen', oelen: 'spitzen' },
-      wie: 'Leisten mit Schrauben von unten, in einem Gestell übereinander: Die Bretter liegen auf den Spitzen. So sprüht, rollt und wischt ihr beide Seiten in einem Gang, und ein ganzer Block trocknet auf einem Quadratmeter statt vier Bretter auf der Bank.',
+      wie: 'Leisten mit Schrauben von unten, in einem Gestell übereinander: Die Bretter liegen auf den Spitzen. So sprüht, rollt und wischt ihr beide Seiten in einem Gang, und ein ganzer Block trocknet auf einem Quadratmeter statt verteilt auf Bänken und Paletten.',
     },
     // (with the layout of the shop in V34, among the steps since V35)
     {
