@@ -77,14 +77,14 @@ export const GGFWERK = (() => {
     g.userData.noMerge = true;
     let M;
     if (k === 'trommel') {
-      MODSCHLEIF.trommel(s, { breite: 64 }, { w: 1.2, d: 1.1, h: 1.3 });
+      s.spiegel(() => MODSCHLEIF.trommel(s, { breite: 64 }, { w: 1.14, d: 0.71, h: 1.32 }));
       M = {
         g,
-        fest: stuecke(s, q => q.name !== 'Brett' && q.los !== 'trommel'),
-        dreh: drehbar(stuecke(s, q => q.los === 'trommel')),
+        fest: stuecke(s, q => q.name !== 'Brett' && !/^trommel/.test(q.los)),
+        dreh: drehbar(stuecke(s, q => /^trommel/.test(q.los))), // (both drums)
       };
     } else {
-      MODZUSCHNITT.tischsaege(s, { klapp: true }, {});
+      s.spiegel(() => MODZUSCHNITT.tischsaege(s, { klapp: true }, {}));
       // the blade tilts about the line where it comes through the table, riving knife and guard with it; the guard rides on the wood
       const kipp = new THREE.Group();
       kipp.userData.noMerge = true;
@@ -125,7 +125,7 @@ export const GGFWERK = (() => {
   };
   // [how light it is, lines: along the board (its way through the drum) or across it (the band saw), how strong], fuzz of raised fibres
   const ZUSTAND = {
-    band: { m: [219, 209, 196], quer: 0.16 },
+    band: { m: [216, 205, 191], quer: 0.26 },
     trommel: { m: [240, 233, 222], laengs: 0.1 },
     k120: { m: [247, 242, 235], kringel: 0.05 },
     nass: { m: [172, 142, 112] },
@@ -134,7 +134,8 @@ export const GGFWERK = (() => {
     k240: { m: [252, 250, 246] },
     fein: { m: [255, 255, 255] },
   };
-  function haut(B, hell) {
+  // stift: pencil lines over the sawn face – where they are gone it is level, so nobody grinds a pass too many
+  function haut(B, hell, stift) {
     const w = hell.canvas.width,
       h = hell.canvas.height,
       R = FBRETT.roh(B),
@@ -197,7 +198,46 @@ export const GGFWERK = (() => {
         }
         q.stroke();
       }
+      if (stift && id === 'band') {
+        // one long line from hand, there and back
+        q.strokeStyle = 'rgba(38,40,47,0.62)';
+        q.lineWidth = px * 2.1;
+        q.lineCap = q.lineJoin = 'round';
+        q.beginPath();
+        const n = max(4, floor(R.l / 55));
+        for (let i = 0; i <= n * 24; i++) {
+          const t = i / 24,
+            hin = floor(t) % 2 ? 1 - (t % 1) : t % 1;
+          q.lineTo(
+            w * (0.05 + (0.9 * t) / n) + px * 5 * sin(t * 5.1 + 1),
+            h * (0.5 - 0.43 * cos(PI * hin)) + px * 4 * sin(t * 7.3)
+          );
+        }
+        q.stroke();
+      }
       return b;
+    }
+    // how much of the face is level already: the high places first. The band wandered a little and the slice is a little twisted – so its hills lie
+    const FLECK = [];
+    function fleck(m) {
+      const i = min(9, floor(m * 10));
+      if (FLECK[i]) return FLECK[i];
+      const a = Math.ceil(w / 8),
+        b = Math.ceil(h / 8),
+        cc = (FLECK[i] = leinwand(a, b)),
+        q = cc.getContext('2d'),
+        d = q.createImageData(a, b),
+        Z = new Float32Array(a * b);
+      for (let y = 0; y < b; y++)
+        for (let xx = 0; xx < a; xx++) {
+          const u = (6.28 * xx) / a,
+            v = (6.28 * y) / b;
+          Z[y * a + xx] = 0.5 * sin(1.35 * u + 0.5 * sin(0.8 * v) + 0.8) + 0.35 * sin(0.9 * v + 0.35 * u + 2.1) + 0.14 * sin(3.3 * u - 0.5 * v) + 0.05 * zahl(xx * 7 + y * 131); // prettier-ignore
+        }
+      const t = Float32Array.from(Z).sort()[floor((1 - (i + 0.5) / 10) * (Z.length - 1))];
+      for (let k = 0; k < Z.length; k++) d.data[4 * k + 3] = 255 * clamp((Z[k] - t) / 0.09 + 0.5, 0, 1);
+      q.putImageData(d, 0, 0);
+      return cc;
     }
     // what tool and drum have done so far, as white on nothing
     function weg(H) {
@@ -206,6 +246,10 @@ export const GGFWERK = (() => {
       if (H.art === 'zug') {
         mx.fillStyle = '#fff';
         mx.fillRect(0, 0, w * H.k, h);
+        if (H.fleck && H.m < 0.995) {
+          mx.globalCompositeOperation = 'destination-in';
+          mx.drawImage(fleck(H.m), 0, 0, w, h);
+        }
       } else {
         const Q = H.bahn,
           e = FHANDW.auf(Q, H.k),
@@ -222,24 +266,60 @@ export const GGFWERK = (() => {
       mx.globalCompositeOperation = 'source-in';
       mx.drawImage(bild(H.b), 0, 0);
     }
+    // the face after pass j of n, for the boards that lie one behind the other (half as fine: one never comes near them)
+    const STUFE = new Map();
+    function leer() {
+      for (const M of STUFE.values()) {
+        M.map.dispose();
+        M.dispose();
+      }
+      STUFE.clear();
+    }
+    function stufe(j, n, gang) {
+      const b = gang && j > n - 2 ? 'k120' : 'trommel', // (the last two passes with the finer belts)
+        key = `${min(j, n)}/${n} ${b}`;
+      if (!STUFE.has(key)) {
+        const c1 = leinwand(w >> 1, h >> 1),
+          q = c1.getContext('2d'),
+          m = FHANDW.eben(j, n);
+        q.drawImage(bild('band'), 0, 0, c1.width, c1.height);
+        if (m > 0) {
+          weg({ art: 'zug', k: 1, m, b, fleck: true });
+          q.drawImage(maske, 0, 0, c1.width, c1.height);
+        }
+        const t = new THREE.CanvasTexture(c1);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.flipY = false;
+        t.anisotropy = 8;
+        STUFE.set(key, FSTOFF.holz(t));
+      }
+      return STUFE.get(key);
+    }
     return {
       tex,
+      stufe,
+      frei() {
+        leer();
+        tex.dispose();
+      },
       male(H) {
         // (the grain comes finer in the pauses: then all of it once more)
         if (hell.fertig && !reif) {
           reif = true;
           alt = '';
           for (const k in BILD) delete BILD[k];
+          leer();
         }
         const teilweise = H.b && H.m > 0.002 && H.k > 0,
-          ganz = !teilweise || H.art === 'alles' || H.k >= 1,
-          key = [H.a, teilweise ? H.b : '', ganz ? 1 : (H.k * 70).toFixed(0), teilweise ? (H.m * 30).toFixed(0) : 0].join(); // prettier-ignore
+          flecken = teilweise && H.fleck && H.m < 0.995,
+          ganz = !teilweise || H.art === 'alles' || (H.k >= 1 && !flecken),
+          key = [H.a, teilweise ? H.b : '', ganz ? 1 : (H.k * 70).toFixed(0), teilweise ? (flecken ? 'f' + floor(H.m * 10) : (H.m * 30).toFixed(0)) : 0].join(); // prettier-ignore
         if (key === alt) return;
         alt = key;
         x.globalAlpha = 1;
         x.drawImage(bild(H.a), 0, 0);
         if (teilweise) {
-          x.globalAlpha = min(1, H.m);
+          x.globalAlpha = H.fleck ? 1 : min(1, H.m);
           if (ganz) x.drawImage(bild(H.b), 0, 0);
           else {
             weg(H);
@@ -287,13 +367,13 @@ export const GGFWERK = (() => {
     const T = H.st.tisch,
       teilVon = (N, t) => still(FSTOFF.gruppe(N, t)),
       N = FMWERK.tisch();
-    T.add(teilVon(N, 'tisch'), teilVon(N, 'matte'));
+    T.add(teilVon(N, 'tisch'), teilVon(N, 'matte'), teilVon(N, 'sauger'));
     // ---- the board ----
     H.W = FWERDEN.neu(B);
     H.o.W = H.W;
     H.geo = FSTOFF.geo(H.W);
     for (const a of ['position', 'normal', 'uv', 'color']) H.geo.attributes[a].setUsage(THREE.DynamicDrawUsage);
-    H.haut = haut(B, r.hirn);
+    H.haut = haut(B, r.hirn, /^(serie|grob)$/.test(wege['planen-o']));
     H.mat = FSTOFF.holz(H.haut.tex);
     H.mesh = GGFKIT.netz(H.geo, H.mat, 'werkstueck');
     H.brett = new THREE.Group();
@@ -349,9 +429,13 @@ export const GGFWERK = (() => {
       for (const g of H.gibt) H.st.trommel.add(g);
       for (const g of H.gibt) g.userData.kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [R.l / 1000 + 1e-3 * q, (q * R.b) / 1000 + 0.004, R.h / 1000] }; // prettier-ignore
     }
-    // boards one behind the other under the drum
-    H.reihe = viele([[r.scheibe.geometry, [r.mHirn, r.mLang]]], 12);
-    H.st.trommel.add(H.reihe.G);
+    // boards one behind the other under the drums: the net of the board itself, every row with a face of its own
+    H.reihe = Array.from({ length: 12 }, () => {
+      const m = GGFKIT.netz(H.geo, H.mat, 'reihe');
+      m.visible = false;
+      H.st.trommel.add(m);
+      return m;
+    });
     H.stufen = ['trommel', 'saege'];
     return H;
   }
@@ -409,7 +493,7 @@ export const GGFWERK = (() => {
       FHANDW.bild(B, s, u, o);
     }
     for (const k of ['trommel', 'saege']) tausche(H, k, an && o.wo === k);
-    H.brett.visible = an;
+    H.brett.visible = an && !(o.reihe && o.reihe.weg);
     const Z = an && o.wo === 'tisch' ? o.zeug : null;
     ablage(H, Z, S);
     if (!an) return;
@@ -450,30 +534,39 @@ export const GGFWERK = (() => {
       if (H.lade.visible) setz(H.lade, 0, o.lade, KS.z);
       M.zaun.visible = H.auszug.visible = H.stock.visible = o.zaun !== null;
       if (o.zaun !== null) {
-        M.zaun.position.x = o.zaun - 0.12;
+        M.zaun.position.x = o.zaun + 0.12;
         const l = (abs(sin(o.az)) > 0.5 ? B.l : B.b) / 2000;
-        setz(H.stock, o.p[0] - 0.02, o.p[1] + l + 0.006, KS.z + 0.004);
+        setz(H.stock, o.p[0] + 0.03, o.p[1] + l + 0.006, KS.z + 0.004);
         H.stock.visible = o.p[2] < KS.z + 0.002;
       }
     }
   }
   function reihe(H, Q) {
     for (const g of H.gibt) g.da = false;
-    if (!Q) return H.reihe.zahl(0);
-    // rows butt to butt, two side by side; a row comes out of the hands onto the table and goes off it again
-    const k0 = floor((Q.s - 2 * Q.ein) / Q.l);
     let n = 0;
-    _q.setFromAxisAngle(HOCH, H.r.P.quer ? 0 : PI / 2);
+    const rest = () => {
+      for (; n < H.reihe.length; n++) H.reihe[n].visible = false;
+    };
+    if (!Q) return rest();
+    // rows butt to butt, two side by side; a row comes out of the hands onto the table and goes off it again. They are always the same blanks, once more and once
+    // more: so row k has been through k times, and under the hood, where nobody sees it, it gets the face of k + 1
+    const k0 = floor((Q.s - 2 * Q.ein) / Q.l),
+      d = H.o.form.dick / 2000,
+      q = H.brett.quaternion;
+    p2.set(0, -d, 0).applyQuaternion(q);
     for (let k = max(0, k0 - 1); n < 11 && k < k0 + 7; k++)
       for (let i = 0; i < Q.q; i++) {
         if (!k && !i) continue; // (that one is the board itself)
         const y = Q.ein + k * Q.l - Q.s,
           raus = max(0, (abs(y) - Q.ein) / Q.l);
         if (raus > 1) continue;
-        // (its net was cut 40 cm above the block's foot)
-        H.reihe.setz(n++, ort(TR.x + (i - (Q.q - 1) / 2) * Q.b, y, TR.z + 0.3 * raus ** 1.6 - 0.4, p1), _q);
+        const m = H.reihe[n++];
+        m.visible = true;
+        m.material = H.haut.stufe(k + (y < 0 ? 1 : 0), Q.n, Q.gang);
+        ort(TR.x + (i - (Q.q - 1) / 2) * Q.b, y, TR.z + 0.3 * raus ** 1.6 + d, m.position).add(p2);
+        m.quaternion.copy(q);
       }
-    H.reihe.zahl(n);
+    rest();
     // the row one of them is laying on, and the one the other takes off
     const auf = Q.s / Q.l - floor(Q.s / Q.l), // 0: a row begins to go in
       ab = (Q.s - 2 * Q.ein) / Q.l,
@@ -576,14 +669,13 @@ export const GGFWERK = (() => {
     }
     if (k === 'saege') {
       const j = min(3, floor(u * 4)),
-        l = o.lade === null; // (the board to the left of the blade)
+        l = o.lade === null; // (along the fence)
       // one bends after what one pushes; then a step aside, one sees him who does it
       if (j < 1) {
         const y = l ? o.p[1] + B.b / 2000 + 0.21 : o.lade + 0.288;
-        return zu([l ? 0.06 : -0.2, max(0.37, y + 0.37), 1.43], [l ? 0.07 : -0.14, 0.35 * y - 0.1, KS.z + 0.02], 60, 'a'); // prettier-ignore
+        return zu([l ? -0.04 : -0.2, max(0.37, y + (l ? 0.14 : 0.37)), 1.43], [l ? -0.07 : -0.14, 0.35 * y - (l ? 0.16 : 0.1), KS.z + 0.02], 60, 'a'); // prettier-ignore
       }
-      if (l) return zu([-1.02, 0.42, 1.34], [0.06, 0.1, KS.z + 0.04], 48, 'b');
-      return zu([0.98, 0.34, 1.36], [-0.08, 0.1, KS.z + 0.04], 48, 'b');
+      return zu([0.98, l ? 0.44 : 0.34, 1.36], [-0.08, 0.1, KS.z + 0.04], l ? 44 : 48, 'b');
     }
     const y = H.yb,
       z = TT.h + TT.matte + B.h / 1000,
@@ -620,8 +712,8 @@ export const GGFWERK = (() => {
     if (o.wo === 'trommel') {
       // the one behind it hands the board back past the end of the machine
       const w = o.zur < 1 && !(H.s.id === 'trommel-o' && o.hand) ? sin(PI * o.zur) : 0;
-      Object.assign(F, { x: TR.x - 0.3 * w, y: 0.98, az: 180 + 12 * w, an: [TR.x, 0.1, TR.z] });
-      Object.assign(C, { x: TR.x - 0.3 * w, y: -0.98, az: -12 * w, an: [TR.x, -0.3, TR.z] });
+      Object.assign(F, { x: TR.x - 0.44 * w, y: 0.94, az: 180 + 12 * w, an: [TR.x, 0.1, TR.z] });
+      Object.assign(C, { x: TR.x - 0.44 * w, y: -0.94, az: -12 * w, an: [TR.x, -0.3, TR.z] });
       if (!o.reihe && o.wer === 0) F.e = H.brett;
       if (!o.reihe && o.wer === 1) C.e = H.brett;
       if (o.reihe) for (const [i, w] of WER.entries()) if (H.gibt[i].da) w.e = H.gibt[i];
@@ -630,7 +722,7 @@ export const GGFWERK = (() => {
     if (o.wo === 'saege') {
       const g = o.lade !== null ? H.lade : H.stock,
         y = o.lade !== null ? o.lade + 0.288 : o.p[1] + (abs(sin(o.az)) > 0.5 ? B.l : B.b) / 2000 + 0.21;
-      Object.assign(F, { x: o.lade !== null ? -0.23 : 0.02, y: max(0.58, y + 0.4), az: 180, an: [0, 0, KS.z] });
+      Object.assign(F, { x: o.lade !== null ? -0.23 : -0.02, y: max(0.58, y + 0.4), az: 180, an: [0, 0, KS.z] });
       if (g.visible) Object.assign(F, { e: g, pkt: g.userData.pkt });
       return [S.nah ? null : F, null];
     }
@@ -697,9 +789,9 @@ export const GGFWERK = (() => {
       const l = (abs(sin(o.az)) > 0.5 ? B.l : B.b) / 2000,
         auf = teil(o.p[1] + l, 0.15, 0.25);
       HR.art = HL.art = 'flach';
-      ort(o.p[0] - 0.02, o.p[1] + l + 0.21, KS.z + 0.17, HR.p);
-      // the left one presses the board against the fence, a good way before the blade; then it lies on the fence
-      ort(o.zaun - 0.075 * auf + 0.015 * (1 - auf), 0.2 + 0.07 * (1 - auf), KS.z + (B.h / 1000) * auf + 0.055 * (1 - auf) + 0.022, HL.p); // prettier-ignore
+      ort(o.p[0] + 0.03, o.p[1] + l + 0.21, KS.z + 0.17, HR.p);
+      // the left one holds the board down, never nearer than a hand's breadth before the teeth; then it lies on the table, to the left of the blade
+      ort(0.2 + (o.p[0] - 0.13) * auf, max(0.27 - 0.06 * auf, o.p[1] + l - 0.06), KS.z + (B.h / 1000) * auf + 0.024 + 0.35 * auf * (1 - auf), HL.p); // prettier-ignore
       return GGFHAND.beide(H.st.saege, HR, HL, dt);
     }
     if (S.traegt && S.mass) {
@@ -742,7 +834,7 @@ export const GGFWERK = (() => {
     // (the two machines stay for the next time)
     for (const M of Object.values(MASCH)) M.g.removeFromParent();
     H.mat.dispose();
-    H.haut.tex.dispose();
+    H.haut.frei();
   }
   return { bau, legen, weiter, bereit, hobeln, stelle, blick, haende, span, ton, licht, brett, frei, TISCH, MASCH };
 })();

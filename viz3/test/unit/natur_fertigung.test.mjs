@@ -97,7 +97,7 @@ test('the machine: every net sound, light enough for the laptop, in the catalogu
 test('the chain: every step has its ways, every stage names one of them, machines exist', () => {
   assert.equal(FABLAUF.SCHRITTE.length, 18);
   for (const s of FABLAUF.SCHRITTE) {
-    assert.ok(s.wege.length >= 3 && s.wege.length <= 5, s.id);
+    assert.ok(s.wege.length >= 3 && s.wege.length <= (/^planen/.test(s.id) ? 6 : 5), s.id);
     assert.equal(new Set(s.wege.map(w => w.k)).size, s.wege.length, s.id);
     for (const w of s.wege) {
       assert.ok(w.f && w.n && ['hand', 'hilfe', 'maschine', 'auto'].includes(w.art), s.id + ' ' + w.k);
@@ -210,18 +210,51 @@ test('the proposals: each brings what it says, all of them are the stage „Schn
       assert.ok(t.minuten > -0.4 && (t.minuten > 1 || t.mehr > 0 || t.id === 'presse'), `${t.id} ${t.minuten}`);
       // switched on it is off the list of what is still to do, switched off again it is as before
       const an = FABLAUF.tipps({ B: g, wege: Object.assign({}, H.wege, t.wege) }).da.find(q => q.id === t.id);
-      assert.ok(an.an && Math.abs(an.minuten - t.minuten) < 1e-9, t.id);
-      assert.deepEqual(Object.assign({}, H.wege, t.wege, an.wege), H.wege);
+      const ohne = FABLAUF.TIPPS.find(q => q.id === t.id).ohne;
+      assert.ok(an.an && (ohne ? an.minuten < t.minuten - 1 : Math.abs(an.minuten - t.minuten) < 1e-9), t.id);
+      // (the coarse belt goes on top of board after board: without it that stays)
+      assert.deepEqual(Object.assign({}, H.wege, t.wege, an.wege), Object.assign({}, H.wege, ohne));
     }
     assert.deepEqual(Object.assign({}, H.wege, ...T.da.map(t => t.wege)), S.wege);
     // the machines are those of today: jigs, timber, a hand planer, no more
     assert.deepEqual(S.maschinen.map(q => q.typ).sort(), H.maschinen.map(q => q.typ).sort());
-    // two more boards out of one block, and they really fit under the blade
-    assert.ok(S.block.n === H.block.n + 2 && S.block.rest >= 18, JSON.stringify([H.block.n, S.block.n, S.block.rest]));
+    // two more boards out of one block (or three: thinner blanks), and they really fit under the blade
+    assert.ok([2, 3].includes(S.block.n - H.block.n) && S.block.rest >= 18, JSON.stringify([H.block.n, S.block.n, S.block.rest])); // prettier-ignore
     // a new machine: with a price, paid the later the better one works already
     const f = T.neu.find(t => t.id === 'fraese'),
       f2 = FABLAUF.tipps({ B: g, wege: S.wege }).neu.find(t => t.id === 'fraese');
     assert.ok(f.eur[0] > 5000 && f.ab[0] < f2.ab[0] && f.minuten > f2.minuten, JSON.stringify([f.ab, f2.ab]));
+  }
+  // the drum sander (Falko, 24.12.2026, 14:06: „… mit zwei 80er Schleifbändern … Es dauert aber“): board after board, a coarse belt on top of that, or given away
+  {
+    const B = { l: 398, b: 250, h: 30 },
+      W = k => Object.assign({}, FABLAUF.STUFEN[0].wege, { 'planen-o': k, 'planen-u': k }),
+      m = k => FABLAUF.rechne({ B, wege: W(k) }).m;
+    assert.ok(m('trommel') > m('serie') + 4 && m('serie') > m('grob') + 1.5 && m('grob') > m('lohn'), ['trommel', 'serie', 'grob', 'lohn'].map(m).join()); // prettier-ignore
+    const T = FABLAUF.tipps({ B, wege: W('grob') }),
+      von = id => T.da.find(q => q.id === id);
+    assert.ok(von('serie').an && von('grob').an, 'the coarse belt takes in the other proposal');
+    assert.deepEqual(von('serie').wege, { 'planen-o': 'trommel', 'planen-u': 'trommel' });
+    assert.ok(Math.abs(von('serie').minuten + von('grob').minuten - (m('trommel') - m('grob'))) < 1e-9, 'counted once');
+    const L = FABLAUF.tipps({ B }).neu.find(q => q.id === 'lohn');
+    assert.ok(L && L.minuten > 5 && /€ je Brett/.test(L.je));
+    assert.ok(!FABLAUF.tipps({ B, wege: W('lohn') }).da.some(q => /^(serie|grob|zugabe)$/.test(q.id)), 'given away: nothing to propose for the drums'); // prettier-ignore
+  }
+  // … and its cause („… und sind nicht immer ganz plan“): blanks sawn straight need two millimetres instead of three, a third less to take off, at the drums only
+  {
+    const B = { l: 498, b: 300, h: 35 },
+      W = Object.assign({}, FABLAUF.STUFEN[0].wege, { zugabe: 2 }),
+      H = FABLAUF.stufe('heute', { B }),
+      J = FABLAUF.rechne({ B, wege: W });
+    assert.ok(H.block.dicke === 38 && J.block.dicke === 37 && J.block.n === H.block.n + 1);
+    for (const id of ['planen-o', 'planen-u']) assert.ok(Math.abs(J.S[id].m / H.S[id].m - 2 / 3) < 1e-9, id);
+    assert.equal(J.S.schleifen.m, H.S.schleifen.m);
+    for (const k of ['lohn', 'breitband', 'cnc']) {
+      const w = z => ({ B, wege: Object.assign({}, W, { zugabe: z, 'planen-o': k, 'planen-u': k }) });
+      assert.equal(FABLAUF.rechne(w(2)).S['planen-o'].m, FABLAUF.rechne(w(3)).S['planen-o'].m, k);
+      assert.ok(!FABLAUF.tipps(w(3)).da.some(q => q.id === 'zugabe'), k);
+      assert.equal(FABLAUF.rechne(w(2)).block.mehr, k === 'cnc' ? 3 : 2, k); // (the router's program is made for three)
+    }
   }
   // where the router does it nobody is told to build a jig for it
   assert.deepEqual(FABLAUF.tipps({ wege: FABLAUF.STUFEN.find(z => z.id === 'halb').wege }).neu, []);

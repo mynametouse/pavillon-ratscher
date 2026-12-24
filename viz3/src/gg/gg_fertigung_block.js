@@ -1436,8 +1436,9 @@ export const GGFBLOCK = (() => {
         FABLAUF.weg(
           FABLAUF.SCHRITTE.find(q => q.id === 'saegen'),
           we.saegen
-        ).plan || {},
-      MIN = Object.fromEntries(FABLAUF.rechne({ B, wege: we }).schritte.map(q => [q.id, q.m])),
+        ).plan || {};
+    if (we['planen-o'] !== 'cnc') B.mehr = we.zugabe || 0; // (so many millimetres thicker the blanks are sawn)
+    const MIN = Object.fromEntries(FABLAUF.rechne({ B, wege: we }).schritte.map(q => [q.id, q.m])),
       A = (S.A = FBLOCK.ablauf(B, {
         rauch: B.holz === 'raeucher',
         presse: we.leimen === 'zwingen' ? 'zwingen' : 'rahmen',
