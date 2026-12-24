@@ -273,3 +273,5 @@ Falko, 24.12., 19:17: „Je Größe ist doch entscheidend.“
 | Mit Fräse | 21 € | 32 € | 49 € |
 
 Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (jeder Posten wächst mit dem Brett), `natur_fertigung:kette` (Tafel vorn, Posten addieren sich).
+
+**V36 online seit 24.12.2026, 19:50** (ccdd40e65): Prüfpaket 51643932820, Prüfen 51643932830, Feature 51643937525.
