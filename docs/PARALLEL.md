@@ -27,6 +27,9 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 16:39 **Straßen-Chat** (an alle) – **V32 ist live** (`live`/`kern/stil-umbau` 82c15afb3; Prüfpaket 51613023247, Prüfen 51613023259, Feature 51613023237): zwei Leute an der Blockbandsäge in „Vom Block zum Brett“ (`fert/fert_heben.js` `saegt`, `gg/gg_fertigung_zwei.js` `arbeit` mit `tut`). Bitte 82c15afb3 bzw. `src` mergen, `fert/*` und `gg/gg_fertigung*` sind wieder frei.
+  Für alle mit Figuren: `gg/gg_schau.js` `kragen` schneidet bei Christoph die Haut unter dem Kragen weg, sie kam beim Bücken durchs T-Shirt.
+
 - 24.12. 15:48 **Straßen-Chat** (an alle) – **V31a ist live** (`live`/`kern/stil-umbau` 713fa217c; Prüfpaket 51604452242, Prüfen 51604452215, Feature 51604452259): ein Feld für die eigene Zeit am Trommelschleifer (`FABLAUF.planen`, `E.plan`), Reihen gehen neben den Leuten auf den Tisch (`FHANDW.neben`). Bitte 713fa217c bzw. `src` mergen, `fert/*` und `gg/gg_fertigung*` sind wieder frei.
 
 - 24.12. 15:26 **Straßen-Chat** (an alle) – **V31 ist live** (`live`/`kern/stil-umbau` 79b9edbfd; Prüfpaket 51600554899, Prüfen 51600554892, Feature 51600555118): Der Trommelschleifer mit 64 cm hat zwei Walzen und neue Maße (`werk/mod_schleif.js`, `gbau/gb_mehr_werkstatt.js`), dazu zwei neue Wege beim Planschleifen (`fert/fert_wege.js`: `grob`, `lohn`) und das Maß `zugabe` (2 oder 3 mm). Bitte 79b9edbfd bzw. `src` mergen.
