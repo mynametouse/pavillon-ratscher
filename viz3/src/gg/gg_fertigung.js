@@ -19,6 +19,7 @@ import { GGFPLATZ } from './gg_fertigung_platz.js';
 import { GGFBRETT } from './gg_fertigung_brett.js';
 import { GGFWEG } from './gg_fertigung_weg.js';
 import { GGFBLOCK } from './gg_fertigung_block.js';
+import { GGFLAUF } from './gg_fertigung_lauf.js';
 import { GGORD } from './gg_ordnung.js';
 export const GGFERTIGUNG = (() => {
   const K = GGFKETTE,
@@ -143,7 +144,7 @@ export const GGFERTIGUNG = (() => {
       if (akt === 'einrichten') return void einrichten();
       if (akt === 'folgen') return void folgen();
       if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
-      if (GGFBRETT.klick(ev) || K.klick(ev)) neu();
+      if (GGFLAUF.klick(ev, neu) || GGFBRETT.klick(ev) || K.klick(ev)) neu();
       // a fold that was opened stands at the top, with all it has to say
       const f = ev.target.closest('[data-falt]');
       if (f) {
@@ -154,7 +155,7 @@ export const GGFERTIGUNG = (() => {
     });
     for (const k of ['input', 'change'])
       e.addEventListener(k, ev => {
-        const r = GGFBRETT.eingabe(ev, e);
+        const r = GGFLAUF.eingabe(ev) ? 'neu' : GGFBRETT.eingabe(ev, e);
         if (r === 'neu' || (!r && K.eingabe(ev))) neu();
       });
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
@@ -176,14 +177,16 @@ export const GGFERTIGUNG = (() => {
       wer =
         f &&
         Object.entries(f.dataset || {}).find(([k]) =>
-          /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs|bedarf)$/.test(k)
+          /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs|bedarf|lauf\w*)$/.test(k)
         );
     e.innerHTML = `${GGORD.kopf('fertigung', 'data-akt="zu"')}
-<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true, fraese: !!meine('fert-fraese') })}</div>`;
+<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true, fraese: !!meine('fert-fraese'), lauf: GGFLAUF.falte })}</div>`;
     e.querySelector('.gg-inhalt').scrollTop = y;
     GGFBRETT.an(U.an && !!e.querySelector('.ffb'));
     if (wer) {
-      const q = e.querySelector(`[data-${wer[0]}="${wer[1]}"]${f.type === 'radio' ? '[value="' + f.value + '"]' : ''}`);
+      const q = e.querySelector(
+        `[data-${wer[0].replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${wer[1]}"]${f.type === 'radio' ? '[value="' + f.value + '"]' : ''}`
+      );
       if (q) q.focus({ preventScroll: true });
     }
   }
@@ -212,7 +215,10 @@ export const GGFERTIGUNG = (() => {
     else delete document.body.dataset.ggfertigung;
     GGFPLATZ.linie(U.an && !!GGFPLATZ.steht());
     GGFPLATZ.dach(U.an);
-    if (!U.an) GGFBRETT.an(false);
+    if (!U.an) {
+      GGFBRETT.an(false);
+      GGFLAUF.zeige(false);
+    }
     vorbau();
     const R = rahmen();
     if (R && R.neu) R.neu();

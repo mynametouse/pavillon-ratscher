@@ -454,6 +454,7 @@ ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, 
 ${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
 ${auf('geld', 'Kosten', `Material ${de(J.kosten.alles - J.kosten.arbeit)} €, Zeit ${de(J.kosten.arbeit)} €`, () => geld(R))}
 ${auf('strom', 'Strom', GGFSTROM.wert(J), () => GGFSTROM.html(J))}
+${teile.lauf ? teile.lauf(auf, R) : '' /* feat/natur-aufbau: gg/gg_fertigung_lauf.js */}
 ${auf(
   'zahlen',
   'Meine Zahlen',

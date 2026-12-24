@@ -394,6 +394,9 @@ fert/fert_platz.js          # v25-fertigung where the machines stand: a free pla
 fert/fert_wege.js           # v29b every step of a board and the ways it can be done: today's, a quicker one with the same machines, new machines; five stages, proposals – pure (FWEGE)
 fert/fert_strom.js          # natur-werkstrom where the workshop's power comes from: petrol, a battery, the sun – what every machine draws, how long it lasts – pure (FSTROM)
 fert/fert_ablauf.js         # v25-fertigung the chain reckoned: minutes, waiting, money, where it jams, what each proposal brings – pure (FABLAUF)
+# feat/natur-aufbau
+fert/fert_plan.js           # v35 a block of boards on the clock: who does what when, alone or in pairs (FPLAN)
+fert/fert_lauf.js           # v35 how far everything is carried in the workshop, a layout with short ways (FLAUF)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_last_bau.js         # natur-last what makes a building stronger, worked into its parts and its list: rafters, ridge beam, braces, ground anchors – pure, imports nothing (GBLASTBAU)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
@@ -701,6 +704,7 @@ gg/gg_fertigung_strom.js     # natur-werkstrom „Strom“ in the sheet: petrol 
 gg/gg_fertigung_kette.js    # v25-fertigung the sheet's first page: minutes per board, where it jams, stages, steps, money, own numbers (GGFKETTE)
 gg/gg_fertigung_brett.js    # v25-fertigung the board designed: sliders, the board itself in the picture, one page to print (GGFBRETT)
 gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into the garden in one step, the view there, the way of the wood (GGFPLATZ)
+gg/gg_fertigung_lauf.js     # v35 the fold „Aufbau und Zeitplan“, the ways on the workshop's floor (GGFLAUF)
 gg/gg_fertigung_block.js    # v28 from the panels to the smoked board: gluing, sawing blank by blank, the box, the oil – to watch (GGFBLOCK)
 gg/gg_fertigung_weg.js      # v25-fertigung following the wood through the hall: stop by stop, minutes, what the piece looks like now (GGFWEG)
 gg/gg_fertigung.js          # v25-fertigung the tool „Fertigung“: minutes per board, stages, the router (GGFERTIGUNG)
