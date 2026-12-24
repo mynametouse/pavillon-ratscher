@@ -1820,9 +1820,34 @@ export const GGERNTEKUECHE = (() => {
     if (a === 'koche') return koche(d.r);
     if (a === 'tee') return koche('', { tee: d.r });
   }
+  // natur-korb: hands, steam, a fixed place for the eyes, one step after the other – for gg/gg_korb.js and gg/gg_kochen.js
+  const BUEHNE = {
+    spiele,
+    trag,
+    hand,
+    ruhe,
+    platz,
+    auf,
+    hinUnd,
+    dampfe,
+    ruehre,
+    blick,
+    raeum,
+    hausDa,
+    imHaus,
+    HERD,
+    // out of the look over the shoulder first; back into it at the end (auf)
+    drittes(f) {
+      SP.v3 = true;
+      setView3(false, true);
+      f();
+    },
+  };
   return {
     U,
     SP,
+    B: BUEHNE,
+    ende: spielEnde,
     klick,
     html,
     korbKnoepfe,

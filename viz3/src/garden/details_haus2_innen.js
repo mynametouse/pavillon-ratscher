@@ -707,6 +707,7 @@ export function wohnwagenDinge(CV) {
     K = satz(521),
     G = satz(522),
     E = satz(523),
+    KA = satz(524),
     top = zf + 0.92,
     schrank = 0x9a7a45,
     nord = (S, x, y, z, fn) => S.an({ x, y, z, dreh: 180 }, fn), // fronts that look south (−y)
@@ -768,7 +769,8 @@ export function wohnwagenDinge(CV) {
         );
     });
   K.an({ x: 0.235, y: -0.78, z: top + 0.0462, dreh: 150 }, () => T.teekessel(K));
-  K.an({ x: 0.45, y: -0.78, z: top + 0.0462, dreh: 35 }, () => T.espressokanne(K));
+  // (on its own: it makes room while one cooks there – natur-korb, gg/gg_kochen.js)
+  KA.an({ x: 0.45, y: -0.78, z: top + 0.0462, dreh: 35 }, () => T.espressokanne(KA));
   for (let i = 0; i < 2; i++)
     K.rund([0.27 + i * 0.12, -0.4798, zf + 0.905], [0.27 + i * 0.12, -0.462, zf + 0.905], 0.013, 0.0115, 0x24211f, {
       k: 'g',
@@ -837,6 +839,7 @@ export function wohnwagenDinge(CV) {
       K.kugel(p, [0.0105, 0.0105, 0.0165], 0xffffff, { k: 'l', n: 8, m: 6 });
   fertig(g, G, { name: 'wohnwagen:gross', fern: 0.35, schatten: false });
   fertig(g, K, { name: 'wohnwagen:klein', fern: 0.12, schatten: false });
+  fertig(g, KA, { name: 'wohnwagen:kanne', fern: 0.12, schatten: false });
   // ---- on the table: a doily under the lantern, cards, two glasses of tea ----
   CV.deko = new THREE.Group();
   E.an({ x: 1.65, y: 0, z: zf + 0.72 }, () => T.deckchen(E, 0.15));

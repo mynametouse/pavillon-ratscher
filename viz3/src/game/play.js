@@ -910,6 +910,9 @@ export const PLAY = (() => {
         }
       }
     }
+    // natur-korb: one hint at a time – looking at a place to set something down on, that alone is said (E still does what it does)
+    const q2 = !h && !S.seat && !S.carry && P.mode === 'walk' && window.PLAY_SEC ? PLAY_SEC() : null;
+    if (q2 && q2.allein) txt = '';
     if (txt && !COARSE && !h) txt += '  ·  E';
     else if (txt && h && h.g) txt += COARSE ? '  ·  tippen: Stopp' : '  ·  E: Stopp';
     if (txt !== S.lastLbl) {
@@ -932,10 +935,7 @@ export const PLAY = (() => {
         const ll = val(S.seat.leaveLabel);
         t2 = ride || ll === '' ? '' : ll || 'Aufstehen';
       } else if (S.carry) t2 = val(S.carry.dropLabel) || S.carry.name + ' ablegen';
-      else {
-        const q = window.PLAY_SEC && PLAY_SEC();
-        if (q) t2 = q.label;
-      }
+      else if (q2) t2 = q2.label;
     }
     if (t2 && !COARSE) t2 += '  ·  Q';
     if (b2 && t2 !== S.lastSec) {

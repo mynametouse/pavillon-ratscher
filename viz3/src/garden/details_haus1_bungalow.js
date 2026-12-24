@@ -613,7 +613,33 @@ export const WOHNEN = (() => {
           [2.095, 2.11, 0.082, 0.034, 0xbf5a34],
         ])
           HI.apfel(G, x, y, tz + z, r, c);
-        // a pot with its lid on the second plate
+        // the towel over the oven's rail (its rail stands clear of the door)
+        for (const y of [0.735, 1.055])
+          stab(G, [KX, y, zf + 0.608], [KX - 0.036, y, zf + 0.608], 0.0055, HD.STAHL, 6, 0.0055, N);
+        stab(G, [KX - 0.036, 0.715, zf + 0.608], [KX - 0.036, 1.075, zf + 0.608], 0.0065, HD.STAHL, 8, 0.0065, N);
+        hier(G, KX - 0.036, 0.93, zf + 0.608, 180, q =>
+          HS.handtuch(q, 0.21, 0.27, 0.2, 'tuch1', { r: 0.0075, amp: 0.0035, seed: 4 })
+        );
+        // on the fridge's door: a drawing, a recipe, a card from the sea, held by magnets
+        const zk = KY - 0.0012;
+        for (const [k, w, h, x, z, a, c] of [
+          ['b3', 0.15, 0.114, 0.74, 0.82, 0.05, 0xb5322a],
+          ['rezept', 0.078, 0.107, 0.965, 0.8, -0.06, 0x35608a],
+          ['b7', 0.105, 0.08, 0.9, 0.655, 0.09, 0xd9a531],
+        ]) {
+          HI.blatt(G, k, w, h, x, zk, z, { rz: a });
+          const q = zyl(G, x + a * 0.2, zk - 0.003, 0, 0.005, 0.008, F(c, 0.4), 10);
+          q.rotation.x = Math.PI / 2;
+          q.position.copy(V(x + a * 0.2, zk - 0.003, z + h / 2 - 0.012));
+        }
+      },
+      { cast: false }
+    );
+    // a pot with its lid on the second plate – on its own: it makes room while one cooks there (natur-korb, gg/gg_kochen.js)
+    HAUS1.TOPF = HAUS1.stueck(
+      g,
+      0.12,
+      G => {
         hier(G, 2.22, 1.0, tz + 0.015, 0, q => {
           const m = F(0x35506b, 0.25, 0.1);
           put(
@@ -668,25 +694,6 @@ export const WOHNEN = (() => {
               6
             );
         });
-        // the towel over the oven's rail (its rail stands clear of the door)
-        for (const y of [0.735, 1.055])
-          stab(G, [KX, y, zf + 0.608], [KX - 0.036, y, zf + 0.608], 0.0055, HD.STAHL, 6, 0.0055, N);
-        stab(G, [KX - 0.036, 0.715, zf + 0.608], [KX - 0.036, 1.075, zf + 0.608], 0.0065, HD.STAHL, 8, 0.0065, N);
-        hier(G, KX - 0.036, 0.93, zf + 0.608, 180, q =>
-          HS.handtuch(q, 0.21, 0.27, 0.2, 'tuch1', { r: 0.0075, amp: 0.0035, seed: 4 })
-        );
-        // on the fridge's door: a drawing, a recipe, a card from the sea, held by magnets
-        const zk = KY - 0.0012;
-        for (const [k, w, h, x, z, a, c] of [
-          ['b3', 0.15, 0.114, 0.74, 0.82, 0.05, 0xb5322a],
-          ['rezept', 0.078, 0.107, 0.965, 0.8, -0.06, 0x35608a],
-          ['b7', 0.105, 0.08, 0.9, 0.655, 0.09, 0xd9a531],
-        ]) {
-          HI.blatt(G, k, w, h, x, zk, z, { rz: a });
-          const q = zyl(G, x + a * 0.2, zk - 0.003, 0, 0.005, 0.008, F(c, 0.4), 10);
-          q.rotation.x = Math.PI / 2;
-          q.position.copy(V(x + a * 0.2, zk - 0.003, z + h / 2 - 0.012));
-        }
       },
       { cast: false }
     );
