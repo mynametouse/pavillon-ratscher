@@ -36,9 +36,14 @@ export const WSAEGE = (() => {
     if (!alt) alt = [...H.children.filter(c => c !== U && c !== SAW.cover), ...U.children];
     weg();
     for (const c of alt) c.visible = !an;
-    const h = an ? MODSAEGE.masse(o).h : 1.9;
+    const klein = an && o.bau === 'klein',
+      h = an ? MODSAEGE.masse(o).h + (klein ? 0.2 : 0) : 1.9;
     // the tarpaulin over it: as high and as wide as what stands under it
-    SAW.cover.scale.set(an ? Math.max(1, (MODSAEGE.masse(o).yp + 0.12) / 0.74) : 1, h / 1.9, an ? 1.15 : 1);
+    SAW.cover.scale.set(
+      klein ? 0.97 : an ? Math.max(1, (MODSAEGE.masse(o).yp + 0.12) / 0.74) : 1,
+      h / 1.9,
+      an ? 1.15 : 1
+    );
     if (!an) return;
     const k = bau(MODSAEGE.kopf, o),
       e = bau(MODSAEGE.einheit, o);

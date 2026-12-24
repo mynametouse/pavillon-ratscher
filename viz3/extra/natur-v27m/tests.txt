@@ -1,5 +1,11 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V28c: zwei tragen den Block in die Säge; dazu der Baufilm, dessen Leute sie leiht
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V29: die Säge, wie sie ist (klein, auf Steinen, zwei Durchgänge), Anschlag beim Leimen, Fräse, wo sie steht
 natur_fertigung:block
 natur_fertigung:fraese
-garten_schau
+natur_fertigung:kette
+natur_fertigung:einrichten
+natur_fertigung:brett
+natur_werkstatt
+v25_maschinen
 natur_trupp
+garten_schau
+garten_anbau

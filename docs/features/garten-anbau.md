@@ -77,10 +77,8 @@ Blumenkästen) zählen nicht als Haus – dafür gibt es „Umräumen“. Ein An
 
 ## Was mit V20y dazukommt
 
-- **Terrasse am Haus.** Die **Holzterrasse** (`holzdeck`) und die **Plattenterrasse** (`platten`) rasten wie die Anbauten an die
-  nächste Hauswand: bündig, rechtwinklig, innerhalb der Wand; Alt lässt sie frei liegen. Das Haus gilt dann nicht als
-  Überschneidung. Gebaut sind sie wie bisher. Eine schmale Plattenfläche (Tiefe unter 1,5 m) ist ein Weg und rastet nicht an;
-  eine ältere Fläche, die frei neben einer Wand steht, springt beim Öffnen oder bei einer anderen Änderung nicht an die Wand an.
+- **Terrasse am Haus.** Die **Holzterrasse** (`holzdeck`) rastet wie die Anbauten an die nächste Hauswand: bündig, rechtwinklig,
+  innerhalb der Wand; Alt lässt sie frei liegen. Das Haus gilt dann nicht als Überschneidung. Gebaut ist sie wie bisher.
 - **Raum am Haus** (Gruppe „Anbauten“): geschlossener Anbau im Holzrahmen – Abstellraum, Werkstatt, Gästezimmer – mit Pultdach, das
   **vom Haus weg fällt** (hoch an der Hauswand, die Tür in der niedrigen Vorderwand, Rinne und Regentonne vorn). Vier eigene Wände:
   die Rückwand steht an der Hauswand (liegend verschalt und aufgerichtet, mit Schwerlastankern befestigt, Fugendichtband und
@@ -133,15 +131,15 @@ stehen und steht dann frei – er wandert nicht mit.
 
 ## Tests
 
-- `viz3/test/unit/garten_anbau.test.mjs` (15 Tests; die ersten 8 von V20x): Katalog und Optionen; an der Wand (Streichbalken, Sparren, nichts hinter der
+- `viz3/test/unit/garten_anbau.test.mjs` (14 Tests; die ersten 8 von V20x): Katalog und Optionen; an der Wand (Streichbalken, Sparren, nichts hinter der
   Wandlinie, Blech, Fakten); niedrige Traufe (erst flacher, dann tiefer, nie über der Grenze); frei stehend; Veranda (Deck, Geländer,
   Zugang); die Wandsuche (bündig, rechtwinklig, an der Ecke, breiter als die Wand, im Haus abgesetzt, gedrehtes Haus, kein Kriechen,
-  L-Form); der Berater; auf dem Dach (Pfette, Halter, Durchgangshöhe). V20y: die Holz- und Plattenterrasse an der Wand; Katalog der Räume; frei
+  L-Form); der Berater; auf dem Dach (Pfette, Halter, Durchgangshöhe). V20y: die Terrasse an der Wand; Katalog der Räume; frei
   stehend (vier Wände, hoch hinten, Tür vorn); an der Wand (nichts hinter der Wandlinie, Blech, Anker, keine Scheibe zur Hauswand);
   unter der Traufe oder höher (Kehlrinne nur an der Traufseite); der Berater.
-- `viz3/test/garten_anbau.py` (23 Prüfungen, echte Maus; 13 von V20x): Regal und Bilder; im Plan am Atelier abgesetzt; Dach unter dem Dach des
+- `viz3/test/garten_anbau.py` (19 Prüfungen, echte Maus; 13 von V20x): Regal und Bilder; im Plan am Atelier abgesetzt; Dach unter dem Dach des
   Hauses; ins Freie gezogen, zurück, Rückgängig, mit Alt; Veranda am Bungalow auf dem Dach; Eigenschaften und Geländer; Deck; im
-  Vogelblick an der Wand entlang; an einem geplanten Haus; Haus gelöscht. V20y: Holzterrasse am Carport, Plattenterrasse am Bungalow; Raum an der Traufseite
+  Vogelblick an der Wand entlang; an einem geplanten Haus; Haus gelöscht. V20y: Holzterrasse am Carport; Raum an der Traufseite
   des Bungalows (höher als die Traufe, Kehlrinne, Tür vorn, Eigenschaften); schmaler Raum am Giebel (flacher, Blech); Wintergarten
   am Atelier.
 - Themenliste `viz3/extra/garten-anbau/tests.txt`.
@@ -152,7 +150,7 @@ stehen und steht dann frei – er wandert nicht mit.
 - Der Raum am Haus hat **keinen Durchgang** ins Haus, und der zurückgeschnittene Dachüberstand des Hauses bleibt im Modell sichtbar
   (er ragt in den Raum): Gebäude von heute lassen sich noch nicht öffnen oder beschneiden.
 - Ein Giebelhaus **in seiner Form verlängern** (Satteldach weiterführen) gibt es noch nicht.
-- Rasen, Kies, Beete und Teich rasten nicht an die Wand (nur die Holz- und Plattenterrasse).
+- Die Plattenterrasse und andere Flächen rasten nicht an die Wand (nur die Holzterrasse).
 - Der Anbau wandert nicht mit, wenn sein Haus verschoben wird.
 - Am Pavillon und an Gebäuden, die in der gezeigten Bauphase nicht stehen, wird die Traufe nicht gemessen, sondern geschätzt.
 - Dachsparrenhalter sitzen im Modell im festen Raster, nicht auf den Sparren des Hauses.

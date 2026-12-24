@@ -33,9 +33,6 @@ Ansicht, Kameraflug, Platz-Finder, Maße, Ideen, Modelle, Aufbau …) haben eige
   der Gang seinen Standort; ein zweiter Klick auf „Plan“ oder „Vogelblick“ zeigt wieder den ganzen Garten. Mit einer Auswahl zeigt der
   Vogelblick sie, „Zu Fuß“ stellt dich davor.
 - **Im Plan** ist der Bestand anklickbar, aber nicht mehr versehentlich verschiebbar (Ziehen bewegt den Plan).
-- **Der Plan liegt quer:** der lange Garten (Nord–Süd) läuft links–rechts, Norden rechts – damit das breite Gelände auf dem
-  Quer-Bildschirm steht; Ziehen, Zoomen und Klicks rechnen wie vorher, nur gedreht; der Pfeil im
-  Maßstab zeigt nach rechts („N →“), nach dem Verlassen wieder nach oben.
 - **Tasten:** Tab Ansicht · B Suche · Esc (kleines Fenster zu → Gewähltes loslassen → Auswahl aufheben → Menü) · Entf löscht ·
   R / Umschalt+R dreht · Strg+Z / Strg+Y · Strg+D Kopie. Zu Fuß gehen WASD, Leertaste, C/X/Z, E und Q wie im Spiel; die übrigen
   Spieltasten (Tagebuch, Inventar, Karte …) tun im Modus nichts. Zu Fuß gibt **Esc die Maus frei** (für Bibliothek und
@@ -118,4 +115,4 @@ Nie den Rahmen importieren – anmelden über die Warteschlange (wird beim Start
 
 - Anfassen im Vogelblick und zu Fuß (Vorschau, Schnellleiste), Kameraflug, Vorher | Nachher – `griff`, `ansicht`.
 - Bilder der Karten aus dem Modell (`bilder`); Platz-Finder, Maße und Einrasten (`zonen`, `masse`); Ideen (`ideen`).
-- Telefon-Layout.
+- Telefon-Layout; die Draufsicht dreht den langen Garten noch nicht quer.

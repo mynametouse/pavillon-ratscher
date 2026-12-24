@@ -88,7 +88,7 @@ export const FABLAUF = (() => {
       id: 'leimen',
       g: 'block',
       name: 'Block verleimen',
-      satz: 'Leim in jede Fuge, Platte auf Platte, Zwingen von der Mitte nach außen, dann vier Stunden Ruhe',
+      satz: 'Leim in jede Fuge, jede Platte in die Ecke am Anschlag, vorn zwei Leisten dagegen, Zwingen von der Mitte nach außen, dann vier Stunden Ruhe',
       je: 'fuge',
       wege: [
         w('zwingen', 'hand', 'Leimrolle und zehn Zwingen, zu zweit', {
@@ -98,7 +98,7 @@ export const FABLAUF = (() => {
           p: 1,
           ganz: true,
           mit: [['ws-leimtisch', { zwingen: 9 }]],
-          f: 'der Leim bleibt nur rund zehn Minuten offen',
+          f: 'ohne Anschlag und Leisten schwimmen die Platten beim Anziehen auf dem Leim zur Seite',
         }),
         w('geraet', 'hilfe', 'Leimgerät mit Walze, zehn Zwingen', {
           m: 30,
@@ -138,24 +138,24 @@ export const FABLAUF = (() => {
       id: 'saegen',
       g: 'block',
       name: 'Rohlinge sägen',
-      satz: 'den Block hochkant in die Blockbandsäge, oben gerade schneiden, dann Scheibe für Scheibe, 3 mm dicker als das Brett',
+      satz: 'den Block hochkant zwischen die Schienen, Scheibe für Scheibe bis zur Hälfte, den Rest auf ein Brett stellen und weiter, jede 3 mm dicker als das Brett',
       je: 'schnitt',
       wege: [
         w('zwei', 'hand', 'Blockbandsäge, Block zu zweit hineinheben', {
           m: 1.3,
           a: 1.1,
-          block: 24,
+          block: 30,
           vb: 0.2,
-          mit: [['ws-blockbandsaege', { l: 4, durch: 70 }]],
+          mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
           f: 'ein stumpfes Band verläuft, und alle Rohlinge werden schief',
         }),
         w('hub', 'hilfe', 'Mit dem Hubtisch hinein, einer allein', {
           m: 1.3,
           a: 1.1,
-          block: 12,
+          block: 16,
           vb: 0.2,
           eur: [180, 420],
-          mit: [['ws-blockbandsaege', { l: 4, durch: 70 }]],
+          mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
           f: 'Bremse am Hubtisch fest, ehe der Block hinüberrutscht',
         }),
         w('mass', 'maschine', 'Säge mit elektrischer Höhe, senkt sich auf Maß', {
@@ -165,7 +165,7 @@ export const FABLAUF = (() => {
           vb: 0.2,
           eur: [900, 2600],
           neu: 'Versuch',
-          mit: [['ws-blockbandsaege', { l: 4, durch: 70 }]],
+          mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
           f: 'nach jedem Bandwechsel neu einmessen',
         }),
       ],

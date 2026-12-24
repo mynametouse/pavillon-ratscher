@@ -81,6 +81,7 @@ export const MODFORM = (() => {
     pappe: [0xb08c5e, 'pappe', 0.05],
     papier: [0xc9a673, 'pappe', 0.05],
     weiss: [0xefeee8, 'pappe', 0.05],
+    beton: [0x9c988e, 'pappe', 0.4], // a cast stone
     lampegruen: [0x3fd06a, 'licht', 0],
     lamperot: [0xe0402c, 'licht', 0],
     lampewarm: [0xffd9a0, 'licht', 0],

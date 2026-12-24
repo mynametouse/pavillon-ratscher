@@ -271,47 +271,6 @@ test('the same seed gives the same garden, another seed another one', () => {
   }
 });
 
-test('teichplatz: a spring stone (allein) by the pond, no warning, and the pond and stauden stay put', () => {
-  const T = THEMEN.find(t => t.stuecke.some(([id]) => id === 'teichplatz'));
-  assert.ok(T, 'a theme with a teichplatz: ' + THEMEN.map(t => t.id).join(', '));
-  const ecken = it => {
-    const B = GBBAU.build(it.typ, it.o);
-    return GBREGELN.corners(it, [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy + (B.foot.ver || 0)]);
-  };
-  let mit = 0;
-  for (let seed = 1; seed <= SEEDS; seed++) {
-    if (dichteVon(seed) <= 0.35) continue;
-    const a = garten(T.id, seed).idee;
-    if (!a.items.some(it => it.typ === 'quellstein')) continue;
-    mit++;
-    const wo = `${T.id} seed ${seed}`,
-      teiche = a.items.filter(it => it.typ === 'teich');
-    assert.ok(teiche.length, wo + ' has a pond');
-    // by the pond (it lies a metre and a half off the near edge)
-    for (const q of a.items.filter(it => it.typ === 'quellstein'))
-      assert.ok(
-        teiche.some(t => Math.hypot(q.x - t.x, q.y - t.y) < 5),
-        wo + ' the spring stone is by the pond'
-      );
-    // nothing the advisers warn about
-    assert.deepEqual(berater(a).out, [], wo + ' – the advisers object');
-    // the stone draws no random numbers: pond and stauden land the same with and without it. A bench may move – the stone
-    // reroutes the way that would cross its ground, and the orchard follows its own centre – but if it stands, it stands
-    // valid, clear of everything else
-    const b = garten(T.id, seed, { ohne: ['quellstein'] }).idee;
-    for (const typ of ['teich', 'stauden'])
-      assert.deepEqual(
-        a.items.filter(it => it.typ === typ).map(it => [it.x, it.y, it.az]),
-        b.items.filter(it => it.typ === typ).map(it => [it.x, it.y, it.az]),
-        wo + ' ' + typ + ' in the same place'
-      );
-    for (const bk of a.items.filter(it => it.typ === 'gartenbank'))
-      for (const it of a.items)
-        if (it !== bk) assert.ok(!GBREGELN.overlap(ecken(bk), ecken(it)), wo + ' the bench stands clear of ' + it.typ);
-  }
-  assert.ok(mit >= 1, 'at least one garden with a spring stone by the pond');
-});
-
 test('density: few things with much lawn … every room has a purpose; must and without', () => {
   for (const T of THEMEN) {
     let wenig = 0,

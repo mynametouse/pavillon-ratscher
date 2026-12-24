@@ -33,14 +33,21 @@ export const WSTUECK = (() => {
     return [x * c - y * s, x * s + y * c];
   };
   // the building's heading as the plan of the site has it (without the draft's change of the building): in it the draft keeps dx, dy
+  // v29: the band mill in the garden mode is the small one that really stands there, in the game – and in the later phases of the plan – the large one
+  // (WPREIN.SAEGE.voll); its middle lies elsewhere then
+  let imGarten = false,
+    modus = false;
+  const volle = (S, o) => (S.saege ? WPREIN.SAEGE.voll(o, imGarten) : WPREIN.voll(S.art, o)),
+    mitte = (S, o) => (S.saege ? [S.P0[0], S.P0[1] - WPREIN.SAEGE.vor(o, imGarten)] : S.P);
   const grund = () => (window.GBBEST ? window.GBBEST.basis('werkstatt').da : Bw().da),
     imBau = c => um(c.dx || 0, c.dy || 0, -grund());
   let neu = false, // a piece was laid somewhere else: the stations of the game and the sounds have to follow
     grund0 = null;
   function recht(S, c) {
     const f = c ? imBau(c) : [0, 0],
-      M = S.masse(WPREIN.voll(S.art, c && c.o)),
-      m = Bw().tf(S.P[0] + f[0], S.P[1] + f[1]);
+      M = S.masse(volle(S, c && c.o)),
+      P = mitte(S, c && c.o),
+      m = Bw().tf(P[0] + f[0], P[1] + f[1]);
     return { c: m, az: n360(S.az - ((c && c.da) || 0) - Bw().da), hx: M.w / 2, hy: M.d / 2 };
   }
   function setze(S, c) {
@@ -48,13 +55,44 @@ export const WSTUECK = (() => {
     S.c = c || null;
     S.weg = !!(c && c.weg);
     S.ch = c && (f[0] || f[1] || c.da) ? { dx: f[0], dy: f[1], da: c.da || 0 } : null;
-    S.o = WPREIN.voll(S.art, c && c.o);
+    S.o = volle(S, c && c.o);
+    S.P = mitte(S, c && c.o);
     if (S.baue) S.baue(S.o);
     WORKS.legen(S);
     neu = true;
   }
+  const KLEINWAHL = {
+    bau: {
+      name: 'Bauart',
+      werte: ['klein', 'gross'],
+      namen: { klein: 'Klein, für Blöcke', gross: 'Groß, für Stämme' },
+    },
+    l: { name: 'Schienen', einheit: 'm', werte: WPREIN.SAEGE.LK },
+    antrieb: { name: 'Strom', werte: ['strom230', 'strom'], namen: { strom230: '230 V', strom: '400 V' } },
+  };
+  // the mill's choices as a draft keeps them: nothing for the one that stands there (g: what was put right of it; alles: not read yet, keep all of it). A draft from
+  // before 24.12.2026 stays as it was written: WPREIN.SAEGE.voll reads it
+  function saegeNorm(o, g, alles) {
+    const { voll, KLEIN, LK, HEUTE } = WPREIN.SAEGE,
+      W = WPREIN.TYP['ws-blockbandsaege'].wahl,
+      n = {};
+    if (!o || typeof o !== 'object') return null;
+    if (!o.bau && !LK.includes(o.l)) {
+      const ist = voll(g, false);
+      for (const k of Object.keys(W)) if (W[k].werte.includes(o[k]) && (alles || o[k] !== ist[k])) n[k] = o[k];
+      return Object.keys(n).length ? n : null;
+    }
+    const v = voll(o, true);
+    if (v.bau === 'gross') for (const k of Object.keys(W)) if (!W[k].werte.includes(v[k])) v[k] = HEUTE[k];
+    if (!alles && JSON.stringify(v) === JSON.stringify(voll(g, true))) return null;
+    if (v.bau === 'klein')
+      return Object.assign(n, { bau: 'klein', l: v.l }, v.antrieb !== KLEIN.antrieb && { antrieb: v.antrieb });
+    return { bau: 'gross', l: v.l, durch: v.durch, antrieb: v.antrieb, stand: v.stand };
+  }
   function an(S) {
     const T = WPREIN.TYP[S.typ];
+    S.saege = S.typ === 'ws-blockbandsaege';
+    S.P0 = S.P.slice();
     // a bench has the measures it was built with, and others to choose
     S.art = S.typ === 'ws-werkbank' && S.mass ? { o: S.mass, wahl: WPREIN.bankWahl(S.mass) } : S.typ;
     // (a bench has the measures it was built with; the kind reckons with them)
@@ -64,7 +102,7 @@ export const WSTUECK = (() => {
         masse: S.masse,
         frei: o => T.frei(Object.assign({}, S.mass, o)),
       });
-    S.o = WPREIN.voll(S.art);
+    S.o = volle(S);
     const H = {
       key: 'ws-' + S.key,
       name: S.name,
@@ -77,8 +115,14 @@ export const WSTUECK = (() => {
       walk: [0, 0],
       seats: [],
       S,
-      wahl: (S.art.wahl || T.wahl) ?? null,
-      o0: WPREIN.voll(S.art), // as today
+      get wahl() {
+        if (S.saege && imGarten) return S.o.bau === 'klein' ? KLEINWAHL : Object.assign({ bau: KLEINWAHL.bau }, T.wahl);
+        return (S.art.wahl || T.wahl) ?? null;
+      },
+      // as today
+      get o0() {
+        return volle(S);
+      },
       get c() {
         return Bw().tf(S.P[0], S.P[1]);
       },
@@ -86,6 +130,7 @@ export const WSTUECK = (() => {
         return recht(S, null);
       },
       normO(o, g, alles) {
+        if (S.saege) return saegeNorm(o, g, alles);
         const n = WPREIN.optNorm(S.art, o, g, alles);
         return Object.keys(n).length ? n : null;
       },
@@ -189,19 +234,31 @@ export const WSTUECK = (() => {
     WORKS.umgestellt();
   }
   KERN.on('gbbest:geaendert', folgen);
+  function welcheSaege() {
+    const an = modus && da();
+    if (imGarten === an) return;
+    imGarten = an;
+    for (const S of WORKS.stk.values()) if (S.saege) setze(S, S.c);
+    folgen();
+  }
+  KERN.on('gg:modus', e => {
+    modus = !!e.on;
+    welcheSaege();
+  });
+  KERN.on('phase', welcheSaege);
   const von = key => {
     const H = typeof key === 'string' && HEUTE.get(key.replace(/^h:/, ''));
     return (H && H.werk && H.S) || null;
   };
   function kopfFest(key, o, c) {
     const S = von(key),
-      a = S.o.l,
-      b = WPREIN.voll(S.typ, o).l,
+      vor = q => (S.saege ? WPREIN.SAEGE.vor(q, imGarten) : 0),
       // half of what goes away, towards the parked head (+x of the piece: heading az − da − the building's as the plan of the site has it)
+      weg = (S.o.l - volle(S, o).l) / 2 + vor(S.c && S.c.o) - vor(o),
       w = (n360(S.az - ((S.c && S.c.da) || 0) - grund()) * Math.PI) / 180;
     return Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, c, {
-      dx: r2(((c && c.dx) || 0) + (Math.sin(w) * (a - b)) / 2),
-      dy: r2(((c && c.dy) || 0) + (Math.cos(w) * (a - b)) / 2),
+      dx: r2(((c && c.dx) || 0) + Math.sin(w) * weg),
+      dy: r2(((c && c.dy) || 0) + Math.cos(w) * weg),
       o,
     });
   }
@@ -237,7 +294,8 @@ export const WSTUECK = (() => {
     if (Number.isFinite(v.x) && Number.isFinite(v.y)) {
       // back into the workshop as built, then into the heading the draft keeps its ways in
       const q = zurueck(v.x, v.y),
-        f = um(q[0] - S.P[0], q[1] - S.P[1], grund());
+        p = mitte(S, c.o),
+        f = um(q[0] - p[0], q[1] - p[1], grund());
       c.dx = r2(f[0] - g.dx);
       c.dy = r2(f[1] - g.dy);
     }

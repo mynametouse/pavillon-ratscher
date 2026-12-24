@@ -168,3 +168,6 @@ button.ff-z:hover { background: var(--plate); }
 #ggfertigung .ff-bedarf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 #ggfertigung .ff-bedarf label { display: grid; gap: 3px; white-space: nowrap; }
 #ggfertigung .ff-bedarf input { width: 100%; box-sizing: border-box; }
+#ggfblock .ggf-schluss p { margin: 0; max-width: 270px; font-size: 12px; line-height: 1.35; }
+#ggfblock .ggf-schluss p b { display: block; font: 700 14px/1.3 var(--f-body); margin-bottom: 2px; }
+#ggfblock .ggf-schluss p span { white-space: normal; }

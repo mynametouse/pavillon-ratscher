@@ -1528,6 +1528,7 @@ export const GGGRIFFE = (() => {
     knien,
     knien2,
     hocke,
+    haltung,
     RICHT,
     AUF,
     // natur-trupp: for the movements of gg/gg_hand_gesten.js

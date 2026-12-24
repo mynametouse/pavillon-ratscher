@@ -448,3 +448,67 @@ test('Stamm auf der Säge: die Zone folgt der Länge der Schienen', async () => 
   assert.ok(S.s0 < z.y0 && S.s1 > z.m, 'der Kopf steht davor und kommt durch');
   GBBEST.setze({});
 });
+test('v29: im Gartenplaner steht die kleine Säge auf ihren Steinen, das Kopfende bleibt, wo es ist; das Spiel sägt auf der großen', async () => {
+  const { COL } = await werkstatt(),
+    { GBBEST, KERN, WSTUECK } = globalThis,
+    S = saege(),
+    k = 'h:ws-saege',
+    // the end of the rails with the parked head
+    ende = () => {
+      const r = GBBEST.ding(k).r,
+        a = (r.az * Math.PI) / 180;
+      return [r.c[0] + Math.sin(a) * r.hx, r.c[1] + Math.cos(a) * r.hx];
+    },
+    gleich = (was, l) => {
+      const r = GBBEST.ding(k).r,
+        F = rahmen(COL, S.cols[0]);
+      S.g.updateMatrixWorld(true);
+      const p = S.g.localToWorld(S.g.position.clone().set(S.xc, 0, -(S.ys + S.yn) / 2)),
+        e = ende();
+      nah(p.x, r.c[0], 0.002, was + ': Netz x');
+      nah(-p.z, r.c[1], 0.002, was + ': Netz y');
+      nah(F.cx, r.c[0], 0.002, was + ': Kasten x');
+      nah(F.cy, r.c[1], 0.002, was + ': Kasten y');
+      nah(r.hx * 2, l, 1e-6, was + ': Schienen');
+      nah(e[0], e0[0], 0.02, was + ': Kopfende x');
+      nah(e[1], e0[1], 0.02, was + ': Kopfende y');
+    };
+  GBBEST.setze({});
+  const e0 = ende();
+  gleich('im Spiel', 7);
+  // a draft from before that day: only the rails shortened, the head's end kept
+  GBBEST.setze({ [k]: WSTUECK.kopfFest(k, { l: 4 }, null) });
+  gleich('alter Entwurf im Spiel', 4);
+  const alt = GBBEST.aend(k);
+  KERN.emit('gg:modus', { on: true });
+  gleich('alter Entwurf im Planer', 1.5);
+  assert.deepEqual(GBBEST.aend(k), alt, 'der Entwurf bleibt, wie er war');
+  GBBEST.setze({});
+  gleich('im Planer', 1.5);
+  assert.deepEqual([S.stk.o.bau, S.stk.o.stand, S.stk.H.o0.l], ['klein', 'steine', 1.5]);
+  // the later phases of the plan have the large one in their hall
+  globalThis.PHASE = 2;
+  KERN.emit('phase', { ph: 2, was: 0 });
+  assert.deepEqual([S.stk.o.bau, S.l], [undefined, 7]);
+  globalThis.PHASE = 0;
+  KERN.emit('phase', { ph: 0, was: 2 });
+  gleich('wieder in Phase 0', 1.5);
+  assert.deepEqual(Object.keys(S.stk.H.wahl), ['bau', 'l', 'antrieb']);
+  // longer rails, the large one, back again: the head's end never moves
+  const stelle = o => GBBEST.setze({ [k]: WSTUECK.kopfFest(k, Object.assign({}, S.stk.o, o), GBBEST.aend(k)) });
+  stelle({ l: 3 });
+  gleich('zwei Stück Schiene', 3);
+  assert.deepEqual(GBBEST.aend(k).o, { bau: 'klein', l: 3 });
+  stelle({ bau: 'gross', l: 5, durch: 70, antrieb: 'benzin', stand: 'kloetze' });
+  gleich('die große', 5);
+  assert.deepEqual(Object.keys(S.stk.H.wahl), ['bau', 'l', 'durch', 'antrieb', 'stand']);
+  KERN.emit('gg:modus', { on: false });
+  gleich('die große auch im Spiel', 5);
+  KERN.emit('gg:modus', { on: true });
+  stelle(Object.assign({}, S.stk.H.o0));
+  gleich('wieder wie heute', 1.5);
+  assert.equal(GBBEST.aend(k), null, 'keine Änderung mehr');
+  KERN.emit('gg:modus', { on: false });
+  gleich('zurück im Spiel', 7);
+  GBBEST.setze({});
+});

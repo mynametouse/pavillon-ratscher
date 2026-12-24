@@ -1,7 +1,8 @@
 // ===================== natur-fertigung 10: „Fertigung“ – end-grain boards as automatically as it goes (GGFERTIGUNG) =====================
 // Falko, 23.12.2026, 5:44: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden … Das natürlich trennen von der Gartenpflege, sondern eher
 // auf die Werkstatt beziehen.“ One tool in the row, one sheet: how many minutes of work a board costs, where it jams, four ready stages, the router at work.
-//   GGFERTIGUNG.zeige(bool)   .fraese(o)  puts the router into the draft if there is none and shows it at work      .zustand()  (tests)
+//   GGFERTIGUNG.zeige(bool)   .fraese(o)  shows the router at work where it was put (none yet: says so)      .stelle(o)  puts it up beside the workshop first
+//   .block(o)  „Vom Block zum Brett“ at the band mill      .zustand()  (tests)
 import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { toast } from '../audio/audio.js';
@@ -32,39 +33,48 @@ export const GGFERTIGUNG = (() => {
     setTimeout(los, 1100);
     return true;
   }
+  // The router stands where it was put, and works there; nobody sets it up unasked (Falko, 24.12.2026: „… die dann auch im Spiel dort stehen soll, wo sie hingestellt
+  // wurde, außer sie steht noch nicht … Dann soll da die Info kommen, dass die Fräse noch aufgebaut werden soll.“)
   function fraese(o = {}) {
-    let it = meine('fert-fraese');
+    const it = meine('fert-fraese');
     if (!it) {
-      const id = GGFPLATZ.fraese();
-      it = GBAU.state.items.find(q => q.id === id);
-      if (!it) {
-        toast(
-          'Die Fräse ließ sich nicht aufstellen. Stell sie aus der Bibliothek selbst auf, dann läuft sie dort.',
-          5200
-        );
-        return false;
-      }
-      toast(
-        GGFPLATZ.geliehen()
-          ? 'Im Garten ist kein Platz frei. Zum Zusehen steht die Fräse so lange auf der Wiese nebenan.'
-          : 'Die Fräse steht jetzt bei der Werkstatt.',
-        3600
-      );
+      toast('Die Fräse steht noch nicht im Garten. Mit „Fräse aufstellen“ kommt sie an die Werkstatt.', 4600);
+      return false;
     }
     if (U.an) zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
     return imBild(it, () => FBLENDE(() => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B, mass: K.Z.messen }, o))));
   }
+  function stelle(o = {}) {
+    const id = GGFPLATZ.fraese(),
+      R = rahmen();
+    if (id) {
+      toast('Die Fräse steht jetzt bei der Werkstatt. Verschieben kannst du sie jederzeit.', 4200);
+      return fraese(o);
+    }
+    // (no room for it with a roof: one puts it down oneself)
+    if (U.an) zeige(false);
+    if (R && R.arm) R.arm('bau', 'fert-fraese');
+    toast('Neben der Werkstatt ist kein Platz frei. Klick im Garten dahin, wo die Fräse stehen soll.', 5600);
+    return false;
+  }
   // V28: the whole story, from the glued panels to the smoked board; the router is one of its chapters
   function block(o = {}) {
+    const ort = GGFBLOCK.ort();
+    if (!ort) {
+      toast('Die Blockbandsäge steht nicht in der Werkstatt. Stell sie dort auf, dann geht es los.', 4600);
+      return false;
+    }
     if (U.an) zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
     const los = () => {
-      // (there is always a place – GGFPLATZ.draussen –; should it fail all the same one reads why, instead of a click that does nothing)
+      // (should it fail one reads why, instead of a click that does nothing)
       try {
-        FBLENDE(() => GGFBLOCK.zeig(Object.assign({ B: K.Z.B, fraese }, o)));
+        FBLENDE(() =>
+          GGFBLOCK.zeig(Object.assign({ B: K.Z.B, fraese, stelle, steht: () => !!meine('fert-fraese') }, o))
+        );
         if (GGFBLOCK.S.an) return;
       } catch (e) {
         console.warn('gg_fertigung block', e);
@@ -75,7 +85,7 @@ export const GGFERTIGUNG = (() => {
       );
     };
     if (P.mode === 'top' && R) {
-      R.ansicht('vogel', { x: P.tgt[0], y: P.tgt[1], r: 14 });
+      R.ansicht('vogel', { x: ort.x, y: ort.y, r: 14 });
       setTimeout(los, 1100);
     } else los();
     return true;
@@ -114,7 +124,8 @@ export const GGFERTIGUNG = (() => {
       const b = ev.target.closest('[data-akt]'),
         akt = b && b.dataset.akt;
       if (akt === 'zu') return zeige(false);
-      if (akt === 'fraese') return fraese();
+      if (akt === 'fraese') return void fraese();
+      if (akt === 'stelle') return void stelle();
       if (akt === 'block') return void block();
       if (akt === 'einrichten') return void einrichten();
       if (akt === 'folgen') return void folgen();
@@ -155,7 +166,7 @@ export const GGFERTIGUNG = (() => {
           /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs|bedarf)$/.test(k)
         );
     e.innerHTML = `${GGORD.kopf('fertigung', 'data-akt="zu"')}
-<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true })}</div>`;
+<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true, fraese: !!meine('fert-fraese') })}</div>`;
     e.querySelector('.gg-inhalt').scrollTop = y;
     GGFBRETT.an(U.an && !!e.querySelector('.ffb'));
     if (wer) {
@@ -279,6 +290,7 @@ export const GGFERTIGUNG = (() => {
     U,
     zeige,
     fraese,
+    stelle,
     block,
     einrichten,
     folgen,

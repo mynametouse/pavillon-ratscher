@@ -116,6 +116,27 @@ export const WPREIN = (() => {
     },
     HEUTE: { l: 7, durch: 70, antrieb: 'benzin', stand: 'kloetze' },
     KOPF: 0.55, // the head's place at rest: so far from the end of the rails
+    // v29 (Falko, 24.12.2026: „… eben in der ganz kurzen Variante, also nicht ganz aufgebaut …“): what stands there is the small electric one, its track a single piece of
+    // 1.5 m on concrete blocks (werk/mod_saege_klein.js), the end with the parked head where the photos show it. So it is in the garden mode; the game goes on sawing its
+    // logs on the large one
+    KLEIN: { bau: 'klein', l: 1.5, durch: 36, antrieb: 'strom230', stand: 'steine' },
+    LK: [1.5, 3, 4.5],
+    KOPFK: 0.51,
+    // the mill with the choices o of a draft (klein: in the garden mode). A draft from before that day knows no `bau`: with nothing but other rails it is the small one now
+    voll(o, klein) {
+      const { HEUTE, KLEIN, LK } = SAEGE,
+        alt = o && !o.bau && !LK.includes(o.l);
+      if (!klein) return Object.assign({}, HEUTE, o && (o.bau === 'gross' || alt) ? o : null);
+      if (o && (o.bau === 'gross' || (alt && ['durch', 'antrieb', 'stand'].some(k => k in o))))
+        return Object.assign({}, HEUTE, o, { bau: 'gross' });
+      return Object.assign({}, KLEIN, o && LK.includes(o.l) && { l: o.l }, o && o.antrieb === 'strom' && { antrieb: 'strom' }); // prettier-ignore
+    },
+    // so much nearer to the parked head than the middle of the 7 m lies its own, before the draft's way
+    vor(o, klein) {
+      if (SAEGE.voll(o, klein).bau !== 'klein') return 0;
+      const alt = o && !o.bau && o.l && !SAEGE.LK.includes(o.l);
+      return (SAEGE.HEUTE.l - SAEGE.KLEIN.l) / 2 - (alt ? (SAEGE.HEUTE.l - o.l) / 2 : 0);
+    },
     VORN: 0.8,
     HINTEN: 0.4,
     stamm: l => r2(l - 1.2),
@@ -160,8 +181,22 @@ export const WPREIN = (() => {
           namen: { kloetze: 'Holzklötzen', fuesse: 'Stahlfüßen', fahrgestell: 'Fahrgestell' },
         },
       },
-      masse: o => ({ w: o.l, d: r2(1.9 + (o.durch - 70) / 100), h: r2(1.25 + o.durch / 100) }),
+      masse: o =>
+        o.bau === 'klein'
+          ? { w: o.l, d: 1.36, h: 1.6 }
+          : { w: o.l, d: r2(1.9 + (o.durch - 70) / 100), h: r2(1.25 + o.durch / 100) },
       frei(o) {
+        // (the small one: one stands beside it with the bar in the hand, the block comes over the free end of the rails)
+        if (o.bau === 'klein')
+          return {
+            flaechen: [
+              { art: 'person', r: [-o.l / 2, o.l / 2, 0.68, 1.4] },
+              { art: 'ein', r: [-o.l / 2 - 1.2, -o.l / 2, -0.55, 0.55] },
+            ],
+            op: [o.l / 2 - 0.5, 1.05],
+            ein: [-o.l / 2 - 0.6, 0],
+            aus: [-0.2, -1.1],
+          };
         const l = o.l,
           [a, b] = SAEGE.zone(l),
           m = SAEGE.mitte(l, 3);
@@ -176,16 +211,29 @@ export const WPREIN = (() => {
           aus: [m, 1.65],
         };
       },
-      technik: o => ({
-        kw: o.antrieb === 'strom' ? 5.5 : 0,
-        volt: o.antrieb === 'strom' ? 400 : 0,
-        anlauf: o.antrieb === 'strom' ? 3 : 1,
-        luft: 0,
-        db: 95,
-        kg: Math.round(260 + o.l * 32),
-        preis: [3500, 9000],
-        quelle,
-      }),
+      technik: o =>
+        o.bau === 'klein'
+          ? {
+              kw: 2.2,
+              volt: o.antrieb === 'strom' ? 400 : 230,
+              anlauf: 3,
+              luft: 0,
+              db: 92,
+              kg: Math.round(152 + o.l * 12),
+              preis: [2000, 3300],
+              quelle,
+            }
+          : {
+              // prettier-ignore
+              kw: o.antrieb === 'strom' ? 5.5 : 0,
+              volt: o.antrieb === 'strom' ? 400 : 0,
+              anlauf: o.antrieb === 'strom' ? 3 : 1,
+              luft: 0,
+              db: 95,
+              kg: Math.round(260 + o.l * 32),
+              preis: [3500, 9000],
+              quelle,
+            },
     },
     'ws-tischkreissaege': {
       name: 'Tischkreissäge',

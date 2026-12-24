@@ -86,13 +86,14 @@ Zeit (GitHub, Browser ohne Grafikkarte):
 
 ## Geänderte Tests
 
-- `viz3/test/unit/tuerfluegel_buendeln.test.mjs` (neu): die reine Türflügel-Rechnung (`tuerDarf` – wann ein
-  geschlossener Flügel in die Bündel darf) mit 10 Unit-Tests.
+- keine.
 
 ## Noch offen
 
+- Die Türflügel geplanter Häuser (8 Aufrufe in „wellness“) bleiben einzeln: sie drehen sich. Geschlossene Flügel könnten ins Bündel.
 - Die Einrichtung wird aus der Ferne nur versteckt, nicht gebündelt: nah (unter 20 m) und am gewählten Haus kostet sie wie bisher
   (14 Aufrufe für die Sauna). Bündeln ginge auch (sie steht still), braucht aber die Modelle der Bibliothek (`GGDINGE`) im Bündel.
+- Keine Unit-Tests: die reine Rechnung (Punkte und Normalen in Lagekoordinaten) ist klein; geprüft wird im Browser (Bild gleich).
 - Nicht gemessen: Falkos Laptop selbst (nur die Testbrowser ohne Grafikkarte, lokal und bei GitHub); „schnell“ und „hoch“ nur über
   die Nachbartests.
 
@@ -104,8 +105,7 @@ Zeit (GitHub, Browser ohne Grafikkarte):
   Einrichtung aus 74 m weg, nah und gewählt da; ein Ding der Idee: Strahl trifft seine Netze, nie ein Bündel; mit der echten Maus
   gewählt, gezogen (kein Zusammenführen während des Ziehens, danach zurück an seine Plätze), ein Hochbeet am Griff breiter gezogen
   (kein Zusammenführen dabei, eins danach), umgefärbt (das Bündel des neuen Materials zeichnet es), gelöscht (sein Anteil weg) und mit
-  „Rückgängig“ zurück; die Tür eines geplanten Schuppens: geschlossener Flügel in den Bündeln, geht auf (Flügel einzeln), schließt wieder (Flügel zurück);
-  Winter färbt das Schilf eines geplanten Teichs (dasselbe Material im
+  „Rückgängig“ zurück; die Tür eines geplanten Schuppens geht auf; Winter färbt das Schilf eines geplanten Teichs (dasselbe Material im
   Bündel).
 - Nachbarn in `viz3/extra/garten-buendel-plan/tests.txt`: `gartenbau`, `garten_flott`, `garten_tempo`, `garten_echt:mittel`,
   `garten_griff3`, `garten_griff`, `garten_umbau`, `garten_oeffnung`, `garten_wasser2`, `garten_innen_ein`, `garten_ideen_regal`.

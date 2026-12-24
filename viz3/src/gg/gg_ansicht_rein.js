@@ -165,25 +165,14 @@ export const GGAR = (() => {
     return { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
   }
   // the plan with the whole garden in a picture of W × H px, of which rand px at each side { l, r, t, b } are covered by panels:
-  // its centre and the height of the picture in metres (P.tx, P.ty, P.th). quer: the view is turned 90° (siteplan.js quer():
-  // right = north, down = east), so the long north–south side runs across the free width, and the panel shifts act on the axis
-  // that sits there after the turn – (R.r − R.l) on world y (→ ty), (R.t − R.b) on world x (→ tx, sign flipped: screen down is +x)
-  function planGanz(g, W, H, rand, quer) {
-    const R = Object.assign({ l: 0, r: 0, t: 0, b: 0 }, rand || {});
-    if (!quer) {
-      const mpp = Math.min(
+  // its centre and the height of the picture in metres (P.tx, P.ty, P.th)
+  function planGanz(g, W, H, rand) {
+    const R = Object.assign({ l: 0, r: 0, t: 0, b: 0 }, rand || {}),
+      mpp = Math.min(
         Math.max((g.h + 4) / Math.max(160, H - R.t - R.b), (g.w + 4) / Math.max(160, W - R.l - R.r)) * 1.04,
         168 / Math.max(1, H)
       );
-      const s = [((R.r - R.l) / 2) * mpp, ((R.t - R.b) / 2) * mpp],
-        v = g.vek ? g.vek(s[0], s[1]) : s; // lage
-      return { tx: g.cx + v[0], ty: g.cy + v[1], th: mpp * H };
-    }
-    const mpp = Math.min(
-      Math.max((g.h + 4) / Math.max(160, W - R.l - R.r), (g.w + 4) / Math.max(160, H - R.t - R.b)) * 1.04,
-      168 / Math.max(1, H)
-    );
-    const s = [((R.b - R.t) / 2) * mpp, ((R.r - R.l) / 2) * mpp],
+    const s = [((R.r - R.l) / 2) * mpp, ((R.t - R.b) / 2) * mpp],
       v = g.vek ? g.vek(s[0], s[1]) : s; // lage
     return { tx: g.cx + v[0], ty: g.cy + v[1], th: mpp * H };
   }

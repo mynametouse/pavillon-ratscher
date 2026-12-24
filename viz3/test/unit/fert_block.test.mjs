@@ -22,14 +22,18 @@ test('the three blocks as he makes them: panels, layers, slices', () => {
     [MITTEL, m],
     [GROSS, g],
   ]) {
-    // every blank really comes out of the 80 cm, and what stays below fits the frame
-    const h = FBLOCK.SAEGE.oben + P.n * (P.dicke + FBLOCK.SAEGE.spalt) - FBLOCK.SAEGE.spalt;
-    assert.ok(h + FBLOCK.SAEGE.fuss <= 800 && P.rest >= FBLOCK.SAEGE.fuss && P.rest < FBLOCK.SAEGE.fuss + P.hub, B.id);
+    // every blank really comes out of the 80 cm, and every cut lies where the blade of the small mill can be: standing on the ground, then on the board
+    assert.equal(P.oben + P.n * P.hub + P.rest, 800);
+    const { hoch, tief, brett } = FBLOCK.BAND,
+      zb = k => 800 - P.oben - k * P.hub + (k > P.n1 ? brett : 0);
+    for (let i = 0; i <= P.n; i++) assert.ok(zb(i) <= hoch && zb(i) >= tief, `${B.id}: cut ${i} at ${zb(i)}`);
+    assert.ok(zb(P.n1) - P.hub < tief && zb(P.n) - P.hub < tief, 'and not one more would go');
+    assert.ok(Math.abs(P.halb - 400) < 80, '„ungefähr die Hälfte“');
     assert.ok(P.roh[0] >= B.l + 2 && P.roh[1] >= B.b + 2, 'there is something to trim off all round');
     assert.deepEqual(P.fertig, [B.l, B.b, B.h]);
-    assert.ok(P.kilo > 30 && P.kilo < 90 && P.nutzen > 0.7 && P.nutzen < 0.85);
+    assert.ok(P.kilo > 30 && P.kilo < 90 && P.nutzen > 0.68 && P.nutzen < 0.8);
   }
-  assert.deepEqual([k.n, m.n, g.n], [25, 21, 18]);
+  assert.deepEqual([k.n, m.n, g.n, k.n1, m.n1, g.n1], [23, 20, 17, 11, 10, 8]);
 });
 
 test('so many boards of every size: whole blocks', () => {
@@ -41,12 +45,12 @@ test('so many boards of every size: whole blocks', () => {
   assert.deepEqual(
     Q.zeilen.map(z => [z.bloecke, z.gibt, z.uebrig, z.platten]),
     [
-      [2, 42, 12, 28],
-      [1, 25, 0, 17],
+      [2, 40, 10, 28],
+      [2, 46, 21, 34],
     ]
   );
   assert.deepEqual(Q.platten, [
-    [200, 17],
+    [200, 34],
     [400, 28],
   ]);
 });
@@ -74,6 +78,11 @@ test('the story: chapters in their order, four hours in the clamps, a night in t
       assert.equal(A.schritte.find(s => s.id === 'trocknen').min, 240);
       assert.equal(id.filter(q => /^scheibe-/.test(q)).length, A.P.n);
       assert.equal(id.filter(q => /^leim-/.test(q)).length, A.P.fugen);
+      // held at the sides before the pressure comes on
+      assert.ok(id.indexOf('ausrichten') === id.indexOf('zwingen') - 1 && id.indexOf('leim-' + A.P.fugen) === id.indexOf('ausrichten') - 1); // prettier-ignore
+      // as deep as the saw goes, out, the board, back onto it, on
+      const S0 = ['scheibe-' + A.P.n1, 'tief', 'ausheben', 'brett', 'drauf', 'wieder', 'scheibe-' + (A.P.n1 + 1)];
+      assert.deepEqual(id.slice(id.indexOf(S0[0]), id.indexOf(S0[0]) + S0.length), S0);
       if (rauch) {
         assert.equal(A.schritte.find(s => s.id === 'nacht').min, 960);
         assert.ok(id.indexOf('stapel') < id.indexOf('kiste') && id.indexOf('heraus') === id.indexOf('oelen') - 1);
@@ -139,9 +148,9 @@ test('the chain: what is done at the block is shared by its boards, smoking only
   const S = FABLAUF.STUFEN.map(s => FABLAUF.stufe(s.id, { B: dunkel }));
   for (let i = 1; i < S.length; i++) assert.ok(S[i].m < S[i - 1].m, S.map(j => j.m.toFixed(1)).join(' '));
   const J = S[0];
-  // gluing and sawing are a few minutes a board: twenty-one share them
+  // gluing and sawing are a few minutes a board: twenty share them
   assert.ok(J.S.platten.m + J.S.leimen.m + J.S.saegen.m < 6, String(J.S.leimen.m));
-  assert.equal(J.S.leimen.p, 21);
+  assert.equal(J.S.leimen.p, 20);
   assert.equal(J.S.leimen.w, 240);
   assert.ok(J.S.raeuchern.da && J.S.raeuchern.w === 960);
   assert.ok(J.S.format.weg === 'schlitten' && S[1].S.format.W.cnc, 'today the table saw, then the router');
@@ -170,7 +179,9 @@ test('box, table, clamps: made of whole triangles, the boards fit into the box',
     gross: FMBLOCK.kiste({ n: 24 }),
     tisch: FMBLOCK.tisch(0.4),
     zwinge: FMBLOCK.zwinge(0.37),
-    rahmen: FMBLOCK.rahmen(0.4, 0.252),
+    unterlage: FMBLOCK.unterlage(0.62, 0.58, 0.018),
+    anschlag: FMBLOCK.anschlag(0.4, 0.232),
+    leiste: FMBLOCK.leiste(0.232),
     kanister: FMBLOCK.kanister(),
   }))
     for (const [k, g] of Object.entries(N))
