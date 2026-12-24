@@ -11,10 +11,12 @@
 //      share of the face, its high places first – the saw's lines stay in the hollows until it is level)
 //      zeug { art, x, y, z, dreh, neig, an }   the tool in the hand: millimetres of the board, metres over its lower face      lade (the sled's y) | null, zaun | null, kipp, hoch: the blade
 //      schablone { z, x, y, az, zu } | null     hand: does one hold the board oneself      wer: who has it at the drum sander (0 before it, 1 behind it, -1), zur: 0 … 1 on its way back round the machine
-//           motor { rpm, last, v }      span [x, y, z] | null: chips fly there      reihe | null: boards in a row
+//           motor { rpm, last, v }      span [x, y, z] | null: chips fly there      reihe { q, l, b, ein, s, n, gang, weg } | null: boards one behind the other, q side by side; so far (s) the
+//           row has moved on, n passes; weg: the first ones lie on the pile again
 //   FHANDW.hobel(u, L, t, o)       planing the block before the saw: phi how far it is rolled (quarter turns, first to one side, then to the other), x, y the planer (metres; it goes
 //                                  towards −x), hoch: lifted, an: it cuts        L: the block's length, t: how broad the planed side is
 //   FHANDW.bahn(B, w, ein)         lanes over the face: { P: [[x, y] …], S: way so far, d }     .auf(Q, k) → [x, y, lane]
+//   FHANDW.eben(j, n)              how much of a face is level after pass j of n under the drums
 //   FHANDW.TR, .KS                 what of the two machines this reckons with (werk/mod_schleif.js, werk/mod_zuschnitt.js)
 import { FBRETT } from './fert_brett.js';
 export const FHANDW = (() => {
@@ -162,6 +164,8 @@ export const FHANDW = (() => {
     } else return true;
     return false;
   }
+  // how much of a face is level after pass j of n: the first takes the hills only
+  const eben = (j, n) => (j < 1 ? 0 : 0.2 + (0.8 * (min(j, n) - 1)) / (n - 1));
   function trommel(B, R, s, u, o) {
     const l2 = R.l / 2000,
       ein = TR.haube + 0.015 + l2,
@@ -174,11 +178,13 @@ export const FHANDW = (() => {
       d0 = F.dick;
     if (s.serie) {
       // one row behind the other, as often as they have to go through; the last ones by hand onto the pile, the first ones in again
-      const Q = (o.reihe = { q: s.serie, l: 2 * l2, b: R.b / 1000 + 0.006, ein, s: 0 }),
+      const n = unten ? 6 : 8,
+        Q = (o.reihe = { q: s.serie, l: 2 * l2, b: R.b / 1000 + 0.006, ein, s: 0, n, gang: s.gang, weg: false }),
         hin = unten ? 0 : teil(u, 0, 0.08),
-        g = lauf(u, unten ? 0 : 0.08, 1) * (unten ? 6 : 8);
+        g = lauf(u, unten ? 0 : 0.08, 1) * n;
       Q.s = g * Q.l;
       const y = ein - Q.s;
+      Q.weg = y < -ein - Q.l; // (that one lies on the pile again)
       P[0] = TR.x - ((s.serie - 1) * Q.b) / 2;
       P[1] = y;
       P[2] = TR.z + (unten ? 0 : 0.18 * (1 - hin));
@@ -186,10 +192,10 @@ export const FHANDW = (() => {
       F.dick = d0 - R.oben * lauf(u, 0.1, 0.96);
       Object.assign(o.haut, {
         a: 'band',
-        b: s.gang ? 'k120' : 'trommel',
+        b: 'trommel',
         art: 'zug',
         k,
-        m: mix(0.3, 1, lauf(u, 0.12, 0.92)),
+        m: eben(1, n),
         fleck: true,
       });
       o.motor.last = u > 0.1 ? 0.5 : 0.1;
@@ -241,8 +247,7 @@ export const FHANDW = (() => {
     // its new face: with every pass a little more of it is level, in the hollows one still sees the band saw („… sind nicht immer ganz plan“)
     if (unten && u < a && o.roll < PI / 2) o.haut.a = 'trommel';
     else {
-      const eben = g => 0.3 + 0.7 * clamp(g / (n - 1), 0, 1);
-      Object.assign(o.haut, { a: 'band', b: s.gang ? 'k120' : 'trommel', art: 'zug', k: gang || zur >= 1 ? (gang ? 1 : k) : 0, m: gang ? mix(eben(gang - 1), eben(gang), zur < 1 ? 0 : k) : 0.3, fleck: true }); // prettier-ignore
+      Object.assign(o.haut, { a: 'band', b: s.gang ? 'k120' : 'trommel', art: 'zug', k: gang || zur >= 1 ? (gang ? 1 : k) : 0, m: gang ? mix(eben(gang, n), eben(gang + 1, n), zur < 1 ? 0 : k) : eben(1, n), fleck: true }); // prettier-ignore
     }
     const drin = Math.abs(P[1]) < l2 && zur >= 1;
     o.motor.last = drin ? 0.5 : 0.06;
@@ -467,6 +472,6 @@ export const FHANDW = (() => {
     else tisch(B, s, u, o);
     return o;
   }
-  return { schritte, bild, leer, hobel, bahn, auf, rand, schleifbahn, wasserbahn, TR, KS, TELLER, SCHWAMM };
+  return { schritte, bild, leer, hobel, bahn, auf, rand, schleifbahn, wasserbahn, eben, TR, KS, TELLER, SCHWAMM };
 })();
 if (typeof window !== 'undefined') window.FHANDW = FHANDW;

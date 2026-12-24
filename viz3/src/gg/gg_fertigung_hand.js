@@ -266,14 +266,49 @@ export const GGFWERK = (() => {
       mx.globalCompositeOperation = 'source-in';
       mx.drawImage(bild(H.b), 0, 0);
     }
+    // the face after pass j of n, for the boards that lie one behind the other (half as fine: one never comes near them)
+    const STUFE = new Map();
+    function leer() {
+      for (const M of STUFE.values()) {
+        M.map.dispose();
+        M.dispose();
+      }
+      STUFE.clear();
+    }
+    function stufe(j, n, gang) {
+      const b = gang && j > n - 2 ? 'k120' : 'trommel', // (the last two passes with the finer belts)
+        key = `${min(j, n)}/${n} ${b}`;
+      if (!STUFE.has(key)) {
+        const c1 = leinwand(w >> 1, h >> 1),
+          q = c1.getContext('2d'),
+          m = FHANDW.eben(j, n);
+        q.drawImage(bild('band'), 0, 0, c1.width, c1.height);
+        if (m > 0) {
+          weg({ art: 'zug', k: 1, m, b, fleck: true });
+          q.drawImage(maske, 0, 0, c1.width, c1.height);
+        }
+        const t = new THREE.CanvasTexture(c1);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.flipY = false;
+        t.anisotropy = 8;
+        STUFE.set(key, FSTOFF.holz(t));
+      }
+      return STUFE.get(key);
+    }
     return {
       tex,
+      stufe,
+      frei() {
+        leer();
+        tex.dispose();
+      },
       male(H) {
         // (the grain comes finer in the pauses: then all of it once more)
         if (hell.fertig && !reif) {
           reif = true;
           alt = '';
           for (const k in BILD) delete BILD[k];
+          leer();
         }
         const teilweise = H.b && H.m > 0.002 && H.k > 0,
           flecken = teilweise && H.fleck && H.m < 0.995,
@@ -394,9 +429,13 @@ export const GGFWERK = (() => {
       for (const g of H.gibt) H.st.trommel.add(g);
       for (const g of H.gibt) g.userData.kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [R.l / 1000 + 1e-3 * q, (q * R.b) / 1000 + 0.004, R.h / 1000] }; // prettier-ignore
     }
-    // boards one behind the other under the drum
-    H.reihe = viele([[r.scheibe.geometry, [r.mHirn, r.mLang]]], 12);
-    H.st.trommel.add(H.reihe.G);
+    // boards one behind the other under the drums: the net of the board itself, every row with a face of its own
+    H.reihe = Array.from({ length: 12 }, () => {
+      const m = GGFKIT.netz(H.geo, H.mat, 'reihe');
+      m.visible = false;
+      H.st.trommel.add(m);
+      return m;
+    });
     H.stufen = ['trommel', 'saege'];
     return H;
   }
@@ -454,7 +493,7 @@ export const GGFWERK = (() => {
       FHANDW.bild(B, s, u, o);
     }
     for (const k of ['trommel', 'saege']) tausche(H, k, an && o.wo === k);
-    H.brett.visible = an;
+    H.brett.visible = an && !(o.reihe && o.reihe.weg);
     const Z = an && o.wo === 'tisch' ? o.zeug : null;
     ablage(H, Z, S);
     if (!an) return;
@@ -504,21 +543,30 @@ export const GGFWERK = (() => {
   }
   function reihe(H, Q) {
     for (const g of H.gibt) g.da = false;
-    if (!Q) return H.reihe.zahl(0);
-    // rows butt to butt, two side by side; a row comes out of the hands onto the table and goes off it again
-    const k0 = floor((Q.s - 2 * Q.ein) / Q.l);
     let n = 0;
-    _q.setFromAxisAngle(HOCH, H.r.P.quer ? 0 : PI / 2);
+    const rest = () => {
+      for (; n < H.reihe.length; n++) H.reihe[n].visible = false;
+    };
+    if (!Q) return rest();
+    // rows butt to butt, two side by side; a row comes out of the hands onto the table and goes off it again. They are always the same blanks, once more and once
+    // more: so row k has been through k times, and under the hood, where nobody sees it, it gets the face of k + 1
+    const k0 = floor((Q.s - 2 * Q.ein) / Q.l),
+      d = H.o.form.dick / 2000,
+      q = H.brett.quaternion;
+    p2.set(0, -d, 0).applyQuaternion(q);
     for (let k = max(0, k0 - 1); n < 11 && k < k0 + 7; k++)
       for (let i = 0; i < Q.q; i++) {
         if (!k && !i) continue; // (that one is the board itself)
         const y = Q.ein + k * Q.l - Q.s,
           raus = max(0, (abs(y) - Q.ein) / Q.l);
         if (raus > 1) continue;
-        // (its net was cut 40 cm above the block's foot)
-        H.reihe.setz(n++, ort(TR.x + (i - (Q.q - 1) / 2) * Q.b, y, TR.z + 0.3 * raus ** 1.6 - 0.4, p1), _q);
+        const m = H.reihe[n++];
+        m.visible = true;
+        m.material = H.haut.stufe(k + (y < 0 ? 1 : 0), Q.n, Q.gang);
+        ort(TR.x + (i - (Q.q - 1) / 2) * Q.b, y, TR.z + 0.3 * raus ** 1.6 + d, m.position).add(p2);
+        m.quaternion.copy(q);
       }
-    H.reihe.zahl(n);
+    rest();
     // the row one of them is laying on, and the one the other takes off
     const auf = Q.s / Q.l - floor(Q.s / Q.l), // 0: a row begins to go in
       ab = (Q.s - 2 * Q.ein) / Q.l,
@@ -786,7 +834,7 @@ export const GGFWERK = (() => {
     // (the two machines stay for the next time)
     for (const M of Object.values(MASCH)) M.g.removeFromParent();
     H.mat.dispose();
-    H.haut.tex.dispose();
+    H.haut.frei();
   }
   return { bau, legen, weiter, bereit, hobeln, stelle, blick, haende, span, ton, licht, brett, frei, TISCH, MASCH };
 })();
