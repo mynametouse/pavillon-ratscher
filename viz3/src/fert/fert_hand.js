@@ -17,6 +17,7 @@
 //                                  towards −x), hoch: lifted, an: it cuts        L: the block's length, t: how broad the planed side is
 //   FHANDW.bahn(B, w, ein)         lanes over the face: { P: [[x, y] …], S: way so far, d }     .auf(Q, k) → [x, y, lane]
 //   FHANDW.eben(j, n)              how much of a face is level after pass j of n under the drums
+//   FHANDW.neben(Q, y, w)          a row of them on its way onto the table or off it (y beyond ± Q.ein) → w [x, y, z] from the row's place on the table's height, r: 0 on it, 1 beside it
 //   FHANDW.TR, .KS                 what of the two machines this reckons with (werk/mod_schleif.js, werk/mod_zuschnitt.js)
 import { FBRETT } from './fert_brett.js';
 export const FHANDW = (() => {
@@ -166,6 +167,16 @@ export const FHANDW = (() => {
   }
   // how much of a face is level after pass j of n: the first takes the hills only
   const eben = (j, n) => (j < 1 ? 0 : 0.2 + (0.8 * (min(j, n) - 1)) / (n - 1));
+  const NB = [0, 0, 0];
+  // a row comes from one's right hand beside the machine onto the table, and goes off it on the same side: never through the one who stands there
+  function neben(Q, y, w) {
+    const r = clamp((Math.abs(y) - Q.ein) / Q.l, 0, 1),
+      g = glatt(r);
+    w[0] = -0.42 * g;
+    w[1] = Math.sign(y) * (min(Math.abs(y), Q.ein) + 0.25 * Q.l * g);
+    w[2] = 0.14 * sin(PI * r) - 0.05 * g;
+    return r;
+  }
   function trommel(B, R, s, u, o) {
     const l2 = R.l / 2000,
       ein = TR.haube + 0.015 + l2,
@@ -185,9 +196,10 @@ export const FHANDW = (() => {
       Q.s = g * Q.l;
       const y = ein - Q.s;
       Q.weg = y < -ein - Q.l; // (that one lies on the pile again)
-      P[0] = TR.x - ((s.serie - 1) * Q.b) / 2;
-      P[1] = y;
-      P[2] = TR.z + (unten ? 0 : 0.18 * (1 - hin));
+      neben(Q, y, NB);
+      P[0] = TR.x - ((s.serie - 1) * Q.b) / 2 + NB[0];
+      P[1] = NB[1];
+      P[2] = TR.z + NB[2] + (unten ? 0 : 0.18 * (1 - hin));
       const k = clamp((l2 - y) / (2 * l2), 0, 1);
       F.dick = d0 - R.oben * lauf(u, 0.1, 0.96);
       Object.assign(o.haut, {
@@ -472,6 +484,22 @@ export const FHANDW = (() => {
     else tisch(B, s, u, o);
     return o;
   }
-  return { schritte, bild, leer, hobel, bahn, auf, rand, schleifbahn, wasserbahn, eben, TR, KS, TELLER, SCHWAMM };
+  return {
+    schritte,
+    bild,
+    leer,
+    hobel,
+    bahn,
+    auf,
+    rand,
+    schleifbahn,
+    wasserbahn,
+    eben,
+    neben,
+    TR,
+    KS,
+    TELLER,
+    SCHWAMM,
+  };
 })();
 if (typeof window !== 'undefined') window.FHANDW = FHANDW;

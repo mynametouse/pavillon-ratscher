@@ -521,7 +521,7 @@ export const GGFWERK = (() => {
     if (o.wo === 'trommel') {
       const M = maschine('trommel');
       for (const m of M.dreh.children) m.rotation.x -= 0.9 * lauf;
-      reihe(H, o.reihe);
+      reihe(H, o.reihe, S.nah);
     } else if (o.wo === 'saege') {
       const M = maschine('saege');
       for (const m of M.dreh.children) m.rotation.x += 1.9 * lauf;
@@ -541,18 +541,26 @@ export const GGFWERK = (() => {
       }
     }
   }
-  function reihe(H, Q) {
+  const NB = [0, 0, 0];
+  function reihe(H, Q, nah) {
     for (const g of H.gibt) g.da = false;
     let n = 0;
     const rest = () => {
       for (; n < H.reihe.length; n++) H.reihe[n].visible = false;
     };
     if (!Q) return rest();
-    // rows butt to butt, two side by side; a row comes out of the hands onto the table and goes off it again. They are always the same blanks, once more and once
+    // rows butt to butt, two side by side; a row is laid on and taken off beside the machine (with one's own eyes: from under them). They are always the same blanks, once more and once
     // more: so row k has been through k times, and under the hood, where nobody sees it, it gets the face of k + 1
     const k0 = floor((Q.s - 2 * Q.ein) / Q.l),
       d = H.o.form.dick / 2000,
-      q = H.brett.quaternion;
+      q = H.brett.quaternion,
+      lage = (y, r) => {
+        if (nah && y > 0) {
+          NB[0] = 0;
+          NB[1] = y;
+          NB[2] = 0.3 * r ** 1.6;
+        } else FHANDW.neben(Q, y, NB);
+      };
     p2.set(0, -d, 0).applyQuaternion(q);
     for (let k = max(0, k0 - 1); n < 11 && k < k0 + 7; k++)
       for (let i = 0; i < Q.q; i++) {
@@ -563,7 +571,8 @@ export const GGFWERK = (() => {
         const m = H.reihe[n++];
         m.visible = true;
         m.material = H.haut.stufe(k + (y < 0 ? 1 : 0), Q.n, Q.gang);
-        ort(TR.x + (i - (Q.q - 1) / 2) * Q.b, y, TR.z + 0.3 * raus ** 1.6 + d, m.position).add(p2);
+        lage(y, raus);
+        ort(TR.x + (i - (Q.q - 1) / 2) * Q.b + NB[0], NB[1], TR.z + NB[2] + d, m.position).add(p2);
         m.quaternion.copy(q);
       }
     rest();
@@ -577,7 +586,9 @@ export const GGFWERK = (() => {
     ]) {
       const g = H.gibt[i];
       g.da = k < 0.85 && (!i || ab > 0);
-      ort(TR.x, y, TR.z + H.r.P.dicke / 2000 + 0.3 * k ** 1.6, g.position);
+      lage(y, k);
+      g.weg = k;
+      ort(TR.x + NB[0], NB[1], TR.z + H.r.P.dicke / 2000 + NB[2], g.position);
       g.rotation.y = PI / 2;
     }
   }
@@ -711,9 +722,10 @@ export const GGFWERK = (() => {
     F.e = F.pkt = C.e = C.pkt = null;
     if (o.wo === 'trommel') {
       // the one behind it hands the board back past the end of the machine
-      const w = o.zur < 1 && !(H.s.id === 'trommel-o' && o.hand) ? sin(PI * o.zur) : 0;
-      Object.assign(F, { x: TR.x - 0.44 * w, y: 0.94, az: 180 + 12 * w, an: [TR.x, 0.1, TR.z] });
-      Object.assign(C, { x: TR.x - 0.44 * w, y: -0.94, az: -12 * w, an: [TR.x, -0.3, TR.z] });
+      const w = o.zur < 1 && !(H.s.id === 'trommel-o' && o.hand) ? sin(PI * o.zur) : 0,
+        dreh = i => (o.reihe ? 26 * (H.gibt[i].weg || 0) : 12 * w); // (he turns to where he takes them from)
+      Object.assign(F, { x: TR.x - 0.44 * w, y: 0.94, az: 180 + dreh(0), an: [TR.x, 0.1, TR.z] });
+      Object.assign(C, { x: TR.x - 0.44 * w, y: -0.94, az: -dreh(1), an: [TR.x, -0.3, TR.z] });
       if (!o.reihe && o.wer === 0) F.e = H.brett;
       if (!o.reihe && o.wer === 1) C.e = H.brett;
       if (o.reihe) for (const [i, w] of WER.entries()) if (H.gibt[i].da) w.e = H.gibt[i];
