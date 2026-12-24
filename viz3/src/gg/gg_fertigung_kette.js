@@ -17,7 +17,7 @@ import { FSTROM } from '../fert/fert_strom.js';
 import { GGFTREPPE } from './gg_fertigung_treppe.js';
 import { FMESSEN } from '../fert/fert_messen.js';
 export const GGFKETTE = (() => {
-  const { max, min, round, floor, abs } = Math;
+  const { max, min, round, floor, ceil, abs } = Math;
   const KEY = 'pav-fertigung-v1',
     obj = v => !!v && typeof v === 'object' && !Array.isArray(v),
     safe = (f, d) => {
@@ -47,6 +47,7 @@ export const GGFKETTE = (() => {
     plan: null, // so many times as long as reckoned it takes them to grind the blanks of a block level
     tempo: {}, // the same for every other step they have timed: { saegen: 1.2 }
     gut: null, // the share of a block's boards that are good in the end, as they have counted them
+    reicht: {}, // how long glue, oil, belts, discs, the saw's band and petrol last them: { leim: 2 }, for the middle board (fert/fert_messen.js)
     bloecke: [], // the blocks they have timed: { am, l, b, h, n boards, m minutes a board }
     B: null,
     bedarf: { klein: 0, mittel: 20, gross: 0 }, // so many boards one wants to make: the shopping list of the block
@@ -61,7 +62,7 @@ export const GGFKETTE = (() => {
     leimen: { drei: 'zwingen', neun: 'geraet' },
   };
   function sauber(v) {
-    const Z = Object.assign({}, STD, { zahlen: {}, hat: [], tempo: {}, bloecke: [] });
+    const Z = Object.assign({}, STD, { zahlen: {}, hat: [], tempo: {}, reicht: {}, bloecke: [] });
     if (!obj(v) || v.v !== 1) return Z;
     if ((v.seit >= 2 || v.stufe !== 'halb') && (A.STUFEN.some(s => s.id === v.stufe) || v.stufe === 'eigen'))
       Z.stufe = v.stufe;
@@ -87,6 +88,7 @@ export const GGFKETTE = (() => {
     if (obj(v.tempo))
       for (const s of A.SCHRITTE) if (v.tempo[s.id] > 0) Z.tempo[s.id] = zahl(v.tempo[s.id], 0.05, 20, 1);
     Z.gut = v.gut > 0 && v.gut < 1 ? zahl(v.gut, 0.2, 1, null) : null;
+    Z.reicht = FMESSEN.reicht(v.reicht);
     if (Array.isArray(v.bloecke))
       Z.bloecke = v.bloecke
         .slice(-40)
@@ -131,6 +133,7 @@ export const GGFKETTE = (() => {
     plan: Z.plan || 1,
     tempo: Z.tempo,
     gut: Z.gut || 1,
+    reicht: Z.reicht,
   });
   // (the same board the same way is reckoned once: the tables ask for it again and again)
   const GERECHNET = new Map();
@@ -300,7 +303,8 @@ export const GGFKETTE = (() => {
     let kauf = '';
     if (Q.zeilen.length) {
       const X = Q.kauf,
-        leim = (Q.leim / 1000) * A.EURO.leim,
+        eimer = max(1, ceil(Q.fuge / A.MITTE.fuge / J.reicht.leim - 0.05)), // whole buckets, as long as they last
+        leim = eimer * A.EIMER,
         gibt = Q.zeilen.reduce((n, z) => n + z.gibt, 0),
         alles = X.eur + leim,
         bloecke = Q.zeilen.reduce((n, z) => n + z.bloecke, 0),
@@ -318,7 +322,7 @@ export const GGFKETTE = (() => {
         )
         .join(
           ''
-        )}${zeile('Lieferung', X.lieferung ? `${geldst(X.lieferung)} €` : S.zuschnitt ? 'selbst holen' : 'frei')}${zeile('Leim', `${de(Q.leim / 1000, 1)} kg, ${geldst(leim)} €`)}<tr class="sum"><td>Zusammen</td><td>${geldst(alles)} €</td></tr><tr><td>Je Brett</td><td>${geldst(alles / gibt)} €</td></tr></tbody></table>
+        )}${zeile('Lieferung', X.lieferung ? `${geldst(X.lieferung)} €` : S.zuschnitt ? 'selbst holen' : 'frei')}${zeile(`${eimer} Eimer Leim zu 5 kg`, `${geldst(leim)} €`)}<tr class="sum"><td>Zusammen</td><td>${geldst(alles)} €</td></tr><tr><td>Je Brett</td><td>${geldst(alles / gibt)} €</td></tr></tbody></table>
 <p>${andere.join(' ')}${X.lieferung && bloecke < 3 ? ` Die Lieferung kostet immer gleich viel: Auf ${gibt} Bretter verteilt sind es ${geldst(X.lieferung / gibt)} € je Brett, auf drei Blöcke nur noch ${geldst((X.lieferung * bloecke) / 3 / gibt)} €.` : ''}</p>`;
     }
     return `<div class="ff-laden" role="group" aria-label="Wo ihr die Platten kauft">${FPLATTE.LADEN.map(q => `<button type="button" data-laden="${q.id}" aria-pressed="${q.id === S.id}">${esc(q.name)}</button>`).join('')}</div>
@@ -369,8 +373,9 @@ ${kauf}`;
   const trocken = () => ['oelen', 'waessern'].map(id => A.schluessel(id, A.STUFEN[0].wege[id], 'p'));
   const gemessen = () => {
     const L = FMESSEN.zeilen(E()),
-      n = L.filter(z => z.eigen != null).length;
-    return n ? `${n} von ${L.length} Schritten` : 'noch alles geschätzt';
+      n = L.filter(z => z.eigen != null).length,
+      k = Object.keys(Z.reicht).length;
+    return n || k ? 'mit euren Zahlen' : 'noch alles geschätzt';
   };
   // V35: how long it really takes them, step by step for a whole block (fert/fert_messen.js); empty is as estimated
   function messen({ block }) {
@@ -378,6 +383,7 @@ ${kauf}`;
       platz = Z.zahlen[trocken()[0]],
       gut = Z.gut ? round(Z.gut * block.n) : '',
       eigen = L.some(z => z.eigen != null),
+      selbst = Object.keys(Z.reicht).length > 0,
       { std } = FMESSEN;
     return `<p>Stoppt beim nächsten Block mit und tragt ein, was ihr wirklich braucht: alle Minuten zusammen, für den ganzen Block. Alles hier rechnet dann damit.</p>
 <table class="ff-tab ff-mess"><thead><tr><th>${block.n} Bretter</th><th>geschätzt</th><th>bei euch</th></tr></thead><tbody>${L.map(
@@ -388,7 +394,21 @@ ${kauf}`;
     )}<tr class="sum"><td>Zusammen</td><td>${std(L.reduce((n, z) => n + z.min, 0))}</td><td>${std(FMESSEN.summe(L))}</td></tr></tbody></table>
 <div class="ff-eigen"><label>Gute Bretter aus einem Block<input type="number" min="1" max="${block.n}" step="1" inputmode="numeric" value="${gut}" placeholder="${block.n}" data-gut="1"><span>von ${block.n}</span></label></div>
 <div class="ff-eigen"><label>Nach dem Ölen trocknen zugleich<input type="number" min="1" step="1" inputmode="numeric" value="${platz == null ? '' : platz}" placeholder="${block.n}" data-platz="1"><span>Bretter</span></label></div>
-<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${eigen ? '<button type="button" class="gg-btn sm" data-akt="block-merken">Diesen Block merken</button>' : ''}${platz != null || eigen || Z.gut ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>${bloecke()}`;
+${verbrauch(block)}
+<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${eigen ? '<button type="button" class="gg-btn sm" data-akt="block-merken">Diesen Block merken</button>' : ''}${platz != null || eigen || Z.gut || selbst ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>${bloecke()}`;
+  }
+  // V38 (Falko, 24.12.2026, 21:02: „… ist realistisch inkl. Kosten?“): what is used up on the way, in the numbers one sees in the shop – how long a bucket, a band, a pair of
+  // belts lasts. An empty field takes the estimate that stands in it
+  function verbrauch(block) {
+    const L = FMESSEN.mengen(E()),
+      leim = L[0],
+      rein = (block.leim / 5000) * leim.wert, // so much of a bucket goes into the joints of all the blocks it lasts for
+      zuviel = leim.eur * (1 - rein);
+    return `<h5>Was ihr dabei verbraucht</h5><table class="ff-tab ff-mess ff-menge"><thead><tr><th></th><th>bei euch</th><th>je Brett</th></tr></thead><tbody>${L.map(
+      z =>
+        `<tr><td>${z.name}</td><td>${z.vor} <input type="number" min="0" step="any" inputmode="decimal" aria-label="${z.name} ${z.vor}, ${z.eh}" value="${z.eigen ? round(z.wert * 10 ** z.nk) / 10 ** z.nk : ''}" placeholder="${z.nk === 2 ? geldst(z.wert) : de(z.wert, z.nk)}" data-menge="${z.id}"> <span>${z.eh}</span></td><td>${geldst(z.eur)} €</td></tr>`
+    ).join('')}</tbody></table>
+<p class="gg-leise">Graue Zahlen sind geschätzt, Benzin nach einem Datenblatt, das meiste andere nach euren Einkäufen.${zuviel > 0.1 ? ` In die Fugen dieses Blocks passen nur ${de(block.leim)} g Leim: Der Eimer reichte für ${de(5000 / block.leim)} Blöcke, wenn nichts eintrocknet. Luftdicht und frostfrei gelagert spart das bis zu ${geldst(zuviel)} € je Brett.` : ''}</p>`;
   }
   // the blocks they have made so far, each with what it took a board: whether it really gets better, step by step
   function bloecke() {
@@ -525,7 +545,7 @@ ${kauf}`;
   }
   function geld(R) {
     const { J, gegen, davor, allein } = R,
-      oben = `${kostenTafel(J)}<p class="gg-leise">Die Preise sind von euren Bestellungen und aus dem Baumarkt (Dezember 2026). Geschätzt sind die Minuten, bis ihr sie unter „Eure Zeiten“ eintragt, und wie lange etwas reicht: 0,3 Liter Öl je Quadratmeter, 150 Gramm Leim je Quadratmeter Fuge, ein Paar Schleifbänder für zwei Blöcke, ein Sägeband (56 €) für acht. Nicht dabei sind Versand und Gebühren, ${Z.gut ? '' : 'Ausschuss, '}Steuern und die Maschinen selbst. ${GGFSTROM.Z.q === 'benzin' ? '' : `Die Spalten rechts rechnen mit Akku und Sonne (${esc(GGFSTROM.rechne(J).Q.kurz)}), wie unter „Strom“ gewählt. `}${GGFTREPPE.akku({ Z }) ? '' : `Heute läuft der Stromerzeuger je Brett ${de(R.H.kraft.std * 60)} Minuten und braucht ${de(R.H.kraft.liter, 1)} Liter (angenommen).`}</p>`;
+      oben = `${kostenTafel(J)}<p class="gg-leise">Die Preise sind von euren Bestellungen und aus dem Baumarkt (Dezember 2026). Geschätzt sind die Minuten und wie lange Leim, Öl, Bänder, Scheiben und Benzin reichen: <button type="button" class="ff-link" data-akt="zeiten">eure Zahlen eintragen</button>. Nicht dabei sind Versand und Gebühren, ${Z.gut ? '' : 'Ausschuss, '}Steuern und die Maschinen selbst. ${GGFSTROM.Z.q === 'benzin' ? '' : `Die Spalten rechts rechnen mit Akku und Sonne (${esc(GGFSTROM.rechne(J).Q.kurz)}), wie unter „Strom“ gewählt. `}${GGFTREPPE.akku({ Z }) ? '' : `Heute läuft der Stromerzeuger je Brett ${de(R.H.kraft.std * 60)} Minuten und braucht ${de(R.H.kraft.liter, 1)} Liter (angenommen).`}</p>`;
     if (!gegen) return oben;
     const nach = gegen.L.slice().sort((a, b) => b.eur[1] - a.eur[1]);
     return `${oben}<table class="ff-tab"><tbody>${nach
@@ -563,7 +583,7 @@ ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
 ${teile.steht || ''}
 ${kette(J)}
 ${GGFTREPPE.html(KK, R)}
-${auf('messen', 'Eure Zeiten', gemessen(), () => messen(R.H))}
+${auf('messen', 'Eure Zeiten, euer Verbrauch', gemessen(), () => messen(R.H))}
 ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.h / 10, 1)} cm`, teile.brett || (() => ''))}
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
 ${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
@@ -579,7 +599,7 @@ ${auf(
 <label for="ff-liter">Benzin je Liter</label><input id="ff-liter" type="range" min="1.2" max="2.8" step="0.01" value="${Z.liter}" data-regler="liter"><output>${geldst(Z.liter)} €</output></div>
 <p class="gg-leise">Minuten, Wartezeiten und Plätze änderst du bei jedem Schritt oben. ${Object.keys(Z.zahlen).length ? `${Object.keys(Z.zahlen).length} eigene Zahlen. <button type="button" class="ff-link" data-akt="zahlen-weg">Alle zurücksetzen</button>` : 'Alles bleibt in diesem Browser.'}</p>`
 )}
-${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel, leere Wege mit 5 Metern in der Minute.</p><p>Die Fräse kostet mit Kompressor, Sauger, Funk-Taster und Fräsern rund 7.300 € (angenommen aus Listenpreisen, Dezember 2026).</p><p>Von euch sind der Ablauf, die vier Stunden in den Zwingen und die Nacht in der Räucherkiste. Alle anderen Minuten und Wartezeiten sind angenommen, für Leute mit Übung. Wo zwei gebraucht werden, zählen beide. Handgriffe wie Anlegen oder Scheibe wechseln dauern bei jeder Größe gleich lang, nur der Rest wächst mit Fläche, Umfang oder Schnitt (Stand 24.12.2026). Stoppt einmal mit und tragt eure Zahlen ein, dann stimmt die Rechnung für euch.</p><p>Leimholz Eiche, 1,8 cm: ${FPLATTE.LADEN.map(q => `<a href="${q.url}" target="_blank" rel="noopener">${esc(q.name)}</a>`).join(' und ')}, Preise im Netz vom ${FPLATTE.STAND}. Ob im Markt genug liegt, steht dort nicht. Leim: 150 g je Quadratmeter nach dem Merkblatt eines üblichen D3-Leims, der 5-Kilo-Eimer für 29,99 €. Leinölfirnis: 2,5 Liter für 29,95 €. 80 Schleifscheiben 16,99 €, ein Band für den Trommelschleifer 15 €, das Sägeband 56 €, ein Blatt für die Kreissäge 42,71 €. 25 Kartons kosten je nach Größe 24,97 bis 29,88 €, 24 Flaschen für das Pflegeset 19,97 €. Angenommen: 0,65 € für Schwamm und Tuch, 0,49 € für Papier und Klebeband.</p><p>Der Stromerzeuger: 1,2 Liter in der Stunde, nur damit er läuft, dazu ein halber je Kilowattstunde. Das steht so im Datenblatt eines ähnlichen Geräts. Super E10 kostete am 23.12.2026 im Mittel 1,82 € je Liter (ADAC).</p><p>Öl braucht Luft, das Räuchern eine Nacht. Diese Tage macht keine Maschine kürzer, sie lassen sich nur mit mehr Plätzen überbrücken.</p>`)}`;
+${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel, leere Wege mit 5 Metern in der Minute.</p><p>Die Fräse kostet mit Kompressor, Sauger, Funk-Taster und Fräsern rund 7.300 € (angenommen aus Listenpreisen, Dezember 2026).</p><p>Von euch sind der Ablauf, die vier Stunden in den Zwingen und die Nacht in der Räucherkiste. Alle anderen Minuten und Wartezeiten sind angenommen, für Leute mit Übung. Wo zwei gebraucht werden, zählen beide. Handgriffe wie Anlegen oder Scheibe wechseln dauern bei jeder Größe gleich lang, nur der Rest wächst mit Fläche, Umfang oder Schnitt (Stand 24.12.2026). Stoppt einmal mit und tragt eure Zahlen ein, dann stimmt die Rechnung für euch.</p><p>Leimholz Eiche, 1,8 cm: ${FPLATTE.LADEN.map(q => `<a href="${q.url}" target="_blank" rel="noopener">${esc(q.name)}</a>`).join(' und ')}, Preise im Netz vom ${FPLATTE.STAND}. Ob im Markt genug liegt, steht dort nicht. In die Fugen gehören 150 g Leim je Quadratmeter (Merkblatt eines üblichen D3-Leims), der 5-Kilo-Eimer kostet 29,99 €. Leinölfirnis: 2,5 Liter für 29,95 €. 80 Schleifscheiben 16,99 €, ein Band für den Trommelschleifer 15 €, das Sägeband 56 €. Wie lange davon etwas reicht, ist an euren Einkäufen für das gekaufte Holz abgelesen und bleibt eine Schätzung: ein Eimer Leim für ${de(A.REICHT.leim, 1)} Blöcke, ${de(A.REICHT.oel, 2)} Liter Öl je Quadratmeter, ein Sägeband für ${de(A.REICHT.saegeband)} Blöcke (jeweils das mittlere Brett). Weiter: ein Blatt für die Kreissäge 42,71 €. 25 Kartons kosten je nach Größe 24,97 bis 29,88 €, 24 Flaschen für das Pflegeset 19,97 €. Angenommen: ${geldst(A.REICHT.tuch)} € für Schwamm und Tuch, 0,49 € für Papier und Klebeband.</p><p>Der Stromerzeuger: 1,2 Liter in der Stunde, nur damit er läuft, dazu ein halber je Kilowattstunde. Das steht so im Datenblatt eines ähnlichen Geräts. Super E10 kostete am 23.12.2026 im Mittel 1,82 € je Liter (ADAC).</p><p>Öl braucht Luft, das Räuchern eine Nacht. Diese Tage macht keine Maschine kürzer, sie lassen sich nur mit mehr Plätzen überbrücken.</p>`)}`;
   }
   // ---------------------------------------------------------------- what is done with it ----------------------------------------------------------------
   function setzeWege(w) {
@@ -646,6 +666,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     }
     if (d.akt === 'kosten') return hin('geld');
     if (d.akt === 'satz') return hin('zahlen');
+    if (d.akt === 'zeiten') return hin('messen');
     if (d.akt === 'zahl-weg') {
       for (const k of Object.keys(Z.zahlen)) if (k.startsWith(d.id)) delete Z.zahlen[k];
       merke();
@@ -667,7 +688,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     if (d.akt === 'messen-weg') {
       for (const s of A.SCHRITTE) for (const w of s.wege) delete Z.zahlen[A.schluessel(s.id, w.k, 'm')];
       for (const k of trocken()) delete Z.zahlen[k];
-      Object.assign(Z, { plan: null, tempo: {}, gut: null });
+      Object.assign(Z, { plan: null, tempo: {}, gut: null, reicht: {} });
       merke();
       return true;
     }
@@ -723,6 +744,13 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       if (d.mess === 'planen-o') Z.plan = f;
       else if (f) Z.tempo[d.mess] = f;
       else delete Z.tempo[d.mess];
+      merke();
+      return true;
+    }
+    if (d.menge && e.type === 'change') {
+      const v = FMESSEN.menge(E(), d.menge, parseFloat(String(t.value).replace(',', '.')));
+      if (v) Z.reicht[d.menge] = v;
+      else delete Z.reicht[d.menge];
       merke();
       return true;
     }

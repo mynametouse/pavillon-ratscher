@@ -3,7 +3,7 @@
 // with a machine, by itself (fert/fert_wege.js) – and what they cost: minutes of work, minutes of the machine, waiting, power, room, money. The answer to the question
 // is not „the router“ but where it jams – and what the machines that are there can do better (Falko, 24.12.2026, 12:15).
 //   FABLAUF.SCHRITTE          the steps with their ways            FABLAUF.STUFEN  five ready ways through all of them
-//   FABLAUF.rechne(E)         E = { B, mass, wege, stunden, satz, liter, laden, magazin, zahlen } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, kosten, … }
+//   FABLAUF.rechne(E)         E = { B, mass, wege, stunden, satz, liter, laden, magazin, zahlen, tempo, plan, gut, reicht } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, kosten, … }
 //   FABLAUF.stufe(id, E)      … for a ready stage       .lohnt(a, b)  from how many boards on b pays against a
 //   FABLAUF.tipps(E)          { da, neu }: the proposals one by one – is it so already, minutes a board, more boards, price, after how many boards it is paid
 //   FABLAUF.je(s, W, B)       what a way costs for one board: { m, a, w, p, e: its share of setting up }; B may carry plan, tempo, laden
@@ -90,11 +90,28 @@ export const FABLAUF = (() => {
     const M = mass(FBRETT.ok(B), { laden });
     return (2 * weg(NACH.get('planen-o'), 'trommel').m * M.zug * M.n) / 60;
   }
-  // ---- their own orders (December 2026): a bucket of 5 kg D3 for 29.99 €, 2.5 litres of linseed oil varnish for 29.95
-  const JE_KG = 29.99 / 5,
-    JE_L = 29.95 / 2.5;
-  // what lies in every parcel (their shop says so): a bottle of 50 ml – 24 of them for 19.97 € –, the oil in it, a sanding sponge and a cloth (these two assumed)
-  const SET = { flasche: 19.97 / 24, oel: 0.05 * JE_L, tuch: 0.65 };
+  // ---- their own orders (December 2026): a bucket of 5 kg D3, a litre of linseed oil varnish (2.5 l for 29.95), a pair of belts for the drum sander, a disc (80 for 16.99); the
+  // band of the saw as a builder's market has it
+  const EIMER = 29.99,
+    JE_L = 29.95 / 2.5,
+    PAAR = 30,
+    SCHEIBE = 16.99 / 80,
+    SAEGEBAND = 56;
+  // ---- how long it lasts (V38; Falko, 24.12.2026, 21:02: „Und du denkst, der Verbrauchsmaterialverbrauch ist realistisch inkl. Kosten?“). The first guesses were what a data
+  // sheet says; these are set against what is really bought for the wood that is really sawn. Whoever knows better types his own (E.reicht, fert/fert_messen.js). All of them for
+  // the middle board and its block: 20 boards, 4.16 m² of joints
+  const REICHT = {
+      leim: 1.4, // blocks for a bucket – a sixth of it goes into the joints, the rest dries up or stays in it
+      oel: 0.45, // litres for a square metre of outside: two coats on end grain and what stays in the rag
+      baender: 2, // blocks for a pair of belts
+      scheiben: 2.9, // discs for a board
+      saegeband: 3, // blocks for a band
+      benzin: 1, // so many times what the generator is reckoned to drink
+      tuch: 1.2, // € for the sponge (three of them 2.95 in a builder's market) and the cloth in a parcel
+    },
+    MITTE = { n: 20, fuge: 4.16, flaeche: (398 * 250) / 150000 };
+  // what lies in every parcel (their shop says so): a bottle of 50 ml – 24 of them for 19.97 € –, the oil in it, a sanding sponge and a cloth (REICHT.tuch)
+  const SET = { flasche: 19.97 / 24, oel: 0.05 * JE_L };
   // ---- what is used up grows with the board (Falko, 24.12.2026, 19:17: „Je Größe ist doch entscheidend“). The numbers of the ways are for 50 × 30 × 3.5 cm: paper, belts and
   // the band of the saw go with the faces, cutters with the way round, the oil with all of its outside, the carton comes in three sizes (their own orders, December 2026)
   const KARTON = [
@@ -110,20 +127,24 @@ export const FABLAUF = (() => {
   };
   // the parts of it, as one reads them: glue, oil, what sands, what cuts, what it is packed in
   const TEIL = { leimen: 'leim', oelen: 'oel', raeuchern: 'oel', 'planen-o': 'schleif', 'planen-u': 'schleif', schleifen: 'schleif', fein: 'schleif', verpacken: 'karton' }; // prettier-ignore
-  function verbrauch(s, W, B, M) {
-    if (s.id === 'leimen') return W.vb + ((M.P.leim / 1000) * JE_KG) / M.n;
+  function verbrauch(s, W, B, M, R = REICHT) {
+    const block = (eur, n) => ((eur / n / MITTE.n) * M.flaeche) / MITTE.flaeche; // € of a board, of something that lasts for n blocks and wears with the face
+    if (s.id === 'leimen') return (((EIMER / R.leim) * M.P.fugen * M.P.fuge) / MITTE.fuge + W.vb) / M.n;
+    if (s.id === 'saegen') return block(SAEGEBAND, R.saegeband);
     if (s.id === 'verpacken') return max(0, W.vb - MITTEL) + karton(B);
-    if (s.id === 'oelen' || s.id === 'raeuchern') return (W.vb * aussen(B.l, B.b, B.h)) / aussen(500, 300, 35);
+    if (s.id === 'oelen') return W.oel * R.oel * (aussen(B.l, B.b, B.h) / 1e6) * JE_L;
+    if (s.id === 'raeuchern') return (W.vb * aussen(B.l, B.b, B.h)) / aussen(500, 300, 35);
     // (the joiner asks for his half hour a block, whatever comes out of it; vb is for twenty boards)
     if (W.k === 'lohn') return (W.vb * 20) / M.n;
-    if (trommel(s, W)) return (W.vb * M.flaeche * M.P.mehr) / FBLOCK.SAEGE.mehr;
+    if (W.band) return W.band * block(PAAR, R.baender) * (trommel(s, W) ? M.P.mehr / FBLOCK.SAEGE.mehr : 1);
+    if (W.scheiben) return (W.scheiben * R.scheiben * SCHEIBE * M.flaeche) / MITTE.flaeche;
     return W.vb * (s.je === 'umfang' ? M.umfang * runden(s, B) : s.je === 'stueck' ? 1 : M.flaeche);
   }
   // (without the Swiss edge the small router goes round the board a second time, below; turning it over is half the handling)
   const runden = (s, B) => (s.runden ? s.runden(B) : 1);
   // so many times as long as estimated a step takes them, whichever way they do it (fert/fert_messen.js). What a machine does by itself has its own pace
   const tempo = (E, s, W) => (W.cnc || W.art === 'auto' ? 1 : (E.tempo && E.tempo[s.id]) || 1);
-  function je(s, W, B, M = mass(B, Object.assign({}, W.plan, { laden: B.laden }))) {
+  function je(s, W, B, M = mass(B, Object.assign({}, W.plan, { laden: B.laden })), R = REICHT) {
     const f = wieviel(s, W, M),
       um = runden(s, B),
       fix = W.fix || 0,
@@ -134,7 +155,7 @@ export const FABLAUF = (() => {
       e: (t * W.r * (trommel(s, W) ? M.plan : 1)) / M.n, // setting up, shared by the boards of the block
       w: W.w,
       p: W.p * (W.ganz ? M.n : 1),
-      vb: verbrauch(s, W, B, M),
+      vb: verbrauch(s, W, B, M, R),
     };
   }
   const schluessel = (s, k, f) => `${s}.${k}.${f}`;
@@ -145,6 +166,7 @@ export const FABLAUF = (() => {
       Z = E.zahlen || {},
       magazin = E.magazin || VOR.magazin,
       wege = Object.assign({}, STUFEN[0].wege, E.wege || {}),
+      reicht = Object.assign({}, REICHT, E.reicht),
       // (the router's program is made for a blank 3 mm thicker)
       M = mass(
         Object.assign({}, B, { plan: E.plan }),
@@ -162,7 +184,7 @@ export const FABLAUF = (() => {
     for (const s of SCHRITTE) {
       const W = weg(s, wege[s.id]),
         da = !s.wenn || s.wenn(B),
-        q = je(s, W, B, M),
+        q = je(s, W, B, M, reicht),
         t = tempo(E, s, W),
         z = {
           id: s.id,
@@ -300,10 +322,10 @@ export const FABLAUF = (() => {
     // ---- money and power
     // (the machines run on a petrol generator, one after the other: Falko, 24.12.2026, 16:29. What it drinks: fert/fert_strom.js)
     const preis = E.liter == null ? VOR.liter : E.liter, // € for a litre of petrol
-      kraft = FSTROM.brett({ schritte, cnc, preis }),
+      kraft = FSTROM.brett({ schritte, cnc, preis, durst: reicht.benzin }),
       kwh = kraft.kwh;
     // (the router's own cutters: planing goes with the faces, the rest with the way round)
-    const teile = { leim: 0, oel: 0, schleif: 0, schnitt: cnc ? (0.9 * (M.flaeche + M.umfang)) / 2 : 0, karton: 0, set: SET.flasche + SET.oel + SET.tuch }; // prettier-ignore
+    const teile = { leim: 0, oel: 0, schleif: 0, schnitt: cnc ? (0.9 * (M.flaeche + M.umfang)) / 2 : 0, karton: 0, set: SET.flasche + SET.oel + reicht.tuch }; // prettier-ignore
     for (const z of schritte) teile[TEIL[z.id] || 'schnitt'] += z.vb;
     const L = maschinen(wege, B),
       eur = [0, 0];
@@ -373,6 +395,8 @@ export const FABLAUF = (() => {
       kwh,
       kraft, // { kwh, std, liter, eur, masch } of one board, all of it from the generator
       preis,
+      durst: reicht.benzin,
+      reicht, // how long things last: REICHT with their own numbers over it
       // what one board costs: { eiche, lieferung, vb: all that is used up, teile: { leim, oel, schleif, schnitt, karton, set } of it, strom: the generator's petrol, arbeit, alles }
       strom,
       kosten: { eiche, lieferung, vb, teile, strom, arbeit, alles: eiche + lieferung + vb + strom + arbeit },
@@ -492,8 +516,8 @@ export const FABLAUF = (() => {
       { eiche, lieferung, teile: T, strom } = J.kosten,
       B = J.B,
       n = `${P.n} Bretter`,
-      ml = (aussen(B.l, B.b, B.h) / 1e6) * 300,
-      scheiben = J.S.schleifen.vb + J.S.fein.vb,
+      ml = (aussen(B.l, B.b, B.h) / 1e6) * J.reicht.oel * J.S.oelen.W.oel * 1000,
+      scheiben = ['schleifen', 'fein'].reduce((m, id) => m + (J.S[id].W.scheiben ? J.S[id].vb : 0), 0),
       rauch = J.S.raeuchern.da,
       // (what is nothing is not named)
       reihe = L =>
@@ -507,7 +531,7 @@ export const FABLAUF = (() => {
       { id: 'schleif', name: 'Schleifmittel', eur: T.schleif, wie: reihe([['Bänder', T.schleif - scheiben], ['Scheiben', scheiben]]) }, // prettier-ignore
       { id: 'schnitt', name: 'Fräser und Sägebänder', eur: T.schnitt, wie: `davon das Sägeband ${cent(J.S.saegen.vb)} €` }, // prettier-ignore
       { id: 'karton', name: 'Karton und Papier', eur: T.karton, wie: reihe([['Karton', karton(B)], ['Papier und Klebeband', T.karton - karton(B)]]) }, // prettier-ignore
-      { id: 'set', name: 'Pflegeset', eur: T.set, wie: reihe([['Flasche', SET.flasche], ['50 ml Öl', SET.oel], ['Schwamm und Tuch', SET.tuch]]) }, // prettier-ignore
+      { id: 'set', name: 'Pflegeset', eur: T.set, wie: reihe([['Flasche', SET.flasche], ['50 ml Öl', SET.oel], ['Schwamm und Tuch', J.reicht.tuch]]) }, // prettier-ignore
       { id: 'strom', name: 'Benzin für den Strom', eur: strom, wie: `${zahl(J.kraft.liter, 2)} Liter zu ${cent(J.preis)} €` }, // prettier-ignore
     ].filter(q => q.id !== 'lieferung' || q.eur > 0.004);
   }
@@ -521,7 +545,9 @@ export const FABLAUF = (() => {
     ANFANG,
     stand,
     VOR,
-    EURO: { leim: JE_KG, oel: JE_L }, // a kilo, a litre
+    EIMER, // € for 5 kg of glue
+    REICHT,
+    MITTE,
     FRAES,
     rechne,
     stufe,

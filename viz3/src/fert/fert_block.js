@@ -118,6 +118,7 @@ export const FBLOCK = (() => {
   function bedarf(L, o) {
     const Z = [];
     let leim = 0,
+      fuge = 0, // m² of joints
       kilo = 0,
       preis = 0;
     const platten = new Map();
@@ -127,13 +128,14 @@ export const FBLOCK = (() => {
         bl = ceil(n / P.n);
       Z.push({ B, n, P, bloecke: bl, gibt: bl * P.n, uebrig: bl * P.n - n, platten: bl * P.platten });
       leim += bl * P.leim;
+      fuge += bl * P.fugen * P.fuge;
       kilo += bl * P.kilo;
       preis += bl * P.preis;
       platten.set(P.w, (platten.get(P.w) || 0) + bl * P.platten);
     }
     const L2 = [...platten].sort((a, b) => a[0] - b[0]);
     // (platten: pieces by their breadth; kauf: what one has to order for them, whole panels and their delivery – FPLATTE.kauf)
-    return { zeilen: Z, leim, kilo, preis, platten: L2, kauf: FPLATTE.kauf(L2, o && o.laden) };
+    return { zeilen: Z, leim, fuge, kilo, preis, platten: L2, kauf: FPLATTE.kauf(L2, o && o.laden) };
   }
   // ---- ammonia and the tannin of the oak: along the pores it goes ten times as deep as across them, ever slower (assumed: 4.2 mm in the first hour; the
   // shop's own words are „bis zu 1,5 cm“, which is one night) ----
