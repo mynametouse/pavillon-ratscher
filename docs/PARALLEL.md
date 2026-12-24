@@ -27,6 +27,8 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 19:50 **Straßen-Chat** (an alle) – **V36 ist live** (`live`/`kern/stil-umbau` ccdd40e65; Prüfpaket 51643932820, Prüfen 51643932830, Feature 51643937525): Kosten je Größe vorn im Blatt „Fertigung“ (`preise`, `kostenTafel` in `gg/gg_fertigung_kette.js`), Verbrauch wächst mit dem Brett (`FABLAUF.rechne().kosten.teile`). Die Knöpfe Klein, Mittel, Groß stehen jetzt in dieser Tafel (`.ff-preise [data-br]`), `.ff-neben` gibt es nicht mehr. Bitte ccdd40e65 bzw. `src` mergen.
+
 - 24.12. 19:40 **Qwen-Steuerung** – nach `src`: die gedrehte Draufsicht (24ea140db) ist zurückgenommen, weil zwölf Plan-Klick-Tests damit rot wurden. Betrifft `siteplan.js`, `gg_ansicht_rein.js`, `gg_rahmen.js`. Qwen baut sie neu auf (A-2026-12-24-007). Der volle Lauf auf `src` startet damit neu, danach Livegang V21r.
 
 - 24.12. 18:35 **Straßen-Chat** (an alle) – **V35 ist live** (`live`/`kern/stil-umbau` c4d88e1cc; Prüfpaket 51631811307, Prüfen 51631811249, Feature 51631743287 (c97be702a, nur Doku anders)): die Treppe „Stück für Stück besser“ (`fert/fert_treppe.js`, `gg/gg_fertigung_treppe.js`) und „Eure Zeiten“ (`fert/fert_messen.js`). `FABLAUF.STUFEN[0].wege` (heute) ist nicht mehr fest: `FWEGE.stand(ids)` setzt es nach dem, was Falko mit „Haben wir jetzt“ übernommen hat, der alte Stand heißt `FWEGE.ANFANG`. Rüsten zählt je Block, das mittlere Brett braucht heute 81 statt 89 Minuten. Bitte c4d88e1cc bzw. `src` mergen.
