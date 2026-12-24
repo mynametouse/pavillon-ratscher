@@ -252,3 +252,5 @@ Mittleres Brett (39,8 × 25 × 3 cm): heute 81 Minuten und 58 € (bis V34: 89 M
 Prüfungen: `viz3/test/unit/fert_treppe.test.mjs`, `viz3/test/unit/fert_messen.test.mjs`, `natur_fertigung:kette` (Treppe, Schalter, „Haben wir jetzt“, eigene Zeiten).
 
 **V34 online seit 24.12.2026, 18:05** (c590599bd): Prüfpaket 51626440915, Prüfen 51626440953, Feature 51626446263.
+
+**V35 online seit 24.12.2026, 18:35** (c4d88e1cc): Prüfpaket 51631811307, Prüfen 51631811249, Feature 51631743287 (c97be702a, nur Doku anders).
