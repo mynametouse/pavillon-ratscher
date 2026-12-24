@@ -1236,7 +1236,7 @@ export const GGFBLOCK = (() => {
   const steht = () => !o0.steht || o0.steht();
   function schluss() {
     const P = S.A.P,
-      J = FABLAUF.rechne({ B: S.B, wege: S.wege }),
+      J = FABLAUF.rechne({ B: S.B, wege: S.wege, plan: o0.plan }),
       weiter = S.A.rauch ? 'rauch' : 'oel',
       wort = S.A.rauch ? 'räuchern' : 'ölen';
     if (S.halt && !steht())
@@ -1438,7 +1438,7 @@ export const GGFBLOCK = (() => {
           we.saegen
         ).plan || {};
     if (we['planen-o'] !== 'cnc') B.mehr = we.zugabe || 0; // (so many millimetres thicker the blanks are sawn)
-    const MIN = Object.fromEntries(FABLAUF.rechne({ B, wege: we }).schritte.map(q => [q.id, q.m])),
+    const MIN = Object.fromEntries(FABLAUF.rechne({ B, wege: we, plan: o.plan }).schritte.map(q => [q.id, q.m])),
       A = (S.A = FBLOCK.ablauf(B, {
         rauch: B.holz === 'raeucher',
         presse: we.leimen === 'zwingen' ? 'zwingen' : 'rahmen',

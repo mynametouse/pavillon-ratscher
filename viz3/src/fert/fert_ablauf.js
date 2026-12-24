@@ -7,6 +7,7 @@
 //   FABLAUF.stufe(id, E)      … for a ready stage       .lohnt(a, b)  from how many boards on b pays against a
 //   FABLAUF.tipps(E)          { da, neu }: the proposals one by one – is it so already, minutes a board, more boards, price, after how many boards it is paid
 //   FABLAUF.je(s, W, B)       what a way costs for one board: { m, a, w, p }
+//   FABLAUF.planen(B)         hours at the drum sander for all the blanks of a block, today's way – what one can time oneself; E.plan: so many times as long it really takes
 //   FABLAUF.maschinen(wege)   what has to stand there: [{ typ, o, n }]        .allein(E)  the router alone against today's shop: price, minutes, boards
 // The router's minutes come from its program (FBAHN), everything else is ASSUMED (fert/fert_wege.js). Prices and sizes of the machines: WSMASCH, FERTIGUNG. One's own
 // numbers go over all of them (E.zahlen, 'schleifen.hand.m': 18).
@@ -60,11 +61,17 @@ export const FABLAUF = (() => {
       flaeche: (B.l * B.b) / 150000,
       umfang: (B.l + B.b) / 800,
       stueck: 1,
+      plan: B.plan || 1,
     };
+  }
+  // both sides of every blank, board after board as today
+  function planen(B) {
+    const M = mass(FBRETT.ok(B));
+    return (2 * weg(NACH.get('planen-o'), 'trommel').m * M.flaeche * M.n) / 60;
   }
   const JE_KG = 8; // € for a kilo of glue from the big bucket (assumed)
   function je(s, W, B, M = mass(B, W.plan)) {
-    const f = M[s.je] * (/^planen/.test(s.id) && TROMMEL.includes(W.k) ? M.P.mehr / FBLOCK.SAEGE.mehr : 1);
+    const f = M[s.je] * (/^planen/.test(s.id) && TROMMEL.includes(W.k) ? (M.plan * M.P.mehr) / FBLOCK.SAEGE.mehr : 1);
     return {
       m: W.m * f + (W.block || 0) / M.n + (s.plus ? s.plus(B, W) : 0),
       a: W.a * (s.je === 'stueck' ? 1 : f),
@@ -84,7 +91,7 @@ export const FABLAUF = (() => {
       wege = Object.assign({}, STUFEN[0].wege, E.wege || {}),
       // (the router's program is made for a blank 3 mm thicker)
       M = mass(
-        B,
+        Object.assign({}, B, { plan: E.plan }),
         Object.assign({}, weg(NACH.get('saegen'), wege.saegen).plan, {
           mehr: wege['planen-o'] === 'cnc' ? 0 : wege.zugabe,
         })
@@ -412,6 +419,8 @@ export const FABLAUF = (() => {
     tipps,
     schluessel,
     je,
+    planen,
+    TROMMEL,
     weg,
     masch,
     round,

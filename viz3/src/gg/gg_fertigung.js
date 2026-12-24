@@ -74,7 +74,10 @@ export const GGFERTIGUNG = (() => {
       try {
         FBLENDE(() =>
           GGFBLOCK.zeig(
-            Object.assign({ B: K.Z.B, wege: K.wege(), fraese, stelle, steht: () => !!meine('fert-fraese') }, o)
+            Object.assign(
+              { B: K.Z.B, wege: K.wege(), plan: K.Z.plan || 1, fraese, stelle, steht: () => !!meine('fert-fraese') },
+              o
+            )
           )
         );
         if (GGFBLOCK.S.an) return;

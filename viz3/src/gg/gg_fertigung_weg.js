@@ -364,7 +364,15 @@ export const GGFWEG = (() => {
     });
     if (S.M.length < 2) return false;
     S.H = halle ? { x: halle.x, y: halle.y, az: halle.az, w: o.w, d: o.d } : null;
-    S.J = FABLAUF.rechne({ B: Z.B, wege: st.wege, stunden: Z.stunden, satz: Z.satz, strom: Z.strom, zahlen: Z.zahlen });
+    S.J = FABLAUF.rechne({
+      B: Z.B,
+      wege: st.wege,
+      stunden: Z.stunden,
+      satz: Z.satz,
+      strom: Z.strom,
+      zahlen: Z.zahlen,
+      plan: Z.plan || 1,
+    });
     S.L = FWEG.halte(
       S.J,
       S.M.map(q => q.typ)
