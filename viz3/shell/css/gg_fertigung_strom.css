@@ -15,3 +15,4 @@
 .ff-km thead td { color: var(--muted); }
 .ff-km td { font-size: 12px; }
 .ff-kraft .ff-knoepfe { margin: 10px 0 6px; }
+.ff-kraft a { color: inherit; text-underline-offset: 2px; }
