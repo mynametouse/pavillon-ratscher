@@ -60,7 +60,8 @@ export const GGFEUER = (() => {
   // natur-aussen: a fire in the open lights up what is near it by itself (gg_dinge_abend.js), not through the lamp the rooms share
   const draussen = q => {
     const l = L(q.id);
-    return !!l && (l.it.typ === 'ding' || (q.art === 'feuer' && !(l.B.innen.raum && l.B.innen.raum.tuer)));
+    const R = l && l.B.innen && l.B.innen.raum; // (natur-geniessen: a barbecue has no room at all)
+    return !!l && (l.it.typ === 'ding' || (q.art === 'feuer' && !(R && R.tuer)));
   };
   function licht(q, an) {
     if (an && !q.rec) {
@@ -137,7 +138,9 @@ export const GGFEUER = (() => {
     const l = L(q.id),
       w = l && welt(q, q.x, q.y, q.z);
     if (!w) return;
-    const g = q.zuber ? 0.45 : 1,
+    // (gross: a small one – the barbecue, the flame of a cooker: gg/gg_geniessen_tun.js)
+    const g = q.gross || (q.zuber ? 0.45 : 1),
+      klein = q.zuber || g < 0.6,
       z = w[2] - 0.17 * g,
       Pk = [],
       sd = (q.x * 3.1 + q.y * 1.7 + 7) % 1;
@@ -166,7 +169,7 @@ export const GGFEUER = (() => {
       b: 0.4 * g,
       s: sd,
     });
-    if (!q.zuber) {
+    if (!klein) {
       Pk.push({ a: 'rauch', p: [w[0], w[1], z + 0.6], w: 1.5, h: 3.7, k: 1, fl: 0, s: sd });
       for (let i = 0; i < 16; i++)
         Pk.push({
@@ -180,8 +183,8 @@ export const GGFEUER = (() => {
     GGSCHEIN.frei(k, Pk, [
       {
         p: [w[0], w[1], z + 0.45 * g],
-        cd: q.zuber ? 7 : 34,
-        w: q.zuber ? 4.5 : 10,
+        cd: q.zuber ? 7 : klein ? 16 * g : 34,
+        w: klein ? 4.5 : 10,
         gr: 0.5 * g,
         fl: 0.55,
         c: 0xff9f4a,
@@ -553,6 +556,11 @@ export const GGFEUER = (() => {
     aufguss,
     dusche,
     klang,
+    // natur-geniessen: it goes out
+    loesche: key => {
+      const q = Q.get(key);
+      if (q && q.brennt) aus(q);
+    },
     wolken: () => FELDER.map(F => (F ? F.L.length : 0)), // how many wisps are in the air: [smoke, steam]
     zustand: key => {
       const q = Q.get(key);

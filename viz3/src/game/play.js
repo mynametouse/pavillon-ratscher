@@ -536,6 +536,8 @@ export const PLAY = (() => {
       (S.seat && (S.seat.kind === 'ride' || S.seat.drive))
     )
       return null;
+    // natur-geniessen: only what one stands before and looks at, none of the planner's tools (gg/gg_geniessen.js)
+    if (window.GGGENUSS && window.GGGENUSS.an) return window.GGGENUSS.waehle(candidates());
     const [fx, fy] = fwd();
     let best = null,
       bs = 1e9;
@@ -853,6 +855,7 @@ export const PLAY = (() => {
   // ---- thoughts (no voice): a subtitle line in italics ----
   function think(text, ms) {
     if (!sb || !text) return;
+    if (window.GGGENUSS && window.GGGENUSS.still()) return; // natur-geniessen: the planner's advice waits
     sb.textContent = text;
     sb.classList.add('think');
     sb.hidden = false;
@@ -958,6 +961,7 @@ export const PLAY = (() => {
   const _v = new THREE.Vector3();
   // (vor, v26: how far away the door is that lies under the pointer, 0: none – then only what is in front of it counts)
   function tap(e, ray, vor = 0) {
+    if (window.GGGENUSS && window.GGGENUSS.an) return window.GGGENUSS.klick(); // natur-geniessen: a click does what E does
     if (P.mode !== 'walk' || S.hold || (S.seat && S.seat.drive) || (typeof PLAN !== 'undefined' && PLAN.on))
       return false;
     const r = cv.getBoundingClientRect(),

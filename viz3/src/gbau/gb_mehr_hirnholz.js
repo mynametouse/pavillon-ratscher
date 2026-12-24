@@ -2460,6 +2460,7 @@ export const HIRNHOLZ = (() => {
     });
     phasen(B, 'kueche');
     B.info.module = Ar;
+    B.info.platz = L.map((C, i) => ({ a: Ar[i], x: r2(C.x), y: r2(C.y), w: r2(C.w) })); // natur-geniessen: where one stands to cook, to wash one's hands
     B.info.lauf = lauf;
     B.feuer2 = ah > 0;
     return B;
