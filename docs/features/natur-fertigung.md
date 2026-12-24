@@ -188,3 +188,5 @@ Einheitentests in `viz3/test/unit/`: `fert_hand` (Reihenfolge, das Brett wird nu
 **V29a online seit 24.12.2026, 12:28** (7c0316dcb): Prüfpaket 51572022604, Prüfen 51572022417, Feature 51572022224.
 
 **V29b online seit 24.12.2026, 13:32** (0f6748dba): Prüfpaket 51582109847, Prüfen 51582109846, Feature 51582115631.
+
+**V30 online seit 24.12.2026, 14:56** (f7e45b4b0): Prüfpaket 51595702140, Prüfen 51595702188, Feature 51595701784 (block), 51593121108 (hand), 51590423503 (übrige Teile).
