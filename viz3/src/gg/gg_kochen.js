@@ -321,8 +321,8 @@ export const GGKOCHEN = (() => {
     for (const k of ['hubert', 'ronald'])
       if (N && N[k] && N[k].fig && N[k].fig.g.visible && nah(N[k].x, N[k].y))
         L.push(k === 'hubert' ? 'Hubert' : 'Ronald');
-    const ga = window.GGGAESTE && safe(() => GGGAESTE.leute && GGGAESTE.leute(), null);
-    for (const q of ga || []) if (nah(q.x, q.y)) L.push(q.name || 'Der Gast');
+    const F = window.GGGAESTE && GGGAESTE.S.stand === 'laeuft' ? GGGAESTE.S.F : null;
+    for (const a of (F && F.G) || []) if (/^(sitzt|steht|setzt)$/.test(a.zust) && nah(a.x, a.y)) L.push(a.name);
     return L.slice(0, 6);
   }
   // ================================================ the cooking ================================================

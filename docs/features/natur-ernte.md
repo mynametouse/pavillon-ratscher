@@ -51,6 +51,27 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
 - Danach ist der Tisch neben dem Feuer gedeckt: Schüsseln, Becher, Brot, Ringelblumen, eine Kerze. E: hinsetzen und essen.
 - Tee aus frischem oder selbst getrocknetem Kraut (Pfefferminze, Salbei, Thymian, Lavendel, Ringelblume, Rosmarin, Hagebutte): „Aufgießen“, dann trinken.
 
+## Korb und Kochen (V40)
+
+Falko, 24.12.2026: „es wäre doch schön wenn ich meinen sammelkorb wenn ich essen im garten sammle auch wieder abstellen kann (bisher geht das nicht) oder wenn
+ich damit in der küche etwas schönes kochen könnte.“
+
+**Den Korb abstellen: Q.** Zu Fuß, mit dem Korb am Arm, zum Gartentisch, zur Bank, zur Arbeitsplatte oder einfach ins Gras schauen. Ein heller Ring zeigt, wo er
+stehen wird, daneben steht „Korb abstellen · Q“. Ohne Ring geht Q auch: dann steht er vor deinen Füßen. Er bleibt dort, gefüllt wie er ist, auch nach dem
+Neuladen, und du hast die Hände frei für Türen, Stühle und Werkzeug. Daneben nimmt **E** ihn wieder mit. Steht er beim Pflücken neben dir, kommt die Ernte
+gleich hinein.
+
+**Kochen.** Den Korb in einer Küche auf die Arbeitsplatte stellen. Die Küche zeigt dann bis zu drei Gerichte, die genau das hergibt, was im Korb liegt, das beste
+zuerst: **E** kocht das erste, **2** und **3** die anderen. Schon eine Handvoll reicht – ein paar Kräuter werden Kräuterbutter-Brot oder Tee, Beeren werden
+Beerenquark, dazu gibt es Salat, Suppe, Eintopf, Gemüsepfanne, Ofengemüse, Pellkartoffeln, Kompott und Obstkuchen. Man wäscht, schneidet, gibt es in Topf,
+Pfanne, Schüssel oder Ofen, rührt um und richtet an; Q überspringt das Zuschauen.
+
+**Essen.** Der Teller steht fertig auf der Platte. **E** nimmt ihn, dann hinaustragen, mit **Q** auf den Gartentisch stellen, **E** setzt dich dazu und isst. Wer
+am Tisch sitzt oder daneben steht, isst mit. Leere Teller räumt E ab.
+
+**Welche Küchen:** der Bungalow (die Arbeitsplatte neben der Spüle), der Wohnwagen im Carport, jede „Kleine Küche“ aus der Bibliothek und jede Außenküche mit Kochstelle.
+Einen Ofen für Ofengemüse und Kuchen hat nur der Bungalow. Im Holzhaus steht heute keine Küche.
+
 ## Technik
 
 | Datei | |
@@ -66,7 +87,12 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
 | `gg/gg_ernte.js` | Orte der Ernte, Früchte am Baum, Pflücken, Korb, Blatt, Zeitsprung |
 | `gg/gg_ernte_kueche.js` | Regal, Etiketten, Kochen, Tisch, Essen, Dampf |
 | `gg/gg_ernte_hand.js` | die eigenen Hände (Arme aus `zombie/z_fp.js`) |
-| `shell/css/gg_ernte.css` | Stile |
+| `gplan/gp_teller_form.js` (rein) | V40: geschnittenes Gemüse, Messer, Topf, Pfanne, Form, die angerichteten Teller |
+| `gplan/gp_gerichte.js` (rein) | V40: was sich aus dem Korb kochen lässt, das beste zuerst |
+| `gg/gg_ablage.js`, `gg/gg_ablage_rein.js` (rein) | V40: der freie Platz, zu dem man schaut, aus dem, was dort wirklich gezeichnet ist |
+| `gg/gg_korb.js` | V40: Korb und Teller abstellen, mitnehmen, essen; gespeichert mit dem Erntestand |
+| `gg/gg_kochen.js` | V40: die Küchen, das Angebot, der Ablauf am Herd |
+| `shell/css/gg_ernte.css`, `gg_kochen.css` | Stile |
 
 Haken (mit `natur-ernte` markiert): `gplan/gplan_3d.js` (Küchenpflanzen, echte Früchte statt Punkten), `gbau/gb_3d.js` (Beete, was geerntet ist),
 `gbau/gb_flaeche.js` (Bepflanzung „Küchengarten“), `gplan/gplan_game.js` (die alte Pflege-Aktion „Ernten“ tritt zurück), `gplan/gplan_model.js` (Mengen für

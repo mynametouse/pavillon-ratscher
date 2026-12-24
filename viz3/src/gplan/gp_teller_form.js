@@ -835,21 +835,27 @@ export const GPTELLER = (() => {
         stueck(G, M, V, aussen(V, gitter(3, 2), mit), C);
       }
       // the fruit in two rows, overlapping
-      for (const [r, n] of [
-        [0.7, 2],
-        [0.38, 1],
-      ])
+      const sp = ART[s] && ART[s][0] === 'spalte';
+      for (const [r, n] of sp
+        ? [
+            [0.6, 3],
+            [0.3, 2],
+          ]
+        : [
+            [0.76, 3],
+            [0.51, 2],
+            [0.24, 1],
+          ])
         for (let i = 0; i < n; i++) {
-          const a = a0 + ((i + 0.5) / n) * (a1 - a0),
-            sp = ART[s] && ART[s][0] === 'spalte';
+          const a = a0 + ((i + 0.5) / n) * (a1 - a0);
           schnitz(
             G,
             reihe(
               M,
               an(cos(a) * r * KU.r, KU.h * (sp ? 0.8 : 0.84), sin(a) * r * KU.r),
               um.y(-a + (sp ? PI / 2 : R() * 6)),
-              sp ? um.x(PI / 2 - 0.5) : um.x(0.15 * (R() - 0.5)),
-              gross(sp ? 0.92 : ART[s] ? 1.1 : 1.05)
+              sp ? um.x(PI / 2 - 0.22) : um.x(0.15 * (R() - 0.5)),
+              gross(sp ? 0.8 : ART[s] ? 1.1 : 1.05)
             ),
             R,
             s,
