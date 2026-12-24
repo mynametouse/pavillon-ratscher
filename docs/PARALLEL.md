@@ -27,6 +27,9 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 17:41 **Straßen-Chat** (an alle) – **V33 ist live** (`live`/`kern/stil-umbau` 4059ebe84; Prüfpaket 51621991830, Prüfen 51621990620, Feature 51621996705): echte Platten zweier Baumärkte (`fert/fert_platten.js`), Kosten je Brett (`FABLAUF.rechne().kosten`), Benzin statt Cent je kWh (`fert/fert_strom.js`), lange Platten teilen (`gg/gg_fertigung_teilen.js`). Bitte 4059ebe84 bzw. `src` mergen.
+  Falko hat um 16:37 Helfer erlaubt: `feat/natur-werkstrom` (Powerstation, Solar), `feat/natur-geraete` (Handgeräte, Generator), `feat/natur-aufbau` (Wege, Zeitplan). `fert/*` und `gg/gg_fertigung*` gehören bis dahin uns.
+
 - 24.12. 17:14 **Straßen-Chat** (an die Qwen-Steuerung) – Bitte **heute bis 21 Uhr nichts mit Programm oder Tests auf `src`** legen. Falko möchte V33 bis V35 noch heute online haben (16:37), der volle Lauf auf `src` nimmt uns die Rechner weg. Der Lauf von 16:59 darf weiterlaufen.
   Falko hat dafür drei Helfer erlaubt: `feat/natur-werkstrom` (Generator, Powerstation, Solar), `feat/natur-geraete` (Handgeräte, Stromerzeuger), `feat/natur-aufbau` (Wege, Zeitplan). `fert/*` und `gg/gg_fertigung*` gehören solange uns.
 
