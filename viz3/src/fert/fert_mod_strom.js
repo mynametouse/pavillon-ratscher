@@ -13,7 +13,7 @@ export const FMSTROM = (() => {
       rahmen: '#b9521f',
       dunkel: '#2b3034',
       nah: '#17191a',
-      tank: '#1f2325',
+      tank: '#2b3033',
       alu: '#a3a9ac',
       stahl: '#7f878b',
       heiss: '#6e655c',
@@ -21,12 +21,13 @@ export const FMSTROM = (() => {
       blau: '#2a5fa3',
       grau: '#8d9599',
     };
+  const PX = 0.088;
   const AGG = {
     w: 0.7,
     d: 0.62,
     h: 0.58,
-    dose: { p: [-0.225, 0.262, 0.165], d: [0, 0.94, -0.34] },
-    cee: { p: [-0.105, 0.262, 0.165], d: [0, 0.94, -0.34] },
+    dose: { p: [-0.225 + PX, 0.262, 0.165], d: [0, 0.94, -0.34] },
+    cee: { p: [-0.105 + PX, 0.262, 0.165], d: [0, 0.94, -0.34] },
     auspuff: [0.2, -0.27, 0.3],
   };
   // a round tube through corners that are bent, not broken; zu: it closes
@@ -170,7 +171,7 @@ export const FMSTROM = (() => {
       N.stoff('matt');
       tafel('z', rund(0.56, 0.4, 0.05), 0.386, 0.4, F.tank, 0.004);
       tafel('z', rund(0.535, 0.375, 0.055), 0.4, 0.512, F.tank, 0.016);
-      tafel('z', rund(0.46, 0.3, 0.05), 0.512, 0.529, '#23282a', 0.009);
+      tafel('z', rund(0.46, 0.3, 0.05), 0.512, 0.529, '#30363a', 0.009);
       dreh('z', [-0.03, 0.02, 0], [[0.05, 0.529], [0.046, 0.536], [0.036, 0.538], [0.036, 0.566], [0.032, 0.571], [0, 0.571]], F.nah, { seg: 26 }); // prettier-ignore
       for (let i = 0; i < 16; i++)
         N.mit(reihe(an(-0.03, 0.02, 0), um.z((i / 16) * 2 * PI)), () => quader(0.0355, 0.0375, -0.0022, 0.0022, 0.541, 0.565, '#0d0f10', { f: 0 })); // prettier-ignore
@@ -178,34 +179,37 @@ export const FMSTROM = (() => {
       scheibe('z', [0.13, 0.05, 0.529], 0.0185, 0.0014, '#e9ebe6');
       N.mit(reihe(an(0.13, 0.05, 0), um.z(0.5)), () => quader(-0.001, 0.001, -0.004, 0.015, 0.5306, 0.5312, '#c02a1c', { f: 0 })); // prettier-ignore
       // ---- the panel under it: voltmeter, key, breaker, two sockets, a pair of clamps for 12 volts ----
-      N.stoff('lack');
-      tafel(
-        'y',
-        rund(0.31, 0.27, 0.02).map(q => [q[0] - 0.165, q[1] + 0.225]),
-        0.205,
-        0.25,
-        F.dunkel,
-        0.004
-      );
-      N.stoff('matt');
-      dreh('y', [-0.245, 0, 0.305], [[0.031, 0.25], [0.031, 0.257], [0.027, 0.259], [0.026, 0.2535], [0, 0.2535]], F.nah, { seg: 26 }); // prettier-ignore
-      scheibe('y', [-0.245, 0.2536, 0.305], 0.0255, 0.0002, '#eceee9');
-      for (let i = 0; i < 9; i++)
+      // (so far from the wheel that a plug goes past it)
+      N.mit(an(PX, 0, 0), () => {
+        N.stoff('lack');
+        tafel(
+          'y',
+          rund(0.31, 0.27, 0.02).map(q => [q[0] - 0.165, q[1] + 0.225]),
+          0.205,
+          0.25,
+          F.dunkel,
+          0.004
+        );
+        N.stoff('matt');
+        dreh('y', [-0.245, 0, 0.305], [[0.031, 0.25], [0.031, 0.257], [0.027, 0.259], [0.026, 0.2535], [0, 0.2535]], F.nah, { seg: 26 }); // prettier-ignore
+        scheibe('y', [-0.245, 0.2536, 0.305], 0.0255, 0.0002, '#eceee9');
+        for (let i = 0; i < 9; i++)
         N.mit(reihe(an(-0.245, 0, 0.297), um.y(-1.1 + i * 0.275)), () => quader(-0.0007, 0.0007, 0.2539, 0.2541, 0.021, 0.0255, F.nah, { f: 0 })); // prettier-ignore
-      N.mit(reihe(an(-0.245, 0, 0.297), um.y(0.28)), () => quader(-0.0006, 0.0006, 0.2541, 0.2543, 0, 0.0235, '#c02a1c', { f: 0 })); // prettier-ignore
-      N.stoff('metall');
-      zyl('y', [-0.165, 0, 0.305], 0.0115, 0.25, 0.2565, '#c3c8ca', { seg: 18 });
-      quader(-0.1665, -0.1635, 0.256, 0.283, 0.297, 0.313, '#d3d7d8', { f: 0.0006, k: 1 });
-      N.stoff('matt');
-      zyl('y', [-0.165, 0, 0.305], 0.013, 0.272, 0.292, F.nah, { seg: 14 });
-      quader(-0.118, -0.088, 0.25, 0.254, 0.285, 0.325, F.nah, { f: 0.001, k: 1 });
-      quader(-0.109, -0.097, 0.253, 0.263, 0.302, 0.317, '#d8dbd8', { f: 0.0012, k: 1 });
-      dose(N, -0.225, 0.25, 0.175, false);
-      dose(N, -0.105, 0.25, 0.175, true);
-      N.stoff('lack');
-      for (const [x, c] of [[-0.047, '#b3231d'], [-0.027, F.nah]]) zyl('y', [x, 0, 0.19], 0.0072, 0.25, 0.266, c, { seg: 12 }); // prettier-ignore
-      blatt('y', -0.062, -0.012, 0.29, 0.325, 0.2502, '#d9b52a', 1); // (the yellow sign: read the manual, fumes, not in the rain)
-      for (let i = 0; i < 3; i++) blatt('y', -0.058, -0.016 - i * 0.006, 0.296 + i * 0.009, 0.299 + i * 0.009, 0.2504, '#221e12', 1); // prettier-ignore
+        N.mit(reihe(an(-0.245, 0, 0.297), um.y(0.28)), () => quader(-0.0006, 0.0006, 0.2541, 0.2543, 0, 0.0235, '#c02a1c', { f: 0 })); // prettier-ignore
+        N.stoff('metall');
+        zyl('y', [-0.165, 0, 0.305], 0.0115, 0.25, 0.2565, '#c3c8ca', { seg: 18 });
+        quader(-0.1665, -0.1635, 0.256, 0.283, 0.297, 0.313, '#d3d7d8', { f: 0.0006, k: 1 });
+        N.stoff('matt');
+        zyl('y', [-0.165, 0, 0.305], 0.013, 0.272, 0.292, F.nah, { seg: 14 });
+        quader(-0.118, -0.088, 0.25, 0.254, 0.285, 0.325, F.nah, { f: 0.001, k: 1 });
+        quader(-0.109, -0.097, 0.253, 0.263, 0.302, 0.317, '#d8dbd8', { f: 0.0012, k: 1 });
+        dose(N, -0.225, 0.25, 0.175, false);
+        dose(N, -0.105, 0.25, 0.175, true);
+        N.stoff('lack');
+        for (const [x, c] of [[-0.047, '#b3231d'], [-0.027, F.nah]]) zyl('y', [x, 0, 0.19], 0.0072, 0.25, 0.266, c, { seg: 12 }); // prettier-ignore
+        blatt('y', -0.062, -0.012, 0.29, 0.325, 0.2502, '#d9b52a', 1); // (the yellow sign: read the manual, fumes, not in the rain)
+        for (let i = 0; i < 3; i++) blatt('y', -0.058, -0.016 - i * 0.006, 0.296 + i * 0.009, 0.299 + i * 0.009, 0.2504, '#221e12', 1); // prettier-ignore
+      });
       // ---- the two grips, folded down at the end without wheels ----
       N.stoff('lack');
       for (const s of [-1, 1]) rohr(gebogen([[0.335, s * 0.15, 0.43], [0.368, s * 0.15, 0.42], [0.366, s * 0.15, 0.2]], 0.03), 0.0115, F.rahmen, { seg: 10 }); // prettier-ignore
