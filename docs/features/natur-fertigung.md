@@ -72,7 +72,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
   - *Läden:* `fert/fert_platten.js` (FPLATTE) kennt Maße und Preise zweier Baumärkte (Bauhaus, Globus Suhl, Seiten vom 24.12.2026, Links in `FPLATTE.LADEN`). `wahl(w, laden)` nimmt die Platte, die für ihr Geld am meisten Block gibt: 80 cm, wo es sie gibt, sonst ein Drittel von 2,20 m. Der Block ist so hoch, wie die Stücke lang sind (`P.l`): Groß 73,1 cm statt 80, 15 Bretter statt 17.
     Breiten sind jetzt 20, 29,8 (halbe 60er), 40, 50, 60 cm; 30 cm gibt es in keinem der beiden Läden.
   - *Einkauf:* `FPLATTE.kauf` rechnet ganze Platten, übrige Stücke und die Lieferung (kurze Platten als Paket frei, lange per Spedition 29,90 € je Bestellung, im Markt selbst geholt 0 €). Die Falte „Der Block“ hat dafür zwei Knöpfe und vergleicht beide Läden.
-  - *Kosten je Brett:* `FABLAUF.rechne().kosten` = Eiche, Verbrauch, Benzin, Arbeit. Vorn stehen vier Zahlen und eine Zeile „Heute, Schneller, Mit Fräse“, einzeln steht es in der Falte „Kosten“. Mittleres Brett: 61, 40 und 33 € (davon Material 24, 20 und 21 €). Verbrauch mit Preisen vom Dezember 2026: Leim 6 €/kg, Leinölfirnis 12 €/l, Schleifscheibe 0,21 €, Karton 1 bis 1,20 €,
+  - *Kosten je Brett:* `FABLAUF.rechne().kosten` = Eiche, Verbrauch, Benzin, Arbeit. Vorn stehen drei Zahlen und darunter eine Zeile mit den Kosten „Heute, Schneller, Mit Fräse“, einzeln steht es in der Falte „Kosten“. Mittleres Brett: 61, 40 und 33 € (davon Material 24, 20 und 21 €). Verbrauch mit Preisen vom Dezember 2026: Leim 6 €/kg, Leinölfirnis 12 €/l, Schleifscheibe 0,21 €, Karton 1 bis 1,20 €,
     ein Paar Bänder für den Trommelschleifer 30 € für zwei Blöcke (angenommen).
   - *Strom:* Die Maschinen laufen am Stromerzeuger (Falko, 16:29). `fert/fert_strom.js` (FSTROM) rechnet Benzin statt Cent je Kilowattstunde: 1,2 l in der Stunde im Leerlauf, 0,5 l je kWh dazu (Datenblatt eines ähnlichen Geräts), 1,3-mal so lange wie die Maschinen selbst (angenommen). Der Regler heißt jetzt „Benzin je Liter“.
   - *Film:* Bei der großen Größe beginnt die Geschichte mit „6 lange Platten in je 3 Stücke sägen“ (`gg/gg_fertigung_teilen.js`, GGFTEIL): sechs Platten auf Böcken, zwei Latten darunter, Schiene, Handkreissäge, immer drei übereinander. Einer sägt, einer hält das Ende. Böcke, Schiene und Säge kommen aus `FMBLOCK`.
@@ -219,3 +219,13 @@ Einheitentests in `viz3/test/unit/`: `fert_hand` (Reihenfolge, das Brett wird nu
 **V31a online seit 24.12.2026, 15:48** (713fa217c): Prüfpaket 51604452242, Prüfen 51604452215, Feature 51604452259.
 
 **V32 online seit 24.12.2026, 16:39** (82c15afb3): Prüfpaket 51613023247, Prüfen 51613023259, Feature 51613023237.
+
+## V34: Strom, die echten Handgeräte, Aufbau und Zeitplan (24.12.2026)
+
+Drei Teile, je mit eigener Seite:
+
+- **Strom der Werkstatt:** [natur-fertigung-strom.md](natur-fertigung-strom.md). Benzin je Brett, die kleinste Powerstation für jede Maschine, Sonne im Juni, Oktober und Dezember, Preis und wann es bezahlt ist.
+- **Handgeräte und Stromerzeuger:** [natur-fertigung-geraete.md](natur-fertigung-geraete.md). Kantenfräse und Exzenterschleifer nach den Originalen, mit Kabel und Schlauch; der Stromerzeuger steht im Garten und versorgt im Film immer eine Maschine.
+- **Aufbau und Zeitplan:** [natur-fertigung-aufbau.md](natur-fertigung-aufbau.md). Ein Block auf der Uhr, allein oder zu zweit, die Wege auf dem Boden der Werkstatt, umstellen auf kurze Wege.
+
+Zusammengeführt: Die Spalten „Schneller“ und „Mit Fräse“ der Kosten je Brett rechnen mit der Stromquelle, die in der Falte „Strom“ gewählt ist (`GGFKETTE` `spalten`), „Heute“ rechnet mit dem Stromerzeuger. `FABLAUF.rechne().kraft` gibt Benzin und Laufzeit, `.preis` den Preis je Liter aus „Meine Zahlen“.
