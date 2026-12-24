@@ -48,7 +48,7 @@ tr{break-inside:avoid;height:9mm}thead tr{height:0}tr.sum td{font-weight:700;bor
 button{font:600 10.5pt system-ui;padding:2.2mm 5mm;border:0;border-radius:2mm;background:#1c1d1a;color:#fff;cursor:pointer}@media print{.nd{display:none}body{padding:0}}
 </style></head><body><p class="nd"><button type="button" data-druck>Drucken</button></p>
 <h1>Messblatt: ein Block, ${J.block.n} Bretter ${cm(B.l)} × ${cm(B.b)} × ${cm(B.h)} cm</h1>
-<p class="k">Beim Anfangen und Aufhören die Uhrzeit eintragen und wie viele mitmachen. Minuten sind die Dauer mal die Leute. Warten zählt nicht. Danach die letzte Spalte im Blatt „Fertigung“ unter „Messen“ eintippen.</p>
+<p class="k">Beim Anfangen und Aufhören die Uhrzeit eintragen und wie viele mitmachen. Minuten sind die Dauer mal die Leute. Warten zählt nicht. Danach die letzte Spalte im Blatt „Fertigung“ unter „Eure Zeiten“ eintippen.</p>
 <table><thead><tr><th>Schritt</th><th>geschätzt</th><th>von</th><th>bis</th><th>Leute</th><th>Minuten</th></tr></thead><tbody>${L.map(
       z =>
         `<tr><td>${esc(z.name)}<small>${esc(z.was)}</small></td><td>${de(z.min)} min</td><td></td><td></td><td></td><td></td></tr>`
