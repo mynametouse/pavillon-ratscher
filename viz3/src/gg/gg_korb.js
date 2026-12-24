@@ -448,19 +448,48 @@ export const GGKORB = (() => {
   // ---------------- eating ----------------
   // a seat at the plate, if there is one: today's and planned ones alike are entries of the action button
   function platzNehmen(t) {
-    let best = null;
+    const L2 = [];
     for (const a of KERN.acts()) {
       if (!/^(seat:|gginnen:|ggsitz)/.test(a.id || '') || a.id === 'gginnen:tun') continue;
-      const p = safe(() => (typeof a.pos === 'function' ? a.pos() : a.pos), null);
-      if (!p || hypot(p[0] - t.x, p[1] - t.y) > 1.05) continue;
+      const p = safe(() => (typeof a.pos === 'function' ? a.pos() : a.pos), null),
+        d = p ? hypot(p[0] - t.x, p[1] - t.y) : 9;
+      if (d > 1.9) continue;
       const l = safe(() => a.label(), null);
-      if (!l || !/setzen|hinsetzen|sitz|platz nehmen/i.test(l)) continue;
-      const d = hypot(p[0] - t.x, p[1] - t.y) + 0.6 * hypot(p[0] - P.x, p[1] - P.y);
-      if (!best || d < best.d) best = { a, d };
+      if (l && /setzen|hinsetzen|sitz|platz nehmen/i.test(l))
+        L2.push({ a, p, d, w: d + 0.6 * hypot(p[0] - P.x, p[1] - P.y) });
     }
-    if (!best) return false;
-    safe(() => best.a.run());
-    return !!PLAY.seat;
+    for (const s of L2.sort((a, b) => a.w - b.w).slice(0, 4)) {
+      // farther away than the arm: the plate comes along to that seat, if the same table reaches there
+      const hin =
+        s.d > 0.9
+          ? safe(
+              () =>
+                A.neben(form(t), { x: s.p[0], y: s.p[1], z: t.z, a: t.a }, (x, y) => {
+                  const q = hypot(x - s.p[0], y - s.p[1]);
+                  return q > 0.3 && q < 0.95;
+                }),
+              null
+            )
+          : t;
+      if (!hin) continue;
+      safe(() => s.a.run());
+      if (!PLAY.seat) continue;
+      if (hin !== t) {
+        Object.assign(t, { x: hin.x, y: hin.y, z: hin.z, a: (-(PLAY.seat.yaw || 0) * PI) / 180 });
+        zug({
+          obj: t.m,
+          d: 0.6,
+          von: t.m.position.clone(),
+          r0: t.m.rotation.y,
+          nach: v3(t.x, t.z, -t.y),
+          r1: t.a,
+          ende: () => (stell(t), klirr(0.6)),
+        });
+        speichere();
+      }
+      return true;
+    }
+    return false;
   }
   let essen = null;
   function iss(t) {
