@@ -22,7 +22,7 @@ import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FABLAUF = (() => {
   const { max, min, floor, ceil, round } = Math;
   const TAG = 1440;
-  const { SCHRITTE, BEI, GRUPPEN, STUFEN, TIPPS, NEU } = FWEGE;
+  const { SCHRITTE, BEI, GRUPPEN, STUFEN, TIPPS, NEU, ANFANG, stand } = FWEGE;
   const NACH = new Map(SCHRITTE.map(s => [s.id, s]));
   const FRAES = SCHRITTE.filter(s => s.wege.some(q => q.cnc)).map(s => s.id); // what the router's one program does
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
@@ -418,6 +418,8 @@ export const FABLAUF = (() => {
     STUFEN,
     TIPPS,
     NEU,
+    ANFANG,
+    stand,
     VOR,
     FRAES,
     rechne,

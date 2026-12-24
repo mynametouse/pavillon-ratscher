@@ -1321,16 +1321,34 @@ export const GGFBLOCK = (() => {
   }
   const de = (v, n = 0) => v.toLocaleString('de-DE', { maximumFractionDigits: n });
   const steht = () => !o0.steht || o0.steht();
+  // V35 (Falko, 24.12.2026, 17:17: „… erstmal digital beobachten möchten, wie wir heute herstellen“): how long this step takes for one board – and where it is done another way
+  // than today, how long it takes today
+  const SCHRITT = { teilen: 'platten', platten: 'platten', ausrichten: 'leimen', auflegen: 'leimen', pressen: 'leimen', hobeln: 'format', saeumen: 'format', 'trommel-o': 'planen-o', 'trommel-u': 'planen-u', fase: 'kante', rille: 'rille', schweizer: 'schweizer', g120: 'schleifen', wasser: 'waessern', k150: 'fein', k240: 'fein', k320: 'fein', oelen: 'oelen' }; // prettier-ignore
+  const zumWeg = id =>
+    SCHRITT[id] ||
+    (/^leim-/.test(id)
+      ? 'leimen'
+      : /^(scheibe-\d+|heben|spannen|gerade|tief|ausheben|brett|drauf|wieder|klotz)$/.test(id)
+        ? 'saegen'
+        : '');
+  function dauert(id) {
+    const k = zumWeg(id),
+      a = k && S.zeit.jetzt.S[k],
+      b = k && S.zeit.heute.S[k];
+    if (!a || !(a.m > 0.05)) return '';
+    return `${a.name}: ${de(a.m, 1)} Minuten je Brett${abs(a.m - b.m) >= 0.25 ? `, heute ${de(b.m, 1)}` : ''}`;
+  }
   function schluss() {
     const P = S.A.P,
-      J = FABLAUF.rechne({ B: S.B, wege: S.wege, plan: o0.plan }),
+      J = S.zeit.jetzt,
+      H = S.zeit.heute,
       weiter = S.A.rauch ? 'rauch' : 'oel',
       wort = S.A.rauch ? 'räuchern' : 'ölen';
     if (S.halt && !steht())
       return `<p><b>Die Fräse steht noch nicht.</b><span>Sie muss erst aufgebaut werden, dann läuft sie dort, wo du sie hinstellst.</span></p><button type="button" class="gg-btn acc" data-f="stelle">Fräse aufstellen</button><button type="button" class="gg-btn" data-kap="${S.A.hand ? 'hand' : weiter}">${S.A.hand ? 'Von Hand weiter' : 'Ohne Fräse weiter'}</button>`;
     if (S.halt)
       return `<div><b>${P.platten}</b><span>Platten,<br>${de(P.kilo)} kg</span></div><div><b>${P.n}</b><span>Rohlinge,<br>${de(P.dicke / 10, 1)} cm dick</span></div><button type="button" class="gg-btn acc" data-kap="fraesen">Einen Rohling fräsen</button><button type="button" class="gg-btn" data-kap="${weiter}">Gleich ${wort}</button>${S.B.holz === 'eiche' ? '<button type="button" class="gg-btn" data-holz="raeucher">Räuchern</button>' : ''}`;
-    return `<div><b>${P.n}</b><span>Bretter aus<br>${P.platten} Platten</span></div><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett${S.A.fraese ? ', mit Fräse' : ''}</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div>`;
+    return `<div><b>${P.n}</b><span>Bretter aus<br>${P.platten} Platten</span></div><div><b>${de(J.m)}</b><span>Minuten Arbeit je Brett<br>${abs(J.m - H.m) >= 1 ? `heute sind es ${de(H.m)}` : S.A.fraese ? 'mit Fräse' : 'so wie heute'}</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div>`;
   }
   function leiste(alles) {
     if (!S.an || !EL) return;
@@ -1365,6 +1383,7 @@ export const GGFBLOCK = (() => {
       EL.querySelector('.ggf-was small'),
       s.id === 'nacht' ? `Stunde ${floor(W.u * A.stunden) + 1} von ${A.stunden}. ${s.tun}` : s.tun
     );
+    setzT(EL.querySelector('.ggf-was i'), dauert(s.id));
     // while the nuts are drawn tight: what of it arrives in the joint
     GGFDRUCK.karte(
       EL.querySelector('.ggf-druck'),
@@ -1527,7 +1546,10 @@ export const GGFBLOCK = (() => {
     if (we['planen-o'] !== 'cnc') B.mehr = we.zugabe || 0; // (so many millimetres thicker the blanks are sawn)
     // (a table saw leans no further than 45 degrees: a flatter bevel is for the router)
     if (we.schweizer !== 'cnc' && B.winkel < 45) Object.assign(B, { winkel: 45, flach: true });
-    const MIN = Object.fromEntries(FABLAUF.rechne({ B, wege: we, plan: o.plan }).schritte.map(q => [q.id, q.m])),
+    const lang = wege =>
+      FABLAUF.rechne({ B, wege, plan: o.plan, zahlen: o.zahlen, laden: o.laden, liter: o.liter, satz: o.satz });
+    S.zeit = { jetzt: lang(we), heute: lang(FABLAUF.STUFEN[0].wege) };
+    const MIN = Object.fromEntries(S.zeit.jetzt.schritte.map(q => [q.id, q.m])),
       A = (S.A = FBLOCK.ablauf(B, {
         rauch: B.holz === 'raeucher',
         presse: we.leimen === 'zwingen' ? 'zwingen' : 'rahmen',
@@ -1543,7 +1565,11 @@ export const GGFBLOCK = (() => {
     A.dKlotz = A.P.klotz ? A.von.get('klotz').d : 0;
     A.halte = A.hand ? [] : [A.kapitel.find(k => k.id === 'saegen').t1];
     o0 = o;
-    S.t = o.ab ? A.von.get(o.ab).t0 + 1e-4 : o.kap ? max(0, A.kapitel.find(k => k.id === o.kap).t0) + 1e-4 : 0;
+    S.t = A.von.has(o.ab)
+      ? A.von.get(o.ab).t0 + 1e-4
+      : o.kap
+        ? max(0, A.kapitel.find(k => k.id === o.kap).t0) + 1e-4
+        : 0;
     Object.assign(S, { an: true, fertig: false, halt: '', kam: 'auto', uhr: 0, dunkel: 0, oel: 0, ort: ortP });
     W = {};
     vor = null;
