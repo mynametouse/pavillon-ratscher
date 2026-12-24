@@ -373,9 +373,9 @@ ${kauf}`;
   const trocken = () => ['oelen', 'waessern'].map(id => A.schluessel(id, A.STUFEN[0].wege[id], 'p'));
   const gemessen = () => {
     const L = FMESSEN.zeilen(E()),
-      n = L.filter(z => z.eigen != null).length,
-      k = Object.keys(Z.reicht).length;
-    return n || k ? 'mit euren Zahlen' : 'noch alles geschätzt';
+      n = L.filter(z => z.eigen != null).length;
+    if (n) return `${n} von ${L.length} Schritten`;
+    return Object.keys(Z.reicht).length ? 'mit euren Mengen' : 'noch alles geschätzt';
   };
   // V35: how long it really takes them, step by step for a whole block (fert/fert_messen.js); empty is as estimated
   function messen({ block }) {
