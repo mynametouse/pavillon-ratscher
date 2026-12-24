@@ -600,7 +600,8 @@ export const GGGENTUN = (() => {
   }
   // only who looks down at the grass before his feet, and at nothing else, is asked: it lies everywhere
   function wiese() {
-    if (P.pitch > -36 || P.air || surfType(P.x, P.y, P.feet) !== 'grass' || STREAM.inDitch(P.x, P.y, 0.6)) return null;
+    if (P.pitch > -36 || P.air || (P.speed || 0) > 0.3) return null;
+    if (surfType(P.x, P.y, P.feet) !== 'grass' || STREAM.inDitch(P.x, P.y, 0.6)) return null;
     return eintrag('gras', GRAS, {
       L: null,
       pos: () => {
