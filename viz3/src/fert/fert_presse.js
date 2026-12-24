@@ -1,17 +1,21 @@
 // ===================== V29a: the press for the block (FPRESSE, pure) =====================
 // Falko, 24.12.2026, 11:30: „… dass sie natürlich gut aneinander gepresst werden, die Leimholzplatten … auf der Fläche gut verteilt … Mit möglichst einfachen, aber effizienten
-// Mitteln, die auch praktisch sind.“ Ten clamps on thin battens press the rim of a panel: a batten bends, and in the middle of 40 cm nothing arrives in the outer joints.
+// Mitteln, die auch praktisch sind.“ Ten clamps on thin beams press the rim of a panel: a beam bends, and in the middle of 40 cm nothing arrives in the outer joints. With
+// timbers down the length under those small beams, side by side, and the clamps pushed in to a quarter of the breadth it presses everywhere – for the price of ten timbers –, but on
+// a wide panel ten clamps are too weak for hard wood.
 // So a frame of timber from any store: under and over the stack a thick plate, on it two timbers down its length, each not quite a quarter of the breadth from the edge, across
 // them five beams, through the slots in their ends ten threaded rods. However a beam bends, each of its two timbers gets exactly what the nut on its side pulls – so the load goes
 // into the plate near its quarters, and from there it is even. One frame for all three boards: only the two timbers are shifted.
 //   FPRESSE.M                      its measures, metres      .TEILE .eur   what one buys for it
 //   FPRESSE.nm(w)                  how tight each nut goes, Nm: as many as the panel is centimetres wide (w in mm)
 //   FPRESSE.werte(w)               { nm, kn: what one rod pulls, druck: N/mm² in the joints on an average }
-//   FPRESSE.quer(w, t, art)        the pressure in the outermost joint across the breadth, 1 on an average, N places ('rahmen', or 'zwingen': ten clamps on battens)
+//   FPRESSE.quer(w, t, art)        the pressure in the outermost joint across the breadth, 1 on an average, N places ('rahmen'; ten clamps: 'heute' at the
+//                                  ends of small beams, 'laengs' with timbers under them)        .hinein(w)   how far in the clamps then stand, mm
 //   FPRESSE.karte(w, t, f, art)    the same over the whole panel in N/mm²: NX × NY places; f: how tight each of the five beams is, 0 … 1
 //   FPRESSE.spanne(w, t, art)      { min, max, mittel, unter: the share of the panel with less than 0.2 }
+//   FPRESSE.zwingen(w)             how many common clamps it would take, .mitZwingen(w): N/mm² with ten        .LAENGS   those timbers: how many for all three boards, measure, €
 export const FPRESSE = (() => {
-  const { min, max, abs, round } = Math;
+  const { min, max, abs, round, ceil, floor } = Math;
   const M = {
     lang: 0.8, // the plates: as long as the panels
     breit: 0.5, // … and as wide as the widest
@@ -34,7 +38,11 @@ export const FPRESSE = (() => {
     E_QUER = 1000, // N/mm² oak across its grain, about (700 to 1500 between the two directions)
     E_PLATTE = 9000, // plywood
     E_HOLZ = 11000, // spruce along its grain
-    ZWINGE = 6000; // N one common clamp gives (assumed)
+    ZWINGE = 6000, // N one common clamp gives (assumed)
+    REICHT = 105, // mm it reaches over the edge with its throat of 12 cm
+    ZX = [0, 0.17, -0.17, 0.34, -0.34], // where today's small beams lie, metres
+    LAENGS = { n: 10, breit: 100, hoch: 80, eur: 65 }; // timbers 10 × 8 × 80 cm, five above and five below for the widest panel; 8 m at 8 €
+  const hinein = w => min(REICHT, w / 4);
   // ten nuts pull as hard as the glue wants it: N/mm² × mm² shared by ten, times K·d – that comes to one newton metre per centimetre of the panel's breadth
   const nm = w => round(w / 10);
   function werte(w) {
@@ -106,7 +114,17 @@ export const FPRESSE = (() => {
     return merk(`q ${w} ${t} ${art}`, () => {
       const s = PLATTE / 5, // one beam's share of the length
         k = nachgiebig(t) * s;
-      if (art === 'zwingen') return eins(bett(w, (E_HOLZ * 60 * 45 ** 3) / 12, k, [[30 - w / 2, 40, 1000], [w / 2 - 30, 40, 1000]])); // prettier-ignore
+      if (art !== 'rahmen') {
+        const x = w / 2 - (art === 'laengs' ? hinein(w) : 20),
+          p = eins(bett(w, (E_HOLZ * 60 * 60 ** 3) / 12, k, [[-x, 40, 1000], [x, 40, 1000]])); // prettier-ignore
+        if (art === 'heute') return p;
+        // (a timber does not bend in its own ten centimetres: it hands on what it gets)
+        const n = max(1, round(w / LAENGS.breit)),
+          h = Array.from({ length: n }, () => [0, 0]),
+          wo = i => min(n - 1, floor((i / (N - 1)) * n));
+        for (const [i, v] of p.entries()) ((h[wo(i)][0] += v), h[wo(i)][1]++);
+        return eins(p.map((_, i) => h[wo(i)][0] / h[wo(i)][1]));
+      }
       const b = min(M.laengs[0] * 1000, w / 2);
       return eins(bett(w, (E_PLATTE * s * (M.platte * 1000) ** 3) / 12, k, [[-w * M.q, b, 1000], [w * M.q, b, 1000]])); // prettier-ignore
     });
@@ -115,9 +133,13 @@ export const FPRESSE = (() => {
   function laengs(w, t, art) {
     return merk(`l ${w} ${t} ${art}`, () => {
       const k = (nachgiebig(t) * w) / 2, // one timber carries half the breadth
-        I = art === 'zwingen' ? 0 : (E_HOLZ * M.laengs[0] * M.laengs[1] ** 3 * 1e12) / 12,
-        EI = I + (E_PLATTE * (w / 2) * (art === 'zwingen' ? 18 : M.platte * 1000) ** 3) / 12,
-        L = M.x.map(x => bett(PLATTE, EI, k, [[x * 1000, art === 'zwingen' ? 60 : M.balken * 1000, 1000]]));
+        holz = (b, h) => (E_HOLZ * b * h ** 3) / 12,
+        EI = {
+          heute: (E_PLATTE * (w / 2) * 18 ** 3) / 12,
+          laengs: holz(w / 2, LAENGS.hoch),
+          rahmen: holz(M.laengs[0] * 1000, M.laengs[1] * 1000) + (E_PLATTE * (w / 2) * (M.platte * 1000) ** 3) / 12,
+        }[art],
+        L = (art === 'rahmen' ? M.x : ZX).map(x => bett(PLATTE, EI, k, [[x * 1000, art === 'rahmen' ? M.balken * 1000 : 60, 1000]])); // prettier-ignore
       let s = 0;
       for (const p of L) for (let i = 0; i < N; i++) s += p[i] * (i === 0 || i === N - 1 ? 0.5 : 1);
       s /= N - 1;
@@ -127,7 +149,7 @@ export const FPRESSE = (() => {
   function karte(w, t, f = [1, 1, 1, 1, 1], art = 'rahmen') {
     const q = quer(w, t, art),
       l = laengs(w, t, art),
-      d = art === 'zwingen' ? (10 * ZWINGE) / (w * PLATTE) : werte(w).druck,
+      d = art !== 'rahmen' ? mitZwingen(w) : werte(w).druck,
       out = new Float64Array(N * N);
     for (let i = 0; i < N; i++) {
       let s = 0;
@@ -165,6 +187,28 @@ export const FPRESSE = (() => {
     { n: 20, was: 'Muttern', mass: 'M16', eur: 7 },
   ];
   const eur = round(TEILE.reduce((a, t) => a + t.eur, 0) / 10) * 10;
-  return { M, N, NX: N, NY: N, K, TEILE, eur, nm, werte, quer, karte, spanne };
+  const mitZwingen = w => (10 * ZWINGE) / (w * PLATTE); // N/mm² on an average with ten of them
+  // so many common clamps for 0.35 N/mm² on a panel w wide
+  const zwingen = w => ceil((0.35 * w * PLATTE) / ZWINGE);
+  return {
+    M,
+    N,
+    NX: N,
+    NY: N,
+    K,
+    TEILE,
+    eur,
+    nm,
+    werte,
+    quer,
+    karte,
+    spanne,
+    zwingen,
+    mitZwingen,
+    hinein,
+    ZWINGE,
+    ZX,
+    LAENGS,
+  };
 })();
 if (typeof window !== 'undefined') window.FPRESSE = FPRESSE;

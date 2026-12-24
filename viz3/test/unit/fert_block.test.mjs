@@ -22,6 +22,10 @@ test('the three blocks as he makes them: panels, layers, slices', () => {
     [MITTEL, m],
     [GROSS, g],
   ]) {
+    // the rest on a wooden block: cut lower, but never into the screws in its foot
+    const K = FBLOCK.plan(B, { klotz: true });
+    assert.ok(K.n === P.n + 2 && K.n2 === P.n && K.rest >= FBLOCK.KLOTZ.schraube + 2 && K.uebrig === P.rest, B.id);
+    assert.ok(FBLOCK.BAND.brett + FBLOCK.KLOTZ.h + K.rest >= FBLOCK.BAND.tief, 'and the blade gets there');
     // every blank really comes out of the 80 cm, and every cut lies where the blade of the small mill can be: standing on the ground, then on the board
     assert.equal(P.oben + P.n * P.hub + P.rest, 800);
     const { hoch, tief, brett } = FBLOCK.BAND,
@@ -66,9 +70,16 @@ test('smoked over night: about a centimetre and a half deep, the middle board da
 });
 
 test('the story: chapters in their order, four hours in the press, a night in the box, the sanded board last before the oil', () => {
+  // as today with clamps and by hand; pressed in the frame, the rest on a wooden block, then the router
   for (const B of FBLOCK.GROESSEN)
-    for (const rauch of [false, true]) {
-      const A = FBLOCK.ablauf(B, { rauch }),
+    for (const [rauch, presse, klotz] of [
+      [false, 'zwingen', false],
+      [true, 'rahmen', false],
+      [true, 'zwingen', true],
+      [false, 'rahmen', true],
+    ]) {
+      const zw = presse === 'zwingen',
+        A = FBLOCK.ablauf(B, { rauch, presse, klotz, fraese: !zw }),
         id = A.schritte.map(s => s.id),
         w = {};
       assert.deepEqual(
@@ -79,12 +90,21 @@ test('the story: chapters in their order, four hours in the press, a night in th
       assert.equal(id.filter(q => /^scheibe-/.test(q)).length, A.P.n);
       assert.equal(id.filter(q => /^leim-/.test(q)).length, A.P.fugen);
       // the press is laid on, the stack held at the sides, only then the pressure comes on – and all that while the glue is open
-      const L0 = ['leim-' + A.P.fugen, 'auflegen', 'ausrichten', 'pressen', 'trocknen'];
+      const L0 = [
+        'leim-' + A.P.fugen,
+        ...(zw ? ['ausrichten', 'auflegen'] : ['auflegen', 'ausrichten']),
+        'pressen',
+        'trocknen',
+      ];
       assert.deepEqual(id.slice(id.indexOf(L0[0]), id.indexOf(L0[0]) + L0.length), L0);
       const erst = A.schritte.find(s => s.id === 'leim-1'),
         zu = A.schritte.find(s => s.id === 'pressen');
       assert.ok(zu.m0 - erst.m0 <= 11, `the first joint waits ${zu.m0 - erst.m0} minutes for the press`);
-      assert.ok(zu.text.includes(`${A.P.presse.nm} Newtonmetern`));
+      assert.ok(zu.text.includes(zw ? 'Zwingen' : `${A.P.presse.nm} Newtonmetern`));
+      // the last of it on its wooden block: two boards more
+      assert.equal(id.includes('klotz'), klotz);
+      if (klotz) assert.equal(id[id.indexOf('klotz') + 1], 'scheibe-' + (A.P.n2 + 1));
+      assert.equal(A.P.n, FBLOCK.plan(B).n + (klotz ? 2 : 0));
       // as deep as the saw goes, out, the board, back onto it, on
       const S0 = ['scheibe-' + A.P.n1, 'tief', 'ausheben', 'brett', 'drauf', 'wieder', 'scheibe-' + (A.P.n1 + 1)];
       assert.deepEqual(id.slice(id.indexOf(S0[0]), id.indexOf(S0[0]) + S0.length), S0);
@@ -92,7 +112,7 @@ test('the story: chapters in their order, four hours in the press, a night in th
         assert.equal(A.schritte.find(s => s.id === 'nacht').min, 960);
         assert.ok(id.indexOf('stapel') < id.indexOf('kiste') && id.indexOf('heraus') === id.indexOf('oelen') - 1);
       }
-      assert.ok(A.d > 80 && A.d < 200, 'it does not take longer than one likes to look: ' + A.d);
+      assert.ok(A.d > 80 && A.d < 212, 'it does not take longer than one likes to look: ' + A.d);
       for (const s of A.schritte)
         assert.ok(s.text.length < 44 && s.tun && !/undefined|NaN/.test(s.text + s.tun), s.text);
       for (let t = 0; t <= A.d; t += 0.37) {
@@ -158,7 +178,7 @@ test('the chain: what is done at the block is shared by its boards, smoking only
   assert.equal(J.S.leimen.p, 20);
   assert.equal(J.S.leimen.w, 240);
   assert.ok(J.S.raeuchern.da && J.S.raeuchern.w === 960);
-  assert.ok(J.S.format.weg === 'schlitten' && S[1].S.format.W.cnc, 'today the table saw, then the router');
+  assert.ok(J.S.format.weg === 'schlitten' && S[1].S.format.weg === 'hobel' && S[2].S.format.W.cnc, 'today the table saw, then the whole block, then the router'); // prettier-ignore
   const K = FABLAUF.stufe('heute', { B: hell });
   assert.ok(!K.S.raeuchern.da && !K.gruppen.some(g => g.id === 'rauch') && J.gruppen.some(g => g.id === 'rauch'));
   assert.ok(J.tage === K.tage + 1);
@@ -182,6 +202,10 @@ test('box, table, press, clamps: made of whole triangles, the boards fit into th
   for (const [n, N] of Object.entries({
     kiste: FMBLOCK.kiste({ n: 12 }),
     gross: FMBLOCK.kiste({ n: 24 }),
+    tisch: FMBLOCK.tisch(0.4),
+    klein: FMBLOCK.klein(0.4),
+    anschlagZ: FMBLOCK.anschlagZ(0.4, 0.232),
+    klotz: FMBLOCK.klotz(0.37, 0.22, 0.1),
     unten: FMBLOCK.unten(0.4),
     oben: FMBLOCK.oben(),
     stange: FMBLOCK.stange(0.778),

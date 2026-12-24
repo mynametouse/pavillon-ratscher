@@ -95,9 +95,9 @@ test('the machine: every net sound, light enough for the laptop, in the catalogu
 });
 
 test('the chain: every step has its ways, every stage names one of them, machines exist', () => {
-  assert.equal(FABLAUF.SCHRITTE.length, 17);
+  assert.equal(FABLAUF.SCHRITTE.length, 18);
   for (const s of FABLAUF.SCHRITTE) {
-    assert.ok(s.wege.length >= 3 && s.wege.length <= 4, s.id);
+    assert.ok(s.wege.length >= 3 && s.wege.length <= 5, s.id);
     assert.equal(new Set(s.wege.map(w => w.k)).size, s.wege.length, s.id);
     for (const w of s.wege) {
       assert.ok(w.f && w.n && ['hand', 'hilfe', 'maschine', 'auto'].includes(w.art), s.id + ' ' + w.k);
@@ -123,19 +123,20 @@ test('the chain: every step has its ways, every stage names one of them, machine
   for (const z of FABLAUF.STUFEN) z.zukunft ? assert.ok(neu(z).length > 5) : assert.deepEqual(neu(z), [], z.id);
 });
 test('the reckoning says what the shop would say: not the router is the limit but places, days and hands', () => {
-  const [heute, halb, zelle, linie] = FABLAUF.STUFEN.map(z => FABLAUF.stufe(z.id));
+  const [heute, schnell, halb, zelle, linie] = FABLAUF.STUFEN.map(z => FABLAUF.stufe(z.id));
   // work per board falls from stage to stage, boards per day grow
   assert.ok(
-    heute.m > halb.m * 1.8 && halb.m > zelle.m && zelle.m > linie.m * 2,
-    [heute.m, halb.m, zelle.m, linie.m].join()
+    heute.m > schnell.m * 1.5 && schnell.m > halb.m * 1.5 && halb.m > zelle.m && zelle.m > linie.m * 2,
+    [heute.m, schnell.m, halb.m, zelle.m, linie.m].join()
   );
-  assert.ok(heute.proTag < halb.proTag && halb.proTag < zelle.proTag && zelle.proTag < linie.proTag);
+  assert.ok(heute.proTag < schnell.proTag && schnell.proTag < halb.proTag);
+  assert.ok(halb.proTag < zelle.proTag && zelle.proTag < linie.proTag);
   // the block is shared by eighteen boards: it is one's hands that are the limit then, and where hands have hardly anything left to do, the router
   for (const J of [halb, zelle]) assert.ok(J.klemmt.art === 'mensch' && J.cnc.kap > J.proTag, J.klemmt.name);
   assert.ok(linie.klemmt.cnc);
   assert.equal(heute.klemmt.art, 'platz');
   // more than two days of waiting stay, however many machines there are
-  for (const J of [heute, halb, zelle]) assert.ok(J.warten >= 2 * 1440, String(J.warten));
+  for (const J of [heute, schnell, halb, zelle]) assert.ok(J.warten >= 2 * 1440, String(J.warten));
   // the router's minutes are the program's
   const P = FBAHN.programm(FBRETT.ok({}));
   assert.ok(Math.abs(halb.cnc.min - P.maschine / 60) < 1e-9);
@@ -152,7 +153,6 @@ test('the reckoning says what the shop would say: not the router is the limit bu
     b = FABLAUF.lohnt(halb, zelle);
   assert.ok(a.ab[0] > 60 && a.ab[1] < 500, JSON.stringify(a.ab));
   assert.ok(b.ab[0] > 5 * a.ab[1], JSON.stringify(b.ab));
-  assert.ok(FABLAUF.rat({ wege: FABLAUF.STUFEN[0].wege }).ab[0] < 200);
   // the router alone: its own price, nothing else bought, the minutes it spares
   const f = FABLAUF.allein();
   assert.deepEqual(
@@ -163,7 +163,8 @@ test('the reckoning says what the shop would say: not the router is the limit bu
   assert.ok(f.minuten > 40 && f.minuten < 80 && f.ab[0] > 100 && f.ab[1] < 450, JSON.stringify([f.minuten, f.ab]));
 });
 test('one’s own numbers count, a smaller board takes less, no groove takes no time', () => {
-  const E = { wege: FABLAUF.STUFEN[1].wege },
+  const ST = id => FABLAUF.STUFEN.find(z => z.id === id).wege,
+    E = { wege: ST('halb') },
     J = FABLAUF.rechne(E),
     K = FABLAUF.rechne(Object.assign({ zahlen: { 'schleifen.zwei.m': 30 } }, E));
   assert.ok(Math.abs(K.hand - J.hand - (30 - J.S.schleifen.m)) < 1e-9);
@@ -180,7 +181,7 @@ test('one’s own numbers count, a smaller board takes less, no groove takes no 
   assert.equal(FABLAUF.rechne(Object.assign({ B: { ecke: 14 } }, E)).S.format.m, 0);
   assert.ok(T.S.wenden.m < J.S.wenden.m && T.cnc.min > J.cnc.min + 0.3 && T.cnc.min < J.cnc.min + 3);
   // a board the arm cannot serve: hands lay it in, the router waits for them and does not go on in the evening
-  const Z = { wege: FABLAUF.STUFEN[2].wege },
+  const Z = { wege: ST('zelle') },
     G = FABLAUF.rechne(Object.assign({ B: { l: 500, b: 400, h: 42 } }, Z)),
     U = FABLAUF.rechne(Z);
   assert.equal(U.nein, '');
@@ -194,6 +195,40 @@ test('one’s own numbers count, a smaller board takes less, no groove takes no 
   );
   // shorter days: a smaller number of boards, never a negative one
   for (const h of [1, 2, 4, 10]) assert.ok(FABLAUF.rechne(Object.assign({ stunden: h }, E)).proTag > 0, h + ' hours');
+});
+test('the proposals: each brings what it says, all of them are the stage „Schneller“, none of them needs a new machine', () => {
+  for (const g of [{}, { l: 398, b: 250, h: 30 }, { l: 300, b: 198, h: 25 }]) {
+    const T = FABLAUF.tipps({ B: g }),
+      H = FABLAUF.stufe('heute', { B: g }),
+      S = FABLAUF.stufe('schnell', { B: g });
+    assert.deepEqual(
+      T.da.map(t => t.id),
+      FABLAUF.TIPPS.map(t => t.id)
+    );
+    for (const t of T.da) {
+      assert.ok(!t.an && t.wie.length > 40 && t.eur[1] <= 420, t.id);
+      assert.ok(t.minuten > -0.4 && (t.minuten > 1 || t.mehr > 0 || t.id === 'presse'), `${t.id} ${t.minuten}`);
+      // switched on it is off the list of what is still to do, switched off again it is as before
+      const an = FABLAUF.tipps({ B: g, wege: Object.assign({}, H.wege, t.wege) }).da.find(q => q.id === t.id);
+      assert.ok(an.an && Math.abs(an.minuten - t.minuten) < 1e-9, t.id);
+      assert.deepEqual(Object.assign({}, H.wege, t.wege, an.wege), H.wege);
+    }
+    assert.deepEqual(Object.assign({}, H.wege, ...T.da.map(t => t.wege)), S.wege);
+    // the machines are those of today: jigs, timber, a hand planer, no more
+    assert.deepEqual(S.maschinen.map(q => q.typ).sort(), H.maschinen.map(q => q.typ).sort());
+    // two more boards out of one block, and they really fit under the blade
+    assert.ok(S.block.n === H.block.n + 2 && S.block.rest >= 18, JSON.stringify([H.block.n, S.block.n, S.block.rest]));
+    // a new machine: with a price, paid the later the better one works already
+    const f = T.neu.find(t => t.id === 'fraese'),
+      f2 = FABLAUF.tipps({ B: g, wege: S.wege }).neu.find(t => t.id === 'fraese');
+    assert.ok(f.eur[0] > 5000 && f.ab[0] < f2.ab[0] && f.minuten > f2.minuten, JSON.stringify([f.ab, f2.ab]));
+  }
+  // where the router does it nobody is told to build a jig for it
+  assert.deepEqual(FABLAUF.tipps({ wege: FABLAUF.STUFEN.find(z => z.id === 'halb').wege }).neu, []);
+  // every way that is said to go with today's machines names none but those
+  const da = new Set(FABLAUF.stufe('heute').maschinen.map(q => q.typ));
+  for (const s of FABLAUF.SCHRITTE)
+    for (const w of s.wege) if (w.da) for (const [typ] of w.mit) assert.ok(da.has(typ), `${s.id} ${w.k} ${typ}`);
 });
 test('the machines of the cell: finite, inside their boxes, light enough, each with its words', () => {
   for (const id of FERTIGUNG.KENN) {

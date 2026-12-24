@@ -25,15 +25,23 @@ test('as many newton metres as the panel is centimetres wide: that is what the g
   }
 });
 
-test('it presses everywhere: hardly a place under 0.3, none over 0.6; ten clamps on battens leave the middle without', () => {
+test('it presses everywhere: hardly a place under 0.3, none over 0.6; ten clamps on small beams leave the middle without, with timbers under them nothing is left out', () => {
   for (const P of BLOECKE) {
     const S = FPRESSE.spanne(P.w, P.t),
-      Z = FPRESSE.spanne(P.w, P.t, 'zwingen');
+      Z = FPRESSE.spanne(P.w, P.t, 'heute'),
+      L = FPRESSE.spanne(P.w, P.t, 'laengs');
     assert.ok(S.min >= 0.29 && S.max <= 0.56, `${P.w}: ${S.min} … ${S.max}`);
     assert.ok(Math.abs(S.mittel - P.presse.druck) < 0.01 && S.unter === 0);
-    assert.ok(Z.unter > S.unter);
+    assert.ok(Z.unter > S.unter && Z.min < 0.01);
+    // … as evenly as ten clamps can: nowhere nothing. Hard enough only with so many as the breadth asks for, on the small board with ten
+    assert.ok(L.min > 0.05 && L.max < Z.max * 0.75, `${P.w}: ${L.min} … ${L.max}`);
+    assert.ok(Math.abs(L.mittel - FPRESSE.mitZwingen(P.w)) < 0.02);
+    assert.ok(FPRESSE.mitZwingen(P.w) * (FPRESSE.zwingen(P.w) / 10) >= 0.35);
+    assert.ok(P.w > 200 ? FPRESSE.zwingen(P.w) > 15 : FPRESSE.zwingen(P.w) === 10);
+    // the timbers of the list cover the widest panel above and below
+    assert.ok(FPRESSE.LAENGS.n >= (2 * P.w) / FPRESSE.LAENGS.breit);
     if (P.w >= 400) {
-      const q = FPRESSE.quer(P.w, P.t, 'zwingen');
+      const q = FPRESSE.quer(P.w, P.t, 'heute');
       assert.ok(q[(FPRESSE.N - 1) / 2] === 0 && Z.unter > 0.6, 'the clamps: ' + Z.unter);
     }
   }

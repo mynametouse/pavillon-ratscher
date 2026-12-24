@@ -12,7 +12,7 @@
 //   per picture, in this order:
 //   F.stelle(x, y, z, az)     stands there at once (z: height of the feet)
 //   F.geh([x, y, z, az?], dt) the place on its way now: steps from the way covered, looks where it goes; a jump over 1 m is like stelle
-//   F.traegt(obj, { l, r, lokal? } | null)   the hands on a part that the caller moves; l, r: [x, y, z] in site coordinates (lokal: true → in the
+//   F.traegt(obj, { l, r, lokal?, oben? } | null)   the hands on a part that the caller moves; l, r: [x, y, z] in site coordinates (oben: from above, a handle; lokal: true → in the
 //                             part's own frame, then once is enough); without points it takes hold at the edge by itself. Its size:
 //                             obj.userData.kasten { a: [3 axes, long, second, thin; z up], l: [lengths] }, else its geometry; neither: l and r are the
 //                             shafts of a barrow. As long as it is out of reach the figure waits with hanging arms
@@ -744,7 +744,13 @@ export const GGHAND = (() => {
       }
       // a load lies on the palm or hangs in the fingers, it does not hang under a hand that comes from above
       _c.copy(hd.innen).applyQuaternion(hd.H.wq);
-      const last = z.P.y < R.mass.schulter + 0.1 ? Math.max(0, -_c.y - 0.15) * 2.2 : 0;
+      // (V29b, pkt.oben: a handle one pulls at, no load – there the hand does come from above)
+      const last =
+        T.pkt && T.pkt.oben
+          ? Math.max(0, _c.y + 0.15) * 2.2
+          : z.P.y < R.mass.schulter + 0.1
+            ? Math.max(0, -_c.y - 0.15) * 2.2
+            : 0;
       return (M.w / 32) ** 2 + (M.tw / 75) ** 2 + (M.d / 0.03) ** 2 + last * last + (lose ? 1.2 : 0);
     }
     const WAHL2 = [1, -1],

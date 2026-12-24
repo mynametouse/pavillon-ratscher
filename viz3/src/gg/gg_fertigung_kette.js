@@ -1,7 +1,8 @@
-// ===================== natur-fertigung 13: the sheet's first page – minutes per board, where it jams, the four stages (GGFKETTE) =====================
+// ===================== natur-fertigung 13: the sheet's first page – minutes per board, where it jams, the five stages (GGFKETTE) =====================
 // Falko, 23.12.2026: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden“. One number first: how much work a board still is. Under it one
-// sentence where it jams, a row of bars (how many boards a day every part of the chain lets through; the line is what comes out at the end), then the two
-// things one can do: watch the router, set it up. Everything else is folded away: each step with its ways, money, one's own numbers, where the numbers are from.
+// sentence where it jams, a row of bars (how many boards a day every part of the chain lets through; the line is what comes out at the end), then the
+// things one can do: watch, set up – and, one by one, what makes it quicker with the machines that are there, then with a new one (Falko, 24.12.2026, 12:15: „…
+// effizientere, günstigere, funktionalere Möglichkeiten vorzuschlagen, wie wir mit den bestehenden Maschinen effizienter arbeiten“). Everything else is folded away.
 //   GGFKETTE.Z                what is chosen, kept in this browser: { stufe, wege, stunden, satz, strom, zahlen, B }
 //   GGFKETTE.html()           the page        .klick(e) .eingabe(e)   → true when the page has to be drawn anew        .rechnung()   the reckoning (FABLAUF)
 import { SAVE } from '../core/save.js';
@@ -29,7 +30,8 @@ export const GGFKETTE = (() => {
   // ---------------------------------------------------------------- what is kept ----------------------------------------------------------------
   const STD = {
     v: 1,
-    stufe: 'halb',
+    seit: 2, // (since V29b the sheet opens with the way they really work; „mit Fräse“ was only the first thing one saw)
+    stufe: 'heute',
     wege: null,
     stunden: A.VOR.stunden,
     satz: A.VOR.satz,
@@ -45,7 +47,8 @@ export const GGFKETTE = (() => {
   function sauber(v) {
     const Z = Object.assign({}, STD, { zahlen: {} });
     if (!obj(v) || v.v !== 1) return Z;
-    if (A.STUFEN.some(s => s.id === v.stufe) || v.stufe === 'eigen') Z.stufe = v.stufe;
+    if ((v.seit >= 2 || v.stufe !== 'halb') && (A.STUFEN.some(s => s.id === v.stufe) || v.stufe === 'eigen'))
+      Z.stufe = v.stufe;
     if (obj(v.wege)) {
       Z.wege = {};
       for (const s of A.SCHRITTE) {
@@ -102,13 +105,14 @@ export const GGFKETTE = (() => {
     const J = A.rechne(E()),
       H = A.rechne(E(A.STUFEN[0].wege)),
       i = A.STUFEN.findIndex(s => s.id === Z.stufe),
-      davor = i > 1 ? A.rechne(E(A.STUFEN[i - 1].wege)) : null;
+      davor = i > 1 ? A.rechne(E(A.STUFEN[i - 1].wege)) : null,
+      T = A.tipps(E());
     return (alt = {
       J,
       H,
       gegen: Z.stufe === 'heute' ? null : A.lohnt(H, J, E()),
       davor: davor ? { name: A.STUFEN[i - 1].name, L: A.lohnt(davor, J, E()) } : null,
-      rat: A.rat(E()),
+      tipps: T,
       allein: J.cnc ? A.allein(E()) : null,
     });
   }
@@ -126,7 +130,7 @@ export const GGFKETTE = (() => {
     if (k.art === 'mensch') {
       const g = J.gruppen.slice().sort((a, b) => b.m - a.m);
       return [
-        'Es klemmt an deinen Händen.',
+        'Es klemmt an euren Händen.',
         `Die meiste Zeit kosten ${g[0].kurz} (${de(g[0].m)} Minuten) und ${g[1].kurz} (${de(g[1].m)}).`,
       ];
     }
@@ -134,7 +138,7 @@ export const GGFKETTE = (() => {
     if (k.art === 'platz') {
       const platz = k.p === 1 ? 'und es gibt nur einen Platz' : `Platz ist für ${de(k.p)}`,
         worte = {
-          leimen: `Ein Block bleibt ${tagText(s.w)} in den Zwingen, daraus werden ${de(J.block.n)} Bretter.`,
+          leimen: `Ein Block bleibt ${tagText(s.w)} unter Druck, daraus werden ${de(J.block.n)} Bretter.`,
           raeuchern: `Jedes Brett liegt ${tagText(s.w)} in der Kiste, ${platz}.`,
           oelen: `Jedes Brett steht ${tagText(s.w)} zum Trocknen, ${platz}.`,
           waessern: `Jedes Brett trocknet ${tagText(s.w)}, ${platz}.`,
@@ -156,9 +160,9 @@ export const GGFKETTE = (() => {
     lang: 'Dieses Brett ist zu lang für das Magazin, 53 cm sind das Meiste.',
     duenn: 'Dieses Brett ist dem Greifarm zu dünn: Seine Backen kämen an den Anschlag.',
   };
-  const armSatz = J => (J.nein ? `${NEIN[J.nein]} Du legst es selbst ein.` : '');
+  const armSatz = J => (J.nein ? `${NEIN[J.nein]} Ihr legt es selbst ein.` : '');
   // ---------------------------------------------------------------- the page ----------------------------------------------------------------
-  const F = { gruppe: null, schritt: null };
+  const F = { gruppe: null, schritt: null, tipp: null };
   const ZEI = {
     warn: '<svg class="ff-ic" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.2v3.6M8 11.6v.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     winkel: '<i class="ff-wi" aria-hidden="true"></i>',
@@ -177,7 +181,7 @@ export const GGFKETTE = (() => {
     let h = `<div class="ff-kette" style="--ff-t:${pos(J.proTag).toFixed(1)}%"><div class="ff-kopf"><span></span><span>Bretter am Tag</span><span class="ff-m">Minuten Arbeit</span></div>`;
     h += zeile(
       'hand',
-      'Deine Hände',
+      'Eure Hände',
       J.grenzen.find(g => g.art === 'mensch').kap,
       J.hand,
       'Alle Handgriffe zusammen, am Tag geteilt durch die Zeit je Brett'
@@ -222,7 +226,7 @@ export const GGFKETTE = (() => {
     return `<div class="ff-wege"><p class="gg-leise">${esc(s.satz.replace(/^./, c => c.toUpperCase()))}.</p>${s.wege.map(zeile).join('')}${
       W.cnc
         ? ''
-        : `<div class="ff-eigen"><span>Bei dir:</span>${feld('m', 'Arbeit', z.m, 'min')}${W.a ? feld('a', 'Maschine', z.a, 'min') : ''}${W.w ? feld('w', 'Warten', z.w, 'Std.', 60) + feld('p', 'Plätze', z.p, '') : ''}${eigen ? `<button type="button" class="ff-link" data-akt="zahl-weg" data-id="${s.id}.${W.k}.">zurücksetzen</button>` : ''}</div>`
+        : `<div class="ff-eigen"><span>Bei euch:</span>${feld('m', 'Arbeit', z.m, 'min')}${W.a ? feld('a', 'Maschine', z.a, 'min') : ''}${W.w ? feld('w', 'Warten', z.w, 'Std.', 60) + feld('p', 'Plätze', z.p, '') : ''}${eigen ? `<button type="button" class="ff-link" data-akt="zahl-weg" data-id="${s.id}.${W.k}.">zurücksetzen</button>` : ''}</div>`
     }</div>`;
   }
   // V28: the block the board comes from, and what one has to buy for so many of every size
@@ -230,13 +234,13 @@ export const GGFKETTE = (() => {
     const P = J.block,
       cm = v => de(v / 10, 1),
       L = FBLOCK.GROESSEN.map(g => ({ B: g, n: Z.bedarf[g.id] || 0 })),
-      Q = FBLOCK.bedarf(L),
+      Q = FBLOCK.bedarf(L, { klotz: P.klotz }),
       zeile = (n, t) => `<tr><td>${n}</td><td>${t}</td></tr>`,
       wahl = FBLOCK.GROESSEN.map(
         g =>
           `<label>${g.name}<input type="number" min="0" max="999" step="1" inputmode="numeric" value="${Z.bedarf[g.id] || 0}" data-bedarf="${g.id}"><span>${g.nenn}</span></label>`
       ).join('');
-    return `<table class="ff-tab"><tbody>${zeile(`${P.platten} Platten`, `${cm(P.w)} × ${cm(P.l)} × 1,8 cm`)}${zeile('Block', `${cm(P.w)} × ${cm(P.t)} cm, ${cm(P.l)} hoch, ${de(P.kilo)} kg`)}${zeile('Leim', `${de(P.leim)} g in ${P.fugen} Fugen, 4 Stunden in der Presse`)}${zeile('Sägen', `oben 1 cm weg, dann alle ${cm(P.hub)} cm`)}${zeile('Rohlinge', `${P.n} Stück, je ${cm(P.dicke)} cm dick`)}${zeile('Fertig', `${cm(P.fertig[0])} × ${cm(P.fertig[1])} × ${cm(P.fertig[2])} cm`)}${zeile('Holz', `rund ${de(P.preis)} €, ${de(P.preis / P.n, 0)} € je Brett`)}</tbody></table>
+    return `<table class="ff-tab"><tbody>${zeile(`${P.platten} Platten`, `${cm(P.w)} × ${cm(P.l)} × 1,8 cm`)}${zeile('Block', `${cm(P.w)} × ${cm(P.t)} cm, ${cm(P.l)} hoch, ${de(P.kilo)} kg`)}${zeile('Leim', `${de(P.leim)} g in ${P.fugen} Fugen, 4 Stunden pressen`)}${zeile('Sägen', `oben 1 cm weg, dann alle ${cm(P.hub)} cm`)}${zeile('Rohlinge', `${P.n} Stück, je ${cm(P.dicke)} cm dick`)}${zeile('Übrig', `${cm(P.rest)} cm${P.klotz ? ', der Klotz hält den Rest' : ', tiefer kommt das Band nicht'}`)}${zeile('Fertig', `${cm(P.fertig[0])} × ${cm(P.fertig[1])} × ${cm(P.fertig[2])} cm`)}${zeile('Holz', `rund ${de(P.preis)} €, ${de(P.preis / P.n, 0)} € je Brett`)}</tbody></table>
 <p class="gg-leise">So breit wie die Platte bleibt das Brett nicht: Besäumen kostet rundum mindestens 1 mm. ${J.B.holz === 'raeucher' ? ` Durch und durch dunkel ist es nach etwa ${de(FBLOCK.durch(J.B.h))} Stunden in der Kiste (angenommen).` : ''}</p>
 <h5>So viele Bretter brauche ich</h5><div class="ff-eigen ff-bedarf">${wahl}</div>
 ${
@@ -245,21 +249,64 @@ ${
     : ''
 }`;
   }
-  // V29a: how the block is pressed so that every joint holds (Falko, 24.12.2026, 11:30), and what one has to buy for it once
+  // how the block is pressed so that every joint holds (Falko, 24.12.2026, 11:30 and 12:15: „Wir nutzen nur Schraubzwingen bisher und eben sowas wie seitliche kleine
+  // Mini-Balken … wenn dir was anderes einfällt, was sehr kostengünstig und einfach ist und praktisch, dann gib das gerne als Option mit“)
   function presse(J) {
     const P = J.block,
       Q = P.presse,
       a = FPRESSE.spanne(P.w, P.t),
-      z = FPRESSE.spanne(P.w, P.t, 'zwingen'),
+      v = FPRESSE.spanne(P.w, P.t, 'laengs'),
+      z = FPRESSE.spanne(P.w, P.t, 'heute'),
+      n = FPRESSE.zwingen(P.w),
+      H = FPRESSE.LAENGS,
+      je = { 2: 'zwei', 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs' }[round(P.w / H.breit)],
+      zu = q => `${de(q.min, 1)} bis ${de(q.max, 1)}`,
       bild = (art, name, satz) =>
         `<figure>${GGFDRUCK.bild(P.w, P.t, art)}<figcaption><b>${name}</b>${satz}</figcaption></figure>`;
     return `<p>Der Leim hält, wenn jede Fuge überall gedrückt wird: 0,3 bis 0,5 N/mm² bei Hartholz. So kommt es in der äußersten Fuge an:</p>
-<div class="ff-druck">${bild('zwingen', 'Zehn Zwingen auf Leisten', `${de(z.unter * 100)} % der Fläche unter 0,2`)}${bild('rahmen', 'Pressrahmen', `überall ${de(a.min, 1)} bis ${de(a.max, 1)}`)}</div>
-<p>Die Leiste biegt sich, in der Mitte kommt nichts an. Im Rahmen geben zwei Längshölzer die Kraft weiter, jedes mit seiner Mitte ${de((P.w * (0.5 - FPRESSE.M.q)) / 10)} cm vom Rand. So drückt es gleichmäßig, auch wenn sich die Balken biegen. Die fünf Balken liegen quer darüber, alle 15,5 cm einer.</p>
-<ol class="ff-folge"><li>Druckplatten mit Paketband abkleben, sonst leimen sie mit fest. Den Anschlag hinten und an der Stirnseite anschrauben.</li><li>Zu zweit leimen, einer rollt, einer legt. Der Leim bleibt höchstens zehn Minuten offen.</li><li>Platte, Längshölzer und Balken auflegen, Stangen von der Seite in die Schlitze schieben, Muttern von Hand.</li><li>Vorn zwei Leisten mit Keilen gegen die Stangen.</li><li>Von der Mitte nach außen anziehen, in drei Runden, zuletzt mit <b>${Q.nm} Newtonmetern</b>: so viele, wie die Platte Zentimeter breit ist. Gewinde vorher fetten, sonst kommt weniger an.</li><li>Nach fünf Minuten nachziehen.</li></ol>
-<h5>Einmal kaufen, passt für alle drei Bretter</h5>
+<div class="ff-druck">${bild('heute', 'Kleine Balken', zu(z))}${bild('laengs', 'Hölzer längs', zu(v))}${bild('rahmen', 'Pressrahmen', zu(a))}</div>
+<p>Kleine Balken biegen sich unter den Zwingen: Am Rand drückt es, in der Mitte und zwischen den Balken kommt nichts an. Das hilft:</p>
+<ol class="ff-folge"><li><b>Hölzer längs, rund ${de(H.eur)} €:</b> Kanthölzer 10 × 8 cm, 80 cm lang, dicht an dicht auf den Stapel und darunter, hier je ${je}. Eure kleinen Balken quer darüber, die Zwingen ${de(FPRESSE.hinein(P.w) / 10)} cm weit hineingeschoben, an ein Viertel der Breite.</li><li><b>Genug Zwingen:</b> ${n <= 10 ? 'Für dieses Brett reichen zehn.' : `Für diesen Block ${n}, jede drückt mit rund 6.000 Newton. Mit zehn kommt nur die Hälfte an.`}</li><li><b>Pressrahmen, rund ${de(FPRESSE.eur)} €:</b> Gewindestangen statt Zwingen, eine zieht so stark wie zwei bis drei Zwingen. Er passt für alle drei Bretter.</li></ol>
+<h5>So geht der Rahmen</h5>
+<ol class="ff-folge"><li>Druckplatten mit Paketband abkleben, sonst leimen sie mit fest. Den Anschlag hinten und an der Stirnseite anschrauben.</li><li>Zu zweit leimen, einer rollt, einer legt. Der Leim bleibt höchstens zehn Minuten offen.</li><li>Platte, Längshölzer und Balken auflegen: die Längshölzer mit ihrer Mitte ${de((P.w * (0.5 - FPRESSE.M.q)) / 10)} cm vom Rand, die Balken alle 15,5 cm. Stangen von der Seite in die Schlitze, Muttern von Hand.</li><li>Vorn zwei Leisten mit Keilen gegen die Stangen.</li><li>Von der Mitte nach außen anziehen, in drei Runden, zuletzt mit <b>${Q.nm} Newtonmetern</b>: so viele, wie die Platte Zentimeter breit ist. Gewinde vorher fetten, sonst kommt weniger an.</li><li>Nach fünf Minuten nachziehen.</li></ol>
 <table class="ff-tab ff-teile"><tbody>${FPRESSE.TEILE.map(t => `<tr><td>${t.n} ${t.was}<small>${t.mass}</small></td><td>${de(t.eur)} €</td></tr>`).join('')}<tr class="sum"><td>Zusammen</td><td>rund ${de(FPRESSE.eur)} €</td></tr></tbody></table>
 <p class="gg-leise">Dazu ein Drehmomentschlüssel bis 60 Newtonmeter mit 24er Nuss. Preise aus Baumärkten vom 24.12.2026, Längshölzer und Muttern geschätzt. Der Druck ist gerechnet (Eiche quer zur Faser mit 1000 N/mm² angenommen), nicht gemessen.</p>`;
+  }
+  // ---- what would make it quicker: a switch for each, what it brings, one sentence how ----
+  function tipps({ J, tipps: T }) {
+    if (!T.da.length && !T.neu.length) return '';
+    const B = Z.B,
+      P = J.block,
+      setz = t =>
+        t
+          .replace('{n}', P.n)
+          .replace('{s}', P.n * 4)
+          .replace('{r}', de(P.uebrig / 10))
+          .replace('{q}', { 2: 'zwei', 3: 'drei', 4: 'vier' }[floor(640 / min(B.b, B.l))] || 'eins'),
+      bringt = t =>
+        t.mehr && t.minuten < 1
+          ? `+${t.mehr} Bretter`
+          : t.minuten >= 0.5
+            ? `−${de(t.minuten)} min`
+            : t.id === 'presse'
+              ? 'hält besser'
+              : '',
+      zeile = (t, neu) => {
+        const auf = F.tipp === t.id,
+          preis = t.eur[1] < 1 ? 'nichts zu kaufen' : t.eur[0] < 1 ? `bis ${de(rund(t.eur[1]))} €` : eur(t.eur),
+          dann = neu && t.ab ? `, bezahlt nach etwa ${de(rund((t.ab[0] + t.ab[1]) / 2))} Brettern` : '';
+        return `<div class="ff-tipp${t.an ? ' an' : ''}"><input type="checkbox" id="fft-${t.id}" data-tipp="${t.id}"${t.an ? ' checked' : ''}><label for="fft-${t.id}"><b>${esc(t.name)}</b><small>${preis}${dann}</small></label><span class="ff-br">${bringt(t)}</span>${t.wie ? `<button type="button" class="ff-link" data-tippauf="${t.id}" aria-expanded="${auf}">${auf ? 'Zu' : 'Wie?'}</button>${auf ? `<p>${esc(setz(t.wie))}</p>` : ''}` : ''}</div>`;
+      },
+      m = id => A.rechne(E(A.STUFEN.find(q => q.id === id).wege)).m;
+    return `<section class="ff-tipps">${
+      T.da.length
+        ? `<h4>Schneller mit euren Maschinen</h4><p>Alle zusammen: ${de(m('schnell'))} statt ${de(m('heute'))} Minuten je Brett, ohne neue Maschine.</p>${T.da
+            .slice()
+            .sort((a, b) => b.minuten - a.minuten)
+            .map(t => zeile(t))
+            .join('')}`
+        : ''
+    }${T.neu.length ? `<h4>Mit einer neuen Maschine</h4>${T.neu.map(t => zeile(t, true)).join('')}` : ''}<p class="gg-leise">Die Minuten sind geschätzt. Stoppt einmal mit und tragt eure Zahlen oben beim Schritt ein, dann stimmt es für euch.</p></section>`;
   }
   function geld(R) {
     const { J, gegen, davor, allein } = R;
@@ -286,7 +333,7 @@ ${
   };
   function html(teile = {}) {
     const R = rechnung(),
-      { J, rat } = R,
+      { J } = R,
       st = A.STUFEN.find(s => s.id === Z.stufe),
       [wo, warum] = klemmtSatz(J),
       fs = fraeseSatz(J);
@@ -296,21 +343,13 @@ ${
 <div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
 <p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
 ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
-${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>`}</div>
+${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : J.cnc ? `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>` : ''}</div>
 ${teile.steht || ''}
 ${kette(J)}
-${
-  rat
-    ? `<p class="ff-rat">${
-        rat.gut
-          ? `<b>Am meisten bringt jetzt ${rat.cnc ? 'die Fräse' : A.BEI[rat.id]}:</b> ${esc(rat.cnc ? 'Portalfräse mit Werkzeugwechsler, der Rohling liegt in der Ecke am Anschlag' : rat.n)}. ${rat.minuten >= 1 ? `${de(rat.minuten)} Minuten weniger je Brett` : `${de(rat.mehr, 1)} Bretter mehr am Tag`}, ${eur(rat.eur)}, bezahlt nach ${de(rund(rat.ab[0]))} bis ${de(rund(rat.ab[1]))} Brettern. <button type="button" class="ff-link" data-akt="rat">So rechnen</button>`
-          : `<b>Mehr Maschine lohnt hier kaum.</b> Am ehesten ${A.BEI[rat.id]}: ${esc(rat.n)}, ${de(max(0, rat.minuten))} Minuten weniger, bezahlt erst nach ${rat.ab ? de(rund(rat.ab[0])) : 'sehr vielen'} Brettern.`
-      }</p>`
-    : ''
-}
+${tipps(R)}
 ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.h / 10, 1)} cm`, teile.brett || (() => ''))}
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
-${auf('presse', 'Die Presse', `rund ${de(FPRESSE.eur)} €`, () => presse(J))}
+${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
 ${auf('geld', 'Kosten', R.gegen ? (R.gegen.ab ? `bezahlt ab etwa ${de(rund(R.gegen.ab[0]))} Brettern` : 'rechnet sich nicht') : 'heute', () => geld(R))}
 ${auf(
   'zahlen',
@@ -321,7 +360,7 @@ ${auf(
 <label for="ff-strom">Strom je kWh</label><input id="ff-strom" type="range" min="0.1" max="0.8" step="0.01" value="${Z.strom}" data-regler="strom"><output>${de(Z.strom, 2)} €</output></div>
 <p class="gg-leise">Minuten, Wartezeiten und Plätze änderst du bei jedem Schritt oben. ${Object.keys(Z.zahlen).length ? `${Object.keys(Z.zahlen).length} eigene Zahlen. <button type="button" class="ff-link" data-akt="zahlen-weg">Alle zurücksetzen</button>` : 'Alles bleibt in diesem Browser.'}</p>`
 )}
-${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel, leere Wege mit 5 Metern in der Minute.</p><p>Die Fräse kostet mit Kompressor, Sauger, Funk-Taster und Fräsern rund 7.300 € (angenommen aus Listenpreisen, Dezember 2026).</p><p>Von dir sind der Ablauf, die vier Stunden in den Zwingen und die Nacht in der Räucherkiste. Alle anderen Minuten, Wartezeiten und Preise sind angenommen, für einen Menschen mit Übung (Stand 23.12.2026). Miss eine Woche mit und trag deine Zahlen ein, dann stimmt die Rechnung für dich.</p><p>Leimholz Eiche kostet in drei Baumärkten 68,60 bis 71,80 € je Quadratmeter, gerechnet ist mit 69 € (23.12.2026). Leim: 150 g je Quadratmeter nach dem Merkblatt eines üblichen D3-Leims.</p><p>Öl braucht Luft, das Räuchern eine Nacht. Diese Tage macht keine Maschine kürzer, sie lassen sich nur mit mehr Plätzen überbrücken.</p>`)}`;
+${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel, leere Wege mit 5 Metern in der Minute.</p><p>Die Fräse kostet mit Kompressor, Sauger, Funk-Taster und Fräsern rund 7.300 € (angenommen aus Listenpreisen, Dezember 2026).</p><p>Von euch sind der Ablauf, die vier Stunden in den Zwingen und die Nacht in der Räucherkiste. Alle anderen Minuten, Wartezeiten und Preise sind angenommen, für einen Menschen mit Übung (Stand 23.12.2026). Stoppt einmal mit und tragt eure Zahlen ein, dann stimmt die Rechnung für euch.</p><p>Leimholz Eiche kostet in drei Baumärkten 68,60 bis 71,80 € je Quadratmeter, gerechnet ist mit 69 € (23.12.2026). Leim: 150 g je Quadratmeter nach dem Merkblatt eines üblichen D3-Leims.</p><p>Öl braucht Luft, das Räuchern eine Nacht. Diese Tage macht keine Maschine kürzer, sie lassen sich nur mit mehr Plätzen überbrücken.</p>`)}`;
   }
   // ---------------------------------------------------------------- what is done with it ----------------------------------------------------------------
   function setzeWege(w) {
@@ -357,9 +396,8 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       else falten[d.falt] = !falten[d.falt];
       return true;
     }
-    if (d.akt === 'rat') {
-      const r = rechnung().rat;
-      if (r) setzeWege(r.wege);
+    if (d.tippauf) {
+      F.tipp = F.tipp === d.tippauf ? null : d.tippauf;
       return true;
     }
     if (d.akt === 'zahl-weg') {
@@ -386,6 +424,12 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       // the router needs somebody or something that puts the board in; without it nothing is left for an arm
       if (W.cnc && w.wenden === 'hand') w.wenden = 'anschlag';
       setzeWege(w);
+      return true;
+    }
+    if (d.tipp && e.type === 'change') {
+      const T = rechnung().tipps,
+        q = [...T.da, ...T.neu].find(v => v.id === d.tipp);
+      if (q) setzeWege(Object.assign({}, wege(), q.wege));
       return true;
     }
     if (d.regler) {
@@ -416,6 +460,30 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     }
     return false;
   }
-  return { Z, F, E, ZEI, html, klick, eingabe, rechnung, merke, wege, sauber, de, eur, esc, amTag, klemmtSatz, abs };
+  // one step done another way, from outside (the story lets one choose how to press) → the ways now
+  function waehle(id, k) {
+    setzeWege(Object.assign({}, wege(), { [id]: k }));
+    return wege();
+  }
+  return {
+    waehle,
+    Z,
+    F,
+    E,
+    ZEI,
+    html,
+    klick,
+    eingabe,
+    rechnung,
+    merke,
+    wege,
+    sauber,
+    de,
+    eur,
+    esc,
+    amTag,
+    klemmtSatz,
+    abs,
+  };
 })();
 window.GGFKETTE = GGFKETTE;

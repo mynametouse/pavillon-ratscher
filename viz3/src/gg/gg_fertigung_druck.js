@@ -1,8 +1,9 @@
 // ===================== V29a: how hard the joints are pressed, as a picture (GGFDRUCK) =====================
 // Falko, 24.12.2026, 11:30: „… auf der Fläche gut verteilt zusammengepresst“. The panel from above, coloured by what arrives in its outermost joint (fert/fert_presse.js):
-// bare where nothing does, green where it is as the glue wants it. In the story it fills nut by nut; in the sheet it stands beside ten clamps on battens.
-//   GGFDRUCK.karte(el, { P, kraft } | null)   the small card over the strip: the panel, its ten nuts, N/mm² on an average; null hides it
-//   GGFDRUCK.bild(w, t, art)                  the same picture on its own, for the sheet: an <img>
+// bare where nothing does, green where it is as the glue wants it. In the story it fills clamp by clamp or nut by nut, and one can change from one to the other; in the sheet
+// the ways stand side by side.
+//   GGFDRUCK.karte(el, { P, kraft, art } | null)   the small card over the strip: the panel, its ten clamps ('zwingen') or nuts ('rahmen'), N/mm² on an average; null hides it
+//   GGFDRUCK.bild(w, t, art)                       the same picture on its own, for the sheet: an <img>; art: 'heute' | 'laengs' | 'rahmen' (fert/fert_presse.js)
 import { FPRESSE } from '../fert/fert_presse.js';
 export const GGFDRUCK = (() => {
   const { min, max, round, floor } = Math,
@@ -44,20 +45,22 @@ export const GGFDRUCK = (() => {
   }
   const S = 0.25; // px per mm
   const SKALA = `<span class="ggd-skala" style="background:linear-gradient(90deg,${[0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map(v => css(v)).join()})"></span>`;
-  function bau(el, P) {
-    const w = P.w * S,
+  function bau(el, P, art) {
+    const zw = art === 'zwingen',
+      w = P.w * S,
       l = P.l * S,
       W = 820 * S,
       H = 660 * S,
-      q = FPRESSE.spanne(P.w, P.t);
-    el.innerHTML = `<b>Druck in der äußersten Fuge</b><div class="ggd-feld" style="width:${W}px;height:${H}px"><canvas aria-hidden="true" style="left:${(W - l) / 2}px;top:${(H - w) / 2}px;width:${l}px;height:${w}px"></canvas>${M.x
-      .map(x =>
-        [1, -1].map(v => `<i style="left:${W / 2 - x * 1000 * S}px;top:${H / 2 + v * M.y * 1000 * S}px"></i>`).join('')
-      )
-      .join(
-        ''
-      )}</div><p><strong></strong> N/mm²</p>${SKALA}<div class="ggd-zahl"><span>0</span><span>0,3</span><span>0,5</span></div><small>${P.presse.nm} Newtonmeter je Mutter, so viele, wie die Platte Zentimeter breit ist. Dann drückt es überall mit ${de(q.min, 1)} bis ${de(q.max, 1)}. Der Leim braucht 0,3 bis 0,5.</small>`;
-    el.dataset.w = P.w + '/' + P.t;
+      q = FPRESSE.spanne(P.w, P.t),
+      y = zw ? P.w / 2000 - 0.02 : M.y,
+      punkt = (x, v) => `<i style="left:${W / 2 - x * 1000 * S}px;top:${H / 2 + v * y * 1000 * S}px"></i>`,
+      text = zw
+        ? 'Die kleinen Balken biegen sich: Am Rand drückt es, in der Mitte und zwischen ihnen kommt wenig an. Der Leim braucht überall 0,3 bis 0,5.'
+        : `${P.presse.nm} Newtonmeter je Mutter, so viele, wie die Platte Zentimeter breit ist. Dann drückt es überall mit ${de(q.min, 1)} bis ${de(q.max, 1)}. Der Leim braucht 0,3 bis 0,5.`,
+      knopf = (k, n) =>
+        `<button type="button" data-presse="${k}" class="${k === art ? 'an' : ''}" aria-pressed="${k === art}">${n}</button>`;
+    el.innerHTML = `<b>Druck in der äußersten Fuge</b><div class="ggd-feld" style="width:${W}px;height:${H}px"><canvas aria-hidden="true" style="left:${(W - l) / 2}px;top:${(H - w) / 2}px;width:${l}px;height:${w}px"></canvas>${(zw ? FPRESSE.ZX : M.x).map(x => punkt(x, 1) + punkt(x, -1)).join('')}</div><p><strong></strong> N/mm² im Schnitt</p>${SKALA}<div class="ggd-zahl"><span>0</span><span>0,3</span><span>0,5</span></div><small>${text}</small><div class="ggf-wahl">${knopf('zwingen', 'Zwingen')}${knopf('rahmen', 'Pressrahmen')}</div>`;
+    el.dataset.w = P.w + '/' + P.t + art;
     el.dataset.k = '';
   }
   function karte(el, o) {
@@ -66,14 +69,15 @@ export const GGFDRUCK = (() => {
       if (!el.hidden) el.hidden = true;
       return;
     }
-    const { P, kraft } = o;
-    if (el.dataset.w !== P.w + '/' + P.t) bau(el, P);
+    const { P, kraft, art = 'rahmen' } = o,
+      zw = art === 'zwingen';
+    if (el.dataset.w !== P.w + '/' + P.t + art) bau(el, P, art);
     if (el.hidden) el.hidden = false;
     const k = kraft.map(v => round(v * 50)).join();
     if (el.dataset.k === k) return;
     el.dataset.k = k;
-    male(el.querySelector('canvas'), FPRESSE.karte(P.w, P.t, kraft));
-    el.querySelector('strong').textContent = de((P.presse.druck * kraft.reduce((a, b) => a + b, 0)) / 5, 2);
+    male(el.querySelector('canvas'), FPRESSE.karte(P.w, P.t, kraft, zw ? 'heute' : 'rahmen'));
+    el.querySelector('strong').textContent = de(((zw ? FPRESSE.mitZwingen(P.w) : P.presse.druck) * kraft.reduce((a, b) => a + b, 0)) / 5, 2); // prettier-ignore
     for (const [i, e] of el.querySelectorAll('.ggd-feld i').entries()) e.classList.toggle('fest', kraft[i >> 1] > (i % 2 ? 0.98 : 0.49)); // prettier-ignore
   }
   const MERK = new Map();
@@ -81,7 +85,7 @@ export const GGFDRUCK = (() => {
     const k = [w, t, art].join();
     if (!MERK.has(k))
       MERK.set(k, male(document.createElement('canvas'), FPRESSE.karte(w, t, undefined, art)).toDataURL());
-    return `<img alt="" src="${MERK.get(k)}" style="width:${800 * 0.17}px;height:${w * 0.17}px">`;
+    return `<img alt="" src="${MERK.get(k)}" style="width:${800 * 0.14}px;height:${w * 0.14}px">`;
   }
   return { karte, bild, farbe, SKALA };
 })();
