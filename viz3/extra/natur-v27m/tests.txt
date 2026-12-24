@@ -1,6 +1,2 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V29b: der Weg von heute, Vorschläge, Zwingen oder Rahmen, der Rest auf einem Klotz
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V30: der ganze Weg von Hand zum Zusehen. Die übrigen Teile waren für dasselbe Programm grün (Läufe 51590423503 und 51593121108)
 natur_fertigung:block
-natur_fertigung:kette
-natur_fertigung:brett
-natur_fertigung:einrichten
-natur_fertigung:fraese

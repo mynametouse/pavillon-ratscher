@@ -12,7 +12,8 @@
 //                            (B, { klotz: true }): with a third go, the rest screwed onto a wooden block
 //   FBLOCK.bedarf(L)         [{ B, n }] so many boards → blocks, panels, glue, boards that come out
 //   FBLOCK.tief(h) .dunkel(h) .durch(H)     smoking: how deep after h hours, how dark (0 … 1), hours until a board H thick is dark all through
-//   FBLOCK.ablauf(B, { rauch, stunden, presse, klotz, fraese })    what one watches (gg/gg_fertigung_block.js): { schritte, d, kapitel }        .stelle(P, t, out)
+//   FBLOCK.ablauf(B, { rauch, stunden, presse, klotz, hobeln, fraese, hand })    what one watches (gg/gg_fertigung_block.js): { schritte, d, kapitel }        .stelle(P, t, out)
+//                            hand: the steps by hand between the saw and the box (fert/fert_hand.js), instead of the router
 import { KSAEGE } from '../werk/mod_saege_klein.js';
 import { FHEBEN } from './fert_heben.js';
 import { FPRESSE } from './fert_presse.js';
@@ -138,12 +139,13 @@ export const FBLOCK = (() => {
   const KAPITEL = [
     ['leimen', 'Leimen'],
     ['saegen', 'Sägen'],
+    ['hand', 'Von Hand'],
     ['fraesen', 'Fräsen'],
     ['rauch', 'Räuchern'],
     ['oel', 'Ölen'],
   ];
   const komma = (v, n = 1) => (round(v * 10 ** n) / 10 ** n).toString().replace('.', ',');
-  // o: { rauch, stunden, presse: 'zwingen' (as today) | 'rahmen', klotz, fraese: the router is what comes after the saw }
+  // o: { rauch, stunden, presse: 'zwingen' (as today) | 'rahmen', klotz, fraese: the router is what comes after the saw, hand: … or these steps }
   function ablauf(B, o = {}) {
     const P = plan(B, o),
       zw = o.presse !== 'rahmen',
@@ -178,6 +180,8 @@ export const FBLOCK = (() => {
         dazu('saegen', 'scheibe-' + i, nah ? 7.4 : erster ? 3.4 : max(0.9, 2.6 - (i - neu) * 0.2), 1.3, `Rohling ${i} von ${P.n}`, nah ? `Die Säge ${komma(P.hub / 10)} cm tiefer: ${komma(P.dicke / 10)} cm Holz und der Schnitt. Dann durchschieben und abnehmen.` : erster ? 'Auf dem Brett kommt die Säge wieder heran.' : `Jeder ${komma(P.dicke / 10)} cm dick, 3 mm mehr als das fertige Brett.`, { schnitt: i, hand: nah }); // prettier-ignore
       };
     dazu('saegen', 'loesen', zw ? 5.4 : 7.5, 6, zw ? 'Zwingen, Balken und Anschlag ab' : 'Presse und Anschlag ab', 'Leimperlen mit dem Stecheisen abstoßen, sie machen das Sägeband stumpf.', { hand: true }); // prettier-ignore
+    // (then no board has to be trimmed: Falko, 24.12.2026, 12:15: „… wie wir mit den bestehenden Maschinen effizienter arbeiten“)
+    if (o.hobeln) dazu('saegen', 'hobeln', 9, 14, 'Den Block an zwei Seiten hobeln', 'Längs mit der Faser, bis keine Platte mehr übersteht. Dann hat jedes Brett fertige Seiten.', { hand: true }); // prettier-ignore
     dazu('saegen', 'heben', H.steht, 5, 'Zu zweit zwischen die Schienen stellen', `${round(P.kilo)} Kilo: auf die schmale Seite rollen, hochkant kippen, bis auf den Boden hinunterlassen.`, { hand: true }); // prettier-ignore
     dazu('saegen', 'spannen', H.fort - H.steht, 3, 'Fest an die Querstrebe ziehen', 'Zwei lange Zwingen: gedreht wird am Ende der Schienen, das andere Ende greift um den Block.', { hand: true }); // prettier-ignore
     dazu('saegen', 'gerade', 7, 3, 'Oben gerade schneiden', `Höher kommt das Band nicht: rund ${komma((BAND.hoch - KSAEGE.M.ok * 1000) / 10, 0)} cm über der Schiene.`, { schnitt: 0 }); // prettier-ignore
@@ -193,6 +197,8 @@ export const FBLOCK = (() => {
       for (let i = P.n2 + 1; i <= P.n; i++) rohling(i);
     }
     dazu('saegen', 'stapel', 6, 4, `${P.n} Rohlinge aus einem Block`, `${komma(P.rest / 10)} cm bleiben übrig${P.klotz ? '' : ', tiefer reicht das Band nicht'}. ${o.fraese === false ? 'Weiter geht es von Hand.' : 'Als Nächstes in die Fräse.'}`, { schau: 'stapel' }); // prettier-ignore
+    // ---- as they do it today: drum sander, table saw, hand router, sander (Falko, 24.12.2026, 12:15) ----
+    for (const q of (o.fraese === false && o.hand) || []) S.push(q);
     // ---- smoked, oiled ----
     if (o.rauch) {
       dazu('rauch', 'kiste', 5.5, 10, 'Fertig geschliffen in die Kiste', 'Auf die Kante, mit Abstand: Das Gas muss an beide Seiten.', { hand: true }); // prettier-ignore
@@ -214,8 +220,10 @@ export const FBLOCK = (() => {
       t += s.d;
       m += s.min;
     }
-    const kapitel = KAPITEL.filter(([id]) => id === 'fraesen' || S.some(s => s.kap === id)).map(([id, name]) => {
-      const L = S.filter(s => s.kap === id);
+    const kapitel = KAPITEL.filter(([id]) => id === 'fraesen' || S.some(s => s.kap === id)).map(([id, wort]) => {
+      const L = S.filter(s => s.kap === id),
+        // (where the boards go on by hand the router is the other way)
+        name = id === 'fraesen' && o.fraese === false ? 'Mit Fräse' : wort;
       return L.length
         ? { id, name, t0: L[0].t0, t1: L[L.length - 1].t0 + L[L.length - 1].d }
         : { id, name, t0: -1, t1: -1 };
@@ -231,6 +239,7 @@ export const FBLOCK = (() => {
       stunden,
       presse: zw ? 'zwingen' : 'rahmen',
       fraese: o.fraese !== false,
+      hand: S.some(s => s.kap === 'hand'),
     };
   }
   function stelle(A, t, out = {}) {

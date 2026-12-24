@@ -1,0 +1,749 @@
+// ===================== V30: from the blank to the sanded board, by hand – to watch (GGFWERK) =====================
+// The chapter „Von Hand“ of „Vom Block zum Brett“ (gg/gg_fertigung_block.js): the way they work today (Falko, 24.12.2026, 12:15), without a portal router. fert/fert_hand.js says where
+// the board and the tool are; here they are drawn. The drum sander and the table saw stand where they stand in the workshop – of the draft, else of today; while one watches, a copy
+// that can move takes the place of the still one, its tarpaulin off. The rest is done on a bench beside the pile of blanks: router, template, sander, sponge (fert/fert_mod_handwerk.js).
+// The board itself is one net that grows its edges behind the tool (fert/fert_werden.js), its face a picture in which the tool leaves its lanes.
+//   GGFWERK.bau(G, B, r, wege)     bench and tools into the frame G of the saw; r: the rig of the block, for its wood        .weiter(H)   one more machine, in a pause → all there?
+//   GGFWERK.legen(H)               the two machines where they stand, once G has its place
+//   GGFWERK.bereit(H)              all of it now, the still machines out of the building's nets
+//   GGFWERK.stelle(H, s, u, S)     this moment of step s (null: another chapter); sets S.traegt, S.mass; H.o: what fert_hand.js says
+//   GGFWERK.blick(H, s, u, t)      [eye, aim, angle, shot, at once: no gliding behind] in G's axes      .haende(H, dt)      .ton(H)   what FTON.lauf gets      .licht(H, v)   the middle of the work
+//   GGFWERK.hobeln(H, u, P, q)     the electric planer on the block, P = { x, y, z: the table, w, t, l }: sets the block's turn q, → how high its middle lies (null: not now)
+//   GGFWERK.TISCH                  where the bench stands in G      .brett(H)   { x, y, z }: where a board lies on it (z: its lower face)      .frei(H)
+import * as THREE from 'three';
+import { KERN } from '../core/kern.js';
+import { V } from '../core/head.js';
+import { FHANDW } from '../fert/fert_hand.js';
+import { FBRETT } from '../fert/fert_brett.js';
+import { FWERDEN } from '../fert/fert_werden.js';
+import { FMWERK } from '../fert/fert_mod_handwerk.js';
+import { FMBLOCK } from '../fert/fert_mod_block.js';
+import { FSTOFF } from '../fert/fert_stoff.js';
+import { MODFORM } from '../werk/mod_form.js';
+import { MODSTOFF } from '../werk/mod_stoff.js';
+import { MODSCHLEIF } from '../werk/mod_schleif.js';
+import { MODZUSCHNITT } from '../werk/mod_zuschnitt.js';
+import { WPREIN } from '../werk/platz_rein.js';
+import { WPLATZ } from '../werk/platz.js';
+import { WSTUECK } from '../werk/platz_stueck.js';
+import { WORKS } from '../garden/workshop.js';
+import { GB3D } from '../gbau/gb_3d.js';
+import { GGFHAND } from './gg_fertigung_haende.js';
+import { GGFKIT } from './gg_fertigung_kit.js';
+import { GGFZWEI } from './gg_fertigung_zwei.js';
+export const GGFWERK = (() => {
+  const { min, max, sin, cos, abs, PI, floor, hypot } = Math,
+    { clamp, teil, v3, ort, AUFRECHT, setz, viele } = GGFKIT,
+    TT = FMWERK.TISCH,
+    TR = FHANDW.TR,
+    KS = FHANDW.KS,
+    TISCH = { x: -1.42, y: -1.5 },
+    // a machine that stands nowhere in the draft is set up here for as long as one watches: [x, y, turned by]
+    SONST = { trommel: [-3.4, -2.9, PI], saege: [-1.4, -3.6, PI] },
+    TYP = { trommel: /^ws-trommelschleifer$/, saege: /^ws-(tischkreissaege|formatsaege)$/ },
+    p1 = v3(),
+    p2 = v3(),
+    HOCH = v3(0, 1, 0),
+    _q = new THREE.Quaternion();
+  // ---------------------------------------------------------------- the machines, made once ----------------------------------------------------------------
+  const MASCH = {};
+  const still = g => {
+    g.traverse(m => {
+      m.userData.noMerge = true;
+      m.frustumCulled = false;
+    });
+    return g;
+  };
+  // the pieces whose names pass; a round one turns about its own middle
+  function stuecke(s, ja) {
+    const L = s.fertig().filter(ja),
+      g = still(MODSTOFF.gruppe({ fertig: () => L }));
+    return g;
+  }
+  function drehbar(g) {
+    g.traverse(m => {
+      if (!m.isMesh) return;
+      m.geometry.computeBoundingBox();
+      const c = m.geometry.boundingBox.getCenter(v3());
+      m.geometry.translate(-c.x, -c.y, -c.z);
+      m.position.copy(c);
+    });
+    return g;
+  }
+  function maschine(k) {
+    if (MASCH[k]) return MASCH[k];
+    const s = MODFORM.sammler(),
+      g = new THREE.Group();
+    g.userData.noMerge = true;
+    let M;
+    if (k === 'trommel') {
+      MODSCHLEIF.trommel(s, { breite: 64 }, { w: 1.2, d: 1.1, h: 1.3 });
+      M = {
+        g,
+        fest: stuecke(s, q => q.name !== 'Brett' && q.los !== 'trommel'),
+        dreh: drehbar(stuecke(s, q => q.los === 'trommel')),
+      };
+    } else {
+      MODZUSCHNITT.tischsaege(s, { klapp: true }, {});
+      // the blade tilts about the line where it comes through the table, riving knife and guard with it; the guard rides on the wood
+      const kipp = new THREE.Group();
+      kipp.userData.noMerge = true;
+      kipp.position.y = KS.z;
+      M = {
+        g,
+        kipp,
+        fest: stuecke(s, q => !/^(Sägeblatt|Haube|Parallelanschlag|Schiebestock)$/.test(q.name)),
+        dreh: drehbar(stuecke(s, q => q.name === 'Sägeblatt')),
+        messer: stuecke(s, q => q.name === 'Haube' && q.stoff === 'stahl'),
+        haube: stuecke(s, q => q.name === 'Haube' && q.stoff !== 'stahl'),
+        zaun: stuecke(s, q => q.name === 'Parallelanschlag'),
+      };
+      for (const t of [M.dreh, M.messer, M.haube]) {
+        const h = new THREE.Group();
+        h.userData.noMerge = true;
+        t.position.y = -KS.z;
+        h.add(t);
+        kipp.add(h);
+        t.userData.h = h;
+      }
+      g.add(kipp);
+    }
+    for (const t of [M.fest, k === 'trommel' && M.dreh, M.zaun]) if (t) g.add(t);
+    return (MASCH[k] = M);
+  }
+  // ---------------------------------------------------------------- the board's face ----------------------------------------------------------------
+  // the same wood in every state it goes through, painted once; between two of them the tool's way is the border
+  const leinwand = (w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+  const zahl = n => {
+    const q = sin(n * 12.9898 + 4.1) * 43758.5453;
+    return q - floor(q);
+  };
+  // [how light it is, lines: along the board (its way through the drum) or across it (the band saw), how strong], fuzz of raised fibres
+  const ZUSTAND = {
+    band: { m: [219, 209, 196], quer: 0.16 },
+    trommel: { m: [240, 233, 222], laengs: 0.1 },
+    k120: { m: [247, 242, 235], kringel: 0.05 },
+    nass: { m: [172, 142, 112] },
+    rau: { m: [242, 236, 227], fasern: 0.16 },
+    k150: { m: [249, 245, 239], kringel: 0.035 },
+    k240: { m: [252, 250, 246] },
+    fein: { m: [255, 255, 255] },
+  };
+  function haut(B, hell) {
+    const w = hell.canvas.width,
+      h = hell.canvas.height,
+      R = FBRETT.roh(B),
+      px = w / R.l,
+      c = leinwand(w, h),
+      x = c.getContext('2d'),
+      maske = leinwand(w, h),
+      mx = maske.getContext('2d'),
+      tex = new THREE.CanvasTexture(c),
+      BILD = {};
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.flipY = false;
+    tex.anisotropy = 8;
+    let alt = '',
+      reif = false;
+    function bild(id) {
+      if (BILD[id]) return BILD[id];
+      const Z = ZUSTAND[id],
+        b = (BILD[id] = leinwand(w, h)),
+        q = b.getContext('2d');
+      q.drawImage(hell.canvas, 0, 0);
+      q.globalCompositeOperation = 'multiply';
+      q.fillStyle = `rgb(${Z.m.join()})`;
+      q.fillRect(0, 0, w, h);
+      q.globalCompositeOperation = 'source-over';
+      if (Z.quer)
+        for (let i = 0, y = 0; y < w; i++) {
+          // (the band leaves a line at every tooth's step, some deeper)
+          q.fillStyle = `rgba(${zahl(i) < 0.4 ? '255,246,228' : '74,50,28'},${(Z.quer * zahl(i + 7) ** 1.6).toFixed(3)})`;
+          q.fillRect(y, 0, px * (0.35 + 0.5 * zahl(i + 3)), h);
+          y += px * (0.9 + 2.6 * zahl(i + 11));
+        }
+      if (Z.laengs)
+        for (let i = 0, y = 0; y < h; i++) {
+          q.fillStyle = `rgba(${zahl(i) < 0.45 ? '255,248,232' : '84,58,34'},${(Z.laengs * zahl(i + 5) ** 1.4).toFixed(3)})`;
+          q.fillRect(0, y, w, px * (0.25 + 0.3 * zahl(i + 2)));
+          y += px * (0.5 + 1.4 * zahl(i + 9));
+        }
+      if (Z.kringel) {
+        q.lineWidth = px * 0.3;
+        for (let i = 0; i < 420; i++) {
+          q.strokeStyle = `rgba(${i % 2 ? '255,248,232' : '92,64,38'},${Z.kringel})`;
+          q.beginPath();
+          const a = zahl(i + 21) * 6.3;
+          q.arc(zahl(i) * w, zahl(i + 500) * h, px * (1.5 + 3 * zahl(i + 40)), a, a + 2.4);
+          q.stroke();
+        }
+      }
+      if (Z.fasern) {
+        q.lineWidth = px * 0.28;
+        q.strokeStyle = `rgba(255,250,240,${Z.fasern})`;
+        q.beginPath();
+        for (let i = 0; i < 5200; i++) {
+          const a = zahl(i + 3) * w,
+            e = zahl(i + 9000) * h,
+            r = zahl(i + 17) * 6.3,
+            l = px * (0.4 + 0.9 * zahl(i + 29));
+          q.moveTo(a, e);
+          q.lineTo(a + l * cos(r), e + l * sin(r));
+        }
+        q.stroke();
+      }
+      return b;
+    }
+    // what tool and drum have done so far, as white on nothing
+    function weg(H) {
+      mx.globalCompositeOperation = 'source-over';
+      mx.clearRect(0, 0, w, h);
+      if (H.art === 'zug') {
+        mx.fillStyle = '#fff';
+        mx.fillRect(0, 0, w * H.k, h);
+      } else {
+        const Q = H.bahn,
+          e = FHANDW.auf(Q, H.k),
+          an = p => [(p[0] / R.l + 0.5) * w, (p[1] / R.b + 0.5) * h];
+        mx.strokeStyle = '#fff';
+        mx.lineWidth = Q.w * px * 0.98;
+        mx.lineCap = mx.lineJoin = 'round';
+        mx.beginPath();
+        mx.moveTo(...an(Q.P[0]));
+        for (let i = 1; i < e[2]; i++) mx.lineTo(...an(Q.P[i]));
+        mx.lineTo(...an(e));
+        mx.stroke();
+      }
+      mx.globalCompositeOperation = 'source-in';
+      mx.drawImage(bild(H.b), 0, 0);
+    }
+    return {
+      tex,
+      male(H) {
+        // (the grain comes finer in the pauses: then all of it once more)
+        if (hell.fertig && !reif) {
+          reif = true;
+          alt = '';
+          for (const k in BILD) delete BILD[k];
+        }
+        const teilweise = H.b && H.m > 0.002 && H.k > 0,
+          ganz = !teilweise || H.art === 'alles' || H.k >= 1,
+          key = [H.a, teilweise ? H.b : '', ganz ? 1 : (H.k * 70).toFixed(0), teilweise ? (H.m * 30).toFixed(0) : 0].join(); // prettier-ignore
+        if (key === alt) return;
+        alt = key;
+        x.globalAlpha = 1;
+        x.drawImage(bild(H.a), 0, 0);
+        if (teilweise) {
+          x.globalAlpha = min(1, H.m);
+          if (ganz) x.drawImage(bild(H.b), 0, 0);
+          else {
+            weg(H);
+            x.drawImage(maske, 0, 0);
+          }
+          x.globalAlpha = 1;
+        }
+        tex.needsUpdate = true;
+      },
+    };
+  }
+  // ---------------------------------------------------------------- setting up ----------------------------------------------------------------
+  function platz(k) {
+    const L = WPLATZ.liste().filter(e => TYP[k].test(e.typ) && !e.weg);
+    return L.find(e => e.heute && e.typ !== 'ws-formatsaege') || L[0] || null;
+  }
+  // (as soon as the frame of the saw stands in the garden)
+  function legen(H) {
+    const G = H.G;
+    G.updateMatrixWorld(true);
+    for (const k of ['trommel', 'saege']) {
+      const st = H.st[k],
+        e = (H.ort[k] = platz(k));
+      if (!e) {
+        const [x, y, a] = SONST[k];
+        setz(st, x, y, 0);
+        st.rotation.y = a;
+        continue;
+      }
+      const q = WPREIN.welt(e, 1, 0);
+      st.position.copy(G.worldToLocal(V(e.x, e.y, KERN.ground(e.x, e.y) + (e.heute ? 0.02 : 0))));
+      st.rotation.y = Math.atan2(q[1] - e.y, q[0] - e.x) - G.rotation.y;
+    }
+  }
+  function bau(G, B, r, wege) {
+    const H = { G, B, wege, r, st: {}, ort: {}, an: {}, weg: [], da: false, o: FHANDW.leer(), lage: '' };
+    for (const k of ['tisch', 'trommel', 'saege']) {
+      const st = (H.st[k] = new THREE.Group());
+      st.name = 'fert:platz-' + k;
+      st.userData.noMerge = true;
+      G.add(st);
+    }
+    setz(H.st.tisch, TISCH.x, TISCH.y, 0);
+    H.st.trommel.visible = H.st.saege.visible = false;
+    const T = H.st.tisch,
+      teilVon = (N, t) => still(FSTOFF.gruppe(N, t)),
+      N = FMWERK.tisch();
+    T.add(teilVon(N, 'tisch'), teilVon(N, 'matte'));
+    // ---- the board ----
+    H.W = FWERDEN.neu(B);
+    H.o.W = H.W;
+    H.geo = FSTOFF.geo(H.W);
+    for (const a of ['position', 'normal', 'uv', 'color']) H.geo.attributes[a].setUsage(THREE.DynamicDrawUsage);
+    H.haut = haut(B, r.hirn);
+    H.mat = FSTOFF.holz(H.haut.tex);
+    H.mesh = GGFKIT.netz(H.geo, H.mat, 'werkstueck');
+    H.brett = new THREE.Group();
+    H.brett.userData.noMerge = true;
+    H.brett.add(H.mesh);
+    // ---- what lies on the bench: the board's place is near its front edge, so that a clamp reaches it ----
+    H.yb = TT.d / 2 - 0.105 - B.b / 2000;
+    H.zeug = setz(new THREE.Group(), 0, H.yb, TT.h + TT.matte);
+    H.zeug.userData.noMerge = true;
+    T.add(H.zeug);
+    const F = FMWERK.fraese(B),
+      SL = FMWERK.schleifer(),
+      w = {
+        fraese: new THREE.Group(),
+        schleifer: new THREE.Group(),
+        schwamm: teilVon(FMWERK.schwamm(), 'schwamm'),
+      };
+    H.fase = teilVon(F, 'fase');
+    H.kehl = teilVon(F, 'kehl');
+    w.fraese.add(teilVon(F, 'fraese'), H.fase, H.kehl);
+    w.schleifer.add(teilVon(SL, 'schleifer'), teilVon(SL, 'schlauch'));
+    for (const g of Object.values(w)) H.zeug.add(g);
+    H.w = w;
+    const rahmen = wege.rille === 'rahmen';
+    H.schablone = teilVon(FMWERK.schablone(B, rahmen), 'schablone');
+    H.zeug.add(H.schablone);
+    const ZW = FMBLOCK.zwinge(TT.dick + TT.matte + B.h / 1000 + FMWERK.PLATTE);
+    H.zu = [viele(GGFKIT.ausNetz(ZW, 'zwinge'), 2), viele(GGFKIT.ausNetz(ZW, 'zwoben'), 2)];
+    for (const z of H.zu) T.add(z.G);
+    H.spitzen = setz(teilVon(FMWERK.spitzen(B.l / 1000), 'spitzen'), 0, H.yb, TT.h + TT.matte + FMWERK.SPITZ);
+    T.add(H.spitzen);
+    // ---- at the saw ----
+    H.lade = teilVon(FMWERK.schlitten(max(B.l, B.b) / 1000), 'schlitten');
+    H.stock = teilVon(FMWERK.stock(), 'stock');
+    H.auszug = teilVon(FMWERK.auszug(0.34, max(B.l, B.b) / 1000 + 0.075), 'auszug');
+    H.st.saege.add(H.lade, H.stock, setz(H.auszug, 0, 0, KS.z));
+    // where hands lie on what one pushes: on the sled's grips, on the push stick and the board before it; on the tools (gg/gg_hand.js reads these)
+    {
+      const l = max(B.l, B.b) / 1000,
+        griff = (g, c, hx, hy, pkt) => {
+          g.userData.ghBox = { c, a: [v3(1, 0, 0), v3(0, 0, 1), v3(0, 1, 0)], h: [hx, hy, hy] };
+          g.userData.pkt = Object.assign({ lokal: true, oben: true }, pkt);
+        };
+      griff(H.lade, v3((-l - 0.07) / 2, 0.128, -0.288), l / 2, 0.018, { l: [-0.12, 0.128, -0.288], r: [0.05 - l, 0.128, -0.288] }); // prettier-ignore
+      griff(H.stock, v3(0, 0.15, -0.21), 0.04, 0.016, { r: [0, 0.15, -0.21] });
+      griff(w.fraese, v3(0, 0.1, 0), 0.036, 0.036, { r: [0, 0.1, 0] });
+      griff(w.schleifer, v3(0, 0.15, 0), 0.045, 0.02, { r: [0, 0.15, 0] });
+      griff(w.schwamm, v3(0, 0.028, 0), 0.06, 0.016, { r: [0, 0.028, 0] });
+      const R = FBRETT.roh(B);
+      H.brett.userData.kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [R.l / 1000, R.b / 1000, B.h / 1000] }; // prettier-ignore
+      const q = max(1, floor((TR.breit * 1000) / (R.b + 8)));
+      H.gibt = [0, 1].map(() => new THREE.Object3D());
+      for (const g of H.gibt) H.st.trommel.add(g);
+      for (const g of H.gibt) g.userData.kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [R.l / 1000 + 1e-3 * q, (q * R.b) / 1000 + 0.004, R.h / 1000] }; // prettier-ignore
+    }
+    // boards one behind the other under the drum
+    H.reihe = viele([[r.scheibe.geometry, [r.mHirn, r.mLang]]], 12);
+    H.st.trommel.add(H.reihe.G);
+    H.stufen = ['trommel', 'saege'];
+    return H;
+  }
+  // the machines are a few thousand triangles each: one at a time, while the first panels are being glued
+  function weiter(H) {
+    const k = H.stufen.shift();
+    if (k) H.st[k].add(maschine(k).g);
+    return (H.da = !H.stufen.length);
+  }
+  function bereit(H) {
+    while (!weiter(H));
+    if (!H.los) {
+      H.los = true;
+      // (today's machines are part of the building's nets until they are moved for the first time)
+      for (const k of ['trommel', 'saege']) {
+        const e = H.ort[k],
+          S = e && WSTUECK.von(e.key);
+        if (S && !S.g) WORKS.loese(S);
+      }
+    }
+  }
+  // what stands there in the garden steps aside while the copy works
+  function tausche(H, k, an) {
+    if (!!H.an[k] === an) return;
+    H.an[k] = an;
+    H.st[k].visible = an;
+    const e = H.ort[k];
+    if (!e) return;
+    if (an) {
+      const S = WSTUECK.von(e.key),
+        g = S ? S.g : (GB3D.LIVE.get(String(e.key).replace(/^g:/, '')) || {}).group;
+      const fort = q => {
+        H.weg.push([k, q, q.visible]);
+        q.visible = false;
+      };
+      if (g) fort(g);
+      // (what the game keeps lying on it: the push stick)
+      H.st[k].getWorldPosition(p1);
+      for (const T of Object.values((window.PLAY && window.PLAY.things) || {}))
+        if (T.world && T.world.visible && T.world.parent && T.world.getWorldPosition(p2).distanceTo(p1.setY(p2.y)) < 0.72) fort(T.world); // prettier-ignore
+    } else
+      H.weg = H.weg.filter(q => {
+        if (q[0] === k) q[1].visible = q[2];
+        return q[0] !== k;
+      });
+  }
+  // ---------------------------------------------------------------- a moment ----------------------------------------------------------------
+  function stelle(H, s, u, S) {
+    const an = !!s && s.kap === 'hand',
+      B = H.B,
+      o = H.o;
+    H.s = an ? s : null;
+    if (an) {
+      if (!H.los || !H.da) bereit(H);
+      FHANDW.bild(B, s, u, o);
+    }
+    for (const k of ['trommel', 'saege']) tausche(H, k, an && o.wo === k);
+    H.brett.visible = an;
+    const Z = an && o.wo === 'tisch' ? o.zeug : null;
+    ablage(H, Z, S);
+    if (!an) return;
+    // ---- the board ----
+    const st = H.st[o.wo],
+      hebt = o.spitzen ? FMWERK.SPITZ : 0,
+      d = o.form.dick / 1000;
+    if (H.brett.parent !== st) st.add(H.brett);
+    if (o.wo === 'tisch') ort(0, H.yb, TT.h + TT.matte + hebt, p1);
+    else ort(...o.p, p1);
+    p1.y += d / 2;
+    H.brett.position.copy(p1);
+    H.brett.rotation.set(o.roll, o.az, 0, 'YXZ');
+    H.mesh.position.y = -d / 2;
+    if (H.W.setz(o.form)) for (const a of ['position', 'normal', 'uv', 'color']) H.geo.attributes[a].needsUpdate = true;
+    H.haut.male(o.haut);
+    H.mat.roughness = 0.7 - 0.36 * o.nass;
+    if (o.hand) {
+      const R = FBRETT.roh(B);
+      S.traegt = H.brett;
+      S.mass = { l: R.l / 2000, b: R.b / 2000, m: d / 2, u: o.u };
+    }
+    // ---- the machines ----
+    const lauf = S.lauf ? 1 : 0;
+    if (o.wo === 'trommel') {
+      const M = maschine('trommel');
+      for (const m of M.dreh.children) m.rotation.x -= 0.9 * lauf;
+      reihe(H, o.reihe);
+    } else if (o.wo === 'saege') {
+      const M = maschine('saege');
+      for (const m of M.dreh.children) m.rotation.x += 1.9 * lauf;
+      M.kipp.rotation.z = o.kipp; // (its upper end away from the board)
+      M.dreh.userData.h.position.y = o.hoch - KS.hoch;
+      M.messer.userData.h.position.y = o.hoch - KS.hoch;
+      M.haube.userData.h.position.y = (o.lade === null ? 0 : KS.lade) + B.h / 1000 - 0.012;
+      M.haube.visible = !o.kipp; // (over a tilted blade it finds no place)
+      H.lade.visible = o.lade !== null;
+      if (H.lade.visible) setz(H.lade, 0, o.lade, KS.z);
+      M.zaun.visible = H.auszug.visible = H.stock.visible = o.zaun !== null;
+      if (o.zaun !== null) {
+        M.zaun.position.x = o.zaun - 0.12;
+        const l = (abs(sin(o.az)) > 0.5 ? B.l : B.b) / 2000;
+        setz(H.stock, o.p[0] - 0.02, o.p[1] + l + 0.006, KS.z + 0.004);
+        H.stock.visible = o.p[2] < KS.z + 0.002;
+      }
+    }
+  }
+  function reihe(H, Q) {
+    for (const g of H.gibt) g.da = false;
+    if (!Q) return H.reihe.zahl(0);
+    // rows butt to butt, two side by side; a row comes out of the hands onto the table and goes off it again
+    const k0 = floor((Q.s - 2 * Q.ein) / Q.l);
+    let n = 0;
+    _q.setFromAxisAngle(HOCH, H.r.P.quer ? 0 : PI / 2);
+    for (let k = max(0, k0 - 1); n < 11 && k < k0 + 7; k++)
+      for (let i = 0; i < Q.q; i++) {
+        if (!k && !i) continue; // (that one is the board itself)
+        const y = Q.ein + k * Q.l - Q.s,
+          raus = max(0, (abs(y) - Q.ein) / Q.l);
+        if (raus > 1) continue;
+        // (its net was cut 40 cm above the block's foot)
+        H.reihe.setz(n++, ort(TR.x + (i - (Q.q - 1) / 2) * Q.b, y, TR.z + 0.3 * raus ** 1.6 - 0.4, p1), _q);
+      }
+    H.reihe.zahl(n);
+    // the row one of them is laying on, and the one the other takes off
+    const auf = Q.s / Q.l - floor(Q.s / Q.l), // 0: a row begins to go in
+      ab = (Q.s - 2 * Q.ein) / Q.l,
+      f = ab - floor(ab);
+    for (const [i, k, y] of [
+      [0, 1 - auf, Q.ein + (1 - auf) * Q.l],
+      [1, f, -Q.ein - f * Q.l],
+    ]) {
+      const g = H.gibt[i];
+      g.da = k < 0.85 && (!i || ab > 0);
+      ort(TR.x, y, TR.z + H.r.P.dicke / 2000 + 0.3 * k ** 1.6, g.position);
+      g.rotation.y = PI / 2;
+    }
+  }
+  // ---- the block on its narrow side, planed along the grain ----
+  const LANG = v3(1, 0, 0);
+  function hobeln(H, u, P, q) {
+    const da = u > 0 && u < 1;
+    if (!da && !H.hobel) return null;
+    if (!H.hobel) {
+      H.hobel = still(FSTOFF.gruppe(FMWERK.hobel(), 'hobel'));
+      H.G.add(H.hobel);
+    }
+    H.ho = da ? FHANDW.hobel(u, P.l, P.t, H.ho || {}) : null;
+    H.hobel.visible = da && H.ho.da;
+    if (!da) return null;
+    const o = H.ho,
+      a = (o.phi * PI) / 2,
+      hoch = (abs(cos(a)) * P.t + abs(sin(a)) * P.w) / 2;
+    q.premultiply(_q.setFromAxisAngle(LANG, -a));
+    ort(P.x + o.x, P.y + o.y, P.z + 2 * hoch + 0.0008 + o.hoch, H.hobel.position);
+    H.hobel.rotation.y = PI; // (it goes to his right)
+    H.hoS = P.z + 2 * hoch;
+    return P.z + hoch;
+  }
+  // tools lie on the bench until they are taken
+  const LIEGT = { fraese: [0.42, -0.2, 0.5], schleifer: [0.2, -0.22, -0.3], schwamm: [-0.36, -0.24, 0.2] };
+  function ablage(H, Z, S) {
+    const o = H.o,
+      B = H.B,
+      h = B.h / 1000,
+      hebt = Z && o.spitzen ? FMWERK.SPITZ : 0;
+    for (const [k, g] of Object.entries(H.w)) {
+      if (!Z || Z.art !== k) {
+        const [x, y, a] = LIEGT[k];
+        setz(g, x, y - H.yb, -TT.matte);
+        g.rotation.set(0, a, 0);
+        continue;
+      }
+      setz(g, Z.x / 1000, Z.y / 1000, Z.z + hebt * clamp(Z.z / h, 0, 1));
+      if (Z.neig && hypot(...Z.neig) > 1e-4) {
+        // leaning outwards: about the level line along the edge
+        p2.set(Z.neig[0], 0, -Z.neig[1]);
+        const w = p2.length();
+        g.quaternion.setFromAxisAngle(p1.crossVectors(HOCH, p2.divideScalar(w)), w);
+      } else g.rotation.set(0, Z.dreh || 0, 0);
+      if (Z.an > 0.5 && S.lauf && k !== 'schwamm') {
+        g.position.x += (Math.random() - 0.5) * 0.0006;
+        g.position.z += (Math.random() - 0.5) * 0.0006;
+      }
+    }
+    H.fase.visible = !Z || !Z.kehl;
+    H.kehl.visible = !!Z && !!Z.kehl;
+    if (Z && Z.an > 0.05 && S.lauf) H.fase.rotation.y = H.kehl.rotation.y = H.fase.rotation.y + 1.7 * Z.an;
+    // ---- the template, its clamps ----
+    const Q = Z ? o.schablone : null;
+    H.schablone.visible = !!Q;
+    if (Q) {
+      setz(H.schablone, Q.x, Q.y, Q.z);
+      H.schablone.rotation.y = Q.az;
+    }
+    const zu = Q ? Q.zu : 0;
+    if (zu > 0.01) {
+      for (const i of [0, 1]) {
+        ort((i ? -1 : 1) * (B.l / 2000 + 0.057), TT.d / 2 + 0.014 + 0.22 * (1 - teil(zu, 0, 0.6)), TT.h - TT.dick - 0.1 * (1 - teil(zu, 0, 0.6)), p1); // prettier-ignore
+        H.zu[0].setz(i, p1, AUFRECHT);
+        p1.y += 0.04 * (1 - teil(zu, 0.5, 1));
+        H.zu[1].setz(i, p1, AUFRECHT);
+      }
+    }
+    for (const z of H.zu) z.zahl(zu > 0.01 ? 2 : 0);
+    H.spitzen.visible = !!Z && o.spitzen;
+  }
+  // ---------------------------------------------------------------- the eye ----------------------------------------------------------------
+  const inG = (H, k, a) => ort(...a, v3()).applyMatrix4(H.st[k].matrix);
+  function blick(H, s, u, t) {
+    const o = H.o,
+      B = H.B,
+      k = s.wo,
+      zu = (a, z, f, nr) => {
+        H.st[k].updateMatrix();
+        H.wo = k;
+        H.nr = nr;
+        return [inG(H, k, a), inG(H, k, z), f, s.id + nr, k !== 'tisch' && nr === 'a'];
+      };
+    if (k === 'trommel') {
+      const nah = s.id === 'trommel-o' && u < (s.serie ? 0.3 : 0.44);
+      if (nah) return zu([TR.x + 0.1, clamp(o.p[1] + 0.52, 0.78, 1.14), 1.5], [TR.x, 0.14 + 0.3 * max(0, o.p[1]), TR.z + 0.06], 58, 'a'); // prettier-ignore
+      return zu([1.05 + 0.12 * sin(t * 0.3), 1.62, 1.74], [-0.24, 0.02, 0.98], 50, 'b');
+    }
+    if (k === 'saege') {
+      const j = min(3, floor(u * 4)),
+        l = o.lade === null; // (the board to the left of the blade)
+      // one bends after what one pushes; then a step aside, one sees him who does it
+      if (j < 1) {
+        const y = l ? o.p[1] + B.b / 2000 + 0.21 : o.lade + 0.288;
+        return zu([l ? 0.06 : -0.2, max(0.37, y + 0.37), 1.43], [l ? 0.07 : -0.14, 0.35 * y - 0.1, KS.z + 0.02], 60, 'a'); // prettier-ignore
+      }
+      if (l) return zu([-1.02, 0.42, 1.34], [0.06, 0.1, KS.z + 0.04], 48, 'b');
+      return zu([0.98, 0.34, 1.36], [-0.08, 0.1, KS.z + 0.04], 48, 'b');
+    }
+    const y = H.yb,
+      z = TT.h + TT.matte + B.h / 1000,
+      Z = o.zeug;
+    if (s.id === 'trocken') return zu([-0.62 + 0.24 * u, y + 0.74, z + 0.42], [0, y, z], 42, 'a');
+    const x = Z.art ? clamp(Z.x / 1000, -0.2, 0.2) : 0,
+      // near the cutter one looks closer for a while, as long as it is on the far side
+      N = s.id === 'fase' ? [0.48, 0.72] : s.id === 'rille' ? (s.rahmen ? [0.33, 0.55] : [0.44, 0.62]) : null;
+    if (N && u > N[0] && u < N[1]) {
+      const px = Z.x / 1000,
+        py = y + Z.y / 1000;
+      return zu([px * 0.55 + 0.05, py + 0.38, z + 0.25], [px, py, z + 0.02], 44, 'b');
+    }
+    // (with a flat hand on the tool the arm would lie over the board: one stands a little to the left of it)
+    const links = Z.art && Z.art !== 'fraese' ? 0.13 : 0;
+    const vor = Z.art ? min(0, Z.y / 1000) : 0; // (over the far edge one bends)
+    return zu(
+      [links + 0.45 * x, y + B.b / 2000 + 0.25 + 0.5 * vor, z + 0.5],
+      [0.3 * links + 0.3 * x, y + 0.015, z],
+      56,
+      !N || u < N[0] ? 'a' : 'c'
+    );
+  }
+  // ---------------------------------------------------------------- hands, sound, light ----------------------------------------------------------------
+  const HR = { p: v3(), art: '' },
+    HL = { p: v3(), art: '' };
+  const WER = [{}, {}];
+  // who stands where, seen from outside: before the machine, behind the drum sander, at the bench
+  function leute(H, S) {
+    const o = H.o,
+      B = H.B,
+      [F, C] = WER;
+    F.e = F.pkt = C.e = C.pkt = null;
+    if (o.wo === 'trommel') {
+      // the one behind it hands the board back past the end of the machine
+      const w = o.zur < 1 && !(H.s.id === 'trommel-o' && o.hand) ? sin(PI * o.zur) : 0;
+      Object.assign(F, { x: TR.x - 0.3 * w, y: 0.98, az: 180 + 12 * w, an: [TR.x, 0.1, TR.z] });
+      Object.assign(C, { x: TR.x - 0.3 * w, y: -0.98, az: -12 * w, an: [TR.x, -0.3, TR.z] });
+      if (!o.reihe && o.wer === 0) F.e = H.brett;
+      if (!o.reihe && o.wer === 1) C.e = H.brett;
+      if (o.reihe) for (const [i, w] of WER.entries()) if (H.gibt[i].da) w.e = H.gibt[i];
+      return [S.nah ? null : F, C];
+    }
+    if (o.wo === 'saege') {
+      const g = o.lade !== null ? H.lade : H.stock,
+        y = o.lade !== null ? o.lade + 0.288 : o.p[1] + (abs(sin(o.az)) > 0.5 ? B.l : B.b) / 2000 + 0.21;
+      Object.assign(F, { x: o.lade !== null ? -0.23 : 0.02, y: max(0.58, y + 0.4), az: 180, an: [0, 0, KS.z] });
+      if (g.visible) Object.assign(F, { e: g, pkt: g.userData.pkt });
+      return [S.nah ? null : F, null];
+    }
+    const Z = o.zeug,
+      g = Z.art ? H.w[Z.art] : null;
+    Object.assign(F, { x: g ? clamp(Z.x / 1000, -0.25, 0.25) * 0.6 + 0.16 : 0.1, y: TT.d / 2 + 0.24, az: 180, an: [0, H.yb, TT.h] }); // prettier-ignore
+    if (g) Object.assign(F, { e: g, pkt: g.userData.pkt });
+    return [S.nah ? null : F, null];
+  }
+  function haende(H, S, dt) {
+    // from near one sees one's own hands, from further away the two themselves
+    S.nah = S.haende && S.kam === 'auto' && (H.wo === 'tisch' || H.nr === 'a');
+    H.leute = GGFZWEI.arbeit(H.st[H.o.wo], leute(H, S), dt);
+    if (!S.nah) return GGFHAND.aus();
+    const o = H.o,
+      B = H.B;
+    if (o.wo === 'tisch') {
+      const Z = o.zeug,
+        k = Z.art;
+      if (!k) return GGFHAND.aus();
+      const g = H.w[k],
+        q = o.schablone;
+      if (
+        q &&
+        (o.form.rille === 0 ? q.zu < 0.9 && Z.z < 0.001 && (q.zu > 0 || Z.an < 0.01) : q.z > B.h / 1000 + 0.001)
+      ) {
+        // both hands lay the template down, push it even, take it off
+        HR.art = HL.art = 'flach';
+        for (const [h, v] of [
+          [HR, -1],
+          [HL, 1],
+        ])
+          ort(q.x + v * (B.l / 2000 + 0.045), q.y + 0.03, q.z + FMWERK.PLATTE + 0.02, h.p);
+        return GGFHAND.beide(H.zeug, HR, HL, dt);
+      }
+      // the right hand on the tool, the left one holds the board where the tool is not
+      p1.set(0, k === 'fraese' ? 0.098 : k === 'schleifer' ? 0.168 : 0.05, 0)
+        .applyQuaternion(g.quaternion)
+        .add(g.position);
+      HR.p.copy(p1);
+      HR.art = k === 'fraese' ? 'rund' : 'flach';
+      let L = null;
+      if (k === 'fraese') {
+        if (!q || (q.z < B.h / 1000 + 0.002 && Z.z > 0.02)) {
+          // at the left edge; as soon as the router comes there it goes over to the middle (on the template: to the rim in front)
+          const [a, b, e, f] = q ? [B.l / 2000 + 0.04, 0.0, 0.02, B.b / 2000 + 0.05] : [B.l / 2000 - 0.06, 0.0, -0.03, 0.02], // prettier-ignore
+            w = teil(hypot(Z.x / 1000 - a, Z.y / 1000 - b), 0.15, 0.22);
+          ort(e + (a - e) * w, f + (b - f) * w, B.h / 1000 + (q ? FMWERK.PLATTE : 0) + 0.022 + 0.3 * w * (1 - w), HL.p); // prettier-ignore
+          HL.art = 'flach';
+          L = HL;
+        }
+      }
+      return GGFHAND.beide(H.zeug, HR, L, dt);
+    }
+    if (o.wo === 'saege' && o.lade !== null) {
+      // both hands on the sled's grips
+      const l = max(B.l, B.b) / 1000;
+      HR.art = HL.art = 'stab';
+      ort(-l + 0.05, o.lade + 0.288, KS.z + 0.112, HR.p);
+      ort(-0.12, o.lade + 0.288, KS.z + 0.112, HL.p);
+      return GGFHAND.beide(H.st.saege, HR, HL, dt);
+    }
+    if (o.wo === 'saege' && H.stock.visible) {
+      const l = (abs(sin(o.az)) > 0.5 ? B.l : B.b) / 2000,
+        auf = teil(o.p[1] + l, 0.15, 0.25);
+      HR.art = HL.art = 'flach';
+      ort(o.p[0] - 0.02, o.p[1] + l + 0.21, KS.z + 0.17, HR.p);
+      // the left one presses the board against the fence, a good way before the blade; then it lies on the fence
+      ort(o.zaun - 0.075 * auf + 0.015 * (1 - auf), 0.2 + 0.07 * (1 - auf), KS.z + (B.h / 1000) * auf + 0.055 * (1 - auf) + 0.022, HL.p); // prettier-ignore
+      return GGFHAND.beide(H.st.saege, HR, HL, dt);
+    }
+    if (S.traegt && S.mass) {
+      S.mass.nah = true;
+      return GGFHAND.tragen(S.traegt, S.mass, dt);
+    }
+    GGFHAND.aus();
+  }
+  // where dust and chips come from just now, in G's axes: [place, how they fly], or null
+  function span(H) {
+    const o = H.o;
+    if (H.ho && H.ho.an) {
+      p1.copy(H.hobel.position).y += 0.04;
+      return [p1, p2.set(0.4, 0.5, 0.7), 1.2];
+    }
+    if (!H.s || !o.span) return null;
+    if (o.wo === 'tisch') {
+      ort(o.span[0], o.span[1] + H.yb, o.span[2] + TT.h + TT.matte, p1);
+      const w = hypot(o.span[0], o.span[1]) || 1,
+        nach = o.schablone ? -1 : 1;
+      p2.set((nach * o.span[0]) / w, 0.35, (-nach * o.span[1]) / w);
+    } else {
+      ort(...o.span, p1);
+      if (o.wo === 'trommel') p1.x += (Math.random() - 0.5) * 0.2;
+      p2.set(0, 0.25, o.wo === 'saege' ? 1 : 0.6);
+    }
+    const st = H.st[o.wo];
+    return [p1.applyMatrix4(st.matrix), p2.applyQuaternion(st.quaternion), o.wo === 'tisch' ? 0.8 : o.wo === 'saege' ? 1 : 0.35]; // prettier-ignore
+  }
+  const TON = {};
+  const ton = H => {
+    const m = H.o.motor;
+    if (H.ho) return Object.assign(TON, { an: true, rpm: 15000, schneiden: 2, last: H.ho.an ? 0.5 : 0, v: 0, sauger: false, pumpe: false, nah: 0.7 }); // prettier-ignore
+    return Object.assign(TON, { an: m.rpm > 60, rpm: m.rpm, schneiden: H.o.wo === 'saege' ? 6 : 2, last: m.last, v: m.v, sauger: m.sauger || H.o.wo === 'trommel', pumpe: false, nah: 0.7 }); // prettier-ignore
+  };
+  const licht = (H, v) => v.copy(H.st[H.o.wo || 'tisch'].position);
+  const brett = H => ({ x: TISCH.x, y: TISCH.y + H.yb, z: TT.h + TT.matte });
+  function frei(H) {
+    for (const k of ['trommel', 'saege']) tausche(H, k, false);
+    // (the two machines stay for the next time)
+    for (const M of Object.values(MASCH)) M.g.removeFromParent();
+    H.mat.dispose();
+    H.haut.tex.dispose();
+  }
+  return { bau, legen, weiter, bereit, hobeln, stelle, blick, haende, span, ton, licht, brett, frei, TISCH, MASCH };
+})();
+if (typeof window !== 'undefined') window.GGFWERK = GGFWERK;
