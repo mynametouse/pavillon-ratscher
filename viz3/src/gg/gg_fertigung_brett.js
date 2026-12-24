@@ -66,7 +66,7 @@ export const GGFBRETT = (() => {
       B = K.Z.B;
     return `<div class="ff-klemmt" role="status">${K.ZEI.warn}<span><b>${g.kurz}</b> ${g.dann} Bis du wählst, bleibt es bei ${paar(B.l, B.b)} × ${groesse(B.h)} cm. <button type="button" class="ff-link" data-br="nimm:${l}x${b}x${h}">${paar(l, b)}${h === B.h ? '' : ' × ' + groesse(h)} cm nehmen</button></span></div>`;
   }
-  // the two choices all the rest hangs on, at the top of the sheet: how big, and whether it is smoked
+  // the choices all the rest hangs on, at the top of the sheet: whether it is smoked, and what is ordered on top of the plain board (how big it is: the table below)
   function wahl() {
     const B = K.Z.B,
       L = [
@@ -74,7 +74,7 @@ export const GGFBRETT = (() => {
         ['raeucher', 'geräuchert'],
       ];
     if (!L.some(q => q[0] === B.holz)) L.push([B.holz, FBRETT.HOLZ[B.holz].name]);
-    return `<div class="ff-wahl" role="group" aria-label="Welches Holz">${L.map(([k, n]) => knopf('holz', k, n, B.holz === k)).join('')}</div>`;
+    return `<div class="ff-wahl" role="group" aria-label="Welches Brett">${L.map(([k, n]) => knopf('holz', k, n, B.holz === k)).join('')}<i></i>${knopf('extra', 'rille', 'Saftrille', B.rille)}${knopf('extra', 'schweizer', 'Schweizer Kante', B.unten === 'schweizer')}</div>`;
   }
   function html() {
     const B = K.Z.B,
@@ -164,6 +164,10 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
     } else if (k === 'messen') {
       K.Z.messen = v === 'taster' ? 'taster' : 'tippen';
       K.merke();
+    } else if (k === 'extra') {
+      const B = K.Z.B;
+      if (v === 'rille') setze({ rille: !B.rille }, 'rille');
+      else setze({ unten: B.unten === 'schweizer' ? 'fase' : 'schweizer' }, 'unten');
     } else if (k === 'rille') setze({ rille: false }, k);
     else if (k === 'rr') setze({ rille: true, rr: +v, rt: +v === 8 ? 6 : 5 }, k);
     else setze({ [k]: /^\d+$/.test(v) ? +v : v }, k);

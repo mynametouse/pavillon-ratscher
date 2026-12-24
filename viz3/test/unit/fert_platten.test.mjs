@@ -52,10 +52,10 @@ test('what a board costs: oak, what is used up, petrol, time – and every one o
     const [H, S, F] = ['heute', 'schnell', 'halb'].map(id => FABLAUF.stufe(id, { B }));
     for (const J of [H, S, F]) {
       const K = J.kosten;
-      nah(K.alles, K.eiche + K.vb + K.strom + K.arbeit, 1e-9);
+      nah(K.alles, K.eiche + K.lieferung + K.vb + K.strom + K.arbeit, 1e-9);
       nah(K.arbeit, (J.m / 60) * FABLAUF.VOR.satz, 1e-9);
       nah(K.strom, FSTROM.benzin(J.kraft.std, J.kraft.kwh) * FSTROM.LITER, 1e-9);
-      assert.ok(K.eiche > 5 && K.vb > 2 && K.vb < 8 && K.strom > 0.5 && K.strom < 6, B.id + ' ' + JSON.stringify(K));
+      assert.ok(K.eiche > 5 && K.vb > 4 && K.vb < 10 && K.strom > 0.5 && K.strom < 6, B.id + ' ' + JSON.stringify(K));
       nah(
         K.vb,
         Object.values(K.teile).reduce((n, v) => n + v, 0),
@@ -109,4 +109,83 @@ test('everything that is used up grows with the board', () => {
     });
     nah((L.S['planen-o'].vb + L.S['planen-u'].vb) * L.block.n, 60, 1e-6);
   }
+});
+
+// ---------------------------------------------------------------- V37: Falko, 24.12.2026, 20:04: „Rechne akkurat“ ----------------------------------------------------------------
+const cent = v => Math.round(v * 100) / 100,
+  brett = (g, x) => Object.assign({}, { l: g.l, b: g.b, h: g.h }, x),
+  GLATT = { rille: false, unten: 'fase' };
+test('reckoned a second time by another program, from the same measures and prices: the same to the cent', () => {
+  // minutes and € of a board today, 25 € an hour (24.12.2026; the plain board, with the groove, with the Swiss edge, with both)
+  const SOLL = [
+    [GLATT, [61.4, 73.3, 90.1], [41.22, 55.41, 79.99]],
+    [{ rille: true, unten: 'fase' }, [71.9, 84.6, 102.1], [45.84, 60.42, 85.4]],
+    [{ rille: false, unten: 'schweizer' }, [64.8, 77.2, 94.3], [42.65, 57.01, 81.79]],
+    [{ rille: true, unten: 'schweizer' }, [75.3, 88.4, 106.3], [47.28, 62.03, 87.19]],
+  ];
+  for (const [x, m, e] of SOLL)
+    FBLOCK.GROESSEN.forEach((g, i) => {
+      const J = FABLAUF.stufe('heute', { B: brett(g, x) });
+      nah(J.m, m[i], 0.06);
+      nah(J.kosten.alles, e[i], 0.011);
+    });
+  // their own order of August 2026: a block of the small ones and one of the middle ones, 493.45 € and no delivery
+  const [k, m] = [KLEIN, MITTEL].map(B => FBLOCK.plan(B));
+  nah(k.preis + m.preis, 493.45, 1e-6);
+  assert.equal(FPLATTE.fracht(k.kauf) + FPLATTE.fracht(m.kauf), 0);
+});
+
+test('every item says what it is made of, and what one reads adds up', () => {
+  for (const g of FBLOCK.GROESSEN)
+    for (const id of ['heute', 'schnell', 'halb']) {
+      const J = FABLAUF.stufe(id, { B: g }),
+        L = FABLAUF.posten(J);
+      nah(L.reduce((n, q) => n + q.eur, 0), J.kosten.alles - J.kosten.arbeit, 1e-9); // prettier-ignore
+      for (const q of L) assert.ok(q.name && q.eur > 0 && /\d/.test(q.wie), `${g.id} ${id} ${q.id}: ${q.wie}`);
+      assert.equal(L.some(q => q.id === 'lieferung'), g.id === 'gross', 'only long panels come with a carrier'); // prettier-ignore
+    }
+  // the sums under the items are the items
+  const J = FABLAUF.stufe('heute', { B: MITTEL }),
+    q = id => FABLAUF.posten(J).find(e => e.id === id),
+    zahlen = t => t.match(/\d+,\d\d/g).map(v => +v.replace(',', '.'));
+  assert.equal(q('eiche').wie, '14 Platten zu 21,95 €, geteilt durch 20 Bretter');
+  assert.equal(cent((14 * 21.95) / 20), cent(q('eiche').eur));
+  for (const id of ['leim', 'schleif', 'karton', 'set']) nah(zahlen(q(id).wie).reduce((n, v) => n + v, 0), q(id).eur, 0.011); // prettier-ignore
+  const [l, p] = zahlen(q('strom').wie);
+  nah(l * p, q('strom').eur, 0.011);
+});
+
+test('hands do not shrink with the board: taking up, laying on and changing discs cost the small one as much', () => {
+  const [k, , g] = FBLOCK.GROESSEN.map(B => FABLAUF.stufe('heute', { B }));
+  for (const id of ['format', 'rille', 'kante', 'schweizer', 'schleifen', 'fein', 'oelen', 'planen-o']) {
+    const a = k.S[id].m / g.S[id].m;
+    assert.ok(a > 0.5 && a < 0.92, `${id} ${a}`);
+  }
+  // both of them are at the saw: a cut takes 1.3 minutes on 40 cm, 23 minutes go into lifting, clamping, stacking – twice all of it
+  const J = FABLAUF.stufe('heute', { B: MITTEL });
+  nah(J.S.saegen.m * J.block.n, 2 * (1.3 * J.block.schnitte + 23), 1e-9);
+  // the lower edge is done as well, by the small router or on the table saw
+  const s = FABLAUF.stufe('heute', { B: brett(MITTEL, GLATT) }).S;
+  assert.ok(s.kante.m > J.S.kante.m + 2 && !s.schweizer.da && s.kante.a === 2 * J.S.kante.a);
+});
+
+test('what is ordered on top costs on top: groove, Swiss edge, smoke, engraving – none of them is in the plain board', () => {
+  for (const g of FBLOCK.GROESSEN) {
+    const K = x => FABLAUF.stufe('heute', { B: brett(g, Object.assign({}, GLATT, x)) }).kosten.alles,
+      a = K({}),
+      [r, s, h, l] = [{ rille: true }, { unten: 'schweizer' }, { holz: 'raeucher' }, { gravur: 'x' }].map(
+        x => K(x) - a
+      );
+    assert.ok(r > 4 && r < 6 && s > 1 && s < 2.5 && h > 1 && h < 2 && l > 0.8 && l < 1.5, [g.id, r, s, h, l].join());
+  }
+  assert.equal(FABLAUF.stufe('heute', { B: MITTEL }).S.gravur.da, false);
+});
+
+test('what goes wrong is paid by the good ones, but for its parcel', () => {
+  const a = FABLAUF.stufe('heute', { B: MITTEL }),
+    b = FABLAUF.stufe('heute', { B: MITTEL, gut: 0.8 });
+  for (const t of ['eiche', 'strom', 'arbeit']) nah(b.kosten[t], a.kosten[t] / 0.8, 1e-9);
+  for (const t of ['karton', 'set']) assert.equal(b.kosten.teile[t], a.kosten.teile[t]);
+  nah(b.m, a.m / 0.8, 1e-9);
+  assert.equal(FABLAUF.stufe('heute', { B: MITTEL, gut: 1.4 }).kosten.alles, a.kosten.alles);
 });

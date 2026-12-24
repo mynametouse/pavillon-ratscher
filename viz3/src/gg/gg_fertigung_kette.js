@@ -46,6 +46,7 @@ export const GGFKETTE = (() => {
     zahlen: {},
     plan: null, // so many times as long as reckoned it takes them to grind the blanks of a block level
     tempo: {}, // the same for every other step they have timed: { saegen: 1.2 }
+    gut: null, // the share of a block's boards that are good in the end, as they have counted them
     bloecke: [], // the blocks they have timed: { am, l, b, h, n boards, m minutes a board }
     B: null,
     bedarf: { klein: 0, mittel: 20, gross: 0 }, // so many boards one wants to make: the shopping list of the block
@@ -85,6 +86,7 @@ export const GGFKETTE = (() => {
     Z.plan = v.plan > 0 ? zahl(v.plan, 0.05, 10, null) : null;
     if (obj(v.tempo))
       for (const s of A.SCHRITTE) if (v.tempo[s.id] > 0) Z.tempo[s.id] = zahl(v.tempo[s.id], 0.05, 20, 1);
+    Z.gut = v.gut > 0 && v.gut < 1 ? zahl(v.gut, 0.2, 1, null) : null;
     if (Array.isArray(v.bloecke))
       Z.bloecke = v.bloecke
         .slice(-40)
@@ -128,7 +130,18 @@ export const GGFKETTE = (() => {
     zahlen: Z.zahlen,
     plan: Z.plan || 1,
     tempo: Z.tempo,
+    gut: Z.gut || 1,
   });
+  // (the same board the same way is reckoned once: the tables ask for it again and again)
+  const GERECHNET = new Map();
+  function rech(e) {
+    const k = JSON.stringify(e);
+    if (!GERECHNET.has(k)) {
+      if (GERECHNET.size > 80) GERECHNET.clear();
+      GERECHNET.set(k, A.rechne(e));
+    }
+    return GERECHNET.get(k);
+  }
   let alt = null;
   function rechnung() {
     if (alt) return alt;
@@ -280,7 +293,7 @@ export const GGFKETTE = (() => {
     let kauf = '';
     if (Q.zeilen.length) {
       const X = Q.kauf,
-        leim = (Q.leim / 1000) * 6,
+        leim = (Q.leim / 1000) * A.EURO.leim,
         gibt = Q.zeilen.reduce((n, z) => n + z.gibt, 0),
         alles = X.eur + leim,
         bloecke = Q.zeilen.reduce((n, z) => n + z.bloecke, 0),
@@ -356,6 +369,7 @@ ${kauf}`;
   function messen({ block }) {
     const L = FMESSEN.zeilen(E()),
       platz = Z.zahlen[trocken()[0]],
+      gut = Z.gut ? round(Z.gut * block.n) : '',
       eigen = L.some(z => z.eigen != null),
       { std } = FMESSEN;
     return `<p>Stoppt beim nächsten Block mit und tragt ein, was ihr wirklich braucht: alle Minuten zusammen, für den ganzen Block. Alles hier rechnet dann damit.</p>
@@ -365,8 +379,9 @@ ${kauf}`;
     ).join(
       ''
     )}<tr class="sum"><td>Zusammen</td><td>${std(L.reduce((n, z) => n + z.min, 0))}</td><td>${std(FMESSEN.summe(L))}</td></tr></tbody></table>
+<div class="ff-eigen"><label>Gute Bretter aus einem Block<input type="number" min="1" max="${block.n}" step="1" inputmode="numeric" value="${gut}" placeholder="${block.n}" data-gut="1"><span>von ${block.n}</span></label></div>
 <div class="ff-eigen"><label>Nach dem Ölen trocknen zugleich<input type="number" min="1" step="1" inputmode="numeric" value="${platz == null ? '' : platz}" placeholder="${block.n}" data-platz="1"><span>Bretter</span></label></div>
-<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${eigen ? '<button type="button" class="gg-btn sm" data-akt="block-merken">Diesen Block merken</button>' : ''}${platz != null || eigen ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>${bloecke()}`;
+<div class="ff-knoepfe"><button type="button" class="gg-btn sm" data-akt="messblatt">Blatt zum Mitnehmen drucken</button>${eigen ? '<button type="button" class="gg-btn sm" data-akt="block-merken">Diesen Block merken</button>' : ''}${platz != null || eigen || Z.gut ? '<button type="button" class="gg-btn sm" data-akt="messen-weg">Wieder schätzen</button>' : ''}</div>${bloecke()}`;
   }
   // the blocks they have made so far, each with what it took a board: whether it really gets better, step by step
   function bloecke() {
@@ -387,7 +402,7 @@ ${kauf}`;
   function spalten(J) {
     const L = ['heute', 'schnell', 'halb'].map(id => {
       const st = A.STUFEN.find(q => q.id === id);
-      return { id, name: st.name, J: id === Z.stufe ? J : A.rechne(E(st.wege)) };
+      return { id, name: st.name, J: id === Z.stufe ? J : rech(E(st.wege)) };
     });
     // (a mixture of one's own, or a stage of the future: it takes the place of the quicker one, or of the router's)
     if (!L.some(q => q.id === Z.stufe)) {
@@ -397,17 +412,31 @@ ${kauf}`;
     for (const q of L) q.K = preis(q.id, q.J);
     return L;
   }
-  // today it is the generator, or the battery they have by now; tomorrow what is chosen in the fold „Strom“ – a battery leaves to the petrol only what it is too weak for
+  // V37 (Falko, 24.12.2026, 20:04: „Rechne akkurat“): every item to the cent, and the sum is the sum of what one reads → { m, L: [{ id, name, eur, wie }], bar, arbeit, alles }.
+  // Today it is the generator, or the battery they have by now; tomorrow what is chosen in the fold „Strom“ – a battery leaves to the petrol only what it is too weak for
+  const cent = v => round(v * 100) / 100;
   function preis(id, J) {
-    const K = Object.assign({ m: J.m }, J.kosten),
+    const L = A.posten(J),
       akku = GGFTREPPE.akku({ Z }),
       wahl = id !== 'heute' && GGFSTROM.Z.q !== 'benzin';
-    if (!wahl && !akku) return K;
-    const strom = (wahl ? GGFSTROM.rechne(J) : FSTROM.rechne(J, akku)).rest.eur;
-    return Object.assign(K, { strom, alles: K.alles - K.strom + strom });
+    if (wahl || akku) {
+      const { eur, liter } = (wahl ? GGFSTROM.rechne(J) : FSTROM.rechne(J, akku)).rest;
+      Object.assign(
+        L.find(q => q.id === 'strom'),
+        {
+          eur,
+          wie: liter < 0.005 ? 'Akku und Sonne, kein Benzin' : `${de(liter, 2)} Liter, der Rest kommt aus dem Akku`,
+        }
+      );
+    }
+    for (const q of L) q.eur = cent(q.eur);
+    const bar = cent(L.reduce((n, q) => n + q.eur, 0)),
+      arbeit = cent(J.kosten.arbeit);
+    return { m: J.m, L, bar, arbeit, alles: cent(bar + arbeit) };
   }
   // V36 (Falko, 24.12.2026, 19:17: „Je Größe ist doch entscheidend“): the three sizes one under the other – and the one they have made up themselves, if it is none of them –,
   // each with what it costs in the same columns
+  const anders = (q, x) => rech(Object.assign(E(q.J.wege), { B: Object.assign({}, Z.B, x) }));
   function groessen(S) {
     const B = Z.B,
       L = FBLOCK.GROESSEN.map(({ name, nenn, l, b, h }) => ({
@@ -420,12 +449,7 @@ ${kauf}`;
       }));
     if (!L.some(g => g.an))
       L.push({ name: 'Eures', nenn: `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)}`, l: B.l, b: B.b, h: B.h, an: true });
-    for (const g of L)
-      g.K = S.map(q =>
-        g.an
-          ? q.K
-          : preis(q.id, A.rechne(Object.assign(E(q.J.wege), { B: Object.assign({}, B, { l: g.l, b: g.b, h: g.h }) })))
-      );
+    for (const g of L) g.K = S.map(q => (g.an ? q.K : preis(q.id, anders(q, { l: g.l, b: g.b, h: g.h }))));
     return L;
   }
   // in front: what every size costs, today and tomorrow. A row is chosen with a click: everything else on the page is about that board
@@ -437,11 +461,21 @@ ${kauf}`;
     )
       .map(
         g =>
-          `<tr${g.an ? ' class="an"' : ''}><th scope="row"><button type="button" data-br="nimm:${g.l}x${g.b}x${g.h}" aria-pressed="${g.an}"><b>${g.name}</b> ${g.nenn}</button></th>${g.K.map((k, i) => `<td${an(i)}>${de(k.alles)} €</td>`).join('')}</tr>`
+          `<tr${g.an ? ' class="an"' : ''}><th scope="row"><button type="button" data-br="nimm:${g.l}x${g.b}x${g.h}" aria-pressed="${g.an}"><b>${g.name}</b> ${g.nenn}</button></th>${g.K.map((k, i) => `<td${an(i)}>${geldst(k.alles)} €</td>`).join('')}</tr>`
       )
-      .join('')}</tbody></table>`;
+      .join(
+        ''
+      )}</tbody><tfoot><tr><td colspan="4">Mit eurer Zeit, ${de(Z.satz)} € die Stunde. <button type="button" class="ff-link" data-akt="satz">Ändern</button></td></tr></tfoot></table>`;
   }
-  // every item by itself: the three sizes the way chosen above, or the board chosen above on its way from today to the router. Rounded to cents first, so that it adds up
+  // what one can order on top of the plain board; the sheet of the shop has them apart as well
+  const EXTRA = [
+    ['Saftrille', { rille: true }, { rille: false }],
+    ['Schweizer Kante', { unten: 'schweizer' }, { unten: 'fase' }],
+    ['Räuchern', { holz: 'raeucher' }, { holz: 'eiche' }],
+    ['Gravur, nur das Lasern', { gravur: 'x' }, { gravur: '' }],
+  ];
+  const POSTEN = ['eiche', 'lieferung', 'leim', 'schleif', 'schnitt', 'karton', 'set', 'strom'];
+  // every item by itself: the three sizes the way chosen above, or the board chosen above on its way from today to the router. Under each name the sum behind the bold column
   function kostenTafel(J) {
     const S = spalten(J),
       nachStufe = F.kosten === 'stufe',
@@ -451,37 +485,40 @@ ${kauf}`;
       ),
       gross = groessen(S),
       L = nachStufe
-        ? S.map(q => ({ name: q.name, an: q.id === Z.stufe, K: q.K }))
-        : gross.map(g => ({ name: g.name, an: g.an, K: g.K[i] })),
-      rauch = Z.B.holz === 'raeucher',
-      c = v => round(v * 100) / 100,
-      POSTEN = [
-        ['Eiche', k => k.eiche],
-        [rauch ? 'Leim, Öl, Salmiakgeist' : 'Leim und Öl', k => k.teile.leim + k.teile.oel],
-        ['Schleifmittel', k => k.teile.schleif],
-        ['Fräser und Sägebänder', k => k.teile.schnitt],
-        ['Karton', k => k.teile.karton],
-        ['Benzin für den Strom', k => k.strom],
-      ],
-      stoff = k => POSTEN.reduce((n, [, f]) => n + c(f(k)), 0),
-      e = f => k => `${geldst(f(k))} €`,
+        ? S.map(q => ({ name: q.name, an: q.id === Z.stufe, K: q.K, q, x: {} }))
+        : gross.map(g => ({ name: g.name, an: g.an, K: g.K[i], q: S[i], x: { l: g.l, b: g.b, h: g.h } })),
+      e = v => `${geldst(v)} €`,
       zeile = (name, fn, k = '') =>
-        `<tr${k ? ` class="${k}"` : ''}><td>${name}</td>${L.map(q => `<td${q.an ? ' class="an"' : ''}>${fn(q.K)}</td>`).join('')}</tr>`,
+        `<tr${k ? ` class="${k}"` : ''}><td>${name}</td>${L.map(q => `<td${q.an ? ' class="an"' : ''}>${fn(q.K, q)}</td>`).join('')}</tr>`,
       knopf = (k, t) =>
-        `<button type="button" data-kosten="${k}" aria-pressed="${(k === 'stufe') === nachStufe}">${t}</button>`;
+        `<button type="button" data-kosten="${k}" aria-pressed="${(k === 'stufe') === nachStufe}">${t}</button>`,
+      kopf = t =>
+        `<thead><tr><th>${t}</th>${L.map(q => `<th${q.an ? ' class="an"' : ''}>${esc(q.name)}</th>`).join('')}</tr></thead>`,
+      an = (L.find(q => q.an) || L[0]).K,
+      von = (K, id) => K.L.find(p => p.id === id),
+      posten = POSTEN.filter(id => L.some(q => von(q.K, id))).map(id => {
+        const p = von(an, id),
+          name = (p || von(L.find(q => von(q.K, id)).K, id)).name;
+        return zeile(`${name}<small>${esc(p ? p.wie : 'kurze Platten kommen frei Haus')}</small>`, K =>
+          e((von(K, id) || { eur: 0 }).eur)
+        );
+      }),
+      extra = EXTRA.filter(([, x]) => !(x.holz && !/^(eiche|raeucher)$/.test(Z.B.holz))).map(([name, mit, ohne]) =>
+        zeile(name, (K, { q, x }) => {
+          const [a, b] = [mit, ohne].map(v => preis(q.id, anders(q, Object.assign({}, x, v))).alles);
+          return `${a - b < 0.005 ? '' : '+ '}${e(max(0, a - b))}`;
+        })
+      );
     return `<div class="ff-laden" role="group" aria-label="Kosten vergleichen">${knopf('groesse', 'Nach Größe')}${knopf('stufe', 'Heute und morgen')}</div>
-<table class="ff-tab ff-kosten"><thead><tr><th>${esc(nachStufe ? (gross.find(g => g.an) || {}).name : S[i].name)}, je Brett</th>${L.map(q => `<th${q.an ? ' class="an"' : ''}>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>${POSTEN.map(([name, f]) => zeile(name, e(f))).join('')}${zeile('Material', e(stoff), 'sum')}${zeile('Arbeit', k => `${de(k.m)} min`)}${zeile(
-      `Eure Zeit, ${de(Z.satz)} € die Stunde`,
-      e(k => k.arbeit)
-    )}${zeile(
-      'Zusammen',
-      e(k => stoff(k) + c(k.arbeit)),
-      'sum'
-    )}</tbody></table>`;
+<table class="ff-tab ff-kosten">${kopf(`${esc(nachStufe ? (gross.find(g => g.an) || {}).name : S[i].name)}, je Brett`)}<tbody>${posten.join('')}${zeile('Material und Benzin', K => e(K.bar), 'sum')}${zeile(
+      `Eure Zeit<small>${de(an.m)} Minuten, ${de(Z.satz)} € die Stunde</small>`,
+      K => e(K.arbeit)
+    )}${zeile('Zusammen', K => e(K.alles), 'sum')}</tbody></table>
+<table class="ff-tab ff-kosten">${kopf('Auf Wunsch dazu')}<tbody>${extra.join('')}</tbody></table>`;
   }
   function geld(R) {
     const { J, gegen, davor, allein } = R,
-      oben = `${kostenTafel(J)}<p class="gg-leise">Ohne Lieferung, Ausschuss, Versand und ohne die Maschinen selbst. Die Preise sind von euren Bestellungen und aus dem Baumarkt (Dezember 2026). Geschätzt sind die Minuten und die Mengen: 0,3 Liter Öl je Quadratmeter, 150 Gramm Leim je Quadratmeter Fuge, ein Paar Schleifbänder für zwei Blöcke. ${GGFSTROM.Z.q === 'benzin' ? '' : `Die Spalten rechts rechnen mit Akku und Sonne (${esc(GGFSTROM.rechne(J).Q.kurz)}), wie unter „Strom“ gewählt. `}${GGFTREPPE.akku({ Z }) ? '' : `Heute läuft der Stromerzeuger je Brett ${de(R.H.kraft.std * 60)} Minuten und braucht ${de(R.H.kraft.liter, 1)} Liter (angenommen).`}</p>`;
+      oben = `${kostenTafel(J)}<p class="gg-leise">Die Preise sind von euren Bestellungen und aus dem Baumarkt (Dezember 2026). Geschätzt sind die Minuten, bis ihr sie unter „Eure Zeiten“ eintragt, und wie lange etwas reicht: 0,3 Liter Öl je Quadratmeter, 150 Gramm Leim je Quadratmeter Fuge, ein Paar Schleifbänder für zwei Blöcke, ein Sägeband (56 €) für acht. Nicht dabei sind Versand und Gebühren, ${Z.gut ? '' : 'Ausschuss, '}Steuern und die Maschinen selbst. ${GGFSTROM.Z.q === 'benzin' ? '' : `Die Spalten rechts rechnen mit Akku und Sonne (${esc(GGFSTROM.rechne(J).Q.kurz)}), wie unter „Strom“ gewählt. `}${GGFTREPPE.akku({ Z }) ? '' : `Heute läuft der Stromerzeuger je Brett ${de(R.H.kraft.std * 60)} Minuten und braucht ${de(R.H.kraft.liter, 1)} Liter (angenommen).`}</p>`;
     if (!gegen) return oben;
     const nach = gegen.L.slice().sort((a, b) => b.eur[1] - a.eur[1]);
     return `${oben}<table class="ff-tab"><tbody>${nach
@@ -512,10 +549,10 @@ ${kauf}`;
     return `<div class="ff-stufen" role="group" aria-label="Stufe">${A.STUFEN.map(s => `<button type="button" data-stufe="${s.id}" aria-pressed="${s.id === Z.stufe}">${esc(s.name)}</button>`).join('')}</div>
 <p class="ff-satz">${st ? (st.id === 'heute' && Z.hat.length ? `So arbeitet ihr jetzt, mit ${Z.hat.length === 1 ? 'einer Neuerung' : `${Z.hat.length} Neuerungen`} seit dem Anfang.` : esc(st.satz)) : 'Eigene Mischung.'}</p>
 <div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
-${preise(J)}
+${teile.wahl || ''}${preise(J)}
 <p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
 ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
-${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : J.cnc ? `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>` : ''}</div>
+<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : J.cnc ? `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>` : ''}</div>
 ${teile.steht || ''}
 ${kette(J)}
 ${GGFTREPPE.html(KK, R)}
@@ -523,7 +560,7 @@ ${auf('messen', 'Eure Zeiten', gemessen(), () => messen(R.H))}
 ${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.h / 10, 1)} cm`, teile.brett || (() => ''))}
 ${auf('block', 'Der Block', `${J.block.platten} Platten, ${J.block.n} Bretter`, () => block(J))}
 ${auf('presse', 'Pressen', wege().leimen === 'zwingen' ? 'heute mit Zwingen' : 'mit Pressrahmen', () => presse(J))}
-${auf('geld', 'Kosten', `Material ${de(J.kosten.alles - J.kosten.arbeit)} €, Zeit ${de(J.kosten.arbeit)} €`, () => geld(R))}
+${auf('geld', 'Kosten', `Material ${geldst(preis(Z.stufe, J).bar)} €, Zeit ${geldst(J.kosten.arbeit)} €`, () => geld(R))}
 ${auf('strom', 'Strom', GGFSTROM.wert(J), () => GGFSTROM.html(J))}
 ${teile.lauf ? teile.lauf(auf, R) : '' /* feat/natur-aufbau: gg/gg_fertigung_lauf.js */}
 ${auf(
@@ -535,7 +572,7 @@ ${auf(
 <label for="ff-liter">Benzin je Liter</label><input id="ff-liter" type="range" min="1.2" max="2.8" step="0.01" value="${Z.liter}" data-regler="liter"><output>${geldst(Z.liter)} €</output></div>
 <p class="gg-leise">Minuten, Wartezeiten und Plätze änderst du bei jedem Schritt oben. ${Object.keys(Z.zahlen).length ? `${Object.keys(Z.zahlen).length} eigene Zahlen. <button type="button" class="ff-link" data-akt="zahlen-weg">Alle zurücksetzen</button>` : 'Alles bleibt in diesem Browser.'}</p>`
 )}
-${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel, leere Wege mit 5 Metern in der Minute.</p><p>Die Fräse kostet mit Kompressor, Sauger, Funk-Taster und Fräsern rund 7.300 € (angenommen aus Listenpreisen, Dezember 2026).</p><p>Von euch sind der Ablauf, die vier Stunden in den Zwingen und die Nacht in der Räucherkiste. Alle anderen Minuten, Wartezeiten und Preise sind angenommen, für einen Menschen mit Übung (Stand 23.12.2026). Stoppt einmal mit und tragt eure Zahlen ein, dann stimmt die Rechnung für euch.</p><p>Leimholz Eiche, 1,8 cm: ${FPLATTE.LADEN.map(q => `<a href="${q.url}" target="_blank" rel="noopener">${esc(q.name)}</a>`).join(' und ')}, Preise im Netz vom ${FPLATTE.STAND}. Ob im Markt genug liegt, steht dort nicht. Leim: 150 g je Quadratmeter nach dem Merkblatt eines üblichen D3-Leims, der 5-Kilo-Eimer für 30 €. Leinölfirnis 12 € je Liter, Schleifscheiben 0,21 €, Kartons 1 bis 1,20 €, ein Paar Bänder für den Trommelschleifer 30 €.</p><p>Der Stromerzeuger: 1,2 Liter in der Stunde, nur damit er läuft, dazu ein halber je Kilowattstunde. Das steht so im Datenblatt eines ähnlichen Geräts. Super E10 kostete am 2.12.2026 im Mittel 1,84 € je Liter (ADAC).</p><p>Öl braucht Luft, das Räuchern eine Nacht. Diese Tage macht keine Maschine kürzer, sie lassen sich nur mit mehr Plätzen überbrücken.</p>`)}`;
+${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel, leere Wege mit 5 Metern in der Minute.</p><p>Die Fräse kostet mit Kompressor, Sauger, Funk-Taster und Fräsern rund 7.300 € (angenommen aus Listenpreisen, Dezember 2026).</p><p>Von euch sind der Ablauf, die vier Stunden in den Zwingen und die Nacht in der Räucherkiste. Alle anderen Minuten und Wartezeiten sind angenommen, für Leute mit Übung. Wo zwei gebraucht werden, zählen beide. Handgriffe wie Anlegen oder Scheibe wechseln dauern bei jeder Größe gleich lang, nur der Rest wächst mit Fläche, Umfang oder Schnitt (Stand 24.12.2026). Stoppt einmal mit und tragt eure Zahlen ein, dann stimmt die Rechnung für euch.</p><p>Leimholz Eiche, 1,8 cm: ${FPLATTE.LADEN.map(q => `<a href="${q.url}" target="_blank" rel="noopener">${esc(q.name)}</a>`).join(' und ')}, Preise im Netz vom ${FPLATTE.STAND}. Ob im Markt genug liegt, steht dort nicht. Leim: 150 g je Quadratmeter nach dem Merkblatt eines üblichen D3-Leims, der 5-Kilo-Eimer für 29,99 €. Leinölfirnis: 2,5 Liter für 29,95 €. 80 Schleifscheiben 16,99 €, ein Band für den Trommelschleifer 15 €, das Sägeband 56 €, ein Blatt für die Kreissäge 42,71 €. 25 Kartons kosten je nach Größe 24,97 bis 29,88 €, 24 Flaschen für das Pflegeset 19,97 €. Angenommen: 0,65 € für Schwamm und Tuch, 0,49 € für Papier und Klebeband.</p><p>Der Stromerzeuger: 1,2 Liter in der Stunde, nur damit er läuft, dazu ein halber je Kilowattstunde. Das steht so im Datenblatt eines ähnlichen Geräts. Super E10 kostete am 23.12.2026 im Mittel 1,82 € je Liter (ADAC).</p><p>Öl braucht Luft, das Räuchern eine Nacht. Diese Tage macht keine Maschine kürzer, sie lassen sich nur mit mehr Plätzen überbrücken.</p>`)}`;
   }
   // ---------------------------------------------------------------- what is done with it ----------------------------------------------------------------
   function setzeWege(w) {
@@ -600,9 +637,8 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       F.tipp = F.tipp === d.tippauf ? null : d.tippauf;
       return true;
     }
-    if (d.akt === 'kosten') {
-      return hin('geld');
-    }
+    if (d.akt === 'kosten') return hin('geld');
+    if (d.akt === 'satz') return hin('zahlen');
     if (d.akt === 'zahl-weg') {
       for (const k of Object.keys(Z.zahlen)) if (k.startsWith(d.id)) delete Z.zahlen[k];
       merke();
@@ -611,7 +647,8 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     if (d.akt === 'block-merken') {
       const { H } = rechnung(),
         { l, b: br, h } = H.B;
-      Z.bloecke = [...Z.bloecke, { am: GGFTREPPE.heute(), l, b: br, h, n: H.block.n, m: FMESSEN.summe(FMESSEN.zeilen(E())) / H.block.n }].slice(-40); // prettier-ignore
+      const gut = max(1, round(H.block.n * (Z.gut || 1)));
+      Z.bloecke = [...Z.bloecke, { am: GGFTREPPE.heute(), l, b: br, h, n: gut, m: FMESSEN.summe(FMESSEN.zeilen(E())) / gut }].slice(-40); // prettier-ignore
       merke();
       return true;
     }
@@ -623,7 +660,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     if (d.akt === 'messen-weg') {
       for (const s of A.SCHRITTE) for (const w of s.wege) delete Z.zahlen[A.schluessel(s.id, w.k, 'm')];
       for (const k of trocken()) delete Z.zahlen[k];
-      Object.assign(Z, { plan: null, tempo: {} });
+      Object.assign(Z, { plan: null, tempo: {}, gut: null });
       merke();
       return true;
     }
@@ -679,6 +716,13 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
       if (d.mess === 'planen-o') Z.plan = f;
       else if (f) Z.tempo[d.mess] = f;
       else delete Z.tempo[d.mess];
+      merke();
+      return true;
+    }
+    if (d.gut && e.type === 'change') {
+      const { n } = rechnung().H.block,
+        v = round(+t.value);
+      Z.gut = v > 0 && v < n ? max(0.2, v / n) : null;
       merke();
       return true;
     }
