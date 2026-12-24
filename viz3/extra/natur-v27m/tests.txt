@@ -8,9 +8,4 @@ natur_werkstatt
 v25_maschinen
 natur_trupp
 garten_schau
-# dazu die sechs Beiträge von Qwen, die mit online gehen (24.12., 02:38)
 garten_anbau
-garten_ansicht
-garten_buendel_plan
-garten_hecken
-garten_laub

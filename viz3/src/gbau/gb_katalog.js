@@ -1114,16 +1114,8 @@ export const GBKAT = (() => {
       gruppe: 'Flächen und Beete',
       kind: 'klein',
       fl: true,
-      // garten-anbau (V20y): the stone terrace lies flush at the house wall, like the timber terrace – only platten,
-      // not the lawn, the gravel, the beds or the pond
-      ...(id === 'platten' && { anWand: true }),
-      text: id === 'platten' ? text + ' An eine Hauswand gezogen, legt sie sich bündig an.' : text,
-      def: H(
-        Object.assign(
-          { w, d, h: 0.1, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false },
-          id === 'platten' && { an: '', frei: false }
-        )
-      ),
+      text,
+      def: H({ w, d, h: 0.1, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: id, regen: false }),
       gr,
       lim: Object.assign({ h: [0.1, 0.1] }, lim),
       fest: KLEIN_FEST,

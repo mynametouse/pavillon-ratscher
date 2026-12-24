@@ -509,7 +509,6 @@ export const VPROPS = (() => {
       VEG.lod.push(S.lindeLod);
       S.lindeHi = [leaf, thin];
       S.lindeMeshes = [bark, leaf, lo, thin];
-      S.lindeLeaf = K.leaf; // the lime's own leaf material (garden/dorf_jahr.js wears the season on it, locally)
     } // full crown within 70 m
     // paving under the tree and a ring of benches with their backs to the trunk
     S.pave.push({ c: [x + 0.6, y], r: 5.4 });
