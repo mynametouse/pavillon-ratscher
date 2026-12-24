@@ -38,8 +38,12 @@ export const GBANBAU = (() => {
   }
   function ort(it, x, y, items, built) {
     if (!istAnbau(it) || (it.o && it.o.frei)) return null;
+    // garten-anbau (V20y): a stone terrace under 1.5 m deep is a path and keeps its place; an old one does not jump
+    // to a wall (only one just set or dragged – frischAnbau – or one that already leans on a wall may take it)
+    const T = GBKAT.typ(it.typ);
+    if (T.anWand && (GBKAT.opts(it.typ, it.o || {}).d < 1.5 || ((!it.o || !it.o.an) && !it.frischAnbau))) return null;
     // a terrace: flush against the wall, nothing to fit
-    if (!GBKAT.typ(it.typ).anbau) {
+    if (!T.anbau) {
       const o = GBKAT.opts(it.typ, it.o || {}),
         r = wand(o.w, o.d, x, y, hosts(items, it.id, built));
       return r ? { x: r.x, y: r.y, az: r.az, an: r.key, name: r.name, a: r.a, b: r.b, n: r.n, o: { an: r.key } } : null;

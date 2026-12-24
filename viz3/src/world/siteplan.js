@@ -623,6 +623,7 @@ export const SITEPLAN = (() => {
   // lage: the north arrow beside the scale points where north is in the picture (upright as long as north is up)
   let nordA = 0;
   function nordpfeil() {
+    if (S.on) return; // der Plan steht immer gedreht (onCam → quer()); der Pfeil zeigt nach rechts („N →“, gesetzt in onMode)
     const a = Math.round((-topAz() + GBLAGE.NORD) * 10) / 10,
       b = sc.querySelector('b');
     if (!b || a === nordA) return;
@@ -784,7 +785,11 @@ export const SITEPLAN = (() => {
     document.body.dataset.top = on ? '1' : '';
     $('sitebar').hidden = !on;
     svg.toggleAttribute('hidden', !on);
-    if (sc) sc.hidden = !on;
+    if (sc) {
+      sc.hidden = !on;
+      // the rotated plan puts north on the right: the arrow of the scale bar follows
+      sc.querySelector('b').textContent = on ? 'N →' : 'N ↑';
+    }
     {
       const M = MODES[MODE];
       setSunDir(on ? dirFromAz(LAGE.az(205), 52) : dirFromAz(M.az, M.el)); // (lage: from the same side of the picture)
@@ -819,7 +824,21 @@ export const SITEPLAN = (() => {
     drawOverlay();
     markDirty(true);
   }
+  // garten-gestalten G-058 (V21r): der lange Garten läuft Nord–Süd – auf dem Quer-Bildschirm soll er breit stehen, nicht hoch.
+  // Die Draufsicht wird deshalb 90° um ihre Blickachse gedreht (Norden nach rechts). Reine Darstellungssache: die Welt bleibt,
+  // und jede Screen↔Welt-Rechnung (Raycast, Beschriftung, Maßstab) liest die gedrehte Kamera und läuft mit. Ziehen und Zoomen
+  // rechnen Screen-Deltas auf dieselbe Weise weiter (rechts = Norden, unten = Osten).
+  function quer() {
+    cam.up.set(-1, 0, 0);
+    cam.lookAt(V(P.tx, P.ty, cam.position.y - 1));
+  }
+  const istQuer = () => S.on && cam.up.x < -0.5; // die Draufsicht ist wirklich gedreht (quer() hat schon gelaufen); Rahmung, Griffe und Nordpfeil gelten nur dann.
+  function topBildschritt(dx, dy) {
+    const k = wpp();
+    return istQuer() ? [dy * k, dx * k] : topWelt(dx * k, -dy * k);
+  } // G-058 (V21r): ein Bildschirm Schritt auf dem Boden – quer 90° gedreht (rechts = Norden), im ausgerichteten Plan nach topAz (game/camera.js)
   function onCam() {
+    if (S.on) quer();
     if (!S.on || (fragt && camKey() === camK)) return;
     drawOverlay();
   }
@@ -901,8 +920,7 @@ export const SITEPLAN = (() => {
           d = Math.hypot(a[0] - b[0], a[1] - b[1]),
           m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         P.th = THREE.MathUtils.clamp((S.pinch.th * S.pinch.d) / Math.max(20, d), 14, TOPMAX());
-        const k = wpp(),
-          s = topWelt(-(m[0] - S.pinch.m[0]) * k, (m[1] - S.pinch.m[1]) * k);
+        const s = topBildschritt(-(m[0] - S.pinch.m[0]), -(m[1] - S.pinch.m[1]));
         P.tx += s[0];
         P.ty += s[1];
         S.pinch.m = m;
@@ -941,8 +959,7 @@ export const SITEPLAN = (() => {
         return;
       }
       if (D.moved) {
-        const k = wpp(),
-          s = topWelt(-(e.clientX - D.last[0]) * k, (e.clientY - D.last[1]) * k);
+        const s = topBildschritt(-(e.clientX - D.last[0]), -(e.clientY - D.last[1]));
         P.tx += s[0];
         P.ty += s[1];
         D.last = [e.clientX, e.clientY];
@@ -1032,14 +1049,12 @@ export const SITEPLAN = (() => {
       e.stopImmediatePropagation();
       const r = sz().r,
         px = e.clientX - r.left - r.width / 2,
-        py = e.clientY - r.top - r.height / 2,
-        k0 = wpp();
-      const g0 = topWelt(px * k0, -py * k0),
+        py = e.clientY - r.top - r.height / 2;
+      const g0 = topBildschritt(px, py),
         gx = P.tx + g0[0],
         gy = P.ty + g0[1];
       P.th = THREE.MathUtils.clamp(P.th * Math.exp(e.deltaY * 0.0012), 14, TOPMAX());
-      const k1 = wpp(),
-        g1 = topWelt(px * k1, -py * k1);
+      const g1 = topBildschritt(px, py);
       P.tx = gx - g1[0];
       P.ty = gy - g1[1];
       markDirty();
@@ -1360,6 +1375,7 @@ export const SITEPLAN = (() => {
     topAz, // lage: the heading that is up in the plan, a screen step on the ground and back (game/camera.js)
     topWelt,
     topBild,
+    istQuer, // die Draufsicht ist wirklich gedreht (quer() hat schon gelaufen); Rahmung und Griffe gelten nur dann.
   };
 })();
 LATE.SITEPLAN = SITEPLAN;

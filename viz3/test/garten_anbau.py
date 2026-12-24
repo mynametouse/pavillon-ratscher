@@ -271,6 +271,46 @@ with lib.browser() as b:
         ck('a timber terrace set down before the carport lies flush against its wall, square to it; the carport is no overlap',
            all(abs(q) < 0.02 for q in t1['ab']) and t1['quer'] > 0.9999 and t1['o'].get('an') == 'carport' and not any(k.startswith('ueber-carport') for k in t1['rat']), json.dumps(t1))
         lib.page_shot(pg, OUT, 'c_ende')
+        # ---- (V20y) a stone terrace set down before the bungalow's wall lies flush against it, like the timber terrace
+        Wp = J("AN.wand('bungalow', 0, 0)")
+        pp = aussen(Wp, 2.0)
+        tp = E(f"GBAU.add('platten', {pp[0]}, {pp[1]}, {{}})")
+        steps(6)
+        tp1 = J(f"AN.ding({tp}, {json.dumps(Wp)})")
+        ck('a stone terrace set down before the bungalow lies flush against its wall, square to it; the bungalow is no overlap',
+           all(abs(q) < 0.02 for q in tp1['ab']) and abs(tp1['quer']) > 0.9999 and tp1['o'].get('an') == 'bungalow' and not any(k.startswith('ueber-bungalow') for k in tp1['rat']), json.dumps(tp1))
+        # ---- (V20y) a narrow one (a path, under 1.5 m deep) keeps its place; an old one does not jump to the wall
+        pn = aussen(Wp, 1.1)
+        tn = E(f"GBAU.add('platten', {pn[0]}, {pn[1]}, {{ o: {{ d: 1.2 }} }})")
+        steps(6)
+        tn1 = J(f"AN.ding({tn}, {json.dumps(Wp)})")
+        ck('a narrow stone terrace (a path, under 1.5 m deep) does not snap to the wall; it stays where it was set',
+           'an' not in tn1['o'] and tn1['o'].get('d', 0) < 1.5, json.dumps(tn1))
+        # ---- (V20y) an old one (already placed, not fresh) does not jump to the wall when set beside it
+        Wq = J("AN.wand('bungalow', 1, 0)")
+        far = aussen(Wq, 6)
+        to = E(f"GBAU.add('platten', {far[0]}, {far[1]}, {{}})")
+        steps(4)
+        near = aussen(Wq, 1.9)
+        E(f"GBAU.setze({to}, {{ x: {near[0]}, y: {near[1]} }})")
+        steps(6)
+        to1 = J(f"AN.ding({to}, {json.dumps(Wq)})")
+        ck('a stone terrace standing 40 cm beside the bungalow does not jump to its wall when set there (it is old, not fresh)',
+           'an' not in to1['o'] and min(to1['ab']) > 0.3, json.dumps(to1))
+        gr = E(f"GBAU.add('rasen', {far[0] - 5}, {far[1] - 5}, {{}})")
+        steps(4)
+        to2 = J(f"AN.ding({to}, {json.dumps(Wq)})")
+        ck('after a change to another thing, the stone terrace still stands beside the wall (no jump)',
+           'an' not in to2['o'] and min(to2['ab']) > 0.3, json.dumps(to2))
+        E(f"GBAU.remove({gr})")
+        # a picture: the stone terrace at the bungalow wall (it runs on GitHub, not in this check)
+        E(f"GBAU.remove({tn}); GBAU.remove({to})")
+        steps(4)
+        E(f"GAME.orbit({(math.degrees(math.atan2(Wp['n'][0], Wp['n'][1])) + 215) % 360}, 16, 11, [{tp1['x']}, {tp1['y']}, 1.5])")
+        steps(8)
+        lib.shot(pg, OUT, 'platten_an_bungalow')
+        E(f"GBAU.remove({tp})")
+        steps(4)
         # ---- a room at the bungalow's eaves side (where the veranda stood): under the eaves one could not stand – it stands before the
         # overhang with a joint, four walls and a roof of its own; nothing of the house is cut
         E(f"GBAU.remove({vr})")

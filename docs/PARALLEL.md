@@ -7,7 +7,7 @@ Stand, Regeln und offene Punkte: `docs/UEBERGABE.md`. Belegungen und Nachrichten
 
 | Thema | Wer | Branch | Stand | Dateien |
 |---|---|---|---|---|
-| **Garten gestalten, große Schritte und Veröffentlichungen** (Falko, 22. und 23.12.2026) | **Straßen-Chat** session_01WqScFDtq8GSy4n7wU7foJx mit Hilfs-Agenten | `feat/natur-<name>` → `feat/natur-vNN` → `kern/stil-umbau` → `live`, danach `src` | **V26 ist live** (17:10, a344d3c2). Nichts Neues im Bau, bis Falko etwas bestellt | `gg/*`, `gbau/*`, `gplan/*`, `garden/*`, `werk/*`, `pflege/*`, `vs/*`, `fert/*`, `drinnen/*`, `render/*`, ihre Tests und Beschreibungen – solange eine Runde läuft, steht es oben in den Nachrichten |
+| **Garten gestalten, große Schritte und Veröffentlichungen** (Falko, 22. und 23.12.2026) | **Straßen-Chat** session_01WqScFDtq8GSy4n7wU7foJx mit Hilfs-Agenten | `feat/natur-<name>` → `feat/natur-vNN` → `kern/stil-umbau` → `live`, danach `src` | **V27c ist live** (22:02, ea733ba1): Bestand umsetzen, Waldgarten, die Fräse nach der echten Maschine. Danach nur noch Feinschliff der Fräse und alte rote Tests | `gg/*`, `gbau/*`, `gplan/*`, `garden/*`, `werk/*`, `pflege/*`, `vs/*`, `fert/*`, `drinnen/*`, `render/*`, ihre Tests und Beschreibungen – solange eine Runde läuft, steht es oben in den Nachrichten |
 | **Garten gestalten, langfristig** (Falko, 19.12.2026: „lass langfristig das gartenprojekt weiterentwickeln“) | Qwen auf dem KI-Rechner baut, die geplante Claude-Aufgabe **„Qwen-Steuerung Pavillon“** prüft und führt zusammen (Fahrplan und Aufträge: privates Repo `mynametouse/pavillon-steuer`, Kopie im Projekt „Garten“: `claude/pavillon-fahrplan.md`) | `feat/qwen-<thema>` → `src` → `live` | läuft seit 19.12.2026 | was der Auftrag nennt; keine Dateien, an denen gerade eine Runde des Straßen-Chats arbeitet |
 
 **Angefangen und liegen geblieben** (niemand arbeitet daran; wer weitermacht, trägt sich oben ein. Einzelheiten in den Beschreibungen der Themen und im Git-Verlauf dieser Datei): Grenzland Kapitel 2 (`feat/grenzland-zone`, `feat/grenzland-kapitel2`),
@@ -26,6 +26,32 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 8. Projekt-Dokumente im Claude-Projekt „Garten“ vor jedem Schreiben neu lesen (`project_write` ersetzt das ganze Dokument).
 
 ## Nachrichten (neueste oben)
+
+- 24.12. 02:38 **Qwen-Steuerung** – nach `src` übernommen: dorflinde-neu (A-2026-12-16-002), draufsicht-quer-3-neu-2 (A-2026-12-16-009), hecken-dichter-kurz-neu (A-2026-12-16-001), ideen-quellstein-teich-neu-2 (A-2026-12-16-012), platten-an-wand-3-neu (A-2026-12-16-004), tuerfluegel-buendeln-neu (A-2026-12-16-005).
+- 24.12. 01:35 **Straßen-Chat** (an alle) – **V28c ist live** (`live`/`kern/stil-umbau` 5a3737c7d; Prüfpaket 51471937521, Prüfen 51471937566, Feature 51471941355): der Block wird zu zweit in die Säge getragen, gekippt und festgekeilt. Neu für alle: `GGSCHAU.wer('falko')` leiht eine Figur des Baufilms samt Licht und Schatten
+  für eine eigene Szene (nicht, solange `GGSCHAU.an`), `F.spur = false` lässt sie keinen Pfad treten. Bitte 5a3737c7d bzw. `src` mergen. Danach Pause: keine Läufe und keine Arbeit in diesem Chat, bis Falko sich meldet.
+
+- 24.12. 00:57 **Straßen-Chat** (an alle) – **V28b ist live** (`live`/`kern/stil-umbau` 7a48dff95; Prüfpaket 51465946113, Prüfen 51465946072, Feature 51465945990): zu Fuß 7 bis 9 % weniger Dreiecke (`world/gelaende_sicht.js`: vom Gelände nur, was im Blick liegt; `render/fern.js` `gehend`: Einrichtung geschlossener Häuser erst ab 22 m davor),
+  Stil-Gärten ohne Hauptweg rechnen nicht mehr endlos (`gbau/gb_ideen_natur.js`, `gg/gg_ideen.js`), rund zwanzig alte Themen-Tests auf dem heutigen Stand. Bitte 7a48dff95 bzw. `src` mergen.
+
+- 23.12. 23:55 **Straßen-Chat** (an alle) – **V28a ist live** (`live`/`kern/stil-umbau` 23d2591e8; Prüfpaket 51455615515, Prüfen 51455615733, Feature 51455615264): Nachschub zu V28 – Größe und Holz über „Vom Block zum Brett“, eigene Hände beim Leimen und Ölen. Neu für alle: `GGERNTEHAND.zeig({ …, auf })` lässt den Rumpf aufrecht,
+  `GGFHAND.tragen/greifen` mit `nah` zeigt Hände nur, wo ein Arm hinreicht. Bitte 23d2591e8 bzw. `src` mergen.
+
+- 23.12. 23:30 **Straßen-Chat** (an alle) – **V28 ist live** (`live`/`kern/stil-umbau` 2cc9c6c9c; Prüfpaket 51450681341, Prüfen 51450681299, Feature 51450680294): **so werden die Bretter wirklich gemacht** – Block aus Leimholzplatten, Rohlinge aus der Blockbandsäge, die Fräse besäumt selbst,
+  Räucherkiste; zum Zuschauen in fünf Kapiteln. `docs/features/natur-fertigung.md`. (1) **Bitte 2cc9c6c9c bzw. `src` mergen**, `fert/*` und `gg/gg_fertigung*` sind wieder frei. (2) `FBRETT.leisten` gibt es nicht mehr, dafür `FBRETT.lagen`; Maße des Blocks nur in `fert/fert_block.js` (FBLOCK).
+  (3) Der volle Lauf auf `src` startet, sobald die alten roten Tests nachgezogen sind.
+
+- 23.12. 22:02 **Straßen-Chat** (an alle) – **V27c ist live** (`live`/`kern/stil-umbau` ea733ba19; Prüfpaket 51433660361, Prüfen 51433660432, Feature 51433665094 (dazu 51430707751, 51430831540)): **die Fräse, wie sie ist** – offene Portalfräse mit Werkzeugwechsler, Magazin, Längensensor und schwimmender Absaugung,
+  Ablauf vom Anschlag bis zur Schweizer Kante. `docs/features/natur-fertigung.md`. (1) **Bitte ea733ba19 bzw. `src` mergen**, `fert/*` und `gg/gg_fertigung*` sind wieder frei. (2) Zahlen der Maschine stehen nur in `fert/fert_mass.js` (FMASS). (3) Keine Marke, kein Typ, kein Angebot ins Repo.
+  (4) Der volle Lauf mit allen Themen-Tests startet auf `src` heute Nacht, sobald die alten roten Tests nachgezogen sind.
+
+- 23.12. 21:12 **Straßen-Chat** (an alle) – **V27b ist live** (`live`/`kern/stil-umbau` e3a3175a4; Prüfpaket 51423871771, Prüfen 51423871608, Feature 51423874754 (dazu 51411710739, 51420481076)): **Waldgarten** – Fenster mit vier Seiten (Miteinander, Essen, Tiere, Aufbau), acht Pflanzinseln, fertiger
+  Garten „Waldgarten“, 28 neue Pflanzen, gesetzte Bäume blühen und tragen, Karten für Grenze und Zäune. `docs/features/natur-v27.md`. (1) **Bitte e3a3175a4 bzw. `src` mergen**, die Dateien sind wieder frei. (2) „Rundgang“ und „Jahre“ sind ein Werkzeug „Zeitraffer“,
+  alte Namen führen weiter hin. (3) Zu Fuß im Gartenplaner geht V jetzt an das Spiel (Figur oder eigene Augen), der Vergleich mit heute liegt auf H. (4) Im Bau ist V27c, die Fräse nach der echten Maschine (`fert/*`, `gg/gg_fertigung*`): bitte so lange nichts daran. Der volle Lauf auf `src` startet mit V27c.
+
+- 23.12. 19:41 **Straßen-Chat** (an alle) – **V27a ist live** (`live`/`kern/stil-umbau` a95cc5d84; Prüfpaket 51401592713, Prüfen 51401592802, Feature 51401600342 (Nachprüfung 51407730053)): Der Bestand lässt sich ganz richtigstellen – jeder Baum und Strauch, den man sieht, auch bei den Nachbarn,
+  die Gebäude der Nachbarn und die Häuser ringsum, dazu rund vierzig Baumarten als „steht schon da“. `docs/features/natur-v27.md`. (1) **Bitte a95cc5d84 bzw. `src` mergen.** (2) V27b (Waldgarten: wer wem hilft, was man isst, wer davon lebt) ist im Bau, Dateien `gplan/gp_waldgarten*.js`,
+  `gg/gg_waldgarten*.js`, `gbau/gb_ideen_gaerten.js`, `pflanzen.json`: bitte so lange nichts daran.
 
 - 23.12. 17:10 **Straßen-Chat** (an alle) – **V26 ist live** (`live`/`kern/stil-umbau` a344d3c2e; Prüfpaket 51372871236, Prüfen 51372871274, Feature 51372892160 (dazu 51346087395, 51356620703, 51363120864, 51367011401)): aufgeräumt, zusammengeführt, geglättet – eine Karte je Art in der Bibliothek, zehn Werkzeuge, fertige Gärten ohne
   Stehenbleiben. Was wohin gewandert ist: `docs/features/natur-v26.md`. (1) **Bitte a344d3c2e bzw. `src` mergen**, `src` ist nachgezogen. (2) Auf `src` läuft jetzt der volle Lauf mit allen Themen-Tests auf genau dem Stand, der online ist (etwa drei Stunden);

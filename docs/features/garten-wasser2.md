@@ -161,7 +161,7 @@ Wasser 6 cm höher. Ohne Staustufe, Teich oder Zubehör ändert sich an V21f nic
   kommt die Figur nicht mehr hinauf (die Stufe wäre höher als 42 cm). Die Vorschau beim Abstecken zeigt ihn nicht angehoben.
 - **Trittsteine:** regelmäßige Vielecke; wie tief das Wasser ist, weiß das Modell nicht (der Berater nennt die 30 cm).
 - **Katalogbilder:** jedes Ding einzeln auf der Wiese – die Staustufe also ohne Bach (sie zeigt ihren Fall trotzdem).
-- Die Ideen (`gb_ideen.js`) setzen keines der vier Dinge.
+- Die Ideen setzen am Teich einen Quellstein (allein); Staustufe, Holzsteg und Trittsteine setzen sie noch nicht.
 
 **Nicht getestet:** das Abstecken der neuen Dinge mit der echten Maus (der Browser-Test steckt über dieselbe Rechnung
 `GGGRIFFREIN.linie` ab wie der Test von V21f; `pflockArt` ist geprüft), Handy, eine echte Grafikkarte (alle Bilder: SwiftShader,
