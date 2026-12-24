@@ -156,6 +156,7 @@ export const TICKS = [];
 export const KERN = { lights: { borrow() {} }, tick: fn => TICKS.push(fn), emit() {}, on() {}, ground: () => 0, act() {}, unact() {} }; // prettier-ignore
 export const markDirty = () => {},
   warmUp = () => {},
+  MOTION = { bis: 0 },
   floorAt = () => 0,
   ANISO = 4,
   patchSV = (m) => m;

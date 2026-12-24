@@ -712,6 +712,7 @@ gg/gg_fertigung_kit.js      # v29b what the scenes of the production share: a fr
 gg/gg_fertigung_teilen.js   # v33 long panels are divided into three with the circular saw on its rail, by two people (GGFTEIL)
 gg/gg_fertigung_presse.js   # v29b the block under pressure: today's small beams and clamps, or the frame of ten rods (GGFPRESSE)
 gg/gg_fertigung_aggregat.js # v34 the generator and its one long cord to whatever runs just now, shaking, heard (GGFAGG)
+gg/gg_hand_griffe.js        # echt-bauen hand (only three.js) what the hands do, per kind of handle (GGGRIFFE)
 gg/gg_fertigung_station.js  # v39 the stage for people at a machine: frame, boards in every state, hands, chips and mist (GGFSTAT)
 gg/gg_fs_leim.js            # v39 drawn: panels, glue, press
 gg/gg_fs_saege.js           # v39 drawn: panel saw, circular saw on its rail, wide-belt sander
@@ -770,7 +771,6 @@ gg/gg_strom_budget.js        # natur-strom „Was darf es kosten?“ in the powe
 # echt-bauen: four people build a planned thing step by step – to watch and to build along (docs/plans/auftraege/echt-bauen.md)
 gg/gg_werkzeug.js           # echt-bauen hand the tools in the builders' hands (GGWERKZEUG)
 gg/gg_hand_rig.js           # echt-bauen hand the skeleton of a builder: poses from clips, arms and legs that reach (GGRIG)
-gg/gg_hand_griffe.js        # echt-bauen hand what the hands do, per kind of handle (GGGRIFFE)
 gg/gg_hand_gesten.js        # natur-trupp what the hands do between two handles: a sip of water, a sign to the others (joins GGGRIFFE.ART)
 gg/gg_hand_dabei.js         # natur-trupp the tool comes along in the hand, to its work and between two places (GGDABEI)
 gg/gg_hand.js               # echt-bauen hand the people who build: stand, walk, carry, work (GGHAND)

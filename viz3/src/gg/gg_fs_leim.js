@@ -1157,8 +1157,9 @@ function palette(N) {
             ex = mix(GA + vor * sin(a), XE, teil(k, 0.6, 0.8)),
             ey = q[1] * (1 - teil(k, 0.13, 0.3)) + vor * cos(a) * (k < 0.58 ? 1 : 0),
             ez = mix(mix(q[2] - (l / 2) * cos(NEIG * D2R), 0.42, teil(k, 0.12, 0.26)), zl + 0.05, heb) - 0.05 * teil(k, 0.7, 0.82), // prettier-ignore
-            // it tips while it comes up, so it need not go higher than his shoulders – as far as the corner of the pile lets it
-            frei = Math.atan2(zl + 0.035 - ez, Math.max(0.02, ex - XE)) / D2R,
+            // it tips while it comes up, so it need not go higher than his shoulders – as far as the edge of the table and the pile lets it
+            vorn = Math.max(0.02, ex - XE - 0.035),
+            frei = Math.atan2(zl + 0.03 * Math.min(1, (vorn - 0.02) / 0.08) - ez, vorn) / D2R,
             ky = k < 0.45 ? mix(90 - NEIG, 90, teil(k, 0.12, 0.2)) : Math.max(90 * (1 - teil(k, 0.45, 0.78)), Math.min(90, frei)), // prettier-ignore
             w0 = ky * D2R,
             // (from the leaning place into his hands without a jump)
