@@ -730,9 +730,9 @@ const an = (g, x, y, z) => (GGFKIT.ort(x, y, z, _w).applyQuaternion(g.quaternion
 const nach = (g, x, y, z) => (GGFKIT.ort(x, y, z, _w).applyQuaternion(g.quaternion), [_w.x, -_w.z, _w.y]);
 // a tool on its way from where it lies (p, q) to the edge, to _p and z, w: 0 … 1 – first up, then over: nothing goes through the board
 function heran(g, p, q, z, w) {
-  const h = teil(w, 0.25, 1);
-  g.position.set(mix(p.x, _p.x, h), mix(p.y, _p.y, teil(w, 0, 0.6)) + 0.05 * sin(PI * w), mix(p.z, _p.z, h));
-  g.quaternion.slerpQuaternions(q, z, teil(w, 0.1, 0.9));
+  const h = w ** 1.7;
+  g.position.set(mix(p.x, _p.x, h), mix(p.y, _p.y, 1 - (1 - w) ** 1.7) + 0.05 * sin(PI * w), mix(p.z, _p.z, h));
+  g.quaternion.slerpQuaternions(q, z, w);
 }
 // a wooden plane with a horn: it goes along +x, its sole lies on z = 0, its zero is the edge of the iron
 function handhobel(N) {
@@ -792,6 +792,9 @@ const KANTE = { art: 'kante', f: [0, -1, -0.35], n: [0, -0.2, -1] }, // over the
     { art: 'kante', f: [0, -1, 0], n: [-1, 0, 0] },
     { art: 'kante', f: [0, -1, 0], n: [1, 0, 0] },
   ];
+// where the left hand holds the board by its upper edge, w metres to either side: near the middle; it comes from the right end (k: 0 … 1) and leaves there – the straight way from the
+// tools and to them would go through the board
+const halt = (w, k) => VX + mix(0.03 - w, 0.06, k);
 // off the bench and upright into the vice, the first side up: `welche` face to him
 function spannen(Z, u, welche, s, ich) {
   const h = Z.B.h / 1000,
@@ -821,7 +824,7 @@ function spannen(Z, u, welche, s, ich) {
   } else {
     ich.r = griff;
     ich.rh = HEBEL;
-    ich.l = [VX + 0.1, y, p.y + halb];
+    ich.l = [halt(Z.B.l / 2000, 1 - teil(u, 0.88, 1)), y, p.y + halb];
     ich.lh = KANTE;
     ich.an = griff;
   }
@@ -838,7 +841,7 @@ function wechsel(Z, k, welche, j, s, ich) {
   if (k < 0.27 || k > 0.67) {
     ich.r = griff;
     ich.rh = HEBEL;
-    ich.l = [VX + 0.08, BY + Z.B.h / 2000 + auf / 2, oben];
+    ich.l = [halt(((TOP[welche][1][j] + (k < 0.5 ? 90 : 0)) % 180 === 0 ? l : b) / 2000, k < 0.5 ? teil(k, 0, 0.16) : 1 - teil(k, 0.78, 1)), BY + Z.B.h / 2000 + auf / 2, oben]; // prettier-ignore
     ich.lh = KANTE;
     ich.an = k < 0.5 ? griff : [VX, BY, oben];
   } else {
@@ -941,13 +944,13 @@ GGFSTAT.zeichne('hobel', {
       steht(Z, s.g, 'unten', 0, 0);
       zange(Z, 0);
       greift = true;
-      nimmt = teil(u, 0.045, 0.13);
-      drueben = teil(u, 0, 0.07);
-      k = lauf(u, 0.13, 0.99);
+      nimmt = teil(u, 0.045, 0.15);
+      drueben = teil(u, 0, 0.08);
+      k = lauf(u, 0.15, 0.99);
     } else if (R < 4) {
       const m = R === 2 ? 0 : min(1, Math.floor(u * 2)),
         v = R === 2 ? u : u * 2 - m,
-        [A, C, E] = R === 2 ? [0.085, 0.43, 0.555] : [0.13, 0.46, 0.63]; // the plane is down, the vice is tight, the plane is at the edge
+        [A, C, E] = R === 2 ? [0.105, 0.45, 0.595] : [0.16, 0.49, 0.7]; // the plane is down, the vice is tight, the plane is at the edge
       seite = R === 2 ? 1 : 2 + m;
       n = HN[seite];
       nimmt = v < 0.4 ? 1 - teil(v, 0, A) : teil(v, C + 0.04, E);
@@ -967,22 +970,22 @@ GGFSTAT.zeichne('hobel', {
     } else {
       // out of the vice, over with its upper edge towards him, and down on the bench: the good face looks up
       const legt = teil(u, 0.32, 0.56),
-        auf = AUF * teil(u, 0.15, 0.25),
-        raus = teil(u, 0.24, 0.36),
+        auf = AUF * teil(u, 0.18, 0.27),
+        raus = teil(u, 0.28, 0.39),
         griff = zange(Z, auf);
       seite = 3;
-      nimmt = 1 - teil(u, 0, 0.1);
-      drueben = 1 - teil(u, 0.07, 0.17);
+      nimmt = 1 - teil(u, 0, 0.14);
+      drueben = 1 - teil(u, 0.1, 0.2);
       const halb = steht(Z, s.g, 'unten', 3, 0.16 * raus, 0, VX, Y + auf / 2),
         p = s.g.position;
-      if (u < 0.1) {
+      if (u < 0.14) {
         k = 1;
         n = HN[3];
       }
-      if (u < 0.26) {
+      if (u < 0.275) {
         ich.r = griff;
         ich.rh = HEBEL;
-        ich.l = [VX + 0.08, Y + auf / 2, p.y + halb];
+        ich.l = [halt(b / 2, teil(u, 0.12, 0.2)), Y + auf / 2, p.y + halb];
         ich.lh = KANTE;
       } else {
         // … there it lies as if it floated; then the fingers go under it
@@ -1039,7 +1042,7 @@ GGFSTAT.zeichne('hobel', {
       ich.az = 180 - 34 * w;
       ich.an = [g.position.x + 0.05, -g.position.z, g.position.y];
     }
-    if (R && (R < 4 || u < 0.26)) {
+    if (R && (R < 4 || u < 0.275)) {
       ich.x = mix(VX - 0.18, VX - 0.4 + 0.5 * (g.position.x - VX), drueben);
       ich.y = 0.72;
     }
@@ -1118,7 +1121,7 @@ function feilzeug(N) {
   quader(-0.08, 0.08, -0.0342, 0.0342, 0, 0.0014, '#8c5b34', { f: 0 });
   for (const v of [-1, 1]) quader(-0.08, 0.08, v > 0 ? 0.0338 : -0.0352, v > 0 ? 0.0352 : -0.0338, 0, 0.024, '#8c5b34', { f: 0 }); // prettier-ignore
 }
-const FN = [5, 3, 3, 3]; // strokes of the file on each side
+const FN = [5, 3, 2, 2]; // strokes of the file on each side
 GGFSTAT.zeichne('feile', {
   sperr: [
     [BX - 0.75, BX + 0.75, -0.375, 0.375],
@@ -1175,21 +1178,21 @@ GGFSTAT.zeichne('feile', {
         v = R === 3 ? u * 2 - m : u;
       seite = [0, 0, 1, 2 + m, 3][R];
       if (R === 1) {
-        nf = teil(v, 0.05, 0.14) - teil(v, 0.92, 1);
-        drueben = teil(v, 0, 0.07) - teil(v, 0.94, 1);
+        nf = teil(v, 0.05, 0.17) - teil(v, 0.88, 1);
+        drueben = teil(v, 0, 0.09) - teil(v, 0.92, 1);
         greift = v < 0.5 ? 1 : 0;
-        fe = lauf(v, 0.14, 0.92);
+        fe = lauf(v, 0.17, 0.88);
       } else if (R === 4) {
         fe = 1;
-        nk = teil(v, 0.07, 0.19) - teil(v, 0.86, 1);
-        drueben = teil(v, 0, 0.1) - teil(v, 0.88, 1);
+        nk = teil(v, 0.07, 0.25) - teil(v, 0.82, 1);
+        drueben = teil(v, 0, 0.12) - teil(v, 0.86, 1);
         greift = v < 0.5 ? 2 : 0;
-        kl = lauf(v, 0.19, 0.86);
+        kl = lauf(v, 0.25, 0.82);
       } else {
         if (v < 0.36) wechsel(Z, lauf(v, 0.01, 0.35), 'oben', seite, s, ich);
-        nf = teil(v, 0.41, 0.53) - teil(v, 0.89, 1);
-        drueben = teil(v, 0.35, 0.45) - teil(v, 0.92, 1);
-        fe = lauf(v, 0.53, 0.89);
+        nf = teil(v, 0.41, 0.56) - teil(v, 0.85, 1);
+        drueben = teil(v, 0.35, 0.47) - teil(v, 0.89, 1);
+        fe = lauf(v, 0.56, 0.85);
         greift = v > 0.36 && v < 0.6 ? 1 : 0;
       }
       if (R === 1 || R === 4 || v >= 0.36) {
@@ -1260,7 +1263,7 @@ GGFSTAT.zeichne('feile', {
       if (u < 0.165) {
         ich.r = griff;
         ich.rh = HEBEL;
-        ich.l = [VX + 0.08, y, z + halb];
+        ich.l = [halt(b / 2, teil(u, 0, 0.08)), y, z + halb];
         ich.lh = KANTE;
       } else {
         ich.e = geht < 0.72 ? s.gegen : s.quer;
@@ -1463,6 +1466,7 @@ function schleifplatz(Z, vor) {
   d.tuch = Z.dazu(Z.netz(F, 'tuch'));
   d.tuch.visible = vor !== 'nass';
   d.schlauch = leitung(Z, NL, 12, '#33393c');
+  d.schlauch.frei = d.schlauch.P.subarray(0, 3 * (NL - NK));
   d.kordel = leitung(Z, NL, 6, '#141617');
   d.H = [{}, {}];
 }
@@ -1486,27 +1490,46 @@ function aufFlaeche(d, k, zo) {
   GGFKIT.ort(x / 1000, YB + y / 1000, zo + DISC, _p);
   _q.setFromAxisAngle(HOCH, 0.5 * Math.atan2(0.5 - x / 1000, 0.62 + y / 1000));
 }
-// s: metres along the front edge from its left end; round the corner to the right one (seite −1) or, from its right end, to the left one (1)
-function anKante(B, s, seite, w) {
-  const l = B.l / 2000,
-    b = B.b / 2000,
-    v = clamp(s, 0, 2 * l),
-    r = max(0, s - 2 * l),
-    um = teil(s, 2 * l - 0.03, 2 * l + 0.03) * (PI / 2), // (it turns at the corner)
+// k: 0 … 1 along the front edge and back along one end of the board: from the left to its right end (seite −1) or the other way round (1); at the corner it turns on the spot
+const KE = { um: 0 };
+function anKante(B, k, seite, w) {
+  const l = B.l / 1000,
+    b = B.b / 1000,
+    ecke = 0.11, // (so much of the way the turn is worth)
+    s = clamp(k, 0, 1) * (l + ecke + b - 0.03),
+    v = min(s, l),
+    r = max(0, s - l - ecke),
+    um = teil(s, l, l + ecke) * (PI / 2),
     nx = seite * sin(um),
     ny = cos(um);
-  GGFKIT.ort(-seite * (l - v) + nx * DISC, YB + b - r + ny * DISC, ZB + B.h / 2000 + 0.012, w);
+  KE.um = um;
+  GGFKIT.ort(-seite * (l / 2 - v) + nx * DISC, YB + b / 2 - r + ny * DISC, ZB + B.h / 2000 + 0.012, w);
   // its head outwards, its tail with hose and cord up
   return KQ.setFromRotationMatrix(BASIS.makeBasis(X1.set(ny, 0, nx), X2.set(nx, 0, -ny), X3.set(0, 1, 0)));
 }
+// the hose: up out of the vacuum in an elbow, then in one bow to the sander; how much of it is up there follows from how far that is and whether it has to turn round over it
+const NK = 8, // (so many of its points are the elbow)
+  KR = 0.075,
+  MUND = [0.5, -0.618, 0.34],
+  OBEN = [MUND[0], MUND[1] + KR, MUND[2] + KR];
 function haenge(Z, oben) {
   const { d, B } = Z,
     g = d.geraet,
-    [px, py, pz] = an(g, ...FMWERK.ROHR.p),
-    S = d.schlauch;
-  FKABEL.bogen(S.P, [px, py, pz], nach(g, ...FMWERK.ROHR.d), [0.5, -0.618, 0.34], [0, 1, 0], 1.75, FKABEL.kante([-TT.w / 2, TT.w / 2, -TT.d / 2, TT.d / 2, TT.h], [-B.l / 2000, B.l / 2000, YB - B.b / 2000, YB + B.b / 2000, oben]), SD); // prettier-ignore
+    A = an(g, ...FMWERK.ROHR.p),
+    S = d.schlauch,
+    P = S.P,
+    raus = nach(g, ...FMWERK.ROHR.d),
+    weit = Math.hypot(A[0] - OBEN[0], A[1] - OBEN[1], A[2] - OBEN[2]);
+  FKABEL.bogen(S.frei, A, raus, OBEN, [0, 0, 1], 0.12 + 1.12 * weit + 0.1 * max(0, raus[2]), FKABEL.kante([-TT.w / 2, TT.w / 2, -TT.d / 2, TT.d / 2, TT.h], [-B.l / 2000, B.l / 2000, YB - B.b / 2000, YB + B.b / 2000, oben]), SD); // prettier-ignore
+  for (let i = 1; i <= NK; i++) {
+    const w = ((i / NK) * PI) / 2,
+      j = 3 * (NL - NK - 1 + i);
+    P[j] = MUND[0];
+    P[j + 1] = MUND[1] + KR * cos(w);
+    P[j + 2] = MUND[2] + KR * (1 - sin(w));
+  }
   S.haut(i => (i < 3 ? 0.0178 : i % 14 === 9 || i % 14 === 10 ? SD + 0.0019 : SD));
-  FKABEL.neben(S.P, d.kordel.P, an(g, ...FMWERK.KORD2.p), SD + KD * 0.8);
+  FKABEL.neben(P, d.kordel.P, an(g, ...FMWERK.KORD2.p), SD + KD * 0.8);
   for (let i = NL - 10; i < NL; i++) d.kordel.P[3 * i] += 0.075 * teil(i, NL - 10, NL - 1);
   d.kordel.haut(KD);
 }
@@ -1552,9 +1575,9 @@ function schleifBild(Z, was, u, t, fein) {
     haelt = false;
   const kante = (k, seite) => {
     // along the front edge, round the corner and back along the end of the board
-    const q = anKante(B, k * (l + b - 0.03), seite, _p);
+    const q = anKante(B, k, seite, _p);
     steil = true;
-    links = seite > 0 && k * (l + b - 0.03) > l - 0.02;
+    links = seite > 0 && KE.um > 0.8;
     return q;
   };
   if (was === 'bahnen' || was === 'zweite') {
@@ -1578,13 +1601,17 @@ function schleifBild(Z, was, u, t, fein) {
     if (was === 'zweite' && u > E) {
       // down to the front edge, its disc upright; from its right end to the left one and back along that
       const w = teil(u, E, 0.64),
-        q = kante(lauf(u, 0.65, 0.9), 1),
+        q = kante(lauf(u, 0.65, 0.88), 1),
         von = P1.copy(g.position),
-        weg = teil(u, 0.91, 1);
-      reibt = u > 0.65 && u < 0.9;
+        weg = teil(u, 0.89, 1);
+      reibt = u > 0.65 && u < 0.88;
       steil = w > 0.5 && weg < 0.4;
-      if (weg) heran(g, RP, RQ, q, 1 - weg);
-      else {
+      if (weg) {
+        // (first up at the end of the board, then over it to where it stands)
+        P2.set(_p.x, zo + 0.18, _p.z);
+        g.position.lerpVectors(_p, P2, teil(weg, 0, 0.45)).lerp(RP, teil(weg, 0.28, 1));
+        g.quaternion.slerpQuaternions(q, RQ, teil(weg, 0.1, 0.75));
+      } else {
         g.position.lerpVectors(von, _p, w).y += 0.07 * sin(PI * w);
         g.position.z += 0.05 * sin(PI * w);
         g.quaternion.slerp(q, w);
@@ -1673,7 +1700,7 @@ function schleifBild(Z, was, u, t, fein) {
     ich.x = clamp(g.position.x * 0.8, -0.36, 0.26) + 0.04;
     if (was === 'zweite') ich.x *= teil(u, 0, 0.05);
     // (with the disc upright it needs more room)
-    ich.y = STEHT + 0.05 * (was === 'kanten' ? teil(u, 0.04, 0.12) - teil(u, 0.86, 0.95) : was === 'zweite' ? teil(u, 0.58, 0.63) - teil(u, 0.93, 0.98) : 0); // prettier-ignore
+    ich.y = STEHT + 0.05 * (was === 'kanten' ? teil(u, 0.04, 0.12) - teil(u, 0.86, 0.95) : was === 'zweite' ? teil(u, 0.58, 0.63) - teil(u, 0.92, 0.98) : 0); // prettier-ignore
     ich.an = [g.position.x, -g.position.z, zo];
   }
   // ---- paper round a dowel, there and back in the groove ----
@@ -1756,7 +1783,7 @@ const SCHLEIF = {
     if (was === 'kanten') return [[-1.08, 0.2, 1.52], [-0.05, 0.16, 1.03], 46, 'kanten'];
     if (was === 'rille') return [[-0.5, -0.72, 1.62], [-0.04, 0.1, 1.0], 42, 'rille'];
     if (was === 'wenden') return [[-0.72, -0.98, 1.72], [0.0, 0.12, 1.06], 44, 'wenden'];
-    if (was === 'zweite') return u < 0.58 ? [[-0.72, -0.98, 1.72], [0.0, 0.12, 1.06], 44, 'wenden'] : [[0.62, -0.8, 1.72], [0.05, 0.16, 1.03], 44, 'links']; // prettier-ignore
+    if (was === 'zweite') return u < 0.58 ? [[-0.72, -0.98, 1.72], [0.0, 0.12, 1.06], 44, 'wenden'] : [[1.14, 0.14, 1.55], [0.04, 0.18, 1.06], 47, 'links']; // prettier-ignore
     if (was === 'scheibe') return [[-0.68, -0.85, 1.7], [-0.08, 0.16, 1.1], 42, 'scheibe'];
     return [[-0.6, -0.8, 1.6], [0, 0.1, 1.04], 44, was];
   },

@@ -233,22 +233,24 @@ export const GGFSFRAESE = (() => {
   };
   const PKT = { H: null }; // (kept: a new object would make the hands take hold anew)
   // lying on something it has no room below for fingers: flat hands press it from both sides, until it is a hand's breadth up; z: what it lies on
-  function fasse(H, w, z, brett, nr) {
+  function seite(H, v, z) {
     const p = H.b0.p;
+    return {
+      p: [p[0] + v * (H.b / 2 + 0.004), p[1] + 0.05, max(p[2], z + 0.043)],
+      art: 'flach',
+      f: [-0.06 * v, -0.98, -0.18],
+      n: [-v, 0, 0],
+    };
+  }
+  function fasse(H, w, z, brett, nr) {
     H.traegt = true;
-    if (p[2] - H.m > z + 0.05) {
+    if (H.b0.p[2] - H.m > z + 0.05) {
       w.e = brett;
       w.pkt = PKT[nr];
       return;
     }
-    const hoch = max(p[2], z + 0.043);
-    w.hand.L = {
-      p: [p[0] + H.b / 2 + 0.004, p[1] + 0.05, hoch],
-      art: 'flach',
-      f: [-0.06, -0.98, -0.18],
-      n: [-1, 0, 0],
-    };
-    w.hand.R = { p: [p[0] - H.b / 2 - 0.004, p[1] + 0.05, hoch], art: 'flach', f: [0.06, -0.98, -0.18], n: [1, 0, 0] };
+    w.hand.L = seite(H, 1, z);
+    w.hand.R = seite(H, -1, z);
   }
   // ---------------------------------------------------------------- the moment ----------------------------------------------------------------
   const W = { x: 0, y: 0, az: 180, an: null, e: null, pkt: null, hand: { L: null, R: null }, tut: null };
@@ -406,12 +408,12 @@ export const GGFSFRAESE = (() => {
     D.d = [0, 0, 1];
     D.hand = false;
   }
-  function saugen(H, w, k, seite, top) {
+  function saugen(H, w, k, platz, top) {
     const { O } = H,
       D = H.duese,
-      x0 = seite[0] - H.b / 2,
-      y0 = seite[1] - H.l / 2,
-      y1 = seite[1] + H.l / 2,
+      x0 = platz[0] - H.b / 2,
+      y0 = platz[1] - H.l / 2,
+      y1 = platz[1] + H.l / 2,
       R = [HAKEN[0], HAKEN[1], HAKEN[2] - 0.3],
       // along the right edge to the back, over the board to its front, to the corner
       L = [[x0 - 0.13, y1 - 0.02, Z0 + 0.006], [x0 - 0.09, y0 + 0.02, Z0 + 0.006], [x0 + 0.05, y0 - 0.05, Z0 + 0.006], [x0 + H.b * 0.7, y0 + H.l * 0.35, top + 0.004], [x0 + 0.03, y1 - 0.09, top + 0.004], [x0 + H.b * 0.8, y1 + 0.045, Z0 + 0.014], [x0 - 0.12, y1 + 0.02, Z0 + 0.006]], // prettier-ignore
@@ -436,7 +438,9 @@ export const GGFSFRAESE = (() => {
       w.hand.R = { p: H.griff, art: 'greif', r: 0.017, f: [0.35, -0.8, -0.45], n: [0.8, 0.25, -0.35] }; // prettier-ignore
       H.saugt = k > 0.2 && k < 0.88 ? 1 : 0;
     }
-    w.hand.L = flach(seite[0] + H.b * 0.3, seite[1] + H.l * 0.36, top + 0.001);
+    // (the nozzle hangs again: on to the board)
+    else if (k > 0.5) w.hand.R = seite(H, -1, Z0);
+    w.hand.L = flach(platz[0] + H.b * 0.3, platz[1] + H.l * 0.36, top + 0.001);
     w.an = q;
   }
   // ---- over with it: up before his chest, round about its own length between bottom hand and top hand, down again ----

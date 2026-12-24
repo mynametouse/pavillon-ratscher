@@ -199,13 +199,13 @@ export const FHEBEN = (() => {
     if (!i) {
       // behind the bar, beside the rails; in the quick cuts he goes only half the way, his arms do the rest
       const m = (q.park + q.ende) / 2,
-        k = q.kurbelt ? 1 : q.schnell ? 0 : glatt(q.u / 0.03) * (1 - glatt((q.u - 0.1) / 0.05)),
+        k = q.motor ? 0 : q.kurbelt ? 1 : q.schnell ? 0 : glatt(q.u / 0.03) * (1 - glatt((q.u - 0.1) / 0.05)),
         mit = v => (v ? 0.55 : 1),
         teil = mix(mit(q.vorher ? q.los > 0 : q.schnell), mit(q.schnell), glatt(q.u / 0.5));
       w.x = m + (q.xK - m) * teil + 0.17 + STEHT.hinten;
       w.y = STEHT.neben;
       w.az = 270 - 38 * k;
-      w.hand = k > 0.5 ? 'kurbel' : 'stange';
+      w.hand = k > 0.5 ? 'kurbel' : q.motor && !q.schnell && (q.kurbelt || q.u < 0.1) ? 'knopf' : 'stange'; // (V39: with a motor for the height a finger on its button)
       return w;
     }
     // a step back while the wheels come out on his side; then in for the blank, bent over it, and round to the pile (gg/gg_hand.js puts one foot after the other)

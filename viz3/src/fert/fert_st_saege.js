@@ -12,7 +12,7 @@ FSTATION.neu({
   id: 'formatsaege',
   schritt: 'format',
   wege: ['format'],
-  kap: 'saegen',
+  kap: 'hand',
   schritte: B => [
     [
       'auflegen',
@@ -29,12 +29,12 @@ FSTATION.neu({
     ],
     [
       'seite2',
-      8,
+      8.5,
       'Drehen, zweite Seite',
       'Immer die frische Kante an den Anschlag: Dann stimmt der rechte Winkel von allein.',
     ],
-    ['seite3', 8, 'Dritte Seite mit Anschlagreiter', 'Der Reiter am Anschlag gibt jetzt die Länge vor.'],
-    ['seite4', 8, 'Vierte Seite', 'Der zweite Reiter gibt die Breite. Jedes Brett wird genau gleich groß.'],
+    ['seite3', 8.5, 'Dritte Seite mit Anschlagreiter', 'Der Reiter am Anschlag gibt jetzt die Länge vor.'],
+    ['seite4', 8.5, 'Vierte Seite', 'Der zweite Reiter gibt die Breite. Jedes Brett wird genau gleich groß.'],
     ['fertig', 6, 'Säge aus, Kante ansehen', 'Glatt und ohne Leim: Ab auf den Stapel, das nächste.'],
   ],
 });
@@ -42,13 +42,13 @@ FSTATION.neu({
   id: 'breitband',
   schritt: ['planen-o', 'planen-u'],
   wege: ['breitband'],
-  kap: 'saegen',
+  kap: 'hand',
   schritte: B => [
     [
       'auflegen',
       6,
       'Auf das Band legen',
-      'Der Rohling hat noch die Rillen der Bandsäge. Schleifband, Absaugung und Druckluft laufen schon.',
+      'Erst einschalten: Schleifband, Absaugung, Druckluft. Der Rohling hat noch die Rillen der Bandsäge.',
     ],
     ['oben', 5, 'Er zieht ihn von selbst ein', 'Das breite Schleifband nimmt die ganze Fläche auf einmal.'],
     [
@@ -90,7 +90,7 @@ FSTATION.neu({
   id: 'schiene',
   schritt: 'format',
   wege: ['schiene'],
-  kap: 'saegen',
+  kap: 'hand',
   schritte: B => [
     [
       'schiene',
@@ -109,7 +109,7 @@ FSTATION.neu({
   id: 'lohn',
   schritt: ['planen-o', 'planen-u'],
   wege: ['lohn'],
-  kap: 'saegen',
+  kap: 'hand',
   schritte: B => [
     [
       'laden',

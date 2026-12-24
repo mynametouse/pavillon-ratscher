@@ -34,6 +34,7 @@ import { FFORM } from '../fert/fert_form.js';
 import { FHEBEN } from '../fert/fert_heben.js';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
+import { FNETZ } from '../fert/fert_netz.js';
 import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FHANDW } from '../fert/fert_hand.js';
@@ -385,13 +386,29 @@ export const GGFBLOCK = (() => {
     for (const [k, l] of [
       ['stange', 0.15],
       ['kurbel', 0.045],
+      ['knopf', 0.03],
     ]) {
       const e = (r[k] = new THREE.Object3D()),
         v = k === 'stange' ? 0.09 : 0;
-      ort(...KSAEGE.GRIFF[k], e.position);
+      ort(...(KSAEGE.GRIFF[k] || KSAEGE.GRIFF.kurbel), e.position);
       e.userData.ghBox = { c: v3(), a: [v3(0, 0, 1), v3(1, 0, 0), v3(0, 1, 0)], h: [l, 0.018, 0.018] };
       e.userData.pkt = Object.assign({ l: [0, 0, v], lokal: true, oben: true }, v ? { r: [0, 0, -v] } : {});
       r.kopf.add(e);
+    }
+    // (V39) a motor in place of the crank, with a display: a press of a button for every cut
+    if (S.wege.saegen === 'mass') {
+      const N = FNETZ.neu(),
+        [x, y, z] = KSAEGE.GRIFF.kurbel;
+      N.teil('motor').stoff('lack');
+      N.quader(x - 0.055, x + 0.055, y - 0.075, y - 0.012, z - 0.1, z + 0.05, '#d9dcd8', { f: 0.006 });
+      N.quader(x - 0.045, x + 0.045, y - 0.012, y - 0.009, z - 0.01, z + 0.04, '#15181a', { f: 0.001 });
+      N.zyl('z', [x, y - 0.045, 0], 0.036, z + 0.05, z + 0.17, '#2f5f8c', { seg: 20, f: 0.004 });
+      N.zyl('y', [x + 0.022, 0, z - 0.05], 0.011, y - 0.012, y - 0.004, '#2f9e5a', { seg: 14, f: 0.002 });
+      N.zyl('y', [x - 0.022, 0, z - 0.05], 0.011, y - 0.012, y - 0.004, '#c2271f', { seg: 14, f: 0.002 });
+      N.stoff('licht');
+      for (let i = 0; i < 4; i++) N.quader(x - 0.034 + i * 0.018, x - 0.022 + i * 0.018, y - 0.009, y - 0.0085, z + 0.005, z + 0.027, '#6be38a', { f: 0 }); // prettier-ignore
+      r.motor = FSTOFF.gruppe(N.fertig(), 'motor');
+      r.kopf.add(r.motor);
     }
     // the kerf: dark behind the band, wood before it
     const dunkel = FSTOFF.mat('matt').clone();
@@ -745,6 +762,7 @@ export const GGFBLOCK = (() => {
             xK,
             xb: r.xb,
             kurbelt,
+            motor: S.wege.saegen === 'mass',
             hat: wegVor < 1 ? SV : k ? SL : weg < 0.5 ? DU : null,
             auge: s.id === 'stapel' || s.id === 'tief' ? [r.xp, YP, HP + (ab * P.dicke) / 1000] : [r.xb, 0, zBand(k)],
           })
@@ -1175,6 +1193,7 @@ export const GGFBLOCK = (() => {
     else if (R.dunkel && !R.dunkel.fertig) R.dunkel.tu(6);
     else if (!R.langDa) R.langDa = R.lang.tu(6);
     else if (A.hand && !R.H.da) GGFWERK.weiter(R.H);
+    if (S.gleich > 0 && S.halt && (S.gleich -= dt) <= 0) return fraesen();
     if (S.lauf && !S.fertig) {
       let t = S.t + min(dt, 0.1) * S.tempo;
       // it waits where the router takes over, and at the end
@@ -1183,6 +1202,7 @@ export const GGFBLOCK = (() => {
         t = h - 1e-4;
         S.halt = 'fraesen';
         lauf(false);
+        S.gleich = steht() ? 4 : 0; // (V39: one film – where the router stands it goes on there by itself, unless one chooses something else)
       }
       S.t = min(A.d, t);
       if (S.t >= A.d) {
@@ -1327,6 +1347,7 @@ export const GGFBLOCK = (() => {
     e.addEventListener('click', ev => {
       const b = ev.target.closest('button');
       if (!b) return;
+      S.gleich = 0;
       if (b.dataset.f === 'lauf') knopf();
       else if (b.dataset.f === 'zu') zu();
       else if (b.dataset.f === 'stelle') fraesen(true);
@@ -1502,6 +1523,7 @@ export const GGFBLOCK = (() => {
     leiste(true);
   }
   function springe(t) {
+    S.gleich = 0;
     S.t = clamp(t, 0, S.A.d);
     S.fertig = S.t >= S.A.d;
     S.halt = '';
@@ -1641,6 +1663,7 @@ export const GGFBLOCK = (() => {
         klotz: !!plan.klotz,
         laden: o.laden, // (where the panels come from says how long they are)
         hobeln: we.format === 'hobel',
+        motor: we.saegen === 'mass',
         fraese: we['planen-o'] === 'cnc',
         hand: FHANDW.schritte(B, we, id => MIN[id] || 0),
         wege: we,
@@ -1657,7 +1680,17 @@ export const GGFBLOCK = (() => {
       : o.kap
         ? max(0, A.kapitel.find(k => k.id === o.kap).t0) + 1e-4
         : 0;
-    Object.assign(S, { an: true, fertig: false, halt: '', kam: 'auto', uhr: 0, dunkel: 0, oel: 0, ort: ortP });
+    Object.assign(S, {
+      an: true,
+      fertig: false,
+      halt: '',
+      gleich: 0,
+      kam: 'auto',
+      uhr: 0,
+      dunkel: 0,
+      oel: 0,
+      ort: ortP,
+    });
     W = {};
     vor = null;
     FBLOCK.stelle(A, S.t, W);
@@ -1723,6 +1756,7 @@ export const GGFBLOCK = (() => {
       GGFWERK.frei(R.H);
       GGFSTAT.frei(R.X);
       // (the saw's three bodies stay for the next time)
+      for (const e of [R.stange, R.kurbel, R.knopf, R.motor]) if (e) e.removeFromParent();
       for (const g of [R.bett, R.kopf, R.einheit]) g.removeFromParent();
       R.G.removeFromParent();
       FSTOFF.frei(R.G);

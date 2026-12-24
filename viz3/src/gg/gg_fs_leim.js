@@ -1276,7 +1276,7 @@ function palette(N) {
     bau(Z) {
       const d = masse(Z, Z.d),
         { P, w, l, t } = d,
-        Q = (d.Q = FZELLE.LEIM({ w, l })),
+        Q = (d.Q = FZELLE.LEIM({ w, l, t })),
         S = FZELLE.leimstation({ block: { w, l } }),
         g = k => FSTOFF.gruppe(S, k),
         N = Z.neu(),

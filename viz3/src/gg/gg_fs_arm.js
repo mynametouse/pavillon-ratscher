@@ -1,7 +1,8 @@
 // V39: the arm at work, a person beside it (scenes of fert/fert_st_arm.js) – see gg/gg_fertigung_station.js
 // One arm serves them all: `arm` draws it and sets its joints, `bahn` leads its hand from place to place – up, round its column over everything that stands there, down,
 // the corners rounded, one speed all the way. Everything of a scene hangs on one second s, counted from its first step: so each step begins as the one before has ended.
-//   arm(Z, x, y, az, { spann, … }) → { fuehre([x, y, z] between its pads, heading of the hand, how far a leg is open, turn), griff: the board's place for Z.hin(…), hand }
+//   arm(Z, x, y, az, { spann, auf, buegel, werkzeug, motor, kipp }) → { fuehre([x, y, z] between its pads, heading of the hand, how far a leg is open, how the board is turned about
+//                                 the pads, how far the legs swing out), griff: the board's place for Z.hin(…), hand, P: where each part is }
 //   bahn([x, y], L) → s => { p, r, auf, roll, kipp }      L: [[second, { p, r, auf, roll, kipp }, 'l' straight | 'b' a round way, { hoch: over what it goes, um: which way round,
 //                                 roll, kipp: [from, to] in which share of it the board turns, the legs swing out }] …]
 import * as THREE from 'three';
@@ -63,8 +64,7 @@ function fest(Z, L) {
   return Z.dazu(Z.netz(fertig(R)));
 }
 // ---------------------------------------------------------------- the arm ----------------------------------------------------------------
-const TEILE = ['dreh', 'ober', 'unter', 'hand', 'greif', 'balken', 'teller', 'vorn', 'hinten'],
-  D = ARM.hand + ARM.greif; // from the wrist to the beam
+const TEILE = ['dreh', 'ober', 'unter', 'hand', 'greif', 'balken', 'teller', 'vorn', 'hinten'];
 function arm(Z, x, y, az = 0, { spann = 0.3, auf = 0.03, buegel = ARM.buegel, werkzeug, ...o } = {}) {
   const N = FZELLE.arm(Object.assign({ l: spann, balken: spann / 2 + 0.054 + auf, buegel }, o)),
     B = werkzeug
@@ -862,7 +862,7 @@ GGFSTAT.zeichne('arm_tauch', {
     if (was === 'deckel')
       return u < 0.2
         ? [[-1.7, -1.6, 1.85], [-0.78, 0.2, 1.02], 47, 'legt']
-        : [[-0.42, 1.3, 1.75], [1.0, -0.05, 1.02], 46, 'deckel'];
+        : [[-0.08, 1.02, 1.75], [0.98, -0.1, 1.02], 50, 'deckel'];
     if (was === 'start') return u < 0.6 ? [[-0.62, 2.4, 1.66], [0.6, 1.16, 1.08], 46, 'knopf'] : RAUM2;
     if (was === 'holt') return u < 0.42 ? [[-2.0, 1.07, 1.65], [-0.75, -0.28, 1.0], 42, 'greift'] : RAUM2;
     if (was === 'taucht') return [[0.42, 0.72, 1.6], [1.11, -0.3, 0.88], 41, 'bad'];
@@ -1038,7 +1038,7 @@ GGFSTAT.zeichne('arm_packen', {
   },
   bild(Z, was, u, t) {
     const { d, B } = Z,
-      { T, L, W, K, C1, C2, S, M, Pa, zR, zC, mag } = d,
+      { T, L, W, K, C1, C2, S, Pa, zR, zC, mag } = d,
       h = B.h / 1000,
       s = T[was] + t,
       o = d.weg(s),
@@ -1415,6 +1415,7 @@ GGFSTAT.zeichne('arm_schleif', {
     d.eins = Z.dazu(Z.brett('fein'));
     // lanes, and when the disc comes over each bit of pencil: what goes last stands first
     const V = (d.V = bahnen(l, b)),
+      W = Array.from({ length: 201 }, (_, i) => V.ort(i / 200)),
       S = [];
     for (let j = 0; j < 4; j++)
       for (let i = 0; i < 44; i++) {
@@ -1423,8 +1424,8 @@ GGFSTAT.zeichne('arm_schleif', {
           x = (p[0] + q[0]) / 2,
           y = (p[1] + q[1]) / 2;
         let k = 0;
-        while (k < 1 && hypot(V.ort(k)[0] - x, V.ort(k)[1] - y) > TELLER - 0.012) k += 0.005;
-        S.push({ x, y, k, w: atan2(q[1] - p[1], q[0] - p[0]), l: hypot(q[0] - p[0], q[1] - p[1]) + 0.001 });
+        while (k < 200 && (W[k][0] - x) ** 2 + (W[k][1] - y) ** 2 > (TELLER - 0.012) ** 2) k++;
+        S.push({ x, y, k: k / 200, w: atan2(q[1] - p[1], q[0] - p[0]), l: hypot(q[0] - p[0], q[1] - p[1]) + 0.001 });
       }
     S.sort((p, q) => q.k - p.k);
     const e = new THREE.Vector3(),
@@ -1582,7 +1583,7 @@ GGFSTAT.zeichne('arm_schleif', {
       const k = teil(w, 0.3, 1.5);
       delete ich.r;
       delete ich.rh;
-      Object.assign(ich, Z.weg([[0.98, 1.34], [0.5, 1.45], [0.25, 1.05], da], k), { an: [C[0], C[1], zS] }); // prettier-ignore
+      Object.assign(ich, Z.weg([[0.98, 1.34], [0.75, 1.62], [0.25, 1.5], [0.15, 1.05], da], k), { an: [C[0], C[1], zS] }); // prettier-ignore
       if (k > 0.95) ich.az = 180;
       if (w > 1.25 && w < 2.0) hebel();
       else if (w >= 2.0 && w < 4.75) halte();
@@ -1609,4 +1610,4 @@ GGFSTAT.zeichne('arm_schleif', {
     return u < 0.38 ? RAUM4 : [[-0.85, 1.12, 1.62], [0.04, 0.1, 1.0], 42, 'nah'];
   },
 });
-export const GGFSARM = { arm, bahn, bogen, fest, linie, pult, wagen, zeiten, einig };
+export const GGFSARM = { arm, bahn };

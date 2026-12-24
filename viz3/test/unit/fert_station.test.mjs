@@ -26,7 +26,7 @@ const FILM = {
   raeuchern: ['kiste'],
   oelen: ['lappen'],
 };
-const NOCH = (process.env.NOCH || 'schleifen:arm fein:arm').split(' ');
+const NOCH = (process.env.NOCH || '').split(' ');
 const B = FBRETT.ok({ l: 398, b: 250, h: 30, holz: 'raeucher', gravur: 'Ratscher', rille: true, unten: 'schweizer' });
 test('no way without a picture', () => {
   const ohne = [];

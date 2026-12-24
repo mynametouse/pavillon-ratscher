@@ -219,6 +219,7 @@ GGFSTAT.zeichne('laser', {
       S = ORDER.indexOf(was),
       ist = k => (S > ORDER.indexOf(k) ? 1 : S < ORDER.indexOf(k) ? 0 : u),
       ich = { x: 0, y: vorn, az: 180, an: [0, 0, 1] };
+    const tx = min(-0.06, d.x0 + 0.42); // from there his finger reaches the key
     // ---- the lid: he lifts it, the springs take it the last bit ----
     const hebt = (k, a, e) => 0.86 * teil(k, a, e) + 0.14 * teil(k, e - 0.06, e + 0.12),
       LID = { auf: [0.2, 0.66], zu: [0.12, 0.48], raus: d.vier ? [0.1, 0.3] : [0.12, 0.34] };
@@ -248,13 +249,11 @@ GGFSTAT.zeichne('laser', {
       a0 = p => p[0] + GGZEICHEN.W / 2 + 0.004, // (from his left to his right: as one reads)
       ab = j ? [orte[j - 1][0] - GGZEICHEN.W / 2, orte[j - 1][1]] : [park, orte[0][1]];
     const k = clamp((f - 0.1) / 0.9, 0, 1),
-      hin = teil(f, 0, 0.1),
+      hin = j ? teil(f, 0, 0.1) : teil(br, 0.01, 0.07 + 0.086 / n), // (to the first one straight from where it is parked)
       zeile = 2 * abs(((t * 1.9) % 1) - 0.5) * 2 - 1; // to and fro
     let hx = mix(mix(ab[0], a0(orte[j]), hin), orte[j][0] - GGZEICHEN.W / 2, k),
-      hy = mix(ab[1], orte[j][1], hin) + (GGZEICHEN.H / 2 + 0.004) * zeile * teil(f, 0.08, 0.12);
-    const heim = teil(br, 0.93, 1),
-      los = teil(br, 0, 0.07);
-    if (br <= 0.07) [hx, hy] = [mix(park, a0(orte[0]), los), orte[0][1]];
+      hy = mix(ab[1], orte[j][1], hin) + (GGZEICHEN.H / 2 + 0.004) * zeile * (teil(f, 0.08, 0.12) - teil(f, 0.97, 1));
+    const heim = teil(br, 0.93, 1);
     if (br >= 0.93) [hx, hy] = [mix(orte[n - 1][0] - GGZEICHEN.W / 2, park, heim), mix(orte[n - 1][1], orte[0][1], heim)]; // prettier-ignore
     Z.hin(d.bruecke, hx + 0.031, 0, 0);
     Z.hin(d.kopf, hx, hy, 0);
@@ -278,6 +277,27 @@ GGFSTAT.zeichne('laser', {
         ich.e = d.brett[i].g;
         ich.an = [q.x, -q.z, q.y];
       };
+    // in the box his hands come from above, the fingers at the ends of the board, the wrists over the rail (beside its neighbour: at its near edge)
+    const fasst = i => {
+      const q = d.brett[i].g.position;
+      for (const [k, s] of [
+        ['l', 1],
+        ['r', -1],
+      ]) {
+        const nah = i % 2 && s > 0,
+          fx = nah ? -0.22 : -0.1 * s,
+          fy = nah ? -0.12 : -0.4;
+        ich[k] = nah ? [q.x + d.l / 2 - 0.07 + 0.012, -q.z + d.b / 2 + 0.01, q.y + 0.055] : [q.x + s * (d.l / 2 + 0.01), -q.z + 0.045, q.y + 0.05]; // prettier-ignore
+        ich[k + 'h'] = { art: 'flach', n: nah ? [0, -1, 0] : [-s, 0, 0], f: [fx, fy, -0.9] };
+      }
+      ich.an = [q.x, -q.z, q.y];
+    };
+    // and out of it, or on their way in: over the rim
+    const ueberRand = () => {
+      ich.l = [ich.x + 0.2, d.y1 + 0.02, d.z1 + 0.17];
+      ich.r = [ich.x - 0.2, d.y1 + 0.02, d.z1 + 0.17];
+      ich.lh = ich.rh = { art: 'locker', f: [0, -1, -0.6], n: [0, 0, -1] };
+    };
     for (let i = 0; i < n; i++) setz(i, S < ORDER.indexOf('zu') ? wartet(i) : liegt(i));
     // one board on its way in (q: 0 … 1): over to the stack, both hands on it, up, back, down behind the front wall, against its corner, off
     const rein = (q, von) => {
@@ -292,8 +312,10 @@ GGFSTAT.zeichne('laser', {
         mix(mix(A[1], vorn - 0.4, hoch), E[1] + 0.022 * (1 - an), teil(q, 0.56, 0.8)),
         mix(mix(A[2], 1.09, hoch), E[2], teil(q, 0.62, 0.84)),
       ]);
-      if (q > 0.16 && q < 0.96) haelt(0);
+      if (q > 0.16 && q < 0.6) haelt(0);
+      else if (q >= 0.6 && q < 0.95) fasst(0);
       else ich.an = q < 0.5 ? A : E;
+      if (q >= 0.95) ueberRand();
     };
     // four places: two boards at a time, one on the other; the lower one stays at the left place, the upper one goes over to the right
     const paarRein = (a, q, von) => {
@@ -309,9 +331,10 @@ GGFSTAT.zeichne('laser', {
       ich.x = mix(mix(mix(von, A[0], teil(q, 0, G)), E[0] * 0.8, rueck), F[0] * 0.8, teil(f, 0.66, 0.84));
       setz(a, p);
       setz(a + 1, [mix(p[0], F[0] - 0.014 * (1 - teil(f, 0.92, 0.97)), um), mix(p[1], F[1], um), mix(p[2] + h + 0.0005 + 0.05 * teil(f, 0.66, 0.73), F[2], ab)]); // prettier-ignore
-      if (f > 0 && f < 0.6) haelt(a);
-      else if (f >= 0.6 && f < 0.975) haelt(a + 1);
+      if (f > 0 && f < 0.38) haelt(a);
+      else if (f >= 0.38 && f < 0.96) fasst(f < 0.6 ? a : a + 1);
       else ich.an = f ? F : A;
+      if (f >= 0.96) ueberRand();
     };
     const paarRaus = (a, q, von, lage, G) => {
       const f = clamp((q - G) / (1 - G), 0, 1),
@@ -324,9 +347,10 @@ GGFSTAT.zeichne('laser', {
       ich.x = mix(mix(mix(von, F[0] * 0.8, teil(q, 0, G)), E[0] * 0.8, teil(f, 0.16, 0.4)), A[0], weg);
       setz(a, p);
       setz(a + 1, [mix(F[0], p[0], um), mix(F[1], p[1], um), mix(mix(F[2], E[2] + h + 0.055, teil(f, 0.06, 0.17)), p[2] + h + 0.0005, teil(f, 0.29, 0.37))]); // prettier-ignore
-      if (f > 0 && f < 0.39) haelt(a + 1);
-      else if (f >= 0.39 && f < 0.975) haelt(a);
+      if (f > 0 && f < 0.58) fasst(f < 0.39 ? a + 1 : a);
+      else if (f >= 0.58 && f < 0.975) haelt(a);
       else ich.an = f ? A : F;
+      if (!f && q > G - 0.07) ueberRand();
     };
     const anStab = () => {
       const y = yh + (d.y1 - d.y0 + 0.046) * c + 0.136 * s,
@@ -343,23 +367,29 @@ GGFSTAT.zeichne('laser', {
     else if (was === 'vorn') {
       for (const i of [0, 1]) setz(i, liegt(i));
       paarRein(2, u, liegt(1)[0] * 0.8);
+      if (u < 0.04) ueberRand();
     } else if (was === 'zu') {
       const von = liegt(n - 1)[0] * 0.8;
       ich.x = mix(von, 0, teil(u, 0, 0.1));
+      if (u <= 0.04) ueberRand();
       if (u > 0.04 && u < 0.54) anStab();
       else if (u >= 0.54) {
         // the finger on the key, his other hand on the rim
         const dr = teil(u, 0.74, 0.8) - teil(u, 0.86, 0.92);
         ich.r = [d.x0 + 0.135, d.y1 + 0.036 - 0.021 * dr, T + 0.0575];
         ich.rh = { art: 'spitz', f: [0.12, -1, -0.12], n: [0.3, 0, -1] };
-        ich.l = [0.2, d.y1 + 0.004, d.z1 + 0.018];
+        ich.l = [tx + 0.24, d.y1 + 0.004, d.z1 + 0.018];
         ich.lh = { art: 'flach' };
         ich.an = ich.r;
-        ich.x = mix(0, -0.06, teil(u, 0.54, 0.7));
+        ich.x = mix(0, tx, teil(u, 0.54, 0.7));
+        if (u > 0.93) {
+          ich.r = [tx - 0.12, d.y1 + 0.02, d.z1 + 0.02];
+          ich.rh = { art: 'flach' };
+        }
       }
     } else if (was === 'brennen') {
       // he steps aside and looks on from there, his hands on the rim
-      ich.x = mix(-0.06, wx, teil(u, 0, 0.1));
+      ich.x = mix(tx, wx, teil(u, 0, 0.1));
       ich.l = [wx + 0.13, d.y1 + 0.02, d.z1 + 0.02];
       ich.r = [wx - 0.13, d.y1 + 0.02, d.z1 + 0.02];
       ich.oben = true;
@@ -378,7 +408,8 @@ GGFSTAT.zeichne('laser', {
             weg = teil(q, 0.6, 0.97);
           setz(0, [mix(mix(A[0], 0.1, vor), d.sx[1], weg), mix(A[1], vorn - 0.36, vor), mix(A[2], 1.13, teil(q, 0.26, 0.52))]); // prettier-ignore
           ich.x = mix(mix(0, 0.1, teil(q, 0, 0.12)), d.sx[1], weg);
-          if (q > 0.06) haelt(0);
+          if (q > 0.44) haelt(0);
+          else if (q > 0.04) fasst(0);
           else ich.an = A;
         }
       }

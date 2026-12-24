@@ -7,6 +7,8 @@ natur_fertigung:block_a
 natur_fertigung:block_b
 natur_fertigung:block_c
 natur_fertigung:hand
-natur_fertigung:zusehen
+natur_fertigung:zusehen_a
+natur_fertigung:zusehen_b
+natur_fertigung:zusehen_c
 natur_fertigung:fraese
 natur_fertigung:brett

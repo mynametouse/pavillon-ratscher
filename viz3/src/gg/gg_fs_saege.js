@@ -17,9 +17,17 @@ const { teil, mix, clamp, v3, ort, setz } = GGFKIT,
   gruppe = () => new THREE.Group(),
   lauf = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 // ---------------------------------------------------------------- what the scenes share ----------------------------------------------------------------
+// the same oak once more, to give it a colour of its own (a clone would lose what the page adds to its materials: core/assets.js patchSV)
+function wie(M) {
+  const m = FSTOFF.holz(M.map);
+  m.color.copy(M.color);
+  m.roughness = M.roughness;
+  if (M.userData.tex) m.userData.tex = M.userData.tex;
+  return m;
+}
 // the oak of a blank: the page's picture of its grain; on the workbench, which has none, the same reckoned here
 function holz(Z, zu) {
-  if (Z.r) return Z.brett('roh').children[0].material.clone();
+  if (Z.r) return wie(Z.brett('roh').children[0].material);
   const P = FBRETT.bild(Z.B, 1),
     d = new Uint8Array(P.W * P.H * 4),
     m = FSTOFF.holz(null);
@@ -273,11 +281,13 @@ const FO = {
   // the sides in the order they are sawn: first a short one, so that the clean edge comes to the fence every time (FWERDEN.SEITE)
   FOLGE = [3, 2, 1, 0],
   SEITEN = { seite1: 0, seite2: 1, seite3: 2, seite4: 3 },
-  POST = [0.148, 0.666], // the clamp's post on the slide, its arm to the pad
-  PAD = [0.07, 0.5],
+  POST = [0.2, 0.674], // the clamp's post on the slide, its arm to the pad …
+  PAD = [0.06, 0.5],
+  KH = 1.13, // … so high
   ARM = hypot(PAD[0] - POST[0], PAD[1] - POST[1]),
   ARM0 = atan2(PAD[1] - POST[1], PAD[0] - POST[0]),
   HEBEL = 0.115,
+  RAUS = 0.275, // a board goes so far to his left along the fence before it is lifted, out from under the clamp: there his hands take hold of it, never near the line of the blade
   STAPEL = 5;
 GGFSTAT.zeichne('formatsaege', {
   bau(Z) {
@@ -327,13 +337,13 @@ GGFSTAT.zeichne('formatsaege', {
     // a riving knife behind the blade
     N.teil('keil').stoff('metall');
     N.platte('x', [[-0.158, 0.84], [-0.215, 0.84], [-0.222, 0.9], [-0.2, 0.945], [-0.172, 0.945], [-0.152, 0.9]], FO.x - 0.0013, FO.x + 0.0013, '#9aa1a6'); // prettier-ignore
-    // the clamp: an arm that swings about the post (along +x here), its plunger with a rubber foot, the lever
+    // the clamp: its arm (along +x here), the plunger with a rubber foot, the lever
     N.teil('arm').stoff('lack');
     N.zyl('z', [0, 0, 0], 0.019, -0.024, 0.03, '#23272a', { seg: 16 });
     N.quader(0, ARM, -0.011, 0.011, -0.012, 0.012, '#8a1f17', { f: 0.002, k: 1 });
     N.zyl('z', [ARM, 0, 0], 0.017, -0.026, 0.03, '#23272a', { seg: 16 });
     N.teil('stempel').stoff('metall');
-    N.zyl('z', [0, 0, 0], 0.0075, 0.014, 0.2, '#b9bfc2', { seg: 12 });
+    N.zyl('z', [0, 0, 0], 0.0075, 0.014, 0.232, '#b9bfc2', { seg: 12 });
     N.stoff('matt');
     N.zyl('z', [0, 0, 0], 0.024, 0, 0.016, '#1c1e20', { seg: 18 });
     N.teil('hebel').stoff('metall');
@@ -349,8 +359,9 @@ GGFSTAT.zeichne('formatsaege', {
     const F = N.fertig(),
       n = k => Z.netz(F, k);
     Z.dazu(n('keil'));
-    d.klemme = setz(gruppe(), ...POST, 0);
-    d.klemme.add(n('arm'), (d.stempel = n('stempel')), (d.hebel = n('hebel')));
+    d.klemme = setz(gruppe(), ...POST, KH);
+    d.klemme.rotation.y = ARM0;
+    d.klemme.add(n('arm'), (d.stempel = n('stempel')), (d.hebel = setz(n('hebel'), ARM, 0, 0.036)));
     d.schlitten.add(d.klemme);
     d.reiter = [B.l, B.b].map(v => {
       const g = setz(gruppe(), FO.kante + v / 1000, yf, z),
@@ -384,7 +395,6 @@ GGFSTAT.zeichne('formatsaege', {
         l1 = lokal(az, q, 0, 180);
       return { quer: { l: l1, r: lokal(az, -q, 0, 180), lokal: true }, vorn: { l: l1, r: lokal(az, -0.3 * q, p, 180), lokal: true } }; // prettier-ignore
     });
-    d.span = Z.dazu(gruppe());
     d.staub = Z.fahne({ n: 46, farbe: '#cda263', mass: [0.004, 0.0025, 0.0012], leben: 0.55, streu: 0.5, weit: 0.012 });
     Z.dazu(d.staub.G);
   },
@@ -399,7 +409,7 @@ GGFSTAT.zeichne('formatsaege', {
         return [FO.kante + q / 2, FO.zaun - p / 2 - (i ? 0 : R0.rb / 1000 + 0.001), FO.z + h / 2];
       };
     // ---- the clock of this step: [the slide leaves, is through, starts back, is back] ----
-    const T = k ? [4.75, 7.25, 7.3, 8] : [0.35, 3.75, 3.85, 5],
+    const T = k ? [5.2, 7.7, 7.75, 8.5] : [0.35, 3.75, 3.85, 5],
       sagt = was in SEITEN,
       hin = sagt ? lauf(t, T[0], T[1]) : was === 'fertig' ? 1 : 0,
       vor = sagt ? sanft(hin) : 0,
@@ -418,33 +428,26 @@ GGFSTAT.zeichne('formatsaege', {
     // (the angle as the sum of what it has turned so far, from this step's seconds alone)
     d.blatt.rotation.x =
       was === 'an' ? 26 * max(0, t - 2) * dreht : was === 'fertig' ? 26 * (t - 0.12 * t * t) : 26 * t;
-    // ---- the clamp: a: swung aside, b: its lever up ----
-    let a = 0,
-      b = 0;
-    if (was === 'auflegen') {
-      a = 1 - teil(t, 4.75, 5.3);
-      b = 1 - teil(t, 5.3, 5.7);
-    } else if (k && sagt) {
-      b = teil(t, 0.28, 0.48) - teil(t, 4.2, 4.42);
-      a = teil(t, 0.46, 0.96) - teil(t, 3.76, 4.22);
-    } else if (was === 'fertig') {
-      b = teil(t, 0.75, 1);
-      a = teil(t, 1, 1.4);
-    }
-    const w = ARM0 - 2 * teil(a, 0.12, 1),
-      heb = 0.02 * b + 0.085 * teil(a, 0, 0.3),
-      za = 1.1 + heb,
-      kipp = mix(0.14, 1.25, b);
-    d.klemme.rotation.y = w;
-    d.klemme.position.y = za;
-    setz(d.stempel, ARM, 0, FO.z + h - 1.1 + 0.012 * b);
-    setz(d.hebel, ARM, 0, 0.036);
+    // ---- the clamp: b: its lever up, the pad off the board ----
+    const b =
+        was === 'auflegen'
+          ? 1 - teil(t, 4.62, 4.92)
+          : k && sagt
+            ? teil(t, 0.38, 0.64) - teil(t, 4.3, 4.6)
+            : was === 'fertig'
+              ? teil(t, 0.88, 1.14)
+              : 0,
+      kipp = mix(0.14, 1.0, b),
+      rk = ARM - HEBEL * cos(kipp),
+      knauf = [POST[0] + rk * cos(ARM0), POST[1] + s + rk * sin(ARM0), KH + 0.036 + HEBEL * sin(kipp)];
+    setz(d.stempel, ARM, 0, FO.z + h - KH + 0.032 * b);
     d.hebel.rotation.z = -kipp;
-    const rk = ARM - HEBEL * cos(kipp),
-      knauf = [POST[0] + rk * cos(w), POST[1] + s + rk * sin(w), za + 0.036 + HEBEL * sin(kipp)];
-    // ---- the stops: down when it is their turn ----
-    const kommt = teil(t, 2.0, 2.3),
-      unten = [k === 2 ? kommt : k === 3 && sagt ? 1 - kommt : 0, k === 3 ? (sagt ? kommt : 1) : 0];
+    // ---- the stops: a finger turns each down when it is its turn ----
+    const unten = [k === 2 ? teil(t, 0.42, 0.7) : k === 3 ? 1 : 0, k === 3 ? (sagt ? teil(t, 3.7, 3.96) : 1) : 0],
+      fahne = i => {
+        const w = 2.25 * (1 - unten[i]);
+        return [FO.kante + (i ? B.b : B.l) / 1000 + 0.002, FO.zaun + s - 0.062 * sin(w) - 0.04 * cos(w) + 0.004, FO.z + 0.098 - 0.062 * cos(w) + 0.04 * sin(w) + 0.006]; // prettier-ignore
+      };
     for (const i of [0, 1]) d.reiter[i].rotation.x = -2.25 * (1 - unten[i]);
     // ---- the board ----
     const ich = { x: 0.5, y: 0.965 + s, az: 180, an: [0, 0.1, FO.z] },
@@ -461,9 +464,10 @@ GGFSTAT.zeichne('formatsaege', {
       const auf = teil(t, 0.55, 1.15),
         um = teil(t, 0.95, 2.6),
         ab = teil(t, 2.55, 3.35),
-        ran = teil(t, 3.75, 4.3),
+        rein = teil(t, 3.6, 4.15),
+        ran = teil(t, 4.1, 4.36),
         P0 = [FO.wagen[0] - 0.01 + 0.012 * sin((STAPEL - 1) * 2.4), FO.wagen[1] - 0.31, d.zw(STAPEL - 1)],
-        P1 = [liegt[0] + 0.03, y - 0.065, 1.14];
+        P1 = [liegt[0] + RAUS, y - 0.06, 1.14];
       az = 90 + 90 * um;
       ich.x = mix(0.98, 0.5, um);
       ich.y = mix(1.1, 0.965 + s, um);
@@ -475,16 +479,17 @@ GGFSTAT.zeichne('formatsaege', {
       x = mix(mix(P0[0], P1[0], um), vor2[0], tr);
       y = mix(mix(P0[1], P1[1], um), vor2[1], tr);
       z = mix(P0[2] + 0.24 * auf, P1[2], um) - (P1[2] - liegt[2]) * ab;
-      x = mix(x, liegt[0], ran);
-      y += 0.065 * ran;
+      x -= RAUS * rein;
+      y += 0.06 * ran;
+      ich.x -= 0.1 * (teil(t, 3.4, 4) - teil(t, 4.8, 5.4));
       const auf2 = [x - 0.02, y + B.b / 2000 - 0.05, FO.z + h + 0.004],
         lks = [x + B.l / 2000 - 0.05, y + 0.02, FO.z + h + 0.004];
       if (t < 3.45)
         Object.assign(ich, { e: d.e[t < 1.9 ? 0 : 1], pkt: t < 1.9 ? d.griff[0].quer : d.griff[0].vorn, an: [x, y, z], beugt: t > 2.2 || t < 0.8 }); // prettier-ignore
       else {
-        hand(ich, 'l', t, [[0, 4.4, lks], [4.8, 9, halt, STANGE]]); // prettier-ignore
-        hand(ich, 'r', t, [[0, 4.35, auf2], [4.68, 5.75, knauf, KUGEL], [6, 9, vorm, FINGER]]); // prettier-ignore
-        ich.an = t < 4.4 ? [x, y, z] : knauf;
+        hand(ich, 'l', t, [[0, 4.92, lks], [5.36, 9, halt, STANGE]]); // prettier-ignore
+        hand(ich, 'r', t, [[0, 3.55, auf2], [4.2, 4.98, knauf, KUGEL], [5.5, 9, vorm, FINGER]]); // prettier-ignore
+        ich.an = t < 4.3 ? [x, y, z] : t < 5 ? knauf : vorm;
       }
       if (t < 0.5) ich.an = [x, y, z];
     } else if (was === 'an') {
@@ -497,63 +502,74 @@ GGFSTAT.zeichne('formatsaege', {
       ich.an = [FO.x + 0.1, 0.1, FO.z];
     }
     if (sagt && k) {
-      // open the clamp, a hand's breadth away from the blade, up, a quarter turn, down before the fence, against fence and stop, clamp it
+      // open the clamp, along the fence to his left and out from under it, up, a quarter turn, down before the fence, back the same way against fence and stop, clamp it
       const alt = platz(k - 1),
-        weg = teil(t, 1.2, 1.5),
-        auf = teil(t, 1.75, 2.1),
-        um = teil(t, 1.9, 2.76),
-        ab = teil(t, 2.66, 3.06),
-        ran = teil(t, 3.25, 3.55),
-        // (while he turns it he holds it before himself, over the fence)
-        frei2 = teil(t, 1.75, 2.15) * (1 - teil(t, 2.48, 2.88)),
-        C = [0.44, 0.56 + s];
+        r = hypot(B.l, B.b) / 2000,
+        auf = teil(t, 1.8, 2.2),
+        um = teil(t, 2.1, 2.9),
+        ab = teil(t, 2.95, 3.35),
+        // (while he turns it he holds it before himself, over the fence and beside the clamp)
+        frei2 = teil(t, 2.0, 2.44) * (1 - teil(t, 2.66, 3.06)),
+        C = [0.24 + r, 0.56 + s],
+        dort = teil(t, 2.4, 2.7),
+        nah = teil(t, 0.55, 1.05) - teil(t, 1.45, 2.05) + teil(t, 3.2, 3.8) - teil(t, 4.5, 5.15);
       az = 90 + 90 * k + 90 * um;
-      x = mix(mix(alt[0] + 0.12 * weg, liegt[0], teil(t, 2.2, 2.8)), C[0], frei2);
-      y = mix(mix(alt[1] + s - 0.045 * weg, liegt[1] + s - 0.065, teil(t, 2.2, 2.8)) + 0.065 * ran, C[1], frei2);
-      z = FO.z + h / 2 + 0.2 * auf * (1 - ab);
-      ich.x -= 0.15 * (teil(t, 0.85, 1.3) - teil(t, 3.55, 4.2));
-      ich.y += 0.05 * (teil(t, 0.85, 1.3) - teil(t, 3.55, 4.2)) + 0.06 * frei2;
-      const [q0, p0] = masse(k - 1),
-        [q1, p1] = masse(k),
-        z1 = FO.z + h + 0.004;
-      if (t > 1.56 && t < 3.12) {
+      x = mix(mix(alt[0] + RAUS * teil(t, 1.14, 1.74), liegt[0] + RAUS * (1 - teil(t, 3.55, 4.05)), dort), C[0], frei2);
+      y = mix(mix(alt[1] - 0.06 * teil(t, 1.06, 1.32), liegt[1] - 0.06 * (1 - teil(t, 4.0, 4.24)), dort) + s, C[1], frei2); // prettier-ignore
+      z = FO.z + h / 2 + 0.21 * auf * (1 - ab);
+      ich.x += 0.04 * frei2 - 0.13 * nah;
+      ich.y += 0.06 * frei2 - 0.05 * nah;
+      const [q1, p1] = masse(k),
+        z1 = FO.z + h + 0.004,
+        // (his left hand on the board: so far from the fence that the arm passes over it, to the right of the stop)
+        flach = i => [
+          x + masse(i)[0] / 2 - (i % 2 ? 0.035 : 0.075),
+          y + masse(i)[1] / 2 - min(0.21, masse(i)[1] - 0.03),
+          z1,
+        ];
+      if (t > 1.7 && t < 3.42) {
         const erst = um < 0.6;
         Object.assign(ich, { e: d.e[erst ? 0 : 1], pkt: erst ? d.griff[k - 1].quer : d.griff[k].vorn, an: [x, y, z], beugt: true }); // prettier-ignore
+      } else if (t < 2) {
+        // the left one draws it out, the right one comes after it
+        const li = flach(k - 1);
+        hand(ich, 'l', t, k === 2 ? [[0, 0.02, halt, STANGE], [0.4, 0.72, fahne(0), FINGER], [1.04, 9, li]] : [[0, 0.5, halt, STANGE], [1.0, 9, li]]); // prettier-ignore
+        hand(ich, 'r', t, [[0, 0.02, griff, STANGE], [0.34, 0.72, knauf, KUGEL], [1.6, 9, [FO.kante + RAUS + 0.05, y, z1 + 0.03]]]); // prettier-ignore
+        ich.an = t < 0.8 ? knauf : [x, y, z];
       } else {
-        const li = t < 2 ? [x + q0 / 2 - 0.03, y + 0.02, z1] : [x + q1 / 2 - 0.03, y - 0.03, z1],
-          re = t < 2 ? [x - 0.02, y + p0 / 2 - 0.05, z1] : [x - q1 / 2 + 0.13, y + p1 / 2 - 0.045, z1];
-        hand(ich, 'l', t, t < 2 ? [[0, 0.8, halt, STANGE], [1.17, 9, li]] : [[0, 3.6, li], [4.1, 9, halt, STANGE]]); // prettier-ignore
-        hand(ich, 'r', t, t < 2 ? [[0, 0.02, griff, STANGE], [0.28, 0.95, knauf, KUGEL], [1.19, 9, re]] : [[0, 3.55, re], [3.78, 4.44, knauf, KUGEL], [4.73, 9, griff, STANGE]]); // prettier-ignore
-        ich.an = t < 0.9 || (t > 3.55 && t < 4.4) ? knauf : t < 4.4 ? [x, y, z] : [FO.x + 0.1, 0.1, FO.z];
+        // the left one pushes it in and holds it, the right one turns the stop down and closes the clamp
+        const li = flach(k),
+          re = [x - q1 / 2 + 0.13, y + p1 / 2 - 0.045, z1];
+        hand(ich, 'l', t, [[0, 4.62, li], [5.06, 9, halt, STANGE]]); // prettier-ignore
+        hand(ich, 'r', t, k === 3 ? [[0, 3.44, re], [3.68, 3.98, fahne(1), FINGER], [4.26, 4.64, knauf, KUGEL], [5.06, 9, griff, STANGE]] : [[0, 3.5, re], [4.2, 4.64, knauf, KUGEL], [5.06, 9, griff, STANGE]]); // prettier-ignore
+        ich.an = t < 4.24 ? [x, y, z] : t < 4.7 ? knauf : [FO.x + 0.1, 0.1, FO.z];
       }
     }
     let kx = 180;
     if (was === 'fertig') {
       // off, clamp open, up with it: he looks along the clean edge, then onto the other pile
-      const weg = teil(t, 1.5, 1.75),
-        auf = teil(t, 1.95, 2.6),
-        schau = teil(t, 2.5, 3.0) - teil(t, 3.7, 4.1),
+      const auf = teil(t, 2.12, 2.6),
+        vor3 = teil(t, 2.3, 2.85),
+        schau = teil(t, 2.65, 3.1) - teil(t, 3.7, 4.1),
         um = teil(t, 3.9, 5.1),
         ab = teil(t, 5.0, 5.55),
         P1 = [FO.wagen[0], FO.wagen[1] + 0.31, d.zw(STAPEL - 1)];
       ich.az = 180 - 90 * teil(t, 3.8, 4.9);
-      ich.x = mix(0.5, 0.98, um);
+      ich.x = mix(0.5, 0.98, um) - 0.13 * (teil(t, 0.95, 1.4) - teil(t, 1.8, 2.4));
       ich.y = mix(0.965 + s + 0.1 * auf, 1.68, um);
       const w2 = ich.az * D2R,
         vor2 = [ich.x + 0.45 * sin(w2), ich.y + 0.45 * cos(w2)];
-      x = mix(mix(x + 0.12 * weg, vor2[0], auf), P1[0], teil(t, 4.7, 5.2));
-      y = mix(mix(y - 0.045 * weg, vor2[1], auf), P1[1], teil(t, 4.7, 5.2));
+      x = mix(mix(x + RAUS * teil(t, 1.48, 2.06), vor2[0], vor3), P1[0], teil(t, 4.7, 5.2));
+      y = mix(mix(y - 0.06 * teil(t, 1.4, 1.64), vor2[1], vor3), P1[1], teil(t, 4.7, 5.2));
       z = mix(mix(z, 1.2, auf), 0.98, teil(t, 4.2, 5.0)) - (0.98 - P1[2]) * ab;
       az = 450 - 90 * um;
       kx = 180 + 62 * schau;
       ich.an = t < 1.4 ? knauf : [x, y, z];
-      if (t > 1.8 && t < 5.7) Object.assign(ich, { e: d.e[0], pkt: d.griff[3].quer, beugt: t < 3.8 || t > 4.6 });
-      else if (t <= 1.8) {
-        const z1 = FO.z + h + 0.004,
-          li = [x + B.b / 2000 - 0.03, y + 0.02, z1],
-          re = [x - 0.02, y + B.l / 2000 - 0.05, z1];
-        hand(ich, 'l', t, [[0, 1.05, halt, STANGE], [1.45, 9, li]]); // prettier-ignore
-        hand(ich, 'r', t, [[0, 0.02, griff, STANGE], [0.35, 0.5, taster, FINGER], [0.8, 1.36, knauf, KUGEL], [1.55, 9, re]]); // prettier-ignore
+      if (t > 2.02 && t < 5.7) Object.assign(ich, { e: d.e[0], pkt: d.griff[3].quer, beugt: t < 3.8 || t > 4.6 });
+      else if (t <= 2.02) {
+        const z1 = FO.z + h + 0.004;
+        hand(ich, 'l', t, [[0, 0.95, halt, STANGE], [1.38, 9, [x + B.b / 2000 - 0.035, y + B.l / 2000 - 0.21, z1]]]); // prettier-ignore
+        hand(ich, 'r', t, [[0, 0.02, griff, STANGE], [0.35, 0.5, taster, FINGER], [0.84, 1.22, knauf, KUGEL], [1.95, 9, [FO.kante + RAUS + 0.05, y, z1 + 0.03]]]); // prettier-ignore
       }
     }
     Z.hin(d.brett, x, y, z, az, kx);
@@ -570,10 +586,10 @@ GGFSTAT.zeichne('formatsaege', {
     if (was === 'auflegen') return [[1.55, -1.45, 1.95], [0.62, 0.72, 0.96], 46, 'holen'];
     if (was === 'an') return [[-1.2, 1.5, 1.72], [0.26, 0.74, 1.1], 46, 'an'];
     if (was === 'seite1') return [[-1.3, 1.02, 1.66], [0.13, 0.34, 1.05], 46, 'blatt'];
-    if (was === 'seite2') return t < 4.4 ? [[1.35, -1.15, 1.8], [0.3, 0.5, 1.0], 42, 'drehen'] : [[0.95, -1.7, 1.78], [0.12, 0.34, 1.02], 42, 'hinten']; // prettier-ignore
-    if (was === 'seite3') return t < 4.4 ? [[1.2, -0.95, 1.76], [0.28, 0.5, 1.07], 43, 'reiter'] : [[-1.3, 1.02, 1.66], [0.13, 0.34, 1.05], 46, 'blatt']; // prettier-ignore
-    if (was === 'seite4') return [[1.3, -1.1, 1.72], [0.2, 0.42, 0.98], 42, 'vier'];
-    return [[1.7, -1.35, 1.9], [0.72, 0.82, 0.98], 46, 'holen'];
+    if (was === 'seite2') return t < 4.9 ? [[1.35, -1.15, 1.8], [0.3, 0.5, 1.0], 42, 'drehen'] : [[0.95, -1.7, 1.78], [0.12, 0.34, 1.02], 42, 'hinten']; // prettier-ignore
+    if (was === 'seite3') return t < 4.9 ? [[1.2, -0.95, 1.76], [0.28, 0.5, 1.07], 43, 'reiter'] : [[-1.3, 1.02, 1.66], [0.13, 0.34, 1.05], 46, 'blatt']; // prettier-ignore
+    if (was === 'seite4') return [[1.35, -1.2, 1.8], [0.22, 0.46, 1.06], 45, 'vier'];
+    return t < 3.7 ? [[1.7, -1.35, 1.9], [0.72, 0.82, 0.98], 46, 'holen'] : [[2.45, -0.95, 1.95], [0.98, 1.12, 0.93], 48, 'wagen']; // prettier-ignore
   },
   sperr: [[0.0, 0.31, -0.8, 0.8], [-1.08, 0.21, -0.46, 0.46], [1.24, 1.8, 0.78, 2.04]], // prettier-ignore
 });
@@ -685,10 +701,9 @@ GGFSTAT.zeichne('breitband', {
     for (const [x, y] of [d.vor, d.nach]) Z.dazu(rollwagen(Z, 0.62, 0.7, 0.62), x, y, 0);
     d.zr = i => 0.6206 + (i + 0.5) * (G.h / 1000 + 0.0006);
     d.zf = i => 0.6206 + (i + 0.5) * (B.h / 1000 + 0.0006);
-    const hell = M.clone(),
+    const hell = wie(M),
       roh = stapel(Z, M, d.n - 1),
       fertig = stapel(Z, hell, d.n - 1);
-    hell.userData = M.userData;
     hell.color.setRGB(1, 1, 1);
     d.frei = () => (M.dispose(), hell.dispose(), R.geo.dispose());
     for (let i = 0; i < d.n - 1; i++) {
@@ -798,8 +813,7 @@ GGFSTAT.zeichne('breitbandfein', {
     d.brett = Z.dazu(Z.brett('fein'));
     // (what the coarser belt has left is a shade darker)
     const [m] = d.brett.children,
-      M = (d.M = m.material.clone());
-    M.userData = m.material.userData;
+      M = (d.M = wie(m.material));
     d.brett.children.forEach(q => (q.material = M));
     d.matt = M.color.clone().multiply(new THREE.Color(0.93, 0.89, 0.83));
     d.hell = M.color.clone();
@@ -1012,9 +1026,9 @@ GGFSTAT.zeichne('breitbandfein', {
     if (was === 'ein') return t < 3.4 ? [[-2.35, 0.78, 1.85], [-0.3, 1.08, 0.98], 50, 'vorn'] : BLICKE.einzug;
     if (was === 'durch') return t < 1 ? BLICKE.einzug : BLICKE.seite;
     if (was === 'heraus') return [[-2.45, -0.45, 1.85], [-0.45, -1.02, 0.98], 48, 'ab'];
-    if (was === 'kanten') return [[-2.3, -0.72, 1.62], [-1.08, -1.14, 1.02], 44, 'bank'];
-    if (was === 'rille') return [[-2.15, -1.72, 1.78], [-1.1, -1.12, 1.03], 44, 'rille'];
-    return t < 3.4 ? [[-2.3, -0.72, 1.66], [-1.05, -1.14, 1.06], 46, 'bank'] : [[-2.45, -0.5, 1.72], [-0.95, -1.12, 1.2], 44, 'licht']; // prettier-ignore
+    if (was === 'kanten') return [[-2.35, -0.7, 1.66], [-1.06, -1.14, 1.08], 45, 'bank'];
+    if (was === 'rille') return [[-2.2, -1.75, 1.82], [-1.08, -1.12, 1.09], 45, 'rille'];
+    return t < 3.4 ? [[-2.38, -0.69, 1.68], [-1.05, -1.14, 1.13], 46, 'bank'] : [[-2.45, -0.5, 1.72], [-0.95, -1.12, 1.2], 44, 'licht']; // prettier-ignore
   },
   sperr: [[-0.63, 0.65, -0.47, 0.47], [-0.29, 0.47, -0.75, 0.75], [-1.45, -0.83, 1.01, 1.71], [-1.66, -1.06, -1.59, -0.69]], // prettier-ignore
 });
@@ -1251,7 +1265,7 @@ GGFSTAT.zeichne('schiene', {
       nr = g < E[0] ? 0 : min(3, 1 + floor((g - E[0]) / 8)),
       masse = k => (k % 2 ? [B.b, B.l] : [B.l, B.b]).map(v => v / 1000), // towards him, along the cut
       // [switched on, down from … to, through from … to, up again, back at its place]
-      zug = k => (k ? [5, 5.36, 5.58, 5.58, 7.25, 7.46, 8].map(v => E[k - 1] + v) : [5.9, 6.75, 7.1, 7.1, 9.9, 10.15, 11.2]); // prettier-ignore
+      zug = k => (k ? [5.2, 5.42, 5.64, 5.64, 7.25, 7.46, 8.15].map(v => E[k - 1] + v) : [5.9, 6.75, 7.1, 7.1, 9.9, 10.15, 11.2]); // prettier-ignore
     // ---- how far each side is sawn, where the saw is ----
     const saum = [0, 0, 0, 0];
     let sx = SN.ruht,
@@ -1279,17 +1293,19 @@ GGFSTAT.zeichne('schiene', {
     const legt = teil(g, 0.15, 1.35),
       ran = 1 - teil(g, 1.8, 2.5);
     Z.hin(d.schiene, 0.02 * (1 - legt), SN.y + 0.007 * ran + 0.2 * (1 - legt), zr + 0.34 * (1 - legt), 0.9 * ran, 14 * (1 - legt)); // prettier-ignore
-    // ---- the levers ----
-    let zu = teil(g, 3.15, 3.6);
-    for (const e of E) zu += teil(g, e + 4.5, e + 4.78) * (e < E[3] ? 1 : 0) - teil(g, e + 0.36, e + 0.66);
-    for (const q of d.hebel) q.rotation.z = -1.45 * (1 - zu);
-    const wh = 1.45 * (1 - zu),
-      knauf = v => [v * (SN.ende + 0.102 * sin(wh)), SN.wo, zr + 0.02 + 0.102 * cos(wh)];
+    // ---- the levers: one after the other he presses them down; from side to side he opens only the left one, that frees the board ----
+    let zl = teil(g, 3.42, 3.76);
+    for (const e of E) zl += (e < E[3] ? teil(g, e + 4.54, e + 4.84) : 0) - teil(g, e + 0.33, e + 0.65);
+    const wh = [zl, teil(g, 2.76, 3.1)].map(v => 1.45 * (1 - v)),
+      knauf = v => ((w = wh[v > 0 ? 0 : 1]) => [v * (SN.ende + 0.102 * sin(w)), SN.wo, zr + 0.02 + 0.102 * cos(w)])();
+    d.hebel.forEach((q, i) => (q.rotation.z = -wh[i]));
     // ---- where he stands ----
     const T = nr && g < E[3] ? g - E[nr - 1] : g >= E[3] ? g - E[3] : -1, // the seconds of this side
       ende = g >= E[3];
-    const zurueck = T < 0 ? 0 : teil(T, 0.95, 1.4) - (ende ? 0 : teil(T, 2.4, 2.95));
-    const ich = { x: 0, y: 0.66 + 0.24 * zurueck, az: 180, an: [0, SN.y, zr] };
+    const zurueck = T < 0 ? 0 : teil(T, 1.0, 1.45) - (ende ? 0 : teil(T, 2.4, 2.95)),
+      // (his weight goes towards the lever: −1 the right one … 1 the left one)
+      neigt = T < 0 ? 2 * teil(g, 3.0, 3.42) - teil(g, 2.25, 2.74) - teil(g, 3.76, 4.3) : teil(T, 0.05, 0.36) - teil(T, 0.62, 1.05) + (ende ? 0 : teil(T, 4.2, 4.54) - teil(T, 4.86, 5.2)); // prettier-ignore
+    const ich = { x: 0.16 * neigt, y: 0.66 + 0.24 * zurueck, az: 180, an: [0, SN.y, zr] };
     // ---- the board ----
     const liegt = k => [0, SN.y + 0.0009 + masse(k)[0] / 2, SN.tisch + SN.leiste + h / 2],
       azk = k => -90 * (k + 1);
@@ -1301,7 +1317,7 @@ GGFSTAT.zeichne('schiene', {
         frei2 = [0, 0.47, SN.tisch + SN.leiste + h / 2 + 0.075, azk(k), 0, 0],
         L = [...liegt(k), azk(k), 0, 0],
         halb = L.map((v, i) => (i === 1 ? 0.4 : v));
-      P = zwischen(zwischen(L, halb, teil(T, 1, 1.4)), frei2, teil(T, 1.3, 1.6));
+      P = zwischen(zwischen(L, halb, teil(T, 1.04, 1.42)), frei2, teil(T, 1.32, 1.62));
       if (!ende) {
         const dreh = teil(T, 1.55, 2.35),
           neu = [...liegt(nr), azk(nr), 0, 0];
@@ -1313,17 +1329,21 @@ GGFSTAT.zeichne('schiene', {
         // (down onto the battens first, then under it)
         P[2] = mix(P[2], neu[2], teil(T, 2.3, 2.58));
         P = zwischen(P, neu, teil(T, 2.52, 2.98));
-        if (T > 0.86 && T < 3.0) [e, n] = T < 1.45 ? [d.griff[k].nah, 0] : dreh < 0.6 ? [d.griff[k].quer, 1] : T < 2.36 ? [d.griff[nr].quer, 0] : [d.griff[nr].nah, 1]; // prettier-ignore
+        if (T > 0.98 && T < 3.0) [e, n] = T < 1.45 ? [d.griff[k].nah, 0] : dreh < 0.6 ? [d.griff[k].quer, 1] : T < 2.36 ? [d.griff[nr].quer, 0] : [d.griff[nr].nah, 1]; // prettier-ignore
       } else {
         // the last edge against the light, then onto the pile at his left
         const schau = teil(T, 1.7, 2.2) - teil(T, 2.9, 3.3),
           um = teil(T, 3.1, 4.3);
-        Object.assign(ich, { x: 0.6 * um, y: mix(ich.y, SN.wagen[1] + 0.28, um), az: 180 - 90 * teil(T, 3.05, 4.1) });
+        Object.assign(ich, {
+          x: ich.x + 0.6 * um,
+          y: mix(ich.y, SN.wagen[1] + 0.28, um),
+          az: 180 - 90 * teil(T, 3.05, 4.1),
+        });
         const H = vorn(ich, 0.43, 1.12 + 0.1 * schau, azk(3) - 180);
         P = zwischen(P, H, teil(T, 1.45, 1.95));
         P[4] = -58 * schau;
         P = zwischen(P, [SN.wagen[0], SN.wagen[1] + 0.28, d.z(SN.n - 1), azk(3) - 90, 0, 0], teil(T, 4.15, 4.8));
-        if (T > 0.86 && T < 4.9) [e, n] = T < 1.45 ? [d.griff[3].nah, 0] : [d.griff[3].quer, 1];
+        if (T > 0.98 && T < 4.9) [e, n] = T < 1.45 ? [d.griff[3].nah, 0] : [d.griff[3].quer, 1];
       }
     }
     Z.hin(d.brett, ...P);
@@ -1331,7 +1351,7 @@ GGFSTAT.zeichne('schiene', {
     // ---- the square: beside the board, then against the rail and along the fresh edge ----
     const ruhe = [0.44, 0.13, SN.tisch, 24],
       hier = [masse(nr)[1] / 2, SN.y + 0.182, zr, 0];
-    const wk = T >= 0 && !ende ? teil(T, 3.22, 3.56) - teil(T, 4.0, 4.28) : 0,
+    const wk = T >= 0 && !ende ? teil(T, 3.22, 3.56) - teil(T, 3.92, 4.2) : 0,
       W = ruhe.map((v, i) => mix(v, hier[i], wk));
     W[2] += 0.05 * sin(PI * wk);
     Z.hin(d.winkel, W[0], W[1], W[2], W[3]);
@@ -1362,23 +1382,24 @@ GGFSTAT.zeichne('schiene', {
     d.staub.stelle(g, [A[0] - 0.05, SN.y - 0.004, zr - h * 0.6], [-0.7, -0.12, 0.05], schnitt * 0.8);
     // ---- his hands ----
     const [rh, lh] = [an(S.rechts), an(S.links)],
-      oben = zr + SN.schiene + 0.003;
+      auflage = v => [v * 0.33, SN.y + 0.152 + 0.007 * ran, zr + SN.schiene + 0.003]; // flat on the rail
     if (g < 1.5) Object.assign(ich, { e: d.schiene, beugt: true, an: [0, SN.y, zr] });
     else if (e) Object.assign(ich, { e: d.e[n], pkt: e, beugt: !(ende && T > 3 && T < 4.2), an: P.slice(0, 3) });
     else if (g < E[0]) {
-      const auflage = v => [v * 0.33, SN.y + 0.152 + 0.007 * ran, oben];
-      hand(ich, 'l', g, [[0, 2.6, auflage(1)], [3.0, 3.7, knauf(1), KUGEL], [4.2, 99, lh, KUGEL]]); // prettier-ignore
-      hand(ich, 'r', g, [[0, 2.6, auflage(-1)], [3.0, 3.7, knauf(-1), KUGEL], [4.2, 99, rh, FAUST]]); // prettier-ignore
-      ich.an = g < 2.8 ? [0, SN.y, zr] : [A[0], SN.y, zr];
+      hand(ich, 'l', g, [[0, 2.95, auflage(1)], [3.4, 3.78, knauf(1), KUGEL], [4.3, 10.3, lh, KUGEL], [11.0, 99, auflage(1)]]); // prettier-ignore
+      hand(ich, 'r', g, [[0, 2.35, auflage(-1)], [2.74, 3.12, knauf(-1), KUGEL], [3.46, 3.76, auflage(-0.4)], [4.3, 99, rh, FAUST]]); // prettier-ignore
+      ich.an = g < 2.3 ? [0, SN.y, zr] : g < 3.1 ? knauf(-1) : g < 3.8 ? knauf(1) : [A[0], SN.y, zr];
     } else if (T < 1.2) {
-      hand(ich, 'l', T, [[0, 0.02, lh, KUGEL], [0.32, 0.68, knauf(1), KUGEL], [0.95, 9, [0.09, P[1] + masse(nr - (ende ? 0 : 1))[0] / 2, zr + 0.01]]]); // prettier-ignore
-      hand(ich, 'r', T, [[0, 0.02, rh, FAUST], [0.32, 0.68, knauf(-1), KUGEL], [0.95, 9, [-0.09, P[1] + masse(nr - (ende ? 0 : 1))[0] / 2, zr + 0.01]]]); // prettier-ignore
+      const nah = P[1] + masse(nr - (ende ? 0 : 1))[0] / 2;
+      hand(ich, 'l', T, [[0, 0.05, auflage(1)], [0.3, 0.67, knauf(1), KUGEL], [1.0, 9, [0.09, nah, zr + 0.01]]]); // prettier-ignore
+      hand(ich, 'r', T, [[0, 0.17, rh, FAUST], [0.66, 9, [-0.09, nah, zr + 0.01]]]); // prettier-ignore
+      ich.an = T > 0.1 && T < 0.6 ? knauf(1) : P.slice(0, 3);
     } else if (!ende) {
       const [q, p] = masse(nr),
         stock = [W[0] + 0.075, W[1] + 0.028, W[2] + 0.017];
-      hand(ich, 'l', T, [[0, 3.0, [0.09, P[1] + q / 2 - 0.02, zr + 0.005]], [3.2, 4.3, stock], [4.48, 4.8, knauf(1), KUGEL], [5.05, 9, lh, KUGEL]]); // prettier-ignore
-      hand(ich, 'r', T, [[0, 3.92, [-p / 2 + 0.05, P[1] + min(q / 2 - 0.045, 0.08), zr + 0.004]], [4.42, 4.8, knauf(-1), KUGEL], [5.02, 9, rh, FAUST]]); // prettier-ignore
-      ich.an = T < 4.1 ? [W[0], W[1], zr] : [A[0], SN.y, zr];
+      hand(ich, 'l', T, [[0, 3.0, [0.09, P[1] + q / 2 - 0.02, zr + 0.005]], [3.2, 4.22, stock], [4.5, 4.86, knauf(1), KUGEL], [5.18, 7.44, lh, KUGEL], [7.92, 9, auflage(1)]]); // prettier-ignore
+      hand(ich, 'r', T, [[0, 4.84, [-p / 2 + 0.05, P[1] + min(q / 2 - 0.045, 0.08), zr + 0.004]], [5.18, 9, rh, FAUST]]); // prettier-ignore
+      ich.an = T < 4.1 ? [W[0], W[1], zr] : T < 4.85 ? knauf(1) : [A[0], SN.y, zr];
     } else {
       ich.az = 90;
       const z = P[2] + h / 2 + 0.003;
@@ -1394,7 +1415,7 @@ GGFSTAT.zeichne('schiene', {
     if (was === 'schiene') return [[-0.95, -1.6, 1.8], [0.0, 0.16, 1.02], 46, 'drueben'];
     if (was === 'schnitt') return [[0.66, -1.2, 1.5], [-0.02, 0.0, 1.05], 46, 'blatt'];
     if (was === 'fertig') return t < 2.95 ? [[-0.9, -1.45, 1.8], [0.05, 0.3, 1.08], 46, 'drueben'] : [[2.6, -0.55, 1.95], [0.72, 0.95, 0.96], 48, 'wagen']; // prettier-ignore
-    if (t < 4.6) return was === 'seite3' ? [[0.95, -1.05, 1.75], [0.1, 0.14, 1.02], 44, 'winkel'] : [[-0.95, -1.5, 1.85], [0.02, 0.22, 1.0], 46, 'drueben']; // prettier-ignore
+    if (t < 5.1) return was === 'seite3' ? [[0.98, -1.1, 1.8], [0.1, 0.16, 1.09], 47, 'winkel'] : [[-1.0, -1.62, 1.92], [0.03, 0.24, 1.07], 46, 'drueben']; // prettier-ignore
     return [[0.7, -1.24, 1.54], [0.0, 0.02, 1.06], 46, 'blatt'];
   },
   sperr: [[-0.76, 0.76, -0.3, 0.36], [0.99, 1.61, 0.35, 1.55], [-1.24, -0.84, 0.13, 0.57]], // prettier-ignore
@@ -1446,8 +1467,7 @@ GGFSTAT.zeichne('lohn', {
       (d.wagen = Z.dazu(rollwagen(Z, 1.3, 0.6, 0.62, true), ...LO.wagen, 0)),
     ];
     const M = holz(Z, 'roh'),
-      H = M.clone();
-    H.userData = M.userData;
+      H = wie(M);
     H.color.setRGB(1, 1, 1);
     d.frei = () => (M.dispose(), H.dispose());
     d.roh = bretter(Z, M, 22, true);

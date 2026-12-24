@@ -20,8 +20,16 @@ function halt(Z, o, a) {
   o.add(g);
   return g;
 }
+// both hands at an edge of a board: s its +y or its −y one, xl and xr where along it. The box they are told is the whole board, never narrower than what they take for a plate:
+// so they close over the edge, the thumb on one face, the fingers on the other (u: so far off its middle, towards the fingers)
+function anKante(Z, o, s, xl, xr, u = 0, mehr) {
+  const { B } = Z,
+    l = B.l / 1000,
+    b = B.b / 1000,
+    t = max(b, 0.244);
+  return halt(Z, o, Object.assign({ l: [xl, (s * b) / 2, 0], r: [xr, (s * b) / 2, 0], kasten: [l, t, B.h / 1000], mitte: [0, (s * (b - t)) / 2, u] }, mehr)); // prettier-ignore
+}
 const _q = new THREE.Quaternion(),
-  _p3 = new THREE.Vector3(),
   X3 = new THREE.Vector3(1, 0, 0),
   Y3 = new THREE.Vector3(0, 1, 0),
   Z3 = new THREE.Vector3(0, 0, 1);
@@ -39,13 +47,12 @@ function brett(Z, zu) {
     l = B.l / 1000,
     b = B.b / 1000,
     g = Z.dazu(Z.brett(zu)),
-    kante = (s, xl, xr) =>
-      halt(Z, g, { l: [xl, s * (b / 2 - 0.015), 0], r: [xr, s * (b / 2 - 0.015), 0], oben: true, kasten: [l, 0.03, 0.03], mitte: [0, s * (b / 2 - 0.015), 0] }); // prettier-ignore
+    kante = (s, xl, xr) => anKante(Z, g, s, xl, xr, 0, { oben: true });
   g.userData.h = {
     vorn: kante(1, 0.1, -0.1),
     hinten: kante(-1, 0.1, -0.1),
     lang: kante(-1, l / 2 - 0.035, l / 2 - 0.2),
-    ende: halt(Z, g, { l: [l / 2 - 0.015, -b * 0.3, 0], r: [l / 2 - 0.015, b * 0.22, 0], kasten: [0.03, b, 0.03], mitte: [l / 2 - 0.015, 0, 0] }), // prettier-ignore
+    ende: anKante(Z, g, 1, 0, 0, 0, { l: [l / 2, -b * 0.3, 0], r: [l / 2, b * 0.22, 0] }),
   };
   return g;
 }
@@ -485,8 +492,7 @@ GGFSTAT.zeichne('tauchbad', {
       ];
     };
     const ort = [null, null]; // [x, y, z, kx, kipp]
-    let q = null, // what he does with a board just now: [k, phase, how far]
-      halte = null;
+    let halte = false; // is a board in his hands?
     for (const k of [0, 1]) {
       const g = d.b[k],
         F = g.userData.film;
@@ -508,8 +514,9 @@ GGFSTAT.zeichne('tauchbad', {
       const f = k ? clamp((w - 0.1) / 0.78, 0, 1) : clamp((w - 0.06) / 0.78, 0, 1);
       ort[k] = korbweg(k, f, ZT + h / 2 + (k ? 0 : h));
       halte = k ? w > 0.06 && w < 0.93 : w < 0.9;
-      ich.x = mix(XT, X0 - 0.2, k ? teil(w, 0.28, 0.6) : teil(w, 0.24, 0.56) - teil(w, 0.9, 1.0) * 0.55);
-      if (k) ich.x = mix(mix(X0 - 0.2, XT, 0.55), ich.x, teil(w, 0, 0.12));
+      ich.x = mix(XT, X0 - 0.11, k ? teil(w, 0.28, 0.6) : teil(w, 0.24, 0.56) - teil(w, 0.9, 1.0) * 0.55);
+      if (k) ich.x = mix(mix(X0 - 0.11, XT, 0.55), ich.x, teil(w, 0, 0.12));
+      if (k) ich.y = STEHT - 0.04 * teil(w, 0.6, 1);
       ich.e = halte ? d.b[k].userData.h.vorn : null;
       ich.an = ort[k].slice(0, 3);
     } else if (I === 1 || I === 3) {
@@ -530,10 +537,10 @@ GGFSTAT.zeichne('tauchbad', {
       const L = FZELLE.BAD.deckel,
         y = FZELLE.BAD.scharnier[0] + L * cos(auf * D2R),
         z = FZELLE.BAD.scharnier[1] + L * sin(auf * D2R);
-      ich.x = mix(X0 - 0.11, X0 + 0.3, teil(u, 0.18, 0.4)) + (XT - X0 - 0.3) * 0.12 * teil(u, 0.93, 1);
+      ich.x = mix(mix(X0 - 0.11, X0 + 0.3, teil(u, 0.18, 0.4)), XK[0], teil(u, 0.86, 1));
       ich.y = mix(STEHT - 0.04, 0.44, teil(u, 0.25, 0.42)) + 0.14 * teil(u, 0.55, 0.85);
       ich.an = u < 0.3 ? [XK[0], 0, zk + 0.1] : [X0 + 0.3, y, z];
-      if (u > 0.4 && u < 0.93) {
+      if (u > 0.4 && u < 0.9) {
         // (the fingers behind the lid, the thumb on its inner side)
         const c2 = cos(auf * D2R),
           s2 = sin(auf * D2R);
@@ -564,7 +571,7 @@ GGFSTAT.zeichne('tauchbad', {
       if (ph === 'raus') {
         const e = 1 - clamp((f - 0.14) / 0.8, 0, 1);
         ort[k] = korbweg(k, e, zl);
-        ich.x = mix(XT, k === 1 && P === EINS && f < 0.14 ? XK[0] : XK[0], teil(e, 0.24, 0.6));
+        ich.x = mix(XT, XK[0], teil(e, 0.24, 0.6));
         ich.e = f < 0.97 ? H.vorn : null;
         ich.an = ort[k].slice(0, 3);
         return;
@@ -934,10 +941,9 @@ GGFSTAT.zeichne('leisten', {
         0.0125
       ),
     ];
-    const kante = (o, s, a) => halt(Z, o, Object.assign({ l: [0.12, s * (b / 2 - 0.015), 0], r: [-0.12, s * (b / 2 - 0.015), 0], kasten: [l, 0.03, 0.03], mitte: [0, s * (b / 2 - 0.015), 0] }, a)); // prettier-ignore
-    d.fasst = kante(d.brett, -1);
+    d.fasst = anKante(Z, d.brett, -1, 0.12, -0.12);
     d.neu = Z.dazu(Z.brett('fein'));
-    d.neuH = kante(d.neu, 1);
+    d.neuH = anKante(Z, d.neu, 1, 0.12, -0.12);
   },
   bild(Z, was, u) {
     const { d, B } = Z,
@@ -977,7 +983,7 @@ GGFSTAT.zeichne('leisten', {
         ich.lh = { art: 'flach', f: [-0.3, -1, 0] };
       } else links();
       ich.an = ro.slice(0, 3);
-      ich.x = LX - 0.02 + (ro[0] - LX) * 0.35;
+      ich.x = LX - 0.02 + (ro[0] - LX) * 0.35 * (ph === 'nimm' ? teil(f, 0, 1) : 1);
     }
     // ---- the brush ----
     const PRUH = [LJ[0], LJ[1], 0.953, -16, 0, 40];
@@ -1002,6 +1008,7 @@ GGFSTAT.zeichne('leisten', {
         ro = P.zu(P.auf(n), P.ruh, teil(f, 0.05, 0.8), 0.09);
         ich.e = f > 0.9 ? null : d.walze.h;
         ich.an = ro.slice(0, 3);
+        ich.x = LX - 0.02 + (ro[0] - LX) * mix(0.35, 0.3, f);
       } else {
         const a = rund(0),
           w = ph === 'nimm' ? 0 : ph === 'hin' ? teil(f, 0, 1) : ph === 'weg2' ? 1 - teil(f, 0, 0.85) : 1,
@@ -1013,7 +1020,8 @@ GGFSTAT.zeichne('leisten', {
         k = n + (ph === 'rund' ? q : ph === 'weg2' ? 4 : 0);
         ich.e = ph === 'weg2' && f > 0.9 ? null : d.pinsel;
         ich.an = pi.slice(0, 3);
-        ich.x = LX - 0.02 + (pi[0] - LX) * mix(0.2, 0.62, teil(k - n, 1.6, 2.7));
+        ich.x = LX - 0.02 + (pi[0] - LX) * mix(0.2, 0.62, teil(k - n, 1.6, 2.7)) * (ph === 'weg2' ? 1 - teil(f, 0.1, 0.95) : 1); // prettier-ignore
+        if (ph === 'nimm') ich.x = mix(LX - 0.02 + (P.ruh[0] - LX) * 0.3, ich.x, teil(f, 0, 1));
       }
       if (k - n < 2.55) links();
       else {
@@ -1044,7 +1052,7 @@ GGFSTAT.zeichne('leisten', {
       weich = teil(u, 0.02, 0.95) * 1.0;
       zeit = u;
       const g = u < 0.5 ? teil(u, 0.04, 0.3) : 1 - teil(u, 0.72, 0.98),
-        w = Z.weg([[LX - 0.02, 0.64], [LG - 0.1, 0.85]], g); // prettier-ignore
+        w = Z.weg([[LX - 0.02 + (u < 0.5 ? (P.ruh[0] - LX) * 0.35 : 0), 0.64], [LG - 0.1, 0.85]], g); // prettier-ignore
       Object.assign(ich, { x: w.x, y: w.y, az: g > 0.02 && g < 0.98 ? (u < 0.5 ? 90 : 270) : 180, an: [g > 0.5 ? LG : LX, LY, 1] }); // prettier-ignore
     }
     d.uhr.rotation.y = 2.1 * (1 - zeit);
@@ -1235,14 +1243,13 @@ GGFSTAT.zeichne('oelregal', {
             return f < 0.55 ? clamp(f / 0.55, 0, 0.999) : 1 + clamp((y + b / 2) / b, 0, 0.999);
           },
           0.0125
-        ),
-      hand = o => halt(Z, o, { l: [0.12, b / 2 - 0.015, 0], r: [-0.12, b / 2 - 0.015, 0], kasten: [l, 0.03, 0.03], mitte: [0, b / 2 - 0.015, 0] }); // prettier-ignore
+        );
     d.brett = Z.dazu(gruppe());
     d.wandel = wandel(Z, d.brett, 'fein', 'oel', (x, y, z, nx, ny, nz) => (nz < -0.8 ? n + unten(x, y) : oben(x, y)));
     d.nass = [nassfilm(Z, d.brett, 1, oben), nassfilm(Z, d.brett, -1, unten)];
     d.nachbar = Z.dazu(Z.brett('oel'), FR - 0.265, 0, FB[FN] + h / 2);
     d.rest = [d.brett, d.nachbar].map(o => [rest(o, 1), rest(o, -1)]);
-    d.fasst = hand(d.brett);
+    d.fasst = anKante(Z, d.brett, 1, 0.12, -0.12);
   },
   bild(Z, was, u) {
     const { d, B } = Z,
@@ -1306,7 +1313,7 @@ GGFSTAT.zeichne('oelregal', {
         ich.lh = amRand([0, -c, -s], [0, s, -c], h / 2 + 0.003);
       }
       ich.e = ph === 'weg' && f > 0.9 ? null : d.walze.h;
-      ich.x += ((frei ? FX + frei[0] : ro[0]) - FX) * 0.25;
+      ich.x += ((frei ? FX + frei[0] : ro[0]) - FX) * 0.25 * (ph === 'weg' ? 1 - teil(f, 0.2, 1) : 1);
       ich.an = frei ? flaeche(frei[0], frei[1], 0, phi) : ro.slice(0, 3);
     }
     // ---- into its shelf ----
@@ -1438,7 +1445,7 @@ GGFSTAT.zeichne('oelregal', {
       if (frei.length > 3) {
         const [w, z] = [frei[3], frei[4]],
           E = [z[0], z[1], z[2] + RR, z[3]];
-        d.walze.an(...A.map((v, i) => mix(v, E[i], w) + (i === 2 ? 0.05 : i === 1 ? 0.12 : 0) * sin(PI * w)), frei[1]);
+        d.walze.an(...A.map((v, i) => mix(v, E[i], w) + (i === 2 ? 0.05 : i === 1 ? 0.12 : 0) * sin(PI * w)), mix(frei[1], z[1], w)); // prettier-ignore
       } else d.walze.an(...A, frei[1]);
     } else d.walze.stelle(...ro);
     d.haengt.visible = I < 4 || (I === 4 && !tu && u < 0.5);
@@ -1535,17 +1542,24 @@ function salmiak(Z) {
   kanister.add(Z.netz(K, 'kanister'));
   schale.add(Z.netz(S, 'schale'), wasser);
   strahl.add(Z.netz(Q, 'strahl'), Z.netz(Q, 'kern'));
-  const h = halt(Z, kanister, {
-      r: [0, -0.038, 0.318],
-      oben: true,
-      kasten: [0.024, 0.09, 0.024],
-      mitte: [0, -0.038, 0.318],
-    }),
-    p = new THREE.Vector3();
+  const p = new THREE.Vector3(),
+    // a place or a direction of the canister's own, in the scene
+    von = (x, y, z, ort) => {
+      p.set(x, z, -y).applyQuaternion(kanister.quaternion);
+      if (ort) p.add(kanister.position);
+      return [p.x, -p.z, p.y];
+    };
   return {
     kanister,
     schale,
-    h,
+    // his right hand round the grip, the fingers away from him; the left one under its foot
+    haelt(ich, unten) {
+      ich.r = von(0, -0.038, 0.318, true);
+      ich.rh = { art: 'greif', r: 0.012, f: von(1, 0, 0), n: von(0, 0, -1) };
+      if (!unten) return;
+      ich.l = von(0, -0.085, 0.012, true);
+      ich.lh = { art: 'flach', n: [0.35, 0, 0.94], f: [0.3, -0.95, -0.1] };
+    },
     // the canister at K0 = [x, y, z, kx, kipp, az], the dish at S0 with voll of its liquor; it runs while lauft > 0
     stelle(K0, S0, voll, lauft) {
       lage(kanister, ...K0);
@@ -1780,7 +1794,7 @@ GGFSTAT.zeichne('grossekiste', {
         ich.an = ich.l;
       }
     } else if (I === 2 || I === 3) {
-      ich.x = GX + 0.02;
+      ich.x = GX - 0.12 + (I === 3 ? 0.14 * w('auf', 0, 0.7) : 0);
       ich.y = 0.98;
       ich.az = 180;
       ich.an = [GX, Y + 0.15, 0.12];
@@ -1798,17 +1812,12 @@ GGFSTAT.zeichne('grossekiste', {
     }
     if (I === 2) {
       if (ph === 'geh') {
-        const g = Z.weg([[GE + 0.62, 0.32], [GE + 0.25, 0.92], [GX + 0.02, 0.98]], teil(f, 0, 1)); // prettier-ignore
+        const g = Z.weg([[GE + 0.62, 0.32], [GE + 0.25, 0.92], [GX - 0.12, 0.98]], teil(f, 0, 1)); // prettier-ignore
         Object.assign(ich, { x: g.x, y: g.y, az: f > 0.08 && f < 0.86 ? undefined : f < 0.5 ? 300 : 180, an: [GX, Y, 0.2] }); // prettier-ignore
       } else {
-        ich.x = GX - 0.12;
-        if (ph !== 'los') ich.e = d.salmiak.h;
-        // the left hand: on the ledge first, then under the canister's foot
-        const p = _p3.set(0, 0.012, 0.085).applyQuaternion(d.salmiak.kanister.quaternion).add(d.salmiak.kanister.position); // prettier-ignore
-        if (hoch > 0.3) {
-          ich.l = [p.x, -p.z, p.y];
-          ich.lh = { art: 'flach', n: [0.35, 0, 0.94], f: [0.3, -0.95, -0.1] };
-        } else if (ph !== 'los') {
+        if (ph !== 'los') d.salmiak.haelt(ich, hoch > 0.3);
+        if (ph !== 'los' && hoch <= 0.3) {
+          // (the left hand on the ledge first)
           ich.l = [GX + 0.27, Y + 0.24, GO + 0.002];
           ich.lh = { art: 'flach' };
         }
@@ -1923,9 +1932,9 @@ function feucht(Z, n) {
     mats = Z.r ? [q.material] : [q.material, q.material.clone()],
     V = halb.map(h => mats.map(m => GGFKIT.viele([[h, m]], n))),
     ort = [],
-    p = new THREE.Vector3(),
     e = new THREE.Euler(),
     k0 = new Float32Array(n * 2).fill(-1);
+  let neu = false;
   if (!Z.r) mats[1].color.copy(zu);
   for (const P of V) for (const v of P) (G.add(v.G), v.zahl(n));
   if (!Z.r) Z.d.frei = () => mats[1].dispose();
@@ -1941,12 +1950,21 @@ function feucht(Z, n) {
     nass(i, h, k) {
       if (k0[i * 2 + h] === k) return;
       k0[i * 2 + h] = k;
+      neu = true;
       if (Z.r) V[h][0].G.children[0].setColorAt(i, c.copy(weiss).lerp(zu, k));
-      else V[h].forEach((v, j) => v.setz(i, p.copy(ort[i][0]), ort[i][1], k > 0.5 === !!j ? 1 : 0.0001));
     },
     fertig() {
-      if (Z.r)
-        for (const P of V) if (P[0].G.children[0].instanceColor) P[0].G.children[0].instanceColor.needsUpdate = true;
+      if (!neu) return;
+      neu = false;
+      V.forEach((P, h) => {
+        if (Z.r) return void (P[0].G.children[0].instanceColor.needsUpdate = true);
+        const k = [0, 0];
+        ort.forEach((o, i) => {
+          const j = k0[i * 2 + h] > 0.5 ? 1 : 0;
+          P[j].setz(k[j]++, ...o);
+        });
+        P.forEach((v, j) => v.zahl(k[j]));
+      });
     },
   };
 }
@@ -2079,7 +2097,7 @@ GGFSTAT.zeichne('spruehen', {
         fl = VOR.map((v, i) => mix(v, ziel[i], w));
         if (w < 1) fl = [mix(g.x - 0.08, ziel[0], teil(w, 0.6, 1)), mix(g.y - 0.38, ziel[1], w), mix(VOR[2], ziel[2], teil(w, 0.4, 1))]; // prettier-ignore
         hand = true;
-        neig = 18 * w;
+        neig = 8 * w;
       }
       if (ph !== 'geh') ich.y = 1.02;
       ich.an = ph === 'nimm' ? fl : [fl[0], 0, fl[2] - 0.1];
@@ -2109,9 +2127,10 @@ GGFSTAT.zeichne('spruehen', {
         w = teil(u, 0, 0.2),
         g = Z.weg([[0.06 + x * 0.62, 1.02], [SH[0] + 0.2, 1.06]], w), // prettier-ignore
         v = teil(u, 0.14, 0.27),
-        von = [g.x - 0.12, g.y - 0.4, mix(z - 0.09, 1.05, w)];
+        q = teil(w, 0, 0.35), // (first drawn to himself)
+        von = [mix(x, g.x - 0.12, q), mix(0.6, g.y - 0.4, q), mix(z - 0.09, 1.05, w)];
       Object.assign(ich, { x: g.x, y: g.y, az: w > 0.03 && w < 0.9 ? 262 : 180, an: AB });
-      fl = von.map((q, i) => mix(q, AB[i], v));
+      fl = von.map((e, i) => mix(e, AB[i], v));
       neig = -30 * (1 - w);
       hand = u < 0.29;
       if (u > 0.32) {
@@ -2487,7 +2506,8 @@ GGFSTAT.zeichne('schrank', {
     d.hebel.forEach((g, j) => (g.rotation.z = -1.571 * zu[j])); // (from upright over to +x, behind its keeper)
     // ---- the fan ----
     const an = I < 3 ? 0 : I === 3 ? w('steht', 0, 1) : I === 4 ? 1 : 0;
-    d.fluegel.rotation.z = I === 3 ? 9 * w('steht', 0, 1) * clamp(f, 0, 1) : I === 4 ? 9 + t * 11 : 0;
+    d.fluegel.rotation.z =
+      I === 3 ? 9 * w('steht', 0, 1) * clamp(f, 0, 1) : I === 4 ? 9 + t * 11 : I > 4 ? 9 + 6.5 * 11 : 0;
     d.taste.position.z = -(CK[1] - 0.003 * (I === 3 ? w('druck', 0.4, 0.6) : an));
     // ---- canister and dish ----
     const rein = I < 1 ? 0 : I === 1 ? w('schieb', 0.25, 0.9) : 1,
@@ -2496,7 +2516,7 @@ GGFSTAT.zeichne('schrank', {
       voll = I < 1 ? 0 : I === 1 ? w('giess', 0.16, 0.94) : 1,
       KA = [1.06, CB.y1 + 0.28, 0, 0, 0, 60],
       KB = [0.6, CB.y1 + 0.2, 0.14, -8, 0, 75],
-      KG = [-0.165, CB.y1 + 0.15, 0.2, -62, 0, 90],
+      KG = [-0.165, CB.y1 + 0.15, 0.21, -62, 0, 90],
       hoch = I === 1 ? w('heb') * (1 - w('ab')) : 0,
       kippt = I === 1 ? w('giess', 0, 0.16) * (1 - w('giess', 0.9, 1)) : 0;
     let K0 = KA.map((v, j) => mix(v, KB[j], hoch));
@@ -2510,7 +2530,7 @@ GGFSTAT.zeichne('schrank', {
       if (ph !== 'los') schiebt(ich, 0, griff[1], griff[2], 0.011);
       ich.an = [0, yw, 1.2];
     } else if (I === 1) {
-      ich.y = mix(0.92, 1.16, w('hin')) + 0.13 * w('nimm') * (1 - w('schieb', 0, 0.3));
+      ich.y = mix(0.832, 1.12, w('hin')) - 0.05 * w('nimm') * (1 - w('schieb', 0, 0.3));
       ich.x = mix(mix(mix(0, 0.46, w('hin')), 0.14, w('stell', 0.2, 1)), 0.7, w('nimm', 0, 0.7) * (1 - w('heb', 0.1, 1)) + w('ab', 0, 0.9) * (1 - w('schieb', 0, 0.35))) - 0.1 * w('schieb', 0.1, 0.4); // prettier-ignore
       ich.az = 180 - 40 * w('hin') * (1 - w('stell', 0.2, 1));
       if (ph === 'hin' || ph === 'stell') {
@@ -2526,12 +2546,7 @@ GGFSTAT.zeichne('schrank', {
         }
         ich.an = S0;
       } else if (ph !== 'schieb' && ph !== 'los') {
-        ich.e = d.salmiak.h;
-        const p = _p3.set(0, 0.012, 0.085).applyQuaternion(d.salmiak.kanister.quaternion).add(d.salmiak.kanister.position); // prettier-ignore
-        if (hoch > 0.3) {
-          ich.l = [p.x, -p.z, p.y];
-          ich.lh = { art: 'flach', n: [0.35, 0, 0.94], f: [0.3, -0.95, -0.1] };
-        }
+        d.salmiak.haelt(ich, hoch > 0.72);
         ich.an = hoch > 0.3 ? S0 : K0.slice(0, 3);
       } else if (ph === 'schieb') {
         for (const [q, v] of [
@@ -2560,7 +2575,7 @@ GGFSTAT.zeichne('schrank', {
       if (ph === 'geh') {
         const v = teil(f, 0, 1);
         ich.x = mix(0.04, O[2][0], v);
-        ich.y = mix(1.16, O[2][1], v);
+        ich.y = mix(1.12, O[2][1], v);
         ich.az = 180 + 62 * v;
       } else if (ph === 'zu' || ph === 'auf') {
         if (I === 5) {

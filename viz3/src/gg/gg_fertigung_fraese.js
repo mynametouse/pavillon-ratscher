@@ -536,16 +536,43 @@ export const GGFRAESE = (() => {
     S.verdeckt = best.zu;
     return (FREI = best.p);
   }
+  // how much stands right before the lens (a post of the workshop): of rays a good metre long to both sides of the picture
+  function davor([p, z, fov]) {
+    const von = R.G.localToWorld(ort(...p, v3())),
+      vor = R.G.localToWorld(ort(...z, v3()))
+        .sub(von)
+        .normalize(),
+      quer = v3()
+        .crossVectors(vor, v3(0, 1, 0))
+        .normalize(),
+      weit = Math.tan((fov * PI) / 360) * max(1, cam.aspect || 1.6);
+    let n = 0;
+    for (const k of [-0.9, -0.6, -0.35, 0.35, 0.6, 0.9]) {
+      _ray.set(
+        von,
+        vor
+          .clone()
+          .addScaledVector(quer, k * weit)
+          .normalize()
+      );
+      _ray.near = 0.02;
+      _ray.far = 1.3;
+      if (_ray.intersectObjects(wand(), false).length) n++;
+    }
+    return n;
+  }
   // of the views of him the first one with nothing between: to what one looks at, a hand's breadth beside it, his head
   function sicht(name) {
     if (SICHT[name]) return SICHT[name];
     let best = null;
     for (const q of GGFSFRAESE.BLICKE[name]) {
       const z = q[1],
-        zu = verdeckt(q[0], [z, [z[0] - 0.25, z[1], z[2] - 0.05], [z[0] + 0.2, z[1], z[2]], [z[0], z[1] + 0.3, 1.55]]);
-      if (!best || zu < best.zu) best = { zu, q };
-      if (!zu) break;
+        zu = verdeckt(q[0], [z, [z[0] - 0.25, z[1], z[2] - 0.05], [z[0] + 0.2, z[1], z[2]], [z[0], z[1] + 0.3, 1.55]]),
+        n = zu + 0.3 * davor(q);
+      if (!best || n < best.n) best = { zu, n, q };
+      if (!n) break;
     }
+    if (name === 'ganz') S.verdeckt = best.zu;
     return (SICHT[name] = best.q);
   }
   function kamera() {

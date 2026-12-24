@@ -41,6 +41,7 @@ with lib.browser() as b:
         """to a share of a step, then a little of real running, so that chips fly and the camera is there"""
         E(f"(() => {{ const s = GGFRAESE.S.prog.schritte.find(q => q.id === {json.dumps(sid)}); GGFRAESE.springe(s.t0 + s.t * {u}); GGFRAESE.tempo({tempo}); GGFRAESE.lauf(true); }})()"); steps(n, dt)
     def oeffne():
+        if E("!!(window.GGFBLOCK && GGFBLOCK.S.an)"): E("GGFBLOCK.zu(); 0"); warte(0.8, 8) # (a film that still runs is put away first: over it there is no menu)
         if not J("GGFERTIGUNG.zustand().an"): lib.werkzeug(pg, 'fertigung', timeout=120000); steps(2); warte(0.3, 4)
     def fraese():
         p0 = E("GAME.R.info.programs.length"); n0 = J("GBAU.state.items.length")
@@ -153,7 +154,7 @@ with lib.browser() as b:
             an('klotz', 0.5); an('klotz', 0.99, 12, 'klotz_drauf'); k = J("[+(GGFBLOCK.rig.block.position.y).toFixed(3), +(GGFBLOCK.rig.klotz.position.y).toFixed(3), GGFBLOCK.rig.klotz.visible, GGFBLOCK.rig.ganz.userData.mm]"); ck('the last nine centimetres stand on a wooden block of ten', k == [0.454, 0.354, True, 90], json.dumps(k)); an('scheibe-22', 0.5); an('stapel', 0.5)
             s = J("(() => { const r = GGFBLOCK.rig; return { ganz: r.ganz.userData.mm, stapel: r.stapel.G.children[0].count }; })()"); ck('twenty-two blanks on the pile, two centimetres are left', s == {'ganz': 20, 'stapel': 22}, json.dumps(s))
         if nur in ('', 'b'):
-            E("GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'stapel').t0 + 5.6); GGFBLOCK.lauf(true); 0"); steps(20); t = E("(document.querySelector('#ggfblock .ggf-schluss') || {}).innerText"); seite('block_halt'); ck('there it waits; no router yet: it has to be set up, or on without it', E("GGFBLOCK.S.halt") == 'fraesen' and 'Die Fräse steht noch nicht' in t and 'Fräse aufstellen' in t and 'Ohne Fräse weiter' in t, str(t))
+            E("GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'stapel').t0 + 5.6); GGFBLOCK.lauf(true); 0"); steps(20); t = E("(document.querySelector('#ggfblock .ggf-schluss') || {}).innerText"); seite('block_halt'); ck('there it waits; no router yet: it has to be set up, or on without it', E("GGFBLOCK.S.halt") == 'fraesen' and 'Die Fräse steht noch nicht' in t and 'Fräse aufstellen' in t and ('Ohne Fräse weiter' in t or 'Von Hand weiter' in t), str(t).replace('\n', ' | '))
             an('kiste', 0.35); an('kiste', 0.98, name='kiste_voll'); an('schale', 0.38); an('schale', 0.85, 14, 'schale_hinein'); an('nacht', 0.12); an('nacht', 0.75, name='nacht_spaet'); d = E("GGFBLOCK.S.dunkel"); ck('it darkens over night', 0.8 < d <= 1, str(d)); an('auf', 0.55); an('heraus', 0.8, 34); an('oelen', 0.4, 40, 'oelen_mensch'); a = J(LAGE); ck('V39: one sees him with the cloth, the other hand holds the board', not zwei or a[0][0] and a[0][1] < 0.07 and not a[1][0], json.dumps(a)); E(AUGEN); an('oelen', 0.5, 50); ck('the cloth goes with the hand, on the bench', hd('greifen') and E("Math.abs(GGFBLOCK.rig.brett.position.y - GGFWERK.brett(GGFBLOCK.rig.H).z - 0.016) < 0.002"), str(J("[GGFHAND.S.was, GGFHAND.S.da, GGFBLOCK.rig.brett.position.y]"))); an('fertig', 0.8, 34)
             E("GGFBLOCK.S.kam = 'ganz'; GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'scheibe-9').t0 + 0.4); 0"); steps(50); seite('block_ganz'); c = J("(() => { const i = GAME.R.info; i.autoReset = false; i.reset(); GAME.shot(); const a = [i.render.calls, i.render.triangles]; i.autoReset = true; return a; })()"); print('      calls and triangles', c, 'ms', E("GGFBLOCK.S.ms"), flush=True)
             # the router takes one of the blanks, trims it, and gives the story back
@@ -200,13 +201,18 @@ with lib.browser() as b:
     def block_c(): block('c')
 
     # ---- V39 (Falko, 24.12.2026, 21:36: „… ich will sehen, wie ein Mensch bzw. maximal zwei von Anfang bis Ende Bretter bauen, jeweils mit den verschiedenen Optionen“) ----
-    def zusehen():
+    def zusehen(nur=''):
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
         except Exception: print('note: the figure is not loaded yet', flush=True)
         E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'raeucher', gravur: 'Ratscher', rille: true, unten: 'schweizer' }); GGFKETTE.merke(); 0")
         LAGE = "GGFZWEI.WER.map(w => { const f = GGHAND.figur(w); return [f.g.visible, +(f.mess.hand || 0).toFixed(3)]; })"; gesehen = set()
         FEST = {'platten': 'wagen', 'leimen': 'geraet', 'format': 'format', 'planen-o': 'breitband', 'planen-u': 'breitband', 'rille': 'tisch', 'kante': 'tisch', 'schweizer': 'hobel', 'schleifen': 'zwei', 'waessern': 'spruehen', 'fein': 'eins', 'raeuchern': 'gross', 'oelen': 'spitzen', 'gravur': 'stempel', 'kontrolle': 'lehre', 'verpacken': 'platz'}
-        for n, (stufe, wege) in enumerate((('zelle', {}), ('linie', {}), ('heute', FEST), ('schnell', {'format': 'schiene', 'planen-o': 'lohn', 'planen-u': 'lohn', 'kante': 'hand', 'raeuchern': 'schrank', 'oelen': 'regal', 'gravur': 'vier'}))):
+        # (four sets of ways: together every scene there is; on three machines side by side)
+        SATZ = {'a': [('zelle', {}), ('linie', {})], 'b': [('heute', FEST)], 'c': [('schnell', {'saegen': 'hub', 'format': 'schiene', 'planen-o': 'lohn', 'planen-u': 'lohn', 'kante': 'hand', 'fein': 'breitband', 'raeuchern': 'schrank', 'oelen': 'regal', 'gravur': 'vier'})]}
+        SOLL = "(L => [...new Set(L.flatMap(([id, w]) => Object.entries(Object.assign({}, FABLAUF.STUFEN.find(s => s.id === id).wege, w)).map(([k, v]) => (FSTATION.fuer(k, v) || {}).id).filter(Boolean)))])"
+        fehlt = set(J("FSTATION.L.map(d => d.id)")) - set(J(f"{SOLL}({json.dumps(sum(SATZ.values(), []))})")); ck('the four sets of ways show every scene there is', not fehlt, json.dumps(sorted(fehlt)))
+        MEIN = SATZ[nur] if nur else sum(SATZ.values(), [])
+        for n, (stufe, wege) in enumerate(MEIN):
             oeffne(); klick(f'#ggfertigung [data-stufe="{stufe}"]'); wahl(*[f'{k}:{w}' for k, w in wege.items()]); klick('#ggfertigung [data-akt="block"]'); warte(1.2, 10)
             if not n:
                 for _ in range(240):
@@ -223,7 +229,8 @@ with lib.browser() as b:
                 schlecht += [[mitte[0], q[1]] for q in a if q[0] and q[1] > 0.09]
             ck(f'{stufe}: at every machine somebody is at work, his hands where they belong', not schlecht, json.dumps(schlecht)); ck(f'{stufe}: hardly any time per picture', ms < 14, str(round(ms, 1)))
         c = J("(() => { const i = GAME.R.info; i.autoReset = false; i.reset(); GAME.shot(); const a = [i.render.calls, i.render.triangles]; i.autoReset = true; return a; })()"); print('      calls and triangles', c, 'scenes', sorted(gesehen), flush=True)
-        alle = set(J("FSTATION.L.map(d => d.id)")); ck('every scene has been seen', alle <= gesehen, json.dumps(sorted(alle - gesehen)))
+        alle = set(J(f"{SOLL}({json.dumps(MEIN)})")); ck('every scene of these ways has been seen', alle <= gesehen, json.dumps(sorted(alle - gesehen)))
+        if nur in ('a', 'b'): pg.keyboard.press('Escape'); steps(4); warte(0.8, 6); return
         # it plays on by itself from scene to scene to the end
         E("GGFBLOCK.tempo(4); GGFBLOCK.kapitel('packen'); 0"); L = []
         for _ in range(420):
@@ -232,6 +239,10 @@ with lib.browser() as b:
             if q[1]: break
         seite('zu_ende'); ck('to the last parcel without a stop', J("GGFBLOCK.S.fertig") and len(L) >= 5, json.dumps(L)); pg.keyboard.press('Escape'); steps(4); warte(0.8, 6)
         ck('closed: nobody is left standing there', not J("GGFBLOCK.S.an") and (not zwei or not any(q[0] for q in J(LAGE))), ''); E("Object.assign(GGFKETTE.Z.B, { holz: 'eiche', gravur: '' }); GGFKETTE.merke(); 0")
+
+    def zusehen_a(): zusehen('a')
+    def zusehen_b(): zusehen('b')
+    def zusehen_c(): zusehen('c')
 
     # ---- V30: from the blank to the sanded board by hand, as they do it today, at the machines of the workshop and on a bench ----
     def hand():
@@ -464,7 +475,7 @@ with lib.browser() as b:
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:block"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="nimm:498x300x35"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
-        teil('kette', kette); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen)
+        teil('kette', kette); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

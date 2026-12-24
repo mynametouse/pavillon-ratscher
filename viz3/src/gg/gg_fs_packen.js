@@ -285,8 +285,8 @@ function kartonBau(Z, Q, { L, W, K }) {
   return {
     G,
     W4,
-    // the four walls for this angle, the flaps: [short, long] above and below
-    form(phi, oben, unten) {
+    // the four walls for this angle, the flaps: [short, long] above and below; nah: the long one above that is next to him
+    form(phi, oben, unten, nah = oben[1]) {
       const cp = cos(phi * D2R),
         sp = sin(phi * D2R),
         // (flat, the short walls lie in the planes of the long ones: two layers, one behind the other)
@@ -302,10 +302,11 @@ function kartonBau(Z, Q, { L, W, K }) {
       W4.forEach((e, i) => {
         const j = e.lang ? 1 : 0;
         Z.hin(e.w, P[i][0], P[i][1], 0, P[i][2]);
-        Z.hin(e.o, 0, 0, K - (j ? 0 : WAND + 0.0006), 0, -oben[j]);
+        Z.hin(e.o, 0, 0, K - (j ? 0 : WAND + 0.0006), 0, -(i === 2 ? nah : oben[j]));
         Z.hin(e.u, 0, 0, j ? 0 : WAND + 0.0006, 0, unten[j]);
       });
       c.set((W / 2) * cp, K / 2, -(W / 2 - (W / 2) * sp)); // its middle
+      G.userData.nah = nah;
     },
     // its middle at x, y, z, turned as q says
     mitte(x, y, z, q) {
@@ -482,7 +483,7 @@ GGFSTAT.zeichne('packen', {
   },
   bild(Z, was, u, t) {
     const { d } = Z,
-      { b, h, l, L, W, K, F, x0, y0, xk, yk, hand } = d,
+      { b, h, l, L, W, K, x0, y0, xk, yk, hand } = d,
       REIHE = hand ? ['papier', 'falten', 'karton', 'set', 'zu', 'weg'] : ['papier', 'karton', 'set', 'zu', 'weg'],
       R = REIHE.indexOf(was),
       ist = k => (R > REIHE.indexOf(k) ? 1 : R < REIHE.indexOf(k) ? 0 : u),
@@ -562,7 +563,7 @@ GGFSTAT.zeichne('packen', {
         dreht = teil(fa, 0.15, 0.3),
         auf = teil(fa, 0.3, 0.42),
         ab = teil(fa, 0.38, 0.47),
-        dreh = teil(fa, 0.84, 0.95);
+        dreh = teil(fa, 0.86, 0.97);
       phi = mix(2, 90, auf);
       unten = [mix(90, 0, teil(fa, 0.48, 0.54)), mix(90, 0, teil(fa, 0.55, 0.62))];
       const H = (L + W) / 2,
@@ -586,7 +587,8 @@ GGFSTAT.zeichne('packen', {
       }
       oben = [mix(90, 118, raus), mix(90, 122, raus)];
       if (R >= REIHE.indexOf('zu')) oben = [mix(118, 0, teil(zu, 0.03, 0.14)), mix(122, 0, teil(zu, 0.17, 0.31))];
-      T.form(90, oben, [0, 0]);
+      // (the near flap goes down outside: his arms come over it)
+      T.form(90, oben, [0, 0], mix(oben[1], 206, raus * (1 - teil(zu, 0.17, 0.27))));
       if (was === 'weg') {
         const g = teil(u, 0.38, 0.48),
           q = teil(u, 0.46, 0.8),
@@ -598,7 +600,7 @@ GGFSTAT.zeichne('packen', {
       T.mitte(kx, ky, kz + K / 2, d.q2);
     }
     // the tape: over the floor (still upside down), later over the lid
-    const klebt = [clamp((zu - 0.4) / 0.42, 0, 1), hand ? clamp((fa - 0.675) / 0.105, 0, 1) : 1],
+    const klebt = [clamp((zu - 0.46) / 0.38, 0, 1), hand ? clamp((fa - 0.7) / 0.1, 0, 1) : 1],
       GL = L + 0.09,
       band = (i, k) => {
         const { s, t } = d.band[i],
@@ -652,6 +654,11 @@ GGFSTAT.zeichne('packen', {
         ich.r = ortVon(Z, F4[nah], unterseite ? L * 0.2 : -L * 0.2, -W * 0.18, aus * 0.024);
         ich.l = ortVon(Z, F4[fern], unterseite ? L * 0.2 : -L * 0.2, -W / 2 + 0.004, 0);
         ich.rh = { art: 'flach', n: n(F4[nah]), f: wegVon(Z, F4[nah], 0, -1, aus * 0.12) };
+        if (!unterseite && T.G.userData.nah > 104) {
+          // it hangs outside: fingers under its free edge first
+          ich.r = ortVon(Z, F4[nah], -L * 0.2, -W / 2 + 0.006, 0);
+          ich.rh = { art: 'kante', f: [0.1, -1, -0.3], n: [0, -0.3, 1] };
+        }
         ich.lh = { art: 'haken', n: [0, 0.6, -0.8], f: [0, -1, -0.45] };
       }
       ich.an = [xk, yk, (unterseite ? mitteZ : ZT + K) + 0.05];
@@ -680,12 +687,12 @@ GGFSTAT.zeichne('packen', {
             ? { art: 'kante', f: [0.6, -1, 0], n: [-0.5, -0.6, 0] }
             : { art: 'kante', f: [-0.15, -1, 0], n: [-1, 0, 0] };
       } else if (u >= 0.475 && u < 0.545) schliesst(true, true);
-      else if (u >= 0.545 && u < 0.63) schliesst(true, false);
-      else if (u >= 0.63 && u < 0.815) {
-        rolle(klebt[1], zt, teil(u, 0.625, 0.675), teil(u, 0.78, 0.82));
+      else if (u >= 0.545 && u < 0.62) schliesst(true, false);
+      else if (u >= 0.62 && u < 0.835) {
+        rolle(klebt[1], zt, teil(u, 0.65, 0.7), teil(u, 0.8, 0.84));
         ich.l = [xk + 0.05, yk + W * 0.3, zt + 0.006];
         ich.lh = { art: 'flach', f: [-0.5, -1, 0] };
-      } else if (u >= 0.815) {
+      } else if (u >= 0.835) {
         ich.r = [xk - L / 2 - 0.012, yk, ortVon(Z, T.G, 0, 0, K / 2)[2]];
         ich.l = [xk + L / 2 + 0.012, yk, ich.r[2]];
         ich.rh = flanke(-1);
@@ -751,7 +758,7 @@ GGFSTAT.zeichne('packen', {
       D = [
         [d.flasche, -0.6, 0.02, 0.0, 0.31, [-0.1, -0.02, auf + 0.0195]],
         [d.schwamm, -0.6, 0.2, 0.31, 0.63, [0.07, 0.0, auf]],
-        [d.karte, -0.74, 0.12, 0.63, 0.96, [-0.02, 0.02, auf + 0.045]],
+        [d.karte, -0.75, 0.25, 0.63, 0.96, [-0.02, 0.02, auf + 0.045]],
       ];
     D.forEach(([o, ax, ay, a, e, P], i) => {
       const q = clamp((se - a) / (e - a), 0, 1),
@@ -765,18 +772,18 @@ GGFSTAT.zeichne('packen', {
       Z.hin(o, x, y, z, 0, 0, w);
       o.visible = !(was === 'zu' && zu > 0.34) && was !== 'weg';
       if (was !== 'set' || u < a || (u >= e && i < 2)) return;
-      ich.x = mix(mix(i ? xk - 0.2 : xk - 0.04, -0.28, teil(q, 0, 0.36)), xk - 0.2, g);
+      ich.x = mix(mix(i ? xk - 0.2 : xk - 0.04, i === 2 ? -0.4 : -0.28, teil(q, 0, 0.36)), xk - 0.2, g);
       ich.an = [x, y, z];
       if (q > 0.95) return;
       // (the bottle as it stands in the fist: turning it over the palm goes down)
       const c = cos(w * D2R),
         si = -sin(w * D2R);
-      ich.r = i === 0 ? ortVon(Z, o, 0, 0, 0.045) : i === 1 ? [x, y, z + 0.03] : [x - 0.055, y + 0.03, z + 0.004];
-      ich.rh = i === 0 ? { art: 'greif', r: 0.02, n: [c, 0, -si], f: [0.15, -1, -0.15] } : i === 1 ? { art: 'rund', r: 0.028, n: [0, 0, -1], f: [0.2, -1, -0.35] } : { art: 'kante', f: [1, -0.5, 0], n: [0, 0, 1] }; // prettier-ignore
+      ich.r = i === 0 ? ortVon(Z, o, 0, 0, 0.045) : i === 1 ? [x, y, z + 0.03] : [x + 0.015, y + 0.042, z + 0.012];
+      ich.rh = i === 0 ? { art: 'greif', r: 0.02, n: [c, 0, -si], f: [0.15, -1, -0.15] } : i === 1 ? { art: 'rund', r: 0.028, n: [0, 0, -1], f: [0.2, -1, -0.35] } : { art: 'kante', f: [0.15, -1, 0.22], n: [0, 0, -1] }; // prettier-ignore
       if (g > 0.3) {
-        // the other one holds the near flap out of the way
-        ich.l = ortVon(Z, T.W4[2].o, -L * 0.22, -W / 2 + 0.02, 0);
-        ich.lh = { art: 'kante', f: [-0.2, -1, -0.3], n: [0, -0.4, -1] };
+        // the other one keeps the near flap down
+        ich.l = ortVon(Z, T.W4[2].o, -L * 0.24, -W * 0.3, -WAND - 0.003);
+        ich.lh = { art: 'flach', f: [-1, -0.5, 0], n: wegVon(Z, T.W4[2].o, 0, 0, 1) };
       }
     });
     // ---------------- shut, taped ----------------
@@ -785,16 +792,11 @@ GGFSTAT.zeichne('packen', {
       if (u < 0.155) schliesst(false, true);
       else if (u < 0.33) schliesst(false, false);
       else if (u < 0.97) {
-        const von = teil(u, 0.33, 0.4),
-          bis = teil(u, 0.83, 0.94),
+        // (first his hand goes to it, then it goes with the hand)
+        const von = teil(u, 0.385, 0.46),
+          bis = teil(u, 0.85, 0.95),
           p = rolle(klebt[0], ZT + K, von, bis);
-        // (over to where it lies, and back)
         ich.x = mix(xk - 0.06, 0.3, bis);
-        if (von < 0.5) {
-          ich.r = null;
-          Z.hin(d.abroller, ...RUHE, 180);
-          ich.r = ortVon(Z, d.abroller, 0.08, 0, 0.075);
-        }
         if (bis < 0.4) {
           ich.l = [xk + 0.05, yk + W * 0.3, ZT + K + 0.008];
           ich.lh = { art: 'flach', f: [-0.5, -1, 0] };
@@ -857,7 +859,7 @@ GGFSTAT.zeichne('packen', {
     if (was === 'papier') return [[-1.2, -1.0, 1.62], [0.02, 0.2, 1.0], 42, 'papier'];
     if (was === 'falten') return [[-0.75, -1.25, 1.75], [0.6, 0.25, 1.08], 46, 'falten'];
     if (was === 'karton') return [[-0.75, -1.25, 1.75], [0.45, 0.2, 1.05], 46, 'karton'];
-    if (was === 'set') return [[-0.95, -0.95, 1.75], [0.25, 0.2, 1.0], 46, 'set'];
+    if (was === 'set') return [[-1.0, -1.2, 1.8], [0.02, 0.2, 1.02], 52, 'set'];
     if (was === 'zu') return [[-0.55, -1.15, 1.65], [0.45, 0.2, 1.02], 44, 'zu'];
     return u < 0.36 ? [[-0.85, -1.1, 1.75], [0.2, 0.2, 1.0], 46, 'adresse'] : [[-0.6, 2.75, 1.7], [1.05, 0.25, 0.85], 48, 'weg']; // prettier-ignore
   },

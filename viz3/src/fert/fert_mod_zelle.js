@@ -991,14 +991,14 @@ export const FZELLE = (() => {
   // strips run over a glue roller onto a table; a press with warm plates closes over them
   // V39, block: { w, l }: the same station for whole panels of that breadth and length (metres), in parts that move – 'fest' · 'walze', 'rolle' (the glue roller and the one below,
   // each about its axle) · 'platte' (the upper warm plate, its zero is its lower face) · 'kolben' (one metre of rod, down from its zero) · 'schieber' (its zero is the face
-  // it pushes the block with, on the lower plate). Where that is: FZELLE.LEIM(block)
-  const LEIM = ({ w, l }) => ({
+  // it pushes the block with, on the lower plate). Where that is: FZELLE.LEIM({ w, l, t })
+  const LEIM = ({ w, l, t = 0.25 }) => ({
     walze: [0.86, 0.908], // x, height of the axle
     rolle: [0.86, 0.83],
     band: 0.86, // so high the panels run
     presse: -0.58,
     tisch: 0.85, // the lower warm plate
-    auf: 1.3 + (w < 0.25 ? 0.06 : 0), // the upper one at rest
+    auf: min(1.43, max(1.3, 0.98 + t)), // the upper one at rest: a hand's breadth over a block t high
     joch: 1.52,
     pfosten: [l / 2 + 0.08, max(w / 2, 0.2) + 0.07],
     pult: [-1.28, 0.47], // the desk with its two buttons
