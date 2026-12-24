@@ -349,6 +349,8 @@ with lib.browser() as b:
         ck('its gate slides and stands open', frei['da'] and frei['art'] == 'slide' and frei['offen'] == 1, json.dumps(frei))
         lib.boot(pg, port, '?gg&bauphase=0&nogeo=1')
         E(HELP)
+        # (V29: the band mill is the small one in the garden mode only – the game saws its logs on the large one, the end with the head at the same place)
+        if not E("!!(window.GG && GG.on)"): E("KERN.scenario('gartenbau').run()")
         steps(6)
         time.sleep(0.5)
         steps(4)

@@ -31,7 +31,6 @@ import { FBLOCK } from '../fert/fert_block.js';
 import { FFORM } from '../fert/fert_form.js';
 import { FHEBEN } from '../fert/fert_heben.js';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
-import { FNETZ } from '../fert/fert_netz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
@@ -154,7 +153,6 @@ export const GGFBLOCK = (() => {
   };
   // many of one thing: its meshes instanced, placed one by one
   const _m = new THREE.Matrix4(),
-    _n = new THREE.Matrix4(),
     _s = v3(1, 1, 1);
   function viele(L, n) {
     const G = new THREE.Group(),

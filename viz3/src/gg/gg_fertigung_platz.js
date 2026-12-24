@@ -19,7 +19,7 @@ import { WPLATZ } from '../werk/platz.js';
 import { FPLATZ } from '../fert/fert_platz.js';
 import { GGFKETTE as K } from './gg_fertigung_kette.js';
 export const GGFPLATZ = (() => {
-  const { min, max, abs, hypot, PI } = Math,
+  const { min, max, PI } = Math,
     rahmen = () => (window.GG && window.GG.on ? window.GG : null);
   // ---------------------------------------------------------------- the place ----------------------------------------------------------------
   function umrisse(ohne = []) {

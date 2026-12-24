@@ -252,8 +252,6 @@ export const FPLATZ = (() => {
         ['ws-packtisch', -4.75, 1.9, 0, {}],
       ],
     },
-    // V28: the yard where one watches the block become blanks (gg/gg_fertigung_block.js): nothing of it stays
-    block: { w: 7.4, d: 3.7, L: [] },
     // the router alone, a roof of its own over it
     fraese: {
       w: 3.6,
