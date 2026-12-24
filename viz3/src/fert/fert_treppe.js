@@ -10,7 +10,7 @@
 import { FABLAUF as A } from './fert_ablauf.js';
 export const FTREPPE = (() => {
   const MIN = 0.5, // minutes a board: less is not worth a step
-    EUR = 0.15;
+    EUR = 0.02; // (whose hour is worth nothing sees the steps all the same)
   const drin = (J, w) => Object.entries(w).every(([k, v]) => J.wege[k] === v);
   function bau(E = {}, hat = []) {
     const mit = w => A.rechne(Object.assign({}, E, { wege: w })),
