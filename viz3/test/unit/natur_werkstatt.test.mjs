@@ -486,6 +486,13 @@ test('v29: im Gartenplaner steht die kleine Säge auf ihren Steinen, das Kopfend
   GBBEST.setze({});
   gleich('im Planer', 1.5);
   assert.deepEqual([S.stk.o.bau, S.stk.o.stand, S.stk.H.o0.l], ['klein', 'steine', 1.5]);
+  // the later phases of the plan have the large one in their hall
+  globalThis.PHASE = 2;
+  KERN.emit('phase', { ph: 2, was: 0 });
+  assert.deepEqual([S.stk.o.bau, S.l], [undefined, 7]);
+  globalThis.PHASE = 0;
+  KERN.emit('phase', { ph: 0, was: 2 });
+  gleich('wieder in Phase 0', 1.5);
   assert.deepEqual(Object.keys(S.stk.H.wahl), ['bau', 'l', 'antrieb']);
   // longer rails, the large one, back again: the head's end never moves
   const stelle = o => GBBEST.setze({ [k]: WSTUECK.kopfFest(k, Object.assign({}, S.stk.o, o), GBBEST.aend(k)) });

@@ -33,8 +33,10 @@ export const WSTUECK = (() => {
     return [x * c - y * s, x * s + y * c];
   };
   // the building's heading as the plan of the site has it (without the draft's change of the building): in it the draft keeps dx, dy
-  // v29: the band mill in the garden mode is the small one that really stands there, in the game the large one (WPREIN.SAEGE.voll); its middle lies elsewhere then
-  let imGarten = false;
+  // v29: the band mill in the garden mode is the small one that really stands there, in the game – and in the later phases of the plan – the large one
+  // (WPREIN.SAEGE.voll); its middle lies elsewhere then
+  let imGarten = false,
+    modus = false;
   const volle = (S, o) => (S.saege ? WPREIN.SAEGE.voll(o, imGarten) : WPREIN.voll(S.art, o)),
     mitte = (S, o) => (S.saege ? [S.P0[0], S.P0[1] - WPREIN.SAEGE.vor(o, imGarten)] : S.P);
   const grund = () => (window.GBBEST ? window.GBBEST.basis('werkstatt').da : Bw().da),
@@ -232,12 +234,18 @@ export const WSTUECK = (() => {
     WORKS.umgestellt();
   }
   KERN.on('gbbest:geaendert', folgen);
-  KERN.on('gg:modus', e => {
-    if (imGarten === !!e.on) return;
-    imGarten = !!e.on;
+  function welcheSaege() {
+    const an = modus && da();
+    if (imGarten === an) return;
+    imGarten = an;
     for (const S of WORKS.stk.values()) if (S.saege) setze(S, S.c);
     folgen();
+  }
+  KERN.on('gg:modus', e => {
+    modus = !!e.on;
+    welcheSaege();
   });
+  KERN.on('phase', welcheSaege);
   const von = key => {
     const H = typeof key === 'string' && HEUTE.get(key.replace(/^h:/, ''));
     return (H && H.werk && H.S) || null;
