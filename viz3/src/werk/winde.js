@@ -28,8 +28,8 @@ import { TRAILER } from '../vehicles/trailer.js';
 import { FELL } from '../world/fell.js';
 import { HOLZ } from './holz.js';
 export const WINDE = (() => {
-  const T = TRACTOR2,
-    WN = T.model.winch;
+  let T = TRACTOR2;
+  let WN;
   const S = {
     cable: 'drum', // drum (wound in) · hand (its end in my hand) · free (lying on the ground) · log (the choker on a log)
     out: 0, // cable off the drum (from the fairlead), m
@@ -87,7 +87,10 @@ export const WINDE = (() => {
   };
   const held = new THREE.Group(),
     world = new THREE.Group();
-  {
+  const initHooks = () => {
+    if (WN) return;
+    T = TRACTOR2;
+    WN = T.model.winch;
     const h = hookObj();
     h.rotation.z = 0.25;
     held.add(h);
@@ -95,7 +98,25 @@ export const WINDE = (() => {
     w.rotation.x = -Math.PI / 2; // lying on the ground
     w.position.y = 0.03;
     world.add(w);
-  }
+    buildRope();
+    buildChoker();
+    WN.onKey = (k, dn) => {
+      if (!dn) return k === 'n' || k === 'winch';
+      if (k === 'n' || k === 'winch') {
+        toggleLift();
+        return true;
+      }
+      if ((k === 'k' || k === 'hitch') && (WN.liftT < 0.9 || S.cable !== 'drum') && !(TRAILER && TRAILER.tow)) {
+        think(
+          'Mit der Winde unten oder dem Seil draußen geht kein Anhänger an den Traktor – erst Seil einholen und die Winde anheben (N).',
+          3800
+        );
+        return true;
+      }
+      return false;
+    };
+    WN.busy = () => S.cable !== 'drum' && !(S.cable === 'log' && S.atShield);
+  };
   S.thing = PLAY.thing({
     id: 'winde:seil',
     name: 'Windenseil',
@@ -149,7 +170,9 @@ export const WINDE = (() => {
   // ---------------- the rope: a tube from the fairlead to the hook, updated in place (sagging, lying on the ground when slack) ----------------
   const NR = 48,
     NA = 6;
-  const rope = (() => {
+  let rope;
+  const buildRope = () => {
+    if (rope) return;
     const g = new THREE.BufferGeometry(),
       pos = new Float32Array((NR + 1) * NA * 3),
       nrm = new Float32Array((NR + 1) * NA * 3),
@@ -172,8 +195,8 @@ export const WINDE = (() => {
     m.visible = false;
     m.userData.noMerge = true;
     scene.add(m);
-    return m;
-  })();
+    rope = m;
+  };
   const RP = new Float32Array((NR + 1) * 3);
   const _t = new THREE.Vector3(),
     _n = new THREE.Vector3(),
@@ -235,7 +258,9 @@ export const WINDE = (() => {
     na.needsUpdate = true;
   }
   // the choker chain round the log's end
-  const choker = (() => {
+  let choker;
+  const buildChoker = () => {
+    if (choker) return;
     const g = new THREE.Group(),
       ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 6, 22), WN.mats.dark),
       tail = new THREE.Mesh(WN.chainGeo(5), WN.mats.dark),
@@ -252,8 +277,13 @@ export const WINDE = (() => {
     });
     g.visible = false;
     scene.add(g);
-    return { g, ring, tail, sl };
-  })();
+    choker = { g, ring, tail, sl };
+  };
+  if (T) initHooks();
+  else
+    window.addEventListener('pr-veh-built', e => {
+      if (e.detail && e.detail.id === 'tractor') initHooks();
+    });
   const _z = new THREE.Vector3(0, 0, 1);
   function chokerUpdate() {
     const l = S.cable === 'log' ? S.log : null;
@@ -564,22 +594,6 @@ export const WINDE = (() => {
     } else think('Erst das Seil einholen – mit ausgezogenem Seil bleibt die Winde unten.', 3200);
   }
   S.toggleLift = toggleLift;
-  WN.onKey = (k, dn) => {
-    if (!dn) return k === 'n' || k === 'winch';
-    if (k === 'n' || k === 'winch') {
-      toggleLift();
-      return true;
-    }
-    if ((k === 'k' || k === 'hitch') && (WN.liftT < 0.9 || S.cable !== 'drum') && !(TRAILER && TRAILER.tow)) {
-      think(
-        'Mit der Winde unten oder dem Seil draußen geht kein Anhänger an den Traktor – erst Seil einholen und die Winde anheben (N).',
-        3800
-      );
-      return true;
-    }
-    return false;
-  };
-  WN.busy = () => S.cable !== 'drum' && !(S.cable === 'log' && S.atShield);
   function takeCable() {
     if (S.cable !== 'drum') return;
     if (!down()) {
@@ -823,7 +837,7 @@ export const WINDE = (() => {
     id: 'winde:lift',
     r: 1.9,
     prio: 1.0, // at the wing the outside control comes first (the remote and a log end nearby wait)
-    obj: () => WN.g,
+    obj: () => (WN ? WN.g : null),
     pos: () => {
       const p = VEH.toW(T, -1.22, -1.95);
       return [p[0], p[1], T.st.z + 1.1];
@@ -846,7 +860,7 @@ export const WINDE = (() => {
     get prio() {
       return S.cable === 'hand' ? 2.5 : 0.5;
     },
-    obj: () => WN.g,
+    obj: () => (WN ? WN.g : null),
     pos: () => {
       const p = WN.toW([0, -0.9, 1.0]);
       return [p[0], p[1], T.st.z + 1.0];
@@ -1088,6 +1102,7 @@ export const WINDE = (() => {
     lastHand = null,
     introDone = false;
   function tick(dt) {
+    if (!WN) return;
     if (!LOAD.finished || !HOLZ.ready) return;
     // the hitch moves (also while the tractor sleeps parked)
     if (Math.abs(WN.lift - WN.liftT) > 1e-4) {
@@ -1192,6 +1207,7 @@ export const WINDE = (() => {
     }
   }
   function reset(msg) {
+    if (!WN) return;
     if (S.log) {
       S.log.st = 'ground';
       HOLZ.restOn(S.log);
@@ -1250,6 +1266,7 @@ export const WINDE = (() => {
     restore(p && p.winde);
   };
   function restore(w) {
+    if (!WN) return;
     if (!w || typeof w !== 'object') return;
     const fin = v => typeof v === 'number' && Number.isFinite(v);
     const out = fin(w.out) ? clamp(w.out, 0, S.MAX) : 0;
@@ -1304,7 +1321,7 @@ export const WINDE = (() => {
   }
   // ---------------- a word on the first visit after V16h, near the tractor ----------------
   KERN.tick(() => {
-    if (introDone || !HOLZ.ready || P.mode !== 'walk' || !LOAD.ready) return;
+    if (!T || introDone || !HOLZ.ready || P.mode !== 'walk' || !LOAD.ready) return;
     if (Math.hypot(P.x - T.st.x, P.y - T.st.y) > 40) return;
     introDone = true;
     if (SAVE.once('pav-winde'))
@@ -1325,12 +1342,12 @@ export const WINDE = (() => {
     out: +S.out.toFixed(2),
     pull: S.pull,
     atShield: S.atShield,
-    lift: +WN.lift.toFixed(3),
-    liftT: WN.liftT,
+    lift: WN ? +WN.lift.toFixed(3) : null,
+    liftT: WN ? WN.liftT : null,
     log: S.log ? S.log.id : null,
     ae: S.ae,
     end: S.end,
-    hold: T.model.hold(),
+    hold: T && T.model ? T.model.hold() : null,
     snd: !!SND.N,
     sndErr: SND.err || 0,
     audio: !!(audio.ready && audio.ready()),
