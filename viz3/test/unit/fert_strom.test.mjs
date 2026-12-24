@@ -18,14 +18,9 @@ test('petrol: the two points of the data sheet, half and full load', () => {
 test('a board: every machine of the way is counted, the quick way needs less than half the petrol', () => {
   const h = F.brett(J('heute')),
     s = F.brett(J('schnell'));
-  assert.deepEqual(h.masch.map(m => m.id).sort(), [
-    'exzenter',
-    'kantenfraese',
-    'kreissaege',
-    'laser',
-    'saege',
-    'trommel',
-  ]);
+  assert.deepEqual(h.masch.map(m => m.id).sort(), ['exzenter', 'kantenfraese', 'kreissaege', 'saege', 'trommel']);
+  // (the laser only where an engraving is asked for)
+  assert.ok(F.brett(A.stufe('heute', { B: Object.assign({}, B, { gravur: 'x' }) })).masch.some(m => m.id === 'laser'));
   assert.ok(Math.abs(h.masch.reduce((n, m) => n + m.kwh, 0) - h.kwh) < 1e-9);
   assert.ok(h.liter > 1.2 && h.liter < 2.3, `${h.liter} l`);
   assert.ok(s.liter < h.liter / 2);

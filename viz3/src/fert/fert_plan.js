@@ -87,11 +87,9 @@ export const FPLAN = (() => {
       }
       const z = S[id];
       if (!z || !z.da || z.W.cnc || (id === 'format' && z.weg === 'hobel')) continue;
-      // (turning them round belongs to the second side)
-      const mehr = id === 'planen-u' && !R.cnc ? S.wenden.m : 0;
       // room to dry: a whole block at a time, unless one has said how many (a box has its size)
       const p = !z.w ? 0 : id !== 'raeuchern' && z.p === z.W.p ? max(z.p, n) : z.p;
-      dazu(id, z.m + mehr, z.a, z.r, { k: z.weg, g: z.g, w: z.w, p });
+      dazu(id, z.m, z.a, z.r, { k: z.weg, g: z.g, w: z.w, p });
     }
     const L = A.find(q => q.id === 'leimen'),
       T = A.filter(q => q.ort === 'trommel' && q.serie);

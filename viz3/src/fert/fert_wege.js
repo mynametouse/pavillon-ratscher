@@ -8,19 +8,22 @@
 //   FWEGE.NEU        what a new machine or somebody else would take over: { id, name, wege, eur?, je: the price in words }
 //   FWEGE.stand(ids) these proposals are there by now: today's stage is reckoned with them      .ANFANG   today's ways without any of them
 // What is used up reckons with prices of December 2026: a pair of belts for the drum sander 30 € (two blocks of the middle board, 8 m², assumed), a disc for the sander 0.21, a
-// litre of linseed oil varnish 12 (0.3 l a square metre of outside, assumed), a carton in the size of the board 1 to 1.20, a litre of ammonia water 14. vb is for a board of
-// 50 × 30 × 3,5 cm; how it grows with the board: `verbrauch` in fert/fert_ablauf.js.
+// band for the saw 56 (eight blocks, 16 m², assumed), a blade for the table saw 43 (1500 m, assumed), a litre of linseed oil varnish 12 (0.3 l a square metre of outside, assumed),
+// a carton in the size of the board 1 to 1.20, a litre of ammonia water 14. vb is for a board of 50 × 30 × 3,5 cm; how it grows with the board: `verbrauch` in fert/fert_ablauf.js.
 // Every number of a way is ASSUMED – for the block of the middle board (14 panels, 40 × 80 cm), for a board of 50 × 30 × 3,5 cm in everything after it –, for
 // one person with some practice; four hours under pressure and a night in the box are Falko's.
 import { FBLOCK } from './fert_block.js';
 import { FPLATTE } from './fert_platten.js';
 export const FWEGE = (() => {
   const TAG = 1440;
-  // je: what the minutes grow with – panels, glued area, cuts through the block, area, outline, or one board like the other
+  // je: what the minutes grow with – panels, joints, cuts through the block and how far each of them goes, area, outline, what the sander has to do (both of these), or one board
+  //     like the other: `mass` in fert/fert_ablauf.js
   // way: k, n (name), art: hand | hilfe | maschine | auto, m work, a machine, r setting up once a day, w waiting, p places at once, kw while it runs,
   //      mit: machines [type, options], eur: other things to buy, vb: used up per board (€), cnc: done in the router's one program, allein: nobody has to be
   //      there, neu: 'Versuch' | 'Zukunft' (nothing to buy ready-made for a small shop), f: what goes wrong
   //      block: minutes once for a whole block, by all who lend a hand; ganz: its places hold blocks, not boards; plan: what it changes at the block (FBLOCK.plan)
+  //      fix: so many of the minutes m are the same for every board, however small it is – taking it up, laying it on, a new disc (V37; Falko, 24.12.2026, 20:04: „Rechne akkurat“);
+  //      only the rest grows with what `je` says. Where two are needed both of them count
   //      auch: it takes in these other ways of the same step      da: goes with the machines that are there today, at most some timber, a tool or a jig; nach: only after 'cnc' (the router) or 'trommel' (the drum sander)
   const w = (k, art, n, x) =>
     Object.assign({ k, art, n, m: 0, a: 0, r: 0, w: 0, p: 0, kw: 0, mit: [], eur: [0, 0], vb: 0 }, x);
@@ -29,20 +32,21 @@ export const FWEGE = (() => {
     // (V31, Falko, 24.12.2026, 14:06: the blanks have „so ganz leichte Sägerillen … und sind nicht immer ganz plan“, so they go under the drums „normalerweise mit zwei 80er
     // Schleifbändern … Es dauert aber“)
     w('trommel', 'maschine', 'Trommelschleifer, Brett für Brett, zwei 80er Bänder', {
-      m: 11,
-      a: 11,
+      m: 8.2,
+      a: 8.2,
       r: 4,
       kw: 2.6,
       vb: 0.56,
       mit: [['ws-trommelschleifer', {}]],
       f: 'Brandstellen im Stirnholz, wenn man zu schnell ist',
     }),
-    // (a pass takes a tenth of a millimetre, so fifteen of them a side. The drum is 64 cm wide: two boards side by side, 17 of 50 cm are 4.5 m of band at 1.8 m a
-    // minute – two and a half minutes a pass for all of them instead of half a minute for each with the walk round the machine; one feeds, one takes off)
+    // (a pass takes a tenth of a millimetre, so fifteen of them a side, at 1.8 m a minute. One board alone: its length and 20 cm more, ten seconds for the walk round the machine –
+    // half a minute, on the small board hardly less than on the large one. The drum is 64 cm wide: two boards side by side, 15 of 50 cm are 4 m of band, half a minute between
+    // two passes – not three minutes a pass for all of them; one feeds, one takes off, both count)
     w('serie', 'hilfe', 'Trommelschleifer, nebeneinander und Stoß an Stoß', {
       da: true,
-      m: 4.5,
-      a: 2.3,
+      m: 5.5,
+      a: 2.75,
       r: 4,
       kw: 2.6,
       vb: 0.56,
@@ -54,8 +58,8 @@ export const FWEGE = (() => {
     w('grob', 'hilfe', 'Alle hintereinander, vorn 40er Band, hinten 80er', {
       da: true,
       auch: ['serie'],
-      m: 2.7,
-      a: 1.3,
+      m: 3,
+      a: 1.5,
       r: 4,
       kw: 2.6,
       vb: 0.49,
@@ -66,6 +70,7 @@ export const FWEGE = (() => {
     // (a joiner with a wide belt sander: so much to load, drive and unload, so much for half an hour of his machine a block – both assumed)
     w('lohn', 'hilfe', 'Beim Tischler mit Breitbandschleifer, blockweise', {
       m: 1.4,
+      fix: 1,
       w: seite ? 0 : TAG,
       p: 60,
       vb: 1.5,
@@ -73,6 +78,7 @@ export const FWEGE = (() => {
     }),
     w('breitband', 'maschine', 'Breitbandschleifer', {
       m: 3,
+      fix: 0.5,
       a: 2.5,
       r: 6,
       kw: 6,
@@ -114,8 +120,10 @@ export const FWEGE = (() => {
       satz: 'Leim in jede Fuge, jede Platte in die Ecke am Anschlag, vorn zwei Leisten dagegen, von der Mitte nach außen pressen, dann vier Stunden Ruhe',
       je: 'fuge',
       wege: [
+        // (block: stops, small beams, ten clamps, all of it off again, washing up – the same for every block; m: glue and panel, joint by joint. Both of them counted)
         w('zwingen', 'hand', 'Leimrolle, kleine Balken und zehn Zwingen, zu zweit', {
-          m: 44,
+          m: 20,
+          block: 24,
           r: 4,
           w: FBLOCK.TROCKEN,
           p: 1,
@@ -126,7 +134,8 @@ export const FWEGE = (() => {
         // (V29a: the frame of fert/fert_presse.js – 370 € of timber and ten rods; two minutes to lay it on, four to draw it tight)
         w('rahmen', 'hilfe', 'Leimrolle und Pressrahmen mit zehn Stangen, zu zweit', {
           da: true,
-          m: 40,
+          m: 20,
+          block: 20,
           r: 4,
           w: FBLOCK.TROCKEN,
           p: 1,
@@ -136,7 +145,8 @@ export const FWEGE = (() => {
           f: 'Druckplatten mit Paketband abkleben, sonst leimen sie mit fest',
         }),
         w('geraet', 'hilfe', 'Leimgerät mit Walze, Pressrahmen mit zehn Stangen', {
-          m: 28,
+          m: 10,
+          block: 18,
           r: 5,
           w: FBLOCK.TROCKEN,
           p: 1,
@@ -146,7 +156,8 @@ export const FWEGE = (() => {
           f: 'nach jedem Block auswaschen, sonst klebt die Walze fest',
         }),
         w('presse', 'maschine', 'Leimgerät und Rahmenpresse', {
-          m: 22,
+          m: 10,
+          block: 12,
           r: 6,
           w: FBLOCK.TROCKEN,
           p: 2,
@@ -156,7 +167,8 @@ export const FWEGE = (() => {
           f: 'ohne Kanthölzer drückt sie Dellen in die äußere Platte',
         }),
         w('warm', 'auto', 'Leimstation: Walze und Presse', {
-          m: 9,
+          m: 5,
+          block: 4,
           a: 12,
           r: 15,
           w: FBLOCK.TROCKEN,
@@ -176,31 +188,32 @@ export const FWEGE = (() => {
       satz: 'den Block hochkant zwischen die Schienen, Scheibe für Scheibe bis zur Hälfte, den Rest auf ein Brett stellen und weiter, jede ein wenig dicker als das fertige Brett',
       je: 'schnitt',
       wege: [
+        // (one pushes, one takes off: a minute and a third a cut on 40 cm, for two; block: lifting in, clamping, the rest out and onto the board, stacking – 23 minutes for two)
         w('zwei', 'hand', 'Blockbandsäge, Block zu zweit hineinheben', {
-          m: 1.3,
+          m: 2.6,
           a: 1.1,
-          block: 30,
-          vb: 0.2,
+          block: 46,
+          vb: 0.53,
           mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
           f: 'ein stumpfes Band verläuft, und alle Rohlinge werden schief',
         }),
         w('klotz', 'hilfe', 'Zu zweit, den Rest zuletzt auf einen Klotz geschraubt', {
           da: true,
-          m: 1.3,
+          m: 2.6,
           a: 1.1,
-          block: 38,
-          vb: 0.2,
+          block: 56,
+          vb: 0.53,
           eur: [5, 15],
           plan: { klotz: true },
           mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
           f: 'die Schrauben höchstens anderthalb Zentimeter tief, sonst trifft sie das Band',
         }),
         w('hub', 'hilfe', 'Mit dem Hubtisch hinein, einer allein', {
-          m: 1.3,
+          m: 1.6,
           a: 1.1,
-          block: 22,
+          block: 28,
           plan: { klotz: true },
-          vb: 0.2,
+          vb: 0.53,
           eur: [180, 420],
           mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
           f: 'Bremse am Hubtisch fest, ehe der Block hinüberrutscht',
@@ -208,9 +221,9 @@ export const FWEGE = (() => {
         w('mass', 'maschine', 'Säge mit elektrischer Höhe, senkt sich auf Maß', {
           m: 0.7,
           a: 1,
-          block: 18,
+          block: 24,
           plan: { klotz: true },
-          vb: 0.2,
+          vb: 0.53,
           eur: [900, 2600],
           neu: 'Versuch',
           mit: [['ws-blockbandsaege', { bau: 'klein', l: 1.5, antrieb: 'strom230' }]],
@@ -230,15 +243,19 @@ export const FWEGE = (() => {
       wege: [
         w('schiene', 'hand', 'Handkreissäge an der Schiene', {
           m: 8,
+          fix: 6.5,
           a: 1.5,
           kw: 1.4,
+          vb: 0.05,
           f: 'der rechte Winkel stimmt nur, wenn man ihn jedes Mal misst',
         }),
         w('schlitten', 'hilfe', 'Jedes Brett auf der Tischkreissäge', {
           m: 5,
+          fix: 3.5,
           a: 1.5,
           r: 3,
           kw: 2.2,
+          vb: 0.05,
           eur: [40, 120],
           mit: [['ws-tischkreissaege', {}]],
           f: 'Stirnholz bricht an der letzten Ecke aus',
@@ -246,6 +263,7 @@ export const FWEGE = (() => {
         w('hobel', 'hilfe', 'Den ganzen Block hobeln, ehe er in die Säge geht', {
           da: true,
           m: 0.4,
+          fix: 0.4,
           block: 14,
           kw: 0.8,
           eur: [0, 160],
@@ -253,9 +271,11 @@ export const FWEGE = (() => {
         }),
         w('format', 'maschine', 'Formatkreissäge mit Anschlag', {
           m: 3,
+          fix: 2,
           a: 1,
           r: 3,
           kw: 3,
+          vb: 0.05,
           mit: [['ws-formatsaege', { schlitten: 1.6 }]],
           f: 'braucht viel Platz und meist 400 Volt',
         }),
@@ -283,6 +303,7 @@ export const FWEGE = (() => {
       wege: [
         w('schablone', 'hilfe', 'Kantenfräse mit Schablone, jedes Mal ausgerichtet', {
           m: 12,
+          fix: 8,
           a: 4,
           kw: 1.6,
           eur: [40, 120],
@@ -292,6 +313,7 @@ export const FWEGE = (() => {
         w('rahmen', 'hilfe', 'Schablone als Rahmen, das Brett fällt hinein', {
           da: true,
           m: 6.5,
+          fix: 2.5,
           a: 4,
           kw: 1.6,
           eur: [20, 50],
@@ -300,6 +322,7 @@ export const FWEGE = (() => {
         }),
         w('tisch', 'maschine', 'Frästisch mit vier Stopps', {
           m: 7,
+          fix: 3,
           a: 4,
           kw: 1.8,
           eur: [250, 700],
@@ -312,13 +335,15 @@ export const FWEGE = (() => {
     {
       id: 'kante',
       g: 'fraes',
-      name: 'Kante oben',
-      satz: 'anfasen oder runden, damit nichts ausbricht und niemand hängen bleibt',
+      name: 'Kanten',
+      satz: 'anfasen oder runden, damit nichts ausbricht und niemand hängen bleibt: oben immer, unten nur ohne Schweizer Kante',
       je: 'umfang',
+      runden: B => (B.unten === 'schweizer' ? 1 : 2),
       wege: [
-        w('hand', 'hand', 'Feile und Schleifpapier', { m: 9, vb: 0.3, f: 'jede Ecke wird anders' }),
+        w('hand', 'hand', 'Feile und Schleifpapier', { m: 9, fix: 1, vb: 0.3, f: 'jede Ecke wird anders' }),
         w('kantenfraese', 'hilfe', 'Kantenfräse mit Anlauflager, von Hand', {
           m: 4,
+          fix: 2,
           a: 2,
           kw: 0.7,
           eur: [70, 130],
@@ -327,6 +352,7 @@ export const FWEGE = (() => {
         }),
         w('tisch', 'maschine', 'Frästisch', {
           m: 3,
+          fix: 1,
           a: 2,
           kw: 1.8,
           eur: [250, 700],
@@ -374,21 +400,25 @@ export const FWEGE = (() => {
       je: 'umfang',
       wenn: B => B.unten === 'schweizer',
       wege: [
-        w('hobel', 'hand', 'Handhobel', { m: 16, f: 'im Hirnholz nur mit scharfem Eisen' }),
+        w('hobel', 'hand', 'Handhobel', { m: 16, fix: 2, f: 'im Hirnholz nur mit scharfem Eisen' }),
         w('blatt', 'hilfe', 'Tischkreissäge, Blatt schräg', {
           m: 7,
+          fix: 3,
           a: 4,
           r: 4,
           kw: 2.2,
+          vb: 0.05,
           mit: [['ws-tischkreissaege', {}]],
           f: 'gefährlich nah am Blatt',
         }),
         w('serie', 'hilfe', 'Blatt einmal schräg, alle Bretter in einer Schiebelade', {
           da: true,
           m: 3.5,
+          fix: 2,
           a: 1.5,
           r: 4,
           kw: 2.2,
+          vb: 0.05,
           eur: [10, 30],
           mit: [['ws-tischkreissaege', {}]],
           f: 'die Lade braucht zwei Griffe, die Hände bleiben vom Blatt weg',
@@ -403,10 +433,11 @@ export const FWEGE = (() => {
       g: 'schleif',
       name: 'Schleifen mit 120',
       satz: 'Flächen, Kanten und Rille glatt, bis man die Spuren der Trommel nicht mehr sieht',
-      je: 'flaeche',
+      je: 'schliff',
       wege: [
         w('hand', 'hand', 'Exzenterschleifer, 120er', {
           m: 9.5,
+          fix: 1.5,
           a: 8,
           kw: 1.4,
           vb: 0.4,
@@ -416,6 +447,7 @@ export const FWEGE = (() => {
           da: true,
           nach: 'trommel',
           m: 2.5,
+          fix: 1,
           a: 1,
           r: 3,
           kw: 2.6,
@@ -425,6 +457,7 @@ export const FWEGE = (() => {
         }),
         w('zwei', 'hilfe', 'Exzenterschleifer nach der Fräse, 120er', {
           m: 5.5,
+          fix: 1,
           a: 4.5,
           kw: 1.4,
           vb: 0.3,
@@ -433,6 +466,7 @@ export const FWEGE = (() => {
         }),
         w('breitband', 'maschine', 'Breitbandschleifer, Kanten von Hand', {
           m: 3,
+          fix: 1.5,
           a: 1,
           r: 3,
           kw: 6,
@@ -442,6 +476,7 @@ export const FWEGE = (() => {
         }),
         w('arm', 'auto', 'Schleifteller am Greifarm', {
           m: 0.6,
+          fix: 0.6,
           a: 4.5,
           r: 6,
           kw: 1.2,
@@ -464,6 +499,7 @@ export const FWEGE = (() => {
         // (V35: a whole block is worked at in one go, so all its boards lie somewhere to dry – on benches, trestles, pallets. How many really do is asked under „Eure Zeiten“)
         w('schwamm', 'hand', 'Schwamm, Brett für Brett', {
           m: 2.5,
+          fix: 1,
           w: 90,
           p: 1,
           ganz: true,
@@ -472,12 +508,14 @@ export const FWEGE = (() => {
         w('spitzen', 'hilfe', 'Sprühflasche, alle auf Leisten mit Spitzen, beide Seiten', {
           da: true,
           m: 1.2,
+          fix: 0.6,
           w: 90,
           p: 48,
           f: 'gleichmäßig auf beiden Seiten, sonst wird es krumm',
         }),
         w('spruehen', 'hilfe', 'Sprühflasche, alle im Regal, beide Seiten', {
           m: 1.2,
+          fix: 0.6,
           w: 90,
           p: 24,
           mit: [['ws-trockenregal', {}]],
@@ -502,10 +540,11 @@ export const FWEGE = (() => {
       g: 'schleif',
       name: 'Feinschliff',
       satz: 'nach dem Wässern, immer feiner, bis es sich weich anfühlt',
-      je: 'flaeche',
+      je: 'schliff',
       wege: [
         w('hand', 'hand', 'Exzenterschleifer, 150, 240 und 320', {
           m: 18,
+          fix: 2.5,
           a: 15.5,
           kw: 1.4,
           vb: 0.8,
@@ -514,6 +553,7 @@ export const FWEGE = (() => {
         w('kurz', 'hilfe', 'Exzenterschleifer, 150 und 240, dann Schluss', {
           da: true,
           m: 12.5,
+          fix: 2,
           a: 10.5,
           kw: 1.4,
           vb: 0.55,
@@ -521,6 +561,7 @@ export const FWEGE = (() => {
         }),
         w('eins', 'hilfe', 'Nach der Fräse ein Gang mit 180', {
           m: 8.5,
+          fix: 1.5,
           a: 7,
           kw: 1.4,
           vb: 0.35,
@@ -529,6 +570,7 @@ export const FWEGE = (() => {
         }),
         w('breitband', 'maschine', 'Breitbandschleifer, Kanten von Hand', {
           m: 5,
+          fix: 3,
           a: 1.5,
           r: 4,
           kw: 6,
@@ -538,6 +580,7 @@ export const FWEGE = (() => {
         }),
         w('arm', 'auto', 'Schleifteller am Greifarm', {
           m: 0.6,
+          fix: 0.6,
           a: 5.5,
           r: 4,
           kw: 1.2,
@@ -595,6 +638,7 @@ export const FWEGE = (() => {
       wege: [
         w('lappen', 'hand', 'Lappen, zwei Gänge', {
           m: 9,
+          fix: 2.5,
           w: 2 * TAG,
           p: 1,
           ganz: true,
@@ -604,6 +648,7 @@ export const FWEGE = (() => {
         w('spitzen', 'hilfe', 'Roller, auf Leisten mit Spitzen, beide Seiten in einem Gang', {
           da: true,
           m: 6,
+          fix: 2,
           w: 2 * TAG,
           p: 48,
           vb: 1.2,
@@ -612,6 +657,7 @@ export const FWEGE = (() => {
         }),
         w('regal', 'hilfe', 'Roller und Trockenregal', {
           m: 6,
+          fix: 2,
           w: 2 * TAG,
           p: 24,
           vb: 1.2,
@@ -620,6 +666,7 @@ export const FWEGE = (() => {
         }),
         w('tauch', 'maschine', 'Tauchbad, abtropfen, abwischen', {
           m: 2.4,
+          fix: 1.8,
           w: 2 * TAG,
           p: 40,
           vb: 2.4,
@@ -631,6 +678,7 @@ export const FWEGE = (() => {
         }),
         w('arm', 'auto', 'Tauchbad, der Arm hebt hinein und in den Wagen', {
           m: 0.6,
+          fix: 0.6,
           a: 2.5,
           w: 2 * TAG,
           p: 40,
@@ -653,6 +701,7 @@ export const FWEGE = (() => {
       name: 'Gravur',
       satz: 'Zeichen oder Name, mit Licht eingebrannt',
       je: 'stueck',
+      wenn: B => !!B.gravur, // (V37: only who orders it gets it, so it is no part of every board)
       wege: [
         w('stempel', 'hand', 'Brennstempel', { m: 3, kw: 0.3, a: 3, eur: [60, 180], f: 'ein Versuch, kein zweiter' }),
         w('laser', 'hilfe', 'Laser, Brett einlegen', {
@@ -711,7 +760,7 @@ export const FWEGE = (() => {
       id: 'verpacken',
       g: 'ende',
       name: 'Verpacken',
-      satz: 'Papier, Karton, Pflegezettel',
+      satz: 'Papier, Karton, Pflegeset und Zettel',
       je: 'stueck',
       wege: [
         w('hand', 'hand', 'Karton falten, einschlagen, kleben', { m: 6, vb: 1.6, f: 'Ecken stoßen sich' }),

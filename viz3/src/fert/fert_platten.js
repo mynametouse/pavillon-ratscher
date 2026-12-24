@@ -8,6 +8,7 @@
 //   FPLATTE.BREITEN            how wide a layer can be; 298 is half of a panel of 60 cm
 //   FPLATTE.wahl(w, laden)     which panel makes a layer w wide the cheapest for what it gives:
 //                              { P, l: how long the pieces are, teile: so many one behind the other, streifen: … side by side, stueck: both, eur: for one piece, schnitte: a panel }
+//   FPLATTE.fracht(W)          € the carrier takes for an order of these panels: short ones come free (their own order of August 2026), long ones do not
 //   FPLATTE.kauf(L, laden)     L: [[w, pieces]] → { zeilen: [{ w, P, W, stuecke, n: whole panels, uebrig: pieces left, eur }], platten, lieferung, eur, schnitte }
 export const FPLATTE = (() => {
   const { floor, ceil, min } = Math;
@@ -86,6 +87,7 @@ export const FPLATTE = (() => {
     MERK.set(k, best);
     return best;
   }
+  const fracht = W => (W.P.l > HOCH ? laden(W.laden).lang : 0);
   function kauf(L, id) {
     const S = laden(id),
       zeilen = [];
@@ -106,6 +108,6 @@ export const FPLATTE = (() => {
     const lieferung = lang ? S.lang : 0;
     return { laden: S, zeilen, platten, holz: eur, lieferung, eur: eur + lieferung, schnitte };
   }
-  return { D, HOCH, SPALT, BREITEN, STAND, LADEN, laden, wahl, kauf };
+  return { D, HOCH, SPALT, BREITEN, STAND, LADEN, laden, wahl, fracht, kauf };
 })();
 if (typeof window !== 'undefined') window.FPLATTE = FPLATTE;

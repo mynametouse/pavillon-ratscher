@@ -6,7 +6,8 @@
 //   FABLAUF.rechne(E)         E = { B, mass, wege, stunden, satz, liter, laden, magazin, zahlen } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, kosten, … }
 //   FABLAUF.stufe(id, E)      … for a ready stage       .lohnt(a, b)  from how many boards on b pays against a
 //   FABLAUF.tipps(E)          { da, neu }: the proposals one by one – is it so already, minutes a board, more boards, price, after how many boards it is paid
-//   FABLAUF.je(s, W, B)       what a way costs for one board: { m, a, w, p }
+//   FABLAUF.je(s, W, B)       what a way costs for one board: { m, a, w, p, e: its share of setting up }; B may carry plan, tempo, laden
+//   FABLAUF.posten(J)         what one board costs, item by item, each with the sum behind it: [{ id, name, eur, wie }]
 //   FABLAUF.planen(B)         hours at the drum sander for all the blanks of a block, today's way – what one can time oneself; E.plan: so many times as long it really takes
 //   FABLAUF.maschinen(wege)   what has to stand there: [{ typ, o, n }]        .allein(E)  the router alone against today's shop: price, minutes, boards
 // The router's minutes come from its program (FBAHN), everything else is ASSUMED (fert/fert_wege.js). Prices and sizes of the machines: WSMASCH, FERTIGUNG. One's own
@@ -14,6 +15,7 @@
 import { FBRETT } from './fert_brett.js';
 import { FBAHN } from './fert_bahn.js';
 import { FBLOCK } from './fert_block.js';
+import { FPLATTE } from './fert_platten.js';
 import { FWEGE } from './fert_wege.js';
 import { FSTROM } from './fert_strom.js';
 import { FERTIGUNG } from './fert_typen.js';
@@ -49,28 +51,50 @@ export const FABLAUF = (() => {
     schweizer: /^schweizer/,
   };
   const TROMMEL = ['trommel', 'serie', 'grob']; // the ways with the drum sander: pass by pass, so their minutes grow with what has to come off
+  // ---- how the work grows with the board (V37; Falko, 24.12.2026, 20:04: „Rechne akkurat“). Every number is one for the reference – a board of 50 × 30 × 3.5 cm, a block of
+  // fourteen panels of 40 × 80 cm –, so all of these are 1 there
+  const BAND = 1.8, // m a minute: the slowest feed of their drum sander (its data sheet: 1.8 to 7.3)
+    WALZE = 640, // mm: so wide are its drums
+    // one board alone goes through with its length and 20 cm more, then ten seconds for the walk round the machine
+    zug = l => 0.16 + (l / 1000 + 0.2) / BAND,
+    // all of a block: rows as wide as the drums, one behind the other, half a minute until the next pass begins
+    reihe = (l, b, n) => (ceil(n / max(1, floor(WALZE / (b + 8)))) * (l / 1000 + 0.01)) / BAND + 0.5;
   // what is done at the block is shared by the boards that come out of it
   function mass(B, o) {
     const P = FBLOCK.plan(B, o),
-      n = max(1, P.n);
+      n = max(1, P.n),
+      flaeche = (B.l * B.b) / 150000,
+      umfang = (B.l + B.b) / 800;
     return {
       P,
       n,
       platte: P.platten / 14 / n,
-      fuge: (P.fugen * P.fuge) / 4.16 / n,
-      schnitt: P.schnitte / n,
-      flaeche: (B.l * B.b) / 150000,
-      umfang: (B.l + B.b) / 800,
+      // a joint: half a minute to lay the panel into the corner, a minute to roll glue onto a third of a square metre
+      fuge: (0.5 * P.fugen + (P.fugen * P.fuge) / 0.32) / 19.5 / n,
+      // a cut: half of it is cranking, pushing back, taking off, the other half goes with the way through the block – a panel's breadth
+      schnitt: (P.schnitte / n) * (0.5 + P.w / 800),
+      flaeche,
+      umfang,
+      schliff: 0.65 * flaeche + 0.35 * umfang, // the sander: mostly the faces, but the edges as well
       stueck: 1,
+      zug: zug(B.l) / zug(500),
+      reihe: reihe(B.l, B.b, n) / n / (reihe(500, 300, 15) / 15),
       plan: B.plan || 1,
     };
   }
+  const trommel = (s, W) => /^planen/.test(s.id) && TROMMEL.includes(W.k);
+  const wieviel = (s, W, M) =>
+    trommel(s, W) ? ((W.k === 'trommel' ? M.zug : M.reihe) * M.plan * M.P.mehr) / FBLOCK.SAEGE.mehr : M[s.je];
   // both sides of every blank, board after board as today
   function planen(B, laden) {
     const M = mass(FBRETT.ok(B), { laden });
-    return (2 * weg(NACH.get('planen-o'), 'trommel').m * M.flaeche * M.n) / 60;
+    return (2 * weg(NACH.get('planen-o'), 'trommel').m * M.zug * M.n) / 60;
   }
-  const JE_KG = 6; // € for a kilo of glue: a bucket of 5 kg D3 for 30 € (December 2026)
+  // ---- their own orders (December 2026): a bucket of 5 kg D3 for 29.99 €, 2.5 litres of linseed oil varnish for 29.95
+  const JE_KG = 29.99 / 5,
+    JE_L = 29.95 / 2.5;
+  // what lies in every parcel (their shop says so): a bottle of 50 ml – 24 of them for 19.97 € –, the oil in it, a sanding sponge and a cloth (these two assumed)
+  const SET = { flasche: 19.97 / 24, oel: 0.05 * JE_L, tuch: 0.65 };
   // ---- what is used up grows with the board (Falko, 24.12.2026, 19:17: „Je Größe ist doch entscheidend“). The numbers of the ways are for 50 × 30 × 3.5 cm: paper, belts and
   // the band of the saw go with the faces, cutters with the way round, the oil with all of its outside, the carton comes in three sizes (their own orders, December 2026)
   const KARTON = [
@@ -92,14 +116,22 @@ export const FABLAUF = (() => {
     if (s.id === 'oelen' || s.id === 'raeuchern') return (W.vb * aussen(B.l, B.b, B.h)) / aussen(500, 300, 35);
     // (the joiner asks for his half hour a block, whatever comes out of it; vb is for twenty boards)
     if (W.k === 'lohn') return (W.vb * 20) / M.n;
-    if (/^planen/.test(s.id) && TROMMEL.includes(W.k)) return (W.vb * M.flaeche * M.P.mehr) / FBLOCK.SAEGE.mehr;
-    return W.vb * (s.id === 'saegen' ? M.flaeche : s.je === 'umfang' ? M.umfang : s.je === 'flaeche' ? M.flaeche : 1);
+    if (trommel(s, W)) return (W.vb * M.flaeche * M.P.mehr) / FBLOCK.SAEGE.mehr;
+    return W.vb * (s.je === 'umfang' ? M.umfang * runden(s, B) : s.je === 'stueck' ? 1 : M.flaeche);
   }
+  // (without the Swiss edge the small router goes round the board a second time, below; turning it over is half the handling)
+  const runden = (s, B) => (s.runden ? s.runden(B) : 1);
+  // so many times as long as estimated a step takes them, whichever way they do it (fert/fert_messen.js). What a machine does by itself has its own pace
+  const tempo = (E, s, W) => (W.cnc || W.art === 'auto' ? 1 : (E.tempo && E.tempo[s.id]) || 1);
   function je(s, W, B, M = mass(B, Object.assign({}, W.plan, { laden: B.laden }))) {
-    const f = M[s.je] * (/^planen/.test(s.id) && TROMMEL.includes(W.k) ? (M.plan * M.P.mehr) / FBLOCK.SAEGE.mehr : 1);
+    const f = wieviel(s, W, M),
+      um = runden(s, B),
+      fix = W.fix || 0,
+      t = tempo(B, s, W);
     return {
-      m: W.m * f + (W.block || 0) / M.n + (s.plus ? s.plus(B, W, M) : 0),
-      a: W.a * (s.je === 'stueck' ? 1 : f),
+      m: t * ((fix * (1 + um)) / 2 + (W.m - fix) * f * um + (W.block || 0) / M.n + (s.plus ? s.plus(B, W, M) : 0)),
+      a: t * W.a * (s.je === 'stueck' ? 1 : f * um),
+      e: (t * W.r * (trommel(s, W) ? M.plan : 1)) / M.n, // setting up, shared by the boards of the block
       w: W.w,
       p: W.p * (W.ganz ? M.n : 1),
       vb: verbrauch(s, W, B, M),
@@ -122,8 +154,6 @@ export const FABLAUF = (() => {
         })
       ),
       eigen = (s, k, f, v) => (Z[schluessel(s, k, f)] == null ? v : +Z[schluessel(s, k, f)]),
-      // (so many times as long as estimated a step takes them, whichever way they do it: fert/fert_messen.js. What a machine does by itself has its own pace)
-      tempo = (s, W) => (W.cnc || W.art === 'auto' ? 1 : (E.tempo && E.tempo[s]) || 1),
       // what the arm cannot serve – too heavy, too long, too thin – hands lay in, and the router waits for them again
       nein = wege.wenden === 'arm' ? FZELLE.kann(FBRETT.roh(B)) : '';
     const schritte = [],
@@ -133,6 +163,7 @@ export const FABLAUF = (() => {
       const W = weg(s, wege[s.id]),
         da = !s.wenn || s.wenn(B),
         q = je(s, W, B, M),
+        t = tempo(E, s, W),
         z = {
           id: s.id,
           g: s.g,
@@ -141,9 +172,12 @@ export const FABLAUF = (() => {
           weg: W.k,
           W,
           da,
-          m: da ? eigen(s.id, W.k, 'm', q.m * tempo(s.id, W)) : 0,
-          a: da ? eigen(s.id, W.k, 'a', q.a * tempo(s.id, W)) : 0,
-          r: da ? W.r : 0,
+          m: da ? eigen(s.id, W.k, 'm', q.m * t) : 0,
+          a: da ? eigen(s.id, W.k, 'a', q.a * t) : 0,
+          // (what they timed or typed themselves is all of the step, setting up as well)
+          t: t * (trommel(s, W) ? M.plan : 1),
+          r: !da || (!W.cnc && Z[schluessel(s.id, W.k, 'm')] != null) ? 0 : W.r * t * (trommel(s, W) ? M.plan : 1),
+          e: 0, // … shared by the boards of the block: see below
           w: da ? eigen(s.id, W.k, 'w', q.w) : 0,
           p: eigen(s.id, W.k, 'p', q.p),
           vb: da ? q.vb : 0,
@@ -156,6 +190,8 @@ export const FABLAUF = (() => {
       const h = weg(NACH.get('wenden'), 'anschlag');
       Object.assign(S.wenden, { m: eigen('wenden', h.k, 'm', h.m), a: 0, r: 0 });
     }
+    // laying in, turning over: that is the router's table. At every other machine it is among the minutes of the step (V37: half a minute a board nobody could find or time)
+    if (!cncSchritte) Object.assign(S.wenden, { da: false, m: 0, a: 0, r: 0, w: 0, vb: 0 });
     // the router: one program for all it does; what it leaves to other machines is taken out of the program's time
     let cnc = null;
     if (cncSchritte) {
@@ -176,15 +212,20 @@ export const FABLAUF = (() => {
           S[id].a = t / 60;
           S[id].m = 0;
         }
-    } else if (S.wenden.weg !== 'hand') {
-      S.wenden.m = 0.6; // without the router there is nothing an arm could serve
-      S.wenden.a = 0;
-    } else S.wenden.m = eigen('wenden', 'hand', 'm', 0.6);
+    }
     // what goes quicker only after the router or the drum sander takes as long as by hand without it
     for (const id of ['schleifen', 'fein']) {
       const n = S[id].W.nach;
-      if (n && !(n === 'cnc' ? cnc : TROMMEL.includes(S['planen-o'].weg))) S[id].m = eigen(id, 'hand', 'm', weg(NACH.get(id), 'hand').m * M.flaeche); // prettier-ignore
+      if (n && !(n === 'cnc' ? cnc : TROMMEL.includes(S['planen-o'].weg))) S[id].m = eigen(id, 'hand', 'm', je(NACH.get(id), weg(NACH.get(id), 'hand'), B, M).m * tempo(E, NACH.get(id), S[id].W)); // prettier-ignore
     }
+    // setting up: all blanks of a block go through a step one after the other, so it is done once for a block – or once more for every further day the step takes
+    const tageJe = z => {
+      const min1 = z.W.cnc ? cnc.min + cnc.steht : max(z.m, z.a) / z.t;
+      return max(1, ceil((M.n * min1) / T - 0.1));
+    };
+    for (const z of schritte) z.e = z.r ? (z.r * tageJe(z)) / M.n : 0;
+    // what goes wrong is paid by the good ones: all but its parcel (E.gut: the share of a block's boards that are good – they count them, fert/fert_messen.js)
+    const schwund = 1 / max(0.2, min(1, E.gut || 1));
     // ---- what each of them lets through on one day
     // (setting up once a day; on a short day one does not set up everything)
     const ruest = min(
@@ -262,9 +303,8 @@ export const FABLAUF = (() => {
       kraft = FSTROM.brett({ schritte, cnc, preis }),
       kwh = kraft.kwh;
     // (the router's own cutters: planing goes with the faces, the rest with the way round)
-    const teile = { leim: 0, oel: 0, schleif: 0, schnitt: cnc ? (0.9 * (M.flaeche + M.umfang)) / 2 : 0, karton: 0 };
+    const teile = { leim: 0, oel: 0, schleif: 0, schnitt: cnc ? (0.9 * (M.flaeche + M.umfang)) / 2 : 0, karton: 0, set: SET.flasche + SET.oel + SET.tuch }; // prettier-ignore
     for (const z of schritte) teile[TEIL[z.id] || 'schnitt'] += z.vb;
-    const vb = Object.values(teile).reduce((n, v) => n + v, 0);
     const L = maschinen(wege, B),
       eur = [0, 0];
     for (const q of L) if (regale[q.typ]) q.n = regale[q.typ];
@@ -292,8 +332,10 @@ export const FABLAUF = (() => {
           k = g.kap;
           von = g;
         }
-      const m = schritte.filter(z => ids.includes(z.id)).reduce((n, z) => n + z.m, 0),
-        h = (T - ruest) / max(0.01, m);
+      // (its minutes with setting up and with what goes wrong: so the groups add up to the minutes of a board)
+      const L = schritte.filter(z => ids.includes(z.id)),
+        h = (T - ruest) / max(0.01, L.reduce((n, z) => n + z.m, 0)), // prettier-ignore
+        m = L.reduce((n, z) => n + z.m + z.e, 0) * schwund;
       return { kap: min(k, h), von: k <= h ? von : { art: 'mensch', id: ids[0], name: 'Handarbeit', kap: h }, m };
     };
     const gruppen = GRUPPEN.map(g => {
@@ -301,16 +343,13 @@ export const FABLAUF = (() => {
       return Object.assign({ id: g.id, name: g.name, kurz: g.kurz, ids }, ids.length ? engste(ids) : {});
     }).filter(g => g.ids.length);
     const warten = schritte.reduce((n, z) => n + z.w, 0);
-    // setting up: all blanks of a block go through a step one after the other, so it is done once for a block – or once more for every further day the step takes
-    const tageJe = z => {
-        const min1 = z.W.cnc ? cnc.min + cnc.steht : max(z.m, z.a);
-        return max(1, ceil((M.n * min1) / T - 0.1));
-      },
-      einrichten = schritte.reduce((n, z) => n + (z.r ? (z.r * tageJe(z)) / M.n : 0), 0);
-    const minuten = hand + einrichten,
-      eiche = M.P.preis / M.n, // € of oak in one board, without the delivery
-      strom = kraft.eur,
+    const minuten = schritte.reduce((n, z) => n + z.m + z.e, 0) * schwund,
+      eiche = (M.P.preis / M.n) * schwund, // € of oak in one board
+      lieferung = (FPLATTE.fracht(M.P.kauf) / M.n) * schwund, // … and of the carrier, a block an order
+      strom = kraft.eur * schwund,
       arbeit = (minuten / 60) * (E.satz == null ? VOR.satz : E.satz);
+    if (schwund > 1) for (const k of ['leim', 'oel', 'schleif', 'schnitt']) teile[k] *= schwund;
+    const vb = Object.values(teile).reduce((n, v) => n + v, 0);
     return {
       B,
       block: M.P,
@@ -323,9 +362,10 @@ export const FABLAUF = (() => {
       klemmt: grenzen[0],
       dann: grenzen.find(g => g.id !== grenzen[0].id) || null,
       proTag,
-      hand,
+      hand, // minutes at the steps themselves, without setting up
       ruest,
-      m: minuten,
+      schwund,
+      m: minuten, // all of it: Σ (m + e) of the steps, times schwund
       cnc,
       nein: cnc ? nein : '',
       warten,
@@ -333,9 +373,9 @@ export const FABLAUF = (() => {
       kwh,
       kraft, // { kwh, std, liter, eur, masch } of one board, all of it from the generator
       preis,
-      // what one board costs: { eiche, vb: all that is used up, teile: { leim, oel, schleif, schnitt, karton } of it, strom: the generator's petrol, arbeit, alles }
+      // what one board costs: { eiche, lieferung, vb: all that is used up, teile: { leim, oel, schleif, schnitt, karton, set } of it, strom: the generator's petrol, arbeit, alles }
       strom,
-      kosten: { eiche, vb, teile, strom, arbeit, alles: eiche + vb + strom + arbeit },
+      kosten: { eiche, lieferung, vb, teile, strom, arbeit, alles: eiche + lieferung + vb + strom + arbeit },
       vb,
       maschinen: L,
       eur,
@@ -380,10 +420,9 @@ export const FABLAUF = (() => {
     return { eur, L };
   }
   // from how many boards on `nach` pays against `von`: [at the low price, at the high one], null when it never does
-  function lohnt(von, nach, E = {}) {
-    const satz = E.satz == null ? VOR.satz : E.satz,
-      d = dazu(von, nach),
-      jeBrett = ((von.m - nach.m) / 60) * satz + (von.strom + von.vb + von.kosten.eiche - nach.strom - nach.vb - nach.kosten.eiche); // prettier-ignore
+  function lohnt(von, nach) {
+    const d = dazu(von, nach),
+      jeBrett = von.kosten.alles - nach.kosten.alles;
     return {
       eur: d.eur,
       L: d.L,
@@ -397,14 +436,13 @@ export const FABLAUF = (() => {
     const von = stufe('heute', E),
       wege = Object.assign({}, STUFEN[0].wege, NEU.find(q => q.id === 'fraese').wege),
       nach = rechne(Object.assign({}, E, { wege }));
-    return Object.assign(lohnt(von, nach, E), { von, nach });
+    return Object.assign(lohnt(von, nach), { von, nach });
   }
   const stufe = (id, E = {}) =>
     rechne(Object.assign({}, E, { wege: (STUFEN.find(s => s.id === id) || STUFEN[0]).wege }));
   // ---- the proposals, each for itself against the ways as they are now: put in where it is not, taken out where it is. Only those that still can change something ----
   function tipps(E = {}) {
-    const satz = E.satz == null ? VOR.satz : E.satz,
-      J = rechne(E),
+    const J = rechne(E),
       mit = w => rechne(Object.assign({}, E, { wege: Object.assign({}, J.wege, w) })),
       // (a way can take in another one: board after board, and a coarse belt on top)
       drin = (k, v) => J.wege[k] === v || (NACH.has(k) && (weg(NACH.get(k), J.wege[k]).auch || []).includes(v)),
@@ -415,7 +453,7 @@ export const FABLAUF = (() => {
           N = an && Object.entries(t.wege).every(([k, v]) => J.wege[k] === v) ? J : mit(t.wege),
           minuten = A.m - N.m,
           holz = A.block.preis / A.block.n - N.block.preis / N.block.n, // € of oak a board
-          jeBrett = (minuten / 60) * satz + holz + (A.strom + A.vb - N.strom - N.vb),
+          jeBrett = A.kosten.alles - N.kosten.alles,
           eur = t.eur || dazu(A, N).eur;
         return {
           id: t.id,
@@ -445,6 +483,34 @@ export const FABLAUF = (() => {
       neu: J.cnc ? [] : NEU.map(eins).filter(q => q.minuten > 0.3 && q.ab),
     };
   }
+  // ---- the items one by one, each with the sum behind it: whoever doubts a number can do it again (V37)
+  const cent = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    zahl = (v, n = 0) => v.toLocaleString('de-DE', { maximumFractionDigits: n });
+  function posten(J) {
+    const P = J.block,
+      K = P.kauf,
+      { eiche, lieferung, teile: T, strom } = J.kosten,
+      B = J.B,
+      n = `${P.n} Bretter`,
+      ml = (aussen(B.l, B.b, B.h) / 1e6) * 300,
+      scheiben = J.S.schleifen.vb + J.S.fein.vb,
+      rauch = J.S.raeuchern.da,
+      // (what is nothing is not named)
+      reihe = L =>
+        L.filter(q => q[1] > 0.004)
+          .map(([t, v]) => `${t} ${cent(v)} €`)
+          .join(', ');
+    return [
+      { id: 'eiche', name: 'Eiche', eur: eiche, wie: `${P.platten} ${K.stueck > 1 ? `Stücke aus Platten zu ${cent(K.P.eur)} €, je ${K.stueck}` : `Platten zu ${cent(K.eur)} €`}, geteilt durch ${n}` }, // prettier-ignore
+      { id: 'lieferung', name: 'Lieferung', eur: lieferung, wie: `${cent(FPLATTE.fracht(K))} € für einen Block, geteilt durch ${n}` }, // prettier-ignore
+      { id: 'leim', name: rauch ? 'Leim, Öl, Salmiakgeist' : 'Leim und Öl', eur: T.leim + T.oel, wie: reihe([['Leim', T.leim], [`${zahl(ml)} ml Öl`, J.S.oelen.vb], ['Salmiakgeist', J.S.raeuchern.vb]]) }, // prettier-ignore
+      { id: 'schleif', name: 'Schleifmittel', eur: T.schleif, wie: reihe([['Bänder', T.schleif - scheiben], ['Scheiben', scheiben]]) }, // prettier-ignore
+      { id: 'schnitt', name: 'Fräser und Sägebänder', eur: T.schnitt, wie: `davon das Sägeband ${cent(J.S.saegen.vb)} €` }, // prettier-ignore
+      { id: 'karton', name: 'Karton und Papier', eur: T.karton, wie: reihe([['Karton', karton(B)], ['Papier und Klebeband', T.karton - karton(B)]]) }, // prettier-ignore
+      { id: 'set', name: 'Pflegeset', eur: T.set, wie: reihe([['Flasche', SET.flasche], ['50 ml Öl', SET.oel], ['Schwamm und Tuch', SET.tuch]]) }, // prettier-ignore
+      { id: 'strom', name: 'Benzin für den Strom', eur: strom, wie: `${zahl(J.kraft.liter, 2)} Liter zu ${cent(J.preis)} €` }, // prettier-ignore
+    ].filter(q => q.id !== 'lieferung' || q.eur > 0.004);
+  }
   return {
     SCHRITTE,
     BEI,
@@ -455,6 +521,7 @@ export const FABLAUF = (() => {
     ANFANG,
     stand,
     VOR,
+    EURO: { leim: JE_KG, oel: JE_L }, // a kilo, a litre
     FRAES,
     rechne,
     stufe,
@@ -465,6 +532,7 @@ export const FABLAUF = (() => {
     tipps,
     schluessel,
     je,
+    posten,
     planen,
     TROMMEL,
     weg,

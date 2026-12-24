@@ -47,8 +47,8 @@ export const FWEG = (() => {
   };
   function halte(J, typen) {
     const da = new Set(typen),
-      // the blank is laid in before it is milled: that step stands before the others of the router
-      S = FABLAUF.SCHRITTE.slice().sort((a, b) => rang(a) - rang(b)),
+      // the blank is laid in before it is milled: that step stands before the others of the router. What this board does not get (smoke, a name) is not on the way
+      S = FABLAUF.SCHRITTE.filter(s => J.S[s.id].da).sort((a, b) => rang(a) - rang(b)),
       ort = new Map();
     for (const s of S) {
       const q = (J.S[s.id].W.mit || []).map(e => e[0]).filter(t => da.has(t));
@@ -64,8 +64,7 @@ export const FWEG = (() => {
           .find(q => ort.get(q.id));
       ort.set(s.id, (nach && ort.get(nach.id)) || (vor && ort.get(vor.id)) || typen[0]);
     }
-    const L = [],
-      ruest = J.ruest > 0 ? (J.m - J.hand) / J.ruest : 0;
+    const L = [];
     for (const s of S) {
       const z = J.S[s.id],
         W = z.W,
@@ -74,7 +73,7 @@ export const FWEG = (() => {
       if (!h || h.typ !== t)
         L.push((h = { typ: t, ids: [], wie: [], m: 0, a: 0, w: 0, allein: false, neu: '', f: '', stand: 0 }));
       h.ids.push(s.id);
-      h.m += z.m + (z.r || 0) * ruest;
+      h.m += (z.m + z.e) * J.schwund;
       h.a += z.a || 0;
       h.w += z.w;
       h.stand = max(h.stand, STAND[s.id]);

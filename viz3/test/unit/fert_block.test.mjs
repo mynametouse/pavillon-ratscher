@@ -183,8 +183,8 @@ test('the chain: what is done at the block is shared by its boards, smoking only
   const S = FABLAUF.STUFEN.map(s => FABLAUF.stufe(s.id, { B: dunkel }));
   for (let i = 1; i < S.length; i++) assert.ok(S[i].m < S[i - 1].m, S.map(j => j.m.toFixed(1)).join(' '));
   const J = S[0];
-  // gluing and sawing are a few minutes a board: twenty share them
-  assert.ok(J.S.platten.m + J.S.leimen.m + J.S.saegen.m < 6, String(J.S.leimen.m));
+  // gluing and sawing are a few minutes a board, though both of them are at it: twenty share them
+  assert.ok(J.S.platten.m + J.S.leimen.m + J.S.saegen.m < 9, String(J.S.leimen.m));
   assert.equal(J.S.leimen.p, 20);
   assert.equal(J.S.leimen.w, 240);
   assert.ok(J.S.raeuchern.da && J.S.raeuchern.w === 960);

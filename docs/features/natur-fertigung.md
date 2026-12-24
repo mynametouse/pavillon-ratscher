@@ -178,7 +178,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - Falkos Zahlen fehlen noch: wie viele Zwingen je Block, wie viele Minuten je Brett für Planschleifen, Rille und Schliff.
 - Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht. Ein Messprogramm für den Funk-Taster ebenso wenig, das steht auch so im Blatt.
 - Um Arm und offene Fräse gehört in echt ein Zaun oder ein Lichtvorhang. Die Texte sagen es, gezeichnet ist er nicht.
-- Die Handzeiten der neuen Schritte (Block 30 bis 44 Minuten, Sägen 1,3 Minuten je Schnitt, besäumen 5 Minuten, einlegen und wenden 2,2 Minuten, Rüsten der Fräse 6 Minuten am Tag) sind angenommen wie die anderen.
+- Die Handzeiten der neuen Schritte (Block leimen 44 Minuten, Sägen 1,3 Minuten je Schnitt für zwei, besäumen 5 Minuten, einlegen und wenden 2,2 Minuten, Rüsten der Fräse 6 Minuten am Tag) sind angenommen wie die anderen.
 - Gravur und Tauchen sind Schritte der Rechnung, zu sehen sind Laser und Tauchbad nur als Maschinen. In Bewegung sind bisher Fräse und Greifarm, im Gang auch
   Kappsäge und Trockenkammer.
 - Der Ton der Fräse ist gerechnet und noch von niemandem gehört (im Prüfstand gibt es keinen).
@@ -275,3 +275,43 @@ Falko, 24.12., 19:17: „Je Größe ist doch entscheidend.“
 Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (jeder Posten wächst mit dem Brett), `natur_fertigung:kette` (Tafel vorn, Posten addieren sich).
 
 **V36 online seit 24.12.2026, 19:50** (ccdd40e65): Prüfpaket 51643932820, Prüfen 51643932830, Feature 51643937525.
+
+## V37: akkurat gerechnet (24.12.2026)
+
+Falko, 24.12., 20:04: „Rechne akkurat.“ Alle Posten wurden an den eigenen Bestellungen und noch einmal mit einem zweiten Programm geprüft (`fert_platten.test.mjs`, „reckoned a second time“). Das war falsch und ist jetzt richtig:
+
+- **Was in einem Brett steckt.** Saftrille, Schweizer Kante und Gravur zählten immer mit, ohne dass es dastand. Jetzt stehen Saftrille und Schweizer Kante als Schalter über der Tafel (`GGFBRETT.wahl`, `data-br="extra:…"`), und in der Falte „Kosten“ steht unter „Auf Wunsch dazu“, was jedes davon kostet, dazu Räuchern und Gravur. Graviert wird nur, wenn es bestellt ist (`B.gravur`). Ohne Schweizer Kante läuft die Kantenfräse auch unten herum (`runden`).
+- **Handgriffe schrumpfen nicht mit dem Brett** (`fix` in `fert/fert_wege.js`): Aufnehmen, Anlegen, Scheibe wechseln dauern bei jeder Größe gleich lang, nur der Rest wächst mit Fläche, Umfang oder Schnitt. Am Trommelschleifer zählt, wie lange ein Brett durchläuft (seine Länge und 20 cm bei 1,8 m/min, dazu zehn Sekunden Weg um die Maschine), nicht seine Fläche; in Reihen zählt der ganze Block. Beim Leimen und Sägen gibt es einen festen Teil je Block (`block`).
+- **Wo zwei gebraucht werden, zählen beide**, auch an der Blockbandsäge: 1,3 Minuten je Schnitt auf 40 cm und 23 Minuten für Heben, Spannen, Umsetzen und Stapeln, so wie der Film es zeigt, mal zwei.
+- **Was fehlte:** das Pflegeset, das in jedem Paket liegt (2,08 €: Flasche und Öl nach den Bestellungen, Schwamm und Tuch angenommen), die Lieferung der langen Platten (29,90 € je Bestellung, hier für einen Block; kurze kommen frei), das Blatt der Kreissäge. Das Sägeband kostet 56 € und hält hier acht Blöcke (angenommen). Super E10: 1,82 € (ADAC, 23.12.2026).
+- **Der Rechenweg steht unter jedem Posten** (`FABLAUF.posten`: `{ id, name, eur, wie }`), zum Beispiel „14 Platten zu 21,95 €, geteilt durch 20 Bretter“. Jeder Posten wird auf den Cent gerundet und dann addiert; vorn, in der Falte und in jeder Spalte steht dieselbe Summe (`preis` in `gg/gg_fertigung_kette.js`).
+- **Gute Bretter aus einem Block** (`Z.gut`, unter „Eure Zeiten“): Was schiefgeht, bezahlen die guten Bretter mit, bis auf Karton und Pflegeset.
+- **Eine Zahl, überall dieselbe:** Einrichten der Maschinen zählt bei dem Schritt, zu dem es gehört (`e` je Schritt in `FABLAUF.rechne`, geteilt durch die Bretter des Blocks). Darum gehen Balken, „Eure Zeiten“, Film und Weg durch die Halle auf dieselben Minuten auf wie die große Zahl vorn; wer selbst stoppt, trägt alles zusammen ein. „Einlegen und wenden“ gibt es nur noch an der Fräse; ohne sie lagen dort 0,6 Minuten je Brett, die niemand sah und niemand messen konnte.
+- **Stundensatz:** 25 € sind angenommen. Er steht unter der Tafel, „Ändern“ führt zum Regler.
+
+| Heute, je Brett, ohne Saftrille und Schweizer Kante | Klein 30 × 20 | Mittel 40 × 25 | Groß 50 × 30 |
+|---|---|---|---|
+| Eiche | 8,09 € | 15,37 € | 28,65 € |
+| Lieferung | 0,00 € | 0,00 € | 1,99 € |
+| Leim und Öl | 0,62 € | 1,05 € | 1,65 € |
+| Schleifmittel | 0,92 € | 1,54 € | 2,31 € |
+| Fräser und Sägebänder | 0,49 € | 0,72 € | 0,98 € |
+| Karton und Papier | 1,49 € | 1,60 € | 1,69 € |
+| Pflegeset | 2,08 € | 2,08 € | 2,08 € |
+| Benzin | 1,93 € | 2,49 € | 3,11 € |
+| **Material und Benzin** | **15,62 €** | **24,85 €** | **42,46 €** |
+| Zeit | 61 min, 25,34 € | 73 min, 30,31 € | 90 min, 37,28 € |
+| **Zusammen** | **40,96 €** | **55,16 €** | **79,74 €** |
+| Saftrille dazu | 4,62 € | 5,01 € | 5,41 € |
+| Schweizer Kante dazu | 1,43 € | 1,60 € | 1,80 € |
+| Räuchern dazu | 1,16 € | 1,25 € | 1,34 € |
+| Schneller (gleiche Maschinen) | 26,42 € | 37,87 € | 57,14 € |
+| Mit Fräse | 23,62 € | 33,67 € | 51,90 € |
+
+Mit Saftrille und Schweizer Kante: 75, 88 und 106 Minuten, 47,02, 61,78 und 86,94 € (in V36 standen dafür 37,78, 56,85 und 85,61 €). Die Treppe beginnt für das mittlere Brett damit bei 88 Minuten und kommt mit den vorhandenen Maschinen auf 47, mit Hubtisch und Portalfräse auf 29; die Fräse bringt auf alle Stufen davor noch 15 Minuten und ist nach rund 1.400 Brettern bezahlt, käme sie zuerst, 49 Minuten und rund 340 Bretter.
+
+Geschätzt bleiben alle Minuten, der Ölverbrauch (0,3 l je m²) und wie lange Bänder, Scheiben, Fräser und Sägeband halten. Am meisten hängt an den Minuten, am Stundensatz und daran, wie viele gute Bretter ein Block gibt. Nicht enthalten: Versand, Gebühren, Steuern, Kauf und Reparatur der Maschinen, Kleinkram wie Lappen und Handschuhe.
+
+Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege gehen auf, Handgriffe, Extras, Ausschuss, eine Zahl überall), `natur_fertigung:kette` (Tafel, Posten, Schalter, gute Bretter).
+
+**V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.

@@ -15,8 +15,8 @@
 import { VSPSTROM } from '../vs/vs_produkte_strom.js';
 import { VSWETTER } from '../vs/vs_wetter.js';
 export const FSTROM = (() => {
-  // Super E10 on the average of the country, 2.12.2026: https://www.adac.de/news/aktueller-spritpreis/ – what filling a can really costs, the pump shows
-  const LITER = 1.84;
+  // Super E10 on the average of the country, 23.12.2026 (1.822): https://www.adac.de/news/aktueller-spritpreis/ – what filling a can really costs, the pump shows
+  const LITER = 1.82;
   // An engine of 390 cm³ with 25 litres runs 10 hours at half its load and 6.5 at full load of 5 kW (data sheet of such a generator:
   // https://media.contorion.de/content/pdf/kaercher/de/1.042-208.0_PI_de_DE.pdf, read 24.12.2026): a straight line through both, 1.2 litres an hour only to turn at 3000
   // a minute and half a litre for every kilowatt-hour on top. Ours has 420 cm³ and the same tank; that it drinks as much is assumed

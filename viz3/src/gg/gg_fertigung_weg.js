@@ -356,24 +356,14 @@ export const GGFWEG = (() => {
     const st = FABLAUF.STUFEN.find(q => q.id === s.stufe) || FABLAUF.STUFEN.find(q => q.id === 'halb'),
       D = s.keys.map(k => GBAU.state.items.find(q => 'g:' + q.id === k)).filter(Boolean),
       halle = D.find(q => q.typ === 'werkschuppen'),
-      o = halle && GBKAT.opts(halle.typ, halle.o),
-      Z = K.Z;
+      o = halle && GBKAT.opts(halle.typ, halle.o);
     S.M = D.filter(q => (GBKAT.typ(q.typ) || {}).masch).map(q => {
       const m = GBKAT.typ(q.typ).masch.masse(GBKAT.opts(q.typ, q.o));
       return { id: q.id, typ: q.typ, x: q.x, y: q.y, az: q.az, w: m.w, d: m.d, h: m.h };
     });
     if (S.M.length < 2) return false;
     S.H = halle ? { x: halle.x, y: halle.y, az: halle.az, w: o.w, d: o.d } : null;
-    S.J = FABLAUF.rechne({
-      B: Z.B,
-      wege: st.wege,
-      stunden: Z.stunden,
-      satz: Z.satz,
-      liter: Z.liter,
-      laden: Z.laden,
-      zahlen: Z.zahlen,
-      plan: Z.plan || 1,
-    });
+    S.J = FABLAUF.rechne(K.E(st.wege)); // (as the sheet reckons, with all they have typed there)
     S.L = FWEG.halte(
       S.J,
       S.M.map(q => q.typ)
