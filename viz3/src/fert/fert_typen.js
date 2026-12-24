@@ -7,6 +7,7 @@ import { FFRAESE } from './fert_mod_fraese.js';
 import { FLEIT } from './fert_leitung.js';
 import { FZELLE } from './fert_mod_zelle.js';
 import { FMBLOCK } from './fert_mod_block.js';
+import { FMSTROM } from './fert_mod_strom.js';
 import { VSWERK } from '../vs/vs_werk.js';
 import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FERTIGUNG = (() => {
@@ -607,6 +608,51 @@ export const FERTIGUNG = (() => {
           w3: 'Zwanzig gute und zwanzig schlechte Bretter auflegen und jedes Mal sagen, was es ist.',
           a3: 'Sie findet alle schlechten. Ein paar gute zu viel sind in Ordnung.',
           f3: 'Ihr blind glauben.',
+        }
+      ),
+    }
+  );
+  // V34 (Falko, 24.12.2026, 16:29: „Strom nutzen wir eben vom Aggregat … vom Benzingenerator“): the numbers are those of such a machine on its shop page, the price is what his cost
+  mach(
+    'fert-aggregat',
+    'Stromerzeuger',
+    'neben',
+    'Benzin, 5,8 Kilowatt an 230 Volt, 25-Liter-Tank, zwei Räder. Er treibt eine große Maschine nach der anderen. Immer draußen: Die Abgase sind giftig.',
+    {
+      masse: () => ({ w: 0.78, d: 0.66, h: 0.58 }),
+      frei: () => ({ flaechen: vorn(0.9, 0.64), op: [0, 0.8] }),
+      technik: () =>
+        tech({
+          gibt: 5.8,
+          volt: 230,
+          db: 84,
+          kg: 80,
+          preis: [650, 730],
+          quelle:
+            'Leistung, Tank und Preis von der Shopseite eines Händlers, Gewicht und Lautstärke angenommen, 24.12.2026',
+          ann: ['db', 'kg'],
+        }),
+      netze: () => ruhe('aggregat', () => { const N = FMSTROM.aggregat({ grob: true }); return lege([[N, 'aggregat'], [N, 'zug']]); }), // prettier-ignore
+      cols: [[-0.38, 0.39, -0.32, 0.32, 0, 0.57]],
+      auf: kurz(
+        0.38,
+        'Rahmen mit Motor',
+        'Tank',
+        'Ein Rahmen aus Stahlrohr auf zwei Rädern trägt Motor und Generator auf Gummi. Er steht auf festem, ebenem Boden.',
+        'Der Tank fasst 25 Liter, das reicht bei halber Last etwa zwei Arbeitstage.',
+        {
+          w1: 'Räder, Füße und Griffe anschrauben, dann an seinen Platz draußen rollen.',
+          a1: 'Er steht eben, mindestens drei Meter vom nächsten Fenster und zwei Meter von allem, was brennt.',
+          f1: 'Ihn unter ein geschlossenes Dach stellen. Das Abgas ist geruchlos und tödlich.',
+          w2: 'Motoröl einfüllen, dann Benzin, und die Starterbatterie anklemmen.',
+          a2: 'Der Peilstab zeigt voll. Ohne Öl springt er nicht an.',
+          f2: 'Bei laufendem oder heißem Motor tanken.',
+          t3: 'Probelauf, Kabel auslegen',
+          w3: 'Zwei Minuten ohne Last laufen lassen, dann eine Maschine nach der anderen einschalten. Die Kabeltrommel ganz abwickeln.',
+          a3: 'Der Zeiger bleibt bei 230 Volt, auch wenn die Säge anläuft.',
+          f3: 'Säge und Trommelschleifer gleichzeitig einschalten.',
+          m3: 20,
+          s3: 'Nie drinnen und nie unter einem geschlossenen Dach laufen lassen. Vor dem Tanken abstellen und abkühlen lassen.',
         }
       ),
     }

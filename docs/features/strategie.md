@@ -76,7 +76,7 @@ Gebaut in der Nacht 5./6.11.2026 vom Hilfs-Agenten `strategie` (Auftrag `docs/pl
   Forst-Schutzausrüstung für jeden an der Säge und im Gefahrenbereich (DGUV I 214-046), Gehörschutz und Eichenstaub (TRGS 553), Sturm,
   nasses Gras, Saftruhe.
 - **Strom:** zwei PV-Module (0,86 kWp, Ertrag nach Monat und Bewölkung, PVGIS Südthüringen) laden die Powerstation (2 kWh); reicht sie nicht,
-  springt das Benzin-Aggregat der Garage an (2,8 kW, 1,1 l/h aus demselben Tank wie zu Fuß).
+  springt das Benzin-Aggregat der Garage an (5,8 kW, 1,6 l/h aus demselben Tank wie zu Fuß).
 - **Euro mit echten Preisen** (`STDATA.PRICES`, jede mit Quelle oder ausgewiesener Annahme; Benzin und Diesel: ADAC Oktober 2026), Startkapital
   2.500 €, Kasse mit Buchungen.
 - **Dein Stil** (Black & White): ein Wert von −100 (rücksichtslos) bis +100 (vorbildlich), unten links angezeigt.

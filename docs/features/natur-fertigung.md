@@ -68,13 +68,22 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
   `FHEBEN.fahrt` ist der Weg der Säge, `FHEBEN.wege` der des Rohlings. In den schnellen Schnitten (unter 3 s) kommt ein Rohling erst an, wenn der nächste Schnitt schon läuft, dafür gibt es ihn zweimal (`r.scheibe`, `r.scheibe2`). Kein Schnitt ist kürzer als 1,5 s.
   Die Probe rechnet alle Schnitte aller drei Größen durch: Niemand steht den Rädern im Weg, Stange und Rohling sind immer in Reichweite. Der Stapel liegt 46 cm hoch auf einem Bock, seine linke Kante bei jeder Größe gleich weit weg. Eigene Hände gibt es beim Abnehmen nur noch, solange die beiden nicht geladen sind.
   Von Hand geht die Schweizer Kante höchstens mit 45 Grad (`B.flach`), flacher erst mit der Fräse. `gg/gg_schau.js` `kragen` lässt bei Christoph das Stück Brust unter dem Kragen weg, das beim Bücken durchs Hemd kam.
+- **V33, die Platten, wie ihr sie kauft** (Falko, 24.12., 16:22: „… für die großen … leider keine 80 cm … sondern nur 50 mal … 2,20 Meter … Die müssen wir halt dann nochmal teilen … durch 3 … Die solltest du sozusagen bei der Kostenkalkulation mit berücksichtigen, beziehungsweise auch im Prozess, wenn sinnvoll“):
+  - *Läden:* `fert/fert_platten.js` (FPLATTE) kennt Maße und Preise zweier Baumärkte (Bauhaus, Globus Suhl, Seiten vom 24.12.2026, Links in `FPLATTE.LADEN`). `wahl(w, laden)` nimmt die Platte, die für ihr Geld am meisten Block gibt: 80 cm, wo es sie gibt, sonst ein Drittel von 2,20 m. Der Block ist so hoch, wie die Stücke lang sind (`P.l`): Groß 73,1 cm statt 80, 15 Bretter statt 17.
+    Breiten sind jetzt 20, 29,8 (halbe 60er), 40, 50, 60 cm; 30 cm gibt es in keinem der beiden Läden.
+  - *Einkauf:* `FPLATTE.kauf` rechnet ganze Platten, übrige Stücke und die Lieferung (kurze Platten als Paket frei, lange per Spedition 29,90 € je Bestellung, im Markt selbst geholt 0 €). Die Falte „Der Block“ hat dafür zwei Knöpfe und vergleicht beide Läden.
+  - *Kosten je Brett:* `FABLAUF.rechne().kosten` = Eiche, Verbrauch, Benzin, Arbeit. Vorn stehen drei Zahlen und darunter eine Zeile mit den Kosten „Heute, Schneller, Mit Fräse“, einzeln steht es in der Falte „Kosten“. Mittleres Brett: 61, 40 und 33 € (davon Material 24, 20 und 21 €). Verbrauch mit Preisen vom Dezember 2026: Leim 6 €/kg, Leinölfirnis 12 €/l, Schleifscheibe 0,21 €, Karton 1 bis 1,20 €,
+    ein Paar Bänder für den Trommelschleifer 30 € für zwei Blöcke (angenommen).
+  - *Strom:* Die Maschinen laufen am Stromerzeuger (Falko, 16:29). `fert/fert_strom.js` (FSTROM) rechnet Benzin statt Cent je Kilowattstunde: 1,2 l in der Stunde im Leerlauf, 0,5 l je kWh dazu (Datenblatt eines ähnlichen Geräts), 1,3-mal so lange wie die Maschinen selbst (angenommen). Der Regler heißt jetzt „Benzin je Liter“.
+  - *Film:* Bei der großen Größe beginnt die Geschichte mit „6 lange Platten in je 3 Stücke sägen“ (`gg/gg_fertigung_teilen.js`, GGFTEIL): sechs Platten auf Böcken, zwei Latten darunter, Schiene, Handkreissäge, immer drei übereinander. Einer sägt, einer hält das Ende. Böcke, Schiene und Säge kommen aus `FMBLOCK`.
+  - *Presse:* Auf einem kürzeren Stapel liegen die Balken enger (`FPRESSE.wo`), sonst bekämen die Enden doppelt so viel Druck wie die Mitte; die Muttern brauchen dort 46 statt 50 Nm.
 - **Die Fräse steht, wo sie hingestellt wurde** (Falko, 24.12.: „Dann soll da die Info kommen, dass die Fräse noch aufgebaut werden soll“): Niemand stellt sie mehr ungefragt auf oder leiht sie. Steht keine im Garten, heißt der Knopf „Fräse aufstellen“, und das Kapitel „Fräsen“ sagt es: aufstellen oder ohne sie weiter. Ist neben der
   Werkstatt kein Platz frei, hat man sie in der Hand und setzt sie selbst.
 - **Das Muster ist das echte:** jede Reihe eine Platte von 18 mm, darin die Stäbe von rund 4 cm, dieselben auf allen Brettern eines Blocks. Neu: Buche, und Streifen (jede vierte Platte aus anderem Holz; Buche bleibt beim Räuchern hell).
 - **Die Fräse besäumt selbst:** Schaftfräser Ø 8 auf Platz 5, auf der ersten Seite bis 12,8 mm über den Tisch (Anschlag und Spanner sind 12 mm hoch), der Rest nach dem Wenden. Der raue Rand mit vorstehenden Platten und Leim (`fert/fert_rand.js`, FRAND) verschwindet dort, wo der Fräser war. Rund 5 Minuten Maschine mehr,
   dafür 5 Minuten Kreissäge weniger. `FBAHN.programm(B, { rand: false })` rechnet ohne.
 - **Die Kette rechnet damit:** Platten, Block, Rohlinge sägen, Besäumen … Räuchern (nur bei Räuchereiche), Ölen. Was am Block geschieht, teilen sich seine Bretter. Mit den angenommenen Handzeiten: großes Brett heute 117 Minuten, mit der Fräse 36; bezahlt nach rund 240 bis 300 Brettern (V29a: mit der Presse gerechnet).
-- **Falte „Der Block“:** was in einem Block steckt und ein Einkaufsrechner: so viele kleine, mittlere, große Bretter → Platten, Leim, Holzpreis. Leimholz Eiche 69 € je m² (drei Baumärkte, 23.12.2026: 68,60 bis 71,80 €), Leim 150 g je m² und Pressdruck 0,3 bis 0,5 N/mm² nach dem Merkblatt eines üblichen D3-Leims.
+- **Falte „Der Block“:** was in einem Block steckt und ein Einkaufsrechner: so viele kleine, mittlere, große Bretter → ganze Platten, Lieferung, Leim, Preis je Brett (V33). Leim 150 g je m² und Pressdruck 0,3 bis 0,5 N/mm² nach dem Merkblatt eines üblichen D3-Leims.
 - **Räucherkiste** als Ding in „Technik“ → Fertigung, 12 oder 24 Bretter, mit Bauanleitung und den Warnungen, die dazugehören (draußen, Atemschutz mit Filter K, dichte Brille, Handschuhe).
 - **V28a, näher dran:** Größe (Klein, Mittel, Groß) und Holz (Eiche, geräuchert) stehen direkt über „Vom Block zum Brett“ (`GGFBRETT.wahl`). Ist die Eiche hell, bietet die Geschichte nach dem Sägen „Räuchern“ an und rechnet dann überall damit. Bei den ersten drei Platten und beim Ölen steht man am Tisch und sieht
   die eigenen Hände an Rolle, Platte und Lappen. `GGFHAND` zeigt sie mit `nah` nur, wo ein Arm wirklich hinreicht: Der Rumpf bleibt aufrecht, nur der Kopf sieht nach unten (`GGERNTEHAND.rumpf`); sonst griffen sie ins Leere. Leim quillt als Raupe aus den Fugen, einzelne Tropfen laufen herunter. Geölte Räuchereiche
@@ -165,6 +174,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - Eigene Zahlen von Falko: eine Woche mitmessen, dann stimmt die Rechnung für ihn.
 - Beim Abnehmen der Rohlinge und beim Einstellen in die Kiste gehen die Dinge noch von selbst: Dort steht man zu weit weg für die eigenen Arme. Die beiden vom Heben könnten das übernehmen.
 - Schleifen und Wässern nach der Fräse zeigt die Geschichte nicht einzeln: Sie geht vom fertigen Fräsen gleich zur Räucherkiste. Ohne Fräse ist jeder Schritt zu sehen (V30).
+- Ob Globus in Suhl die 80er und 60er Eichenplatten wirklich im Markt hat, steht nicht im Netz; dass der Zuschnitt dort nichts kostet, sagt Falko.
 - Falkos Zahlen fehlen noch: wie viele Zwingen je Block, wie viele Minuten je Brett für Planschleifen, Rille und Schliff.
 - Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht. Ein Messprogramm für den Funk-Taster ebenso wenig, das steht auch so im Blatt.
 - Um Arm und offene Fräse gehört in echt ein Zaun oder ein Lichtvorhang. Die Texte sagen es, gezeichnet ist er nicht.
@@ -177,7 +187,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 Im Browser: `viz3/test/natur_fertigung.py` mit den Teilen `block` (die ganze Geschichte, die Fräse als Kapitel, Einkaufsrechner), `hand` (das Kapitel „Von Hand“ in „Heute“ und „Schneller“, Hände, Leute, alles steht danach wieder), `fraese`, `kette`, `brett` (Grenzen, Eintippen, Rüstblatt auch als PDF), `einrichten` (mit Greifarm und dem Gang durch die Halle).
 
-Einheitentests in `viz3/test/unit/`: `fert_hand` (Reihenfolge, das Brett wird nur kleiner, nichts springt, nichts geht durch die Maschinen, die Bahnen decken die ganze Fläche), `fert_werden` (fertig ist es das Brett des Entwurfs, die Fräse steht, wo die Kante endet), `fert_block` (Falkos Zahlen, Ablauf, Muster, Besäumen ohne Rest, Kette), `fert_heben` (der Block geht durch nichts hindurch, niemand läuft durch Bett, Tisch oder den anderen), `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle: Maße auf den Millimeter, kein Teil steckt in einem anderen, nichts schwebt), `fert_fraese_lauf` (das ganze Programm gegen die Körper: vom ersten bis zum letzten Weg stößt nichts an),
+Einheitentests in `viz3/test/unit/`: `fert_hand` (Reihenfolge, das Brett wird nur kleiner, nichts springt, nichts geht durch die Maschinen, die Bahnen decken die ganze Fläche), `fert_werden` (fertig ist es das Brett des Entwurfs, die Fräse steht, wo die Kante endet), `fert_platten` (Läden, Zuschnitt, Bestellung, Kosten je Brett), `fert_block` (Falkos Zahlen, Ablauf, Muster, Besäumen ohne Rest, Kette), `fert_heben` (der Block geht durch nichts hindurch, niemand läuft durch Bett, Tisch oder den anderen), `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle: Maße auf den Millimeter, kein Teil steckt in einem anderen, nichts schwebt), `fert_fraese_lauf` (das ganze Programm gegen die Körper: vom ersten bis zum letzten Weg stößt nichts an),
 `fert_blatt` (Grenzen in Sätzen, Rüstblatt, Lageskizze), `fert_arm` (Reichweite, das Brett kommt genau in die Ecke, nichts stößt an Portal, Tisch, Magazin oder Säule).
 
 ## Für den Lead
@@ -209,3 +219,15 @@ Einheitentests in `viz3/test/unit/`: `fert_hand` (Reihenfolge, das Brett wird nu
 **V31a online seit 24.12.2026, 15:48** (713fa217c): Prüfpaket 51604452242, Prüfen 51604452215, Feature 51604452259.
 
 **V32 online seit 24.12.2026, 16:39** (82c15afb3): Prüfpaket 51613023247, Prüfen 51613023259, Feature 51613023237.
+
+## V34: Strom, die echten Handgeräte, Aufbau und Zeitplan (24.12.2026)
+
+Drei Teile, je mit eigener Seite:
+
+- **Strom der Werkstatt:** [natur-fertigung-strom.md](natur-fertigung-strom.md). Benzin je Brett, die kleinste Powerstation für jede Maschine, Sonne im Juni, Oktober und Dezember, Preis und wann es bezahlt ist.
+- **Handgeräte und Stromerzeuger:** [natur-fertigung-geraete.md](natur-fertigung-geraete.md). Kantenfräse und Exzenterschleifer nach den Originalen, mit Kabel und Schlauch; der Stromerzeuger steht im Garten und versorgt im Film immer eine Maschine.
+- **Aufbau und Zeitplan:** [natur-fertigung-aufbau.md](natur-fertigung-aufbau.md). Ein Block auf der Uhr, allein oder zu zweit, die Wege auf dem Boden der Werkstatt, umstellen auf kurze Wege.
+
+Zusammengeführt: Die Spalten „Schneller“ und „Mit Fräse“ der Kosten je Brett rechnen mit der Stromquelle, die in der Falte „Strom“ gewählt ist (`GGFKETTE` `spalten`), „Heute“ rechnet mit dem Stromerzeuger. `FABLAUF.rechne().kraft` gibt Benzin und Laufzeit, `.preis` den Preis je Liter aus „Meine Zahlen“.
+
+**V33 online seit 24.12.2026, 17:41** (4059ebe84): Prüfpaket 51621991830, Prüfen 51621990620, Feature 51621996705.

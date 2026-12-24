@@ -43,6 +43,7 @@ import { GGFDRUCK } from './gg_fertigung_druck.js';
 import { GGFZWEI } from './gg_fertigung_zwei.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
 import { GGFPRESSE } from './gg_fertigung_presse.js';
+import { GGFTEIL } from './gg_fertigung_teilen.js';
 import { GGFWERK } from './gg_fertigung_hand.js';
 export const GGFBLOCK = (() => {
   const { min, max, sin, cos, PI, abs, floor, random, exp } = Math,
@@ -268,20 +269,21 @@ export const GGFBLOCK = (() => {
     // ---- the gluing table and what presses: the clamps of today or the frame ----
     r.pr = GGFPRESSE.bau(G, P, S.A.presse, { XT, YT, XA, YA });
     for (const k of ['auflage', 'oben', 'halt']) r[k] = r.pr[k];
-    r.vorrat = FSTOFF.gruppe(FMBLOCK.bock(0.8, w / 1000), 'bock');
-    G.add(setz(r.vorrat, XT, YT - 0.98, 0));
+    r.vorrat = FSTOFF.gruppe(FMBLOCK.bock(0.8, w / 1000, GGFPRESSE.HV), 'bock');
+    G.add(setz(r.vorrat, XT, YT - GGFPRESSE.YV, 0));
     r.vorrat.rotation.y = PI / 2;
     r.block = new THREE.Group(); // the frame of the block: foot in the middle, z up the grain
     r.block.userData.noMerge = true;
     G.add(r.block);
     r.platten = Array.from({ length: P.platten }, (_, i) => {
-      const m = netz(stueck(P, -w / 2, w / 2, i * 18 - t / 2, i * 18 + 18 - t / 2, 0, 800), M2, 'platte');
+      const m = netz(stueck(P, -w / 2, w / 2, i * 18 - t / 2, i * 18 + 18 - t / 2, 0, P.l), M2, 'platte');
       const h = new THREE.Group();
       h.userData.noMerge = true;
       h.add(m);
       G.add(h);
       return h;
     });
+    r.teil = GGFTEIL.bau(G, r, { XT }); // (long panels are divided first)
     r.heb = {
       tisch: [XT, YT, r.auflage + w / 2000],
       saege: [r.xb, 0],
@@ -290,13 +292,13 @@ export const GGFBLOCK = (() => {
       knie: [XN, 0],
       w: t / 1000,
       t: w / 1000,
-      l: 0.8,
+      l: P.l / 1000,
       rest: P.halb / 1000,
       griffe: [0, t / 2000 - 0.0189, ZZ - 0.0389], // the clamps' handles: x (it moves with them), so far beside the middle, z
     };
     GGFZWEI.kanten(r.block, r.heb);
-    r.liegt = { x: XT, y: YT, z: r.auflage, w: w / 1000, t: t / 1000, l: 0.8 };
-    r.ganz = netz(stueck(P, -w / 2, w / 2, -t / 2, t / 2, 0, 800), M2, 'block');
+    r.liegt = { x: XT, y: YT, z: r.auflage, w: w / 1000, t: t / 1000, l: P.l / 1000 };
+    r.ganz = netz(stueck(P, -w / 2, w / 2, -t / 2, t / 2, 0, P.l), M2, 'block');
     r.ganz.userData.oben = [];
     {
       const p = r.ganz.geometry.attributes.position;
@@ -326,7 +328,9 @@ export const GGFBLOCK = (() => {
         zf = -(f * 18 - t / 2) / 1000,
         tropft = random() < 0.3,
         lang = 1 + 5 * random() ** 3,
-        p = s ? v3((s * w) / 2000, random() * 0.8, zf) : v3((random() - 0.5) * (w / 1000), i % 10 < 5 ? 0 : 0.8, zf);
+        p = s
+          ? v3((s * w) / 2000, (random() * P.l) / 1000, zf)
+          : v3((random() - 0.5) * (w / 1000), i % 10 < 5 ? 0 : P.l / 1000, zf);
       if (tropft) {
         p.z += 0.0026 * lang;
         return { p, g: v3(0.7, 0.7, lang) };
@@ -354,12 +358,12 @@ export const GGFBLOCK = (() => {
       G.add(r.unterlage, r.klotz);
     }
     r.scheibe = netz(stueck(P, -w / 2, w / 2, -t / 2, t / 2, 400, 400 + P.dicke), M2, 'scheibe');
-    r.duenn = netz(stueck(P, -w / 2, w / 2, -t / 2, t / 2, 792, 800), M2, 'schwarte');
+    r.duenn = netz(stueck(P, -w / 2, w / 2, -t / 2, t / 2, P.l - 8, P.l), M2, 'schwarte');
     r.scheibe2 = netz(r.scheibe.geometry, M2, 'scheibe'); // (in the quick cuts the one before is still on its way)
     for (const m of [r.scheibe, r.scheibe2, r.duenn]) {
       const h = new THREE.Group();
       h.userData.noMerge = true;
-      m.position.y = m === r.duenn ? -0.796 : -(400 + P.dicke / 2) / 1000;
+      m.position.y = m === r.duenn ? -(P.l - 4) / 1000 : -(400 + P.dicke / 2) / 1000;
       h.add(m);
       m.userData.h = h;
       h.userData.kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [w / 1000, t / 1000, m === r.duenn ? 0.008 : P.dicke / 1000] }; // prettier-ignore
@@ -513,9 +517,9 @@ export const GGFBLOCK = (() => {
         auf = teil(k, 0, 0.44),
         ab = teil(k, 0.58, 0.88);
       ort(
-        XT + 0.4 + rein,
-        YT - 0.98 * (1 - teil(k, 0.16, 0.7)) + rein,
-        mix(mix(0.09 + (P.platten - 1 - i) * 0.018 - im, r.auflage + r.halt + 0.05 - im, auf), liegtZ, ab),
+        XT + P.l / 2000 + rein,
+        YT - GGFPRESSE.YV * (1 - teil(k, 0.16, 0.7)) + rein,
+        mix(mix(GGFPRESSE.HV + (P.platten - 1 - i) * 0.018 - im, r.auflage + r.halt + 0.05 - im, auf), liegtZ, ab),
         h.position
       );
       h.quaternion.copy(LIEGT);
@@ -526,6 +530,7 @@ export const GGFBLOCK = (() => {
         S.mass = { l: 0.4, b: w / 2000, m: 0.009, u: k };
       }
     }
+    S.teilt = GGFTEIL.stelle(r.teil, r, s.id === 'teilen' ? u : null);
     // glue: the roller goes over the panel, white behind it
     const li = s.id.startsWith('leim-') ? s.i : 0,
       ro = li ? clamp(u / 0.46, 0, 1) : 0;
@@ -533,11 +538,11 @@ export const GGFBLOCK = (() => {
     r.rolle.visible = li > 0 && u < 0.5;
     if (li) {
       const z = r.auflage + li * 0.018 + 0.0006,
-        l = 0.8 * glatt(ro * 1.02);
+        l = (P.l / 1000) * glatt(ro * 1.02);
       r.leim.scale.set(max(0.001, l), 1, (w / 1000) * 0.985);
-      ort(XT + 0.4 - l / 2, YT, z, r.leim.position);
+      ort(XT + P.l / 2000 - l / 2, YT, z, r.leim.position);
       const quer = (w / 2000 - 0.07) * sin(ro * PI * 5);
-      ort(XT + 0.4 - l, YT + quer, z, r.rolle.position);
+      ort(XT + P.l / 2000 - l, YT + quer, z, r.rolle.position);
       r.rolle.rotation.y = PI / 2 + 0.25 * cos(ro * PI * 5);
     } else if (s.id === 'platten') setz(r.rolle, XT - 0.8, YT + 0.22, 0.2);
     GGFPRESSE.stelle(r.pr, S, nach, r.griff);
@@ -619,7 +624,7 @@ export const GGFBLOCK = (() => {
       vorher = S.t < r.tEins,
       // so many are off already
       ab = vorher ? -1 : k !== undefined ? k - 1 : S.t < r.tZwei ? P.n1 : S.t < r.tDrei + S.A.dKlotz ? P.n2 : P.n,
-      Hoehe = i => 800 - P.oben - i * P.hub, // what is left of the block under cut i
+      Hoehe = i => P.l - P.oben - i * P.hub, // what is left of the block under cut i
       fuss = i => (i > P.n2 ? ZB + KLOTZ : i > P.n1 ? ZB : 0),
       zBand = i => fuss(i) + (Hoehe(i) + 1) / 1000,
       PARK = MODSAEGE.masse(SAG).ruhe,
@@ -647,7 +652,7 @@ export const GGFBLOCK = (() => {
     setz(r.kopf, xK, 0, 0);
     setz(r.einheit, xK, 0, zK);
     S.saegt = k !== undefined && u < 0.58 && xK < r.xb + hb && xK > r.xb - hb - 0.01;
-    hoch(r.ganz, vorher ? 800 : Hoehe(k ?? ab));
+    hoch(r.ganz, vorher ? P.l : Hoehe(k ?? ab));
     // the slice over the kerf, then off to the pile; in the quick cuts the next one begins meanwhile
     const F = k !== undefined ? FHEBEN.wege(S.A.schritte, W.i, u, FA) : null,
       weg = F ? F.weg : 0,
@@ -659,7 +664,7 @@ export const GGFBLOCK = (() => {
     DU.visible = !vorher;
     if (!vorher) {
       const du = k === 0 ? weg : 1;
-      bogen(ort(r.xb, 0, 0.796, p1), ort(-0.62, -1.68, 0.012, p2), du, 0.14, DU.position);
+      bogen(ort(r.xb, 0, (P.l - 4) / 1000, p1), ort(-0.62, -1.68, 0.012, p2), du, 0.14, DU.position);
       DU.rotation.set(0.5 * sin(PI * du), 0.4 * du, 0);
     }
     const fliegt = (h, i, v) => {
@@ -872,6 +877,14 @@ export const GGFBLOCK = (() => {
         e.v.set((random() - 0.3) * 0.5, random() * 0.4, -(0.5 + random() * 1.1));
         e.z = 1;
       }
+    const tl = S.lauf ? GGFTEIL.span(R.teil) : null;
+    if (tl)
+      for (let k = 0; k < 7; k++) {
+        const e = Q.L[(Q.nr = (Q.nr + 1) % 500)];
+        ort(tl[0] + random() * 0.02, tl[1] - random() * 0.04, tl[2], e.p);
+        e.v.set(0.5 + random() * 0.8, 0.5 + random() * 0.7, 0.4 + random() * 0.9);
+        e.z = 1;
+      }
     const q = S.lauf ? GGFWERK.span(R.H) : null;
     if (q)
       for (let k = 0; k < 6; k++) {
@@ -938,6 +951,11 @@ export const GGFBLOCK = (() => {
       return blick([-2.1, 5.3, 2.9], [-2.1, -0.2, 0.5], 50);
     }
     const oben = R.auflage + (s.i || 0) * 0.018;
+    if (S.teilt) {
+      const T = GGFTEIL.blick(R.teil, u);
+      schnittZu(T[3]);
+      return blick(T[0], T[1], T[2]);
+    }
     if (s.id === 'platten') return blick([XT - 0.55 + 0.1 * sin(a * 0.3), YT + 1.75, 1.62], [XT, YT - 0.35, 0.5], 46);
     // the first panels close by, with one's own hands; then a step back, it goes faster
     if (s.kap === 'leimen' && s.i && s.i < 4) {
@@ -1123,7 +1141,7 @@ export const GGFBLOCK = (() => {
       leiste();
     }
     const motor = W.s.schnitt !== undefined && S.lauf,
-      werk = S.lauf && (W.s.kap === 'hand' || W.s.id === 'hobeln') ? GGFWERK.ton(R.H) : null;
+      werk = !S.lauf ? null : S.teilt ? GGFTEIL.ton(R.teil) : W.s.kap === 'hand' || W.s.id === 'hobeln' ? GGFWERK.ton(R.H) : null; // prettier-ignore
     if (werk && (werk.an || FTON.S.an)) FTON.lauf(werk);
     else if (motor || FTON.S.an)
       FTON.lauf({
@@ -1135,6 +1153,7 @@ export const GGFBLOCK = (() => {
         sauger: false,
         pumpe: false,
         nah: motor ? 0.8 : 0,
+        agg: motor ? GGFWERK.agg(R.H) : 0, // feat/natur-geraete
       });
     fahre(min(dt, 0.1));
     kamera();
@@ -1175,6 +1194,10 @@ export const GGFBLOCK = (() => {
       if (!S.key || !S.haende) return GGFHAND.aus();
       p1.set(-FMBLOCK.GRIFF.l, FMBLOCK.GRIFF.h, 0).applyQuaternion(S.key.quaternion).add(S.key.position);
       return GGFHAND.greifen(R.G, p1, dt, false, true);
+    }
+    if (S.teilt) {
+      GGFTEIL.leute(R.teil, dt);
+      return GGFHAND.aus();
     }
     if (S.saege && amSaegen(dt)) return GGFHAND.aus();
     const [weg, h] = gangJetzt(),
@@ -1509,6 +1532,7 @@ export const GGFBLOCK = (() => {
         rauch: B.holz === 'raeucher',
         presse: we.leimen === 'zwingen' ? 'zwingen' : 'rahmen',
         klotz: !!plan.klotz,
+        laden: o.laden, // (where the panels come from says how long they are)
         hobeln: we.format === 'hobel',
         fraese: we['planen-o'] === 'cnc',
         hand: FHANDW.schritte(B, we, id => MIN[id] || 0),

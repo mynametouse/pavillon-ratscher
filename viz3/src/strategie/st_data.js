@@ -235,7 +235,7 @@ export const STDATA = (() => {
   // the start: savings set aside for garden and workshop (assumption, adjustable later)
   const START_EUR = 2500;
 
-  // ---- power: two PV modules on the garage roof, a power station, the petrol generator (garden/garage_play.js GEN, 2,8 kW, 12 l) ----
+  // ---- power: two PV modules on the garage roof, a power station, the petrol generator (garden/garage_play.js GEN, 5,8 kW, 25 l) ----
   // Yield: kWh per kWp and day by month in South Thuringia (PVGIS, ~50,5° N, 30° south: about 980 kWh/kWp a year), scaled by the
   // cloud cover (clear: ×1,45, overcast: ×0,25 of the monthly mean).
   const POWER = {
@@ -244,8 +244,8 @@ export const STDATA = (() => {
     inverter: 2200, // W continuous
     pvDay: [0.85, 1.55, 2.6, 3.6, 4.0, 4.15, 4.05, 3.6, 2.85, 1.85, 0.95, 0.65],
     genW: 2800,
-    genL: 1.1, // litres per hour at load (garden/garage_play.js GEN_BURN)
-    src: 'PVGIS (EU JRC) für Südthüringen; Aggregat wie in der Garage (2,8 kW, gut 1 l/h)',
+    genL: 1.6, // litres per hour at load (garden/garage_play.js GEN_BURN)
+    src: 'PVGIS (EU JRC) für Südthüringen; Aggregat wie in der Garage (5,8 kW, rund 1,5 l/h)',
   };
   // machines: what they draw and burn, whether they are loud (the rules below) – real kinds of the machines in the workshop
   const MACHINES = {

@@ -17,6 +17,8 @@ export const GGFPRESSE = (() => {
   const { min, max, PI } = Math,
     { clamp, glatt, teil, mix, v3, ort, q4, AUFRECHT, setz, bogen, viele, ausNetz } = GGFKIT,
     Q = FPRESSE.M,
+    HV = 0.5, // the stand behind the table: there the panels wait, later the corner lies on it. So high, and so far behind that somebody has room between them
+    YV = 1.36,
     ZW = FMBLOCK.ZW,
     p1 = v3(),
     p2 = v3(),
@@ -34,7 +36,7 @@ export const GGFPRESSE = (() => {
   function bau(G, P, art, o) {
     const w = P.w / 1000,
       t = P.t / 1000,
-      r = Object.assign({ G, P, art, halt: t - 0.02 }, o), // (halt: the press is to press the panels, not the corner)
+      r = Object.assign({ G, P, art, halt: t - 0.02, x: FPRESSE.wo(art, P.l) }, o), // (halt: the press is to press the panels, not the corner)
       { XT, YT, XA, YA } = o,
       dazu = L => L.forEach(v => G.add(v.G || v));
     r.leisten = viele(ausNetz(FMBLOCK.leiste(r.halt), 'leiste'), 2);
@@ -63,7 +65,7 @@ export const GGFPRESSE = (() => {
       return r;
     }
     // ---- the frame: the table with its lower half, and its upper half in parts ----
-    G.add(setz(FSTOFF.gruppe(FMBLOCK.unten(w), 'unten'), XT, YT, 0));
+    G.add(setz(FSTOFF.gruppe(FMBLOCK.unten(w, P.l), 'unten'), XT, YT, 0));
     r.auflage = FMBLOCK.TISCH.h + FMBLOCK.AUFBAU;
     r.oben = r.auflage + t; // the stack's upper face: there the upper plate comes to lie
     r.hoch = r.oben + FMBLOCK.AUFBAU;
@@ -132,7 +134,7 @@ export const GGFPRESSE = (() => {
       hin = YT - w / 2 - H.luft - H.dick - H.leiste, // where the fixed jaws of the clamps across lie: at the ribs of the corner
       unten = ZW.h + ZW.lauf;
     // the corner stands there from the beginning; when all lie in it the battens come in front, a clamp across for each, only lightly. All of it goes with the clamps
-    bogen(ort(XT, YT, r.auflage, p1), ort(XT, YT - 0.98, 0.09, p2), fort, 0.3, r.anschlag.position);
+    bogen(ort(XT - 0.4 + r.P.l / 2000, YT, r.auflage, p1), ort(XT, YT - YV, HV, p2), fort, 0.3, r.anschlag.position); // prettier-ignore
     for (const [i, v] of [
       [0, 1],
       [1, -1],
@@ -157,7 +159,7 @@ export const GGFPRESSE = (() => {
     }
     for (const v of [r.leisten, r.quUnten, r.quOben]) v.zahl(2);
     // five beams lie below from the beginning, five come on top, from the middle outwards; then a clamp at either end of each
-    for (const [i, x] of ZW.x.entries()) {
+    for (const [i, x] of r.x.entries()) {
       const an = teil(um, i * 0.13, i * 0.13 + 0.42) - teil(los, 0.34 + i * 0.05, 0.54 + i * 0.05);
       r.balken.setz(i, ort(XT + x, YT, unten, p1));
       bogen(ort(XT + x * 0.5, YT + 0.62, r.oben - 0.1, p1), ort(XT + x, YT, r.oben + 0.0002, p2), an, 0.2, p1);
@@ -175,7 +177,7 @@ export const GGFPRESSE = (() => {
       const da = teil(zu, AN[b] - 0.005, AN[b] + 0.055) - teil(los, b * 0.06, 0.2 + b * 0.06),
         fest = zug(b, j, nach),
         q = v > 0 ? AUFRECHT : _q.set(0, 1, 0, 0);
-      ort(XT + ZW.x[b], YT + v * (w / 2 + ZW.luft + 0.3 * (1 - da)), unten, p1);
+      ort(XT + r.x[b], YT + v * (w / 2 + ZW.luft + 0.3 * (1 - da)), unten, p1);
       r.zwUnten.setz(j, p1, q, da > 0.02 ? 1 : 0.0001);
       p1.y += 0.03 * (1 - fest);
       r.zwOben.setz(j, p1, q, da > 0.02 ? 1 : 0.0001);
@@ -183,7 +185,7 @@ export const GGFPRESSE = (() => {
     r.zwUnten.zahl(10);
     r.zwOben.zahl(10);
     if (zu > 0.001 && zu < 0.995 && los === 0) {
-      const D = dran(r, zu, ZW.x),
+      const D = dran(r, zu, r.x),
         h = r.hoch + 0.18, // the middle of the handle
         y = w / 2 + ZW.luft - 0.055;
       for (const [i, k] of r.keys.entries()) {
@@ -193,7 +195,7 @@ export const GGFPRESSE = (() => {
       }
       S.zwei = { x: D.x, y, z: h, keys: r.keys, da: [true, true], geht: D.gang < 1 };
     }
-    S.kraft = ZW.x.map((_, b) => (zug(b, 2 * b, nach) + zug(b, 2 * b + 1, nach)) / 2);
+    S.kraft = r.x.map((_, b) => (zug(b, 2 * b, nach) + zug(b, 2 * b + 1, nach)) / 2);
   }
   // ---------------------------------------------------------------- the frame ----------------------------------------------------------------
   const _sk = v3(1, 1, 1);
@@ -225,7 +227,7 @@ export const GGFPRESSE = (() => {
       oben = r.oben + bz + Q.balken;
     for (let i = 0; i < 5; i++) {
       const k = teil(um, 0.36 + i * 0.055, 0.54 + i * 0.055) - teil(los, 0.34 + i * 0.05, 0.5 + i * 0.05);
-      r.balkenO.setz(i, lage(Q.x[i], 0, 0, bz, k, 0.24));
+      r.balkenO.setz(i, lage(r.x[i], 0, 0, bz, k, 0.24));
     }
     r.balkenO.zahl(5);
     for (const [j, [b, v]] of MUTTER.entries()) {
@@ -235,14 +237,14 @@ export const GGFPRESSE = (() => {
         q = v > 0 ? AUFRECHT : _q.set(0, 1, 0, 0),
         // the nut: by hand down onto its steel while the rod is there, and a last bit with the key
         auf = 0.012 * (1 - teil(um, 0.86 + j * 0.01, 0.94 + j * 0.006)) + 0.012 * teil(los, 0.04, 0.12);
-      r.stangen.setz(j, ort(XT + Q.x[b], y, unten, p1), q, da);
-      r.scheiben.setz(j, ort(XT + Q.x[b], y, oben, p1), q, da);
-      ort(XT + Q.x[b], y, oben + auf, p1);
+      r.stangen.setz(j, ort(XT + r.x[b], y, unten, p1), q, da);
+      r.scheiben.setz(j, ort(XT + r.x[b], y, oben, p1), q, da);
+      ort(XT + r.x[b], y, oben + auf, p1);
       r.muttern.setz(j, p1, _qm.setFromAxisAngle(HOCH, -(zug(b, j, nach) * 5 + auf * 400)), da);
     }
     for (const v of [r.stangen, r.scheiben, r.muttern]) v.zahl(10);
     // ---- so that nothing swims away: the corner from the beginning, now two battens in front, each with a wedge against its rod ----
-    bogen(ort(XT, YT, r.auflage, p1), ort(XT, YT - 0.98, 0.09, p2), fort, 0.3, r.anschlag.position);
+    bogen(ort(XT - 0.4 + r.P.l / 2000, YT, r.auflage, p1), ort(XT, YT - YV, HV, p2), fort, 0.3, r.anschlag.position); // prettier-ignore
     const y0 = YT + w / 2 + 0.0006 + H.leiste,
       luecke = YT + Q.y - Q.stange / 2 - y0, // between batten and rod
       block = max(0, luecke - FMBLOCK.KEIL),
@@ -277,7 +279,7 @@ export const GGFPRESSE = (() => {
     const zeigt = zu > 0.001 && zu < 0.995 && los === 0;
     for (const k of r.keys) k.visible = zeigt;
     if (zeigt) {
-      const { b, x, k, gang } = dran(r, zu, Q.x),
+      const { b, x, k, gang } = dran(r, zu, r.x),
         auf = (b ? 1 - teil(gang, 0.55, 1) : 1 - teil(k, 0, 0.1)) + (b < 4 ? teil(k, 0.93, 1) : 0),
         // back and forth: it ratchets on the way back
         hub = k * 2.6,
@@ -291,7 +293,7 @@ export const GGFPRESSE = (() => {
       S.key = selbst ? r.keys[0] : null;
       S.zwei = { x, y: Q.y, z: oben + FMBLOCK.GRIFF.h, keys: r.keys, da: [!selbst, true], geht: gang < 1 };
     }
-    S.kraft = Q.x.map((_, b) => (zug(b, 2 * b, nach) + zug(b, 2 * b + 1, nach)) / 2);
+    S.kraft = r.x.map((_, b) => (zug(b, 2 * b, nach) + zug(b, 2 * b + 1, nach)) / 2);
   }
   // ---------------------------------------------------------------- the eye ----------------------------------------------------------------
   function blick(r, s, u) {
@@ -316,5 +318,5 @@ export const GGFPRESSE = (() => {
       return [[XT - 0.85 + 1.2 * u, YT + 1.95, 1.62 + 0.1 * u], [XT, YT, auflage + t / 2.4], 44, 'trocken'];
     return null;
   }
-  return { bau, stelle, blick };
+  return { bau, stelle, blick, HV, YV };
 })();

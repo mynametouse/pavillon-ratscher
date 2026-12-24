@@ -807,7 +807,7 @@ export const VSSBAU = (() => {
       dose(K, x, f + 0.012, 1.17);
     }
     K.phase(2);
-    const nA = o.sys === '48x2' ? 2 : 1;
+    const nA = String(o.sys).startsWith('48x2') ? 2 : 1;
     // outside: its compartment, 4 cm of wood fibre round it, a mat with a thin wire under it (the front panel stands beside it while one looks)
     if (o.schrank) {
       K.teil('Akkufach');

@@ -51,7 +51,7 @@ export const FHANDW = (() => {
     const weg = (R.b - B.b) / 2;
     if (wege.format !== 'hobel')
       dazu('saeumen', 'saege', 10, m('format'), 'Vier Seiten auf der Tischkreissäge', `Die Schiebelade hält den Winkel. Rundum ${komma(weg) === '1' ? 'geht ein Millimeter' : `gehen ${komma(weg)} Millimeter`} weg.`); // prettier-ignore
-    dazu('fase', 'tisch', 7.5, m('kante'), rund ? 'Kanten runden' : 'Kanten anfasen', `Akku-Kantenfräse: Das Kugellager rollt an der Seite entlang, gegen den Uhrzeiger.`); // prettier-ignore
+    dazu('fase', 'tisch', 7.5, m('kante'), rund ? 'Kanten runden' : 'Kanten anfasen', `Die Kantenfräse: Das Kugellager rollt an der Seite entlang, gegen den Uhrzeiger.`); // prettier-ignore
     if (B.rille) {
       const r = wege.rille === 'rahmen';
       dazu('rille', 'tisch', r ? 8.5 : 10.5, m('rille'), r ? 'Saftrille: Die Schablone sitzt von selbst' : 'Saftrille mit der Schablone', r ? 'Vier Anschläge unten am Rahmen: kein Ausrichten, keine Zwingen.' : 'Ausrichten, mit zwei Zwingen halten. Innen herum mit dem Uhrzeiger.', { rahmen: r }); // prettier-ignore
@@ -147,6 +147,7 @@ export const FHANDW = (() => {
     o.rille = nach('rille') ? 1 : 0;
     return o;
   }
+  const SAUGER = [500, 700]; // the vacuum behind the bench, seen from the board's middle (gg/gg_fertigung_hand.js)
   // where the hand tool lies while it is not needed: on the table beside the board, to the right of the one who stands there
   const ruhe = B => [-(B.l / 2 + 145), 46];
   function zeugWeg(B, o, u, [a0, a1, b0, b1], start, ende, zAn) {
@@ -346,7 +347,8 @@ export const FHANDW = (() => {
         Z.y = p[1] + p[3] * R;
         Z.z = h;
       }
-      Z.dreh = u < 0.12 ? 0 : 2 * PI * k;
+      // (V34: its base is square: he keeps the cord behind it instead of turning with the edge)
+      Z.dreh = 0.32 * sin(2 * PI * k);
       F.fase = k;
       Z.an = teil(u, 0.06, 0.1) - teil(u, 0.9, 0.94);
       const da = k > 0 && k < 1;
@@ -381,7 +383,7 @@ export const FHANDW = (() => {
         Z.y = p[1];
         Z.z = oben;
       }
-      Z.dreh = PI - 2 * PI * k;
+      Z.dreh = -0.3 * sin(2 * PI * k);
       F.rille = k;
       Z.an = teil(u, T[2] + 0.04, T[3]) - teil(u, T[4], T[4] + 0.04);
       const da = k > 0 && k < 1;
@@ -431,6 +433,8 @@ export const FHANDW = (() => {
         }
       }
       Z.an = erst ? teil(u, 0.04, 0.09) - teil(u, T[3], T[3] + 0.04) : 1;
+      // (V34: its tail with hose and cord looks towards the vacuum behind the bench, away from him)
+      Z.dreh = 0.62 * Math.atan2(SAUGER[0] - Z.x, SAUGER[1] + Z.y);
       const w = { g120: ['trommel', 'k120'], k150: ['rau', 'k150'], k240: ['k150', 'k240'], k320: ['k240', 'fein'] }[
         s.id
       ];
