@@ -313,3 +313,5 @@ Mit Saftrille und Schweizer Kante: 75, 88 und 106 Minuten, 47,02, 61,78 und 86,9
 Geschätzt bleiben alle Minuten, der Ölverbrauch (0,3 l je m²) und wie lange Bänder, Scheiben, Fräser und Sägeband halten. Am meisten hängt an den Minuten, am Stundensatz und daran, wie viele gute Bretter ein Block gibt. Nicht enthalten: Versand, Gebühren, Steuern, Kauf und Reparatur der Maschinen, Kleinkram wie Lappen und Handschuhe.
 
 Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege gehen auf, Handgriffe, Extras, Ausschuss, eine Zahl überall), `natur_fertigung:kette` (Tafel, Posten, Schalter, gute Bretter).
+
+**V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
