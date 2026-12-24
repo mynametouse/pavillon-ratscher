@@ -100,9 +100,22 @@ with lib.browser() as b:
         for _ in range(80):
             if E("GGFBLOCK.rig.hirn.fertig && GGFBLOCK.rig.dunkel.fertig && !!GGFBLOCK.rig.langDa"): break
             steps(2)
-        an('platten', 0.7); fig = E("!!(window.AVATAR && AVATAR.ready)"); hd = lambda was: not fig or J("[GGFHAND.S.was, GGFHAND.S.da]") == [was, 1]
+        an('platten', 0.7); fig = E("!!(window.AVATAR && AVATAR.ready)"); hd = lambda was: not fig or (lambda q: q[0] == was and q[1] > 0.99)(J("[GGFHAND.S.was, GGFHAND.S.da]"))
         an('leim-1', 0.2, name='leim'); ck('one’s own hand holds the roller', hd('greifen'), str(J("[GGFHAND.S.was, GGFHAND.S.da]"))); an('leim-2', 0.85, 22, 'platte_drauf'); ck('both hands lay the panel down', hd('tragen'), str(J("[GGFHAND.S.was, GGFHAND.S.da]"))); an('zwingen', 0.6); an('zwingen', 1.0, name='zwingen_fest'); an('trocknen', 0.5)
-        an('heben', 0.4); an('heben', 0.72, 14, 'heben_2'); an('keile', 0.95); an('gerade', 0.45); an('scheibe-1', 0.42); an('scheibe-1', 0.8, 16, 'scheibe_ab'); an('scheibe-12', 0.45); an('scheibe-21', 0.5); an('stapel', 0.5)
+        # V28c: two carry the block from the table into the saw, tip it up between them, one holds it while the other drives in the wedge
+        for _ in range(240):
+            if not fig or E("GGFZWEI.da()"): break
+            steps(1); time.sleep(0.25)
+        zwei = E("GGFZWEI.da()"); LAGE = "GGFZWEI.WER.map(w => { const f = GGHAND.figur(w); return [f.g.visible, +(f.mess.hand || 0).toFixed(3), Math.round(f.mess.gelenk || 0)]; })"
+        if not zwei: print('note: the two are not loaded', flush=True)
+        for u, name in ((0.27, 'heben'), (0.55, 'heben_gehen'), (0.84, 'heben_kippen'), (0.985, 'heben_steht')):
+            an('heben', u, 16, name)
+            if zwei: a = J(LAGE); ck(f'two carry it ({name}): four hands on its edges, none of one’s own', all(q[0] and q[1] < 0.02 and q[2] < 40 for q in a) and not E("GGFHAND.S.da"), json.dumps(a))
+        an('keile', 0.28, 16)
+        if zwei: a = J(LAGE); ck('one holds it, one is on his knees at the wedge', a[1][0] and a[1][1] < 0.02 and a[0][0] and E("GGFBLOCK.rig.keil.visible"), json.dumps(a))
+        an('keile', 1.0, 20, 'keile_fertig')
+        if zwei: ck('the wedge is in, both are gone, the saw stands before the block again', E("Math.abs(GGFBLOCK.rig.keil.position.y - 0.5) < 1e-6 && GGFBLOCK.rig.kopf.position.x > 1") and not any(q[0] for q in J(LAGE)), json.dumps(J(LAGE)))
+        an('gerade', 0.45); an('scheibe-1', 0.42); an('scheibe-1', 0.8, 16, 'scheibe_ab'); an('scheibe-12', 0.45); an('scheibe-21', 0.5); an('stapel', 0.5)
         s = J("(() => { const r = GGFBLOCK.rig; return { ganz: r.ganz.userData.mm, stapel: r.stapel.G.children[0].count }; })()"); ck('twenty-one blanks on the pile, five and a half centimetres left in the frame', s['stapel'] == 21 and 50 < s['ganz'] < 60, json.dumps(s))
         E("GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'stapel').t0 + 5.6); GGFBLOCK.lauf(true); 0"); steps(20); t = E("(document.querySelector('#ggfblock .ggf-schluss') || {}).innerText"); seite('block_halt'); ck('there it waits: into the router, or on', E("GGFBLOCK.S.halt") == 'fraesen' and 'Einen Rohling fräsen' in t and 'räuchern' in t, str(t))
         an('kiste', 0.35); an('kiste', 0.98, name='kiste_voll'); an('schale', 0.38); an('schale', 0.85, 14, 'schale_hinein'); an('nacht', 0.12); an('nacht', 0.75, name='nacht_spaet'); d = E("GGFBLOCK.S.dunkel"); ck('it darkens over night', 0.8 < d <= 1, str(d)); an('auf', 0.55); an('heraus', 0.8, 34); an('oelen', 0.5); ck('the cloth goes with the hand, on the beams', hd('greifen') and E("GGFBLOCK.rig.brett.position.y > GGFBLOCK.rig.auflage"), str(J("[GGFHAND.S.was, GGFHAND.S.da]"))); an('fertig', 0.8, 34)
@@ -115,7 +128,7 @@ with lib.browser() as b:
         zu('planen-A', 0.7, 26); seite('block_fraese_planen'); zu('kontur-A', 0.55, 30); r = E("GGFRAESE.S.saum.steht()"); seite('block_fraese_besaeumen'); bild('block_fraese_besaeumen_nah'); ck('the cutter goes round and takes the rough rim away', 0.3 < r < 0.98, str(r))
         zu('kontur-B', 0.98, 20); seite('block_fraese_rest'); r = E("GGFRAESE.S.saum.steht()"); ck('turned over, the rest goes too', r < 0.05, str(r))
         E("GGFRAESE.springe(GGFRAESE.S.prog.t - 0.2); GGFRAESE.tempo(10); GGFRAESE.lauf(true); 0"); steps(62); seite('block_fraese_fertig'); klick('#ggfraese [data-f="weiter"]'); warte(1.4, 12); a = J("[GGFBLOCK.S.an, GGFRAESE.S.an, GGFBLOCK.wo.s.kap]"); ck('… and on with the story: the box', a == [True, False, 'rauch'], json.dumps(a))
-        pg.keyboard.press('Escape'); steps(4); warte(0.8, 6); p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, flush=True); ck('Esc closes it', not J("GGFBLOCK.S.an") and not E("document.body.dataset.ggfblock"))
+        pg.keyboard.press('Escape'); steps(4); warte(0.8, 6); p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, flush=True); ck('Esc closes it', not J("GGFBLOCK.S.an") and not E("document.body.dataset.ggfblock") and not E("GGFZWEI.an"))
         # light oak: where it waits it offers the box, too
         E("Object.assign(GGFKETTE.Z.B, { holz: 'eiche' }); GGFKETTE.merke(); 0"); oeffne(); klick('#ggfertigung [data-akt="block"]'); warte(1.2, 10); ck('light oak has no night in the box', J("GGFBLOCK.S.A.kapitel.map(k => k.id)") == ['leimen', 'saegen', 'fraesen', 'oel'], json.dumps(J("GGFBLOCK.S.A.kapitel.map(k => k.id)")))
         E("GGFBLOCK.springe(GGFBLOCK.S.A.schritte.find(q => q.id === 'stapel').t0 + 5.6); GGFBLOCK.lauf(true); 0"); steps(20); klick('#ggfblock [data-holz="raeucher"]'); warte(1.6, 14); a = J("[GGFBLOCK.S.an, GGFBLOCK.S.B.holz, GGFBLOCK.wo.s.kap, GGFKETTE.Z.B.holz]"); ck('… unless one wants it smoked: on it goes at the box, and the sheet knows', a == [True, 'raeucher', 'rauch', 'raeucher'], json.dumps(a)); pg.keyboard.press('Escape'); steps(4); warte(0.8, 6)

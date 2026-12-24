@@ -10,6 +10,7 @@
 //   FBLOCK.bedarf(L)         [{ B, n }] so many boards → blocks, panels, glue, boards that come out
 //   FBLOCK.tief(h) .dunkel(h) .durch(H)     smoking: how deep after h hours, how dark (0 … 1), hours until a board H thick is dark all through
 //   FBLOCK.ablauf(B, { rauch, stunden })    what one watches (gg/gg_fertigung_block.js): { schritte, d, kapitel }        .stelle(P, t, out)
+import { FHEBEN } from './fert_heben.js';
 export const FBLOCK = (() => {
   const { min, max, round, floor, ceil, sqrt, exp } = Math;
   const PLATTE = { d: 18, l: 800, breiten: [200, 300, 400, 500, 600] };
@@ -132,10 +133,18 @@ export const FBLOCK = (() => {
     dazu('leimen', 'trocknen', 5, TROCKEN, '4 Stunden trocknen', `${komma(P.leim / 1000, 2)} kg Leim in ${P.fugen} Fugen. Der Block bleibt so lange in den Zwingen.`, { warten: true }); // prettier-ignore
     // ---- blank after blank ----
     dazu('saegen', 'loesen', 2.5, 6, 'Zwingen ab', 'Leimperlen mit dem Stecheisen abstoßen, sie machen das Sägeband stumpf.', { hand: true }); // prettier-ignore
-    dazu('saegen', 'heben', 6.5, 5, 'Zu zweit in die Säge stellen', `Hochkant, ${round(P.kilo)} Kilo. Aus den Knien heben, einer führt, einer setzt ab.`, { hand: true }); // prettier-ignore
-    dazu('saegen', 'keile', 2.6, 3, 'Unten festkeilen', 'Im Rahmen, der niedriger ist als der letzte Schnitt.', {
-      hand: true,
-    });
+    dazu('saegen', 'heben', FHEBEN.ZEIT.steht, 5, 'Zu zweit in die Säge stellen', `Hochkant, ${round(P.kilo)} Kilo. Aus den Knien heben, einer führt, einer setzt ab.`, { hand: true }); // prettier-ignore
+    dazu(
+      'saegen',
+      'keile',
+      FHEBEN.ZEIT.bereit - FHEBEN.ZEIT.steht,
+      3,
+      'Unten festkeilen',
+      'Einer hält, einer keilt. Der Rahmen ist niedriger als der letzte Schnitt.',
+      {
+        hand: true,
+      }
+    );
     dazu('saegen', 'gerade', 7, 3, 'Oben gerade schneiden', 'Eine dünne Scheibe weg, dann ist der Block oben eben und rechtwinklig.', { schnitt: 0 }); // prettier-ignore
     for (let i = 1; i <= P.n; i++)
       dazu('saegen', 'scheibe-' + i, i < 3 ? 7.4 : max(0.9, 2.6 - i * 0.2), 1.3, `Rohling ${i} von ${P.n}`, i < 3 ? `Die Säge ${komma(P.hub / 10)} cm tiefer: ${komma(P.dicke / 10)} cm Holz und der Schnitt. Dann durchschieben und abnehmen.` : `Jeder ${komma(P.dicke / 10)} cm dick, 3 mm mehr als das fertige Brett.`, { schnitt: i, hand: i < 3 }); // prettier-ignore

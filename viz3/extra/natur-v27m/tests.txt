@@ -1,5 +1,5 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V28b: die Vorführung findet auch im vollen Garten Platz; Fräse, Kette, Aufstellen
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V28c: zwei tragen den Block in die Säge; dazu der Baufilm, dessen Leute sie leiht
 natur_fertigung:block
 natur_fertigung:fraese
-natur_fertigung:kette,brett
-natur_fertigung:einrichten
+garten_schau
+natur_trupp

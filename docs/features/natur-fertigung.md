@@ -18,6 +18,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
   2,8 / 3,3 / 3,8 cm eine Scheibe, 2 mm Sägeschnitt, mindestens 4 cm bleiben im Rahmen: 25, 21 und 18 Rohlinge, 34, 56 und 86 kg. Ein Brett bleibt nicht so breit wie die Platte: Rundum geht mindestens 1 mm weg, aus 40 cm werden 39,8.
 - **Vom Block zum Brett zuschauen** (`gg/gg_fertigung_block.js`, GGFBLOCK): Neben der Werkstatt steht für diese Zeit ein Hof mit Leimtisch, Blockbandsäge und Räucherkiste, nichts davon kommt in den Entwurf. Fünf Kapitel mit einem Klick: Leimen, Sägen, Fräsen (die Portalfräse nimmt einen der Rohlinge und gibt
   die Geschichte danach zurück), Räuchern, Ölen. Man sieht den Leim aus den Fugen quellen, die Säge Scheibe für Scheibe tiefer gehen, den Stapel wachsen, das Holz über Nacht dunkel werden.
+- **Zu zweit heben** (V28c): Der Leimtisch steht in einer Linie mit dem Sägebett. Zwei kommen von beiden Seiten, fassen den Block an den langen unteren Kanten, gehen neben dem Bett her und kippen ihn auf: Was hinten lag, geht hoch, das vordere Ende sinkt in den Rahmen. Einer hält, einer keilt mit drei Schlägen, erst dann kommt die Säge vom hinteren Ende über den Block zurück. Seine Breite liegt damit quer zum Bett, das Band geht langsam durch die 25 cm. Sind die beiden noch nicht geladen, heben wie bisher die eigenen Hände.
 - **Das Muster ist das echte:** jede Reihe eine Platte von 18 mm, darin die Stäbe von rund 4 cm, dieselben auf allen Brettern eines Blocks. Neu: Buche, und Streifen (jede vierte Platte aus anderem Holz; Buche bleibt beim Räuchern hell).
 - **Die Fräse besäumt selbst:** Schaftfräser Ø 8 auf Platz 5, auf der ersten Seite bis 12,8 mm über den Tisch (Anschlag und Spanner sind 12 mm hoch), der Rest nach dem Wenden. Der raue Rand mit vorstehenden Platten und Leim (`fert/fert_rand.js`, FRAND) verschwindet dort, wo der Fräser war. Rund 5 Minuten Maschine mehr,
   dafür 5 Minuten Kreissäge weniger. `FBAHN.programm(B, { rand: false })` rechnet ohne.
@@ -81,6 +82,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 | `fert/fert_weg.js` (FWEG) | der Gang durch die Halle: welcher Schritt an welcher Maschine, wo man steht (freie Sicht), der Weg dazwischen |
 | `fert/fert_typen.js` (FERTIGUNG), `fert_stoff.js`, `fert_ton.js` | Typen für den Katalog, Stoffe, Ton |
 | `fert/fert_blick.js` (FBLICK), `fert_wort.js` (FWORT), `fert_spaene.js` (FSPAENE) | von wo man der Fräse zusieht (nie durch ihren Bildschirm, ein Einheitentest hält es fest); was sie gerade tut, in einem Satz; Späne im Wirbel der Bürste |
+| `fert/fert_heben.js` (FHEBEN), `gg/gg_fertigung_zwei.js` (GGFZWEI) | V28c: der Block vom Tisch in die Säge: wo er in welcher Sekunde ist, wie weit gekippt, wo die beiden stehen, Keil und Säge; die zwei selbst (`GGSCHAU.wer` leiht sie aus dem Baufilm, `F.spur = false`: Sie treten keinen Pfad in den Rasen) |
 | `gg/gg_fertigung_haende.js` (GGFHAND), `gg_fertigung_schirm.js` (GGFSCHIRM) | die eigenen Hände: tragen, Spanner mit dem Schlüssel drehen, tippen; der Bildschirm mit Achsen, Schritt, Weg auf dem Brett und den Feldern zum Eintippen |
 | `gg/gg_fertigung.js` | Werkzeug und Fenster `#ggfertigung` (Regel von `natur-menue`: `GG.melde`), Aktionen zu Fuß |
 | `gg/gg_fertigung_kette.js`, `_platz.js`, `_weg.js`, `_brett.js`, `_fraese.js`, `_arm.js` | Blatt, Einrichten, Dem Holz folgen, Entwurf, Fräse bei der Arbeit, Greifarm |
@@ -110,7 +112,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 ## Noch offen
 
 - Eigene Zahlen von Falko: eine Woche mitmessen, dann stimmt die Rechnung für ihn.
-- Zu zweit wird der Block gehoben, zu sehen ist dabei niemand. Auch beim Abnehmen der Rohlinge und beim Einstellen in die Kiste gehen die Dinge von selbst: Dort steht man zu weit weg für die eigenen Arme.
+- Beim Abnehmen der Rohlinge und beim Einstellen in die Kiste gehen die Dinge noch von selbst: Dort steht man zu weit weg für die eigenen Arme. Die beiden vom Heben könnten das übernehmen.
 - Fräsen und Schleifen nach der Fräse zeigt die Geschichte nicht einzeln: Sie geht vom fertigen Fräsen gleich zur Räucherkiste.
 - Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht. Ein Messprogramm für den Funk-Taster ebenso wenig, das steht auch so im Blatt.
 - Um Arm und offene Fräse gehört in echt ein Zaun oder ein Lichtvorhang. Die Texte sagen es, gezeichnet ist er nicht.
@@ -123,7 +125,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 Im Browser: `viz3/test/natur_fertigung.py` mit den Teilen `block` (die ganze Geschichte, die Fräse als Kapitel, Einkaufsrechner), `fraese`, `kette`, `brett` (Grenzen, Eintippen, Rüstblatt auch als PDF), `einrichten` (mit Greifarm und dem Gang durch die Halle).
 
-Einheitentests in `viz3/test/unit/`: `fert_block` (Falkos Zahlen, Ablauf, Muster, Besäumen ohne Rest, Kette), `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle: Maße auf den Millimeter, kein Teil steckt in einem anderen, nichts schwebt), `fert_fraese_lauf` (das ganze Programm gegen die Körper: vom ersten bis zum letzten Weg stößt nichts an),
+Einheitentests in `viz3/test/unit/`: `fert_block` (Falkos Zahlen, Ablauf, Muster, Besäumen ohne Rest, Kette), `fert_heben` (der Block geht durch nichts hindurch, niemand läuft durch Bett, Tisch oder den anderen), `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle: Maße auf den Millimeter, kein Teil steckt in einem anderen, nichts schwebt), `fert_fraese_lauf` (das ganze Programm gegen die Körper: vom ersten bis zum letzten Weg stößt nichts an),
 `fert_blatt` (Grenzen in Sätzen, Rüstblatt, Lageskizze), `fert_arm` (Reichweite, das Brett kommt genau in die Ecke, nichts stößt an Portal, Tisch, Magazin oder Säule).
 
 ## Für den Lead
@@ -139,3 +141,5 @@ Einheitentests in `viz3/test/unit/`: `fert_block` (Falkos Zahlen, Ablauf, Muster
 **V28a online seit 23.12.2026, 23:55** (23d2591e8): Prüfpaket 51455615515, Prüfen 51455615733, Feature 51455615264.
 
 **V28b online seit 24.12.2026, 00:57** (7a48dff95): Prüfpaket 51465946113, Prüfen 51465946072, Feature 51465945990.
+
+**V28c online seit 24.12.2026, 01:35** (5a3737c7d): Prüfpaket 51471937521, Prüfen 51471937566, Feature 51471941355.
