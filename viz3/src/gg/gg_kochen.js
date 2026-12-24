@@ -881,13 +881,13 @@ export const GGKOCHEN = (() => {
           sch = floor(takt);
           G.ton('hack', 0.75);
         }
-        // the blade a little across, as one holds it: so one sees it, too
+        // the blade a little across and leaning over the slices: so one sees its side
         const h = auf(C, x + 0.05, 0.046 + 0.045 * hub, 0.125);
         greif(C, 'R', h, 'grip');
         C.messer.position.copy(h);
         C.messer.rotation.set(0, C.r + 0.34, 0);
         C.messer.rotateX(-0.06 - 0.24 * hub);
-        C.messer.rotateZ(0.3);
+        C.messer.rotateZ(-0.42);
         // the other hand steadies the rest, its fingers behind the blade
         greif(C, 'L', auf(C, max(-0.13, x - 0.075), 0.045 + m.r * 0.8, 0.012), 'relax');
         schau(C, C.b, dt, 0.06);

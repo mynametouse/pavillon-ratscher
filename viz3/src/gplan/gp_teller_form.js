@@ -681,11 +681,20 @@ export const GPTELLER = (() => {
       const P = [],
         C = [];
       Z.forEach((z, i) => {
-        P.push([s * 0.0012, O[i], z], [s * 0.001, (O[i] + U[i]) / 2, z], [0, U[i], z]);
+        P.push([s * 0.0016, O[i], z], [s * 0.0012, (O[i] + U[i]) / 2, z], [0, U[i], z]);
         C.push(hell(st, 0.92), st, sch);
       });
       stueck(G, M, P, aussen(P, gitter(4, 2), [-s, -0.01, -0.14]), C);
     }
+    // its back: from above one looks right at it
+    const R0 = Z.flatMap((z, i) => [-1, 1].map(s => [s * 0.0016, O[i], z]));
+    stueck(
+      G,
+      M,
+      R0,
+      aussen(R0, gitter(4, 1), [0, -1, -0.14]),
+      R0.map(() => hell(st, 1.06))
+    );
   });
   // a cooking pot for the stove, enamel with two ears; o.c what is in it, o.voll how high
   const KT = { r: 0.105, h: 0.12 };
