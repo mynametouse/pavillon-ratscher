@@ -1438,6 +1438,8 @@ export const GGFBLOCK = (() => {
           we.saegen
         ).plan || {};
     if (we['planen-o'] !== 'cnc') B.mehr = we.zugabe || 0; // (so many millimetres thicker the blanks are sawn)
+    // (a table saw leans no further than 45 degrees: a flatter bevel is for the router)
+    if (we.schweizer !== 'cnc' && B.winkel < 45) Object.assign(B, { winkel: 45, flach: true });
     const MIN = Object.fromEntries(FABLAUF.rechne({ B, wege: we, plan: o.plan }).schritte.map(q => [q.id, q.m])),
       A = (S.A = FBLOCK.ablauf(B, {
         rauch: B.holz === 'raeucher',
