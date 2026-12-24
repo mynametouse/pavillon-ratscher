@@ -268,8 +268,8 @@ export const WPREIN = (() => {
       o: {},
       masse: () => ({ w: 1.0, d: 0.8, h: 0.65 }),
       frei: () => ({ flaechen: [person(1.0, 0.8, 0.7)], op: [0, 0.8], ein: [0, 0.8], aus: [0, 0.8] }),
-      // what it gives (the text at the generator says 2.8 kW: garden/garage_play.js)
-      technik: () => ({ kw: 0, gibt: 2.8, volt: 230, anlauf: 1, luft: 0, db: 95, kg: 45, preis: [350, 900], quelle }),
+      // what it gives (the text at the generator says the same: garden/garage_play.js; V34: his is a petrol one of 5.8 kW, one phase, a tank of 25 litres)
+      technik: () => ({ kw: 0, gibt: 5.8, volt: 230, anlauf: 1, luft: 0, db: 95, kg: 80, preis: [690, 690], quelle }),
     },
     'ws-werkbank': {
       name: 'Werkbank',

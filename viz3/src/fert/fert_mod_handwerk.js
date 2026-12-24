@@ -1,10 +1,12 @@
 // ===================== V30: the tools one holds in the hand, and what holds the board (FMWERK, pure) =====================
-// For the way they work today (Falko, 24.12.2026, 12:15): a small cordless router with a chamfering and a round-nose cutter, the template for the juice groove, a random orbital
-// sander with its hose, sponge, the sled of the table saw, battens with points to dry on. Nets of triangles (fert/fert_netz.js) in metres; x along the width, +y the front, z up.
+// For the way they work today (Falko, 24.12.2026, 12:15): a slim router with a cord, a chamfering and a round-nose cutter, the template for the juice groove, a flat random orbital
+// sander, sponge, the sled of the table saw, battens with points to dry on; cord and hose hang by themselves (fert/fert_kabel.js). Nets of triangles (fert/fert_netz.js) in metres; x along the width, +y the front, z up.
 // Nobody's name or colours on any of them.
 //   FMWERK.fraese(B)       'fraese': its zero is the cutter's axis at the underside of its base; 'fase', 'kehl' the two cutters, 'spann' what flies
 //   FMWERK.schablone(B, rahmen)   'schablone': its zero is the middle of the board's upper face; rahmen: with four stops round the board, it falls into place
-//   FMWERK.schleifer()     'schleifer': zero in the middle of its disc, 'schlauch' the hose        .schwamm()   .hobel()   the planer, zero at its knife
+//                          .FR its height, half its base, how thick it is where one holds it, how high that is; .KORD where the cord leaves it [place, direction]
+//   FMWERK.schleifer()     'schleifer': zero in the middle of its disc, its tail to the back; .SL its height, .ROHR and .KORD2 where hose and cord leave it
+//   FMWERK.schwamm()   .hobel()   the planer, zero at its knife
 //   FMWERK.schlitten(l)    'schlitten': zero at the blade's line on the table, it lies to its left (−x); .LADE how thick it is
 //   FMWERK.spitzen(l)      'spitzen': two battens, points up, l long; zero on the points, .SPITZ over the table
 //   FMWERK.tisch()         'tisch' the bench all this is done on, 'matte' the mat that keeps the board from sliding, 'sauger' the vacuum behind it; .TISCH its measures
@@ -13,7 +15,7 @@ import { FNETZ } from './fert_netz.js';
 import { FMBLOCK } from './fert_mod_block.js';
 export const FMWERK = (() => {
   const C = FMBLOCK.C,
-    { max } = Math,
+    { max, abs } = Math,
     HAND = {
       dunkel: '#2b3034',
       hell: '#8d9599',
@@ -24,29 +26,84 @@ export const FMWERK = (() => {
     };
   const LADE = 0.012,
     PLATTE = 0.012; // the template's plate
+  // a piece of a tube's wall between two angles (0: +x, against the clock), closed all round
+  function schale(N, ri, ra, z0, z1, w0, w1, col) {
+    N.dreh('z', [0, 0, 0], [[ri, z0], [ra, z0], [ra, z1], [ri, z1], [ri, z0]], col, { seg: 30, von: w0, bis: w1 }); // prettier-ignore
+    for (const [w, s] of [
+      [w0, 1],
+      [w1, -1],
+    ]) {
+      const c = Math.cos(w),
+        d = Math.sin(w);
+      N.flach([[ri * c, ri * d, z0], [ra * c, ra * d, z0], [ra * c, ra * d, z1], [ri * c, ri * d, z1]], col, [(ri * c - s * d) * 0.9, (ri * d + s * c) * 0.9, (z0 + z1) / 2]); // prettier-ignore
+    }
+  }
+  // V34 (Falko, 24.12.2026, 16:29: „damit es eben der Originale ist“): the slim router with a cord. 550 W, 1.4 kg, 19 cm high on a base of 9 × 9 cm: a black sole, the cast
+  // basket with its two windows and a clear shield towards him who works, the split sleeve with lever and wheel, the motor's bare metal with its rack, the slim body, the cord behind
+  const FR = { h: 0.189, b: 0.045, r: 0.0322, griff: 0.122 };
   function fraese(B) {
     const N = FNETZ.neu(),
-      { quader, zyl, dreh } = N;
-    N.teil('fraese').stoff('metall');
-    // the base: broad to the front, the body over the cutter
-    quader(-0.045, 0.045, -0.062, 0.078, 0.002, 0.01, HAND.sohle, { f: 0.003, k: 1 });
-    N.stoff('matt');
-    quader(-0.044, 0.044, -0.061, 0.077, 0, 0.002, '#1d2022', { f: 0 });
-    zyl('z', [0, 0, 0], 0.041, 0.01, 0.034, HAND.dunkel, { seg: 24, f: 0.003 });
-    N.stoff('lack');
-    dreh('z', [0, 0, 0], [[0.034, 0.03], [0.037, 0.04], [0.036, 0.1], [0.033, 0.12], [0.037, 0.15], [0.036, 0.17], [0, 0.172]], HAND.hell, { seg: 24 }); // prettier-ignore
-    zyl('z', [0, 0, 0], 0.0385, 0.052, 0.062, HAND.warn, { seg: 24 });
-    N.stoff('matt');
-    // its rubber grip and the battery on top
-    zyl('z', [0, 0, 0], 0.0385, 0.066, 0.118, HAND.dunkel, { seg: 24, f: 0.003 });
-    for (let i = 0; i < 5; i++)
-      zyl('z', [0, 0, 0], 0.0392, 0.071 + i * 0.01, 0.0735 + i * 0.01, '#1c1f21', { seg: 24 });
-    quader(-0.031, 0.031, -0.036, 0.036, 0.168, 0.222, HAND.dunkel, { f: 0.006 });
-    N.stoff('lack');
-    quader(-0.012, 0.012, 0.0362, 0.0372, 0.18, 0.206, HAND.warn, { f: 0 });
-    // the screws of the depth, a window at the cutter
+      { quader, zyl, dreh, tafel, rohr, blatt } = N,
+      { cos, sin, PI } = Math,
+      alu = '#b4babd',
+      guss = '#9da4a8',
+      nah = '#1b1e20';
+    N.fein(1.55);
+    N.teil('fraese').stoff('matt');
+    tafel('z', FNETZ.rund(0.09, 0.09, 0.014), 0, 0.0056, '#1d2022', 0.0012);
     N.stoff('metall');
-    zyl('x', [0, 0.03, 0.045], 0.007, 0.03, 0.06, '#b8bec1', { seg: 10 });
+    // the foot of the basket, its two posts to the left and right, the sleeve over the windows
+    tafel('z', FNETZ.rund(0.082, 0.082, 0.02), 0.0056, 0.0098, guss, 0.0012);
+    for (const s of [0, PI]) schale(N, 0.0345, 0.0392, 0.0096, 0.05, s - 0.62, s + 0.62, guss);
+    schale(N, 0.0333, 0.0392, 0.05, 0.079, -PI / 2 + 0.07, 1.5 * PI - 0.07, guss);
+    for (const s of [-1, 1]) quader(s > 0 ? 0.0028 : -0.0128, s > 0 ? 0.0128 : -0.0028, -0.051, -0.0365, 0.053, 0.076, guss, { f: 0.0016, k: 1 }); // prettier-ignore
+    for (const [x, y] of [[-0.034, -0.034], [0.034, -0.034], [-0.034, 0.034], [0.034, 0.034]]) zyl('z', [x, y, 0], 0.0034, 0.0098, 0.0112, '#6d7478', { seg: 10 }); // prettier-ignore
+    // the clamp's bolt and its lever, laid round the sleeve
+    zyl('x', [0, -0.0445, 0.0645], 0.0036, -0.02, 0.0165, alu, { seg: 10 });
+    N.stoff('lack');
+    rohr([[0.0172, -0.046, 0.0645], [0.029, -0.0405, 0.0645], [0.0395, -0.0265, 0.0645], [0.0445, -0.008, 0.0645], [0.0455, 0.006, 0.0645]], t => 0.0052 - 0.0013 * t, HAND.warn, { seg: 8 }); // prettier-ignore
+    // the wheel that moves the motor up and down, knurled
+    N.stoff('matt');
+    zyl('x', [0, -0.012, 0.0665], 0.0098, -0.0505, -0.0392, HAND.dunkel, { seg: 20, f: 0.0014 });
+    for (let i = 0; i < 12; i++) {
+      const w = (i / 12) * 2 * PI,
+        y = -0.012 + 0.0099 * cos(w),
+        z = 0.0665 + 0.0099 * sin(w);
+      quader(-0.0498, -0.0405, y - 0.0009, y + 0.0009, z - 0.0009, z + 0.0009, nah, { f: 0 });
+    }
+    // the motor in its sleeve: bare metal with a scale in front and the rack at the side of the wheel; collet and nut below
+    N.stoff('metall');
+    zyl('z', [0, 0, 0], 0.0326, 0.0275, 0.097, alu, { seg: 30, f: 0.0014 });
+    dreh('z', [0, 0, 0], [[0.02, 0.0275], [0.016, 0.0215], [0.0105, 0.0205], [0.0105, 0.0105], [0.0085, 0.0085], [0.0032, 0.0085]], '#7f878b', { seg: 6 }); // prettier-ignore
+    for (let i = 0; i < 9; i++) blatt('y', -0.0035 - (i % 2 ? 0 : 0.003), 0.0035, 0.0826 + i * 0.0015, 0.083 + i * 0.0015, 0.0327, '#2a2e30', 1); // prettier-ignore
+    for (let i = 0; i < 8; i++) quader(-0.0345, -0.032, -0.0145, -0.0085, 0.0805 + i * 0.002, 0.0815 + i * 0.002, '#7a8286', { f: 0 }); // prettier-ignore
+    // the body: a slim waist to hold, the wider head with the fan's slots, flat on top so that it stands on it while one changes the cutter
+    N.stoff('lack');
+    dreh('z', [0, 0, 0], [[0.0318, 0.0955], [0.0345, 0.0962], [0.0352, 0.1], [0.0345, 0.106], [0.0322, 0.116], [0.0316, 0.126], [0.0322, 0.138], [0.0338, 0.15], [0.0352, 0.159]], '#5b656a', { seg: 32, weich: 1 }); // prettier-ignore
+    N.stoff('matt');
+    // … soft where the fingers lie
+    for (const s of [0, PI])
+      for (let i = 0; i < 7; i++) schale(N, 0.031, 0.0333 + 0.0005 * abs((i - 3) / 3), 0.1115 + i * 0.0047, 0.1148 + i * 0.0047, s - 0.95, s + 0.95, HAND.dunkel); // prettier-ignore
+    dreh('z', [0, 0, 0], [[0.0352, 0.159], [0.0364, 0.1605], [0.0366, 0.176], [0.0352, 0.184], [0.032, 0.1885], [0, FR.h]], HAND.dunkel, { seg: 32 }); // prettier-ignore
+    for (let i = 0; i < 18; i++) {
+      const w = (i / 18) * 2 * PI + 0.17;
+      if (abs(cos(w)) < 0.36) continue; // (cord and switch sit there)
+      N.mit(FNETZ.um.z(w), () => quader(0.0362, 0.0369, -0.0021, 0.0021, 0.1635, 0.1745, '#0c0e0f', { f: 0 }));
+    }
+    // the switch towards him, a ring in the warm colour under the head
+    quader(-0.0078, 0.0078, 0.034, 0.0386, 0.1625, 0.1795, nah, { f: 0.0014, k: 1 });
+    quader(-0.0052, 0.0052, 0.0384, 0.0402, 0.1655, 0.1765, '#33393d', { f: 0.0008, k: 1 });
+    blatt('y', -0.0004, 0.0004, 0.1725, 0.1753, 0.04025, '#e9ecee', 1);
+    N.stoff('lack');
+    zyl('z', [0, 0, 0], 0.0357, 0.1568, 0.1594, HAND.warn, { seg: 32 });
+    // the cord's sleeve
+    N.stoff('matt');
+    rohr([[0, -0.031, 0.1735], [0, -0.041, 0.1765], [0, -0.057, 0.1835], [0, -0.0735, 0.1925]], t => 0.0078 - 0.0036 * t, nah, { seg: 10 }); // prettier-ignore
+    for (let i = 0; i < 4; i++) rohr([[0, -0.0425 - i * 0.0062, 0.1772 + i * 0.0029], [0, -0.0449 - i * 0.0062, 0.1783 + i * 0.0029]], 0.0079 - i * 0.0007, '#0f1112', { seg: 10 }); // prettier-ignore
+    // through it one looks at the cutter
+    N.stoff('glas');
+    schale(N, 0.0398, 0.041, 0.0098, 0.0495, PI / 2 - 0.92, PI / 2 + 0.92, '#e9f3f4');
+    N.fein(1);
     for (const [t, L] of [
       // a bearing below, the cone over it
       [
@@ -128,19 +185,85 @@ export const FMWERK = (() => {
     }
     return N.fertig();
   }
+  // V34: the flat one: a disc of 15 cm, five millimetres of orbit, a brushless motor over it hardly ten centimetres high, a long paddle on top that the palm presses, behind it the
+  // slim part with the keys for its speed and the cord, under that the pipe the hose is pushed onto. Its tail looks away from him (−y)
+  const SL = { h: 0.108, tuelle: [0, -0.214, 0.047], kabel: [0, -0.231, 0.0905] };
   function schleifer() {
     const N = FNETZ.neu(),
-      { zyl, dreh, rohr } = N;
+      { zyl, dreh, rohr, quader, platte, blatt } = N,
+      { PI, cos } = Math,
+      oval = q => [q, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      nah = '#1b1e20';
+    N.fein(1.55);
     N.teil('schleifer').stoff('matt');
-    zyl('z', [0, 0, 0], 0.075, 0, 0.0018, '#b07a45', { seg: 32 }); // the paper
-    zyl('z', [0, 0, 0], 0.0745, 0.0018, 0.013, '#24282a', { seg: 32, f: 0.002 });
+    zyl('z', [0, 0, 0], 0.075, 0, 0.0016, '#b98a55', { seg: 40, f: 0 }); // the paper
+    zyl('z', [0, 0, 0], 0.0746, 0.0016, 0.0032, '#d8d3c6', { seg: 40, f: 0 });
+    dreh('z', [0, 0, 0], [[0.0742, 0.0032], [0.0742, 0.0098], [0.0715, 0.0128], [0.05, 0.014], [0, 0.014]], '#2c3134', { seg: 40 }); // prettier-ignore
+    // the rubber lip that brakes the disc, over it the hood for the dust
+    dreh(
+      'z',
+      [0, 0, 0],
+      [
+        [0.05, 0.0145],
+        [0.0672, 0.0145],
+        [0.0692, 0.0215],
+        [0.0668, 0.0225],
+      ],
+      '#141618',
+      { seg: 36 }
+    );
     N.stoff('lack');
-    dreh('z', [0, 0, 0], [[0.058, 0.016], [0.066, 0.02], [0.066, 0.034], [0.05, 0.052], [0.043, 0.075], [0.043, 0.11], [0.052, 0.125], [0.053, 0.142], [0.04, 0.158], [0, 0.163]], HAND.hell, { seg: 28 }); // prettier-ignore
-    zyl('z', [0, 0, 0], 0.0525, 0.119, 0.126, HAND.warn, { seg: 28 });
+    dreh('z', [0, 0, 0], [[0.0668, 0.0222], [0.0675, 0.0275], [0.0655, 0.034], [0.0565, 0.0415], [0.0475, 0.047], [0.0448, 0.0525]], '#5b656a', { seg: 36, weich: 1 }); // prettier-ignore
+    zyl('z', [0, 0, 0], 0.0454, 0.0522, 0.0552, HAND.warn, { seg: 36 });
+    dreh(
+      'z',
+      [0, 0, 0],
+      [
+        [0.0446, 0.055],
+        [0.0448, 0.064],
+        [0.0446, 0.078],
+      ],
+      '#6d777c',
+      { seg: 36 }
+    );
     N.stoff('matt');
-    dreh('z', [0, 0, 0], [[0.0535, 0.128], [0.054, 0.142], [0.041, 0.1595], [0, 0.1645]], HAND.dunkel, { seg: 28 }); // prettier-ignore
-    N.teil('schlauch').stoff('matt');
-    rohr([[0, -0.05, 0.034], [0, -0.09, 0.04], [0.01, -0.17, 0.075], [0.05, -0.3, 0.12], [0.16, -0.46, 0.1], [0.3, -0.56, 0.02], [0.42, -0.62, -0.2], [0.5, -0.66, -0.56]], 0.0165, '#3a3f43', { seg: 12 }); // prettier-ignore
+    // the motor's slots, the cap one lays the hand on
+    for (let i = 0; i < 22; i++) {
+      const w = (i / 22) * 2 * PI;
+      if (cos(w + PI / 2) > 0.72) continue; // (there the tail begins)
+      N.mit(FNETZ.um.z(w), () => quader(0.0442, 0.0452, -0.0019, 0.0019, 0.0585, 0.0725, '#101213', { f: 0 }));
+    }
+    dreh('z', [0, 0, 0], [[0.0449, 0.0775], [0.0456, 0.0815], [0.045, 0.0895], [0.0418, 0.0962], [0.0345, 0.1006], [0.022, 0.1026], [0, 0.103]], HAND.dunkel, { seg: 36, weich: 1 }); // prettier-ignore
+    // the tail: broad where it leaves the head, slim at its end
+    N.stoff('lack');
+    N.mit(oval(1.28), () => rohr([[0, -0.03, 0.0775], [0, -0.06, 0.078], [0, -0.1, 0.0785], [0, -0.14, 0.078], [0, -0.168, 0.0775], [0, -0.183, 0.0775]], t => 0.0235 - 0.0052 * t, '#5b656a', { seg: 20 })); // prettier-ignore
+    N.stoff('matt');
+    N.mit(oval(1.28), () => dreh('y', [0, 0, 0.0775], [[0, -0.1905], [0.0135, -0.1895], [0.0185, -0.184], [0.0188, -0.176]], HAND.dunkel, { seg: 20 })); // prettier-ignore
+    // soft underneath, where the finger tips come round
+    for (const s of [-1, 1]) quader(s > 0 ? 0.0225 : -0.0288, s > 0 ? 0.0288 : -0.0225, -0.128, -0.062, 0.07, 0.086, HAND.dunkel, { f: 0.0026, k: 1 }); // prettier-ignore
+    // the paddle: over the cap, down towards the tail, a hinge at its end
+    N.stoff('metall');
+    platte('x', [[0.031, 0.1058], [0.0335, 0.1066], [0.031, 0.1085], [0.01, 0.1096], [-0.03, 0.1098], [-0.075, 0.1078], [-0.118, 0.1032], [-0.1205, 0.1008], [-0.117, 0.1002], [-0.075, 0.1048], [-0.03, 0.1068], [0.01, 0.1066]], -0.0148, 0.0148, '#8d9599'); // prettier-ignore
+    N.stoff('matt');
+    platte('x', [[0.026, 0.1088], [0.01, 0.1099], [-0.03, 0.1101], [-0.07, 0.1082], [-0.07, 0.109], [-0.03, 0.1109], [0.01, 0.1107], [0.026, 0.1094]], -0.0118, 0.0118, '#23282b'); // prettier-ignore
+    quader(-0.012, 0.012, -0.124, -0.114, 0.0945, 0.1012, nah, { f: 0.0016, k: 1 });
+    // the keys: on, slower, faster, and seven small lamps
+    for (const [x, y] of [[0, -0.139], [-0.0085, -0.154], [0.0085, -0.154]]) zyl('z', [x, y, 0], 0.0048, 0.0962, 0.0984, x ? '#3a4145' : HAND.warn, { seg: 14 }); // prettier-ignore
+    for (let i = 0; i < 7; i++) blatt('z', -0.0113 + i * 0.0034, -0.0092 + i * 0.0034, -0.1665, -0.1645, 0.0962, i < 4 ? '#9fe08a' : '#3f4a42', 1); // prettier-ignore
+    // the pipe for the dust, out of the hood and along under the tail; on its end the hose sits with its sleeve
+    rohr([[0, -0.048, 0.031], [0, -0.075, 0.0355], [0, -0.11, 0.0425], [0, -0.15, 0.0462], [0, -0.196, 0.047]], t => 0.0172 - 0.0022 * t, HAND.dunkel, { seg: 18 }); // prettier-ignore
+    dreh('y', [0, 0, 0.047], [[0.0142, -0.186], [0.0188, -0.187], [0.0198, -0.192], [0.0196, -0.212], [0.0178, -0.217], [0.0155, -0.217]], '#15181a', { seg: 20 }); // prettier-ignore
+    // the cord's sleeve
+    rohr(
+      [
+        [0, -0.186, 0.0815],
+        [0, -0.2, 0.0835],
+        [0, -0.231, 0.0905],
+      ],
+      t => 0.0068 - 0.0032 * t,
+      nah,
+      { seg: 10 }
+    );
     return N.fertig();
   }
   function schwamm() {
@@ -272,6 +395,11 @@ export const FMWERK = (() => {
     HUELSE,
     TISCH,
     SPITZ,
+    FR,
+    SL,
+    KORD: { p: [0, -0.0735, 0.1925], d: [0, -0.88, 0.475] },
+    KORD2: { p: SL.kabel, d: [0, -0.97, 0.24] },
+    ROHR: { p: SL.tuelle, d: [0, -1, 0] },
   };
 })();
 if (typeof window !== 'undefined') window.FMWERK = FMWERK;

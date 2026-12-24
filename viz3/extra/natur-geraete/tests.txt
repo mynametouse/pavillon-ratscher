@@ -1,0 +1,4 @@
+# feat/natur-geraete: V34 – die echten Handgeräte mit Kabel und Schlauch, der Stromerzeuger mit seinem langen Kabel (Helfer „Geräte“)
+natur_fertigung:hand
+natur_fertigung:block
+garage

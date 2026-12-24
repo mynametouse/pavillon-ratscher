@@ -21,7 +21,7 @@ test('every model has its parts, whole numbers in all of them, and is as large a
     L = {
       fraese: [FMWERK.fraese(B), ['fraese', 'fase', 'kehl'], 0.15, 0.26],
       schablone: [FMWERK.schablone(B, true), ['schablone'], 0.4, 0.65],
-      schleifer: [FMWERK.schleifer(), ['schleifer'], 0.14, 0.2],
+      schleifer: [FMWERK.schleifer(), ['schleifer'], 0.28, 0.34],
       schwamm: [FMWERK.schwamm(), ['schwamm'], 0.1, 0.16],
       hobel: [FMWERK.hobel(), ['hobel'], 0.4, 0.7],
       schlitten: [FMWERK.schlitten(B.l / 1000), ['schlitten'], 0.4, 0.7],

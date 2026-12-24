@@ -9,6 +9,7 @@
 //   GGFWERK.stelle(H, s, u, S)     this moment of step s (null: another chapter); sets S.traegt, S.mass; H.o: what fert_hand.js says
 //   GGFWERK.blick(H, s, u, t)      [eye, aim, angle, shot, at once: no gliding behind] in G's axes      .haende(H, dt)      .ton(H)   what FTON.lauf gets      .licht(H, v)   the middle of the work
 //   GGFWERK.hobeln(H, u, P, q)     the electric planer on the block, P = { x, y, z: the table, w, t, l }: sets the block's turn q, → how high its middle lies (null: not now)
+//   GGFWERK.agg(H)                 V34: how loud the generator is where one stands; its cord goes to what this step runs (gg/gg_fertigung_aggregat.js), for the band mill's steps too
 //   GGFWERK.TISCH                  where the bench stands in G      .brett(H)   { x, y, z }: where a board lies on it (z: its lower face)      .frei(H)
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
@@ -18,6 +19,8 @@ import { FBRETT } from '../fert/fert_brett.js';
 import { FWERDEN } from '../fert/fert_werden.js';
 import { FMWERK } from '../fert/fert_mod_handwerk.js';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
+import { FMSTROM } from '../fert/fert_mod_strom.js';
+import { FKABEL } from '../fert/fert_kabel.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { MODFORM } from '../werk/mod_form.js';
 import { MODSTOFF } from '../werk/mod_stoff.js';
@@ -31,6 +34,8 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GGFHAND } from './gg_fertigung_haende.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
 import { GGFZWEI } from './gg_fertigung_zwei.js';
+import { GGFAGG } from './gg_fertigung_aggregat.js';
+import { KSAEGE } from '../werk/mod_saege_klein.js';
 export const GGFWERK = (() => {
   const { min, max, sin, cos, abs, PI, floor, hypot } = Math,
     { clamp, teil, v3, ort, AUFRECHT, setz, viele } = GGFKIT,
@@ -331,6 +336,118 @@ export const GGFWERK = (() => {
       },
     };
   }
+  // ---------------------------------------------------------------- cords and hose ----------------------------------------------------------------
+  // V34: his router and his sander have a cord (Falko, 24.12.2026, 16:29). The router's falls over the board and the far edge of the bench to a reel on the ground; the sander's runs
+  // along its hose to the vacuum, which has a socket for it. Lines of fert/fert_kabel.js, put anew where the tool is.
+  const REEL = { x: -0.36, y: -0.74 },
+    PORT = { p: [0.5, -0.618, 0.34], d: [0, 1, 0] },
+    KD = 0.0036, // a cord of 7 mm, a hose of 33
+    SD = 0.0165,
+    NL = [30, 25, 60]; // points of the cord on the bench, of what hangs behind it, of the hose
+  function leinen(T) {
+    const mesh = (n, seg, farbe, name) => {
+        const N = FKABEL.netz(n, seg, farbe),
+          m = GGFKIT.netz(FSTOFF.geo(N), FSTOFF.mat('matt'), name);
+        for (const a of ['position', 'normal']) m.geometry.attributes[a].setUsage(THREE.DynamicDrawUsage);
+        m.frustumCulled = false;
+        T.add(m);
+        return { N, m };
+      },
+      L = {
+        kabel: mesh(NL[0] + NL[1] - 1, 6, '#141617', 'kabel'),
+        schlauch: mesh(NL[2], 14, '#33393c', 'schlauch'),
+        kordel: mesh(NL[2], 6, '#141617', 'kordel'),
+        a: new Float64Array(3 * NL[0]),
+        b: new Float64Array(3 * NL[1]),
+        k: new Float64Array(3 * (NL[0] + NL[1] - 1)),
+        s: new Float64Array(3 * NL[2]),
+        q: new Float64Array(3 * NL[2]),
+        alt: {},
+      };
+    // reel and vacuum are plugged in themselves
+    const R = setz(still(FSTOFF.gruppe(FMSTROM.trommel(), 'trommel')), REEL.x, REEL.y, 0),
+      S = FMSTROM.stecker(false),
+      [d0, d1] = FMSTROM.TR.dosen;
+    T.add(R);
+    for (const d of [d0, d1]) {
+      const m = still(FSTOFF.gruppe(S, 'stecker'));
+      setz(m, REEL.x + d.p[0], REEL.y + d.p[1] + 0.004, d.p[2]);
+      T.add(m);
+    }
+    L.dose = [REEL.x + d0.p[0], REEL.y + d0.p[1] + 0.004 + FMSTROM.STECKER[0], d0.p[2]];
+    const P = new Float64Array(3 * 34),
+      N = FKABEL.netz(34, 6, '#141617');
+    FKABEL.bogen(P, [REEL.x + d1.p[0], REEL.y + d1.p[1] + 0.004 + FMSTROM.STECKER[0], d1.p[2]], [0, 0.9, -0.44], [0.335, -0.95, 0.12], [-1, 0, -0.1], 1.3, FKABEL.kante(), KD); // prettier-ignore
+    T.add(GGFKIT.netz(FSTOFF.geo(FKABEL.haut(N, P, KD)), FSTOFF.mat('matt'), 'saugerkabel'));
+    return L;
+  }
+  const o1 = [0, 0, 0],
+    o2 = [0, 0, 0],
+    o3 = [0, 0, 0],
+    o4 = [0, 0, 0],
+    RUNTER = [0, -0.55, -0.83],
+    AUS = [0, 1, -0.25];
+  // a place and a direction of the tool in the bench's axes
+  function amTisch(H, g, q, p, d) {
+    p1.set(q.p[0], q.p[2], -q.p[1]).applyQuaternion(g.quaternion).add(g.position).add(H.zeug.position);
+    p[0] = p1.x;
+    p[1] = -p1.z;
+    p[2] = p1.y;
+    p1.set(q.d[0], q.d[2], -q.d[1]).applyQuaternion(g.quaternion);
+    d[0] = p1.x;
+    d[1] = -p1.z;
+    d[2] = p1.y;
+  }
+  const schlauchDick = i => (i < 3 ? 0.0178 : i % 15 === 9 || i % 15 === 10 ? SD + 0.0019 : SD); // (a strap every now and then holds the cord on it)
+  function haenge(H, Z) {
+    const L = H.leinen,
+      B = H.B,
+      o = H.o,
+      liegt = !!Z, // is there a board on the bench?
+      oben = TT.h + TT.matte + (liegt && o.spitzen ? FMWERK.SPITZ : 0) + (liegt ? o.form.dick / 1000 : 0),
+      Q = liegt ? o.schablone : null,
+      platte = Q && Q.z < B.h / 1000 + 0.004;
+    for (const k of ['fraese', 'schleifer']) {
+      const g = H.w[k],
+        key = [...g.position.toArray(), ...g.quaternion.toArray(), oben, platte ? 1 : 0].map(v => v.toFixed(5)).join();
+      if (L.alt[k] === key) continue;
+      L.alt[k] = key;
+      const K = [[-TT.w / 2, TT.w / 2, -TT.d / 2, TT.d / 2, TT.h]];
+      if (liegt) K.push([-B.l / 2000, B.l / 2000, H.yb - B.b / 2000, H.yb + B.b / 2000, oben]);
+      if (platte) K.push([-B.l / 2000 - 0.085, B.l / 2000 + 0.085, H.yb - B.b / 2000 - 0.085, H.yb + B.b / 2000 + 0.085, oben + FMWERK.PLATTE]); // prettier-ignore
+      const tief = FKABEL.kante(...K);
+      let teile;
+      if (k === 'fraese') {
+        amTisch(H, g, FMWERK.KORD, o1, o2);
+        o3[0] = clamp(REEL.x + 0.1 + 0.45 * (o1[0] - REEL.x), -TT.w / 2 + 0.05, TT.w / 2 - 0.05);
+        o3[1] = -TT.d / 2 - 0.009;
+        o3[2] = TT.h + KD * 0.6;
+        FKABEL.liegt(L.a, o1, o2, o3, tief, KD);
+        FKABEL.bogen(L.b, o3, RUNTER, L.dose, AUS, clamp(1.72 - FKABEL.lang(L.a), 0.86, 1.3), FKABEL.kante(), KD);
+        L.k.set(L.a);
+        L.k.set(L.b, 3 * NL[0] - 3);
+        teile = [[L.kabel, L.k, KD]];
+      } else {
+        amTisch(H, g, FMWERK.ROHR, o1, o2);
+        FKABEL.bogen(L.s, o1, o2, PORT.p, PORT.d, 1.36, tief, SD);
+        amTisch(H, g, FMWERK.KORD2, o3, o4);
+        FKABEL.neben(L.s, L.q, o3, SD + KD * 0.8);
+        // (at the vacuum it leaves the hose for the socket beside it)
+        const n = NL[2] - 1;
+        for (let i = n - 9; i <= n; i++) L.q[3 * i] += 0.075 * teil(i, n - 9, n);
+        teile = [
+          [L.schlauch, L.s, schlauchDick],
+          [L.kordel, L.q, KD],
+        ];
+      }
+      for (const [q, P, r] of teile) {
+        FKABEL.haut(q.N, P, r);
+        q.m.geometry.attributes.position.array.set(q.N.pos);
+        q.m.geometry.attributes.normal.array.set(q.N.nor);
+        q.m.geometry.attributes.position.needsUpdate = q.m.geometry.attributes.normal.needsUpdate = true;
+      }
+    }
+  }
   // ---------------------------------------------------------------- setting up ----------------------------------------------------------------
   function platz(k) {
     const L = WPLATZ.liste().filter(e => TYP[k].test(e.typ) && !e.weg);
@@ -353,6 +470,63 @@ export const GGFWERK = (() => {
       st.position.copy(G.worldToLocal(V(e.x, e.y, KERN.ground(e.x, e.y) + (e.heute ? 0.02 : 0))));
       st.rotation.y = Math.atan2(q[1] - e.y, q[0] - e.x) - G.rotation.y;
     }
+    GGFAGG.legen(H.agg);
+  }
+  // ---- V34: everything runs on the generator (Falko, 24.12.2026, 16:29: „… einzeln, weil sonst zu viel Strom gezogen würde“) ----
+  // where the cord of each machine ends on the ground, in the machine's own frame (their models: werk/mod_schleif.js, werk/mod_zuschnitt.js); the reel's own goes in below
+  const KORD = {
+      trommel: { p: [-0.12, -0.42, 0.008], d: [1, -0.1, 0] },
+      saege: { p: [-0.42, 0.02, 0.008], d: [-0.75, 0.6, 0] },
+      tisch: { p: [REEL.x + FMSTROM.TR.hinein.p[0], REEL.y, FMSTROM.TR.hinein.p[2]], d: FMSTROM.TR.hinein.d },
+    },
+    // the band mill's carriage pulls its cord along: a loop on the ground beyond the end of the track, from there on it stays where it lies
+    ENDE = { p: [KSAEGE.HEUTE.l / 2 + 1.05, -0.36, 0.012], d: [0.94, -0.34, 0], blau: true },
+    NS = 40;
+  function schlaufe(H) {
+    const N = FKABEL.netz(NS, 6, '#1b1d1e'),
+      m = GGFKIT.netz(FSTOFF.geo(N), FSTOFF.mat('matt'), 'schlaufe');
+    m.frustumCulled = false;
+    m.visible = false;
+    H.G.add(m);
+    H.sl = { N, m, P: new Float64Array(3 * NS), x: NaN };
+  }
+  function strom(H, s, lauf) {
+    const kap = s ? s.kap : '',
+      o = H.o,
+      block = kap === 'saegen',
+      wo = kap === 'hand' ? o.wo : block ? 'block' : s && s.id === 'hobeln' ? 'tisch' : '',
+      Q = H.sl;
+    let A = null,
+      an = false;
+    if (block) {
+      A = ENDE;
+      an = s.schnitt !== undefined;
+      const x = H.r.kopf.position.x;
+      if (Q.x !== x) {
+        Q.x = x;
+        FKABEL.bogen(Q.P, [x + KSAEGE.KORD.p[0], KSAEGE.KORD.p[1], KSAEGE.KORD.p[2]], KSAEGE.KORD.d, ENDE.p, [0.9, 0.3, 0], 2.2, null); // prettier-ignore
+        FKABEL.haut(Q.N, Q.P, 0.0058);
+        const at = Q.m.geometry.attributes;
+        at.position.array.set(Q.N.pos);
+        at.normal.array.set(Q.N.nor);
+        at.position.needsUpdate = at.normal.needsUpdate = true;
+      }
+    } else if (wo) {
+      const st = H.st[wo],
+        K = KORD[wo];
+      st.updateMatrix();
+      ort(...K.p, p1).applyMatrix4(st.matrix);
+      ort(...K.d, p2).applyQuaternion(st.quaternion);
+      A = { p: [p1.x, -p1.z, p1.y], d: [p2.x, -p2.z, p2.y] };
+      an =
+        kap !== 'hand'
+          ? !!(H.ho && H.ho.da)
+          : o.wo !== 'tisch'
+            ? o.motor.rpm > 60
+            : o.zeug.an > 0.05 && o.zeug.art !== 'schwamm';
+    }
+    Q.m.visible = block;
+    GGFAGG.stelle(H.agg, wo, A, an && lauf);
   }
   function bau(G, B, r, wege) {
     const H = { G, B, wege, r, st: {}, ort: {}, an: {}, weg: [], da: false, o: FHANDW.leer(), lage: '' };
@@ -394,7 +568,8 @@ export const GGFWERK = (() => {
     H.fase = teilVon(F, 'fase');
     H.kehl = teilVon(F, 'kehl');
     w.fraese.add(teilVon(F, 'fraese'), H.fase, H.kehl);
-    w.schleifer.add(teilVon(SL, 'schleifer'), teilVon(SL, 'schlauch'));
+    w.schleifer.add(teilVon(SL, 'schleifer'));
+    H.leinen = leinen(T);
     for (const g of Object.values(w)) H.zeug.add(g);
     H.w = w;
     const rahmen = wege.rille === 'rahmen';
@@ -419,8 +594,9 @@ export const GGFWERK = (() => {
         };
       griff(H.lade, v3((-l - 0.07) / 2, 0.128, -0.288), l / 2, 0.018, { l: [-0.12, 0.128, -0.288], r: [0.05 - l, 0.128, -0.288] }); // prettier-ignore
       griff(H.stock, v3(0, 0.15, -0.21), 0.04, 0.016, { r: [0, 0.15, -0.21] });
-      griff(w.fraese, v3(0, 0.1, 0), 0.036, 0.036, { r: [0, 0.1, 0] });
-      griff(w.schleifer, v3(0, 0.15, 0), 0.045, 0.02, { r: [0, 0.15, 0] });
+      const { FR, SL: Q } = FMWERK;
+      griff(w.fraese, v3(0, FR.griff, 0), FR.r, FR.r, { r: [0, FR.griff, 0] });
+      griff(w.schleifer, v3(0, Q.h - 0.014, 0.012), 0.044, 0.02, { r: [0, Q.h - 0.014, 0.012] });
       griff(w.schwamm, v3(0, 0.028, 0), 0.06, 0.016, { r: [0, 0.028, 0] });
       const R = FBRETT.roh(B);
       H.brett.userData.kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [R.l / 1000, R.b / 1000, B.h / 1000] }; // prettier-ignore
@@ -437,6 +613,8 @@ export const GGFWERK = (() => {
       return m;
     });
     H.stufen = ['trommel', 'saege'];
+    H.agg = GGFAGG.bau(G);
+    schlaufe(H);
     return H;
   }
   // the machines are a few thousand triangles each: one at a time, while the first panels are being glued
@@ -493,6 +671,7 @@ export const GGFWERK = (() => {
       FHANDW.bild(B, s, u, o);
     }
     for (const k of ['trommel', 'saege']) tausche(H, k, an && o.wo === k);
+    strom(H, s, !!S.lauf);
     H.brett.visible = an && !(o.reihe && o.reihe.weg);
     const Z = an && o.wo === 'tisch' ? o.zeug : null;
     ablage(H, Z, S);
@@ -614,7 +793,7 @@ export const GGFWERK = (() => {
     return P.z + hoch;
   }
   // tools lie on the bench until they are taken
-  const LIEGT = { fraese: [0.42, -0.2, 0.5], schleifer: [0.2, -0.22, -0.3], schwamm: [-0.36, -0.24, 0.2] };
+  const LIEGT = { fraese: [0.43, 0.0, 0.35], schleifer: [0.1, -0.235, 1.3], schwamm: [-0.36, -0.24, 0.2] };
   function ablage(H, Z, S) {
     const o = H.o,
       B = H.B,
@@ -632,12 +811,15 @@ export const GGFWERK = (() => {
         // leaning outwards: about the level line along the edge
         p2.set(Z.neig[0], 0, -Z.neig[1]);
         const w = p2.length();
-        g.quaternion.setFromAxisAngle(p1.crossVectors(HOCH, p2.divideScalar(w)), w);
+        g.quaternion.setFromAxisAngle(p1.crossVectors(HOCH, p2.divideScalar(w)), w).multiply(_q.setFromAxisAngle(HOCH, Z.dreh || 0)); // prettier-ignore
       } else g.rotation.set(0, Z.dreh || 0, 0);
-      if (Z.an > 0.5 && S.lauf && k !== 'schwamm') {
-        g.position.x += (Math.random() - 0.5) * 0.0006;
-        g.position.z += (Math.random() - 0.5) * 0.0006;
-      }
+    }
+    haenge(H, Z);
+    // (it hums in the hand; the cord does not tremble with it)
+    if (Z && Z.an > 0.5 && S.lauf && Z.art !== 'schwamm') {
+      const p = H.w[Z.art].position;
+      p.x += (Math.random() - 0.5) * 0.0006;
+      p.z += (Math.random() - 0.5) * 0.0006;
     }
     H.fase.visible = !Z || !Z.kehl;
     H.kehl.visible = !!Z && !!Z.kehl;
@@ -771,7 +953,11 @@ export const GGFWERK = (() => {
         return GGFHAND.beide(H.zeug, HR, HL, dt);
       }
       // the right hand on the tool, the left one holds the board where the tool is not
-      p1.set(0, k === 'fraese' ? 0.098 : k === 'schleifer' ? 0.168 : 0.05, 0)
+      p1.set(
+        0,
+        k === 'fraese' ? FMWERK.FR.griff : k === 'schleifer' ? FMWERK.SL.h + 0.006 : 0.05,
+        k === 'schleifer' ? 0.012 : 0
+      ) // prettier-ignore
         .applyQuaternion(g.quaternion)
         .add(g.position);
       HR.p.copy(p1);
@@ -836,18 +1022,37 @@ export const GGFWERK = (() => {
   const TON = {};
   const ton = H => {
     const m = H.o.motor;
-    if (H.ho) return Object.assign(TON, { an: true, rpm: 15000, schneiden: 2, last: H.ho.an ? 0.5 : 0, v: 0, sauger: false, pumpe: false, nah: 0.7 }); // prettier-ignore
-    return Object.assign(TON, { an: m.rpm > 60, rpm: m.rpm, schneiden: H.o.wo === 'saege' ? 6 : 2, last: m.last, v: m.v, sauger: m.sauger || H.o.wo === 'trommel', pumpe: false, nah: 0.7 }); // prettier-ignore
+    if (H.ho) return Object.assign(TON, { an: true, rpm: 15000, schneiden: 2, last: H.ho.an ? 0.5 : 0, v: 0, sauger: false, pumpe: false, nah: 0.7, agg: agg(H) }); // prettier-ignore
+    return Object.assign(TON, { an: m.rpm > 60, rpm: m.rpm, schneiden: H.o.wo === 'saege' ? 6 : 2, last: m.last, v: m.v, sauger: m.sauger || H.o.wo === 'trommel', pumpe: false, nah: 0.7, agg: agg(H) }); // prettier-ignore
   };
+  const agg = H => GGFAGG.nah(H.agg);
   const licht = (H, v) => v.copy(H.st[H.o.wo || 'tisch'].position);
   const brett = H => ({ x: TISCH.x, y: TISCH.y + H.yb, z: TT.h + TT.matte });
   function frei(H) {
     for (const k of ['trommel', 'saege']) tausche(H, k, false);
+    GGFAGG.frei(H.agg);
     // (the two machines stay for the next time)
     for (const M of Object.values(MASCH)) M.g.removeFromParent();
     H.mat.dispose();
     H.haut.frei();
   }
-  return { bau, legen, weiter, bereit, hobeln, stelle, blick, haende, span, ton, licht, brett, frei, TISCH, MASCH };
+  return {
+    bau,
+    legen,
+    weiter,
+    bereit,
+    hobeln,
+    stelle,
+    blick,
+    haende,
+    span,
+    ton,
+    agg,
+    licht,
+    brett,
+    frei,
+    TISCH,
+    MASCH,
+  };
 })();
 if (typeof window !== 'undefined') window.GGFWERK = GGFWERK;

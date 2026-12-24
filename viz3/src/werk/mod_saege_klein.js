@@ -31,6 +31,8 @@ export const KSAEGE = (() => {
   };
   // what one takes hold of at the carriage, metres in its own frame: the bar it is pushed by, the grip of its crank
   const GRIFF = { stange: [0.17, 0.8, M.ok + 0.94], kurbel: [0.32, 0.537, M.ok + 0.752] };
+  // V34: where the cord of its motor lies on the ground, and which way it goes on from there
+  const KORD = { p: [1.05, M.pfosten + 0.24, 0.01], d: [1, 0.13, 0] };
   const HEUTE = { bau: 'klein', l: M.l, durch: 36, antrieb: 'strom', stand: 'steine' }; // as it stands there
   const U = M.ok - M.steg, // under the rails
     AUF = U + M.stark; // on their flat legs: there lies the board
@@ -169,7 +171,7 @@ export const KSAEGE = (() => {
     S.kasten('weiss', 0.0805, 0.0813, yp + 0.021, yp + 0.0225, M.ok + 0.12, M.ok + 0.6, { k: 0 });
     S.bild('hoehe', [0.105, yp + 0.0224, M.ok + 0.36], 0.04, 0.44, { staub: 0 });
     S.in({ t: [0.395, yp - 0.028, M.ok + 0.77] }, () => S.schalter([0, 0.05, 0]));
-    S.kabel([[0.395, yp + 0.02, M.ok + 0.72], [0.45, yp + 0.05, M.ok + 0.4], [0.56, yp + 0.08, 0.05], [0.75, yp + 0.2, 0.01], [1.05, yp + 0.24, 0.01]], { r: 0.0065, biege: 0.12 }); // prettier-ignore
+    S.kabel([[0.395, yp + 0.02, M.ok + 0.72], [0.45, yp + 0.05, M.ok + 0.4], [0.56, yp + 0.08, 0.05], [0.75, yp + 0.2, 0.01], KORD.p], { r: 0.0065, biege: 0.12 }); // prettier-ignore
     // water for the blade
     S.teil('Wasser');
     S.kasten('kanister', 0.3, 0.5, -0.17, 0.08, oben + 0.016, oben + 0.25, { k: 0.024 });
@@ -253,5 +255,5 @@ export const KSAEGE = (() => {
       S.schraube([-0.088, -yr + 0.07 * cos(a), rz + 0.07 * sin(a)], [-1, 0, 0], 0.006, 0.004);
     }
   }
-  return { M, AUF, GRIFF, HEUTE, bett, kopf, einheit, masse, teile };
+  return { M, AUF, GRIFF, KORD, HEUTE, bett, kopf, einheit, masse, teile };
 })();

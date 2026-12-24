@@ -38,8 +38,8 @@ export const GPLAY = (() => {
   const TANK = 1.0, // litres in the mower's tank
     BURN = 1.0, // litres per game hour: a tank lasts about an hour
     CAN_L = 10,
-    GEN_L = 12,
-    GEN_BURN = 1.1,
+    GEN_L = 25, // (V34: his generator, 5.8 kW with a tank of 25 litres; one machine at a time is less than half its load)
+    GEN_BURN = 1.6,
     REACH = 1.36, // the walker's middle → the middle of the deck
     CUT_R = 0.25; // blade radius
   const Z0 = GARAGE.Z0;
@@ -644,9 +644,9 @@ export const GPLAY = (() => {
       HELD.anim = null;
       if (PLAY.carry !== CANT)
         return PLAY.think(
-          'Benzin-Stromaggregat, 2,8 kW: Es läuft, sobald eine Maschine in der Werkstatt an ist, und braucht dann gut einen Liter in der Stunde. Tank: ' +
+          'Benzin-Stromaggregat, 5,8 kW: Es läuft, sobald eine Maschine in der Werkstatt an ist, und braucht dann rund anderthalb Liter in der Stunde. Tank: ' +
             litres(GEN.fuel) +
-            ' von 12 l. Tanken mit dem roten Benzinkanister aus der Garage.',
+            ' von 25 l. Tanken mit dem roten Benzinkanister aus der Garage.',
           7000
         );
       if (WORKS.genOn) return PLAY.think('Nie bei laufendem Motor tanken – erst die Maschinen ausschalten.');
@@ -656,7 +656,7 @@ export const GPLAY = (() => {
       C.fuel -= q;
       GEN.fuel += q;
       checkEmptyCan();
-      PLAY.think('Aggregat getankt: ' + litres(q) + '. Tank ' + litres(GEN.fuel) + ' von 12 l.', 2800);
+      PLAY.think('Aggregat getankt: ' + litres(q) + '. Tank ' + litres(GEN.fuel) + ' von 25 l.', 2800);
       S.dirty = true;
       save();
     },
