@@ -1,4 +1,4 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V39: Menschen an jeder Maschine
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V40: Garten genießen, der Film läuft flüssig
 natur_fertigung:kette
 natur_fertigung:strom
 natur_fertigung:aufbau
@@ -12,3 +12,9 @@ natur_fertigung:zusehen_b
 natur_fertigung:zusehen_c
 natur_fertigung:fraese
 natur_fertigung:brett
+natur_geniessen
+natur_verweilen
+natur_ordnung
+natur_menue:einstieg,schmal
+natur_menue:nur,weg,fuss
+garten_rahmen
