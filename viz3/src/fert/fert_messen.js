@@ -40,18 +40,18 @@ export const FMESSEN = (() => {
       B = FBRETT.ok(E.B || {}),
       cm = v => de(v / 10, 1);
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Messblatt Stirnholzbretter</title><style>
-@page{size:A4;margin:12mm 14mm}*{box-sizing:border-box}body{margin:0 auto;max-width:182mm;padding:8mm 0;font:9.8pt/1.35 system-ui,sans-serif;color:#1c1d1a}
-h1{font-size:16pt;margin:0 0 1mm}h2{font-size:11pt;margin:5mm 0 1.5mm}p{margin:0 0 1.5mm}.k{color:#5b5d55}
-table{width:100%;border-collapse:collapse;margin-top:3mm}th,td{text-align:left;padding:1.5mm 2mm 1.5mm 0;border-bottom:.3mm solid #c4c6bd;vertical-align:top}th{font-weight:600;font-size:8.6pt;color:#5b5d55}
+@page{size:A4;margin:11mm 14mm}*{box-sizing:border-box}body{margin:0 auto;max-width:182mm;padding:8mm 0;font:9.8pt/1.35 system-ui,sans-serif;color:#1c1d1a}
+h1{font-size:16pt;margin:0 0 1mm}h2{font-size:11pt;margin:4mm 0 0}p{margin:0 0 1.5mm}.k{color:#5b5d55}
+table{width:100%;border-collapse:collapse;margin-top:2mm}th,td{text-align:left;line-height:1.2;padding:.9mm 2mm .9mm 0;border-bottom:.3mm solid #c4c6bd;vertical-align:top}th{font-weight:600;font-size:8.6pt;color:#5b5d55}
 td small{display:block;color:#5b5d55;font-size:8.4pt}th:nth-child(n+3),td:nth-child(n+3){border-left:.3mm solid #c4c6bd;padding-left:2mm;width:17mm}td:nth-child(2),th:nth-child(2){width:19mm;white-space:nowrap}
-tr{break-inside:avoid;height:9.6mm}tr.sum td{font-weight:700;border-bottom:0}.zeile{border-bottom:.3mm solid #8d8f86;height:8.5mm}.f{display:grid;grid-template-columns:1fr 1fr;gap:2mm 8mm}.f span{border-bottom:.3mm solid #8d8f86;padding-top:4mm}
+tr{break-inside:avoid;height:9mm}thead tr{height:0}tr.sum td{font-weight:700;border-bottom:0}.zeile{border-bottom:.3mm solid #8d8f86;height:7.6mm}.f{display:grid;grid-template-columns:1fr 1fr;gap:2mm 8mm}.f span{border-bottom:.3mm solid #8d8f86;padding-top:4mm}
 button{font:600 10.5pt system-ui;padding:2.2mm 5mm;border:0;border-radius:2mm;background:#1c1d1a;color:#fff;cursor:pointer}@media print{.nd{display:none}body{padding:0}}
 </style></head><body><p class="nd"><button type="button" data-druck>Drucken</button></p>
 <h1>Messblatt: ein Block, ${J.block.n} Bretter ${cm(B.l)} × ${cm(B.b)} × ${cm(B.h)} cm</h1>
 <p class="k">Beim Anfangen und Aufhören die Uhrzeit eintragen und wie viele mitmachen. Minuten sind die Dauer mal die Leute. Warten zählt nicht. Danach die letzte Spalte im Blatt „Fertigung“ unter „Messen“ eintippen.</p>
 <table><thead><tr><th>Schritt</th><th>geschätzt</th><th>von</th><th>bis</th><th>Leute</th><th>Minuten</th></tr></thead><tbody>${L.map(
       z =>
-        `<tr><td>${esc(z.name)}<small>${esc(z.was)}</small></td><td>${std(z.min)}</td><td></td><td></td><td></td><td></td></tr>`
+        `<tr><td>${esc(z.name)}<small>${esc(z.was)}</small></td><td>${de(z.min)} min</td><td></td><td></td><td></td><td></td></tr>`
     ).join(
       ''
     )}<tr class="sum"><td>Zusammen</td><td>${std(L.reduce((n, z) => n + z.min, 0))}</td><td></td><td></td><td></td><td></td></tr></tbody></table>

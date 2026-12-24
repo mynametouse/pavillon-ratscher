@@ -242,6 +242,9 @@ Falko, 24.12., 17:17: „… dass wir anhand dieses digitalen Zwillings unserer 
 - **„Haben wir jetzt“** macht einen Vorschlag zum Teil von heute: `Z.hat` in `pav-fertigung-v1` (`{ id, am }`, bei der Powerstation auch `q` und `n`), `FWEGE.stand(ids)` setzt daraus die Wege der Stufen „Heute“ und „Schneller“. Alles andere liest `STUFEN[0].wege` und geht damit von selbst mit, auch der Film und der Zeitplan. In der Treppe stehen die alten Stände grau vor „Heute“. „doch nicht“ nimmt es zurück.
 - **Portalfräse:** Auf alle Stufen davor gerechnet bringt sie noch 15 Minuten je Brett und ist nach rund 1.400 Brettern bezahlt. Käme sie zuerst, wären es 37 Minuten und rund 480 Bretter. Beides steht im Blatt.
 
-Mittleres Brett (39,8 × 25 × 3 cm): heute 89 Minuten und 61 €, mit euren Maschinen und 120 bis 430 € für Kleinteile 48 Minuten und 42 €, dazu Hubtisch und Portalfräse 32 Minuten und 35 €.
+- **„Messen“** (`fert/fert_messen.js` `FMESSEN`, Falte im Blatt): eigene Minuten für einen ganzen Block, Schritt für Schritt, dazu ein Blatt zum Ausdrucken mit von, bis und Leuten. Behalten wird nicht die Zahl, sondern wie viel länger oder kürzer es dauert als geschätzt (`Z.tempo` je Schritt, beim Trommelschleifer wie bisher `Z.plan`). Darum gilt es für jede Brettgröße und auch für die schnelleren Wege desselben Schritts, nicht aber für Fräse und Automaten. Das Feld „Einen Block plan schleifen“ ist darin aufgegangen.
+- **„Ein Platz zum Prüfen und Packen“** ist eine Stufe der Treppe und kein Schalter mehr bei „Aufbau und Zeitplan“. Damit zählt er auch bei „Schneller“ mit.
 
-Prüfungen: `viz3/test/unit/fert_treppe.test.mjs`, `natur_fertigung:kette` (Treppe, Schalter, „Haben wir jetzt“).
+Mittleres Brett (39,8 × 25 × 3 cm): heute 89 Minuten und 61 €, mit euren Maschinen und 240 bis 750 € für Kleinteile 43 Minuten und 40 €, dazu Hubtisch und Portalfräse 28 Minuten und 33 €.
+
+Prüfungen: `viz3/test/unit/fert_treppe.test.mjs`, `viz3/test/unit/fert_messen.test.mjs`, `natur_fertigung:kette` (Treppe, Schalter, „Haben wir jetzt“, Messen).

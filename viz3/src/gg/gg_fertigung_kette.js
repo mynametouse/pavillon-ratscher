@@ -351,7 +351,7 @@ ${kauf}`;
     return `<p>Stoppt beim nächsten Block mit und tragt ein, was ihr wirklich braucht: alle Minuten zusammen, für den ganzen Block. Alles hier rechnet dann damit.</p>
 <table class="ff-tab ff-mess"><thead><tr><th>${J.block.n} Bretter</th><th>geschätzt</th><th>bei euch</th></tr></thead><tbody>${L.map(
       z =>
-        `<tr><td>${esc(z.name)}</td><td>${std(z.min)}</td><td><input type="number" min="0" step="any" inputmode="decimal" aria-label="${esc(z.name)}, Minuten für den Block" value="${z.eigen == null ? '' : round(z.eigen)}" data-mess="${z.id}"> min</td></tr>`
+        `<tr><td>${esc(z.name)}</td><td>${de(z.min)} min</td><td><input type="number" min="0" step="any" inputmode="decimal" aria-label="${esc(z.name)}, Minuten für den Block" value="${z.eigen == null ? '' : round(z.eigen)}" data-mess="${z.id}"> min</td></tr>`
     ).join(
       ''
     )}<tr class="sum"><td>Zusammen</td><td>${std(L.reduce((n, z) => n + z.min, 0))}</td><td>${std(FMESSEN.summe(L))}</td></tr></tbody></table>
