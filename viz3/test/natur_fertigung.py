@@ -306,7 +306,7 @@ with lib.browser() as b:
         bild('strom_garten_fest'); pg.keyboard.press('Control+z'); steps(6); pg.keyboard.press('Control+z'); steps(6); ck('two steps back: the garden is as before', J("GBAU.state.items.length") == n0, str([J("GBAU.state.items.length"), n0]))
         if not J("GGFERTIGUNG.zustand().an"): oeffne()
         klick('#ggfertigung [data-kraft="q:benzin"]'); klick('#ggfertigung [data-falt="strom"]'); ck('… and the generator again', 'Liter Benzin' in K(), K())
-    # ---- V35: who does what when, alone or in pairs; how far everything is carried, the workshop stood anew ----
+    # ---- V34: who does what when, alone or in pairs; how far everything is carried, the workshop stood anew ----
     def aufbau():
         oeffne(); klick('#ggfertigung [data-stufe="heute"]'); klick('#ggfertigung [data-falt="lauf"]'); warte(0.2, 3); seite('aufbau_plan')
         T = lambda: E("document.querySelector('#ggfertigung [data-falt=\"lauf\"]').parentNode.innerText"); t = T()

@@ -1,7 +1,12 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V33: eure echten Platten, Kosten je Brett
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V34: Strom der Werkstatt, eure echten Handgeräte, Aufbau und Zeitplan
 natur_fertigung:block
 natur_fertigung:kette
 natur_fertigung:hand
+natur_fertigung:strom
+natur_fertigung:aufbau
 natur_fertigung:einrichten
 natur_fertigung:brett
+garage
+garten_versorgung
+natur_strom
 garten_schau

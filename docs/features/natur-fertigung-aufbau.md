@@ -1,4 +1,4 @@
-# Aufbau der Werkstatt und Zeitplan (V35)
+# Aufbau der Werkstatt und Zeitplan (V34)
 
 Falko, 24.12.2026, 16:22: „… Aufbau der Werkstatt, der optimiert werden könnte … die Art und Weise, wie man alleine oder zu zweit die Stirnholzbretter baut … so dass wir Stück für Stück eigentlich einen
 digitalen Zwilling, aber auch einen zukünftigen digitalen Zwilling mit Optimierungspotenzial und auch gerne Zeit- und Kostenschätzung … aufbauen können, die natürlich integriert ist in den Garten.“
