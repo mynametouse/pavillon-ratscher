@@ -12,7 +12,8 @@ import { markDirty } from '../core/assets.js';
 import { MOTION } from '../render/render.js';
 import { ROADS } from '../world/roads.js';
 import { VEH } from './vehicle.js';
-export const TRACTOR2 = (() => {
+export let TRACTOR2 = null;
+function buildTractor() {
   const A = 1.3,
     B = 1.1,
     RR = 0.78,
@@ -751,5 +752,26 @@ export const TRACTOR2 = (() => {
     },
   };
   return VEH.add(spec, model);
-})();
-window.TRACTOR2 = TRACTOR2; // V16d: the wood (werk/holz.js) and its tests reach the tractor's fork
+}
+function ensureTractor() {
+  if (TRACTOR2) return TRACTOR2;
+  TRACTOR2 = buildTractor();
+  window.TRACTOR2 = TRACTOR2; // V16d: the wood (werk/holz.js) and its tests reach the tractor's fork
+  window.dispatchEvent(new CustomEvent('pr-veh-built', { detail: { id: 'tractor' } }));
+  return TRACTOR2;
+}
+window.ensureTractor = ensureTractor;
+const IN_GARTEN =
+  new URLSearchParams(location.search).has('gg') || new URLSearchParams(location.search).get('modus') === 'garten';
+if (!IN_GARTEN) ensureTractor();
+document.addEventListener(
+  'click',
+  e => {
+    const b = e.target && e.target.closest && e.target.closest('[data-veh]');
+    if (b && b.dataset.veh === 'tractor') {
+      ensureTractor();
+      if (window.ensureTrailer) window.ensureTrailer();
+    }
+  },
+  true
+);
