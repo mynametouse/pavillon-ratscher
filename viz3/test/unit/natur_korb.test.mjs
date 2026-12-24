@@ -279,7 +279,12 @@ test('Q sets the basket on the table one looks at; the hint shows only then; E t
   G.sofort();
   const Z = JSON.parse(JSON.stringify(W.SAVE.get('pav-ernte-v1')));
   assert.deepEqual(E.sanitize(Z).steht, Z.steht);
-  assert.ok(Math.abs(Z.steht.x - s.steht.x) < 0.002);
+  // (what the drawing keeps lies a step beside it here, as in the page: read again it is the very place)
+  assert.ok(Math.abs(Z.steht.x - s.steht.x) > 0.3);
+  G.Z.steht = E.sanitize(Z).steht;
+  G.U.steht = null;
+  GGKORB.lade();
+  for (const q of ['x', 'y', 'z', 'a']) assert.ok(Math.abs(G.U.steht[q] - s.steht[q]) < 0.002, q);
   // back again: E
   P.x = 5;
   step(0.05, 6);

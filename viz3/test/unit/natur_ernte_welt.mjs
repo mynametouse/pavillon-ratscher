@@ -5,6 +5,8 @@ import * as T3 from 'three';
 const R = new URL('../../', import.meta.url).href;
 globalThis.window = globalThis;
 globalThis.addEventListener = () => {};
+// (core/gartenrahmen.js asks the address how the garden lies: at its real place, as on the website)
+globalThis.location = globalThis.location || { search: '?lage=echt', hostname: 'localhost' };
 const ctx2 = () =>
   new Proxy(
     { canvas: {} },
@@ -106,7 +108,8 @@ const kamera = () => {
 // natur-korb: the walk's floor (a house's floor lies 14 cm up), places as they are kept, what the new modules ask for besides
 export const BODEN = { extra: null };
 export const floorAt = (x, y, z) => (BODEN.extra ? (BODEN.extra(x, y, z) ?? boden(x, y)) : boden(x, y));
-export const ORT = { merke: (x, y) => [x, y, 0], lies: (x, y) => [x, y, 0] };
+// (what the drawing keeps can be a step beside the place: game/walkable.js neben)
+export const ORT = { merke: (x, y) => [x + 0.4, y - 0.7, 20], lies: (x, y) => [x, y, -20] };
 export const STREAM = { zAt: () => 0 };
 export const HUD = { open: false, invOpen: false };
 export const CV = { anchor: null, inside: () => false, zf: 0.5 };

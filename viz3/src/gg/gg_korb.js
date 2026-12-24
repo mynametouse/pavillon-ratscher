@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { cam, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { PLAY, SFX } from '../game/play.js';
 import { CAM3 } from '../game/player.js';
 import { ORT, P } from '../game/walkable.js';
@@ -69,6 +70,8 @@ export const GGKORB = (() => {
           z: round(o.z * 1000) / 1000,
           a: round((o.a + (w * PI) / 180) * 100) / 100,
           art: o.art,
+          // the very place for as long as the garden lies as it does now: what the drawing keeps can be a step beside it (game/walkable.js neben)
+          e: [round(o.x * 1000) / 1000, round(o.y * 1000) / 1000, round(o.a * 1000) / 1000, LAGE.an ? 1 : 0],
         };
       };
     Z.steht = G.U.steht ? k(G.U.steht) : null;
@@ -78,6 +81,7 @@ export const GGKORB = (() => {
     G.speichere();
   }
   const lies = o => {
+    if (o.e && !!o.e[3] === LAGE.an) return { x: o.e[0], y: o.e[1], z: o.z, a: o.e[2], art: o.art };
     const [x, y, w] = ORT.lies(o.x, o.y);
     return { x, y, z: o.z, a: o.a - (w * PI) / 180, art: o.art };
   };
@@ -473,7 +477,7 @@ export const GGKORB = (() => {
         eye = P.feet + (tief ? 0.95 : 1.5);
       KU.B.platz(x, y, eye, (a * 180) / PI, (Math.atan2(t.z - eye, d + 0.12) * 180) / PI);
     }
-    essen = { t, sitz: PLAY.seat, yaw0: P.yaw, pitch0: P.pitch };
+    essen = t;
     const los = () => {
       const N = t.g.art === 'kuchen' ? 3 : 5,
         r0 = t.rest,
@@ -481,26 +485,25 @@ export const GGKORB = (() => {
         T = [];
       const wo = () => (t.hand ? handPlatz().p : v3(t.x, t.z, -t.y)),
         mund = () => cam.position.clone().addScaledVector(AUF, -0.14).addScaledVector(_f, 0.13);
-      // the eyes go to the plate
-      T.push({
-        d: 0.7,
-        lauf(k) {
-          const w = wo(),
-            dx = w.x - cam.position.x,
-            dz = w.z - cam.position.z,
-            l = hypot(dx, dz),
-            y = (Math.atan2(dx, -dz) * 180) / PI,
-            pi = (Math.atan2(w.y - cam.position.y, max(0.3, l)) * 180) / PI;
-          let e = y - essen.yaw0;
-          e = ((((e + 180) % 360) + 360) % 360) - 180;
-          P.yaw = essen.yaw0 + e * glatt(k);
-          P.pitch = essen.pitch0 + (max(-62, pi) + 6 - essen.pitch0) * glatt(k);
-        },
-      });
+      // the eyes go to the plate and stay there (sitting down turns them to the table first, game/play.js)
+      const schauHin = dt => {
+        const w = wo(),
+          s = PLAY.seat,
+          dx = w.x - (s ? s.x : P.x),
+          dy = -w.z - (s ? s.y : P.y),
+          dz = w.y - (s ? s.eye : P.feet + (P.eyeH || 1.62)),
+          k = 1 - Math.exp(-dt * 5);
+        let e = (Math.atan2(dx, dy) * 180) / PI - P.yaw;
+        e = ((((e + 180) % 360) + 360) % 360) - 180;
+        P.yaw += e * k;
+        P.pitch += (max(-62, (Math.atan2(dz, max(0.3, hypot(dx, dy))) * 180) / PI) + 6 - P.pitch) * k;
+      };
+      T.push({ d: 0.9, lauf: (k, dt) => schauHin(dt) });
       for (let i = 0; i < N; i++)
         T.push({
           d: 1.25,
-          lauf(k) {
+          lauf(k, dt) {
+            schauHin(dt);
             richtung();
             const a = wo();
             a.y +=
@@ -524,7 +527,6 @@ export const GGKORB = (() => {
           },
         });
       KU.B.spiele(T, () => {
-        const e = essen;
         essen = null;
         KU.B.auf();
         t.rest = max(0, ziel);
@@ -534,7 +536,6 @@ export const GGKORB = (() => {
         const wer = mitesser(t);
         PLAY.think(wer || t.g.wort || SATZ[t.g.art] || 'Das war gut.', 4200);
         KERN.emit('ernte:gegessen', { id: t.g.art, name: t.g.name, mit: !!wer });
-        void e;
       });
     };
     los();

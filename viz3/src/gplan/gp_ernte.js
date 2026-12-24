@@ -600,7 +600,11 @@ export const GPERNTE = (() => {
     if (typeof v.platz === 'string' && /^[a-z0-9:-]{1,40}$/i.test(v.platz)) o.platz = v.platz;
     const ort = q =>
       q && num(q.x, -5000, 5000) && num(q.y, -5000, 5000) && num(q.z, -50, 500) && num(q.a, -1000, 1000)
-        ? { x: q.x, y: q.y, z: q.z, a: q.a, art: ['platte', 'kueche'].includes(q.art) ? q.art : 'boden' }
+        ? Object.assign(
+            { x: q.x, y: q.y, z: q.z, a: q.a, art: ['platte', 'kueche'].includes(q.art) ? q.art : 'boden' },
+            // (natur-korb: the very place, [x, y, heading, garden turned or not] – x and y above are the drawing's and may be a step beside it)
+            Array.isArray(q.e) && q.e.length === 4 && q.e.every(w => num(w, -5000, 5000)) ? { e: q.e.slice() } : null
+          )
         : null;
     o.steht = ort(v.steht);
     for (const q of (Array.isArray(v.teller) ? v.teller : []).slice(0, 6)) {
