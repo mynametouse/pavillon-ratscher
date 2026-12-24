@@ -356,6 +356,7 @@ gbau/gb_mehr_pflege.js       # v25-roboter devices that mow, water, weed and hel
 gbau/gb_mehr_werkbau.js     # v25-werkstatt the workshop as a building: from the open lean-to to a closed hall – sides, gate, clear sheets, floor; pure (WERKBAU2)
 werk/mod_form.js           # v25-maschinen shapes for machines: soft edges, turned and bent parts, bolts, switches, chips – pure, imports nothing (MODFORM)
 werk/mod_muster.js         # v25-maschinen … what their surfaces look like: scratches, clouds, scales, signs – pure (MODMUSTER)
+werk/mod_saege_klein.js     # v29 the small electric band mill, short on its stones: track of L rails, carriage, unit (KSAEGE)
 werk/mod_saege.js          # v25-maschinen the band sawmill: bed, head, unit – pure (MODSAEGE)
 werk/mod_zuschnitt.js      # v25-maschinen mitre saw with roller table, table saw – pure (MODZUSCHNITT)
 werk/mod_schleif.js        # v25-maschinen drum sander, wide belt sander, edge sander – pure (MODSCHLEIF)

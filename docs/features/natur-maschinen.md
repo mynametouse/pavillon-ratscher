@@ -32,7 +32,7 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 - `werk/mod_form.js` (MODFORM, rein): der Formenbaukasten. Ein Sammler nimmt Kästen, Profile, Drehteile, Rohre, Motoren, Schalter, Kabel, Späne auf und gibt je benanntem Teil ein Netz zurück.
   Die vierte Zahl der Eckfarbe sagt, wie die Fläche sich verhält und wie viel Staub dort liegt.
 - `werk/mod_stoff.js` (MODSTOFF): **ein** Stoff für alle Maschinen (`mw`) und einer für Scheiben (`mw_klar`), zwei kleine Bilder. Erst wenn eine Maschine steht, wird das Programm übersetzt.
-- Formen: `mod_saege.js` (Blockbandsäge, `bett`/`kopf`/`einheit` einzeln für die bewegte Säge), `mod_zuschnitt.js`, `mod_schleif.js`, `mod_neben.js`, `mod_moebel.js`, `mod_gross.js`, `mod_rohr.js`.
+- Formen: `mod_saege.js` (Blockbandsäge, `bett`/`kopf`/`einheit` einzeln für die bewegte Säge), `mod_saege_klein.js` (V29: die kleine elektrische mit L-Schienen auf Steinen, dieselben drei Teile, gewählt mit `bau: 'klein'`), `mod_zuschnitt.js`, `mod_schleif.js`, `mod_neben.js`, `mod_moebel.js`, `mod_gross.js`, `mod_rohr.js`.
 - `werk/mod_schritte.js`: die Worte für Aufbau und Bauheft, gelesen von `vs/vs_werk.js` (`T.auf`).
 - Bewegliches ist ein eigenes Netz mit Namen (`los`): band, blatt, trommel, vorschub, spindel, welle, schlitten, luefter. `werk/mod_lauf.js` (MODLAUF) treibt es an: Drehen um die eigene Mitte, Bänder über ihr
   Muster, Geräusche aus den Schleifen der Werkstatt von heute (`audio.loopAt`). Höchstens drei zugleich, nichts wird gespeichert.

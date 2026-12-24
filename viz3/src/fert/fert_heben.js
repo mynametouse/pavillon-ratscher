@@ -1,14 +1,19 @@
-// ===================== V28c: the glued block goes from the table into the saw, carried by two (FHEBEN, pure) =====================
-// Falko, 23.12.2026, 22:08: „… zu zweit … hochkant [in die] Blockbandsäge …“ Where the block is at which second, how far it is tipped up, and where
-// the two are, metres in the frame of the yard (+x the left of the one who looks, +y the front, z up). They come from two sides, take it by its long lower edges,
-// walk along both sides of the bed and tip it up between them: what lay at the back rises, the front end goes down into the frame. Then the one behind holds
-// it, the one in front kneels down and drives in the wedge, three blows; when both are out of the way the saw comes back over the block.
-//   FHEBEN.block(s, o)       → { p: [x, y, z] its middle, kipp: 0 … 1 (lying … upright), hand: is it in their hands }
-//   FHEBEN.keil(s)           → 1 … 0 how far the wedge is still out        .saege(s) → 0 … 1 how far the saw is back from the far end
-//   FHEBEN.wer(i, s, o)      → { x, y, az, tut: 'kommt' | 'holen' | 'geht' | 'setzen' | 'keilt' | 'weg' | 'fort', t: seconds since that began, dauer,
+// ===================== V28c, V29: the glued block goes from the table into the saw, carried by two (FHEBEN, pure) =====================
+// Falko, 24.12.2026, 9:29: „… stellen wir den 80 cm Block zwischen die beiden Schienen, so dass der Block quasi den Erdboden berührt … Dann heben wir den Block wieder raus,
+// legen ein Brett zwischen die Schienen … da legen wir dann wiederum den restlichen Block drauf, also ungefähr die Hälfte, und befestigen ihn mit Schraubzwingen.“
+// Where the block is at which second, how far it is tipped up, and where the two are, metres in the frame of the saw (werk/mod_saege.js: x along the rails towards the
+// parked head, +y the side of the one who looks, z up). Two ways: 'block' – they come from two sides, the one in front rolls it towards him onto its narrow side,
+// both take it by its long lower edges, walk along both sides to the rails, tip it up between them, let it down between the rails on the ground; one holds it, the
+// other kneels at the end of the rails and draws both clamps tight against the strut. 'rest' – what the saw cannot reach any more is lifted out, waits on the ground while the board is laid, and comes back onto it.
+//   FHEBEN.block(w, s, o)    → { p: [x, y, z] its middle, fuss: how high its foot is, roll: 0 … 1 (flat, as it was glued … on its narrow side), kipp: 0 … 1 (lying …
+//                               upright), hand: is it in their hands, h: its height }
+//   FHEBEN.griff(fuss, h)    → [lower, upper hand] metres from its foot: over the rails while it stands between them
+//   FHEBEN.zwingen(w, s)     → 0 … 1 how far the clamps are on       .fest(w, s) → 0 … 1 how tight they are
+//   FHEBEN.wer(w, i, s, o)   → { x, y, az, tut: 'kommt' | 'holen' | 'geht' | 'setzen' | 'wartet' | 'spannt' | 'weg' | 'fort', t: seconds since that began, dauer,
 //                               hand: has he the block in his hands }
-//       i: 0 in front, 1 behind · az: compass degrees in the yard's frame (0: to the back … 180: he looks from the front to the back), null: where he goes
-//   o = { tisch: [x, y, z of the lying block's middle], saege: [x, y, z of the standing block's foot], w, t, l }      (w: from one to the other, t: thickness)
+//       w: 'block' | 'rest' · i: 0 in front, 1 behind · az: compass degrees in the frame (90: towards the head … 180: he looks from the front to the back), null: where he goes
+//   o = { tisch: [x, y, z of the middle of the block that lies there on its narrow side], saege: [x, y] its middle in the saw, brett: how high it stands on the board,
+//         ab: [x, y] where the rest waits, knie: [x, y] where he kneels, w: from one to the other, t: upright while it is carried, l: its height, rest: that of the rest }
 export const FHEBEN = (() => {
   const { min, max, sin, cos, PI } = Math,
     clamp = (v, a, b) => max(a, min(b, v)),
@@ -17,12 +22,17 @@ export const FHEBEN = (() => {
       return t * t * (3 - 2 * t);
     },
     mix = (a, b, k) => a + (b - a) * k;
-  // they are at the table, have it up, are at the saw, it stands (here the next step begins), the wedge is in, they are gone, the saw is back
-  const ZEIT = { da: 1.35, hoch: 3.15, dort: 6.2, steht: 8.4, fest: 10.9, fort: 13.2, bereit: 13.6 },
-    SCHLAG = [0.45, 1.05, 1.65], // the blows within a round of the mallet (gg/gg_hand_griffe.js klopfen)
+  // 'block': they are at the table, it lies on its narrow side, they have it up, are at the rails, it stands (here the next step begins), he kneels at the clamps, they are tight, both are gone.
+  // 'rest': they are there, have it out, are at the place where it waits, it stands there (the board comes), they take it again, have it up, are back at the rails, it
+  // stands on the board (the next step), he kneels, the clamps are tight, both are gone.
+  const ZEIT = {
+      block: { da: 1.35, liegt: 2.65, hoch: 4.1, dort: 6.7, steht: 9.4, kniet: 10.8, fest: 12.9, fort: 14.8 },
+      rest: { da: 1.5, hoch: 3, weg: 4.2, ab: 5.3, brett: 8.3, auf: 9.5, dort: 10.7, steht: 11.9, kniet: 13.3, fest: 15.2, fort: 17.1 }, // prettier-ignore
+    },
     TRAG = 0.95, // the underside of the block while they walk
-    NEBEN = 0.62, // from the middle of the block to the middle of a person: beside the bed, not in it
-    GRIFF = 0.23, // the hands: so far from the middle of the edge
+    UEBER = 0.445, // … of what goes over the strut
+    HOCH = 0.62, // … of the rest while they walk with it: it is lower, one still wants to stand upright
+    NEBEN = 0.62, // from the middle of the block to the middle of a person: beside the rails, not on them
     DREH = 42; // how far they turn from their way to the block between them
   // even walking with a soft start and a soft end
   const gang = u => {
@@ -32,61 +42,124 @@ export const FHEBEN = (() => {
     if (u > 1 - r) return 1 - ((1 - u) * (1 - u)) / (2 * r * (1 - r));
     return (u - r / 2) / (1 - r);
   };
-  function block(s, o) {
-    const Z = ZEIT,
-      hb = o.t / 2,
-      hl = o.l / 2,
-      auf = glatt((s - Z.da - 0.5) / 1.2),
-      k = gang((s - Z.hoch) / (Z.dort - Z.hoch)),
-      kipp = glatt((s - Z.dort + 0.1) / 1.7),
-      ab = glatt((s - Z.dort - 0.5) / (Z.steht - Z.dort - 0.7)),
-      w = (kipp * PI) / 2,
-      // (it nods a little with their steps)
-      schritt = k > 0 && k < 1 ? 0.006 * sin(k * PI * 10) * min(1, 8 * k, 8 * (1 - k)) : 0,
-      unten = mix(mix(o.tisch[2] - hb, TRAG, auf), o.saege[2], ab) + schritt;
+  // it nods a little with their steps
+  const schritt = (k, n) => (k > 0 && k < 1 ? 0.006 * sin(k * PI * n) * min(1, 8 * k, 8 * (1 - k)) : 0);
+  function block(w, s, o) {
+    const Z = ZEIT[w];
+    if (w === 'block') {
+      const hb = o.t / 2,
+        hl = o.l / 2,
+        roll = glatt((s - Z.da - 0.35) / (Z.liegt - Z.da - 0.35)),
+        auf = glatt((s - Z.liegt - 0.25) / (Z.hoch - Z.liegt - 0.3)),
+        r = (roll * PI) / 2,
+        k = gang((s - Z.hoch) / (Z.dort - Z.hoch)),
+        kipp = glatt((s - Z.dort + 0.1) / 1.6),
+        // first tipped up over the rails, then straight down between them
+        vor = glatt((s - Z.dort - 0.1) / 1.4),
+        ab = glatt((s - Z.dort - 1.4) / (Z.steht - Z.dort - 1.5)),
+        a = (kipp * PI) / 2,
+        unten = mix(mix(mix(o.tisch[2] - hb, TRAG, auf), UEBER, vor), 0, ab) + schritt(k, 9),
+        dick = roll < 1 ? hb * sin(r) + (o.w / 2) * cos(r) : hb; // half of what stands upright on the table
+      return {
+        p: [mix(o.tisch[0], o.saege[0], k), mix(o.tisch[1], o.saege[1], glatt(k / 0.3)), unten + hl * sin(a) + dick * cos(a)], // prettier-ignore
+        fuss: unten,
+        roll,
+        kipp,
+        hand: s > Z.liegt && s < Z.steht,
+        h: o.l,
+      };
+    }
+    const hin = gang((s - Z.hoch) / (Z.weg - Z.hoch)),
+      her = gang((s - Z.auf) / (Z.dort - Z.auf)),
+      k = hin * (1 - her),
+      fuss =
+        s < Z.brett
+          ? HOCH * glatt((s - Z.da - 0.45) / (Z.hoch - Z.da - 0.5)) * (1 - glatt((s - Z.weg) / (Z.ab - Z.weg - 0.1)))
+          : mix(
+              HOCH * glatt((s - Z.brett - 0.35) / (Z.auf - Z.brett - 0.4)),
+              o.brett,
+              glatt((s - Z.dort) / (Z.steht - Z.dort - 0.1))
+            );
     return {
-      p: [
-        mix(o.tisch[0], o.saege[0], k),
-        // first off to the middle of the bed, then along it
-        mix(o.tisch[1], o.saege[1], glatt(k / 0.3)),
-        unten + hl * sin(w) + hb * cos(w),
-      ],
-      kipp,
-      hand: s > Z.da + 0.3 && s < Z.steht,
+      p: [mix(o.saege[0], o.ab[0], k), mix(o.saege[1], o.ab[1], k), fuss + o.rest / 2 + schritt(hin, 4) + schritt(her, 4)], // prettier-ignore
+      fuss,
+      roll: 1,
+      kipp: 1,
+      hand: (s > Z.da + 0.3 && s < Z.ab) || (s > Z.brett + 0.3 && s < Z.steht),
+      h: o.rest,
     };
   }
-  const RUNDE = ZEIT.fest - ZEIT.steht - 0.35;
-  function keil(s) {
-    let k = 1;
-    for (const b of SCHLAG) k -= clamp((s - ZEIT.steht - 0.35 - (b * RUNDE) / 1.85) / 0.05, 0, 1) / 3;
-    return max(0, k);
+  function griff(fuss, h) {
+    const k = glatt(fuss / 0.42),
+      ganz = h > 0.6;
+    return ganz ? [mix(0.53, 0.17, k), mix(0.7, 0.63, k)] : [mix(h - 0.17, h - 0.27, k), h - 0.05];
   }
-  const saege = s => glatt((s - ZEIT.fest - 1.0) / (ZEIT.bereit - ZEIT.fest - 1.0));
-  function wer(i, s, o) {
-    const Z = ZEIT,
+  // the clamps: put on when he comes to kneel, off again before the rest is lifted out
+  const zwingen = (w, s) => {
+    const Z = ZEIT[w];
+    return w === 'block'
+      ? glatt((s - Z.kniet + 0.5) / 0.7)
+      : s < Z.brett
+        ? 1 - glatt((s - 0.35) / 0.8)
+        : glatt((s - Z.kniet + 0.5) / 0.7);
+  };
+  const fest = (w, s) => {
+    const Z = ZEIT[w];
+    return w === 'rest' && s < Z.brett
+      ? 1 - glatt(s / 0.4)
+      : clamp((s - Z.kniet - 0.25) / (Z.fest - Z.kniet - 0.4), 0, 1);
+  };
+  function wer(w, i, s, o) {
+    const Z = ZEIT[w],
       v = i ? -1 : 1, // in front or behind
-      T = [o.tisch[0], o.tisch[1] + v * NEBEN],
       S = [o.saege[0], o.saege[1] + v * NEBEN],
-      her = i ? [o.tisch[0] - 1.2, o.tisch[1] - 1.12] : [o.tisch[0] + 1.0, o.tisch[1] + 1.5],
-      hin = i ? [o.saege[0] + 2.1, o.saege[1] - 1.05] : [o.saege[0] - 1.45, o.saege[1] + 2.15],
-      az = i ? 0 : 180;
+      A = w === 'block' ? [o.tisch[0], o.tisch[1] + v * NEBEN] : S, // where they take it first
+      // (behind the table lies the stock)
+      her =
+        w === 'block'
+          ? [A[0] - (i ? 1.25 : 1.1), A[1] + v * (i ? 0.4 : 1.4)]
+          : [S[0] - (i ? 0.9 : 1.3), S[1] + v * 1.2],
+      raus = [o.saege[0] - (i ? 0.9 : 1.3), v * (NEBEN + 1.25)],
+      az = i ? 0 : 180,
+      e = (x, y, a, tut, t, dauer, hand) => ({ x, y, az: a, tut, t, dauer, hand: !!hand }),
+      // beside the block on its way, half turned to it; r: to the head or away from it
+      neben = (s0, r) => {
+        const p = block(w, s, o).p;
+        return e(p[0], p[1] + v * NEBEN, (r > 0 ? 90 : 270) + (r > 0 ? v : -v) * DREH, 'geht', s - s0, 0, true);
+      };
     if (s < Z.da) {
       const k = gang(s / Z.da);
-      return { x: mix(her[0], T[0], k), y: mix(her[1], T[1], k), az: k > 0.72 ? az : null, tut: 'kommt', t: s, hand: false }; // prettier-ignore
+      return e(mix(her[0], A[0], k), mix(her[1], A[1], k), k > 0.72 ? az : null, 'kommt', s);
     }
-    if (s < Z.hoch) return { x: T[0], y: T[1], az, tut: 'holen', t: s - Z.da, dauer: Z.hoch - Z.da, hand: true };
-    if (s < Z.dort) {
-      const p = block(s, o).p;
-      return { x: p[0], y: p[1] + v * NEBEN, az: i ? 270 + DREH : 270 - DREH, tut: 'geht', t: s - Z.hoch, hand: true };
+    // (the one behind has nothing to hold before it lies on its narrow side)
+    const v0 = w === 'block' && i ? Z.liegt - 0.1 : Z.da;
+    if (s < v0) return e(A[0], A[1], az, 'wartet', s - Z.da, v0 - Z.da);
+    if (s < Z.hoch) return e(A[0], A[1], az, 'holen', s - v0, Z.hoch - v0, true);
+    if (w === 'block') {
+      if (s < Z.dort) return neben(Z.hoch, 1);
+    } else {
+      const W = [o.ab[0], o.ab[1] + v * NEBEN];
+      if (s < Z.weg) return neben(Z.hoch, -1);
+      if (s < Z.ab) return e(W[0], W[1], az, 'setzen', s - Z.weg, Z.ab - Z.weg, true);
+      if (s < Z.brett) return e(W[0], W[1], az, 'wartet', s - Z.ab, Z.brett - Z.ab);
+      if (s < Z.auf) return e(W[0], W[1], az, 'holen', s - Z.brett, Z.auf - Z.brett, true);
+      if (s < Z.dort) return neben(Z.auf, 1);
     }
-    if (s < Z.steht || (i && s < Z.fest))
-      return { x: S[0], y: S[1], az, tut: 'setzen', t: min(s, Z.steht) - Z.dort, dauer: Z.steht - Z.dort, hand: true }; // prettier-ignore
-    const H = i ? S : [S[0] + 0.1, o.saege[1] + o.w / 2 + 0.025 + 0.54]; // (as far from the wedge as the mallet wants it)
-    if (s < Z.fest)
-      return { x: H[0], y: H[1], az, tut: 'keilt', t: max(0, s - Z.steht - 0.35), dauer: RUNDE, hand: false };
+    // it stands; the one behind holds it until the clamps are tight
+    if (s < Z.steht || (i && s < Z.fest)) return e(S[0], S[1], az, 'setzen', min(s, Z.steht) - Z.dort, Z.steht - Z.dort, true); // prettier-ignore
+    if (i) {
+      const k = gang((s - Z.fest) / (Z.fort - Z.fest));
+      return e(mix(S[0], raus[0], k), mix(S[1], raus[1], k), null, k < 1 ? 'weg' : 'fort', s - Z.fest);
+    }
+    // the one in front goes round the end of the rails and kneels there: first along them, then in
+    if (s < Z.kniet) {
+      const k = gang((s - Z.steht) / (Z.kniet - Z.steht));
+      return e(mix(S[0], o.knie[0], glatt(k * 1.35)), mix(S[1], o.knie[1], glatt((k - 0.3) / 0.7)), k > 0.86 ? 90 : null, 'kommt', s - Z.steht); // prettier-ignore
+    }
+    if (s < Z.fest) return e(o.knie[0], o.knie[1], 90, 'spannt', s - Z.kniet, Z.fest - Z.kniet);
     const k = gang((s - Z.fest) / (Z.fort - Z.fest));
-    return { x: mix(H[0], hin[0], k), y: mix(H[1], hin[1], k), az: null, tut: k < 1 ? 'weg' : 'fort', t: s - Z.fest, hand: false }; // prettier-ignore
+    return e(mix(o.knie[0], raus[0], k), mix(o.knie[1], raus[1], k), null, k < 1 ? 'weg' : 'fort', s - Z.fest);
   }
-  return { ZEIT, TRAG, NEBEN, GRIFF, block, wer, keil, saege };
+  return { ZEIT, TRAG, UEBER, NEBEN, block, griff, zwingen, fest, wer };
 })();
 if (typeof window !== 'undefined') window.FHEBEN = FHEBEN;

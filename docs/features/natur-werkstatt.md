@@ -8,7 +8,10 @@ individuell einstellen können, so wie alle anderen Geräte. Und letztendlich di
 - **Jedes Stück für sich.** Garten gestalten → Werkstatt anklicken: Die Dachbleche und Planen sind ab, rechts steht „Einrichten“ mit allen zwölf Stücken von heute
   (Blockbandsäge, Aggregat, Tischkreissäge, Trommelschleifer, vier Bänke, Schubladenschrank, Tisch, Holzlager, Schubkarre). Anklicken (Liste, Plan oder Vogelblick),
   ziehen, R dreht, Pfeiltasten 10 cm, „Wegstellen“ und zurückholen. Ein Griff auf eine Maschine wählt sie und zieht sie gleich mit.
-- **Größen.** Blockbandsäge: Schienen 2,5 bis 8 m (größte Stammlänge steht dabei, „Kürzer: 4 m“ mit einem Klick, das Kopfende bleibt stehen), Stamm bis 50 bis 90 cm,
+- **Die Blockbandsäge ist die kleine** (V29, Falko, 24.12.2026: „… eben in der ganz kurzen Variante, also nicht ganz aufgebaut“): Im Gartenplaner steht am selben Platz die kleine elektrische Säge mit 1,5 m Schiene auf Betonsteinen, ohne Plane, das Kopfende, wo die Fotos es zeigen (`WPREIN.SAEGE.KLEIN`, `voll`, `vor`;
+  Form `werk/mod_saege_klein.js`). Zu wählen: Bauart (klein für Blöcke, groß für Stämme), Schienen 1,5 / 3 / 4,5 m, 230 oder 400 V. Das Spiel sägt seine Stämme weiter auf der großen mit 7 m: `WSTUECK` wechselt mit `gg:modus`, das Kopfende bewegt sich dabei nicht. Alte Entwürfe: Wer nur die Schienen gekürzt hatte, sieht jetzt die
+  kleine; wer Durchlass, Motor oder Füße gewählt hatte, behält die große.
+- **Größen.** Große Blockbandsäge: Schienen 2,5 bis 8 m (größte Stammlänge steht dabei, „Kürzer: 4 m“ mit einem Klick, das Kopfende bleibt stehen), Stamm bis 50 bis 90 cm,
   Benzin oder Strom, auf Klötzen, Stahlfüßen oder Fahrgestell. Bänke: Länge, Tiefe, Höhe; der Rücken bleibt an der Wand. „Andere Ausführung …“ stellt eine Maschine der
   Bibliothek an die Stelle der heutigen (Formatkreissäge, Breitbandschleifer, Hobelbank …), mit deren Größen.
 - **Mitdenken.** Beim gewählten Stück liegt am Boden, was frei bleiben muss: Platz zum Stehen (grün), Zuführung und Auslauf (gelb), der Weg des Holzes als Linie. Steht

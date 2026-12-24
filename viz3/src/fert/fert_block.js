@@ -1,21 +1,30 @@
 // ===================== V28: from the glued panels to the blanks (FBLOCK, pure) =====================
 // Falko, 23.12.2026, 22:08: how the boards are really made. Panels of glued oak from the store, 18 mm thick and 80 cm long, are laid flat upon one another with
 // wood glue and clamped. The block is set upright into the band sawmill by two people: first a thin slice off the top so that it is straight, then blank after
-// blank from above, each 3 mm thicker than the board. End grain lies on top of every one of them. The sides are trimmed on the table saw today, by the router
+// blank from above, each 3 mm thicker than the board. The blade goes no higher than some 40 cm over the rails and no lower than 5 (Falko, 24.12.2026), so it takes two
+// goes: standing on the ground between the rails for the upper half, on a board between them for the rest. End grain lies on top of every one of them. The sides are trimmed on the table saw today, by the router
 // tomorrow; last before the oil the sanded board goes over night into a box with ammonia water.
 // Millimetres, minutes, grams; nothing here knows the page.
 //   FBLOCK.PLATTE .SAEGE .GROESSEN      the panels, the cuts, the three boards of the shop (finished measures)
 //   FBLOCK.passend(l, b)     how the panels lie for a board: { quer, w: breadth of the panels, n: layers, l, b: the board it really becomes, rl, rb: the blank }
-//   FBLOCK.plan(B)           the block of a board B { l, b, h }: panels, size, weight, glue, clamps, cuts, blanks, what is left over
+//   FBLOCK.plan(B)           the block of a board B { l, b, h }: panels, size, weight, glue, clamps, cuts, blanks (n, n1 of them in the first go), halb: how high what
+//                            is moved onto the board is, what is left over        .BAND  how high over the ground the blade can be, and the board
 //   FBLOCK.bedarf(L)         [{ B, n }] so many boards → blocks, panels, glue, boards that come out
 //   FBLOCK.tief(h) .dunkel(h) .durch(H)     smoking: how deep after h hours, how dark (0 … 1), hours until a board H thick is dark all through
 //   FBLOCK.ablauf(B, { rauch, stunden })    what one watches (gg/gg_fertigung_block.js): { schritte, d, kapitel }        .stelle(P, t, out)
+import { KSAEGE } from '../werk/mod_saege_klein.js';
 import { FHEBEN } from './fert_heben.js';
 export const FBLOCK = (() => {
   const { min, max, round, floor, ceil, sqrt, exp } = Math;
   const PLATTE = { d: 18, l: 800, breiten: [200, 300, 400, 500, 600] };
-  // the kerf of the band; what the first straight cut takes; what stays in the frame below; how much thicker a blank is than its board
-  const SAEGE = { spalt: 2, oben: 10, fuss: 40, mehr: 3 };
+  // the kerf of the band; what the first straight cut takes at least; how much thicker a blank is than its board
+  const SAEGE = { spalt: 2, oben: 10, mehr: 3 };
+  // the small mill: how high over the ground the blade comes, how low, and on what the second half stands
+  const BAND = (({ M, AUF }) => ({
+    hoch: round((M.ok + M.hoch) * 1000),
+    tief: round((M.ok + M.tief) * 1000),
+    brett: round((AUF + M.brett) * 1000),
+  }))(KSAEGE);
   const RAND = 1; // so much goes off all round at least, or the side does not become clean
   const DICHTE = 0.7, // g/cm³, oak as it comes from the store
     LEIM = 150, // g/m² in every joint (data sheet of a common D3 glue, looked up 23.12.2026; the same sheet: open for ten minutes at most, 0.3–0.5 N/mm² on hard wood)
@@ -57,8 +66,13 @@ export const FBLOCK = (() => {
   function plan(B) {
     const P = passend(B.l, B.b) || passend(PLATTE.breiten[4] - 2, 300),
       dicke = B.h + SAEGE.mehr,
-      { spalt, oben, fuss } = SAEGE,
-      n = max(0, floor((PLATTE.l - oben - fuss + spalt) / (dicke + spalt) + 1e-9)),
+      hub = dicke + SAEGE.spalt,
+      // (the first cut: as high as the blade goes)
+      oben = max(SAEGE.oben, PLATTE.l - BAND.hoch),
+      n1 = floor((PLATTE.l - oben - BAND.tief) / hub + 1e-9),
+      halb = PLATTE.l - oben - n1 * hub,
+      n2 = max(0, floor((halb + BAND.brett - BAND.tief) / hub + 1e-9)),
+      n = n1 + n2,
       flaeche = (P.w * PLATTE.l) / 1e6,
       m3 = (P.w * P.t * PLATTE.l) / 1e9;
     return {
@@ -77,9 +91,12 @@ export const FBLOCK = (() => {
       preis: flaeche * P.n * PREIS,
       dicke,
       n,
+      n1,
       schnitte: n + 1,
-      hub: dicke + spalt,
-      rest: PLATTE.l - oben - n * (dicke + spalt) + spalt - spalt,
+      hub,
+      oben,
+      halb,
+      rest: halb - n2 * hub,
       nutzen: (n * B.l * B.b * B.h) / 1e9 / m3,
       fertig: [P.l, P.b, B.h],
       roh: [P.rl, P.rb, dicke],
@@ -126,29 +143,33 @@ export const FBLOCK = (() => {
       stunden = o.stunden || RAUCH,
       dazu = (kap, id, d, mi, text, tun, x) => S.push(Object.assign({ kap, id, d, min: mi, text, tun }, x));
     // ---- the block ----
-    dazu('leimen', 'platten', 5, 10, `${P.platten} Platten bereitlegen`, `Eiche, ${P.w / 10} × ${PLATTE.l / 10} cm, 1,8 cm dick. Staub abwischen, gleiche Kante nach vorn.`, { hand: true }); // prettier-ignore
+    dazu('leimen', 'platten', 5, 10, `${P.platten} Platten bereitlegen`, `Eiche, ${P.w / 10} × ${PLATTE.l / 10} cm, 1,8 cm dick. Staub abwischen, jede kommt hinten rechts an den Anschlag.`, { hand: true }); // prettier-ignore
     for (let i = 1; i < P.platten; i++)
-      dazu('leimen', 'leim-' + i, i < 3 ? 4.2 : max(0.5, 1.5 - i * 0.1), 0.75, i < 3 ? 'Leim auftragen, Platte darauf' : `Platte ${i + 1} von ${P.platten}`, i < 3 ? 'Dünn und bis an den Rand, mit der Rolle. Dann die nächste Platte bündig auflegen.' : `Zügig: Der Leim bleibt nur rund zehn Minuten offen.`, { hand: i < 3, i }); // prettier-ignore
-    dazu('leimen', 'zwingen', 7, 8, `${P.zwingen} Zwingen anziehen`, 'Kanthölzer quer darüber, von der Mitte nach außen. Leim muss überall herausquellen.', { hand: true }); // prettier-ignore
+      dazu('leimen', 'leim-' + i, i < 3 ? 4.2 : max(0.5, 1.5 - i * 0.1), 0.75, i < 3 ? 'Leim auftragen, Platte darauf' : `Platte ${i + 1} von ${P.platten}`, i < 3 ? 'Dünn und bis an den Rand, mit der Rolle. Dann die nächste Platte auflegen und in die Ecke schieben.' : `Zügig: Der Leim bleibt nur rund zehn Minuten offen.`, { hand: i < 3, i }); // prettier-ignore
+    // (under pressure the panels swim on the wet glue: first they are held at the sides. No pins: the band saw goes through all of it)
+    dazu('leimen', 'ausrichten', 5, 3, 'Seitlich halten, damit nichts verrutscht', 'Hinten und rechts der feste Anschlag, vorn zwei Leisten mit Zwingen quer darüber, nur leicht.', { hand: true }); // prettier-ignore
+    dazu('leimen', 'zwingen', 7, 8, `${P.zwingen} Zwingen anziehen`, 'Erst alle leicht, dann von der Mitte nach außen fest, bis überall Leim herausquillt.', { hand: true }); // prettier-ignore
     dazu('leimen', 'trocknen', 5, TROCKEN, '4 Stunden trocknen', `${komma(P.leim / 1000, 2)} kg Leim in ${P.fugen} Fugen. Der Block bleibt so lange in den Zwingen.`, { warten: true }); // prettier-ignore
-    // ---- blank after blank ----
-    dazu('saegen', 'loesen', 2.5, 6, 'Zwingen ab', 'Leimperlen mit dem Stecheisen abstoßen, sie machen das Sägeband stumpf.', { hand: true }); // prettier-ignore
-    dazu('saegen', 'heben', FHEBEN.ZEIT.steht, 5, 'Zu zweit in die Säge stellen', `Hochkant, ${round(P.kilo)} Kilo. Aus den Knien heben, einer führt, einer setzt ab.`, { hand: true }); // prettier-ignore
-    dazu(
-      'saegen',
-      'keile',
-      FHEBEN.ZEIT.bereit - FHEBEN.ZEIT.steht,
-      3,
-      'Unten festkeilen',
-      'Einer hält, einer keilt. Der Rahmen ist niedriger als der letzte Schnitt.',
-      {
-        hand: true,
-      }
-    );
-    dazu('saegen', 'gerade', 7, 3, 'Oben gerade schneiden', 'Eine dünne Scheibe weg, dann ist der Block oben eben und rechtwinklig.', { schnitt: 0 }); // prettier-ignore
-    for (let i = 1; i <= P.n; i++)
-      dazu('saegen', 'scheibe-' + i, i < 3 ? 7.4 : max(0.9, 2.6 - i * 0.2), 1.3, `Rohling ${i} von ${P.n}`, i < 3 ? `Die Säge ${komma(P.hub / 10)} cm tiefer: ${komma(P.dicke / 10)} cm Holz und der Schnitt. Dann durchschieben und abnehmen.` : `Jeder ${komma(P.dicke / 10)} cm dick, 3 mm mehr als das fertige Brett.`, { schnitt: i, hand: i < 3 }); // prettier-ignore
-    dazu('saegen', 'stapel', 6, 4, `${P.n} Rohlinge aus einem Block`, `Unten bleiben ${komma(P.rest / 10)} cm im Rahmen. Als Nächstes in die Fräse.`, { schau: 'stapel' }); // prettier-ignore
+    // ---- blank after blank, in two goes ----
+    const H = FHEBEN.ZEIT.block,
+      R = FHEBEN.ZEIT.rest,
+      rohling = i => {
+        const nah = i < 3,
+          erster = i === P.n1 + 1;
+        dazu('saegen', 'scheibe-' + i, nah ? 7.4 : erster ? 3.4 : max(0.9, 2.6 - (i - (i > P.n1 ? P.n1 : 0)) * 0.2), 1.3, `Rohling ${i} von ${P.n}`, nah ? `Die Säge ${komma(P.hub / 10)} cm tiefer: ${komma(P.dicke / 10)} cm Holz und der Schnitt. Dann durchschieben und abnehmen.` : erster ? 'Auf dem Brett kommt die Säge wieder heran.' : `Jeder ${komma(P.dicke / 10)} cm dick, 3 mm mehr als das fertige Brett.`, { schnitt: i, hand: nah }); // prettier-ignore
+      };
+    dazu('saegen', 'loesen', 3.4, 6, 'Zwingen und Anschlag ab', 'Leimperlen mit dem Stecheisen abstoßen, sie machen das Sägeband stumpf.', { hand: true }); // prettier-ignore
+    dazu('saegen', 'heben', H.steht, 5, 'Zu zweit zwischen die Schienen stellen', `${round(P.kilo)} Kilo: auf die schmale Seite rollen, hochkant kippen, bis auf den Boden hinunterlassen.`, { hand: true }); // prettier-ignore
+    dazu('saegen', 'spannen', H.fort - H.steht, 3, 'Fest an die Querstrebe ziehen', 'Zwei lange Zwingen: gedreht wird am Ende der Schienen, das andere Ende greift um den Block.', { hand: true }); // prettier-ignore
+    dazu('saegen', 'gerade', 7, 3, 'Oben gerade schneiden', `Höher kommt das Band nicht: rund ${komma((BAND.hoch - KSAEGE.M.ok * 1000) / 10, 0)} cm über der Schiene.`, { schnitt: 0 }); // prettier-ignore
+    for (let i = 1; i <= P.n1; i++) rohling(i);
+    dazu('saegen', 'tief', 3.4, 1.5, 'Tiefer geht die Säge nicht', `${komma(KSAEGE.M.tief * 100, 0)} cm über der Schiene ist Schluss. Hochkurbeln und zurückschieben.`, { hand: true }); // prettier-ignore
+    dazu('saegen', 'ausheben', R.ab, 2, 'Den Rest herausheben', `Zwingen ab. Noch ${komma(P.halb / 10)} cm hoch, ${round((P.kilo * P.halb) / PLATTE.l)} Kilo.`, { hand: true }); // prettier-ignore
+    dazu('saegen', 'brett', R.brett - R.ab, 1, 'Ein Brett zwischen die Schienen', 'Es liegt innen auf den Schenkeln der beiden L-Schienen.', { hand: true }); // prettier-ignore
+    dazu('saegen', 'drauf', R.steht - R.brett, 2, 'Den Rest auf das Brett stellen', `So kommt er ${komma(BAND.brett / 10)} cm höher, und die Säge reicht weiter hinunter.`, { hand: true }); // prettier-ignore
+    dazu('saegen', 'wieder', R.fort - R.steht, 3, 'Wieder an die Querstrebe ziehen', 'Dieselben zwei Zwingen. Jetzt fassen sie den Rest ganz unten.', { hand: true }); // prettier-ignore
+    for (let i = P.n1 + 1; i <= P.n; i++) rohling(i);
+    dazu('saegen', 'stapel', 6, 4, `${P.n} Rohlinge aus einem Block`, `${komma(P.rest / 10)} cm bleiben übrig, tiefer reicht das Band nicht. Als Nächstes in die Fräse.`, { schau: 'stapel' }); // prettier-ignore
     // ---- smoked, oiled ----
     if (o.rauch) {
       dazu('rauch', 'kiste', 5.5, 10, 'Fertig geschliffen in die Kiste', 'Auf die Kante, mit Abstand: Das Gas muss an beide Seiten.', { hand: true }); // prettier-ignore
@@ -198,6 +219,7 @@ export const FBLOCK = (() => {
   return {
     PLATTE,
     SAEGE,
+    BAND,
     RAND,
     DICHTE,
     LEIM,

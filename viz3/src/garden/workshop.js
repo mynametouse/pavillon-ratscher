@@ -447,7 +447,8 @@ const C0 = COL.length,
     cols: [],
   };
   // v25-werkstatt: the mill is a piece of today (its middle: the middle of the rails, x along them towards the parked head, its front the engine's side).
-  // The rails have a length of their own (SAW.l, WPREIN.SAEGE), always about YM; what stands at the head's end follows it (SAW.ys)
+  // The rails have a length of their own (SAW.l, WPREIN.SAEGE), always about its middle (SAW.ym, YM as built; the small one's lies nearer to the head: stk.P,
+  // werk/platz_stueck.js); what stands at the head's end follows it (SAW.ys)
   const YM = (YS + YN) / 2,
     HEUTE = WPREIN.SAEGE.HEUTE;
   Object.assign(SAW, { l: HEUTE.l, o: HEUTE, ys: YS, yn: YN, ym: YM });
@@ -469,7 +470,12 @@ const C0 = COL.length,
   // where a log of length L lies: the south end of its zone, its middle, the north end (plan). (x of WPREIN runs south: y = YM − x)
   SAW.stamm = (L = 4.2) => {
     const [a, b] = WPREIN.SAEGE.zone(SAW.l);
-    return { y0: YM - b, y1: YM - a, m: YM - WPREIN.SAEGE.mitte(SAW.l, L), max: WPREIN.SAEGE.stamm(SAW.l) };
+    return {
+      y0: SAW.ym - b,
+      y1: SAW.ym - a,
+      m: SAW.ym - WPREIN.SAEGE.mitte(SAW.l, L),
+      max: WPREIN.SAEGE.stamm(SAW.l),
+    };
   };
   SAW.bett0 = new THREE.Group(); // the rails of today and of the plan: 7 m
   SAW.bett0.userData.mergeRoot = 'werkstatt:saw:bett';
@@ -488,7 +494,7 @@ const C0 = COL.length,
     for (const x of [xa, xb]) B(x - 0.04, x + 0.04, ys, yn, 0.36, 0.44, M.steel, PG({ grain: 'y' }));
     // the pieces are bolted end to end: a plate with four bolts at both rails where two meet
     let y = ys;
-    for (const q of WPREIN.SAEGE.STUECKE[o.l].slice(0, -1)) {
+    for (const q of (WPREIN.SAEGE.STUECKE[o.l] || [o.l]).slice(0, -1)) {
       y += q;
       for (const [x, d] of [
         [xa, -1],
@@ -551,7 +557,9 @@ const C0 = COL.length,
   let BETT = { k: '', g: null };
   // the mill as the draft wants it (o: every option: rails, opening, engine, feet) – true when something was built anew
   SAW.baue = o => {
-    const k = Object.keys(HEUTE).every(q => o[q] === HEUTE[q]) ? '' : [o.l, o.durch, o.antrieb, o.stand].join(' ');
+    const klein = o.bau === 'klein',
+      ym = SAW.stk.P[1] - SAW.OFF[0][1],
+      k = !klein && Object.keys(HEUTE).every(q => o[q] === HEUTE[q]) ? '' : [o.bau || 'gross', ym, o.l, o.durch, o.antrieb, o.stand].join(' '); // prettier-ignore
     if (k === BETT.k) return false;
     if (BETT.g) {
       SAWG.remove(BETT.g);
@@ -559,8 +567,9 @@ const C0 = COL.length,
     }
     SAW.o = o;
     SAW.l = o.l;
-    SAW.ys = YM - o.l / 2;
-    SAW.yn = YM + o.l / 2;
+    SAW.ym = ym;
+    SAW.ys = ym - o.l / 2;
+    SAW.yn = ym + o.l / 2;
     // (werk/platz_saege.js brings the model all mills are drawn from; without it – a test of this module alone – the plain one above)
     BETT = { k, g: k ? (SAW.modell ? SAW.modell.bett(o) : bett(o)) : null };
     if (BETT.g) {
@@ -570,8 +579,8 @@ const C0 = COL.length,
     if (SAW.modell) SAW.modell.kopf(!!k, o);
     SAW.bett0.visible = !k;
     // the head runs from its place at rest to the other end; the tarpaulin lies folded beside it
-    SAW.s0 = SAW.ys + WPREIN.SAEGE.KOPF;
-    SAW.s1 = SAW.yn - WPREIN.SAEGE.KOPF;
+    SAW.s0 = SAW.ys + (klein ? WPREIN.SAEGE.KOPFK : WPREIN.SAEGE.KOPF);
+    SAW.s1 = SAW.yn - (klein ? 0.02 : WPREIN.SAEGE.KOPF);
     SAW.s = SAW.s0;
     SAW.dir = 1;
     SAW.head.position.z = -SAW.s;
@@ -582,6 +591,8 @@ const C0 = COL.length,
     const e = COL[SAW.cols[0]];
     e[2] = -o.l / 2;
     e[3] = o.l / 2;
+    e[0] = klein ? -0.43 : -GA / 2 - 0.1;
+    e[1] = -e[0];
     markDirty(true);
     return true;
   };
@@ -2134,8 +2145,10 @@ const C0 = COL.length,
   WORKS.onLayout = []; // (ph) => …: other modules follow the phase's layout (werk/werk.js, werk/holz_saw.js, garden/workshop_lamp.js)
   let offen = false; // v25-werkstatt: the workshop is being set up – one sees the machines, not their tarpaulins
   function showCovers() {
-    SAW.cover.visible = !!WORKS.cov.saw && !offen && !rein;
-    SAW.folded.visible = !WORKS.cov.saw && !rein;
+    // (v29: the small mill of the garden mode is shown as it stands there, its tarpaulin folded beside it)
+    const klein = SAW.o.bau === 'klein';
+    SAW.cover.visible = !!WORKS.cov.saw && !offen && !rein && !klein;
+    SAW.folded.visible = (!WORKS.cov.saw || klein) && !rein;
     T0.covers.sander.visible = !!WORKS.cov.sander && !offen && !rein;
     T0.covers.sanderOff.visible = !WORKS.cov.sander && !rein;
   }
@@ -2167,6 +2180,7 @@ const C0 = COL.length,
   WORKS.umgestellt = () => WORKS.layout('platz');
   WORKS.fehlt = m => {
     if (phNow() !== 0) return false;
+    if (m === 'saw' && SAW.o.bau === 'klein') return true; // (v29: the game's logs do not go through the small one)
     for (const S of STK.values()) if (S.masch === m) return S.weg && !S.ers;
     return false;
   };

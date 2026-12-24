@@ -278,7 +278,7 @@ ${
 <div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
 <p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
 ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
-${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="fraese">Der Fräse zusehen</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>`}</div>
+${teile.wahl || ''}<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>`}</div>
 ${teile.steht || ''}
 ${kette(J)}
 ${

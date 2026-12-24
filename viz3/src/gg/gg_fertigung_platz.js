@@ -71,101 +71,13 @@ export const GGFPLATZ = (() => {
         az: [270, 180, 0, 90].map(a => WPREIN.n360(a + (S.achse || 0))),
       };
     // (a yard before the hall: wood comes and goes there, and one sees into it)
-    frage.vor = id === 'fraese' ? 2.6 : id === 'block' ? 3 : 7;
+    frage.vor = id === 'fraese' ? 2.6 : 7;
     // first with three metres to the neighbour, as a roof has to keep; then where there is room at all
     return (
       FPLATZ.finde(S, frage) ||
       FPLATZ.finde(S, Object.assign({}, frage, { vor: min(4, frage.vor) })) ||
       FPLATZ.finde(S, Object.assign({}, frage, { rand: 0.8, vor: 2, weit: 40 }))
     );
-  }
-  // … and where the garden is full: the meadow next to it. The yard, and the router one only wants to watch, stand there to be looked at and go again, so
-  // nothing in the garden has to make room for them. This one always finds a place (Falko, 24.12.2026: „Da steht immer es wäre nicht genug Platz“).
-  const WIESE = new Set([1, 2, 3, 4, 5, 6, 7, 10, 12, 15, 16, 18]), // lawns and meadows (bewuchs/bw_arten.js; as gg/gg_schau_mahd.js has them)
-    VOR = 4.6; // so far before it stands who looks at all of it
-  const WO = {};
-  function draussen(id) {
-    const A = FPLATZ.aufstellung(id),
-      S = ort0(),
-      wie = JSON.stringify([S.boundary, (S.buildings || []).map(b => b.foot && b.foot[0]), (S.trees || []).length]);
-    if (WO[id] && WO[id].wie === wie) return Object.assign({}, WO[id].ort);
-    const ort = sucheDraussen(A, S);
-    WO[id] = { wie, ort };
-    return Object.assign({}, ort);
-  }
-  function sucheDraussen(A, S) {
-    const G = S.boundary && S.boundary.length > 2 ? S.boundary : null,
-      [ax, ay] = nahe(),
-      mitte = i => (G ? G.reduce((s, p) => s + p[i], 0) / G.length : i ? ay : ax),
-      mx = mitte(0),
-      my = mitte(1),
-      M = window.BWKARTE,
-      wiese = (x, y) => !M || !M.codeAt || WIESE.has(M.codeAt(x, y) & 31),
-      um = hypot(A.w, A.d + 2 * VOR) / 2, // round all of it, the one who looks included
-      haus = [...(S.buildings || []).map(b => b.foot), ...(S.neigh || [])]
-        .filter(p => p && p.length > 2)
-        .map(p => {
-          const x = p.reduce((s, q) => s + q[0], 0) / p.length,
-            y = p.reduce((s, q) => s + q[1], 0) / p.length;
-          return { p, x, y, r: max(...p.map(q => hypot(q[0] - x, q[1] - y))) };
-        }),
-      baum = [
-        ...(window.GBFERN && GBFERN.imBild ? GBFERN.imBild(mx - 95, my - 95, mx + 95, my + 95) : []),
-        ...(window.BAUMLISTE || []),
-      ],
-      ORTE = [];
-    // from near to far, seen from the workshop
-    for (let r = 8; r <= 80; r += 2.5)
-      for (let a = 0; a < 2 * PI; a += 3 / r) {
-        const x = mx + r * Math.cos(a),
-          y = my + r * Math.sin(a);
-        if (G && FPLATZ.drin([x, y], G)) continue;
-        // its back to the garden, so that one sees the garden behind it
-        ORTE.push({ x, y, weg: hypot(x - ax, y - ay), az: (Math.atan2(Math.sin(a), -Math.cos(a)) * 180) / PI });
-      }
-    ORTE.sort((a, b) => a.weg - b.weg);
-    let best = null;
-    const probe = ({ x, y, weg }, az, dreh, streng, H, B) => {
-      let wert = weg + dreh;
-      if (best && wert >= best.wert) return;
-      const P = { x, y, az },
-        K = WPREIN.viereck(P, [-A.w / 2, A.w / 2, -A.d / 2, A.d / 2]),
-        V = WPREIN.viereck(P, [-A.w / 2, A.w / 2, A.d / 2, A.d / 2 + VOR]);
-      if (streng && ![...K, ...V].every(p => wiese(p[0], p[1]))) return;
-      if (S.brook && [...K, ...V].some(p => S.brook(p[0], p[1]) < 4)) return;
-      if (G && (FPLATZ.abstand(K, G) < 1 || (streng && FPLATZ.abstand(V, G) < 0.3))) return;
-      if (H.some(h => FPLATZ.abstand(K, h.p) < 1.5 || FPLATZ.abstand(V, h.p) < 0.3)) return;
-      // (level it has to be, or one side of it stands in the air)
-      const Z = [...K, [x, y]].map(p => KERN.ground(p[0], p[1])),
-        dz = max(...Z) - min(...Z);
-      if (!Number.isFinite(dz) || (streng && dz > 0.7)) return;
-      wert += dz * 12;
-      for (const t of B) {
-        const p = [t.x, t.y];
-        if (FPLATZ.drin(p, K) || FPLATZ.drin(p, V)) return;
-        const d = FPLATZ.abstand([p, p, p], K);
-        if (d < 0.8) return;
-        if (d < t.r) wert += (t.r - d) * 3;
-      }
-      // (between the corners, too: no path, no field)
-      if (streng)
-        for (let u = -0.4; u <= 0.41; u += 0.2)
-          for (let v = -A.d / 2; v <= A.d / 2 + VOR; v += 1.2) if (!wiese(...WPREIN.welt(P, u * A.w, v))) return;
-      if (!best || wert < best.wert) best = { x, y, az, wert };
-    };
-    for (const streng of [true, false]) {
-      for (const o of ORTE) {
-        if (best) break; // (the nearest that will do)
-        if (streng && !wiese(o.x, o.y)) continue;
-        const H = haus.filter(h => hypot(h.x - o.x, h.y - o.y) < h.r + um + 2),
-          B = baum.filter(t => hypot(t.x - o.x, t.y - o.y) < um + t.r + 1);
-        for (const q of [0, 30, -30, 90, -90]) probe(o, WPREIN.n360(o.az + q), abs(q) / 30, streng, H, B);
-      }
-      if (best) break;
-    }
-    // (that has never happened: there the garden would stand alone in the world)
-    const o = best || { x: mx, y: my - 45, az: 270 };
-    return { x: WPREIN.r2(o.x), y: WPREIN.r2(o.y), az: WPREIN.r2(o.az), draussen: true };
   }
   const halle = A =>
     GBKAT.typ('werkschuppen')
@@ -226,26 +138,14 @@ export const GGFPLATZ = (() => {
       );
     merke(null);
   }
-  // the router that found no room in the garden is only lent: with the last look at it it goes again
-  let LEIH = null;
-  KERN.on('fertigung:fraese', e => {
-    if (e.an || !LEIH) return;
-    const keys = LEIH.filter(k => (GBAU.state.items || []).some(q => 'g:' + q.id === k));
-    LEIH = null;
-    if (keys.length)
-      WPLATZ.setzeAlle(
-        keys.map(key => ({ key, weg: true })),
-        'Portalfräse weggeräumt'
-      );
-  });
+  // the router put up near the workshop, under a roof of its own → its id; 0: no room free, one has to put it down oneself
   function fraese() {
     const it = (GBAU.state.items || []).find(q => q.typ === 'fert-fraese');
     if (it) return it.id;
     const A = FPLATZ.aufstellung('fraese'),
-      ort = suche('fraese', []) || draussen('fraese'),
-      L = FPLATZ.setze('fraese', ort, { halle: halle(A) }),
-      keys = WPLATZ.setzeAlle(L, 'Portalfräse');
-    LEIH = ort.draussen ? keys : null;
+      ort = suche('fraese', []);
+    if (!ort) return 0;
+    const keys = WPLATZ.setzeAlle(FPLATZ.setze('fraese', ort, { halle: halle(A) }), 'Portalfräse aufgestellt');
     GB3D.sync(GBAU.state.items);
     const id = +String(keys[keys.length - 1]).slice(2);
     return GBAU.state.items.some(q => q.id === id) ? id : 0;
@@ -416,6 +316,6 @@ export const GGFPLATZ = (() => {
   // something was moved or taken back: the line follows or goes
   KERN.on('gbau:geaendert', () => W && linie(!!da()));
   KERN.on('gbau:modus', () => W && linie(false));
-  return { dach, richte, steht: da, weg, fraese, geliehen: () => !!LEIH, linie, suche, draussen, blick, F, get band() { return W; } }; // prettier-ignore
+  return { dach, richte, steht: da, weg, fraese, linie, suche, blick, F, get band() { return W; } }; // prettier-ignore
 })();
 window.GGFPLATZ = GGFPLATZ;

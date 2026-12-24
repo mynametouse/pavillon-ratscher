@@ -1,13 +1,12 @@
-// ===================== V28c: the two who carry the glued block into the saw (GGFZWEI) =====================
-// The people of the building film (gg/gg_hand.js) in the yard of „Vom Block zum Brett“. fert/fert_heben.js says where they are and what they do; files, light
-// and shadow come from gg/gg_schau.js. Their hands go round the two long lower edges of the block, the body follows them down and up.
-//   GGFZWEI.hol()              loads them (as soon as the story opens)        .da()  both can be seen
-//   GGFZWEI.kanten(block, o)   once per yard: the two edges to take hold of   (o as in FHEBEN)
-//   GGFZWEI.bild(s, o, G, dt)  one picture at second s of the lifting (null: they are not there), G: the yard → true: they are at work
-//   GGFZWEI.aus()              gone, nothing in the hands
+// ===================== V28c, V29: the two who carry the glued block into the saw (GGFZWEI) =====================
+// The people of the building film (gg/gg_hand.js) at the saw of „Vom Block zum Brett“. fert/fert_heben.js says where they are and what they do; files, light and shadow
+// come from gg/gg_schau.js. Their hands go round two long edges of the block, the body follows them down and up; one of them kneels at the clamps.
+//   GGFZWEI.hol()                 loads them (as soon as the story opens)        .da()  both can be seen
+//   GGFZWEI.kanten(block, o)      once per story: the two edges to take hold of   (o as in FHEBEN, griffe: [x, y, z] the clamps' handles, y: so far beside the middle)
+//   GGFZWEI.bild(w, s, o, G, dt)  one picture at second s of their way w (null: they are not there), G: the frame → true: they are at work
+//   GGFZWEI.aus()                 gone, nothing in the hands
 import * as THREE from 'three';
 import { FHEBEN } from '../fert/fert_heben.js';
-import { MODSAEGE } from '../werk/mod_saege.js';
 export const GGFZWEI = (() => {
   const WER = ['falko', 'christoph'],
     D2R = Math.PI / 180,
@@ -25,29 +24,28 @@ export const GGFZWEI = (() => {
     const L = leute();
     return L.length === 2 && L.every(f => f && f.da());
   };
-  const KEIL = MODSAEGE.BANK + 0.076; // the top of the wedge when it is in
   let K = null, // the two edges
     an = false;
   function kanten(block, o) {
+    // (the frame of the block, gg/gg_fertigung_block.js: x along the panels' breadth, y up the grain, z against the way from panel to panel)
     K = [1, -1].map(v => {
       const e = new THREE.Object3D();
       // a bar in the wood along the edge, as gg_hand.js reads a part: middle, axes (long, second, thin), halves – so thick that the palm lies on the wood and
       // the fingers go hooked under it
       const h = 0.043;
-      e.position.set(v * (o.w / 2 - h), o.l / 2, o.t / 2 - h);
+      e.position.set(-(o.t / 2 - h), o.l / 2, -v * (o.w / 2 - h));
       e.userData.ghBox = {
         c: new V3(),
-        a: [new V3(0, 1, 0), new V3(1, 0, 0), new V3(0, 0, 1)],
+        a: [new V3(0, 1, 0), new V3(0, 0, 1), new V3(1, 0, 0)],
         h: [o.l / 2 - 0.02, h, h],
       };
       block.add(e);
-      const g = FHEBEN.GRIFF * v;
-      return { e, pkt: { l: [0, g, 0], r: [0, -g, 0], lokal: true } };
+      return { e, pkt: { l: [0, 0, 0], r: [0, 0, 0], lokal: true } };
     });
   }
   const _p = new V3();
   const ORT = [0, 1].map(() => ({ p: [0, 0, 0, 0], an: [0, 0, 0], n: [0, 0], zu: [0, 0, 0], o: {}, k: {} }));
-  function bild(s, o, G, dt) {
+  function bild(weg, s, o, G, dt) {
     if (s === null || !K) {
       if (an) aus();
       return false;
@@ -64,7 +62,14 @@ export const GGFZWEI = (() => {
         out[2] = _p.y;
         return out;
       },
-      W = L.map((f, i) => FHEBEN.wer(i, s, o));
+      W = L.map((f, i) => FHEBEN.wer(weg, i, s, o)),
+      B = FHEBEN.block(weg, s, o),
+      hoch = FHEBEN.griff(B.fuss, B.h);
+    // the one in front has the lower end at his left, the one behind at his right
+    for (const [i, q] of K.entries()) {
+      q.pkt.l[1] = hoch[i] - o.l / 2;
+      q.pkt.r[1] = hoch[1 - i] - o.l / 2;
+    }
     for (const [i, f] of L.entries()) {
       const w = W[i],
         a = W[1 - i],
@@ -78,20 +83,25 @@ export const GGFZWEI = (() => {
       hin(w.x, w.y, 0, Q.p);
       const az = w.az === null ? null : w.az - dreh;
       f.traegt(w.hand ? K[i].e : null, w.hand ? K[i].pkt : null);
-      if (w.tut === 'keilt') {
-        // on his knees, the mallet from above on the wedge
+      if (w.tut === 'spannt') {
+        // on his knees at the end of the rails, a handle in either hand
         f.stelle(Q.p[0], Q.p[1], Q.p[2], az);
-        hin(o.saege[0], o.saege[1] + o.w / 2 + 0.025, KEIL, Q.an);
-        hin(o.saege[0], o.saege[1] + o.w / 2 + 1.025, 0, Q.zu);
+        hin(o.griffe[0], w.y, o.griffe[2], Q.an);
+        hin(o.griffe[0] - 1, w.y, 0, Q.zu);
         Q.n[0] = Q.zu[0] - Q.an[0];
         Q.n[1] = Q.zu[1] - Q.an[1];
-        f.griff('klopfen', Object.assign(Q.k, { an: Q.an, n: Q.n, seite: 'oben', dauer: w.dauer, boden: Q.p[2] }), w.t); // prettier-ignore
+        f.griff('zwingen', Object.assign(Q.k, { an: Q.an, n: Q.n, weit: o.griffe[1], dauer: w.dauer, boden: Q.p[2] }), w.t); // prettier-ignore
+      } else if (w.tut === 'wartet') {
+        f.stelle(Q.p[0], Q.p[1], Q.p[2], az);
+        // (he looks at what comes: the block being rolled, the board)
+        hin(weg === 'rest' ? o.saege[0] : B.p[0], 0, weg === 'rest' ? o.brett : B.p[2], Q.an);
+        f.ruhe(Q.an);
       } else if (w.tut === 'holen' || w.tut === 'setzen') {
         f.stelle(Q.p[0], Q.p[1], Q.p[2], az);
         // (he stays where he stands: the place he looks at is just as far away as the grip wants it)
         const d = w.tut === 'holen' ? 0.48 : 0.55,
           v = i ? 1 : -1;
-        hin(w.x, w.y + v * d, w.tut === 'holen' ? o.tisch[2] - o.t / 2 : o.saege[2] + o.l / 2, Q.an);
+        hin(w.x, w.y + v * d, B.fuss + (B.kipp ? (hoch[0] + hoch[1]) / 2 : 0), Q.an);
         hin(w.x, w.y + v, 0, Q.zu);
         Q.n[0] = Q.p[0] - Q.zu[0];
         Q.n[1] = Q.p[1] - Q.zu[1];

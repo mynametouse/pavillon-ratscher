@@ -65,7 +65,9 @@ export const GGWERK = (() => {
       if (w.einheit) {
         const i = w.werte.indexOf(o[name]);
         h += `<div class="gb-row gg-best-gr"><label>${esc(w.name)}</label><div class="gb-chips"><button type="button" data-gw="${name}-" aria-label="kürzer" title="Kürzer"${i <= 0 ? ' disabled' : ''}>−</button><span class="gb-az"><b>${de(o[name])} ${w.einheit}</b></span><button type="button" data-gw="${name}+" aria-label="länger" title="Länger"${i >= w.werte.length - 1 ? ' disabled' : ''}>+</button></div></div>`;
-        if (H.typ === 'ws-blockbandsaege' && name === 'l')
+        if (o.bau === 'klein' && name === 'l')
+          h += `<p class="gg-fein">Für Blöcke und Stämme bis ${de(o.durch)} cm. Für den Block reicht ein Stück Schiene.</p>`;
+        else if (H.typ === 'ws-blockbandsaege' && name === 'l')
           h += `<p class="gg-fein">Nimmt Stämme bis ${de(WPREIN.SAEGE.stamm(o.l))} m.${o.l > 4 ? ' <button type="button" class="gg-btn sm" data-gw="kurz" title="Schienen von 4 m – für Stämme bis 2,8 m">Kürzer: 4 m</button>' : ''}</p>`;
       } else
         h += `<div class="gb-row"><label>${esc(w.name)}</label><div class="gb-chips">${w.werte
@@ -108,7 +110,12 @@ export const GGWERK = (() => {
   function groesse(k, o) {
     const H = HEUTE.get(k.slice(2)),
       c = GBBEST.aend(k),
-      neu = Object.assign({}, H.S.o, o);
+      // (another kind of band mill comes with its own measures)
+      neu = Object.assign(
+        {},
+        o.bau && o.bau !== H.S.o.bau ? Object.assign({}, WPREIN.SAEGE[o.bau === 'klein' ? 'KLEIN' : 'HEUTE']) : H.S.o,
+        o
+      );
     // the end where the head is parked stays where it is, a bench keeps its back at the wall
     const n =
       'l' in neu

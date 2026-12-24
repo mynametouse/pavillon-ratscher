@@ -5,12 +5,13 @@
 //   trinken   a sip from the bottle (o.becher: from the mug), wrist and head go with it     winken    „komm, noch ein Stück“, the hand beckons
 //   halt      „halt, passt!“, the flat hand                                                 daumen    thumb up, a nod
 //   stirn     the forearm over the forehead, a breath out
+//   zwingen   (V29) both hands turn the handles of two screw clamps that point at him, one after the other (an: between the two, o.weit: half the way from one to the other)
 import * as THREE from 'three';
 import { GGGRIFFE as G } from './gg_hand_griffe.js';
 export const GGGESTEN = (() => {
   const V3 = THREE.Vector3,
     QT = THREE.Quaternion;
-  const { lauf, steh, hand, huefte, merkR, von, blick, richte, amWerk, glatt, ART } = G;
+  const { lauf, steh, haltung, hand, huefte, merkR, von, blick, richte, amWerk, glatt, ART } = G;
   const _p = new V3(),
     _f = new V3(),
     _t = new V3(),
@@ -217,6 +218,45 @@ export const GGGESTEN = (() => {
       tiefe: p => p,
     },
   });
+  // V29 (GGFZWEI): the block is drawn to the strut of the saw
+  ART.zwingen = {
+    takt: 1.1,
+    kern: null,
+    bei: [0.28, 0.83],
+    abstand: 0.52,
+    weich: true,
+    stand(K) {
+      K.kniet = K.u < 0.62;
+      K.ab = 0.52;
+    },
+    bewege(K, t, H) {
+      const d = K.o.weit || 0.11,
+        T = K.o.dauer || 2,
+        // tighter and tighter: the last turns are short and go with the shoulders
+        fest = glatt(t / T);
+      haltung(K, H, 0.16);
+      blick(H, K.A, 0.95);
+      for (const [Z, s, ph] of [
+        [H.L, 1, 0],
+        [H.R, -1, 0.5],
+      ]) {
+        // a stroke round the axis, back for the next one
+        const p = (t / 1.1 + ph) % 1,
+          w = (p < 0.55 ? -1 + 2 * glatt(p / 0.55) : 1 - 2 * glatt((p - 0.55) / 0.45)) * (0.55 - 0.3 * fest),
+          a = 0.75 + w;
+        H.tr += s * 0.02 * w;
+        hand(
+          Z,
+          _p.set(K.A.x + d * s, K.A.y, K.A.z),
+          _f.set(-s * Math.cos(a), -Math.sin(a), 0.42),
+          _t.set(s * 0.12, 0.34, 0.93),
+          'haken',
+          0.017
+        );
+      }
+    },
+    tiefe: p => p / 1.1,
+  };
   const ARTEN = ['trinken', 'winken', 'halt', 'daumen', 'stirn'];
   for (const a of ARTEN) ART[a].geste = true; // (done from where one stands: no platform for it)
   return { ART: ARTEN };
