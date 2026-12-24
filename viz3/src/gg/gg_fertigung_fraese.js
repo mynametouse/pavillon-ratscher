@@ -866,7 +866,7 @@ export const GGFRAESE = (() => {
   // what the minutes at the router are worth beside the days round them
   function schluss() {
     const P = S.prog,
-      J = FABLAUF.rechne({ B: S.B, wege: FABLAUF.STUFEN[1].wege }),
+      J = FABLAUF.stufe('halb', { B: S.B }),
       zahl = (v, n) => v.toLocaleString('de-DE', { maximumFractionDigits: n }),
       std = z =>
         z.w >= 1440 ? `${zahl(z.w / 1440, 0)} ${z.w >= 2880 ? 'Tage' : 'Tag'}` : `${zahl(z.w / 60, 1)} Stunden`;

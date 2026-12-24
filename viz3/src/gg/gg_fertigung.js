@@ -73,7 +73,9 @@ export const GGFERTIGUNG = (() => {
       // (should it fail one reads why, instead of a click that does nothing)
       try {
         FBLENDE(() =>
-          GGFBLOCK.zeig(Object.assign({ B: K.Z.B, fraese, stelle, steht: () => !!meine('fert-fraese') }, o))
+          GGFBLOCK.zeig(
+            Object.assign({ B: K.Z.B, wege: K.wege(), fraese, stelle, steht: () => !!meine('fert-fraese') }, o)
+          )
         );
         if (GGFBLOCK.S.an) return;
       } catch (e) {
@@ -151,7 +153,7 @@ export const GGFERTIGUNG = (() => {
   function steht() {
     const s = GGFPLATZ.steht();
     if (!s) return '';
-    const name = { halb: 'Halb automatisch', zelle: 'Zelle', linie: 'Linie' }[s.stufe] || '';
+    const name = { halb: 'Mit Fräse', zelle: 'Zelle', linie: 'Linie' }[s.stufe] || '';
     return `<p class="ff-steht"><b>${name}</b> steht im Garten: ${s.n} Maschinen ${s.dach ? 'unter einem Dach' : 'auf einem gepflasterten Platz'}, die Pfeile zeigen den Weg des Holzes. <button type="button" class="ff-link" data-akt="weg">Wieder wegräumen</button></p>`;
   }
   // drawn anew where it stands: the scroll and the focus stay

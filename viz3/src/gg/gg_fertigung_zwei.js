@@ -1,9 +1,13 @@
 // ===================== V28c, V29: the two who carry the glued block into the saw (GGFZWEI) =====================
 // The people of the building film (gg/gg_hand.js) at the saw of „Vom Block zum Brett“. fert/fert_heben.js says where they are and what they do; files, light and shadow
-// come from gg/gg_schau.js. Their hands go round two long edges of the block, the body follows them down and up; one of them kneels at the clamps.
+// come from gg/gg_schau.js. Their hands go round two long edges of the block, the body follows them down and up; one of them kneels at the clamps. Before that they draw the
+// press tight, one in front and one behind, both at the same beam (V29b).
 //   GGFZWEI.hol()                 loads them (as soon as the story opens)        .da()  both can be seen
 //   GGFZWEI.kanten(block, o)      once per story: the two edges to take hold of   (o as in FHEBEN, griffe: [x, y, z] the clamps' handles, y: so far beside the middle)
 //   GGFZWEI.bild(w, s, o, G, dt)  one picture at second s of their way w (null: they are not there), G: the frame → true: they are at work
+//   GGFZWEI.schluessel(k, l, h)   once per wrench: what of it is held (its handle runs along its own −x, l to the middle of the grip, h high)
+//   GGFZWEI.zwinge(k)             the same for the handle of a clamp
+//   GGFZWEI.presse(q, G, dt)      at the press: q = { x, y: the beam's two nuts at ±y, z: of the handles, keys: [in front, behind], da: [seen, seen], geht }
 //   GGFZWEI.aus()                 gone, nothing in the hands
 import * as THREE from 'three';
 import { FHEBEN } from '../fert/fert_heben.js';
@@ -115,6 +119,63 @@ export const GGFZWEI = (() => {
     }
     return true;
   }
+  // ---- at the press ----
+  const HALB = 0.17, // so far beside the nut: the wrench lies before his chest
+    AB = 0.5; // … and so far from it
+  function schluessel(k, l, h) {
+    k.userData.ghBox = {
+      c: new V3(-l / 2, h, 0),
+      a: [new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1)],
+      h: [l / 2 + 0.08, 0.017, 0.017],
+    };
+    k.userData.pkt = { l: [-0.03, h, 0], r: [-l, h, 0], lokal: true, oben: true };
+  }
+  // a clamp instead of a wrench: one hand round the wooden handle of its spindle (the zero of k), the other on its jaw. One stands right before it
+  function zwinge(k) {
+    k.userData.ghBox = {
+      c: new V3(0, 0, 0),
+      a: [new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1)],
+      h: [0.016, 0.055, 0.016],
+    };
+    k.userData.pkt = { l: [0.05, -0.12, 0.03], r: [0, 0, 0], lokal: true, oben: true };
+    k.userData.halb = 0.02;
+  }
+  function presse(q, G, dt) {
+    const L = leute();
+    if (L.length < 2 || !L.every(f => f && f.da())) return false;
+    an = true;
+    const dreh = G.rotation.y / D2R;
+    for (const [i, f] of L.entries()) {
+      const v = i ? -1 : 1, // in front or behind; his right is −x in front, +x behind
+        Q = ORT[i],
+        key = q.keys[i];
+      f.g.visible = q.da[i];
+      f.spur = false;
+      if (!f.g.visible) {
+        f.traegt(null);
+        continue;
+      }
+      _p.set(q.x - v * (key.userData.halb ?? HALB), 0, -v * (q.y + AB));
+      G.localToWorld(_p);
+      Q.p[0] = _p.x;
+      Q.p[1] = -_p.z;
+      Q.p[2] = _p.y;
+      Q.p[3] = (i ? 0 : 180) - dreh;
+      f.traegt(key, key.userData.pkt);
+      if (q.geht) f.geh(Q.p, dt);
+      else {
+        f.stelle(Q.p[0], Q.p[1], Q.p[2], Q.p[3]);
+        _p.set(q.x - v * 0.08, q.z, -v * q.y);
+        G.localToWorld(_p);
+        Q.an[0] = _p.x;
+        Q.an[1] = -_p.z;
+        Q.an[2] = _p.y;
+        f.ruhe(Q.an);
+      }
+      f.takt(dt);
+    }
+    return true;
+  }
   function aus() {
     an = false;
     for (const f of leute()) {
@@ -129,6 +190,9 @@ export const GGFZWEI = (() => {
     da,
     kanten,
     bild,
+    schluessel,
+    zwinge,
+    presse,
     aus,
     WER,
     get an() {
