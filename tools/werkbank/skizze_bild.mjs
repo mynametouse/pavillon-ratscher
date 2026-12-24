@@ -12,6 +12,8 @@ registerHooks({
   resolve(s, c, next) {
     if (s.endsWith('/buehne.js')) return next(pathToFileURL(path.join(HIER, 'skizze.mjs')).href, c);
     if (/^three(\/|$)/.test(s)) return next(s, { ...c, parentURL: VIZ });
+    // the machines of the production (station.js): their materials without the page
+    if (/\/(fert_stoff|mod_stoff)\.js$/.test(c.parentURL || '') && /\/core\/assets\.js$/.test(s)) return next(pathToFileURL(path.join(HIER, 'ersatz_assets.mjs')).href, c);
     // echt-bauen schau: building along asks for the game – stand-ins
     if (/\/gg_mitbau\.js$/.test(c.parentURL || '') && /\/(core\/(kern|save|assets|geo)|render\/render|game\/(walkable|player|avatar)|gbau\/gb_3d)\.js$/.test(s)) return next(pathToFileURL(path.resolve(HIER, '../../viz3/test/unit/daten/spiel_ersatz.mjs')).href, c);
     return next(s, c);

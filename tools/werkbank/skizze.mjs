@@ -256,8 +256,17 @@ const col = new THREE.Color();
 // all visible triangles in world space
 function sammle() {
   const L = [];
+  // one thing many times over: each of them with its own place
+  const _i = new THREE.Matrix4();
   scene.traverseVisible((o) => {
     if (!o.isMesh || !o.geometry.attributes.position) return;
+    if (!o.isInstancedMesh) return netz(o, o.matrixWorld);
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, _i);
+      netz(o, new THREE.Matrix4().multiplyMatrices(o.matrixWorld, _i));
+    }
+  });
+  function netz(o, MW) {
     const P = o.geometry.attributes.position,
       N = o.geometry.attributes.normal,
       n = P.count,
@@ -309,9 +318,9 @@ function sammle() {
         wn[i * 3 + 2] = C / l;
       }
     } else {
-      _n3.getNormalMatrix(o.matrixWorld);
+      _n3.getNormalMatrix(MW);
       for (let i = 0; i < n; i++) {
-        _v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+        _v.fromBufferAttribute(P, i).applyMatrix4(MW);
         _v.toArray(wp, i * 3);
         if (N)
           _v.fromBufferAttribute(N, i)
@@ -339,7 +348,7 @@ function sammle() {
         M: Array.isArray(o.material) ? o.material[g.materialIndex] : o.material,
         nurSchatten: !!o.userData.nurSchatten,
       });
-  });
+  }
   return L;
 }
 function schatten(L, mitte, r) {

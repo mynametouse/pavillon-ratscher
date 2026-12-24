@@ -207,7 +207,7 @@ export const GGFZWEI = (() => {
       Q.p[0] = _p.x;
       Q.p[1] = -_p.z;
       Q.p[2] = _p.y;
-      Q.p[3] = q.az + nord;
+      Q.p[3] = q.az == null ? undefined : q.az + nord; // (none: he looks where he goes)
       f.traegt(q.e || null, q.pkt || null);
       if (q.tut) {
         f.stelle(Q.p[0], Q.p[1], Q.p[2], Q.p[3]);
