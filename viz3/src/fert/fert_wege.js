@@ -6,9 +6,12 @@
 //   FWEGE.TIPPS      what makes it quicker with what is there: { id, name, wege, eur, wie, ohne: its ways when it is switched off (else today's) }
 //                    (zugabe among the ways is a measure, no step: so many millimetres the blanks are sawn thicker than the board, 3 today)
 //   FWEGE.NEU        what a new machine or somebody else would take over: { id, name, wege, eur?, je: the price in words }
+// What is used up reckons with prices of December 2026: a pair of belts for the drum sander 30 € (two blocks, assumed), a disc for the sander 0.21, a litre of linseed oil varnish
+// 12, a carton in the size of the board 1 to 1.20, a litre of ammonia water 14.
 // Every number of a way is ASSUMED – for the block of the middle board (14 panels, 40 × 80 cm), for a board of 50 × 30 × 3,5 cm in everything after it –, for
 // one person with some practice; four hours under pressure and a night in the box are Falko's.
 import { FBLOCK } from './fert_block.js';
+import { FPLATTE } from './fert_platten.js';
 export const FWEGE = (() => {
   const TAG = 1440;
   // je: what the minutes grow with – panels, glued area, cuts through the block, area, outline, or one board like the other
@@ -28,7 +31,7 @@ export const FWEGE = (() => {
       a: 11,
       r: 4,
       kw: 2.6,
-      vb: 0.8,
+      vb: 0.4,
       mit: [['ws-trommelschleifer', {}]],
       f: 'Brandstellen im Stirnholz, wenn man zu schnell ist',
     }),
@@ -40,7 +43,7 @@ export const FWEGE = (() => {
       a: 2.3,
       r: 4,
       kw: 2.6,
-      vb: 0.6,
+      vb: 0.4,
       mit: [['ws-trommelschleifer', {}]],
       f: 'das dickste Brett zuerst, sonst klemmt es unter der Trommel; zieht der Motor schwer, nur eine Reihe',
     }),
@@ -53,7 +56,7 @@ export const FWEGE = (() => {
       a: 1.3,
       r: 4,
       kw: 2.6,
-      vb: 0.5,
+      vb: 0.35,
       eur: [15, 40],
       mit: [['ws-trommelschleifer', {}]],
       f: 'erst an einem Brett ausprobieren: Zu viel auf einmal brennt im Hirnholz',
@@ -83,18 +86,17 @@ export const FWEGE = (() => {
       id: 'platten',
       g: 'block',
       name: 'Platten bereitlegen',
-      satz: 'Leimholz aus Eiche, 1,8 cm dick, 80 cm lang: abwischen, krumme aussortieren, gleiche Kante nach vorn',
+      satz: 'Leimholz aus Eiche, 1,8 cm dick: abwischen, krumme aussortieren, gleiche Kante nach vorn. Lange Platten vorher teilen, wenn es der Markt nicht macht',
       je: 'platte',
+      // (Falko, 24.12.2026, 16:22: „nur 50 mal … 2,20 Meter … Die müssen wir halt dann nochmal teilen“: the rail is laid on, two minutes a cut and five to begin with)
+      plus: (B, W, M) =>
+        M && M.P.kauf.schnitte && !FPLATTE.laden(M.P.kauf.laden).zuschnitt
+          ? ((M.P.platten / M.P.kauf.stueck) * M.P.kauf.schnitte * 2 + 5) / M.n
+          : 0,
       wege: [
-        w('einzeln', 'hand', 'Fertig zugeschnitten auf 80 cm', {
+        w('einzeln', 'hand', 'Stück für Stück auf den Leimtisch', {
           m: 10,
           f: 'eine krumme Platte, und die Fuge klafft',
-        }),
-        w('lang', 'hilfe', 'Zwei-Meter-Platten selbst ablängen', {
-          m: 24,
-          a: 8,
-          kw: 1.4,
-          f: 'aus zwei Metern werden zwei Stücke, 40 cm bleiben übrig',
         }),
         w('wagen', 'maschine', 'Plattenwagen am Leimtisch', {
           m: 6,
@@ -277,7 +279,7 @@ export const FWEGE = (() => {
       je: 'umfang',
       wenn: B => B.rille,
       wege: [
-        w('schablone', 'hilfe', 'Handfräse mit Schablone, jedes Mal ausgerichtet', {
+        w('schablone', 'hilfe', 'Kantenfräse mit Schablone, jedes Mal ausgerichtet', {
           m: 12,
           a: 4,
           kw: 1.6,
@@ -313,11 +315,11 @@ export const FWEGE = (() => {
       je: 'umfang',
       wege: [
         w('hand', 'hand', 'Feile und Schleifpapier', { m: 9, vb: 0.3, f: 'jede Ecke wird anders' }),
-        w('kantenfraese', 'hilfe', 'Akku-Kantenfräse von Hand', {
+        w('kantenfraese', 'hilfe', 'Kantenfräse mit Anlauflager, von Hand', {
           m: 4,
           a: 2,
           kw: 0.7,
-          eur: [90, 220],
+          eur: [70, 130],
           vb: 0.2,
           f: 'Ausriss an der letzten Ecke',
         }),
@@ -405,7 +407,7 @@ export const FWEGE = (() => {
           m: 9.5,
           a: 8,
           kw: 1.4,
-          vb: 0.6,
+          vb: 0.4,
           f: 'Kringel sieht man erst nach dem Öl',
         }),
         w('trommel', 'hilfe', 'Das 120er Band auf dem Trommelschleifer, von Hand nur die Kanten', {
@@ -415,15 +417,15 @@ export const FWEGE = (() => {
           a: 1,
           r: 3,
           kw: 2.6,
-          vb: 0.3,
-          eur: [10, 25],
+          vb: 0.2,
+          eur: [0, 0],
           f: 'die geraden Riefen der Trommel nimmt erst das 150er ganz weg',
         }),
         w('zwei', 'hilfe', 'Exzenterschleifer nach der Fräse, 120er', {
           m: 5.5,
           a: 4.5,
           kw: 1.4,
-          vb: 0.4,
+          vb: 0.3,
           nach: 'cnc',
           f: 'Rille und Fase bleiben Handarbeit',
         }),
@@ -502,7 +504,7 @@ export const FWEGE = (() => {
           m: 18,
           a: 15.5,
           kw: 1.4,
-          vb: 1.1,
+          vb: 0.8,
           f: 'eine Körnung auslassen, und die Kringel bleiben',
         }),
         w('kurz', 'hilfe', 'Exzenterschleifer, 150 und 240, dann Schluss', {
@@ -510,14 +512,14 @@ export const FWEGE = (() => {
           m: 12.5,
           a: 10.5,
           kw: 1.4,
-          vb: 0.8,
+          vb: 0.55,
           f: 'erst zwei Bretter nebeneinander ölen und vergleichen',
         }),
         w('eins', 'hilfe', 'Nach der Fräse ein Gang mit 180', {
           m: 8.5,
           a: 7,
           kw: 1.4,
-          vb: 0.5,
+          vb: 0.35,
           nach: 'cnc',
           f: 'Rille und Fase nicht vergessen',
         }),
@@ -555,7 +557,7 @@ export const FWEGE = (() => {
           m: 2.5,
           w: FBLOCK.RAUCH * 60,
           p: 12,
-          vb: 0.4,
+          vb: 0.3,
           mit: [['fert-raeucherkiste', {}]],
           f: 'nur draußen, mit Atemschutz, dichter Brille und Handschuhen',
         }),
@@ -591,7 +593,7 @@ export const FWEGE = (() => {
           m: 9,
           w: 2 * TAG,
           p: 4,
-          vb: 1.6,
+          vb: 1.3,
           f: 'nasse Öllappen können sich selbst entzünden',
         }),
         w('spitzen', 'hilfe', 'Roller, auf Leisten mit Spitzen, beide Seiten in einem Gang', {
@@ -599,7 +601,7 @@ export const FWEGE = (() => {
           m: 6,
           w: 2 * TAG,
           p: 48,
-          vb: 1.5,
+          vb: 1.2,
           eur: [60, 110],
           f: 'Überstand nach 20 Minuten abnehmen, auch unten',
         }),
@@ -607,7 +609,7 @@ export const FWEGE = (() => {
           m: 6,
           w: 2 * TAG,
           p: 24,
-          vb: 1.5,
+          vb: 1.2,
           mit: [['ws-trockenregal', {}]],
           f: 'Überstand nach 20 Minuten abnehmen',
         }),
@@ -707,10 +709,10 @@ export const FWEGE = (() => {
       satz: 'Papier, Karton, Pflegezettel',
       je: 'stueck',
       wege: [
-        w('hand', 'hand', 'Karton falten, einschlagen, kleben', { m: 6, vb: 1.8, f: 'Ecken stoßen sich' }),
+        w('hand', 'hand', 'Karton falten, einschlagen, kleben', { m: 6, vb: 1.6, f: 'Ecken stoßen sich' }),
         w('platz', 'hilfe', 'Packtisch, Karton in Passform', {
           m: 3,
-          vb: 1.8,
+          vb: 1.6,
           mit: [['ws-packtisch', {}]],
           f: 'eine Größe Karton je Brettgröße',
         }),
@@ -718,7 +720,7 @@ export const FWEGE = (() => {
           m: 1.3,
           a: 1.5,
           kw: 0.2,
-          vb: 1.8,
+          vb: 1.6,
           neu: 'Zukunft',
           mit: [
             ['ws-packtisch', {}],
@@ -816,7 +818,7 @@ export const FWEGE = (() => {
     },
     {
       id: 'gang',
-      eur: [10, 25],
+      eur: [0, 0],
       name: 'Den 120er Gang macht die Trommel',
       wege: { schleifen: 'trommel' },
       wie: 'Wenn alle plan sind, die Bänder einmal wechseln: vorn 80, hinten 120, noch zwei Durchgänge. Von Hand bleiben nur die Kanten. Dann wässern und gleich mit 150 weiter.',
@@ -897,7 +899,7 @@ export const FWEGE = (() => {
     {
       id: 'heute',
       name: 'Heute',
-      satz: 'Zwingen, Blockbandsäge, Tischkreissäge, Trommelschleifer, Akku-Fräse mit Schablone, Exzenterschleifer.',
+      satz: 'Zwingen, Blockbandsäge, Tischkreissäge, Trommelschleifer, Kantenfräse mit Schablone, Exzenterschleifer.',
       wege: HEUTE,
     },
     {

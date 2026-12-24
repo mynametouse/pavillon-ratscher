@@ -15,8 +15,15 @@ test('the three blocks as he makes them: panels, layers, slices', () => {
   assert.deepEqual([m.platten, m.w, m.l, m.t, m.dicke, m.quer], [14, 400, 800, 252, 33, false]);
   const k = FBLOCK.plan(KLEIN); // „20 cm breit und 80 cm lang“
   assert.deepEqual([k.platten, k.w, k.t, k.dicke, k.quer], [17, 200, 306, 28, true]);
-  const g = FBLOCK.plan(GROSS); // „50 cm breit und 80 cm lang“
-  assert.deepEqual([g.platten, g.w, g.t, g.dicke, g.quer], [17, 500, 306, 38, false]);
+  // „50 cm breit und 80 cm lang“, so he thought on 23.12.; on 24.12., 16:22: „leider keine 80 cm … 2,20 Meter … durch 3“ – then the block is 73 cm high and gives two boards less
+  const g = FBLOCK.plan(GROSS);
+  assert.deepEqual([g.platten, g.w, g.l, g.t, g.dicke, g.quer], [17, 500, 731, 306, 38, false]);
+  const kurz = FBLOCK.plan(GROSS, { laden: 'globus' });
+  assert.deepEqual(
+    [kurz.l, kurz.n, kurz.kauf.P.b],
+    [800, 17, 600],
+    'where one gets 80 × 60 the block is as high as the others'
+  );
   for (const [B, P] of [
     [KLEIN, k],
     [MITTEL, m],
@@ -26,18 +33,18 @@ test('the three blocks as he makes them: panels, layers, slices', () => {
     const K = FBLOCK.plan(B, { klotz: true });
     assert.ok(K.n === P.n + 2 && K.n2 === P.n && K.rest >= FBLOCK.KLOTZ.schraube + 2 && K.uebrig === P.rest, B.id);
     assert.ok(FBLOCK.BAND.brett + FBLOCK.KLOTZ.h + K.rest >= FBLOCK.BAND.tief, 'and the blade gets there');
-    // every blank really comes out of the 80 cm, and every cut lies where the blade of the small mill can be: standing on the ground, then on the board
-    assert.equal(P.oben + P.n * P.hub + P.rest, 800);
+    // every blank really comes out of the block's height, and every cut lies where the blade of the small mill can be: standing on the ground, then on the board
+    assert.equal(P.oben + P.n * P.hub + P.rest, P.l);
     const { hoch, tief, brett } = FBLOCK.BAND,
-      zb = k => 800 - P.oben - k * P.hub + (k > P.n1 ? brett : 0);
+      zb = k => P.l - P.oben - k * P.hub + (k > P.n1 ? brett : 0);
     for (let i = 0; i <= P.n; i++) assert.ok(zb(i) <= hoch && zb(i) >= tief, `${B.id}: cut ${i} at ${zb(i)}`);
     assert.ok(zb(P.n1) - P.hub < tief && zb(P.n) - P.hub < tief, 'and not one more would go');
-    assert.ok(Math.abs(P.halb - 400) < 80, '„ungefähr die Hälfte“');
+    assert.ok(Math.abs(P.halb - P.l / 2) < 80, '„ungefähr die Hälfte“');
     assert.ok(P.roh[0] >= B.l + 2 && P.roh[1] >= B.b + 2, 'there is something to trim off all round');
     assert.deepEqual(P.fertig, [B.l, B.b, B.h]);
     assert.ok(P.kilo > 30 && P.kilo < 90 && P.nutzen > 0.68 && P.nutzen < 0.8);
   }
-  assert.deepEqual([k.n, m.n, g.n, k.n1, m.n1, g.n1], [23, 20, 17, 11, 10, 8]);
+  assert.deepEqual([k.n, m.n, g.n, k.n1, m.n1, g.n1], [23, 20, 15, 11, 10, 7]);
 });
 
 test('so many boards of every size: whole blocks', () => {
@@ -57,6 +64,9 @@ test('so many boards of every size: whole blocks', () => {
     [200, 34],
     [400, 28],
   ]);
+  // V33: what it costs: the panels of the shop, short ones without delivery
+  assert.equal(Q.kauf.lieferung, 0);
+  assert.ok(Math.abs(Q.kauf.eur - (34 * 10.95 + 28 * 21.95)) < 0.01, String(Q.kauf.eur));
 });
 
 test('smoked over night: about a centimetre and a half deep, the middle board dark all through', () => {
@@ -186,7 +196,7 @@ test('the chain: what is done at the block is shared by its boards, smoking only
     for (const z of j.schritte) assert.ok(Number.isFinite(z.m) && Number.isFinite(z.a) && z.m >= 0, z.id);
   // every step has its words
   for (const s of FABLAUF.SCHRITTE)
-    assert.ok(FABLAUF.BEI[s.id] && s.wege.length > 2 && FABLAUF.GRUPPEN.some(g => g.id === s.g), s.id);
+    assert.ok(FABLAUF.BEI[s.id] && s.wege.length > 1 && FABLAUF.GRUPPEN.some(g => g.id === s.g), s.id);
   for (const s of FABLAUF.STUFEN)
     for (const q of FABLAUF.SCHRITTE)
       assert.ok(

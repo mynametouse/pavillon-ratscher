@@ -51,7 +51,7 @@ export const GGFDRUCK = (() => {
       l = P.l * S,
       W = 820 * S,
       H = 660 * S,
-      q = FPRESSE.spanne(P.w, P.t),
+      q = FPRESSE.spanne(P.w, P.t, 'rahmen', P.l),
       y = zw ? P.w / 2000 - 0.02 : M.y,
       punkt = (x, v) => `<i style="left:${W / 2 - x * 1000 * S}px;top:${H / 2 + v * y * 1000 * S}px"></i>`,
       text = zw
@@ -76,16 +76,16 @@ export const GGFDRUCK = (() => {
     const k = kraft.map(v => round(v * 50)).join();
     if (el.dataset.k === k) return;
     el.dataset.k = k;
-    male(el.querySelector('canvas'), FPRESSE.karte(P.w, P.t, kraft, zw ? 'heute' : 'rahmen'));
-    el.querySelector('strong').textContent = de(((zw ? FPRESSE.mitZwingen(P.w) : P.presse.druck) * kraft.reduce((a, b) => a + b, 0)) / 5, 2); // prettier-ignore
+    male(el.querySelector('canvas'), FPRESSE.karte(P.w, P.t, kraft, zw ? 'heute' : 'rahmen', P.l));
+    el.querySelector('strong').textContent = de(((zw ? FPRESSE.mitZwingen(P.w, P.l) : P.presse.druck) * kraft.reduce((a, b) => a + b, 0)) / 5, 2); // prettier-ignore
     for (const [i, e] of el.querySelectorAll('.ggd-feld i').entries()) e.classList.toggle('fest', kraft[i >> 1] > (i % 2 ? 0.98 : 0.49)); // prettier-ignore
   }
   const MERK = new Map();
-  function bild(w, t, art) {
-    const k = [w, t, art].join();
+  function bild(w, t, art, l = 800) {
+    const k = [w, t, art, l].join();
     if (!MERK.has(k))
-      MERK.set(k, male(document.createElement('canvas'), FPRESSE.karte(w, t, undefined, art)).toDataURL());
-    return `<img alt="" src="${MERK.get(k)}" style="width:${800 * 0.14}px;height:${w * 0.14}px">`;
+      MERK.set(k, male(document.createElement('canvas'), FPRESSE.karte(w, t, undefined, art, l)).toDataURL());
+    return `<img alt="" src="${MERK.get(k)}" style="width:${l * 0.14}px;height:${w * 0.14}px">`;
   }
   return { karte, bild, farbe, SKALA };
 })();

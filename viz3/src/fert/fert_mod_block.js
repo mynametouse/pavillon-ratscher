@@ -173,7 +173,7 @@ export const FMBLOCK = (() => {
     for (let i = 1; i < 10; i++)
       quader(-Y * 1.6 + i * 0.08 - 0.0006, -Y * 1.6 + i * 0.08 + 0.0006, -Y, Y, z + d - 0.0001, z + d + 0.0002, '#7f5c36', { f: 0 }); // prettier-ignore
   }
-  function unten(w) {
+  function unten(w, l) {
     const N = FNETZ.neu(),
       { quader } = N,
       X = TISCH.l / 2,
@@ -185,7 +185,7 @@ export const FMBLOCK = (() => {
       for (const y of [-Y + 0.06, Y - 0.06])
         quader(x - 0.045, x + 0.045, y - 0.045, y + 0.045, 0, h - 0.045, C.kante, { f: 0.004 });
     for (const y of [-Y + 0.06, Y - 0.06]) quader(-X + 0.115, X - 0.115, y - 0.02, y + 0.02, 0.1, 0.18, C.kante);
-    for (const x of Q.x) balken(N, x, 0, h);
+    for (const x of FPRESSE.wo('rahmen', l)) balken(N, x, 0, h);
     for (const v of [-1, 1]) laengs(N, v * w * Q.q, h + Q.balken);
     platte(N, h + Q.balken + Q.laengs[1]);
     return N.fertig();
@@ -413,6 +413,55 @@ export const FMBLOCK = (() => {
     if (z > 0.1) N.quader(-0.03, 0.03, -l * 0.3 + 0.012, l * 0.3 - 0.012, 0.145, 0.195, C.bau, { f: 0.003 });
     return N.fertig();
   }
+  // ---- V33: what a long panel is divided with: two battens, a rail across, the circular saw on it (its zero: the blade's plane, the underside of its base, over the axle; it goes +y)
+  function latten(l, b, h) {
+    const N = FNETZ.neu();
+    N.teil('latten').stoff('matt');
+    for (const v of [-1, 1]) N.quader(-l / 2, l / 2, (v * b) / 2 - 0.03, (v * b) / 2 + 0.03, 0, h, C.bau, { f: 0.003 });
+    return N.fertig();
+  }
+  function schiene(l) {
+    const N = FNETZ.neu();
+    N.teil('schiene').stoff('metall');
+    N.quader(-0.2, -0.004, -l / 2, l / 2, 0, 0.0045, '#c2c8ca', { f: 0 });
+    N.quader(-0.108, -0.094, -l / 2, l / 2, 0.0045, 0.012, '#c2c8ca', { f: 0 });
+    N.stoff('matt');
+    N.quader(-0.004, 0, -l / 2, l / 2, 0, 0.0045, '#1d2022', { f: 0 });
+    for (const x of [-0.17, -0.045]) N.quader(x - 0.012, x + 0.012, -l / 2, l / 2, 0.0045, 0.0052, '#4b5357', { f: 0 });
+    return N.fertig();
+  }
+  const ACHSE = 0.0215; // the blade's axle over the base: 16 cm of blade reach through three panels and the rail
+  function kreissaege() {
+    const N = FNETZ.neu(),
+      { quader, zyl, rohr } = N,
+      dunkel = '#2b3034',
+      warn = '#c0692a';
+    N.teil('saege').stoff('metall');
+    quader(-0.165, 0.028, -0.13, 0.17, 0, 0.004, '#b9bfc1', { f: 0.001 });
+    N.stoff('lack');
+    // the hood over the blade, stepped to a round
+    quader(-0.018, 0.018, -0.092, 0.092, 0.004, 0.062, '#8d9599', { f: 0.008 });
+    quader(-0.0175, 0.0175, -0.075, 0.075, 0.05, 0.09, '#8d9599', { f: 0.012 });
+    quader(-0.017, 0.017, -0.048, 0.048, 0.08, 0.109, '#8d9599', { f: 0.014 });
+    N.stoff('matt');
+    // the motor beside it, its handle behind, the knob in front, the cable
+    zyl('x', [0, -0.004, 0.066], 0.043, 0.018, 0.15, dunkel, { seg: 22, f: 0.006 });
+    zyl('x', [0, -0.004, 0.066], 0.0437, 0.06, 0.07, warn, { seg: 22 });
+    for (let i = 0; i < 4; i++)
+      zyl('x', [0, -0.004, 0.066], 0.0441, 0.1 + i * 0.01, 0.104 + i * 0.01, '#1c1f21', { seg: 22 });
+    rohr([[0.024, 0.03, 0.1], [0.03, -0.01, 0.17], [0.03, -0.06, 0.2], [0.03, -0.15, 0.185], [0.03, -0.185, 0.12], [0.028, -0.12, 0.05]], 0.0165, dunkel, { seg: 12 }); // prettier-ignore
+    zyl('z', [0.03, 0.1, 0], 0.012, 0.004, 0.135, dunkel, { seg: 12 });
+    zyl('z', [0.03, 0.1, 0], 0.021, 0.13, 0.17, dunkel, { seg: 16, f: 0.008 });
+    rohr([[0.03, -0.18, 0.13], [0.05, -0.27, 0.15], [0.16, -0.36, 0.05], [0.26, -0.38, -0.3], [0.3, -0.36, -0.7]], 0.0042, '#17191a', { seg: 6 }); // prettier-ignore
+    N.teil('blatt').stoff('metall');
+    zyl('x', [0, 0, 0], 0.08, -0.0011, 0.0011, '#cfd4d6', { seg: 40 });
+    for (let i = 0; i < 5; i++) {
+      const w = (i * 2 * Math.PI) / 5;
+      zyl('x', [0, 0.052 * Math.cos(w), 0.052 * Math.sin(w)], 0.0045, -0.0013, 0.0013, '#6d7477', { seg: 8 });
+    }
+    zyl('x', [0, 0, 0], 0.017, -0.004, 0.004, '#7d8588', { seg: 14 });
+    return Object.assign(N.fertig(), {});
+  }
   // a folded cloth, wet with oil
   function lappen() {
     const N = FNETZ.neu();
@@ -440,6 +489,10 @@ export const FMBLOCK = (() => {
     kiste,
     schale,
     kanister,
+    latten,
+    schiene,
+    kreissaege,
+    ACHSE,
     ZW,
     tisch,
     klein,

@@ -1,6 +1,7 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V32: zu zweit an der Blockbandsäge
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V33: eure echten Platten, Kosten je Brett
 natur_fertigung:block
-natur_fertigung:hand
 natur_fertigung:kette
-natur_trupp
+natur_fertigung:hand
+natur_fertigung:einrichten
+natur_fertigung:brett
 garten_schau

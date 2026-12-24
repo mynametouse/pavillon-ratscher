@@ -3,7 +3,7 @@
 // with a machine, by itself (fert/fert_wege.js) – and what they cost: minutes of work, minutes of the machine, waiting, power, room, money. The answer to the question
 // is not „the router“ but where it jams – and what the machines that are there can do better (Falko, 24.12.2026, 12:15).
 //   FABLAUF.SCHRITTE          the steps with their ways            FABLAUF.STUFEN  five ready ways through all of them
-//   FABLAUF.rechne(E)         E = { B, mass, wege, stunden, satz, strom, magazin, zahlen } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, dazu, … }
+//   FABLAUF.rechne(E)         E = { B, mass, wege, stunden, satz, liter, laden, magazin, zahlen } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, kosten, … }
 //   FABLAUF.stufe(id, E)      … for a ready stage       .lohnt(a, b)  from how many boards on b pays against a
 //   FABLAUF.tipps(E)          { da, neu }: the proposals one by one – is it so already, minutes a board, more boards, price, after how many boards it is paid
 //   FABLAUF.je(s, W, B)       what a way costs for one board: { m, a, w, p }
@@ -15,6 +15,7 @@ import { FBRETT } from './fert_brett.js';
 import { FBAHN } from './fert_bahn.js';
 import { FBLOCK } from './fert_block.js';
 import { FWEGE } from './fert_wege.js';
+import { FSTROM } from './fert_strom.js';
 import { FERTIGUNG } from './fert_typen.js';
 import { FZELLE } from './fert_mod_zelle.js';
 import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
@@ -26,7 +27,7 @@ export const FABLAUF = (() => {
   const FRAES = SCHRITTE.filter(s => s.wege.some(q => q.cnc)).map(s => s.id); // what the router's one program does
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
   // bis: with the arm the router goes on after work, but it is an open machine and loud: at ten in the evening it stops (work starts at eight)
-  const VOR = { stunden: 8, satz: 25, strom: 0.38, magazin: 12, bis: 14 * 60 };
+  const VOR = { stunden: 8, satz: 25, liter: FSTROM.LITER, magazin: 12, bis: 14 * 60 };
   const masch = typ => FERTIGUNG.masch[typ] || WSMASCH.masch[typ] || null;
   const weg = (s, k) => s.wege.find(q => q.k === k) || s.wege[0];
   const merk = { s: '', p: null };
@@ -65,15 +66,15 @@ export const FABLAUF = (() => {
     };
   }
   // both sides of every blank, board after board as today
-  function planen(B) {
-    const M = mass(FBRETT.ok(B));
+  function planen(B, laden) {
+    const M = mass(FBRETT.ok(B), { laden });
     return (2 * weg(NACH.get('planen-o'), 'trommel').m * M.flaeche * M.n) / 60;
   }
-  const JE_KG = 8; // € for a kilo of glue from the big bucket (assumed)
-  function je(s, W, B, M = mass(B, W.plan)) {
+  const JE_KG = 6; // € for a kilo of glue: a bucket of 5 kg D3 for 30 € (December 2026)
+  function je(s, W, B, M = mass(B, Object.assign({}, W.plan, { laden: B.laden }))) {
     const f = M[s.je] * (/^planen/.test(s.id) && TROMMEL.includes(W.k) ? (M.plan * M.P.mehr) / FBLOCK.SAEGE.mehr : 1);
     return {
-      m: W.m * f + (W.block || 0) / M.n + (s.plus ? s.plus(B, W) : 0),
+      m: W.m * f + (W.block || 0) / M.n + (s.plus ? s.plus(B, W, M) : 0),
       a: W.a * (s.je === 'stueck' ? 1 : f),
       w: W.w,
       p: W.p * (W.ganz ? M.n : 1),
@@ -86,7 +87,6 @@ export const FABLAUF = (() => {
     const B = FBRETT.ok(E.B || {}),
       T = max(1, E.stunden || VOR.stunden) * 60,
       Z = E.zahlen || {},
-      strom = E.strom == null ? VOR.strom : E.strom,
       magazin = E.magazin || VOR.magazin,
       wege = Object.assign({}, STUFEN[0].wege, E.wege || {}),
       // (the router's program is made for a blank 3 mm thicker)
@@ -94,6 +94,7 @@ export const FABLAUF = (() => {
         Object.assign({}, B, { plan: E.plan }),
         Object.assign({}, weg(NACH.get('saegen'), wege.saegen).plan, {
           mehr: wege['planen-o'] === 'cnc' ? 0 : wege.zugabe,
+          laden: E.laden, // where the panels come from: how long they are, what they cost (fert/fert_platten.js)
         })
       ),
       eigen = (s, k, f, v) => (Z[schluessel(s, k, f)] == null ? v : +Z[schluessel(s, k, f)]),
@@ -231,9 +232,9 @@ export const FABLAUF = (() => {
     const proTag = grenzen[0].kap,
       ganzTag = max(0.1, proTag);
     // ---- money and power
-    const kwh =
-      schritte.reduce((n, z) => n + (z.W.cnc ? 0 : (z.a / 60) * z.W.kw) + (z.W.kwT ? z.W.kwT / max(1, z.p) : 0), 0) +
-      (cnc ? (cnc.min / 60) * 1.9 : 0); // router 0.6, vacuum 1.1, compressor and control 0.2 kW on an average, assumed
+    // (the machines run on a petrol generator, one after the other: Falko, 24.12.2026, 16:29. What it drinks: fert/fert_strom.js)
+    const kraft = FSTROM.brett({ schritte, cnc }),
+      kwh = kraft.kwh;
     const vb = schritte.reduce((n, z) => n + z.vb, 0) + (cnc ? 0.9 : 0);
     const L = maschinen(wege, B),
       eur = [0, 0];
@@ -271,6 +272,10 @@ export const FABLAUF = (() => {
       return Object.assign({ id: g.id, name: g.name, kurz: g.kurz, ids }, ids.length ? engste(ids) : {});
     }).filter(g => g.ids.length);
     const warten = schritte.reduce((n, z) => n + z.w, 0);
+    const minuten = hand + ruest / max(1, floor(ganzTag)),
+      eiche = M.P.preis / M.n, // € of oak in one board, without the delivery
+      strom = kraft.liter * (E.liter == null ? VOR.liter : E.liter),
+      arbeit = (minuten / 60) * (E.satz == null ? VOR.satz : E.satz);
     return {
       B,
       block: M.P,
@@ -285,13 +290,16 @@ export const FABLAUF = (() => {
       proTag,
       hand,
       ruest,
-      m: hand + ruest / max(1, floor(ganzTag)),
+      m: minuten,
       cnc,
       nein: cnc ? nein : '',
       warten,
       tage: ceil(schritte.reduce((n, z) => n + (z.w >= 480 ? ceil(z.w / TAG) : 0), 0) + 1),
       kwh,
-      strom: kwh * strom,
+      kraft, // { kwh, std, liter, … } of one board
+      // what one board costs: { eiche, vb: glue, sandpaper, oil, carton, strom: the generator's petrol, arbeit, alles }
+      strom,
+      kosten: { eiche, vb, strom, arbeit, alles: eiche + vb + strom + arbeit },
       vb,
       maschinen: L,
       eur,
@@ -339,7 +347,7 @@ export const FABLAUF = (() => {
   function lohnt(von, nach, E = {}) {
     const satz = E.satz == null ? VOR.satz : E.satz,
       d = dazu(von, nach),
-      jeBrett = ((von.m - nach.m) / 60) * satz + (von.strom + von.vb - nach.strom - nach.vb);
+      jeBrett = ((von.m - nach.m) / 60) * satz + (von.strom + von.vb + von.kosten.eiche - nach.strom - nach.vb - nach.kosten.eiche); // prettier-ignore
     return {
       eur: d.eur,
       L: d.L,

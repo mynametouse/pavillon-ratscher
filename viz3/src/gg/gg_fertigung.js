@@ -75,7 +75,15 @@ export const GGFERTIGUNG = (() => {
         FBLENDE(() =>
           GGFBLOCK.zeig(
             Object.assign(
-              { B: K.Z.B, wege: K.wege(), plan: K.Z.plan || 1, fraese, stelle, steht: () => !!meine('fert-fraese') },
+              {
+                B: K.Z.B,
+                wege: K.wege(),
+                plan: K.Z.plan || 1,
+                laden: K.Z.laden,
+                fraese,
+                stelle,
+                steht: () => !!meine('fert-fraese'),
+              },
               o
             )
           )

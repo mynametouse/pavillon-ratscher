@@ -369,7 +369,8 @@ export const GGFWEG = (() => {
       wege: st.wege,
       stunden: Z.stunden,
       satz: Z.satz,
-      strom: Z.strom,
+      liter: Z.liter,
+      laden: Z.laden,
       zahlen: Z.zahlen,
       plan: Z.plan || 1,
     });
