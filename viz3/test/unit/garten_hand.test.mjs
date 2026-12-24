@@ -46,10 +46,26 @@ const winkel = (a, b) => (2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 180) 
 test('every art of the contract has its own movement', () => {
   for (const a of VERTRAG) assert.ok(GGGRIFFE.ART[a], a);
   // natur-trupp: on top of them what people do between two grips (gg/gg_hand_gesten.js) – in no plan, each a movement of its own as well
-  const ZEICHEN = ['trinken', 'winken', 'halt', 'daumen', 'stirn'],
+  const ZEICHEN = ['trinken', 'winken', 'halt', 'daumen', 'stirn', 'zwingen'],
     alle = [...VERTRAG, ...ZEICHEN];
   assert.equal(new Set(alle.map(a => GGGRIFFE.ART[a].bewege)).size, alle.length);
   assert.deepEqual(GGHAND.ARTEN.slice().sort(), alle.sort());
+});
+
+test('zwingen (V29): on his knees, a hand on the handle of either clamp all the time, the wrists as they can', () => {
+  for (const id of WER)
+    for (const weit of [0.1, 0.135]) {
+      const f = FIG[id];
+      neuDa(f);
+      for (let t = 0; t <= 2.1; t += 0.05) {
+        f.stelle(0, 0, 0, 90);
+        f.griff('zwingen', { an: [0.52, 0, 0.376], n: [-1, 0], weit, dauer: 2.1, boden: 0 }, t);
+        f.takt(0.05);
+        if (t < 0.5) continue; // (kneeling down)
+        assert.ok(f.mess.hand < 0.02, `${id} ${weit} ${t.toFixed(2)}: ${f.mess.hand.toFixed(3)} m`);
+        assert.ok(f.mess.gelenk < 70, `${id} ${weit} ${t.toFixed(2)}: ${f.mess.gelenk.toFixed(0)}°`);
+      }
+    }
 });
 
 test('the skeleton worked out here is the one three.js draws', () => {
