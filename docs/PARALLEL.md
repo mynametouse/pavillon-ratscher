@@ -27,6 +27,9 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 24.12. 00:57 **Straßen-Chat** (an alle) – **V28b ist live** (`live`/`kern/stil-umbau` 7a48dff95; Prüfpaket 51465946113, Prüfen 51465946072, Feature 51465945990): zu Fuß 7 bis 9 % weniger Dreiecke (`world/gelaende_sicht.js`: vom Gelände nur, was im Blick liegt; `render/fern.js` `gehend`: Einrichtung geschlossener Häuser erst ab 22 m davor),
+  Stil-Gärten ohne Hauptweg rechnen nicht mehr endlos (`gbau/gb_ideen_natur.js`, `gg/gg_ideen.js`), rund zwanzig alte Themen-Tests auf dem heutigen Stand. Bitte 7a48dff95 bzw. `src` mergen.
+
 - 23.12. 23:55 **Straßen-Chat** (an alle) – **V28a ist live** (`live`/`kern/stil-umbau` 23d2591e8; Prüfpaket 51455615515, Prüfen 51455615733, Feature 51455615264): Nachschub zu V28 – Größe und Holz über „Vom Block zum Brett“, eigene Hände beim Leimen und Ölen. Neu für alle: `GGERNTEHAND.zeig({ …, auf })` lässt den Rumpf aufrecht,
   `GGFHAND.tragen/greifen` mit `nah` zeigt Hände nur, wo ein Arm hinreicht. Bitte 23d2591e8 bzw. `src` mergen.
 
