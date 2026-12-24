@@ -250,3 +250,5 @@ Falko, 24.12., 17:17: „… dass wir anhand dieses digitalen Zwillings unserer 
 Mittleres Brett (39,8 × 25 × 3 cm): heute 81 Minuten und 58 € (bis V34: 89 Minuten und 61 €), mit euren Maschinen und 240 bis 750 € für Kleinteile 43 Minuten und 39 €, dazu Hubtisch und Portalfräse 28 Minuten und 33 €.
 
 Prüfungen: `viz3/test/unit/fert_treppe.test.mjs`, `viz3/test/unit/fert_messen.test.mjs`, `natur_fertigung:kette` (Treppe, Schalter, „Haben wir jetzt“, eigene Zeiten).
+
+**V34 online seit 24.12.2026, 18:05** (c590599bd): Prüfpaket 51626440915, Prüfen 51626440953, Feature 51626446263.
