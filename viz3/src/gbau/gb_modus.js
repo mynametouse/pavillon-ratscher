@@ -508,6 +508,7 @@ export const GBAU = (() => {
       // (echt-bauen passung: anlegen first – it writes a room's passage into its options; how it is built there comes with the place)
       const r = GBANBAU.anlegen(it, ST.items, built),
         o = GBANBAU.umgelegt(it.typ, it.o, r && r.o);
+      if (T.anWand) it.frischAnbau = false; // garten-anbau (V20y): the moment it was set or dragged is past
       if (r) {
         it.x = r.x;
         it.y = r.y;
@@ -604,6 +605,7 @@ export const GBAU = (() => {
     };
     // echt-bauen passung: set down without a width it chooses the one that fits best at a gable
     if (typ === 'anbau-wintergarten' && !Number.isFinite(it.o.w)) it.o.wa = true;
+    if (T.anWand) it.frischAnbau = true; // garten-anbau (V20y): a terrace just set may take the wall
     ST.items.push(it);
     if (o.stufe) solide(it); // natur-budget
     U.sel = it.id;
@@ -1048,6 +1050,7 @@ export const GBAU = (() => {
         it.y = s ? s.y : y;
         // garten-anbau (V20x): a lean-to takes hold of the wall it is dragged to (Alt: it stands free)
         if (GBANBAU.istAnbau(it)) {
+          if (GBKAT.typ(it.typ).anWand) it.frischAnbau = true; // garten-anbau (V20y): a terrace just dragged may take the wall
           if (e.altKey) it.o.frei = true;
           else delete it.o.frei;
           const an = GBANBAU.ort(it, x, y, ST.items, built);
