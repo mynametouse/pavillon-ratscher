@@ -497,8 +497,8 @@ test('following the wood: every step once, the sum of the sheet, a clear view of
         J,
         L.map(q => q.typ)
       );
-    assert.deepEqual(W.flatMap(h => h.ids).sort(), FABLAUF.SCHRITTE.map(s => s.id).sort(), id);
-    assert.ok(W.length >= 6 && W.length <= 12, id + ' ' + W.length);
+    assert.deepEqual(W.flatMap(h => h.ids).sort(), J.schritte.filter(z => z.da).map(z => z.id).sort(), id); // prettier-ignore
+    assert.ok(W.length >= 5 && W.length <= 12, id + ' ' + W.length); // (no stop at the laser unless a name is ordered)
     const Z = W[W.length - 1];
     assert.ok(Math.abs(Z.bisM - J.m) < 0.01 && Z.bisW === J.warten, `${id}: ${Z.bisM} ${J.m} ${Z.bisW} ${J.warten}`);
     assert.ok(W.every((h, i) => !i || h.stand >= W[i - 1].stand) && Z.stand === 5, id + ': the piece only gets on');

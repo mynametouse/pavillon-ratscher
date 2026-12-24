@@ -13,14 +13,16 @@ export const FMESSEN = (() => {
     esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
     std = m => (m >= 90 ? `${de(m / 60, 1)} Std.` : `${de(m)} min`);
   const mitHeute = (E, x) => A.rechne(Object.assign({}, E, { wege: A.STUFEN[0].wege }, x));
-  const lang = (J, id) => (J.S[id].m + (id === PLAN ? J.S['planen-u'].m : 0)) * J.block.n;
+  // (with setting up: nobody stops the watch for it – so the lines add up to the minutes of a board, times its number)
+  const eins = z => z.m + z.e,
+    lang = (J, id) => (eins(J.S[id]) + (id === PLAN ? eins(J.S['planen-u']) : 0)) * J.block.n;
   function zeilen(E) {
     const G = mitHeute(E, { zahlen: {}, tempo: {}, plan: 1 }),
       J = mitHeute(E),
       T = E.tempo || {},
       Z = E.zahlen || {};
     return G.schritte
-      .filter(z => z.da && !z.W.cnc && z.m > 0.01 && z.id !== 'wenden' && z.id !== 'planen-u')
+      .filter(z => z.da && !z.W.cnc && z.m > 0.01 && z.id !== 'planen-u')
       .map(z => {
         const ids = z.id === PLAN ? [PLAN, 'planen-u'] : [z.id],
           sie =

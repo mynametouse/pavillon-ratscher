@@ -224,8 +224,8 @@ export const GGFKETTE = (() => {
       'hand',
       'Eure Hände',
       J.grenzen.find(g => g.art === 'mensch').kap,
-      J.hand,
-      'Alle Handgriffe zusammen, am Tag geteilt durch die Zeit je Brett'
+      J.m,
+      'Alle Handgriffe zusammen, mit dem Einrichten der Maschinen'
     );
     for (const g of J.gruppen) {
       h += zeile(g.id, g.name, g.kap, g.m, `${g.name}: am engsten ist ${g.von.name}, ${amTag(g.kap)} am Tag`);
@@ -235,7 +235,8 @@ export const GGFKETTE = (() => {
   }
   const wort = z => {
     const t = [];
-    if (z.m >= 0.05) t.push(`${de(z.m, z.m < 10 ? 1 : 0)} min Arbeit`);
+    const m = z.m + (z.e || 0); // (with its share of setting up)
+    if (m >= 0.05) t.push(`${de(m, m < 10 ? 1 : 0)} min Arbeit`);
     if (z.a >= 0.05) t.push(`${de(z.a, z.a < 10 ? 1 : 0)} min Maschine`);
     if (z.w) t.push(`${tagText(z.w)} warten${z.p ? `, ${de(z.p)} ${z.p === 1 ? 'Platz' : 'Plätze'}` : ''}`);
     return t.join(' · ') || 'läuft mit';
@@ -259,7 +260,13 @@ export const GGFKETTE = (() => {
         p = L.reduce((q, e) => [q[0] + e[0], q[1] + e[1]], w.eur.slice()),
         t = an
           ? wort(z)
-          : wort(A.je(s, w, Object.assign({}, J.B, { mehr: J.block.mehr, plan: Z.plan || 1, laden: Z.laden })));
+          : wort(
+              A.je(
+                s,
+                w,
+                Object.assign({}, J.B, { mehr: J.block.mehr, plan: Z.plan || 1, tempo: Z.tempo, laden: Z.laden })
+              )
+            );
       return `<label class="ff-w${an ? ' an' : ''}"><input type="radio" name="ff-${s.id}" value="${w.k}" data-weg="${s.id}"${an ? ' checked' : ''}><span><b>${esc(w.n)}</b>${w.neu ? `<em>${w.neu}</em>` : ''}<small>${ART[w.art]} · ${w.cnc ? 'im Programm der Fräse' : t}${p[1] ? ` · ${eur(p)}` : ''}</small>${an ? `<small class="ff-f">Aufpassen: ${esc(w.f)}</small>` : ''}</span></label>`;
     };
     const W = z.W,
@@ -269,7 +276,7 @@ export const GGFKETTE = (() => {
     return `<div class="ff-wege"><p class="gg-leise">${esc(s.satz.replace(/^./, c => c.toUpperCase()))}.</p>${s.wege.map(zeile).join('')}${
       W.cnc
         ? ''
-        : `<div class="ff-eigen"><span>Bei euch:</span>${feld('m', 'Arbeit', z.m, 'min')}${W.a ? feld('a', 'Maschine', z.a, 'min') : ''}${W.w ? feld('w', 'Warten', z.w, 'Std.', 60) + feld('p', 'Plätze', z.p, '') : ''}${eigen ? `<button type="button" class="ff-link" data-akt="zahl-weg" data-id="${s.id}.${W.k}.">zurücksetzen</button>` : ''}</div>`
+        : `<div class="ff-eigen"><span>Bei euch:</span>${feld('m', 'Arbeit', z.m + z.e, 'min')}${W.a ? feld('a', 'Maschine', z.a, 'min') : ''}${W.w ? feld('w', 'Warten', z.w, 'Std.', 60) + feld('p', 'Plätze', z.p, '') : ''}${eigen ? `<button type="button" class="ff-link" data-akt="zahl-weg" data-id="${s.id}.${W.k}.">zurücksetzen</button>` : ''}</div>`
     }</div>`;
   }
   // V28: the block the board comes from, and what one has to buy for so many of every size; V33: whole panels of a real shop, with their delivery (Falko, 24.12.2026, 16:22: „Die

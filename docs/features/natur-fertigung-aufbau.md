@@ -27,7 +27,7 @@ Zu finden unter „Werkzeuge“ → „Fertigung“ → Falte „Aufbau und Zeit
 
 | | allein | zu zweit |
 |---|---|---|
-| wie heute, mit Saftrille und Schweizer Kante | drei Wochenenden | zwei Wochenenden |
+| wie heute, mit Saftrille und Schweizer Kante | drei Wochenenden, am Freitagabend geleimt zwei | zwei Wochenenden, am Freitagabend geleimt eines |
 | wie heute, ohne beide | zwei Wochenenden | zwei Wochenenden, am Freitagabend geleimt eines |
 | alle Vorschläge „Schneller“, am Freitagabend geleimt | zwei Wochenenden | Sonntagmittag |
 

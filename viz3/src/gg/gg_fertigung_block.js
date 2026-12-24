@@ -1336,7 +1336,8 @@ export const GGFBLOCK = (() => {
       a = k && S.zeit.jetzt.S[k],
       b = k && S.zeit.heute.S[k];
     if (!a || !(a.m > 0.05)) return '';
-    return `${a.name}: ${de(a.m, 1)} Minuten je Brett${abs(a.m - b.m) >= 0.25 ? `, heute ${de(b.m, 1)}` : ''}`;
+    const [neu, alt] = [a, b].map(z => z.m + z.e); // (with its share of setting up)
+    return `${a.name}: ${de(neu, 1)} Minuten je Brett${abs(neu - alt) >= 0.25 ? `, heute ${de(alt, 1)}` : ''}`;
   }
   function schluss() {
     const P = S.A.P,
@@ -1553,6 +1554,7 @@ export const GGFBLOCK = (() => {
         plan: o.plan,
         zahlen: o.zahlen,
         tempo: o.tempo,
+        gut: o.gut,
         laden: o.laden,
         liter: o.liter,
         satz: o.satz,

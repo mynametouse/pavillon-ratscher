@@ -47,7 +47,7 @@ export const FHANDW = (() => {
       gang = wege.schleifen === 'trommel',
       q = max(1, Math.floor((TR.breit * 1000) / (R.b + 8)));
     dazu('trommel-o', 'trommel', 8, m('planen-o'), serie ? 'Alle Rohlinge hintereinander' : 'Eine Seite plan schleifen', serie ? `${grob ? 'Vorn das grobe 40er Band, hinten das 80er' : 'Die Höhe stellt ihr einmal für alle ein'}. Sind die Bleistiftstriche weg, ist es plan.` : 'Zwei Walzen, zwei 80er Bänder: dünner Zug um Zug, bis alle Sägerillen weg sind.', { serie: serie ? q : 0 }); // prettier-ignore
-    dazu('trommel-u', 'trommel', 5.6, m('planen-u') + m('wenden'), 'Umdrehen, die andere Seite', gang ? 'Für die letzten zwei Durchgänge vorn 80 und hinten 120.' : `Danach ist das Brett ${komma(B.h / 10)} cm dick und beidseitig eben.`, { serie: serie ? q : 0, gang }); // prettier-ignore
+    dazu('trommel-u', 'trommel', 5.6, m('planen-u'), 'Umdrehen, die andere Seite', gang ? 'Für die letzten zwei Durchgänge vorn 80 und hinten 120.' : `Danach ist das Brett ${komma(B.h / 10)} cm dick und beidseitig eben.`, { serie: serie ? q : 0, gang }); // prettier-ignore
     const weg = (R.b - B.b) / 2;
     if (wege.format !== 'hobel')
       dazu('saeumen', 'saege', 10, m('format'), 'Vier Seiten auf der Tischkreissäge', `Die Schiebelade hält den Winkel. Rundum ${komma(weg) === '1' ? 'geht ein Millimeter' : `gehen ${komma(weg)} Millimeter`} weg.`); // prettier-ignore

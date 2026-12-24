@@ -286,6 +286,7 @@ Falko, 24.12., 20:04: „Rechne akkurat.“ Alle Posten wurden an den eigenen Be
 - **Was fehlte:** das Pflegeset, das in jedem Paket liegt (2,08 €: Flasche und Öl nach den Bestellungen, Schwamm und Tuch angenommen), die Lieferung der langen Platten (29,90 € je Bestellung, hier für einen Block; kurze kommen frei), das Blatt der Kreissäge. Das Sägeband kostet 56 € und hält hier acht Blöcke (angenommen). Super E10: 1,82 € (ADAC, 23.12.2026).
 - **Der Rechenweg steht unter jedem Posten** (`FABLAUF.posten`: `{ id, name, eur, wie }`), zum Beispiel „14 Platten zu 21,95 €, geteilt durch 20 Bretter“. Jeder Posten wird auf den Cent gerundet und dann addiert; vorn, in der Falte und in jeder Spalte steht dieselbe Summe (`preis` in `gg/gg_fertigung_kette.js`).
 - **Gute Bretter aus einem Block** (`Z.gut`, unter „Eure Zeiten“): Was schiefgeht, bezahlen die guten Bretter mit, bis auf Karton und Pflegeset.
+- **Eine Zahl, überall dieselbe:** Einrichten der Maschinen zählt bei dem Schritt, zu dem es gehört (`e` je Schritt in `FABLAUF.rechne`, geteilt durch die Bretter des Blocks). Darum gehen Balken, „Eure Zeiten“, Film und Weg durch die Halle auf dieselben Minuten auf wie die große Zahl vorn; wer selbst stoppt, trägt alles zusammen ein. „Einlegen und wenden“ gibt es nur noch an der Fräse; ohne sie lagen dort 0,6 Minuten je Brett, die niemand sah und niemand messen konnte.
 - **Stundensatz:** 25 € sind angenommen. Er steht unter der Tafel, „Ändern“ führt zum Regler.
 
 | Heute, je Brett, ohne Saftrille und Schweizer Kante | Klein 30 × 20 | Mittel 40 × 25 | Groß 50 × 30 |
@@ -299,16 +300,16 @@ Falko, 24.12., 20:04: „Rechne akkurat.“ Alle Posten wurden an den eigenen Be
 | Pflegeset | 2,08 € | 2,08 € | 2,08 € |
 | Benzin | 1,93 € | 2,49 € | 3,11 € |
 | **Material und Benzin** | **15,62 €** | **24,85 €** | **42,46 €** |
-| Zeit | 61 min, 25,59 € | 73 min, 30,56 € | 90 min, 37,53 € |
-| **Zusammen** | **41,21 €** | **55,41 €** | **79,99 €** |
+| Zeit | 61 min, 25,34 € | 73 min, 30,31 € | 90 min, 37,28 € |
+| **Zusammen** | **40,96 €** | **55,16 €** | **79,74 €** |
 | Saftrille dazu | 4,62 € | 5,01 € | 5,41 € |
 | Schweizer Kante dazu | 1,43 € | 1,60 € | 1,80 € |
 | Räuchern dazu | 1,16 € | 1,25 € | 1,34 € |
-| Schneller (gleiche Maschinen) | 26,67 € | 38,12 € | 57,39 € |
+| Schneller (gleiche Maschinen) | 26,42 € | 37,87 € | 57,14 € |
 | Mit Fräse | 23,62 € | 33,67 € | 51,90 € |
 
-Mit Saftrille und Schweizer Kante: 75, 88 und 106 Minuten, 47,27, 62,03 und 87,19 € (in V36 standen dafür 37,78, 56,85 und 85,61 €). Die Treppe beginnt für das mittlere Brett damit bei 88 Minuten und kommt mit den vorhandenen Maschinen auf 48, mit Hubtisch und Portalfräse auf 29; die Fräse bringt auf alle Stufen davor noch 16 Minuten und ist nach rund 1.300 Brettern bezahlt, käme sie zuerst, 49 Minuten und rund 330 Bretter.
+Mit Saftrille und Schweizer Kante: 75, 88 und 106 Minuten, 47,02, 61,78 und 86,94 € (in V36 standen dafür 37,78, 56,85 und 85,61 €). Die Treppe beginnt für das mittlere Brett damit bei 88 Minuten und kommt mit den vorhandenen Maschinen auf 47, mit Hubtisch und Portalfräse auf 29; die Fräse bringt auf alle Stufen davor noch 15 Minuten und ist nach rund 1.400 Brettern bezahlt, käme sie zuerst, 49 Minuten und rund 340 Bretter.
 
 Geschätzt bleiben alle Minuten, der Ölverbrauch (0,3 l je m²) und wie lange Bänder, Scheiben, Fräser und Sägeband halten. Am meisten hängt an den Minuten, am Stundensatz und daran, wie viele gute Bretter ein Block gibt. Nicht enthalten: Versand, Gebühren, Steuern, Kauf und Reparatur der Maschinen, Kleinkram wie Lappen und Handschuhe.
 
-Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege gehen auf, Handgriffe, Extras, Ausschuss), `natur_fertigung:kette` (Tafel, Posten, Schalter, gute Bretter).
+Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege gehen auf, Handgriffe, Extras, Ausschuss, eine Zahl überall), `natur_fertigung:kette` (Tafel, Posten, Schalter, gute Bretter).

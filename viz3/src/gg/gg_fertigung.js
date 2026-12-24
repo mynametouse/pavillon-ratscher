@@ -84,6 +84,7 @@ export const GGFERTIGUNG = (() => {
                 laden: K.Z.laden,
                 zahlen: K.Z.zahlen,
                 tempo: K.Z.tempo,
+                gut: K.Z.gut || 1,
                 fraese,
                 stelle,
                 steht: () => !!meine('fert-fraese'),

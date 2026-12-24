@@ -5,6 +5,8 @@ import { FPLATTE } from '../../src/fert/fert_platten.js';
 import { FBLOCK } from '../../src/fert/fert_block.js';
 import { FABLAUF } from '../../src/fert/fert_ablauf.js';
 import { FSTROM } from '../../src/fert/fert_strom.js';
+import { FMESSEN } from '../../src/fert/fert_messen.js';
+import { FWEG } from '../../src/fert/fert_weg.js';
 const [KLEIN, MITTEL, GROSS] = FBLOCK.GROESSEN,
   nah = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) < e, `${a} instead of ${b}`);
 
@@ -118,10 +120,10 @@ const cent = v => Math.round(v * 100) / 100,
 test('reckoned a second time by another program, from the same measures and prices: the same to the cent', () => {
   // minutes and € of a board today, 25 € an hour (24.12.2026; the plain board, with the groove, with the Swiss edge, with both)
   const SOLL = [
-    [GLATT, [61.4, 73.3, 90.1], [41.22, 55.41, 79.99]],
-    [{ rille: true, unten: 'fase' }, [71.9, 84.6, 102.1], [45.84, 60.42, 85.4]],
-    [{ rille: false, unten: 'schweizer' }, [64.8, 77.2, 94.3], [42.65, 57.01, 81.79]],
-    [{ rille: true, unten: 'schweizer' }, [75.3, 88.4, 106.3], [47.28, 62.03, 87.19]],
+    [GLATT, [60.8, 72.7, 89.5], [40.97, 55.16, 79.74]],
+    [{ rille: true, unten: 'fase' }, [71.3, 84.0, 101.5], [45.59, 60.17, 85.15]],
+    [{ rille: false, unten: 'schweizer' }, [64.2, 76.6, 93.7], [42.4, 56.76, 81.54]],
+    [{ rille: true, unten: 'schweizer' }, [74.7, 87.8, 105.7], [47.03, 61.78, 86.94]],
   ];
   for (const [x, m, e] of SOLL)
     FBLOCK.GROESSEN.forEach((g, i) => {
@@ -188,4 +190,22 @@ test('what goes wrong is paid by the good ones, but for its parcel', () => {
   for (const t of ['karton', 'set']) assert.equal(b.kosten.teile[t], a.kosten.teile[t]);
   nah(b.m, a.m / 0.8, 1e-9);
   assert.equal(FABLAUF.stufe('heute', { B: MITTEL, gut: 1.4 }).kosten.alles, a.kosten.alles);
+});
+
+test('one number wherever it stands: the groups of the sheet, the lines they time, the way through the shop all add up to the minutes of a board', () => {
+  for (const g of FBLOCK.GROESSEN)
+    for (const id of ['heute', 'schnell', 'halb', 'linie'])
+      for (const x of [{}, { gut: 0.75 }, { tempo: { rille: 1.7, saegen: 0.8 }, plan: 2 }]) {
+        const J = FABLAUF.stufe(id, Object.assign({ B: g }, x)),
+          w = [g.id, id, JSON.stringify(x)].join(' ');
+        nah(J.gruppen.reduce((n, q) => n + q.m, 0), J.m, 1e-9); // prettier-ignore
+        nah(J.schritte.reduce((n, z) => n + z.m + z.e, 0) * J.schwund, J.m, 1e-9);
+        assert.equal(J.S.wenden.da, !!J.cnc, w + ': laying in and turning over is a step at the router only');
+        assert.ok(J.cnc || J.S.wenden.m === 0, w);
+        if (id === 'heute') nah(FMESSEN.summe(FMESSEN.zeilen(Object.assign({ B: g }, x))), (J.m * J.block.n) / J.schwund, 1e-6); // prettier-ignore
+        nah(FWEG.halte(J, J.maschinen.map(q => q.typ)).reduce((n, h) => n + h.m, 0), J.m, 1e-9); // prettier-ignore
+      }
+  // a number of one's own for a way is all of the step, setting up as well
+  const J = FABLAUF.stufe('heute', { B: MITTEL, zahlen: { 'format.schlitten.m': 6 } });
+  assert.deepEqual([J.S.format.m, J.S.format.e], [6, 0]);
 });

@@ -14,9 +14,9 @@ test('the minutes of a whole block, every step of today once', () => {
     L = M.zeilen(E),
     J = A.rechne({ B: MITTEL, wege: A.STUFEN[0].wege });
   assert.ok(L.length >= 13 && L.every(q => q.eigen === null && q.min > 0));
-  // (laying the board down is no step anyone stops)
-  assert.ok(Math.abs(M.summe(L) - (J.hand - J.S.wenden.m) * J.block.n) < 1e-6);
-  assert.ok(Math.abs(z(E, 'planen-o').min - 2 * J.S['planen-o'].m * J.block.n) < 1e-6, 'both sides in one line');
+  // (setting up is in it, so nothing is left over)
+  assert.ok(Math.abs(M.summe(L) - J.m * J.block.n) < 1e-6);
+  assert.ok(Math.abs(z(E, 'planen-o').min - 2 * (J.S['planen-o'].m * J.block.n + 4)) < 1e-6, 'both sides in one line');
 });
 
 test('what they timed comes back as they typed it, and everything reckons with it', () => {
