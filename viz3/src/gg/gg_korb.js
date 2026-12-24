@@ -158,6 +158,7 @@ export const GGKORB = (() => {
     }
     S.ziel = null;
     S.zeig = false;
+    ring(null);
     const o = { x: z.x, y: z.y, z: z.z, a: z.az, art: z.art };
     // a plate lies with its front to the one who set it down
     if (t !== KORB) o.a = -(P.yaw * PI) / 180;
@@ -329,7 +330,6 @@ export const GGKORB = (() => {
     markDirty();
   }
   // ---------------- the button's second line (Q) ----------------
-  const vorher = window.PLAY_SEC;
   const naheTeller = () => {
     let b = null,
       d0 = 1.35;
@@ -354,7 +354,7 @@ export const GGKORB = (() => {
       l = hypot(dx, dy, dz) || 1;
     return (dx * sin(a) * cos(b) + dy * cos(a) * cos(b) + dz * sin(b)) / l > cos((grad * PI) / 180);
   }
-  window.PLAY_SEC = () => {
+  PLAY.zweit(() => {
     if (P.mode === 'walk' && !imWeg() && !spielt() && !S.zug) {
       const t = traegt();
       if (t) {
@@ -367,8 +367,8 @@ export const GGKORB = (() => {
         if (n && n.rest > 0.02 && n.art !== 'kueche' && !PLAY.seat) return { label: 'Mitnehmen', run: () => nimm(n) };
       }
     }
-    return vorher ? vorher() : null;
-  };
+    return null;
+  });
   // Q without the hint (and past a tool in the hand: that goes down first, game/play.js)
   window.addEventListener('keydown', e => {
     if (
@@ -564,7 +564,35 @@ export const GGKORB = (() => {
       ? `${da[0]} isst mit. So schmeckt es am besten.`
       : 'Alle essen mit. So schmeckt es am besten.';
   }
+  // while one rests on a seat (gg/gg_verweilen.js) the row of buttons is away: „Essen“ stands in its bar, E does it
+  function amPlatz() {
+    const t = PLAY.seat && !spielt() ? naheTeller() || inHand() : null;
+    return t && t.rest > 0.02 && t.g.art !== 'strauss' ? t : null;
+  }
+  const MESSER =
+    '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 3v4.2a1.9 1.9 0 0 0 3.8 0V3M8.1 9.2V17M13.4 17V3c1.7 1 2.4 3 2.4 5.6 0 1.5-.7 2.3-2.4 2.3"/></svg>';
+  let angemeldet = false;
+  function anVerweilen() {
+    const V = window.GGVERWEILEN;
+    if (angemeldet || !V || !V.teil) return;
+    angemeldet = true;
+    V.teil({
+      id: 'essen',
+      order: 4,
+      knopf: k => {
+        const t = amPlatz();
+        return t ? k('essen', MESSER, t.g.art === 'tee' ? 'Trinken' : 'Essen', t.g.name + ' (E)') : '';
+      },
+      klick: id => id === 'essen' && !!amPlatz() && (iss(amPlatz()), true),
+      taste: k => k === 'e' && !!amPlatz() && (iss(amPlatz()), true),
+    });
+  }
   // ---------------- every frame ----------------
+  const blick = { um: null, t: null, x: 0, y: 0, yaw: 0, pitch: 0, d: false };
+  const gleich = () =>
+    blick.d === CAM3.on &&
+    abs(blick.x - P.x) + abs(blick.y - P.y) < 0.01 &&
+    abs(blick.yaw - P.yaw) + abs(blick.pitch - P.pitch) < 0.4;
   let schau = 0,
     dampfT = 0,
     war = '',
@@ -622,6 +650,7 @@ export const GGKORB = (() => {
     // what one could set it on
     const frei = !!t && P.mode === 'walk' && !PLAY.seat && !PLAY.hold && !spielt() && !z && !imWeg();
     if (!frei) {
+      blick.um = null;
       if (S.zeig || S.ziel) {
         S.ziel = null;
         S.zeig = false;
@@ -630,8 +659,11 @@ export const GGKORB = (() => {
     } else {
       S.ruhig = (P.speed || 0) > 1.1 ? 0 : S.ruhig + dt;
       schau -= dt;
-      if (S.ruhig > 0.18 && safe(() => A.takt(1.5), false) && schau <= 0) {
+      const da = S.ruhig > 0.18 && safe(() => A.takt(2), false);
+      // looked for anew only when one moved, turned or something else was gathered
+      if (da && schau <= 0 && !(A.um === blick.um && t === blick.t && gleich())) {
         schau = 0.13;
+        Object.assign(blick, { um: A.um, t, x: P.x, y: P.y, yaw: P.yaw, pitch: P.pitch, d: CAM3.on });
         const o = safe(() => ziele(false), null);
         S.ziel = o;
         // on a top always, on the ground only when one looks down to it
@@ -640,6 +672,7 @@ export const GGKORB = (() => {
       } else if (S.ruhig <= 0.18 && S.zeig) {
         S.zeig = false;
         S.ziel = null;
+        blick.um = null;
         ring(null);
       }
     }
@@ -655,6 +688,7 @@ export const GGKORB = (() => {
           KU.B.dampfe(v3(m.x, m.y + (q.g.art === 'tee' ? 0.14 : 0.06), m.z), 1, 0.55);
       }
     }
+    if (!angemeldet) anVerweilen();
     // is what it stands on still there (looked after once in a while, near by)
     stuetze -= dt;
     if (stuetze <= 0) {
@@ -735,7 +769,6 @@ export const GGKORB = (() => {
     G.sofort();
   });
   safe(lade);
-  void abs;
   return {
     S,
     L,

@@ -138,6 +138,9 @@ export const PLAY = {
     return true;
   },
   think: t => LOG.push('denkt: ' + t),
+  zweitFns: [],
+  zweit: f => PLAY.zweitFns.push(f),
+  zweite: () => PLAY.zweitFns.map(f => f()).find(Boolean) || null,
 };
 export const CAM3 = { on: false, want: false },
   setView3 = v => {

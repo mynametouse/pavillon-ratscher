@@ -16,10 +16,21 @@ export const GGABLAGEREIN = (() => {
       [dx, dy, dz] = d;
     let bt = weit,
       bi = -1;
+    // the box round the look: nearly all faces are out at two comparisons
+    const x0 = min(ox, ox + dx * weit) - 1e-6,
+      x1 = max(ox, ox + dx * weit) + 1e-6,
+      y0 = min(oy, oy + dy * weit) - 1e-6,
+      y1 = max(oy, oy + dy * weit) + 1e-6;
     for (let i = 0; i < n; i += 9) {
       const ax = T[i],
-        ay = T[i + 1],
-        az = T[i + 2],
+        bx = T[i + 3],
+        cx = T[i + 6];
+      if ((ax < x0 && bx < x0 && cx < x0) || (ax > x1 && bx > x1 && cx > x1)) continue;
+      const ay = T[i + 1],
+        by = T[i + 4],
+        cy = T[i + 7];
+      if ((ay < y0 && by < y0 && cy < y0) || (ay > y1 && by > y1 && cy > y1)) continue;
+      const az = T[i + 2],
         ux = T[i + 3] - ax,
         uy = T[i + 4] - ay,
         uz = T[i + 5] - az,
@@ -102,6 +113,17 @@ export const GGABLAGEREIN = (() => {
         bz = T[q + 5],
         cz = T[q + 8];
       if ((az < zu && bz < zu && cz < zu) || (az > zo && bz > zo && cz > zo)) continue;
+      // (no bigger than a cell, as most faces of bread, leaves, cups are: its corners say it all)
+      if (
+        max(ax, bx, cx) - min(ax, bx, cx) < Q &&
+        max(ay, by, cy) - min(ay, by, cy) < Q &&
+        max(az, bz, cz) - min(az, bz, cz) < 0.08
+      ) {
+        punkt(ax, ay, az);
+        punkt(bx, by, bz);
+        punkt(cx, cy, cz);
+        continue;
+      }
       const D = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
       if (abs(D) > 1e-7) {
         const i0 = max(0, floor((min(ax, bx, cx) - x0) / Q)),
@@ -177,31 +199,29 @@ export const GGABLAGEREIN = (() => {
     return q;
   };
   function geht(F, q, f, i0, j0, eben) {
-    const { H, O, N, z } = F;
-    let n = 0,
-      traegt = 0,
-      stoert = 0;
+    const { H, O, N, z } = F,
+      n = q.fuss.length / 2,
+      m = q.rand.length / 2;
+    // how many cells may hang over, how many may be taken: past that it is out at once
+    let frei = floor(n * 0.2),
+      stoert = floor(n * 0.035),
+      oben = floor(m * 0.045);
     for (let k = 0; k < q.fuss.length; k += 2) {
       const i = i0 + q.fuss[k],
         j = j0 + q.fuss[k + 1];
       if (i < 0 || j < 0 || i >= N || j >= N) return false;
       const c = j * N + i;
-      n++;
-      if (abs(H[c] - z) <= eben) traegt++;
-      if (O[c] > eben) stoert++;
+      if (abs(H[c] - z) > eben && --frei < 0) return false;
+      if (O[c] > eben && --stoert < 0) return false;
     }
-    if (traegt < n * 0.8 || stoert > n * 0.035) return false;
     // higher up it is wider
-    let m = 0,
-      oben = 0;
     for (let k = 0; k < q.rand.length; k += 2) {
       const i = i0 + q.rand[k],
         j = j0 + q.rand[k + 1];
       if (i < 0 || j < 0 || i >= N || j >= N) continue;
-      m++;
-      if (O[j * N + i] > (f.za || 0.02)) oben++;
+      if (O[j * N + i] > (f.za || 0.02) && --oben < 0) return false;
     }
-    return oben <= m * 0.045;
+    return true;
   }
   // o: { ok(x, y): within reach, weit: how far from the look, eben: how uneven it may be }
   function platz(F, f, x, y, az, o = {}) {
@@ -215,6 +235,8 @@ export const GGABLAGEREIN = (() => {
     let best = null;
     for (const [di, dj, d] of spirale(o.weit || 0.4)) {
       if (best && d > best.d + 0.05) break;
+      // (farther out every other place is close enough)
+      if (d > 0.14 && (di & 1 || dj & 1)) continue;
       const px = x0 + (ci + di + 0.5) * Q,
         py = y0 + (cj + dj + 0.5) * Q;
       if (o.ok && !o.ok(px, py)) continue;

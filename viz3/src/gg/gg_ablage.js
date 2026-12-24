@@ -13,7 +13,7 @@ import { STREAM } from '../garden/stream_geo.js';
 import { GGABLAGEREIN as R } from './gg_ablage_rein.js';
 export const GGABLAGE = (() => {
   const { min, max, hypot, sin, cos, PI, abs } = Math;
-  const WEIT = 2.7, // m round the walker
+  const WEIT = 2.35, // m round the walker
     HOCH = 1.75,
     S = { n: 0, ms: 0, sammeln: 0, netze: 0, lang: 0 };
   let T = new Float32Array(9 * 6000),
@@ -21,6 +21,9 @@ export const GGABLAGE = (() => {
     um = null; // { x, y, z, t } where they were gathered round
   let N2 = null, // the gathering under way
     n2 = 0;
+  // the level faces between knee and chest: tops of tables, benches, shelves (what one looks for from behind the figure)
+  let OBEN = new Float32Array(9 * 1500),
+    no = 0;
   const _m = new THREE.Matrix4(),
     _i = new THREE.Matrix4(),
     _v = new THREE.Vector3(),
@@ -46,36 +49,45 @@ export const GGABLAGE = (() => {
       !m.isShaderMaterial
     );
   }
-  function liste(x, y, z) {
-    const L = [],
-      mx = x,
-      my = z + 0.6,
-      mz = -y;
-    scene.traverseVisible(o => {
-      if (!taugt(o)) return;
-      const g = o.geometry,
-        p = g && g.attributes && g.attributes.position;
-      if (!p) return;
-      if (!g.boundingSphere) g.computeBoundingSphere();
-      if (o.isInstancedMesh) {
-        if (o.count > 4000) return;
-        for (let i = 0; i < o.count; i++) {
-          o.getMatrixAt(i, _m);
-          _m.premultiply(o.matrixWorld);
-          _s.copy(g.boundingSphere).applyMatrix4(_m);
-          if (_s.center.distanceTo(_v.set(mx, my, mz)) < _s.radius + WEIT) L.push([g, _m.clone()]);
-        }
-        return;
-      }
-      _s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+  // every net that reaches into the arm's circle, with where it stands: L grows; in bites, too
+  const stapel = [];
+  function* liste(L, x, y, z) {
+    let arbeit = 0;
+    const nah = (g, M) => {
+      _s.copy(g.boundingSphere).applyMatrix4(M);
       // (the land itself: its faces are the walk's ground)
-      if (_s.radius > 90 || _s.center.distanceTo(_v.set(mx, my, mz)) > _s.radius + WEIT) return;
-      L.push([g, o.matrixWorld.clone()]);
-    });
-    return L;
+      return _s.radius < 90 && _s.center.distanceTo(_v.set(x, z + 0.6, -y)) < _s.radius + WEIT;
+    };
+    stapel.length = 0;
+    stapel.push(scene);
+    while (stapel.length) {
+      const o = stapel.pop();
+      if (!o.visible) continue;
+      for (let i = 0; i < o.children.length; i++) stapel.push(o.children[i]);
+      if (++arbeit > 160) {
+        arbeit = 0;
+        yield;
+      }
+      if (!taugt(o)) continue;
+      const g = o.geometry;
+      if (!g || !g.attributes || !g.attributes.position) continue;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (!o.isInstancedMesh) {
+        if (nah(g, o.matrixWorld)) L.push([g, o.matrixWorld.clone()]);
+        continue;
+      }
+      if (o.count > 4000) continue;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, _m);
+        _m.premultiply(o.matrixWorld);
+        if (nah(g, _m)) L.push([g, _m.clone()]);
+        if (i % 500 === 499) yield;
+      }
+    }
   }
   function* sammle(x, y, z) {
-    const L = liste(x, y, z);
+    const L = [];
+    yield* liste(L, x, y, z);
     yield;
     // (one array for the next lot: what is asked for meanwhile is still the last one)
     if (!N2 || N2.length < T.length) N2 = new Float32Array(T.length);
@@ -147,6 +159,19 @@ export const GGABLAGE = (() => {
         w(cx, cy, cz);
       }
     }
+    yield;
+    let m = 0;
+    for (let k = 0; k < n2; k += 9) {
+      const h = N2[k + 2] - z;
+      if (h < 0.12 || h > 1.33 || abs(N2[k + 5] - N2[k + 2]) > 0.02 || abs(N2[k + 8] - N2[k + 2]) > 0.02) continue;
+      if (m + 9 > OBEN.length) {
+        const q = new Float32Array(OBEN.length * 2);
+        q.set(OBEN);
+        OBEN = q;
+      }
+      for (let i = 0; i < 9; i++) OBEN[m++] = N2[k + i];
+    }
+    no = m;
     [T, N2] = [N2, T];
     n = n2;
     um = { x, y, z, t: performance.now() };
@@ -155,40 +180,44 @@ export const GGABLAGE = (() => {
   }
   let lauf = null,
     lauf0 = null;
-  const frisch = (x, y, z, alt = 6000, weg = 0.75) =>
+  const frisch = (x, y, z, alt = 7000, weg = 0.7) =>
     !!um && hypot(um.x - x, um.y - y) < weg && abs(um.z - z) < 0.3 && performance.now() - um.t < alt;
+  // true: what was gathered holds for here (it is looked at anew every now and then, meanwhile the last lot answers)
   function takt(ms = 1.6) {
-    if (!lauf) {
-      if (frisch(P.x, P.y, P.feet)) return true;
+    if (!lauf && !frisch(P.x, P.y, P.feet)) {
       lauf = sammle(P.x, P.y, P.feet);
       lauf0 = [P.x, P.y];
-    } else if (hypot(P.x - lauf0[0], P.y - lauf0[1]) > 1.4) {
-      lauf = null; // gone on meanwhile
-      return false;
     }
-    const t0 = performance.now();
-    let q;
-    do q = lauf.next();
-    while (!q.done && performance.now() - t0 < ms);
-    S.lang = max(S.lang, +(performance.now() - t0).toFixed(1));
-    if (q.done) lauf = null;
-    return q.done;
+    if (lauf && hypot(P.x - lauf0[0], P.y - lauf0[1]) > 1.2) lauf = null; // gone on meanwhile
+    if (lauf) {
+      const t0 = performance.now();
+      let q;
+      do q = lauf.next();
+      while (!q.done && performance.now() - t0 < ms);
+      S.lang = max(S.lang, +(performance.now() - t0).toFixed(1));
+      if (q.done) lauf = null;
+    }
+    return frisch(P.x, P.y, P.feet, 1e9);
   }
   function ganz() {
     const t0 = performance.now();
+    // (what is under way for here is brought to its end)
+    const L = lauf && hypot(P.x - lauf0[0], P.y - lauf0[1]) < 0.5 ? lauf : sammle(P.x, P.y, P.feet);
     lauf = null;
-    const L = sammle(P.x, P.y, P.feet);
     while (!L.next().done);
     S.ms = +(performance.now() - t0).toFixed(1);
   }
-  const vergiss = () => (um = null);
+  const vergiss = () => {
+    um = null;
+    lauf = null;
+  };
   // the ground one walks on, and whether something may stand there (not in the brook)
   const boden = (x, y) => floorAt(x, y, P.feet + 0.3);
   const nass = (x, y) => floorAt(x, y, P.feet + 0.3) < P.feet - 0.35 || STREAM.zAt(x, y) < -0.12;
   // from the eyes along the look; behind the figure the camera is not where the eyes are
   function blick(tief) {
-    const a = (P.yaw * PI) / 180,
-      hoch = CAM3.on ? min(P.pitch - 12, -30) : P.pitch,
+    const a = ((P.yaw + (CAM3.on ? 26 : 0)) * PI) / 180,
+      hoch = CAM3.on ? min(P.pitch - 12, -52) : P.pitch,
       b = ((tief ? tief : max(-88, hoch)) * PI) / 180,
       o = CAM3.on || tief ? [P.x, P.y, P.feet + (P.eyeH || 1.62)] : [cam.position.x, -cam.position.z, cam.position.y];
     return { o, d: [sin(a) * cos(b), cos(a) * cos(b), sin(b)] };
@@ -204,10 +233,37 @@ export const GGABLAGE = (() => {
     }
     return null;
   }
+  // Behind the figure (third person) one does not look at the place: the nearest free top before it, a hand to the side first – there it is seen past the figure
+  const SEITE = [24, -24, 0, 42, -42],
+    HOEHE = [-52, -43, -35, -28];
+  function vorDerFigur(f, reich) {
+    const O = [P.x, P.y, P.feet + (P.eyeH || 1.62)];
+    let mal = 0;
+    for (const s of SEITE)
+      for (const h of HOEHE) {
+        const a = ((P.yaw + s) * PI) / 180,
+          b = (h * PI) / 180,
+          q = R.strahl(OBEN, no, O, [sin(a) * cos(b), cos(a) * cos(b), sin(b)], 2.4);
+        if (!q || hypot(q.x - P.x, q.y - P.y) > reich + 0.35) continue;
+        const p = R.platz(R.feld(T, n, q.x, q.y, q.z, 0.62, null, f.h + 0.02), f, q.x, q.y, (-P.yaw * PI) / 180, {
+          weit: 0.4,
+          ok: (x, y) => hypot(x - P.x, y - P.y) <= reich && hypot(x - P.x, y - P.y) > 0.3,
+        });
+        if (p)
+          return Object.assign(p, { z: q.z, art: abs(q.z - boden(q.x, q.y)) < 0.03 ? 'boden' : 'platte', blick: q.t });
+        if (++mal > 2) return null;
+        break; // (the next side)
+      }
+    return null;
+  }
   // f: { a, b, A, B, za, h } – see the head of gg_ablage_rein.js; reich: how far one gets with the arm on a top, on the ground
   function ziel(f, o = {}) {
-    if (o.jetzt && !frisch(P.x, P.y, P.feet, 2500, 0.5)) ganz();
+    if (o.jetzt && !frisch(P.x, P.y, P.feet)) ganz();
     if (!um || hypot(um.x - P.x, um.y - P.y) > 1.1) return null;
+    if (CAM3.on && !o.tief) {
+      const p = vorDerFigur(f, o.reich || 1.3);
+      if (p) return p;
+    }
     const { o: O, d } = blick(o.tief),
       reich = o.reich || 1.3;
     const g = amBoden(O, d, 4.2);

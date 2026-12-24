@@ -262,9 +262,9 @@ test('Q sets the basket on the table one looks at; the hint shows only then; E t
   step(0.05, 12);
   const z = GGKORB.zustand();
   assert.ok(z.hinweis && z.ziel.art === 'platte' && Math.abs(z.ziel.z - 0.76) < 0.002, JSON.stringify(z.ziel));
-  assert.equal(PLAY_SEC().label, 'Korb abstellen');
-  assert.ok(PLAY_SEC().allein);
-  PLAY_SEC().run();
+  assert.equal(PLAY.zweite().label, 'Korb abstellen');
+  assert.ok(PLAY.zweite().allein);
+  PLAY.zweite().run();
   step(0.05, 16);
   const s = GGKORB.zustand();
   assert.equal(s.traegt, '');
@@ -302,7 +302,7 @@ test('Q without a hint: on the ground before one’s feet; the hint for the grou
   assert.equal(GGKORB.zustand().hinweis, true);
   P.pitch = 5;
   step(0.05, 14);
-  assert.equal(PLAY_SEC(), null);
+  assert.equal(PLAY.zweite(), null);
   assert.equal(taste('q'), true);
   step(0.05, 16);
   const s = GGKORB.zustand().steht;
@@ -388,7 +388,7 @@ test('in the bungalow’s kitchen: three dishes at most, E cooks the first, the 
   an(1.35, 1.35, -90, -42);
   step(0.05, 20);
   assert.ok(GGKORB.zustand().hinweis, JSON.stringify(GGKORB.zustand()));
-  PLAY_SEC().run();
+  PLAY.zweite().run();
   step(0.05, 16);
   assert.ok(Math.abs(G.U.steht.z - 1.04) < 0.003, String(G.U.steht.z));
   step(0.05, 40);
@@ -396,7 +396,7 @@ test('in the bungalow’s kitchen: three dishes at most, E cooks the first, the 
   assert.equal(z.kueche, 'bungalow');
   assert.ok(z.vorschlaege.length === 3, z.vorschlaege.join());
   assert.match(zu('ggkorb').label(), /kochen$/);
-  assert.equal(PLAY_SEC().label, 'Korb mitnehmen');
+  assert.equal(PLAY.zweite().label, 'Korb mitnehmen');
   const gewicht = G.E.korb.gewicht(G.Z.korb),
     t0 = CLOCK.t;
   zu('ggkorb').run();
@@ -418,8 +418,8 @@ test('in the bungalow’s kitchen: three dishes at most, E cooks the first, the 
   globalThis.GGABLAGE.vergiss();
   Object.assign(P, { x: 5, y: 0.5, yaw: 0, pitch: -48, feet: 0 });
   step(0.05, 14);
-  assert.equal(PLAY_SEC().label, 'Abstellen');
-  PLAY_SEC().run();
+  assert.equal(PLAY.zweite().label, 'Abstellen');
+  PLAY.zweite().run();
   step(0.05, 14);
   T = GGKORB.zustand().teller;
   assert.ok(!T[0].hand && Math.abs(T[0].z - 0.76) < 0.003, JSON.stringify(T[0]));

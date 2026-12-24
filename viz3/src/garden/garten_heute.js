@@ -89,6 +89,24 @@ heuteAn('tisch', 'Tisch mit Stühlen und Schirm', { art: 'moebel', c: [9.3, 3.7]
     ])
       B(cx + dx - 0.02, cx + dx + 0.02, cy + dy - 0.02, cy + dy + 0.02, 0, 0.42, white, { col: false });
   }
+  // natur-korb: one can sit down at it, too
+  for (const [key, cx, cy, yaw] of [
+    ['tisch-ost', x + 0.95, y + 0.2, 262],
+    ['tisch-west', x - 0.8, y - 0.55, 62],
+  ])
+    GSEATS.push({
+      key,
+      b: { c: [cx, cy], az: 0 },
+      lx: 0,
+      ly: 0,
+      eye: 0.46 + 0.72,
+      yaw,
+      pitch: -12,
+      kind: 'sit',
+      label: 'An den Tisch setzen',
+      at: [0, 0],
+      r: 1.1,
+    });
   // the parasol beside it, closed – south-west of the table (7227, 7236, 7237, 7244: right of the table seen from the west and from the north-east)
   const px = x - 0.35,
     py = y - 0.85;
