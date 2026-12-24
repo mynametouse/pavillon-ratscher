@@ -1,8 +1,7 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V35: Stück für Stück besser
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V36: Kosten je Größe
 natur_fertigung:kette
 natur_fertigung:block
-natur_fertigung:hand
 natur_fertigung:strom
 natur_fertigung:aufbau
+natur_fertigung:einrichten
 natur_fertigung:brett
-garten_schau

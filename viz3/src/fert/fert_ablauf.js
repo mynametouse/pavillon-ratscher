@@ -71,6 +71,30 @@ export const FABLAUF = (() => {
     return (2 * weg(NACH.get('planen-o'), 'trommel').m * M.flaeche * M.n) / 60;
   }
   const JE_KG = 6; // € for a kilo of glue: a bucket of 5 kg D3 for 30 € (December 2026)
+  // ---- what is used up grows with the board (Falko, 24.12.2026, 19:17: „Je Größe ist doch entscheidend“). The numbers of the ways are for 50 × 30 × 3.5 cm: paper, belts and
+  // the band of the saw go with the faces, cutters with the way round, the oil with all of its outside, the carton comes in three sizes (their own orders, December 2026)
+  const KARTON = [
+      [350, 250, 1],
+      [400, 300, 1.11],
+      [500, 300, 1.2],
+    ],
+    MITTEL = KARTON[1][2];
+  const aussen = (l, b, h) => 2 * l * b + 2 * (l + b) * h;
+  const karton = B => {
+    const k = KARTON.find(([l, b]) => B.l <= l && B.b <= b);
+    return k ? k[2] : 1.2 * max(1, (B.l * B.b) / 150000);
+  };
+  // the parts of it, as one reads them: glue, oil, what sands, what cuts, what it is packed in
+  const TEIL = { leimen: 'leim', oelen: 'oel', raeuchern: 'oel', 'planen-o': 'schleif', 'planen-u': 'schleif', schleifen: 'schleif', fein: 'schleif', verpacken: 'karton' }; // prettier-ignore
+  function verbrauch(s, W, B, M) {
+    if (s.id === 'leimen') return W.vb + ((M.P.leim / 1000) * JE_KG) / M.n;
+    if (s.id === 'verpacken') return max(0, W.vb - MITTEL) + karton(B);
+    if (s.id === 'oelen' || s.id === 'raeuchern') return (W.vb * aussen(B.l, B.b, B.h)) / aussen(500, 300, 35);
+    // (the joiner asks for his half hour a block, whatever comes out of it; vb is for twenty boards)
+    if (W.k === 'lohn') return (W.vb * 20) / M.n;
+    if (/^planen/.test(s.id) && TROMMEL.includes(W.k)) return (W.vb * M.flaeche * M.P.mehr) / FBLOCK.SAEGE.mehr;
+    return W.vb * (s.id === 'saegen' ? M.flaeche : s.je === 'umfang' ? M.umfang : s.je === 'flaeche' ? M.flaeche : 1);
+  }
   function je(s, W, B, M = mass(B, Object.assign({}, W.plan, { laden: B.laden }))) {
     const f = M[s.je] * (/^planen/.test(s.id) && TROMMEL.includes(W.k) ? (M.plan * M.P.mehr) / FBLOCK.SAEGE.mehr : 1);
     return {
@@ -78,7 +102,7 @@ export const FABLAUF = (() => {
       a: W.a * (s.je === 'stueck' ? 1 : f),
       w: W.w,
       p: W.p * (W.ganz ? M.n : 1),
-      vb: W.vb + (s.id === 'leimen' ? ((M.P.leim / 1000) * JE_KG) / M.n : 0),
+      vb: verbrauch(s, W, B, M),
     };
   }
   const schluessel = (s, k, f) => `${s}.${k}.${f}`;
@@ -237,7 +261,10 @@ export const FABLAUF = (() => {
     const preis = E.liter == null ? VOR.liter : E.liter, // € for a litre of petrol
       kraft = FSTROM.brett({ schritte, cnc, preis }),
       kwh = kraft.kwh;
-    const vb = schritte.reduce((n, z) => n + z.vb, 0) + (cnc ? 0.9 : 0);
+    // (the router's own cutters: planing goes with the faces, the rest with the way round)
+    const teile = { leim: 0, oel: 0, schleif: 0, schnitt: cnc ? (0.9 * (M.flaeche + M.umfang)) / 2 : 0, karton: 0 };
+    for (const z of schritte) teile[TEIL[z.id] || 'schnitt'] += z.vb;
+    const vb = Object.values(teile).reduce((n, v) => n + v, 0);
     const L = maschinen(wege, B),
       eur = [0, 0];
     for (const q of L) if (regale[q.typ]) q.n = regale[q.typ];
@@ -306,9 +333,9 @@ export const FABLAUF = (() => {
       kwh,
       kraft, // { kwh, std, liter, eur, masch } of one board, all of it from the generator
       preis,
-      // what one board costs: { eiche, vb: glue, sandpaper, oil, carton, strom: the generator's petrol, arbeit, alles }
+      // what one board costs: { eiche, vb: all that is used up, teile: { leim, oel, schleif, schnitt, karton } of it, strom: the generator's petrol, arbeit, alles }
       strom,
-      kosten: { eiche, vb, strom, arbeit, alles: eiche + vb + strom + arbeit },
+      kosten: { eiche, vb, teile, strom, arbeit, alles: eiche + vb + strom + arbeit },
       vb,
       maschinen: L,
       eur,
