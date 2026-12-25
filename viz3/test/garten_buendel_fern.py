@@ -238,8 +238,8 @@ with lib.browser() as b:
             rest = {k: [a.get(k, 0), bb.get(k, 0)] for k in set(a) | set(bb) if k not in ('tuer', 'saege', 'figur')}
             wk[v] = {'calls': [A[v]['M'][0], B[v]['M'][0]], 'tuer': [a.get('tuer', 0), bb.get('tuer', 0)], 'saege': [a.get('saege', 0), bb.get('saege', 0)], 'rest': rest}
         print('WALKVERGLEICH', json.dumps(wk), flush=True)
-        ck('walking through the garden and in the workshop: everything but the merged doors and saw draws as before (nameless meshes within 6 calls, instanced ones within 12: people, animals and cars move on between the boots – the instanced ones come and go four at a time, 184 to 196 in five runs); doors and saw fewer',
-           all(all(abs(x[0] - x[1]) <= {'sonst': 6, 'inst': 12}.get(kk, 0) for kk, x in v['rest'].items()) and v['tuer'][1] <= v['tuer'][0] and v['saege'][1] <= v['saege'][0]
+        ck('walking through the garden and in the workshop: everything but the merged doors and saw draws as before (nameless meshes within 6 calls, instanced ones within 12: people, animals and cars move on between the boots – the instanced ones come and go four at a time, 184 to 196 in five runs; what stands in a closed house one is far from is left out on foot too since „altlasten“: FERN.gehend); doors and saw fewer',
+           all(all(x[1] - x[0] <= {'sonst': 6, 'inst': 12}.get(kk, 0) and (x[0] - x[1] <= {'sonst': 6, 'inst': 12}.get(kk, 0) or kk in ('bld', 'stil', 'sonst')) for kk, x in v['rest'].items()) and v['tuer'][1] <= v['tuer'][0] and v['saege'][1] <= v['saege'][0]
                for v in wk.values()), json.dumps(wk))
         on, off = [], []
         for v, js in WALK:
@@ -247,7 +247,8 @@ with lib.browser() as b:
             E("FBF.fern(true)"); steps(1); on.append(J("FBF.run()")['M'][0])
             E("FBF.fern(false)"); steps(1); off.append(J("FBF.run()")['M'][0])
             E("FBF.fern(true)"); steps(1)
-        ck('on foot FERN does nothing (the same calls with it switched off at run time – within 4: people and birds move on between the two, 814 and 816 on 23.12.2026)', all(abs(x - y) <= 4 for x, y in zip(on, off)) and not J("FERN.stat()")['aktiv'], json.dumps([on, off]))
+        # (altlasten: walking leaves out what stands in a closed house one is far from, FERN.gehend – in the garden fewer calls, under the open lean-to the same)
+        ck('on foot FERN decides nothing by the size on screen: never more calls than with it switched off at run time, in the open workshop the same (within 4: people and birds move on between the two)', all(x - y <= 4 for x, y in zip(on, off)) and abs(on[1] - off[1]) <= 4 and not J("FERN.stat()")['aktiv'], json.dumps([on, off]))
         # the cost of one decision (every entry of CULL's list measured anew)
         E("GAME.orbit(205, 40, 74, [2, -5, 1])"); steps(2); E("GAME.shot()")
         ms = J("(() => { const t = []; for (let i = 0; i < 5; i++) { FERN.S.last.set(1e9, 0, 0); const t0 = performance.now(); FERN.update(GAME.cam.position); t.push(performance.now() - t0); } return t.map(v => +v.toFixed(2)); })()")

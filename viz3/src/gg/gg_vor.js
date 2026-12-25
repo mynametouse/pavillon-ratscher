@@ -234,10 +234,17 @@ export const GGVOR = (() => {
   // ---------------------------------------------------------------- where one looks from ----------------------------------------------------------------
   const blicke = () => (S.id ? GBVOR.blicke(S.id, S.v, Object.assign(Object.fromEntries(S.grund.da), Object.fromEntries(S.E ? S.E.K : []))) : []); // prettier-ignore
   function blick(i) {
-    const B = blicke()[i],
-      G = rahmen();
-    if (!B || !G) return false;
+    const B = blicke()[i];
+    if (!B || !rahmen()) return false;
     S.blick = i;
+    hin(B);
+    render();
+    return true;
+  }
+  // v44: B = { v: [x, y, z, r, el, az] } | { f: [x, y, heading, pitch] } in the coordinates of the drawing, for whoever shows something in the garden
+  function hin(B) {
+    const G = rahmen();
+    if (!G) return false;
     S.fl = null;
     if (B.v) {
       const [x, y, z, r, el, a] = B.v,
@@ -260,7 +267,6 @@ export const GGVOR = (() => {
       P.pitch = neig;
     }
     markDirty(true);
-    render();
     return true;
   }
   // on foot one looks with one's own eyes, nobody's back stands before the thing; the way one likes to see it otherwise comes back
@@ -638,8 +644,8 @@ ${Q.var ? `<div class="gv-var" role="group" aria-label="Ausführung">${Q.var.map
     return true;
   }
   KERN.tick(dt => {
-    if (!S.an) return;
     flug(dt);
+    if (!S.an) return;
     feuer(dt);
     schilderStellen();
   }, 'gg/gg_vor');
@@ -668,6 +674,11 @@ ${Q.var ? `<div class="gv-var" role="group" aria-label="Ausführung">${Q.var.map
     blick,
     behalte,
     lass,
+    hin, // v44-werk: gg/gg_werkbereich.js looks, prices and opens the gate the same way
+    augen,
+    tor,
+    bestVon,
+    preisVon,
     get an() {
       return S.an;
     },

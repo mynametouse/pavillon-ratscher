@@ -14,12 +14,9 @@ body[data-gggenuss="1"] #ggkoch b{font-weight:600}
 body[data-gggenuss="1"] #ggkoch kbd{order:-1;flex:none;display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;padding:0;border:0;border-radius:50%;background:rgba(24,24,20,.58);box-shadow:inset 0 0 0 1.25px rgba(255,250,240,.72),0 1px 7px rgba(0,0,0,.3);font:600 11.5px/1 var(--f-body);text-shadow:none;opacity:1}
 body[data-gggenuss="1"][data-ggkoch] #p-3d>:is(#toast,#npcsub.think){bottom:154px}
 
-/* ---- the button at the lever: calm, in the green of the garden ---- */
-#gghebel .gg-genuss{display:flex;align-items:center;gap:7px;height:36px;margin:0 3px 0 5px;padding:0 14px 0 11px;border:0;border-radius:10px;background:var(--gg-okbg);color:var(--gg-okfg);font:600 13px/1 var(--f-body);white-space:nowrap;cursor:pointer}
-#gghebel .gg-genuss:hover{filter:brightness(.96)}
-:root[data-theme="dark"] #gghebel .gg-genuss:hover{filter:brightness(1.15)}
-body[data-ggknapp="1"] #gghebel .gg-genuss .lang{display:none}
-body[data-ggschmal="1"] #gghebel .gg-genuss{gap:0;padding:0 11px;font-size:0}
+/* ---- the third area in the bar on top, in the green of the garden ---- */
+#ggtop .gg-ber[data-genuss]{color:var(--gg-okfg)}
+#ggtop .gg-ber[data-genuss]:hover{background:var(--gg-okbg)}
 
 /* ---- the sign at a thing ---- */
 #gggwink{position:absolute;z-index:6;left:0;top:0;display:flex;align-items:center;gap:9px;margin:-12px 0 0 -12px;white-space:nowrap;color:#fffaf0;font:600 14.5px/24px var(--f-body);text-shadow:0 0 2px rgba(18,20,14,.9),0 1px 3px rgba(18,20,14,.75),0 0 16px rgba(18,20,14,.55);opacity:0;transition:opacity .34s ease;pointer-events:none;will-change:transform}

@@ -176,7 +176,11 @@ export const WSTUECK = (() => {
   // (a layer no camera draws and no ray meets: the visibility belongs to the construction phases)
   function zeigen() {
     const weg = !!Bw().weg;
-    for (const o of netze()) o.layers.mask = weg || (T.dach && blech(o)) ? 0 : 1;
+    for (const o of netze()) {
+      // (what is drawn from near only – tools on the wall, chips, footprints – is switched on again by core/assets.js CULL and render/fern.js: they ask `fort` first)
+      const fort = (o.userData.fort = weg || (T.dach && blech(o)));
+      o.layers.mask = fort ? 0 : 1;
+    }
     markDirty(true);
   }
   function dach(ab) {

@@ -1032,7 +1032,11 @@ export const WERK = (() => {
     // (v25-werkstatt: on a bench a draft has moved it lies there)
     const [x, y, z, a] = d,
       q = WORKS.ort(x, y),
+      S = q.key ? WORKS.stk.get(q.key) : null,
       [px, py] = WT(q.x, q.y);
+    // (v44-werk: a draft has put its bench away, or the lean-to it lay in: then it is packed up as well, until that is back)
+    T.wsFort = PH0() && (S ? S.weg && !S.ers : !!(BUILD.werkstatt && BUILD.werkstatt.weg));
+    if (T.wsFort) return void T.gone();
     T.place(px, py, z, (a || 0) + WDA() + q.a);
     T.wsHeim = [px, py];
   }
@@ -3629,8 +3633,7 @@ export const WERK = (() => {
     if (platz) {
       // a tool that lies in its place goes along with the bench under it
       for (const T of TOOL_LIST)
-        if (T.state === 'world' && T.wsHeim && Math.hypot(T.pos[0] - T.wsHeim[0], T.pos[1] - T.wsHeim[1]) < 0.06)
-          toolHome(T);
+        if (T.wsFort ? T.state === 'gone' : T.state === 'world' && T.wsHeim && Math.hypot(T.pos[0] - T.wsHeim[0], T.pos[1] - T.wsHeim[1]) < 0.06) toolHome(T); // prettier-ignore
       for (const k of Object.keys(ST)) render(k);
       changed();
       return;

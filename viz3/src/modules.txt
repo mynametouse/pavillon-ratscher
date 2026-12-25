@@ -418,6 +418,10 @@ fert/fert_dach.js           # v42 a roof over what must not get wet: as few rect
 fert/fert_anleitung.js      # v42 every purchase in words: what it is about, how it is put up, used, built by oneself, what to look out for – pure (FANLEIT)
 fert/fert_kauf.js           # v42 what to buy when: order, months until it is paid, quality, what has to be there before – pure (FKAUF)
 fert/fert_vorschlag.js      # v42 five complete workshops: the ground plan drawn, roof, floor, power, what all of it costs, what a board costs then
+fert/fert_werkstatt_lagen.js # v44-werk where everything stands in the ready-made workshops, found by a search (LAGEN)
+fert/fert_werkstatt.js      # v44-werk ready-made workshops at the southern edge: walls, plan, ways, what is set up, what hangs on the walls – pure (FWERKST)
+fert/fert_werkstatt_bild.js # v44-werk the plan of a workshop as a drawing: way of the wood, storage and walls, power and heat (FWBILD)
+fert/fert_werkstatt_bau.js  # v44-werk the workshop built stage by stage: days, people, what stands there after each (FWBAU)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_last_bau.js         # natur-last what makes a building stronger, worked into its parts and its list: rafters, ridge beam, braces, ground anchors – pure, imports nothing (GBLASTBAU)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
@@ -1183,6 +1187,7 @@ gg/gg_geniessen_rein.js     # natur-geniessen „Garten genießen“: what is of
 gg/gg_geniessen_tun.js      # natur-geniessen … what one does with things that could do nothing yet: a table, the barbecue, roses, a tree, the lawn (GGGENTUN)
 gg/gg_geniessen.js          # natur-geniessen … in, out, E and click by the look, the sign at a thing, T for the hour (GGGENUSS)
 gg/gg_vor.js                # v43-vor the window „Vorschläge“: a click shows one built in the garden, from above and on foot, as it is today, and keeps it (GGVOR)
+gg/gg_werkbereich.js        # v44-werk the area „Werkstatt“: choose one, read its plan, see it built, work in it, keep one’s own states (GGWB)
 # v25-drinnen: the light in the rooms (after the houses of today, what is planned and its furniture, the day's light; before the start screen)
 drinnen/raum_rein.js        # v25-drinnen how light spreads in a room: windows, furniture in its way, what floor and walls throw back, lamps; on a grid – pure (RAUMREIN)
 drinnen/raumlicht.js        # v25-drinnen the room one stands in or looks into gets its own light, read by all materials (core/assets.js RAUMU); no lamp, no program (RAUMLICHT)

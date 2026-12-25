@@ -1,0 +1,7 @@
+# feat/natur-v44: zweite Runde der Prüfung vor dem Livegang von V44 (Lead). Alle 26 Themen liefen im Feature-Lauf 51814210714 (feat/natur-v27m); seither geändert sind nur Prüfungen: garten_klar kennt die drei Bereiche
+# und „Vorschläge“ in der Leiste, natur_werk wartet auf einem langsamen Rechner, bis die Leiste neu gezeichnet ist, garten_buendel_fern weiß, dass zu Fuß wegbleibt, was in einem geschlossenen Haus steht, und
+# v27_menue klickt in „Was ist neu?“ auf eine Karte von heute (dazu der Einheitentest natur_ordnung: zwei Karten mit einem Bild der Bibliothek)
+garten_klar
+natur_werk
+garten_buendel_fern
+v27_menue:neu

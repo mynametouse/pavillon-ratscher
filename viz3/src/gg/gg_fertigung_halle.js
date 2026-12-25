@@ -28,6 +28,9 @@ import { WPLATZ } from '../werk/platz.js';
 import { WSTUECK } from '../werk/platz_stueck.js';
 import { FHALLE } from '../fert/fert_halle.js';
 import { FPLATZ } from '../fert/fert_platz.js';
+import { FWERKST } from '../fert/fert_werkstatt.js';
+import { BUILD, DOORS } from '../core/geo.js';
+import { GARAGE } from '../garden/garage.js';
 import { FNETZ } from '../fert/fert_netz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
@@ -113,7 +116,14 @@ export const GGFHALLE = (() => {
     const S = window.GPLAN && window.GPLAN.site ? window.GPLAN.site() : {},
       L = [],
       nah = (x, y) => hypot(x - P.x, y - P.y) < WEIT + 6,
-      dazu = (e, w, d) => w > 0 && d > 0 && L.push(Object.assign(vom(P, e), { w, d }));
+      dazu = (e, w, d) => w > 0 && d > 0 && L.push(Object.assign(vom(P, e), { w, d })),
+      // the walls W of something that stands at q, given in its own frame
+      duenn = (q, W) => {
+        for (const r of W) {
+          const p = WPREIN.welt(q, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2);
+          dazu({ x: p[0], y: p[1], az: q.az }, r[1] - r[0], r[3] - r[2]);
+        }
+      };
     // (a trunk as thick as garden/trees.js draws it, and a hand's breadth)
     for (const t of S.trees || []) {
       const d = 2 * min(0.28, 0.06 + (t[3] || 6) * 0.012) + 0.12;
@@ -123,12 +133,21 @@ export const GGFHALLE = (() => {
       if (/^bush/.test(t.kind) && nah(t.x, t.y)) dazu({ x: t.x, y: t.y, az: P.az }, 1.5 * t.r, 1.5 * t.r);
     for (const b of S.buildings || []) {
       if (!b.foot || b.key === 'werkstatt' || !b.foot.some(p => nah(p[0], p[1]))) continue;
+      // v44-werk: cleared out it is a room of the workshop: its sheets stand there, through its gate one walks
+      const R = b.key === 'garage' && GARAGE.frei && BUILD.garage && BUILD.garage.jetzt && BUILD.garage.jetzt();
+      if (R) {
+        duenn({ x: R[0].c[0], y: R[0].c[1], az: R[0].az }, FWERKST.GARAGE);
+        continue;
+      }
       const E = b.foot.map(p => WPREIN.lokal(P, p[0], p[1])),
         K = [0, 1].map(i => [min(...E.map(p => p[i])), max(...E.map(p => p[i]))]);
       L.push({ x: (K[0][0] + K[0][1]) / 2, y: (K[1][0] + K[1][1]) / 2, az: 0, w: K[0][1] - K[0][0], d: K[1][1] - K[1][0] }); // prettier-ignore
     }
-    const G = WPLATZ.gebaeude && WPLATZ.gebaeude();
-    if (G && nah(G.x, G.y)) for (const w of WPREIN.waende(G)) dazu(w, w.w, w.d);
+    // (the lean-to of today; planned halls with their gates, v44-werk: an L-shaped workshop has two)
+    const G = WPLATZ.gebaeude && WPLATZ.gebaeude(),
+      hallen = (GBAU.state.items || []).filter(it => it.typ === 'werkschuppen' && nah(it.x, it.y));
+    if (G && nah(G.x, G.y) && !hallen.some(it => hypot(it.x - G.x, it.y - G.y) < 0.5)) for (const w of WPREIN.waende(G)) dazu(w, w.w, w.d); // prettier-ignore
+    for (const it of hallen) duenn(it, FWERKST.seiten(GBKAT.opts(it.typ, it.o)));
     // (today's benches and the generator; the draft's small things step aside, a hall does not)
     for (const e of WPLATZ.liste()) if (e.heute && !e.weg && !belegt.has(e.key) && nah(e.x, e.y)) dazu(e, e.w, e.d);
     for (const it of GBAU.state.items || []) {
@@ -581,7 +600,47 @@ export const GGFHALLE = (() => {
     for (let i = 0; i < P.length; i += 3) if (abs(P[i] - a.x) < r && abs(P[i + 1] - a.y) < r && abs(P[i + 2] - a.z) < r) return true; // prettier-ignore
     return false;
   };
+  // v44-werk: a planned hall has its walls and its roof off while one watches (gg/gg_werkstatt.js oeffneDach). A post or the open gate right before the eye, or between it and the work: then
+  // posts, rafters and gate go as well, as long as the shot lasts
+  function geruest(H, augen, ziele) {
+    for (const it of GBAU.state.items || []) {
+      const L = it.typ === 'werkschuppen' && GB3D.LIVE.get(it.id);
+      if (!L) continue;
+      const o = GBKAT.opts(it.typ, it.o),
+        lok = q => WPREIN.lokal(it, ...WPREIN.welt(H.P, q[0], q[1])),
+        D = FWERKST.pfosten(o).map(p => [...p, 0.16]);
+      if (o.sv === 'tor') {
+        // (its leaf stands open before the field beside it)
+        const [p, q] = FWERKST.torFeld(o);
+        for (let x = q; x < q + (q - p); x += 0.3) D.push([x, o.d / 2 + 0.06, 0.2]);
+      }
+      const innen = (p, r) => abs(p[0]) < o.w / 2 - r && abs(p[1]) < o.d / 2 - r,
+        davor = augen.some(a => {
+          const e = lok(a);
+          return ziele.some(z => {
+            const t = lok(z),
+              dx = t[0] - e[0],
+              dy = t[1] - e[1],
+              l = hypot(dx, dy) || 1;
+            // (through a wall one looks through its studs)
+            if (!innen(e, 0.12) && innen(t, 0)) return true;
+            return D.some(([x, y, r]) => {
+              const u = ((x - e[0]) * dx + (y - e[1]) * dy) / l, // so far before the eye …
+                q = abs((x - e[0]) * dy - (y - e[1]) * dx) / l; // … and so far beside the line
+              return u > -0.1 && u < l - 0.25 && (q < r || (u < 1.25 && q < r + 0.74 * u));
+            });
+          });
+        });
+      for (const me of L.group.children)
+        if (me.userData.geruest) {
+          me.visible = !davor;
+          me.layers.mask = davor ? 0 : 1;
+        }
+      for (const k of L.doors) if (DOORS[k]) (DOORS[k].halter || DOORS[k].group).visible = !davor;
+    }
+  }
   function sicht(H, augen, ziele) {
+    geruest(H, augen, ziele);
     H.weg.clear();
     for (const B of H.da.values()) {
       let zu = false;
@@ -661,6 +720,9 @@ export const GGFHALLE = (() => {
     const p = H.plan,
       n = p.L.length,
       muss = p.dach ? p.dach.muss : 0;
+    // (v44-werk: a workshop that stands there with all of it needs no advice)
+    if (p.L.every(e => e.aussen || e.id === 'saege' || H.K.dinge[e.id]))
+      return [`Eure Werkstatt: ${n} Plätze`, 'Jedes Gerät steht dort, wo ihr es hingestellt habt.'];
     return [`Die Werkstatt: ${n} Plätze`, `${de(p.m2)} m² Fläche. Unter Dach gehören ${de(muss)} m², der Rest darf bei trockenem Wetter draußen stehen.`]; // prettier-ignore
   }
   function zahl(H) {

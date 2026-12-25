@@ -1,5 +1,27 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V43: „Vorschläge“ im Garten sehen. Zweite Runde: zwei Prüfungen, die noch das Regal von vor V27 erwarteten (Ecken mit Pflanzinseln,
-# „Bestand“ mit den Karten für Bäume). Alles andere (natur_vor, garten_umbau, garage, natur_haus2, natur_fertigung:brett, natur_ordnung, v27_menue, garten_rahmen, gartenbau, natur_menue:fenster,
-# natur_geniessen, natur_ausdauer, garten_listen, report) lief mit 0c385c870 in Lauf 51792166844
-natur_szenen
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V44: der Bereich „Werkstatt“, die drei Bereiche in der Leiste, der Film in einer Halle mit Wänden und Toren, kleine Dinge des Unterstands gehen mit ihm
+natur_werk
+natur_vor
+natur_fertigung:durch
+natur_fertigung:einrichten
+natur_fertigung:aufbau
+natur_fertigung:vorschlag
+natur_fertigung:kette
+natur_fertigung:zusehen_a
+natur_fertigung:hand
+natur_geniessen
+natur_werkstatt
+werkstatt_heute
+natur_menue:fenster
+natur_menue:einstieg,schmal
+natur_menue:nur,weg,fuss
+v27_menue
+garten_rahmen
+garten_klar
+garten_buendel_fern
+natur_ordnung
+garten_umbau
 heute_garage
+gartenbau
+garten_listen
+natur_ausdauer:film
+report

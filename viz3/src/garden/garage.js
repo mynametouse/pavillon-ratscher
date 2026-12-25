@@ -1109,6 +1109,11 @@ export const GARAGE = {
     GARAGE.z++;
     return true;
   },
+  // v44-werk: looked into from above – its roof off, with waende its sheets as well (frame, floor and what stands in it stay)
+  offen(dach, waende = false) {
+    ROOF0.visible = !dach;
+    PAINT.visible = wallIn.visible = !waende;
+  },
   entwurf(st, ort = null) {
     const bewegt = altStellen(ort);
     if (st === GARAGE.stand && !bewegt) return false;

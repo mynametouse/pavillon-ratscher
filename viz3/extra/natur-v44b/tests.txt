@@ -1,0 +1,6 @@
+# feat/natur-v44b: letzte Runde der Prüfung vor dem Livegang von V44 (Lead). Erste Runde: alle 26 Themen im Feature-Lauf 51814210714 (feat/natur-v27m); zweite Runde: was dort noch die alte Leiste erwartete,
+# 51816976982 (feat/natur-v44); dritte Runde 51817711636: die schmalste Leiste, garten_klar. Seither geändert ist nur eine Prüfung: v27_menue:neu läuft auch allein (wer noch nie geplant hat, bekommt nicht angeboten,
+# was neu ist)
+v27_menue:neu
+natur_menue:einstieg,schmal
+garten_klar

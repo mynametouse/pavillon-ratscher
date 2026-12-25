@@ -1607,7 +1607,7 @@ export const CULL = {
       const far = _cv.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p) - e.r > e.d * k || (zu !== null && zu(e));
       if (far !== e.far) {
         e.far = far;
-        e.o.layers.mask = far ? 1 << this.BIT : 1;
+        e.o.layers.mask = e.o.userData.fort ? 0 : far ? 1 << this.BIT : 1; // (fort: its owner has taken it away – today's lean-to, werk/platz_stueck.js)
       }
       if (far) n++;
     }
@@ -1617,7 +1617,7 @@ export const CULL = {
     for (const e of this.list)
       if (e.far) {
         e.far = false;
-        e.o.layers.mask = 1;
+        e.o.layers.mask = e.o.userData.fort ? 0 : 1;
       }
     this.n = 0;
     this.last.set(1e9, 0, 0);
