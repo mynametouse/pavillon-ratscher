@@ -2,7 +2,7 @@
 # comes at the first visit; „Garten“ is gone through here with a real mouse and real keys, „Werkstatt“ and „Genießen“ by the planner's own hands; what was tried goes away again, one's own
 # draft, light and view are as before; a hint comes once; the film plays over everything and gives the keys back. Pictures: out/natur_einfuehrung/*.png
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9331 --serve natur_einfuehrung
-import json, os, sys
+import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
@@ -22,6 +22,14 @@ with lib.browser() as b:
         while t < sek:
             steps(n, dt, f); raf(); t += n * dt
             if E('!!(' + js + ')'): return True
+        return False
+    def echt(js, sek=240):
+        """As long as it really takes: what the page works out beside its clock (a hall taken apart) has its own pace on this machine."""
+        t0 = time.time()
+        while time.time() - t0 < sek:
+            steps(2); raf()
+            if E('!!(' + js + ')'): return True
+            pg.wait_for_timeout(60)
         return False
     def bild(name): lib.page_shot(pg, OUT, name)
     def klick(s): pg.locator(s).first.click(timeout=20000, force=True)
@@ -102,10 +110,10 @@ with lib.browser() as b:
     # ---- the workshop: chosen, its plan, seen being built; only lent ----
     E("GGEIN.zu(); GGEIN.lerne('werkstatt'); 0"); lauf(ruhe, 5); da = []
     for i in range(3):
-        da.append(schritt()); E("GGEIN.vormachen(); 0"); lauf(f"GGEIN.S.i > {i}", 60)
+        da.append(schritt()); E("GGEIN.vormachen(); 0"); echt(f"GGEIN.S.i > {i}")
     da.append(schritt()); ck('area, choice and plan go through', da == ['bereich', 'wahl', 'plan', 'aufbau'] and J("GGWB.S.id") == 'giebel', json.dumps(da)); steps(6); bild('hallenplan')
-    E("GGEIN.vormachen(); 0"); ok = lauf("GGWBAU.an", 90); lauf('false', 0.6); t = E("document.querySelector('#ggein footer').innerText"); ck('the building is seen, one goes on when one likes', ok and 'Weiter' in t and schritt() == 'aufbau', t); bild('aufbau')
-    klick('#ggein [data-ge="weiter"]'); lauf("GGWB.S.E && !GGWB.S.baut && !GGWBAU.an", 60); ck('the film of the building is over then', not J("GGWBAU.an") and schritt() == 'arbeiten', str(schritt()))
+    E("GGEIN.vormachen(); 0"); ok = echt("GGWBAU.an"); lauf('false', 0.6); t = E("document.querySelector('#ggein footer').innerText"); ck('the building is seen, one goes on when one likes', ok and 'Weiter' in t and schritt() == 'aufbau', t); bild('aufbau')
+    klick('#ggein [data-ge="weiter"]'); echt("GGWB.S.E && !GGWB.S.baut && !GGWBAU.an"); ck('the film of the building is over then', not J("GGWBAU.an") and schritt() == 'arbeiten', str(schritt()))
     E("GGEIN.vormachen(); 0"); lauf("!GGEIN.S.tut", 10); klick('#ggein [data-ge="weiter"]'); steps(3); ck('the last word: only lent', schritt() == 'ende' and 'geliehen' in satz(), satz()[:80])
     klick('#ggein [data-ge="werkzu"]'); lauf("!GGWB.S.an", 10); lauf(ruhe, 6); steps(10); z = stand(); ck('closed: the garden is as it was', z['items'] == vor['items'] and z['cur'] == vor['cur'], json.dumps(z)[:200])
 

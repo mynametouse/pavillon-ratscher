@@ -1,6 +1,7 @@
 # The pictures of the introduction film (gg/gg_einf_film.js plays it; docs/features/natur-einfuehrung.md). No test: it draws the film, picture by
 # picture, in the planner itself – tools/film/schnitt.py makes the film of them. Falko, 25.12.2026, 21:47: „eine richtig schöne Intro und Einführung“.
 #   film_intro:teil3/16            the third of sixteen shares (one machine each on GitHub: branch feat/natur-film)
+#   film_intro:planer/745-777      these pictures of a scene
 #   film_intro:tor@25,feuer@12     these scenes, every 25th and every twelfth picture (to look at a camera path)
 # Pictures: out/film_intro/<scene>/<number>.jpg, 25 a second. The numbers are those of the film's own clock (SZENEN: from, to), with RAND more on both
 # sides for the dissolves. Every scene builds its garden itself, so any machine can draw any of them.
@@ -42,6 +43,8 @@ if WAS.startswith('teil'):
     i, n = [int(v) for v in WAS[4:].split('/')]
     M = anteile(n)
     ARBEIT = [(s, range(a, b)) for s, a, b in (M[i - 1] if i <= len(M) else [])]
+elif '/' in WAS:
+    ARBEIT = [(s, range(int(r.split('-')[0]), int(r.split('-')[1]) + 1)) for s, _, r in (q.partition('/') for q in WAS.split(','))]
 else:
     ARBEIT = [(s, range(SZENEN[s][0], SZENEN[s][1], int(je or 25))) for s, _, je in (q.partition('@') for q in WAS.split(','))]
 print('Arbeit', [(s, r.start, r.stop, r.step) for s, r in ARBEIT], flush=True)

@@ -318,8 +318,8 @@ export const GGEIN = (() => {
     else {
       maus('pointermove', p[0], p[1], 0);
       await warte(0.12);
+      // (down and up at once: a machine that draws slowly would make a long press of it)
       maus('pointerdown', p[0], p[1]);
-      await warte(0.06);
       maus('pointerup', p[0], p[1], 0);
     }
     await druecke(false);

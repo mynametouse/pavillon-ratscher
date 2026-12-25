@@ -95,7 +95,7 @@ body[data-ggein]:not([data-ggein=""]) #gghin{visibility:hidden}
 #ggfilm input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:#ffe2ab}
 #ggfilm input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#ffe2ab}
 #ggfilm .gf-ende{position:absolute;left:50%;top:50%;width:min(820px,92vw);transform:translate(-50%,-50%);text-align:center;animation:gf-da .9s ease both}
-#ggfilm .gf-ende[hidden],#ggfilm .gf-fehler[hidden]{display:none}
+#ggfilm .gf-ende[hidden],#ggfilm .gf-fehler[hidden],#ggfilm.ende .gf-fehler{display:none}
 @keyframes gf-da{from{opacity:0;transform:translate(-50%,calc(-50% + 14px))}to{opacity:1;transform:translate(-50%,-50%)}}
 #ggfilm .gf-ende h2{margin:0 0 22px;font:500 clamp(28px,4vw,44px)/1.12 var(--f-display);text-shadow:0 2px 24px rgba(0,0,0,.5)}
 #ggfilm .gf-ende>div{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
