@@ -72,7 +72,9 @@ body[data-gg="1"] #stage #gggriff.gg-griff-rahmen .gg-griff-schnell{box-sizing:b
 #ggtop.e8 .gg-ber{display:grid;place-items:center;width:30px;padding:0}
 #ggtop.e8 .gg-ber svg{display:block}
 #ggtop.e8 .gg-ber span{display:none}
-#ggtop.e9 .gg-en{display:none}
+#ggtop.e9 :is(.gg-en,.gg-vorknopf span){display:none}
+#ggtop.e10{gap:4px}
+#ggtop.e10 .gg-vorknopf{padding:0 9px}
 #ggtop.e10 :is(.gg-sep,[data-gg="redo"],[data-gg="entwplus"]){display:none}
 #ggtop.e10 .gg-bereiche{padding:2px;gap:0}
 body[data-ggschmal="1"] #gghebel .gg-seg{gap:0;padding:0 12px;font-size:0}

@@ -1,0 +1,4 @@
+# feat/natur-v44b: dritte Runde der Prüfung vor dem Livegang von V44 (Lead). Erste Runde: alle 26 Themen im Feature-Lauf 51814210714 (feat/natur-v27m); zweite Runde: was dort noch die alte Leiste erwartete,
+# 51816976982 (feat/natur-v44). Seither geändert: „Vorschläge“ zeigt in der schmalsten Leiste nur sein Zeichen, damit „Beenden“ auch bei drei gefüllten Entwürfen ganz zu sehen ist
+natur_menue:einstieg,schmal
+garten_klar

@@ -741,7 +741,7 @@ export const GG = (() => {
     h += `<button type="button" class="gg-chip sm" data-gg="entwplus" title="Entwurf: neu, kopieren, benennen, leeren" aria-label="Entwürfe verwalten">${ic('plus', 12)}</button></span>`;
     // v43-vor: Claude's proposals, each to be seen in the garden with one click (gg/gg_vor.js)
     if (window.GGVOR && !(window.GGWB && window.GGWB.an))
-      h += `<button type="button" class="gg-chip gg-vorknopf${window.GGVOR.an ? ' on' : ''}" data-gg="vorschlaege" aria-pressed="${window.GGVOR.an}" title="Ideen für euren Garten: anklicken und sofort ansehen">${ic('idee')}<span>Vorschläge</span></button>`;
+      h += `<button type="button" class="gg-chip gg-vorknopf${window.GGVOR.an ? ' on' : ''}" data-gg="vorschlaege" aria-pressed="${window.GGVOR.an}" aria-label="Vorschläge" title="Ideen für euren Garten: anklicken und sofort ansehen">${ic('idee')}<span>Vorschläge</span></button>`;
     h += `<span class="gg-sp"></span><button type="button" class="gg-sq" data-gg="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"${G.hist.length || unterwegs ? '' : ' disabled'}>${ic('undo')}</button><button type="button" class="gg-sq" data-gg="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"${G.redo.length ? '' : ' disabled'}>${ic('redo')}</button><span class="gg-sep"></span>`;
     // natur-ordnung: in the bar itself only the season with the clock (one place for time and light); every other button of a module stands in the window
     // „Werkzeuge“, with a sign and a sentence
