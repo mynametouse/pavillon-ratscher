@@ -1,0 +1,2 @@
+# CI of the branch feat/qwen-winde-pos-null-2 (order A-2026-12-18-021): quick checks, smoke and these; removed again when it is merged
+fahrzeug_garten
