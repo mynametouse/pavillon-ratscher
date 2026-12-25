@@ -1,15 +1,19 @@
-// ===================== natur-fertigung 14: where the machines stand – a free place, a ready layout for every stage (FPLATZ, pure) =====================
-// „Einrichten“ sets a stage into the garden in one step: a roof (the type `werkschuppen` of the workshop, else a paved yard), under it only what has to be
-// bought on top of today's workshop, in the order of the wood – from the left of the one who stands before it to the right –, the router in the middle where
-// one sees it. Places are fixed by hand (one looks at them), only the spot in the garden is searched: near the workshop, clear of buildings, trunks, the
-// planned things and three metres of the boundary, its open side to the light.
+// ===================== natur-fertigung 14: where the machines stand – a free place in the garden, which thing stands for which place of the film (FPLATZ, pure) =====================
 //   FPLATZ.finde(site, { w, d, vor, nahe, items, klein, az, rand })   → { x, y, az } or null
 //                               (site: GPLAN.site(); items: outlines [[x, y] …] to keep clear of; klein: today's small things, better not under the roof)
 //   FPLATZ.blick(site, P, { w, d, r, seite })                  → { az, el, r, zu, tgt }         from where one sees into it, past crowns and houses
-//   FPLATZ.aufstellung(stufe)   { w, d, L: [[typ, x, y, turn, o] …], blick }     the layout in the roof's frame (x along the front, +y the open side)
-//   FPLATZ.setze(stufe, P, { halle, da })     → [{ typ, x, y, az, o }] for WPLATZ.setzeAlle
-//   FPLATZ.weg(L)               the way of the wood through the list, points in the garden
+//   FPLATZ.aufstellung('fraese'), .setze('fraese', P, { halle })     the router alone under a roof of its own     → [{ typ, x, y, az, o }] for WPLATZ.setzeAlle
+// V42 (Falko, 25.12.2026: „Auch diese ganzen Trockenschränke und Wässerschränke und so weiter müssen ja irgendwo stehen“): a stage stands where the film has it (fert/fert_halle.js). This is
+// the one table that says which thing of the planner stands for which place of the film, and where its middle lies there – „Einrichten“ sets by it, the film finds by it.
+//   FPLATZ.DING[scene]          [{ typ, o, x, y, az, mit, nur, genau, wenn }] in the frame of the scene. The first one is the place's own thing; mit: it comes with it (genau: only one with just
+//                               these options is it, wenn(wege): only for these ways); nur: not set, but if it stands there the scene plays at it
+//   FPLATZ.dinge(f, wege)       the ones for a place f of FHALLE.folge { ort, szene, weg } (or 'park:bretter', 'park:block')
+//   FPLATZ.stelle(plan, F, wege, D)   → [{ typ, o, x, y, az, ort }] in the frame of the mill: all that the plan has and the garden has not (D: what .suche has found there)
+//   FPLATZ.suche(F, wege, L)    L: what stands in the garden, nearest first [{ key, typ, o, x, y, az }] in the frame of the mill → { fest: place → { x, y, az, key }, dinge: place → key,
+//                               'place+1' → the key of what came with it (its number in the table) }
 import { WPREIN } from '../werk/platz_rein.js';
+import { FMPLATZ } from './fert_mod_platz.js';
+import { FZELLE } from './fert_mod_zelle.js';
 export const FPLATZ = (() => {
   const { hypot, min, max, cos, sin, PI, abs } = Math;
   const seg = (p, a, b) => {
@@ -196,62 +200,11 @@ export const FPLATZ = (() => {
   // turn 0: the machine's front looks to the open side, 90: to +x (the left of the one who looks in), 270: to −x
   // How arm and magazine stand to the router, in the frame of its box (gg/gg_fertigung_arm.js looks for just this). The router is open and small: the arm's column stands
   // right of the one who works at it, the magazine behind the arm at the wall. The arm comes in over the table from the right and the front; the gantry waits at the
-  // back. tisch: where the finished board comes to lie (where hands lay the board in, a little table stands right of the router: 75 cm are kept for it). Behind the router 35 cm stay free: there its hose swings.
-  const ZELLE = { arm: [-0.9, 0.5], magazin: [-1.25, -0.25], tisch: [-1.7, 0.6] };
+  // back. tisch: where the finished board comes to lie (where hands lay the board in, a little table stands right of the router: 75 cm are kept for it). V42: there the lift of the arm's
+  // cell stands (ORT.arm.heber of fert/fert_halle.js), from it the arm goes on. Behind the router 35 cm stay free: there its hose swings.
+  const ZELLE = { arm: [-0.9, 0.5], magazin: [-1.25, -0.25], tisch: [-1.76, 0.5] };
   const AUF = {
-    // stark: what the hall needs to bear the snow and the gusts of the place (rafters in cm, braces across), as the adviser's sums say (gbau/gb_last_hilf.js)
-    halb: {
-      w: 9.4,
-      d: 5,
-      stark: { q: 1, s: [8, 18] },
-      fraese: [-0.9, -1.45],
-      L: [
-        ['ws-plattenwagen', 2.55, -1.92, 0, {}],
-        ['ws-leimtisch', 2.9, 0.85, 0, { zwingen: 9 }],
-        ['fert-fraese', -0.9, -1.45, 0, {}],
-        ['ws-trockenregal', -4.25, -1.55, 90, {}],
-        ['ws-trockenregal', -4.25, -0.25, 90, {}],
-        ['fert-laser', -2.75, -1.9, 0, {}],
-        ['ws-packtisch', -3.2, 1.3, 0, {}],
-      ],
-    },
-    zelle: {
-      w: 11,
-      d: 5.4,
-      stark: { q: 1, s: [8, 20] },
-      fraese: [-0.35, -1.65],
-      L: [
-        ['ws-plattenwagen', 3.85, -2.15, 0, {}],
-        ['ws-presse', 3.55, 0.75, 0, { l: 2.5 }],
-        ['fert-fraese', -0.35, -1.65, 0, {}],
-        ['fert-magazin', -0.35 + ZELLE.magazin[0], -1.65 + ZELLE.magazin[1], 0, {}],
-        ['fert-arm', -0.35 + ZELLE.arm[0], -1.65 + ZELLE.arm[1], 0, {}],
-        ['fert-tauchbad', -3.35, -2.25, 0, {}],
-        ['fert-wagen', -4.95, -1.55, 90, {}],
-        ['ws-trockenregal', -5.05, 0.1, 90, {}],
-        ['fert-laser', -2.35, 1.6, 0, { breit: 'ja' }],
-        ['ws-packtisch', -4.35, 1.75, 0, {}],
-      ],
-    },
-    linie: {
-      w: 12,
-      d: 5.5,
-      stark: { q: 1, s: [8, 20] },
-      fraese: [0.75, -1.7],
-      L: [
-        ['ws-plattenwagen', 3.95, -2.15, 0, {}],
-        ['fert-leimstation', 4.1, 0.55, 0, {}],
-        ['fert-fraese', 0.75, -1.7, 0, {}],
-        ['fert-magazin', 0.75 + ZELLE.magazin[0], -1.7 + ZELLE.magazin[1], 0, {}],
-        ['fert-arm', 0.75 + ZELLE.arm[0], -1.7 + ZELLE.arm[1], 0, {}],
-        ['ws-trockenkammer', -3.15, -1.98, 0, {}],
-        ['fert-tauchbad', -5.5, -1.95, 90, {}],
-        ['fert-wagen', -5.45, -0.35, 90, {}],
-        ['fert-kamera', -1.75, 1.75, 0, {}],
-        ['fert-laser', -3.2, 1.75, 0, {}],
-        ['ws-packtisch', -4.75, 1.9, 0, {}],
-      ],
-    },
+    // (stark: what the hall needs to bear the snow and the gusts of the place – rafters in cm, braces across –, as the adviser's sums say: gbau/gb_last_hilf.js)
     // the router alone, a roof of its own over it
     fraese: {
       w: 3.6,
@@ -274,30 +227,167 @@ export const FPLATZ = (() => {
     }
     return L;
   }
-  // the way of the wood: from where each machine takes it to where it gives it on
-  const REIHE = [
-    'ws-plattenwagen',
-    'ws-leimtisch',
-    'ws-presse',
-    'fert-leimstation',
-    'ws-trockenkammer',
-    'fert-magazin',
-    'fert-fraese',
-    'ws-trockenregal',
-    'fert-tauchbad',
-    'fert-wagen',
-    'fert-laser',
-    'fert-kamera',
-    'ws-packtisch',
-  ];
-  function weg(L) {
-    const P = [];
-    for (const typ of REIHE) {
-      const q = L.find(e => e.typ === typ);
-      if (q) P.push({ typ, x: q.x, y: q.y, az: q.az });
+  // ---------------------------------------------------------------- V42: the things at the places of the film ----------------------------------------------------------------
+  const am = (typ, k, o = {}, x = {}) => {
+      const [mx, my] = FMPLATZ.mitte(k);
+      return { typ, o, x: mx, y: my, az: 0, ...x };
+    },
+    ding = (typ, x, y, az = 0, o = {}, q = {}) => ({ typ, o, x, y, az, ...q }),
+    MIT = { mit: true },
+    NUR = { nur: true };
+  // (where a table stands beside it the middle of both is 58 cm off the laser's own; 5.7 cm: the pipe behind it)
+  const laser = breit => [
+      ding('fert-laser', 0.585, -0.057, 0, { breit, ablage: 'ja' }),
+      ding('fert-laser', 0, -0.057, 0, { ablage: 'nein' }, NUR),
+    ],
+    bank = [am('fert-schleifbank', 'schleifbank')],
+    tisch = [am('fert-fraestisch', 'fraestisch')],
+    // the table the panels are looked at on, behind him the pallet or the cart: both turn their front to him
+    leimtisch = ding('ws-leimtisch', -0.35, 0, 0, { l: '1.6', zwingen: '9' }, MIT),
+    packen = [ding('ws-packtisch', 0, 0)],
+    // the arm with what it needs round it: the table docked, bath and laser on their castors at the edge, if it works with them
+    zelle = teil => ding('fert-armplatz', ...FZELLE.TEILE[teil].slice(0, 2), 0, { teil }, { mit: true, genau: true }),
+    arm = [
+      ding('fert-arm', 0, -0.42),
+      zelle('dock'),
+      zelle('halter'),
+      zelle('heber'),
+      ding('fert-tauchbad', FZELLE.PARK.bad[0] + FZELLE.BY, FZELLE.PARK.bad[1], 90, { rollen: 'ja' }, { mit: true, genau: true, wenn: w => w.oelen === 'arm' }), // prettier-ignore
+      ding('fert-laser', FZELLE.PARK.laser[0], FZELLE.PARK.laser[1], 90, { rollen: 'ja' }, { mit: true, genau: true, wenn: w => w.gravur === 'arm' }), // prettier-ignore
+    ];
+  const DING = {
+    'plattenwagen:einzeln': [ding('fert-palette', 1.75, 0, 270), leimtisch],
+    'plattenwagen:wagen': [ding('ws-plattenwagen', 1.8, 0, 270), leimtisch],
+    'leim/film:zwingen': [
+      am('fert-leimplatz', 'leim:zwingen', { art: 'zwingen' }),
+      ding('ws-leimtisch', 0, 0, 0, {}, NUR),
+    ],
+    'leim/film': [am('fert-leimplatz', 'leim:rahmen', { art: 'rahmen' }), ding('ws-leimtisch', 0, 0, 0, {}, NUR)],
+    leimgeraet: [am('fert-leimplatz', 'leim:geraet', { art: 'geraet' }), ding('ws-leimtisch', 0, 0, 0, {}, NUR)],
+    rahmenpresse: [am('fert-leimplatz', 'leim:presse', { art: 'presse' }), ding('ws-presse', -0.55, 0, 0, {}, NUR)],
+    leimstation: [ding('fert-leimstation', 0, 0)],
+    formatsaege: [ding('ws-formatsaege', 0, 0, 0, { schlitten: '1.6' })],
+    breitband: [ding('ws-breitband', 0, 0)],
+    breitbandfein: [ding('ws-breitband', 0, 0)],
+    fraestisch: tisch,
+    fraeskante: tisch,
+    hobel: [ding('ws-hobelbank', -0.42, 0, 0, { l: '1.5' })],
+    feile: [ding('ws-hobelbank', -0.42, 0, 0, { l: '1.5' })],
+    'bank/film': bank,
+    nachschleifen: bank,
+    feingang: bank,
+    schiene: bank,
+    spruehen: [am('fert-waesserhaube', 'wasser:regal', { art: 'regal' }), ding('ws-trockenregal', 0, 0, 0, {}, NUR)],
+    nebel: [am('fert-waesserhaube', 'wasser:haube', { art: 'haube' })],
+    'rauch/film': [ding('fert-raeucherkiste', 0, 0)],
+    grossekiste: [ding('fert-raeucherkiste', -1.53, 0, 0, { gross: 'ja' })],
+    schrank: [am('fert-raeucherschrank', 'schrank')],
+    leisten: [am('fert-oeltisch', 'oeltisch:spitzen', { mit: 'spitzen' })],
+    oelregal: [am('fert-oeltisch', 'oeltisch:regal', { mit: 'regal' }), ding('ws-trockenregal', 1.2, 0, 0, {}, NUR)],
+    tauchbad: [ding('fert-tauchbad', 0.37, 0, 0, { ablage: 'ja' }), ding('fert-wagen', -1.52, 0.72, 270, {}, MIT), ding('fert-tauchbad', 0.85, 0, 0, { ablage: 'nein' }, NUR)], // prettier-ignore
+    'laser:laser': laser('nein'),
+    'laser:vier': laser('ja'),
+    brennstempel: [ding('ws-packtisch', 0, 0), ding('fert-laser', 0, 0, 0, {}, NUR)],
+    kamera: [am('fert-kamera', 'band', { band: 'ja' }), ding('fert-kamera', 0, 0, 0, { band: 'nein' }, NUR)],
+    pruefen: packen,
+    'packen:hand': packen,
+    'packen:platz': packen,
+    'fraese/film': [ding('fert-fraese', 0, 0)],
+    'fraese/filmarm': [ding('fert-fraese', 0, 0), ding('fert-magazin', ...ZELLE.magazin, 0, {}, MIT), ding('fert-arm', ...ZELLE.arm, 0, {}, MIT)], // prettier-ignore
+    arm_schleif: arm,
+    arm_tauch: arm,
+    arm_laser: arm,
+    arm_packen: arm,
+    // (the carts of the film: there +y is the way they go, the things have their bar before them; the lifting table's pedal reaches out)
+    'park:bretter': [ding('fert-rollwagen', 0, 0, 180)],
+    'park:block': [ding('fert-hubtisch', 0, -0.112, 180)],
+  };
+  const dinge = (f, wege = {}) =>
+    ((typeof f === 'string'
+      ? DING[f]
+      : DING[`${f.ort}/${f.szene}:${wege.leimen}`] || DING[`${f.ort}/${f.szene}`] || DING[`${f.szene}:${f.weg}`] || DING[f.szene]) || []).filter(e => !e.wenn || e.wenn(wege)); // prettier-ignore
+  // a thing e at the place q, and the place of a thing t that is its e
+  const da = (q, e) => {
+      const s = sin((q.az * PI) / 180),
+        c = cos((q.az * PI) / 180);
+      return { x: q.x + e.x * c + e.y * s, y: q.y - e.x * s + e.y * c, az: WPREIN.n360(q.az + e.az) };
+    },
+    platz = (t, e) => {
+      const az = WPREIN.n360(t.az - e.az),
+        s = sin((az * PI) / 180),
+        c = cos((az * PI) / 180);
+      return { x: t.x - e.x * c - e.y * s, y: t.y + e.x * s - e.y * c, az };
+    };
+  // the scene a place is set up for: its first one that has a thing
+  const orte = (F, wege) => {
+    const M = new Map();
+    for (const f of F) if (!M.has(f.ort) && dinge(f, wege).length) M.set(f.ort, f);
+    return M;
+  };
+  function stelle(plan, F, wege = {}, D = {}) {
+    const L = [],
+      hin = (q, ort, e) => {
+        const p = da(q, e);
+        // (one arm serves the router and the cell beside it)
+        if (L.some(o => o.typ === e.typ && hypot(o.x - p.x, o.y - p.y) < 0.3)) return;
+        L.push({ typ: e.typ, o: Object.assign({}, e.o), x: p.x, y: p.y, az: p.az, ort });
+      };
+    for (const [ort, f] of orte(F, wege)) {
+      const q = plan.ort[ort];
+      if (!q || q.aussen) continue;
+      // (what comes with a machine that is there already comes all the same: magazine and arm to one's own router)
+      dinge(f, wege).forEach((e, i) => !e.nur && !D[i ? `${ort}+${i}` : ort] && hin(q, ort, e));
     }
-    return P;
+    return L;
   }
-  return { ZELLE, finde, blick, aufstellung, setze, weg, abstand, drin, AUF, REIHE };
+  function suche(F, wege, L) {
+    const fest = {},
+      D = {},
+      belegt = new Set(),
+      // how well its options are those of the table
+      passt = (t, e) =>
+        Object.entries(e.o).reduce((n, [k, v]) => n + (String((t.o || {})[k]) === String(v) ? 1 : -1), 0);
+    // what comes with a machine that stands at q
+    const begleiter = (ort, E, q) => {
+      for (const [i, e] of E.entries()) {
+        if (!e.mit) continue;
+        const p = da(q, e),
+          t = L.find(o => o.typ === e.typ && (e.typ === 'fert-arm' || !belegt.has(o.key)) && hypot(o.x - p.x, o.y - p.y) < 1.2 && (!e.genau || passt(o, e) > 0)); // prettier-ignore
+        if (!t) continue;
+        D[`${ort}+${i}`] = t.key;
+        belegt.add(t.key);
+      }
+    };
+    for (const f of F) {
+      if (fest[f.ort] || D[f.ort]) continue;
+      const E = dinge(f, wege),
+        K = E.filter(e => !e.mit);
+      let best = null;
+      for (const t of L) {
+        if (belegt.has(t.key)) continue;
+        for (const e of K) {
+          if (e.typ !== t.typ) continue;
+          const n = passt(t, e) - (e.nur ? 0.5 : 0);
+          if (!best || (best.t === t && n > best.n)) best = { t, e, n };
+        }
+        if (best) break;
+      }
+      if (!best) {
+        // (one arm serves the router and the cell beside it: that stands where the arm is)
+        const t = f.ort === 'arm' && L.find(o => o.typ === 'fert-arm');
+        if (!t) continue;
+        D.arm = t.key;
+        begleiter('arm', E, platz(t, K[0]));
+        continue;
+      }
+      const q = platz(best.t, best.e);
+      fest[f.ort] = Object.assign({ key: best.t.key }, q);
+      D[f.ort] = best.t.key;
+      belegt.add(best.t.key);
+      begleiter(f.ort, E, q);
+    }
+    return { fest, dinge: D };
+  }
+  return { ZELLE, DING, dinge, da, platz, stelle, suche, finde, blick, aufstellung, setze, abstand, drin, AUF };
 })();
 if (typeof window !== 'undefined') window.FPLATZ = FPLATZ;

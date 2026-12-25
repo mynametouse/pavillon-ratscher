@@ -22,7 +22,11 @@
 //      .bretter(n, state) → { G, setz(i, x, y, z, az, kx, ky), zahl(k) } many of them     .tisch({ w, d, h, matte }) a plain work table, its top at h
 //      .griff(o, { l, r, oben, kasten: [lx, ly, lz], mitte }) where his hands take hold of o (in the frame of o, z up)
 //      .weg([[x, y] …], k) → { x, y, az } so far along a way     .fahne({ n, farbe, mass, leben, weit, g, streu }) → { G, stelle(t, p, v, an) } dust, chips, drops, mist
-// The story asks: GGFSTAT.bau(G, r, S) .flur(H, deep) .stelle(H, s, u, S) .ruht(H) .blick(H, s, u) .leute(H, dt) .ton(H) .licht(H, v) .span(H) .frei(H)
+//   What wanders – boards, chips, what is brought along – has userData.lose; all else is furniture and stands there all the time: gg/gg_fertigung_halle.js makes a still picture of it
+// The story asks: GGFSTAT.bau(G, r, S, lage) .erst .stelle(H, s, u, S) .ruht(H) .blick(H, s, u) .leute(H, dt) .ton(H) .licht(H, v) .frei(H)
+//       lage(id)  → { x, y, z, az }: the place of a scene in G – its zero lies there, its +y side looks to az (0: to +y of G, 90: to +x); left out: all of them at the zero of G
+//       erst(H, s, S, u, fn)   the scene at u of step s, only for as long as fn(Z) looks at it      .stelle   this moment; Z.schritt: the step, with what fert/fert_station.js says about the one before it (vor)
+//       .lege(o, p)   an object to such a place      .rein(F, G, v)   a point of the frame F, seen from G      .bretter(H, n, state) → { G, setz, zahl }  boards for whoever carries them
 import * as THREE from 'three';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FNETZ } from '../fert/fert_netz.js';
@@ -46,6 +50,7 @@ export const GGFSTAT = (() => {
     oel: [[0.86, 0.71, 0.53], 0.4],
     rauch: [[0.55, 0.44, 0.35], 0.66], // (on the workbench; in the page: the picture of the smoked oak)
   };
+  ZUSTAND.dunkel = ZUSTAND.rauch;
   const NACHHER = /^(oel|gravur|packen)$/; // the chapters after the box: there the smoked oak is dark
   const still = g => {
     g.traverse(m => {
@@ -56,6 +61,62 @@ export const GGFSTAT = (() => {
   };
   const _e = new THREE.Euler(0, 0, 0, 'YXZ');
   const dreh = (q, az = 0, kx = 0, ky = 0) => q.setFromEuler(_e.set(kx * D2R, -az * D2R, ky * D2R, 'YXZ'));
+  // ---------------------------------------------------------------- places ----------------------------------------------------------------
+  function lege(o, p) {
+    setz(o, p.x, p.y, p.z || 0);
+    o.rotation.set(0, -(p.az || 0) * D2R, 0);
+    return o;
+  }
+  const rein = (F, G, v) => (F && F !== G ? G.worldToLocal(F.localToWorld(v)) : v);
+  // ---------------------------------------------------------------- boards ----------------------------------------------------------------
+  // the oak in every state it goes through: with the picture of its grain in the page, in strips of colour on the workbench. nachher: the smoked oak is dark by now
+  function holzer(H) {
+    const r = H.r,
+      B = H.B,
+      mats = {};
+    const holz = (zu, nachher) => {
+      const dunkel = !!r.dunkel && (/^(rauch|dunkel)$/.test(zu) || (nachher && zu !== 'roh')),
+        k = zu + (dunkel ? '+' : '');
+      if (mats[k]) return mats[k];
+      const [c, gl] = dunkel && zu !== 'oel' ? ZUSTAND.fein : ZUSTAND[zu] || ZUSTAND.fein,
+        m = FSTOFF.holz(dunkel ? r.dunkel.tex : r.hirn.tex);
+      m.color.setRGB(...c);
+      m.roughness = gl;
+      return (mats[k] = m);
+    };
+    return {
+      // its meshes: [geometry, material] …, its middle at its zero
+      brett(zu, nachher) {
+        if (r && r.brettG) {
+          const k = zu === 'roh' ? 'rohM' : 'brettM';
+          if (!r[k]) {
+            r[k] = zu === 'roh' ? FSTOFF.geo(FFORM.netz(Object.assign({}, B, { rille: false, unten: 'gerade', kante: 'gerade' }))) : r.brettG.clone(); // prettier-ignore
+            r[k].translate(0, -B.h / 2000, 0);
+          }
+          return [[r[k], holz(zu, nachher)]];
+        }
+        const N = FNETZ.neu();
+        N.teil('fest');
+        FZELLE.brett(N, 0, 0, -B.h / 2000, { l: B.l / 1000, b: B.b / 1000, h: B.h / 1000, n: 12, oel: zu === 'oel' || zu === 'nass' }); // prettier-ignore
+        return GGFKIT.ausNetz(N.fertig(), 'fest');
+      },
+      frei() {
+        for (const k in mats) mats[k].dispose();
+      },
+    };
+  }
+  function viele(L, n) {
+    const V = GGFKIT.viele(L, n),
+      p = v3(),
+      q = new THREE.Quaternion();
+    V.G.userData.lose = true;
+    return {
+      G: V.G,
+      zahl: V.zahl,
+      setz: (i, x, y, z, az, kx, ky) => V.setz(i, ort(x, y, z, p), dreh(q, az, kx, ky)),
+    };
+  }
+  const bretter = (H, n, zu = 'fein') => viele((H.holz ||= holzer(H)).brett(zu, zu === 'oel'), n);
   // ---------------------------------------------------------------- one scene ----------------------------------------------------------------
   function kontext(H, id, kap = '') {
     const G = new THREE.Group(),
@@ -65,39 +126,18 @@ export const GGFSTAT = (() => {
     G.name = 'szene:' + id;
     G.userData.noMerge = true;
     G.visible = false;
+    const ort1 = (H.lage && H.lage(id)) || { x: 0, y: 0, z: 0, az: 0 };
+    lege(G, { x: ort1.x, y: ort1.y, z: 0, az: ort1.az });
     H.G.add(G);
-    const mats = {};
-    // the same oak in one state: with the picture of its grain in the page, in strips of colour on the workbench
-    const holz = zu => {
-      if (mats[zu]) return mats[zu];
-      const dunkel = r.dunkel && (zu === 'rauch' || (NACHHER.test(kap) && zu !== 'roh')),
-        [c, gl] = dunkel && zu !== 'oel' ? ZUSTAND.fein : ZUSTAND[zu] || ZUSTAND.fein,
-        m = FSTOFF.holz(dunkel ? r.dunkel.tex : r.hirn.tex);
-      m.color.setRGB(...c);
-      m.roughness = gl;
-      return (mats[zu] = m);
-    };
-    const kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [B.l / 1000, B.b / 1000, B.h / 1000] }; // prettier-ignore
-    // its meshes: [geometry, material] …, its middle at its zero
-    const brettL = zu => {
-      if (r && r.brettG) {
-        const k = zu === 'roh' ? 'rohM' : 'brettM';
-        if (!r[k]) {
-          r[k] = zu === 'roh' ? FSTOFF.geo(FFORM.netz(Object.assign({}, B, { rille: false, unten: 'gerade', kante: 'gerade' }))) : r.brettG.clone(); // prettier-ignore
-          r[k].translate(0, -B.h / 2000, 0);
-        }
-        return [[r[k], holz(zu)]];
-      }
-      const N = FNETZ.neu();
-      N.teil('fest');
-      FZELLE.brett(N, 0, 0, -B.h / 2000, { l: B.l / 1000, b: B.b / 1000, h: B.h / 1000, n: 12, oel: zu === 'oel' || zu === 'nass' }); // prettier-ignore
-      return GGFKIT.ausNetz(N.fertig(), 'fest');
-    };
+    const kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [B.l / 1000, B.b / 1000, B.h / 1000] }, // prettier-ignore
+      nachher = NACHHER.test(kap),
+      brettL = zu => (H.holz ||= holzer(H)).brett(zu, nachher);
     const Z = {
       G,
       B,
       r,
       d: {},
+      boden: ort1.z || 0, // (how high its floor is: that is the height of the group it hangs in)
       wege: H.wege,
       hin(o, x, y, z, az, kx, ky) {
         setz(o, x, y, z);
@@ -119,6 +159,7 @@ export const GGFSTAT = (() => {
         const g = new THREE.Group();
         g.userData.kasten = kasten;
         g.userData.zu = zu;
+        g.userData.lose = true; // (what wanders from station to station: not part of the furniture)
         for (const [k, m] of brettL(zu)) g.add(GGFKIT.netz(k, m, 'brett'));
         return g;
       },
@@ -128,16 +169,7 @@ export const GGFSTAT = (() => {
         const L = brettL(zu);
         g.children.forEach((m, i) => L[i] && ((m.geometry = L[i][0]), (m.material = L[i][1])));
       },
-      bretter(n, zu = 'fein') {
-        const V = GGFKIT.viele(brettL(zu), n),
-          p = v3(),
-          q = new THREE.Quaternion();
-        return {
-          G: V.G,
-          zahl: V.zahl,
-          setz: (i, x, y, z, az, kx, ky) => V.setz(i, ort(x, y, z, p), dreh(q, az, kx, ky)),
-        };
-      },
+      bretter: (n, zu = 'fein') => viele(brettL(zu), n),
       tisch({ w = 1.6, d = 0.75, h = 0.9, matte = true } = {}) {
         const N = FNETZ.neu(),
           a = '#a9824f';
@@ -194,6 +226,7 @@ export const GGFSTAT = (() => {
           q = new THREE.Quaternion();
         weg0.push(M);
         V.zahl(0);
+        V.G.userData.lose = true;
         return {
           G: V.G,
           M,
@@ -221,7 +254,6 @@ export const GGFSTAT = (() => {
     };
     Z.frei = () => {
       G.removeFromParent();
-      for (const k in mats) mats[k].dispose();
       for (const m of weg0) m.dispose();
       if (Z.d.frei) Z.d.frei();
     };
@@ -241,37 +273,18 @@ export const GGFSTAT = (() => {
       H.o[k] = p ? Object.assign(H[k], { p, art: null, f: null, n: null, r: undefined, oben: !!w.oben }, x) : null;
     return H.o;
   }
-  function person(w, i, G) {
+  function person(w, i) {
     if (!w) return null;
     return Object.assign(WER[i], { x: w.x, y: w.y, az: w.az, an: w.an || null, e: w.e || null, pkt: w.pkt || (w.e && w.e.userData.pkt) || null, tut: w.tut || null, eilt: w.eilt, hand: w.l || w.r || (w.e && w.beugt !== false) ? hand(w, i) : null }); // prettier-ignore
   }
   // ---------------------------------------------------------------- the story's side ----------------------------------------------------------------
-  function bau(G0, r, S) {
+  // (only the scene that plays hangs in G: a dozen of them asked for their places at every picture would cost more than they are worth)
+  function bau(G0, r, S, lage) {
     const G = new THREE.Group();
+    G.name = 'szenen';
     G.userData.noMerge = true;
     G0.add(G);
-    return { G, r, B: S.B, wege: S.wege, Z: new Map(), z: null, o: null, s: null, u: 0, boden: null };
-  }
-  // a floor of slabs: machines do not stand in the grass. `tief`: so far its rim reaches down where the ground falls away
-  const PL = 0.9,
-    FLUR = [6, 4]; // slabs
-  function flur(H, tief) {
-    const N = FNETZ.neu(),
-      z = FNETZ.zufall(11),
-      [n, m] = FLUR;
-    N.teil('fest').stoff('matt');
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < m; j++) {
-        const x = (i - n / 2) * PL,
-          y = (j - m / 2) * PL + 0.3,
-          g = 0.5 + 0.06 * z();
-        N.quader(x + 0.003, x + PL - 0.003, y + 0.003, y + PL - 0.003, -0.05, 0, [g * 0.7, g * 0.68, g * 0.64], { f: 0.003 }); // prettier-ignore
-      }
-    N.quader(-(n / 2) * PL + 0.02, (n / 2) * PL - 0.02, -(m / 2) * PL + 0.32, (m / 2) * PL + 0.28, -tief, -0.012, '#55524a', { f: 0 }); // prettier-ignore
-    const g = still(FSTOFF.gruppe(N.fertig(), 'fest'));
-    g.traverse(q => (q.castShadow = false));
-    g.visible = !!H.z;
-    H.G.add((H.boden = g));
+    return { G, r, B: S.B, wege: S.wege, lage: lage || null, Z: new Map(), z: null, o: null, s: null, u: 0 };
   }
   function szene(H, id, kap) {
     let Z = H.Z.get(id);
@@ -282,44 +295,73 @@ export const GGFSTAT = (() => {
       Z.D = D;
       D.bau(Z);
       still(Z.G);
+      if (H.z !== Z) Z.G.removeFromParent();
     }
     return Z;
   }
+  function moment(H, Z, s, u, S) {
+    Z.S = S;
+    Z.schritt = s;
+    Z.wie = H.wege[s.schritt];
+    return Z.D.bild(Z, s.teil, u, u * s.d) || {};
+  }
+  function erst(H, s, S, u, tu) {
+    const Z = szene(H, s.szene, s.kap),
+      z = H.z;
+    if (z && z !== Z) z.G.visible = false;
+    H.G.add(Z.G);
+    H.G.position.y = Z.boden;
+    Z.G.visible = true;
+    moment(H, Z, s, u, S);
+    Z.G.updateWorldMatrix(true, true);
+    tu(Z);
+    if (z === Z) return;
+    Z.G.visible = false;
+    Z.G.removeFromParent();
+    if (!z) return;
+    z.G.visible = true;
+    H.G.position.y = z.boden;
+  }
   function stelle(H, s, u, S) {
     const Z = szene(H, s.szene, s.kap);
-    for (const q of H.Z.values()) q.G.visible = q === Z;
-    if (H.boden) H.boden.visible = true;
-    H.z = Z;
+    if (H.z !== Z) {
+      ruht(H);
+      H.G.add(Z.G);
+      H.G.position.y = Z.boden;
+      Z.G.visible = true;
+      H.z = Z;
+    }
     H.s = s;
     H.u = u;
-    Z.S = S;
-    Z.wie = H.wege[s.schritt];
-    H.o = Z.D.bild(Z, s.teil, u, u * s.d) || {};
+    H.o = moment(H, Z, s, u, S);
     return H.o;
   }
   function ruht(H) {
     if (!H.z) return;
     H.z.G.visible = false;
-    if (H.boden) H.boden.visible = false;
+    H.z.G.removeFromParent();
     H.z = H.o = H.s = null;
   }
+  // (in the frame of the scene: H.z.G)
   const blick = (H, s, u) => H.z.D.blick(H.z, s.teil, u, u * s.d);
   function leute(H, dt) {
     const L = (H.o && H.o.leute) || [];
-    H.G.updateMatrixWorld(true);
-    return GGFZWEI.arbeit(H.G, [person(L[0], 0, H.G), person(L[1], 1, H.G)], dt);
+    if (!H.z) return false;
+    H.z.G.updateWorldMatrix(true, true);
+    return GGFZWEI.arbeit(H.z.G, [person(L[0], 0), person(L[1], 1)], dt);
   }
   const TON = {};
   const ton = H => {
     const t = (H.o && H.o.ton) || null;
     return Object.assign(TON, { an: !!t && t.rpm > 60, rpm: t ? t.rpm : 0, schneiden: (t && t.schneiden) || 2, last: (t && t.last) || 0, v: (t && t.v) || 0, sauger: !!(t && t.sauger), pumpe: false, nah: 0.7, agg: 0 }); // prettier-ignore
   };
-  const licht = (H, v) => v.copy(H.G.position);
+  const licht = (H, v) => (H.z ? v.addVectors(H.G.position, H.z.G.position) : v.copy(H.G.position));
   function frei(H) {
     for (const Z of H.Z.values()) Z.frei();
     H.Z.clear();
+    if (H.holz) H.holz.frei();
     H.G.removeFromParent();
   }
-  return { SZENEN, FLUR, PL, zeichne, bau, flur, szene, stelle, ruht, blick, person, leute, ton, licht, frei, ZUSTAND };
+  return { SZENEN, zeichne, bau, szene, erst, stelle, ruht, blick, person, leute, ton, licht, frei, lege, rein, bretter, ZUSTAND }; // prettier-ignore
 })();
 if (typeof window !== 'undefined') window.GGFSTAT = GGFSTAT;

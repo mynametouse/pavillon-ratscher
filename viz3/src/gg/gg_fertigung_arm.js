@@ -21,7 +21,7 @@ import { FPLATZ } from '../fert/fert_platz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 export const GGFARM = (() => {
   const { sin, cos, atan2, hypot } = Math;
-  const TEILE = ['fest', 'dreh', 'ober', 'unter', 'hand', 'greif', 'vorn', 'hinten'];
+  const TEILE = ['fest', 'dreh', 'ober', 'unter', 'hand', 'hebel', 'greif', 'vorn', 'hinten'];
   const S = { an: false, still: [], g: {}, H: null, Q: [0, 0, 0], az: 0, W: null, lage: null, weit: 0, D: FARM.D };
   // ---------------------------------------------------------------- who serves this router ----------------------------------------------------------------
   function da(id, B = null) {

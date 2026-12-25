@@ -4,6 +4,7 @@ import { FNETZ } from '../fert/fert_netz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FZELLE } from '../fert/fert_mod_zelle.js';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
+import { FMPLATZ } from '../fert/fert_mod_platz.js';
 import { FMWERK } from '../fert/fert_mod_handwerk.js';
 import { MODMOEBEL } from '../werk/mod_moebel.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
@@ -724,23 +725,10 @@ GGFSTAT.zeichne('tauchbad', {
   },
 });
 // ---------------------------------------------------------------- roller, brush, tray ----------------------------------------------------------------
-const RR = 0.022; // the roller's radius
+const RR = FMPLATZ.RR; // the roller's radius
 // a small roller of foam: its zero is its axle, the grip leads back to him (+y); .rolle turns, .h where the hand holds it
 function walze(Z) {
-  const N = Z.neu();
-  N.teil('rolle').stoff('matt');
-  N.zyl('x', [0, 0, 0], RR, -0.052, 0.052, '#c18d4c', { seg: 16, f: 0.003 });
-  for (let i = 0; i < 7; i++)
-    N.mit(
-      FNETZ.um.x((i * 2 * PI) / 7),
-      () =>
-      N.quader(-0.05 + (i % 3) * 0.02, 0.01 + (i % 2) * 0.036, -0.0025, 0.0025, RR - 0.0012, RR + 0.0004, i % 2 ? '#a9722f' : '#d3a35f', { f: 0 }) // prettier-ignore
-    );
-  N.teil('griff').stoff('metall');
-  N.rohr([[0.054, 0, 0], [0.065, 0.001, 0.002], [0.066, 0.048, 0.034], [0.058, 0.062, 0.043], [0.008, 0.082, 0.052], [0, 0.092, 0.055], [0, 0.118, 0.0635]], 0.003, '#a4aaad', { seg: 6 }); // prettier-ignore
-  N.stoff('lack');
-  N.rohr([[0, 0.108, 0.0605], [0, 0.115, 0.0632], [0, 0.17, 0.0868], [0, 0.23, 0.1125], [0, 0.236, 0.115]], t => (t < 0.02 || t > 0.98 ? 0.008 : 0.0125), '#b23a2c', { seg: 10 }); // prettier-ignore
-  const Q = N.fertig(),
+  const Q = FMPLATZ.walze(),
     g = Z.dazu(gruppe()),
     rolle = Z.netz(Q, 'rolle'),
     h = new THREE.Object3D();
@@ -752,35 +740,8 @@ function walze(Z) {
   return { g, h, an, stelle: (x, y, z, neig = 0) => an(x, y, z + RR, neig, y) };
 }
 // the tray: its middle on the table, the slope with its ridges towards him, the oil behind; .hoch(y) how high the slope is there
-const RAMPE = y => 0.009 + max(0, y + 0.03) * 0.1412;
-function wanne(Z, x, y, z) {
-  const N = Z.neu(),
-    c = '#434b50',
-    { quader, platte } = N;
-  N.teil('w').stoff('lack');
-  for (const s of [-1, 1]) platte('x', [[-0.17, 0], [0.15, 0], [0.15, 0.041], [-0.03, 0.05], [-0.17, 0.06]], s > 0 ? 0.122 : -0.125, s > 0 ? 0.125 : -0.122, c); // prettier-ignore
-  quader(-0.125, 0.125, -0.17, -0.167, 0, 0.06, c, { f: 0 });
-  quader(-0.125, 0.125, 0.147, 0.15, 0, 0.041, c, { f: 0 });
-  quader(-0.122, 0.122, -0.167, -0.03, 0.004, 0.009, c, { f: 0 });
-  platte(
-    'x',
-    [
-      [-0.03, 0.009],
-      [0.147, 0.034],
-      [0.147, 0.03],
-      [-0.03, 0.004],
-    ],
-    -0.122,
-    0.122,
-    c
-  );
-  for (let i = 0; i < 6; i++) {
-    const v = 0.05 + i * 0.016;
-    quader(-0.1, 0.1, v - 0.002, v + 0.002, RAMPE(v) - 0.001, RAMPE(v) + 0.0016, '#59636a', { f: 0 });
-  }
-  quader(-0.1215, 0.1215, -0.1665, 0.048, 0.0185, 0.02, '#8a5517', { f: 0 });
-  return Z.dazu(Z.netz(N.fertig(), 'w'), x, y, z);
-}
+const { RAMPE } = FMPLATZ,
+  wanne = (Z, x, y, z) => Z.dazu(Z.netz(FMPLATZ.wanne(), 'w'), x, y, z);
 // a flat brush: its zero the tips of its bristles, the handle up, its broad side along x
 function pinsel(Z) {
   const N = Z.neu();
@@ -867,7 +828,7 @@ const LX = -0.02, // the board he works at
   LP = 0.63, // the pile of those to come
   LG = 1.5, // the stand
   LGY = 0.1,
-  STOCK = Array.from({ length: 8 }, (_, i) => 0.28 + i * 0.15);
+  STOCK = FMPLATZ.STOCK;
 const L_ROLLE = [['nimm', 0.5], ['satt', 1.2], ['hin', 0.5], ['bahn', 4.3], ['steht', 0.5]], // prettier-ignore
   L_PINSEL = [['weg', 0.7], ['nimm', 0.45], ['hin', 0.45], ['rund', 3.3], ['weg2', 0.6]], // prettier-ignore
   L_ZWEI = [['nimm', 0.5], ['satt', 0.9], ['hin', 0.45], ['bahn', 3.4], ['weg', 0.75]], // prettier-ignore
@@ -901,21 +862,7 @@ GGFSTAT.zeichne('leisten', {
     zyl('z', [...LJ, 0], 0.0372, 0.948, 0.952, '#8a5517', { seg: 18 });
     N.stoff('matt');
     for (const x of [-0.11, 0.11]) quader(LP + x - 0.012, LP + x + 0.012, LY - 0.17, LY + 0.17, 0.9, 0.92, holz, { f: 0.002, k: 1 }); // prettier-ignore
-    const X = l / 2 + 0.055;
-    for (const x of [-X, X]) {
-      for (const y of [-0.2, 0.2]) quader(LG + x - 0.02, LG + x + 0.02, LGY + y - 0.02, LGY + y + 0.02, 0, 1.46, holz, { f: 0.003 }); // prettier-ignore
-      quader(LG + x - 0.015, LG + x + 0.015, LGY - 0.18, LGY + 0.18, 0.06, 0.1, '#a98556', { f: 0.002 });
-    }
-    for (const z of STOCK) {
-      N.stoff('matt');
-      for (const y of [-0.2, 0.2]) quader(LG - X + 0.02, LG + X - 0.02, LGY + y - 0.012, LGY + y + 0.012, z - 0.062, z - 0.034, '#a98556', { f: 0.002 }); // prettier-ignore
-      for (const x of [-l * 0.42, l * 0.42]) {
-        N.stoff('matt');
-        quader(LG + x - 0.016, LG + x + 0.016, LGY - 0.21, LGY + 0.21, z - 0.034, z - 0.007, holz, { f: 0.002 });
-        N.stoff('metall');
-        for (const y of [-0.12, 0.12]) zyl('z', [LG + x, LGY + y, 0], 0.0016, z - 0.008, z, '#b9bfc2', { seg: 5 });
-      }
-    }
+    FMPLATZ.gestell(N, l, LG, LGY);
     N.stoff('lack');
     zyl('z', [0.3, -0.23, 0], 0.034, 0.9, 0.926, '#e4e1d6', { seg: 24, f: 0.002 });
     N.teil('uhr').stoff('lack');
@@ -1489,20 +1436,6 @@ GGFSTAT.zeichne('oelregal', {
   },
 });
 // ---------------------------------------------------------------- smoked over night ----------------------------------------------------------------
-// a net without those of its triangles that lie wholly where fort(x, y, z) says so (its own frame, z up)
-function ohne(R, fort) {
-  const aus = {};
-  for (const [k, g] of Object.entries(R)) {
-    const weg = Array.from({ length: g.pos.length / 3 }, (_, i) =>
-        fort(g.pos[i * 3], -g.pos[i * 3 + 2], g.pos[i * 3 + 1])
-      ),
-      idx = [];
-    for (let i = 0; i < g.idx.length; i += 3)
-      if (!(weg[g.idx[i]] && weg[g.idx[i + 1]] && weg[g.idx[i + 2]])) idx.push(g.idx[i], g.idx[i + 1], g.idx[i + 2]);
-    aus[k] = Object.assign({}, g, { idx: Uint32Array.from(idx) });
-  }
-  return aus;
-}
 // boards on a thing o that turn dark: .setz as Z.bretter, in the frame of o; .dunkel(k) from fresh (0) to smoked (1)
 function dunkelnd(Z, o, n) {
   const A = Z.bretter(n, 'fein'),
@@ -1595,18 +1528,11 @@ function salmiak(Z) {
     },
   };
 }
-const BIRKE = '#c2a070',
-  RAND = '#a98556';
 // ---------------------------------------------------------------- the big box ----------------------------------------------------------------
 // Its insert comes in at the end (+x) over a small ramp, on wheels; in front the pane, the hatch for the dish with a ledge before it
-const GN = 24,
+const { GN, GK, GO, GR, GL, GG } = FMPLATZ.GROSS, // (boards; the box, its floor; the ramp; the insert, its grip over the wheels)
   GX = -1.53, // its middle
-  GK = FMBLOCK.KISTE(GN),
   GE = GX + GK.w / 2, // the open end
-  GO = GK.z0 + GK.wand, // its floor
-  GR = 0.5, // the ramp
-  GL = 2.08, // the insert
-  GG = 0.55, // its grip, over the wheels
   GH = [GO + 0.115 + 0.005, GK.d / 2]; // the hatch's hinge
 const boden = x => (x < GE ? GO : x < GE + GR ? GO * (1 - (x - GE) / GR) : 0);
 const G_REIN = [['fass', 0.5], ['schub', 5.6], ['los', 0.4]], // prettier-ignore
@@ -1619,106 +1545,12 @@ GGFSTAT.zeichne('grossekiste', {
   sperr: [[GX - GK.w / 2, GE - 0.02, -GK.d / 2, GK.d / 2]],
   bau(Z) {
     const { B, d } = Z,
-      X = GK.w / 2,
       Y = GK.d / 2,
       t = GK.wand,
-      z1 = GK.z0 + GK.h,
-      K = FMBLOCK.kiste({ n: GN });
-    // the box without the pins between the boards and without the wall and the handle at that end: these belong to the insert and the door
-    const leer = ohne(
-      K,
-      (x, y, z) =>
-        (z > 0.2 && z < 0.375 && (abs(y + Y - 0.12) < 0.007 || abs(y - Y + 0.14) < 0.007)) ||
-        (x > X - t - 0.001 && z > GO - 0.001 && z < z1 + 0.001 && y > -Y + t - 0.001)
-    );
+      [leer, K, Q] = FMPLATZ.grosseKiste();
     Z.dazu(Z.netz(leer), GX);
-    Z.dazu(Z.netz(K, 'deckel'), GX, -Y - 0.008, z1);
+    Z.dazu(Z.netz(K, 'deckel'), GX, -Y - 0.008, GK.z0 + GK.h);
     d.klappe = Z.dazu(Z.netz(K, 'klappe'), GX, GH[1], GH[0]);
-    // its front with the pane, latches for the lid, two buttons at the hatch, the ledge, the ramp
-    const N = Z.neu(),
-      { quader, zyl, platte } = N,
-      [f0, f1] = [Y - t, Y],
-      [w0, w1, wx] = [0.3, 0.6, X - 0.13];
-    N.teil('fest').stoff('matt');
-    quader(-X, -0.2, f0, f1, GO, 0.203, BIRKE);
-    quader(0.2, X, f0, f1, GO, 0.203, BIRKE);
-    quader(-X, X, f0, f1, 0.203, w0, BIRKE);
-    quader(-X, X, f0, f1, w1, z1, BIRKE);
-    for (const s of [-1, 1]) quader(s > 0 ? wx : -X, s > 0 ? X : -wx, f0, f1, w0, w1, BIRKE);
-    for (const [a, e, u, v] of [[-wx - 0.02, wx + 0.02, w0 - 0.02, w0], [-wx - 0.02, wx + 0.02, w1, w1 + 0.02], [-wx - 0.02, -wx, w0, w1], [wx, wx + 0.02, w0, w1], [-0.012, 0.012, w0, w1]]) quader(a, e, f1, f1 + 0.008, u, v, RAND, { f: 0 }); // prettier-ignore
-    N.stoff('glas');
-    quader(-wx, wx, f1 - 0.008, f1 - 0.004, w0, w1, '#fff', { f: 0 });
-    N.stoff('metall');
-    for (const x of [-X * 0.62, X * 0.62]) {
-      quader(x - 0.018, x + 0.018, f1, f1 + 0.012, z1 - 0.07, z1 - 0.02, '#b9bfc2');
-      quader(x - 0.006, x + 0.006, f1 + 0.012, f1 + 0.022, z1 - 0.06, z1 + 0.022, '#9aa0a4');
-    }
-    N.stoff('matt');
-    quader(-0.3, 0.3, f1, f1 + 0.31, GO - 0.016, GO, RAND, { f: 0.002, k: 1 });
-    for (const x of [-0.24, 0.24]) quader(x - 0.02, x + 0.02, f1 + 0.24, f1 + 0.28, 0, GO - 0.016, '#6f5a3e', { f: 0.002, k: 1 }); // prettier-ignore
-    platte(
-      'y',
-      [
-        [X, GO - 0.001],
-        [X + GR, 0.004],
-        [X + GR, 0],
-        [X + GR - 0.05, 0],
-        [X, 0.06],
-      ],
-      -0.28,
-      0.28,
-      RAND
-    );
-    N.teil('knopf').stoff('lack');
-    quader(-0.012, 0.012, 0.0, 0.012, -0.016, 0.052, '#6f5a3e', { f: 0.003, k: 1 });
-    N.stoff('metall');
-    zyl('y', [0, 0, 0], 0.005, 0.012, 0.015, '#c9cdcf', { seg: 8 });
-    // the door at the end: it hangs at the back; closed it runs along +y, its outside looks to +x
-    N.teil('tuer').stoff('matt');
-    const b = GK.d - t - 0.004,
-      hh = z1 - GO - 0.002;
-    quader(0, t, 0, b, 0, hh, BIRKE);
-    quader(t, t + 0.016, 0.05, 0.1, 0.03, hh - 0.03, RAND, { f: 0.002, k: 1 });
-    quader(t, t + 0.016, b - 0.1, b - 0.05, 0.03, hh - 0.03, RAND, { f: 0.002, k: 1 });
-    N.quader(-0.005, 0, 0.02, 0.026, 0.01, hh - 0.01, '#1e2022', { f: 0 });
-    N.quader(-0.005, 0, b - 0.03, b - 0.024, 0.01, hh - 0.01, '#1e2022', { f: 0 });
-    N.stoff('metall');
-    N.rohr([[t, b - 0.16, hh * 0.55], [t + 0.034, b - 0.16, hh * 0.55], [t + 0.034, b - 0.16, hh * 0.82], [t, b - 0.16, hh * 0.82]], 0.006, '#9aa0a4', { seg: 8 }); // prettier-ignore
-    for (const z of [0.09, hh - 0.09]) quader(t, t + 0.004, -0.004, 0.07, z - 0.02, z + 0.02, '#9aa0a4', { f: 0 });
-    // its two toggles: the lever's zero is its pin on the box's front corner
-    N.teil('hebel').stoff('metall');
-    quader(-0.012, 0.0, 0.0, 0.006, -0.018, 0.018, '#b9bfc2', { f: 0 });
-    N.rohr(
-      [
-        [0, 0.006, 0],
-        [0.02, 0.014, 0],
-        [0.075, 0.018, 0],
-      ],
-      0.006,
-      '#9aa0a4',
-      { seg: 6 }
-    );
-    // the insert: two bars with pins, six wheels, a grip at its end; its zero on the floor in its middle
-    N.teil('einschub').stoff('matt');
-    for (const y of [-0.17, 0.17]) {
-      quader(-GL / 2, GL / 2, y - 0.015, y + 0.015, 0.128, 0.158, '#c9a877', { f: 0.002, k: 1 });
-      for (let i = 0; i <= GN; i++)
-        zyl('z', [(i - GN / 2) * GK.abstand, y, 0], 0.0055, 0.156, 0.26, '#d3b684', { seg: 6 });
-    }
-    for (const x of [-0.95, -0.36, 0.36, 0.95]) {
-      quader(x - 0.02, x + 0.02, -0.185, 0.185, 0.1, 0.128, '#a98556', { f: 0.002, k: 1 });
-      for (const y of [-0.12, 0.12]) {
-        N.stoff('metall');
-        quader(x - 0.013, x + 0.013, y - 0.02, y - 0.016, 0.03, 0.1, '#8f9599', { f: 0 });
-        quader(x - 0.013, x + 0.013, y + 0.016, y + 0.02, 0.03, 0.1, '#8f9599', { f: 0 });
-        N.stoff('matt');
-        zyl('y', [x, 0, 0.036], 0.036, y - 0.013, y + 0.013, '#2b2d2f', { seg: 16, f: 0.003 });
-      }
-    }
-    for (const y of [-0.17, 0.17]) quader(GL / 2 - 0.03, GL / 2, y - 0.015, y + 0.015, 0.158, GG - 0.004, '#c9a877', { f: 0.002, k: 1 }); // prettier-ignore
-    N.stoff('lack');
-    zyl('y', [GL / 2 - 0.015, 0, GG], 0.0145, -0.2, 0.2, '#2f5f63', { seg: 14 });
-    const Q = N.fertig();
     Z.dazu(Z.netz(Q), GX);
     d.tuer = Z.dazu(Z.netz(Q, 'tuer'), GE, -Y + t + 0.002, GO + 0.001);
     d.hebel = [0.2, 0.48].map(z => Z.dazu(Z.netz(Q, 'hebel'), GE, Y, GO + z));
@@ -1988,26 +1820,7 @@ function feucht(Z, n) {
 }
 // a bottle with a trigger: its zero its neck, where the hand is; the nozzle looks to −y
 function spruehflasche(Z) {
-  const N = Z.neu();
-  N.teil('f').stoff('lack');
-  N.dreh('z', [0, 0, 0], [[0, -0.225], [0.036, -0.225], [0.04, -0.218], [0.04, -0.1], [0.036, -0.075], [0.02, -0.045], [0.0145, -0.035], [0.0145, 0.012]], '#e6ecec', { seg: 20 }); // prettier-ignore
-  N.dreh(
-    'z',
-    [0, 0, 0],
-    [
-      [0.0405, -0.2],
-      [0.0405, -0.12],
-    ],
-    '#2f5d7c',
-    { seg: 20 }
-  );
-  N.stoff('matt');
-  N.zyl('z', [0, 0, 0], 0.018, -0.03, -0.004, '#1f4964', { seg: 14 });
-  N.platte('x', [[-0.062, 0.018], [-0.062, 0.036], [-0.03, 0.044], [0.03, 0.044], [0.042, 0.026], [0.03, 0.006], [-0.02, 0.006]], -0.0125, 0.0125, '#1f4964'); // prettier-ignore
-  N.zyl('y', [0, 0, 0.027], 0.0085, -0.074, -0.06, '#e9e3d6', { seg: 10 });
-  N.teil('hebel').stoff('matt');
-  N.platte('x', [[-0.004, 0.006], [0.006, 0.006], [0.002, -0.022], [-0.012, -0.046], [-0.018, -0.044], [-0.008, -0.02]], -0.006, 0.006, '#e9e3d6'); // prettier-ignore
-  const Q = N.fertig(),
+  const Q = FMPLATZ.flasche(),
     g = Z.dazu(gruppe()),
     h = Z.netz(Q, 'hebel');
   GGFKIT.setz(h, 0, -0.034, 0.008);
@@ -2036,15 +1849,7 @@ GGFSTAT.zeichne('spruehen', {
     d.fl = spruehflasche(Z);
     // a stool, on it a jug of water
     const N = Z.neu();
-    N.teil('fest').stoff('matt');
-    N.quader(SH[0] - 0.16, SH[0] + 0.16, SH[1] - 0.16, SH[1] + 0.16, SH[2] - 0.03, SH[2], '#c39a68', {
-      f: 0.004,
-      k: 1,
-    });
-    for (const x of [-0.125, 0.125]) for (const y of [-0.125, 0.125]) N.quader(SH[0] + x - 0.016, SH[0] + x + 0.016, SH[1] + y - 0.016, SH[1] + y + 0.016, 0, SH[2] - 0.03, '#a9824f', { f: 0.002, k: 1 }); // prettier-ignore
-    for (const x of [-0.125, 0.125]) N.quader(SH[0] + x - 0.01, SH[0] + x + 0.01, SH[1] - 0.11, SH[1] + 0.11, 0.2, 0.235, '#a9824f', { f: 0 }); // prettier-ignore
-    N.stoff('lack');
-    N.dreh('z', [SH[0] + 0.07, SH[1] - 0.07, SH[2]], [[0, 0], [0.052, 0], [0.058, 0.13], [0.061, 0.135], [0.055, 0.135], [0.052, 0.09], [0, 0.09]], '#dfe5e2', { seg: 20 }); // prettier-ignore
+    FMPLATZ.hocker(N, ...SH);
     Z.dazu(Z.netz(N.fertig()));
     // fine drops, and what hangs in the air of them
     d.nebel = Z.fahne({ n: 210, farbe: '#f6fafc', mass: [0.0028, 0.0028, 0.0028], leben: 0.42, g: 0.9, streu: 0.6, weit: 0.006, deck: 0.5 }); // prettier-ignore
@@ -2198,71 +2003,14 @@ const schiebt = (ich, x, y, z, r = 0.0125) => {
   ich.lh = ich.rh = { art: 'greif', r, f: [0, -0.88, 0.47], n: [0, -0.47, -0.88] };
 };
 // ---------------------------------------------------------------- mist under a hood ----------------------------------------------------------------
-const NB = { x: 0.78, y: 0.47, z: 2.04 }, // the hood: half its width, half its depth, its height
-  NV = [0.82, 0.505, 1.2], // the valve
+const { NB, NV } = FMPLATZ.HAUBE,
   N_ZU = [['geh', 0.5], ['fass', 0.35], ['zieh', 2.6], ['los', 0.35]], // prettier-ignore
   N_AUF = [['ventil', 1.2], ['geh', 0.45], ['fass', 0.3], ['zieh', 2.2], ['los', 0.35]]; // prettier-ignore
 GGFSTAT.zeichne('nebel', {
   sperr: [[-NB.x, NB.x, -NB.y, NB.y]],
   bau(Z) {
     const { d } = Z,
-      N = Z.neu(),
-      { quader, zyl, rohr } = N,
-      alu = '#b9bec1';
-    N.teil('fest').stoff('metall');
-    for (const x of [-NB.x, NB.x]) {
-      for (const y of [-NB.y, NB.y])
-        quader(x - 0.018, x + 0.018, y - 0.018, y + 0.018, 0, NB.z, alu, { f: 0.002, k: 1 });
-      for (const z of [0.04, NB.z - 0.018]) quader(x - 0.014, x + 0.014, -NB.y + 0.018, NB.y - 0.018, z - 0.014, z + 0.014, alu, { f: 0 }); // prettier-ignore
-    }
-    for (const y of [-NB.y, NB.y]) quader(-NB.x, NB.x, y - 0.014, y + 0.014, NB.z - 0.032, NB.z - 0.004, alu, { f: 0 });
-    quader(-NB.x, NB.x, -NB.y - 0.014, -NB.y + 0.014, 0.026, 0.054, alu, { f: 0 });
-    // the rail of the curtain
-    zyl('x', [0, NB.y + 0.045, NB.z - 0.04], 0.008, -NB.x, NB.x, '#8f9599', { seg: 8 });
-    for (const x of [-NB.x, NB.x])
-      quader(x - 0.008, x + 0.008, NB.y, NB.y + 0.05, NB.z - 0.05, NB.z - 0.03, '#8f9599', { f: 0 });
-    // clear sheets: back, both ends, roof
-    N.stoff('glas');
-    quader(-NB.x, NB.x, -NB.y - 0.001, -NB.y, 0.04, NB.z, '#fff', { f: 0 });
-    for (const x of [-NB.x, NB.x]) quader(x, x + 0.001, -NB.y, NB.y, 0.04, NB.z, '#fff', { f: 0 });
-    quader(-NB.x, NB.x, -NB.y, NB.y, NB.z, NB.z + 0.001, '#fff', { f: 0 });
-    // two pipes with nozzles under the roof, down the post to the valve, a hose to pump and tank – these stand outside
-    N.stoff('metall');
-    for (const y of [-0.2, 0.2]) {
-      zyl('x', [0, y, NB.z - 0.06], 0.008, -0.62, NB.x - 0.03, '#a4aaad', { seg: 10 });
-      for (let i = 0; i < 5; i++)
-        zyl('z', [-0.52 + i * 0.26, y, 0], 0.006, NB.z - 0.085, NB.z - 0.066, '#c9cdcf', { seg: 8 });
-    }
-    rohr([[NB.x - 0.03, -0.2, NB.z - 0.06], [NB.x - 0.03, 0.2, NB.z - 0.06], [NB.x - 0.03, NB.y + 0.0, NB.z - 0.06], [NV[0], NV[1], NB.z - 0.1], [...NV]], 0.008, '#a4aaad', { seg: 10 }); // prettier-ignore
-    zyl('z', [NV[0], NV[1], 0], 0.016, NV[2] - 0.03, NV[2] + 0.03, '#b08d3e', { seg: 14 });
-    N.stoff('matt');
-    rohr(FNETZ.linie([[NV[0], NV[1], NV[2] - 0.03], [NV[0] + 0.01, NV[1] + 0.01, 0.8], [NV[0] + 0.06, NV[1] - 0.02, 0.35], [1.12, 0.32, 0.12], [1.18, 0.12, 0.2]], 4), 0.009, '#23282b', { seg: 8 }); // prettier-ignore
-    quader(1.06, 1.3, -0.12, 0.12, 0.02, 0.3, '#3a4145', { f: 0.012 });
-    N.stoff('lack');
-    quader(1.09, 1.27, 0.121, 0.123, 0.16, 0.24, '#c0692a', { f: 0 });
-    quader(1.02, 1.34, -0.5, -0.18, 0, 0.36, '#dfe5e2', { f: 0.02 });
-    zyl('z', [1.18, -0.34, 0], 0.045, 0.36, 0.385, '#2f5d7c', { seg: 18 });
-    N.stoff('matt');
-    rohr(
-      [
-        [1.18, -0.3, 0.37],
-        [1.18, -0.24, 0.42],
-        [1.18, -0.14, 0.4],
-        [1.18, -0.08, 0.3],
-      ],
-      0.008,
-      '#23282b',
-      { seg: 8 }
-    );
-    N.teil('hahn').stoff('lack');
-    quader(-0.009, 0.009, 0.014, 0.021, -0.012, 0.012, '#b3261e', { f: 0 });
-    quader(-0.0075, 0.0075, 0.017, 0.022, 0, 0.095, '#b3261e', { f: 0 });
-    // the curtain: one metre broad from its fixed end, its bar with a grip
-    N.teil('folie').stoff('glas');
-    for (let i = 0; i < 6; i++) N.platte('z', [[i / 6, 0], [(i + 0.5) / 6, 0.022], [(i + 1) / 6, 0], [(i + 1) / 6, 0.001], [(i + 0.5) / 6, 0.023], [i / 6, 0.001]], 0.05, NB.z - 0.05, '#fff'); // prettier-ignore
-    N.teil('stab').stoff('lack');
-    zyl('z', [0, 0, 0], 0.012, 0.06, NB.z - 0.05, '#2f5f63', { seg: 12 });
-    const Q = N.fertig();
+      Q = FMPLATZ.haube();
     Z.dazu(Z.netz(Q));
     d.hahn = Z.dazu(Z.netz(Q, 'hahn'), ...NV);
     d.folie = Z.dazu(Z.netz(Q, 'folie'), -NB.x + 0.02, NB.y + 0.045, 0);
@@ -2381,11 +2129,8 @@ GGFSTAT.zeichne('nebel', {
 });
 // ---------------------------------------------------------------- the tight cabinet ----------------------------------------------------------------
 // The whole trolley goes in, its end with the grip towards him; the door hangs at his right, a pane in it, behind the pane a small fan
-const CB = { x: 0.47, y0: -1.02, y1: 0.45, z: 2.06, t: 0.022, b: 0.02 }, // inside half as wide, from, to, high; walls, floor
-  CT = { b: 0.96, h: 1.96, d: 0.036 }, // the door
+const { CB, CT, CH, CK, FL } = FMPLATZ.SCHRANK,
   CW = -0.28, // the trolley's middle when it is in
-  CH = [0.96, 1.5], // its two levers
-  CK = [CB.x + 0.075, CB.y1 + 0.03, 1.24], // the switch
   C_WAGEN = [['fass', 0.35], ['schub', 3.9], ['los', 0.55]], // prettier-ignore
   C_SCHALE = [['hin', 0.75], ['stell', 1.25], ['nimm', 0.75], ['heb', 1.15], ['giess', 2.1], ['ab', 1.1], ['schieb', 1.3], ['los', 0.3]], // prettier-ignore
   C_TUER = [['geh', 0.9], ['zu', 2.4], ['h0', 1], ['h1', 1]], // prettier-ignore
@@ -2396,82 +2141,14 @@ GGFSTAT.zeichne('schrank', {
   sperr: [[-CB.x - 0.1, CB.x + 0.1, CB.y0, CB.y1 + 0.02]],
   bau(Z) {
     const { d } = Z,
-      N = Z.neu(),
-      { quader, zyl, rohr } = N,
-      { x, y0, y1, z, t, b } = CB,
-      X = x + 0.1; // the frame of the door stands out at both sides
-    N.teil('fest').stoff('matt');
-    quader(-x - t, x + t, y0 - t, y1, 0, b, '#8b7350', { f: 0 });
-    N.platte(
-      'x',
-      [
-        [y1, 0],
-        [y1, b],
-        [y1 + 0.3, b],
-        [y1 + 0.42, 0.002],
-        [y1 + 0.42, 0],
-      ],
-      -x,
-      x,
-      '#8b7350'
-    );
-    quader(-x - t, x + t, y0 - t, y0, b, z, BIRKE);
-    for (const s of [-1, 1]) quader(s > 0 ? x : -x - t, s > 0 ? x + t : -x, y0, y1, b, z, BIRKE);
-    quader(-x - t, x + t, y0 - t, y1, z, z + t, BIRKE);
-    for (const s of [-1, 1]) quader(s > 0 ? x - 0.02 : -X, s > 0 ? X : -x + 0.02, y1 - 0.03, y1, 0, z + t, '#b3946a');
-    quader(-x, x, y1 - 0.03, y1, b + CT.h - 0.03, z + t, '#b3946a');
-    N.stoff('metall');
-    for (const s of [-1, 1]) for (const y of [y0 - t, y1 - 0.06]) quader(s > 0 ? x + t : -x - t - 0.003, s > 0 ? x + t + 0.003 : -x - t, y, y + 0.03, 0.01, z + t, '#9aa0a4', { f: 0 }); // prettier-ignore
-    // keepers for the levers, the switch box with its cable
-    for (const h of CH) quader(x + 0.028, x + 0.062, y1, y1 + 0.02, h - 0.02, h + 0.02, '#9aa0a4', { f: 0.001, k: 1 });
-    N.stoff('lack');
-    quader(CK[0] - 0.03, CK[0] + 0.03, y1 - 0.0, CK[1] - 0.004, CK[2] - 0.05, CK[2] + 0.05, '#dfe2e0', {
-      f: 0.004,
-      k: 1,
-    });
-    zyl('y', [CK[0], 0, CK[2] - 0.022], 0.0095, CK[1] - 0.004, CK[1] + 0.002, '#b3261e', { seg: 14 });
-    N.stoff('matt');
-    rohr([[CK[0], y1 + 0.01, CK[2] + 0.05], [CK[0], y1 + 0.012, z - 0.1], [CK[0] - 0.02, y1 - 0.05, z + t + 0.008], [0.1, y1 - 0.1, z + t + 0.008]], 0.004, '#1d1f21', { seg: 6 }); // prettier-ignore
-    N.teil('taste').stoff('lack');
-    zyl('y', [0, 0, 0], 0.0105, -0.002, 0.005, '#3f8f4c', { seg: 14 });
-    // the door: its zero at the hinge on the frame's face, closed it runs along +x
-    N.teil('tuer').stoff('matt');
-    const w = [0.15, CT.b - 0.15, 0.52, 1.8],
-      D = CT.d;
-    quader(0, w[0], 0.006, D, 0, CT.h, BIRKE);
-    quader(w[1], CT.b, 0.006, D, 0, CT.h, BIRKE);
-    quader(w[0], w[1], 0.006, D, 0, w[2], BIRKE);
-    quader(w[0], w[1], 0.006, D, w[3], CT.h, BIRKE);
-    for (const [a, e, u, v] of [[w[0] - 0.02, w[1] + 0.02, w[2] - 0.02, w[2]], [w[0] - 0.02, w[1] + 0.02, w[3], w[3] + 0.02], [w[0] - 0.02, w[0], w[2], w[3]], [w[1], w[1] + 0.02, w[2], w[3]]]) quader(a, e, D, D + 0.008, u, v, RAND, { f: 0 }); // prettier-ignore
-    // the seal: a black strip all round on its inner side
-    for (const [a, e, u, v] of [[0.03, 0.05, 0.03, CT.h - 0.03], [CT.b - 0.05, CT.b - 0.03, 0.03, CT.h - 0.03], [0.05, CT.b - 0.05, 0.03, 0.05], [0.05, CT.b - 0.05, CT.h - 0.05, CT.h - 0.03]]) quader(a, e, 0, 0.006, u, v, '#1e2022', { f: 0 }); // prettier-ignore
-    N.stoff('metall');
-    for (const h of [0.3, CT.h - 0.3]) (zyl('z', [-0.004, D * 0.6, 0], 0.009, h - 0.05, h + 0.05, '#9aa0a4', { seg: 10 }), quader(0, 0.08, D, D + 0.003, h - 0.02, h + 0.02, '#9aa0a4', { f: 0 })); // prettier-ignore
-    rohr([[CT.b - 0.1, D, 1.0], [CT.b - 0.1, D + 0.045, 1.0], [CT.b - 0.1, D + 0.045, 1.22], [CT.b - 0.1, D, 1.22]], 0.008, '#8f9599', { seg: 8 }); // prettier-ignore
-    // the fan's ring and bracket behind the pane, a motor in its middle
-    const FL = [w[0] + 0.14, -0.05, w[3] - 0.13];
-    zyl('y', [FL[0], 0, FL[2]], 0.016, FL[1] - 0.03, FL[1] + 0.012, '#5b6165', { seg: 14 });
-    rohr(Array.from({ length: 25 }, (_, i) => [FL[0] + 0.088 * cos((i * PI) / 12), FL[1], FL[2] + 0.088 * sin((i * PI) / 12)]), 0.004, '#9aa0a4', { seg: 6 }); // prettier-ignore
-    for (let i = 0; i < 3; i++) rohr([[FL[0], FL[1] - 0.01, FL[2]], [FL[0] + 0.088 * cos((i * 2 * PI) / 3 + 0.5), FL[1] - 0.004, FL[2] + 0.088 * sin((i * 2 * PI) / 3 + 0.5)]], 0.0025, '#9aa0a4', { seg: 5 }); // prettier-ignore
-    quader(FL[0] - 0.1, FL[0] + 0.02, FL[1] - 0.004, 0.006, w[3] - 0.03, w[3] - 0.022, '#9aa0a4', { f: 0 });
-    N.stoff('glas');
-    quader(w[0], w[1], 0.016, 0.02, w[2], w[3], '#fff', { f: 0 });
-    N.teil('fluegel').stoff('lack');
-    for (let i = 0; i < 4; i++) N.mit(FNETZ.um.y((i * PI) / 2), () => N.platte('y', [[0.012, -0.012], [0.05, -0.026], [0.08, -0.02], [0.08, 0.016], [0.04, 0.02], [0.012, 0.012]], -0.001, 0.001, '#d9dcda')); // prettier-ignore
-    zyl('y', [0, 0, 0], 0.018, -0.006, 0.008, '#3a4145', { seg: 14 });
-    // a lever: its zero its pin on the door's outer side, up it is open
-    N.teil('hebel').stoff('metall');
-    zyl('y', [0, 0, 0], 0.017, 0, 0.018, '#9aa0a4', { seg: 16 });
-    quader(-0.009, 0.009, 0.01, 0.02, 0, 0.075, '#9aa0a4', { f: 0 });
-    N.stoff('lack');
-    zyl('z', [0, 0.02, 0], 0.0115, 0.055, 0.155, '#23282b', { seg: 12 });
-    const Q = N.fertig();
+      { y1, b } = CB,
+      Q = FMPLATZ.schrank();
     Z.dazu(Z.netz(Q));
     d.taste = Z.dazu(Z.netz(Q, 'taste'), CK[0], CK[1], CK[2] + 0.02);
     d.tuer = Z.dazu(gruppe(), -CT.b / 2, y1 + 0.001, b + 0.004);
     d.fluegel = Z.netz(Q, 'fluegel');
     GGFKIT.setz(d.fluegel, FL[0], FL[1] + 0.016, FL[2]);
-    d.hebel = CH.map(h => GGFKIT.setz(Z.netz(Q, 'hebel'), CT.b - 0.055, D, h - b));
+    d.hebel = CH.map(h => GGFKIT.setz(Z.netz(Q, 'hebel'), CT.b - 0.055, CT.d, h - b));
     d.tuer.add(Z.netz(Q, 'tuer'), d.fluegel, ...d.hebel);
     // the trolley on a group of its own that rides over the edge of the floor
     d.fahrt = Z.dazu(gruppe());

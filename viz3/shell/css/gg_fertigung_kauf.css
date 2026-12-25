@@ -1,0 +1,85 @@
+/* V42: the plan of purchases (gg/gg_fertigung_kauf.js): one number to set, one picture, the purchases in their order, a card for each */
+.ffk { --ffk-zeit: color-mix(in srgb, #3f7a55 38%, var(--paper)); --ffk-ger: color-mix(in srgb, var(--larch) 62%, var(--paper)); --ffk-mat: color-mix(in srgb, var(--ink) 13%, var(--paper)); }
+.ffk > p:first-of-type { padding-bottom: 8px; }
+.ffk .ff-regler { padding: 7px 0 1px; border-top: 1px solid var(--line); grid-template-columns: auto 1fr 26px; }
+.ffk .ff-regler label { font-weight: 600; }
+.ffk .ff-regler output { font: 700 16px/1 var(--f-display); }
+/* the picture */
+.ffk figure { margin: 11px 0 6px; }
+.ffk figure h6 { margin: 0 0 5px; font: 600 12.5px/1.3 var(--f-body); }
+.ffk-bild { position: relative; }
+.ffk-svg { display: block; width: 100%; height: auto; font: 400 10.5px/1 var(--f-body); }
+.ffk-svg text { fill: var(--ink); }
+.ffk-svg .fein { fill: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.ffk-svg .wort { font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.ffk-svg .wort tspan { font-weight: 400; }
+.ffk-svg path { fill: none; }
+.ffk-svg .netz { stroke: var(--line); }
+.ffk-svg path.mat { fill: var(--ffk-mat); }
+.ffk-svg path.zeit { fill: var(--ffk-zeit); }
+.ffk-svg path.ger { fill: var(--ffk-ger); }
+.ffk-svg .fuge { stroke: var(--paper); stroke-width: 1.5; }
+.ffk-svg .riss { stroke: var(--paper); stroke-width: 2.6; }
+.ffk-svg .linie { stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+.ffk-svg .achse { stroke: color-mix(in srgb, var(--ink) 45%, transparent); }
+.ffk-svg .blass { fill: var(--paper); opacity: .52; }
+.ffk-svg .blass.halb { opacity: .3; }
+.ffk-svg .kauf { fill: var(--ink); stroke: var(--paper); stroke-width: 1.2; }
+.ffk-svg .kauf.spaet { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.ffk-svg .kauf.an { fill: var(--larch); stroke: var(--paper); stroke-width: 1.6; }
+.ffk-svg .punkt { fill: var(--ink); stroke: var(--paper); stroke-width: 1.6; }
+.ffk-svg .band { stroke-width: 3; stroke: #3f7a55; }
+.ffk-svg .band.b2 { stroke: color-mix(in srgb, #3f7a55 72%, var(--paper)); }
+.ffk-svg .band.b3 { stroke: color-mix(in srgb, #3f7a55 45%, var(--paper)); }
+.ffk-svg .band.spaet { stroke: color-mix(in srgb, var(--larch) 55%, var(--paper)); }
+.ffk-svg .zeiger { stroke: var(--ink); stroke-dasharray: 2 3; }
+.ffk-lese { position: absolute; right: 2px; bottom: 21%; padding: 4px 8px 5px !important; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 11.5px; line-height: 1.35; pointer-events: none; }
+.ffk-lese b { display: block; font-weight: 650; }
+.ffk figcaption { display: flex; flex-wrap: wrap; gap: 1px 12px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.ffk figcaption i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; }
+.ffk figcaption .ger { background: var(--ffk-ger); }
+.ffk figcaption .zeit { background: var(--ffk-zeit); }
+.ffk figcaption .mat { background: var(--ffk-mat); }
+/* the list: a group for every time, a line for every purchase */
+.ff-tipps .ffk-lies { padding: 7px 0 0; font-size: 12px; }
+.ffk-g { padding-top: 13px; }
+.ffk-g h5 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; font: 650 13px/1.3 var(--f-body); }
+.ffk-g h5 small { font: 500 12px/1.3 var(--f-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ffk-g > p { padding: 0 0 4px; font-size: 12px; }
+.ffk-z { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 0 9px; align-items: start; border-top: 1px solid var(--line); }
+.ffk-z input { width: 16px; height: 16px; margin: 8px 0 0; accent-color: #3f7a55; cursor: pointer; }
+.ffk-z input:disabled { cursor: default; }
+.ffk-k { display: grid; grid-template-columns: minmax(0, 1fr) auto 8px; gap: 0 10px; align-items: start; width: 100%; padding: 6px 2px 7px 0; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 12.5px; line-height: 1.35; text-align: left; cursor: pointer; }
+.ffk-k:hover .ffk-n b { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.ffk-n b { display: block; font-weight: 550; }
+.ffk-n u { display: inline-block; min-width: 19px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; text-decoration: none; }
+.ffk-n small { display: block; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.ffk-n b:has(u) ~ small { padding-left: 19px; }
+.ffk-z.an .ffk-n b { font-weight: 650; }
+.ffk-b { display: grid; justify-items: end; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ffk-b b { min-height: 17px; font-weight: 650; }
+.ffk-k .ff-wi { margin-top: 5px; }
+.ffk-z.auf .ff-wi { margin-top: 8px; transform: rotate(-135deg); }
+.ffk-q { display: inline-flex; gap: 3px; }
+.ffk-q i { width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); }
+.ffk-q i.an { background: var(--ink); }
+/* the card */
+.ffk-karte { grid-column: 1 / -1; margin: 0 0 11px; padding: 10px 12px 12px; border-radius: 10px; background: var(--plate); font-size: 12.5px; line-height: 1.45; }
+.ffk-karte > p + p { padding-top: 6px; }
+.ffk-karte dl { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 4px 10px; margin: 9px 0 0; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--ink) 13%, transparent); }
+.ffk-karte dt { color: var(--muted); }
+.ffk-karte dd { margin: 0; }
+.ffk-karte dd .ffk-q { margin-right: 7px; vertical-align: 1px; }
+.ffk-karte dd ul { margin: 0; padding: 0; list-style: none; }
+.ffk-karte dd li { position: relative; padding-left: 16px; }
+.ffk-karte dd li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 7px; height: 7px; box-sizing: border-box; border: 1.5px solid var(--gg-warn); border-radius: 50%; }
+.ffk-karte dd li.da::before { top: 3px; left: 3px; width: 5px; height: 9px; border: solid var(--gg-ok); border-width: 0 1.7px 1.7px 0; border-radius: 0; transform: rotate(40deg); }
+.ffk-karte .ff-knoepfe { gap: 6px; padding: 11px 0 1px; }
+.ffk-karte .ff-knoepfe .gg-btn, .ffk-karte .ff-knoepfe .gg-btn:first-child:nth-last-child(3) { flex: 0 1 auto; }
+.ffk-karte h6 { margin: 12px 0 2px; font: 650 12.5px/1.35 var(--f-body); }
+.ffk-karte ol, .ffk-acht ul { margin: 0; padding-left: 18px; }
+.ffk-karte li { margin: 2px 0; }
+.ffk-karte ol li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ffk-acht { margin: 12px -4px 0; padding: 8px 11px 9px; border-radius: 9px; background: var(--gg-warnbg); color: var(--gg-warnfg); }
+.ffk-acht h6 { margin-top: 0; }
+.ffk-karte .ff-tab { margin: 4px 0 0; }

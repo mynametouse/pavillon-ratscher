@@ -165,39 +165,20 @@ export const plain = (o) => {
   return new THREE.MeshStandardMaterial(q);
 };
 export const CAMSET = { fn: null, schatten: null };
-// where they stand today (from the page: WPLATZ.liste())
+// where they stand today (as WPLATZ.liste() has them), seen from the mill: the rails run into the lean-to, the drum sander at its one side, the table saw at the other, behind that two benches
 export const ORTE = [
-  {
-    typ: "ws-blockbandsaege",
-    x: 0,
-    y: 0,
-    az: 90,
-    key: "h:saege",
-    heute: true,
-    o: { l: 1.5 },
-  },
-  {
-    typ: "ws-trommelschleifer",
-    x: 5.2,
-    y: 1.1,
-    az: 0,
-    key: "h:trommel",
-    heute: true,
-    o: {},
-  },
-  {
-    typ: "ws-tischkreissaege",
-    x: 8.2,
-    y: 1.1,
-    az: 0,
-    key: "h:kreis",
-    heute: true,
-    o: {},
-  },
-];
-export const WPLATZ = { liste: () => ORTE },
-  WSTUECK = { von: () => null },
-  WORKS = { loese() {} },
+  ["ws-blockbandsaege", "h:saege", 0, 0, 90, { l: 1.5 }, 1.5, 1.4],
+  ["ws-trommelschleifer", "h:trommel", 1.2, 2.28, 90, {}, 0.9, 1.35],
+  ["ws-tischkreissaege", "h:kreis", 1, -2.15, 90, {}, 0.82, 0.86],
+  ["ws-werkbank", "h:hinten", 2.355, -2.705, 0, {}, 1.82, 0.63],
+  ["ws-werkbank", "h:west", 1.51, -3.305, 90, {}, 1.06, 0.62],
+].map(([typ, key, x, y, az, o, w, d]) => ({ typ, x, y, az, key, heute: true, o, w, d })); // prettier-ignore
+// the lean-to: a wall behind and at the far end
+const DACH = { key: "werkstatt", x: 1.45, y: -0.245, az: 0, l: 6.8, d: 2.5, h: 2.2, offen: ["n", "o"] }; // prettier-ignore
+export const WPLATZ = { liste: () => ORTE, gebaeude: () => DACH },
+  STUECKE = new Map(), // key → { g } of a machine of today that has a picture of its own
+  WSTUECK = { von: (k) => STUECKE.get(k) || null },
+  WORKS = { loese() {}, covered: () => true },
   WAGG = { laeuft() {} },
   GBAU = { state: { items: [] } },
   GB3D = { LIVE: new Map() },

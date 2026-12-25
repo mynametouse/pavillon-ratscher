@@ -940,7 +940,7 @@ export const GGFRAESE = (() => {
     const arm = P.schritte.reduce((n, s) => n + (s.arm ? s.t : 0), 0);
     return `<div><b>${zahl((P.maschine - arm) / 60, 0)}</b><span>Minuten<br>Maschine</span></div><div><b>${zahl((P.mensch + arm) / 60, 1)}</b><span>Minuten<br>${S.arm ? 'Greifarm' : 'Hand'}</span></div><div><b>${zahl(J.warten / 1440, 0)}</b><span>Tage warten: ${S.B.holz === 'raeucher' ? `Räuchern ${std(J.S.raeuchern)},` : `Block ${std(J.S.leimen)},`}<br>Öl ${std(J.S.oelen)}</span></div>${o0.weiter ? `<button type="button" class="gg-btn acc" data-f="weiter">${o0.weiter}</button>` : ''}`;
   }
-  let o0 = {}; // what follows when it is done: { weiter: the button's words, danach: fn } (gg/gg_fertigung_block.js)
+  let o0 = {}; // what follows when it is done: { weiter: the button's words, danach: fn, zu: fn – closed for good, nothing follows } (gg/gg_fertigung_block.js)
   const FARB = { bahn: 'b', wechsel: 'w' };
   function leiste(alles) {
     if (!S.an || !EL) return;
@@ -1025,7 +1025,7 @@ export const GGFRAESE = (() => {
   function zeig(id, o = {}) {
     const L = GB3D.LIVE.get(id);
     if (!L) return false;
-    if (S.an) schliesse();
+    if (S.an) ganz();
     abraeumen();
     const B = FBRETT.ok(o.B || {});
     S.mass = o.mass === 'taster' ? 'taster' : 'tippen';
@@ -1058,6 +1058,8 @@ export const GGFRAESE = (() => {
       // the man lays the last blank on the stack and takes the finished board from the table
       MS.stapel = GGFARM.stapel();
       MS.ablage = GGFARM.S.W.stelle('entnehmen', 1);
+      // (in the film the lift of its cell stands there)
+      R.wagen.visible = !o.film;
     }
     // the still machine steps aside
     MAG.meshes = [];
@@ -1071,7 +1073,7 @@ export const GGFRAESE = (() => {
     S.id = id;
     S.film = !!o.film;
     S.raffer = 0;
-    o0 = { weiter: o.weiter || '', danach: o.danach || null };
+    o0 = { weiter: o.weiter || '', danach: o.danach || null, zu: o.zu || null };
     S.tempo = o.tempo || S.tempo;
     S.kam = 'auto';
     S.uhr = 0;
@@ -1123,7 +1125,13 @@ export const GGFRAESE = (() => {
     LIEGT = null;
   }
   // the picture at the machine dissolves into the garden again (render/blende.js)
-  const zu = () => S.an && FBLENDE(schliesse);
+  const zu = () => S.an && FBLENDE(ganz);
+  // (closed for good: the film that waits behind it goes, too)
+  function ganz() {
+    const f = o0.zu;
+    schliesse();
+    if (f) f();
+  }
   function schliesse() {
     if (!S.an) return;
     S.an = false;

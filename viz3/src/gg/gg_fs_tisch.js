@@ -6,6 +6,7 @@ import { FNETZ } from '../fert/fert_netz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FWERDEN } from '../fert/fert_werden.js';
 import { FFORM } from '../fert/fert_form.js';
+import { FMPLATZ } from '../fert/fert_mod_platz.js';
 import { FMWERK } from '../fert/fert_mod_handwerk.js';
 import { FKABEL } from '../fert/fert_kabel.js';
 import { FBRETT } from '../fert/fert_brett.js';
@@ -95,90 +96,12 @@ const FLACH = { art: 'flach' },
   LEHRE = { art: 'kante', f: [0, -1, -0.5], n: [0, -0.35, -1] };
 // ---------------------------------------------------------------- the router table ----------------------------------------------------------------
 // its cutter stands in the zero of the scene, its plate at ZT; a board slides a hair over it
-const ZT = 0.92,
+const { ZT, FW, Y0, Y1, KU, KN } = FMPLATZ.FTISCH,
   ZA = ZT + 0.0012,
-  FW = 0.6, // half its width
-  Y0 = -0.38,
-  Y1 = 0.34,
   VORN = Y1 + 0.24, // there he stands
   BIRKE = '#c39a68',
   STAHL = '#aab1b5',
-  DUNKEL = '#23282b',
-  KU = [-0.115, 0.07], // the crank of the lift goes in before the cutter, to his right
-  KN = [0.648, 0.13, ZT - 0.034]; // the green button, on a box at the left end of the table
-function maschine(Z) {
-  const N = Z.neu(),
-    { quader, zyl, dreh, tafel, scheibe, strich, schraube, platte } = N;
-  N.teil('fest').stoff('matt');
-  // frame: four posts, rails, a shelf with a box of cutters
-  for (const x of [-0.52, 0.52]) {
-    for (const y of [-0.3, 0.27]) quader(x - 0.035, x + 0.035, y - 0.035, y + 0.035, 0.012, ZT - 0.036, BIRKE, { f: 0.004 }); // prettier-ignore
-    quader(x - 0.016, x + 0.016, -0.265, 0.235, 0.2, 0.28, '#a9824f', { f: 0.003 });
-    quader(x - 0.016, x + 0.016, -0.265, 0.235, ZT - 0.13, ZT - 0.036, '#a9824f', { f: 0.003 });
-    for (const y of [-0.3, 0.27]) zyl('z', [x, y, 0], 0.026, 0, 0.012, '#1b1d1f', { seg: 14 });
-  }
-  for (const y of [-0.3, 0.27]) quader(-0.485, 0.485, y - 0.014, y + 0.014, ZT - 0.13, ZT - 0.036, '#a9824f', { f: 0.003 }); // prettier-ignore
-  quader(-0.5, 0.5, -0.29, 0.26, 0.282, 0.3, BIRKE, { f: 0.002 });
-  N.stoff('lack');
-  quader(-0.44, -0.16, -0.14, 0.14, 0.3, 0.42, '#7d868a', { f: 0.006 });
-  // the plate: birch ply under a dark, smooth face
-  N.stoff('matt');
-  quader(-FW, FW, Y0, Y1, ZT - 0.036, ZT - 0.0022, BIRKE, { f: 0.002, k: 1 });
-  N.stoff('lack');
-  quader(-FW + 0.001, FW - 0.001, Y0 + 0.001, Y1 - 0.001, ZT - 0.0022, ZT, '#46555a', { f: 0 });
-  // rails for the stops
-  N.stoff('metall');
-  const rinne = (x0, x1, y0, y1) => {
-    const quer = x1 - x0 > y1 - y0,
-      q = (quer ? y1 - y0 : x1 - x0) / 2 - 0.0035;
-    quader(x0, x1, y0, y1, ZT - 0.004, ZT + 0.0004, '#aeb6ba', { f: 0 });
-    if (quer) strich(x0, x1, (y0 + y1) / 2 - q, (y0 + y1) / 2 + q, ZT + 0.0006, '#16191b');
-    else strich((x0 + x1) / 2 - q, (x0 + x1) / 2 + q, y0, y1, ZT + 0.0006, '#16191b');
-  };
-  for (const s of [-1, 1]) {
-    for (const y of [-0.028, 0.028]) rinne(...(s > 0 ? [0.22, FW - 0.002] : [-FW + 0.002, -0.22]), y - 0.0085, y + 0.0085); // prettier-ignore
-    rinne(s * 0.185 - 0.0085, s * 0.185 + 0.0085, Y0 + 0.002, Y1 - 0.002);
-  }
-  // the insert the router hangs from, its ring round the cutter
-  tafel('z', FNETZ.rund(0.3, 0.235, 0.018), ZT - 0.005, ZT + 0.0007, '#8f989d', 0.0006);
-  for (const x of [-0.137, 0.137]) for (const y of [-0.105, 0.105]) schraube('z', x, y, ZT + 0.0007, 0.0045, 0.0002);
-  N.stoff('matt');
-  dreh('z', [0, 0, 0], [[0.047, ZT + 0.0009], [0.0225, ZT + 0.0009]], '#b3261e', { seg: 36 }); // prettier-ignore
-  scheibe('z', [0, 0, ZT + 0.0009], 0.0225, 0, '#08090a', '#08090a');
-  // the lift's hole the crank goes into
-  scheibe('z', [KU[0], KU[1], ZT + 0.0009], 0.008, 0, '#08090a', '#08090a');
-  // under it the motor in a box, a pipe out of its back
-  quader(-0.2, -0.186, -0.21, 0.17, 0.5, ZT - 0.036, BIRKE, { f: 0 });
-  quader(0.186, 0.2, -0.21, 0.17, 0.5, ZT - 0.036, BIRKE, { f: 0 });
-  quader(-0.2, 0.2, -0.224, -0.21, 0.5, ZT - 0.036, BIRKE, { f: 0 });
-  quader(-0.2, 0.2, -0.224, 0.17, 0.486, 0.5, BIRKE, { f: 0 });
-  N.stoff('lack');
-  zyl('z', [0, 0, 0], 0.045, 0.56, 0.78, '#5b656a', { seg: 24, f: 0.006 });
-  zyl('z', [0, 0, 0], 0.046, 0.72, 0.728, '#c0692a', { seg: 24 });
-  N.stoff('metall');
-  zyl('z', [0, 0, 0], 0.03, 0.78, 0.84, STAHL, { seg: 20 });
-  for (const x of [-0.08, 0.08]) zyl('z', [x, 0, 0], 0.009, 0.52, ZT - 0.03, '#c9ced1', { seg: 12 });
-  quader(-0.1, 0.1, -0.03, 0.03, 0.62, 0.65, '#8f989d', { f: 0.003, k: 1 });
-  N.stoff('glas');
-  quader(-0.186, 0.186, 0.164, 0.168, 0.5, ZT - 0.13, '#e9f3f4', { f: 0 });
-  N.stoff('matt');
-  zyl('y', [0, 0, 0.62], 0.032, -0.29, -0.224, DUNKEL, { seg: 18 });
-  // the switch: green, before it the red one to hit; lower than the plate, so nothing that slides over it touches it
-  N.stoff('lack');
-  quader(FW, KN[0] + 0.042, 0.09, 0.25, ZT - 0.12, KN[2] - 0.006, '#d8a816', { f: 0.004 });
-  zyl('z', [KN[0], KN[1], 0], 0.0125, KN[2] - 0.006, KN[2], '#2f8f3f', { seg: 16 });
-  zyl('z', [KN[0], KN[1] + 0.07, 0], 0.021, KN[2] - 0.006, KN[2] + 0.012, '#b3261e', { seg: 20, f: 0.004 });
-  // ---- the crank, its zero at the plate; the gauge over the cutter ----
-  N.teil('kurbel').stoff('metall');
-  zyl('z', [0, 0, 0], 0.0065, 0, 0.1, STAHL, { seg: 12 });
-  quader(-0.006, 0.066, -0.007, 0.007, 0.096, 0.106, STAHL, { f: 0.002, k: 1 });
-  N.stoff('matt');
-  zyl('z', [0.058, 0, 0], 0.0135, 0.106, 0.166, DUNKEL, { seg: 16, f: 0.004 });
-  const t = Z.B.rt / 1000;
-  N.teil('lehre').stoff('metall');
-  platte('y', [[-0.05, 0], [-0.02, 0], [-0.02, t], [0.02, t], [0.02, 0], [0.13, 0], [0.13, 0.026], [-0.05, 0.026]], -0.003, 0.003, '#c7a04a'); // prettier-ignore
-  return N;
-}
+  DUNKEL = '#23282b';
 // the mouth of the vacuum behind the bench; the hose comes to it from above (FKABEL.muffe)
 const MUND = [0.5, -0.618, 0.34],
   OBEN = [MUND[0], MUND[1] + 0.075, MUND[2] + 0.075];
@@ -191,24 +114,7 @@ function sauger(Z, A, a, L) {
   Z.dazu(GGFKIT.netz(FSTOFF.geo(N), FSTOFF.mat('matt'), 'schlauch'));
 }
 // a low trolley for boards
-function wagen(Z, x, y, h) {
-  const N = Z.neu(),
-    { quader, zyl } = N,
-    w = 0.29,
-    d = 0.19;
-  N.teil('fest').stoff('matt');
-  quader(-w, w, -d, d, h - 0.022, h, BIRKE, { f: 0.003 });
-  quader(-w + 0.02, w - 0.02, -d + 0.02, d - 0.02, 0.16, 0.178, BIRKE, { f: 0.002 });
-  for (const a of [-w + 0.03, w - 0.03])
-    for (const b of [-d + 0.03, d - 0.03]) {
-      quader(a - 0.018, a + 0.018, b - 0.018, b + 0.018, 0.1, h - 0.022, '#a9824f', { f: 0.002 });
-      N.stoff('metall');
-      quader(a - 0.012, a + 0.012, b - 0.014, b + 0.014, 0.07, 0.1, STAHL, { f: 0 });
-      N.stoff('matt');
-      zyl('x', [0, b, 0.036], 0.036, a - 0.011, a + 0.011, '#1b1d1f', { seg: 16, f: 0.003 });
-    }
-  Z.dazu(Z.netz(N.fertig()), x, y, 0);
-}
+const wagen = (Z, x, y, h) => Z.dazu(Z.netz(FMPLATZ.ablagewagen(h)), x, y, 0);
 // the board on its face, its near edge on the plate at yn, its far one raised by a (degrees): the place of its middle
 const kippen = (yn, a, b, h) => {
   const c = cos(a * D2R),
@@ -232,29 +138,10 @@ GGFSTAT.zeichne('fraestisch', {
       ra = B.ra / 1000,
       t = B.rt / 1000,
       r = B.rr / 1000,
-      N = maschine(Z),
-      { quader, zyl, dreh } = N;
+      N = FMPLATZ.fraestisch(Z.B.rt / 1000),
+      { quader, dreh } = N;
     // four stops: as far from the cutter as the board is long and broad, less what the groove lies inside
-    N.teil('fest');
-    const X = l - ra,
-      Y = b - ra,
-      n = b * 0.22,
-      stopp = (x0, x1, y0, y1, K) => {
-        N.stoff('matt');
-        quader(x0, x1, y0, y1, ZT + 0.0006, ZT + 0.015, '#d9b071', { f: 0.0015, k: 1 });
-        for (const [x, y] of K) {
-          N.stoff('metall');
-          zyl('z', [x, y, 0], 0.009, ZT + 0.015, ZT + 0.0165, STAHL, { seg: 14 });
-          N.stoff('matt');
-          zyl('z', [x, y, 0], 0.0135, ZT + 0.0165, ZT + 0.034, DUNKEL, { seg: 14, f: 0.003 });
-        }
-      };
-    for (const s of [-1, 1]) {
-      const a = s > 0 ? [X, X + 0.045] : [-X - 0.045, -X],
-        e = s > 0 ? [Y, Y + 0.045] : [-Y - 0.045, -Y];
-      stopp(...a, -n, n, [[s * (X + 0.028), -0.028], [s * (X + 0.028), 0.028]]); // prettier-ignore
-      stopp(-0.23, 0.23, ...e, [[-0.185, s * (Y + 0.028)], [0.185, s * (Y + 0.028)]]); // prettier-ignore
-    }
+    FMPLATZ.stopps(N, l, b, ra);
     // the round nose, two edges on it; its zero at the plate, there it stands just as high as the groove is deep
     N.teil('fraeser').stoff('metall');
     const P = [[0, t]];
@@ -460,7 +347,7 @@ GGFSTAT.zeichne('fraeskante', {
     const { B, d } = Z,
       h = B.h / 1000,
       R = (B.kante === 'rund' ? 6 : 3) / 1000,
-      N = maschine(Z),
+      N = FMPLATZ.fraestisch(Z.B.rt / 1000),
       { quader, zyl, dreh, platte } = N;
     // the fence in two halves, just behind the bearing; between them the cutter, behind it the hood of the vacuum
     N.teil('fest').stoff('matt');

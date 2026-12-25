@@ -97,3 +97,43 @@ test('today is shown as it is done today, only checking and packing come from a 
   ])
     assert.ok(A.von ? A.von.has(id) : A.schritte.some(s => s.id === id), id);
 });
+test('one arm: every scene of it is told how the one before has left it', () => {
+  const ruf = [],
+    neu = (id, mehr) =>
+      FSTATION.neu(Object.assign({ id, schritt: 's_' + id, wege: ['x'], kap: 'hand', schritte: (B, weg, o) => (ruf.push([id, o.vor, o.laden]), [['los', 3, 'Los geht es', 'Es geht los.'], ['fertig', 3, 'Fertig', 'Es ist fertig.']]) }, mehr)); // prettier-ignore
+  neu('p1', { kopf: 'schleifer', dock: 'schleiftisch' });
+  neu('p2', {});
+  neu('p3', { kopf: 'greifer', dock: 'tauchbad' });
+  const S = ['s_p1', 's_p2', 's_p11', 's_p3'].map(id => ({ id, kap: 'hand', d: 1 })),
+    we = { s_p1: 'x', s_p2: 'x', s_p3: 'x' },
+    K = FSTATION.kette(
+      S,
+      id => ({ s_p11: 's_p1' })[id] || id,
+      {},
+      we,
+      () => 1,
+      [],
+      { laden: 'l' }
+    ),
+    eins = { kopf: 'schleifer', dock: 'schleiftisch' };
+  FSTATION.L.splice(-3);
+  assert.deepEqual(ruf, [
+    ['p1', null, 'l'],
+    ['p2', undefined, 'l'],
+    ['p1', eins, 'l'],
+    ['p3', eins, 'l'],
+  ]);
+  assert.deepEqual(
+    K.L.map(s => [s.id, s.vor]),
+    [
+      ['p1:los', null],
+      ['p1:fertig', null],
+      ['p2:los', undefined],
+      ['p2:fertig', undefined],
+      ['p1:los#2', eins],
+      ['p1:fertig#2', eins],
+      ['p3:los', eins],
+      ['p3:fertig', eins],
+    ]
+  );
+});

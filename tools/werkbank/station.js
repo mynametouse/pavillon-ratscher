@@ -80,6 +80,37 @@ const mess = () =>
   FIG.map((f) => (f.g.visible ? Math.round(1000 * (f.mess.hand || 0)) : null));
 const STAT = {
   FIG,
+  // how much floor a scene takes (cm, its own frame): its furniture without the boards, and where people stand and walk
+  fuss(id, weg) {
+    const Q = neu(id, weg ? { weg } : {}),
+      K = [1e9, -1e9, 1e9, -1e9, 0],
+      M = [1e9, -1e9, 1e9, -1e9],
+      box = new WB.THREE.Box3(),
+      q = new WB.THREE.Box3();
+    lauf(Q, 0, Q.t, (s, t) => {
+      for (const w of H.o.leute || []) if (w) { M[0] = Math.min(M[0], w.x); M[1] = Math.max(M[1], w.x); M[2] = Math.min(M[2], w.y); M[3] = Math.max(M[3], w.y); } // prettier-ignore
+      if (Math.round(t / DT) % 10) return;
+      const Z = H.z;
+      Z.G.updateMatrixWorld(true);
+      box.makeEmpty();
+      const geh = (o) => {
+        if (!o.visible || o.userData.lose) return;
+        if (o.isMesh && o.geometry.attributes.position.count) {
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          box.union(q.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+        }
+        for (const c of o.children) geh(c);
+      };
+      geh(Z.G);
+      K[0] = Math.min(K[0], box.min.x);
+      K[1] = Math.max(K[1], box.max.x);
+      K[2] = Math.min(K[2], -box.max.z);
+      K[3] = Math.max(K[3], -box.min.z);
+      K[4] = Math.max(K[4], box.max.y); // prettier-ignore
+    });
+    const cm = (L) => L.map((v) => Math.round(v * 100));
+    return { id, weg: Object.values(Q.S.wege)[0], kasten: cm(K), leute: cm(M) };
+  },
   FSTATION,
   liste: () => FSTATION.L.map(d => `${d.id} (${d.von.join('+')}: ${d.wege.join(', ')}) ` + d.schritte0(FBRETT.ok({}), d.wege[0], {}).map(s => `${s[0]} ${s[1]} s`).join(' · ')), // prettier-ignore
   bogen(id, o = {}) {

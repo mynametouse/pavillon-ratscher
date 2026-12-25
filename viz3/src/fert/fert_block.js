@@ -13,7 +13,13 @@
 //   FBLOCK.bedarf(L)         [{ B, n }] so many boards → blocks, panels, glue, boards that come out
 //   FBLOCK.tief(h) .dunkel(h) .durch(H)     smoking: how deep after h hours, how dark (0 … 1), hours until a board H thick is dark all through
 //   FBLOCK.ablauf(B, { rauch, stunden, presse, klotz, hobeln, fraese, hand })    what one watches (gg/gg_fertigung_block.js): { schritte, d, kapitel }        .stelle(P, t, out)
-//                            hand: the steps by hand between the saw and the box (fert/fert_hand.js), instead of the router
+//                            hand: the steps by hand between the saw and the box (fert/fert_hand.js), instead of the router; plane: the drum sander stands under a tarpaulin
+//   FBLOCK.fahrten(A, o)     V42: the same story, but between two steps at different places the wood is brought from one to the other (gg/gg_fertigung_wagen.js):
+//                            o = { ort(s) → id of its place, weg(a, b, was) → { P, m, von, nach, z } or null (nothing to bring: they are one, or the two carry it), dauer(f) → seconds,
+//                            richte(L) (all trips, before they are timed), fraese: the router stands and has a place 'fraese', ueber: [text, tun] of a first look at the whole workshop }
+//                            → A with steps { id: 'fahrt-3', fahrt: { was: 'platten' | 'block' | 'bretter' | 'arm' (panels by hand), zu, n, a, b, … }, ort }, every step with its place; A.halt: there the router
+//                            takes over (s)
+//   FBLOCK.zustand(L, i, B)  what the boards look like after step i: roh | fein | nass | rauch | oel      .ZUM[id]   „zum Packtisch“
 import { KSAEGE } from '../werk/mod_saege_klein.js';
 import { FHEBEN } from './fert_heben.js';
 import { FPRESSE } from './fert_presse.js';
@@ -166,6 +172,30 @@ export const FBLOCK = (() => {
         ? 'saegen'
         : '');
   const komma = (v, n = 1) => (round(v * 10 ** n) / 10 ** n).toString().replace('.', ',');
+  // when everything begins, how long the chapters are
+  function zeiten(A, fraese) {
+    let t = 0,
+      m = 0;
+    for (const s of A.schritte) {
+      s.t0 = t;
+      s.m0 = m;
+      t += s.d;
+      m += s.min;
+    }
+    A.d = t;
+    A.min = m;
+    // (what is left to do by hand comes after the router)
+    const REIHE = fraese === false ? KAPITEL : ['leimen', 'saegen', 'fraesen', 'hand', 'rauch', 'oel', 'gravur', 'packen'].map(k => KAPITEL.find(q => q[0] === k)); // prettier-ignore
+    A.kapitel = REIHE.filter(([id]) => id === 'fraesen' || A.schritte.some(s => s.kap === id)).map(([id, wort]) => {
+      const L = A.schritte.filter(s => s.kap === id),
+        // (where the boards go on by hand the router is the other way)
+        name = id === 'fraesen' && fraese === false ? 'Mit Fräse' : id === 'hand' && fraese !== false ? 'Schleifen' : wort; // prettier-ignore
+      return L.length
+        ? { id, name, t0: L[0].t0, t1: L[L.length - 1].t0 + L[L.length - 1].d }
+        : { id, name, t0: -1, t1: -1 };
+    });
+    return A;
+  }
   // o: { rauch, stunden, presse: 'zwingen' (as today) | 'rahmen', klotz, fraese: the router is what comes after the saw, hand: … or these steps (after the router: what is left of them),
   //      motor: the height of the saw goes by itself (V39), wege, min(k): the way of every step of the chain and its minutes a board – then those with a scene of their own (fert/fert_station.js) are shown there, up to the parcel }
   function ablauf(B, o = {}) {
@@ -226,7 +256,16 @@ export const FBLOCK = (() => {
     }
     dazu('saegen', 'stapel', 6, 4, `${P.n} Rohlinge aus einem Block`, `${komma(P.rest / 10)} cm bleiben übrig${P.klotz ? '' : ', tiefer reicht das Band nicht'}. ${o.fraese === false ? 'Weiter geht es von Hand.' : 'Als Nächstes in die Fräse.'}`, { schau: 'stapel' }); // prettier-ignore
     // ---- as they do it today: drum sander, table saw, hand router, sander (Falko, 24.12.2026, 12:15) ----
-    for (const q of o.hand || []) if (o.fraese === false || (o.wege && o.wege[zu(q.id)] !== 'cnc')) S.push(q);
+    let plane = !!o.plane;
+    for (const q of o.hand || []) {
+      if (o.fraese !== false && !(o.wege && o.wege[zu(q.id)] !== 'cnc')) continue;
+      // (today it stands under a blue sheet)
+      if (plane && q.wo === 'trommel' && !FSTATION.fuer(zu(q.id), (o.wege || {})[zu(q.id)])) {
+        plane = false;
+        dazu('hand', 'plane', 6, 2, 'Die Plane ab', 'Oben anfassen, über die Maschine heben, daneben zusammenlegen. Eine nasse Plane erst abkippen: Das Wasser darf nicht auf den Tisch.', { hand: true, wo: 'trommel' }); // prettier-ignore
+      }
+      S.push(q);
+    }
     // ---- smoked, oiled ----
     if (o.rauch) {
       dazu('rauch', 'kiste', 9.5, 10, 'Fertig geschliffen in die Kiste', 'Auf die Kante, mit Abstand: Das Gas muss an beide Seiten.', { hand: true }); // prettier-ignore
@@ -245,38 +284,102 @@ export const FBLOCK = (() => {
         ? FSTATION.kette(S, id => (id === 'teilen' ? '' : zu(id, o.wege)), B, o.wege, o.min || (() => 0), [B.gravur ? 'gravur' : '', 'kontrolle', 'verpacken'].filter(Boolean), o) // prettier-ignore
         : { L: S, fuer: new Map() },
       F = K9.L;
-    let t = 0,
-      m = 0;
-    for (const s of F) {
-      s.t0 = t;
-      s.m0 = m;
-      t += s.d;
-      m += s.min;
+    return zeiten(
+      {
+        B,
+        P,
+        schritte: F,
+        fuer: K9.fuer, // (steps that a scene has taken the place of → its last step)
+        rauch: !!o.rauch,
+        stunden,
+        presse: zw ? 'zwingen' : 'rahmen',
+        fraese: o.fraese !== false,
+        hand: F.some(s => s.kap === 'hand'),
+        wege: o.wege || null,
+      },
+      o.fraese
+    );
+  }
+  // ---------------------------------------------------------------- from place to place ----------------------------------------------------------------
+  // Falko, 25.12.2026, 0:17: „… es muss mit richtigen Werkzeugprozessen und so weiter von einer Prozessstelle zur nächsten kommen.“
+  const ZUM = { platten: 'zu den Platten', leim: 'zum Leimtisch', saege: 'zur Säge', trommel: 'zum Trommelschleifer', kreis: 'zur Tischkreissäge', format: 'zur Formatkreissäge', breitband: 'zum Breitbandschleifer', fraese: 'zur Fräse', fraestisch: 'zum Frästisch', hobelbank: 'zur Hobelbank', bank: 'zur Schleifbank', wasser: 'zum Wässern', rauch: 'zum Räuchern', oel: 'zum Ölen', gravur: 'zur Gravur', kamera: 'zur Kamera', ende: 'zum Packtisch', arm: 'zum Greifarm', tischler: 'zum Tischler' }; // prettier-ignore
+  // what the scene at that place is: a cabinet is no box
+  const GENAU = { schrank: 'zum Räucherschrank', grossekiste: 'zur Räucherkiste', kiste: 'zur Räucherkiste', tauchbad: 'zum Tauchbad', leisten: 'zum Öltisch', oelregal: 'zum Öltisch', nebel: 'zur Wässerhaube', brennstempel: 'zum Brennstempel', laser: 'zum Laser', laser4: 'zum Laser', leimgeraet: 'zum Leimtisch', rahmenpresse: 'zur Presse', leimstation: 'zur Leimstation' }; // prettier-ignore
+  const GLATT = /^(planen|format|rille|kante|schweizer|schleifen|fein)/;
+  function zustand(L, i, wege) {
+    let z = 'roh';
+    for (let j = 0; j <= i; j++) {
+      const s = L[j],
+        k = s.fahrt ? '' : s.schritt || zu(s.id, wege || {});
+      if (s.kap === 'saegen')
+        z = 'roh'; // (whatever was done to the block: the band leaves its lines)
+      else if (k === 'oelen') z = 'oel';
+      else if (z === 'oel') continue;
+      else if (k === 'raeuchern') z = 'rauch';
+      else if (z === 'rauch') continue;
+      // (what stood there for one and a half hours is dry again)
+      else if (k === 'waessern') z = s.id === 'trocken' || s.teil === 'trocken' ? 'fein' : 'nass';
+      else if (GLATT.test(k)) z = 'fein';
     }
-    // (what is left to do by hand comes after the router)
-    const REIHE = o.fraese === false ? KAPITEL : ['leimen', 'saegen', 'fraesen', 'hand', 'rauch', 'oel', 'gravur', 'packen'].map(k => KAPITEL.find(q => q[0] === k)); // prettier-ignore
-    const kapitel = REIHE.filter(([id]) => id === 'fraesen' || F.some(s => s.kap === id)).map(([id, wort]) => {
-      const L = F.filter(s => s.kap === id),
-        // (where the boards go on by hand the router is the other way)
-        name = id === 'fraesen' && o.fraese === false ? 'Mit Fräse' : id === 'hand' && o.fraese !== false ? 'Schleifen' : wort; // prettier-ignore
-      return L.length
-        ? { id, name, t0: L[0].t0, t1: L[L.length - 1].t0 + L[L.length - 1].d }
-        : { id, name, t0: -1, t1: -1 };
-    });
-    return {
-      B,
-      P,
-      schritte: F,
-      fuer: K9.fuer, // (steps that a scene has taken the place of → its last step)
-      d: t,
-      min: m,
-      kapitel,
-      rauch: !!o.rauch,
-      stunden,
-      presse: zw ? 'zwingen' : 'rahmen',
-      fraese: o.fraese !== false,
-      hand: F.some(s => s.kap === 'hand'),
+    return z;
+  }
+  const TRAGEN = 4, // so many panels at a time, 16 to 20 kilos
+    ZAHL = ['', '', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'];
+  function fahrten(A, o) {
+    const { P } = A,
+      S = A.schritte,
+      R = [],
+      T = [],
+      halt = o.fraese ? S.findLastIndex(s => s.kap === 'saegen') : -1;
+    let ort = null,
+      nr = 0;
+    if (o.ueber)
+      R.push({ kap: S[0].kap, id: 'ueberblick', d: 3, min: 0, text: o.ueber[0], tun: o.ueber[1], ort: null });
+    const bringe = (nach, s, i, kap) => {
+      // (no cart for the panels: they are carried, four at a time)
+      const arm = ort === 'platten' && !!A.wege && A.wege.platten === 'einzeln',
+        was = arm ? 'arm' : ort === 'platten' ? 'platten' : ort === 'leim' ? 'block' : 'bretter',
+        w = ort && nach && ort !== nach ? o.weg(ort, nach, was, s) : null,
+        leer = w && was === 'block' && o.holt && o.holt();
+      if (leer) {
+        const q = { kap, id: 'fahrt-' + ++nr, d: 0, min: 0.5, text: 'Den Hubwagen holen', tun: 'Er wartet vor dem Tisch an der Säge. Mit ihm muss niemand den Block tragen.', fahrt: Object.assign({ was, zu: 'roh', n: 0, a: ort, b: ort }, leer), ort }; // prettier-ignore
+        T.push(q);
+        R.push(q);
+      }
+      if (w) {
+        const z = i < 0 ? 'roh' : zustand(S, i, A.wege),
+          // (behind the saw the router has planed them, whether one has watched it or not)
+          zuZ = nach !== 'fraese' && A.fraese && z === 'roh' ? 'fein' : z,
+          n = arm ? min(TRAGEN, P.platten) : was === 'platten' ? P.platten : was === 'block' ? 1 : P.n,
+          gaenge = ceil(P.platten / TRAGEN),
+          wohin = GENAU[(s && s.szene) || (s && s.id)] || ZUM[nach] || 'zum nächsten Platz',
+          m = max(1, round(w.m)),
+          f = Object.assign({ was, zu: arm ? 'platten' : zuZ, n, a: ort, b: nach }, w),
+          text = arm ? `Die Platten ${wohin} tragen` : `${was === 'platten' ? 'Mit dem Plattenwagen' : was === 'block' ? 'Auf dem Hubwagen' : 'Mit dem Rollwagen'} ${was === 'block' ? 'zum Tisch vor der Säge' : wohin}`, // prettier-ignore
+          tun = arm ? `${m} m, ${P.platten} Platten in ${gaenge < 2 ? 'einem Gang' : (ZAHL[gaenge] || gaenge) + ' Gängen'}.` : was === 'platten' ? `${m} m, ${n} Platten auf einmal.` : was === 'block' ? `${m} m. ${round(P.kilo)} Kilo rollen, niemand muss sie tragen.` : `${m} m, ${n} Bretter auf einmal.`; // prettier-ignore
+        // (fifty metres a minute; by hand every time there and back, half a minute to lift and lay down)
+        const zeit = arm ? gaenge * (0.5 + w.m / 25) : 1 + w.m / 50,
+          q = { kap, id: 'fahrt-' + ++nr, d: 0, min: round(10 * zeit) / 10, text, tun, fahrt: f, ort: nach };
+        T.push(q);
+        R.push(q);
+      }
+      if (nach) ort = nach;
     };
+    for (const [i, s] of S.entries()) {
+      bringe(o.ort(s), s, i - 1, s.kap);
+      s.ort = ort;
+      R.push(s);
+      if (i === halt) {
+        bringe('fraese', null, i, 'fraesen');
+        A.halt = R[R.length - 1];
+      }
+    }
+    if (o.richte) o.richte(T.map(q => q.fahrt));
+    for (const q of T) q.d = o.dauer(q.fahrt);
+    A.schritte = R;
+    zeiten(A, A.fraese);
+    A.halt = A.halt ? A.halt.t0 + A.halt.d : A.kapitel.find(k => k.id === 'saegen').t1;
+    return A;
   }
   function stelle(A, t, out = {}) {
     const S = A.schritte;
@@ -316,6 +419,9 @@ export const FBLOCK = (() => {
     dunkel,
     durch,
     ablauf,
+    fahrten,
+    zustand,
+    ZUM,
     stelle,
     komma,
   };

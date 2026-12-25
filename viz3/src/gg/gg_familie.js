@@ -393,21 +393,38 @@ export const GGFAM = (() => {
       'ws-trommelschleifer ws-breitband ws-kantenschleifer',
     ],
     ['absaugung', 'Absaugung', 'technik/werkstatt', 'Hält den Staub aus der Luft', 'ws-absaugung ws-rohr'],
-    ['leimen', 'Leimtisch', 'technik/werkstatt', 'Verleimen unter Druck', 'ws-leimtisch ws-presse fert-leimstation'],
+    [
+      'leimen',
+      'Leimtisch',
+      'technik/werkstatt',
+      'Verleimen unter Druck',
+      'ws-leimtisch fert-leimplatz ws-presse fert-leimstation',
+    ],
     [
       'holzregal',
       'Holzregal',
       'technik/werkstatt',
       'Für Bretter, Platten und Rohlinge',
-      'ws-kragarm ws-trockenregal ws-plattenwagen fert-wagen fert-magazin',
+      'ws-kragarm ws-trockenregal ws-plattenwagen fert-palette fert-wagen fert-magazin',
     ],
     [
       'werkbank',
       'Werkbank',
       'technik/werkstatt',
       'Hier wird gehobelt und gespannt',
-      'ws-hobelbank sz-hobelbank werkbank',
+      'ws-hobelbank fert-schleifbank sz-hobelbank werkbank',
     ],
+    // (V42: what stands at the places of the board shop)
+    [
+      'raeuchern',
+      'Räuchern',
+      'technik/fertigung',
+      'Dunkle Eiche ganz ohne Beize',
+      'fert-raeucherkiste fert-raeucherschrank',
+    ],
+    ['oelen', 'Ölen', 'technik/fertigung', 'Auftragen, trocknen, fertig', 'fert-oeltisch fert-tauchbad'],
+    ['rollwagen', 'Rollwagen', 'technik/fertigung', 'Rollen statt tragen', 'fert-rollwagen fert-hubtisch'],
+    ['greifarm', 'Greifarm', 'technik/fertigung', 'Einlegen, wenden, schleifen', 'fert-arm fert-armplatz'],
     // ---------------------------------------------------------------- plants: one card, its sorts ----------------------------------------------------------------
     [
       'apfel',
@@ -629,9 +646,13 @@ export const GGFAM = (() => {
       'ws-tischkreissaege=Tischsäge|ws-formatsaege=Formatsäge|ws-kappsaege=Kappsäge|ws-blockbandsaege=Für Stämme',
       'ws-trommelschleifer=Trommel|ws-breitband=Breitband|ws-kantenschleifer=Kanten',
       'ws-absaugung=Gerät|ws-rohr=Rohr',
-      'ws-leimtisch=Mit Zwingen|ws-presse=Presse|fert-leimstation=Warme Presse',
-      'ws-kragarm=Kragarme|ws-trockenregal=Zum Trocknen|ws-plattenwagen=Plattenwagen|fert-wagen=Trockenwagen|fert-magazin=Magazin',
-      'ws-hobelbank=Hobelbank|sz-hobelbank=Mit Werkzeug|werkbank=In Gebrauch',
+      'ws-leimtisch=Mit Zwingen|fert-leimplatz=Für den Block|ws-presse=Presse|fert-leimstation=Warme Presse',
+      'ws-kragarm=Kragarme|ws-trockenregal=Zum Trocknen|ws-plattenwagen=Plattenwagen|fert-palette=Palette|fert-wagen=Trockenwagen|fert-magazin=Magazin',
+      'ws-hobelbank=Hobelbank|fert-schleifbank=Schleifbank|sz-hobelbank=Mit Werkzeug|werkbank=In Gebrauch',
+      'fert-raeucherkiste=Kiste|fert-raeucherschrank=Schrank',
+      'fert-oeltisch=Tisch|fert-tauchbad=Tauchbad',
+      'fert-rollwagen=Für Bretter|fert-hubtisch=Für den Block',
+      'fert-arm=Arm auf Säule|fert-armplatz=Zubehör',
     ]
       .join('|')
       .split('|')

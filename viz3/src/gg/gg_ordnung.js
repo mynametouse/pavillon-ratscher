@@ -220,11 +220,19 @@ export const GGORD = (() => {
     futterhaus: 'dinge/tiere',
     'fert-fraese': 'technik/fertigung',
     'fert-arm': 'technik/fertigung',
+    'fert-armplatz': 'technik/fertigung', // V42
     'fert-tauchbad': 'technik/fertigung',
     'fert-raeucherkiste': 'technik/fertigung',
     'fert-aggregat': 'technik/strom',
     'fert-laser': 'technik/fertigung',
     'fert-kamera': 'technik/fertigung',
+    'fert-fraestisch': 'technik/fertigung', // V42
+    'fert-waesserhaube': 'technik/fertigung',
+    'fert-raeucherschrank': 'technik/fertigung',
+    'fert-oeltisch': 'technik/fertigung',
+    'fert-rollwagen': 'technik/fertigung',
+    'fert-hubtisch': 'technik/fertigung',
+    'fert-zelt': 'technik/werkstatt',
     'ws-packtisch': 'technik/fertigung',
     // the loose things
     sonnenschirm: 'dinge/sitzen',

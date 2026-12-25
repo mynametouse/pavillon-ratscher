@@ -1,7 +1,7 @@
 // ===================== V39: the two at today's gluing table, at the box and with the oil (GGFHEUTE) =====================
 // Falko, 24.12.2026, 21:36: „… ich will sehen, wie ein Mensch bzw. maximal zwei von Anfang bis Ende Bretter bauen“. Until now one saw only one's own hands there. In front of the table
-// (+y) stands the one who rolls the glue, behind it the one who fetches panel after panel from the stand at his back; at the box and at the bench it is one alone. The frame is that of
-// the saw (gg/gg_fertigung_block.js); what they hold is what the film moves just now (S.traegt, S.mass), everything else is said here.
+// (+y) stands the one who rolls the glue, behind it the one who fetches panel after panel from the stand at his back; at the box and at the bench it is one alone. The frame is the
+// film's own (gg/gg_fertigung_block.js), wherever that part of it lies in the plan (R.RA); what they hold is what the film moves just now (S.traegt, S.mass), everything else is said here.
 //   GGFHEUTE.leute(R, S, W, O, nach)   → [who stands in front | null, who stands behind | null] for GGFSTAT.person, or null: not a step of these     O: { XT, YT, XK, YK } table and box
 //   GGFHEUTE.blick(R, S, W, O)         → [eye, aim, angle, name] so that both and their work are seen, or null
 //   GGFHEUTE.platte(k, i, n, O, w)     where panel i is on its way from the stand (0) round the one behind into the corner (1): w = { x, y, z: over the resting height, phi }
@@ -30,10 +30,10 @@ export const GGFHEUTE = (() => {
   }
   const _a = v3(),
     _b = v3();
-  // a place on a thing (its own axes, three's) → the saw's frame
+  // a place on a thing (its own axes, three's) → the frame of this part of the film
   const ort = (R, g, x, y, z) => {
     g.updateWorldMatrix(true, false);
-    R.G.worldToLocal(g.localToWorld(_a.set(x, y, z)));
+    R.RA.worldToLocal(g.localToWorld(_a.set(x, y, z)));
     return [_a.x, -_a.z, _a.y];
   };
   // what the film has in its hands just now, as a thing to take hold of
