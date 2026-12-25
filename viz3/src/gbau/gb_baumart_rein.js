@@ -137,12 +137,14 @@ export const GBBAUMREIN = (() => {
     },
     saeulenpappel: {
       form: 'saeule',
+      rinde: ['oak', 0x8c867a, 2, 1.2],
       bild: 'laub_rund',
       laub: '#556f3f',
       jahr: { aus: 4, herbst: -4, gold: [4.8, 1.9, 0.45], braun: [3.2, 1.1, 0.42] },
     },
     kastanie: {
       form: 'kastanie',
+      rinde: ['oak', 0x8a7e70, 2, 0.8],
       bild: 'laub_eiche',
       laub: '#4a633a',
       jahr: { aus: -6, herbst: -16, gold: [4.0, 1.25, 0.45], braun: [3.2, 0.85, 0.4] },
@@ -188,7 +190,7 @@ export const GBBAUMREIN = (() => {
     // ---- conifers
     spruce: { form: 'pine', laub: '#3d5239', jahr: LJ.immer },
     blaufichte: { form: 'pine', laub: '#62797c', jahr: LJ.immer },
-    tanne: { form: 'tanne', bild: 'pine', laub: '#35493a', jahr: LJ.immer },
+    tanne: { form: 'tanne', bild: 'pine', laub: '#35493a', rinde: ['pine', 0x8c8a84, 1.5, 1], jahr: LJ.immer },
     kiefer: { form: 'kiefer', bild: 'pine', laub: '#56694f', jahr: LJ.immer },
     laerche: {
       form: 'laerche',
@@ -201,6 +203,7 @@ export const GBBAUMREIN = (() => {
     thuja: { form: 'thuja', bild: 'pine', laub: '#586b3c', jahr: LJ.immer },
     eibe: {
       form: 'eibe',
+      rinde: ['pine', 0x8a5f4a, 1, 1],
       bild: 'pine',
       laub: '#2f4231',
       jahr: LJ.immer,
@@ -217,6 +220,7 @@ export const GBBAUMREIN = (() => {
     },
     birne: {
       form: 'birne',
+      rinde: ['oak', 0x857a6c, 2.4, 1.4],
       bild: 'laub_rund',
       laub: '#566e3e',
       jahr: { ...LJ.obst, gold: [4.6, 1.5, 0.45] },
@@ -226,6 +230,7 @@ export const GBBAUMREIN = (() => {
     },
     cherry: {
       form: 'kirsche',
+      rinde: ['birch', 0x7c6456, 2, 0.8],
       laub: '#587040',
       jahr: LJ.kirsche,
       reisig: [1.0, 0.98, 0.86],
@@ -277,6 +282,7 @@ export const GBBAUMREIN = (() => {
     },
     flieder: {
       form: 'flieder',
+      rinde: ['oak', 0x8c8274, 0.5, 2],
       bild: 'laub_rund',
       laub: '#586f4c',
       jahr: { aus: -8, herbst: 6, gruen: true },
@@ -804,6 +810,11 @@ export const GBBAUMREIN = (() => {
       l = 0.3 * T[0] + 0.6 * T[1] + 0.1 * T[2];
     return T.map((v, i) => Math.max(0.02, l + (v - l) / SATT) / m[i]);
   }
-  return { LOOK, BAU, MITTEL, SATT, linear, stofffarbe };
+  // the mean colour of the bark pictures (linear, measured like the leaves'). LOOK's tone is what a trunk looks like in the light; as a plain tint on a picture
+  // that is dark itself it made limes, maples and pears stand on black posts
+  const RINDE = { oak: [0.121, 0.099, 0.059], birch: [0.312, 0.311, 0.316], pine: [0.127, 0.069, 0.046], willow: [0.239, 0.187, 0.145] }; // prettier-ignore
+  const rindenfarbe = (typ, ton) =>
+    linear('#' + ton.toString(16).padStart(6, '0')).map((v, i) => Math.min(2, v / RINDE[typ][i]));
+  return { LOOK, BAU, MITTEL, SATT, linear, stofffarbe, RINDE, rindenfarbe };
 })();
 if (typeof window !== 'undefined') window.GBBAUMREIN = GBBAUMREIN; // (the tool of the card pictures and the tests ask it)

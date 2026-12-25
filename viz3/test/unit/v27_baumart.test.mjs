@@ -6,7 +6,7 @@ globalThis.window = globalThis.window || globalThis;
 const { GBBESTREIN } = await import('../../src/gbau/gb_bestand_rein.js');
 const { GBBAUMREIN } = await import('../../src/gbau/gb_baumart_rein.js');
 const { GBSCHMUCK } = await import('../../src/gbau/gb_baumschmuck_rein.js');
-const { LOOK, BAU, MITTEL, stofffarbe } = GBBAUMREIN,
+const { LOOK, BAU, MITTEL, stofffarbe, RINDE, rindenfarbe } = GBBAUMREIN,
   ARTEN = Object.entries(GBBESTREIN.ARTEN);
 
 test('every kind has a look: a shape, a colour, its year; what blooms or bears does so on days of the year and in a shape there is', () => {
@@ -168,4 +168,20 @@ test('„Jahre“: every kind grows as its kind does – a forsythia stays a shr
   }
   assert.ok(2.4 * J.baumHeute('forsythie', 2.4, 10, 'normal').h < 3.3);
   assert.ok(4 * J.baumHeute('linde', 4, 10, 'normal').h > 6.5);
+});
+
+test('no tree stands on a black post: the bark picture under its tint is about as light as the tone the kind names', () => {
+  for (const [a, L] of Object.entries(LOOK)) {
+    if (!L.rinde) continue;
+    const [typ, ton] = L.rinde,
+      f = rindenfarbe(typ, ton),
+      m = f.map((v, i) => v * RINDE[typ][i]),
+      hell = 0.3 * m[0] + 0.6 * m[1] + 0.1 * m[2];
+    assert.ok(RINDE[typ], a + ': ' + typ);
+    assert.ok(hell > 0.08 && hell < 0.5, `${a}: ${hell.toFixed(3)}`);
+    assert.ok(
+      f.every(v => v >= 0.15 && v <= 2),
+      a + ': ' + f
+    );
+  }
 });

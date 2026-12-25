@@ -27,7 +27,7 @@ import { GBBAUMREIN } from './gb_baumart_rein.js';
 import { GBBESTREIN } from './gb_bestand_rein.js';
 import { GBSCHMUCK } from './gb_baumschmuck_rein.js';
 export const GBBAUMART = (() => {
-  const { LOOK, BAU, stofffarbe } = GBBAUMREIN,
+  const { LOOK, BAU, stofffarbe, rindenfarbe } = GBBAUMREIN,
     HILF = { karten: BAUMARTEN.karten, wuchs: BAUMARTEN.wuchs, borke: BAUMARTEN.borke, kraft: BAUMARTEN.kraft },
     G = new Map(), // kind → its set
     WO = new Map(), // idx → [set, i]
@@ -235,7 +235,7 @@ export const GBBAUMART = (() => {
         T = n => getBarkTexture(typ, n, { x, y });
       g.rinde = patchSV(
         new THREE.MeshStandardMaterial({
-          color: ton,
+          color: new THREE.Color().setRGB(...rindenfarbe(typ, ton)),
           map: T('color'),
           normalMap: T('normal'),
           roughnessMap: T('roughness'),
