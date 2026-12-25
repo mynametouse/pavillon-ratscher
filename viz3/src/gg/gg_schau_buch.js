@@ -44,6 +44,7 @@ export const GGSCHBUCH = (() => {
     stehtVor,
     lage,
     masseJetzt,
+    woKasten,
   } = GGSCHREIN;
   const GEH = 1.45, // m/s
     TRAG = 1.2,
@@ -56,6 +57,7 @@ export const GGSCHBUCH = (() => {
   function tragart(m, zuZweit) {
     const [a, b, c] = m.l,
       platte = b > 0.32 && c < 0.22 && a * b > 0.22;
+    if (m.roll) return 'schieb'; // v45-aufbau: on its dolly
     if (zuZweit) return platte ? 'platte2' : a < 1.5 || klobig(m) ? 'kurz2' : 'zwei';
     // natur-trupp: alone with what two should carry – a big plate upright at one's side, something long and heavy with one end on the
     // ground behind, something bulky pushed along on round timbers
@@ -850,7 +852,7 @@ export const GGSCHBUCH = (() => {
         g = u.setz || u.hol || (u.vorlage && !u.vorlage.ohne ? u.vorlage.setz || u.vorlage.hol : null),
         plan = g ? beide(g.mit == null && u.hol && u.hol.mit != null ? { wer: g.wer, mit: u.hol.mit } : g) : [],
         karre = m.lager === 'stein' && KAR.length > 0,
-        n = Math.min(DA.length, plan.length > 1 || (brauchtZwei(m) && !karre) ? 2 : 1),
+        n = m.roll ? 1 : Math.min(DA.length, plan.length > 1 || (brauchtZwei(m) && !karre) ? 2 : 1),
         bald = new Map(), // handles of the plan soon asked of somebody
         z = u.zeit;
       for (const e of E)
@@ -932,8 +934,9 @@ export const GGSCHBUCH = (() => {
       const p = P.pose.get(X.id),
         q = p.stapel,
         bei = u => {
-          const s = q.stell0(u, 0.4);
-          return { x: s[0], y: s[1], az: q.az };
+          const s = q.stell0(u, q.wo && klobig(X.m) ? 0.44 : 0.4);
+          // v45-aufbau: where it stands there may be something beside it
+          return q.wo ? platzBei(s, [p.m[0], p.m[1]]) : { x: s[0], y: s[1], az: q.az };
         };
       if (X.leute.length === 1) return [bei(clamp(p.u, -q.w / 2, q.w / 2))];
       const h = halb(X.m, X.art);
@@ -1028,6 +1031,7 @@ export const GGSCHBUCH = (() => {
     }
     // from which side it comes to its place: where nothing is in the way
     function anflug(X, von) {
+      if (X.m.roll) return [...norm2(von.x - X.z.c[0], von.y - X.z.c[1]).map(v => v * 0.35), 0.07]; // v45-aufbau: it rolls in
       const m = X.z,
         flach = Math.abs(m.a[2][2]) > 0.75,
         d = [von.x - m.c[0], von.y - m.c[1]],
@@ -3713,6 +3717,13 @@ export const GGSCHBUCH = (() => {
     const hind = o.hind || [],
       steht = [];
     for (const T of P.W.teile) {
+      // v45-aufbau: a wall that still stands where it will be taken from hides what is behind it as well
+      if (T.wo && T.wo.haus && P.gesetzt.get(T.id) >= D.i) {
+        const b = woKasten(P, T.id),
+          w = [b[1] - b[0], b[3] - b[2], b[5] - b[4]].sort((a, c) => c - a);
+        if (w[0] > 0.5 && w[1] > 0.13) steht.push(b);
+        continue;
+      }
       const m = masseJetzt(P, T.id, D.i);
       if (!stehtVor(P, T.id, D.i) || T.hilf || T.fest || m.lager === 'glas') continue; // (echt-bauen umbau: fest – there to lean on, not drawn)
       // only what hides something: walls, roofs, boarding – no single sticks

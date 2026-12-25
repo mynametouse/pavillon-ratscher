@@ -138,12 +138,13 @@ export const GGSCHAU = (() => {
     return Number.isFinite(z) ? z : 0;
   };
   // where material may lie and people may go: on the own ground, not in houses, water, planned things, walls, trunks
-  function frei(id, haus) {
+  // (ohne: planned things one walks into – a hall that is furnished: its walls are among the colliders)
+  function frei(id, haus, ohne) {
     const site = safe(() => GPLAN.site(), null) || { buildings: [], trees: [], boundary: null },
       H = site.buildings.filter(b => !haus || b.key !== haus).map(b => b.foot), // (echt-bauen umbau: haus – a building of today that is worked on)
       D = [];
     for (const it of GBAU.state.items) {
-      if (it.id === id) continue;
+      if (it.id === id || (ohne && ohne.has(it.id))) continue;
       const B = safe(() => GBAU.built(it), null);
       if (B && (!B.facts.flaeche || GBKAT.wasser(it.typ))) D.push(GBREGELN.corners(it, GBREGELN.wallRect(B)));
     }
@@ -186,7 +187,8 @@ export const GGSCHAU = (() => {
     };
   }
   // houses and crowns that may stand between the camera and the site: [x0, x1, y0, y1, z0, z1]
-  function hindernis(id, haus) {
+  // (bei: { x, y } – round this place, where it is no planned thing)
+  function hindernis(id, haus, bei) {
     const O = [],
       site = safe(() => GPLAN.site(), null);
     if (!haus && window.GGWAERME) haus = safe(() => window.GGWAERME.hausVon(id), null); // natur waerme: the house that is opened for the show
@@ -199,7 +201,7 @@ export const GGSCHAU = (() => {
     };
     for (const b of site.buildings) if (!haus || b.key !== haus) kiste(b.foot, b.h * 0.93); // (echt-bauen umbau)
     // every tree and bush that is drawn near the site, as a round crown: [x, y, height, radius, until which phase, its index]
-    const it0 = GBAU.state.items.find(q => q.id === id) || { x: 0, y: 0 };
+    const it0 = bei || GBAU.state.items.find(q => q.id === id) || { x: 0, y: 0 };
     for (const K of Object.values(TREES))
       for (const [x, y, h, r, ph, i] of K.items) {
         if (Math.hypot(x - it0.x, y - it0.y) > 26 + r || (ph != null && (window.PHASE | 0) >= ph)) continue;
@@ -264,7 +266,12 @@ export const GGSCHAU = (() => {
   // ---------------------------------------------------------------- start and end ----------------------------------------------------------------
   // echt-bauen umbau: besides the planned things of the draft, a rebuilding at a building of today (gg/gg_huelle_schau.js: L with its
   // own hooks haken, its focus fokus and zeig(on), which clears its place in the model and gives it back)
-  const lebt = i => GB3D.LIVE.get(i) || (window.GGHUSCHAU && window.GGHUSCHAU.L(i)) || undefined;
+  // v45-aufbau: … or a stage of the workshop that is built (gg/gg_werkbau.js)
+  const lebt = i =>
+    GB3D.LIVE.get(i) ||
+    (window.GGHUSCHAU && window.GGHUSCHAU.L(i)) ||
+    (window.GGWBAU && window.GGWBAU.L(i)) ||
+    undefined;
   const sicht = () => ({
     mode: P.mode,
     tgt: P.tgt.slice(),
@@ -413,6 +420,16 @@ export const GGSCHAU = (() => {
     ende({ still: true });
     S.vor = vor;
     return starte(id, { art, schritt: i });
+  }
+  // v45-aufbau: from one film straight to the next – the view of before is kept for the end
+  // (dazwischen: what is done while neither plays)
+  function weiter(id, o, dazwischen) {
+    const vor = S.vor,
+      ebenen = S.ebenen;
+    ende({ still: true });
+    if (dazwischen) safe(dazwischen);
+    Object.assign(S, { vor, ebenen });
+    return starte(id, o);
   }
   function ende(o = {}) {
     if (!S.an) return false;
@@ -666,6 +683,7 @@ export const GGSCHAU = (() => {
     plan,
     truppVon,
     starte,
+    weiter,
     ende: () => ende(),
     wechsle,
     html,

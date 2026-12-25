@@ -422,7 +422,11 @@ export const GGWB = (() => {
   // roof and walls off: in the plan's step, for the look from above, as long as the work is watched
   function offen() {
     const auf = S.an && !!S.E && S.etappe < 0 && (S.film || S.schritt === 'plan' || (S.schritt === 'waehlen' && S.auf)) && P.mode !== 'walk', // prettier-ignore
-      ids = auf || S.film ? (GBAU.state.items || []).filter(it => it.typ === 'werkschuppen').map(it => it.id) : [];
+      // (a film of the building opens what it needs itself)
+      ids =
+        auf || (S.film && S.art !== 'bau')
+          ? (GBAU.state.items || []).filter(it => it.typ === 'werkschuppen').map(it => it.id)
+          : [];
     GGWERK.oeffneDach('werkbereich', ids, true);
     GARAGE.offen(ids.length > 0, ids.length > 0);
     GGVOR.tor(S.an && (ids.length > 0 || S.schritt === 'waehlen') && !!S.E);
@@ -561,6 +565,55 @@ export const GGWB = (() => {
     }
     render();
   }
+  // v45-aufbau: the whole of it with people (gg/gg_werkbau.js): from the stage ab on, stage after stage, or this one alone. The films of a stage are made when its turn has come
+  async function bauFilm(ab = 0, alle = true) {
+    const E = S.E,
+      L = etappen(),
+      B = window.GGWBAU;
+    if (!E || S.baut || S.film || !B || !L[ab]) return false;
+    // (what will be carried in is read from the finished workshop: it stands there for a moment – that is where it goes)
+    S.spielt = false;
+    if (S.etappe >= 0) etappe(-1);
+    S.baut = true;
+    render();
+    await B.vorbereiten(E);
+    S.baut = false;
+    if (S.E !== E || !S.an) return false;
+    const reihe = L.map(q => q.id),
+      // the garden as it is after a stage; before the first: one's own, without this workshop
+      hinzu = id => {
+        if (id) return etappe(reihe.indexOf(id));
+        const { items, best } = ohne();
+        GBAU.probe({ items, best, pflanzen: S.pfl || [] });
+      },
+      von = i => B.stufe(reihe[i], { E, hin: hinzu, reihe });
+    let i = ab;
+    Object.assign(S, { spielt: false, film: true, art: 'bau', lief: false, wart: 0 });
+    const an = B.spiele(von(ab), {
+      jetzt(f) {
+        S.etappe = reihe.indexOf(f.stufe);
+        render();
+      },
+      nachschub() {
+        if (!alle || i >= L.length - 1) return null;
+        i++;
+        toast(L[i].name, 2600);
+        return von(i);
+      },
+      fertig(ganz) {
+        const e = S.etappe;
+        S.film = false;
+        if (S.an) etappe(ganz && e === L.length - 1 ? -1 : e);
+      },
+    });
+    if (!an) {
+      S.film = false;
+      etappe(ab);
+      toast('Für diesen Schritt gibt es hier nichts zu bauen.', 2600);
+    }
+    render();
+    return an;
+  }
   // the hall itself: people, wood and tools, post by post (gg/gg_schau.js). Nothing is furnished yet while it is built
   const mitHalle = () => !!S.E && S.E.items.some(it => it.typ === 'werkschuppen');
   function schau() {
@@ -591,9 +644,10 @@ export const GGWB = (() => {
     render();
     return true;
   }
-  const filmAn = () => (S.art === 'schau' ? !!(window.GGSCHAU && window.GGSCHAU.an) : ['GGFBLOCK', 'GGFRAESE'].some(k => window[k] && window[k].S.an)); // prettier-ignore
+  const filmAn = () => (S.art === 'bau' ? !!(window.GGWBAU && window.GGWBAU.an) : S.art === 'schau' ? !!(window.GGSCHAU && window.GGSCHAU.an) : ['GGFBLOCK', 'GGFRAESE'].some(k => window[k] && window[k].S.an)); // prettier-ignore
   // ---------------------------------------------------------------- the window ----------------------------------------------------------------
   const ic = (n, s) => (window.GG ? window.GG.ic(n, s) : ''),
+    SPIEL = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>', // prettier-ignore
     HAKEN = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; // prettier-ignore
   const chip = (attr, v, name, an, t = '', zu = false) =>
     `<button type="button" class="gg-chip sm${an ? ' on' : ''}" data-${attr}="${v}" aria-pressed="${an}"${t ? ` title="${esc(t)}"` : ''}${zu ? ' disabled' : ''}>${name}</button>`;
@@ -656,8 +710,8 @@ ${M.eigene.length ? `<h5 class="gg-mono">Eure Stände</h5>${M.eigene.map((o, i) 
     const L = etappen(),
       n = L.reduce((s, q) => s + q.tage, 0);
     return `<p class="gv-satz">${esc(E.name)}: rund ${zahl(n)} Tage zu zweit, verteilt auf einen Sommer.</p>
-<div class="wb-spiel"><button type="button" class="gg-btn pri" data-wba="spiel">${S.spielt ? 'Anhalten' : 'Der Reihe nach zeigen'}</button>${mitHalle() ? '<button type="button" class="gg-btn" data-wba="schau">Der Halle beim Bauen zusehen</button>' : ''}</div>
-<ol class="wb-etappen">${L.map((q, i) => `<li${i === S.etappe ? ' class="an"' : S.etappe >= 0 && i < S.etappe ? ' class="fertig"' : ''}><button type="button" data-wbs="${i}"><i>${i + 1}</i><span><b>${esc(q.name)}</b><em>${q.tage < 1 ? 'halber Tag' : q.tage === 1 ? '1 Tag' : zahl(q.tage, 1) + ' Tage'}, ${q.leute === 1 ? 'allein' : 'zu ' + ['', '', 'zweit', 'dritt', 'viert'][q.leute]}</em><small>${esc(q.text)}</small></span></button></li>`).join('')}</ol>
+<div class="wb-spiel"><button type="button" class="gg-btn pri" data-wba="baufilm">Beim Aufbau zusehen</button><button type="button" class="gg-btn" data-wba="spiel" title="Nur die Stände, ohne Menschen, einer nach dem anderen">${S.spielt ? 'Anhalten' : 'Im Schnelldurchlauf'}</button></div>
+<ol class="wb-etappen">${L.map((q, i) => `<li${i === S.etappe ? ' class="an"' : S.etappe >= 0 && i < S.etappe ? ' class="fertig"' : ''}><button type="button" data-wbs="${i}"><i>${i + 1}</i><span><b>${esc(q.name)}</b><em>${q.tage < 1 ? 'halber Tag' : q.tage === 1 ? '1 Tag' : zahl(q.tage, 1) + ' Tage'}, ${q.leute === 1 ? 'allein' : 'zu ' + ['', '', 'zweit', 'dritt', 'viert'][q.leute]}</em><small>${esc(q.text)}</small></span></button><button type="button" class="wb-zusehen" data-wbz="${i}" title="Nur diesem Schritt zusehen" aria-label="${esc(q.name)}: zusehen">${SPIEL}</button></li>`).join('')}</ol>
 ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="fertig">Fertig zeigen</button>' : ''}`; // prettier-ignore
   }
   function arbeiten() {
@@ -739,6 +793,7 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     if (d.wbb) return void (heuteWeg(), blick(+d.wbb));
     if (d.wbe) return void ((S.ebene = d.wbe), render());
     if (d.wbs) return void ((S.spielt = false), etappe(+d.wbs));
+    if (d.wbz) return void bauFilm(+d.wbz, false);
     if (d.wbw) return void (M.eigene.splice(+d.wbw, 1), merke(), render());
     const a = d.wba;
     if (a === 'zu') zu();
@@ -747,6 +802,7 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     else if (a === 'nimm') nimm();
     else if (a === 'zurueck') zurueck();
     else if (a === 'merke') merkeStand() && toast('Gespeichert unter „Eure Stände“.', 2600);
+    else if (a === 'baufilm') bauFilm(max(0, S.etappe));
     else if (a === 'spiel') spiele();
     else if (a === 'fertig') ((S.spielt = false), etappe(-1));
     else if (a === 'schau') schau();
@@ -851,6 +907,6 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     }
     GG.neu();
   });
-  return { S, W: FWERKST, oeffne, zu, zeige, schritt, nimm, zurueck, merke: merkeStand, etappe, spiele, film, schau, blick, steht, get an() { return S.an; }, get merk() { return M; } }; // prettier-ignore
+  return { S, W: FWERKST, oeffne, zu, zeige, schritt, nimm, zurueck, merke: merkeStand, etappe, spiele, bauFilm, film, schau, blick, steht, get an() { return S.an; }, get merk() { return M; } }; // prettier-ignore
 })();
 window.GGWB = GGWB;

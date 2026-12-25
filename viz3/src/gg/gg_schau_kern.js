@@ -732,7 +732,12 @@ export const GGSCHKERN = (() => {
         const L = st === 'steht' ? R.lage(P, T.id, i) : null;
         if (L) Z.setze(T.id, L.m, L.q, 1, true);
         else if (st === 'steht') Z.setze(T.id, m.c, NULLQ, 1, true);
-        else if (st === 'nie' || !p || (st === 'zurueck' && (m.lager === 'klein' || B.fertig)) || m.lager === 'schuett')
+        else if (
+          st === 'nie' ||
+          !p ||
+          (st === 'zurueck' && (m.lager === 'klein' || B.fertig)) ||
+          (m.lager === 'schuett' && !T.wo)
+        )
           Z.setze(T.id, m.c, NULLQ, 1, false);
         else Z.setze(T.id, p.m, p.q, 1, !p.verdeckt);
       }
@@ -781,7 +786,8 @@ export const GGSCHKERN = (() => {
     function zu(i, o = {}) {
       i = clamp(i | 0, 0, N);
       const weiter = o.weiter && B.D && B.D.i === i - 1,
-        start = weiter ? B.D.ende : null,
+        // v45-aufbau: at the first step they come from where the plan says (the gate; the film before this one)
+        start = weiter ? B.D.ende : !i && W.ankunft ? R.ankunft(P, W.ankunft) : null,
         vor = B.D && W.schritte[B.D.i],
         neu = W.schritte[i];
       if (B.naechstes && B.naechstes.i === i && B.naechstes.von === (weiter ? B.D : null)) {
@@ -799,7 +805,7 @@ export const GGSCHKERN = (() => {
       B.kam = null;
       S.teile.clear();
       bau(i);
-      if (HOF.visible !== !B.fertig) HOF.visible = !B.fertig;
+      if (HOF.visible !== !(B.fertig || W.ohneHof)) HOF.visible = !(B.fertig || W.ohneHof);
       U.dirty(true);
       if (vor && neu && vor.phase !== neu.phase && weiter)
         melde('schau:phase', { von: vor.phase, zu: neu.phase, rast: !!(B.D && B.D.rast) }); // natur-trupp: rast
@@ -884,6 +890,50 @@ export const GGSCHKERN = (() => {
         }
       }
     }
+    // v45-aufbau: a flat dolly under what rides on one, as long as it is off the ground
+    const ROLL = new Map();
+    function rollbretter() {
+      for (const T of W.teile) {
+        if (!T.roll) continue;
+        const o = S.teile.get(T.id),
+          m = P.M.get(T.id),
+          hoch = o ? o.m[2] - (m.c[2] - m.box[4]) : 0,
+          an = !!o && o.da && hoch > 0.02 && hoch < 0.2;
+        let g = ROLL.get(T.id);
+        if (!g && !an) continue;
+        if (!g) {
+          const w = Math.min(0.62, (m.box[1] - m.box[0]) * 0.8) / 2,
+            d = Math.min(0.62, (m.box[3] - m.box[2]) * 0.8) / 2;
+          g = new THREE.Group();
+          for (const p of [
+            { t: 'box', m: 'boden', a: [-w, w, -d, d, -0.028, 0] },
+            ...[-1, 1].flatMap(a =>
+              [-1, 1].map(b => ({
+                t: 'pipe',
+                m: 'zink',
+                ax: 'x',
+                c: [a * (w - 0.05), b * (d - 0.05), -0.047],
+                r: 0.022,
+                len: 0.03,
+                cap: true,
+              }))
+            ),
+          ]) {
+            const me = new THREE.Mesh(U.geoOf(p), U.mat(p.m));
+            me.castShadow = me.receiveShadow = true;
+            me.userData.noMerge = true;
+            g.add(me);
+          }
+          g.name = 'schau-rollbrett';
+          G.add(g);
+          ROLL.set(T.id, g);
+        }
+        g.visible = an;
+        if (!an) continue;
+        g.position.set(o.m[0], hoch, -o.m[1]);
+        g.quaternion.set(o.q[0], o.q[2], -o.q[1], o.q[3]);
+      }
+    }
     // natur-trupp: the boards still on his shoulder while he kneels down with one of them – with the body as it is drawn, not as he stands
     const _mi = [0, 0, 0];
     function mitIhm(o) {
@@ -901,6 +951,7 @@ export const GGSCHKERN = (() => {
       B.tn = Q.natur(D, B.tf);
       Q.stand(P, D, B.tn, S);
       for (const o of S.teile.values()) Z.setze(o.id, o.bei < 0 ? o.m : mitIhm(o), o.q, o.s, o.da);
+      rollbretter();
       loecher();
       hilfen(B.tn);
       Z.schicke();
@@ -952,7 +1003,9 @@ export const GGSCHKERN = (() => {
           if (B.fertig) {
             B.laeuft = false;
             sag('spiel');
-          } else zu(B.i + 1, { weiter: true });
+          } else if (B.i === N - 1 && U.weiter && U.weiter())
+            B.laeuft = false; // v45-aufbau: another film goes on from here
+          else zu(B.i + 1, { weiter: true });
         } else if (!B.naechstes && B.i < N && B.tf > B.D.dauer * 0.55) {
           // the next step's screenplay in good time, so that nothing stops between two steps
           const D = Q.drehbuch(P, B.i + 1, B.D.ende);

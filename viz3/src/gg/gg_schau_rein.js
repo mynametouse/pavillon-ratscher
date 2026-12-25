@@ -175,6 +175,7 @@ export const GGSCHREIN = (() => {
     else if (p.t === 'pflanze')
       quader(p.c[0] - 0.15, p.c[0] + 0.15, p.c[1] - 0.15, p.c[1] + 0.15, p.c[2], p.c[2] + 0.35 * (p.h || 1));
     else if (p.a) quader(p.a[0], p.a[1], p.a[2], p.a[3], p.a[4], p.a[5]);
+    else if (p.e) return p.e; // v45-aufbau: a piece of the model says its eight corners itself (gg/gg_umzug.js)
     return E;
   }
   function kasten(E) {
@@ -236,6 +237,8 @@ export const GGSCHREIN = (() => {
       ];
     for (const p of T.p.slice(0, 8))
       if (p.t === 'stab') K.push(stabAchsen(p));
+      else if (p.A)
+        K.push(p.A); // v45-aufbau: … and which way it lies
       else if (p.t === 'prism') {
         let d = [1, 0],
           l = 0;
@@ -276,7 +279,8 @@ export const GGSCHREIN = (() => {
       c,
       a,
       l: o.map(i => best.l[i]),
-      hohl: T.p.length > 2 && voll < 0.22, // a frame, a trestle: more air than wood
+      hohl: !T.wo && T.p.length > 2 && voll < 0.22, // a frame, a trestle: more air than wood
+      roll: !!T.roll, // v45-aufbau: heavy, it rides on a dolly
       box,
       kg: T.kg > 0 ? T.kg : T.p.reduce((s, p) => s + inhalt(p), 0) * (DICHTE[lager] || 500),
       lager,
@@ -426,7 +430,16 @@ export const GGSCHREIN = (() => {
     // 1: closed (walls, the world), 2: in the way, but nothing that one could not get past in need (stacks, pots, heaps)
     for (let k = 0; k < n; k++) F.zu[k] = G.welt[k] ? 1 : G.lager[k] ? 2 : 0;
     if (G.innen) F.roh.set(G.innen); // (natur waerme: the floor of the house the device stands in)
-    for (const T of P.W.teile) if (stehtVor(P, T.id, i)) trageBei(P, F, T.id, i);
+    for (const T of P.W.teile)
+      if (stehtVor(P, T.id, i)) trageBei(P, F, T.id, i);
+      // v45-aufbau: … and what still stands where it will be fetched from
+      else if (T.wo && P.gesetzt.has(T.id)) {
+        const b = woKasten(P, T.id);
+        if (b[4] < 1.85 && b[5] > 0.06)
+          fuer(G, b[0], b[1], b[2], b[3], b[5] > 0.5 ? KOERPER : 0.1, k =>
+            b[5] > 0.5 ? (F.zu[k] = Math.max(F.zu[k], T.wo.haus ? 1 : 2)) : (F.nied[k] = 1)
+          );
+      }
     return boeden(F);
   }
   const hoehe = (F, x, y) => {
@@ -900,9 +913,55 @@ export const GGSCHREIN = (() => {
   // parts nobody fetches: they appear where they belong while the step is worked on (strings, holes, heaps of soil, strips, screws)
   const verstreut = (T, m) => T.p.length > 2 && m.l[0] > 1.5 && m.hohl && m.lager === 'klein' && m.kg < 5; // little pieces all over the building
   const ohneLager = (T, m) =>
-    verstreut(T, m) ||
-    (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_|wasser|w_wasser)/.test(T.p[0].m))) ||
-    (m.lager === 'klein' && m.kg < 4 && (m.l[1] < 0.03 || (T.p.length > 2 && m.l[0] > 1.2)));
+    !T.wo &&
+    (verstreut(T, m) ||
+      (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_|wasser|w_wasser)/.test(T.p[0].m))) ||
+      (m.lager === 'klein' && m.kg < 4 && (m.l[1] < 0.03 || (T.p.length > 2 && m.l[0] > 1.2))));
+  // v45-aufbau: a part that does not come from a stack but stands or lies somewhere (part.wo: { m, q } – the middle and the turn it has there against the place it will get): one takes hold of it
+  // there. A thing is taken apart like that: the plan's places are where its pieces are laid down, wo is where they are in the building that stands
+  const woKasten = (P, id) => {
+    const T = P.T.get(id),
+      c = P.M.get(id).c;
+    return T.wo.box || (T.wo.box = kasten(T.p.flatMap(ecken).map(v => dreheQ(T.wo.q, [v[0] - c[0], v[1] - c[1], v[2] - c[2]], [0, 0, 0]).map((x, k) => x + T.wo.m[k])))); // prettier-ignore
+  };
+  // the ground plan of what stands together there: who takes something down from a roof or off a wall stands outside
+  function woHaus(P) {
+    if (P.woHaus !== undefined) return P.woHaus;
+    const R = [1e9, -1e9, 1e9, -1e9];
+    for (const id of P.gesetzt.keys()) {
+      const T = P.T.get(id);
+      if (!T.wo || !T.wo.haus) continue;
+      const b = woKasten(P, id);
+      for (let k = 0; k < 4; k += 2) {
+        R[k] = Math.min(R[k], b[k]);
+        R[k + 1] = Math.max(R[k + 1], b[k + 1]);
+      }
+    }
+    return (P.woHaus = R[0] < R[1] ? R : null);
+  }
+  // … as a stack of its own: where one stands to take it (u along it, d away from it)
+  function vorOrt(P, id) {
+    const T = P.T.get(id),
+      b = woKasten(P, id),
+      H = T.wo.haus ? woHaus(P) : null,
+      m = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2];
+    let n = T.wo.n;
+    if (!n) {
+      const R = H || P.bauH,
+        dx = (m[0] - (R[0] + R[1]) / 2) / Math.max(0.5, R[1] - R[0]),
+        dy = (m[1] - (R[2] + R[3]) / 2) / Math.max(0.5, R[3] - R[2]);
+      n = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
+      if (!H) n = [-n[0], -n[1]]; // (what lies about: from the side of the building it goes to)
+    }
+    // its near edge; off a wall or a roof: outside the wall
+    const e = Math.abs(n[0]) > 0.5 ? (n[0] > 0 ? [b[1], H && H[1]] : [-b[0], H && -H[0]]) : n[1] > 0 ? [b[3], H && H[3]] : [-b[2], H && -H[2]], // prettier-ignore
+      rand = H && b[4] > 1.2 ? Math.max(e[0] - 0.25, e[1] - 0.12) : e[0],
+      w = Math.abs(n[0]) > 0.5 ? b[3] - b[2] : b[1] - b[0],
+      vx = [n[0], n[1], 0],
+      ux = [vx[1], -vx[0], 0],
+      o = Math.abs(n[0]) > 0.5 ? [n[0] * rand, m[1], 0] : [m[0], n[1] * rand, 0];
+    return { art: 'wo', wo: true, ids: [id], w, d: 0, h: Math.min(1.5, b[5]), lage: [], o, ux, vx, R: b.slice(0, 4), az: azVon(-vx[0], -vx[1]), stell0: (u, d) => [o[0] + ux[0] * u + vx[0] * d, o[1] + ux[1] * u + vx[1] * d, 0] }; // prettier-ignore
+  }
   function lagere(P) {
     const M = P.M,
       nach = new Map();
@@ -910,6 +969,10 @@ export const GGSCHREIN = (() => {
       const m = M.get(id),
         a = m.lager,
         T = P.T.get(id);
+      if (T.wo) {
+        P.pose.set(id, { m: T.wo.m, q: T.wo.q, stapel: vorOrt(P, id), u: 0, verdeckt: false });
+        continue;
+      }
       if (P.ohne.has(id)) {
         P.pose.set(id, { m: m.c, q: EINS, stapel: null, u: 0, verdeckt: true });
         continue;
@@ -931,9 +994,11 @@ export const GGSCHREIN = (() => {
       else if (art === 'schuett') S.push({ art, ids, w: 1.6, d: 1.6, h: 0.62, lage: [], haufen: k.slice(8) });
       else S.push(...stapel(P, ids, art));
     }
-    if (!S.some(s => s.tisch)) S.push({ art: 'tisch', ids: [], w: 1.5, d: 0.7, h: 0.78, lage: [], tisch: true });
+    // (v45-aufbau: a building that is moved needs neither the table nor the trestles)
+    if (!P.W.ohneHof && !S.some(s => s.tisch))
+      S.push({ art: 'tisch', ids: [], w: 1.5, d: 0.7, h: 0.78, lage: [], tisch: true });
     // the trestles where one saws and marks out (a plan may bring its own)
-    if (![...P.T.values()].some(T => /\bB(o|ö)ck/.test(T.name)))
+    if (!P.W.ohneHof && ![...P.T.values()].some(T => /\bB(o|ö)ck/.test(T.name)))
       S.push({ art: 'bock', ids: [], w: 1.7, d: 0.7, h: 0.72, lage: [], saege: true });
     // ---- a place for each: alongside the building with a passage between, on free ground, the big ones first ----
     const B = P.bauH,
@@ -1257,7 +1322,16 @@ export const GGSCHREIN = (() => {
       ...[...P.M].filter(([id]) => P.gesetzt.has(id) && !P.T.get(id).hilf).map(([, m]) => m.box[5])
     );
     const r = [P.bauH[0] - 9.5, P.bauH[1] + 9.5, P.bauH[2] - 9.5, P.bauH[3] + 9.5];
-    P.rast = pausen(W); // natur-trupp
+    // v45-aufbau: … with where things come from
+    for (const id of P.gesetzt.keys())
+      if (P.T.get(id).wo) {
+        const b = woKasten(P, id);
+        for (let k = 0; k < 4; k += 2) {
+          r[k] = Math.min(r[k], b[k] - 4);
+          r[k + 1] = Math.max(r[k + 1], b[k + 1] + 4);
+        }
+      }
+    P.rast = W.ohneHof ? new Set() : pausen(W); // natur-trupp
     P.G = gitter(r, o.frei || (() => true));
     P.stapel = lagere(P);
     P.saege = P.stapel.find(s => s.saege);
@@ -1272,7 +1346,11 @@ export const GGSCHREIN = (() => {
       )
     ) {
       const F = { G: P.G, zu: P.G.welt.map((v, k) => v | P.G.lager[k]) },
-        q = P.stapel.find(e => e.haufen) || P.stapel.find(e => e.art === 'stein') || P.tisch;
+        q =
+          P.stapel.find(e => e.haufen) ||
+          P.stapel.find(e => e.art === 'stein') ||
+          P.tisch ||
+          ([...P.pose.values()].find(e => e.stapel) || {}).stapel;
       for (const u of [q.w / 2 + 0.75, -q.w / 2 - 0.75, q.w / 2 + 1.6, 0])
         if (P.karren.length < 2) {
           const s = q.stell0(u, 0.1),
@@ -1296,6 +1374,42 @@ export const GGSCHREIN = (() => {
       v = i;
     });
     return R2;
+  }
+  // v45-aufbau: where people come into the picture at the first step – at the edge of the site towards the place they come from (von, in the plan's frame), one behind the other; or (von: a list
+  // [x, y, az]) where the film before this one left them. → as a screenplay's `ende`
+  function ankunft(P, von) {
+    const G = P.G,
+      F = { G, zu: G.welt.map((v, k) => v | G.lager[k]) },
+      B = P.bauH,
+      c = [(B[0] + B[1]) / 2, (B[2] + B[3]) / 2],
+      rand = [G.x0 + 0.7, G.x0 + G.nx * ZELL - 0.7, G.y0 + 0.7, G.y0 + G.ny * ZELL - 0.7],
+      liste = Array.isArray(von[0]),
+      e = liste ? null : norm2(von[0] - c[0], von[1] - c[1]),
+      belegt = [];
+    // how far one gets from the middle towards that place before the grid ends
+    let s = 1e9;
+    if (e)
+      for (const k of [0, 1])
+        if (Math.abs(e[k]) > 1e-6) s = Math.min(s, ((e[k] > 0 ? rand[2 * k + 1] : rand[2 * k]) - c[k]) / e[k]);
+    return {
+      leute: LEUTE.map((_, w) => {
+        const n = P.da.indexOf(w);
+        if (n < 0 || (liste && !von[n % von.length])) return { x: FORT, y: FORT, az: 0 };
+        const q = liste
+          ? von[n % von.length]
+          : [
+              c[0] + e[0] * (s - n * 0.95) + e[1] * (n % 2 ? 0.35 : -0.35),
+              c[1] + e[1] * (s - n * 0.95) - e[0] * (n % 2 ? 0.35 : -0.35),
+            ];
+        let p = [clamp(q[0], rand[0], rand[1]), clamp(q[1], rand[2], rand[3])];
+        if (!freiBei(F, p[0], p[1]) || belegt.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) < 0.55)) {
+          const z = freieZelle(F, p[0], p[1], 20);
+          if (z >= 0) p = mitteVon(G, z);
+        }
+        belegt.push(p);
+        return { x: p[0], y: p[1], az: liste ? q[2] : azVon(-e[0], -e[1]) };
+      }),
+    };
   }
   // natur-trupp: other people on the same site: their places are found anew, the stacks stay
   function besetze(P, da) {
@@ -1381,6 +1495,8 @@ export const GGSCHREIN = (() => {
     aufWeg,
     gang,
     plane,
+    woKasten,
+    ankunft,
     drinnen,
     stelleUm,
     achseVon,

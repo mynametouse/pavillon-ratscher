@@ -325,6 +325,7 @@ export const WSTUECK = (() => {
     dach,
     dachAb: () => T.dach,
     haus,
+    netze, // v45-aufbau: what the lean-to itself is made of (gg/gg_werkbau.js takes it apart)
     geaendert,
   };
 })();

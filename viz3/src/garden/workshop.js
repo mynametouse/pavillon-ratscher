@@ -1469,6 +1469,7 @@ const C0 = COL.length,
     ply.color.setRGB(2.45, 3.05, 3.1); // the photo is of dark oak (mean 0.22, 0.12, 0.06): plywood is pale
     T0.dach.push(MAT.corr, clear);
     T0.stoff = { ply, white, worn }; // v25-werkstatt: what a bench of another size is made of
+    T0.bau = { well: MAT.corr, klar: clear, holz: MAT.kvh, ply, platten: M.pavers }; // v45-aufbau: … and the lean-to itself (gg/gg_werkbau.js)
     const colBox = (x0, x1, y0, y1, z1, tag) => COL.push([x0, x1, y0, y1, 0, z1, tag, 0, SAW_PH]);
     const legs = (x0, x1, y0, y1, z, m, d = 0.03, parent) => {
       for (const x of [x0 + d, x1 - d])

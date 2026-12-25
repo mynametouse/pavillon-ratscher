@@ -1085,6 +1085,8 @@ export const GARAGE = {
     return [...altW(0.55, 3.86), Z0 + 1.36];
   },
   Z0,
+  HW,
+  stoff: { dach: ROOF0, blech: PAINT, innen: wallIn, weiss: TRIM, stahl: MAT.galv }, // v45-aufbau: what its sheets and bars are made of
   OP,
   LEAF,
   // garten-umbau (V21u): the garage in a draft of the garden (gbau/gb_bestand.js, after every change): '' as it is; 'weg' taken down –
