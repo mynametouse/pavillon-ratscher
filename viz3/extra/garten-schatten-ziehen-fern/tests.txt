@@ -1,0 +1,16 @@
+# schatten-ziehen-fern (E5.3, G-041): geplannte Bank mit der Maus im Vogelblick (74 m) ziehen, wo die kleinen
+# Netze zwischen den Ebenen umgeschaltet werden (render/fern.js FERN) – die Schatten-Bündel werden verworfen und
+# neu gebaut, die Karte bleibt die Referenz, Texel für Texel; Zugkosten mit und ohne GBBUENDEL-Batch.
+schatten_ziehen_fern
+schatten_ziehen_fern:schnell
+garten_buendel_schatten
+garten_buendel_schatten:schnell
+garten_buendel_fern:mittel
+garten_buendel_fern:schnell
+gartenbau
+garten_flott
+garten_tempo
+garten_echt:mittel
+garten_sonne
+leistung
+fotoref
