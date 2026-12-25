@@ -413,6 +413,9 @@ const leaves = mkLeaves({
   travel: LEAF.travel,
 });
 // ======================= inside: shelves, workbench, tools =======================
+// v43-vor (Falko, 25.12.2026: „Übrigens soll die Garage später nach hinten an die Werkstatt als zusätzlicher Raum gestellt werden“): what stands in it is a
+// group of its own, so that a draft can have it cleared out (GARAGE.raeume)
+const INHALT0 = { n: scene.children.length, col: COL.length };
 // steel shelf (Schwerlastregal): four perforated uprights, five chipboard levels, X braces at the back; the things on it come from fill(level)
 function shelf(x0, x1, y0, y1, levels, fill, backAt) {
   const z1 = Z0 + 1.95;
@@ -638,6 +641,11 @@ const WB = { x0: 1.2, x1: 2.9, y0: 0.12, y1: 0.72, z: Z0 + 0.9 };
 // hose at the east wall: garden/details_haus2.js garageDinge)
 col(2.98, 3.88, 0.12, 0.8, Z0, Z0 + 0.6);
 col(0.13, 0.78, 2.06, 3.88, Z0, Z0 + 0.66);
+const INHALT = new THREE.Group();
+INHALT.name = 'garage-inhalt';
+INHALT.userData.mergeRoot = 'garage:inhalt';
+for (const o of scene.children.slice(INHALT0.n)) INHALT.add(o);
+scene.add(INHALT);
 // natur-haus2: the small things in and round it, the traces of the years (garden/details_haus2.js); they stand and go with this garage
 const ALTB = { c: LAGE.nach(0, 0), az: LAGE.az(90) }; // its corner and the heading of its x axis: where its seat, its radio and its lantern are
 garageDinge({ Z0, HW, WB, col, b: ALTB });
@@ -660,6 +668,10 @@ for (const o of scene.children.slice(ALT0.n)) if (o.userData.platte) LAGE.stelle
 const ALTC = COL.slice(ALT0.col),
   ALTW = WALK[SOCKELW];
 if (LAGE.an) for (const e of ALTC) e[9] = LAGE9;
+// v43-vor: the colliders of what stands inside (not those of the row of tiles by its west wall), the nets of the loose things
+const INHALTC = new Set(COL.slice(INHALT0.col).filter(e => e[0] > 0.09 && e[1] < 3.91 && e[2] > 0.09 && e[3] < 3.91)),
+  INHALTG = [];
+ALTG.traverse(o => /^garage:(regale|gross|klein)$/.test(o.userData.haus2 || '') && INHALTG.push([o, o.parent]));
 ALTW[6] = 1e9; // (no floor as long as it stands on the slab)
 // ---- natur-haus2 (Falko, 23.12.2026: „grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“): as long as the garden of
 // today is shown this one is the garage – also where a draft of the planner moves or turns it: walls, leaves, shelves and everything in them, lamp, seat,
@@ -1043,6 +1055,23 @@ const headOf = G => {
   const { ay } = G.axes();
   return (Math.atan2(ay[0], ay[1]) * 180) / Math.PI;
 };
+// v43-vor: cleared out, the mower and the cans stand in the shed the draft has near it, without one outside along its east wall
+function schuppen(G) {
+  const m = G.toW(2, 2),
+    d = it => Math.hypot(it.x - m[0], it.y - m[1]),
+    it = ((window.GBAU && window.GBAU.state.items) || []).filter(q => q.typ === 'schuppen' && d(q) < 45).sort((a, b) => d(a) - d(b))[0], // prettier-ignore
+    o = {};
+  const a = it ? (it.az * Math.PI) / 180 : 0;
+  for (const [k, l, q] of [
+    ['mower', [4.75, 1.6], 0],
+    ['petrol', [4.6, 0.7], 0.55],
+    ['diesel', [4.6, 0.35], 0.8],
+  ]) {
+    const w = it ? [it.x + Math.sin(a) * q, it.y + Math.cos(a) * q] : G.toW(...l);
+    o[k] = [w[0], w[1], it ? 0.1 : 0, it ? it.az : headOf(G)];
+  }
+  return o;
+}
 export const GARAGE = {
   GAR,
   alt: ALTG, // the old one on the slab, all its parts
@@ -1067,6 +1096,19 @@ export const GARAGE = {
   n: 0,
   z: 0,
   off: false,
+  // v43-vor: cleared out in a draft – shelves, bench, garden tools, mower: the room is there for something else → true when that changed
+  frei: false,
+  raeume(on) {
+    if (GARAGE.frei === !!on) return false;
+    GARAGE.frei = !!on;
+    INHALT.visible = !on;
+    for (const [o, g] of INHALTG)
+      if (on) g.remove(o);
+      else g.add(o);
+    for (const e of INHALTC) e[7] = on || GARAGE.off ? 1e9 : PHN.bestand;
+    GARAGE.z++;
+    return true;
+  },
   entwurf(st, ort = null) {
     const bewegt = altStellen(ort);
     if (st === GARAGE.stand && !bewegt) return false;
@@ -1074,7 +1116,7 @@ export const GARAGE = {
     GARAGE.off = ALTB.weg = st === 'weg';
     ALTG.visible = !GARAGE.off;
     SOCKEL.visible = !!ORT;
-    for (const e of ALTC) e[7] = GARAGE.off ? 1e9 : PHN.bestand;
+    for (const e of ALTC) e[7] = GARAGE.off || (GARAGE.frei && INHALTC.has(e)) ? 1e9 : PHN.bestand;
     ALTW[6] = GARAGE.off || !ORT ? 1e9 : PHN.bestand;
     GARAGE.z++;
     return true;
@@ -1112,6 +1154,7 @@ export const GARAGE = {
     const G = GARAGE.at(ph),
       hd = headOf(G),
       o = {};
+    if (GARAGE.frei && ph <= PHN.bestand) return schuppen(G);
     for (const k of ['mower', 'petrol', 'diesel']) {
       const [lx, ly, a] = G.home[k],
         w = G.toW(lx, ly);

@@ -410,3 +410,5 @@ Prüfungen: `viz3/test/unit/fert_messen.test.mjs` (jede Menge kommt zurück, wie
 **V41 online seit 25.12.2026, 01:29** (55aa9e864): Prüfpaket 51691719230, Prüfen 51691719077, Feature 51684468802 und 51691679035.
 
 **V42 online seit 25.12.2026, 04:48** (c4c5c720e): Prüfpaket 51716971198, Prüfen 51716971235, Feature 51713679871 und 51716936798.
+
+**V43 online seit 25.12.2026, 15:11** (fed8c54ea): Prüfpaket 51795859155, Prüfen 51795859123, Feature 51792166844 und 51795827740.

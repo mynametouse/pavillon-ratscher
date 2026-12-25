@@ -665,7 +665,8 @@ export function garageDinge({ Z0, HW, WB, col, b }) {
     F = satz(433),
     SK = satz(438),
     SF = satz(439),
-    da = () => (window.PHASE | 0) === 0 && !(window.GARAGE && window.GARAGE.off),
+    // (v43-vor: … nor in one that is cleared out)
+    da = () => (window.PHASE | 0) === 0 && !(window.GARAGE && (window.GARAGE.off || window.GARAGE.frei)),
     zb = WB.z;
   // ---- over the workbench: a board on two brackets, screwed under it by their lids: jars with screws, nails, plugs; on it the radio and odds and ends ----
   K.kasten(WB.x0 + 0.06, WB.x1 - 0.06, 0.1, 0.275, zb + 0.97, zb + 0.99, 0xa98c64, { w: 0.002 });

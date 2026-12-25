@@ -545,6 +545,7 @@ with lib.browser() as b:
         oeffne()
         if not E("!!document.querySelector('#ggfertigung .ffb')"): klick('#ggfertigung [data-falt="brett"]')
         for _ in range(30): steps(3)
+        ck('no board hangs in the picture before one asks for it', not J("GGFBRETT.S.an")); klick('#ggfertigung [data-br="zeig:1"]'); steps(3)
         z = J("({ an: GGFBRETT.S.an, da: !!GGFBRETT.S.m && GGFBRETT.S.G.visible, tri: GGFBRETT.S.m.geometry.index.count / 3 })"); ck('the board hangs beside the sheet', z['an'] and z['da'] and z['tri'] > 800, json.dumps(z)); seite('brett')
         q = J("(() => { const b = GGFBRETT.S.G.position.clone().project(GAME.cam || cam), W = document.getElementById('stage').clientWidth; return [(b.x + 1) / 2 * W, b.y]; })()") if E("typeof GAME.cam !== 'undefined' || typeof cam !== 'undefined'") else None; print('      where', q, flush=True)
         t0 = E("document.querySelector('.ffb-kurz').innerText"); klick('#ggfertigung [data-br="nimm:300x198x25"]'); steps(20); t1 = E("document.querySelector('.ffb-kurz').innerText"); ck('a smaller board: fewer minutes, less weight', t0 != t1 and J("GGFKETTE.Z.B.l") == 300, json.dumps([t0, t1], ensure_ascii=False)); klick('#ggfertigung [data-br="nimm:398x250x30"]')

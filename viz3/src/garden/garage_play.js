@@ -743,6 +743,60 @@ export const GPLAY = (() => {
     if (PHASE === S.ph) S.home = GARAGE.home(PHASE);
     S.dirty = true;
   }
+  // v43-vor: a draft has the garage cleared out (GARAGE.raeume): mower and cans stand in that draft's shed, without one beside the garage; they keep their places in
+  // the garage for when it is as today again. (The shed may be set a moment later than the garage is cleared: looked after twice a second.)
+  function raeumen(dt) {
+    if (GARAGE.frei === !!S.raus && (!S.raus || (S.rt = (S.rt || 0) + dt) < 0.5)) return;
+    S.rt = 0;
+    if (PHASE > PHN.bestand) return;
+    const hd = GARAGE.headOf(ALT),
+      D = QUESTS.things && QUESTS.things.CAN,
+      K = [
+        ['petrol', CANT],
+        ['diesel', D],
+      ].filter(k => k[1]);
+    if (!GARAGE.frei) {
+      const R = S.raus;
+      S.raus = null;
+      if (R.mower && M.mode === 'park' && dist2([M.x, M.y], R.wo.mower) < 0.4) {
+        [M.x, M.y] = ALT.toW(R.mower[0], R.mower[1]);
+        M.az = R.mower[2] + hd;
+        M.z = floorUnder(M.x, M.y, Z0 + 0.05);
+        settle();
+        pose();
+      }
+      for (const [k, T] of K)
+        if (R[k] && T.state === 'world' && dist2(T.pos, R.wo[k]) < 0.4) {
+          const w = ALT.toW(R[k][0], R[k][1]);
+          T.place(w[0], w[1], floorAt(w[0], w[1], Z0 + 0.1), R[k][2] - hd * RAD1);
+        }
+      S.home = GARAGE.home(PHASE);
+      S.dirty = true;
+      return;
+    }
+    const H = GARAGE.home(PHASE),
+      neu = !S.raus,
+      R = (S.raus = S.raus || { wo: {} }),
+      da = p => ALT.inside(...ALT.toL(p[0], p[1]));
+    if (
+      M.mode === 'park' &&
+      (neu ? da([M.x, M.y]) : R.mower && dist2([M.x, M.y], R.wo.mower) < 0.4) &&
+      dist2([M.x, M.y], H.mower) > 0.05
+    ) {
+      if (neu) R.mower = [...ALT.toL(M.x, M.y), M.az - hd];
+      mowerHome(PHASE);
+      R.wo.mower = [M.x, M.y];
+      markDirty(true);
+    }
+    for (const [k, T] of K)
+      if (T.state === 'world' && (neu ? da(T.pos) : R[k] && dist2(T.pos, R.wo[k]) < 0.4) && dist2(T.pos, H[k]) > 0.05) {
+        if (neu) R[k] = [...ALT.toL(T.pos[0], T.pos[1]), (T.yaw || 0) + hd * RAD1];
+        canHome(T, H[k]);
+        R.wo[k] = [T.pos[0], T.pos[1]];
+      }
+    S.home = H;
+    S.dirty = true;
+  }
   // the two cans where they stand in the world
   const kannen = () => [CANT, QUESTS.things && QUESTS.things.CAN].filter(T => T && T.state === 'world');
   // … its base comes and goes with it: once the floors are the new ones (GARAGE.n) what stood on them is set down
@@ -794,7 +848,8 @@ export const GPLAY = (() => {
         ? window.ORT.lies(x, y)
         : [...LAGE.nach(x, y), LAGE.PHI];
   function save() {
-    if (!S.loaded) return;
+    // (v43-vor: a proposal is only being looked at – its garden is not one's own yet)
+    if (!S.loaded || (window.GBAU && window.GBAU.geprobt)) return;
     S.dirty = false;
     const mp = merke(M.x, M.y),
       cp = merke(CANT.pos[0], CANT.pos[1]);
@@ -887,6 +942,7 @@ export const GPLAY = (() => {
     if (!S.loaded) return;
     GARAGE.on = on0();
     if (GARAGE.z !== S.gz) mitziehen();
+    raeumen(dt);
     // garten-umbau (V21u): or a draft moved the garage, took it down, brought it back
     if (PHASE !== S.ph || GARAGE.n !== S.gn) {
       const old = S.ph;

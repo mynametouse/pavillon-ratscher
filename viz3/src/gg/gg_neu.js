@@ -53,11 +53,41 @@ export const GGNEU = (() => {
       hin: GG => GG.tue('fertigung'),
     },
   ];
-  // V27a (Falko, 23.12.2026: „bestehende Bäume, wenn ich sie sehe, umsetzen … auch die Gebäude auf den Nachbargrundstücken … Bäume aller Couleur möchte ich
-  // setzen können, um erstmal den heutigen Stand hinzubekommen“)
-  const V27 = [
-    // v27-zusammen (Falko, 23.12.2026, 19:35: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden“): the answer first. The photo with
-    // the trees to pull is one click further, the first card of the shelf „Heute“
+  // V43 (Falko, 25.12.2026, 12:01: „Ich brauche eine Möglichkeit, deine Vorschläge umgesetzt im Spiel zu sehen“): the pictures are those of the window
+  // „Vorschläge“ (viz3/extra/natur-vor/dist/vor/)
+  const vor = id => () => BASE + 'vor/' + id + '.jpg';
+  const V43 = [
+    {
+      name: 'Vorschläge im Garten sehen',
+      satz: 'Anklicken, und er steht da: Wiese, Hecke, Licht, Farben',
+      bild: vor('alles'),
+      hin: () => window.GGVOR.oeffne(),
+    },
+    {
+      name: 'Garage an die Werkstatt',
+      satz: 'Drei Plätze zur Auswahl, die Betonplatte wird frei',
+      bild: vor('garage'),
+      hin: () => window.GGVOR.oeffne('garage'),
+    },
+    {
+      name: 'Was auf die Platte passt',
+      satz: 'Kleines Haus, Terrasse, Küche, Glashaus, Sauna oder Teehaus',
+      bild: vor('platte'),
+      hin: () => window.GGVOR.oeffne('platte'),
+    },
+    {
+      name: 'Garten genießen',
+      satz: 'Ohne Planung hindurchgehen und alles benutzen',
+      bild: vor('pause'),
+      hin: () => window.GGGENUSS.start(),
+    },
+    {
+      name: 'Vom Block zum Brett',
+      satz: 'Zwei Menschen bauen Bretter, von der Platte bis zum Paket',
+      bild: () => karte('bau', 'fert-fraese'),
+      hin: GG => GG.tue('fertigung'),
+    },
+    // v27-zusammen (Falko, 23.12.2026, 19:35: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden“)
     {
       name: 'Grenze verschieben',
       satz: 'Jede Ecke auf dem Luftbild ziehen, Länge und Fläche stehen dabei',
@@ -65,44 +95,12 @@ export const GGNEU = (() => {
       bild: () => (window.GGLUFT && window.GGLUFT.linienBild('grenze')) || BASE + 'luftbild/garten.jpg',
       hin: () => window.GGLUFT.oeffne('grenze'),
     },
-    {
-      name: 'Bäume, die schon dastehen',
-      satz: 'Art wählen und hinklicken, jede Krone lässt sich ziehen',
-      bild: () => BASE + 'natur/neu_baeume.jpg',
-      hin: GG => GG.bibliothek.zeige('bestand', 'Bäume von heute', 'bestandsbaum'),
-    },
-    {
-      name: 'Auch bei den Nachbarn',
-      satz: 'Werkstatt, Schuppen, Haus: anklicken und zurechtrücken',
-      bild: () => BASE + 'natur/neu_nachbarn.jpg',
-      hin: regal('bestand', 'Nachbarn'),
-    },
-    // v27-fenster, V27b (Falko, 23.12.2026: „aus Waldgartenperspektive … wie die Pflanzen untereinander interagieren … Also ich möchte mich auch von dem
-    // Garten ernähren können“)
-    {
-      name: 'Waldgarten: wer wem hilft',
-      satz: 'Linien im Bild von Pflanze zu Pflanze, und was noch fehlt',
-      bild: () => karte('gilde', 'apfel-gilde'),
-      hin: GG => GG.tue('miteinander'),
-    },
-    {
-      name: 'Vom Garten essen',
-      satz: 'Zwölf Teller zeigen, was in welchem Monat darauf liegt',
-      bild: () => karte('pflanze', 'apfel-topaz'),
-      hin: GG => GG.tue('essen'),
-    },
-    {
-      name: 'Pflanzinseln',
-      satz: 'Obstbaum, Beeren und Kräuter, die zusammengehören, mit einem Klick',
-      bild: () => GGSZBILD.url('insel-apfel', 'tag') || karte('gilde', 'zwetschen-gilde'),
-      hin: regal('ecken', 'Pflanzinseln'),
-    },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
-  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V27 and its name.
+  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V43 and its name.
   const LISTEN = [
-      { v: 'V27b', L: KANN },
-      { v: 'V27b', L: V27 },
+      { v: 'V43', L: KANN },
+      { v: 'V43', L: V43 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown

@@ -754,8 +754,10 @@ export const GBREGELN = (() => {
             'Zwei Bauten können nicht am selben Platz stehen – verschieben oder das andere Gebäude in der Draufsicht versetzen.'
           );
         else {
-          const d = polyDist(foot, b.foot);
-          if (d < 1 && !f.klein)
+          const d = polyDist(foot, b.foot),
+            // v43-vor: a roof open at both ends between two buildings is the covered way from one to the other
+            gang = typeOf(it) === 'werkschuppen' && o.zu === 'einzeln' && o.sl === 'offen' && o.sr === 'offen';
+          if (d < 1 && !f.klein && !gang)
             add(
               it.id,
               'hint',

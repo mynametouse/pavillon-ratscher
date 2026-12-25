@@ -11,6 +11,7 @@
 //                                       groß), k: the mixture; wand: lamps for the wall it stands at
 //       T = { typ, o, x, y, w, hx, hy, vor, fl, kern, name, d? }     fl: lies on the ground · linie: a fence, a gate · kern: the corner is nothing without it ·
 //       dach: a roof, things stand under it · um: it goes round a trunk · los: it stands in another thing on purpose (a gate in its arch)
+//   GBSZENEN.rezept({ id, baue(K) }, { g, k })   the layout of a recipe that is on no shelf (V43, gbau/gb_vor.js), with the same kit
 //   GBSZENEN.setze(L, { x, y, az }, U, { baum })  … at a place of the garden U: { items: [{ typ, x, y, az, o, i }], pflanzen, weg: [names left out], lv, text,
 //                                       bewegt }     baum: the tree it leans on (no other one is planted there)
 //   GBSZENEN.richtung(id, x, y, U)      the heading az the corner takes there by itself, and why: { az, wort }
@@ -511,7 +512,15 @@ export const GBSZENEN = (() => {
     if (!Z) return null;
     const key = id + '|' + g + '|' + k;
     if (MEMO.has(key)) return MEMO.get(key);
-    const K = kit(g, k + 1);
+    const L = rezept(Z, { g, k });
+    if (MEMO.size > 80) MEMO.delete(MEMO.keys().next().value);
+    MEMO.set(key, L);
+    return L;
+  }
+  // v43-vor: the layout of a recipe that is on no shelf (gbau/gb_vor.js): Z: { id, sucht?, baue(K) }
+  function rezept(Z, { g = 1, k = 0 } = {}) {
+    const id = Z.id,
+      K = kit(g, k + 1);
     Z.baue(K);
     const aus = new Set(entflechte(K.T, [], 3)),
       teile = K.T.filter(t => !aus.has(t));
@@ -534,10 +543,7 @@ export const GBSZENEN = (() => {
     }
     let r = 0.5;
     for (const t of teile) if (!t.ufer) for (const p of t.frei ? formP(t) : ecken(t)) r = max(r, hypot(p[0], p[1]));
-    const L = { id, g, k, teile, pflanzen: K.W, r: r2(r), fehlt: [...aus].map(t => t.name), sucht: Z.sucht, wand: K.A };
-    if (MEMO.size > 80) MEMO.delete(MEMO.keys().next().value);
-    MEMO.set(key, L);
-    return L;
+    return { id, g, k, teile, pflanzen: K.W, r: r2(r), fehlt: [...aus].map(t => t.name), sucht: Z.sucht, wand: K.A };
   }
   // the outline of a free form in the corner's frame
   const formP = t => GBFORM.umriss(t.o.f).map(p => [p[0] + t.x, p[1] + t.y]);
@@ -1283,6 +1289,7 @@ export const GBSZENEN = (() => {
     GROESSEN: ['klein', 'mittel', 'groß'],
     finde: id => BY.get(id) || null,
     baue,
+    rezept, // v43-vor
     setze,
     richtung,
     anker,

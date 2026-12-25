@@ -1,6 +1,7 @@
 // ===================== natur-fertigung 17: the board designed – size, wood, pattern, groove, edges (GGFBRETT) =====================
-// Falko: „die Saftrille, die Schweizer Kante und auch das Planfräsen“. The fold „Das Brett“ of the sheet: while a slider moves, the board itself hangs in the
-// picture beside the sheet, turned so that one sees what is being changed – the face for the wood and the groove, the lower edge for the bevel –, and below
+// V43 (Falko, 25.12.2026: „… ein Brett …, was da so in der Gegend rumschwebt. Das möchte ich auch ausblenden können“): it hangs there only when asked for.
+// Falko: „die Saftrille, die Schweizer Kante und auch das Planfräsen“. The fold „Das Brett“ of the sheet: while a slider moves, the board itself can hang in the
+// picture beside the sheet (S.zeig, a switch in the fold), turned so that one sees what is being changed – the face for the wood and the groove, the lower edge for the bevel –, and below
 // the section with its measures, the minutes at the router, the tools. What is chosen here is what the router mills. „Rüstblatt“ is one page to print.
 // V27c: the router takes boards up to 600 × 400 mm (FMASS.BRETT). What is larger is never cut down in silence: a sentence says so and what helps, the board
 // stays as it was until one chooses. „Einlegen“: typed measures at the fixed stop, or the radio probe – which would need a program of its own, and that is said.
@@ -26,6 +27,7 @@ export const GGFBRETT = (() => {
     { round, sin, max, min, tan, PI } = Math;
   const S = {
     an: false,
+    zeig: false, // V43: the board in the picture, off until one switches it on
     G: null,
     m: null,
     bild: null,
@@ -85,6 +87,7 @@ export const GGFBRETT = (() => {
         return `<i class="ffb-p" style="background:rgb(${c})"></i>`;
       };
     return `<div class="ffb"><div class="ffb-schnitt" data-bz="schnitt">${FFORM.querschnitt(B, { w: 344, h: 70 })}</div>
+<div class="gg-row">${knopf('zeig', S.zeig ? '0' : '1', S.zeig ? 'Großes Brett ausblenden' : 'Brett groß im Bild zeigen', S.zeig)}</div>
 <p class="ffb-kurz" data-bz="kurz">${kurz(B)}</p>
 <div class="gg-row">${FBLOCK.GROESSEN.map(g =>
       knopf('nimm', `${g.l}x${g.b}x${g.h}`, `${g.name} ${g.nenn}`, !zu && B.l === g.l && B.b === g.b && B.h === g.h)
@@ -157,6 +160,7 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
       ruestblatt();
       return false;
     }
+    if (k === 'zeig') return ((S.zeig = v === '1'), 'neu');
     if (k === 'mass' || k === 'nimm') {
       const [l, w, h] = v.split('x').map(Number);
       S.wunsch = null;
@@ -233,7 +237,7 @@ ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</spa
     markDirty(true);
   }
   function an(v) {
-    v = !!v;
+    v = !!v && S.zeig;
     if (S.an === v) return;
     S.an = v;
     if (v) {
