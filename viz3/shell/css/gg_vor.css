@@ -1,6 +1,8 @@
 /* v43-vor: the window „Vorschläge“ (#ggvor, viz3/src/gg/gg_vor.js) – the list with a picture for each, the page of one; and the names over the places (#ggvorsch).
    Place and frame come from .gg-fenster (css/gg_menue.css). */
 #p-3d>#ggvor{width:344px}
+/* (price and advice in the bar are the draft's: what is only shown here has its own in the window) */
+body[data-ggvor="1"] [data-gg="hinweise"],body[data-ggvor="1"] [data-gg="kosten"]{display:none}
 #ggvor button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
 #ggvor p,#ggvor ul,#ggvor dl,#ggvor dd,#ggvor h5{margin:0;padding:0}
 #ggvor .gg-inhalt{font:400 13px/1.42 var(--f-body)}

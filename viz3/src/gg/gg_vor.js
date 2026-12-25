@@ -15,8 +15,11 @@ import { markDirty, plain } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { MOTION } from '../render/render.js';
 import { P } from '../game/walkable.js';
+import { CAM3 } from '../game/player.js';
 import { toast } from '../audio/audio.js';
 import { WETTER } from '../wetter/wetter.js';
+import { CLOCK } from '../time/clock.js';
+import { DN } from '../time/daynight.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -214,8 +217,10 @@ export const GGVOR = (() => {
     if (!E) return false;
     S.E = E;
     S.baut = false;
-    licht(Q.stimmung || '');
+    licht(Q.stimmung || '', Q.uhr == null ? null : Q.uhr);
+    tor(E.K.some(([q]) => (GBVOR.finde(q) || {}).tor));
     zeichen(E);
+    S.fz = 6;
     render();
     if (!o.bleib) blick(neu || S.blick < 0 ? 0 : S.blick, neu);
     if (rahmen()) rahmen().neu();
@@ -249,6 +254,7 @@ export const GGVOR = (() => {
     } else {
       const [x, y, a, neig = -2] = B.f,
         [wx, wy] = LAGE.nach(x, y);
+      augen(true);
       G.ansicht('fuss', { x: wx, y: wy, sofort: true });
       P.yaw = P.body = LAGE.az(a);
       P.pitch = neig;
@@ -256,6 +262,33 @@ export const GGVOR = (() => {
     markDirty(true);
     render();
     return true;
+  }
+  // on foot one looks with one's own eyes, nobody's back stands before the thing; the way one likes to see it otherwise comes back
+  let sicht = null;
+  function augen(on) {
+    if (on === (sicht !== null)) return;
+    if (on) {
+      sicht = CAM3.want;
+      CAM3.want = false;
+    } else {
+      CAM3.want = sicht;
+      sicht = null;
+    }
+    document.body.dataset.view = CAM3.on ? '3' : '1';
+    markDirty(true);
+  }
+  // the garage's gate stands open while one looks at what is in it (nothing of it is kept)
+  let tore = null;
+  function tor(on) {
+    const L = (window.GPLAY || {}).leaves || [];
+    if (on === (tore !== null)) return;
+    if (on) {
+      tore = L.map(q => q.want);
+      for (const q of L) q.want = 1;
+    } else {
+      L.forEach((q, i) => (q.want = tore[i]));
+      tore = null;
+    }
   }
   const weich = t => t * t * (3 - 2 * t);
   function flug(dt) {
@@ -277,7 +310,7 @@ export const GGVOR = (() => {
     }
   }
   // ---------------------------------------------------------------- the light of a proposal ----------------------------------------------------------------
-  function licht(k) {
+  function licht(k, uhr = null) {
     if (S.licht === k) return;
     if (S.licht) {
       if (S.licht === 'regen') WETTER.preset(GGSTIMMUNG.S.wetter);
@@ -288,9 +321,30 @@ export const GGVOR = (() => {
     if (!k) return;
     const m = k === 'regen' ? 'mittag' : k;
     if (GGSTIMMUNG.cur !== m) GGSTIMMUNG.waehle(m);
+    if (uhr !== null) {
+      CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + Math.round(uhr * 60);
+      CLOCK.ui();
+      if (DN.active) DN.update(true);
+    }
     if (k === 'regen') {
       WETTER.preset('regen');
       WETTER.snap();
+    }
+  }
+  // its camp fires burn when it is shown in the evening or in the snow (gg/gg_feuer.js knows a fire once its thing is there: asked for a while, S.fz)
+  const LAGERFEUER = new Set(['lagerfeuer', 'feuerkorb', 'schwedenfeuer', 'feuerschale', 'kesselfeuer']);
+  function feuer(dt) {
+    const F = window.GGFEUER,
+      E = S.E;
+    if (!(S.fz > 0)) return;
+    S.fz -= dt;
+    if (!F || !E || !/^(abend|lampen|schnee)$/.test(S.licht)) return;
+    const M = new Map(E.items.map(it => [it.id, it]));
+    for (const q of F.Q.values()) {
+      const it = !q.brennt && M.get(q.id);
+      if (!it || it.typ !== 'ding' || !it.o.moebel || !LAGERFEUER.has(it.o.moebel[0].d)) continue;
+      if (!q.holz) F.einlegen(q.key);
+      F.anzuenden(q.key);
     }
   }
   // ---------------------------------------------------------------- names over places, lines on the ground ----------------------------------------------------------------
@@ -543,6 +597,7 @@ ${Q.var ? `<div class="gv-var" role="group" aria-label="Ausführung">${Q.var.map
     heuteWeg();
     zeichen(null);
     licht('');
+    tor(false);
     zeigeGrund();
     render();
   }
@@ -573,6 +628,8 @@ ${Q.var ? `<div class="gv-var" role="group" aria-label="Ausführung">${Q.var.map
     heuteWeg();
     zeichen(null);
     licht('');
+    tor(false);
+    augen(false);
     GBAU.probe(null);
     document.body.dataset.ggvor = '';
     render();
@@ -583,6 +640,7 @@ ${Q.var ? `<div class="gv-var" role="group" aria-label="Ausführung">${Q.var.map
   KERN.tick(dt => {
     if (!S.an) return;
     flug(dt);
+    feuer(dt);
     schilderStellen();
   }, 'gg/gg_vor');
   // somebody takes the camera, another draft is opened, the plan was read anew, the mode ends

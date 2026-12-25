@@ -1,0 +1,5 @@
+# natur-vor: „Vorschläge“ im Garten sehen (gg/gg_vor.js); die Nachbarn: Ecken (derselbe Bausatz), die Garage in einem Entwurf, der Entwurf selbst
+natur_vor
+natur_szenen
+garten_umbau
+garten_rahmen

@@ -1059,10 +1059,15 @@ const headOf = G => {
 function schuppen(G) {
   const m = G.toW(2, 2),
     d = it => Math.hypot(it.x - m[0], it.y - m[1]),
-    it = ((window.GBAU && window.GBAU.state.items) || []).filter(q => q.typ === 'schuppen' && d(q) < 14).sort((a, b) => d(a) - d(b))[0], // prettier-ignore
+    it = ((window.GBAU && window.GBAU.state.items) || []).filter(q => q.typ === 'schuppen' && d(q) < 45).sort((a, b) => d(a) - d(b))[0], // prettier-ignore
     o = {};
-  for (const [k, l] of Object.entries({ mower: [4.75, 1.6], petrol: [4.6, 0.7], diesel: [4.6, 0.35] })) {
-    const w = it ? [it.x, it.y] : G.toW(...l);
+  const a = it ? (it.az * Math.PI) / 180 : 0;
+  for (const [k, l, q] of [
+    ['mower', [4.75, 1.6], 0],
+    ['petrol', [4.6, 0.7], 0.55],
+    ['diesel', [4.6, 0.35], 0.8],
+  ]) {
+    const w = it ? [it.x + Math.sin(a) * q, it.y + Math.cos(a) * q] : G.toW(...l);
     o[k] = [w[0], w[1], it ? 0.1 : 0, it ? it.az : headOf(G)];
   }
   return o;

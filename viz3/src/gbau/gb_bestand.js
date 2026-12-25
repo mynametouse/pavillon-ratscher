@@ -1009,7 +1009,7 @@ export const GBBEST = (() => {
     for (const k of KEYS) {
       const B = BUILD[k];
       if (!B) continue;
-      let c = norm(want[k]);
+      let c = norm(want[k], k);
       if (c && c.weg && !WEG_OK.has(k)) c = c.dx || c.dy || c.da ? Object.assign(c, { weg: false }) : null;
       // garten-bestand2: one that does not stand in reality is away whatever the draft says
       const e = BFEHLT.has(k) ? Object.assign({ dx: 0, dy: 0, da: 0 }, c, { weg: true }) : c,

@@ -4,7 +4,7 @@
 // garage 0 … 4 × 0 … 4, the brook in the north, the workshop −5.6 … 1.2 × −28.5 … −26 in the south; w is where a thing looks (0 up, 90 right, 180 down, 270 left, towards the evening sun).
 //   id, kap (its chapter), nr (its number in the list of the 25th), name, kurz (under its name in the list), satz (what one sees), bringt [2 … 3 short lines], acht (what to look out for),
 //   dazu [€ from, to, what] what the planner's own list does not know (a move, loose things) – everything else is priced by that list, so that window and bar say the same –, arbeit;
-//   var [{ id, name, satz? }] forms to choose from; mit [ids] what it is built on; stimmung: the light it is shown in (gg/gg_stimmung.js) or 'regen'; blick [{ name, v: [x, y, z, distance, height °, from where °] | f: [x, y, looks to °, pitch °] }], or a function of the variant; baue(K, variant)
+//   var [{ id, name, satz? }] forms to choose from; mit [ids] what it is built on; stimmung: the light it is shown in (gg/gg_stimmung.js) or 'regen', uhr: at this hour of that day; tor: the garage's gate stands open; blick [{ name, v: [x, y, z, distance, height °, from where °] | f: [x, y, looks to °, pitch °] }], or a function of the variant; baue(K, variant)
 //   alle: [[id, variant]] all of it together
 export const GBVORDAT = (() => {
   const KAPITEL = [
@@ -17,7 +17,7 @@ export const GBVORDAT = (() => {
   ];
   // the covered way between the workshop's annex and the garage: one roof line with it, clear sheets, slabs on the ground
   const DURCHGANG = { w: 2.5, d: 2.6, h: 2.1, dach: 'pult', neig: 6, ueb: 0.1, zu: 'einzeln', sv: 'offen', sh: 'platten', sl: 'offen', sr: 'offen', licht: 'ganz', boden: 'platten' }; // prettier-ignore
-  const GARAGE = { neben: [4.35, -28, 0], gang: [5.95, -28, 0], hinter: [-0.9, -31.4, 90] };
+  const GARAGE = { neben: [4.35, -28, 0], gang: [5.95, -28, 0], hinter: [-0.9, -31.6, 90] };
   // from the garage's own corner (its door looks up) to the drawing
   const inGarage = v => {
     const [mx, my, h] = GARAGE[v] || GARAGE.neben,
@@ -54,9 +54,10 @@ export const GBVORDAT = (() => {
         ['licht'],
       ],
       blick: [
-        { name: 'Von oben', v: [-1, -5, 0, 52, 44, 215] },
-        { name: 'Vom Tor', v: [0, 6, 0.5, 30, 22, 20] },
-        { name: 'Zu Fuß', f: [-3.4, 5.4, 190, -3] },
+        { name: 'Von oben', v: [-1, -7, 0, 50, 42, 215] },
+        { name: 'Vom Tor', f: [1.9, 20.4, 188, -3] },
+        { name: 'Vom Haus', f: [-3.4, 5.6, 190, -3] },
+        { name: 'Am Werkhof', f: [-0.8, -20.6, 176, -3] },
       ],
     },
     // ---------------------------------------------------------------- the garage and its slab ----------------------------------------------------------------
@@ -103,7 +104,7 @@ export const GBVORDAT = (() => {
             ],
       baue(K, v) {
         K.garage(...GARAGE[v]);
-        K.versetze('h:kram', ...(v === 'hinter' ? [-9.6, -29.6] : [6.4, -31.2]));
+        if (v !== 'hinter') K.raeumt('h:kram'); // (tarpaulins, sacks and rubble beside the annex: they can only go)
         if (v === 'gang') K.fest('werkschuppen', 2.65, -27.3, 0, DURCHGANG);
       },
     },
@@ -122,10 +123,11 @@ export const GBVORDAT = (() => {
       acht: 'Blech hält keinen Frost ab. Leim im Winter mit nach Hause nehmen, Öllappen in den Blecheimer vor die Tür.',
       arbeit: 'Ein Wochenende zu zweit.',
       mit: ['garage'],
+      tor: true,
       blick: (v, da) => {
         const G = inGarage(da.garage),
-          [x, y, w] = G(2, 7.6, 180),
-          [x2, y2, w2] = G(0.95, 3.35, 160);
+          [x, y, w] = G(2, 6.4, 180),
+          [x2, y2, w2] = G(1.55, 3.5, 176);
         return [
           { name: 'Durchs Tor', f: [x, y, w, -5] },
           { name: 'Drinnen', f: [x2, y2, w2, -9] },
@@ -170,8 +172,9 @@ export const GBVORDAT = (() => {
       ],
       blick: [
         { name: 'Von Westen', v: [2, 2, 1, 12.5, 17, 252] },
-        { name: 'Vom Bungalow', v: [2, 2, 1, 14, 22, 38] },
-        { name: 'Zu Fuß', f: [-4.2, 0.6, 76, -2] },
+        { name: 'Von Süden', v: [2, 2, 1, 14, 20, 205] },
+        { name: 'Zu Fuß', f: [-4.4, 0.4, 74, -1] },
+        { name: 'Blick von dort', f: [0.5, 2, 262, -4] },
       ],
       baue(K, v) {
         if (v === 'terrasse') {
@@ -226,9 +229,9 @@ export const GBVORDAT = (() => {
       frei: true, // (nothing has to be bought for it, whatever the list says for seed)
       arbeit: 'Zweimal im Jahr ein halber Tag mit Sense oder Balkenmäher.',
       blick: [
-        { name: 'Von oben', v: [-1.5, -9.5, 0, 34, 52, 200] },
-        { name: 'Zu Fuß', f: [-1.2, -1.6, 176, -7] },
-        { name: 'Von der Bank', f: [-10.4, -11.6, 74, -4] },
+        { name: 'Von oben', v: [-1.5, -9, 0, 28, 50, 204] },
+        { name: 'Zu Fuß', f: [0.2, -1.5, 181, -8] },
+        { name: 'Von der Bank', f: [-10.0, -11.7, 78, -5] },
       ],
       baue(K) {
         const W = (P, art) => K.form('wiese-frei', P, { wiese: art }, 0, true, { kern: true });
@@ -247,6 +250,11 @@ export const GBVORDAT = (() => {
         );
         W([[3.9, -8.2], [4.5, -10.0], [4.4, -13.4], [3.2, -16.9], [1.2, -17.4], [0.8, -14.2], [1.5, -10.7], [3.1, -10.0]], 'bunt'); // prettier-ignore
         W([[6.9, -10.0], [8.3, -9.9], [8.5, -10.8], [9.3, -12.3], [9.8, -15.0], [9.2, -17.6], [6.5, -17.3], [5.7, -15.2], [6.5, -11.6]], 'hoch'); // prettier-ignore
+        // mown: the way to the workshop, a round way to the west with a seat, a short one to the east
+        const M = P => K.weg(P, 1.15, 'gras', 'weich', { kern: true });
+        M([[0.2, -1.0], [0.0, -4.0], [0.1, -8.0], [0.0, -11.0], [-0.1, -13.5], [-0.5, -16.5], [-0.9, -19.0]]); // prettier-ignore
+        M([[-7.6, -0.6], [-8.0, -3.2], [-8.4, -6.6], [-9.5, -9.6], [-10.2, -12.0], [-9.2, -15.4], [-6.4, -16.9], [-2.6, -17.6], [-1.2, -18.0]]); // prettier-ignore
+        M([[0.9, -7.3], [3.2, -7.4], [5.1, -8.8], [5.3, -12.0], [4.9, -15.4], [3.4, -18.0], [0.4, -18.4]]); // prettier-ignore
         // the widest place of the round way: a trunk to sit on, looking into the meadow and to the west
         K.stell(['stammbank', 'halbstammbank'], -10.35, -11.9, 80);
         K.stell(['insektenhaus', 'vogeltraenke'], -8.75, -12.9, 20);
@@ -267,15 +275,15 @@ export const GBVORDAT = (() => {
       acht: 'Wildgehölze wurzelnackt im November pflanzen, dann kosten sie zwei bis vier Euro das Stück.',
       arbeit: 'Ein Wochenende im Herbst.',
       blick: [
-        { name: 'Von oben', v: [-1, -9, 0, 44, 46, 205] },
-        { name: 'Durch den Bogen', f: [-0.9, -14.6, 180, -2] },
+        { name: 'Von oben', v: [-1, -9, 0, 42, 46, 205] },
+        { name: 'Durch den Bogen', f: [-0.7, -14.2, 182, -3] },
         { name: 'Vom Feuerplatz', f: [-3.4, 8.4, 188, -2] },
       ],
       baue(K) {
         const H = (P, art, b) => K.form('hecke-frei', P, { hecke: art, h: art === 'wild' ? 1.9 : 0.6 }, b, false);
         H([[-12.9, -18.3], [-9.6, -18.4], [-5.8, -18.7], [-2.7, -19.3]], 'wild', 1.5); // prettier-ignore
         H([[0.9, -19.4], [4.0, -18.9], [7.2, -19.2], [9.7, -20.4]], 'wild', 1.5); // prettier-ignore
-        K.bau(['rosenbogen'], -0.9, -19.4, 0, { w: 1.7 }, { kern: true });
+        K.fest('rosenbogen', -0.9, -19.4, 0, { w: 1.7 });
         // the dwelling's southern edge: a low border one looks over
         K.beet([[-7.6, -0.4], [-4.6, -0.5], [-1.9, -0.2], [-1.7, -1.3], [-4.6, -1.6], [-7.4, -1.5]], 'stauden', 'weich', { kern: true }); // prettier-ignore
         // … and lavender beside the way in
@@ -300,16 +308,18 @@ export const GBVORDAT = (() => {
       nr: 20,
       name: 'Am Bach sitzen',
       kurz: 'Ein halber Stamm unter der Weide',
-      satz: 'Eine Bank aus einem halben Stamm unter der Weide, flache Steine bis ans Wasser.',
+      satz: 'Eine Bank aus einem halben Stamm unter der Weide, flache Steine bis ans Wasser. Die alten Platten kommen weg, dort blüht es.',
       bringt: ['Der kühlste Platz im Sommer', 'Braucht nur einen Stamm und ein paar Steine'],
       acht: 'In den zehn Metern am Bach nur, was kein Hochwasser fortträgt. Nichts davon festbetonieren.',
       arbeit: 'Ein Tag zu zweit.',
       blick: [
-        { name: 'Von oben', v: [-2.6, 26.6, 0, 13, 38, 195] },
-        { name: 'Zu Fuß', f: [-3.6, 23.6, 24, -9] },
+        { name: 'Zu Fuß', f: [-3.5, 22.4, 20, -9] },
+        { name: 'Von der Bank', f: [-2.9, 25.7, 24, -14] },
+        { name: 'Von oben', v: [-2.8, 25.4, 0, 10, 42, 172] },
       ],
       baue(K) {
-        K.ecke('bachbank', -2.9, 26.0, 22, { g: 1, k: 1 });
+        K.raeumt('h:terrasse');
+        K.ecke('bachbank', -2.9, 25.9, 22, { g: 1, k: 1 });
       },
     },
     {
@@ -325,8 +335,9 @@ export const GBVORDAT = (() => {
       arbeit: 'Ein Nachmittag.',
       stimmung: 'abend',
       blick: [
-        { name: 'Zu Fuß', f: [-6.4, 2.0, 268, -1] },
-        { name: 'Von oben', v: [-9, 1.6, 0, 15, 30, 70] },
+        { name: 'Von der Bank', f: [-7.9, 1.7, 262, 0] },
+        { name: 'Zu Fuß', f: [-4.6, 3.4, 252, -4] },
+        { name: 'Von oben', v: [-10.5, 1.4, 0, 16, 34, 74] },
       ],
       baue(K) {
         K.ecke('abendbank', -8.3, 1.7, 268, { g: 1, k: 2 });
@@ -378,10 +389,12 @@ export const GBVORDAT = (() => {
       dazu: [110, 250, 'vierzehn Solarlaternen'],
       arbeit: 'Eine Stunde.',
       stimmung: 'lampen',
+      uhr: 21.75,
       blick: [
-        { name: 'Zu Fuß', f: [0.6, 14.2, 186, -3] },
-        { name: 'Von oben', v: [-0.5, -2, 0, 36, 36, 200] },
-        { name: 'An der Werkstatt', f: [0.4, -16.6, 184, -3] },
+        { name: 'Zu Fuß', f: [0.1, 1.4, 183, -5] },
+        { name: 'Am Tor', f: [2.2, 20.2, 188, -5] },
+        { name: 'Von oben', v: [-0.5, -4, 0, 34, 40, 200] },
+        { name: 'An der Werkstatt', f: [-0.6, -14.8, 184, -4] },
       ],
       baue(K) {
         const L = [[0.9, 19.0, 90], [3.2, 16.4, 270], [0.9, 13.2, 90], [3.6, 9.0, 250], [1.2, 6.9, 110], [-1.1, 2.4, 90], [-0.8, -1.6, 90], [0.4, -5.6, 260], [-0.5, -9.9, 90], [0.3, -13.9, 270], [-2.1, -17.0, 90], [0.2, -21.4, 270], [-3.4, -23.4, 120]]; // prettier-ignore
@@ -401,12 +414,14 @@ export const GBVORDAT = (() => {
       dazu: [100, 250, 'Feuerkorb und Stühle'],
       arbeit: 'Ein Nachmittag.',
       stimmung: 'schnee',
+      uhr: 16.75,
       blick: [
-        { name: 'Zu Fuß', f: [0.2, 9.4, 236, -4] },
-        { name: 'Von oben', v: [-2.4, 7.4, 0.5, 19, 28, 30] },
+        { name: 'Zu Fuß', f: [-9.2, 4.0, 74, -6] },
+        { name: 'Vom Bungalow', f: [2.6, 8.8, 246, -6] },
+        { name: 'Von oben', v: [-3.4, 6.4, 0.5, 17, 28, 236] },
       ],
       baue(K) {
-        K.ecke('winter', -4.6, 5.4, 270, { g: 1, k: 0 });
+        K.ecke('winter', -4.6, 5.4, 270, { g: 1, k: 5 }); // (k 5: bulbs on the string)
       },
     },
     // ---------------------------------------------------------------- the working yard ----------------------------------------------------------------
@@ -421,9 +436,9 @@ export const GBVORDAT = (() => {
       acht: 'Nicht in den Weg des Rollwagens stellen.',
       arbeit: 'Ein Tag, aus eigenem Holz.',
       blick: [
-        { name: 'Zu Fuß', f: [-3.4, -18.8, 232, -7] },
-        { name: 'Von oben', v: [-4.2, -23, 0.5, 15, 30, 55] },
-        { name: 'Von der Bank', f: [-6.9, -20.6, 136, -6] },
+        { name: 'Zu Fuß', f: [-3.2, -19.4, 236, -9] },
+        { name: 'Von oben', v: [-4.8, -22.6, 0.5, 12, 34, 62] },
+        { name: 'Von der Bank', f: [-6.6, -20.9, 136, -7] },
       ],
       baue(K) {
         K.bau(['hirnplatz'], -6.0, -21.4, 45, { w: 3.4, d: 2.9 }, { boden: true });
@@ -444,9 +459,9 @@ export const GBVORDAT = (() => {
       acht: 'Vor dem Auspuff einen Meter Luft lassen und oben offen halten.',
       arbeit: 'Ein Tag.',
       blick: [
-        { name: 'Vom Hof', v: [-6.5, -27, 0.6, 13, 18, 335] },
-        { name: 'Zu Fuß', f: [-6.6, -21.2, 190, -4] },
-        { name: 'Am Gewächshaus', f: [4.6, 1.6, 98, -4] },
+        { name: 'Vom Hof', f: [-4.6, -21.0, 214, -4] },
+        { name: 'Von oben', v: [-7.4, -26.8, 0.6, 10, 46, 62] },
+        { name: 'Am Gewächshaus', f: [5.2, 1.4, 104, -7] },
       ],
       baue(K) {
         const Z = (P, o) => K.form('zaun-frei', P, o, 0.2, false);
