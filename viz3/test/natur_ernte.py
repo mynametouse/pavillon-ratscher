@@ -274,7 +274,7 @@ with lib.browser() as b:
         # what the plates look like: one of each kind, close by, in the bungalow
         E("(() => { const p = GGERNTEKUECHE.B.imHaus(1.36, 1.28, 0.14); P.x = p.x; P.y = -p.z; P.feet = 0.14; })(); 0"); steps(4); namen = []
         for name, L, h in (('kuchen', [('apfel', 1.4)], 15), ('brot', [('schnittlauch', 0.03), ('petersilie', 0.03)], 18), ('tee', [('minze', 0.07)], 16), ('pell', [('kartoffel', 1.2), ('schnittlauch', 0.03)], 12), ('salat', [('salat', 0.4), ('gurke', 0.4), ('radieschen', 0.15)], 12), ('ei', [('mangold', 0.4), ('zwiebel', 0.15)], 9)):
-            korb(L); E(f"CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {h} * 60; GGKOCHEN.vor('bungalow'); 0"); bis("GGKOCHEN.zustand().zeigt", 90); g = J("GGKOCHEN.koche(0, true)"); steps(3); namen.append([name, g and g['name'], J("GGKOCHEN.zustand().vorschlaege")])
+            korb(L); E(f"CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {h} * 60; GGKOCHEN.vor('bungalow'); 0"); steps(14); bis("GGKOCHEN.zustand().zeigt", 90); g = J("GGKOCHEN.koche(0, true)"); steps(3); namen.append([name, g and g['name'], J("GGKOCHEN.zustand().vorschlaege")])
             if g: bild('teller_' + name, "(() => { const t = GGKORB.L[GGKORB.L.length - 1], h = P.yaw * Math.PI / 180; GAME.view(t.x - Math.sin(h) * 0.42, t.y - Math.cos(h) * 0.42, t.z + 0.4, P.yaw, -42, 44); })()")
             E(weg); steps(2)
         print('     ', json.dumps(namen, ensure_ascii=False), flush=True); ck('cake, bread, tea, potatoes, salad, eggs: each of them can be made', all(q[1] for q in namen), json.dumps(namen, ensure_ascii=False))

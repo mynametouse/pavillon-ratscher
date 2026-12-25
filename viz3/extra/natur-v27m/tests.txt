@@ -1,14 +1,7 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V41: Korb abstellen und daraus kochen
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V41: Korb abstellen und daraus kochen. Zweite Runde: was gg_korb.js und seine Prüfung berühren; alles andere
+# (natur_ernte:ernte, natur_haus1, natur_haus2:bilder, garten_bestand, natur_verweilen, natur_erleben:film,tempo, natur_ordnung, natur_menue:nur,weg,fuss,
+# natur_fertigung:durch) lief mit c2bc25f03 in Lauf 51684468802
 natur_ernte:korb
 natur_ernte:kuechen
-natur_ernte:ernte
 natur_ernte:vorrat,feuer
-natur_haus1
-natur_haus2:bilder
-garten_bestand
-natur_verweilen
-natur_erleben:film,tempo
 natur_geniessen
-natur_ordnung
-natur_menue:nur,weg,fuss
-natur_fertigung:durch
