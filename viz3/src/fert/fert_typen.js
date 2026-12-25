@@ -8,13 +8,19 @@ import { FLEIT } from './fert_leitung.js';
 import { FZELLE } from './fert_mod_zelle.js';
 import { FMBLOCK } from './fert_mod_block.js';
 import { FMSTROM } from './fert_mod_strom.js';
+import { FMWERK } from './fert_mod_handwerk.js';
+import { FMPLATZ } from './fert_mod_platz.js';
+import { FPRESSE } from './fert_presse.js';
+import { FWAGEN } from './fert_wagen.js';
+import { MODFORM } from '../werk/mod_form.js';
+import { MODMOEBEL } from '../werk/mod_moebel.js';
 import { VSWERK } from '../vs/vs_werk.js';
 import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FERTIGUNG = (() => {
   const TAG = '23.12.2026',
     ANN = `Angenommen, ${TAG}`,
     r2 = v => Math.round(v * 100) / 100,
-    { round } = Math;
+    { round, PI } = Math;
   const f = (art, x0, x1, y0, y1) => ({ art, r: [r2(x0), r2(x1), r2(y0), r2(y1)] });
   const L = [];
   const mach = (id, name, rang, text, x) => L.push(Object.assign({ id, name, rang, text }, x));
@@ -31,10 +37,10 @@ export const FERTIGUNG = (() => {
     { minuten: 15, werkzeug: ['Bandmaß', 'Kreide'], leute: 1, art: 'messen', fest: null }
   );
   const aufbau = (z, teile, phasen, schritte) => ({ z, teile, phasen, schritte: [PLATZ, ...schritte] });
-  // several nets with their places as one still picture: [[net, part, [x, y, z], turn about z, turn about x]]
+  // several nets with their places as one still picture: [[net, part, [x, y, z], turn about z, turn about x, turn about y (a lever thrown over)]]
   function lege(S) {
     const R = {};
-    for (const [netze, teil, p = [0, 0, 0], dz = 0, dx = 0] of S)
+    for (const [netze, teil, p = [0, 0, 0], dz = 0, dx = 0, dy = 0] of S)
       for (const [k, g] of Object.entries(netze)) {
         const [t, s] = k.split(':');
         if (t !== teil) continue;
@@ -43,11 +49,15 @@ export const FERTIGUNG = (() => {
           cz = Math.cos(dz),
           sz = Math.sin(dz),
           cx = Math.cos(dx),
-          sx = Math.sin(dx);
+          sx = Math.sin(dx),
+          cy = Math.cos(dy),
+          sy = Math.sin(dy);
         for (let i = 0; i < g.pos.length; i += 3) {
-          // three's frame: first the hinge about x, then the turn about the upright axis, then the shift
-          const dreh = (x, y, z) => {
-              const Y = y * cx - z * sx,
+          // three's frame: first the lever, then the hinge about x, then the turn about the upright axis, then the shift
+          const dreh = (a, b, z) => {
+              const x = a * cy + b * sy,
+                y = b * cy - a * sy,
+                Y = y * cx - z * sx,
                 Z = y * sx + z * cx;
               return [x * cz + Z * sz, Y, -x * sz + Z * cz];
             },
@@ -367,17 +377,47 @@ export const FERTIGUNG = (() => {
       ),
     }
   );
+  // a table beside it for what comes and what is done
+  const ablage = o => !!o && o.ablage === 'ja',
+    ABLAGE = [
+      {
+        k: 'ablage',
+        name: 'Tisch daneben',
+        def: 'nein',
+        opt: [
+          { id: 'nein', name: 'ohne' },
+          { id: 'ja', name: 'mit Tisch', text: 'für Bretter vorher und nachher' },
+        ],
+      },
+    ],
+    tischMit = (o, L) => {
+      const N = FNETZ.neu();
+      N.teil('fest');
+      FMPLATZ.tisch(N, o);
+      FMPLATZ.bretter(N, L);
+      return N.fertig();
+    };
   mach(
     'fert-tauchbad',
     'Tauchbad für Öl',
     'oel',
     'Zwei Bretter auf einmal ins Öl, daneben tropfen sie ab, und das Öl läuft zurück. Deckel zu, wenn niemand taucht.',
     {
-      masse: () => ({ w: 1.28, d: 0.6, h: 1.25 }),
-      frei: () => ({ flaechen: vorn(1.28, 0.6), op: [0, 0.8], ein: [0.4, 0.3], aus: [-0.4, 0.3], lang: 0.6 }),
-      technik: () => tech({ kg: 45, preis: [280, 750] }),
-      netze: () => ruhe('tauchbad', () => lege([[FZELLE.tauchbad(), 'fest', [0, 0.005, 0]]])),
-      cols: [[-0.63, 0.63, -0.26, 0.26, 0, 0.92]],
+      wahl: ABLAGE,
+      // (V42: with the little table beside it, as the scene has it – bath and table round one middle)
+      masse: o => ({ w: ablage(o) ? 2.24 : 1.28, d: 0.6, h: 1.25 }),
+      frei: o => ({ flaechen: vorn(ablage(o) ? 2.24 : 1.28, 0.6), op: [0, 0.8], ein: [0.4, 0.3], aus: [-0.4, 0.3], lang: 0.6 }), // prettier-ignore
+      technik: o => tech(ablage(o) ? { kg: 68, preis: [320, 840] } : { kg: 45, preis: [280, 750] }),
+      netze: o =>
+        ruhe('tauchbad' + ablage(o), () =>
+          ablage(o)
+            ? lege([
+                [FZELLE.tauchbad(), 'fest', [0.48, 0.005, 0]],
+                [tischMit({ w: 0.8, d: 0.6, h: 0.9 }, [[0, 0.07, 0.9]]), 'fest', [-0.72, 0, 0]],
+              ])
+            : lege([[FZELLE.tauchbad(), 'fest', [0, 0.005, 0]]])
+        ),
+      cols: o => (ablage(o) ? [[-0.15, 1.11, -0.26, 0.26, 0, 0.92], [-1.12, -0.32, -0.3, 0.3, 0, 0.92]] : [[-0.63, 0.63, -0.26, 0.26, 0, 0.92]]), // prettier-ignore
       auf: kurz(
         0.5,
         'Gestell und Wanne unten',
@@ -423,14 +463,31 @@ export const FERTIGUNG = (() => {
       masse: o => ({ w: r2(FMBLOCK.KISTE(kisteN(o)).w + 0.06), d: 0.7, h: 0.75 }),
       frei: o => {
         const w = FMBLOCK.KISTE(kisteN(o)).w;
-        return { flaechen: vorn(w, 0.7), op: [0, 0.8], ein: [0, 0.3], aus: [0, 0.3], lang: 0.6 };
+        return kisteN(o) > 12
+          ? { flaechen: [...vorn(w, 0.7), f('aus', w / 2, w / 2 + 2.6, -0.32, 0.32)], op: [0, 0.8], ein: [w / 2, 0], aus: [w / 2, 0], lang: 0.6 } // prettier-ignore
+          : { flaechen: vorn(w, 0.7), op: [0, 0.8], ein: [0, 0.3], aus: [0, 0.3], lang: 0.6 };
       },
       technik: o => tech({ kg: kisteN(o) > 12 ? 48 : 28, preis: kisteN(o) > 12 ? [120, 240] : [60, 130] }),
       netze: o =>
         ruhe('kiste' + kisteN(o), () => {
           const n = kisteN(o),
-            K = FMBLOCK.KISTE(n),
-            N = FMBLOCK.kiste({ n });
+            K = FMBLOCK.KISTE(n);
+          // V42: the big one is another box: its insert comes in at the end, on wheels (as in the scene, gg/gg_fs_oel.js)
+          if (n > 12) {
+            const [leer, L, Q] = FMPLATZ.grosseKiste(),
+              { GO } = FMPLATZ.GROSS;
+            return lege([
+              [leer, 'fest'],
+              [leer, 'front'],
+              [L, 'klappe', [0, K.d / 2, GO + 0.12]],
+              [L, 'deckel', [0, -K.d / 2 - 0.008, K.z0 + K.h]],
+              [Q, 'fest'],
+              ...[-0.245, 0.245].map(x => [Q, 'knopf', [x, K.d / 2, 0.152]]),
+              [Q, 'tuer', [K.w / 2, -K.d / 2 + K.wand + 0.002, GO + 0.001]],
+              ...[0.2, 0.48].map(z => [Q, 'hebel', [K.w / 2, K.d / 2, GO + z]]),
+            ]);
+          }
+          const N = FMBLOCK.kiste({ n });
           return lege([
             [N, 'fest'],
             [N, 'front'],
@@ -438,7 +495,7 @@ export const FERTIGUNG = (() => {
             [N, 'deckel', [0, -K.d / 2 - 0.008, K.z0 + K.h]],
           ]);
         }),
-      cols: [[-0.62, 0.62, -0.33, 0.33, 0, 0.74]],
+      cols: o => [[-FMBLOCK.KISTE(kisteN(o)).w / 2, FMBLOCK.KISTE(kisteN(o)).w / 2, -0.33, 0.33, 0, 0.74]],
       auf: kurz(
         0.3,
         'Kasten',
@@ -512,19 +569,36 @@ export const FERTIGUNG = (() => {
             { id: 'ja', name: 'vier Bretter', text: 'mit Anschlag, alle in einem Gang' },
           ],
         },
+        ...ABLAGE,
       ],
-      masse: o => (breit(o) ? { w: 1.26, d: 1.02, h: 1.4 } : { w: 0.82, d: 0.8, h: 1.3 }),
-      frei: o => ({ flaechen: vorn(breit(o) ? 1.24 : 0.8, breit(o) ? 1.02 : 0.8), op: [0, 0.8], lang: 0.6 }),
-      technik: o =>
-        tech(
+      masse: o =>
+        breit(o) ? { w: ablage(o) ? 2.43 : 1.26, d: 1.02, h: 1.4 } : { w: ablage(o) ? 1.99 : 0.82, d: 0.8, h: 1.3 },
+      frei: o => ({ flaechen: vorn(breit(o) ? 1.24 : 0.8, breit(o) ? 1.02 : 0.8).map(q => (ablage(o) ? f('person', q.r[0] - 0.585, q.r[1] + 0.585, q.r[2], q.r[3]) : q)), op: [ablage(o) ? -0.585 : 0, 0.8], lang: 0.6 }), // prettier-ignore
+      technik: o => {
+        const m = ablage(o) ? 1 : 0;
+        return tech(
           breit(o)
-            ? { kw: 0.2, volt: 230, db: 55, kg: 62, preis: [1900, 4200] }
-            : { kw: 0.15, volt: 230, db: 55, kg: 34, preis: [700, 1700] }
-        ),
+            ? { kw: 0.2, volt: 230, db: 55, kg: 62 + 26 * m, preis: [1900 + 40 * m, 4200 + 90 * m] }
+            : { kw: 0.15, volt: 230, db: 55, kg: 34 + 26 * m, preis: [700 + 40 * m, 1700 + 90 * m] }
+        );
+      },
       netze: o =>
-        ruhe('laser' + breit(o), () =>
-          lege([[FZELLE.laser({ breit: breit(o) }), 'fest', [0, breit(o) ? 0.057 : 0.057, 0]]])
-        ),
+        ruhe('laser' + breit(o) + ablage(o), () => {
+          const L = [[FZELLE.laser({ breit: breit(o) }), 'fest', [ablage(o) ? -0.585 : 0, 0.057, 0]]];
+          if (ablage(o))
+            L.push([
+              tischMit({ w: 1.1, d: 0.62, h: 0.8 }, [[-0.275, 0.08, 0.8], [-0.278, 0.083, 0.83], [0.275, 0.08, 0.8]]), // prettier-ignore
+              'fest',
+              breit(o) ? [0.655, 0.187, 0] : [0.435, 0.077, 0],
+            ]);
+          return lege(L);
+        }),
+      cols: o => {
+        const m = ablage(o) ? 0.585 : 0,
+          [w, d] = breit(o) ? [0.63, 0.51] : [0.41, 0.4],
+          t = breit(o) ? [0.105, 1.205, -0.123, 0.497] : [-0.115, 0.985, -0.233, 0.387];
+        return [[-w - m, w - m, -d, d, 0, 1.3], ...(m ? [[...t, 0, 0.83]] : [])];
+      },
       auf: kurz(
         0.755,
         'Tisch und Filter',
@@ -581,16 +655,51 @@ export const FERTIGUNG = (() => {
       ),
     }
   );
+  const band = o => !!o && o.band === 'ja';
   mach(
     'fert-kamera',
     'Prüfplatz mit Kamera',
     'regal',
     'Zukunft: Streiflicht von beiden Seiten, eine Kamera von oben. Sie zeigt Risse, offene Fugen und Schleifkringel; ob das Brett gut ist, entscheidet ein Mensch.',
     {
-      masse: () => ({ w: 0.96, d: 0.62, h: 1.52 }),
-      frei: () => ({ flaechen: vorn(0.96, 0.62), op: [0, 0.8], lang: 0.6 }),
-      technik: () => tech({ kw: 0.1, volt: 230, kg: 32, preis: [1200, 3800] }),
-      netze: () => ruhe('kamera', () => lege([[FZELLE.kamera(), 'fest']])),
+      wahl: [
+        {
+          k: 'band',
+          name: 'Zuführung',
+          def: 'nein',
+          opt: [
+            { id: 'nein', name: 'von Hand' },
+            { id: 'ja', name: 'Förderband', text: 'vier Meter, schiebt schlechte zur Seite' },
+          ],
+        },
+      ],
+      masse: o => (band(o) ? FMPLATZ.masse('band') : { w: 0.96, d: 0.62, h: 1.52 }),
+      frei: o =>
+        band(o)
+          ? { flaechen: [f('person', -1.3, 0.8, 0.815, 1.65)], op: [-0.8, 1.2], lang: 0.6 }
+          : { flaechen: vorn(0.96, 0.62), op: [0, 0.8], lang: 0.6 },
+      technik: o =>
+        tech(
+          band(o)
+            ? { kw: 0.3, volt: 230, kg: 96, preis: [1700, 5300] }
+            : { kw: 0.1, volt: 230, kg: 32, preis: [1200, 3800] }
+        ),
+      netze: o =>
+        ruhe('kamera' + band(o), () => {
+          if (!band(o)) return lege([[FZELLE.kamera(), 'fest']]);
+          const N = FNETZ.neu(),
+            [x, y] = FMPLATZ.mitte('band');
+          FMPLATZ.band(N);
+          FMPLATZ.bretter(N, [
+            [-0.62, 0.44, FMPLATZ.BAND.z],
+            [0.9, 0, FMPLATZ.BAND.z],
+          ]);
+          return lege([
+            [FZELLE.kamera(), 'fest', [-x, -y, 0]],
+            [N.fertig(), 'fest', [-x, -y, 0]],
+          ]);
+        }),
+      cols: o => (band(o) ? [[-1.98, 1.98, -0.05, 0.46, 0, 0.92], [-0.48, 0.48, -0.1, 0.51, 0, 1.52], [-1.17, -0.43, 0.48, 0.815, 0, 0.8]] : [[-0.48, 0.48, -0.31, 0.31, 0, 1.52]]), // prettier-ignore
       auf: kurz(
         0.7,
         'Rahmen unten',
@@ -657,10 +766,708 @@ export const FERTIGUNG = (() => {
       ),
     }
   );
+  // ---------------------------------------------------------------- V42: what else stands at the places of the workshop ----------------------------------------------------------------
+  // Falko, 25.12.2026: „Auch diese ganzen Trockenschränke und Wässerschränke und so weiter müssen ja irgendwo stehen … Das hilft mir nicht für die spätere Planung.“ The nets are those
+  // of the scenes (fert/fert_mod_platz.js, fert_mod_handwerk.js, fert_mod_block.js, fert_wagen.js), in the frame of their scene; the middle of the ground they take is the zero of the thing
+  const { TISCH: WT } = FMWERK,
+    am = (k, S) => {
+      const [x, y] = FMPLATZ.mitte(k);
+      return lege(S.map(([n, t, p = [0, 0, 0], ...r]) => [n, t, [p[0] - x, p[1] - y, p[2]], ...r]));
+    },
+    // rectangles of the scene in the frame of the thing: the floor it needs, what one cannot walk through
+    rahmen = (k, L) => L.map(([art, x0, x1, y0, y1]) => { const [x, y] = FMPLATZ.mitte(k); return f(art, x0 - x, x1 - x, y0 - y, y1 - y); }), // prettier-ignore
+    fest = (k, L) => L.map(([x0, x1, y0, y1, z0, z1]) => { const [x, y] = FMPLATZ.mitte(k); return [x0 - x, x1 - x, y0 - y, y1 - y, z0, z1]; }), // prettier-ignore
+    vor = (k, x, y) => { const [a, b] = FMPLATZ.mitte(k); return [r2(x - a), r2(y - b)]; }, // prettier-ignore
+    male = fn => {
+      const N = FNETZ.neu();
+      N.teil('fest');
+      fn(N);
+      return N.fertig();
+    },
+    // boards on their long edge between the pins of the trolley
+    imWagen = N => {
+      N.stoff('matt');
+      for (let k = 0; k < 5; k++)
+        for (let i = 0; i < 8; i++)
+          if ((k * 5 + i * 3) % 11 !== 4 && (k * 3 + i) % 5 !== 2) {
+            const x = -0.49 + i * 0.14,
+              z = 0.163 + k * 0.345;
+            N.quader(x - 0.015, x + 0.015, -0.199, 0.199, z, z + 0.25, (i + k) % 3 ? '#94633a' : '#85552c', { f: 0.002 }); // prettier-ignore
+          }
+    },
+    // a glue-up: panels on each other, their edges a little lighter or darker
+    platten = (N, l, w, z0, n, d = 0.018) => {
+      N.stoff('matt');
+      for (let i = 0; i < n; i++)
+        N.quader(-l / 2, l / 2, -w / 2, w / 2, z0 + i * d, z0 + (i + 1) * d - 0.0006, i % 2 ? '#b98d58' : '#a97c49', { f: 0 }); // prettier-ignore
+    },
+    // the vacuum behind a table and its hose; its mouth is where the scenes have it (gg/gg_fs_tisch.js)
+    MUND = [0.5, -0.618, 0.34],
+    AUG = 'Angenommen für Selbstbau, 25.12.2026';
+  mach(
+    'fert-schleifbank',
+    'Schleifbank mit Sauger',
+    'schleif',
+    'Ein fester Tisch mit rutschfester Matte. Hier wird von Hand gefräst, geschliffen und nachgeschliffen. Der Sauger steht dahinter und hängt am Schleifer.',
+    {
+      masse: () => FMPLATZ.masse('schleifbank'),
+      frei: () => ({ flaechen: rahmen('schleifbank', [['person', -0.62, 0.46, 0.33, 1.25]]), op: vor('schleifbank', 0, 0.75), ein: vor('schleifbank', -0.4, 0), aus: vor('schleifbank', 0.4, 0), lang: 0.6 }), // prettier-ignore
+      technik: () => tech({ kw: 1.4, volt: 230, db: 80, kg: 52, preis: [180, 520], quelle: AUG }),
+      netze: () =>
+        ruhe('schleifbank', () => {
+          const T = FMWERK.tisch(),
+            z = WT.h + WT.matte;
+          return am('schleifbank', [
+            [T, 'tisch'],
+            [T, 'matte'],
+            [T, 'sauger'],
+            [FNETZ.grob(() => FMWERK.schleifer()), 'schleifer', [0.2, 0.05, z]],
+            [male(N => FMPLATZ.schlauch(N, [[0.2, -0.16, z + 0.047], [0.2, -0.27, z + 0.06], [0.27, -0.38, z + 0.03], [0.38, -0.45, 0.72], [0.49, -0.5, 0.52], [0.5, -0.545, 0.413], MUND])), 'fest'], // prettier-ignore
+          ]);
+        }),
+      cols: fest('schleifbank', [
+        [-0.55, 0.55, -0.33, 0.33, 0, 0.9],
+        [0.33, 0.71, -1.06, -0.63, 0, 0.42],
+      ]),
+      auf: kurz(
+        0.856,
+        'Gestell und Sauger',
+        'Platte, Matte, Schleifer',
+        'Ein schweres Gestell aus Kantholz, damit nichts zittert. Der Sauger steht hinter dem Tisch, sein Schlauch kommt von oben ans Werkzeug.',
+        'Die Platte liegt auf Hüfthöhe. Auf der Matte bleibt das Brett ohne Zwingen liegen.',
+        {
+          w1: 'Das Gestell verschrauben und hinstellen, wo Licht von der Seite kommt. Den Sauger dahinter stellen.',
+          a1: 'Der Tisch wackelt nicht, wenn man sich darauf stützt.',
+          f1: 'Zu niedrig bauen. Nach zehn Brettern merkt man es im Rücken.',
+          w2: 'Die Platte aufschrauben, die Matte zuschneiden und auflegen, den Schlauch anstecken.',
+          a2: 'Der Schlauch reicht bis in jede Ecke des Bretts.',
+          f2: 'Die Matte festkleben. Sie muss man ausklopfen können.',
+          t3: 'Probe schleifen',
+          w3: 'Ein Reststück schleifen und mit der Lampe flach darüber leuchten.',
+          a3: 'Kein Staub bleibt liegen, das Brett rutscht nicht.',
+          f3: 'Ohne Absaugung schleifen.',
+          s3: 'Eichenstaub schadet der Lunge: Sauger an, Maske auf, im Freien oder bei offenem Tor.',
+        }
+      ),
+    }
+  );
+  const trocknen = o => (['regal', 'ohne'].includes(o.mit) ? o.mit : 'spitzen'),
+    OELRAUM = { w: 1.15, d: 0.6, h: 1.75 }, // the rack of the scenes
+    rack = S => MODMOEBEL.trockenregal(S, { boeden: 12 }, OELRAUM);
+  mach(
+    'fert-oeltisch',
+    'Öltisch',
+    'oel',
+    'Hier wird geölt: Tisch, Wanne und Rolle. Daneben trocknen die Bretter auf Leisten mit Spitzen oder im Regal, Luft kommt an beide Seiten.',
+    {
+      wahl: [
+        {
+          k: 'mit',
+          name: 'Zum Trocknen',
+          def: 'spitzen',
+          opt: [
+            { id: 'spitzen', name: 'Gestell mit Spitzen', text: '8 Bretter, selbst gebaut' },
+            { id: 'regal', name: 'Trockenregal', text: '24 Bretter, auf Rollen' },
+            { id: 'ohne', name: 'nichts', text: 'nur der Tisch' },
+          ],
+        },
+      ],
+      masse: o => FMPLATZ.masse('oeltisch:' + trocknen(o)),
+      frei: o => {
+        const k = 'oeltisch:' + trocknen(o),
+          x1 = { spitzen: 1.78, regal: 1.8, ohne: 0.8 }[trocknen(o)];
+        return { flaechen: rahmen(k, [['person', trocknen(o) === 'regal' ? -1 : -0.8, x1, 0.36, 1.2]]), op: vor(k, 0, 0.75), ein: vor(k, 0.6, 0.1), aus: vor(k, x1 - 0.4, 0.2), lang: 0.6 }; // prettier-ignore
+      },
+      technik: o =>
+        Object.assign(
+          tech({
+            kg: { spitzen: 58, regal: 86, ohne: 46 }[trocknen(o)],
+            preis: { spitzen: [110, 240], regal: [200, 520], ohne: [60, 160] }[trocknen(o)],
+            quelle: AUG,
+          }),
+          { plaetze: { spitzen: 8, regal: 24, ohne: 0 }[trocknen(o)] }
+        ),
+      netze: o =>
+        ruhe('oeltisch' + trocknen(o), () => {
+          const art = trocknen(o),
+            W = FMPLATZ.walze(),
+            [w, x, a] = art === 'regal' ? [1.55, -0.375, -0.85] : [1.9, 0, -0.6]; // (a: the tray)
+          return am('oeltisch:' + art, [
+            [
+              male(N => {
+                FMPLATZ.tisch(N, { w, d: 0.72 }, x, 0);
+                FMPLATZ.bretter(N, [[-0.02, 0.06, 0.95]]);
+                if (art !== 'spitzen') return;
+                FMPLATZ.gestell(N, 0.398, 1.5, 0.1);
+                FMPLATZ.bretter(N, FMPLATZ.STOCK.filter((_, i) => i !== 2 && i < 7).map(z => [1.5, 0.1, z])); // prettier-ignore
+              }),
+              'fest',
+            ],
+            [FMWERK.spitzen(0.398), 'spitzen', [-0.02, 0.06, 0.95]],
+            [FMPLATZ.wanne(), 'w', [a, 0.02, 0.9]],
+            [W, 'rolle', [a, -0.06, 0.9 + 0.02 + FMPLATZ.RR]],
+            [W, 'griff', [a, -0.06, 0.9 + 0.02 + FMPLATZ.RR]],
+            [FMBLOCK.dose(), 'dose', [a + 0.02, -0.25, 0.9]],
+          ]);
+        }),
+      moebel: o => (trocknen(o) === 'regal' ? [[rack, ...vor('oeltisch:regal', 1.2, 0)]] : []),
+      cols: o => fest('oeltisch:' + trocknen(o), [trocknen(o) === 'regal' ? [-1.15, 0.4, -0.36, 0.36, 0, 0.95] : [-0.95, 0.95, -0.36, 0.36, 0, 0.95], ...{ spitzen: [[1.24, 1.76, -0.12, 0.32, 0, 1.46]], regal: [[0.62, 1.78, -0.3, 0.3, 0, 1.75]], ohne: [] }[trocknen(o)]]), // prettier-ignore
+      auf: kurz(
+        0.862,
+        'Gestelle',
+        'Platte, Wanne und Rolle',
+        'Ein Tisch auf vier Beinen, daneben das Gestell zum Trocknen. Beide stehen weg von Säge und Schleifer: Staub klebt im frischen Öl.',
+        'Auf der Platte liegen Leisten mit Spitzen, die das Brett kaum berühren. So kann man es gleich umdrehen und die andere Seite ölen.',
+        {
+          w1: 'Tisch und Trockengestell nebeneinander aufstellen, einen Schritt Platz davor.',
+          a1: 'Das Gestell steht im Schatten und trocken.',
+          f1: 'Neben die Schleifbank stellen.',
+          w2: 'Leisten, Wanne und Rolle auf die Platte legen, die Dose mit Deckel für ölige Tücher daneben.',
+          a2: 'Vom Tisch zum Gestell ist es ein Handgriff, kein Weg.',
+          f2: 'Bretter flach aufeinander trocknen lassen. Sie kleben und werden fleckig.',
+          t3: 'Ein Brett ölen',
+          w3: 'Dünn auftragen, nach einer Viertelstunde abwischen, auf die Spitzen legen.',
+          a3: 'Am nächsten Tag ist die Fläche matt und trocken.',
+          f3: 'Ölige Tücher zusammengeknüllt liegen lassen.',
+          z3: ['Tuch', 'Rolle'],
+          s3: 'Tücher mit Leinöl können sich selbst entzünden: ausbreiten oder in die geschlossene Blechdose.',
+        }
+      ),
+    }
+  );
+  const haube = o => (o.art === 'haube' ? 'haube' : 'regal');
+  mach(
+    'fert-waesserhaube',
+    'Wässerplatz',
+    'schleif',
+    'Vor dem letzten Schleifen werden die Bretter nass gemacht, damit sich die Fasern aufrichten. Sie stehen dabei im Regal oder unter einer Haube mit Nebel.',
+    {
+      wahl: [
+        {
+          k: 'art',
+          name: 'Wie',
+          def: 'regal',
+          opt: [
+            { id: 'regal', name: 'Regal und Sprühflasche', text: '24 Bretter' },
+            { id: 'haube', name: 'Haube mit Nebel', text: 'mit Trockenwagen, 40 Bretter' },
+          ],
+        },
+      ],
+      masse: o => FMPLATZ.masse('wasser:' + haube(o)),
+      frei: o =>
+        haube(o) === 'haube'
+          ? { flaechen: rahmen('wasser:haube', [['person', -0.75, 0.75, 0.53, 1.75]]), op: vor('wasser:haube', 0, 1.1), ein: vor('wasser:haube', 0, 0.4), aus: vor('wasser:haube', 0, 0.4), lang: 0.6 } // prettier-ignore
+          : { flaechen: rahmen('wasser:regal', [['person', -0.7, 0.6, 0.36, 1.3]]), op: vor('wasser:regal', 0, 0.8), ein: vor('wasser:regal', 0, 0.2), aus: vor('wasser:regal', 0, 0.2), lang: 0.6 }, // prettier-ignore
+      technik: o =>
+        Object.assign(
+          tech(
+            haube(o) === 'haube'
+              ? { kw: 0.1, volt: 230, kg: 74, preis: [460, 1320], quelle: AUG }
+              : { kg: 42, preis: [160, 410], quelle: AUG }
+          ),
+          { plaetze: haube(o) === 'haube' ? 40 : 24 }
+        ),
+      netze: o =>
+        ruhe('wasser' + haube(o), () => {
+          if (haube(o) === 'regal') {
+            const F = FMPLATZ.flasche();
+            return am('wasser:regal', [
+              [male(N => FMPLATZ.hocker(N, -0.98, 0.42, 0.6)), 'fest'],
+              [F, 'f', [-1.03, 0.47, 0.825]],
+              [F, 'hebel', [-1.03, 0.47, 0.825]],
+              [FMBLOCK.eimer(), 'eimer', [-0.95, 0.03, 0]],
+            ]);
+          }
+          const H = FMPLATZ.haube(),
+            { NB, NV } = FMPLATZ.HAUBE,
+            // (the curtain pushed together at its fixed end)
+            auf = Object.fromEntries(Object.entries(H).filter(([k]) => k.startsWith('folie:')).map(([k, g]) => [k, Object.assign({}, g, { pos: g.pos.map((v, i) => (i % 3 ? v : v * 0.14)) })])), // prettier-ignore
+            y = NB.y + 0.045;
+          return am('wasser:haube', [
+            [H, 'fest'],
+            [H, 'hahn', NV],
+            [auf, 'folie', [-NB.x + 0.02, y, 0]],
+            [H, 'stab', [-NB.x + 0.16, y, 0]],
+            [FZELLE.wagen({ n: 0 }), 'fest'],
+            [male(imWagen), 'fest'],
+          ]);
+        }),
+      moebel: o => (haube(o) === 'regal' ? [[rack, ...vor('wasser:regal', 0, 0)]] : []),
+      cols: o => fest('wasser:' + haube(o), haube(o) === 'haube' ? [[-0.8, 0.8, -0.5, 0.52, 0, 2.04], [1.02, 1.34, -0.5, 0.12, 0, 0.36]] : [[-0.58, 0.58, -0.3, 0.3, 0, 1.75], [-1.14, -0.82, 0.26, 0.58, 0, 0.6]]), // prettier-ignore
+      auf: kurz(
+        0.3,
+        'Rahmen unten',
+        'Fächer oder Haube',
+        'Wasser tropft hier auf den Boden. Er darf nass werden, und niemand rutscht aus: Splitt oder raue Platten sind richtig.',
+        'Im Regal liegen die Bretter auf schmalen Leisten. Unter der Haube rollt der ganze Trockenwagen in den Nebel, die Folie hält ihn zusammen.',
+        {
+          w1: 'Den Platz neben der Schleifbank wählen und den Rahmen hinstellen.',
+          a1: 'Wasser läuft weg von den Maschinen und ihren Kabeln.',
+          f1: 'Auf Holzboden stellen.',
+          w2: 'Regal oder Haube aufsetzen, Wasser bereitstellen. An der Haube Düsen, Rohr und Pumpe anschließen.',
+          a2: 'Der Nebel ist fein, es laufen keine Tropfen über die Bretter.',
+          f2: 'Steckdose und Pumpe in den Nebel stellen.',
+          t3: 'Einmal wässern',
+          w3: 'Alle Bretter von beiden Seiten nass machen und trocknen lassen, bis sich die Fläche rau anfühlt.',
+          a3: 'Beide Seiten werden gleich nass, sonst wölbt sich das Brett.',
+          f3: 'Mit dem Wasser sparen. Halb nass heißt fleckig.',
+          s3: 'Strom und Wasser: Die Pumpe hängt an einer Leitung mit Fehlerstromschutz.',
+        }
+      ),
+    }
+  );
+  mach(
+    'fert-raeucherschrank',
+    'Räucherschrank',
+    'oel',
+    'Der ganze Trockenwagen rollt hinein, Tür zu. Ein kleiner Lüfter verteilt das Gas, so wird die Eiche überall gleich dunkel. Nur draußen, weit weg vom Haus.',
+    {
+      masse: () => FMPLATZ.masse('schrank'),
+      frei: () => ({ flaechen: rahmen('schrank', [['person', -0.75, 0.75, 0.5, 1.9]]), op: vor('schrank', 0, 1.2), ein: vor('schrank', 0, 0.3), aus: vor('schrank', 0, 0.3), lang: 0.6 }), // prettier-ignore
+      technik: () => Object.assign(tech({ kw: 0.02, volt: 230, kg: 105, preis: [300, 900], quelle: AUG }), { plaetze: 40 }), // prettier-ignore
+      netze: () =>
+        ruhe('raeucherschrank', () => {
+          const S = FMPLATZ.schrank(),
+            { CB, CT, CH, CK, FL } = FMPLATZ.SCHRANK,
+            T = [-CT.b / 2, CB.y1 + 0.001, CB.b + 0.004], // the hinge
+            an = (x, y, z) => [T[0] + x, T[1] + y, T[2] + z];
+          return am('schrank', [
+            [S, 'fest'],
+            [S, 'taste', [CK[0], CK[1], CK[2] + 0.02]],
+            [S, 'tuer', T],
+            [S, 'fluegel', an(FL[0], FL[1] + 0.016, FL[2])],
+            ...CH.map(h => [S, 'hebel', an(CT.b - 0.055, CT.d, h - CB.b), 0, 0, PI / 2]), // (thrown over: it is shut)
+          ]);
+        }),
+      cols: fest('schrank', [[-0.575, 0.575, -1.045, 0.49, 0, 2.09]]),
+      auf: kurz(
+        0.5,
+        'Boden und Rampe',
+        'Wände, Tür und Lüfter',
+        'Ein Boden mit einer flachen Rampe davor, damit der Wagen ohne Ruck hineinrollt. Er steht eben auf festem Grund.',
+        'Wände aus Sperrholz, die Fugen verklebt, die Tür mit Dichtung und zwei Hebeln. Durch die Scheibe sieht man, wie dunkel es schon ist.',
+        {
+          w1: 'Den Boden ausrichten, Rampe davor, mit dem leeren Wagen einmal hinein- und hinausrollen.',
+          a1: 'Der Wind trägt das Gas weg von Haus, Terrasse und Nachbarn.',
+          f1: 'Den Schrank in eine Halle stellen.',
+          w2: 'Wände, Decke und Tür anschrauben, alle Fugen dichten, den Lüfter hinter die Scheibe hängen.',
+          a2: 'Mit einer Lampe innen und im Dunkeln: Nirgends scheint Licht heraus.',
+          f2: 'Beschläge aus Messing oder Kupfer nehmen. Ammoniak frisst sie an.',
+          t3: 'Räuchern',
+          w3: 'Wagen hinein, Schale mit Salmiakgeist auf den Boden, Tür zu, Lüfter an. Am nächsten Tag öffnen und eine halbe Stunde warten.',
+          a3: 'Atemschutz mit Filter K, dichte Brille, Handschuhe.',
+          f3: 'Hineingehen, bevor das Gas abgezogen ist.',
+          m3: 40,
+          s3: 'Salmiakgeist und seine Dämpfe verätzen Augen und Lunge. Nur draußen, nie allein, Kinder und Tiere fern.',
+        }
+      ),
+    }
+  );
+  mach(
+    'fert-fraestisch',
+    'Frästisch',
+    'fraes',
+    'Der Fräser steht fest, das Brett wird darüber geschoben. Vier Anschläge halten die Saftrille überall gleich weit vom Rand. Links und rechts warten die Bretter auf kleinen Wagen.',
+    {
+      masse: () => FMPLATZ.masse('fraestisch'),
+      frei: () => ({ flaechen: rahmen('fraestisch', [['person', -1.1, 1.1, 0.39, 1.2]]), op: vor('fraestisch', 0, 0.75), ein: vor('fraestisch', -1, 0.2), aus: vor('fraestisch', 1, 0.2), lang: 0.6 }), // prettier-ignore
+      technik: () => tech({ kw: 1.8, volt: 230, db: 88, kg: 78, preis: [250, 700], quelle: AUG }),
+      netze: () =>
+        ruhe('fraestisch', () => {
+          const N = FMPLATZ.fraestisch(0.005);
+          FMPLATZ.stopps(N, 0.398, 0.25, 0.02);
+          FMPLATZ.schlauch(N, [[0, -0.29, 0.62], [0, -0.42, 0.6], [0.1, -0.55, 0.52], [0.3, -0.56, 0.47], [0.47, -0.53, 0.45], [0.5, -0.545, 0.413], MUND]); // prettier-ignore
+          const F = N.fertig(),
+            A = FMPLATZ.ablagewagen(0.72);
+          return am('fraestisch', [
+            [F, 'fest'],
+            [FMWERK.tisch(), 'sauger'],
+            [A, 'fest', [-0.99, 0.2, 0]],
+            [A, 'fest', [0.99, 0.2, 0]],
+            [male(N2 => FMPLATZ.bretter(N2, [[-0.99, 0.2, 0.72], [-0.985, 0.2, 0.75], [-0.99, 0.203, 0.78], [0.99, 0.2, 0.72]])), 'fest'], // prettier-ignore
+          ]);
+        }),
+      cols: fest('fraestisch', [
+        [-0.6, 0.69, -0.38, 0.34, 0, 0.95],
+        [-1.28, -0.7, 0, 0.4, 0, 0.8],
+        [0.7, 1.28, 0, 0.4, 0, 0.75],
+        [0.33, 0.71, -1.06, -0.63, 0, 0.42],
+      ]),
+      auf: kurz(
+        0.88,
+        'Gestell, Motor und Sauger',
+        'Platte und Anschläge',
+        'Ein Gestell aus Kantholz, darin ein Kasten mit dem Motor. Der Sauger zieht die Späne nach unten weg.',
+        'Eine glatte Platte mit Nuten. In ihnen schiebt man die Anschläge, bis die Rille den richtigen Abstand hat.',
+        {
+          w1: 'Gestell verschrauben, Motor in den Kasten hängen, Sauger dahinter anschließen.',
+          a1: 'Der rote Schalter ist mit dem Knie zu erreichen.',
+          f1: 'Den Schalter hinten anbringen.',
+          w2: 'Platte aufschrauben, den Einsatz bündig legen, die vier Anschläge einsetzen.',
+          a2: 'Ein Brett gleitet darüber, ohne an der Kante des Einsatzes zu haken.',
+          f2: 'Den Einsatz zu tief setzen. Jede Rille bekommt dann eine Stufe.',
+          t3: 'Probe fräsen',
+          w3: 'Erst drei Millimeter tief, dann nachstellen. Immer gegen die Drehrichtung schieben.',
+          a3: 'Die Rille ist überall gleich weit vom Rand.',
+          f3: 'Mit der Drehrichtung schieben. Der Fräser reißt das Brett weg.',
+          s3: 'Finger nie über den Fräser. Brille und Gehörschutz auf.',
+        }
+      ),
+    }
+  );
+  // the carts of the film (fert/fert_wagen.js): there +y is the way they go, here one stands at the bar
+  const RECHEN = o => o.rechen === 'ja',
+    HUBY = 0.112; // (the lifting table's pedal reaches out: so far off its middle)
+  mach(
+    'fert-rollwagen',
+    'Rollwagen für Bretter',
+    'trocken',
+    'Trägt vierzig Bretter von Platz zu Platz. Aus Sperrholz und vier Lenkrollen selbst gebaut, zwei mit Bremse.',
+    {
+      wahl: [
+        {
+          k: 'rechen',
+          name: 'Oben',
+          def: 'nein',
+          opt: [
+            { id: 'nein', name: 'glatte Böden' },
+            { id: 'ja', name: 'Rechen', text: 'für nasse und geölte Bretter' },
+          ],
+        },
+      ],
+      masse: () => ({ w: 0.51, d: 1.04, h: 0.97 }),
+      frei: () => ({ flaechen: vorn(0.6, 1.04, 0.8), op: [0, 0.95], lang: 0.6 }),
+      technik: o => tech({ kg: RECHEN(o) ? 27 : 24, preis: RECHEN(o) ? [95, 210] : [80, 180], quelle: AUG }),
+      netze: o =>
+        ruhe('rollwagen' + RECHEN(o), () => lege([[FWAGEN.ding('bretter', { rechen: RECHEN(o) }), 'fest', [0, 0, 0], PI]])), // prettier-ignore
+      auf: kurz(
+        0.17,
+        'Rollen und Boden',
+        'Stützen, Böden, Griff',
+        'Vier große Rollen mit weichem Gummi laufen auch über Fugen. Zwei haben eine Bremse.',
+        'Zwei Böden auf Stützen, an beiden Enden ein Rohr zum Schieben. Mit Rechen stehen nasse Bretter auf der Kante, ohne sich zu berühren.',
+        {
+          t1: 'Rollen anschrauben',
+          w1: 'Den Boden umdrehen und die vier Rollen anschrauben, die mit Bremse an eine Seite.',
+          a1: 'Alle vier berühren den Boden.',
+          f1: 'Kleine harte Rollen nehmen. Sie bleiben in jeder Fuge stehen.',
+          w2: 'Stützen und Böden verschrauben, Griffrohre in ihre Halter stecken, nach Bedarf den Rechen aufsetzen.',
+          a2: 'Der Griff ist auf Höhe der Hüfte.',
+          f2: 'Den oberen Boden zu hoch bauen. Beladen kippt er.',
+          t3: 'Probe schieben',
+          w3: 'Mit vierzig Brettern beladen und einmal um jede Ecke der Werkstatt schieben.',
+          a3: 'Er fährt überall durch, ohne dass man etwas wegräumt.',
+          f3: 'Auf Kies fahren. Er braucht Platten oder festen Boden.',
+        }
+      ),
+    }
+  );
+  mach(
+    'fert-hubtisch',
+    'Hubtisch auf Rollen',
+    'leim',
+    'Der fertige Block wiegt über einen halben Zentner. Mit dem Hubtisch fährt ihn einer allein vom Leimtisch in die Säge, ein Fußhebel pumpt ihn hoch.',
+    {
+      masse: () => ({ w: 0.5, d: 0.93, h: 0.97 }),
+      frei: () => ({ flaechen: vorn(0.6, 0.93, 0.8), op: [0, 0.9], lang: 0.8 }),
+      technik: () => tech({ kg: 48, preis: [180, 420], quelle: 'Angenommen aus Angeboten für 150 bis 300 kg Traglast, 25.12.2026' }), // prettier-ignore
+      netze: () => ruhe('hubtisch', () => lege([[FWAGEN.ding('block'), 'fest', [0, -HUBY, 0], PI]])),
+      auf: kurz(
+        0.16,
+        'Fahrgestell',
+        'Schere und Tisch',
+        'Ein Rahmen aus Stahl auf vier Rollen, zwei davon lenken. Er braucht festen, ebenen Boden.',
+        'Eine Schere hebt den Tisch, der Fußhebel pumpt, ein Hebel am Griff lässt ihn langsam ab. Zwei Rundhölzer liegen darauf, über sie rollt der Block hinüber.',
+        {
+          w1: 'Auspacken, Rollen prüfen, einmal leer durch die Werkstatt fahren.',
+          a1: 'Er läuft leicht und bleibt mit der Bremse stehen.',
+          f1: 'Auf Rasen oder Kies fahren.',
+          w2: 'Den Griff anschrauben, Öl prüfen, zehnmal auf und ab pumpen.',
+          a2: 'Oben sinkt er nicht von allein.',
+          f2: 'Unter den gehobenen Tisch greifen.',
+          t3: 'Höhe der Säge merken',
+          w3: 'An die Säge fahren, bis zur Schiene hochpumpen und die Höhe am Rahmen anzeichnen.',
+          a3: 'Der Block rollt eben hinüber, ohne Stufe.',
+          f3: 'Den Block einseitig auflegen. Der Wagen kippt.',
+          s3: 'Bremse zu, bevor der Block bewegt wird. Finger weg von der Schere.',
+        }
+      ),
+    }
+  );
+  // ---- the glue place, as each way of gluing has it ----
+  const leimArt = o => (['rahmen', 'geraet', 'presse'].includes(o.art) ? o.art : 'zwingen'),
+    LB = { l: 0.8, w: 0.27, n: 10, d: 0.018 }, // the block: panels 80 cm long
+    BALKEN = art => FPRESSE.wo(art, LB.l * 1000),
+    { ZW } = FMBLOCK,
+    PM = FPRESSE.M;
+  // what stands behind the table: panels on their stand, the bucket beside it
+  const vorrat = () => [
+    [FMBLOCK.bock(0.8, LB.w, 0.5), 'bock', [0, -1.36, 0], PI / 2],
+    [male(N => N.mit(FNETZ.an(0, -1.36, 0), () => platten(N, LB.l, LB.w, 0.5, 9))), 'fest'],
+    [FMBLOCK.eimer(), 'eimer', [-0.8, 0.22, 0]],
+  ];
+  // the frame with ten rods on the table that is as high as h
+  function pressrahmen(h, x0 = 0) {
+    const z = h + FMBLOCK.AUFBAU,
+      t = LB.n * LB.d,
+      O = FMBLOCK.oben(),
+      S = FMBLOCK.stange(2 * (PM.balken + PM.laengs[1] + PM.platte) + t),
+      ob = z + t,
+      R = [
+        [FMBLOCK.unten(LB.w, LB.l * 1000), 'unten', [x0, 0, h - FMBLOCK.TISCH.h]],
+        [male(N => N.mit(FNETZ.an(x0, 0, 0), () => platten(N, LB.l, LB.w, z, LB.n))), 'fest'],
+        [O, 'platte', [x0, 0, ob]],
+        ...[-1, 1].map(v => [O, 'laengs', [x0, v * LB.w * PM.q, ob + PM.platte]]),
+      ];
+    for (const x of BALKEN('rahmen')) {
+      const y = ob + PM.platte + PM.laengs[1];
+      R.push([O, 'balken', [x0 + x, 0, y]]);
+      for (const v of [-1, 1]) R.push([S, 'stange', [x0 + x, v * PM.y, h]], [S, 'scheibe', [x0 + x, v * PM.y, y + PM.balken]], [S, 'mutter', [x0 + x, v * PM.y, y + PM.balken]]); // prettier-ignore
+    }
+    return R;
+  }
+  const LEIM = {
+    // small beams below and above, a clamp at either end of each
+    zwingen: () => {
+      const z = ZW.h + ZW.lauf,
+        t = LB.n * LB.d,
+        K = FMBLOCK.klein(LB.w),
+        C = FNETZ.grob(() => FMBLOCK.zwinge(2 * ZW.balken + t)),
+        y = LB.w / 2 + 0.05 + 0.055;
+      return [
+        [FMBLOCK.tisch(LB.w), 'tisch'],
+        [male(N => platten(N, LB.l, LB.w, z + ZW.balken, LB.n)), 'fest'],
+        ...BALKEN('zwingen').flatMap(x => [
+          [K, 'klein', [x, 0, z]],
+          [K, 'klein', [x, 0, z + ZW.balken + t]],
+          ...[-1, 1].flatMap(v => ['zwinge', 'zwoben'].map(k => [C, k, [x, v * y, z], v > 0 ? 0 : PI])),
+        ]),
+        ...vorrat(),
+      ];
+    },
+    rahmen: () => [...pressrahmen(FMBLOCK.TISCH.h), ...vorrat()],
+    // the same frame on longer legs, its upper half on a stand; the device with the roller on the last panel
+    geraet: () => {
+      const O = FMBLOCK.oben(),
+        h = FMBLOCK.TISCH.h + 0.1,
+        z = h + FMBLOCK.AUFBAU,
+        G = FMPLATZ.leimgeraet(0.24),
+        { l, b } = FMBLOCK.TISCH;
+      return [
+        [FMBLOCK.unten(LB.w, LB.l * 1000), 'unten', [0, 0, 0.1]],
+        [
+          male(N => {
+            N.stoff('matt');
+            for (const x of [-l / 2 + 0.07, l / 2 - 0.07]) for (const y of [-b / 2 + 0.06, b / 2 - 0.06]) N.quader(x - 0.045, x + 0.045, y - 0.045, y + 0.045, 0, 0.101, '#a98556', { f: 0.004 }); // prettier-ignore
+            platten(N, LB.l, LB.w, z, 5);
+          }),
+          'fest',
+        ],
+        [G, 'geraet', [0.12, 0, z + 5 * LB.d]],
+        [G, 'walze', [0.12, 0, z + 5 * LB.d + FMPLATZ.GERAET.RW]],
+        [FMBLOCK.bock(0.8, 0.72, 0.56), 'bock', [-1.5, 0, 0]],
+        [O, 'platte', [-1.5, 0, 0.56 + PM.balken + PM.laengs[1]]],
+        ...[-1, 1].map(v => [O, 'laengs', [-1.5, v * LB.w * PM.q, 0.56 + PM.balken]]),
+        ...BALKEN('rahmen').map(x => [O, 'balken', [-1.5 + x, 0, 0.56]]),
+      ];
+    },
+    presse: () => {
+      const N = FNETZ.neu(),
+        Q = FMPLATZ.PRESSE,
+        X = -0.55;
+      FMPLATZ.rahmenpresse(N, LB.w, LB.l);
+      const F = N.fertig(),
+        G = FMPLATZ.leimgeraet(0.24),
+        PU = [X - 0.86, 0.235, 0.63];
+      return [
+        [F, 'fest', [X, 0, 0]],
+        [F, 'balken', [X, 0, Q.auf]],
+        [F, 'hebel', PU, 0, 1.3], // (upright, as long as nobody pumps)
+        [F, 'zeiger', [X - 0.86, 0.0608, 0.86]],
+        [F, 'ventil', [X - 0.81, 0.2, 0.57]],
+        [
+          male(M => {
+            M.mit(FNETZ.an(X, 0, 0), () => platten(M, LB.l, LB.w, Q.tisch, LB.n));
+            FMPLATZ.tisch(M, { w: 1.35, d: 0.62, h: 0.86 }, 1.2, 0);
+            M.mit(FNETZ.an(1.09, 0, 0), () => platten(M, LB.l, LB.w, 0.86, 1));
+            M.mit(FNETZ.reihe(FNETZ.an(2.3, 0, 0), FNETZ.um.z(PI / 2)), () => platten(M, LB.l, LB.w, 0.5, 9));
+          }),
+          'fest',
+        ],
+        [FMBLOCK.bock(0.8, LB.w, 0.5), 'bock', [2.3, 0, 0], 0],
+        [FMBLOCK.eimer(), 'eimer', [1.62, 0.05, 0]],
+        [G, 'geraet', [1.2, 0, 0.878]],
+        [G, 'walze', [1.2, 0, 0.878 + FMPLATZ.GERAET.RW]],
+      ];
+    },
+  };
+  mach(
+    'fert-leimplatz',
+    'Leimplatz für den Block',
+    'leim',
+    'Hier wird aus Platten ein Block. Der Tisch ist niedrig, weil der Block schwer ist. Die Platten warten dahinter, der Leim steht daneben.',
+    {
+      wahl: [
+        {
+          k: 'art',
+          name: 'Gepresst wird mit',
+          def: 'zwingen',
+          opt: [
+            { id: 'zwingen', name: 'zehn Zwingen', text: 'wie heute' },
+            { id: 'rahmen', name: 'Pressrahmen', text: 'Balken und zehn Stangen, selbst gebaut' },
+            { id: 'geraet', name: 'Rahmen und Leimgerät', text: 'die Walze trägt gleichmäßig auf' },
+            { id: 'presse', name: 'Rahmenpresse aus Stahl', text: 'mit Handpumpe' },
+          ],
+        },
+      ],
+      masse: o => FMPLATZ.masse('leim:' + leimArt(o)),
+      frei: o => {
+        const a = leimArt(o),
+          k = 'leim:' + a;
+        return {
+          flaechen: rahmen(k, a === 'presse' ? [['person', -1.15, 1.95, 0.45, 1.3]] : a === 'geraet' ? [['person', -1.9, 0.75, 0.4, 1.25]] : [['person', -0.6, 0.6, 0.45, 1.25], ['person', -0.55, 0.55, -1.12, -0.45]]), // prettier-ignore
+          op: vor(k, a === 'presse' ? 1.1 : 0, 0.85),
+          ein: vor(k, a === 'presse' ? 2.3 : 0, a === 'zwingen' || a === 'rahmen' ? -1.3 : 0),
+          aus: vor(k, a === 'presse' ? -0.55 : 0, 0.3),
+          lang: 0.8,
+        };
+      },
+      technik: o =>
+        Object.assign(
+          tech({
+            kg: { zwingen: 62, rahmen: 118, geraet: 134, presse: 290 }[leimArt(o)],
+            preis: { zwingen: [180, 450], rahmen: [390, 560], geraet: [490, 660], presse: [1810, 3890] }[leimArt(o)],
+            quelle: AUG,
+          }),
+          { bretter: 1 }
+        ),
+      netze: o => ruhe('leimplatz' + leimArt(o), () => am('leim:' + leimArt(o), LEIM[leimArt(o)]())),
+      cols: o =>
+        fest(
+          'leim:' + leimArt(o),
+          {
+            geraet: [[-0.5, 0.5, -0.35, 0.35, 0, 0.9], [-1.9, -1.1, -0.4, 0.4, 0, 0.85]], // prettier-ignore
+            presse: [[-1.2, 0.1, -0.42, 0.42, 0, 2.06], [-1.5, -1.3, -0.05, 0.3, 0, 0.9], [0.52, 1.88, -0.31, 0.31, 0, 0.9], [2.1, 2.5, -0.4, 0.4, 0, 0.67]], // prettier-ignore
+          }[leimArt(o)] || [[-0.58, 0.58, -0.35, 0.35, 0, 1], [-0.4, 0.4, -1.6, -1.14, 0, 0.68], [-0.93, -0.68, 0.09, 0.35, 0, 0.21]] // prettier-ignore
+        ),
+      auf: kurz(
+        0.4,
+        'Tisch und Ständer',
+        'Presse und Leim',
+        'Ein niedriger Tisch, denn auf ihm liegt am Ende ein halber Zentner. Dahinter ein Ständer für die Platten, die noch kommen.',
+        'Unten Balken, darauf der Stapel, oben wieder Balken: So kommt der Druck überall an, auch in der Mitte.',
+        {
+          w1: 'Den Tisch hinstellen und ausrichten, den Ständer dahinter. Rundherum muss man gehen können.',
+          a1: 'Die Platte ist eben: Eine lange Latte liegt überall auf.',
+          f1: 'An die Wand stellen. Zwingen setzt man von beiden Seiten an.',
+          w2: 'Balken und Platten mit Paketband bekleben, dort hält kein Leim. Anschläge für die Platten anschrauben.',
+          a2: 'Alle Zwingen oder Muttern liegen bereit, bevor der Leim offen ist.',
+          f2: 'Mit bloßem Holz pressen. Der Block klebt am Balken fest.',
+          t3: 'Trocken üben',
+          w3: 'Den Stapel einmal ohne Leim pressen und die Zeit stoppen.',
+          a3: 'In zehn Minuten sitzt alles, so lange bleibt der Leim offen.',
+          f3: 'Gleich mit Leim anfangen.',
+          z3: ['Bandmaß', 'Uhr'],
+        }
+      ),
+    }
+  );
+  mach(
+    'fert-palette',
+    'Palette mit Leimholz',
+    'lager',
+    'Die Eichenplatten liegen auf einer Palette, trocken und flach. So bleiben sie gerade, bis sie an den Leimtisch kommen.',
+    {
+      masse: () => ({ w: 1.2, d: 0.8, h: 0.7 }),
+      frei: () => ({ flaechen: vorn(1.2, 0.8, 0.7), op: [0, 0.75], lang: 0.8 }),
+      technik: () => tech({ kg: 24, preis: [5, 25], quelle: AUG }),
+      netze: () =>
+        ruhe('palette', () =>
+          lege([
+            [
+              male(N => {
+                FMPLATZ.palette(N);
+                N.teil('palette');
+                for (const y of [-0.29, 0, 0.29])
+                  N.mit(FNETZ.an(0, y, 0), () => platten(N, 0.78, 0.27, 0.144, y ? 27 : 30));
+              }),
+              'palette',
+              [0, 0, 0],
+              PI / 2,
+            ],
+          ])
+        ),
+      auf: kurz(
+        0.144,
+        'Palette',
+        'Platten',
+        'Eine Palette unter Dach, auf festem Boden, eine Handbreit weg von der Wand.',
+        'Die Platten liegen flach aufeinander, die krummen kommen nach unten.',
+        {
+          t1: 'Palette hinlegen',
+          w1: 'Die Palette unter Dach auf ebenen Boden legen.',
+          a1: 'Keine Pfütze läuft darunter.',
+          f1: 'Auf Gras legen. Das Holz zieht Wasser.',
+          t2: 'Platten stapeln',
+          w2: 'Die Platten in Reihen stapeln, Kante an Kante.',
+          a2: 'Der Stapel ist überall gleich hoch.',
+          f2: 'Hochkant anlehnen. Sie werden krumm.',
+          t3: 'Abdecken',
+          w3: 'Eine Platte als Deckel darauf und zwei Tage warten, bis das Holz so trocken ist wie die Luft.',
+          a3: 'Die Platten fühlen sich nicht kühl an.',
+          f3: 'Folie direkt aufs Holz legen. Es schwitzt.',
+          z3: ['Bandmaß'],
+        }
+      ),
+    }
+  );
+  // ---- the cheapest roof: no machine, it only stands over them ----
+  mach(
+    'fert-zelt',
+    'Lagerzelt',
+    'neben',
+    'Rohre aus Stahl, darüber eine Plane, vorn offen. Das günstigste Dach für Maschinen: an einem Wochenende aufgebaut und ohne Spuren wieder weg.',
+    {
+      dach: { w: [4, 12], d: [3, 6], h: [2, 2.6] }, // (its size is free, and it is no machine)
+      def: { w: 8, d: 4, h: 2 },
+      masse: o => ({ w: o.w, d: o.d, h: r2(o.h + FMPLATZ.FIRST(o.d)) }),
+      technik: o => tech({ kg: round(o.w * o.d * 2.6), preis: [round(o.w * o.d * 19), round(o.w * o.d * 27)], quelle: 'Angenommen aus Angeboten für Lager- und Weidezelte, 19 bis 27 € je m², Dezember 2026' }), // prettier-ignore
+      netze: o => FMPLATZ.zelt(o),
+      zwei: o => {
+        const N = FMPLATZ.zelt(o),
+          nur = t => lege([[N, t]]);
+        return [nur('fest'), nur('plane')];
+      },
+      // (one walks in and out; what stops one are the back and the ends)
+      cols: o => [[-o.w / 2, o.w / 2, -o.d / 2, -o.d / 2 + 0.1, 0, o.h], ...[-1, 1].map(s => [(s * o.w) / 2 - 0.05, (s * o.w) / 2 + 0.05, -o.d / 2, o.d / 2, 0, o.h])], // prettier-ignore
+      auf: kurz(
+        1,
+        'Gestell aus Rohr',
+        'Plane',
+        'Rohrbögen alle zwei Meter, unten auf breiten Füßen. Sie werden mit langen Erdankern gehalten, sonst nimmt der Wind das Zelt mit.',
+        'Die Plane wird über die Bögen gezogen und unten rundum gespannt. Vorn bleibt es offen.',
+        {
+          w1: 'Die Bögen aufstellen, mit den Längsrohren verbinden und nach beiden Diagonalen ausrichten.',
+          a1: 'Jeder Fuß hat zwei Erdanker, die sich nicht mit der Hand herausziehen lassen.',
+          f1: 'Das Verankern auf später verschieben.',
+          t2: 'Plane aufziehen',
+          w2: 'Zu dritt an einem windstillen Tag die Plane über den First ziehen und an allen Seiten gleichmäßig spannen.',
+          a2: 'Nirgends bildet sich ein Sack, in dem Wasser steht.',
+          f2: 'Bei Wind anfangen.',
+          t3: 'Winter bedenken',
+          w3: 'Bei Schnee die Plane von innen abklopfen. Viele Zelte halten nur wenig Last aus.',
+          a3: 'In der Anleitung steht, wie viel Schnee und Wind das Zelt trägt.',
+          f3: 'Nassen Schnee über Nacht liegen lassen.',
+          z3: ['Besen'],
+          s3: 'Der Stromerzeuger steht nie unter dem Zelt. Abgase sind giftig.',
+        }
+      ),
+    }
+  );
   // ---------------------------------------------------------------- for the catalogue ----------------------------------------------------------------
   const BY = new Map(L.map(M => [M.id, M]));
   const masch = Object.fromEntries(
-    L.map(M => [
+    L.filter(M => !M.dach).map(M => [
       M.id,
       {
         id: M.id,
@@ -679,14 +1486,22 @@ export const FERTIGUNG = (() => {
       m = M.masse(o),
       t = M.technik(o);
     // (V27c, zwei: a machine that says itself what belongs to its stand – a hose hanging down behind it does not)
-    const [unten, oben] = ruhe(T0.id + JSON.stringify(M.wahl ? o : 0) + ':zwei', () =>
-      M.zwei ? M.zwei(o) : FNETZ.schneide(M.netze(o), M.auf.z)
-    );
+    const bau = () => (M.zwei ? M.zwei(o) : FNETZ.schneide(M.netze(o), M.auf.z)),
+      // (the tent has every size: none of them is kept)
+      [unten, oben] = M.dach ? bau() : ruhe(T0.id + JSON.stringify(M.wahl ? o : 0) + ':zwei', bau);
     K.phase(1);
     FNETZ.inK(K, unten, 1, M.auf.teile[0]);
     FNETZ.inK(K, oben, 2, M.auf.teile[1]);
     B.phasen = VSWERK.phasen(M.auf);
-    for (const c of M.cols || [[-m.w / 2, m.w / 2, -m.d / 2, m.d / 2, 0, m.h]]) K.col(...c);
+    // what is furniture of the workshop stands with it (werk/mod_moebel.js): a rack
+    const Q = M.moebel ? M.moebel(o) : [];
+    if (Q.length) {
+      const S = MODFORM.sammler();
+      for (const [fn, x, y, az = 0] of Q) S.in({ t: [x, y, 0], r: ['z', -az] }, () => fn(S));
+      MODFORM.inTeile(K, S, n => (n === 'Rahmen' ? 1 : 2));
+    }
+    const cols = typeof M.cols === 'function' ? M.cols(o) : M.cols;
+    for (const c of cols || [[-m.w / 2, m.w / 2, -m.d / 2, m.d / 2, 0, m.h]]) K.col(...c);
     K.L.push({
       kat: 'Werkstatt',
       bez: M.name,
@@ -696,13 +1511,14 @@ export const FERTIGUNG = (() => {
       ph: 1,
     });
     B.zE = m.h;
-    B.info = Object.assign({ werkstatt: { rang: M.rang, technik: t }, fertigung: M.id }, B.info || {});
+    B.info = Object.assign(M.dach ? {} : { werkstatt: { rang: M.rang, technik: t }, fertigung: M.id }, B.info || {});
     return B;
   }
   const typen = (H, FEST) =>
     L.map(M => {
       const def = Object.fromEntries((M.wahl || []).map(e => [e.k, e.def])),
-        A = M.masse(def);
+        A = M.dach ? M.def : M.masse(def),
+        frei = k => (M.dach ? M.dach[k] : [A[k], A[k]]);
       return {
         id: M.id,
         name: M.name,
@@ -710,21 +1526,23 @@ export const FERTIGUNG = (() => {
         kind: 'klein',
         text: M.text,
         def: H(Object.assign({ w: A.w, d: A.d, h: A.h, dach: 'pergola', neig: 0, ueb: 0, regen: false }, def)),
-        lim: { w: [A.w, A.w], d: [A.d, A.d], h: [A.h, A.h] },
-        gr: [],
+        lim: { w: frei('w'), d: frei('d'), h: frei('h') },
+        gr: M.dach ? [['4 × 4', 4, 4], ['8 × 4', 8, 4], ['12 × 5', 12, 5]] : [], // prettier-ignore
         fest: FEST,
+        ...(M.dach ? { luft: true } : {}), // (it hangs over everything: what stands in it is not in its way – gbau/gb_regeln.js)
         wahl: M.wahl || [],
         ok: (o, r) => {
           for (const e of M.wahl || [])
             if (o[e.k] != null && e.opt.some(q => q.id === String(o[e.k]))) r[e.k] = String(o[e.k]);
         },
         passe: r => {
+          if (M.dach) return;
           const m = M.masse(r);
           r.w = m.w;
           r.d = m.d;
           r.h = m.h;
         },
-        masch: masch[M.id],
+        ...(M.dach ? {} : { masch: masch[M.id] }),
         auf: M.auf, // (vs/vs_werk.js: how it is set up)
       };
     });

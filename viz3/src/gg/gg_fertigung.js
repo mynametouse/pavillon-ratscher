@@ -12,7 +12,7 @@ import { GBBAU } from '../gbau/gb_bau.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { WPREIN } from '../werk/platz_rein.js';
 import { WPLATZ } from '../werk/platz.js';
-import { FPLATZ } from '../fert/fert_platz.js';
+import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FMESSEN } from '../fert/fert_messen.js';
 import { FBLENDE, GGFRAESE } from './gg_fertigung_fraese.js';
 import { GGFKETTE } from './gg_fertigung_kette.js';
@@ -108,12 +108,18 @@ export const GGFERTIGUNG = (() => {
     } else los();
     return true;
   }
-  // „Einrichten“, or away with it
-  function einrichten() {
+  // „Einrichten“, or away with it; o.dach: which roof (gg/gg_fertigung_vorschlag.js)
+  function einrichten(o = {}) {
     const R = rahmen(),
-      r = GGFPLATZ.richte(K.Z.stufe === 'eigen' ? 'halb' : K.Z.stufe);
+      r = GGFPLATZ.richte(K.Z.stufe, o);
     if (R && R.waehle) R.waehle(null);
-    if (!r) toast('Für diese Stufe ist kein Platz frei. Räum etwas weg oder nimm eine kleinere.', 4200);
+    if (!r)
+      toast(
+        GGFBLOCK.ort()
+          ? 'Für diese Stufe ist kein Platz frei. Räum etwas weg oder nimm eine kleinere.'
+          : 'Die Blockbandsäge steht nicht in der Werkstatt. An ihr wird alles andere ausgerichtet: Stell sie zuerst auf.',
+        4600
+      );
     neu();
     return r;
   }
@@ -171,8 +177,8 @@ export const GGFERTIGUNG = (() => {
   function steht() {
     const s = GGFPLATZ.steht();
     if (!s) return '';
-    const name = { halb: 'Mit Fräse', zelle: 'Zelle', linie: 'Linie' }[s.stufe] || '';
-    return `<p class="ff-steht"><b>${name}</b> steht im Garten: ${s.n} Maschinen ${s.dach ? 'unter einem Dach' : 'auf einem gepflasterten Platz'}, die Pfeile zeigen den Weg des Holzes. <button type="button" class="ff-link" data-akt="weg">Wieder wegräumen</button></p>`;
+    const name = (FABLAUF.STUFEN.find(q => q.id === s.stufe) || { name: 'Eure Mischung' }).name;
+    return `<p class="ff-steht"><b>${name}</b> steht im Garten: ${s.n} Geräte, so wie im Film${s.dach ? ', das Nötige unter Dach' : ', noch ohne Dach'}. Die Pfeile zeigen den Weg des Holzes. Verschiebst du etwas, ändern sich Weg und Film mit. <button type="button" class="ff-link" data-akt="weg">Wieder wegräumen</button></p>`;
   }
   // drawn anew where it stands: the scroll and the focus stay
   function neu() {
@@ -199,18 +205,19 @@ export const GGFERTIGUNG = (() => {
     }
   }
   // What a stage needs is built in the pauses while one reads, a machine at a time: the first „Einrichten“ and the first look at the router then come at once.
-  const DA = new Set();
+  const DA = new Set(),
+    VOR = { id: '', L: [] };
   let wartet = 0;
   function vorbau() {
     clearTimeout(wartet);
-    const A = U.an && FPLATZ.aufstellung(K.Z.stufe === 'eigen' ? 'halb' : K.Z.stufe),
-      L = [['fert-fraese', 0, 0, 0, {}], ...((A && A.L) || [])],
-      q = U.an && L.find(e => /^fert-/.test(e[0]) && !DA.has(e[0] + JSON.stringify(e[4])));
+    const id = K.Z.stufe + (K.Z.stufe === 'eigen' ? JSON.stringify(K.wege()) : '');
+    if (U.an && VOR.id !== id) Object.assign(VOR, { id, L: [['fert-fraese', {}], ...GGFPLATZ.braucht(K.Z.stufe)] });
+    const q = U.an && VOR.L.find(e => /^fert-/.test(e[0]) && !DA.has(e[0] + JSON.stringify(e[1])));
     if (!q) return;
     const tu = () => {
       if (!U.an) return;
-      DA.add(q[0] + JSON.stringify(q[4]));
-      if (GBKAT.typ(q[0])) GBBAU.build(q[0], GBKAT.opts(q[0], q[4]));
+      DA.add(q[0] + JSON.stringify(q[1]));
+      if (GBKAT.typ(q[0])) GBBAU.build(q[0], GBKAT.opts(q[0], q[1]));
       wartet = setTimeout(vorbau, 350);
     };
     wartet = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(tu, { timeout: 4000 }) : tu()), 500);

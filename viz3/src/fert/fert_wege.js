@@ -672,7 +672,7 @@ export const FWEGE = (() => {
           ],
           f: 'Öl im Bad wird zäh, Deckel zu',
         }),
-        w('arm', 'auto', 'Tauchbad, der Arm hebt hinein und in den Wagen', {
+        w('arm', 'auto', 'Tauchbad, der Arm taucht ein und stellt in den Rechen', {
           m: 0.6,
           fix: 0.6,
           a: 2.5,

@@ -3,10 +3,12 @@
 // trolley the oiled boards dry on, a laser under a coloured lid; for the line of the future a glue station and a camera. Nobody's shape, no names. Frame of a
 // machine: x along the width, +y the front, z up, metres. Surfaces and shapes: fert_netz.js.
 //   FZELLE.magazin({ n })   .tauchbad()   .wagen({ n })   .laser({ breit, teile })   .leimstation()   .kamera({ teile })      → nets, part 'fest' (magazine also 'heber')
-//   FZELLE.arm({ l })       parts: fest · dreh (about z) · ober (shoulder) · unter (elbow) · hand (keeps level) · greif (the yoke) · vorn, hinten (its legs)
+//   FZELLE.arm({ l })       parts: fest · dreh (about z) · ober (shoulder) · unter (elbow) · hand (keeps level) · hebel (of the quick changer) · greif (the yoke) · vorn, hinten (its legs)
 //   FZELLE.kann({ l, b, h })  may the arm serve this blank (mm)? '' · 'lang' (for the magazine) · 'schwer' · 'duenn' (its pads would meet the stop)
 //   FZELLE.winkel(p)        the arm's angles for a grip at p = [x, y, z] (its own frame, metres), reaching level towards it: { dreh, ober, unter, hand }
-//   FZELLE.pose(a, auf)     where the parts stand for these angles: { part: [12 numbers] } (rows of a turn, then the shift); auf: how far each leg is open, metres
+//   FZELLE.pose(a, auf, hebel)   where the parts stand for these angles: { part: [12 numbers] } (rows of a turn, then the shift); auf: how far each leg is open, metres;
+//                           hebel: 0 the head is held … 1 it can be taken off
+//   FZELLE.tauchwagen()     V42: the bath the arm dips in – the deep half of tauchbad on castors, its lid opens to the side (parts 'fest', 'oel', 'deckel'; BADW)
 import { FNETZ } from './fert_netz.js';
 export const FZELLE = (() => {
   const { PI, sin, cos, atan2, acos, hypot, min, max } = Math;
@@ -237,12 +239,13 @@ export const FZELLE = (() => {
     buegel: 0.235,
     balken: 0.32,
     auf: 0.012,
+    motor: 0.185, // so high over the pads sits what turns the board: it stays out of the oil and over the walls of the laser
     last: 7,
     eigen: 1.5,
   };
-  // l: the length of the board it holds, metres
-  // V39 (gg/gg_fs_arm.js): balken – half the beam; motor – what turns the board (false: none, a number: so high over the pads); kipp – beam, legs and cylinder hang in a fork and tilt about the beam (a part 'balken' of their own)
-  function arm({ l = 0.5, balken = ARM.balken, motor = true, kipp = false, buegel = ARM.buegel } = {}) {
+  // l: the length of the board it holds, metres. V42 (Falko: „… sondern einen mit unterschiedlichen Greifern“): one and the same yoke for all it carries – at the router, into the oil, into
+  // the laser, into the carton; its legs slide on the beam to the length of the board. Hand and head meet in a quick changer (gg/gg_fertigung_zelle.js: the other heads)
+  function arm({ l = 0.5 } = {}) {
     const N = FNETZ.neu(),
       { quader, zyl, dreh, rohr, platte, schraube, profil } = N,
       huelle = '#d6dadb',
@@ -405,6 +408,15 @@ export const FZELLE = (() => {
     N.teil('hand');
     trommel('z', [0, 0, 0], 0.04, -0.058, 0.05);
     trommel('x', [0, 0, -0.004], 0.038, 0.03, ARM.hand);
+    // the quick changer: a plate with a plug that goes into the plate of the head, round it the ring with the lever
+    N.stoff('metall');
+    zyl('x', [0, 0, 0], 0.036, ARM.hand, ARM.hand + 0.013, F.alu, { seg: 22 });
+    zyl('x', [0, 0, 0], 0.018, ARM.hand + 0.013, ARM.hand + 0.024, F.stahl, { seg: 14, f: 0.002 });
+    N.teil('hebel').stoff('lack');
+    zyl('x', [0, 0, 0], 0.0385, 0.0025, 0.0105, F.rahmen, { seg: 22 });
+    quader(0.003, 0.01, 0.036, 0.096, -0.0065, 0.0065, F.rot, { f: 0.0015, k: true });
+    zyl('y', [0.0065, 0, 0], 0.0085, 0.088, 0.122, F.rot, { seg: 12, f: 0.003 });
+    N.teil('hand');
     N.stoff('matt');
     rohr(
       [
@@ -419,51 +431,23 @@ export const FZELLE = (() => {
     );
     // ---- the yoke (V27c): a beam across, two legs that slide on it, at their feet small rubber pads that turn. The board hangs between them by the middles of its
     // two narrow sides, above the stop and the clamps of the router's table (they are 12 mm high) – so it comes in from above and is turned over in the air
-    const H = buegel,
+    const H = ARM.buegel,
       G = ARM.greif,
-      hm = motor === true ? 0.07 : motor,
+      B = ARM.balken,
+      hm = ARM.motor,
       zl = min(0.13, l / 2 - 0.012); // half the cylinder: between the legs
     N.teil('greif').stoff('metall');
-    zyl('x', [0, 0, 0], 0.031, 0.0, 0.014, F.alu, { seg: 22 });
-    if (kipp) {
-      quader(0.014, G - 0.075, -0.024, 0.024, -0.019, 0.019, '#9aa0a4', { f: 0.003 });
-      quader(G - 0.075, G - 0.063, -0.055, 0.055, -0.024, 0.024, F.alu, { f: 0.002 });
-      for (const s of [-1, 1]) quader(G - 0.064, G + 0.02, min(s * 0.043, s * 0.055), max(s * 0.043, s * 0.055), -0.024, 0.024, F.alu, { f: 0.002 }); // prettier-ignore
-      N.stoff('lack');
-      zyl('y', [G, 0, 0], 0.027, 0.055, 0.1, '#2b2f32', { seg: 18, f: 0.004 });
-      N.teil('balken').stoff('metall');
-    } else quader(0.014, G - 0.02, -0.024, 0.024, -0.019, 0.019, '#9aa0a4', { f: 0.003 });
-    profil('y', -balken, balken, G, 0, 0.04, 0.04);
+    zyl('x', [0, 0, 0], 0.036, 0.0135, 0.026, F.alu, { seg: 22 });
+    quader(0.02, G - 0.02, -0.024, 0.024, -0.019, 0.019, '#9aa0a4', { f: 0.003 });
+    profil('y', -B, B, G, 0, 0.04, 0.04);
     for (const y of [-0.045, 0.045]) schraube('x', G + 0.02, y, 0, 0.0055, 0.004);
     // the cylinder that closes both legs at once, its rods, its hose
     zyl('y', [G, 0, 0.036], 0.0145, -zl, zl, '#aab0b3', { seg: 18, f: 0.002 });
     zyl('y', [G, 0, 0.036], 0.0045, -l / 2 - 0.02, l / 2 + 0.02, F.edel, { seg: 10 });
     N.stoff('matt');
-    for (const s of [-1, 1]) {
-      const y = s * balken;
-      quader(G - 0.0205, G + 0.0205, min(y, y + s * 0.004), max(y, y + s * 0.004), -0.0205, 0.0205, F.schwarz, {
-        f: 0.001,
-      });
-    }
-    if (kipp) N.teil('greif'); // (its hose ends at the fork)
-    rohr(
-      kipp
-        ? [
-            [0.03, 0.036, 0.018],
-            [0.06, 0.064, 0.036],
-            [G - 0.03, 0.082, 0.036],
-            [G - 0.006, 0.08, 0.024],
-          ]
-        : [
-            [0.03, 0.036, 0.018],
-            [0.075, 0.05, 0.05],
-            [G - 0.02, 0.07, 0.062],
-            [G, 0.085, 0.05],
-          ],
-      0.003,
-      F.kabel,
-      { seg: 6 }
-    );
+    for (const s of [-1, 1])
+      quader(G - 0.0205, G + 0.0205, min(s * B, s * (B + 0.004)), max(s * B, s * (B + 0.004)), -0.0205, 0.0205, F.schwarz, { f: 0.001 }); // prettier-ignore
+    rohr([[0.03, 0.036, 0.018], [0.075, 0.05, 0.05], [G - 0.02, 0.07, 0.062], [G, 0.085, 0.05]], 0.003, F.kabel, { seg: 6 }); // prettier-ignore
     for (const [teil, s] of [
       ['vorn', 1],
       ['hinten', -1],
@@ -484,7 +468,7 @@ export const FZELLE = (() => {
         seg: 16,
         f: 0.001,
       });
-      if (s < 0 || !motor) continue;
+      if (s < 0) continue;
       // the little motor that turns the board, its belt under a cover
       N.stoff('lack');
       q(G - 0.0085, G + 0.0085, 0.008, 0.014, -H - 0.005, -H + hm + 0.015, '#2b2f32', { f: 0.002 });
@@ -510,7 +494,7 @@ export const FZELLE = (() => {
     return { dreh: atan2(wy, wx), ober: hebt, unter: hebt - (PI - k), gier: g, weit: hypot(r, z) };
   }
   // rows of a turn and a shift for every part, in the arm's frame
-  function pose(w, auf = 0) {
+  function pose(w, auf = 0, hebel = 0) {
     const M = FNETZ,
       um = M.um,
       an = M.an,
@@ -528,6 +512,7 @@ export const FZELLE = (() => {
       ober: o,
       unter: e,
       hand: h,
+      hebel: M.reihe(g, um.x(-0.45 + 1.75 * hebel)),
       greif: g,
       vorn: M.reihe(g, an(0, auf, 0)),
       hinten: M.reihe(g, an(0, -auf, 0)),
@@ -543,6 +528,70 @@ export const FZELLE = (() => {
   // ---------------------------------------------------------------- the bath of oil ----------------------------------------------------------------
   // in the film: the tray (its floor at the far and at the near end), how far the lip reaches, the bow, how deep the lid is
   const BAD = { boden: 0.52, blech: [0.873, 0.855], lippe: 0.036, buegel: [-0.572, 0.953], deckel: 0.45, scharnier: [-0.226, 0.894] }; // prettier-ignore
+  // a tub of stainless steel, open at the top, a rim folded over
+  function wanne(N, x0, x1, y0, y1, z0, z1, d = 0.002) {
+    const { quader } = N;
+    quader(x0, x1, y0, y1, z0, z0 + d, F.edel, { f: 0 });
+    quader(x0, x0 + d, y0, y1, z0, z1, F.edel, { f: 0 });
+    quader(x1 - d, x1, y0, y1, z0, z1, F.edel, { f: 0 });
+    quader(x0, x1, y0, y0 + d, z0, z1, F.edel, { f: 0 });
+    quader(x0, x1, y1 - d, y1, z0, z1, F.edel, { f: 0 });
+    quader(x0 - 0.018, x0 + d, y0 - 0.018, y1 + 0.018, z1, z1 + 0.003, F.alu, { f: 0.001 });
+    quader(x1 - d, x1 + 0.018, y0 - 0.018, y1 + 0.018, z1, z1 + 0.003, F.alu, { f: 0.001 });
+    quader(x0, x1, y0 - 0.018, y0 + d, z1, z1 + 0.003, F.alu, { f: 0.001 });
+    quader(x0, x1, y1 - d, y1 + 0.018, z1, z1 + 0.003, F.alu, { f: 0.001 });
+  }
+  // V42: the one the arm dips in. It holds the board over the bath until that has dripped off, so the shallow end is not needed: the deep half alone, on castors, zero in the middle of the
+  // tub. The lid (zero: its hinge, shut it reaches to −x) opens to the side, there it stands in nobody's way
+  const BADW = { boden: 0.52, rand: 0.8925, scharnier: [0.33, 0.896], deckel: 0.655, tief: 0.226 };
+  function tauchwagen() {
+    const N = FNETZ.neu(),
+      { quader, zyl } = N,
+      Z = BADW.boden;
+    N.teil('fest');
+    for (const x of [-0.3, 0.3])
+      for (const y of [-0.24, 0.24]) {
+        lenkrolle(N, x, y);
+        N.stoff('lack');
+        quader(x - 0.018, x + 0.018, y - 0.018, y + 0.018, 0.096, Z + 0.02, F.rahmen);
+      }
+    for (const z of [0.16, Z - 0.02]) {
+      for (const y of [-0.24, 0.24]) quader(-0.28, 0.28, y - 0.014, y + 0.014, z - 0.014, z + 0.014, F.rahmen);
+      for (const x of [-0.3, 0.3]) quader(x - 0.014, x + 0.014, -0.22, 0.22, z - 0.014, z + 0.014, F.rahmen);
+    }
+    N.stoff('metall');
+    quader(-0.275, 0.275, -0.23, 0.23, 0.175, 0.182, F.edel, { f: 0 }); // a tray for drips under all of it
+    for (const y of [-0.23, 0.23]) quader(-0.275, 0.275, y - 0.0015, y + 0.0015, 0.175, 0.21, F.edel, { f: 0 });
+    // a canister of oil, the tin with a lid for the cloths
+    N.stoff('lack');
+    quader(-0.225, -0.055, -0.11, 0.11, 0.182, 0.42, '#3d5a45', { f: 0.014 });
+    zyl('z', [-0.095, 0.06, 0], 0.022, 0.42, 0.446, '#c9ccca', { seg: 14 });
+    zyl('z', [0.12, 0, 0], 0.105, 0.182, 0.44, '#8d2f25', { seg: 26, f: 0.003 });
+    zyl('z', [0.12, 0, 0], 0.11, 0.44, 0.462, '#7a281f', { seg: 26, f: 0.006 });
+    N.stoff('matt');
+    quader(-0.2, -0.08, 0.1102, 0.1112, 0.24, 0.36, '#e9e1cc', { f: 0 });
+    quader(-0.185, -0.12, 0.1112, 0.1114, 0.32, 0.332, '#4a463d', { f: 0 });
+    N.stoff('metall');
+    wanne(N, -0.3, 0.3, -0.21, 0.21, Z, Z + 0.37);
+    zyl('y', [0.2, 0, Z + 0.03], 0.012, 0.21, 0.25, F.messing, { seg: 14 });
+    quader(0.17, 0.23, 0.238, 0.244, Z + 0.036, Z + 0.044, F.rot);
+    const [hx, hz] = BADW.scharnier,
+      L = BADW.deckel,
+      t = BADW.tief;
+    for (const y of [-0.13, 0.13]) {
+      zyl('y', [hx, 0, hz], 0.006, y - 0.03, y + 0.03, F.stahl, { seg: 10 });
+      quader(0.312, hx, y - 0.024, y + 0.024, hz - 0.006, hz - 0.002, F.stahl, { f: 0 });
+    }
+    N.teil('oel').stoff('lack');
+    quader(-0.298, 0.298, -0.208, 0.208, 0, 1, '#84500f', { f: 0 });
+    N.teil('deckel').stoff('metall');
+    quader(-L, -0.002, -t, t, 0, 0.003, F.edel, { f: 0 });
+    for (const y of [-t, t - 0.002]) quader(-L, -0.002, y, y + 0.002, -0.018, 0, F.edel, { f: 0 });
+    quader(-L, -L + 0.002, -t, t, -0.018, 0, F.edel, { f: 0 });
+    N.stoff('lack');
+    quader(-L + 0.06, -L + 0.36, t, t + 0.022, -0.01, -0.004, F.rahmen, { f: 0.002 }); // a grip along the front
+    return N.fertig();
+  }
   // teile: what moves in the film has a part and a zero of its own – 'oel' (its floor, one metre high: to be stretched to its level), 'korb' (the middle of its lower wires),
   // 'deckel' (its hinge, shut); no boards. The shallow end is a sloping tray there with a lip over the bath and a bow that holds one end of the basket up
   function tauchbad({ teile = false } = {}) {
@@ -580,20 +629,8 @@ export const FZELLE = (() => {
     }
     zyl('z', [0.36, 0, 0], 0.105, 0.182, 0.44, '#8d2f25', { seg: 26, f: 0.003 });
     zyl('z', [0.36, 0, 0], 0.11, 0.44, 0.462, '#7a281f', { seg: 26, f: 0.006 });
-    // the tub: stainless steel, open at the top, a rim folded over
     N.stoff('metall');
-    const wanne = (x0, x1, y0, y1, z0, z1, d = 0.002) => {
-      quader(x0, x1, y0, y1, z0, z0 + d, F.edel, { f: 0 });
-      quader(x0, x0 + d, y0, y1, z0, z1, F.edel, { f: 0 });
-      quader(x1 - d, x1, y0, y1, z0, z1, F.edel, { f: 0 });
-      quader(x0, x1, y0, y0 + d, z0, z1, F.edel, { f: 0 });
-      quader(x0, x1, y1 - d, y1, z0, z1, F.edel, { f: 0 });
-      quader(x0 - 0.018, x0 + d, y0 - 0.018, y1 + 0.018, z1, z1 + 0.003, F.alu, { f: 0.001 });
-      quader(x1 - d, x1 + 0.018, y0 - 0.018, y1 + 0.018, z1, z1 + 0.003, F.alu, { f: 0.001 });
-      quader(x0, x1, y0 - 0.018, y0 + d, z1, z1 + 0.003, F.alu, { f: 0.001 });
-      quader(x0, x1, y1 - d, y1 + 0.018, z1, z1 + 0.003, F.alu, { f: 0.001 });
-    };
-    wanne(0.0, 0.6, -0.21, 0.21, Z, Z + 0.37); // deep: two boards stand in it on edge
+    wanne(N, 0.0, 0.6, -0.21, 0.21, Z, Z + 0.37); // deep: two boards stand in it on edge
     if (teile) {
       const [za, ze] = BAD.blech;
       platte('y', [[-0.6, za], [-0.03, ze], [-0.03, ze - 0.002], [-0.6, za - 0.002]], -0.21, 0.21, F.edel); // prettier-ignore
@@ -607,7 +644,7 @@ export const FZELLE = (() => {
         quader(-0.032, BAD.lippe, y, y + 0.002, ze - 0.002, ze + 0.014, F.edel, { f: 0 });
       const [bx, bz] = BAD.buegel;
       rohr([[bx, -0.16, za - 0.01], [bx, -0.16, bz - 0.012], [bx, -0.148, bz], [bx, 0.148, bz], [bx, 0.16, bz - 0.012], [bx, 0.16, za - 0.01]], 0.004, F.edel, { seg: 6 }); // prettier-ignore
-    } else wanne(-0.6, -0.03, -0.21, 0.21, Z + 0.24, Z + 0.37); // shallow: they drip off here, it runs back
+    } else wanne(N, -0.6, -0.03, -0.21, 0.21, Z + 0.24, Z + 0.37); // shallow: they drip off here, it runs back
     N.stoff('lack');
     for (const x of [-0.56, -0.07])
       for (const y of [-0.19, 0.19])
@@ -816,7 +853,8 @@ export const FZELLE = (() => {
     zyl('z', [0, 0, 0], 0.0008, -1, 0, '#7fa8ff', { seg: 6, f: 0 });
     N.teil('fest');
   }
-  function laser({ breit = false, teile = false } = {}) {
+  // V42, rollen: on castors for the arm's cell, its hose close to its back
+  function laser({ breit = false, teile = false, rollen = false } = {}) {
     const N = FNETZ.neu(),
       { quader, zyl, rohr, dreh, schraube, profil } = N,
       X = breit ? 0.62 : 0.4,
@@ -825,9 +863,10 @@ export const FZELLE = (() => {
     N.teil('fest').stoff('lack');
     for (const x of [-X + 0.03, X - 0.03])
       for (const y of [-Y + 0.03, Y - 0.03]) {
-        quader(x - 0.018, x + 0.018, y - 0.018, y + 0.018, 0.025, T - 0.03, F.rahmen);
+        quader(x - 0.018, x + 0.018, y - 0.018, y + 0.018, rollen ? 0.096 : 0.025, T - 0.03, F.rahmen);
         N.stoff('matt');
-        zyl('z', [x, y, 0], 0.025, 0, 0.025, F.schwarz, { seg: 14 });
+        if (rollen) lenkrolle(N, x, y);
+        else zyl('z', [x, y, 0], 0.025, 0, 0.025, F.schwarz, { seg: 14 });
         N.stoff('lack');
       }
     for (const y of [-Y + 0.03, Y - 0.03]) quader(-X + 0.045, X - 0.045, y - 0.014, y + 0.014, 0.2, 0.228, F.rahmen);
@@ -844,7 +883,7 @@ export const FZELLE = (() => {
       Array.from({ length: 40 }, (_, i) => {
         const t = i / 39,
           a = t * PI;
-        return [-X + 0.22 + 0.1 * sin(a * 0.9), -Y - 0.012 - 0.075 * sin(a), 0.52 + t * (T + 0.14 - 0.52)];
+        return [-X + 0.22 + 0.1 * sin(a * 0.9), -Y - 0.012 - (rollen ? 0.02 : 0.075) * sin(a), 0.52 + t * (T + 0.14 - 0.52)]; // prettier-ignore
       }),
       (t, j) => (j % 2 ? 0.038 : 0.043),
       '#8f9599',
@@ -1224,6 +1263,7 @@ export const FZELLE = (() => {
     arm,
     kann,
     tauchbad,
+    tauchwagen,
     wagen,
     laser,
     leimstation,
@@ -1236,6 +1276,7 @@ export const FZELLE = (() => {
     ARM,
     WAG,
     BAD,
+    BADW,
   };
 })();
 if (typeof window !== 'undefined') window.FZELLE = FZELLE;

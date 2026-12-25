@@ -65,8 +65,9 @@ export const FHALLE = (() => {
     'packen:hand': { k: [-90, 248, -40, 67], l: [-40, 206, 67, 98], h: 153, m: [[-90, 110, -45, 45, 95], [130, 220, -30, 50, 110]], f: [[-66, 232, 45, 124]], w: [-40, 150, 90], b: [[-75, -125, 175, 60, 25, 110], [-120, -100, 160, 0, 20, 100], [-60, 275, 170, 105, 25, 85]] }, // prettier-ignore
     'packen:platz': { k: [-90, 248, -40, 67], l: [-40, 206, 67, 98], h: 195, m: [[-90, 90, -45, 0, 194], [-90, 160, -45, 45, 95], [160, 250, -30, 50, 110]], f: [[-66, 232, 45, 124]], w: [-40, 160, 90], b: [[140, 15, 170, 0, 20, 100], [-60, 275, 170, 105, 25, 85], [-55, 195, 175, 75, 15, 90]] }, // prettier-ignore
     // One arm for all of it: its column (0, −0.42) is the one that serves the router (FPLATZ.ZELLE.arm), which stands on its +x/−y side. The lift for the boards at its right hand is where
-    // the router's finished ones are put down; before it what is docked just now; far right what waits on its wheels
-    zelle: { k: [-286, 145, -150, 190], l: [-130, 70, 60, 190], h: 185, m: [[-20, 20, -62, -22, 150], [-121, -51, -68, -16, 132], [-80, -50, 10, 45, 120], [-45, 65, 5, 85, 130], [-286, -212, -150, 95, 130]], f: [[-286, 65, 85, 190], [-212, -45, 45, 95], [-212, -121, -150, 45]], w: [-225, 130, 90], b: [[-195, 210, 190, 75, 20, 95], [-60, 240, 165, 60, 115, 110], [-150, 200, 185, 15, 90, 95], [-85, 110, 160, 5, 10, 100]] }, // prettier-ignore
+    // the router's finished ones are put down; before that the stand it puts down on; straight before it whatever is docked just now, left of that the post with buttons and grippers; far right what
+    // waits on its wheels (gg/gg_fertigung_zelle.js)
+    zelle: { k: [-286, 145, -150, 190], l: [-206, 96, -42, 180], h: 185, m: [[-20, 20, -62, -22, 150], [-121, -51, -68, -16, 132], [-99, -71, -4, 62, 79], [-54, 42, -9, 72, 130], [62, 140, 53, 93, 158], [-286, -212, -150, 95, 125]], f: [[-212, 128, 93, 190], [-212, -121, -150, 93]], w: [-225, 130, 90], b: [[-195, 220, 195, 20, 32, 98], [-12, 225, 186, -142, 52, 92], [-50, 215, 172, 85, 95, 118], [105, 228, 185, -35, 50, 95], [-120, 115, 175, 2, 20, 90]] }, // prettier-ignore
     // ---- the film's own places (with the slab beside the rails, the folded sheet beside the drum sander) ----
     'film:leim': { k: [-60, 60, -160, 50], l: [-60, 60, -78, 78], h: 100, m: [[-55, 55, -45, 45, 100], [-40, 40, -160, -114, 70], [-155, -90, -150, -48, 40], [-95, -65, 5, 40, 45]], f: [[-62, 80, 45, 105], [-88, 80, -112, -45]], w: [-150, 115, 90], b: [[215, 85, 180, 90, 20, 120]] }, // prettier-ignore
     'film:saege': { k: [-80, 80, -135, 75], l: [-180, 90, -178, 174], h: 160, m: [[-80, 80, -45, 45, 60], [20, 80, -70, 75, 160], [-50, 20, -135, -95, 80], [-320, -205, -50, 50, 60], [-91, -33, -192, -144, 5]], f: [[-205, -80, -62, 62], [-205, 100, 45, 125], [-125, 20, -95, -45]], w: [-125, -135, 0], b: [[-210, 275, 145, -130, 155, 120], [25, 215, 170, -45, 95, 115], [-275, 160, 160, -165, 75, 100], [-190, 155, 140, -105, 40, 100]] }, // prettier-ignore
@@ -136,9 +137,9 @@ export const FHALLE = (() => {
   ORT.leim.szenen.leimgeraet.amTisch = true;
   // … and what stands there only while the glue is rolled on, in the way of the block afterwards: the little table, the rack of panels
   ORT.leim.szenen.leimgeraet.lose = [[0.65, 1.25, 0.45, 1], [0.75, 1.3, -1.35, -0.55]]; // prettier-ignore
-  // the arm's cell, for all who build at it (metres, its own frame): the column, the lift the router's finished boards are put down on, the rack of the grippers, where a device is docked, where
-  // the others wait on their wheels, the lane for the blanks; the router stands at its +x/−y side, the arm where FPLATZ.ZELLE.arm has it
-  Object.assign(ORT.arm, { saeule: [0, -0.42], heber: [-1.21, -0.51, -0.68, -0.16], halter: [-0.8, -0.5, 0.1, 0.45], dock: [-0.45, 0.65, 0.05, 0.85], park: [-2.86, -2.12, -1.5, 0.95], gasse: [-2.12, -1.21, -1.5, 0.45], fraese: [0.9, -0.92] }); // prettier-ignore
+  // the arm's cell, for all who build at it (metres, its own frame): the column, the lift the router's finished boards are put down on, the post with buttons and grippers, where a device is
+  // docked, the stand the arm puts down on, where the others wait on their wheels, the lane from where one fills the lift; the router stands at its +x/−y side, the arm where FPLATZ.ZELLE.arm has it
+  Object.assign(ORT.arm, { saeule: [0, -0.42], heber: [-1.21, -0.51, -0.68, -0.16], halter: [0.62, 1.4, 0.53, 0.93], dock: [-0.54, 0.42, -0.09, 0.72], ablage: [-0.99, -0.71, -0.04, 0.62], park: [-2.86, -2.12, -1.5, 0.95], gasse: [-2.12, -1.21, -1.5, 0.95], fraese: [0.9, -0.92] }); // prettier-ignore
   for (const s of ['arm_laser', 'arm_tauch', 'arm_packen', 'arm_schleif']) {
     ORT.arm.szenen[s] = ORT.arm.szenen.zelle;
     WO[s] = 'arm';

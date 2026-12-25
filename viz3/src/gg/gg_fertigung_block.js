@@ -41,6 +41,7 @@ import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FHANDW } from '../fert/fert_hand.js';
 import { FBLENDE } from './gg_fertigung_fraese.js';
+import { GGFARM } from './gg_fertigung_arm.js';
 import { GGFHAND } from './gg_fertigung_haende.js';
 import { GGFDRUCK } from './gg_fertigung_druck.js';
 import { GGFZWEI } from './gg_fertigung_zwei.js';
@@ -718,7 +719,8 @@ export const GGFBLOCK = (() => {
       // (until it leaves it belongs to the first scene, there they load it)
       else if (was === 'platten') steht(was, f && (park.platten || f.nach), 0);
       else if (was === 'bretter')
-        steht(was, f ? f.nach : S0[L[0]].fahrt.von, f ? f.n - anDerMaschine(S0[i], f.n) : 0, f ? f.zu : 'roh'); // prettier-ignore
+        // (packed boxes stand on it flat: its rods are taken out for them)
+        steht(was, f ? f.nach : S0[L[0]].fahrt.von, f ? f.n - anDerMaschine(S0[i], f.n) : 0, S0[i].szene === 'arm_packen' ? 'fein' : f ? f.zu : 'roh'); // prettier-ignore
       // (it waits before the table at the rails, there it brings the block; the scenes „rahmenpresse“ and „hubtisch“ have it themselves)
       else if (!f) steht(was, S0[i].szene !== 'rahmenpresse' && S.halle.plan.ort.vortisch.wagen, 0);
       else steht(was, !S.E.has('hub') && (park.block || S.abseits), 0);
@@ -1477,6 +1479,7 @@ export const GGFBLOCK = (() => {
     if (!R.hirn.fertig) R.hirn.tu(6);
     else if (R.dunkel && !R.dunkel.fertig) R.dunkel.tu(6);
     else if (!R.langDa) R.langDa = R.lang.tu(6);
+    if (S.sprung) einlauf();
     if (S.gleich > 0 && S.halt && (S.gleich -= dt) <= 0) return fraesen();
     if (S.lauf && !S.fertig) {
       let t = S.t + min(dt, 0.1) * S.tempo;
@@ -1527,7 +1530,8 @@ export const GGFBLOCK = (() => {
       });
     fahre(min(dt, 0.1));
     kamera();
-    haende(dt);
+    // (stopped, they stop in the middle of what they do)
+    haende(S.lauf ? dt : 0);
     // (asked once a shot; whoever turns the picture himself: now and then, once he has gone a little)
     if (K.neu || (S.kam === 'hand' && S.uhr - K.uhr > 0.3 && K.wo.distanceTo(K.pos) > 0.25)) frei();
     if (S.uhr - (S.uiT || 0) > 0.12) leiste();
@@ -1824,6 +1828,22 @@ export const GGFBLOCK = (() => {
     S.tempo = v;
     leiste(true);
   }
+  // after a jump the two walk the last half second up to there: they are in their stride then, their hands where they belong, also when it stands still at once
+  function einlauf() {
+    const ziel = S.t,
+      von = min(ziel, W.s.t0 + 1e-3);
+    S.sprung = false;
+    GGFZWEI.neu();
+    K.da = K.da && S.kam === 'hand';
+    for (let i = 6; i >= 0; i--) {
+      S.t = max(von, ziel - i * 0.08);
+      FBLOCK.stelle(S.A, S.t, W);
+      stelle();
+      fahre(0.08);
+      kamera();
+      haende(0.08);
+    }
+  }
   function springe(t) {
     if (S.bau) aufbau(1e9);
     S.gleich = 0;
@@ -1831,6 +1851,7 @@ export const GGFBLOCK = (() => {
     S.fertig = S.t >= S.A.d;
     S.halt = '';
     S.dunkel = 0;
+    S.sprung = true;
     FBLOCK.stelle(S.A, S.t, W);
     stelle();
     leiste(true);
@@ -1857,6 +1878,8 @@ export const GGFBLOCK = (() => {
       else ruhe();
       const r = f({ B, film: true, weiter: 'Weiter: ' + WORT[nachher], danach: weiter, zu: () => S.ruht && schliesse() }); // prettier-ignore
       if (r === false && S.ruht) weck(nachher);
+      // (one arm: it is drawn alive at the router now)
+      else if (S.ruht && S.halle) GGFHALLE.ohneArm(S.halle, GGFARM.S.an);
     });
   }
   function kapitel(id) {
@@ -2145,6 +2168,7 @@ export const GGFBLOCK = (() => {
     GGFHALLE.sicht(S.halle, [[p1.x, -p1.z, p1.y]], [[o.x, o.y, 1], ...koepfe()]);
   }
   function weck(kap) {
+    GGFHALLE.ohneArm(S.halle, false);
     S.an = true;
     S.ruht = false;
     S.halt = '';

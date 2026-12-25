@@ -1,350 +1,91 @@
 // V39: the arm at work, a person beside it (scenes of fert/fert_st_arm.js) – see gg/gg_fertigung_station.js
-// One arm serves them all: `arm` draws it and sets its joints, `bahn` leads its hand from place to place – up, round its column over everything that stands there, down,
-// the corners rounded, one speed all the way. Everything of a scene hangs on one second s, counted from its first step: so each step begins as the one before has ended.
-//   arm(Z, x, y, az, { spann, auf, buegel, werkzeug, motor, kipp }) → { fuehre([x, y, z] between its pads, heading of the hand, how far a leg is open, how the board is turned about
-//                                 the pads, how far the legs swing out), griff: the board's place for Z.hin(…), hand, P: where each part is }
-//   bahn([x, y], L) → s => { p, r, auf, roll, kipp }      L: [[second, { p, r, auf, roll, kipp }, 'l' straight | 'b' a round way, { hoch: over what it goes, um: which way round,
-//                                 roll, kipp: [from, to] in which share of it the board turns, the legs swing out }] …]
+// V42: all of them play in one and the same cell (gg/gg_fertigung_zelle.js) – one arm, its head changed by hand, one device docked before it. Each scene moves only its part.
+// Everything of a scene hangs on one second s, counted from its own first step: so each step begins as the one before has ended.
 import * as THREE from 'three';
 import { FNETZ } from '../fert/fert_netz.js';
-import { FSTATION } from '../fert/fert_station.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FZELLE } from '../fert/fert_mod_zelle.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
 import { GGFSTAT } from './gg_fertigung_station.js';
-const { teil, mix, clamp, glatt } = GGFKIT,
+import { GGFZELLE } from './gg_fertigung_zelle.js';
+const { teil, mix, clamp } = GGFKIT,
   { sin, cos, atan2, hypot, min, max, abs, floor, PI } = Math,
   D2R = PI / 180,
-  { ARM, MAG } = FZELLE;
-const gruppe = () => new THREE.Group();
-// ---------------------------------------------------------------- nets ----------------------------------------------------------------
-// nets laid together: L = [[net { pos, nor, col, idx }, x, y, z, az] …] → one
-function eins(L) {
-  let n = 0,
-    m = 0;
-  for (const [g] of L) {
-    n += g.pos.length;
-    m += g.idx.length;
-  }
-  const R = { pos: new Float32Array(n), nor: new Float32Array(n), col: new Float32Array(n), idx: new Uint32Array(m) };
-  n = m = 0;
-  for (const [g, x = 0, y = 0, z = 0, az = 0] of L) {
-    const c = cos(az * D2R),
-      s = sin(az * D2R),
-      { pos: p, nor: q } = g,
-      a = n / 3;
-    // (three's frame: x, up, −y)
-    for (let i = 0; i < p.length; i += 3) {
-      R.pos[n + i] = p[i] * c - p[i + 2] * s + x;
-      R.pos[n + i + 1] = p[i + 1] + z;
-      R.pos[n + i + 2] = p[i] * s + p[i + 2] * c - y;
-      R.nor[n + i] = q[i] * c - q[i + 2] * s;
-      R.nor[n + i + 1] = q[i + 1];
-      R.nor[n + i + 2] = q[i] * s + q[i + 2] * c;
-    }
-    R.col.set(g.col, n);
-    for (let i = 0; i < g.idx.length; i++) R.idx[m + i] = g.idx[i] + a;
-    n += p.length;
-    m += g.idx.length;
-  }
-  return R;
-}
-const sammle = (R, k, e) => (R[k] || (R[k] = [])).push(e),
-  fertig = R => Object.fromEntries(Object.entries(R).map(([k, L]) => [k, eins(L)]));
-// rubber and cables of what moves shine like lacquer: one net less for each part
-function einig(N, ja = () => true) {
-  const R = {};
-  for (const [k, g] of Object.entries(N)) if (ja(k.split(':')[0])) sammle(R, k.replace(':matt', ':lack'), [g]);
-  return fertig(R);
-}
-// all that stands still in one net for each surface: L = [[nets, part, x, y, z, az] …]
-function fest(Z, L) {
-  const R = {};
-  for (const [N, t, x, y, z, az] of L) for (const [k, g] of Object.entries(N)) if (k.startsWith(t + ':')) sammle(R, 'fest:' + k.split(':')[1], [g, x, y, z, az]); // prettier-ignore
-  return Z.dazu(Z.netz(fertig(R)));
-}
-// ---------------------------------------------------------------- the arm ----------------------------------------------------------------
-const TEILE = ['dreh', 'ober', 'unter', 'hand', 'greif', 'balken', 'teller', 'vorn', 'hinten'];
-function arm(Z, x, y, az = 0, { spann = 0.3, auf = 0.03, buegel = ARM.buegel, werkzeug, ...o } = {}) {
-  const N = FZELLE.arm(Object.assign({ l: spann, balken: spann / 2 + 0.054 + auf, buegel }, o)),
-    B = werkzeug
-      ? Object.assign(
-          einig(N, t => /^(dreh|ober|unter|hand)$/.test(t)),
-          einig(werkzeug)
-        ) // (greif, balken: as the yoke's)
-      : einig(N, t => t !== 'fest'),
-    G = Z.dazu(gruppe(), x, y, 0, az),
-    T = {},
-    X = new THREE.Vector3(),
-    Y = X.clone(),
-    W = X.clone(),
-    c = cos(az * D2R),
-    s = sin(az * D2R);
-  for (const t of TEILE) {
-    const g = Z.netz(B, t);
-    if (!g.children.length) continue;
-    g.matrixAutoUpdate = false;
-    G.add((T[t] = g));
-  }
-  const setze = (g, M) => {
-    // rows of a turn in the machine's frame (z up) → three's
-    X.set(M[0], M[6], -M[3]);
-    Y.set(M[2], M[8], -M[5]);
-    W.set(-M[1], -M[7], M[4]);
-    g.matrix.makeBasis(X, Y, W).setPosition(M[9], M[11], -M[10]);
-    g.matrixWorldNeedsUpdate = true;
-  };
-  const A = {
-    N,
-    G,
-    T,
-    griff: [0, 0, 0, 0, 0, 0],
-    hand: [0, 0, 0],
-    // p: the middle between its pads; r: where the hand points; roll: the board turned about the pads, its far end up; kipp: the legs swing out to the front
-    fuehre(p, r, offen = 0, roll = 0, kipp = 0) {
-      const g = (90 - r + az) * D2R,
-        k = kipp * D2R,
-        u = p[0] - x,
-        v = p[1] - y,
-        px = u * c - v * s - buegel * sin(k) * cos(g),
-        py = u * s + v * c - buegel * sin(k) * sin(g),
-        w = FZELLE.winkel([px, py, p[2] + buegel * cos(k)], g),
-        P = FZELLE.pose(w, offen),
-        { an, um, reihe } = FNETZ;
-      if (k || T.balken) {
-        P.balken = reihe(P.greif, an(ARM.greif, 0, 0), um.y(-k), an(-ARM.greif, 0, 0));
-        P.vorn = reihe(P.balken, an(0, offen, 0));
-        P.hinten = reihe(P.balken, an(0, -offen, 0));
-      }
-      if (T.teller) P.teller = reihe(P.balken, an(ARM.greif, 0, 0), um.z(A.dreht || 0));
-      A.P = P; // (where each part is, in the arm's own frame)
-      for (const t in T) setze(T[t], P[t]);
-      A.griff = [...p, r - 90, 0, roll];
-      A.hand = p;
-      A.offen = offen;
-      A.w = w;
-      return A.griff;
-    },
-  };
-  return A;
-}
-// speed that swells and fades: a third of the time up, a third down
-const lauf = (u, a = 0.34) => {
-  u = clamp(u, 0, 1);
-  const f = q => a * (q * q * q - (q * q * q * q) / 2);
-  return (u < a ? f(u / a) : u > 1 - a ? 1 - a - f((1 - u) / a) : a / 2 + u - a) / (1 - a);
+  { M, AB, DOCK, WAGEN_Z, TI, PLATTE, BY, TIEF, TELLER, KOPF, ortVon, wegVon, lauf, gruppe } = GGFZELLE,
+  { BADW } = FZELLE;
+const AUF = 0.012, // so far the legs open round a board
+  SEITEN = [['l', 1], ['r', -1]], // his left hand, his right one, and to which side of the way he looks they are
+  LASCHEN = [['l', 0], ['r', 1]]; // prettier-ignore
+// eases through a few values: L = [[second, value] …]
+const stufen = (s, L) => {
+  let i = 1;
+  while (i < L.length - 1 && s > L[i][0]) i++;
+  return mix(L[i - 1][1], L[i][1], teil(s, L[i - 1][0], L[i][0]));
 };
-// one round way from a to b about the column Q: k (0 … 1) of its length → between them
-function bogen(Q, a, b, { hoch = 1.3, um = 0, rund = 0.2, ein = 0.12 }) {
-  const pol = p => [atan2(p[1] - Q[1], p[0] - Q[0]), hypot(p[0] - Q[0], p[1] - Q[1])],
-    [f0, r0] = pol(a.p),
-    [f1, r1] = pol(b.p);
-  let df = f1 - f0;
-  df -= 2 * PI * Math.round(df / (2 * PI));
-  if (um && df * um < 0) df += um * 2 * PI;
-  const tief = min(ein * min(1, abs(df)), max(0, (r0 + r1) / 2 - 0.5)), // on its way it draws the board in
-    S = max(1e-4, hypot(abs(df) * ((r0 + r1) / 2 - tief * 0.6), r1 - r0)),
-    va = max(0, min(hoch - a.p[2], rund)),
-    vb = max(0, min(hoch - b.p[2], rund)),
-    ha = min(S / 2, max(va, 0.03)),
-    hb = min(S / 2, max(vb, 0.03)),
-    // the hand's heading against the way out from the column (degrees), the short way
-    nah = w => w - 360 * Math.round(w / 360),
-    d0 = nah(a.r - (90 - f0 / D2R)),
-    d1 = nah(b.r - (90 - f1 / D2R)),
-    e = (p, q) => (PI / 2) * hypot(p, q) * Math.SQRT1_2,
-    L = [hoch - a.p[2] - va, e(ha, va), S - ha - hb, e(hb, vb), hoch - b.p[2] - vb].map(v => max(0, v)),
-    G = L.reduce((p, q) => p + q, 0);
-  return k => {
-    let l = clamp(k, 0, 1) * G,
-      i = 0;
-    while (i < 4 && l > L[i]) l -= L[i++];
-    const t = L[i] ? min(1, l / L[i]) : 1,
-      w = (t * PI) / 2;
-    const [σ, z] =
-      i === 0
-        ? [0, a.p[2] + l]
-        : i === 1
-          ? [ha * (1 - cos(w)), hoch - va + va * sin(w)]
-          : i === 2
-            ? [ha + l, hoch]
-            : i === 3
-              ? [S - hb + hb * sin(w), hoch - vb + vb * cos(w)]
-              : [S, hoch - vb - l];
-    const q = clamp(σ / S, 0, 1),
-      f = f0 + df * q,
-      r = mix(r0, r1, q) - tief * sin(PI * q) ** 2;
-    return { p: [Q[0] + r * cos(f), Q[1] + r * sin(f), z], r: 90 - f / D2R + mix(d0, d1, glatt(q)), q, weg: G };
-  };
-}
-function bahn(Q, L, H = ARM.buegel) {
-  const W = L.map((e, i) => {
-    if (!i) return null;
-    const [, a] = L[i - 1],
-      [, b, art, o] = e;
-    return art === 'b' ? bogen(Q, a, b, o || {}) : null;
-  });
-  return s => {
-    let i = 1;
-    while (i < L.length - 1 && s > L[i][0]) i++;
-    const [t0, a] = L[i - 1],
-      [t1, b, art, x] = L[i],
-      u = clamp((s - t0) / max(1e-6, t1 - t0), 0, 1),
-      k = art === 'b' ? lauf(u) : glatt(u),
-      o = W[i] ? W[i](k) : { p: a.p.map((v, j) => mix(v, b.p[j], k)), r: mix(a.r, b.r, k), q: k },
-      ka = a.kipp || 0,
-      kb = b.kipp || 0;
-    const im = w => (w ? glatt((o.q - w[0]) / (w[1] - w[0])) : o.q);
-    o.auf = mix(a.auf || 0, b.auf || 0, o.q);
-    o.roll = mix(a.roll || 0, b.roll || 0, im(x && x.roll));
-    o.kipp = mix(ka, kb, im(x && x.kipp));
-    if (ka !== kb) {
-      // legs that swing out: the beam goes straight on, the pads follow
-      const vor = w => sin(w * D2R) * H,
-        ab = w => cos(w * D2R) * H,
-        f = vor(o.kipp) - mix(vor(ka), vor(kb), o.q);
-      o.p[0] += f * sin(o.r * D2R);
-      o.p[1] += f * cos(o.r * D2R);
-      o.p[2] -= ab(o.kipp) - mix(ab(ka), ab(kb), o.q);
+// what stands on the floor (for the check on the workbench): column, lift, stand, post, trolley, the devices at the edge – and what is docked
+const sperr = r => [
+  [-0.2, 0.2, -0.62, -0.22],
+  [-1.21, -0.51, -0.68, -0.16],
+  [-0.99, -0.71, -0.04, 0.62],
+  [0.82, 1.08, 0.54, 0.78],
+  [-2.76, -1.74, 1.05, 1.55],
+  [-2.86, -2.12, -1.33, 0.93],
+  r,
+];
+const RAUM = [[-1.95, 2.2, 1.95], [0.2, 0.32, 0.98], 48, 'raum'];
+// the shots all of them share: a head is changed, a device docked (the second shot begins where the time in between is left out) …
+const WECHSEL = [[-0.86, 0.36, 1.74], [0.6, 0.88, 1.14], 47, 'wechsel'],
+  HERAUS = [[-1.5, 0.04, 1.84], [-0.05, 0.95, 0.9], 56, 'heraus'],
+  HERAN = [[0.95, -0.24, 1.86], [-0.3, 1.05, 0.86], 56, 'heran'],
+  vorher = (was, t) => (was === 'greifer' ? WECHSEL : was === 'andocken' ? (t < 3 ? HERAUS : HERAN) : null),
+  // … he takes the boards from the trolley, fills the lift, presses, the arm takes the uppermost one
+  STAPEL = [[-1.28, 0.16, 1.8], [-2.02, 1.6, 1.0], 50, 'stapel'],
+  LEGT = [[-0.12, 2.25, 1.86], [-1.42, 0.52, 0.92], 50, 'legt'],
+  REGAL = [[-1.95, 0.0, 1.86], [-1.5, 1.28, 0.98], 54, 'regal'],
+  KNOPF = [[-0.5, 2.15, 1.72], [0.85, 0.95, 1.18], 46, 'knopf'],
+  DECKEL = [[-1.3, 0.3, 1.78], [0.12, 0.68, 1.08], 46, 'deckel'],
+  HOLT = [[-1.95, 0.72, 1.7], [-0.72, -0.35, 0.98], 42, 'greift'],
+  // (these two look at the trolley, wherever that stands: they were set up for [−2.25, 1.3])
+  mit = (Z, [[x, y, z], [a, b, c], w, n], k = 1) => {
+    const [dx, dy] = [k * (Z.d.C.wagen[0] + 2.25), k * (Z.d.C.wagen[1] - 1.3)];
+    return [[x + dx, y + dy, z], [a + dx, b + dy, c], w, n];
+  },
+  // (on his way from the dock or the post the last shot goes on)
+  holtBlick = (Z, t, A, bis, E) => ((s, C) => (s < -0.8 ? (C.kam ? HERAN : WECHSEL) : s < bis ? mit(Z, A) : E))(t - Z.d.C.spaet, Z.d.C); // prettier-ignore
+// ---------------------------------------------------------------- what he does in more than one of them ----------------------------------------------------------------
+// The last three boards from the trolley, round into the lane, onto the lift: from there he fills it, outside the yellow line. → { ich, tief: how far the lift is under its place }
+const LANE = [-1.5, M[1]],
+  FERTIG = 4.75, // then he has let go of them
+  umWagen = ([x, y]) => [[x + 0.2, y + 0.52], [x + 0.67, y + 0.5]]; // prettier-ignore
+function laedt(Z, s, weg = 0, hebt = 0) {
+  const { mag, wagen } = Z.d.C,
+    b = Z.B.b / 1000,
+    w = Z.weg([...umWagen(wagen), [-1.4, 1.35], [-1.42, 0.8], LANE], teil(s, 0.75, 3.15)),
+    a = stufen(s, [[0.7, 180], [1.2, 128], [1.8, 172], [2.95, 183], [3.7, 90]]), // prettier-ignore
+    vor = mix(0.52, 0.64, teil(s, 3.2, 3.8)),
+    ende = Z.d.C.T.ende,
+    // (at last it is let down again, ready for the next ones)
+    tief = TIEF * (1 - teil(s, 4.8, 5.7) + teil(s, ende - 0.9, ende - 0.1)) - hebt,
+    z = stufen(s, [[0.15, WAGEN_Z + 1.5 * mag.je], [0.85, 1.1], [3.5, 1.1], [4.3, mag.mitte(tief)]]), // prettier-ignore
+    [f, g] = [sin(a * D2R), cos(a * D2R)], // the way he looks
+    c = [w.x + vor * f, w.y + vor * g, z],
+    ich = { x: w.x, y: w.y, az: a, an: c };
+  if (s < 4.45)
+    for (const [k, v] of SEITEN) {
+      // (his palms at both long sides, the length of the boards points away from him)
+      ich[k] = [c[0] - v * g * (b / 2 + 0.006) - 0.05 * f, c[1] + v * f * (b / 2 + 0.006) - 0.05 * g, z - 0.012];
+      ich[k + 'h'] = { art: 'flach', n: [v * g, -v * f, 0], f: [f, g, -0.25] };
     }
-    return o;
-  };
+  mag.stelle(tief, s < 4.35 ? [...c, a - 90] : null, weg);
+  return ich;
 }
-// ---------------------------------------------------------------- round about it ----------------------------------------------------------------
-// the yellow line on the floor: P = [[x, y] …]
-function linie(N, P, b = 0.06) {
-  N.stoff('lack');
-  for (let i = 0; i < P.length - 1; i++) {
-    const [x0, y0] = P[i],
-      [x1, y1] = P[i + 1];
-    N.quader(min(x0, x1) - b / 2, max(x0, x1) + b / 2, min(y0, y1) - b / 2, max(y0, y1) + b / 2, 0, 0.003, '#e2b21c', { f: 0 }); // prettier-ignore
-  }
+// from the dock, or from the post, where he was busy before the scene began, to its first place (s below 0)
+function kommt(Z, s, P) {
+  const { C } = Z.d;
+  return Z.weg([C.kam ? [-0.12, 1.13] : [0.54, 1.12], ...P], teil(s, -C.spaet + 0.1, -0.1));
 }
-// the box one starts it from: a post with a small screen, a green button at the right of who stands before it, a red one at his left; its front looks to +y
-const KNOPF = [-0.055, 0.075, 1.03],
-  DRUECKT = { art: 'spitz', f: [0, -1, -0.1] };
-function pult(N, x, y) {
-  const q = (x0, x1, y0, y1, z0, z1, c, o) => N.quader(x + x0, x + x1, y + y0, y + y1, z0, z1, c, o);
-  N.stoff('lack');
-  q(-0.13, 0.13, -0.13, 0.13, 0, 0.012, '#33383c', { f: 0.002 });
-  q(-0.03, 0.03, -0.03, 0.03, 0.012, 0.97, '#33383c', { f: 0.003 });
-  q(-0.12, 0.12, -0.05, 0.05, 0.95, 1.22, '#d6dadb', { f: 0.008 });
-  q(-0.1, 0.1, 0.05, 0.053, 1.08, 1.2, '#15181a', { f: 0 });
-  N.zyl('y', [x + 0.055, 0, KNOPF[2]], 0.022, y + 0.05, y + 0.054, '#d8a816', { seg: 18 });
-  N.zyl('y', [x + 0.055, 0, KNOPF[2]], 0.0155, y + 0.054, y + 0.078, '#b3261e', { seg: 18, f: 0.004 });
-  N.zyl('y', [x + KNOPF[0], 0, KNOPF[2]], 0.019, y + 0.05, y + 0.056, '#2b2f32', { seg: 18 });
-}
-// its lamp and its button, dark or lit
-function lampe(N) {
-  for (const [t, c, b] of [
-    ['aus', '#6b5310', '#3a3f42'],
-    ['an', '#39d06a', '#2f7d5a'],
-  ]) {
-    // prettier-ignore
-    N.teil(t).stoff('lack');
-    N.zyl('z', [0, 0, 0], 0.022, 1.222, 1.29, c, { seg: 18, f: 0.006 });
-    N.quader(-0.09, 0.09, 0.0525, 0.055, 1.09, 1.19, b, { f: 0 });
-    for (let i = 0; i < 3; i++) N.quader(-0.075, 0.03 + 0.03 * (i % 2), 0.055, 0.057, 1.165 - i * 0.026, 1.173 - i * 0.026, '#dfe8ea', { f: 0 }); // prettier-ignore
-  }
-  N.teil('knopf');
-  N.zyl('y', [KNOPF[0], 0, KNOPF[2]], 0.0145, 0.054, 0.068, '#2f9e57', { seg: 18, f: 0.003 });
-}
-// a low trolley for a stack: its top at h, a bar to push it at the far end (+y)
-function wagen(N, w, l, h) {
-  N.stoff('lack');
-  const c = '#2f5f63';
-  for (const x of [-w / 2 + 0.02, w / 2 - 0.02])
-    for (const y of [-l / 2 + 0.02, l / 2 - 0.02]) {
-      N.quader(x - 0.015, x + 0.015, y - 0.015, y + 0.015, 0.1, h - 0.02, c);
-      N.quader(x - 0.02, x + 0.02, y - 0.012, y + 0.012, 0.075, 0.1, '#8f9599');
-      N.zyl('x', [0, y + 0.01, 0.04], 0.04, x - 0.012, x + 0.012, '#2b2d2f', { seg: 16 });
-    }
-  for (const z of [0.2, h - 0.032]) {
-    for (const x of [-w / 2 + 0.02, w / 2 - 0.02]) N.quader(x - 0.012, x + 0.012, -l / 2 + 0.03, l / 2 - 0.03, z - 0.012, z + 0.012, c); // prettier-ignore
-    for (const y of [-l / 2 + 0.02, l / 2 - 0.02]) N.quader(-w / 2 + 0.03, w / 2 - 0.03, y - 0.012, y + 0.012, z - 0.012, z + 0.012, c); // prettier-ignore
-  }
-  N.stoff('matt');
-  N.quader(-w / 2 + 0.01, w / 2 - 0.01, -l / 2 + 0.01, l / 2 - 0.01, 0.212, 0.224, '#c39a68');
-  N.quader(-w / 2, w / 2, -l / 2, l / 2, h - 0.02, h - 0.003, '#c39a68');
-  N.quader(-w / 2 + 0.01, w / 2 - 0.01, -l / 2 + 0.01, l / 2 - 0.01, h - 0.003, h, '#33463f', { f: 0 });
-  N.stoff('metall');
-  const x = w / 2 - 0.02,
-    y = l / 2 - 0.02;
-  N.rohr([[-x, y, h - 0.04], [-x, y + 0.03, h + 0.1], [-x, y + 0.1, h + 0.2], [-x + 0.03, y + 0.11, h + 0.22], [x - 0.03, y + 0.11, h + 0.22], [x, y + 0.1, h + 0.2], [x, y + 0.03, h + 0.1], [x, y, h - 0.04]], 0.011, '#b9bfc2', { seg: 10 }); // prettier-ignore
-}
-// the magazine with n boards of one state, its uppermost one in the middle of M; three of them he still brings → { net (what stands), stelle(how far the lift is under its place,
-// [x, y, z, az] of the three in his hands | none, how many have gone) }
-function magazin(Z, M, n, zu) {
-  const [l, b, h] = [Z.B.l / 1000, Z.B.b / 1000, Z.B.h / 1000],
-    je = h + 0.0007,
-    mag = FZELLE.magazin({ n: 0, halb: true, l, b, h }),
-    x0 = M[0] - MAG.x[0],
-    V = Z.bretter(n, zu),
-    heber = Z.dazu(
-      Z.netz(
-        einig(mag, t => t === 'heber'),
-        'heber'
-      ),
-      x0,
-      M[1],
-      0
-    ),
-    pack = Z.dazu(gruppe()),
-    platz = (i, tief) => MAG.oben - h / 2 - (n - 1 - i) * je - tief;
-  Z.dazu(V.G);
-  Z.griff(pack, { kasten: [l, b, 3 * je] });
-  return {
-    net: [mag, 'fest', x0, M[1]],
-    V,
-    pack,
-    je,
-    oben: MAG.oben - h / 2,
-    mitte: tief => platz(n - 2, tief),
-    stelle(tief, hand, weg = 0) {
-      V.zahl(n - weg);
-      for (let i = 0; i < n - weg; i++)
-        if (hand && i >= n - 3) V.setz(i, hand[0], hand[1], hand[2] + (i - n + 2) * je, hand[3]);
-        else V.setz(i, ...M, platz(i, tief), 180);
-      if (hand) Z.hin(pack, ...hand);
-      Z.hin(heber, x0, M[1], platz(0, tief) - h / 2 + 0.012);
-    },
-  };
-}
-// the box, its lamp, its button; the yellow line round the cell
-function zelle(Z, P, x0 = -1.62, x1 = 1.72, y0 = -1.2, y1 = 0.92) {
-  const N = Z.neu(),
-    O = Z.neu();
-  N.teil('fest');
-  linie(N, [[x0, y0], [x0, y1]]); // prettier-ignore
-  linie(N, [[x0, y1], [x1, y1]]); // prettier-ignore
-  linie(N, [[x1, y1], [x1, y0]]); // prettier-ignore
-  pult(N, ...P);
-  lampe(O);
-  const K = O.fertig(),
-    [an, aus, knopf] = ['an', 'aus', 'knopf'].map(k => Z.dazu(Z.netz(K, k), ...P));
-  return {
-    N,
-    // kn: the second it is pressed → how far his finger is there, where it goes
-    stelle(s, kn) {
-      const druck = teil(s, kn - 0.12, kn) * (1 - teil(s, kn + 0.35, kn + 0.5)),
-        finger = teil(s, kn - 0.6, kn - 0.1) * (1 - teil(s, kn + 0.4, kn + 0.9));
-      Z.hin(knopf, P[0], P[1] - 0.007 * druck, 0);
-      an.visible = s >= kn;
-      aus.visible = s < kn;
-      return { x: P[0], y: P[1] + 0.42, az: 180, an: [P[0] + KNOPF[0], P[1] + 0.06, KNOPF[2]], r: [P[0] + KNOPF[0], P[1] + KNOPF[1] - 0.004 + 0.1 * (1 - finger) - 0.007 * druck, KNOPF[2]], rh: DRUECKT }; // prettier-ignore
-    },
-  };
-}
-// when each step of a scene begins
-function zeiten(Z, id, weg) {
-  const T = {};
-  let t = 0;
-  for (const [k, d] of FSTATION.L.find(q => q.id === id).schritte0(Z.B, weg, {})) {
-    T[k] = t;
-    t += d;
-  }
-  return T;
-}
+// he looks on, where nothing can touch him
+const schaut = (o, x, y, az) => ({ x, y, az, an: [o.p[0], o.p[1], o.p[2] - 0.05] });
 // ---------------------------------------------------------------- the sign ----------------------------------------------------------------
 // a leaf and the name of the place, strokes of its own: → the lines of a laser that goes to and fro along v and creeps along u: [u, v0, v1] metres, in the order it burns them
 function zeichen() {
@@ -423,44 +164,16 @@ function gravur(Z, u0, v0, h) {
     },
   };
 }
-const RAUM = [[-1.95, 2.1, 1.9], [0.74, 0.22, 0.95], 46, 'raum'];
 // ---------------------------------------------------------------- the laser is served ----------------------------------------------------------------
 GGFSTAT.zeichne('arm_laser', {
-  sperr: [
-    [-0.2, 0.2, -0.62, -0.22],
-    [-1.21, -0.51, -0.68, -0.16],
-    [0.58, 1.38, -0.75, -0.09],
-    [-0.21, 0.21, 0.12, 0.8],
-    [0.56, 0.84, 0.96, 1.24],
-  ],
+  sperr: sperr([-0.37, 0.4, -0.09, 0.71]),
   bau(Z) {
     const { B, d } = Z,
       [l, b, h] = [B.l / 1000, B.b / 1000, B.h / 1000],
-      Q = (d.Q = [0, -0.42]),
-      M = (d.M = [-0.86, Q[1]]),
-      Ls = (d.Ls = [0.98, Q[1]]),
-      Wg = (d.Wg = [0, 0.44]),
-      zW = (d.zW = 0.72),
-      zL = (d.zL = 0.78 + 0.0355), // the laser's honeycomb
-      P = (d.P = [0.7, 1.1]);
-    d.h = h;
-    d.T = zeiten(Z, 'arm_laser', 'arm');
-    const las = FZELLE.laser({ teile: true }),
-      A = (d.arm = arm(Z, Q[0], Q[1], 0, { spann: b, motor: false })),
-      G = (d.mag = magazin(Z, M, 7, 'oel')),
-      { N } = (d.zelle = zelle(Z, P));
-    N.mit(FNETZ.an(Wg[0], Wg[1], 0), () => wagen(N, 0.42, 0.62, zW));
-    // the motor that lifts the lid, at the hinge
-    const [xs, ys] = [Ls[0] + 0.37, Ls[1] - 0.296];
-    N.stoff('lack');
-    N.zyl('x', [0, ys, 1.02], 0.032, xs + 0.004, xs + 0.075, '#2b2f32', { seg: 18, f: 0.004 });
-    N.quader(xs, xs + 0.05, ys - 0.03, ys + 0.03, 0.93, 1.01, '#2b2f32', { f: 0.003 });
-    fest(Z, [[N.fertig(), 'fest'], [A.N, 'fest', ...Q], G.net, [las, 'fest', ...Ls]]); // prettier-ignore
-    const Lm = einig(las, t => t !== 'fest');
-    d.deckel = Z.dazu(Z.netz(Lm, 'deckel'), Ls[0], Ls[1] - 0.296, 1.02);
-    d.bruecke = Z.dazu(Z.netz(Lm, 'bruecke'), 0, Ls[1], 0);
-    d.kopf = Z.dazu(Z.netz(Lm, 'kopf'));
-    d.strahl = Z.dazu(Z.netz(Lm, 'strahl'));
+      C = (d.C = GGFZELLE.baue(Z, 'arm_laser', { boards: 'oel' })),
+      { T, mag, ruhe } = C,
+      zL = (d.zL = 0.78 + 0.0355); // the laser's honeycomb
+    C.fest();
     d.eins = Z.dazu(Z.brett('oel')); // the one that goes all the way
     d.zeichen = gravur(Z, l / 2 - 0.09, b / 2 - 0.072, h);
     d.eins.add(d.zeichen.G);
@@ -468,150 +181,113 @@ GGFSTAT.zeichne('arm_laser', {
     Z.dazu(d.rauch.G);
     d.frei = () => d.zeichen.M.dispose();
     // ---- the way of the hand ----
-    const T = d.T,
-      x = 0.03,
-      ruhe = { p: [Q[0] + 0.42, Q[1] + 0.36, 1.27], r: 49, auf: x },
-      m = (z, auf = 0) => ({ p: [...M, z], r: -90, auf }),
-      q = (z, auf = 0) => ({ p: [...Ls, z], r: 90, auf }),
-      w = (z, auf = 0) => ({ p: [...Wg, z], r: 0, auf }),
-      zM = G.oben,
+    const m = (z, auf = 0) => ({ p: [...M, z], r: 0, auf }),
+      q = (z, auf = 0) => ({ p: [...DOCK, z], r: 90, auf }),
+      w = (z, auf = 0) => ({ p: [AB.x, AB.flach, z], r: 0, auf }),
       zA = zL + h / 2,
-      zS = zW + h / 2,
-      s1 = T.start + 2.2,
-      s2 = T.stapel + 1.0;
-    d.kn = T.start + 1.7; // the button is pressed
-    d.nimmt = s1 + 3.9;
-    d.laesst = s1 + 8.4;
-    d.nimmt2 = s2 + 2.4;
-    d.laesst2 = s2 + 5.4;
-    d.weg = bahn(Q, [
+      zS = AB.z + h / 2;
+    d.kn = T.start + 2.9; // the button is pressed
+    const s1 = d.kn + 0.4,
+      s2 = T.stapel + 0.6;
+    d.nimmt = s1 + 2.6;
+    d.laesst = d.nimmt + 3.7;
+    d.nimmt2 = s2 + 2.3;
+    d.laesst2 = d.nimmt2 + 3.1;
+    d.weg = C.bahn([
       [0, ruhe],
       [s1, ruhe, 'l'],
-      [s1 + 2.6, m(1.12, x), 'b', { hoch: 1.27, um: 1 }],
-      [s1 + 3.4, m(zM, x), 'l'],
-      [d.nimmt, m(zM), 'l'],
-      [d.nimmt + 0.15, m(zM), 'l'],
-      [d.laesst - 0.1, q(zA), 'b', { hoch: 1.3, um: -1 }],
+      [s1 + 1.5, m(1.12, AUF), 'b'],
+      [s1 + 2.3, m(mag.oben, AUF), 'l'],
+      [d.nimmt, m(mag.oben), 'l'],
+      [d.nimmt + 0.15, m(mag.oben), 'l'],
+      [d.laesst - 0.1, q(zA), 'b', { hoch: 1.26 }],
       [d.laesst, q(zA), 'l'],
-      [d.laesst + 0.35, q(zA, x), 'l'],
-      [d.laesst + 2.2, ruhe, 'b', { hoch: 1.27 }],
+      [d.laesst + 0.3, q(zA, AUF), 'l'],
+      [d.laesst + 2.0, ruhe, 'b', { hoch: 1.27 }],
       [s2, ruhe, 'l'],
-      [s2 + 1.95, q(zA, x), 'b', { hoch: 1.27 }],
+      [s2 + 1.95, q(zA, AUF), 'b', { hoch: 1.27 }],
       [d.nimmt2, q(zA), 'l'],
       [d.nimmt2 + 0.15, q(zA), 'l'],
-      [d.laesst2 - 0.1, w(zS), 'b', { hoch: 1.3 }],
+      [d.laesst2 - 0.1, w(zS), 'b', { hoch: 1.26 }],
       [d.laesst2, w(zS), 'l'],
-      [d.laesst2 + 0.35, w(zS, x), 'l'],
-      [d.laesst2 + 3.6, m(1.12, x), 'b', { hoch: 1.27, um: 1 }], // (and on to the next one)
+      [d.laesst2 + 0.3, w(zS, AUF), 'l'],
+      [d.laesst2 + 2.0, ruhe, 'b', { hoch: 1.27 }],
     ]);
   },
   bild(Z, was, u, t) {
     const { d } = Z,
-      { T, h, M, Ls, Wg, zW, zL } = d,
-      s = T[was] + t;
+      { C, zL } = d,
+      { T, laser: La } = C,
+      h = Z.B.h / 1000,
+      s = C.uhr(was, t);
     // ---- the arm ----
     const o = d.weg(s),
-      g = d.arm.fuehre(o.p, o.r, o.auf);
+      g = C.fuehre(o);
     // ---- the lid, the gantry, the beam ----
     const zu = teil(s, T.brennt + 0.1, T.brennt + 1.2),
-      offen = teil(s, d.kn + 0.4, d.kn + 2.1) * (1 - zu) + teil(s, T.stapel, T.stapel + 1.2);
-    Z.hin(d.deckel, Ls[0], Ls[1] - 0.296, 1.02, 0, 92 * offen);
+      wieder = teil(s, d.laesst2 - 1.2, d.laesst2),
+      offen = teil(s, d.kn + 0.4, d.kn + 2.0) * (1 - zu) + teil(s, T.stapel, T.stapel + 1.2) * (1 - wieder);
+    La.auf(92 * offen);
     const br = clamp((s - T.brennt - 1.7) / (T.stapel - T.brennt - 2.1), 0, 1),
       brennt = br > 0 && br < 1,
       hin = teil(s, T.brennt + 1.0, T.brennt + 1.7) * (1 - teil(s, T.stapel - 0.4, T.stapel + 0.2)),
+      // (the board lies the other way round in the laser's own frame)
       [zx, zy] = d.zeichen.ort(br, t),
-      bx = Ls[0] + mix(0.3, zx, hin),
-      by = Ls[1] + mix(-0.2, zy, hin);
-    Z.hin(d.bruecke, bx + 0.031, Ls[1], 0);
-    Z.hin(d.kopf, bx, by, 0);
-    d.strahl.visible = brennt;
-    Z.hin(d.strahl, bx, by, 0.78 + 0.078);
-    d.strahl.scale.y = 0.78 + 0.078 - zL - h;
-    d.rauch.stelle(t, [bx, by, zL + h + 0.012], [0.02, -0.16, 0.07], brennt ? min(1, br * 12) : 0);
-    // ---- he takes the last three from the trolley at his left and lays them into the shaft; the lift goes up to its place ----
-    const legt = 4.9,
-      { mag } = d,
-      tief =
-        0.045 * (1 - teil(s, legt + 0.5, legt + 1.5)) -
-        (s >= d.nimmt ? mag.je * teil(s, d.nimmt + 2.2, d.nimmt + 3.2) : 0),
-      ich = { x: M[0], y: M[1] + 0.59, az: 180, an: [...M, 0.9] };
-    let hand = null;
-    if (s < legt) {
-      const geht = teil(s, 1.5, 3.3),
-        hoch = teil(s, 0.7, 1.7),
-        a = mix(90, 180, geht),
-        vor = mix(mix(0.54, 0.46, hoch), 0.59, teil(s, 2.9, 3.6)),
-        x = mix(-0.54, M[0], geht),
-        y = mix(0.44, M[1] + 0.59, geht),
-        z = mix(mix(zW + h / 2 + mag.je, 1.09, hoch), mag.mitte(tief), teil(s, 3.5, legt));
-      hand = [x + vor * sin(a * D2R), y + vor * cos(a * D2R), z, a];
-      Object.assign(ich, { x, y, az: a, e: mag.pack, an: hand.slice(0, 3) });
-    }
-    mag.stelle(tief, hand, s >= d.nimmt ? 1 : 0);
-    // ---- the uppermost one: in the yoke, in the laser, on the trolley ----
+      bx = mix(0.3, -zx, hin),
+      by = mix(-0.2, -zy, hin);
+    Z.hin(La.bruecke, bx + 0.031, 0, 0);
+    Z.hin(La.kopf, bx, by, 0);
+    La.strahl.visible = brennt;
+    Z.hin(La.strahl, bx, by, 0.78 + 0.078);
+    La.strahl.scale.y = 0.78 + 0.078 - zL - h;
+    d.rauch.stelle(t, [DOCK[0] - by, DOCK[1] + bx, zL + h + 0.012], [0.16, 0.02, 0.07], brennt ? min(1, br * 12) : 0);
+    // ---- he fills the lift; it goes on by one board when that is taken ----
+    const hebt = C.mag.je * (teil(s, d.nimmt + 1.8, d.nimmt + 2.8) - teil(s, T.ende - 0.9, T.ende - 0.1)),
+      ich = laedt(Z, s, s >= d.nimmt ? 1 : 0, hebt);
+    // ---- the uppermost one: in the yoke, in the laser, on the stand ----
     d.eins.visible = s >= d.nimmt;
     d.hat = (s >= d.nimmt && s < d.laesst) || (s >= d.nimmt2 && s < d.laesst2);
-    Z.hin(d.eins, ...(d.hat ? g : s < d.nimmt2 ? [...Ls, zL + h / 2, 0, 0, 0] : [...Wg, zW + h / 2, -90, 0, 0]));
+    Z.hin(d.eins, ...(d.hat ? g : s < d.nimmt2 ? [...DOCK, zL + h / 2, 90, 0, 0] : [AB.x, AB.flach, AB.z + h / 2, 0, 0, 0])); // prettier-ignore
     d.zeichen.stelle(s < T.stapel ? br : 1);
-    // ---- he goes to the box, presses, steps aside behind the line and looks on ----
-    const los = T.start - 1.2,
-      drueckt = d.zelle.stelle(s, d.kn);
-    if (s >= los) {
-      const k = teil(s, los, los + 2.2),
-        j = teil(s, d.kn + 1.0, d.kn + 2.2),
-        n = teil(s, T.stapel + 0.6, T.stapel + 2.6);
-      if (k < 0.97)
-        Object.assign(ich, Z.weg([[M[0], M[1] + 0.59], [M[0] + 0.05, 0.85], [-0.4, 1.38], [drueckt.x, drueckt.y]], k), { an: drueckt.an }); // prettier-ignore
-      else if (s < d.kn + 0.8) Object.assign(ich, drueckt);
-      else {
-        Object.assign(ich, { x: mix(drueckt.x, 1.16, j), y: mix(drueckt.y, 1.24, j), az: mix(180, 214, j), an: [o.p[0], o.p[1], o.p[2] - 0.05] }); // prettier-ignore
-        // the first one is out: he comes nearer
-        if (n > 0) Object.assign(ich, Z.weg([[1.16, 1.24], [1.0, 1.56], [0.4, 1.6], [0.08, 1.36]], n)); // prettier-ignore
-        if (n > 0.9) ich.az = 190;
-      }
+    // ---- to the post, he presses, steps aside behind the line, at last he looks at it ----
+    const drueckt = C.druck(s, d.kn);
+    C.lampe(s, d.kn, T.ende - 0.4);
+    if (s < 0) Object.assign(ich, kommt(Z, s, [[-0.6, 1.62], ...umWagen(C.wagen).reverse()]), { l: null, r: null, an: null }); // prettier-ignore
+    if (s >= FERTIG) {
+      const k = teil(s, FERTIG, FERTIG + 2.9),
+        j = teil(s, d.kn + 0.8, d.kn + 1.8),
+        n = teil(s, d.laesst2 + 0.2, d.laesst2 + 1.9);
+      if (k < 0.98)
+        Object.assign(ich, Z.weg([LANE, [-1.42, 0.8], [-1.12, 1.3], [drueckt.x, drueckt.y]], k), { an: drueckt.an }); // prettier-ignore
+      else if (s < d.kn + 0.7) Object.assign(ich, drueckt);
+      else Object.assign(ich, schaut(o, mix(drueckt.x, 0.5, j), mix(drueckt.y, 1.52, j), mix(180, 208, j)));
+      if (n > 0)
+        Object.assign(
+          ich,
+          Z.weg(
+            [
+              [0.5, 1.52],
+              [-0.4, 1.5],
+              [-0.82, 1.24],
+            ],
+            n
+          ),
+          { an: [AB.x, AB.flach, AB.z] }
+        );
+      if (n > 0.9) ich.az = 182;
     }
-    return { leute: [ich, null], ton: { rpm: 0, sauger: s > d.kn && s < T.stapel + 1 } };
+    return C.vorher(was, t) || { leute: [ich, null], ton: { rpm: 0, sauger: s > d.kn && s < T.stapel + 1 } };
   },
-  blick(Z, was, u) {
-    if (was === 'legt') return [[-1.35, -1.6, 1.85], [-0.6, 0.05, 1.02], 47, 'legt'];
-    if (was === 'start') return u < 0.5 ? [[-0.62, 2.4, 1.66], [0.6, 1.16, 1.08], 46, 'knopf'] : RAUM;
-    if (was === 'holt') return u < 0.34 ? [[-2.0, 0.95, 1.65], [-0.75, -0.4, 0.98], 40, 'greift'] : RAUM;
-    if (was === 'brennt') return u < 0.24 ? RAUM : [[0.52, 0.46, 1.42], [0.96, -0.34, 0.85], 38, 'strahl'];
-    return u < 0.45 ? RAUM : [[-1.75, 0.92, 1.5], [0.12, 0.78, 1.03], 48, 'stapel'];
+  blick(Z, was, u, t) {
+    const V = vorher(was, t);
+    if (V) return V;
+    if (was === 'legt') return holtBlick(Z, t, STAPEL, 1.7, LEGT);
+    if (was === 'start') return u < 0.24 ? LEGT : u < 0.74 ? KNOPF : RAUM;
+    if (was === 'holt') return u < 0.4 ? HOLT : RAUM;
+    if (was === 'brennt') return u < 0.2 ? RAUM : [[-0.62, 0.98, 1.46], [0.04, 0.27, 0.86], 38, 'strahl'];
+    return u < 0.36 ? RAUM : [[-1.75, 1.35, 1.6], [-0.5, 0.12, 0.88], 44, 'ablage'];
   },
 });
-// ---------------------------------------------------------------- the arm at the bath of oil ----------------------------------------------------------------
-// a trolley with shelves of spikes: a board lies on points there, air comes to both sides. Two places on every shelf, at x = ± WS.x
-const WS = { fach: k => 0.13 + k * 0.345, auf: 0.05, x: 0.27, bar: 0.12 };
-function spitzenwagen(N, b) {
-  const c = '#2f5f63';
-  for (const x of [-0.56, 0.56])
-    for (const y of [-0.27, 0.27]) {
-      N.stoff('metall');
-      N.quader(x - 0.022, x + 0.022, y - 0.022, y + 0.022, 0.1, 0.112, '#8f9599');
-      for (const s of [-1, 1]) N.quader(x + s * 0.015 - 0.002, x + s * 0.015 + 0.002, y - 0.012, y + 0.02, 0.035, 0.105, '#8f9599', { f: 0 }); // prettier-ignore
-      N.stoff('matt');
-      N.zyl('x', [0, y + 0.006, 0.05], 0.05, x - 0.012, x + 0.012, '#2b2d2f', { seg: 18, f: 0.004 });
-    }
-  N.stoff('lack');
-  for (const x of [-0.6, 0.6])
-    for (const y of [-0.3, 0.3]) N.quader(x - 0.015, x + 0.015, y - 0.015, y + 0.015, 0.11, 1.85, c);
-  for (let k = 0; k <= 5; k++) {
-    const z = k === 5 ? 1.835 : WS.fach(k);
-    N.stoff('lack');
-    for (const y of [-0.3, 0.3]) N.quader(-0.585, 0.585, y - 0.0125, y + 0.0125, z - 0.0125, z + 0.0125, c);
-    for (const x of [-0.6, 0.6]) N.quader(x - 0.0125, x + 0.0125, -0.285, 0.285, z - 0.0125, z + 0.0125, c);
-    if (k === 5) continue;
-    for (const y of [-WS.bar, WS.bar]) {
-      N.stoff('matt');
-      N.quader(-0.587, 0.587, y - 0.014, y + 0.014, z + 0.004, z + 0.028, '#c9a877', { f: 0.001 });
-      N.stoff('metall');
-      for (const s of [-1, 1]) for (const q of [-0.36, 0, 0.36]) N.dreh('z', [s * WS.x + q * b, y, z + 0.028], [[0.0042, 0], [0, WS.auf - 0.028]], '#aab0b3', { seg: 6 }); // prettier-ignore
-    }
-  }
-  N.stoff('metall');
-  N.rohr([[0.612, -0.3, 1.02], [0.665, -0.29, 1.02], [0.672, -0.25, 1.02], [0.672, 0.25, 1.02], [0.665, 0.29, 1.02], [0.612, 0.3, 1.02]], 0.011, '#b9bfc2', { seg: 10 }); // prettier-ignore
-}
 // drops that gather, let go and fall; threads of oil that get thinner. wo(i, a) → [x, y, from, down to], a: a chance of its own, 0 … 1
 function oel(Z, n, m) {
   const N = Z.neu(),
@@ -675,199 +351,218 @@ function blasen(Z, n) {
     V.zahl(k);
   };
 }
-const RAUM2 = [[-1.95, 2.1, 1.9], [0.78, 0.2, 0.95], 46, 'raum'];
+// ---------------------------------------------------------------- the arm at the bath of oil ----------------------------------------------------------------
 GGFSTAT.zeichne('arm_tauch', {
-  sperr: [
-    [-0.2, 0.2, -0.5, -0.1],
-    [-1.21, -0.51, -0.56, -0.04],
-    [0.2, 1.48, -0.55, -0.06],
-    [-0.62, 0.62, -1.6, -0.9],
-    [0.56, 0.84, 0.96, 1.24],
-  ],
+  sperr: sperr([-0.33, 0.33, 0.17, 0.7]),
   bau(Z) {
     const { B, d } = Z,
       [l, b, h] = [B.l / 1000, B.b / 1000, B.h / 1000],
-      Q = (d.Q = [0, -0.3]),
-      M = (d.M = [-0.86, Q[1]]),
-      Bd = (d.Bd = [0.84, Q[1]]), // the bath's zero: the deep half at its right
-      Tf = (d.Tf = [Bd[0] + 0.3, Q[1]]), // the middle of the deep half
-      Wg = (d.Wg = [0, -1.25]),
-      H = (d.H = max(ARM.buegel, l / 2 + 0.041)); // legs so long that the board has room before the beam
-    d.T = zeiten(Z, 'arm_tauch', 'arm');
-    const bad = FZELLE.tauchbad({ teile: true }),
-      A = (d.arm = arm(Z, Q[0], Q[1], 0, { spann: b, motor: 0.17, kipp: true, buegel: H })),
-      G = (d.mag = magazin(Z, M, 6, 'fein')),
-      { N } = (d.zelle = zelle(Z, [0.7, 1.1], -1.62, 1.78, -1.45));
-    N.mit(FNETZ.an(...Wg, 0), () => spitzenwagen(N, b));
-    // a flat tray on the floor, under the way from the bath to the trolley
-    N.stoff('metall');
-    N.quader(0.3, 0.9, -0.88, -0.6, 0.002, 0.005, '#b9bfc2', { f: 0 });
-    for (const x of [0.3, 0.9]) N.quader(x - 0.002, x + 0.002, -0.88, -0.6, 0.002, 0.03, '#b9bfc2', { f: 0 });
-    for (const y of [-0.88, -0.6]) N.quader(0.3, 0.9, y - 0.002, y + 0.002, 0.002, 0.03, '#b9bfc2', { f: 0 });
-    N.stoff('lack');
-    for (const [x, y, r] of [[0.42, -0.7, 0.012], [0.55, -0.76, 0.017], [0.6, -0.68, 0.009], [0.71, -0.79, 0.013]]) N.zyl('z', [x, y, 0], r, 0.005, 0.0075, '#84500f', { seg: 12, f: 0 }); // prettier-ignore
-    fest(Z, [[N.fertig(), 'fest'], [A.N, 'fest', ...Q], G.net, [bad, 'fest', ...Bd]]); // prettier-ignore
-    d.oel = Z.dazu(Z.netz(bad, 'oel'), ...Bd, 0.522);
-    d.deckel = Z.dazu(Z.netz(bad, 'deckel'), Bd[0], Bd[1] + FZELLE.BAD.scharnier[0], FZELLE.BAD.scharnier[1]);
+      C = (d.C = GGFZELLE.baue(Z, 'arm_tauch', { boards: 'fein' })),
+      {
+        T,
+        mag,
+        ruhe,
+        wagen: [wx, wy],
+      } = C,
+      Tf = (d.Tf = [DOCK[0], DOCK[1] + BY]), // the middle of the tub
+      steht = (d.steht = AB.z + b / 2 + 0.001); // the middle of a board that stands on its edge
+    C.fest();
+    // round pegs plugged into the rails of the trolley: there they dry
+    const N = Z.neu();
+    N.teil('fest').stoff('matt');
+    for (const s of [-1, 1]) for (let i = 0; i <= 10; i++) N.zyl('z', [(i - 5) * 0.076, s * 0.11, 0], 0.006, 0, 0.13, '#d8bd8f', { seg: 6 }); // prettier-ignore
+    d.staebe = Z.dazu(Z.netz(N.fertig()), wx, wy, WAGEN_Z);
+    d.staebe.userData.lose = true;
+    d.platz = i => wx + (i - 4.5) * 0.076; // (between two of them)
     d.eins = Z.dazu(Z.brett('fein'));
-    // what lies in the trolley already
+    // two that have dripped off already, some more on the trolley
+    d.zwei = [Z.dazu(Z.brett('oel')), Z.dazu(Z.brett('oel'))];
     d.V = Z.bretter(3, 'oel');
     Z.dazu(d.V.G);
-    d.fz = k => WS.fach(k) + WS.auf + h / 2;
-    [[-1, 4], [1, 4], [-1, 3]].forEach(([s, k], i) => d.V.setz(i, Wg[0] + s * WS.x, Wg[1], d.fz(k), 90)); // prettier-ignore
     d.V.zahl(3);
+    for (let i = 0; i < 3; i++) d.V.setz(i, d.platz(i + 4), wy, WAGEN_Z + b / 2 + 0.001, 90, 86);
+    // the cloth
+    N.teil('tuch');
+    N.dreh('z', [0, 0, 0], [[0.052, 0.002], [0.058, 0.01], [0.046, 0.022], [0.02, 0.03], [0, 0.028]], '#b9a27a', { seg: 14, weich: true }); // prettier-ignore
+    d.tuch = Z.dazu(Z.netz(N.fertig(), 'tuch'));
+    d.tuch.userData.lose = true;
     d.nass = oel(Z, 26, 16);
     d.blasen = blasen(Z, 34);
-    // a puddle on the sheet, where it drips
-    const O = Z.neu();
-    O.teil('fest').stoff('lack');
-    O.zyl('z', [0, 0, 0], 1, 0, 0.0015, '#9a5c14', { seg: 20, f: 0 });
-    d.lache = Z.dazu(Z.netz(O.fertig()), Bd[0] - 0.066, Bd[1], 0.8585, 0, 0, -1.8);
     // ---- the way of the hand ----
-    const T = d.T,
-      x = 0.03,
-      ruhe = { p: [Q[0] + 0.42, Q[1] + 0.36, 1.24], r: 49, auf: x },
-      m = (z, auf = 0) => ({ p: [...M, z], r: -90, auf }),
-      q = (z, roll = 0) => ({ p: [...Tf, z], r: 90, roll }),
-      zF = d.fz(3),
-      yb = Wg[1] - Q[1], // (how far the trolley's middle is from the column)
-      w = (y, z, kipp = 0, auf = 0) => ({ p: [WS.x, Q[1] + yb + y, z], r: 180, kipp, auf }),
-      s1 = T.start + 2.0;
-    d.kn = T.start + 1.6;
-    d.nimmt = s1 + 3.9;
-    d.unten = T.taucht + 2.3;
-    d.hebt = T.taucht + 5.8;
-    d.laesst = T.wagen + 5.0;
+    const m = (z, auf = 0) => ({ p: [...M, z], r: 0, auf }),
+      q = (z, roll = 0) => ({ p: [...Tf, z], r: 0, roll }),
+      w = (z, auf = 0, roll = -90) => ({ p: [AB.x, AB.rechen(1), z], r: 0, roll, auf });
+    d.kn = T.start + 0.7;
+    const s1 = d.kn + 0.5;
+    d.nimmt = s1 + 2.6;
+    d.unten = T.taucht + 1.9;
+    d.hebt = T.taucht + 4.9;
+    d.laesst = T.wagen + 3.6;
     d.zO = 0.752; // the board's middle under the oil
-    d.weg = bahn(
-      Q,
-      [
-        [0, ruhe],
-        [s1, ruhe, 'l'],
-        [s1 + 2.6, m(1.12, x), 'b', { hoch: 1.24, um: 1 }],
-        [s1 + 3.4, m(G.oben, x), 'l'],
-        [d.nimmt, m(G.oben), 'l'],
-        [d.nimmt + 0.15, m(G.oben), 'l'],
-        [T.taucht - 0.9, q(1.13, -22), 'b', { hoch: 1.24, um: -1, roll: [0.45, 0.95] }],
-        [T.taucht - 0.5, q(1.13, -22), 'l'],
-        [d.unten, q(d.zO), 'l', { roll: [0.5, 1] }],
-        [d.hebt, q(d.zO), 'l'],
-        [d.hebt + 2.4, q(1.13, -24), 'l', { roll: [0.05, 0.6] }],
-        [d.hebt + 3.0, q(1.13, -24), 'l'],
-        [d.hebt + 4.7, { p: [Q[0] + 0.56, Q[1], 1.1], r: 90, roll: -20 }, 'l'],
-        [T.wagen - 0.3, { p: [Q[0] + 0.56, Q[1], 1.1], r: 90, roll: -20 }, 'l'],
-        [T.wagen + 1.7, w(0.58, zF + 0.035), 'b', { hoch: zF + 0.035, um: -1, ein: 0, roll: [0, 0.6] }],
-        [T.wagen + 4.2, w(0, zF + 0.035, 90), 'l', { kipp: [0, 0.74] }],
-        [T.wagen + 4.7, w(0, zF, 90), 'l'],
-        [d.laesst, w(0, zF, 90, x), 'l'],
-        [d.laesst + 0.2, w(0, zF, 90, x), 'l'],
-        [d.laesst + 2.4, w(0.58, zF + 0.035, 0, x), 'l', { kipp: [0.26, 1] }],
-        [d.laesst + 4.6, ruhe, 'b', { hoch: 1.3, um: 1, ein: 0 }],
-      ],
-      H
-    );
+    d.weg = C.bahn([
+      [0, ruhe],
+      [s1, ruhe, 'l'],
+      [s1 + 1.5, m(1.12, AUF), 'b'],
+      [s1 + 2.3, m(mag.oben, AUF), 'l'],
+      [d.nimmt, m(mag.oben), 'l'],
+      [d.nimmt + 0.15, m(mag.oben), 'l'],
+      [T.taucht - 0.7, q(1.14, -24), 'b', { hoch: 1.2, roll: [0.45, 0.95] }],
+      [T.taucht - 0.3, q(1.14, -24), 'l'],
+      [d.unten, q(d.zO), 'l', { roll: [0.5, 1] }],
+      [d.hebt, q(d.zO), 'l'],
+      [d.hebt + 2.1, q(1.16, -72), 'l', { roll: [0.35, 1] }],
+      [T.wagen + 0.1, q(1.16, -84), 'l'],
+      [T.wagen + 2.3, w(1.16), 'b', { hoch: 1.17, ein: 0.04 }],
+      [d.laesst - 0.25, w(steht), 'l'],
+      [d.laesst, w(steht, AUF), 'l'],
+      [d.laesst + 1.0, w(1.16, AUF), 'l'],
+      [d.laesst + 2.9, ruhe, 'b', { hoch: 1.27, roll: [0.2, 0.9] }],
+    ]);
   },
   bild(Z, was, u, t) {
     const { d, B } = Z,
-      { T, M, Bd, Tf, Wg, mag } = d,
+      { C, Tf, zwei } = d,
+      { T, bad } = C,
       [l, b, h] = [B.l / 1000, B.b / 1000, B.h / 1000],
-      s = T[was] + t;
+      s = C.uhr(was, t);
     // ---- the arm: under the oil it rocks the board a little ----
     const o = d.weg(s),
-      wiegt = teil(s, d.unten, d.unten + 0.5) * (1 - teil(s, d.hebt - 0.5, d.hebt)),
-      roll = o.roll + 5 * sin((s - d.unten) * 2.6) * wiegt,
-      g = d.arm.fuehre(o.p, o.r, o.auf, roll, o.kipp);
+      wiegt = teil(s, d.unten, d.unten + 0.5) * (1 - teil(s, d.hebt - 0.5, d.hebt));
+    o.roll += 5 * sin((s - d.unten) * 2.6) * wiegt;
+    const g = C.fuehre(o);
     // ---- the bath: the oil gives way to the board ----
-    const drin = s > T.taucht - 0.6 && s < d.hebt + 2.4 ? 1 - teil(o.p[2], d.zO + 0.02, d.zO + 0.17) : 0,
+    const drin = s > T.taucht - 0.6 && s < d.hebt + 2.2 ? 1 - teil(o.p[2], d.zO + 0.02, d.zO + 0.17) : 0,
       pegel = 0.8 + ((l * b * h) / 0.248) * drin;
-    d.oel.scale.y = pegel - 0.522;
-    d.blasen(t, teil(s, d.unten - 0.9, d.unten - 0.2) * (1 - 0.85 * teil(s, d.unten + 0.4, d.hebt)) * (s < d.hebt ? 1 : 0), (p, q) => [Tf[0] + (p - 0.5) * l * 0.96, Tf[1] + (q - 0.5) * b * 0.96, pegel]); // prettier-ignore
+    bad.oel.scale.y = pegel - BADW.boden - 0.002;
+    d.blasen(s, teil(s, d.unten - 0.9, d.unten - 0.2) * (1 - 0.85 * teil(s, d.unten + 0.4, d.hebt)) * (s < d.hebt ? 1 : 0), (p, q) => [Tf[0] + (p - 0.5) * l * 0.96, Tf[1] + (q - 0.5) * b * 0.96, pegel]); // prettier-ignore
     // ---- the board ----
     const oelig = s > d.unten;
     d.eins.visible = s >= d.nimmt;
     Z.farbe(d.eins, oelig ? 'oel' : 'fein');
     d.hat = s >= d.nimmt && s < d.laesst;
-    Z.hin(d.eins, ...(d.hat ? g : [Wg[0] + WS.x, Wg[1], d.fz(3), 90, 0, 0]));
-    // its lowest edge: there the oil runs together
-    const [ro, ri] = [roll * D2R, o.r * D2R],
-      tx = o.p[0] + (l / 2) * cos(ro) * sin(ri),
-      ty = o.p[1] + (l / 2) * cos(ro) * cos(ri),
-      tz = o.p[2] + (l / 2) * sin(ro) - (h / 2) * cos(ro),
+    const imRechen = k => [AB.x, AB.rechen(k), d.steht, 0, -92, 0];
+    Z.hin(d.eins, ...(d.hat ? g : imRechen(1)));
+    // its lower long edge: there the oil runs together
+    const ro = o.roll * D2R,
+      [f, c] = [sin(o.r * D2R), cos(o.r * D2R)],
+      aus = (b / 2) * cos(ro) + (h / 2) * sin(ro),
+      tz = o.p[2] + (b / 2) * sin(ro) - (h / 2) * cos(ro),
       kante = (i, a) => {
-        const v = (a - 0.5) * b * 0.94,
-          x = tx + v * cos(ri),
-          y = ty - v * sin(ri),
-          bx = x - Bd[0];
-        return [x, y, tz + 0.002, bx > 0.01 && bx < 0.6 ? pegel : bx > -0.6 && bx <= 0.01 && abs(y - Bd[1]) < 0.2 ? 0.862 : 0.006]; // prettier-ignore
+        const v = (a - 0.5) * l * 0.94,
+          x = o.p[0] + aus * f + v * c,
+          y = o.p[1] + aus * c - v * f;
+        return [x, y, tz + 0.002, abs(x - Tf[0]) < 0.29 && abs(y - Tf[1]) < 0.2 ? pegel : abs(x - AB.x) < 0.14 && y > 0.26 ? AB.z - 0.086 : 0.004]; // prettier-ignore
       };
-    d.nass.faeden(oelig ? teil(s, d.hebt + 0.5, d.hebt + 1.1) * (1 - teil(s, d.hebt + 1.8, d.hebt + 4.6)) : 0, kante);
-    d.nass.tropfen(t, oelig ? teil(s, d.hebt + 1.2, d.hebt + 2.4) * (1 - 0.5 * teil(s, d.hebt + 3, d.hebt + 6)) * (1 - teil(s, T.wagen + 0.6, T.wagen + 2.4)) : 0, kante); // prettier-ignore
-    const nass = 0.02 + 0.98 * teil(s, d.hebt + 4.2, T.wagen + 0.6);
-    d.lache.visible = s > d.hebt + 4.2;
-    d.lache.scale.set(0.05 * nass, 1, 0.12 * nass);
+    d.nass.faeden(oelig ? teil(s, d.hebt + 0.5, d.hebt + 1.1) * (1 - teil(s, d.hebt + 1.8, d.hebt + 4.4)) : 0, kante);
+    d.nass.tropfen(s, oelig ? teil(s, d.hebt + 1.2, d.hebt + 2.4) * (1 - 0.6 * teil(s, d.hebt + 3, d.hebt + 5)) * (1 - teil(s, T.wagen + 0.4, T.wagen + 2.6)) : 0, kante); // prettier-ignore
     // ---- he brings the last three, opens the bath, presses, looks on ----
-    const legt = 3.2,
-      tief = 0.045 * (1 - teil(s, legt + 0.4, legt + 1.3)) - (s >= d.nimmt ? mag.je * teil(s, d.nimmt + 2.2, d.nimmt + 3.2) : 0), // prettier-ignore
-      ich = { x: M[0], y: M[1] + 0.59, az: 180, an: [...M, 0.9] },
-      da = [M[0], M[1] + 0.59],
-      drueckt = d.zelle.stelle(s, d.kn);
-    let hand = null,
-      auf = 0;
-    if (s < legt) {
-      const w = Z.weg([[-1.95, 1.62], [-1.0, 0.8], da], teil(s, -0.5, 1.9)), // prettier-ignore
-        a = mix(w.az, 180, teil(s, 0.9, 1.9)),
-        vor = mix(0.46, 0.59, teil(s, 1.6, 2.2));
-      hand = [w.x + vor * sin(a * D2R), w.y + vor * cos(a * D2R), mix(1.1, mag.mitte(tief), teil(s, 2.0, legt)), a];
-      Object.assign(ich, { x: w.x, y: w.y, az: a, e: mag.pack, an: hand.slice(0, 3) });
+    const hebt = C.mag.je * (teil(s, d.nimmt + 1.8, d.nimmt + 2.8) - teil(s, T.ende - 0.9, T.ende - 0.1)),
+      ich = laedt(Z, s, s >= d.nimmt ? 1 : 0, hebt),
+      drueckt = C.druck(s, d.kn),
+      w = s - T.wischt,
+      spaet = 0.55 * min(1, hypot(C.wagen[0] + 2.25, C.wagen[1] - 1.3)), // (it is farther to the trolley and back)
+      auf = 104 * (teil(s, T.deckel + 1.7, T.deckel + 3.3) - teil(w, 7.3 + spaet, 8.8 + spaet)),
+      vorn = [0.12, 1.04]; // before the bath
+    C.lampe(s, d.kn, T.wischt - 0.2);
+    bad.auf(auf);
+    if (s < 0) Object.assign(ich, kommt(Z, s, [[-0.6, 1.62], ...umWagen(C.wagen).reverse()]), { l: null, r: null, an: null }); // prettier-ignore
+    // the lid: his fingers under its edge, he goes with it a little
+    const deckel = () => {
+      const a = auf * D2R,
+        im = q => [BADW.scharnier[0] - q * cos(a), Tf[1] + BADW.tief + 0.012, BADW.scharnier[1] + q * sin(a) - 0.008 * cos(a)]; // prettier-ignore
+      ich.x = vorn[0] - 0.1 + 0.2 * teil(auf, 10, 90);
+      ich.r = im(0.5);
+      ich.l = im(0.24);
+      ich.lh = ich.rh = { art: 'haken', f: [0, -1, 0.1], n: [sin(a), 0, cos(a)] };
+      ich.an = im(0.4);
+    };
+    if (s >= FERTIG) {
+      const k = teil(s, FERTIG, FERTIG + 2.3),
+        P = [LANE, [-1.42, 0.8], [-1.12, 1.3], [vorn[0] - 0.1, vorn[1]]];
+      Object.assign(ich, Z.weg(P, k), { an: [Tf[0], Tf[1], 0.9] });
+      if (k > 0.95) ich.az = 180;
+      if (s > T.deckel + 1.4 && s < T.deckel + 3.6) deckel();
+      if (s > T.deckel + 3.3) ich.x = vorn[0] + 0.1;
     }
-    mag.stelle(tief, hand, s >= d.nimmt ? 1 : 0);
-    const hin = T.deckel - 0.8,
-      L = FZELLE.BAD.deckel,
-      [dy, dz] = [Bd[1] + FZELLE.BAD.scharnier[0], FZELLE.BAD.scharnier[1]],
-      vorn = [Bd[0] + 0.3, Bd[1] + 0.44];
-    if (s >= hin) {
-      const k = teil(s, hin, hin + 2.1);
-      Object.assign(ich, Z.weg([da, [-0.45, 0.62], [0.75, 0.56], [vorn[0], vorn[1] + 0.14]], k), { an: [vorn[0], dy + L, dz] }); // prettier-ignore
-      if (k > 0.93) ich.az = 180;
+    if (s >= T.deckel + 3.7) {
+      const k = teil(s, T.deckel + 3.7, T.start + 0.2),
+        j = teil(s, d.kn + 0.8, d.kn + 1.8);
+      if (k < 0.98)
+        Object.assign(ich, Z.weg([[vorn[0] + 0.1, vorn[1]], [0.55, 1.34], [drueckt.x, drueckt.y]], k), { an: drueckt.an }); // prettier-ignore
+      else if (s < d.kn + 0.7) Object.assign(ich, drueckt);
+      else Object.assign(ich, schaut(o, mix(drueckt.x, 0.55, j), mix(drueckt.y, 1.5, j), mix(180, 206, j)));
     }
-    if (s >= hin + 2.1) {
-      auf = 99 * teil(s, T.deckel + 1.9, T.deckel + 3.6);
-      const [c, e] = [cos(auf * D2R), sin(auf * D2R)],
-        y = dy + L * c,
-        z = dz + L * e,
-        los = teil(s, T.deckel + 3.5, T.deckel + 3.9);
-      ich.y = vorn[1] + 0.14 - 0.14 * teil(s, T.deckel + 2.0, T.deckel + 2.9);
-      ich.an = [vorn[0], y, z];
-      if (los < 0.5) {
-        ich.l = [vorn[0] + 0.12, y - 0.012 * c, z - 0.012 * e];
-        ich.r = [vorn[0] - 0.12, y - 0.012 * c, z - 0.012 * e];
-        ich.lh = ich.rh = { art: 'kante', f: [0, -c, -e], n: [0, e, -c] };
+    // ---- a quarter of an hour later: the one that stands foremost is wiped, goes to the trolley; the bath is shut ----
+    for (const [i, e] of zwei.entries()) Z.hin(e, ...imRechen(i + 2));
+    const haken = [AB.x - 0.15, AB.rechen(3) + 0.06, AB.z - 0.02]; // there his cloth hangs
+    Z.hin(d.tuch, ...haken, 0, -90);
+    if (w > -0.9) {
+      const E = zwei[1],
+        da = [AB.x, 1.13],
+        dort = [C.wagen[0] + 0.9, C.wagen[1]],
+        [x0, y0, z0] = imRechen(3),
+        k = teil(w, -0.9, 0.7),
+        g1 = teil(w, 3.9, 5.1),
+        a = 180 + 90 * teil(w, 3.8, 4.9),
+        hoch = teil(w, 3.2, 3.8),
+        ab = teil(w, 5.0, 5.7),
+        px = mix(da[0], dort[0], g1),
+        py = mix(da[1], dort[1], g1),
+        vor = mix(mix(da[1] - y0, 0.46, hoch), dort[0] - d.platz(7), ab),
+        zE = mix(z0 + 0.36 * hoch, WAGEN_Z + b / 2 + 0.001, ab);
+      // first it stays between its pegs, one hand holds it, the other one wipes to and fro and down
+      if (w < 3.2) {
+        Object.assign(ich, Z.weg([[0.55, 1.5], [-0.4, 1.45], da], k), { an: [x0, y0, z0] }); // prettier-ignore
+        if (k > 0.94) ich.az = 180;
+        const wi = clamp((w - 1.2) / 1.6, 0, 1),
+          am = teil(w, 0.85, 1.2) * (1 - teil(w, 2.75, 3.05)), // on the board, not on its hook
+          wx = mix(haken[0], x0 - (l / 2 - 0.07) * cos(wi * 4 * PI), am),
+          wz = mix(haken[2], z0 + mix(b / 2 - 0.05, -b / 2 + 0.1, wi), am),
+          yF = mix(haken[1], y0 + h / 2 + 0.004, am);
+        if (w > 0.45) {
+          ich.l = [x0 + l / 2 - 0.05, y0, z0 + b / 2 + 0.002];
+          ich.lh = { art: 'kante', f: [-0.5, -1, -0.25], n: [0, 0, -1] };
+          ich.r = [wx, yF + 0.026, wz];
+          ich.rh = { art: 'flach', n: [0, -1, 0], f: [0.55, 0, 0.85] };
+          ich.an = [wx, yF, wz];
+        }
+        Z.hin(d.tuch, wx, yF, wz, 0, -90);
+      } else if (w < 6.0) {
+        const [f1, c1] = [sin(a * D2R), cos(a * D2R)],
+          [ex, ey] = [px + vor * f1, py + vor * c1];
+        Z.hin(E, ex, ey, zE, a - 180, -92);
+        Object.assign(ich, { x: px, y: py, az: a, an: [ex, ey, zE] });
+        if (w < 5.85)
+          for (const [q, v] of SEITEN) {
+            // (round both ends of it: the thumbs on his side)
+            ich[q] = [ex - (v * c1 * l) / 2, ey + (v * f1 * l) / 2, zE + 0.02];
+            ich[q + 'h'] = { art: 'brett', f: [v * c1, -v * f1, 0], n: [-f1, -c1, 0], r: h / 2 };
+          }
+        Z.hin(d.tuch, ...haken, 0, -90);
+      } else {
+        Z.hin(E, d.platz(7), C.wagen[1], WAGEN_Z + b / 2 + 0.001, 90, -92);
+        Z.hin(d.tuch, ...haken, 0, -90);
+        const n = teil(w, 5.95, 7.1 + spaet);
+        Object.assign(ich, Z.weg([dort, [-0.6, 1.36], [vorn[0] + 0.1, vorn[1]]], n), { an: [0.3, Tf[1], 1.2] });
+        if (n > 0.93) ich.az = 180;
+        if (w > 7.05 + spaet && w < 9 + spaet) deckel();
+        else if (w >= 9 + spaet) ich.x = vorn[0] - 0.1;
       }
     }
-    d.deckel.rotation.x = auf * D2R;
-    const geht = T.deckel + 4.2;
-    if (s >= geht) {
-      const k = teil(s, geht, geht + 1.9),
-        j = teil(s, d.kn + 1.0, d.kn + 2.2);
-      delete ich.l;
-      delete ich.r;
-      if (k < 0.97) Object.assign(ich, Z.weg([vorn, [1.3, 0.75], [1.12, 1.42], [drueckt.x, drueckt.y]], k), { an: drueckt.an }); // prettier-ignore
-      else if (s < d.kn + 0.8) Object.assign(ich, drueckt);
-      else Object.assign(ich, { x: mix(drueckt.x, 1.2, j), y: mix(drueckt.y, 1.24, j), az: mix(180, 205, j), an: [o.p[0], o.p[1], o.p[2] - 0.05] }); // prettier-ignore
-    }
-    return { leute: [ich, null], ton: { rpm: 0 } };
+    return C.vorher(was, t) || { leute: [ich, null], ton: { rpm: 0 } };
   },
-  blick(Z, was, u) {
-    if (was === 'legt') return [[-1.7, -1.6, 1.85], [-0.78, 0.2, 1.02], 47, 'legt'];
-    if (was === 'deckel')
-      return u < 0.2
-        ? [[-1.7, -1.6, 1.85], [-0.78, 0.2, 1.02], 47, 'legt']
-        : [[-0.08, 1.02, 1.75], [0.98, -0.1, 1.02], 50, 'deckel'];
-    if (was === 'start') return u < 0.6 ? [[-0.62, 2.4, 1.66], [0.6, 1.16, 1.08], 46, 'knopf'] : RAUM2;
-    if (was === 'holt') return u < 0.42 ? [[-2.0, 1.07, 1.65], [-0.75, -0.28, 1.0], 42, 'greift'] : RAUM2;
-    if (was === 'taucht') return [[0.42, 0.72, 1.6], [1.11, -0.3, 0.88], 41, 'bad'];
-    if (was === 'tropft') return [[0.02, 0.98, 1.42], [0.9, -0.3, 1.0], 48, 'tropft'];
-    return u < 0.76 ? [[-1.62, 0.82, 1.8], [0.12, -0.95, 1.2], 46, 'wagen'] : RAUM2;
+  blick(Z, was, u, t) {
+    const V = vorher(was, t);
+    if (V) return V;
+    if (was === 'legt') return holtBlick(Z, t, STAPEL, 1.7, LEGT);
+    if (was === 'deckel') return u < 0.3 ? LEGT : DECKEL;
+    if (was === 'start') return u < 0.55 ? KNOPF : RAUM;
+    if (was === 'holt') return u < 0.5 ? HOLT : RAUM;
+    if (was === 'taucht') return [[-0.85, 1.12, 1.6], [0.03, 0.42, 0.9], 40, 'bad'];
+    if (was === 'tropft') return [[-0.95, 1.35, 1.42], [0, 0.42, 1.0], 42, 'tropft'];
+    if (was === 'wagen') return u < 0.62 ? [[-1.85, 1.15, 1.55], [-0.52, 0.32, 0.95], 44, 'rechen'] : RAUM;
+    if (u < 0.45) return [[-1.92, 1.02, 1.62], [-0.78, 0.7, 1.0], 44, 'wischt'];
+    return u < 0.66 ? mit(Z, REGAL) : DECKEL;
   },
 });
 // ---------------------------------------------------------------- the arm lays the board into its carton ----------------------------------------------------------------
@@ -875,81 +570,37 @@ const PAPPE = '#b58a5a',
   INNEN = '#a67d50',
   PAPIER = '#cdb086',
   WAND = 0.004,
-  LAGE = 0.002, // (sheets and tape lie so far over what is under them)
-  _v = new THREE.Vector3(),
-  _w = new THREE.Matrix4();
-// a point of the thing o, a way seen from it, in the frame of the scene
-const ortVon = (Z, o, x, y, z) => {
-  o.updateWorldMatrix(true, false);
-  Z.G.worldToLocal(_v.set(x, z, -y).applyMatrix4(o.matrixWorld));
-  return [_v.x, -_v.z, _v.y];
-};
-const wegVon = (Z, o, x, y, z) => {
-  o.updateWorldMatrix(true, false);
-  _v.set(x, z, -y).transformDirection(o.matrixWorld).transformDirection(_w.copy(Z.G.matrixWorld).invert());
-  return [_v.x, -_v.z, _v.y];
-};
-// rollers along y from y0 to y1, their top at h; behind them a table for what goes into the carton
-function rollen(N, w, y0, y1, y2, h) {
-  const c = '#5b6368';
-  N.stoff('lack');
-  for (const s of [-1, 1]) {
-    N.quader(min(s * w, s * (w + 0.025)), max(s * w, s * (w + 0.025)), y0, y1, h - 0.07, h + 0.012, c, { f: 0.002 });
-    for (const y of [y0 + 0.08, (y0 + y1) / 2, y1 - 0.08]) N.quader(s * w - 0.02, s * w + 0.02, y - 0.02, y + 0.02, 0, h - 0.07, '#33383c', { f: 0.002 }); // prettier-ignore
-  }
-  for (const y of [y0 + 0.08, y1 - 0.08]) N.quader(-w + 0.02, w - 0.02, y - 0.014, y + 0.014, 0.2, 0.228, '#33383c');
-  N.quader(-w - 0.025, w + 0.025, y0 - 0.02, y0, h - 0.05, h + 0.05, c, { f: 0.002 }); // the stop
-  N.stoff('metall');
-  const n = Math.round((y1 - y0) / 0.075);
-  for (let i = 0; i < n; i++) N.zyl('x', [0, y0 + ((i + 0.5) * (y1 - y0)) / n, h - 0.02], 0.02, -w, w, '#c3c7c9', { seg: 12 }); // prettier-ignore
-  N.stoff('matt');
-  N.quader(-w - 0.03, w + 0.03, y1 + 0.004, y2, h - 0.03, h, '#c39a68', { f: 0.003 });
-  for (const x of [-w, w]) N.quader(x - 0.022, x + 0.022, y2 - 0.07, y2 - 0.026, 0, h - 0.03, '#a9824f');
-}
+  LAGE = 0.002; // (sheets and tape lie so far over what is under them)
 GGFSTAT.zeichne('arm_packen', {
-  sperr: [
-    [-0.2, 0.2, -0.62, -0.22],
-    [-1.21, -0.51, -0.68, -0.16],
-    [-0.3, 0.3, 0.02, 2.08],
-    [0.74, 0.98, 0.85, 1.1],
-    [1.12, 1.88, 0.92, 1.72],
-  ],
+  sperr: sperr([-0.32, 0.32, -0.06, 0.68]),
   bau(Z) {
     const { B, d } = Z,
       [l, b, h] = [B.l / 1000, B.b / 1000, B.h / 1000],
-      Q = (d.Q = [0, -0.42]),
-      M = (d.M = [-0.86, Q[1]]),
-      zR = (d.zR = 0.72), // the rollers
-      L = (d.L = l + 0.045),
-      W = (d.W = b + 0.085),
+      C = (d.C = GGFZELLE.baue(Z, 'arm_packen', { boards: 'oel' })),
+      {
+        T,
+        mag,
+        ruhe,
+        wagen: [wx, wy],
+      } = C,
+      zR = TI.rollen,
+      L = (d.L = l + 0.09), // (room for the legs of the yoke at both ends)
+      W = (d.W = b + 0.045),
       K = (d.K = 0.13),
-      C1 = (d.C1 = [0, 0.03 + L / 2 + 0.002]), // the carton at the stop
       N = Z.neu();
-    d.C2 = [0, 1.2]; // … and before him
-    d.S = [0.6, 1.2]; // there he stands, his face to −x
-    d.Pa = [1.5, 1.32];
-    d.T = zeiten(Z, 'arm_packen', 'arm');
-    const A = (d.arm = arm(Z, Q[0], Q[1], 0, { spann: b, motor: false })),
-      G = (d.mag = magazin(Z, M, 7, 'oel')),
-      zl = (d.zelle = zelle(Z, [0.86, 0.98], -1.62, 1.5, -1.2, 0.8));
-    rollen(zl.N, 0.25, 0.03, 1.5, 2.06, zR);
-    // parcels that are done, on a pallet; sheets of paper on the table
-    zl.N.mit(FNETZ.reihe(FNETZ.an(...d.Pa, 0), FNETZ.um.z(PI / 2)), () => {
-      zl.N.stoff('matt');
-      for (const y of [-0.3, 0, 0.3]) zl.N.quader(-0.4, 0.4, y - 0.05, y + 0.05, 0, 0.1, '#a9824f', { f: 0.002 });
-      for (let i = 0; i < 5; i++) zl.N.quader(-0.4 + i * 0.175, -0.3 + i * 0.175, -0.38, 0.38, 0.1, 0.12, '#b98f5e', { f: 0 }); // prettier-ignore
-      for (let i = 0; i < 5; i++) {
-        const z = 0.121 + i * (K + 0.002),
-          v = i % 2 ? 0.005 : -0.004;
-        zl.N.stoff('matt').quader(-L / 2 + v, L / 2 + v, -W / 2, W / 2, z, z + K, i % 2 ? PAPPE : '#ae8455', { f: 0.002 }); // prettier-ignore
-        zl.N.stoff('lack');
-        for (const x of [-L / 2 + v, L / 2 + v]) zl.N.quader(x - LAGE, x + LAGE, -0.025, 0.025, z + K - 0.045, z + K, '#c79a55', { f: 0 }); // prettier-ignore
-        if (i === 4) zl.N.quader(-L / 2 + v, L / 2 + v, -0.025, 0.025, z + K, z + K + 0.0018, '#c79a55', { f: 0 });
-      }
-    });
-    d.hoch = 0.121 + 5 * (K + 0.002) + 0.001;
-    zl.N.stoff('matt').quader(-0.24, 0.2, 1.52, 1.52 + min(0.3, b), zR, zR + 0.012, PAPIER, { f: 0 });
-    fest(Z, [[zl.N.fertig(), 'fest'], [A.N, 'fest', ...Q], G.net]); // prettier-ignore
+    d.C1 = [0, DOCK[1] - 0.353 + W / 2]; // the carton at the stop
+    d.C2 = [0, min(0.54, 0.7 - W / 2)]; // … and before him
+    d.S = [0, 1.07]; // there he stands
+    // parcels lie across the trolley, the new one on top of the one next to him
+    d.Pa = [wx + 0.385 - W / 2, wy];
+    d.hoch = WAGEN_Z + K + 0.003;
+    C.fest();
+    // what is brought along goes with the table: in the frame of the scene as soon as that is docked
+    const P = (d.auf = gruppe());
+    P.position.z = DOCK[1];
+    P.userData.lose = true;
+    C.tisch.G.add(P);
+    const mit = o => (Z.dazu(o), P.add(o), o);
     // the carton: its zero in the middle of its floor, its +y side to him; four flaps, each with its zero at its crease, shut it reaches to −y
     N.teil('kasten').stoff('matt');
     N.quader(-L / 2, L / 2, -W / 2, W / 2, 0, WAND, INNEN, { f: 0 });
@@ -978,95 +629,142 @@ GGFSTAT.zeichne('arm_packen', {
     N.quader(-0.048, 0.07, -0.031, -0.028, 0.06, 0.094, '#b3261e', { f: 0 });
     N.quader(0.02, 0.085, -0.031, 0.012, 0.026, 0.046, '#b3261e', { f: 0.002, k: true });
     N.zyl('z', [0.08, 0, 0], 0.016, 0.012, 0.135, '#23272a', { seg: 14, f: 0.004 });
+    const flasche = () => {
+        N.zyl('z', [0, 0, 0], 0.019, 0, 0.068, '#5a3312', { seg: 18, f: 0.004 });
+        N.zyl('z', [0, 0, 0], 0.008, 0.068, 0.08, '#4a2a10', { seg: 12 });
+        N.zyl('z', [0, 0, 0], 0.011, 0.078, 0.098, '#1d1f21', { seg: 14, f: 0.002 });
+        N.zyl('z', [0, 0, 0], 0.0193, 0.018, 0.05, '#e9e1cc', { seg: 18, f: 0 });
+      },
+      schwamm = () => {
+        N.quader(-0.05, 0.05, -0.035, 0.035, 0.012, 0.032, '#c8a13a', { f: 0.003, k: true });
+        N.quader(-0.05, 0.05, -0.035, 0.035, 0.032, 0.038, '#4c4a45', { f: 0 });
+        N.quader(-0.06, 0.06, -0.045, 0.045, 0, 0.012, '#e8e3d6', { f: 0.003, k: true });
+      };
     N.teil('flasche');
-    N.zyl('z', [0, 0, 0], 0.019, 0, 0.068, '#5a3312', { seg: 18, f: 0.004 });
-    N.zyl('z', [0, 0, 0], 0.008, 0.068, 0.08, '#4a2a10', { seg: 12 });
-    N.zyl('z', [0, 0, 0], 0.011, 0.078, 0.098, '#1d1f21', { seg: 14, f: 0.002 });
-    N.zyl('z', [0, 0, 0], 0.0193, 0.018, 0.05, '#e9e1cc', { seg: 18, f: 0 });
-    N.teil('schwamm').stoff('matt');
-    N.quader(-0.05, 0.05, -0.035, 0.035, 0.012, 0.032, '#c8a13a', { f: 0.003, k: true });
-    N.quader(-0.05, 0.05, -0.035, 0.035, 0.032, 0.038, '#4c4a45', { f: 0 });
-    N.quader(-0.06, 0.06, -0.045, 0.045, 0, 0.012, '#e8e3d6', { f: 0.003, k: true });
+    flasche();
+    N.teil('schwamm');
+    schwamm();
+    // a box of wood hooked to the cheek at his right hand, in it what he lays into every carton; sheets of paper on the shelf under the rollers
+    const [kx, kz] = (d.kasten = [-0.397, 0.65]);
+    N.teil('kiste').stoff('lack');
+    N.quader(kx - 0.075, kx + 0.078, 0.06, 0.62, kz - 0.012, kz, '#c39a68', { f: 0 });
+    for (const x of [kx - 0.075, kx + 0.07])
+      N.quader(x, x + 0.008, 0.06, 0.62, kz, kz + 0.055, '#b98f5e', { f: 0.001 });
+    for (const y of [0.06, 0.612])
+      N.quader(kx - 0.067, kx + 0.07, y, y + 0.008, kz, kz + 0.055, '#b98f5e', { f: 0.001 });
+    for (const y of [0.14, 0.52]) N.quader(kx + 0.074, -0.318, y - 0.012, y + 0.012, kz + 0.02, TI.rollen + 0.014, '#8f9599', { f: 0 }); // prettier-ignore
+    for (const [x, y] of [[-0.035, 0.11], [0.03, 0.11], [-0.035, 0.17], [0.03, 0.17]]) N.mit(FNETZ.an(kx + x, y, kz), flasche); // prettier-ignore
+    for (const z of [0, 0.04]) N.mit(FNETZ.an(kx, 0.27, kz + z), schwamm);
+    N.quader(-l / 2 - 0.006, l / 2 + 0.006, DOCK[1] + 0.31 - b, DOCK[1] + 0.35, 0.621, 0.631, PAPIER, { f: 0 }); // prettier-ignore
     const F = N.fertig(),
       n = k => Z.netz(F, k),
-      T = (d.karton = Z.dazu(gruppe()));
-    T.add(n('kasten'));
+      Ka = (d.karton = mit(gruppe()));
+    mit(n('kiste'));
+    Ka.add(n('kasten'));
     // [at his left (its +x end), at his right, the near one, the far one]
     d.lasche = [['kurz', L / 2, 0, 90], ['kurz', -L / 2, 0, -90], ['lang', 0, W / 2, 0], ['lang', 0, -W / 2, 180]].map(([k, x, y, az]) => {
       const g = gruppe(),
         f = n(k);
       Z.hin(g, x, y, K - (k === 'kurz' ? WAND + 0.0006 : 0), az);
       g.add(f);
-      T.add(g);
+      Ka.add(g);
       return f;
     }); // prettier-ignore
     d.band = [n('ende'), n('band'), n('ende')];
-    T.add(...d.band);
-    for (const k of ['bogen', 'abroller', 'flasche', 'schwamm']) d[k] = Z.dazu(n(k));
+    Ka.add(...d.band);
+    for (const k of ['bogen', 'abroller', 'flasche', 'schwamm']) d[k] = mit(n(k));
     d.eins = Z.dazu(Z.brett('oel'));
     d.zwei = Z.dazu(Z.brett('oel'));
+    // parcels on the trolley: one under the new one, two beside it
+    N.teil('paket').stoff('matt');
+    N.quader(-L / 2, L / 2, -W / 2, W / 2, 0, K, '#ae8455', { f: 0.002 });
+    N.quader(-L / 2 - 0.0008, L / 2 + 0.0008, -0.025, 0.025, K - 0.045, K + 0.0012, '#c79a55', { f: 0 });
+    const V = GGFKIT.viele(GGFKIT.ausNetz(N.fertig(), 'paket'), 3),
+      e = new THREE.Quaternion(),
+      hin = new THREE.Vector3(0, 1, 0);
+    V.G.userData.lose = true;
+    Z.dazu(V.G);
+    V.zahl(3);
+    [[d.Pa[0], 0, 0.6], [wx - 0.385 + W / 2, 0, -0.8], [wx - 0.385 + W / 2, 1, 0.5]].forEach(([x, k, w], i) => V.setz(i, GGFKIT.ort(x, wy, WAGEN_Z + k * (K + 0.002)), e.setFromAxisAngle(hin, (-90 + w) * D2R).clone())); // prettier-ignore
     // ---- the way of the hand ----
-    const t = d.T,
-      x = 0.03,
+    const t = T,
       eng = 0.006, // so far it opens in the carton
-      ruhe = { p: [Q[0] - 0.3, Q[1] + 0.5, 1.27], r: -31, auf: x },
-      m = (z, auf = 0) => ({ p: [...M, z], r: -90, auf }),
-      c = (z, auf = 0) => ({ p: [...C1, z], r: 0, auf }),
-      zC = (d.zC = zR + WAND + 2 * LAGE + h / 2),
-      s1 = t.karton + 6.2;
-    d.kn = t.karton + 5.9;
-    d.nimmt = s1 + 3.4;
-    d.laesst = s1 + 6.6;
-    d.nimmt2 = d.laesst + 5.4;
-    d.weg = bahn(Q, [
+      m = (z, auf = 0) => ({ p: [...M, z], r: 0, auf }),
+      c = (z, auf = 0) => ({ p: [...d.C1, z], r: 0, auf }),
+      zC = (d.zC = zR + WAND + 2 * LAGE + h / 2);
+    d.kn = t.karton + 6.1;
+    const s1 = d.kn + 0.35;
+    d.nimmt = s1 + 2.6;
+    d.laesst = s1 + 5.9;
+    d.nimmt2 = d.laesst + 4.6;
+    d.weg = C.bahn([
       [0, ruhe],
       [s1, ruhe, 'l'],
-      [s1 + 2.1, m(1.12, x), 'b', { hoch: 1.27, um: 1 }],
-      [s1 + 2.9, m(G.oben, x), 'l'],
-      [d.nimmt, m(G.oben), 'l'],
-      [d.nimmt + 0.15, m(G.oben), 'l'],
-      [d.laesst - 0.1, c(zC), 'b', { hoch: 1.24, um: -1 }],
+      [s1 + 1.5, m(1.12, AUF), 'b'],
+      [s1 + 2.3, m(mag.oben, AUF), 'l'],
+      [d.nimmt, m(mag.oben), 'l'],
+      [d.nimmt + 0.15, m(mag.oben), 'l'],
+      [d.laesst - 0.1, c(zC), 'b', { hoch: 1.22 }],
       [d.laesst, c(zC), 'l'],
-      [d.laesst + 0.3, c(zC, eng), 'l'],
-      [d.laesst + 1.2, c(1.16, eng), 'l'],
-      [d.laesst + 3.9, m(1.12, x), 'b', { hoch: 1.27, um: 1 }],
-      [d.laesst + 4.8, m(G.oben, x), 'l'],
-      [d.nimmt2, m(G.oben), 'l'],
-      [d.nimmt2 + 0.2, m(G.oben), 'l'],
-      [d.nimmt2 + 2.6, { p: [Q[0] - 0.25, Q[1] + 0.6, 1.24], r: -23 }, 'b', { hoch: 1.24, um: -1 }],
+      [d.laesst + 0.25, c(zC, eng), 'l'],
+      [d.laesst + 1.1, c(1.12, eng), 'l'],
+      [d.laesst + 3.2, m(1.12, AUF), 'b', { hoch: 1.24 }],
+      [d.laesst + 4.2, m(mag.oben, AUF), 'l'],
+      [d.nimmt2, m(mag.oben), 'l'],
+      [d.nimmt2 + 0.2, m(mag.oben), 'l'],
+      [d.nimmt2 + 2.2, Object.assign({}, ruhe, { auf: 0 }), 'b', { hoch: 1.27 }],
     ]);
   },
   bild(Z, was, u, t) {
     const { d, B } = Z,
-      { T, L, W, K, C1, C2, S, Pa, zR, zC, mag } = d,
-      h = B.h / 1000,
-      s = T[was] + t,
+      { C, L, W, K, C1, C2, S, Pa, zC } = d,
+      { T, mag } = C,
+      zR = TI.rollen,
+      [l, b, h] = [B.l / 1000, B.b / 1000, B.h / 1000],
+      s = C.uhr(was, t),
       o = d.weg(s),
-      g = d.arm.fuehre(o.p, o.r, o.auf),
-      drueckt = d.zelle.stelle(s, d.kn),
-      ich = { x: S[0], y: S[1], az: 270, an: [...C2, zR + K] };
+      g = C.fuehre(o),
+      drueckt = C.druck(s, d.kn),
+      ich = { x: S[0], y: S[1], az: 180, an: [...C2, zR + K] };
+    C.lampe(s, d.kn, T.ende - 0.3);
     // ---- the carton: set down, pushed to the stop, pulled back, carried off ----
-    const stellt = teil(s, 0.1, 1.2),
-      schiebt = teil(s, 3.8, 5.3),
-      zieht = teil(s, T.set + 0.6, T.set + 2.0),
+    // (it came with the table, if that was docked just before)
+    // (else it stood on the floor beside him until the plate was off)
+    const boden = s < 0 && !C.kam,
+      stellt = C.kam ? 1 : teil(s, 0.1, 1.2),
+      schiebt = teil(s, 3.5, 4.6),
+      zieht = teil(s, T.set + 0.6, T.set + 1.9),
       we = s - T.weg,
-      hebt = teil(we, 0.5, 1.2),
-      dreht = teil(we, 1.1, 2.7),
-      setzt = teil(we, 2.6, 3.8);
+      hebt = teil(we, 0.4, 1.0),
+      dreht = teil(we, 1.0, 2.5),
+      hinunter = teil(we, 3.0, 3.9);
     let cx = 0,
       cy = mix(mix(C2[1], C1[1], schiebt), C2[1], zieht),
       cz = zR + 0.0006 + 0.24 * (1 - stellt),
-      ca = 90;
+      ca = 0;
     if (we > 0) {
-      const a = 270 - 180 * dreht,
-        vor = mix(mix(S[0], 0.47, hebt), 0.56, setzt),
-        px = mix(S[0], Pa[0] - 0.56, dreht),
-        py = mix(S[1], Pa[1], dreht);
+      // over the bar of the trolley and down behind it
+      const a = 180 + 90 * dreht,
+        dort = [C.wagen[0] + 0.89, C.wagen[1]],
+        vor = mix(mix(S[1] - C2[1], 0.47, hebt), dort[0] - Pa[0], teil(we, 2.3, 3.2)),
+        px = mix(S[0], dort[0], dreht),
+        py = mix(S[1], dort[1], dreht);
       cx = px + vor * sin(a * D2R);
       cy = py + vor * cos(a * D2R);
-      cz = mix(zR + 0.0006 + 0.2 * hebt, d.hoch, setzt) + 0.07 * sin(PI * setzt);
+      cz = mix(zR + 0.0006 + 0.31 * hebt, d.hoch, hinunter);
       ca = a - 180;
       Object.assign(ich, { x: px, y: py, az: a, an: [cx, cy, cz + K] });
+    }
+    if (boden) {
+      const k = teil(s, 0.3 - C.spaet, 0.85 - C.spaet),
+        a = 180 - 78 * k * (1 - teil(s, -0.75, -0.1)),
+        q = teil(s, -0.75, -0.1),
+        vor = mix(0.56, S[1] - C2[1], q);
+      cx = mix(0.56, vor * sin(a * D2R), q);
+      cy = mix(S[1] - 0.12, S[1] + vor * cos(a * D2R), q);
+      cz = mix(0.002, cz, teil(s, -0.95, -0.2));
+      ca = -78 * (1 - q);
+      Object.assign(ich, { az: a, an: [cx, cy, cz + K] });
     }
     Z.hin(d.karton, cx, cy, cz, ca);
     // ---- its flaps: 0 shut, 90 upright, 205 hanging down outside ----
@@ -1077,10 +775,11 @@ GGFSTAT.zeichne('arm_packen', {
       k1 = teil(zu, 0.35, 1.25),
       k2 = teil(zu, 1.5, 2.3),
       k3 = teil(zu, 1.9, 2.7),
+      kurz = mix(mix(92, weit, auf1), 0, k1),
       LA = [
-        mix(mix(92, weit, auf1), 0, k1),
-        mix(mix(mix(92, 112, auf1), weit, teil(s, T.set + 1.9, T.set + 2.5)), 0, k1),
-        mix(mix(92, weit, auf2), 0, k3),
+        kurz,
+        kurz,
+        mix(mix(mix(92, 112, auf2), weit, teil(s, T.set + 1.9, T.set + 2.5)), 0, k3),
         mix(mix(92, weit, auf2), 0, k2),
       ];
     d.lasche.forEach((f, i) => Z.hin(f, 0, 0, 0, 0, -LA[i]));
@@ -1097,36 +796,39 @@ GGFSTAT.zeichne('arm_packen', {
       };
     // ---- the boards: into the carton; the next one waits in the yoke ----
     const weg = s >= d.nimmt2 ? 2 : s >= d.nimmt ? 1 : 0;
-    mag.stelle(-mag.je * (teil(s, d.nimmt + 2, d.nimmt + 3) + teil(s, d.nimmt2 + 1.6, d.nimmt2 + 2.6)), null, weg);
+    mag.stelle(TIEF - (TIEF + mag.je * (teil(s, d.nimmt + 1.8, d.nimmt + 2.8) + teil(s, d.nimmt2 + 1.4, d.nimmt2 + 2.4))) * teil(s, 0.2, 1.4) * (1 - teil(s, T.ende - 1, T.ende - 0.1)), null, weg); // prettier-ignore
     d.eins.visible = s >= d.nimmt && zu < 2.8;
     d.zwei.visible = s >= d.nimmt2;
     d.hat = (s >= d.nimmt && s < d.laesst) || s >= d.nimmt2;
     if (s < d.laesst) Z.hin(d.eins, ...g);
-    else Z.hin(d.eins, cx, cy, cz + zC - zR, -90);
+    else Z.hin(d.eins, cx, cy, cz + zC - zR, 0);
     if (s >= d.nimmt2) Z.hin(d.zwei, ...g);
     // ---- the sheet, the bottle, sponge and cloth ----
     const se = s - T.set,
       oben = cz + zC - zR + h / 2, // on the board
       zeig = zu < 2.8 && we < 0,
       bo = clamp((se - 2.5) / 2.0, 0, 1),
-      bz = teil(bo, 0.12, 0.45),
-      by = teil(bo, 0.3, 0.72),
-      bs = teil(bo, 0.68, 0.96),
-      bogen = [mix(-0.02, 0, by), mix(1.52 + min(0.3, B.b / 1000) / 2, C2[1], by), mix(mix(zR + 0.0145, zR + K + 0.1, bz), oben + LAGE, bs)]; // prettier-ignore
-    Z.hin(d.bogen, ...bogen, mix(0, 90, by));
+      raus = teil(bo, 0.05, 0.35),
+      hinauf = teil(bo, 0.28, 0.58),
+      heim = teil(bo, 0.5, 0.78),
+      legt = teil(bo, 0.74, 0.97),
+      yB = DOCK[1] + 0.33 - b / 2, // there it lies on the shelf
+      bogen = [0, mix(mix(yB, 0.7 + b / 2, raus), C2[1], heim), mix(mix(0.6315, zR + K + 0.08, hinauf), oben + LAGE, legt)]; // prettier-ignore
+    Z.hin(d.bogen, ...bogen, 0);
     d.bogen.visible = zeig;
-    const lege = (o, a, e, von, nach) => {
-      const q = clamp((se - a) / (e - a), 0, 1),
-        x = teil(q, 0.36, 0.72),
-        p = [mix(von[0], nach[0], x), mix(von[1], nach[1], x), mix(von[2] + (zR + K + 0.12 - von[2]) * teil(q, 0.26, 0.5), nach[2], teil(q, 0.7, 0.9))]; // prettier-ignore
-      o.visible = zeig;
-      return { p, q, da: se >= a && q < 1 };
-    };
-    const f1 = lege(d.flasche, 4.6, 6.6, [0.12, 1.92, zR + LAGE], [0.03, C2[1] + 0.12, oben + 2 * LAGE + 0.0195]),
-      f2 = lege(d.schwamm, 6.7, 8.6, [-0.1, 1.93, zR + LAGE], [0.0, C2[1] - 0.07, oben + 2 * LAGE]),
+    const [kx, kz] = d.kasten,
+      lege = (e, a, z, von, nach) => {
+        const q = clamp((se - a) / (z - a), 0, 1),
+          x = teil(q, 0.36, 0.72),
+          p = [mix(von[0], nach[0], x), mix(von[1], nach[1], x), mix(von[2] + (zR + K + 0.12 - von[2]) * teil(q, 0.26, 0.5), nach[2], teil(q, 0.7, 0.9))]; // prettier-ignore
+        e.visible = zeig;
+        return { p, q, da: se >= a && q < 1 };
+      },
+      f1 = lege(d.flasche, 4.6, 6.6, [kx - 0.035, 0.36, kz], [-0.1, C2[1] + 0.03, oben + 2 * LAGE + 0.0195]),
+      f2 = lege(d.schwamm, 6.7, 8.6, [kx, 0.45, kz], [0.08, C2[1], oben + 2 * LAGE]),
       kippt = 90 * teil(f1.q, 0.4, 0.7);
-    Z.hin(d.flasche, ...f1.p, 90, 0, kippt);
-    Z.hin(d.schwamm, ...f2.p, mix(0, 90, teil(f2.q, 0.3, 0.7)));
+    Z.hin(d.flasche, ...f1.p, 0, 0, kippt);
+    Z.hin(d.schwamm, ...f2.p, 0);
     // ---- the tape: up at his left end, across, down at the other ----
     const kl = clamp((zu - 3.4) / 3.0, 0, 1),
       GL = L + 0.09,
@@ -1139,72 +841,82 @@ GGFSTAT.zeichne('arm_packen', {
     Z.hin(d.band[1], L / 2, 0, K + LAGE, 180);
     d.band[1].scale.x = max(0.001, bm);
     Z.hin(d.band[2], -L / 2 - LAGE, 0, K - 0.045);
-    const RUHE = [0.16, 1.72, zR + LAGE],
+    const RUHE = [kx + 0.03, 0.55, kz],
       von = teil(zu, 2.8, 3.4),
       bis = teil(zu, 6.45, 7.3),
       frei = zu < 0 ? 1 : von < 1 ? 1 - von : bis,
-      yb = C2[1] - L / 2 - 0.004 + clamp(ww - 0.045, 0, L + 0.004),
+      xb = L / 2 + 0.004 - clamp(ww - 0.045, 0, L + 0.004),
       steil = ww < 0.045 ? ww - 0.045 : ww > L + 0.045 ? L + 0.045 - ww : 0,
       kipp = 90 * (1 - teil(ww, 0.02, 0.07)) - 70 * teil(ww, L + 0.03, L + 0.09);
-    Z.hin(d.abroller, mix(0, RUHE[0], frei), mix(yb, RUHE[1], frei), mix(zR + K + 2 * LAGE + steil, RUHE[2], frei) + 0.12 * sin(PI * frei), -90, 0, kipp * (1 - frei)); // prettier-ignore
+    Z.hin(d.abroller, mix(xb, RUHE[0], frei), mix(C2[1], RUHE[1], frei), mix(zR + K + 2 * LAGE + steil, RUHE[2], frei) + 0.16 * sin(PI * frei), 180 - 90 * frei, 0, kipp * (1 - frei)); // prettier-ignore
     // ---- what he does ----
-    if (s < 1.3) {
+    if (boden) {
+      if (s > 0.75 - C.spaet) enden();
+    } else if (s < 0) Object.assign(ich, kommt(Z, s, [S]), { az: 180 });
+    else if (s < 1.3) {
       ich.an = [cx, cy, cz];
       enden();
     } else if (s < 2.3) {
-      for (const [k, i] of [['l', 0], ['r', 1]]) ich[k] = F(i, W * 0.32, 0, 0.008); // prettier-ignore
+      for (const [k, i] of LASCHEN) ich[k] = F(i, W * 0.32, 0, 0.008); // prettier-ignore
       ich.lh = { art: 'flach', n: FW(0, 0, 0, -1), f: hin(0.3, -1, 0) };
       ich.rh = { art: 'flach', n: FW(1, 0, 0, -1), f: hin(-0.3, -1, 0) };
     } else if (s < 3.45) {
-      // the near one down with the right hand, the far one with the left
+      // the near one a little to him with the right hand, the far one down with the left
       ich.r = F(2, W * 0.3, -0.05, 0.008);
       ich.l = F(3, W * 0.3, -0.05, 0.008);
       ich.rh = { art: 'flach', n: FW(2, 0, 0, -1), f: hin(-0.2, -0.6, 0.3) };
       ich.lh = { art: 'flach', n: FW(3, 0, 0, -1), f: hin(0.2, -1, 0.2) };
-    } else if (s < 5.35) {
+    } else if (s < 4.75) {
       // a push, and it runs to the stop
-      ich.y = S[1] - 0.16 * teil(s, 3.5, 4.8);
-      const bei = max(cy, C2[1] - 0.42);
-      if (s < 5.0) {
-        ich.r = [0.04, bei + L / 2 + 0.012, zR + K * 0.45];
-        ich.rh = { art: 'flach', n: [0, -1, 0], f: [-1, -0.1, 0.1] };
+      ich.y = S[1] - 0.12 * teil(s, 3.4, 4.5);
+      for (const [k, v] of SEITEN) {
+        ich[k] = [v * 0.11, max(cy, C2[1] - 0.3) + W / 2 + 0.012, zR + K * 0.42];
+        ich[k + 'h'] = { art: 'flach', n: [0, -1, 0], f: [-0.35 * v, -0.1, 1] };
       }
       ich.an = [cx, cy, cz + K];
-    } else if (s < d.kn + 0.7) Object.assign(ich, drueckt);
-    else if (was === 'karton' || was === 'greift') {
-      const j = teil(s, d.kn + 0.8, d.kn + 1.8);
-      Object.assign(ich, { x: mix(drueckt.x, S[0], j), y: mix(drueckt.y, S[1] + 0.05, j), az: mix(180, 236, j), an: [o.p[0], o.p[1], o.p[2] - 0.05] }); // prettier-ignore
+    } else if (was === 'karton' || was === 'greift') {
+      const k = teil(s, 4.75, 5.7),
+        j = teil(s, d.kn + 0.75, d.kn + 1.7);
+      if (k < 0.98)
+        Object.assign(ich, Z.weg([[S[0], S[1] - 0.12], [0.4, 1.28], [drueckt.x, drueckt.y]], k), { an: drueckt.an }); // prettier-ignore
+      else if (s < d.kn + 0.65) Object.assign(ich, drueckt);
+      else Object.assign(ich, schaut(o, mix(drueckt.x, 0.38, j), mix(drueckt.y, 1.42, j), mix(180, 205, j)));
     } else if (was === 'set') {
-      ich.y = S[1] + 0.05;
+      const her = teil(se, -0.4, 0.5);
       if (se < 2.5) {
         // he pulls it back by the flap that stands, and folds that one down, too
-        ich.y = S[1] - 0.14 * (teil(se, 0, 0.5) - teil(se, 0.8, 2.0));
-        ich.r = F(1, W * 0.36, 0.05, 0);
-        ich.rh = { art: 'kante', f: hin(0.1, -0.5, -1), n: hin(1, 0, -0.1) };
+        ich.x = mix(0.38, S[0], her);
+        ich.y = mix(1.42, S[1], her) - 0.1 * (teil(se, 0.2, 0.6) - teil(se, 0.8, 1.9));
+        if (her > 0.6)
+          for (const [k, v] of SEITEN) {
+            ich[k] = F(2, W * 0.4, 0.09 * v, 0);
+            ich[k + 'h'] = { art: 'kante', f: hin(-0.1 * v, -0.5, -1), n: hin(0, 1, -0.1) };
+          }
         ich.an = [cx, cy, cz + K];
       } else if (se < 4.55) {
-        ich.y = mix(S[1] + 0.05, S[1] + 0.2, teil(bo, 0, 0.12) - teil(bo, 0.3, 0.7));
-        ich.az = 270 + 42 * (teil(bo, 0, 0.12) - teil(bo, 0.3, 0.7));
+        // from the shelf under the rollers: out to him, up, over the board
+        const zur = teil(bo, 0, 0.25) - teil(bo, 0.45, 0.8);
+        ich.y = S[1] + 0.24 * zur;
         ich.an = bogen;
         if (bo > 0.02 && bo < 0.95) {
-          // by two corners of the edge that is next to him
-          const l2 = B.l / 2000 - 0.03,
-            e = B.b / 2000 + 0.018;
-          ich.l = ortVon(Z, d.bogen, l2, mix(0, e, by), 0.002);
-          ich.r = ortVon(Z, d.bogen, -l2, mix(0, e, by), 0.002);
-          ich.lh = ich.rh = { art: 'kante', f: [-1, 0, -0.35], n: [0, 0, -1] };
+          const e = b / 2 + 0.018;
+          for (const [k, v] of SEITEN) {
+            ich[k] = ortVon(Z, d.bogen, v * (l / 2 - 0.05), e, 0.002);
+            ich[k + 'h'] = { art: 'kante', f: [0, -1, -0.3], n: [0, 0, -1] };
+          }
         }
       } else {
         const e = f1.da ? f1 : f2,
           a = teil(e.q, 0, 0.24) - teil(e.q, 0.4, 0.75);
-        ich.y = S[1] + 0.04 + 0.2 * a;
-        ich.az = 270 + 38 * a;
+        ich.x = S[0] - 0.16 * a;
+        ich.y = S[1] - 0.04 * a;
+        ich.az = 180 + 26 * a;
         ich.an = e.p;
         if (e.q < 0.95) {
           const c = cos(kippt * D2R),
             n = sin(kippt * D2R);
           ich.r = e === f1 ? ortVon(Z, d.flasche, 0, 0, 0.045) : [e.p[0], e.p[1], e.p[2] + 0.03];
-          ich.rh = e === f1 ? { art: 'greif', r: 0.02, n: [0, -c, -n], f: [-1, 0.15, -0.15] } : { art: 'rund', r: 0.028, n: [0, 0, -1], f: [-1, 0.1, -0.35] }; // prettier-ignore
+          ich.rh = e === f1 ? { art: 'greif', r: 0.02, n: [c, 0, -n], f: [0.15, -1, -0.15] } : { art: 'rund', r: 0.028, n: [0, 0, -1], f: [0.1, -1, -0.35] }; // prettier-ignore
         }
         // the other hand rests on the near edge
         ich.l = an(L * 0.3, W / 2 - 0.002, K + 0.004);
@@ -1213,7 +925,7 @@ GGFSTAT.zeichne('arm_packen', {
     } else if (was === 'zu') {
       ich.an = [cx, cy, cz + K];
       if (zu < 1.35) {
-        for (const [k, i] of [['l', 0], ['r', 1]]) ich[k] = F(i, W * 0.34, 0, -WAND - 0.006); // prettier-ignore
+        for (const [k, i] of LASCHEN) ich[k] = F(i, W * 0.34, 0, -WAND - 0.006); // prettier-ignore
         ich.lh = { art: 'flach', n: FW(0, 0, 0, 1), f: hin(0.25, -1, 0) };
         ich.rh = { art: 'flach', n: FW(1, 0, 0, 1), f: hin(-0.25, -1, 0) };
       } else if (zu < 2.8) {
@@ -1224,93 +936,30 @@ GGFSTAT.zeichne('arm_packen', {
         ich.rh = { art: 'flach', n: FW(2, 0, 0, 1), f: FW(2, 0, -1, 0.1) };
         if (zu > 2.35) ((ich.l = an(L * 0.2, 0.06, K + 0.008)), (ich.lh = { art: 'flach', f: hin(-0.3, -1, 0) }));
       } else {
-        ich.y = S[1] + 0.12 * (frei > 0 ? teil(frei, 0.2, 1) : 0);
+        ich.x = S[0] - 0.12 * (frei > 0 ? teil(frei, 0.2, 1) : 0);
         ich.r = ortVon(Z, d.abroller, 0.08, 0, 0.075);
         ich.rh = { art: 'greif', r: 0.016, f: wegVon(Z, d.abroller, 0, 1, 0), n: wegVon(Z, d.abroller, -1, 0, 0) };
         if (zu < 6.9) ((ich.l = an(L * 0.12, W * 0.3, K + 0.008)), (ich.lh = { art: 'flach', f: hin(-0.5, -1, 0) }));
         ich.an = ich.r;
       }
-    } else if (we < 4.0) enden();
+    } else if (we < 4.05) enden();
     else {
       // back to the rollers: the next board is there already
       const j = teil(we, 4.3, 5.6);
-      Object.assign(ich, { x: mix(Pa[0] - 0.56, S[0] + 0.04, j), y: mix(Pa[1], S[1] + 0.06, j), az: mix(90, 232, j), an: j > 0.2 ? [...o.p] : [...Pa, d.hoch + K] }); // prettier-ignore
+      Object.assign(ich, { x: mix(C.wagen[0] + 0.89, -0.25, j), y: mix(C.wagen[1], 1.25, j), az: mix(270, 168, j), an: j > 0.2 ? [...o.p] : [...Pa, d.hoch + K] }); // prettier-ignore
     }
-    return { leute: [ich, null], ton: { rpm: 0 } };
+    return C.vorher(was, t) || { leute: [ich, null], ton: { rpm: 0 } };
   },
-  blick(Z, was, u) {
-    const NAH = [[-1.5, 2.0, 1.85], [0.16, 0.92, 0.95], 46, 'platz'];
-    if (was === 'greift') return u < 0.46 ? [[-2.0, 0.95, 1.65], [-0.72, -0.4, 1.0], 42, 'greift'] : [[-1.6, 1.3, 1.9], [0.02, 0.24, 0.96], 48, 'karton']; // prettier-ignore
-    if (was === 'weg') return u < 0.16 ? NAH : u < 0.72 ? [[0.3, 3.1, 1.75], [0.96, 1.2, 1.0], 50, 'weg'] : [[-1.95, 2.2, 1.9], [0.2, 0.7, 0.98], 48, 'raum']; // prettier-ignore
+  blick(Z, was, u, t) {
+    const V = vorher(was, t),
+      NAH = [[-1.42, 0.28, 1.74], [0.04, 0.68, 0.9], 44, 'platz'];
+    if (V) return V;
+    if (was === 'karton') return u < 0.68 ? NAH : KNOPF;
+    if (was === 'greift') return u < 0.42 ? HOLT : [[-1.2, 1.15, 1.75], [0.02, 0.2, 0.9], 46, 'karton'];
+    if (was === 'weg') return u < 0.25 ? NAH : u < 0.72 ? mit(Z, [[-1.78, -0.1, 1.85], [-1.25, 1.25, 0.88], 54, 'weg'], 0.8) : [[1.05, 2.28, 1.85], [-0.35, 0.5, 0.95], 48, 'raum']; // prettier-ignore
     return NAH;
   },
 });
-// ---------------------------------------------------------------- the arm sands ----------------------------------------------------------------
-const TELLER = 0.075, // half a disc
-  KOPF = 0.14; // from the axle its head tilts about to the paper
-// what it carries there: a fork, in it a spindle with a hood round its disc; the disc turns by itself (part 'teller', its zero in the axle)
-function schleifkopf() {
-  const N = FNETZ.neu(),
-    G = ARM.greif,
-    R = KOPF;
-  N.teil('greif').stoff('metall');
-  N.zyl('x', [0, 0, 0], 0.031, 0, 0.014, '#c3c7c9', { seg: 22 });
-  N.quader(0.014, G - 0.075, -0.024, 0.024, -0.019, 0.019, '#9aa0a4', { f: 0.003 });
-  N.quader(G - 0.075, G - 0.063, -0.063, 0.063, -0.024, 0.024, '#c3c7c9', { f: 0.002 });
-  for (const s of [-1, 1]) N.quader(G - 0.064, G + 0.022, min(s * 0.051, s * 0.063), max(s * 0.051, s * 0.063), -0.024, 0.024, '#c3c7c9', { f: 0.002 }); // prettier-ignore
-  N.stoff('lack');
-  N.zyl('y', [G, 0, 0], 0.027, 0.063, 0.108, '#2b2f32', { seg: 18, f: 0.004 });
-  N.teil('balken');
-  N.zyl('y', [G, 0, 0], 0.014, -0.051, 0.051, '#8f9599', { seg: 14 });
-  N.dreh('z', [G, 0, 0], [[0, 0.048], [0.034, 0.048], [0.041, 0.041], [0.041, -0.07], [0.03, -0.078], [0.03, -R + 0.045]], '#d6dadb', { seg: 26 }); // prettier-ignore
-  N.dreh(
-    'z',
-    [G, 0, 0],
-    [
-      [0.0405, 0.03],
-      [0.0418, 0.03],
-      [0.0418, 0.022],
-      [0.0405, 0.022],
-    ],
-    '#4f8791',
-    { seg: 26 }
-  );
-  N.dreh('z', [G, 0, 0], [[0.03, -R + 0.05], [0.05, -R + 0.046], [0.079, -R + 0.03], [0.081, -R + 0.014], [0.0785, -R + 0.014]], '#3d4348', { seg: 30 }); // prettier-ignore
-  // where the dust leaves the hood: a bend towards the hand
-  N.rohr([[G - 0.05, 0.03, -R + 0.036], [G - 0.078, 0.036, -R + 0.05], [G - 0.088, 0.04, -R + 0.08], [G - 0.088, 0.044, -R + 0.105]], 0.019, '#2b2f32', { seg: 12 }); // prettier-ignore
-  N.teil('teller');
-  N.zyl('z', [0, 0, 0], TELLER, -R, -R + 0.002, '#b98a55', { seg: 36, f: 0 });
-  N.zyl('z', [0, 0, 0], TELLER - 0.001, -R + 0.002, -R + 0.013, '#2c3134', { seg: 36, f: 0.002 });
-  for (let i = 0; i < 6; i++) N.mit(FNETZ.um.z((i * PI) / 3), () => N.quader(TELLER - 0.003, TELLER + 0.0006, -0.006, 0.006, -R + 0.004, -R + 0.011, '#c9a13a', { f: 0 })); // prettier-ignore
-  return N.fertig();
-}
-// a hose of n short rings along a smooth line through a few points (set anew in every picture, nothing is built)
-function schlauch(Z, n, r) {
-  const N = Z.neu();
-  N.teil('s').stoff('lack');
-  N.dreh('z', [0, 0, 0], [[r * 0.9, -0.5], [r * 1.06, -0.2], [r * 1.06, 0.2], [r * 0.9, 0.5]], '#4b5257', { seg: 10 }); // prettier-ignore
-  const V = GGFKIT.viele(GGFKIT.ausNetz(N.fertig(), 's'), n),
-    a = new THREE.Vector3(),
-    b = a.clone(),
-    c = a.clone(),
-    q = new THREE.Quaternion(),
-    hoch = new THREE.Vector3(0, 1, 0),
-    s = a.clone(),
-    C = new THREE.CatmullRomCurve3([], false, 'centripetal');
-  Z.dazu(V.G);
-  V.zahl(n);
-  return P => {
-    while (C.points.length < P.length) C.points.push(new THREE.Vector3());
-    P.forEach((p, i) => GGFKIT.ort(p[0], p[1], p[2], C.points[i]));
-    C.getPoint(0, a);
-    for (let i = 0; i < n; i++) {
-      C.getPoint((i + 1) / n, b);
-      const l = c.subVectors(b, a).length() || 1e-4;
-      V.setz(i, s.addVectors(a, b).multiplyScalar(0.5), q.setFromUnitVectors(hoch, c.multiplyScalar(1 / l)), a.set(1, l * 1.12, 1)); // prettier-ignore
-      a.copy(b);
-    }
-  };
-}
 // lanes to and fro over a face of l × b, side by side, round at their ends → { L (how long), ort(k) → [x, y] from its middle }
 function bahnen(l, b) {
   const a = l / 2 - 0.035,
@@ -1334,87 +983,39 @@ function bahnen(l, b) {
     },
   };
 }
-const RAUM4 = [[-1.75, 2.1, 1.9], [0.6, 0.44, 0.98], 48, 'raum'];
+// ---------------------------------------------------------------- the arm sands ----------------------------------------------------------------
 GGFSTAT.zeichne('arm_schleif', {
-  sperr: [
-    [-0.2, 0.2, -0.82, -0.42],
-    [-0.46, 0.46, -0.13, 0.45],
-    [-1.0, -0.6, -1.0, -0.5],
-    [0.5, 0.78, 1.0, 1.28],
-  ],
+  sperr: sperr([-0.32, 0.32, -0.06, 0.68]),
   bau(Z) {
     const { B, d } = Z,
       [l, b, h] = [B.l / 1000, B.b / 1000, B.h / 1000],
-      Q = (d.Q = [0, -0.62]),
-      C = (d.C = [0, 0.16]), // the board's middle
-      zT = (d.zT = 0.84),
-      zS = (d.zS = zT + 0.125); // the suckers' lips
-    d.T = zeiten(Z, 'arm_schleif', 'arm');
-    const A = (d.arm = arm(Z, Q[0], Q[1], 0, { spann: b, buegel: KOPF, werkzeug: schleifkopf() })),
-      zl = (d.zelle = zelle(Z, [0.64, 1.14], -1.62, 1.62, -1.3, 0.95)),
-      { N } = zl,
-      c = '#33383c';
-    // a table of steel, on it four suckers on their posts, a rail with the valve; under it the pump
-    N.stoff('lack');
-    for (const x of [-0.4, 0.4]) for (const y of [-0.08, 0.4]) N.quader(x - 0.022, x + 0.022, y - 0.022, y + 0.022, 0, zT - 0.04, c, { f: 0.002 }); // prettier-ignore
-    for (const y of [-0.08, 0.4]) N.quader(-0.38, 0.38, y - 0.016, y + 0.016, 0.2, 0.232, c);
-    for (const x of [-0.4, 0.4]) N.quader(x - 0.016, x + 0.016, -0.06, 0.38, 0.2, 0.232, c);
-    N.quader(-0.45, 0.45, -0.12, 0.44, zT - 0.04, zT, '#aeb3b6', { f: 0.003 });
-    N.quader(-0.36, -0.02, 0.02, 0.32, 0.235, 0.25, '#c39a68');
-    N.quader(-0.32, -0.06, 0.06, 0.28, 0.25, 0.45, '#2f5f63', { f: 0.01 });
-    N.zyl('x', [0, 0.17, 0.36], 0.06, -0.06, 0.05, '#5b6368', { seg: 18, f: 0.004 });
-    const [sx, sy] = [l * 0.24, b * 0.2];
-    for (const x of [-sx, sx])
-      for (const y of [C[1] - sy, C[1] + sy]) {
-        N.stoff('metall');
-        N.zyl('z', [x, y, 0], 0.03, zT, zT + 0.012, '#9aa0a4', { seg: 18 });
-        N.zyl('z', [x, y, 0], 0.011, zT + 0.012, zS - 0.024, '#c3c7c9', { seg: 12 });
-        N.stoff('matt');
-        N.dreh(
-          'z',
-          [x, y, 0],
-          [
-            [0.014, zS - 0.026],
-            [0.02, zS - 0.014],
-            [0.032, zS],
-            [0, zS],
-          ],
-          '#b0452c',
-          { seg: 20 }
-        );
-        N.rohr([[x, y, zT + 0.03], [x * 0.9, y + 0.03, zT + 0.02], [x * 0.5, C[1] + 0.1, zT + 0.008], [0.1, 0.36, zT + 0.008], [0.3, 0.405, zT + 0.02]], 0.0045, '#3f7d86', { seg: 6 }); // prettier-ignore
-      }
-    N.stoff('lack');
-    N.quader(0.28, 0.4, 0.385, 0.435, zT, zT + 0.04, '#9aa0a4', { f: 0.003 });
-    N.stoff('matt');
-    N.rohr([[0.34, 0.39, zT + 0.01], [0.3, 0.34, zT - 0.1], [0.12, 0.2, 0.6], [0.0, 0.17, 0.42]], 0.007, '#3f7d86', { seg: 8 }); // prettier-ignore
-    // what the dust goes into
-    N.stoff('lack');
-    N.quader(-0.98, -0.62, -0.98, -0.52, 0.07, 0.42, '#3d4348', { f: 0.012 });
-    N.quader(-0.97, -0.63, -0.97, -0.53, 0.42, 0.6, '#c9ccca', { f: 0.02 });
-    N.quader(-0.9, -0.7, -0.5205, -0.516, 0.46, 0.54, '#23272a', { f: 0 });
-    N.stoff('matt');
-    for (const x of [-0.93, -0.67]) for (const y of [-0.93, -0.57]) N.zyl('x', [0, y, 0.045], 0.045, x - 0.014, x + 0.014, '#23272a', { seg: 16, f: 0.004 }); // prettier-ignore
-    N.zyl('y', [-0.8, 0, 0.32], 0.03, -0.52, -0.49, '#23272a', { seg: 16 });
-    fest(Z, [[N.fertig(), 'fest'], [A.N, 'fest', ...Q]]); // prettier-ignore
-    // the valve's lever: its zero on the block, it points to his left when it is shut
-    const O = Z.neu();
-    O.teil('hebel').stoff('lack');
-    O.zyl('z', [0, 0, 0], 0.012, 0, 0.016, '#c3c7c9', { seg: 14 });
-    O.quader(-0.008, 0.07, -0.007, 0.007, 0.012, 0.022, '#b3261e', { f: 0.002 });
+      C = (d.C = GGFZELLE.baue(Z, 'arm_schleif')),
+      {
+        T,
+        ruhe,
+        wagen: [wx, wy],
+      } = C,
+      zS = TI.sauger; // the suckers' lips
+    d.mitte = [DOCK[0], DOCK[1] + TI.c]; // the board's middle
+    C.fest();
     // pencil on the wood
+    const O = Z.neu();
     O.teil('strich').stoff('matt');
     O.quader(-0.5, 0.5, -0.0009, 0.0009, -0.0004, 0.0012, '#3b3a3c', { f: 0 });
-    const F = O.fertig(),
-      [[g]] = GGFKIT.ausNetz(F, 'strich'),
+    const [[g]] = GGFKIT.ausNetz(O.fertig(), 'strich'),
       m = FSTOFF.mat('matt').clone();
     m.polygonOffset = true;
     m.polygonOffsetFactor = -2;
     m.polygonOffsetUnits = -4;
-    d.hebel = Z.dazu(Z.netz(F, 'hebel'), 0.34, 0.41, zT + 0.04);
     d.eins = Z.dazu(Z.brett('fein'));
+    // the others wait on the trolley, he takes the uppermost one of the pile next to him
+    d.stapel = [wx + 0.38 - b / 2, wy];
+    d.V = Z.bretter(5, 'fein');
+    Z.dazu(d.V.G);
+    d.V.zahl(5);
+    for (let i = 0; i < 5; i++) d.V.setz(i, i < 2 ? d.stapel[0] : wx - 0.38 + b / 2, wy, WAGEN_Z + ((i < 2 ? i : i - 2) + 0.5) * (h + 0.0007), 90); // prettier-ignore
     // lanes, and when the disc comes over each bit of pencil: what goes last stands first
-    const V = (d.V = bahnen(l, b)),
+    const V = (d.bahnen = bahnen(l, b)),
       W = Array.from({ length: 201 }, (_, i) => V.ort(i / 200)),
       S = [];
     for (let j = 0; j < 4; j++)
@@ -1433,75 +1034,72 @@ GGFSTAT.zeichne('arm_schleif', {
       v = new THREE.Vector3(),
       hoch = new THREE.Vector3(0, 1, 0);
     d.strich = [1, -1].map(s => {
-      const T = GGFKIT.viele([[g, m]], S.length),
+      const P = GGFKIT.viele([[g, m]], S.length),
         G = gruppe();
-      S.forEach((p, i) => T.setz(i, GGFKIT.ort(p.x, p.y, h / 2, e), q.setFromAxisAngle(hoch, p.w), v.set(p.l, 1, 1))); // prettier-ignore
-      T.G.children.forEach(o => (o.castShadow = false));
-      G.add(T.G);
+      S.forEach((p, i) => P.setz(i, GGFKIT.ort(p.x, p.y, h / 2, e), q.setFromAxisAngle(hoch, p.w), v.set(p.l, 1, 1))); // prettier-ignore
+      P.G.children.forEach(o => (o.castShadow = false));
+      G.add(P.G);
       if (s < 0) G.rotation.x = PI; // (what lies below: seen when it is turned over)
       d.eins.add(G);
-      return k => T.zahl(k >= 1 ? 0 : S.findIndex(p => p.k <= k) < 0 ? S.length : S.findIndex(p => p.k <= k));
+      return k => P.zahl(k >= 1 ? 0 : S.findIndex(p => p.k <= k) < 0 ? S.length : S.findIndex(p => p.k <= k));
     });
-    d.schlauch = schlauch(Z, 46, 0.018);
     d.staub = Z.fahne({ n: 40, farbe: '#d9bd92', mass: [0.0022, 0.002, 0.0015], leben: 0.55, g: 2.5, streu: 0.5, weit: 0.03 }); // prettier-ignore
     Z.dazu(d.staub.G);
     d.frei = () => m.dispose();
     // ---- the way of the hand ----
-    const T = d.T,
+    const [cx, cy] = d.mitte,
       z0 = zS + h, // the face
       zm = zS + h / 2,
-      ruhe = { p: [Q[0] + 0.55, Q[1] + 0.12, 1.2], r: 78 },
-      f = (k, z) => ({ p: [C[0] + V.ort(k)[0], C[1] + V.ort(k)[1], z], r: 0 }),
-      hinten = (x, w = 0) => ({ p: [C[0] + x, C[1] - b / 2 - w, zm], r: 0, kipp: 90 }),
-      seite = (v, y, w = 0) => ({ p: [C[0] + v * (l / 2 + w), C[1] + y, zm], r: -90 * v, kipp: 90 }),
-      s1 = T.start + 1.7,
+      f = (k, z) => ({ p: [cx + V.ort(k)[0], cy + V.ort(k)[1], z], r: 0 }),
+      hinten = (x, w = 0) => ({ p: [cx + x, cy - b / 2 - w, zm], r: 0, kipp: 90 }),
+      seite = (v, y, w = 0) => ({ p: [cx + v * (l / 2 + w), cy + y, zm], r: -90 * v, kipp: 90 }),
       k0 = T.kanten,
       weit = 0.035,
       ax = l / 2 - 0.05,
       ay = b / 2 - 0.045;
-    d.kn = T.start + 1.4;
-    d.an = s1 + 1.2; // the disc turns
+    d.kn = T.start + 0.8;
+    const s1 = d.kn + 0.4;
+    d.an = s1 + 1.0; // the disc turns
     d.F1 = [T.flaeche + 0.35, T.kanten - 0.35];
     d.aus = T.wendet - 0.4;
-    d.kn2 = T.zweite + 1.1;
-    d.F2 = [T.zweite + 3.7, T.zweite + 8.5];
-    d.weg = bahn(
-      Q,
-      [
-        [0, ruhe],
-        [s1, ruhe, 'l'],
-        [T.flaeche - 0.2, f(0, z0 + 0.05), 'b', { hoch: 1.22 }],
-        [d.F1[0], f(0, z0), 'l'],
-        [d.F1[1], f(1, z0), 'l'], // (there it goes along the lanes)
-        [k0, f(1, z0 + 0.05), 'l'],
-        [k0 + 1.2, hinten(ax, weit), 'b', { hoch: zm + 0.2, rund: 0.1, ein: 0, kipp: [0.05, 0.8] }],
-        [k0 + 1.4, hinten(ax), 'l'],
-        [k0 + 2.9, hinten(-ax), 'l'],
-        [k0 + 3.1, hinten(-ax, weit), 'l'],
-        [k0 + 4.4, seite(-1, -ay, weit), 'b', { hoch: zm + 0.16, rund: 0.1, ein: 0 }],
-        [k0 + 4.55, seite(-1, -ay), 'l'],
-        [k0 + 5.35, seite(-1, ay), 'l'],
-        [k0 + 5.5, seite(-1, ay, weit), 'l'],
-        [k0 + 7.1, seite(1, ay, weit), 'b', { hoch: zm + 0.2, rund: 0.1, ein: 0 }],
-        [k0 + 7.25, seite(1, ay), 'l'],
-        [k0 + 8.05, seite(1, -ay), 'l'],
-        [k0 + 8.2, seite(1, -ay, weit), 'l'],
-        [T.wendet + 1.1, ruhe, 'b', { hoch: 1.2, ein: 0, kipp: [0.3, 1] }],
-        [d.kn2 + 0.3, ruhe, 'l'],
-        [d.F2[0] - 0.35, f(0, z0 + 0.05), 'b', { hoch: 1.22 }],
-        [d.F2[0], f(0, z0), 'l'],
-        [d.F2[1], f(1, z0), 'l'],
-        [d.F2[1] + 0.4, f(1, z0 + 0.08), 'l'],
-      ],
-      KOPF
-    );
+    d.kn2 = T.zweite + 1.0;
+    d.F2 = [T.zweite + 3.4, T.zweite + 8.1];
+    d.weg = C.bahn([
+      [0, ruhe],
+      [s1, ruhe, 'l'],
+      [T.flaeche - 0.2, f(0, z0 + 0.05), 'b', { hoch: 1.2 }],
+      [d.F1[0], f(0, z0), 'l'],
+      [d.F1[1], f(1, z0), 'l'], // (there it goes along the lanes)
+      [k0, f(1, z0 + 0.05), 'l'],
+      [k0 + 1.2, hinten(ax, weit), 'b', { hoch: zm + 0.2, rund: 0.1, ein: 0, kipp: [0.05, 0.8] }],
+      [k0 + 1.4, hinten(ax), 'l'],
+      [k0 + 2.9, hinten(-ax), 'l'],
+      [k0 + 3.1, hinten(-ax, weit), 'l'],
+      [k0 + 4.4, seite(-1, -ay, weit), 'b', { hoch: zm + 0.16, rund: 0.1, ein: 0 }],
+      [k0 + 4.55, seite(-1, -ay), 'l'],
+      [k0 + 5.35, seite(-1, ay), 'l'],
+      [k0 + 5.5, seite(-1, ay, weit), 'l'],
+      [k0 + 7.1, seite(1, ay, weit), 'b', { hoch: zm + 0.2, rund: 0.1, ein: 0 }],
+      [k0 + 7.25, seite(1, ay), 'l'],
+      [k0 + 8.05, seite(1, -ay), 'l'],
+      [k0 + 8.2, seite(1, -ay, weit), 'l'],
+      [T.wendet + 1.2, ruhe, 'b', { hoch: 1.25, ein: 0, kipp: [0.3, 1] }],
+      [d.kn2 + 0.3, ruhe, 'l'],
+      [d.F2[0] - 0.35, f(0, z0 + 0.05), 'b', { hoch: 1.2 }],
+      [d.F2[0], f(0, z0), 'l'],
+      [d.F2[1], f(1, z0), 'l'],
+      [d.F2[1] + 0.35, f(1, z0 + 0.08), 'l'],
+      [d.F2[1] + 1.8, ruhe, 'b', { hoch: 1.25 }],
+    ]);
   },
   bild(Z, was, u, t) {
     const { d, B } = Z,
-      { T, C, Q, zS, zT, V, arm: A } = d,
+      { C, bahnen: V } = d,
+      { T } = C,
+      [cx, cy] = d.mitte,
       [l, b, h] = [B.l / 1000, B.b / 1000, B.h / 1000],
-      s = T[was] + t,
-      z0 = zS + h;
+      s = C.uhr(was, t),
+      zS = TI.sauger;
     // ---- the arm: over the face it goes along its lanes ----
     const bahnk = F => lauf((s - F[0]) / (F[1] - F[0]), 0.06),
       auf = F => s > F[0] && s < F[1],
@@ -1510,104 +1108,104 @@ GGFSTAT.zeichne('arm_schleif', {
       k2 = bahnk(d.F2);
     if (auf(d.F1) || auf(d.F2)) {
       const [x, y] = V.ort(auf(d.F1) ? k1 : k2);
-      o.p = [C[0] + x, C[1] + y, z0];
+      o.p = [cx + x, cy + y, zS + h];
       o.r = 0;
     }
     const dreht = teil(s, d.an, d.an + 0.8) * (1 - teil(s, d.aus, d.aus + 1)) + teil(s, d.kn2 + 0.5, d.kn2 + 1.3) * (1 - teil(s, d.F2[1] + 0.3, d.F2[1] + 1)); // prettier-ignore
-    A.dreht = dreht > 0 ? s * 23 : 0; // (as fast as the eye still takes it for a disc that turns)
-    A.fuehre(o.p, o.r, 0, 0, o.kipp);
+    C.fuehre(o, dreht > 0 ? s * 23 : 0); // (as fast as the eye still takes it for a disc that turns)
     d.hat = false;
-    // the hose: from the hood along forearm and upper arm to the box on the floor
-    const ort = (M, x, y, z) => [Q[0] + M[0] * x + M[1] * y + M[2] * z + M[9], Q[1] + M[3] * x + M[4] * y + M[5] * z + M[10], M[6] * x + M[7] * y + M[8] * z + M[11]], // prettier-ignore
-      { P } = A,
-      G = ARM.greif;
-    d.schlauch([
-      ort(P.balken, G - 0.088, 0.044, 0.1 - KOPF),
-      ort(P.greif, G - 0.12, 0.062, 0.05),
-      ort(P.unter, ARM.b - 0.03, -0.02, 0.085),
-      ort(P.unter, ARM.b * 0.5, -0.03, 0.07),
-      ort(P.unter, 0.02, -0.1, 0.1),
-      ort(P.ober, ARM.a * 0.75, 0.03, 0.075),
-      ort(P.ober, ARM.a * 0.25, 0.04, 0.09),
-      ort(P.dreh, -0.12, 0.06, 0.12),
-      [Q[0] - 0.24, Q[1] - 0.05, 0.62],
-      [Q[0] - 0.5, Q[1] + 0.17, 0.2],
-      [-0.8, -0.36, 0.26],
-      [-0.8, -0.49, 0.32],
-    ]);
     const schleift = auf(d.F1) || auf(d.F2) || (o.kipp > 89 && s > T.kanten + 1.4 && s < T.kanten + 8.1);
     d.staub.stelle(t, [o.p[0], o.p[1], o.p[2] + 0.004], [0, 0, 0.15], schleift ? 0.55 : 0);
-    // ---- the board: laid on, turned over ----
+    // ---- he comes with the board, lays it on; later he turns it over ----
     const w = s - T.wendet,
-      liegt = teil(s, 1.2, 2.5),
+      da = [0.05, 1.0],
+      holt = [C.wagen[0] + 0.89, C.wagen[1]],
+      zV = WAGEN_Z + 2.5 * (h + 0.0007),
+      g = teil(s, 0.8, 2.2),
+      a = 270 - 90 * teil(s, 1.0, 2.2), // he turns with it from the trolley to the table
+      vor = mix(mix(holt[0] - d.stapel[0], 0.48, teil(s, 0.2, 0.9)), da[1] - cy, teil(s, 2.0, 2.9)),
+      px = mix(holt[0], da[0], g),
+      py = mix(holt[1], da[1], g),
       hoch = teil(w, 2.1, 2.8) - teil(w, 4.0, 4.7),
       um = teil(w, 2.6, 4.2),
-      by = mix(0.5, C[1], teil(s, 0.6, 1.9)) + 0.08 * hoch,
-      bz = zS + h / 2 + 0.0004 + 0.16 * (1 - liegt) + (b / 2 + 0.05) * hoch;
-    Z.hin(d.eins, C[0], by, bz, 0, 180 * um);
+      liegt = zS + h / 2 + 0.0004,
+      quer = da[0] - cx, // (he stands a little beside its middle)
+      bx = s < 3 ? px + vor * sin(a * D2R) - quer * g : cx,
+      by = s < 3 ? py + vor * cos(a * D2R) : cy + 0.08 * hoch,
+      bz = s < 3 ? mix(mix(zV, 1.12, teil(s, 0.15, 0.85)), liegt, teil(s, 2.2, 3.0)) : liegt + (b / 2 + 0.05) * hoch;
+    Z.hin(d.eins, bx, by, bz, a - 180, 180 * um);
     d.strich[0](s < d.F1[0] ? 0 : k1);
     d.strich[1](s < d.F2[0] ? 0 : k2);
-    // ---- he lays it on, turns the valve, presses, looks on, comes back and turns it over ----
-    const zu = teil(s, 3.5, 3.9) * (1 - teil(w, 1.45, 1.8)) + teil(w, 4.95, 5.3),
-      vz = [0.34, 0.41, zT + 0.04 + 0.022],
-      hw = (90 * zu + 180) * D2R; // the lever: along the block, or across to him
-    Z.hin(d.hebel, 0.34, 0.41, zT + 0.04, -90 * zu + 180);
-    const griff = [vz[0] + 0.05 * cos(hw), vz[1] - 0.05 * sin(hw), vz[2] + 0.004],
-      da = [0.06, 0.78],
-      ich = { x: da[0], y: da[1], az: 180, an: [C[0], by, bz] },
+    // ---- the valve: along its block it holds the board, to him it lets go (so it is left when nobody works) ----
+    const zu = s > T.ende - 0.02 ? 0 : teil(s, 3.65, 4.0) * (1 - teil(w, 1.45, 1.8)) + teil(w, 4.95, 5.3),
+      vz = [PLATTE.ventil[0], cy + PLATTE.ventil[1], TI.sauger - 0.153 + PLATTE.ventil[2]],
+      hw = 90 * (1 - zu) * D2R;
+    Z.hin(C.tisch.hebel, ...PLATTE.ventil, 90 * (1 - zu));
+    const griff = [vz[0] - 0.052 * cos(hw), vz[1] + 0.052 * sin(hw), vz[2] + 0.024],
+      ich = { x: s < 3 ? px : da[0], y: s < 3 ? py : da[1], az: s < 3 ? a : 180, an: [bx, by, bz] },
       halte = () => {
-        for (const [k, v] of [['l', 1], ['r', -1]]) {
-          ich[k] = [C[0] + v * (l / 2 + 0.01), by + 0.01, bz];
-          ich[k + 'h'] = { art: 'flach', n: [-v, -0.12, 0], f: [0.12 * v, -1, -0.2 + 1.1 * sin(PI * um)] };
-        } // prettier-ignore
+        const [f, c] = [sin(ich.az * D2R), cos(ich.az * D2R)];
+        for (const [k, v] of SEITEN) {
+          ich[k] = [bx - v * c * (l / 2 + 0.008), by + v * f * (l / 2 + 0.008), bz];
+          ich[k + 'h'] = { art: 'flach', n: [v * c, -v * f, 0], f: [f, c, -0.2 + 1.1 * sin(PI * um)] };
+        }
       },
       hebel = () => {
         ich.l = griff;
-        ich.lh = { art: 'greif', r: 0.01, f: [-0.5, -1, -0.5], n: [0, -0.2, -1] };
+        ich.lh = { art: 'greif', r: 0.008, f: [-0.5, -1, -0.5], n: [0, -0.2, -1] };
         ich.an = griff;
       },
-      drueckt = d.zelle.stelle(s < T.wendet ? s : s - d.kn2 + d.kn, d.kn),
-      los = T.legt + 4.5;
-    if (s < T.wendet && s > d.aus) d.zelle.stelle(0, 1); // (it is done: the lamp goes out)
-    if (s < 2.9) halte();
-    else if (s < 4.3) hebel();
+      // the second time he presses it is the same button
+      zwei = s > T.wendet,
+      drueckt = C.druck(s, zwei ? d.kn2 : d.kn),
+      B1 = [0.62, 1.5],
+      los = 4.4;
+    C.lampe(zwei ? s - 1000 : s, d.kn, d.aus + 0.6);
+    if (zwei) C.lampe(s, d.kn2, d.F2[1] + 1.2);
+    if (s < 0)
+      Object.assign(ich, kommt(Z, s, [[-0.6, 1.45], holt]), { an: null }); // prettier-ignore
+    else if (s < 3.35) halte();
+    else if (s < 4.25) hebel();
     if (s >= los) {
-      const k = teil(s, los, los + 2.0),
-        j = teil(s, d.kn + 0.9, d.kn + 1.9);
-      if (k < 0.97) Object.assign(ich, Z.weg([da, [0.22, 1.0], [0.3, 1.5], [drueckt.x, drueckt.y]], k), { an: drueckt.an }); // prettier-ignore
-      else if (s < d.kn + 0.75) Object.assign(ich, drueckt);
-      else Object.assign(ich, { x: mix(drueckt.x, 0.98, j), y: mix(drueckt.y, 1.34, j), az: mix(180, 220, j), an: [...o.p] }); // prettier-ignore
+      const k = teil(s, los, los + 1.3),
+        j = teil(s, d.kn + 0.8, d.kn + 1.7);
+      if (k < 0.98) Object.assign(ich, Z.weg([da, [0.45, 1.3], [drueckt.x, drueckt.y]], k), { an: drueckt.an });
+      else if (s < d.kn + 0.7) Object.assign(ich, drueckt);
+      else Object.assign(ich, schaut(o, mix(drueckt.x, B1[0], j), mix(drueckt.y, B1[1], j), mix(180, 212, j)));
     }
     if (w > 0.3) {
       // the arm stands still at its place: he goes in
-      const k = teil(w, 0.3, 1.5);
+      const k = teil(w, 0.4, 1.4);
       delete ich.r;
       delete ich.rh;
-      Object.assign(ich, Z.weg([[0.98, 1.34], [0.75, 1.62], [0.25, 1.5], [0.15, 1.05], da], k), { an: [C[0], C[1], zS] }); // prettier-ignore
-      if (k > 0.95) ich.az = 180;
+      Object.assign(ich, Z.weg([B1, [0.3, 1.32], da], k), { an: [cx, cy, zS] });
+      if (k > 0.93) ich.az = 180;
       if (w > 1.25 && w < 2.0) hebel();
       else if (w >= 2.0 && w < 4.75) halte();
       else if (w >= 4.75 && w < 5.4) hebel();
-      if (w >= 5.35) {
+      if (w >= 5.4) {
         // … and out again, before he presses a second time
-        const m = teil(w, 5.35, 7.2),
-          j = teil(s, d.kn2 + 0.9, d.kn2 + 1.9);
+        const n = teil(w, 5.4, 6.7),
+          j = teil(s, d.kn2 + 0.8, d.kn2 + 1.7);
         delete ich.l;
         delete ich.lh;
-        if (m < 0.97) Object.assign(ich, Z.weg([da, [0.22, 1.0], [0.3, 1.5], [drueckt.x, drueckt.y]], m), { an: drueckt.an }); // prettier-ignore
-        else if (s < d.kn2 + 0.75) Object.assign(ich, drueckt);
-        else Object.assign(ich, { x: mix(drueckt.x, 0.98, j), y: mix(drueckt.y, 1.34, j), az: mix(180, 220, j), an: [...o.p] }); // prettier-ignore
+        if (n < 0.98) Object.assign(ich, Z.weg([da, [0.45, 1.3], [drueckt.x, drueckt.y]], n), { an: drueckt.an });
+        else if (s < d.kn2 + 0.7) Object.assign(ich, drueckt);
+        else Object.assign(ich, schaut(o, mix(drueckt.x, B1[0], j), mix(drueckt.y, B1[1], j), mix(180, 212, j)));
       }
     }
-    return { leute: [ich, null], ton: { rpm: dreht > 0.05 ? 9000 * dreht : 0, last: schleift ? 0.5 : 0, schneiden: 1, sauger: dreht > 0.05 } }; // prettier-ignore
+    return C.vorher(was, t) || { leute: [ich, null], ton: { rpm: dreht > 0.05 ? 9000 * dreht : 0, last: schleift ? 0.5 : 0, schneiden: 1, sauger: dreht > 0.05 } }; // prettier-ignore
   },
-  blick(Z, was, u) {
-    if (was === 'legt') return [[-1.1, -0.95, 1.8], [0.08, 0.36, 1.05], 46, 'legt'];
-    if (was === 'start') return u < 0.5 ? [[-0.65, 2.5, 1.68], [0.5, 1.2, 1.08], 46, 'knopf'] : RAUM4;
-    if (was === 'flaeche') return u < 0.72 ? [[-0.85, 1.12, 1.62], [0.04, 0.1, 1.0], 42, 'nah'] : RAUM4;
-    if (was === 'kanten') return [[-1.2, 1.0, 1.62], [0.02, 0.06, 1.0], 44, 'kante'];
-    if (was === 'wendet') return u < 0.2 ? RAUM4 : [[-1.15, -1.0, 1.8], [0.08, 0.34, 1.05], 46, 'wendet'];
-    return u < 0.38 ? RAUM4 : [[-0.85, 1.12, 1.62], [0.04, 0.1, 1.0], 42, 'nah'];
+  blick(Z, was, u, t) {
+    const V = vorher(was, t),
+      NAH = [[-0.88, 1.32, 1.56], [0.02, 0.32, 0.92], 40, 'nah'];
+    if (V) return V;
+    if (was === 'legt') return holtBlick(Z, t, REGAL, 1.4, [[-1.3, 0.02, 1.84], [-0.14, 0.74, 1.02], 52, 'auflegen']); // prettier-ignore
+    if (was === 'start') return u < 0.45 ? KNOPF : RAUM;
+    if (was === 'flaeche') return u < 0.72 ? NAH : RAUM;
+    if (was === 'kanten') return [[-1.15, 1.2, 1.56], [0.02, 0.28, 0.92], 42, 'kante'];
+    if (was === 'wendet') return u < 0.18 ? RAUM : [[-1.25, 0.05, 1.8], [0.08, 0.6, 0.98], 46, 'wendet'];
+    return u < 0.34 ? RAUM : NAH;
   },
 });
-export const GGFSARM = { arm, bahn };
+export const GGFSARM = { laedt };

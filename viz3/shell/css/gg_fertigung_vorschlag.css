@@ -1,0 +1,23 @@
+/* V42: the window „Werkstatt-Vorschläge“ (#ggfvor, gg/gg_fertigung_vorschlag.js) and its ground plan (fert/fert_vorschlag.js svg) */
+.fv-plan { display: block; width: 100%; height: auto; --fv-rasen: #eef2e6; --fv-punkt: #c9d2b9; --fv-boden: #e9e6de; --fv-text: #22251f; --fv-leise: #5f6458; --fv-weg: #b4561c; --fv-dach: #2f5d7c; }
+.fv-rasen { fill: var(--fv-rasen); }
+.fv-punkt { fill: var(--fv-punkt); }
+.fv-boden { fill: var(--fv-boden); stroke: #d4cfc2; }
+.fv-heute { fill: #8a8f86; fill-opacity: .16; stroke: #7c8177; stroke-dasharray: 5 4; }
+.fv-dach { fill: var(--fv-dach); fill-opacity: .07; stroke: var(--fv-dach); stroke-width: 1.6; }
+.fv-ort { fill-opacity: .2; }
+.fv-ding { fill-opacity: .62; stroke-width: .8; stroke: #fff; stroke-opacity: .55; }
+.fv-ding.hoch { fill-opacity: .85; }
+.fv-f-holz { fill: #c79a5c; } .fv-f-saege { fill: #93a0a6; } .fv-f-fraese { fill: #7d9cc2; } .fv-f-bank { fill: #b7a37e; } .fv-f-wasser { fill: #79b3c9; }
+.fv-f-oel { fill: #c08a34; } .fv-f-rauch { fill: #9a8791; } .fv-f-ende { fill: #9db07a; }
+.fv-weg { fill: none; stroke: var(--fv-weg); stroke-width: 2; stroke-opacity: .55; stroke-linejoin: round; stroke-linecap: round; }
+.fv-pfeil { fill: none; stroke: var(--fv-weg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fv-name { font: 600 11.5px/1 var(--f-body, "DejaVu Sans", sans-serif); fill: var(--fv-text); paint-order: stroke; stroke: #fbfbf7; stroke-width: 3px; stroke-linejoin: round; stroke-opacity: .85; }
+.fv-klein { font: 400 10px/1 var(--f-body, "DejaVu Sans", sans-serif); fill: var(--fv-leise); }
+.fv-dacht { font: 600 10.5px/1 var(--f-body, "DejaVu Sans", sans-serif); fill: var(--fv-dach); }
+.fv-nr { fill: var(--fv-weg); }
+.fv-nrt { font: 650 10px/1 var(--f-body, "DejaVu Sans", sans-serif); fill: #fff; font-variant-numeric: tabular-nums; }
+.fv-mass { fill: none; stroke: var(--fv-leise); stroke-width: 1; }
+.fv-masst { font: 500 10.5px/1 var(--f-body, "DejaVu Sans", sans-serif); fill: var(--fv-leise); font-variant-numeric: tabular-nums; }
+.fv-baum { fill: #7fa35c; fill-opacity: .8; stroke: #5f8040; }
+.fv-nord path { fill: var(--fv-leise); }

@@ -1,4 +1,4 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V42: die Werkstatt als Ort. Erste Runde: der Film (feste Plätze, Fahrten, doppelter Trommelschleifer) und die Fräse
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V42: die Werkstatt als Ort. Zweite Runde: Film, Fräse, eine Zelle für den Arm, Anschaffungsplan, Dinge im Garten; Ausdauer
 natur_fertigung:block_a
 natur_fertigung:block_b
 natur_fertigung:block_c
@@ -9,4 +9,9 @@ natur_fertigung:zusehen_c
 natur_fertigung:durch
 natur_fertigung:fraese
 natur_fertigung:einrichten
+natur_fertigung:aufbau
 natur_fertigung:kette
+natur_fertigung:strom
+natur_fertigung:brett
+natur_ausdauer:film
+natur_ausdauer:genuss,ansicht

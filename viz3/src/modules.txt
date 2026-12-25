@@ -384,6 +384,7 @@ fert/fert_station.js       # v39 people at every machine, from the panel to the 
 fert/fert_block.js         # v28 from glued panels to blanks: the block, its cuts, what one has to buy, smoking, the steps one watches – pure (FBLOCK)
 fert/fert_mod_block.js     # v28, v29a table and press, the board between the rails, the smoking box – pure (FMBLOCK)
 fert/fert_mod_handwerk.js   # v30 what one holds in the hand: small router, template, sander, sponge, the sled of the table saw, the bench – pure (FMWERK)
+fert/fert_mod_platz.js       # v42 what stands at the places of the workshop: tables, stands, the smoking cabinet, the hood for mist, router table, frame press – once for the film and the planner, pure (FMPLATZ)
 fert/fert_kabel.js         # v34 cords and hoses that hang from what one holds in the hand: over the board, over the edge of the bench, down to the socket – pure (FKABEL)
 fert/fert_mod_strom.js     # v34 where the workshop's power comes from: petrol generator on two wheels, cable reel, plugs – pure (FMSTROM)
 fert/fert_wagen.js           # v42 on what the wood goes from place to place: trolley, lifting table, the panels' cart, an armful, and the way itself – pure (FWAGEN)
@@ -413,6 +414,10 @@ fert/fert_treppe.js         # v35 from today's workshop to tomorrow's, one step 
 fert/fert_plan.js           # v34 a block of boards on the clock: who does what when, alone or in pairs (FPLAN)
 fert/fert_lauf.js           # v34 how far everything is carried in the workshop, a layout with short ways (FLAUF)
 fert/fert_halle.js           # v42 the workshop as a place: what stands where for every way, the roof over it, the way of the trolley – pure (FHALLE)
+fert/fert_dach.js           # v42 a roof over what must not get wet: as few rectangles as are cheapest, no trunk under them, posts out of the way, what they cost
+fert/fert_anleitung.js      # v42 every purchase in words: what it is about, how it is put up, used, built by oneself, what to look out for – pure (FANLEIT)
+fert/fert_kauf.js           # v42 what to buy when: order, months until it is paid, quality, what has to be there before – pure (FKAUF)
+fert/fert_vorschlag.js      # v42 five complete workshops: the ground plan drawn, roof, floor, power, what all of it costs, what a board costs then
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_last_bau.js         # natur-last what makes a building stronger, worked into its parts and its list: rafters, ridge beam, braces, ground anchors – pure, imports nothing (GBLASTBAU)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
@@ -729,19 +734,22 @@ gg/gg_fs_tisch.js           # v39 drawn: router table, plane, file, sander after
 gg/gg_fs_oel.js             # v39 drawn: bath of oil, roller, rack, spray bottle, smoking box and cabinet
 gg/gg_fs_laser.js           # v39 drawn: branding iron, laser, camera
 gg/gg_fs_packen.js          # v39 drawn: checking and packing
+gg/gg_fertigung_zelle.js    # v42 one arm, two heads, one place to dock: the cell in which all scenes of the arm play, how a head is changed, a device docked (GGFZELLE)
 gg/gg_fs_arm.js             # v39 drawn: what the arm does by itself
 gg/gg_fertigung_hand.js     # v30 from the blank to the sanded board by hand, at the machines of the workshop and on a bench – to watch (GGFWERK)
 gg/gg_fs_fraese.js          # v39 the one who works at the router: lays the blank in, turns the key, types, steps back (GGFSFRAESE)
 gg/gg_fertigung_fraese.js   # v25-fertigung the router at work: moving parts, the board that changes, chips, hose, camera, one strip (GGFRAESE)
 gg/gg_fertigung_strom.js     # natur-werkstrom „Strom“ in the sheet: petrol today, the power stations, the sun, the money, into the garden (GGFSTROM)
-gg/gg_fertigung_treppe.js   # v35 „Stück für Stück besser“ in the sheet: the staircase, switches, „Zusehen“, „Haben wir jetzt“ (GGFTREPPE)
+gg/gg_fertigung_kauf.js     # v42 the plan of purchases: what a board costs after so much money, the list, a card for each (GGFKAUF)
+gg/gg_fertigung_treppe.js   # v35, v42 the plan of purchases wired to the sheet: switches, „Zusehen“, „Haben wir jetzt“ (GGFTREPPE)
 gg/gg_fertigung_kette.js    # v25-fertigung the sheet's first page: minutes per board, where it jams, stages, steps, money, own numbers (GGFKETTE)
 gg/gg_fertigung_brett.js    # v25-fertigung the board designed: sliders, the board itself in the picture, one page to print (GGFBRETT)
+gg/gg_fertigung_halle.js      # v42 the workshop stands there from the first picture to the last: ground plan, floor, still pictures of what rests (GGFHALLE)
+gg/gg_fertigung_dach.js     # v42 what stands in the rain, and a roof over it and its neighbours: the sentence and the button in the properties
 gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into the garden in one step, the view there, the way of the wood (GGFPLATZ)
 gg/gg_fertigung_lauf.js     # v34 the fold „Aufbau und Zeitplan“, the ways on the workshop's floor (GGFLAUF)
 gg/gg_fertigung_heute.js    # v39 the two at today's gluing table, at the box and with the oil: who stands where, what is in their hands, from where one sees it (GGFHEUTE)
 gg/gg_fertigung_wagen.js      # v42 somebody brings the wood to the next place: pushed, braked, set down, seen from beside (GGFWAGEN)
-gg/gg_fertigung_halle.js      # v42 the workshop stands there from the first picture to the last: ground plan, floor, still pictures of what rests (GGFHALLE)
 gg/gg_fertigung_block.js    # v28 from the panels to the smoked board: gluing, sawing blank by blank, the box, the oil – to watch (GGFBLOCK)
 gg/gg_fertigung_weg.js      # v25-fertigung following the wood through the hall: stop by stop, minutes, what the piece looks like now (GGFWEG)
 gg/gg_fertigung.js          # v25-fertigung the tool „Fertigung“: minutes per board, stages, the router (GGFERTIGUNG)
@@ -1184,5 +1192,6 @@ modus/modus_garten.js       # v25-menue „Weitermachen“ on the start page: th
 modus/modus.js              # feat/modus the start screen: choose a mode; „Modus wechseln“; each mode's lean menu; pav-modus-v1 (MODUS)
 game/tutorial.js            # the introduction for beginners: a card leads step by step through the first minutes, notices what is done (TUT)
 game/game.js                # the frame loop: frame, physics of walking, place label, frame-rate safety net – loads last, it calls everything
+boot/haenger.js             # HAENGER: what was going on when the page stood still, a visit that ended in the middle, two tabs at once – for the report
 boot/report.js              # REPORT: error report by click – device, graphics, load log, errors to copy or as a GitHub issue
 boot/boot.js                # start: light mode, variant, first view, loading screen, GAME api

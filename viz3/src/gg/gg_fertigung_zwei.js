@@ -11,6 +11,7 @@
 //   GGFZWEI.arbeit(G, L, dt)      at a machine: L[i] = null or { x, y, az (degrees against G's +y), an: [x, y, z] what he looks at, e: what he holds, pkt } → true: seen
 //                                 tut: 'holen' | 'setzen': he bends for e, low as it is, his feet stay; 'wartet': stands; else he walks as it is said. eilt: a time lapse
 //                                 hand: { L, R } free hands, each null or { p, f, n, art, r, oben } in the frame of G (gg/gg_hand.js F.frei): the body bends after them, he stands or walks
+//   GGFZWEI.neu()                 the story has jumped: at the next picture they stand there afresh
 //   GGFZWEI.aus()                 gone, nothing in the hands
 import * as THREE from 'three';
 import { FHEBEN } from '../fert/fert_heben.js';
@@ -80,7 +81,8 @@ export const GGFZWEI = (() => {
     for (const [i, f] of L.entries()) {
       const w = W[i],
         a = W[1 - i],
-        Q = ORT[i];
+        Q = ORT[i],
+        neu = !f.g.visible;
       f.g.visible = w.tut !== 'fort';
       f.spur = false;
       if (!f.g.visible) {
@@ -116,6 +118,8 @@ export const GGFZWEI = (() => {
         f.griff(w.tut, Object.assign(Q.o, { an: Q.an, n: Q.n, zu: Q.zu, teil: 'block', dauer: w.dauer, boden: Q.p[2] }), w.t); // prettier-ignore
       } else {
         Q.p[3] = az === null ? undefined : az;
+        // (which hand takes which end is settled as he takes it: he has to face the right way by then)
+        if (neu) f.stelle(Q.p[0], Q.p[1], Q.p[2], Q.p[3]);
         f.geh(Q.p, dt);
       }
       f.takt(dt);
@@ -151,7 +155,8 @@ export const GGFZWEI = (() => {
     for (const [i, f] of L.entries()) {
       const v = i ? -1 : 1, // in front or behind; his right is −x in front, +x behind
         Q = ORT[i],
-        key = q.keys[i];
+        key = q.keys[i],
+        neu = !f.g.visible;
       f.g.visible = q.da[i];
       f.spur = false;
       if (!f.g.visible) {
@@ -165,7 +170,7 @@ export const GGFZWEI = (() => {
       Q.p[2] = _p.y;
       Q.p[3] = (i ? 0 : 180) - dreh;
       f.traegt(key, key.userData.pkt);
-      if (q.geht) f.geh(Q.p, dt);
+      if (q.geht && !neu) f.geh(Q.p, dt);
       else {
         f.stelle(Q.p[0], Q.p[1], Q.p[2], Q.p[3]);
         _p.set(q.x - v * 0.08, q.z, -v * q.y);
@@ -283,6 +288,14 @@ export const GGFZWEI = (() => {
     }
     return true;
   }
+  // one has jumped to another moment: they begin there afresh, nothing of what they held before is left
+  function neu() {
+    for (const f of leute())
+      if (f) {
+        f.traegt(null);
+        f.g.visible = false;
+      }
+  }
   function aus() {
     an = false;
     for (const f of leute()) {
@@ -301,6 +314,7 @@ export const GGFZWEI = (() => {
     zwinge,
     presse,
     arbeit,
+    neu,
     aus,
     WER,
     get an() {

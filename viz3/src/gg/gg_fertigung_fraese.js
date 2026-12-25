@@ -1058,6 +1058,8 @@ export const GGFRAESE = (() => {
       // the man lays the last blank on the stack and takes the finished board from the table
       MS.stapel = GGFARM.stapel();
       MS.ablage = GGFARM.S.W.stelle('entnehmen', 1);
+      // (in the film the lift of its cell stands there)
+      R.wagen.visible = !o.film;
     }
     // the still machine steps aside
     MAG.meshes = [];

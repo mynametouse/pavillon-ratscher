@@ -5,6 +5,7 @@
 // Menu → Einstellungen → „Fehlerbericht“, and on the loading screen next to „Protokoll“ (boot/boot.js). Works even when parts failed:
 // every source is read in its own try.
 import { LADEZEIT } from './laden_zeit.js';
+import { HAENGER } from './haenger.js';
 import { SAVE } from '../core/save.js';
 import { DPR, HQ0 } from '../core/head.js';
 import { LOADLOG } from '../core/assets.js';
@@ -72,6 +73,7 @@ export const REPORT = (() => {
         ...prev.steps.slice(-8).map(s => '  ' + sec(s[0]) + '  ' + s[1]),
         ...(prev.errs || []).map(e => '  Fehler: ' + String(e).slice(0, 200))
       );
+    L.push(...get(() => HAENGER.zeilen(), []));
     const steps = get(() => LOADLOG.steps, []);
     L.push('', 'Ladeprotokoll (' + steps.length + ' Schritte, die letzten 15):');
     for (const s of steps.slice(-15)) L.push('  ' + sec(s[0]) + '  ' + s[1]);

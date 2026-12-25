@@ -5,6 +5,7 @@ import { FBLOCK } from '../fert/fert_block.js';
 import { FHEBEN } from '../fert/fert_heben.js';
 import { FPRESSE } from '../fert/fert_presse.js';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
+import { FMPLATZ } from '../fert/fert_mod_platz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FZELLE } from '../fert/fert_mod_zelle.js';
 import { MODMOEBEL } from '../werk/mod_moebel.js';
@@ -165,30 +166,10 @@ const FI = 0.08; // (fingers that point up end below the upper face of what they
 const schiebt = (n, hoch) => hoch ? { art: 'flach', n: n.map(v => -v), f: n[0] ? [0, -1, 0.25] : [0.25, 0, 1] } : { art: 'flach', oben: true }; // prettier-ignore
 // ---------------------------------------------------------------- the glue device ----------------------------------------------------------------
 // A tank over a rubber roller, a wooden bar to hold it with both hands. Its zero is where the roller touches; it runs along x, the roller is wr broad
-const RW = 0.024,
-  GRIFFH = 0.215;
+const { RW, GRIFFH } = FMPLATZ.GERAET;
 function geraet(Z, wr) {
-  const N = FNETZ.neu(),
-    h = wr / 2,
-    yb = 0.015;
-  N.teil('geraet').stoff('lack');
-  N.platte('y', [[-0.021, 0.052], [0.021, 0.052], [0.064, 0.152], [0.06, 0.152], [0.018, 0.056], [-0.018, 0.056], [-0.06, 0.152], [-0.064, 0.152]], -h, h, '#c6ccce'); // prettier-ignore
-  for (const v of [-1, 1])
-    N.platte('y', [[-0.026, 0.012], [0.026, 0.012], [0.034, 0.05], [0.07, 0.158], [-0.07, 0.158], [-0.034, 0.05]], v > 0 ? h : -h - 0.004, v > 0 ? h + 0.004 : -h, '#2f5d7c'); // prettier-ignore
-  N.stoff('metall');
-  N.zyl('y', [0, 0, RW], 0.006, -h - 0.012, h + 0.012, STAHL, { seg: 8 });
-  N.zyl('y', [0.03, 0, 0.044], 0.0035, -h, h, STAHL, { seg: 6 });
-  for (const v of [-1, 1])
-    N.rohr([[v * 0.061, yb, 0.14], [v * 0.072, yb, 0.178], [v * 0.082, yb, GRIFFH]], 0.0055, STAHL, { seg: 6 }); // prettier-ignore
-  N.stoff('matt');
-  N.zyl('x', [0, yb, GRIFFH], 0.0165, -0.175, 0.175, BUCHE, { seg: 14, f: 0.005 });
-  N.stoff('lack');
-  N.quader(-0.047, 0.047, -h + 0.001, h - 0.001, 0.124, 0.126, LEIM, { f: 0 });
-  N.teil('walze').stoff('matt');
-  N.zyl('y', [0, 0, 0], RW, -h + 0.003, h - 0.003, '#e8e0cb', { seg: 18 });
-  for (let i = 0; i < 9; i++)
-    N.mit(FNETZ.um.y((i * 2 * PI) / 9), () => N.quader(-0.0022, 0.0022, -h + 0.003, h - 0.003, RW - 0.002, RW + 0.0006, '#8f918b', { f: 0 })); // prettier-ignore
-  const Q = N.fertig(),
+  const yb = 0.015,
+    Q = FMPLATZ.leimgeraet(wr),
     g = gruppe(Z.netz(Q, 'geraet')),
     walze = Z.netz(Q, 'walze');
   walze.position.y = RW;
@@ -223,23 +204,7 @@ function masse(Z, d) {
   d.frei = () => Z.G.traverse(o => o.isMesh && o.geometry.dispose());
   return Object.assign(d, { P, w, l: P.l / 1000, t: P.t / 1000, n: P.platten, wr: w > 0.25 ? w / 2 : w, bahn: w > 0.25 ? [-w / 4, w / 4] : [0, 0] }); // prettier-ignore
 }
-// a small stand for what one lays down
-function beistell(N, x, y, h, b, t) {
-  N.stoff('matt');
-  N.quader(x - b / 2, x + b / 2, y - t / 2, y + t / 2, h - 0.024, h, '#c39a68', { f: 0.003 });
-  for (const u of [-1, 1])
-    for (const v of [-1, 1])
-      N.quader(x + u * (b / 2 - 0.035) - 0.018, x + u * (b / 2 - 0.035) + 0.018, y + v * (t / 2 - 0.035) - 0.018, y + v * (t / 2 - 0.035) + 0.018, 0, h - 0.024, '#a9824f', { f: 0.002 }); // prettier-ignore
-  N.quader(x - b / 2 + 0.03, x + b / 2 - 0.03, y - t / 2 + 0.03, y + t / 2 - 0.03, 0.2, 0.216, '#b98f5e', { f: 0 });
-}
-function schaleZ(N, x, y, z, b, t) {
-  N.stoff('lack');
-  N.quader(x - b / 2, x + b / 2, y - t / 2, y + t / 2, z, z + 0.004, '#4c5357', { f: 0 });
-  for (const v of [-1, 1]) {
-    N.quader(x - b / 2, x + b / 2, y + v * (t / 2) - 0.003, y + v * (t / 2) + 0.003, z, z + 0.03, '#4c5357', { f: 0 });
-    N.quader(x + v * (b / 2) - 0.003, x + v * (b / 2) + 0.003, y - t / 2, y + t / 2, z, z + 0.03, '#4c5357', { f: 0 });
-  }
-}
+const { beistell, schaleZ } = FMPLATZ;
 // a clock with a red case, its face looks to +y: hours pass
 function uhr(Z) {
   const N = FNETZ.neu(),
@@ -637,116 +602,9 @@ GGFSTAT.zeichne('leimgeraet', {
 // ---------------------------------------------------------------- with the device and an open press ----------------------------------------------------------------
 // A frame that is open in front: two beams on four posts below and above, three cylinders push a third one down. Beside it the hand pump, a cart as high as its table. The
 // press of the workshop (MODMOEBEL.presse) holds boards upright and only as thick as a hand, so this one is drawn here
-const PRESSE = { x: 0.6, y: 0.17, tisch: 0.74, auf: 1.4, joch: 1.56, oben: 1.68 }; // posts at ±x, ±y; heights: its table, the beam at rest (underside), the upper beams
+const { PRESSE, rahmenpresse, blockwagen } = FMPLATZ;
 const LACK = '#3f464b',
-  DUNKEL = '#2b2f33',
-  GELB = '#d8a816',
-  FILMP = '#4b3527'; // plywood with a film on it
-function rahmenpresse(N, w, l) {
-  const Q = PRESSE,
-    { quader, zyl, rohr, schraube } = N;
-  N.teil('fest').stoff('lack');
-  for (const x of [-Q.x, Q.x]) {
-    quader(x - 0.05, x + 0.05, -0.42, 0.42, 0.012, 0.08, DUNKEL, { f: 0.004 });
-    for (const y of [-Q.y, Q.y]) quader(x - 0.04, x + 0.04, y - 0.04, y + 0.04, 0.08, Q.oben, LACK, { f: 0.004 });
-    for (const z of [0.6, 1.6]) quader(x - 0.03, x + 0.03, -Q.y + 0.04, Q.y - 0.04, z, z + 0.07, LACK, { f: 0.003 });
-  }
-  for (const y of [-Q.y, Q.y])
-    for (const [z0, z1] of [
-      [Q.tisch - 0.18, Q.tisch - 0.06],
-      [Q.joch, Q.oben],
-    ])
-      // prettier-ignore
-      quader(-Q.x + 0.04, Q.x - 0.04, y - 0.035, y + 0.035, z0, z1, LACK, { f: 0.004 });
-  // what the cylinders hang on, the cylinders, the hose from the pump
-  for (const x of [-0.3, 0, 0.3]) {
-    quader(x - 0.07, x + 0.07, -Q.y + 0.035, Q.y - 0.035, Q.oben - 0.05, Q.oben - 0.01, LACK, { f: 0.003 });
-    zyl('z', [x, 0, 0], 0.046, Q.oben - 0.01, 2.06, LACK, { seg: 20, f: 0.006 });
-    zyl('z', [x, 0, 0], 0.03, Q.oben - 0.075, Q.oben - 0.05, '#8f9599', { seg: 16 });
-    N.stoff('metall');
-    zyl('y', [x, 0, 1.76], 0.009, 0.044, 0.075, '#b08d3e', { seg: 8 });
-    N.stoff('lack');
-  }
-  N.stoff('matt');
-  rohr(FNETZ.linie([[0.3, 0.078, 1.76], [0.15, 0.1, 1.71], [0, 0.078, 1.76], [-0.15, 0.1, 1.71], [-0.3, 0.078, 1.76], [-0.5, 0.12, 1.74], [-0.67, 0.16, 1.55], [-0.72, 0.17, 1.1], [-0.8, 0.12, 0.72], [-0.86, 0.06, 0.6]], 4), 0.0065, '#17191a', { seg: 6 }); // prettier-ignore
-  for (const x of [-Q.x, Q.x])
-    for (const y of [-0.36, 0.36]) zyl('z', [x, y, 0], 0.035, 0, 0.014, '#1d1e20', { seg: 12 });
-  // its table: a thick plate glue does not stick to; two brackets in front for the timbers
-  quader(-0.52, 0.52, -0.3, 0.3, Q.tisch - 0.06, Q.tisch, FILMP, { f: 0.002 });
-  quader(-0.5206, 0.5206, -0.3006, 0.3006, Q.tisch - 0.05, Q.tisch - 0.012, '#b99a6b', { f: 0 });
-  N.stoff('lack');
-  for (const x of [-0.3, 0.3]) {
-    quader(x - 0.02, x + 0.02, 0.2, 0.45, 0.445, 0.46, DUNKEL, { f: 0.002 });
-    quader(x - 0.02, x + 0.02, 0.436, 0.45, 0.46, 0.475, DUNKEL, { f: 0 });
-    quader(x - 0.02, x + 0.02, 0.2, 0.215, 0.46, 0.56, DUNKEL, { f: 0 });
-  }
-  // the corner: two strips behind, one at his right
-  N.stoff('metall');
-  for (const x of [-0.24, 0.24]) quader(x - 0.03, x + 0.03, -w / 2 - 0.015, -w / 2 - 0.003, Q.tisch, Q.tisch + 0.33, STAHL, { f: 0.001 }); // prettier-ignore
-  quader(-l / 2 - 0.015, -l / 2 - 0.003, -0.05, 0.05, Q.tisch, Q.tisch + 0.33, STAHL, { f: 0.001 });
-  // the pump on its foot: tank, cylinder, gauge, the wheel of the valve
-  N.stoff('lack');
-  quader(-0.95, -0.77, -0.02, 0.3, 0, 0.03, DUNKEL, { f: 0.004 });
-  quader(-0.9, -0.82, 0.03, 0.25, 0.03, 0.44, LACK, { f: 0.004 });
-  quader(-0.94, -0.78, -0.01, 0.29, 0.44, 0.57, GELB, { f: 0.012 });
-  quader(-0.9, -0.88, 0.2, 0.27, 0.57, 0.65, DUNKEL, { f: 0.002 });
-  quader(-0.84, -0.82, 0.2, 0.27, 0.57, 0.65, DUNKEL, { f: 0.002 });
-  zyl('z', [-0.86, 0.14, 0], 0.024, 0.57, 0.66, '#8f9599', { seg: 14 });
-  N.stoff('metall');
-  zyl('z', [-0.86, 0.05, 0], 0.011, 0.57, 0.8, '#b08d3e', { seg: 8 });
-  N.stoff('lack');
-  zyl('y', [-0.86, 0, 0.86], 0.062, 0.02, 0.056, DUNKEL, { seg: 24, f: 0.004 });
-  N.stoff('matt');
-  N.scheibe('y', [-0.86, 0.0578, 0.86], 0.054, 0, '#f4f1e6', '#fbfaf4', 1);
-  for (let i = 0; i <= 8; i++) {
-    const a = ((-130 + i * 32.5) * PI) / 180;
-    rohr([[-0.86 - 0.04 * sin(a), 0.0592, 0.86 + 0.04 * cos(a)], [-0.86 - 0.048 * sin(a), 0.0592, 0.86 + 0.048 * cos(a)]], 0.0012, i > 5 ? '#b3261e' : '#23272a', { seg: 4 }); // prettier-ignore
-  }
-  schraube('y', -0.86, 0.058, 0.86, 0.005, 0.0045);
-  // the beam: its zero is its underside, the pistons go up into the cylinders
-  N.teil('balken').stoff('lack');
-  for (const y of [-0.1, 0.1]) quader(-0.5, 0.5, y - 0.04, y + 0.04, 0, 0.09, '#54636c', { f: 0.004 });
-  for (const x of [-0.3, 0, 0.3]) quader(x - 0.06, x + 0.06, -0.15, 0.15, 0.09, 0.11, '#54636c', { f: 0.003 });
-  for (const x of [-0.5, 0.5]) quader(min(x, x * 1.105), max(x, x * 1.105), -0.12, 0.12, 0.02, 0.08, DUNKEL, { f: 0.003 }); // prettier-ignore
-  N.stoff('metall');
-  for (const x of [-0.3, 0, 0.3]) zyl('z', [x, 0, 0], 0.021, 0.11, 0.55, '#d6dadd', { seg: 18 });
-  // the lever: its zero is the pin, it points to him
-  N.teil('hebel').stoff('metall');
-  quader(-0.018, 0.018, -0.09, 0.05, -0.012, 0.012, '#8f9599', { f: 0.002 });
-  zyl('y', [0, 0, 0], 0.0115, 0.05, 0.6, '#8f9599', { seg: 10 });
-  N.stoff('matt');
-  zyl('y', [0, 0, 0], 0.0165, 0.4, 0.61, '#1d1e20', { seg: 12, f: 0.004 });
-  N.teil('zeiger').stoff('matt');
-  quader(-0.0016, 0.0016, 0, 0.0012, -0.012, 0.043, '#b3261e', { f: 0 });
-  N.teil('ventil').stoff('lack');
-  zyl('z', [0, 0, 0], 0.026, 0.02, 0.034, '#b3261e', { seg: 16, f: 0.004 });
-  quader(-0.024, 0.024, -0.004, 0.004, 0.034, 0.038, '#7d1a14', { f: 0 });
-  zyl('z', [0, 0, 0], 0.006, 0, 0.02, '#8f9599', { seg: 8 });
-  // a timber as long as the panels
-  N.teil('kantholz').stoff('matt');
-  quader(-0.4, 0.4, -0.05, 0.05, 0, 0.08, '#cfae7a', { f: 0.004 });
-}
-// a cart for the block: castors, a top it slides on, as high as h; its zero on the ground
-function blockwagen(N, h) {
-  N.teil('wagen').stoff('lack');
-  for (const x of [-0.4, 0.4])
-    for (const y of [-0.2, 0.2]) {
-      N.quader(x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0.13, h - 0.05, LACK, { f: 0.003 });
-      N.stoff('matt');
-      N.zyl('x', [0, y + 0.012, 0.05], 0.05, x - 0.013, x + 0.013, '#2b2d2f', { seg: 18, f: 0.004 });
-      N.stoff('metall');
-      for (const v of [-1, 1]) N.quader(x + v * 0.018 - 0.002, x + v * 0.018 + 0.002, y - 0.014, y + 0.022, 0.05, 0.125, STAHL, { f: 0 }); // prettier-ignore
-      N.quader(x - 0.03, x + 0.03, y - 0.03, y + 0.03, 0.122, 0.132, STAHL, { f: 0 });
-      N.stoff('lack');
-    }
-  for (const z of [0.2, h - 0.07]) {
-    for (const y of [-0.2, 0.2]) N.quader(-0.38, 0.38, y - 0.015, y + 0.015, z, z + 0.035, LACK, { f: 0.002 });
-    for (const x of [-0.4, 0.4]) N.quader(x - 0.015, x + 0.015, -0.18, 0.18, z, z + 0.035, LACK, { f: 0.002 });
-  }
-  N.stoff('matt');
-  N.quader(-0.46, 0.46, -0.245, 0.245, h - 0.035, h, FILMP, { f: 0.003 });
-  N.quader(-0.4606, 0.4606, -0.2456, 0.2456, h - 0.03, h - 0.006, '#b99a6b', { f: 0 });
-}
+  DUNKEL = '#2b2f33';
 {
   const PX = -0.55, // the press
     TX = 1.2, // the table where the glue goes on, there lies the panel, there the device waits
@@ -983,15 +841,7 @@ function blockwagen(N, h) {
   });
 }
 // ---------------------------------------------------------------- before the glue: panels to the table ----------------------------------------------------------------
-function palette(N) {
-  N.teil('palette').stoff('matt');
-  for (const x of [-0.35, 0, 0.35]) {
-    N.quader(x - 0.05, x + 0.05, -0.6, 0.6, 0, 0.022, '#a9824f', { f: 0 });
-    for (const y of [-0.53, 0, 0.53]) N.quader(x - 0.05, x + 0.05, y - 0.07, y + 0.07, 0.022, 0.1, '#9a7546', { f: 0.002 }); // prettier-ignore
-  }
-  for (const y of [-0.53, 0, 0.53]) N.quader(-0.4, 0.4, y - 0.07, y + 0.07, 0.1, 0.122, '#a9824f', { f: 0 });
-  for (let i = 0; i < 5; i++) N.quader(-0.4 + i * 0.17, -0.28 + i * 0.17, -0.6, 0.6, 0.122, 0.144, i % 2 ? '#b98f5e' : '#ad8453', { f: 0 }); // prettier-ignore
-}
+const { palette } = FMPLATZ;
 {
   const TX = -0.35, // the glue table, its end is at 0.55
     HT = 0.86,

@@ -6,7 +6,8 @@
 // its place for as long. All of it in a group of its own beside the film's, in the frame of the saw (x along the rails, +y the side one looks from, z up, metres): nothing of it
 // is touched from picture to picture.
 //   GGFHALLE.grundriss(P, A, ways, o) → K     P: the saw in the garden { x, y, az, key }, A: the story (FBLOCK.ablauf), o: { stufe, platz(k): the drum sander | the table saw of the
-//                                 garden (GGFWERK.platz), fraese: does the router stand } → { F: FHALLE.folge, plan: FHALLE.plan, dinge: place → key of the garden's own thing there }
+//                                 garden (GGFWERK.platz), fraese: does the router stand, ohne: keys of things that do not count } → { F: FHALLE.folge, plan: FHALLE.plan, dinge: place → key of the garden's own thing there
+//                                 (FPLATZ.DING; 'place+1': what came with it), z: place → how high that stands }
 //   GGFHALLE.bau(P, K, GR) → H    the floor of slabs, everything else empty; it lies where GR lies      .lage(H, id) → { x, y, z, az }      .hoehe(H, x, y)  how high the floor is there
 //   GGFHALLE.raum(P, H)           what of the garden is in the way steps aside, no high grass; (null) all as before
 //   GGFHALLE.bild(H, id, key, L, o)   a still picture of the objects L, as they stand now, for place id      .hat(H, id, key)
@@ -18,6 +19,7 @@
 import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { floorAt } from '../game/walkable.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -35,44 +37,9 @@ export const GGFHALLE = (() => {
     D2R = PI / 180,
     { n360 } = WPREIN;
   // ---------------------------------------------------------------- the ground plan ----------------------------------------------------------------
-  // the things of the planner a scene plays at, and where the middle of that thing lies in the scene's own frame [x, y, turned by]
-  const DING = {
-    'leim/film': { 'ws-leimtisch': [0, 0, 0] },
-    leimgeraet: { 'ws-leimtisch': [0, 0, 0] },
-    rahmenpresse: { 'ws-presse': [-0.55, 0, 0] },
-    leimstation: { 'fert-leimstation': [0, 0, 0] },
-    'plattenwagen:wagen': { 'ws-plattenwagen': [1.8, 0, 90] },
-    formatsaege: { 'ws-formatsaege': [0, 0, 0] },
-    breitband: { 'ws-breitband': [0, 0, 0] },
-    breitbandfein: { 'ws-breitband': [0, 0, 0] },
-    fraestisch: { 'fert-fraestisch': [0, 0, 0] },
-    fraeskante: { 'fert-fraestisch': [0, 0, 0] },
-    hobel: { 'ws-hobelbank': [-0.4, 0, 0] },
-    feile: { 'ws-hobelbank': [-0.4, 0, 0] },
-    'bank/film': { 'fert-schleifbank': [0, 0, 0] },
-    nachschleifen: { 'fert-schleifbank': [0, 0, 0] },
-    feingang: { 'fert-schleifbank': [0, 0, 0] },
-    schiene: { 'fert-schleifbank': [0, 0, 0] },
-    spruehen: { 'fert-waesserhaube': [0, 0, 0] },
-    nebel: { 'fert-waesserhaube': [0, 0, 0] },
-    'rauch/film': { 'fert-raeucherkiste': [0, 0, 0] },
-    grossekiste: { 'fert-raeucherkiste': [-1.53, 0, 0] },
-    schrank: { 'fert-raeucherschrank': [0, -0.28, 0] },
-    leisten: { 'fert-oeltisch': [0, 0, 0] },
-    oelregal: { 'ws-trockenregal': [1.2, 0, 0], 'fert-oeltisch': [-0.38, 0, 0] },
-    tauchbad: { 'fert-tauchbad': [0.85, 0, 0] },
-    laser: { 'fert-laser': [0, 0, 0] },
-    brennstempel: { 'fert-laser': [0, 0, 0] },
-    kamera: { 'fert-kamera': [0, 0, 0] },
-    pruefen: { 'ws-packtisch': [0, 0, 0] },
-    packen: { 'ws-packtisch': [0, 0, 0] },
-    arm_schleif: { 'fert-arm': [0, 0, 0] },
-    arm_tauch: { 'fert-arm': [0, 0, 0] },
-    arm_laser: { 'fert-arm': [0, 0, 0] },
-    arm_packen: { 'fert-arm': [0, 0, 0] },
-  };
   const WEIT = 24, // farther away it belongs to another corner of the garden
     FLACH = /^(rasen|wiese|platten|terrasse|weg|kies|beet)/, // one walks over it
+    DACH = /^(werkschuppen|fert-zelt)$/, // … or under it
     drehen = (x, y, az) => [x * cos(az * D2R) + y * sin(az * D2R), y * cos(az * D2R) - x * sin(az * D2R)];
   // how large a thing of the draft is on the ground
   const mass = it => {
@@ -87,43 +54,49 @@ export const GGFHALLE = (() => {
     const q = WPREIN.lokal(P, e.x, e.y);
     return { x: q[0], y: q[1], az: n360(e.az - P.az) };
   };
-  function grundriss(P, A, wege, { stufe = '', platz = () => null, fraese = false } = {}) {
+  function grundriss(P, A, wege, { stufe = '', platz = () => null, fraese = false, ohne = [] } = {}) {
     const F = FHALLE.folge(A, wege).filter(f => fraese || f.ort !== 'fraese'),
       fest = {},
       dinge = {},
-      belegt = new Set([P.key]),
-      g0 = KERN.ground(P.x, P.y),
-      nimm = (id, e, key, [x, y, um] = [0, 0, 0]) => {
-        const q = vom(P, e),
-          az = n360(q.az - um),
-          [dx, dy] = drehen(x, y, az);
-        fest[id] = { x: q.x - dx, y: q.y - dy, az, z: KERN.ground(e.x, e.y) - g0 + (e.heute ? 0.02 : 0) };
-        dinge[id] = key;
-        belegt.add(key);
-      };
+      z = {}, // how high a thing of the garden stands: on the lawn, on the floor of a hall
+      belegt = new Set([P.key, ...ohne]),
+      g0 = KERN.ground(P.x, P.y);
     for (const [id, k] of [
       ['trommel', 'trommel'],
       ['kreis', 'saege'],
     ]) {
       const e = F.some(f => f.ort === id) && platz(k);
-      if (e) nimm(id, e, e.key);
+      if (!e) continue;
+      fest[id] = vom(P, e);
+      z[id] = KERN.ground(e.x, e.y) - g0 + (e.heute ? 0.02 : 0);
+      dinge[id] = e.key;
+      belegt.add(e.key);
     }
+    // (which thing stands for which place, and what comes with it: FPLATZ.DING; the router counts wherever it is)
     const nah = (GBAU.state.items || [])
-      .map(it => ({ it, d: hypot(it.x - P.x, it.y - P.y) }))
-      .filter(q => q.d < WEIT)
-      .sort((a, b) => a.d - b.d);
-    for (const f of F) {
-      if (fest[f.ort]) continue;
-      if (f.ort === 'fraese') {
-        const q = (GBAU.state.items || []).find(it => it.typ === 'fert-fraese');
-        if (q) nimm('fraese', q, 'g:' + q.id);
-        continue;
-      }
-      const D = DING[f.ort + '/' + f.szene] || DING[f.szene + ':' + f.weg] || DING[f.szene],
-        q = D && nah.find(e => D[e.it.typ] && !belegt.has('g:' + e.it.id));
-      if (q) nimm(f.ort, q.it, 'g:' + q.it.id, D[q.it.typ]);
+        .map(it => ({
+          key: 'g:' + it.id,
+          typ: it.typ,
+          o: GBKAT.typ(it.typ) ? GBKAT.opts(it.typ, it.o) : {},
+          d: hypot(it.x - P.x, it.y - P.y),
+          ...vom(P, it),
+        }))
+        .filter(q => (q.d < WEIT || q.typ === 'fert-fraese') && !belegt.has(q.key))
+        .sort((a, b) => a.d - b.d),
+      S = FPLATZ.suche(
+        F.filter(f => !fest[f.ort]),
+        wege,
+        nah
+      );
+    for (const [id, q] of Object.entries(S.fest)) {
+      const L = GB3D.LIVE.get(+q.key.slice(2)),
+        p = WPREIN.welt(P, q.x, q.y);
+      fest[id] = { x: q.x, y: q.y, az: q.az };
+      z[id] = (L && L.group ? L.group.position.y : KERN.ground(p[0], p[1])) - g0;
     }
-    return { F, dinge, plan: FHALLE.plan(F, { stufe, fest, sperr: umfeld(P, belegt), arm: wege.wenden === 'arm' }) };
+    Object.assign(dinge, S.dinge);
+    for (const k of Object.values(S.dinge)) belegt.add(k);
+    return { F, dinge, z, plan: FHALLE.plan(F, { stufe, fest, sperr: umfeld(P, belegt), arm: wege.wenden === 'arm' }) };
   }
   // trees, houses, walls, whatever else stands at the workshop: rectangles in the frame of the saw
   function umfeld(P, belegt) {
@@ -145,7 +118,7 @@ export const GGFHALLE = (() => {
     // (today's benches and the generator; the draft's small things step aside, a hall does not)
     for (const e of WPLATZ.liste()) if (e.heute && !e.weg && !belegt.has(e.key) && nah(e.x, e.y)) dazu(e, e.w, e.d);
     for (const it of GBAU.state.items || []) {
-      const m = !FLACH.test(it.typ) && it.typ !== 'werkschuppen' && nah(it.x, it.y) && mass(it);
+      const m = !FLACH.test(it.typ) && !DACH.test(it.typ) && !belegt.has('g:' + it.id) && nah(it.x, it.y) && mass(it);
       if (m && m[0] * m[1] >= 14) dazu(it, m[0], m[1]);
     }
     return L.filter(e => !(abs(e.x) < 0.9 && abs(e.y) < 0.6));
@@ -210,10 +183,12 @@ export const GGFHALLE = (() => {
     });
     return g;
   };
-  // the lawn round the saw, the slabs, between them a hand's breadth of slope for a wheel
+  // the lawn round the saw or the floor of a hall, the slabs, between them a hand's breadth of slope for a wheel
   function hoehe(H, x, y) {
     const p = WPREIN.welt(H.P, x, y),
-      g = KERN.ground(p[0], p[1]) - H.g0,
+      w = KERN.ground(p[0], p[1]),
+      // (a hall of the garden has a floor of its own: what stands in it stands on that, gbau/gb_3d.js)
+      g = max(w, min(w + 0.9, floorAt(p[0], p[1], w + 0.5))) - H.g0,
       K = H.flur,
       C = H.rasen;
     if (!K) return g;
@@ -225,7 +200,7 @@ export const GGFHALLE = (() => {
     if (!e) return { x: 0, y: 0, z: 0, az: 0 };
     const rasen = () => KERN.ground(...WPREIN.welt(H.P, e.x, e.y)) - H.g0,
       wie = H.K.dinge[id] || e.aussen,
-      z = wie ? rasen() : e.fest || id === 'saege' || (id === 'leim' && H.nah) ? 0 : H.z;
+      z = H.K.z[id] !== undefined ? H.K.z[id] : wie ? rasen() : e.fest || id === 'saege' || (id === 'leim' && H.nah) ? 0 : H.z; // prettier-ignore
     return { x: e.x, y: e.y, z, az: e.az };
   }
   function bau(P, K, GR) {
@@ -280,7 +255,7 @@ export const GGFHALLE = (() => {
       },
       S = WSTUECK.von(P.key),
       // (the router works at its place by itself: gg/gg_fertigung_fraese.js)
-      ersetzt = new Set(H ? Object.entries(H.K.dinge).filter(([id]) => !/^(fraese|trommel|kreis)$/.test(id)).map(e => e[1]) : []); // prettier-ignore
+      ersetzt = new Set(H ? Object.entries(H.K.dinge).filter(([id]) => !/^(fraese|trommel|kreis)\b/.test(id)).map(e => e[1]) : []); // prettier-ignore
     if (S) weg(S.g);
     for (const it of GBAU.state.items || []) {
       const D = GB3D.LIVE.get(it.id),
@@ -291,8 +266,8 @@ export const GGFHALLE = (() => {
         weg(D.group);
         continue;
       }
-      // (a hall, a lawn, a terrace stay)
-      if (!(m[0] * m[1] < 14) || /^(rasen|wiese|platten)/.test(it.typ) || Object.values(H ? H.K.dinge : {}).includes(key)) continue; // prettier-ignore
+      // (a roof, a lawn, a terrace stay)
+      if (!(m[0] * m[1] < 14) || FLACH.test(it.typ) || DACH.test(it.typ) || Object.values(H ? H.K.dinge : {}).includes(key)) continue; // prettier-ignore
       const q = WPREIN.viereck(it, [-m[0] / 2, m[0] / 2, -m[1] / 2, m[1] / 2]);
       if (E.some(e => FPLATZ.abstand(e, q) < 0.02)) weg(D.group);
     }
@@ -311,7 +286,8 @@ export const GGFHALLE = (() => {
   }
   const HOLZ = /^fert_holz/;
   // everything of the objects L that is seen and is no loose thing, in few nets, in the frame of the hall
-  function einfrieren(H, L, { holz = false, teile = null } = {}) {
+  // arm: true only what is the arm just now (userData.arm), false all but it
+  function einfrieren(H, L, { holz = false, teile = null, arm = null } = {}) {
     const by = new Map();
     let n = 0;
     _inv.copy(H.G.matrixWorld).invert();
@@ -344,15 +320,16 @@ export const GGFHALLE = (() => {
         je(_i.premultiply(_m), o.instanceColor ? [_c.r, _c.g, _c.b] : null);
       }
     };
-    const geh = o => {
+    const geh = (o, am) => {
       if (!o.visible || o.userData.lose || o.isSprite) return;
-      if (o.isMesh) netz(o);
-      for (const c of o.children) geh(c);
+      am = am || !!o.userData.arm;
+      if (o.isMesh && (arm === null || arm === am)) netz(o);
+      for (const c of o.children) geh(c, am);
     };
     for (const o of L) {
       if (!o) continue;
       o.updateWorldMatrix(true, true);
-      geh(o);
+      geh(o, false);
     }
     const G = new THREE.Group();
     for (const [k, E] of by) {
@@ -492,15 +469,21 @@ export const GGFHALLE = (() => {
     const k = id + '|' + key,
       alt = H.B.get(k);
     if (alt) wegBild(H, k, alt);
-    const G = einfrieren(H, L, o);
+    // (the arm apart: while it serves the router it is drawn there, alive)
+    const G = einfrieren(H, L, id === 'arm' ? Object.assign({}, o, { arm: false }) : o),
+      arme = id === 'arm' ? einfrieren(H, L, Object.assign({}, o, { arm: true })).children.slice() : [];
+    if (arme.length) G.add(...arme);
     G.name = 'halle:' + k;
     G.visible = false;
     const box = new THREE.Box3();
     for (const m of G.children) box.union(m.geometry.boundingBox);
-    H.B.set(k, { id, key, G, box });
+    H.B.set(k, { id, key, G, box, arme });
     H.G.add(G);
     G.updateMatrixWorld(true);
     return H.B.get(k);
+  }
+  function ohneArm(H, ja) {
+    for (const B of H.B.values()) for (const m of B.arme) m.visible = !ja;
   }
   function wegBild(H, k, B) {
     B.G.removeFromParent();
@@ -681,6 +664,6 @@ export const GGFHALLE = (() => {
     FSTOFF.frei(H.G);
     H.G.removeFromParent();
   }
-  return { grundriss, bau, lage, hoehe, raum, bild, hat, zeig, sicht, klar, ueberblick, worte, zahl, frei, DING };
+  return { grundriss, bau, lage, hoehe, raum, bild, ohneArm, hat, zeig, sicht, klar, ueberblick, worte, zahl, frei };
 })();
 if (typeof window !== 'undefined') window.GGFHALLE = GGFHALLE;

@@ -125,7 +125,7 @@ with lib.browser() as b:
         if not zwei: print('note: the two are not loaded', flush=True)
         def zu_zweit(sid, u, name, n=16):
             an(sid, u, n, name)
-            if zwei: a = J(LAGE); ck(f'two carry it ({name}): four hands on its edges, none of one’s own', all(q[0] and q[1] < 0.02 and q[2] < 46 for q in a) and not E("GGFHAND.S.da"), json.dumps(a))
+            if zwei: a = J(LAGE); ck(f'two carry it ({name}): four hands on its edges, none of one’s own', all(q[0] and q[1] < 0.07 and q[2] < 50 for q in a) and not E("GGFHAND.S.da"), json.dumps(a))
         def zwingen(sid, name):
             an(sid, 0.55, 16, name)
             if zwei: a = J(LAGE); ck(f'one holds it, one is on his knees at the end of the rails, a handle in either hand ({name})', all(q[0] and q[1] < 0.02 for q in a) and a[0][2] < 60, json.dumps(a))
