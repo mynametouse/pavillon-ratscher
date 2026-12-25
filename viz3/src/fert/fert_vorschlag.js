@@ -319,8 +319,11 @@ export const FVORSCHLAG = (() => {
   function svg(V, { nord = null, breite = 0, hoehe = 0 } = {}) {
     const { plan, dach: D } = V,
       E = plan.L.filter(e => !e.aussen),
-      R = [plan.rahmen, ...E.flatMap(e => e.moebel), ...V.da, ...D.L.map(q => q.r)],
-      K = huelle(R),
+      R = [plan.rahmen, ...E.flatMap(e => e.moebel), ...D.L.map(q => q.r)],
+      K0 = huelle(R),
+      // (a roof somewhere else in the garden would only make the plan small)
+      daNah = V.da.filter(r => r[0] < K0[1] + 1.6 && r[1] > K0[0] - 1.6 && r[2] < K0[3] + 1.6 && r[3] > K0[2] - 1.6),
+      K = huelle([...R, ...daNah]),
       rand = [0.45, 0.45, 0.95, 0.75], // left, right, below (the measure), above
       [x0, x1, y0, y1] = [K[0] - rand[0], K[1] + rand[1], K[2] - rand[2], K[3] + rand[3]],
       S = breite ? min(breite / (x1 - x0), (hoehe || 1e9) / (y1 - y0)) : 40,
@@ -441,7 +444,7 @@ export const FVORSCHLAG = (() => {
     wort(`${zahl(plan.w)} m lang, ${zahl(plan.d)} m tief, ${round(plan.w * plan.d)} m²`, 'fv-masst', 5.6, [
       [(mx0 + mx1) / 2, yb - 9],
     ]);
-    for (const r of V.da)
+    for (const r of daNah)
       if (r[1] - r[0] > 1.2) wort('Unterstand, heute', 'fv-klein', 5.2, [[X((r[0] + r[1]) / 2), Y(r[2]) + 8], [X((r[0] + r[1]) / 2), Y(r[3]) - 8]]); // prettier-ignore
     for (const q of D.L) {
       const t = `Dach ${zahl(q.w)} × ${zahl(q.d)} m`,

@@ -1,3 +1,5 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V42: die Werkstatt als Ort. Letzte Runde: nur die Prüfung der Fenster war anzupassen („Garten genießen“ ist kein Fenster);
-# alles andere (natur_fertigung ganz, natur_ausdauer, natur_geniessen, natur_bach:abend, natur_ordnung, garten_assistent, garten_listen, gartenbau, report) lief mit b29016f8a in Lauf 51713679871
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V42: die Werkstatt als Ort. Letzte Runde: die Prüfung der Fenster („Garten genießen“ ist kein Fenster) und der Ausschnitt des
+# Grundrisses in den Werkstatt-Vorschlägen; alles andere (natur_fertigung ganz, natur_ausdauer, natur_geniessen, natur_bach:abend, natur_ordnung, garten_assistent, garten_listen,
+# gartenbau, report) lief mit b29016f8a in Lauf 51713679871
 natur_menue:fenster
+natur_fertigung:vorschlag
