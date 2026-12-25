@@ -20,11 +20,12 @@ import { LAUBJAHR } from './laub_jahr.js';
 export const DINGEJAHR = (() => {
   const STROH = { w_halm: 0xb3a283, w_kolben: 0x6b5a4a },
     TERRASSE = 5.0, // m: the roof terrace (5.95 m); the plants inside stand on the floors below
-    S = { doy: null, schilf: 0, halm: null, kuebel: { n: 0, draussen: true } },
+    S = { doy: null, schilf: 0, halm: null, kuebel: { n: 0, draussen: true }, geranien: { n: 0, draussen: true } },
     BASIS = new Map(), // a material → its colour as built
     ZIEL = new THREE.Color(),
     BOX = new THREE.Box3();
   let KUEBEL = [];
+  let GERANIE = [];
   function schilf(d) {
     const G = window.GB3D;
     if (!G || !G.mat) return false;
@@ -62,6 +63,14 @@ export const DINGEJAHR = (() => {
     });
     return L;
   }
+  // the geraniums of the bungalow's window boxes (looked for again while none is found: the bungalow is planned in)
+  function geranieSuchen() {
+    const L = [];
+    scene.traverse(o => {
+      if (o.userData && o.userData.geranie === 'kasten') L.push(o);
+    });
+    return L;
+  }
   function kuebel(d) {
     if (!KUEBEL.length) KUEBEL = kuebelSuchen();
     const raus = LAUBREIN.kuebel(d);
@@ -74,13 +83,26 @@ export const DINGEJAHR = (() => {
     S.kuebel = { n: KUEBEL.length, draussen: raus };
     return neu;
   }
+  function geranien(d) {
+    if (!GERANIE.length) GERANIE = geranieSuchen();
+    const raus = LAUBREIN.kuebel(d);
+    let neu = false;
+    for (const o of GERANIE)
+      if (o.visible !== raus) {
+        o.visible = raus;
+        neu = true;
+      }
+    S.geranien = { n: GERANIE.length, draussen: raus };
+    return neu;
+  }
   function setze(d) {
     S.doy = d;
     const a = schilf(d),
-      b = kuebel(d);
-    // (the leaves in pots cast shadows on the terrace)
-    if (b) markDirty(true);
-    return a || b;
+      b = kuebel(d),
+      c = geranien(d);
+    // (the leaves in pots and the geraniums cast shadows)
+    if (b || c) markDirty(true);
+    return a || b || c;
   }
   LAUBJAHR.folge(setze);
   return { jetzt: () => JSON.parse(JSON.stringify(S)) };

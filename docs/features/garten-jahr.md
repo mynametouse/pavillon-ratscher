@@ -30,6 +30,8 @@ vor einer grünen Baumreihe, im Oktober färbte sich nichts –, und **Rasen und
   und am 15. April blasses Stroh (die alten Halme stehen), die Kolben etwas heller.
 - **Die Kübelpflanzen auf der Dachterrasse** sind empfindlich: draußen von den Eisheiligen bis zum ersten Frost (Anfang Oktober in
   der Spätfrostlage), sonst drinnen – ihre Blätter verschwinden von der Terrasse, die Tontöpfe bleiben. Drinnen bleiben sie grün.
+- **Die Geranien in den Blumenkästen** des Bungalows (geplant, an der Nordseite) sitzen je Kasten in einem eigenen Netz.
+  Sie stehen wie die Kübel draußen von den Eisheiligen (15. Mai) bis zum ersten Frost (Anfang Oktober); im Winter sind die Kästen leer, die Holzkästen bleiben stehen.
 - **Die Eichen des Gartens** färben sich kupfern (vorher wurde das grüne Eichenbild nur oliv), **die Erle** trägt am 15. April erst
   ein Fünftel ihrer Blätter (vorher sah sie fast voll aus).
 - **Kahle Kronen werden gar nicht mehr gezeichnet** (auch die des Gartens, V21a): im Winter weniger Zeichenaufrufe und ein Fünftel
@@ -92,9 +94,6 @@ des alten Golds (meine Änderung). `garten_laub` (V21a, V21c) läuft unveränder
 
 ## Noch offen
 
-- **Geranien in den Blumenkästen** des Bungalows (geplant, ab Bauphase 1): sie sind mit den anderen Dingen gleichen Materials des
-  Bungalows zusammengelegt (`render/zmerge.js`, `KM.red`/`KM.herb` geteilt) – von außen nicht einzeln zu fassen. Braucht eigene
-  Materialien oder `noMerge` in `garden/bungalow.js` (dann wie die Kübel: drinnen von Oktober bis Mitte Mai).
 - Die Scheiben unter den Obstbäumen sind **Laubstreu** (`garden/env.js` `litTex`), kein Schatten: im Winter werden sie mit dem Rasen
   oliv-braun – passt zu liegendem Laub; nicht geändert.
 - Farne und Löwenzahn am Pavillon (`garden/grass.js` `buildDetailPlants`), die Dorflinde am Anger (`world/village_props.js`), die
