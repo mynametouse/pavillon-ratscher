@@ -1,0 +1,4 @@
+# feat/natur-ausdauer: hängt sich das Spiel auf? (Falko, 25.12.2026, 2:09)
+natur_ausdauer:ruhe,ansicht,setzen
+natur_ausdauer:genuss
+natur_ausdauer:film
