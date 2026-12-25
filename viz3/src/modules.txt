@@ -386,6 +386,7 @@ fert/fert_mod_block.js     # v28, v29a table and press, the board between the ra
 fert/fert_mod_handwerk.js   # v30 what one holds in the hand: small router, template, sander, sponge, the sled of the table saw, the bench – pure (FMWERK)
 fert/fert_kabel.js         # v34 cords and hoses that hang from what one holds in the hand: over the board, over the edge of the bench, down to the socket – pure (FKABEL)
 fert/fert_mod_strom.js     # v34 where the workshop's power comes from: petrol generator on two wheels, cable reel, plugs – pure (FMSTROM)
+fert/fert_wagen.js           # v42 on what the wood goes from place to place: trolley, lifting table, the panels' cart, an armful, and the way itself – pure (FWAGEN)
 fert/fert_brett.js         # v25-fertigung the end-grain board: rows of panels, grain, outline – pure (FBRETT)
 fert/fert_rand.js          # v28 what stands over the board all round until the router has trimmed it – pure (FRAND)
 fert/fert_feld.js          # v25-fertigung the workpiece as a sheet of heights every tool cuts into – pure (FFELD)
@@ -411,6 +412,7 @@ fert/fert_messen.js         # v35 the shop as it really is: a sheet to take alon
 fert/fert_treppe.js         # v35 from today's workshop to tomorrow's, one step after the other, each on top of those before it (FTREPPE)
 fert/fert_plan.js           # v34 a block of boards on the clock: who does what when, alone or in pairs (FPLAN)
 fert/fert_lauf.js           # v34 how far everything is carried in the workshop, a layout with short ways (FLAUF)
+fert/fert_halle.js           # v42 the workshop as a place: what stands where for every way, the roof over it, the way of the trolley – pure (FHALLE)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_last_bau.js         # natur-last what makes a building stronger, worked into its parts and its list: rafters, ridge beam, braces, ground anchors – pure, imports nothing (GBLASTBAU)
 gbau/gb_katalog.js          # feat/gartenbau the catalogue: types, options, limits – pure (GBKAT)
@@ -720,6 +722,7 @@ gg/gg_fertigung_presse.js   # v29b the block under pressure: today's small beams
 gg/gg_fertigung_aggregat.js # v34 the generator and its one long cord to whatever runs just now, shaking, heard (GGFAGG)
 gg/gg_hand_griffe.js        # echt-bauen hand (only three.js) what the hands do, per kind of handle (GGGRIFFE)
 gg/gg_fertigung_station.js  # v39 the stage for people at a machine: frame, boards in every state, hands, chips and mist (GGFSTAT)
+gg/gg_fertigung_plane.js      # v42 the tarpaulin comes off the drum sander: lifted over it by two, folded beside it (GGFPLANE)
 gg/gg_fs_leim.js            # v39 drawn: panels, glue, press
 gg/gg_fs_saege.js           # v39 drawn: panel saw, circular saw on its rail, wide-belt sander
 gg/gg_fs_tisch.js           # v39 drawn: router table, plane, file, sander after the router
@@ -737,6 +740,8 @@ gg/gg_fertigung_brett.js    # v25-fertigung the board designed: sliders, the boa
 gg/gg_fertigung_platz.js    # v25-fertigung „Einrichten“: a stage set into the garden in one step, the view there, the way of the wood (GGFPLATZ)
 gg/gg_fertigung_lauf.js     # v34 the fold „Aufbau und Zeitplan“, the ways on the workshop's floor (GGFLAUF)
 gg/gg_fertigung_heute.js    # v39 the two at today's gluing table, at the box and with the oil: who stands where, what is in their hands, from where one sees it (GGFHEUTE)
+gg/gg_fertigung_wagen.js      # v42 somebody brings the wood to the next place: pushed, braked, set down, seen from beside (GGFWAGEN)
+gg/gg_fertigung_halle.js      # v42 the workshop stands there from the first picture to the last: ground plan, floor, still pictures of what rests (GGFHALLE)
 gg/gg_fertigung_block.js    # v28 from the panels to the smoked board: gluing, sawing blank by blank, the box, the oil – to watch (GGFBLOCK)
 gg/gg_fertigung_weg.js      # v25-fertigung following the wood through the hall: stop by stop, minutes, what the piece looks like now (GGFWEG)
 gg/gg_fertigung.js          # v25-fertigung the tool „Fertigung“: minutes per board, stages, the router (GGFERTIGUNG)

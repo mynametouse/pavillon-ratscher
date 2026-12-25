@@ -6,6 +6,10 @@
 //   FSTATION.neu({ id, schritt, wege, kap, schritte })     schritt: of FWEGE, or a list of them (one machine does two); wege: the ways it shows; kap: the chapter; ersetzt: only
 //                                                          these steps of the film (else all of that step of the chain)
 //                                                          schritte(B, weg, o) → [[teil, seconds, text, tun, { warten, min }] …], one line each
+//                                                          kopf, dock: V42, only for the arm – what it wears while it does this, which device stands docked beside it. One arm does all of
+//                                                          it (Falko, 25.12.2026, 0:17: „Ich werde mir ja wohl nicht 2 Greifarme holen, sondern einen mit unterschiedlichen Greifern“), so
+//                                                          such a scene is told in o.vor { kopf, dock } what the arm's scene before it has left (null: it is the first), and each of its steps
+//                                                          has that as `vor`
 //   FSTATION.fuer(schritt, weg)                            → that scene or null
 //   FSTATION.folge(schritt, B, wege, min, o)               → its steps for the story: { kap, id: 'laser:brennen', szene, teil, schritt, d, min, text, tun, hand, warten }, or null
 //   FSTATION.kette(S, zu, B, wege, min, dazu, o)           the steps S of the story (zu(id): which step of the chain each belongs to), those with a scene of their own replaced by it, and
@@ -37,11 +41,17 @@ export const FSTATION = (() => {
     const R = [],
       ort = new Map(),
       mal = {};
-    let vor = null;
+    let vor = null,
+      arm = null; // how the arm was left
     const rein = (k, D) => {
       const beide = k === 'planen-o' && D.von.includes('planen-u') ? min('planen-u') || 0 : 0, // (one scene shows both faces)
         n = (mal[D.id] = (mal[D.id] || 0) + 1),
-        F = folge(k, B, wege, (min(k) || 0) + beide, o);
+        mit = D.kopf !== undefined || D.dock !== undefined,
+        F = folge(k, B, wege, (min(k) || 0) + beide, mit ? Object.assign({}, o, { vor: arm }) : o);
+      if (mit) {
+        for (const s of F) s.vor = arm;
+        arm = { kopf: D.kopf, dock: D.dock };
+      }
       if (n > 1) for (const s of F) s.id += '#' + n;
       R.push(...F);
       return F[F.length - 1];

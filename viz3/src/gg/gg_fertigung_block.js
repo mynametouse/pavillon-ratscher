@@ -8,6 +8,10 @@
 // low as the blade goes; then out with it, a board between the rails, the rest back on it, on to the end – then all by hand as they do it today
 // (gg/gg_fertigung_hand.js), or the router (gg/gg_fertigung_fraese.js) –, the sanded board turns dark over night in the box, last comes the oil. What happens when and
 // for how long: fert/fert_block.js, where the two are: fert/fert_heben.js.
+// V42 (Falko, 25.12.2026, 0:17: „… dass … die Maschinen einfach so erscheinen und dann wieder verschwinden … Diese Maschinen und Geräte müssen ja irgendwo herkommen und schon
+// bereitstehen. Und irgendwie müssen die Bretter eben dahin gehen“): the whole workshop of the chosen way stands there from the first picture to the last (gg/gg_fertigung_halle.js). Every
+// part of the film has a frame of its own that lies at its place: r.F.leim, .bank, .rauch, in which everything goes on being reckoned in the coordinates of the saw; what plays is
+// alive, what rests is a still picture. Between two places somebody brings the wood (gg/gg_fertigung_wagen.js). While the router plays the film only waits: all of it stays.
 //   GGFBLOCK.zeig({ B, kap, fraese, steht, stelle })   starts (kap: 'leimen' | 'saegen' | 'hand' | 'rauch' | 'oel'); fraese(o): shows the router at work, steht(): is there one,
 //                                                      stelle(o): puts one up      .ort() where the mill stands, null: nowhere
 //   .zu()   .springe(t)  .lauf(bool)  .tempo(1 | 2 | 4)  .kapitel(id)     .S (tests)
@@ -17,21 +21,19 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { MOTION, warmUp } from '../render/render.js';
 import { CAMSET } from '../game/camera.js';
+import { WORKS } from '../garden/workshop.js';
 import { MODFORM } from '../werk/mod_form.js';
 import { KSAEGE } from '../werk/mod_saege_klein.js';
 import { MODSAEGE } from '../werk/mod_saege.js';
 import { MODSTOFF } from '../werk/mod_stoff.js';
 import { WPREIN } from '../werk/platz_rein.js';
 import { WPLATZ } from '../werk/platz.js';
-import { WSTUECK } from '../werk/platz_stueck.js';
-import { GBKAT } from '../gbau/gb_katalog.js';
-import { GBAU } from '../gbau/gb_modus.js';
-import { GB3D } from '../gbau/gb_3d.js';
-import { FPLATZ } from '../fert/fert_platz.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FBLOCK } from '../fert/fert_block.js';
 import { FFORM } from '../fert/fert_form.js';
+import { FHALLE } from '../fert/fert_halle.js';
 import { FHEBEN } from '../fert/fert_heben.js';
+import { FPRESSE } from '../fert/fert_presse.js';
 import { FMBLOCK } from '../fert/fert_mod_block.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FNETZ } from '../fert/fert_netz.js';
@@ -47,6 +49,8 @@ import { GGFPRESSE } from './gg_fertigung_presse.js';
 import { GGFTEIL } from './gg_fertigung_teilen.js';
 import { GGFWERK } from './gg_fertigung_hand.js';
 import { GGFSTAT } from './gg_fertigung_station.js';
+import { GGFWAGEN } from './gg_fertigung_wagen.js';
+import { GGFHALLE } from './gg_fertigung_halle.js';
 import { GGFHEUTE } from './gg_fertigung_heute.js';
 export const GGFBLOCK = (() => {
   const { min, max, sin, cos, PI, abs, floor, random, exp } = Math,
@@ -63,6 +67,10 @@ export const GGFBLOCK = (() => {
     fertig: false,
     halt: '',
     ms: 0,
+    msHalle: 0, // how long it took to set the workshop up
+    ruht: false, // it waits while the router plays; everything stays where it is
+    bau: null, // what is still to be set up before it begins
+    halle: null,
   };
   let R = null, // the rig
     W = {}, // where in the story (FBLOCK.stelle)
@@ -91,8 +99,9 @@ export const GGFBLOCK = (() => {
     ZH = MS.ok + MS.hoch + 0.001, // the blade as high as it goes
     KLOTZ = FBLOCK.KLOTZ.h / 1000, // the wooden block under the last of it
     ZZ = 0.415, // the clamps' bars: over the strut and still under the blade
-    PLATZ = [-5.9, 1.05, -2.0, 1.75], // what all this needs
-    BUEHNE = [-3.35, -0.2]; // … and the middle of the floor where a machine of its own is shown
+    BUEHNE = [-3.35, -0.2], // the zero of the scene „hubtisch“, between the gluing table and the rails
+    // the middle of every part that has a place of its own, in the coordinates the film reckons it in
+    ANKER = { leim: [XT, YT], bank: [GGFWERK.TISCH.x, GGFWERK.TISCH.y], rauch: [XK, YK] };
   // (AUFRECHT is how it stands in the saw: the panels' breadth along the rails, from panel to panel across them)
   const // flat on the table as it was glued: down the grain runs +x, up goes from panel to panel
     LIEGT = q4(v3(0, 0, 1), v3(-1, 0, 0), v3(0, -1, 0)),
@@ -245,14 +254,19 @@ export const GGFBLOCK = (() => {
   }
   function bau(B) {
     const t0 = performance.now(),
-      GR = new THREE.Group(), // the frame of the saw; the saw itself stays in it, all else hangs in G and steps aside while a scene of its own is shown (GGFSTAT)
-      G = new THREE.Group(),
+      GR = new THREE.Group(), // the frame of the saw
+      G = new THREE.Group(), // … and what of the film stands in it as it is
+      SP = new THREE.Group(), // of that: all round the saw (the saw itself is always there)
       P = S.A.P,
       { w, t } = P,
       von = id => (S.A.von.get(id) || S.A.fuer.get(id)).t0,
       r = {
         G: GR,
         film: G,
+        saegeplatz: SP,
+        F: {}, // the frames of the parts that have a place of their own
+        RA: G, // the frame of the part that plays
+        spielt: '',
         P,
         xb: INNEN + w / 2000, // the middle of the block in the saw
         tHeben: S.A.von.has('heben') ? von('heben') : von('gerade') - FHEBEN.ZEIT.block.fort, // (a scene takes its place: then it has just come to stand)
@@ -262,8 +276,17 @@ export const GGFBLOCK = (() => {
         tDrei: P.klotz ? von('klotz') : 1e9, // … and of the last, on its wooden block
       };
     GR.name = 'fert-block';
-    GR.userData.noMerge = G.userData.noMerge = true;
+    GR.userData.noMerge = G.userData.noMerge = SP.userData.noMerge = true;
+    G.add(SP);
     GR.add(G);
+    for (const [k, [x, y]] of Object.entries(ANKER)) {
+      const a = new THREE.Group(),
+        i = (r.F[k] = setz(new THREE.Group(), -x, -y, 0));
+      a.name = 'platz:' + k;
+      a.userData.noMerge = i.userData.noMerge = true;
+      GR.add(a.add(i));
+      GGFSTAT.lege(a, S.lage(k));
+    }
     // ---- wood ----
     const hell = Object.assign({}, B, { holz: B.holz === 'raeucher' ? 'eiche' : B.holz });
     r.hirn = FSTOFF.maserung(hell);
@@ -276,10 +299,9 @@ export const GGFBLOCK = (() => {
     r.mBrett = holzstoff(r.gesicht.tex);
     const M2 = [r.mHirn, r.mLang];
     // ---- the gluing table and what presses: the clamps of today or the frame ----
-    // (all that belongs to the gluing table: it steps aside for the bench)
     const L = (r.leimplatz = new THREE.Group());
     L.userData.noMerge = true;
-    G.add(L);
+    r.F.leim.add(L);
     r.pr = GGFPRESSE.bau(L, P, S.A.presse, { XT, YT, XA, YA });
     for (const k of ['auflage', 'oben', 'halt']) r[k] = r.pr[k];
     r.vorrat = FSTOFF.gruppe(FMBLOCK.bock(0.8, w / 1000, GGFPRESSE.HV), 'bock');
@@ -287,18 +309,28 @@ export const GGFBLOCK = (() => {
     r.vorrat.rotation.y = PI / 2;
     r.block = new THREE.Group(); // the frame of the block: foot in the middle, z up the grain
     r.block.userData.noMerge = true;
-    G.add(r.block);
+    SP.add(r.block);
     r.platten = Array.from({ length: P.platten }, (_, i) => {
       const m = netz(stueck(P, -w / 2, w / 2, i * 18 - t / 2, i * 18 + 18 - t / 2, 0, P.l), M2, 'platte');
       const h = new THREE.Group();
-      h.userData.noMerge = true;
+      h.userData.noMerge = h.userData.lose = true;
       h.add(m);
       L.add(h);
       return h;
     });
     r.teil = GGFTEIL.bau(L, r, { XT }); // (long panels are divided first)
+    // glued somewhere else the block comes to a low table before the rails: the one of today, with its five small beams
+    const ZW = FMBLOCK.ZW,
+      vor = S.nah ? r.auflage : ZW.h + ZW.lauf + ZW.balken;
+    if (!S.nah) {
+      const T = (r.vortisch = new THREE.Group()),
+        V = viele(ausNetz(FMBLOCK.klein(w / 1000), 'klein'), 5);
+      T.add(setz(FSTOFF.gruppe(FMBLOCK.tisch(w / 1000), 'tisch'), XT, YT, 0), V.G);
+      FPRESSE.wo('zwingen', P.l).forEach((x, i) => V.setz(i, ort(XT + x, YT, ZW.h + ZW.lauf)));
+      V.zahl(5);
+    }
     r.heb = {
-      tisch: [XT, YT, r.auflage + w / 2000],
+      tisch: [XT, YT, vor + w / 2000],
       saege: [r.xb, 0],
       brett: ZB,
       ab: [XW, 0],
@@ -325,6 +357,7 @@ export const GGFBLOCK = (() => {
     r.leim.material.color.setHex(0xf6f1e0);
     r.leim.material.roughness = 0.35;
     r.leim.castShadow = false;
+    r.leim.userData.lose = true;
     L.add(r.leim);
     const perle = new THREE.SphereGeometry(0.0032, 6, 5);
     perle.setAttribute(
@@ -365,10 +398,10 @@ export const GGFBLOCK = (() => {
       const Z = FMBLOCK.zwinge(w / 1000 + 0.005);
       r.spUnten = viele(ausNetz(Z, 'zwinge'), 2);
       r.spOben = viele(ausNetz(Z, 'zwoben'), 2);
-      G.add(r.spUnten.G, r.spOben.G);
+      SP.add(r.spUnten.G, r.spOben.G);
       r.unterlage = FSTOFF.gruppe(FMBLOCK.unterlage(0.62, BREIT, MS.brett), 'unterlage');
       r.klotz = FSTOFF.gruppe(FMBLOCK.klotz(w / 1000 - 0.03, t / 1000 - 0.03, KLOTZ), 'klotzholz');
-      G.add(r.unterlage, r.klotz);
+      SP.add(r.unterlage, r.klotz);
     }
     r.scheibe = netz(stueck(P, -w / 2, w / 2, -t / 2, t / 2, 400, 400 + P.dicke), M2, 'scheibe');
     r.duenn = netz(stueck(P, -w / 2, w / 2, -t / 2, t / 2, P.l - 8, P.l), M2, 'schwarte');
@@ -380,7 +413,7 @@ export const GGFBLOCK = (() => {
       h.add(m);
       m.userData.h = h;
       h.userData.kasten = { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [w / 1000, t / 1000, m === r.duenn ? 0.008 : P.dicke / 1000] }; // prettier-ignore
-      G.add(h);
+      SP.add(h);
     }
     // what one of them has in his hands at the carriage: the bar, the crank
     for (const [k, l] of [
@@ -418,12 +451,13 @@ export const GGFBLOCK = (() => {
     const voll = dunkel.clone();
     voll.color.setRGB(...FBRETT.HOLZ[hell.holz].a.map(v => (v / 255) ** 2.2 * 0.8));
     r.voll = netz(new THREE.BoxGeometry(1, 0.0022, t / 1000), voll, 'voll');
-    G.add(r.fuge, r.voll);
+    SP.add(r.fuge, r.voll);
     r.eigen = [r.leim.material, r.mPerle, dunkel, voll];
     r.xp = XP + w / 2000;
-    G.add(setz(FSTOFF.gruppe(FMBLOCK.bock(w / 1000, t / 1000, HP), 'bock'), r.xp, YP, 0));
+    SP.add(setz(FSTOFF.gruppe(FMBLOCK.bock(w / 1000, t / 1000, HP), 'bock'), r.xp, YP, 0));
     r.stapel = viele([[r.scheibe.geometry, M2]], P.n);
-    G.add(r.stapel.G);
+    r.stapel.G.userData.lose = true;
+    SP.add(r.stapel.G);
     // sawdust
     const kr = new THREE.BoxGeometry(0.0035, 0.0018, 0.0026);
     kr.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3));
@@ -459,6 +493,7 @@ export const GGFBLOCK = (() => {
     const F = FFORM.netz(B);
     r.brettG = FSTOFF.geo(F);
     r.bretter = viele([[r.brettG, r.mBrett]], r.nk);
+    r.bretter.G.userData.lose = true;
     r.kiste.add(r.bretter.G);
     const SC = FMBLOCK.schale();
     r.schale = new THREE.Group();
@@ -466,10 +501,10 @@ export const GGFBLOCK = (() => {
     r.schale.add(FSTOFF.gruppe(SC, 'schale'), (r.wasser = FSTOFF.gruppe(SC, 'wasser')));
     r.kanister = FSTOFF.gruppe(FMBLOCK.kanister(), 'kanister');
     r.stapelK = setz(FSTOFF.gruppe(FMBLOCK.bock(B.l / 1000, B.b / 1000, HS), 'bock'), XK + XS, YK + YS, 0);
-    G.add(r.kiste, r.schale, r.kanister, r.stapelK);
+    r.F.rauch.add(r.kiste, r.schale, r.kanister, r.stapelK);
     // the one board one looks at
     r.brett = new THREE.Group();
-    r.brett.userData.noMerge = true;
+    r.brett.userData.noMerge = r.brett.userData.lose = true;
     {
       const m = netz(r.brettG, r.mBrett, 'brett');
       m.position.y = -B.h / 2000;
@@ -477,11 +512,12 @@ export const GGFBLOCK = (() => {
     }
     G.add(r.brett);
     // the bench: there the boards become what they are, and there they are oiled
-    r.H = GGFWERK.bau(G, B, r, S.wege);
+    r.H = GGFWERK.bau(G, B, r, S.wege, { bank: r.F.bank, leim: r.F.leim, GR, L: S.A.schritte, plane: S.plane });
+    r.H.tPlane = S.A.von.has('plane') ? von('plane') + S.A.von.get('plane').d : 0;
     r.bank = GGFWERK.brett(r.H);
     r.lappen = FSTOFF.gruppe(FMBLOCK.lappen(), 'lappen');
-    r.dose = setz(FSTOFF.gruppe(FMBLOCK.dose(), 'dose'), r.bank.x - 0.4, r.bank.y - 0.04, r.bank.z);
-    G.add(r.lappen, r.dose);
+    r.dose = FSTOFF.gruppe(FMBLOCK.dose(), 'dose');
+    r.F.bank.add(r.lappen, r.dose);
     // haze when the box is opened
     r.dunst = Array.from({ length: 12 }, (_, i) => {
       const m = new THREE.Sprite(
@@ -490,14 +526,14 @@ export const GGFBLOCK = (() => {
       m.userData.noMerge = true;
       m.userData.a = i * 2.4;
       r.eigen.push(m.material);
-      G.add(m);
+      r.F.rauch.add(m);
       return m;
     });
     r.griff = new THREE.Object3D();
     G.add(r.griff);
-    // people at a machine of its own (V39): they come where the table and the box stand, on a floor of slabs
-    r.X = GGFSTAT.bau(GR, r, S);
-    setz(r.X.G, ...BUEHNE, 0);
+    // people at a machine of its own (V39), each at its place; the carts between them
+    r.X = GGFSTAT.bau(GR, r, S, id => (id === 'hubtisch' ? { x: BUEHNE[0], y: BUEHNE[1], z: 0, az: 0 } : S.lage(S.wo.get(id)))); // prettier-ignore
+    r.W = GGFWAGEN.bau(GR, { B, P, r, bretter: (n, zu) => GGFSTAT.bretter(r.X, n, zu) }, S);
     S.msBau = Math.round(performance.now() - t0);
     return r;
   }
@@ -514,6 +550,182 @@ export const GGFBLOCK = (() => {
     x.fillRect(0, 0, 64, 64);
     return (WOLKE = new THREE.CanvasTexture(c));
   }
+  // ---------------------------------------------------------------- who plays, who rests ----------------------------------------------------------------
+  const LEIM = /^(teilen|platten|leim-\d+|ausrichten|auflegen|pressen|trocknen|loesen|hobeln)$/,
+    TEIL = { saegen: 'saege', rauch: 'rauch', oel: 'bank' },
+    WERK = { tisch: 'bank', trommel: 'trommel', saege: 'kreis' };
+  // what plays in a step: a scene of its own, a cart on its way, one of the film's own parts – or nothing, one only looks round
+  const lebt = s =>
+    s.szene ? 'szene' : s.fahrt ? 'fahrt' : s.id === 'ueberblick' ? '' : LEIM.test(s.id) ? 'leim' : TEIL[s.kap] || WERK[s.wo] || ''; // prettier-ignore
+  // the film's own parts: what of them is seen (r), where it stands
+  const DINGE = {
+    leim: r => r.F.leim,
+    saege: r => r.saegeplatz,
+    bank: r => r.F.bank,
+    rauch: r => r.F.rauch,
+    trommel: r => r.H.st.trommel,
+    kreis: r => r.H.st.saege,
+  };
+  // everything that has a place, in the order of the film: place → [{ key, von, bis: steps, szene }]. (The lifting table waits beside the mill while that goes on having its own picture)
+  function plaetze(A) {
+    const E = new Map();
+    for (const [i, s] of A.schritte.entries()) {
+      const k = lebt(s);
+      if (!k || k === 'fahrt') continue;
+      const id = s.szene === 'hubtisch' ? 'hub' : k === 'szene' ? s.ort : k === 'saege' ? 'saege' : s.ort || k,
+        key = s.szene || k,
+        L = E.get(id) || (E.set(id, []), E.get(id)),
+        q = L[L.length - 1];
+      if (q && q.key === key) q.bis = i;
+      else L.push({ key, von: i, bis: i, s, szene: !!s.szene });
+    }
+    return E;
+  }
+  // a part of the film that rests: before its first step, or after its last
+  function stand(k) {
+    if (k === 'bank') return 'ruhe';
+    const L = S.A.schritte.filter(s => lebt(s) === k);
+    if (k === 'kreis') return 'nach ' + L.filter(s => s.t0 + s.d <= S.t + 1e-6).length;
+    if (k === 'trommel') return S.plane && S.t < R.H.tPlane ? 'plane' : 'ruhe';
+    return L.length && S.t >= L[0].t0 + 1e-6 ? 'nach' : 'vor';
+  }
+  // a still picture of it as it is now, if there is none yet → its key
+  function filmbild(id, k) {
+    const key = `${k} ${stand(k)}`;
+    if (GGFHALLE.hat(S.halle, id, key)) return key;
+    const g = DINGE[k](R);
+    if (k === 'leim') leimStelle();
+    else if (k === 'saege') saegeStelle();
+    else if (k === 'rauch') kisteStelle();
+    else GGFWERK.ruht(R.H, S);
+    ruheDinge(false);
+    g.visible = true;
+    GGFHALLE.bild(S.halle, id, key, [g], { holz: k === 'saege' });
+    g.visible = false;
+    return key;
+  }
+  // … and of a scene: as it begins, or as its last step leaves it. Not in its picture: a cart that goes along with the wood (the panels' cart once it has left, the one at the press – that is
+  // the lifting cart of the trips) and the drying rack, one and the same in all scenes that push it: it has pictures of its own
+  const FAHRBAR = { plattenwagen: (Z, nach) => nach && Z.d.wagen, rahmenpresse: Z => Z.d.wagen },
+    REGAL = { nebel: Z => Z.d.wagen, schrank: Z => Z.d.fahrt };
+  function szenenbild(id, e, nach) {
+    const key = e.key + (nach ? ' nach' : '');
+    if (GGFHALLE.hat(S.halle, id, key)) return key;
+    const pr = R.pr;
+    if (id === 'hub' && !S.nah) R.pr = { art: 'zwingen' }; // (then a table like today's stands before the rails)
+    GGFSTAT.erst(R.X, nach ? S.A.schritte[e.bis] : e.s, S, nach ? 1 : 0, Z => {
+      const platten = id === 'platten',
+        rollt = FAHRBAR[e.key] && FAHRBAR[e.key](Z, nach),
+        regal = REGAL[e.key] ? REGAL[e.key](Z) : Z.d.regal, // (a scene says it itself)
+        alles = platten && !nach; // the panels wait on their pallet or their cart until somebody takes them
+      if (platten && Z.d.wagen) Z.d.wagen.userData.lose = false;
+      if (rollt) rollt.userData.lose = true;
+      if (regal) {
+        regal.userData.lose = false;
+        GGFHALLE.bild(S.halle, 'regal', key, [regal]);
+        regal.userData.lose = true;
+        if (!S.regal.includes(e)) S.regal.push(e);
+      }
+      // (of the scene „hubtisch“ only the lifting table: table and block are the film's)
+      GGFHALLE.bild(S.halle, id, key, id === 'hub' ? [Z.d.hub, Z.d.zu.G, Z.d.zo.G] : [Z.G], { holz: alles });
+    });
+    R.pr = pr;
+    return key;
+  }
+  // the drying rack stands where it was needed last; it goes on to its next place as soon as somebody sets out for there
+  function regal(i, spielt) {
+    const L = S.regal.sort((a, b) => a.von - b.von);
+    if (!L.length) return;
+    const e = L.findLast(q => i >= q.von - ((S.A.schritte[q.von - 1] || {}).fahrt ? 1 : 0)) || L[0],
+      nach = e.bis < i;
+    if (spielt && e.von <= i && !nach) return GGFHALLE.zeig(S.halle, 'regal', null);
+    GGFHALLE.zeig(S.halle, 'regal', szenenbild(e.s.ort, e, nach));
+  }
+  // Another step: who plays gets up, what rests is a still picture. Not from picture to picture
+  function wechsel(s) {
+    const r = R,
+      k = lebt(s),
+      i = W.i;
+    r.schritt = s;
+    r.spielt = k;
+    S.zwei = S.saege = S.teilt = S.key = null;
+    S.saegt = S.wischt = false;
+    S.oel = 0;
+    if (k !== 'szene') GGFSTAT.ruht(r.X);
+    if (r.H.s) GGFWERK.ruht(r.H, S);
+    GGFWERK.strom(r.H, null, false);
+    r.RA = r.F[k] || r.film;
+    for (const q of [r.griff, r.brett]) if (q.parent !== r.RA) r.RA.add(q);
+    r.brett.visible = false;
+    for (const q in DINGE) DINGE[q](r).visible = false;
+    for (const [id, L] of S.E) {
+      const hier = k && k !== 'fahrt' && L.some(e => e.von <= i && e.bis >= i);
+      if (hier) {
+        GGFHALLE.zeig(S.halle, id, null);
+        continue;
+      }
+      const e = L.find(q => q.von > i) || L[L.length - 1],
+        nach = e.bis < i && e.key !== 'rahmenpresse'; // (its timbers lay on the block: at their place again)
+      GGFHALLE.zeig(S.halle, id, e.szene ? szenenbild(id, e, nach) : filmbild(id, e.key));
+    }
+    regal(i, k && k !== 'fahrt');
+    // the little table with the glue, the empty rack: put aside to the left as soon as the last panel lies, else they would stand in the way of the block
+    const g = S.E.get('leim') && S.E.get('leim').find(e => e.key === 'leimgeraet');
+    if (g && g.bis < i && !GGFHALLE.hat(S.halle, 'leim weg', 'steht'))
+      GGFSTAT.erst(r.X, S.A.schritte[g.bis], S, 1, Z => GGFHALLE.bild(S.halle, 'leim weg', 'steht', [Z.G], { teile: S.weg })); // prettier-ignore
+    GGFHALLE.zeig(S.halle, 'leim weg', g && g.bis < i ? 'steht' : null);
+    // (the block goes round the gluing table and into the mill: while the lifting table plays it shows its own table)
+    const hub = s.szene === 'hubtisch';
+    if (hub) GGFHALLE.zeig(S.halle, S.nah ? 'leim' : 'vortisch', null);
+    else if (!S.nah) GGFHALLE.zeig(S.halle, 'vortisch', 'steht');
+    // the lifting table of that scene is the one that brings the block: it is there once it has come
+    if (S.E.has('hub') && !S.nah && !hub && i < S.E.get('hub')[0].von) GGFHALLE.zeig(S.halle, 'hub', null);
+    for (const q in DINGE) DINGE[q](r).visible = q === k;
+    // the block hangs in the frame it lies in
+    const BF = k === 'leim' ? r.F.leim : r.saegeplatz;
+    if (r.block.parent !== BF) BF.add(r.block);
+    if (k !== 'saege') saegeStelle(); // (the mill itself: its head parked, or where the last cut has left it)
+    ruheDinge(k === 'bank' && s.kap === 'oel');
+    wagen(i);
+    r.G.updateMatrixWorld(true);
+    K.neu = true;
+  }
+  // small things that lie about where they are not needed just now
+  function ruheDinge(oelt) {
+    const r = R,
+      T = r.bank;
+    if (oelt) setz(r.dose, T.x - 0.4, T.y - 0.04, T.z);
+    else {
+      setz(r.dose, T.x - 0.76, T.y - 0.1, 0);
+      setz(r.lappen, T.x - 0.75, T.y + 0.09, 0.004);
+    }
+  }
+  // The carts nobody pushes. The trolley for the boards waits at the mill, then where its last trip has ended, with the boards that wait for their turn. The other two have a corner of their
+  // own (plan.park) as long as nobody needs them
+  function wagen(i) {
+    R.engWagen = [];
+    const S0 = S.A.schritte,
+      park = S.halle.plan.park || {},
+      steht = (was, o, n, zu) => (o ? GGFWAGEN.steht(R.W, o, { was, zu, n }, S.hoch) : (R.W.W[was].G.visible = false));
+    for (const was of ['platten', 'block', 'bretter']) {
+      const L = S0.map((s, j) => (s.fahrt && s.fahrt.was === was ? j : -1)).filter(j => j >= 0),
+        j = L.findLast(q => q <= i),
+        f = j === undefined ? null : S0[j].fahrt;
+      if (j === i) continue; // (on its way)
+      if (!L.length) steht(was, null);
+      // (until it leaves it belongs to the first scene, if they load it there)
+      else if (was === 'platten')
+        steht(was, f ? park.platten || f.nach : S.wege.platten !== 'wagen' && park.platten, 0);
+      else if (was === 'bretter')
+        steht(was, f ? f.nach : S0[L[0]].fahrt.von, f ? f.n - anDerMaschine(S0[i], f.n) : 0, f ? f.zu : 'roh'); // prettier-ignore
+      // (it waits before the table at the rails, there it brings the block; the scenes „rahmenpresse“ and „hubtisch“ have it themselves)
+      else if (!f) steht(was, S0[i].szene !== 'rahmenpresse' && S.halle.plan.ort.vortisch.wagen, 0);
+      else steht(was, !S.E.has('hub') && (park.block || S.abseits), 0);
+    }
+  }
+  // so many boards are at the machine
+  const ALLE = /^(spruehen|nebel|grossekiste|schrank|lohn|arm_\w+|oelregal|tauchbad)$/;
+  const anDerMaschine = (s, n) => (ALLE.test(s.szene || '') || s.serie ? n : s.kap === 'rauch' ? min(n, R.nk) : s.szene === 'laser' && S.wege.gravur === 'vier' ? 4 : s.szene === 'packen' ? 2 : 1); // prettier-ignore
   // ---------------------------------------------------------------- how far a step is through ----------------------------------------------------------------
   // 0 before it, 1 after it
   const nach = id => {
@@ -531,30 +743,31 @@ export const GGFBLOCK = (() => {
   // which way the two are on, and for how many seconds: with the whole block, or with its rest
   const gangJetzt = () => (S.t < R.tHeraus ? ['block', S.t - R.tHeben] : ['rest', S.t - R.tHeraus]);
   function stelle() {
+    const s = W.s;
+    S.traegt = null;
+    const neu = R.schritt !== s;
+    if (neu) wechsel(s);
+    const k = R.spielt;
+    if (k === 'szene') GGFSTAT.stelle(R.X, s, W.u, S);
+    else if (k === 'fahrt') GGFWAGEN.stelle(R.W, s.fahrt, W.u);
+    else if (k === 'leim') leimStelle();
+    else if (k === 'saege') saegeStelle();
+    else if (k === 'rauch') {
+      kisteStelle();
+      R.brett.visible = brettStelle();
+    } else if (k === 'bank' && s.kap === 'oel') R.brett.visible = brettStelle();
+    else if (k) GGFWERK.stelle(R.H, s, W.u, S);
+    if (k === 'saege' || s.id === 'hobeln') GGFWERK.strom(R.H, s, !!S.lauf);
+    if (neu && S.offen) schattenUm();
+  }
+  // ---- the gluing table: panel upon panel, the press, the block that comes out of it ----
+  function leimStelle() {
     const r = R,
       P = r.P,
       { w, t } = P,
       s = W.s,
-      u = W.u;
-    S.traegt = null;
-    r.film.visible = !s.szene;
-    if (s.szene) {
-      S.zwei = S.saege = S.teilt = S.key = null;
-      S.saegt = S.wischt = false;
-      S.oel = 0;
-      setz(r.kopf, MODSAEGE.masse(SAG).ruhe, 0, 0);
-      setz(r.einheit, MODSAEGE.masse(SAG).ruhe, 0, ZH);
-      GGFSTAT.stelle(r.X, s, u, S);
-      return;
-    }
-    GGFSTAT.ruht(r.X);
-    // (at the bench the gluing table has gone, and the bench is not in the way before)
-    const bank = s.kap === 'hand' || s.kap === 'oel';
-    r.leimplatz.visible = !bank && s.kap !== 'rauch';
-    r.X.boden.visible = bank;
-    r.H.st.tisch.visible = bank;
-    // ---- the stack on the table ----
-    const zwo = nach('pressen'),
+      u = W.u,
+      zwo = nach('pressen'),
       los = nach('loesen'),
       halb = t / 2000,
       liegtZ = r.auflage + halb, // the middle of the lying block over the ground
@@ -586,7 +799,6 @@ export const GGFBLOCK = (() => {
     const li = s.id.startsWith('leim-') ? s.i : 0,
       ro = li ? clamp(u / 0.46, 0, 1) : 0;
     r.leim.visible = li > 0 && u < 0.98;
-    r.rolle.visible = li > 0;
     if (li) {
       const z = r.auflage + li * 0.018 + 0.0006,
         l = (P.l / 1000) * glatt(ro * 1.02);
@@ -603,7 +815,10 @@ export const GGFBLOCK = (() => {
         r.rolle.position.lerp(ort(XT - 0.2, YT + 0.44, z + 0.27, p1), min(1, hoch1));
         r.rolle.rotation.x = -0.5 * min(1, hoch1);
       }
-    } else if (s.id === 'platten') setz(r.rolle, XT - 0.8, YT + 0.22, 0.2);
+    } else {
+      setz(r.rolle, XT - 0.8, YT + 0.22, 0.2);
+      r.rolle.rotation.set(0, PI / 2, 0, 'YXZ');
+    }
     GGFPRESSE.stelle(r.pr, S, nach, r.griff);
     // glue comes out of the joints while they are drawn tight, and is scraped off before the saw
     const aus = teil(zwo, 0.12, 0.95) * (1 - teil(los, 0.6, 1));
@@ -613,16 +828,36 @@ export const GGFBLOCK = (() => {
         r.perlen.setz(i, e.p, AUFRECHT, p2.copy(e.g).multiplyScalar(max(0.001, aus)));
       r.perlen.zahl(420);
     }
-    // ---- the block: from the table between the rails, later its rest out of them and onto the board ----
-    const [weg2, hs] = gangJetzt(),
-      ku = P.klotz ? nach('klotz') : 0,
-      L = FHEBEN.block(weg2, max(0, hs), r.heb);
+    r.block.visible = r.spielt === 'leim';
     r.ganz.visible = fest;
-    if (fest || aus > 0.01) {
+    hoch(r.ganz, P.l);
+    if (!fest && aus <= 0.01) return;
+    ort(XT, YT, liegtZ, p1);
+    _q.copy(LIEGT);
+    const hz = GGFWERK.hobeln(r.H, nach('hobeln'), r.liegt, _q);
+    if (hz !== null) p1.y = hz;
+    r.block.quaternion.copy(_q);
+    r.block.position.copy(p1).add(p2.set(0, -P.l / 2000, 0).applyQuaternion(_q));
+  }
+  // ---- the mill, the block in it, its blanks ----
+  function saegeStelle() {
+    const r = R,
+      P = r.P,
+      { w, t } = P,
+      s = W.s,
+      u = W.u,
+      halb = t / 2000,
+      da = r.spielt === 'saege', // else: how it was left
+      [weg2, hs] = gangJetzt(),
+      ku = P.klotz ? nach('klotz') : 0,
+      vorher = S.t < r.tEins;
+    // ---- the block: from the table between the rails, later its rest out of them and onto the board ----
+    if (r.spielt !== 'leim') {
+      const L = FHEBEN.block(weg2, max(0, hs), r.heb);
+      r.block.visible = r.ganz.visible = da || !vorher;
+      r.perlen.G.visible = false;
       ort(...L.p, p1);
       _q.copy(LIEGT).slerp(ROLLT, L.roll).slerp(AUFRECHT, L.kipp);
-      const hz = GGFWERK.hobeln(r.H, nach('hobeln'), r.liegt, _q);
-      if (hz !== null) p1.y = hz;
       r.block.quaternion.copy(_q);
       r.block.position.copy(p1).add(p2.set(0, -L.h / 2, 0).applyQuaternion(_q));
       // the last of it: up, the wooden block under it, down again
@@ -641,24 +876,28 @@ export const GGFBLOCK = (() => {
         S.mass = { l: w / 2000 - 0.02, b: t / 2000 - 0.02, m: KLOTZ, u: kk };
       }
     }
-    // ---- the board between the rails ----
+    // ---- the board between the rails: until it is needed it leans at the stand ----
     const bu = nach('brett'),
       bk = teil(bu, 0.06, 0.7);
-    r.unterlage.visible = bu > 0.03;
-    if (r.unterlage.visible) {
+    if (bu > 0.03) {
       bogen(ort(-0.36, 0.62, 0.42, p1), ort(INNEN + 0.365, 0, KSAEGE.AUF, p2), bk, 0.2, r.unterlage.position);
       r.unterlage.rotation.set(0.5 * (1 - bk), 0, 0);
       if (bk > 0.01 && bk < 0.99) {
         S.traegt = r.unterlage;
         S.mass = { l: 0.31, b: BREIT / 2, m: MS.brett / 2, u: bk };
       }
+    } else {
+      setz(r.unterlage, r.xp + w / 2000 + 0.34, YP - 0.1, 0.225);
+      r.unterlage.rotation.set(-1.25, 0, 0);
     }
     // ---- the two clamps: on the ground before the table, over the strut, drawn tight ----
     {
       const an = FHEBEN.zwingen(weg2, hs),
         zu = min(FHEBEN.fest(weg2, hs), 1 - teil(ku, 0.02, 0.14) + teil(ku, 0.82, 0.97)),
         leer = teil(ku, 0.17, 0.27) - teil(ku, 0.68, 0.8), // (nothing between them: they lie on the board)
-        lang = w / 1000 + 0.005;
+        lang = w / 1000 + 0.005,
+        dort = S.E.has('hub') && vorher; // (they hang on the lifting table until then)
+      r.spUnten.G.visible = r.spOben.G.visible = !dort;
       r.heb.griffe[0] = AUSSEN - 0.1825 - 0.05 * (1 - zu);
       for (const [i, v] of [
         [0, 1],
@@ -678,24 +917,23 @@ export const GGFBLOCK = (() => {
       r.spOben.zahl(2);
     }
     // ---- the saw ----
-    const k = s.schnitt,
+    const k = da ? s.schnitt : undefined,
       hb = w / 2000,
-      vorher = S.t < r.tEins,
       // so many are off already
       ab = vorher ? -1 : k !== undefined ? k - 1 : S.t < r.tZwei ? P.n1 : S.t < r.tDrei + S.A.dKlotz ? P.n2 : P.n,
       Hoehe = i => P.l - P.oben - i * P.hub, // what is left of the block under cut i
       fuss = i => (i > P.n2 ? ZB + KLOTZ : i > P.n1 ? ZB : 0),
       zBand = i => fuss(i) + (Hoehe(i) + 1) / 1000,
       PARK = MODSAEGE.masse(SAG).ruhe,
-      ENDE = AUSSEN - 0.025,
-      vH = (PARK - r.xb - hb - 0.03) / (PARK - ENDE), // where the band is just before the wood, and just behind it
-      vB = (PARK - INNEN + 0.008) / (PARK - ENDE);
+      SCHLUSS = AUSSEN - 0.025,
+      vH = (PARK - r.xb - hb - 0.03) / (PARK - SCHLUSS), // where the band is just before the wood, and just behind it
+      vB = (PARK - INNEN + 0.008) / (PARK - SCHLUSS);
     let xK = PARK,
       zK = ZH,
       vor = 0;
     if (k !== undefined) {
       // down to the next cut, then along the rails
-      FHEBEN.fahrt(u, { park: PARK, ende: ENDE, vH, vB }, FA);
+      FHEBEN.fahrt(u, { park: PARK, ende: SCHLUSS, vH, vB }, FA);
       vor = FA.vor;
       zK = mix(
         k && k !== P.n1 + 1 ? (k === P.n2 + 1 ? zBand(k) + 0.05 : zBand(k - 1)) : ZH,
@@ -703,15 +941,15 @@ export const GGFBLOCK = (() => {
         teil(u, 0, 0.13)
       );
       xK = FA.x;
-    } else if (s.id === 'tief') {
+    } else if (da && s.id === 'tief') {
       // the last centimetre down to its lowest place, then up again as far as it goes
       zK = mix(mix(zBand(P.n1), MS.ok + MS.tief, teil(u, 0.04, 0.24)), ZH, teil(u, 0.36, 0.94));
-    } else if (s.id === 'klotz') zK = mix(zBand(P.n2), zBand(P.n2 + 1) + 0.05, teil(u, 0.02, 0.24));
+    } else if (da && s.id === 'klotz') zK = mix(zBand(P.n2), zBand(P.n2 + 1) + 0.05, teil(u, 0.02, 0.24));
     else if (ab === P.n) zK = mix(zBand(P.n), ZH, nach('stapel') ? teil(nach('stapel'), 0.05, 0.5) : 0);
     setz(r.kopf, xK, 0, 0);
     setz(r.einheit, xK, 0, zK);
     S.saegt = k !== undefined && u < 0.58 && xK < r.xb + hb && xK > r.xb - hb - 0.01;
-    hoch(r.ganz, vorher ? P.l : Hoehe(k ?? ab));
+    if (r.spielt !== 'leim') hoch(r.ganz, vorher ? P.l : Hoehe(k ?? ab));
     // the slice over the kerf, then off to the pile; in the quick cuts the next one begins meanwhile
     const F = k !== undefined ? FHEBEN.wege(S.A.schritte, W.i, u, FA) : null,
       weg = F ? F.weg : 0,
@@ -745,11 +983,11 @@ export const GGFBLOCK = (() => {
     // what the two do meanwhile
     const kurbelt = s.id === 'tief' || (s.id === 'stapel' && u < 0.55);
     S.saege =
-      s.kap === 'saegen' && (k !== undefined || s.id === 'tief' || s.id === 'stapel')
+      da && (k !== undefined || s.id === 'tief' || s.id === 'stapel')
         ? Object.assign(S.saege || {}, {
             stapel: [r.xp, YP],
             park: PARK,
-            ende: ENDE,
+            ende: SCHLUSS,
             u: k === undefined ? 0 : u,
             schnell: !!F && F.schnell,
             los: F ? F.los : 0,
@@ -767,30 +1005,23 @@ export const GGFBLOCK = (() => {
             auge: s.id === 'stapel' || s.id === 'tief' ? [r.xp, YP, HP + (ab * P.dicke) / 1000] : [r.xb, 0, zBand(k)],
           })
         : null;
-    // (laid down by hand: none exactly over the other)
+    // (laid down by hand: none exactly over the other; later they are on the trolley)
     for (let i = 0; i < P.n; i++) {
       const q = aufStapel(i, p1);
       p1.y = HP + (i * P.dicke - 400) / 1000;
       r.stapel.setz(i, p1, q);
     }
-    r.stapel.zahl(max(0, wegVor < 1 ? ab - 1 : ab));
+    r.stapel.zahl(da ? max(0, wegVor < 1 ? ab - 1 : ab) : 0);
     r.fuge.visible = r.voll.visible = k !== undefined && weg < 0.02;
     if (r.fuge.visible) {
       const x0 = r.xb - hb,
         x1 = r.xb + hb,
-        x = clamp(mix(PARK, ENDE, vor), x0, x1);
+        x = clamp(mix(PARK, SCHLUSS, vor), x0, x1);
       r.fuge.scale.x = max(0.0001, x1 - x);
       ort((x + x1) / 2, 0, zBand(k), r.fuge.position);
       r.voll.scale.x = max(0.0001, x - x0);
       ort((x0 + x) / 2, 0, zBand(k), r.voll.position);
     }
-    // ---- the box ----
-    if (S.A.rauch) kisteStelle();
-    r.brett.visible = brettStelle();
-    r.dose.visible = r.lappen.visible = s.kap === 'oel' && s.id !== 'fertig';
-    r.schale.visible = r.kanister.visible = r.kiste.visible = S.A.rauch && s.kap === 'rauch';
-    r.stapelK.visible = s.id === 'kiste';
-    GGFWERK.stelle(r.H, s, u, S);
   }
   const FA = {};
   // where slice i comes to lie on the pile: put down by hand, none exactly over the other, so that one can count them
@@ -949,11 +1180,11 @@ export const GGFBLOCK = (() => {
     if (tl)
       for (let k = 0; k < 7; k++) {
         const e = Q.L[(Q.nr = (Q.nr + 1) % 500)];
-        ort(tl[0] + random() * 0.02, tl[1] - random() * 0.04, tl[2], e.p);
+        rein(R.F.leim, ort(tl[0] + random() * 0.02, tl[1] - random() * 0.04, tl[2], e.p));
         e.v.set(0.5 + random() * 0.8, 0.5 + random() * 0.7, 0.4 + random() * 0.9);
         e.z = 1;
       }
-    const q = S.lauf && !W.s.szene ? GGFWERK.span(R.H) : null;
+    const q = S.lauf && (R.H.s || W.s.id === 'hobeln') ? GGFWERK.span(R.H) : null;
     if (q)
       for (let k = 0; k < 6; k++) {
         const e = Q.L[(Q.nr = (Q.nr + 1) % 500)],
@@ -987,21 +1218,56 @@ export const GGFBLOCK = (() => {
     fov: 42,
     fj: 42,
     da: false,
+    neu: true,
+    wo: v3(),
+    uhr: 0,
     az: 0.2,
     el: 0.4,
     r: 2.4,
     f: null,
   };
-  const blick = (p, z, fov) => {
-    ort(...p, K.sp);
-    ort(...z, K.sz);
+  // a place of the frame F, seen from the saw
+  const rein = (F, v) => GGFSTAT.rein(F, R.G, v);
+  const blick = (p, z, fov, F = R.RA) => {
+    rein(F, ort(...p, K.sp));
+    rein(F, ort(...z, K.sz));
     K.fov = fov;
   };
-  // another shot: a cut, no flight
+  // another shot: a cut, no flight – and once more it is asked what stands in the way
   const schnittZu = nr => {
     if (K.bild && K.bild !== nr) K.da = false;
+    if (K.bild !== nr) K.neu = true;
     K.bild = nr;
   };
+  // heads and hands of those who are there: what one wants to see
+  const koepfe = () => {
+    const Q = window.GGSCHAU,
+      L = [];
+    for (const w of GGFZWEI.WER) {
+      const f = Q && Q.wer && Q.wer(w);
+      if (!f || !f.g.visible) continue;
+      R.G.worldToLocal(p1.copy(f.g.position));
+      L.push([p1.x, -p1.z, p1.y + 1.56], [p1.x, -p1.z, p1.y + 1.05]);
+    }
+    return L;
+  };
+  const KASTEN = new THREE.Box3();
+  function frei() {
+    K.neu = false;
+    K.uhr = S.uhr;
+    K.wo.copy(K.pos);
+    const v = q => [q.x, -q.z, q.y];
+    for (const g of R.engWagen.splice(0)) g.visible = true;
+    if (W.s.id === 'ueberblick' || S.kam === 'ganz') return GGFHALLE.sicht(S.halle, [], []);
+    // (a cart at rest the eye is in)
+    R.G.localToWorld(p2.copy(K.pos));
+    for (const [was, { G: g }] of Object.entries(R.W.W))
+      if (g.visible && !(W.s.fahrt && W.s.fahrt.was === was) && KASTEN.setFromObject(g).distanceToPoint(p2) < 0.2) {
+        g.visible = false;
+        R.engWagen.push(g);
+      }
+    GGFHALLE.sicht(S.halle, [v(K.pos)], [v(K.ziel), ...koepfe()]);
+  }
   function soll() {
     const s = W.s,
       u = W.u,
@@ -1013,17 +1279,21 @@ export const GGFBLOCK = (() => {
       K.sp.add(K.sz);
       return;
     }
-    if (s.szene) {
-      const [p, z, f, nr] = GGFSTAT.blick(R.X, s, u),
-        X = R.X.G.position;
-      schnittZu(s.szene + nr);
-      if (S.kam === 'ganz') return blick([X.x + 0.6, -X.z + 5.4, 2.7], [X.x, -X.z, 0.8], 46);
-      return blick([X.x + p[0], -X.z + p[1], X.y + p[2]], [X.x + z[0], -X.z + z[1], X.y + z[2]], f);
+    if (s.id === 'ueberblick' || S.kam === 'ganz') {
+      const [p, z, f] = GGFHALLE.ueberblick(S.halle, cam.aspect),
+        k = s.id === 'ueberblick' ? 0.035 * (u - 0.5) : 0; // (it moves a little: one sees what stands behind what)
+      schnittZu('halle');
+      return blick([p[0] + k * (p[1] - z[1]), p[1] - k * (p[0] - z[0]), p[2]], z, f, R.G);
     }
-    if (S.kam === 'ganz') {
-      // (the drum sander and the table saw stand under the roof: from the lawn one looks in below its edge)
-      if (s.kap === 'hand' && s.wo !== 'tisch') return blick([-1.6, 5.2, 2.05], [0.9, 0.5, 0.85], 50);
-      return blick([-2.1, 5.3, 2.9], [-2.1, -0.2, 0.5], 50);
+    if (s.szene) {
+      const [p, z, f, nr] = GGFSTAT.blick(R.X, s, u);
+      schnittZu(s.szene + nr);
+      return blick(p, z, f, R.X.z.G);
+    }
+    if (s.fahrt) {
+      const [p, z, f, nr] = GGFWAGEN.blick(R.W, u, (a, b) => GGFHALLE.klar(S.halle, a, b));
+      schnittZu(s.id + nr);
+      return blick(p, z, f, R.G);
     }
     const oben = R.auflage + (s.i || 0) * 0.018;
     // the two and their work (V39); with one's own eyes: from where one stands
@@ -1156,18 +1426,29 @@ export const GGFBLOCK = (() => {
     K.ziel.lerp(K.sz, k);
     K.fj += (K.fov - K.fj) * k;
   }
+  // where the work is just now, seen from the saw
+  function mitte(v) {
+    const k = R.spielt;
+    if (k === 'szene') return GGFSTAT.licht(R.X, v);
+    if (k === 'fahrt')
+      return v.copy(R.W.F.position).set((R.W.ich && R.W.ich.x) || 0, 0, -((R.W.ich && R.W.ich.y) || 0));
+    if (k === 'leim') return rein(R.F.leim, ort(XT, YT, 0, v));
+    if (k === 'rauch') return rein(R.F.rauch, ort(XK, 0, 0, v));
+    if (k === 'bank' && W.s.kap === 'oel') return rein(R.F.bank, ort(R.bank.x, R.bank.y, 0, v));
+    if (k === 'saege' || !k) return ort(R.xb, 0, 0, v);
+    return GGFWERK.licht(R.H, v);
+  }
   KERN.lights.borrow({
     id: 'fert-block',
     n: 2,
     prio: 6,
-    want: () => S.an,
+    want: () => S.an && !S.bau,
     on: () => markDirty(true),
     tick: ls => {
       if (!R || !W.s) return;
-      const kap = W.s.kap,
-        O = W.s.szene ? GGFSTAT.licht(R.X, p2) : kap === 'hand' ? GGFWERK.licht(R.H, p2) : null, // (where one stands with the board)
-        x = O ? O.x : kap === 'oel' ? R.bank.x : kap === 'leimen' ? XT : kap === 'rauch' ? XK : R.xb,
-        y = O ? -O.z : kap === 'oel' ? R.bank.y : 0,
+      const O = mitte(p2),
+        x = O.x,
+        y = -O.z,
         // (the night in the box: dusk, dark, morning)
         nacht = W.s.id === 'nacht' ? sin(PI * W.u) : 0;
       ls.forEach((l, i) => {
@@ -1187,13 +1468,13 @@ export const GGFBLOCK = (() => {
     takt = 0.016;
   function schritt(dt) {
     if (!S.an) return;
+    if (S.bau) return void aufbau(28);
     S.uhr += dt;
     const t0 = performance.now(),
       A = S.A;
     if (!R.hirn.fertig) R.hirn.tu(6);
     else if (R.dunkel && !R.dunkel.fertig) R.dunkel.tu(6);
     else if (!R.langDa) R.langDa = R.lang.tu(6);
-    else if (A.hand && !R.H.da) GGFWERK.weiter(R.H);
     if (S.gleich > 0 && S.halt && (S.gleich -= dt) <= 0) return fraesen();
     if (S.lauf && !S.fertig) {
       let t = S.t + min(dt, 0.1) * S.tempo;
@@ -1203,7 +1484,7 @@ export const GGFBLOCK = (() => {
         t = h - 1e-4;
         S.halt = 'fraesen';
         lauf(false);
-        S.gleich = steht() ? 4 : 0; // (V39: one film – where the router stands it goes on there by itself, unless one chooses something else)
+        S.gleich = steht() ? 2.5 : 0; // (V39: one film – where the router stands it goes on there by itself, unless one chooses something else)
       }
       S.t = min(A.d, t);
       if (S.t >= A.d) {
@@ -1227,7 +1508,8 @@ export const GGFBLOCK = (() => {
       leiste();
     }
     const motor = W.s.schnitt !== undefined && S.lauf,
-      werk = !S.lauf ? null : W.s.szene ? GGFSTAT.ton(R.X) : S.teilt ? GGFTEIL.ton(R.teil) : W.s.kap === 'hand' || W.s.id === 'hobeln' ? GGFWERK.ton(R.H) : null; // prettier-ignore
+      werk = !S.lauf ? null : R.spielt === 'szene' ? GGFSTAT.ton(R.X) : R.spielt === 'fahrt' ? GGFWAGEN.ton(R.W) : S.teilt ? GGFTEIL.ton(R.teil) : R.H.s || W.s.id === 'hobeln' ? GGFWERK.ton(R.H) : null; // prettier-ignore
+    if (werk && werk.klang) FTON.klang(werk.klang, 0.4);
     if (werk && (werk.an || FTON.S.an)) FTON.lauf(werk);
     else if (motor || FTON.S.an)
       FTON.lauf({
@@ -1244,6 +1526,8 @@ export const GGFBLOCK = (() => {
     fahre(min(dt, 0.1));
     kamera();
     haende(dt);
+    // (asked once a shot; whoever turns the picture himself: now and then, once he has gone a little)
+    if (K.neu || (S.kam === 'hand' && S.uhr - K.uhr > 0.3 && K.wo.distanceTo(K.pos) > 0.25)) frei();
     if (S.uhr - (S.uiT || 0) > 0.12) leiste();
     // V39b: while it runs every picture is drawn, also when the camera stands (else a dozen a second); all shadows of the garden anew cost a laptop 10 ms: there not so often
     takt += (min(dt, 0.1) - takt) * 0.05;
@@ -1257,10 +1541,21 @@ export const GGFBLOCK = (() => {
   }
   const TON = { leimen: 'holz', saegen: 'holz', rauch: 'holz', oel: 'tick' };
   const ton1 = s =>
+    s.fahrt ||
     FTON.klang(
-      /pressen|loesen|ausrichten/.test(s.id) ? 'ratsche' : s.id === 'schale' ? 'luft' : TON[s.kap] || 'holz',
+      /pressen|loesen|ausrichten/.test(s.id)
+        ? 'ratsche'
+        : /^(schale|plane)$/.test(s.id)
+          ? 'luft'
+          : TON[s.kap] || 'holz',
       0.55
     );
+  // (gg/gg_fertigung_zwei.js asks a frame how far it is turned: that of the gluing table hangs in others)
+  const TISCH = { rotation: { y: 0 }, localToWorld: v => R.F.leim.localToWorld(v) };
+  function amTisch() {
+    TISCH.rotation.y = R.G.rotation.y + R.F.leim.parent.rotation.y;
+    return TISCH;
+  }
   // one pushes the saw along the rails, one takes off blank after blank (V32)
   const BEIDE = [{}, {}];
   function amSaegen(dt) {
@@ -1275,25 +1570,26 @@ export const GGFBLOCK = (() => {
     return GGFZWEI.arbeit(R.G, BEIDE, dt);
   }
   function haende(dt) {
-    R.G.updateMatrixWorld(true);
-    if (W.s.szene) {
-      GGFSTAT.leute(R.X, dt);
-      return GGFHAND.aus();
-    }
-    if (W.s.kap === 'hand') return GGFWERK.haende(R.H, S, dt);
+    const k = R.spielt;
+    R.G.updateMatrixWorld();
+    if (k === 'szene') GGFSTAT.leute(R.X, dt);
+    else if (k === 'fahrt') GGFWAGEN.leute(R.W, dt);
+    else if (!k) GGFZWEI.arbeit(R.G, [null, null], dt);
+    if (!k || k === 'szene' || k === 'fahrt') return GGFHAND.aus();
+    if (R.H.s) return GGFWERK.haende(R.H, S, dt);
     if (S.kam !== 'augen' && !S.zwei) {
       const L = GGFHEUTE.leute(R, S, W, ORTE);
       if (L) {
-        GGFZWEI.arbeit(R.G, [GGFSTAT.person(L[0], 0), GGFSTAT.person(L[1], 1)], dt);
+        GGFZWEI.arbeit(R.RA, [GGFSTAT.person(L[0], 0), GGFSTAT.person(L[1], 1)], dt);
         return GGFHAND.aus();
       }
     }
     if (S.zwei) {
       // at the press: one in front (oneself, at the first nut), one behind
-      GGFZWEI.presse(S.zwei, R.G, dt);
+      GGFZWEI.presse(S.zwei, amTisch(), dt);
       if (!S.key || S.kam !== 'augen') return GGFHAND.aus();
       p1.set(-FMBLOCK.GRIFF.l, FMBLOCK.GRIFF.h, 0).applyQuaternion(S.key.quaternion).add(S.key.position);
-      return GGFHAND.greifen(R.G, p1, dt, false, true);
+      return GGFHAND.greifen(R.RA, p1, dt, false, true);
     }
     if (S.teilt) {
       GGFTEIL.leute(R.teil, dt);
@@ -1309,18 +1605,18 @@ export const GGFBLOCK = (() => {
       S.mass.nah = true;
       return GGFHAND.tragen(S.traegt, S.mass, dt);
     }
-    if (R.rolle.visible && W.s.i && W.s.i < 4) {
+    if (k === 'leim' && W.s.i && W.s.i < 4) {
       p1.set(0, 0.112, -0.18).applyQuaternion(R.rolle.quaternion).add(R.rolle.position);
-      return GGFHAND.greifen(R.G, p1, dt, false, true);
+      return GGFHAND.greifen(R.RA, p1, dt, false, true);
     }
     if (R.H.ho && R.H.hobel.visible) {
       p1.set(-0.09, 0.128, 0).applyQuaternion(R.H.hobel.quaternion).add(R.H.hobel.position);
-      return GGFHAND.greifen(R.G, p1, dt, false, true);
+      return GGFHAND.greifen(R.RA, p1, dt, false, true);
     }
-    if (S.wischt && R.lappen.visible) {
+    if (S.wischt && k === 'bank') {
       p1.copy(R.lappen.position);
       p1.y += 0.03;
-      return GGFHAND.greifen(R.G, p1, dt, true, true);
+      return GGFHAND.greifen(R.RA, p1, dt, true, true);
     }
     GGFHAND.aus();
   }
@@ -1345,7 +1641,7 @@ export const GGFBLOCK = (() => {
       <div class="ggf-zeit" role="slider" aria-label="Ablauf" tabindex="0"><div class="ggf-teile"></div><i></i></div></div>
       <span class="ggf-uhr"></span>
       <div class="ggf-wahl" data-w="tempo">${[1, 2, 4].map(q => `<button type="button" data-t="${q}">${q}×</button>`).join('')}</div>
-      <div class="ggf-wahl" data-w="kam"><button type="button" data-k="auto" title="Die Kamera folgt den beiden und ihrer Arbeit">Folgt</button><button type="button" data-k="augen" title="Mit eigenen Augen: Du siehst deine Hände, wo von Hand gearbeitet wird">Augen</button><button type="button" data-k="ganz" title="Der ganze Hof">Ganz</button></div>
+      <div class="ggf-wahl" data-w="kam"><button type="button" data-k="auto" title="Die Kamera folgt den beiden und ihrer Arbeit">Folgt</button><button type="button" data-k="augen" title="Mit eigenen Augen: Du siehst deine Hände, wo von Hand gearbeitet wird">Augen</button><button type="button" data-k="ganz" title="Die ganze Werkstatt von oben">Ganz</button></div>
       <button type="button" class="gg-sq sm" data-f="zu" title="Schließen (Esc)" aria-label="Schließen">${ZU}</button></div>`;
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(e);
     e.addEventListener('click', ev => {
@@ -1477,12 +1773,12 @@ export const GGFBLOCK = (() => {
       sch.hidden = !zeigt;
       if (zeigt) sch.innerHTML = schluss();
     }
-    setzT(EL.querySelector('.ggf-was b'), s.text);
+    setzT(EL.querySelector('.ggf-was b'), S.bau ? 'Die Werkstatt wird aufgebaut …' : s.text);
     setzT(
       EL.querySelector('.ggf-was small'),
-      s.id === 'nacht' ? `Stunde ${floor(W.u * A.stunden) + 1} von ${A.stunden}. ${s.tun}` : s.tun
+      S.bau ? 'Jeder Platz bekommt seine Maschine.' : s.id === 'nacht' ? `Stunde ${floor(W.u * A.stunden) + 1} von ${A.stunden}. ${s.tun}` : s.tun // prettier-ignore
     );
-    setzT(EL.querySelector('.ggf-was i'), dauert(s));
+    setzT(EL.querySelector('.ggf-was i'), S.bau ? '' : dauert(s));
     // while the nuts are drawn tight: what of it arrives in the joint
     GGFDRUCK.karte(
       EL.querySelector('.ggf-druck'),
@@ -1527,6 +1823,7 @@ export const GGFBLOCK = (() => {
     leiste(true);
   }
   function springe(t) {
+    if (S.bau) aufbau(1e9);
     S.gleich = 0;
     S.t = clamp(t, 0, S.A.d);
     S.fertig = S.t >= S.A.d;
@@ -1537,8 +1834,8 @@ export const GGFBLOCK = (() => {
     leiste(true);
     markDirty(true);
   }
-  // the router is a chapter of its own: it takes one of these blanks where it stands and gives the story back when the board is milled. If it is not set up yet one
-  // reads so and can do it from here (Falko, 24.12.2026: „Dann soll da die Info kommen, dass die Fräse noch aufgebaut werden soll.“)
+  // the router is a chapter of its own: it takes one of these blanks where it stands and gives the story back when the board is milled; the workshop stays as it stands meanwhile. If it is
+  // not set up yet one reads so and can do it from here (Falko, 24.12.2026: „Dann soll da die Info kommen, dass die Fräse noch aufgebaut werden soll.“)
   function fraesen(stelle) {
     const B = S.B,
       f = stelle ? o0.stelle : o0.fraese,
@@ -1546,23 +1843,24 @@ export const GGFBLOCK = (() => {
       nachher = nachFraese();
     if (!f) return;
     if (!stelle && !steht()) {
-      springe(S.A.kapitel.find(k => k.id === 'saegen').t1 - 1e-4);
+      springe(S.A.halt - 1e-4);
       S.halt = 'fraesen';
       return lauf(false);
     }
+    // (set up only now it has no place in this plan: the workshop is laid out anew afterwards)
+    const neu = stelle || !S.A.schritte.some(s => s.fahrt && s.fahrt.b === 'fraese'),
+      weiter = () => (S.ruht ? weck(nachher) : zeig(Object.assign({}, alt, { B, kap: nachher })));
     FBLENDE(() => {
-      schliesse();
-      f({
-        B,
-        film: true,
-        weiter: 'Weiter: ' + WORT[nachher],
-        danach: () => zeig(Object.assign({}, alt, { B, kap: nachher })),
-      });
+      if (neu) schliesse();
+      else ruhe();
+      const r = f({ B, film: true, weiter: 'Weiter: ' + WORT[nachher], danach: weiter, zu: () => S.ruht && schliesse() }); // prettier-ignore
+      if (r === false && S.ruht) weck(nachher);
     });
   }
   function kapitel(id) {
-    if (id === 'fraesen') return fraesen();
     const k = S.A.kapitel.find(q => q.id === id);
+    // (to the router somebody brings the blanks first)
+    if (id === 'fraesen' && (!k || k.t0 < 0 || !steht())) return fraesen();
     if (!k || k.t0 < 0) return;
     springe(k.t0 + 1e-4);
     K.da = false;
@@ -1606,37 +1904,63 @@ export const GGFBLOCK = (() => {
     const p = WPREIN.welt(e, (e.o.l - SAG.l) / 2, 0);
     return { x: p[0], y: p[1], az: e.az, key: e.key };
   }
-  // as long as one watches: no high grass where all this stands, and what stands there of the garden steps aside – first of all the still mill. Afterwards all is as before
-  const BEISEITE = [];
-  function raum(ortP) {
-    for (const [g, v] of BEISEITE.splice(0)) g.visible = v;
-    const G = window.GRASS,
-      [x0, x1, y0, y1] = PLATZ;
-    if (!ortP) return void (G && G.bare && G.bare('fert-block', null));
-    const E = WPREIN.viereck(ortP, PLATZ);
-    if (G && G.bare)
-      G.bare('fert-block', { c: WPREIN.welt(ortP, (x0 + x1) / 2, (y0 + y1) / 2), az: ortP.az - 90, hx: (y1 - y0) / 2, hy: (x1 - x0) / 2, P: E }); // prettier-ignore
-    const weg = g => {
-      if (!g || BEISEITE.some(q => q[0] === g)) return;
-      BEISEITE.push([g, g.visible]);
-      g.visible = false;
+  // The ground plan of this way beside the mill, the trips between its places. Falko, 25.12.2026, 0:23: „… wenn ich die Geräte umstelle, dann müssen sich natürlich auch die Wege ändern“
+  function halle(ortP, A) {
+    const fraese = A.fraese && steht(),
+      st = FABLAUF.STUFEN.find(q => Object.keys(q.wege).every(k => q.wege[k] === S.wege[k])),
+      G = GGFHALLE.grundriss(ortP, A, S.wege, { stufe: o0.stufe || (st ? st.id : ''), platz: GGFWERK.platz, fraese }),
+      H = (S.halle = GGFHALLE.bau(ortP, G)),
+      O = G.plan.ort;
+    H.G.visible = false;
+    S.nah = H.nah;
+    S.lage = id => GGFHALLE.lage(H, id);
+    S.hoch = (x, y) => GGFHALLE.hoehe(H, x, y);
+    S.wo = new Map(G.F.map(f => [f.szene, f.ort]));
+    // before the table in front of the rails the block is pushed over; afterwards the cart waits beside it
+    if (!O.vortisch) O.vortisch = { wagen: [XT - 0.05, YT + 0.94, 90] };
+    S.abseits = { x: XT - 1.5, y: YT + 1.0, az: 90 };
+    const am = ([x, y, az]) => ({ x, y, az }),
+      l = O.leim,
+      // the block leaves the press there, the cart stands right before it
+      aus = l && { rahmenpresse: [-0.55, 1.02], leimstation: [-1.62, 1.1] }[l.szene],
+      im = (e, x, y) => WPREIN.welt({ x: e.x, y: e.y, az: e.az + 90 }, x, y),
+      // what was put aside behind the glue stands in the way of those that come later
+      lose = l && l.szene === 'leimgeraet' ? FHALLE.ORT.leim.szenen.leimgeraet.lose : null;
+    if (aus) O.aus = { wagen: [...im(l, ...aus), (l.az + 90) % 360] };
+    S.weg = lose && lose.map((q, i) => ({ x: l.x, y: l.y, az: l.az, r: q, um: [i ? -3 : -2.6, 0] }));
+    const imWeg = S.weg && S.weg.map(({ r, um }) => ({ ...am([...im(l, (r[0] + r[1]) / 2 + um[0], (r[2] + r[3]) / 2), l.az]), w: r[1] - r[0], d: r[3] - r[2] })); // prettier-ignore
+    S.regal = [];
+    const weg = (a, b, was, o) => {
+      const w = FHALLE.weg(G.plan, a, b, { was, ...o }),
+        p = q => am(q.startsWith('park:') ? G.plan.park[q.slice(5)] : O[q].wagen);
+      return w && { P: w.P, m: w.m, von: p(a), nach: p(b), z: S.hoch };
     };
-    const H = WSTUECK.von(ortP.key);
-    if (H) weg(H.g);
-    for (const it of GBAU.state.items || []) {
-      const T = GBKAT.typ(it.typ),
-        o = T && GBKAT.opts(it.typ, it.o),
-        [w, d] = o && T.masch ? [T.masch.masse(o).w, T.masch.masse(o).d] : [o && o.w, o && o.d],
-        D = GB3D.LIVE.get(it.id);
-      // (a hall, a lawn, a terrace stay)
-      if (!D || !(w * d < 14) || /^(rasen|wiese|platten)/.test(it.typ)) continue;
-      if ('g:' + it.id === ortP.key || FPLATZ.abstand(E, WPREIN.viereck(it, [-w / 2, w / 2, -d / 2, d / 2])) < 0.02) weg(D.group); // prettier-ignore
-    }
+    let geleimt = false;
+    FBLOCK.fahrten(A, {
+      ort: FHALLE.ortVon,
+      fraese: fraese && !!O.fraese,
+      weg(a, b, was, s) {
+        const steht = [];
+        geleimt ||= a === 'leim';
+        if (geleimt && imWeg) steht.push(...imWeg);
+        // (the drying rack waits before the cabinet)
+        if (s && s.szene === 'schrank') steht.push({ ...am([...im(O[b], 0, 1.05), O[b].az]), w: 0.66, d: 1.3 });
+        // (glued right before the rails two people carry it over)
+        if (was === 'block') return S.nah ? null : weg(O.aus ? 'aus' : a, 'vortisch', was);
+        return O[a] && O[b] ? weg(a, b, was, steht.length ? { steht } : null) : null;
+      },
+      // somebody fetches the cart for the block (at the press the scene itself shows that)
+      holt: () => (S.nah || l.szene === 'rahmenpresse' ? null : weg('vortisch', O.aus ? 'aus' : 'leim', 'block')),
+      richte: GGFWAGEN.richte,
+      dauer: f => GGFWAGEN.dauer(f),
+      ueber: GGFHALLE.worte(H),
+    });
   }
   function zeig(o = {}) {
     const ortP = ortSaege();
     if (!ortP) return false;
-    if (S.an) schliesse();
+    if (S.an || S.ruht) schliesse();
+    o0 = o;
     const B = (S.B = FBRETT.ok(o.B || {})),
       we = (S.wege = o.wege || FABLAUF.STUFEN[0].wege),
       plan =
@@ -1660,6 +1984,8 @@ export const GGFBLOCK = (() => {
         satz: o.satz,
       });
     S.zeit = { jetzt: lang(we), heute: lang(FABLAUF.STUFEN[0].wege) };
+    const trommel = GGFWERK.platz('trommel');
+    S.plane = !!(trommel && trommel.heute && WORKS.covered && WORKS.covered('sander'));
     const MIN = Object.fromEntries(S.zeit.jetzt.schritte.map(q => [q.id, q.m])),
       A = (S.A = FBLOCK.ablauf(B, {
         rauch: B.holz === 'raeucher',
@@ -1670,15 +1996,17 @@ export const GGFBLOCK = (() => {
         motor: we.saegen === 'mass',
         fraese: we['planen-o'] === 'cnc',
         hand: FHANDW.schritte(B, we, id => MIN[id] || 0),
+        plane: S.plane,
         wege: we,
         min: id => MIN[id] || 0,
       }));
     for (const q of A.schritte) if (q.kap === 'hand') q.glatt = we.format === 'hobel'; // (the block was planed: its slices have clean sides)
+    halle(ortP, A);
     A.id = String(Date.now() + random());
     A.von = new Map(A.schritte.map(s => [s.id, s]));
     A.dKlotz = A.P.klotz ? A.von.get('klotz').d : 0;
-    A.halte = A.fraese ? [A.kapitel.find(k => k.id === 'saegen').t1] : [];
-    o0 = o;
+    A.halte = A.fraese ? [A.halt] : [];
+    S.E = plaetze(A);
     S.t = A.von.has(o.ab)
       ? A.von.get(o.ab).t0 + 1e-4
       : o.kap
@@ -1686,6 +2014,8 @@ export const GGFBLOCK = (() => {
         : 0;
     Object.assign(S, {
       an: true,
+      ruht: false,
+      offen: false,
       fertig: false,
       halt: '',
       gleich: 0,
@@ -1699,66 +2029,148 @@ export const GGFBLOCK = (() => {
     vor = null;
     FBLOCK.stelle(A, S.t, W);
     R = bau(B);
-    const e = WPREIN.welt(ortP, 1, 0);
-    R.G.position.copy(V(ortP.x, ortP.y, KERN.ground(ortP.x, ortP.y)));
-    R.G.rotation.y = Math.atan2(e[1] - ortP.y, e[0] - ortP.x);
+    R.G.position.copy(S.halle.G.position);
+    R.G.quaternion.copy(S.halle.G.quaternion);
+    R.G.visible = false;
     scene.add(R.G);
     R.G.updateMatrixWorld(true);
-    GGFWERK.legen(R.H);
-    {
-      // the floor lies on the highest place of the lawn there, its rim goes down to the lowest
-      const [n, m] = GGFSTAT.FLUR.map(k => (k * GGFSTAT.PL) / 2);
-      let hi = 0,
-        lo = 0;
-      for (let i = -4; i <= 4; i++)
-        for (let j = -4; j <= 4; j++) {
-          ort(BUEHNE[0] + (i / 4) * n, BUEHNE[1] + 0.3 + (j / 4) * m, 0, p1);
-          R.G.localToWorld(p1);
-          const h = KERN.ground(p1.x, -p1.z) - R.G.position.y;
-          hi = max(hi, h);
-          lo = min(lo, h);
-        }
-      R.X.G.position.y = hi + 0.03;
-      GGFSTAT.flur(R.X, hi - lo + 0.12);
-    }
-    raum(ortP);
-    MERK.fn = CAMSET.fn;
-    CAMSET.fn = kamera;
-    MERK.schatten = CAMSET.schatten;
-    CAMSET.schatten = [R.G.position.x, -R.G.position.z, 11];
-    MERK.cam = { fov: cam.fov, near: cam.near };
-    K.da = false;
-    K.bild = '';
-    GGFZWEI.hol();
+    GGFWERK.legen(R.H, k => GGFHALLE.lage(S.halle, k === 'saege' ? 'kreis' : k));
     leisteBau();
     EL.hidden = false;
     document.body.dataset.ggfblock = '1';
-    stelle();
-    fahre(0);
-    warmUp(R.G);
-    lauf(o.lauf !== false);
+    S.gleichLauf = o.lauf !== false;
+    S.bau = arbeiten();
+    S.msHalle = 0;
+    leiste(true);
     KERN.emit('fertigung:block', { an: true });
+    if (o.gleich) aufbau(1e9);
     markDirty(true);
     return true;
   }
-  const zu = () => S.an && FBLENDE(schliesse);
-  function schliesse() {
-    if (!S.an) return;
-    S.an = false;
-    S.lauf = false;
-    FTON.still();
-    GGFHAND.aus();
-    GGFZWEI.aus();
-    raum(null);
+  // What is to be set up before it begins, a piece at a time: machine after machine, the first picture of every scene. Meanwhile one still sees the garden, and reads that it is being done
+  function arbeiten() {
+    const L = R.H.stufen.map(() => () => GGFWERK.weiter(R.H));
+    L.push(() => GGFWERK.bereit(R.H));
+    if (R.vortisch) L.push(() => {
+      R.G.add(R.vortisch);
+      GGFHALLE.bild(S.halle, 'vortisch', 'steht', [R.vortisch]);
+      R.vortisch.removeFromParent();
+    }); // prettier-ignore
+    for (const [id, E] of S.E) for (const e of E) if (e.szene) L.push(() => szenenbild(id, e, e.bis < W.i));
+    return L;
+  }
+  function aufbau(ms) {
+    const t0 = performance.now(),
+      L = S.bau;
+    if (!L) return;
+    while (L.length && performance.now() - t0 < ms) L.shift()();
+    S.msHalle += performance.now() - t0;
+    if (L.length) {
+      leiste();
+      MOTION.bis = performance.now() + 120;
+      return markDirty();
+    }
+    S.bau = null;
+    if (ms > 1e6) beginne();
+    else FBLENDE(beginne);
+  }
+  // everything stands: now the picture goes there
+  function beginne() {
+    if (!S.an || S.offen) return;
+    S.offen = true;
+    R.G.visible = S.halle.G.visible = true;
+    GGFHALLE.raum(S.ort, S.halle);
+    GGFZWEI.hol();
+    kameraHer();
+    FBLOCK.stelle(S.A, S.t, W);
+    stelle();
+    fahre(0);
+    frei();
+    warmUp(S.halle.G);
+    warmUp(R.G);
+    lauf(S.gleichLauf);
+    markDirty(true);
+  }
+  function kameraHer() {
+    MERK.fn = CAMSET.fn;
+    CAMSET.fn = kamera;
+    MERK.schatten = CAMSET.schatten;
+    MERK.cam = { fov: cam.fov, near: cam.near };
+    K.da = false;
+    K.neu = true;
+    K.bild = '';
+    schattenUm();
+  }
+  function kameraWeg() {
     CAMSET.fn = MERK.fn;
     CAMSET.schatten = MERK.schatten;
     cam.fov = MERK.cam.fov;
     cam.near = MERK.cam.near;
     K.f = null;
     cam.updateProjectionMatrix();
+  }
+  // the sun's shadows fall round the place one looks at: the workshop may be thirty metres long
+  function schattenUm() {
+    R.G.localToWorld(mitte(p1));
+    CAMSET.schatten = [p1.x, -p1.z, !R.spielt || S.kam === 'ganz' ? 18 : 11];
+  }
+  const zu = () => S.an && FBLENDE(schliesse);
+  // the router plays: the film waits, everything stays where it is
+  function ruhe() {
+    if (S.bau) aufbau(1e9);
+    S.an = S.lauf = false;
+    S.ruht = true;
+    FTON.still();
+    GGFHAND.aus();
+    GGFZWEI.aus();
+    GGFHALLE.sicht(S.halle, [], []);
+    K.wo.set(99, 0, 0);
+    kameraWeg();
+    EL.hidden = true;
+    delete document.body.dataset.ggfblock;
+    KERN.emit('fertigung:block', { an: false });
+    markDirty(true);
+  }
+  // (its camera looks across the lane: what stands before it there is left out, asked once a shot)
+  function wartet(dt) {
+    const o = S.halle.plan.ort.fraese;
+    S.uhr += dt;
+    R.G.worldToLocal(p1.copy(cam.position));
+    const d = K.wo.distanceTo(p1);
+    if (!o || d < 0.25 || (d < 1 && S.uhr - K.uhr < 0.3)) return;
+    K.uhr = S.uhr;
+    K.wo.copy(p1);
+    GGFHALLE.sicht(S.halle, [[p1.x, -p1.z, p1.y]], [[o.x, o.y, 1], ...koepfe()]);
+  }
+  function weck(kap) {
+    S.an = true;
+    S.ruht = false;
+    S.halt = '';
+    GGFZWEI.hol();
+    kameraHer();
+    EL.hidden = false;
+    document.body.dataset.ggfblock = '1';
+    const k = S.A.kapitel.find(q => q.id === kap);
+    springe((k && k.t0 >= 0 ? k.t0 : S.A.halt) + 1e-4);
+    fahre(0);
+    lauf(true);
+    KERN.emit('fertigung:block', { an: true });
+    markDirty(true);
+  }
+  function schliesse() {
+    if (!S.an && !S.ruht) return;
+    const kam = S.offen && !S.ruht;
+    S.an = S.lauf = S.ruht = S.offen = false;
+    S.bau = null;
+    FTON.still();
+    GGFHAND.aus();
+    GGFZWEI.aus();
+    GGFHALLE.raum(null);
+    if (kam) kameraWeg();
     if (R) {
       GGFWERK.frei(R.H);
       GGFSTAT.frei(R.X);
+      GGFWAGEN.frei(R.W);
       // (the saw's three bodies stay for the next time)
       for (const e of [R.stange, R.kurbel, R.knopf, R.motor]) if (e) e.removeFromParent();
       for (const g of [R.bett, R.kopf, R.einheit]) g.removeFromParent();
@@ -1768,6 +2180,8 @@ export const GGFBLOCK = (() => {
       for (const t of [R.hirn.tex, R.lang.tex, R.gesicht.tex, R.dunkel && R.dunkel.tex]) if (t) t.dispose();
       R = null;
     }
+    if (S.halle) GGFHALLE.frei(S.halle);
+    S.halle = null;
     if (EL) EL.hidden = true;
     delete document.body.dataset.ggfblock;
     KERN.emit('fertigung:block', { an: false });
@@ -1775,6 +2189,7 @@ export const GGFBLOCK = (() => {
   }
   KERN.tick(dt => {
     if (S.an) schritt(dt);
+    else if (S.ruht) wartet(dt);
   }, 'gg/gg_fertigung_block');
   window.addEventListener('keydown', ev => {
     if (!S.an || ev.defaultPrevented) return;
@@ -1787,6 +2202,7 @@ export const GGFBLOCK = (() => {
   return {
     S,
     zeig,
+    fertig: () => aufbau(1e9), // (tests: all of it set up at once)
     ort: ortSaege,
     zu,
     springe,

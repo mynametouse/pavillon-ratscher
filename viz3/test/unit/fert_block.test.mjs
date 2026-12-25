@@ -7,6 +7,10 @@ import { FBAHN } from '../../src/fert/fert_bahn.js';
 import { FRAND } from '../../src/fert/fert_rand.js';
 import { FABLAUF } from '../../src/fert/fert_ablauf.js';
 import { FMBLOCK } from '../../src/fert/fert_mod_block.js';
+import { FHANDW } from '../../src/fert/fert_hand.js';
+import { FHALLE } from '../../src/fert/fert_halle.js';
+import { FWAGEN } from '../../src/fert/fert_wagen.js';
+const { abs } = Math;
 const [KLEIN, MITTEL, GROSS] = FBLOCK.GROESSEN;
 
 test('the three blocks as he makes them: panels, layers, slices', () => {
@@ -230,4 +234,106 @@ test('box, table, press, clamps: made of whole triangles, the boards fit into th
   }))
     for (const [k, g] of Object.entries(N))
       assert.ok(g.idx.length && g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite), n + ' ' + k);
+});
+
+// ---------------------------------------------------------------- V42: the wood is brought from place to place ----------------------------------------------------------------
+for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm'])
+  await import(`../../src/fert/fert_st_${n}.js`);
+const DUNKEL = FBRETT.ok(Object.assign({}, MITTEL, { holz: 'raeucher', gravur: 'Ratscher' }));
+// the story of one stage as the film tells it (gg/gg_fertigung_block.js)
+function geschichte(we, { plane = false, fraese = we['planen-o'] === 'cnc' } = {}) {
+  return FBLOCK.ablauf(DUNKEL, { rauch: true, presse: we.leimen === 'zwingen' ? 'zwingen' : 'rahmen', fraese, hobeln: we.format === 'hobel', hand: FHANDW.schritte(DUNKEL, we, () => 1), wege: we, plane, min: () => 1 }); // prettier-ignore
+}
+// … laid out beside the mill, with its trips; nah: the glue is put on right before the rails
+function gelegt(st, o = {}) {
+  const A = geschichte(st.wege, o),
+    F = FHALLE.folge(A, st.wege),
+    p = FHALLE.plan(F, { stufe: st.id, arm: st.wege.wenden === 'arm' }),
+    nah = p.ort.leim.x === FHALLE.TISCH[0],
+    am = ([x, y, az]) => ({ x, y, az }),
+    weg = (a, b, was) => {
+      const w = FHALLE.weg(p, a, b, { was });
+      return w && { P: w.P, m: w.m, von: am(p.ort[a].wagen), nach: am(p.ort[b].wagen) };
+    };
+  FBLOCK.fahrten(A, {
+    ort: FHALLE.ortVon,
+    fraese: A.fraese && !!p.ort.fraese,
+    weg: (a, b, was) => (was !== 'block' ? weg(a, b, was) : nah ? null : weg(a, 'vortisch', was)),
+    holt: () => (nah || p.ort.leim.szene === 'rahmenpresse' ? null : weg('vortisch', 'leim', 'block')),
+    dauer: f => FWAGEN.bahn(f).d,
+    ueber: ['Die Werkstatt', 'So steht sie da.'],
+  });
+  return { A, p, nah };
+}
+test('from place to place somebody brings them: seven seconds at most, as many as there are, as they are by then', () => {
+  for (const st of FABLAUF.STUFEN) {
+    const { A, nah } = gelegt(st),
+      S = A.schritte,
+      T = S.filter(s => s.fahrt);
+    assert.deepEqual([S[0].id, S[0].d, S[0].kap], ['ueberblick', 3, S[1].kap], st.id);
+    assert.equal(new Set(S.map(s => s.id)).size, S.length, st.id + ': every step has a name of its own');
+    // no gap in the time, no jump from one place to another without a trip between
+    let t = 0,
+      ort = null;
+    for (const s of S) {
+      assert.ok(abs(s.t0 - t) < 1e-9 && Number.isFinite(s.d) && s.d > 0, st.id + ' ' + s.id);
+      t += s.d;
+      if (s.fahrt && !s.fahrt.n) {
+        // (the empty cart for the block is fetched where it does not wait beside the press)
+        assert.ok(st.id === 'linie' && s.fahrt.was === 'block' && s.ort === ort && S[S.indexOf(s) + 1].fahrt.n === 1);
+      } else if (s.fahrt) {
+        assert.ok(
+          s.fahrt.a === ort && s.fahrt.b !== ort && s.ort === s.fahrt.b,
+          `${st.id} ${s.id}: ${ort} → ${s.fahrt.b}`
+        );
+        assert.ok(s.d >= 2 && s.d <= 7.001, `${st.id} ${s.id}: ${s.d} s`);
+        assert.match(s.text, /^(Mit dem (Rollwagen|Plattenwagen)|Auf dem Hubwagen) /);
+        assert.match(s.tun, s.fahrt.was === 'block' ? /Kilo rollen/ : /^\d+ m, \d+ (Bretter|Platten) auf einmal\.$/);
+        assert.equal(s.fahrt.n, { bretter: A.P.n, platten: A.P.platten, block: 1 }[s.fahrt.was]);
+        assert.equal(s.kap, s.fahrt.b === 'fraese' ? 'fraesen' : S[S.indexOf(s) + 1].kap, 'it belongs to what follows');
+      } else if (s.ort && ort && s.ort !== ort)
+        assert.ok(
+          nah && ort === 'leim' && s.ort === 'saege',
+          `${st.id} ${s.id}: nobody brings it from ${ort} to ${s.ort}`
+        ); // (two carry the block over)
+      ort = s.ort || ort;
+    }
+    assert.ok(abs(A.d - t) < 1e-9 && t < 640, `${st.id}: ${t} s`);
+    // raw behind the saw, never raw again once planed, dark behind the smoke, oiled to the end
+    const zu = T.filter(s => s.fahrt.was === 'bretter').map(s => s.fahrt.zu),
+      rang = { roh: 0, fein: 1, nass: 1, rauch: 2, oel: 3 };
+    assert.equal(zu[0], 'roh', st.id);
+    assert.ok(zu.every((z, i) => !i || rang[z] >= rang[zu[i - 1]]) && zu.at(-1) === 'oel', st.id + ' ' + zu);
+    const nachRauch = T.find(s => s.fahrt.a === 'rauch');
+    assert.equal(nachRauch.fahrt.zu, 'rauch', st.id);
+    // the router waits at the end of the trip to it
+    if (A.fraese) {
+      const i = S.findIndex(s => s.fahrt && s.fahrt.b === 'fraese');
+      assert.ok(
+        S[i - 1].kap === 'saegen' && abs(A.halt - S[i].t0 - S[i].d) < 1e-9 && S[i + 1].fahrt.a === 'fraese',
+        st.id
+      );
+      assert.equal(A.kapitel.find(k => k.id === 'fraesen').t0, S[i].t0);
+      assert.ok(S[i + 1].fahrt.zu !== 'roh');
+    }
+  }
+});
+test('today it stands under a sheet: that is taken off first, once, and only where it is used', () => {
+  const heute = FABLAUF.STUFEN[0].wege,
+    A = geschichte(heute, { plane: true }),
+    ids = A.schritte.map(s => s.id),
+    i = ids.indexOf('plane');
+  assert.ok(i > ids.indexOf('stapel') && ids.filter(q => q === 'plane').length === 1 && /^trommel/.test(ids[i + 1]), ids.join(' ')); // prettier-ignore
+  assert.ok(!geschichte(heute).schritte.some(s => s.id === 'plane'));
+  assert.ok(!geschichte(FABLAUF.STUFEN[4].wege, { plane: true }).schritte.some(s => s.id === 'plane'));
+});
+test('the router is not set up yet: no trip to it, it waits behind the saw as before', () => {
+  const st = FABLAUF.STUFEN.find(s => s.wege['planen-o'] === 'cnc'),
+    A = geschichte(st.wege);
+  FBLOCK.fahrten(A, {
+    ort: s => (s.kap === 'leimen' ? 'leim' : s.kap === 'saegen' ? 'saege' : 'bank'),
+    weg: () => null,
+  });
+  const k = A.kapitel.find(q => q.id === 'saegen');
+  assert.ok(!A.schritte.some(s => s.fahrt || s.id === 'ueberblick') && abs(A.halt - k.t1) < 1e-9);
 });
