@@ -1,0 +1,8 @@
+# feat/natur-v45b: zweite Runde der Prüfung vor dem Livegang von V45 (Lead). Die achtzehn Themen liefen im Feature-Lauf 51839344062 (feat/natur-v45); seither geändert: der Bauplatz eines Films reicht bis dorthin, wo die
+# Leute gerade stehen (gg/gg_schau_rein.js), kein leerer Schritt (gg/gg_umzug.js), Kleinkram des Unterstands kommt nach dem Schließen der Werkstatt wieder (werk/platz_loesen.js), dazu der Test natur_aufbau
+natur_aufbau
+natur_werk
+garten_schau
+natur_trupp
+werkstatt_heute
+natur_werkstatt

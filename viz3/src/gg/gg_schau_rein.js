@@ -1327,10 +1327,17 @@ export const GGSCHREIN = (() => {
       if (P.T.get(id).wo) {
         const b = woKasten(P, id);
         for (let k = 0; k < 4; k += 2) {
-          r[k] = Math.min(r[k], b[k] - 4);
-          r[k + 1] = Math.max(r[k + 1], b[k + 1] + 4);
+          r[k] = Math.min(r[k], b[k] - 7);
+          r[k + 1] = Math.max(r[k + 1], b[k + 1] + 7);
         }
       }
+    // … and where they are when they go straight on from the film before (ankunft: a list)
+    if (W.ankunft && Array.isArray(W.ankunft[0]))
+      for (const q of W.ankunft)
+        for (const k of [0, 1]) {
+          r[2 * k] = Math.min(r[2 * k], q[k] - 2);
+          r[2 * k + 1] = Math.max(r[2 * k + 1], q[k] + 2);
+        }
     P.rast = W.ohneHof ? new Set() : pausen(W); // natur-trupp
     P.G = gitter(r, o.frei || (() => true));
     P.stapel = lagere(P);

@@ -226,7 +226,8 @@ export const GGUMZUG = (() => {
         zeit = 0;
         if (fn) fn();
         const setzt = (x.setzt || []).filter(k => T.has(k) && !S.some(s => s.setzt.includes(k)));
-        if (!setzt.length && x.setzt && x.setzt.length) return;
+        // (nothing of that kind here: no step)
+        if (x.setzt && !setzt.length) return;
         S.push(Object.assign({ id, nr: S.length + 1, phase, titel, was: '', achten: '', fehler: '', sicher: '', werkzeug: [], material: [], leute: 2, minuten: 30, warten: 0, nimmt: [] }, x, { setzt, griffe: G })); // prettier-ignore
       },
     };

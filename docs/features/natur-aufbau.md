@@ -39,6 +39,7 @@ Werkstatt → eine auswählen → „Aufbauen“ → **„Beim Aufbau zusehen“
 
 - Beim Anheben mehrerer Teile auf einmal flogen sie für eine halbe Sekunde ans Ziel und zurück. Betraf jedes „Beim Bauen zusehen“.
 - Stand die Arbeit dicht an einer Wand, ging die Kamera so nah heran, dass man nichts ringsum sah. Jetzt bleibt sie auf Abstand und hält sich von Baumstämmen fern.
+- Kisten, Leiter und Kleinkram am Unterstand blieben verschwunden, wenn man den Bereich „Werkstatt“ einmal offen hatte (seit V44). Jetzt sind sie nach dem Schließen wieder da.
 
 ## Prüfungen
 
