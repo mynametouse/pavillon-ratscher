@@ -21,7 +21,7 @@ SZENEN = [('tor', 0, 231), ('oben', 231, 345), ('haus', 345, 459), ('wandelalt',
           ('fruehling', 1086, 1143), ('herbst', 1143, 1200), ('winter', 1200, 1257), ('bau', 1257, 1428), ('brett', 1428, 1542), ('feuer', 1542, 1770), ('nacht', 1770, 2010)]
 # how many pictures a dissolve takes (else a cut); at most 16, half of it on each side
 WEICH = {231: 16, 345: 6, 459: 10, 687: 14, 915: 12, 972: 12, 1029: 12, 1086: 14, 1143: 16, 1200: 16, 1257: 14, 1428: 8, 1542: 14, 1770: 16}
-WELLE = (506, 600)  # the garden of today turns into the other one, outwards from the fire circle
+WELLE = (500, 618)  # the garden of today turns into the other one, outwards from the fire circle
 # text, from, to, kind: 'gross' in the middle, 'oben' in the sky, 'klein' at the lower left; a list of (word, from) for a line that comes word by word
 TITEL = [('Der Garten bei Ratscher', 26, 200, 'gross'), ('Holzhaus', 347, 373, 'klein'), ('Bungalow', 375, 401, 'klein'), ('Werkstatt', 403, 429, 'klein'), ('Garage', 431, 457, 'klein'),
          ('So könnte er werden', 566, 680, 'klein'), ('Rosenbogen', 921, 968, 'klein'), ('Bachgarten', 978, 1025, 'klein'), ('Familiengarten', 1035, 1082, 'klein'),
