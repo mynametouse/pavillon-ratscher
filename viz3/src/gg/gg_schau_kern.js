@@ -571,12 +571,15 @@ export const GGSCHKERN = (() => {
     G.updateMatrixWorld(true);
     // what hides the view, as boxes in the building's frame
     const HIND = (U.hindernis ? U.hindernis() : []).map(b => {
-      const E = [
-          [b[0], b[2]],
-          [b[1], b[2]],
-          [b[1], b[3]],
-          [b[0], b[3]],
-        ].map(q => vonOrt(q[0], q[1])),
+      // (v45-aufbau: a wall by its corners, b.ecken – its box is then taken in the frame of the building, not of the garden)
+      const E = (
+          b.ecken || [
+            [b[0], b[2]],
+            [b[1], b[2]],
+            [b[1], b[3]],
+            [b[0], b[3]],
+          ]
+        ).map(q => vonOrt(q[0], q[1])),
         x = E.map(q => q[0]),
         y = E.map(q => q[1]);
       // (a crown is round: its box stays as wide as it is, however the building is turned)
@@ -898,7 +901,7 @@ export const GGSCHKERN = (() => {
     const ROLL = new Map();
     function rollbretter() {
       for (const T of W.teile) {
-        if (!T.roll) continue;
+        if (!T.roll || T.roll === 'raeder') continue; // (wheels of its own)
         const o = S.teile.get(T.id),
           m = P.M.get(T.id),
           hoch = o ? o.m[2] - (m.c[2] - m.box[4]) : 0,
@@ -1025,7 +1028,7 @@ export const GGSCHKERN = (() => {
     // ---------------- the camera: quiet, always towards what is being done ----------------
     const _ra = [0, 0, 0, 0],
       VOR = Q.neuerStand();
-    const K = { da: false, v: [0, 0, 0, 0, 0, 0], t: 0 };
+    const K = { da: false, v: [0, 0, 0, 0, 0, 0], t: 0, z: null, mit: [0, 0] };
     function ansicht() {
       const q = U.kamera.rand ? U.kamera.rand() : { l: 0, r: 0, t: 0, b: 0, W: 1366, H: 768 },
         fov = U.kamera.fov || 45,
@@ -1042,11 +1045,25 @@ export const GGSCHKERN = (() => {
         V = ansicht();
       if (!B.kam) B.kam = Q.blick(P, B.D, { az: k.az - ort.az + 90, hind: HIND, weit: V.weit });
       // where they will be in a moment: the camera is there when they are
-      const S1 = B.laeuft ? Q.vorschau(B.D, Q.natur(B.D, Math.min(B.D.dauer, B.tf + 1.1 * B.tempoK)), VOR) : S,
+      // (v45-aufbau: with somebody who goes a long way it goes along itself, see below)
+      const S1 =
+          B.laeuft && !B.D.held ? Q.vorschau(B.D, Q.natur(B.D, Math.min(B.D.dauer, B.tf + 1.1 * B.tempoK)), VOR) : S,
         q = Q.rahmen(P, B.D, S1, Math.sin((V.eng / 2) * RAD), B.kam.c, _ra, V.weit);
       q[3] = Math.min(q[3], B.kam.max || 13);
       if (B.laeuft) K.t += dt;
-      naeher(q, B.kam.az, B.kam.el);
+      let hoch = B.kam.el;
+      const vorher = q[3];
+      // (v45-aufbau: he goes in at a door: one looks over the walls from above)
+      if (naeher(q, B.kam.az, hoch) > 4 && B.D.held)
+        for (const e of [40, 56]) {
+          const r = q[3];
+          q[3] = vorher;
+          if (naeher(q, B.kam.az, e) < 5) {
+            hoch = e;
+            break;
+          }
+          q[3] = r;
+        }
       // a slow drift keeps the depth of the scene alive
       const az = B.kam.az + (B.laeuft ? Math.sin(K.t * 0.16) * 5 : 0),
         a = azOrt(az) * RAD,
@@ -1054,15 +1071,31 @@ export const GGSCHKERN = (() => {
         re = ((V.q.r - V.q.l) / 2) * mpp,
         ho = ((V.q.t - V.q.b) / 2) * mpp,
         z = zuWelt(q, _bl),
-        el = B.kam.el * RAD;
+        el = hoch * RAD;
+      // v45-aufbau: the crowns between are left out of the picture as far as the work reaches
+      if (U.kamera.durch) U.kamera.durch(z, q[3] * V.tan * 1.05);
       // the middle of the free part of the picture, not of the whole: right of the look and up in the picture
       z[0] += -Math.cos(a) * re - Math.sin(a) * Math.sin(el) * ho;
       z[1] += Math.sin(a) * re - Math.cos(a) * Math.sin(el) * ho;
       z[2] += Math.cos(el) * ho;
       const om = 1.25 * (B.tempoK > 1 ? 1.4 : 1),
         d = Math.min(0.05, dt);
-      const ist = [k.tgt[0], k.tgt[1], k.tgt[2], k.r, k.az, k.el],
-        soll = [z[0], z[1], z[2], q[3], k.az + R.dreh(k.az, azOrt(az)), B.kam.el];
+      const ist = [k.tgt[0], k.tgt[1], k.tgt[2], k.r, k.az, k.el];
+      // v45-aufbau: as fast as he goes (smoothed over a third of a second), so that he does not run out of the picture where time is lapsed
+      if (B.D.held && B.laeuft && dt > 0) {
+        const w = Math.min(1, dt / 0.3),
+          l = K.z;
+        for (let i = 0; i < 2; i++) {
+          const v = l && Math.abs(z[i] - l[i]) < 3 ? (z[i] - l[i]) / dt : 0;
+          K.mit[i] += (v - K.mit[i]) * w;
+          ist[i] += K.mit[i] * dt;
+        }
+        K.z = [z[0], z[1]];
+      } else {
+        K.z = null;
+        K.mit[0] = K.mit[1] = 0;
+      }
+      const soll = [z[0], z[1], z[2], q[3], k.az + R.dreh(k.az, azOrt(az)), hoch];
       let still = true;
       for (let rest = dt; rest > 1e-4; rest -= d) {
         const h = Math.min(d, rest);
@@ -1076,24 +1109,34 @@ export const GGSCHKERN = (() => {
       U.kamera.setze({ tgt: [ist[0], ist[1], ist[2]], r: ist[3], az: ist[4], el: ist[5] });
       U.dirty();
     }
-    // the camera would stand in a crown or behind something: nearer, and more towards the middle of the work
+    // the camera would stand in or behind something one cannot see through (leaves are left out): nearer, and more towards the middle of the work
+    const FEST = HIND.filter(c => !c[6]),
+      GROSS = HIND.filter(c => c[6] && c[5] - c[4] > 4); // (big trees: leaves are left out, boughs are not)
     const _k = [0, 0, 0];
     function naeher(q, az, el) {
-      if (!HIND.length) return 0;
+      if (!FEST.length) return 0;
       const r0 = q[3],
         e = el * RAD,
         ux = Math.sin(az * RAD) * Math.cos(e),
         uy = Math.cos(az * RAD) * Math.cos(e),
         uz = Math.sin(e);
+      const c0 = [q[0], q[1]];
+      let frei = 0;
       for (let n = 0; n < 5; n++) {
         const r = Math.max(4.6, r0 * (1 - n * 0.14));
         _k[0] = q[0] + ux * r;
         _k[1] = q[1] + uy * r;
         _k[2] = q[2] + uz * r;
         q[3] = r;
-        if (!Q.steckt(_k, HIND, 0.7) && Q.freieSicht(_k, q, HIND)) return n;
-        if (n > 1) for (let i = 0; i < 2; i++) q[i] += (B.kam.c[i] - q[i]) * 0.3;
+        const drin = Q.steckt(_k, FEST, 0.7) || Q.steckt(_k, GROSS, -0.4);
+        if (!drin && !frei) frei = r;
+        if (!drin && Q.freieSicht(_k, q, FEST)) return n;
+        if (n > 1 && !B.D.held) for (let i = 0; i < 2; i++) q[i] += (B.kam.c[i] - q[i]) * 0.3;
       }
+      // (v45-aufbau: from nowhere quite free – the work is right at a wall: then from as far as before, not from so near that one sees nothing round it)
+      q[0] = c0[0];
+      q[1] = c0[1];
+      q[3] = frei || q[3];
       return 5;
     }
     // the camera at its place at once (tests, pictures, after a jump far away)

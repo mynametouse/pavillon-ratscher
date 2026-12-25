@@ -875,14 +875,14 @@ export const GGSELBST = (() => {
     ))
       GG.taste(k, () => !!S);
     // while one watches: M takes the step over
-    GG.taste('m', () => !S && !!buehne() && window.GGSCHAU.S.art === 'zuschauen' && starte());
+    GG.taste('m', () => !S && !!buehne() && window.GGSCHAU.S.art === 'zuschauen' && !(window.GGSCHAU.S.L || {}).kette && starte()); // prettier-ignore
   });
   // „Selbst machen“ in the bar of the film; what was cut before is put on
   KERN.on('schau:start', d => {
     const G = window.GGSCHAU;
     if (!G || !G.B) return;
     trageAlles(G.B, G.S.L && G.S.L.it);
-    if (d && d.art !== 'zuschauen') return;
+    if ((d && d.art !== 'zuschauen') || (G.S.L && G.S.L.kette)) return; // (v45-aufbau: one of many films – one watches)
     const L = document.querySelector('#ggschau .gg-schau-tasten'),
       vor = L && (L.querySelector('[data-s="selbst"]') || L.querySelector('[data-s="ende"]'));
     if (!L || L.querySelector('.gsb-los')) return;

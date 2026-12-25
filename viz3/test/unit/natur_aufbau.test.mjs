@@ -1,0 +1,188 @@
+// v45-aufbau: people put up a workshop – what stands in the model is taken apart (gg/gg_zerlegt.js), moved after a plan (gg/gg_umzug.js) and played on the stage
+// (gg/gg_schau_rein.js, gg_schau_buch.js: part.wo, part.spann, W.ankunft). That nothing gets lost, nothing jumps, nobody appears in the middle. No browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+globalThis.window = globalThis;
+globalThis.addEventListener ||= () => {};
+globalThis.document ||= { body: { dataset: {} }, activeElement: null };
+const GG = new URL('../../src/gg/', import.meta.url).href,
+  THREE = await import('three'),
+  { GGZERL: Z } = await import(GG + 'gg_zerlegt.js'),
+  { GGUMZUG: U } = await import(GG + 'gg_umzug.js'),
+  { GGSCHREIN: R } = await import(GG + 'gg_schau_rein.js'),
+  { GGSCHBUCH: Q } = await import(GG + 'gg_schau_buch.js'),
+  { FWBAU } = await import('../../src/fert/fert_werkstatt_bau.js'),
+  { FWERKST } = await import('../../src/fert/fert_werkstatt.js');
+const RAND = new THREE.MeshStandardMaterial(),
+  PLATTEN = new THREE.MeshStandardMaterial(),
+  BUNT = new THREE.MeshStandardMaterial({ vertexColors: true });
+// a box as the model has them: [x0, x1, y0, y1, z0, z1], in a frame that stands somewhere in the garden
+const DORT = U.ort(12, -30, 23.5, 1.2);
+function netz(b, m, P = DORT) {
+  const g = new THREE.BoxGeometry(b[1] - b[0], b[5] - b[4], b[3] - b[2]);
+  g.translate((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2);
+  if (m.vertexColors) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.4), 3)); // prettier-ignore
+  const o = new THREE.Mesh(g, m);
+  o.applyMatrix4(Z.matrix(P));
+  o.updateMatrixWorld(true);
+  return o;
+}
+const zu = Z.matrix(DORT).invert(),
+  flaeche = geo => {
+    const p = geo.attributes.position,
+      a = new THREE.Vector3(),
+      b = new THREE.Vector3(),
+      c = new THREE.Vector3();
+    let s = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i);
+      s += b.fromBufferAttribute(p, i + 1).sub(a).cross(c.fromBufferAttribute(p, i + 2).sub(a)).length() / 2; // prettier-ignore
+    }
+    return s;
+  };
+// the base of the garage as garden/garage.js draws it
+const sockel = () => [
+  netz([-2.06, 2.06, -2.06, 2.06, 0.095, 0.147], PLATTEN),
+  ...[[-2.14, -2.06, -2.14, 2.14], [2.06, 2.14, -2.14, 2.14], [-2.06, 2.06, -2.14, -2.06], [-2.06, 2.06, 2.06, 2.14]].map(b => netz([...b, -0.35, 0.147], RAND)), // prettier-ignore
+];
+
+test('taken apart: sixteen kerb stones and sixty-four slabs, not a square centimetre lost', () => {
+  const N = sockel(),
+    { teile, rest } = Z.nimm(N, zu, U.SOCKEL.regeln({ platten: PLATTEN, rand: RAND })),
+    zahl = a => teile.filter(t => t.art === a).length;
+  assert.equal(zahl('rand'), 16);
+  assert.equal(zahl('platte'), 64);
+  assert.equal(rest.length, 0);
+  const vorher = N.reduce((s, o) => s + flaeche(o.geometry.toNonIndexed()), 0),
+    nachher = teile.flatMap(t => t.netze).reduce((s, n) => s + flaeche(n.geo), 0);
+  assert.ok(Math.abs(vorher - nachher) < 1e-3, `${vorher} m² before, ${nachher} m² after`);
+  for (const t of teile.filter(q => q.art === 'platte')) assert.ok(Math.abs(t.mass.l[0] - 0.515) < 1e-4, t.id);
+  // a net with colours at its corners keeps them (a part without them would be black)
+  const b = Z.ganz([netz([0, 1, 0, 1, 0, 1], BUNT)], zu, { id: 'bunt' });
+  assert.ok(Math.abs(b.netze[0].geo.attributes.color.getX(5) - 0.4) < 1e-6);
+  assert.equal(teile[0].netze[0].geo.attributes.color, undefined);
+});
+
+// ten sheets that stand as a wall and are laid on a pile 14 m away
+const BLECHE = Array.from({ length: 10 }, (_, i) => netz([i * 0.9 - 4.5, i * 0.9 - 3.62, -0.02, 0.01, 0.1, 2.1], RAND)),
+  tafeln = () => Z.nimm(BLECHE, zu, [{ id: 'blech', name: 'Blech', kg: 9, lager: 'blech', n: [0, 1], je: true, passt: () => true }]).teile; // prettier-ignore
+function umzugFilm(x = {}) {
+  const teile = tafeln(),
+    H = U.haeufen(teile, [[{ art: 'flach', ids: teile.map(t => t.id) }]]),
+    ziel = U.ort(4, -18, -10, 1.1);
+  return U.film(Object.assign({ id: 'probe', name: 'Probe', teile, von: () => DORT, nach: id => U.nach(ziel, H.lage.get(id)), rahmen: DORT, haus: true, leisten: [{ von: ziel, a: H.leisten }], dreh: Z.dreh, ankunft: [40, 25], // prettier-ignore
+    schritte(K) {
+      K.schritt('eins', 'Abbauen', 'Die ersten', { setzt: K.je('blech').slice(0, 5) }, () => K.hol('blech-1', 0, 1));
+      K.schritt('zwei', 'Abbauen', 'Der Rest', { setzt: K.je('blech').slice(5, 9) });
+    } }, x)); // prettier-ignore
+}
+
+test('a plan of a move: every piece is set once, also what no step names', () => {
+  const W = umzugFilm(),
+    gesetzt = W.schritte.flatMap(s => s.setzt),
+    alle = W.teile.filter(t => t.wo).map(t => t.id);
+  assert.equal(new Set(gesetzt).size, gesetzt.length);
+  assert.deepEqual(gesetzt.slice().sort(), alle.slice().sort());
+  assert.ok(W.ohneHof);
+  // each stands at first where it stood in the building
+  for (const t of W.teile.filter(q => q.wo)) assert.ok(Math.abs(t.wo.m[2] - 1.1) < 1e-3 && t.wo.haus, t.id);
+});
+
+test('played: nothing is missing for a moment, nothing jumps, everything arrives', () => {
+  const W = umzugFilm(),
+    P = R.plane(W, { frei: () => true, da: [0, 1, 2, 3] }),
+    ids = W.teile.filter(t => t.wo).map(t => t.id),
+    S = Q.neuerStand(),
+    letzte = new Map(ids.map(id => [id, W.teile.find(t => t.id === id).wo.m.slice()]));
+  let start = R.ankunft(P, W.ankunft);
+  // they come in at the edge towards the gate, one behind the other
+  const rand = Math.max(...P.bauH.map(Math.abs));
+  for (const w of P.da) assert.ok(Math.hypot(start.leute[w].x, start.leute[w].y) > rand, `person ${w} begins at the edge`);
+  for (let i = 0; i < W.schritte.length; i++) {
+    const D = Q.drehbuch(P, i, start);
+    assert.equal(D.geister, 0);
+    for (let t = 0; t <= D.T; t += 0.05) {
+      Q.stand(P, D, t, S);
+      for (const [id, o] of S.teile) {
+        if (!letzte.has(id)) continue;
+        assert.ok(o.da, `${id} is there at ${t.toFixed(2)} s of step ${i + 1}`);
+        const v = letzte.get(id),
+          d = Math.hypot(o.m[0] - v[0], o.m[1] - v[1], o.m[2] - v[2]);
+        assert.ok(d < 0.62, `${id} moves ${d.toFixed(2)} m in a twentieth of a second (step ${i + 1}, ${t.toFixed(2)} s)`);
+        letzte.set(id, o.m.slice());
+      }
+    }
+    start = D.ende;
+  }
+  for (const id of ids) {
+    const c = P.M.get(id).c,
+      m = letzte.get(id);
+    assert.ok(Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]) < 0.02, id + ' lies on the pile');
+  }
+});
+
+test('the base of the garage: laid from a yard of its own, in three steps', () => {
+  const { teile } = Z.nimm(sockel(), zu, U.SOCKEL.regeln({ platten: PLATTEN, rand: RAND })),
+    da = () => DORT,
+    W = U.film({ id: 'boden', name: 'Boden', teile, von: da, nach: da, rahmen: DORT, dazu: U.SOCKEL.splitt(-0.04, 0.095), schritte: U.SOCKEL.bauen, dreh: Z.dreh }); // prettier-ignore
+  for (const t of W.teile) delete t.wo;
+  W.ohneHof = false;
+  assert.deepEqual(W.schritte.map(s => s.id), ['rand', 'splitt', 'platten']); // prettier-ignore
+  assert.equal(W.schritte.reduce((s, q) => s + q.setzt.length, 0), 16 + 4 + 64);
+  const P = R.plane(W, { frei: () => true, da: [0, 1, 2, 3] });
+  let start = null;
+  for (let i = 0; i < 3; i++) {
+    const D = Q.drehbuch(P, i, start);
+    assert.equal(D.geister, 0, W.schritte[i].id);
+    assert.ok(D.dauer > 3 && D.dauer < 60, `${W.schritte[i].id}: ${D.dauer} s`);
+    start = D.ende;
+  }
+});
+
+test('a string comes off the reel behind whoever walks from peg to peg', () => {
+  const von = [-4, 0, 0.36],
+    bis = [4, 0, 0.36],
+    W = {
+      v: 1,
+      typ: 'platz',
+      name: 'Schnur',
+      annahmen: [],
+      ohneHof: true,
+      teile: [
+        { id: 'p1', name: 'Pflock', kg: 1, lager: 'klein', da: true, p: [{ t: 'box', m: 'holz', a: [-4.02, -3.98, -0.02, 0.02, 0, 0.42] }] }, // prettier-ignore
+        { id: 'p2', name: 'Pflock', kg: 1, lager: 'klein', da: true, p: [{ t: 'box', m: 'holz', a: [3.98, 4.02, -0.02, 0.02, 0, 0.42] }] }, // prettier-ignore
+        { id: 's', name: 'Schnur', kg: 0.1, lager: 'klein', spann: { von, bis }, p: [{ t: 'stab', m: 'bl_gelb', von, bis, q: [0.006, 0.006] }] }, // prettier-ignore
+      ],
+      schritte: [{ id: 'schnur', nr: 1, phase: 'Platz', titel: 'Schnur', was: '', achten: '', fehler: '', sicher: '', werkzeug: [], material: [], leute: 2, minuten: 5, warten: 0, setzt: ['s'], nimmt: [], griffe: [] }], // prettier-ignore
+    },
+    P = R.plane(W, { frei: () => true, da: [0, 1] }),
+    D = Q.drehbuch(P, 0, null),
+    S = Q.neuerStand();
+  let vor = -1;
+  for (let t = 0; t <= D.T; t += 0.1) {
+    Q.stand(P, D, t, S);
+    const o = S.teile.get('s'),
+      s = o.da ? o.s : 0;
+    assert.ok(s >= vor - 1e-9, 'it only gets longer');
+    vor = s;
+    // somebody is where its end is
+    if (s > 0.15 && s < 0.9) assert.ok(P.da.some(w => Math.abs(S.leute[w].x - (von[0] + 8 * s)) < 1.1), `at ${s.toFixed(2)}`); // prettier-ignore
+  }
+  assert.equal(vor, 1);
+});
+
+test('the calendar: every stage follows the one before', () => {
+  for (const W of FWERKST.LISTE)
+    for (const st of FWERKST.STUFEN.map(s => s.id)) {
+      const K = FWBAU.kalender(W, st),
+        E = FWBAU.etappen(W, st);
+      let bis = 1;
+      for (const e of E) {
+        const [a, b] = K[e.id];
+        assert.ok(a >= bis && a <= bis + 1 && b >= a, `${W.id} ${e.id}: ${a}–${b} after ${bis}`);
+        bis = b;
+      }
+      assert.equal(K[E[0].id][0], 1);
+      assert.equal(bis, Math.ceil(E.reduce((s, e) => s + e.tage, 0) - 1e-6));
+    }
+});

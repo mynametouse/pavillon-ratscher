@@ -46,19 +46,21 @@ export const GGWBAU = (() => {
   }
   // ---------------------------------------------------------------- what stays between two films ----------------------------------------------------------------
   // (the model knows nothing of it: the pegs, a pile of sheets, the new base before the garage stands on it, what was delivered)
-  const REST = new Map(); // name → { G: its nets, u: outlines on the site }
+  const REST = new Map(); // name → { G: its nets, u: outlines on the site, weg: nets of the model that are hidden as long as it lies there }
   function raeume(name) {
     for (const [n, e] of name ? [[name, REST.get(name)]] : [...REST]) {
       if (!e) continue;
       scene.remove(e.G);
       for (const m of e.G.children) m.geometry.dispose();
+      if (e.weg.length) verstecke(e.weg, false);
       REST.delete(n);
       markDirty(true);
     }
   }
   // L: [{ p: parts of a plan or the nets of a piece, P: the pose they stand in }]; umriss: outlines nobody walks through
-  function lasse(name, L, umriss = []) {
+  function lasse(name, L, umriss = [], weg = []) {
     raeume(name);
+    if (weg.length) verstecke(weg, true);
     const by = new Map(),
       G = new THREE.Group();
     for (const { p, P } of L)
@@ -79,14 +81,16 @@ export const GGWBAU = (() => {
       G.add(o);
     }
     scene.add(G);
-    REST.set(name, { G, u: umriss });
+    REST.set(name, { G, u: umriss, weg });
     markDirty(true);
   }
   const reste = () => [...REST.values()].flatMap(e => e.u),
     // a rectangle w × d round the origin of a frame
     feld = (P, w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(p => U.um(P, [p[0], p[1], 0]).slice(0, 2)), // prettier-ignore
     // everything a film has put up or laid down, where it is at its end
-    zuletzt = f => f.W.teile.filter(t => !t.hilf).map(t => ({ p: t.p, P: f.P }));
+    zuletzt = f => f.W.teile.filter(t => !t.hilf).map(t => ({ p: t.p, P: f.P })),
+    // the battens of a pile that is still to come
+    latten = (P, H) => ({ p: H.leisten.map(a => ({ t: 'box', m: 'holz', a })), P });
   // ---------------------------------------------------------------- a free place for the piles ----------------------------------------------------------------
   // the nearest to `ziel` where a rectangle w × d (along the frame turned by grad) lies free: on open ground, off the ways of trees and houses, outside the outlines `nicht`
   function platz(ziel, w, d, grad, nicht, frei) {
@@ -154,7 +158,7 @@ export const GGWBAU = (() => {
   }
   const TOR = () => KERN.spots().eingang.pos;
   // its base at the new place: kerb stones, gravel, slabs – as a plan with a yard of its own (what is laid was delivered)
-  function sockelFilm(B) {
+  function sockelFilm(B, zeig) {
     const S0 = GARAGE.sockel,
       N = [];
     S0.updateMatrixWorld(true);
@@ -164,7 +168,7 @@ export const GGWBAU = (() => {
       W = U.film({ id: 'garage-boden', name: 'Boden für die Garage', teile, von: da, nach: da, rahmen: B, dazu: U.SOCKEL.splitt(-0.04, 0.095), schritte: U.SOCKEL.bauen, ankunft: TOR(), dreh: Z.dreh }); // prettier-ignore
     for (const t of W.teile) delete t.wo;
     W.ohneHof = false;
-    return film('boden', { id: 'sockel', name: 'Boden für die Garage', ort: B, W }, { nachher: f => lasse('sockel', zuletzt(f), [feld(B, 4.3, 4.3)]) }); // prettier-ignore
+    return film('boden', { id: 'sockel', name: 'Boden für die Garage', ort: B, W }, { zeig, nachher: f => lasse('sockel', zuletzt(f), [feld(B, 4.3, 4.3)]) }); // prettier-ignore
   }
   // (it lies there already where the film begins later)
   function sockelDa(B) {
@@ -175,7 +179,7 @@ export const GGWBAU = (() => {
     lasse('sockel', [{ p, P: B }], [feld(B, 4.3, 4.3)]);
   }
   // what stands in it, in things two people can move
-  const I = { teile: null, netze: null };
+  const I = { teile: null, netze: null, lose: [] };
   function inhalt() {
     if (I.teile) return I;
     const alt = GARAGE.alt,
@@ -188,20 +192,45 @@ export const GGWBAU = (() => {
       for (const c of o.children) geh(c, i);
     };
     geh(alt, false);
+    const zu = Z.matrix(wo()).invert();
     I.netze = N;
-    I.teile = Z.nimm(N, Z.matrix(wo()).invert(), U.INHALT.regeln()).teile;
+    I.teile = Z.nimm(N, zu, U.INHALT.regeln()).teile;
+    // (things one can take in the game: garden/garage_play.js)
+    const GP = window.GPLAY,
+      kanne = T => T && T.state === 'world' && T.world;
+    for (const [id, name, g, kg, roll] of [
+      ['maeher', 'Rasenmäher', GP && GP.MW.g, 32, 'raeder'],
+      ['kanister-1', 'Benzinkanister', GP && kanne(GP.CANT), 9, false],
+      [
+        'kanister-2',
+        'Dieselkanister',
+        window.QUESTS && window.QUESTS.things && kanne(window.QUESTS.things.CAN),
+        9,
+        false,
+      ],
+    ]) {
+      if (!g) continue;
+      g.updateMatrixWorld(true);
+      const N2 = netzeIn(g),
+        t = Z.ganz(N2, zu, { id, name, art: id.split('-')[0], kg, lager: 'platten', roll, n: [0, 1] });
+      if (!t || Math.abs(t.mass.c[0]) > 2 || Math.abs(t.mass.c[1]) > 2) continue;
+      I.teile.push(t);
+      I.lose.push(...N2);
+    }
     return I;
   }
   // … onto a tarpaulin beside it, upright and side by side
   function leerFilm(A, nicht) {
-    const { teile, netze } = inhalt(),
+    const { teile, netze, lose } = inhalt(),
       L = teile.map(teil => ({ teil })),
       R = reihen(L, 6.4),
       frei = GGSCHAU.frei(null, 'garage'),
       gA = -U.gradVon(A),
-      p = platz(U.um(A, [2.6 + R.d / 2 + 1.2, 1.5, 0]), R.d + 0.8, R.w + 0.8, gA, [feld(A, 5, 5), feld(U.nach(A, U.ort(0, 3.4)), 3, 3), ...nicht], frei), // prettier-ignore
+      p = platz(U.um(A, [-(2.6 + R.d / 2 + 1.2), 0.6, 0]), R.d + 0.8, R.w + 0.8, gA, [feld(A, 5, 5), feld(U.nach(A, U.ort(0, 3.4)), 3, 3), ...nicht], frei), // prettier-ignore
       M = new Map(L.map(e => [e.teil.id, U.nach(p, U.nach(U.ort(0, 0, 90), e.lage))]));
-    return film('garage', { id: 'leer', name: 'Garage leer räumen', ort: A, W: U.film({ id: 'garage-leer', name: 'Garage leer räumen', teile, von: () => A, nach: id => M.get(id), rahmen: A, schritte: U.INHALT.raeumen, ankunft: TOR(), dreh: Z.dreh }) }, { zeig: an => (verstecke(netze, an), GARAGE.offen(an, false), GGVOR.tor(an)), haus: 'garage', nachher: f => lasse('inhalt', zuletzt(f), [feld(p, R.d + 0.4, R.w + 0.4)]) }); // prettier-ignore
+    const F = film('garage', { id: 'leer', name: 'Garage leer räumen', ort: A, W: U.film({ id: 'garage-leer', name: 'Garage leer räumen', teile, von: () => A, nach: id => M.get(id), rahmen: A, schritte: U.INHALT.raeumen, ankunft: TOR(), dreh: Z.dreh }) }, { zeig: an => (verstecke([...netze, ...lose], an), GARAGE.offen(an, false), GGVOR.tor(an)), haus: 'garage', nachher: f => lasse('inhalt', zuletzt(f), [feld(p, R.d + 0.4, R.w + 0.4)], lose) }); // prettier-ignore
+    F.feld = feld(p, R.d + 0.8, R.w + 0.8);
+    return F;
   }
   // A, B: where it stands before and after; nicht: what else will be built (outlines on the site)
   function garageFilme(A, B, nicht) {
@@ -218,15 +247,18 @@ export const GGWBAU = (() => {
       um = 2 + H1.d / 2 + 1.7,
       gA = -U.gradVon(A),
       gB = -U.gradVon(B),
-      p1 = platz([A.t[0] + n[0] * um, A.t[1] + n[1] * um], H1.w + 1, H1.d + 1, gA, [grund(A, 3.3), grund(B, 3.3)], frei), // prettier-ignore
+      p1 = platz([A.t[0] + n[0] * um, A.t[1] + n[1] * um], H1.w + 1, H1.d + 1, gA, [grund(A, 3.3), grund(B, 3.3), ...nicht], frei), // prettier-ignore
       p2 = platz([B.t[0] - n[0] * (um + 0.8), B.t[1] - n[1] * (um + 0.8)], H2.w + 1, H2.d + 1, gB, [grund(B, 3.4), ...nicht], frei), // prettier-ignore
       auf = (P, H) => id => H.lage.has(id) && U.nach(P, H.lage.get(id)),
+      leisten = [{ von: p1, a: H1.leisten }, { von: p2, a: H2.leisten }], // prettier-ignore
       dreh = Z.dreh;
-    return [
-      { id: 'ab', name: 'Garage abbauen', ort: A, W: U.film({ id: 'garage-ab', name: 'Garage abbauen', teile: T, von: () => A, nach: auf(p1, H1), rahmen: A, haus: true, leisten: [{ von: p1, a: H1.leisten }], schritte: U.GARAGE.ab, ankunft: TOR(), dreh }) }, // prettier-ignore
-      { id: 'rueber', name: 'Garage nach hinten tragen', ort: p2, W: U.film({ id: 'garage-rueber', name: 'Garage nach hinten tragen', teile: T, von: auf(p1, H1), nach: auf(p2, H2), rahmen: p2, leisten: [{ von: p1, a: H1.leisten }, { von: p2, a: H2.leisten }], schritte: U.GARAGE.rueber, ankunft: TOR(), dreh }) }, // prettier-ignore
-      { id: 'auf', name: 'Garage aufstellen', ort: B, W: U.film({ id: 'garage-auf', name: 'Garage aufstellen', teile: T, von: auf(p2, H2), nach: () => B, rahmen: B, fertig: true, leisten: [{ von: p2, a: H2.leisten }], schritte: U.GARAGE.auf, ankunft: TOR(), dreh }) }, // prettier-ignore
-    ].map(f => film('garage', f, { zeig: an => verstecke(G.netze, an), haus: 'garage', raus: ['sockel'] }));
+    const F = [
+      { id: 'ab', name: 'Garage abbauen', ort: A, W: U.film({ id: 'garage-ab', name: 'Garage abbauen', teile: T, von: () => A, nach: auf(p1, H1), rahmen: A, haus: true, leisten, schritte: U.GARAGE.ab, ankunft: TOR(), dreh }) }, // prettier-ignore
+      { id: 'rueber', name: 'Garage nach hinten tragen', ort: p2, W: U.film({ id: 'garage-rueber', name: 'Garage nach hinten tragen', teile: T, von: auf(p1, H1), nach: auf(p2, H2), rahmen: p2, leisten, schritte: U.GARAGE.rueber, ankunft: TOR(), dreh }) }, // prettier-ignore
+      { id: 'auf', name: 'Garage aufstellen', ort: B, W: U.film({ id: 'garage-auf', name: 'Garage aufstellen', teile: T, von: auf(p2, H2), nach: () => B, rahmen: B, fertig: true, leisten, schritte: U.GARAGE.auf, ankunft: TOR(), dreh }) }, // prettier-ignore
+    ].map(f => film('garage', f, { zeig: an => verstecke(G.netze, an), haus: 'garage', raus: ['sockel', 'leisten'] }));
+    F.latten = [latten(p1, H1), latten(p2, H2)];
+    return F;
   }
   // ---------------------------------------------------------------- today's lean-to ----------------------------------------------------------------
   const woUnterstand = () => {
@@ -262,7 +294,9 @@ export const GGWBAU = (() => {
       dreh = Z.dreh,
       F = [{ id: 'ab', name: 'Unterstand abbauen', ort: A, W: U.film({ id: 'unterstand-ab', name: 'Unterstand abbauen', teile: T, von: () => A, nach: auf, rahmen: A, haus: true, leisten: [{ von: p1, a: H1.leisten }], schritte: U.UNTERSTAND.ab, ankunft: TOR(), dreh }) }]; // prettier-ignore
     if (B) F.push({ id: 'auf', name: 'Unterstand aufstellen', ort: B, W: U.film({ id: 'unterstand-auf', name: 'Unterstand aufstellen', teile: T, von: auf, nach: () => B, rahmen: B, fertig: true, leisten: [{ von: p1, a: H1.leisten }], schritte: U.UNTERSTAND.auf, ankunft: TOR(), dreh }) }); // prettier-ignore
-    return F.map(f => film('abbau', f, { zeig: an => WSTUECK.haus(an || !B), haus: 'werkstatt', nachher: B ? null : q => lasse('unterstand', zuletzt(q), [feld(p1, H1.w + 0.3, H1.d + 0.3)]) })); // prettier-ignore
+    const L = F.map(f => film('abbau', f, { zeig: an => WSTUECK.haus(an || !B), haus: 'werkstatt', raus: ['leisten'], nachher: B ? null : q => lasse('unterstand', zuletzt(q), [feld(p1, H1.w + 0.3, H1.d + 0.3)]) })); // prettier-ignore
+    L.latten = [latten(p1, H1)];
+    return L;
   }
   // ---------------------------------------------------------------- machines, benches, shelves: whole things ----------------------------------------------------------------
   const netzeIn = g => {
@@ -368,6 +402,8 @@ export const GGWBAU = (() => {
       B = { o: {}, doors: [], parts: f.W.teile.flatMap(t => t.p), facts: { name: f.name }, werk: () => f.W };
     return buehne(stufe, f, o, { it, B, gz: P.t[2] }, { geoOf: p => (Z.eigen(p) ? Z.geoOf(p) : GB3D.geoOf(p)), mat: m => Z.mat(m) || GB3D.mat(m, {}) }); // prettier-ignore
   }
+  // (planned things that are not there yet)
+  const ohne = ids => an => GB3D.jahrSicht(an ? new Set(ids) : null);
   // something the planner has a plan for (paths, the hall): the same film as anywhere in the garden, only that people come from the gate and it goes on afterwards
   function geplant(stufe, it, name, o) {
     const e = GB3D.LIVE.get(it.id),
@@ -376,7 +412,7 @@ export const GGWBAU = (() => {
     const P = U.ort(it.x, it.y, 90 - it.az, e.gz),
       W = Object.assign({}, W0, { ankunft: U.um(U.zurueck(P), [...TOR().slice(0, 2), 0]).slice(0, 2) }),
       B = { o: e.B.o, typ: e.B.typ, doors: e.B.doors, parts: e.B.parts, facts: Object.assign({}, e.B.facts, { name }), werk: () => W }; // prettier-ignore
-    return buehne(stufe, { id: String(it.id), name, ort: P, W }, Object.assign({ id: it.id, zeig: an => GB3D.jahrSicht(an ? new Set([it.id]) : null) }, o), { it, B, gz: e.gz }, {}); // prettier-ignore
+    return buehne(stufe, { id: String(it.id), name, ort: P, W }, Object.assign({ id: it.id, zeig: ohne([it.id, ...(o.spaeter || [])]) }, o), { it, B, gz: e.gz }, {}); // prettier-ignore
   }
   function buehne(stufe, f, o, L, haken) {
     const id = `werk:${stufe}:${f.id}`,
@@ -385,15 +421,21 @@ export const GGWBAU = (() => {
       fokus: { art: 'bestand', id: 'garage' },
       zeig(an) {
         if (o.zeig) o.zeig(an);
-        if (o.offen) {
-          GGWERK.oeffneDach('werkbau', an ? o.offen : [], true);
-          GARAGE.offen(an, an);
-          GGVOR.tor(an);
-        }
+        if (o.offen) L.auf(an);
+      },
+      // one looks in from above, the walls stay; at the end the roofs are on again
+      auf(an) {
+        L.offen = an;
+        GGWERK.oeffneDach('werkbau', an ? o.offen : [], false);
+        GARAGE.offen(an, false);
+        GGVOR.tor(an);
       },
       haken: Object.assign(haken, {
         boden,
-        hindernis: () => GGSCHAU.hindernis(o.id || null, o.haus, { x: P.t[0], y: P.t[1] }),
+        hindernis: () => [
+          ...GGSCHAU.hindernis(o.id || null, o.haus, { x: P.t[0], y: P.t[1] }, new Set(o.offen ? [...o.offen, 'garage'] : [])), // prettier-ignore
+          ...(o.waende || []),
+        ],
         // the last step of this film is done: on to the next one, if there is one
         weiter: () => {
           if (!S.an || (S.k >= S.filme.length - 1 && !mehr())) return false;
@@ -402,6 +444,11 @@ export const GGWBAU = (() => {
         },
       }),
     });
+    // (said on the card of the step; the bar has a button to the next stage)
+    L.kette = {
+      kopf: 'Etappe ' + (S.reihe.indexOf(stufe) + 1) + ' von ' + S.reihe.length,
+      weiter: S.reihe.indexOf(stufe) < S.reihe.length - 1 && S.ganz ? () => ((S.sprung = S.weiter = true)) : null, // prettier-ignore
+    };
     Object.defineProperty(L.haken, 'frei', { get: () => GGSCHAU.frei(o.id || null, o.haus, new Set(o.offen || [])), enumerable: true }); // prettier-ignore
     return { id, name: f.name, W: f.W, P, L, stufe, raus: o.raus || [], vorher: o.vorher || null, nachher: o.nachher || null }; // prettier-ignore
   }
@@ -543,8 +590,17 @@ export const GGWBAU = (() => {
       nicht = FWERKST.umriss(E.W).map(grund),
       ding = typ => E.items.filter(it => it.typ === typ),
       hallen = ding('werkschuppen').map(it => it.id),
+      // the walls one looks over while the roofs are off (gg/gg_schau_kern.js HIND: by their corners)
+      waende = FWERKST.waende(E.W).map(r => {
+        const e = grund(r),
+          x = e.map(p => p[0]),
+          y = e.map(p => p[1]),
+          z = boden((x[0] + x[2]) / 2, (y[0] + y[2]) / 2);
+        return Object.assign([min(...x), max(...x), min(...y), max(...y), z, z + 2.45], { ecken: e });
+      }),
       mitte = R => zeichnung((min(...R.map(r => r[0])) + max(...R.map(r => r[1]))) / 2, -31);
     if (o.hin && S.hin !== o.hin) Object.assign(S, { hin: o.hin, steht: null, lager: null });
+    S.reihe = REIHE;
     let F = [];
     if (k === 'platz') {
       stelle('');
@@ -557,13 +613,15 @@ export const GGWBAU = (() => {
       stelle(k);
       const B = alt ? woUnterstand() : null;
       F = unterstandFilme(A, B, nicht);
+      const { latten: Lt } = F;
       if (alt) {
         // (the machines first: they roll over to where the lean-to will stand round them)
         const S1 = stehen(),
           L = stuecke([...S0.keys()].filter(q => S1.has(q) && hypot(S1.get(q).t[0] - S0.get(q).t[0], S1.get(q).t[1] - S0.get(q).t[1]) > 0.3)); // prettier-ignore
         for (const e of L) Object.assign(e, { von: S0.get(e.key), nach: S1.get(e.key) });
-        if (L.length) F.unshift(umraeumen('abbau', 'maschinen', 'Maschinen herausrollen', L, B, {}));
+        if (L.length) F.unshift(umraeumen('abbau', 'maschinen', 'Maschinen herausrollen', L, B, { vorher: () => lasse('leisten', Lt) })); // prettier-ignore
       }
+      F[0].neu = 'Leitern, Schubkarren und Latten zum Unterlegen liegen bereit.';
     } else if (k === 'garage') {
       stelle(k);
       const B = wo();
@@ -572,20 +630,26 @@ export const GGWBAU = (() => {
         leer = leerFilm(A, [feld(B, 5, 5), ...nicht]);
       leer.steht = vor;
       leer.neu = 'Heute zieht die Garage um.';
-      leer.vorher = () => sockelDa(B);
-      F = [leer, ...garageFilme(A, B, nicht)];
+      const G4 = garageFilme(A, B, [leer.feld, ...nicht]);
+      leer.vorher = () => {
+        sockelDa(B);
+        lasse('leisten', G4.latten);
+      };
+      F = [leer, ...G4];
     } else if (k === 'boden') {
       stelle('garage');
       const B = wo();
       stelle(k);
-      F = [sockelFilm(B), ...ding('platten').map((it, i) => geplant(k, it, it.was || 'Weg aus Gehwegplatten', { nr: i }))].filter(Boolean); // prettier-ignore
+      const W = ding('platten'),
+        ids = W.map(it => it.id);
+      F = [sockelFilm(B, ohne(ids)), ...W.map((it, i) => geplant(k, it, it.was || 'Weg aus Gehwegplatten', { spaeter: ids.slice(i + 1) }))].filter(Boolean); // prettier-ignore
       F.forEach((f, i) => {
         f.neu = i ? '' : 'Randsteine, Splitt und Platten sind geliefert.';
         f.raus.push('schnur');
       });
     } else if (k === 'halle') {
       stelle(k);
-      F = ding('werkschuppen').map(it => geplant(k, it, it.was || E.W.name, { raus: ['schnur', 'unterstand', 'inhalt'] })).filter(Boolean); // prettier-ignore
+      F = ding('werkschuppen').map((it, i) => geplant(k, it, it.was || E.W.name, { raus: ['schnur', 'unterstand', 'inhalt'], spaeter: hallen.slice(i + 1) })).filter(Boolean); // prettier-ignore
       F.forEach((f, i) => (f.neu = i ? '' : 'Pfosten, Balken und Dachplatten sind geliefert. Was vom Unterstand noch gut ist, wird mitverbaut.')); // prettier-ignore
     } else {
       const Q = lager(E, REIHE),
@@ -594,14 +658,14 @@ export const GGWBAU = (() => {
         zeig = L => an => GB3D.jahrSicht(an ? new Set(L.map(e => e.it.id)) : null),
         neu = 'Ofen, Tische und Regale stehen vorn auf der freien Platte bereit.';
       if (k === 'strom') {
-        if (Q.ofen.length) F = [umraeumen(k, 'ofen', 'Ofen aufstellen', Q.ofen, P, { offen: hallen, zeig: zeig(Q.ofen), vorher: () => lasse('neu', stehend(Q.rest), [Q.umriss]), texte: OFEN })]; // prettier-ignore
+        if (Q.ofen.length) F = [umraeumen(k, 'ofen', 'Ofen aufstellen', Q.ofen, P, { offen: hallen, waende, zeig: zeig(Q.ofen), vorher: () => lasse('neu', stehend(Q.rest), [Q.umriss]), texte: OFEN })]; // prettier-ignore
       } else {
         const T = [...Q.um, ...Q.weg];
-        if (T.length) F.push(umraeumen(k, 'maschinen', 'Maschinen hineinrollen', T, P, { offen: hallen, zeig: zeig(Q.rest), vorher: () => lasse('neu', stehend(Q.rest), [Q.umriss]), nachher: () => Q.weg.length && lasse('alt', Q.weg.map(e => ({ p: e.teil.netze, P: e.nach }))) })); // prettier-ignore
-        F.push(umraeumen(k, 'tische', 'Tische und Regale hineintragen', Q.rest, P, { offen: hallen, zeig: zeig(Q.rest), raus: ['neu'] })); // prettier-ignore
+        if (T.length) F.push(umraeumen(k, 'maschinen', 'Maschinen hineinrollen', T, P, { offen: hallen, waende, zeig: zeig(Q.rest), vorher: () => lasse('neu', stehend(Q.rest), [Q.umriss]), nachher: () => Q.weg.length && lasse('alt', Q.weg.map(e => ({ p: e.teil.netze, P: e.nach }))) })); // prettier-ignore
+        F.push(umraeumen(k, 'tische', 'Tische und Regale hineintragen', Q.rest, P, { offen: hallen, waende, zeig: zeig(Q.rest), raus: ['neu'] })); // prettier-ignore
       }
-      if (F.length && !(k === 'einrichten' && REST.has('neu'))) {
-        F[0].neu = neu;
+      if (F.length) {
+        F[0].neu = k === 'einrichten' && REST.has('neu') ? '' : neu;
         F[0].raus.push('schnur', 'unterstand', 'inhalt');
       }
     }
@@ -621,6 +685,7 @@ export const GGWBAU = (() => {
       rahmen: P,
       haus: 'werkstatt',
       offen: o.offen,
+      waende: o.waende,
       zeig: an => {
         verstecke(netze, an);
         if (o.zeig) o.zeig(an);
@@ -640,7 +705,7 @@ export const GGWBAU = (() => {
   }
   // ---------------------------------------------------------------- one after the other ----------------------------------------------------------------
   // each film: { id, name, W, L, P: its frame, stufe, steht: the garden it needs (after which stage), neu: what is said when a new day begins with it (undefined: it goes straight on), raus, vorher, nachher }
-  const S = { an: false, filme: [], k: 0, weiter: false, fertig: null, jetzt: null, nachschub: null, leer: false, hin: null, steht: null, lager: null, tag: null, uhr: 0 }; // prettier-ignore
+  const S = { an: false, filme: [], k: 0, weiter: false, fertig: null, jetzt: null, nachschub: null, leer: false, hin: null, steht: null, lager: null, tage: null, uhr: 0, reihe: FWBAU.REIHE, ganz: false, sprung: false }; // prettier-ignore
   // is there another stage after the films that are here? (they are made when their turn comes: see the tick)
   const mehr = () => !!S.nachschub && !S.leer;
   const L = id => {
@@ -687,9 +752,11 @@ export const GGWBAU = (() => {
   // the next one begins: on a new day it is there when the picture dissolves, else it goes straight on
   function weiterMit(k, erst) {
     const f = S.filme[k],
-      neu = erst || f.neu !== undefined;
+      neu = erst || f.neu !== undefined,
+      tempo = GGSCHAU.B ? GGSCHAU.B.tempoK : 1;
     if (!neu) uebergabe(f);
     if (!starte(k, !erst)) return false;
+    if (tempo !== 1) GGSCHAU.B.tempo(tempo);
     if (neu) {
       GGSCHAU.B.springe();
       BLENDE.bald({ ms: 900, min: 1.2, max: 4 });
@@ -702,7 +769,7 @@ export const GGWBAU = (() => {
   // next stage | null, fertig(ganz): at the end }; erste(): the first films
   function spiele(erste, o = {}) {
     ende();
-    Object.assign(S, { an: true, filme: [], k: o.ab || 0, weiter: false, fertig: o.fertig || null, jetzt: o.jetzt || null, nachschub: o.nachschub || null, leer: false, hin: o.hin, steht: null, lager: null, tage: o.E ? FWBAU.kalender(o.E.W, o.E.st) : null }); // prettier-ignore
+    Object.assign(S, { an: true, filme: [], k: o.ab || 0, weiter: false, fertig: o.fertig || null, jetzt: o.jetzt || null, nachschub: o.nachschub || null, ganz: !!o.nachschub, sprung: false, leer: false, hin: o.hin, steht: null, lager: null, tage: o.E ? FWBAU.kalender(o.E.W, o.E.st) : null }); // prettier-ignore
     BLENDE.halte();
     S.filme = erste();
     while (!S.filme.length && mehr()) {
@@ -745,9 +812,19 @@ export const GGWBAU = (() => {
   KERN.tick(dt => {
     if (S.uhr > 0 && (S.uhr -= dt) <= 0) still();
     if (!S.an) return;
+    const jetzt = GGSCHAU.B && S.filme[S.k] && S.filme[S.k].L;
+    if (jetzt && jetzt.offen !== undefined && jetzt.offen === !!GGSCHAU.B.fertig) jetzt.auf(!jetzt.offen);
+    // (stepped over its last step by hand: on to the next film as well)
+    if (!S.weiter && GGSCHAU.B && GGSCHAU.B.fertig && (S.k < S.filme.length - 1 || mehr())) S.weiter = true;
     if (S.weiter) {
       S.weiter = false;
       BLENDE.halte();
+      if (S.sprung) {
+        // to the next stage: the films of this one that are left are passed over
+        const hier = S.filme[S.k].stufe;
+        while (S.filme[S.k + 1] && S.filme[S.k + 1].stufe === hier) S.filme.splice(S.k + 1, 1);
+        S.sprung = false;
+      }
       // (a stage may have nothing to show here: on to the one after it)
       while (!S.filme[S.k + 1] && mehr()) {
         const N = S.nachschub();

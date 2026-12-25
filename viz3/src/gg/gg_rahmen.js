@@ -898,6 +898,16 @@ export const GG = (() => {
         bild: ic('blatt', 18),
         tu: () => window.GGGENUSS.start(),
       });
+    // v44-werk
+    if (window.GGWB)
+      fest.push({
+        id: 'werkstatt',
+        name: 'Werkstatt',
+        satz: 'Auswählen, einrichten, aufbauen und darin arbeiten',
+        such: 'halle schuppen scheune hallenplan maschinen garage umsetzen bretter klingenholz',
+        bild: ic('holz', 18),
+        tu: () => window.GGWB.oeffne(),
+      });
     const zeit = G.knoepfe.find(k => k.id === 'jahreszeit');
     if (zeit)
       fest.push({

@@ -34,6 +34,8 @@
 //                 flach: 1 for leaves that lie on the ground (they are always seen from a low angle: nothing dissolves)
 //                 mat.userData.korn.value = BAUMLICHT.KORN.reisig when its picture is a bare twig (garden/laub_jahr.js), .laub for leaves
 //   BAUMLICHT.satt(c, tint)   the mean colour c of a leaf picture as this material shows it (garden/laub_jahr.js bildMittel)
+//   BAUMLICHT.BLICK           { value: { x, y, z, w: r } } v45-aufbau: a free view through the crowns: leaves between the camera and this place (three's axes) are left out, in
+//                 a cone that is r wide there; r = 0: every leaf is drawn (as long as one watches something being built: gg/gg_schau.js). Their shadows stay
 //   BAUMLICHT.MARKE           { value } what leaves write into the alpha channel (garden/baum_ao.js), 1 but for the still picture's own pass
 export const BAUMLICHT = (() => {
   const FERN = `#include <begin_vertex>
@@ -46,7 +48,7 @@ export const BAUMLICHT = (() => {
 #endif`;
   // (whole numbers in, 0…1 out – three multiplications, no sine)
   const HASH = `uniform float lbPx, lbFlach, lbMarke;
-uniform vec4 lbKorn;
+uniform vec4 lbKorn, lbBlick;
 const vec2 lbA0 = vec2( 0.47, 0.6 );
 float lbHash( vec2 p ) { uvec2 q = uvec2( ivec2( p ) ) * uvec2( 1597334673u, 3812015801u ); return float( ( q.x ^ q.y ) * 1597334673u ) * 2.3283064e-10; }
 `;
@@ -54,6 +56,12 @@ float lbHash( vec2 p ) { uvec2 q = uvec2( ivec2( p ) ) * uvec2( 1597334673u, 381
   // Most of a card is empty: that part ends at once, before anything is worked out; the grain is only worked out where it shows.
   // lbL: how many texels of the card's picture one pixel covers (log2) – the size of the leaves on the screen, whatever the picture's own size
   const BILD = `float lbG = 0.0, lbT = 0.5, lbE = 1.0;
+  if ( lbBlick.w > 0.0 ) {
+    vec3 lbD = ( viewMatrix * vec4( lbBlick.xyz, 1.0 ) ).xyz;
+    float lbLg = length( lbD ), lbTa = - dot( vViewPosition, lbD ) / lbLg, lbR = lbBlick.w * mix( 0.5, 1.0, clamp( lbTa / lbLg, 0.0, 1.0 ) );
+    float lbQ = length( vViewPosition + lbD * ( lbTa / lbLg ) );
+    if ( lbTa < lbLg - 0.6 * lbBlick.w && lbQ < lbR * ( 0.78 + 0.22 * lbHash( floor( gl_FragCoord.xy * 0.5 ) ) ) ) discard;
+  }
 #ifdef USE_MAP
   vec2 lbX = dFdx( vMapUv ), lbY = dFdy( vMapUv );
   vec4 sampledDiffuseColor;
@@ -143,6 +151,7 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
   // under a pixel). Litter is a few leaves on the lawn: what they cover is what is seen of them, and that much earlier. The last number: 1 for twigs
   const KORN = { laub: [0.16, 0.66, 2.2, 0], reisig: [0, 0, 50, 1], streu: [0.01, 0.72, 0.4, 0] };
   const EINS = { value: 1 },
+    BLICK = { value: { x: 0, y: 0, z: 0, w: 0 } },
     MARKE = { value: 1 }; // what the leaves write into the alpha channel (garden/baum_ao.js; 1: solid, like everything)
   // what a leaf picture's mean colour c comes out as under a kind's tint (linear, both): as BILD reckons it, the tint taken out again
   function satt(c, ton = [1, 1, 1]) {
@@ -162,6 +171,7 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
       sh.uniforms.lbFlach = { value: flach };
       sh.uniforms.lbKorn = korn;
       sh.uniforms.lbMarke = MARKE;
+      sh.uniforms.lbBlick = BLICK;
       sh.vertexShader = sh.vertexShader
         .replace('void main() {', 'attribute vec4 karte;\nuniform float lbWeit;\nvoid main() {')
         .replace('#include <begin_vertex>', FERN);
@@ -177,5 +187,5 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|laub';
     return m;
   }
-  return { blatt, satt, KORN, MARKE, FERN, HASH, BILD, TEST, NORMAL, MATT, DURCH };
+  return { blatt, satt, KORN, MARKE, BLICK, FERN, HASH, BILD, TEST, NORMAL, MATT, DURCH };
 })();

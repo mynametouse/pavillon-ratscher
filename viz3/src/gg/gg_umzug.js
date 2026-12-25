@@ -699,16 +699,16 @@ export const GGUMZUG = (() => {
           material: ['Plane', 'Kisten', 'Stift'],
           leute: 4,
           minuten: 60,
-          setzt: K.je('stueck'),
+          setzt: K.je('stueck', 'kanister'),
         },
         () => K.hol('stueck-1', 0, null, { los: null })
       );
       K.schritt(
         'gross',
         P,
-        'Regale und Werkbank hinausrollen',
+        'Mäher, Regale und Werkbank hinausrollen',
         {
-          was: 'Die Regale in Stücken auf ein Rollbrett kippen und hinausschieben, zuletzt die Werkbank.',
+          was: 'Erst der Rasenmäher, dann ist die Mitte frei. Die Regale in Stücken auf ein Rollbrett kippen und hinausschieben, zuletzt die Werkbank.',
           achten: 'Oben leer räumen, unten darf etwas stehen bleiben: Dann kippt nichts.',
           fehler: 'Ein volles Regal am oberen Brett ziehen.',
           sicher: 'Einer schiebt, einer hält oben dagegen.',
@@ -716,11 +716,12 @@ export const GGUMZUG = (() => {
           material: ['zweite Plane zum Abdecken'],
           leute: 4,
           minuten: 60,
-          setzt: K.je('schrank', 'regal').concat(K.je('bank')),
+          setzt: K.je('maeher', 'schrank', 'regal', 'bank'),
         },
         () => {
-          K.hol('schrank-1', 0, null, { los: null });
-          K.hol('regal-4', 1, null, { los: null });
+          K.hol('maeher', 0, null, { los: null });
+          K.hol('schrank-1', 1, null, { los: null });
+          K.hol('regal-4', 2, null, { los: null });
         }
       );
     },

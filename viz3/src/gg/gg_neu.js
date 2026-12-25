@@ -53,12 +53,13 @@ export const GGNEU = (() => {
       hin: GG => (window.GGWB ? window.GGWB.oeffne() : GG.tue('fertigung')),
     },
   ];
-  // V44 (Falko, 25.12.2026, 13:06: „ich glaube, es wäre sinnvoll, wenn es für den Werkstattplan und den Aufbau der Werkstatt und Optimierung der Werkstatt sozusagen extra Bereich gäbe“):
+  // V45 (Falko, 25.12.2026, 13:06: „Und natürlich wollen wir auch hier wieder zuschauen können, wie das Ganze aufgebaut wird … Und nichts soll einfach erscheinen oder plötzlich spawnen“):
   // the pictures are those of the area (viz3/extra/natur-werk/dist/werk/) and of the window „Vorschläge“ (viz3/extra/natur-vor/dist/vor/)
   const vor = id => () => BASE + 'vor/' + id + '.jpg',
     werk = id => () => BASE + 'werk/' + id + '.jpg',
-    halle = (id, schritt) => () => window.GGWB.zeige(id, 'heute').then(() => schritt && window.GGWB.schritt(schritt));
-  const V44 = [
+    halle = (id, schritt) => () => window.GGWB.zeige(id, 'heute').then(() => schritt && window.GGWB.schritt(schritt)),
+    film = (id, etappe) => () => halle(id, 'bauen')().then(() => window.GGWB.bauFilm(etappe));
+  const V45 = [
     {
       name: 'Die Werkstatt',
       satz: 'Ein eigener Bereich, oben in der Leiste: auswählen, einrichten, aufbauen, arbeiten',
@@ -66,10 +67,16 @@ export const GGNEU = (() => {
       hin: () => window.GGWB.oeffne(),
     },
     {
-      name: 'Fertige Werkstätten',
-      satz: 'Fünf Größen am Südrand, die Garage gehört immer dazu, kein Baum muss weg',
+      name: 'Beim Aufbau zusehen',
+      satz: 'Vier Leute bauen die Halle, vom ersten Pflock bis zum letzten Regal',
       bild: werk('scheune'),
-      hin: halle('scheune'),
+      hin: film('scheune', 0),
+    },
+    {
+      name: 'Die Garage zieht um',
+      satz: 'Leer räumen, Blech für Blech abbauen, nach hinten tragen, wieder aufstellen',
+      bild: werk('umzug'),
+      hin: film('umzug', 3),
     },
     {
       name: 'Der Hallenplan',
@@ -78,14 +85,8 @@ export const GGNEU = (() => {
       hin: halle('lang', 'plan'),
     },
     {
-      name: 'Beim Aufbauen zusehen',
-      satz: 'Vom freien Platz bis zur eingerichteten Halle, Schritt für Schritt',
-      bild: werk('umzug'),
-      hin: halle('umzug', 'bauen'),
-    },
-    {
       name: 'Vom Block zum Brett',
-      satz: 'Der Film spielt jetzt in eurer Halle, an den Maschinen, die dort stehen',
+      satz: 'Der Film spielt in eurer Halle, an den Maschinen, die dort stehen',
       bild: werk('ell'),
       hin: halle('lang', 'arbeiten'),
     },
@@ -97,10 +98,10 @@ export const GGNEU = (() => {
     },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
-  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V44 and its name.
+  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V45 and its name.
   const LISTEN = [
-      { v: 'V44', L: KANN },
-      { v: 'V44', L: V44 },
+      { v: 'V45', L: KANN },
+      { v: 'V45', L: V45 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown

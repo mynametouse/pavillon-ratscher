@@ -2418,6 +2418,7 @@ export const GGSCHBUCH = (() => {
       }),
       karren: KAR.map(q => ({ x: q.x, y: q.y, az: q.az })),
     };
+    D.held = heldVon(P, D);
     // how long this step may take in the film: by what there is to see
     const arten = art.size,
       gruppen = new Set(E.filter(e => e.art === 'griff').map(e => e.zeit)).size;
@@ -2466,6 +2467,16 @@ export const GGSCHBUCH = (() => {
   }
   const SCHLUSS = { schluss: true, titel: 'Fertig', setzt: [], nimmt: [], griffe: [] };
   // side by side in front of the building
+  // v45-aufbau: things are taken more than ten metres from where they go: the camera goes along with one of those who carry them – the first who has set
+  // something down → { w, von, nach: the middle of where they come from and go to } | null
+  function heldVon(P, D) {
+    const L = [...D.teile].filter(([, S]) => S.some(q => q.art === 'heben' || q.art === 'mit')).map(([id]) => id),
+      m = f => [0, 1].map(k => L.reduce((s, id) => s + f(id)[k], 0) / Math.max(1, L.length)),
+      von = m(id => P.pose.get(id).m),
+      nach = m(id => P.M.get(id).c),
+      g = D.griffe.find(q => (q.art === 'setzen' || q.art === 'legen') && q.teil);
+    return L.length && g && Math.hypot(von[0] - nach[0], von[1] - nach[1]) > 10 ? { w: g.wer, von, nach } : null;
+  }
   function feierabend(P) {
     const F = feld(P, P.W.schritte.length),
       B = P.bau,
@@ -3069,16 +3080,17 @@ export const GGSCHBUCH = (() => {
       mischQ(qt, stoss ? z.q : wendeNah(X.m.a, z.q, qt), g, o.q);
       return o;
     }
-    if (stoss) {
-      for (let i = 0; i < 3; i++) _v3[i] = stoss.m[i];
-      qt = stoss.q;
-    }
     if (q.art === 'heben') {
       const g = glatt(k);
       for (let i = 0; i < 3; i++) o.m[i] = p0.m[i] + (_v3[i] - p0.m[i]) * g;
       o.m[2] += Math.sin(Math.PI * g) * 0.12;
       mischQ(X.q0, qt, g, o.q);
       return o;
+    }
+    // (v45-aufbau: only when it is set – while it was lifted from the stack it used to fly to that pile and back)
+    if (stoss) {
+      for (let i = 0; i < 3; i++) _v3[i] = stoss.m[i];
+      qt = stoss.q;
     }
     // setting: to the spot before its place, then in
     const kn = 0.66,
@@ -3731,10 +3743,51 @@ export const GGSCHBUCH = (() => {
       }
     return best || { ...P.heim[P.da[0]], frei: false };
   }
+  // v45-aufbau: beside somebody who goes a long way: from where most of the way lies free, across it rather than from behind
+  function entlang(H, hind, laub, steht, o) {
+    const l = Math.hypot(H.nach[0] - H.von[0], H.nach[1] - H.von[1]),
+      n = Math.max(3, Math.round(l / 2.5)),
+      L = Array.from({ length: n + 1 }, (_, i) => [0, 1].map(k => H.von[k] + ((H.nach[k] - H.von[k]) * i) / n).concat(1)), // prettier-ignore
+      weg = azVon(H.nach[0] - H.von[0], H.nach[1] - H.von[1]),
+      gross = laub.filter(c => c[5] - c[4] > 4),
+      az0 = o.az ?? 28;
+    let best = null;
+    for (const el of [17, 23, 30, 12])
+      for (let da = 0; da < 360; da += 15) {
+        const az = az0 + (da > 180 ? da - 360 : da),
+          e = el * RAD;
+        let f = 0,
+          g = 0,
+          drin = 0;
+        for (const q of L) {
+          const K = [
+            q[0] + Math.sin(az * RAD) * Math.cos(e) * 8,
+            q[1] + Math.cos(az * RAD) * Math.cos(e) * 8,
+            q[2] + Math.sin(e) * 8,
+          ];
+          // (nor among the boughs of a big tree: leaves are left out, wood is not)
+          if (steckt(K, hind, 0.8) || steckt(K, gross, -0.4)) drin++;
+          else if (freieSicht(K, q, hind) && freieSicht(K, q, steht)) f++;
+          if (laub.length && !freieSicht(K, q, laub)) g++;
+        }
+        const w =
+          (f - 0.6 * drin - 0.1 * g) / L.length -
+          0.22 * Math.cos((az - weg) * RAD) ** 2 -
+          // … and from the side they come from: that is where a door is
+          0.15 * Math.cos((az - weg) * RAD) -
+          Math.abs(dreh(az0, az)) * 0.0008 -
+          (el > 26 ? 0.06 : 0) -
+          (el < 14 ? 0.05 : 0);
+        if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f / L.length };
+      }
+    return { az: best.az, el: best.el, frei: best.frei, max: 10 * (o.weit || 1), c: [0, 1].map(k => (H.von[k] + H.nach[k]) / 2).concat(1) }; // prettier-ignore
+  }
   // The side one watches a step from: where the work of this step is seen best. o: { az: where the camera is now (compass from what it
   // looks at), fov: the narrower opening angle of the free picture (degrees), hind: boxes of the world around } → { az, el }
   function blick(P, D, o = {}) {
-    const hind = o.hind || [],
+    // (v45-aufbau: one sees through crowns – the film leaves out what hangs before the work –, but a free view is nicer)
+    const hind = (o.hind || []).filter(c => !c[6]),
+      laub = (o.hind || []).filter(c => c[6]),
       steht = [];
     for (const T of P.W.teile) {
       // v45-aufbau: a wall that still stands where it will be taken from hides what is behind it as well
@@ -3750,6 +3803,7 @@ export const GGSCHBUCH = (() => {
       const w = [m.box[1] - m.box[0], m.box[3] - m.box[2], m.box[5] - m.box[4]].sort((a, b) => b - a);
       if (w[0] > 0.5 && w[1] > 0.13) steht.push(m.box);
     }
+    if (D.held) return entlang(D.held, hind, laub, steht, o);
     const Q = [];
     for (const g of D.griffe) {
       if (g.neben) continue; // natur-trupp
@@ -3799,22 +3853,26 @@ export const GGSCHBUCH = (() => {
               c[2] + Math.sin(e) * r,
             ],
             drin = steckt(K, hind, 0.8);
-          let f = 0;
+          let f = 0,
+            g = 0;
           for (const q of L) {
             const vor = [q[0] + (K[0] - q[0]) * 0.05, q[1] + (K[1] - q[1]) * 0.05, q[2] + (K[2] - q[2]) * 0.05];
             if (freieSicht(K, vor, hind) && freieSicht(K, vor, steht)) f++;
+            if (laub.length && !freieSicht(K, vor, laub)) g++;
           }
           f /= L.length;
           const w =
             f -
             ab -
+            (g / L.length) * 0.16 -
+            (steckt(K, laub, -0.4) ? 0.5 : 0) -
             (zuschauer.length && !freieSicht(K, [c[0], c[1], Math.min(c[2], 1.2)], zuschauer) ? 0.12 : 0) -
             Math.abs(dreh(az0, az)) * 0.0013 -
             (el > 32 ? 0.08 : 0) -
             (el < 12 ? 0.05 : 0) -
             (drin ? 2 : 0);
           if (!best || w > best.w + 1e-9) best = { w, az, el, frei: f, max };
-          if (f > 0.97 && !drin) break;
+          if (f > 0.97 && !drin && !g) break;
         }
       }
     return { az: best.az, el: best.el, frei: best.frei, max: best.max * weit, c };
@@ -3822,6 +3880,15 @@ export const GGSCHBUCH = (() => {
   // what the camera looks at in this moment, into o: [x, y, z, distance] – it goes along with those who carry and work and keeps the place they
   // work at in the picture. sin: the sine of half the free picture's opening angle
   function rahmen(P, D, S, sin, c, o, weit = 1) {
+    if (D.held) {
+      const h = S.leute[D.held.w],
+        an = h.tut === 'griff' && h.seg && h.seg.g ? h.seg.g.an : null;
+      o[0] = an ? (h.x + an[0]) / 2 : h.x;
+      o[1] = an ? (h.y + an[1]) / 2 : h.y;
+      o[2] = 1.05;
+      o[3] = clamp((2.5 / sin) * 1.02 + 0.6, 6, 10 * weit);
+      return o;
+    }
     const wer = S.text && S.text.leute;
     let n = 0.9,
       x = c[0] * n,
@@ -3842,6 +3909,8 @@ export const GGSCHBUCH = (() => {
               ? 1
               : 0.25;
       if (wer && wer.includes(L.indexOf(q))) w = Math.max(w, 1);
+      // (v45-aufbau: who comes from the gate with empty hands does not pull the camera away from the work)
+      if (!(q.trag && q.trag.length) && q.tut !== 'griff') w *= clamp(1.6 - Math.hypot(q.x - c[0], q.y - c[1]) / 11, 0, 1); // prettier-ignore
       q._w = w;
       n += w;
       x += q.x * w;

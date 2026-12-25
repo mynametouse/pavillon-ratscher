@@ -21,9 +21,10 @@ export const GGZERL = (() => {
     _n = new THREE.Vector3(),
     _m4 = new THREE.Matrix4(),
     _m3 = new THREE.Matrix3();
-  // a net as single triangles in the plan's frame: [x, y, z, nx, ny, nz, u, v, r, g, b] for each corner (still in three's axes)
-  const E = 11,
-    DR = 3 * E;
+  // a net as single triangles in the plan's frame: [x, y, z, nx, ny, nz, u, v, r, g, b, a] for each corner (still in three's axes)
+  const E = 12,
+    DR = 3 * E,
+    VIER = new Set(); // materials whose corners have a fourth number beside their colour (what it means is their shader's affair)
   function dreiecke(o, zu) {
     const g = o.geometry,
       P = g.attributes.position,
@@ -37,6 +38,7 @@ export const GGZERL = (() => {
           ? g.groups
           : [{ start: 0, count: n, materialIndex: 0 }],
       out = [];
+    if (F && F.itemSize > 3) for (const m of [].concat(o.material)) VIER.add(m);
     _m4.multiplyMatrices(zu, o.matrixWorld);
     _m3.getNormalMatrix(_m4);
     const wende = _m4.determinant() < 0; // (a mirrored thing: its triangles run the other way round)
@@ -49,7 +51,7 @@ export const GGZERL = (() => {
           v = ix ? ix.getX(j) : j;
         _p.fromBufferAttribute(P, v).applyMatrix4(_m4);
         if (N) _n.fromBufferAttribute(N, v).applyMatrix3(_m3).normalize();
-        D.set([_p.x, _p.y, _p.z, _n.x, _n.y, _n.z, U ? U.getX(v) : 0, U ? U.getY(v) : 0, F ? F.getX(v) : 1, F ? F.getY(v) : 1, F ? F.getZ(v) : 1], i * E); // prettier-ignore
+        D.set([_p.x, _p.y, _p.z, _n.x, _n.y, _n.z, U ? U.getX(v) : 0, U ? U.getY(v) : 0, F ? F.getX(v) : 1, F ? F.getY(v) : 1, F ? F.getZ(v) : 1, F && F.itemSize > 3 ? F.getW(v) : 1], i * E); // prettier-ignore
       }
       out.push({ m, D });
     }
@@ -149,18 +151,19 @@ export const GGZERL = (() => {
       P = new Float32Array(n * 3),
       N = new Float32Array(n * 3),
       U = new Float32Array(n * 2),
-      F = m && m.vertexColors ? new Float32Array(n * 3) : null;
+      f = VIER.has(m) ? 4 : 3,
+      F = m && m.vertexColors ? new Float32Array(n * f) : null;
     for (let i = 0; i < n; i++) {
       P.set(D.subarray(i * E, i * E + 3), i * 3);
       N.set(D.subarray(i * E + 3, i * E + 6), i * 3);
       U.set(D.subarray(i * E + 6, i * E + 8), i * 2);
-      if (F) F.set(D.subarray(i * E + 8, i * E + 11), i * 3);
+      if (F) F.set(D.subarray(i * E + 8, i * E + 8 + f), i * f);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
-    if (F) g.setAttribute('color', new THREE.BufferAttribute(F, 3));
+    if (F) g.setAttribute('color', new THREE.BufferAttribute(F, f));
     return g;
   }
   // the measure of a piece that lies along the axes: its middle, its axes from the longest to the thinnest, their lengths

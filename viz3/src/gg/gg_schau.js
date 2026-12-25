@@ -20,6 +20,7 @@ import { CHL, fsAdd, prepModel } from '../npc/npc_real.js';
 import { NPCS } from '../npc/npc.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { TREES } from '../garden/trees.js';
+import { BAUMLICHT } from '../garden/baum_licht.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
@@ -188,8 +189,8 @@ export const GGSCHAU = (() => {
     };
   }
   // houses and crowns that may stand between the camera and the site: [x0, x1, y0, y1, z0, z1]
-  // (bei: { x, y } – round this place, where it is no planned thing)
-  function hindernis(id, haus, bei) {
+  // (bei: { x, y } – round this place, where it is no planned thing; ohne: planned things one looks into)
+  function hindernis(id, haus, bei, ohne) {
     const O = [],
       site = safe(() => GPLAN.site(), null);
     if (!haus && window.GGWAERME) haus = safe(() => window.GGWAERME.hausVon(id), null); // natur waerme: the house that is opened for the show
@@ -200,7 +201,8 @@ export const GGSCHAU = (() => {
         g = boden((Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2);
       O.push([Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y), g, g + h]);
     };
-    for (const b of site.buildings) if (!haus || b.key !== haus) kiste(b.foot, b.h * 0.93); // (echt-bauen umbau)
+    for (const b of site.buildings)
+      if ((!haus || b.key !== haus) && !(ohne && ohne.has(b.key))) kiste(b.foot, b.h * 0.93); // (echt-bauen umbau)
     // every tree and bush that is drawn near the site, as a round crown: [x, y, height, radius, until which phase, its index]
     const it0 = bei || GBAU.state.items.find(q => q.id === id) || { x: 0, y: 0 };
     for (const K of Object.values(TREES))
@@ -209,9 +211,11 @@ export const GGSCHAU = (() => {
         if (i != null && window.GBBEST && window.GBBEST.baumWeg && window.GBBEST.baumWeg(i)) continue;
         const g = boden(x, y);
         O.push([x - r, x + r, y - r, y + r, g + (h > 4 ? h * 0.2 : 0), g + h * 1.03, 1]);
+        // (v45-aufbau: one sees through its leaves, not through its trunk – and the camera keeps away from it)
+        if (h > 4) O.push([x - 0.55, x + 0.55, y - 0.55, y + 0.55, g, g + h * 0.4]);
       }
     for (const it of GBAU.state.items) {
-      const B = it.id !== id && it.id !== haus && safe(() => GBAU.built(it), null);
+      const B = it.id !== id && it.id !== haus && !(ohne && ohne.has(it.id)) && safe(() => GBAU.built(it), null); // prettier-ignore
       if (B && !B.facts.flaeche && B.facts.first > 1.3)
         kiste(GBREGELN.corners(it, GBREGELN.wallRect(B)), B.facts.first);
     }
@@ -256,6 +260,7 @@ export const GGSCHAU = (() => {
           P.el = k.el;
           S.kam = { x: k.tgt[0], y: k.tgt[1], r: k.r, az: k.az, el: k.el };
         },
+        durch: (z, r) => Object.assign(BAUMLICHT.BLICK.value, { x: z[0], y: z[2], z: -z[1], w: r }), // v45-aufbau
         rand: () =>
           Object.assign(S.ui ? S.ui.rand() : { l: 0, r: 0, t: 0, b: 0 }, {
             W: stage.clientWidth,
@@ -369,8 +374,9 @@ export const GGSCHAU = (() => {
         name: S.name,
         punkt,
         ende: () => ende(),
-        selbst: window.GGMIT ? () => wechsle('selbst') : null,
+        selbst: window.GGMIT && !L2.kette ? () => wechsle('selbst') : null,
         trupp: truppVon(W),
+        kette: L2.kette || null, // v45-aufbau: one of several films, see gg/gg_werkbau.js
       });
       S.B.zu(o.schritt | 0);
     }
@@ -447,6 +453,7 @@ export const GGSCHAU = (() => {
     S.ui = null;
     if (B) safe(() => B.ende());
     safe(() => GGMAHD.aus()); // natur-trupp
+    BAUMLICHT.BLICK.value.w = 0; // v45-aufbau
     S.B = null;
     if (S.L && S.L.zeig) safe(() => S.L.zeig(false)); // echt-bauen umbau
     S.L = null;

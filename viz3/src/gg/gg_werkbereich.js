@@ -596,11 +596,13 @@ export const GGWB = (() => {
         S.etappe = reihe.indexOf(f.stufe);
         render();
       },
-      nachschub() {
-        if (!alle || i >= L.length - 1) return null;
-        i++;
-        return von(i);
-      },
+      nachschub: alle
+        ? () => {
+            if (i >= L.length - 1) return null;
+            i++;
+            return von(i);
+          }
+        : null,
       fertig(ganz) {
         const e = S.etappe;
         S.film = false;
