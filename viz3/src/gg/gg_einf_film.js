@@ -51,7 +51,7 @@ export const GGEINFILM = (() => {
       '<video playsinline preload="none" tabindex="-1"></video><p class="gf-satz" aria-live="polite"></p>' +
       `<button type="button" class="gf-weg" data-gf="zu">Überspringen</button><button type="button" class="gf-laut" data-gf="ton" hidden>${ic('ton')}<span>Ton an</span></button>` +
       `<div class="gf-leiste"><button type="button" data-gf="halt" aria-label="Anhalten" title="Anhalten (Leertaste)">${ic('halt')}</button><input type="range" min="0" max="1000" value="0" aria-label="Stelle im Film"><button type="button" data-gf="ton" aria-label="Ton" title="Ton (M)">${ic('ton')}</button></div>` +
-      '<div class="gf-ende" hidden><h2></h2><div></div></div><p class="gf-fehler" hidden>Der Film lässt sich gerade nicht laden. <button type="button" data-gf="zu">Weiter ohne Film</button></p>';
+      '<div class="gf-ende" hidden><h2></h2><div></div></div><p class="gf-dank">Musik: „Windswept“ von Kevin MacLeod (incompetech.com), <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a> · Stimme: „Hans“ von ElevenLabs</p><p class="gf-fehler" hidden>Der Film lässt sich gerade nicht laden. <button type="button" data-gf="zu">Weiter ohne Film</button></p>';
     document.body.appendChild(el);
     v = el.querySelector('video');
     el.addEventListener('click', e => {

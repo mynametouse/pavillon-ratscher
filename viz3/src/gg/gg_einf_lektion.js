@@ -72,7 +72,7 @@ export const GGEINLEKTION = (() => {
     for (let i = 0; i < 6; i++) {
       const r = regal(fach, gruppe, fam, name);
       if (!r) return true;
-      await H.klick(r.ziel);
+      await H.klick(() => (regal(fach, gruppe, fam, name) || r).ziel);
       await H.warte(0.35);
     }
     return !!window.GG.armiert;
@@ -222,11 +222,11 @@ export const GGEINLEKTION = (() => {
       },
       async tu(H, c) {
         if (!c.weg) {
-          await H.klick(q('#ggtop [data-gg="undo"]'));
+          await H.klick(() => q('#ggtop [data-gg="undo"]'));
           await H.warte(0.9);
           c.weg = true;
         }
-        await H.klick(q('#ggtop [data-gg="redo"]'));
+        await H.klick(() => q('#ggtop [data-gg="redo"]'));
       },
     },
     {
@@ -242,9 +242,9 @@ export const GGEINLEKTION = (() => {
       ziel: () => (da(q('#ggzeit')) ? q('#ggzeit [data-stim="abend"]') : q('#ggtop [data-knopf="jahreszeit"]')),
       fertig: c => licht() !== c.war,
       async tu(H) {
-        if (!da(q('#ggzeit'))) await H.klick(q('#ggtop [data-knopf="jahreszeit"]'));
+        if (!da(q('#ggzeit'))) await H.klick(() => q('#ggtop [data-knopf="jahreszeit"]'));
         await H.warte(0.6);
-        await H.klick(q('#ggzeit [data-stim="abend"]'));
+        await H.klick(() => q('#ggzeit [data-stim="abend"]'));
         await H.warte(1.4);
       },
       raus: (c, H) => H.leise(q('#ggzeit [data-zu]')),
@@ -272,7 +272,7 @@ export const GGEINLEKTION = (() => {
       },
       async tu(H) {
         if (P.mode !== 'walk') {
-          await H.klick(q('#gghebel [data-v="fuss"]'));
+          await H.klick(() => q('#gghebel [data-v="fuss"]'));
           await H.bis(() => P.mode === 'walk' && !document.body.dataset.ggFlug, 6);
           await H.warte(0.6);
         }
@@ -307,7 +307,7 @@ export const GGEINLEKTION = (() => {
       satz: () => 'Oben links wechselst du zwischen Garten, Werkstatt und Genießen. Klick auf <b>Werkstatt</b>.',
       ziel: () => q('#ggtop [data-bereich="werkstatt"]'),
       fertig: () => WB().S.an,
-      tu: H => H.klick(q('#ggtop [data-bereich="werkstatt"]')),
+      tu: H => H.klick(() => q('#ggtop [data-bereich="werkstatt"]')),
     },
     {
       id: 'wahl',
@@ -320,7 +320,7 @@ export const GGEINLEKTION = (() => {
       },
       fertig: () => !!WB().S.E && !WB().S.baut,
       async tu(H) {
-        await H.klick(q('#ggwb [data-wb="giebel"]'));
+        await H.klick(() => q('#ggwb [data-wb="giebel"]'));
         await H.bis(() => !!WB().S.E && !WB().S.baut, 30);
         await H.warte(1.2);
       },
@@ -336,9 +336,9 @@ export const GGEINLEKTION = (() => {
       ziel: () => (WB().S.schritt === 'plan' ? q('#ggwb .wb-liste [data-wbo]') : q('#ggwb [data-wbk="plan"]')),
       fertig: () => WB().S.schritt === 'plan' && !!WB().S.ort,
       async tu(H) {
-        if (WB().S.schritt !== 'plan') await H.klick(q('#ggwb [data-wbk="plan"]'));
+        if (WB().S.schritt !== 'plan') await H.klick(() => q('#ggwb [data-wbk="plan"]'));
         await H.warte(1.1);
-        await H.klick(q('#ggwb .wb-liste [data-wbo]'));
+        await H.klick(() => q('#ggwb .wb-liste [data-wbo]'));
         await H.warte(1);
       },
     },
@@ -365,9 +365,9 @@ export const GGEINLEKTION = (() => {
         return !!c.lief && !film();
       },
       async tu(H) {
-        if (WB().S.schritt !== 'bauen') await H.klick(q('#ggwb [data-wbk="bauen"]'));
+        if (WB().S.schritt !== 'bauen') await H.klick(() => q('#ggwb [data-wbk="bauen"]'));
         await H.warte(1.1);
-        await H.klick(q('#ggwb [data-wba="baufilm"]'));
+        await H.klick(() => q('#ggwb [data-wba="baufilm"]'));
         await H.bis(film, 40);
       },
       raus: () => film() && safe(() => window.GGWBAU.ende()),
@@ -384,7 +384,7 @@ export const GGEINLEKTION = (() => {
       weiter: () => (WB().S.schritt === 'arbeiten' ? 'Weiter' : ''),
       fertig: () => false,
       async tu(H) {
-        if (WB().S.schritt !== 'arbeiten') await H.klick(q('#ggwb [data-wbk="arbeiten"]'));
+        if (WB().S.schritt !== 'arbeiten') await H.klick(() => q('#ggwb [data-wbk="arbeiten"]'));
       },
     },
     {
@@ -411,7 +411,7 @@ export const GGEINLEKTION = (() => {
       satz: () => 'Klick oben auf <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.',
       ziel: () => q('#ggtop [data-bereich="geniessen"]'),
       fertig: () => GN().an,
-      tu: H => H.klick(q('#ggtop [data-bereich="geniessen"]')),
+      tu: H => H.klick(() => q('#ggtop [data-bereich="geniessen"]')),
     },
     {
       id: 'gehen',

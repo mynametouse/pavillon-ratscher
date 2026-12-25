@@ -198,7 +198,7 @@ with lib.browser() as b:
             fach('dinge', 'Sitzen und Tische', 'bank', 'Bank'); blick(); step(20); lib.settle_light(pg); raf(3)
             E("GGEIN.nur(true); GGEIN.S.maus = { x: 742, y: 452 }; 0")
             def je(n):
-                if n == 690: E(f"(async () => {{ const H = GGEIN.H; await H.klick(document.querySelector('#ggbib .gg-card[data-fam=bank]')); await H.warte(0.12); await H.klick({{ w: {L}.ort(...{L}.BANK), r: 30 }}); await H.warte(0.4); GG.arm(null); await H.warte(0.2); await H.zu({{ w: {L}.ort({L}.BANK[0] + 1.6, {L}.BANK[1] - 3.2), r: 30 }}); }})(); 0")
+                if n == 690: E(f"(async () => {{ const H = GGEIN.H; await H.klick(() => document.querySelector('#ggbib .gg-card[data-fam=bank]')); await H.warte(0.12); await H.klick({{ w: {L}.ort(...{L}.BANK), r: 30 }}); await H.warte(0.4); GG.arm(null); await H.warte(0.2); await H.zu({{ w: {L}.ort({L}.BANK[0] + 1.6, {L}.BANK[1] - 3.2), r: 30 }}); }})(); 0")
             zeitlauf('planer', teil1, SZENEN['planer'][0] - RAND, je, True)
             E("GGEIN.nur(false); GG.arm(null); 0")
         if teil2:
@@ -206,7 +206,7 @@ with lib.browser() as b:
             E("GG.arm(null); GG.waehle(null); 0"); fach('wege', 'Wege und Plätze', 'weg', 'Weg'); blick(); step(20); lib.settle_light(pg); raf(3)
             E("GGEIN.nur(true); GGEIN.S.maus = { x: 214, y: 372 }; 0")
             def je(n):
-                if n == schnitt + 1: E(f"(async () => {{ const H = GGEIN.H; await H.klick(document.querySelector('#ggbib .gg-card[data-fam=weg]')); await H.zieh({L}.WEG.map(p => ({{ w: {L}.ort(...p) }})), 2.3); await H.warte(0.3); await H.zu({{ w: {L}.ort(-8.4, -12.5), r: 30 }}); }})(); 0")
+                if n == schnitt + 1: E(f"(async () => {{ const H = GGEIN.H; await H.klick(() => document.querySelector('#ggbib .gg-card[data-fam=weg]')); await H.zieh({L}.WEG.map(p => ({{ w: {L}.ort(...p) }})), 2.3); await H.warte(0.3); await H.zu({{ w: {L}.ort(-8.4, -12.5), r: 30 }}); }})(); 0")
             zeitlauf('planer', teil2, schnitt, je, True)
             E("GGEIN.nur(false); GG.arm(null); 0")
         E("GG.waehle(null); GBAU.draftClear(GBAU.state.entw.cur); GG.neu(); 0"); step(6)

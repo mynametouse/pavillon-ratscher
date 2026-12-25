@@ -60,6 +60,7 @@ with lib.browser() as b:
     pg.mouse.move(700, 420); [(pg.mouse.wheel(0, -240), steps(2)) for _ in range(3)]
     ck('nearer: the step is done by itself, the next one comes', lauf("GGEIN.S.L[GGEIN.S.i].id === 'bank'", 5), str(schritt())); lauf(ruhe, 4)
     for name in ('Dinge', 'Sitzen und Tische', 'Bank'):
+        pg.wait_for_timeout(500); steps(1)  # (the ring glides there in the browser's own time)
         k = J("(() => { const s = GGEIN.S.L[GGEIN.S.i], z = s.ziel(GGEIN.S.c), r = z.getBoundingClientRect(), q = document.querySelector('#ggein .ge-ring').getBoundingClientRect(), c = document.querySelector('#ggein .ge-karte').getBoundingClientRect(); return { ring: Math.abs(q.left + q.width / 2 - r.left - r.width / 2), frei: c.left >= r.right || c.right <= r.left || c.top >= r.bottom || c.bottom <= r.top, p: [r.left + r.width / 2, r.top + r.height / 2] }; })()")
         ck(f'the card says „{name}“, the ring is round it, the card beside it', name in satz() and k['ring'] < 6 and k['frei'], satz() + ' ' + json.dumps(k))
         if name == 'Sitzen und Tische': bild('bank')
@@ -92,6 +93,12 @@ with lib.browser() as b:
     klick('#ggein [data-ge="weiter"]'); ok = lauf("GBAU.state.items.length === 1", 14); ck('… and puts the bench there itself', ok, str(schritt()))
     pg.keyboard.press('Escape'); steps(2); klick('#ggein [data-ge="zu"]'); steps(4); z = stand(); ck('broken off: one’s own draft again', not J("GGEIN.an") and z['items'] == vor['items'] and z['belegt'] == vor['belegt'], json.dumps(z)[:200])
 
+    # ---- all eight drafts taken: tried in one's own, and out of it again ----
+    E("(() => { const cur = GBAU.state.entw.cur; let k; while ((k = GG.entwurf.neu('voll', {}))) GBAU.add('laube', ...LAGE.nach(3, -14)); GBAU.draft(cur); GG.neu(); return 0; })()"); steps(6); voll = J("GBAU.ALLE.filter(k => GBAU.draftUsed(k)).length"); a = stand()
+    E("GGEIN.lerne('garten'); 0"); lauf(ruhe, 6); E("GGEIN.weiter(); 0"); lauf(ruhe, 3); E("GGEIN.vormachen(); 0"); lauf("GGEIN.S.i > 1", 20); n = J("GBAU.state.items.length"); E("GGEIN.schluss(); 0"); lauf(ruhe, 5); z = stand()
+    ck('all drafts taken: it still works, and what was tried goes', voll == 8 and n == len(a['items']) + 1 and z['items'] == a['items'] and z['cur'] == a['cur'], json.dumps([voll, n, z['cur'], len(z['items'])]))
+    E("for (const k of GBAU.ALLE) if (k !== GBAU.state.entw.cur) GBAU.draftClear(k); GG.neu(); 0"); steps(6)
+
     # ---- the workshop: chosen, its plan, seen being built; only lent ----
     E("GGEIN.zu(); GGEIN.lerne('werkstatt'); 0"); lauf(ruhe, 5); da = []
     for i in range(3):
@@ -122,6 +129,6 @@ with lib.browser() as b:
     # ---- the film ----
     E("GGEIN.oeffne(); 0"); klick('#ggeinhub [data-geh="film"]'); pg.wait_for_timeout(1500); r = J("({ an: GGEINFILM.an, src: document.querySelector('#ggfilm video').currentSrc || document.querySelector('#ggfilm video').src, h: document.querySelector('#ggfilm').getBoundingClientRect().height })")
     ck('the film lies over everything', r['an'] and 'film/garten.mp4' in r['src'] and r['h'] > 600, json.dumps(r)); E("GGEINFILM.ende(); 0"); pg.wait_for_timeout(300); t = E("document.querySelector('#ggfilm .gf-ende').innerText"); bild('film')
-    ck('at its end one chooses where to begin', all(w in t for w in ('Garten gestalten', 'Werkstatt planen', 'Genießen')), t[:160])
+    ck('at its end one chooses where to begin', all(w in t for w in ('Garten planen', 'Werkstatt planen', 'Genießen')), t[:160])
     v = J("GAME.P.az"); pg.keyboard.press('Escape'); steps(2); ck('Esc: back in the window', not J("GGEINFILM.an") and J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
     ck.errors(errs); ck.done()

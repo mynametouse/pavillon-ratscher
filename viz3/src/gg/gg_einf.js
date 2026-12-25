@@ -200,7 +200,9 @@ export const GGEIN = (() => {
       satz = safe(() => s.satz(S.c, mach, H), ''),
       K = s.knoepfe ? s.knoepfe(H) : null,
       wt = s.weiter && !K ? s.weiter(S.c) : '',
-      gut = S.ok > 0;
+      gut = S.ok > 0,
+      // (with the mouse caught, on foot, nothing can be clicked: the return key does it)
+      fest = !!document.pointerLockElement;
     let k = '';
     if (K)
       k = K.map(
@@ -213,7 +215,7 @@ export const GGEIN = (() => {
         '<span class="ge-gut"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 8.500 6.500 12 13 4.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></svg>Geschafft</span>';
     else
       k =
-        `<button type="button" class="ge-leise" data-ge="${S.tut ? 'halt' : 'du'}" title="Der Planer macht diesen Schritt vor">${S.tut ? 'Ich mache es selbst' : 'Mach du'}</button>` +
+        `<button type="button" class="ge-leise" data-ge="${S.tut ? 'halt' : 'du'}" title="Der Planer macht diesen Schritt vor">${S.tut ? 'Ich mache es selbst' : 'Mach du'}${fest ? ' <kbd>Enter</kbd>' : ''}</button>` +
         (wt ? `<button type="button" class="gg-btn pri" data-ge="weiter">${esc(wt)}</button>` : '');
     const h =
       `<header><span class="ge-n">${esc(RN.LEKTION[S.k].name)} · ${S.i + 1} von ${n}</span><button type="button" class="gg-sq sm" data-ge="zu" title="Einführung beenden" aria-label="Einführung beenden"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button></header>` +
@@ -303,11 +305,16 @@ export const GGEIN = (() => {
     if (S.maus) S.maus.druck = an;
     await warte(0.09);
   }
+  // z: an element, a place – or a function that finds it: bar and library are drawn anew now and then, and a button from before hears nothing any more
   async function klick(z) {
-    const p = await zu(z);
+    const hol = () => (typeof z === 'function' ? z() : z);
+    let p = await zu(hol());
     if (!p) return false;
+    const q = mitte(hol());
+    if (q && Math.hypot(q[0] - p[0], q[1] - p[1]) > 12) p = await zu(hol());
     await druecke(true);
-    if (z.nodeType) z.click();
+    const e = hol();
+    if (e && e.nodeType) e.click();
     else {
       maus('pointermove', p[0], p[1], 0);
       await warte(0.12);
@@ -412,10 +419,16 @@ export const GGEIN = (() => {
     S.tut = true;
     const l = S.lauf;
     male();
-    try {
-      await s.tu(H, S.c);
-    } catch (e) {
-      console.warn('GGEIN', s.id, e);
+    // (once more when it did not come to it: something was just being drawn anew)
+    for (let k = 0; k < 2 && S.lauf === l; k++) {
+      try {
+        await s.tu(H, S.c);
+      } catch (e) {
+        console.warn('GGEIN', s.id, e);
+      }
+      // (asked in any case: a step may note there that its film runs)
+      if (S.lauf !== l || safe(() => s.fertig(S.c), false) || s.weiter || s.knoepfe) break;
+      if (await bis(() => s.fertig(S.c), 1)) break;
     }
     if (S.lauf !== l) return;
     S.tut = false;
@@ -485,10 +498,8 @@ export const GGEIN = (() => {
     S.k = k;
     S.zeig = !!zeig;
     S.L = GGEINLEKTION[k];
-    if (k === 'garten' && !uebungAn()) {
-      S.an = false;
-      return false;
-    }
+    // (all eight drafts taken: tried in the one that is on, and taken out again at the end)
+    if (k === 'garten' && !uebungAn()) S.vor.hier = GBAU.state.nid;
     if (k !== 'geniessen' && P.mode !== 'orbit') g.ansicht('vogel', { ganz: true });
     document.body.dataset.ggein = k;
     el.wand.hidden = false;
@@ -509,6 +520,8 @@ export const GGEIN = (() => {
     S.flug = null;
     const s = schritt();
     if (s.beginn) safe(() => s.beginn(S.c, H));
+    // (two buttons to choose from: the mouse is needed again)
+    if (s.knoepfe && document.pointerLockElement) safe(() => (HUD.unlock ? HUD.unlock() : document.exitPointerLock()));
     S.html = '';
     male();
     lege();
@@ -548,6 +561,11 @@ export const GGEIN = (() => {
     document.body.dataset.ggein = '';
     el.wand.hidden = true;
     lichtZurueck(V);
+    if (V.hier && g) {
+      safe(() => g.arm(null));
+      for (const it of GBAU.state.items.filter(q => q.id >= V.hier)) safe(() => GBAU.remove(it.id));
+      g.neu();
+    }
     if (V.uebung && g) {
       safe(() => g.arm(null));
       if (behalten) safe(() => GBAU.draftName(V.uebung, 'Mein erster Garten'));
@@ -647,7 +665,7 @@ export const GGEIN = (() => {
     return GGEINFILM.spiele({
       wege: Object.entries(RN.LEKTION).map(([k, L]) => [
         k,
-        k === 'garten' ? 'Garten gestalten' : k === 'werkstatt' ? 'Werkstatt planen' : L.name,
+        k === 'garten' ? 'Garten planen' : k === 'werkstatt' ? 'Werkstatt planen' : L.name,
         k === 'geniessen' ? 'Hineingehen und hinsetzen' : 'Schritt für Schritt probieren',
       ]),
       wahl: k => {

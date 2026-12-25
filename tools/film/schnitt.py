@@ -22,11 +22,11 @@ SZENEN = [('tor', 0, 231), ('oben', 231, 345), ('haus', 345, 459), ('wandelalt',
 # how many pictures a dissolve takes (else a cut); at most 16, half of it on each side
 WEICH = {231: 16, 345: 6, 459: 10, 687: 14, 915: 12, 972: 12, 1029: 12, 1086: 14, 1143: 16, 1200: 16, 1257: 14, 1428: 8, 1542: 14, 1770: 16}
 WELLE = (506, 600)  # the garden of today turns into the other one, outwards from the fire circle
-# text, from, to, kind: 'gross' in the middle, 'klein' at the lower left; a list of (word, from) for a line that comes word by word
+# text, from, to, kind: 'gross' in the middle, 'oben' in the sky, 'klein' at the lower left; a list of (word, from) for a line that comes word by word
 TITEL = [('Der Garten bei Ratscher', 26, 200, 'gross'), ('Holzhaus', 347, 373, 'klein'), ('Bungalow', 375, 401, 'klein'), ('Werkstatt', 403, 429, 'klein'), ('Garage', 431, 457, 'klein'),
          ('So könnte er werden', 566, 680, 'klein'), ('Rosenbogen', 921, 968, 'klein'), ('Bachgarten', 978, 1025, 'klein'), ('Familiengarten', 1035, 1082, 'klein'),
          ('Frühling', 1093, 1138, 'klein'), ('Herbst', 1151, 1195, 'klein'), ('Winter', 1208, 1252, 'klein'), ('Eure Werkstatt', 1270, 1360, 'klein'), ('Vom Block zum Brett', 1436, 1534, 'klein'),
-         ([('Planen', 1800), ('Bauen', 1828), ('Genießen', 1855)], 1800, 1962, 'gross')]
+         ([('Planen', 1800), ('Bauen', 1828), ('Genießen', 1855)], 1800, 1962, 'oben')]
 # the voice: piece of hans.mp3 (from, to) → where it begins in the film (s)
 STIMME = [(0.00, 2.05, 3.0), (3.40, 5.05, 10.0), (5.82, 10.15, 13.86), (11.10, 12.85, 19.2), (13.62, 16.70, 28.0), (17.35, 19.75, 32.5), (20.30, 22.62, 37.0), (23.38, 27.30, 43.7),
           (28.02, 30.30, 50.9), (30.78, 33.78, 54.6), (34.38, 37.82, 63.0), (38.42, 39.30, 72.0), (39.72, 40.50, 73.1), (40.76, 41.80, 74.2), (42.30, 43.65, 76.6)]
@@ -94,17 +94,17 @@ def punkte(bilder):
 
 class Titel:
     def __init__(self, ton):
-        self.f = {'gross': ImageFont.truetype(os.path.join(ton, 'schrift.ttf'), 58), 'klein': ImageFont.truetype(os.path.join(ton, 'schrift.ttf'), 34)}
+        self.f = {'gross': ImageFont.truetype(os.path.join(ton, 'schrift.ttf'), 58), 'klein': ImageFont.truetype(os.path.join(ton, 'schrift.ttf'), 34)}; self.f['oben'] = self.f['gross']
         self.lager = {}
 
     def bild(self, text, art, dx=0, breite=0):
         key = (text, art, dx, breite)
         if key not in self.lager:
             f = self.f[art]; x0, y0, x1, y1 = f.getbbox(text); w, h = x1 - x0, 90
-            x = int((B - (breite or w)) / 2 + dx) if art == 'gross' else 60
-            y = int(H * 0.40) if art == 'gross' else H - 104
+            x = 60 if art == 'klein' else int((B - (breite or w)) / 2 + dx)
+            y = {'gross': int(H * 0.38), 'oben': int(H * 0.13), 'klein': H - 104}[art]
             a = Image.new('L', (B, H), 0); ImageDraw.Draw(a).text((x - x0, y), text, font=f, fill=255); a = np.asarray(a)
-            s = cv2.GaussianBlur(a, (0, 0), 9 if art == 'gross' else 6); s = cv2.max(cv2.convertScaleAbs(s, alpha=1.5), cv2.convertScaleAbs(cv2.GaussianBlur(a, (0, 0), 2), alpha=0.8))
+            s = cv2.GaussianBlur(a, (0, 0), 6 if art == 'klein' else 11); s = cv2.max(cv2.convertScaleAbs(s, alpha=1.5), cv2.convertScaleAbs(cv2.GaussianBlur(a, (0, 0), 2), alpha=0.8))
             ys, xs = np.where(s > 2); k = (max(0, ys.min()), ys.max() + 1, max(0, xs.min()), xs.max() + 1)
             self.lager[key] = (a[k[0]:k[1], k[2]:k[3]], s[k[0]:k[1], k[2]:k[3]], k)
         return self.lager[key]
@@ -118,11 +118,11 @@ class Titel:
                 luft = 44; W = [self.f[art].getbbox(w)[2] - self.f[art].getbbox(w)[0] for w, _ in text]; ganz = sum(W) + luft * (len(W) - 1); worte = []; dx = 0
                 for (w, t), b in zip(text, W): worte.append((w, t, dx, ganz)); dx += b + luft
             for w, t, dx, breite in worte:
-                k = min(aus, weich((n - t) / (16 if art == 'gross' else 7)))
+                k = min(aus, weich((n - t) / (7 if art == 'klein' else 16)))
                 if k <= 0: continue
                 a, s, (y0, y1, x0, x1) = self.bild(w, art, dx, breite)
                 im = im.copy() if im.flags.owndata is False or im.base is not None else im
-                t = im[y0:y1, x0:x1]; t = misch_maske(t, np.full_like(t, 14), cv2.convertScaleAbs(s, alpha=0.55 * k)); im[y0:y1, x0:x1] = misch_maske(t, np.full_like(t, (236, 246, 252)), cv2.convertScaleAbs(a, alpha=k))
+                t = im[y0:y1, x0:x1]; t = misch_maske(t, np.full_like(t, 14), cv2.convertScaleAbs(s, alpha=(0.55 if art == 'klein' else 0.7) * k)); im[y0:y1, x0:x1] = misch_maske(t, np.full_like(t, (236, 246, 252)), cv2.convertScaleAbs(a, alpha=k))
         return im
 
 
@@ -133,6 +133,7 @@ def szene_bild(b, welle, name, n):
     alt = b('wandelalt', n)
     if n < WELLE[0]: return alt
     k = (n - WELLE[0]) / (WELLE[1] - WELLE[0]); R = -3 + 66 * weich(min(1, k)) ** 1.25
+    if not welle: return misch(alt, b('wandel', n), weich(k))
     m, rand = welle(n, R, 5.0)
     im = misch_maske(alt, b('wandel', n), m)
     return cv2.add(im, cv2.merge([cv2.convertScaleAbs(rand, alpha=0.55), cv2.convertScaleAbs(rand, alpha=0.85), rand])) if k < 1 else im
@@ -159,7 +160,7 @@ def ton(quellen, aus):
     F.append(f"[0:a]aformat=sample_rates=48000:channel_layouts=mono,highpass=f=70,acompressor=threshold=-20dB:ratio=2.2:attack=8:release=140:makeup=1.6,asplit={len(STIMME)}" + ''.join(f'[v{i}]' for i in range(len(STIMME))))
     for i, (a, b, t) in enumerate(STIMME): F.append(f'[v{i}]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={b - a - 0.09:.3f}:d=0.09,adelay={round(t * 1000)}:all=1[w{i}]')
     F.append(''.join(f'[w{i}]' for i in range(len(STIMME))) + f'amix=inputs={len(STIMME)}:normalize=0,apad=whole_dur=80.4,aformat=channel_layouts=stereo,asplit=2[sprache][seite]')
-    F.append('[1:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:80.4,afade=t=in:d=0.6,afade=t=out:st=75.6:d=4.6,volume=0.62[m0];[m0][seite]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=620:makeup=1[musik]')
+    F.append('[1:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:80.4,afade=t=in:d=0.6,afade=t=out:st=75.6:d=4.6,volume=0.58[m0];[m0][seite]sidechaincompress=threshold=0.025:ratio=3:attack=90:release=800:makeup=1[musik]')
     for i, (f, a, b, laut) in enumerate(da): F.append(f'[{i + 2}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:{b - a:.2f},afade=t=in:d=1.4,afade=t=out:st={b - a - 1.8:.2f}:d=1.8,volume={laut},adelay={round(a * 1000)}:all=1[n{i}]')
     F.append('[sprache][musik]' + ''.join(f'[n{i}]' for i in range(len(da))) + f'amix=inputs={2 + len(da)}:normalize=0,atrim=0:80.4,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[aus]')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *E, '-filter_complex', ';'.join(F), '-map', '[aus]', aus], check=True)
@@ -169,7 +170,7 @@ def main():
     arg = [a for a in sys.argv[1:] if not a.startswith('--')]; opt = sys.argv[1:]
     bilder, quellen, aus = arg[:3]; os.makedirs(aus, exist_ok=True)
     if '--ton' in opt: return ton(quellen, os.path.join(aus, 'ton.wav'))
-    b = Bilder(bilder, '--notfall' in opt); welle = Welle(punkte(bilder)); titel = Titel(quellen)
+    b = Bilder(bilder, '--notfall' in opt); P = punkte(bilder); welle = Welle(P) if P['bilder'] else None; titel = Titel(quellen)
     if '--bild' in opt:
         for n in map(int, arg[3].split(',')): cv2.imwrite(os.path.join(aus, f'probe_{n:05d}.jpg'), filmbild(b, welle, titel, n), [cv2.IMWRITE_JPEG_QUALITY, 88])
         return print('missing', len(b.fehlt), b.fehlt[:6])
