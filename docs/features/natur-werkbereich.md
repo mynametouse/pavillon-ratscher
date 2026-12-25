@@ -9,7 +9,7 @@ aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebnis
 - **1 Auswählen:** fünf fertige Werkstätten, alle hinten am Südrand, die Garage gehört immer dazu. Ein Klick stellt sie in den eigenen Garten, geliehen: gespeichert wird erst mit „Das ist unsere Werkstatt“. Dazu Ausstattung (Heute,
   Schneller, Mit Fräse), das Ziel (Bretter im Jahr, wie viele Leute, welche Größe), fünf Blicke, „So ist es heute“, Kosten zum Bauen und für Geräte, Minuten und Kosten je Brett, was im Weg ist.
 - **2 Hallenplan:** der Grundriss so herum, wie man davor steht (Hof unten, Hecke oben). Drei Ebenen: Weg des Holzes mit Nummern, Lager und Wände, Strom Luft Wärme. Ein Klick auf einen Platz fliegt hin; Dach und Wände sind solange ab.
-- **3 Aufbauen:** sechs oder sieben Etappen mit Tagen und Leuten, einzeln oder der Reihe nach; dazu der Halle beim Bauen zusehen (mit Menschen, `gg/gg_schau.js`).
+- **3 Aufbauen:** sechs oder sieben Etappen mit Tagen und Leuten, einzeln oder im Schnelldurchlauf; seit V45 mit Menschen, von Anfang bis Ende (`docs/features/natur-aufbau.md`).
 - **4 Arbeiten:** „Vom Block zum Brett“ spielt an den Maschinen dieser Halle, die Wege gehen durch die Tore. Tafel: Minuten, Kosten, Arbeitstage im Jahr für jede Ausstattung.
 - **Eigene Stände** lassen sich speichern und wieder aufstellen, auch mit allem, was man seither darin verschoben hat.
 
@@ -17,7 +17,7 @@ aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebnis
 |---|---|---|---|
 | Klein anfangen | Unterstand und Garage umgesetzt, Hof davor | 850 … 2.400 € | nein, zu eng |
 | Offene Scheune | 9,5 × 5,5 m, vorn und seitlich offen | 3.600 … 8.200 € | ja |
-| L-Form mit Hof | 9 × 5,5 m und Hofdach 5,4 × 4 m | 7.900 … 14.300 € | ja |
+| L-Form mit Hof | 9 × 5,5 m und Hofdach 5,4 × 4 m | 8.200 … 14.900 € | ja |
 | Halle mit Giebeldach | 10 × 5,5 m | 6.300 … 12.500 € | ja |
 | Lange Halle | 11 × 5,5 m | 6.300 … 12.700 € | ja |
 
@@ -57,5 +57,5 @@ Die Koordinaten: x nach rechts, y nach oben, Garagenplatte 0 … 4 × 0 … 4; R
 
 ## Offen
 
-- Menschen, die vom Tor kommen und beim Umsetzen der Garage helfen; Menschen, die im Film hereinkommen und gehen (V45).
+- Menschen, die im Film „Vom Block zum Brett“ hereinkommen und gehen.
 - Plätze direkt im Plan verschieben und sofort sehen, was es bringt.

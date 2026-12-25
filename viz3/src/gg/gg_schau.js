@@ -20,6 +20,7 @@ import { CHL, fsAdd, prepModel } from '../npc/npc_real.js';
 import { NPCS } from '../npc/npc.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { TREES } from '../garden/trees.js';
+import { BAUMLICHT } from '../garden/baum_licht.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
@@ -138,12 +139,13 @@ export const GGSCHAU = (() => {
     return Number.isFinite(z) ? z : 0;
   };
   // where material may lie and people may go: on the own ground, not in houses, water, planned things, walls, trunks
-  function frei(id, haus) {
+  // (ohne: planned things one walks into – a hall that is furnished: its walls are among the colliders)
+  function frei(id, haus, ohne) {
     const site = safe(() => GPLAN.site(), null) || { buildings: [], trees: [], boundary: null },
       H = site.buildings.filter(b => !haus || b.key !== haus).map(b => b.foot), // (echt-bauen umbau: haus – a building of today that is worked on)
       D = [];
     for (const it of GBAU.state.items) {
-      if (it.id === id) continue;
+      if (it.id === id || (ohne && ohne.has(it.id))) continue;
       const B = safe(() => GBAU.built(it), null);
       if (B && (!B.facts.flaeche || GBKAT.wasser(it.typ))) D.push(GBREGELN.corners(it, GBREGELN.wallRect(B)));
     }
@@ -151,6 +153,7 @@ export const GGSCHAU = (() => {
     for (const d of (window.GBBEST && window.GBBEST.dinge && safe(() => window.GBBEST.dinge(), [])) || [])
       if (d && !d.weg && !d.fehlt && d.r && d.r.hx < 4 && d.r.hy < 4)
         D.push(GBREGELN.corners({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]));
+    if (window.GGWBAU) D.push(...window.GGWBAU.reste()); // v45-aufbau: what lies about from the film before
     const polys = [...H, ...D].map(p => ({
         p,
         x0: Math.min(...p.map(q => q[0])) - 0.4,
@@ -186,7 +189,8 @@ export const GGSCHAU = (() => {
     };
   }
   // houses and crowns that may stand between the camera and the site: [x0, x1, y0, y1, z0, z1]
-  function hindernis(id, haus) {
+  // (bei: { x, y } – round this place, where it is no planned thing; ohne: planned things one looks into)
+  function hindernis(id, haus, bei, ohne) {
     const O = [],
       site = safe(() => GPLAN.site(), null);
     if (!haus && window.GGWAERME) haus = safe(() => window.GGWAERME.hausVon(id), null); // natur waerme: the house that is opened for the show
@@ -197,18 +201,21 @@ export const GGSCHAU = (() => {
         g = boden((Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2);
       O.push([Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y), g, g + h]);
     };
-    for (const b of site.buildings) if (!haus || b.key !== haus) kiste(b.foot, b.h * 0.93); // (echt-bauen umbau)
+    for (const b of site.buildings)
+      if ((!haus || b.key !== haus) && !(ohne && ohne.has(b.key))) kiste(b.foot, b.h * 0.93); // (echt-bauen umbau)
     // every tree and bush that is drawn near the site, as a round crown: [x, y, height, radius, until which phase, its index]
-    const it0 = GBAU.state.items.find(q => q.id === id) || { x: 0, y: 0 };
+    const it0 = bei || GBAU.state.items.find(q => q.id === id) || { x: 0, y: 0 };
     for (const K of Object.values(TREES))
       for (const [x, y, h, r, ph, i] of K.items) {
         if (Math.hypot(x - it0.x, y - it0.y) > 26 + r || (ph != null && (window.PHASE | 0) >= ph)) continue;
         if (i != null && window.GBBEST && window.GBBEST.baumWeg && window.GBBEST.baumWeg(i)) continue;
         const g = boden(x, y);
         O.push([x - r, x + r, y - r, y + r, g + (h > 4 ? h * 0.2 : 0), g + h * 1.03, 1]);
+        // (v45-aufbau: one sees through its leaves, not through its trunk – and the camera keeps away from it)
+        if (h > 4) O.push([x - 0.55, x + 0.55, y - 0.55, y + 0.55, g, g + h * 0.4]);
       }
     for (const it of GBAU.state.items) {
-      const B = it.id !== id && it.id !== haus && safe(() => GBAU.built(it), null);
+      const B = it.id !== id && it.id !== haus && !(ohne && ohne.has(it.id)) && safe(() => GBAU.built(it), null); // prettier-ignore
       if (B && !B.facts.flaeche && B.facts.first > 1.3)
         kiste(GBREGELN.corners(it, GBREGELN.wallRect(B)), B.facts.first);
     }
@@ -253,6 +260,7 @@ export const GGSCHAU = (() => {
           P.el = k.el;
           S.kam = { x: k.tgt[0], y: k.tgt[1], r: k.r, az: k.az, el: k.el };
         },
+        durch: (z, r) => Object.assign(BAUMLICHT.BLICK.value, { x: z[0], y: z[2], z: -z[1], w: r }), // v45-aufbau
         rand: () =>
           Object.assign(S.ui ? S.ui.rand() : { l: 0, r: 0, t: 0, b: 0 }, {
             W: stage.clientWidth,
@@ -264,7 +272,12 @@ export const GGSCHAU = (() => {
   // ---------------------------------------------------------------- start and end ----------------------------------------------------------------
   // echt-bauen umbau: besides the planned things of the draft, a rebuilding at a building of today (gg/gg_huelle_schau.js: L with its
   // own hooks haken, its focus fokus and zeig(on), which clears its place in the model and gives it back)
-  const lebt = i => GB3D.LIVE.get(i) || (window.GGHUSCHAU && window.GGHUSCHAU.L(i)) || undefined;
+  // v45-aufbau: … or a stage of the workshop that is built (gg/gg_werkbau.js)
+  const lebt = i =>
+    GB3D.LIVE.get(i) ||
+    (window.GGHUSCHAU && window.GGHUSCHAU.L(i)) ||
+    (window.GGWBAU && window.GGWBAU.L(i)) ||
+    undefined;
   const sicht = () => ({
     mode: P.mode,
     tgt: P.tgt.slice(),
@@ -361,8 +374,9 @@ export const GGSCHAU = (() => {
         name: S.name,
         punkt,
         ende: () => ende(),
-        selbst: window.GGMIT ? () => wechsle('selbst') : null,
+        selbst: window.GGMIT && !L2.kette ? () => wechsle('selbst') : null,
         trupp: truppVon(W),
+        kette: L2.kette || null, // v45-aufbau: one of several films, see gg/gg_werkbau.js
       });
       S.B.zu(o.schritt | 0);
     }
@@ -414,6 +428,16 @@ export const GGSCHAU = (() => {
     S.vor = vor;
     return starte(id, { art, schritt: i });
   }
+  // v45-aufbau: from one film straight to the next – the view of before is kept for the end
+  // (dazwischen: what is done while neither plays)
+  function weiter(id, o, dazwischen) {
+    const vor = S.vor,
+      ebenen = S.ebenen;
+    ende({ still: true });
+    if (dazwischen) safe(dazwischen);
+    Object.assign(S, { vor, ebenen });
+    return starte(id, o);
+  }
   function ende(o = {}) {
     if (!S.an) return false;
     const B = S.B,
@@ -429,6 +453,7 @@ export const GGSCHAU = (() => {
     S.ui = null;
     if (B) safe(() => B.ende());
     safe(() => GGMAHD.aus()); // natur-trupp
+    BAUMLICHT.BLICK.value.w = 0; // v45-aufbau
     S.B = null;
     if (S.L && S.L.zeig) safe(() => S.L.zeig(false)); // echt-bauen umbau
     S.L = null;
@@ -666,6 +691,7 @@ export const GGSCHAU = (() => {
     plan,
     truppVon,
     starte,
+    weiter,
     ende: () => ende(),
     wechsle,
     html,

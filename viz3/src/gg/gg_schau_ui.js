@@ -144,6 +144,9 @@ export const GGSCHUI = (() => {
       `<button type="button" class="gg-sq" data-s="zurueck" title="Schritt zurück (←)" aria-label="Schritt zurück">${ic('zurueck')}</button>` +
       `<button type="button" class="gg-sq gross" data-s="spiel" title="Abspielen, Pause (Leertaste)" aria-label="Abspielen">${ic('spiel', 17)}</button>` +
       `<button type="button" class="gg-sq" data-s="vor" title="Schritt weiter (→)" aria-label="Schritt weiter">${ic('vor')}</button>` +
+      (o.kette && o.kette.weiter
+        ? '<button type="button" class="gg-chip" data-s="etappe">Nächste Etappe</button>'
+        : '') + // v45-aufbau
       `<span class="gg-schau-nr"></span><span class="gg-schau-uhr" title="So weit wäre man dann (angenommen)" hidden></span>` +
       `<span class="gg-schau-tempo" role="group" aria-label="Tempo">${[1, 2, 4].map(k => `<button type="button" data-t="${k}" aria-pressed="${k === 1}">${k}×</button>`).join('')}</span>` +
       '<span class="gg-schau-luecke"></span>' +
@@ -193,7 +196,7 @@ export const GGSCHUI = (() => {
     }
     let uhrAlt = '';
     function uhrStand() {
-      const E = TR && TR.plan();
+      const E = TR && !o.kette && TR.plan(); // (one film of many has no days of its own)
       if (!E) return;
       const z = E.uhr(B.i, B.D && !B.fertig ? B.tf / B.D.dauer : 0),
         t = `<b>Tag ${z.tag}</b> ${z.text}`;
@@ -205,7 +208,8 @@ export const GGSCHUI = (() => {
     // what changes with a step
     function schritt() {
       const s = W.schritte[B.i];
-      q('[data-k="phase"]').textContent = s ? s.phase : o.name || W.name || '';
+      q('[data-k="phase"]').textContent =
+        (o.kette ? o.kette.kopf + ' · ' : '') + (s ? s.phase : o.name || W.name || '');
       q('[data-k="titel"]').textContent = s ? s.titel : 'Fertig';
       inhalt.innerHTML = s ? karteHtml(s, B.i, N, TR && TR.schritt(B.i)) : schlussHtml(W, TR && TR.plan().satz);
       inhalt.scrollTop = 0;
@@ -323,6 +327,7 @@ export const GGSCHUI = (() => {
       } else if (b.dataset.t) B.tempo(+b.dataset.t);
       else if (s === 'spiel') B.spiel();
       else if (s === 'vor') B.vor();
+      else if (s === 'etappe') o.kette.weiter();
       else if (s === 'zurueck') B.zurueck();
       else if (s === 'neu') {
         B.zu(0);

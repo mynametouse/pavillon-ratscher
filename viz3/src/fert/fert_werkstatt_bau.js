@@ -2,6 +2,7 @@
 // Falko, 25.12.2026, 13:06: „Und natürlich wollen wir auch hier wieder zuschauen können, wie das Ganze aufgebaut wird. Also wie eine bis mehrere Personen die Werkstatt aufbauen und einrichten …
 // Also auch die Zwischenschritte sollen gezeigt werden.“ The order in which it goes with little money: clear the ground, take down what is used again, floor, garage, hall, power, furnishing.
 //   FWBAU.etappen(W, stage)   [{ id, name, text, tage: days, leute }]
+//   FWBAU.kalender(W, stage)  { stage: [the first day, the last day] }
 //   FWBAU.stand(id)           what stands there after this stage: { frei: the ground is cleared, unterstand: today's lean-to is gone or has moved, garage: it has moved, maschinen: the machines
 //                             stand at their new places, teil(item): is this thing of the workshop there already }
 import { FWERKST } from './fert_werkstatt.js';
@@ -42,6 +43,17 @@ export const FWBAU = (() => {
     ];
   }
   const etappen = (W, st) => (W.alt ? umzug() : neubau(W, st)).map(([id, name, text, tage, leute]) => ({ id, name, text, tage, leute })); // prettier-ignore
+  // on which days: { stage: [first, last] }
+  function kalender(W, st) {
+    const K = {};
+    let t = 0;
+    for (const e of etappen(W, st)) {
+      const ab = Math.floor(t + 1e-6) + 1;
+      t += e.tage;
+      K[e.id] = [ab, Math.max(ab, Math.ceil(t - 1e-6))];
+    }
+    return K;
+  }
   function stand(id) {
     const n = REIHE.indexOf(id),
       nach = k => n >= REIHE.indexOf(k);
@@ -59,5 +71,5 @@ export const FWBAU = (() => {
       },
     };
   }
-  return { REIHE, etappen, stand };
+  return { REIHE, etappen, kalender, stand };
 })();

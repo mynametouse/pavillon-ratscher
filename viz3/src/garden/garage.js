@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { scene, V } from '../core/head.js';
-import { ANISO, dimIndoor, patchSV, plain } from '../core/assets.js';
+import { ANISO, dimIndoor, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { B, beam, bldBegin, bldEnd, BUILD, COL, cyl, LAGE9, PHN, phase, tagPh, WALK } from '../core/geo.js';
@@ -649,14 +649,18 @@ scene.add(INHALT);
 // natur-haus2: the small things in and round it, the traces of the years (garden/details_haus2.js); they stand and go with this garage
 const ALTB = { c: LAGE.nach(0, 0), az: LAGE.az(90) }; // its corner and the heading of its x axis: where its seat, its radio and its lantern are
 garageDinge({ Z0, HW, WB, col, b: ALTB });
-// natur-haus2: what it stands on where a draft puts it – a concrete base like the slab, which stays where it is (Falko, 20.12.2026: „das Betonfundament der
-// Garage aber nicht“). A finger's breadth smaller than the slab and a hair lower, so that nothing flickers where the two lie in each other
+// natur-haus2: what it stands on where a draft puts it, for the slab stays where it is (Falko, 20.12.2026: „das Betonfundament der Garage aber nicht“). A finger's
+// breadth smaller than the slab and a hair lower, so that nothing flickers where the two lie in each other. v45-aufbau: kerb stones round paving slabs of half a metre,
+// as two people can lay it (fert/fert_werkstatt_bau.js, gg/gg_werkbau.js) – no block of concrete
 const SOCKEL = new THREE.Group(),
   SOCKELW = WALK.length;
 SOCKEL.userData.platte = true;
 SOCKEL.visible = false;
 scene.add(SOCKEL);
-B(-0.14, 4.14, -0.14, 4.14, -0.35, Z0 - 0.003, MAT.conc, { parent: SOCKEL, walk: 'stone', col: false, noMerge: true });
+const PLATTEN = pbrMat('pavers', { fallback: 0x9c968a, nrm: 0.9, rough: 1.1 }),
+  RAND = { parent: SOCKEL, col: false, noMerge: true };
+B(-0.06, 4.06, -0.06, 4.06, 0.095, Z0 - 0.003, PLATTEN, { parent: SOCKEL, walk: 'stone', col: false, noMerge: true, cast: false, grain: 'x' }); // prettier-ignore
+for (const [x0, x1, y0, y1] of [[-0.14, -0.06, -0.14, 4.14], [4.06, 4.14, -0.14, 4.14], [-0.06, 4.06, -0.14, -0.06], [-0.06, 4.06, 4.06, 4.14]]) B(x0, x1, y0, y1, -0.35, Z0 - 0.003, MAT.conc, RAND); // prettier-ignore
 phase(null);
 const ALTG = new THREE.Group();
 ALTG.name = 'garage-alt';
@@ -672,6 +676,7 @@ if (LAGE.an) for (const e of ALTC) e[9] = LAGE9;
 const INHALTC = new Set(COL.slice(INHALT0.col).filter(e => e[0] > 0.09 && e[1] < 3.91 && e[2] > 0.09 && e[3] < 3.91)),
   INHALTG = [];
 ALTG.traverse(o => /^garage:(regale|gross|klein)$/.test(o.userData.haus2 || '') && INHALTG.push([o, o.parent]));
+ALTW.splice(0, 4, -0.14, 4.14, -0.14, 4.14); // (one walks on the kerb stones too)
 ALTW[6] = 1e9; // (no floor as long as it stands on the slab)
 // ---- natur-haus2 (Falko, 23.12.2026: „grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“): as long as the garden of
 // today is shown this one is the garage – also where a draft of the planner moves or turns it: walls, leaves, shelves and everything in them, lamp, seat,
@@ -1085,6 +1090,9 @@ export const GARAGE = {
     return [...altW(0.55, 3.86), Z0 + 1.36];
   },
   Z0,
+  HW,
+  stoff: { dach: ROOF0, blech: PAINT, innen: wallIn, weiss: TRIM, stahl: MAT.galv, platten: PLATTEN, rand: MAT.conc }, // v45-aufbau: what its sheets and bars are made of
+  sockel: SOCKEL,
   OP,
   LEAF,
   // garten-umbau (V21u): the garage in a draft of the garden (gbau/gb_bestand.js, after every change): '' as it is; 'weg' taken down –

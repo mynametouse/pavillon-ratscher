@@ -110,7 +110,8 @@ export const WLOESEN = (() => {
       m.receiveShadow = me.receiveShadow;
       m.renderOrder = me.renderOrder;
       m.visible = me.visible;
-      m.userData = Object.assign({}, me.userData, { wsOrt: undefined, noMerge: true, wsStueck: true });
+      // (fort: the building it comes from may be hidden just now, a piece comes and goes by its own group – v45-aufbau: the odds and ends stayed away for good)
+      m.userData = Object.assign({}, me.userData, { wsOrt: undefined, noMerge: true, wsStueck: true, fort: false });
       m.matrixAutoUpdate = false;
       m.matrix.copy(INV).multiply(me.matrixWorld);
       g.add(m);
