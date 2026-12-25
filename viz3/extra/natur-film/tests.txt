@@ -1,0 +1,18 @@
+# natur-film: die Bilder des Einführungsfilms, auf siebzehn Rechner verteilt (viz3/test/film_intro.py); kein Test, nur auf feat/natur-film
+film_intro:teil1/17
+film_intro:teil2/17
+film_intro:teil3/17
+film_intro:teil4/17
+film_intro:teil5/17
+film_intro:teil6/17
+film_intro:teil7/17
+film_intro:teil8/17
+film_intro:teil9/17
+film_intro:teil10/17
+film_intro:teil11/17
+film_intro:teil12/17
+film_intro:teil13/17
+film_intro:teil14/17
+film_intro:teil15/17
+film_intro:teil16/17
+film_intro:teil17/17
