@@ -1,0 +1,11 @@
+# natur-film2: einzelne Bilder des Einführungsfilms neu; kein Test, nur auf feat/natur-film2
+film_intro:tor/0-37
+film_intro:tor/38-75
+film_intro:tor/76-113
+film_intro:tor/114-151
+film_intro:tor/152-187
+film_intro:rosen/941-980
+film_intro:bach/964-1000
+film_intro:bach/1001-1037
+film_intro:familie/1021-1057
+film_intro:familie/1058-1094
