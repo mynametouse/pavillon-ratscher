@@ -239,8 +239,6 @@ export const GGFENSTER = (() => {
     if (GG.ansichtNow() === 'plan' && H.width >= 1000) l = Math.max(l, 324);
     if (H.width - l - r < 200) l = r = 12;
     // (signs instead of words in the lever, two lines for the hint)
-    // (natur-geniessen: „Garten genießen“ stands in it too – first it says „Genießen“)
-    merkeAn('ggknapp', H.width - l - r < 610);
     merkeAn('ggschmal', H.width - l - r < 540);
     // (half of the lever, the legend of the place finder and a gap at each side of the middle)
     merkeAn('ggleg', H.width - l - r < ((GG.el.hebel && GG.el.hebel.offsetWidth) || 324) + 324);
@@ -370,8 +368,7 @@ export const GGFENSTER = (() => {
       S.eng = S.klein = false;
       S.falt = null;
       if (!(d && d.on)) S.seite = 'rechts';
-      for (const k of ['ggeig', 'ggfl', 'gglinks', 'ggrechts', 'ggknapp', 'ggschmal', 'ggleg'])
-        document.body.dataset[k] = '';
+      for (const k of ['ggeig', 'ggfl', 'gglinks', 'ggrechts', 'ggschmal', 'ggleg']) document.body.dataset[k] = '';
     });
     KERN.on('gg:ansicht', () => (S.frag = !!(GG.on && GG.sel)));
   });

@@ -663,7 +663,6 @@ export const GG = (() => {
     G.el.hebel.addEventListener('click', e => {
       if (e.target.closest('[data-hilfe]')) return pop('hilfe');
       if (e.target.closest('[data-nur]')) return void (window.GGNUR && window.GGNUR.setze(true)); // natur-menue
-      if (e.target.closest('[data-genuss]')) return void (window.GGGENUSS && window.GGGENUSS.start()); // natur-geniessen
       const b = e.target.closest('[data-v]');
       if (b) ansicht(b.dataset.v, { ganz: b.dataset.v === ansichtNow() });
     });
@@ -707,6 +706,24 @@ export const GG = (() => {
     if (api.bibliothek.bind) api.bibliothek.bind(G.el.bib);
     if (api.eigenschaften.bind) api.eigenschaften.bind(G.el.eig);
   }
+  // v44-werk (Falko, 25.12.2026, 14:34: „… mit wunderbaren Erlebnissen und stimmiger Steuerung und klaren Funktionen die gemeinsam gut integriert sind“): what one does stands at the
+  // top, always in the same place – the garden, the workshop, enjoying it; how one looks at it stands below, what one chooses at the left, what is chosen at the right
+  function bereiche() {
+    const w = window.GGWB,
+      // (the sheet „Fertigung“ belongs to the workshop as well)
+      an = (w && w.an) || (window.GGFERTIGUNG && window.GGFERTIGUNG.U.an) ? 'werkstatt' : 'garten';
+    return `<span class="gg-bereiche" role="group" aria-label="Bereich">${[
+      ['garten', 'Garten', 'Bäume, Beete, Wege, Bauten und Möbel planen', true],
+      ['werkstatt', 'Werkstatt', 'Eure Werkstatt auswählen, einrichten, aufbauen und darin arbeiten', !!w],
+      ['geniessen', 'Genießen', 'Hindurchgehen und alles benutzen, ohne Menüs (L)', !!window.GGGENUSS],
+    ]
+      .filter(q => q[3])
+      .map(
+        ([k, n, t]) =>
+          `<button type="button" class="gg-ber${k === an ? ' on' : ''}" data-bereich="${k}"${k === 'geniessen' ? ' data-genuss' : ''} aria-pressed="${k === an}" title="${t}">${n}</button>`
+      ) // prettier-ignore
+      .join('')}</span>`;
+  }
   function renderTop() {
     const e = GBAU.state.entw,
       S = summe(),
@@ -714,7 +731,7 @@ export const GG = (() => {
       nw = H.filter(h => h.lv === 'warn').length,
       // natur-ordnung: only the drafts that hold something, and the one shown
       used = GBAU.ALLE.filter(k => GBAU.draftUsed(k) || k === e.cur);
-    let h = `<button type="button" class="gg-sq" data-gg="menu" title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)" aria-label="Menü">${ic('menu')}</button><b class="gg-ttl">Garten planen</b><span class="gg-sep"></span><span class="gg-mono gg-nh">Entwurf</span><span class="gg-entw" role="group" aria-label="Entwurf">`;
+    let h = `<button type="button" class="gg-sq" data-gg="menu" title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)" aria-label="Menü">${ic('menu')}</button>${bereiche()}<span class="gg-sep"></span><span class="gg-mono gg-nh">Entwurf</span><span class="gg-entw" role="group" aria-label="Entwurf">`;
     for (const k of used) {
       const nm = GBAU.draftName(k),
         cur = k === e.cur;
@@ -722,7 +739,7 @@ export const GG = (() => {
     }
     h += `<button type="button" class="gg-chip sm" data-gg="entwplus" title="Entwurf: neu, kopieren, benennen, leeren" aria-label="Entwürfe verwalten">${ic('plus', 12)}</button></span>`;
     // v43-vor: Claude's proposals, each to be seen in the garden with one click (gg/gg_vor.js)
-    if (window.GGVOR)
+    if (window.GGVOR && !(window.GGWB && window.GGWB.an))
       h += `<button type="button" class="gg-chip gg-vorknopf${window.GGVOR.an ? ' on' : ''}" data-gg="vorschlaege" aria-pressed="${window.GGVOR.an}" title="Ideen für euren Garten: anklicken und sofort ansehen">${ic('idee')}<span>Vorschläge</span></button>`;
     h += `<span class="gg-sp"></span><button type="button" class="gg-sq" data-gg="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"${G.hist.length || unterwegs ? '' : ' disabled'}>${ic('undo')}</button><button type="button" class="gg-sq" data-gg="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"${G.redo.length ? '' : ' disabled'}>${ic('redo')}</button><span class="gg-sep"></span>`;
     // natur-ordnung: in the bar itself only the season with the clock (one place for time and light); every other button of a module stands in the window
@@ -774,10 +791,6 @@ export const GG = (() => {
             `<button type="button" class="gg-seg${k === v ? ' on' : ''}" data-v="${k}" aria-pressed="${k === v}" title="${VNAME[k]} (Tab wechselt die Ansicht)">${ic(k)}${VNAME[k]}</button>`
         )
         .join('') +
-        // natur-geniessen: into the garden as it is planned, everything in use, no menus (gg/gg_geniessen.js)
-        (window.GGGENUSS
-          ? `<button type="button" class="gg-genuss" data-genuss title="Hindurchgehen und alles benutzen, ohne Menüs (L)">${ic('blatt', 16)}<span><span class="lang">Garten </span><span class="wort">genießen</span></span></button>`
-          : '') +
         // garten-klar: gestures and keys of this view on demand (they stood as permanent text before)
         // natur-menue: everything but the garden away, with one click or the key G
         `<button type="button" class="gg-sq sm gg-nurknopf" data-nur title="Nur der Garten: alle Menüs ausblenden (G)" aria-label="Nur der Garten: alle Menüs ausblenden">${ic('eye', 16)}</button>` +
@@ -1265,6 +1278,19 @@ export const GG = (() => {
     if (kn) {
       const k = G.knoepfe.find(q => q.id === kn.dataset.knopf);
       if (k) safe(() => k.klick());
+      return neu();
+    }
+    // v44-werk: the three areas
+    const ber = e.target.closest('[data-bereich]');
+    if (ber) {
+      const k = ber.dataset.bereich;
+      if (k !== 'geniessen' && window.GGFERTIGUNG && window.GGFERTIGUNG.U.an) window.GGFERTIGUNG.zeige(false);
+      if (k === 'geniessen') window.GGGENUSS.start();
+      else if (k === 'werkstatt') window.GGWB.an || window.GGWB.oeffne();
+      else {
+        if (window.GGWB && window.GGWB.an) window.GGWB.zu();
+        if (window.GGVOR && window.GGVOR.an) window.GGVOR.zu();
+      }
       return neu();
     }
     const b = e.target.closest('[data-gg]');

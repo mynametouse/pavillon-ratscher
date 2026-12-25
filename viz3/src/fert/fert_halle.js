@@ -1168,6 +1168,8 @@ export const FHALLE = (() => {
   // on both sides, else on one
   function andere(t, p) {
     const R = hindernisse(p).R,
+      // (v44-werk: never behind a wall: one would walk round the house to fetch it)
+      wand = (p.sperr || []).filter(q => min(q.w, q.d) < 0.2).flatMap(q => streifen(q, [-q.w / 2, q.w / 2, -q.d / 2, q.d / 2])), // prettier-ignore
       l = FWAGEN.MASS.bretter.l / 2 + 0.03,
       b = FWAGEN.MASS.bretter.w / 2 + 0.03,
       L = [];
@@ -1182,6 +1184,7 @@ export const FHALLE = (() => {
             P = { x: w[0], y: w[1], az: t.az },
             [k] = streifen(P, [-hx, hx, -hy, hy]);
           if (R.some(q => trifft(k, q, 0.02)) || t.RB.some(c => verdeckt(c, [...k, 1]))) continue;
+          if (wand.some(q => quert(w, [t.x, t.y], q))) continue;
           const s = [1.3, -1.3].filter(d => {
             const [m] = streifen(P, az ? [min(0, d), max(0, d), -MANN, MANN] : [-MANN, MANN, min(0, d), max(0, d)]);
             return !R.some(q => !(q[4] < 0.15) && trifft(m, q, 0));

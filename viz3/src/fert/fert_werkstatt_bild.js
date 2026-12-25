@@ -1,7 +1,7 @@
 // ===================== V44: the plan of a ready-made workshop as a drawing (FWBILD, pure) =====================
 // Falko, 25.12.2026, 13:06: „… so ein Werkstatthallenplan. Also wie wirklich im Detail in der Werkstatt die Werkstatt ausgestattet ist, wie die Laufrichtungen sind, ja, das auch, aber auch wie sonst
 // die Aufbewahrung läuft, wo Material lagert und all das. Auch Verbrauchsmaterialien, wo was sinnvoll trocknet, wie die Wände genutzt werden können, die Decken und so weiter“
-// Up is the garden (the drawing's up). Classes fv-… as the five plans of V42 (css/gg_fertigung_vorschlag.css), wb-… beside them (css/gg_werkbereich.css).
+// Turned as one stands before it: the yard with the gate is below, the hedge in the south above, the garage of the long hall at the left. Classes fv-… as the five plans of V42 (css/gg_fertigung_vorschlag.css), wb-… beside them (css/gg_werkbereich.css).
 //   FWBILD.svg(W, stage, Q, moebel, { ebene, ort })   Q: FWERKST.plan      ebene: 'weg' the way of the wood | 'lager' what hangs and is stored | 'strom' power, air, heat      ort: the chosen place
 //   FWBILD.liste(W, stage, F, moebel, ebene)          [{ nr, ort, name, text }] the lines beside it
 import { FHALLE } from './fert_halle.js';
@@ -79,10 +79,10 @@ export const FWBILD = (() => {
       y0 = min(...alle.map(r => r[2])) - 0.35,
       y1 = max(...alle.map(r => r[3])) + 0.35,
       S = 46,
-      X = x => (x - x0) * S,
-      Y = y => (y1 - y) * S,
+      X = x => (x1 - x) * S,
+      Y = y => (y - y0) * S,
       Z = [],
-      rect = (r, k, rx = 0, a = '') => Z.push(`<rect class="${k}" x="${f1(X(r[0]))}" y="${f1(Y(r[3]))}" width="${f1((r[1] - r[0]) * S)}" height="${f1((r[3] - r[2]) * S)}"${rx ? ` rx="${rx}"` : ''}${a}/>`), // prettier-ignore
+      rect = (r, k, rx = 0, a = '') => Z.push(`<rect class="${k}" x="${f1(X(r[1]))}" y="${f1(Y(r[2]))}" width="${f1((r[1] - r[0]) * S)}" height="${f1((r[3] - r[2]) * S)}"${rx ? ` rx="${rx}"` : ''}${a}/>`), // prettier-ignore
       text = (x, y, t, k, a = 'middle') => Z.push(`<text class="${k}" x="${f1(x)}" y="${f1(y)}" text-anchor="${a}">${t}</text>`); // prettier-ignore
     Z.push(`<rect class="fv-rasen" width="${f1((x1 - x0) * S)}" height="${f1((y1 - y0) * S)}"/>`);
     // floors, the slabs for the cart, walls
@@ -140,11 +140,11 @@ export const FWBILD = (() => {
     // names of the rooms, one measure
     for (const b of W.bau) {
       const r = FWERKST.lege([-b.o.w / 2, b.o.w / 2, -b.o.d / 2, b.o.d / 2], b.m, b.w);
-      text((X(r[0]) + X(r[1])) / 2, Y(r[3]) - 5, `${b.name} ${(r[1] - r[0]).toLocaleString('de-DE')} × ${(r[3] - r[2]).toLocaleString('de-DE')} m`, 'fv-masst'); // prettier-ignore
+      text((X(r[0]) + X(r[1])) / 2, Y(r[2]) - 5, `${b.name} ${(r[1] - r[0]).toLocaleString('de-DE')} × ${(r[3] - r[2]).toLocaleString('de-DE')} m`, 'fv-masst'); // prettier-ignore
     }
     if (UNTER) text((X(UNTER[0]) + X(UNTER[1])) / 2, Y(UNTER[2]) - 5, 'Unterstand 6,8 × 2,5 m', 'fv-masst');
-    text(X(W.garage[0]), Y(W.garage[1] + 2) - 5, 'Garage 4 × 4 m', 'fv-masst');
-    text(X(x0) + 6, Y(y1) + 13, 'zum Garten', 'fv-klein', 'start');
+    text(X(W.garage[0]), Y(W.garage[1] - 2) - 5, 'Garage 4 × 4 m', 'fv-masst');
+    text(X(x1) + 7, Y(y1) - 7, '↓ zum Garten', 'fv-klein', 'start');
     return `<svg class="fv-plan" viewBox="0 0 ${f1((x1 - x0) * S)} ${f1((y1 - y0) * S)}" role="img" aria-label="Grundriss: ${W.name}">${Z.join('')}</svg>`; // prettier-ignore
   }
   return { svg, liste, orte, TUN, m: round };

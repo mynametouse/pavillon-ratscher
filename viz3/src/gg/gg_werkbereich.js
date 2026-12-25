@@ -12,6 +12,7 @@ import { $, BASE } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { BUILD } from '../core/geo.js';
 import { P } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
 import { GARAGE } from '../garden/garage.js';
@@ -26,6 +27,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBVOR } from '../gbau/gb_vor.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
+import { FBLOCK } from '../fert/fert_block.js';
 import { FVORSCHLAG } from '../fert/fert_vorschlag.js';
 import { FWERKST } from '../fert/fert_werkstatt.js';
 import { FWBILD } from '../fert/fert_werkstatt_bild.js';
@@ -50,14 +52,14 @@ export const GGWB = (() => {
     ['bauen', 'Aufbauen'],
     ['arbeiten', 'Arbeiten'],
   ];
-  // merk: { ziel: boards a year, leute, steht: { draft's letter: { id, st, ids, best, vor } }, eigene: [{ name, id, st, items, best }] }
+  // merk: { ziel: boards a year, leute, brett: 'klein' | 'mittel' | 'gross' the size it is reckoned with, steht: { draft's letter: { id, st, ids, best, vor } }, eigene: [{ name, id, st, items, best }] }
   const KS = SAVE.key('pav-gg-werkstatt-v1', {
     owner: 'gg-werkbereich',
     kind: 'json',
     def: null,
     check: v => v === null || (!!v && v.v === 1 && !!v.steht && Array.isArray(v.eigene)),
   });
-  const M = Object.assign({ v: 1, ziel: 1000, leute: 2, steht: {}, eigene: [] }, SAVE.get(KS) || {});
+  const M = Object.assign({ v: 1, ziel: 1000, leute: 2, brett: 'mittel', steht: {}, eigene: [] }, SAVE.get(KS) || {});
   const merke = () => SAVE.set(KS, M);
   const S = {
     an: false,
@@ -88,6 +90,17 @@ export const GGWB = (() => {
   }
   const pflanzen = () => (GBAU.geprobt ? S.pfl || [] : GPLAN.plannedGet());
   const stufeWege = st => (FABLAUF.STUFEN.find(q => q.id === st) || FABLAUF.STUFEN[0]).wege;
+  // what a board takes depends on its size: reckoned with one of the three of the shop, everything else as in „Fertigung“
+  const brett = () => FBLOCK.GROESSEN.find(g => g.id === M.brett) || FBLOCK.GROESSEN[1];
+  const aufgabe = wege => (({ l, b, h }) => Object.assign(K.E(wege), { B: Object.assign({}, K.Z.B, { l, b, h }) }))(brett()); // prettier-ignore
+  // … and the workshop is furnished for all they make: smoked, with a groove; engraved from the router on (a laser they have not got yet: until then its place stays free)
+  const alles = (B, st) =>
+    Object.assign({}, B, {
+      holz: 'raeucher',
+      gravur: FWERKST.stufe(st).gruppe === 'b' ? 'Ratscher' : '',
+      rille: true,
+      unten: 'schweizer',
+    });
   // ---------------------------------------------------------------- a workshop, worked out for this garden ----------------------------------------------------------------
   const eck = (r, f = LAGE.nach) => [[r[0], r[2]], [r[1], r[2]], [r[1], r[3]], [r[0], r[3]]].map(p => f(p[0], p[1])); // prettier-ignore
   const mitte = Q => Q.reduce((s, p) => [s[0] + p[0] / Q.length, s[1] + p[1] / Q.length], [0, 0]);
@@ -108,19 +121,24 @@ export const GGWB = (() => {
       [wx, wy] = LAGE.nach(x, y);
     return { typ: 'ding', x: wx, y: wy, az: LAGE.az(w + 90), o: { w: max(0.3, m[0]), d: max(0.3, m[2]), h: max(0.2, m[1]), moebel: [Object.assign({ d, x: 0, y: 0, az: 90 }, z ? { z } : {})] } }; // prettier-ignore
   }
-  // where a thing of today shall stand, as the change of a draft (mit: how far the lean-to it belongs to moves by itself)
-  function heute(key, p, mit = [0, 0]) {
+  // where a thing of today shall stand, as the change of a draft. neu: the lean-to's own change then – its things stand in its frame, so today's places are read out of the frame it has just now
+  // (another workshop may be shown) and laid into that one
+  function heute(key, p, neu) {
     if (!p) return { dx: 0, dy: 0, da: 0, weg: true };
-    const r = (GBBEST.rechtecke(key, null) || [])[0];
+    const r = (GBBEST.rechtecke(key, null) || [])[0],
+      B = BUILD.werkstatt,
+      g = GBBEST.basis('werkstatt') || { dx: 0, dy: 0, da: 0 };
     if (!r) return null;
-    const [x, y] = LAGE.nach(p[0], p[1]),
-      d = LAGE.az(p[2] + 90) - r.az;
-    return {
-      dx: x - r.c[0] - mit[0],
-      dy: y - r.c[1] - mit[1],
-      da: ((((d + 180) % 360) + 360) % 360) - 180,
-      weg: false,
-    };
+    const dreh = (x, y, a) => {
+        const w = (a * Math.PI) / 180;
+        return [x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w)];
+      },
+      q = dreh(r.c[0] - B.pivot[0] - B.dx, r.c[1] - B.pivot[1] - B.dy, g.da + neu.da - B.da),
+      c = [B.pivot[0] + g.dx + neu.dx + q[0], B.pivot[1] + g.dy + neu.dy + q[1]],
+      az = r.az + B.da - g.da - neu.da,
+      [x, y] = LAGE.nach(p[0], p[1]),
+      d = az - LAGE.az(p[2] + 90); // (a change turns counter-clockwise)
+    return { dx: x - c[0], dy: y - c[1], da: ((((d + 180) % 360) + 360) % 360) - 180, weg: false };
   }
   // what of the garden stands where the workshop comes: small things step aside to the nearest free spot, the rest is named and taken out
   function platzMachen(items, Z, ohne) {
@@ -190,21 +208,30 @@ export const GGWB = (() => {
       if (it) items.push(Object.assign(it, { was: 'Einrichtung', wand: true }));
     }
     const best = {};
-    const mit = W.alt ? LAGE.nach(W.alt[0], W.alt[1]).map((v, i) => v - LAGE.nach(0, 0)[i]) : [0, 0];
-    for (const [k, p] of Object.entries(Q.heute)) best[k] = heute(k, p, mit);
-    best.werkstatt = { dx: mit[0], dy: mit[1], da: 0, weg: !W.alt };
+    const o = LAGE.nach(0, 0),
+      m = W.alt ? LAGE.nach(W.alt[0], W.alt[1]) : o;
+    best.werkstatt = { dx: m[0] - o[0], dy: m[1] - o[1], da: 0, weg: !W.alt };
+    for (const [k, p] of Object.entries(Q.heute)) best[k] = heute(k, p, best.werkstatt);
     best.garage = Object.assign(GBBEST.garVon(-Q.garage[2], LAGE.nach(Q.garage[0], Q.garage[1])), { weg: false, frei: true }); // prettier-ignore
     for (const k of Object.keys(best)) if (!best[k]) delete best[k];
     return { items, best, moebel };
+  }
+  // one's own garden without the workshop that has been taken over: its things, and what stands today as it stood before
+  function ohne() {
+    const G = eigen(),
+      e = steht(),
+      ids = new Set(e ? e.ids : []),
+      best = Object.assign({}, G.best);
+    for (const k of (e && e.best) || [])
+      if (e.vor && e.vor[k]) best[k] = e.vor[k];
+      else delete best[k];
+    return { items: (G.items || []).filter(it => !ids.has(it.id)), best, ids };
   }
   async function rechne(id, st) {
     const n = ++S.laeuft,
       G = eigen(),
       e = steht(),
-      alt = new Set(e ? e.ids : []),
-      // (what the workshop of before has changed of today goes back first)
-      best = Object.assign({}, G.best);
-    if (e) for (const k of e.best || []) if (e.vor && e.vor[k]) best[k] = e.vor[k]; else delete best[k]; // prettier-ignore
+      { best, ids: alt } = ohne();
     let E;
     if (id.startsWith('eigen:')) {
       const o = M.eigene[+id.slice(6)];
@@ -217,8 +244,9 @@ export const GGWB = (() => {
     }
     const W = E.W,
       wege = stufeWege(E.st),
-      A = K.E(wege),
-      F = FVORSCHLAG.folge(A.B, wege, { E: A });
+      A = aufgabe(wege),
+      B = alles(A.B, E.st),
+      F = FVORSCHLAG.folge(B, wege, { E: Object.assign({}, A, { B }) });
     E.F = F;
     E.wege = wege;
     await luft();
@@ -239,9 +267,24 @@ export const GGWB = (() => {
     // its plan and what a board takes there
     E.plan = FWERKST.plan(W, E.st, wege, F);
     const da = W.bau.map(b => FWERKST.lege([-b.o.w / 2, b.o.w / 2, -b.o.d / 2, b.o.d / 2], b.m, b.w)).concat([FWERKST.lege([-2, 2, -2, 2], W.garage, W.garage[2])]); // prettier-ignore
-    E.V = FVORSCHLAG.bau({ E: A, stufe: E.st, plan: E.plan.plan, F, wahl: 'noetig', da: da.map(r => inMuehle(E.plan.P, r)), baum: [], vor: null }); // prettier-ignore
+    if (W.alt) da.push(FWERKST.unterstand(W));
+    E.A = A;
+    E.da = da.map(r => inMuehle(E.plan.P, r));
+    E.V = bilanz(E);
     E.eur = kosten(E);
     return E;
+  }
+  const bilanz = E => {
+    const q = A => FVORSCHLAG.bau({ E: A, stufe: E.st, plan: E.plan.plan, F: E.F, wahl: 'noetig', da: E.da, baum: [], vor: null }), // prettier-ignore
+      V = q(E.A);
+    // (the time for the board they reckon with, the machines for all that stands there)
+    return Object.assign(V, { eur: Object.assign({}, V.eur, { geraete: q(Object.assign({}, E.A, { B: alles(E.A.B, E.st) })).eur.geraete }) }); // prettier-ignore
+  };
+  function neuRechnen() {
+    if (!S.E) return;
+    S.E.A = aufgabe(S.E.wege);
+    S.E.V = bilanz(S.E);
+    S.E.eur = kosten(S.E);
   }
   // a rectangle of the drawing in the frame of the mill
   function inMuehle(M0, r) {
@@ -251,9 +294,11 @@ export const GGWB = (() => {
       L = [[r[0], r[2]], [r[1], r[3]]].map(([x, y]) => [(x - M0.x) * c - (y - M0.y) * s, (x - M0.x) * s + (y - M0.y) * c]); // prettier-ignore
     return [Math.min(L[0][0], L[1][0]), max(L[0][0], L[1][0]), Math.min(L[0][1], L[1][1]), max(L[0][1], L[1][1])];
   }
-  // what it costs: the building by the planner's own list, the garage's new ground, stove and flue, power; the machines by the list of the stage. [with one's own wood and second-hand, all bought new]
+  // what it costs: the building by the planner's own list, the garage's new ground, what stands along the walls (made from left-over wood or second-hand, or bought new), a distribution
+  // box; the machines by the list of the stage. [with one's own wood and second-hand, all bought new]
   const GARAGE_EUR = [390, 1060],
-    OFEN_EUR = [250, 600];
+    STROM_EUR = [100, 250],
+    SELBST = { holzofen: 260, holzkiste: 0, 'regal-stahl': 35, werkzeugwand: 25, 'regal-faecher': 20, besen: 15, stehleiter: 25, wanduhr: 10 }; // prettier-ignore
   function kosten(E) {
     const bau = [0, 0],
       ein = [0, 0],
@@ -261,13 +306,14 @@ export const GGWB = (() => {
     for (const it of E.items) {
       if (/^(ws|fert)-/.test(it.typ)) continue; // (machines and tables: the list of the stage has them)
       const q = GBLISTE.summe(GBAU.built({ id: -1, typ: it.typ, o: GBKAT.opts(it.typ, it.o) }));
-      dazu(/^(werkschuppen|platten)$/.test(it.typ) ? bau : ein, [q.eigen, q.alles]);
+      // (the slabs: those of the lean-to's floor and new chippings, or concrete ones bought – not natural stone)
+      if (it.typ === 'platten') dazu(bau, [5 * it.o.w * it.o.d, 22 * it.o.w * it.o.d]);
+      else if (it.typ === 'ding') dazu(ein, [SELBST[((it.o.moebel || [])[0] || {}).d] ?? q.alles, q.alles]);
+      else dazu(bau, [q.eigen, q.alles]);
     }
     dazu(bau, GARAGE_EUR);
-    dazu(bau, OFEN_EUR);
-    const V = E.V.eur;
-    dazu(ein, V.strom || [0, 0]);
-    return { bau, ein, geraete: V.geraete || [0, 0], alles: [bau[0] + ein[0], bau[1] + ein[1]] };
+    if (E.W.bau.length) dazu(ein, STROM_EUR);
+    return { bau, ein, geraete: E.V.eur.geraete || [0, 0], alles: [bau[0] + ein[0], bau[1] + ein[1]] };
   }
   // ---------------------------------------------------------------- shown in the garden ----------------------------------------------------------------
   function setze(E) {
@@ -284,8 +330,11 @@ export const GGWB = (() => {
   async function zeige(id, st, o = {}) {
     if (!rahmen()) return false;
     if (!S.an) oeffne();
-    const neu = S.id !== id;
-    Object.assign(S, { id, st: st || S.st, seite: 'blatt', baut: true, etappe: -1, spielt: false, ort: '' });
+    const neu = S.id !== id,
+      W0 = FWERKST.finde(id);
+    st = st || S.st;
+    if (W0 && !FWERKST.geht(W0, st)) st = 'schnell';
+    Object.assign(S, { id, st, seite: 'blatt', baut: true, etappe: -1, spielt: false, ort: '' });
     if (GGANSICHT.vorher) GGANSICHT.vorher(false);
     render();
     await luft();
@@ -317,14 +366,35 @@ export const GGWB = (() => {
       y0 = Math.min(...R.map(r => r[2])),
       y1 = max(...R.map(r => r[3])),
       m = [(x0 + x1) / 2, (y0 + y1) / 2],
-      weit = max(x1 - x0, y1 - y0);
+      weit = max(x1 - x0, y1 - y0),
+      az = E.W.blick || 14; // (where no tree stands before it)
     return [
-      { name: 'Vom Hof', v: [m[0], m[1], 0.8, weit * 1.25, 24, 14] },
-      { name: 'Hinein', v: [m[0], m[1] - 0.5, 0.2, weit * 1.12, 58, 8], auf: true },
+      { name: 'Vom Hof', v: [m[0], m[1], 0.8, weit * 1.25, 24, az] },
+      { name: 'Hinein', v: [m[0], m[1] - 0.5, 0.2, weit * 1.12, 58, az - 6], auf: true },
       { name: 'Zu Fuß', f: [m[0] + 1.2, y1 + 5.2, 184, -4] },
       { name: 'Vom Garten', f: [-0.6, -9.5, 186, -2] },
-      { name: 'Von oben', v: [-1, -13, 0, 50, 48, 205] },
+      { name: 'Von oben', v: [-1, -17, 0, 46, 50, 352] },
     ];
+  }
+  // the window covers a part of the picture: what one looks at comes to the middle of the rest, and as far away as it takes to fit in there
+  function hin(B) {
+    const c = $('p-3d').querySelector('canvas'),
+      w = c ? c.clientWidth : 0,
+      zu = S.el && !S.el.hidden ? S.el.offsetLeft + S.el.offsetWidth : 0;
+    if (!B.v || !w || !zu || zu > w * 0.75) return GGVOR.hin(B);
+    // (it steps back and turns its head, it does not walk aside: there stand trees)
+    const [x, y, z, r, el, az] = B.v,
+      D2R = Math.PI / 180,
+      R = r * Math.pow(w / (w - zu), 0.7),
+      fov = (window.GAME && window.GAME.cam && window.GAME.cam.fov) || 45,
+      s = ((zu / 2) * 2 * R * Math.tan((fov * D2R) / 2)) / c.clientHeight,
+      a = az * D2R,
+      d = R * Math.cos(el * D2R),
+      dx = Math.sin(a) * d - Math.cos(a) * s,
+      dy = Math.cos(a) * d + Math.sin(a) * s,
+      q = hypot(dx, dy),
+      h = R * Math.sin(el * D2R);
+    return GGVOR.hin({ v: [x + Math.cos(a) * s, y - Math.sin(a) * s, z, hypot(q, h), Math.atan2(h, q) / D2R, Math.atan2(dx, dy) / D2R] }); // prettier-ignore
   }
   function blick(i) {
     const B = blicke()[i];
@@ -332,7 +402,7 @@ export const GGWB = (() => {
     S.blick = i;
     S.auf = !!B.auf;
     if (B.f) GGVOR.augen(true);
-    GGVOR.hin(B);
+    hin(B);
     offen();
     render();
     return true;
@@ -451,11 +521,9 @@ export const GGWB = (() => {
     if (S.etappe < 0) setze(E);
     else {
       const T = FWBAU.stand(L[S.etappe].id),
-        own = eigen(),
-        alt = new Set((steht() || { ids: [] }).ids),
         // (before anything is touched the garden is as it is now)
-        rest = T.frei ? E.bleibt : (own.items || []).filter(it => !alt.has(it.id)),
-        best = Object.assign({}, own.best);
+        { items, best } = ohne(),
+        rest = T.frei ? E.bleibt : items;
       for (const k of E.keys)
         if (k === 'garage' ? T.garage : k === 'werkstatt' ? T.unterstand : T.maschinen) best[k] = E.best[k];
       GBAU.probe({ items: [...rest, ...E.items.filter(it => T.teil(it))], best, pflanzen: E.pfl });
@@ -467,16 +535,19 @@ export const GGWB = (() => {
     S.spielt = on;
     S.uhr = 0;
     if (on) {
-      GGVOR.hin(blicke()[0]);
+      hin(blicke()[0]);
       etappe(0);
     }
     render();
   }
-  // the hall itself: people, wood and tools, post by post (gg/gg_schau.js)
+  // the hall itself: people, wood and tools, post by post (gg/gg_schau.js). Nothing is furnished yet while it is built
+  const mitHalle = () => !!S.E && S.E.items.some(it => it.typ === 'werkschuppen');
   function schau() {
+    if (!mitHalle() || !window.GGSCHAU || S.baut) return false;
+    S.spielt = false;
+    etappe(etappen().findIndex(q => q.id === 'halle'));
     const it = (GBAU.state.items || []).find(q => q.typ === 'werkschuppen');
-    if (!it || !window.GGSCHAU) return false;
-    if (S.etappe >= 0) etappe(-1);
+    if (!it) return false;
     S.film = true;
     S.art = 'schau';
     render();
@@ -503,13 +574,13 @@ export const GGWB = (() => {
   // ---------------------------------------------------------------- the window ----------------------------------------------------------------
   const ic = (n, s) => (window.GG ? window.GG.ic(n, s) : ''),
     HAKEN = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; // prettier-ignore
-  const chip = (attr, v, name, an, t = '') =>
-    `<button type="button" class="gg-chip sm${an ? ' on' : ''}" data-${attr}="${v}" aria-pressed="${an}"${t ? ` title="${esc(t)}"` : ''}>${name}</button>`;
-  const stufen = () => `<div class="gv-var" role="group" aria-label="Ausstattung">${FWERKST.STUFEN.map(s => chip('wbst', s.id, s.name, s.id === S.st, s.satz)).join('')}</div><p class="gv-vsatz">${esc(FWERKST.stufe(S.st).satz)}</p>`; // prettier-ignore
-  const minuten = st => FABLAUF.rechne(K.E(stufeWege(st))).m;
+  const chip = (attr, v, name, an, t = '', zu = false) =>
+    `<button type="button" class="gg-chip sm${an ? ' on' : ''}" data-${attr}="${v}" aria-pressed="${an}"${t ? ` title="${esc(t)}"` : ''}${zu ? ' disabled' : ''}>${name}</button>`;
+  const stufen = () => `<div class="gv-var" role="group" aria-label="Ausstattung">${FWERKST.STUFEN.map(s => (W => chip('wbst', s.id, s.name, s.id === S.st, W && !FWERKST.geht(W, s.id) ? 'Dafür reicht hier der Platz nicht' : s.satz, W && !FWERKST.geht(W, s.id)))(S.id && FWERKST.finde(S.id))).join('')}</div><p class="gv-vsatz">${esc(FWERKST.stufe(S.st).satz)}</p>`; // prettier-ignore
+  const minuten = st => FABLAUF.rechne(aufgabe(stufeWege(st))).m;
   const tage = st => FWERKST.ziel(minuten(st), M.ziel, M.leute).tage;
   const zielZeile = () =>
-    `<div class="wb-ziel"><label for="wb-ziel">Bretter im Jahr</label><input id="wb-ziel" type="range" min="50" max="1000" step="50" value="${M.ziel}"><output>${zahl(M.ziel)}</output><span role="group" aria-label="Wie viele arbeiten">${[1, 2, 3].map(n => chip('wbl', n, n === 1 ? 'allein' : 'zu ' + (n === 2 ? 'zweit' : 'dritt'), n === M.leute)).join('')}</span></div>`; // prettier-ignore
+    `<div class="wb-ziel"><label for="wb-ziel">Bretter im Jahr</label><input id="wb-ziel" type="range" min="50" max="1000" step="50" value="${M.ziel}"><output>${zahl(M.ziel)}</output><span role="group" aria-label="Wie viele arbeiten">${[1, 2, 3].map(n => chip('wbl', n, n === 1 ? 'allein' : 'zu ' + (n === 2 ? 'zweit' : 'dritt'), n === M.leute)).join('')}</span><span role="group" aria-label="Wie groß die Bretter sind">${FBLOCK.GROESSEN.map(g => chip('wbg', g.id, g.nenn, g.id === M.brett, `${g.name}: ${g.nenn} cm, ${g.h / 10} cm dick`.replace('.', ','))).join('')}</span></div>`; // prettier-ignore
   function liste() {
     const e = steht(),
       karte = W =>
@@ -535,7 +606,7 @@ ${M.eigene.length ? `<h5 class="gg-mono">Eure Stände</h5>${M.eigene.map((o, i) 
 <ul class="gv-bringt">${W.bringt.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
 <dl class="gv-daten">${
       q
-        ? zeile('Bauen', `${spanne(q.alles)}<small>Der kleine Wert mit eigenem Holz und gebraucht gekauft, der große alles neu. Garage, Boden, Ofen und Strom sind drin.</small>`) +
+        ? zeile('Bauen', `${spanne(q.alles)}<small>Der kleine Wert mit eigenem Holz und gebraucht gekauft, der große alles neu. Garage umsetzen, Boden, Ofen, Regale und Strom sind drin.</small>`) +
           zeile('Geräte', `${spanne(q.geraete)}<small>${esc(FWERKST.stufe(S.st).satz)}</small>`) +
           zeile('Fläche', `${zahl(W.bau.reduce((s, b) => s + b.o.w * b.o.d, 0))} m² und 16 m² Garage`) +
           zeile('Ein Brett', `${zahl(E.V.zeit.m)} Minuten, ${cent(E.V.zeit.eur)} mit eurer Zeit`) +
@@ -564,14 +635,14 @@ ${M.eigene.length ? `<h5 class="gg-mono">Eure Stände</h5>${M.eigene.map((o, i) 
     const L = etappen(),
       n = L.reduce((s, q) => s + q.tage, 0);
     return `<p class="gv-satz">${esc(E.name)}: rund ${zahl(n)} Tage zu zweit, verteilt auf einen Sommer.</p>
-<div class="wb-spiel"><button type="button" class="gg-btn pri" data-wba="spiel">${S.spielt ? 'Anhalten' : 'Der Reihe nach zeigen'}</button><button type="button" class="gg-btn" data-wba="schau">Der Halle beim Bauen zusehen</button></div>
+<div class="wb-spiel"><button type="button" class="gg-btn pri" data-wba="spiel">${S.spielt ? 'Anhalten' : 'Der Reihe nach zeigen'}</button>${mitHalle() ? '<button type="button" class="gg-btn" data-wba="schau">Der Halle beim Bauen zusehen</button>' : ''}</div>
 <ol class="wb-etappen">${L.map((q, i) => `<li${i === S.etappe ? ' class="an"' : S.etappe >= 0 && i < S.etappe ? ' class="fertig"' : ''}><button type="button" data-wbs="${i}"><i>${i + 1}</i><span><b>${esc(q.name)}</b><em>${q.tage < 1 ? 'halber Tag' : q.tage === 1 ? '1 Tag' : zahl(q.tage, 1) + ' Tage'}, ${q.leute === 1 ? 'allein' : 'zu ' + ['', '', 'zweit', 'dritt', 'viert'][q.leute]}</em><small>${esc(q.text)}</small></span></button></li>`).join('')}</ol>
 ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="fertig">Fertig zeigen</button>' : ''}`; // prettier-ignore
   }
   function arbeiten() {
     const E = S.E;
     if (!E) return '<p class="gv-vorwort">Such dir zuerst eine Werkstatt aus.</p>';
-    const R = FWERKST.STUFEN.map(s => ({ s, J: FABLAUF.rechne(K.E(stufeWege(s.id))) }));
+    const R = FWERKST.STUFEN.map(s => ({ s, J: FABLAUF.rechne(aufgabe(stufeWege(s.id))) }));
     return `<p class="gv-satz">Hier seht ihr, wie in dieser Halle ein Brett entsteht, von der Platte bis zum Paket.</p>
 <button type="button" class="gg-btn acc wb-film" data-wba="film">Vom Block zum Brett ansehen</button>
 <h5 class="gg-mono">Ausstattung</h5>${S.id.startsWith('eigen:') ? '' : stufen()}
@@ -580,7 +651,7 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
 <tr><th>Minuten je Brett</th>${R.map(q => `<td${q.s.id === S.st ? ' class="an"' : ''}>${zahl(q.J.m)}</td>`).join('')}</tr>
 <tr><th>Kosten je Brett</th>${R.map(q => `<td${q.s.id === S.st ? ' class="an"' : ''}>${zahl(q.J.kosten.alles)} €</td>`).join('')}</tr>
 <tr><th>Tage im Jahr</th>${R.map(q => `<td${q.s.id === S.st ? ' class="an"' : ''}>${zahl(FWERKST.ziel(q.J.m, M.ziel, M.leute).tage)}</td>`).join('')}</tr></tbody></table>
-<p class="wb-unter">Gerechnet für das Brett aus „Fertigung“, mit ${zahl(K.Z.satz)} € je Stunde für eure Zeit.</p>
+<p class="wb-unter">Gerechnet für ein Brett ${brett().nenn} cm, mit ${zahl(K.Z.satz)} € je Stunde für eure Zeit.</p>
 <div class="wb-spiel"><button type="button" class="gg-btn" data-wba="einzeln">Zeiten und Kosten im Einzelnen</button></div>`; // prettier-ignore
   }
   function mache() {
@@ -643,6 +714,7 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     if (d.wb) return void ((S.schritt = 'waehlen'), zeige(d.wb));
     if (d.wbst) return void (S.E ? zeige(S.id, d.wbst, { bleib: true }) : ((S.st = d.wbst), render()));
     if (d.wbl) return void ((M.leute = +d.wbl), merke(), render());
+    if (d.wbg) return void ((M.brett = d.wbg), merke(), neuRechnen(), render());
     if (d.wbb) return void (heuteWeg(), blick(+d.wbb));
     if (d.wbe) return void ((S.ebene = d.wbe), render());
     if (d.wbs) return void ((S.spielt = false), etappe(+d.wbs));
@@ -666,7 +738,7 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     const E = S.E,
       p = E && FWERKST.lageVon(E.W, E.st)[id];
     S.ort = S.ort === id ? '' : id;
-    if (p && S.ort) GGVOR.hin({ v: [p[0], p[1], 0.7, 6.4, 42, p[2]] });
+    if (p && S.ort) hin({ v: [p[0], p[1], 0.7, 6.4, 46, p[2]] });
     render();
   }
   function schritt(k) {
@@ -674,12 +746,10 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     if (S.etappe >= 0) etappe(-1);
     heuteWeg();
     Object.assign(S, { schritt: k, spielt: false, ort: '' });
-    if (S.E) {
-      S.auf = false;
-      GGVOR.hin(blicke()[k === 'plan' ? 1 : 0]);
-    }
+    S.auf = false;
     offen();
     render();
+    if (S.E) hin(blicke()[k === 'plan' ? 1 : 0]);
     return true;
   }
   function zurListe() {
@@ -731,8 +801,8 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
       if (S.lief || S.wart > 4) {
         Object.assign(S, { film: false, lief: false, wart: 0 });
         offen();
-        GGVOR.hin(blicke()[0]);
         render();
+        hin(blicke()[S.schritt === 'bauen' ? 0 : 1]);
       }
     } else if (S.film) Object.assign(S, { lief: true, wart: 0 });
     if (!S.spielt) return;

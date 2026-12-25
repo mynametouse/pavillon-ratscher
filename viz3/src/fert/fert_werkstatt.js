@@ -6,9 +6,10 @@
 // south 11 × 9 m are free, no tree has to go. Where the machines stand was searched (every scene of the film needs its floor, every way has to be free: viz3/test/unit/fert_werkstatt.test.mjs).
 //   FWERKST.LISTE            [{ id, name, kurz, satz, bringt, acht, unterstand: 'mit' (it moves along) | 'weg' (its wood goes into the new one), bau: [{ m, w, o, name }] roofs and halls
 //                              (planner type werkschuppen), alt: how far today's lean-to moves, hof: the yard one works in, garage: [middle x, y, where its gate looks],
-//                              boden: slabs [[x0, x1, y0, y1] …], nur: 'a' (no room for the router), lage: { a: with today's machines, b: with the router } }]
+//                              boden: slabs [[x0, x1, y0, y1] …], blick: from where one sees it best (heading), nur: 'a' (no room for the router), lage: { a: with today's machines, b: with the router } }]
 //   FWERKST.STUFEN           [{ id, name, gruppe: 'a' | 'b', satz }] the equipment, the first three stages of FABLAUF
 //   FWERKST.finde(id)        .stufe(id)        .geht(W, stage) has it room for this equipment        .unterstand(W) today's lean-to where it stands then, or null
+//   FWERKST.seiten(options)  the walls of one hall in its own frame, front to +y        .GARAGE the same of today's garage
 //   FWERKST.waende(W)        its walls as thin rectangles, the gates left open        .raeume(W) → { halle, garage, dach … } inner rectangles
 //   FWERKST.plan(W, st, wege, F)   → { P: the mill { x, y, w }, F, plan: FHALLE.plan in its frame, hin(x, y): that frame → drawing, wege: [{ von, nach, P, m, frei }] in the drawing, m }
 //   FWERKST.sachen(W, st, F, wege) → { dinge: [{ typ, x, y, w, o, was }], heute: { key of today: [x, y, w] | null (away) }, garage: [x, y, w] }      all of it in the drawing
@@ -31,6 +32,7 @@ export const FWERKST = (() => {
     sr: 'offen',
     licht: 'halb',
     boden: 'kies',
+    farbe: 'grau', // (untreated larch after two summers: it costs nothing and steps back behind the trees)
   };
   const STUFEN = [
     { id: 'heute', name: 'Heute', gruppe: 'a', satz: 'Eure Maschinen von heute, nur besser gestellt.' },
@@ -45,7 +47,7 @@ export const FWERKST = (() => {
       kurz: 'Unterstand und Garage ziehen nach hinten',
       satz: 'Euer Unterstand rückt mit allen Maschinen an den Südrand, die Garage steht daneben. Gearbeitet wird davor im Hof, so wie heute. Öl, Gravur und Lager haben in der Garage ein festes Dach.',
       bringt: [
-        'Kostet fast nichts, ihr stellt nur um',
+        'Das meiste habt ihr schon, ihr stellt nur um',
         'Vorn im Garten wird alles frei',
         'Später wächst daraus eine Halle',
       ],
@@ -56,7 +58,7 @@ export const FWERKST = (() => {
       bau: [],
       garage: [1.25, -35.3, 270],
       boden: [[-2.0, -1.0, -36.3, -34.3]],
-      hof: [-11.6, -0.9, -35.3, -29.4],
+      hof: [-11.6, -0.9, -35.3, -29],
       tage: { bau: 6, leute: 2 },
     },
     {
@@ -71,9 +73,9 @@ export const FWERKST = (() => {
       ],
       acht: 'Abschließen könnt ihr nur die Garage. Was dort nicht hineinpasst, braucht eine Plane und ein Schloss.',
       unterstand: 'weg',
-      bau: [{ m: [-5.65, -35.25], w: 0, name: 'Scheune', o: { w: 9.5, d: 5.5, h: 2.7, dach: 'pult', zu: 'einzeln', sv: 'offen', sh: 'bretter', sl: 'offen', sr: 'offen', licht: 'halb', boden: 'kies' } }], // prettier-ignore
-      garage: [1.25, -35.3, 270],
-      boden: [[-10.2, -1.0, -36.3, -34.9]],
+      bau: [{ m: [-5.65, -35], w: 0, name: 'Scheune', o: { w: 9.5, d: 5.5, h: 2.7, dach: 'pult', zu: 'einzeln', sv: 'offen', sh: 'bretter', sl: 'offen', sr: 'offen', licht: 'halb', boden: 'kies', farbe: 'grau' } }], // prettier-ignore
+      garage: [1.25, -35.05, 270],
+      boden: [[-10.2, -1.0, -36.05, -34.65]],
       tage: { bau: 9, leute: 2 },
     },
     {
@@ -90,15 +92,16 @@ export const FWERKST = (() => {
       unterstand: 'weg',
       bau: [
         {
-          m: [-7.9, -35.25],
+          m: [-7.9, -35],
           w: 0,
           name: 'Halle',
           o: Object.assign({}, HALLE, { w: 8, d: 5.5, h: 2.6, sr: 'bretter' }),
         },
-        { m: [-5.1, -30.4], w: 0, name: 'Hofdach', o: { w: 5.4, d: 4, h: 2.5, dach: 'pult', zu: 'dach', licht: 'ganz', boden: 'platten' } }, // prettier-ignore
+        { m: [-5.1, -30.15], w: 0, name: 'Hofdach', o: { w: 5.4, d: 4, h: 2.5, dach: 'pult', zu: 'einzeln', sv: 'offen', sh: 'offen', sl: 'offen', sr: 'offen', licht: 'ganz', boden: 'platten' } }, // prettier-ignore
       ],
-      garage: [-9.9, -30.3, 90],
-      boden: [[-11.6, -4.2, -36.4, -35.0]],
+      garage: [-9.9, -30.05, 90],
+      blick: 40,
+      boden: [[-11.6, -4.2, -36.15, -34.75]],
       tage: { bau: 12, leute: 2 },
     },
     {
@@ -109,9 +112,9 @@ export const FWERKST = (() => {
       bringt: ['Ganz abschließbar', 'Unter dem Dach trocknet und lagert das Holz', 'Sieht aus wie ein Stück vom Dorf'],
       acht: 'Bei Sturm trägt das Dach nur mit Streben und tiefen Pfostenfundamenten. Beides ist eingerechnet.',
       unterstand: 'weg',
-      bau: [{ m: [-5.65, -35.25], w: 0, name: 'Halle', o: Object.assign({}, HALLE, { w: 9.5, d: 5.5, h: 2.5, dach: 'sattel' }) }], // prettier-ignore
-      garage: [1.25, -35.3, 270],
-      boden: [[-10.2, -1.0, -36.3, -34.9]],
+      bau: [{ m: [-5.9, -35], w: 0, name: 'Halle', o: Object.assign({}, HALLE, { w: 10, d: 5.5, h: 2.5, dach: 'sattel' }) }], // prettier-ignore
+      garage: [1.25, -35.05, 270],
+      boden: [[-10.6, -1.0, -36.05, -34.65]],
       tage: { bau: 14, leute: 2 },
     },
     {
@@ -126,9 +129,9 @@ export const FWERKST = (() => {
       ],
       acht: 'Die größte und teuerste. Fragt vorher beim Bauamt, was an dieser Stelle möglich ist.',
       unterstand: 'weg',
-      bau: [{ m: [-6.4, -35.25], w: 0, name: 'Halle', o: Object.assign({}, HALLE, { w: 11, d: 5.5, h: 2.6 }) }],
-      garage: [1.25, -35.3, 270],
-      boden: [[-11.6, -1.0, -36.3, -34.9]],
+      bau: [{ m: [-6.4, -35], w: 0, name: 'Halle', o: Object.assign({}, HALLE, { w: 11, d: 5.5, h: 2.6 }) }],
+      garage: [1.25, -35.05, 270],
+      boden: [[-11.6, -1.0, -36.05, -34.65]],
       tage: { bau: 15, leute: 2 },
     },
   ];
@@ -151,36 +154,42 @@ export const FWERKST = (() => {
     const q = round(n360(w) / 90) % 4;
     return (q === 0 ? [x + a, x + b, y + c, y + d] : q === 1 ? [x + c, x + d, y - b, y - a] : q === 2 ? [x - b, x - a, y - d, y - c] : [x - d, x - c, y + a, y + b]).map(r2); // prettier-ignore
   };
-  function seiten(b) {
-    const { w, d } = b.o,
+  // the walls of a hall with these options, in its own frame (its front to +y), the gate left open
+  function seiten(o) {
+    const { w, d } = o,
       t = PS,
-      zu = k => b.o[k] && b.o[k] !== 'offen',
+      zu = k => o[k] && o[k] !== 'offen',
       L = [];
-    if (b.o.zu !== 'einzeln') return L;
+    if (o.zu !== 'einzeln') return L;
     if (zu('sh')) L.push([-w / 2, w / 2, -d / 2, -d / 2 + t]);
     if (zu('sl')) L.push([-w / 2, -w / 2 + t, -d / 2, d / 2]);
     if (zu('sr')) L.push([w / 2 - t, w / 2, -d / 2, d / 2]);
-    if (b.o.sv === 'tor') {
-      const [p, q] = torFeld(b.o);
+    if (o.sv === 'tor') {
+      const [p, q] = torFeld(o);
       L.push([-w / 2, p, d / 2 - t, d / 2], [q, w / 2, d / 2 - t, d / 2]);
     } else if (zu('sv')) L.push([-w / 2, w / 2, d / 2 - t, d / 2]);
-    return L.map(r => lege(r, b.m, b.w));
+    return L;
   }
   // today's garage: four by four metres of sheet, a gate of 2.5 m in the side it looks to
-  const garage = ([x, y, w]) => [[-2, 2, -2, -1.94], [-2, -1.94, -2, 2], [1.94, 2, -2, 2], [-2, -1.25, 1.94, 2], [1.25, 2, 1.94, 2]].map(r => lege(r, [x, y], w)); // prettier-ignore
+  const GARAGE = [[-2, 2, -2, -1.94], [-2, -1.94, -2, 2], [1.94, 2, -2, 2], [-2, -1.25, 1.94, 2], [1.25, 2, 1.94, 2]], // prettier-ignore
+    garage = ([x, y, w]) => GARAGE.map(r => lege(r, [x, y], w));
   // today's lean-to: boards at its back and at its western end, open to the yard
   const UNTER = [-5.6, 1.2, -28.5, -26];
   const unterstand = W => (W.alt ? UNTER.map((v, i) => r2(v + W.alt[i < 2 ? 0 : 1])) : null);
   const waende = W => {
     W = W_(W);
     const u = unterstand(W);
-    return [...W.bau.flatMap(seiten), ...(u ? [[u[0], u[1], u[2], r2(u[2] + 0.1)], [u[0], r2(u[0] + 0.1), u[2], u[3]]] : []), ...garage(W.garage)]; // prettier-ignore
+    return [...W.bau.flatMap(b => seiten(b.o).map(r => lege(r, b.m, b.w))), ...(u ? [[u[0], u[1], u[2], r2(u[2] + 0.1)], [u[0], r2(u[0] + 0.1), u[2], u[3]]] : []), ...garage(W.garage)]; // prettier-ignore
   };
   function raeume(W) {
     W = W_(W);
     const R = {};
-    for (const b of W.bau)
-      R[b.name] = lege([-b.o.w / 2 + 0.14, b.o.w / 2 - 0.14, -b.o.d / 2 + 0.14, b.o.d / 2 - 0.14], b.m, b.w);
+    for (const b of W.bau) {
+      // (as far as its walls let one; where it is open, to the edge of the roof)
+      const { w, d } = b.o,
+        t = k => (b.o[k] && b.o[k] !== 'offen' ? 0.14 : 0);
+      R[b.name] = lege([-w / 2 + t('sl'), w / 2 - t('sr'), -d / 2 + t('sh'), d / 2 - t('sv')], b.m, b.w);
+    }
     if (W.alt) R.Unterstand = unterstand(W);
     if (W.hof) R.Hof = W.hof.slice();
     R.Garage = lege([-1.92, 1.92, -1.92, 1.92], W.garage, W.garage[2]);
@@ -312,7 +321,7 @@ export const FWERKST = (() => {
       else L.push(m[1] > y0 ? [x0, y1, x1, y1, 0] : [x0, y0, x1, y0, 180]);
       return q;
     };
-    for (const b of W.bau) for (const r of seiten(b)) kante(r, b, b.m);
+    for (const b of W.bau) for (const r of seiten(b.o)) kante(lege(r, b.m, b.w), b, b.m);
     for (const r of garage(W.garage)) kante(r, null, W.garage);
     return L.filter(w => hypot(w[2] - w[0], w[3] - w[1]) > 0.7);
   }
@@ -379,5 +388,5 @@ export const FWERKST = (() => {
     const h = (minuten * bretter) / 60;
     return { stunden: round(h), tage: ceil(h / 8 / max(1, leute) - 1e-9) };
   }
-  return { LISTE, STUFEN, HEUTE, finde: id => BY.get(id) || null, stufe: id => SBY.get(id) || STUFEN[0], geht, lageVon, unterstand, waende, raeume, umriss, torFeld, plan, sachen, szenen, moebel, flaechen, ziel, lege }; // prettier-ignore
+  return { LISTE, STUFEN, HEUTE, GARAGE, seiten, finde: id => BY.get(id) || null, stufe: id => SBY.get(id) || STUFEN[0], geht, lageVon, unterstand, waende, raeume, umriss, torFeld, plan, sachen, szenen, moebel, flaechen, ziel, lege }; // prettier-ignore
 })();

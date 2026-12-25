@@ -218,7 +218,7 @@ with lib.browser() as b:
             if E("document.querySelector('#ggneu-t').textContent") != 'Was ist neu?': pg.click('#ggneu [data-neu=w]'); settle(3)
             lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
             n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || (c.querySelector('svg image') ? 999 : 0)]) })"); bild('09_was_ist_neu')
-            ck('„Was ist neu?“ names it, every card has its picture', n['v'] >= 'V43' and any(k[0] == 'Grenze verschieben' for k in n['k']) and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']), json.dumps(n, ensure_ascii=False))
+            ck('„Was ist neu?“ names it, every card has its picture', n['v'] >= 'V44' and any(k[0] == 'Die Werkstatt' for k in n['k']) and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']), json.dumps(n, ensure_ascii=False))
             pg.click('#ggneu .gg-neu-e:has-text("Grenze verschieben")'); ck('and its card leads to the photo with „Grenze“, its corners ready to be pulled', foto_an("GGLUFT.an && GGLUFT.zustand().was === 'grenze'") and E("document.querySelectorAll('#topsvg .gg-luft-e').length") >= 3, json.dumps(J("GGLUFT.zustand()"))[:300])
 
         import traceback

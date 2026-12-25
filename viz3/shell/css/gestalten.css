@@ -54,7 +54,12 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 /* ---- the bar on top ---- */
 #ggtop{position:absolute;z-index:7;top:12px;left:12px;right:12px;height:48px;display:flex;align-items:center;gap:8px;padding:0 8px;white-space:nowrap;overflow:hidden}
 #ggtop>*{flex:none}
-#ggtop .gg-ttl{font:700 16px/1 var(--f-display);margin:0 4px 0 2px}
+/* v44-werk: the three areas – the garden, the workshop, enjoying it */
+#ggtop .gg-bereiche{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--plate)}
+#ggtop .gg-ber{height:30px;padding:0 13px;border:0;border-radius:8px;background:none;color:var(--muted);font:650 14px/1 var(--f-display);cursor:pointer}
+#ggtop .gg-ber:hover{color:var(--ink)}
+#ggtop .gg-ber.on{background:var(--ink);color:var(--paper)}
+#ggtop .gg-ber:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
 #ggtop .gg-sp{flex:1 1 auto;min-width:4px}
 #ggtop .gg-sep{flex:none;width:1px;height:24px;background:var(--line)}
 #ggtop .gg-entw{display:flex;gap:4px;align-items:center;min-width:0}
@@ -62,7 +67,7 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 /* garten-klar: the bar never cuts off its right end – gg_rahmen.js (engen) measures it and lets the least needed go first */
 #ggtop.e1 .gg-key{display:none}
 #ggtop.e2 .gg-nh2{display:none}
-#ggtop.e3 .gg-ttl{display:none}
+#ggtop.e3 .gg-ber{padding:0 9px;font-size:13px}
 #ggtop.e4 .gg-nh{display:none}
 #ggtop.e5 [data-knopf]:has(svg)>span{display:none}
 #ggtop.e5 [data-knopf]:not(:has(svg)){display:inline-block;max-width:72px;overflow:hidden;text-overflow:ellipsis;line-height:28px}

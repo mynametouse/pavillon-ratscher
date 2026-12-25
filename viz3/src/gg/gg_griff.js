@@ -882,6 +882,8 @@ export const GGGRIFF = (() => {
         f = { c, p: G.p, name: c.art === 'bau' ? l.B.facts.name : p ? M.fullName(p) : '' };
       }
     }
+    // (v44-werk: what is only shown – a proposal, a workshop – is looked at, not taken hold of)
+    if (GBAU.geprobt) f = null;
     if (!RN.gleich(f && f.c, S.fass && S.fass.c)) markDirty();
     S.fass = f;
   }

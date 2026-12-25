@@ -43,6 +43,8 @@ test('jede Werkstatt hat jeden Platz des Films, und zwar in einem ihrer Räume',
   for (const c of FAELLE) {
     const L = FWERKST.lageVon(c.W, c.st),
       R = Object.values(FWERKST.raeume(c.W));
+    // (the mill of the small one stands half under the lean-to, half in the yard before it, as today)
+    if (c.W.alt) R.push([c.W.hof[0], c.W.hof[1], FWERKST.unterstand(c.W)[2], c.W.hof[3]]);
     for (const f of c.F) assert.ok(L[f.ort], `${c.name}: ${f.ort} fehlt`);
     for (const o of orte(c)) {
       if (o.id === 'rauch') continue; // (the smoke belongs outside)
@@ -66,6 +68,32 @@ test('nichts steht in etwas anderem, auch nicht in einer Wand', () => {
       }
     }
   }
+});
+test('der Rollwagen wartet auf derselben Seite der Wand wie sein Platz', () => {
+  const quert = (a, b, r) => {
+    let t0 = 0,
+      t1 = 1;
+    for (const i of [0, 1]) {
+      const d = b[i] - a[i];
+      if (Math.abs(d) < 1e-9) {
+        if (a[i] < r[i * 2] || a[i] > r[i * 2 + 1]) return false;
+        continue;
+      }
+      const u = (r[i * 2] - a[i]) / d,
+        v = (r[i * 2 + 1] - a[i]) / d;
+      t0 = Math.max(t0, Math.min(u, v));
+      t1 = Math.min(t1, Math.max(u, v));
+    }
+    return t0 < t1;
+  };
+  for (const c of FAELLE)
+    for (const o of orte(c)) {
+      const p = FWERKST.lageVon(c.W, c.st)[o.id],
+        w = FWERKST.szenen(o.id, c.F)[0].wagen,
+        a = FWERKST.lege([w[0], w[0], w[1], w[1]], p, p[2]),
+        m = o.M[0];
+      for (const r of FWERKST.waende(c.W)) assert.ok(!quert([a[0], a[2]], [(m[0] + m[1]) / 2, (m[2] + m[3]) / 2], r), `${c.name}: ${o.id}, der Wagen steht hinter einer Wand`); // prettier-ignore
+    }
 });
 test('jeder Weg der Geschichte ist frei', () => {
   for (const c of FAELLE) {

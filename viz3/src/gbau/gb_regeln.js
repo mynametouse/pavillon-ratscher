@@ -374,6 +374,9 @@ export const GBREGELN = (() => {
     A.some(p => inP(p, B) && Math.min(...B.map((q, i) => segDist(p, q, B[(i + 1) % B.length]))) > 0.75);
   const anbauWerk = (a, b, A, B) =>
     typeOf(a) === 'werkschuppen' && typeOf(b) === 'werkschuppen' && !tiefIn(A, B) && !tiefIn(B, A);
+  // v44-werk: a stove, a shelf, a broom that stand wholly inside a workshop or a cleared garage are its furniture
+  const imRaum = (it, F, R) =>
+    typeOf(it) === 'ding' && F.every(p => inP(p, R) || Math.min(...R.map((q, i) => segDist(p, q, R[(i + 1) % R.length]))) < 0.15); // prettier-ignore
   function check(items, site, x = {}) {
     items = items.filter(it => it.typ !== 'leitung'); // natur-versorgung: a cable in the ground – vs/vs_kern.js checks it
     // natur-strom: a device of the supply on a roof, at a wall or in a building is where it belongs – vs/vs_kern.js checks it
@@ -741,6 +744,7 @@ export const GBREGELN = (() => {
       if (anWand(it)) continue;
       for (const b of (site && site.buildings) || []) {
         if (geraet(it)) break; // natur-waerme: a device stands in a building on purpose
+        if (imRaum(it, foot, b.foot)) continue; // v44-werk
         // garten-anbau (V20x): a lean-to stands at its house on purpose
         if (o.an && o.an === b.key) continue;
         // V42: a roof on posts over the mill and beside today's lean-to is what the workshop needs when it rains; one with walls is another building
@@ -756,7 +760,10 @@ export const GBREGELN = (() => {
         else {
           const d = polyDist(foot, b.foot),
             // v43-vor: a roof open at both ends between two buildings is the covered way from one to the other
-            gang = typeOf(it) === 'werkschuppen' && o.zu === 'einzeln' && o.sl === 'offen' && o.sr === 'offen';
+            // (v44-werk: … and today's garage moved to a workshop is one of its rooms)
+            gang =
+              typeOf(it) === 'werkschuppen' &&
+              (b.key === 'garage' || (o.zu === 'einzeln' && o.sl === 'offen' && o.sr === 'offen'));
           if (d < 1 && !f.klein && !gang)
             add(
               it.id,
@@ -785,6 +792,8 @@ export const GBREGELN = (() => {
         if (GBGEL.vertraegt(it, other)) continue; // echt-bauen gelaende: walls meet, steps lead up to a terrace
         if (darunter(it, other)) continue; // natur-szenen: a bench under a canopy, a table in a pergola
         if (anbauWerk(it, other, foot, of)) continue; // v25-werkstatt
+        if (typeOf(other) === 'werkschuppen' && imRaum(it, foot, of)) continue; // v44-werk
+        if (typeOf(it) === 'werkschuppen' && imRaum(other, of, foot)) continue;
         if (overlap(foot, of))
           add(
             it.id,

@@ -48,59 +48,59 @@ export const GGNEU = (() => {
     },
     {
       name: 'Werkstatt und Fräse',
-      satz: 'Jede Maschine verschieben und einem Brett beim Entstehen zusehen',
+      satz: 'Eine Halle auswählen und einem Brett darin beim Entstehen zusehen',
       bild: () => karte('bau', 'fert-fraese'),
-      hin: GG => GG.tue('fertigung'),
+      hin: GG => (window.GGWB ? window.GGWB.oeffne() : GG.tue('fertigung')),
     },
   ];
-  // V43 (Falko, 25.12.2026, 12:01: „Ich brauche eine Möglichkeit, deine Vorschläge umgesetzt im Spiel zu sehen“): the pictures are those of the window
-  // „Vorschläge“ (viz3/extra/natur-vor/dist/vor/)
-  const vor = id => () => BASE + 'vor/' + id + '.jpg';
-  const V43 = [
+  // V44 (Falko, 25.12.2026, 13:06: „ich glaube, es wäre sinnvoll, wenn es für den Werkstattplan und den Aufbau der Werkstatt und Optimierung der Werkstatt sozusagen extra Bereich gäbe“):
+  // the pictures are those of the area (viz3/extra/natur-werk/dist/werk/) and of the window „Vorschläge“ (viz3/extra/natur-vor/dist/vor/)
+  const vor = id => () => BASE + 'vor/' + id + '.jpg',
+    werk = id => () => BASE + 'werk/' + id + '.jpg',
+    halle = (id, schritt) => () => window.GGWB.zeige(id, 'heute').then(() => schritt && window.GGWB.schritt(schritt));
+  const V44 = [
     {
-      name: 'Vorschläge im Garten sehen',
-      satz: 'Anklicken, und er steht da: Wiese, Hecke, Licht, Farben',
-      bild: vor('alles'),
-      hin: () => window.GGVOR.oeffne(),
+      name: 'Die Werkstatt',
+      satz: 'Ein eigener Bereich, oben in der Leiste: auswählen, einrichten, aufbauen, arbeiten',
+      bild: werk('lang'),
+      hin: () => window.GGWB.oeffne(),
     },
     {
-      name: 'Garage an die Werkstatt',
-      satz: 'Drei Plätze zur Auswahl, die Betonplatte wird frei',
-      bild: vor('garage'),
-      hin: () => window.GGVOR.oeffne('garage'),
+      name: 'Fertige Werkstätten',
+      satz: 'Fünf Größen am Südrand, die Garage gehört immer dazu, kein Baum muss weg',
+      bild: werk('scheune'),
+      hin: halle('scheune'),
     },
     {
-      name: 'Was auf die Platte passt',
-      satz: 'Kleines Haus, Terrasse, Küche, Glashaus, Sauna oder Teehaus',
-      bild: vor('platte'),
-      hin: () => window.GGVOR.oeffne('platte'),
+      name: 'Der Hallenplan',
+      satz: 'Wo was steht, wie das Holz läuft, was an den Wänden hängt',
+      bild: werk('giebel'),
+      hin: halle('lang', 'plan'),
     },
     {
-      name: 'Garten genießen',
-      satz: 'Ohne Planung hindurchgehen und alles benutzen',
-      bild: vor('pause'),
-      hin: () => window.GGGENUSS.start(),
+      name: 'Beim Aufbauen zusehen',
+      satz: 'Vom freien Platz bis zur eingerichteten Halle, Schritt für Schritt',
+      bild: werk('umzug'),
+      hin: halle('umzug', 'bauen'),
     },
     {
       name: 'Vom Block zum Brett',
-      satz: 'Zwei Menschen bauen Bretter, von der Platte bis zum Paket',
-      bild: () => karte('bau', 'fert-fraese'),
-      hin: GG => GG.tue('fertigung'),
+      satz: 'Der Film spielt jetzt in eurer Halle, an den Maschinen, die dort stehen',
+      bild: werk('ell'),
+      hin: halle('lang', 'arbeiten'),
     },
-    // v27-zusammen (Falko, 23.12.2026, 19:35: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden“)
     {
-      name: 'Grenze verschieben',
-      satz: 'Jede Ecke auf dem Luftbild ziehen, Länge und Fläche stehen dabei',
-      // (drawn on the photo as the plan has it now, no picture of its own)
-      bild: () => (window.GGLUFT && window.GGLUFT.linienBild('grenze')) || BASE + 'luftbild/garten.jpg',
-      hin: () => window.GGLUFT.oeffne('grenze'),
+      name: 'Vorschläge im Garten sehen',
+      satz: 'Anklicken, und er steht da. Behalten nur, was euch gefällt',
+      bild: vor('alles'),
+      hin: () => window.GGVOR.oeffne(),
     },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
-  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V43 and its name.
+  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V44 and its name.
   const LISTEN = [
-      { v: 'V43', L: KANN },
-      { v: 'V43', L: V43 },
+      { v: 'V44', L: KANN },
+      { v: 'V44', L: V44 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown

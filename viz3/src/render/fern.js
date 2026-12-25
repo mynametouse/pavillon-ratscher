@@ -271,7 +271,7 @@ export const FERN = (() => {
       }
       if (far !== e.far) {
         e.far = far;
-        e.o.layers.mask = far ? bit : 1;
+        e.o.layers.mask = e.o.userData.fort ? 0 : far ? bit : 1; // (fort: core/assets.js)
         if (!far && e.o.castShadow) back = true;
       }
       if (far) {

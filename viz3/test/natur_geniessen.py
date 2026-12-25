@@ -106,7 +106,7 @@ def main():
             warte("window.__f", 120)
             steps(10)
             lib.settle_light(pg)
-            pg.click('#gghebel [data-genuss]')
+            pg.click('#ggtop [data-genuss]')
             warte("!GGANSICHT.fliegt", 40)
             steps(30)
             foto('r01_ankunft', 2)
@@ -191,13 +191,13 @@ def main():
             HAND = "[PLAY.carry && PLAY.carry.id, PLAY.inv.sel, PLAY.inv.slots.filter(Boolean).length]"
             hand = J(HAND)
             vor, entw = J("GT.lage()"), E("GT.entwurf()")
-            hebel = J("[...document.querySelectorAll('#gghebel button')].map(b => b.textContent.trim())")
-            ck('„Garten genießen“ stands beside the views, the tools are as many as before', any('genießen' in t for t in hebel) and E("!GG.werkzeugAn('geniessen')"), json.dumps(hebel, ensure_ascii=False))
+            hebel = J("[...document.querySelectorAll('#ggtop .gg-ber')].map(b => b.textContent.trim())")
+            ck('„Genießen“ is the third area of the bar on top, the tools are as many as before', hebel == ['Garten', 'Werkstatt', 'Genießen'] and E("!GG.werkzeugAn('geniessen')"), json.dumps(hebel, ensure_ascii=False))
             if BILDER:
                 bild('vorher')
 
             # ---------------- in ----------------
-            pg.click('#gghebel [data-genuss]')
+            pg.click('#ggtop [data-genuss]')
             fl = E("GGANSICHT.fliegt")
             ok = warte("!GGANSICHT.fliegt", 40)
             steps(6)
