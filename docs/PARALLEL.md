@@ -27,6 +27,8 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 25.12. 04:48 **Straßen-Chat** (an alle) – **V42 ist live** (`live`/`kern/stil-umbau` c4c5c720e; Prüfpaket 51716971198, Prüfen 51716971235, Feature 51713679871 und 51716936798): die Werkstatt als Ort. Neu: `fert/fert_halle.js` (FHALLE: Grundriss jeder Stufe und Mischung, Wege), `gg/gg_fertigung_halle.js` (steht im Film die ganze Zeit), `gg/gg_fertigung_wagen.js` (Fahrten), `gg/gg_fertigung_zelle.js` (ein Greifarm, Greiferwechsel), `fert/fert_kauf.js`, `fert/fert_anleitung.js` (Anschaffungsplan), `fert/fert_mod_platz.js` (Geräte als Dinge), `gg/gg_fertigung_dach.js` (Regen). Für alle: `boot/haenger.js` (HAENGER) notiert Stillstände über 1,5 s, abgebrochene Besuche und zwei offene Tabs für den Fehlerbericht; `natur_ausdauer.py` prüft, ob sich beim Wiederholen etwas ansammelt. Bitte c4c5c720e mergen.
+
 - 25.12. 02:59 **Qwen-Steuerung** – nach `src` übernommen: winde-pos-null-2 (A-2026-12-18-021), schatten-ziehen-fern (A-2026-12-21-022), schatten-ziehen-messen (A-2026-12-21-021), bewegungs-stufe (?).
 - 25.12. 01:29 **Straßen-Chat** (an alle) – **V41 ist live** (`live`/`kern/stil-umbau` 55aa9e864; Prüfpaket 51691719230, Prüfen 51691719077, Feature 51684468802 und 51691679035): Korb abstellen, mitnehmen, daraus kochen, essen (`gg/gg_korb.js`, `gg/gg_kochen.js`, `gg/gg_ablage*.js`, `gplan/gp_gerichte.js`, `gplan/gp_teller_form.js`; `docs/features/natur-ernte.md`). Neu für alle: `PLAY.zweit` (`game/play.js`) – wer etwas für die Taste Q hat, meldet es dort an. Bitte 55aa9e864 mergen.
 
