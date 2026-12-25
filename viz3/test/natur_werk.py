@@ -40,7 +40,11 @@ with lib.browser() as b:
     # ---- the three areas on top ----
     m = J("LAGE.nach(-3, -12)"); E(f"GBAU.add('ding', {m[0]}, {m[1]}, {{ az: 0, o: {{ w: 1.6, d: 0.8, h: 0.8, moebel: [{{ d: 'gartenbank', x: 0, y: 0, az: 90 }}] }} }}); 0"); m = J("LAGE.nach(-6, -34.4)"); E(f"GBAU.add('ding', {m[0]}, {m[1]}, {{ az: 0, o: {{ w: 1.6, d: 0.8, h: 0.8, moebel: [{{ d: 'gartenbank', x: 0, y: 0, az: 90 }}] }} }}); 0"); steps(4); warte(0.8, 4); vor = stand(); spei = E("localStorage.getItem('pav-gbau-v1')")
     r = J("[...document.querySelectorAll('#ggtop .gg-ber')].map(b => [b.textContent, b.getAttribute('aria-pressed')])"); ck('on top stand the three areas, one is in the garden', r == [['Garten', 'true'], ['Werkstatt', 'false'], ['Genießen', 'false']], json.dumps(r, ensure_ascii=False))
-    klick('#ggtop [data-bereich="werkstatt"]'); warte(0.4, 6); r = J("({ an: GGWB.an, n: document.querySelectorAll('#ggwb .gv-karte').length, oben: document.querySelector('#ggtop .gg-ber.on').textContent, t: document.querySelector('#ggwb').innerText })")
+    klick('#ggtop [data-bereich="werkstatt"]'); warte(0.4, 6)
+    for _ in range(60):  # (the bar is drawn anew a moment later; a slow machine takes its time)
+        if E("(e => !!e && e.textContent === 'Werkstatt')(document.querySelector('#ggtop .gg-ber.on'))"): break
+        warte(0.1, 2)
+    r = J("({ an: GGWB.an, n: document.querySelectorAll('#ggwb .gv-karte').length, oben: document.querySelector('#ggtop .gg-ber.on').textContent, t: document.querySelector('#ggwb').innerText })")
     ck('„Werkstatt“ opens with five workshops to choose from, the goal and what it takes', r['an'] and r['n'] == 5 and r['oben'] == 'Werkstatt' and 'Arbeitstage' in r['t'], json.dumps([r['n'], r['oben']], ensure_ascii=False)); seite('liste.png')
     t0 = J("+document.querySelector('.wb-tage b').textContent"); klick('#ggwb [data-wbst="halb"]'); steps(2); t1 = J("+document.querySelector('.wb-tage b').textContent"); ck('with the router the year\'s boards take a third of the days', 75 < t0 < 110 and t1 < t0 * 0.45, f'{t0} → {t1}'); klick('#ggwb [data-wbst="heute"]'); steps(2)
 

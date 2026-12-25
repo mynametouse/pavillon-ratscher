@@ -1,3 +1,4 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead), zweite Runde – V44: der Bereich „Werkstatt“. Alle 26 Themen liefen im Feature-Lauf 51814210714; seither geändert sind nur Prüfungen, die noch die alte Leiste
-# erwarteten (garten_klar: die drei Bereiche und „Vorschläge“ stehen darin; natur_ordnung, Einheitentest: zwei Karten mit einem Bild der Bibliothek)
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead), zweite Runde – V44: der Bereich „Werkstatt“. Alle 26 Themen liefen im Feature-Lauf 51814210714; seither geändert sind nur Prüfungen: garten_klar kennt die drei
+# Bereiche und „Vorschläge“ in der Leiste, natur_werk wartet auf einem langsamen Rechner, bis die Leiste neu gezeichnet ist, der Einheitentest natur_ordnung rechnet mit zwei Karten mit einem Bild der Bibliothek
 garten_klar
+natur_werk

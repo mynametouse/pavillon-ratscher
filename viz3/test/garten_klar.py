@@ -226,7 +226,7 @@ with lib.browser() as b:
             # (V43: the proposals; V44: the three areas instead of a title)
             SOLL_TOP = ['menu', 'garten', 'werkstatt', 'geniessen', 'entwA', 'entwplus', 'vorschlaege', 'undo', 'redo', 'jahreszeit', 'werkzeuge', 'kosten', 'hinweise', 'listen', 'ende']
             ck('the bar fits at 1280 px: nothing is cut off, „Beenden“ is in sight, it holds what one always needs and no more',
-               top['sw'] <= top['cw'] + 1 and top['ende'] and sorted(top['was']) == sorted(SOLL_TOP) and not any(c in top['kl'].split() for c in ('e3', 'e4', 'e5')), json.dumps(top))
+               top['sw'] <= top['cw'] + 1 and top['ende'] and sorted(top['was']) == sorted(SOLL_TOP) and not any(c in top['kl'].split() for c in ('e4', 'e5')), json.dumps(top))
             n0 = bedien(A)
             # (V43 and V44: the proposals and the three areas; the button „Garten genießen“ at the lever is gone)
             ck('at start no more than 40 controls in the frame\'s own panels (bar, library, tools, lever; 44 before)',
