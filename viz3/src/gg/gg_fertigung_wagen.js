@@ -9,8 +9,9 @@
 //   GGFWAGEN.steht(H, { x, y, az, z }, last)    a cart at rest with what lies on it: { was: which cart, zu, n }; n 0 or left out: empty; none at all: the trolley, empty
 //   GGFWAGEN.parke(H, park, z, not)    empty carts stand where the ground plan has a place for them: park { bretter, block, platten: [x, y, az] | { x, y, az } } (plan.park of
 //                                fert/fert_halle.js), not: ['block', …] those that are needed elsewhere just now. A trip with n: 0 brings an empty one there
+//   GGFWAGEN.ruht(H)             nobody carries anything (the armful and what it is put down on vanish; the carts stay)
 //   GGFWAGEN.stelle(H, f, u)     the trip f at u 0 … 1, from u alone:
-//       f = { was: 'bretter' | 'block' | 'platten' | 'arm', zu: state of the boards, n: how many (arm: 5), P: [[x, y] …], m, z, von: { x, y, az }, nach: { x, y, az } }
+//       f = { was: 'bretter' | 'block' | 'platten' | 'arm', zu: state of the boards (arm: 'platten', too), n: how many (arm: 5, panels 4), P: [[x, y] …], m, z, von: { x, y, az }, nach: { x, y, az } }
 //       more, if wished: d: its seconds (else dauer(f)), wer: 0 | 1 who goes, quer: the block on edge across the table, as the scene „hubtisch“ has it; for an armful von.auf, nach.auf:
 //       [x, y, z, az] where the boards lie before and after (else he has them in his arms all the time). z: how high the floor is, a number or a function (x, y) → z
 //       A cart with a bar at both ends (all but the block's) is taken by the end that lies behind: az or az + 180, it looks the same
@@ -18,6 +19,7 @@
 //   GGFWAGEN.ton(H)              a soft rolling, for FTON.lauf; its klang, if there is one: a single sound that is due just now, once, for FTON.klang (the brake, the wood put down)
 //   GGFWAGEN.blick(H, u, frei) → [eye, aim, angle, name]   beside him and a little ahead; on longer ways a second one that sees him come. frei([x, y, z], [x, y, z]) → true: nothing between
 import * as THREE from 'three';
+import { FHALLE } from '../fert/fert_halle.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { FNETZ } from '../fert/fert_netz.js';
 import { FWAGEN } from '../fert/fert_wagen.js';
@@ -25,6 +27,7 @@ import { MODFORM } from '../werk/mod_form.js';
 import { MODMOEBEL } from '../werk/mod_moebel.js';
 import { MODSTOFF } from '../werk/mod_stoff.js';
 import { GGFKIT } from './gg_fertigung_kit.js';
+import { GGFPRESSE } from './gg_fertigung_presse.js';
 import { GGFSTAT } from './gg_fertigung_station.js';
 import { GGFZWEI } from './gg_fertigung_zwei.js';
 import { GGGRIFFE } from './gg_hand_griffe.js';
@@ -316,7 +319,7 @@ export const GGFWAGEN = (() => {
   const dauer = (m, was) => (typeof m === 'object' ? FWAGEN.bahn(m, m.d).d : FWAGEN.dauer(m, was));
   // (reckoned once: the story asks again and again, sometimes with a new object that says the same)
   function fahrt(H, f) {
-    const key = JSON.stringify([f.was, f.P, f.von, f.nach, f.d]);
+    const key = JSON.stringify([f.was, f.was === 'arm' && f.zu === 'platten', f.P, f.von, f.nach, f.d]);
     let T = H.T.get(key);
     if (!T) {
       if (H.T.size > 200) H.T.clear();
@@ -344,8 +347,9 @@ export const GGFWAGEN = (() => {
     return L;
   }
   const _m = v3();
-  function stelle(H, f, u) {
-    const T = fahrt(H, f),
+  function stelle(H, f0, u) {
+    const f = vonHand(H, f0),
+      T = fahrt(H, f),
       t = clamp(u, 0, 1) * T.d,
       w = FWAGEN.bei(T, t, H.w);
     // (what one hears once: only when the story runs over it, not when one jumps)
@@ -362,7 +366,7 @@ export const GGFWAGEN = (() => {
     // (his frame)
     H.F.position.y = zm;
     H.F.updateMatrix();
-    if (H.arm) H.arm.G.visible = T.was === 'arm';
+    ruht(H);
     return (H.ich = T.was === 'arm' ? traegt(H, f, T, w, t) : schiebt(H, f, T, w, t, mx, my, ma, zm));
   }
   function schiebt(H, f, T, w, t, mx, my, ma, zm) {
@@ -418,21 +422,94 @@ export const GGFWAGEN = (() => {
     });
     return Object.assign(ich, { l: null, r: null, tut: 'rollwagen', eilt: true, an: BR.an });
   }
+  // ---- the panels without a cart, four at a time: from the end of the table where they were looked over (the scene „plattenwagen“, gg/gg_fs_leim.js) to the stand behind the gluing table. The
+  // film says where a cart would stand there; where the piles are, and the way between them, says the ground plan ----
+  const PILE = { ende: 0.52, hoch: 0.86, ab: 0.62 }; // (the pile's end and the table's top in the frame of that place, and so far from its middle he stands)
+  function vonHand(H, f) {
+    const p = f.was === 'arm' && f.zu === 'platten' && !f.von.auf && H.S && H.S.halle && H.S.halle.plan;
+    if (!p || !p.ort[f.a] || !p.ort[f.b]) return f;
+    if (H.hand && H.hand.f === f && H.hand.p === p) return H.hand.g;
+    const A = p.ort[f.a],
+      B = p.ort[f.b],
+      am = (o, x, y, az) => {
+        const s = sin((o.az || 0) * D2R),
+          c = cos((o.az || 0) * D2R);
+        return [o.x + x * c + y * s, o.y - x * s + y * c, (o.az || 0) + az];
+      },
+      n = min(f.n || PLATTEN, H.P.platten),
+      x0 = PILE.ende - H.P.l / 2000,
+      dran = 0.225 + H.P.w / 2000,
+      bock = !B.szene, // (the film's own table: the stand is there)
+      von = [am(A, x0, -PILE.ab, 0), am(A, x0, PILE.ab, 180)],
+      nach = bock
+        ? [am(B, 0, -GGFPRESSE.YV - dran, 0), am(B, 0, -GGFPRESSE.YV + dran, 180)]
+        : [[f.nach.x, f.nach.y, f.nach.az]],
+      // (looked for between two places a step behind him, clear of the furniture)
+      ab = ([x, y, az]) => ({ wagen: [x - 0.33 * sin(az * D2R), y - 0.33 * cos(az * D2R), az] }),
+      Q = Object.assign({}, p, { ort: Object.assign({}, p.ort) });
+    let best = null;
+    for (const [i, a] of von.entries())
+      for (const [j, b] of nach.entries()) {
+        Q.ort.von = ab(a);
+        Q.ort.hin = ab(b);
+        const w = FHALLE.weg(Q, 'von', 'hin', { was: 'arm', r: 0.5, grob: true }),
+          // (between the table and the stand it is narrow: only where he cannot come from behind)
+          k = w && w.m + (w.frei ? 0 : 6) + 0.4 * max(0, w.stoesst) + 0.2 * i + 2 * j;
+        if (w && (!best || k < best.k)) best = { k, a, b, P: w.P };
+      }
+    let g = f;
+    if (best) {
+      const { a, b } = best,
+        [ax, ay] = am(A, x0, 0, 0),
+        [bx, by] = am(B, 0, -GGFPRESSE.YV, 0);
+      g = Object.assign({}, f, {
+        // (no corner a step before he is there)
+        P: [a.slice(0, 2), ...best.P.slice(1, -1).filter(q => [a, b].every(e => hypot(q[0] - e[0], q[1] - e[1]) > 0.75)), b.slice(0, 2)], // prettier-ignore
+        von: { x: a[0], y: a[1], az: a[2], auf: [ax, ay, boden(f.z, ax, ay) + PILE.hoch, a[2]] },
+        nach: { x: b[0], y: b[1], az: b[2] },
+      });
+      // (the last of the ways: the others lie there already)
+      if (bock) g.nach.auf = [bx, by, boden(f.z, bx, by) + GGFPRESSE.HV + (H.P.platten - n) * DICK, b[2]];
+    }
+    H.hand = { f, p, g };
+    return g;
+  }
+  // nobody has anything in his arms
+  function ruht(H) {
+    if (!H.arm) return;
+    H.arm.G.visible = false;
+    if (H.arm.rest) H.arm.rest.G.visible = false;
+  }
+  const PLATTEN = 4, // so many panels he carries
+    DICK = 0.0181; // one of them, and the air to the next
+  // panels lying flat, set like boards
+  function flach(H, G) {
+    const v = viele(platteL(H.r, H.P), H.P.platten);
+    v.G.userData.lose = true;
+    still(v.G);
+    G.add(v.G);
+    return { G: v.G, setz: (i, x, y, z, az) => v.setz(i, ort(x, y, z, _p), dreh(_q, az)), zahl: k => v.zahl(k) };
+  }
   // ---- an armful to the neighbour ----
   function traegt(H, f, T, w, t) {
-    const B = H.B,
-      n = min(f.n || STAPEL, 6),
+    const last = f.zu === 'platten',
+      B = last ? { l: H.P.l, b: H.P.w, h: 18 } : H.B,
+      n = last ? min(f.n || PLATTEN, H.P.platten) : min(f.n || STAPEL, 6),
       h = B.h / 1000,
-      zu = f.zu || 'roh';
+      zu = f.zu || 'roh',
+      // the panels: a little lower, his hands under them near his belly
+      hoch = last ? 0.95 : 1.0,
+      yh = last ? 0.13 - B.b / 2000 : -0.01;
     if (!H.arm) {
       H.arm = { was: 'arm', G: gruppe(), V: {}, key: '' };
       H.G.add(H.arm.G);
     }
     const A = H.arm;
+    A.G.visible = true;
     if (A.key !== zu + n) {
       A.key = zu + n;
       for (const k in A.V) A.V[k].zahl(0);
-      const V = satz(H, A, zu, 6);
+      const V = last ? (A.V.platten ||= flach(H, A.G)) : satz(H, A, zu, 6);
       for (let i = 0; i < n; i++) V.setz(i, 0.004 * sin(i * 2.4), 0.004 * sin(i * 1.7), (i + 0.5) * (h + 0.0004), 1.1 * sin(i * 4.1), 0, 0); // prettier-ignore
       V.zahl(n);
     }
@@ -443,12 +520,23 @@ export const GGFWAGEN = (() => {
       zm = H.F.position.y,
       // it goes a little with his steps
       wippt = w.teil === 'rollt' ? 0.006 * sin((w.s / 0.72) * 2 * PI) * min(1, w.v) : 0;
-    let P = [mx + vor * sin(a), my + vor * cos(a), 1.0 + wippt, az],
+    let P = [mx + vor * sin(a), my + vor * cos(a), hoch + wippt, az],
       k = 1;
     // from where they lie and to where they will lie, if that is known
     const von = f.von.auf,
       nach = f.nach.auf,
       e = T.d - t;
+    if (last && nach) {
+      const q = JSON.stringify([nach, n]),
+        m = H.P.platten - n;
+      A.rest ||= flach(H, H.G);
+      A.rest.G.visible = true;
+      if (A.liegt !== q) {
+        A.liegt = q;
+        for (let i = 0; i < m; i++) A.rest.setz(i, nach[0] + 0.004 * sin(i * 2.9), nach[1] + 0.004 * sin(i * 1.3), nach[2] + (i + 0.5 - m) * DICK, nach[3] + 0.5 * sin(i * 3.7)); // prettier-ignore
+        A.rest.zahl(m);
+      }
+    }
     if (von) {
       k = teil(t, 0.14, T.an + 0.1);
       if (k < 1) P = zwischen([von[0], von[1], von[2] - zm, von[3] ?? f.von.az], P, k);
@@ -477,13 +565,13 @@ export const GGFWAGEN = (() => {
         ich.lh = ich.rh = { art: 'locker', f: [0.16 * sin(a), 0.16 * cos(a), -1] };
       } else if (k < 0.3) {
         // where it lies he takes it by its ends, the palms against each other
-        am1([xh + 0.003, -0.02, n * h * 0.5]);
+        am1([xh + 0.003, last ? yh : -0.02, n * h * 0.5]);
         const F = v => [v * 0.1 * c + 0.8 * s, -v * 0.1 * s + 0.8 * c, -0.55];
         ich.lh = { art: 'flach', n: [c, -s, 0], f: F(1) };
         ich.rh = { art: 'flach', n: [-c, s, 0], f: F(-1) };
       } else {
         // under both ends, the palms up, the wrists below the edge
-        am1([xh - 0.05, -0.01, -0.006]);
+        am1([xh - 0.05, yh, -0.006]);
         const F = v => [v * 0.72 * c + 0.62 * s, -v * 0.72 * s + 0.62 * c, 0.3],
           N = v => [-v * 0.21 * c - 0.18 * s, v * 0.21 * s - 0.18 * c, 0.96];
         ich.lh = { art: 'flach', n: N(1), f: F(1) };
@@ -643,6 +731,6 @@ export const GGFWAGEN = (() => {
     H.G.removeFromParent();
     H.T.clear();
   }
-  return { bau, richte, steht, parke, stelle, leute, blick, ton, dauer, frei, fahrt, MASS, STAPEL };
+  return { bau, richte, steht, parke, ruht, stelle, leute, blick, ton, dauer, frei, fahrt, MASS, STAPEL };
 })();
 if (typeof window !== 'undefined') window.GGFWAGEN = GGFWAGEN;

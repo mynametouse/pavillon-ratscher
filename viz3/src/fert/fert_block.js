@@ -17,7 +17,7 @@
 //   FBLOCK.fahrten(A, o)     V42: the same story, but between two steps at different places the wood is brought from one to the other (gg/gg_fertigung_wagen.js):
 //                            o = { ort(s) → id of its place, weg(a, b, was) → { P, m, von, nach, z } or null (nothing to bring: they are one, or the two carry it), dauer(f) → seconds,
 //                            richte(L) (all trips, before they are timed), fraese: the router stands and has a place 'fraese', ueber: [text, tun] of a first look at the whole workshop }
-//                            → A with steps { id: 'fahrt-3', fahrt: { was: 'platten' | 'block' | 'bretter', zu, n, a, b, … }, ort }, every step with its place; A.halt: there the router
+//                            → A with steps { id: 'fahrt-3', fahrt: { was: 'platten' | 'block' | 'bretter' | 'arm' (panels by hand), zu, n, a, b, … }, ort }, every step with its place; A.halt: there the router
 //                            takes over (s)
 //   FBLOCK.zustand(L, i, B)  what the boards look like after step i: roh | fein | nass | rauch | oel      .ZUM[id]   „zum Packtisch“
 import { KSAEGE } from '../werk/mod_saege_klein.js';
@@ -323,6 +323,8 @@ export const FBLOCK = (() => {
     }
     return z;
   }
+  const TRAGEN = 4, // so many panels at a time, 16 to 20 kilos
+    ZAHL = ['', '', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'];
   function fahrten(A, o) {
     const { P } = A,
       S = A.schritte,
@@ -334,7 +336,9 @@ export const FBLOCK = (() => {
     if (o.ueber)
       R.push({ kap: S[0].kap, id: 'ueberblick', d: 3, min: 0, text: o.ueber[0], tun: o.ueber[1], ort: null });
     const bringe = (nach, s, i, kap) => {
-      const was = ort === 'platten' ? 'platten' : ort === 'leim' ? 'block' : 'bretter',
+      // (no cart for the panels: they are carried, four at a time)
+      const arm = ort === 'platten' && !!A.wege && A.wege.platten === 'einzeln',
+        was = arm ? 'arm' : ort === 'platten' ? 'platten' : ort === 'leim' ? 'block' : 'bretter',
         w = ort && nach && ort !== nach ? o.weg(ort, nach, was, s) : null,
         leer = w && was === 'block' && o.holt && o.holt();
       if (leer) {
@@ -346,13 +350,16 @@ export const FBLOCK = (() => {
         const z = i < 0 ? 'roh' : zustand(S, i, A.wege),
           // (behind the saw the router has planed them, whether one has watched it or not)
           zuZ = nach !== 'fraese' && A.fraese && z === 'roh' ? 'fein' : z,
-          n = was === 'platten' ? P.platten : was === 'block' ? 1 : P.n,
+          n = arm ? min(TRAGEN, P.platten) : was === 'platten' ? P.platten : was === 'block' ? 1 : P.n,
+          gaenge = ceil(P.platten / TRAGEN),
           wohin = GENAU[(s && s.szene) || (s && s.id)] || ZUM[nach] || 'zum nächsten Platz',
           m = max(1, round(w.m)),
-          f = Object.assign({ was, zu: zuZ, n, a: ort, b: nach }, w),
-          text = `${was === 'platten' ? 'Mit dem Plattenwagen' : was === 'block' ? 'Auf dem Hubwagen' : 'Mit dem Rollwagen'} ${was === 'block' ? 'zum Tisch vor der Säge' : wohin}`, // prettier-ignore
-          tun = was === 'platten' ? `${m} m, ${n} Platten auf einmal.` : was === 'block' ? `${m} m. ${round(P.kilo)} Kilo rollen, niemand muss sie tragen.` : `${m} m, ${n} Bretter auf einmal.`; // prettier-ignore
-        const q = { kap, id: 'fahrt-' + ++nr, d: 0, min: round(10 * (1 + w.m / 50)) / 10, text, tun, fahrt: f, ort: nach }; // prettier-ignore
+          f = Object.assign({ was, zu: arm ? 'platten' : zuZ, n, a: ort, b: nach }, w),
+          text = arm ? `Die Platten ${wohin} tragen` : `${was === 'platten' ? 'Mit dem Plattenwagen' : was === 'block' ? 'Auf dem Hubwagen' : 'Mit dem Rollwagen'} ${was === 'block' ? 'zum Tisch vor der Säge' : wohin}`, // prettier-ignore
+          tun = arm ? `${m} m, ${P.platten} Platten in ${gaenge < 2 ? 'einem Gang' : (ZAHL[gaenge] || gaenge) + ' Gängen'}.` : was === 'platten' ? `${m} m, ${n} Platten auf einmal.` : was === 'block' ? `${m} m. ${round(P.kilo)} Kilo rollen, niemand muss sie tragen.` : `${m} m, ${n} Bretter auf einmal.`; // prettier-ignore
+        // (fifty metres a minute; by hand every time there and back, half a minute to lift and lay down)
+        const zeit = arm ? gaenge * (0.5 + w.m / 25) : 1 + w.m / 50,
+          q = { kap, id: 'fahrt-' + ++nr, d: 0, min: round(10 * zeit) / 10, text, tun, fahrt: f, ort: nach };
         T.push(q);
         R.push(q);
       }

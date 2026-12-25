@@ -287,9 +287,11 @@ test('from place to place somebody brings them: seven seconds at most, as many a
           `${st.id} ${s.id}: ${ort} → ${s.fahrt.b}`
         );
         assert.ok(s.d >= 2 && s.d <= 7.001, `${st.id} ${s.id}: ${s.d} s`);
-        assert.match(s.text, /^(Mit dem (Rollwagen|Plattenwagen)|Auf dem Hubwagen) /);
-        assert.match(s.tun, s.fahrt.was === 'block' ? /Kilo rollen/ : /^\d+ m, \d+ (Bretter|Platten) auf einmal\.$/);
-        assert.equal(s.fahrt.n, { bretter: A.P.n, platten: A.P.platten, block: 1 }[s.fahrt.was]);
+        if (s.fahrt.was !== 'arm') {
+          assert.match(s.text, /^(Mit dem (Rollwagen|Plattenwagen)|Auf dem Hubwagen) /);
+          assert.match(s.tun, s.fahrt.was === 'block' ? /Kilo rollen/ : /^\d+ m, \d+ (Bretter|Platten) auf einmal\.$/);
+          assert.equal(s.fahrt.n, { bretter: A.P.n, platten: A.P.platten, block: 1 }[s.fahrt.was]);
+        }
         assert.equal(s.kap, s.fahrt.b === 'fraese' ? 'fraesen' : S[S.indexOf(s) + 1].kap, 'it belongs to what follows');
       } else if (s.ort && ort && s.ort !== ort)
         assert.ok(
@@ -316,6 +318,29 @@ test('from place to place somebody brings them: seven seconds at most, as many a
       assert.equal(A.kapitel.find(k => k.id === 'fraesen').t0, S[i].t0);
       assert.ok(S[i + 1].fahrt.zu !== 'roh');
     }
+  }
+});
+test('no cart for the panels: they are carried, four at a time, and no cart is on its way that nobody has', () => {
+  for (const st of FABLAUF.STUFEN) {
+    const { A, nah } = gelegt(st),
+      T = A.schritte.filter(s => s.fahrt),
+      L = T.filter(s => s.fahrt.a === 'platten'),
+      f = L[0].fahrt,
+      m = Math.max(1, Math.round(f.m));
+    assert.equal(L.length, 1, st.id);
+    if (st.wege.platten !== 'einzeln') {
+      assert.deepEqual([f.was, f.n], ['platten', A.P.platten], st.id);
+      continue;
+    }
+    assert.deepEqual([f.was, f.zu, f.n, f.b], ['arm', 'platten', 4, 'leim'], st.id);
+    assert.equal(L[0].text, 'Die Platten zum Leimtisch tragen');
+    assert.equal(A.P.platten, 14);
+    assert.equal(L[0].tun, `${m} m, 14 Platten in vier Gängen.`);
+    // every time there and back
+    assert.ok(abs(L[0].min - 4 * (0.5 + f.m / 25)) < 0.051 && L[0].min > 2, String(L[0].min));
+    assert.ok(!T.some(s => s.fahrt.was === 'platten') && nah && !T.some(s => s.fahrt.was === 'block'), st.id);
+    // slower than with a few boards, and never longer than one watches
+    assert.ok(L[0].d > FWAGEN.bahn({ ...f, zu: 'fein' }).d && L[0].d <= 7.001, String(L[0].d));
   }
 });
 test('today it stands under a sheet: that is taken off first, once, and only where it is used', () => {

@@ -12,7 +12,7 @@
 //   FWAGEN.platte(i, P)        the same for a panel on its cart     .blockLage(P) → { b, h, l, y } how the block lies: on its broad side, along the way
 //   FWAGEN.TEILE               what the trolley is made of, with what it costs
 //   FWAGEN.dauer(m, was)       seconds for a way of so many metres (2.4 … 7); what is longer than one can watch is cut in the middle
-//   FWAGEN.bahn({ was, P, von, nach }, d)   the whole trip reckoned once → T      .bei(T, t, out)   the second t of it: { x, y, az: the cart, v: m/s, s: metres, rollen: [[turn of the
+//   FWAGEN.bahn({ was, P, von, nach }, d)   the whole trip reckoned once (was 'arm', zu 'platten': slower, he lifts and lays down with care) → T      .bei(T, t, out)   the second t of it: { x, y, az: the cart, v: m/s, s: metres, rollen: [[turn of the
 //                              castor, turn of the wheel] …], mann: [x, y, az], teil: 'an' | 'rollt' | 'ab', k: 0 … 1 through that part, schnitt: behind the cut }
 import { FNETZ } from './fert_netz.js';
 export const FWAGEN = (() => {
@@ -404,6 +404,7 @@ export const FWAGEN = (() => {
   }
   // ---------------------------------------------------------------- the way ----------------------------------------------------------------
   const TEMPO = 1.22, // m/s while it rolls
+    SCHWER = 0.95, // … and with four panels in his arms, some sixteen kilos
     AN = { bretter: 0.6, block: 0.6, platten: 0.6, arm: 0.35 }, // hands on, brake off
     AB = { bretter: 0.85, block: 0.85, platten: 0.85, arm: 0.35 }, // brake on, hands off
     ANLAUF = 0.5, // what starting and stopping take longer than going on
@@ -481,6 +482,8 @@ export const FWAGEN = (() => {
     const was = f.was || 'bretter',
       M = MASS[was],
       hand = was === 'arm',
+      schwer = hand && f.zu === 'platten',
+      tempo = schwer ? SCHWER : TEMPO,
       A = [f.von.x, f.von.y],
       Z = [f.nach.x, f.nach.y];
     let P = (f.P || []).filter((p, i) => i > 0 && i < f.P.length - 1 && hypot(p[0] - A[0], p[1] - A[1]) > 0.05 && hypot(p[0] - Z[0], p[1] - Z[1]) > 0.05); // prettier-ignore
@@ -610,12 +613,12 @@ export const FWAGEN = (() => {
       dt = i => {
         const s = (i - 0.5) * DS,
           g = 0.42;
-        return DS / (TEMPO * V[i] * sqrt(clamp(min((s + 0.012) / g, (L - s + 0.012) / g), 0.0004, 1)));
+        return DS / (tempo * V[i] * sqrt(clamp(min((s + 0.012) / g, (L - s + 0.012) / g), 0.0004, 1)));
       };
     let nat = 0;
     for (let i = 1; i < n; i++) nat += dt(i);
     // what one does not see of a long way: as much out of its middle as does not fit into the time
-    const auf = hand ? [f.von.auf ? 0.3 : 0, f.nach.auf ? 0.3 : 0] : [0, 0], // (lifted first, then he turns; and the other way round)
+    const auf = schwer ? [0.55, 0.55] : hand ? [f.von.auf ? 0.3 : 0, f.nach.auf ? 0.3 : 0] : [0, 0], // (lifted first, then he turns; and the other way round)
       an = AN[was] + (hand ? 0.16 * w0 : 0) + auf[0],
       ab = AB[was] + (hand ? 0.16 * w1 : 0) + auf[1],
       fest = an + ab,
@@ -624,7 +627,7 @@ export const FWAGEN = (() => {
     let s1 = L,
       s2 = L;
     if ((nat > rollt * 1.08 && L > 5.2) || (nat > rollt * 1.28 && L > 4.2)) {
-      const weg = max(SPRUNG, (nat - rollt) * TEMPO);
+      const weg = max(SPRUNG, (nat - rollt) * tempo);
       s1 = (L - weg) * 0.47;
       s2 = s1 + weg;
     }
@@ -642,7 +645,7 @@ export const FWAGEN = (() => {
     }
     S[S.length - 1] = L;
     const q = rollt / t[t.length - 1];
-    return { was, M, C, n, L, th, mx, my, ma, R, t: t.map(v => v * q), S, schnitt, d: zeit, an, ab, e0, e1, dreh: hand ? [e0 - th0[0], e1 - th0[th0.length - 1], ...auf] : null, tq: schnitt > 0 ? an + t[schnitt - 1] * q : null }; // prettier-ignore
+    return { was, M, tempo, C, n, L, th, mx, my, ma, R, t: t.map(v => v * q), S, schnitt, d: zeit, an, ab, e0, e1, dreh: hand ? [e0 - th0[0], e1 - th0[th0.length - 1], ...auf] : null, tq: schnitt > 0 ? an + t[schnitt - 1] * q : null }; // prettier-ignore
   }
   // so far along the way at second t (of the rolling), and on which side of the cut
   function woran(T, t) {
@@ -674,7 +677,7 @@ export const FWAGEN = (() => {
     w.s = s;
     const [z] = woran(T, t - T.an + 0.03),
       [y] = woran(T, t - T.an - 0.03);
-    w.v = abs(z - y) > 0.3 ? TEMPO : (z - y) / 0.06;
+    w.v = abs(z - y) > 0.3 ? T.tempo : (z - y) / 0.06;
     w.schnitt = T.schnitt > 0 && k >= T.schnitt;
     w.teil = t < T.an ? 'an' : t > T.d - T.ab ? 'ab' : 'rollt';
     w.k = w.teil === 'an' ? clamp(t / T.an, 0, 1) : w.teil === 'ab' ? clamp((t - T.d + T.ab) / T.ab, 0, 1) : (t - T.an) / (T.d - T.an - T.ab); // prettier-ignore

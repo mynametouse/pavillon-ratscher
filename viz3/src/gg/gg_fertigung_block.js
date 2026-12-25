@@ -704,6 +704,7 @@ export const GGFBLOCK = (() => {
   // own (plan.park) as long as nobody needs them
   function wagen(i) {
     R.engWagen = [];
+    GGFWAGEN.ruht(R.W);
     const S0 = S.A.schritte,
       park = S.halle.plan.park || {},
       steht = (was, o, n, zu) => (o ? GGFWAGEN.steht(R.W, o, { was, zu, n }, S.hoch) : (R.W.W[was].G.visible = false));
@@ -712,10 +713,10 @@ export const GGFBLOCK = (() => {
         j = L.findLast(q => q <= i),
         f = j === undefined ? null : S0[j].fahrt;
       if (j === i) continue; // (on its way)
+      // (nobody has one where the panels or the block are carried)
       if (!L.length) steht(was, null);
-      // (until it leaves it belongs to the first scene, if they load it there)
-      else if (was === 'platten')
-        steht(was, f ? park.platten || f.nach : S.wege.platten !== 'wagen' && park.platten, 0);
+      // (until it leaves it belongs to the first scene, there they load it)
+      else if (was === 'platten') steht(was, f && (park.platten || f.nach), 0);
       else if (was === 'bretter')
         steht(was, f ? f.nach : S0[L[0]].fahrt.von, f ? f.n - anDerMaschine(S0[i], f.n) : 0, f ? f.zu : 'roh'); // prettier-ignore
       // (it waits before the table at the rails, there it brings the block; the scenes „rahmenpresse“ and „hubtisch“ have it themselves)
@@ -1414,7 +1415,8 @@ export const GGFBLOCK = (() => {
   }
   function fahre(dt) {
     soll();
-    if (!K.da) {
+    // (to a place on the other side of the workshop it cuts: it does not fly there through the machines)
+    if (!K.da || (S.kam !== 'hand' && K.pos.distanceTo(K.sp) > 2.5)) {
       K.pos.copy(K.sp);
       K.ziel.copy(K.sz);
       K.fj = K.fov;

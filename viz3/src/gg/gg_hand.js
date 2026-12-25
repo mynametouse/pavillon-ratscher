@@ -789,10 +789,10 @@ export const GGHAND = (() => {
         return;
       }
       q.a.copy(b.a[q.ax]).transformDirection(TM);
-      // which way round is chosen once, and again only when it has become a strain
+      // which way round is chosen once, and again only when it has become a strain or the hand does not get there any more
       const jetzt = q.sig ? probiere(sd, z, q.sig) : 1e9;
-      if (jetzt > 9) {
-        let best = jetzt - 2,
+      if (jetzt > 9 || R.mess[sd].d > 0.02) {
+        let best = jetzt - (jetzt > 9 ? 2 : 1),
           wahl = q.sig;
         for (const a of q.rand ? WAHL4 : WAHL2) {
           const c = probiere(sd, z, a);

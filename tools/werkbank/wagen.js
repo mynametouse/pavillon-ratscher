@@ -51,6 +51,8 @@ const FAHRT = {
   platten: { was: "platten", von: { x: 0, y: 0, az: 90 }, nach: { x: 4, y: 1.2, az: 45 }, P: [[0, 0], [2.6, 0], [4, 1.2]] }, // prettier-ignore
   // from one table to the other
   tisch: { was: "arm", zu: "fein", n: 5, von: { x: 0, y: 0, az: 180, auf: [0, -0.48, 0.9, 180] }, nach: { x: 1.4, y: 0.3, az: 90, auf: [1.88, 0.3, 0.9, 90] }, P: [[0, 0], [1.4, 0.3]] }, // prettier-ignore
+  // four panels off the table, round a corner, onto the pile on the stand
+  tragen: { was: "arm", zu: "platten", n: 4, von: { x: 0, y: 0, az: 0, auf: [0, 0.62, 0.86, 0] }, nach: { x: 3.7, y: -1.16, az: 0, auf: [3.7, -0.735, 0.84, 0] }, P: [[0, 0], [1.5, -1.6], [3.5, -1.6], [3.7, -1.16]] }, // prettier-ignore
   arm: { was: "arm", zu: "fein", n: 5, von: { x: 0, y: 0, az: 180 }, nach: { x: 1.4, y: 0.3, az: 180 }, P: [[0, 0], [1.4, 0.3]] }, // prettier-ignore
 };
 let H = null,
