@@ -612,6 +612,7 @@ gbau/gb_frei_bild.js        # echt-bauen baukasten a small picture of a free bui
 gg/gg_frei.js               # echt-bauen baukasten the kit: the bar of parts, the preview, choosing and dragging, from above and on foot, what gives way in red, the shelf „Baukasten“ (GGFREI)
 # feat/garten-stile: named styles instead of rows of switches, variants of the chosen building as pictures, age (after the gbau/ modules they use)
 gbau/gb_stile.js            # feat/garten-stile the styles of a planned building as sets of catalogue options: offered, applied, recognised – pure (GBSTILE)
+gbau/gb_vorlage_rein.js   # qwen/vorlage-rein the saved "fertige Ecke" as pure data: parts to the catalogue shape and back, cleaning, the list of up to eight – pure (GBVORLAGEREIN)
 gg/gg_stile.js              # feat/garten-stile the section „Stil“ of the properties: a click sets a style in one undo step (GGSTILE)
 # Garten gestalten (Falko, 3.12.2026): the workplace of the garden mode – the helpers' modules register through window.GGQ, never by import
 gg/gg_loch_rein.js          # echt-bauen a hole in the ground as one sees it: its inside thrown onto the opening – pure (GGLOCHREIN)
