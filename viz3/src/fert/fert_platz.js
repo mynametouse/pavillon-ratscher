@@ -5,14 +5,15 @@
 //   FPLATZ.aufstellung('fraese'), .setze('fraese', P, { halle })     the router alone under a roof of its own     → [{ typ, x, y, az, o }] for WPLATZ.setzeAlle
 // V42 (Falko, 25.12.2026: „Auch diese ganzen Trockenschränke und Wässerschränke und so weiter müssen ja irgendwo stehen“): a stage stands where the film has it (fert/fert_halle.js). This is
 // the one table that says which thing of the planner stands for which place of the film, and where its middle lies there – „Einrichten“ sets by it, the film finds by it.
-//   FPLATZ.DING[scene]          [{ typ, o, x, y, az, mit, nur }] in the frame of the scene. The first one is the place's own thing; mit: it comes with it; nur: not set, but if it stands
-//                               there the scene plays at it
+//   FPLATZ.DING[scene]          [{ typ, o, x, y, az, mit, nur, genau, wenn }] in the frame of the scene. The first one is the place's own thing; mit: it comes with it (genau: only one with just
+//                               these options is it, wenn(wege): only for these ways); nur: not set, but if it stands there the scene plays at it
 //   FPLATZ.dinge(f, wege)       the ones for a place f of FHALLE.folge { ort, szene, weg } (or 'park:bretter', 'park:block')
 //   FPLATZ.stelle(plan, F, wege, D)   → [{ typ, o, x, y, az, ort }] in the frame of the mill: all that the plan has and the garden has not (D: what .suche has found there)
 //   FPLATZ.suche(F, wege, L)    L: what stands in the garden, nearest first [{ key, typ, o, x, y, az }] in the frame of the mill → { fest: place → { x, y, az, key }, dinge: place → key,
 //                               'place+1' → the key of what came with it (its number in the table) }
 import { WPREIN } from '../werk/platz_rein.js';
 import { FMPLATZ } from './fert_mod_platz.js';
+import { FZELLE } from './fert_mod_zelle.js';
 export const FPLATZ = (() => {
   const { hypot, min, max, cos, sin, PI, abs } = Math;
   const seg = (p, a, b) => {
@@ -244,7 +245,16 @@ export const FPLATZ = (() => {
     // the table the panels are looked at on, behind him the pallet or the cart: both turn their front to him
     leimtisch = ding('ws-leimtisch', -0.35, 0, 0, { l: '1.6', zwingen: '9' }, MIT),
     packen = [ding('ws-packtisch', 0, 0)],
-    arm = [ding('fert-arm', 0, -0.42)];
+    // the arm with what it needs round it: the table docked, bath and laser on their castors at the edge, if it works with them
+    zelle = teil => ding('fert-armplatz', ...FZELLE.TEILE[teil].slice(0, 2), 0, { teil }, { mit: true, genau: true }),
+    arm = [
+      ding('fert-arm', 0, -0.42),
+      zelle('dock'),
+      zelle('halter'),
+      zelle('heber'),
+      ding('fert-tauchbad', FZELLE.PARK.bad[0] + FZELLE.BY, FZELLE.PARK.bad[1], 90, { rollen: 'ja' }, { mit: true, genau: true, wenn: w => w.oelen === 'arm' }), // prettier-ignore
+      ding('fert-laser', FZELLE.PARK.laser[0], FZELLE.PARK.laser[1], 90, { rollen: 'ja' }, { mit: true, genau: true, wenn: w => w.gravur === 'arm' }), // prettier-ignore
+    ];
   const DING = {
     'plattenwagen:einzeln': [ding('fert-palette', 1.75, 0, 270), leimtisch],
     'plattenwagen:wagen': [ding('ws-plattenwagen', 1.8, 0, 270), leimtisch],
@@ -293,9 +303,9 @@ export const FPLATZ = (() => {
     'park:block': [ding('fert-hubtisch', 0, -0.112, 180)],
   };
   const dinge = (f, wege = {}) =>
-    (typeof f === 'string'
+    ((typeof f === 'string'
       ? DING[f]
-      : DING[`${f.ort}/${f.szene}:${wege.leimen}`] || DING[`${f.ort}/${f.szene}`] || DING[`${f.szene}:${f.weg}`] || DING[f.szene]) || []; // prettier-ignore
+      : DING[`${f.ort}/${f.szene}:${wege.leimen}`] || DING[`${f.ort}/${f.szene}`] || DING[`${f.szene}:${f.weg}`] || DING[f.szene]) || []).filter(e => !e.wenn || e.wenn(wege)); // prettier-ignore
   // a thing e at the place q, and the place of a thing t that is its e
   const da = (q, e) => {
       const s = sin((q.az * PI) / 180),
@@ -337,8 +347,19 @@ export const FPLATZ = (() => {
       // how well its options are those of the table
       passt = (t, e) =>
         Object.entries(e.o).reduce((n, [k, v]) => n + (String((t.o || {})[k]) === String(v) ? 1 : -1), 0);
+    // what comes with a machine that stands at q
+    const begleiter = (ort, E, q) => {
+      for (const [i, e] of E.entries()) {
+        if (!e.mit) continue;
+        const p = da(q, e),
+          t = L.find(o => o.typ === e.typ && (e.typ === 'fert-arm' || !belegt.has(o.key)) && hypot(o.x - p.x, o.y - p.y) < 1.2 && (!e.genau || passt(o, e) > 0)); // prettier-ignore
+        if (!t) continue;
+        D[`${ort}+${i}`] = t.key;
+        belegt.add(t.key);
+      }
+    };
     for (const f of F) {
-      if (fest[f.ort]) continue;
+      if (fest[f.ort] || D[f.ort]) continue;
       const E = dinge(f, wege),
         K = E.filter(e => !e.mit);
       let best = null;
@@ -352,23 +373,18 @@ export const FPLATZ = (() => {
         if (best) break;
       }
       if (!best) {
-        // (one arm serves the router and the cell beside it)
+        // (one arm serves the router and the cell beside it: that stands where the arm is)
         const t = f.ort === 'arm' && L.find(o => o.typ === 'fert-arm');
-        if (t) D.arm = t.key;
+        if (!t) continue;
+        D.arm = t.key;
+        begleiter('arm', E, platz(t, K[0]));
         continue;
       }
       const q = platz(best.t, best.e);
       fest[f.ort] = Object.assign({ key: best.t.key }, q);
       D[f.ort] = best.t.key;
       belegt.add(best.t.key);
-      for (const [i, e] of E.entries()) {
-        if (!e.mit) continue;
-        const p = da(q, e),
-          t = L.find(o => o.typ === e.typ && (e.typ === 'fert-arm' || !belegt.has(o.key)) && hypot(o.x - p.x, o.y - p.y) < 1.2); // prettier-ignore
-        if (!t) continue;
-        D[`${f.ort}+${i}`] = t.key;
-        belegt.add(t.key);
-      }
+      begleiter(f.ort, E, q);
     }
     return { fest, dinge: D };
   }

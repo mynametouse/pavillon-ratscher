@@ -114,7 +114,11 @@ export const GGFHALLE = (() => {
       L = [],
       nah = (x, y) => hypot(x - P.x, y - P.y) < WEIT + 6,
       dazu = (e, w, d) => w > 0 && d > 0 && L.push(Object.assign(vom(P, e), { w, d }));
-    for (const t of S.trees || []) if (nah(t[0], t[1])) dazu({ x: t[0], y: t[1], az: P.az }, 0.8, 0.8);
+    // (a trunk as thick as garden/trees.js draws it, and a hand's breadth)
+    for (const t of S.trees || []) {
+      const d = 2 * min(0.28, 0.06 + (t[3] || 6) * 0.012) + 0.12;
+      if (nah(t[0], t[1])) dazu({ x: t[0], y: t[1], az: P.az }, d, d);
+    }
     for (const t of window.BAUMLISTE || [])
       if (/^bush/.test(t.kind) && nah(t.x, t.y)) dazu({ x: t.x, y: t.y, az: P.az }, 1.5 * t.r, 1.5 * t.r);
     for (const b of S.buildings || []) {

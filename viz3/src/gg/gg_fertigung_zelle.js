@@ -26,32 +26,20 @@ export const GGFZELLE = (() => {
     { sin, cos, atan2, hypot, min, max, abs, PI } = Math,
     { an, um, reihe } = FNETZ,
     D2R = PI / 180,
-    { ARM, MAG, BADW } = FZELLE,
+    { ARM, MAG, BADW, AB, DOCK, PU, RAST, PARK, TI, BY, KNOPF, HAKEN, KOPF, TELLER, PLATTE, LASER } = FZELLE,
     gruppe = () => new THREE.Group();
   // ---------------------------------------------------------------- where all of it is ----------------------------------------------------------------
   const O = FHALLE.ORT.arm,
     mitte = r => [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2],
     Q = O.saeule,
     M = mitte(O.heber), // the middle of the boards on the lift
-    AB = { x: mitte(O.ablage)[0], z: 0.64, flach: 0.12, rechen: k => 0.323 + 0.076 * k }, // the stand: flat at the back, pegs at the front
-    DOCK = [0, 0.31],
-    PU = [0.95, 0.66], // the post
-    RAST = [-0.5, 0.66], // the lever that lets the bolts go
     WAGEN = O.wagen, // here the trolley waits (wagenOrt: where it really does), its upper rails at WAGEN_Z
     WAGEN_Z = 0.64,
     GERAET = { schleiftisch: 'tisch', rollenbahn: 'tisch', tauchbad: 'bad', laser: 'laser' },
-    PARK = { tisch: [-2.49, 0.61, 90], laser: [-2.47, -0.19, 180], bad: [-2.71, -1.0, 90] },
-    TI = { rollen: 0.72, sauger: 0.875, c: 0.05 }, // the table: top of its rollers, lips of the suckers, so far before its middle lies the board
-    BY = 0.12, // so far before the middle of its castors the tub is
-    KNOPF = [-0.055, 0.075, 1.32],
     // the arm at rest: near the lift, over nothing that moves
     RUHE = { x: -0.223, y: -0.049, z: 1.505, r: -31 },
-    // … and where a head is changed; how the heads hang on the post, one between the legs of the other
-    WECHSEL = { x: 0.34, y: 0.56, z: 1.25, r: 20 },
-    HAKEN = {
-      greifer: { x: PU[0], y: PU[1] + 0.07, z: 1.1, r: 0 },
-      teller: { x: PU[0], y: PU[1] + 0.07, z: 0.86, r: 0 },
-    };
+    // … and where a head is changed
+    WECHSEL = { x: 0.34, y: 0.56, z: 1.25, r: 20 };
   // ---------------------------------------------------------------- nets ----------------------------------------------------------------
   // nets laid together: L = [[net { pos, nor, col, idx }, x, y, z, az] …] → one
   function eins(L) {
@@ -236,33 +224,6 @@ export const GGFZELLE = (() => {
     }
     return T;
   }
-  // the sander: a fork, in it a spindle with a hood round its disc (it turns: part 'teller', zero in the axle about which the spindle tilts). KOPF: from there to the paper
-  const KOPF = 0.14,
-    TELLER = 0.075;
-  function schleifkopf() {
-    const N = FNETZ.neu(),
-      G = ARM.greif,
-      R = KOPF;
-    N.teil('greif').stoff('metall');
-    N.zyl('x', [0, 0, 0], 0.036, 0.0135, 0.026, '#c3c7c9', { seg: 22 });
-    N.quader(0.02, G - 0.075, -0.024, 0.024, -0.019, 0.019, '#9aa0a4', { f: 0.003 });
-    N.quader(G - 0.075, G - 0.063, -0.063, 0.063, -0.024, 0.024, '#c3c7c9', { f: 0.002 });
-    for (const s of [-1, 1]) N.quader(G - 0.064, G + 0.022, min(s * 0.051, s * 0.063), max(s * 0.051, s * 0.063), -0.024, 0.024, '#c3c7c9', { f: 0.002 }); // prettier-ignore
-    N.stoff('lack');
-    N.zyl('y', [G, 0, 0], 0.027, 0.063, 0.108, '#2b2f32', { seg: 18, f: 0.004 });
-    N.teil('balken');
-    N.zyl('y', [G, 0, 0], 0.014, -0.051, 0.051, '#8f9599', { seg: 14 });
-    N.dreh('z', [G, 0, 0], [[0, 0.048], [0.034, 0.048], [0.041, 0.041], [0.041, -0.07], [0.03, -0.078], [0.03, -R + 0.045]], '#d6dadb', { seg: 26 }); // prettier-ignore
-    N.dreh('z', [G, 0, 0], [[0.0405, 0.03], [0.0418, 0.03], [0.0418, 0.022], [0.0405, 0.022]], '#4f8791', { seg: 26 }); // prettier-ignore
-    N.dreh('z', [G, 0, 0], [[0.03, -R + 0.05], [0.05, -R + 0.046], [0.079, -R + 0.03], [0.081, -R + 0.014], [0.0785, -R + 0.014]], '#3d4348', { seg: 30 }); // prettier-ignore
-    // where the dust leaves the hood: a bend upwards beside the spindle
-    N.rohr([[G - 0.05, -0.03, -R + 0.036], [G - 0.078, -0.036, -R + 0.05], [G - 0.088, -0.04, -R + 0.08], [G - 0.088, -0.044, -R + 0.105]], 0.019, '#2b2f32', { seg: 12 }); // prettier-ignore
-    N.teil('teller');
-    N.zyl('z', [0, 0, 0], TELLER, -R, -R + 0.002, '#b98a55', { seg: 36, f: 0 });
-    N.zyl('z', [0, 0, 0], TELLER - 0.001, -R + 0.002, -R + 0.013, '#2c3134', { seg: 36, f: 0.002 });
-    for (let i = 0; i < 6; i++) N.mit(um.z((i * PI) / 3), () => N.quader(TELLER - 0.003, TELLER + 0.0006, -0.006, 0.006, -R + 0.004, -R + 0.011, '#c9a13a', { f: 0 })); // prettier-ignore
-    return einig(N.fertig());
-  }
   // a head: its parts under the matrix of the flange. H: from the axle of the beam to where it works; setz(M, auf, kipp, spin): there it is now. lebt: false – it only hangs there and is
   // carried, all of it one stiff piece
   function kopf(Z, name, yoke, lebt) {
@@ -286,7 +247,7 @@ export const GGFZELLE = (() => {
         },
       };
     }
-    const N = schleifkopf(),
+    const N = einig(FZELLE.schleifkopf()),
       T = glieder(Z, lebt ? N : zusammen([[N, 'greif'], [N, 'balken'], [N, 'teller', G]]), lebt ? ['greif', 'balken', 'teller'] : ['fest']); // prettier-ignore
     return {
       T,
@@ -343,191 +304,22 @@ export const GGFZELLE = (() => {
       N.quader(min(x0, x1) - b / 2, max(x0, x1) + b / 2, min(y0, y1) - b / 2, max(y0, y1) + b / 2, 0, 0.003, '#e2b21c', { f: 0 }); // prettier-ignore
     }
   }
-  const DUNKEL = '#33383c',
-    BLECH = '#5b6368',
-    BIRKE = '#c39a68';
-  // the post: a small screen, a green button at the right of who stands before it, a red one at his left; below two forks for the heads. staub: a vacuum beside it, a boom for its hose
-  const SAUGER = [1.22, 0.72],
-    GALGEN = [1.13, 0.52, 1.78];
-  function saeule(N, staub) {
-    const [x, y] = PU,
-      q = (x0, x1, y0, y1, z0, z1, c, o) => N.quader(x + x0, x + x1, y + y0, y + y1, z0, z1, c, o);
-    N.stoff('lack');
-    q(-0.14, 0.14, -0.13, 0.13, 0, 0.012, DUNKEL, { f: 0.002 });
-    q(-0.03, 0.03, -0.03, 0.03, 0.012, 1.26, DUNKEL, { f: 0.003 });
-    q(-0.12, 0.12, -0.05, 0.05, 1.24, 1.51, '#d6dadb', { f: 0.008 });
-    q(-0.1, 0.1, 0.05, 0.053, 1.37, 1.49, '#15181a', { f: 0 });
-    N.zyl('y', [x + 0.055, 0, KNOPF[2]], 0.022, y + 0.05, y + 0.054, '#d8a816', { seg: 18 });
-    N.zyl('y', [x + 0.055, 0, KNOPF[2]], 0.0155, y + 0.054, y + 0.078, '#b3261e', { seg: 18, f: 0.004 });
-    N.zyl('y', [x + KNOPF[0], 0, KNOPF[2]], 0.019, y + 0.05, y + 0.056, '#2b2f32', { seg: 18 });
-    // a fork each: the neck of the head lies in it, its plate behind it
-    for (const k in HAKEN) {
-      const z = HAKEN[k].z;
-      q(-0.012, 0.012, 0.028, 0.106, z - 0.062, z - 0.04, BLECH, { f: 0.002 });
-      q(-0.045, 0.045, 0.1, 0.106, z - 0.062, z - 0.0195, BLECH, { f: 0.001 });
-      for (const s of [-1, 1]) q(min(s * 0.0255, s * 0.045), max(s * 0.0255, s * 0.045), 0.1, 0.106, z - 0.03, z + 0.024, BLECH, { f: 0.001 }); // prettier-ignore
-    }
-    if (!staub) return;
-    const [u, v] = SAUGER,
-      s = (x0, x1, y0, y1, z0, z1, c, o) => N.quader(u + x0, u + x1, v + y0, v + y1, z0, z1, c, o);
-    s(-0.16, 0.16, -0.19, 0.19, 0.07, 0.36, '#3d4348', { f: 0.012 });
-    s(-0.15, 0.15, -0.18, 0.18, 0.36, 0.5, '#c9ccca', { f: 0.02 });
-    s(-0.09, 0.09, 0.1795, 0.184, 0.39, 0.46, '#23272a', { f: 0 });
-    N.zyl('z', [u, v - 0.08, 0], 0.032, 0.5, 0.52, '#23272a', { seg: 16 });
-    N.stoff('matt');
-    for (const a of [-0.13, 0.13]) for (const b of [-0.15, 0.15]) N.zyl('x', [0, v + b, 0.045], 0.045, u + a - 0.014, u + a + 0.014, '#23272a', { seg: 16, f: 0.004 }); // prettier-ignore
-    N.stoff('metall');
-    N.rohr([[x + 0.012, y - 0.04, 0.9], [x + 0.012, y - 0.06, 1.3], [x + 0.03, y - 0.07, 1.62], [x + 0.09, y - 0.1, 1.76], [GALGEN[0], GALGEN[1], 1.8]], 0.009, '#b9bfc2', { seg: 8 }); // prettier-ignore
-  }
-  // its lamp and its screen, dark or (over them) lit; the button
-  function schirm(N, an) {
-    const e = an ? 0.0008 : 0,
-      [c, b] = an ? ['#39d06a', '#2f7d5a'] : ['#6b5310', '#3a3f42'];
-    N.stoff('lack');
-    N.zyl('z', [0, 0, 0], 0.022 + e, 1.512, 1.58 + e, c, { seg: 18, f: 0.006 });
-    N.quader(-0.09, 0.09, 0.0525, 0.055 + e, 1.38, 1.48, b, { f: 0 });
-    for (let i = 0; i < 3; i++) N.quader(-0.075, 0.03 + 0.03 * (i % 2), 0.055, 0.057 + e, 1.455 - i * 0.026, 1.463 - i * 0.026, '#dfe8ea', { f: 0 }); // prettier-ignore
-  }
-  function lampe(N) {
-    N.teil('an');
-    schirm(N, true);
-    N.teil('knopf');
-    N.zyl('y', [KNOPF[0], 0, KNOPF[2]], 0.0145, 0.054, 0.068, '#2f9e57', { seg: 18, f: 0.003 });
-  }
-  // where a device is docked: a plate with two rails for its castors, two bolts that come up into the bar under it, a post with the lever for both
-  const BOLZEN = [0.2, 0.64];
-  function platz(N) {
-    const [u, v] = RAST;
-    N.stoff('metall');
-    N.quader(-0.42, 0.42, -0.05, 0.72, 0, 0.005, '#8f9599', { f: 0 });
-    N.stoff('lack');
-    for (const s of [-1, 1]) {
-      N.quader(min(s * 0.352, s * 0.37), max(s * 0.352, s * 0.37), -0.04, 0.6, 0.005, 0.032, '#d8a816', { f: 0.003 });
-      N.zyl('z', [s * BOLZEN[0], BOLZEN[1], 0], 0.02, 0.005, 0.1, DUNKEL, { seg: 14, f: 0.002 });
-    }
-    N.quader(-0.36, 0.36, -0.045, -0.03, 0.005, 0.05, '#d8a816', { f: 0.003 });
-    N.quader(u, 0.21, 0.694, 0.708, 0.006, 0.018, BLECH, { f: 0 });
-    N.quader(u - 0.05, u + 0.05, v - 0.05, v + 0.05, 0, 0.01, DUNKEL, { f: 0.002 });
-    N.quader(u - 0.018, u + 0.018, v - 0.018, v + 0.018, 0.01, 0.84, DUNKEL, { f: 0.003 });
-    N.stoff('metall');
-    N.zyl('x', [0, v, 0.835], 0.012, u - 0.026, u + 0.026, '#c3c7c9', { seg: 14 });
-  }
-  // the stand: two rails of beech, flat at the back, at the front pegs between which boards stand on edge; so narrow that a device gets past
-  function ablage(N) {
-    const { x, z } = AB,
-      c = '#2f5f63';
-    N.stoff('lack');
-    for (const y of [-0.02, 0.6]) {
-      for (const s of [-1, 1]) N.quader(x + s * 0.11 - 0.015, x + s * 0.11 + 0.015, y - 0.015, y + 0.015, 0.012, z - 0.034, c); // prettier-ignore
-      N.quader(x - 0.14, x + 0.14, y - 0.015, y + 0.015, 0, 0.012, c, { f: 0.002 });
-      N.quader(x - 0.095, x + 0.095, y - 0.012, y + 0.012, z - 0.058, z - 0.034, c);
-    }
-    N.quader(x - 0.012, x + 0.012, -0.005, 0.585, 0.2, 0.224, c);
-    N.stoff('metall');
-    // (what still drips falls on a sheet)
-    N.quader(x - 0.14, x + 0.14, 0.26, 0.61, z - 0.09, z - 0.087, '#b9bfc2', { f: 0 });
-    for (const y of [0.26, 0.61]) N.quader(x - 0.14, x + 0.14, y - 0.001, y + 0.001, z - 0.09, z - 0.07, '#b9bfc2', { f: 0 }); // prettier-ignore
-    N.stoff('matt');
-    for (const s of [-1, 1]) {
-      N.quader(x + s * 0.11 - 0.015, x + s * 0.11 + 0.015, -0.035, 0.615, z - 0.034, z, '#c9a877', { f: 0.001 });
-      N.quader(x + s * 0.11 - 0.014, x + s * 0.11 + 0.014, -0.03, 0.27, z, z + 0.0015, '#33463f', { f: 0 });
-      for (let k = 0; k < 5; k++) N.zyl('z', [x + s * 0.11, 0.285 + 0.076 * k, 0], 0.006, z - 0.002, z + 0.13, '#d8bd8f', { seg: 8 }); // prettier-ignore
-    }
-  }
   // ---------------------------------------------------------------- the devices on castors ----------------------------------------------------------------
-  // each in a frame of its own: x across, +y to him, its zero at DOCK when it is docked. Under its front all have the same bar for the bolts
-  function rolle(N, x, y, r = 0.04) {
-    N.stoff('metall');
-    N.quader(x - 0.022, x + 0.022, y - 0.022, y + 0.022, 0.088, 0.096, '#8f9599');
-    for (const s of [-1, 1]) N.quader(x + s * 0.015, x + s * 0.0185, y - 0.012, y + 0.02, r * 0.7, 0.09, '#8f9599', { f: 0 }); // prettier-ignore
-    N.stoff('matt');
-    N.zyl('x', [0, y + 0.006, r], r, x - 0.012, x + 0.012, '#2b2d2f', { seg: 18, f: 0.004 });
-  }
-  function riegel(N, b = 0.28) {
-    N.stoff('lack');
-    N.quader(-b, b, 0.312, 0.348, 0.116, 0.14, '#8f9599', { f: 0.002 });
-    for (const s of [-1, 1]) N.zyl('z', [s * BOLZEN[0], BOLZEN[1] - DOCK[1], 0], 0.019, 0.108, 0.148, '#c3c7c9', { seg: 14, f: 0.002 }); // prettier-ignore
-  }
-  // rollers between two cheeks, a stop at the arm's end; under them a shelf for paper, open to him, runners for the plate with the suckers, a pump
-  function tisch(N, pumpe) {
-    for (const x of [-0.285, 0.285])
-      for (const y of [-0.33, 0.33]) {
-        rolle(N, x, y);
-        N.stoff('lack').quader(x - 0.018, x + 0.018, y - 0.018, y + 0.018, 0.096, 0.66, DUNKEL, { f: 0.002 });
-      }
-    for (const y of [-0.33, 0.33]) N.quader(-0.267, 0.267, y - 0.014, y + 0.014, 0.2, 0.228, DUNKEL);
-    for (const x of [-0.285, 0.285]) N.quader(x - 0.014, x + 0.014, -0.312, 0.312, 0.2, 0.228, DUNKEL);
-    for (const s of [-1, 1]) {
-      N.quader(min(s * 0.296, s * 0.32), max(s * 0.296, s * 0.32), -0.37, 0.37, 0.65, TI.rollen + 0.01, BLECH, { f: 0.002 }); // prettier-ignore
-      N.quader(min(s * 0.252, s * 0.268), max(s * 0.252, s * 0.268), -0.3, 0.3, 0.44, 0.452, BLECH, { f: 0 });
-    }
-    N.quader(-0.32, 0.32, -0.37, -0.355, 0.66, 0.79, BLECH, { f: 0.002 });
-    N.quader(-0.3, 0.3, 0.352, 0.37, 0.635, 0.7, BLECH, { f: 0.003 });
-    N.stoff('metall');
-    for (let i = 0; i < 9; i++) N.zyl('x', [0, -0.32 + i * 0.08, TI.rollen - 0.02], 0.02, -0.296, 0.296, '#c3c7c9', { seg: 12 }); // prettier-ignore
-    N.stoff('matt');
-    N.quader(-0.267, 0.267, -0.3, 0.345, 0.61, 0.62, BIRKE, { f: 0 });
-    N.quader(-0.27, 0.27, -0.315, 0.315, 0.228, 0.242, BIRKE);
-    if (pumpe) {
-      N.stoff('lack');
-      N.quader(-0.2, 0.04, -0.14, 0.08, 0.242, 0.4, '#2f5f63', { f: 0.01 });
-      N.zyl('x', [0, -0.03, 0.33], 0.055, 0.04, 0.15, BLECH, { seg: 18, f: 0.004 });
-      N.rohr([[0.1, 0.02, 0.35], [0.16, 0.16, 0.34], [0.24, 0.27, 0.45], [0.252, 0.29, 0.6], [0.252, 0.29, 0.7]], 0.007, '#3f7d86', { seg: 8 }); // prettier-ignore
-    }
-    riegel(N);
-  }
-  // the plate that is laid on the rollers for sanding: four suckers on their posts for boards of l × b, a rail with the valve. Zero: under its middle; lips at 0.153
-  const PLATTE = { oben: [0, TI.c, TI.sauger - 0.153], unten: [0, 0, 0.452], ventil: [0.2, 0.245, 0.068] };
-  function platte(N, l, b) {
-    const t = 0.028,
-      zS = 0.153,
-      [vx, vy] = PLATTE.ventil;
-    N.stoff('lack');
-    N.quader(-0.25, 0.25, -0.23, 0.275, 0, t, '#aeb3b6', { f: 0.003 });
-    const [sx, sy] = [l * 0.24, b * 0.2];
-    for (const x of [-sx, sx])
-      for (const y of [-sy, sy]) {
-        N.stoff('metall');
-        N.zyl('z', [x, y, 0], 0.03, t, t + 0.012, '#9aa0a4', { seg: 18 });
-        N.zyl('z', [x, y, 0], 0.011, t + 0.012, zS - 0.024, '#c3c7c9', { seg: 12 });
-        N.stoff('matt');
-        N.dreh(
-          'z',
-          [x, y, 0],
-          [
-            [0.014, zS - 0.026],
-            [0.02, zS - 0.014],
-            [0.032, zS],
-            [0, zS],
-          ],
-          '#b0452c',
-          { seg: 20 }
-        );
-        N.rohr([[x, y, t + 0.03], [x * 0.9, y + 0.03, t + 0.02], [x * 0.5, 0.1, t + 0.008], [0.05, 0.2, t + 0.008], [vx - 0.05, vy, t + 0.02]], 0.0045, '#3f7d86', { seg: 6 }); // prettier-ignore
-      }
-    N.stoff('lack');
-    N.quader(vx - 0.05, vx + 0.045, vy - 0.025, vy + 0.025, t, t + 0.04, '#9aa0a4', { f: 0.003 });
-  }
   // the devices the ways need, each a group; what moves in the one that plays (id) is a part of its own, in the others all is one
   const BAUT = {
     tisch(Z, G, lebt, { schleift, B }) {
       const N = Z.neu();
       N.teil('fest');
-      tisch(N, schleift);
+      FZELLE.tisch(N, schleift);
       G.add(Z.netz(zusammen([[N.fertig(), 'fest']])));
       const T = { G };
       if (schleift) {
         const P = Z.neu(),
           H = (T.hebel = lebt ? gruppe() : null);
         P.teil('fest');
-        platte(P, B.l / 1000, B.b / 1000);
-        // the valve's lever: its zero on the block, along it when it is shut
-        P.teil(lebt ? 'hebel' : 'fest').stoff('lack');
-        const [x, y, z] = lebt ? [0, 0, 0] : PLATTE.ventil;
-        P.zyl('z', [x, y, 0], 0.012, z, z + 0.016, '#c3c7c9', { seg: 14 });
-        // (nobody works: it points to him)
-        if (lebt) P.quader(-0.07, 0.008, -0.007, 0.007, 0.012, 0.022, '#b3261e', { f: 0.002 });
-        else P.quader(x - 0.007, x + 0.007, y - 0.008, y + 0.07, z + 0.012, z + 0.022, '#b3261e', { f: 0.002 });
+        FZELLE.platte(P, B.l / 1000, B.b / 1000);
+        P.teil(lebt ? 'hebel' : 'fest');
+        FZELLE.ventil(P, lebt);
         const F = P.fertig();
         T.platte = gruppe();
         T.platte.add(Z.netz(zusammen([[F, 'fest']])));
@@ -541,49 +333,23 @@ export const GGFZELLE = (() => {
       return T;
     },
     bad(Z, G, lebt) {
-      const R = FZELLE.tauchwagen(),
-        N = Z.neu(),
+      const { R, steht, ruht } = FZELLE.bad(),
         [hx, hz] = BADW.scharnier;
-      N.teil('fest');
-      riegel(N);
-      if (!lebt) {
-        G.add(Z.netz(zusammen([[R, 'fest', 0, BY], [R, 'deckel', hx, BY, hz], [N.fertig(), 'fest']]))); // prettier-ignore
-        return { G };
-      }
-      G.add(
-        Z.netz(
-          zusammen([
-            [R, 'fest', 0, BY],
-            [N.fertig(), 'fest'],
-          ])
-        )
-      );
+      G.add(Z.netz(zusammen(lebt ? steht : ruht)));
+      if (!lebt) return { G };
       const oel = Z.netz(R, 'oel'),
         deckel = Z.netz(einig(R, t => t === 'deckel'), 'deckel'); // prettier-ignore
       G.add(Z.hin(oel, 0, BY, BADW.boden + 0.002), Z.hin(deckel, hx, BY, hz));
       return { G, oel, deckel, auf: w => Z.hin(deckel, hx, BY, hz, 0, 0, -w) };
     },
-    // (its front looks to the lift, its lid opens to the other side: so arm and man both get at it)
     laser(Z, G, lebt) {
-      const R = FZELLE.laser({ teile: true, rollen: true }),
-        N = Z.neu(),
-        E = Z.neu(),
-        [xs, ys] = [0.37, -0.296];
-      E.teil('fest');
-      riegel(E, 0.3);
-      // the motor that lifts the lid, at the hinge
-      N.teil('fest').stoff('lack');
-      N.zyl('x', [0, ys, 1.02], 0.032, xs + 0.004, xs + 0.03, '#2b2f32', { seg: 18, f: 0.004 });
-      N.quader(xs - 0.006, xs + 0.026, ys - 0.03, ys + 0.03, 0.93, 1.01, '#2b2f32', { f: 0.003 });
-      const steht = [[E.fertig(), 'fest'], [N.fertig(), 'fest', 0, 0, 0, 270], [R, 'fest', 0, 0, 0, 270]]; // prettier-ignore
-      const L = Z.hin(gruppe(), 0, 0, 0, 270);
+      const { R, steht, ruht } = FZELLE.laserwagen(),
+        L = Z.hin(gruppe(), 0, 0, 0, 270);
       G.add(L);
-      if (!lebt) {
-        G.add(Z.netz(zusammen([...steht, [R, 'deckel', 0.296, 0, 1.02, 270], [R, 'bruecke', 0, 0.331, 0, 270], [R, 'kopf', 0.2, 0.3, 0, 270]]))); // prettier-ignore
-        return { G };
-      }
-      G.add(Z.netz(zusammen(steht)));
+      G.add(Z.netz(zusammen(lebt ? steht : ruht)));
+      if (!lebt) return { G };
       const T = { G, L },
+        ys = LASER[1],
         Lm = einig(R, t => t !== 'fest');
       for (const t of ['deckel', 'bruecke', 'kopf', 'strahl']) L.add((T[t] = Z.netz(Lm, t)));
       Z.hin(T.deckel, 0, ys, 1.02);
@@ -659,16 +425,15 @@ export const GGFZELLE = (() => {
     linie(N, [[-1.25, -0.72], [-1.25, 0.96]]); // prettier-ignore
     linie(N, [[-1.25, 0.96], [rx, 0.96]]); // prettier-ignore
     linie(N, [[rx, 0.96], [rx, W.wenden === 'arm' ? -1.45 : -0.3]]); // prettier-ignore
-    saeule(N, schleift);
-    N.mit(an(...PU, 0), () => schirm(N, false));
-    platz(N);
-    ablage(N);
-    lampe(K);
-    K.teil('stift').stoff('metall');
-    for (const s of [-1, 1]) K.zyl('z', [s * BOLZEN[0], BOLZEN[1], 0], 0.009, 0.03, 0.152, '#dfe3e5', { seg: 10, f: 0.002 }); // prettier-ignore
-    K.teil('rast').stoff('lack');
-    K.quader(-0.009, 0.009, -0.009, 0.009, 0, 0.13, '#b3261e', { f: 0.002 });
-    K.zyl('z', [0, 0, 0], 0.0145, 0.1, 0.205, '#1d1f21', { seg: 14, f: 0.004 });
+    FZELLE.saeule(N, schleift);
+    N.mit(an(...PU, 0), () => FZELLE.schirm(N, false));
+    FZELLE.platz(N);
+    FZELLE.ablage(N);
+    FZELLE.lampe(K);
+    K.teil('stift');
+    FZELLE.stifte(K);
+    K.teil('rast');
+    FZELLE.rast(K);
     const F = K.fertig(),
       [an1, knopf, stift, rast] = ['an', 'knopf', 'stift', 'rast'].map(k => Z.dazu(Z.netz(F, k)));
     for (const g of [an1, knopf]) Z.hin(g, ...PU, 0);
@@ -703,25 +468,7 @@ export const GGFZELLE = (() => {
     // (the trolley is the film's own, gg/gg_fertigung_wagen.js: only the workbench, where nobody brings one, gets a still one)
     if (!Z.r) Z.dazu(Z.netz(FWAGEN.ding('bretter', { rechen: false }), 'fest'), WAGEN[0], WAGEN[1], 0, WAGEN[2]).userData.lose = true; // prettier-ignore
     const hose = schleift ? schlauch(Z, 44, 0.018) : null;
-    // the hose hangs from its boom: over the table to the sander, or down to it when that hangs on the post
-    function schlauchZu() {
-      if (!hose) return;
-      const S = koepfe.teller,
-        a = punkt(S.B, ARM.greif - 0.088, -0.044, 0.1 - KOPF),
-        b = punkt(S.B, ARM.greif - 0.085, -0.075, 0.03),
-        weit = hypot(b[0] - GALGEN[0], b[1] - GALGEN[1]),
-        nah = clamp(1 - (weit - 0.35) / 0.5, 0, 1);
-      hose([
-        a,
-        b,
-        [mix(b[0], GALGEN[0], 0.3 + 0.55 * nah), mix(b[1], GALGEN[1], 0.3 + 0.3 * nah), mix(b[2], GALGEN[2], mix(0.62, 0.3, nah))], // prettier-ignore
-        [mix(b[0], GALGEN[0], mix(0.72, 1.02, nah)), mix(b[1], GALGEN[1], 0.75), mix(b[2], GALGEN[2], mix(0.98, 0.72, nah))], // prettier-ignore
-        [GALGEN[0], GALGEN[1], GALGEN[2]],
-        [GALGEN[0] + 0.07, GALGEN[1] + 0.01, GALGEN[2] - 0.16],
-        [SAUGER[0] + 0.02, SAUGER[1] - 0.12, 1.0],
-        [SAUGER[0], SAUGER[1] - 0.08, 0.52],
-      ]);
-    }
+    const schlauchZu = () => hose && hose(FZELLE.schlauch(koepfe.teller.B)); // (it hangs from its boom)
     // ---- what is when ----
     const zeiten = new Map(),
       plan = vor => {
@@ -793,7 +540,7 @@ export const GGFZELLE = (() => {
       for (const k in dinge) steh(k, ...(k === d ? [...DOCK, 0] : PARK[k]));
     }
     function haenge(k) {
-      for (const q in koepfe) if (q !== k) koepfe[q].setz(lage(HAKEN[q]), SPANN);
+      for (const q in koepfe) if (q !== k) koepfe[q].setz(FZELLE.haengt(q), SPANN);
     }
     // userData.arm: all that is the arm just now, for a still picture of the cell without it – while it serves the router it is drawn there (GGFARM)
     for (const k in T) T[k].userData.arm = true;
@@ -963,6 +710,6 @@ export const GGFZELLE = (() => {
     }
     return C;
   }
-  return { baue, bahn, lauf, eins, zusammen, einig, ortVon, wegVon, schleifkopf, gruppe, Q, M, AB, DOCK, PU, WAGEN_Z, TI, PLATTE, BY, TIEF, TELLER, KOPF, HAKEN, PARK }; // prettier-ignore
+  return { baue, bahn, lauf, eins, zusammen, einig, ortVon, wegVon, gruppe, Q, M, AB, DOCK, PU, WAGEN_Z, TI, PLATTE, BY, TIEF, TELLER, KOPF, HAKEN, PARK }; // prettier-ignore
 })();
 if (typeof window !== 'undefined') window.GGFZELLE = GGFZELLE;

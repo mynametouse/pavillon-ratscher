@@ -316,6 +316,26 @@ Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege 
 
 **V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
 
+## V42: Die Werkstatt als Ort (25.12.2026)
+
+Falkos Worte (0:17 und 0:23) und die Aufteilung stehen in `docs/plans/auftraege/werkstatt-ort.md`. Was daraus geworden ist:
+
+- **Grundriss** (`fert/fert_halle.js`, FHALLE): Jeder Schritt des Films gehört zu einem Platz (`ORT`) mit Maßen, Strom, Dachbedarf und Abstellplatz für den Rollwagen. `plan()` legt die Plätze neben der Säge in zwei Reihen mit Gang, für die fünf Stufen
+  von Hand, für jede andere Mischung gerechnet; was im Garten schon steht (`fest`), bleibt, Bäume und Häuser (`sperr`) werden nicht überbaut. `weg()` führt den Wagen samt dem Menschen dahinter um alles herum. Bild: `node tools/werkbank/halle.mjs heute halb linie`.
+- **Der Film** (`gg/gg_fertigung_block.js`, `gg/gg_fertigung_halle.js`): Beim Öffnen wird von jeder Station ein festes Bild ohne lose Dinge gebacken (`userData.lose`), zusammen höchstens 57 Netze. Es steht da, solange die Station ruht; spielt sie, steht dort
+  die lebendige Szene. Vorn drei Sekunden Überblick. Nach einem Sprung in der Leiste läuft die Szene eine halbe Sekunde vor (`einlauf`), damit Hände und Schritte stimmen; angehalten bleibt sie wirklich stehen.
+- **Fahrten** (`gg/gg_fertigung_wagen.js`, `fert/fert_wagen.js`): Rollwagen, Hubwagen, Plattenwagen, getragene Stapel; höchstens sieben Sekunden, Wege über gut 4 m mit einem Schnitt. Heute werden die Leimholzplatten getragen, einen Plattenwagen gibt es dort nicht.
+- **Ein Arm** (`gg/gg_fertigung_zelle.js`, `gg/gg_fs_arm.js`): eine Zelle für alle vier Szenen, Backengreifer und Schleifkopf am Halter, Wechsel von Hand (7 s), ein Andockplatz für Rolltisch, Tauchbad und Laser. Bedient der Arm die Fräse, ist es derselbe.
+- **Im Garten** (`fert/fert_mod_platz.js`, `gg/gg_fertigung_platz.js`): Jeder Platz ist auch ein Ding des Planers, aus denselben Netzen. „Einrichten“ stellt den Grundriss des Films auf, `FPLATZ.DING` sagt, welches Ding wo im Rahmen der Szene steht, danach findet der
+  Film es wieder. **Regen** (`fert/fert_dach.js`, `gg/gg_fertigung_dach.js`): Was im Freien steht, sagt es und bietet eine Überdachung mit Preis an.
+- **Vorschläge** (`fert/fert_vorschlag.js`, `gg/gg_fertigung_vorschlag.js`): fünf komplette Werkstätten mit Grundriss, Dach, Boden, Strom und Gesamtkosten.
+- **Anschaffungsplan** (`fert/fert_kauf.js`, `fert/fert_anleitung.js`, `gg/gg_fertigung_kauf.js`): ersetzt „Stück für Stück besser“. Bretter im Monat und Stundensatz bestimmen, was sofort, als Nächstes, später, erst ab einer Stückzahl oder nicht lohnt; 30 Karten mit
+  Aufbau, Benutzung, Warnungen, teils Stücklisten. Bei 20 Brettern im Monat: Kleinteile für 65 bis 180 € senken 88 auf 58 Minuten je Brett, der ganze Plan (1.000 bis 2.200 €) auf 44, die Portalfräse lohnt ab 58 Brettern im Monat.
+- **Zwei Trommelschleifer ineinander:** Die Maschine aus dem Entwurf wurde nie ausgeblendet, die Kopie des Films war um den Winkel der Säge verdreht. Beides behoben, geprüft mit verschobener und gedrehter Maschine.
+- **Beim Schließen** gibt der Film jetzt alle Netze frei (vorher blieb die zuletzt gespielte Szene auf der Grafikkarte, 33 Netze je Mal); `viz3/test/natur_ausdauer.py` prüft das.
+
+Offen: Auf- und Abladen des Wagens zeigt der Film nicht. Womit die Bretter heute von Maschine zu Maschine kommen, ist angenommen (Rollwagen), ebenso die 20 Bretter im Monat.
+
 ## V40: Der Film läuft flüssig (25.12.2026)
 
 Auf Falkos Laptop gemessen (Intel-Grafik, Garten mit 64 Dingen, Stufe „hoch“): Ein Bild kostet dort 18 ms Rechenzeit und rund 30 ms auf der Grafikkarte, dreißig Bilder je Sekunde sind also die Grenze.

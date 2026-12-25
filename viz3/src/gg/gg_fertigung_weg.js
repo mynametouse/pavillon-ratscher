@@ -362,7 +362,7 @@ export const GGFWEG = (() => {
       return { id: q.id, typ: q.typ, x: q.x, y: q.y, az: q.az, w: m.w, d: m.d, h: m.h };
     });
     if (S.M.length < 2) return false;
-    S.H = halle ? { x: halle.x, y: halle.y, az: halle.az, w: o.w, d: o.d } : null;
+    S.H = halle ? { x: halle.x, y: halle.y, az: halle.az, w: o.w, d: o.d, offen: o.zu === 'dach' } : null;
     S.J = FABLAUF.rechne(K.E(st.wege)); // (as the sheet reckons, with all they have typed there)
     S.L = FWEG.halte(
       S.J,

@@ -9,7 +9,7 @@
 //             dach: { wahl, muss, soll, da, fehlt: m² of places, L: [{ x, y, w, d, q, r }], offen: names without a roof, eur, planen },  boden: { art, m2, kies, eur, osb, satz },
 //             strom: { kw, wer: [names], reicht, volt400, eur, satz },  L: [{ name, wie, eur: [€ cheap, € at most] }] the machines,
 //             eur: { geraete, dach, boden, strom, alles: [€ cheap, € at most] },  zeit: { m, eur, tag },  gewinn: { m, eur, tag, kosten, ab: boards until it is paid } | null }
-//   FVORSCHLAG.decke(V, wahl)           → [the roofs, their €] for another choice        .svg(V, { nord })   the ground plan as a drawing (classes fv-…: css/gg_fertigung_vorschlag.css)
+//   FVORSCHLAG.decke(V, wahl), .dach(V, wahl)   the roofs, and V.dach for another choice        .svg(V, { nord })   the ground plan as a drawing (classes fv-…: css/gg_fertigung_vorschlag.css)
 import { FABLAUF } from './fert_ablauf.js';
 import { FBLOCK } from './fert_block.js';
 import { FDACH } from './fert_dach.js';
@@ -18,7 +18,7 @@ import { FHANDW } from './fert_hand.js';
 import { FKAUF } from './fert_kauf.js';
 import { FSTROM } from './fert_strom.js';
 export const FVORSCHLAG = (() => {
-  const { min, max, round, abs, hypot, ceil, atan2, PI } = Math,
+  const { min, max, round, abs, hypot, ceil, floor, atan2, PI } = Math,
     r10 = v => round(v / 10) * 10,
     m2 = r => (r[1] - r[0]) * (r[3] - r[2]);
   // ---------------------------------------------------------------- the story ----------------------------------------------------------------
@@ -117,6 +117,8 @@ export const FVORSCHLAG = (() => {
       mussOffen: muss.map(e => FHALLE.ORT[e.id].n),
       planen: wahl === 'plane' ? muss.length : 0,
       eur: wahl === 'plane' ? [muss.length * PLANE[0], muss.length * PLANE[1]] : eur,
+      // (a crown that reaches over a roof has to be cut back)
+      krone: V.baum.filter(([x, y, r = 0]) => L.some(q => hypot(x - min(max(x, q.r[0]), q.r[1]), y - min(max(y, q.r[2]), q.r[3])) < r - 0.4)).length, // prettier-ignore
       zelt: L.reduce((s, q) => (([a, b]) => [s[0] + a, s[1] + b])(FDACH.plane(q.w, q.d)), [0, 0]),
     };
   }
@@ -133,8 +135,8 @@ export const FVORSCHLAG = (() => {
       kies = n < 2 ? max(0, V.dach.m2 - platten) : 0,
       satz = [
         kies ? 'Splitt auf Vlies unter dem Dach, sonst wie heute auf dem Rasen.' : 'Wie heute auf dem Rasen. Wo es weich ist, hilft ein Brett unter den Füßen.', // prettier-ignore
-        'Ein Weg aus Gehwegplatten zwischen den Reihen, damit der Rollwagen rollt. Die Maschinen stehen auf Splitt oder festem Rasen.',
-        'Gehwegplatten auf Splitt, selbst verlegt. Fräse, Hubtisch und Rollwagen brauchen festen, ebenen Boden.',
+        'Ein Weg aus Gehwegplatten für den Rollwagen. Die Maschinen stehen auf Splitt oder festem Rasen.',
+        'Gehwegplatten auf Splitt für Fräse und Wagen, selbst verlegt.',
       ][n];
     return {
       art: n === 2 ? 'platten' : 'kies',
@@ -190,10 +192,10 @@ export const FVORSCHLAG = (() => {
       eur: eur.map(r10),
       satz:
         (reicht
-          ? `Euer Stromerzeuger gibt ${zahl(Q)} kW, das reicht.`
-          : `Euer Stromerzeuger gibt ${zahl(Q)} kW: ${wer[0]} und ${wer[wer.length - 1]} laufen nacheinander.`) +
-        (volt400 ? ' Die Leimstation braucht 400 Volt, dafür ist ein eigener Stromerzeuger gerechnet.' : ''),
-      braucht: fest ? `Verteiler mit Fehlerstromschutz, ${m} m Erdkabel` : 'Kabeltrommel, wie heute',
+          ? `Euer Stromerzeuger gibt ${zahl(Q)}, das reicht.`
+          : `Euer Stromerzeuger gibt ${zahl(Q)}: ${wer[0]} und ${wer[wer.length - 1]} nacheinander.`) +
+        (volt400 ? ' Für die Leimstation ein zweiter mit 400 Volt.' : ''),
+      braucht: fest ? `Verteiler und ${m} m Erdkabel` : 'Kabeltrommel, wie heute',
     };
   }
   // ---------------------------------------------------------------- the machines ----------------------------------------------------------------
@@ -214,7 +216,7 @@ export const FVORSCHLAG = (() => {
       [/^Prüfplatz mit Anschlag/, 'Prüfplatz mit Streiflicht'],
       [/^Mit dem Hubtisch/, 'Hubtisch auf Rollen'],
       [/^Säge mit elektrischer Höhe/, 'Elektrische Höhe an der Säge'],
-      [/^Schleifteller am Greifarm/, 'Schleifkopf für den Greifarm'],
+      [/^Schleifteller am Greifarm/, 'Zubehör für den Greifarm'],
       [/^Nebel im Trockenwagen/, 'Haube mit Nebel'],
       [/^Dichter Schrank/, 'Räucherschrank mit Lüfter'],
     ];
@@ -309,23 +311,22 @@ export const FVORSCHLAG = (() => {
     for (let i = 1; i < Q.length; i++) {
       const [a, b] = [Q[i - 1], Q[i]],
         l = hypot(b[0] - a[0], b[1] - a[1]),
-        n = max(l > 1.1 * S ? 1 : 0, floorTo(l / (3.2 * S)));
+        n = max(l > 1.1 * S ? 1 : 0, floor(l / (3.2 * S)));
       for (let k = 0; k < n; k++) A.push([a[0] + ((b[0] - a[0]) * (k + 0.55)) / n, a[1] + ((b[1] - a[1]) * (k + 0.55)) / n, (atan2(b[1] - a[1], b[0] - a[0]) * 180) / PI]); // prettier-ignore
     }
     return [d, A];
   }
-  const floorTo = v => Math.floor(v);
   function svg(V, { nord = null, breite = 0, hoehe = 0 } = {}) {
     const { plan, dach: D } = V,
       E = plan.L.filter(e => !e.aussen),
       R = [plan.rahmen, ...E.flatMap(e => e.moebel), ...V.da, ...D.L.map(q => q.r)],
       K = huelle(R),
-      rand = [0.45, 0.45, 1.05, 0.75], // left, right, below (the measures), above
+      rand = [0.45, 0.45, 0.95, 0.75], // left, right, below (the measure), above
       [x0, x1, y0, y1] = [K[0] - rand[0], K[1] + rand[1], K[2] - rand[2], K[3] + rand[3]],
       S = breite ? min(breite / (x1 - x0), (hoehe || 1e9) / (y1 - y0)) : 40,
-      W = (x1 - x0) * S,
+      W = max(breite, (x1 - x0) * S), // (as wide as its place, more lawn at both sides)
       H = (y1 - y0) * S,
-      X = x => (x - x0) * S,
+      X = x => (x - x0) * S + (W - (x1 - x0) * S) / 2,
       Y = y => (y1 - y) * S,
       Z = [],
       rect = (r, k, rx = 0) => Z.push(`<rect class="${k}" x="${f1(X(r[0]))}" y="${f1(Y(r[3]))}" width="${f1((r[1] - r[0]) * S)}" height="${f1((r[3] - r[2]) * S)}"${rx ? ` rx="${rx}"` : ''}/>`), // prettier-ignore
@@ -336,6 +337,10 @@ export const FVORSCHLAG = (() => {
     Z.push(
       `<rect class="fv-rasen" width="${f1(W)}" height="${f1(H)}"/><rect width="${f1(W)}" height="${f1(H)}" fill="url(#fv-r)"/>`
     );
+    // ---- the crowns of the trees lie under all, their trunks on it
+    for (const [x, y, r = 1.5] of V.baum)
+      if (X(x) > -r * S && X(x) < W + r * S && Y(y) > -r * S && Y(y) < H + r * S)
+        Z.push(`<circle class="fv-krone" cx="${f1(X(x))}" cy="${f1(Y(y))}" r="${f1(r * S)}"/>`);
     // ---- floor, roofs
     if (V.boden.art === 'platten') rect(plan.rahmen, 'fv-boden', 3);
     for (const r of V.da) rect(r, 'fv-heute', 2);
@@ -351,12 +356,8 @@ export const FVORSCHLAG = (() => {
       for (const m of e.moebel.slice().sort((a, b) => a[4] - b[4]))
         rect(m, `fv-ding ${f}${m[4] > 1.2 ? ' hoch' : ''}`, 2);
     }
-    // ---- trunks
     for (const p of V.baum)
-      if (p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1) {
-        Z.push(`<circle class="fv-baum" cx="${f1(X(p[0]))}" cy="${f1(Y(p[1]))}" r="${f1(0.32 * S)}"/>`);
-        text(X(p[0]), Y(p[1]) + 0.32 * S + 9, 'Baum', 'fv-klein');
-      }
+      Z.push(`<circle class="fv-baum" cx="${f1(X(p[0]))}" cy="${f1(Y(p[1]))}" r="${f1(max(3, 0.16 * S))}"/>`);
     // ---- the way of the wood: one drawing for a stretch it goes twice
     const gezeichnet = new Set(),
       A = [];
@@ -385,38 +386,72 @@ export const FVORSCHLAG = (() => {
       vorher = f.ort;
       nr.set(f.ort, [...(nr.get(f.ort) || []), ++n]);
     }
+    // (one name never lies on another: it gives way by a line, up or down)
+    const Q = [],
+      frei = (x, y, b, h) => !Q.some(q => abs(q[0] - x) < (q[2] + b) / 2 && abs(q[1] - y) < (q[3] + h) / 2);
     for (const e of E) {
       const M = e.moebel.filter(q => q[4] > 0.25),
-        a = huelle(M.length ? M : e.moebel),
+        // (the router with the arm beside it: its name stands on itself)
+        a = e.id === 'fraese' ? e.moebel[0] : huelle(M.length ? M : e.moebel),
         T = NAME[e.id] || [FHALLE.ORT[e.id].n],
         N = nr.get(e.id) || [],
-        lang = max(...T.map(t => t.length)) * 5.9,
-        quer = (a[1] - a[0]) * S;
-      const cx = X((a[0] + a[1]) / 2),
-        cy = Y((a[2] + a[3]) / 2),
-        zeilen = quer > lang + 6 && T.length > 1 && quer > T.join('').length * 6 ? [T.map(t => t.replace(/-$/, '')).join(T[0].endsWith('-') ? '' : ' ')] : T; // prettier-ignore
-      zeilen.forEach((t, i) => text(cx, cy + 4 + (i - (zeilen.length - 1) / 2) * 12.5, t, 'fv-name'));
+        eins = T.map(t => t.replace(/-$/, '')).join(T[0].endsWith('-') ? '' : ' '),
+        quer = (a[1] - a[0]) * S,
+        zeilen = T.length > 1 && quer > eins.length * 6.2 ? [eins] : T,
+        b = max(...zeilen.map(t => t.length)) * 6.3,
+        h = zeilen.length * 12.5 + (N.length ? 17 : 0),
+        cx = min(max(X((a[0] + a[1]) / 2), b / 2 + 2), W - b / 2 - 2),
+        my = Y((a[2] + a[3]) / 2),
+        cy = [0, -14, 14, -26, 26, -38, 38].map(d => my + d).find(y => frei(cx, y, b, h)) ?? my;
+      Q.push([cx, cy, b, h]);
+      zeilen.forEach((t, i) => text(cx, cy - h / 2 + 10 + i * 12.5, t, 'fv-name'));
       if (N.length) {
         const s = N.join(' · '),
-          b = max(15, s.length * 5.4 + 7),
-          y = cy + (zeilen.length / 2) * 12.5 + 3;
-        Z.push(`<rect class="fv-nr" x="${f1(cx - b / 2)}" y="${f1(y)}" width="${f1(b)}" height="14" rx="7"/>`);
+          w = max(15, s.length * 5.4 + 7),
+          y = cy - h / 2 + zeilen.length * 12.5 + 2;
+        Z.push(`<rect class="fv-nr" x="${f1(cx - w / 2)}" y="${f1(y)}" width="${f1(w)}" height="14" rx="7"/>`);
         text(cx, y + 10.4, s, 'fv-nrt');
       }
     }
-    // ---- what the roofs are
+    // ---- what the rest is: each word where nothing else is written and no wood goes
+    const G = V.wege.flatMap(w => w.P.slice(1).map((q, i) => [X(w.P[i][0]), Y(w.P[i][1]), X(q[0]), Y(q[1])])),
+      fern = (x, y) =>
+        min(
+          99,
+          ...G.map(([a, b, c, d]) => {
+            const l = (c - a) ** 2 + (d - b) ** 2,
+              t = l ? min(1, max(0, ((x - a) * (c - a) + (y - b) * (d - b)) / l)) : 0;
+            return hypot(a + t * (c - a) - x, b + t * (d - b) - y);
+          })
+        ),
+      wort = (s, k, px, L) => {
+        const b = s.length * px,
+          O = L.map(([x, y]) => [min(max(x, b / 2 + 4), W - b / 2 - 4), y]).filter(([x, y]) => y > 6 && y < H - 6 && frei(x, y, b, 11)), // prettier-ignore
+          e = O.find(([x, y]) => [-0.45, 0, 0.45].every(u => fern(x + u * b, y) > 7)) || O[0];
+        if (!e) return;
+        Q.push([e[0], e[1], b, 11]);
+        text(e[0], e[1] + 3.6, s, k);
+      };
+    // (the measure: how long, how deep)
+    const [mx0, mx1] = [X(plan.rahmen[0]), X(plan.rahmen[1])],
+      yb = Y(K[2]) + 0.66 * S;
+    Z.push(
+      `<path class="fv-mass" d="M${f1(mx0)} ${f1(yb)}H${f1(mx1)}M${f1(mx0)} ${f1(yb - 4)}v8M${f1(mx1)} ${f1(yb - 4)}v8"/>`
+    );
+    wort(`${zahl(plan.w)} m lang, ${zahl(plan.d)} m tief, ${round(plan.w * plan.d)} m²`, 'fv-masst', 5.6, [
+      [(mx0 + mx1) / 2, yb - 9],
+    ]);
     for (const r of V.da)
-      if (r[1] - r[0] > 1.2) text(X((r[0] + r[1]) / 2), Y(r[2]) + 11, 'Unterstand, heute', 'fv-klein');
-    for (const q of D.L) text(X(q.r[0]) + 5, Y(q.r[3]) - 4, `Dach ${zahl(q.w)} × ${zahl(q.d)} m`, 'fv-dacht', 'start');
-    // ---- measures: how long, how deep
-    const mass = plan.rahmen,
-      yb = Y(K[2]) + 0.62 * S,
-      xb = X(mass[0]);
-    Z.push(`<path class="fv-mass" d="M${f1(xb)} ${f1(yb)}H${f1(X(mass[1]))}M${f1(xb)} ${f1(yb - 5)}v10M${f1(X(mass[1]))} ${f1(yb - 5)}v10"/>`); // prettier-ignore
-    text((xb + X(mass[1])) / 2, yb - 5, `${zahl(plan.w)} m`, 'fv-masst');
-    const xl = X(x0) + 0.17 * S;
-    Z.push(`<path class="fv-mass" d="M${f1(xl)} ${f1(Y(mass[2]))}V${f1(Y(mass[3]))}M${f1(xl - 4)} ${f1(Y(mass[2]))}h8M${f1(xl - 4)} ${f1(Y(mass[3]))}h8"/>`); // prettier-ignore
-    Z.push(`<text class="fv-masst" transform="translate(${f1(xl + 11)} ${f1((Y(mass[2]) + Y(mass[3])) / 2)}) rotate(-90)" text-anchor="middle">${zahl(plan.d)} m</text>`); // prettier-ignore
+      if (r[1] - r[0] > 1.2) wort('Unterstand, heute', 'fv-klein', 5.2, [[X((r[0] + r[1]) / 2), Y(r[2]) + 8], [X((r[0] + r[1]) / 2), Y(r[3]) - 8]]); // prettier-ignore
+    for (const q of D.L) {
+      const t = `Dach ${zahl(q.w)} × ${zahl(q.d)} m`,
+        h = t.length * 2.9 + 3,
+        [l, m, r] = [X(q.r[0]) + h, X(q.x), X(q.r[1]) - h];
+      wort(t, 'fv-dacht', 5.8, [-1, 1].flatMap(o => [l, r, m].map(x => [x, o < 0 ? Y(q.r[3]) - 8 : Y(q.r[2]) + 8])).concat([[l, Y(q.r[2]) - 8], [r, Y(q.r[2]) - 8]])); // prettier-ignore
+    }
+    for (const [x, y] of V.baum)
+      if (X(x) > 24 && X(x) < W - 24 && Y(y) > 14 && Y(y) < H - 14)
+        wort('Baum', 'fv-klein', 5.4, [[0, 14], [0, -13], [-22, 0], [22, 0]].map(o => [X(x) + o[0], Y(y) + o[1]])); // prettier-ignore
     // ---- north
     if (nord !== null) {
       const x = W - 20,
@@ -428,6 +463,6 @@ export const FVORSCHLAG = (() => {
     }
     return `<svg class="fv-plan" viewBox="0 0 ${f1(W)} ${f1(H)}" role="img" aria-label="Grundriss: ${V.name}, ${zahl(plan.w)} mal ${zahl(plan.d)} Meter">${Z.join('')}</svg>`;
   }
-  return { geschichte, folge, bau, waehle, decke, trocken, wege, svg, PLATTEN, OSB, PLANE, NAME, abs };
+  return { geschichte, folge, bau, waehle, decke, dach, trocken, wege, svg, PLATTEN, OSB, PLANE, NAME };
 })();
 if (typeof window !== 'undefined') window.FVORSCHLAG = FVORSCHLAG;

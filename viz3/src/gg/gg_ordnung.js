@@ -220,6 +220,7 @@ export const GGORD = (() => {
     futterhaus: 'dinge/tiere',
     'fert-fraese': 'technik/fertigung',
     'fert-arm': 'technik/fertigung',
+    'fert-armplatz': 'technik/fertigung', // V42
     'fert-tauchbad': 'technik/fertigung',
     'fert-raeucherkiste': 'technik/fertigung',
     'fert-aggregat': 'technik/strom',

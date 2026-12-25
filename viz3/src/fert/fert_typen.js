@@ -336,7 +336,8 @@ export const FERTIGUNG = (() => {
     'Ein Bügel fasst das Brett an beiden Schmalseiten: Der Arm nimmt den Rohling vom Stapel, legt ihn in die Ecke, wendet ihn in der Luft und stellt das fertige Brett ab. Trägt 7 kg mit Greifer.',
     {
       masse: () => ({ w: 0.44, d: 0.44, h: 1.5 }),
-      frei: () => ({ flaechen: [f('person', -0.6, 0.6, 0.22, 0.82)], op: [0, 0.6], lang: 0.6 }),
+      // (nobody works at it: before it stands the router, or what is docked)
+      frei: () => ({ flaechen: [], op: [0, 0.6], lang: 0.6 }),
       technik: () =>
         tech({
           kw: 0.35,
@@ -377,8 +378,89 @@ export const FERTIGUNG = (() => {
       ),
     }
   );
+  // V42 (Falko, 25.12.2026: „Auch diese ganzen Trockenschränke … müssen ja irgendwo stehen“): what the arm needs round it, the very nets its scenes play at (FZELLE.teil)
+  const armTeil = o => (o && FZELLE.TEILE[o.teil] ? o.teil : 'dock'),
+    // nets of the cell as a still picture; az: turned as a compass turns
+    ruht = (L, az = 0) => {
+      const w = (az * Math.PI) / 180,
+        [c, s] = [Math.cos(w), Math.sin(w)];
+      return lege(L.map(([N, k, x = 0, y = 0, z = 0, a = 0]) => [N, k, [x * c + y * s, y * c - x * s, z], (-(a + az) * Math.PI) / 180])); // prettier-ignore
+    };
+  mach(
+    'fert-armplatz',
+    'Zubehör für den Greifarm',
+    'fraes',
+    'Ein Arm für viele Arbeiten: Köpfe wechselt man am Halter, Geräte rollen auf einen festen Platz und rasten ein. So steht jedes immer genau gleich.',
+    {
+      wahl: [
+        {
+          k: 'teil',
+          name: 'Was',
+          def: 'dock',
+          opt: [
+            { id: 'dock', name: 'Andockplatz und Tisch', text: 'Rollen zum Packen, Sauger zum Schleifen' },
+            { id: 'halter', name: 'Halter mit Schleifkopf', text: 'Taster, Schlauch und Sauger' },
+            { id: 'heber', name: 'Heber und Ablage', text: 'das oberste Brett immer gleich hoch' },
+          ],
+        },
+      ],
+      masse: o => (([, , w, d, h]) => ({ w, d, h }))(FZELLE.TEILE[armTeil(o)]),
+      frei: o => (([, , w, d]) => ({ flaechen: vorn(w, d), op: [0, d / 2 + 0.4], lang: 0.6 }))(FZELLE.TEILE[armTeil(o)]), // prettier-ignore
+      technik: o =>
+        tech(
+          Object.assign(
+            {
+              dock: { kw: 0.1, volt: 230, kg: 64, db: 55, preis: [460, 1100] },
+              halter: { kw: 0.8, volt: 230, kg: 46, db: 72, preis: [1650, 4050] },
+              heber: { kw: 0.1, volt: 230, kg: 38, preis: [390, 850] },
+            }[armTeil(o)],
+            { quelle: `Angenommen aus Profilen, Rollen, Spindel, Saugern und einer kleinen Schleifspindel, ${TAG}` }
+          )
+        ),
+      netze: o => ruhe('armplatz' + armTeil(o), () => ruht(FZELLE.teil(armTeil(o)))),
+      cols: o =>
+        ({
+          dock: [[-0.26, 0.39, -0.38, 0.38, 0, 0.9], [-0.47, -0.4, 0.3, 0.4, 0, 1.04]],
+          halter: [[-0.2, 0.08, -0.2, 0.06, 0, 1.6], [0.04, 0.38, -0.2, 0.2, 0, 0.52]],
+          heber: [[-0.33, 0.33, -0.65, -0.12, 0, 1.0], [-0.12, 0.16, -0.01, 0.65, 0, 0.78]],
+        })[armTeil(o)], // prettier-ignore
+      auf: kurz(
+        0.3,
+        'Grundplatte und Rahmen',
+        'Tisch, Halter, Heber',
+        'Alles steht so weit vom Arm, wie er reicht, und immer an derselben Stelle. Darauf verlässt er sich: Er sieht nichts, er kennt nur Orte.',
+        'Der Tisch fährt auf Rollen heran und rastet in zwei Bolzen ein. Am Halter hängt der Kopf, den der Arm gerade nicht trägt.',
+        {
+          w1: 'Vom Fuß des Arms aus messen und anzeichnen. Platte, Halter und Heber ausrichten und im Boden verschrauben.',
+          a1: 'Der Arm erreicht jede Stelle, ohne sich ganz zu strecken.',
+          f1: 'Nach Augenmaß stellen. Der Arm greift dann daneben.',
+          w2: 'Tisch einrasten, Sauger und Pumpe anschließen, Köpfe in die Gabeln hängen, Schlauch über den Galgen führen.',
+          a2: 'Ausrasten und wieder einrasten: Der Tisch steht auf einen halben Millimeter gleich.',
+          f2: 'Den Schlauch zu kurz lassen. Er zieht am Kopf.',
+          t3: 'Kopf wechseln, einmal leer fahren',
+          w3: 'Den Hebel öffnen, den Kopf in die Gabel hängen, den anderen ansetzen, Hebel zu. Dann jeden Weg langsam und ohne Brett.',
+          a3: 'Rüttel am Kopf: Nichts hat Spiel.',
+          f3: 'Mit offenem Hebel losfahren.',
+          m3: 60,
+          s3: 'Das gelbe Feld auf dem Boden gehört dem Arm. Wer hineingeht, drückt vorher den roten Taster.',
+        }
+      ),
+    }
+  );
   // a table beside it for what comes and what is done
-  const ablage = o => !!o && o.ablage === 'ja',
+  const rollt = o => !!o && o.rollen === 'ja', // on castors, as the arm has it docked: then no table beside it
+    ablage = o => !!o && o.ablage === 'ja' && !rollt(o),
+    ROLLEN = [
+      {
+        k: 'rollen',
+        name: 'Steht',
+        def: 'nein',
+        opt: [
+          { id: 'nein', name: 'fest' },
+          { id: 'ja', name: 'auf Rollen', text: 'zum Andocken am Greifarm' },
+        ],
+      },
+    ],
     ABLAGE = [
       {
         k: 'ablage',
@@ -403,21 +485,23 @@ export const FERTIGUNG = (() => {
     'oel',
     'Zwei Bretter auf einmal ins Öl, daneben tropfen sie ab, und das Öl läuft zurück. Deckel zu, wenn niemand taucht.',
     {
-      wahl: ABLAGE,
+      wahl: [...ABLAGE, ...ROLLEN],
       // (V42: with the little table beside it, as the scene has it – bath and table round one middle)
-      masse: o => ({ w: ablage(o) ? 2.24 : 1.28, d: 0.6, h: 1.25 }),
-      frei: o => ({ flaechen: vorn(ablage(o) ? 2.24 : 1.28, 0.6), op: [0, 0.8], ein: [0.4, 0.3], aus: [-0.4, 0.3], lang: 0.6 }), // prettier-ignore
-      technik: o => tech(ablage(o) ? { kg: 68, preis: [320, 840] } : { kg: 45, preis: [280, 750] }),
+      masse: o => (rollt(o) ? { w: 0.7, d: 0.54, h: 0.95 } : { w: ablage(o) ? 2.24 : 1.28, d: 0.6, h: 1.25 }),
+      frei: o => ({ flaechen: vorn(rollt(o) ? 0.7 : ablage(o) ? 2.24 : 1.28, 0.6), op: [0, 0.8], ein: [rollt(o) ? 0 : 0.4, 0.3], aus: [rollt(o) ? 0 : -0.4, 0.3], lang: 0.6 }), // prettier-ignore
+      technik: o => tech(rollt(o) ? { kg: 38, preis: [260, 700] } : ablage(o) ? { kg: 68, preis: [320, 840] } : { kg: 45, preis: [280, 750] }), // prettier-ignore
       netze: o =>
-        ruhe('tauchbad' + ablage(o), () =>
-          ablage(o)
-            ? lege([
-                [FZELLE.tauchbad(), 'fest', [0.48, 0.005, 0]],
-                [tischMit({ w: 0.8, d: 0.6, h: 0.9 }, [[0, 0.07, 0.9]]), 'fest', [-0.72, 0, 0]],
-              ])
-            : lege([[FZELLE.tauchbad(), 'fest', [0, 0.005, 0]]])
+        ruhe('tauchbad' + ablage(o) + rollt(o), () =>
+          rollt(o)
+            ? ruht(FZELLE.bad().ruht.map(([N, k, x = 0, y = 0, z = 0, a = 0]) => [N, k, x, y - FZELLE.BY, z, a]))
+            : ablage(o)
+              ? lege([
+                  [FZELLE.tauchbad(), 'fest', [0.48, 0.005, 0]],
+                  [tischMit({ w: 0.8, d: 0.6, h: 0.9 }, [[0, 0.07, 0.9]]), 'fest', [-0.72, 0, 0]],
+                ])
+              : lege([[FZELLE.tauchbad(), 'fest', [0, 0.005, 0]]])
         ),
-      cols: o => (ablage(o) ? [[-0.15, 1.11, -0.26, 0.26, 0, 0.92], [-1.12, -0.32, -0.3, 0.3, 0, 0.92]] : [[-0.63, 0.63, -0.26, 0.26, 0, 0.92]]), // prettier-ignore
+      cols: o => (rollt(o) ? [[-0.33, 0.34, -0.25, 0.25, 0, 0.92]] : ablage(o) ? [[-0.15, 1.11, -0.26, 0.26, 0, 0.92], [-1.12, -0.32, -0.3, 0.3, 0, 0.92]] : [[-0.63, 0.63, -0.26, 0.26, 0, 0.92]]), // prettier-ignore
       auf: kurz(
         0.5,
         'Gestell und Wanne unten',
@@ -552,7 +636,7 @@ export const FERTIGUNG = (() => {
       ),
     }
   );
-  const breit = o => String(o.breit) === 'ja';
+  const breit = o => String(o.breit) === 'ja' && !rollt(o);
   mach(
     'fert-laser',
     'Laser zum Gravieren',
@@ -570,20 +654,24 @@ export const FERTIGUNG = (() => {
           ],
         },
         ...ABLAGE,
+        ...ROLLEN,
       ],
       masse: o =>
-        breit(o) ? { w: ablage(o) ? 2.43 : 1.26, d: 1.02, h: 1.4 } : { w: ablage(o) ? 1.99 : 0.82, d: 0.8, h: 1.3 },
+        breit(o)
+          ? { w: ablage(o) ? 2.43 : 1.26, d: 1.02, h: 1.4 }
+          : { w: ablage(o) ? 1.99 : 0.82, d: 0.8, h: rollt(o) ? 1.07 : 1.3 },
       frei: o => ({ flaechen: vorn(breit(o) ? 1.24 : 0.8, breit(o) ? 1.02 : 0.8).map(q => (ablage(o) ? f('person', q.r[0] - 0.585, q.r[1] + 0.585, q.r[2], q.r[3]) : q)), op: [ablage(o) ? -0.585 : 0, 0.8], lang: 0.6 }), // prettier-ignore
       technik: o => {
         const m = ablage(o) ? 1 : 0;
         return tech(
           breit(o)
             ? { kw: 0.2, volt: 230, db: 55, kg: 62 + 26 * m, preis: [1900 + 40 * m, 4200 + 90 * m] }
-            : { kw: 0.15, volt: 230, db: 55, kg: 34 + 26 * m, preis: [700 + 40 * m, 1700 + 90 * m] }
+            : { kw: 0.15, volt: 230, db: 55, kg: (rollt(o) ? 42 : 34) + 26 * m, preis: [(rollt(o) ? 790 : 700) + 40 * m, (rollt(o) ? 1900 : 1700) + 90 * m] } // prettier-ignore
         );
       },
       netze: o =>
-        ruhe('laser' + breit(o) + ablage(o), () => {
+        ruhe('laser' + breit(o) + ablage(o) + rollt(o), () => {
+          if (rollt(o)) return ruht(FZELLE.laserwagen().ruht, 90);
           const L = [[FZELLE.laser({ breit: breit(o) }), 'fest', [ablage(o) ? -0.585 : 0, 0.057, 0]]];
           if (ablage(o))
             L.push([

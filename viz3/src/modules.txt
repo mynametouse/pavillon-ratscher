@@ -375,7 +375,7 @@ fert/fert_mod_fraese_gestell.js # v27c the router's stand: tube frame, compresso
 fert/fert_mod_fraese_teile.js # v27c what belongs to the router: tools in their holders, stop and clamps, the little table – pure (FTEILE)
 fert/fert_mod_fraese.js    # v25-fertigung the table router with its tool changer, its five tools, jaws, the little table – pure (FFRAESE)
 fert/fert_leitung.js       # v27c the router's hoses and cables that move with it: bows of a fixed length, one net each – pure (FLEIT)
-fert/fert_mod_zelle.js     # v25-fertigung what stands round the router: magazine, arm, bath of oil, trolley, laser, glue station, camera – pure (FZELLE)
+fert/fert_mod_zelle.js     # v25-fertigung what stands round the router: magazine, arm, bath of oil, trolley, laser, glue station, camera; what the arm needs round it – pure (FZELLE)
 fert/fert_arm.js           # v27c how the arm serves the router: the ways of its hand from the stack into the corner, over and out – pure (FARM)
 fert/fert_heben.js          # v28c two people carry the glued block from the table into the saw: where it is, where they are (FHEBEN)
 fert/fert_presse.js        # v29a the press for the block: its measures and parts, how tight the nuts, how evenly it presses – pure (FPRESSE)
@@ -752,6 +752,7 @@ gg/gg_fertigung_heute.js    # v39 the two at today's gluing table, at the box an
 gg/gg_fertigung_wagen.js      # v42 somebody brings the wood to the next place: pushed, braked, set down, seen from beside (GGFWAGEN)
 gg/gg_fertigung_block.js    # v28 from the panels to the smoked board: gluing, sawing blank by blank, the box, the oil – to watch (GGFBLOCK)
 gg/gg_fertigung_weg.js      # v25-fertigung following the wood through the hall: stop by stop, minutes, what the piece looks like now (GGFWEG)
+gg/gg_fertigung_vorschlag.js # v42 the window „Werkstatt-Vorschläge“: five complete workshops, ground plan, roof, floor, power, costs; into the film or the garden
 gg/gg_fertigung.js          # v25-fertigung the tool „Fertigung“: minutes per board, stages, the router (GGFERTIGUNG)
 gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
 gg/gg_budget.js             # natur-budget „Budget“ in the properties: four levels, a slider, any sum; the building follows while it is drawn (GGBUDGET)

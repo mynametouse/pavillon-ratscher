@@ -6,6 +6,7 @@ import { FBRETT } from '../../src/fert/fert_brett.js';
 import { FDACH } from '../../src/fert/fert_dach.js';
 import { FHALLE } from '../../src/fert/fert_halle.js';
 import { FMPLATZ } from '../../src/fert/fert_mod_platz.js';
+import { FZELLE } from '../../src/fert/fert_mod_zelle.js';
 import { FPLATZ } from '../../src/fert/fert_platz.js';
 import { FSTATION } from '../../src/fert/fert_station.js';
 import { FABLAUF } from '../../src/fert/fert_ablauf.js';
@@ -146,6 +147,38 @@ test('a stage set up: once for every place, nothing in anything else, and the fi
       );
     }
     assert.equal(FPLATZ.stelle(plan, F, st.wege, S.dinge).length, 0, st.id + ': set twice nothing comes twice');
+  }
+});
+
+test('the cell of the arm: its parts stand where the ground plan keeps the ground for them, and go where the arm goes', () => {
+  const O = FHALLE.ORT.arm,
+    mitte = r => [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2],
+    nah = (a, b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9, `${a} / ${b}`);
+  nah(FZELLE.HEBER, mitte(O.heber));
+  nah([FZELLE.AB.x, 0], [mitte(O.ablage)[0], 0]);
+  const wege = FABLAUF.STUFEN.find(s => s.id === 'linie').wege,
+    E = FPLATZ.dinge('arm_schleif', wege),
+    platz = { dock: O.dock, halter: O.halter, heber: [O.heber[0], O.heber[1], O.heber[2], O.ablage[3]] };
+  assert.deepEqual(E.map(e => e.typ + (e.o.teil || '')), ['fert-arm', 'fert-armplatzdock', 'fert-armplatzhalter', 'fert-armplatzheber', 'fert-tauchbad', 'fert-laser']); // prettier-ignore
+  for (const e of E.slice(1)) {
+    const m = masse(e),
+      q = e.az % 180 ? [m.d, m.w] : [m.w, m.d],
+      r = platz[e.o.teil] || O.park,
+      luft = [e.x - q[0] / 2 - r[0], r[1] - e.x - q[0] / 2, e.y - q[1] / 2 - r[2], r[3] - e.y - q[1] / 2];
+    assert.ok(
+      luft.every(v => v > -0.05),
+      `${e.typ} ${e.o.teil || ''}: ${luft.map(v => v.toFixed(2))}`
+    );
+  }
+  // no bath without the way that dips
+  assert.equal(FPLATZ.dinge('arm_schleif', { ...wege, oelen: 'regal', gravur: 'stempel' }).length, 4);
+  // it stands beside the router with the arm: found there, each part as what it is
+  const st = STUFEN.find(q => q.st.id === 'linie'),
+    L = FPLATZ.stelle(st.plan, st.F, wege).map((q, i) => ({ ...q, key: 'g:' + i, o: GBKAT.opts(q.typ, q.o) })),
+    S = FPLATZ.suche(st.F, wege, L.slice().reverse());
+  for (const [i, e] of E.entries()) {
+    const t = L.find(q => q.key === S.dinge[i ? 'arm+' + i : 'arm']);
+    assert.ok(t && t.typ === e.typ && (!e.o.teil || t.o.teil === e.o.teil), `${e.typ} ${e.o.teil || ''}`);
   }
 });
 

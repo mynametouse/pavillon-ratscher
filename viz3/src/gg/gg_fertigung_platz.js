@@ -130,10 +130,12 @@ export const GGFPLATZ = (() => {
       }),
       hof = fest === 'platten' ? rest([plan.rahmen], [...V.da, ...V.dach.L.map(q => q.r)]) : [],
       L = FPLATZ.stelle(plan, F, J.wege, V.G.dinge),
+      // (where the plan has no quiet corner for a cart it stays where its last way ends)
+      ecke = was => (plan.park || {})[was] || (plan.ort[was === 'block' ? 'vortisch' : F[F.length - 1].ort] || {}).wagen, // prettier-ignore
       wagen = [['bretter', true], ['block', /^(hub|mass)$/.test(J.wege.saegen) || !nahAmGleis(plan)]] // prettier-ignore
-        .filter(([was, ja]) => ja && plan.park && plan.park[was] && !hatWagen(was, V))
+        .filter(([was, ja]) => ja && ecke(was) && !hatWagen(was, V))
         .flatMap(([was]) => {
-          const [x, y, az] = plan.park[was];
+          const [x, y, az] = ecke(was);
           return FPLATZ.dinge('park:' + was).map(e =>
             Object.assign({ typ: e.typ, o: e.o }, FPLATZ.da({ x, y, az }, e))
           );

@@ -3,7 +3,7 @@
 // under the open sky says so in its properties, in one quiet sentence; one button puts a roof over it and over its neighbours that have none either – one step of „Rückgängig“. Roofs count
 // wherever they come from: today's lean-to, the carport, the garage, a workshop or a tent of the draft.
 //   GGFDACH.daecher(without)     → [{ key, x, y, az, w, d }] all roofs of the garden, x along w (without: keys of the draft that do not count)
-//   GGFDACH.lokal(P, L)          the same as rectangles [x0, x1, y0, y1] in the frame of P { x, y, az }        .baeume(P)  trunks near it [[x, y] …]
+//   GGFDACH.lokal(P, L)          the same as rectangles [x0, x1, y0, y1] in the frame of P { x, y, az }        .baeume(P)  trunks near it [[x, y, crown] …]
 //   GGFDACH.nass(key)            does it stand outside although it should not: 'muss' | 'soll' | ''
 //   GGFDACH.vorschlag(key)       → { L: [{ typ, x, y, az, o }] the roof, namen: what gets dry, w, d, eur, zelt } or null: no room        .setze(key, 'zelt')
 import { GBKAT } from '../gbau/gb_katalog.js';
@@ -46,7 +46,7 @@ export const GGFDACH = (() => {
   const baeume = P =>
     ((GPLAN.site ? GPLAN.site() : {}).trees || [])
       .filter(t => hypot(t[0] - P.x, t[1] - P.y) < WEIT)
-      .map(t => WPREIN.lokal(P, t[0], t[1]));
+      .map(t => [...WPREIN.lokal(P, t[0], t[1]).slice(0, 2), t[2] || 1.5]);
   // how much of a machine lies under a roof
   function unter(e, D) {
     let n = 0;

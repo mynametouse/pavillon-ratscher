@@ -2194,6 +2194,8 @@ export const GGFBLOCK = (() => {
     GGFHALLE.raum(null);
     if (kam) kameraWeg();
     if (R) {
+      // (off the graphics card while all of it still hangs together: the scene that played last was left there each time)
+      FSTOFF.frei(R.G);
       GGFWERK.frei(R.H);
       GGFSTAT.frei(R.X);
       GGFWAGEN.frei(R.W);

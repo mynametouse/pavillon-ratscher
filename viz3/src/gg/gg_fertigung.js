@@ -21,6 +21,7 @@ import { GGFBRETT } from './gg_fertigung_brett.js';
 import { GGFWEG } from './gg_fertigung_weg.js';
 import { GGFBLOCK } from './gg_fertigung_block.js';
 import { GGFLAUF } from './gg_fertigung_lauf.js';
+import { GGFVOR } from './gg_fertigung_vorschlag.js';
 import { GGORD } from './gg_ordnung.js';
 export const GGFERTIGUNG = (() => {
   const K = GGFKETTE,
@@ -154,6 +155,7 @@ export const GGFERTIGUNG = (() => {
       if (akt === 'seh') return void block(K.seh(b.dataset.seh)); // (a step of the staircase, right where one sees it: gg/gg_fertigung_treppe.js)
       if (akt === 'messblatt') return void GGFBRETT.seite(FMESSEN.blatt(K.E()));
       if (akt === 'einrichten') return void einrichten();
+      if (akt === 'vorschlaege') return void GGFVOR.zeige(true);
       if (akt === 'folgen') return void folgen();
       if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
       if (GGFLAUF.klick(ev, neu) || GGFBRETT.klick(ev) || K.klick(ev)) neu();
@@ -195,6 +197,11 @@ export const GGFERTIGUNG = (() => {
         );
     e.innerHTML = `${GGORD.kopf('fertigung', 'data-akt="zu"')}
 <div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true, fraese: !!meine('fert-fraese'), lauf: GGFLAUF.falte })}</div>`;
+    // V42: where one chooses the stage one sees all five side by side
+    e.querySelector('.ff-stufen').insertAdjacentHTML(
+      'afterend',
+      '<button type="button" class="ff-link fv-auf" data-akt="vorschlaege">Fünf Werkstätten vergleichen: Grundriss, Dach und Kosten</button>'
+    );
     e.querySelector('.gg-inhalt').scrollTop = y;
     GGFBRETT.an(U.an && !!e.querySelector('.ffb'));
     if (wer) {

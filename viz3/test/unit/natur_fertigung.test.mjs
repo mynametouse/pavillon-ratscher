@@ -93,7 +93,8 @@ test('the machine: every net sound, light enough for the laptop, in the catalogu
       f = M.frei({}),
       t = M.technik({});
     assert.ok(m.w > 0.2 && m.d > 0.2 && m.h > 0.2, id);
-    assert.ok(f.flaechen.length && f.op && (id !== 'fert-fraese' || (f.ein && f.aus)), id);
+    // (nobody stands at the arm: before it are the router and what is docked)
+    assert.ok((f.flaechen.length || id === 'fert-arm') && f.op && (id !== 'fert-fraese' || (f.ein && f.aus)), id);
     assert.ok(t.preis[0] > 0 && t.preis[1] >= t.preis[0] && t.quelle, id);
   }
 });

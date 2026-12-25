@@ -424,6 +424,7 @@ export const GGFAM = (() => {
     ],
     ['oelen', 'Ölen', 'technik/fertigung', 'Auftragen, trocknen, fertig', 'fert-oeltisch fert-tauchbad'],
     ['rollwagen', 'Rollwagen', 'technik/fertigung', 'Rollen statt tragen', 'fert-rollwagen fert-hubtisch'],
+    ['greifarm', 'Greifarm', 'technik/fertigung', 'Einlegen, wenden, schleifen', 'fert-arm fert-armplatz'],
     // ---------------------------------------------------------------- plants: one card, its sorts ----------------------------------------------------------------
     [
       'apfel',
@@ -651,6 +652,7 @@ export const GGFAM = (() => {
       'fert-raeucherkiste=Kiste|fert-raeucherschrank=Schrank',
       'fert-oeltisch=Tisch|fert-tauchbad=Tauchbad',
       'fert-rollwagen=Für Bretter|fert-hubtisch=Für den Block',
+      'fert-arm=Arm auf Säule|fert-armplatz=Zubehör',
     ]
       .join('|')
       .split('|')
