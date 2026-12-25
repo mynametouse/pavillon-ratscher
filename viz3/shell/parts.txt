@@ -74,6 +74,7 @@ css/gg_reiter.css
 css/gg_waldgarten.css
 css/gg_geniessen.css
 css/gg_vor.css
+css/gg_werkbereich.css
 css/modus.css
 css/ki.css
 css/verkehr.css

@@ -1,0 +1,61 @@
+/* v44-werk: the area „Werkstatt“ (#ggwb, viz3/src/gg/gg_werkbereich.js) – four steps, the plan, the stages of building. Cards, chips and lists are those of „Vorschläge“ (css/gg_vor.css),
+   the colours of the plan those of css/gg_fertigung_vorschlag.css */
+#p-3d>#ggwb{width:360px}
+#p-3d>#ggwb.breit{width:min(660px,calc(100vw - 48px))}
+#ggwb button:focus-visible,#ggwb input:focus-visible,#ggwb .wb-ort:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+#ggwb p,#ggwb ul,#ggwb ol,#ggwb dl,#ggwb dd,#ggwb h5{margin:0;padding:0}
+#ggwb .gg-inhalt{font:400 13px/1.42 var(--f-body)}
+#ggwb h5.gg-mono{margin:14px 0 6px;font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+#ggwb>footer{display:flex;align-items:center;gap:6px;flex:none;padding:9px 12px;border-top:1px solid var(--line)}
+.wb-schritte{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+.wb-schritte button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 5px;border:0;border-radius:9px;background:none;color:var(--muted);font:550 12px/1.2 var(--f-body);cursor:pointer}
+.wb-schritte button:hover:not(:disabled){background:var(--plate);color:var(--ink)}
+.wb-schritte button:disabled{opacity:.45;cursor:default}
+.wb-schritte i{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;border:1.5px solid currentColor;font:650 11px/1 var(--f-body);font-style:normal}
+.wb-schritte [aria-current="step"]{color:var(--ink)}
+.wb-schritte [aria-current="step"] i{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.wb-ziel{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px}
+.wb-ziel label{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.wb-ziel input{width:100%;accent-color:var(--ink)}
+.wb-ziel output{min-width:44px;text-align:right;font:650 15px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.wb-ziel span{grid-column:1/-1;display:flex;gap:6px}
+.wb-tage{margin-top:8px!important}
+.wb-tage b{font:700 17px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.wb-eigen{display:flex;gap:6px;margin-bottom:6px}
+.wb-eigen .gg-btn{flex:1;justify-content:flex-start;min-width:0}
+.wb-ebenen{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+.wb-plan{overflow:hidden;border:1px solid var(--line);border-radius:10px}
+.wb-unter{padding:8px 0 4px!important;font-size:12.5px;color:var(--muted)}
+.wb-wand{fill:#4b4a44}
+.wb-garage{fill:#e3e8ea;stroke:#a9b3b6}
+.wb-dach{fill:#fffaf0;stroke:#b9a98a;stroke-dasharray:6 5}
+.wb-hof{fill:#dfe6cf;stroke:#b7c49b;stroke-dasharray:6 5}
+.wb-platten{fill:#d9d6cd;stroke:#c8c4b8}
+.wb-ofen{fill:#7d3b2a}
+.wb-moebel{fill:#a98c5e;stroke:#fff;stroke-opacity:.6}
+.wb-moebel.haengt{fill:#6d7f8c}
+.wb-ort{cursor:pointer}
+.wb-ort:hover .fv-ort{fill-opacity:.42}
+.wb-ort.an .fv-ort{fill-opacity:.5;stroke:var(--ink);stroke-width:2}
+.fv-nr.an{fill:var(--ink)}
+.wb-liste{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;padding-top:6px!important}
+.wb-liste button{display:flex;gap:9px;width:100%;padding:6px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wb-liste button:hover,.wb-liste .an button{background:var(--plate)}
+.wb-liste i,.wb-etappen i{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#b4561c;color:#fff;font:650 11px/1 var(--f-body);font-style:normal}
+.wb-liste i:empty{background:none}
+.wb-liste b,.wb-etappen b{display:block;font:600 13px/1.3 var(--f-body)}
+.wb-liste small,.wb-etappen small{display:block;font-size:12px;line-height:1.36;color:var(--muted)}
+.wb-spiel{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0}
+.wb-etappen{list-style:none;display:grid;gap:2px}
+.wb-etappen button{display:flex;gap:10px;width:100%;padding:8px 7px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wb-etappen button:hover{background:var(--plate)}
+.wb-etappen .an button{background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.wb-etappen .fertig i{background:#5c8a4a}
+.wb-etappen em{display:block;font:500 12px/1.35 var(--f-body);font-style:normal;color:var(--larch)}
+.wb-film{width:100%;justify-content:center;margin:11px 0 2px}
+.wb-tafel{width:100%;margin-top:12px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.wb-tafel th,.wb-tafel td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right;font-size:13px}
+.wb-tafel th:first-child{text-align:left;font-weight:500;color:var(--muted)}
+.wb-tafel thead th{font-size:12px;color:var(--muted)}
+.wb-tafel .an{background:var(--plate);font-weight:650;color:var(--ink)}
+body[data-ggwb="1"] [data-gg="hinweise"],body[data-ggwb="1"] [data-gg="kosten"]{display:none}

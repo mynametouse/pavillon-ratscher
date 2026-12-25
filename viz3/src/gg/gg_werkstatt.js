@@ -444,22 +444,26 @@ export const GGWERK = (() => {
   }
   // … and of a planned workshop: everything of its roof above the beams. Whoever looks in says so (wer → the ids of the buildings to open: here while one
   // furnishes, gg/gg_fertigung_platz.js while its sheet is open); a building is closed when nobody wants it open
-  const AUF = new Map();
+  // (v44-werk: waende – its boards and windows as well, posts and rails stay: so one sees who works in it, from every side)
+  const AUF = new Map(),
+    OHNE = new Map();
   let NEUD = '';
-  function oeffneDach(wer, ids) {
+  function oeffneDach(wer, ids, waende = false) {
     const L = window.GB3D && window.GB3D.LIVE;
     AUF.set(wer, ids);
+    OHNE.set(wer, waende ? ids : []);
     if (!L) return;
     const alle = new Set([...AUF.values()].flat()),
-      sig = [...alle].map(id => id + ':' + (L.get(id) ? L.get(id).group.id : '')).join();
+      wand = new Set([...OHNE.values()].flat()),
+      sig = [...alle].map(id => id + ':' + (L.get(id) ? L.get(id).group.id : '') + (wand.has(id) ? 'w' : '')).join();
     if (sig === NEUD) return;
     NEUD = sig;
     for (const e of L.values())
       if (e.it.typ === 'werkschuppen')
         for (const me of e.group.children)
-          if (me.isMesh && me.userData.dachhaut) {
+          if (me.isMesh && (me.userData.dachhaut || me.userData.wandhaut)) {
             // (not drawn – gbau/gb_buendel.js looks at `visible` –, and no ray meets it: one clicks the machine under it)
-            me.visible = !alle.has(e.it.id);
+            me.visible = !(me.userData.dachhaut ? alle : wand).has(e.it.id);
             me.layers.mask = me.visible ? 1 : 0;
           }
     markDirty(true);

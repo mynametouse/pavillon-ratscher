@@ -1,0 +1,150 @@
+// V44: the ready-made workshops (fert/fert_werkstatt.js): every place of the film has its floor, no way is blocked, nothing stands in a tree, the prices keep Falko's 10.000 €
+// (25.12.2026: „Bäume stehen in der Werkstatt … Alles ist sehr unrealistisch geplant, das darf nicht sein.“)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url)),
+  SRC = path.join(HERE, '../../src');
+// (the steps of the story register themselves)
+for (const f of fs.readdirSync(path.join(SRC, 'fert'))) if (/^fert_st_\w+\.js$/.test(f)) await import(path.join(SRC, 'fert', f)); // prettier-ignore
+const { FHALLE } = await import('../../src/fert/fert_halle.js'),
+  { FABLAUF } = await import('../../src/fert/fert_ablauf.js'),
+  { FBRETT } = await import('../../src/fert/fert_brett.js'),
+  { FVORSCHLAG } = await import('../../src/fert/fert_vorschlag.js'),
+  { FWERKST } = await import('../../src/fert/fert_werkstatt.js'),
+  { FWBILD } = await import('../../src/fert/fert_werkstatt_bild.js'),
+  { FWBAU } = await import('../../src/fert/fert_werkstatt_bau.js'),
+  { GBBAU } = await import('../../src/gbau/gb_bau.js'),
+  { GBKAT } = await import('../../src/gbau/gb_katalog.js'),
+  { GBBUDGET } = await import('../../src/gbau/gb_budget.js'),
+  { GBLISTE } = await import('../../src/gbau/gb_liste.js'),
+  { SITE } = await import('./hilfe_vor.mjs');
+const B = FBRETT.ok({ l: 398, b: 250, h: 30, holz: 'raeucher', gravur: 'Ratscher', rille: true, unten: 'schweizer' }),
+  wegeVon = st => FABLAUF.STUFEN.find(q => q.id === st).wege,
+  FOLGE = Object.fromEntries(FWERKST.STUFEN.map(s => [s.id, FHALLE.folge(FVORSCHLAG.geschichte(B, wegeVon(s.id), { E: { B, wege: wegeVon(s.id) } }), wegeVon(s.id))])); // prettier-ignore
+const FAELLE = FWERKST.LISTE.flatMap(W => FWERKST.STUFEN.filter(s => FWERKST.geht(W, s.id)).map(s => ({ W, st: s.id, F: FOLGE[s.id], name: W.id + ' ' + s.id }))); // prettier-ignore
+const drin = (r, R, g = 0.02) => r[0] >= R[0] - g && r[1] <= R[1] + g && r[2] >= R[2] - g && r[3] <= R[3] + g;
+const ueber = (a, b) =>
+  Math.min(Math.min(a[1], b[1]) - Math.max(a[0], b[0]), Math.min(a[3], b[3]) - Math.max(a[2], b[2]));
+const inP = (p, P) => {
+  let r = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+    if (P[i][1] > p[1] !== P[j][1] > p[1] && p[0] < ((P[j][0] - P[i][0]) * (p[1] - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; // prettier-ignore
+  return r;
+};
+// the furniture of every place of the story, in the drawing: [{ id, M: [[x0, x1, y0, y1, h] …] }]
+function orte({ W, st, F }) {
+  const L = FWERKST.lageVon(W, st);
+  return [...new Set(F.map(f => f.ort))].filter(id => L[id]).map(id => ({ id, M: FWERKST.szenen(id, F).flatMap(S => S.moebel.map(r => [...FWERKST.lege(r, L[id], L[id][2]), r[4]])) })); // prettier-ignore
+}
+test('jede Werkstatt hat jeden Platz des Films, und zwar in einem ihrer Räume', () => {
+  for (const c of FAELLE) {
+    const L = FWERKST.lageVon(c.W, c.st),
+      R = Object.values(FWERKST.raeume(c.W));
+    for (const f of c.F) assert.ok(L[f.ort], `${c.name}: ${f.ort} fehlt`);
+    for (const o of orte(c)) {
+      if (o.id === 'rauch') continue; // (the smoke belongs outside)
+      for (const r of o.M)
+        assert.ok(
+          R.some(q => drin(r, q, 0.13)),
+          `${c.name}: ${o.id} ${r} steht in keinem Raum`
+        );
+    }
+  }
+});
+test('nichts steht in etwas anderem, auch nicht in einer Wand', () => {
+  for (const c of FAELLE) {
+    const O = orte(c),
+      WAND = FWERKST.waende(c.W);
+    for (const [i, a] of O.entries()) {
+      for (const r of a.M) for (const w of WAND) assert.ok(ueber(r, w) < 0.09, `${c.name}: ${a.id} in der Wand ${w}`);
+      for (const b of O.slice(i + 1)) {
+        if ([a.id, b.id].sort().join() === 'leim,saege') continue; // (one place: the block is only tipped over)
+        for (const r of a.M) for (const q of b.M) assert.ok(ueber(r, q) < 0.09, `${c.name}: ${a.id} in ${b.id}`);
+      }
+    }
+  }
+});
+test('jeder Weg der Geschichte ist frei', () => {
+  for (const c of FAELLE) {
+    const P = FWERKST.plan(c.W, c.st, wegeVon(c.st), c.F);
+    assert.ok(P.wege.length >= 7, `${c.name}: ${P.wege.length} Wege`);
+    for (const w of P.wege) assert.ok(w.frei, `${c.name}: ${w.von} → ${w.nach} ist verstellt`);
+    assert.ok(P.m < 130, `${c.name}: ${P.m.toFixed(0)} m`);
+  }
+});
+test('Halle, Garage und Hof liegen im Grundstück, in keinem Stamm und in keinem Haus', () => {
+  const andere = SITE.buildings.filter(b => b.key !== 'werkstatt' && b.key !== 'garage');
+  for (const W of FWERKST.LISTE) {
+    const T = [...W.bau.map(b => FWERKST.lege([-b.o.w / 2, b.o.w / 2, -b.o.d / 2, b.o.d / 2], b.m, b.w)), FWERKST.lege([-2, 2, -2, 2], W.garage, W.garage[2])]; // prettier-ignore
+    if (W.alt) T.push(FWERKST.unterstand(W));
+    for (const r of T) {
+      for (const p of [[r[0], r[2]], [r[1], r[2]], [r[1], r[3]], [r[0], r[3]]]) assert.ok(inP(p, SITE.boundary), `${W.id}: ${p} außerhalb`); // prettier-ignore
+      for (const t of SITE.trees) assert.ok(!(t[0] > r[0] - 0.4 && t[0] < r[1] + 0.4 && t[1] > r[2] - 0.4 && t[1] < r[3] + 0.4), `${W.id}: Baum bei ${t[0]}, ${t[1]}`); // prettier-ignore
+      for (const b of andere) for (const p of b.foot) assert.ok(!(p[0] > r[0] && p[0] < r[1] && p[1] > r[2] && p[1] < r[3]), `${W.id}: ${b.key}`); // prettier-ignore
+      assert.ok(r[3] < -28, `${W.id}: hinten am Rand`);
+    }
+    // … and none of its own buildings stands in another one
+    for (const [i, a] of T.entries()) for (const b of T.slice(i + 1)) assert.ok(ueber(a, b) < 0.02, `${W.id}: Bauten ineinander`); // prettier-ignore
+  }
+});
+test('was an den Wänden steht, nimmt keinem Platz den Boden', () => {
+  for (const c of FAELLE) {
+    const M = FWERKST.moebel(c.W, c.st, c.F),
+      O = orte(c);
+    assert.ok(M.length >= 6, `${c.name}: ${M.length} Stücke`);
+    for (const m of M) {
+      assert.ok(m.text.length > 12);
+      if (m.z > 0.5) continue;
+      for (const o of O) for (const r of o.M) assert.ok(ueber(m.r, r) < 0.03, `${c.name}: ${m.d} in ${o.id}`);
+    }
+  }
+});
+test('die größte bleibt mit eigenem Holz unter 10.000 €, die kleine kostet fast nichts', () => {
+  const eur = W => W.bau.reduce((s, b) => s + GBLISTE.summe(GBBAU.build('werkschuppen', GBKAT.opts('werkschuppen', GBBUDGET.solide('werkschuppen', b.o)))).eigen, 0); // prettier-ignore
+  const E = Object.fromEntries(FWERKST.LISTE.map(W => [W.id, eur(W)]));
+  assert.equal(E.umzug, 0);
+  for (const [k, v] of Object.entries(E)) assert.ok(v < 8500, `${k}: ${v.toFixed(0)} €`); // (garage, slabs, stove and power come on top: under 1.500 €)
+  assert.ok(E.scheune < E.lang, 'offen ist billiger als zu');
+});
+test('der Plan zeigt jeden Platz mit seiner Nummer und nennt ihn daneben', () => {
+  for (const c of FAELLE) {
+    const Q = FWERKST.plan(c.W, c.st, wegeVon(c.st), c.F),
+      M = FWERKST.moebel(c.W, c.st, c.F);
+    for (const ebene of ['weg', 'lager', 'strom']) {
+      const s = FWBILD.svg(c.W, c.st, Q, M, { ebene });
+      assert.ok(!/NaN|undefined|Infinity/.test(s), `${c.name} ${ebene}`);
+      const L = FWBILD.liste(c.W, c.st, c.F, M, ebene);
+      assert.ok(L.length >= 4 && L.every(q => q.name && q.text), `${c.name} ${ebene}: ${JSON.stringify(L.find(q => !q.text))}`); // prettier-ignore
+    }
+    const n = (FWBILD.svg(c.W, c.st, Q, M, {}).match(/class="fv-nr"/g) || []).length;
+    assert.equal(n, FWBILD.liste(c.W, c.st, c.F, M, 'weg').length, c.name);
+  }
+});
+test('der Aufbau geht der Reihe nach, am Ende steht alles', () => {
+  for (const W of FWERKST.LISTE) {
+    const E = FWBAU.etappen(W, 'heute'),
+      F = FOLGE.heute,
+      D = FWERKST.sachen(W, 'heute', F, wegeVon('heute')).dinge;
+    assert.equal(E[0].id, 'platz');
+    assert.equal(E[E.length - 1].id, 'einrichten');
+    assert.ok(
+      E.every(e => e.tage > 0 && e.leute >= 1 && e.text.length > 30),
+      W.id
+    );
+    let n = -1;
+    for (const e of E) {
+      const k = D.filter(d => FWBAU.stand(e.id).teil(d)).length;
+      assert.ok(k >= n, `${W.id} ${e.id}: es wird weniger`);
+      n = k;
+    }
+    assert.equal(n, D.length, W.id);
+  }
+});
+test('1000 Bretter im Jahr zu zweit: heute rund 90 Tage, mit Fräse rund 30', () => {
+  const t = st => FWERKST.ziel(FABLAUF.rechne({ B, wege: wegeVon(st) }).m, 1000, 2).tage;
+  assert.ok(t('heute') > 75 && t('heute') < 105, t('heute'));
+  assert.ok(t('halb') > 22 && t('halb') < 40, t('halb'));
+});
