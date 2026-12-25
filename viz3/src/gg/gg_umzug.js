@@ -7,7 +7,8 @@
 //   GGUMZUG.ort(x, y, grad, z)      the pose of a frame at (x, y), turned counter-clockwise
 //   GGUMZUG.haeufen(pieces, rows) → { lage: Map id → pose in the frame of the piles, w, d, leisten: battens under them }
 //   GGUMZUG.film({ id, name, teile, von, nach, rahmen, schritte(K), … }) → the plan: every piece goes from von(id) to nach(id)
-//   GGUMZUG.GARAGE, GGUMZUG.UNTERSTAND   { gruppen(pieces), ab(K), rueber(K), auf(K) }: how these two are done
+//   GGUMZUG.GARAGE, GGUMZUG.UNTERSTAND   { regeln, haufen(ids), ab(K), rueber(K), auf(K) }: how these two are done
+//   GGUMZUG.SOCKEL { regeln, splitt(z0, z1), bauen(K) }: the base the garage gets at its new place       GGUMZUG.INHALT { regeln, raeumen(K) }: what stands in the garage
 import { GGSCHREIN } from './gg_schau_rein.js';
 export const GGUMZUG = (() => {
   const { dreheQ, achsenNah, EINS, RAD } = GGSCHREIN;
@@ -102,7 +103,7 @@ export const GGUMZUG = (() => {
   }
   // ---------------------------------------------------------------- a film ----------------------------------------------------------------
   // o: { id, typ, name, teile, von(id), nach(id) → poses on the site, rahmen: the pose of the plan's frame, dreh(geo, pose) → geo, haus: what it comes from stands as one building, leisten: [{ von:
-  // pose, a: [box …] }] what lies there already, schritte(K), ankunft: where they come from (site) }
+  // pose, a: [box …] }] what lies there already, dazu: parts of the plan's own (gravel), schritte(K), ankunft: where they come from (site) }
   function film(o) {
     const R1 = zurueck(o.rahmen),
       T = new Map(),
@@ -142,6 +143,8 @@ export const GGUMZUG = (() => {
         c: um(N, t.mass.c),
       });
     }
+    // (dazu: what the plan brings along itself, in its own frame)
+    for (const t of o.dazu || []) T.set(t.id, Object.assign({ c: [0, 1, 2].map(k => (t.p[0].a[2 * k] + t.p[0].a[2 * k + 1]) / 2) }, t)); // prettier-ignore
     (o.leisten || []).forEach((h, j) => {
       const L = nach(R1, h.von);
       h.a.forEach((a, i) => {
@@ -585,6 +588,143 @@ export const GGUMZUG = (() => {
       );
     },
   };
+  // ---------------------------------------------------------------- the base at its new place ----------------------------------------------------------------
+  // kerb stones round 8 × 8 slabs on gravel, in the garage's frame (garden/garage.js SOCKEL)
+  const FELD = 4.12 / 8,
+    teiler = (von, schritt, n) => Array.from({ length: n - 1 }, (_, i) => von + schritt * (i + 1));
+  const SOCKEL = {
+    // M: its materials { platten, rand }
+    regeln(M) {
+      const rand = (id, f, n, achse) => ({ id, name: 'Randstein', art: 'rand', kg: 42, lager: 'stein', n, passt: (b, m) => m === M.rand && f(b), schnitt: { achse, bei: [-1.03, 0, 1.03] } }); // prettier-ignore
+      return [
+        rand('rand-w', b => b[1] < -2, [-1, 0], 'y'),
+        rand('rand-o', b => b[0] > 2, [1, 0], 'y'),
+        rand('rand-s', b => b[3] < -2, [0, -1], 'x'),
+        rand('rand-n', b => b[2] > 2, [0, 1], 'x'),
+        { id: 'platte', name: 'Gehwegplatte', art: 'platte', kg: 24, lager: 'stein', n: [0, 1], passt: (b, m) => m === M.platten, schnitt: [{ achse: 'x', bei: teiler(-2.06, FELD, 8) }, { achse: 'y', bei: teiler(-2.06, FELD, 8) }] }, // prettier-ignore
+      ];
+    },
+    // four fields of gravel under them, as parts of the plan
+    splitt: (z0, z1) => [[-2.06, 0, 0, 2.06], [0, 2.06, 0, 2.06], [-2.06, 0, -2.06, 0], [0, 2.06, -2.06, 0]].map((a, i) => ({ id: 'splitt-' + (i + 1), name: 'Splitt', kg: 300, lager: 'schuett', p: [{ t: 'box', m: 'kies', a: [...a, z0, z1] }] })), // prettier-ignore
+    bauen(K) {
+      const P = 'Boden';
+      K.schritt(
+        'rand',
+        P,
+        'Randsteine setzen',
+        {
+          was: 'Grasnarbe abheben, dann rundum sechzehn Randsteine in Magerbeton setzen. Sie halten den Splitt zusammen.',
+          achten: 'Alle Oberkanten auf eine Höhe: Schnur spannen und mit der Wasserwaage prüfen.',
+          fehler: 'Gleich mit den Platten anfangen. Ohne Rand wandern sie nach dem ersten Winter auseinander.',
+          sicher: 'Handschuhe und feste Schuhe. Ein Stein wiegt gut vierzig Kilo: zu zweit heben.',
+          werkzeug: ['Spaten', 'Gummihammer', 'Wasserwaage', 'Schnur'],
+          material: ['16 Randsteine', '4 Säcke Magerbeton'],
+          leute: 4,
+          minuten: 180,
+          setzt: K.je('rand-w', 'rand-s', 'rand-o', 'rand-n'),
+        },
+        () => {
+          K.g(0, 'graben', [...K.nach('rand-w-1').slice(0, 2), 0], [-1, 0], { dauer: 4 });
+          K.g(1, 'wasserwaage', [...K.nach('rand-w-1').slice(0, 2), 0.2], [-1, 0], { dauer: 4, zeit: 2 });
+          K.g(2, 'klopfen', [...K.nach('rand-s-1').slice(0, 2), 0.2], [0, -1], { dauer: 4, zeit: 2 });
+        }
+      );
+      K.schritt(
+        'splitt',
+        P,
+        'Splitt einfüllen und abziehen',
+        {
+          was: 'Rund anderthalb Kubikmeter Splitt mit der Schubkarre einfüllen und mit einer geraden Latte abziehen.',
+          achten: 'Zum Hof hin zwei Zentimeter Gefälle: Regen läuft hinaus.',
+          fehler: 'In den abgezogenen Splitt treten. Jeder Tritt bleibt als Delle in der Platte.',
+          sicher: '',
+          werkzeug: ['Schubkarre', 'Schaufel', 'Abziehlatte'],
+          material: ['1,5 m³ Splitt 2/5'],
+          leute: 4,
+          minuten: 120,
+          setzt: K.je('splitt'),
+        },
+        () => {
+          for (let i = 0; i < 4; i++)
+            K.g(i, 'schaufeln', [...K.nach('splitt-' + (i + 1)).slice(0, 2), 0.1], null, { teil: 'splitt-' + (i + 1), dauer: 5, zeit: i >> 1 }); // prettier-ignore
+          K.g(0, 'abziehen', [0, 0, 0.12], [0, 1], { dauer: 4, zeit: 3 });
+        }
+      );
+      K.schritt(
+        'platten',
+        P,
+        'Platten legen',
+        {
+          was: 'Vierundsechzig Gehwegplatten, fünfzig mal fünfzig, eine an die andere. Jede sitzt nach drei Schlägen mit dem Gummihammer.',
+          achten: 'Immer von der gelegten Fläche aus weiterarbeiten, nie vom Splitt aus.',
+          fehler: 'Ohne Fugen legen. Drei Millimeter braucht jede Platte zum Nachbarn.',
+          sicher: 'Aus den Knien heben: Eine Platte wiegt gut zwanzig Kilo.',
+          werkzeug: ['Gummihammer', 'Wasserwaage', 'Schnur', 'Handschuhe'],
+          material: ['64 Gehwegplatten', 'Fugensand'],
+          leute: 4,
+          minuten: 240,
+          setzt: K.je('platte'),
+        },
+        () => {
+          K.g(1, 'klopfen', K.nach('platte-1'), [0, 1], { dauer: 4, zeit: 1 });
+          K.g(3, 'wasserwaage', K.nach('platte-2'), [0, 1], { dauer: 4, zeit: 2 });
+        }
+      );
+    },
+  };
+  // ---------------------------------------------------------------- what stands in the garage ----------------------------------------------------------------
+  const INHALT = {
+    regeln() {
+      const gross = b => (b[1] - b[0]) * (b[3] - b[2]) * (b[5] - b[4]);
+      return [
+        // the long shelf at the west wall with all that lies in it and hangs over it: four bays
+        { id: 'regal', name: 'Regal mit Kisten', kg: 70, lager: 'platten', roll: true, n: [0, 1], passt: b => b[1] < -0.72 && b[2] > -1.9 && b[4] < 2.2, schnitt: { achse: 'y', bei: [-0.9, 0, 0.9] } }, // prettier-ignore
+        { id: 'schrank', name: 'Regal mit Werkzeug', kg: 80, lager: 'platten', roll: true, n: [0, 1], passt: b => b[0] > 0.85 && b[2] > -1.25 && b[3] < 0.62 && b[4] < 2.2, schnitt: { achse: 'y', bei: [-0.3] } }, // prettier-ignore
+        { id: 'bank', name: 'Werkbank', kg: 60, lager: 'platten', roll: true, n: [0, 1], passt: b => b[0] > -0.8 && b[1] < 0.98 && b[3] < -1.1 && b[5] < 1.25 }, // prettier-ignore
+        { id: 'stueck', name: b => (gross(b) > 0.05 ? 'Gartengerät' : 'Kleinkram'), kg: b => Math.round(Math.min(18, Math.max(2, gross(b) * 90))), lager: 'platten', n: [0, 1], passt: () => true, haufen: 0.02, ab: 0.12 }, // prettier-ignore
+      ];
+    },
+    raeumen(K) {
+      const P = 'Leer räumen';
+      K.schritt(
+        'klein',
+        P,
+        'Werkzeug und Kleinkram heraustragen',
+        {
+          was: 'Erst alles, was lose steht, hängt und unter dem Dach liegt. Es kommt auf eine Plane neben der Garage.',
+          achten: 'Kisten beschriften, bevor sie hinausgehen.',
+          fehler: 'Alles auf einen Haufen. Beim Einräumen sucht man dann den ganzen Tag.',
+          sicher: 'Benzin und Lacke in den Schatten stellen, nicht neben die Feuerstelle.',
+          werkzeug: ['Handschuhe', 'Leiter'],
+          material: ['Plane', 'Kisten', 'Stift'],
+          leute: 4,
+          minuten: 60,
+          setzt: K.je('stueck'),
+        },
+        () => K.hol('stueck-1', 0, null, { los: null })
+      );
+      K.schritt(
+        'gross',
+        P,
+        'Regale und Werkbank hinausrollen',
+        {
+          was: 'Die Regale in Stücken auf ein Rollbrett kippen und hinausschieben, zuletzt die Werkbank.',
+          achten: 'Oben leer räumen, unten darf etwas stehen bleiben: Dann kippt nichts.',
+          fehler: 'Ein volles Regal am oberen Brett ziehen.',
+          sicher: 'Einer schiebt, einer hält oben dagegen.',
+          werkzeug: ['Rollbrett', 'Spanngurt'],
+          material: ['zweite Plane zum Abdecken'],
+          leute: 4,
+          minuten: 60,
+          setzt: K.je('schrank', 'regal').concat(K.je('bank')),
+        },
+        () => {
+          K.hol('schrank-1', 0, null, { los: null });
+          K.hol('regal-4', 1, null, { los: null });
+        }
+      );
+    },
+  };
   // ---------------------------------------------------------------- today's lean-to ----------------------------------------------------------------
   // in its own frame (garden/workshop.js draws it round MITTE; the open front to +y)
   const MITTE = [-2.2, -39.25];
@@ -848,6 +988,6 @@ export const GGUMZUG = (() => {
     const e = dreheQ(P.q, [1, 0, 0], [0, 0, 0]);
     return -Math.atan2(e[1], e[0]) / RAD;
   };
-  return { mal, gegen, um, nach, zurueck, ort, ecken, haeufen, film, gradVon, GARAGE, UNTERSTAND };
+  return { mal, gegen, um, nach, zurueck, ort, ecken, haeufen, film, gradVon, GARAGE, UNTERSTAND, SOCKEL, INHALT };
 })();
 if (typeof window !== 'undefined') window.GGUMZUG = GGUMZUG;

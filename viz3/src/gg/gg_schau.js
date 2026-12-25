@@ -152,6 +152,7 @@ export const GGSCHAU = (() => {
     for (const d of (window.GBBEST && window.GBBEST.dinge && safe(() => window.GBBEST.dinge(), [])) || [])
       if (d && !d.weg && !d.fehlt && d.r && d.r.hx < 4 && d.r.hy < 4)
         D.push(GBREGELN.corners({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]));
+    if (window.GGWBAU) D.push(...window.GGWBAU.reste()); // v45-aufbau: what lies about from the film before
     const polys = [...H, ...D].map(p => ({
         p,
         x0: Math.min(...p.map(q => q[0])) - 0.4,

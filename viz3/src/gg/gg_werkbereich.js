@@ -586,10 +586,12 @@ export const GGWB = (() => {
         const { items, best } = ohne();
         GBAU.probe({ items, best, pflanzen: S.pfl || [] });
       },
-      von = i => B.stufe(reihe[i], { E, hin: hinzu, reihe });
+      von = i => B.stufe(reihe[i], { E, reihe });
     let i = ab;
     Object.assign(S, { spielt: false, film: true, art: 'bau', lief: false, wart: 0 });
-    const an = B.spiele(von(ab), {
+    const an = B.spiele(() => von(ab), {
+      E,
+      hin: hinzu,
       jetzt(f) {
         S.etappe = reihe.indexOf(f.stufe);
         render();
@@ -597,7 +599,6 @@ export const GGWB = (() => {
       nachschub() {
         if (!alle || i >= L.length - 1) return null;
         i++;
-        toast(L[i].name, 2600);
         return von(i);
       },
       fertig(ganz) {

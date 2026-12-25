@@ -62,3 +62,11 @@
 .wb-tafel thead th{font-size:12px;color:var(--muted)}
 .wb-tafel .an{background:var(--plate);font-weight:650;color:var(--ink)}
 body[data-ggwb="1"] [data-gg="hinweise"],body[data-ggwb="1"] [data-gg="kosten"]{display:none}
+/* v45-aufbau: a new day on the building site, said over the picture while it dissolves (gg/gg_werkbau.js) */
+.wb-tag{position:absolute;left:50%;top:32%;z-index:8;transform:translateX(-50%);width:max-content;max-width:min(520px,72%);padding:14px 24px 16px;border-radius:14px;background:rgba(26,23,19,.76);color:#fff;text-align:center;pointer-events:none;opacity:0}
+.wb-tag b{display:block;font:650 21px/1.25 var(--f-display)}
+.wb-tag span{display:block;margin-top:5px;font:400 14.5px/1.42 var(--f-body);text-wrap:balance}
+.wb-tag.da{animation:wb-tag 4.8s ease both}
+.wb-tag.da:not(:has(span)){animation-duration:3.2s}
+@keyframes wb-tag{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.wb-tag.da{animation:none;opacity:1}}

@@ -21,12 +21,15 @@ export const GGZERL = (() => {
     _n = new THREE.Vector3(),
     _m4 = new THREE.Matrix4(),
     _m3 = new THREE.Matrix3();
-  // a net as single triangles in the plan's frame: [x, y, z, nx, ny, nz, u, v] for each corner (still in three's axes)
+  // a net as single triangles in the plan's frame: [x, y, z, nx, ny, nz, u, v, r, g, b] for each corner (still in three's axes)
+  const E = 11,
+    DR = 3 * E;
   function dreiecke(o, zu) {
     const g = o.geometry,
       P = g.attributes.position,
       N = g.attributes.normal,
       U = g.attributes.uv,
+      F = g.attributes.color,
       ix = g.index,
       n = ix ? ix.count : P.count,
       G =
@@ -39,14 +42,14 @@ export const GGZERL = (() => {
     const wende = _m4.determinant() < 0; // (a mirrored thing: its triangles run the other way round)
     for (const q of G) {
       const m = Array.isArray(o.material) ? o.material[q.materialIndex] : o.material,
-        D = new Float32Array(Math.floor(Math.min(q.count, n - q.start) / 3) * 24);
-      for (let i = 0; i < D.length / 8; i++) {
+        D = new Float32Array(Math.floor(Math.min(q.count, n - q.start) / 3) * DR);
+      for (let i = 0; i < D.length / E; i++) {
         const t = Math.floor(i / 3) * 3,
           j = q.start + (wende ? t + [0, 2, 1][i - t] : i),
           v = ix ? ix.getX(j) : j;
         _p.fromBufferAttribute(P, v).applyMatrix4(_m4);
         if (N) _n.fromBufferAttribute(N, v).applyMatrix3(_m3).normalize();
-        D.set([_p.x, _p.y, _p.z, _n.x, _n.y, _n.z, U ? U.getX(v) : 0, U ? U.getY(v) : 0], i * 8);
+        D.set([_p.x, _p.y, _p.z, _n.x, _n.y, _n.z, U ? U.getX(v) : 0, U ? U.getY(v) : 0, F ? F.getX(v) : 1, F ? F.getY(v) : 1, F ? F.getZ(v) : 1], i * E); // prettier-ignore
       }
       out.push({ m, D });
     }
@@ -54,7 +57,7 @@ export const GGZERL = (() => {
   }
   // which triangles hang together: corners at the same place (a tenth of a millimetre) are one
   function haufen(D) {
-    const n = D.length / 24,
+    const n = D.length / DR,
       ecke = new Map(),
       ober = [];
     const wurzel = a => {
@@ -65,7 +68,7 @@ export const GGZERL = (() => {
     for (let t = 0; t < n; t++) {
       let r = -1;
       for (let k = 0; k < 3; k++) {
-        const i = t * 24 + k * 8,
+        const i = t * DR + k * E,
           s = Math.round(D[i] * 1e4) + ',' + Math.round(D[i + 1] * 1e4) + ',' + Math.round(D[i + 2] * 1e4);
         let e = ecke.get(s);
         if (e === undefined) {
@@ -87,21 +90,21 @@ export const GGZERL = (() => {
       by.get(r).push(t);
     }
     return [...by.values()].map(L => {
-      const Q = new Float32Array(L.length * 24);
-      L.forEach((t, i) => Q.set(D.subarray(t * 24, t * 24 + 24), i * 24));
+      const Q = new Float32Array(L.length * DR);
+      L.forEach((t, i) => Q.set(D.subarray(t * DR, t * DR + DR), i * DR));
       return Q;
     });
   }
   const jedes = D => {
     const L = [];
-    for (let i = 0; i < D.length; i += 24) L.push(D.subarray(i, i + 24));
+    for (let i = 0; i < D.length; i += DR) L.push(D.subarray(i, i + DR));
     return L;
   };
   const zusammen = (a, q) => a.map((v, i) => (i % 2 ? Math.max(v, q[i]) : Math.min(v, q[i])));
   // its box in the plan's axes: x, y = −z, z = up
   function kasten(D) {
     const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
-    for (let i = 0; i < D.length; i += 8)
+    for (let i = 0; i < D.length; i += E)
       [D[i], -D[i + 2], D[i + 1]].forEach((v, k) => {
         if (v < b[2 * k]) b[2 * k] = v;
         if (v > b[2 * k + 1]) b[2 * k + 1] = v;
@@ -111,18 +114,18 @@ export const GGZERL = (() => {
   // what of it lies below and above c on one of its axes (k: the number's place in a corner, s: its sign) → [below, above]
   function schneide(D, k, s, c) {
     const L = [[], []];
-    for (let t = 0; t < D.length; t += 24) {
-      const E = [0, 8, 16].map(o => Array.from(D.subarray(t + o, t + o + 8))),
-        d = E.map(e => s * e[k] - c);
+    for (let t = 0; t < D.length; t += DR) {
+      const K = [0, E, 2 * E].map(o => Array.from(D.subarray(t + o, t + o + E))),
+        d = K.map(e => s * e[k] - c);
       for (const seite of [0, 1]) {
         const v = seite ? 1 : -1,
           Q = [];
         for (let i = 0; i < 3; i++) {
           const j = (i + 1) % 3;
-          if (v * d[i] >= -1e-6) Q.push(E[i]);
+          if (v * d[i] >= -1e-6) Q.push(K[i]);
           if ((d[i] > 1e-6 && d[j] < -1e-6) || (d[i] < -1e-6 && d[j] > 1e-6)) {
             const w = d[i] / (d[i] - d[j]);
-            Q.push(E[i].map((x, a) => x + (E[j][a] - x) * w));
+            Q.push(K[i].map((x, a) => x + (K[j][a] - x) * w));
           }
         }
         if (Q.length > 2 && d.some(x => v * x > 1e-6))
@@ -140,20 +143,24 @@ export const GGZERL = (() => {
     }
     return D;
   };
-  function geometrie(D) {
-    const n = D.length / 8,
+  // (m: its material – only one that asks for the colours of the corners gets them)
+  function geometrie(D, m) {
+    const n = D.length / E,
       P = new Float32Array(n * 3),
       N = new Float32Array(n * 3),
-      U = new Float32Array(n * 2);
+      U = new Float32Array(n * 2),
+      F = m && m.vertexColors ? new Float32Array(n * 3) : null;
     for (let i = 0; i < n; i++) {
-      P.set(D.subarray(i * 8, i * 8 + 3), i * 3);
-      N.set(D.subarray(i * 8 + 3, i * 8 + 6), i * 3);
-      U.set(D.subarray(i * 8 + 6, i * 8 + 8), i * 2);
+      P.set(D.subarray(i * E, i * E + 3), i * 3);
+      N.set(D.subarray(i * E + 3, i * E + 6), i * 3);
+      U.set(D.subarray(i * E + 6, i * E + 8), i * 2);
+      if (F) F.set(D.subarray(i * E + 8, i * E + 11), i * 3);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+    if (F) g.setAttribute('color', new THREE.BufferAttribute(F, 3));
     return g;
   }
   // the measure of a piece that lies along the axes: its middle, its axes from the longest to the thinnest, their lengths
@@ -178,7 +185,7 @@ export const GGZERL = (() => {
       }
     if (!B.length) return null;
     const b = B.reduce(zusammen);
-    return Object.assign({ art: x.id, box: b, mass: quader(b), netze: [...S].map(([m, L]) => ({ m: key(m), geo: geometrie(viele(L)) })) }, x); // prettier-ignore
+    return Object.assign({ art: x.id, box: b, mass: quader(b), netze: [...S].map(([m, L]) => ({ m: key(m), geo: geometrie(viele(L), m) })) }, x); // prettier-ignore
   }
   // a pose of the plan (gg/gg_umzug.js: { q, t }, z up) in three's axes
   const matrix = P => new THREE.Matrix4().compose(new THREE.Vector3(P.t[0], P.t[2], -P.t[1]), new THREE.Quaternion(P.q[0], P.q[2], -P.q[1], P.q[3]), new THREE.Vector3(1, 1, 1)); // prettier-ignore
@@ -277,7 +284,7 @@ export const GGZERL = (() => {
         n: v(r.n),
         box: b,
         mass: r.mass ? r.mass(b, k) : quader(b),
-        netze: [...S].map(([m, L]) => ({ m: key(m), geo: geometrie(viele(L)) })),
+        netze: [...S].map(([m, L]) => ({ m: key(m), geo: geometrie(viele(L), m) })),
       };
     });
     // (in the order of the rules)

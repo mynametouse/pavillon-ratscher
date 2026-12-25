@@ -83,6 +83,7 @@ export const GGSCHKERN = (() => {
       E.c = [m.c[0], m.c[2], -m.c[1]];
       E.y0 = m.box[4];
       E.m = m.c;
+      if (T.spann) E.fest = [T.spann.von[0], T.spann.von[2], -T.spann.von[1]]; // v45-aufbau: a string: it grows from this end
     }
     // a part at its middle m, turned by q (building's frame, z up), risen to the share s of its height, or not there at all
     function setze(id, m, q, s, da) {
@@ -137,12 +138,15 @@ export const GGSCHKERN = (() => {
         else if (still) {
           const dx = mx - cx,
             dy = my - cy,
-            dz = mz - cz;
-          for (let i = 0; i < n * 3; i += 3, j += 3) {
-            P[j] = bp[i] + dx;
-            P[j + 1] = (s === 1 ? bp[i + 1] : E.y0 + (bp[i + 1] - E.y0) * s) + dy;
-            P[j + 2] = bp[i + 2] + dz;
-          }
+            dz = mz - cz,
+            f = s !== 1 && E.fest;
+          if (f) for (let i = 0; i < n * 3; i++, j++) P[j] = f[i % 3] + (bp[i] - f[i % 3]) * s;
+          else
+            for (let i = 0; i < n * 3; i += 3, j += 3) {
+              P[j] = bp[i] + dx;
+              P[j + 1] = (s === 1 ? bp[i + 1] : E.y0 + (bp[i + 1] - E.y0) * s) + dy;
+              P[j + 2] = bp[i + 2] + dz;
+            }
           Q.set(bn, t.v * 3);
         } else
           for (let i = 0; i < n * 3; i += 3, j += 3) {

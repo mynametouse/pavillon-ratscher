@@ -404,6 +404,8 @@ export const GGSCHBUCH = (() => {
     setzt.forEach((id, k) => {
       if (U.has(id) || amGriff.has(id)) return;
       const m = P.M.get(id);
+      // v45-aufbau: a string from peg to peg (part.spann: { von, bis }) comes off the reel behind whoever walks along
+      if (P.T.get(id).spann) return void E.push({ art: 'schnur', id, zeit: 0, i: 0.5 + k * 0.001 });
       let v = null;
       for (const u of U.values())
         if (u.art === 'teil' && !u.vorlage && gleichartig(P, u.id, id))
@@ -1668,6 +1670,23 @@ export const GGSCHBUCH = (() => {
       sitztJetzt(u.id, a + d * 0.95);
       merke(u.zeit, a + d, u.reihe);
     }
+    // v45-aufbau: knotted at the first peg, along the ground to the next one, knotted there: the string grows behind him
+    function spanne(e) {
+      const { von, bis } = P.T.get(e.id).spann,
+        w = helfer(),
+        l = Math.hypot(bis[0] - von[0], bis[1] - von[1]) || 1,
+        n = [(bis[1] - von[1]) / l, (von[0] - bis[0]) / l],
+        t0 = cur[w].t,
+        a = Math.max(geh(w, platz(von, n, 0.42, w)), tor(e.zeit)),
+        knoten = 1.1;
+      tu(w, { art: 'legen', an: von, n }, a, knoten);
+      const b = geh(w, platz(bis, n, 0.42, w), 0, 1.15);
+      tu(w, { art: 'legen', an: bis, n }, b, knoten);
+      text(t0, b, namen([w]) + ' spannt die Schnur', '', [w]);
+      teilSeg(e.id, { art: 'wachsen', a: a + knoten, b, gerade: true });
+      sitztJetzt(e.id, b);
+      merke(e.zeit, b + knoten);
+    }
     // one goes for a barrow full
     function fuelle(w, q, an, n, id) {
       const K = KAR[0].t <= KAR[KAR.length - 1].t ? KAR[0] : KAR[KAR.length - 1],
@@ -2079,7 +2098,8 @@ export const GGSCHBUCH = (() => {
         if (fertig.has(e.id)) continue;
         if (M(e.id).lager === 'schuett') giesse(e);
         else setze(e);
-      } else if (e.art === 'griff') greife(e);
+      } else if (e.art === 'schnur') spanne(e);
+      else if (e.art === 'griff') greife(e);
       else if (e.art === 'gang') {
         const w = wer(e.g.wer),
           q = P.stapel.find(x => x.haufen) || P.tisch,
@@ -2984,7 +3004,7 @@ export const GGSCHBUCH = (() => {
       return o;
     }
     if (q.art === 'wachsen') {
-      o.s = glatt(k);
+      o.s = q.gerade ? k : glatt(k);
       o.da = k > 0.001;
       setzeAuf(o, m.c, EINS);
       // natur-trupp: the water in a tub comes up from its bottom
