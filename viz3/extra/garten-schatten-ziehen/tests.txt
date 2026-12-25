@@ -1,0 +1,6 @@
+# schatten-ziehen (E5.3, 24.12.2026): how expensive the sun's shadow pass is while a planned garden bench is dragged
+# (viz3/test/schatten_ziehen.py) – a measurement, no thresholds. Its test, then the neighbour the brief names
+# (viz3/test/garten_buendel_schatten.py, docs/features/garten-buendel-schatten.md).
+schatten_ziehen
+garten_buendel_schatten
+smoke
