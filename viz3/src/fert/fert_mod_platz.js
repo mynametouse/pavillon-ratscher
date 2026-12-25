@@ -10,7 +10,7 @@
 //   .schrank() the smoking cabinet: 'fest', 'taste', 'tuer', 'fluegel', 'hebel', .SCHRANK its measures
 //   .fraestisch(rt) → N the router table: 'fest', 'kurbel', 'lehre' (rt: how deep the groove is, m), .stopps(N, l, b, ra), .ablagewagen(h), .FTISCH its measures
 //   .leimgeraet(wr) 'geraet', 'walze'        .rahmenpresse(N, w, l) 'fest', 'balken', 'hebel', 'zeiger', 'ventil', 'kantholz', .blockwagen(N, h) 'wagen', .PRESSE its measures        .palette(N) 'palette'
-//   .band(N, h)   the belt that brings the boards under the camera        .zelt({ w, d, h })   a tent of steel tube and tarpaulin, open in front: 'fest', 'plane', .FIRST(d) how much higher its ridge is
+//   .band(N, h)   the belt that brings the boards under the camera        .zelt({ w, d, h })   a tent of steel tube and tarpaulin, open in front: 'bogen…' its frames, 'plane…', 'wand…', .FIRST(d) how much higher its ridge is
 //   .RAHMEN[place]   the ground a place takes in the frame of its scene, .mitte(place), .masse(place)        .schlauch(N, P, r) a hose that lies still        .bretter(N, L) boards that dry
 import { FNETZ } from './fert_netz.js';
 import { FMBLOCK } from './fert_mod_block.js';
@@ -778,14 +778,17 @@ export const FMPLATZ = (() => {
       rohr = '#b9bfc2',
       tuch = '#5d7266',
       hell = '#6c8275';
-    N.teil('fest').stoff('metall');
     for (let i = 0; i <= n; i++) {
       const x = -X + (2 * X * i) / n;
+      N.teil('bogen' + i).stoff('metall');
       N.rohr([[x, -Y, 0.01], [x, -Y, h - 0.05]], 0.02, rohr, { seg: 8 }); // prettier-ignore
       N.rohr([[x, Y, 0.01], [x, Y, h - 0.05]], 0.02, rohr, { seg: 8 }); // prettier-ignore
       N.rohr([[x, -Y, h - 0.05], [x, 0, z - 0.04], [x, Y, h - 0.05]], 0.02, rohr, { seg: 8 }); // prettier-ignore
       for (const y of [-Y, Y]) N.quader(x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0, 0.008, '#8d9599', { f: 0 });
+      // knees at the eaves, front and back: they hold the frame when the wind leans on it
+      for (const v of [-1, 1]) N.rohr([[x, v * Y, h - 0.45], [x, v * (Y - 0.42), h - 0.03 + 0.42 * (FIRST(d) / (d / 2))]], 0.013, rohr, { seg: 8 }); // prettier-ignore
     }
+    N.teil('bogen').stoff('metall'); // (what joins them)
     for (const [y, v] of [
       [-Y, h - 0.05],
       [0, z - 0.04],
@@ -794,7 +797,6 @@ export const FMPLATZ = (() => {
     ])
       N.zyl('x', [0, y, v], 0.016, -X, X, rohr, { seg: 8 });
     // the tarpaulin: two sheets of roof with a fall of cloth in front, the back, the ends with their gable; a strip lighter where two lengths are welded together
-    N.teil('plane').stoff('matt');
     const a = w / 2,
       b = d / 2,
       T = 0.006;
@@ -802,11 +804,14 @@ export const FMPLATZ = (() => {
       const x0 = -a + (w * i) / n,
         x1 = -a + (w * (i + 1)) / n,
         c = i % 2 ? tuch : hell;
+      N.teil('plane' + i).stoff('matt');
       N.platte('x', [[-b, h], [0, z], [b, h], [b, h - 0.22], [b - T, h - 0.22], [b - T, h - T], [0, z - T], [-b + T, h - T]], x0, x1, c); // prettier-ignore
+      N.teil('wand' + i).stoff('matt');
       N.quader(x0, x1, -b, -b + T, 0.02, h, c, { f: 0 });
     }
     for (const s of [-1, 1]) {
       const [x0, x1] = s > 0 ? [a - T, a] : [-a, -a + T];
+      N.teil('wand' + (s > 0 ? 'r' : 'l')).stoff('matt');
       N.platte('x', [[-b, 0.02], [b, 0.02], [b, h], [0, z], [-b, h]], x0, x1, tuch); // prettier-ignore
     }
     return N.fertig();

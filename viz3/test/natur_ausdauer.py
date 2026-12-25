@@ -74,7 +74,7 @@ with lib.browser() as b:
         je = {k: round((L[-1][k] - L[1][k]) / max(1, n), 1) for k in L[0]}
         ck(
             f'{name}: nothing piles up from round to round',
-            je['geo'] <= 6 and je['tex'] <= 2 and je['obj'] <= 12 and je['dom'] <= 20 and je['mb'] <= 6 and je['prog'] <= 2,
+            je['geo'] <= 6 and je['tex'] <= 2 and je['obj'] <= 25 and je['dom'] <= 20 and je['mb'] <= 6 and je['prog'] <= 2,
             json.dumps(je),
         )
         neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]

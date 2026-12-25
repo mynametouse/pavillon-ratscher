@@ -743,6 +743,8 @@ export const GBREGELN = (() => {
         if (geraet(it)) break; // natur-waerme: a device stands in a building on purpose
         // garten-anbau (V20x): a lean-to stands at its house on purpose
         if (o.an && o.an === b.key) continue;
+        // V42: a roof on posts over the mill and beside today's lean-to is what the workshop needs when it rains; one with walls is another building
+        if (b.key === 'werkstatt' && typeOf(it) === 'werkschuppen' && o.zu === 'dach') continue;
         if (overlap(foot, b.foot))
           add(
             it.id,

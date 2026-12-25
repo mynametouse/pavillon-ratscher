@@ -225,6 +225,13 @@ export const GGORD = (() => {
     'fert-aggregat': 'technik/strom',
     'fert-laser': 'technik/fertigung',
     'fert-kamera': 'technik/fertigung',
+    'fert-fraestisch': 'technik/fertigung', // V42
+    'fert-waesserhaube': 'technik/fertigung',
+    'fert-raeucherschrank': 'technik/fertigung',
+    'fert-oeltisch': 'technik/fertigung',
+    'fert-rollwagen': 'technik/fertigung',
+    'fert-hubtisch': 'technik/fertigung',
+    'fert-zelt': 'technik/werkstatt',
     'ws-packtisch': 'technik/fertigung',
     // the loose things
     sonnenschirm: 'dinge/sitzen',

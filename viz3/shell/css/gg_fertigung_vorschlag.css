@@ -21,3 +21,7 @@
 .fv-masst { font: 500 10.5px/1 var(--f-body, "DejaVu Sans", sans-serif); fill: var(--fv-leise); font-variant-numeric: tabular-nums; }
 .fv-baum { fill: #7fa35c; fill-opacity: .8; stroke: #5f8040; }
 .fv-nord path { fill: var(--fv-leise); }
+/* the sentence in the properties of a machine that stands in the rain (gg/gg_fertigung_dach.js) */
+.ggf-regen { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 11px 10px; border-radius: 10px; background: color-mix(in srgb, #4d7f9c 12%, transparent); }
+.ggf-regen p { flex: 1 0 100%; margin: 0; font-size: 12.5px; line-height: 1.4; }
+.ggf-regen small { flex: 1 0 100%; font-size: 11.5px; line-height: 1.4; color: var(--muted); }

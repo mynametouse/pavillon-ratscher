@@ -96,7 +96,17 @@ export const GGFHALLE = (() => {
     }
     Object.assign(dinge, S.dinge);
     for (const k of Object.values(S.dinge)) belegt.add(k);
-    return { F, dinge, z, plan: FHALLE.plan(F, { stufe, fest, sperr: umfeld(P, belegt), arm: wege.wenden === 'arm' }) };
+    const plan = FHALLE.plan(F, { stufe, fest, sperr: umfeld(P, belegt), arm: wege.wenden === 'arm' });
+    // where a cart waits in the garden it waits in the film
+    for (const was of ['bretter', 'block']) {
+      const [e] = FPLATZ.dinge('park:' + was),
+        t = plan.park && nah.find(q => q.typ === e.typ && !belegt.has(q.key));
+      if (!t) continue;
+      const q = FPLATZ.platz(t, e);
+      plan.park[was] = [q.x, q.y, q.az];
+      dinge['park:' + was] = t.key;
+    }
+    return { F, dinge, z, plan };
   }
   // trees, houses, walls, whatever else stands at the workshop: rectangles in the frame of the saw
   function umfeld(P, belegt) {

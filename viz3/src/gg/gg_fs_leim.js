@@ -20,7 +20,6 @@ const { teil, mix, clamp, v3, glatt } = GGFKIT,
   DP = FBLOCK.PLATTE.d / 1000, // a panel's thickness
   LUFT = 0.0018, // so far a film of glue lies over the wood: nearer, and the page cannot tell them apart
   LEIM = '#f3ecd9',
-  BUCHE = '#a9743f',
   STAHL = '#aab0b3';
 const _e = new THREE.Euler(),
   _q = new THREE.Quaternion(),

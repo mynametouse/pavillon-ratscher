@@ -139,7 +139,7 @@ GGFSTAT.zeichne('fraestisch', {
       t = B.rt / 1000,
       r = B.rr / 1000,
       N = FMPLATZ.fraestisch(Z.B.rt / 1000),
-      { quader, zyl, dreh } = N;
+      { quader, dreh } = N;
     // four stops: as far from the cutter as the board is long and broad, less what the groove lies inside
     FMPLATZ.stopps(N, l, b, ra);
     // the round nose, two edges on it; its zero at the plate, there it stands just as high as the groove is deep

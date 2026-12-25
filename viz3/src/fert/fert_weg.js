@@ -45,6 +45,18 @@ export const FWEG = (() => {
     kontrolle: 'Kontrolle',
     verpacken: 'Verpacken',
   };
+  // V42: the places of the hall (fert/fert_platz.js DING) at which a step is done that needs no machine
+  const PLATZ = {
+    platten: ['fert-palette', 'ws-plattenwagen'],
+    leimen: ['fert-leimplatz'],
+    rille: ['fert-fraestisch'],
+    kante: ['fert-fraestisch'],
+    schleifen: ['fert-schleifbank'],
+    waessern: ['fert-waesserhaube'],
+    fein: ['fert-schleifbank'],
+    raeuchern: ['fert-raeucherkiste', 'fert-raeucherschrank'],
+    oelen: ['fert-oeltisch', 'fert-tauchbad'],
+  };
   function halte(J, typen) {
     const da = new Set(typen),
       // the blank is laid in before it is milled: that step stands before the others of the router. What this board does not get (smoke, a name) is not on the way
@@ -52,8 +64,8 @@ export const FWEG = (() => {
       ort = new Map();
     for (const s of S) {
       const q = (J.S[s.id].W.mit || []).map(e => e[0]).filter(t => da.has(t));
-      // the arm serves other machines: the station is the machine it serves
-      ort.set(s.id, q.find(t => t !== 'fert-arm') || q[0] || null);
+      // the arm serves other machines: the station is the machine it serves; what is no machine is done at the place „Einrichten“ has set for it
+      ort.set(s.id, q.find(t => t !== 'fert-arm') || q[0] || (PLATZ[s.id] || []).find(t => da.has(t)) || null);
     }
     // what needs no machine of the hall is done beside the next one of its kind, or beside the one before
     for (const [i, s] of S.entries()) {

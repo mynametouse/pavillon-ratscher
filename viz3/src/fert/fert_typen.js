@@ -20,7 +20,7 @@ export const FERTIGUNG = (() => {
   const TAG = '23.12.2026',
     ANN = `Angenommen, ${TAG}`,
     r2 = v => Math.round(v * 100) / 100,
-    { round, PI } = Math;
+    { max, round, PI } = Math;
   const f = (art, x0, x1, y0, y1) => ({ art, r: [r2(x0), r2(x1), r2(y0), r2(y1)] });
   const L = [];
   const mach = (id, name, rang, text, x) => L.push(Object.assign({ id, name, rang, text }, x));
@@ -1388,8 +1388,15 @@ export const FERTIGUNG = (() => {
               male(N => {
                 FMPLATZ.palette(N);
                 N.teil('palette');
-                for (const y of [-0.29, 0, 0.29])
-                  N.mit(FNETZ.an(0, y, 0), () => platten(N, 0.78, 0.27, 0.144, y ? 27 : 30));
+                for (const y of [-0.29, 0, 0.29]) N.mit(FNETZ.an(0, y, 0), () => platten(N, 0.78, 0.27, 0.144, 30));
+                // two straps hold them until they are needed
+                N.stoff('lack');
+                for (const y of [-0.27, 0.27]) {
+                  N.quader(-0.392, 0.392, y - 0.008, y + 0.008, 0.144 + 30 * 0.018, 0.146 + 30 * 0.018, '#2b3034', {
+                    f: 0,
+                  });
+                  for (const v of [-1, 1]) N.quader(v * 0.391 - 0.0006, v * 0.391 + 0.0006, y - 0.008, y + 0.008, 0.1, 0.146 + 30 * 0.018, '#2b3034', { f: 0 }); // prettier-ignore
+                }
               }),
               'palette',
               [0, 0, 0],
@@ -1428,15 +1435,14 @@ export const FERTIGUNG = (() => {
     'neben',
     'Rohre aus Stahl, darüber eine Plane, vorn offen. Das günstigste Dach für Maschinen: an einem Wochenende aufgebaut und ohne Spuren wieder weg.',
     {
-      dach: { w: [4, 12], d: [3, 6], h: [2, 2.6] }, // (its size is free, and it is no machine)
+      dach: { w: [4, 12], d: [3, 5.5], h: [2, 2.4] }, // (its size is free, and it is no machine)
       def: { w: 8, d: 4, h: 2 },
       masse: o => ({ w: o.w, d: o.d, h: r2(o.h + FMPLATZ.FIRST(o.d)) }),
       technik: o => tech({ kg: round(o.w * o.d * 2.6), preis: [round(o.w * o.d * 19), round(o.w * o.d * 27)], quelle: 'Angenommen aus Angeboten für Lager- und Weidezelte, 19 bis 27 € je m², Dezember 2026' }), // prettier-ignore
       netze: o => FMPLATZ.zelt(o),
       zwei: o => {
-        const N = FMPLATZ.zelt(o),
-          nur = t => lege([[N, t]]);
-        return [nur('fest'), nur('plane')];
+        const E = Object.entries(FMPLATZ.zelt(o));
+        return [/^bogen/, /^(plane|wand)/].map(r => Object.fromEntries(E.filter(([k]) => r.test(k))));
       },
       // (one walks in and out; what stops one are the back and the ends)
       cols: o => [[-o.w / 2, o.w / 2, -o.d / 2, -o.d / 2 + 0.1, 0, o.h], ...[-1, 1].map(s => [(s * o.w) / 2 - 0.05, (s * o.w) / 2 + 0.05, -o.d / 2, o.d / 2, 0, o.h])], // prettier-ignore
@@ -1502,14 +1508,14 @@ export const FERTIGUNG = (() => {
     }
     const cols = typeof M.cols === 'function' ? M.cols(o) : M.cols;
     for (const c of cols || [[-m.w / 2, m.w / 2, -m.d / 2, m.d / 2, 0, m.h]]) K.col(...c);
-    K.L.push({
-      kat: 'Werkstatt',
-      bez: M.name,
-      m2: 1,
-      einheit: 'Stück',
-      eur: round((t.preis[0] + t.preis[1]) / 20) * 10,
-      ph: 1,
-    });
+    const eur = round((t.preis[0] + t.preis[1]) / 20) * 10,
+      zeile = (bez, n, v) => K.L.push({ kat: 'Werkstatt', bez, m2: n, einheit: 'Stück', eur: v, ph: 1 });
+    if (M.dach) {
+      // (without them the wind takes it along)
+      const n = 4 * (max(1, round(o.w / 2)) + 1);
+      zeile(M.name, 1, eur - 5 * n);
+      zeile('Erdanker, 60 cm', n, 5); // (€ each)
+    } else zeile(M.name, 1, eur);
     B.zE = m.h;
     B.info = Object.assign(M.dach ? {} : { werkstatt: { rang: M.rang, technik: t }, fertigung: M.id }, B.info || {});
     return B;

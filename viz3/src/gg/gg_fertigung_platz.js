@@ -138,11 +138,31 @@ export const GGFPLATZ = (() => {
             Object.assign({ typ: e.typ, o: e.o }, FPLATZ.da({ x, y, az }, e))
           );
         });
+    const M = L.map(hin);
     return [
       ...D,
       ...hof.map(r => hin({ typ: 'platten', x: (r[0] + r[1]) / 2, y: (r[2] + r[3]) / 2, az: 0, o: { w: r[1] - r[0], d: r[3] - r[2] } })), // prettier-ignore
-      ...[...L, ...wagen].map(hin),
+      ...M,
+      ...wagen.map(q => ruecke(hin(q), M, V)),
     ];
+  }
+  // the plan knows what of a machine is in the way, the planner only the rectangle round it: a cart that would wait in a corner of one steps aside, off the ways
+  function ruecke(c, M, V) {
+    const ecken = (q, r) => {
+        const m = GBKAT.typ(q.typ).masch.masse(GBKAT.opts(q.typ, q.o));
+        return WPREIN.viereck(q, [-m.w / 2 - r, m.w / 2 + r, -m.d / 2 - r, m.d / 2 + r]);
+      },
+      A = M.map(q => ecken(q, 0)),
+      W = V.wege.flatMap(w => w.P).map(p => WPREIN.welt(V.P, p[0], p[1])),
+      stoert = q => (k => A.some(a => WPREIN.schnitt(k, a) > 0.002))(ecken(q, 0.04));
+    if (!stoert(c)) return c;
+    for (let r = 0.2; r < 3; r += 0.2)
+      for (let i = 0; i < 12; i++) {
+        const w = (i * PI) / 6,
+          q = Object.assign({}, c, { x: WPREIN.r2(c.x + r * Math.cos(w)), y: WPREIN.r2(c.y + r * Math.sin(w)) });
+        if (!stoert(q) && !W.some(p => Math.hypot(p[0] - q.x, p[1] - q.y) < 0.6)) return q;
+      }
+    return c;
   }
   const nahAmGleis = plan => !!plan.ort.leim && Math.hypot(plan.ort.leim.x + 2.65, plan.ort.leim.y) < 0.6,
     // (a cart of one's own stands somewhere already)
