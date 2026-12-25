@@ -1,0 +1,12 @@
+# natur-einf: die Einführung (gg/gg_einf.js): Fenster, Übungen mit eigenem Mauszeiger, Tipps, Film; die Nachbarn: Rahmen und Menüs („?“, Suche, „Was ist neu?“), Genießen (die Karte bleibt stehen), die Werkstatt (Aufbau, der freie Blick beim Ölen), die Startseite
+natur_einfuehrung
+natur_menue
+v27_menue
+garten_rahmen
+garten_klar
+natur_geniessen
+natur_erleben
+natur_werk
+natur_fertigung
+natur_aufbau
+modus

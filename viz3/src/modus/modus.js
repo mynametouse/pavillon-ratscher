@@ -24,6 +24,7 @@ import { go } from '../game/player.js';
 import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
 import { MODGARTEN } from './modus_garten.js';
+import { GGEINFILM } from '../gg/gg_einf_film.js'; // natur-einfuehrung
 
 export const MODUS = (() => {
   const KS = SAVE.key('pav-modus-v1', {
@@ -308,9 +309,13 @@ export const MODUS = (() => {
           ? `<button type="button" class="md-cont" data-go="${cont.id}" data-cont="1"><span class="md-pic" style="--pic:url('modus/${cont.id}.jpg')"></span><span><small>${U.ingame ? 'Zurück zu' : 'Weiter'}</small><b>${esc(cont.name)}</b></span><i aria-hidden="true">→</i></button>`
           : '';
     if (W1 || W2) h += W1 && W2 ? `<div class="md-weiter">${W1}${W2}</div>` : W1 + W2;
-    else if (!U.ingame)
-      h +=
-        '<p class="md-new">Neu hier? Am besten mit <b>Garten planen</b> beginnen: Der Garten von heute steht schon da, du stellst dazu, was dir gefällt. Nur umsehen: <b>Offene Welt</b>.</p>';
+    // natur-einfuehrung: the film is there at once, the model may load meanwhile
+    const kino = U.ingame
+      ? ''
+      : '<button type="button" class="md-film" data-film><i aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg></i><b>Film ansehen</b><small>80 Sekunden</small></button>';
+    if (!(W1 || W2) && !U.ingame)
+      h += `<div class="md-neuzeile">${kino}<p class="md-new">Neu hier? Sieh dir erst den Film an, dann <b>Garten planen</b>: Der Garten von heute steht schon da, du stellst dazu, was dir gefällt. Nur umsehen: <b>Offene Welt</b>.</p></div>`;
+    else h += kino;
     h +=
       '<div class="md-grid">' +
       MODES.filter(m => m.big)
@@ -343,6 +348,18 @@ export const MODUS = (() => {
     // (the loader's own line may say how far it is)
     box.querySelector('span').textContent = was + (f && !was.includes('%') ? ` (${Math.round(f * 100)} %)` : '');
   }
+  // natur-einfuehrung: the film over the start page (gg/gg_einf_film.js); afterwards into the garden, or back to the choice
+  function kinoAn() {
+    GGEINFILM.spiele({
+      wege: [
+        ['garten', 'Garten planen', 'Der Garten von heute steht schon da'],
+        ['wahl', 'Zur Auswahl', 'Alle Modi auf einen Blick'],
+      ],
+      wahl: k => {
+        if (k === 'garten') start('garten');
+      },
+    });
+  }
   function makePicker() {
     if (U.el) return U.el;
     const el = document.createElement('div');
@@ -353,6 +370,7 @@ export const MODUS = (() => {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.hasAttribute('data-x')) return close();
+      if (b.hasAttribute('data-film')) return kinoAn();
       if (b.dataset.go) {
         if (U.ingame && b.dataset.cont) return close();
         U.entwurf = b.dataset.entw || '';
@@ -410,6 +428,8 @@ export const MODUS = (() => {
   // under test automation without ?modus the page stays as it was (menu, scenes) – the older tests click their way as before
   U.passive = !!navigator.webdriver && !want;
   if (!skip) openPicker(false);
+  // natur-einfuehrung: a link that begins with the film (?film), for whoever sees the garden for the first time
+  if (!skip && QS.has('film')) kinoAn();
   const iv = setInterval(() => {
     if (U.open && !U.ingame) loadState();
     if (!LOAD.ready) return;

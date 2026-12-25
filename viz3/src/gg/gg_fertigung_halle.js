@@ -639,8 +639,45 @@ export const GGFHALLE = (() => {
       for (const k of L.doors) if (DOORS[k]) (DOORS[k].halter || DOORS[k].group).visible = !davor;
     }
   }
+  // does the line from a to b go through the box [half its width, half its depth, from, to]?
+  const durch = (a, b, [x, y, z0, z1]) => {
+    let t0 = 0,
+      t1 = 1;
+    for (const [p, q, lo, hi] of [[a[0], b[0], -x, x], [a[1], b[1], -y, y], [a[2], b[2], z0, z1]]) {
+      const d = q - p;
+      if (abs(d) < 1e-9) {
+        if (p < lo || p > hi) return false;
+        continue;
+      }
+      t0 = max(t0, min((lo - p) / d, (hi - p) / d));
+      t1 = min(t1, max((lo - p) / d, (hi - p) / d));
+    }
+    return t0 <= t1;
+  }; // prettier-ignore
+  // natur-einfuehrung (the oiling in the gable hall was a picture of the back of a board): what hangs or stands in it and is no machine – the tool wall, a
+  // shelf, the ladder – makes way as well while it is between the eye and the work
+  function moebel(H, augen, ziele) {
+    for (const it of GBAU.state.items || []) {
+      const L = it.typ === 'ding' && GB3D.LIVE.get(it.id),
+        o = it.o || {};
+      if (!L || !o.w) continue;
+      const lok = q => [...WPREIN.lokal(it, ...WPREIN.welt(H.P, q[0], q[1])), q[2]],
+        z0 = min(...(o.moebel && o.moebel.length ? o.moebel : [{}]).map(m => m.z || 0)),
+        K = [o.w / 2 + 0.08, o.d / 2 + 0.08, z0 - 0.08, z0 + o.h + 0.08];
+      L.group.visible = !augen.some(a => {
+        const e = lok(a);
+        return ziele.some(z => {
+          const t = lok(z),
+            l = hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]) || 1,
+            k = max(0.1, 1 - 0.3 / l); // (what one looks at stands on something)
+          return durch(e, e.map((v, i) => v + (t[i] - v) * k), K); // prettier-ignore
+        });
+      });
+    }
+  }
   function sicht(H, augen, ziele) {
     geruest(H, augen, ziele);
+    moebel(H, augen, ziele);
     H.weg.clear();
     for (const B of H.da.values()) {
       let zu = false;

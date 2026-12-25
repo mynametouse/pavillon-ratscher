@@ -1,0 +1,470 @@
+// ===================== natur-einfuehrung 3: the lessons, step by step (GGEINLEKTION) =====================
+// One lesson for every area of the bar. The same steps serve both ways one can go through them (gg/gg_einf.js): „Mitmachen“ – one does it oneself, the card
+// notices when it is done –, and „Zeig mir“ – the planner does it with a pointer of its own, one reads and clicks on.
+//   { id, titel,
+//     satz(c, mach)   what the card says now: it may change while one is at it
+//     ziel(c)         what it speaks of: an element, a place in the garden { w: [x, y, z] }, or null
+//     beginn(c, H)    when the step comes · fertig(c) is it done? · tu(H, c) the planner does it (async) · raus(c, H) when it is left
+//     geht()          is there anything to do here? · weiter: the word on the button, for a step without a task of its own · knoepfe: [[id, word]] }
+// c: the step's own memory, H: the hands (gg/gg_einf.js: klick, zieh, taste, halte, warte, zu, uebung …). Nothing here keeps anything: what is tried in the garden
+// lies in a draft of its own („Übung“), a workshop is only lent, enjoying changes nothing.
+import { LAGE } from '../core/gartenrahmen.js';
+import { KERN } from '../core/kern.js';
+import { P } from '../game/walkable.js';
+import { PLAY } from '../game/play.js';
+import { CLOCK } from '../time/clock.js';
+import { DN } from '../time/daynight.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { GGEINREIN as RN } from './gg_einf_rein.js';
+export const GGEINLEKTION = (() => {
+  const q = s => document.querySelector(s),
+    da = e => !!e && !e.hidden && e.getClientRects().length > 0,
+    T = t => `<kbd>${t}</kbd>`,
+    safe = (f, d) => {
+      try {
+        return f();
+      } catch (e) {
+        return d;
+      }
+    };
+  // a place of the garden drawing (x to the right, y up) in the world, h above the ground
+  const ort = (x, y, h = 0) => {
+    const [X, Y] = LAGE.nach(x, y);
+    return [X, Y, (safe(() => KERN.ground(X, Y), 0) || 0) + h];
+  };
+  // (the open lawn beyond the young trees: nothing of today stands there, so the adviser has nothing to say against it)
+  const BANK = [-4.6, -11.2],
+    BANK2 = [-6.8, -8.8],
+    WEG = [
+      [-1.4, -2.9],
+      [-3.1, -4.5],
+      [-4.5, -6.8],
+      [-4.7, -9.4],
+      [-3.9, -11.9],
+      [-1.9, -13.4],
+    ];
+  const items = () => GBAU.state.items,
+    ding = id => items().find(i => i.id === id),
+    sonneTief = () => safe(() => DN.sky(DN.jdOf(CLOCK.t)).sunEl < 7, false),
+    // what is chosen in „Jahreszeit und Licht“ (gg/gg_sonne.js, gg/gg_stimmung.js)
+    licht = () =>
+      safe(() => {
+        const z = window.GGSONNE.zeit();
+        return [z.zeit, z.stunde, window.GGSTIMMUNG.cur].join('|');
+      }, '');
+  // ---------------------------------------------------------------- the library: where one is on the way to a card ----------------------------------------------------------------
+  // fach: the shelf, gruppe: its group, fam: the kind. → { ziel, satz } of what comes next, or null when the card has been taken
+  function regal(fach, gruppe, fam, name) {
+    const GG = window.GG;
+    if (GG.armiert) return null;
+    const zu = q('#ggbib.zu [data-bib="auf"]');
+    if (da(zu)) return { ziel: zu, satz: 'Links ist die <b>Bibliothek</b>. Klick sie auf.' };
+    const f = q(`#ggbib .gg-regale [data-fach="${fach}"]`);
+    if (f && f.getAttribute('aria-selected') !== 'true')
+      return { ziel: f, satz: `Links steht alles, was in den Garten kann. Klick auf <b>${f.textContent.trim()}</b>.` };
+    const g = q(`#ggbib h5[data-gruppe="${gruppe}"]`),
+      k = q(`#ggbib .gg-card[data-fam="${fam}"]`);
+    if (da(k)) return { ziel: k, satz: `Klick auf <b>${name}</b>.` };
+    if (g) return { ziel: g, satz: `Klick auf <b>${gruppe}</b>.` };
+    return { ziel: q('#ggbib'), satz: `Such dir links <b>${name}</b> aus.` };
+  }
+  async function nimm(H, fach, gruppe, fam, name) {
+    for (let i = 0; i < 6; i++) {
+      const r = regal(fach, gruppe, fam, name);
+      if (!r) return true;
+      await H.klick(r.ziel);
+      await H.warte(0.35);
+    }
+    return !!window.GG.armiert;
+  }
+  const neuSeit = c => items().filter(i => i.id >= c.nid);
+  // ---------------------------------------------------------------- the garden ----------------------------------------------------------------
+  const garten = [
+    {
+      id: 'umsehen',
+      titel: 'Umsehen',
+      beginn: c => Object.assign(c, { az: P.az, el: P.el, r: P.r, r0: P.r, d: 0, z: 0 }),
+      satz: (c, mach) =>
+        !mach
+          ? 'Ziehen dreht den Blick, das Mausrad holt den Garten näher heran.'
+          : c.d < 22
+            ? 'Halt die Maustaste gedrückt und zieh über den Rasen. So drehst du den Blick.'
+            : 'Gut. Und jetzt das <b>Mausrad</b>: Es holt den Garten näher.',
+      ziel: () => null,
+      fertig(c) {
+        c.d += Math.abs(P.az - c.az) + Math.abs(P.el - c.el);
+        c.z = Math.max(c.z, Math.abs(Math.log(P.r / c.r0)));
+        c.az = P.az;
+        c.el = P.el;
+        return c.d >= 22 && c.z > 0.08;
+      },
+      async tu(H) {
+        await H.zieh([H.punkt(0.62, 0.62), H.punkt(0.5, 0.6)], 1.5);
+        await H.warte(0.25);
+        await H.rad(H.punkt(0.55, 0.55), -5);
+      },
+    },
+    {
+      id: 'bank',
+      titel: 'Etwas hineinstellen',
+      beginn: (c, H) => {
+        c.nid = GBAU.state.nid;
+        H.blick(BANK[0] + 1.6, BANK[1] + 2.6, 30, 46);
+      },
+      satz: (c, mach) => {
+        const r = regal('dinge', 'Sitzen und Tische', 'bank', 'Bank');
+        return mach
+          ? r
+            ? r.satz
+            : 'Jetzt in den Garten klicken, dorthin, wo sie stehen soll.'
+          : 'Links aussuchen, in den Garten klicken. Schon steht die Bank da.';
+      },
+      ziel: () => {
+        const r = regal('dinge', 'Sitzen und Tische', 'bank', 'Bank');
+        return r ? r.ziel : { w: ort(...BANK), r: 34 };
+      },
+      fertig: c => neuSeit(c).length > 0 && !safe(() => window.GG.ziehtSeit < 150, false),
+      async tu(H) {
+        if (await nimm(H, 'dinge', 'Sitzen und Tische', 'bank', 'Bank')) await H.klick({ w: ort(...BANK), r: 34 });
+      },
+      raus: () => safe(() => window.GG.arm(null)),
+    },
+    {
+      id: 'schieben',
+      titel: 'Verschieben und drehen',
+      geht: () => items().length > 0,
+      beginn: c => {
+        const it = items()[items().length - 1];
+        Object.assign(c, { id: it.id, x: it.x, y: it.y, az: it.az });
+        safe(() => window.GG.waehle('bau', it.id));
+      },
+      satz: (c, mach) => {
+        const it = ding(c.id),
+          weit = it && Math.hypot(it.x - c.x, it.y - c.y) > 0.25;
+        return !mach
+          ? `Ziehen verschiebt, ${T('R')} dreht. Rechts stehen Größe, Ausführung und Preis.`
+          : weit
+            ? `Gut. Und jetzt ${T('R')}, das dreht sie ein Stück.`
+            : 'Zieh die Bank an einen anderen Platz.';
+      },
+      ziel: c => {
+        const it = ding(c.id);
+        return it ? { w: [it.x, it.y, (KERN.ground(it.x, it.y) || 0) + 0.4], r: 46 } : null;
+      },
+      fertig: c => {
+        const it = ding(c.id);
+        return (
+          !it ||
+          (Math.hypot(it.x - c.x, it.y - c.y) > 0.25 &&
+            RN.winkel(it.az, c.az) > 4 &&
+            !safe(() => window.GG.ziehtSeit < 300, false))
+        );
+      },
+      async tu(H, c) {
+        const it = ding(c.id),
+          z = 0.35;
+        if (Math.hypot(it.x - c.x, it.y - c.y) <= 0.25)
+          await H.zieh([{ w: [it.x, it.y, (KERN.ground(it.x, it.y) || 0) + z] }, { w: ort(...BANK2, z) }], 1.3);
+        await H.warte(0.4);
+        for (let i = 0; i < 3; i++) {
+          H.taste('r');
+          await H.warte(0.28);
+        }
+      },
+    },
+    {
+      id: 'weg',
+      titel: 'Einen Weg ziehen',
+      beginn: c => {
+        c.nid = GBAU.state.nid;
+        safe(() => window.GG.waehle(null));
+      },
+      satz: (c, mach) => {
+        const r = regal('wege', 'Wege und Plätze', 'weg', 'Weg');
+        return mach
+          ? r
+            ? r.satz
+            : 'Maustaste gedrückt halten und durchs Gras ziehen. Rund wird er von selbst.'
+          : 'Wege und Beete zeichnest du mit gedrückter Maustaste. Rund werden sie von selbst.';
+      },
+      ziel: () => {
+        const r = regal('wege', 'Wege und Plätze', 'weg', 'Weg');
+        return r ? r.ziel : { w: ort(...WEG[0]), r: 26 };
+      },
+      fertig: c => neuSeit(c).length > 0,
+      async tu(H) {
+        if (await nimm(H, 'wege', 'Wege und Plätze', 'weg', 'Weg'))
+          await H.zieh(
+            WEG.map(p => ({ w: ort(...p) })),
+            2.4
+          );
+      },
+      raus: () => safe(() => window.GG.arm(null)),
+    },
+    {
+      id: 'zurueck',
+      titel: 'Nichts geht kaputt',
+      beginn: c => {
+        c.n = items().length;
+        c.weg = false;
+      },
+      satz: (c, mach) =>
+        !mach
+          ? `Der Pfeil oben nimmt den letzten Schritt zurück, der daneben holt ihn wieder. Tasten: ${T('Strg')} ${T('Z')} und ${T('Strg')} ${T('Y')}.`
+          : !c.weg
+            ? `Der Pfeil oben nimmt den letzten Schritt zurück, ${T('Strg')} ${T('Z')} auch. Probier es.`
+            : `Und wieder her damit: der Pfeil daneben, oder ${T('Strg')} ${T('Y')}.`,
+      ziel: c => q(`#ggtop [data-gg="${c.weg ? 'redo' : 'undo'}"]`),
+      fertig: c => {
+        const n = items().length;
+        if (n < c.n) c.weg = true;
+        return c.weg && n >= c.n;
+      },
+      async tu(H, c) {
+        if (!c.weg) {
+          await H.klick(q('#ggtop [data-gg="undo"]'));
+          await H.warte(0.9);
+          c.weg = true;
+        }
+        await H.klick(q('#ggtop [data-gg="redo"]'));
+      },
+    },
+    {
+      id: 'licht',
+      titel: 'Ein anderes Licht',
+      beginn: c => (c.war = licht()),
+      satz: (c, mach) =>
+        !mach
+          ? 'Oben stehen Jahreszeit und Licht: Morgennebel, Abendlicht, Herbst oder Schnee.'
+          : da(q('#ggzeit'))
+            ? 'Klick auf <b>Abendlicht</b>. Oder nimm Herbst oder Schnee.'
+            : 'Oben stellst du Jahreszeit und Licht ein. Klick auf das Zeichen.',
+      ziel: () => (da(q('#ggzeit')) ? q('#ggzeit [data-stim="abend"]') : q('#ggtop [data-knopf="jahreszeit"]')),
+      fertig: c => licht() !== c.war,
+      async tu(H) {
+        if (!da(q('#ggzeit'))) await H.klick(q('#ggtop [data-knopf="jahreszeit"]'));
+        await H.warte(0.6);
+        await H.klick(q('#ggzeit [data-stim="abend"]'));
+        await H.warte(1.4);
+      },
+      raus: (c, H) => H.leise(q('#ggzeit [data-zu]')),
+    },
+    {
+      id: 'hinein',
+      titel: 'Hineingehen',
+      beginn: c => Object.assign(c, { x: NaN, y: NaN, w: 0 }),
+      satz: (c, mach) =>
+        P.mode !== 'walk'
+          ? mach
+            ? 'Unten wechselst du die Ansicht. Klick auf <b>Zu Fuß</b>.'
+            : 'Unten wechselst du die Ansicht: Plan, Vogelblick oder mitten hinein.'
+          : `Geh zu deiner Bank: ${T('W')} ${T('A')} ${T('S')} ${T('D')}, die Maus schaut. ${T('Alt')} gibt die Maus frei.`,
+      ziel: () => {
+        if (P.mode !== 'walk') return q('#gghebel [data-v="fuss"]');
+        const it = items().find(i => i.typ !== 'weg-frei');
+        return it ? { w: [it.x, it.y, (KERN.ground(it.x, it.y) || 0) + 0.7], r: 40 } : null;
+      },
+      fertig(c) {
+        if (P.mode !== 'walk' || document.body.dataset.ggFlug) return false;
+        if (!Number.isFinite(c.x)) Object.assign(c, { x: P.x, y: P.y });
+        c.w = Math.max(c.w, Math.hypot(P.x - c.x, P.y - c.y));
+        return c.w > 2.5;
+      },
+      async tu(H) {
+        if (P.mode !== 'walk') {
+          await H.klick(q('#gghebel [data-v="fuss"]'));
+          await H.bis(() => P.mode === 'walk' && !document.body.dataset.ggFlug, 6);
+          await H.warte(0.6);
+        }
+        await H.halte('w', 2.4);
+      },
+    },
+    {
+      id: 'ende',
+      titel: 'Das war’s schon',
+      satz: (c, mach, H) =>
+        `So entsteht hier ein ganzer Garten. ${H.uebt() ? `Was du probiert hast, liegt in <b>Entwurf ${GBAU.state.entw.cur}</b>, dein eigener ist unberührt.` : ''} Kosten, Listen und der Plan zum Drucken stehen oben rechts.`,
+      ziel: () => null,
+      fertig: () => false,
+      async tu() {},
+      knoepfe: H =>
+        H.uebt()
+          ? [
+              ['wegraeumen', 'Wegräumen'],
+              ['behalten', 'Behalten'],
+            ]
+          : [['ende', 'Fertig']],
+    },
+  ];
+  // ---------------------------------------------------------------- the workshop ----------------------------------------------------------------
+  const WB = () => window.GGWB,
+    film = () => safe(() => window.GGWBAU.an, false);
+  const werkstatt = [
+    {
+      id: 'bereich',
+      titel: 'Der Bereich Werkstatt',
+      geht: () => !WB().S.an,
+      satz: () => 'Oben links wechselst du zwischen Garten, Werkstatt und Genießen. Klick auf <b>Werkstatt</b>.',
+      ziel: () => q('#ggtop [data-bereich="werkstatt"]'),
+      fertig: () => WB().S.an,
+      tu: H => H.klick(q('#ggtop [data-bereich="werkstatt"]')),
+    },
+    {
+      id: 'wahl',
+      titel: 'Auswählen',
+      satz: (c, mach) =>
+        `Fünf fertige Werkstätten, alle hinten am Südrand, die Garage gehört immer dazu.${mach ? ' Klick eine an, und sie steht im Garten.' : ' Ein Klick, und sie steht im Garten.'}`,
+      ziel: () => {
+        const k = !WB().S.id && q('#ggwb [data-wb="giebel"]');
+        return k ? k.parentElement : null;
+      },
+      fertig: () => !!WB().S.E && !WB().S.baut,
+      async tu(H) {
+        await H.klick(q('#ggwb [data-wb="giebel"]'));
+        await H.bis(() => !!WB().S.E && !WB().S.baut, 30);
+        await H.warte(1.2);
+      },
+    },
+    {
+      id: 'plan',
+      titel: 'Der Hallenplan',
+      beginn: c => (c.ort = ''),
+      satz: (c, mach) =>
+        WB().S.schritt !== 'plan'
+          ? `Der <b>Hallenplan</b> zeigt, wo was steht und wie das Holz läuft.${mach ? ' Klick oben auf den zweiten Schritt.' : ''}`
+          : `Klick auf einen Platz, und die Ansicht fliegt hin. Darüber blendest du Lager, Strom und Wärme ein.`,
+      ziel: () => (WB().S.schritt === 'plan' ? q('#ggwb .wb-liste [data-wbo]') : q('#ggwb [data-wbk="plan"]')),
+      fertig: () => WB().S.schritt === 'plan' && !!WB().S.ort,
+      async tu(H) {
+        if (WB().S.schritt !== 'plan') await H.klick(q('#ggwb [data-wbk="plan"]'));
+        await H.warte(1.1);
+        await H.klick(q('#ggwb .wb-liste [data-wbo]'));
+        await H.warte(1);
+      },
+    },
+    {
+      id: 'aufbau',
+      titel: 'Beim Aufbau zusehen',
+      beginn: c => (c.lief = 0),
+      satz: (c, mach) =>
+        film()
+          ? '<b>Nächste Etappe</b> springt weiter, daneben stellst du das Tempo. Genug gesehen? Dann hier auf Weiter.'
+          : WB().S.schritt !== 'bauen'
+            ? `Unter <b>Aufbauen</b> stehen die Etappen, mit Tagen und Helfern.${mach ? ' Klick darauf.' : ''}`
+            : 'Vier Leute bauen die Werkstatt, vom ersten Pflock bis zum letzten Regal. Klick auf <b>Beim Aufbau zusehen</b>.',
+      ziel: () =>
+        film()
+          ? q('#ggschau [data-s="etappe"]')
+          : WB().S.schritt === 'bauen'
+            ? q('#ggwb [data-wba="baufilm"]')
+            : q('#ggwb [data-wbk="bauen"]'),
+      // (one may watch as long as one likes: „Weiter“ goes on)
+      weiter: c => (c.lief ? 'Weiter' : ''),
+      fertig(c) {
+        if (film()) c.lief = 1;
+        return !!c.lief && !film();
+      },
+      async tu(H) {
+        if (WB().S.schritt !== 'bauen') await H.klick(q('#ggwb [data-wbk="bauen"]'));
+        await H.warte(1.1);
+        await H.klick(q('#ggwb [data-wba="baufilm"]'));
+        await H.bis(film, 40);
+      },
+      raus: () => film() && safe(() => window.GGWBAU.ende()),
+    },
+    {
+      id: 'arbeiten',
+      titel: 'Arbeiten',
+      geht: () => WB().S.an && !!WB().S.E,
+      satz: (c, mach) =>
+        WB().S.schritt === 'arbeiten'
+          ? '<b>Vom Block zum Brett</b> zeigt jeden Handgriff in genau dieser Halle. Darunter stehen Minuten, Kosten und die Arbeitstage für euer Ziel.'
+          : `Unter <b>Arbeiten</b> entsteht darin ein Brett.${mach ? ' Klick darauf.' : ''}`,
+      ziel: () => (WB().S.schritt === 'arbeiten' ? q('#ggwb [data-wba="film"]') : q('#ggwb [data-wbk="arbeiten"]')),
+      weiter: () => (WB().S.schritt === 'arbeiten' ? 'Weiter' : ''),
+      fertig: () => false,
+      async tu(H) {
+        if (WB().S.schritt !== 'arbeiten') await H.klick(q('#ggwb [data-wbk="arbeiten"]'));
+      },
+    },
+    {
+      id: 'ende',
+      titel: 'So geht Werkstatt',
+      satz: () =>
+        'Bis hierhin war alles nur geliehen. Erst <b>Das ist unsere Werkstatt</b> stellt sie wirklich in euren Garten. Schließt du das Fenster, ist er wie vorher.',
+      ziel: () => q('#ggwb [data-wba="nimm"]'),
+      fertig: () => false,
+      async tu() {},
+      knoepfe: () => [
+        ['werkzu', 'Fenster schließen'],
+        ['ende', 'Hier weitermachen'],
+      ],
+    },
+  ];
+  // ---------------------------------------------------------------- enjoying it ----------------------------------------------------------------
+  const GN = () => window.GGGENUSS;
+  const geniessen = [
+    {
+      id: 'rein',
+      titel: 'Einfach hineingehen',
+      geht: () => !GN().an,
+      satz: () => 'Klick oben auf <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.',
+      ziel: () => q('#ggtop [data-bereich="geniessen"]'),
+      fertig: () => GN().an,
+      tu: H => H.klick(q('#ggtop [data-bereich="geniessen"]')),
+    },
+    {
+      id: 'gehen',
+      titel: 'Ein paar Schritte',
+      beginn: c => Object.assign(c, { x: NaN, w: 0 }),
+      satz: () => `${T('W')} ${T('A')} ${T('S')} ${T('D')} gehen, die Maus schaut.`,
+      ziel: () => null,
+      fertig(c) {
+        if (document.body.dataset.ggFlug || P.mode !== 'walk') return false;
+        if (!Number.isFinite(c.x)) Object.assign(c, { x: P.x, y: P.y });
+        c.w = Math.max(c.w, Math.hypot(P.x - c.x, P.y - c.y));
+        return c.w > 3.5;
+      },
+      tu: H => H.halte('w', 3),
+    },
+    {
+      id: 'nutzen',
+      titel: 'Alles lässt sich benutzen',
+      beginn: c => (c.n = GN().S.n.tun),
+      satz: () =>
+        `Stell dich vor einen Stuhl, eine Tür oder den Grill. Ein kleines Zeichen sagt, was geht, ${T('E')} oder ein Klick tut es.`,
+      ziel: () => null,
+      fertig: c => GN().S.n.tun > c.n || !!PLAY.seat,
+      async tu(H) {
+        safe(() => window.GGVERWEILEN.hin && H.setzen());
+        await H.warte(2);
+      },
+    },
+    {
+      id: 'abend',
+      titel: 'Abend und Nacht',
+      beginn: c => Object.assign(c, { n: GN().S.n.zeit, t: CLOCK.t }),
+      // (sitting, the same key lets the day run on: gg/gg_verweilen.js)
+      satz: () =>
+        PLAY.seat
+          ? `${T('T')} lässt den Tag schneller laufen, bis in den Abend. Die Laternen gehen von selbst an.`
+          : `${T('T')} macht Abend, noch einmal ${T('T')} die Nacht. Die Laternen gehen von selbst an.`,
+      ziel: () => null,
+      fertig: c => GN().S.n.zeit > c.n || Math.abs(CLOCK.t - c.t) > 45,
+      async tu(H) {
+        H.taste('t');
+        await H.warte(3);
+      },
+    },
+    {
+      id: 'heim',
+      titel: 'Und wieder zurück',
+      satz: () => `${T('Esc')} bringt dich dorthin zurück, wo du vorher warst. Am Entwurf hat sich nichts geändert.`,
+      ziel: () => null,
+      fertig: () => !GN().an,
+      tu: () => GN().ende(),
+    },
+  ];
+  return { garten, werkstatt, geniessen, regal, ort, BANK, BANK2, WEG };
+})();
+window.GGEINLEKTION = GGEINLEKTION; // (the film and the tests)

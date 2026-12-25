@@ -918,6 +918,16 @@ export const GG = (() => {
         bild: ic('clock', 18),
         tu: () => safe(() => zeit.klick()),
       });
+    // natur-einfuehrung
+    if (window.GGEIN)
+      fest.push({
+        id: 'einf',
+        name: 'Einführung',
+        satz: 'Film, selbst probieren, sich zeigen lassen',
+        such: 'tutorial tour demo intro film hilfe anfang lernen onboarding erklaerung anleitung vorfuehrung',
+        bild: ic('eye', 18),
+        tu: () => window.GGEIN.oeffne(),
+      });
     if (window.GGNEU)
       fest.push({
         id: 'neu',
@@ -1123,10 +1133,14 @@ export const GG = (() => {
               ).join('')}</div>`
             : '';
         }).join('') +
-        `</div><p class="gg-wz-fuss">${window.GGNEU ? '<button type="button" class="gg-btn sm" data-akt="neu">Was ist neu?</button>' : ''}<button type="button" class="gg-btn sm" data-akt="hilfe">Gesten und Tasten</button><span class="gg-leise">Alles hier findet auch die Suche.</span></p>`;
+        `</div><p class="gg-wz-fuss">${window.GGEIN ? '<button type="button" class="gg-btn sm" data-akt="einf">Einführung</button>' : ''}${window.GGNEU ? '<button type="button" class="gg-btn sm" data-akt="neu">Was ist neu?</button>' : ''}<button type="button" class="gg-btn sm" data-akt="hilfe">Gesten und Tasten</button><span class="gg-leise">Alles hier findet auch die Suche.</span></p>`;
     } else if (G.pop === 'hilfe') {
       const v = ansichtNow();
       h =
+        // natur-einfuehrung: film, trying it oneself, being shown – above the list of gestures
+        (window.GGEIN
+          ? '<div class="gg-akt"><button type="button" class="gg-btn pri" data-akt="einf">Einführung öffnen</button></div>'
+          : '') +
         `<h4>${VNAME[v]} – so geht es</h4><dl class="gg-hilfe">` +
         hilfeZeilen(v)
           .map(
@@ -1224,7 +1238,10 @@ export const GG = (() => {
     else if (a === 'hilfe') pop(a);
     else if (a === 'gartenjahr')
       tue(a); // v26-praxis
-    else if (a === 'neu') {
+    else if (a === 'einf') {
+      pop(G.pop); // natur-einfuehrung
+      safe(() => window.GGEIN.oeffne());
+    } else if (a === 'neu') {
       pop(G.pop);
       window.GGNEU.zeige();
     } else if (b.dataset.akt.startsWith('jahre:')) safe(() => window.GGJAHRE.klick(b.dataset.akt.slice(6)));
@@ -1425,7 +1442,7 @@ export const GG = (() => {
     'keydown',
     e => {
       if (!G.on || HUD.open || HUD.invOpen) return;
-      if (document.body.dataset.ggtb) return; // natur-tagebuch: the open diary has the keys (gg/gg_tagebuch.js)
+      if (document.body.dataset.ggtb || document.body.dataset.ggfilm) return; // natur-tagebuch, natur-einfuehrung: the open diary, the film have the keys (gg/gg_tagebuch.js, gg_einf_film.js)
       const k = String(e.key || '').toLowerCase(),
         v = ansichtNow(),
         stop = () => {
