@@ -1,7 +1,7 @@
 # heute: the planner starts from the garden of today – the old tin garage on its slab, not the large pavilion (Falko, 23.12.2026 01:27: „der
 # große zweistöckige Pavillon … existiert noch nicht und soll in der Standardvariante auch nicht angezeigt werden, sondern nur optional
 # hinzugefügt werden können … grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“). With a real mouse:
-#   - the shelf „Bestand“ begins with the garage, nowhere in the planner a „Pavillon“; what the advisers read has the garage on the slab
+#   - the buildings of the shelf „Bestand“ begin with the garage, nowhere in the planner a „Pavillon“; what the advisers read has the garage on the slab
 #   - a click on it in the Vogelblick chooses it; its properties can move, turn, take away, replace and paint it
 #   - dragged, it goes along with the pointer itself: the same tin garage with everything in it, its outline the 4 × 4 m under its walls, moved and turned
 #     (Falko's rule taken on, 23.12.: before, the garage of the later phases – longer, a flat roof with solar modules – came in its place); one undo and it
@@ -93,8 +93,9 @@ with lib.browser() as b:
         namen = J("[...document.querySelectorAll('#ggbib .gg-card b')].map(q => q.textContent)")
         text = E("document.body.innerText")
         lib.page_shot(pg, OUT, '1_regal')
-        ck('the shelf „Bestand“ begins with the garage; what the advisers read has it on the slab, no pavilion',
-           namen[:1] == ['Garage'] and namen.count('Garage') == 1 and 'garage' in s0['site'] and 'pavillon' not in s0['site'], json.dumps([namen[:9], s0], ensure_ascii=False))
+        # (since V27 two cards for the trees that stand there come first, then the buildings)
+        ck('the buildings of the shelf „Bestand“ begin with the garage; what the advisers read has it on the slab, no pavilion',
+           [n for n in namen if 'Baum' not in n and 'Bäume' not in n][:1] == ['Garage'] and namen.count('Garage') == 1 and 'garage' in s0['site'] and 'pavillon' not in s0['site'], json.dumps([namen[:9], s0], ensure_ascii=False))
         ck('no word of the pavilion on the screen of the planner', 'Pavillon' not in text.replace('Sitzpavillon', ''), str([z for z in text.split('\n') if 'Pavillon' in z][:4]))
         # ---- a click on it in the Vogelblick
         E("GG.ansicht('vogel')")

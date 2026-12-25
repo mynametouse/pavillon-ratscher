@@ -103,7 +103,7 @@ with lib.browser() as b:
         # (the page draws its shelf on an animation frame; GitHub's browser gives one only when a picture is taken)
         lib.page_shot(pg, OUT, 'ui_regal')
         R = J("(() => { const L = GG.regale.find(r => r.id === 'ecken').eintraege(); return { n: L.length, gruppen: [...new Set(L.map(e => e.gruppe))], namen: L.map(e => e.name) }; })()")
-        ck('the shelf holds every corner in its groups, and the larger layouts of before', R['n'] >= len(ALLE) + 6 and len(R['gruppen']) == 6 and all(n in R['namen'] for n in J('GBSZENEN.LISTE.map(z => z.name)')), json.dumps(R['gruppen'], ensure_ascii=False))
+        ck('the shelf holds every corner in its groups, and the larger layouts of before', R['n'] >= len(ALLE) + 6 and len(R['gruppen']) >= 6 and all(n in R['namen'] for n in J('GBSZENEN.LISTE.map(z => z.name)')), json.dumps(R['gruppen'], ensure_ascii=False))
         n = J("[...document.querySelectorAll('#ggbib .gg-card')].length"); print('      cards drawn', n, J('GG.bibliothek.regalId'), flush=True)
         ck('every corner has a sentence, a price and a picture or a drawing', E("GGSZENEN.karten().every(e => e.text.length > 30 && e.zeile.length > 10 && e.bild.length > 40)"))
         k0 = J('NSZ.zahl()')

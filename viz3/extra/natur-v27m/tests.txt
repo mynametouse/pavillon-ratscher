@@ -1,18 +1,5 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V43: „Vorschläge“ im Garten sehen. Das Fenster selbst, der Bausatz der Ecken, die Garage (Entwurf, Spiel, leergeräumt), der Entwurf
-# (Leihen, Speichern, Rückgängig), die Fertigung (großes Brett nur auf Wunsch), „Was ist neu?“, Fenster und Leiste
-natur_vor
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V43: „Vorschläge“ im Garten sehen. Zweite Runde: zwei Prüfungen, die noch das Regal von vor V27 erwarteten (Ecken mit Pflanzinseln,
+# „Bestand“ mit den Karten für Bäume). Alles andere (natur_vor, garten_umbau, garage, natur_haus2, natur_fertigung:brett, natur_ordnung, v27_menue, garten_rahmen, gartenbau, natur_menue:fenster,
+# natur_geniessen, natur_ausdauer, garten_listen, report) lief mit 0c385c870 in Lauf 51792166844
 natur_szenen
-garten_umbau
-garage
 heute_garage
-natur_haus2
-natur_fertigung:brett
-natur_ordnung
-v27_menue
-garten_rahmen
-gartenbau
-natur_menue:fenster
-natur_geniessen
-natur_ausdauer
-garten_listen
-report
