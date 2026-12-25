@@ -13,7 +13,6 @@ import { KERN } from '../core/kern.js';
 import { P } from '../game/walkable.js';
 import { PLAY } from '../game/play.js';
 import { CLOCK } from '../time/clock.js';
-import { DN } from '../time/daynight.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGEINREIN as RN } from './gg_einf_rein.js';
 export const GGEINLEKTION = (() => {
@@ -45,7 +44,6 @@ export const GGEINLEKTION = (() => {
     ];
   const items = () => GBAU.state.items,
     ding = id => items().find(i => i.id === id),
-    sonneTief = () => safe(() => DN.sky(DN.jdOf(CLOCK.t)).sunEl < 7, false),
     // what is chosen in „Jahreszeit und Licht“ (gg/gg_sonne.js, gg/gg_stimmung.js)
     licht = () =>
       safe(() => {
