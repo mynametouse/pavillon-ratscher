@@ -1,0 +1,3 @@
+# feat/natur-v45c: dritte, kleine Runde vor dem Livegang von V45 (Lead). Die achtzehn Themen liefen im Feature-Lauf 51839344062, die Änderungen danach in 51841079604 (feat/natur-v45b); hier nur, was seitdem anders ist:
+# natur_baeume zählt die Stämme der alten Apfelbäume je Stufe (seit dem 23.12. haben sie drei), am Programm ändert sich nichts
+natur_baeume
