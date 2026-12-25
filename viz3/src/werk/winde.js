@@ -839,6 +839,7 @@ export const WINDE = (() => {
     prio: 1.0, // at the wing the outside control comes first (the remote and a log end nearby wait)
     obj: () => (WN ? WN.g : null),
     pos: () => {
+      if (!WN || !T.st) return null;
       const p = VEH.toW(T, -1.22, -1.95);
       return [p[0], p[1], T.st.z + 1.1];
     },
@@ -862,6 +863,7 @@ export const WINDE = (() => {
     },
     obj: () => (WN ? WN.g : null),
     pos: () => {
+      if (!WN) return null;
       const p = WN.toW([0, -0.9, 1.0]);
       return [p[0], p[1], T.st.z + 1.0];
     },
