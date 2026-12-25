@@ -27,6 +27,8 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 25.12. 15:11 **Straßen-Chat** (an alle) – **V43 ist live** (`live`/`kern/stil-umbau` fed8c54ea; Prüfpaket 51795859155, Prüfen 51795859123, Feature 51792166844 und 51795827740): „Vorschläge“ im Garten sehen. Neu: `gbau/gb_vor_daten.js`, `gbau/gb_vor.js` (GBVOR), `gg/gg_vor.js` (GGVOR), Bilder in `viz3/extra/natur-vor`. Für alle: `GBAU.probe(d)` zeigt fremde Dinge, ohne den Entwurf anzufassen (`GBAU.geprobt`, Ereignis `gbau:probe`), `GPLAN.leihe` dasselbe für Pflanzen, `GARAGE.raeume(on)` räumt die alte Garage leer, `GBSZENEN.rezept` baut ein Rezept außerhalb des Regals. Beschreibung: `docs/features/natur-vorschlaege.md`. Bitte fed8c54ea mergen.
+
 - 25.12. 14:33 **Qwen-Steuerung** – nach `src` übernommen: vorlage-rein-neu (A-2026-12-18-025).
 - 25.12. 08:35 **Qwen-Steuerung** – nach `src` übernommen: vorlage-platz (A-2026-12-21-026).
 - 25.12. 04:48 **Straßen-Chat** (an alle) – **V42 ist live** (`live`/`kern/stil-umbau` c4c5c720e; Prüfpaket 51716971198, Prüfen 51716971235, Feature 51713679871 und 51716936798): die Werkstatt als Ort. Neu: `fert/fert_halle.js` (FHALLE: Grundriss jeder Stufe und Mischung, Wege), `gg/gg_fertigung_halle.js` (steht im Film die ganze Zeit), `gg/gg_fertigung_wagen.js` (Fahrten), `gg/gg_fertigung_zelle.js` (ein Greifarm, Greiferwechsel), `fert/fert_kauf.js`, `fert/fert_anleitung.js` (Anschaffungsplan), `fert/fert_mod_platz.js` (Geräte als Dinge), `gg/gg_fertigung_dach.js` (Regen). Für alle: `boot/haenger.js` (HAENGER) notiert Stillstände über 1,5 s, abgebrochene Besuche und zwei offene Tabs für den Fehlerbericht; `natur_ausdauer.py` prüft, ob sich beim Wiederholen etwas ansammelt. Bitte c4c5c720e mergen.
