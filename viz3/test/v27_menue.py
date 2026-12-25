@@ -214,7 +214,8 @@ with lib.browser() as b:
 
         @teil
         def neu():
-            E("GGNEU.zeige()"); settle(3)
+            # (run alone nothing has been planned here yet, and a newcomer is not offered what is new)
+            E("SAVE.set('pav-gg-neu-v1', { v: 1, n: 'V43' })"); E("GGNEU.zeige()"); settle(3)
             if E("document.querySelector('#ggneu-t').textContent") != 'Was ist neu?': pg.click('#ggneu [data-neu=w]'); settle(3)
             lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
             n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || (c.querySelector('svg image') ? 999 : 0)]) })"); bild('09_was_ist_neu')
