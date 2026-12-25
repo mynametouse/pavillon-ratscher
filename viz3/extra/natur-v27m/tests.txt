@@ -1,4 +1,4 @@
-# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V42: die Werkstatt als Ort. Zweite Runde: Film, Fräse, eine Zelle für den Arm, Anschaffungsplan, Dinge im Garten; Ausdauer
+# feat/natur-v27m: Prüfung vor dem Livegang (Lead) – V42: die Werkstatt als Ort
 natur_fertigung:block_a
 natur_fertigung:block_b
 natur_fertigung:block_c
@@ -10,8 +10,18 @@ natur_fertigung:durch
 natur_fertigung:fraese
 natur_fertigung:einrichten
 natur_fertigung:aufbau
+natur_fertigung:vorschlag
 natur_fertigung:kette
 natur_fertigung:strom
 natur_fertigung:brett
 natur_ausdauer:film
 natur_ausdauer:genuss,ansicht
+# was sonst berührt ist: Weide am Bach, Regal und Karten, Berater, Fehlerbericht, Kosten und Listen
+natur_geniessen
+natur_bach:abend
+natur_ordnung
+garten_assistent
+garten_listen
+gartenbau
+report
+natur_menue:fenster
