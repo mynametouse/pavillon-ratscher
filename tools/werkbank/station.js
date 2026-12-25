@@ -102,7 +102,11 @@ const STAT = {
         for (const c of o.children) geh(c);
       };
       geh(Z.G);
-      K[0] = Math.min(K[0], box.min.x); K[1] = Math.max(K[1], box.max.x); K[2] = Math.min(K[2], -box.max.z); K[3] = Math.max(K[3], -box.min.z); K[4] = Math.max(K[4], box.max.y); // prettier-ignore
+      K[0] = Math.min(K[0], box.min.x);
+      K[1] = Math.max(K[1], box.max.x);
+      K[2] = Math.min(K[2], -box.max.z);
+      K[3] = Math.max(K[3], -box.min.z);
+      K[4] = Math.max(K[4], box.max.y); // prettier-ignore
     });
     const cm = (L) => L.map((v) => Math.round(v * 100));
     return { id, weg: Object.values(Q.S.wege)[0], kasten: cm(K), leute: cm(M) };

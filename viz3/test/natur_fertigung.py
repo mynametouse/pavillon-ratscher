@@ -47,8 +47,6 @@ with lib.browser() as b:
         """V42: „Die Werkstatt wird aufgebaut …“ a piece at a time; here all of it at once"""
         E("GGFBLOCK.S.an && GGFBLOCK.fertig(); 0"); steps(n)
     def film(n=10): klick('#ggfertigung [data-akt="block"]'); warte(1.2, n); fertig()
-    # what stands at a place of the workshop just now: a still picture, or (null) somebody works there
-    BILD = "(id => { const b = GGFBLOCK.S.halle.da.get(id); return b ? b.key : null; })"
     def fraese():
         p0 = E("GAME.R.info.programs.length"); n0 = J("GBAU.state.items.length")
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
