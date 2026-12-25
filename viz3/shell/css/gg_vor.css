@@ -1,0 +1,42 @@
+/* v43-vor: the window „Vorschläge“ (#ggvor, viz3/src/gg/gg_vor.js) – the list with a picture for each, the page of one; and the names over the places (#ggvorsch).
+   Place and frame come from .gg-fenster (css/gg_menue.css). */
+#p-3d>#ggvor{width:344px}
+#ggvor button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+#ggvor p,#ggvor ul,#ggvor dl,#ggvor dd,#ggvor h5{margin:0;padding:0}
+#ggvor .gg-inhalt{font:400 13px/1.42 var(--f-body)}
+#ggvor h5.gg-mono{margin:14px 0 6px;font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.gv-vorwort{color:var(--muted)}
+.gv-karte{display:flex;align-items:center;gap:11px;width:100%;margin:0 0 6px;padding:5px 10px 5px 5px;border:1px solid var(--line);border-radius:11px;background:none;color:inherit;text-align:left;cursor:pointer;transition:border-color .12s,background .12s}
+.gv-karte:hover{border-color:var(--muted);background:var(--plate)}
+.gv-bild{flex:none;display:block;width:84px;height:54px;overflow:hidden;border-radius:7px;background:linear-gradient(160deg,#c9d6b4,#8fa873)}
+.gv-bild img{display:block;width:100%;height:100%;object-fit:cover}
+.gv-karte>span:last-child{flex:1;min-width:0}
+.gv-karte b{display:block;font:600 13px/1.28 var(--f-body);text-wrap:balance}
+.gv-karte small{display:block;margin-top:2px;font-size:11.5px;line-height:1.3;color:var(--muted)}
+.gv-karte.gross{flex-direction:column;align-items:stretch;gap:0;margin:10px 0 4px;padding:0;overflow:hidden}
+.gv-karte.gross .gv-bild{width:100%;height:138px;border-radius:0}
+.gv-karte.gross>span:last-child{padding:9px 12px 10px}
+.gv-karte.gross b{font:700 15px/1.25 var(--f-display)}
+.gv-da{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.2 var(--f-body);font-style:normal;color:#3f7a33}
+.gv-fuss{padding-top:12px!important;font-size:12px;color:var(--muted)}
+.gv-satz{font-size:13.5px;line-height:1.45}
+.gv-var,.gv-blicke{display:flex;flex-wrap:wrap;gap:6px}
+.gv-var{margin-top:10px}
+.gv-vsatz{margin-top:7px!important;padding:8px 10px!important;border-radius:9px;background:var(--plate);font-size:12.5px}
+.gv-blicke .gg-chip{gap:5px}
+.gv-heute{width:100%;justify-content:center;margin-top:8px}
+.gv-heute.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.gv-bringt{list-style:none;margin-top:14px!important;display:grid;gap:5px}
+.gv-bringt li{position:relative;padding-left:18px}
+.gv-bringt li::before{content:"";position:absolute;left:2px;top:.36em;width:9px;height:5px;border:solid #5c8a4a;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.gv-daten{display:grid;grid-template-columns:78px 1fr;gap:7px 10px;margin-top:14px!important;padding-top:12px!important;border-top:1px solid var(--line)}
+.gv-daten dt{font-size:12px;color:var(--muted);padding-top:1px}
+.gv-daten small{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.gv-link{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--larch);text-underline-offset:3px;cursor:pointer}
+#ggvor>footer{display:flex;align-items:center;gap:6px;flex:none;padding:9px 12px;border-top:1px solid var(--line)}
+.gv-baut{padding:0 6px;font-size:12.5px;color:var(--muted)}
+#ggvor>footer .gv-da{padding:0 8px}
+/* the names over the places and at the ends of the lines */
+#ggvorsch{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+#ggvorsch span{position:absolute;left:0;top:0;visibility:hidden;padding:5px 13px 6px;border-radius:999px;background:rgba(24,30,22,.78);color:#fff;font:600 14px/1.2 var(--f-body);white-space:nowrap;will-change:transform}
+#ggvorsch span.klein{padding:3px 9px 4px;font-size:12px;background:rgba(60,38,4,.78)}

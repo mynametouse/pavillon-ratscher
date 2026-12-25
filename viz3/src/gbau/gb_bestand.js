@@ -164,7 +164,8 @@ export const GBBEST = (() => {
       w = H && H.normO ? H.normO(c.o, (GRUNDH[k] || {}).o, !grundDa) : null;
     if (w) return Object.assign(o, { o: w });
     if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
-    return o.dx || o.dy || o.da || o.weg ? o : null;
+    if (k === 'garage' && c.frei) o.frei = true; // v43-vor: cleared out (GARAGE.raeume)
+    return o.dx || o.dy || o.da || o.weg || o.frei ? o : null;
   }
   // garten-richtig (V20w): a small thing's base and the draft's change together
   const plus = (g, c) =>
@@ -184,6 +185,7 @@ export const GBBEST = (() => {
       a.dy === b.dy &&
       a.da === b.da &&
       a.weg === b.weg &&
+      !a.frei === !b.frei &&
       JSON.stringify(a.o || 0) === JSON.stringify(b.o || 0));
   const basis = k => {
     // garten-richtig (V20w): a small thing of today – where it was put right
@@ -1041,6 +1043,7 @@ export const GBBEST = (() => {
       const e = EFFB.garage || null,
         A = GARAGE.lage();
       if (GARAGE.entwurf(!e ? '' : e.weg ? 'weg' : 'neu', garOrt(e))) garMit(A);
+      GARAGE.raeume(!!(e && e.frei)); // v43-vor
     }
     // garten-bestand (V20t): the small things of today
     for (const k of HKEYS()) {

@@ -1636,6 +1636,7 @@ export const GGGRIFF = (() => {
     if (window.GGFREI && GGFREI.faengt()) return; // echt-bauen baukasten: a building open in the kit – the pointer is the kit's
     if (window.GGZEICHNEN && GGZEICHNEN.faengt(e)) return; // natur-wege: a free form is being drawn, or one of its points is under the pointer
     if (window.GGSZENEN && GGSZENEN.faengt()) return; // natur-szenen: a ready-made corner is held – the pointer is its
+    if (GBAU.geprobt) return; // v43-vor: a proposal is only looked at – the pointer is the camera's
     if (!armiert()) {
       // Vogelblick: a thing under the pointer is taken (chosen, and dragged if the pointer moves); free ground is the camera's
       if (P.mode !== 'orbit' || e.target !== cv || e.button !== 0) return;

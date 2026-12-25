@@ -139,6 +139,7 @@ export const GBAU = (() => {
     }
   }
   let liest = false; // v25-haerte: the plan is being read again – nothing to keep
+  let PR = null; // v43-vor: the draft while a proposal is tried on in its place (probe)
   const schreib = () =>
     SAVE.set(KS, {
       v: 1,
@@ -150,7 +151,7 @@ export const GBAU = (() => {
       entw: ST.entw,
     });
   function save() {
-    if (liest || schreib()) return;
+    if (liest || PR || schreib()) return;
     // v25-haerte: the browser keeps nothing – its store is full, or this is a private window. First the earlier states give way (gg/gg_staende.js), and if
     // that does not help it is said, once: an hour of planning would be gone with the window
     if (window.GGSTAENDE && window.GGSTAENDE.weniger() && schreib()) return;
@@ -166,6 +167,7 @@ export const GBAU = (() => {
   const azVor = T => GBLAGE.lies(T.def.veranda > 0 ? 0 : 270); // a thing's usual heading
   // another draft becomes the plan; the one shown waits. A draft never used starts empty.
   function draft(k) {
+    probe(null); // v43-vor
     if (!ALLE.includes(k) || k === ST.entw.cur) return false;
     // the plants planned (not those in the ground) belong to the draft; a draft from before knows none and keeps those shown
     const pfl = GPLAN.plannedGet ? GPLAN.plannedGet() : null;
@@ -190,6 +192,53 @@ export const GBAU = (() => {
     KERN.emit('gbau:entwurf', { k });
     return true;
   }
+  // ---------------- v43-vor (Falko, 25.12.2026: „Ich brauche eine Möglichkeit, deine Vorschläge umgesetzt im Spiel zu sehen“) ----------------
+  // As long as one looks at a proposal (gg/gg_vor.js) another set of things stands in the draft's place. Nothing of it is kept – a page closed in the middle
+  // opens with the draft as it was –, and probe(null) puts back the draft with its plants and its steps of „Rückgängig“.
+  //   d: { items: [{ id?, typ, x, y, az, o }], best, pflanzen: [{ id, x, y, jahr? }] }
+  function probe(d) {
+    if (!d) {
+      if (!PR) return false;
+      const a = PR;
+      Object.assign(ST, { items: a.items, nid: a.nid, best: a.best, fremd: a.fremd });
+      U.undo = a.undo;
+      U.redo = a.redo;
+      neuGebaut();
+      if (GPLAN.leihe) GPLAN.leihe(null);
+      changed();
+      PR = null;
+      KERN.emit('gbau:probe', { an: false });
+      return true;
+    }
+    if (!PR) {
+      PR = { items: ST.items, nid: ST.nid, best: ST.best, fremd: ST.fremd, undo: U.undo, redo: U.redo };
+      KERN.emit('gbau:probe', { an: true });
+    }
+    let nid = 1 + Math.max(0, ...(d.items || []).map(e => e.id | 0));
+    ST.items = (d.items || []).map(e => ({
+      id: e.id || nid++,
+      typ: e.typ,
+      x: e.x,
+      y: e.y,
+      az: e.az,
+      o: JSON.parse(JSON.stringify(e.o || {})),
+    }));
+    ST.nid = nid;
+    ST.best = bestOf(d.best);
+    ST.fremd = null;
+    U.undo = [];
+    U.redo = [];
+    neuGebaut();
+    if (GPLAN.leihe) GPLAN.leihe(d.pflanzen || []);
+    changed();
+    return true;
+  }
+  const neuGebaut = () => {
+    U.sel = 0;
+    U.focus = null;
+    U.built.clear();
+    U.oeff.clear();
+  };
   const draftName = (k, name) => {
     if (!ST.entw.namen) ST.entw.namen = {};
     if (name !== undefined && ALLE.includes(k)) {
@@ -317,6 +366,7 @@ export const GBAU = (() => {
     KERN.emit('gbau:schritt', {});
   }
   function undo() {
+    if (PR) return false; // v43-vor
     const s = U.undo.pop();
     if (!s) return false;
     U.redo.push(schnapp());
@@ -841,7 +891,7 @@ export const GBAU = (() => {
     return add(it.typ, it.x + dx, it.y + dy, { az: it.az, o: it.o });
   }
   function select(id) {
-    U.sel = item(id) ? id : 0;
+    U.sel = item(id) && !PR ? id : 0;
     if (U.sel) U.tab = 'bau';
     else if (U.tab === 'bau') U.tab = 'katalog';
     render();
@@ -999,7 +1049,7 @@ export const GBAU = (() => {
   const HOOK = {
     draw,
     down(e, gp) {
-      if (!active()) return false;
+      if (!active() || PR) return false;
       if (U.arm) return 'keep';
       const s = sel();
       if (s) {
@@ -2231,6 +2281,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
   SAVE.folge(KS, () => {
     if (!SAVE.get(KS)) return;
     if (U.arm) arm(null);
+    PR = null; // v43-vor (the window hears of it: gbau:gelesen)
     liest = true;
     try {
       ST.entw = { cur: 'A', rest: {}, namen: {} };
@@ -2423,6 +2474,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     warnLi: w => warnLi(w),
     draftSum,
     draftNew,
+    probe, // v43-vor
     draftName,
     draftUsed,
     draftClear,
@@ -2444,6 +2496,10 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     },
     get state() {
       return ST;
+    },
+    // v43-vor: the draft a proposal stands in for just now ({ items, best … }), or null
+    get geprobt() {
+      return PR;
     },
     get ui() {
       return U;

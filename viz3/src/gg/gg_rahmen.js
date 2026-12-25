@@ -66,6 +66,7 @@ export const GG = (() => {
     holz: '<circle cx="5" cy="11" r="2.2"/><circle cx="11" cy="11" r="2.2"/><circle cx="8" cy="6.6" r="2.2"/>',
     zaun: '<path d="M3.5 14V5l1.2-2L6 5v9M10 14V5l1.2-2 1.3 2v9M2 7.5h12M2 11h12"/>',
     weg: '<ellipse cx="4.5" cy="12" rx="2" ry="1.3"/><ellipse cx="8" cy="8" rx="2" ry="1.3"/><ellipse cx="11.5" cy="4" rx="2" ry="1.3"/>',
+    idee: '<path d="M5.6 11.200a4.600 4.600 0 1 1 4.800 0v1.200H5.600z"/><path d="M6.400 14.300h3.200"/>', // v43-vor
     stil: '<circle cx="8" cy="8" r="6"/><circle cx="5.5" cy="6.5" r=".8"/><circle cx="8.5" cy="5" r=".8"/><circle cx="11" cy="7.5" r=".8"/>',
   };
   const ic = (n, s = 15) =>
@@ -294,6 +295,7 @@ export const GG = (() => {
     hilfeZeile(z);
   // ---------------- selection and what is armed ----------------
   function setSel(s) {
+    if (s && GBAU.geprobt) return; // v43-vor: a proposal is looked at, not worked on – it is kept first (gg/gg_vor.js)
     const same = (G.sel && s && G.sel.art === s.art && G.sel.id === s.id) || (!G.sel && !s);
     G.sel = s;
     if (!same) KERN.emit('gg:auswahl', s ? { art: s.art, id: s.id } : { art: null, id: null });
@@ -719,6 +721,9 @@ export const GG = (() => {
       h += `<button type="button" class="gg-chip sm${cur ? ' on' : ''}" data-entw="${k}" aria-pressed="${cur}" title="${esc(cur ? 'Entwurf ' + k + (nm ? ': ' + nm : '') + ' – benennen, kopieren, leeren' : 'Entwurf ' + k + (nm ? ': ' + nm : '') + ' zeigen')}">${k}${cur && nm ? '<span class="gg-en"> · ' + esc(nm) + '</span>' : ''}</button>`;
     }
     h += `<button type="button" class="gg-chip sm" data-gg="entwplus" title="Entwurf: neu, kopieren, benennen, leeren" aria-label="Entwürfe verwalten">${ic('plus', 12)}</button></span>`;
+    // v43-vor: Claude's proposals, each to be seen in the garden with one click (gg/gg_vor.js)
+    if (window.GGVOR)
+      h += `<button type="button" class="gg-chip gg-vorknopf${window.GGVOR.an ? ' on' : ''}" data-gg="vorschlaege" aria-pressed="${window.GGVOR.an}" title="Ideen für euren Garten: anklicken und sofort ansehen">${ic('idee')}<span>Vorschläge</span></button>`;
     h += `<span class="gg-sp"></span><button type="button" class="gg-sq" data-gg="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"${G.hist.length || unterwegs ? '' : ' disabled'}>${ic('undo')}</button><button type="button" class="gg-sq" data-gg="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"${G.redo.length ? '' : ' disabled'}>${ic('redo')}</button><span class="gg-sep"></span>`;
     // natur-ordnung: in the bar itself only the season with the clock (one place for time and light); every other button of a module stands in the window
     // „Werkzeuge“, with a sign and a sentence
@@ -1269,6 +1274,8 @@ export const GG = (() => {
     else if (a === 'undo') zurueck();
     else if (a === 'redo') vor();
     else if (a === 'hinweise' || a === 'listen' || a === 'entwplus' || a === 'werkzeuge') pop(a);
+    else if (a === 'vorschlaege')
+      window.GGVOR.an ? window.GGVOR.zu() : window.GGVOR.oeffne(); // v43-vor
     else if (a === 'kosten') pop('listen');
     else if (a === 'ende') GBAU.exit();
   }

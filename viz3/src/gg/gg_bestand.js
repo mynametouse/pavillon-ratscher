@@ -881,6 +881,7 @@ export const GGBEST = (() => {
   }
   // the Vogelblick: before the handle of the workplace (gg/gg_griff.js listens from the start of the mode, this from the page's start)
   function vDown(e) {
+    if (GBAU.geprobt) return; // v43-vor: a proposal is only looked at
     if (e.button === 0 && GGr && GGr.on && sicht() === 'vogel')
       tipp = { x: e.clientX, y: e.clientY, t: performance.now() };
     // garten-bestand2: a tree of today is being set – the press is this module's (nothing else takes it), the release sets the tree

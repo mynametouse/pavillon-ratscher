@@ -290,12 +290,15 @@ export const GPLAN = (() => {
   // ---------------- state changes ----------------
   let saveT = 0,
     checkT = 0;
+  let PR = null; // v43-vor: the plants of the draft while a proposal is tried on (leihe)
   function save() {
+    if (PR) return;
     clearTimeout(saveT);
     saveT = setTimeout(() => SAVE.set(KEY, ST), 250);
   }
   // v25-haerte: planted on in another window of the page – the same plants here (core/save.js folge)
   SAVE.folge(KEY, () => {
+    PR = null; // v43-vor
     const j = year();
     ST = Object.assign(
       M.sanitize(GBLAGE.aus(KEY, SAVE.get(KEY), GBRAHMEN.pflanzen), D.db ? new Set(D.db.byId.keys()) : null, j),
@@ -494,6 +497,28 @@ export const GPLAN = (() => {
     UNDO.length = 0;
     REDO.length = 0;
     changed();
+    renderSel();
+    renderUndo();
+  }
+  // v43-vor: a proposal's plants in the place of the draft's, for as long as one looks (GBAU.probe): nothing kept, null brings the draft's back
+  function leihe(list) {
+    if (list) {
+      if (!PR) {
+        clearTimeout(saveT); // (what was still to be written is written before)
+        SAVE.set(KEY, ST);
+        PR = { items: ST.items, fremd: ST.fremd, undo: UNDO.slice(), redo: REDO.slice() };
+      }
+      return plannedSet(list);
+    }
+    if (!PR) return;
+    ST.items = PR.items;
+    ST.fremd = PR.fremd;
+    U.sel = -1;
+    U.drag = null;
+    UNDO.splice(0, UNDO.length, ...PR.undo);
+    REDO.splice(0, REDO.length, ...PR.redo);
+    changed();
+    PR = null;
     renderSel();
     renderUndo();
   }
@@ -1623,6 +1648,7 @@ export const GPLAN = (() => {
     alsEins, // v25-haerte
     plannedGet,
     plannedSet,
+    leihe, // v43-vor
     plannedClear,
     info,
     setYear,
