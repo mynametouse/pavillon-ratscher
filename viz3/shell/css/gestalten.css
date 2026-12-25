@@ -58,6 +58,7 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggtop .gg-bereiche{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--plate)}
 #ggtop .gg-ber{height:30px;padding:0 13px;border:0;border-radius:8px;background:none;color:var(--muted);font:650 14px/1 var(--f-display);cursor:pointer}
 #ggtop .gg-ber:hover{color:var(--ink)}
+#ggtop .gg-ber svg{display:none}
 #ggtop .gg-ber.on{background:var(--ink);color:var(--paper)}
 #ggtop .gg-ber:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
 #ggtop .gg-sp{flex:1 1 auto;min-width:4px}

@@ -6,7 +6,7 @@
 // A workshop is shown in one's own garden, lent (GBAU.probe): nothing is kept until „Das ist unsere Werkstatt“. What stands in its way is moved a little or named. Once it is taken over it is made of
 // ordinary things of the planner, so every one of them can be moved, and the film „Vom Block zum Brett“ plays at them. Several states can be kept under a name (Falko: „… eine Variante mal
 // abspeichern können, sodass nicht immer die Standardvariante wieder im Garten steht“).
-//   GGWB.oeffne(step?)   .zu()   .zeige(id, stage) → a promise   .schritt(k)   .nimm() → take it over   .zurueck() → the workshop of before   .merke(name)   .film()   .S
+//   GGWB.W: FWERKST   .oeffne(step?)   .zu()   .zeige(id, stage) → a promise   .schritt(k)   .nimm() → take it over   .zurueck() → the workshop of before   .merke(name)   .film()   .S
 // Nothing runs while it is closed.
 import { $, BASE } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -141,7 +141,7 @@ export const GGWB = (() => {
     return { dx: x - c[0], dy: y - c[1], da: ((((d + 180) % 360) + 360) % 360) - 180, weg: false };
   }
   // what of the garden stands where the workshop comes: small things step aside to the nearest free spot, the rest is named and taken out
-  function platzMachen(items, Z, ohne) {
+  function platzMachen(items, Z) {
     const bleibt = [],
       um = [],
       weg = [],
@@ -150,7 +150,7 @@ export const GGWB = (() => {
         const u = GBVOR.umriss(it);
         return u ? { P: u.P, fl: u.fl, name: u.name } : null;
       },
-      L = items.filter(it => !ohne.has(it.id)).map(it => ({ it, u: form(it) })),
+      L = items.map(it => ({ it, u: form(it) })),
       frei = (Q, ich) =>
         !Z.some(z => trifft(Q, z)) &&
         Q.every(p => GBREGELN.inP(p, SITE.boundary)) &&
@@ -189,7 +189,7 @@ export const GGWB = (() => {
       const it = Object.assign({}, q.it, { x: q.it.x + ort[0], y: q.it.y + ort[1] });
       q.u.P = q.u.P.map(p => [p[0] + ort[0], p[1] + ort[1]]);
       bleibt.push(it);
-      um.push({ id: q.it.id, name: q.u.name, m: hypot(ort[0], ort[1]), x: it.x, y: it.y });
+      um.push({ id: q.it.id, name: q.u.name, m: hypot(ort[0], ort[1]), x: it.x, y: it.y, von: [q.it.x, q.it.y] });
     }
     return { bleibt, um, weg };
   }
@@ -216,22 +216,33 @@ export const GGWB = (() => {
     for (const k of Object.keys(best)) if (!best[k]) delete best[k];
     return { items, best, moebel };
   }
-  // one's own garden without the workshop that has been taken over: its things, and what stands today as it stood before
+  // one's own garden without the workshop that has been taken over: its things, and what stands today as it stood before. What „Einrichten“ of the sheet „Fertigung“ has set up goes as well:
+  // the ready-made one takes its place
   function ohne() {
     const G = eigen(),
       e = steht(),
-      ids = new Set(e ? e.ids : []),
+      // (gg/gg_fertigung_platz.js keeps them as [key, type])
+      V = ((K.Z.steht && K.Z.steht.keys) || []).filter(k => Array.isArray(k) && /^g:/.test(k[0])),
+      gesetzt = V.map(k => (G.items || []).find(it => 'g:' + it.id === k[0] && it.typ === k[1])).filter(Boolean),
+      ids = new Set([...(e ? e.ids : []), ...(gesetzt.length > 2 ? gesetzt.map(it => it.id) : [])]),
       best = Object.assign({}, G.best);
     for (const k of (e && e.best) || [])
       if (e.vor && e.vor[k]) best[k] = e.vor[k];
       else delete best[k];
-    return { items: (G.items || []).filter(it => !ids.has(it.id)), best, ids };
+    // (what had stepped aside for it stands where it stood, unless one has moved it since)
+    const items = (G.items || [])
+      .filter(it => !ids.has(it.id))
+      .map(it => {
+        const u = ((e && e.um) || []).find(q => q.id === it.id && hypot(q.x - it.x, q.y - it.y) < 0.05);
+        return u ? Object.assign({}, it, { x: u.von[0], y: u.von[1] }) : it;
+      });
+    return { items, best, ids };
   }
   async function rechne(id, st) {
     const n = ++S.laeuft,
       G = eigen(),
       e = steht(),
-      { best, ids: alt } = ohne();
+      { items: meine, best } = ohne();
     let E;
     if (id.startsWith('eigen:')) {
       const o = M.eigene[+id.slice(6)];
@@ -255,9 +266,10 @@ export const GGWB = (() => {
       const q = stelle(W, E.st, F, wege);
       Object.assign(E, { items: q.items, moebel: q.moebel, best: Object.assign(best, q.best) });
     }
-    E.keys = Object.keys(E.best).filter(k => JSON.stringify(E.best[k]) !== JSON.stringify((G.best || {})[k]) || (e && (e.best || []).includes(k))); // prettier-ignore
+    // (what an earlier workshop has changed and this one does not touch goes back)
+    E.keys = [...new Set([...Object.keys(E.best), ...((e && e.best) || [])])].filter(k => (e && (e.best || []).includes(k)) || JSON.stringify(E.best[k]) !== JSON.stringify((G.best || {})[k])); // prettier-ignore
     const Z = FWERKST.umriss(W).map(r => eck(r)),
-      R = platzMachen(G.items || [], Z, alt),
+      R = platzMachen(meine, Z),
       pfl = pflanzen(),
       stoert = pfl.filter(q => Z.some(z => GBREGELN.inP([q.x, q.y], z)));
     Object.assign(E, { bleibt: R.bleibt, um: R.um, weg: R.weg, pfl: pfl.filter(q => !stoert.includes(q)), pflWeg: stoert }); // prettier-ignore
@@ -435,7 +447,10 @@ export const GGWB = (() => {
         for (const i of alt ? alt.ids : []) GBAU.remove(i);
         const da = new Set(E.bleibt.map(it => it.id));
         for (const it of GBAU.state.items.slice()) if (!da.has(it.id)) GBAU.remove(it.id);
-        for (const u of E.um) GBAU.versetze(u.id, { x: u.x, y: u.y });
+        for (const it of E.bleibt) {
+          const q = GBAU.state.items.find(p => p.id === it.id);
+          if (q && hypot(q.x - it.x, q.y - it.y) > 0.01) GBAU.versetze(it.id, { x: it.x, y: it.y });
+        }
         for (const q of E.pflWeg) {
           const i = GPLAN.state.items.findIndex(p => p.id === q.id && hypot(p.x - q.x, p.y - q.y) < 0.05);
           if (i >= 0 && GPLAN.remove) GPLAN.remove(i);
@@ -456,6 +471,7 @@ export const GGWB = (() => {
       ids,
       best: E.keys,
       vor,
+      um: E.um.map(({ id, x, y, von }) => ({ id, x, y, von })),
     };
     merke();
     K.Z.stufe = E.st;
@@ -474,6 +490,10 @@ export const GGWB = (() => {
       GBAU.probe(null);
       G.verlauf.gruppe('Ohne Werkstatt: ' + (e.name || ''), () => {
         for (const i of e.ids) GBAU.remove(i);
+        for (const u of e.um || []) {
+          const q = GBAU.state.items.find(p => p.id === u.id);
+          if (q && hypot(q.x - u.x, q.y - u.y) < 0.05) GBAU.versetze(u.id, { x: u.von[0], y: u.von[1] });
+        }
         const neu = {};
         for (const k of e.best || []) neu[k] = (e.vor || {})[k] || null;
         if (Object.keys(neu).length) GBAU.bestand(neu);
@@ -525,7 +545,8 @@ export const GGWB = (() => {
         { items, best } = ohne(),
         rest = T.frei ? E.bleibt : items;
       for (const k of E.keys)
-        if (k === 'garage' ? T.garage : k === 'werkstatt' ? T.unterstand : T.maschinen) best[k] = E.best[k];
+        if (E.best[k] && (k === 'garage' ? T.garage : k === 'werkstatt' ? T.unterstand : T.maschinen))
+          best[k] = E.best[k];
       GBAU.probe({ items: [...rest, ...E.items.filter(it => T.teil(it))], best, pflanzen: E.pfl });
     }
     offen();
@@ -830,6 +851,6 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     }
     GG.neu();
   });
-  return { S, oeffne, zu, zeige, schritt, nimm, zurueck, merke: merkeStand, etappe, spiele, film, schau, blick, steht, get an() { return S.an; }, get merk() { return M; } }; // prettier-ignore
+  return { S, W: FWERKST, oeffne, zu, zeige, schritt, nimm, zurueck, merke: merkeStand, etappe, spiele, film, schau, blick, steht, get an() { return S.an; }, get merk() { return M; } }; // prettier-ignore
 })();
 window.GGWB = GGWB;

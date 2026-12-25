@@ -29,7 +29,7 @@ import { WSTUECK } from '../werk/platz_stueck.js';
 import { FHALLE } from '../fert/fert_halle.js';
 import { FPLATZ } from '../fert/fert_platz.js';
 import { FWERKST } from '../fert/fert_werkstatt.js';
-import { BUILD } from '../core/geo.js';
+import { BUILD, DOORS } from '../core/geo.js';
 import { GARAGE } from '../garden/garage.js';
 import { FNETZ } from '../fert/fert_netz.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
@@ -600,7 +600,47 @@ export const GGFHALLE = (() => {
     for (let i = 0; i < P.length; i += 3) if (abs(P[i] - a.x) < r && abs(P[i + 1] - a.y) < r && abs(P[i + 2] - a.z) < r) return true; // prettier-ignore
     return false;
   };
+  // v44-werk: a planned hall has its walls and its roof off while one watches (gg/gg_werkstatt.js oeffneDach). A post or the open gate right before the eye, or between it and the work: then
+  // posts, rafters and gate go as well, as long as the shot lasts
+  function geruest(H, augen, ziele) {
+    for (const it of GBAU.state.items || []) {
+      const L = it.typ === 'werkschuppen' && GB3D.LIVE.get(it.id);
+      if (!L) continue;
+      const o = GBKAT.opts(it.typ, it.o),
+        lok = q => WPREIN.lokal(it, ...WPREIN.welt(H.P, q[0], q[1])),
+        D = FWERKST.pfosten(o).map(p => [...p, 0.16]);
+      if (o.sv === 'tor') {
+        // (its leaf stands open before the field beside it)
+        const [p, q] = FWERKST.torFeld(o);
+        for (let x = q; x < q + (q - p); x += 0.3) D.push([x, o.d / 2 + 0.06, 0.2]);
+      }
+      const innen = (p, r) => abs(p[0]) < o.w / 2 - r && abs(p[1]) < o.d / 2 - r,
+        davor = augen.some(a => {
+          const e = lok(a);
+          return ziele.some(z => {
+            const t = lok(z),
+              dx = t[0] - e[0],
+              dy = t[1] - e[1],
+              l = hypot(dx, dy) || 1;
+            // (through a wall one looks through its studs)
+            if (!innen(e, 0.12) && innen(t, 0)) return true;
+            return D.some(([x, y, r]) => {
+              const u = ((x - e[0]) * dx + (y - e[1]) * dy) / l, // so far before the eye …
+                q = abs((x - e[0]) * dy - (y - e[1]) * dx) / l; // … and so far beside the line
+              return u > -0.1 && u < l - 0.25 && (q < r || (u < 1.25 && q < r + 0.74 * u));
+            });
+          });
+        });
+      for (const me of L.group.children)
+        if (me.userData.geruest) {
+          me.visible = !davor;
+          me.layers.mask = davor ? 0 : 1;
+        }
+      for (const k of L.doors) if (DOORS[k]) (DOORS[k].halter || DOORS[k].group).visible = !davor;
+    }
+  }
   function sicht(H, augen, ziele) {
+    geruest(H, augen, ziele);
     H.weg.clear();
     for (const B of H.da.values()) {
       let zu = false;

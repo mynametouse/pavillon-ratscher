@@ -712,15 +712,16 @@ export const GG = (() => {
     const w = window.GGWB,
       // (the sheet „Fertigung“ belongs to the workshop as well)
       an = (w && w.an) || (window.GGFERTIGUNG && window.GGFERTIGUNG.U.an) ? 'werkstatt' : 'garten';
+    // (a narrow window shows their signs instead of the words)
     return `<span class="gg-bereiche" role="group" aria-label="Bereich">${[
-      ['garten', 'Garten', 'Bäume, Beete, Wege, Bauten und Möbel planen', true],
-      ['werkstatt', 'Werkstatt', 'Eure Werkstatt auswählen, einrichten, aufbauen und darin arbeiten', !!w],
-      ['geniessen', 'Genießen', 'Hindurchgehen und alles benutzen, ohne Menüs (L)', !!window.GGGENUSS],
+      ['garten', 'Garten', 'Bäume, Beete, Wege, Bauten und Möbel planen', true, 'baum'],
+      ['werkstatt', 'Werkstatt', 'Eure Werkstatt auswählen, einrichten, aufbauen und darin arbeiten', !!w, 'holz'],
+      ['geniessen', 'Genießen', 'Hindurchgehen und alles benutzen, ohne Menüs (L)', !!window.GGGENUSS, 'blatt'],
     ]
       .filter(q => q[3])
       .map(
-        ([k, n, t]) =>
-          `<button type="button" class="gg-ber${k === an ? ' on' : ''}" data-bereich="${k}"${k === 'geniessen' ? ' data-genuss' : ''} aria-pressed="${k === an}" title="${t}">${n}</button>`
+        ([k, n, t, , b]) =>
+          `<button type="button" class="gg-ber${k === an ? ' on' : ''}" data-bereich="${k}"${k === 'geniessen' ? ' data-genuss' : ''} aria-pressed="${k === an}" aria-label="${n}" title="${n}: ${t}">${ic(b, 15)}<span>${n}</span></button>`
       ) // prettier-ignore
       .join('')}</span>`;
   }

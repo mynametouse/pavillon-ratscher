@@ -9,7 +9,7 @@
 //                              boden: slabs [[x0, x1, y0, y1] …], blick: from where one sees it best (heading), nur: 'a' (no room for the router), lage: { a: with today's machines, b: with the router } }]
 //   FWERKST.STUFEN           [{ id, name, gruppe: 'a' | 'b', satz }] the equipment, the first three stages of FABLAUF
 //   FWERKST.finde(id)        .stufe(id)        .geht(W, stage) has it room for this equipment        .unterstand(W) today's lean-to where it stands then, or null
-//   FWERKST.seiten(options)  the walls of one hall in its own frame, front to +y        .GARAGE the same of today's garage
+//   FWERKST.seiten(options)  the walls of one hall in its own frame, front to +y        .GARAGE the same of today's garage        .pfosten(options) its posts [x, y]
 //   FWERKST.waende(W)        its walls as thin rectangles, the gates left open        .raeume(W) → { halle, garage, dach … } inner rectangles
 //   FWERKST.plan(W, st, wege, F)   → { P: the mill { x, y, w }, F, plan: FHALLE.plan in its frame, hin(x, y): that frame → drawing, wege: [{ von, nach, P, m, frei }] in the drawing, m }
 //   FWERKST.sachen(W, st, F, wege) → { dinge: [{ typ, x, y, w, o, was }], heute: { key of today: [x, y, w] | null (away) }, garage: [x, y, w] }      all of it in the drawing
@@ -92,16 +92,16 @@ export const FWERKST = (() => {
       unterstand: 'weg',
       bau: [
         {
-          m: [-7.9, -35],
+          m: [-7.4, -35],
           w: 0,
           name: 'Halle',
-          o: Object.assign({}, HALLE, { w: 8, d: 5.5, h: 2.6, sr: 'bretter' }),
+          o: Object.assign({}, HALLE, { w: 9, d: 5.5, h: 2.6, sr: 'bretter' }),
         },
-        { m: [-5.1, -30.15], w: 0, name: 'Hofdach', o: { w: 5.4, d: 4, h: 2.5, dach: 'pult', zu: 'einzeln', sv: 'offen', sh: 'offen', sl: 'offen', sr: 'offen', licht: 'ganz', boden: 'platten' } }, // prettier-ignore
+        { m: [-5.1, -30.15], w: 0, name: 'Hofdach', o: { w: 5.4, d: 4, h: 2.5, dach: 'pult', zu: 'einzeln', sv: 'offen', sh: 'offen', sl: 'offen', sr: 'offen', licht: 'ganz', boden: 'kies' } }, // prettier-ignore
       ],
       garage: [-9.9, -30.05, 90],
       blick: 40,
-      boden: [[-11.6, -4.2, -36.15, -34.75]],
+      boden: [[-11.6, -3.2, -36.15, -34.75], [-7.8, -2.5, -30.75, -29.35]], // prettier-ignore
       tage: { bau: 12, leute: 2 },
     },
     {
@@ -150,6 +150,13 @@ export const FWERKST = (() => {
     return [X[i] + PS / 2, X[i + 1] - PS / 2];
   }
   // a rectangle given in the frame of something that stands at m and looks to w (0 … 270)
+  // its posts, front and back [x, y] in its own frame
+  function pfosten(o) {
+    const n = max(1, ceil((o.w - PS) / 3.2 - 1e-6)),
+      L = [];
+    for (let i = 0; i <= n; i++) for (const s of [1, -1]) L.push([-o.w / 2 + PS / 2 + ((o.w - PS) * i) / n, s * (o.d / 2 - PS / 2)]); // prettier-ignore
+    return L;
+  }
   const lege = ([a, b, c, d], [x, y], w) => {
     const q = round(n360(w) / 90) % 4;
     return (q === 0 ? [x + a, x + b, y + c, y + d] : q === 1 ? [x + c, x + d, y - b, y - a] : q === 2 ? [x - b, x - a, y - d, y - c] : [x - d, x - c, y + a, y + b]).map(r2); // prettier-ignore
@@ -388,5 +395,5 @@ export const FWERKST = (() => {
     const h = (minuten * bretter) / 60;
     return { stunden: round(h), tage: ceil(h / 8 / max(1, leute) - 1e-9) };
   }
-  return { LISTE, STUFEN, HEUTE, GARAGE, seiten, finde: id => BY.get(id) || null, stufe: id => SBY.get(id) || STUFEN[0], geht, lageVon, unterstand, waende, raeume, umriss, torFeld, plan, sachen, szenen, moebel, flaechen, ziel, lege }; // prettier-ignore
+  return { LISTE, STUFEN, HEUTE, GARAGE, seiten, pfosten, finde: id => BY.get(id) || null, stufe: id => SBY.get(id) || STUFEN[0], geht, lageVon, unterstand, waende, raeume, umriss, torFeld, plan, sachen, szenen, moebel, flaechen, ziel, lege }; // prettier-ignore
 })();

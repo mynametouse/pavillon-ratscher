@@ -20,9 +20,9 @@ with lib.browser() as b:
     def steps(n=4, dt=0.05): E(f"(() => {{ for (let i = 0; i < {n}; i++) GAME.step({dt}); }})()")
     def warte(sek=0.3, n=3): pg.wait_for_timeout(int(sek * 1000)); steps(n)
     def klick(s): pg.locator(s).first.click(timeout=20000, force=True)
-    def foto(name, w=1280, h=720, q=0.8):
-        u = E(f"""(() => {{ GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), H = Math.min(c.height, Math.round(c.width * {h} / {w})), W = Math.min(c.width, Math.round(H * {w} / {h})); k.width = {w}; k.height = {h};
-          const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, (c.width - W) / 2, (c.height - H) * 0.55, W, H, 0, 0, {w}, {h}); return k.toDataURL('image/jpeg', {q}); }})()""")
+    def foto(name, w=1280, h=720, q=0.8, nah=1):
+        u = E(f"""(() => {{ GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), H = Math.min(c.height, Math.round(c.width * {h} / {w})) * {nah}, W = Math.min(c.width, Math.round(H * {w} / {h})); k.width = {w}; k.height = {h};
+          const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, (c.width - W) / 2, (c.height - H) * (0.55 - 0.7 * (1 - {nah})), W, H, 0, 0, {w}, {h}); return k.toDataURL('image/jpeg', {q}); }})()""")
         d = base64.b64decode(u.split(',', 1)[1]); os.makedirs(os.path.dirname(os.path.join(OUT, name)), exist_ok=True); open(os.path.join(OUT, name), 'wb').write(d); return len(d)
     def seite(name): pg.screenshot(path=os.path.join(OUT, name), timeout=120000)
     def da(id, st): pg.wait_for_function(f"GGWB.S.id === '{id}' && GGWB.S.st === '{st}' && GGWB.S.E && !GGWB.S.baut", timeout=120000)
@@ -34,7 +34,7 @@ with lib.browser() as b:
     if 'bilder' in ARG:
         E("GGWB.oeffne(); 0"); steps(3)
         for id in ALLE:
-            zeig(id); E("document.querySelector('#ggwb').hidden = true; GGWB.blick(0); 0"); warte(1.6, 40); steps(20); n = foto(f'werk/{id}.jpg', 336, 216, 0.78); ck(f'picture of {id}', n > 6000, str(n)); E("document.querySelector('#ggwb').hidden = false; 0")
+            zeig(id); E("document.querySelector('#ggwb').hidden = true; GGWB.blick(0); 0"); warte(1.6, 40); steps(20); n = foto(f'werk/{id}.jpg', 336, 216, 0.8, 0.68); ck(f'picture of {id}', n > 6000, str(n)); E("document.querySelector('#ggwb').hidden = false; 0")
         ck.errors(errs); ck.done()
 
     # ---- the three areas on top ----
@@ -45,8 +45,8 @@ with lib.browser() as b:
     t0 = J("+document.querySelector('.wb-tage b').textContent"); klick('#ggwb [data-wbst="halb"]'); steps(2); t1 = J("+document.querySelector('.wb-tage b').textContent"); ck('with the router the year\'s boards take a third of the days', 75 < t0 < 110 and t1 < t0 * 0.45, f'{t0} → {t1}'); klick('#ggwb [data-wbst="heute"]'); steps(2)
 
     # ---- each of them in the garden, one after the other: every machine at its place, whatever was shown before; nothing stands in it ----
-    E("""window.__lage = () => { const E = GGWB.S.E, L = FWERKST.lageVon(E.W, E.st), out = {}, wahr = (k, p) => { const r = GBBEST.rechtecke(k, GBAU.state.best[k] || null)[0], q = LAGE.nach(p[0], p[1]); let d = Math.abs(((r.az - LAGE.az(p[2] + 90)) % 360 + 540) % 360 - 180); return [+Math.hypot(r.c[0] - q[0], r.c[1] - q[1]).toFixed(2), Math.round(180 - d) % 180 === 0 && d > 170 ? 0 : Math.round(180 - d)]; };
-      for (const [o, k] of Object.entries(FWERKST.HEUTE)) if (L[o]) out[o] = wahr(k, L[o]);
+    E("""window.__lage = () => { const E = GGWB.S.E, L = GGWB.W.lageVon(E.W, E.st), out = {}, wahr = (k, p) => { const r = GBBEST.rechtecke(k, GBAU.state.best[k] || null)[0], q = LAGE.nach(p[0], p[1]); let d = Math.abs(((r.az - LAGE.az(p[2] + 90)) % 360 + 540) % 360 - 180); return [+Math.hypot(r.c[0] - q[0], r.c[1] - q[1]).toFixed(2), Math.round(180 - d) % 180 === 0 && d > 170 ? 0 : Math.round(180 - d)]; };
+      for (const [o, k] of Object.entries(GGWB.W.HEUTE)) if (L[o]) out[o] = wahr(k, L[o]);
       const g = GARAGE.recht().c, h = LAGE.nach(E.W.garage[0], E.W.garage[1]); out.garage = [+Math.hypot(g[0] - h[0], g[1] - h[1]).toFixed(2), 0];
       return { ab: Object.entries(out).filter(q => q[1][0] > 0.06), n: Object.keys(out).length, haus: !!BUILD.werkstatt.weg, frei: GARAGE.frei, um: E.um.length, weg: E.weg, halle: GBAU.state.items.filter(i => i.typ === 'werkschuppen').length }; };
     // the ground plan the film has of it: what it would have to set up anew, which ways are blocked
@@ -54,7 +54,7 @@ with lib.browser() as b:
       for (let i = 1; i < K.F.length; i++) { const a = K.F[i - 1].ort, c = K.F[i].ort; if (a === c) continue; const q = FHALLE.weg(K.plan, a, c); if (!q || !q.frei) zu.push(a + ' → ' + c); }
       return { neu: K.plan.L.filter(e => !e.fest && e.id !== 'saege').map(e => e.id), zu, n: K.plan.L.length }; }; 0""")
     for id in ALLE:
-        klick(f'#ggwb [data-wb="{id}"]') if E("GGWB.S.seite") == 'liste' else zeig(id); da(id, 'heute'); steps(12); r = J("__lage()"); f = J("__film()"); W = J(f"(W => [W.bau.length, !!W.alt])(FWERKST.finde('{id}'))")
+        klick(f'#ggwb [data-wb="{id}"]') if E("GGWB.S.seite") == 'liste' else zeig(id); da(id, 'heute'); steps(12); r = J("__lage()"); f = J("__film()"); W = J(f"(W => [W.bau.length, !!W.alt])(GGWB.W.finde('{id}'))")
         ck(f'{id}: every machine and the garage at its place, the lean-to {"moved" if W[1] else "gone"}, the garage cleared', not r['ab'] and r['n'] >= 3 and r['haus'] == (not W[1]) and r['frei'] and r['halle'] == W[0], json.dumps(r))
         ck(f'{id}: the film finds every place in it, every way is free', not f['neu'] and not f['zu'] and f['n'] >= 8, json.dumps(f, ensure_ascii=False)); foto(f'{id}.jpg')
         if id == 'umzug': w = E("document.querySelector('#ggwb').innerText"); ck('the page says what it brings, costs and takes, and what is in the way', all(q in w for q in ('Bauen', '€', 'Fläche', 'Minuten', 'Arbeitstage', 'Im Weg', 'Achtung')), w[:900]); ck('… it has no room for the router', E("document.querySelector('#ggwb [data-wbst=\"halb\"]').disabled"))
@@ -89,7 +89,8 @@ with lib.browser() as b:
 
     # ---- opened again: it knows what stands there; one's own state from the list; taken away ----
     klick('#ggtop [data-bereich="werkstatt"]'); da('lang', 'heute'); steps(4); klick('#ggwb [data-wba="liste"]'); steps(2); klick('#ggwb [data-wb="eigen:0"]'); pg.wait_for_function("GGWB.S.id === 'eigen:0' && GGWB.S.E && !GGWB.S.baut", timeout=120000); r = J("({ n: GBAU.state.items.length, h: GBAU.state.items.filter(i => i.typ === 'werkschuppen').length })"); ck('one\'s own state shown from the list: the same things', r['h'] == 1 and r['n'] > 15, json.dumps(r))
-    zeig('lang'); klick('#ggwb [data-wba="zurueck"]'); steps(6); r = J("({ s: !!GGWB.steht(), n: (GBAU.geprobt || GBAU.state).items.length, b: Object.keys((GBAU.geprobt || GBAU.state).best || {}).length })"); ck('„Wieder weg“: garden, lean-to and garage of before', r == {'s': False, 'n': 2, 'b': 0}, json.dumps(r))
+    zeig('umzug'); klick('#ggwb [data-wba="nimm"]'); pg.wait_for_function("GGWB.steht() && GGWB.steht().id === 'umzug' && GGWB.S.E && !GGWB.S.baut", timeout=120000); steps(4); r = J("(b => ({ s: GGWB.steht().id, haus: !!(b.werkstatt || {}).weg, bank: !!(b['h:ws-bank-hinten'] || {}).weg, halle: (GBAU.geprobt || GBAU.state).items.filter(i => i.typ === 'werkschuppen').length }))((GBAU.geprobt || GBAU.state).best || {})"); ck('another one taken instead: the hall has gone, today\'s lean-to and its benches are there again', r == {'s': 'umzug', 'haus': False, 'bank': False, 'halle': 0}, json.dumps(r))
+    klick('#ggwb [data-wba="zurueck"]'); steps(6); r = J("({ s: !!GGWB.steht(), n: (GBAU.geprobt || GBAU.state).items.length, b: Object.keys((GBAU.geprobt || GBAU.state).best || {}).length })"); ck('„Wieder weg“: garden, lean-to and garage of before', r == {'s': False, 'n': 2, 'b': 0}, json.dumps(r))
     pg.keyboard.press('Escape'); steps(4); ck('Esc closes it, one\'s own garden is there', not J("GGWB.an") and stand() == vor)
     klick('#ggtop [data-genuss]'); warte(0.6, 20); ck('„Genießen“ leads into the garden', J("GGGENUSS.an")); E("GGGENUSS.ende(); 0"); steps(10)
     ck.errors(errs); ck.done()

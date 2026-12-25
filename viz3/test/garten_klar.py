@@ -380,7 +380,7 @@ with lib.browser() as b:
             fit = {}
             for (W, H) in ((1720, 900), (1536, 864), (1366, 768), (1280, 760), (1100, 700)):
                 pg.set_viewport_size({'width': W, 'height': H}); settle(4); raf(3)
-                fit[W] = J("(e => ({ sw: e.scrollWidth, cw: e.clientWidth, kl: [...e.classList].join(' '), ende: KL.sicht(e.querySelector('[data-gg=ende]')), listen: KL.sicht(e.querySelector('[data-gg=listen]')), kosten: KL.sicht(e.querySelector('[data-gg=kosten]')), titel: KL.sicht(e.querySelector('.gg-ttl')), uhr: KL.sicht(e.querySelector('.gg-zeit')) }))(document.getElementById('ggtop'))")
+                fit[W] = J("(e => ({ sw: e.scrollWidth, cw: e.clientWidth, kl: [...e.classList].join(' '), ende: KL.sicht(e.querySelector('[data-gg=ende]')), listen: KL.sicht(e.querySelector('[data-gg=listen]')), kosten: KL.sicht(e.querySelector('[data-gg=kosten]')), titel: KL.sicht(e.querySelector('.gg-bereiche')), uhr: KL.sicht(e.querySelector('.gg-zeit')) }))(document.getElementById('ggtop'))")
             pg.set_viewport_size({'width': 1280, 'height': 760}); settle(4); raf(3)
             ck('at 1720, 1536, 1366, 1280 and 1100 px the bar is never cut off: „Beenden“, „Plan & Listen“ and the cost are always in sight; on a wide screen nothing is left out, at 1280 the clock is still there',
                all(f['sw'] <= f['cw'] + 1 and f['ende'] and f['listen'] and f['kosten'] for f in fit.values()) and fit[1720]['titel'] and not any(c in fit[1720]['kl'].split() for c in ('e1', 'e2', 'e3', 'e4', 'e5')) and fit[1280]['uhr'], json.dumps(fit))

@@ -17,7 +17,7 @@ aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebnis
 |---|---|---|---|
 | Klein anfangen | Unterstand und Garage umgesetzt, Hof davor | 850 … 2.400 € | nein, zu eng |
 | Offene Scheune | 9,5 × 5,5 m, vorn und seitlich offen | 3.600 … 8.200 € | ja |
-| L-Form mit Hof | 8 × 5,5 m und Hofdach 5,4 × 4 m | 7.900 … 14.300 € | ja |
+| L-Form mit Hof | 9 × 5,5 m und Hofdach 5,4 × 4 m | 7.900 … 14.300 € | ja |
 | Halle mit Giebeldach | 10 × 5,5 m | 6.300 … 12.500 € | ja |
 | Lange Halle | 11 × 5,5 m | 6.300 … 12.700 € | ja |
 
