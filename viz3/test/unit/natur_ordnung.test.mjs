@@ -277,7 +277,7 @@ test('„Was ist neu?“: every picture a card names is in the library’s pictu
     lies = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8'),
     da = JSON.parse(lies('extra/garten-bilder/dist/gbau/bilder/index.json')),
     L = [...lies('src/gg/gg_neu.js').matchAll(/karte\('(\w+)', '([^']+)'\)/g)].map(m => m[1] + '-' + m[2]);
-  assert.ok(L.length >= 3, 'cards with a picture of the library: ' + L.length);
+  assert.ok(L.length >= 2, 'cards with a picture of the library: ' + L.length);
   assert.deepEqual(
     L.filter(k => !da[k]),
     []

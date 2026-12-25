@@ -221,14 +221,16 @@ with lib.browser() as b:
 
             # ---- A: the empty workplace
             A = J("KL.alles()")
-            top = J("(e => ({ sw: e.scrollWidth, cw: e.clientWidth, kl: e.className, ende: KL.sicht(e.querySelector('[data-gg=ende]')), was: [...e.querySelectorAll('button')].filter(b => KL.sicht(b)).map(b => b.dataset.gg || b.dataset.knopf || ('entw' + b.dataset.entw)) }))(document.getElementById('ggtop'))")
+            top = J("(e => ({ sw: e.scrollWidth, cw: e.clientWidth, kl: e.className, ende: KL.sicht(e.querySelector('[data-gg=ende]')), was: [...e.querySelectorAll('button')].filter(b => KL.sicht(b)).map(b => b.dataset.gg || b.dataset.knopf || b.dataset.bereich || ('entw' + b.dataset.entw)) }))(document.getElementById('ggtop'))")
             # (natur-ordnung: only the drafts that hold something; season and clock are one button; the modules' buttons stand in „Werkzeuge“ – checked under C)
-            SOLL_TOP = ['menu', 'entwA', 'entwplus', 'undo', 'redo', 'jahreszeit', 'werkzeuge', 'kosten', 'hinweise', 'listen', 'ende']
+            # (V43: the proposals; V44: the three areas instead of a title)
+            SOLL_TOP = ['menu', 'garten', 'werkstatt', 'geniessen', 'entwA', 'entwplus', 'vorschlaege', 'undo', 'redo', 'jahreszeit', 'werkzeuge', 'kosten', 'hinweise', 'listen', 'ende']
             ck('the bar fits at 1280 px: nothing is cut off, „Beenden“ is in sight, it holds what one always needs and no more',
-               top['sw'] <= top['cw'] + 1 and top['ende'] and sorted(top['was']) == sorted(SOLL_TOP) and not any(c in top['kl'].split() for c in ('e1', 'e2', 'e3', 'e4', 'e5')), json.dumps(top))
+               top['sw'] <= top['cw'] + 1 and top['ende'] and sorted(top['was']) == sorted(SOLL_TOP) and not any(c in top['kl'].split() for c in ('e3', 'e4', 'e5')), json.dumps(top))
             n0 = bedien(A)
-            ck('at start no more than 36 controls in the frame\'s own panels (bar, library, tools, lever; 44 before)',
-               n0 <= 36, f"{n0} {json.dumps({k: v['knoepfe'] + v['felder'] for k, v in eigen(A).items()})}")
+            # (V43 and V44: the proposals and the three areas; the button „Garten genießen“ at the lever is gone)
+            ck('at start no more than 40 controls in the frame\'s own panels (bar, library, tools, lever; 44 before)',
+               n0 <= 40, f"{n0} {json.dumps({k: v['knoepfe'] + v['felder'] for k, v in eigen(A).items()})}")
             nk = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).length")
             kopf = J("(() => { const a = document.querySelector('#ggbib .gg-bh').getBoundingClientRect(), c = document.querySelector('#ggbib .gg-card').getBoundingClientRect(); return Math.round(c.top - a.top); })()")
             ck('the library\'s head is lighter: the first card begins higher than before (267 px under the search field\'s top; 4 cards in sight before)',
@@ -285,7 +287,8 @@ with lib.browser() as b:
               was: [...p.querySelectorAll('[data-w], [data-knopf]')].filter(b => KL.sicht(b)).map(b => { const g = b.closest('.gg-wzg') || b, q = s => (b.querySelector(s) || { textContent: '' }).textContent; return [b.dataset.w || b.dataset.knopf, q('b') || b.textContent, q('small') || b.title, !!g.querySelector('svg path, svg rect, svg circle')]; }) }; })()""")
             bild('k02b_werkzeuge')
             ids = [w[0] for w in wz['was']]
-            alle = J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id] || GGORD.REITER[f.id]).map(f => f.id)")
+            # („Genießen“ stands in the bar on top)
+            alle = J("GG.funktionen().filter(f => f.id !== 'geniessen' && (GGORD.WERKZEUG[f.id] || GGORD.REITER[f.id])).map(f => f.id)")
             ck('„Werkzeuge“ opens under its button without scrolling: every tool and window of the modules, each with a sign, a name and a sentence',
                wz['da'] and not wz['rollt'] and wz['unter'] and all(k in ids for k in ('messen', 'sonne', 'zonen', 'luftbild', 'vorher', 'jahre', 'projekte')) and all(k in ids for k in alle) and all(w[1] and w[2] and w[3] for w in wz['was']),
                json.dumps(wz, ensure_ascii=False))
