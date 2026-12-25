@@ -1,4 +1,4 @@
-# Übergabe – Stand und offene Punkte (25.12.2026, 19:00, V44)
+# Übergabe – Stand und offene Punkte (25.12.2026, 21:30, V45)
 
 Für jede neue Sitzung. Erster Satz an sie: „Lies docs/UEBERGABE.md und mach mit den offenen Punkten weiter.“ Danach `docs/WORKFLOW.md` (bauen, testen, veröffentlichen),
 `docs/PARALLEL.md` auf `src` (wer arbeitet gerade woran) und nur das, was dein Thema braucht: `docs/features/<thema>.md`, `docs/ARCHITECTURE.md` (Modulkarte).
@@ -14,20 +14,20 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ## Stand
 
+- **25.12.2026, 21:30: V45 – beim Aufbau der Werkstatt zusehen** (Straßen-Chat): der ganze Aufbau mit Menschen, vom Abstecken über den Umzug der Garage bis zum letzten Regal (`docs/features/natur-aufbau.md`).
 - **25.12.2026, 18:36: V44 – der Bereich „Werkstatt“** (Straßen-Chat): oben drei Bereiche Garten, Werkstatt, Genießen; fünf fertige Werkstätten am Südrand mit der Garage als Raum, Hallenplan, Aufbau in Etappen, der Film spielt in dieser Halle (`docs/features/natur-werkbereich.md`, Leitlinie für das Erlebnis: `docs/plans/erlebnis.md`).
 - **25.12.2026: V43 – „Vorschläge“ im Garten sehen** (`docs/features/natur-vorschlaege.md`), **V42 – die Werkstatt als Ort**: feste Plätze, Rollwagen, Wege, fünf Stufen, Anschaffungsplan (`docs/features/natur-fertigung.md`), **V41 und V40 – „Garten genießen“**, Korb, Kochen (`docs/features/natur-geniessen.md`).
 - **24.12.2026: V28 bis V39 – die Fertigung als digitaler Zwilling**: der Weg von heute vom Block zum Brett, jede Station mit Menschen, Kosten je Größe aus echten Preisen, Strom, Einkauf (`docs/features/natur-fertigung*.md`).
 - **23.12.2026: V26 – aufgeräumt**, V27 – Bestand richtigstellen: eine Karte je Art, zehn Werkzeuge; Bäume, Nachbarhäuser, Grenze verschieben (`docs/features/natur-v26.md`).
 
-### In Arbeit: V45, der ganze Aufbau mit Menschen
+### Pause seit 25.12.2026, 21:30
 
-Zweig `feat/natur-v45` (auf dem Stand von V44). Falko, 25.12., 13:06: „zuschauen können, wie das Ganze aufgebaut wird … wirklich jeder Schritt gezeigt … nichts soll einfach erscheinen … Auch nicht die Personen“.
+Falko, 20:29: „nächste Version online nehmen und dann erstmal Pause“. Nichts ist in Arbeit, nichts liegt halb fertig. Weiter erst, wenn er es sagt. Was dann am nächsten liegt (seine Reihenfolge zählt, nicht diese):
 
-- `gg/gg_zerlegt.js` (GGZERL) zerlegt ein Gebäude des Modells in Bleche, Pfosten, Stangen; `gg/gg_umzug.js` (GGUMZUG, rein) hat Stapel, Lagen und die Arbeitsschritte für Garage und Unterstand; `gg/gg_werkbau.js` (GGWBAU) macht daraus je Etappe Filme für die Bühne `gg/gg_schau*.js` und spielt sie nacheinander; `gg/gg_werkbereich.js` `bauFilm()` und die Knöpfe unter „Aufbauen“.
-- Die Bühne kann neu: Teile dort holen, wo sie stehen (`teil.wo`), Leute kommen vom Tor oder von dort, wo der Film davor aufhörte (`W.ankunft`), Schweres rollt (`teil.roll`).
-- **Läuft im Browser:** Garage abbauen, nach hinten tragen, aufstellen. **Angelegt, noch nicht angesehen:** Platz abstecken, Unterstand abbauen (und bei „Klein anfangen“ umsetzen), Wege, Ofen, Einrichten.
-- **Offen:** Beim Start mit der ersten Etappe blieb die Seite hängen (25.12., 18:45), Ursache noch nicht gefunden. Danach: Unterbau der Garage aus Platten, Kamera, Tests, Beschreibung, Runde wie bei V44.
-- **Danach geplant:** Leute kommen und gehen auch im Film „Vom Block zum Brett“; Plätze direkt im Hallenplan verschieben; „Ein Tag bei euch“ unter Genießen; Ebenen und Rechner aus den 44 Vorschlägen (`docs/plans/`, Doc im Claude-Projekt).
+1. **V45 nachziehen:** Beim Einrichten der Halle fährt die Kamera manchmal kurz durch einen Balken (`gg/gg_schau_kern.js` `kamera()`, Fall `D.held`). Im engen „Klein anfangen“ läuft beim Aufstellen der Garage einmal jemand durch etwas hindurch (`natur_aufbau:umzug`, Schritt „Binder und Pfetten“).
+2. **Plätze direkt im Hallenplan verschieben** und sofort sehen, was es an Wegen und Minuten bringt.
+3. **Leute kommen und gehen** auch im Film „Vom Block zum Brett“; der Rollwagen wird sichtbar be- und entladen.
+4. **„Ein Tag bei euch“** unter Genießen, danach die Ebenen und Rechner aus den 44 Vorschlägen (Doc im Claude-Projekt „Garten“).
 
 (Oben kommt je Livegang eine Zeile dazu, unten fällt die älteste weg; alles Weitere in `docs/CHANGELOG.md`.)
 
