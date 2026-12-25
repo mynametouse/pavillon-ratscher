@@ -955,6 +955,16 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   // ---- outside: front terrace (north) with doormat, chair and bench; back step (south); window boxes with geraniums ----
   gB(g, hx + 0.05, hx + 1.6, -1.3, 1.3, 0, 0.08, MAT.conc, { cast: false });
   H.kleid('S0', () => gB(g, -hx - 0.6, -hx - 0.05, -0.5, 0.5, 0, 0.08, MAT.conc, { cast: false }));
+  // one mesh per material for the geraniums of one window box; garden/dinge_jahr.js hides them in winter
+  function kastenGeranien(g, baue) {
+    const kg = new THREE.Group();
+    baue(kg);
+    for (const me of mergeGroup(kg, { cast: false })) {
+      me.userData.geranie = 'kasten';
+      tagPh(me);
+    }
+    g.add(kg);
+  }
   // window boxes: planned – today there are none (photos 26.10.2026)
   planned(g, () => {
     for (const [a0, a1] of [
@@ -964,13 +974,17 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       H.kleid(a0 < 0 ? 'N1' : 'N2', () => {
         const zb = a0 < 0 ? 0.95 - 0.06 : 1.12 - 0.06;
         gB(g, hx + 0.02, hx + 0.2, a0 + 0.02, a1 - 0.02, zb - 0.16, zb, MAT.larch, { cast: false });
-        for (let i = 0; i < 4; i++) plant(g, hx + 0.11, a0 + 0.13 + i * 0.18, zb - 0.02, 0.2, 'geranium', R);
+        kastenGeranien(g, kg => {
+          for (let i = 0; i < 4; i++) plant(kg, hx + 0.11, a0 + 0.13 + i * 0.18, zb - 0.02, 0.2, 'geranium', R);
+        });
       });
     for (const o of WW.ops)
       H.kleid(o.id, () => {
         const zb = o.s - 0.06;
         gB(g, o.a0 + 0.02, o.a1 - 0.02, hy + 0.02, hy + 0.2, zb - 0.16, zb, MAT.larch, { cast: false });
-        for (let i = 0; i < 4; i++) plant(g, o.a0 + 0.13 + i * 0.18, hy + 0.11, zb - 0.02, 0.2, 'geranium', R);
+        kastenGeranien(g, kg => {
+          for (let i = 0; i < 4; i++) plant(kg, o.a0 + 0.13 + i * 0.18, hy + 0.11, zb - 0.02, 0.2, 'geranium', R);
+        });
       });
   });
   // ===================== inside =====================
