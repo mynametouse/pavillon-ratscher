@@ -3,12 +3,14 @@
 // whenever a planned thing comes, moves, goes or is hidden („Vorher“) – at the same place where it takes the lawn away. A shrub that is in its way is not drawn
 // and not solid as long as the thing stands there; nothing of it is saved. Cost: a few matrices once, no work per frame, no draw call more.
 //   GBSTRAUCH.setze(id, typ, P, o)    the thing id with its outline P in site metres (null: gone)
+//   GBSTRAUCH.erde(id, P)             V48: the ground inside P is laid or built over (null: open again): the holes and heaps of today there are filled
 //   GBSTRAUCH.weg(id)                 the shrubs that went for it [{ x, y, r, kind }]
 //   GBSTRAUCH.versetzt(s)             v27-ferne: the shrub s was put right (gbau/gb_fernbaum.js wrote its matrices, x, y, r): is it in the way there?
 //   GBSTRAUCH.wie(s)                  its matrices while it is out of the picture (null: it is in it)
 import * as THREE from 'three';
 import { markDirty } from '../core/assets.js';
 import { COL } from '../core/geo.js';
+import { GRABEN } from '../garden/heute_reg.js'; // V48
 import { STRAUCHREG } from '../garden/trees.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBSTRAUCHREIN as R } from './gb_strauch_rein.js';
@@ -33,6 +35,18 @@ export const GBSTRAUCH = (() => {
       if (s.phase === undefined) s.phase = c[7] ?? null;
       c[7] = an ? (s.phase ?? undefined) : NIE;
     }
+  }
+  // V48: … and the earth somebody dug there: two planting holes and the heap beside them stood out of a boules court, a terrace, a floor
+  const ERDE = new Map(), // the thing's id → the nets under it
+    V = new THREE.Vector3();
+  function erde(id, P) {
+    const L = P ? GRABEN.L.filter(q => (q.m.getWorldPosition(V), R.abstand([V.x, -V.z], P) < q.r * 0.7)) : [];
+    if (!L.length && !ERDE.has(id)) return;
+    if (L.length) ERDE.set(id, L);
+    else ERDE.delete(id);
+    const zu = new Set([...ERDE.values()].flat());
+    for (const q of GRABEN.L) q.m.scale.setScalar(zu.has(q) ? 1e-4 : 1);
+    markDirty(true);
   }
   function setze(id, typ, P, o) {
     const a = P ? R.art(typ, GBKAT.typ(typ), o) : null,
@@ -73,6 +87,6 @@ export const GBSTRAUCH = (() => {
       }
     if (neu) markDirty(true);
   }
-  return { setze, weg: id => DA.get(id) || [], AUS, versetzt, wie: s => (AUS.has(s) ? M0.get(s) || null : null) };
+  return { setze, erde, weg: id => DA.get(id) || [], AUS, versetzt, wie: s => (AUS.has(s) ? M0.get(s) || null : null) };
 })();
 window.GBSTRAUCH = GBSTRAUCH;

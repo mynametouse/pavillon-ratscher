@@ -549,6 +549,7 @@ vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a
 vs/vs_strom_saum.js         # natur-strom … nettles and tufts at the foot of a wall make room for what is set there (VSSAUM)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
+gbau/gb_hinweis_rein.js     # V48 the adviser's remarks, one matter once with its places, pure (GBHINWEIS)
 gg/gg_zonen.js              # feat/garten-zonen the place finder: the field under the plan's outlines and draped over the terrain, follows the mode (GGZONEN)
 # feat/garten-ideen: whole gardens as ideas (after the mode gbau/gb_modus.js, which the live part asks)
 gbau/gb_ideen_gaerten.js    # natur-ideen ten gardens to feel at home in, by day and in the evening – data (GBGAERTEN)
@@ -1183,6 +1184,8 @@ render/blende.js            # natur-erleben one picture dissolves into the next:
 gg/gg_rundgang_rein.js      # natur-erleben „Rundgang“: what of a garden belongs together, where one stands to see it, how the camera moves, the hours – pure (GGRUNDREIN)
 gg/gg_rundgang.js           # natur-erleben … the finished garden shows itself: from the gate through a whole day into the night, then stay or go back (GGRUNDGANG)
 gg/gg_film_rein.js          # natur-erleben „Als Film sichern“: encoded pictures become an MP4 file, pure (GGFILMREIN)
+gg/gg_film_ton_rein.js      # natur-film which recorded sentence and which sound belongs to which picture of the walk, pure (GGFILMTONREIN)
+gg/gg_film_ton.js           # natur-film voice, music and the garden's sounds: while one walks, and worked out in one go for the film (GGFILMTON)
 gg/gg_film.js               # natur-erleben … the walk played once more and written picture by picture in the browser (GGFILM)
 gg/gg_hinein.js             # natur-erleben going in: coming down on foot takes its time and ends in a few steps one hears, plan and garden dissolve into each other, the first time in by the gate (GGHINEIN)
 gg/gg_tageslicht.js         # natur-erleben the planner opens in the finest light of its day, lent from the game's clock; it is given back on leaving (GGTAGLICHT)

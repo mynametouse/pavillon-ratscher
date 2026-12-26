@@ -17,9 +17,10 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - Am Ende steht das letzte Bild und fragt: **Hier bleiben** (man sitzt abends am schönsten Platz, die Bedienteile bleiben weg) · **Ein Jahr ansehen** · **Noch einmal** · **Zurück**.
 - **„Ein Jahr ansehen“:** derselbe Platz an acht Tagen von der Kirschblüte bis in den Januarschnee, die Kamera steht fast, nur das Jahr geht weiter; am letzten Abend gehen Feuer und Laternen im
   Schnee an – eine halbe Minute.
-- **„Als Film sichern“** (**seit V25b abgeschaltet**, `kann` in `gg/gg_film.js`; mit `?filmprobe=1` in der Adresse zum Ausprobieren an, V47; leiser Knopf am Ende des Rundgangs und des Jahres): Der Rundgang läuft noch einmal, so fein wie der Rechner zeichnen kann, und wird Bild für Bild in eine MP4-Datei geschrieben
-  (1280 Punkte breit, 30 Bilder je Sekunde, rund 30 MB), mit dem Namen des Gartens am Anfang und den Orten und Uhrzeiten. Zum Verschicken an alle, die keinen Rechner haben, um selbst hindurchzugehen.
-  Alles entsteht im eigenen Browser, nichts wird irgendwohin geschickt. Ohne Ton. Kann ein Browser das nicht, fehlt der Knopf.
+- **„Als Film sichern“** (seit V48 an; Pfeil in der Leiste des Rundgangs und drei Knöpfe an seinem Ende: „mit Stimme · nur Musik · ohne Ton“): Der Rundgang läuft noch einmal, so fein wie der Rechner
+  zeichnen kann, und wird Bild für Bild in eine MP4-Datei geschrieben (1280 × 720, 30 Bilder je Sekunde, rund 30 MB), mit dem Namen des Gartens am Anfang und den Orten und Uhrzeiten. Zum
+  Verschicken an alle, die keinen Rechner haben, um selbst hindurchzugehen. Alles entsteht im eigenen Browser, nichts wird irgendwohin geschickt, nichts kostet etwas. Kann ein Browser das nicht,
+  fehlen die Knöpfe. Einzelheiten: [natur-film.md](natur-film.md).
 - **Hineingehen:** Der Weg hinunter in den Garten dauert 1,65 s statt 0,6 s (gleich danach noch einmal: 0,95 s), führt über die Kronen statt hindurch, die Figur geht die letzten Schritte zu ihrem
   Platz, man hört sie auf dem Belag, der dort liegt, und der Klang des Gartens öffnet sich. Ein Klick oder eine Taste beendet es sofort.
 - **Gehen statt joggen:** Im Garten, den man plant, geht man die ersten drei Sekunden mit 1,65 m je Sekunde los und kommt erst auf längeren Wegen in den gewohnten Schritt (2,5 m je Sekunde, das sind
@@ -69,12 +70,8 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - **Film:** kostet nur, wenn man ihn sichert; die Seite zeichnet dann jedes Bild einzeln und so langsam wie nötig.
 
 ## Noch offen
-- **Der Film ist im Browser noch nie bis zur fertigen Datei gelaufen** (Stand 23.12., 09:50). Im Lauf 51281405407 begann er zu schreiben und meldete keinen Fehler, dann war die Zeit des Tests um. Der Test lässt
-  ihn jetzt von der Schleife der Seite selbst schreiben. Ohne Browser ist der ganze Weg einmal durchgespielt: der echte Code von Rundgang und Film mit Ersatz für Seite und Encoder und echten H.264-Bildern. Es kamen
-  1849 Bilder in 61,6 s heraus (das Jahr: 989 in 32,9 s), ffprobe liest beide Dateien ohne Fehler, Abbrechen und Verlassen mittendrin räumen auf. Offen bleibt, was nur ein Browser zeigt: sein Encoder und der
-  Bildinhalt. Soll der Knopf vorerst weg: in `gg/gg_film.js` `const kann = () => false;`.
-- Auf Falkos Laptop ist nichts davon gemessen: Bildrate im Rundgang, Dauer der Landung, der Film mit H.264 (der Browser der Tests schreibt nur VP9), das Warten auf Shader-Programme (im Test-Browser abgeschaltet).
-- Der Film hat keinen Ton. Die Geräusche entstehen beim Abspielen der Seite in Echtzeit, der Film aber nicht in Echtzeit – das ginge nur in einem zweiten Durchgang.
+- Auf Falkos Laptop gemessen (26.12.2026, Browserfenster 1036 × 548, Bildfaktor 1,5): Der Film von 61,6 s ist nach rund zwei Minuten fertig, H.264, 31,6 MB. Die Bildrate im Rundgang selbst und die Dauer der
+  Landung sind dort noch nicht gemessen.
 - Hohes Gras und Schilf bleiben im Januarschnee grün, das sieht man im Jahr (steht bei `blick`).
 - Hat ein Entwurf abends weder Feuer noch Licht, führt der Abend zum Wohnwagen von heute. Schöner wäre dort ein Vorschlag, eine Laterne hinzustellen.
 

@@ -1,5 +1,5 @@
 /* natur-fertigung: the router at work (one strip under the picture) and the sheet „Fertigung“ */
-body:is([data-ggfraese], [data-ggfweg], [data-ggfblock]) :is(#ggtop, #ggbib, #ggeig, #ggwerk, #gghebel, #gghin, #ggpop, #ggfertigung, #ggnur, #gg-ansicht-mini, #actrow, #geoattr, #topscale, #doorbtn, .gg-griff-schnell, .gg-sonne-pan, .gg-pan:not(#ggfraese, #ggfweg, #ggfblock)) { visibility: hidden !important; }
+body:is([data-ggfraese], [data-ggfweg], [data-ggfblock]) :is(#ggtop, #ggbib, #ggeig, #ggwerk, #gghebel, #gghin, #ggpop, #ggfertigung, #ggwb, #ggnur, #gg-ansicht-mini, #actrow, #geoattr, #topscale, #doorbtn, .gg-griff-schnell, .gg-sonne-pan, .gg-pan:not(#ggfraese, #ggfweg, #ggfblock)) { visibility: hidden !important; }
 :is(#ggfraese, #ggfweg, #ggfblock) { position: absolute; inset: 0; z-index: 60; background: none; border: 0; box-shadow: none; padding: 0; margin: 0; max-width: none; pointer-events: none; }
 :is(#ggfraese, #ggfweg, #ggfblock)[hidden] { display: none; }
 :is(#ggfraese, #ggfweg, #ggfblock) .ggf-buehne { position: absolute; inset: 0; pointer-events: auto; cursor: grab; touch-action: none; }

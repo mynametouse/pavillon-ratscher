@@ -35,6 +35,7 @@ import { FWBAU } from '../fert/fert_werkstatt_bau.js';
 import { GGFKETTE as K } from './gg_fertigung_kette.js';
 import { GGWERK } from './gg_werkstatt.js';
 import { GGANSICHT } from './gg_ansicht.js';
+import { GGAR } from './gg_ansicht_rein.js';
 import { GGVOR } from './gg_vor.js';
 export const GGWB = (() => {
   const { max, round, hypot } = Math,
@@ -408,9 +409,48 @@ export const GGWB = (() => {
       h = R * Math.sin(el * D2R);
     return GGVOR.hin({ v: [x + Math.cos(a) * s, y - Math.sin(a) * s, z, hypot(q, h), Math.atan2(h, q) / D2R, Math.atan2(dx, dy) / D2R] }); // prettier-ignore
   }
+  // V48: a tree of this draft may stand in the yard, just before the hall (in Falko's garden one did): from which side does one see it best, near the one that is
+  // meant? degrees to turn
+  function drehe([x, y, z, r, el, az]) {
+    let W = null;
+    try {
+      W = window.GGRUNDGANG.lies();
+    } catch (e) {
+      /* without the tour: as it is meant */
+    }
+    if (!W) return 0;
+    const RAD = Math.PI / 180,
+      Z = FWERKST.umriss(S.E.W).flatMap(([x0, x1, y0, y1]) =>
+        [
+          [x0, y0],
+          [x1, y0],
+          [x1, y1],
+          [x0, y1],
+          [(x0 + x1) / 2, (y0 + y1) / 2],
+        ].flatMap(q => {
+          const [a, b] = LAGE.nach(...q),
+            g = W.boden(a, b);
+          return [
+            [a, b, g + 1.4],
+            [a, b, g + 2.8],
+          ];
+        })
+      );
+    let best = [2, 0];
+    for (const d of [0, 10, -10, 20, -20, 30, -30, 42, -42, 56, -56]) {
+      const a = (az + d) * RAD,
+        c = r * Math.cos(el * RAD),
+        [ex, ey] = LAGE.nach(x + Math.sin(a) * c, y + Math.cos(a) * c),
+        e = [ex, ey, W.boden(ex, ey) + z + r * Math.sin(el * RAD)],
+        zu = Z.filter(q => W.kronen.some(k => GGAR.durchKrone(e, q, k))).length / Z.length + Math.abs(d) / 400;
+      if (zu < best[0]) best = [zu, d];
+    }
+    return best[1];
+  }
   function blick(i) {
     const B = blicke()[i];
     if (!B) return false;
+    if (B.v && i < 2) B.v[5] += drehe(B.v);
     S.blick = i;
     S.auf = !!B.auf;
     if (B.f) GGVOR.augen(true);

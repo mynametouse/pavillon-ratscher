@@ -193,27 +193,33 @@ with lib.browser() as b:
         for _ in range(12):
             if E('GGRUNDGANG.S.schluss'): break
             pg.keyboard.press('ArrowRight'); steps(2)
-        kn = J("(b => ({ da: !!b && b.getClientRects().length > 0, t: b && b.textContent }))(document.querySelector('#ggrund [data-gr=film]'))")
-        if not E('GGFILM.kann()'): # (V25b: switched off until a browser has been seen to write it to the end – gg/gg_film.js)
-            ck('the film is switched off: the walk ends without a button for it, and start() does nothing', bool(E('GGRUNDGANG.S.schluss')) and not kn['da'] and E('GGFILM.start().then(r => r === false && !GGFILM.an)'), json.dumps(kn, ensure_ascii=False)); lib.page_shot(pg, OUT, 'f_a_schluss'); return
-        ck('at the end of the walk stands „Als Film sichern“', kn['da'] and kn['t'] == 'Als Film sichern', json.dumps([kn, E('GGFILM.kann()')], ensure_ascii=False)); lib.page_shot(pg, OUT, 'f_a_schluss')
-        pg.click('#ggrund [data-gr=film]', timeout=60000); t0 = time.time()
+        kn = J("[...document.querySelectorAll('#ggrund [data-gr^=\"film:\"]')].filter(b => b.getClientRects().length).map(b => b.textContent)")
+        ck('at the end of the walk stands „Als Film sichern“: with a voice, music only, silent', E('GGFILM.kann()') and kn == ['mit Stimme', 'nur Musik', 'ohne Ton'], json.dumps([kn, E('GGFILM.kann()')], ensure_ascii=False)); lib.page_shot(pg, OUT, 'f_a_schluss')
+        # V48: what is said and heard, worked out as for a file: the garden by its name, the voice over the rest, never two sentences at once
+        B = json.loads(E('''(async () => { const F = GGRUNDGANG.S.film, B = await GGFILMTON.mische(F, Object.assign({ stimme: true }, GGRUNDGANG.woran())), M = await GGFILMTON.mische(F, { stimme: false }), U = await GGFILMTON.mische(F, Object.assign({ stimme: true, unter: true }, GGRUNDGANG.woran())), g = F.reduce((s, q) => s + q.t, 0);
+          const laut = (b, a, z) => { const x = b.getChannelData(0).subarray(Math.round(a * 48000), Math.round(z * 48000)); let s = 0; for (const v of x) s += v * v; return Math.sqrt(s / Math.max(1, x.length)); };
+          return JSON.stringify({ ganz: g, s: B.duration, plan: B.plan.map(q => [q.id, q.t, q.d]), worte: B.plan.map(q => +laut(B, q.t + 0.1, q.t + q.d - 0.1).toFixed(3)), musik: +laut(M, 6, 12).toFixed(4), ende: +laut(B, g - 0.15, g).toFixed(4), unter: B.plan.map(q => +laut(U, q.t + 0.1, q.t + q.d - 0.1).toFixed(4)) }); })().catch(e => JSON.stringify({ fehler: String(e) }))''')); print('      sound', json.dumps(B, ensure_ascii=False), flush=True)
+        P = B.get('plan') or []
+        ck('its sound: the garden by its name first, at least four sentences, none into another, each at least 18 dB over music, birds and fire (Falko: „nicht lauter als die Stimme“), silence at the end', not B.get('fehler') and abs(B['s'] - B['ganz']) < 0.1 and len(P) >= 4 and P[0][0] == 'n-abendgarten' and all(a[1] + a[2] + 0.5 < b[1] for a, b in zip(P, P[1:])) and min(B['worte']) > 0.04 and B['musik'] > 0.02 and all(u * 7.9 < w for u, w in zip(B['unter'], B['worte'])) and B['ende'] < 0.01, json.dumps(B, ensure_ascii=False)[:500])
+        # (three pictures of the walk are enough here: a picture takes seconds in this browser. The whole was seen on Falko's laptop, 26.12.2026: 62 s in two minutes)
+        E("(() => { const F = GGRUNDGANG.S.film.slice(0, 3); F[2] = Object.assign({}, F[2], { ende: true }); GGRUNDGANG.S.film = F; return 0; })()")
+        pg.click('#ggrund [data-gr="film:stimme"]', timeout=60000); t0 = time.time()
         while time.time() - t0 < 20 and not E('GGFILM.an'): time.sleep(0.2)
         ck('a click begins to write it', E('GGFILM.an') and E("document.querySelector('#ggrund .gr-film').getClientRects().length > 0"), E("document.querySelector('#ggrund .gr-film').textContent"))
         lib.page_shot(pg, OUT, 'f_b_schreibt')
         # the page's own loop writes it, as on a real computer – only nearly two seconds of the film a picture instead of a thirtieth, because a picture takes that long here
-        E('window.__eile = 1; KERN.tick(() => { const S = GGRUNDGANG.S; if (window.__eile && GGFILM.an && !S.halt && !S.schluss) S.t += 1.9; }, "test/film"); window.FREEZE = false; 0'); t0 = time.time(); st = []
+        E('window.__eile = 1; KERN.tick(() => { const S = GGRUNDGANG.S; if (window.__eile && GGFILM.an && !S.halt && !S.schluss) S.t += 1.4; }, "test/film"); window.FREEZE = false; 0'); t0 = time.time(); st = []
         while time.time() - t0 < 420 and E('GGFILM.an'): time.sleep(3); st.append(round(E('GGFILM.anteil'), 2))
         E('window.__eile = 0; window.FREEZE = true; 0'); print('      how far, every three seconds', st, flush=True)
-        f = J("GGFILM.letzter && { name: GGFILM.letzter.name, mb: GGFILM.letzter.mb, s: GGFILM.letzter.s, codec: GGFILM.letzter.codec, bilder: GGFILM.letzter.bilder }"); print('      film', json.dumps(f, ensure_ascii=False), round(time.time() - t0), 's', flush=True)
-        ck('the film is written: a minute, named after the garden', bool(f) and f['name'] == 'Abendgarten.mp4' and 50 < f['s'] < 70 and f['bilder'] > 25, json.dumps(f, ensure_ascii=False))
+        f = J("GGFILM.letzter && { name: GGFILM.letzter.name, mb: GGFILM.letzter.mb, s: GGFILM.letzter.s, codec: GGFILM.letzter.codec, bilder: GGFILM.letzter.bilder, ton: GGFILM.letzter.ton }"); print('      film', json.dumps(f, ensure_ascii=False), round(time.time() - t0), 's', flush=True)
+        ck('the film is written, named after the garden', bool(f) and f['name'] == 'Abendgarten.mp4' and 15 < f['s'] < 35 and f['bilder'] > 10, json.dumps(f, ensure_ascii=False))
         if not f: E('GGRUNDGANG.ende(false); 0'); steps(6); return
         v = json.loads(E('''(async () => { const v = document.createElement('video'), c = document.createElement('canvas'); v.muted = true; v.src = URL.createObjectURL(GGFILM.letzter.blob); await new Promise((r, x) => { v.onloadedmetadata = r; v.onerror = () => x(new Error('video ' + (v.error && v.error.message))); });
-          const o = { s: v.duration, w: v.videoWidth, h: v.videoHeight, hell: [] }; c.width = 64; c.height = 32; for (const t of [5, 20, 50]) { v.currentTime = t; await new Promise(r => { v.onseeked = r; }); const q = c.getContext('2d'); q.drawImage(v, 0, 0, 64, 32); const d = q.getImageData(0, 0, 64, 32).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; o.hell.push(Math.round(s / 64 / 32 / 3)); }
+          const o = { s: v.duration, w: v.videoWidth, h: v.videoHeight, hell: [] }; c.width = 64; c.height = 32; for (const t of [3, 9, 15]) { v.currentTime = t; await new Promise(r => { v.onseeked = r; }); const q = c.getContext('2d'); q.drawImage(v, 0, 0, 64, 32); const d = q.getImageData(0, 0, 64, 32).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; o.hell.push(Math.round(s / 64 / 32 / 3)); }
           return JSON.stringify(o); })().catch(e => JSON.stringify({ fehler: String(e) }))''')); print('      played back', json.dumps(v), flush=True)
-        ck('a player opens it: its length, its size, pictures in it', not v.get('fehler') and abs(v['s'] - f['s']) < 1.6 and v['w'] == 1280 and min(v['hell']) > 12, json.dumps(v))
+        ck('a player opens it: its length, its size, pictures in it', not v.get('fehler') and abs(v['s'] - f['s']) < 1.6 and [v['w'], v['h']] == [1280, 720] and min(v['hell']) > 12, json.dumps(v))
         d = E("(async () => { const b = new Uint8Array(await GGFILM.letzter.blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); })()"); import base64; open(os.path.join(OUT, 'f_abendgarten.mp4'), 'wb').write(base64.b64decode(d))
-        ck('afterwards one is asked again, and told where the film lies', E('GGRUNDGANG.S.schluss') and 'Abendgarten.mp4' in E("document.querySelector('#ggrund .gr-schluss p').textContent"), E("document.querySelector('#ggrund .gr-schluss p').textContent")); lib.page_shot(pg, OUT, 'f_c_gesichert')
+        ck('afterwards one is asked again, and told where the film lies – and that it is silent, where the browser writes no sound', (bool(f['ton']) or 'stumm' in E("document.querySelector('#ggrund .gr-schluss p').textContent")) and E('GGRUNDGANG.S.schluss') and 'Abendgarten.mp4' in E("document.querySelector('#ggrund .gr-schluss p').textContent"), E("document.querySelector('#ggrund .gr-schluss p').textContent")); lib.page_shot(pg, OUT, 'f_c_gesichert')
         E("GGRUNDGANG.ende(false); 0"); steps(6)
 
     # „Ein Jahr ansehen“: the same place from April to the snow

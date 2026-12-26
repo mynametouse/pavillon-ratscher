@@ -1,0 +1,42 @@
+# Ein Film vom eigenen Garten (V48)
+
+> Falko, 26.12.2026, 11:06: „Wie aufwendig ist es später, solche Vorstellungsvideos zu erstellen je fertigen Garten oder Werkstatt und so weiter, gibt es eine Möglichkeit, das direkt im Spiel ohne
+> weitere Credits zu erstellen oder aus automatischem Rundgang mit Szenen?“ 11:10: „Und wir können die Filme optional mit Stimme danach auch speichern und z. B. per WhatsApp schicken oder bei
+> YouTube hochladen?“ 11:01: „Bitte darauf achten, dass die Hintergrundgeräusche nicht lauter sind als die Stimme.“
+
+Jeder Garten, der im Planer steht, wird auf Knopfdruck ein Film von einer Minute: Der „Rundgang“ ([natur-erleben.md](natur-erleben.md)) sucht die Plätze selbst, Hans sagt, was man sieht, dazu leise
+Gitarre, Vögel, Bach, Grillen und Feuer. Er entsteht im Browser und kostet nichts.
+
+## Wo man es findet
+- „Was ist neu?“ → „Ein Film von eurem Garten“, oder der Knopf „Rundgang“ unter einem fertigen Garten und im Fenster „Werkzeuge“, Gruppe „Ansehen“.
+- In der Leiste unten rechts: die Sprechblase schaltet die Stimme aus und an (der Planer merkt es sich), der Pfeil nach unten führt zum Sichern.
+- Am Ende des Rundgangs und des Jahres: „Als Film sichern: mit Stimme · nur Musik · ohne Ton“. Das Schreiben dauert auf Falkos Laptop rund doppelt so lange wie der Film; das Fenster bleibt so lange vorn.
+
+## Was gesagt wird
+- `gg/gg_film_ton_rein.js` (GGFILMTONREIN, ohne Browser geprüft) wählt zu jedem Bild einen Satz aus 45 fertigen: den Namen des Gartens (elf fertige Gärten haben einen eigenen Satz, ein eigener Entwurf
+  heißt „Herein in den Garten“), was dort steht (Hängematte, langer Tisch, Teich, Bach, Hochbeet, Rosenbogen, Sauna, Glashaus, Werkstatt …), das Licht, das Feuer, die Sterne. Kein Satz kommt zweimal,
+  keiner läuft über sein Bild hinaus, zwischen zweien ist mindestens eine halbe Sekunde Luft. Passt keiner, sagt Hans nichts.
+- Steht nur der Garten von heute da, verspricht er nichts („So ist es heute“).
+- Die Sätze sind einmal aufgenommen (`tools/film/rundgang_ton.py`, Datei `viz3/extra/natur-film/dist/film/ton/stimme.mp3` mit den Zeiten in `stimme.json`): 28 neue und 17 aus den drei Filmen von V47.
+
+## Ton
+- `gg/gg_film_ton.js` (GGFILMTON): für den Film wird alles in einem Zug gemischt (`OfflineAudioContext`, 0,7 s für eine Minute) und mit dem AAC-Encoder des Browsers geschrieben; `gg/gg_film_rein.js` legt
+  die Tonspur zwischen die Bilder. Ist der Encoder nicht da, wird der Film stumm, und die Seite sagt es.
+- **Die Stimme steht mindestens 20 dB über allem anderen** (gemessen an elf Sätzen im Abendgarten: 20 bis 30 dB). Musik und Garten gehen vor jedem Satz herunter und kommen danach zurück. Während man selbst
+  hindurchgeht, macht dasselbe `audio.platz` für Vögel, Wind, Schritte und Musik des Spiels.
+- Nichts wird vorher geladen: 3 MB, wenn jemand den Rundgang mit Stimme beginnt oder einen Film sichert.
+
+## Bild
+- 1280 × 720 (16:9), die Mitte dessen, was das Fenster zeigt: so zeigen es YouTube, WhatsApp und jeder Fernseher ohne Balken.
+- Was man in der Hand trägt, ist im Rundgang nicht im Bild (auf Falkos Laptop hing sein Brett in jedem Bild).
+
+## Weitergeben
+- WhatsApp: als „Dokument“ schicken, dann bleibt die Schärfe. YouTube: nur privat oder nicht gelistet und mit „elevenlabs.io“ im Titel (freies Kontingent der Stimme, nicht für Werbung). Mit „nur Musik“ gilt
+  das nicht; die Musik „Fresh Air“ (Kevin MacLeod, CC BY 4.0) nennt der Film selbst in seinem letzten Bild.
+
+## Quellen
+- Stimme „Hans“, ElevenLabs, freies Monatskontingent. Musik: Kevin MacLeod, „Fresh Air“ (incompetech.com), CC BY 4.0. Vögel, Grillen, Feuer, Bach: aus dem Klang des Gartens (`docs/features/natur-klang.md`).
+
+## Offen
+- Dasselbe für die Werkstatt (Halle, „Vom Block zum Brett“).
+- Hans kennt nur, was er einmal gesagt hat: neue Dinge im Katalog brauchen einen neuen Satz (oder er schweigt dort).

@@ -53,7 +53,8 @@ export const HELD = (() => {
     setSize() {},
     dispose() {},
     render(r, wb, rb) {
-      if ((!H.obj && !H.fp) || H.away || H.ohne.size) return; // H.fp: arms in first person with nothing in the hand (feat/zombie, zombie/z_fp.js)
+      // (V48: from above, in the planner's bird's-eye view, nobody carries anything before the camera – a board hung in Falko's pictures there)
+      if ((!H.obj && !H.fp) || H.away || H.ohne.size || P.mode !== 'walk') return; // H.fp: arms in first person with nothing in the hand (feat/zombie, zombie/z_fp.js)
       const ac = r.autoClear;
       r.autoClear = false;
       r.setRenderTarget(this.renderToScreen ? null : rb);

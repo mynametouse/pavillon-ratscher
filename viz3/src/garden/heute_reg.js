@@ -21,6 +21,8 @@ import { GSEATS } from './garten_kit.js';
 
 export const HEUTE = new Map();
 window.HEUTE = HEUTE;
+// V48: the dug earth of today, a net each with its reach in metres [{ m, r }] – it goes where something is laid or built over it (gbau/gb_strauch.js)
+export const GRABEN = { L: [] };
 let A = null;
 const V = new THREE.Vector3();
 export function heuteAn(key, name, o = {}) {

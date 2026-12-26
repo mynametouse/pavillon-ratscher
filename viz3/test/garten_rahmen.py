@@ -283,7 +283,7 @@ with lib.browser() as b:
         # a sauna close to the boundary: the adviser has something to say
         E("(() => { const B = GPLAN.site().boundary, c = B.reduce((s, p) => [s[0] + p[0] / B.length, s[1] + p[1] / B.length], [0, 0]), m = [(B[0][0] + B[1][0]) / 2, (B[0][1] + B[1][1]) / 2], d = Math.hypot(c[0] - m[0], c[1] - m[1]); return GBAU.add('sauna', m[0] + ((c[0] - m[0]) / d) * 1.6, m[1] + ((c[1] - m[1]) / d) * 1.6, {}); })()")
         settle(6); time.sleep(0.5); settle(3)
-        h = J("[GG.hinweise().length, document.querySelector('#ggtop [data-gg=hinweise]').textContent]")
+        h = J("[GG.hinweisGruppen().length, document.querySelector('#ggtop [data-gg=hinweise]').textContent]")  # (V48: one matter once, its places behind it)
         pg.click('#ggtop [data-gg=hinweise]'); raf()
         nh = E("document.querySelectorAll('#ggpop .gg-hl li').length")
         ck('the adviser\'s chip counts warnings and hints of buildings and plants; its window lists them', h[0] >= 1 and str(h[0]) in h[1] and nh == h[0], f'{h} {nh}')

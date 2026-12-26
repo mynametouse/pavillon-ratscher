@@ -254,7 +254,7 @@ with lib.browser() as b:
                 tafel.append([w['id'], auf, m['zu']])
                 if schlecht(m) and not ganz: rot.append([w['id'], schlecht(m)])
                 if w['id'] == 'hinweise':
-                    hz = J("[GG.hinweise().length, [...document.querySelectorAll('#ggpop .gg-hl li')].filter(e => e.getClientRects().length && e.offsetHeight > 12).length]")
+                    hz = J("[GG.hinweisGruppen().length, [...document.querySelectorAll('#ggpop .gg-hl li')].filter(e => e.getClientRects().length && e.offsetHeight > 12).length]")
                     ck('the adviser\'s window shows as many lines as the bar says there are', hz[0] >= 1 and hz[0] == hz[1], json.dumps(hz))
                 if m['zu'] > 0.62 and not ganz and 'ggneu' not in auf: rot.append([w['id'], 'covers', m['zu']])
                 # Esc: as often as it takes to close what was opened (a window may have a step of its own first), never the menu of the game

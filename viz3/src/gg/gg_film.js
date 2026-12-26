@@ -1,7 +1,7 @@
 // ===================== natur-erleben 7: „Als Film sichern“ – the walk as a file one can send (GGFILM) =====================
 // At the end of the walk (gg/gg_rundgang.js) one click plays it once more, slowly and as finely as the machine can draw, and writes every picture into an MP4 file:
 // a minute of one's own garden for whoever has no computer to walk through it on. Everything happens in this browser, nothing is sent anywhere.
-//   GGFILM.kann()    can this browser do it (WebCodecs)? At present switched off, see below    GGFILM.start()    .halt()    stops and forgets it
+//   GGFILM.kann()    can this browser do it (WebCodecs)?    GGFILM.start('stimme' | 'musik' | 'stumm')    .halt()    stops and forgets it
 //   GGFILM.an        is it writing?                          GGFILM.bild()    the page's loop calls it after each picture drawn (game/game.js)
 //   GGFILM.anteil    0 … 1                                    GGFILM.letzter   { name, mb, s, codec, blob } the last one written
 // The film's own time runs while it writes: a thirtieth of a second a picture, whatever the picture took (game/game.js asks GGFILM.an for that).
@@ -9,17 +9,18 @@ import { cv } from '../game/input.js';
 import { KERN } from '../core/kern.js';
 import { PROGRAMME } from '../render/programme.js';
 import { GGFILMREIN } from './gg_film_rein.js';
+import { GGFILMTON } from './gg_film_ton.js';
 import { GGRUNDGANG } from './gg_rundgang.js';
 export const GGFILM = (() => {
   const JE = 30, // pictures in a second
-    BREIT = 1280;
+    // V48: sixteen to nine, what YouTube, WhatsApp and every television show without bars – the middle of what the window shows
+    BREIT = 1280,
+    HOCH = 720;
   const S = { an: false, n: 0, letzter: null };
   const G = GGRUNDGANG.S;
-  // switched off (V25b, 23.12.2026): no browser has yet been seen to write it to the end – twice in the tests there was no file after seven minutes. The button at the end
-  // of the walk goes with it (gg/gg_rundgang.js). Once it is proven: typeof VideoEncoder === 'function' && typeof VideoFrame === 'function'
-  // ?filmprobe=1 switches it on for one visit: that is how it is seen through on a real machine first (V47, 26.12.2026)
-  const PROBE = /[?&]filmprobe\b/.test(window.location ? window.location.search : '');
-  const kann = () => PROBE && typeof VideoEncoder === 'function' && typeof VideoFrame === 'function';
+  // (V48: seen through on Falko's laptop on 26.12.2026 – 62 seconds in two minutes, 32 MB, H.264 – and switched on since. It had been off after V25b, because the
+  // browser of the tests, which draws without a graphics card, was never done in seven minutes.)
+  const kann = () => typeof VideoEncoder === 'function' && typeof VideoFrame === 'function';
   // the numbers of ITU-T H.273 for what the encoder names
   const FARBE = { bt709: 1, bt470bg: 5, smpte170m: 6, 'iec61966-2-1': 13, bt2020: 9, 'bt2020-ncl': 9 };
   const sst = (a, b, x) => {
@@ -45,10 +46,11 @@ export const GGFILM = (() => {
     c.height = h;
     return c;
   };
-  async function start() {
+  // ton: 'stimme' (voice, music, garden), 'musik' (without the voice), 'stumm'
+  async function start(ton = 'stimme') {
     if (S.an || !kann() || !GGRUNDGANG.an || !G.film.length) return false;
     const w = BREIT,
-      h = Math.max(2, Math.round((w * cv.height) / cv.width / 2) * 2),
+      h = HOCH,
       c = await art(w, h);
     if (!c || !GGRUNDGANG.an) return false;
     const ab = [];
@@ -76,8 +78,19 @@ export const GGFILM = (() => {
       schrift: getComputedStyle(document.body).getPropertyValue('--f-display').trim() || 'serif',
       klein: getComputedStyle(document.body).getPropertyValue('--f-body').trim() || 'sans-serif',
       name: GGRUNDGANG.name(),
+      ton,
+      klang: null,
+      dank: '',
     };
     const M = A;
+    // the sound is worked out beside the pictures: it needs no picture, only the plan
+    if (ton !== 'stumm')
+      M.klang = GGFILMTON.kann()
+        .then(ja =>
+          ja ? GGFILMTON.mische(G.film, Object.assign({ stimme: ton === 'stimme' }, GGRUNDGANG.woran())) : null
+        )
+        .then(B => (B && M === A ? ((M.dank = GGFILMTON.dank(ton === 'stimme')), GGFILMTON.kodiere(B)) : null))
+        .catch(e => (console.warn('gg/gg_film: sound', e), null));
     enc = new VideoEncoder({
       output: (k, meta) => {
         if (M !== A) return;
@@ -134,7 +147,9 @@ export const GGFILM = (() => {
     const { w, h } = A,
       r = A.roh.getContext('2d');
     r.globalAlpha = 1;
-    r.drawImage(cv, 0, 0, w, h);
+    const sw = Math.min(cv.width, (cv.height * w) / h),
+      sh = Math.min(cv.height, (cv.width * h) / w);
+    r.drawImage(cv, (cv.width - sw) / 2, (cv.height - sh) / 2, sw, sh, 0, 0, w, h);
     const lang = q.tag || q.steht ? 1.5 : 1.1;
     if (G.i > 0 && G.t < lang) {
       r.globalAlpha = 1 - sst(0, lang, G.t);
@@ -181,6 +196,8 @@ export const GGFILM = (() => {
       m = q.tag || q.vorher || q.steht ? '' : GGRUNDGANG.uhr(q.min);
     zeile(q.name, w * 0.034, h * (m ? 0.905 : 0.935), h * 0.056, A.schrift, k);
     zeile(q.name ? m : '', w * 0.034, h * 0.945, h * 0.026, A.klein, k * 0.9);
+    // whom the music and the voice come from, under the last picture
+    if (A.dank) zeile(A.dank, w / 2, h * 0.972, h * 0.021, A.klein, 0.85 * sst(A.ganz - 5.4, A.ganz - 4.6, t), true);
   }
   async function fertig() {
     const M = A;
@@ -190,6 +207,7 @@ export const GGFILM = (() => {
     } catch (e) {
       return void halt('Der Film ist nicht gelungen – bitte noch einmal versuchen.');
     }
+    const klang = await M.klang;
     if (M !== A) return;
     const B = M.bilder.sort((a, b) => a.t - b.t);
     // how long each stands: until the next one (the last as long as the one before it)
@@ -202,6 +220,7 @@ export const GGFILM = (() => {
           conf: M.art === 'avc1' ? M.conf : [0, 40, 8],
           farbe: M.farbe,
           bilder: B,
+          ton: klang,
         }),
         { type: 'video/mp4' }
       ),
@@ -212,6 +231,7 @@ export const GGFILM = (() => {
       s: +M.ganz.toFixed(1),
       codec: M.codec,
       bilder: B.length,
+      ton: klang ? klang.stuecke.length : 0,
       blob,
     };
     weg();
@@ -229,7 +249,8 @@ export const GGFILM = (() => {
     }, 180e3);
     GGRUNDGANG.filmen(
       false,
-      `Gesichert: „${name}“, ${Math.max(1, Math.round(blob.size / 1e6))} MB. Du findest ihn bei deinen Downloads.`
+      `Gesichert: „${name}“, ${Math.max(1, Math.round(blob.size / 1e6))} MB. Du findest ihn bei deinen Downloads.` +
+        (M.ton !== 'stumm' && !klang ? ' Er ist stumm: Dieser Browser kann keinen Ton schreiben.' : '')
     );
     KERN.emit('ggfilm', { an: false, name });
   }

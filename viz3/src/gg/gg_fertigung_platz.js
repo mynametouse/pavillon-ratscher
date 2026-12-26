@@ -14,6 +14,7 @@ import { markDirty } from '../core/assets.js';
 import { BUILD } from '../core/geo.js';
 import { P, floorAt } from '../game/walkable.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
+import { GARAGE } from '../garden/garage.js'; // V48
 import { GBAU } from '../gbau/gb_modus.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -406,6 +407,13 @@ export const GGFPLATZ = (() => {
   }
   for (const e of ['gg:auswahl', 'gbau:ansicht', 'gg:flug', 'werk:platz', 'gbau:geaendert'])
     KERN.on(e, () => offen && setTimeout(dach, 30));
+  // V48: … and while „Vom Block zum Brett“ plays, from wherever it was begun: from „Was ist neu?“ one saw the hall's roof from above and nobody at work. Its boards and
+  // the garage beside it as well, as the area „Werkstatt“ has them (gg/gg_werkbereich.js, which closes them itself while it is there)
+  KERN.on('fertigung:block', ({ an }) => {
+    const L = an ? GBAU.state.items.filter(it => it.typ === 'werkschuppen').map(it => it.id) : [];
+    if (window.GGWERK) window.GGWERK.oeffneDach('block', L, true);
+    if (an ? L.length : !(window.GGWB && window.GGWB.an)) GARAGE.offen(!!L.length, !!L.length);
+  });
   KERN.tick(dt => flug(dt), 'gg/gg_fertigung_platz');
   // something was moved or taken back: the line follows or goes
   let spaeter = 0;

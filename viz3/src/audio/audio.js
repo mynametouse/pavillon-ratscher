@@ -97,9 +97,20 @@ export const audio = (() => {
   });
   const VOLS = SAVE.get(KVOL);
   // squared: the slider's middle sounds like half as loud
+  // V48: somebody tells what one sees (gg/gg_film_ton.js): birds, wind, steps and music make room for him, 0 … 1 of their loudness; the voices stay. Falko,
+  // 26.12.2026: „Bitte darauf achten, dass die Hintergrundgeräusche nicht lauter sind als die Stimme.“
+  const NEBEN = new Set(['umgebung', 'effekte', 'musik']);
+  let raum = 1;
+  function platz(k) {
+    if (raum === k) return;
+    raum = k;
+    if (!UV || !ctx) return;
+    for (const n of NEBEN) UV[n].gain.setTargetAtTime(VOLS[n] * VOLS[n] * k, ctx.currentTime, k < 1 ? 0.1 : 0.45);
+  }
   function applyVols() {
     if (!UV || !ctx) return;
-    for (const k of Object.keys(UV)) UV[k].gain.setTargetAtTime(VOLS[k] * VOLS[k], ctx.currentTime, 0.05);
+    for (const k of Object.keys(UV))
+      UV[k].gain.setTargetAtTime(VOLS[k] * VOLS[k] * (NEBEN.has(k) ? raum : 1), ctx.currentTime, 0.05);
     if (natIn) natIn.gain.setTargetAtTime(VOLS.natur * VOLS.natur, ctx.currentTime, 0.05); // natur-klang
   }
   let mufF = null,
@@ -924,6 +935,7 @@ export const audio = (() => {
       applyVols();
     },
     vols: () => ({ ...VOLS }),
+    platz, // V48
     // what a sound outside the graph (the browser's speech) should be multiplied by: everything × voices, 0 when the sound is off
     voiceLevel: () => (opt.sound ? VOLS.gesamt * VOLS.stimmen : 0),
     ctxTime: () => (ctx ? ctx.currentTime : 0),

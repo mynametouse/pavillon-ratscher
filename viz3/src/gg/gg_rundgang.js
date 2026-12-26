@@ -14,6 +14,7 @@ import { $, cam, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { COL } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
+import { SAVE } from '../core/save.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { sunDir } from '../garden/env.js';
@@ -24,7 +25,7 @@ import { CAMSET, FAR0, GGCAM } from '../game/camera.js';
 import { CAM3, go, opt } from '../game/player.js';
 import { floorAt, P, phOk, toWorld } from '../game/walkable.js';
 import { HUD } from '../game/hud.js';
-import { PLAY } from '../game/play.js';
+import { HELD, PLAY } from '../game/play.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { WETTER } from '../wetter/wetter.js';
@@ -39,6 +40,7 @@ import { GGABEND } from './gg_dinge_abend.js';
 import { GGSONNE } from './gg_sonne.js';
 import { GGVTASTEN } from './gg_verweilen_tasten.js';
 import { GGVERWEILEN } from './gg_verweilen.js';
+import { audio } from '../audio/audio.js'; // natur-film
 import { GGMUSIK } from './gg_musik.js';
 import { GGRUNDREIN } from './gg_rundgang_rein.js';
 export const GGRUNDGANG = (() => {
@@ -56,6 +58,16 @@ export const GGRUNDGANG = (() => {
     sitzt: 0, // s left to have sat down after „Hier bleiben“, the tools wait so long
     n: 0,
   };
+  // natur-film (V48): does somebody speak while one walks? (gg/gg_film_ton.js)
+  const KEY = 'pav-gg-rundgang-v1';
+  if (!SAVE.keys().some(k => k.key === KEY))
+    SAVE.key(KEY, { owner: 'Rundgang: mit Stimme', kind: 'json', def: null, check: v => !!v && typeof v === 'object' });
+  let STIMME = true;
+  try {
+    STIMME = (SAVE.get(KEY) || {}).stimme !== false;
+  } catch (e) {
+    /* a closed store: with the voice */
+  }
   const safe = (fn, d) => {
     try {
       return fn();
@@ -234,6 +246,10 @@ export const GGRUNDGANG = (() => {
     los: '<path d="M7 4.5l8 5.5-8 5.5z"/>',
     vor: '<path d="M8 4.5l6 5.5-6 5.5"/>',
     aus: '<path d="M5 5l10 10M15 5L5 15"/>',
+    stimme:
+      '<path d="M3.500 4.500h13v8.500h-7l-3.500 3v-3h-2.500z"/><path d="M7 8.800h.1M10 8.800h.1M13 8.800h.1" stroke-width="2.200"/>',
+    still: '<path d="M3.500 4.500h13v8.500h-7l-3.500 3v-3h-2.500z" opacity=".55"/><path d="M4 17.500 16.500 3"/>',
+    datei: '<path d="M10 3v9.500M6.200 9 10 12.700 13.800 9M4 16.500h12"/>',
   };
   const ic = k =>
     `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
@@ -247,13 +263,16 @@ export const GGRUNDGANG = (() => {
       '<div class="gr-leiste" role="toolbar" aria-label="Rundgang"><div class="gr-weg" aria-hidden="true"></div>' +
       `<button type="button" data-gr="pause" aria-label="Anhalten" title="Anhalten (Leertaste)">${ic('pause')}</button>` +
       `<button type="button" data-gr="vor" aria-label="Weiter" title="Zum nächsten Bild (→)">${ic('vor')}</button>` +
+      `<button type="button" data-gr="stimme"></button>` +
+      `<button type="button" data-gr="sichern" aria-label="Als Film sichern" title="Als Film sichern: eine Datei zum Verschicken">${ic('datei')}</button>` +
       `<button type="button" data-gr="aus" aria-label="Beenden" title="Rundgang beenden (Esc)">${ic('aus')}</button></div>` +
       '<div class="gr-schluss" role="dialog" aria-label="Ende des Rundgangs" hidden><h2></h2><p></p><div>' +
       '<button type="button" class="gr-haupt" data-gr="bleiben">Hier bleiben</button>' +
       '<button type="button" data-gr="jahr" title="Derselbe Platz von April bis in den Schnee">Ein Jahr ansehen</button>' +
       '<button type="button" data-gr="noch">Noch einmal</button>' +
       '<button type="button" data-gr="zurueck">Zurück</button></div>' +
-      '<button type="button" class="gr-leise" data-gr="film" title="Eine Datei zum Verschicken, sie entsteht in deinem Browser">Als Film sichern</button></div>' +
+      '<p class="gr-sichern" title="Eine MP4-Datei zum Verschicken. Sie entsteht in deinem Browser und kostet nichts."><span>Als Film sichern</span>' +
+      '<button type="button" data-gr="film:stimme">mit Stimme</button><button type="button" data-gr="film:musik">nur Musik</button><button type="button" data-gr="film:stumm">ohne Ton</button></p></div>' +
       '<div class="gr-film" role="status" hidden><span></span><i aria-hidden="true"><u></u></i><button type="button" data-gr="filmaus">Abbrechen</button></div>';
     $('p-3d').appendChild(wand);
     Object.assign(el, {
@@ -264,7 +283,9 @@ export const GGRUNDGANG = (() => {
       schluss: wand.querySelector('.gr-schluss'),
       film: wand.querySelector('.gr-film'),
       pause: wand.querySelector('[data-gr="pause"]'),
+      stimme: wand.querySelector('[data-gr="stimme"]'),
     });
+    stimmeZeig();
     wand.addEventListener('click', e => {
       const b = e.target.closest('[data-gr]');
       if (b) tu(b.dataset.gr);
@@ -288,9 +309,11 @@ export const GGRUNDGANG = (() => {
     else if (k === 'vor') weiter(1);
     else if (k === 'noch') vonVorn();
     else if (k === 'jahr') jahr();
-    else if (k === 'film')
+    else if (k === 'stimme') stimme(!STIMME);
+    else if (k === 'sichern') schluss('', true);
+    else if (k.startsWith('film:'))
       safe(() =>
-        window.GGFILM.start().then(ok => {
+        window.GGFILM.start(k.slice(5)).then(ok => {
           if (!ok && S.schluss && !S.filmt)
             el.schluss.querySelector('p').textContent = 'Dieser Browser kann leider keinen Film schreiben.';
         })
@@ -298,6 +321,26 @@ export const GGRUNDGANG = (() => {
     else if (k === 'filmaus') safe(() => window.GGFILM.halt());
     else if (k === 'bleiben') ende(true);
     else ende(false);
+  }
+  // what is said depends on what is shown: the draft's name, and whether something is planned at all
+  const woran = () => ({ name: name(), viel: S.film.some(q => q.art === 'heute') });
+  const redet = () => !!(STIMME && opt.sound && !S.filmt && window.GGFILMTON);
+  function schweig() {
+    if (window.GGFILMTON) safe(() => window.GGFILMTON.ruhe());
+    safe(() => audio.platz(1));
+  }
+  function stimmeZeig() {
+    el.stimme.innerHTML = ic(STIMME ? 'stimme' : 'still');
+    el.stimme.title = STIMME ? 'Ohne Stimme weitergehen' : 'Mit Stimme';
+    el.stimme.setAttribute('aria-label', 'Stimme');
+    el.stimme.setAttribute('aria-pressed', String(STIMME));
+  }
+  function stimme(v) {
+    STIMME = !!v;
+    safe(() => SAVE.set(KEY, { v: 1, stimme: STIMME }));
+    stimmeZeig();
+    if (!STIMME) schweig();
+    wach();
   }
   const hm = m => {
     const n = ((Math.round(m) % 1440) + 1440) % 1440;
@@ -448,6 +491,7 @@ export const GGRUNDGANG = (() => {
     if (window.FREEZE) while (S.plan) planen(true);
     if (P.mode !== 'walk') go('garten');
     S.an = true;
+    HELD.ohne.add('rundgang'); // (what one carries does not hang in the film)
     feinAn();
     S.n++;
     S.i = -1;
@@ -459,6 +503,8 @@ export const GGRUNDGANG = (() => {
     if (HUD.unlock) safe(() => HUD.unlock());
     el.wand.hidden = false;
     el.schluss.hidden = true;
+    el.leiste.querySelector('[data-gr="sichern"]').hidden = !safe(() => window.GGFILM.kann(), false);
+    if (window.GGFILMTON) safe(() => (window.GGFILMTON.vonVorn(), redet() && window.GGFILMTON.bereit()));
     // a day one would come out for – unless a weather or a mood was chosen, or snow lies
     const w = WETTER.S,
       trueb = !w.preset && !(w.snowC > 0.25) && (w.cur.cover > 0.5 || w.cur.rain > 0.02 || w.cur.vis < 9000);
@@ -498,6 +544,7 @@ export const GGRUNDGANG = (() => {
       BLENDE.halte('motion', (q.tag && i) || q.steht ? 'steht' : '');
       feinNeu();
     }
+    if (!q.tag) schweig();
     S.i = i;
     S.t = 0;
     S.u = 0;
@@ -532,6 +579,7 @@ export const GGRUNDGANG = (() => {
     zu(i);
   }
   function vonVorn() {
+    if (window.GGFILMTON) safe(() => window.GGFILMTON.vonVorn());
     S.schluss = false;
     el.schluss.hidden = true;
     el.wand.classList.remove('ende');
@@ -569,12 +617,14 @@ export const GGRUNDGANG = (() => {
   function pause(v) {
     if (!S.an || S.schluss) return;
     S.pause = v === undefined ? !S.pause : !!v;
+    if (S.pause) schweig();
     el.pause.innerHTML = ic(S.pause ? 'los' : 'pause');
     el.pause.setAttribute('aria-label', S.pause ? 'Weitergehen' : 'Anhalten');
     wach();
   }
   // the last picture stands: stay, once more, back
-  function schluss(satz) {
+  // (sichern: one came by the button „Als Film sichern“ in the bar)
+  function schluss(satz, sichern) {
     if (S.schluss) return;
     S.schluss = true;
     // (the film's last picture is still being written: gg/gg_film.js calls filmen(false) when it is done)
@@ -582,15 +632,30 @@ export const GGRUNDGANG = (() => {
     el.schluss.querySelector('h2').textContent = name();
     const J = S.film !== S.tag;
     el.schluss.querySelector('p').textContent =
-      satz || (J ? 'Ein Jahr, von einem Platz aus.' : 'Ein Tag, vom Tor bis in die Nacht.');
-    el.schluss.querySelector('[data-gr="film"]').hidden = !safe(() => window.GGFILM.kann(), false);
+      satz ||
+      (sichern
+        ? S.film.reduce((l, q) => l + q.t, 0) < 45
+          ? 'Eine halbe Minute Film. Das Schreiben dauert rund eine Minute.'
+          : 'Eine Minute Film. Das Schreiben dauert rund zwei Minuten.'
+        : J
+          ? 'Ein Jahr, von einem Platz aus.'
+          : 'Ein Tag, vom Tor bis in die Nacht.');
+    el.schluss.querySelector('.gr-sichern').hidden = !safe(() => window.GGFILM.kann(), false);
+    schweig();
     el.schluss.querySelector('[data-gr="jahr"]').hidden = J;
     el.schluss.hidden = false;
     el.wand.classList.add('ende');
     el.ort.classList.remove('da');
     const b = el.schluss.querySelector('.gr-haupt');
     b.hidden = !safe(() => GGVERWEILEN.platz(), null);
-    safe(() => (b.hidden ? el.schluss.querySelector('[data-gr="zurueck"]') : b).focus({ preventScroll: true }));
+    safe(() =>
+      (sichern
+        ? el.schluss.querySelector('.gr-sichern button')
+        : b.hidden
+          ? el.schluss.querySelector('[data-gr="zurueck"]')
+          : b
+      ).focus({ preventScroll: true })
+    );
   }
   // „Als Film sichern“ (gg/gg_film.js): the walk plays once more, as finely as it can be drawn; at its end – or stopped – one is asked again
   function filmen(an, satz) {
@@ -643,6 +708,8 @@ export const GGRUNDGANG = (() => {
     const V = S.vor;
     BLENDE.halte('motion');
     S.an = false;
+    schweig();
+    HELD.ohne.delete('rundgang');
     feinAus();
     CAMSET.fn = CAMSET.schatten = null;
     GGVTASTEN.runter = V.tasten;
@@ -740,6 +807,8 @@ export const GGRUNDGANG = (() => {
     }
     if (S.pause) return;
     S.t += dt;
+    if (redet() && !S.schluss)
+      audio.platz(safe(() => window.GGFILMTON.sprich(S.film, S.i, S.t, woran()), false) ? 0.15 : 1);
     if (S.lichtT > 0 && (S.lichtT -= dt) <= 0) safe(() => GGABEND.alle(null));
     if (S.t > (q.tag ? 0.25 : 0.5) && !S.schluss && q.name && !el.ort.classList.contains('da') && S.t < q.t - 1.6)
       zeigeOrt(q);
@@ -793,6 +862,7 @@ export const GGRUNDGANG = (() => {
     filmen,
     filmStand,
     name,
+    woran,
     uhr: m => hm(m) + ' Uhr',
     get an() {
       return S.an;

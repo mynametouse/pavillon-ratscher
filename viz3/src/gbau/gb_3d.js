@@ -1328,11 +1328,8 @@ export const GB3D = (() => {
     // v25-sinn: … and no shrub of today through its wall
     {
       const P = f.form ? (Array.isArray(f.form[0][0]) ? null : f.form) : null,
-        r = P ? null : rotOf(L.it);
-      GBSTRAUCH.setze(
-        L.it.id,
-        L.it.typ,
-        !on
+        r = P ? null : rotOf(L.it),
+        U = !on
           ? null
           : P
             ? GBFORM.welt(L.it, P)
@@ -1341,9 +1338,10 @@ export const GB3D = (() => {
                 [f.hx, -f.hy],
                 [f.hx, f.hy + f.ver],
                 [-f.hx, f.hy + f.ver],
-              ].map(p => toSite(r, p[0], p[1])),
-        L.it.o
-      );
+              ].map(p => toSite(r, p[0], p[1]));
+      GBSTRAUCH.setze(L.it.id, L.it.typ, U, L.it.o);
+      // V48: where the lawn goes, a planting hole of today goes too
+      GBSTRAUCH.erde(L.it.id, (f.bare || f.bareL) && (P || !f.form) ? U : null);
     }
     const G = window.GRASS;
     if (!G || !G.bare) return;
