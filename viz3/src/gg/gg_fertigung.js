@@ -179,7 +179,7 @@ export const GGFERTIGUNG = (() => {
   function steht() {
     const s = GGFPLATZ.steht();
     if (!s) return '';
-    const name = (FABLAUF.STUFEN.find(q => q.id === s.stufe) || { name: 'Eure Mischung' }).name;
+    const name = (FABLAUF.stufeVon(s.stufe) || { name: 'Eure Mischung' }).name;
     return `<p class="ff-steht"><b>${name}</b> steht im Garten: ${s.n} Geräte, so wie im Film${s.dach ? ', das Nötige unter Dach' : ', noch ohne Dach'}. Die Pfeile zeigen den Weg des Holzes. Verschiebst du etwas, ändern sich Weg und Film mit. <button type="button" class="ff-link" data-akt="weg">Wieder wegräumen</button></p>`;
   }
   // drawn anew where it stands: the scroll and the focus stay

@@ -24,7 +24,8 @@ import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FABLAUF = (() => {
   const { max, min, floor, ceil, round } = Math;
   const TAG = 1440;
-  const { SCHRITTE, BEI, GRUPPEN, STUFEN, TIPPS, NEU, ANFANG, stand } = FWEGE;
+  const { SCHRITTE, BEI, GRUPPEN, STUFEN, IDEE, TIPPS, IDEEN, NEU, ANFANG, stand } = FWEGE;
+  const stufeVon = id => (id === IDEE.id ? IDEE : STUFEN.find(s => s.id === id)) || null;
   const NACH = new Map(SCHRITTE.map(s => [s.id, s]));
   const FRAES = SCHRITTE.filter(s => s.wege.some(q => q.cnc)).map(s => s.id); // what the router's one program does
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
@@ -96,7 +97,8 @@ export const FABLAUF = (() => {
     JE_L = 29.95 / 2.5,
     PAAR = 30,
     SCHEIBE = 16.99 / 80,
-    SAEGEBAND = 56;
+    SAEGEBAND = 56,
+    SCHLIFF = 12; // € to have it sharpened
   // ---- how long it lasts (V38; Falko, 24.12.2026, 21:02: „Und du denkst, der Verbrauchsmaterialverbrauch ist realistisch inkl. Kosten?“). The first guesses were what a data
   // sheet says; these are set against what is really bought for the wood that is really sawn. Whoever knows better types his own (E.reicht, fert/fert_messen.js). All of them for
   // the middle board and its block: 20 boards, 4.16 m² of joints
@@ -130,7 +132,8 @@ export const FABLAUF = (() => {
   function verbrauch(s, W, B, M, R = REICHT) {
     const block = (eur, n) => ((eur / n / MITTE.n) * M.flaeche) / MITTE.flaeche; // € of a board, of something that lasts for n blocks and wears with the face
     if (s.id === 'leimen') return (((EIMER / R.leim) * M.P.fugen * M.P.fuge) / MITTE.fuge + W.vb) / M.n;
-    if (s.id === 'saegen') return block(SAEGEBAND, R.saegeband);
+    // (only a sharp band cuts so straight that a millimetre and a half is enough: every block one that comes from the grinder; it bears that five times – assumed, as is his price)
+    if (s.id === 'saegen') return M.P.mehr <= 1.5 ? block(SAEGEBAND / 6 + SCHLIFF, 1) : block(SAEGEBAND, R.saegeband);
     if (s.id === 'verpacken') return max(0, W.vb - MITTEL) + karton(B);
     if (s.id === 'oelen') return W.oel * R.oel * (aussen(B.l, B.b, B.h) / 1e6) * JE_L;
     if (s.id === 'raeuchern') return (W.vb * aussen(B.l, B.b, B.h)) / aussen(500, 300, 35);
@@ -240,6 +243,16 @@ export const FABLAUF = (() => {
       const n = S[id].W.nach;
       if (n && !(n === 'cnc' ? cnc : TROMMEL.includes(S['planen-o'].weg))) S[id].m = eigen(id, 'hand', 'm', je(NACH.get(id), weg(NACH.get(id), 'hand'), B, M).m * tempo(E, NACH.get(id), S[id].W)); // prettier-ignore
     }
+    // V47: the sides were sanded and the corners rounded while it was still one block: of what one sands at every board (a third of it goes round the edges, `schliff`) that is left out
+    // with 120, and half of it with the finer grits; „von Hand nur die Kanten“ is hardly anything then
+    if (S.format.W.seiten)
+      for (const [id, teil] of [['schleifen', 1], ['fein', 0.5]]) {
+        const z = S[id],
+          W = z.W;
+        if (Z[schluessel(id, W.k, 'm')] != null || W.art === 'auto' || W.k === 'breitband' || !z.da) continue;
+        const rand = W.k === 'trommel' && id === 'schleifen' ? 0.6 * M.schliff : 0.35 * M.umfang * teil;
+        z.m = max((W.fix || 0) * z.t, z.m - (W.m - (W.fix || 0)) * rand * z.t);
+      }
     // setting up: all blanks of a block go through a step one after the other, so it is done once for a block – or once more for every further day the step takes
     const tageJe = z => {
       const min1 = z.W.cnc ? cnc.min + cnc.steht : max(z.m, z.a) / z.t;
@@ -463,13 +476,13 @@ export const FABLAUF = (() => {
     return Object.assign(lohnt(von, nach), { von, nach });
   }
   const stufe = (id, E = {}) =>
-    rechne(Object.assign({}, E, { wege: (STUFEN.find(s => s.id === id) || STUFEN[0]).wege }));
+    rechne(Object.assign({}, E, { wege: (stufeVon(id) || STUFEN[0]).wege }));
   // ---- the proposals, each for itself against the ways as they are now: put in where it is not, taken out where it is. Only those that still can change something ----
   function tipps(E = {}) {
     const J = rechne(E),
       mit = w => rechne(Object.assign({}, E, { wege: Object.assign({}, J.wege, w) })),
       // (a way can take in another one: board after board, and a coarse belt on top)
-      drin = (k, v) => J.wege[k] === v || (NACH.has(k) && (weg(NACH.get(k), J.wege[k]).auch || []).includes(v)),
+      drin = (k, v) => J.wege[k] === v || (k === 'zugabe' && J.wege[k] < v) || (NACH.has(k) && (weg(NACH.get(k), J.wege[k]).auch || []).includes(v)),
       eins = t => {
         const alt = Object.assign(Object.fromEntries(Object.keys(t.wege).map(k => [k, STUFEN[0].wege[k]])), t.ohne),
           an = Object.entries(t.wege).every(([k, v]) => drin(k, v)),
@@ -498,12 +511,13 @@ export const FABLAUF = (() => {
       frei = t =>
         Object.keys(t.wege).every(k =>
           NACH.has(k)
-            ? J.S[k].da && (J.wege[k] === STUFEN[0].wege[k] || TIPPS.some(q => q.wege[k] === J.wege[k]))
+            ? J.S[k].da && (J.wege[k] === STUFEN[0].wege[k] || [...TIPPS, ...IDEEN].some(q => q.wege[k] === J.wege[k]))
             : TROMMEL.includes(J.wege['planen-o'])
         );
     return {
       J,
       da: TIPPS.filter(frei).map(eins),
+      ideen: IDEEN.filter(frei).map(eins),
       neu: J.cnc ? [] : NEU.map(eins).filter(q => q.minuten > 0.3 && q.ab),
     };
   }
@@ -540,7 +554,10 @@ export const FABLAUF = (() => {
     BEI,
     GRUPPEN,
     STUFEN,
+    IDEE,
+    stufeVon,
     TIPPS,
+    IDEEN,
     NEU,
     ANFANG,
     stand,
