@@ -17,7 +17,7 @@
   F.szene('e_bank', 6, 3, async () => { await F.garten('waldrandgarten'); F.sommer(); F.uhr(1090); await F.genuss(); F.vor(F.typ('stammbank'), 'Hinsetzen', 1.7); await F.licht(); return { lauf: true, davor: 6, je: n => n === 12 && F.taste('e') }; });
   // ---- from the bed to the plate ----
   const beet = async () => { GGERNTE.datum(228); GGERNTE.zeige(true); F.step(6, 0.05); await F.raf(2); const b = document.querySelector('#ggernte [data-akt="anlegen"]'); if (b) b.click(); await F.schlaf(1200); F.step(16, 0.05); GGERNTE.zeige(false); F.step(6, 0.05); };
-  const pflueck = (name, s, sek, ab) => F.szene(name, sek, 2, async () => {
+  const pflueck = (name, s, sek, ab) => F.szene(name, sek, 1, async () => {
     await F.garten('haengematte', beet); GGERNTE.datum(228); WETTER.preset('sonnig'); WETTER.snap(); F.uhr(620); const o = GGERNTE.zustand().reif.find(q => q.s === s); GGERNTE.hin(o.key); await F.schlaf(400); F.step(14, 0.05); await F.licht();
     return { lauf: true, davor: 4, je: n => n === ab && GGERNTE.ernte(o.key) };
   });
@@ -28,7 +28,7 @@
   // the show in the kitchen (gg/gg_ernte_kueche.js): from its step i on, a part `von` of it gone
   const kochen = async () => { await F.garten('haengematte', beet); GGERNTE.datum(228); F.uhr(1080); if (!spielt()) { GGERNTE.Z.korb.length = 0; F.korb(); await F.fuss(); GGKOCHEN.vor('bungalow'); await F.warte(() => GGKOCHEN.zustand().zeigt, 60); await F.licht(); GGKOCHEN.koche(Math.max(0, GGKOCHEN.zustand().vorschlaege.indexOf('Gemüseeintopf'))); F.step(3, 0.05); } };
   const bis = (i, von) => { const S = GGERNTEKUECHE.SP; for (let k = 0; k < 2400 && S.L && !(S.i > i || (S.i === i && S.t > von * S.L[i].d)); k++) GAME.step(0.05); };
-  const kueche = (name, sek, i, von) => F.szene(name, sek, 2, async () => { await kochen(); const n = GGERNTEKUECHE.SP.L.length; bis(i < 0 ? n + i : i, von); await F.licht(); return { lauf: true }; });
+  const kueche = (name, sek, i, von) => F.szene(name, sek, 1, async () => { await kochen(); const n = GGERNTEKUECHE.SP.L.length; bis(i < 0 ? n + i : i, von); await F.licht(); return { lauf: true }; });
   kueche('e_waschen', 3.2, 1, 0.15); kueche('e_schneiden', 3.8, 3, 0.25); kueche('e_ruehren', 4.6, 9, 0.05);
   F.kochprobe = async i => { await kochen(); bis(i, 0.5); };
   // out to the table with the plate, along the way from the door
@@ -73,17 +73,19 @@
   // ---- the evening ----
   F.szene('e_dreh', 8.4, 3, async () => { await F.garten('tafelgarten'); F.sommer(); F.abend(false); const N = F.n25('e_dreh'); return F.flug({ p: [[-10.4, -2.2, 1.78], [-9.8, -2.9, 1.72]], b: [[-1.5, -9.6, 0.9], [-1.2, -9.8, 0.9]], fov: [60, 58], min: 1165, gang: 'gleich' }, { je: n => { const k = n / N; F.uhr(mix(1165, 1335, k)); if (k > 0.55 && !F.offen.an) { F.offen.an = true; GGFERTIG.abend(true); } } }); });
   F.szene('e_tisch', 7, 3, async () => { await F.garten('waldrandgarten'); F.sommer(); F.abend(true); return F.flug({ p: [[-6.0, -10.6, 1.68], [-7.2, -11.5, 1.5]], b: [[-10.2, -13.8, 1.0], [-10.3, -14, 1.0]], fov: [58, 54], min: 1330, gang: 'gleich' }, { davor: 80 }); });
-  F.szene('e_feuer', 6.4, 2, async () => { await F.garten('tafelgarten'); F.sommer(); F.uhr(1330); F.abend(true); await F.genuss(); F.vor(F.typ('feuerkorb'), 'Holz|Feuer', 1.75); await F.licht(); return { lauf: true, davor: 10, je: n => n === 14 && F.taste('e') }; });
+  F.szene('e_feuer', 6.4, 2, async () => { await F.garten('tafelgarten'); F.sommer(); F.uhr(1330); F.abend(true); await F.genuss(); F.vor(F.typ('feuerkorb'), 'Holz|Feuer|löschen|Glut', 1.75); for (const k of [...GGFEUER.Q.keys()]) GGFEUER.loesche(k); F.step(60, 0.05); await F.licht();
+    const q = [...GGFEUER.Q.values()].find(q => q.id === F.typ('feuerkorb')); return { lauf: true, davor: 10, je: n => { if (n === 14) { if (q) { GGFEUER.einlegen(q.key || 'x'); GGFEUER.anzuenden(q.key); } else F.taste('e'); } } };
+  });
   F.szene('e_gaeste', 9, 2, async () => {
-    await F.garten('tafelgarten'); F.sommer(); F.abend(true); F.tourAus(); GGGAESTE.lade('grill', 8, { k: 5, still: true }); await F.warte(() => GGGAFIG.S.da >= GGGAESTE.S.F.G.length, 240, 0.0001); const G = GGGAESTE.S.F; G.wirt = null; GBGAESTE.durch(G, 21 * 60 + 40); G.E.length = 0; for (const f of GGGAESTE.S.figs) if (f) f.bz = undefined; F.step(10, 0.05); await F.licht();
+    await F.garten(null); F.sommer(); F.tourAus(); GGGAESTE.lade('grill', 8, { k: 5, still: true }); await F.warte(() => GGGAFIG.S.da >= GGGAESTE.S.F.G.length, 240, 0.0001); const G = GGGAESTE.S.F; G.wirt = null; GBGAESTE.durch(G, 21 * 60 + 40); G.E.length = 0; for (const f of GGGAESTE.S.figs) if (f) f.bz = undefined; F.step(10, 0.05); await F.licht();
     const q = G.G.map(a => [a.x, a.y]).sort((a, b) => a[0] - b[0]), m = [q[q.length >> 1][0], G.G.map(a => a.y).sort((a, b) => a - b)[q.length >> 1]], N = F.n25('e_gaeste'); F.sag('Gäste', JSON.stringify(G.G.map(a => LAGE.zurueck(a.x, a.y).map(v => +v.toFixed(1)))));
     return { lauf: true, kam: n => { const w = ((200 + (10 * n) / N) * Math.PI) / 180, x = m[0] + Math.sin(w) * 5.6, y = m[1] + Math.cos(w) * 5.6; return [x, y, F.g(x, y) + 1.65, m[0], m[1], F.g(...m) + 0.95, 56]; } };
   });
   F.szene('e_gluehw', 7, 2, async () => {
     await F.garten('bachgarten'); F.tag(6, 24, 1385); INSEKTEN.debug.lage({ wind: 0.5, T: 16 }); const [t] = STREAM.loc(LAGE.C[0], LAGE.C[1]), o = STREAM.cOff(t), p = STREAM.wpt(t, o + 5.5), q = STREAM.wpt(t + 9, o); await F.fuss(p[0], p[1]); F.geh(...p, ...q, -7); INSEKTEN.debug.neu(); F.step(60, 0.1); await F.licht();
-    const N = F.n25('e_gluehw'), yaw = P.yaw; return { lauf: true, je: n => { P.yaw = yaw + 9 * (n / N - 0.5); } };
+    const N = F.n25('e_gluehw'), yaw = P.yaw; return { lauf: true, kam: n => { const w = ((yaw + 9 * (n / N - 0.5)) * Math.PI) / 180, z = P.feet + 1.5; return [P.x, P.y, z, P.x + Math.sin(w) * 9, P.y + Math.cos(w) * 9, z - 0.75, 40]; } };
   });
-  F.szene('e_sterne', 10.4, 3, async () => { await F.garten('sternengarten'); return F.flug({ p: [[-4.9, -2.4, 1.6], [-5.1, -2.6, 1.55]], b: [[-8.4, -5.6, 0.7], [-8.8, -6, 1.6], [-11, -9, 6], [-13, -12, 12.5]], fov: [60, 68], min: 1428, tag: [8, 12], gang: 'sanft' }, { davor: 90 }); });
+  F.szene('e_sterne', 10.4, 3, async () => { await F.garten('sternengarten'); return F.flug({ p: [[-4.9, -2.4, 1.6], [-5.1, -2.6, 1.55]], b: [[-8.4, -5.6, 0.7], [-8.8, -6, 1.6], [-11, -9, 6], [-13, -12, 12.5]], fov: [60, 68], min: 1436, tag: [8, 12], wetter: 'klar', gang: 'sanft' }, { davor: 90 }); });
   F.szene('e_schluss', 9, 3, async () => { await F.garten('sternengarten'); return F.flug({ p: [[-3.4, -9.6, 1.66], [-4.4, -8.6, 1.6]], b: [[-9.2, -4.8, 0.95], [-9.4, -4.6, 0.95]], fov: [58, 54], min: 345, tag: [6, 14], wetter: 'still', gang: 'gleich' }, { davor: 80 }); });
   // ---- tea and the garden book, swing, boule, the open-air cinema, the sauna in the snow ----
   const bung = (...A) => { const b = BUILD.bungalow.descs[0].b, a = (b.az * Math.PI) / 180; return A.map(([x, y, z]) => [b.c[0] + x * Math.sin(a) - y * Math.cos(a), b.c[1] + x * Math.cos(a) + y * Math.sin(a), z]); };
