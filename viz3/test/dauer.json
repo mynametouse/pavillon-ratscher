@@ -172,7 +172,8 @@
 "natur_tierchen:garten,dinge": 102,
 "natur_trupp": 183,
 "natur_verweilen": 468,
-"natur_vor": 420, "natur_werk": 420,
+"natur_vor": 420,
+"natur_werk": 420,
 "natur_waerme": 133,
 "natur_wasser": 197,
 "natur_wege": 671,
@@ -224,5 +225,8 @@
 "v27_menue:nachbarn": 161,
 "v27_waldgarten": 311,
 "werkstatt_heute:nogeo=1": 106,
-"wetter": 480
+"wetter": 480,
+"film_lang:g_igel@60,g_kroete@60,g_apfel@62,g_hasel@62,g_ende@120,g_brunnen@54,g_jahre@75": 2600,
+"film_lang:e_herbst@112,e_laternen@90,e_gaeste@90,e_kino@90,e_buch@60": 2600,
+"film_lang:e_schaukel@60,e_boule@90,e_libelle@62": 2600
 }

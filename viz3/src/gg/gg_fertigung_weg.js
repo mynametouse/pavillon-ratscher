@@ -353,7 +353,7 @@ export const GGFWEG = (() => {
     const s = GGFPLATZ.steht();
     if (!s) return false;
     if (S.an) schliesse(false);
-    const st = FABLAUF.STUFEN.find(q => q.id === s.stufe) || FABLAUF.STUFEN.find(q => q.id === 'halb'),
+    const st = FABLAUF.stufeVon(s.stufe) || FABLAUF.STUFEN.find(q => q.id === 'halb'),
       D = s.keys.map(k => GBAU.state.items.find(q => 'g:' + q.id === k)).filter(Boolean),
       halle = D.find(q => q.typ === 'werkschuppen'),
       o = halle && GBKAT.opts(halle.typ, halle.o);

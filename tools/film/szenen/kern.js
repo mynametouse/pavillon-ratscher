@@ -102,6 +102,11 @@ window.FILM = (() => {
   F.fuss = async (x = GAME.P.x, y = GAME.P.y, yaw = 0) => { F.tourAus(); if (GAME.P.mode !== 'walk') { GG.ansicht('fuss', { x, y, yaw, fokus: null, sofort: true }); await F.warte(() => GAME.P.mode === 'walk' && !GGANSICHT.fliegt, 30); } GAME.setView3(false); };
   F.genuss = async () => { await F.fuss(...LAGE.nach(-4, -6)); if (!GGGENUSS.an) { GGGENUSS.start(); F.step(4, 0.05); await F.warte(() => GGGENUSS.an && !GGANSICHT.fliegt, 30); F.step(6, 0.05); } GAME.setView3(false); };
   F.typ = t => { const i = GBAU.state.items.find(q => q.typ === t || ((q.o && q.o.moebel) || []).some(m => m.d === t)); return i ? i.id : 0; };
+  // does something planned stand between two points of the world [x, y, z]? (houses, things, beds and plants near by)
+  F.verdeckt = (a, b, vor = 0.12) => {
+    const A = new THREE.Vector3(a[0], a[2], -a[1]), D = new THREE.Vector3(b[0], b[2], -b[1]).sub(A), l = D.length(), q = new THREE.Raycaster(A, D.normalize(), 0.02, l - vor); q.camera = GAME.cam;
+    const L = [...GB3D.LIVE.values()].filter(e => e.group && e.group.visible && Math.hypot(e.it.x - b[0], e.it.y - b[1]) < 9).map(e => e.group); if (window.GP3D && GP3D.group && GP3D.group.visible) L.push(GP3D.group); return q.intersectObjects(L, true).length > 0;
+  };
   // ---- one picture ----
   // the camera set by hand at (x, y, z) looking at (a, b, c), metres of the world: grass, flowers and insects are listed anew for it
   const frei = (x, y, z, a, b, c, fov, nah = 0.1) => {

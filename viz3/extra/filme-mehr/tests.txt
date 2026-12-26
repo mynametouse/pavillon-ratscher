@@ -1,0 +1,3 @@
+film_lang:g_igel@60,g_kroete@60,g_apfel@62,g_hasel@62,g_ende@120,g_brunnen@54,g_jahre@75
+film_lang:e_herbst@112,e_laternen@90,e_gaeste@90,e_kino@90,e_buch@60
+film_lang:e_schaukel@60,e_boule@90,e_libelle@62

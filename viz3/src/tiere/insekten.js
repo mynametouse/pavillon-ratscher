@@ -64,6 +64,7 @@ export const INSEKTEN = (() => {
       ms: 0,
       err: '',
       zwang: {},
+      still: false,
       lageZwang: null,
       quellen: [],
       besucher: [],
@@ -714,6 +715,7 @@ export const INSEKTEN = (() => {
     vorn: o => I.vorLinse(W.beob, o, 0.05 + Math.min(0.3, W.v * 0.2)),
     // somebody comes near: only who moves is noticed
     stoert(a, r) {
+      if (S.still) return false;
       if (P.mode !== 'walk') return false;
       const d = hyp(a.x - P.x, a.y - P.y);
       return d < r + 0.2 && (W.v > 0.35 || d < 0.22) && a.z < P.feet + 2;
@@ -1890,6 +1892,11 @@ export const INSEKTEN = (() => {
           art: o.art,
           wiese: o.wiese || 0,
         })),
+      // (for a picture: who sits or hovers stays for so many seconds yet, however near the camera is; 0: as ever)
+      halte: sek => {
+        S.still = sek > 0;
+        for (const a of S.tiere) if (a.st === 'sitz' || a.st === 'steht') a.t = Math.max(a.t, sek);
+      },
       tiere: () =>
         S.tiere.map(a => ({
           id: a.id,
