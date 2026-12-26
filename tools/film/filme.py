@@ -24,6 +24,11 @@ RGB = ['-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{B}x{H}', '-r', str(FPS), 
 
 
 # ---- the pictures of a scene, and the ones between them ----
+def sprung(A, C):
+    """Another view altogether (the picture jumps from behind him to his own eyes): nothing to work out in between."""
+    a, c = (cv2.resize(cv2.cvtColor(q, cv2.COLOR_BGR2GRAY), (96, 54), interpolation=cv2.INTER_AREA).astype(np.int16) for q in (A, C)); return float(np.abs(a - c).mean()) > 20
+
+
 def roh(bilder, ziel, szene):
     d = os.path.join(bilder, szene); L = sorted(int(f[:5]) for f in os.listdir(d) if f.endswith('.jpg') and f[:5].isdigit())
     if not L: return print('nothing drawn', szene)
@@ -33,7 +38,9 @@ def roh(bilder, ziel, szene):
     for b in L[1:]:
         C = lies(b)
         if C is None or C.shape[:2] != (H, B): print('note bad picture', szene, b); continue
-        for k in range(1, b - a): p.stdin.write((mitte(A, C, k / (b - a)) if b - a <= 4 else misch(A, C, k / (b - a))).tobytes()); z += 1
+        schnitt = sprung(A, C)
+        if schnitt: print('  cut', szene, a, '→', b)
+        for k in range(1, b - a): t = k / (b - a); p.stdin.write(((A if t <= 0.5 else C) if schnitt else mitte(A, C, t) if b - a <= 4 else misch(A, C, t)).tobytes()); z += 1
         p.stdin.write(C.tobytes()); z += 1; a, A = b, C
     if os.path.exists(os.path.join(d, 'spur.json')): json.dump(json.load(open(os.path.join(d, 'spur.json'))), open(os.path.join(ziel, szene + '.json'), 'w'))
     p.stdin.close(); p.wait(); print(szene, len(L), 'drawn →', z, 'pictures,', os.path.getsize(aus) // 1000, 'KB', ('gaps ' + str(luecke)) if luecke else '', flush=True)

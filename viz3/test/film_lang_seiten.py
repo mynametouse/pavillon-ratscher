@@ -1,6 +1,6 @@
 # The planner's own pages for the three longer films (film_lang.py): a still for every click (ui_plan, 1920 × 1080), or a stretch filmed with the real mouse
 # (ui_weg1x, ui_formen1x, ui_genuss1x: 1280 × 720, every third picture). Where the pointer is comes along in maus.json; the cut draws it.
-import json, os, time
+import base64, json, os, time
 
 RUHIG = '#toast, #ggtipp, #npcsub, #loading { display: none !important; } * { caret-color: transparent !important; }'
 
@@ -49,8 +49,23 @@ def ui_plan(s):
     # a tea house, what it costs, who helps
     s.klick('#ggbib [data-fach=bauten]'); i = E("(p => GBAU.add('teehaus', p[0], p[1], { az: LAGE.az(215), genau: true, o: {} }))(LAGE.nach(-8, -13))"); s.ruhe(14); E(f"GG.waehle('bau', {i}); GG.neu(); 0"); s.ruhe(8); E("FILM.laden()"); s.bild('tee', '#ggeig [data-gr]')
     s.klick('#ggeig [data-gr]', 12); s.bild('klein', '#ggeig [data-eb], #ggeig [data-schau], #ggeig .gg-eb button')
-    E(f"GBAU.undo ? 0 : 0; GGSCHAU.starte({i}, {{ art: 'zuschauen', schritt: 3 }}); 0"); E("FILM.warte(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 90)"); s.ruhe(30); s.bild('helfer', '#p-3d [data-trupp="4"]')
+    heft(s, i)
+    E(f"GGSCHAU.starte({i}, {{ art: 'zuschauen', schritt: 3 }}); 0"); E("FILM.warte(() => GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da()), 90)"); s.ruhe(30); s.bild('helfer', '#p-3d [data-trupp="4"]')
     s.klick('#p-3d [data-trupp="4"]', 20); s.bild('helfer4', '#p-3d [data-trupp="4"]'); E("GGSCHAU.ende(); 0"); s.ruhe(20)
+
+
+def heft(s, i):
+    """Three pages of the building booklet, as sheets over the garden."""
+    E = s.E; h = E(f"GGHEFT.machen({i}).then(r => r && r.html)"); q = s.pg.context.browser.new_page(viewport={'width': 900, 'height': 1300}, device_scale_factor=1.5); q.set_content(h); L = q.query_selector_all('section.seite')
+    T = q.evaluate("[...document.querySelectorAll('section.seite')].map(e => e.innerText.replace(/\\s+/g, ' ').slice(0, 90))"); [print('Heft', k, t, flush=True) for k, t in enumerate(T)]
+    import re; nach = lambda w, ab=0: next((k for k, t in enumerate(T) if k >= ab and re.search(w, t, re.I)), min(ab, len(T) - 1)); wahl = [nach('Holz|Material|Zuschnitt', 1), 0, nach(r'Schritt \d|Pfosten|Balken', 3)]; B = [base64.b64encode(L[k].screenshot(type='jpeg', quality=93)).decode() for k in wahl]; q.close()
+    E("""B => { const d = document.createElement('div'); d.id = 'filmheft'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(18,26,18,.42);backdrop-filter:blur(9px)';
+      [[-31, 5.4, -6], [0, 0, 0], [31, 5.4, 6]].forEach(([x, y, w], i) => { const m = new Image(); m.src = 'data:image/jpeg;base64,' + B[i]; m.style.cssText = `position:absolute;height:${i === 1 ? 84 : 76}vh;left:50%;top:50%;transform:translate(-50%,-50%) translate(${x}vh,${y}vh) rotate(${w}deg);box-shadow:0 2.6vh 7vh rgba(0,0,0,.5);z-index:${i === 1 ? 2 : 1}`; d.append(m); }); document.body.append(d); return Promise.all([...d.children].map(m => m.decode())); }""", B)
+    s.bild('heft'); E("document.getElementById('filmheft').remove(); 0")
+
+
+def ui_zaun(s):
+    E = s.E; E("FILM.stand = ''; FILM.garten(null)"); E("FILM.sommer(); FILM.uhr(1000); 0"); s.ruhe(6); E("GGLUFT.oeffne('zaun', {}); 0"); s.ruhe(14, 1.5); s.bild('zaun'); E("GGLUFT.zeige(false); 0")
 
 
 def ui_wald(s):
@@ -65,10 +80,11 @@ def ui_wald(s):
 
 
 # ---- filmed with the real mouse: every third picture, where the mouse is for all of them ----
-def strecke(s, sek, je, takt=3):
-    """je(k): the pointer's place [x, y] and whether it is pressed, for k from 0 to 1."""
+def strecke(s, sek, je, takt=3, tasten=None):
+    """je(k): the pointer's place [x, y] and whether it is pressed, for k from 0 to 1. tasten: {picture: key}"""
     N = round(sek * 25); spur, unten = [], False
     for n in range(N):
+        if n in (tasten or {}): s.pg.keyboard.press(tasten[n])
         x, y, druck = je(n / (N - 1)); s.pg.mouse.move(x, y); spur.append([round(x, 1), round(y, 1), int(druck)])
         if druck and not unten: s.pg.mouse.down(); unten = True
         if unten and not druck: s.pg.mouse.up(); unten = False
@@ -111,7 +127,34 @@ def ui_genuss1x(s):
     s.pg.mouse.move(760, 430); strecke(s, 7.6, lambda k: (760 + (x - 760) * w(min(1, k / 0.22)), 430 + (y - 430) * w(min(1, k / 0.22)), 0.25 < k < 0.265))
 
 
-SEITEN = dict(ui_plan=ui_plan, ui_wald=ui_wald, ui_weg1x=ui_weg1x, ui_beet1x=ui_beet1x, ui_hecke1x=ui_hecke1x, ui_teich1x=ui_teich1x, ui_genuss1x=ui_genuss1x)
+def ui_kueche1x(s):
+    """The basket is set down on the worktop of the bungalow: the kitchen says what can be made of it."""
+    E = s.E; E("FILM.stand = ''; FILM.garten('haengematte')"); E("FILM.sommer(); GGERNTE.datum(228); FILM.uhr(1080); 0"); E("FILM.fuss()"); E("GGERNTE.Z.korb.length = 0; FILM.korb(); GGERNTE.U.trage = true; 0"); E("FILM.genuss()")
+    E("(() => { const B = GGERNTEKUECHE.B, p = B.imHaus(1.36, 1.28, 0.14), q = B.imHaus(1.36, 2.28, 0.14); FILM.platz ? 0 : 0; GAME.P.x = p.x; GAME.P.y = -p.z; GAME.P.feet = 0.14; GAME.P.yaw = Math.atan2(q.x - p.x, -(q.z - p.z)) * 180 / Math.PI; GAME.P.pitch = -36; })(); 0")
+    E("FILM.licht()"); E("FILM.step(10, 0.05); FILM.warte(() => GGKORB.zustand().hinweis, 30)"); s.ruhe(4); s.pg.mouse.move(640, 700); strecke(s, 6.8, lambda k: (640, 700, False), 2, {26: 'q'}); print('Küche', E("JSON.stringify(GGKOCHEN.zustand().vorschlaege)"), flush=True)
+
+
+def ui_zurueck1x(s):
+    """Escape: the menus are back, the garden is as one left it."""
+    E = s.E; E("FILM.stand = ''; FILM.garten('haengematte')"); E("FILM.sommer(); FILM.uhr(1000); 0"); E("FILM.fuss()"); E("FILM.genuss()"); E("GAME.setView3(false); FILM.geh(...LAGE.nach(-1.5, -6.5), ...LAGE.nach(-5, -14), -5); 0"); E("FILM.licht()"); s.ruhe(6); E("FILM.laden()")
+    s.pg.mouse.move(640, 700); strecke(s, 6.8, lambda k: (640, 700, False), 2, {30: 'Escape'}); s.ruhe(4); print('Modus', E("document.body.className + ' ' + GAME.P.mode"), flush=True)
+
+
+def ui_baum1x(s):
+    """A tree of today is drawn to where it really stands, with the mouse, in the bird's view."""
+    E = s.E; E("FILM.stand = ''; FILM.garten(null)"); E("FILM.sommer(); FILM.uhr(1000); 0"); w = lambda k: max(0, min(1, k)) ** 2 * (3 - 2 * max(0, min(1, k)))
+    t = E("(() => { const c = LAGE.nach(-7, -4); let b = null; for (const t of RATSCHER.treeRecs) { const d = Math.hypot(t.x - c[0], t.y - c[1]); if (t.h >= 4 && t.h < 9 && (!b || d < b.d)) b = { d, x: t.x, y: t.y, h: t.h }; } return b; })()"); print('Baum', t, E(f"LAGE.zurueck({t['x']}, {t['y']})"), flush=True)
+    E(f"GG.ansicht('vogel', {{ x: {t['x']}, y: {t['y']}, sofort: true }}); FILM.step(8, 0.05); GAME.orbit(LAGE.az(205), 40, 30, [{t['x']}, {t['y']}, 0]); 0"); s.ruhe(8); E("FILM.licht()"); E("FILM.laden()")
+    a = E(f"PX({t['x']}, {t['y']}, {0.62 * t['h']})"); f, g = E(f"PX({t['x']}, {t['y']})"), E(f"PX({t['x']} + 3.4, {t['y']} - 1.6)"); q = [a[0] + g[0] - f[0], a[1] + g[1] - f[1]]; v = [a[0] + 250, a[1] + 190]
+    def je(k):
+        if k < 0.24: u = w(k / 0.24); return v[0] + (a[0] - v[0]) * u, v[1] + (a[1] - v[1]) * u, False
+        if k < 0.34: return a[0], a[1], 0.27 < k < 0.3
+        if k < 0.8: u = w((k - 0.38) / 0.38); return a[0] + (q[0] - a[0]) * u, a[1] + (q[1] - a[1]) * u, k > 0.355
+        return q[0], q[1], False
+    s.pg.mouse.move(*v); strecke(s, 4.8, je)
+
+
+SEITEN = dict(ui_zaun=ui_zaun, ui_kueche1x=ui_kueche1x, ui_zurueck1x=ui_zurueck1x, ui_baum1x=ui_baum1x, ui_plan=ui_plan, ui_wald=ui_wald, ui_weg1x=ui_weg1x, ui_beet1x=ui_beet1x, ui_hecke1x=ui_hecke1x, ui_teich1x=ui_teich1x, ui_genuss1x=ui_genuss1x)
 
 
 def zeichne(pg, out, was):
