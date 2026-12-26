@@ -53,54 +53,44 @@ export const GGNEU = (() => {
       hin: GG => (window.GGWB ? window.GGWB.oeffne() : GG.tue('fertigung')),
     },
   ];
-  // V46 (Falko, 25.12.2026, 21:47: „eine richtig schöne Intro und Einführung … weil es hat im Moment so viele Funktionen“): the pictures of the lessons are those of
-  // the film (viz3/extra/natur-einf/dist/film/) and of the area „Werkstatt“ (viz3/extra/natur-werk/dist/werk/)
-  const werk = id => () => BASE + 'werk/' + id + '.jpg',
-    filmbild = id => () => BASE + 'film/' + id + '.jpg',
-    lerne = (k, zeig) => () => window.GGEIN.lerne(k, zeig);
-  const V46 = [
+  // V47 (Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können“; 3:39: „Ein ausführlicher Intro Film je Bereich gerne auch mit
+  // diversen Details wäre super“): the films' first pictures lie beside them on the site (tools/deploy_site.py), the three of the ideas in viz3/extra/natur-einf/dist/film/
+  const lang = id => ({ bild: () => BASE + 'filme/' + id + '.jpg', hin: () => window.GGEIN.film(id) }),
+    idee = id => () => BASE + 'film/idee_' + id + '.jpg',
+    // „Vom Block zum Brett“ with the ideas, from this step on
+    seh = ab => () => window.GGFERTIGUNG.block({ wege: window.FABLAUF.stufeVon('ideen').wege, ab });
+  const V47 = [
+    { name: 'Film: Den Garten planen', satz: 'Von der Wiese bis zum Waldgarten, gut vier Minuten', ...lang('garten') },
+    { name: 'Film: Die Werkstatt', satz: 'Jeder Handgriff von heute, und wie es schneller geht', ...lang('werkstatt') },
+    { name: 'Film: Genießen', satz: 'Ernten, kochen, ausruhen und ein Abend am Feuer', ...lang('geniessen') },
     {
-      name: 'Der Film',
-      satz: 'Was hier alles geht, in 80 Sekunden',
-      bild: filmbild('garten'),
-      hin: () => window.GGEIN.film(),
+      name: 'Neue Ideen für eure Bretter',
+      satz: 'Dieselben Maschinen, 40 statt 88 Minuten, gerechnet',
+      bild: idee('nut'),
+      hin: () => {
+        window.GGFKETTE.Z.stufe = 'ideen';
+        window.GGFKETTE.merke();
+        window.GGFERTIGUNG.zeige(true);
+      },
     },
     {
-      name: 'Garten: selbst probieren',
-      satz: 'Bank hinstellen, Weg ziehen, Abend machen, hineingehen',
-      bild: filmbild('wandel'),
-      hin: lerne('garten'),
+      name: 'Der Block wird fertig',
+      satz: 'Schleifen, Ecken runden, V-Nut: einmal statt zwanzigmal',
+      bild: idee('block'),
+      hin: seh('blockrund:schleifen'),
     },
     {
-      name: 'Werkstatt: selbst probieren',
-      satz: 'Auswählen, einrichten, beim Aufbau zusehen',
-      bild: werk('giebel'),
-      hin: lerne('werkstatt'),
-    },
-    {
-      name: 'Genießen: selbst probieren',
-      satz: 'Hindurchgehen, hinsetzen, den Abend anschalten',
-      bild: filmbild('feuer'),
-      hin: lerne('geniessen'),
-    },
-    {
-      name: 'Zeig mir',
-      satz: 'Der Planer macht es mit seinem eigenen Mauszeiger vor',
-      bild: filmbild('planer'),
-      hin: lerne('garten', true),
-    },
-    {
-      name: 'Die Werkstatt',
-      satz: 'Aussuchen, einrichten und zusehen, wie sie entsteht',
-      bild: werk('lang'),
-      hin: () => window.GGWB.oeffne(),
+      name: 'Sechs Bretter, eine Fläche',
+      satz: 'Feinschliff im Rahmen, ohne Kippen an den Kanten',
+      bild: idee('feld'),
+      hin: seh('feld:legen'),
     },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
-  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V46 and its name.
+  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V47 and its name.
   const LISTEN = [
-      { v: 'V46', L: KANN },
-      { v: 'V46', L: V46 },
+      { v: 'V47', L: KANN },
+      { v: 'V47', L: V47 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown

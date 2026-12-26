@@ -64,6 +64,7 @@ export const INSEKTEN = (() => {
       ms: 0,
       err: '',
       zwang: {},
+      still: false,
       lageZwang: null,
       quellen: [],
       besucher: [],
@@ -714,6 +715,7 @@ export const INSEKTEN = (() => {
     vorn: o => I.vorLinse(W.beob, o, 0.05 + Math.min(0.3, W.v * 0.2)),
     // somebody comes near: only who moves is noticed
     stoert(a, r) {
+      if (S.still) return false;
       if (P.mode !== 'walk') return false;
       const d = hyp(a.x - P.x, a.y - P.y);
       return d < r + 0.2 && (W.v > 0.35 || d < 0.22) && a.z < P.feet + 2;
@@ -1869,9 +1871,11 @@ export const INSEKTEN = (() => {
       },
       // tests: the gnat comes at once
       muecke: () => ((S.mueckeT = 0), true),
-      setze(id, x, y, z) {
+      // (blick: for a picture, a dragonfly or a hoverfly stands in the air there, its head in this direction)
+      setze(id, x, y, z, blick) {
         const a = herein(id, true) || herein(id, false);
         if (a) Object.assign(a, { x, y, z: z === undefined ? grund(x, y) + 0.5 : z });
+        if (a && blick !== undefined) Object.assign(a, { st: 'steht', zx: a.x, zy: a.y, zz: a.z, hd: blick, vx: 0, vy: 0, vz: 0, tempo: 1, gesehen: true, t: 9 }); // prettier-ignore
         return S.tiere.length;
       },
       leer: leeren,
@@ -1890,6 +1894,33 @@ export const INSEKTEN = (() => {
           art: o.art,
           wiese: o.wiese || 0,
         })),
+      // (for a picture: who sits or hovers stays for so many seconds yet, however near the camera is; 0: as ever)
+      halte: sek => {
+        S.still = sek > 0;
+        for (const a of S.tiere) if (a.st === 'sitz' || a.st === 'steht') a.t = Math.max(a.t, sek);
+      },
+      // (for a picture: one of this kind comes down on blossom o of S.orte at once; schon: a butterfly sits there already, its wings open to the sun)
+      landet(id, o, schon = false) {
+        const a = o && (herein(id, true) || herein(id, false));
+        if (!a) return false;
+        I.nimm(a, o, R);
+        const n = o.n || [0, 0, 1],
+          st = I.ARTEN[id].falter ? 'flug' : 'land';
+        Object.assign(a, { x: a.sx + n[0] * 0.02, y: a.sy + n[1] * 0.02, z: a.sz + 0.02, vx: 0, vy: 0, vz: 0, umweg: 0, hoch: 0.2, imp: 0.2, jz: 0, js: 0, jh: 0, gl: 0, st, t: 3 }); // prettier-ignore
+        if (schon && I.ARTEN[id].falter)
+          Object.assign(a, {
+            st: 'sitz',
+            t: 9,
+            t2: 0.4,
+            sonnt: true,
+            auf: 1,
+            ziel: 1,
+            fl: 0.2,
+            blick: [-W.sonne[0], -W.sonne[1], 0.12],
+          });
+        return true;
+      },
+      bluehend: () => S.orte,
       tiere: () =>
         S.tiere.map(a => ({
           id: a.id,
