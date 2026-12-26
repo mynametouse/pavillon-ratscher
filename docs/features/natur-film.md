@@ -37,6 +37,17 @@ Gitarre, Vögel, Bach, Grillen und Feuer. Er entsteht im Browser und kostet nich
 ## Quellen
 - Stimme „Hans“, ElevenLabs, freies Monatskontingent. Musik: Kevin MacLeod, „Fresh Air“ (incompetech.com), CC BY 4.0. Vögel, Grillen, Feuer, Bach: aus dem Klang des Gartens (`docs/features/natur-klang.md`).
 
+## Nebenbei behoben (V48)
+Was beim genauen Hinschauen auf Falkos Laptop und in den Filmen auffiel (26.12.2026, 11:34: „… wenn du Fehler oder Unstimmigkeiten am Planer bemerkst, dann bitte ausbessern, gern auch genauer hinschauen“):
+- Was man in der Hand trägt, hing in Vogelblick, Werkstatt und Rundgang im Bild (`game/play.js`: gezeichnet nur zu Fuß).
+- Der Berater sagte dieselbe Sache bis zu zwölfmal. Jetzt steht sie einmal da, die Orte dahinter zum Anklicken (`gbau/gb_hinweis_rein.js`); die Zahl oben zählt Sachen. Bei Pflanzen fehlte das „Warum?“.
+- „Vom Hof“ schaut an einem Baum des Entwurfs vorbei (`drehe` in `gg/gg_werkbereich.js`).
+- „Vom Block zum Brett“ ließ Dach und Wände einer Halle zu, wenn der Film nicht aus dem Bereich „Werkstatt“ begann, und das Blatt der Werkstatt lag darüber.
+- Die zwei Pflanzlöcher von heute ragten durch eine Boule-Bahn oder Terrasse (`GRABEN`, `GBSTRAUCH.erde`).
+- Eine harte Linie auf dem Kies der Boule-Bahn wanderte mit dem Blick mit: der weiche Bodenschatten, einen Zentimeter unter dem Kies, wird mit einem Versatz zum Auge gezeichnet und kam ab dreieinhalb Metern
+  davor zum Vorschein. Unter einem Boden des Dings selbst wird er jetzt nicht mehr gebaut (`flur` in `gbau/gb_echt_rein.js`; betrifft auch Sandkasten, Veranda, Hangterrasse, Frühbeet).
+- „Was ist neu?“ passt in ein 548 Punkte niedriges Fenster; Meldungen liegen über der Schnellleiste.
+
 ## Offen
 - Dasselbe für die Werkstatt (Halle, „Vom Block zum Brett“).
 - Hans kennt nur, was er einmal gesagt hat: neue Dinge im Katalog brauchen einen neuen Satz (oder er schweigt dort).

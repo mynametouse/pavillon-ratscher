@@ -97,7 +97,8 @@ test('every type of the catalogue: a shade or none, never a broken one – withi
     for (let i = 0; i < N.pos.length; i += 3) {
       assert.ok(Math.abs(N.pos[i]) < r && Math.abs(N.pos[i + 2]) < r, T.id + ' a point far out');
       assert.ok(
-        Math.abs(N.pos[i + 1] - R.Z_NAH) < 1e-6 || Math.abs(N.pos[i + 1] - R.Z_WEIT) < 1e-6,
+        // (V48: … or a hand lower, where a floor of the thing itself lies over it)
+        [0, 0.1].some(d => Math.abs(N.pos[i + 1] + d - R.Z_NAH) < 1e-6 || Math.abs(N.pos[i + 1] + d - R.Z_WEIT) < 1e-6),
         'on the ground or a hand above it'
       );
     }
@@ -106,6 +107,31 @@ test('every type of the catalogue: a shade or none, never a broken one – withi
   }
   assert.ok(n >= 30, n + ' types with a shade');
   assert.ok(tris / n < 1700, 'mean ' + tris / n);
+});
+
+test('V48: nothing of the shade under a floor of the thing itself – it came through the gravel of the boules court from three metres on, a line that walked along', () => {
+  const B = GBBAU.build('boulebahn', {}),
+    N = R.netz(B),
+    k = B.parts.find(p => p.t === 'box' && p.m === 'fun_splitt').a,
+    // the triangles whose middle lies on the gravel, a cell's breadth from its edge, and those round the court
+    M = [];
+  for (let i = 0; i < N.idx.length; i += 3) {
+    const q = [0, 1, 2].map(j => N.idx[i + j] * 3),
+      m = [0, 1, 2].map(j => q.reduce((s, a) => s + N.pos[a + j], 0) / 3);
+    // (the wide shade of the board and the bench lies over the gravel, as it should)
+    if (m[1] < 0.1) M.push([m[0], -m[2], m[1]]);
+  }
+  const drin = M.filter(m => m[0] > k[0] && m[0] < k[1] && m[1] > k[2] && m[1] < k[3]),
+    tief = drin.filter(m => m[0] > k[0] + 0.45 && m[0] < k[1] - 0.45 && m[1] > k[2] + 0.45 && m[1] < k[3] - 0.45);
+  assert.equal(tief.length, 0, 'under the middle there is none');
+  assert.ok(
+    drin.every(m => m[2] < k[5] - 0.02),
+    'its edge under the gravel lies well below it'
+  );
+  assert.ok(M.length - drin.length > 60, 'round the court it is as before: ' + (M.length - drin.length));
+  // a bench has no floor: the ground under it stays dark
+  const H = R.feld(R.decke(GBBAU.build('gartenbank', {})));
+  assert.ok(!H.FN && R.bei(H, 0, 0) > 0.2);
 });
 
 test('sizes: a large house keeps its triangle count (the grid grows coarser), a long hedge too', () => {

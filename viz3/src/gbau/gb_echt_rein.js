@@ -89,9 +89,17 @@ export const GBECHTREIN = (() => {
     if (!F || !f || (F.flaeche && !F.linie)) return null;
     const nah = [],
       dach = [],
-      hohe = [];
+      hohe = [],
+      // V48: floors of its own (a deck, a slab, the gravel of a boules court): [0, x0, x1, y0, y1, their top]. See flur() below
+      boden = [];
     let hoch = 0;
     for (const p of B.parts) {
+      if (p && p.t === 'box' && F.kind !== 'haus' && p.a[5] >= 0.03 && p.a[5] <= 0.25) {
+        const dx = p.a[1] - p.a[0],
+          dy = p.a[3] - p.a[2];
+        if (Math.min(dx, dy) >= 0.06 && Math.max(dx, dy) >= 0.5)
+          boden.push([0, p.a[0], p.a[1], p.a[2], p.a[3], p.a[5]]);
+      }
       if (!p || AUS.has(p.m) || (typeof p.m === 'string' && p.m.startsWith('w_'))) continue;
       let q = null,
         z0 = 0,
@@ -212,7 +220,7 @@ export const GBECHTREIN = (() => {
         dach.push([1, s.x, s.y, r, 0.5]);
       }
     if (!nah.length && !dach.length) return null;
-    return { nah, dach, weit };
+    return { nah, dach, weit, boden };
   }
   // ---------------- the field: cover on a grid, softened ----------------
   // the box of a shape: [x0, x1, y0, y1]
@@ -274,6 +282,24 @@ export const GBECHTREIN = (() => {
           if (v > A[k]) A[k] = v;
         }
     }
+  }
+  // V48: how much of each cell a floor of the thing itself covers whose top is not below the layer at the height z, or null. There the ground is not to be seen –
+  // and the nets are drawn with an offset towards the eye (npc/npc.js, two pixels' worth), so one a centimetre under a floor came out in front of it from
+  // three and a half metres on: a hard line across the gravel that walked along with whoever looked (seen in the film „Genießen“, 26.12.2026)
+  function flur(L, G, z) {
+    const A = new Float32Array((G.nx + 1) * (G.ny + 1));
+    let m2 = 0;
+    for (const q of L) {
+      if (q[5] < z - 0.005) continue;
+      m2 += (q[2] - q[1]) * (q[4] - q[3]);
+      const i0 = Math.max(0, Math.floor((q[1] - G.x0) / G.c - 0.5)),
+        i1 = Math.min(G.nx, Math.ceil((q[2] - G.x0) / G.c + 0.5)),
+        j0 = Math.max(0, Math.floor((q[3] - G.y0) / G.c - 0.5)),
+        j1 = Math.min(G.ny, Math.ceil((q[4] - G.y0) / G.c + 0.5));
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) A[j * (G.nx + 1) + i] += anteil(q, G.x0 + i * G.c, G.y0 + j * G.c, G.c);
+    }
+    return m2 < 1 ? null : A;
   }
   // softened: twice the mean over ±R points along each axis (a tent – the shade runs out over about 2 R c)
   function weich(A, G, R) {
@@ -337,14 +363,16 @@ export const GBECHTREIN = (() => {
       weich(W, G, rd);
     }
     for (let i = 0; i < K.length; i++) K[i] = 1 - (1 - TIEF * clamp(N[i], 0, 1)) * (1 - TIEF * clamp(W[i], 0, 1));
-    return { G, N, W, K };
+    const B = D.boden && D.boden.length ? D.boden : null;
+    return { G, N, W, K, FN: B && flur(B, G, Z_NAH), FW: B && flur(B, G, Z_WEIT) };
   }
   // the triangles of one layer K on the grid G: grid cells with anything to show. z: their height over the thing's foot (m).
   // → { pos: x, up, −y per point (three's frame of a thing's group), uv: (0.5 + r / 2, 0.5) – the blob's own fall-off does the rest,
   //     idx, n: triangles, max: the darkest share } or null
   // unter: cells where this other layer is at its darkest are left out (under a house the layer on the ground hides the ground already)
   // boden: the ground's height at a point of the grid (the garden of today, in site coordinates; a planned thing's own ground is level)
-  function lage(G, K, z, unter, boden) {
+  // zu: V48 how much of each cell a floor of the thing covers – none of the net under it, and its edge there a hand lower
+  function lage(G, K, z, unter, boden, zu) {
     if (!G || !K) return null;
     const W = G.nx + 1,
       at = new Int32Array(K.length).fill(-1),
@@ -358,7 +386,7 @@ export const GBECHTREIN = (() => {
         j = (k - i) / W;
       const x = G.x0 + i * G.c,
         y = G.y0 + j * G.c;
-      pos.push(x, z + (boden ? boden(x, y) : 0), -y);
+      pos.push(x, z - (zu && zu[k] > 0.6 ? 0.1 : 0) + (boden ? boden(x, y) : 0), -y);
       uv.push(0.5 + rVon(K[k]) / 2, 0.5);
       if (K[k] > max) max = K[k];
       return (at[k] = pos.length / 3 - 1);
@@ -371,6 +399,7 @@ export const GBECHTREIN = (() => {
           d = c + 1;
         if (Math.max(K[a], K[b], K[c], K[d]) < MIN) continue;
         if (unter && Math.min(unter[a], unter[b], unter[c], unter[d]) > 0.985) continue;
+        if (zu && Math.min(zu[a], zu[b], zu[c], zu[d]) > 0.8) continue; // (a deck has gaps between its boards)
         const A = pt(a),
           B = pt(b),
           C = pt(c),
@@ -393,7 +422,10 @@ export const GBECHTREIN = (() => {
     let max = 0;
     for (let i = 0; i < Fd.K.length; i++) if (Fd.K[i] > max) max = Fd.K[i];
     if (max < KAUM) return null;
-    const N = eins([lage(Fd.G, Fd.N, Z_NAH + dz, null, boden), lage(Fd.G, Fd.W, Z_WEIT + dz, Fd.N, boden)]);
+    const N = eins([
+      lage(Fd.G, Fd.N, Z_NAH + dz, null, boden, Fd.FN),
+      lage(Fd.G, Fd.W, Z_WEIT + dz, Fd.N, boden, Fd.FW),
+    ]);
     if (N) N.max = max;
     return N;
   }
