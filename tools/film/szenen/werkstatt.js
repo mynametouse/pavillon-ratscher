@@ -6,6 +6,7 @@
   // one of the five workshops, furnished as today or as the plan's next stage; nothing of it is kept
   let steht = '';
   F.werkstatt = async (id = 'giebel', wie = 'heute') => {
+    if (window.GGFBLOCK && GGFBLOCK.S.an) { GGFBLOCK.zu(); F.film = ''; F.step(12, 0.05); await F.raf(2); }
     if (steht === id + wie && window.GGWB && GGWB.S.an && GGWB.S.E) return;
     F.stand = ''; await F.garten(null); F.tag(6, 10, 985); GGWB.oeffne(); F.step(4, 0.05); let ok = null; GGWB.zeige(id, wie).then(() => (ok = 1), e => (ok = String(e)));
     await F.warte(() => ok && GGWB.S.E && !GGWB.S.baut, 300); if (ok !== 1) F.sag('note workshop', id, wie, ok); F.step(10, 0.05); await F.raf(3); steht = id + wie; F.stand = 'werkstatt'; F.film = '';
@@ -17,8 +18,9 @@
   F.szene('w_morgen', 10, 3, async () => { await F.werkstatt(); F.uhr(560); await F.licht(); return { lauf: true, kam: weg('w_morgen', [[1.6, -14, 2.3], [-0.6, -20, 1.9], [-2.4, -25.4, 1.65]], [[-2.4, -30, 1.7], [-3, -32, 1.5], [-3.4, -34, 1.25]]) }; });
   // ---- the board, handle for handle as today: name, seconds, step of the board film, from which part of it, pace ----
   F.brett = (name, sek, id, von, tempo = 1, o = {}) => F.szene(name, sek, 2, async () => {
-    await F.werkstatt('giebel', o.wie || 'heute'); F.uhr(o.min || 985); const k = JSON.stringify([o.stufe || 'heute', o.wege || 0]);
-    if (!GGFBLOCK.S.an || F.film !== k) { if (GGFBLOCK.S.an) { GGFBLOCK.zu(); F.step(10, 0.05); } GGWB.schritt('arbeiten'); F.step(6, 0.05); GGFERTIGUNG.block(Object.assign({ stufe: o.stufe || GGWB.S.E.st, B: Object.assign({}, BRETT, o.B) }, o.wege ? { wege: Object.assign({}, FWEGE.ANFANG, o.wege) } : {})); await F.warte(() => GGFBLOCK.S.an && !GGFBLOCK.S.bau, 240); F.film = k; }
+    const k = JSON.stringify([o.stufe || 'heute', o.wege || 0]);
+    if (!GGFBLOCK.S.an || F.film !== k) { await F.werkstatt('giebel', o.wie || 'heute'); GGWB.schritt('arbeiten'); F.step(6, 0.05); Object.assign(GGWB.S, { film: true, art: 'film', lief: false, wart: 0 }); GGWB.schritt('arbeiten'); GGFERTIGUNG.block(Object.assign({ stufe: o.stufe || GGWB.S.E.st, B: Object.assign({}, BRETT, o.B) }, o.wege ? { wege: Object.assign({}, FWEGE.ANFANG, o.wege) } : {})); await F.warte(() => GGFBLOCK.S.an && !GGFBLOCK.S.bau, 240); F.film = k; F.step(4, 0.05); }
+    F.uhr(o.min || 985);
     const L = GGFBLOCK.S.A.schritte, s = L.find(q => q.id === id); if (!s) { F.sag('note: no step', id, L.map(q => q.id).join(' ')); return {}; }
     const t0 = s.t0 + von * s.d; GGFBLOCK.tempo(tempo); GGFBLOCK.springe(Math.max(0, t0 - 0.8 * tempo)); GGFBLOCK.lauf(true); F.step(20, 0.04); await F.licht(); await F.raf(2);
     return { lauf: true, dann: async () => { GGFBLOCK.springe(t0); GGFBLOCK.lauf(true); }, je: n => { GGFBLOCK.S.t = t0 + n * 0.04 * tempo; } };

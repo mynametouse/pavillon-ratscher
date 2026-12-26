@@ -83,9 +83,9 @@
   });
   F.szene('e_gluehw', 7, 2, async () => {
     await F.garten('bachgarten'); F.tag(6, 24, 1385); INSEKTEN.debug.lage({ wind: 0.5, T: 16 }); const [t] = STREAM.loc(LAGE.C[0], LAGE.C[1]), o = STREAM.cOff(t), p = STREAM.wpt(t, o + 5.5), q = STREAM.wpt(t + 9, o); await F.fuss(p[0], p[1]); F.geh(...p, ...q, -7); INSEKTEN.debug.neu(); F.step(60, 0.1); await F.licht();
-    const N = F.n25('e_gluehw'), yaw = P.yaw; return { lauf: true, je: n => { P.yaw = yaw + 9 * (n / N - 0.5); } };
+    const N = F.n25('e_gluehw'), yaw = P.yaw; return { lauf: true, kam: n => { const w = ((yaw + 9 * (n / N - 0.5)) * Math.PI) / 180, z = P.feet + 1.5; return [P.x, P.y, z, P.x + Math.sin(w) * 9, P.y + Math.cos(w) * 9, z - 0.75, 40]; } };
   });
-  F.szene('e_sterne', 10.4, 3, async () => { await F.garten('sternengarten'); return F.flug({ p: [[-4.9, -2.4, 1.6], [-5.1, -2.6, 1.55]], b: [[-8.4, -5.6, 0.7], [-8.8, -6, 1.6], [-11, -9, 6], [-13, -12, 12.5]], fov: [60, 68], min: 1428, tag: [8, 12], gang: 'sanft' }, { davor: 90 }); });
+  F.szene('e_sterne', 10.4, 3, async () => { await F.garten('sternengarten'); return F.flug({ p: [[-4.9, -2.4, 1.6], [-5.1, -2.6, 1.55]], b: [[-8.4, -5.6, 0.7], [-8.8, -6, 1.6], [-11, -9, 6], [-13, -12, 12.5]], fov: [60, 68], min: 1436, tag: [8, 12], wetter: 'klar', gang: 'sanft' }, { davor: 90 }); });
   F.szene('e_schluss', 9, 3, async () => { await F.garten('sternengarten'); return F.flug({ p: [[-3.4, -9.6, 1.66], [-4.4, -8.6, 1.6]], b: [[-9.2, -4.8, 0.95], [-9.4, -4.6, 0.95]], fov: [58, 54], min: 345, tag: [6, 14], wetter: 'still', gang: 'gleich' }, { davor: 80 }); });
   // ---- tea and the garden book, swing, boule, the open-air cinema, the sauna in the snow ----
   const bung = (...A) => { const b = BUILD.bungalow.descs[0].b, a = (b.az * Math.PI) / 180; return A.map(([x, y, z]) => [b.c[0] + x * Math.sin(a) - y * Math.cos(a), b.c[1] + x * Math.cos(a) + y * Math.sin(a), z]); };
