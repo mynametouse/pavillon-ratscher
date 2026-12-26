@@ -174,6 +174,8 @@ with lib.browser() as b:
            and all(q in e0['kn'] for q in ['zieh', 'h-', 'h+', 'r-', 'r+', 'fehlt']) and 'überall' in e0['text'] and not k0['i']['leer'] and not k0['c']['aus'] and k0['s'],
            json.dumps([e0, k0], ensure_ascii=False))
         lib.page_shot(pg, OUT, 'a_baum_eigenschaften')
+        lib.until(pg, "!BODENECHT.jetzt().offen", 60)
+        nb0 = E("BODENECHT.jetzt().n")
         druck('#ggeig [data-gbest="fehlt"]')
         k1 = J(f"({{ b: RI.baum({k}), i: RI.inst({k}), c: RI.col({k}), s: RI.site({k}), n: GPLAN.site().trees.length, sel: GG.sel, best: GBAU.state.best, lager: RI.lager(), garten: GGBEST.baeume().some(q => q.idx === {k}), liste: RI.kor(), bei: GGBEST.baumBei({u['x']}, {u['y']}) }})")
         e1 = J("RI.eig()")
@@ -185,6 +187,9 @@ with lib.browser() as b:
            k1['sel'] == {'art': 'fehlt', 'id': f'b:{k}'} and e1['kopf'] == u['name'] and e1['klein'] == 'steht nicht (mehr)' and 'doch' in e1['kn'] and 'in jedem Entwurf' in e1['text']
            and E("!!document.querySelector('#topsvg .gg-best-weg.fehlt')") and E("document.querySelector('#topsvg').textContent.includes('steht nicht (mehr)')"),
            json.dumps(e1, ensure_ascii=False))
+        lib.until(pg, "!BODENECHT.jetzt().offen", 60)
+        ck('the ground under the trees is repainted at once: when the tree does not stand the map of the ground is worked out again, so the litter under the crown follows (garden/boden_echt.js); the worn disc in the ground waits for the reload',
+           E("BODENECHT.jetzt().n") > nb0, json.dumps(J("BODENECHT.jetzt()")))
         lib.page_shot(pg, OUT, 'b_baum_steht_nicht')
         taste('Control+z')
         k2 = J(f"({{ b: RI.baum({k}), i: RI.inst({k}), c: RI.col({k}), s: RI.site({k}), sel: GG.sel, lager: RI.lager() }})")
