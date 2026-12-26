@@ -46,6 +46,14 @@ export const FWERKST = (() => {
       lage: 'i',
       satz: 'Dieselben Maschinen: Der ganze Block wird fertig, bevor er zu Brettern wird. Gerechnet, noch nicht probiert.',
     },
+    // V50 (Falko, 26.12.2026, 20:55: „… manuellen Fräsvorrichtungen, wo ich die fräse selbst … fahre“): the routing place stands near the mill, the table saw is only parked (lage: p)
+    {
+      id: 'fraesplatz',
+      name: 'Fräsplatz von Hand',
+      gruppe: 'a',
+      lage: 'p',
+      satz: 'Ein Tisch, auf dem das Brett bleibt, bis Flächen, Rille und Kanten gefräst sind. Gerechnet, noch nicht probiert.',
+    },
     { id: 'halb', name: 'Mit Fräse', gruppe: 'b', satz: 'Die Portalfräse übernimmt Flächen, Rille und Kanten.' },
   ];
   // ---------------------------------------------------------------- the five ----------------------------------------------------------------
@@ -146,7 +154,7 @@ export const FWERKST = (() => {
   ];
   // (i says only what stands elsewhere than in a)
   for (const W of LISTE)
-    W.lage = Object.assign({}, LAGEN[W.id], { i: Object.assign({}, LAGEN[W.id].a, LAGEN[W.id].i) });
+    W.lage = Object.assign({}, LAGEN[W.id], { i: Object.assign({}, LAGEN[W.id].a, LAGEN[W.id].i), p: Object.assign({}, LAGEN[W.id].a, LAGEN[W.id].p) }); // prettier-ignore
   const BY = new Map(LISTE.map(W => [W.id, W])),
     SBY = new Map(STUFEN.map(s => [s.id, s]));
   const W_ = W => (typeof W === 'string' ? BY.get(W) : W);
@@ -370,6 +378,9 @@ export const FWERKST = (() => {
       }
     }
     for (const k of ['trocken']) if (L[k]) M.push(lege(FUSS[k], L[k], L[k][2]));
+    // (V50: a machine of today that no board of this story needs stands there all the same)
+    for (const k of ['trommel', 'kreis'])
+      if (L[k] && !F.some(f => f.ort === k)) for (const r of szenen(k, [])[0].moebel) M.push(lege(r, L[k], L[k][2]));
     for (const b of W.bau)
       if (b.o.sv === 'tor') {
         const [p, q] = torFeld(b.o);

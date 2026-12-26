@@ -15,6 +15,7 @@
 import { FABLAUF as A } from './fert_ablauf.js';
 import { FTREPPE } from './fert_treppe.js';
 import { FANLEIT } from './fert_anleitung.js';
+import { FHANDF } from './fert_handfraes.js';
 import { FHALLE } from './fert_halle.js';
 import { FSTROM } from './fert_strom.js';
 export const FKAUF = (() => {
@@ -36,8 +37,10 @@ export const FKAUF = (() => {
   // ---- what there is. Those of FWEGE.TIPPS and .NEU keep their ways and their price; name: short, for a line. q, gut: what the board gains by it, ort: its place in FHALLE.ORT, typ: the
   // thing of the planner, braucht: purchases that have to be there before, boden: firm and level ground, gebraucht: € second-hand (about, December 2026, partly estimated), muss: its place
   // is right after what costs nothing, versuch: nobody sells it ready-made for a small shop, bau: one makes it oneself, its price is the timber,
-  // sonst: a cheaper way to something like it, or what the price holds, wahl: the size meant, in the planner's own words (it sets its usual one)
+  // sonst: a cheaper way to something like it, or what the price holds, wahl: the size meant, in the planner's own words (it sets its usual one), statt: it stands in the big router's stead –
+  // where that mills already it has nothing to do –, viel: „Erst ab …“ is worth a word up to so many boards a month
   const fraese = A.NEU.find(t => t.id === 'fraese').wege;
+  const DRITTE = FHANDF.TEILE.filter(t => t.fuer === 'schraege').reduce((n, t) => [n[0] + t.eur[0], n[1] + t.eur[1]], [0, 0]).map(v => Math.round(v / 10) * 10).join(' bis '); // prettier-ignore
   const DINGE = [
     { id: 'serie', name: 'Alle Bretter in einem Zug', q: 1, gut: 'Alle werden gleich dick, und die Enden bekommen keine Delle.', ort: 'trommel' }, // prettier-ignore
     { id: 'gang', name: '120er Gang auf der Trommel', q: 1, gut: 'Die Fläche wird gleichmäßiger als mit dem Teller von Hand.', ort: 'trommel' }, // prettier-ignore
@@ -50,17 +53,21 @@ export const FKAUF = (() => {
     { id: 'staub', name: 'Absaugung mit Feinfilter', q: 1, gut: 'Ohne Staub unter dem Teller gibt es weniger Kringel, und die Trommel brennt seltener.', wege: {}, eur: [180, 480], muss: true, typ: 'ws-absaugung', o: { groesse: 1 }, wahl: 'Größe „ein Sack“', gebraucht: [80, 250] }, // prettier-ignore
     { id: 'presse', name: 'Pressrahmen statt Zwingen', bau: true, q: 3, gut: 'Dichte Fugen bis in die Mitte. Daran entscheidet sich, ob ein Brett nach Jahren noch hält.', ort: 'leim', muss: true, sonst: 'Der kleine Schritt davor: zehn Kanthölzer längs unter euren Balken, rund 65 €.' }, // prettier-ignore
     { id: 'block', name: 'Block hobeln statt besäumen', q: 1, gut: 'Die Seiten sind mit der Faser gehobelt, keine Ecke bricht aus.', ort: 'leim', gebraucht: [30, 80] }, // prettier-ignore
-    // (V47: the four ideas of FWEGE.IDEEN – reckoned only; each comes after the proposal it goes beyond)
+    // (V47: the ideas of FWEGE.IDEEN – reckoned only; each comes after the proposal it goes beyond)
     { id: 'rundum', name: 'Block rundum fertig machen', q: 1, gut: 'Alle Seiten sind gleich glatt, und die Ecken haben überall denselben Radius.', ort: 'leim', braucht: ['block'] }, // prettier-ignore
     { id: 'vnut', name: 'V-Nut, ehe die Säge kommt', bau: true, q: 1, gut: 'Die Fase ist überall gleich, und beim Sägen bricht am Rand nichts mehr aus.', ort: 'leim' }, // prettier-ignore
     { id: 'feld', name: 'Rahmen für sechs Bretter', bau: true, q: 1, gut: 'Der Schleifer kippt nicht mehr über die Kanten, die Flächen bleiben bis zum Rand eben.', ort: 'bank', braucht: ['fein'] }, // prettier-ignore
+    { id: 'glatt', name: 'Feinschliff auf der Trommel', q: 1, gut: 'Bis Korn 150 ist die Fläche überall gleich, ohne Mulden vom Teller.', ort: 'trommel', braucht: ['gang', 'fein'] }, // prettier-ignore
     { id: 'band', name: 'Geschärftes Band für jeden Block', q: 1, gut: 'Gerade Rohlinge mit feinen Sägespuren.', ort: 'saege', braucht: ['zugabe'] }, // prettier-ignore
     { id: 'spitzen', name: 'Gestell mit Spitzen', bau: true, q: 2, gut: 'Beide Seiten trocknen gleich schnell, das Brett bleibt eben.', ort: 'oel', typ: 'fert-oeltisch' }, // prettier-ignore
     { id: 'packen', name: 'Platz zum Prüfen und Packen', bau: true, q: 2, gut: 'Kringel und schiefe Kanten fallen auf, ehe das Brett im Karton liegt.', ort: 'ende', typ: 'ws-packtisch', gebraucht: [40, 120] }, // prettier-ignore
     { id: 'hub', name: 'Hubtisch an der Säge', q: 0, gut: 'Am Brett ändert sich nichts, aber an eurem Rücken.', ort: 'saege', boden: true, typ: 'fert-hubtisch', gebraucht: [120, 250] }, // prettier-ignore
     { id: 'walze', name: 'Leimgerät mit Walze', q: 2, gut: 'Überall gleich viel Leim, keine trockene Stelle in der Fuge.', ort: 'leim', braucht: ['presse'], sonst: 'Breite Geräte mit 18 cm kosten eher um 210 €.' }, // prettier-ignore
     { id: 'gross', name: 'Große Räucherkiste', bau: true, q: 1, gut: 'Mehr Abstand zwischen den Brettern, weniger helle Streifen.', wege: { raeuchern: 'gross' }, ort: 'rauch', typ: 'fert-raeucherkiste', wahl: 'Platz für „24 Bretter“' }, // prettier-ignore
-    { id: 'fraese', name: 'Portalfräse', q: 3, gut: 'Jedes Brett wird auf Zehntelmillimeter gleich, Rille und Kanten sitzen immer.', ort: 'fraese', boden: true, typ: 'fert-fraese', sonst: 'Ohne automatischen Werkzeugwechsel 2.000 bis 4.000 €. Dann wechselt ihr die Fräser bei jedem Brett mehrmals von Hand.' }, // prettier-ignore
+    // V50 (Falko, 26.12.2026, 20:55: „Anstatt jetzt für über 7.000 € diese Fräse zu kaufen …“): the table for groove and edges by itself, the bridge only where the drum will not do it
+    { id: 'fraesplatz', name: 'Fräsplatz von Hand', statt: true, q: 2, gut: 'Rille und Kanten sitzen bei jedem Brett gleich, und nichts verrutscht.', ort: 'fraesplatz', typ: 'fert-fraesplatz', sonst: `Eine dritte Fräse für die Schweizer Kante kostet noch einmal ${DRITTE} €. Zeit spart sie keine, solange die Lade an der Tischkreissäge läuft.` }, // prettier-ignore
+    { id: 'bruecke', name: 'Fräsbrücke zum Planen', statt: true, q: 2, gut: 'Jedes Brett wird gleich dick, auch wenn der Rohling krumm war.', ort: 'fraesplatz', typ: 'fert-fraesplatz', wahl: 'Brücke zum Planen „Mit Brücke“', braucht: ['fraesplatz'], warum: 'Plant das 40er Band so schnell wie gerechnet, kostet die Brücke mehr Zeit, als sie spart. Schafft es das nicht, spart sie rund zehn Minuten je Brett.' }, // prettier-ignore
+    { id: 'fraese', name: 'Portalfräse', viel: 200, warum: 'Nach allem davor spart sie zu wenig für ihren Preis.', q: 3, gut: 'Jedes Brett wird auf Zehntelmillimeter gleich, Rille und Kanten sitzen immer.', ort: 'fraese', boden: true, typ: 'fert-fraese', sonst: 'Ohne automatischen Werkzeugwechsel 2.000 bis 4.000 €. Dann wechselt ihr die Fräser bei jedem Brett mehrmals von Hand.' }, // prettier-ignore
     { id: 'tauch', name: 'Tauchbad für Öl', q: 1, gut: 'Das Hirnholz saugt sich gleichmäßig voll, auch in Rille und Kanten.', wege: { oelen: 'tauch' }, ort: 'oel', typ: 'fert-tauchbad', gebraucht: [160, 500], sonst: 'Neu und gebraucht mit einem Trockenwagen. Habt ihr das Gestell mit Spitzen, braucht ihr ihn nicht.', warum: 'Nimmt mehr Öl, und die Wanne will erst einmal gefüllt sein.' }, // prettier-ignore
     { id: 'tisch', name: 'Frästisch für Rille und Kante', q: 1, gut: 'Rille und Kanten werden gleichmäßig, so wie mit dem Rahmen.', ort: 'fraestisch', typ: 'fert-fraestisch', gebraucht: [80, 300], warum: 'Der Rahmen macht die Rille fast genauso schnell und kostet nur ein Zehntel.' }, // prettier-ignore
     { id: 'lohn', name: 'Planschleifen beim Tischler', q: 2, gut: 'Sehr eben und überall gleich dick.', fremd: true, warum: 'Seit alle Bretter in einem Zug laufen, seid ihr selbst billiger. Gut, falls die Trommel einmal ausfällt.' }, // prettier-ignore
@@ -194,17 +201,21 @@ export const FKAUF = (() => {
         S = Object.keys(d.wege).filter(q => J.S[q]),
         ohne = S.filter(q => !J.S[q].da && FEHLT[q]);
       k.vor = vorher(d, L, hat);
+      // (a trick for a step that is done at the routing place by now)
+      if (d.tipp && !d.idee && S.some(q => J.S[q].da && ['bruecke', 'platz'].includes(J.wege[q]))) continue; // prettier-ignore
       if (d.idee) {
-        if (S.some(q => J.wege[q] === 'cnc' || !J.S[q].da) || (!S.length && J.wege['planen-o'] === 'cnc') || s.minuten < 0.05) continue; // prettier-ignore
+        // (after the big router one pass is enough anyway: nothing to better there)
+        const cnc = J.wege['planen-o'] === 'cnc';
+        if (S.some(q => J.wege[q] === 'cnc' || !J.S[q].da || (cnc && q === 'fein')) || (!S.length && cnc) || s.minuten < 0.05) continue; // prettier-ignore
         k.wann = 'idee';
         ideen.push(k);
         continue;
       }
       if (ohne.length && ohne.length === S.length) Object.assign(k, { warum: FEHLT[ohne[0]], eur: preis(d) });
-      else if (S.length && S.every(q => J.wege[q] === 'cnc')) {
+      else if (S.length && S[d.statt ? 'some' : 'every'](q => J.wege[q] === 'cnc')) {
         if (d.tipp) continue;
         k.warum = hat.includes('fraese') ? 'Das macht eure Portalfräse schon.' : 'Das macht dann die Portalfräse.';
-      } else if (!d.versuch && k.schwelle <= VIEL && lohnt(s)) {
+      } else if (!d.versuch && k.schwelle <= (d.viel || VIEL) && lohnt(s)) {
         k.wann = 'ab';
         ab.push(k);
         continue;

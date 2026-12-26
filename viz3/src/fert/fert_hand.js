@@ -16,7 +16,7 @@
 //   FHANDW.hobel(u, L, t, o)       planing the block before the saw: phi how far it is rolled (quarter turns, first to one side, then to the other), x, y the planer (metres; it goes
 //                                  towards −x), hoch: lifted, an: it cuts        L: the block's length, t: how broad the planed side is
 //   FHANDW.bahn(B, w, ein)         lanes over the face: { P: [[x, y] …], S: way so far, d }     .auf(Q, k) → [x, y, lane]
-//   FHANDW.eben(j, n)              how much of a face is level after pass j of n under the drums
+//   FHANDW.eben(j, n)              how much of a face is level after pass j of n under the drums        .glattNach(j)  how much of it is smooth after pass j where a router has planed it
 //   FHANDW.neben(Q, y, w)          a row of them on its way onto the table or off it (y beyond ± Q.ein) → w [x, y, z] from the row's place on the table's height, r: 0 on it, 1 beside it
 //   FHANDW.TR, .KS                 what of the two machines this reckons with (werk/mod_schleif.js, werk/mod_zuschnitt.js)
 import { FBRETT } from './fert_brett.js';
@@ -46,11 +46,15 @@ export const FHANDW = (() => {
       serie = grob || wege['planen-o'] === 'serie',
       gang = wege.schleifen === 'trommel',
       q = max(1, Math.floor((TR.breit * 1000) / (R.b + 8)));
+    const bruecke = wege['planen-o'] === 'bruecke',
+      fein = wege.schleifen === 'fein',
+      gesaegt = !/^(hobel|fein)$/.test(wege.format),
+      seiten = roh => dazu('saeumen', 'saege', 10, m('format'), 'Vier Seiten auf der Tischkreissäge', `Die Schiebelade hält den Winkel. Rundum ${komma((R.b - B.b) / 2) === '1' ? 'geht ein Millimeter' : `gehen ${komma((R.b - B.b) / 2)} Millimeter`} weg.`, roh && { roh }); // prettier-ignore
+    // (V50: at the routing place the sides are what the board lies against, and the last thing done there are its edges: so they are sawn before)
+    if (bruecke && gesaegt) seiten(true);
     dazu('trommel-o', 'trommel', 8, m('planen-o'), serie ? 'Alle Rohlinge hintereinander' : 'Eine Seite plan schleifen', serie ? `${grob ? 'Vorn das grobe 40er Band, hinten das 80er' : 'Die Höhe stellt ihr einmal für alle ein'}. Sind die Bleistiftstriche weg, ist es plan.` : 'Zwei Walzen, zwei 80er Bänder: dünner Zug um Zug, bis alle Sägerillen weg sind.', { serie: serie ? q : 0 }); // prettier-ignore
     dazu('trommel-u', 'trommel', 5.6, m('planen-u'), 'Umdrehen, die andere Seite', gang ? 'Für die letzten zwei Durchgänge vorn 80 und hinten 120.' : `Danach ist das Brett ${komma(B.h / 10)} cm dick und beidseitig eben.`, { serie: serie ? q : 0, gang }); // prettier-ignore
-    const weg = (R.b - B.b) / 2;
-    if (!/^(hobel|fein)$/.test(wege.format))
-      dazu('saeumen', 'saege', 10, m('format'), 'Vier Seiten auf der Tischkreissäge', `Die Schiebelade hält den Winkel. Rundum ${komma(weg) === '1' ? 'geht ein Millimeter' : `gehen ${komma(weg)} Millimeter`} weg.`); // prettier-ignore
+    if (gesaegt && !bruecke) seiten();
     // (V47: a groove round the block has broken them already)
     if (wege.kante !== 'vnut')
       dazu('fase', 'tisch', 7.5, m('kante'), rund ? 'Kanten runden' : 'Kanten anfasen', `Die Kantenfräse: Das Kugellager rollt an der Seite entlang, gegen den Uhrzeiger.`); // prettier-ignore
@@ -62,15 +66,22 @@ export const FHANDW = (() => {
       const l = wege.schweizer === 'serie';
       dazu('schweizer', 'saege', 8.4, m('schweizer'), 'Schweizer Kante', l ? 'Das Blatt einmal schräg, dann alle Bretter in der Schiebelade.' : B.flach ? 'Weiter als 45 Grad neigt sich das Blatt nicht. Flacher geht es erst mit der Fräse.' : 'Das Blatt steht 45 Grad schräg. Mit Schiebestock, nie mit den Fingern.', { lade: l }); // prettier-ignore
     }
-    dazu('g120', 'tisch', gang ? 4 : 8, m('schleifen'), gang ? 'Mit 120 nur noch die Kanten' : 'Schleifen mit 120', gang ? 'Die Flächen hat schon die Trommel gemacht.' : 'Bis man die Riefen der Trommel nicht mehr sieht, dann die Kanten.', { rand: gang }); // prettier-ignore
+    // (V50: after the router the drums take its lanes away, faces only; edges and groove stay handwork)
+    if (fein) {
+      dazu('fein-o', 'trommel', 6.4, 0.36 * m('schleifen'), 'Glatt schleifen: vorn 120, hinten 150', 'Drei dünne Durchgänge, alle Bretter hintereinander. Mehr nicht: Feines Korn brennt im Hirnholz schnell.', { serie: q, fein }); // prettier-ignore
+      dazu('fein-u', 'trommel', 4.8, 0.3 * m('schleifen'), 'Umdrehen, die andere Seite', 'Noch einmal drei Durchgänge, die Bänder bleiben drauf.', { serie: q, fein }); // prettier-ignore
+      dazu('g120', 'tisch', 5, 0.34 * m('schleifen'), 'Von Hand nur Kanten, Schräge und Rille', 'Mit 150. Die Flächen hat schon die Trommel gemacht.', { rand: true, fein }); // prettier-ignore
+    } else
+      dazu('g120', 'tisch', gang ? 4 : 8, m('schleifen'), gang ? 'Mit 120 nur noch die Kanten' : 'Schleifen mit 120', gang ? 'Die Flächen hat schon die Trommel gemacht.' : 'Bis man die Riefen der Trommel nicht mehr sieht, dann die Kanten.', { rand: gang }); // prettier-ignore
     const sp = wege.waessern === 'spitzen';
-    dazu('wasser', 'tisch', 5, m('waessern'), 'Wässern', sp ? 'Auf den Spitzen werden beide Seiten in einem Gang nass.' : 'Beide Seiten, mit dem Schwamm: Die Fasern stellen sich auf.', { spitzen: sp }); // prettier-ignore
+    dazu('wasser', 'tisch', 5, m('waessern'), 'Wässern', sp ? 'Auf den Spitzen werden beide Seiten in einem Gang nass.' : 'Beide Seiten, mit dem Schwamm: Die Fasern stellen sich auf.', { spitzen: sp, fein }); // prettier-ignore
     dazu('trocken', 'tisch', 4, 90, 'Trocknen lassen', 'Rund anderthalb Stunden. Danach ist die Fläche rau, das soll so sein.', { warten: true, hand: false, spitzen: sp }); // prettier-ignore
     const kurz = wege.fein === 'kurz',
+      eins = wege.fein === 'eins240' && fein,
       f = m('fein'),
-      K = kurz ? [[150, 0.55], [240, 0.45]] : [[150, 0.4], [240, 0.33], [320, 0.27]]; // prettier-ignore
+      K = eins ? [[240, 1]] : kurz ? [[150, 0.55], [240, 0.45]] : [[150, 0.4], [240, 0.33], [320, 0.27]]; // prettier-ignore
     for (const [i, [k, a]] of K.entries())
-      dazu('k' + k, 'tisch', i ? 2.9 : 3.4, f * a, i ? `Dann mit ${k}` : `Feinschliff mit ${k}`, i === K.length - 1 ? (kurz ? 'Und Schluss: Unter Öl sieht man den Unterschied zu 320 kaum.' : 'Bis es sich weich anfühlt. Danach nur noch abstauben.') : i ? 'Vorher abstauben, sonst kratzt ein grobes Korn.' : 'Nimmt die aufgestellten Fasern weg.', { letzt: i === K.length - 1 }); // prettier-ignore
+      dazu('k' + k, 'tisch', i ? 2.9 : 3.4, f * a, i ? `Dann mit ${k}` : `Feinschliff mit ${k}`, eins ? 'Ein Gang reicht: Bis 150 war schon die Trommel. Nur die Fasern, die das Wasser aufgestellt hat, müssen weg.' : i === K.length - 1 ? (kurz ? 'Und Schluss: Unter Öl sieht man den Unterschied zu 320 kaum.' : 'Bis es sich weich anfühlt. Danach nur noch abstauben.') : i ? 'Vorher abstauben, sonst kratzt ein grobes Korn.' : 'Nimmt die aufgestellten Fasern weg.', { letzt: i === K.length - 1, fein: eins }); // prettier-ignore
     // (with 120 on the second drum the faces are as far as that from there on)
     if (gang) for (const q of S) q.eben = /^(saeumen|fase|rille|schweizer)$/.test(q.id);
     return S;
@@ -171,6 +182,8 @@ export const FHANDW = (() => {
   }
   // how much of a face is level after pass j of n: the first takes the hills only
   const eben = (j, n) => (j < 1 ? 0 : 0.2 + (0.8 * (min(j, n) - 1)) / (n - 1));
+  // … and of the lanes of the router after pass j of three
+  const glattNach = j => [0, 0.72, 0.95, 1][min(3, max(0, j))];
   const NB = [0, 0, 0];
   // a row comes from one's right hand beside the machine onto the table, and goes off it on the same side: never through the one who stands there
   function neben(Q, y, w) {
@@ -184,7 +197,7 @@ export const FHANDW = (() => {
   function trommel(B, R, s, u, o) {
     const l2 = R.l / 2000,
       ein = TR.haube + 0.015 + l2,
-      unten = s.id === 'trommel-u',
+      unten = /-u$/.test(s.id),
       P = o.p;
     o.az = PI / 2; // its length runs into the machine
     o.motor.rpm = 1450;
@@ -193,8 +206,9 @@ export const FHANDW = (() => {
       d0 = F.dick;
     if (s.serie) {
       // one row behind the other, as often as they have to go through; the last ones by hand onto the pile, the first ones in again
-      const n = unten ? 6 : 8,
-        Q = (o.reihe = { q: s.serie, l: 2 * l2, b: R.b / 1000 + 0.006, ein, s: 0, n, gang: s.gang, weg: false }),
+      // (fein: V50 – routed already, the drums only smooth them: three passes, nothing one could measure comes off, and turned over one sees that they are)
+      const n = s.fein ? 3 : unten ? 6 : 8,
+        Q = (o.reihe = { q: s.serie, l: 2 * l2, b: R.b / 1000 + 0.006, ein, s: 0, n, gang: s.gang, fein: s.fein, weg: false }), // prettier-ignore
         hin = unten ? 0 : teil(u, 0, 0.08),
         g = lauf(u, unten ? 0 : 0.08, 1) * n;
       Q.s = g * Q.l;
@@ -205,13 +219,14 @@ export const FHANDW = (() => {
       P[1] = NB[1];
       P[2] = TR.z + NB[2] + (unten ? 0 : 0.18 * (1 - hin));
       const k = clamp((l2 - y) / (2 * l2), 0, 1);
-      F.dick = d0 - R.oben * lauf(u, 0.1, 0.96);
+      if (s.fein) o.roll = unten ? PI : 0;
+      else F.dick = d0 - R.oben * lauf(u, 0.1, 0.96);
       Object.assign(o.haut, {
-        a: 'band',
-        b: 'trommel',
+        a: s.fein ? 'fraes' : 'band',
+        b: s.fein ? 'k150' : 'trommel',
         art: 'zug',
         k,
-        m: eben(1, n),
+        m: s.fein ? glattNach(1) : eben(1, n),
         fleck: true,
       });
       o.motor.last = u > 0.1 ? 0.5 : 0.1;
@@ -402,7 +417,7 @@ export const FHANDW = (() => {
         [Z.x, Z.y] = auf(Q, k);
         Z.z = h;
       }
-      Object.assign(o.haut, { a: 'k120', b: 'nass', art: 'bahn', k, m: 1, bahn: Q });
+      Object.assign(o.haut, { a: s.fein ? 'k150' : 'k120', b: 'nass', art: 'bahn', k, m: 1, bahn: Q });
       o.nass = k;
     } else if (s.id === 'trocken') {
       Object.assign(o.haut, { a: 'nass', b: 'rau', art: 'alles', k: 1, m: teil(u, 0.08, 0.92) });
@@ -441,7 +456,7 @@ export const FHANDW = (() => {
       const w = { g120: ['trommel', 'k120'], k150: ['rau', 'k150'], k240: ['k150', 'k240'], k320: ['k240', 'fein'] }[
         s.id
       ];
-      Object.assign(o.haut, { a: s.rand ? 'k120' : w[0], b: s.letzt ? 'fein' : w[1], art: 'bahn', k, m: 1, bahn: Q });
+      Object.assign(o.haut, { a: s.rand ? (s.fein ? 'k150' : 'k120') : s.fein ? 'rau' : w[0], b: s.letzt ? 'fein' : w[1], art: 'bahn', k, m: 1, bahn: Q });
       Object.assign(o.motor, { rpm: 9500 * Z.an, last: 0.16 * Z.an, v: 0, sauger: Z.an > 0.5 });
     }
   }
@@ -484,6 +499,11 @@ export const FHANDW = (() => {
     form(B, s.id, o.form, s.glatt, s.kantig);
     Object.assign(o.haut, { a: HAUT[s.id] || 'band', b: '', art: 'alles', k: 0, m: 0, bahn: null, fleck: false });
     if (s.eben) o.haut.a = 'k120';
+    // (V50: trimmed while it is still as the band left it)
+    if (s.roh) {
+      o.form.dick = R.h;
+      o.haut.a = 'band';
+    }
     Object.assign(o.zeug, { art: '', kehl: false, x: 0, y: 0, z: 0, dreh: 0, neig: null, an: 0 });
     Object.assign(o.motor, { rpm: 0, last: 0, v: 0, sauger: false });
     if (s.wo === 'trommel') trommel(B, R, s, u, o);
@@ -502,6 +522,7 @@ export const FHANDW = (() => {
     schleifbahn,
     wasserbahn,
     eben,
+    glattNach,
     neben,
     TR,
     KS,

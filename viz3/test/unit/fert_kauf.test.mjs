@@ -65,10 +65,13 @@ test('the sums add up: money, minutes, groups, the picture', () => {
     }
 });
 
-test('5, 20, 60 boards a month: everything moves the same way, the router from „too early“ into the plan', () => {
+// (V50, Falko, 26.12.2026, 20:55: „Anstatt jetzt für über 7.000 € diese Fräse zu kaufen …“: the routing place one works by hand comes in for a twentieth of the money, so the big router
+// needs more boards than before)
+test('5, 20, 60 boards a month: everything moves the same way, the routing place into the plan long before the big router', () => {
   const [a, b, c] = [5, 20, 60].map(n => wo(plan(n)));
   for (const id of Object.keys(b)) if (!['nicht', 'idee'].includes(b[id])) assert.ok(RANG[a[id]] >= RANG[b[id]] && RANG[b[id]] >= RANG[c[id]], `${id}: ${a[id]} ${b[id]} ${c[id]}`); // prettier-ignore
-  assert.deepEqual([a.fraese, b.fraese, c.fraese], ['ab', 'ab', 'spaeter']);
+  assert.deepEqual([a.fraesplatz, b.fraesplatz, c.fraesplatz], ['ab', 'spaeter', 'next']);
+  assert.deepEqual([a.fraese, b.fraese, c.fraese], ['ab', 'ab', 'ab']);
   assert.ok(a.packen === 'spaeter' && b.packen === 'next' && c.packen === 'next');
   assert.ok(a.hub === 'ab' && b.hub === 'spaeter' && c.hub === 'next');
   for (const id of ['serie', 'rahmen', 'schraeg', 'klotz'])
@@ -78,7 +81,9 @@ test('5, 20, 60 boards a month: everything moves the same way, the router from �
     );
   // from the number on that is named it is in the plan, well below it is not
   const n = plan(20).ab.find(s => s.id === 'fraese').schwelle;
-  assert.ok(n > 40 && n < 80, String(n));
+  assert.ok(n > 80 && n < 130, String(n));
+  // (without the place before it: a good half of that)
+  assert.ok(plan(5).ab.find(s => s.id === 'fraese').schwelle < n * 0.7);
   assert.equal(wo(plan(n + 3)).fraese, 'spaeter');
   assert.equal(wo(plan(n - 8)).fraese, 'ab');
   // a dearer hour: sooner
@@ -86,8 +91,8 @@ test('5, 20, 60 boards a month: everything moves the same way, the router from �
 });
 
 test('what has to be there before is there before, or it is said', () => {
-  for (const monat of [5, 20, 60, 100])
-    for (const hat of [[], ['presse', 'staub'], ['serie', 'fraese']]) {
+  for (const monat of [5, 20, 60, 130])
+    for (const hat of [[], ['presse', 'staub'], ['serie', 'fraese'], ['fraesplatz']]) {
       const P = plan(monat, MITTEL, hat);
       for (const s of alles(P)) {
         const d = FKAUF.ding(s.id);
@@ -156,8 +161,32 @@ test('„Haben wir jetzt“ also for what fert/fert_wege.js does not know', () =
   assert.ok(!plan(20, MITTEL, ['rahmenpresse']).L.some(s => s.id === 'presse'));
   // the router is there: what it does is not proposed any more
   const F = plan(20, MITTEL, ['fraese']);
-  assert.ok(!F.L.some(s => ['rahmen', 'schraeg', 'serie', 'grob', 'block'].includes(s.id)));
-  assert.match(F.nicht.find(s => s.id === 'tisch').warum, /Portalfräse/);
+  assert.ok(!F.L.some(s => ['rahmen', 'schraeg', 'serie', 'grob', 'block', 'fraesplatz', 'bruecke'].includes(s.id)));
+  for (const id of ['tisch', 'fraesplatz', 'bruecke']) assert.match(F.nicht.find(s => s.id === id).warum, /Portalfräse/, id); // prettier-ignore
+});
+
+test('V50: the routing place pays by itself, its bridge only where a coarse belt will not plane the boards', () => {
+  for (const [name, B] of Object.entries(ALLE)) {
+    const P = plan(60, B),
+      p = P.L.find(s => s.id === 'fraesplatz'),
+      br = P.nicht.find(s => s.id === 'bruecke');
+    assert.ok(p && p.minuten > 4 && p.jeBrett > 1.8 && p.ab < 200, `${name}: ${p && p.ab}`);
+    // the belt is tried first, it costs next to nothing
+    assert.ok(P.L.find(s => s.id === 'grob').nr < p.nr, name);
+    assert.ok(br && br.minuten < 0 && /40er Band/.test(br.warum), name);
+    // … and if the belt does not do it, the bridge spares about ten minutes a board
+    const w = Object.assign({}, A.ANFANG, { rille: 'platz', kante: 'platz' }),
+      m = q => A.rechne({ B, wege: Object.assign({}, w, q) }).m,
+      spart = m({}) - m({ 'planen-o': 'bruecke', 'planen-u': 'bruecke' });
+    assert.ok(spart > 8.5 && spart < 12.5, `${name}: ${spart}`);
+  }
+  // his own thought (120 and 150 on the drums, 240 once after the water) is an idea beside the others: it costs two belts
+  const g = plan(20).ideen.find(s => s.id === 'glatt');
+  assert.ok(g && g.minuten > 2.5 && g.eur[1] <= 50, JSON.stringify(g && g.minuten));
+  // who has the place is not told to buy a frame for the groove, who has the bridge no coarse belt
+  const hat = (id, L) => L.map(s => s.id).includes(id);
+  assert.ok(!hat('rahmen', alles(plan(20, MITTEL, ['fraesplatz']))));
+  assert.ok(!hat('grob', alles(plan(20, MITTEL, ['fraesplatz', 'bruecke']))));
 });
 
 test('every purchase has a card that says what it is about, how it goes together, how it is used, what to look out for', () => {

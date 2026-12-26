@@ -63,8 +63,10 @@ export const FHANDF = (() => {
     rille: w.rille === 'platz',
     kante: w.kante === 'platz',
     schraeg: w.schweizer === 'platz',
+    // before the bridge comes the edges have to be broken, wherever they are finished afterwards – only a groove round the block has done that already
+    brechen: (w['planen-o'] === 'bruecke' || w['planen-u'] === 'bruecke') && w.kante !== 'vnut',
   });
-  const ALLES = { plan: true, rille: true, kante: true, schraeg: true };
+  const ALLES = { plan: true, rille: true, kante: true, schraeg: true, brechen: true };
   function platz(B) {
     const x = max(M.ecke[0], B.l / 2),
       y = max(-M.ecke[1], B.b / 2),
@@ -142,14 +144,16 @@ export const FHANDF = (() => {
       um = rundum(B, M.lager),
       eben = bahnen(B).P,
       // (what the small router takes off it takes from the face it runs on)
-      kante = (id, seite, oben, teil) => {
-        const rund = (seite === 'A' ? B.kante : B.unten) === 'rund',
-          tief = rund ? M.rund : M.fase;
+      // (weg: so much goes off that face afterwards. A board that shall have sharp edges is broken no deeper than that, so the bridge takes it away again)
+      kante = (id, seite, oben, teil, weg = 0) => {
+        const wie = seite === 'A' ? B.kante : B.unten,
+          rund = wie === 'rund',
+          tief = rund ? M.rund : wie === 'scharf' && weg ? weg : M.fase;
         return gang(id, seite, 'fase', rund ? mitRund(tief) : mitLager(tief, 45), runden(um, [oben - tief], true), V.kante, teil); // prettier-ignore
       };
     // ---- the upper side
     if (w.plan) {
-      L.push(kante('brechen', 'A', H.roh, 'kante'));
+      if (w.brechen) L.push(kante('brechen', 'A', H.roh, 'kante', H.roh - H.oben));
       L.push(gang('planen', 'A', 'plan', plan, eben.map(p => [...p, H.oben]), V.plan, 'plan')); // prettier-ignore
     }
     // (planed elsewhere, both faces are level by now, and it has its thickness)
@@ -165,14 +169,13 @@ export const FHANDF = (() => {
     if (w.kante && B.kante !== 'scharf') L.push(kante('kante', 'A', oben, 'kante'));
     // ---- the lower one
     if (w.plan) {
-      L.push(kante('brechenU', 'B', H.oben, 'kante'));
+      if (w.brechen) L.push(kante('brechenU', 'B', H.oben, 'kante', H.oben - H.fertig));
       L.push(gang('planenU', 'B', 'plan', plan, eben.map(p => [...p, H.fertig]), V.plan, 'planU')); // prettier-ignore
     }
     if (schweizer && w.schraeg)
       L.push(gang('schraeg', 'B', 'schraeg', mitLager(B.tief, B.winkel), runden(um, stufen(B.tief).map(t => H.fertig - t), true), V.schraeg, 'schraeg')); // prettier-ignore
     else if (!schweizer && w.kante) L.push(kante('kanteU', 'B', H.fertig, 'kante'));
-    // (without the small router here the edges have been broken elsewhere)
-    return w.kante ? L : L.filter(g => !/^brechen/.test(g.id));
+    return L;
   }
   function auf(g, k) {
     const s = min(1, max(0, k)) * g.d;
@@ -204,7 +207,16 @@ export const FHANDF = (() => {
     };
   }
   // ---------------------------------------------------------------- the seconds ----------------------------------------------------------------
+  const MERK = new Map(); // (the reckoning asks for the same board again and again)
   function zeit(B, w = ALLES) {
+    const key = [B.l, B.b, B.h, B.kante, B.unten, B.winkel, B.tief, B.rille, B.ra, B.rr, B.rt, B.ecke, w.plan, w.rille, w.kante, w.schraeg, w.brechen].join(); // prettier-ignore
+    if (!MERK.has(key)) {
+      if (MERK.size > 80) MERK.clear();
+      MERK.set(key, zeit0(B, w));
+    }
+    return MERK.get(key);
+  }
+  function zeit0(B, w) {
     const G = Object.fromEntries(gaenge(B, w).map(g => [g.id, g])),
       sek = id => (G[id] ? (G[id].d / 1000 / G[id].feed) * 60 : 0),
       n = bahnen(B).n,
@@ -227,11 +239,18 @@ export const FHANDF = (() => {
       // (one hose for all of them: it is changed over whenever another router is next, and once more for the next board)
       S = schlauch(B, w),
       um = k => (S.wechsel[k] ? [['Schlauch umstecken', 4]] : []),
-      erst = w.plan ? 'plan' : w.rille && B.rille ? 'rille' : w.kante ? 'kante' : 'schraeg';
+      erst = w.plan ? 'plan' : w.rille && B.rille ? 'rille' : w.kante ? 'kante' : 'schraeg',
+      // (with the bridge setting up belongs to planing: fert/fert_wege.js, r)
+      stellen = [['Exzenter und Unterlage für diese Größe, auf den Block verteilt', 6]],
+      wenden = [['Exzenter auf, Brett wenden', 7], ['Ecke auskehren, anlegen, Exzenter zu', 10]]; // prettier-ignore
+    // (breaking them belongs to the edges where those are made here, else to planing)
+    const br = G.brechen ? runde('Kante brechen', 'brechen') : [],
+      brU = G.brechenU ? runde('unten brechen', 'brechenU') : [];
     const T = {
       plan: !w.plan ? [] : [
         ...legen,
         ['Wackelprobe, bei jedem vierten ein Keil', 6],
+        ...(w.kante ? [] : br),
         ...um('plan'),
         ['Brücke her, einschalten, eintauchen', 8, 1],
         ['Bahnen, oben', sek('planen'), 1],
@@ -239,8 +258,8 @@ export const FHANDF = (() => {
         ['hoch, aus, auslaufen, Brücke weg', 10],
       ], // prettier-ignore
       planU: !w.plan ? [] : [
-        ['Exzenter auf, Brett wenden', 7],
-        ['Ecke auskehren, anlegen, Exzenter zu', 10],
+        ...wenden,
+        ...(w.kante ? [] : brU),
         ...um('planU'),
         ['Brücke her, einschalten, eintauchen', 8, 1],
         ['Bahnen, unten', sek('planenU'), 1],
@@ -249,7 +268,7 @@ export const FHANDF = (() => {
         ['Dicke messen, jedes fünfte', 1],
       ], // prettier-ignore
       rille: !G.rille ? [] : [
-        ...(erst === 'rille' ? legen : []),
+        ...(erst === 'rille' ? [...stellen, ...legen] : []),
         ...um('rille'),
         ['Rahmen auflegen', 5],
         ['Fräse daraufstellen, einschalten, eintauchen', 8, 1],
@@ -260,19 +279,22 @@ export const FHANDF = (() => {
       kante: !w.kante
         ? []
         : [
-            ...(erst === 'kante' ? legen : []),
-            ...(G.brechen ? runde('Kante brechen', 'brechen') : []),
+            ...(erst === 'kante' ? [...stellen, ...legen] : []),
+            ...br,
             ...(G.kante ? runde('Kante fertig', 'kante') : []),
-            ...(G.brechenU ? runde('unten brechen', 'brechenU') : []),
+            ...(!w.plan && G.kanteU ? wenden : []),
+            ...brU,
             ...(G.kanteU ? runde('unten fertig', 'kanteU') : []),
           ],
       schraeg: !G.schraeg ? [] : [
-        ...(erst === 'schraeg' ? legen : []),
-        ['Exzenter auf, Klotz darunter, Brett darauf', 8],
+        // (only this one is done here: then the block stays where it is for all of them, nothing is clamped)
+        ...(erst === 'schraeg'
+          ? [['Brett vom Wagen nehmen', 4], ['umgedreht auf den Klotz legen', 5]]
+          : [w.plan ? ['Exzenter auf, Klotz darunter, Brett darauf', 8] : ['Exzenter auf, Brett wenden, Klotz darunter', 11]]),
         ...um('schraeg'),
         ['Fräse nehmen, ansetzen, einschalten', 6, 1],
         [`${stufen(B.tief).length} Runden, jede tiefer`, sek('schraeg'), 1],
-        ['aus, Fräse zurück, Klotz heraus', 9],
+        erst === 'schraeg' ? ['aus, Fräse zurück', 6] : ['aus, Fräse zurück, Klotz heraus', 9],
       ], // prettier-ignore
     };
     // (whatever was the last thing done here: then it goes on)
@@ -363,7 +385,8 @@ export const FHANDF = (() => {
   // ---------------------------------------------------------------- what it takes ----------------------------------------------------------------
   // Prices of December 2026, of things one can buy (read 26.12.2026); wood and small parts are estimated
   const TEILE = [
-    { id: 'tisch', fuer: 'platz', was: 'Fester Tisch, 1,60 × 0,70 m, aus Bauholz', eur: [40, 80] },
+    { id: 'tisch', fuer: 'platz', was: 'Fester Tisch, 1,60 × 0,70 m, aus Bauholz, darüber ein Galgen für Schlauch und Kabel', eur: [60, 110] }, // prettier-ignore
+    { id: 'fass', fuer: 'platz', was: 'Zyklon mit Fass vor euren Sauger', eur: [40, 80] },
     {
       id: 'platten',
       fuer: 'platz',

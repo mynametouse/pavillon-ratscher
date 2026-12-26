@@ -99,7 +99,7 @@ function kontext(Z) {
     M = FMHAND.maesse(B),
     F = FHANDF.hoehen(B),
     D = FSTATION.L.find(q => q.id === 'handfraes'),
-    c = { Z, B, M, F, O: FMHAND.ORT(B), was: W, P: W.plan, R: W.rille && B.rille, K: W.kante, S: W.schraeg && B.unten === 'schweizer', SPANN: FMHAND.SPANN(B), KABEL: FMHAND.KABEL(M), GALGEN: FMHAND.GALGEN(M), SCH: FHANDF.schlauch(B, W), L: [], W: null, ich: null, v0: [0, 0, 0] }; // prettier-ignore
+    c = { Z, B, M, F, O: FMHAND.ORT(B), was: W, P: W.plan, R: W.rille && B.rille, K: W.kante || (W.plan && W.brechen), S: W.schraeg && B.unten === 'schweizer', SPANN: FMHAND.SPANN(B), KABEL: FMHAND.KABEL(M), GALGEN: FMHAND.GALGEN(M), SCH: FHANDF.schlauch(B, W), L: [], W: null, ich: null, v0: [0, 0, 0] }; // prettier-ignore
   c.G = FHANDF.gaenge(B, W);
   c.nr = Object.fromEntries(c.G.map((g, i) => [g.id, i]));
   for (const [teil, , , , x] of D.schritte0(B, '', { wege: Z.wege })) {
@@ -1030,6 +1030,7 @@ function baue(Z) {
   c.war = {};
   c.roh = mm(P ? 2 * F_ROH(c) - c.dick * 1000 : c.F.fertig);
   Z.dazu(Z.netz(TI, 'tisch'));
+  if (P) Z.dazu(Z.netz(TI, 'schienen'));
   // two clamps, the sheet that is laid down or taken away, the other one on its peg
   const E = FMHAND.exzenter();
   d.hebel = c.SPANN.map(q => dazu(E, q[4]));

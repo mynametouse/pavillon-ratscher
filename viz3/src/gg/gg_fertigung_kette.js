@@ -119,9 +119,9 @@ export const GGFKETTE = (() => {
     alt = null;
   }
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
-  // (V47: the ideas are a stage of their own between the quicker one and the router)
-  const ALLE = () => [...A.STUFEN.slice(0, 2), A.IDEE, ...A.STUFEN.slice(2)];
-  const wege = () => (Z.stufe === 'eigen' ? Z.wege : A.stufeVon(Z.stufe).wege);
+  // (V47: the ideas are a stage of their own between the quicker one and the router, V50: so is the routing place one works by hand)
+  const ALLE = () => [...A.STUFEN.slice(0, 2), ...A.NEBEN, ...A.STUFEN.slice(2)];
+  const wege = () => A.passend(Z.stufe === 'eigen' ? Z.wege : A.stufeVon(Z.stufe).wege);
   const E = (w = wege()) => ({
     B: Z.B,
     mass: Z.messen,
@@ -152,7 +152,7 @@ export const GGFKETTE = (() => {
     const J = A.rechne(E()),
       H = A.rechne(E(A.STUFEN[0].wege)),
       i = A.STUFEN.findIndex(s => s.id === Z.stufe),
-      vor = Z.stufe === A.IDEE.id ? A.STUFEN[1] : i > 1 ? A.STUFEN[i - 1] : null,
+      vor = A.NEBEN.some(s => s.id === Z.stufe) ? A.STUFEN[1] : i > 1 ? A.STUFEN[i - 1] : null,
       davor = vor ? A.rechne(E(vor.wege)) : null;
     return (alt = {
       J,
@@ -436,7 +436,8 @@ ${verbrauch(block)}
     // (a mixture of one's own, or a stage of the future: it takes the place of the quicker one, or of the router's)
     if (!L.some(q => q.id === Z.stufe)) {
       const st = A.stufeVon(Z.stufe);
-      L[st ? 2 : 1] = { id: Z.stufe, name: st ? st.name : 'Eure Mischung', J };
+      // (V50: the routing place worked by hand stands beside the big router it could save them)
+      L[st && st !== A.PLATZ ? 2 : 1] = { id: Z.stufe, name: st ? st.name : 'Eure Mischung', J };
     }
     for (const q of L) q.K = preis(q.id, q.J);
     return L;

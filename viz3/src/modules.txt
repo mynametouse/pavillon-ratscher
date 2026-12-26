@@ -396,6 +396,8 @@ fert/fert_bahn.js          # v25-fertigung the program of the router: moves, too
 fert/fert_form.js           # v25-fertigung the finished board as a form at once, its section and its plan as drawings – pure (FFORM)
 fert/fert_werden.js         # v30 the board as it becomes one by hand: behind the tool the new edge, before it the old one – pure (FWERDEN)
 fert/fert_hand.js           # v30 one board from the blank to the last sanding as they do it today: where it is, where the tool is – pure (FHANDW)
+fert/fert_handfraes.js     # v50 the routing place one works by hand: clamps, bridge, the ways of its cutters, minutes, prices – pure (FHANDF)
+fert/fert_mod_handfraes.js # v50 the routing place one works by hand: table, fixed corner, clamps, bridge, routers, frame, block – once for the film and the planner, pure (FMHAND)
 fert/fert_blatt.js          # v27c what the router can take, and the sheet one takes to it: blank, corner, measures, magazine, steps – pure (FBLATT)
 fert/fert_st_leim.js       # v39 scenes: panels, glue, press – pure
 fert/fert_st_saege.js      # v39 scenes: panel saw, circular saw on its rail, wide-belt sander – pure
@@ -405,6 +407,7 @@ fert/fert_st_laser.js      # v39 scenes: branding iron, laser, camera – pure
 fert/fert_st_packen.js     # v39 scenes: checking and packing – pure
 fert/fert_st_arm.js        # v39 scenes: what the arm does by itself – pure
 fert/fert_st_idee.js       # v47 scenes: the block sanded and rounded, a groove for every cut, six boards as one face – pure
+fert/fert_st_handfraes.js  # v50 the scene of the routing place one works by hand: every grip in its order – pure
 fert/fert_typen.js         # v25-fertigung the router and its cell as things of the planner – pure (FERTIGUNG)
 fert/fert_platz.js          # v25-fertigung where the machines stand: a free place in the garden, a layout for every stage, the way of the wood – pure (FPLATZ)
 fert/fert_wege.js           # v29b every step of a board and the ways it can be done: today's, a quicker one with the same machines, new machines; five stages, proposals – pure (FWEGE)
@@ -744,6 +747,7 @@ gg/gg_fs_leim.js            # v39 drawn: panels, glue, press
 gg/gg_fs_saege.js           # v39 drawn: panel saw, circular saw on its rail, wide-belt sander
 gg/gg_fs_tisch.js           # v39 drawn: router table, plane, file, sander after the router
 gg/gg_fs_idee.js            # v47 drawn: the block sanded and rounded, a groove for every cut, six boards as one face
+gg/gg_fs_handfraes.js       # v50 drawn: the routing place one works by hand – every grip is a function of its own
 gg/gg_fs_oel.js             # v39 drawn: bath of oil, roller, rack, spray bottle, smoking box and cabinet
 gg/gg_fs_laser.js           # v39 drawn: branding iron, laser, camera
 gg/gg_fs_packen.js          # v39 drawn: checking and packing

@@ -55,6 +55,9 @@ export const FSTROM = (() => {
       ann: ['w', 'last'],
     },
     kantenfraese: { name: 'Kantenfräse', w: 550, last: 0.7, motor: 'universal', ann: ['last'] },
+    // V50, at the routing place: a large router for cutters of 50 mm starts softly; it draws far less than its plate says while it takes a millimetre and a half (assumed)
+    oberfraese: { name: 'Große Oberfräse', w: 2200, last: 0.45, motor: 'elektronik', mit: 'sauger', ann: ['w', 'last'] },
+    kleinefraese: { name: 'Kleine Oberfräse', w: 1200, last: 0.5, motor: 'elektronik', mit: 'sauger', ann: ['w', 'last'] }, // prettier-ignore
     exzenter: { name: 'Exzenterschleifer', w: 350, last: 0.8, motor: 'elektronik', mit: 'sauger', ann: ['last'] },
     laser: { name: 'Laser', w: 150, last: 1, motor: 'elektronik', ann: ['w'] },
     // the router with all that runs along: its own motor 1400 W, vacuum 1200, compressor 700 now and then, control 100 (fert/fert_typen.js); 1.9 kW on an average
@@ -85,12 +88,18 @@ export const FSTROM = (() => {
     'planen-u.trommel': 'trommel',
     'planen-u.serie': 'trommel',
     'planen-u.grob': 'trommel',
+    'planen-o.bruecke': 'oberfraese',
+    'planen-u.bruecke': 'oberfraese',
+    'rille.platz': 'kleinefraese',
+    'schweizer.platz': 'kleinefraese',
     'rille.*': 'kantenfraese',
     'kante.kantenfraese': 'kantenfraese',
+    'kante.platz': 'kantenfraese',
     'kante.tisch': 'kantenfraese',
     'schweizer.blatt': 'kreissaege',
     'schweizer.serie': 'kreissaege',
     'schleifen.trommel': 'trommel',
+    'schleifen.fein': 'trommel',
     'schleifen.*': 'exzenter',
     'fein.trommel': 'trommel',
     'fein.*': 'exzenter',

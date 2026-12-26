@@ -242,6 +242,16 @@ export const FPLATZ = (() => {
     ],
     bank = [am('fert-schleifbank', 'schleifbank')],
     tisch = [am('fert-fraestisch', 'fraestisch')],
+    // V50: the routing place as its ways need it, with the bridge or without, with the third router or without
+    handfraes = ['ja', 'nein'].flatMap(b =>
+      ['ja', 'nein'].map(s =>
+        am('fert-fraesplatz', 'fraesplatz', { bruecke: b, schraege: s }, {
+          wenn: w =>
+            (w['planen-o'] === 'bruecke' || w['planen-u'] === 'bruecke' ? 'ja' : 'nein') === b &&
+            (w.schweizer === 'platz' ? 'ja' : 'nein') === s,
+        })
+      )
+    ),
     // the table the panels are looked at on, behind him the pallet or the cart: both turn their front to him
     leimtisch = ding('ws-leimtisch', -0.35, 0, 0, { l: '1.6', zwingen: '9' }, MIT),
     packen = [ding('ws-packtisch', 0, 0)],
@@ -274,6 +284,7 @@ export const FPLATZ = (() => {
     breitbandfein: [ding('ws-breitband', 0, 0)],
     fraestisch: tisch,
     fraeskante: tisch,
+    handfraes,
     hobel: [ding('ws-hobelbank', -0.42, 0, 0, { l: '1.5' })],
     feile: [ding('ws-hobelbank', -0.42, 0, 0, { l: '1.5' })],
     'bank/film': bank,

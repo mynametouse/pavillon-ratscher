@@ -149,6 +149,7 @@ export const GGFWERK = (() => {
   const ZUSTAND = {
     band: { m: [216, 205, 191], quer: 0.26 },
     trommel: { m: [240, 233, 222], laengs: 0.1 },
+    fraes: { m: [244, 238, 229], bahnen: 0.11 }, // (V50: planed under the bridge, lane beside lane, across the board)
     k120: { m: [247, 242, 235], kringel: 0.05 },
     nass: { m: [172, 142, 112] },
     rau: { m: [242, 236, 227], fasern: 0.16 },
@@ -196,6 +197,24 @@ export const GGFWERK = (() => {
           q.fillRect(0, y, w, px * (0.25 + 0.3 * zahl(i + 2)));
           y += px * (0.5 + 1.4 * zahl(i + 9));
         }
+      if (Z.bahnen) {
+        // every lane 40 mm, a hair lighter or darker than its neighbour; in it the arcs the cutter's edges leave
+        const s = 40 * px;
+        for (let i = 0, y = 0; y < w; i++, y += s) {
+          q.fillStyle = `rgba(${i % 2 ? '255,248,232' : '84,58,34'},${(Z.bahnen * 0.35).toFixed(3)})`;
+          q.fillRect(y, 0, s, h);
+          q.fillStyle = `rgba(74,50,28,${Z.bahnen})`;
+          q.fillRect(y, 0, px * 0.35, h);
+        }
+        q.lineWidth = px * 0.22;
+        for (let i = 0, y = 0; y < w; i++, y += s)
+          for (let x1 = -s; x1 < h + s; x1 += px * 3.1) {
+            q.strokeStyle = `rgba(${zahl(x1 + i) < 0.5 ? '255,250,238' : '92,64,38'},${(Z.bahnen * 0.55 * zahl(x1 * 3 + i)).toFixed(3)})`;
+            q.beginPath();
+            q.arc(y + s / 2, x1, s * 0.52, i % 2 ? PI : 0, i % 2 ? 2 * PI : PI);
+            q.stroke();
+          }
+      }
       if (Z.kringel) {
         q.lineWidth = px * 0.3;
         for (let i = 0; i < 420; i++) {
@@ -297,14 +316,14 @@ export const GGFWERK = (() => {
       }
       STUFE.clear();
     }
-    function stufe(j, n, gang) {
-      const b = gang && j > n - 2 ? 'k120' : 'trommel', // (the last two passes with the finer belts)
+    function stufe(j, n, gang, fein) {
+      const b = fein ? 'k150' : gang && j > n - 2 ? 'k120' : 'trommel', // (the last two passes with the finer belts)
         key = `${min(j, n)}/${n} ${b}`;
       if (!STUFE.has(key)) {
         const c1 = leinwand(w >> 1, h >> 1),
           q = c1.getContext('2d'),
-          m = FHANDW.eben(j, n);
-        q.drawImage(bild('band'), 0, 0, c1.width, c1.height);
+          m = fein ? FHANDW.glattNach(j) : FHANDW.eben(j, n);
+        q.drawImage(bild(fein ? 'fraes' : 'band'), 0, 0, c1.width, c1.height);
         if (m > 0) {
           weg({ art: 'zug', k: 1, m, b, fleck: true });
           q.drawImage(maske, 0, 0, c1.width, c1.height);
@@ -828,7 +847,7 @@ export const GGFWERK = (() => {
         if (raus > 1) continue;
         const m = H.reihe[n++];
         m.visible = true;
-        m.material = H.haut.stufe(k + (y < 0 ? 1 : 0), Q.n, Q.gang);
+        m.material = H.haut.stufe(k + (y < 0 ? 1 : 0), Q.n, Q.gang, Q.fein);
         lage(y, raus);
         ort(TR.x + (i - (Q.q - 1) / 2) * Q.b + NB[0], NB[1], TR.z + NB[2] + d, m.position).add(p2);
         m.quaternion.copy(q);

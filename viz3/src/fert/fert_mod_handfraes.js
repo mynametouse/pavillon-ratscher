@@ -2,7 +2,7 @@
 // Table, fences, clamps, bridge, three routers, frame and block of fert/fert_handfraes.js – once for the film (gg/gg_fs_handfraes.js) and once for the thing of the planner (fert/fert_typen.js).
 // Nets of triangles (fert/fert_netz.js) in metres, in the frame of the scene: x along the front (to the left of him who stands there), +y where he stands, z up. Nobody's name or colours.
 //   FMHAND.H                 heights over the ground: tisch, bett (there the thickest of their boards lies), flansch: on that the big router slides        .maesse(B) FHANDF.platz in metres
-//   FMHAND.tisch(B)          'tisch' the table with its rails, vacuum, barrel, hose up to the boom        .GALGEN(maesse) where the hose leaves the boom        .KABEL(maesse) { kante, rille, schraeg }
+//   FMHAND.tisch(B)          'tisch' the table with its vacuum, barrel, hose up to the boom, 'schienen' the rails that come with the bridge        .GALGEN(maesse) where the hose leaves the boom        .KABEL(maesse) { kante, rille, schraeg }
 //                            at which x the cords of the small routers go over the edge behind
 //   FMHAND.exzenter()        'exzenter', 'exzenterv' (the same, mirrored): zero is the pin on the bed, the lever to +x        .SPANN(B) [[x, y, open, shut, part] …] where they stand, degrees
 //                            against the clock seen from above        .vorher(B) the size that was there before
@@ -85,7 +85,8 @@ export const FMHAND = (() => {
     // the bed the board lies on
     quader(-P.ecke[0] - 0.095, P.ecke[0] + 0.085, -y + 0.095, y - 0.095, TI, H.bett, C.mdf, { f: 0.001, k: 1 });
     anschlaege(N, B, P);
-    // two rails: a round bar on its support, a stop at either end
+    // two rails for the bridge (a part of their own: they come with it): a round bar on its support, a stop at either end
+    N.teil('schienen');
     for (const s of [-1, 1]) {
       const a = s * P.schiene,
         r0 = x0 + 0.03,
@@ -105,7 +106,7 @@ export const FMHAND = (() => {
       N.strich(x - 0.0007, x + 0.0007, P.schiene - 0.052, P.schiene - (i % 5 ? 0.034 : 0.026), TI + 0.0004, '#3a2c1c');
     }
     // a mat where the routers stand
-    N.stoff('matt');
+    N.teil('tisch').stoff('matt');
     quader(P.ecke[0] + 0.175, x1 - 0.012, -y + 0.012, y - 0.012, TI, TI + 0.003, '#39443f', { f: 0 });
     // (the broad plate lies on two strips there: under it hangs its bush)
     const R0 = ORT(B).rille;
@@ -578,6 +579,7 @@ export const FMHAND = (() => {
   // for fert/fert_typen.js: [[nets, part, [x, y, z], turn about z, about x, about y] …], in the frame of the scene
   function still(o = {}) {
     const B = FBRETT.ok({ l: 398, b: 250, h: 30 }),
+      T = tisch(B),
       P = maesse(B),
       O = ORT(B),
       ja = k => o[k] !== 'nein',
@@ -586,16 +588,16 @@ export const FMHAND = (() => {
       E = exzenter(),
       an = p => [p[0], p[1], p[2]],
       U = PLATTE(B),
-      L = [[tisch(B), 'tisch'], [unterlage(B), 'unterlage', [...U.mitte, H.bett]], [rahmen(B), 'rahmen', an(O.rahmen), 0, PI / 2]]; // prettier-ignore
+      L = [[T, 'tisch'], [unterlage(B), 'unterlage', [...U.mitte, H.bett]], [rahmen(B), 'rahmen', an(O.rahmen), 0, PI / 2]]; // prettier-ignore
     for (const [x, y, , zu, k] of SPANN(B)) L.push([E, k, [x, y, H.bett], (zu * PI) / 180]);
     const C1 = FBRETT.ok({ l: 298, b: 198, h: 25 });
-    L.push([unterlage(C1), 'unterlage', an(ABLAGE(C1)), 0, 0, PI / 2]);
+    L.push([unterlage(C1), 'unterlage', an(ABLAGE(C1)), 0, 0, -PI / 2]);
     L.push([besen(), 'besen', an(O.besen)]);
     const D = kleines(B);
     for (const k of ['schale', 'probe', 'lehre']) L.push([D, k, an(O[k])]);
     if (ja('bruecke')) {
       const p = [P.park, 0, H.flansch];
-      L.push([bruecke(B), 'bruecke', p], [G, 'gross', p], [G, 'grossmotor', [p[0], p[1], p[2] + HUB]]);
+      L.push([T, 'schienen'], [bruecke(B), 'bruecke', p], [G, 'gross', p], [G, 'grossmotor', [p[0], p[1], p[2] + HUB]]);
     }
     const stelle = (q, dz, L1) => L1.forEach(([k, h]) => L.push([K, k, [q[0], q[1], q[2] + dz + h]]));
     stelle(O.rille, 0, [['acryl', 0], ['klein', mm(HM.acryl)], ['kleinmotor', mm(HM.acryl) + HUB]]); // prettier-ignore

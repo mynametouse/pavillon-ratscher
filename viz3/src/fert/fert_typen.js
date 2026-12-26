@@ -10,6 +10,8 @@ import { FMBLOCK } from './fert_mod_block.js';
 import { FMSTROM } from './fert_mod_strom.js';
 import { FMWERK } from './fert_mod_handwerk.js';
 import { FMPLATZ } from './fert_mod_platz.js';
+import { FHANDF } from './fert_handfraes.js';
+import { FMHAND } from './fert_mod_handfraes.js';
 import { FPRESSE } from './fert_presse.js';
 import { FWAGEN } from './fert_wagen.js';
 import { MODFORM } from '../werk/mod_form.js';
@@ -1147,6 +1149,81 @@ export const FERTIGUNG = (() => {
           f3: 'Hineingehen, bevor das Gas abgezogen ist.',
           m3: 40,
           s3: 'Salmiakgeist und seine Dämpfe verätzen Augen und Lunge. Nur draußen, nie allein, Kinder und Tiere fern.',
+        }
+      ),
+    }
+  );
+  // ---- V50: the routing place one works by hand (fert/fert_handfraes.js), as the film leaves it between two boards: a board in its corner, the bridge aside, the routers on their mat
+  // (bought bare: bridge and third router are what one adds later)
+  const dazu = o => ({ bruecke: o.bruecke === 'ja' ? 'ja' : 'nein', schraege: o.schraege === 'ja' ? 'ja' : 'nein' }),
+    fraesplatz = o => {
+      const Q = FMHAND.still(dazu(o)),
+        [x, y, z] = Q.brett;
+      return am('fraesplatz', [
+        ...Q.L,
+        [rohling(Q.B.b / 1000, Q.B.l / 1000, Q.B.h / 1000), 'holz', [x, y, z]],
+        [FNETZ.grob(() => FMWERK.fraese(Q.B)), 'fraese', Q.kante.slice(0, 3)],
+      ]);
+    };
+  mach(
+    'fert-fraesplatz',
+    'Fräsplatz von Hand',
+    'fraes',
+    'Ein Tisch, auf dem das Brett bleibt, bis alles gefräst ist: Ein Rahmen führt die Fräse in der Rille, die Kantenfräse läuft außen herum. Eine Brücke zum Planen und eine dritte Fräse für die Schweizer Kante könnt ihr dazubauen.',
+    {
+      zubau: true,
+      wahl: [
+        {
+          k: 'bruecke',
+          name: 'Brücke zum Planen',
+          def: 'nein',
+          opt: [
+            { id: 'nein', name: 'Ohne', text: 'die Trommel plant' },
+            { id: 'ja', name: 'Mit Brücke', text: 'große Fräse auf Schienen' },
+          ],
+        },
+        {
+          k: 'schraege',
+          name: 'Schweizer Kante',
+          def: 'nein',
+          opt: [
+            { id: 'nein', name: 'Ohne', text: 'an der Tischkreissäge' },
+            { id: 'ja', name: 'Mit dritter Fräse', text: 'Fasenfräser bleibt drin' },
+          ],
+        },
+      ],
+      masse: () => FMPLATZ.masse('fraesplatz'),
+      frei: () => ({ flaechen: rahmen('fraesplatz', [['person', -0.95, 0.95, 0.45, 1.3]]), op: vor('fraesplatz', 0.05, 0.62), ein: vor('fraesplatz', -0.6, 0.6), aus: vor('fraesplatz', -0.6, 0.6), lang: 0.6 }), // prettier-ignore
+      // (never two of them at once: the large router and the vacuum)
+      technik: o => tech({ kw: o.bruecke === 'ja' ? 3.4 : 2.4, volt: 230, db: 95, kg: o.bruecke === 'ja' ? 104 : 82, preis: FHANDF.preis(dazu(o)), quelle: 'Angenommen aus Angeboten vom 26.12.2026, Holz und Kleinteile geschätzt' }), // prettier-ignore
+      netze: o => ruhe('fraesplatz' + Object.values(dazu(o)).join(), () => fraesplatz(o)),
+      cols: fest('fraesplatz', [
+        [-0.7, 0.92, -0.345, 0.38, 0, 0.95],
+        [-0.67, -0.61, -0.4, -0.345, 0, 1.97],
+      ]),
+      auf: kurz(
+        0.8,
+        'Gestell, Sauger, Fass',
+        'Tisch, Schienen, Fräsen',
+        'Sechs Beine aus Kantholz, fest verschraubt und schwer. Darunter stehen der Sauger und das Fass, das die Späne vorher fängt.',
+        'Auf dem Tisch liegt das Bett mit zwei Anschlägen. Links stehen die Fräsen, vorn hängt der Rahmen, von hinten rechts kommt der Schlauch über das Brett. Mit Brücke liegen davor und dahinter zwei Schienen.',
+        {
+          t1: 'Gestell hinstellen',
+          w1: 'Beine und Zargen verschrauben, den Tisch an die Wand rücken. Sauger und Fass darunterstellen.',
+          a1: 'Er rührt sich nicht, wenn man sich mit beiden Händen dagegenstemmt.',
+          f1: 'Zu leicht bauen. Beim Planen wandert er sonst durch die Werkstatt.',
+          t2: 'Bett und Galgen',
+          w2: 'Das Bett aufschrauben, bei der Brücke die Schienen genau parallel dazu. Den Galgen hinten rechts anschrauben, Schlauch und Kabel darüber führen.',
+          a2: 'Ein gerades Brett wackelt nirgends auf dem Bett, und der Schlauch reicht bis in jede Ecke.',
+          f2: 'Ein krummes Bett. Das Brett liegt dann hohl und federt beim Fräsen.',
+          t3: 'Anschläge ausrichten',
+          w3: 'Die zwei Anschläge mit einem Winkel anschrauben, ein Reststück spannen und die Rille ziehen. Dann rundum den Abstand zum Rand messen.',
+          a3: 'Die Rille ist überall gleich weit vom Rand, und das Brett hat sich nicht gerührt.',
+          f3: 'Mit einem teuren Brett anfangen.',
+          s3: 'Vor jedem Fräserwechsel den Stecker ziehen. Brille, Gehörschutz und Staubmaske auf.',
+          m1: 180,
+          m2: 240,
+          m3: 90,
         }
       ),
     }

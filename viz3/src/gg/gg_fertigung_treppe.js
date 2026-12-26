@@ -15,7 +15,7 @@ export const GGFTREPPE = (() => {
   const { round, max } = Math;
   // where in „Vom Block zum Brett“ one sees it at work: ids of FBLOCK.ablauf and FHANDW.schritte; what has a scene of its own begins there (fert/fert_station.js), the
   // router is watched where it stands
-  const BILD = { serie: 'trommel-o', grob: 'trommel-o', band: 'scheibe-1', rundum: 'hobeln', vnut: 'hobeln', feld: 'k240', zugabe: 'scheibe-1', gang: 'g120', block: 'hobeln', rahmen: 'rille', fein: 'k240', schraeg: 'schweizer', spitzen: 'wasser', klotz: 'klotz', presse: 'auflegen', mass: 'scheibe-1', fraese: null }; // prettier-ignore
+  const BILD = { serie: 'trommel-o', grob: 'trommel-o', band: 'scheibe-1', rundum: 'hobeln', vnut: 'hobeln', feld: 'k240', glatt: 'fein-o', zugabe: 'scheibe-1', gang: 'g120', block: 'hobeln', rahmen: 'rille', fein: 'k240', schraeg: 'schweizer', spitzen: 'wasser', klotz: 'klotz', presse: 'auflegen', mass: 'scheibe-1', fraese: null }; // prettier-ignore
   const ding = FKAUF.ding;
   const heute = () => {
     const d = new Date();

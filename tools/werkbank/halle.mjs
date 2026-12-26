@@ -159,7 +159,7 @@ if (
   for (const name of namen.length
     ? namen
     : [...FWEGE.STUFEN.map((s) => s.id), "falko"]) {
-    const st = FWEGE.STUFEN.find((s) => s.id === name),
+    const st = [...FWEGE.STUFEN, ...FWEGE.NEBEN].find((s) => s.id === name),
       wege = st ? st.wege : name === "falko" ? FALKO : Object.fromEntries(name.split(",").map((q) => q.split("="))), // prettier-ignore
       F = geschichte(wege),
       t0 = performance.now(),

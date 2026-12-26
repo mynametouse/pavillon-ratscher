@@ -9,7 +9,7 @@ import { FWERKST } from './fert_werkstatt.js';
 export const FWBILD = (() => {
   const { min, max, round, hypot, atan2, PI } = Math,
     f1 = v => (Math.round(v * 10) / 10).toString();
-  const FARBE = { platten: 'holz', leim: 'holz', saege: 'saege', trommel: 'saege', kreis: 'saege', fraese: 'fraese', bank: 'bank', wasser: 'wasser', rauch: 'rauch', oel: 'oel', gravur: 'ende', ende: 'ende' }; // prettier-ignore
+  const FARBE = { platten: 'holz', leim: 'holz', saege: 'saege', trommel: 'saege', kreis: 'saege', fraese: 'fraese', fraesplatz: 'fraese', bank: 'bank', wasser: 'wasser', rauch: 'rauch', oel: 'oel', gravur: 'ende', ende: 'ende' }; // prettier-ignore
   // what happens at a place, in one sentence
   const TUN = {
     platten: 'Hier kommen die Leimholzplatten an, auf Palette oder Plattenwagen, gleich neben dem Tor.',
@@ -18,6 +18,7 @@ export const FWBILD = (() => {
     trommel: 'Schleift die Sägerillen weg. Braucht vorn und hinten je eineinhalb Meter.',
     kreis: 'Seiten gerade schneiden, dann die Schweizer Kante.',
     fraese: 'Macht Flächen, Rille und Kanten in einem Gang. Daneben Platz zum Einlegen und für den Sauger.',
+    fraesplatz: 'Das Brett liegt fest in einer Ecke, bis Flächen, Rille und Kanten gefräst sind. Einmal wird es gewendet.',
     bank: 'Kanten brechen, Rille fräsen, feinschleifen. Der Sauger steht darunter.',
     wasser: 'Wässern und abtrocknen lassen, danach der letzte Schliff.',
     rauch: 'Räuchern mit Salmiakgeist, immer draußen und mit Abstand zum Ofen.',
@@ -25,6 +26,11 @@ export const FWBILD = (() => {
     gravur: 'Laser für Logo und Namen, trocken und sauber.',
     ende: 'Prüfen, Pflegeset dazu, in den Karton.',
     trocken: 'Zwölf Böden, darauf liegen bis zu 24 Bretter einen Tag lang.',
+  };
+  // V50: … and what is left to do there where a routing place does the rest
+  const TUN_P = {
+    trommel: 'Glättet die gefrästen Flächen mit 120er und 150er Band. Braucht vorn und hinten je eineinhalb Meter.',
+    bank: 'Rille und Kanten von Hand glätten, wässern, einmal fein schleifen. Der Sauger steht darunter.',
   };
   const DECKE = [
       [
@@ -53,8 +59,11 @@ export const FWBILD = (() => {
     return O;
   };
   function liste(W, st, F, moebel, ebene) {
-    if (ebene === 'weg')
-      return orte(W, st, F).map((id, i) => ({ nr: i + 1, ort: id, name: FHALLE.ORT[id].n, text: TUN[id] || '' }));
+    if (ebene === 'weg') {
+      const O = orte(W, st, F),
+        T = O.includes('fraesplatz') ? Object.assign({}, TUN, TUN_P) : TUN;
+      return O.map((id, i) => ({ nr: i + 1, ort: id, name: FHALLE.ORT[id].n, text: T[id] || '' }));
+    }
     if (ebene === 'lager') {
       const N = { 'regal-stahl': 'Regal', werkzeugwand: 'Werkzeugwand', 'regal-faecher': 'Fächerregal', besen: 'Besen', stehleiter: 'Leiter', wanduhr: 'Uhr', holzkiste: 'Holzkiste' }, // prettier-ignore
         M = moebel.filter(m => N[m.d]);
@@ -105,6 +114,12 @@ export const FWBILD = (() => {
     for (const k of ['trocken'])
       if (L[k]) rect(FWERKST.lege([-0.6, 0.6, -0.3, 0.3], L[k], L[k][2]), 'fv-ding hoch fv-f-oel', 2);
     if (L.ofen) rect(FWERKST.lege([-0.35, 0.35, -0.35, 0.35], L.ofen, L.ofen[2]), 'wb-ofen', 3);
+    // (V50: a machine of today that no board needs any more stands there all the same)
+    for (const k of ['trommel', 'kreis'])
+      if (L[k] && !E.includes(k)) {
+        for (const m of FWERKST.szenen(k, [])[0].moebel) rect(FWERKST.lege(m, L[k], L[k][2]), 'fv-ding fv-f-saege', 2, ` data-steht="${k}"`); // prettier-ignore
+        text(X(L[k][0]), Y(L[k][1]) + 3, k === 'kreis' ? 'Kreissäge' : 'Trommel', 'fv-klein');
+      }
     for (const m of moebel) if (m.d !== 'holzofen') rect(m.r, 'wb-moebel' + (m.z > 0.5 ? ' haengt' : ''), 1);
     for (const r of FWERKST.waende(W)) rect(r, 'wb-wand');
     // the way of the wood

@@ -285,8 +285,8 @@ export const FVORSCHLAG = (() => {
     return V;
   }
   // ---------------------------------------------------------------- the drawing ----------------------------------------------------------------
-  const FARBE = { platten: 'holz', leim: 'holz', saege: 'saege', trommel: 'saege', kreis: 'saege', format: 'saege', breitband: 'saege', fraese: 'fraese', arm: 'fraese', fraestisch: 'fraese', hobelbank: 'bank', bank: 'bank', wasser: 'wasser', rauch: 'rauch', oel: 'oel', gravur: 'ende', kamera: 'ende', ende: 'ende' }, // prettier-ignore
-    NAME = { platten: ['Platten'], leim: ['Leimen'], saege: ['Blockband-', 'säge'], trommel: ['Trommel-', 'schleifer'], kreis: ['Kreissäge'], format: ['Formatsäge'], breitband: ['Breitband-', 'schleifer'], fraese: ['Portalfräse'], arm: ['Greifarm'], fraestisch: ['Frästisch'], hobelbank: ['Hobelbank'], bank: ['Schleifbank'], wasser: ['Wässern'], rauch: ['Räuchern'], oel: ['Ölen'], gravur: ['Laser'], kamera: ['Prüfen mit', 'Kamera'], ende: ['Prüfen und', 'packen'] }; // prettier-ignore
+  const FARBE = { platten: 'holz', leim: 'holz', saege: 'saege', trommel: 'saege', kreis: 'saege', format: 'saege', breitband: 'saege', fraese: 'fraese', arm: 'fraese', fraestisch: 'fraese', fraesplatz: 'fraese', hobelbank: 'bank', bank: 'bank', wasser: 'wasser', rauch: 'rauch', oel: 'oel', gravur: 'ende', kamera: 'ende', ende: 'ende' }, // prettier-ignore
+    NAME = { platten: ['Platten'], leim: ['Leimen'], saege: ['Blockband-', 'säge'], trommel: ['Trommel-', 'schleifer'], kreis: ['Kreissäge'], format: ['Formatsäge'], breitband: ['Breitband-', 'schleifer'], fraese: ['Portalfräse'], arm: ['Greifarm'], fraestisch: ['Frästisch'], fraesplatz: ['Fräsplatz'], hobelbank: ['Hobelbank'], bank: ['Schleifbank'], wasser: ['Wässern'], rauch: ['Räuchern'], oel: ['Ölen'], gravur: ['Laser'], kamera: ['Prüfen mit', 'Kamera'], ende: ['Prüfen und', 'packen'] }; // prettier-ignore
   const f1 = v => v.toFixed(1),
     f2 = v => v.toFixed(2),
     zahl = v => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
