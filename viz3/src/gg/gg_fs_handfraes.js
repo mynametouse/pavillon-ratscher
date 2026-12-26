@@ -171,6 +171,8 @@ const anfang = c => ({
   schlauch: c.SCH.erst, // which router has the hose; null: it is in his hand
   hose: null,
   schnitt: [0, 0], // so many of the ways are done, and so much of the next one
+  brille: 0, // 0 they hang at the end of the boom, 1 he wears them
+  ohr: 0,
   span: 1, // chips where the board will lie
   fliegt: null, // where they fly just now
 });
@@ -336,6 +338,9 @@ const G = {
     c.ich.R = { p: an(W.lehre, 0, -0.006, 0.002), art: 'greif', r: 0.009, f: [0.2, -1, -0.4], n: [0.3, -0.35, -1] };
     c.ich.an = W.probe.slice(0, 3);
   },
+  // ---- glasses, then the ear defenders, before the first cut; after the last board they go back ----
+  auf: (c, k, was) => traegt(c, k, was, k),
+  ab: (c, k, was) => traegt(c, k, was, 1 - k),
   // ---- the brush: the left hand has it, the right one holds the board if that stands behind ----
   besenher(c, k) {
     const { W, M } = c;
@@ -809,6 +814,104 @@ const G = {
     c.ich.an = [0, 0, c.boden];
   },
 };
+// ---------------------------------------------------------------- what he wears ----------------------------------------------------------------
+// Where his head is only his figure knows, once its pose of this picture is worked out: it calls c.nach, and glasses and ear defenders go to where they sit, whatever he does. His hands
+// take them by what the picture before has said.
+//   so far their zeros are from the joint of his head (metres, his own: right, forward, up), how wide and how high the ear defenders are drawn for him
+const KOPF = {
+  player_m: { brille: [0, 0.113, 0.1], ohr: [0, 0.002, 0.085], b: 1, h: 1 },
+  player_christoph: { brille: [0, 0.107, 0.107], ohr: [0, 0.002, 0.08], b: 0.9, h: 0.95 },
+};
+const _m = new THREE.Matrix4(),
+  _x = v3(),
+  _y = v3(),
+  _z = v3(),
+  _s = v3(),
+  _w = v3(),
+  _r = new THREE.Quaternion();
+const kopf = c =>
+  c.kopf ||
+  // (nobody has said it yet: he stands upright)
+  (c.kopf = {
+    p: ort(c.ich.x + 0.03 * sin(c.ich.az * D2R), c.ich.y + 0.03 * cos(c.ich.az * D2R), 1.56, v3()),
+    q: new THREE.Quaternion().copy(lage([0, 0, 0, c.ich.az])),
+    m: KOPF.player_m,
+  });
+// k: 0 at the end of the boom, 1 on his head; between them before his chest, then past his face or over his crown → p, q in three's frame of the scene, s how wide and high, offen the arms
+function wo(c, was, k, out) {
+  const K = kopf(c),
+    ohr = was === 'ohr',
+    { ich, O } = c,
+    a = ich.az * D2R,
+    A = fahrt([[0.2, O[was].slice(0, 4)], [0.52, [ich.x + 0.36 * sin(a), ich.y + 0.36 * cos(a), ohr ? 1.6 : 1.46, ich.az]]], k), // prettier-ignore
+    S = K.m[was],
+    V = fahrt(ohr ? [[0.46, [0, 0.3, 0.12]], [0.7, [0, 0.07, S[2] + 0.17]], [0.88, S]] : [[0.46, [0, 0.33, 0.0]], [0.72, [0, 0.25, S[2] - 0.01]], [0.88, S]], k), // prettier-ignore
+    w = teil(k, 0.44, 0.66);
+  ort(A[0], A[1], A[2], out.p).lerp(
+    ort(...V, _w)
+      .applyQuaternion(K.q)
+      .add(K.p),
+    w
+  );
+  out.q.copy(lage([0, 0, 0, A[3]])).slerp(K.q, w);
+  // (over his crown he pulls the cups apart)
+  out.s = ohr ? [mix(1, K.m.b, w) * (1 + 0.13 * (teil(k, 0.5, 0.62) - teil(k, 0.8, 0.9))), mix(1, K.m.h, w)] : [1, 1];
+  out.offen = teil(k, 0.32, 0.5);
+  return out;
+}
+const WO = { p: v3(), q: new THREE.Quaternion(), s: [1, 1], offen: 0 };
+function traegt(c, k, was, w) {
+  const ohr = was === 'ohr';
+  c.W[was] = w;
+  geh(c, k, 0.12, c.STEH + 0.01, 180, 0, 0.3);
+  const P = wo(c, was, w, WO),
+    // a place on it, a direction of it, in the frame of the scene
+    auf = (x, y, z) => (ort(x * P.s[0], y, z * P.s[1], _w).applyQuaternion(P.q).add(P.p), [_w.x, -_w.z, _w.y]),
+    zu = (x, y, z) => (ort(x, y, z, _w).applyQuaternion(P.q), [_w.x, -_w.z, _w.y]),
+    hand = s =>
+      ohr
+        ? { p: auf(s * 0.127, 0, -0.004), art: 'greif', r: 0.045, f: zu(0, 0.25, 0.95), n: zu(-s, 0, 0) }
+        : { p: auf(s * FMHAND.TRAGE.scharnier, -0.012, 0.012), art: 'kante', f: zu(-s * 0.3, 0.55, 0.75), n: zu(-s * 0.8, -0.1, 0.1) }; // prettier-ignore
+  // (his left hand takes the cup that hangs towards him, his right one the glasses; the other hand comes before his chest)
+  c.ich.L = w < 0.95 && (ohr ? w > 0.02 : w > 0.36) ? hand(-1) : null;
+  c.ich.R = w < 0.95 && (ohr ? w > 0.4 : w > 0.02) ? hand(1) : null;
+  const a = c.ich.az * D2R,
+    n = teil(w, 0.4, 0.6),
+    p = auf(0, 0, 0);
+  c.ich.an = [mix(p[0], c.ich.x + 2 * sin(a), n), mix(p[1], c.ich.y + 2 * cos(a), n), mix(p[2], 1.35, n)];
+}
+function sitzt(c) {
+  const { d, W } = c;
+  for (const was of ['brille', 'ohr']) {
+    const o = d[was],
+      P = wo(c, was, W[was], WO);
+    o.position.copy(P.p);
+    o.quaternion.copy(P.q);
+    o.scale.set(P.s[0], P.s[1], 1);
+    if (was === 'ohr') continue;
+    const { zu, auf } = FMHAND.BUEGEL;
+    d.buegel.forEach((g, i) => (g.rotation.y = (i ? -1 : 1) * -mix(zu, auf, P.offen) * D2R));
+  }
+}
+// f: the figure. Its head in the frame of the scene, the axes of the head as he looks: right, up, backwards
+function amKopf(Z) {
+  const { c } = Z.d;
+  return f => {
+    const R = f.rig,
+      K = c.kopf || (c.kopf = { p: v3(), q: new THREE.Quaternion() }),
+      b = R && R.n.Head.b;
+    if (!b) return;
+    b.updateWorldMatrix(true, false);
+    _m.copy(Z.G.matrixWorld).invert().multiply(b.matrixWorld).decompose(K.p, K.q, _s);
+    _y.copy(R.scheitel);
+    _z.copy(R.nase).negate();
+    _x.crossVectors(_y, _z);
+    K.q.multiply(_r.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)));
+    K.m = KOPF[f.person.figur] || KOPF.player_m;
+    for (const o of [c.d.brille, c.d.ohr]) o.visible = true;
+    sitzt(c);
+  };
+}
 // ---------------------------------------------------------------- what several of them need ----------------------------------------------------------------
 const nah = (w, z) => ((((w - z) % 180) + 270) % 180) - 90; // (a board turned by half a turn looks the same)
 const kehrY = (c, i) => (i ? c.M.ecke[1] + c.M.b - 0.03 : c.M.ecke[1] + 0.128);
@@ -1083,6 +1186,17 @@ function baue(Z) {
     // (its hose goes on along the way out)
     d.muffe.quaternion.setFromUnitVectors(v3(0, 1, 0), ort(...RAUS, _v));
   }
+  // what he wears
+  const T = FMHAND.schutz();
+  d.ohr = dazu(T, 'ohr');
+  d.brille = dazu(T, 'brille');
+  d.buegel = [1, -1].map(s => {
+    const g = Z.netz(T, 'buegel');
+    g.position.x = s * FMHAND.TRAGE.scharnier;
+    d.brille.add(g);
+    return g;
+  });
+  c.nach = amKopf(Z);
   // the board
   neuesBrett(c, true);
   const m = (c.holz = GGFKIT.netz(FSTOFF.geo(c.feld.netz()), holz(Z, 'fein'), 'brett'));
@@ -1174,6 +1288,10 @@ function stelle(Z, was, t) {
     werk.position.y = hoehe(W, n);
     werk.rotation.y = -t * 37 * (W.dreht[n] > 0.05 ? 1 : 0);
   }
+  // (on nobody's head they are not seen)
+  d.brille.visible = W.brille < 1;
+  d.ohr.visible = W.ohr < 1;
+  sitzt(c);
   if (d.fase) d.fase.rotation.y = -t * 41 * (W.dreht.kante > 0.05 ? 1 : 0);
   holzBis(c, ...W.schnitt);
   leitungen(c);
@@ -1198,6 +1316,7 @@ const BLICKE = {
     flach: [[0.74, -0.82, 1.3], [0.0, 0.0, 0.93], 37, 'flach'],
     links: [[1.32, 0.1, 1.68], [0.02, -0.02, 0.97], 42, 'links'],
     ende: [[-1.62, -0.92, 1.72], [-0.4, 0.24, 0.92], 48, 'ende'],
+    kopf: [[0.95, -1.0, 1.72], [0.1, 0.3, 1.52], 40, 'kopf'],
     messen: [[0.98, -0.78, 1.52], [0.2, 0.22, 1.04], 40, 'messen'],
     wagen: [[1.25, -0.85, 1.95], [-0.42, 0.62, 0.95], 50, 'wagen'],
     vorn: [[-0.62, -1.18, 1.75], [0.26, 0.24, 0.96], 48, 'vorn'],
@@ -1207,6 +1326,7 @@ const BLICKE = {
       nah: 'umstecken besenher kehren besenweg einlegen ecke wackeln keil spannen kantenfraese rundK kanteweg tauchen bahnen loesen keilweg umlegen auflegen',
       ende: 'unterlage',
       messen: 'probe probeweg',
+      kopf: 'auf ab',
       wagen: 'zumwagen nehmen bringen abheben ablegen heim klotzweg',
       vorn: 'rahmenher rahmenweg',
       links: 'aufstellen klotzher',
@@ -1223,7 +1343,17 @@ GGFSTAT.zeichne('handfraes', {
       dreht = W.dreht,
       laut = max(dreht.gross, dreht.rille, dreht.schraeg, dreht.kante),
       schneidet = !!W.fliegt;
-    LEUT[0] = { x: ich.x, y: ich.y, az: ich.az, an: ich.an, l: L && L.p, r: R && R.p, lh: how(L), rh: how(R) };
+    LEUT[0] = {
+      x: ich.x,
+      y: ich.y,
+      az: ich.az,
+      an: ich.an,
+      l: L && L.p,
+      r: R && R.p,
+      lh: how(L),
+      rh: how(R),
+      nach: Z.d.c.nach,
+    };
     return {
       leute: LEUT,
       ton: { rpm: laut * (dreht.gross > 0.05 ? 12000 : dreht.kante > 0.05 ? 25000 : 19000), last: schneidet ? 0.5 : 0.05, v: schneidet ? 0.05 : 0, schneiden: dreht.gross > 0.05 ? 3 : 2, sauger: laut > 0.05 && !(dreht.kante > 0.05) }, // prettier-ignore

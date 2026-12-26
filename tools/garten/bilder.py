@@ -30,7 +30,7 @@ ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute', 'he
 KEY_RE = re.compile(r'^(bau|vorlage|pflanze|gilde|bestand|moebel|heute|heutebaum)-[a-z0-9]+(-[a-z0-9]+)*$')
 BREIT, HOCH = 400, 300          # the picture saved
 MAX_BYTES = 30000               # each
-MAX_ALLE = 16 * 1024 * 1024     # all together – about 600 pictures (3 MB in the brief for 95 entries, then 5 and 6 MB; Falko 18.12.: 8 MB or more, for the future)
+MAX_ALLE = 20 * 1024 * 1024     # all together – about 900 pictures (3 MB in the brief for 95 entries, then 5 and 6 MB; Falko 18.12.: 8 MB or more, for the future; 746 with V50: 16 MB)
 # ---- one place, one light, one direction for all (found 3.12.2026, see the feature doc) ----
 PLATZ = (30.0, -19.0)           # site metres: the meadow east of the garden, between its fence, the brook and the paddock
 BLICK = 50.0                    # compass direction the camera looks to: meadow, the brook's bank, the track, the field – no tree, no building
@@ -134,6 +134,9 @@ def rezept(e):
     if e['id'] == 'fert-fraese':
         # V27c: tall by its bows of hose and cable, what matters is the table under them: from nearer than the others, looking onto it
         return dict(dreh=30, el=28, fov=30, fuell=(0.86, 0.88))
+    if e['id'] == 'fert-fraesplatz':
+        # V50: its boom with the hose goes out of the picture above, what matters is the table
+        return dict(dreh=30, el=27, fov=30, fuell=(0.88, 0.88), unten=0.66)
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -578,12 +581,12 @@ window.BT = (() => {
     const front = o.blick + 180 - (rz.dreh || 0);
     let pts = setze(e, o.x, o.y, front, rz, o.blick);
     if (pts.length < 6) throw new Error('nichts zu sehen: ' + R.key);
-    if (rz.oben) {
-      // (natur-tierchen: only the upper part – from this share of its height – fills the picture)
+    if (rz.oben || rz.unten) {
+      // (natur-tierchen: only the upper part – from this share of its height – fills the picture; V50: or only the lower one, up to this share)
       let a = 1e9, b = -1e9;
       for (let i = 2; i < pts.length; i += 3) { a = Math.min(a, pts[i]); b = Math.max(b, pts[i]); }
       const q = [];
-      for (let i = 0; i < pts.length; i += 3) if (pts[i + 2] > a + (b - a) * rz.oben) q.push(pts[i], pts[i + 1], pts[i + 2]);
+      for (let i = 0; i < pts.length; i += 3) if (pts[i + 2] >= a + (b - a) * (rz.oben || 0) && pts[i + 2] <= a + (b - a) * (rz.unten || 1)) q.push(pts[i], pts[i + 1], pts[i + 2]);
       pts = q;
     }
     // a first fit, then the thing's own middle is moved onto the place (porches, groups, guilds are not centred on their origin)

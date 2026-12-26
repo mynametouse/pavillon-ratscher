@@ -67,7 +67,10 @@ test('no pass takes more than a hand can hold, edges go against the clock, the g
       B.mehr = mehr;
       const H = FHANDF.hoehen(B),
         G = Object.fromEntries(FHANDF.gaenge(B).map(q => [q.id, q]));
-      assert.ok(H.roh - H.oben > 0.4 && H.roh - H.oben <= 1.51 && H.oben - H.fertig <= 1.51, `${g} ${mehr}: ${H.roh} ${H.oben}`);
+      assert.ok(
+        H.roh - H.oben > 0.4 && H.roh - H.oben <= 1.51 && H.oben - H.fertig <= 1.51,
+        `${g} ${mehr}: ${H.roh} ${H.oben}`
+      );
       const z = id => [...new Set(G[id].P.map(p => Math.round(p[2] * 100) / 100))];
       assert.ok(z('rille').length === 2 && z('rille')[0] - z('rille')[1] <= 3, 'the groove in two rounds');
       const S = z('schraeg');
@@ -89,7 +92,7 @@ test('one visit, whatever is done there; what has to be sawn is sawn before', ()
       assert.equal(L[0].teil, 'richten');
       assert.equal(L[L.length - 1].teil, 'weiter');
       for (const s of L) assert.ok(s.d >= 3 && s.d <= 16, `${name} ${s.teil}: ${s.d}`);
-      assert.ok(L.reduce((n, s) => n + s.d, 0) < 130, name);
+      assert.ok(L.reduce((n, s) => n + s.d, 0) < 135, name);
     }
   // today's block is not planed: its boards get their sides on the table saw first
   const heute = Object.assign({}, FABLAUF.STUFEN[0].wege, WEGE.alles, { format: FABLAUF.STUFEN[0].wege.format }),
@@ -114,6 +117,14 @@ test('grip by grip: nothing is let go before it is held, nothing is routed that 
           }
           assert.equal(auf, 0, `${wer}: ${a} stays`);
         }
+        // glasses and ear defenders: on before the first router runs, off after the last one, the arms of the glasses under the rings
+        const an = [];
+        for (const { name: n, arg } of G) {
+          if (n === 'auf') an.push(arg);
+          if (n === 'ab') assert.equal(an.pop(), arg, `${wer}: ${arg} off`);
+          if (/^(rund.|bahnen|kantenfraese)$/.test(n)) assert.deepEqual(an, ['brille', 'ohr'], `${wer}: ${n}`);
+        }
+        assert.deepEqual(an, [], wer);
         let zu = false, // the clamps
           klotz = false,
           fest = false; // the board on the block
@@ -139,7 +150,7 @@ test('every grip of the story is drawn', () => {
   for (const w of Object.values(WEGE))
     for (const unten of ['schweizer', 'fase']) for (const q of griffe(amPlatz(brett('mittel', { unten }), w))) N.add(q.name); // prettier-ignore
   assert.ok(N.size > 30, String(N.size));
-  for (const n of N) assert.match(da, new RegExp(`\\n  ${n}\\(c, k`), n);
+  for (const n of N) assert.match(da, new RegExp(`\\n  ${n}(: )?\\(c, k`), n);
 });
 test('the minutes of the ways are the sum of the grips, and they grow with the board', () => {
   const B = FBRETT.ok({ l: 500, b: 300, h: 35, rille: true, unten: 'schweizer' }),

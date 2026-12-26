@@ -275,7 +275,7 @@ export const GGFSTAT = (() => {
   }
   function person(w, i) {
     if (!w) return null;
-    return Object.assign(WER[i], { x: w.x, y: w.y, az: w.az, an: w.an || null, e: w.e || null, pkt: w.pkt || (w.e && w.e.userData.pkt) || null, tut: w.tut || null, eilt: w.eilt, hand: w.l || w.r || (w.e && w.beugt !== false) ? hand(w, i) : null }); // prettier-ignore
+    return Object.assign(WER[i], { x: w.x, y: w.y, az: w.az, an: w.an || null, e: w.e || null, pkt: w.pkt || (w.e && w.e.userData.pkt) || null, tut: w.tut || null, eilt: w.eilt, nach: w.nach || null, hand: w.l || w.r || (w.e && w.beugt !== false) ? hand(w, i) : null }); // prettier-ignore
   }
   // ---------------------------------------------------------------- the story's side ----------------------------------------------------------------
   // (only the scene that plays hangs in G: a dozen of them asked for their places at every picture would cost more than they are worth)

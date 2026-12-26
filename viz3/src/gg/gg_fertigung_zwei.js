@@ -10,6 +10,7 @@
 //   GGFZWEI.presse(q, G, dt)      at the press: q = { x, y: the beam's two nuts at ±y, z: of the handles, keys: [in front, behind], da: [seen, seen], geht }
 //   GGFZWEI.arbeit(G, L, dt)      at a machine: L[i] = null or { x, y, az (degrees against G's +y), an: [x, y, z] what he looks at, e: what he holds, pkt } → true: seen
 //                                 tut: 'holen' | 'setzen': he bends for e, low as it is, his feet stay; 'wartet': stands; else he walks as it is said. eilt: a time lapse
+//                                 nach(f): once his pose of this picture is worked out (what he wears on his head)
 //                                 hand: { L, R } free hands, each null or { p, f, n, art, r, oben } in the frame of G (gg/gg_hand.js F.frei): the body bends after them, he stands or walks
 //   GGFZWEI.neu()                 the story has jumped: at the next picture they stand there afresh
 //   GGFZWEI.aus()                 gone, nothing in the hands
@@ -285,6 +286,7 @@ export const GGFZWEI = (() => {
         f.ruhe(Q.an);
       }
       f.takt(dt);
+      if (q.nach) q.nach(f); // V50: what he wears goes where his head is by now
     }
     return true;
   }

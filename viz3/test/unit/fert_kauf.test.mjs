@@ -174,11 +174,11 @@ test('V50: the routing place pays by itself, its bridge only where a coarse belt
     // the belt is tried first, it costs next to nothing
     assert.ok(P.L.find(s => s.id === 'grob').nr < p.nr, name);
     assert.ok(br && br.minuten < 0 && /40er Band/.test(br.warum), name);
-    // … and if the belt does not do it, the bridge spares about ten minutes a board
+    // … and if the belt does not do it, the bridge spares about nine minutes a board
     const w = Object.assign({}, A.ANFANG, { rille: 'platz', kante: 'platz' }),
       m = q => A.rechne({ B, wege: Object.assign({}, w, q) }).m,
       spart = m({}) - m({ 'planen-o': 'bruecke', 'planen-u': 'bruecke' });
-    assert.ok(spart > 8.5 && spart < 12.5, `${name}: ${spart}`);
+    assert.ok(spart > 8 && spart < 10.5, `${name}: ${spart}`);
   }
   // his own thought (120 and 150 on the drums, 240 once after the water) is an idea beside the others: it costs two belts
   const g = plan(20).ideen.find(s => s.id === 'glatt');

@@ -316,6 +316,57 @@ Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege 
 
 **V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
 
+## V50: Fräsplatz von Hand (26.12.2026)
+
+Falko, 26.12.2026, 20:55: „Anstatt jetzt für über 7.000 € diese Fräse zu kaufen … gibt es doch auch solche … manuellen Fräsvorrichtungen, wo ich die Fräse selbst über den Frästisch in x, y und ggf. auch Z-Richtung fahre … Dann müsste das Brett nicht den Frästisch verlassen, bis es zum Schleifen geht.“ 21:03: „Ja, bitte achte genauestens auf Details und Umsetzbarkeit und jegliche Zwischenschritte und physische, prozessuale Sinnhaftigkeit von Aufbau und einzelnen Schritten“.
+
+Ein Tisch, auf dem das Brett liegen bleibt, bis alles gefräst ist. **Jeder Handgriff ist gezählt, probiert ist noch nichts**; so steht es auch am Bildschirm. Eiche, Rille, Schweizer Kante, je Brett mit 25 € die Stunde:
+
+| | klein | mittel | groß | kostet neu |
+|---|---|---|---|---|
+| Heute | 75 min, 48,55 € | 88 min, 64,04 € | 106 min, 90,38 € | |
+| Schneller | 38 min, 30,51 € | 47 min, 43,02 € | 58 min, 63,72 € | unter 200 € |
+| … dazu nur der Tisch für Rille und Kanten | 33 min, 28,38 € | 41 min, 40,68 € | 53 min, 61,19 € | 235 bis 476 € |
+| … und Feinschliff auf der Trommel (120/150, einmal 240) | 31 min, 27,19 € | 38 min, 38,94 € | 48 min, 58,80 € | dazu 15 bis 40 € |
+| Stufe „Fräsplatz“: auch Planen und Schweizer Kante am Tisch | 33 min, 28,08 € | 41 min, 40,32 € | 52 min, 60,57 € | 742 bis 1.497 € |
+| Mit Fräse | 23 min, 25,35 € | 28 min, 36,45 € | 36 min, 55,88 € | rund 7.300 € |
+
+Was daraus folgt, und was der Anschaffungsplan deshalb sagt (`fert/fert_kauf.js`):
+
+- **Der Tisch für Rille und Kanten lohnt sich zuerst** (`fraesplatz`): nach 100 bis 200 Brettern bezahlt.
+- **Die Brücke zum Planen nur, wenn das 40er Band nicht reicht** (`bruecke`, 402 bis 830 €): Plant das Band so schnell wie gerechnet, kostet sie drei bis vier Minuten mehr je Brett. Schafft es das nicht, spart sie rund neun. Also zuerst das Band für 15 bis 40 € probieren.
+- Die dritte Fräse für die Schweizer Kante (105 bis 191 €) spart gegenüber der Lade an der Tischkreissäge kaum Zeit.
+- **Falkos Gedanke mit der Trommel** (nach dem Fräsen 120 und 150, wässern, einmal 240) ist eine eigene Idee (`glatt`): zwei bis fünf Minuten je Brett, ganz ohne neue Maschine.
+- Die große Fräse lohnt sich mit dem Tisch davor beim mittleren Brett erst ab rund 100 Brettern im Monat statt ab 58 (klein 150 statt 74, groß 84 statt 50).
+
+### So arbeitet der Platz (`fert/fert_handfraes.js`, FHANDF)
+
+| | warum |
+|---|---|
+| Feste Ecke hinten links, 2 cm hoch, zwei Exzenter vorn und rechts ziehen das Brett hinein | Jeder Fräser geht darüber weg. Für jede Größe zwei Löcher, mit Strichen gekennzeichnet, statt einer Schablone je Größe |
+| Unter dünnere Bretter kommt eine Platte (5 oder 10 mm) | Jede Oberseite liegt 35 mm über dem Bett. Keine Fräse wird verstellt |
+| Brille und Gehörschutz hängen am Galgen vor den Augen; auf vor dem ersten Schnitt, zurück nach dem letzten Brett | Zuerst die Brille, ihre Bügel liegen dann unter den Kissen |
+| Wackelprobe vor dem Spannen, dünner Keil unter die Ecke in der Luft | Sonst drückt der Spanner das krumme Brett gerade, und es federt nach dem Fräsen zurück |
+| Zuerst rundum die Kante brechen, auch wo sie an der Bank fertig wird | Der Planfräser reißt sonst das Hirnholz am Rand aus. Soll die Kante scharf bleiben: nur so tief, wie danach abgeplant wird |
+| Brücke auf zwei Schienen, 50er Planfräser, Bahnen zu 40 mm, höchstens 1,5 mm tief, zwei Stufen am Anschlag | Die Höhe kommt von den Schienen, nicht von der Hand. Der Fräser muss „MAN“ tragen (Handvorschub) |
+| Rahmen mit vier Leisten, zweite Fräse auf einer Platte 33 × 33 cm, zwei Runden mit dem Uhrzeiger | Er sitzt von selbst mittig, die Platte liegt immer auf beiden Seiten auf und kippt nicht |
+| Kanten mit der eigenen Kantenfräse gegen den Uhrzeiger, Start mitten an der Vorderseite neben dem Holz, 4 cm über den Anfang hinaus | Gegen die Drehung schieben, und an der Ansatzstelle bleibt keine Stufe |
+| Einmal wenden, dabei steht das Brett hinten auf der Kante, und eine Hand kehrt aus | Ein Span darunter, und es liegt schief |
+| Schweizer Kante zuletzt, umgedreht auf einem Klotz mit Gummimatte, drei Runden | Unter der Kante ist Platz für das Kugellager, und kein Spanner steht im Weg |
+| Ein Schlauch für alle, von einem Galgen; er wird umgesteckt, wenn die nächste Fräse dran ist | Jedes Umstecken ist gezählt. Davor ein Fass mit Zyklon: 2 bis 5 Liter Späne je Brett |
+
+`FHANDF.pruefe` rechnet für jede Größe und Kante nach: kein Fräser im Spanner, keine Platte, die kippt, keine Stelle, die die Brücke nicht erreicht, kein Lager in der Luft. `FHANDF.zeit` ist die Summe der Griffe, ein Viertel dazu; daher haben die Wege `bruecke` und `platz` ihre Minuten (`genau: griffe(…)` in `fert_wege.js`). Vorschub von Hand im Hirnholz angenommen: Planen 3, Rille 1,5, Kante 2,5, Schweizer Kante 1,8 m/min.
+
+- **Was zusammen gehört** (`FABLAUF.passend`): beide Seiten unter der Brücke oder keine; danach nimmt die Trommel 120 und 150, der 120er Gang allein gehört zum Planen auf der Trommel.
+- **Was fehlt, wird anders gemacht:** Ohne Brücke plant vorher die Trommel. Nur die Schweizer Kante: Der Klotz bleibt für alle Bretter liegen, nichts wird gespannt. Sind die Seiten noch zu sägen (heute), kommt das davor.
+- **Szene** (`fert/fert_st_handfraes.js`, `gg/gg_fs_handfraes.js`, Modell `fert/fert_mod_handfraes.js`): Jede Zeile besteht aus Griffen `[Name, Sekunden, …]`, jeder Griff ist eine Funktion, die da weitermacht, wo der letzte aufgehört hat. Neuer Griff: Funktion in `G`, Name in die Zeile, Blick in `NACH`. Was jemand am Kopf trägt, setzt die Szene erst, wenn die Figur ihre Haltung hat (`leute[i].nach`, `amKopf`); an den anderen lauten Maschinen fehlt das noch.
+- **Ausstattung** `fert-fraesplatz`: Tisch allein, dazu Brücke und dritte Fräse zum Wählen (`zubau`: gerechnet wird nur, was dazukommt). In den fünf Werkstätten steht er bei Säge und Trommel, mindestens einen Meter vom Ofen; die Tischkreissäge ist dort nur abgestellt (`fert_werkstatt_lagen.js`, p).
+- **Auf den Wegen mit dem Wagen** tritt jetzt von Anfang an aus dem Blick, was erst später dazwischen käme (`gg_fertigung_block.js` frei, `GGFHALLE.sicht` mit einem Ziel je Auge).
+
+Quellen: Preise vom 26.12.2026 (Fräsbrücken 157 bis 300 €, Oberfräsen, Fasenfräser 45° mit Lager 44 mm 67 €, Planfräser für Handvorschub 60 bis 180 €), 1,5 bis 3 mm je Gang mit dem Planfräser, Absaugung bei Handoberfräsen nach TRGS 553. Angenommen: Standzeit des Planfräsers, Holz und Kleinteile, alle Handzeiten.
+
+Prüfen: `node --test viz3/test/unit/fert_handfraes.test.mjs` (Maße, Reihenfolge, jeder Griff offen und zu, Schlauch, Preise), Browser `natur_fertigung:platz`. Werkbank: `STAT.pruef('handfraes')`.
+
 ## V47: Neue Ideen (26.12.2026)
 
 Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können. Mache Vorschläge“.

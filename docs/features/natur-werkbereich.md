@@ -7,7 +7,7 @@ aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebnis
 
 - **Oben in der Leiste stehen jetzt drei Bereiche: Garten · Werkstatt · Genießen.** Der Knopf „Garten genießen“ unten ist dafür weg. Die Regeln dahinter: `docs/plans/erlebnis.md`.
 - **1 Auswählen:** fünf fertige Werkstätten, alle hinten am Südrand, die Garage gehört immer dazu. Ein Klick stellt sie in den eigenen Garten, geliehen: gespeichert wird erst mit „Das ist unsere Werkstatt“. Dazu Ausstattung (Heute,
-  Schneller, seit V49 Ideen, Mit Fräse), das Ziel (Bretter im Jahr, wie viele Leute, welche Größe), fünf Blicke, „So ist es heute“, Kosten zum Bauen und für Geräte, Minuten und Kosten je Brett, was im Weg ist.
+  Schneller, seit V49 Ideen, seit V50 Fräsplatz von Hand, Mit Fräse), das Ziel (Bretter im Jahr, wie viele Leute, welche Größe), fünf Blicke, „So ist es heute“, Kosten zum Bauen und für Geräte, Minuten und Kosten je Brett, was im Weg ist.
 - **2 Hallenplan:** der Grundriss so herum, wie man davor steht (Hof unten, Hecke oben). Drei Ebenen: Weg des Holzes mit Nummern, Lager und Wände, Strom Luft Wärme. Ein Klick auf einen Platz fliegt hin; Dach und Wände sind solange ab.
 - **3 Aufbauen:** sechs oder sieben Etappen mit Tagen und Leuten, einzeln oder im Schnelldurchlauf; seit V45 mit Menschen, von Anfang bis Ende (`docs/features/natur-aufbau.md`).
 - **4 Arbeiten:** „Vom Block zum Brett“ spielt an den Maschinen dieser Halle, die Wege gehen durch die Tore. Tafel: Minuten, Kosten, Arbeitstage im Jahr für jede Ausstattung.
@@ -25,6 +25,10 @@ Gerechnet mit der Preisliste des Planers, dazu Garage umsetzen (390 bis 1.060 �
 Maschinen; mit eigenem Holz bleiben alle darunter, ganz neu gekauft nicht.
 
 1.000 Bretter im Jahr (40 × 25 cm, zu zweit, acht Stunden am Tag): heute rund 90 Arbeitstage, Schneller 50, Ideen 40, Mit Fräse 30. Gerechnet mit den Zeiten der Fertigung, nicht gemessen.
+
+## Der Fräsplatz von Hand (V50)
+
+Die Ausstattung „Fräsplatz von Hand“ steht zwischen „Ideen“ und „Mit Fräse“: ein Tisch für Flächen, Rille und Kanten (siehe `natur-fertigung.md`, V50). In jeder Werkstatt hat er einen Platz (`fert_werkstatt_lagen.js`, p): nah an Säge und Trommel, einen Meter Abstand zum Ofen, kein Tor verstellt. Die Tischkreissäge braucht dann kein Brett mehr, sie steht abgestellt und grau im Hallenplan. In der Halle mit Giebeldach und in der langen Halle rückt dafür der Ofen ein Stück. Gesucht hat das `werkzeuge/strassen-chat/aufstellung/dazu.mjs` (Steuer-Repo).
 
 ## Die Stufe „Ideen“ (V49)
 

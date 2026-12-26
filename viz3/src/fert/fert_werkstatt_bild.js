@@ -63,7 +63,9 @@ export const FWBILD = (() => {
     if (ebene === 'weg') {
       const O = orte(W, st, F),
         T = O.includes('fraesplatz') ? Object.assign({}, TUN, TUN_P) : TUN;
-      return O.map((id, i) => ({ nr: i + 1, ort: id, name: FHALLE.ORT[id].n, text: T[id] || '' }));
+      // (in the small one it stands in the yard, under the open sky)
+      const hof = id => (id === 'fraesplatz' && FWERKST.finde(W.id || W).hof ? ' Er steht im Hof: Abends kommen die Fräsen in die Garage und eine Plane über den Tisch.' : ''); // prettier-ignore
+      return O.map((id, i) => ({ nr: i + 1, ort: id, name: FHALLE.ORT[id].n, text: (T[id] || '') + hof(id) }));
     }
     if (ebene === 'lager') {
       const N = { 'regal-stahl': 'Regal', werkzeugwand: 'Werkzeugwand', 'regal-faecher': 'Fächerregal', besen: 'Besen', stehleiter: 'Leiter', wanduhr: 'Uhr', holzkiste: 'Holzkiste' }, // prettier-ignore

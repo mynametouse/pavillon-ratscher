@@ -12,7 +12,9 @@
 //   FMHAND.klein(B)          'klein', 'kleinmotor', 'acryl' the broad plate, 'kehl', 'schraeg' the cutters (zero at the sole)        .KLEIN the same
 //   FMHAND.rahmen(B)         'rahmen' the frame, its zero: the middle of the board's upper face        .klotz(B) 'klotz' its zero: the middle of its lower side        .besen() 'besen'
 //   FMHAND.kleines(B)        'fase' the cutter in their small router, 'keil', 'schale', 'probe', 'lehre', 'schieber', 'muffe', 'span'
-//   FMHAND.ORT(B)            where they lie, stand, hang while nobody needs them: { rille, schraeg, kante, rahmen, klotz, besen, schale, probe, lehre }: [x, y, z, az, kx, ky]
+//   FMHAND.schutz()          what he wears: 'ohr' ear defenders (zero: between his ears), 'brille' glasses (zero: between their hinges), 'buegel' an arm of them (zero: its hinge). Here x is his
+//                            right, y where he looks        .TRAGE { ohr, band, scharnier } so wide
+//   FMHAND.ORT(B)            where they lie, stand, hang while nobody needs them: { rille, schraeg, kante, rahmen, klotz, besen, schale, probe, lehre, brille, ohr }: [x, y, z, az, kx, ky]
 //   FMHAND.still(o)          for fert/fert_typen.js: all of it standing still, o: { bruecke, schraege } 'nein' leaves it out → { L: [[nets, part, place, turns …] …], B, P, brett, kante }
 import { FNETZ } from './fert_netz.js';
 import { FBRETT } from './fert_brett.js';
@@ -61,6 +63,10 @@ export const FMHAND = (() => {
   }
   // ---------------------------------------------------------------- the table ----------------------------------------------------------------
   const GALGEN = P => [P.ecke[0] - 0.27, -0.12, 1.93];
+  // … and there, before his eyes, a bar for his glasses and the ear defenders: where it begins, how long it is
+  const STANGE = P => [GALGEN(P)[0] + 0.06, GALGEN(P)[1] + 0.1, 1.96, 0.3];
+  const BUEGEL = { zu: 86, auf: -11 }; // the right arm of the glasses, turned about its hinge (degrees, with the clock seen from above)
+  const TRAGE = { ohr: 0.1, band: 0.147, scharnier: 0.073 };
   const KABEL = P => ({ kante: P.ecke[0] + 0.24, rille: P.ecke[0] + 0.37, schraeg: P.ecke[0] + 0.52 });
   function tisch(B) {
     const N = FNETZ.neu(),
@@ -150,7 +156,13 @@ export const FMHAND = (() => {
     rohr([[px, py, 1.5], auf(0.36, 1.955)], 0.007, C.stahl, { seg: 8 });
     for (const z of [TI - 0.09, TI - 0.02]) quader(px - 0.03, px + 0.03, py - 0.018, -y, z - 0.012, z + 0.012, C.stahl, { f: 0.002 }); // prettier-ignore
     schlauch([[fx - 0.085, -0.06, 0.67], [fx - 0.13, -0.18, 0.665], [px + 0.06, py + 0.05, 0.69], [px + 0.036, py - 0.012, 0.95], [px + 0.035, py - 0.012, 1.68], auf(0.05, 1.84, -0.03), auf(0.15, 1.922, -0.012), auf(0.3, 1.937), auf(weit - 0.07, 1.94), auf(weit - 0.008, 1.925), [G[0], G[1], G[2] - 0.035]], 0.0185); // prettier-ignore
+    const [sx, sy, sz, sl] = STANGE(P);
+    N.stoff('metall');
+    rohr([auf(weit - 0.03, 1.972), [G[0] + 0.012, G[1] + 0.05, 1.968], [sx - 0.02, sy - 0.01, sz + 0.002], [sx, sy, sz], [sx + sl, sy, sz]], 0.0055, C.stahl, { seg: 8 }); // prettier-ignore
+    const br = ORT(B).brille;
+    rohr([[br[0], sy, sz], [br[0], sy - 0.004, sz - 0.022], [br[0], sy + 0.002, sz - 0.034], [br[0], sy + 0.012, sz - 0.036], [br[0], sy + 0.02, sz - 0.027]], 0.0018, C.stahl, { seg: 6 }); // prettier-ignore
     N.stoff('matt');
+    dreh('x', [sx + sl, sy, sz], [[0, -0.008], [0.011, -0.008], [0.011, 0.008], [0, 0.008]], C.gummi, { seg: 12 }); // prettier-ignore
     for (const z of [1.0, 1.3, 1.6]) quader(px - 0.016, px + 0.054, py - 0.033, py + 0.008, z - 0.006, z + 0.006, C.gummi, { f: 0 }); // prettier-ignore
     for (const w of [0.32, 0.52]) N.mit(FNETZ.reihe(FNETZ.an(...auf(w, 1.956)), FNETZ.um.z(Math.atan2(uy, ux))), () => quader(-0.006, 0.006, -0.02, 0.02, -0.042, 0.032, C.gummi, { f: 0 })); // prettier-ignore
     // a strip of sockets with its red switch at the front, within reach of the hip
@@ -555,11 +567,48 @@ export const FMHAND = (() => {
     platte('y', [[-0.0065, 0], [0.0015, 0.0008], [0.0065, 0.0036], [0.0056, 0.0042], [0.001, 0.0018], [-0.0065, 0.0009]], -0.0026, 0.0026, '#e2c494'); // prettier-ignore
     return N.fertig();
   }
+  // ---------------------------------------------------------------- what he wears ----------------------------------------------------------------
+  function schutz() {
+    const N = FNETZ.neu(),
+      { dreh, rohr, platte, quader } = N,
+      o = TRAGE.ohr;
+    // two cups, a little higher than wide, with soft rings; the band goes over the crown
+    N.teil('ohr');
+    for (const a of [0, PI])
+      N.mit(FNETZ.reihe(FNETZ.um.z(a), [1, 0, 0, 0, 0.86, 0, 0, 0, 1.12, 0, 0, 0]), () => {
+        N.stoff('matt');
+        dreh('x', [0, 0, 0], [[0, o + 0.004], [0.022, o + 0.003], [0.03, o], [0.038, o + 0.001], [0.0425, o + 0.007], [0.0405, o + 0.015]], C.gummi, { seg: 20, weich: true }); // prettier-ignore
+        N.stoff('lack');
+        dreh('x', [0, 0, 0], [[0.0405, o + 0.015], [0.042, o + 0.018], [0.0415, o + 0.028], [0.036, o + 0.041], [0.024, o + 0.048], [0, o + 0.05]], C.warn, { seg: 20, weich: true }); // prettier-ignore
+      });
+    const halb = [[0.126, 0.03], [0.126, 0.052], [0.117, 0.08], [0.099, 0.107], [0.073, 0.128], [0.04, 0.142], [0, TRAGE.band]], // prettier-ignore
+      bogen = d => {
+        const R = halb.map(([x, z], i) => {
+          const p = halb[max(0, i - 1)],
+            q = halb[i + 1] || [-0.04, 0.142],
+            l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          return [x + ((q[1] - p[1]) / l) * d, z - ((q[0] - p[0]) / l) * d];
+        });
+        return [...R, ...R.slice(0, -1).reverse().map(([x, z]) => [-x, z])]; // prettier-ignore
+      };
+    N.stoff('matt');
+    platte('y', [...bogen(0), ...bogen(0.0042).reverse()], -0.0105, 0.0105, C.dunkel);
+    // clear panes, a little round the face; the arms fold behind them
+    N.teil('brille').stoff('glas');
+    for (const s of [-1, 1]) N.mit(FNETZ.reihe(FNETZ.an(s * 0.037, 0.0045, 0), FNETZ.um.z(-s * 0.13)), () => platte('y', [[-0.032, 0.02], [-0.0315, -0.006], [-0.024, -0.021], [0.022, -0.021], [0.032, -0.012], [0.034, 0.02]].map(([x, z]) => [s * x, z]), -0.0009, 0.0009, '#8b9da3')); // prettier-ignore
+    N.stoff('matt');
+    rohr([[-0.0735, -0.001, 0.014], [-0.069, 0.001, 0.02], [-0.037, 0.0052, 0.0222], [-0.012, 0.0085, 0.0195], [0, 0.0092, 0.0165], [0.012, 0.0085, 0.0195], [0.037, 0.0052, 0.0222], [0.069, 0.001, 0.02], [0.0735, -0.001, 0.014]], 0.0024, C.dunkel, { seg: 6 }); // prettier-ignore
+    for (const s of [-1, 1]) quader(s * 0.073 - 0.003, s * 0.073 + 0.003, -0.006, 0.0015, 0.006, 0.019, C.dunkel, { f: 0 }); // prettier-ignore
+    N.teil('buegel').stoff('matt');
+    rohr([[0, 0, 0.0125], [0, -0.05, 0.0125], [0, -0.088, 0.009], [0, -0.112, -0.004], [0, -0.126, -0.024]], 0.0025, C.dunkel, { seg: 6 }); // prettier-ignore
+    return N.fertig();
+  }
   // ---------------------------------------------------------------- while nobody needs it ----------------------------------------------------------------
   function ORT(B) {
     const P = maesse(B),
       { x0, x1, y } = P,
       z = TI + 0.003,
+      S = STANGE(P),
       m = P.ecke[0] + 0.185; // where the mat begins
     return {
       rille: [m + P.breit / 2 + 0.004, -y + 0.02 + P.breit / 2, z + 0.008, 0, 0, 0],
@@ -573,6 +622,9 @@ export const FMHAND = (() => {
       // upright before the edge of the table, over their pegs: lifted and tilted away from him each comes to lie the right way up
       rahmen: [x1 - 0.32, y + 0.022, TI - 0.022 - (B.b / 2000 - mm(B.ra - HM.huelse)) - 0.004, 0, 90, 0],
       klotz: [x0 + 0.24, y + 0.03, TI - 0.02 - B.b / 2000, 0, 90, 0],
+      // over the bar at the end of the boom: the glasses folded on a small hook, the ear defenders astride it, one cup towards him
+      brille: [S[0] + 0.085, S[1] + 0.004, S[2] - 0.05, 180, 0, 0],
+      ohr: [S[0] + 0.225, S[1], S[2] + 0.0055 - TRAGE.band, 90, 0, 0],
     };
   }
   // ---------------------------------------------------------------- all of it, standing still ----------------------------------------------------------------
@@ -595,6 +647,10 @@ export const FMHAND = (() => {
     L.push([besen(), 'besen', an(O.besen)]);
     const D = kleines(B);
     for (const k of ['schale', 'probe', 'lehre']) L.push([D, k, an(O[k])]);
+    const A = schutz(),
+      zu = [an(O.brille), PI];
+    L.push([A, 'brille', ...zu], [A, 'ohr', an(O.ohr), -PI / 2]);
+    for (const s of [-1, 1]) L.push([A, 'buegel', [O.brille[0] - s * TRAGE.scharnier, O.brille[1], O.brille[2]], PI - s * BUEGEL.zu * (PI / 180)]); // prettier-ignore
     if (ja('bruecke')) {
       const p = [P.park, 0, H.flansch];
       L.push([T, 'schienen'], [bruecke(B), 'bruecke', p], [G, 'gross', p], [G, 'grossmotor', [p[0], p[1], p[2] + HUB]]);
@@ -607,6 +663,6 @@ export const FMHAND = (() => {
     }
     return { L, B, P, brett: [P.mitte[0], P.mitte[1], H.bett + P.boden], kante: O.kante };
   }
-  return { H, C, HUB, maesse, GALGEN, KABEL, tisch, EX, SPANN, exzenter, vorher, unterlage, PLATTE, ABLAGE, bruecke, GROSS, KLEIN, gross, klein, rahmen, klotz, besen, kleines, ORT, still }; // prettier-ignore
+  return { H, C, HUB, maesse, GALGEN, KABEL, TRAGE, BUEGEL, schutz, tisch, EX, SPANN, exzenter, vorher, unterlage, PLATTE, ABLAGE, bruecke, GROSS, KLEIN, gross, klein, rahmen, klotz, besen, kleines, ORT, still }; // prettier-ignore
 })();
 if (typeof window !== 'undefined') window.FMHAND = FMHAND;
