@@ -96,7 +96,7 @@ export const GGFPLATZ = (() => {
         ? { typ: 'platten', o: {} }
         : null;
   // ---------------------------------------------------------------- the stage of the film in this garden ----------------------------------------------------------------
-  const wegeVon = id => (FABLAUF.STUFEN.find(q => q.id === id) || { wege: K.wege() }).wege;
+  const wegeVon = id => (FABLAUF.stufeVon(id) || { wege: K.wege() }).wege;
   // the ground plan the film has of it beside the mill P, without the things `ohne`
   function plan(P, id, ohne) {
     const wege = wegeVon(id),

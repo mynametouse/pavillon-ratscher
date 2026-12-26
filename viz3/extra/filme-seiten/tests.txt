@@ -1,0 +1,17 @@
+film_lang:w_morgen
+film_lang:w_leim
+film_lang:w_pressen
+film_lang:w_loesen
+film_lang:w_heben
+film_lang:w_spannen
+film_lang:w_saege/0-93
+film_lang:w_saege/94-184
+film_lang:w_scheiben
+film_lang:w_stapel
+film_lang:w_trommel
+film_lang:w_saeumen
+film_lang:w_fase
+film_lang:w_rille
+film_lang:w_schweizer
+film_lang:w_schleifen
+film_lang:w_wasser,w_trocken

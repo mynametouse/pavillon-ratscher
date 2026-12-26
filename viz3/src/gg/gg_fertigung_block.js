@@ -1932,7 +1932,7 @@ export const GGFBLOCK = (() => {
   // The ground plan of this way beside the mill, the trips between its places. Falko, 25.12.2026, 0:23: „… wenn ich die Geräte umstelle, dann müssen sich natürlich auch die Wege ändern“
   function halle(ortP, A) {
     const fraese = A.fraese && steht(),
-      st = FABLAUF.STUFEN.find(q => Object.keys(q.wege).every(k => q.wege[k] === S.wege[k])),
+      st = [...FABLAUF.STUFEN, FABLAUF.IDEE].find(q => Object.keys(q.wege).every(k => q.wege[k] === S.wege[k])),
       G = GGFHALLE.grundriss(ortP, A, S.wege, { stufe: o0.stufe || (st ? st.id : ''), platz: GGFWERK.platz, fraese }),
       H = (S.halle = GGFHALLE.bau(ortP, G)),
       O = G.plan.ort;
