@@ -648,7 +648,7 @@ for (const o of scene.children.slice(INHALT0.n)) INHALT.add(o);
 scene.add(INHALT);
 // natur-haus2: the small things in and round it, the traces of the years (garden/details_haus2.js); they stand and go with this garage
 const ALTB = { c: LAGE.nach(0, 0), az: LAGE.az(90) }; // its corner and the heading of its x axis: where its seat, its radio and its lantern are
-garageDinge({ Z0, HW, WB, col, b: ALTB });
+const AMBLECH = garageDinge({ Z0, HW, WB, col, b: ALTB });
 // natur-haus2: what it stands on where a draft puts it, for the slab stays where it is (Falko, 20.12.2026: „das Betonfundament der Garage aber nicht“). A finger's
 // breadth smaller than the slab and a hair lower, so that nothing flickers where the two lie in each other. v45-aufbau: kerb stones round paving slabs of half a metre,
 // as two people can lay it (fert/fert_werkstatt_bau.js, gg/gg_werkbau.js) – no block of concrete
@@ -1117,10 +1117,13 @@ export const GARAGE = {
     GARAGE.z++;
     return true;
   },
+  get amBlech() {
+    return AMBLECH.visible; // V48: rust, run-off, moss, webs on its sheets
+  },
   // v44-werk: looked into from above – its roof off, with waende its sheets as well (frame, floor and what stands in it stay)
   offen(dach, waende = false) {
     ROOF0.visible = !dach;
-    PAINT.visible = wallIn.visible = !waende;
+    PAINT.visible = wallIn.visible = AMBLECH.visible = !waende;
   },
   entwurf(st, ort = null) {
     const bewegt = altStellen(ort);

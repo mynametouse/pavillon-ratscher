@@ -16,7 +16,7 @@ import { ortBei, ortVon, worldOf } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { krume, trittplatten } from './boden_alt.js'; // natur-aussen
 import { canvasTex } from './hof_hubert.js'; // v25-blick
-import { heuteAn, heuteAus } from './heute_reg.js'; // garten-bestand (V20t): each thing below its own group (HEUTE)
+import { GRABEN, heuteAn, heuteAus } from './heute_reg.js'; // garten-bestand (V20t): each thing below its own group (HEUTE)
 import { becken, flasche, gestell, glatt, lack, lampe, laterne, schale, schuessel, ton, topf } from './heute_moebel.js'; // v26-blick
 import { BAUMJUNG } from './baum_jung.js'; // natur-baeume
 phase(null);
@@ -872,9 +872,16 @@ heuteAus(); // garten-bestand (V20t)
     heuteAus(); // garten-bestand (V20t)
   }
   heuteAn('pflanzloecher', 'Zwei Pflanzlöcher', { art: 'jung', ort: ORT.holzhaus }); // garten-bestand (V20t)
-  stelle(BAUMJUNG.erde(0.42, { loch: true, saat: 7 }), soil, -5.4, -9.3, false);
-  stelle(BAUMJUNG.erde(0.4, { loch: true, saat: 9 }), soil, -5.0, -10.5, false);
-  stelle(BAUMJUNG.haufen(0.22), soil, -5.19, -9.92, false);
+  // (V48: each a net of its own, so that it can go where something is laid over it: gbau/gb_3d.js says so)
+  for (const [g, x, y, r] of [
+    [BAUMJUNG.erde(0.42, { loch: true, saat: 7 }), -5.4, -9.3, 0.5],
+    [BAUMJUNG.erde(0.4, { loch: true, saat: 9 }), -5.0, -10.5, 0.5],
+    [BAUMJUNG.haufen(0.22), -5.19, -9.92, 0.35],
+  ]) {
+    const m = stelle(g, soil, x, y, false);
+    m.userData.noMerge = true;
+    GRABEN.L.push({ m, r });
+  }
   heuteAus(); // garten-bestand (V20t)
   // no blade grows up through the dug earth (a draft that moves one leaves its place bare: it was dug there)
   whenLoaded(() => {

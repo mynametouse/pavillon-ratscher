@@ -225,7 +225,7 @@ export const GGANSICHT = (() => {
           g = boden(c[0], c[1]),
           // before its frame stands the pavilion is the old garage on the slab
           h = b.key === 'pavillon' && (window.PHASE | 0) < PHN.egFrame ? 2.4 : b.h;
-        H.koerper.push({ poly: b.foot, z0: g - 1, z1: g + h });
+        H.koerper.push({ poly: b.foot, z0: g - 1, z1: g + h, haus: true });
       }
       if (!S.vor)
         for (const it of GBAU.state.items) {
@@ -233,7 +233,12 @@ export const GGANSICHT = (() => {
           const B = GBAU.built(it);
           if (!B || B.facts.flaeche || !(B.facts.first > 1.3)) continue;
           const g = boden(it.x, it.y);
-          H.koerper.push({ poly: GBREGELN.corners(it, GBREGELN.wallRect(B)), z0: g - 1, z1: g + B.facts.first });
+          H.koerper.push({
+            poly: GBREGELN.corners(it, GBREGELN.wallRect(B)),
+            z0: g - 1,
+            z1: g + B.facts.first,
+            haus: /^(haus|offen)$/.test(B.facts.kind) && it.typ !== 'baumhaus', // V48 (gg/gg_kronen.js)
+          });
         }
       if (!S.vor && GPLAN.ready)
         for (const e of GPLAN.entries()) {

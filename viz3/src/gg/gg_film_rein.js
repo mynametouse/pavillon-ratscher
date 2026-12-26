@@ -1,8 +1,9 @@
 // ===================== natur-erleben 6: the walk as a file one can send – the container, pure (GGFILMREIN) =====================
-// Encoded pictures (H.264, or VP9 where a browser has no H.264) become an MP4 file: one video track, the index in front, so that it starts at once wherever it is
-// opened. Written after ISO/IEC 14496-12 and -15 and the VP9 binding; nothing in here knows the page – viz3/test/unit/natur_erleben_film.test.mjs reads it back.
+// Encoded pictures (H.264, or VP9 where a browser has no H.264) and, if there is any, encoded sound (AAC) become an MP4 file: the index in front, so that it starts
+// at once wherever it is opened, pictures and sound of the same second beside each other. Written after ISO/IEC 14496-12 and -15 and the VP9 binding; nothing in here knows the page – viz3/test/unit/natur_erleben_film.test.mjs reads it back.
 //   GGFILMREIN.mp4({ w, h, art: 'avc1' | 'vp09', conf, bilder: [{ daten: Uint8Array, ganz: key picture, ms: how long it stands }] }) → [Uint8Array …] for a Blob
 //     conf: for avc1 the decoder's configuration record (avcC) as the encoder gives it, for vp09 [profile, level, bits]; farbe: [primaries, transfer, matrix, full]
+//     ton (V48): { conf: the AudioSpecificConfig as the encoder gives it, rate: samples a second, kanaele, stuecke: [Uint8Array] raw AAC frames of 1024 samples, bps }
 //   GGFILMREIN.stufe(w, h, fps)   which H.264 levels to ask for, the smallest that holds it first → ['avc1.64001f' …]
 export const GGFILMREIN = (() => {
   const TAKT = 90000, // ticks of the track in a second
@@ -64,13 +65,68 @@ export const GGFILMREIN = (() => {
     }
     return box('avc1', ...kopf, box('avcC', o.conf), farbe);
   }
+  const summe = L => L.reduce((s, t) => s + t.length, 0);
+  // an MPEG-4 descriptor: what it is, how long, what is in it (never longer than 127 here)
+  function teil(tag, ...T) {
+    const b = new Uint8Array(summe(T) + 2);
+    b.set([tag, summe(T)]);
+    let o = 2;
+    for (const t of T) {
+      b.set(t, o);
+      o += t.length;
+    }
+    return b;
+  }
+  // the track of the sound; je: [frames in each of its chunks], wo: where these begin
+  function tonspur(t, ms, je, wo) {
+    const n = t.stuecke.length,
+      ganz = n * 1024,
+      stsc = [],
+      bps = Math.round(t.bps || 128000);
+    je.forEach((k, i) => (!stsc.length || stsc[stsc.length - 1][1] !== k) && stsc.push([i + 1, k, 1]));
+    const esds = voll(
+      'esds',
+      0,
+      0,
+      teil(3, u16(2), u8(0), teil(4, u8(0x40, 0x15, 0, 0, 0), u32(bps, bps), teil(5, t.conf)), teil(6, u8(2)))
+    );
+    return box(
+      'trak',
+      voll('tkhd', 0, 3, u32(0, 0, 2, 0, ms, 0, 0), u16(0, 0, 0x100, 0), MATRIX, u32(0, 0)),
+      box(
+        'mdia',
+        voll('mdhd', 0, 0, u32(0, 0, t.rate, ganz), u16(0x55c4, 0)),
+        voll('hdlr', 0, 0, u32(0), text('soun'), new Uint8Array(12), text('Ton\0')),
+        box(
+          'minf',
+          voll('smhd', 0, 0, u16(0, 0)),
+          box('dinf', voll('dref', 0, 0, u32(1), voll('url ', 0, 1))),
+          box(
+            'stbl',
+            voll(
+              'stsd',
+              0,
+              0,
+              u32(1),
+              box('mp4a', new Uint8Array(6), u16(1), u32(0, 0), u16(t.kanaele, 16, 0, 0), u32(t.rate * 65536), esds)
+            ),
+            voll('stts', 0, 0, u32(1, n, 1024)),
+            voll('stsc', 0, 0, u32(stsc.length), reihe(stsc.flat())),
+            voll('stsz', 0, 0, u32(0, n), reihe(t.stuecke.map(b => b.length))),
+            voll('stco', 0, 0, u32(wo.length), reihe(wo))
+          )
+        )
+      )
+    );
+  }
   function mp4(o) {
     const B = o.bilder,
       n = B.length,
       dauer = B.map(b => Math.max(1, Math.round((b.ms * TAKT) / 1000))),
       ganz = dauer.reduce((s, d) => s + d, 0),
       ms = Math.round((ganz * 1000) / TAKT),
-      JE = 25; // pictures in a chunk
+      JE = 25, // pictures in a chunk
+      ton = o.ton && o.ton.stuecke.length ? o.ton : null;
     // how long each stands: runs of equal ones
     const zeit = [];
     for (const d of dauer) {
@@ -86,10 +142,35 @@ export const GGFILMREIN = (() => {
               [1, JE, 1],
               [stuecke, rest, 1],
             ];
-    const kopf = wo =>
+    // the sound of the same time goes behind each chunk of pictures: how many of its frames (the rest behind the last one)
+    const tonJe = [];
+    if (ton) {
+      let t = 0,
+        j = 0;
+      for (let c = 0; c < stuecke; c++) {
+        for (let i = c * JE; i < Math.min(n, (c + 1) * JE); i++) t += dauer[i] / TAKT;
+        let k = 0;
+        while (j < ton.stuecke.length && (c === stuecke - 1 || (j * 1024) / ton.rate < t)) {
+          j++;
+          k++;
+        }
+        tonJe.push(k);
+      }
+    }
+    const kopf = (wo, woTon) =>
       box(
         'moov',
-        voll('mvhd', 0, 0, u32(0, 0, 1000, ms, 0x10000), u16(0x100, 0), u32(0, 0), MATRIX, new Uint8Array(24), u32(2)),
+        voll(
+          'mvhd',
+          0,
+          0,
+          u32(0, 0, 1000, ms, 0x10000),
+          u16(0x100, 0),
+          u32(0, 0),
+          MATRIX,
+          new Uint8Array(24),
+          u32(ton ? 3 : 2)
+        ),
         box(
           'trak',
           voll('tkhd', 0, 3, u32(0, 0, 1, 0, ms, 0, 0), u16(0, 0, 0, 0), MATRIX, u32(o.w * 65536, o.h * 65536)),
@@ -118,22 +199,42 @@ export const GGFILMREIN = (() => {
               )
             )
           )
-        )
+        ),
+        ...(ton
+          ? [
+              tonspur(
+                ton,
+                ms,
+                tonJe.filter(k => k),
+                woTon
+              ),
+            ]
+          : [])
       );
     const typ = box('ftyp', text('isom'), u32(512), text('isomiso2' + (o.art === 'vp09' ? 'vp09' : 'avc1') + 'mp41')),
       // (the index is as long whatever it says: once to know its length, once with the places)
-      laenge = kopf(new Array(stuecke).fill(0)).length,
-      daten = B.reduce((s, b) => s + b.daten.length, 0);
-    const wo = [];
-    let p = typ.length + laenge + 8;
-    B.forEach((b, i) => {
-      if (i % JE === 0) wo.push(p);
-      p += b.daten.length;
-    });
+      laenge = kopf(new Array(stuecke).fill(0), new Array(tonJe.filter(k => k).length).fill(0)).length,
+      daten = B.reduce((s, b) => s + b.daten.length, 0) + (ton ? summe(ton.stuecke) : 0),
+      wo = [],
+      woTon = [],
+      folge = [];
+    let p = typ.length + laenge + 8,
+      j = 0;
+    const leg = b => {
+      folge.push(b);
+      p += b.length;
+    };
+    for (let c = 0; c < stuecke; c++) {
+      wo.push(p);
+      for (let i = c * JE; i < Math.min(n, (c + 1) * JE); i++) leg(B[i].daten);
+      if (!tonJe[c]) continue;
+      woTon.push(p);
+      for (let k = 0; k < tonJe[c]; k++) leg(ton.stuecke[j++]);
+    }
     const T = new Uint8Array(8);
     T.set(u32(daten + 8), 0);
     T.set(text('mdat'), 4);
-    return [typ, kopf(wo), T, ...B.map(b => b.daten)];
+    return [typ, kopf(wo, woTon), T, ...folge];
   }
   // H.264 levels by what they may hold: macroblocks of a picture and in a second (table A-1)
   const STUFEN = [

@@ -21,6 +21,7 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBHINWEIS } from '../gbau/gb_hinweis_rein.js'; // V48
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
@@ -626,13 +627,15 @@ export const GG = (() => {
         L.push({
           lv: w.level,
           text: w.text,
-          grund: w.reason || w.grund || '',
+          grund: w.why || w.grund || '', // (V48: the plants' adviser calls it „why“: „Warum?“ never stood there)
           art: 'pflanze',
           id: (w.items || [-1])[0],
         });
     L.sort((a, b) => (a.lv === b.lv ? 0 : a.lv === 'warn' ? -1 : 1));
     return L;
   }
+  // V48: … one matter once (gbau/gb_hinweis_rein.js): the bar counts these, the window lists them
+  const hinweisGruppen = () => GBHINWEIS.gruppen(hinweise());
   // ---------------- the page's parts ----------------
   const host = () => ($('npcpanel') && $('npcpanel').parentNode) || stage;
   // a part gets new HTML only when it changed (a click keeps its focus, a list its scroll position)
@@ -728,7 +731,7 @@ export const GG = (() => {
   function renderTop() {
     const e = GBAU.state.entw,
       S = summe(),
-      H = hinweise(),
+      H = hinweisGruppen(),
       nw = H.filter(h => h.lv === 'warn').length,
       // natur-ordnung: only the drafts that hold something, and the one shown
       used = GBAU.ALLE.filter(k => GBAU.draftUsed(k) || k === e.cur);
@@ -1060,15 +1063,20 @@ export const GG = (() => {
     if (el.hidden) return;
     let h = '';
     if (G.pop === 'hinweise') {
-      const H = hinweise();
+      const H = hinweisGruppen();
       h = '<h4>Was der Berater zum Plan sagt</h4>';
       h += H.length
         ? '<ul class="gg-hl">' +
-          H.map(
-            w =>
-              // (natur-menue: not „hint“ – that class is the game's own line of hints, which the workplace hides: the window stood empty beside „2 Hinweise“)
-              `<li class="${w.lv === 'warn' ? 'warn' : 'tipp'}"><button type="button" data-zeig="${w.art}:${w.id}" title="Zeigen"><b>${w.lv === 'warn' ? 'Warnung' : 'Hinweis'}</b> ${esc(w.text)}</button>${w.grund ? `<details><summary>Warum?</summary><small>${esc(w.grund)}</small></details>` : ''}</li>`
-          ).join('') +
+          // (V48: one matter, one line – Falko's draft had 49 of them, a third said the same of another hedge; natur-menue: not „hint“ as a class – that is the
+          // game's own line of hints, which the workplace hides: the window stood empty beside „2 Hinweise“)
+          H.map(g => {
+            const wort = g.lv === 'warn' ? 'Warnung' : 'Hinweis',
+              kopf =
+                g.L.length > 1
+                  ? `<b>${wort}</b> ${esc(g.kopf)}<span class="gg-hc">${g.L.map(q => `<button type="button" data-zeig="${q.w.art}:${q.w.id}" title="${esc(q.w.text)}">${esc(q.kurz)}</button>`).join('')}</span>`
+                  : `<button type="button" data-zeig="${g.L[0].w.art}:${g.L[0].w.id}" title="Zeigen"><b>${wort}</b> ${esc(g.kopf)}</button>`;
+            return `<li class="${g.lv === 'warn' ? 'warn' : 'tipp'}">${kopf}${g.grund ? `<details><summary>Warum?</summary><small>${esc(g.grund)}</small></details>` : ''}</li>`;
+          }).join('') +
           '</ul>'
         : '<p class="gg-leise">Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';
       h +=
@@ -1709,6 +1717,7 @@ export const GG = (() => {
     de,
     summe,
     hinweise,
+    hinweisGruppen,
     hinweis(t) {
       G.hin = t || null;
       neu();

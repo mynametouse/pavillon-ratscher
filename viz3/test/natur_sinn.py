@@ -156,6 +156,16 @@ with lib.browser() as b:
         E(f"GBAU.remove({i}); 0")
         steps(4)
         ck('the shed gone, they are back', J(null) == 0 and J("GBSTRAUCH.AUS.size") == 0)
+        # V48: the two planting holes of today and the heap beside them: their earth stood out of a boules court laid there (seen in the film „Genießen“)
+        leer()
+        loch = "HEUTE.get('pflanzloecher').root.children.filter(m => m.isMesh).map(m => +m.scale.x.toFixed(2))"
+        a0 = J(loch)
+        i = E("(c => GBAU.add('boulebahn', c[0], c[1], { az: LAGE.az(180), o: {} }))(HEUTE.get('pflanzloecher').c)")
+        steps(4)
+        a1 = J(loch)
+        E(f"GBAU.remove({i}); 0")
+        steps(4)
+        ck('a court over the planting holes: their earth is gone, and back without it', a0 == [1, 1, 1] and a1 == [0, 0, 0] and J(loch) == a0, json.dumps([a0, a1]))
         # snow slides off glass: a bench at the long side of the greenhouse, then before its door
         leer()
         E(f"GBAU.add('gewaechshaus', {X}, {Y}, {{ az: 90 }}); 0")

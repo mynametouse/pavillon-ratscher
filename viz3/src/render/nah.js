@@ -368,9 +368,11 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
             '|' +
             monat();
         steht.add('ding:' + it.id);
-        nimm('ding:' + it.id, p.x, -p.z, Math.hypot(f.hx, f.hy + (f.ver || 0)) + 0.6, sig, L.group.visible, () =>
-          dingBau(L)
-        );
+        // (V48: a workshop opened for whoever looks in – without its roof, its boards, a post before the eye – shows nothing of what sits on them either: the
+        // fibres along the edges of posts that were not there stood before the drum sander as thin lines)
+        const ganz =
+          L.group.visible && (it.typ !== 'werkschuppen' || L.group.children.every(m => !m.isMesh || m.visible));
+        nimm('ding:' + it.id, p.x, -p.z, Math.hypot(f.hx, f.hy + (f.ver || 0)) + 0.6, sig, ganz, () => dingBau(L));
       }
     // the ground one stands on: cells round the eye, from no more than a man's height and a half
     if (RENDER.tier !== 'schnell' && cam.position.y - (KERN.ground(x, y) || 0) < 3) {

@@ -101,7 +101,7 @@ body[data-ggein]:not([data-ggein=""]) #gghin{visibility:hidden}
 #ggfilm .gf-kapitel{position:absolute;left:50%;bottom:calc(max(18px,3vh) + 56px);display:flex;justify-content:center;gap:4px;max-width:94vw;padding:4px;border-radius:999px;background:rgba(30,25,19,.5);backdrop-filter:blur(12px);transform:translateX(-50%);opacity:0;transition:opacity .5s ease}
 #ggfilm .gf-kapitel[hidden]{display:none}
 #ggfilm.wach .gf-kapitel,#ggfilm .gf-kapitel:focus-within{opacity:1}
-#ggfilm .gf-kapitel button{padding:6px 13px;border:0;border-radius:999px;background:none;font-size:13px;white-space:nowrap;opacity:.84}
+#ggfilm .gf-kapitel button{padding:6px clamp(7px,.95vw,13px);border:0;border-radius:999px;background:none;font-size:clamp(11.5px,1.12vw,13px);white-space:nowrap;opacity:.84}
 #ggfilm .gf-kapitel button:hover{background:rgba(255,240,212,.15);opacity:1}
 #ggfilm .gf-kapitel .hier{background:rgba(255,226,171,.2);opacity:1}
 #ggfilm.text .gf-satz{left:50%;bottom:max(26px,4vh);width:auto;max-width:min(860px,84vw);height:auto;padding:5px 14px 7px;border-radius:10px;overflow:visible;clip-path:none;background:rgba(13,15,11,.6);font:500 clamp(17px,1.7vw,23px)/1.35 var(--f-body);text-align:center;transform:translateX(-50%);transition:bottom .4s ease}

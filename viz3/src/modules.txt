@@ -98,6 +98,7 @@ garden/baum_arten.js        # natur-baeume the garden's kinds of trees and shrub
 garden/baum_apfel.js        # natur-baeume where the old apple trees' crown grows on the model's boughs – data, pure (BAUMAPFEL)
 garden/baum_krone.js        # natur-baeume a crown's light worked out once: normals, greens, moss, roots – pure (BAUMKRONE)
 garden/baum_licht.js        # natur-baeume how leaves take the light: a few lines in the kit's leaf material (BAUMLICHT)
+garden/baum_raum_rein.js    # V48 no bough in a house: the boxes the leaves keep out of, pure (BAUMRAUMREIN)
 garden/baum_karte.js        # v25-blick a tree far off is one card that faces the viewer, lit like a ball: the lines of the far trees' materials, the light of their atlases (BAUMKARTE)
 garden/trees.js             # 
 garden/grass.js             # 
@@ -549,6 +550,7 @@ vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a
 vs/vs_strom_saum.js         # natur-strom … nettles and tufts at the foot of a wall make room for what is set there (VSSAUM)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
+gbau/gb_hinweis_rein.js     # V48 the adviser's remarks, one matter once with its places, pure (GBHINWEIS)
 gg/gg_zonen.js              # feat/garten-zonen the place finder: the field under the plan's outlines and draped over the terrain, follows the mode (GGZONEN)
 # feat/garten-ideen: whole gardens as ideas (after the mode gbau/gb_modus.js, which the live part asks)
 gbau/gb_ideen_gaerten.js    # natur-ideen ten gardens to feel at home in, by day and in the evening – data (GBGAERTEN)
@@ -612,6 +614,7 @@ gbau/gb_bilder.js           # feat/garten-bilder a picture for every entry of th
 # feat/garten-ansicht: Plan · Vogelblick · Zu Fuß as one picture at three heights (after the mode it serves)
 gg/gg_ansicht_rein.js       # feat/garten-ansicht the flight between two cameras, where each view goes, the freest side, the standing spot, the small plan – pure (GGAR)
 gg/gg_ansicht.js            # feat/garten-ansicht the views of the garden mode: flight, Tab, „hier stehen“, small plan on foot, Vogelblick, Vorher | Nachher (GGANSICHT)
+gg/gg_kronen.js             # V48 no bough in a house: which houses stand in a crown now (GGKRONEN)
 gg/gg_messen_rein.js        # e1-6 messknopf the pure calculation: measured frame times and counters into copyable text – pure
 # echt-bauen baukasten: building freely from real parts (its pure parts stand before gbau/gb_katalog.js)
 gbau/gb_frei_rast.js        # echt-bauen baukasten what is under the pointer and what would fit there; moving, turning, copying, setting down, fitting to the ground – pure (GBFREIRAST)
@@ -1182,7 +1185,11 @@ gg/gg_stimmung.js           # natur-stimmung the seven moods in the menu „Jahr
 render/blende.js            # natur-erleben one picture dissolves into the next: held over the view while light and place change under it (BLENDE)
 gg/gg_rundgang_rein.js      # natur-erleben „Rundgang“: what of a garden belongs together, where one stands to see it, how the camera moves, the hours – pure (GGRUNDREIN)
 gg/gg_rundgang.js           # natur-erleben … the finished garden shows itself: from the gate through a whole day into the night, then stay or go back (GGRUNDGANG)
+gg/gg_rundgang_werk_rein.js # natur-film (V48) which seconds of which place, the cameras round the hall, pure (GGRUNDWERKREIN)
+gg/gg_rundgang_werk.js     # natur-film (V48) the walk through one's own workshop: „Vom Block zum Brett“ in a minute (GGRUNDWERK)
 gg/gg_film_rein.js          # natur-erleben „Als Film sichern“: encoded pictures become an MP4 file, pure (GGFILMREIN)
+gg/gg_film_ton_rein.js      # natur-film which recorded sentence and which sound belongs to which picture of the walk, pure (GGFILMTONREIN)
+gg/gg_film_ton.js           # natur-film voice, music and the garden's sounds: while one walks, and worked out in one go for the film (GGFILMTON)
 gg/gg_film.js               # natur-erleben … the walk played once more and written picture by picture in the browser (GGFILM)
 gg/gg_hinein.js             # natur-erleben going in: coming down on foot takes its time and ends in a few steps one hears, plan and garden dissolve into each other, the first time in by the gate (GGHINEIN)
 gg/gg_tageslicht.js         # natur-erleben the planner opens in the finest light of its day, lent from the game's clock; it is given back on leaving (GGTAGLICHT)

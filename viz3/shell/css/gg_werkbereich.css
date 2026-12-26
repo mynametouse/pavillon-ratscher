@@ -70,3 +70,7 @@ body[data-ggwb="1"] [data-gg="hinweise"],body[data-ggwb="1"] [data-gg="kosten"]{
 .wb-tag.da:not(:has(span)){animation-duration:3.2s}
 @keyframes wb-tag{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.wb-tag.da{animation:none;opacity:1}}
+/* V48: two buttons side by side under „Ansehen“ */
+#ggwb .wb-zwei{display:flex;gap:8px;margin-top:8px}
+#ggwb .wb-zwei .gg-btn{flex:1 1 0;min-width:0;margin:0;justify-content:center;padding-inline:8px;white-space:nowrap}
+#ggwb .wb-zwei svg{flex:none}

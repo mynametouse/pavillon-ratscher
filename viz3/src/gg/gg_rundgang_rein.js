@@ -508,7 +508,8 @@ export const GGRUNDREIN = (() => {
         'blume',
         ORT[b.art],
         7,
-        bogen(P, Z, W, { z: 0.92, z1: 1.02, blick: 0.35, lang: 1.7, nah: 0.97, pad: 0.3, fov: 44 })
+        bogen(P, Z, W, { z: 0.92, z1: 1.02, blick: 0.35, lang: 1.7, nah: 0.97, pad: 0.3, fov: 44 }),
+        { fuer: { art: b.art, name: b.name, dinge: [b] } } // (natur-film: what is said there)
       );
       break;
     }

@@ -21,6 +21,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { MOTION, warmUp } from '../render/render.js';
 import { CAMSET } from '../game/camera.js';
+import { BAUMLICHT } from '../garden/baum_licht.js';
 import { WORKS } from '../garden/workshop.js';
 import { MODFORM } from '../werk/mod_form.js';
 import { KSAEGE } from '../werk/mod_saege_klein.js';
@@ -1405,17 +1406,56 @@ export const GGFBLOCK = (() => {
     R.G.localToWorld(cam.position);
     p1.copy(K.ziel);
     R.G.localToWorld(p1);
+    // (V48: a branch of the big tree hung before the oiling place in the garage: no leaves between the eye and the work)
+    Object.assign(BAUMLICHT.BLICK.value, { x: p1.x, y: p1.y, z: p1.z, w: 2.4 });
     cam.up.set(0, 1, 0);
     cam.lookAt(p1);
-    if (cam.fov !== K.f || cam.near !== 0.05) {
-      K.f = K.fj;
-      cam.fov = K.fj;
+    if (KO.w) cam.rotateX(KO.w);
+    const f = K.fj * KO.f;
+    if (cam.fov !== f || cam.near !== 0.05) {
+      cam.fov = f;
       cam.near = 0.05;
       cam.updateProjectionMatrix();
     }
     return true;
   }
+  // V48: in the film of one's own workshop nobody works without his head. There is no window in the lower part of the picture there: the view looks up to him as far as the
+  // work stays well in it, what is missing then it opens wider. (S.koepfe; a view of the hands alone stays one)
+  const KO = { w: 0, f: 1, t: 0 },
+    KV = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
+    OBEN = new THREE.Vector3(0, 1, 0);
+  function kopfHoch(dt) {
+    if (!S.koepfe) return void Object.assign(KO, { w: 0, f: 1 });
+    const [P, vor, rechts, hoch, h] = KV,
+      halb = (K.fj * PI) / 360;
+    R.G.localToWorld(P.copy(K.pos));
+    R.G.localToWorld(vor.copy(K.ziel)).sub(P).normalize();
+    rechts.crossVectors(vor, OBEN).normalize();
+    hoch.crossVectors(rechts, vor);
+    let mehr = 0;
+    for (const w of GGFZWEI.WER) {
+      const F = window.GGHAND && window.GGHAND.figur(w),
+        b = F && F.da() && F.g.visible && F.rig && F.rig.n.Head.b;
+      if (!b) continue;
+      h.setFromMatrixPosition(b.matrixWorld);
+      h.y += 0.27; // (cap and a finger's breadth of air)
+      const t = h.sub(P).dot(vor);
+      if (t > 0.4 && abs(h.dot(rechts)) / t < Math.tan(halb) * 1.7)
+        mehr = max(mehr, Math.atan2(h.dot(hoch), t) - halb * 0.92);
+    }
+    const g = mehr * min(1, max(0, (0.55 - mehr) / 0.12)),
+      a = min(g, halb * 0.4),
+      f = min(1.25, 1 + (g - a) / halb),
+      // (after a cut they come to their places a moment later)
+      k = 1 - exp(-dt * ((KO.t += dt) < 1.2 ? 12 : 3));
+    KO.w += (a - KO.w) * k;
+    KO.f += (f - KO.f) * k;
+  }
   function fahre(dt) {
+    faehrt(dt);
+    kopfHoch(dt);
+  }
+  function faehrt(dt) {
     soll();
     // (to a place on the other side of the workshop it cuts: it does not fly there through the machines)
     if (!K.da || (S.kam !== 'hand' && K.pos.distanceTo(K.sp) > 2.5)) {
@@ -1423,6 +1463,7 @@ export const GGFBLOCK = (() => {
       K.ziel.copy(K.sz);
       K.fj = K.fov;
       K.da = true;
+      KO.t = 0;
       return;
     }
     const k = 1 - exp(-dt * (S.kam === 'hand' ? 14 : 2.6 * max(1, S.tempo * 0.7)));
@@ -2051,6 +2092,7 @@ export const GGFBLOCK = (() => {
       dunkel: 0,
       oel: 0,
       ort: ortP,
+      koepfe: !!o.koepfe,
     });
     W = {};
     vor = null;
@@ -2129,11 +2171,11 @@ export const GGFBLOCK = (() => {
     schattenUm();
   }
   function kameraWeg() {
+    BAUMLICHT.BLICK.value.w = 0;
     CAMSET.fn = MERK.fn;
     CAMSET.schatten = MERK.schatten;
     cam.fov = MERK.cam.fov;
     cam.near = MERK.cam.near;
-    K.f = null;
     cam.updateProjectionMatrix();
   }
   // the sun's shadows fall round the place one looks at: the workshop may be thirty metres long
@@ -2234,6 +2276,14 @@ export const GGFBLOCK = (() => {
     zeig,
     fertig: () => aufbau(1e9), // (tests: all of it set up at once)
     ort: ortSaege,
+    // (tests: where in the picture the heads of those at work are, −1 … 1)
+    imBild: () =>
+      GGFZWEI.WER.map(w => window.GGHAND && window.GGHAND.figur(w))
+        .filter(F => F && F.da() && F.g.visible && F.rig)
+        .map(F => {
+          const v = KV[4].setFromMatrixPosition(F.rig.n.Head.b.matrixWorld).project(cam);
+          return v.z < 1 ? [+v.x.toFixed(2), +v.y.toFixed(2)] : null;
+        }),
     zu,
     springe,
     lauf,

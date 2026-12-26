@@ -124,7 +124,8 @@
   });
   const bahn = async () => {
     const p = LAGE.nach(-5.8, -11.8); /* (clear of the planting holes at -2.6 / -8.9: their earth came through the gravel) */ spass = GBAU.add('boulebahn', p[0], p[1], { az: LAGE.az(180), o: {} }); const K = GB3D.LIVE; GG.waehle(null); F.step(20, 0.05); await F.warte(() => K.get(spass) && GGSPASS.ding(spass), 90);
-    const S = K.get(spass), e = (x, y) => GB3D.toSite(S.r, x, y), h = Math.max(3, S.B.h ? 5 : 5); for (const x of [-2.4, 2.4]) GGZEICHNEN.neu('lichterkette-frei', [e(x, -h), e(-x * 0.2, 0), e(x, h)], {}, {}); F.step(20, 0.05);
+    /* the chain of lights runs along both sides, its posts beside the lane – and none right before the lens */
+    const S = K.get(spass), e = (x, y) => GB3D.toSite(S.r, x, y), q = S.B.foot.hx + 0.95; for (const x of [-q, q]) GGZEICHNEN.neu('lichterkette-frei', [e(x, -8.6), e(x, -1.6), e(x, 5.4)], {}, {}); F.step(20, 0.05);
   };
   F.szene('e_boule', 6.4, 2, async () => {
     await F.garten(null, bahn); F.sommer(); F.uhr(1312); F.abend(true); await F.genuss(); await F.licht(); await F.warte(() => GB3D.LIVE.get(spass) && GGSPASS.ding(spass), 90); const X = () => GGSPASS.ding(spass), kr = GB3D.LIVE.get(spass).B.spass.kreis; for (let v = 0; v < 4 && GGSPASS.S.nutzt !== 'boulebahn'; v++) { steht(kr[0], kr[1] - 0.6, 0, 5); F.step(8, 0.05); await F.druecke('Boule'); } if (GGSPASS.S.nutzt !== 'boulebahn') F.sag('note: does not play');

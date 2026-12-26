@@ -315,7 +315,8 @@ export const RAEUME = (() => {
           a = W.tf(px + 1, py);
         return { cx: o[0], cy: o[1], c: a[0] - o[0], s: a[1] - o[1] };
       },
-      da: heute,
+      // (V48: gone when a draft takes the lean-to away – its light stayed there, a brown patch with sharp edges on the lawn before the new hall)
+      da: () => heute() && !W.weg,
       r: 3.4,
       raum() {
         const k = 0.13,

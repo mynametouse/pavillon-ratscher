@@ -196,7 +196,9 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{width:min(680px,ca
 #ggneu .gg-neu-e img,#ggneu .gg-neu-e>svg{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;background:var(--plate)}
 #ggneu .gg-neu-e b{padding:8px 11px 0;font:600 13.5px/1.25 var(--f-body)}
 #ggneu .gg-neu-e small{padding:2px 11px 10px;font-size:12px;line-height:1.35;color:var(--muted)}
-#ggneu footer{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px}
+/* (V48: in a low window its buttons stay in sight, the pictures are flatter) */
+#ggneu footer{position:sticky;bottom:-16px;z-index:1;display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:4px 0 -16px;padding:10px 0 16px;background:var(--paper)}
+@media (max-height:610px){#ggneu{padding:10px 16px}#ggneu .gg-neu-k{padding-top:12px}#ggneu header{margin-bottom:8px}#ggneu .gg-neu-e img,#ggneu .gg-neu-e>svg{aspect-ratio:5/2.25}}
 #ggneu button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 @media (max-width:640px){#ggneu .gg-neu-g{grid-template-columns:1fr 1fr}}
 
@@ -214,6 +216,8 @@ body[data-gg="1"] .gg-zonen-f{margin-top:1px}
 body[data-gg="1"] .toast{z-index:9}
 /* a window of the bar is open: the word stands over its lower edge, neither under it nor on its heading; the hint of the thing in the hand waits */
 #p-3d:has(#ggpop:not([hidden])) .toast,body[data-gg="1"]:has(#ggpop:not([hidden])) .toast{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px)}
+/* (V48: with the quick bar there, above it) */
+body[data-gg="1"][data-ggschnell="1"] #p-3d:has(#ggpop:not([hidden])) .toast{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 142px)}
 #gghin:has(~#ggpop:not([hidden])){visibility:hidden}
 /* the lower middle from below, each in its own height: the lever of the views, the quick bar, what is on, the hint, the game's action */
 body[data-gg="1"][data-ggschnell="1"] #p-3d:has(#ggwerk:not([hidden])) #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 174px)}

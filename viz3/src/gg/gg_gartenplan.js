@@ -9,6 +9,7 @@
 // in the drawing with a row in its table (GBAU.massplan), its jobs among the projects by year, its material in the list.
 // Pictures: the camera is set for one frame each (GAME.shot, then the canvas as JPEG) and put back as it was in the same task – one
 // picture per task, nothing else changes.
+import { GBHINWEIS } from '../gbau/gb_hinweis_rein.js'; // V48
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { P } from '../game/walkable.js';
@@ -223,10 +224,10 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
       for (const w of GBAU.warnings || [])
         if (w.lvl === 'warn' || w.lvl === 'hint') L.push({ lv: w.lvl, text: w.text, grund: w.grund || '' });
       for (const w of GPLAN.warnings || [])
-        if (w.level === 'warn' || w.level === 'hint') L.push({ lv: w.level, text: w.text, grund: w.reason || '' });
+        if (w.level === 'warn' || w.level === 'hint') L.push({ lv: w.level, text: w.text, grund: w.why || '' });
     }
     L = L.slice().sort((a, b) => (a.lv === 'warn' ? 0 : 1) - (b.lv === 'warn' ? 0 : 1));
-    return L;
+    return GBHINWEIS.gruppen(L); // V48: one matter once, its places behind it
   }
   // the whole page; o: { bilder: [{ titel, url }] } – without pictures the section says so
   function html(o = {}) {
@@ -260,7 +261,7 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
     h += `<section class="gp-neu"><h2>Projekte nach Jahren</h2><p class="gp-leise">Was wann kommt und was es im Jahr kostet. Kosten: grobe Richtwerte 2026 für Material ohne Arbeit; Pflanzen mit Schutz geschätzt; Arbeitsstunden geschätzte Faustwerte für den Selbstbau – kein Zeitplan.</p>${projekte(R)}</section>`;
     h += `<section><h2>Hinweise des Beraters</h2>${
       H.length
-        ? `<p class="gp-leise">${nW ? nW + (nW === 1 ? ' Warnung' : ' Warnungen') + ', ' : ''}${H.length - nW} ${H.length - nW === 1 ? 'Hinweis' : 'Hinweise'} – jeweils mit dem Grund.</p><ul class="gp-hin">${H.map(w => `<li class="${w.lv === 'warn' ? 'warn' : 'hint'}"><b>${w.lv === 'warn' ? 'Warnung' : 'Hinweis'}</b>${esc(w.text)}${w.grund ? `<small>${esc(w.grund)}</small>` : ''}</li>`).join('')}</ul>`
+        ? `<p class="gp-leise">${nW ? nW + (nW === 1 ? ' Warnung' : ' Warnungen') + ', ' : ''}${H.length - nW} ${H.length - nW === 1 ? 'Hinweis' : 'Hinweise'} – jeweils mit dem Grund.</p><ul class="gp-hin">${H.map(w => `<li class="${w.lv === 'warn' ? 'warn' : 'hint'}"><b>${w.lv === 'warn' ? 'Warnung' : 'Hinweis'}</b>${esc(w.kopf)}${w.L.length > 1 ? ': ' + esc(w.L.map(q => q.kurz).join(', ')) : ''}${w.grund ? `<small>${esc(w.grund)}</small>` : ''}</li>`).join('')}</ul>`
         : '<p>Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>'
     }</section>`;
     if (holz) h += `<section class="gp-neu"><h2>Holz- und Materialliste</h2><pre>${esc(holz)}</pre></section>`;

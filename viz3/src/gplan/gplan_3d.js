@@ -124,13 +124,14 @@ export const GP3D = (() => {
         o.bark.type = 'willow';
       },
     },
-    busch1: { key: 'gp-busch1', preset: 'Bush 1', seed: 501, tint: 0xc5d29a },
-    busch2: { key: 'gp-busch2', preset: 'Bush 2', seed: 77, tint: 0xc9d6a0 },
+    busch1: { key: 'gp-busch1', preset: 'Bush 1', seed: 501, tint: 0xc5d29a, raum: false }, // (V48: also what climbs on a wall)
+    busch2: { key: 'gp-busch2', preset: 'Bush 2', seed: 77, tint: 0xc9d6a0, raum: false },
     // perennials, ground cover, bulbs: a low, leafy clump
     kraut: {
       key: 'gp-kraut',
       preset: 'Bush 2',
       seed: 913,
+      raum: false,
       tint: 0xc9d6a0,
       mod: o => {
         o.leaves.count = 24;

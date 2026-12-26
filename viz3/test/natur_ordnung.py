@@ -71,10 +71,14 @@ with lib.browser() as b:
         lande()
 
         if teil('neu'):
-            da = lib.until(pg, "document.getElementById('ggneu') && !document.getElementById('ggneu').hidden", 60)
+            # (since V46 somebody who comes for the first time gets the introduction instead; it leads to these cards, and they count as seen)
+            da = lib.until(pg, "window.GGEIN && GGEIN.offen", 60); settle(3); bild('00_einfuehrung')
+            ck('the first start: the introduction opens, and no list of news over it', bool(da) and not E("(e => !!e && !e.hidden)(document.getElementById('ggneu'))"), str(da))
+            pg.keyboard.press('Escape'); settle(3); ck('Esc closes it', not J("GGEIN.offen"))
+            E("GGNEU.zeige(); 0"); settle(3); pg.click('#ggneu [data-neu=w]'); settle(3); da = True
             n = J("(() => { const e = document.getElementById('ggneu'); if (!e) return null; const k = e.querySelector('.gg-neu-k'), r = k.getBoundingClientRect(); return { titel: e.querySelector('h3').textContent, karten: [...e.querySelectorAll('.gg-neu-e')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('img')]), passt: r.top >= 0 && r.bottom <= innerHeight && k.scrollHeight <= k.clientHeight + 2 }; })()")
             time.sleep(1.5); bild('00_neu')
-            ck('the first start of a version: six things, each with a picture, a name and a sentence, in this window without scrolling', da and n and len(n['karten']) == 6 and all(c[0] and c[1] and c[2] for c in n['karten']) and n['passt'], json.dumps(n, ensure_ascii=False))
+            ck('„Was der Garten kann“: six things, each with a picture, a name and a sentence, in this window without scrolling', da and n and len(n['karten']) == 6 and all(c[0] and c[1] and c[2] for c in n['karten']) and n['passt'], json.dumps(n, ensure_ascii=False))
             ok = J("[...document.querySelectorAll('#ggneu img')].map(i => i.naturalWidth)")
             ck('all six pictures are there', len(ok) == 6 and all(w >= 200 for w in ok), json.dumps(ok))
             pg.click('#ggneu [data-neu="2"]'); settle(3)

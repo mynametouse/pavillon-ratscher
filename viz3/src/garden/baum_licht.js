@@ -36,6 +36,10 @@
 //   BAUMLICHT.satt(c, tint)   the mean colour c of a leaf picture as this material shows it (garden/laub_jahr.js bildMittel)
 //   BAUMLICHT.BLICK           { value: { x, y, z, w: r } } v45-aufbau: a free view through the crowns: leaves between the camera and this place (three's axes) are left out, in
 //                 a cone that is r wide there; r = 0: every leaf is drawn (as long as one watches something being built: gg/gg_schau.js). Their shadows stay
+//   BAUMLICHT.RAUM            { n: { value }, k: { value: Float32Array } } V48: no bough in a house. n boxes of eight numbers (garden/baum_raum_rein.js): a card of a tree
+//                 (blatt … raum) whose middle lies in one is not there – cut back, as one does with a crown that leans on a roof (gg/gg_kronen.js says which houses:
+//                 planned, moved, today's). A tree that stands in the house itself – a lemon tree in the orangery – keeps its leaves
+//   BAUMLICHT.holz(mat)       … and its boughs: patches the bark's material      BAUMLICHT.schatten(mat, raum)   … and the shadow of its leaves
 //   BAUMLICHT.MARKE           { value } what leaves write into the alpha channel (garden/baum_ao.js), 1 but for the still picture's own pass
 export const BAUMLICHT = (() => {
   const FERN = `#include <begin_vertex>
@@ -44,8 +48,25 @@ export const BAUMLICHT = (() => {
     float lbS = abs( karte.w ) < 1.5 ? 30.0 : 110.0;
     lbS = smoothstep( 0.62 * lbS * lbWeit, 0.98 * lbS * lbWeit, distance( cameraPosition, ( modelMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ) ).xyz ) );
     transformed += karte.xyz * ( karte.w > 0.0 ? 0.4 * lbS : - lbS );
+    if ( lbRaumN > 0 && lbDrin( ( modelMatrix * instanceMatrix * vec4( position - karte.xyz, 1.0 ) ).xyz, ( modelMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ) ).xz ) ) transformed = position - karte.xyz;
   }
 #endif`;
+  // V48: is p in one of the houses – and the tree's foot o not? (its walls lie RAND inside the box)
+  const MAXR = 12,
+    RAND = 0.45,
+    DRIN = `uniform int lbRaumN;
+uniform vec4 lbRaum[ ${2 * MAXR} ];
+bool lbDrin( const in vec3 p, const in vec2 o ) {
+  for ( int i = 0; i < lbRaumN; i ++ ) {
+    vec4 u = lbRaum[ 2 * i ], v = lbRaum[ 2 * i + 1 ];
+    if ( p.y < v.z || p.y > v.w ) continue;
+    vec2 d = p.xz - u.xy, e = o - u.xy;
+    if ( abs( dot( d, u.zw ) ) > v.x || abs( d.y * u.z - d.x * u.w ) > v.y ) continue;
+    if ( abs( dot( e, u.zw ) ) > v.x - ${RAND} || abs( e.y * u.z - e.x * u.w ) > v.y - ${RAND} ) return true;
+  }
+  return false;
+}
+`;
   // (whole numbers in, 0…1 out – three multiplications, no sine)
   const HASH = `uniform float lbPx, lbFlach, lbMarke;
 uniform vec4 lbKorn, lbBlick;
@@ -152,6 +173,8 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
   const KORN = { laub: [0.16, 0.66, 2.2, 0], reisig: [0, 0, 50, 1], streu: [0.01, 0.72, 0.4, 0] };
   const EINS = { value: 1 },
     BLICK = { value: { x: 0, y: 0, z: 0, w: 0 } },
+    KEIN = { value: 0 },
+    RAUM = { max: MAXR, rand: RAND, n: { value: 0 }, k: { value: new Float32Array(8 * MAXR) } },
     MARKE = { value: 1 }; // what the leaves write into the alpha channel (garden/baum_ao.js; 1: solid, like everything)
   // what a leaf picture's mean colour c comes out as under a kind's tint (linear, both): as BILD reckons it, the tint taken out again
   function satt(c, ton = [1, 1, 1]) {
@@ -159,7 +182,7 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
       l = 0.3 * v[0] + 0.6 * v[1] + 0.1 * v[2];
     return v.map((q, i) => (l + (q - l) * SATT) / Math.max(0.02, ton[i]));
   }
-  function blatt(m, { px = 512, weit = EINS, flach = 0 } = {}) {
+  function blatt(m, { px = 512, weit = EINS, flach = 0, raum = false } = {}) {
     const prev = m.onBeforeCompile,
       key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
     const korn = { value: flach ? KORN.streu : KORN.laub };
@@ -172,8 +195,10 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
       sh.uniforms.lbKorn = korn;
       sh.uniforms.lbMarke = MARKE;
       sh.uniforms.lbBlick = BLICK;
+      sh.uniforms.lbRaumN = raum ? RAUM.n : KEIN; // (one program for all of them)
+      sh.uniforms.lbRaum = RAUM.k;
       sh.vertexShader = sh.vertexShader
-        .replace('void main() {', 'attribute vec4 karte;\nuniform float lbWeit;\nvoid main() {')
+        .replace('void main() {', 'attribute vec4 karte;\nuniform float lbWeit;\n' + DRIN + 'void main() {')
         .replace('#include <begin_vertex>', FERN);
       sh.fragmentShader = sh.fragmentShader
         .replace('void main() {', HASH + 'void main() {')
@@ -187,5 +212,52 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|laub';
     return m;
   }
-  return { blatt, satt, KORN, MARKE, BLICK, FERN, HASH, BILD, TEST, NORMAL, MATT, DURCH };
+  // V48: the boughs that would grow into a house are sawn off (told corner by corner of the bark: the cut lies a hand's breadth before the wall); the trunk stays
+  function holz(m) {
+    m.onBeforeCompile = sh => {
+      sh.uniforms.lbRaumN = RAUM.n;
+      sh.uniforms.lbRaum = RAUM.k;
+      sh.vertexShader = sh.vertexShader
+        .replace('void main() {', 'varying float lbAb;\n' + DRIN + 'void main() {')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+  lbAb = 0.0;
+#ifdef USE_INSTANCING
+  if ( lbRaumN > 0 ) {
+    vec3 lbP = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
+    vec2 lbO = ( modelMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ) ).xz;
+    if ( distance( lbP.xz, lbO ) > 0.6 && lbDrin( lbP, lbO ) ) lbAb = 1.0;
+  }
+#endif`
+        );
+      sh.fragmentShader = sh.fragmentShader.replace(
+        'void main() {',
+        'varying float lbAb;\nvoid main() {\n  if ( lbAb > 0.5 ) discard;'
+      );
+    };
+    m.customProgramCacheKey = () => 'laub, ab';
+    return m;
+  }
+  function schatten(m, raum) {
+    const prev = m.onBeforeCompile,
+      key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
+    m.onBeforeCompile = (sh, r) => {
+      if (prev) prev.call(m, sh, r);
+      sh.uniforms.lbRaumN = raum ? RAUM.n : KEIN;
+      sh.uniforms.lbRaum = RAUM.k;
+      sh.vertexShader = sh.vertexShader
+        .replace('void main() {', 'attribute vec4 karte;\n' + DRIN + 'void main() {')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  if ( lbRaumN > 0 && lbDrin( ( modelMatrix * instanceMatrix * vec4( position - karte.xyz, 1.0 ) ).xyz, ( modelMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ) ).xz ) ) transformed = position - karte.xyz;
+#endif`
+        );
+    };
+    m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|ab';
+    return m;
+  }
+  return { blatt, holz, schatten, satt, KORN, MARKE, BLICK, RAUM, FERN, HASH, BILD, TEST, NORMAL, MATT, DURCH };
 })();
