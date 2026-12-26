@@ -137,8 +137,9 @@ def raum(S):
     ck('inside: one mesh per material instead of one per thing and material', ok and c1 <= 36 and c1 < c0, f'{c1} of {c0}')
     ck('a ready room has at most 90 000 triangles', inf['tris'] <= 90000, str(inf['tris']))
     ck('soft shades under the things, one mesh', E(f"GGINNEN.ALL.get({a}).group.children.filter(c => c.name === 'gginnen-schatten').length") == 1 and 100 < E("GGINNENSCHATTEN.S.dreiecke") < 1200, json.dumps(J("GGINNENSCHATTEN.S")))
-    # (since V25 every room works out its own daylight, drinnen/raumlicht.js; before, the shared lamp stood in for it)
-    warte(f"RAUMLICHT.in === {a}", 15)
+    # (since V25 every room works out its own daylight, drinnen/raumlicht.js; before, the shared lamp stood in for it;
+    # the stand-in lamp switches off on its own 0.35 s tick after RAUMLICHT.in was set (worker, asynchronous) – wait for the lamp being off, not only for RAUMLICHT.in)
+    warte(f"RAUMLICHT.in === {a} && GARTEN.cur() !== 'gginnen-tag'", 15)
     tag = J("[RAUMLICHT.in, GARTEN.cur()]")
     ck('by day the room has its own light from its windows, no lamp stands in for it', tag[0] == a and tag[1] != 'gginnen-tag', json.dumps(tag))
     # ---- from behind nothing of it is drawn (this arbour has no window in its back wall)
