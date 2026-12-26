@@ -316,7 +316,7 @@ Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege 
 
 **V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
 
-## V50: Fräsplatz von Hand (26.12.2026)
+## V50: Fräsplatz von Hand (27.12.2026)
 
 Falko, 26.12.2026, 20:55: „Anstatt jetzt für über 7.000 € diese Fräse zu kaufen … gibt es doch auch solche … manuellen Fräsvorrichtungen, wo ich die Fräse selbst über den Frästisch in x, y und ggf. auch Z-Richtung fahre … Dann müsste das Brett nicht den Frästisch verlassen, bis es zum Schleifen geht.“ 21:03: „Ja, bitte achte genauestens auf Details und Umsetzbarkeit und jegliche Zwischenschritte und physische, prozessuale Sinnhaftigkeit von Aufbau und einzelnen Schritten“.
 
