@@ -6,7 +6,7 @@ import { FBRETT } from '../../src/fert/fert_brett.js';
 import { FHANDW } from '../../src/fert/fert_hand.js';
 import { FSTATION } from '../../src/fert/fert_station.js';
 import { FWEGE } from '../../src/fert/fert_wege.js';
-for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm'])
+for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'idee'])
   await import(`../../src/fert/fert_st_${n}.js`);
 // ways the film shows with pictures of its own (gg/gg_fertigung_block.js, gg_fertigung_hand.js), the router's (gg/gg_fertigung_fraese.js), and those still to come
 const FILM = {

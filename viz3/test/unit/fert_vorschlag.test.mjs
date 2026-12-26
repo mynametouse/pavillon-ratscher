@@ -8,7 +8,7 @@ import { FDACH } from '../../src/fert/fert_dach.js';
 import { FHALLE } from '../../src/fert/fert_halle.js';
 import { FVORSCHLAG } from '../../src/fert/fert_vorschlag.js';
 import { WPREIN } from '../../src/werk/platz_rein.js';
-for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese'])
+for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese', 'idee'])
   await import(`../../src/fert/fert_st_${s}.js`);
 
 const site = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site0.json', import.meta.url))),

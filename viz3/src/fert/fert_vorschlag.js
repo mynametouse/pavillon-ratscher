@@ -39,7 +39,7 @@ export const FVORSCHLAG = (() => {
       presse: we.leimen === 'zwingen' ? 'zwingen' : 'rahmen',
       klotz: !!(weg('saegen', we.saegen).plan || {}).klotz,
       laden: (o.E || {}).laden,
-      hobeln: we.format === 'hobel',
+      hobeln: /^(hobel|fein)$/.test(we.format),
       motor: we.saegen === 'mass',
       fraese: we['planen-o'] === 'cnc',
       hand: FHANDW.schritte(b, we, zeit),
