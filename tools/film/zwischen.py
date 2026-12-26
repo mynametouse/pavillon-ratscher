@@ -26,5 +26,7 @@ def mitte(A, B, t=0.5):
         return np.abs(F + r).sum(2)
     ea, eb = fehler(f, g), fehler(g, f)
     ea = cv2.remap(ea, ax, ay, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); eb = cv2.remap(eb, bx, by, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    # what lies outside one of the two (a turning camera uncovers something new at the edge) comes from the other alone
+    ea[(ax < 1) | (ax > w - 2) | (ay < 1) | (ay > h - 2)] = 1e5; eb[(bx < 1) | (bx > w - 2) | (by < 1) | (by > h - 2)] = 1e5
     wa, wb = (1 - t) / (0.4 + ea), t / (0.4 + eb); k = cv2.GaussianBlur(wa / (wa + wb), (0, 0), 1.2)[..., None]
     return np.clip(WA * k + WB * (1 - k), 0, 255).astype(np.uint8)

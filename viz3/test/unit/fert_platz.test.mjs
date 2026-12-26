@@ -17,7 +17,7 @@ import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBBUDGET } from '../../src/gbau/gb_budget.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import '../../src/gbau/gb_innen.js';
-for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese'])
+for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese', 'idee'])
   await import(`../../src/fert/fert_st_${s}.js`);
 const SITE = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site0.json', import.meta.url), 'utf8')),
   P = { x: -1.5, y: -34.1, az: 180 }, // the mill there

@@ -2485,6 +2485,7 @@ export const INSREIN = (() => {
     lockt,
     kennt: art => !!bekannt(art),
     neu,
+    nimm,
     zelle,
     spitzen,
     gast,

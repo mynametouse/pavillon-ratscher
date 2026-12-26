@@ -48,8 +48,9 @@ export const FLAUF = (() => {
     if (id === 'saegen') return 'saege';
     if (z && z.W.cnc) return 'fraese';
     if (/^planen/.test(id)) return k === 'lohn' ? null : 'trommel';
-    if (id === 'format') return k === 'hobel' ? null : k === 'schiene' ? 'bank' : 'kreis';
+    if (id === 'format') return k === 'hobel' || k === 'fein' ? null : k === 'schiene' ? 'bank' : 'kreis';
     if (id === 'schweizer') return k === 'hobel' ? 'bank' : 'kreis';
+    if (id === 'kante' && k === 'vnut') return null; // (V47: with the block, before the saw)
     if (id === 'kante' || id === 'rille') return 'bank';
     if (id === 'schleifen' || id === 'fein') return k === 'trommel' || k === 'breitband' ? 'trommel' : 'schliff';
     if (id === 'waessern') return 'schliff';

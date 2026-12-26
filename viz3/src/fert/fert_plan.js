@@ -78,7 +78,12 @@ export const FPLAN = (() => {
     for (const id of FOLGE) {
       if (id === 'hobel') {
         // planing the block before the saw stands in the chain as a way of trimming the boards
-        if (S.format.da && S.format.weg === 'hobel') dazu('hobel', S.format.m, S.format.a, 0, { k: 'hobel', g: 'block' }); // prettier-ignore
+        // (V47: its corners and a groove for every cut, too)
+        const nut = S.kante.da && S.kante.weg === 'vnut' ? S.kante : { m: 0, a: 0 },
+          fein = S.format.weg === 'fein';
+        if (S.format.da && (fein || S.format.weg === 'hobel'))
+          dazu('hobel', S.format.m + nut.m, S.format.a + nut.a, 0, Object.assign({ k: 'hobel', g: 'block' }, fein && { name: 'Block rundum fertig machen' })); // prettier-ignore
+        else if (nut.m) dazu('hobel', nut.m, nut.a, 0, { k: 'hobel', g: 'block', name: 'V-Nuten in den Block' });
         continue;
       }
       if (id === 'fraese') {
@@ -86,7 +91,14 @@ export const FPLAN = (() => {
         continue;
       }
       const z = S[id];
-      if (!z || !z.da || z.W.cnc || (id === 'format' && z.weg === 'hobel')) continue;
+      if (
+        !z ||
+        !z.da ||
+        z.W.cnc ||
+        (id === 'format' && /^(hobel|fein)$/.test(z.weg)) ||
+        (id === 'kante' && z.weg === 'vnut')
+      )
+        continue;
       // room to dry: a whole block at a time, unless one has said how many (a box has its size)
       const p = !z.w ? 0 : id !== 'raeuchern' && z.p === z.W.p ? max(z.p, n) : z.p;
       dazu(id, z.m, z.a, z.r, { k: z.weg, g: z.g, w: z.w, p });

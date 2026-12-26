@@ -101,7 +101,20 @@ window.FILM = (() => {
   // „Genießen“ is on: the hands are empty, nothing of the workplace is about (gg/gg_geniessen.js)
   F.fuss = async (x = GAME.P.x, y = GAME.P.y, yaw = 0) => { F.tourAus(); if (GAME.P.mode !== 'walk') { GG.ansicht('fuss', { x, y, yaw, fokus: null, sofort: true }); await F.warte(() => GAME.P.mode === 'walk' && !GGANSICHT.fliegt, 30); } GAME.setView3(false); };
   F.genuss = async () => { await F.fuss(...LAGE.nach(-4, -6)); if (!GGGENUSS.an) { GGGENUSS.start(); F.step(4, 0.05); await F.warte(() => GGGENUSS.an && !GGANSICHT.fliegt, 30); F.step(6, 0.05); } GAME.setView3(false); };
+  // looks from where he stands straight at the nearest thing to do whose words are like re („Genießen“ asks for that before E does anything)
+  F.blickt = re => {
+    const P = GAME.P, R = new RegExp(re); let b = null;
+    for (const a of KERN.acts()) { let p, l; try { p = a.pos(); l = p && a.label(); } catch (e) { continue; } if (!p || !l || !R.test(l)) continue; const d = Math.hypot(p[0] - P.x, p[1] - P.y); if (d < 3 && (!b || d < b.d)) b = { d, p, l }; }
+    if (!b) return null; P.yaw = P.body = (Math.atan2(b.p[0] - P.x, b.p[1] - P.y) * 180) / Math.PI; P.pitch = (Math.atan2(b.p[2] - P.feet - 1.62, Math.max(0.2, b.d)) * 180) / Math.PI; return b;
+  };
+  // E, as one presses it: what one stands before is only known once it has been drawn
+  F.druecke = async re => { if (re && !F.blickt(re)) F.sag('note: nothing to do like', re); F.step(2, 0.05); GAME.shot(); F.step(4, 0.05); F.taste('e'); F.step(6, 0.05); await F.raf(2); };
   F.typ = t => { const i = GBAU.state.items.find(q => q.typ === t || ((q.o && q.o.moebel) || []).some(m => m.d === t)); return i ? i.id : 0; };
+  // does something planned stand between two points of the world [x, y, z]? (houses, things, beds and plants near by)
+  F.verdeckt = (a, b, vor = 0.12) => {
+    const A = new THREE.Vector3(a[0], a[2], -a[1]), D = new THREE.Vector3(b[0], b[2], -b[1]).sub(A), l = D.length(), q = new THREE.Raycaster(A, D.normalize(), 0.02, l - vor); q.camera = GAME.cam;
+    const L = [...GB3D.LIVE.values()].filter(e => e.group && e.group.visible && Math.hypot(e.it.x - b[0], e.it.y - b[1]) < 9).map(e => e.group); if (window.GP3D && GP3D.group && GP3D.group.visible) L.push(GP3D.group); return q.intersectObjects(L, true).length > 0;
+  };
   // ---- one picture ----
   // the camera set by hand at (x, y, z) looking at (a, b, c), metres of the world: grass, flowers and insects are listed anew for it
   const frei = (x, y, z, a, b, c, fov, nah = 0.1) => {

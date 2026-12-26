@@ -316,6 +316,29 @@ Prüfungen: `viz3/test/unit/fert_platten.test.mjs` (zweite Rechnung, Rechenwege 
 
 **V37 online seit 24.12.2026, 21:10** (a568fe30f): Prüfpaket 51657149396, Prüfen 51657149265, Feature 51655111537 und 51657152963.
 
+## V47: Neue Ideen (26.12.2026)
+
+Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können. Mache Vorschläge“.
+
+Eine Stufe zwischen „Schneller“ und „Mit Fräse“: dieselben Maschinen, weitergedacht. **Gerechnet, bei euch noch nicht gemessen**; so steht es auch am Bildschirm. Mittleres Brett mit Rille und Schweizer Kante:
+
+| | Heute | Schneller | Neue Ideen | Mit Fräse |
+|---|---|---|---|---|
+| Minuten je Brett | 88 | 47 | **40** | 28 |
+| Kosten je Brett (25 € die Stunde) | 64 € | 43 € | **40 €** | 36 € |
+
+| Idee (`fert/fert_wege.js` IDEEN) | Weg | spart je Brett | bezahlt nach |
+|---|---|---|---|
+| Ein scharfes Band für jeden Block | `zugabe` 1,5 mm | 0,7 min | rund 200 bis 390 Brettern |
+| Den Block rundum fertig machen | `format: fein` | 1,5 min | bis 100 |
+| V-Nut, wo die Säge schneidet | `kante: vnut` | 2,7 min | 21 bis 49 |
+| Sechs Bretter als eine Fläche | `fein: feld` | 2,0 min | 11 bis 32 |
+
+- Im Anschaffungsplan sind sie eine eigene Gruppe „Neue Ideen zum Ausprobieren“. Sie verschieben die Reihenfolge davor nicht, auch nicht die Fräse (ab 58 Brettern im Monat).
+- Jede hat eine Anleitungskarte (`fert/fert_anleitung.js`): worum es geht, aufbauen, benutzen, worauf achten, zwei davon zum Selberbauen.
+- Zum Zusehen: `fert/fert_st_idee.js` und `gg/gg_fs_idee.js` mit den Szenen `blockrund` (schleifen, Ecken runden), `vnut`, `feld`. Der Block liegt auf dem, worauf er geleimt wurde (Leimtisch oder Pressrahmen). Danach fallen „Besäumen“ und „Anfasen“ weg.
+- `zugabe` bis 1,5 mm rechnet ein geschärftes Band je Block mit (ein Sechstel des Bandes, 12 € fürs Schärfen).
+
 ## V42: Die Werkstatt als Ort (25.12.2026)
 
 Falkos Worte (0:17 und 0:23) und die Aufteilung stehen in `docs/plans/auftraege/werkstatt-ort.md`. Was daraus geworden ist:

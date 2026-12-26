@@ -12,7 +12,7 @@ const MITTEL = { l: 398, b: 250, h: 30 },
   ALLE = { klein: { l: 300, b: 198, h: 25 }, mittel: MITTEL, gross: { l: 498, b: 300, h: 35 } },
   RANG = Object.fromEntries(FKAUF.ZEIT.map(([id], i) => [id, i])),
   plan = (monat, B = MITTEL, hat = [], E = {}) => (FKAUF.stand(hat), FKAUF.plan(Object.assign({ B }, E), hat, { monat })), // prettier-ignore
-  alles = P => [...P.L, ...P.ab, ...P.nicht],
+  alles = P => [...P.L, ...P.ideen, ...P.ab, ...P.nicht],
   wo = P => Object.fromEntries(alles(P).map(s => [s.id, s.wann])),
   mitte = v => (v[0] + v[1]) / 2,
   nah = (a, b, t = 1e-6) => Math.abs(a - b) < t;
@@ -50,7 +50,7 @@ test('the sums add up: money, minutes, groups, the picture', () => {
         if (!s.V) assert.ok(nah(m, s.J.m), `${wer} ${s.id}: ${m} ${s.J.m}`);
         s0 = s.summe;
       }
-      const G = P.gruppen.filter(g => g.id !== 'ab' && g.id !== 'nicht');
+      const G = P.gruppen.filter(g => !['idee', 'ab', 'nicht'].includes(g.id));
       assert.ok(nah(G.reduce((n, g) => n + g.eur[1], 0), s0[1]) && nah(G.reduce((n, g) => n + g.minuten, 0), P.heute.m - m, 1e-3), wer); // prettier-ignore
       const K = P.kurve;
       assert.equal(K.length, P.L.length + 1);
@@ -67,7 +67,7 @@ test('the sums add up: money, minutes, groups, the picture', () => {
 
 test('5, 20, 60 boards a month: everything moves the same way, the router from „too early“ into the plan', () => {
   const [a, b, c] = [5, 20, 60].map(n => wo(plan(n)));
-  for (const id of Object.keys(b)) if (b[id] !== 'nicht') assert.ok(RANG[a[id]] >= RANG[b[id]] && RANG[b[id]] >= RANG[c[id]], `${id}: ${a[id]} ${b[id]} ${c[id]}`); // prettier-ignore
+  for (const id of Object.keys(b)) if (!['nicht', 'idee'].includes(b[id])) assert.ok(RANG[a[id]] >= RANG[b[id]] && RANG[b[id]] >= RANG[c[id]], `${id}: ${a[id]} ${b[id]} ${c[id]}`); // prettier-ignore
   assert.deepEqual([a.fraese, b.fraese, c.fraese], ['ab', 'ab', 'spaeter']);
   assert.ok(a.packen === 'spaeter' && b.packen === 'next' && c.packen === 'next');
   assert.ok(a.hub === 'ab' && b.hub === 'spaeter' && c.hub === 'next');
@@ -114,7 +114,7 @@ test('quality has points and a sentence; the frame earns its place with boards i
 
 test('the prices are those of fert/fert_wege.js and of the catalogue', () => {
   const P = plan(20, Object.assign({ holz: 'raeucher', gravur: 'x' }, MITTEL));
-  for (const t of [...A.TIPPS, ...A.NEU]) {
+  for (const t of [...A.TIPPS, ...A.IDEEN, ...A.NEU]) {
     const s = alles(P).find(q => q.id === t.id);
     if (s && t.eur) assert.deepEqual(s.eur, t.eur, t.id);
   }

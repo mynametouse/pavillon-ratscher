@@ -237,7 +237,7 @@ test('box, table, press, clamps: made of whole triangles, the boards fit into th
 });
 
 // ---------------------------------------------------------------- V42: the wood is brought from place to place ----------------------------------------------------------------
-for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm'])
+for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'idee'])
   await import(`../../src/fert/fert_st_${n}.js`);
 const DUNKEL = FBRETT.ok(Object.assign({}, MITTEL, { holz: 'raeucher', gravur: 'Ratscher' }));
 // the story of one stage as the film tells it (gg/gg_fertigung_block.js)
