@@ -56,7 +56,7 @@ export const GGEINREIN = (() => {
       musik: 'Meditation Impromptu 02',
     },
   };
-  const minuten = sek => Math.round(sek / 60) + ' Minuten';
+  const minuten = sek => Math.round(sek / 60) + ' min';
   const satz = t => {
     let s = FILM[0][1];
     for (const [a, w] of FILM) if (t >= a) s = w;

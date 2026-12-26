@@ -54,7 +54,7 @@ with lib.browser() as b:
     ck('at the first visit the introduction opens, not the news', ok and not J("GGNEU.offen"), str(J("[GGEIN.offen, GGNEU.offen, GGEIN.neuHier]")))
     if not ok: E("GGNEU.zu(); GGEIN.oeffne(); 0")
     t = E("document.querySelector('#ggeinhub').innerText"); bild('fenster')
-    ck('it offers the film and the three areas, each to try and to be shown', all(w in t for w in ('Willkommen im Garten', 'Der Film', 'Garten', 'Werkstatt', 'Genießen')) and t.count('Selbst probieren') == 3 and 'Rundgang' in t and t.count('Film, 4 Minuten') == 3, t[:200])
+    ck('it offers the film and the three areas, each to try and to be shown', all(w in t for w in ('Willkommen im Garten', 'Der Film', 'Garten', 'Werkstatt', 'Genießen')) and t.count('Selbst probieren') == 3 and 'Rundgang' in t and t.count('Film, 4 min') == 3, t[:200]); r = J("[...document.querySelectorAll('#ggeinhub section')].map(e => new Set([...e.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))).size)"); ck('its three buttons in one row each', r == [1, 1, 1], str(r))
     r = J("[...document.querySelectorAll('#ggeinhub .geh-k')].map(e => { const q = e.getBoundingClientRect(); return [q.left, q.top, innerWidth - q.right, innerHeight - q.bottom, e.scrollHeight - e.clientHeight]; })[0]"); ck('all of it fits his window, nothing has to be scrolled', min(r[:4]) >= 0 and r[4] <= 2, str(r))
     pg.keyboard.press('Escape'); steps(2); ck('Esc closes it', not J("GGEIN.offen"))
     klick('#gghebel [data-hilfe]'); steps(3); klick('#ggpop [data-akt="einf"]'); steps(2); ck('it is behind „?“', J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
