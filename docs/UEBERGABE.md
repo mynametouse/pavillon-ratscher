@@ -1,4 +1,4 @@
-# Übergabe – Stand und offene Punkte (23.12.2026, V26)
+# Übergabe – Stand und offene Punkte (26.12.2026, 11:49, V47)
 
 Für jede neue Sitzung. Erster Satz an sie: „Lies docs/UEBERGABE.md und mach mit den offenen Punkten weiter.“ Danach `docs/WORKFLOW.md` (bauen, testen, veröffentlichen),
 `docs/PARALLEL.md` auf `src` (wer arbeitet gerade woran) und nur das, was dein Thema braucht: `docs/features/<thema>.md`, `docs/ARCHITECTURE.md` (Modulkarte).
@@ -14,10 +14,22 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ## Stand
 
-- **23.12.2026: V26 – aufgeräumt** (Straßen-Chat): eine Karte je Art in der Bibliothek, höchstens zehn Werkzeuge, fertige Gärten ohne Stehenbleiben. Was wohin gewandert ist: `docs/features/natur-v26.md`.
-- **23.12.2026: V25a und V25b** (Straßen-Chat): der Garten pflegt sich selbst, Werkstatt frei einrichten, Fertigung mit der Fräse, eine Prüfrunde von neun Seiten (`docs/features/natur-v25.md`).
-- **23.12.2026: V23a bis V24** (Straßen-Chat): runde Wege, Beete, Zäune, neue Häuser, Räume, Licht und Leben, Versorgung mit Strom, Wasser und Wärme (`docs/features/natur-zusammen.md`, `natur-versorgung.md`).
-- **22.12.2026: V22a bis V22h** (Straßen-Chat und „Echt bauen“): Handgriff für Handgriff bauen, der Garten an seinem echten Platz, Luftbild und Grenze zum Richtigstellen.
+- **26.12.2026, 11:49: V47 – drei Filme je Bereich und neue Ideen für schnellere Bretter** (Straßen-Chat): „Den Garten planen“, „Die Werkstatt“, „Genießen“, je rund vier Minuten mit Stimme, Kapiteln und Text (`?film=garten|werkstatt|geniessen`; `docs/features/natur-filme.md`). Die Filme liegen auf dem Zweig `filme`, der Livegang holt sie. In der Fertigung die Stufe „Ideen“: 40 statt 88 Minuten je Brett, gerechnet (`docs/features/natur-fertigung.md`, V47).
+- **26.12.2026, 01:59: V46 – die Einführung** (Straßen-Chat): ein Film von 80 Sekunden, drei Übungen zum Selbermachen, „Zeig mir“, Tipps beim ersten Öffnen; `…/pavillon-ratscher/?film` zum Weitergeben (`docs/features/natur-einfuehrung.md`). Stimme, Quellen und Ablauf des Films: `pavillon-steuer/werkzeuge/strassen-chat/film/`.
+- **25.12.2026, 21:30: V45 – beim Aufbau der Werkstatt zusehen** (Straßen-Chat): der ganze Aufbau mit Menschen, vom Abstecken über den Umzug der Garage bis zum letzten Regal (`docs/features/natur-aufbau.md`).
+- **25.12.2026, 18:36: V44 – der Bereich „Werkstatt“** (Straßen-Chat): oben drei Bereiche Garten, Werkstatt, Genießen; fünf fertige Werkstätten am Südrand mit der Garage als Raum, Hallenplan, Aufbau in Etappen, der Film spielt in dieser Halle (`docs/features/natur-werkbereich.md`, Leitlinie für das Erlebnis: `docs/plans/erlebnis.md`).
+- **25.12.2026: V43 – „Vorschläge“ im Garten sehen** (`docs/features/natur-vorschlaege.md`), **V42 – die Werkstatt als Ort**: feste Plätze, Rollwagen, Wege, fünf Stufen, Anschaffungsplan (`docs/features/natur-fertigung.md`), **V41 und V40 – „Garten genießen“**, Korb, Kochen (`docs/features/natur-geniessen.md`).
+- **24.12.2026: V28 bis V39 – die Fertigung als digitaler Zwilling**: der Weg von heute vom Block zum Brett, jede Station mit Menschen, Kosten je Größe aus echten Preisen, Strom, Einkauf (`docs/features/natur-fertigung*.md`).
+
+### Nichts in Arbeit seit 26.12.2026, 11:49
+
+Nichts liegt halb fertig. Was am nächsten liegt (Falkos Reihenfolge zählt, nicht diese):
+
+0. **Die neuen Ideen an einem echten Block messen:** Die Stufe „Ideen“ ist gerechnet (heute 88 Minuten und 64 € je mittlerem Brett, mit den Ideen 40 Minuten und 40 €). Wenn Falko Zeiten nennt, in `fert/fert_ablauf.js` und `fert/fert_wege.js` eintragen. Offen sind auch seine Antworten: wie oft sie im Jahr dort sind, Stundensatz 15 oder 25 €, gute Bretter je Block, Benzin je Block, Zwingen je Block, höchste Sägehöhe. Die Rechnung: `pavillon-steuer/werkzeuge/strassen-chat/film/brett/`.
+1. **V45 nachziehen:** Beim Einrichten der Halle fährt die Kamera manchmal kurz durch einen Balken (`gg/gg_schau_kern.js` `kamera()`, Fall `D.held`). Im engen „Klein anfangen“ läuft beim Aufstellen der Garage einmal jemand durch etwas hindurch (`natur_aufbau:umzug`, Schritt „Binder und Pfetten“).
+2. **Plätze direkt im Hallenplan verschieben** und sofort sehen, was es an Wegen und Minuten bringt.
+3. **Leute kommen und gehen** auch im Film „Vom Block zum Brett“; der Rollwagen wird sichtbar be- und entladen.
+4. **„Ein Tag bei euch“** unter Genießen, danach die Ebenen und Rechner aus den 44 Vorschlägen (Doc im Claude-Projekt „Garten“).
 
 (Oben kommt je Livegang eine Zeile dazu, unten fällt die älteste weg; alles Weitere in `docs/CHANGELOG.md`.)
 
@@ -33,6 +45,10 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 - **Laptop zuerst, Handy gar nicht** (22.12., bis auf Weiteres).
 - Geprüfte Stände gehen ohne Rückfrage live (23.10.). Er will Ergebnisse sehen, knapp berichtet, mit Bild. Fragen am liebsten zum Anklicken.
 - Außerhalb des Gartens weiter gültig: im Dorf duzen alle, jede Person hat ihre Stimme, der Hund ist freiwillig, Autos ohne Marken.
+
+- **Werkstatt** (24. und 25.12.): erst sehen, wie heute gearbeitet wird, dann Stück für Stück besser. Der Weg von heute ist der Standard, Fräse, Presse und andere Maschinen sind Optionen. So weit hinten wie möglich, abschließbar, mit Ofen; die Garage zieht um, weil sie nichts kostet; Neubau höchstens 10.000 € ohne Maschinen; Ziel 1.000 Bretter im Jahr in drei Jahren.
+- **Kosten** immer je Brettgröße, aus echten Preisen, Geschätztes als geschätzt benannt (24.12.).
+- **Sparsam mit Rechenzeit und Credits** (25.12., 00:32 und 13:06): wenige Helfer, nichts doppelt.
 
 ## Wer arbeitet
 
@@ -63,9 +79,10 @@ Ruht, bis Falko es wieder aufnimmt: Grenzland (Kapitel 2, Winterrunde; `docs/fea
 
 ## Offen
 
-Steht je Fassung unter „Offen“ in `docs/features/natur-v26.md`; die Etappen der Qwen-Steuerung in `pavillon-steuer/fahrplan.md`.
-Fragen an Falko, noch ohne Antwort: Leisten einzeln verleimen oder aus einer vorher verleimten Platte schneiden? Wie viele helfen meistens (gerechnet wird mit vier)? Passen die Preise? Was sind der graue Kasten (2,4 × 2,5 m) südwestlich der Garage
-und das weiße Ding (4,2 × 1,4 m) am Carport? Soll die Startseite „Garten Ratscher“ heißen statt „Pavillon Ratscher“?
+Je Fassung unter „Offen“ in `docs/features/`; die Etappen der Qwen-Steuerung in `pavillon-steuer/fahrplan.md`. Werkzeuge des Straßen-Chats (Seite offen halten, Läufe lesen, Bücher nach dem Livegang): `pavillon-steuer/werkzeuge/strassen-chat/`.
+
+Fragen an Falko, noch ohne Antwort (keine hält etwas auf): Wie oft und wie lange seid ihr im Jahr dort? Womit kommen die Bretter heute von Maschine zu Maschine, gibt es eine Absaugung? 15 oder 25 € die Stunde? Wie viele gute Bretter je Block, wie viele seit April?
+Wie viel Benzin je Block, wie viele Sägebänder im Jahr, wie viele Zwingen je Block, wie hoch kommt das Sägeband wirklich? Liegt schon ein Solarmodul in Ratscher? Was sind der graue Kasten (2,4 × 2,5 m) südwestlich der Garage und das weiße Ding (4,2 × 1,4 m) am Carport? Soll die Startseite „Garten Ratscher“ heißen?
 
 ## Eigenheiten der Cloud-Umgebung
 

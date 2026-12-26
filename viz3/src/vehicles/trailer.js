@@ -20,7 +20,8 @@ import { ORT } from '../game/walkable.js';
 import { PLAY, SFX } from '../game/play.js';
 import { VSND } from './vsound.js';
 import { VEH } from './vehicle.js';
-export const TRAILER = (() => {
+export let TRAILER = null;
+function buildTrailer() {
   const LD = 4.1,
     BY0 = -1.9,
     BY1 = 2.5,
@@ -697,6 +698,19 @@ export const TRAILER = (() => {
     slot,
     mass: () => M0 + (S.cargo || 0),
   });
-})();
-LATE.TRAILER = TRAILER;
-window.TRAILER = TRAILER;
+}
+function ensureTrailer() {
+  if (TRAILER) return TRAILER;
+  TRAILER = buildTrailer();
+  LATE.TRAILER = TRAILER;
+  window.TRAILER = TRAILER;
+  window.dispatchEvent(new CustomEvent('pr-veh-built', { detail: { id: 'trailer' } }));
+  return TRAILER;
+}
+window.ensureTrailer = ensureTrailer;
+// gplan/gplan_shop.js (not changeable) places the planner's pots on the trailer's bed as soon as the
+// plan's data arrive: the trailer must exist by then (garden: build it now, world: already built at import)
+KERN.on('gplan:daten', () => ensureTrailer());
+const IN_GARTEN =
+  new URLSearchParams(location.search).has('gg') || new URLSearchParams(location.search).get('modus') === 'garten';
+if (!IN_GARTEN) ensureTrailer();

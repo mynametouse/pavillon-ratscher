@@ -766,6 +766,37 @@ function buildGrass() {
     });
   }
 }
+// winter-ueberall (E4.1): the dandelions by the pavilion wear the season (LAUBREIN.loewenzahn, blooming 1 April to 31
+// October) and are hidden the rest of the year. grass.js loads before the laub modules (modules.txt), so it takes
+// LAUBREIN and LAUBJAHR when its meshes are born (the model loads after all modules): register the day follower and
+// apply the current day. ?nolaubjahr leaves everything as built (LAUBJAHR calls no follower then).
+const GRASJAHR = (() => {
+  const S = { doy: null, loewenzahn: { n: 0, sichtbar: null } };
+  let NETZE = [],
+    LOEW = null;
+  function setze(d) {
+    S.doy = d;
+    const raus = d == null ? null : LOEW(d);
+    if (raus != null) for (const im of NETZE) im.visible = raus;
+    S.loewenzahn = { n: NETZE.length, sichtbar: raus };
+  }
+  return {
+    setze,
+    netze: L => {
+      NETZE = NETZE.concat(L);
+      import('./laub_jahr_rein.js').then(M => {
+        const J = window.LAUBJAHR;
+        if (!J || J.aus) return;
+        LOEW = M.LAUBREIN.loewenzahn;
+        J.folge(GRASJAHR.setze);
+        if (S.doy == null) S.doy = J.tag();
+        setze(S.doy);
+      });
+    },
+    jetzt: () => JSON.parse(JSON.stringify(S)),
+  };
+})();
+window.GRASJAHR = GRASJAHR;
 // close-up detail: tall grass tufts along the plinth, path edges and tree trunks, ferns in the shade, dandelions in the lawn
 function buildDetailPlants() {
   const tufts = [],
@@ -850,9 +881,9 @@ function buildDetailPlants() {
       L.push(...keep);
     }
   }
-  const reg = (kind = 'plant') => {
+  const reg = (kind = 'plant', nach = null) => {
     const L = [];
-    return { list: L, done: () => L.forEach(im => footHideReg(im, kind)) };
+    return { list: L, done: () => (L.forEach(im => footHideReg(im, kind)), nach && nach(L)) };
   };
   if (MODELS.grass1)
     instanceVariants(
@@ -870,7 +901,14 @@ function buildDetailPlants() {
   // occlusion still darkens the ground under them)
   if (MODELS.fern) instanceVariants('fern', ferns, Object.assign({ cast: false, env: 0.6, maxD: 45 }, reg()));
   if (MODELS.dandelion)
-    instanceVariants('dandelion', dand, Object.assign({ cast: false, env: 0.6, maxD: 30 }, reg('flower')));
+    instanceVariants(
+      'dandelion',
+      dand,
+      Object.assign(
+        { cast: false, env: 0.6, maxD: 30 },
+        reg('flower', L => GRASJAHR.netze(L))
+      )
+    );
 }
 function gravelAtPt0(x, y) {
   return gravelMask(x, y) > 100 / 255;

@@ -18,9 +18,8 @@ import { TRACTOR2 } from '../vehicles/tractor.js';
 import { TRAILER } from '../vehicles/trailer.js';
 import { HOLZ } from './holz.js';
 import { KERN } from '../core/kern.js';
-export const KRAN = (() => {
-  const S = { busy: false, seq: null, log: null, CAP: 3600, REACH: 6.1 };
-  if (!TRAILER || !TRAILER.g) return S;
+function buildCrane(S) {
+  if (S.start || !TRACTOR2 || !TRAILER || !TRAILER.g) return;
   const clamp = THREE.MathUtils.clamp,
     think = (t, ms) => PLAY.think(t, ms),
     de = (v, n = 1) => (+v).toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
@@ -486,6 +485,14 @@ export const KRAN = (() => {
     } catch (e) {}
   }
   Object.assign(S, { candidates, choose, start, pose, Q, root });
+}
+export const KRAN = (() => {
+  const S = { busy: false, seq: null, log: null, CAP: 3600, REACH: 6.1 };
+  if (TRAILER && TRAILER.g) buildCrane(S);
+  else
+    window.addEventListener('pr-veh-built', e => {
+      if (e.detail && e.detail.id === 'trailer') buildCrane(S);
+    });
   return S;
 })();
 window.KRAN = KRAN;

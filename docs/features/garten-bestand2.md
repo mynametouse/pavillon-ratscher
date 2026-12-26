@@ -112,9 +112,10 @@ pro Bild (nur das halbsekündliche Nachsehen, das es für gefällte Bäume schon
 ## Noch offen
 
 - **Größe der alten Garage und der Hütte** – untersucht, nicht gebaut; siehe nächster Abschnitt.
-- Der Boden unter den Bäumen (abgetretene Scheibe, Laub) wird beim Laden gemalt: nach „Steht nicht (mehr)“,
-  einer neuen Größe, einer gewandelten Art oder einem ergänzten Baum stimmt er erst nach dem Neuladen (`HEUTEFIX.gemalt()`).
-  Die Grasbüschel am Stamm bleiben bei den Bäumen des
+- Die abgetretene Scheibe wartet bis zum Neuladen: sie wird beim Laden ins Boden-Bild gemalt
+  (`HEUTEFIX.gemalt()` in `garden/env.js`). Das Laub unter der Krone stimmt dagegen sofort, denn die Karte des Bodens
+  (`garden/boden_echt.js`, BODENECHT) rechnet bei jeder Änderung der Bäume nach – „Steht nicht (mehr)“, neue Größe,
+  gewandelte Art, ergänzter Baum. Die Grasbüschel am Stamm bleiben bei den Bäumen des
   Grundstücks (dort zieht jeder Baum Zufallszahlen – eine andere Zahl von Bäumen verschöbe alles, was danach gebaut wird).
 
 - Im Regal „Bestand“ fehlt, was nicht steht (so gewollt); man findet es in der Gruppe „Richtiggestellt“ (Diff 1).

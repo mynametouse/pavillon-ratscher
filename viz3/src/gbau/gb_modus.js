@@ -41,6 +41,7 @@ import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBSTOSS } from './gb_linie_stoss.js'; // natur-linien
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
+import { GBLADE } from './gb_lade_rein.js'; // garten-laden: what the saved plan keeps when it is read back
 export const GBAU = (() => {
   const KS = SAVE.key('pav-gbau-v1', {
     owner: 'gbau',
@@ -117,7 +118,8 @@ export const GBAU = (() => {
     // v25-haerte: what is known comes into the plan, the rest is handed on with it
     const T = trenne(v);
     U.fremdN = T.n;
-    ST.items = T.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, it.o) }));
+    // garten-laden: a reloaded item keeps what identifies and makes it – no trace of this visit may survive the reload
+    ST.items = GBLADE.items(T.items);
     ST.fremd = T.fremd;
     ST.nid = GBFREMD.nid(v.nid, T);
     ST.best = bestOf(T.best);
@@ -558,6 +560,9 @@ export const GBAU = (() => {
       // (echt-bauen passung: anlegen first – it writes a room's passage into its options; how it is built there comes with the place)
       const r = GBANBAU.anlegen(it, ST.items, built),
         o = GBANBAU.umgelegt(it.typ, it.o, r && r.o);
+      // garten-anbau (V20y): the moment it was set or dragged is past – and it may leave no trace: a reloaded item keeps
+      // id, typ, x, y, az, o only, so the plan must not differ from it after the reload (zufall seed 101)
+      if (T.anWand) delete it.frischAnbau;
       if (r) {
         it.x = r.x;
         it.y = r.y;
@@ -654,6 +659,7 @@ export const GBAU = (() => {
     };
     // echt-bauen passung: set down without a width it chooses the one that fits best at a gable
     if (typ === 'anbau-wintergarten' && !Number.isFinite(it.o.w)) it.o.wa = true;
+    if (T.anWand) it.frischAnbau = true; // garten-anbau (V20y): a terrace just set may take the wall
     ST.items.push(it);
     if (o.stufe) solide(it); // natur-budget
     U.sel = it.id;
@@ -1098,6 +1104,7 @@ export const GBAU = (() => {
         it.y = s ? s.y : y;
         // garten-anbau (V20x): a lean-to takes hold of the wall it is dragged to (Alt: it stands free)
         if (GBANBAU.istAnbau(it)) {
+          if (GBKAT.typ(it.typ).anWand) it.frischAnbau = true; // garten-anbau (V20y): a terrace just dragged may take the wall
           if (e.altKey) it.o.frei = true;
           else delete it.o.frei;
           const an = GBANBAU.ort(it, x, y, ST.items, built);
