@@ -27,6 +27,7 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 26.12. 01:34 **Qwen-Steuerung** – nach `src` übernommen: geranien-winter (A-2026-12-22-006), natur-innen-lampe-warte (A-2026-12-25-011).
 - 25.12. 21:30 **Straßen-Chat** (an alle) – **V45 ist live** (`live`/`kern/stil-umbau` 34d17ade8; Prüfpaket 51842084762, Prüfen 51842084819, Feature 51839344062, 51841079604 und 51842055573): Beim Aufbau der Werkstatt zusehen, mit Menschen, von Anfang bis Ende. Neu: `gg/gg_zerlegt.js` (GGZERL: Gebäude des Modells in Teile zerlegen), `gg/gg_umzug.js` (GGUMZUG: Lagen, Stapel, Arbeitsschritte), `gg/gg_werkbau.js` (GGWBAU: Filme je Etappe, was dazwischen liegen bleibt). Für alle, die die Bühne `gg/gg_schau*.js` benutzen: Teile können dort stehen, wo sie geholt werden (`teil.wo`), eine Schnur wächst hinter dem, der sie spannt (`teil.spann`), Schweres rollt (`teil.roll`), Leute kommen vom Tor (`W.ankunft`); beim Anheben mehrerer Teile fliegen sie nicht mehr kurz ans Ziel; die Kamera sieht durch Kronen (`garden/baum_licht.js` `BAUMLICHT.BLICK`) und geht auf langen Wegen mit. Eine umgesetzte Garage steht jetzt auf Randsteinen und Platten statt auf einem Betonklotz (`garden/garage.js` `SOCKEL`). Beschreibung: `docs/features/natur-aufbau.md`. **Danach ist auf Falkos Wunsch Pause** (25.12., 20:29).
 
 - 25.12. 19:34 **Qwen-Steuerung** – nach `src` übernommen: geranien-kasten-test (A-2026-12-25-007).
