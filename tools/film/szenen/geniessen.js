@@ -123,7 +123,7 @@
     return { lauf: true, dann: async () => { await F.warte(() => GGSPASS.ding(spass), 20); S().phi = -0.62; S().w = 0; }, je: () => { if (!GGSPASS.ding(spass)) return; const s = S(); if (Math.abs(s.phi) < 0.05 && Math.abs(s.w) < 1.2) s.w *= 1.03; } };
   });
   const bahn = async () => {
-    const p = LAGE.nach(-5, -10); spass = GBAU.add('boulebahn', p[0], p[1], { az: LAGE.az(180), o: {} }); const K = GB3D.LIVE; GG.waehle(null); F.step(20, 0.05); await F.warte(() => K.get(spass) && GGSPASS.ding(spass), 90);
+    const p = LAGE.nach(-5.8, -11.8); /* (clear of the planting holes at -2.6 / -8.9: their earth came through the gravel) */ spass = GBAU.add('boulebahn', p[0], p[1], { az: LAGE.az(180), o: {} }); const K = GB3D.LIVE; GG.waehle(null); F.step(20, 0.05); await F.warte(() => K.get(spass) && GGSPASS.ding(spass), 90);
     const S = K.get(spass), e = (x, y) => GB3D.toSite(S.r, x, y), h = Math.max(3, S.B.h ? 5 : 5); for (const x of [-2.4, 2.4]) GGZEICHNEN.neu('lichterkette-frei', [e(x, -h), e(-x * 0.2, 0), e(x, h)], {}, {}); F.step(20, 0.05);
   };
   F.szene('e_boule', 6.4, 2, async () => {

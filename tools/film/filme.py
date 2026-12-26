@@ -16,6 +16,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mischen import mische
 from schnitt import FARBE, misch, misch_maske, weich
 from zwischen import mitte
 
@@ -193,10 +194,10 @@ class Film:
             F.append(f'[{e}:a]aformat=sample_rates=48000:channel_layouts=mono,highpass=f=70,acompressor=threshold=-20dB:ratio=2.2:attack=8:release=140:makeup=1.6,asplit={len(L)}' + ''.join(f'[v{i}]' for i in L))
         for i, (t, j, _) in enumerate(s.sagt):
             a, b = max(0, s.W[j]['von'] - 0.05), s.W[j]['bis'] + 0.1; F.append(f'[v{i}]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={b - a - 0.09:.3f}:d=0.09,adelay={round(max(0, t - 0.05) * 1000)}:all=1[w{i}]')
-        F.append(''.join(f'[w{i}]' for i in range(n)) + f'amix=inputs={n}:normalize=0,apad=whole_dur={D},aformat=channel_layouts=stereo,asplit=2[sprache][seite]')
+        F.append(''.join(f'[w{i}]' for i in range(n)) + f'amix=inputs={n}:normalize=0,apad=whole_dur={D},aformat=channel_layouts=stereo[sprache]')
         for i, (f, ab, von, bis, laut) in enumerate(s.P['musik']):
             E += ['-i', q(f)]; F.append(f'[{len(V) + i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim={ab}:{ab + bis - von},asetpts=PTS-STARTPTS,afade=t=in:d={0.8 if not i else 3},afade=t=out:st={bis - von - 4.5:.2f}:d=4.5,volume={laut},adelay={round(von * 1000)}:all=1[mm{i}]')
-        m = len(s.P['musik']); F.append(''.join(f'[mm{i}]' for i in range(m)) + f'amix=inputs={m}:normalize=0,apad=whole_dur={D}[m0];[m0][seite]sidechaincompress=threshold=0.025:ratio=3:attack=90:release=800:makeup=1[musik]')
+        m = len(s.P['musik']); F.append(''.join(f'[mm{i}]' for i in range(m)) + f'amix=inputs={m}:normalize=0,apad=whole_dur={D}[musik]')
         # a sound that goes on over several shots is one piece
         for z in s.S:
             for f, laut in z.get('ton', {}).items():
@@ -205,8 +206,8 @@ class Film:
                 else: A.append([f, a, b, laut])
         for i, (f, a, b, laut) in enumerate(A):
             a, b = max(0, a - 0.5), min(D, b + 0.5); d = b - a; E += ['-stream_loop', '-1', '-i', q(f)]; F.append(f'[{len(V) + m + i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim={(i * 3.7) % 9:.2f}:{(i * 3.7) % 9 + d:.2f},asetpts=PTS-STARTPTS,afade=t=in:d={min(1.0, d / 3):.2f},afade=t=out:st={d - min(1.2, d / 3):.2f}:d={min(1.2, d / 3):.2f},volume={laut},adelay={round(a * 1000)}:all=1[n{i}]')
-        F.append('[sprache][musik]' + ''.join(f'[n{i}]' for i in range(len(A))) + f'amix=inputs={2 + len(A)}:normalize=0,atrim=0:{D},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[aus]')
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', *E, '-filter_complex', ';'.join(F), '-map', '[aus]', aus], check=True)
+        F.append(''.join(f'[n{i}]' for i in range(len(A))) + f'amix=inputs={len(A)}:normalize=0,apad=whole_dur={D}[natur]')
+        mische(E, F, ('sprache', 'musik', 'natur'), [(t, t + s.W[j]['bis'] - s.W[j]['von']) for t, j, _ in s.sagt], D, aus)
 
     def beilagen(s, ziel):
         """The chapters and what is said, for the player: <name>.json."""

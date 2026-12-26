@@ -108,8 +108,8 @@ body[data-ggein]:not([data-ggein=""]) #gghin{visibility:hidden}
 #ggfilm.text .gf-satz:empty{display:none}
 #ggfilm.text.wach .gf-satz{bottom:calc(max(18px,3vh) + 112px)}
 #ggfilm.text.ende .gf-satz{display:none}
-#ggfilm .gf-leiste button{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none}
-#ggfilm .gf-leiste button:hover{background:rgba(255,240,212,.15)}
+#ggfilm .gf-leiste button,#ggfilm .gf-leiste a{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:inherit}
+#ggfilm .gf-leiste button:hover,#ggfilm .gf-leiste a:hover{background:rgba(255,240,212,.15)}
 #ggfilm input[type=range]{flex:1;width:100%;min-width:0;height:18px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
 #ggfilm input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#ffe2ab var(--an,0%),rgba(255,240,212,.28) var(--an,0%))}
 #ggfilm input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;margin-top:-4.5px;border-radius:50%;background:#ffe2ab}
@@ -127,7 +127,8 @@ body[data-ggein]:not([data-ggein=""]) #gghin{visibility:hidden}
 #ggfilm .gf-w.haupt:hover{background:#fff}
 #ggfilm .gf-w b{display:block;font:600 19px/1.2 var(--f-display)}
 #ggfilm .gf-w small{display:block;margin-top:3px;font-size:13px;opacity:.82}
-#ggfilm .gf-noch{flex:1 1 100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;border:0;background:none;opacity:.86}
+#ggfilm .gf-ende i{flex:1 1 100%;height:0}
+#ggfilm .gf-noch{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:6px 14px;border:0;background:none;color:inherit;text-decoration:none;opacity:.86}
 #ggfilm .gf-noch:hover{opacity:1}
 #ggfilm .gf-dank{position:absolute;left:0;right:0;bottom:max(14px,2.4vh);display:none;margin:0;text-align:center;font-size:12px;opacity:.72}
 #ggfilm.ende .gf-dank{display:block}

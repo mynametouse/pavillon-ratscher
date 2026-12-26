@@ -36,6 +36,7 @@ export const GGEINFILM = (() => {
     stumm:
       '<path d="M2.600 6.200h2.200L8 3.500v9L4.800 9.800H2.600z" fill="currentColor"/><path d="m10.600 6.400 3.200 3.200M13.800 6.400l-3.200 3.200"/>',
     neu: '<path d="M3.200 8a4.800 4.800 0 1 0 1.500-3.500"/><path d="M3 2.600v2.700h2.700"/>',
+    datei: '<path d="M8 2.400v7.400M4.900 6.900 8 10l3.100-3.100M2.900 13h10.200"/>',
     text: '<rect x="1.900" y="3.200" width="12.200" height="9.600" rx="1.800"/><path d="M4.600 7.300h2.600M9 7.300h2.400M4.600 9.900h4.200M10.600 9.900h.8"/>',
   };
   const ic = k =>
@@ -53,7 +54,7 @@ export const GGEINFILM = (() => {
       '<video playsinline preload="none" tabindex="-1"></video><p class="gf-satz" aria-live="polite"></p>' +
       `<button type="button" class="gf-weg" data-gf="zu">Überspringen</button><button type="button" class="gf-laut" data-gf="ton" hidden>${ic('ton')}<span>Ton an</span></button>` +
       '<nav class="gf-kapitel" aria-label="Kapitel" hidden></nav>' +
-      `<div class="gf-leiste"><button type="button" data-gf="halt" aria-label="Anhalten" title="Anhalten (Leertaste)">${ic('halt')}</button><span class="gf-weg-s"><input type="range" min="0" max="1000" value="0" aria-label="Stelle im Film"><span class="gf-marken" aria-hidden="true"></span></span><small class="gf-zeit"></small><button type="button" data-gf="text" aria-label="Text zeigen" title="Text zeigen (T)" aria-pressed="false">${ic('text')}</button><button type="button" data-gf="ton" aria-label="Ton" title="Ton (M)">${ic('ton')}</button></div>` +
+      `<div class="gf-leiste"><button type="button" data-gf="halt" aria-label="Anhalten" title="Anhalten (Leertaste)">${ic('halt')}</button><span class="gf-weg-s"><input type="range" min="0" max="1000" value="0" aria-label="Stelle im Film"><span class="gf-marken" aria-hidden="true"></span></span><small class="gf-zeit"></small><button type="button" data-gf="text" aria-label="Text zeigen" title="Text zeigen (T)" aria-pressed="false">${ic('text')}</button><button type="button" data-gf="ton" aria-label="Ton" title="Ton (M)">${ic('ton')}</button><a data-gf="datei" aria-label="Film speichern" title="Film speichern: eine Datei zum Verschicken (MP4)">${ic('datei')}</a></div>` +
       '<div class="gf-ende" hidden><h2></h2><div></div></div><p class="gf-dank">Musik: „<span></span>“ von Kevin MacLeod (incompetech.com), <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a> · Stimme: „Hans“, elevenlabs.io</p><p class="gf-fehler" hidden>Der Film lässt sich gerade nicht laden. <button type="button" data-gf="zu">Weiter ohne Film</button></p>';
     document.body.appendChild(el);
     v = el.querySelector('video');
@@ -184,10 +185,19 @@ export const GGEINFILM = (() => {
       W.map(
         ([id, n, s], i) =>
           `<button type="button" class="gf-w${i ? '' : ' haupt'}" data-wahl="${esc(id)}"><b>${esc(n)}</b>${s ? `<small>${esc(s)}</small>` : ''}</button>`
-      ).join('') + `<button type="button" class="gf-noch" data-gf="neu">${ic('neu')}<span>Noch einmal</span></button>`;
+      ).join('') +
+      `<i></i><button type="button" class="gf-noch" data-gf="neu">${ic('neu')}<span>Noch einmal</span></button><a class="gf-noch" data-gf="datei">${ic('datei')}<span>Film speichern</span></a>`;
+    datei();
     el.querySelector('.gf-weg').textContent = 'Schließen';
     const b = e.querySelector('.gf-w');
     if (b) b.focus({ preventScroll: true });
+  }
+  // the film as a file (Falko, 26.12.2026: „… speichern und z. B. per WhatsApp schicken oder bei YouTube hochladen“): a link to the same MP4 with a name one can read
+  function datei() {
+    for (const a of el.querySelectorAll('a[data-gf=datei]')) {
+      a.href = S.wo + '.mp4';
+      a.download = (S.film ? RN.FILME[S.film].name : 'Der Garten bei Ratscher') + '.mp4';
+    }
   }
   function waehle(id) {
     const f = S.o.wahl;
@@ -215,6 +225,7 @@ export const GGEINFILM = (() => {
       v.poster = wo + '.jpg';
       v.src = wo + '.mp4';
     }
+    datei();
     kapitel();
     if (F)
       fetch(wo + '.json')
@@ -255,6 +266,7 @@ export const GGEINFILM = (() => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(k)) return;
     e.stopImmediatePropagation();
     if (k === 'Tab' || (S.ende && (k === 'Enter' || k === ' '))) return;
+    if (k === 'Enter' && e.target && e.target.closest && e.target.closest('#ggfilm a, #ggfilm button')) return;
     if (e.target && e.target.type === 'range' && /^Arrow/.test(k)) return;
     e.preventDefault();
     if (k === 'Escape') zu();
