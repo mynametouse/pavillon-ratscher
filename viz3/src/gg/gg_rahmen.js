@@ -1137,11 +1137,8 @@ export const GG = (() => {
     } else if (G.pop === 'hilfe') {
       const v = ansichtNow();
       h =
-        // natur-einfuehrung: film, trying it oneself, being shown – above the list of gestures
-        (window.GGEIN
-          ? '<div class="gg-akt"><button type="button" class="gg-btn pri" data-akt="einf">Einführung öffnen</button></div>'
-          : '') +
-        `<h4>${VNAME[v]} – so geht es</h4><dl class="gg-hilfe">` +
+        // natur-einfuehrung: film, trying it oneself, being shown – beside the name, so that the list keeps its height
+        `<h4>${VNAME[v]} – so geht es</h4>${window.GGEIN ? '<button type="button" class="gg-btn sm ge-hin" data-akt="einf">Einführung</button>' : ''}<dl class="gg-hilfe">` +
         hilfeZeilen(v)
           .map(
             z =>

@@ -113,6 +113,8 @@ body[data-ggein]:not([data-ggein=""]) #gghin{visibility:hidden}
 #ggfilm .gf-fehler{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
 #ggfilm .gf-fehler button{margin-left:8px;border:0;border-bottom:1px solid;background:none}
 @media (prefers-reduced-motion:reduce){#ggein .ge-ring::after{animation:none}#ggein .ge-karte,#ggein .ge-ring{transition:none}}
+/* ---- the way to it in the window of the gestures („?“), beside its cross ---- */
+#ggpop .ge-hin{position:absolute;top:10px;right:46px}
 /* ---- the way to it on the start page ---- */
 #modus .md-film{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;height:42px;padding:0 17px 0 7px;border:1px solid var(--line);border-radius:999px;background:var(--paper);white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.07)}
 #modus .md-film:hover{border-color:var(--larch)}

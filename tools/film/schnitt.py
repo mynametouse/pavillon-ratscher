@@ -16,6 +16,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 B, H, FPS, ENDE = 1280, 720, 25, 2010
+# a browser reads a film of this height as BT.709; ffmpeg turns RGB into BT.601 unless told otherwise (reds and greens would be a little off)
+FARBE = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']
 # scene: from, to; the pictures reach 8 further on both sides (RAND in film_intro.py)
 SZENEN = [('tor', 0, 231), ('oben', 231, 345), ('haus', 345, 459), ('wandelalt', 459, 630), ('planer', 687, 915), ('rosen', 915, 972), ('bach', 972, 1029), ('familie', 1029, 1086),
           ('fruehling', 1086, 1143), ('herbst', 1143, 1200), ('winter', 1200, 1257), ('bau', 1257, 1428), ('brett', 1428, 1542), ('feuer', 1542, 1770), ('nacht', 1770, 2010)]
@@ -176,13 +178,13 @@ def main():
         return print('missing', len(b.fehlt), b.fehlt[:6])
     wav = os.path.join(aus, 'ton.wav'); ton(quellen, wav); roh = os.path.join(aus, 'roh.mkv')
     # once without loss (quickly), then twice for the size
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{B}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '8', '-pix_fmt', 'yuv420p', roh], stdin=subprocess.PIPE)
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{B}x{H}', '-r', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '8', *FARBE, roh], stdin=subprocess.PIPE)
     for n in range(ENDE):
         p.stdin.write(cv2.cvtColor(filmbild(b, welle, titel, n), cv2.COLOR_BGR2RGB).tobytes())
         if n % 250 == 0: print(n, flush=True)
     p.stdin.close(); p.wait()
     rate = os.environ.get('RATE', '2000k'); log = os.path.join(aus, 'pass')
-    V = ['-c:v', 'libx264', '-preset', 'slow', '-b:v', rate, '-maxrate', '4500k', '-bufsize', '9000k', '-pix_fmt', 'yuv420p', '-g', '50', '-passlogfile', log]
+    V = ['-c:v', 'libx264', '-preset', 'slow', '-b:v', rate, '-maxrate', '4500k', '-bufsize', '9000k', '-pix_fmt', 'yuv420p', *FARBE, '-g', '50', '-passlogfile', log]
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', roh, *V, '-pass', '1', '-an', '-f', 'null', '/dev/null'], check=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', roh, '-i', wav, *V, '-pass', '2', '-c:a', 'aac', '-b:a', '128k', '-t', f'{ENDE / FPS}', '-movflags', '+faststart', os.path.join(aus, 'garten.mp4')], check=True)
     os.remove(roh)
