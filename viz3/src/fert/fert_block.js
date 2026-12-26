@@ -163,7 +163,7 @@ export const FBLOCK = (() => {
     ['packen', 'Packen'],
   ];
   // which step of the chain (fert/fert_wege.js) a step of the film belongs to
-  const ZU = { teilen: 'platten', platten: 'platten', trocknen: 'leimen', ausrichten: 'leimen', auflegen: 'leimen', pressen: 'leimen', hobeln: 'format', saeumen: 'format', 'trommel-o': 'planen-o', 'trommel-u': 'planen-u', fase: 'kante', rille: 'rille', schweizer: 'schweizer', g120: 'schleifen', wasser: 'waessern', trocken: 'waessern', k150: 'fein', k240: 'fein', k320: 'fein', kiste: 'raeuchern', schale: 'raeuchern', zu: 'raeuchern', nacht: 'raeuchern', auf: 'raeuchern', heraus: 'raeuchern', oelen: 'oelen', fertig: 'oelen' }; // prettier-ignore
+  const ZU = { teilen: 'platten', platten: 'platten', trocknen: 'leimen', ausrichten: 'leimen', auflegen: 'leimen', pressen: 'leimen', hobeln: 'format', rundum: 'format', vnut: 'kante', saeumen: 'format', 'trommel-o': 'planen-o', 'trommel-u': 'planen-u', fase: 'kante', rille: 'rille', schweizer: 'schweizer', g120: 'schleifen', wasser: 'waessern', trocken: 'waessern', k150: 'fein', k240: 'fein', k320: 'fein', kiste: 'raeuchern', schale: 'raeuchern', zu: 'raeuchern', nacht: 'raeuchern', auf: 'raeuchern', heraus: 'raeuchern', oelen: 'oelen', fertig: 'oelen' }; // prettier-ignore
   const zu = (id, wege = {}) =>
     ZU[id] ||
     (/^leim-/.test(id) || (id === 'loesen' && /^(presse|warm)$/.test(wege.leimen)) // (out of the press of a machine the block comes in the same scene)
@@ -240,6 +240,10 @@ export const FBLOCK = (() => {
     dazu('saegen', 'loesen', zw ? 5.4 : 7.5, 6, zw ? 'Zwingen, Balken und Anschlag ab' : 'Presse und Anschlag ab', 'Leimperlen mit dem Stecheisen abstoßen, sie machen das Sägeband stumpf.', { hand: true }); // prettier-ignore
     // (then no board has to be trimmed: Falko, 24.12.2026, 12:15: „… wie wir mit den bestehenden Maschinen effizienter arbeiten“)
     if (o.hobeln) dazu('saegen', 'hobeln', 9, 14, 'Den Block an zwei Seiten hobeln', 'Längs mit der Faser, bis keine Platte mehr übersteht. Dann hat jedes Brett fertige Seiten.', { hand: true }); // prettier-ignore
+    // (V47: what is done once at the block instead of at every board – both have a scene of their own, fert/fert_st_idee.js)
+    const we = o.wege || {};
+    if (we.format === 'fein') dazu('saegen', 'rundum', 9, 14, 'Rundum schleifen, die Ecken runden', 'Einmal am Block statt an jedem Brett.', { hand: true }); // prettier-ignore
+    if (we.kante === 'vnut') dazu('saegen', 'vnut', 9, 15, 'Eine V-Nut, wo die Säge schneidet', 'So kommt jedes Brett mit gebrochener Kante heraus.', { hand: true }); // prettier-ignore
     dazu('saegen', 'heben', H.steht, 5, 'Zu zweit zwischen die Schienen stellen', `${round(P.kilo)} Kilo: auf die schmale Seite rollen, hochkant kippen, bis auf den Boden hinunterlassen.`, { hand: true }); // prettier-ignore
     dazu('saegen', 'spannen', H.fort - H.steht, 3, 'Fest an die Querstrebe ziehen', 'Zwei lange Zwingen: gedreht wird am Ende der Schienen, das andere Ende greift um den Block.', { hand: true }); // prettier-ignore
     dazu('saegen', 'gerade', 7, 3, 'Oben gerade schneiden', `Höher kommt das Band nicht: rund ${komma((BAND.hoch - KSAEGE.M.ok * 1000) / 10, 0)} cm über der Schiene.`, { schnitt: 0 }); // prettier-ignore
