@@ -215,10 +215,10 @@ with lib.browser() as b:
         E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'raeucher', gravur: 'Ratscher', rille: true, unten: 'schweizer' }); GGFKETTE.merke(); 0")
         LAGE = "GGFZWEI.WER.map(w => { const f = GGHAND.figur(w); return [f.g.visible, +(f.mess.hand || 0).toFixed(3)]; })"; gesehen = set()
         FEST = {'platten': 'wagen', 'leimen': 'geraet', 'format': 'format', 'planen-o': 'breitband', 'planen-u': 'breitband', 'rille': 'tisch', 'kante': 'tisch', 'schweizer': 'hobel', 'schleifen': 'zwei', 'waessern': 'spruehen', 'fein': 'eins', 'raeuchern': 'gross', 'oelen': 'spitzen', 'gravur': 'stempel', 'kontrolle': 'lehre', 'verpacken': 'platz'}
-        # (four sets of ways: together every scene there is; on three machines side by side)
+        # (four sets of ways: together with the stage „Ideen“, which the part `ideen` watches, every scene there is; on three machines side by side)
         SATZ = {'a': [('zelle', {}), ('linie', {})], 'b': [('heute', FEST)], 'c': [('schnell', {'saegen': 'hub', 'format': 'schiene', 'planen-o': 'lohn', 'planen-u': 'lohn', 'kante': 'hand', 'fein': 'breitband', 'raeuchern': 'schrank', 'oelen': 'regal', 'gravur': 'vier'})]}
         SOLL = "(L => [...new Set(L.flatMap(([id, w]) => Object.entries(Object.assign({}, FABLAUF.STUFEN.find(s => s.id === id).wege, w)).map(([k, v]) => (FSTATION.fuer(k, v) || {}).id).filter(Boolean)))])"
-        fehlt = set(J("FSTATION.L.map(d => d.id)")) - set(J(f"{SOLL}({json.dumps(sum(SATZ.values(), []))})")); ck('the four sets of ways show every scene there is', not fehlt, json.dumps(sorted(fehlt)))
+        fehlt = set(J("FSTATION.L.map(d => d.id)")) - set(J(f"{SOLL}({json.dumps(sum(SATZ.values(), []) + [('ideen', {})])})")); ck('the four sets of ways and „Ideen“ show every scene there is', not fehlt, json.dumps(sorted(fehlt)))
         MEIN = SATZ[nur] if nur else sum(SATZ.values(), [])
         for n, (stufe, wege) in enumerate(MEIN):
             oeffne(); klick(f'#ggfertigung [data-stufe="{stufe}"]'); wahl(*[f'{k}:{w}' for k, w in wege.items()]); film(10)

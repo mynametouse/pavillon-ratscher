@@ -70,7 +70,8 @@ with lib.browser() as b:
     lib.shot(pg, OUT, '40_bach')
     # one sits on a stalk that is drawn there
     sitzt = nah('41_prachtlibelle', "t.id === 'pracht' && t.st === 'sitz'", 0.26, 26, 0.3, 400)
-    ck('a demoiselle sits on its stalk', bool(sitzt) and sitzt['d'] < 0.03, json.dumps(sitzt))
+    # (it counts as sitting from 2 cm beside its seat 1.2 cm over the stalk on: at the first moment up to 3.2 cm)
+    ck('a demoiselle sits on its stalk', bool(sitzt) and sitzt['d'] < 0.033, json.dumps(sitzt))
     E("INSEKTEN.debug.zwinge('mosaik', 2); 0")
     for i in range(20): E('GAME.step(0.1)')
     nah('42_mosaikjungfer', "t.id === 'mosaik'", 0.4, 26, 0.35)
@@ -84,7 +85,7 @@ with lib.browser() as b:
     st = J('INSEKTEN.stand()')
     ck('azure damselflies at the pond', st['zahl'].get('azur', 0) >= 1, json.dumps([st['zahl'], st['um']]))
     a = nah('45_azurjungfer', "t.id === 'azur' && t.st === 'sitz'", 0.2, 26, 0.3, 400)
-    ck('one sits on a reed', bool(a) and a['d'] < 0.03, json.dumps(a))
+    ck('one sits on a reed', bool(a) and a['d'] < 0.033, json.dumps(a))
     E("GBAU.undo && GBAU.undo(); 0")
 
     # ---- flies, a ladybird, grasshoppers, ants: small finds of a day in August ----

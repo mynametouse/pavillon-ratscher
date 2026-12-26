@@ -100,8 +100,8 @@
     return { lauf: true, kam: n => { const w = ((266 + (9 * n) / N) * Math.PI) / 180, x = m[0] + Math.sin(w) * 5.4, y = m[1] + Math.cos(w) * 5.4; return [x, y, F.g(x, y) + 1.65, m[0], m[1], F.g(...m) + 0.95, 56]; } };
   });
   F.szene('e_gluehw', 7, 2, async () => {
-    await F.garten('bachgarten'); F.tag(6, 24, 1385); INSEKTEN.debug.lage({ wind: 0.5, T: 16 }); const [t] = STREAM.loc(LAGE.C[0], LAGE.C[1]), o = STREAM.cOff(t), p = STREAM.wpt(t, o + 5.5), q = STREAM.wpt(t + 9, o); await F.fuss(p[0], p[1]); F.geh(...p, ...q, -7); INSEKTEN.debug.neu(); F.step(60, 0.1); await F.licht();
-    const N = F.n25('e_gluehw'), yaw = P.yaw; return { lauf: true, kam: n => { const w = ((yaw + 9 * (n / N - 0.5)) * Math.PI) / 180, z = P.feet + 1.5; return [P.x, P.y, z, P.x + Math.sin(w) * 9, P.y + Math.cos(w) * 9, z - 0.75, 40]; } };
+    await F.garten('bienenwiese'); F.tag(6, 24, 1395); F.abend(true); F.uhr(1395); INSEKTEN.debug.lage({ wind: 0.4, T: 18 }); const o = LAGE.nach(-2.2, -13.4), z = LAGE.nach(3.4, -5.2); await F.fuss(o[0], o[1]); F.geh(...o, ...z, -7); INSEKTEN.debug.neu(); INSEKTEN.debug.zwinge('leucht', 60); F.step(90, 0.1); await F.licht();
+    const N = F.n25('e_gluehw'), v = [z[0] - o[0], z[1] - o[1]], l = Math.hypot(...v), g = F.g(...o); return { lauf: true, kam: n => { const k = n / N, u = 0.9 * k - 0.3, x = o[0] + (v[1] / l) * u, y = o[1] - (v[0] / l) * u; return [x, y, g + 1.0, z[0], z[1], F.g(...z) + 0.95, 50]; } };
   });
   F.szene('e_sterne', 10.4, 3, async () => { await F.garten('sternengarten'); return F.flug({ p: [[-4.9, -2.4, 1.6], [-5.1, -2.6, 1.55]], b: [[-8.4, -5.6, 0.7], [-8.8, -6, 1.6], [-11, -9, 6], [-13, -12, 12.5]], fov: [60, 68], min: 1436, tag: [8, 12], wetter: 'klar', gang: 'sanft' }, { davor: 90 }); });
   F.szene('e_schluss', 9, 3, async () => { await F.garten('sternengarten'); return F.flug({ p: [[-3.4, -9.6, 1.66], [-4.4, -8.6, 1.6]], b: [[-9.2, -4.8, 0.95], [-9.4, -4.6, 0.95]], fov: [58, 54], min: 345, tag: [6, 14], wetter: 'still', gang: 'gleich' }, { davor: 80 }); });
@@ -115,10 +115,10 @@
   });
   // a thing of „Spiel und Spaß“ on the free lawn, used by the walker; a camera of our own beside it
   let spass = 0;
-  const ding = typ => Object.defineProperty(async () => { const p = typ === 'freiluftkino' ? LAGE.nach(2.1, -10.1) : LAGE.nach(3, -13); spass = GBAU.add(typ, p[0], p[1], { az: LAGE.az(typ === 'freiluftkino' ? 20 : 180), o: {} }); GG.waehle(null); F.step(20, 0.05); await F.warte(() => GB3D.LIVE.get(spass) && GGSPASS.ding(spass), 90); F.step(4, 0.05); }, 'name', { value: typ });
+  const ding = (typ, x = 3, y = -13, az = 180) => Object.defineProperty(async () => { const p = LAGE.nach(x, y); spass = GBAU.add(typ, p[0], p[1], { az: LAGE.az(az), o: {} }); GG.waehle(null); F.step(20, 0.05); await F.warte(() => GB3D.LIVE.get(spass) && GGSPASS.ding(spass), 90); F.step(4, 0.05); }, 'name', { value: typ });
   const steht = (x, y, tx, ty, h = 0) => { const L = GB3D.LIVE.get(spass), a = GB3D.toSite(L.r, x, y), b = GB3D.toSite(L.r, tx, ty); Object.assign(P, { x: a[0], y: a[1], feet: L.gz + h, vz: 0, air: false, pitch: -4 }); P.yaw = P.body = (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI; };
   F.szene('e_schaukel', 5, 2, async () => {
-    await F.garten('haengematte', ding('riesenschaukel')); F.sommer(); F.uhr(1272); await F.genuss(); await F.licht(); const S = () => GGSPASS.ding(spass).z.S;
+    await F.garten('bienenwiese', ding('riesenschaukel', -1.5, -12, 150)); F.sommer(); F.uhr(1266); await F.genuss(); await F.licht(); const S = () => GGSPASS.ding(spass).z.S;
     for (let v = 0; v < 5 && !PLAY.seat; v++) { await F.warte(() => GB3D.LIVE.get(spass) && GGSPASS.ding(spass), 60); steht(0, -1.1, 0, 3); F.step(8, 0.05); await F.druecke('chaukel'); F.step(20, 0.05); } if (!PLAY.seat) F.sag('note: does not sit on the swing');
     return { lauf: true, dann: async () => { await F.warte(() => GGSPASS.ding(spass), 20); S().phi = -0.62; S().w = 0; }, je: () => { if (!GGSPASS.ding(spass)) return; const s = S(); if (Math.abs(s.phi) < 0.05 && Math.abs(s.w) < 1.2) s.w *= 1.03; } };
   });
@@ -134,14 +134,14 @@
     return { lauf: true, je: n => { if (n === 16) ev('keydown'); if (n === 36) ev('keyup'); }, kam: n => { const k = F.sanft(Math.max(0, (n / N - 0.24) / 0.6)); return [...Q[0].map((v, i) => mix(v, Q[1][i], k)), ...Q[2].map((v, i) => mix(v, Q[3][i], k)), 54]; } };
   });
   F.szene('e_kino', 7.6, 3, async () => {
-    await F.garten('haengematte', ding('freiluftkino')); F.sommer(); F.abend(true); F.uhr(1428); await F.genuss(); const sp = GB3D.LIVE.get(spass).B.spass, [sx, sy] = sp.plaetze[2], sg = sp.segel, pj = sp.projektor; steht(sx, sy + 0.75, sg[0], sg[1]); F.step(8, 0.05); F.taste('e'); F.step(16, 0.05); F.taste('e'); F.step(4, 0.05);
+    await F.garten('haengematte', ding('freiluftkino', 2.1, -10.1, 20)); F.sommer(); F.abend(true); F.uhr(1428); await F.genuss(); const sp = GB3D.LIVE.get(spass).B.spass, [sx, sy] = sp.plaetze[2], sg = sp.segel, pj = sp.projektor; steht(sx, sy + 0.75, sg[0], sg[1]); F.step(8, 0.05); F.taste('e'); F.step(16, 0.05); F.taste('e'); F.step(4, 0.05);
     const X = GGSPASS.ding(spass); X.z.stelle = 31; GGSPFILM.stopp(X); GGSPFILM.start(X); F.step(24, 0.05); await F.licht(); const Q = F.haus(spass, [-1.5, pj[1] + 1.7, 1.85], [-1.1, pj[1] + 0.5, 1.62], [0, sg[1] + 1, 1.35], [0, sg[1] + 0.6, 1.4]), N = F.n25('e_kino');
     return { lauf: true, kam: n => { const k = n / N; return [...Q[0].map((v, i) => mix(v, Q[1][i], k)), ...Q[2].map((v, i) => mix(v, Q[3][i], k)), 58]; } };
   });
   F.szene('e_sauna', 7, 3, async () => {
     const sauna = async () => { const p = LAGE.nach(2.5, -14); spass = GBAU.add('fass-sauna', p[0], p[1], { az: LAGE.az(215), o: {} }); GG.waehle(null); F.step(20, 0.05); };
     await F.garten('haengematte', sauna); F.tag(1, 20, 1018, 'schnee'); const a = GGNUTZEN.acts(spass).map(k => KERN.acts().find(q => q.id === k)).filter(Boolean).find(q => { const p = q.pos(); if (!p) return false; Object.assign(P, { x: p[0], y: p[1], feet: F.g(p[0], p[1]) }); const l = q.label(); return l && /Ofen|Holz|Feuer/.test(l); }); if (a) a.run(); else F.sag('note: no stove in the sauna'); F.step(20, 0.05);
-    const Q = F.haus(spass, [-2.2, 6.9, 1.7], [-1.3, 5.5, 1.6], [0.1, 0.2, 1.15], [0, 0.4, 1.15]); return F.flug({ welt: true, p: Q.slice(0, 2), b: Q.slice(2), fov: [50, 48], min: 1018, tag: [1, 20], wetter: 'schnee', gang: 'gleich' }, { davor: 100 });
+    const Q = F.haus(spass, [-2.5, 4.7, 1.66], [-1.75, 3.75, 1.58], [0.1, 0.2, 1.15], [0, 0.4, 1.15]); return F.flug({ welt: true, p: Q.slice(0, 2), b: Q.slice(2), fov: [50, 48], min: 1018, tag: [1, 20], wetter: 'schnee', gang: 'gleich' }, { davor: 100 });
   });
   // the lamps of the garden going on, one after the other
   F.szene('e_laternen', 6.4, 3, async () => {
