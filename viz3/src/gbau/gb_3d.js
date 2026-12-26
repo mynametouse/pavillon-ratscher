@@ -168,7 +168,8 @@ export const GB3D = (() => {
     tank: () => P(0xe6ebe8, { roughness: 0.45 }),
     hecke1: () => P(0x3d6a32, { roughness: 1 }),
     hecke2: () => P(0x467538, { roughness: 1 }),
-    trimw: () => P(0xf1efe8, { roughness: 0.6 }),
+    // white trim: painted wood, not a flat colour (E4.5: the 'anstrich' grain of kornBild)
+    trimw: () => korn('anstrich', 0xf1efe8, 1, 0.6),
     klinker: () => P(0x9a5544, { roughness: 0.9 }),
     sand: () => korn('sand', 0xd9c79a),
     // a pond: what lies level with the water ('w_…', see drape)
@@ -517,6 +518,63 @@ export const GB3D = (() => {
           q.restore();
         });
       }
+    } else if (art === 'anstrich') {
+      // painted wood (E4.5): fine brush strokes and soft blotches, each within 4 % of the base colour,
+      // a touch warmer or cooler, here and there a tiny dark pore; no planks, no joints, no direction
+      q.fillStyle = ton(1);
+      q.fillRect(0, 0, N, N);
+      for (let i = 0; i < 110; i++) {
+        // soft blotch: low-alpha rings, so the edge fades out
+        const x = rnd() * N,
+          y = rnd() * N,
+          r = 9 + rnd() * 24,
+          f = 0.96 + rnd() * 0.08,
+          wa = (rnd() - 0.5) * 0.06;
+        rund(x, y, r + 2, (X, Y) => {
+          for (let k = 4; k >= 1; k--) {
+            q.globalAlpha = 0.045;
+            q.fillStyle = ton(f, wa);
+            q.beginPath();
+            q.arc(X, Y, (r * k) / 4, 0, 6.2832);
+            q.fill();
+          }
+        });
+      }
+      q.globalAlpha = 1;
+      for (let i = 0; i < 420; i++) {
+        // fine brush stroke: short, thin, every direction
+        const x = rnd() * N,
+          y = rnd() * N,
+          l = 7 + rnd() * 20,
+          b = 0.8 + rnd() * 0.8,
+          w = rnd() * Math.PI,
+          f = 0.96 + rnd() * 0.08,
+          wa = (rnd() - 0.5) * 0.06;
+        rund(x, y, l, (X, Y) => {
+          q.save();
+          q.translate(X, Y);
+          q.rotate(w);
+          q.globalAlpha = 0.05;
+          q.fillStyle = ton(f, wa);
+          q.fillRect(-l / 2, -b / 2, l, b);
+          q.restore();
+        });
+      }
+      q.globalAlpha = 1;
+      for (let i = 0; i < 26; i++) {
+        // a tiny dark pore
+        const x = rnd() * N,
+          y = rnd() * N,
+          r = 0.4 + rnd() * 0.5;
+        rund(x, y, r + 1, (X, Y) => {
+          q.globalAlpha = 0.4;
+          q.fillStyle = ton(0.9);
+          q.beginPath();
+          q.arc(X, Y, r, 0, 6.2832);
+          q.fill();
+        });
+      }
+      q.globalAlpha = 1;
     } else {
       // soil: crumbs and a few clods; sand: fine grains
       const sand = art === 'sand';
@@ -562,8 +620,8 @@ export const GB3D = (() => {
     KORN.set(key, t);
     return t;
   }
-  const korn = (art, hex, gross = 1) => {
-    const m = plain({ color: 0xffffff, map: kornBild(art, hex, gross), roughness: 1 });
+  const korn = (art, hex, gross = 1, ganz = 1) => {
+    const m = plain({ color: 0xffffff, map: kornBild(art, hex, gross), roughness: ganz });
     m.name = 'korn:' + art;
     return m;
   };
