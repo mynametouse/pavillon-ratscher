@@ -1,8 +1,12 @@
-# natur-v47: die drei Filme je Bereich (Spieler, Einführung, „Was ist neu?“), die Stufe „Ideen“ in der Fertigung mit ihren Szenen, der Griff ums Brett, Insekten, die Startadresse; die Nachbarn
-# Lauf 51924736087 (0eae1585c, dasselbe Spiel) hat alle 28 Themen gerechnet; 5 rote, hier noch einmal: die Aussage über alle Szenen kannte die neue Stufe nicht, die Knöpfe unter „Genießen“ standen in zwei Zeilen, eine Prachtlibelle saß beim ersten Bild 3,0 cm vom Halm
+# natur-v47: die drei Filme je Bereich (Spieler, Einführung, „Was ist neu?“), die Stufe „Ideen“ in der Fertigung mit ihren Szenen, der Griff ums Brett, Insekten, die Startadresse; Essen mit Löffel und Gabel
+# Lauf 51924736087 (0eae1585c) hat alle 28 Themen gerechnet, 23 grün; hier noch einmal, was rot war (die Aussage über alle Szenen kannte die Stufe „Ideen“ nicht, Knöpfe in zwei Zeilen, eine Prachtlibelle beim ersten Bild 3,0 cm vom Halm) und was seitdem anders ist (gg_korb.js, die Karte der Einführung)
 natur_einfuehrung
-natur_menue:fenster
 natur_fertigung:zusehen_a
 natur_fertigung:zusehen_b
 natur_fertigung:zusehen_c
 natur_insekten_abend
+natur_ernte:korb
+natur_ernte:kuechen
+natur_ernte:vorrat,feuer
+natur_verweilen
+garten_bestand

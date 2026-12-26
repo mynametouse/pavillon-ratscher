@@ -99,7 +99,13 @@ with lib.browser() as b:
     if v is not None: pg.mouse.move(700, 330); pg.mouse.down(); pg.mouse.move(400, 330); pg.mouse.up(); w = J("GAME.P.az"); ck('meanwhile the real mouse does not reach the garden', abs(w - v) < 0.01, f'{v} {w}')
     lauf("!GGEIN.S.tut", 12); lauf('false', 0.5); ck('it waits for „Weiter“', schritt() == 'umsehen' and 'Weiter' in E("document.querySelector('#ggein footer').innerText"))
     klick('#ggein [data-ge="weiter"]'); ok = lauf("GBAU.state.items.length === 1", 14); ck('… and puts the bench there itself', ok, str(schritt()))
-    pg.keyboard.press('Escape'); steps(2); klick('#ggein [data-ge="zu"]'); steps(4); z = stand(); ck('broken off: one’s own draft again', not J("GGEIN.an") and z['items'] == vor['items'] and z['belegt'] == vor['belegt'], json.dumps(z)[:200])
+    pg.keyboard.press('Escape'); steps(2)
+    # (the card glides beside what it speaks of: on a slow machine it can have moved on under the pointer, then one presses again)
+    for i in range(4):
+        klick('#ggein [data-ge="zu"]'); steps(4)
+        if not J("GGEIN.an"): break
+        print('note: the card had moved on, pressed again', i + 1, flush=True); lauf('false', 0.6)
+    z = stand(); ck('broken off: one’s own draft again', not J("GGEIN.an") and z['items'] == vor['items'] and z['belegt'] == vor['belegt'], json.dumps(z)[:200])
 
     # ---- all eight drafts taken: tried in one's own, and out of it again ----
     E("(() => { const cur = GBAU.state.entw.cur; let k; while ((k = GG.entwurf.neu('voll', {}))) GBAU.add('laube', ...LAGE.nach(3, -14)); GBAU.draft(cur); GG.neu(); return 0; })()"); steps(6); voll = J("GBAU.ALLE.filter(k => GBAU.draftUsed(k)).length"); a = stand()

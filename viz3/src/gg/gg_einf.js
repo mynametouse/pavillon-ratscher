@@ -217,11 +217,16 @@ export const GGEIN = (() => {
       k =
         `<button type="button" class="ge-leise" data-ge="${S.tut ? 'halt' : 'du'}" title="Der Planer macht diesen Schritt vor">${S.tut ? 'Ich mache es selbst' : 'Mach du'}${fest ? ' <kbd>Enter</kbd>' : ''}</button>` +
         (wt ? `<button type="button" class="gg-btn pri" data-ge="weiter">${esc(wt)}</button>` : '');
-    const h =
-      `<header><span class="ge-n">${esc(RN.LEKTION[S.k].name)} · ${S.i + 1} von ${n}</span><button type="button" class="gg-sq sm" data-ge="zu" title="Einführung beenden" aria-label="Einführung beenden"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button></header>` +
-      `<h3 id="ge-t">${esc(s.titel)}</h3><p id="ge-s" aria-live="polite">${satz}</p><footer>${K && K.length > 1 ? '' : `<span class="ge-punkte" aria-hidden="true">${S.L.map((_, i) => `<i class="${i < S.i ? 'war' : i === S.i ? 'ist' : ''}"></i>`).join('')}</span>`}${k}</footer>`;
+    // (the head with its button to leave stays as it is: written anew between press and release, it would lose the click)
+    if (!el.karte.firstChild)
+      el.karte.innerHTML =
+        '<header><span class="ge-n"></span><button type="button" class="gg-sq sm" data-ge="zu" title="Einführung beenden" aria-label="Einführung beenden"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button></header><div class="ge-r"></div>';
+    const kopf = `${RN.LEKTION[S.k].name} · ${S.i + 1} von ${n}`,
+      nr = el.karte.querySelector('.ge-n');
+    if (nr.textContent !== kopf) nr.textContent = kopf;
+    const h = `<h3 id="ge-t">${esc(s.titel)}</h3><p id="ge-s" aria-live="polite">${satz}</p><footer>${K && K.length > 1 ? '' : `<span class="ge-punkte" aria-hidden="true">${S.L.map((_, i) => `<i class="${i < S.i ? 'war' : i === S.i ? 'ist' : ''}"></i>`).join('')}</span>`}${k}</footer>`;
     if (h === S.html) return;
-    S.html = el.karte.innerHTML = h;
+    S.html = el.karte.querySelector('.ge-r').innerHTML = h;
   }
   function lege() {
     const s = schritt(),

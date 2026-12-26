@@ -369,7 +369,7 @@ export const GGERNTEKUECHE = (() => {
       .addScaledVector(AUF, -0.46)
       .addScaledVector(_r, sd === 'R' ? 0.27 : -0.27)
       .addScaledVector(_f, 0.34);
-  function hand(sd, p, pose) {
+  function hand(sd, p, pose, daumen) {
     const z = v3()
       .copy(cam.position)
       .addScaledVector(AUF, -0.32)
@@ -379,9 +379,11 @@ export const GGERNTEKUECHE = (() => {
     HAND[sd] = {
       p: p.clone(),
       z,
-      y: v3()
-        .copy(AUF)
-        .addScaledVector(_r, sd === 'R' ? -0.35 : 0.35),
+      y: daumen
+        ? daumen.clone()
+        : v3()
+            .copy(AUF)
+            .addScaledVector(_r, sd === 'R' ? -0.35 : 0.35),
       pose,
     };
   }

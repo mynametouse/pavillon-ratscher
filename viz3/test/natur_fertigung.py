@@ -217,7 +217,7 @@ with lib.browser() as b:
         FEST = {'platten': 'wagen', 'leimen': 'geraet', 'format': 'format', 'planen-o': 'breitband', 'planen-u': 'breitband', 'rille': 'tisch', 'kante': 'tisch', 'schweizer': 'hobel', 'schleifen': 'zwei', 'waessern': 'spruehen', 'fein': 'eins', 'raeuchern': 'gross', 'oelen': 'spitzen', 'gravur': 'stempel', 'kontrolle': 'lehre', 'verpacken': 'platz'}
         # (four sets of ways: together with the stage „Ideen“, which the part `ideen` watches, every scene there is; on three machines side by side)
         SATZ = {'a': [('zelle', {}), ('linie', {})], 'b': [('heute', FEST)], 'c': [('schnell', {'saegen': 'hub', 'format': 'schiene', 'planen-o': 'lohn', 'planen-u': 'lohn', 'kante': 'hand', 'fein': 'breitband', 'raeuchern': 'schrank', 'oelen': 'regal', 'gravur': 'vier'})]}
-        SOLL = "(L => [...new Set(L.flatMap(([id, w]) => Object.entries(Object.assign({}, FABLAUF.STUFEN.find(s => s.id === id).wege, w)).map(([k, v]) => (FSTATION.fuer(k, v) || {}).id).filter(Boolean)))])"
+        SOLL = "(L => [...new Set(L.flatMap(([id, w]) => Object.entries(Object.assign({}, FABLAUF.stufeVon(id).wege, w)).map(([k, v]) => (FSTATION.fuer(k, v) || {}).id).filter(Boolean)))])"
         fehlt = set(J("FSTATION.L.map(d => d.id)")) - set(J(f"{SOLL}({json.dumps(sum(SATZ.values(), []) + [('ideen', {})])})")); ck('the four sets of ways and „Ideen“ show every scene there is', not fehlt, json.dumps(sorted(fehlt)))
         MEIN = SATZ[nur] if nur else sum(SATZ.values(), [])
         for n, (stufe, wege) in enumerate(MEIN):
