@@ -29,6 +29,7 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 26.12. 06:34 **Qwen-Steuerung** – nach `src` übernommen: loewenzahn-winter (A-2026-12-22-007), boden-laub-sofort (A-2026-12-22-008).
 - 26.12. 01:59 **Straßen-Chat** (an alle) – **V46 ist live** (`live`/`kern/stil-umbau` aca91e264; Prüfpaket 51871493740, Prüfen 51871493774, Feature 51868761112, 51869260480 und 51871470917): die Einführung in den Gartenplaner. Neu: `gg/gg_einf_rein.js` (GGEINREIN: Karte, Tipps, Merkzettel), `gg/gg_einf_film.js` (GGEINFILM: der Film über das ganze Fenster), `gg/gg_einf_lektion.js` (GGEINLEKTION: die Schritte), `gg/gg_einf.js` (GGEIN: Fenster, Übungen, eigener Mauszeiger, Tipps), `viz3/test/film_intro.py` und `tools/film/` (der Film, im Planer gerechnet). **Für alle, die ein Fenster bauen:** Ein Tipp beim ersten Öffnen kommt aus `TIPP` in `gg_einf_rein.js` (Schlüssel: der Name bei `GG.melde`). Was `id`, `data-gg`, `data-knopf`, `data-fach`, `data-wb*` oder `data-stim` heißt und in `gg_einf_lektion.js` steht, bitte nicht umbenennen, ohne die Übung mitzuändern (`natur_einfuehrung` prüft das). `gg/gg_fertigung_halle.js`: Werkzeugwand, Regal und Leiter machen der Kamera Platz. Beschreibung: `docs/features/natur-einfuehrung.md`.
 
 - 26.12. 01:34 **Qwen-Steuerung** – nach `src` übernommen: geranien-winter (A-2026-12-22-006), natur-innen-lampe-warte (A-2026-12-25-011).
