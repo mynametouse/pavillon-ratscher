@@ -1,0 +1,17 @@
+film_lang:g_flug
+film_lang:g_duft,g_biene
+film_lang:g_tafel
+film_lang:g_ecke
+film_lang:g_wald
+film_lang:g_lauch,g_sonne
+film_lang:g_tank,g_ofen
+film_lang:g_abend
+film_lang:e_weg/0-179
+film_lang:e_weg/180-359
+film_lang:e_tuer,e_laterne
+film_lang:e_bank
+film_lang:e_matte
+film_lang:e_tomate
+film_lang:e_kraut,e_waschen
+film_lang:e_schneiden,e_ruehren
+film_lang:e_teller

@@ -349,8 +349,9 @@ export const MODUS = (() => {
     box.querySelector('span').textContent = was + (f && !was.includes('%') ? ` (${Math.round(f * 100)} %)` : '');
   }
   // natur-einfuehrung: the film over the start page (gg/gg_einf_film.js); afterwards into the garden, or back to the choice
-  function kinoAn() {
+  function kinoAn(film) {
     GGEINFILM.spiele({
+      film, // (?film=garten, werkstatt, geniessen: one of the longer ones)
       wege: [
         ['garten', 'Garten planen', 'Der Garten von heute steht schon da'],
         ['wahl', 'Zur Auswahl', 'Alle Modi auf einen Blick'],
@@ -429,7 +430,7 @@ export const MODUS = (() => {
   U.passive = !!navigator.webdriver && !want;
   if (!skip) openPicker(false);
   // natur-einfuehrung: a link that begins with the film (?film), for whoever sees the garden for the first time
-  if (!skip && QS.has('film')) kinoAn();
+  if (!skip && QS.has('film')) kinoAn(QS.get('film'));
   const iv = setInterval(() => {
     if (U.open && !U.ingame) loadState();
     if (!LOAD.ready) return;

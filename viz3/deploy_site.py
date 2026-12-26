@@ -25,7 +25,7 @@ HEAD = ('<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<met
 SKIP = {'index.html', 'pavillon-ratscher.html', 'app.js', '_files.json', '_pub.json'}
 os.makedirs(OUT, exist_ok=True)
 # replace the site's content (keep .git and the published plan of the owner, plan.json, which the page itself writes)
-KEEP = set() if SUB else {'.git', 'plan.json', 'vorschau', 'welt-test', 'tex2'}   # a pending preview, the world test tiles and the KTX2 textures (texturen-ktx2.yml) survive a deploy
+KEEP = set() if SUB else {'.git', 'plan.json', 'vorschau', 'welt-test', 'tex2', 'filme'}   # a pending preview, the world test tiles, the KTX2 textures (texturen-ktx2.yml) and the longer films (branch filme, live.yml) survive a deploy
 for name in os.listdir(OUT):
     if name in KEEP: continue
     p = os.path.join(OUT, name); shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
