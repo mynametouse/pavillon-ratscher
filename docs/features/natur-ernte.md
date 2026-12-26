@@ -67,7 +67,8 @@ Beerenquark, dazu gibt es Salat, Suppe, Eintopf, Gemüsepfanne, Ofengemüse, Pel
 Pfanne, Schüssel oder Ofen, rührt um und richtet an; Q überspringt das Zuschauen.
 
 **Essen.** Der Teller steht fertig auf der Platte. **E** nimmt ihn, dann hinaustragen, mit **Q** auf den Gartentisch stellen, **E** setzt dich dazu und isst. Wer
-am Tisch sitzt oder daneben steht, isst mit. Leere Teller räumt E ab.
+am Tisch sitzt oder daneben steht, isst mit. Leere Teller räumt E ab. Seit V47 nimmt die rechte Hand den Löffel oder die Gabel vom Rand des Tellers, führt vier Bissen zum Mund
+und legt das Besteck zurück (`gg_korb.js`, `iss()`; was wozu gehört: `GPTELLER.besteck`; die Haltung: `GGKORB.EL`); die linke liegt neben dem Teller.
 
 **Welche Küchen:** der Bungalow (die Arbeitsplatte neben der Spüle), der Wohnwagen im Carport, jede „Kleine Küche“ aus der Bibliothek und jede Außenküche mit Kochstelle.
 Einen Ofen für Ofengemüse und Kuchen hat nur der Bungalow. Im Holzhaus steht heute keine Küche.

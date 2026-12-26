@@ -75,6 +75,9 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggtop.e6 [data-gg="uhr"]{display:none}
 
 /* ---- the library ---- */
+/* (a stroke that begins on one of the bars must not mark their words like a text) */
+#ggtop,#ggbib,#gghebel{-webkit-user-select:none;user-select:none}
+#ggtop input,#ggbib input{-webkit-user-select:text;user-select:text}
 #ggbib{position:absolute;z-index:6;top:72px;left:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 74px);width:300px;display:flex;flex-direction:column;gap:9px;padding:12px;overflow:hidden}
 #ggbib .gg-bh{display:flex;gap:8px;align-items:center}
 #ggbib .gg-such{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:34px;padding:0 9px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld);color:var(--muted)}

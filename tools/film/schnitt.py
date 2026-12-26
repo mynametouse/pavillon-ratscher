@@ -161,11 +161,12 @@ def ton(quellen, aus):
     for f, *_ in da: E += ['-stream_loop', '-1', '-i', q(f)]
     F.append(f"[0:a]aformat=sample_rates=48000:channel_layouts=mono,highpass=f=70,acompressor=threshold=-20dB:ratio=2.2:attack=8:release=140:makeup=1.6,asplit={len(STIMME)}" + ''.join(f'[v{i}]' for i in range(len(STIMME))))
     for i, (a, b, t) in enumerate(STIMME): F.append(f'[v{i}]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={b - a - 0.09:.3f}:d=0.09,adelay={round(t * 1000)}:all=1[w{i}]')
-    F.append(''.join(f'[w{i}]' for i in range(len(STIMME))) + f'amix=inputs={len(STIMME)}:normalize=0,apad=whole_dur=80.4,aformat=channel_layouts=stereo,asplit=2[sprache][seite]')
-    F.append('[1:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:80.4,afade=t=in:d=0.6,afade=t=out:st=75.6:d=4.6,volume=0.58[m0];[m0][seite]sidechaincompress=threshold=0.025:ratio=3:attack=90:release=800:makeup=1[musik]')
+    F.append(''.join(f'[w{i}]' for i in range(len(STIMME))) + f'amix=inputs={len(STIMME)}:normalize=0,apad=whole_dur=80.4,aformat=channel_layouts=stereo[sprache]')
+    F.append('[1:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:80.4,afade=t=in:d=0.6,afade=t=out:st=75.6:d=4.6,volume=0.58,apad=whole_dur=80.4[musik]')
     for i, (f, a, b, laut) in enumerate(da): F.append(f'[{i + 2}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:{b - a:.2f},afade=t=in:d=1.4,afade=t=out:st={b - a - 1.8:.2f}:d=1.8,volume={laut},adelay={round(a * 1000)}:all=1[n{i}]')
-    F.append('[sprache][musik]' + ''.join(f'[n{i}]' for i in range(len(da))) + f'amix=inputs={2 + len(da)}:normalize=0,atrim=0:80.4,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[aus]')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', *E, '-filter_complex', ';'.join(F), '-map', '[aus]', aus], check=True)
+    F.append(''.join(f'[n{i}]' for i in range(len(da))) + f'amix=inputs={len(da)}:normalize=0,apad=whole_dur=80.4[natur]')
+    from mischen import mische
+    mische(E, F, ('sprache', 'musik', 'natur'), [(t, t + b - a) for a, b, t in STIMME], 80.4, aus)
 
 
 def main():

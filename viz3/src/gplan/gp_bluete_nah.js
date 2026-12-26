@@ -57,6 +57,9 @@ export const GPBLNAH = (() => {
     im.userData.noMerge = true;
     return im;
   }
+  // Is the whole list still on its way to the graphics card? Then no part of it may be named, or that part alone would go there and the blossoms of the
+  // garden before would keep floating in the air (26.12.2026: seen when a finished garden was changed for another).
+  let voll = true;
   // the simple bunches of plant p: there, or not (its own flowers stand)
   function einfach(p, da) {
     const a = fern.instanceMatrix;
@@ -68,7 +71,7 @@ export const GPBLNAH = (() => {
         M.compose(O.set(x, y, z), Q.setFromAxisAngle(AUF, ((p.i0 + i) * 2.4) % 6.283), G3.set(q, q * p.f, q))
       );
     }
-    a.addUpdateRange(p.i0 * 16, p.L.length * 16);
+    if (!voll) a.addUpdateRange(p.i0 * 16, p.L.length * 16);
     a.needsUpdate = true;
   }
   const zeigt = (p, an) => {
@@ -135,15 +138,16 @@ export const GPBLNAH = (() => {
       }
       fern = instanzen(FORM || (FORM = netz(GPBLFORM.strauss())), m, Math.max(64, n * 2));
       fern.name = 'gplan: Blüten';
+      fern.instanceMatrix.onUpload(() => (voll = false));
       G.add(fern);
     }
     fern.instanceMatrix.clearUpdateRanges();
+    voll = true;
     for (const p of P) {
       F.set(p.hex);
       for (let i = 0; i < p.L.length; i++) fern.setColorAt(p.i0 + i, F);
       einfach(p, true);
     }
-    fern.instanceMatrix.clearUpdateRanges();
     fern.instanceColor.needsUpdate = true;
     fern.count = n;
     fern.visible = true;

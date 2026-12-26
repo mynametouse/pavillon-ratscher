@@ -3,7 +3,7 @@
 // oneself, a guided tour, hints by the way – for themselves, family and friends. One thing out of four:
 //   the window   GGEIN.oeffne()   the film with its picture, and for every area of the bar „Mitmachen“ and „Zeig mir“. It is there at the first visit, afterwards
 //                behind „?“, in „Werkzeuge“ and in the search
-//   the film     GGEIN.film()     gg/gg_einf_film.js
+//   the films    GGEIN.film()     gg/gg_einf_film.js – film('garten') one of the longer ones, one for every area
 //   a lesson     GGEIN.lerne('garten' | 'werkstatt' | 'geniessen', zeig?)   the steps of gg/gg_einf_lektion.js: a card beside what it speaks of, a ring round that.
 //                „Mitmachen“ goes on by itself when it is done, „Mach du“ lets the planner do one step; „Zeig mir“ does them all with a pointer of its own.
 //                What is tried in the garden lies in a draft „Übung“ and goes away again if one likes; light and view are as before
@@ -99,7 +99,7 @@ export const GGEIN = (() => {
       if (!b) return;
       const [k, w] = b.dataset.geh.split(':');
       if (k === 'zu') zuHub();
-      else if (k === 'film') film();
+      else if (k === 'film') film(w);
       else if (k === 'mach' || k === 'zeig') lerne(w, k === 'zeig');
       else if (k === 'neu') (zuHub(), window.GGNEU && window.GGNEU.zeige());
     });
@@ -217,11 +217,16 @@ export const GGEIN = (() => {
       k =
         `<button type="button" class="ge-leise" data-ge="${S.tut ? 'halt' : 'du'}" title="Der Planer macht diesen Schritt vor">${S.tut ? 'Ich mache es selbst' : 'Mach du'}${fest ? ' <kbd>Enter</kbd>' : ''}</button>` +
         (wt ? `<button type="button" class="gg-btn pri" data-ge="weiter">${esc(wt)}</button>` : '');
-    const h =
-      `<header><span class="ge-n">${esc(RN.LEKTION[S.k].name)} · ${S.i + 1} von ${n}</span><button type="button" class="gg-sq sm" data-ge="zu" title="Einführung beenden" aria-label="Einführung beenden"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button></header>` +
-      `<h3 id="ge-t">${esc(s.titel)}</h3><p id="ge-s" aria-live="polite">${satz}</p><footer>${K && K.length > 1 ? '' : `<span class="ge-punkte" aria-hidden="true">${S.L.map((_, i) => `<i class="${i < S.i ? 'war' : i === S.i ? 'ist' : ''}"></i>`).join('')}</span>`}${k}</footer>`;
+    // (the head with its button to leave stays as it is: written anew between press and release, it would lose the click)
+    if (!el.karte.firstChild)
+      el.karte.innerHTML =
+        '<header><span class="ge-n"></span><button type="button" class="gg-sq sm" data-ge="zu" title="Einführung beenden" aria-label="Einführung beenden"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></button></header><div class="ge-r"></div>';
+    const kopf = `${RN.LEKTION[S.k].name} · ${S.i + 1} von ${n}`,
+      nr = el.karte.querySelector('.ge-n');
+    if (nr.textContent !== kopf) nr.textContent = kopf;
+    const h = `<h3 id="ge-t">${esc(s.titel)}</h3><p id="ge-s" aria-live="polite">${satz}</p><footer>${K && K.length > 1 ? '' : `<span class="ge-punkte" aria-hidden="true">${S.L.map((_, i) => `<i class="${i < S.i ? 'war' : i === S.i ? 'ist' : ''}"></i>`).join('')}</span>`}${k}</footer>`;
     if (h === S.html) return;
-    S.html = el.karte.innerHTML = h;
+    S.html = el.karte.querySelector('.ge-r').innerHTML = h;
   }
   function lege() {
     const s = schritt(),
@@ -644,7 +649,7 @@ export const GGEIN = (() => {
       Object.entries(RN.LEKTION)
         .map(
           ([k, L]) =>
-            `<section class="${k === n ? 'dran' : ''}"><svg class="gg-ic" viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ZEICHEN[k]}</svg><div><h4>${esc(L.name)}${M.fertig[k] ? '<em>gemacht</em>' : `<em>${L.min} ${L.min === 1 ? 'Minute' : 'Minuten'}</em>`}</h4><p>${esc(L.satz)}</p><span><button type="button" class="gg-btn${k === n ? ' pri' : ''}" data-geh="mach:${k}">Selbst probieren</button><button type="button" class="gg-btn" data-geh="zeig:${k}">${k === 'geniessen' ? 'Rundgang ansehen' : 'Zeig mir'}</button></span></div></section>`
+            `<section class="${k === n ? 'dran' : ''}"><svg class="gg-ic" viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ZEICHEN[k]}</svg><div><h4>${esc(L.name)}${M.fertig[k] ? '<em>gemacht</em>' : `<em>${L.min} ${L.min === 1 ? 'Minute' : 'Minuten'}</em>`}</h4><p>${esc(L.satz)}</p><span><button type="button" class="gg-btn${k === n ? ' pri' : ''}" data-geh="mach:${k}">Selbst probieren</button><button type="button" class="gg-btn" data-geh="zeig:${k}">${k === 'geniessen' ? 'Rundgang' : 'Zeig mir'}</button><button type="button" class="gg-btn geh-lang" data-geh="film:${k}" title="${esc(RN.FILME[k].satz)}"><svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M5 3.200v9.600L13 8z" fill="currentColor"/></svg>Film, ${RN.minuten(RN.FILME[k].sek)}</button></span></div></section>`
         )
         .join('') +
       `</div></div><footer><label><input type="checkbox" name="tipps"${M.aus ? '' : ' checked'}> Kurze Tipps, wenn ich etwas zum ersten Mal öffne</label><span class="gg-sp"></span>${window.GGNEU ? '<button type="button" class="gg-btn" data-geh="neu">Was ist neu?</button>' : ''}<button type="button" class="gg-btn" data-geh="zu">Gleich loslegen</button></footer></div>`;
@@ -660,8 +665,9 @@ export const GGEIN = (() => {
     el.hub.hidden = true;
     return true;
   }
-  function film() {
+  function film(welcher) {
     zuHub();
+    if (RN.FILME[welcher]) return langfilm(welcher);
     return GGEINFILM.spiele({
       wege: Object.entries(RN.LEKTION).map(([k, L]) => [
         k,
@@ -671,6 +677,28 @@ export const GGEIN = (() => {
       wahl: k => {
         gesehen();
         lerne(k);
+      },
+      aus: g => {
+        if (g) gesehen();
+        oeffne();
+      },
+    });
+  }
+  // one of the longer films; when it is over one tries it, or sees the next one
+  function langfilm(id) {
+    return GGEINFILM.spiele({
+      film: id,
+      frage: 'Und jetzt ihr.',
+      wege: [
+        ['mach', 'Selbst probieren', RN.LEKTION[id].satz],
+        ...Object.entries(RN.FILME)
+          .filter(([k]) => k !== id)
+          .map(([k, F]) => ['film:' + k, 'Film: ' + F.kurz, F.satz]),
+      ],
+      wahl: k => {
+        gesehen();
+        if (k === 'mach') lerne(id);
+        else film(k.slice(5));
       },
       aus: g => {
         if (g) gesehen();

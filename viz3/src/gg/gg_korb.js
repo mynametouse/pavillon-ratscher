@@ -17,6 +17,8 @@ import { CAM3 } from '../game/player.js';
 import { ORT, P } from '../game/walkable.js';
 import { HUD } from '../game/hud.js';
 import { BLD, worldOf } from '../garden/site_base.js';
+import { GPEFORM as F } from '../gplan/gp_ernte_form.js';
+import { GPERNTE as E } from '../gplan/gp_ernte.js';
 import { GPTELLER } from '../gplan/gp_teller_form.js';
 import { GPGERICHTE } from '../gplan/gp_gerichte.js';
 import { GGABLAGE as A } from './gg_ablage.js';
@@ -43,6 +45,7 @@ export const GGKORB = (() => {
     uhr: 0,
     zug: null, // on its way: { t, d, von, nach, r0, r1, was, ende }
     kueche: null, // gg/gg_kochen.js
+    besteck: '', // what the hand eats with just now
     n: { ab: 0, auf: 0, teller: 0, gegessen: 0 },
   };
   const L = []; // the plates
@@ -89,14 +92,14 @@ export const GGKORB = (() => {
   // ---------------- a plate drawn ----------------
   const dampft = t =>
     ['suppe', 'eintopf', 'kompott', 'tee', 'pfanne', 'ofen', 'ei', 'pfannkuchen', 'pell', 'kuchen'].includes(t.g.art);
-  function male(t) {
+  function male(t, neu = false) {
     const r = round(t.rest * 8) / 8,
-      o = { g: t.g, rest: r };
+      o = { g: t.g, rest: r, ohne: !!t.ohne };
     if (!t.m) {
       t.m = B.mesh([{ ding: 'gericht', o }], 'teller');
       t.m.userData.ablage = true; // (another thing can stand beside it, not in it)
       scene.add(t.m);
-    } else if (t.mr !== r) B.setze(t.m, [{ ding: 'gericht', o }]);
+    } else if (neu || t.mr !== r) B.setze(t.m, [{ ding: 'gericht', o }]);
     t.mr = r;
     stell(t);
     markDirty(true);
@@ -508,69 +511,207 @@ export const GGKORB = (() => {
       KU.B.platz(x, y, eye, (a * 180) / PI, (Math.atan2(t.z - eye, d + 0.12) * 180) / PI);
     }
     essen = t;
-    const los = () => {
-      const N = t.g.art === 'kuchen' ? 3 : 5,
-        r0 = t.rest,
-        ziel = t.g.art === 'kuchen' ? max(0, r0 - 0.125) : 0,
-        T = [];
-      const wo = () => (t.hand ? handPlatz().p : v3(t.x, t.z, -t.y)),
-        mund = () => cam.position.clone().addScaledVector(AUF, -0.14).addScaledVector(_f, 0.13);
-      // the eyes go to the plate and stay there (sitting down turns them to the table first, game/play.js)
-      const schauHin = dt => {
-        const w = wo(),
-          s = PLAY.seat,
-          dx = w.x - (s ? s.x : P.x),
-          dy = -w.z - (s ? s.y : P.y),
-          dz = w.y - (s ? s.eye : P.feet + (P.eyeH || 1.62)),
-          k = 1 - Math.exp(-dt * 5);
-        let e = (Math.atan2(dx, dy) * 180) / PI - P.yaw;
-        e = ((((e + 180) % 360) + 360) % 360) - 180;
-        P.yaw += e * k;
-        P.pitch += (max(-62, (Math.atan2(dz, max(0.3, hypot(dx, dy))) * 180) / PI) + 6 - P.pitch) * k;
-      };
-      T.push({ d: 0.9, lauf: (k, dt) => schauHin(dt) });
-      for (let i = 0; i < N; i++)
-        T.push({
-          d: 1.25,
-          lauf(k, dt) {
-            schauHin(dt);
-            richtung();
-            const a = wo();
-            a.y +=
-              t.g.art === 'suppe' || t.g.art === 'eintopf' || t.g.art === 'kompott' || t.g.art === 'quark'
-                ? 0.055
-                : 0.03;
-            a.addScaledVector(_r, 0.02);
-            const b = mund(),
-              p = v3();
-            if (k < 0.25) p.lerpVectors(i ? b : KU.B.ruhe('R'), a, glatt(k / 0.25));
-            else if (k < 0.42) p.copy(a).y += 0.01 * sin(k * 40);
-            else p.lerpVectors(a, b, glatt((k - 0.42) / 0.58));
-            KU.B.hand('R', p, 'grip');
-            if (dampft(t) && t.heiss > 0 && Math.random() < 0.05) KU.B.dampfe(wo(), 1, 0.4);
-          },
-          aus() {
-            t.rest = r0 + ((ziel - r0) * (i + 1)) / N;
-            if (N - 1 === i) t.rest = ziel;
-            male(t);
-            klirr(0.35);
-          },
-        });
-      KU.B.spiele(T, () => {
-        essen = null;
-        KU.B.auf();
-        t.rest = max(0, ziel);
-        male(t);
-        S.n.gegessen++;
-        speichere();
-        const wer = mitesser(t);
-        PLAY.think(wer || t.g.wort || SATZ[t.g.art] || 'Das war gut.', 4200);
-        KERN.emit('ernte:gegessen', { id: t.g.art, name: t.g.name, mit: !!wer });
-      });
+    const N = t.g.art === 'kuchen' ? 3 : 4,
+      r0 = t.rest,
+      ziel = t.g.art === 'kuchen' ? max(0, r0 - 0.125) : 0,
+      T = [],
+      B1 = GPTELLER.besteck(t.g),
+      nass = !!B1 && B1.ding === 'loeffel',
+      // the tool's length from its tip to the middle of the fist; a bare hand holds the piece itself
+      lang = B1 ? EL.lang : 0.035;
+    const wo = () => (t.hand ? handPlatz().p : v3(t.x, t.z, -t.y));
+    // the eyes go to the plate and stay there (sitting down turns them to the table first, game/play.js)
+    const schauHin = dt => {
+      const w = wo(),
+        s = PLAY.seat,
+        dx = w.x - (s ? s.x : P.x),
+        dy = -w.z - (s ? s.y : P.y),
+        dz = w.y - (s ? s.eye : P.feet + (P.eyeH || 1.62)),
+        k = 1 - Math.exp(-dt * 5);
+      let e = (Math.atan2(dx, dy) * 180) / PI - P.yaw;
+      e = ((((e + 180) % 360) + 360) % 360) - 180;
+      P.yaw += e * k;
+      P.pitch += (max(-62, (Math.atan2(dz, max(0.3, hypot(dx, dy))) * 180) / PI) + 6 - P.pitch) * k;
     };
-    los();
+    // the tip of the tool and the way from it to the hand: in the food, before the mouth (below the picture), on the rim, at rest
+    const cf = v3(),
+      ch = v3(),
+      lage = {
+        teller: i => {
+          const p = wo();
+          p.y += nass ? 0.043 : 0.024;
+          p.addScaledVector(_r, [0.014, -0.016, 0.006, -0.01][i % 4]).addScaledVector(
+            _f,
+            [0.004, 0.012, -0.014, 0][i % 4]
+          );
+          return [
+            p,
+            v3().addScaledVector(_r, EL.D0[0]).addScaledVector(_f, EL.D0[1]).addScaledVector(AUF, EL.D0[2]).normalize(),
+          ];
+        },
+        mund: () => {
+          cf.set(0, 0, -1).applyQuaternion(cam.quaternion);
+          ch.set(0, 1, 0).applyQuaternion(cam.quaternion);
+          return [
+            cam.position.clone().addScaledVector(cf, 0.06).addScaledVector(ch, -0.1),
+            v3().addScaledVector(_r, EL.D1[0]).addScaledVector(cf, EL.D1[1]).addScaledVector(ch, EL.D1[2]).normalize(),
+          ];
+        },
+        rand: () => {
+          const p = wo().addScaledVector(_r, 0.105).addScaledVector(_f, 0.075);
+          p.y += 0.03;
+          return [p, v3().addScaledVector(_f, -1).addScaledVector(AUF, 0.12).normalize()];
+        },
+        ruhe: () => {
+          const h = KU.B.ruhe('R'),
+            d = v3().addScaledVector(_r, 0.5).addScaledVector(_f, -0.8).normalize();
+          return [h.addScaledVector(d, -lang), d];
+        },
+      };
+    // what the hand holds: the tool, and on it the mouthful
+    let W = null;
+    const ohne = an => {
+      if (!B1 || !B1.liegt || !!t.ohne === an) return;
+      t.ohne = an;
+      male(t, true);
+    };
+    const nimm = () => {
+      if (W || !B1) return;
+      W = new THREE.Group();
+      W.matrixAutoUpdate = false;
+      W.add(B.mesh([{ ding: B1.ding, o: {}, M: nass ? F.um.y(PI) : F.an(0, 0, 0) }], 'besteck'));
+      const sorten = (t.g.S || []).filter(q => E.SORTEN[q] && !E.SORTEN[q].bund);
+      W.bissen = B.mesh(
+        [
+          {
+            ding: 'schnitze',
+            o: {
+              S: sorten.length ? sorten : ['zucchini', 'moehre'],
+              n: nass ? 5 : 2,
+              r: nass ? 0.026 : 0.01,
+              hauf: 0.01,
+              braun: 0.2,
+              k: 3,
+            },
+            M: F.reihe(F.an(0, nass ? 0.004 : 0.006, nass ? -0.068 : -0.076), F.gross(0.42)),
+          },
+        ],
+        'bissen'
+      );
+      W.bissen.visible = false;
+      W.add(W.bissen);
+      scene.add(W);
+      if (B1.liegt) klirr(0.3);
+      ohne(true);
+      S.besteck = B1.ding;
+    };
+    const lass = () => {
+      if (!W) return;
+      W.removeFromParent();
+      for (const m of W.children) m.geometry.dispose();
+      W = null;
+      S.besteck = '';
+    };
+    const X = v3(),
+      Y = v3();
+    // the hand between two of those places (u 0 … 1), over a small arc
+    const halte = (a, b, u, bogen = 0) => {
+      const tip = a[0].clone().lerp(b[0], u),
+        D = a[1].clone().lerp(b[1], u).normalize();
+      tip.y += sin(u * PI) * bogen;
+      const h = tip.clone().addScaledVector(D, lang);
+      if (W) {
+        X.crossVectors(AUF, D).normalize();
+        Y.crossVectors(D, X);
+        W.matrix.makeBasis(X, Y, D).setPosition(tip.addScaledVector(D, nass ? 0.078 : 0.086));
+        W.matrixWorldNeedsUpdate = true;
+      }
+      KU.B.hand(
+        'R',
+        h,
+        'grip',
+        v3().addScaledVector(D, -EL.H[0]).addScaledVector(AUF, EL.H[1]).addScaledVector(_r, EL.H[2])
+      );
+      // the left one: beside the plate, or it holds it
+      const l = wo()
+        .addScaledVector(_r, -GPTELLER.mass(t.g)[0] * (t.hand ? 0.85 : 1.3))
+        .addScaledVector(_f, t.hand ? 0 : -0.1);
+      l.y += t.hand ? 0 : 0.03;
+      KU.B.hand('L', l, t.hand ? 'grip' : 'relax');
+    };
+    T.push({ d: 0.7, lauf: (k, dt) => (schauHin(dt), richtung()) });
+    if (B1 && B1.liegt)
+      T.push({
+        d: 0.8,
+        lauf(k, dt) {
+          schauHin(dt);
+          richtung();
+          if (k > 0.72) nimm();
+          halte(lage.ruhe(), lage.rand(), glatt(min(1, k / 0.72)), 0.03);
+        },
+        aus: nimm,
+      });
+    for (let i = 0; i < N; i++)
+      T.push({
+        d: 1.8,
+        an: nimm,
+        lauf(k, dt) {
+          schauHin(dt);
+          richtung();
+          const da = lage.teller(i),
+            mund = lage.mund();
+          if (k < 0.3) halte(i ? mund : B1 && B1.liegt ? lage.rand() : lage.ruhe(), da, glatt(k / 0.3), 0.03);
+          else if (k < 0.46) {
+            const w = (k - 0.3) / 0.16;
+            da[0].addScaledVector(_f, 0.014 * sin(w * PI * 2)).y -= 0.008 * sin(w * PI);
+            halte(da, da, 0);
+          } else halte(da, mund, glatt(min(1, (k - 0.46) / 0.42)), 0.02);
+          if (W) W.bissen.visible = k > 0.38 && k < 0.92;
+          if (dampft(t) && t.heiss > 0 && Math.random() < 0.05) KU.B.dampfe(wo(), 1, 0.4);
+        },
+        aus() {
+          t.rest = r0 + ((ziel - r0) * (i + 1)) / N;
+          if (N - 1 === i) t.rest = ziel;
+          male(t);
+          klirr(0.35);
+        },
+      });
+    // the tool goes back onto the rim
+    T.push({
+      d: 0.7,
+      lauf(k, dt) {
+        schauHin(dt);
+        richtung();
+        const r = B1 && B1.liegt ? lage.rand() : lage.ruhe();
+        if (W) W.bissen.visible = false;
+        if (k < 0.7) halte(lage.mund(), r, glatt(k / 0.7), 0.02);
+        else {
+          if (W) {
+            lass();
+            ohne(false);
+            if (B1.liegt) klirr(0.25);
+          }
+          halte(r, lage.ruhe(), glatt((k - 0.7) / 0.3));
+        }
+      },
+    });
+    KU.B.spiele(T, () => {
+      essen = null;
+      lass();
+      ohne(false);
+      KU.B.auf();
+      t.rest = max(0, ziel);
+      male(t);
+      S.n.gegessen++;
+      speichere();
+      const wer = mitesser(t);
+      PLAY.think(wer || t.g.wort || SATZ[t.g.art] || 'Das war gut.', 4200);
+      KERN.emit('ernte:gegessen', { id: t.g.art, name: t.g.name, mit: !!wer });
+    });
     return true;
   }
+  // from the tip to the hand (right, forward, up): in the food; before the mouth in the picture's own directions; the side of the thumb (against the tool, up, right)
+  const EL = { lang: 0.125, D0: [0.72, -0.42, 0.55], D1: [0.9, 0.3, -0.3], H: [0.8, 0.5, 0] };
   const SATZ = {
     suppe: 'Das wärmt bis in die Zehen.',
     eintopf: 'Das wärmt bis in die Zehen.',
@@ -814,6 +955,7 @@ export const GGKORB = (() => {
     S,
     L,
     KORB,
+    EL,
     ab,
     korbNehmen,
     teller,

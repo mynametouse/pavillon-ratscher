@@ -86,3 +86,11 @@ test('a lesson leaves out what has nothing to do here', () => {
   assert.deepEqual([E.weiter(L, -1, geht), E.weiter(L, 0, geht), E.weiter(L, 2, geht)], [0, 2, -1]);
   assert.deepEqual(Object.keys(E.LEKTION), ['garten', 'werkstatt', 'geniessen']);
 });
+test('every area has its film: four minutes, a word about it, its music named', () => {
+  assert.deepEqual(Object.keys(E.FILME), Object.keys(E.LEKTION));
+  for (const [k, F] of Object.entries(E.FILME)) {
+    assert.ok(F.sek > 200 && F.sek < 330, k);
+    assert.equal(E.minuten(F.sek), '4 min');
+    assert.ok(F.name && F.kurz && F.musik && F.satz.length <= 60 && !/[–—]/.test(F.satz), k);
+  }
+});

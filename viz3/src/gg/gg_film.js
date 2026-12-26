@@ -17,7 +17,9 @@ export const GGFILM = (() => {
   const G = GGRUNDGANG.S;
   // switched off (V25b, 23.12.2026): no browser has yet been seen to write it to the end – twice in the tests there was no file after seven minutes. The button at the end
   // of the walk goes with it (gg/gg_rundgang.js). Once it is proven: typeof VideoEncoder === 'function' && typeof VideoFrame === 'function'
-  const kann = () => false;
+  // ?filmprobe=1 switches it on for one visit: that is how it is seen through on a real machine first (V47, 26.12.2026)
+  const PROBE = /[?&]filmprobe\b/.test(window.location ? window.location.search : '');
+  const kann = () => PROBE && typeof VideoEncoder === 'function' && typeof VideoFrame === 'function';
   // the numbers of ITU-T H.273 for what the encoder names
   const FARBE = { bt709: 1, bt470bg: 5, smpte170m: 6, 'iec61966-2-1': 13, bt2020: 9, 'bt2020-ncl': 9 };
   const sst = (a, b, x) => {

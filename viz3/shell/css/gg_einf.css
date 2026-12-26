@@ -50,6 +50,7 @@ body[data-ggein]:not([data-ggein=""]) #gghin{visibility:hidden}
 #ggeinhub .geh-film span{position:absolute;left:18px;right:18px;bottom:15px;z-index:1;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #ggeinhub .geh-film b{display:block;font:600 21px/1.2 var(--f-display)}
 #ggeinhub .geh-film small{font-size:13.5px;opacity:.94}
+#ggeinhub .geh-lang{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 #ggeinhub .geh-l{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
 #ggeinhub section{display:flex;gap:12px;padding:11px 13px 12px;border:1px solid var(--line);border-radius:13px;background:var(--gg-feld)}
 #ggeinhub section.dran{border-color:var(--larch);box-shadow:0 0 0 1px var(--larch)}
@@ -58,7 +59,8 @@ body[data-ggein]:not([data-ggein=""]) #gghin{visibility:hidden}
 #ggeinhub h4{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0;font:700 16px/1.25 var(--f-display)}
 #ggeinhub h4 em{font:500 11.5px/1.2 var(--f-body);font-style:normal;color:var(--muted);white-space:nowrap}
 #ggeinhub section p{margin:2px 0 9px;color:var(--muted);text-wrap:pretty}
-#ggeinhub section span{display:flex;gap:7px;flex-wrap:wrap}
+#ggeinhub section span{display:flex;gap:6px;flex-wrap:wrap}
+#ggeinhub section .gg-btn{padding:0 10px}
 #ggeinhub footer{display:flex;align-items:center;gap:10px;margin-top:14px}
 #ggeinhub footer label{display:inline-flex;align-items:center;gap:7px;color:var(--muted);cursor:pointer}
 #ggeinhub footer input{accent-color:var(--larch);width:15px;height:15px;margin:0}
@@ -85,10 +87,30 @@ body[data-ggein]:not([data-ggein=""]) #gghin{visibility:hidden}
 #ggfilm.wach .gf-weg,#ggfilm.ende .gf-weg,#ggfilm .gf-weg:focus-visible{opacity:1}
 #ggfilm .gf-leiste{position:absolute;left:50%;bottom:max(18px,3vh);display:flex;align-items:center;gap:6px;width:min(620px,86vw);padding:5px 7px;transform:translateX(-50%);border-radius:999px;background:rgba(30,25,19,.55);backdrop-filter:blur(14px) saturate(1.2);opacity:0;transition:opacity .5s ease}
 #ggfilm.wach .gf-leiste,#ggfilm .gf-leiste:focus-within{opacity:1}
-#ggfilm.ende .gf-leiste,#ggfilm.ende .gf-laut{display:none}
-#ggfilm .gf-leiste button{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none}
-#ggfilm .gf-leiste button:hover{background:rgba(255,240,212,.15)}
-#ggfilm input[type=range]{flex:1;min-width:0;height:18px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+#ggfilm.ende .gf-leiste,#ggfilm.ende .gf-laut,#ggfilm.ende .gf-kapitel{display:none}
+/* the longer films (26.12.2026): chapters over the bar, marks on it, the time, the sentences written into the picture */
+#ggfilm .gf-weg-s{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+#ggfilm .gf-marken{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none}
+#ggfilm .gf-marken i{position:absolute;width:2px;height:8px;margin:-4px 0 0 -1px;border-radius:1px;background:#0d0f0b}
+#ggfilm .gf-zeit{display:none;flex:none;min-width:74px;padding:0 4px;text-align:center;font-size:12.5px;font-variant-numeric:tabular-nums;opacity:.86}
+#ggfilm .gf-leiste [data-gf=text]{display:none}
+#ggfilm.lang .gf-leiste{width:min(820px,90vw)}
+#ggfilm.lang .gf-zeit{display:block}
+#ggfilm.lang .gf-leiste [data-gf=text]{display:grid;opacity:.62}
+#ggfilm.lang .gf-leiste [data-gf=text][aria-pressed=true]{opacity:1;color:#ffe2ab}
+#ggfilm .gf-kapitel{position:absolute;left:50%;bottom:calc(max(18px,3vh) + 56px);display:flex;justify-content:center;gap:4px;max-width:94vw;padding:4px;border-radius:999px;background:rgba(30,25,19,.5);backdrop-filter:blur(12px);transform:translateX(-50%);opacity:0;transition:opacity .5s ease}
+#ggfilm .gf-kapitel[hidden]{display:none}
+#ggfilm.wach .gf-kapitel,#ggfilm .gf-kapitel:focus-within{opacity:1}
+#ggfilm .gf-kapitel button{padding:6px 13px;border:0;border-radius:999px;background:none;font-size:13px;white-space:nowrap;opacity:.84}
+#ggfilm .gf-kapitel button:hover{background:rgba(255,240,212,.15);opacity:1}
+#ggfilm .gf-kapitel .hier{background:rgba(255,226,171,.2);opacity:1}
+#ggfilm.text .gf-satz{left:50%;bottom:max(26px,4vh);width:auto;max-width:min(860px,84vw);height:auto;padding:5px 14px 7px;border-radius:10px;overflow:visible;clip-path:none;background:rgba(13,15,11,.6);font:500 clamp(17px,1.7vw,23px)/1.35 var(--f-body);text-align:center;transform:translateX(-50%);transition:bottom .4s ease}
+#ggfilm.text .gf-satz:empty{display:none}
+#ggfilm.text.wach .gf-satz{bottom:calc(max(18px,3vh) + 112px)}
+#ggfilm.text.ende .gf-satz{display:none}
+#ggfilm .gf-leiste button,#ggfilm .gf-leiste a{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:inherit}
+#ggfilm .gf-leiste button:hover,#ggfilm .gf-leiste a:hover{background:rgba(255,240,212,.15)}
+#ggfilm input[type=range]{flex:1;width:100%;min-width:0;height:18px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
 #ggfilm input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#ffe2ab var(--an,0%),rgba(255,240,212,.28) var(--an,0%))}
 #ggfilm input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;margin-top:-4.5px;border-radius:50%;background:#ffe2ab}
 #ggfilm input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,240,212,.28)}
@@ -105,7 +127,8 @@ body[data-ggein]:not([data-ggein=""]) #gghin{visibility:hidden}
 #ggfilm .gf-w.haupt:hover{background:#fff}
 #ggfilm .gf-w b{display:block;font:600 19px/1.2 var(--f-display)}
 #ggfilm .gf-w small{display:block;margin-top:3px;font-size:13px;opacity:.82}
-#ggfilm .gf-noch{flex:1 1 100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;border:0;background:none;opacity:.86}
+#ggfilm .gf-ende i{flex:1 1 100%;height:0}
+#ggfilm .gf-noch{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:6px 14px;border:0;background:none;color:inherit;text-decoration:none;opacity:.86}
 #ggfilm .gf-noch:hover{opacity:1}
 #ggfilm .gf-dank{position:absolute;left:0;right:0;bottom:max(14px,2.4vh);display:none;margin:0;text-align:center;font-size:12px;opacity:.72}
 #ggfilm.ende .gf-dank{display:block}

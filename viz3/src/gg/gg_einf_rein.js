@@ -3,6 +3,7 @@
 // trying it oneself, a guided tour, hints by the way – for themselves, family and friends, in short sentences. Here is what needs no page:
 //   LEKTION                the three lessons, one for every area of the bar: name, sentence, minutes
 //   FILM                   the film's chapters: from which second, what it says (also what is read out where there is no sound)
+//   FILME, filmLang(id)    the longer films, one for every area (26.12.2026): name, sentence, seconds, where they lie
 //   ok(v), stand(v)        what is remembered: lessons done, the film seen, hints given
 //   karte(F, z, k, o)      where the card stands: beside what it speaks of, never on it → { x, y, seite, pfeil }
 //   TIPP, tipp(offen, s, o)  the hints: one sentence for a window opened for the first time; which one is due
@@ -30,6 +31,32 @@ export const GGEINREIN = (() => {
     [61.7, 'Und abends geht ihr einfach hinein und setzt euch ans Feuer.'],
     [70.8, 'Planen. Bauen. Genießen. Womit fangt ihr an?'],
   ];
+  // „Ein ausführlicher Intro-Film je Bereich, gerne auch mit diversen Details wäre super!“ (Falko, 26.12.2026). They lie beside the program (branch „filme“, not in the
+  // source: tools/film/filme.py makes them); chapters and sentences come with each as <id>.json
+  const FILME = {
+    garten: {
+      name: 'Den Garten planen',
+      kurz: 'Garten planen',
+      satz: 'Wege, Beete, Häuser, Waldgarten',
+      sek: 251,
+      musik: 'Fresh Air',
+    },
+    werkstatt: {
+      name: 'Die Werkstatt',
+      kurz: 'Werkstatt',
+      satz: 'Vom Block zum Brett, und wie es schneller geht',
+      sek: 244,
+      musik: 'Wholesome',
+    },
+    geniessen: {
+      name: 'Genießen',
+      kurz: 'Genießen',
+      satz: 'Ernten, kochen, ausruhen, Abend am Feuer',
+      sek: 240,
+      musik: 'Meditation Impromptu 02',
+    },
+  };
+  const minuten = sek => Math.round(sek / 60) + ' min';
   const satz = t => {
     let s = FILM[0][1];
     for (const [a, w] of FILM) if (t >= a) s = w;
@@ -179,6 +206,8 @@ export const GGEINREIN = (() => {
   return {
     LEKTION,
     FILM,
+    FILME,
+    minuten,
     satz,
     ok,
     stand,

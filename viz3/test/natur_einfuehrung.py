@@ -54,7 +54,7 @@ with lib.browser() as b:
     ck('at the first visit the introduction opens, not the news', ok and not J("GGNEU.offen"), str(J("[GGEIN.offen, GGNEU.offen, GGEIN.neuHier]")))
     if not ok: E("GGNEU.zu(); GGEIN.oeffne(); 0")
     t = E("document.querySelector('#ggeinhub').innerText"); bild('fenster')
-    ck('it offers the film and the three areas, each to try and to be shown', all(w in t for w in ('Willkommen im Garten', 'Der Film', 'Garten', 'Werkstatt', 'Genießen')) and t.count('Selbst probieren') == 3 and 'Rundgang ansehen' in t, t[:200])
+    ck('it offers the film and the three areas, each to try and to be shown', all(w in t for w in ('Willkommen im Garten', 'Der Film', 'Garten', 'Werkstatt', 'Genießen')) and t.count('Selbst probieren') == 3 and 'Rundgang' in t and t.count('Film, 4 min') == 3, t[:200]); r = J("[...document.querySelectorAll('#ggeinhub section')].map(e => new Set([...e.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))).size)"); ck('its three buttons in one row each', r == [1, 1, 1], str(r))
     r = J("[...document.querySelectorAll('#ggeinhub .geh-k')].map(e => { const q = e.getBoundingClientRect(); return [q.left, q.top, innerWidth - q.right, innerHeight - q.bottom, e.scrollHeight - e.clientHeight]; })[0]"); ck('all of it fits his window, nothing has to be scrolled', min(r[:4]) >= 0 and r[4] <= 2, str(r))
     pg.keyboard.press('Escape'); steps(2); ck('Esc closes it', not J("GGEIN.offen"))
     klick('#gghebel [data-hilfe]'); steps(3); klick('#ggpop [data-akt="einf"]'); steps(2); ck('it is behind „?“', J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
@@ -99,7 +99,13 @@ with lib.browser() as b:
     if v is not None: pg.mouse.move(700, 330); pg.mouse.down(); pg.mouse.move(400, 330); pg.mouse.up(); w = J("GAME.P.az"); ck('meanwhile the real mouse does not reach the garden', abs(w - v) < 0.01, f'{v} {w}')
     lauf("!GGEIN.S.tut", 12); lauf('false', 0.5); ck('it waits for „Weiter“', schritt() == 'umsehen' and 'Weiter' in E("document.querySelector('#ggein footer').innerText"))
     klick('#ggein [data-ge="weiter"]'); ok = lauf("GBAU.state.items.length === 1", 14); ck('… and puts the bench there itself', ok, str(schritt()))
-    pg.keyboard.press('Escape'); steps(2); klick('#ggein [data-ge="zu"]'); steps(4); z = stand(); ck('broken off: one’s own draft again', not J("GGEIN.an") and z['items'] == vor['items'] and z['belegt'] == vor['belegt'], json.dumps(z)[:200])
+    pg.keyboard.press('Escape'); steps(2)
+    # (the card glides beside what it speaks of: on a slow machine it can have moved on under the pointer, then one presses again)
+    for i in range(4):
+        klick('#ggein [data-ge="zu"]'); steps(4)
+        if not J("GGEIN.an"): break
+        print('note: the card had moved on, pressed again', i + 1, flush=True); lauf('false', 0.6)
+    z = stand(); ck('broken off: one’s own draft again', not J("GGEIN.an") and z['items'] == vor['items'] and z['belegt'] == vor['belegt'], json.dumps(z)[:200])
 
     # ---- all eight drafts taken: tried in one's own, and out of it again ----
     E("(() => { const cur = GBAU.state.entw.cur; let k; while ((k = GG.entwurf.neu('voll', {}))) GBAU.add('laube', ...LAGE.nach(3, -14)); GBAU.draft(cur); GG.neu(); return 0; })()"); steps(6); voll = J("GBAU.ALLE.filter(k => GBAU.draftUsed(k)).length"); a = stand()
@@ -139,4 +145,16 @@ with lib.browser() as b:
     ck('the film lies over everything', r['an'] and 'film/garten.mp4' in r['src'] and r['h'] > 600, json.dumps(r)); E("GGEINFILM.ende(); 0"); pg.wait_for_timeout(300); t = E("document.querySelector('#ggfilm .gf-ende').innerText"); bild('film')
     ck('at its end one chooses where to begin', all(w in t for w in ('Garten planen', 'Werkstatt planen', 'Genießen')), t[:160])
     v = J("GAME.P.az"); pg.keyboard.press('Escape'); steps(2); ck('Esc: back in the window', not J("GGEINFILM.an") and J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
-    ck.errors(errs); ck.done()
+
+    # ---- the longer films (Falko, 26.12.2026: „Ein ausführlicher Intro Film je Bereich“): they lie beside the program on the site, here only their player is tried ----
+    E("GGEIN.oeffne(); 0"); klick('#ggeinhub [data-geh="film:werkstatt"]'); pg.wait_for_timeout(1500); r = J("({ an: GGEINFILM.an, film: GGEINFILM.S.film, src: document.querySelector('#ggfilm video').src, dank: document.querySelector('#ggfilm .gf-dank').textContent, lang: document.querySelector('#ggfilm').classList.contains('lang') })")
+    d = J("[...document.querySelectorAll('#ggfilm a[data-gf=datei]')].map(a => [a.getAttribute('href'), a.download])"); ck('it can be saved as a file with a name one can read', d and all(h.endswith('filme/werkstatt.mp4') and n == 'Die Werkstatt.mp4' for h, n in d), json.dumps(d, ensure_ascii=False))
+    ck('an area has a film of its own', r['an'] and r['film'] == 'werkstatt' and 'filme/werkstatt.mp4' in r['src'] and r['lang'] and 'Wholesome' in r['dank'] and 'elevenlabs.io' in r['dank'], json.dumps(r))
+    E("GGEINFILM.ende(); 0"); pg.wait_for_timeout(300); t = E("document.querySelector('#ggfilm .gf-ende').innerText"); ck('after it one tries it, or sees the next one', all(w in t for w in ('Selbst probieren', 'Garten planen', 'Genießen')) and 'Film: Werkstatt' not in t, t[:200])
+    pg.keyboard.press('Escape'); steps(2); ck('Esc: back in the window again', not J("GGEINFILM.an") and J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
+    # „Was ist neu?“ names them, and the ideas for the boards
+    E("GGNEU.zeige(); 0"); steps(3); t = E("(document.querySelector('#ggneu') || document.body).innerText"); bild('neu'); ck('„Was ist neu?“ has the three films and the ideas', t.count('Film: ') >= 3 and 'Neue Ideen' in t, t[:260]); E("GGNEU.zu(); 0")
+
+    # ---- a stroke that begins on a bar marks none of its words ----
+    p = mitte('#ggbib'); pg.mouse.move(p[0], p[1] + 200); pg.mouse.down(); pg.mouse.move(700, 300, steps=6); pg.mouse.up(); steps(2); t = E("String(getSelection())"); ck('a stroke that begins on a bar marks none of its words', not t.strip(), t[:80])
+    ck.errors([e for e in errs if '404' not in e]); ck.done()  # (the longer films are not here)

@@ -403,6 +403,7 @@ fert/fert_st_oel.js        # v39 scenes: bath of oil, roller, rack, spray bottle
 fert/fert_st_laser.js      # v39 scenes: branding iron, laser, camera – pure
 fert/fert_st_packen.js     # v39 scenes: checking and packing – pure
 fert/fert_st_arm.js        # v39 scenes: what the arm does by itself – pure
+fert/fert_st_idee.js       # v47 scenes: the block sanded and rounded, a groove for every cut, six boards as one face – pure
 fert/fert_typen.js         # v25-fertigung the router and its cell as things of the planner – pure (FERTIGUNG)
 fert/fert_platz.js          # v25-fertigung where the machines stand: a free place in the garden, a layout for every stage, the way of the wood – pure (FPLATZ)
 fert/fert_wege.js           # v29b every step of a board and the ways it can be done: today's, a quicker one with the same machines, new machines; five stages, proposals – pure (FWEGE)
@@ -739,6 +740,7 @@ gg/gg_fertigung_plane.js      # v42 the tarpaulin comes off the drum sander: lif
 gg/gg_fs_leim.js            # v39 drawn: panels, glue, press
 gg/gg_fs_saege.js           # v39 drawn: panel saw, circular saw on its rail, wide-belt sander
 gg/gg_fs_tisch.js           # v39 drawn: router table, plane, file, sander after the router
+gg/gg_fs_idee.js            # v47 drawn: the block sanded and rounded, a groove for every cut, six boards as one face
 gg/gg_fs_oel.js             # v39 drawn: bath of oil, roller, rack, spray bottle, smoking box and cabinet
 gg/gg_fs_laser.js           # v39 drawn: branding iron, laser, camera
 gg/gg_fs_packen.js          # v39 drawn: checking and packing

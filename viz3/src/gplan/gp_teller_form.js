@@ -926,7 +926,7 @@ export const GPTELLER = (() => {
       }
       if (rest > 0.35)
         setz(G, 'brotscheibe', reihe(M, an(-0.088, 0.016, 0.034), um.y(0.5), um.z(-0.42), gross(0.82)), { k: g.k });
-      setz(G, 'loeffel', reihe(M, an(0.103, 0.0205, 0.012), um.y(0.12), um.x(-0.05)));
+      if (!g.ohne) setz(G, 'loeffel', reihe(M, an(0.105, 0.0205, 0.0), um.y(PI + 0.06), um.x(0.05)));
     },
     pfanne(G, M, R, g, rest) {
       setz(G, 'teller', M);
@@ -945,7 +945,7 @@ export const GPTELLER = (() => {
         }
         if (g.quark && rest > 0.3) setz(G, 'quark', reihe(M, an(0.052, TE, 0.044), gross(0.85)), { k: 1 });
       }
-      gabel(G, reihe(M, an(0.107, 0.0205, 0), um.y(0.06)));
+      if (!g.ohne) gabel(G, reihe(M, an(0.107, 0.0205, 0), um.y(0.06)));
     },
     brot(G, M, R, g, rest) {
       setz(G, 'teller', M);
@@ -1003,7 +1003,7 @@ export const GPTELLER = (() => {
         if (rest > 0.6)
           zweig(G, reihe(M, an(0.026, y + 0.008, 0.022), um.y(0.9), gross(0.85)), R, (g.K || [])[0] || 'minze');
       }
-      setz(G, 'loeffel', reihe(M, an(0.103, 0.0205, 0.012), um.y(0.12), um.x(-0.05)));
+      if (!g.ohne) setz(G, 'loeffel', reihe(M, an(0.105, 0.0205, 0.0), um.y(PI + 0.06), um.x(0.05)));
     },
     salat(G, M, R, g, rest) {
       setz(G, 'salatschale', M);
@@ -1123,7 +1123,7 @@ export const GPTELLER = (() => {
           k: g.k,
           belag: 'butter',
         });
-      gabel(G, reihe(M, an(0.107, 0.0205, -0.012), um.y(0.06)));
+      if (!g.ohne) gabel(G, reihe(M, an(0.107, 0.0205, -0.012), um.y(0.06)));
     },
     pfannkuchen(G, M, R, g, rest) {
       setz(G, 'teller', M);
@@ -1184,7 +1184,7 @@ export const GPTELLER = (() => {
           );
         }
       }
-      gabel(G, reihe(M, an(0.107, 0.0205, 0), um.y(0.06)));
+      if (!g.ohne) gabel(G, reihe(M, an(0.107, 0.0205, 0), um.y(0.06)));
     },
     pell(G, M, R, g, rest) {
       setz(G, 'teller', M);
@@ -1198,7 +1198,7 @@ export const GPTELLER = (() => {
         for (const s of (g.K || []).slice(0, 2)) streue(G, mal(M, an(0.04, 0, 0.026)), R, s, 12, 0.026, TE + 0.018);
       }
       if (rest > 0.5 && ist(g.K)) zweig(G, reihe(M, an(0.03, TE + 0.001, -0.052), um.y(0.3)), R, g.K[0]);
-      gabel(G, reihe(M, an(0.107, 0.0205, 0), um.y(0.06)));
+      if (!g.ohne) gabel(G, reihe(M, an(0.107, 0.0205, 0), um.y(0.06)));
     },
     roh(G, M, R, g, rest) {
       setz(G, 'teller', M);
@@ -1321,8 +1321,20 @@ export const GPTELLER = (() => {
   F.def('gabel', [0.012, 0.01, 50, true, 0.19], (G, M) => gabel(G, M));
   F.def('gericht', [0.125, 0.08, 500], (G, M, R, o) => {
     const g = o.g || { art: 'brot', S: [], K: ['schnittlauch'], kraut: true, k: 1 };
-    (GERICHT[g.art] || GERICHT.roh)(G, M, R, g, clamp(o.rest ?? 1, 0, 1));
+    // (ohne: its spoon or fork is in somebody's hand)
+    (GERICHT[g.art] || GERICHT.roh)(G, M, R, o.ohne ? { ...g, ohne: true } : g, clamp(o.rest ?? 1, 0, 1));
   });
+  // what one eats a dish with; liegt: it lies on the rim of the plate
+  const LOEFFEL = ['suppe', 'eintopf', 'kompott', 'quark'],
+    GABEL = ['pfanne', 'ofen', 'ei', 'pfannkuchen', 'pell'],
+    besteck = g =>
+      LOEFFEL.includes(g.art)
+        ? { ding: 'loeffel', liegt: true }
+        : GABEL.includes(g.art)
+          ? { ding: 'gabel', liegt: true }
+          : g.art === 'salat' || g.art === 'kuchen'
+            ? { ding: 'gabel', liegt: false }
+            : null;
   // how much room it takes on a table: half breadths and height
   const MASS = {
     salat: [0.135, 0.135, 0.13],
@@ -1332,5 +1344,5 @@ export const GPTELLER = (() => {
   };
   const mass = g => MASS[g.art] || [0.125, 0.125, 0.08];
   void hypot;
-  return { ART, schnitz, schnitze, gruen, mass, GERICHTE: Object.keys(GERICHT) };
+  return { ART, schnitz, schnitze, gruen, mass, besteck, GERICHTE: Object.keys(GERICHT) };
 })();
