@@ -19,6 +19,8 @@ Gitarre, Vögel, Bach, Grillen und Feuer. Er entsteht im Browser und kostet nich
 - `gg/gg_rundgang_werk.js` (GGRUNDWERK) stellt jedes Bild unter dem stehenden Vorgänger auf: „Vom Block zum Brett“ (GGFBLOCK) oder die Fräse (GGFRAESE) springt eine halbe Sekunde vor die Stelle, erst wenn beide
   Leute da sind und arbeiten, wird überblendet. Die Uhr des Rundgangs führt; die Leertaste hält auch die Säge an. Danach stehen Bereich, Dach, Wände, Uhrzeit und Blick wie zuvor.
   `gg/gg_rundgang_werk_rein.js` (ohne Browser geprüft): welche Sekunden welcher Stelle, die Kameras rund um die Halle.
+- Wer arbeitet, behält seinen Kopf im Bild (`kopfHoch` in `gg/gg_fertigung_block.js`): Im Fenster „Vom Block zum Brett“ liegt unten die Leiste, dort sitzt die Arbeit höher; im Film ist da nichts, also
+  schaut die Kamera ein wenig hinauf und öffnet sich, was dann noch fehlt. Nahaufnahmen der Hände bleiben welche.
 - Test: `viz3/test/natur_film_werk.py` (ein echter Klick, jede Stelle, Ton, Pause, Ende, die Fräse), `viz3/test/unit/natur_film_werk.test.mjs`.
 
 ## Was gesagt wird

@@ -53,6 +53,7 @@ export const GGRUNDWERK = (() => {
       stelle: () => false,
       lauf: false,
       gleich: true,
+      koepfe: true, // (no window lies over the lower part of this picture)
       ...laden,
     });
   // one place of the board's way

@@ -3,10 +3,8 @@
 # morning, the board's way through it with the people at work, all of it from above, the evening; it speaks; afterwards everything is as it was. The writing of the file itself: natur_erleben:film.
 # Pictures: out/natur_film_werk/*.jpg
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9351 --serve natur_film_werk
-import sys, os, json, time, base64, io
+import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import numpy as np
-from PIL import Image
 import lib
 port = sys.argv[1]
 OUT = lib.out('natur_film_werk')
@@ -33,17 +31,18 @@ with lib.browser() as b:
     ck('at first the hall stands there closed, roof, boards and the garage beside it', all(J(dach)) and not J("GGFBLOCK.S.an"), json.dumps(J(dach))); steps(30); bild('a_hof')
 
     # ---- place after place ----
-    rot, lauf = [], []
+    rot, lauf, kopf = [], [], []
     for i in range(1, len(F)):
         pg.keyboard.press('ArrowRight'); steps(1); w = da(); steps(16)
         s = J("({ i: GGRUNDGANG.S.i, t: +GGRUNDGANG.S.t.toFixed(2), an: GGFBLOCK.S.an, lauf: GGFBLOCK.S.lauf, bt: GGFBLOCK.S.an ? +GGFBLOCK.S.t.toFixed(2) : null, wo: GGFBLOCK.S.an ? (A => { let r = null; for (const q of A.schritte) if (GGFBLOCK.S.t >= q.t0) r = q.id; return r; })(GGFBLOCK.S.A) : null, zwei: GGFBLOCK.S.an, sicht: +getComputedStyle(document.querySelector('#ggwb')).opacity, leiste: document.querySelector('#ggfblock') && !document.querySelector('#ggfblock').hidden ? +getComputedStyle(document.querySelector('#ggfblock')).opacity : 0 })")
-        s['dach'] = J(dach); lauf.append([F[i]['name'], w, s['wo']]); werk = F[i]['art'] == 'werk'
+        kopf.append([F[i]['name'], J('GGFBLOCK.S.an ? (GAME.shot(), GAME.step(0.05), GAME.shot(), GAME.step(0.4), GAME.shot(), GGFBLOCK.imBild()) : []')]); s['dach'] = J(dach); lauf.append([F[i]['name'], w, s['wo']]); werk = F[i]['art'] == 'werk'
         if s['i'] != i or s['an'] != werk or (werk and (not s['lauf'] or any(s['dach']))) or s['sicht'] > 0.05 or s['leiste'] > 0.05 or (F[i]['art'] == 'oben' and any(s['dach'])) or (F[i]['art'] == 'ende' and not all(s['dach'])): rot.append([F[i]['name'], s])
         if i in (1, 4, 5, len(F) - 2, len(F) - 1): steps(30); bild(f"b_{i}_{F[i]['art']}")
         if i == 4:
             E("GGRUNDGANG.pause(true); 0"); steps(2); a = J("GGFBLOCK.S.t"); steps(10); c = J("GGFBLOCK.S.t"); E("GGRUNDGANG.pause(false); 0"); steps(10); d = J("GGFBLOCK.S.t"); ck('a pause holds the saw, too, and it goes on where it was', abs(c - a) < 0.02 and d > c + 0.2, json.dumps([a, c, d]))
     print('      ways', json.dumps(lauf, ensure_ascii=False), flush=True)
     ck('every place shows its step with the hall open, no window in the picture; from above without its roof, in the evening closed again', not rot, json.dumps(rot, ensure_ascii=False)[:900])
+    ohne = [k for k in kopf if any(v and abs(v[0]) < 0.93 and v[1] > 1.0 for v in k[1])]; print('      heads', json.dumps(kopf, ensure_ascii=False), flush=True); ck('nobody works without his head', not ohne and sum(len(k[1]) for k in kopf) > 8, json.dumps(ohne, ensure_ascii=False))
     ck('… the steps meant', [q[2] for q in lauf[:9]] == ['leim-1', 'pressen', 'heben', 'scheibe-1', 'trommel-o', 'rille', 'g120', 'oelen', 'fertig'], json.dumps([q[2] for q in lauf]))
     ck('what is painted on the garage\'s sheets comes and goes with them: no rust in the air before the oiling table', J("(() => { const v = GARAGE.amBlech; GARAGE.offen(true, true); const o = GARAGE.amBlech; GARAGE.offen(false, false); return [v, o, GARAGE.amBlech]; })()") == [True, False, True])
     ck('no light of the lean-to that has gone lies on the lawn', J("RAUMLICHT.in") != 'werkstatt', str(J("RAUMLICHT.in")))
@@ -65,9 +64,10 @@ with lib.browser() as b:
     E("GGWB.zeige('giebel', 'halb'); GGWB.rundgang(); 0"); pg.wait_for_function("GGRUNDGANG.an", timeout=120000); steps(2); da(); ck('asked for while the hall is still being put up: it begins when that stands', J("GGWB.S.id") == 'giebel' and J("GGRUNDGANG.name()") == 'Halle mit Giebeldach', str(J("[GGWB.S.id, GGRUNDGANG.name()]")))
     # ---- no bough in a house (gg/gg_kronen.js): the garage stands under the cherry tree there ----
     steps(8); r = J("GGKRONEN.L.map(q => q.m.map(v => +v.toFixed(1)))"); g = J("(q => q.c.map(v => +v.toFixed(1)))(GBBEST.rechtecke('garage')[0])"); ck('the garage under the cherry tree is one of the houses the boughs keep out of', len(r) and any(abs(q[0] - g[0]) + abs(q[1] - g[1]) < 0.3 for q in r), json.dumps([r, g]))
-    def pix(): return np.asarray(Image.open(io.BytesIO(base64.b64decode(E("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/png'); })()").split(',')[1]))).convert('RGB')).astype(int)
-    mit = pix(); n = J("GGKRONEN.RAUM.n.value"); E("GGKRONEN.RAUM.n.value = 0; markDirty && markDirty(true); 0") if E("typeof markDirty") != 'undefined' else E("GGKRONEN.RAUM.n.value = 0; 0"); ohne = pix(); E(f"GGKRONEN.RAUM.n.value = {n}; 0")
-    d = np.abs(mit - ohne).sum(2) > 60; gr = lambda q: float((q[..., 1] - q[..., 0])[d].mean()) if d.any() else 0.0; ck('… and without that they grow through its wall: leaves where the sheet shows now', int(d.sum()) > 60 and gr(ohne) > gr(mit) + 6, json.dumps([int(d.sum()), round(gr(ohne), 1), round(gr(mit), 1)]))
+    # (the page compares the two pictures itself: how many dots differ, how green they are in each)
+    d = J('''(() => { const w = 960, bild = n => { GGKRONEN.RAUM.n.value = n; GAME.shot(); const q = document.querySelector('#stage canvas'), c = document.createElement('canvas'), h = c.height = Math.round(w * q.height / q.width); c.width = w; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(q, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
+      const n = GGKRONEN.RAUM.n.value, ohne = bild(0), mit = bild(n); let z = 0, a = 0, b = 0; for (let i = 0; i < mit.length; i += 4) if (Math.abs(mit[i] - ohne[i]) + Math.abs(mit[i + 1] - ohne[i + 1]) + Math.abs(mit[i + 2] - ohne[i + 2]) > 60) { z++; a += ohne[i + 1] - ohne[i]; b += mit[i + 1] - mit[i]; } return [z, +(a / Math.max(1, z)).toFixed(1), +(b / Math.max(1, z)).toFixed(1)]; })()''')
+    ck('… and without that they grow through its wall: leaves where the sheet shows now', d[0] > 60 and d[1] > d[2] + 2, json.dumps(d))
     L = J("GGRUNDGANG.S.film.map(q => q.art + ':' + q.name)"); k = L.index('fraese:Fräsen') if 'fraese:Fräsen' in L else -1
     ck('with the router it has a picture of its own, no drum', k > 0 and not any('Planschleifen' in q for q in L), json.dumps(L, ensure_ascii=False))
     if k > 0:

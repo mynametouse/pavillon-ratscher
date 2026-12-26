@@ -209,7 +209,7 @@ with lib.browser() as b:
         lib.page_shot(pg, OUT, 'f_b_schreibt')
         # the page's own loop writes it, as on a real computer – only nearly two seconds of the film a picture instead of a thirtieth, because a picture takes that long here
         E('window.__eile = 1; KERN.tick(() => { const S = GGRUNDGANG.S; if (window.__eile && GGFILM.an && !S.halt && !S.schluss) S.t += 1.4; }, "test/film"); window.FREEZE = false; 0'); t0 = time.time(); st = []
-        while time.time() - t0 < 420 and E('GGFILM.an'): time.sleep(3); st.append(round(E('GGFILM.anteil'), 2))
+        while time.time() - t0 < 1000 and E('GGFILM.an'): time.sleep(3); st.append(round(E('GGFILM.anteil'), 2))
         E('window.__eile = 0; window.FREEZE = true; 0'); print('      how far, every three seconds', st, flush=True)
         f = J("GGFILM.letzter && { name: GGFILM.letzter.name, mb: GGFILM.letzter.mb, s: GGFILM.letzter.s, codec: GGFILM.letzter.codec, bilder: GGFILM.letzter.bilder, ton: GGFILM.letzter.ton }"); print('      film', json.dumps(f, ensure_ascii=False), round(time.time() - t0), 's', flush=True)
         ck('the film is written, named after the garden', bool(f) and f['name'] == 'Abendgarten.mp4' and 15 < f['s'] < 35 and f['bilder'] > 10, json.dumps(f, ensure_ascii=False))

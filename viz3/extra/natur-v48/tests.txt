@@ -1,30 +1,9 @@
 # natur-v48: der Film vom eigenen Garten und von der eigenen Werkstatt (Rundgang mit Stimme, Datei mit Ton), der Berater fasst zusammen, freier Blick auf die Halle, kein Ast im Haus; dazu Qwens Verbesserungen von `src`
-# Lauf 51943927683 (84ef57607): alle 32 Themen; rot nur natur_ordnung (die Aussage kannte die Einführung von V46 noch nicht). Seitdem anders: der weiche Bodenschatten unter Böden, der Film der Werkstatt,
-# Laub, Äste und Schatten der Bäume (Häuser bleiben frei), die Apfelbäume eine Handbreit tiefer, Spuren auf dem Blech der Garage, das Licht des Unterstands, die Nahschicht offener Hallen: diese Themen noch einmal
+# Lauf 51943927683 (84ef57607): alle 32 Themen; rot nur natur_ordnung (die Aussage kannte die Einführung von V46 noch nicht), seitdem berichtigt
+# Lauf 51955120574 (10bc9d6a2): 27 Themen; grün bis auf natur_film_werk (der neue Test brauchte numpy, das es auf GitHub hier nicht gibt; vergleicht jetzt in der Seite) und natur_erleben:film (langsamer Rechner:
+# bei 100 % nach 420 s abgebrochen, darf jetzt 1000 s). Seitdem anders: die Köpfe bleiben im Bild (gg/gg_fertigung_block.js, nur im Film der Werkstatt). Darum diese Themen noch einmal
 natur_film_werk
-natur_ordnung
-natur_werk
-natur_aufbau
+natur_erleben:film
 natur_fertigung:zusehen_a
 natur_fertigung:block_a
-natur_erleben:rundgang
-natur_erleben:film
-natur_innen
-natur_haus2
-natur_nah
-natur_baeume
-natur_sinn:strauch,blueten
-natur_ernte:korb
-natur_menue:fenster
-natur_spass
-garage
-garten_echt
-garten_laub
-garten_bestand2
-garten_gras_jahr
-garten_jahr
-garten_hecken
-garten_ideen
-garten_listen_plan
-garten_buendel_plan
-garten_ansicht
+natur_werk
