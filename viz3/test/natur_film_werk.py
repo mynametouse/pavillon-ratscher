@@ -74,4 +74,15 @@ with lib.browser() as b:
         for _ in range(k): pg.keyboard.press('ArrowRight'); steps(1)
         da(); steps(30); r = J("({ f: GGFRAESE.S.an, lauf: GGFRAESE.S.lauf, b: GGFBLOCK.S.an })"); bild('d_fraese'); pg.keyboard.press('ArrowRight'); steps(1); da(); q = J("({ f: GGFRAESE.S.an, b: GGFBLOCK.S.an })"); ck('there it mills, after it the hand goes on', r == {'f': True, 'lauf': True, 'b': False} and q == {'f': False, 'b': True}, json.dumps([r, q]))
     pg.keyboard.press('Escape'); steps(10); ck('Esc ends it wherever it is', not J("GGRUNDGANG.an") and not J("GGFBLOCK.S.an") and not J("GGFRAESE.S.an"))
+
+    # ---- V49: the stage „Ideen“ in the small workshop. There is no hall there, the oiling is in the garage: one saw its wall ----
+    zeig('umzug', 'ideen'); E("GGWB.rundgang(); 0"); pg.wait_for_function("GGRUNDGANG.an", timeout=120000); steps(2); L = J("GGRUNDGANG.S.film.map(q => q.name)")
+    ck('the ideas have their pictures: the groove round the block before it is sawn, no table saw', L.index('V-Nut') < L.index('Sägen') and 'Feinschliff' in L, json.dumps(L, ensure_ascii=False))
+    # (ahead at once, faster than the fade that closes what stood there before)
+    for _ in range(L.index('Ölen')): pg.keyboard.press('ArrowRight'); steps(1)
+    da(); steps(16); pg.wait_for_timeout(700); steps(4); r = J('''({ s: GGFBLOCK.S.A.schritte.find(q => GGFBLOCK.S.t >= q.t0 && GGFBLOCK.S.t < q.t0 + q.d).id, blech: GARAGE.amBlech, weg: GARAGE.gestellWeg,
+      leim: (GBAU.state.items.find(i => 'g:' + i.id === GGFBLOCK.S.halle.K.dinge.leim) || {}).typ, tisch: (GBAU.state.items.find(i => 'g:' + i.id === GGFBLOCK.S.halle.K.dinge['platten+1']) || {}).typ })'''); bild('e_oelen')
+    ck('jumped to at once: one looks through the garage at the oiling table, its walls and its frame are off', r['s'].startswith('leisten') and not r['blech'] and r['weg'] > 5, json.dumps(r))
+    ck('the glue goes on the gluing table, the panels lie on their own', r['leim'] == 'fert-leimplatz' and r['tisch'] == 'ws-leimtisch', json.dumps(r))
+    pg.keyboard.press('Escape'); steps(10); pg.wait_for_timeout(900); steps(6); r = J("[GARAGE.amBlech, GARAGE.gestellWeg, GGWERK.dach]"); ck('… afterwards the garage stands there with walls and frame, the lean-to has its roof', r == [True, 0, False], json.dumps(r))
     ck.errors([e for e in errs if '404' not in e]); ck.done()

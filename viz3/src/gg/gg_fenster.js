@@ -231,7 +231,8 @@ export const GGFENSTER = (() => {
     let l = 12,
       r = 12;
     for (const q of [b && !zu ? b : null, eig, ...B]) {
-      if (!q || q[3] - q[1] < 150 || q[2] - q[0] > H.width * 0.6) continue;
+      // (V49: 0.7, before 0.6: beside the hall plan in a window of 1036 the lever stood under the plan)
+      if (!q || q[3] - q[1] < 150 || q[2] - q[0] > H.width * 0.7) continue;
       if ((q[0] + q[2]) / 2 < H.width / 2) l = Math.max(l, q[2] + 12);
       else r = Math.max(r, H.width - q[0] + 12);
     }

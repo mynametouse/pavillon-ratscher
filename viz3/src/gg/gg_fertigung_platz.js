@@ -412,8 +412,11 @@ export const GGFPLATZ = (() => {
   KERN.on('fertigung:block', ({ an }) => {
     const L = an ? GBAU.state.items.filter(it => it.typ === 'werkschuppen').map(it => it.id) : [];
     if (window.GGWERK) window.GGWERK.oeffneDach('block', L, true);
+    // (V49: today's lean-to with the garage moved behind it has no hall: there the oiling was a picture of the garage's wall)
+    const H = an && window.GGFBLOCK.S.halle,
+      auf = L.length > 0 || !!(H && H.garage);
     if (!an && window.GGWB && window.GGWB.an) window.GGWB.dach();
-    else if (!an || L.length) GARAGE.offen(!!L.length, !!L.length);
+    else if (!an || auf) GARAGE.offen(auf, auf);
   });
   KERN.tick(dt => flug(dt), 'gg/gg_fertigung_platz');
   // something was moved or taken back: the line follows or goes

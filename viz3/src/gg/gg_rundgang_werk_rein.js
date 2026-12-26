@@ -3,7 +3,7 @@
 // morning, the board's way through it – of every place only the seconds in which one sees what happens –, all of it from above, the evening. What is shown at a
 // place follows from the way that was chosen: the steps are those of „Vom Block zum Brett“ (fert/fert_block.js, fert/fert_hand.js).
 //   GGRUNDWERKREIN.wahl(ids, wege, o)   ids: the steps there are, wege: the chosen ways, o: { fraese: a router stands there }
-//                                       → [{ id, von: from which part of the step on, t: seconds, tempo, name, saetze: [[id, after s]] }]
+//                                       → [{ id, von: from which part of the step on, t: seconds, tempo, name, saetze: [[id, after s]], fern: so many metres the eye stays away }]
 //   GGRUNDWERKREIN.kamera(art, G)       art: 'hof' | 'oben' | 'ende'; G: { m: [x, y] the hall's middle, weit: its longer side (m), az: from which side } in the
 //                                       garden's drawing → u → { p, b, fov } there
 // Run: node --test viz3/test/unit/natur_film_werk.test.mjs
@@ -11,17 +11,21 @@ export const GGRUNDWERKREIN = (() => {
   const { sin, cos, PI, max } = Math,
     mix = (a, b, k) => a + (b - a) * k,
     sanft = k => k * k * (3 - 2 * k);
-  // place after place in the order of the board's way; of each the first step there is: [step, from, seconds, pace, sentences, only if]
+  // place after place in the order of the board's way; of each the first step there is: [step, from, seconds, pace, sentences, only if, how far away the eye stays (m)]
   const ORTE = [
-    ['Leimen', ['leim-1', 0.1, 5.4, 1, [['w-leim', 0.6]]], ['leimgeraet:walze', 0.12, 5, 1, [['w-leim', 0.6]]]],
+    [
+      'Leimen',
+      ['leim-1', 0.04, 4.5, 1, [['w-leim', 0.5]], null, 2.15],
+      ['leimgeraet:walze', 0.12, 5, 1, [['w-leim', 0.6]], null, 2.8],
+    ],
     [
       'Pressen',
       ['pressen', 0.12, 5.2, 1.4, [['w-balken', 0.5]], w => w.leimen === 'zwingen'],
       ['pressen', 0.12, 4.6, 1.4, []],
       ['leimgeraet:pressen', 0.1, 4.4, 1.2, []],
     ],
-    ['V-Nut', ['vnut:nuten', 0.37, 5, 1, [['w-nut', 0.8]]]],
-    ['Der Block', ['heben', 0.05, 5.4, 1.3, [['w-heben', 0.8]]], ['hubtisch:kippen', 0.1, 4.6, 1.2, []]],
+    ['V-Nut', ['vnut:nuten', 0.37, 5, 1, [['w-nut', 0.8]], null, 1.7]],
+    ['Der Block', ['heben', 0.05, 5.4, 1.3, [['w-heben', 0.8]], null, 3.1], ['hubtisch:kippen', 0.1, 4.6, 1.2, []]],
     [
       'Sägen',
       [
@@ -33,6 +37,8 @@ export const GGRUNDWERKREIN = (() => {
           ['w-saege', 0.5],
           ['w-schiebt', 2.4],
         ],
+        null,
+        3,
       ],
     ],
     ['Fräsen', ['fraese', 0, 7, 10, [['w-fraese', 0.8]]]],
@@ -41,7 +47,7 @@ export const GGRUNDWERKREIN = (() => {
       ['trommel-o', 0.1, 5, 1.2, [['w-trommel', 0.7]], (w, da) => da.has('saeumen')],
       ['trommel-o', 0.1, 4.6, 1.2, [['w-reihe', 0.7]]],
     ],
-    ['Saftrille', ['rille', 0.1, 4.6, 1.6, []]],
+    ['Saftrille', ['rille', 0.1, 4.6, 1.6, [], null, 1.6]],
     [
       'Feinschliff',
       ['feld:bahnen', 0.12, 5.6, 1.2, [['w-feld', 0.8]]],
@@ -61,7 +67,7 @@ export const GGRUNDWERKREIN = (() => {
     if (o.fraese) da.add('fraese');
     return ORTE.map(([name, ...L]) => {
       const q = L.find(([id, , , , , nur]) => da.has(id) && (!nur || nur(wege, da)));
-      return q && { id: q[0], von: q[1], t: q[2], tempo: q[3], name, saetze: q[4] };
+      return q && { id: q[0], von: q[1], t: q[2], tempo: q[3], name, saetze: q[4], fern: q[6] || 0 };
     }).filter(Boolean);
   }
   // where the eye is and what it looks at while u goes from 0 to 1 (x, y of the drawing, z above the yard)

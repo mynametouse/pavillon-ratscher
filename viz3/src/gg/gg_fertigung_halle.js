@@ -15,6 +15,7 @@
 //   GGFHALLE.zeig(H, id, key)     which of them stands there now (null: none, there somebody works)
 //   GGFHALLE.sicht(H, eyes, aims) once a shot: what stands between an eye and its aims ([x, y, z] …), or right before the eye, is left out of the picture as long as the shot goes on
 //   GGFHALLE.klar(H, a, b)        → true: nothing stands between two places (boxes only)       .ueberblick(H, aspect) → [eye, aim, angle]       .worte(H) → how many places, how much roof
+//   H.garage                      does a place of the story lie in the garage?
 //   GGFHALLE.zahl(H) → { bilder, netze, dreiecke }  (tests)      .frei(H)
 import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
@@ -252,6 +253,7 @@ export const GGFHALLE = (() => {
       // the gluing table stands right before the rails, as today
       nah = !!l && abs(l.x - FHALLE.TISCH[0]) < 0.05 && abs(l.y - FHALLE.TISCH[1]) < 0.05 && !(l.az % 360),
       H = { G, P, K, plan: K.plan, nah, g0: KERN.ground(P.x, P.y), z: 0, flur: null, B: new Map(), da: new Map(), weg: new Set() }; // prettier-ignore
+    H.garage = inGarage(H);
     scene.add(G);
     ruhig(G);
     G.updateMatrixWorld(true);
@@ -601,7 +603,30 @@ export const GGFHALLE = (() => {
     return false;
   };
   // v44-werk: a planned hall has its walls and its roof off while one watches (gg/gg_werkstatt.js oeffneDach). A post or the open gate right before the eye, or between it and the work: then
-  // posts, rafters and gate go as well, as long as the shot lasts
+  // posts, rafters and gate go as well, as long as the shot lasts. lok: a place of the film in the frame of the hall, w, d: its sides, D: its posts [x, y, radius]
+  function pfostenDavor(lok, w, d, D, augen, ziele) {
+    const innen = (p, r) => abs(p[0]) < w / 2 - r && abs(p[1]) < d / 2 - r;
+    return augen.some(a => {
+      const e = lok(a);
+      return ziele.some(z => {
+        const t = lok(z),
+          dx = t[0] - e[0],
+          dy = t[1] - e[1],
+          l = hypot(dx, dy) || 1;
+        // (through a wall one looks through its studs, from outside as from inside: the smoking box stands before the hall)
+        if ((!innen(e, 0.12) && innen(t, 0)) || (innen(e, 0) && !innen(t, -0.12))) return true;
+        return D.some(([x, y, r]) => {
+          const u = ((x - e[0]) * dx + (y - e[1]) * dy) / l, // so far before the eye …
+            q = abs((x - e[0]) * dy - (y - e[1]) * dx) / l; // … and so far beside the line
+          return u > -0.1 && u < l - 0.25 && (q < r || (u < 1.25 && q < r + 0.74 * u));
+        });
+      });
+    });
+  }
+  // the garage's own frame, from its middle: the corners, the sides of its door (garden/garage.js)
+  const ECKEN = [[-1.95, -1.95, 0.1], [1.95, -1.95, 0.1], [-1.95, 1.95, 0.1], [1.95, 1.95, 0.1], [-1.25, 1.95, 0.1], [1.25, 1.95, 0.1]], // prettier-ignore
+    // does a place of the story lie in it?
+    inGarage = H => Object.values(H.plan.ort).some(q => !q.aussen && GARAGE.inside(...WPREIN.welt(H.P, q.x, q.y)));
   function geruest(H, augen, ziele) {
     for (const it of GBAU.state.items || []) {
       const L = it.typ === 'werkschuppen' && GB3D.LIVE.get(it.id);
@@ -614,23 +639,7 @@ export const GGFHALLE = (() => {
         const [p, q] = FWERKST.torFeld(o);
         for (let x = q; x < q + (q - p); x += 0.3) D.push([x, o.d / 2 + 0.06, 0.2]);
       }
-      const innen = (p, r) => abs(p[0]) < o.w / 2 - r && abs(p[1]) < o.d / 2 - r,
-        davor = augen.some(a => {
-          const e = lok(a);
-          return ziele.some(z => {
-            const t = lok(z),
-              dx = t[0] - e[0],
-              dy = t[1] - e[1],
-              l = hypot(dx, dy) || 1;
-            // (through a wall one looks through its studs, from outside as from inside: the smoking box stands before the hall)
-            if ((!innen(e, 0.12) && innen(t, 0)) || (innen(e, 0) && !innen(t, -0.12))) return true;
-            return D.some(([x, y, r]) => {
-              const u = ((x - e[0]) * dx + (y - e[1]) * dy) / l, // so far before the eye …
-                q = abs((x - e[0]) * dy - (y - e[1]) * dx) / l; // … and so far beside the line
-              return u > -0.1 && u < l - 0.25 && (q < r || (u < 1.25 && q < r + 0.74 * u));
-            });
-          });
-        });
+      const davor = pfostenDavor(lok, o.w, o.d, D, augen, ziele);
       for (const me of L.group.children)
         if (me.userData.geruest) {
           me.visible = !davor;
@@ -638,6 +647,9 @@ export const GGFHALLE = (() => {
         }
       for (const k of L.doors) if (DOORS[k]) (DOORS[k].halter || DOORS[k].group).visible = !davor;
     }
+    // V49: … and the garage's as well: the oiling in the L-shape was a picture of its door frame, in the barn one looks from its door to the bench
+    const lokG = q => GARAGE.innen(...WPREIN.welt(H.P, q[0], q[1])).map(v => v - 2);
+    GARAGE.gestell(pfostenDavor(lokG, 4, 4, ECKEN, augen, ziele));
   }
   // does the line from a to b go through the box [half its width, half its depth, from, to]?
   const durch = (a, b, [x, y, z0, z1]) => {
@@ -665,11 +677,18 @@ export const GGFHALLE = (() => {
         z0 = min(...(o.moebel && o.moebel.length ? o.moebel : [{}]).map(m => m.z || 0)),
         K = [o.w / 2 + 0.08, o.d / 2 + 0.08, z0 - 0.08, z0 + o.h + 0.08];
       L.group.visible = !augen.some(a => {
-        const e = lok(a);
+        const e = lok(a),
+          // (V49: … and so does a shelf right beside the eye that fills a side of the picture)
+          c = [clamp(e[0], -K[0], K[0]) - e[0], clamp(e[1], -K[1], K[1]) - e[1]],
+          eng = K[3] > e[2] - 0.5 && hypot(c[0], c[1]) < 0.9;
         return ziele.some(z => {
           const t = lok(z),
-            l = hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]) || 1,
+            v = [t[0] - e[0], t[1] - e[1]],
+            w = hypot(v[0], v[1]) || 1,
+            u = (c[0] * v[0] + c[1] * v[1]) / w,
+            l = hypot(w, t[2] - e[2]),
             k = max(0.1, 1 - 0.3 / l); // (what one looks at stands on something)
+          if (eng && u > 0 && abs(c[0] * v[1] - c[1] * v[0]) / w < 0.1 + 0.74 * u) return true;
           return durch(e, e.map((v, i) => v + (t[i] - v) * k), K); // prettier-ignore
         });
       });
@@ -773,6 +792,9 @@ export const GGFHALLE = (() => {
     return { bilder: H.B.size, netze, dreiecke: round(dreiecke) };
   }
   function frei(H) {
+    // (V49: what stepped aside for the last shot stands there again)
+    geruest(H, [], []);
+    moebel(H, [], []);
     for (const [k, B] of [...H.B]) wegBild(H, k, B);
     FSTOFF.frei(H.G);
     H.G.removeFromParent();

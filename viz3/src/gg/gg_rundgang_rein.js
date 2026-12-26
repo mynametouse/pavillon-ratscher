@@ -46,6 +46,7 @@ export const GGRUNDREIN = (() => {
     alt: [1.1, 1],
     sonst: [0.6, 0.4],
   };
+  const HOCH = 3.6; // from this height on (m) something is looked up at from further away
   const wert = (d, abend) => (WERT[d.art] || WERT.sonst)[abend ? 1 : 0];
   // what kind of thing a type of the catalogue is for the film. q: { typ, gruppe, zu: closed walls, d: the loose thing (gg/gg_dinge_daten.js), nutzen: [arts of use] }
   // → a key of WERT, 'weg', 'blick' (hedge, fence: only in the way) or '' (ground one walks on)
@@ -234,8 +235,8 @@ export const GGRUNDREIN = (() => {
   // The place to stand: rings round it, every seven degrees. o: { r: [distances], z: eye height, abend, sonne: the sun's direction or null, tief: the sun is low,
   // ausser: [[x, y] …] not from there again, pad: how near things on the way may stand }
   function stand(Z, W0, o = {}) {
-    // (round something large, a house, the rings are wider)
-    const breit = max(0, (Z.r || 1) - 2.4),
+    // (round something large, a house, the rings are wider; V48: something tall, a tree house, too – one stood under its stairs and saw posts)
+    const breit = max(0, (Z.r || 1) - 2.4, ((Z.h || 1) - HOCH) * 1.2),
       RR = o.r || [4.6, 5.4, 6.3, 7.4, 8.6].map(q => q + breit * 1.3),
       z = o.z ?? 1.6,
       r0 = o.r0 || clamp(Z.r * 1.5 + 3, RR[0], RR[RR.length - 1]),
@@ -307,7 +308,7 @@ export const GGRUNDREIN = (() => {
     const W = umher(W0, Z, S.r + 0.8),
       z0 = o.z ?? 1.6,
       z1 = o.z1 ?? z0 + 0.12,
-      bz = o.blick ?? min(1.1, 0.45 + (Z.h || 1) * 0.18),
+      bz = o.blick ?? min(1.1, 0.45 + (Z.h || 1) * 0.18) + max(0, (Z.h || 1) - HOCH) * 0.7,
       gz = W.boden(Z.x, Z.y),
       a0 = kompass([Z.x, Z.y], S.p),
       ort = (d, r) => [Z.x + sin((a0 + d) * RAD) * r, Z.y + cos((a0 + d) * RAD) * r],

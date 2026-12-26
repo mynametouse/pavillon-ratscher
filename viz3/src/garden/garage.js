@@ -674,7 +674,8 @@ const ALTC = COL.slice(ALT0.col),
 if (LAGE.an) for (const e of ALTC) e[9] = LAGE9;
 // v43-vor: the colliders of what stands inside (not those of the row of tiles by its west wall), the nets of the loose things
 const INHALTC = new Set(COL.slice(INHALT0.col).filter(e => e[0] > 0.09 && e[1] < 3.91 && e[2] > 0.09 && e[3] < 3.91)),
-  INHALTG = [];
+  INHALTG = [],
+  GESTELL = new Map(); // V49: the nets of its frame that step aside just now → their layers
 ALTG.traverse(o => /^garage:(regale|gross|klein)$/.test(o.userData.haus2 || '') && INHALTG.push([o, o.parent]));
 ALTW.splice(0, 4, -0.14, 4.14, -0.14, 4.14); // (one walks on the kerb stones too)
 ALTW[6] = 1e9; // (no floor as long as it stands on the slab)
@@ -1125,6 +1126,26 @@ export const GARAGE = {
     ROOF0.visible = !dach;
     PAINT.visible = wallIn.visible = AMBLECH.visible = !waende;
   },
+  // V49: … and its frame, its rail and its leaves, as long as they stand right before the eye (gg/gg_fertigung_halle.js): the floor and what stands on it stay
+  gestell(weg) {
+    if (!weg === !GESTELL.size) return;
+    const nimm = o => {
+      if (o === SOCKEL || o === INHALT || INHALTG.some(e => e[0] === o)) return;
+      if (o.isMesh) {
+        GESTELL.set(o, o.layers.mask);
+        o.layers.mask = 0;
+      }
+      o.children.forEach(nimm);
+    };
+    if (weg) return nimm(ALTG);
+    for (const [o, m] of GESTELL) o.layers.mask = m;
+    GESTELL.clear();
+  },
+  get gestellWeg() {
+    return GESTELL.size;
+  },
+  // where a point of the site lies in its drawing (0 … 4 between its walls)
+  innen: (x, y) => altL(x, y),
   entwurf(st, ort = null) {
     const bewegt = altStellen(ort);
     if (st === GARAGE.stand && !bewegt) return false;

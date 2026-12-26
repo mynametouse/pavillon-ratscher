@@ -90,7 +90,7 @@ export const GGWB = (() => {
     return (e.ids || []).some(i => ids.has(i)) ? e : null;
   }
   const pflanzen = () => (GBAU.geprobt ? S.pfl || [] : GPLAN.plannedGet());
-  const stufeWege = st => (FABLAUF.STUFEN.find(q => q.id === st) || FABLAUF.STUFEN[0]).wege;
+  const stufeWege = st => (FABLAUF.stufeVon(st) || FABLAUF.STUFEN[0]).wege;
   // what a board takes depends on its size: reckoned with one of the three of the shop, everything else as in „Fertigung“
   const brett = () => FBLOCK.GROESSEN.find(g => g.id === M.brett) || FBLOCK.GROESSEN[1];
   const aufgabe = wege => (({ l, b, h }) => Object.assign(K.E(wege), { B: Object.assign({}, K.Z.B, { l, b, h }) }))(brett()); // prettier-ignore
@@ -401,8 +401,10 @@ export const GGWB = (() => {
       R = r * Math.pow(w / (w - zu), 0.7),
       fov = (window.GAME && window.GAME.cam && window.GAME.cam.fov) || 45,
       s = ((zu / 2) * 2 * R * Math.tan((fov * D2R) / 2)) / c.clientHeight,
-      a = az * D2R,
-      d = R * Math.cos(el * D2R),
+      a = az * D2R;
+    // (V49: from high above it does walk aside, over the trees. With its head turned the hall slid out at the lower edge of the picture, beside the wide hall plan)
+    if (el > 45) return GGVOR.hin({ v: [x + Math.cos(a) * s, y - Math.sin(a) * s, z, R, el, az] });
+    const d = R * Math.cos(el * D2R),
       dx = Math.sin(a) * d - Math.cos(a) * s,
       dy = Math.cos(a) * d + Math.sin(a) * s,
       q = hypot(dx, dy),
@@ -471,17 +473,20 @@ export const GGWB = (() => {
     render();
     return true;
   }
+  // what has a roof one looks in through: the halls of the draft; the small workshop is today's lean-to
+  const hallen = () => [...(GBAU.state.items || []).filter(it => it.typ === 'werkschuppen').map(it => it.id), ...(S.E && S.E.W.alt ? ['alt'] : [])]; // prettier-ignore
   // roof and walls off: in the plan's step, for the look from above, as long as the work is watched
   function offen() {
-    const auf = S.an && !!S.E && S.etappe < 0 && (S.film || S.schritt === 'plan' || (S.schritt === 'waehlen' && S.auf)) && P.mode !== 'walk', // prettier-ignore
+    // (V49: the film of one's own workshop says itself when one looks in: gg/gg_rundgang_werk.js. Begun from the look from above it had no roof in its first picture)
+    const selbst = !!(window.GGRUNDGANG && window.GGRUNDGANG.an),
+      auf = !selbst && S.an && !!S.E && S.etappe < 0 && (S.film || S.schritt === 'plan' || (S.schritt === 'waehlen' && S.auf)) && P.mode !== 'walk', // prettier-ignore
       // (a film of the building opens what it needs itself)
-      ids =
-        auf || (S.film && S.art !== 'bau')
-          ? (GBAU.state.items || []).filter(it => it.typ === 'werkschuppen').map(it => it.id)
-          : [];
+      an = auf || (!selbst && S.film && S.art !== 'bau'),
+      ids = an ? hallen() : [];
     GGWERK.oeffneDach('werkbereich', ids, true);
-    GARAGE.offen(ids.length > 0, ids.length > 0);
-    GGVOR.tor(S.an && (ids.length > 0 || S.schritt === 'waehlen') && !!S.E);
+    // (V49: the garage belongs to every one of them, to the small one without a hall too)
+    if (!selbst) GARAGE.offen(an, an);
+    GGVOR.tor(S.an && (an || S.schritt === 'waehlen') && !!S.E);
   }
   // ---------------------------------------------------------------- taken over, kept, taken back ----------------------------------------------------------------
   async function nimm() {
@@ -985,6 +990,6 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     }
     GG.neu();
   });
-  return { S, W: FWERKST, oeffne, zu, zeige, schritt, nimm, zurueck, merke: merkeStand, etappe, spiele, bauFilm, film, rundgang, schau, blick, steht, mitte: wo, drehe, dach: offen, get an() { return S.an; }, get merk() { return M; } }; // prettier-ignore
+  return { S, W: FWERKST, oeffne, zu, zeige, schritt, nimm, zurueck, merke: merkeStand, etappe, spiele, bauFilm, film, rundgang, schau, blick, steht, mitte: wo, drehe, dach: offen, hallen, get an() { return S.an; }, get merk() { return M; } }; // prettier-ignore
 })();
 window.GGWB = GGWB;

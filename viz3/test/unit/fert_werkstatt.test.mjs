@@ -14,6 +14,7 @@ const { FHALLE } = await import('../../src/fert/fert_halle.js'),
   { FBRETT } = await import('../../src/fert/fert_brett.js'),
   { FVORSCHLAG } = await import('../../src/fert/fert_vorschlag.js'),
   { FWERKST } = await import('../../src/fert/fert_werkstatt.js'),
+  { FPLATZ } = await import('../../src/fert/fert_platz.js'),
   { FWBILD } = await import('../../src/fert/fert_werkstatt_bild.js'),
   { FWBAU } = await import('../../src/fert/fert_werkstatt_bau.js'),
   { GBBAU } = await import('../../src/gbau/gb_bau.js'),
@@ -22,7 +23,7 @@ const { FHALLE } = await import('../../src/fert/fert_halle.js'),
   { GBLISTE } = await import('../../src/gbau/gb_liste.js'),
   { SITE } = await import('./hilfe_vor.mjs');
 const B = FBRETT.ok({ l: 398, b: 250, h: 30, holz: 'raeucher', gravur: 'Ratscher', rille: true, unten: 'schweizer' }),
-  wegeVon = st => FABLAUF.STUFEN.find(q => q.id === st).wege,
+  wegeVon = st => FABLAUF.stufeVon(st).wege,
   FOLGE = Object.fromEntries(FWERKST.STUFEN.map(s => [s.id, FHALLE.folge(FVORSCHLAG.geschichte(B, wegeVon(s.id), { E: { B, wege: wegeVon(s.id) } }), wegeVon(s.id))])); // prettier-ignore
 const FAELLE = FWERKST.LISTE.flatMap(W => FWERKST.STUFEN.filter(s => FWERKST.geht(W, s.id)).map(s => ({ W, st: s.id, F: FOLGE[s.id], name: W.id + ' ' + s.id }))); // prettier-ignore
 const drin = (r, R, g = 0.02) => r[0] >= R[0] - g && r[1] <= R[1] + g && r[2] >= R[2] - g && r[3] <= R[3] + g;
@@ -101,6 +102,38 @@ test('jeder Weg der Geschichte ist frei', () => {
     assert.ok(P.wege.length >= 7, `${c.name}: ${P.wege.length} Wege`);
     for (const w of P.wege) assert.ok(w.frei, `${c.name}: ${w.von} → ${w.nach} ist verstellt`);
     assert.ok(P.m < 130, `${c.name}: ${P.m.toFixed(0)} m`);
+  }
+});
+test('der Film findet jeden Platz an dem Ding, das für ihn aufgestellt ist, und stellt kein zweites hinein', () => {
+  // (V49: in der Halle mit Giebeldach lag der Leim auf dem Tisch für die Platten, darin stand noch der Leimtisch; gg/gg_fertigung_halle.js fragt nach dem Nächsten an der Säge zuerst)
+  for (const c of FAELLE) {
+    const L = FWERKST.lageVon(c.W, c.st),
+      wege = wegeVon(c.st),
+      heute = f => ['saege', 'trommel', 'kreis'].includes(f.ort),
+      // (the film begins at the gluing table, before anybody fetches a panel)
+      F = [{ ort: 'leim', szene: 'film', weg: '' }, ...c.F].filter(f => !heute(f)),
+      weit = d => Math.hypot(d.x - L.saege[0], d.y - L.saege[1]),
+      D = FWERKST.sachen(c.W, c.st, c.F, wege)
+        .dinge.map((d, i) => ({
+          key: i + ' ' + d.typ,
+          typ: d.typ,
+          o: GBKAT.typ(d.typ) ? GBKAT.opts(d.typ, d.o) : {},
+          x: d.x,
+          y: d.y,
+          az: d.w,
+        })) // prettier-ignore
+        .sort((a, b) => weit(a) - weit(b)),
+      S = FPLATZ.suche(F, wege, D),
+      plan = { ort: {} };
+    for (const [id, p] of Object.entries(L)) plan.ort[id] = { x: p[0], y: p[1], az: p[2] };
+    for (const id of new Set(F.filter(f => FPLATZ.dinge(f, wege).length).map(f => f.ort))) {
+      const q = S.fest[id],
+        p = plan.ort[id];
+      assert.ok(q, `${c.name}: ${id} nicht gefunden`);
+      assert.ok(Math.hypot(q.x - p.x, q.y - p.y) < 0.02, `${c.name}: ${id} liegt bei ${q.key}`);
+      assert.ok(Math.abs(((q.az - p.az + 540) % 360) - 180) < 1, `${c.name}: ${id} steht verdreht`);
+    }
+    assert.deepEqual(FPLATZ.stelle(plan, F, wege, S.dinge).map(e => e.ort + ' ' + e.typ), [], c.name + ': doppelt'); // prettier-ignore
   }
 });
 test('Halle, Garage und Hof liegen im Grundstück, in keinem Stamm und in keinem Haus', () => {

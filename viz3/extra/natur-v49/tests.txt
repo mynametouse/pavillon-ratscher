@@ -1,0 +1,16 @@
+# natur-v49: die Stufe „Ideen“ im Bereich „Werkstatt“ (fünf Aufstellungen), jeder Platz des Films an seinem Ding, die Garage tritt aus dem Blick, Köpfe im Bild, freie Blicke im Rundgang, die Halle neben dem Plan
+natur_werk
+natur_film_werk
+natur_aufbau
+natur_erleben:rundgang
+natur_ordnung
+natur_menue:fenster
+natur_fertigung:zusehen_a
+natur_fertigung:zusehen_b
+natur_fertigung:zusehen_c
+natur_fertigung:block_a
+natur_fertigung:ideen
+natur_fertigung:einrichten
+natur_fertigung:vorschlag
+natur_fertigung:aufbau
+smoke

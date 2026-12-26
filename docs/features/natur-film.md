@@ -67,5 +67,19 @@ Was beim genauen Hinschauen auf Falkos Laptop und in den Filmen auffiel (26.12.2
 - Die alten Apfelbäume standen auf einem grauen Teller; er liegt jetzt unter dem Rasen (`garden/trees.js`).
 - Ein Klick auf den Film, während die Halle noch aufgestellt wird, tat nichts; jetzt wartet er, bis sie steht.
 
+## Nebenbei behoben (V49)
+Danach jede Werkstatt und jeden fertigen Garten einmal von Anfang bis Ende angesehen:
+- **Halle mit Giebeldach: geleimt wurde auf dem falschen Tisch.** Der Film suchte den Leimplatz beim nächsten Tisch an der Säge und nahm den, auf dem die Platten liegen; darin stand dann der Leimtisch, Platte, Leim und Rolle
+  steckten unsichtbar in der Tischplatte (seit V44). `FPLATZ.suche` nimmt jetzt das richtige Ding, wo immer es steht; der Ersatz (Tisch, Trockenregal) gilt nur, wo es nichts Besseres gibt. Dasselbe beim Ölplatz mit Fräse.
+  Gemessen wird ein Platz nach dem Schritt, für den er aufgestellt ist. Test: `fert_werkstatt.test.mjs`, „der Film findet jeden Platz an dem Ding …“, 19 Aufstellungen.
+- **Klein anfangen:** Der Film vom Ölen zeigte die Blechwand der Garage. Sie öffnet sich jetzt immer, wenn ein Platz der Geschichte in ihr liegt, auch ohne Halle; von oben ist auch das Dach des Unterstands ab (`'alt'` in `GGWERK.oeffneDach`).
+- **L-Form, Offene Scheune:** Türrahmen und Torblatt der Garage standen vor dem Auge. Ihr Gerüst tritt jetzt zurück wie das der Hallen (`GARAGE.gestell`, `pfostenDavor` in `gg/gg_fertigung_halle.js`), ebenso ein Regal direkt neben dem Auge. Nach dem
+  Film steht alles wieder da, auch wenn man ihn mitten in so einem Bild schließt.
+- Wer schnell vorspringt, bekam die Wände zurück: Die Blende, die den vorigen Schritt schließt, kam erst danach. Der Film sagt es jetzt in jedem Bild (`dach` in `gg/gg_rundgang_werk.js`); von oben begonnen, hat die Halle in seinem ersten Bild ihr Dach.
+- Niemand ohne Kopf, zweiter Teil: Bei Leimen, V-Nut, Block, Sägen und Saftrille hält das Auge im Film einen Abstand ein (`fern`, Meter; `S.fern` in `gg/gg_fertigung_block.js`).
+- Rundgang im Garten: Kein Zweig mehr direkt vor der Linse, wenn man zu Fuß unterwegs ist (`BAUMLICHT.BLICK`); um Hohes wie das Baumhaus geht der Weg weiter herum und schaut höher (stand unter seiner Treppe).
+- Die Karte in „Was ist neu?“ zeigt die Leute mit Kopf, auch in einem niedrigen Fenster.
+- Hallenplan in einem schmalen Fenster (Falkos Laptop mit Zoom, 1036 × 548): Die Leiste der Ansichten lag unter dem Plan, die Halle rutschte unten aus dem Bild. Beide stehen jetzt daneben (`gg/gg_fenster.js`, `hin` in `gg/gg_werkbereich.js`).
+
 ## Offen
 - Hans kennt nur, was er einmal gesagt hat: neue Dinge im Katalog brauchen einen neuen Satz (oder er schweigt dort).
