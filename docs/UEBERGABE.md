@@ -1,4 +1,4 @@
-# Übergabe – Stand und offene Punkte (25.12.2026, 21:30, V45)
+# Übergabe – Stand und offene Punkte (26.12.2026, 01:59, V46)
 
 Für jede neue Sitzung. Erster Satz an sie: „Lies docs/UEBERGABE.md und mach mit den offenen Punkten weiter.“ Danach `docs/WORKFLOW.md` (bauen, testen, veröffentlichen),
 `docs/PARALLEL.md` auf `src` (wer arbeitet gerade woran) und nur das, was dein Thema braucht: `docs/features/<thema>.md`, `docs/ARCHITECTURE.md` (Modulkarte).
@@ -14,16 +14,18 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ## Stand
 
+- **26.12.2026, 01:59: V46 – die Einführung** (Straßen-Chat): ein Film von 80 Sekunden, drei Übungen zum Selbermachen, „Zeig mir“, Tipps beim ersten Öffnen; `…/pavillon-ratscher/?film` zum Weitergeben (`docs/features/natur-einfuehrung.md`). Stimme, Quellen und Ablauf des Films: `pavillon-steuer/werkzeuge/strassen-chat/film/`.
 - **25.12.2026, 21:30: V45 – beim Aufbau der Werkstatt zusehen** (Straßen-Chat): der ganze Aufbau mit Menschen, vom Abstecken über den Umzug der Garage bis zum letzten Regal (`docs/features/natur-aufbau.md`).
 - **25.12.2026, 18:36: V44 – der Bereich „Werkstatt“** (Straßen-Chat): oben drei Bereiche Garten, Werkstatt, Genießen; fünf fertige Werkstätten am Südrand mit der Garage als Raum, Hallenplan, Aufbau in Etappen, der Film spielt in dieser Halle (`docs/features/natur-werkbereich.md`, Leitlinie für das Erlebnis: `docs/plans/erlebnis.md`).
 - **25.12.2026: V43 – „Vorschläge“ im Garten sehen** (`docs/features/natur-vorschlaege.md`), **V42 – die Werkstatt als Ort**: feste Plätze, Rollwagen, Wege, fünf Stufen, Anschaffungsplan (`docs/features/natur-fertigung.md`), **V41 und V40 – „Garten genießen“**, Korb, Kochen (`docs/features/natur-geniessen.md`).
 - **24.12.2026: V28 bis V39 – die Fertigung als digitaler Zwilling**: der Weg von heute vom Block zum Brett, jede Station mit Menschen, Kosten je Größe aus echten Preisen, Strom, Einkauf (`docs/features/natur-fertigung*.md`).
 - **23.12.2026: V26 – aufgeräumt**, V27 – Bestand richtigstellen: eine Karte je Art, zehn Werkzeuge; Bäume, Nachbarhäuser, Grenze verschieben (`docs/features/natur-v26.md`).
 
-### Pause seit 25.12.2026, 21:30
+### Nichts in Arbeit seit 26.12.2026, 01:59
 
-Falko, 20:29: „nächste Version online nehmen und dann erstmal Pause“. Nichts ist in Arbeit, nichts liegt halb fertig. Weiter erst, wenn er es sagt. Was dann am nächsten liegt (seine Reihenfolge zählt, nicht diese):
+Nichts liegt halb fertig. Was am nächsten liegt (Falkos Reihenfolge zählt, nicht diese):
 
+0. **Bretter noch schneller bauen** (Falko, 26.12., 00:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können“): Er hat sieben Vorschläge mit Rechnung bekommen (heute 88 Minuten und 64 € je mittlerem Brett, zusammen 46 Minuten und 43 €, mit den neuen Ideen etwa 38). Die Rechnung liegt in `pavillon-steuer/werkzeuge/strassen-chat/film/brett/`. Offen ist sein Ja, die neuen Ideen als Wege in den Zwilling einzubauen (`fert/fert_wege.js`): ein geschärftes Band je Block mit 1,5 mm Zugabe, Flächen und Ecken schon am Block, Schleifen im Feld, V-Nut vor dem Sägen, Ölen und Packen zu Hause.
 1. **V45 nachziehen:** Beim Einrichten der Halle fährt die Kamera manchmal kurz durch einen Balken (`gg/gg_schau_kern.js` `kamera()`, Fall `D.held`). Im engen „Klein anfangen“ läuft beim Aufstellen der Garage einmal jemand durch etwas hindurch (`natur_aufbau:umzug`, Schritt „Binder und Pfetten“).
 2. **Plätze direkt im Hallenplan verschieben** und sofort sehen, was es an Wegen und Minuten bringt.
 3. **Leute kommen und gehen** auch im Film „Vom Block zum Brett“; der Rollwagen wird sichtbar be- und entladen.
