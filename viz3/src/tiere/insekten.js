@@ -1890,6 +1890,10 @@ export const INSEKTEN = (() => {
           art: o.art,
           wiese: o.wiese || 0,
         })),
+      // (for a picture: who sits stays for so many seconds yet)
+      halte: sek => {
+        for (const a of S.tiere) if (a.st === 'sitz') a.t = Math.max(a.t, sek);
+      },
       tiere: () =>
         S.tiere.map(a => ({
           id: a.id,
