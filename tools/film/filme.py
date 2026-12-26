@@ -8,10 +8,10 @@
 
 A plan (tools/film/plaene/<name>.py) is a list of shots. A shot: s: a scene, or p: a page of the planner (a still, 1920 × 1080); t: its seconds; ab: where it begins in the
 scene; tempo; weich: how many pictures the dissolve at its beginning takes (0: a cut); w: [(sentence, seconds after the shot's beginning)]; text: a line at the lower left;
-taste: [(key, from, to)]; zoom: [from, to] of (x, y, how near) with x, y in 0 … 1; maus: [(seconds, x, y)] in the page's 1280 × 720, klick: when it is pressed; ton: {sound: how loud};
+taste: [(key, from, to)]; hin: the pointer goes to what is clicked there; zoom: [from, to] of (x, y, how near) with x, y in 0 … 1; maus: [(seconds, x, y)] in the page's 1280 × 720, klick: when it is pressed; ton: {sound: how loud};
 spur: the pointer as it was filmed (<raw>/<scene>.json); kapitel: the name of the chapter that begins here.
 The voice: <sources>/<name>.mp3 with its sentences in <name>.json, one or several recordings (stimme)."""
-import importlib.util, json, os, subprocess, sys
+import importlib.util, json, os, shutil, subprocess, sys
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -24,16 +24,25 @@ RGB = ['-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{B}x{H}', '-r', str(FPS), 
 
 
 # ---- the pictures of a scene, and the ones between them ----
+def sprung(A, C):
+    """Another view altogether (the picture jumps from behind him to his own eyes): nothing to work out in between."""
+    a, c = (cv2.resize(cv2.cvtColor(q, cv2.COLOR_BGR2GRAY), (96, 54), interpolation=cv2.INTER_AREA).astype(np.int16) for q in (A, C)); return float(np.abs(a - c).mean()) > 20
+
+
 def roh(bilder, ziel, szene):
-    d = os.path.join(bilder, szene); L = sorted(int(f[:5]) for f in os.listdir(d) if f.endswith('.jpg') and f[:5].isdigit())
+    d = os.path.join(bilder, szene); L = sorted(int(f[:5]) for f in os.listdir(d) if f.endswith('.jpg') and f[:5].isdigit()); S = [f for f in os.listdir(d) if f == 'maus.json' or (f.endswith('.jpg') and not f[:5].isdigit())]
+    if S and not L:  # pages of the planner: stills with a name
+        z = os.path.join(ziel, 'seiten', szene); os.makedirs(z, exist_ok=True); [shutil.copy(os.path.join(d, f), z) for f in S]; return print(szene, len(S), 'pages')
     if not L: return print('nothing drawn', szene)
-    aus = os.path.join(ziel, szene + '.mp4'); p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', *RGB, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-g', '25', *FARBE, aus], stdin=subprocess.PIPE)
+    aus = os.path.join(ziel, szene + '.mp4'); p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', *RGB, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '15', '-g', '25', *FARBE, aus], stdin=subprocess.PIPE)
     lies = lambda n: cv2.imread(os.path.join(d, f'{n:05d}.jpg')); a, A = L[0], lies(L[0]); luecke = [(x, y) for x, y in zip(L, L[1:]) if y - x > 4]; p.stdin.write(A.tobytes()); z = 1
     if a: print('note', szene, 'begins only at', a)
     for b in L[1:]:
         C = lies(b)
         if C is None or C.shape[:2] != (H, B): print('note bad picture', szene, b); continue
-        for k in range(1, b - a): p.stdin.write((mitte(A, C, k / (b - a)) if b - a <= 4 else misch(A, C, k / (b - a))).tobytes()); z += 1
+        schnitt = sprung(A, C)
+        if schnitt: print('  cut', szene, a, '→', b)
+        for k in range(1, b - a): t = k / (b - a); p.stdin.write(((A if t <= 0.5 else C) if schnitt else mitte(A, C, t) if b - a <= 4 else misch(A, C, t)).tobytes()); z += 1
         p.stdin.write(C.tobytes()); z += 1; a, A = b, C
     if os.path.exists(os.path.join(d, 'spur.json')): json.dump(json.load(open(os.path.join(d, 'spur.json'))), open(os.path.join(ziel, szene + '.json'), 'w'))
     p.stdin.close(); p.wait(); print(szene, len(L), 'drawn →', z, 'pictures,', os.path.getsize(aus) // 1000, 'KB', ('gaps ' + str(luecke)) if luecke else '', flush=True)
@@ -101,15 +110,32 @@ def bei(L, t):
     return L[-1][1:]
 
 
+def heller(g):
+    """hell: what the camera drew too dark, lifted by this gamma; the blacks stay black, the lights where they are."""
+    if g not in _hell: x = np.arange(256) / 255; y = x ** (1 / g); k = np.clip(x / 0.05, 0, 1); _hell[g] = np.clip((x + (y - x) * (0.35 + 0.65 * k)) * 255 + 0.5, 0, 255).astype(np.uint8)
+    return _hell[g]
+
+
+_hell = {}
+
+
 class Film:
     def __init__(s, plan, rohes, quellen):
         s.P, s.roh, s.q = plan, rohes, quellen; s.S, s.lager, s.drauf = [], {}, Drauf(quellen); n = 0
         s.W = []  # the sentences of all recordings one after the other: (plan['stimme'][1] begins after the last one of plan['stimme'][0])
         for v in plan['stimme']: s.W += [dict(w, datei=v + '.mp3') for w in json.load(open(os.path.join(quellen, v + '.json')))]
         for q in plan['bilder']: q = dict(q); q['a'], q['n'] = n, round(q['t'] * FPS); n += q['n']; s.S.append(q)
-        s.N = n; s.sagt = sorted([(q['a'] / FPS + t, i, z) for z, q in enumerate(s.S) for i, t in q.get('w', [])]); s.pruefe()
+        s.zeigt(); s.N = n; s.sagt = sorted([(q['a'] / FPS + t, i, z) for z, q in enumerate(s.S) for i, t in q.get('w', [])]); s.pruefe()
+    def zeigt(s):
+        """hin: the pointer goes to what is clicked on this page (maus.json beside the stills) and clicks just before the next one comes; there it stays."""
+        for z, q in enumerate(s.S):
+            if not q.get('p') or q.get('maus'): continue
+            v = s.S[z - 1].get('_ziel') if z else None; d, n = q['p'].split('/'); f = os.path.join(s.roh, 'seiten', d, 'maus.json'); e = (json.load(open(f)) if os.path.exists(f) else {}).get(n) if q.get('hin') else None
+            if q.get('hin') and not e: print('note nothing to click on', q['p'])
+            if e: v = v or (e[0] + 150, e[1] + 120); T = q['t']; q.update(maus=[(0, *v), (max(0.2, T - 1.6), *v), (T - 0.55, *e)], klick=T - 0.36, _ziel=tuple(e))
+            elif v: q.update(maus=[(0, *v)], _ziel=v)
     def pruefe(s):
-        da = [i for _, i, _ in s.sagt]; fehlt = [i for i in range(len(s.W)) if i not in da]
+        da = [i for _, i, _ in s.sagt]; fehlt = [i for i in range(len(s.W)) if i not in da and s.W[i]['datei'] != 'mehr.mp3']  # (mehr: what was said later, for all the films)
         if fehlt: print('note sentences not said:', fehlt)
         for (t, i, _), (u, j, _) in zip(s.sagt, s.sagt[1:]):
             e = t + s.W[i]['bis'] - s.W[i]['von']
@@ -140,6 +166,7 @@ class Film:
             a, e = q.get('zoom', [(0.5, 0.5, 1), (0.5, 0.5, 1)]); u = weich(k) if q.get('p') else min(1, max(0, k)); x, y, g = (v + (w - v) * u for v, w in zip(a, e)); h, w = im.shape[:2]; m = B / w * g; x = min(1 - 0.5 / g, max(0.5 / g, x)); y = min(1 - 0.5 / g, max(0.5 / g, y))
             q['_z'] = (x, y, g); im = cv2.warpAffine(im, np.float32([[m, 0, B / 2 - x * w * m], [0, m, H / 2 - y * h * m]]), (B, H), flags=cv2.INTER_AREA if m < 0.8 else cv2.INTER_LINEAR if m <= 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         else: im = im.copy()
+        if q.get('hell'): im = cv2.LUT(im, heller(q['hell']))
         if q.get('spur'):
             if q['spur'] is True: q['spur'] = json.load(open(os.path.join(s.roh, q['s'] + '.json')))
             L = q['spur']; i = min(len(L) - 1, max(0, round((q.get('ab', 0.3) + t * q.get('tempo', 1)) * FPS))); j = next((j for j in range(i, max(-1, i - 10), -1) if L[j][2] and (j == 0 or not L[j - 1][2])), None); s.drauf.maus(im, L[i][0], L[i][1], (i - j) / 10 if j is not None else None)
@@ -190,7 +217,7 @@ def main():
     arg = [a for a in sys.argv[1:] if not a.startswith('--')]; opt = sys.argv[1:]
     if arg[0] == 'roh':
         os.makedirs(arg[2], exist_ok=True)
-        for x in arg[3:] or sorted(x for x in os.listdir(arg[1]) if os.path.isdir(os.path.join(arg[1], x)) and x not in ('ui_plan', 'ui_wald')): roh(arg[1], arg[2], x)
+        for x in arg[3:] or sorted(x for x in os.listdir(arg[1]) if os.path.isdir(os.path.join(arg[1], x))): roh(arg[1], arg[2], x)
         return
     plan, rohes, quellen, aus = arg[1:5]; os.makedirs(aus, exist_ok=True); m = importlib.util.spec_from_file_location('plan', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'plaene', plan + '.py')); P = importlib.util.module_from_spec(m); m.loader.exec_module(P); f = Film(P.PLAN, rohes, quellen)
     if '--liste' in opt: return f.liste()

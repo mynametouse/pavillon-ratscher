@@ -9,7 +9,7 @@ import { FSTATION } from '../../src/fert/fert_station.js';
 import { FWAGEN } from '../../src/fert/fert_wagen.js';
 import { FWEGE } from '../../src/fert/fert_wege.js';
 import { FHALLE as H } from '../../src/fert/fert_halle.js';
-for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm'])
+for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'idee'])
   await import(`../../src/fert/fert_st_${n}.js`);
 const B = FBRETT.ok({ l: 398, b: 250, h: 30, holz: 'raeucher', gravur: 'Ratscher', rille: true, unten: 'schweizer' });
 const FALKO = Object.assign({}, FWEGE.mitCnc, { platten: 'wagen', leimen: 'zwingen', saegen: 'mass', wenden: 'arm', schleifen: 'arm', waessern: 'nebel', fein: 'arm', raeuchern: 'schrank', oelen: 'arm', gravur: 'arm', kontrolle: 'kamera', verpacken: 'arm' }); // prettier-ignore
