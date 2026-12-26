@@ -248,7 +248,7 @@ with lib.browser() as b:
                 except Exception as ex:
                     rot.append([w['id'], 'does not open', repr(ex)[:80]]); continue
                 auf = [i for i in J("MN.offen()") if i not in vorher]
-                ganz = E("!!(document.body.dataset.ggschau || document.body.dataset.ggtb || document.body.dataset.ruhe || document.body.dataset.ggselbst)") or 'ggneu' in auf
+                ganz = E("!!(document.body.dataset.ggschau || document.body.dataset.ggtb || document.body.dataset.ruhe || document.body.dataset.ggselbst)") or 'ggneu' in auf or 'ggeinhub' in auf  # (V46: the introduction has the page to itself, like „Was ist neu?“)
                 m = J("MN.mass()")
                 bild('2_' + w['id'])
                 tafel.append([w['id'], auf, m['zu']])
@@ -326,7 +326,7 @@ with lib.browser() as b:
             for (w, h) in ((1536, 730), (1920, 950)):
                 groesse(w, h); rot = []
                 for q in werk:
-                    if q['id'] in ('messen', 'zonen', 'musik', 'rundgang', 'geniessen', 'tagebuch', 'verweilen', 'neu', 'schau', 'selbst'): continue
+                    if q['id'] in ('messen', 'zonen', 'musik', 'rundgang', 'geniessen', 'tagebuch', 'verweilen', 'neu', 'einf', 'schau', 'selbst'): continue
                     frei()
                     try: oeffne(q['id']); settle(5); lande()  # (the aerial photo flies to the plan first and opens there)
                     except Exception as ex: rot.append([q['id'], repr(ex)[:60]]); continue

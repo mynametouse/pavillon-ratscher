@@ -1,0 +1,8 @@
+# natur-einf3: der letzte Lauf vor V46 – was im Lauf davor noch nicht grün war; das Programm ist dasselbe, alle Themen stehen in natur-einf/tests.txt
+natur_fertigung:einrichten
+natur_erleben:film,tempo
+natur_erleben:heute,ton,tag
+natur_erleben:rundgang
+natur_erleben:wechsel,licht,weg
+garten_klar
+natur_einfuehrung

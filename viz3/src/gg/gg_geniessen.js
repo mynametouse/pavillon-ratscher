@@ -144,7 +144,7 @@ export const GGGENUSS = (() => {
   }
   let zeileT = 0;
   function sage(t, ms = 4200) {
-    if (!el.zeile) return;
+    if (!el.zeile || (t && window.GGEIN && window.GGEIN.an)) return; // (natur-einfuehrung: the lesson's card says it)
     clearTimeout(zeileT);
     if (!t) return void el.zeile.classList.remove('da');
     el.zeile.textContent = t;

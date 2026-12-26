@@ -53,55 +53,54 @@ export const GGNEU = (() => {
       hin: GG => (window.GGWB ? window.GGWB.oeffne() : GG.tue('fertigung')),
     },
   ];
-  // V45 (Falko, 25.12.2026, 13:06: „Und natürlich wollen wir auch hier wieder zuschauen können, wie das Ganze aufgebaut wird … Und nichts soll einfach erscheinen oder plötzlich spawnen“):
-  // the pictures are those of the area (viz3/extra/natur-werk/dist/werk/) and of the window „Vorschläge“ (viz3/extra/natur-vor/dist/vor/)
-  const vor = id => () => BASE + 'vor/' + id + '.jpg',
-    werk = id => () => BASE + 'werk/' + id + '.jpg',
-    halle = (id, schritt) => () => window.GGWB.zeige(id, 'heute').then(() => schritt && window.GGWB.schritt(schritt)),
-    film = (id, etappe) => () => halle(id, 'bauen')().then(() => window.GGWB.bauFilm(etappe));
-  const V45 = [
+  // V46 (Falko, 25.12.2026, 21:47: „eine richtig schöne Intro und Einführung … weil es hat im Moment so viele Funktionen“): the pictures of the lessons are those of
+  // the film (viz3/extra/natur-einf/dist/film/) and of the area „Werkstatt“ (viz3/extra/natur-werk/dist/werk/)
+  const werk = id => () => BASE + 'werk/' + id + '.jpg',
+    filmbild = id => () => BASE + 'film/' + id + '.jpg',
+    lerne = (k, zeig) => () => window.GGEIN.lerne(k, zeig);
+  const V46 = [
+    {
+      name: 'Der Film',
+      satz: 'Was hier alles geht, in 80 Sekunden',
+      bild: filmbild('garten'),
+      hin: () => window.GGEIN.film(),
+    },
+    {
+      name: 'Garten: selbst probieren',
+      satz: 'Bank hinstellen, Weg ziehen, Abend machen, hineingehen',
+      bild: filmbild('wandel'),
+      hin: lerne('garten'),
+    },
+    {
+      name: 'Werkstatt: selbst probieren',
+      satz: 'Auswählen, einrichten, beim Aufbau zusehen',
+      bild: werk('giebel'),
+      hin: lerne('werkstatt'),
+    },
+    {
+      name: 'Genießen: selbst probieren',
+      satz: 'Hindurchgehen, hinsetzen, den Abend anschalten',
+      bild: filmbild('feuer'),
+      hin: lerne('geniessen'),
+    },
+    {
+      name: 'Zeig mir',
+      satz: 'Der Planer macht es mit seinem eigenen Mauszeiger vor',
+      bild: filmbild('planer'),
+      hin: lerne('garten', true),
+    },
     {
       name: 'Die Werkstatt',
-      satz: 'Ein eigener Bereich, oben in der Leiste: auswählen, einrichten, aufbauen, arbeiten',
+      satz: 'Aussuchen, einrichten und zusehen, wie sie entsteht',
       bild: werk('lang'),
       hin: () => window.GGWB.oeffne(),
     },
-    {
-      name: 'Beim Aufbau zusehen',
-      satz: 'Vier Leute bauen die Halle, vom ersten Pflock bis zum letzten Regal',
-      bild: werk('scheune'),
-      hin: film('scheune', 0),
-    },
-    {
-      name: 'Die Garage zieht um',
-      satz: 'Leer räumen, Blech für Blech abbauen, nach hinten tragen, wieder aufstellen',
-      bild: werk('umzug'),
-      hin: film('umzug', 3),
-    },
-    {
-      name: 'Der Hallenplan',
-      satz: 'Wo was steht, wie das Holz läuft, was an den Wänden hängt',
-      bild: werk('giebel'),
-      hin: halle('lang', 'plan'),
-    },
-    {
-      name: 'Vom Block zum Brett',
-      satz: 'Der Film spielt in eurer Halle, an den Maschinen, die dort stehen',
-      bild: werk('ell'),
-      hin: halle('lang', 'arbeiten'),
-    },
-    {
-      name: 'Vorschläge im Garten sehen',
-      satz: 'Anklicken, und er steht da. Behalten nur, was euch gefällt',
-      bild: vor('alles'),
-      hin: () => window.GGVOR.oeffne(),
-    },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
-  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V45 and its name.
+  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V46 and its name.
   const LISTEN = [
-      { v: 'V45', L: KANN },
-      { v: 'V45', L: V45 },
+      { v: 'V46', L: KANN },
+      { v: 'V46', L: V46 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown
@@ -196,6 +195,14 @@ export const GGNEU = (() => {
         const D = document.body.dataset;
         if (D.ggFlug || D.ankommen || !(window.GBBILD && window.GBBILD.url('bau', 'laube'))) return;
         clearInterval(t);
+        // (natur-einfuehrung: who is here for the first time gets the introduction, its window leads to these cards)
+        if (!kennt() && window.GGEIN && window.GGEIN.neuHier) {
+          window.GGEIN.oeffne();
+          try {
+            SAVE.set(KEY, { v: 1, n: LISTEN[NEUESTE].v });
+          } catch (e) {}
+          return;
+        }
         if (!alles()) zeige();
       }, 400);
     };
