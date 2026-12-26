@@ -1,0 +1,2 @@
+# CI of the branch feat/qwen-schatten-ziehen-karte (order A-2026-12-22-013): quick checks, smoke and these; removed again when it is merged
+schatten_ziehen_karte
