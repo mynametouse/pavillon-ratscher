@@ -411,6 +411,7 @@ export const GGWB = (() => {
   }
   // V48: a tree of this draft may stand in the yard, just before the hall (in Falko's garden one did): from which side does one see it best, near the one that is
   // meant? degrees to turn
+  // (V48: … and no house of the neighbours or of the draft either)
   function drehe([x, y, z, r, el, az]) {
     let W = null;
     try {
@@ -436,13 +437,24 @@ export const GGWB = (() => {
           ];
         })
       );
+    const R = FWERKST.umriss(S.E.W),
+      eigen = k => {
+        const [a, b] = k.poly.reduce((s, p) => [s[0] + p[0] / k.poly.length, s[1] + p[1] / k.poly.length], [0, 0]),
+          q = LAGE.zurueck(a, b);
+        return R.some(([x0, x1, y0, y1]) => q[0] > x0 - 1 && q[0] < x1 + 1 && q[1] > y0 - 1 && q[1] < y1 + 1);
+      },
+      fremd = W.koerper.filter(k => !eigen(k));
     let best = [2, 0];
     for (const d of [0, 10, -10, 20, -20, 30, -30, 42, -42, 56, -56]) {
       const a = (az + d) * RAD,
         c = r * Math.cos(el * RAD),
         [ex, ey] = LAGE.nach(x + Math.sin(a) * c, y + Math.cos(a) * c),
         e = [ex, ey, W.boden(ex, ey) + z + r * Math.sin(el * RAD)],
-        zu = Z.filter(q => W.kronen.some(k => GGAR.durchKrone(e, q, k))).length / Z.length + Math.abs(d) / 400;
+        zu =
+          Z.filter(q => W.kronen.some(k => GGAR.durchKrone(e, q, k)) || fremd.some(k => GGAR.durchKoerper(e, q, k)))
+            .length /
+            Z.length +
+          Math.abs(d) / 400;
       if (zu < best[0]) best = [zu, d];
     }
     return best[1];
@@ -687,6 +699,27 @@ export const GGWB = (() => {
     render();
     return true;
   }
+  // V48: a minute through this workshop, to be kept as a file (gg/gg_rundgang_werk.js)
+  async function rundgang() {
+    if (!window.GGRUNDGANG) return false;
+    // (clicked while the hall is still being put up: it begins when it stands)
+    for (let n = 0; S.baut && n < 80; n++) await new Promise(r => setTimeout(r, 100));
+    if (S.baut) return false;
+    if (!S.an) oeffne();
+    if (!S.E) {
+      const s = steht();
+      await zeige(s ? s.id : 'lang', s ? s.st : S.st);
+    }
+    if (!S.E) return false;
+    if (S.etappe >= 0) etappe(-1);
+    heuteWeg();
+    return window.GGRUNDGANG.start({ werk: S.E });
+  }
+  // the middle of the hall, its longer side, from where one looks at it (the drawing's frame)
+  const wo = () => {
+    const [x, y, , r, , az] = blicke()[0].v;
+    return { m: [x, y], weit: r / 1.25, az };
+  };
   const filmAn = () => (S.art === 'bau' ? !!(window.GGWBAU && window.GGWBAU.an) : S.art === 'schau' ? !!(window.GGSCHAU && window.GGSCHAU.an) : ['GGFBLOCK', 'GGFRAESE'].some(k => window[k] && window[k].S.an)); // prettier-ignore
   // ---------------------------------------------------------------- the window ----------------------------------------------------------------
   const ic = (n, s) => (window.GG ? window.GG.ic(n, s) : ''),
@@ -720,7 +753,7 @@ ${M.eigene.length ? `<h5 class="gg-mono">Eure Stände</h5>${M.eigene.map((o, i) 
     return `<p class="gv-satz">${esc(W.satz)}</p>
 <h5 class="gg-mono">Ausstattung</h5>${S.id.startsWith('eigen:') ? `<p class="gv-vsatz">${esc(FWERKST.stufe(S.st).name)}, so wie ihr sie gespeichert habt.</p>` : stufen()}
 <h5 class="gg-mono">Ansehen</h5><div class="gv-blicke" role="group" aria-label="Von wo">${blicke().map((b, i) => `<button type="button" class="gg-chip sm${i === S.blick ? ' on' : ''}" data-wbb="${i}" aria-pressed="${i === S.blick}">${ic(b.f ? 'fuss' : 'vogel', 13)}${esc(b.name)}</button>`).join('')}</div>
-<button type="button" class="gg-btn gv-heute${vor ? ' on' : ''}" data-wba="heute" aria-pressed="${vor}">${ic('eye', 14)}${vor ? 'Wieder mit Werkstatt' : 'So ist es heute'}</button>
+<div class="wb-zwei"><button type="button" class="gg-btn" data-wba="rundgang" title="Eine Minute vom Leimen bis zum fertigen Brett, mit Stimme. Lässt sich als Datei sichern und verschicken">${SPIEL} Als Film ansehen</button><button type="button" class="gg-btn gv-heute${vor ? ' on' : ''}" data-wba="heute" aria-pressed="${vor}">${ic('eye', 14)}${vor ? 'Wieder mit Werkstatt' : 'So ist es heute'}</button></div>
 <ul class="gv-bringt">${W.bringt.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
 <dl class="gv-daten">${
       q
@@ -763,6 +796,7 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     const R = FWERKST.STUFEN.map(s => ({ s, J: FABLAUF.rechne(aufgabe(stufeWege(s.id))) }));
     return `<p class="gv-satz">Hier seht ihr, wie in dieser Halle ein Brett entsteht, von der Platte bis zum Paket.</p>
 <button type="button" class="gg-btn acc wb-film" data-wba="film">Vom Block zum Brett ansehen</button>
+<button type="button" class="gg-btn wb-film" data-wba="rundgang" title="Das Wichtigste in einer Minute, mit Stimme. Lässt sich als Datei sichern und verschicken">In einer Minute, zum Verschicken</button>
 <h5 class="gg-mono">Ausstattung</h5>${S.id.startsWith('eigen:') ? '' : stufen()}
 <h5 class="gg-mono">Euer Ziel</h5>${zielZeile()}
 <table class="wb-tafel"><thead><tr><th></th>${R.map(q => `<th${q.s.id === S.st ? ' class="an"' : ''}>${esc(q.s.name)}</th>`).join('')}</tr></thead><tbody>
@@ -850,6 +884,7 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     else if (a === 'fertig') ((S.spielt = false), etappe(-1));
     else if (a === 'schau') schau();
     else if (a === 'film') film();
+    else if (a === 'rundgang') rundgang();
     else if (a === 'einzeln') (zu(), window.GGFERTIGUNG && window.GGFERTIGUNG.zeige(true));
   }
   const heuteWeg = () => document.body.dataset.ggVorher === '1' && GGANSICHT.vorher(false);
@@ -950,6 +985,6 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     }
     GG.neu();
   });
-  return { S, W: FWERKST, oeffne, zu, zeige, schritt, nimm, zurueck, merke: merkeStand, etappe, spiele, bauFilm, film, schau, blick, steht, get an() { return S.an; }, get merk() { return M; } }; // prettier-ignore
+  return { S, W: FWERKST, oeffne, zu, zeige, schritt, nimm, zurueck, merke: merkeStand, etappe, spiele, bauFilm, film, rundgang, schau, blick, steht, mitte: wo, drehe, dach: offen, get an() { return S.an; }, get merk() { return M; } }; // prettier-ignore
 })();
 window.GGWB = GGWB;

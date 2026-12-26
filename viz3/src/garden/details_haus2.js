@@ -657,12 +657,16 @@ export function regalding(k, axis, a, t0, t1, z, a1) {
 export function garageDinge({ Z0, HW, WB, col, b }) {
   const g = new THREE.Group(),
     gp = new THREE.Group(); // what belongs to the slab – it stays when a draft moves the garage or takes it down
+  // V48: what is painted on its sheets – it goes with them when one looks in (garden/garage.js offen): rust and run-off hung in the air before the oiling table
+  const gb = new THREE.Group();
+  g.add(gb);
   gp.userData.platte = true;
   scene.add(g);
   scene.add(gp);
   const G = satz(431),
     K = satz(432),
     F = satz(433),
+    FB = satz(449),
     SK = satz(438),
     SF = satz(439),
     // (v43-vor: … nor in one that is cleared out)
@@ -799,7 +803,7 @@ export function garageDinge({ Z0, HW, WB, col, b }) {
   boden(F, 'tasse', WB.x0 + 0.86, 0.5, zb + 0.002, 0.052, 0.052, 40);
   boden(F, 'oel', WB.x0 + 1.18, 0.62, zb + 0.002, 0.09, 0.07, 100);
   // ---- on the wall right of it: last year's calendar, the ear defenders on their nail; onions in the air at the truss ----
-  wand(F, 'kalender', '+y', 3.2, 0.112, Z0 + 1.28, 0.25, 0.34);
+  wand(FB, 'kalender', '+y', 3.2, 0.112, Z0 + 1.28, 0.25, 0.34);
   K.an({ x: 2.985, y: 0.1, z: Z0 + 1.72 }, () => D.gehoerschutz(K, 0xc8472e));
   K.an({ x: 0.98, y: 2.0, z: HW + 0.0 }, () => D.zwiebelzopf(K));
   K.an({ x: 1.16, y: 2.0, z: HW + 0.0, dreh: 70 }, () => D.zwiebelzopf(K));
@@ -842,18 +846,18 @@ export function garageDinge({ Z0, HW, WB, col, b }) {
       w = (a1 - a0) / n;
     for (let i = 0; i < n; i++) {
       const a = a0 + (i + 0.5) * w;
-      if (rost) wand(F, 'rostkante', s, a, c, Z0, w * 1.02, 0.3 + 0.14 * ((i * 7) % 3), { spiegel: i % 2 });
+      if (rost) wand(FB, 'rostkante', s, a, c, Z0, w * 1.02, 0.3 + 0.14 * ((i * 7) % 3), { spiegel: i % 2 });
       if (gruen)
-        wand(F, 'algen', s, a, c, Z0, w * 1.04, 0.62 + 0.2 * ((i * 5) % 3), { spiegel: (i + 1) % 2, ab: 0.003 });
-      wand(F, 'grau', s, a, c, HW - 0.95, w * 1.04, 0.95, { spiegel: i % 2, ab: 0.004 });
-      wand(F, 'rostnase', s, a - w * 0.3, c, HW - 0.42 - 0.02 * i, 0.09, 0.3 + 0.07 * (i % 3), { ab: 0.005 });
-      if (i % 2) wand(F, 'rostnase', s, a + w * 0.28, c, HW - 1.22, 0.08, 0.26, { ab: 0.005 });
+        wand(FB, 'algen', s, a, c, Z0, w * 1.04, 0.62 + 0.2 * ((i * 5) % 3), { spiegel: (i + 1) % 2, ab: 0.003 });
+      wand(FB, 'grau', s, a, c, HW - 0.95, w * 1.04, 0.95, { spiegel: i % 2, ab: 0.004 });
+      wand(FB, 'rostnase', s, a - w * 0.3, c, HW - 0.42 - 0.02 * i, 0.09, 0.3 + 0.07 * (i % 3), { ab: 0.005 });
+      if (i % 2) wand(FB, 'rostnase', s, a + w * 0.28, c, HW - 1.22, 0.08, 0.26, { ab: 0.005 });
     }
   };
   lang('-x', 0.013, 0.05, 3.95, true, true);
   lang('+x', 3.987, 0.05, 3.95, true, true);
   lang('-y', 0.013, 0.05, 3.95, true, false);
-  for (const x of [0.4, 3.6]) wand(F, 'algen', '+y', x, 3.983, Z0, 0.62, 0.7);
+  for (const x of [0.4, 3.6]) wand(FB, 'algen', '+y', x, 3.983, Z0, 0.62, 0.7);
   for (const [x, y] of [
     [-0.135, 2.4],
     [2.6, -0.135],
@@ -868,7 +872,7 @@ export function garageDinge({ Z0, HW, WB, col, b }) {
   boden(F, 'laub', 0.62, 3.72, Z0 + 0.003, 0.32, 0.17, 170);
   boden(F, 'erde', 2.0, 3.95, Z0 + 0.002, 1.0, 0.34, 0);
   boden(F, 'saegemehl', 2.62, 0.95, Z0 + 0.003, 0.3, 0.22, 10);
-  for (const y of [1.0, 2.95]) wand(F, 'grau', '+x', y, 0.103, HW - 0.9, 1.9, 0.9);
+  for (const y of [1.0, 2.95]) wand(FB, 'grau', '+x', y, 0.103, HW - 0.9, 1.9, 0.9);
   for (const [p, a, c] of [
     [
       [0.12, 0.12, HW + 0.05],
@@ -891,19 +895,21 @@ export function garageDinge({ Z0, HW, WB, col, b }) {
       [0.02, -0.03, -0.34],
     ],
   ])
-    netz(F, p, a, c);
-  wohnlich({ g, G, K, b, da, Z0, HW, WB, col });
+    netz(FB, p, a, c);
+  wohnlich({ g, gb, G, K, b, da, Z0, HW, WB, col });
   fertig(g, REGALE, { name: 'garage:regale', fern: 0.24, drin: 'garage' });
   fertig(g, G, { name: 'garage:gross', fern: 0.35, drin: 'garage' });
   fertig(g, AU, { name: 'garage:aussen', fern: 0.5 });
   fertig(g, K, { name: 'garage:klein', fern: 0.11, schatten: true, drin: 'garage' });
   fertig(g, F, { name: 'garage:spuren', fern: 0.3 });
+  fertig(gb, FB, { name: 'garage:spuren', fern: 0.3 });
   fertig(gp, SK, { name: 'garage:platte', fern: 0.11, schatten: true });
   fertig(gp, SF, { name: 'garage:platte', fern: 0.3 });
+  return gb;
 }
 // 23.12.2026 – Falko: everybody begins with today's garden, so this garage is a room like the others: hooks by the door, tools on the free walls, things of
 // the winter overhead, apples in their crates, a lantern, a place to sit in the open door. Nothing stands where the mower goes in and out (x 1.6 … 2.4)
-function wohnlich({ g, G, K, b, da, Z0, HW, WB, col }) {
+function wohnlich({ g, gb, G, K, b, da, Z0, HW, WB, col }) {
   const west = (y, z, fn, S = K) => S.an({ x: 0.101, y, z: Z0 + z, dreh: -90 }, fn),
     nord = (x, z, fn, S = K) => S.an({ x, y: 3.899, z: Z0 + z, dreh: 180 }, fn);
   // ---- the west wall over the wheelbarrow, under the boards ----
@@ -1049,7 +1055,7 @@ function wohnlich({ g, G, K, b, da, Z0, HW, WB, col }) {
       seg: 7,
     });
   }
-  fertig(g, N, { name: 'garage:loecher', fern: 0.06, schatten: false, mat: { l: DM.n } });
+  fertig(gb, N, { name: 'garage:loecher', fern: 0.06, schatten: false, mat: { l: DM.n } });
 }
 // ======================= the workshop of today: the open lean-to (construction phase 0) =======================
 // the workshop's coordinates as built (garden/workshop.js): the lean-to x LX0 … LX1, its annex to EX1, the back wall's inner face at LYB, the front posts at LYF.

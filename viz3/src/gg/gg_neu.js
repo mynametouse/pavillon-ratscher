@@ -56,17 +56,21 @@ export const GGNEU = (() => {
   // V47 (Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können“; 3:39: „Ein ausführlicher Intro Film je Bereich gerne auch mit
   // diversen Details wäre super“): the pictures of the cards lie in viz3/extra/natur-einf/dist/film/, the films themselves beside the program on the site
   const lang = id => ({ bild: () => BASE + 'film/lang_' + id + '.jpg', hin: () => window.GGEIN.film(id) }),
-    idee = id => () => BASE + 'film/idee_' + id + '.jpg',
-    // „Vom Block zum Brett“ with the ideas, from this step on
-    seh = ab => () => window.GGFERTIGUNG.block({ wege: window.FABLAUF.stufeVon('ideen').wege, ab });
+    idee = id => () => BASE + 'film/idee_' + id + '.jpg';
   // V48 (Falko, 26.12.2026, 11:06: „… gibt es eine Möglichkeit das direkt im Spiel ohne weitere Credits zu erstellen oder aus automatischen Rundgang mit szenen?“): the
-  // walk through one's own garden speaks and becomes a file; the three films and the ideas of the same day stay with it
+  // walk through one's own garden, and through one's own workshop, speaks and becomes a file; the three films and the ideas of the same day stay with it
   const V48 = [
     {
       name: 'Ein Film von eurem Garten',
       satz: 'Eine Minute mit Stimme und Musik, als Datei zum Verschicken',
       bild: idee('selbst'),
       hin: () => window.GGRUNDGANG.start(),
+    },
+    {
+      name: 'Ein Film von eurer Werkstatt',
+      satz: 'Vom Leimen bis zum fertigen Brett, in eurer eigenen Halle',
+      bild: idee('werk'),
+      hin: () => window.GGWB.rundgang(),
     },
     { name: 'Film: Den Garten planen', satz: 'Von der Wiese bis zum Waldgarten, gut vier Minuten', ...lang('garten') },
     { name: 'Film: Die Werkstatt', satz: 'Jeder Handgriff von heute, und wie es schneller geht', ...lang('werkstatt') },
@@ -80,12 +84,6 @@ export const GGNEU = (() => {
         window.GGFKETTE.merke();
         window.GGFERTIGUNG.zeige(true);
       },
-    },
-    {
-      name: 'Der Block wird fertig',
-      satz: 'Schleifen, Ecken runden, V-Nut: einmal statt zwanzigmal',
-      bild: idee('block'),
-      hin: seh('blockrund:schleifen'),
     },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the

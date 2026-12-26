@@ -45,7 +45,7 @@ const leafDepthMats = {},
 export const TREEHOOK = { leaf: null };
 // natur-baeume: the material of leaves – how they take the light (BAUMLICHT, before every other patch), the garden's light, the weather's sway and
 // snow. One program for all of them, also for the leaves on the ground (garden/baum_boden.js: flach)
-export function blattStoff(map, color, { test = 0.5, px = 512, flach = 0 } = {}) {
+export function blattStoff(map, color, { test = 0.5, px = 512, flach = 0, raum = false } = {}) {
   const leaf = patchSV(
     BAUMLICHT.blatt(
       new THREE.MeshStandardMaterial({
@@ -57,7 +57,7 @@ export function blattStoff(map, color, { test = 0.5, px = 512, flach = 0 } = {})
         envMapIntensity: 0.6,
         vertexColors: true,
       }),
-      { px, flach, weit: LODK }
+      { px, flach, weit: LODK, raum }
     )
   );
   leaf.userData.leaf = true;
@@ -91,18 +91,22 @@ export function buildTreeKind(k) {
   const om = t.branchesMesh.material,
     ol = t.leavesMesh.material;
   const bark = patchSV(
-    new THREE.MeshStandardMaterial({
-      color: om.color,
-      map: om.map || null,
-      normalMap: om.normalMap || null,
-      roughnessMap: om.roughnessMap || null,
-      aoMap: om.aoMap || null,
-      roughness: 1,
-      envMapIntensity: 1.1, // natur-baeume: boughs in a light crown are brown, not black
-      vertexColors: true, // natur-baeume
-    })
+    BAUMLICHT.holz(
+      new THREE.MeshStandardMaterial({
+        color: om.color,
+        map: om.map || null,
+        normalMap: om.normalMap || null,
+        roughnessMap: om.roughnessMap || null,
+        aoMap: om.aoMap || null,
+        roughness: 1,
+        envMapIntensity: 1.1, // natur-baeume: boughs in a light crown are brown, not black
+        vertexColors: true, // natur-baeume
+      })
+    )
   );
   const art = {
+    // V48: a tree's boughs keep out of the houses; a shrub makes room as a whole (gbau/gb_strauch.js), a climber belongs on its wall (raum: false)
+    raum: k.viertel == null && k.raum !== false,
     test: Math.max(0.35, ol.alphaTest || 0.5),
     // (the kit's own twigs hold some thirty large leaves a card, the painted sprays some hundred: how far off they are still seen)
     px:
@@ -116,7 +120,7 @@ export function buildTreeKind(k) {
   };
   const leaf = blattStoff(ol.map, ol.color, art);
   // (natur-baeume: one a picture, not one a preset – the kinds of one preset wear different leaves)
-  const bild = t.options.leaves.type;
+  const bild = t.options.leaves.type + (art.raum ? '' : '|');
   if (!leafDepthMats[bild])
     leafDepthMats[bild] = new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking,
@@ -132,6 +136,10 @@ export function buildTreeKind(k) {
       );
     };
     leafDepthMats[bild].customProgramCacheKey = () => 'laub, holz';
+  }
+  if (art.raum && !leafDepthMats[bild].userData.raum) {
+    BAUMLICHT.schatten(leafDepthMats[bild], true);
+    leafDepthMats[bild].userData.raum = true;
   }
   // V17g: the bark's levels of detail (barkLOD): without the twigs from 30 m, only the stem and the main boughs from 110 m
   const L = t.options.branch.levels,
@@ -313,6 +321,8 @@ function addTreeInst(kind, x, y, h, r, phEnd, idx, s) {
     GLBT.smalltree.push({
       x,
       y,
+      // V48: the model stands on a flat grey cake of the ground it was taken from, two feet across: that lies under the lawn now
+      z: -0.078 * s,
       rot: eigenheit(x, y, 4) * 6.283,
       s: [s * rr(0.9, 1.1), s, s * rr(0.9, 1.1)],
       inst: reg && reg.inst,

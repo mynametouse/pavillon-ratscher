@@ -8,6 +8,7 @@
 // And once one stands at its finest place in the last picture: „Ein Jahr ansehen“ – the same place from April to the snow in half a minute.
 // „Als Film sichern“ writes either of them into a file: gg/gg_film.js.
 //   GGRUNDGANG.an  .start()  .jahr()  .ende(bleiben)  .weiter(±1)  .pause(v)  .lies()  .stand()
+//   .start({ werk })   natur-film (V48): the same through one's own workshop (gg/gg_rundgang_werk.js); werk: GGWB.S.E
 // The hour is only lent: clock, weather, view, figure, music are as before when it is over. Nothing runs before it starts.
 import * as THREE from 'three';
 import { $, cam, stage } from '../core/head.js';
@@ -323,7 +324,7 @@ export const GGRUNDGANG = (() => {
     else ende(false);
   }
   // what is said depends on what is shown: the draft's name, and whether something is planned at all
-  const woran = () => ({ name: name(), viel: S.film.some(q => q.art === 'heute') });
+  const woran = () => ({ name: name(), viel: S.film.some(q => q.art === 'heute'), werk: !!S.werk });
   const redet = () => !!(STIMME && opt.sound && !S.filmt && window.GGFILMTON);
   function schweig() {
     if (window.GGFILMTON) safe(() => window.GGFILMTON.ruhe());
@@ -349,7 +350,7 @@ export const GGRUNDGANG = (() => {
   function zeigeOrt(q) {
     const [a, b] = [el.ort.querySelector('b'), el.ort.querySelector('span')];
     a.textContent = q.name;
-    b.textContent = q.tag || q.vorher || q.steht ? '' : hm(q.min) + ' Uhr';
+    b.textContent = q.tag || q.vorher || q.steht || q.ohneUhr ? '' : hm(q.min) + ' Uhr';
     el.ort.classList.toggle('da', !!q.name);
     el.weg.innerHTML = S.film
       .map((_, i) => `<i class="${i < S.i ? 'war' : i === S.i ? 'ist' : ''}"><u></u></i>`)
@@ -431,7 +432,7 @@ export const GGRUNDGANG = (() => {
     MOTION.user = null;
   }
   // ---------------------------------------------------------------- start, on, over ----------------------------------------------------------------
-  function start() {
+  function start(o = {}) {
     if (S.an) return true;
     if (HUD.open) return false;
     if (GGVERWEILEN.an) PLAY.stand();
@@ -486,8 +487,13 @@ export const GGRUNDGANG = (() => {
     S.nacht = H.nacht;
     // worked out picture by picture while the one of now is held; on a frozen page at once
     S.film = [];
-    S.plan = RN.schritte(W, { auf: rs.up, unter: rs.down });
+    S.werk = o.werk || null;
+    S.plan = S.werk ? null : RN.schritte(W, { auf: rs.up, unter: rs.down });
     S.ms = [Math.round(t1 - t0), 0, 0]; // reading the garden, working out the walk, its longest step
+    if (S.werk) {
+      S.film = S.tag = safe(() => window.GGRUNDWERK.film(S.werk, H, W), []);
+      S.ms[1] = Math.round(performance.now() - t1);
+    }
     if (window.FREEZE) while (S.plan) planen(true);
     if (P.mode !== 'walk') go('garten');
     S.an = true;
@@ -545,7 +551,11 @@ export const GGRUNDGANG = (() => {
       feinNeu();
     }
     if (!q.tag) schweig();
+    // (a picture with a life of its own – a place in the workshop – puts away what it had)
+    const war = S.film[S.i];
+    if (war && war.raus) safe(() => war.raus(q));
     S.i = i;
+    S.wart = 0;
     S.t = 0;
     S.u = 0;
     S.bilder = 0;
@@ -567,6 +577,7 @@ export const GGRUNDGANG = (() => {
       WETTER.preset(q.wetter);
       safe(() => WETTER.snap());
     }
+    if (q.auf) safe(() => q.auf());
     figur();
     stelle(q.min, q.tag);
     zeigeOrt(Object.assign({}, q, { name: '' }));
@@ -618,6 +629,8 @@ export const GGRUNDGANG = (() => {
     if (!S.an || S.schluss) return;
     S.pause = v === undefined ? !S.pause : !!v;
     if (S.pause) schweig();
+    const q = S.film[S.i];
+    if (q && q.halt) safe(() => q.halt(S.pause));
     el.pause.innerHTML = ic(S.pause ? 'los' : 'pause');
     el.pause.setAttribute('aria-label', S.pause ? 'Weitergehen' : 'Anhalten');
     wach();
@@ -627,6 +640,8 @@ export const GGRUNDGANG = (() => {
   function schluss(satz, sichern) {
     if (S.schluss) return;
     S.schluss = true;
+    const q = S.film[S.i];
+    if (q && q.halt) safe(() => q.halt(true));
     // (the film's last picture is still being written: gg/gg_film.js calls filmen(false) when it is done)
     if (S.filmt) return;
     el.schluss.querySelector('h2').textContent = name();
@@ -637,17 +652,19 @@ export const GGRUNDGANG = (() => {
         ? S.film.reduce((l, q) => l + q.t, 0) < 45
           ? 'Eine halbe Minute Film. Das Schreiben dauert rund eine Minute.'
           : 'Eine Minute Film. Das Schreiben dauert rund zwei Minuten.'
-        : J
-          ? 'Ein Jahr, von einem Platz aus.'
-          : 'Ein Tag, vom Tor bis in die Nacht.');
+        : S.werk
+          ? 'Vom Leimen bis zum fertigen Brett.'
+          : J
+            ? 'Ein Jahr, von einem Platz aus.'
+            : 'Ein Tag, vom Tor bis in die Nacht.');
     el.schluss.querySelector('.gr-sichern').hidden = !safe(() => window.GGFILM.kann(), false);
     schweig();
-    el.schluss.querySelector('[data-gr="jahr"]').hidden = J;
+    el.schluss.querySelector('[data-gr="jahr"]').hidden = J || !!S.werk;
     el.schluss.hidden = false;
     el.wand.classList.add('ende');
     el.ort.classList.remove('da');
     const b = el.schluss.querySelector('.gr-haupt');
-    b.hidden = !safe(() => GGVERWEILEN.platz(), null);
+    b.hidden = !!S.werk || !safe(() => GGVERWEILEN.platz(), null);
     safe(() =>
       (sichern
         ? el.schluss.querySelector('.gr-sichern button')
@@ -690,7 +707,10 @@ export const GGRUNDGANG = (() => {
     if (w.textContent !== t) w.textContent = t;
     el.film.querySelector('u').style.transform = `scaleX(${k.toFixed(3)})`;
   }
-  const name = () => (S.vor && S.vor.planer ? safe(() => entwurfName(), '') : '') || 'Unser Garten';
+  const name = () =>
+    S.werk
+      ? S.werk.name || 'Unsere Werkstatt'
+      : (S.vor && S.vor.planer ? safe(() => entwurfName(), '') : '') || 'Unser Garten';
   function entwurfName() {
     const st = GBAU.state,
       n = st.entw && st.entw.namen && st.entw.namen[st.entw.cur];
@@ -709,6 +729,7 @@ export const GGRUNDGANG = (() => {
     BLENDE.halte('motion');
     S.an = false;
     schweig();
+    if (S.werk) safe(() => window.GGRUNDWERK.ende());
     HELD.ohne.delete('rundgang');
     feinAus();
     CAMSET.fn = CAMSET.schatten = null;
@@ -748,6 +769,7 @@ export const GGRUNDGANG = (() => {
     BLENDE.bald({ min: 0.15 });
     if (!S.sitzt) offen();
     KERN.emit('ggrundgang', { an: false, bleiben: !!bleiben });
+    S.werk = null;
     if (window.GG && window.GG.neu) safe(() => window.GG.neu());
   }
   // the tools fade in again
@@ -797,6 +819,10 @@ export const GGRUNDGANG = (() => {
     const q = S.film[S.i];
     // the picture under the held one: drawn a few times, its light ready
     if (S.halt) {
+      // (a place in the workshop: everybody is there and at work before one sees it)
+      if (q.bereit && !safe(() => q.bereit(), true)) {
+        if ((S.wart += dt) < 40) return;
+      }
       S.haltT += dt;
       S.bilder++;
       // (another season: beds, trees and lawn follow a moment after the light)
@@ -807,6 +833,7 @@ export const GGRUNDGANG = (() => {
     }
     if (S.pause) return;
     S.t += dt;
+    if (q.je) safe(() => q.je(S.t));
     if (redet() && !S.schluss)
       audio.platz(safe(() => window.GGFILMTON.sprich(S.film, S.i, S.t, woran()), false) ? 0.15 : 1);
     if (S.lichtT > 0 && (S.lichtT -= dt) <= 0) safe(() => GGABEND.alle(null));

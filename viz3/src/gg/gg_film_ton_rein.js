@@ -84,7 +84,10 @@ export const GGFILMTONREIN = (() => {
     film.forEach((q, i) => {
       const bis = ab + q.t - 0.35,
         G = q.gruppe || q.fuer;
-      if (q.tag) {
+      if (q.saetze) {
+        // (V48, the workshop: the picture says itself what is to be said)
+        for (const [id, t] of q.saetze) sag(i, [id], ab + t, bis);
+      } else if (q.tag) {
         // a year from one place: the camera goes on, so may the sentence
         if (JAHR[q.tag[0]])
           sag(i, [JAHR[q.tag[0]]], ab + 0.5, Math.min(ganz - 1, bis + film[Math.min(i + 1, film.length - 1)].t));
@@ -138,7 +141,8 @@ export const GGFILMTONREIN = (() => {
         if (feuer && q.ende) hoer('feuer', ab, zu);
       } else {
         if (q.art === 'licht') dunkel = true;
-        hoer(dunkel ? 'grillen' : 'voegel', ab, zu);
+        // (from inside the workshop the birds are farther off)
+        hoer(dunkel ? 'grillen' : 'voegel', ab, zu, /^(werk|fraese)$/.test(q.art) ? 0.35 : 1);
         if (dunkel && feuer) hoer('feuer', ab, zu);
         if (G && G.art === 'wasser') hoer('bach', ab, zu);
       }

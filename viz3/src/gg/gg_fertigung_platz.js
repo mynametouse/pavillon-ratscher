@@ -408,11 +408,12 @@ export const GGFPLATZ = (() => {
   for (const e of ['gg:auswahl', 'gbau:ansicht', 'gg:flug', 'werk:platz', 'gbau:geaendert'])
     KERN.on(e, () => offen && setTimeout(dach, 30));
   // V48: … and while „Vom Block zum Brett“ plays, from wherever it was begun: from „Was ist neu?“ one saw the hall's roof from above and nobody at work. Its boards and
-  // the garage beside it as well, as the area „Werkstatt“ has them (gg/gg_werkbereich.js, which closes them itself while it is there)
+  // the garage beside it as well, as the area „Werkstatt“ has them (gg/gg_werkbereich.js, which says itself how they are to be afterwards)
   KERN.on('fertigung:block', ({ an }) => {
     const L = an ? GBAU.state.items.filter(it => it.typ === 'werkschuppen').map(it => it.id) : [];
     if (window.GGWERK) window.GGWERK.oeffneDach('block', L, true);
-    if (an ? L.length : !(window.GGWB && window.GGWB.an)) GARAGE.offen(!!L.length, !!L.length);
+    if (!an && window.GGWB && window.GGWB.an) window.GGWB.dach();
+    else if (!an || L.length) GARAGE.offen(!!L.length, !!L.length);
   });
   KERN.tick(dt => flug(dt), 'gg/gg_fertigung_platz');
   // something was moved or taken back: the line follows or goes

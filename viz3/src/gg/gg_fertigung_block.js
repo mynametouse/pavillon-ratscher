@@ -21,6 +21,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { MOTION, warmUp } from '../render/render.js';
 import { CAMSET } from '../game/camera.js';
+import { BAUMLICHT } from '../garden/baum_licht.js';
 import { WORKS } from '../garden/workshop.js';
 import { MODFORM } from '../werk/mod_form.js';
 import { KSAEGE } from '../werk/mod_saege_klein.js';
@@ -1405,6 +1406,8 @@ export const GGFBLOCK = (() => {
     R.G.localToWorld(cam.position);
     p1.copy(K.ziel);
     R.G.localToWorld(p1);
+    // (V48: a branch of the big tree hung before the oiling place in the garage: no leaves between the eye and the work)
+    Object.assign(BAUMLICHT.BLICK.value, { x: p1.x, y: p1.y, z: p1.z, w: 2.4 });
     cam.up.set(0, 1, 0);
     cam.lookAt(p1);
     if (cam.fov !== K.f || cam.near !== 0.05) {
@@ -2129,6 +2132,7 @@ export const GGFBLOCK = (() => {
     schattenUm();
   }
   function kameraWeg() {
+    BAUMLICHT.BLICK.value.w = 0;
     CAMSET.fn = MERK.fn;
     CAMSET.schatten = MERK.schatten;
     cam.fov = MERK.cam.fov;

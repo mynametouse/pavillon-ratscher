@@ -193,7 +193,7 @@ export const GGFILM = (() => {
     const auf = G.i === 0 ? 4.7 : q.tag ? 0.3 : 0.6,
       zu = Math.max(auf + 1, Math.min(auf + 5, q.t - 1.2)),
       k = sst(auf, auf + 0.8, G.t) * (1 - sst(zu, zu + 0.9, G.t)),
-      m = q.tag || q.vorher || q.steht ? '' : GGRUNDGANG.uhr(q.min);
+      m = q.tag || q.vorher || q.steht || q.ohneUhr ? '' : GGRUNDGANG.uhr(q.min);
     zeile(q.name, w * 0.034, h * (m ? 0.905 : 0.935), h * 0.056, A.schrift, k);
     zeile(q.name ? m : '', w * 0.034, h * 0.945, h * 0.026, A.klein, k * 0.9);
     // whom the music and the voice come from, under the last picture

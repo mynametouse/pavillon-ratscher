@@ -19,7 +19,12 @@ SAETZE = {
     'haus': ('rundgang', 3), 'dach': ('rundgang', 4), 'bogen': ('rundgang', 5), 'glashaus': ('rundgang', 6), 'tisch': ('rundgang', 7), 'sitzen': ('rundgang', 8), 'teich': ('geniessen', 20), 'bach': ('geniessen', 21),
     'libelle': ('geniessen', 23), 'matte': ('geniessen', 26), 'heute': ('rundgang', 9), 'kann': ('rundgang', 10), 'oben': ('rundgang', 11), 'gold': ('rundgang', 12), 'feuer': ('rundgang', 13), 'lichter': ('rundgang', 14),
     'laternen': ('geniessen', 34), 'ketten': ('geniessen', 35), 'sterne': ('geniessen', 39), 'nacht': ('rundgang', 15), 'sowird': ('garten', 52), 'werkstatt': ('werkstatt', 0), 'sauna': ('mehr', 8), 'schaukel': ('mehr', 4),
-    'kino': ('mehr', 6), 'hilft': ('garten', 36), 'jahr': ('rundgang', 16), 'fruehling': ('geniessen', 27), 'sommer': ('geniessen', 28), 'herbst': ('geniessen', 29), 'winter': ('geniessen', 30), 'schnee': ('geniessen', 31),
+    'kino': ('mehr', 6),
+    # one's own workshop (gg/gg_rundgang_werk_rein.js)
+    'w-leim': ('werkstatt', 3), 'w-balken': ('werkstatt', 4), 'w-heben': ('werkstatt', 6), 'w-saege': ('werkstatt', 8), 'w-schiebt': ('werkstatt', 9), 'w-trommel': ('werkstatt', 11),
+    'w-reihe': ('werkstatt', 31), 'w-nut': ('werkstatt', 28), 'w-feld': ('werkstatt', 32), 'w-fraese': ('werkstatt', 49), 'w-hand': ('werkstatt', 14), 'w-oel': ('werkstatt', 20),
+    'w-maserung': ('werkstatt', 21), 'w-rand': ('werkstatt', 37), 'w-ziel': ('werkstatt', 51),
+    'hilft': ('garten', 36), 'jahr': ('rundgang', 16), 'fruehling': ('geniessen', 27), 'sommer': ('geniessen', 28), 'herbst': ('geniessen', 29), 'winter': ('geniessen', 30), 'schnee': ('geniessen', 31),
     'n-waldgarten': ('rundgang', 17), 'n-abendgarten': ('rundgang', 18), 'n-haengemattengarten': ('rundgang', 19), 'n-duftgarten': ('rundgang', 20), 'n-bachgarten': ('rundgang', 21), 'n-waldrandgarten': ('rundgang', 22),
     'n-rosengarten': ('rundgang', 23), 'n-bienenwiese': ('rundgang', 24), 'n-familiengarten': ('rundgang', 25), 'n-sternengarten': ('rundgang', 26), 'n-tafelgarten': ('rundgang', 27),
 }

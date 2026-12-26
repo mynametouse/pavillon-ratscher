@@ -1,4 +1,4 @@
-# Ein Film vom eigenen Garten (V48)
+# Ein Film vom eigenen Garten und von der eigenen Werkstatt (V48)
 
 > Falko, 26.12.2026, 11:06: „Wie aufwendig ist es später, solche Vorstellungsvideos zu erstellen je fertigen Garten oder Werkstatt und so weiter, gibt es eine Möglichkeit, das direkt im Spiel ohne
 > weitere Credits zu erstellen oder aus automatischem Rundgang mit Szenen?“ 11:10: „Und wir können die Filme optional mit Stimme danach auch speichern und z. B. per WhatsApp schicken oder bei
@@ -12,12 +12,21 @@ Gitarre, Vögel, Bach, Grillen und Feuer. Er entsteht im Browser und kostet nich
 - In der Leiste unten rechts: die Sprechblase schaltet die Stimme aus und an (der Planer merkt es sich), der Pfeil nach unten führt zum Sichern.
 - Am Ende des Rundgangs und des Jahres: „Als Film sichern: mit Stimme · nur Musik · ohne Ton“. Das Schreiben dauert auf Falkos Laptop rund doppelt so lange wie der Film; das Fenster bleibt so lange vorn.
 
+## Die Werkstatt
+- Bereich „Werkstatt“ → „Als Film ansehen“, oder „Was ist neu?“ → „Ein Film von eurer Werkstatt“. Es geht mit jeder Halle, jeder Ausstattung und auch mit der eigenen, umgestellten.
+- Zwölf Bilder in gut einer Minute: die Halle am Morgen, der Weg des Bretts mit den Leuten bei der Arbeit (Leimen, Pressen, den Block in die Säge heben, Sägen, Planschleifen, Saftrille, Feinschliff, Ölen,
+  Verpacken), alles von oben ohne Dach, der Abend. Was in der gezeigten Ausstattung nicht vorkommt, fehlt: Mit der Fräse ersetzt ein eigenes Bild von ihr Trommel und Handfräse.
+- `gg/gg_rundgang_werk.js` (GGRUNDWERK) stellt jedes Bild unter dem stehenden Vorgänger auf: „Vom Block zum Brett“ (GGFBLOCK) oder die Fräse (GGFRAESE) springt eine halbe Sekunde vor die Stelle, erst wenn beide
+  Leute da sind und arbeiten, wird überblendet. Die Uhr des Rundgangs führt; die Leertaste hält auch die Säge an. Danach stehen Bereich, Dach, Wände, Uhrzeit und Blick wie zuvor.
+  `gg/gg_rundgang_werk_rein.js` (ohne Browser geprüft): welche Sekunden welcher Stelle, die Kameras rund um die Halle.
+- Test: `viz3/test/natur_film_werk.py` (ein echter Klick, jede Stelle, Ton, Pause, Ende, die Fräse), `viz3/test/unit/natur_film_werk.test.mjs`.
+
 ## Was gesagt wird
-- `gg/gg_film_ton_rein.js` (GGFILMTONREIN, ohne Browser geprüft) wählt zu jedem Bild einen Satz aus 45 fertigen: den Namen des Gartens (elf fertige Gärten haben einen eigenen Satz, ein eigener Entwurf
+- `gg/gg_film_ton_rein.js` (GGFILMTONREIN, ohne Browser geprüft) wählt zu jedem Bild einen Satz aus 65 fertigen: den Namen des Gartens (elf fertige Gärten haben einen eigenen Satz, ein eigener Entwurf
   heißt „Herein in den Garten“), was dort steht (Hängematte, langer Tisch, Teich, Bach, Hochbeet, Rosenbogen, Sauna, Glashaus, Werkstatt …), das Licht, das Feuer, die Sterne. Kein Satz kommt zweimal,
   keiner läuft über sein Bild hinaus, zwischen zweien ist mindestens eine halbe Sekunde Luft. Passt keiner, sagt Hans nichts.
 - Steht nur der Garten von heute da, verspricht er nichts („So ist es heute“).
-- Die Sätze sind einmal aufgenommen (`tools/film/rundgang_ton.py`, Datei `viz3/extra/natur-film/dist/film/ton/stimme.mp3` mit den Zeiten in `stimme.json`): 28 neue und 17 aus den drei Filmen von V47.
+- Die Sätze sind einmal aufgenommen (`tools/film/rundgang_ton.py`, Datei `viz3/extra/natur-film/dist/film/ton/stimme.mp3` mit den Zeiten in `stimme.json`): 28 neue und 37 aus den drei Filmen von V47.
 
 ## Ton
 - `gg/gg_film_ton.js` (GGFILMTON): für den Film wird alles in einem Zug gemischt (`OfflineAudioContext`, 0,7 s für eine Minute) und mit dem AAC-Encoder des Browsers geschrieben; `gg/gg_film_rein.js` legt
@@ -47,7 +56,14 @@ Was beim genauen Hinschauen auf Falkos Laptop und in den Filmen auffiel (26.12.2
 - Eine harte Linie auf dem Kies der Boule-Bahn wanderte mit dem Blick mit: der weiche Bodenschatten, einen Zentimeter unter dem Kies, wird mit einem Versatz zum Auge gezeichnet und kam ab dreieinhalb Metern
   davor zum Vorschein. Unter einem Boden des Dings selbst wird er jetzt nicht mehr gebaut (`flur` in `gbau/gb_echt_rein.js`; betrifft auch Sandkasten, Veranda, Hangterrasse, Frühbeet).
 - „Was ist neu?“ passt in ein 548 Punkte niedriges Fenster; Meldungen liegen über der Schnellleiste.
+- **Kein Ast mehr im Haus:** Die Garage neben der neuen Halle steht unter dem Kirschbaum; seine untersten Zweige kamen durch das Blech und hingen vor dem Öltisch. Laub, Äste und ihr Schatten bleiben jetzt aus
+  jedem Haus heraus, eine Handbreit vor der Wand und über dem Dach, so wie man sie wegsägen würde (`gg/gg_kronen.js` sagt welche Häuser, `garden/baum_raum_rein.js` rechnet, `garden/baum_licht.js` RAUM zeichnet;
+  gerechnet nur, wenn sich etwas ändert). Ein Baum, der im Haus steht, der Zitronenbaum in der Orangerie, behält alles, ebenso Kletterpflanzen und Sträucher.
+- In der geöffneten Garage hingen Rost, Laufspuren und Spinnweben ihrer Wände in der Luft (`GARAGE.offen` nimmt sie mit).
+- Ein Rechteck Licht vom Unterstand lag auf dem Rasen vor jeder neuen Halle, obwohl der Unterstand weg war (`drinnen/raeume_heute.js`).
+- Holzfasern an den Kanten ausgeblendeter Pfosten standen als dünne Linien vor dem Trommelschleifer (`render/nah.js`).
+- Die alten Apfelbäume standen auf einem grauen Teller; er liegt jetzt unter dem Rasen (`garden/trees.js`).
+- Ein Klick auf den Film, während die Halle noch aufgestellt wird, tat nichts; jetzt wartet er, bis sie steht.
 
 ## Offen
-- Dasselbe für die Werkstatt (Halle, „Vom Block zum Brett“).
 - Hans kennt nur, was er einmal gesagt hat: neue Dinge im Katalog brauchen einen neuen Satz (oder er schweigt dort).
