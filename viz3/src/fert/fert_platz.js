@@ -356,18 +356,23 @@ export const FPLATZ = (() => {
       for (const [i, e] of E.entries()) {
         if (!e.mit) continue;
         const p = da(q, e),
-          t = L.find(o => o.typ === e.typ && (e.typ === 'fert-arm' || !belegt.has(o.key)) && hypot(o.x - p.x, o.y - p.y) < 1.2 && (!e.genau || passt(o, e) > 0)); // prettier-ignore
+          da1 = L.filter(o => o.typ === e.typ && hypot(o.x - p.x, o.y - p.y) < 1.2 && (!e.genau || passt(o, e) > 0)),
+          // (one that another place has taken is there all the same: no second one comes into it)
+          t = da1.find(o => e.typ === 'fert-arm' || !belegt.has(o.key)) || da1[0];
         if (!t) continue;
         D[`${ort}+${i}`] = t.key;
         belegt.add(t.key);
       }
     };
-    for (const f of F) {
-      if (fest[f.ort] || D[f.ort]) continue;
+    for (const [ort, f] of orte(F, wege)) {
       const E = dinge(f, wege),
-        K = E.filter(e => !e.mit);
+        // V49: it is measured by the scene it has been set up for (a gluing place with the roller stands otherwise than one with clamps), whichever comes first in the film.
+        K = F.flatMap(g => (g.ort === ort ? dinge(g, wege) : [])).filter(e => !e.mit),
+        // … and the real one first, wherever it stands. (Beside the gluing place there is a table for the panels, beside the oiling place a rack to dry on: they stand in for them
+        // only where there is nothing better. In the hall with the gable roof the glue went on that table, and a second table stood in the first.)
+        echt = new Set(K.filter(e => !e.nur).map(e => e.typ));
       let best = null;
-      for (const t of L) {
+      for (const t of [...L.filter(t => echt.has(t.typ)), ...L.filter(t => !echt.has(t.typ))]) {
         if (belegt.has(t.key)) continue;
         for (const e of K) {
           if (e.typ !== t.typ) continue;
@@ -378,17 +383,17 @@ export const FPLATZ = (() => {
       }
       if (!best) {
         // (one arm serves the router and the cell beside it: that stands where the arm is)
-        const t = f.ort === 'arm' && L.find(o => o.typ === 'fert-arm');
+        const t = ort === 'arm' && L.find(o => o.typ === 'fert-arm');
         if (!t) continue;
         D.arm = t.key;
         begleiter('arm', E, platz(t, K[0]));
         continue;
       }
       const q = platz(best.t, best.e);
-      fest[f.ort] = Object.assign({ key: best.t.key }, q);
-      D[f.ort] = best.t.key;
+      fest[ort] = Object.assign({ key: best.t.key }, q);
+      D[ort] = best.t.key;
       belegt.add(best.t.key);
-      begleiter(f.ort, E, q);
+      begleiter(ort, E, q);
     }
     return { fest, dinge: D };
   }

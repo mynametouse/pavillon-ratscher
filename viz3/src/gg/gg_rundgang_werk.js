@@ -33,11 +33,10 @@ export const GGRUNDWERK = (() => {
       fov: cam.fov,
     };
   }
-  // roof and walls of the halls off, or on again
+  // roof and walls of the halls and of the garage off, or on again
   function dach(ab) {
-    const L = ab ? GBAU.state.items.filter(it => it.typ === 'werkschuppen').map(it => it.id) : [];
-    GGWERK.oeffneDach('rundgang', L, true);
-    GARAGE.offen(!!L.length, !!L.length);
+    GGWERK.oeffneDach('rundgang', ab ? window.GGWB.hallen() : [], true);
+    GARAGE.offen(ab, ab);
   }
   const auf = (E, laden) =>
     GGFBLOCK.zeig({
@@ -87,6 +86,7 @@ export const GGRUNDWERK = (() => {
           s = GGFBLOCK.S.A.schritte.find(q => q.id === w.id);
           if (!s) return true;
           ab = s.t0 + w.von * s.d;
+          GGFBLOCK.S.fern = w.fern;
           GGFBLOCK.tempo(w.tempo);
           GGFBLOCK.springe(Math.max(0, ab - 0.5 * w.tempo));
           GGFBLOCK.lauf(true);
@@ -97,6 +97,8 @@ export const GGRUNDWERK = (() => {
       // the walk's clock leads: while a film is written the encoder now and then stops it
       je(t) {
         if (s) GGFBLOCK.S.t = ab + t * w.tempo;
+        // (V49: whoever jumps ahead quickly is overtaken by the fade that closes the one before: it put the walls back)
+        dach(true);
       },
       halt: v => GGFBLOCK.lauf(!v),
       raus(q) {
@@ -170,6 +172,7 @@ export const GGRUNDWERK = (() => {
           ohneUhr: true,
           saetze: [['werkstatt', 0.9]],
           kam: kam('hof', hof),
+          je: () => dach(false),
         },
       ],
       oben = Object.assign({}, G, { az: G.az + window.GGWB.drehe([...G.m, 0.2, G.weit * 1.2, 54, G.az]) }),
@@ -192,6 +195,7 @@ export const GGRUNDWERK = (() => {
         saetze: [['w-rand', 0.8]],
         kam: kam('oben', oben),
         auf: () => dach(true),
+        je: () => dach(true),
         raus: () => dach(false),
       },
       {
@@ -203,6 +207,7 @@ export const GGRUNDWERK = (() => {
         // (their goal of 25.12.2026, as long as it is set)
         saetze: window.GGWB.merk.ziel >= 1000 ? [['w-ziel', 0.9]] : [],
         kam: kam('ende', hof),
+        je: () => dach(false),
         ende: true,
       }
     );

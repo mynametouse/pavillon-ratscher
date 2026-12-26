@@ -7,7 +7,7 @@ aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebnis
 
 - **Oben in der Leiste stehen jetzt drei Bereiche: Garten · Werkstatt · Genießen.** Der Knopf „Garten genießen“ unten ist dafür weg. Die Regeln dahinter: `docs/plans/erlebnis.md`.
 - **1 Auswählen:** fünf fertige Werkstätten, alle hinten am Südrand, die Garage gehört immer dazu. Ein Klick stellt sie in den eigenen Garten, geliehen: gespeichert wird erst mit „Das ist unsere Werkstatt“. Dazu Ausstattung (Heute,
-  Schneller, Mit Fräse), das Ziel (Bretter im Jahr, wie viele Leute, welche Größe), fünf Blicke, „So ist es heute“, Kosten zum Bauen und für Geräte, Minuten und Kosten je Brett, was im Weg ist.
+  Schneller, seit V49 Ideen, Mit Fräse), das Ziel (Bretter im Jahr, wie viele Leute, welche Größe), fünf Blicke, „So ist es heute“, Kosten zum Bauen und für Geräte, Minuten und Kosten je Brett, was im Weg ist.
 - **2 Hallenplan:** der Grundriss so herum, wie man davor steht (Hof unten, Hecke oben). Drei Ebenen: Weg des Holzes mit Nummern, Lager und Wände, Strom Luft Wärme. Ein Klick auf einen Platz fliegt hin; Dach und Wände sind solange ab.
 - **3 Aufbauen:** sechs oder sieben Etappen mit Tagen und Leuten, einzeln oder im Schnelldurchlauf; seit V45 mit Menschen, von Anfang bis Ende (`docs/features/natur-aufbau.md`).
 - **4 Arbeiten:** „Vom Block zum Brett“ spielt an den Maschinen dieser Halle, die Wege gehen durch die Tore. Tafel: Minuten, Kosten, Arbeitstage im Jahr für jede Ausstattung.
@@ -24,14 +24,24 @@ aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebnis
 Gerechnet mit der Preisliste des Planers, dazu Garage umsetzen (390 bis 1.060 €), Boden, Ofen, Regale, Verteiler. Die Geräte stehen extra: Schneller 850 bis 1.830 €, Mit Fräse 8.600 bis 10.900 €. Falkos Grenze sind 10.000 € ohne
 Maschinen; mit eigenem Holz bleiben alle darunter, ganz neu gekauft nicht.
 
-1.000 Bretter im Jahr (40 × 25 cm, zu zweit, acht Stunden am Tag): heute rund 90 Arbeitstage, Schneller 50, Mit Fräse 30. Gerechnet mit den Zeiten der Fertigung, nicht gemessen.
+1.000 Bretter im Jahr (40 × 25 cm, zu zweit, acht Stunden am Tag): heute rund 90 Arbeitstage, Schneller 50, Ideen 40, Mit Fräse 30. Gerechnet mit den Zeiten der Fertigung, nicht gemessen.
+
+## Die Stufe „Ideen“ (V49)
+
+Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach, wie wir noch effizienter Bretter produzieren können. Mache Vorschläge.“ Die Vorschläge (`docs/features/natur-fertigung.md`) gab es seit V47 im Garten von heute; jetzt lassen sie sich
+in jeder der fünf Werkstätten ansehen: dieselben Maschinen wie bei „Schneller“, aber der Block bekommt Seiten, Ecken und Nuten, bevor er zu Brettern wird, und sechs Bretter liegen als eine Fläche unter dem Schleifer.
+
+- 40 statt 88 Minuten je Brett (Schneller 47, Mit Fräse 28), 40 € statt 64 € mit eurer Zeit; Geräte 910 bis 1.900 € statt 850 bis 1.830 €. Alles gerechnet, noch nichts probiert: Der Satz unter der Auswahl sagt es.
+- `i` in `fert/fert_werkstatt_lagen.js`: nur was anders steht als in der Aufstellung mit den Maschinen von heute. Die Schleifbank ist 1,9 m lang, damit sechs Bretter nebeneinander liegen; in vier Werkstätten steht sie ein wenig anders, in der
+  Langen Halle rücken Trommel und Kreissäge. Der Weg des Holzes ist 37 bis 50 m lang.
+- Gesucht mit `pavillon-steuer/werkzeuge/strassen-chat/aufstellung/`, geprüft wie die anderen Aufstellungen im Test.
 
 ## Aufbau
 
 | Datei | Aufgabe |
 |---|---|
 | `fert/fert_werkstatt.js` (FWERKST) | Die fünf Werkstätten in den Koordinaten der Gartenzeichnung: Bauten, Garage, Boden, Wände mit Toren, Räume, Umriss, was aufgestellt wird, was an die Wände kommt, der Weg des Holzes |
-| `fert/fert_werkstatt_lagen.js` (LAGEN) | Wo jeder Platz steht: je Werkstatt eine Aufstellung mit den Maschinen von heute und eine mit der Fräse. Gefunden durch eine Suche, geprüft im Test |
+| `fert/fert_werkstatt_lagen.js` (LAGEN) | Wo jeder Platz steht: je Werkstatt eine Aufstellung mit den Maschinen von heute und eine mit der Fräse, dazu was für die Ideen anders steht. Gefunden durch eine Suche, geprüft im Test |
 | `fert/fert_werkstatt_bild.js` (FWBILD) | Der Plan als Zeichnung und die Zeilen daneben |
 | `fert/fert_werkstatt_bau.js` (FWBAU) | Die Etappen und was nach jeder steht |
 | `gg/gg_werkbereich.js` (GGWB) | Das Fenster, das Zeigen, Übernehmen, Zurücknehmen, eigene Stände (`pav-gg-werkstatt-v1`) |

@@ -7,7 +7,7 @@
 //   FWERKST.LISTE            [{ id, name, kurz, satz, bringt, acht, unterstand: 'mit' (it moves along) | 'weg' (its wood goes into the new one), bau: [{ m, w, o, name }] roofs and halls
 //                              (planner type werkschuppen), alt: how far today's lean-to moves, hof: the yard one works in, garage: [middle x, y, where its gate looks],
 //                              boden: slabs [[x0, x1, y0, y1] …], blick: from where one sees it best (heading), nur: 'a' (no room for the router), lage: { a: with today's machines, b: with the router } }]
-//   FWERKST.STUFEN           [{ id, name, gruppe: 'a' | 'b', satz }] the equipment, the first three stages of FABLAUF
+//   FWERKST.STUFEN           [{ id, name, gruppe: 'a' | 'b', lage?, satz }] the equipment, the first stages of FABLAUF and the ideas
 //   FWERKST.finde(id)        .stufe(id)        .geht(W, stage) has it room for this equipment        .unterstand(W) today's lean-to where it stands then, or null
 //   FWERKST.seiten(options)  the walls of one hall in its own frame, front to +y        .GARAGE the same of today's garage        .pfosten(options) its posts [x, y]
 //   FWERKST.waende(W)        its walls as thin rectangles, the gates left open        .raeume(W) → { halle, garage, dach … } inner rectangles
@@ -37,6 +37,15 @@ export const FWERKST = (() => {
   const STUFEN = [
     { id: 'heute', name: 'Heute', gruppe: 'a', satz: 'Eure Maschinen von heute, nur besser gestellt.' },
     { id: 'schnell', name: 'Schneller', gruppe: 'a', satz: 'Dieselben Maschinen, dazu Kleinteile für unter 200 €.' },
+    // V49 (Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können“): the same machines, the bench carries six boards
+    // side by side, so a few places stand a little differently (lage: i)
+    {
+      id: 'ideen',
+      name: 'Ideen',
+      gruppe: 'a',
+      lage: 'i',
+      satz: 'Dieselben Maschinen: Der ganze Block wird fertig, bevor er zu Brettern wird. Gerechnet, noch nicht probiert.',
+    },
     { id: 'halb', name: 'Mit Fräse', gruppe: 'b', satz: 'Die Portalfräse übernimmt Flächen, Rille und Kanten.' },
   ];
   // ---------------------------------------------------------------- the five ----------------------------------------------------------------
@@ -135,7 +144,9 @@ export const FWERKST = (() => {
       tage: { bau: 15, leute: 2 },
     },
   ];
-  for (const W of LISTE) W.lage = LAGEN[W.id];
+  // (i says only what stands elsewhere than in a)
+  for (const W of LISTE)
+    W.lage = Object.assign({}, LAGEN[W.id], { i: Object.assign({}, LAGEN[W.id].a, LAGEN[W.id].i) });
   const BY = new Map(LISTE.map(W => [W.id, W])),
     SBY = new Map(STUFEN.map(s => [s.id, s]));
   const W_ = W => (typeof W === 'string' ? BY.get(W) : W);
@@ -207,7 +218,11 @@ export const FWERKST = (() => {
   // may it have this equipment (st: a stage)
   const geht = (W, st) => ((W = W_(W)), !W.nur || W.nur === (SBY.get(st) || STUFEN[0]).gruppe);
   // ---------------------------------------------------------------- the ground plan ----------------------------------------------------------------
-  const lageVon = (W, st) => ((W = W_(W)), W.lage[(SBY.get(st) || STUFEN[0]).gruppe] || W.lage.a);
+  const lageVon = (W, st) => {
+    const s = SBY.get(st) || STUFEN[0];
+    W = W_(W);
+    return (s.lage && W.lage[s.lage]) || W.lage[s.gruppe] || W.lage.a;
+  };
   // from the drawing into the frame of the mill and back (there az says where a front looks, 0: +y)
   function rahmen(M) {
     const a = M[2] * D2R,

@@ -1232,9 +1232,15 @@ export const GGFBLOCK = (() => {
   };
   // a place of the frame F, seen from the saw
   const rein = (F, v) => GGFSTAT.rein(F, R.G, v);
+  // (V49, S.fern: so many metres the eye keeps away at least. A view near by shows the hands; in the film of one's own workshop they have a head)
+  const zurueck = () => {
+    const d = K.sp.distanceTo(K.sz);
+    if (d < S.fern) K.sp.sub(K.sz).multiplyScalar(S.fern / (d || 1)).add(K.sz); // prettier-ignore
+  };
   const blick = (p, z, fov, F = R.RA) => {
     rein(F, ort(...p, K.sp));
     rein(F, ort(...z, K.sz));
+    zurueck();
     K.fov = fov;
   };
   // another shot: a cut, no flight – and once more it is asked what stands in the way
@@ -1383,6 +1389,7 @@ export const GGFBLOCK = (() => {
       if (fest) K.da = false; // (the eye goes along with the hands)
       K.sp.copy(p);
       K.sz.copy(z);
+      zurueck();
       K.fov = f;
       return;
     }
@@ -2093,6 +2100,7 @@ export const GGFBLOCK = (() => {
       oel: 0,
       ort: ortP,
       koepfe: !!o.koepfe,
+      fern: 0,
     });
     W = {};
     vor = null;

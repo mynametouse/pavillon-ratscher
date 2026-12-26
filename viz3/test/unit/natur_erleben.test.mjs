@@ -117,6 +117,7 @@ function welt(items, pflanzen) {
   if (best) W.weg = [W.tor, ...best.L];
   return W;
 }
+let hohe = 0;
 const AUF = 5 * 60 + 12,
   UNTER = 21 * 60 + 5;
 function pruefe(name, W) {
@@ -168,6 +169,15 @@ function pruefe(name, W) {
           new Set(q.gruppe.dinge.map(d => d.id))
         );
       assert.ok(v < 0.4, `${name}/${q.art}: ${(v * 100).toFixed(0)} % of the picture is something near`);
+    }
+  // something tall, a tree house, is seen as a whole: from far enough, and one looks up at it (before 26.12.2026 one stood under its stairs)
+  for (const q of L)
+    if (q.gruppe && q.gruppe.h > 4) {
+      const c = q.kam(0.5),
+        d = weit(c.p, [q.gruppe.x, q.gruppe.y]);
+      hohe++;
+      assert.ok(d > q.gruppe.h * 1.15, `${name}/${q.art}: ${d.toFixed(1)} m from something ${q.gruppe.h} m high`);
+      assert.ok(c.b[2] > q.gruppe.h * 0.3, `${name}/${q.art}: one looks at its feet (${c.b[2].toFixed(1)} m)`);
     }
   // the day goes on, never back
   L.reduce((a, q) => (assert.ok(q.min > a, `${name}: ${q.art} at ${q.min}`), q.min), -1);
@@ -320,3 +330,4 @@ test('how much of the picture something near fills', () => {
     0
   );
 });
+test('at least one of the gardens has something that tall', () => assert.ok(hohe > 0, String(hohe)));

@@ -18,6 +18,7 @@ import { markDirty } from '../core/assets.js';
 import { SAVE } from '../core/save.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
+import { BAUMLICHT } from '../garden/baum_licht.js'; // V48
 import { sunDir } from '../garden/env.js';
 import { MLEVELS, MOTION, setMotionUser } from '../render/render.js';
 import { setMode } from '../render/modes.js';
@@ -382,7 +383,25 @@ export const GGRUNDGANG = (() => {
     cam.lookAt(_z.set(c.b[0], c.b[2], -c.b[1]));
     if (Math.abs(cam.fov - c.fov) > 1e-3) cam.fov = c.fov;
     cam.updateProjectionMatrix();
+    durch(c);
     return true;
+  }
+  // V48: no twig right before the lens: on foot the leaves on the way from the eye to what the picture is about are left out (in the forest garden a hazel filled half of
+  // the evening's picture). From above nothing hangs in the way; a place in the workshop sees to it itself (gg/gg_fertigung_block.js)
+  function durch(c) {
+    const q = S.film[Math.max(0, S.i)],
+      B = BAUMLICHT.BLICK.value;
+    if (q.art === 'werk' || q.art === 'fraese') return;
+    if (c.p[2] - boden(c.p[0], c.p[1]) > 3.4) return void (B.w = 0);
+    // (at least five metres ahead: the bed at one's feet keeps its frame of leaves)
+    const d = Math.hypot(c.b[0] - c.p[0], c.b[1] - c.p[1], c.b[2] - c.p[2]) || 1,
+      k = Math.max(1, 5 / d);
+    Object.assign(B, {
+      x: c.p[0] + (c.b[0] - c.p[0]) * k,
+      y: c.p[2] + (c.b[2] - c.p[2]) * k,
+      z: -(c.p[1] + (c.b[1] - c.p[1]) * k),
+      w: 2.2,
+    });
   }
   // the figure goes along unseen: what is only worked out near a walker (blades, drops, small animals, sounds) is worked out here
   function figur() {
@@ -733,6 +752,7 @@ export const GGRUNDGANG = (() => {
     HELD.ohne.delete('rundgang');
     feinAus();
     CAMSET.fn = CAMSET.schatten = null;
+    BAUMLICHT.BLICK.value.w = 0;
     GGVTASTEN.runter = V.tasten;
     CAM3.want = V.want;
     CAM3.cur = CAM3.d;

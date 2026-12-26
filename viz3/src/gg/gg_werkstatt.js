@@ -447,11 +447,15 @@ export const GGWERK = (() => {
   // (v44-werk: waende – its boards and windows as well, posts and rails stay: so one sees who works in it, from every side)
   const AUF = new Map(),
     OHNE = new Map();
-  let NEUD = '';
+  let NEUD = '',
+    ALT = false; // while today's lean-to is furnished from above
+  // (V49: 'alt' among the ids: today's lean-to as well. The small workshop has no hall: from above one saw its roof)
+  const altDach = () => WSTUECK.dach(ALT || [...AUF.values()].some(ids => ids.includes('alt')));
   function oeffneDach(wer, ids, waende = false) {
     const L = window.GB3D && window.GB3D.LIVE;
     AUF.set(wer, ids);
     OHNE.set(wer, waende ? ids : []);
+    altDach();
     if (!L) return;
     const alle = new Set([...AUF.values()].flat()),
       wand = new Set([...OHNE.values()].flat()),
@@ -473,7 +477,8 @@ export const GGWERK = (() => {
     const s = GGr && GGr.on ? GGr.sel : null;
     // (one looks in from above: no sheets, no boards, no tarpaulins)
     const offen = VON_OBEN() && (imBau(s) || neuBau(s) || !!key(s));
-    WSTUECK.dach(offen);
+    ALT = offen;
+    altDach();
     neuDach(offen);
     zeichne();
   }
