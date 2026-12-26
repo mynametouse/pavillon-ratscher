@@ -5,6 +5,7 @@
 //   FWEGE.SCHRITTE   the steps with their ways      .GRUPPEN .BEI   where they belong, how one says it      .STUFEN   five ready ways through all of them
 //   FWEGE.TIPPS      what makes it quicker with what is there: { id, name, wege, eur, wie, ohne: its ways when it is switched off (else today's) }
 //                    (zugabe among the ways is a measure, no step: so many millimetres the blanks are sawn thicker than the board, 3 today)
+//   FWEGE.IDEEN .IDEE  four ideas beyond them, reckoned only (V47), and the stage that has them all
 //   FWEGE.NEU        what a new machine or somebody else would take over: { id, name, wege, eur?, je: the price in words }
 //   FWEGE.stand(ids) these proposals are there by now: today's stage is reckoned with them      .ANFANG   today's ways without any of them
 // What is used up reckons with prices of December 2026: a blade for the table saw 43 € (1500 m, assumed), a carton in the size of the board 1 to 1.20, a litre of ammonia water 14.
@@ -265,6 +266,21 @@ export const FWEGE = (() => {
           eur: [0, 160],
           f: 'den Winkel prüfen: Ein schiefer Block macht alle Bretter schief',
         }),
+        // (V47, Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können“. What twenty boards need on their sides is done
+        // once, on four long faces: planed 14 minutes, sanded with 80, 120 and 150 along the grain another 11, the four edges rounded with the router 4; seiten: how much of the
+        // sanding of every single board that spares – see `rechne` in fert/fert_ablauf.js)
+        w('fein', 'hilfe', 'Den Block hobeln, rundum schleifen, die Ecken runden', {
+          da: true,
+          auch: ['hobel'],
+          seiten: true,
+          m: 0.4,
+          fix: 0.4,
+          block: 29,
+          kw: 0.9,
+          eur: [0, 160],
+          neu: 'Versuch',
+          f: 'erst schleifen, dann die Ecken runden, sonst rollt der Schleifer über die Kante',
+        }),
         w('format', 'maschine', 'Formatkreissäge mit Anschlag', {
           m: 3,
           fix: 2,
@@ -354,6 +370,20 @@ export const FWEGE = (() => {
           eur: [250, 700],
           vb: 0.2,
           f: 'Ausriss an der letzten Ecke',
+        }),
+        // (V47: a groove of V shape all round the block at every place where the saw will cut – the band runs through its middle, and each blank comes off with its edges broken, above and
+        // below. A strip with the thickness of a blank and the band leads the router: twenty rounds of 2.4 m, a quarter of an hour)
+        w('vnut', 'hilfe', 'V-Nut um den Block, ehe die Säge kommt', {
+          da: true,
+          m: 0.2,
+          fix: 0.2,
+          a: 0,
+          block: 15,
+          kw: 0.7,
+          vb: 0.2,
+          eur: [25, 60],
+          neu: 'Versuch',
+          f: 'das Band muss durch die Mitte der Nut laufen: Teilung und Sägeschnitt vorher an einem Reststück prüfen',
         }),
         CNC('Portalfräse, Fase oder Rundung', 'im Hirnholz reißt die Ecke, wenn der Fräser stumpf ist'),
       ],
@@ -554,6 +584,19 @@ export const FWEGE = (() => {
           kw: 1.4,
           scheiben: 0.46,
           f: 'erst zwei Bretter nebeneinander ölen und vergleichen',
+        }),
+        // (V47: six of them close together in a frame of strips on a mat are one face of 1.2 m by 0.5: the sander does not tilt over an edge forty times, and a disc is changed for six)
+        w('feld', 'hilfe', 'Sechs Bretter als Feld, 150 und 240', {
+          da: true,
+          auch: ['kurz'],
+          m: 10,
+          fix: 1.2,
+          a: 8.6,
+          kw: 1.4,
+          scheiben: 0.44,
+          eur: [10, 30],
+          neu: 'Versuch',
+          f: 'alle sechs gleich dick und fest im Rahmen, sonst wandert eins unter dem Schleifer',
         }),
         w('eins', 'hilfe', 'Nach der Fräse ein Gang mit 180', {
           m: 8.5,
@@ -932,7 +975,49 @@ export const FWEGE = (() => {
       wie: 'Spart kaum Zeit, aber der Leim bekommt überall genug Druck. Für 65 € helfen schon Kanthölzer längs unter euren kleinen Balken. Beides steht unten bei „Pressen“, mit Bild und Einkaufsliste.',
     },
   ];
+  // ---- one step further, still without a new machine: reckoned, nobody has tried it here yet (V47). They are a list and a stage of their own (IDEE), so what counts on the proposals above
+  // and on the order of STUFEN goes on as it is
+  const IDEEN = [
+    {
+      id: 'band',
+      eur: [60, 120],
+      name: 'Ein scharfes Band für jeden Block',
+      wege: { zugabe: 1.5 },
+      ohne: { zugabe: 2 },
+      wie: 'Ein frisches, straffes Band läuft gerade, dann reichen anderthalb Millimeter Zugabe, und die Trommel nimmt ein Viertel weniger weg. Zwei Bänder liegen bereit, eins wird geschärft. Es klappt, wenn der erste Rohling überall gleich dick ist. Wird er bauchig, das Band wechseln oder langsamer schieben.',
+    },
+    {
+      id: 'rundum',
+      eur: [0, 60],
+      name: 'Den Block rundum fertig machen',
+      wege: { format: 'fein' },
+      ohne: { format: 'hobel' },
+      wie: 'Hobeln, mit 80, 120 und 150 längs schleifen, zum Schluss mit der Kantenfräse die vier langen Ecken runden: einmal am Block statt {n}-mal am Brett. Es klappt, wenn ein Lineal nirgends wackelt. Hebt der Schleifer an den Enden ab, werden die äußeren Bretter ballig.',
+    },
+    {
+      id: 'vnut',
+      eur: [25, 60],
+      name: 'Kanten brechen, ehe gesägt wird',
+      wege: { kante: 'vnut' },
+      wie: 'Mit einem V-Fräser rundum eine Nut genau dort, wo die Säge schneidet. Eine Leiste, so breit wie Rohling und Sägeschnitt zusammen, führt von Nut zu Nut. Das Band läuft durch die Mitte, und jedes Brett kommt schon mit gebrochener Kante heraus. Es klappt, wenn beide Hälften der Nut gleich breit stehen bleiben. Läuft das Band daneben, ist eine Kante zu fein und die andere zu grob.',
+    },
+    {
+      id: 'feld',
+      eur: [10, 30],
+      name: 'Sechs Bretter als eine Fläche schleifen',
+      wege: { fein: 'feld' },
+      ohne: { fein: 'kurz' },
+      wie: 'Sechs Bretter dicht an dicht in einen Rahmen aus Leisten, darunter eine Antirutschmatte. Der Schleifer läuft über alle hinweg, wie über eine Tischplatte, und kippt an keiner Kante. Es klappt, wenn man die Fugen nicht mehr spürt. Liegt eins höher, bekommt es Mulden.',
+    },
+  ];
   const SCHNELL = Object.assign({}, HEUTE, ...TIPPS.map(t => t.wege));
+  const IDEE = {
+    id: 'ideen',
+    name: 'Neue Ideen',
+    kurz: 'Ideen', // (on its button: six of them in one row)
+    satz: 'Dieselben Maschinen, noch einmal weitergedacht: Seiten, Ecken und Kanten werden am ganzen Block fertig, sechs Bretter liegen als eine Fläche unter dem Schleifer. Gerechnet, noch nicht gemessen.',
+    wege: Object.assign({}, SCHNELL, ...IDEEN.map(t => t.wege)),
+  };
   const FRAESE = Object.assign({}, mitCnc, { wenden: 'anschlag', schleifen: 'zwei', fein: 'eins' });
   // ---- what a new machine would take over, on top of the ways one has now
   const NEU = [
@@ -1053,13 +1138,16 @@ export const FWEGE = (() => {
   // verbessern mit neuen Geräten“): ids of the proposals taken over, in that order. „Schneller“ then is today plus what is still open; a step a new machine has taken
   // over stays with it. No ids: the way of December 2026
   function stand(ids = []) {
-    const alle = [...TIPPS, ...NEU],
+    const alle = [...TIPPS, ...IDEEN, ...NEU],
       hat = ids.map(id => alle.find(t => t.id === id)).filter(Boolean),
       neu = new Set(hat.filter(t => NEU.includes(t)).flatMap(t => Object.keys(t.wege)));
     STUFEN[0].wege = Object.assign({}, HEUTE, ...hat.map(t => t.wege));
-    STUFEN[1].wege = Object.assign({}, STUFEN[0].wege, ...TIPPS.filter(t => !Object.keys(t.wege).some(k => neu.has(k))).map(t => t.wege)); // prettier-ignore
+    const offen = L => L.filter(t => !Object.keys(t.wege).some(k => neu.has(k))).map(t => t.wege);
+    // (an idea that is there by now is not taken back by the proposal it goes beyond)
+    STUFEN[1].wege = Object.assign({}, STUFEN[0].wege, ...offen(TIPPS), ...offen(hat.filter(t => IDEEN.includes(t)))); // prettier-ignore
+    IDEE.wege = Object.assign({}, STUFEN[1].wege, ...offen(IDEEN));
     return STUFEN[0].wege;
   }
-  return { SCHRITTE, BEI, GRUPPEN, STUFEN, TIPPS, NEU, ANFANG: HEUTE, stand, mitCnc };
+  return { SCHRITTE, BEI, GRUPPEN, STUFEN, IDEE, TIPPS, IDEEN, NEU, ANFANG: HEUTE, stand, mitCnc };
 })();
 if (typeof window !== 'undefined') window.FWEGE = FWEGE;

@@ -13,7 +13,7 @@ import { FPLATZ } from '../../src/fert/fert_platz.js';
 import { FHALLE } from '../../src/fert/fert_halle.js';
 import { FVORSCHLAG } from '../../src/fert/fert_vorschlag.js';
 import { FWEG } from '../../src/fert/fert_weg.js';
-for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese'])
+for (const s of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'fraese', 'idee'])
   await import(`../../src/fert/fert_st_${s}.js`);
 import { WPREIN } from '../../src/werk/platz_rein.js';
 import fs from 'node:fs';
@@ -102,7 +102,7 @@ test('the machine: every net sound, light enough for the laptop, in the catalogu
 test('the chain: every step has its ways, every stage names one of them, machines exist', () => {
   assert.equal(FABLAUF.SCHRITTE.length, 18);
   for (const s of FABLAUF.SCHRITTE) {
-    assert.ok(s.wege.length >= (s.id === 'platten' ? 2 : 3) && s.wege.length <= (/^planen/.test(s.id) ? 6 : 5), s.id);
+    assert.ok(s.wege.length >= (s.id === 'platten' ? 2 : 3) && s.wege.length <= 6, s.id);
     assert.equal(new Set(s.wege.map(w => w.k)).size, s.wege.length, s.id);
     for (const w of s.wege) {
       assert.ok(w.f && w.n && ['hand', 'hilfe', 'maschine', 'auto'].includes(w.art), s.id + ' ' + w.k);

@@ -49,9 +49,11 @@ export const FHANDW = (() => {
     dazu('trommel-o', 'trommel', 8, m('planen-o'), serie ? 'Alle Rohlinge hintereinander' : 'Eine Seite plan schleifen', serie ? `${grob ? 'Vorn das grobe 40er Band, hinten das 80er' : 'Die Höhe stellt ihr einmal für alle ein'}. Sind die Bleistiftstriche weg, ist es plan.` : 'Zwei Walzen, zwei 80er Bänder: dünner Zug um Zug, bis alle Sägerillen weg sind.', { serie: serie ? q : 0 }); // prettier-ignore
     dazu('trommel-u', 'trommel', 5.6, m('planen-u'), 'Umdrehen, die andere Seite', gang ? 'Für die letzten zwei Durchgänge vorn 80 und hinten 120.' : `Danach ist das Brett ${komma(B.h / 10)} cm dick und beidseitig eben.`, { serie: serie ? q : 0, gang }); // prettier-ignore
     const weg = (R.b - B.b) / 2;
-    if (wege.format !== 'hobel')
+    if (!/^(hobel|fein)$/.test(wege.format))
       dazu('saeumen', 'saege', 10, m('format'), 'Vier Seiten auf der Tischkreissäge', `Die Schiebelade hält den Winkel. Rundum ${komma(weg) === '1' ? 'geht ein Millimeter' : `gehen ${komma(weg)} Millimeter`} weg.`); // prettier-ignore
-    dazu('fase', 'tisch', 7.5, m('kante'), rund ? 'Kanten runden' : 'Kanten anfasen', `Die Kantenfräse: Das Kugellager rollt an der Seite entlang, gegen den Uhrzeiger.`); // prettier-ignore
+    // (V47: a groove round the block has broken them already)
+    if (wege.kante !== 'vnut')
+      dazu('fase', 'tisch', 7.5, m('kante'), rund ? 'Kanten runden' : 'Kanten anfasen', `Die Kantenfräse: Das Kugellager rollt an der Seite entlang, gegen den Uhrzeiger.`); // prettier-ignore
     if (B.rille) {
       const r = wege.rille === 'rahmen';
       dazu('rille', 'tisch', r ? 8.5 : 10.5, m('rille'), r ? 'Saftrille: Die Schablone sitzt von selbst' : 'Saftrille mit der Schablone', r ? 'Vier Anschläge unten am Rahmen: kein Ausrichten, keine Zwingen.' : 'Ausrichten, mit zwei Zwingen halten. Innen herum mit dem Uhrzeiger.', { rahmen: r }); // prettier-ignore
@@ -132,7 +134,7 @@ export const FHANDW = (() => {
     EINS4 = [1, 1, 1, 1];
   const VOR = ['trommel-o', 'trommel-u', 'saeumen', 'fase', 'rille', 'schweizer'];
   // what of the board's form is there when step id begins
-  function form(B, id, o, gehobelt) {
+  function form(B, id, o, gehobelt, kantig) {
     const R = FBRETT.roh(B),
       i = VOR.indexOf(id) < 0 ? VOR.length : VOR.indexOf(id),
       nach = k => i > VOR.indexOf(k),
@@ -143,7 +145,8 @@ export const FHANDW = (() => {
     o.saum = (nach('saeumen') ? EINS4 : NULL4).slice();
     // (another lower edge than the Swiss one is made with the same small router, right after the upper one)
     o.bevel = (nach(B.unten === 'schweizer' ? 'schweizer' : 'fase') ? EINS4 : NULL4).slice();
-    o.fase = nach('fase') ? 1 : 0;
+    if (kantig && B.unten !== 'schweizer') o.bevel = EINS4.slice();
+    o.fase = kantig || nach('fase') ? 1 : 0;
     o.rille = nach('rille') ? 1 : 0;
     return o;
   }
@@ -478,7 +481,7 @@ export const FHANDW = (() => {
     o.wer = -1;
     o.zur = 1;
     o.u = 0.5;
-    form(B, s.id, o.form, s.glatt);
+    form(B, s.id, o.form, s.glatt, s.kantig);
     Object.assign(o.haut, { a: HAUT[s.id] || 'band', b: '', art: 'alles', k: 0, m: 0, bahn: null, fleck: false });
     if (s.eben) o.haut.a = 'k120';
     Object.assign(o.zeug, { art: '', kehl: false, x: 0, y: 0, z: 0, dreh: 0, neig: null, an: 0 });

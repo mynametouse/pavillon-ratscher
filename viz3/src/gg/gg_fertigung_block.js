@@ -1932,7 +1932,7 @@ export const GGFBLOCK = (() => {
   // The ground plan of this way beside the mill, the trips between its places. Falko, 25.12.2026, 0:23: „… wenn ich die Geräte umstelle, dann müssen sich natürlich auch die Wege ändern“
   function halle(ortP, A) {
     const fraese = A.fraese && steht(),
-      st = FABLAUF.STUFEN.find(q => Object.keys(q.wege).every(k => q.wege[k] === S.wege[k])),
+      st = [...FABLAUF.STUFEN, FABLAUF.IDEE].find(q => Object.keys(q.wege).every(k => q.wege[k] === S.wege[k])),
       G = GGFHALLE.grundriss(ortP, A, S.wege, { stufe: o0.stufe || (st ? st.id : ''), platz: GGFWERK.platz, fraese }),
       H = (S.halle = GGFHALLE.bau(ortP, G)),
       O = G.plan.ort;
@@ -2017,7 +2017,7 @@ export const GGFBLOCK = (() => {
         presse: we.leimen === 'zwingen' ? 'zwingen' : 'rahmen',
         klotz: !!plan.klotz,
         laden: o.laden, // (where the panels come from says how long they are)
-        hobeln: we.format === 'hobel',
+        hobeln: /^(hobel|fein)$/.test(we.format),
         motor: we.saegen === 'mass',
         fraese: we['planen-o'] === 'cnc',
         hand: FHANDW.schritte(B, we, id => MIN[id] || 0),
@@ -2025,7 +2025,9 @@ export const GGFBLOCK = (() => {
         wege: we,
         min: id => MIN[id] || 0,
       }));
-    for (const q of A.schritte) if (q.kap === 'hand') q.glatt = we.format === 'hobel'; // (the block was planed: its slices have clean sides)
+    // (the block was planed: its slices have clean sides; V47: a groove round it has broken their edges, too)
+    for (const q of A.schritte)
+      if (q.kap === 'hand') Object.assign(q, { glatt: /^(hobel|fein)$/.test(we.format), kantig: we.kante === 'vnut' });
     halle(ortP, A);
     A.id = String(Date.now() + random());
     A.von = new Map(A.schritte.map(s => [s.id, s]));

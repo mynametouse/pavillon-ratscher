@@ -264,6 +264,9 @@ export const FPLATZ = (() => {
     ],
     'leim/film': [am('fert-leimplatz', 'leim:rahmen', { art: 'rahmen' }), ding('ws-leimtisch', 0, 0, 0, {}, NUR)],
     leimgeraet: [am('fert-leimplatz', 'leim:geraet', { art: 'geraet' }), ding('ws-leimtisch', 0, 0, 0, {}, NUR)],
+    // (V47: at the block where it has been glued)
+    blockrund: [am('fert-leimplatz', 'leim:rahmen', { art: 'rahmen' }), ding('ws-leimtisch', 0, 0, 0, {}, NUR)],
+    vnut: [am('fert-leimplatz', 'leim:rahmen', { art: 'rahmen' }), ding('ws-leimtisch', 0, 0, 0, {}, NUR)],
     rahmenpresse: [am('fert-leimplatz', 'leim:presse', { art: 'presse' }), ding('ws-presse', -0.55, 0, 0, {}, NUR)],
     leimstation: [ding('fert-leimstation', 0, 0)],
     formatsaege: [ding('ws-formatsaege', 0, 0, 0, { schlitten: '1.6' })],
@@ -277,6 +280,7 @@ export const FPLATZ = (() => {
     nachschleifen: bank,
     feingang: bank,
     schiene: bank,
+    feld: bank,
     spruehen: [am('fert-waesserhaube', 'wasser:regal', { art: 'regal' }), ding('ws-trockenregal', 0, 0, 0, {}, NUR)],
     nebel: [am('fert-waesserhaube', 'wasser:haube', { art: 'haube' })],
     'rauch/film': [ding('fert-raeucherkiste', 0, 0)],

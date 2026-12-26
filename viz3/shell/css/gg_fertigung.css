@@ -48,8 +48,8 @@ body[data-ggfertigung="1"] #ggbib { display: none !important; }
 .ff p { margin: 0; }
 .ff button { font-family: var(--f-body); }
 .ff :is(button, summary, input):focus-visible { outline: 2px solid var(--larch); outline-offset: 2px; }
-.ff-stufen { display: grid; grid-template-columns: repeat(5, auto); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.ff-stufen button { height: 32px; padding: 0 8px; border: 0; background: none; color: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.ff-stufen { display: grid; grid-template-columns: repeat(6, auto); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ff-stufen button { height: 32px; padding: 0 6px; border: 0; background: none; color: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .ff-stufen button + button { border-left: 1px solid var(--line); }
 .ff-stufen button:hover { background: var(--plate); }
 .ff-stufen button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }

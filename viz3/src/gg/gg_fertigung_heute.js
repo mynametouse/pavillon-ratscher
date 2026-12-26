@@ -258,8 +258,16 @@ export const GGFHEUTE = (() => {
         B = S.B;
       stell(F, T.x + 0.02, T.y + 0.57, 180, [T.x, T.y, T.z]);
       if (s.id === 'fertig') {
-        F.e = R.brett;
-        R.brett.userData.kasten ||= { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [B.l / 1000, B.b / 1000, B.h / 1000] }; // prettier-ignore
+        // V47: a hand round either end, the fingers on the face one sees, the thumbs behind it (as it was carried their tips came through the wood)
+        if (u > 0.04) {
+          const m = ort(R, R.brett, 0, 0, 0),
+            x = ort(R, R.brett, 1, 0, 0).map((v, i) => v - m[i]),
+            n = ort(R, R.brett, 0, -1, 0).map((v, i) => v - m[i]);
+          F.l = ort(R, R.brett, B.l / 2000, 0, 0);
+          F.r = ort(R, R.brett, -B.l / 2000, 0, 0);
+          F.lh = { art: 'brett', f: x.map(v => -v), n, r: B.h / 2000 };
+          F.rh = { art: 'brett', f: x, n, r: B.h / 2000 };
+        }
         F.an = [R.brett.position.x, -R.brett.position.z, R.brett.position.y];
       } else {
         const p = R.lappen.position,

@@ -352,6 +352,27 @@ with lib.browser() as b:
         pg.keyboard.press('Escape'); steps(4); warte(0.8, 6)
 
     # ---- the chain: one number, where it jams, the ways, one’s own numbers ----
+    # ---- V47 (Falko, 26.12.2026, 0:30: „Denk einmal mit mir tiefer darüber nach wie wir noch effizienter Bretter produzieren können“): the same machines, thought further ----
+    def ideen():
+        try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
+        except Exception: print('note: the figure is not loaded yet', flush=True)
+        E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'eiche' }); GGFKETTE.merke(); 0"); oeffne(); klick('#ggfertigung [data-stufe="ideen"]'); warte(0.3, 4); seite('ideen_blatt')
+        t = E("document.querySelector('#ggfertigung').innerText"); ck('V47: „Ideen“ says forty minutes a board, and that it is reckoned, not measured', 'noch nicht' in t and 'Neue Ideen' in t and '40' in t, t[:300])
+        r = J("(() => { const b = [...document.querySelectorAll('#ggfertigung .ff-stufen [data-stufe]')].map(e => e.getBoundingClientRect()); return [b.length, Math.max(...b.map(q => q.top)) - Math.min(...b.map(q => q.top))]; })()"); ck('six stages lie in one row', r[0] == 6 and r[1] < 2, json.dumps(r))
+        m = J("['heute', 'schnell', 'ideen', 'halb'].map(k => Math.round(FABLAUF.rechne({ B: GGFKETTE.Z.B, wege: FABLAUF.stufeVon(k).wege }).m))"); ck('each stage is quicker than the one before: 88, 47, 40, 28 minutes', m == [88, 47, 40, 28], json.dumps(m))
+        E("GGFERTIGUNG.block({ wege: FABLAUF.stufeVon('ideen').wege, ab: 'blockrund:schleifen' }); 0"); warte(1.2, 10); fertig()
+        for _ in range(240):
+            if E("GGFBLOCK.S.an && GGFZWEI.da() && window.AVATAR && AVATAR.ready"): break
+            steps(1); time.sleep(0.5)
+        zwei = E("GGFZWEI.da()"); L = J("GGFBLOCK.S.A.schritte.filter(s => !s.fahrt).map(s => s.id)"); ck('the block is finished all round, grooved for every cut; nothing is trimmed or chamfered board by board', [q for q in L if q.startswith(('blockrund', 'vnut', 'feld'))] == ['blockrund:schleifen', 'blockrund:ecken', 'blockrund:fuehlen', 'vnut:nuten', 'vnut:weiter', 'vnut:probe', 'feld:legen', 'feld:bahnen', 'feld:fuehlen'] and 'saeumen' not in L and 'fase' not in L, json.dumps(L))
+        ck('„Der Block wird fertig“ begins there', J("GGFBLOCK.wo.s.id") == 'blockrund:schleifen', str(J("GGFBLOCK.wo.s.id")))
+        HAND = "GGFZWEI.WER.map(w => { const f = GGHAND.figur(w); return [f.g.visible, +(f.mess.hand || 0).toFixed(3)]; })"
+        def an(sid, u, n=24):
+            E(f"(() => {{ const s = GGFBLOCK.S.A.schritte.find(q => q.id === {json.dumps(sid)}); GGFBLOCK.springe(s.t0 + s.d * {u}); GGFBLOCK.lauf(false); }})()"); steps(n); seite('ideen_' + sid.replace(':', '_'))
+        for sid, u in (('blockrund:schleifen', 0.5), ('blockrund:ecken', 0.6), ('blockrund:fuehlen', 0.5), ('vnut:nuten', 0.6), ('vnut:weiter', 0.5), ('vnut:probe', 0.6), ('feld:legen', 0.5), ('feld:bahnen', 0.5), ('feld:fuehlen', 0.5)):
+            an(sid, u); a = J(HAND); ck(f'{sid}: he is at it, his hands where the work is', not zwei or a[0][0] and a[0][1] < 0.05, json.dumps(a))
+        ck('hardly any time per picture', E("GGFBLOCK.S.ms") < 12, str(E("GGFBLOCK.S.ms")))
+
     def kette():
         oeffne(); T = lambda: E("document.querySelector('#ggfertigung .gg-inhalt').innerText")
         zahl = lambda: J("[...document.querySelectorAll('#ggfertigung .ff-gross b')].map(b => b.textContent)")
@@ -569,7 +590,7 @@ with lib.browser() as b:
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:block"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="nimm:498x300x35"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
-        teil('kette', kette); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('vorschlag', vorschlag); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
+        teil('kette', kette); teil('ideen', ideen); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('vorschlag', vorschlag); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()
