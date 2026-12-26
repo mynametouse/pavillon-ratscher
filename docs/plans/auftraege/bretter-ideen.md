@@ -1,5 +1,7 @@
 # Neue Ideen für schnellere Bretter: in den Zwilling einbauen (V47)
 
+> **Erledigt.** Stand 26.12.2026, 09:30: Der Straßen-Chat hat diesen Auftrag selbst gebaut, er kommt mit V47. Bitte nicht mehr anfangen. Was daraus wurde: `docs/features/natur-fertigung.md`, Abschnitt „V47: Neue Ideen“.
+
 Auftrag des Straßen-Chats vom 26.12.2026 für **einen zweiten Chat** in einem anderen Konto von Falko. Du arbeitest allein auf dem Zweig `feat/bretter-ideen`; der Straßen-Chat macht
 gleichzeitig die drei Filme und führt danach alles zusammen, prüft und veröffentlicht. Du schreibst nie auf `src`, `kern/*`, `live` oder `gh-pages`, startest und stoppst keine Läufe von
 Hand, kein `--force`.
