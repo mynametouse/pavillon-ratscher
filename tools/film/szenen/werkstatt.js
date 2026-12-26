@@ -1,0 +1,46 @@
+// The scenes of the film „Die Werkstatt“ (kern.js): the gable hall at the southern edge, the board film „Vom Block zum Brett“ in it.
+(() => {
+  const F = FILM, mix = (a, b, k) => a + (b - a) * k;
+  // the board of the film: medium, juice groove, floating edge, smoked
+  const BRETT = { l: 398, b: 250, h: 30, holz: 'raeucher', muster: 'block', rille: true, rr: 6, ra: 22, rt: 5, kante: 'fase', unten: 'schweizer', winkel: 45, tief: 14, ecke: 3, gravur: '', saat: 7, mehr: 3 };
+  // one of the five workshops, furnished as today or as the plan's next stage; nothing of it is kept
+  let steht = '';
+  F.werkstatt = async (id = 'giebel', wie = 'heute') => {
+    if (steht === id + wie && window.GGWB && GGWB.S.an && GGWB.S.E) return;
+    F.stand = ''; await F.garten(null); F.tag(6, 10, 985); GGWB.oeffne(); F.step(4, 0.05); let ok = null; GGWB.zeige(id, wie).then(() => (ok = 1), e => (ok = String(e)));
+    await F.warte(() => ok && GGWB.S.E && !GGWB.S.baut, 300); if (ok !== 1) F.sag('note workshop', id, wie, ok); F.step(10, 0.05); await F.raf(3); steht = id + wie; F.stand = 'werkstatt'; F.film = '';
+  };
+  // a way of the camera over the garden drawing: points of its own way and what is looked at
+  const weg = (name, p, b, fov = [54, 52]) => n => { const k = F.ruhig(n / Math.max(1, F.n25(name) - 1)), a = F.bahn(p, k), c = F.bahn(b, k); return [...F.W(a), ...F.W(c), mix(fov[0], fov[1], k)]; };
+  // round the middle of the hall: from azimuth (of the drawing) w0 to w1, r metres away, h metres high
+  const rund = (name, m, w0, w1, r, h, z = 1.5, fov = 46) => n => { const k = n / Math.max(1, F.n25(name) - 1), w = (mix(w0, w1, k) * Math.PI) / 180, R = Array.isArray(r) ? mix(r[0], r[1], k) : r; return [...F.W([m[0] + Math.sin(w) * R, m[1] + Math.cos(w) * R, h]), ...F.W([m[0], m[1], z]), fov]; };
+  F.szene('w_morgen', 10, 3, async () => { await F.werkstatt(); F.uhr(560); await F.licht(); return { lauf: true, kam: weg('w_morgen', [[-15.5, -22, 3.4], [-12.6, -26.4, 2.5], [-10.6, -28.8, 1.9]], [[-5.8, -34.6, 1.6], [-5.8, -35, 1.5], [-5.6, -35, 1.4]]) }; });
+  // ---- the board, handle for handle as today: name, seconds, step of the board film, from which part of it, pace ----
+  F.brett = (name, sek, id, von, tempo = 1, o = {}) => F.szene(name, sek, 2, async () => {
+    await F.werkstatt('giebel', o.wie || 'heute'); F.uhr(o.min || 985); const k = JSON.stringify([o.stufe || 'heute', o.wege || 0]);
+    if (!GGFBLOCK.S.an || F.film !== k) { if (GGFBLOCK.S.an) { GGFBLOCK.zu(); F.step(10, 0.05); } GGWB.schritt('arbeiten'); F.step(6, 0.05); GGFERTIGUNG.block(Object.assign({ stufe: o.stufe || GGWB.S.E.st, B: Object.assign({}, BRETT, o.B) }, o.wege ? { wege: Object.assign({}, FWEGE.ANFANG, o.wege) } : {})); await F.warte(() => GGFBLOCK.S.an && !GGFBLOCK.S.bau, 240); F.film = k; }
+    const L = GGFBLOCK.S.A.schritte, s = L.find(q => q.id === id); if (!s) { F.sag('note: no step', id, L.map(q => q.id).join(' ')); return {}; }
+    const t0 = s.t0 + von * s.d; GGFBLOCK.tempo(tempo); GGFBLOCK.springe(Math.max(0, t0 - 0.8 * tempo)); GGFBLOCK.lauf(true); F.step(20, 0.04); await F.licht(); await F.raf(2);
+    return { lauf: true, dann: async () => { GGFBLOCK.springe(t0); GGFBLOCK.lauf(true); }, je: n => { GGFBLOCK.S.t = t0 + n * 0.04 * tempo; } };
+  });
+  const HEUTE = [['w_leim', 6.6, 'leim-1', 0.1], ['w_pressen', 6.6, 'pressen', 0.12, 1.4], ['w_loesen', 4, 'loesen', 0.1, 1.2], ['w_heben', 7, 'heben', 0.05, 1.3], ['w_spannen', 4.6, 'spannen', 0.05, 1.1], ['w_saege', 7.4, 'scheibe-1', 0.12, 1], ['w_scheiben', 4.6, 'scheibe-3', 0.1, 1.5],
+    ['w_stapel', 4.4, 'stapel', 0.1, 1.2], ['w_trommel', 6.2, 'trommel-o', 0.1, 1.2], ['w_saeumen', 6, 'saeumen', 0.1, 1.5], ['w_fase', 5, 'fase', 0.1, 1.4], ['w_rille', 6.2, 'rille', 0.1, 1.6], ['w_schweizer', 5.6, 'schweizer', 0.1, 1.3], ['w_schleifen', 5, 'g120', 0.1, 1.4], ['w_wasser', 3.8, 'wasser', 0.1, 1.1],
+    ['w_rauch', 5, 'heraus', 0.05, 1.1], ['w_oel', 7, 'oelen', 0.05, 1.2], ['w_fertig', 5.4, 'fertig', 0.1, 1]];
+  for (const q of HEUTE) F.brett(...q);
+  // ---- where: five workshops, the garage moves with it, the hall is built, everything rolls in ----
+  const HALLEN = [['w_umzug', 'umzug'], ['w_scheune', 'scheune'], ['w_ell', 'ell'], ['w_lang', 'lang'], ['w_giebel', 'giebel']];
+  HALLEN.forEach(([name, id], i) => F.szene(name, 4.4, 3, async () => { await F.werkstatt(id); F.uhr(1040); await F.licht(); const K = GGWB.S.E, m = (K && K.mitte && LAGE.zurueck(K.mitte.x, K.mitte.y)) || [-5.9, -35]; return { lauf: true, kam: rund(name, m, 330 + i * 4, 350 + i * 4, [17, 15.6], 6.4, 1.2, 50) }; }));
+  // the building films of the gable hall: which film, [step, from, to: shares of it] …, each shown for the same time; the camera goes round it as if there were no cuts
+  const bau = (name, sek, film, etappen, az, el, r, ziel = [-5.6, -34.2, 1.6]) => F.szene(name, sek, 2, async () => {
+    await F.werkstatt(); F.uhr(700); let ok = null; if (!GGWBAU.an || F.bau !== film) { GGWB.schritt('bauen'); GGWB.bauFilm(film, true).then(r => (ok = [r]), e => (ok = [String(e)])); await F.warte(() => ok && GGWBAU.an && GGSCHAU.B, 240); F.bau = film; F.sag('building film', GGWBAU.S.filme[GGWBAU.S.k].id, GGSCHAU.B.N); }
+    GGSCHAU.B.folge(false); F.step(30, 0.05); await F.licht(); const N = F.n25(name), je = N / etappen.length, q = LAGE.nach(ziel[0], ziel[1]); let war = -1;
+    return { lauf: true, je: n => {
+      const j = Math.min(etappen.length - 1, Math.floor(n / je)), [i, von, bis] = etappen[j], u = (n - j * je) / je, k = n / N, B = GGSCHAU.B; if (j !== war) { B.zu(i); B.springe(); B.spiel(true); F.step(4, 0.04); war = j; }
+      B.tf = B.D.dauer * Math.max(0.01, Math.min(0.985, von + (bis - von) * u)); B.springe(); Object.assign(GAME.P, { mode: 'orbit', tgt: [q[0], q[1], ziel[2]], az: LAGE.az(mix(az[0], az[1], k)), el, r: mix(r[0], r[1], k) });
+    } };
+  });
+  F.filme = async () => { await F.werkstatt(); let ok = null; GGWB.schritt('bauen'); GGWB.bauFilm(0, true).then(r => (ok = [r]), e => (ok = [String(e)])); await F.warte(() => ok && GGWBAU.an && GGSCHAU.B, 240); return GGWBAU.S.filme.map((f, i) => i + ' ' + f.id + ' ' + (f.name || '')); };
+  bau('w_garage', 9, 1, [[1, 0.1, 0.9], [2, 0.1, 0.9], [3, 0.1, 0.9]], [215, 235], 16, [13, 12], [2, 2, 1.4]);
+  bau('w_bau', 12, 4, [[3, 0.1, 0.92], [8, 0.1, 0.92], [12, 0.1, 0.92], [17, 0.1, 0.92], [20, 0.1, 0.92]], [330, 356], 15, [16.5, 14]);
+  F.szene('w_ende', 9.6, 3, async () => { await F.werkstatt(); F.uhr(1200); await F.licht(); return { lauf: true, kam: weg('w_ende', [[-10.4, -29.4, 1.8], [-12.5, -27.4, 3], [-16.5, -23.6, 6.2]], [[-5.6, -35, 1.4], [-5.6, -34.8, 1.3], [-5, -33.8, 1]]) }; });
+})();
