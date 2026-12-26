@@ -48,7 +48,10 @@ HELP = """window.JA = {
   dinge() { const D = DINGEJAHR.jetzt(); let auf = 0, alle = 0; const B = new THREE.Box3();
     GAME.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; const m = [].concat(o.material)[0], nm = [o.name, m && m.name, m && m.map && m.map.name].join(' ');
       if (!/potted_plant/i.test(nm) || !/lea(f|ves)/i.test(nm)) return; B.setFromObject(o); if (B.min.y <= 5) return; alle++; let v = true; for (let p = o; p; p = p.parent) if (!p.visible) v = false; if (o.visible) auf++; });
-    return { schilf: D.schilf, halm: GB3D.mat('w_halm', {}).color.getHexString(), kolben: GB3D.mat('w_kolben', {}).color.getHexString(), kuebel: D.kuebel, terrasse: [auf, alle] }; },
+    return { schilf: D.schilf, halm: GB3D.mat('w_halm', {}).color.getHexString(), kolben: GB3D.mat('w_kolben', {}).color.getHexString(), kuebel: D.kuebel, terrasse: [auf, alle], geranien: D.geranien }; },
+  // the geraniums of the bungalow window boxes: their centre, so one can stand north of it and look back (null while none is planned in)
+  bun() { const B = new THREE.Box3(); GAME.scene.traverse(o => { if (o.userData && o.userData.geranie === 'kasten') B.expandByObject(o); });
+    if (B.isEmpty()) return null; const C = B.getCenter(new THREE.Vector3()); return { x: C.x, y: C.y }; },
   // the shader programs compiled since the last look: name, and where the key differs from the nearest program there was before
   bekannt: null,
   neu() { const P = GAME.R.info.programs, alt = JA.bekannt, out = []; JA.bekannt = new Map(P.map(p => [p.id, p]));
@@ -93,6 +96,15 @@ with lib.browser() as b:
         E("GAME.orbit(215, 24, 85, [3, 4, 0])")
         steps(3)
         lib.shot(pg, OUT, f'{zeit}_vogel')
+
+    def bunShot(name):
+        p = J("JA.bun()")
+        if not p:
+            print('note bungalow', name, 'n = 0 (window boxes not planned) - no shot', flush=True)
+            return
+        E(f"GAME.view({p['x']}, {p['y'] + 5}, 1.6, 180, -3, 62)")
+        steps(4)
+        lib.shot(pg, OUT, f'bun_{name}')
 
     def zeit(k):
         E(f"GGSONNE.jahreszeit('{k}')")
@@ -172,6 +184,7 @@ with lib.browser() as b:
         bilder('herbst')
         # ---- winter
         zeit('winter')
+        bunShot('winter')
         DJ['winter'] = J("JA.dinge()")
         W = J("DORFJAHR.jetzt()")
         WB = J("DORFJAHR.bild()")
@@ -215,6 +228,7 @@ with lib.browser() as b:
         print('note fruehling laub am pavillon', json.dumps(J("JA.laubNah(8, 3, 14)")), flush=True)
         # ---- back to summer: as built
         zeit('sommer')
+        bunShot('sommer')
         DJ['sommer'] = J("JA.dinge()")
         S = J("DORFJAHR.jetzt()")
         ck('„Sommer“ again: every look full and in its colours as on the first of June, the built atlas back on the cards',
@@ -230,6 +244,14 @@ with lib.browser() as b:
         ck('the potted plants on the roof terrace: outside in June, inside on 10 October, 15 January and 15 April (their leaves not drawn), out again on 21 June',
            dj['juni']['terrasse'][1] >= 2 and dj['juni']['terrasse'][0] == dj['juni']['terrasse'][1] and dj['sommer']['terrasse'][0] == dj['sommer']['terrasse'][1]
            and all(dj[k]['terrasse'][0] == 0 and dj[k]['kuebel']['draussen'] is False for k in ['herbst', 'winter', 'fruehling']), json.dumps({k: [dj[k]['terrasse'], dj[k]['kuebel']] for k in dj}))
+        # the geraniums of the bungalow window boxes: out in summer, hidden in winter (the boxes stay standing); skipped while none is planned in
+        gn = {k: dj[k]['geranien'] for k in dj}
+        if gn['juni']['n'] > 0:
+            ck('the geraniums of the bungalow window boxes: out in summer (21 June), hidden in winter (15 January), in autumn and spring',
+               gn['sommer']['draussen'] is True and gn['juni']['draussen'] is True and all(gn[k]['draussen'] is False for k in ['herbst', 'winter', 'fruehling']),
+               json.dumps(gn))
+        else:
+            print('note geranien n = 0 - the bungalow window boxes are not planned in this scene; the geranien check is skipped', flush=True)
         # (other things of the world compile programs of their own as the days go – a figure's shadow, for one: listed above per season)
         print('note programme', P0, '->', E("JA.programme()"), flush=True)
         print('note kosten', json.dumps({'sommer': K_S, 'winter': K_W}), flush=True)
