@@ -473,8 +473,8 @@ with lib.browser() as b:
 
     # ---- set up: a stage under its roof in one step ----
     def einrichten():
-        # (one's usual board, whatever a part before this one left: a big one is too much for the arm)
-        E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'eiche', gravur: '', rille: true, unten: 'schweizer' }); GGFKETTE.merke(); 0"); n0 = J("GBAU.state.items.length")
+        # (the big board, whatever a part before this one left: the middle one is too thin for the pads of the arm, FZELLE.kann)
+        E("Object.assign(GGFKETTE.Z.B, { l: 498, b: 300, h: 35, holz: 'eiche', gravur: '', rille: true, unten: 'schweizer' }); GGFKETTE.merke(); 0"); n0 = J("GBAU.state.items.length")
         for st in ('halb', 'zelle', 'linie'):
             oeffne(); klick(f'#ggfertigung [data-stufe="{st}"]'); t0 = time.time(); klick('#ggfertigung [data-akt="einrichten"]'); print('      set in', round(time.time() - t0, 1), 's', flush=True)
             for _ in range(8): steps(8); time.sleep(0.15)
