@@ -456,7 +456,14 @@ export const FHANDW = (() => {
       const w = { g120: ['trommel', 'k120'], k150: ['rau', 'k150'], k240: ['k150', 'k240'], k320: ['k240', 'fein'] }[
         s.id
       ];
-      Object.assign(o.haut, { a: s.rand ? (s.fein ? 'k150' : 'k120') : s.fein ? 'rau' : w[0], b: s.letzt ? 'fein' : w[1], art: 'bahn', k, m: 1, bahn: Q });
+      Object.assign(o.haut, {
+        a: s.rand ? (s.fein ? 'k150' : 'k120') : s.fein ? 'rau' : w[0],
+        b: s.letzt ? 'fein' : w[1],
+        art: 'bahn',
+        k,
+        m: 1,
+        bahn: Q,
+      });
       Object.assign(o.motor, { rpm: 9500 * Z.an, last: 0.16 * Z.an, v: 0, sauger: Z.an > 0.5 });
     }
   }

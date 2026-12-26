@@ -576,7 +576,7 @@ ${verbrauch(block)}
       [wo, warum] = klemmtSatz(J),
       fs = fraeseSatz(J);
     const B = Z.B;
-    return `<div class="ff-stufen" role="group" aria-label="Stufe">${ALLE()
+    return `<div class="ff-stufen ff-zwei" role="group" aria-label="Stufe">${ALLE()
       .map(
         s =>
           `<button type="button" data-stufe="${s.id}" aria-pressed="${s.id === Z.stufe}">${esc(s.kurz || s.name)}</button>`

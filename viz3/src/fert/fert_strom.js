@@ -56,7 +56,14 @@ export const FSTROM = (() => {
     },
     kantenfraese: { name: 'Kantenfräse', w: 550, last: 0.7, motor: 'universal', ann: ['last'] },
     // V50, at the routing place: a large router for cutters of 50 mm starts softly; it draws far less than its plate says while it takes a millimetre and a half (assumed)
-    oberfraese: { name: 'Große Oberfräse', w: 2200, last: 0.45, motor: 'elektronik', mit: 'sauger', ann: ['w', 'last'] },
+    oberfraese: {
+      name: 'Große Oberfräse',
+      w: 2200,
+      last: 0.45,
+      motor: 'elektronik',
+      mit: 'sauger',
+      ann: ['w', 'last'],
+    },
     kleinefraese: { name: 'Kleine Oberfräse', w: 1200, last: 0.5, motor: 'elektronik', mit: 'sauger', ann: ['w', 'last'] }, // prettier-ignore
     exzenter: { name: 'Exzenterschleifer', w: 350, last: 0.8, motor: 'elektronik', mit: 'sauger', ann: ['last'] },
     laser: { name: 'Laser', w: 150, last: 1, motor: 'elektronik', ann: ['w'] },

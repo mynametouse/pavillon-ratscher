@@ -63,6 +63,19 @@ test('with the router: it has a picture of its own, no drum, no groove by hand; 
         return a + TON[k][1] + 0.5;
       }, 0);
 });
+test('V50: the routing place worked by hand has its own two pictures, the bridge and the frame', () => {
+  const PLATZ =
+    'leim-1 auflegen pressen heben spannen scheibe-1 stapel handfraes:richten handfraes:legen handfraes:brechen handfraes:planen handfraes:rahmen handfraes:rille handfraes:weiter fein-o fein-u g120 wasser k240 leisten:rolle packen:zu'.split(
+      ' '
+    );
+  assert.deepEqual(
+    R.wahl(PLATZ, { leimen: 'rahmen' }).map(q => q.id),
+    ['leim-1', 'pressen', 'heben', 'scheibe-1', 'handfraes:planen', 'handfraes:rille', 'g120', 'leisten:rolle', 'packen:zu'] // prettier-ignore
+  );
+  // (without the bridge the drum planes)
+  const klein = PLATZ.filter(q => !/brechen|planen/.test(q)).concat('trommel-o', 'trommel-u');
+  assert.deepEqual(R.wahl(klein, { leimen: 'rahmen' }).slice(4, 6).map(q => q.name), ['Planschleifen', 'Saftrille']); // prettier-ignore
+});
 test('the cameras round the hall: outside its walls, above the ground, calm', () => {
   const G = { m: [-4, -34], weit: 13, az: 14 };
   for (const art of ['hof', 'oben', 'ende']) {

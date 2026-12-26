@@ -18,7 +18,8 @@ export const FWBILD = (() => {
     trommel: 'Schleift die Sägerillen weg. Braucht vorn und hinten je eineinhalb Meter.',
     kreis: 'Seiten gerade schneiden, dann die Schweizer Kante.',
     fraese: 'Macht Flächen, Rille und Kanten in einem Gang. Daneben Platz zum Einlegen und für den Sauger.',
-    fraesplatz: 'Das Brett liegt fest in einer Ecke, bis Flächen, Rille und Kanten gefräst sind. Einmal wird es gewendet.',
+    fraesplatz:
+      'Das Brett liegt fest in einer Ecke, bis Flächen, Rille und Kanten gefräst sind. Einmal wird es gewendet.',
     bank: 'Kanten brechen, Rille fräsen, feinschleifen. Der Sauger steht darunter.',
     wasser: 'Wässern und abtrocknen lassen, danach der letzte Schliff.',
     rauch: 'Räuchern mit Salmiakgeist, immer draußen und mit Abstand zum Ofen.',

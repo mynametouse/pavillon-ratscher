@@ -218,7 +218,7 @@ with lib.browser() as b:
         # (four sets of ways: together with the stage „Ideen“, which the part `ideen` watches, every scene there is; on three machines side by side)
         SATZ = {'a': [('zelle', {}), ('linie', {})], 'b': [('heute', FEST)], 'c': [('schnell', {'saegen': 'hub', 'format': 'schiene', 'planen-o': 'lohn', 'planen-u': 'lohn', 'kante': 'hand', 'fein': 'breitband', 'raeuchern': 'schrank', 'oelen': 'regal', 'gravur': 'vier'})]}
         SOLL = "(L => [...new Set(L.flatMap(([id, w]) => Object.entries(Object.assign({}, FABLAUF.stufeVon(id).wege, w)).map(([k, v]) => (FSTATION.fuer(k, v) || {}).id).filter(Boolean)))])"
-        fehlt = set(J("FSTATION.L.map(d => d.id)")) - set(J(f"{SOLL}({json.dumps(sum(SATZ.values(), []) + [('ideen', {})])})")); ck('the four sets of ways and „Ideen“ show every scene there is', not fehlt, json.dumps(sorted(fehlt)))
+        fehlt = set(J("FSTATION.L.map(d => d.id)")) - set(J(f"{SOLL}({json.dumps(sum(SATZ.values(), []) + [('ideen', {}), ('fraesplatz', {})])})")); ck('the four sets of ways, „Ideen“ and „Fräsplatz“ show every scene there is', not fehlt, json.dumps(sorted(fehlt)))
         MEIN = SATZ[nur] if nur else sum(SATZ.values(), [])
         for n, (stufe, wege) in enumerate(MEIN):
             oeffne(); klick(f'#ggfertigung [data-stufe="{stufe}"]'); wahl(*[f'{k}:{w}' for k, w in wege.items()]); film(10)
@@ -358,7 +358,7 @@ with lib.browser() as b:
         except Exception: print('note: the figure is not loaded yet', flush=True)
         E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'eiche' }); GGFKETTE.merke(); 0"); oeffne(); klick('#ggfertigung [data-stufe="ideen"]'); warte(0.3, 4); seite('ideen_blatt')
         t = E("document.querySelector('#ggfertigung').innerText"); ck('V47: „Ideen“ says forty minutes a board, and that it is reckoned, not measured', 'noch nicht' in t and 'Neue Ideen' in t and '40' in t, t[:300])
-        r = J("(() => { const b = [...document.querySelectorAll('#ggfertigung .ff-stufen [data-stufe]')].map(e => e.getBoundingClientRect()); return [b.length, Math.max(...b.map(q => q.top)) - Math.min(...b.map(q => q.top))]; })()"); ck('six stages lie in one row', r[0] == 6 and r[1] < 2, json.dumps(r))
+        r = J("(() => { const b = [...document.querySelectorAll('#ggfertigung .ff-stufen [data-stufe]')].map(e => e.getBoundingClientRect()); return [b.length, Math.max(...b.map(q => q.top)) - Math.min(...b.map(q => q.top))]; })()"); ck('seven stages lie in two rows', r[0] == 7 and 30 <= r[1] <= 36, json.dumps(r))
         m = J("['heute', 'schnell', 'ideen', 'halb'].map(k => Math.round(FABLAUF.rechne({ B: GGFKETTE.Z.B, wege: FABLAUF.stufeVon(k).wege }).m))"); ck('each stage is quicker than the one before: 88, 47, 40, 28 minutes', m == [88, 47, 40, 28], json.dumps(m))
         E("GGFERTIGUNG.block({ wege: FABLAUF.stufeVon('ideen').wege, ab: 'blockrund:schleifen' }); 0"); warte(1.2, 10); fertig()
         for _ in range(240):
@@ -373,6 +373,31 @@ with lib.browser() as b:
             an(sid, u); a = J(HAND); ck(f'{sid}: he is at it, his hands where the work is', not zwei or a[0][0] and a[0][1] < 0.05, json.dumps(a))
         ck('hardly any time per picture', E("GGFBLOCK.S.ms") < 12, str(E("GGFBLOCK.S.ms")))
 
+    # ---- V50 (Falko, 26.12.2026, 20:55: „… solche … manuellen Fräsvorrichtungen, wo ich die fräse selbst über den Frästisch in x, y … fahre“; 21:03: „… achte genaustens auf Details und Umsetzbarkeit und
+    # jegliche Zwischenschritte“): one table for all that is routed, every grip to be seen
+    def platz():
+        try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
+        except Exception: print('note: the figure is not loaded yet', flush=True)
+        E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'eiche', rille: true, unten: 'schweizer' }); GGFKETTE.merke(); 0"); oeffne(); klick('#ggfertigung [data-stufe="fraesplatz"]'); warte(0.3, 4); seite('platz_blatt')
+        t = E("document.querySelector('#ggfertigung').innerText"); ck('V50: „Fräsplatz“ says that it is counted, not tried, and stands between today and the big router', 'ausprobiert ist es noch nicht' in t and 'Fräsplatz von Hand' in t and 'Mit Fräse' in t, t[:400])
+        m = J("['heute', 'schnell', 'fraesplatz', 'halb'].map(k => Math.round(FABLAUF.rechne({ B: GGFKETTE.Z.B, wege: FABLAUF.stufeVon(k).wege }).m))"); ck('88, 47, 41, 28 minutes a board', m == [88, 47, 41, 28], json.dumps(m))
+        klick('#ggfertigung [data-stufe="heute"]'); klick('#ggfertigung [data-tippauf="fraesplatz"]'); warte(0.2, 3); seite('platz_karte'); t = E("document.querySelector('#ggfertigung .ffk-karte').innerText"); ck('its card: the bare table first, how it goes together, how it is used, what every part costs', all(q in t for q in ('So baust du es auf', 'So benutzt du es', 'Darauf achten', 'Selbst bauen', 'Zyklon', 'Zusehen', 'dritte Fräse')), t[:1500])
+        klick('#ggfertigung [data-ffk="stelle"]'); warte(0.4, 4); a = J("[GGFERTIGUNG.zustand().an, GG.armiert && GG.armiert.id]"); E("GG.arm(null); 0"); ck('„In den Garten stellen“: one has it in the hand', a == [False, 'fert-fraesplatz'], json.dumps(a))
+        TEILE = "GGFBLOCK.S.A.schritte.filter(s => s.szene === 'handfraes').map(s => s.teil)"
+        def spiele(w):
+            E(f"GGFERTIGUNG.block({{ wege: {w}, ab: 'handfraes:richten' }}); 0"); warte(1.2, 10); fertig()
+            for _ in range(240):
+                if E("GGFBLOCK.S.an && GGFZWEI.da() && window.AVATAR && AVATAR.ready"): break
+                steps(1); time.sleep(0.5)
+        spiele("Object.assign({}, FABLAUF.stufeVon('schnell').wege, { rille: 'platz', kante: 'platz' })"); L = J(TEILE); ck('the bare table: laid in once, frame, groove, edge – the drum has planed it before', L == ['richten', 'legen', 'rahmen', 'rille', 'kante', 'weiter'] and J("GGFBLOCK.S.A.schritte.findIndex(s => s.id === 'trommel-u') < GGFBLOCK.S.A.schritte.findIndex(s => s.id === 'handfraes:richten')"), json.dumps(L))
+        spiele("FABLAUF.stufeVon('fraesplatz').wege"); L = J(TEILE); ck('all of it: the edge is broken before the bridge comes, once turned, the Swiss edge last', L == ['richten', 'legen', 'brechen', 'planen', 'rahmen', 'rille', 'kante', 'wenden', 'unten', 'klotz', 'schweizer', 'weiter'], json.dumps(L))
+        L = J("GGFBLOCK.S.A.schritte.filter(s => !s.fahrt).map(s => s.id)"); ck('no other machine routes or saws it; then the drum with 120 and 150, water, 240 once', not set(L) & {'trommel-o', 'fase', 'rille', 'schweizer', 'saeumen', 'k150'} and [q for q in L if q in ('fein-o', 'fein-u', 'g120', 'wasser', 'trocken', 'k240')] == ['fein-o', 'fein-u', 'g120', 'wasser', 'trocken', 'k240'], json.dumps(L))
+        ck('the film begins there', J("GGFBLOCK.wo.s.id") == 'handfraes:richten', str(J("GGFBLOCK.wo.s.id"))); zwei = E("GGFZWEI.da()")
+        for teil_, u in (('richten', 0.2), ('legen', 0.86), ('brechen', 0.5), ('planen', 0.5), ('rahmen', 0.5), ('rille', 0.5), ('kante', 0.5), ('wenden', 0.5), ('unten', 0.7), ('klotz', 0.8), ('schweizer', 0.6), ('weiter', 0.5)):
+            sid = 'handfraes:' + teil_; E(f"(() => {{ const s = GGFBLOCK.S.A.schritte.find(q => q.id === {json.dumps(sid)}); GGFBLOCK.springe(s.t0 + s.d * {u}); GGFBLOCK.lauf(false); }})()"); steps(24); seite('platz_' + teil_)
+            a = J("GGFZWEI.WER.map(w => { const f = GGHAND.figur(w); return [f.g.visible, +(f.mess.hand || 0).toFixed(3)]; })"); ck(f'{teil_}: he is at it, his hands where the work is', not zwei or a[0][0] and a[0][1] < 0.05, json.dumps(a))
+        ck('hardly any time per picture', E("GGFBLOCK.S.ms") < 12, str(E("GGFBLOCK.S.ms")))
+
     def kette():
         oeffne(); T = lambda: E("document.querySelector('#ggfertigung .gg-inhalt').innerText")
         zahl = lambda: J("[...document.querySelectorAll('#ggfertigung .ff-gross b')].map(b => b.textContent)")
@@ -385,7 +410,7 @@ with lib.browser() as b:
         G = lambda: dict(J("[...document.querySelectorAll('#ggfertigung .ffk-g')].map(g => [g.querySelector('h5 span').textContent, [...g.querySelectorAll('[data-ffk-z]')].map(z => z.dataset.ffkZ)])")); haken = lambda q: klick(f'#ggfertigung #fft-{q}')
         klick('#ggfertigung [data-stufe="heute"]'); E("document.querySelector('#ggfertigung .ffk').scrollIntoView(); 0"); warte(0.2, 3); seite('kette_plan'); g = G(); t = T(); ck('the order: what costs next to nothing, then for lungs and joints, the router too early at twenty boards a month', list(g)[:2] == ['Sofort', 'Als Nächstes'] and len(g['Sofort']) >= 6 and g['Als Nächstes'][:2] == ['staub', 'presse'] and 'fraese' in g['Erst ab mehr Brettern im Monat'] and g['Lohnt sich nicht'] == [] and all(w in t for w in ('nichts zu kaufen', 'bezahlt im ersten Monat', 'Angenommen')), json.dumps(g, ensure_ascii=False))
         w = E("document.querySelector('#ggfertigung .ffk-svg').getAttribute('aria-label')"); n = J("document.querySelectorAll('#ggfertigung .ffk-svg .kauf').length"); ck('the picture: today, with the plan, with the router; a dot for every purchase', all(q in w for q in (f'{m[0]} Minuten', 'Mit dem Plan', 'Mit Portalfräse')) and n == 1 + sum(len(g.get(k, [])) for k in ('Sofort', 'Als Nächstes', 'Später')), json.dumps([w, n], ensure_ascii=False))
-        pg.focus('#ggfertigung [data-ffk="monat"]'); [pg.keyboard.press('ArrowRight') for _ in range(8)]; warte(0.4, 3); seite('kette_plan_60'); a = J("[GGFKAUF.Z.monat, document.activeElement.dataset.ffk, SAVE.get('pav-fertigung-kauf-v1').monat]"); g6 = G(); [pg.keyboard.press('ArrowLeft') for _ in range(8)]; ck('sixty boards a month, set with the keys: now the router is paid in two years; and back', a == [60, 'monat', 60] and 'fraese' in g6['Später'] and G() == g, json.dumps([a, g6], ensure_ascii=False))
+        pg.focus('#ggfertigung [data-ffk="monat"]'); [pg.keyboard.press('ArrowRight') for _ in range(8)]; warte(0.4, 3); seite('kette_plan_60'); a = J("[GGFKAUF.Z.monat, document.activeElement.dataset.ffk, SAVE.get('pav-fertigung-kauf-v1').monat]"); g6 = G(); [pg.keyboard.press('ArrowLeft') for _ in range(8)]; ck('sixty boards a month, set with the keys: now the routing place worked by hand is paid in half a year (V50), the big router still not in two; and back', a == [60, 'monat', 60] and 'fraesplatz' in g['Später'] and 'fraesplatz' in g6['Als Nächstes'] and 'fraese' in g6['Erst ab mehr Brettern im Monat'] and G() == g, json.dumps([a, g6], ensure_ascii=False))
         klick('#ggfertigung [data-tippauf="presse"]'); warte(0.2, 3); seite('kette_karte'); t = E("document.querySelector('#ggfertigung .ffk-karte').innerText"); ck('a card: what it is about, how it goes together, how it is used, what to look out for, what one needs for it', all(q in t for q in ('So baust du es auf', 'So benutzt du es', 'Darauf achten', 'Selbst bauen', 'Gewindestangen', 'Zusehen', 'Haben wir jetzt')) and E("document.querySelector('#ggfertigung [data-tippauf=presse]').getAttribute('aria-expanded')") == 'true', t[:900])
         klick('#ggfertigung [data-tippauf="packen"]'); klick('#ggfertigung [data-ffk="stelle"]'); warte(0.4, 4); a = J("[GGFERTIGUNG.zustand().an, GG.armiert && GG.armiert.id]"); E("GG.arm(null); 0"); oeffne(); ck('„In den Garten stellen“: one has it in the hand', a == [False, 'ws-packtisch'], json.dumps(a)); a = J("[GGFKETTE.seh('hub'), GGFKETTE.wege().saegen]"); klick('#ggfertigung [data-stufe="heute"]'); ck('„Zusehen“ begins where one sees it at work, with all that comes before', a == [{'ab': 'hubtisch:kanten'}, 'hub'], json.dumps(a))
         klick('#ggfertigung [data-tippauf="serie"]'); haken('serie'); warte(0.2, 3); n = zahl(); ck('one of them switched on: less work, the stage is one’s own', int(n[0]) < m[0] and J("GGFKETTE.Z.stufe") == 'eigen' and J("GGFKETTE.wege()['planen-o']") == 'serie', json.dumps([m[0], n]))
@@ -590,7 +615,7 @@ with lib.browser() as b:
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:block"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="nimm:498x300x35"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
-        teil('kette', kette); teil('ideen', ideen); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('vorschlag', vorschlag); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
+        teil('kette', kette); teil('ideen', ideen); teil('platz', platz); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('vorschlag', vorschlag); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

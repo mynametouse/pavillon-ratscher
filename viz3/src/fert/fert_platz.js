@@ -245,11 +245,16 @@ export const FPLATZ = (() => {
     // V50: the routing place as its ways need it, with the bridge or without, with the third router or without
     handfraes = ['ja', 'nein'].flatMap(b =>
       ['ja', 'nein'].map(s =>
-        am('fert-fraesplatz', 'fraesplatz', { bruecke: b, schraege: s }, {
-          wenn: w =>
-            (w['planen-o'] === 'bruecke' || w['planen-u'] === 'bruecke' ? 'ja' : 'nein') === b &&
-            (w.schweizer === 'platz' ? 'ja' : 'nein') === s,
-        })
+        am(
+          'fert-fraesplatz',
+          'fraesplatz',
+          { bruecke: b, schraege: s },
+          {
+            wenn: w =>
+              (w['planen-o'] === 'bruecke' || w['planen-u'] === 'bruecke' ? 'ja' : 'nein') === b &&
+              (w.schweizer === 'platz' ? 'ja' : 'nein') === s,
+          }
+        )
       )
     ),
     // the table the panels are looked at on, behind him the pallet or the cart: both turn their front to him

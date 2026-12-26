@@ -1276,7 +1276,20 @@ export const GGFBLOCK = (() => {
         g.visible = false;
         R.engWagen.push(g);
       }
-    GGFHALLE.sicht(S.halle, [v(K.pos)], [v(K.ziel), ...koepfe()]);
+    const A = [v(K.pos)],
+      Z = [v(K.ziel), ...koepfe()];
+    if (!W.s.fahrt || S.kam === 'hand') return GGFHALLE.sicht(S.halle, A, Z);
+    // V50: on a trip the eye goes along: also what will stand between them later in this shot is out of the way from its first picture on (the garage in the small workshop came in between)
+    const klar = (a, b) => GGFHALLE.klar(S.halle, a, b),
+      nr = GGFWAGEN.blick(R.W, W.u, klar)[3],
+      ZZ = [Z];
+    for (let u = W.u + 0.08; u <= 1; u += 0.08) {
+      const [p, z, , n] = GGFWAGEN.blick(R.W, u, klar);
+      if (n !== nr) break;
+      A.push(p);
+      ZZ.push([z, [z[0], z[1], z[2] + 0.72]]);
+    }
+    GGFHALLE.sicht(S.halle, A, ZZ);
   }
   function soll() {
     const s = W.s,

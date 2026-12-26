@@ -1644,6 +1644,7 @@ export const FERTIGUNG = (() => {
         id: M.id,
         name: M.name,
         rang: M.rang,
+        zubau: !!M.zubau, // (V50: its larger sizes are the small one and more, not another thing)
         masse: (o = {}) => M.masse(o || {}),
         frei: (o = {}) => M.frei(o || {}),
         technik: (o = {}) => M.technik(o || {}),
