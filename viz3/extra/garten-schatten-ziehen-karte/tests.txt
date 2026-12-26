@@ -1,0 +1,9 @@
+# schatten-ziehen-karte (22.12.2026, E5.3 „Schatten beim Ziehen“): a guard (Wächter) for the sun shadow map while a
+# planned bench is dragged in the Vogelblick (40 m) – the map after the drag is the map without the drag (the bench
+# placed directly at the same final position), texel for texel within the known tolerance of the „klein“ mechanism, and
+# the bench followed the mouse. The Wächter for the later core change (partial redraw of the shadow map).
+schatten_ziehen_karte
+schatten_ziehen_karte:schnell
+garten_buendel_schatten
+garten_sonne
+gartenbau
