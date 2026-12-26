@@ -222,6 +222,112 @@ export const FANLEIT = (() => {
         'Den Hobel erst ablegen, wenn die Welle steht.',
       ],
     },
+    // ---- V47: the four ideas beyond them ----
+    rundum: {
+      worum:
+        'Was sonst an jedem Brett einzeln geschliffen wird, macht ihr am ganzen Block: vier lange Seiten, vier lange Ecken, immer mit der Faser. Danach fallen {n} Bretter mit fertigen Seiten aus der Säge.',
+      aufbau: [
+        'Den gehobelten Block auf dem Leimtisch lassen, die nächste Seite nach oben.',
+        'Exzenterschleifer mit 80er, 120er und 150er Scheiben und die Absaugung bereitlegen.',
+        'In die Kantenfräse einen Abrundfräser mit Anlaufring, Radius wie am fertigen Brett.',
+      ],
+      benutzen: [
+        'Jede Seite längs in Bahnen: erst 80, dann 120, dann 150.',
+        'Den Block wenden, bis alle vier Seiten glatt sind.',
+        'Zuletzt die vier langen Ecken fräsen, je 80 cm in einem Zug.',
+      ],
+      achten: [
+        'Erst schleifen, dann runden: Sonst rollt der Teller über die Ecke.',
+        'An den Enden nicht abheben, sonst werden die äußeren Bretter ballig.',
+        'Nach dem Wässern stehen auch hier Fasern auf. Die Seiten bekommen beim Feinschliff noch einen kurzen Gang.',
+        STAUB,
+      ],
+    },
+    vnut: {
+      worum:
+        'Eine V-förmige Nut läuft rund um den Block, genau dort, wo die Säge schneidet. Das Band teilt sie in der Mitte, und jedes Brett hat oben und unten schon seine gebrochene Kante.',
+      aufbau: [
+        'Einen V-Nutfräser mit 90 Grad in die Kantenfräse spannen.',
+        'Eine Leiste auf das Maß Rohling plus Sägeschnitt bringen: Sie rückt die Führung von Nut zu Nut weiter.',
+        'Die erste Linie rundum anreißen, mit dem Winkel über alle vier Seiten.',
+        'An einem Reststück eine Nut fräsen, sägen und nachsehen, ob beide Hälften gleich breit sind.',
+      ],
+      benutzen: [
+        'Nut für Nut rundum, der Block dreht sich dreimal.',
+        'So tief, dass von der Fase nach dem Planen noch genug bleibt.',
+        'Beim Sägen das Band auf die Mitte der ersten Nut stellen und danach jedes Mal um dasselbe Maß tiefer.',
+      ],
+      achten: [
+        'Läuft das Band aus der Mitte, ist eine Kante zu fein und die andere zu grob: Teilung prüfen, ehe der nächste Schnitt kommt.',
+        'Von außen in den Block hinein fräsen, an den Ecken langsam: So bricht nichts aus.',
+        STAUB,
+      ],
+      bauen: {
+        was: 'Führung aus Multiplex mit Anschlagleiste',
+        std: 1.5,
+        teile: [
+          ['Multiplex 12 mm, 40 × 90 cm', 14],
+          ['Hartholzleiste auf Maß', 6],
+          ['Schrauben, zwei kleine Zwingen', 12],
+        ],
+        schritte: [
+          'Eine Platte so breit wie die Grundplatte der Fräse sägen, quer dazu eine Anschlagleiste im rechten Winkel anschrauben.',
+          'Eine zweite Leiste auf das Maß Rohling plus Sägeschnitt hobeln und unter die Platte setzen: Sie greift in die Nut davor.',
+          'Drei Nuten auf einem Reststück fräsen und den Abstand mit dem Messschieber nachmessen.',
+        ],
+      },
+    },
+    feld: {
+      worum:
+        'Sechs Bretter liegen dicht an dicht in einem Rahmen aus Leisten, darunter eine Antirutschmatte. Der Schleifer läuft über alle hinweg wie über eine Tischplatte. So kippt er an keiner Kante, und ihr spannt nichts mehr einzeln.',
+      aufbau: [
+        'Den Rahmen auf die Werkbank legen, die Matte hinein.',
+        'Sechs Bretter aus demselben Block nehmen: Sie sind gleich dick.',
+        'Zwei Keile an die offene Seite schieben, bis nichts mehr wackelt.',
+      ],
+      benutzen: [
+        'Mit 150 längs und quer über alle sechs, dann den Staub absaugen.',
+        'Mit 240 dasselbe, danach alle wenden.',
+        'Rille und Kanten zum Schluss von Hand, jedes Brett einmal rundum.',
+      ],
+      achten: [
+        'Spürt ihr eine Stufe zwischen zwei Brettern, das höhere herausnehmen und zum Schluss für sich schleifen.',
+        'Die Scheibe nach jedem Feld ansehen: Eine glatte Scheibe poliert nur noch.',
+        STAUB,
+      ],
+      bauen: {
+        was: 'Rahmen mit zwei Keilen und Matte',
+        std: 1,
+        teile: [
+          ['Leisten 20 × 25 mm, 4 m', 9],
+          ['Antirutschmatte', 7],
+          ['Schrauben, Keile aus Resten', 3],
+        ],
+        schritte: [
+          'Zwei Leisten im Winkel auf eine Platte schrauben, etwas niedriger als die fertigen Bretter.',
+          'Gegenüber zwei lose Leisten und je einen Keil vorsehen.',
+          'Die Matte auf das Maß des Rahmens schneiden.',
+        ],
+      },
+    },
+    band: {
+      worum:
+        'Ein frisches Band läuft gerade und lässt feine Spuren. Dann reicht es, die Rohlinge anderthalb Millimeter dicker zu sägen als das fertige Brett, und die Trommel hat ein Viertel weniger zu tun.',
+      aufbau: [
+        'Zwei Bänder mehr auf Vorrat legen, passend zur Säge.',
+        'Einen Schärfdienst suchen und fragen, wie oft er ein Band nacharbeitet.',
+        'Nach dem Wechsel Spannung und Führung neu einstellen.',
+      ],
+      benutzen: [
+        'Vor jedem Block das Band wechseln, das alte gleich zum Schärfen legen.',
+        'Den ersten Rohling an allen vier Ecken messen: Weicht er um mehr als einen halben Millimeter ab, langsamer schieben.',
+        'Nach dem letzten Schnitt Harz und Leim vom Band wischen, ehe es zum Schärfen geht.',
+      ],
+      achten: [
+        'Bänder springen beim Abnehmen auf: Handschuhe und Schutzbrille, und Abstand zum anderen.',
+        'Wird ein Rohling bauchig, die nächsten wieder zwei Millimeter dicker sägen.',
+      ],
+    },
     spitzen: {
       worum:
         'Leisten, aus denen unten Schrauben herausschauen, in einem Gestell übereinander: Die Bretter liegen nur auf den Spitzen. So wässert und ölt ihr beide Seiten in einem Gang, und ein ganzer Block trocknet auf einem Quadratmeter.',

@@ -28,6 +28,8 @@ export const FKAUF = (() => {
     ['sofort', 'Sofort', 'Kostet fast nichts.'],
     ['next', 'Als Nächstes', 'In höchstens einem halben Jahr bezahlt, oder nötig für Lunge und Fugen.'],
     ['spaeter', 'Später', 'In höchstens zwei Jahren bezahlt.'],
+    // (V47: reckoned only, so it moves nothing in the order above – not the router either)
+    ['idee', 'Neue Ideen zum Ausprobieren', 'Mit euren Maschinen, gerechnet, noch nicht gemessen.'],
     ['ab', 'Erst ab mehr Brettern im Monat', 'So viele braucht es, bis es in zwei Jahren bezahlt ist.'],
     ['nicht', 'Lohnt sich nicht', ''],
   ];
@@ -48,6 +50,11 @@ export const FKAUF = (() => {
     { id: 'staub', name: 'Absaugung mit Feinfilter', q: 1, gut: 'Ohne Staub unter dem Teller gibt es weniger Kringel, und die Trommel brennt seltener.', wege: {}, eur: [180, 480], muss: true, typ: 'ws-absaugung', o: { groesse: 1 }, wahl: 'Größe „ein Sack“', gebraucht: [80, 250] }, // prettier-ignore
     { id: 'presse', name: 'Pressrahmen statt Zwingen', bau: true, q: 3, gut: 'Dichte Fugen bis in die Mitte. Daran entscheidet sich, ob ein Brett nach Jahren noch hält.', ort: 'leim', muss: true, sonst: 'Der kleine Schritt davor: zehn Kanthölzer längs unter euren Balken, rund 65 €.' }, // prettier-ignore
     { id: 'block', name: 'Block hobeln statt besäumen', q: 1, gut: 'Die Seiten sind mit der Faser gehobelt, keine Ecke bricht aus.', ort: 'leim', gebraucht: [30, 80] }, // prettier-ignore
+    // (V47: the four ideas of FWEGE.IDEEN – reckoned only; each comes after the proposal it goes beyond)
+    { id: 'rundum', name: 'Block rundum fertig machen', q: 1, gut: 'Alle Seiten sind gleich glatt, und die Ecken haben überall denselben Radius.', ort: 'leim', braucht: ['block'] }, // prettier-ignore
+    { id: 'vnut', name: 'V-Nut, ehe die Säge kommt', bau: true, q: 1, gut: 'Die Fase ist überall gleich, und beim Sägen bricht am Rand nichts mehr aus.', ort: 'leim' }, // prettier-ignore
+    { id: 'feld', name: 'Rahmen für sechs Bretter', bau: true, q: 1, gut: 'Der Schleifer kippt nicht mehr über die Kanten, die Flächen bleiben bis zum Rand eben.', ort: 'bank', braucht: ['fein'] }, // prettier-ignore
+    { id: 'band', name: 'Geschärftes Band für jeden Block', q: 1, gut: 'Gerade Rohlinge mit feinen Sägespuren.', ort: 'saege', braucht: ['zugabe'] }, // prettier-ignore
     { id: 'spitzen', name: 'Gestell mit Spitzen', bau: true, q: 2, gut: 'Beide Seiten trocknen gleich schnell, das Brett bleibt eben.', ort: 'oel', typ: 'fert-oeltisch' }, // prettier-ignore
     { id: 'packen', name: 'Platz zum Prüfen und Packen', bau: true, q: 2, gut: 'Kringel und schiefe Kanten fallen auf, ehe das Brett im Karton liegt.', ort: 'ende', typ: 'ws-packtisch', gebraucht: [40, 120] }, // prettier-ignore
     { id: 'hub', name: 'Hubtisch an der Säge', q: 0, gut: 'Am Brett ändert sich nichts, aber an eurem Rücken.', ort: 'saege', boden: true, typ: 'fert-hubtisch', gebraucht: [120, 250] }, // prettier-ignore
@@ -67,9 +74,10 @@ export const FKAUF = (() => {
     { id: 'arm', name: 'Greifarm mit Magazin', q: 0, gut: 'Er arbeitet nur so genau wie der Anschlag, an dem das Brett liegt.', wege: { wenden: 'arm', schleifen: 'arm', fein: 'arm' }, ohne: fraese, ort: 'arm', boden: true, typ: 'fert-arm', braucht: ['fraese'], sonst: 'Darin der Arm selbst für 7.000 bis 18.000 €, gebraucht 3.000 bis 8.000 €.', versuch: true, warum: 'Kommt erst nach der Portalfräse infrage, und Schleifen mit dem Arm ist noch ein Versuch.' }, // prettier-ignore
     { id: 'laser', name: 'Laser zum Gravieren', q: 1, gut: 'Zeichen und Namen werden jedes Mal gleich.', wege: { gravur: 'laser' }, ort: 'gravur', typ: 'fert-laser', immer: true, warum: 'Zeit spart er keine, die Gravur kommt dazu.' }, // prettier-ignore
   ].map(d => {
-    const t = [...A.TIPPS, ...A.NEU].find(q => q.id === d.id);
+    const t = [...A.TIPPS, ...A.IDEEN, ...A.NEU].find(q => q.id === d.id),
+      idee = A.IDEEN.includes(t);
     return t
-      ? Object.assign({}, d, { wege: t.wege, eur: t.eur, ohne: t.ohne, tipp: A.TIPPS.includes(t) })
+      ? Object.assign({}, d, { wege: t.wege, eur: t.eur, ohne: t.ohne, tipp: idee || A.TIPPS.includes(t), idee })
       : d.immer
         ? Object.assign({}, d, { eur: A.masch(d.typ).technik({}).preis })
         : d;
@@ -146,13 +154,13 @@ export const FKAUF = (() => {
         kosten,
         lohnt: s => s.jeBrett > 0.02 && lohnt(s),
         // (what nobody sells ready-made is no advice, however well it reckons)
-        rang: (d, s) => (d.versuch ? Infinity : d.id === 'staub' ? 1 : d.muss ? 2 : d.tipp && mitte(s.eur) <= KLEIN ? 0 : 3), // prettier-ignore
+        rang: (d, s) => (d.versuch || d.idee ? Infinity : d.id === 'staub' ? 1 : d.muss ? 2 : d.tipp && mitte(s.eur) <= KLEIN ? 0 : 3), // prettier-ignore
         genug: s => s.rang < 3 || s.genau / monat <= ZWEI + 1e-6,
       });
     const { heute, davor, ziel: J } = T;
     const kauf = (d, s, x) => {
       const monate = s.genau / monat;
-      return Object.assign({ id: d.id, name: d.name, nr: 0, wann: '', eur: s.eur, summe: s.summe || null, gebraucht: d.gebraucht || null, sonst: d.sonst || '', wahl: d.wahl || '', selbst: FANLEIT.selbst(d.id), minuten: s.minuten, jeBrett: s.jeBrett, ab: s.ab, monate, schwelle: ceil(s.genau / ZWEI - 1e-9), mehr: 0, q: d.q, gut: d.gut, muss: !!d.muss, rettet: d.muss && d.q > 1 ? ceil(mitte(s.eur) / kosten(heute)) : 0, fremd: !!d.fremd, vor: [], warum: '', typ: d.typ || '', bau: !!d.bau, wege: d.immer ? null : d.wege || null, alle: s.alle || null, J: s.J, spaeter: false }, x); // prettier-ignore
+      return Object.assign({ id: d.id, name: d.name, idee: !!d.idee, nr: 0, wann: '', eur: s.eur, summe: s.summe || null, gebraucht: d.gebraucht || null, sonst: d.sonst || '', wahl: d.wahl || '', selbst: FANLEIT.selbst(d.id), minuten: s.minuten, jeBrett: s.jeBrett, ab: s.ab, monate, schwelle: ceil(s.genau / ZWEI - 1e-9), mehr: 0, q: d.q, gut: d.gut, muss: !!d.muss, rettet: d.muss && d.q > 1 ? ceil(mitte(s.eur) / kosten(heute)) : 0, fremd: !!d.fremd, vor: [], warum: '', typ: d.typ || '', bau: !!d.bau, wege: d.immer ? null : d.wege || null, alle: s.alle || null, J: s.J, spaeter: false }, x); // prettier-ignore
     };
     // ---- the order proposed
     const L = [];
@@ -178,6 +186,7 @@ export const FKAUF = (() => {
     // ---- what is left
     const ab = [],
       nicht = [],
+      ideen = [],
       rest = T.rest.concat(DINGE.filter(d => d.immer && !hat.includes(d.id)).map(d => ({ t: d, eur: d.eur, minuten: 0, jeBrett: 0, ab: Infinity, genau: Infinity, J, alle: J.wege }))); // prettier-ignore
     for (const s of rest) {
       const d = s.t,
@@ -185,6 +194,12 @@ export const FKAUF = (() => {
         S = Object.keys(d.wege).filter(q => J.S[q]),
         ohne = S.filter(q => !J.S[q].da && FEHLT[q]);
       k.vor = vorher(d, L, hat);
+      if (d.idee) {
+        if (S.some(q => J.wege[q] === 'cnc' || !J.S[q].da) || (!S.length && J.wege['planen-o'] === 'cnc') || s.minuten < 0.05) continue; // prettier-ignore
+        k.wann = 'idee';
+        ideen.push(k);
+        continue;
+      }
       if (ohne.length && ohne.length === S.length) Object.assign(k, { warum: FEHLT[ohne[0]], eur: preis(d) });
       else if (S.length && S.every(q => J.wege[q] === 'cnc')) {
         if (d.tipp) continue;
@@ -201,6 +216,7 @@ export const FKAUF = (() => {
       else nicht.push(Object.assign(sonne, { wann: 'nicht', warum: SONNE.warum }));
     }
     ab.sort((a, b) => a.schwelle - b.schwelle);
+    ideen.sort((a, b) => b.minuten - a.minuten);
     // what the router takes over again, if it comes: worth a word where it costs something
     const f = L.find(s => s.id === 'fraese') || ab.find(s => s.id === 'fraese');
     if (f)
@@ -224,10 +240,10 @@ export const FKAUF = (() => {
       aus = kurve[kurve.length - 1],
       weiter = groesster ? { s: groesster, p: punkt(groesster, groesster.J, aus.eur + mitte(groesster.eur)) } : null;
     const gruppen = ZEIT.map(([id, name, satz]) => {
-      const G = id === 'ab' ? ab : id === 'nicht' ? nicht : L.filter(s => s.wann === id);
+      const G = id === 'idee' ? ideen : id === 'ab' ? ab : id === 'nicht' ? nicht : L.filter(s => s.wann === id);
       return { id, name, satz, L: G, eur: G.reduce((n, s) => [n[0] + s.eur[0], n[1] + s.eur[1]], [0, 0]), minuten: G.reduce((n, s) => n + s.minuten, 0) }; // prettier-ignore
     }).filter(g => g.L.length);
-    return { monat, heute, davor, L, ab, nicht, gruppen, kurve, weiter, ziel: J, start: davor.length ? davor[0].eur : kosten(heute) }; // prettier-ignore
+    return { monat, heute, davor, L, ideen, ab, nicht, gruppen, kurve, weiter, ziel: J, start: davor.length ? davor[0].eur : kosten(heute) }; // prettier-ignore
   }
   // „Haben wir jetzt“: today goes along with it (FWEGE.stand), also with what stands only here
   function stand(ids = []) {

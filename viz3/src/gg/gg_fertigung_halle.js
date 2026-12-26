@@ -622,8 +622,8 @@ export const GGFHALLE = (() => {
               dx = t[0] - e[0],
               dy = t[1] - e[1],
               l = hypot(dx, dy) || 1;
-            // (through a wall one looks through its studs)
-            if (!innen(e, 0.12) && innen(t, 0)) return true;
+            // (through a wall one looks through its studs, from outside as from inside: the smoking box stands before the hall)
+            if ((!innen(e, 0.12) && innen(t, 0)) || (innen(e, 0) && !innen(t, -0.12))) return true;
             return D.some(([x, y, r]) => {
               const u = ((x - e[0]) * dx + (y - e[1]) * dy) / l, // so far before the eye …
                 q = abs((x - e[0]) * dy - (y - e[1]) * dx) / l; // … and so far beside the line

@@ -64,15 +64,14 @@ export const GGFKETTE = (() => {
   function sauber(v) {
     const Z = Object.assign({}, STD, { zahlen: {}, hat: [], tempo: {}, reicht: {}, bloecke: [] });
     if (!obj(v) || v.v !== 1) return Z;
-    if ((v.seit >= 2 || v.stufe !== 'halb') && (A.STUFEN.some(s => s.id === v.stufe) || v.stufe === 'eigen'))
-      Z.stufe = v.stufe;
+    if ((v.seit >= 2 || v.stufe !== 'halb') && (A.stufeVon(v.stufe) || v.stufe === 'eigen')) Z.stufe = v.stufe;
     if (obj(v.wege)) {
       Z.wege = {};
       for (const s of A.SCHRITTE) {
         const k = (NEU[s.id] || {})[v.wege[s.id]] || v.wege[s.id];
         if (s.wege.some(w => w.k === k)) Z.wege[s.id] = k;
       }
-      Z.wege.zugabe = v.wege.zugabe === 2 ? 2 : 3;
+      Z.wege.zugabe = [1.5, 2].includes(v.wege.zugabe) ? v.wege.zugabe : 3;
     }
     if (Z.stufe === 'eigen' && !Z.wege) Z.stufe = 'halb';
     const zahl = (x, a, b, d) => (Number.isFinite(+x) ? max(a, min(b, +x)) : d);
@@ -120,7 +119,9 @@ export const GGFKETTE = (() => {
     alt = null;
   }
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
-  const wege = () => (Z.stufe === 'eigen' ? Z.wege : A.STUFEN.find(s => s.id === Z.stufe).wege);
+  // (V47: the ideas are a stage of their own between the quicker one and the router)
+  const ALLE = () => [...A.STUFEN.slice(0, 2), A.IDEE, ...A.STUFEN.slice(2)];
+  const wege = () => (Z.stufe === 'eigen' ? Z.wege : A.stufeVon(Z.stufe).wege);
   const E = (w = wege()) => ({
     B: Z.B,
     mass: Z.messen,
@@ -151,12 +152,13 @@ export const GGFKETTE = (() => {
     const J = A.rechne(E()),
       H = A.rechne(E(A.STUFEN[0].wege)),
       i = A.STUFEN.findIndex(s => s.id === Z.stufe),
-      davor = i > 1 ? A.rechne(E(A.STUFEN[i - 1].wege)) : null;
+      vor = Z.stufe === A.IDEE.id ? A.STUFEN[1] : i > 1 ? A.STUFEN[i - 1] : null,
+      davor = vor ? A.rechne(E(vor.wege)) : null;
     return (alt = {
       J,
       H,
       gegen: Z.stufe === 'heute' ? null : A.lohnt(H, J, E()),
-      davor: davor ? { name: A.STUFEN[i - 1].name, L: A.lohnt(davor, J, E()) } : null,
+      davor: davor ? { name: vor.name, L: A.lohnt(davor, J, E()) } : null,
       allein: J.cnc ? A.allein(E()) : null,
     });
   }
@@ -428,12 +430,12 @@ ${verbrauch(block)}
   // V33: what one board costs, today and tomorrow side by side
   function spalten(J) {
     const L = ['heute', 'schnell', 'halb'].map(id => {
-      const st = A.STUFEN.find(q => q.id === id);
+      const st = A.stufeVon(id);
       return { id, name: st.name, J: id === Z.stufe ? J : rech(E(st.wege)) };
     });
     // (a mixture of one's own, or a stage of the future: it takes the place of the quicker one, or of the router's)
     if (!L.some(q => q.id === Z.stufe)) {
-      const st = A.STUFEN.find(q => q.id === Z.stufe);
+      const st = A.stufeVon(Z.stufe);
       L[st ? 2 : 1] = { id: Z.stufe, name: st ? st.name : 'Eure Mischung', J };
     }
     for (const q of L) q.K = preis(q.id, q.J);
@@ -569,11 +571,13 @@ ${verbrauch(block)}
   function html(teile = {}) {
     const R = rechnung(),
       { J } = R,
-      st = A.STUFEN.find(s => s.id === Z.stufe),
+      st = A.stufeVon(Z.stufe),
       [wo, warum] = klemmtSatz(J),
       fs = fraeseSatz(J);
     const B = Z.B;
-    return `<div class="ff-stufen" role="group" aria-label="Stufe">${A.STUFEN.map(s => `<button type="button" data-stufe="${s.id}" aria-pressed="${s.id === Z.stufe}">${esc(s.name)}</button>`).join('')}</div>
+    return `<div class="ff-stufen" role="group" aria-label="Stufe">${ALLE()
+      .map(s => `<button type="button" data-stufe="${s.id}" aria-pressed="${s.id === Z.stufe}">${esc(s.name)}</button>`)
+      .join('')}</div>
 <p class="ff-satz">${st ? (st.id === 'heute' && Z.hat.length ? `So arbeitet ihr jetzt, mit ${Z.hat.length === 1 ? 'einer Neuerung' : `${Z.hat.length} Neuerungen`} seit dem Anfang.` : esc(st.satz)) : 'Eigene Mischung.'}</p>
 <div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
 ${teile.wahl || ''}${preise(J)}
@@ -603,7 +607,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
   }
   // ---------------------------------------------------------------- what is done with it ----------------------------------------------------------------
   function setzeWege(w) {
-    const gl = A.STUFEN.find(s => A.SCHRITTE.every(q => s.wege[q.id] === w[q.id]) && s.wege.zugabe === (w.zugabe || 3));
+    const gl = ALLE().find(s => A.SCHRITTE.every(q => s.wege[q.id] === w[q.id]) && s.wege.zugabe === (w.zugabe || 3));
     if (gl) Z.stufe = gl.id;
     else {
       Z.stufe = 'eigen';

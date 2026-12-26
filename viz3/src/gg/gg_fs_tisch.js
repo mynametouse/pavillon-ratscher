@@ -1668,3 +1668,5 @@ const SCHLEIF = {
 };
 GGFSTAT.zeichne('nachschleifen', Object.assign({ bau: Z => schleifplatz(Z, 'fraese'), bild: (Z, was, u, t) => schleifBild(Z, was, u, t, false) }, SCHLEIF)); // prettier-ignore
 GGFSTAT.zeichne('feingang', Object.assign({ bau: Z => schleifplatz(Z, 'nass'), bild: (Z, was, u, t) => schleifBild(Z, was, u, t, true) }, SCHLEIF)); // prettier-ignore
+// (V47: what the scenes of the new ideas need of it, too – gg/gg_fs_idee.js)
+export const GGFSGERAET = { gruppe, lauf, an, nach, holz, leitung, amGeraet, FLACH };

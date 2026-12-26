@@ -68,6 +68,10 @@ export const FHALLE = (() => {
     // the router's finished ones are put down; before that the stand it puts down on; straight before it whatever is docked just now, left of that the post with buttons and grippers; far right what
     // waits on its wheels (gg/gg_fertigung_zelle.js)
     zelle: { k: [-286, 145, -150, 190], l: [-206, 96, -42, 180], h: 185, m: [[-20, 20, -62, -22, 150], [-121, -51, -68, -16, 132], [-99, -71, -4, 62, 79], [-54, 42, -9, 72, 130], [62, 140, 53, 93, 158], [-286, -212, -150, 95, 125]], f: [[-212, 128, 93, 190], [-212, -121, -150, 93]], w: [-225, 130, 90], b: [[-195, 220, 195, 20, 32, 98], [-12, 225, 186, -142, 52, 92], [-50, 215, 172, 85, 95, 118], [105, 228, 185, -35, 50, 95], [-120, 115, 175, 2, 20, 90]] }, // prettier-ignore
+    // ---- V47: the new ideas ----
+    blockrund: { k: [-60, 70, -78, 33], l: [-36, 46, 54, 62], h: 113, m: [[-60, 60, -45, 45, 100], [28, 75, -120, -60, 60]], f: [[-62, 72, 45, 100]], w: [-150, 115, 90], b: [[-102, -106, 170, 2, 6, 89], [-128, 46, 128, 0, 19, 89]] }, // prettier-ignore
+    vnut: { k: [-60, 60, -66, 33], l: [-20, 40, 54, 62], h: 113, m: [[-60, 60, -45, 45, 100]], f: [[-50, 72, 45, 100]], w: [-150, 115, 90], b: [[98, -80, 168, -10, 8, 90], [-78, -92, 162, 14, 4, 88]] }, // prettier-ignore
+    feld: { k: [-81, 81, -130, 43], l: [-60, 70, 62, 70], h: 98, m: [[-81, 81, -43, 43, 92], [28, 75, -130, -72, 60]], f: [[-80, 92, 43, 108]], w: [-150, 100, 90], b: [[-115, -100, 189, 6, 8, 81], [95, -95, 164, 0, 10, 85], [150, -30, 160, 45, 16, 84]] }, // prettier-ignore
     // ---- the film's own places (with the slab beside the rails, the folded sheet beside the drum sander) ----
     'film:leim': { k: [-60, 60, -160, 50], l: [-60, 60, -78, 78], h: 100, m: [[-55, 55, -45, 45, 100], [-40, 40, -160, -114, 70], [-155, -90, -150, -48, 40], [-95, -65, 5, 40, 45]], f: [[-62, 80, 45, 105], [-88, 80, -112, -45]], w: [-150, 115, 90], b: [[215, 85, 180, 90, 20, 120]] }, // prettier-ignore
     'film:saege': { k: [-80, 80, -135, 75], l: [-180, 90, -178, 174], h: 160, m: [[-80, 80, -45, 45, 60], [20, 80, -70, 75, 160], [-50, 20, -135, -95, 80], [-320, -205, -50, 50, 60], [-91, -33, -192, -144, 5]], f: [[-205, -80, -62, 62], [-205, 100, 45, 125], [-125, 20, -95, -45]], w: [-125, -135, 0], b: [[-210, 275, 145, -130, 155, 120], [25, 215, 170, -45, 95, 115], [-275, 160, 160, -165, 75, 100], [-190, 155, 140, -105, 40, 100]] }, // prettier-ignore
@@ -95,7 +99,7 @@ export const FHALLE = (() => {
   // the roof: 'muss' – glue, paper, electronics, what dries for days; 'soll' – one can work there on a dry day and rolls it away; 'egal' – the smoke belongs outside anyway
   const ORTE = {
     platten: ['Plattenwagen', 'ws-plattenwagen', { dach: 'muss', leicht: true }, ['plattenwagen:wagen', 'plattenwagen:einzeln']], // prettier-ignore
-    leim: ['Leimplatz', 'ws-leimtisch', { dach: 'muss', strom: 0 }, ['film:leim', 'leimgeraet', 'rahmenpresse', 'leimstation']], // prettier-ignore
+    leim: ['Leimplatz', 'ws-leimtisch', { dach: 'muss', strom: 0 }, ['film:leim', 'leimgeraet', 'rahmenpresse', 'leimstation', 'blockrund', 'vnut']], // prettier-ignore
     saege: ['Blockbandsäge', 'ws-blockbandsaege', { dach: 'soll', strom: 2.2 }, ['film:saege']],
     trommel: ['Trommelschleifer', 'ws-trommelschleifer', { dach: 'muss', strom: 2.6 }, ['film:trommel']],
     kreis: ['Tischkreissäge', 'ws-tischkreissaege', { dach: 'muss', strom: 2.2 }, ['film:kreis']],
@@ -109,7 +113,7 @@ export const FHALLE = (() => {
     fraese: ['Portalfräse', 'fert-fraese', { dach: 'muss', strom: 3.4 }, ['film:fraese', 'film:fraesearm']],
     fraestisch: ['Frästisch', 'fert-fraestisch', { dach: 'soll', strom: 1.8, leicht: true }, ['fraestisch', 'fraeskante']], // prettier-ignore
     hobelbank: ['Hobelbank', 'ws-hobelbank', { dach: 'soll', strom: 0 }, ['hobel', 'feile']],
-    bank: ['Schleifbank', 'fert-schleifbank', { dach: 'soll', strom: 1.4 }, ['film:bank', 'nachschleifen', 'feingang', 'schiene']], // prettier-ignore
+    bank: ['Schleifbank', 'fert-schleifbank', { dach: 'soll', strom: 1.4 }, ['film:bank', 'nachschleifen', 'feingang', 'schiene', 'feld']], // prettier-ignore
     wasser: ['Wässerplatz', 'fert-waesserhaube', { dach: 'soll', strom: 0, nass: true, leicht: true }, ['spruehen', 'nebel']], // prettier-ignore
     rauch: ['Räucherplatz', 'fert-raeucherkiste', { dach: 'egal', strom: 0 }, ['film:rauch', 'grossekiste', 'schrank']],
     oel: ['Ölplatz', 'fert-oeltisch', { dach: 'muss', strom: 0, nass: true }, ['leisten', 'oelregal', 'tauchbad']],
@@ -134,7 +138,7 @@ export const FHALLE = (() => {
     ORT[id] = Object.assign({ n, typ, w: r2(K[1] - K[0]), d: r2(K[3] - K[2]), mitte: [r2((K[0] + K[1]) / 2), r2((K[2] + K[3]) / 2)], strom: 0, nass: false, leicht: false, wagen: e.wagen, szenen }, x); // prettier-ignore
   }
   // one and the same table: while this scene stands there the film's own is not shown
-  ORT.leim.szenen.leimgeraet.amTisch = true;
+  ORT.leim.szenen.leimgeraet.amTisch = ORT.leim.szenen.blockrund.amTisch = ORT.leim.szenen.vnut.amTisch = true;
   // … and what stands there only while the glue is rolled on, in the way of the block afterwards: the little table, the rack of panels
   ORT.leim.szenen.leimgeraet.lose = [[0.65, 1.25, 0.45, 1], [0.75, 1.3, -1.35, -0.55]]; // prettier-ignore
   // the arm's cell, for all who build at it (metres, its own frame): the column, the lift the router's finished boards are put down on, the post with buttons and grippers, where a device is
