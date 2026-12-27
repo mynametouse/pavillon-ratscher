@@ -71,6 +71,13 @@ for (const [k, v] of Object.entries({
     updateShare = () => {};
 """),
         ('  fetchPlan().then(pl => {', '  return {\n    onMode,', ''),
+        # the names in the plan are those of the packet's houses
+        ("    for (const [k, cls] of L) {\n      if (k === '_pav') {", '    if (window.RATSCHER && LATE.RATSCHER.ready) LATE.RATSCHER.overlay(', '''    for (const h of window.SITE.haeuser) {
+      const n = h.foot.length,
+        c = h.foot.reduce((s, q) => [s[0] + q[0] / n, s[1] + q[1] / n], [0, 0]);
+      if (!h.nachbar) put(pr(c[0], c[1], h.h), h.name, 'bl');
+    }
+'''),
     ],
     # it begins with the garden of today – on the test server, too – and right in the garden mode, without the start screen
     'boot/boot.js': [

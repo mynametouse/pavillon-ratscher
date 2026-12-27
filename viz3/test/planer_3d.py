@@ -30,6 +30,9 @@ with lib.browser() as b:
         pg.evaluate("GAME.go('garten')"); pg.wait_for_timeout(1200); pg.screenshot(path=os.path.join(OUT, name + '-fuss.png'))
         fuss = pg.evaluate("(P => ({ x: P.x, y: P.y, z: P.feet, soll: KERN.ground(P.x, P.y) }))(GAME.P)")
         ck(f'{name}: on foot one stands on the ground of the packet', abs(fuss['z'] - fuss['soll']) < 0.05, json.dumps(fuss))
+        # what is written on the plan: this garden's own houses, nobody's name from elsewhere
+        pg.evaluate("GBAU.view('plan')"); pg.wait_for_timeout(700); schild = pg.evaluate("[...document.querySelectorAll('#topsvg text')].map(e => e.textContent)"); pg.evaluate("GBAU.view('3d')")
+        ck(f'{name}: the plan names the houses of this garden only', any(s in ('Haus', 'Schuppen', 'Garage') for s in schild) and not set(schild) & {'Hubert', 'Ronald', 'Pavillon', 'Platte'} and ('Garage' in schild) == ('garage' in json.dumps(paket['bestand'])), json.dumps(schild, ensure_ascii=False)[:300])
         # the houses: one group of its own for each, those round about together; nobody walks through a wall
         soll = sorted(d['id'] for d in paket['bestand'] if d['typ'] in ('haus', 'mauer'))
         ck(f'{name}: every house and every wall of the packet stands there', pg.evaluate("window.HAEUSER ? [...HAEUSER.dinge.keys()].sort() : []") == soll, json.dumps(soll))
