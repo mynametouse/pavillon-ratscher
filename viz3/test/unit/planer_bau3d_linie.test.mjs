@@ -47,11 +47,35 @@ test('every kind is a sound bag that stands on the ground, along its line, as hi
   for (const d of ALLE) {
     const name = `${d.typ} ${d.art}`, Z = L.sorte(d), N = L.netz(d, H(hang)), E = ecken(N, hang);
     gesund(N, name);
-    const hoch = Math.max(...E.map(e => e.ueber)), tief = Math.min(...E.map(e => e.ueber));
+    const [tief, hoch, weit] = E.reduce(([a, b, c], e) => [Math.min(a, e.ueber), Math.max(b, e.ueber), Math.max(c, abstand(e, S))], [9, -9, 0]);
     const frei = Z.form === 'wild' || Z.form === 'benjes';
     assert.ok(hoch > Z.hoehe * 0.85 && hoch < Z.hoehe * (frei ? 1.9 : 1.15) + 0.3, `${name}: ${hoch} for ${Z.hoehe}`);
     assert.ok(tief < 0.12 && tief > -1.2, `${name}: foot ${tief}`);
-    assert.ok(Math.max(...E.map(e => abstand(e, S))) < Z.breite * 0.5 + (frei ? 1.6 : 0.55), name);
+    assert.ok(weit < Z.breite * 0.5 + (frei ? 1.6 : 0.55), `${name}: ${weit} from the line`);
+  }
+});
+test('its outside is outside: hardly a triangle turned away from its light', () => {
+  for (const fein of [true, false])
+    for (const d of ALLE) {
+      const N = L.netz(d, H(hang, fein, !fein));
+      let falsch = 0;
+      for (const [stoff, t] of N.teile) {
+        if (stoff.startsWith('linie-blatt')) continue; // (a leaf spray's light is not its own plane's, and many are seen from both sides)
+        for (let i = 0; i < t.idx.length; i += 3) {
+          const [a, b, c] = [0, 1, 2].map(j => t.pos.slice(t.idx[i + j] * 3, t.idx[i + j] * 3 + 3)), n = [0, 1, 2].map(x => [0, 1, 2].reduce((s, j) => s + t.nor[t.idx[i + j] * 3 + x], 0)),
+            u = b.map((v, x) => v - a[x]), v = c.map((q, x) => q - a[x]);
+          if ((u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2] < -1e-9) falsch++;
+        }
+      }
+      assert.ok(falsch <= N.zahl() * 0.01, `${d.typ} ${d.art} ${fein}: ${falsch} of ${N.zahl()}`);
+    }
+});
+test('at a corner stands one post, not a bundle', () => {
+  for (const art of ['draht', 'latten', 'stabmatte', 'bretter', 'metall']) {
+    const N = L.netz({ typ: 'zaun', art, linie: S }, H()), // posts: what stands within a hand of the corner, counted by its feet
+      f = ecken(N, eben).filter(e => e.ueber < -0.02 && Math.hypot(e.x - 9, e.y - 0.4) < 0.5);
+    assert.ok(f.length > 0, art);
+    assert.ok(Math.max(...f.map(e => Math.hypot(e.x - f[0].x, e.y - f[0].y))) < 0.22, art);
   }
 });
 test('the same line always looks the same', () => {

@@ -183,15 +183,17 @@ export const BAULINIE = (() => {
     T.erdstreifen(N, P, Z.breite * (Z.form === 'wild' ? 0.7 : 1), H.hoehe);
   }
   function zaun(N, d, Z, P, H) {
-    const K = werkbank();
-    GBLINIE.zaun(K, {}, { zaun: Z.form, h: Z.hoehe, holz: ['grau', 'grau', 'neu', 'moos'][saat(d) % 4], saum: 'kahl', f: { p: P, b: 0.12 } }, {}); // prettier-ignore
-    const gruen = farbe('#2b4429');
-    hinein(
-      N,
-      K.P,
-      m => (m === 'ln_holz' ? ['linie-holz'] : m === 'ln_rinde' ? ['linie-rinde'] : m === 'zaunpf' ? ['linie-stahl', gruen] : m === 'maschen' ? ['linie-maschen'] : null), // prettier-ignore
-      H.hoehe
-    );
+    const gruen = farbe('#2b4429'),
+      ring = T.geschlossen(P),
+      S = T.strecken(P),
+      holz = ['grau', 'grau', 'neu', 'moos'][saat(d) % 4];
+    // stretch by stretch: the post at a corner belongs to the one before it
+    S.forEach((L, i) => {
+      const K = werkbank(),
+        stoss = { a: { ohne: i > 0 }, e: { ohne: ring && i === S.length - 1 } };
+      GBLINIE.zaun(K, {}, { zaun: Z.form, h: Z.hoehe, holz, saum: 'kahl', stoss, f: { p: L, b: 0.12 } }, {});
+      hinein(N, K.P, m => ({ ln_holz: ['linie-holz'], ln_rinde: ['linie-rinde'], zaunpf: ['linie-stahl', gruen], maschen: ['linie-maschen', gruen] })[m], H.hoehe); // prettier-ignore
+    });
   }
   function mauer(N, d, Z, P, H) {
     const K = werkbank(),
@@ -204,7 +206,7 @@ export const BAULINIE = (() => {
     const N = BAUNETZ.neu(),
       Z = sorte(d),
       P = zug(d.linie);
-    if (!H.fein) T.schlicht(N, d.typ, Z, P, H);
+    if (!H.fein) T.schlicht(N, d.typ, Z, P, H, saat(d));
     else if (Z.teil) T[Z.teil](N, Z, P, H, saat(d));
     else ({ hecke, zaun, mauer })[d.typ](N, d, Z, P, H);
     return N;
