@@ -2,8 +2,8 @@
 // The kit (eztree/), the kinds (garden/baum_arten.js, gbau/gb_baumart_rein.js BAU) and what makes a crown a crown (garden/baum_krone.js) are used as they are. How they are put
 // together stands in garden/trees.js and gbau/gb_baumart.js – modules that plant Falko's garden when they are loaded and therefore cannot be used here; what is taken over from
 // them says so. Only shapes, no pictures and no materials (bau_baum.js); each shape is grown once a page.
-//   BAUMKIT.form(name) → K { H, R: height and radius in the shape's own measure, holz: [near, mid, far], laub: [near, mid, far], strauch, bild: its leaf picture, px, test,
-//                            rinde: { typ, ton, x, y } }
+//   BAUMKIT.form(name) → K { H, R: height and radius in the shape's own measure, holz: [near, mid, far, its trunk alone], laub: [near, mid, far], strauch, bild: its leaf
+//                            picture, px, test, rinde: { typ, ton, x, y } }
 //   BAUMKIT.fernst(K, keep) → a very far crown: the share `keep` of its cards, enlarged     BAUMKIT.zwilling(geo) → the same cards in a shuffled order, a draw range of its own
 //   BAUMKIT.einNetz(holz, laub) → both in one mesh (the wood beside the picture)             BAUMKIT.spitzen(geo) → where blossom sits, [x, y, z …]
 import * as THREE from 'three';
@@ -271,11 +271,12 @@ export const BAUMKIT = (() => {
     if (k.viertel != null) BAUMARTEN.viertel(lg, k.viertel);
     const L = o.branch.levels,
       meta = t.branchMeta,
-      holz = [bg, borkeStufe(bg, meta, L >= 2 ? L - 1 : L, 0.5, 0.5), borkeStufe(bg, meta, Math.min(1, Math.max(0, L - 1)), 0.34, 0.4)]; // prettier-ignore
+      holz = [bg, borkeStufe(bg, meta, L >= 2 ? L - 1 : L, 0.5, 0.5), borkeStufe(bg, meta, Math.min(1, Math.max(0, L - 1)), 0.34, 0.4), borkeStufe(bg, meta, 0, 0.2, 0.3)]; // prettier-ignore
     if (fuss > 0)
       for (const [g, kSeg] of [
         [holz[1], 0.5],
         [holz[2], 0.4],
+        [holz[3], 0.3],
       ])
         BAUMKRONE.fuss(g, Math.max(3, Math.round(meta[0][2] * kSeg)), fuss);
     const bild = o.leaves.type,

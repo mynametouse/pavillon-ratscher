@@ -30,6 +30,10 @@ export const BAUBAUM = (() => {
     t.premultiplyAlpha = true; // (garden/baum_licht.js divides it out again: a crown keeps its colour from afar)
     return t;
   }
+  const HOLZTON = `#include <color_vertex>
+#ifdef USE_INSTANCING_COLOR
+  if ( uv.x > 1.5 ) vColor.xyz = color.xyz;
+#endif`;
   const STOFFE = {
     // laub:<kind>, laub:<kind>:fern (the trees round about: wood and leaves in one mesh), laub:putz (blossom and fruit)
     laub: {
@@ -37,17 +41,20 @@ export const BAUBAUM = (() => {
         const art = name.split(':')[1],
           putz = art === 'putz',
           { K, bild, farbe } = putz ? { K: { test: 0.5, px: 512 }, bild: 'laub_rund', farbe: [1, 1, 1] } : kleid(art);
-        const m = BAUMLICHT.blatt(
-          new THREE.MeshStandardMaterial({
-            map: blattbild(S, bild),
-            alphaTest: K.test,
-            side: THREE.DoubleSide,
-            roughness: 0.8,
-            envMapIntensity: 0.6,
-            vertexColors: true,
-          }),
-          { px: K.px }
-        );
+        const m = new THREE.MeshStandardMaterial({
+          map: blattbild(S, bild),
+          alphaTest: K.test,
+          side: THREE.DoubleSide,
+          roughness: 0.8,
+          envMapIntensity: 0.6,
+          vertexColors: true,
+        });
+        // a tree's own green and its autumn (the colour of its instance) are for its leaves: the wood in the same mesh keeps its brown
+        m.onBeforeCompile = sh => {
+          sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', HOLZTON);
+        };
+        m.customProgramCacheKey = () => 'holzton';
+        BAUMLICHT.blatt(m, { px: K.px });
         m.color.setRGB(...farbe);
         m.userData.leaf = true;
         return m;
@@ -124,8 +131,6 @@ export const BAUBAUM = (() => {
       if (g.stoff.userData.korn)
         g.stoff.userData.korn.value = name === 'laub_reisig' ? BAUMLICHT.KORN.reisig : BAUMLICHT.KORN.laub;
       const f = BAUBAUMREIN.faktor(o, g.farbe);
-      // (the trees round about share one colour: the wood in their mesh would take each tree's own)
-      if (g.fern) g.stoff.color.setRGB(...g.farbe.map((v, i) => v * f[i]));
       for (const q of g.geos) q.setDrawRange(0, o.anteil >= 1 ? Infinity : (q.userData.holz | 0) + Math.round(q.userData.karten * o.anteil) * 6); // prettier-ignore
       for (const w of g.wer) w.jahr(o, f);
       g.jetzt = o;
@@ -271,7 +276,7 @@ export const BAUBAUM = (() => {
           abstand,
           a => {
             const K = kleid(a).K;
-            return [0, 1, 2].map(s => tri(K.laub[s]) + tri(K.holz[s]));
+            return [...[0, 1, 2].map(s => tri(K.laub[s]) + tri(K.holz[s])), tri(K.holz[3]), tri(K.laub[2])];
           },
           max
         ),
@@ -287,10 +292,10 @@ export const BAUBAUM = (() => {
         for (const s of [0, 1]) {
           const W = N.dinge.filter((_, i) => N.je[i][0] === nr && N.je[i][1] === s);
           if (!W.length) continue;
-          const st = N.grob ? s + 2 : s + 1,
+          const st = N.stufe[s],
             laub = st < 3 ? K.laub[st] : BAUMKIT.fernst(K, 0.22 * N.keep),
             // (the wood is painted a dark brown there; a birch stays white)
-            geo = BAUMKIT.zwilling(BAUMKIT.einNetz(K.holz[Math.min(2, st)], laub, art === 'birch' ? [4.4, 5.2, 6.4] : null)); // prettier-ignore
+            geo = BAUMKIT.zwilling(BAUMKIT.einNetz(K.holz[st], laub, art === 'birch' ? [4.4, 5.2, 6.4] : null));
           g.geos.push(geo);
           const m = mesh(geo, g.stoff, W.length),
             farbe = (m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(W.length * 3), 3));
@@ -309,9 +314,8 @@ export const BAUBAUM = (() => {
             jahr(o, f) {
               m.castShadow = s === 0 && !o.kahl;
               W.forEach((d, i) => {
-                const t = hell(d.x, d.y),
-                  e = o.eigen ? BAUBAUMREIN.eigen(g.L, tag, d.x, d.y) : f;
-                for (let k = 0; k < 3; k++) farbe.array[i * 3 + k] = t[k] * Math.max(0.6, Math.min(1.7, e[k] / Math.max(0.05, f[k]))); // prettier-ignore
+                const e = o.eigen ? BAUBAUMREIN.eigen(g.L, tag, d.x, d.y) : f;
+                hell(d.x, d.y).forEach((v, k) => (farbe.array[i * 3 + k] = v * e[k]));
               });
               farbe.needsUpdate = true;
             },

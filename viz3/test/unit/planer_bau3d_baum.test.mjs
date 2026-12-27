@@ -9,9 +9,30 @@ const LOOK = GBBAUMREIN.LOOK;
 
 test('names lead to a kind the planner has: German, with endings, botanical, the longest name first', () => {
   for (const [n, a] of Object.entries({
-    apfel: 'apple', Apfelbaum: 'apple', kirsche: 'cherry', birke: 'birch', walnuss: 'walnuss', Walnußbaum: 'walnuss', pflaume: 'pflaume', birne: 'birne', erle: 'alder', weide: 'willow', // prettier-ignore
-    flieder: 'flieder', Hainbuche: 'hainbuche', Rotbuche: 'buche', 'Vogel-Kirsche': 'vogelkirsche', Säulenpappel: 'saeulenpappel', 'Picea abies': 'spruce', 'Quercus robur': 'eiche', // prettier-ignore
-    'Betula pendula': 'birch', Föhre: 'kiefer', Roßkastanie: 'kastanie', Gewöhnliche_Esche: 'esche', Eberesche: 'eberesche', Felsenbirne: 'schlehe', Kirschlorbeer: 'eibe', // prettier-ignore
+    apfel: 'apple',
+    Apfelbaum: 'apple',
+    kirsche: 'cherry',
+    birke: 'birch',
+    walnuss: 'walnuss',
+    Walnußbaum: 'walnuss',
+    pflaume: 'pflaume',
+    birne: 'birne',
+    erle: 'alder',
+    weide: 'willow', // prettier-ignore
+    flieder: 'flieder',
+    Hainbuche: 'hainbuche',
+    Rotbuche: 'buche',
+    'Vogel-Kirsche': 'vogelkirsche',
+    Säulenpappel: 'saeulenpappel',
+    'Picea abies': 'spruce',
+    'Quercus robur': 'eiche', // prettier-ignore
+    'Betula pendula': 'birch',
+    Föhre: 'kiefer',
+    Roßkastanie: 'kastanie',
+    Gewöhnliche_Esche: 'esche',
+    Eberesche: 'eberesche',
+    Felsenbirne: 'schlehe',
+    Kirschlorbeer: 'eibe', // prettier-ignore
   }))
     assert.equal(B.art({ typ: 'baum', x: 3, y: 4, krone: 5, hoehe: 7, art: n }), a, n);
   for (const k of Object.keys(B.NAMEN)) assert.ok(LOOK[k], 'no look for ' + k);
@@ -28,7 +49,9 @@ test('without a name the shape decides, always the same for the same tree, and t
   }
   assert.ok(Object.keys(zahl).length >= 5, JSON.stringify(zahl));
   assert.equal(B.art({ typ: 'strauch', x: 1, y: 1, krone: 2 }), 'busch');
-  assert.ok(['spruce', 'kiefer'].includes(B.art({ typ: 'baum', x: 1, y: 1, krone: 4, hoehe: 9, laub: 'needleleaved' })));
+  assert.ok(
+    ['spruce', 'kiefer'].includes(B.art({ typ: 'baum', x: 1, y: 1, krone: 4, hoehe: 9, laub: 'needleleaved' }))
+  );
 });
 
 test('every kind named in the three examples is known by its name', () => {
@@ -58,24 +81,36 @@ test('the year: bare and without leaves in January, white in blossom, green in J
   assert.ok(f[0] === f[1] && f[1] === f[2]);
 });
 
-const KOSTEN = { apple: [3400, 2700, 1330], tree: [4778, 3860, 1940], linde: [6688, 5300, 2650], birch: [4258, 2580, 1356], spruce: [4034, 2246, 1046] },
-  viele = n => Array.from({ length: n }, (_, i) => [Math.cos(i * 2.4) * (20 + i * 0.3), Math.sin(i * 2.4) * (20 + i * 0.3), 3 + (i % 7), 4 + (i % 15)]); // prettier-ignore
-const teuer = (N, L) => {
-  const kost = a => KOSTEN[a] || KOSTEN.tree;
-  return N.je.reduce((s, [n, st]) => {
-    const K = kost(N.arten[n]);
-    return s + (N.grob ? (st ? K[2] * N.keep : K[2]) : st ? K[2] : K[1]);
-  }, 0);
-};
-test('the trees round about: at most five kinds, the near ones finer, never more triangles than allowed – five or five hundred', () => {
-  for (const n of [1, 5, 30, 80, 200, 500]) {
-    const L = viele(n),
-      N = B.nachbarn(L, (x, y) => Math.max(0, Math.hypot(x, y) - 20), a => KOSTEN[a] || KOSTEN.tree, 140000);
-    assert.equal(N.je.length, n);
-    assert.ok(N.arten.length >= 1 && N.arten.length <= 5, N.arten.join());
+// triangles: near, middle, far, the trunk alone, the leaves of the far level
+const KOSTEN = {
+    apple: [12692, 3472, 1328, 16, 1212],
+    tree: [16734, 4778, 1940, 16, 1784],
+    linde: [23664, 6688, 2648, 16, 2432],
+    birch: [17610, 4258, 1356, 12, 1040],
+    spruce: [16000, 4034, 1046, 12, 900],
+  },
+  kost = a => KOSTEN[a] || KOSTEN.tree,
+  viele = n => Array.from({ length: n }, (_, i) => [Math.cos(i * 2.4) * (20 + i * 0.3), Math.sin(i * 2.4) * (20 + i * 0.3), 3 + (i % 7), 4 + (i % 15)]), // prettier-ignore
+  teuer = N =>
+    N.je.reduce((s, [n, k]) => {
+      const K = kost(N.arten[n]),
+        st = N.stufe[k];
+      return s + (st < 3 ? K[st] : K[3] + K[4] * N.keep);
+    }, 0);
+test('the trees round about: at most four kinds, the near ones finer, never more triangles than allowed – one or a thousand', () => {
+  for (const n of [1, 5, 30, 80, 200, 500, 1000, 3000]) {
+    const weit = (x, y) => Math.max(0, Math.hypot(x, y) - 20),
+      N = B.nachbarn(viele(n), weit, kost, 140000);
+    assert.equal(N.je.length, Math.min(1000, n));
+    assert.equal(N.dinge.length, N.je.length);
+    assert.ok(N.arten.length >= 1 && N.arten.length <= 4, N.arten.join());
     assert.ok(N.je.every(([k, s]) => N.arten[k] && (s === 0 || s === 1)));
-    assert.ok(teuer(N, L) <= 140000 * 1.001, `${n}: ${teuer(N, L)}`);
-    if (n === 5) assert.ok(!N.grob);
-    if (n === 500) assert.ok(N.grob && N.je.some(q => q[1] === 0));
+    assert.ok(teuer(N) <= 140000 * 1.001, `${n}: ${teuer(N)}`);
+    assert.ok(Math.abs(teuer(N) - N.dreiecke) < 2);
+    assert.deepEqual(N.stufe, n <= 30 ? [1, 2] : n === 80 ? [1, 3] : [2, 3], n + ' ' + N.keep);
+    // nobody further off is drawn finer than somebody nearer
+    const fein = N.dinge.filter((_, i) => N.je[i][1] === 0).map(d => weit(d.x, d.y)),
+      grob = N.dinge.filter((_, i) => N.je[i][1] === 1).map(d => weit(d.x, d.y));
+    assert.ok(fein.length > 0 && Math.max(...fein) <= Math.min(Infinity, ...grob) + 1e-9);
   }
 });

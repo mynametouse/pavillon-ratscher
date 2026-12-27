@@ -4,8 +4,9 @@
 //   BAUBAUMREIN.los(x, y, k)        → 0 … 1: a tree's own chance from its place (its turn, its lean, its green)
 //   BAUBAUMREIN.jahr(L, tag)        → what a kind wears on a day of the year: { bild: null (its leaves) | 'laub_bluete' | 'laub_reisig', anteil: share of its cards, f: colour factors |
 //                                     null: each tree its own (eigen), bl, frucht: 0 … 1, kahl }
-//   BAUBAUMREIN.nachbarn(L, abstand, kosten, max) → { arten: [the few kinds they are drawn with], je: [[number of the kind, level 0 (nearer) | 1] …], paar }
-//                                     the trees round about: at most five kinds, two levels each, together no more than `max` triangles
+//   BAUBAUMREIN.nachbarn(L, abstand, kosten, max) → { dinge, je: [[number of the kind, 0: nearer | 1: the others] …], arten: [the few kinds they are drawn with],
+//                                     stufe: [level of the nearer ones, of the others (1 middle, 2 far, 3 a trunk and a few cards)], keep: the share of cards at 3 }
+//                                     the trees round about: at most four kinds, two levels each, together no more than `max` triangles
 import { GBBAUMREIN } from '../../gbau/gb_baumart_rein.js';
 import { LAUBREIN } from '../../garden/laub_jahr_rein.js';
 import { GBBESTREIN } from '../../gbau/gb_bestand_rein.js';
@@ -152,11 +153,14 @@ export const BAUBAUMREIN = (() => {
   const eigen = (L, tag, x, y) => LAUBREIN.eigen(tag, L.jahr, Math.round((los(x, y, 5) - 0.5) * 15)).farbe;
 
   // ---------------- the trees round about ----------------
-  // L: [[x, y, krone, hoehe, art?] …], abstand(x, y): metres from the property's border, kosten(art) → [triangles at the three levels]
+  // L: [[x, y, krone, hoehe, art?] …], abstand(x, y): metres from the property's border,
+  // kosten(art) → [triangles at the levels near, middle, far, those of its trunk alone, of the leaves at the far level]
   const NADEL = new Set(['spruce', 'blaufichte', 'tanne', 'kiefer', 'laerche', 'thuja', 'eibe']),
     KLEIN = new Set(['apple', 'birne', 'cherry', 'pflaume', 'eberesche', 'feldahorn', 'salweide', 'kopfweide']),
     klasse = a => (GBBESTREIN.ARTEN[a] || {}).gruppe === 'strauch' ? 'busch' : NADEL.has(a) ? 'nadel' : KLEIN.has(a) ? 'klein' : 'laub'; // prettier-ignore
-  function nachbarn(L, abstand, kosten, max = 150000, arten = 5) {
+  function nachbarn(L, abstand, kosten, max = 140000, arten = 4) {
+    // (a wood of thousands: its nearest thousand)
+    if (L.length > 1000) L = [...L].sort((a, b) => abstand(a[0], a[1]) - abstand(b[0], b[1])).slice(0, 1000);
     const D = L.map(([x, y, krone, hoehe, a]) => ({ x, y, krone, hoehe, art: a, a: art({ typ: 'baum', x, y, krone, hoehe, art: a }) })), // prettier-ignore
       Z = new Map();
     for (const d of D) Z.set(d.a, (Z.get(d.a) || 0) + 1);
@@ -173,21 +177,20 @@ export const BAUBAUMREIN = (() => {
       K = W.map(kosten),
       weit = D.map(d => abstand(d.x, d.y)),
       summe = s => nr.reduce((t, n) => t + K[n][s], 0),
-      // two levels: middle and far while that is affordable, else far and hardly anything
+      // middle and far while that is affordable, else most of them get a trunk and as many cards as 60 % of the budget buys
       grob = summe(2) > 0.75 * max,
-      fern = grob ? Math.max(0, Math.min(1, (0.6 * max) / Math.max(1, summe(2)))) : 1,
-      nah = grob ? 2 : 1,
-      grenze = grob ? 60 : 45;
-    let frei = max - (grob ? 0.6 * max : summe(2));
-    const stufe = D.map(() => 1);
+      keep = grob ? Math.max(0.03, Math.min(1, (0.6 * max - summe(3)) / Math.max(1, summe(4)))) : 1,
+      stufe = grob ? [keep > 0.4 ? 1 : 2, 3] : [1, 2],
+      kost = (n, s) => (s < 3 ? K[n][s] : K[n][3] + K[n][4] * keep),
+      je = nr.map(n => [n, 1]);
+    let frei = max - nr.reduce((t, n) => t + kost(n, stufe[1]), 0);
     for (const i of D.map((_, i) => i).sort((a, b) => weit[a] - weit[b])) {
-      const mehr = K[nr[i]][nah] - (grob ? K[nr[i]][2] * fern : K[nr[i]][2]);
-      if (weit[i] > grenze || mehr > frei) break;
-      stufe[i] = 0;
+      const mehr = kost(nr[i], stufe[0]) - kost(nr[i], stufe[1]);
+      if (weit[i] > (grob ? 60 : 45) || mehr > frei) break;
+      je[i][1] = 0;
       frei -= mehr;
     }
-    // keep: the share of the far level's triangles a very far crown may have
-    return { arten: W, je: D.map((d, i) => [nr[i], stufe[i]]), dinge: D, grob, keep: fern };
+    return { arten: W, je, dinge: D, stufe, keep, dreiecke: Math.round(max - frei) };
   }
   return { art, vonName, masse, los, jahr, faktor, eigen, nachbarn, klasse, NAMEN };
 })();
