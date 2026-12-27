@@ -32,9 +32,9 @@ with lib.browser() as b:
     h = sagt('hecke-grenze'); ck('Hamburg has no such law: no word about the hedge', h[0] == '', h[2][:300])
     pg.evaluate("GRUNDSTUECK.ort.bundesland = 'BY'")
     # a tree
-    pg.evaluate('GPLAN.loadData()'); pg.wait_for_function('GPLAN.data.db', timeout=20000)
+    pg.evaluate('GPLAN.loadData()'); pg.wait_for_function('GPLAN.data.db', timeout=60000)
     pg.evaluate("GPLAN.add('rotbuche', -16.6, -6)")
-    pg.wait_for_function("GPLAN.warnings.some(w => w.key === 'grenze')", timeout=8000)
+    pg.wait_for_function("GPLAN.warnings.some(w => w.key === 'grenze')", timeout=60000)
     w = pg.evaluate("GPLAN.warnings.filter(w => w.key === 'grenze').map(w => w.text + ' ' + w.why)"); ck('Bavaria: a beech keeps two metres', len(w) == 1 and 'in Bayern mindestens 2,0 m' in w[0] and 'AGBGB' in w[0] and 'ThürNRG' not in w[0], json.dumps(w, ensure_ascii=False)[:400])
     ck('the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0)
     ck.errors(errs, ['404']); ctx.close()

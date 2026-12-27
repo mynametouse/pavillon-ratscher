@@ -42,7 +42,7 @@ with lib.browser() as b:
         jetzt = pg.evaluate("({ z: [PF.z(5, -10.5), PF.z(5, -7.3), PF.z(5, -13.7), PF.z(5, 0)], baum: PF.baum(1), netz: PF.netz(), haus: PF.z(2, 14) })")
         ck('the slope is level now, 12 × 7 m of it', max(jetzt['z'][:3]) - min(jetzt['z'][:3]) < 0.01 and max(vor['z'][:3]) - min(vor['z'][:3]) > 0.8, j([vor['z'], jetzt['z']]))
         ck('beside it nothing changed', jetzt['z'][3] == vor['z'][3] and jetzt['haus'] == vor['haus'])
-        ck('the drawn ground has a finer piece in its place', len(vor['netz']) == 2 and len(jetzt['netz']) == 3 and jetzt['netz'][0][2] < vor['netz'][0][2], j([vor['netz'], jetzt['netz']]))
+        ck('the drawn ground has a finer piece in its place', len(vor['netz']) >= 1 and len(jetzt['netz']) == len(vor['netz']) + 1 and jetzt['netz'][-1][0] == 'gelaende-form' and jetzt['netz'][0][2] < vor['netz'][0][2], j([vor['netz'], jetzt['netz']]))
         ck('it is there at once', ms < 1200, f'{ms} ms')
         hub = pg.evaluate('PF.hub(7.5, -13)'); d = [round(jetzt['baum'][i] - vor['baum'][i], 3) for i in range(4)]
         ck('the tree on it went along, and what one bumps into', hub > 0.1 and d[:2] == [0, 0] and abs(d[2] - hub) < 0.01 and abs(d[3] - hub) < 0.01, j([hub, d]))
@@ -55,7 +55,7 @@ with lib.browser() as b:
         ck('one walks up the bank onto it', fuss[0] > -15 and abs(fuss[1] - fuss[2]) < 0.05 and abs(fuss[1] - jetzt['z'][0]) < 0.05, j(fuss)); pg.evaluate("GBAU.view('3d')")
         # „Vorher“ and back
         pg.evaluate("GB3D.sichtbar(false)"); v = pg.evaluate("[PF.hub(5, -13.7), PF.baum(1)[2], PF.netz().filter(q => q[1]).length]"); pg.evaluate("GB3D.sichtbar(true)")
-        ck('„Vorher“ shows the land as it is', v == [0, vor['baum'][2], 2] and pg.evaluate('PF.hub(5, -13.7)') > 0.1, j(v))
+        ck('„Vorher“ shows the land as it is', v == [0, vor['baum'][2], len(vor['netz'])] and pg.evaluate('PF.hub(5, -13.7)') > 0.1, j(v))
         # a step back and forth
         pg.evaluate('GBAU.undo()'); z = pg.evaluate("[PF.hub(5, -13.7), PF.baum(1)[2]]"); bz = pg.evaluate(f'[PF.ding({bank}), PF.z(5, -13)]')
         ck('a step back: the slope, the tree and the bench as they were', z == [0, vor['baum'][2]] and bz == b0, j([z, bz]))
