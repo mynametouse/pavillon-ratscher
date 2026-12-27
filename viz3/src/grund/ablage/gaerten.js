@@ -1,6 +1,7 @@
 // ===================== planer: „Meine Gärten“, the page one starts from (GAERTEN) =====================
 // Every garden of this browser as a small site plan with its name; rename, copy, share, go back to an earlier state, throw away and take back; the three examples to try.
 // What is kept and how: ablage.js. Every word that may come from somebody else goes in as text, never as HTML.
+// A garden somebody sent as a link (…#garten=1.…: teilen.js) is shown first, when the page is built and when such a link is opened in the page that is already there.
 //   const g = GAERTEN.baue(el, { oeffne(paket), neu(), beispiele: 'beispiele/' })
 //     oeffne   gets a checked packet with a name of its own on the shelf; whoever plans in it calls ABLAGE.schreib(paket) after every change (an example is kept from then on)
 //     neu      „Neuer Garten“: the way to a new property begins
@@ -11,8 +12,10 @@ import { GGSTAENDEREIN } from '../../gg/gg_staende_rein.js'; // „gestern, 21:1
 import { ABLAGE } from './ablage.js';
 import { RISS } from './ablage_riss.js';
 import { TEILEN } from './teilen.js';
-import { GAERTENSTIL } from './gaerten_stil.js';
+import { TEILFENSTER } from './teilen_fenster.js';
+import { GPFENSTER } from './gaerten_fenster.js';
 export const GAERTEN = (() => {
+  const { E, knopf, zeichen } = GPFENSTER;
   const wann = t => GGSTAENDEREIN.wann(t, Date.now());
   // the examples (viz3/planer/beispiele/<b>.json) and what one finds there
   const BEISPIELE = () => [
@@ -20,23 +23,7 @@ export const GAERTEN = (() => {
     ['hang', T('Am Hang, mit Mauer und Bach')],
     ['l-form', T('Um die Ecke, mit großem Walnussbaum')],
   ];
-  // an element: E('p', { class: 'x', onclick: fn }, 'text', other elements …)
-  function E(was, o = {}, ...kinder) {
-    const e = document.createElement(was);
-    for (const [k, v] of Object.entries(o))
-      if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-    e.append(...kinder.filter(k => k != null && k !== false));
-    return e;
-  }
-  const zeichen = (pfad, g = 16) => {
-    const h = document.createElement('span');
-    h.style.display = 'contents';
-    h.innerHTML = `<svg width="${g}" height="${g}" viewBox="0 0 16 16" aria-hidden="true">${pfad}</svg>`; // (only the two signs below)
-    return h.firstChild;
-  };
-  const MEHR = '<circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/>',
-    ZU = '<path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
+  const MEHR = '<circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/>';
   // a plot nobody has measured yet, drawn like the plans beside it
   const LEER =
     '<svg viewBox="0 0 320 214" aria-hidden="true"><path class="gp-luft" d="M92 44L214 36L236 152L104 176Z" fill="#cddab2" fill-opacity=".55" stroke="#23241f" stroke-width="1.4"/>' +
@@ -45,80 +32,66 @@ export const GAERTEN = (() => {
   const plan = svg => E('span', { class: 'gp-plan' }, E('img', { src: RISS.bild(svg), alt: '', draggable: 'false' }));
 
   function baue(el, { oeffne, neu, beispiele = 'beispiele/' } = {}) {
-    if (!document.getElementById('gp-gaerten-stil'))
-      document.head.append(E('style', { id: 'gp-gaerten-stil' }, GAERTENSTIL));
     const wurzel = E('section', { class: 'gp-gaerten', 'data-zieh': T('Garten-Datei hier loslassen') }),
       ab = new AbortController(),
-      Z = { nenne: '', bsp: [], lauf: 0 };
+      Z = { nenne: '', bsp: [], lauf: 0, gast: 0 },
+      W = GPFENSTER.auf(wurzel),
+      { fenster, melde } = W;
     el.append(wurzel);
 
-    // ---------------- a line at the bottom ----------------
-    let meld = null,
-      meldT = 0;
-    const meldWeg = () => {
-      clearTimeout(meldT);
-      if (meld) meld.remove();
-      meld = null;
-    };
-    function melde(text, knopf, fn) {
-      meldWeg();
-      meld = E('div', { class: 'gp-meldung', role: 'status' }, E('span', {}, text));
-      if (knopf) meld.append(E('button', { type: 'button', onclick: () => (meldWeg(), fn()) }, knopf));
-      const an = () => (meldT = setTimeout(meldWeg, knopf ? 12000 : 7000));
-      // (it waits as long as the mouse is on it)
-      meld.addEventListener('mouseenter', () => clearTimeout(meldT));
-      meld.addEventListener('mouseleave', an);
-      (wurzel.querySelector('dialog[open]') || wurzel).append(meld);
-      an();
-    }
-
     // ---------------- windows ----------------
-    function fenster(titel, ...inhalt) {
-      const d = E(
-        'dialog',
-        { 'aria-label': titel },
-        E('h3', {}, titel),
-        E(
-          'button',
-          { type: 'button', class: 'gp-zu', 'aria-label': T('Schließen'), onclick: () => d.close() },
-          zeichen(ZU)
-        ),
-        ...inhalt
-      );
-      d.addEventListener('close', () => {
-        if (meld && d.contains(meld)) wurzel.append(meld);
-        d.remove();
-      });
-      // (a click beside it closes it)
-      d.addEventListener('click', e => e.target === d && d.close());
-      wurzel.append(d);
-      d.showModal();
-      return d;
-    }
-    const zeile = (svg, name, unten, knopf) =>
+    const FEHLT = () => T('Dieser Garten ließ sich nicht öffnen. Lade die Seite neu und versuche es noch einmal.');
+    const zeile = (svg, name, unten, taste) =>
       E(
         'div',
         { class: 'gp-zeile' },
         plan(svg),
         E('div', {}, E('div', { class: 'gp-name' }, name), E('div', { class: 'gp-daten' }, E('span', {}, unten))),
-        knopf
+        taste
       );
-    function teile(k) {
-      const d = fenster(
-        T('„{name}“ teilen', { name: k.name }),
-        E(
-          'div',
-          { class: 'gp-weg' },
-          E('b', {}, T('Als Datei')),
-          E('p', {}, T('Zum Verschicken oder Aufheben. Geöffnet wird sie hier mit „Garten-Datei öffnen“.')),
-          E(
-            'button',
-            { type: 'button', class: 'gp-knopf', 'data-tu': 'datei', onclick: () => sichere([k.id], d) },
-            T('Datei sichern')
-          )
-        ),
-        E('p', { class: 'gp-klein' }, T('Wer den Garten bekommt, sieht auch, wo das Grundstück liegt.'))
-      );
+    async function teile(k) {
+      const p = await ABLAGE.lies(k.id);
+      if (p) TEILFENSTER.zeig(p, W);
+      else melde(FEHLT());
+    }
+    // a garden that came by a link: looked at first, then taken in beside one's own
+    async function empfange() {
+      const lauf = ++Z.gast,
+        r = TEILEN.ausLink(location.hash),
+        p = r && r.paket,
+        so = p && (await ABLAGE.habe(p, true)), // here already, as it came …
+        id = so || (p && (await ABLAGE.habe(p))), // … or planned in since
+        mein = id && (await ABLAGE.lies(id));
+      if (!r || lauf !== Z.gast || ab.signal.aborted) return;
+      for (const d of wurzel.querySelectorAll('dialog.gp-gast')) d.close();
+      const zu = () => d.close(),
+        geh = q => () => (d.close(), oeffne(q)),
+        nicht = knopf(T('Nicht jetzt'), { tu: 'nicht', onclick: zu });
+      let L;
+      if (!p)
+        L = [T('Dieser Link geht nicht auf'), E('p', {}, r.fehler.join(' ')), [knopf(T('Schließen'), { tu: 'nicht', onclick: zu })]]; // prettier-ignore
+      else {
+        const was = !mein
+          ? T('Öffnest du ihn, liegt er bei deinen Gärten, und du kannst darin planen. Das Original ändert sich nicht.')
+          : so
+            ? T('Du hast ihn schon.')
+            : T('Bei dir liegt er schon als „{name}“, mit allem, was du seitdem geplant hast.', { name: mein.name });
+        L = [
+          p.name,
+          plan(RISS.svg(p, { b: 476, h: 236 })),
+          E('p', {}, T('Dieser Garten mit {f} m² steckt in dem Link, den du geöffnet hast.', { f: Math.round(GRUND.inhalt(p.grenze)) }) + ' ' + was), // prettier-ignore
+          r.hinweise.length > 0 && E('p', { class: 'gp-klein' }, r.hinweise.slice(0, 2).join(' ')),
+          mein && !so
+            ? [knopf(T('Wie im Link öffnen'), { tu: 'link', onclick: geh(p) }), knopf(T('Meinen öffnen'), { tu: 'nimm', pri: true, onclick: geh(mein) })] // prettier-ignore
+            : [nicht, knopf(T('Garten öffnen'), { tu: 'nimm', pri: true, onclick: geh(mein || p) })],
+        ];
+      }
+      const tasten = L.pop(),
+        d = fenster(...L, E('div', { class: 'gp-tasten' }, ...tasten));
+      d.classList.add('gp-gast');
+      // (the address is short again; loading the page anew does not ask twice)
+      d.addEventListener('close', () => history.replaceState(history.state, '', location.pathname + location.search));
+      tasten[tasten.length - 1].focus();
     }
     async function fruehere(k) {
       const S = await ABLAGE.staende(k.id);
@@ -129,7 +102,7 @@ export const GAERTEN = (() => {
             s.bild,
             wann(s.t),
             s.name === k.name ? T('{f} m²', { f: s.flaeche }) : s.name,
-            E('button', { type: 'button', class: 'gp-knopf', 'data-stand': s.t, onclick: () => zurueck(k, s.t, d) }, T('Zurückholen')) // prettier-ignore
+            knopf(T('Zurückholen'), { 'data-stand': s.t, onclick: () => zurueck(k, s.t, d) })
           )
         ),
         E(
@@ -153,7 +126,7 @@ export const GAERTEN = (() => {
               k.bild,
               k.name,
               T('gelöscht {wann}', { wann: wann(k.weg) }),
-              E('button', { type: 'button', class: 'gp-knopf', 'data-hole': k.id, onclick: () => (d.close(), ABLAGE.hole(k.id)) }, T('Zurückholen')) // prettier-ignore
+              knopf(T('Zurückholen'), { 'data-hole': k.id, onclick: () => (d.close(), ABLAGE.hole(k.id)) })
             )
           ),
           E('p', { class: 'gp-klein' }, T('Nach 30 Tagen sind sie endgültig weg.'))
@@ -161,11 +134,10 @@ export const GAERTEN = (() => {
     }
 
     // ---------------- files ----------------
-    async function sichere(ids, d) {
+    async function sichere(ids) {
       const L = (await Promise.all(ids.map(id => ABLAGE.lies(id)))).filter(Boolean);
-      if (!L.length) return melde(T('Dieser Garten ließ sich nicht öffnen.'));
+      if (!L.length) return melde(FEHLT());
       const name = TEILEN.lade(TEILEN.alsDatei(L.length === 1 ? L[0] : L));
-      if (d) d.close();
       melde(T('Gesichert als {name}, im Ordner für Downloads.', { name }));
     }
     const wahl = E('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => (nimm([...wahl.files]), (wahl.value = '')) }); // prettier-ignore
@@ -178,8 +150,8 @@ export const GAERTEN = (() => {
         const r = await TEILEN.ausDatei(f);
         sag.push(...r.fehler, ...r.hinweise.slice(0, 2));
         for (const p of r.pakete) {
-          const id = await ABLAGE.habe(p);
-          if (id) da = p.name;
+          // (planned in since: then the file is an earlier state, and comes in beside it)
+          if (await ABLAGE.habe(p, true)) da = p.name;
           else if ((await ABLAGE.schreib(p)).id) neue.push(p.name);
         }
       }
@@ -191,7 +163,7 @@ export const GAERTEN = (() => {
 
     // ---------------- one garden ----------------
     let menueZu = null;
-    function menue(k, knopf) {
+    function menue(k, mehr) {
       if (menueZu) return menueZu();
       const tun = {
         nenne: [T('Umbenennen'), () => benenne(k)],
@@ -204,11 +176,11 @@ export const GAERTEN = (() => {
         zu = zurueck => {
           M.remove();
           menueZu = null;
-          knopf.setAttribute('aria-expanded', 'false');
+          mehr.setAttribute('aria-expanded', 'false');
           document.removeEventListener('pointerdown', raus, true);
-          if (zurueck) knopf.focus();
+          if (zurueck) mehr.focus();
         },
-        raus = e => !M.contains(e.target) && !knopf.contains(e.target) && zu();
+        raus = e => !M.contains(e.target) && !mehr.contains(e.target) && zu();
       for (const [tu, [text, fn]] of Object.entries(tun))
         M.append(E('button', { type: 'button', role: 'menuitem', 'data-tu': tu, class: tu === 'weg' && 'gp-schlimm', onclick: () => (zu(), fn()) }, text)); // prettier-ignore
       M.addEventListener('keydown', e => {
@@ -221,8 +193,8 @@ export const GAERTEN = (() => {
         e.preventDefault();
         e.stopPropagation();
       });
-      knopf.after(M);
-      knopf.setAttribute('aria-expanded', 'true');
+      mehr.after(M);
+      mehr.setAttribute('aria-expanded', 'true');
       document.addEventListener('pointerdown', raus, true);
       menueZu = zu;
       // (at the lower edge of the window it opens upwards)
@@ -236,7 +208,7 @@ export const GAERTEN = (() => {
     async function zeige(k) {
       const p = await ABLAGE.lies(k.id);
       if (p) oeffne(p);
-      else melde(T('Dieser Garten ließ sich nicht öffnen. Lade die Seite neu und versuche es noch einmal.'));
+      else melde(FEHLT());
     }
     // the caption becomes a field for the name; Enter or a click elsewhere keeps it, Escape does not
     function benenne(k) {
@@ -315,13 +287,18 @@ export const GAERTEN = (() => {
           }
         })
       );
+    // each time a fresh one – but no second one as long as the first is as it was
+    async function probiere(p) {
+      const id = await ABLAGE.habe(p, true);
+      oeffne(id ? await ABLAGE.lies(id) : { ...JSON.parse(JSON.stringify(p)), id: ABLAGE.neueId() });
+    }
     const beispiel = (q, gross) =>
       E(
         'article',
         { class: 'gp-beispiel', 'data-b': q.b },
         E(
           'button',
-          { type: 'button', class: 'gp-auf', onclick: () => oeffne({ ...JSON.parse(JSON.stringify(q.p)), id: ABLAGE.neueId() }) }, // prettier-ignore
+          { type: 'button', class: 'gp-auf', onclick: () => probiere(q.p) },
           plan(q.bild),
           E(
             gross ? 'div' : 'span',
@@ -355,7 +332,7 @@ export const GAERTEN = (() => {
           'header',
           { class: 'gp-kopf' },
           E('h2', {}, K.length ? T('Meine Gärten') : T('Welchen Garten möchtest du planen?')),
-          E('button', { type: 'button', class: 'gp-knopf', 'data-tu': 'oeffne', onclick: () => wahl.click() }, T('Garten-Datei öffnen')) // prettier-ignore
+          knopf(T('Garten-Datei öffnen'), { tu: 'oeffne', onclick: () => wahl.click() })
         ),
         z.text && E('div', { class: 'gp-hinweis', role: 'status' }, E('p', {}, z.text), K.length > 0 && sichern),
         E('div', { class: 'gp-reihe' }, neuB, ...K.map(blatt), ...(K.length ? [] : Z.bsp.map(q => beispiel(q, true)))),
@@ -381,13 +358,14 @@ export const GAERTEN = (() => {
     window.addEventListener('dragover', e => hatDatei(e) && (e.preventDefault(), wurzel.classList.add('gp-zieht')), o);
     window.addEventListener('dragleave', e => !e.relatedTarget && wurzel.classList.remove('gp-zieht'), o);
     window.addEventListener('drop', e => hatDatei(e) && (e.preventDefault(), wurzel.classList.remove('gp-zieht'), nimm([...e.dataTransfer.files])), o); // prettier-ignore
+    window.addEventListener('hashchange', empfange, o);
     window.addEventListener('focus', () => !Z.nenne && !menueZu && zeichne(), o);
     const still = ABLAGE.hoer(() => !Z.nenne && zeichne());
     const da = holeBeispiele().then(L => {
       Z.bsp = L.filter(Boolean);
       return zeichne();
     });
-    zeichne();
+    zeichne().then(empfange);
     return {
       da, // everything is shown for the first time
       zeichne,
@@ -396,7 +374,7 @@ export const GAERTEN = (() => {
       weg() {
         ab.abort();
         still();
-        meldWeg();
+        W.still();
         wurzel.remove();
       },
     };

@@ -134,6 +134,21 @@ test('the letters of an address: there and back; what a mail program breaks into
   assert.equal(PACKEN.bytes('ab*c'), null);
 });
 
+test('an address never ends in a sign that programs take for the end of a sentence', () => {
+  // (Android's rule for what is a link ends at the edge of a word: „…abc- “ would lose the line)
+  for (const b of [
+    [0, 0, 62],
+    [0, 0, 63],
+    [1, 2, 3, 255, 255, 255],
+    [1, 2, 3, 4],
+    [1, 2, 3, 4, 5],
+  ]) {
+    const t = PACKEN.buchstaben(Uint8Array.from(b));
+    assert.match(t, /[A-Za-z0-9]$/);
+    assert.deepEqual([...PACKEN.bytes(t)], b);
+  }
+});
+
 test('a whole garden is packed and unpacked in the time of a click', () => {
   const p = MUSTER.garten();
   PACKEN.klein(p);

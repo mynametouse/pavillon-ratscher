@@ -1,7 +1,7 @@
 // ===================== planer: what a garden needs in a link, step by step less (SCHLANK, pure) =====================
 // A link has room for some thousand letters. So the packet (grund_schema.js) is told more simply first: decimetres for the neighbours, corners nobody sees left out, the ground to
 // within some centimetres, only what makes up the garden of what the program keeps – and if that is not enough, what lies farthest away goes. What is on the property itself stays.
-//   SCHLANK.STUFEN                    from fine to coarse: { bis: so many letters are all right for this one, genau, fern, weit … }
+//   SCHLANK.STUFEN                    from fine to coarse: { genau, fern, weit … }; of the first SCHLANK.UNSICHTBAR nobody sees a difference
 //   SCHLANK.mach(paket, stufe)        → { kurz: what is packed (the layout of teilen_packen.js), weg: [German: what is missing] }
 //   SCHLANK.zurueck(kurz)             → the packet again
 // Told once, it stays the same when it is told again: whoever passes on a garden he was sent sends the same link.
@@ -11,17 +11,16 @@ import { GBFORM } from '../../gbau/gb_form.js';
 import { PACKEN } from './teilen_packen.js';
 import { ABLAGE } from './ablage.js';
 export const SCHLANK = (() => {
-  // bis: so long may the link be for this step to be the right one – up to 4000 letters every messenger takes whole, and up to there finer is better; beyond, the first that fits
   // genau, fern: the ground is within ± so many cm, near and far (0: left out)      weit: the surroundings up to so many metres from the border (0: none)
   // dach: roofs of the neighbours face by face up to so many metres      m: the step for neighbours (m), h: for their heights (each a multiple of the one before: told once, it stays)
   const STUFEN = [
-    { bis: 4000, genau: 1, fern: 15, weit: 1e4, dach: 60, m: 0.1, h: 0.1 },
-    { bis: 4000, genau: 3, fern: 30, weit: 1e4, dach: 25, m: 0.1, h: 0.1 },
-    { bis: 8000, genau: 5, fern: 50, weit: 1e4, dach: 0, m: 0.1, h: 0.2 },
-    { bis: 8000, genau: 5, fern: 80, weit: 90, dach: 0, m: 0.2, h: 0.4 },
-    { bis: 8000, genau: 8, fern: 120, weit: 60, dach: 0, m: 0.2, h: 0.4 },
-    { bis: 8000, genau: 8, fern: 200, weit: 30, dach: 0, m: 0.2, h: 0.4 },
-    { bis: 8000, genau: 12, fern: 0, weit: 0, dach: 0, m: 0.2, h: 0.4 },
+    { genau: 1, fern: 15, weit: 1e4, dach: 60, m: 0.1, h: 0.1 },
+    { genau: 3, fern: 30, weit: 1e4, dach: 25, m: 0.1, h: 0.1 },
+    { genau: 5, fern: 50, weit: 1e4, dach: 0, m: 0.1, h: 0.2 },
+    { genau: 5, fern: 80, weit: 90, dach: 0, m: 0.2, h: 0.4 },
+    { genau: 8, fern: 120, weit: 60, dach: 0, m: 0.2, h: 0.4 },
+    { genau: 8, fern: 200, weit: 30, dach: 0, m: 0.2, h: 0.4 },
+    { genau: 12, fern: 0, weit: 0, dach: 0, m: 0.2, h: 0.4 },
   ];
   // to a step of 0.01, 0.1, 0.2 … (whole numbers of it, so that no 0.30000000000000004 is left)
   const auf = (v, s) => (typeof v === 'number' ? Math.round((Math.round(v / s) * s + Number.EPSILON) * 1e7) / 1e7 : v),
@@ -209,5 +208,5 @@ export const SCHLANK = (() => {
       p.umgebung.baeume = B.p.map((q, i) => [].concat(q, B.m[i] || []));
     return p;
   }
-  return { STUFEN, mach, zurueck };
+  return { STUFEN, UNSICHTBAR: 3, mach, zurueck };
 })();

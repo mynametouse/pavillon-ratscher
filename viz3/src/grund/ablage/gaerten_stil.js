@@ -1,8 +1,10 @@
-// planer: how „Meine Gärten“ looks (gaerten.js puts it into the page once). The colours are those of today's planner (shell/css/layout.css, gestalten.css) unless the page
+// planer: how „Meine Gärten“ and its windows look (gaerten_fenster.js puts it into the page once). The colours are those of today's planner (shell/css/layout.css, gestalten.css) unless the page
 // around it says otherwise. Every garden is a sheet of a site plan with its name written below it, not a box with a picture in it.
 export const GAERTENSTIL = `
 .gp-gaerten{--p:var(--paper,#eceee8);--t:var(--ink,#23241f);--l:var(--muted,#5f635a);--r:var(--line,#c9cdc1);--f:var(--gg-feld,#f6f7f3);--a:var(--larch,#9b6a3a);
  position:relative;box-sizing:border-box;max-width:1240px;margin:0 auto;padding:22px 28px 18px;color:var(--t);font:400 14px/1.45 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
+.gp-ueber{display:contents}
+.gp-ueber .gp-meldung{z-index:2147483000}
 .gp-gaerten *{box-sizing:border-box}
 .gp-gaerten h2,.gp-gaerten h3,.gp-gaerten p{margin:0}
 .gp-gaerten button{font:inherit;color:inherit;cursor:pointer}
@@ -58,6 +60,10 @@ export const GAERTENSTIL = `
 .gp-weg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--r)}
 .gp-weg p,.gp-klein{color:var(--l);font-size:13px}
 .gp-weg .gp-knopf{grid-column:2;grid-row:1/span 2;min-width:150px}
+.gp-weg .gp-namefeld{margin-top:6px;font-weight:400}
+.gp-knopf:disabled{opacity:.45;cursor:default}
+.gp-gast .gp-plan{aspect-ratio:476/236;margin-bottom:12px}
+.gp-tasten{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 .gp-klein{padding-top:12px;border-top:1px solid var(--r)}
 .gp-zeile{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--r)}
 .gp-zeile .gp-plan{border-radius:4px}

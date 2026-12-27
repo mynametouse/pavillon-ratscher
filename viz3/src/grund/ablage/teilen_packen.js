@@ -691,9 +691,12 @@ export const PACKEN = (() => {
       const n = (b[i] << 16) | ((b[i + 1] || 0) << 8) | (b[i + 2] || 0);
       t += ABC[n >> 18] + ABC[(n >> 12) & 63] + ABC[(n >> 6) & 63] + ABC[n & 63];
     }
-    return t.slice(0, Math.ceil((b.length * 4) / 3));
+    t = t.slice(0, Math.ceil((b.length * 4) / 3));
+    // (programs that make a link of an address may leave out a line at its end: then one letter more, which no number of bytes would need)
+    return /[-_]$/.test(t) ? t + 'e' : t;
   }
   function bytes(t) {
+    if (t.length % 4 === 1) t = t.slice(0, -1);
     const r = new Uint8Array(Math.floor((t.length * 3) / 4));
     let n = 0,
       k = 0,

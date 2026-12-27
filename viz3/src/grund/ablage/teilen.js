@@ -170,15 +170,23 @@ export const TEILEN = (() => {
     return lies(t);
   }
   // ---------------- the link: …/planer/#garten=1.<letters>, 1 the way of packing ----------------
-  function alsLink(p, { basis = location.href.replace(/[?#].*$/, '').replace(/(index|garten)\.html$/, '') } = {}) {
-    let r;
-    for (const S of SCHLANK.STUFEN) {
-      const { kurz, weg } = SCHLANK.mach(p, S),
-        link = `${basis}#garten=1.${PACKEN.buchstaben(PACKEN.klein(kurz))}`;
-      r = { link, laenge: link.length, passt: link.length <= S.bis, weggelassen: weg };
-      if (r.passt) break;
-    }
-    return r;
+  // How long a message may be (as wordcountertool.net lists it, 27.12.2026, not checked with the makers): Discord and Facebook 2000 letters, Telegram 4096, WhatsApp 65536. So: the
+  // finest telling that is under 1900, else under 4000; only what is still longer than MAXLINK (many programs cut long addresses off somewhere) loses something one can see
+  const KURZ = 1900,
+    MAXLINK = 8000;
+  function alsLink(p, { basis = location.href.replace(/[?#].*$/, '').replace(/(index|garten|neu)\.html$/, '') } = {}) {
+    const da = [],
+      stufe = i => {
+        if (da[i]) return da[i];
+        const { kurz, weg } = SCHLANK.mach(p, i),
+          link = `${basis}#garten=1.${PACKEN.buchstaben(PACKEN.klein(kurz))}`;
+        return (da[i] = { link, laenge: link.length, passt: link.length <= MAXLINK, weggelassen: weg });
+      };
+    for (const bis of [KURZ, 4000])
+      for (let i = 0; i < SCHLANK.UNSICHTBAR; i++) if (stufe(i).laenge <= bis) return stufe(i);
+    let i = SCHLANK.UNSICHTBAR - 1;
+    while (!stufe(i).passt && i < SCHLANK.STUFEN.length - 1) i++;
+    return stufe(i);
   }
   const LINK = /#garten(?:=|%3D)(\d+)\.([\w-]*)/i;
   function ausLink(text) {
@@ -199,5 +207,5 @@ export const TEILEN = (() => {
       T('Der Link ist nicht vollständig angekommen. Lass ihn dir noch einmal schicken, oder den Garten als Datei.')
     );
   }
-  return { alsDatei, ausDatei, lade, alsLink, ausLink, sauber, pruefe };
+  return { KURZ, alsDatei, ausDatei, lade, alsLink, ausLink, sauber, pruefe };
 })();

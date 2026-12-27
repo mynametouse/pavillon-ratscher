@@ -1,3 +1,6 @@
+// planer: the garden the packing of a link starts from (teilen_packen.js), as if it had just been packed: so field names, sources, plants and the usual sizes cost next to nothing.
+// Invented (ablage_muster.js, told simply by teilen_schlank.js); its place is a public park. Never change it: a link that is out in the world is only read with this very sample.
+// Better one day? Then a second one beside it, for a second way of packing (the number in #garten=1.…; viz3/test/unit/planer_teilen_alt.test.mjs).
 export const VORRAT = [
   {
     v: 1,
