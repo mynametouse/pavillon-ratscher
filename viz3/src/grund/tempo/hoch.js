@@ -1,10 +1,11 @@
 // ===================== tempo: what comes after the first picture, and how it goes up to the graphics card (NACHHER, HOCH) =====================
 //   NACHHER.dann(f)      f runs when no file is waited for any more (from then on the network is free: the page makes its shader programs)
-//   HOCH.nimm(texture, image, dann, sicht)      a photo is there. Before the first picture a colour is simply put in; later – and relief and shine always – it is
-//        unpacked beside the page and goes up by itself, one a frame, so nobody notices. sicht: the textures that are seen (null: nobody sees it yet, it goes up when drawn)
+//   HOCH.nimm(texture, image, dann)      a photo is there. Before the first picture a colour is simply put in; later – and relief and shine always – it waits its turn: if
+//        something in sight wears it, it is unpacked beside the page and goes up by itself, one a frame, so nobody notices; if not, it goes up when it is first drawn
+//   HOCH.getragen() → Set(textures)      worn by what the scene shows; IMMER: those only a shader knows (a uniform), seen all the time
 //   HOCH.schichten(files, size) → Promise(texture)      photos of one size as the layers of one array, unpacked beside the page and sent up one a frame
 import * as THREE from 'three';
-import { R } from '../../core/head.js';
+import { R, scene } from '../../core/head.js';
 import { LADEBILDER } from '../../boot/laden_bilder.js';
 import { LADETAKT } from '../../boot/laden_takt.js';
 import { FEIN } from './fein.js';
@@ -16,55 +17,74 @@ NACHHER.jetzt = () => {
 };
 export const HOCH = (() => {
   const S = { n: 0, wartet: 0 },
-    W = [];
+    W = [],
+    IMMER = new Set(),
+    KARTEN = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap', 'alphaMap', 'bumpMap'];
   let laeuft = false;
-  // the photo into its texture; → who wears it
+  function getragen() {
+    const L = new Set(IMMER);
+    scene.traverseVisible(o => {
+      if (o.material)
+        for (const m of Array.isArray(o.material) ? o.material : [o.material])
+          for (const k of KARTEN) if (m && m[k]) L.add(m[k]);
+    });
+    return L;
+  }
   const hinein = (t, im, dann) => {
-    const fein = FEIN.wartet(t),
-      L = fein ? FEIN.da(t, im) : [t];
-    if (!fein) {
+    if (FEIN.wartet(t)) FEIN.da(t, im);
+    else {
       t.image = im;
       t.needsUpdate = true;
     }
     dann();
-    return L.length > 1 ? L.filter(q => q !== t) : L; // (the first of them is only what the others were copied from)
   };
-  function nimm(t, im, dann, sicht) {
-    if ((!window.PAV_LOADED && !FEIN.wartet(t)) || (window.PAV_LOADED && !sicht)) return void hinein(t, im, dann);
-    W.push([t, im, dann, sicht]);
+  function nimm(t, im, dann = () => {}) {
+    if (!window.PAV_LOADED && !FEIN.wartet(t)) return void hinein(t, im, dann);
+    W.push([t, im, dann]);
     S.wartet = W.length;
     if (!laeuft) los();
   }
   async function los() {
     laeuft = true;
     while (!window.PAV_LOADED) await LADETAKT.warte(60);
+    let G = null,
+      bis = 0;
     while (W.length) {
-      const [t, im, dann, sicht] = W.shift(),
-        x = { image: im, source: { data: im }, flipY: t.flipY, premultiplyAlpha: t.premultiplyAlpha };
-      try {
-        await LADEBILDER.reihe([x])(0, () => {
-          const L = hinein(t, im, dann);
-          if (!sicht) return;
-          t.source.data = x.source.data; // (unpacked)
-          try {
-            for (const q of L.concat(sicht)) R.initTexture(q);
-          } finally {
-            t.source.data = im;
-          }
-          S.n++;
-        });
-      } catch (e) {
-        console.warn('HOCH', e);
+      const [t, im, dann] = W.shift();
+      if (performance.now() > bis) {
+        G = getragen();
+        bis = performance.now() + 500;
+      }
+      const L = [...G].filter(q => q.source === t.source);
+      if (!L.length) hinein(t, im, dann);
+      else {
+        const x = { image: im, source: { data: im }, flipY: t.flipY, premultiplyAlpha: t.premultiplyAlpha };
+        try {
+          await LADEBILDER.reihe([x])(0, () => {
+            hinein(t, im, dann);
+            t.source.data = x.source.data; // (unpacked)
+            try {
+              for (const q of L) R.initTexture(q);
+            } finally {
+              t.source.data = im;
+            }
+            S.n++;
+          });
+        } catch (e) {
+          console.warn('HOCH', e);
+        }
+        await LADETAKT.bild();
       }
       S.wartet = W.length;
-      await LADETAKT.bild();
     }
     laeuft = false;
   }
   async function schichten(files, n) {
     const gl = R.getContext(),
       A = gl.TEXTURE_2D_ARRAY,
-      holen = files.map(f => (f ? fetch(f).then(r => (r.ok ? r.blob() : null)) : Promise.resolve(null)).catch(() => null)),
+      holen = files.map(f =>
+        (f ? fetch(f).then(r => (r.ok ? r.blob() : null)) : Promise.resolve(null)).catch(() => null)
+      ),
       t = new THREE.DataArrayTexture(null, n, n, files.length);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -96,6 +116,6 @@ export const HOCH = (() => {
     R.state.unbindTexture();
     return t;
   }
-  return { S, nimm, schichten };
+  return { S, IMMER, getragen, nimm, schichten };
 })();
 window.HOCH = HOCH;

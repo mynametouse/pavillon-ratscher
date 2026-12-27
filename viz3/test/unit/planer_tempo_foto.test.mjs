@@ -30,7 +30,10 @@ test('walls and roofs with different numbers have one key and one text', () => {
 
 test('a mean of its own, how strong and how colourful reach the shader; without a mean it is read from the picture', () => {
   const u = text(FOTO.kleide(stoff(), { mittel: [0.4, 0.3, 0.2], kraft: 0.45, bunt: 0 })).uniforms;
-  assert.deepEqual([...u.uFoto.value].map(v => +v.toFixed(3)), [0.4, 0.3, 0.2, 0.45]);
+  assert.deepEqual(
+    [...u.uFoto.value].map(v => +v.toFixed(3)),
+    [0.4, 0.3, 0.2, 0.45]
+  );
   assert.equal(u.uFotoB.value, 0);
   assert.equal(text(FOTO.kleide(stoff(), {})).uniforms.uFoto.value[0], 0);
 });
@@ -58,4 +61,22 @@ test('a picture without relief or shine gets plain white ones: bricks reckoned i
   assert.ok(m.roughnessMap && m.roughnessMap === m.aoMap);
   assert.deepEqual([...m.roughnessMap.image.data], [255, 255, 255, 255]);
   assert.equal(m.roughness, 0.88);
+});
+
+test('panes, rooms and the glass of a roof share one program, too: what glows at night and how is a number', () => {
+  const m = () => new THREE.MeshStandardMaterial({ vertexColors: true }),
+    u = { value: 0.5 },
+    [scheibe, zimmer, dach] = ['scheibe', 'zimmer', 'dach'].map(art => FOTO.abend(m(), u, art)),
+    T = [scheibe, zimmer, dach].map(text);
+  assert.equal(new Set([scheibe, zimmer, dach].map(q => q.customProgramCacheKey())).size, 1);
+  assert.equal(new Set(T.map(t => t.fragmentShader)).size, 1);
+  assert.deepEqual(scheibe.defines, dach.defines);
+  assert.deepEqual(
+    T.map(t => t.uniforms.uFarbe.value),
+    [0, 1, 2]
+  );
+  assert.ok(
+    T.every(t => t.uniforms.uAbend === u),
+    'the evening reaches all of them'
+  );
 });

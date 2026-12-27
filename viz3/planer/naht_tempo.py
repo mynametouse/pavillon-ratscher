@@ -5,15 +5,13 @@ TEXT = {
         ('export const WANDSTOFF = (() => {\n', "import { FOTO } from '../tempo/foto.js';\nexport const WANDSTOFF = (() => {\n"),
         ('      const q = o.grau\n', '      return m;\n', '      FOTO.kleide(m, { mittel: o.grau ? M.map(() => (M[0] + M[1] + M[2]) / 3) : M, kraft: +k, bunt: o.grau ? 0 : 1 });\n'),
         ('    M.color.setRGB(1 / Q.mittel[0], 1 / Q.mittel[1], 1 / Q.mittel[2]);\n    return M;\n', '    M.color.setRGB(1 / Q.mittel[0], 1 / Q.mittel[1], 1 / Q.mittel[2]);\n    return FOTO.auch(FOTO.weiss(THREE, M));\n'),
-        # panes and rooms: whether the corners' colour is the surface's own, too, is a number as well
-        ("        .replace('#include <common>', '#include <common>\\nuniform float uAbend;')\n", "        .replace('#include <common>', '#include <common>\\nuniform float uAbend, uFarbe;')\n"),
-        ('          farbe\n            ? ', '        )\n        .replace(\n          \'#include <emissivemap_fragment>\'', "          'if ( uFarbe > 0.5 ) diffuseColor.rgb *= vColor.r < 0.0 ? vec3( dot( vColor.rgb, vec3( -0.4, -0.4, -0.2 ) ) ) : vColor.rgb;'\n"),
-        ('      sh.uniforms.uAbend = u;\n', '      sh.uniforms.uAbend = u;\n      sh.uniforms.uFarbe = { value: farbe ? 1 : 0 };\n'),
-        ("    m.customProgramCacheKey = () => 'abend' + !!farbe;\n", "    m.customProgramCacheKey = () => 'abend';\n"),
+        # panes, the rooms behind them and the glass of a roof: one program as well
+        ('    m.onBeforeCompile = sh => {\n      sh.uniforms.uAbend = u;\n', '    m.userData.abend = u;\n', "    FOTO.abend(m, u, farbe ? 'zimmer' : 'scheibe');\n"),
     ],
     'grund/bau/bau_dach_haut.js': [
         ("import { BAUNETZ } from './bau_netz.js';\n", "import { BAUNETZ } from './bau_netz.js';\nimport { FOTO } from '../tempo/foto.js';\n"),
         ('    m.onBeforeCompile = sh => {\n      sh.fragmentShader = sh.fragmentShader.replace(\n        \'#include <map_fragment>\',\n', "    return m;\n  }\n  const bild = ", '    FOTO.kleide(m, { bunt: o.bunt ?? 0.5 });\n'),
+        ("      m.defines = { USE_UV: '' };\n      m.onBeforeCompile = sh => {\n        sh.uniforms.uAbend = u;\n", "      S.beiZeit(z => (u.value = z.nacht || 0));\n", "      FOTO.abend(m, u, 'dach');\n"),
     ],
     'grund/welt/haeuser.js': [
         ("import { BAUFEST } from '../bau/bau_fest.js';\n", "import { BAUFEST } from '../bau/bau_fest.js';\nimport { FOTO } from '../tempo/foto.js';\n"),
@@ -37,7 +35,7 @@ TEXT = {
     ],
     # relief and shine of a photo come after the first picture (grund/tempo/fein.js), and what comes late goes up to the card one a frame (grund/tempo/hoch.js)
     'core/assets.js': [
-        ("export const VORRAT = new Set(); // photos that wait: { tex, hol(manager) }\n", "import { FEIN } from '../grund/tempo/fein.js';\nimport { HOCH } from '../grund/tempo/hoch.js';\nexport const VORRAT = new Set(); // photos that wait: { tex, hol(manager), fein, sicht: somebody sees it }\n"),
+        ("export const VORRAT = new Set(); // photos that wait: { tex, hol(manager) }\n", "import { FEIN } from '../grund/tempo/fein.js';\nimport { HOCH } from '../grund/tempo/hoch.js';\nexport const VORRAT = new Set(); // photos that wait: { tex, hol(manager), fein: relief or shine }\n"),
         ("    rec.tex = new THREE.Texture();\n    VORRAT.add(rec);\n    rec.hol = (manager = LM) => {", '  } else rec.tex = TXL.load(BASE + file, done, undefined, fail);\n', """    const art = FEIN.art(file);
     rec.fein = !!art;
     rec.tex = art ? FEIN.leer(art) : new THREE.Texture();
@@ -48,8 +46,7 @@ TEXT = {
       return new Promise(fertig =>
         new THREE.ImageLoader(manager).setCrossOrigin('anonymous').load(
           BASE + file,
-          im =>
-            HOCH.nimm(rec.tex, im, () => (done(), fertig()), rec.sicht ? rec.clones : null),
+          im => HOCH.nimm(rec.tex, im, () => (done(), fertig())),
           undefined,
           () => (fail(), fertig())
         )
@@ -65,7 +62,7 @@ TEXT = {
       for (const c of (kopien.get(t) || new Map()).values()) if (c !== t) c.needsUpdate = true;
     },
     texture = art ? FEIN.leer(art) : TL().load(url, kopieren);
-  if (art) NACHHER.dann(() => new THREE.ImageLoader().load(url, im => HOCH.nimm(texture, im, () => {}, [])));
+  if (art) NACHHER.dann(() => new THREE.ImageLoader().load(url, im => HOCH.nimm(texture, im)));
 """),
     ],
     # the photos in the ground (lawn, gravel, the floor of a wood …) are seen from close by only: they come after the first picture, straight to the card – no 29 MB of them in the page
@@ -85,7 +82,26 @@ TEXT = {
   );
 """),
     ],
-    'garden/env.js': [('    sh.uniforms.tDet = { value: DETAIL.tex };\n', '    sh.uniforms.tDet = DETAIL.U;\n')],
+    'garden/env.js': [
+        ("import { DETAIL } from '../core/detail.js';\n", "import { DETAIL } from '../core/detail.js';\nimport { HOCH } from '../grund/tempo/hoch.js';\n"),
+        ('    sh.uniforms.tDet = { value: DETAIL.tex };\n', '    sh.uniforms.tDet = DETAIL.U;\n'),
+        # … and so do the relief and the shine of the lawn and the gravel
+        ("texUse(texFileOf('lawn', 'nrm'), false, rep).t", "texUse(texFileOf('lawn', 'nrm'), false, rep, 0, true).t"),
+        ("texUse(texFileOf('lawn', 'orm'), false, rep).t", "texUse(texFileOf('lawn', 'orm'), false, rep, 0, true).t"),
+        ("texUse(texFileOf('gravel', 'nrm'), false, [1, 1]).t : null;\n", "texUse(texFileOf('gravel', 'nrm'), false, [1, 1], 0, true).t : null;\n  if (gravN) HOCH.IMMER.add(gravN);\n"),
+    ],
+    # grass, ferns and dandelions of the model files stand only where a garden has them: no file for none
+    'garden/grass.js': [
+        ('  if (MODELS.grass1)\n', '  if (MODELS.grass1 && tufts.length)\n'),
+        ('  if (MODELS.grass2)\n', '  if (MODELS.grass2 && tufts.length)\n'),
+        ("  if (MODELS.fern) instanceVariants(", "  if (MODELS.fern && ferns.length) instanceVariants("),
+        ('  if (MODELS.dandelion)\n', '  if (MODELS.dandelion && dand.length)\n'),
+    ],
+    # the drawings of the bed plants: a garden with beds asks for them when they are laid out, every other one when the network is free
+    'gbau/gb_karten.js': [
+        ("import { GBSTAUDE } from './gb_staude.js';\n", "import { GBSTAUDE } from './gb_staude.js';\nimport { NACHHER } from '../grund/tempo/hoch.js';\n"),
+        ('\nGBKARTEN.lade();', '\nNACHHER.dann(() => GBKARTEN.lade());'),
+    ],
     # the pictures of the flowers (stand-ins until then: bw_blume.js)
     'bewuchs/bw_blume.js': [
         ("import { BWKARTE } from './bw_karte.js';\n", "import { BWKARTE } from './bw_karte.js';\nimport { NACHHER } from '../grund/tempo/hoch.js';\n"),

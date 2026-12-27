@@ -4,13 +4,11 @@
 // while the shader programs are made (grund/tempo/), what is placed in the next seconds comes first of all, and the rest one after another when the garden is there.
 //   BILDER.jetzt()    the photos of what the scene shows → Promise      BILDER.offen()   how many still wait
 import * as THREE from 'three';
-import { scene } from '../../core/head.js';
 import { LM, VORRAT, whenLoaded } from '../../core/assets.js';
 import { KERN } from '../../core/kern.js';
-import { NACHHER } from '../tempo/hoch.js';
+import { HOCH, NACHHER } from '../tempo/hoch.js';
 export const BILDER = (() => {
   const EIGEN = new THREE.LoadingManager(), // (the big one counts the start)
-    KARTEN = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap', 'alphaMap', 'bumpMap'],
     ZUGLEICH = 4;
   let laeuft = 0,
     acc = 0,
@@ -19,18 +17,13 @@ export const BILDER = (() => {
     const L = new Set();
     if (!VORRAT.size) return L;
     const von = new Map([...VORRAT].map(r => [r.tex.source, r])); // (every copy of a texture has its source)
-    scene.traverseVisible(o => {
-      if (!o.material) return;
-      for (const m of Array.isArray(o.material) ? o.material : [o.material])
-        for (const k of KARTEN) {
-          const r = m && m[k] && von.get(m[k].source);
-          if (r && (auchFein || !r.fein)) L.add(r);
-        }
-    });
+    for (const t of HOCH.getragen()) {
+      const r = von.get(t.source);
+      if (r && (auchFein || !r.fein)) L.add(r);
+    }
     return L;
   }
-  const jetzt = (manager = EIGEN, auchFein = true) =>
-    Promise.all([...gesucht(auchFein)].map(r => ((r.sicht = true), r.hol(manager))));
+  const jetzt = (manager = EIGEN, auchFein = true) => Promise.all([...gesucht(auchFein)].map(r => r.hol(manager)));
   jetzt(LM, false); // the last module but the start itself: everything that stands from the beginning is in the scene
   whenLoaded(() => {
     jetzt();

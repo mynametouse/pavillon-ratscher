@@ -4,6 +4,7 @@
 //   FOTO.kleide(m, { mittel: [r, g, b] | null (linear; null: read from the picture's smallest level), kraft: how strongly its light and dark shows (1), bunt: how much of its own hues (1) })
 //   FOTO.auch(m)           a plain material with photo, relief and shine joins them, its picture unchanged; any other is left alone
 //   FOTO.weiss(THREE, m)   white in place of the shine a picture does not have – the program asks for one
+//   FOTO.abend(m, { value }, 'scheibe' | 'zimmer' | 'dach')   glass and the rooms behind it: one program as well; value: how much of the evening's light burns
 export const FOTO = (() => {
   const TEXT = `{ vec3 fM = uFoto.x > 0.0 ? uFoto.rgb : max( textureLod( map, vec2( 0.5 ), 12.0 ).rgb, vec3( 0.02 ) ), fQ = texture2D( map, vMapUv ).rgb / fM;
       fQ = mix( vec3( dot( fQ, vec3( 0.3333 ) ) ), fQ, uFotoB );
@@ -35,5 +36,28 @@ export const FOTO = (() => {
     m.aoMap = m.aoMap || W;
     return m;
   }
-  return { kleide, auch, weiss };
+  // a colour below zero at the corners is a lamp of that colour; by day such a room is as grey as the others. In a roof the lamp stands in the uv (x over 500, y its strength)
+  const ARTEN = ['scheibe', 'zimmer', 'dach'];
+  function abend(m, uAbend, art) {
+    const uFarbe = { value: ARTEN.indexOf(art) };
+    m.defines = { STANDARD: '', USE_UV: '' };
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, { uAbend, uFarbe });
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uAbend, uFarbe;')
+        .replace(
+          '#include <color_fragment>',
+          'if ( uFarbe > 0.5 ) diffuseColor.rgb *= vColor.r < 0.0 ? vec3( dot( vColor.rgb, vec3( -0.4, -0.4, -0.2 ) ) ) : vColor.rgb;'
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+if ( uFarbe > 1.5 ) { if ( vUv.x > 500.0 ) totalEmissiveRadiance += uAbend * vec3( 1.0, 0.56, 0.24 ) * ( 0.8 + 0.5 * vUv.y ); }
+else if ( vColor.r < 0.0 ) totalEmissiveRadiance -= vColor.rgb * uAbend;`
+        );
+    };
+    m.customProgramCacheKey = () => 'abend';
+    return m;
+  }
+  return { kleide, auch, weiss, abend };
 })();
