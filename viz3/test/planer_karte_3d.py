@@ -35,6 +35,7 @@ with lib.browser() as b:
         e = pg.evaluate(ECKEN); ck('it lies where it belongs: the corners within 60 cm', max(e) < 0.6, e)
         pg.evaluate('GAME.P.tx += 5; GAME.P.ty -= 4; GAME.P.th *= 0.75; 0'); pg.wait_for_timeout(500); e = pg.evaluate(ECKEN); ck('… and stays there when the plan is moved and zoomed', max(e) < 0.6, e)
         t = pg.locator('#ggluft'); ck('source and licence stand beside it', 'GDI-Th' in t.inner_text() and 'CC BY 4.0' in t.inner_text() and t.locator('a[href*=creativecommons]').count() == 1, t.inner_text())
+        ck('… and when it was taken', 'Luftbild Mai 2024' in t.inner_text() and [a for a, _ in G].count('tag') >= 1, t.inner_text())
         ck('nothing of the other garden in the words', not any(w in t.inner_text() + t.inner_html() for w in ('April 2024', 'Echten Platz', 'Alte Lage')), t.inner_text())
         r = t.locator('[data-luft-mix]'); r.evaluate("e => { e.value = 100; e.dispatchEvent(new Event('input', { bubbles: true })); }"); ck('the slider goes from the model to the photo', pg.evaluate("document.querySelector('.gg-luft-bild').style.opacity") == '1')
         ck('the cards of the shelf show the photo now', pg.evaluate("GGLUFT.linienBild('grenze')").count('<image href="blob:') == 1)

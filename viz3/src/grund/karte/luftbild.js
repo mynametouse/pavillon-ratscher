@@ -2,7 +2,8 @@
 // The states photograph the country from the air every few years and give the pictures away (DOP20: 20 cm a pixel), each from a service of its own (WMS). Below them lies
 // the map of basemap.de, for the way there and wherever a photo is missing. No key, no account, no server of ours; every source is named on the map and in the packet.
 //   LUFTBILD.LAND['TH'] → { url, ebene, infrarot?, von, lizenz, … }          LUFTBILD.adresse('TH', [w, s, e, n] in EPSG:3857, [breite, hoehe], { png, infrarot }) → URL
-//   LUFTBILD.lagen() → the layers of karte.js                                 LUFTBILD.quelle('TH') → the entry for paket.quellen
+//   LUFTBILD.lagen() → the layers of karte.js        LUFTBILD.quelle('TH', { lon, lat }) → the entry for paket.quellen        .name(entry) → its line of text
+//   LUFTBILD.tag('TH', { lon, lat }) → Promise of the day it was taken there, '' if nobody says it (aufnahme.js); quelle() and the map name it from then on
 //   LUFTBILD.ausschnitt({ ort, kasten, mProPx }) → [{ land, url, b, h, quelle } …]   who may have a photo of this piece, best first ([] abroad): addresses for an <img>
 //   LUFTBILD.bild({ ort, kasten: [w, s, o, n] metres around ort, mProPx, infrarot }, { holen }) → { data: ImageData, x0, y0, mProPx, land, quelle } | null (no infrared there)
 //       x0, y0: the north west corner of the first pixel, first row north, true metres (GRUNDGEO.meter). Throws an Error with a German sentence when the photo does not come.
@@ -11,6 +12,7 @@
 // Where the addresses are from and what was tested: docs/planer/karte.md
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
+import { AUFNAHME } from './aufnahme.js';
 import { AUSKUNFT } from './auskunft.js';
 import { LAND } from './laender.js';
 export const LUFTBILD = (() => {
@@ -81,6 +83,11 @@ export const LUFTBILD = (() => {
   const finde = (land, { holen = (...a) => fetch(...a) } = {}) =>
     (gefragt[land] = gefragt[land] || frage(land, holen).finally(() => (gefragt[land] = Promise.resolve(false))));
   const text = q => `${q.von}, ${q.lizenz}`;
+  // a source of quelle() as a line: „Luftbild Mai 2024 © GDI-Th, CC BY 4.0“
+  const name = q => {
+    const w = AUFNAHME.wort(q.stand);
+    return T('Luftbild {von}', { von: w && !q.von.includes(w) ? w + ' ' + text(q) : text(q) });
+  };
 
   // ---------------- the layers of the map ----------------
   function lagen() {
@@ -122,21 +129,23 @@ export const LUFTBILD = (() => {
             }));
         },
         quellen(ort) {
-          return LAND.bei(ort.lon, ort.lat, 0.5).map(k => ({ text: T('Luftbild {von}', { von: text(L[k]) }), link: L[k].lizenzLink })); // prettier-ignore
+          return LAND.bei(ort.lon, ort.lat, 0.5).map(k => ({ text: name(quelle(k, ort)), link: L[k].lizenzLink })); // prettier-ignore
         },
       },
     ];
   }
   const ausfall = land => T('Das Luftbild {in} antwortet gerade nicht. Solange siehst du die Karte.', { in: LAND.IN[land] || 'hier' }); // prettier-ignore
   const langsam = land => T('Das Luftbild {in} lässt auf sich warten. Solange siehst du die Karte.', { in: LAND.IN[land] || 'hier' }); // prettier-ignore
-  const quelle = land =>
+  const quelle = (land, ort) =>
     L[land] && {
       was: 'Luftbild',
       von: L[land].von,
       lizenz: L[land].lizenz,
-      stand: L[land].stand || '',
+      stand: AUFNAHME.kennt(land, ort) || L[land].stand || '',
       link: L[land].lizenzLink,
     };
+  // the day it was taken here ('' where the state does not say it); from then on every source of this place names it
+  const tag = (land, ort, o) => (L[land] ? AUFNAHME.frag(L[land].url, land, ort, o) : Promise.resolve(''));
 
   // ---------------- a piece of the photo as pixels, for finding trees ----------------
   // (nothing but one colour: this state has no photo here, the neighbour may have one)
@@ -225,6 +234,8 @@ export const LUFTBILD = (() => {
     ausfall,
     langsam,
     finde,
+    tag,
+    name,
     bild,
     pixel,
     leer,

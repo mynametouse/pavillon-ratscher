@@ -45,6 +45,7 @@ with lib.browser() as b:
     ck('the map is there', nah(o['lat'], 50.9836, 1e-4) and nah(o['lon'], 11.0276, 1e-4) and o['zoom'] > 17, json.dumps(o))
     ck('the photo comes from Thuringia', any('geoportal-th.de' in u for a, u in G if a == 'luftbild') and not any('geoportal-th.de' not in u for a, u in G if a == 'luftbild'))
     q = pg.inner_text('.gk-quellen'); ck('the sources are named', 'GDI-Th' in q and 'OpenStreetMap' in q and 'Flurstücke' in q, q)
+    pg.wait_for_function("document.querySelector('.gk-quellen').textContent.includes('Luftbild Mai 2024')", timeout=8000); ck('… and when the photo was taken, asked once', len([1 for a, u in G if a == 'tag']) == 1, [u for a, u in G if a == 'tag'])
 
     # ---------------- names of streets, numbers of houses ----------------
     pg.evaluate('PLANER.karte.zeige(11.0276, 50.9836, 18.8, { sofort: true })'); ruhe(pg); bild(pg, '2b-namen')
@@ -98,6 +99,7 @@ with lib.browser() as b:
     p = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)')); g = p['grenze']
     inhalt = sum(g[i][0] * g[(i + 1) % len(g)][1] - g[(i + 1) % len(g)][0] * g[i][1] for i in range(len(g))) / 2
     ck('the packet: counter-clockwise, its origin in the middle, true to size', nah(inhalt, 1632, 1.5) and abs(sum(q[0] for q in g)) < 0.1 and abs(sum(q[1] for q in g)) < 0.1, json.dumps([inhalt, g]))
+    ck('… with the day of the photo', [q['stand'] for q in p['quellen'] if q['was'] == 'Luftbild'] == ['2024-05-02'], json.dumps(p['quellen'], ensure_ascii=False))
     ck('… with state, sources and licences', p['ort']['bundesland'] == 'TH' and {'Flurstücke (ALKIS)', 'Luftbild'} <= {q['was'] for q in p['quellen']} and all(q['lizenz'] and q['link'] for q in p['quellen']), json.dumps(p['quellen'], ensure_ascii=False))
     ck('it has a name', p['name'] == 'Garten in Musterdorf', p['name'])
     with pg.expect_download() as d: pg.get_by_role('button', name='Als Datei speichern').click()
