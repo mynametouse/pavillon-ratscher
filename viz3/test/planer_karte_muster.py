@@ -57,7 +57,7 @@ ORTE = [
 ]
 
 def route(ctx, aus=()):
-    """aus: names of services that do not answer: 'luftbild', 'flur', 'suche', 'karte'. Returns the list of what was asked: (kind, url)."""
+    """aus: names of services that fail: 'luftbild', 'flur', 'suche', 'karte'; 'luftbild-haengt': it never answers at all. Returns the list of what was asked: (kind, url)."""
     gefragt = []; fotos = {}
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
@@ -75,6 +75,7 @@ def route(ctx, aus=()):
             return r.fulfill(status=200, body=json.dumps(ORTE if 'muster' in q.get('Q', '').lower() else []), content_type='application/json', headers=CORS)
         if q.get('REQUEST') == 'GetMap':
             gefragt.append(('luftbild', u))
+            if 'luftbild-haengt' in aus: return
             if 'luftbild' in aus: return r.fulfill(status=200, body='<ServiceExceptionReport/>', content_type='text/xml', headers=CORS)
             w, s, o, n = map(float, q['BBOX'].split(',')); k = 1.59
             rot = 'cir' in q['LAYERS']
@@ -84,7 +85,8 @@ def route(ctx, aus=()):
         if q.get('REQUEST') == 'GetFeature':
             gefragt.append(('flur', u))
             if 'flur' in aus: return r.fulfill(status=200, body='<?xml version="1.0"?><ows:ExceptionReport><ows:Exception><ows:ExceptionText>Dienst in Wartung</ows:ExceptionText></ows:Exception></ows:ExceptionReport>', content_type='text/xml', headers=CORS)
-            b = [float(v) for v in q['BBOX'].split(',')[:4]]; zone = int(re.search(r'258(\d\d)', q['BBOX']).group(1))
+            b = [float(v) for v in q['BBOX'].split(',')[:4]]; m = re.search(r'258(\d\d)', q['BBOX']); zone = int(m.group(1)) if m else 33
+            if not m: b = [*utm(b[0], b[1], zone), *utm(b[2], b[3], zone)]
             return r.fulfill(status=200, body=gml('16', zone, b, int(q['COUNT'])), content_type='text/xml', headers=CORS)
         gefragt.append(('fremd', u)); return r.abort()
     ctx.route('**/*', antwort)

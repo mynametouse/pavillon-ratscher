@@ -134,4 +134,15 @@ with lib.browser() as b:
     pg.fill('input[name=q]', '51,0500 13,7400'); pg.keyboard.press('Enter'); pg.wait_for_function('Math.abs(PLANER.karte.ort().lon - 13.74) < 1e-4', timeout=20000)
     ck('coordinates lead to Dresden', True)
     ctx.close()
+    # a photo service that takes the question and never answers must not hold up the map below it
+    ctx, pg, G = seite(b, aus=('luftbild-haengt',))
+    pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='domcontentloaded'); pg.wait_for_timeout(2500)   # („load“ waits for the pictures, too)
+    n = len([1 for a, u in G if a == 'karte' and '/19/' in u]); ck('a photo that hangs: the map comes all the same', n >= 12, n)
+    pg.wait_for_selector('.gk-hinweis:not([hidden])', timeout=9000); ck('… and it is said', 'lässt auf sich warten' in pg.inner_text('.gk-hinweis'), pg.inner_text('.gk-hinweis'))
+    ctx.close()
+    # the page that asks every service once
+    ctx, pg, G = seite(b)
+    pg.goto(f'http://localhost:{port}/planer/probe/karte.html', wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=60000); bild(pg, '11-dienste')
+    e = pg.evaluate('PROBE_ERGEBNIS.text'); ck('the page that asks the states has a line for each', e.count('\n') == 17 and 'FEHLT' not in e, e[:300])
+    ctx.close()
     ck.errors(errs); ck.done()

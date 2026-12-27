@@ -3,7 +3,6 @@
 //   …/planer/#ort=52.4042,13.0385,18   opens there
 import './stil.css';
 import { SAVE } from '../src/core/save.js';
-import { GRUNDGEO } from '../src/grund/grund_geo.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { KARTE } from '../src/grund/karte/karte.js';
@@ -338,4 +337,4 @@ addEventListener('hashchange', () => {
 zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
 if (!('ontouchstart' in window)) feld.focus();
 // for tests and for looking into it
-window.PLANER = { S, karte, grenze, sammler, zeig, LUFTBILD, FLUR, SUCHE, LAND, GRUNDGEO };
+window.PLANER = { S, karte, grenze, sammler, zeig, LUFTBILD, FLUR, SUCHE, LAND };
