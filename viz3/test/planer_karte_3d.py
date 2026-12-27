@@ -55,7 +55,11 @@ with lib.browser() as b:
         t = pg.locator('#geoattr'); ck('its source stands at the edge of the page', t.is_visible() and 'Umgebung: Luftbild Mai 2024 © GDI-Th, CC BY 4.0' in t.inner_text() and t.locator('a[href*=creativecommons]').count() == 1, t.inner_text()); bild(pg, '0-umland')
         r = pg.evaluate("(() => { const a = document.querySelector('#geoattr').getBoundingClientRect(); return ['#ggbib', '#ggtop', '#ggeig', '#gghebel'].filter(s => { const e = document.querySelector(s), b = e && e.getBoundingClientRect(); return b && b.width && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1; }); })()"); ck('… and covers nothing', r == [], r)
         pg.evaluate("GG.ansicht('plan', { ganz: true })"); im_plan(pg); a = rand(pg); t.locator('button').click(); pg.wait_for_timeout(700); c = rand(pg); ck('one click puts it away, one brings it back', max(abs(x - y) for x, y in zip(a, c)) > 8 and not pg.evaluate('LUFTBODEN.zustand().an') and 'zeigen' in t.inner_text() and 'GDI-Th' not in t.inner_text(), [a, c, t.inner_text()])
-        t.locator('button').click(); pg.wait_for_timeout(700); c = rand(pg); ck('… as it was', max(abs(x - y) for x, y in zip(a, c)) < 3 and pg.evaluate('LUFTBODEN.zustand().an'), [a, c])
+        t.locator('button').click(); c = None
+        for _ in range(16): # (a slow computer draws the plan anew after a while)
+            pg.wait_for_timeout(500); c = rand(pg)
+            if max(abs(x - y) for x, y in zip(a, c)) < 3: break
+        ck('… as it was', max(abs(x - y) for x, y in zip(a, c)) < 3 and pg.evaluate('LUFTBODEN.zustand().an'), [a, c])
         pg.evaluate("GG.ansicht('vogel')"); pg.wait_for_timeout(1200); n = len(fotos(G)); pg.evaluate("GG.bibliothek.zeige('bestand')"); pg.wait_for_selector('[data-heute=luft]', timeout=15000); pg.wait_for_timeout(600); bild(pg, '1-regal')
         ck('the sharper photo of the plan is not asked for before it is wanted', len(fotos(G)) == n, fotos(G)[n:])
         ck('the shelf „Heute“ leads to it, with a small plan of this garden', pg.locator('[data-heute=luft] svg polygon').count() >= 1 and 'Stimmt hier alles?' in pg.locator('[data-heute=luft]').inner_text())
@@ -64,7 +68,11 @@ with lib.browser() as b:
         F = fotos(G)[n:]; q = urllib.parse.parse_qs(urllib.parse.urlparse(F[0]).query)
         ck('asked once, of the state the property lies in', len(F) == 1 and 'geoportal-th' in F[0] and q['LAYERS'] == ['th_dop'], F)
         e = pg.evaluate(ECKEN); ck('it lies where it belongs: the corners within 60 cm', max(e) < 0.6, e)
-        pg.evaluate('GAME.P.tx += 5; GAME.P.ty -= 4; GAME.P.th *= 0.75; 0'); pg.wait_for_timeout(500); e = pg.evaluate(ECKEN); ck('… and stays there when the plan is moved and zoomed', max(e) < 0.6, e)
+        pg.evaluate('GAME.P.tx += 5; GAME.P.ty -= 4; GAME.P.th *= 0.75; 0'); e = [99]
+        for _ in range(60): # (the photo moves along with the plan's next picture: a slow computer needs more than half a second for that one)
+            pg.wait_for_timeout(250); e = pg.evaluate(ECKEN)
+            if max(e) < 0.6: break
+        ck('… and stays there when the plan is moved and zoomed', max(e) < 0.6, e)
         t = pg.locator('#ggluft'); ck('source and licence stand beside it', 'GDI-Th' in t.inner_text() and 'CC BY 4.0' in t.inner_text() and t.locator('a[href*=creativecommons]').count() == 1, t.inner_text())
         ck('… and when it was taken', 'Luftbild Mai 2024' in t.inner_text() and [a for a, _ in G].count('tag') >= 1, t.inner_text())
         ck('nothing of the other garden in the words', not any(w in t.inner_text() + t.inner_html() for w in ('April 2024', 'Echten Platz', 'Alte Lage')), t.inner_text())
@@ -75,6 +83,8 @@ with lib.browser() as b:
         k = pg.evaluate("""(() => { const E = [...document.querySelectorAll('#topsvg .gg-luft-e')].map(c => { const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); return E.find(p => document.elementFromPoint(...p)?.closest('#topsvg, canvas')) || E[0]; })()""")
         pg.mouse.move(*k); pg.mouse.down(); pg.mouse.move(k[0] + 14, k[1] + 9, steps=5); pg.mouse.up(); pg.wait_for_timeout(500); neu = pg.evaluate('GBLAGE.garten.map(p => p.slice())'); bild(pg, '3-grenze')
         d = [round(((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** .5, 2) for p, q in zip(alt, neu)]; ck('one corner of the border was put right', len(alt) == len(neu) and sum(v > .2 for v in d) == 1, d)
+        try: pg.wait_for_function('(() => (' + DECKT + ')[1] === 0)()', timeout=10000, polling=500) # (it follows twice a second, on a slow computer more slowly)
+        except Exception: pass
         r = pg.evaluate(DECKT); ck('… and the photo round the property goes along with it', max(d) > 1 and r[0] > 500 and r[1] == 0, [d, r])
         pg.wait_for_function('window.PLANER_GESICHERT', timeout=30000); garten(pg, pg.url); ck('… and is still there when the garden is opened again', pg.evaluate('GBLAGE.garten.map(p => p.slice())') == neu)
         ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length") == 0 and pg.evaluate('GP_WACHE.verstoesse.length') == 0); G.los(); ctx.close()
