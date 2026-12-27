@@ -1,0 +1,772 @@
+// ===================== planer: the official buildings with their roofs (HAEUSER, pure) =====================
+// basemap.de 3D buildings of the BKG (LoD2 of all states) as 3D Tiles: triangles of roofs and walls, which building each belongs to and what it is for. Out of them:
+// an outline, the heights of eaves and ridge, the kind of roof and the roof's true faces, in metres around ort.
+//   await HAEUSER.hole({ ort: { lat, lon }, grenze? }, { netz: NETZ.mach(…), radius = 120, meldung(text, 0 … 1), stand })
+//     → { haeuser: [{ typ: 'haus', grundriss, loecher?, traufe, first, dach, az, flaechen: [[[x, y, z above the ground] …] …], neigung, funktion, kennung, quelle: 'lod2', sicher }],
+//         quelle, hinweise: [German] }                  trouble never throws, only giving up (error.art 'abbruch') does
+//   HAEUSER.suche(netz, url, [w, e, s, n]) → [{ url, M }]        the tiles that touch a square of Web Mercator, M: from the tile's own frame into it
+//   HAEUSER.b3dm(bytes) → { pos, index, batch, tafel, mitte }    one tile read (glTF: x east, y up, z south)
+//   HAEUSER.form(dach, wand) → { grundriss, loecher?, traufe, first, dach, az, neigung, flaechen } | null        triangles [[x, y, z] × 3] of one building
+//   HAEUSER.funktion('31001_2463' | 'Garage') → 'garage'
+//   HAEUSER.dachflaechen(haus) → its flaechen, or the faces its kind of roof makes on four corners, or null         HAEUSER.einfach(haus): would the latter do as well?
+// az: where the ridge points (0 north, clockwise, below 180). A single pitch (pult) tells more: it falls to the right of az, so az goes up to 360.
+// Pitfalls:
+// – Web Mercator stretches x and y by 1 / cos(latitude), heights not. „null“ in the address: every building stands on 0 and has to be put on the ground.
+// – The points are 32 bit numbers up to 700 km from their origin: they jump by 4 cm. So what nearly meets is joined, what is nearly a right angle becomes one, and
+//   a roof's faces are grown by their distance to a common plane, not by the direction of small triangles.
+// – A building of several parts has walls inside: seen from both sides, they are left out of the outline.
+import { GBFORM } from '../../gbau/gb_form.js';
+import { GRUNDGEO } from '../grund_geo.js';
+import { GRUND } from '../grund_schema.js';
+export const HAEUSER = (() => {
+  const WURZEL = 'https://sgx.geodatenzentrum.de/gdz_basemapde_3d_gebaeude/lod2_3857_null.json',
+    QUELLE = { was: 'Häuser und Dächer', von: '© GeoBasis-DE / BKG', lizenz: 'CC BY 4.0', link: 'https://basemap.de/produkte-und-dienste/3d/' }; // prettier-ignore
+  const { inhalt, r2 } = GRUND,
+    { drin, kasten } = GBFORM,
+    GRAD = 180 / Math.PI,
+    NAH = 0.07, // points nearer than this (m) are one
+    EBEN = 0.1; // so far (m) a point may lie off the plane of its face
+
+  // ================ 3D Tiles: which files hold the place ================
+  const EINS = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; // 4 × 4, column by column
+  function mal(A, B) {
+    const C = new Array(16);
+    for (let s = 0; s < 4; s++)
+      for (let z = 0; z < 4; z++) {
+        let v = 0;
+        for (let k = 0; k < 4; k++) v += A[k * 4 + z] * B[s * 4 + k];
+        C[s * 4 + z] = v;
+      }
+    return C;
+  }
+  const trage = (M, x, y, z, w = 1) => [
+    M[0] * x + M[4] * y + M[8] * z + M[12] * w,
+    M[1] * x + M[5] * y + M[9] * z + M[13] * w,
+    M[2] * x + M[6] * y + M[10] * z + M[14] * w,
+  ];
+  // [w, e, s, n] of a tile's volume; null: not told, so it may be anywhere
+  function flaeche(V, M) {
+    if (V && V.box) {
+      const b = V.box,
+        m = trage(M, b[0], b[1], b[2]),
+        h = [0, 0];
+      for (const k of [3, 6, 9]) trage(M, b[k], b[k + 1], b[k + 2], 0).slice(0, 2).forEach((v, i) => (h[i] += Math.abs(v))); // prettier-ignore
+      return [m[0] - h[0], m[0] + h[0], m[1] - h[1], m[1] + h[1]];
+    }
+    if (V && V.sphere) {
+      const [x, y, z, r] = V.sphere,
+        m = trage(M, x, y, z),
+        k = r * Math.hypot(M[0], M[1], M[2]);
+      return [m[0] - k, m[0] + k, m[1] - k, m[1] + k];
+    }
+    if (V && V.region) {
+      const [w, s, e, n] = V.region.map(v => v * GRAD),
+        a = GRUNDGEO.merc(w, s),
+        b = GRUNDGEO.merc(e, n);
+      return [a[0], b[0], a[1], b[1]];
+    }
+    return null;
+  }
+  async function suche(netz, url, q) {
+    const out = [];
+    let erste;
+    async function gehe(t, basis, M0) {
+      const M = t.transform ? mal(M0, t.transform) : M0,
+        f = flaeche(t.boundingVolume, M);
+      if (f && (f[0] > q[1] || f[1] < q[0] || f[2] > q[3] || f[3] < q[2])) return;
+      const kinder = t.children || [],
+        inhalte = [t.content, ...(t.contents || [])].filter(Boolean);
+      // (a coarse tile that finer ones replace is not wanted)
+      if (!kinder.length || String(t.refine).toUpperCase() === 'ADD' || !t.refine)
+        for (const c of inhalte) {
+          const u = new URL(c.uri || c.url, basis).href;
+          if (/\.json(\?|$)/i.test(u)) await lade(u, M);
+          else if (!kinder.length || String(t.refine).toUpperCase() === 'ADD') out.push({ url: u, M });
+        }
+      await Promise.all(kinder.map(k => gehe(k, basis, M)));
+    }
+    async function lade(u, M) {
+      const j = await netz.hole(u, 'json');
+      if (!erste) erste = j;
+      if (j && j.root) await gehe(j.root, u, M);
+    }
+    await lade(url, EINS);
+    return out;
+  }
+
+  // ================ one tile: b3dm around a glTF ================
+  const ART = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, // prettier-ignore
+    TEILER = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 },
+    WEITE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+  const text = b => new TextDecoder().decode(b);
+  function b3dm(bytes) {
+    const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+      wort = o => d.getUint32(o, true);
+    let glb = 0,
+      tafel = {},
+      mitte = [0, 0, 0];
+    if (text(bytes.subarray(0, 4)) === 'b3dm') {
+      const [fj, fb, bj, bb] = [12, 16, 20, 24].map(wort),
+        kopf = fj ? JSON.parse(text(bytes.subarray(28, 28 + fj))) : {};
+      if (Array.isArray(kopf.RTC_CENTER)) mitte = kopf.RTC_CENTER;
+      if (bj) tafel = JSON.parse(text(bytes.subarray(28 + fj + fb, 28 + fj + fb + bj)));
+      glb = 28 + fj + fb + bj + bb;
+    }
+    if (text(bytes.subarray(glb, glb + 4)) !== 'glTF' || wort(glb + 4) !== 2) throw new Error('kein glTF 2');
+    let g = null,
+      bin = null;
+    for (let o = glb + 12; o + 8 <= Math.min(bytes.length, glb + wort(glb + 8)); o += 8 + wort(o)) {
+      const t = wort(o + 4),
+        teil = bytes.subarray(o + 8, o + 8 + wort(o));
+      if (t === 0x4e4f534a) g = JSON.parse(text(teil));
+      else if (t === 0x004e4942 && !bin) bin = teil;
+    }
+    for (const x of g.extensionsRequired || [])
+      if (/draco|meshopt/i.test(x)) throw new Error('verdichtetes glTF: ' + x);
+    // the numbers of an accessor, one after the other
+    function werte(i) {
+      const a = g.accessors[i],
+        n = WEITE[a.type],
+        v = g.bufferViews[a.bufferView],
+        T = ART[a.componentType],
+        schritt = v.byteStride || n * T.BYTES_PER_ELEMENT,
+        ab = bin.byteOffset + (v.byteOffset || 0) + (a.byteOffset || 0);
+      let L;
+      if (schritt === n * T.BYTES_PER_ELEMENT && ab % T.BYTES_PER_ELEMENT === 0) L = new T(bin.buffer, ab, a.count * n);
+      else {
+        L = new T(a.count * n);
+        const roh = new Uint8Array(L.buffer),
+          z = n * T.BYTES_PER_ELEMENT;
+        for (let k = 0; k < a.count; k++) roh.set(new Uint8Array(bin.buffer, ab + k * schritt, z), k * z);
+      }
+      return a.normalized && TEILER[a.componentType] ? Float64Array.from(L, x => Math.max(-1, x / TEILER[a.componentType])) : L; // prettier-ignore
+    }
+    const pos = [],
+      index = [],
+      batch = [];
+    function knoten(k, M0) {
+      const N = g.nodes[k];
+      let M = M0;
+      if (N.matrix) M = mal(M0, N.matrix);
+      else if (N.translation || N.rotation || N.scale) {
+        const [x, y, z, w] = N.rotation || [0, 0, 0, 1],
+          s = N.scale || [1, 1, 1],
+          t = N.translation || [0, 0, 0];
+        M = mal(M0, [
+          (1 - 2 * (y * y + z * z)) * s[0], 2 * (x * y + z * w) * s[0], 2 * (x * z - y * w) * s[0], 0,
+          2 * (x * y - z * w) * s[1], (1 - 2 * (x * x + z * z)) * s[1], 2 * (y * z + x * w) * s[1], 0,
+          2 * (x * z + y * w) * s[2], 2 * (y * z - x * w) * s[2], (1 - 2 * (x * x + y * y)) * s[2], 0,
+          ...t, 1,
+        ]); // prettier-ignore
+      }
+      if (N.mesh !== undefined)
+        for (const p of g.meshes[N.mesh].primitives) {
+          if (p.mode !== undefined && p.mode !== 4) continue;
+          const P = werte(p.attributes.POSITION),
+            b = p.attributes._BATCHID ?? p.attributes.BATCHID ?? p.attributes._FEATURE_ID_0,
+            B = b === undefined ? null : werte(b),
+            ab = pos.length / 3,
+            n = P.length / 3;
+          for (let i = 0; i < n; i++) {
+            if (M === EINS) pos.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]);
+            else pos.push(...trage(M, P[3 * i], P[3 * i + 1], P[3 * i + 2]));
+            batch.push(B ? B[i] : 0);
+          }
+          if (p.indices === undefined) for (let i = 0; i < n; i++) index.push(ab + i);
+          else for (const i of werte(p.indices)) index.push(ab + i);
+        }
+      for (const c of N.children || []) knoten(c, M);
+    }
+    const S = g.scenes && g.scenes[g.scene || 0];
+    for (const k of S ? S.nodes || [] : (g.nodes || []).keys()) knoten(k, EINS);
+    return { pos, index, batch, tafel, mitte };
+  }
+
+  // ================ from triangles to a house ================
+  // points that nearly meet become one; k: how many numbers of a point count
+  function sammler(weite, k) {
+    const zellen = new Map(),
+      P = [],
+      n = [],
+      z = v => Math.floor(v / weite);
+    return {
+      P,
+      nimm(p) {
+        const c = p.slice(0, k).map(z);
+        let i = -1,
+          best = weite;
+        const nachbar = (tiefe, name) => {
+          if (tiefe === k) {
+            for (const j of zellen.get(name) || []) {
+              let d = 0;
+              for (let q = 0; q < k; q++) d += (P[j][q] - p[q]) ** 2;
+              if ((d = Math.sqrt(d)) < best) ((best = d), (i = j));
+            }
+            return;
+          }
+          for (let d = -1; d <= 1; d++) nachbar(tiefe + 1, name + (c[tiefe] + d) + '|');
+        };
+        nachbar(0, '');
+        if (i < 0) {
+          i = P.push(p.slice(0, k)) - 1;
+          n.push(0);
+          const name = c.join('|') + '|';
+          if (!zellen.has(name)) zellen.set(name, []);
+          zellen.get(name).push(i);
+        }
+        n[i]++;
+        return i;
+      },
+    };
+  }
+  // the sides that only one of the pieces has, strung together to rings of point numbers; P: the points in plan
+  function umrisse(kanten, P) {
+    // sides are broken where another corner lies on them, so that pieces of different length find each other
+    const teile = [];
+    for (const [a, b] of kanten) {
+      const A = P[a],
+        B = P[b],
+        dx = B[0] - A[0],
+        dy = B[1] - A[1],
+        l2 = dx * dx + dy * dy;
+      if (l2 < 1e-6) continue;
+      const auf = [];
+      for (const c of new Set(kanten.flat())) {
+        if (c === a || c === b) continue;
+        const t = ((P[c][0] - A[0]) * dx + (P[c][1] - A[1]) * dy) / l2;
+        if (t <= 0 || t >= 1) continue;
+        if (Math.hypot(A[0] + dx * t - P[c][0], A[1] + dy * t - P[c][1]) < NAH / 2) auf.push([t, c]);
+      }
+      let v = a;
+      for (const [, c] of auf.sort((p, q) => p[0] - q[0])) (teile.push([v, c]), (v = c));
+      teile.push([v, b]);
+    }
+    const zahl = new Map(),
+      name = (a, b) => (a < b ? a + ' ' + b : b + ' ' + a);
+    for (const [a, b] of teile) zahl.set(name(a, b), (zahl.get(name(a, b)) || 0) + 1);
+    const rand = new Map(); // point → its neighbours along the edge
+    const dazu = (a, b) => (rand.has(a) ? rand.get(a).push(b) : rand.set(a, [b]));
+    for (const [n, k] of zahl)
+      if (k % 2) {
+        const [a, b] = n.split(' ').map(Number);
+        dazu(a, b);
+        dazu(b, a);
+      }
+    const ringe = [],
+      weg = (a, b) => rand.get(a).splice(rand.get(a).indexOf(b), 1);
+    for (const start of rand.keys())
+      while (rand.get(start).length) {
+        const R = [start];
+        let v = -1,
+          p = start;
+        for (;;) {
+          const N = rand.get(p);
+          if (!N || !N.length) return null; // an open end: no ring
+          // where two corners touch: the sharpest turn to the left keeps the rings apart
+          let c = N[0];
+          if (N.length > 1 && v >= 0) {
+            const w0 = Math.atan2(P[v][1] - P[p][1], P[v][0] - P[p][0]);
+            let best = 9;
+            for (const q of N) {
+              let w = w0 - Math.atan2(P[q][1] - P[p][1], P[q][0] - P[p][0]);
+              while (w <= 1e-9) w += 2 * Math.PI;
+              if (w < best) ((best = w), (c = q));
+            }
+          }
+          weg(p, c);
+          weg(c, p);
+          if (c === start) break;
+          R.push(c);
+          v = p;
+          p = c;
+          if (R.length > 4000) return null;
+        }
+        if (R.length > 2) ringe.push(R);
+      }
+    return ringe;
+  }
+  // corners on a straight side go
+  function gerade(R, tol) {
+    let L = R.slice();
+    for (let mal = 0; mal < 3; mal++) {
+      const n = L.length;
+      if (n < 4) break;
+      const M = L.filter((p, i) => {
+        const a = L[(i + n - 1) % n],
+          b = L[(i + 1) % n],
+          u = [b[0] - a[0], b[1] - a[1], (b[2] || 0) - (a[2] || 0)],
+          v = [p[0] - a[0], p[1] - a[1], (p[2] || 0) - (a[2] || 0)],
+          l = Math.hypot(...u),
+          t = l ? Math.max(0, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (l * l))) : 0;
+        // (every second one at most in one go, or a slow bend would vanish)
+        return (i % 2 && n > 6 && mal === 0) || Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t) > tol;
+      });
+      if (M.length < 3 || M.length === n) break;
+      L = M;
+    }
+    return L;
+  }
+  // nearly right angles become right ones: along the building's own two directions the sides are laid on common lines. P is changed
+  function richte(P, ringe) {
+    let sx = 0,
+      sy = 0;
+    const seiten = [];
+    for (const R of ringe)
+      R.forEach((a, i) => {
+        const b = R[(i + 1) % R.length],
+          dx = P[b][0] - P[a][0],
+          dy = P[b][1] - P[a][1],
+          l = Math.hypot(dx, dy),
+          w = 4 * Math.atan2(dy, dx);
+        if (l < 0.2) return;
+        seiten.push([a, b, l]);
+        sx += l * Math.cos(w);
+        sy += l * Math.sin(w);
+      });
+    const lang = seiten.reduce((s, e) => s + e[2], 0);
+    if (!lang || Math.hypot(sx, sy) < 0.6 * lang) return; // no common direction
+    const w = Math.atan2(sy, sx) / 4,
+      c = Math.cos(w),
+      s = Math.sin(w),
+      Q = P.map(p => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c]);
+    for (const k of [0, 1]) {
+      const chef = P.map((_, i) => i),
+        find = i => (chef[i] === i ? i : (chef[i] = find(chef[i])));
+      for (const [a, b, l] of seiten) {
+        const quer = Math.abs(Q[a][k] - Q[b][k]);
+        if (quer < 0.12 && quer < 0.06 * l) chef[find(a)] = find(b);
+      }
+      const sum = new Map();
+      Q.forEach((q, i) => {
+        const f = find(i),
+          z = sum.get(f) || [0, 0];
+        sum.set(f, [z[0] + q[k], z[1] + 1]);
+      });
+      Q.forEach((q, i) => {
+        const [v, n] = sum.get(find(i));
+        if (n > 1 && Math.abs(v / n - q[k]) < 0.2) q[k] = v / n;
+      });
+    }
+    Q.forEach((q, i) => {
+      P[i][0] = q[0] * c - q[1] * s;
+      P[i][1] = q[0] * s + q[1] * c;
+    });
+  }
+
+  const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // the roof's faces: triangles of one plane together. tri: [[a, b, c] numbers of P3]
+  function ebenen(tri, P3) {
+    const T = tri
+      .map(t => {
+        const [a, b, c] = t.map(i => P3[i]),
+          n = kreuz(minus(b, a), minus(c, a)),
+          l = Math.hypot(...n);
+        return { t, l, n: n.map(v => (v * (n[2] < 0 ? -1 : 1)) / (l || 1)), plan: Math.abs(n[2]) / 2 };
+      })
+      .filter(x => x.l > 1e-4 && x.plan > 0.004);
+    const kante = new Map(),
+      name = (a, b) => (a < b ? a + ' ' + b : b + ' ' + a);
+    T.forEach((x, i) =>
+      x.t.forEach((a, k) => {
+        const s = name(a, x.t[(k + 1) % 3]);
+        if (!kante.has(s)) kante.set(s, []);
+        kante.get(s).push(i);
+      })
+    );
+    const zu = new Array(T.length).fill(-1),
+      out = [];
+    for (const start of T.map((_, i) => i).sort((a, b) => T[b].l - T[a].l)) {
+      if (zu[start] >= 0) continue;
+      const nr = out.length,
+        G = { nr, dreiecke: [], N: [0, 0, 0], n: T[start].n, o: P3[T[start].t[0]], plan: 0 },
+        reihe = [start];
+      zu[start] = nr;
+      while (reihe.length) {
+        const i = reihe.shift(),
+          x = T[i];
+        G.dreiecke.push(x.t);
+        G.plan += x.plan;
+        for (let k = 0; k < 3; k++) G.N[k] += x.n[k] * x.l;
+        const l = Math.hypot(...G.N);
+        G.n = G.N.map(v => v / l);
+        for (let k = 0; k < 3; k++)
+          for (const j of kante.get(name(x.t[k], x.t[(k + 1) % 3]))) {
+            if (zu[j] >= 0) continue;
+            const y = T[j],
+              cos = y.n[0] * G.n[0] + y.n[1] * G.n[1] + y.n[2] * G.n[2],
+              ab = Math.max(...y.t.map(p => Math.abs(minus(P3[p], G.o).reduce((s, v, q) => s + v * G.n[q], 0))));
+            if (ab < EBEN && cos > 0.94) ((zu[j] = nr), reihe.push(j));
+          }
+      }
+      out.push(G);
+    }
+    // what each face is like
+    for (const G of out) {
+      const z = G.dreiecke.flat().map(p => P3[p][2]);
+      G.unten = Math.min(...z);
+      G.oben = Math.max(...z);
+      G.neigung = Math.acos(Math.min(1, G.n[2])) * GRAD;
+      G.fall = (Math.atan2(G.n[0], G.n[1]) * GRAD + 360) % 360; // it falls towards there
+    }
+    return out;
+  }
+  const zwischen = (a, b) => Math.abs(((a - b + 540) % 360) - 180); // the angle between two headings
+
+  // what kind of roof the faces make. → { dach, az, traufe, first, neigung }
+  function dachart(E) {
+    const summe = L => L.reduce((s, e) => s + e.plan, 0),
+      ganz = summe(E),
+      schraeg = E.filter(e => e.neigung >= 6),
+      mittel = (L, f) => L.reduce((s, e) => s + f(e) * e.plan, 0) / (summe(L) || 1),
+      flachE = E.filter(e => e.neigung < 6).sort((a, b) => b.plan - a.plan);
+    if (summe(schraeg) < 0.35 * ganz) {
+      const h = mittel(
+        flachE.filter(e => e.plan > 0.3 * flachE[0].plan),
+        e => (e.unten + e.oben) / 2
+      );
+      return { dach: 'flach', az: 0, traufe: h, first: Math.max(h, flachE[0].oben), neigung: 0 };
+    }
+    // the slopes by the direction they fall
+    const R = [];
+    for (const e of schraeg.slice().sort((a, b) => b.plan - a.plan)) {
+      const r = R.find(q => zwischen(q.fall, e.fall) < 24);
+      if (r) (r.E.push(e), (r.plan += e.plan));
+      else R.push({ fall: e.fall, E: [e], plan: e.plan });
+    }
+    R.sort((a, b) => b.plan - a.plan);
+    const eins = R[0],
+      hoch = Math.max(...schraeg.map(e => e.oben)),
+      zwei = R.find(r => r !== eins && zwischen(r.fall, eins.fall) > 156),
+      alle = summe(schraeg),
+      teilt = (a, b) =>
+        a.E.some(e => b.E.some(f => e.dreiecke.flat().filter(p => f.dreiecke.some(t => t.includes(p))).length > 1));
+    const neigung = Math.round(mittel(eins.E, e => e.neigung));
+    if (!zwei || zwei.plan < 0.12 * eins.plan) {
+      if (eins.plan > 0.62 * alle)
+        return {
+          dach: 'pult',
+          az: (eins.fall + 270) % 360,
+          traufe: mittel(eins.E, e => e.unten),
+          first: hoch,
+          neigung,
+        };
+      return { dach: 'unbekannt', az: (eins.fall + 90) % 180, traufe: mittel(schraeg, e => e.unten), first: hoch, neigung }; // prettier-ignore
+    }
+    const haupt = [...eins.E, ...zwei.E],
+      gross = haupt.filter(e => e.plan > 0.12 * eins.plan),
+      // the ridge's own direction: both slopes speak
+      az = (((eins.fall + (((zwei.fall - eins.fall + 540) % 360) - 180 + 180) / 2 + 90) % 180) + 180) % 180,
+      ridge = ((zwei.fall - eins.fall + 360) % 360) - 180, // how far the two are from opposite
+      achse = (eins.fall + ridge / 2 + 90 + 360) % 180,
+      traufe = mittel(gross, e => e.unten),
+      R0 = { az: Number.isFinite(achse) ? achse : az, traufe, first: hoch, neigung };
+    // many small directions: a round or many-sided spire
+    if (R.length >= 6 && eins.plan < 0.3 * alle) return { ...R0, dach: 'zelt' };
+    // a steep lower and a flatter upper slope on both sides
+    const knick = r => {
+      const s = r.E.filter(e => e.plan > 0.04 * eins.plan).sort((a, b) => a.unten - b.unten);
+      return (
+        s.length > 1 && s[0].neigung > 48 && s.some(e => e.neigung < s[0].neigung - 14 && e.unten > s[0].oben - 0.6)
+      );
+    };
+    if (knick(eins) && knick(zwei)) return { ...R0, dach: 'mansard', traufe: Math.min(...gross.map(e => e.unten)) };
+    const quer = R.filter(r => zwischen(r.fall, eins.fall) > 60 && zwischen(r.fall, eins.fall) < 120 && r.plan > 0.02 * eins.plan); // prettier-ignore
+    if (quer.length >= 2 && !teilt(quer[0], quer[1])) {
+      const tief = mittel(quer.slice(0, 2).flatMap(r => r.E), e => e.unten); // prettier-ignore
+      if (tief > traufe + 0.2 * (hoch - traufe)) return { ...R0, dach: 'krueppelwalm' };
+      // the ridge: how long both main slopes stay at the top
+      const spitzen = new Set(haupt.flatMap(e => (e.oben > hoch - 0.35 ? e.dreiecke.flat() : [])));
+      return { ...R0, dach: 'walm', spitzen };
+    }
+    return { ...R0, dach: 'sattel' };
+  }
+
+  function form(dach, wand) {
+    if (!dach.length) return null;
+    const alle = [...dach, ...wand];
+    let boden = 1e9;
+    for (const t of alle) for (const p of t) boden = Math.min(boden, p[2]);
+    // plan first, then the heights over each place
+    const S = sammler(NAH, 2),
+      nr = t => t.map(p => S.nimm(p)),
+      dachP = dach.map(nr),
+      wandP = wand.map(nr),
+      P = S.P;
+    const unten = wand.flatMap((t, i) => {
+      const w = wandP[i],
+        L = [];
+      for (let k = 0; k < 3; k++) {
+        const j = (k + 1) % 3;
+        if (t[k][2] < boden + 0.15 && t[j][2] < boden + 0.15 && w[k] !== w[j]) L.push([w[k], w[j]]);
+      }
+      return L;
+    });
+    const plan = (t, w) => Math.abs((P[w[1]][0] - P[w[0]][0]) * (P[w[2]][1] - P[w[0]][1]) - (P[w[2]][0] - P[w[0]][0]) * (P[w[1]][1] - P[w[0]][1])) / 2; // prettier-ignore
+    const dachPlan = dach.reduce((s, t, i) => s + plan(t, dachP[i]), 0);
+    if (dachPlan < 0.5) return null;
+    const flaecheVon = R => inhalt(R.map(i => P[i])),
+      // outline and holes out of rings; how much of the roof they explain
+      deute = ringe => {
+        if (!ringe || !ringe.length) return null;
+        const L = ringe
+          .map(R => ({ R, a: Math.abs(flaecheVon(R)) }))
+          .filter(r => r.a > 0.3)
+          .sort((a, b) => b.a - a.a);
+        if (!L.length) return null;
+        const A = L[0].R.map(i => P[i]),
+          loch = L.slice(1).filter(r => {
+            const m = P[r.R[0]],
+              n = P[r.R[1]];
+            return drin(A, (m[0] + n[0]) / 2, (m[1] + n[1]) / 2);
+          }),
+          a = L[0].a - loch.reduce((s, r) => s + r.a, 0);
+        return { ringe: [L[0].R, ...loch.map(r => r.R)], a };
+      },
+      ausWand = deute(umrisse(unten, P)),
+      passt = d => d && Math.abs(d.a - dachPlan) < 0.04 * dachPlan + 0.3;
+    let U = ausWand;
+    if (!passt(U)) {
+      const ausDach = deute(
+        umrisse(
+          dachP.flatMap((w, i) => (plan(dach[i], w) > 0.002 ? [[w[0], w[1]], [w[1], w[2]], [w[2], w[0]]] : [])), // prettier-ignore
+          P
+        )
+      );
+      if (passt(ausDach) || !U) U = ausDach || U;
+    }
+    if (!U) return null;
+    richte(P, U.ringe);
+    // the roof's corners: the place in plan and the height there
+    const S3 = sammler(NAH, 3),
+      tri = dach
+        .map((t, i) => t.map((p, k) => S3.nimm([P[dachP[i][k]][0], P[dachP[i][k]][1], p[2] - boden])))
+        .filter(t => t[0] !== t[1] && t[1] !== t[2] && t[2] !== t[0]),
+      E = ebenen(tri, S3.P);
+    if (!E.length) return null;
+    const flaechen = [];
+    for (const e of E) {
+      const R = umrisse(
+        e.dreiecke.flatMap(t => [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]), // prettier-ignore
+        S3.P
+      );
+      const zug = R && R.length === 1 && R[0];
+      const L = zug ? [zug] : e.dreiecke; // (a face with a hole stays in its triangles)
+      for (const r of L) {
+        let F = gerade(r.map(i => S3.P[i]), 0.04); // prettier-ignore
+        if (inhalt(F) < 0) F = F.reverse();
+        if (Math.abs(inhalt(F)) > 0.02) flaechen.push(F.map(p => p.map(r2)));
+      }
+    }
+    const grund = U.ringe.map((R, k) => {
+      const F = gerade(R.map(i => P[i]), 0.05); // prettier-ignore
+      return inhalt(F) > 0 === !k ? F : F.reverse();
+    });
+    const D = dachart(E);
+    if (D.dach === 'walm') {
+      // no ridge to speak of: a tent
+      const top = [...D.spitzen].map(i => S3.P[i]).filter(p => p[2] > D.first - 0.35),
+        K = kasten(top),
+        B = kasten(grund[0]);
+      if (Math.hypot(K[1] - K[0], K[3] - K[2]) < 0.14 * Math.hypot(B[1] - B[0], B[3] - B[2])) D.dach = 'zelt';
+    }
+    delete D.spitzen;
+    const o = {
+      grundriss: grund[0].map(p => [r2(p[0]), r2(p[1])]),
+      traufe: r2(D.traufe),
+      first: r2(Math.max(D.first, D.traufe)),
+      dach: D.dach,
+      az: Math.round(D.az * 10) / 10,
+      neigung: D.neigung,
+      flaechen,
+    };
+    if (grund.length > 1) o.loecher = grund.slice(1).map(R => R.map(p => [r2(p[0]), r2(p[1])]));
+    return o;
+  }
+
+  // ================ what a building is for ================
+  // the official list (ALKIS, Gebäudefunktion 31001) in a few plain words: the longest beginning of the number counts
+  const ZWECK = Object.entries({
+    1: 'wohnhaus', 11: 'wohnhaus', 1122: 'bueroHaus', 12: 'bauernhaus', 1222: 'bauernhaus', 1223: 'forsthaus', 13: 'ferienhaus', 1313: 'gartenhaus',
+    2: 'gewerbe', 202: 'buero', 205: 'laden', 207: 'gasthaus', 208: 'gasthaus', 21: 'halle', 212: 'werkstatt', 213: 'tankstelle', 214: 'halle', 22: 'technik', 23: 'gewerbe',
+    24: 'technik', 246: 'garage', 2461: 'parkhaus', 2462: 'parkhaus', 25: 'technik', 26: 'technik', 27: 'scheune', 2723: 'schuppen', 2724: 'stall', 2726: 'scheune', 2728: 'halle', 273: 'stall',
+    274: 'gewaechshaus',
+    3: 'oeffentlich', 302: 'schule', 303: 'oeffentlich', 3031: 'schloss', 3038: 'burg', 304: 'kirche', 305: 'klinik', 306: 'oeffentlich', 3065: 'kindergarten', 307: 'oeffentlich', 3073: 'feuerwehr',
+    308: 'kapelle', 309: 'bahnhof', 32: 'sporthalle', 322: 'schwimmbad', 326: 'stall', 328: 'huette', 5: 'turm',
+  }).sort((a, b) => b[0].length - a[0].length); // prettier-ignore
+  const WORTE = [
+    [/gew(ä|ae)chshaus|treibhaus/, 'gewaechshaus'],
+    [/tiefgarage|parkhaus|parkdeck/, 'parkhaus'],
+    [/garage|carport/, 'garage'],
+    [/gartenhaus|laube/, 'gartenhaus'],
+    [/schuppen|abstell|nebengeb(ä|ae)ude/, 'schuppen'],
+    [/scheune|landwirtschaftliches betriebs|betriebsgeb(ä|ae)ude/, 'scheune'],
+    [/stall/, 'stall'],
+    [/kirche|dom|kloster|gotteshaus/, 'kirche'],
+    [/kapelle/, 'kapelle'],
+    [/schule|bildung|universit|hochschul/, 'schule'],
+    [/kindergarten|kinderkrippe|kindertag/, 'kindergarten'],
+    [/schloss|schloß|palais/, 'schloss'],
+    [/burg|festung/, 'burg'],
+    [/ferienhaus|wochenend/, 'ferienhaus'],
+    [/bauernhaus|wohn- und betriebs/, 'bauernhaus'],
+    [/wohn/, 'wohnhaus'],
+    [/halle|lager|fabrik|industrie/, 'halle'],
+    [/werkstatt/, 'werkstatt'],
+    [/gast|hotel|restaurant/, 'gasthaus'],
+    [/turm/, 'turm'],
+    [/verwaltung|museum|theater|rathaus|(ö|oe)ffentlich/, 'oeffentlich'],
+    [/b(ü|ue)ro|gewerbe|handel|gesch(ä|ae)ft/, 'gewerbe'],
+    [/trafo|umspann|pump|versorgung/, 'technik'],
+  ];
+  function funktion(v) {
+    const s = String(v ?? '').trim();
+    const nr = (/(?:^|_)(\d{4})\b/.exec(s) || [])[1];
+    if (nr) {
+      const z = ZWECK.find(q => nr.startsWith(q[0]));
+      return z ? z[1] : '';
+    }
+    const w = WORTE.find(q => q[0].test(s.toLowerCase()));
+    return w ? w[1] : '';
+  }
+  // ================ the other way round: the faces of a roof out of its kind ================
+  // for a house on four corners that came without its flaechen (umgebung). null: its kind does not tell them
+  function dachflaechen(h) {
+    if (h.flaechen) return h.flaechen;
+    const G = h.grundriss;
+    if (h.dach === 'flach') return h.loecher ? null : [G.map(p => [p[0], p[1], h.first])];
+    if (G.length !== 4 || h.loecher || h.az === undefined || !['pult', 'sattel', 'walm', 'zelt'].includes(h.dach)) return null; // prettier-ignore
+    const w = h.az / GRAD,
+      u = [Math.sin(w), Math.cos(w)], // along the ridge
+      v = [Math.cos(w), -Math.sin(w)], // to its right
+      m = [0, 1].map(k => (G[0][k] + G[1][k] + G[2][k] + G[3][k]) / 4),
+      // each corner by where it lies: in front or behind along the ridge, to the right or the left of it
+      ecke = (a, b) => G.reduce((x, p) => (wert(p, a, b) > wert(x, a, b) ? p : x)),
+      wert = (p, a, b) => a * ((p[0] - m[0]) * u[0] + (p[1] - m[1]) * u[1]) + b * ((p[0] - m[0]) * v[0] + (p[1] - m[1]) * v[1]), // prettier-ignore
+      [vr, hr, hl, vl] = [ecke(1, 1), ecke(-1, 1), ecke(-1, -1), ecke(1, -1)];
+    if (new Set([vr, hr, hl, vl]).size < 4) return null;
+    const t = p => [p[0], p[1], h.traufe],
+      o = p => [p[0], p[1], h.first],
+      halb = (a, b, k = 0.5) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    if (h.dach === 'pult') return [[t(hr), t(vr), o(vl), o(hl)]];
+    const vorn = halb(vr, vl),
+      hinten = halb(hr, hl),
+      lang = Math.hypot(vorn[0] - hinten[0], vorn[1] - hinten[1]),
+      tief = Math.hypot(vr[0] - vl[0], vr[1] - vl[1]),
+      k = h.dach === 'sattel' ? 0 : h.dach === 'zelt' ? 0.5 : Math.min(0.5, tief / 2 / lang),
+      a = o(halb(vorn, hinten, k)),
+      b = o(halb(hinten, vorn, k)),
+      seiten =
+        k > 0.499
+          ? [[t(hr), t(vr), a], [t(vl), t(hl), a]]
+          : [[t(hr), t(vr), a, b], [t(vl), t(hl), b, a]]; // prettier-ignore
+    if (k) seiten.push([t(vr), t(vl), a], [t(hl), t(hr), k > 0.499 ? a : b]);
+    return seiten;
+  }
+  // does its kind tell the roof as well as the faces do (to half a metre)?
+  function einfach(h) {
+    if (!h.flaechen) return true;
+    const F = dachflaechen({ ...h, flaechen: undefined });
+    if (!F || F.length !== h.flaechen.length) return false;
+    const P = F.flat();
+    return h.flaechen.flat().every(p => P.some(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.5));
+  }
+
+  // ================ the whole ================
+  // one tile's triangles, sorted by building; q: [w, e, s, n] in Web Mercator, only what touches it
+  function sortiere(K, M, ort, q, nach) {
+    const { pos, index, batch, tafel, mitte } = K,
+      T = trage(M, ...mitte, 0),
+      spalte = n => tafel[Object.keys(tafel).find(k => k.toLowerCase().replace(/[^a-z]/g, '') === n)] || [],
+      kennung = spalte('gmlid'),
+      zweck = spalte('gebaeudefunktion'),
+      seite = spalte('surface'),
+      punkt = new Map(),
+      // (glTF: y up, z south)
+      welt = i => trage(M, pos[3 * i], -pos[3 * i + 2], pos[3 * i + 1]).map((v, k) => v + T[k]);
+    const meter = i => {
+      let p = punkt.get(i);
+      if (!p) {
+        const [e, n, h] = welt(i),
+          [lon, lat] = GRUNDGEO.mercGrad(e, n);
+        punkt.set(i, (p = [...GRUNDGEO.meter(ort, lon, lat), h]));
+      }
+      return p;
+    };
+    // which buildings touch the square
+    const da = new Set();
+    for (let i = 0; i < batch.length; i++) {
+      const [e, n] = welt(i);
+      if (e >= q[0] && e <= q[1] && n >= q[2] && n <= q[3]) da.add(kennung[batch[i]] ?? batch[i]);
+    }
+    for (let i = 0; i + 2 < index.length; i += 3) {
+      const b = batch[index[i]],
+        id = kennung[b] ?? b,
+        s = String(seite[b] ?? '').toLowerCase();
+      if (!da.has(id) || s === 'bridge') continue;
+      if (!nach.has(id)) nach.set(id, { kennung: String(id), dach: [], wand: [], zweck: '' });
+      const H = nach.get(id),
+        t = [meter(index[i]), meter(index[i + 1]), meter(index[i + 2])];
+      H.zweck = H.zweck || zweck[b] || '';
+      if (s === 'roof') H.dach.push(t);
+      else if (s === 'wall') H.wand.push(t);
+      else {
+        // not told: what stands upright is a wall
+        const n = kreuz(minus(t[1], t[0]), minus(t[2], t[0]));
+        (Math.abs(n[2]) > 0.05 * Math.hypot(...n) ? H.dach : H.wand).push(t);
+      }
+    }
+  }
+  async function hole({ ort }, { netz, radius = 120, meldung = () => {}, stand } = {}) {
+    const hinweise = [],
+      leer = satz => ({ haeuser: [], quelle: null, hinweise: [satz] });
+    const [e, n] = GRUNDGEO.merc(ort.lon, ort.lat),
+      r = radius * GRUNDGEO.streckung(ort.lat),
+      q = [e - r, e + r, n - r, n + r];
+    let K;
+    try {
+      meldung('Häuser suchen', 0.1);
+      K = await suche(netz, WURZEL, q);
+    } catch (f) {
+      if (f.art === 'abbruch') throw f;
+      return leer('Die amtlichen Häuser waren gerade nicht zu bekommen. Du kannst sie später noch einmal laden oder selbst zeichnen.'); // prettier-ignore
+    }
+    const nach = new Map();
+    let fertig = 0,
+      schlecht = 0;
+    await Promise.all(
+      K.map(async k => {
+        try {
+          const b = await netz.hole(k.url, 'bytes', { zeit: 40000 });
+          if (b) sortiere(b3dm(b), k.M, ort, q, nach);
+        } catch (f) {
+          if (f.art === 'abbruch') throw f;
+          schlecht++;
+        }
+        meldung('Häuser laden', 0.2 + (0.7 * ++fertig) / K.length);
+      })
+    );
+    if (schlecht && schlecht === K.length) return leer('Die amtlichen Häuser waren gerade nicht zu bekommen. Du kannst sie später noch einmal laden oder selbst zeichnen.'); // prettier-ignore
+    if (schlecht) hinweise.push('Ein Teil der Häuser fehlt noch, weil der Dienst nicht alles geliefert hat.');
+    const haeuser = [];
+    for (const H of nach.values()) {
+      const f = form(H.dach, H.wand);
+      if (!f) continue;
+      const a = Math.abs(inhalt(f.grundriss));
+      if (a < 1 || f.first < 0.8) continue;
+      const w = funktion(H.zweck);
+      haeuser.push({
+        typ: 'haus',
+        ...f,
+        ...(w ? { funktion: w } : { funktion: a < 14 ? 'schuppen' : a < 60 && f.first < 4.5 ? 'garage' : 'haus', funktionGeschaetzt: true }), // prettier-ignore
+        kennung: H.kennung,
+        quelle: 'lod2',
+        sicher: 0.95,
+      });
+    }
+    haeuser.sort((a, b) => (a.kennung < b.kennung ? -1 : 1));
+    const jahr = String(stand || new Date().getFullYear()).slice(0, 4);
+    return { haeuser, quelle: haeuser.length ? { ...QUELLE, von: `${QUELLE.von} (${jahr})`, stand: jahr } : null, hinweise }; // prettier-ignore
+  }
+  return { hole, suche, b3dm, form, funktion, einfach, dachflaechen, WURZEL };
+})();
