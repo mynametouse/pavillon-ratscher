@@ -135,7 +135,15 @@ export const TOPMAX = '''),
          "      let n = 0,\n        schon = false;\n      addEventListener('pointerdown', () => (schon = true), { once: true, capture: true });\n      const t = setInterval(() => {\n        if (!GG.on || schon || ++n > 60) return clearInterval(t);\n"),
     ],
     # „Genießen“ from above: not at the gate, which looks at the street and the wall of the house, but in the garden, with what is planned before one's eyes
-    'gg/gg_geniessen.js': [('      A = GGRUNDREIN.ankommen(W, { weg: HEREIN }),\n      k = A.kam(1),\n      q = GGANSICHT.platz(k.p[0], k.p[1]),\n      p = q && q.ok ? [q.x, q.y] : [k.p[0], k.p[1]],\n', '''      A = window.SITE.start,
+    'gg/gg_geniessen.js': [('    if (S.an) return true;\n    if (!g || HUD.open', '''    if (S.an) return true;
+    clearInterval(S.wart);
+    // a garden still being laid ends with its view from above, which would throw one out again: one goes in when it stands, unless something else is clicked first
+    if (window.GGFERTIG && window.GGFERTIG.stand.laeuft) {
+      S.wart = setInterval(() => window.GGFERTIG.stand.laeuft || start(), 150);
+      addEventListener('pointerdown', () => clearInterval(S.wart), { once: true, capture: true });
+      return false;
+    }
+    if (!g || HUD.open'''), ('      A = GGRUNDREIN.ankommen(W, { weg: HEREIN }),\n      k = A.kam(1),\n      q = GGANSICHT.platz(k.p[0], k.p[1]),\n      p = q && q.ok ? [q.x, q.y] : [k.p[0], k.p[1]],\n', '''      A = window.SITE.start,
       N = W.dinge.filter(d => !d.heute),
       c = [0, 1].map(k => N.map(d => (k ? d.y : d.x)).sort((a, b) => a - b)[N.length >> 1]), // the middle of what is planned
       fern = N.length ? Math.hypot(A.pos[0] - c[0], A.pos[1] - c[1]) : 0,
