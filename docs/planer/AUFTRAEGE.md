@@ -1,6 +1,6 @@
 # Aufträge für parallele Helfer am allgemeinen Gartenplaner
 
-Stand 27.12.2026. Jeder Helfer nimmt **ein** Paket (A bis F), arbeitet in eigenen Ordnern auf einem eigenen Zweig und liefert an den **Haupt-Thread** („Allgemeinen 3D-Gartenplaner entwickeln“). Nur der führt nach `planer/haupt` zusammen und stellt live.
+Stand 27.12.2026. Jeder Helfer nimmt **ein** Paket (A bis M), arbeitet in eigenen Ordnern auf einem eigenen Zweig und liefert an den **Haupt-Thread** („Allgemeinen 3D-Gartenplaner entwickeln“). Nur der führt nach `planer/haupt` zusammen und stellt live.
 Zuerst lesen: diese Seite bis „Pakete“, dein Paket, dann `docs/planer/KONZEPT.md` (Datenquellen, Ziel). `START.md` und `CLAUDE.md` gelten auch; was hier steht, geht für Helfer vor.
 
 ## In fünf Minuten startklar
@@ -103,6 +103,52 @@ Fertig für die erste Abgabe (so schnell es geht): 1, 2 mit fünf Ländern und R
 2. `TEILEN.alsDatei(paket)` (`name.garten.json`), `.ausDatei(file)`, `.alsLink(paket)` und `.ausLink(hash)`: verdichtet (`CompressionStream`, vorher runden, Umgebung vereinfachen, Gelände in Differenzen), alles im `#`-Teil, damit nichts an einen Server geht. Ziel: ein Garten unter 8 000 Zeichen; was nicht passt, sagt es und bietet die Datei an.
    Fremde Links und Dateien nur durch `GRUND.lies`, Texte nie als HTML.
 3. Startseite „Meine Gärten“ als Baustein `GAERTEN.baue(el, { oeffne, neu })`: Karten mit Vorschaubild, Name, Fläche, zuletzt geändert; umbenennen, kopieren, teilen, löschen mit Rückgängig; die drei Beispiele zum Ausprobieren.
+
+## Zweite Runde (27.12.2026, 20:40 Uhr): Pakete G bis M
+
+Seit heute Abend läuft der ganze Weg: Ort suchen, Grenze, 3D-Garten mit Häusern, Hecken, Gelände, fertigen Gärten, Teilen. Live: https://mynametouse.github.io/pavillon-ratscher/planer/ . Alles aus „In fünf Minuten startklar“ und „Regeln“ gilt, dazu:
+
+- **Der 3D-Garten ist das große Programm von Falkos Garten, durch eine Naht gesehen:** `viz3/planer/bauen3d.py` kopiert `viz3/src`, lässt weg, ersetzt und ändert Stellen nach `viz3/planer/naht.py` (oben steht, wie). In `viz3/src` außerhalb von `src/grund/` ändert niemand etwas.
+  Jedes Paket hat seine eigene Liste `viz3/planer/naht_<thema>.py` mit denselben Namen (`RAUS`, `DAZU`, `TEXT`, `SEITE`, `WORTE` …); sie kommt von selbst dazu. `naht.py` ändert nur der Haupt-Thread.
+- Einmal Bilder und Modelle holen: `PAV_SITE=/home/user/site/gh-pages bash tools/bootstrap.sh`. Dann `bash viz3/planer/bauen.sh viz3/dist/planer` (10 s) und `bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_3d:hang`.
+  In der 3D-Seite braucht ein Test `?gg` in der Adresse; Knöpfe mit `dispatch_event('click')`. Nützlich: `GAME.go('garten')`, `GBAU.view('plan' | '3d' | 'walk')`, `GBAU.add(typ, x, y, o)`, `GBAU.state.items`, `GGFERTIG.zeige(id)`, `GGFERTIG.hin(0)`, `perfTest()`, `window.SITE`, `window.GRUNDSTUECK`.
+- Die Welt des Pakets: `GELAENDE` (`welt/gelaende.js`: Höhe an jeder Stelle), `BODENBILD` (Wege, Plätze, Wasser im Bodenbild), `WUCHS` (wo Gras, Wiese, Acker wächst), `HAEUSER`, `LINIEN` (Zäune, Hecken), `BILDER` (Fotos der Stoffe kommen erst, wenn man sie sieht), `SITE` (`grund_ort.js`).
+- Eigene Tests laufen auf GitHub mit der Website, wenn `viz3/extra/planer-<thema>/tests.txt` eine Zeile `#website` hat. Mehr als zwei 3D-Tests hintereinander in einem Aufruf brechen im Chat-Rechner ab.
+- Abgeben: `git merge origin/planer/haupt`, grün, dann dem Haupt-Thread Commit, was man jetzt sieht, ein Bild. Er mischt etwa alle 20 Minuten ein und stellt live.
+
+### G · `planer/ferne` – Landschaft bis zum Horizont (Ordner `ferne/`)
+
+Heute hört die echte Welt 120 m um das Grundstück auf; dahinter ein Ring mit Stufen am Hang. Ziel: Man steht im eigenen Garten und erkennt die Hügel der Gegend. Echtes Gelände bis 10 … 15 km (Mapterhorn, grobe Stufen, ein paar hundert kB), gefärbt nach Wald, Feld, Ort, Wasser (Vektorkacheln von basemap.de oder OSM), Wald und Dorf bis 600 m als Masse mit wenigen
+Dreiecken, Dunst, Jahreszeiten, ohne Stufen und ohne Naht zum nahen Gelände. Höchstens 30 Zeichenaufrufe mehr. Das Paket bleibt unter 400 kB: Ferne getrennt laden und unter `gp-` aufheben; die drei Beispiele bekommen eine erfundene. Erst ansehen, was es gibt: `welt/gelaende.js` (`ring`), `viz3/src/ferne/`, `weltwald/`.
+
+### H · `planer/tempo` – flüssig auf einem Büro-Laptop (Ordner `tempo/`)
+
+Ziel (KONZEPT.md): in 15 s im Garten, höchstens 25 MB, 40 Bilder je Sekunde bei 1280 × 631 auf einem Laptop von 2018 mit Grafik im Prozessor. Zuerst ein Messwerk `tools/planer/tempo.py`, das je Beispiel und je echtem Ort zählt, was auch ohne Grafikkarte stimmt: Shader-Programme, Zeichenaufrufe, Dreiecke, Texturen in MB, Rechenzeit je Modul und Bild, Dateien und MB bis zum
+ersten Bild. Dann das Größte zuerst: Programme zusammenlegen, Nachbarbäume und Häuser gröber mit der Entfernung, was man nicht sieht später laden (Spielfigur, Abendhimmel, Ackerpflanzen), große Programmteile erst bei Bedarf. Die Grenzen werden Tests. Aussehen darf dabei nicht leiden (Bilder daneben legen).
+
+### I · `planer/entwuerfe` – fertige Gärten, die auf jedes Grundstück passen (Ordner `entwuerfe/`, dazu `grund_ideen.js` und seine Tests)
+
+Das Regal „Gärten“ setzt fertige Gärten auf die Grenze des Pakets (`grund_ideen.js` füttert den Generator `gbau/gb_ideen*.js`). Ziel: Fünf sehr verschiedene erfundene Grundstücke (Reihenhausgarten 6 × 28 m, steiler Hang, großer Hof, L-Form mit Teich, Kleingarten 300 m²) bekommen je alle Vorschläge, ohne Fehler des Beraters, nichts schwebt oder steckt im Haus, Terrasse an der Tür,
+Sitzplatz in der Abendsonne, Wege vom Tor zu den Türen, Rücksicht auf vorhandene Bäume. Rechentest über 30 zufällige Grundstücke, Bilder von jedem Vorschlag. Bekannt: Der Berater meldet an einspringenden Ecken Falsches.
+
+### J · `planer/fotos` – eigene Fotos als Vergleich (Ordner `fotos/`)
+
+Foto hineinziehen, im Plan antippen, wo es aufgenommen ist und wohin es schaut (wenn das Foto es weiß: vorbelegt), die 3D-Kamera steht dann genauso; Schieber zwischen Foto und Plan, „vorher und nachher“ als Bild speichern. Feinabgleich mit drei gezogenen Punkten. Fotos bleiben im Browser (IndexedDB `gp-fotos`), in die Datei nur auf Wunsch und klein. Nie Fotos ins Repo: Tests nehmen
+Bilder, die das Programm selbst gezeichnet hat.
+
+### K · `planer/formen` – den Boden formen (Ordner `formen/`)
+
+Terrasse in den Hang, Böschung, Hügel, Mulde, ebene Fläche, Stützmauer mit Höhe, Aushub in m³. Es gibt schon `gbau/gb_gelaende*.js`; prüfen, was davon auf dem echten Gelände des Pakets (`GELAENDE`) stimmt, und den Rest richten: Alles, was auf dem Boden steht, geht mit, im Plan sieht man Höhenlinien und Schnitt, Rückgängig, je Entwurf eigene Erdarbeiten.
+
+### L · `planer/englisch` – zweite Sprache (Ordner `sprache/`)
+
+Deutsch bleibt die Grundsprache, der deutsche Satz ist der Schlüssel. Für das große Programm ein Schritt im Bauen, der alle sichtbaren Sätze der Kopie sammelt und durch eine Tabelle schickt (nichts in `viz3/src` ändern), Umschalter, englische Tabelle: zuerst die kleine Seite, Kopfzeile, Regale, Werkzeuge, Pflanzen (botanisch richtig), dann der Rest. Test: auf dem Hauptweg steht
+kein deutsches Wort. Maße und Währung nach Land.
+
+### M · `planer/pruefer` – als neuer Mensch durch alles gehen (nur Tests, eigene Nahtliste, `docs/planer/pruefer.md`)
+
+Geht den ganzen Weg wie jemand, der die App zum ersten Mal sieht, an zehn öffentlichen Orten in zehn Ländern und mit den drei Beispielen: jedes Regal, jedes Werkzeug, bauen, verschieben, Rückgängig, schließen und wieder öffnen, teilen, Abend, Winter, „Genießen“. Sammelt Fehler mit Bild und Weg dorthin, behebt kleine selbst, gibt große an das passende Paket. Schreibt danach die
+Kurzhilfe in der App.
 
 ## Was der Haupt-Thread selbst macht
 

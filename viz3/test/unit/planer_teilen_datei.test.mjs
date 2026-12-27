@@ -67,7 +67,7 @@ test('what is no garden is said in a sentence', async () => {
     ['[1,2]', /keine Garten-Datei/],
     ['{"v":1}', /Ort/],
     ['{"v":1,"art":"gaerten","gaerten":[]}', /keine Garten-Datei/],
-    ['{"art":"pavillon-ratscher-entwurf","v":1,"entwuerfe":[]}', /Ratscher/],
+    ['{"art":"pavillon-ratscher-entwurf","v":1,"entwuerfe":[]}', /kein ganzer Garten.*Aus Datei laden/],
     [JSON.stringify({ ...bsp('eben'), v: 7 }), /neueren Fassung/],
     ['['.repeat(200000), /keine Garten-Datei/],
     [`{"v":1,"x":${'['.repeat(5000)}${']'.repeat(5000)}}`, /keine Garten-Datei/],

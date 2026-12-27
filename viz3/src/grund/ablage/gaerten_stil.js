@@ -12,6 +12,7 @@ export const GAERTENSTIL = `
 .gp-gaerten :is(button,input,a):focus-visible{outline:2px solid var(--a);outline-offset:2px}
 .gp-kopf{display:flex;align-items:center;gap:10px;margin-bottom:16px}
 .gp-kopf h2{flex:1;font:700 25px/1.15 var(--f-display,"Zen Kaku Gothic New",system-ui,"Segoe UI",sans-serif);letter-spacing:-.01em}
+@media (max-width:560px){.gp-kopf{flex-wrap:wrap}.gp-kopf h2{flex-basis:100%}}
 .gp-knopf{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border:1px solid var(--r);border-radius:9px;background:var(--f);font-weight:500!important;white-space:nowrap}
 .gp-knopf:hover{border-color:var(--l)}
 .gp-knopf.pri{background:var(--t);border-color:var(--t);color:var(--p)!important}
