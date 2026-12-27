@@ -182,8 +182,10 @@ export const ENTWPRUEF = (() => {
             (WEG.has(v.it.typ)
               ? inP(p, v.P) || rand(p[0], p[1], v.P) < 0.7
               : !WEICH.has(v.it.typ) && !BODEN.has(v.it.typ) && !(v.it.typ === 'ding' && v.B.foot.hx < 0.3)
-                ? inP(p, v.P) || rand(p[0], p[1], v.P) < 1.9
-                : (v.it.typ === 'gemuese' || v.it.o.pflanzung === 'gemuese') && rand(p[0], p[1], v.P) < 1)
+                ? inP(p, v.P) || rand(p[0], p[1], v.P) < 2.5
+                : /^(gemuese|rasen-frei|rasen)$/.test(v.it.typ) || v.it.o.pflanzung === 'gemuese'
+                  ? rand(p[0], p[1], v.P) < 1
+                  : false)
         );
         if (!an) sag('ende', `ein Weg (${(b * 1).toFixed(1)} m breit, ${GBFORM.laenge(w).toFixed(0)} m lang) endet im Gras bei ${p.map(v => v.toFixed(1))}`, i);
       }

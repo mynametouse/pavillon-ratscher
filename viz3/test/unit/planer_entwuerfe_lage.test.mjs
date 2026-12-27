@@ -12,10 +12,9 @@ test('five properties: row of houses, slope, farmyard, L with a pond, allotment'
 test('the first door is the one from the main house into the garden, not that of a shed or a garage', () => {
   for (const n of NAMEN) {
     const p = grundstueck(n),
-      [t] = ideenOrt(p).doors,
-      haupt = p.bestand.filter(d => d.typ === 'haus').sort((a, b) => Math.abs(GRUND.inhalt(b.grundriss)) - Math.abs(GRUND.inhalt(a.grundriss)));
+      [t] = ideenOrt(p).doors;
     assert.equal(p.bestand.find(d => d.id === t.key).funktion, n === 'klein' ? 'laube' : 'wohnhaus', `${n}: ${t.key}`);
-    if (n === 'reihe') assert.ok(t.y > haupt[0].grundriss[2][1] - 0.5, 'the row house: on the garden side');
+    if (n === 'reihe') assert.equal(t.y, 1.5, 'the row house: at its back, where the garden is, not at the street');
     assert.ok(Number.isFinite(t.az), n + ': where it looks');
   }
 });
