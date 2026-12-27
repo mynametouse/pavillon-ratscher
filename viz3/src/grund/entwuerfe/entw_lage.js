@@ -5,7 +5,10 @@
 //   ENTWLAGE.boden(p)   the heights round the property where it is not level, else null: { x0, y0, schritt, nx, ny, z: [cm …] }
 //   ENTWLAGE.rang(d)    which house is the house: 0 one lives in, 1 an arbour, 2 a garden house, 3 what else stands there
 //   ENTWLAGE.sortiert(doors, p)   the doors in the order a garden asks for them: first the one through which one steps out into the garden
+//   ENTWLAGE.recht(db, land)      the plant data with the distances to the border of that state (klima/recht.js) where they are stricter than the general ones
+//   ENTWLAGE.bach(p)              (x, y) → metres to the bank of the nearest brook, ditch or river; a pond has no protected strip and no wet meadow round it
 //   ENTWLAGE.hoehe(site)          (x, y) → metres, of boden (0 everywhere on level ground)      ENTWLAGE.hang(L, site)   how steep each cell of the generator's raster is
+import { RECHT } from '../klima/recht.js';
 import { GBFORM } from '../../gbau/gb_form.js';
 export const ENTWLAGE = (() => {
   const HART = new Set(['terrasse', 'hof', 'parkplatz', 'stellplatz']),
@@ -42,7 +45,8 @@ export const ENTWLAGE = (() => {
         q = (m, n) => G.z[Math.min(G.ny - 1, n) * G.nx + Math.min(G.nx - 1, m)] || 0;
       return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b;
     };
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) z.push(Math.round(hoch(x0 + i * schritt, y0 + j * schritt)));
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) z.push(Math.round(hoch(x0 + i * schritt, y0 + j * schritt)));
     let steil = 0;
     for (let j = 0; j + 1 < ny; j++)
       for (let i = 0; i + 1 < nx; i++) {
@@ -63,7 +67,9 @@ export const ENTWLAGE = (() => {
         a = u - i,
         b = v - j,
         k = j * G.nx + i;
-      return ((G.z[k] * (1 - a) + G.z[k + 1] * a) * (1 - b) + (G.z[k + G.nx] * (1 - a) + G.z[k + G.nx + 1] * a) * b) / 100;
+      return (
+        ((G.z[k] * (1 - a) + G.z[k + 1] * a) * (1 - b) + (G.z[k + G.nx] * (1 - a) + G.z[k + G.nx + 1] * a) * b) / 100
+      );
     };
   };
   // how steep it is in each cell of the generator's raster (metres of height per metre)
@@ -112,5 +118,40 @@ export const ENTWLAGE = (() => {
       .sort((a, b) => a.w - b.w || a.i - b.i)
       .map(q => q.d);
   }
-  return { belag, wege, boden, hoehe, hang, rang, sortiert };
+  // the plant data with the distances to the border that the law of the plot's own state asks for; where the general rule is stricter it stays, so no adviser has anything against it
+  const RECHTE = new WeakMap(),
+    HOCH = { 'baum-sehr-stark': 20, 'baum-stark': 14, 'baum-uebrige': 8, 'walnuss-saemling': 14, 'obst-stark': 7, 'obst-schwach': 4.5, 'strauch-stark': 4, 'strauch-uebrige': 2 }; // prettier-ignore
+  function recht(db, land) {
+    if (!db || !db.legal || !land) return db;
+    let M = RECHTE.get(db);
+    if (!M) RECHTE.set(db, (M = new Map()));
+    if (!M.has(land)) {
+      const legal = new Map();
+      for (const [id, g] of db.legal) {
+        const a = RECHT.abstand(land, id, { hoehe: HOCH[id] || 2 });
+        legal.set(id, a && a.m > (g.abstand_m || 0) ? { ...g, abstand_m: a.m, paragraf: a.paragraf } : g);
+      }
+      M.set(land, { ...db, legal });
+    }
+    return M.get(land);
+  }
+  function bach(p) {
+    const W = [...p.bestand.filter(d => d.typ === 'wasser'), ...((p.umgebung || {}).wasser || [])],
+      L = W.filter(w => w.linie).map(w => ({ L: w.linie, b: (w.breite || 1) / 2 })),
+      U = W.filter(w => w.umriss && /^(bach|graben|fluss|kanal)$/.test(w.art || '')).map(w => w.umriss);
+    return (x, y) => {
+      let d = 1e5;
+      for (const q of L)
+        for (let i = 1; i < q.L.length; i++) {
+          const a = q.L[i - 1],
+            ux = q.L[i][0] - a[0],
+            uy = q.L[i][1] - a[1],
+            t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1)));
+          d = Math.min(d, Math.max(0, Math.hypot(x - a[0] - t * ux, y - a[1] - t * uy) - q.b));
+        }
+      for (const P of U) d = Math.min(d, GBFORM.drin(P, x, y) ? 0 : GBFORM.abstand(P, x, y));
+      return d;
+    };
+  }
+  return { belag, wege, boden, hoehe, hang, rang, sortiert, recht, bach };
 })();

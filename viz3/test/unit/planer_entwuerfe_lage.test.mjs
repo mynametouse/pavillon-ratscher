@@ -2,7 +2,7 @@
 // ground is not level – on five invented properties that could not be more different
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ENTWMUSTER, GBIDEEN, GBREGELN, GRUND, grundstueck, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
+import { ENTWLAGE, ENTWMUSTER, GBIDEEN, GBREGELN, GRUND, grundstueck, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
 const NAMEN = Object.keys(ENTWMUSTER.ORTE);
 
 test('five properties: row of houses, slope, farmyard, L with a pond, allotment', () => {
@@ -49,4 +49,11 @@ test('all of it may be sent to the worker', () => {
     const s = ideenOrt(grundstueck(n));
     assert.deepEqual(structuredClone(s), s, n);
   }
+});
+test('a brook is near where a brook runs; a pond is none', () => {
+  const p = grundstueck('teich'),
+    b = { id: 'w9', typ: 'wasser', art: 'bach', linie: [[-30, 10], [30, 10]], breite: 2 }; // prettier-ignore
+  assert.ok(ENTWLAGE.bach(p)(-6, -8) > 1000, 'the pond');
+  assert.equal(ENTWLAGE.bach({ ...p, umgebung: { ...p.umgebung, wasser: [b] } })(0, 5), 4);
+  assert.equal(ENTWLAGE.bach({ ...p, bestand: [...p.bestand, b] })(0, 10.5), 0);
 });

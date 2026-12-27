@@ -51,12 +51,13 @@ export function grundstueck(name) {
 }
 // what is wrong with a garden on its property: nothing, as it should be
 export function urteil(idee, site) {
+  const db = ENTWLAGE.recht(DB, site.land);
   return ENTWPRUEF.pruefe(idee, site, {
     bau: GBIDEEN.bau,
-    db: DB,
+    db,
     dinge: GGDATEN,
     L: GBIDEEN.lies(site),
     hoehe: ENTWHANG.mit(idee.eben || [], ENTWLAGE.hoehe(site)),
-    berater: GBIDEEN.pruefe(idee, site, DB, {}),
+    berater: GBIDEEN.pruefe(idee, site, db, {}),
   });
 }

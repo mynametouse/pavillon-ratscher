@@ -2,7 +2,10 @@
 (viz3/src/grund/grund_ideen.js). The recipes themselves stay as they are; what is new stands in viz3/src/grund/entwuerfe/."""
 TEXT = {
     'gbau/gb_ideen.js': [
-        ("import { GBIDNATUR } from './gb_ideen_natur.js';\n", "import { GBIDNATUR } from './gb_ideen_natur.js';\nimport { ENTWLAGE } from '../grund/entwuerfe/entw_lage.js';\nimport { ENTWHANG } from '../grund/entwuerfe/entw_hang.js';\nimport { ENTWWAHL } from '../grund/entwuerfe/entw_wahl.js';\n"),
+        ("import { GBIDNATUR } from './gb_ideen_natur.js';\n", "import { GBIDNATUR } from './gb_ideen_natur.js';\nimport { ENTWLAGE } from '../grund/entwuerfe/entw_lage.js';\nimport { ENTWHANG } from '../grund/entwuerfe/entw_hang.js';\nimport { ENTWWAHL } from '../grund/entwuerfe/entw_wahl.js';\nimport { ENTWWORTE } from '../grund/entwuerfe/entw_worte.js';\nENTWWORTE.karten([...GBIDAT.GAERTEN, ...GBIDAT.GESTALT]);\n"),
+        ("${dl > 20 ? ', ' + de(dl, 0) + ' m vom Feldweg' : ''}", "${dl > 20 ? ', ' + de(dl, 0) + (L.site.belag ? ' m von der Straße' : ' m vom Feldweg') : ''}"),
+        # its text says what is there, not what one garden had
+        ("      text: (G ? G.text + ' ' : '') + saetze", "      text: (G ? (W.L.site.belag ? ENTWWORTE.anfang(G.id, W) : G.text) + ' ' : '') + saetze"),
         # on a slope the flatter place is the better one, and what stands gets level ground
         ("    sonne(L, site);\n    L.tor", "    sonne(L, site);\n    if (site.boden) L.hang = ENTWLAGE.hang(L, site);\n    L.tor"),
         ("          const w = q.wert ? q.wert(x, y, az, k) : 0;\n", "          const w = (q.wert ? q.wert(x, y, az, k) : 0) - (L.hang ? 5 * L.hang[k] : 0);\n"),
@@ -14,7 +17,7 @@ TEXT = {
       site = opt.site || q.site,
       db = opt.db || q.db || null;
     if (!opt.gestalt || opt.roh || !site || !site.belag) return yield* lauf1(opt);
-    return yield* ENTWWAHL.lauf({ ...opt, site, db }, { lauf: lauf1, lies, bau, pruefe, summe, dinge: () => dinge, uhr: opt.uhr || (() => (typeof performance !== 'undefined' ? performance.now() : 0)) });
+    return yield* ENTWWAHL.lauf({ ...opt, site, db: ENTWLAGE.recht(db, site.land) }, { lauf: lauf1, lies, bau, pruefe, summe, dinge: () => dinge, uhr: opt.uhr || (() => (typeof performance !== 'undefined' ? performance.now() : 0)) });
   }
   function* lauf1(opt = {}) {
 """),
@@ -62,6 +65,59 @@ TEXT = {
         ("        return E.klar(p[0], p[1]) >= o.b / 2 + 0.25 && k >= 0", "        if (L.site.wege && feld(W, 'dWeg', p[0], p[1]) < 1.1 + o.b / 2) return false;\n        return E.klar(p[0], p[1]) >= o.b / 2 + 0.25 && k >= 0"),
         ("  Object.assign(STUECK, Z2.STUECK, Z3.STUECK, Z4.STUECK, Z5.STUECK);\n  return {\n",
          "  Object.assign(STUECK, Z2.STUECK, Z3.STUECK, Z4.STUECK, Z5.STUECK);\n  const EW = ENTWSTUECKE(Object.assign(X2, { weg, zweig, haltFrei }));\n  for (const [k, f] of Object.entries(EW.STUECK)) STUECK[k] = f(STUECK[k]);\n  return {\n    EW,\n"),
+    ],
+    # an inward corner of the border may cut into the free place before a door while its four corners are all inside
+    'gbau/gb_regeln.js': [
+        ("        if (site && site.boundary && dz.some(p => !inP(p, site.boundary)))\n", "        if (site && site.boundary && !ganzIn(dz, site.boundary))\n"),
+    ],
+    'gbau/gb_ideen_natur3.js': [
+        ("    satz(W, 5, `Am Abend führen ${de(out.length, 0)} Lichter vom Tor an den Platz.`);\n", "    satz(W, 5, W.L.site.belag ? (out.length > 1 ? `Am Abend zeigen ${de(out.length, 0)} Lichter den Weg.` : 'Am Abend zeigt ein Licht den Weg.') : `Am Abend führen ${de(out.length, 0)} Lichter vom Tor an den Platz.`);\n"),
+    ],
+    # the shelf „Ideen“: every garden as a plan on one's own plot, drawn one after the other once the shelf is open
+    'gg/gg_fertig.js': [
+        ("        : `<img class=\"gg-ideen-skizze\" src=\"${DIR}${esc(g.id)}.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\">`;\n",
+         "        : (LEER = LEER && LEER.site === GGIDEEN.site0() ? LEER : { site: GGIDEEN.site0(), svg: GBIDEEN.skizze({ items: [], pflanzen: [] }, GGIDEEN.site0(), { b: 300, quer: true }) }).svg;\n"),
+        ("  const bild = g => {\n", """  let LEER = null, // the plot without a garden: until its plan is drawn
+    vorne = false;
+  const frisch = g => (DA.get(g.id) || {}).site === GGIDEEN.site0();
+  // are all gardens drawn for the plot of now? if not they are drawn, one after the other in the worker, each card as soon as its plan is there
+  function vor() {
+    if (LISTE.every(g => frisch(g) || KLAPPT_NICHT.has(g.id))) return true;
+    if (!vorne) {
+      vorne = true;
+      (async () => {
+        for (const g of LISTE) {
+          if (frisch(g) || KLAPPT_NICHT.has(g.id)) continue;
+          try {
+            if (!(await idee(g.id))) KLAPPT_NICHT.add(g.id);
+          } catch (e) {
+            console.warn('GGFERTIG: Vorschau', g.id, e);
+            KLAPPT_NICHT.add(g.id);
+          }
+          neu();
+        }
+      })().finally(() => {
+        vorne = false;
+        neu();
+      });
+    }
+    return false;
+  }
+  const KLAPPT_NICHT = new Set();
+  const bild = g => {
+"""),
+        # (the shelf is the first thing one sees: its plans come a few seconds after the garden, beside the page)
+        ("  const karten = () =>\n    LISTE.map(g => ({\n", "  let bald = 0;\n  const karten = () =>\n    (bald || (bald = setTimeout(vor, 4000))) &&\n    LISTE.map(g => ({\n"),
+        ("    kopf,\n    klick,\n    get stand() {\n", "    kopf,\n    klick,\n    vor,\n    get stand() {\n"),
+    ],
+    'gg/gg_ideen.js': [
+        ("    } else if (!R.stile && !R.stileLaeuft) stileZeichnen();\n    else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();\n",
+         "    } else if (window.GGFERTIG && !window.GGFERTIG.vor()) {\n    } else if (!R.stile && !R.stileLaeuft) stileZeichnen();\n"),
+    ],
+    # the page's adviser: a pond is no brook
+    'gplan/gplan.js': [
+        ("      brook: S0.wasser,\n", "      brook: ENTWLAGE.bach(window.GRUNDSTUECK),\n"),
+        ("import { GBLAGE } from '../gbau/gb_lage.js';\n", "import { GBLAGE } from '../gbau/gb_lage.js';\nimport { ENTWLAGE } from '../grund/entwuerfe/entw_lage.js';\n"),
     ],
     # a finer raster for a gap beside a house
     'gbau/gb_natuerlich.js': [

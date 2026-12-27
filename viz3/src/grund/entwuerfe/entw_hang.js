@@ -13,7 +13,8 @@ export const ENTWHANG = (() => {
     r2 = v => Math.round(v * 100) / 100,
     MERK = 0.1; // a difference one does not see
   // soft things lie on the ground as it is, lines follow it
-  const WEICH = /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen)/;
+  const WEICH =
+    /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen)/;
   // an outline d metres larger all round
   function weiter(P, d) {
     const vz = F.inhalt(P) > 0 ? 1 : -1,
@@ -81,7 +82,9 @@ export const ENTWHANG = (() => {
       flaechen.push(Q);
       // the terrace lies where the steps of the door end; elsewhere as much is cut as filled
       const hier =
-        tuer === undefined ? { h: 0, stufe: 'aus' } : { h: r2(tuer - Math.min(...Q.map(p => hoehe(p[0], p[1])))), stufe: 'unten' };
+        tuer === undefined
+          ? { h: 0, stufe: 'aus' }
+          : { h: r2(tuer - Math.min(...Q.map(p => hoehe(p[0], p[1])))), stufe: 'unten' };
       // a small step is a bank of grass, a high one or one without room a dry wall
       out.push({
         typ: 'boden-eben',
@@ -118,7 +121,9 @@ export const ENTWHANG = (() => {
       (a, b) => (b.it.st === 'terrasse') - (a.it.st === 'terrasse') || Math.abs(F.inhalt(b.P)) - Math.abs(F.inhalt(a.P))
     );
     for (const u of plaetze) {
-      const dran = U.filter(v => v && !v.flach && v.gross < 2.3 && v.it.st === u.it.st && nah(v.P, u.P) && !innen(v.P, u.P)),
+      const dran = U.filter(
+          v => v && !v.flach && v.gross < 2.3 && v.it.st === u.it.st && nah(v.P, u.P) && !innen(v.P, u.P)
+        ),
         P = dran.length ? huelle([...wenig(u.P), ...dran.flatMap(v => v.P)]) : wenig(u.P);
       dazu(P, 0.35, false, u.it.st === 'terrasse' && tuer ? hoehe(tuer.ax, tuer.ay) : undefined);
     }

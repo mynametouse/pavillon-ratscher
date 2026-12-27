@@ -44,7 +44,8 @@ export const ENTWPRUEF = (() => {
       d = m && dinge && dinge.byId.get(m.d);
     return !!d && (d.nutzen || []).some(n => n.art === 'sitzen' || n.art === 'liegen');
   };
-  const tisch = it => it.typ === 'ding' && it.o && it.o.moebel && /tisch|garnitur|tafel|baumscheibe/.test(it.o.moebel[0].d);
+  const tisch = it =>
+    it.typ === 'ding' && it.o && it.o.moebel && /tisch|garnitur|tafel|baumscheibe/.test(it.o.moebel[0].d);
   // the raster over the plot: a value per cell
   function raster(site) {
     const K = kasten(site.boundary),
@@ -80,9 +81,11 @@ export const ENTWPRUEF = (() => {
           const y = y0 + (j + 0.5) * Q,
             X = [];
           for (let i = 0, l = n - 1; i < n; l = i++)
-            if (P[i][1] > y !== P[l][1] > y) X.push(((P[l][0] - P[i][0]) * (y - P[i][1])) / (P[l][1] - P[i][1]) + P[i][0]);
+            if (P[i][1] > y !== P[l][1] > y)
+              X.push(((P[l][0] - P[i][0]) * (y - P[i][1])) / (P[l][1] - P[i][1]) + P[i][0]);
           X.sort((p, q) => p - q);
-          for (let t = 0; t + 1 < X.length; t += 2) for (let i = von(X[t], x0); i <= bis(X[t + 1], x0, nx); i++) setz(i, j);
+          for (let t = 0; t + 1 < X.length; t += 2)
+            for (let i = von(X[t], x0); i <= bis(X[t + 1], x0, nx); i++) setz(i, j);
         }
       }
       if (!(pad > 0)) return;
@@ -143,13 +146,21 @@ export const ENTWPRUEF = (() => {
         G.male(P, 0, (k, x, y) => {
           if (inP([x, y], b.foot) && rand(x, y, b.foot) > (weg || HART.has(it.typ) ? 0.2 : 0.06)) n++;
         });
-        if (n * Q * Q > 0.05 && it.st !== 'anbau') sag('haus', `${it.typ} (${it.st}) steckt ${(n * Q * Q).toFixed(2)} m² in ${b.name}`, i);
+        if (n * Q * Q > 0.05 && it.st !== 'anbau')
+          sag('haus', `${it.typ} (${it.st}) steckt ${(n * Q * Q).toFixed(2)} m² in ${b.name}`, i);
       }
-      if (!GBREGELN.ganzIn(P, site.boundary) && P.some(p => !inP(p, site.boundary) && rand(p[0], p[1], site.boundary) > 0.06))
+      if (
+        !GBREGELN.ganzIn(P, site.boundary) &&
+        P.some(p => !inP(p, site.boundary) && rand(p[0], p[1], site.boundary) > 0.06)
+      )
         sag('grenze', `${it.typ} (${it.st}) ragt über die Grenze`, i);
       if (!WEICH.has(it.typ) || TEICH.has(it.typ))
         for (const t of site.trees)
-          if (inP([t[0], t[1]], P) && inP([t[0], t[1]], site.boundary) && !(it.typ === 'ding' && /baumbank|rundbank/.test(JSON.stringify(it.o.moebel || ''))))
+          if (
+            inP([t[0], t[1]], P) &&
+            inP([t[0], t[1]], site.boundary) &&
+            !(it.typ === 'ding' && /baumbank|rundbank/.test(JSON.stringify(it.o.moebel || '')))
+          )
             sag('baum', `${it.typ} (${it.st}) steht auf einem Stamm`, i);
     });
     // ---------------- what of today has a hard surface stays free ----------------
@@ -161,7 +172,8 @@ export const ENTWPRUEF = (() => {
         if (!u || !WEICH.has(u.it.typ)) return;
         let n = 0;
         G.male(u.P, 0, k => (n += da[k]));
-        if (n * Q * Q > 0.8) sag('belag', `${u.it.typ} (${u.it.st}) liegt ${(n * Q * Q).toFixed(1)} m² auf Belag von heute`, i);
+        if (n * Q * Q > 0.8)
+          sag('belag', `${u.it.typ} (${u.it.st}) liegt ${(n * Q * Q).toFixed(1)} m² auf Belag von heute`, i);
       });
     }
     const teich = U.findIndex(u => u && TEICH.has(u.it.typ));
@@ -182,7 +194,8 @@ export const ENTWPRUEF = (() => {
     G.male(site.boundary, 0, k => (frei[k] = 1));
     // (a gap of less than about 80 cm between a house and the border is no way)
     G.male([...site.boundary, site.boundary[0]], 0.25, k => (frei[k] = 0), true);
-    for (const b of [...site.buildings, ...(site.reserve || [])]) (G.male(b.foot, 0.3, k => (sperr[k] = 1)), G.male(b.foot, 0.3, k => (frei[k] = 0)));
+    for (const b of [...site.buildings, ...(site.reserve || [])])
+      (G.male(b.foot, 0.3, k => (sperr[k] = 1)), G.male(b.foot, 0.3, k => (frei[k] = 0)));
     const nah = (M, p, r) => {
         const L = [];
         for (let y = p[1] - r; y <= p[1] + r; y += Q) for (let x = p[0] - r; x <= p[0] + r; x += Q) if (Math.hypot(x - p[0], y - p[1]) <= r) { const k = G.k(x, y); if (k >= 0 && M[k]) L.push(k); } // prettier-ignore
@@ -193,13 +206,17 @@ export const ENTWPRUEF = (() => {
       T = site.doors.map(d => ({ d, da: nah(vonTor, [d.ax, d.ay], 0.8).length > 0 }));
     const gartentuer = T[0];
     // (a house from border to border: what lies behind it is reached through it, from the garden door on)
-    const hinten = gartentuer && !gartentuer.da ? flut(G, fest, nah(fest, [gartentuer.d.ax, gartentuer.d.ay], 1)) : null,
+    const hinten =
+        gartentuer && !gartentuer.da ? flut(G, fest, nah(fest, [gartentuer.d.ax, gartentuer.d.ay], 1)) : null,
       frei2 = hinten ? flut(G, frei, nah(frei, [gartentuer.d.ax, gartentuer.d.ay], 0.8)) : null;
     let offen = 0;
     for (const { d, da } of T) {
       if (d.art === 'tor') continue;
       const m = [d.x + (d.ax - d.x) * 0.5, d.y + (d.ay - d.y) * 0.5];
-      if (da ? nah(netz, m, 0.9).length : !hinten || !nah(frei2, [d.ax, d.ay], 0.8).length || nah(hinten, m, 0.9).length) continue;
+      if (
+        da ? nah(netz, m, 0.9).length : !hinten || !nah(frei2, [d.ax, d.ay], 0.8).length || nah(hinten, m, 0.9).length
+      )
+        continue;
       offen++;
       sag('weg', `kein Weg vom ${da ? 'Tor' : 'Haus'} zur Tür ${d.key}${d.art ? ' (' + d.art + ')' : ''}`);
     }
@@ -208,9 +225,14 @@ export const ENTWPRUEF = (() => {
       if (!u || u.it.typ !== 'weg-frei' || u.it.o.belag === 'gras') return; // (a mown path may lead into the meadow)
       const L = GBFORM.welt(u.it, u.it.o.f.p),
         b = u.it.o.f.b || 1;
-      for (const [z, w] of [[L[L.length - 1], L], [L[0], L.slice().reverse()]]) { // prettier-ignore
+      for (const [z, w] of [
+        [L[L.length - 1], L],
+        [L[0], L.slice().reverse()],
+      ]) {
+        // prettier-ignore
         const p = [z[0], z[1]];
-        if (rand(p[0], p[1], site.boundary) < 1.4 || site.doors.some(d => Math.hypot(d.x - p[0], d.y - p[1]) < 1.8)) continue;
+        if (rand(p[0], p[1], site.boundary) < 1.4 || site.doors.some(d => Math.hypot(d.x - p[0], d.y - p[1]) < 1.8))
+          continue;
         if (nah(hof, p, 0.9).length) continue;
         if ((site.wege || []).some(q => rand(p[0], p[1], q.L, true) < q.b / 2 + 0.9)) continue;
         // another way it runs into, or something one goes there for
@@ -226,7 +248,12 @@ export const ENTWPRUEF = (() => {
                   ? rand(p[0], p[1], v.P) < 1
                   : false)
         );
-        if (!an) sag('ende', `ein Weg (${(b * 1).toFixed(1)} m breit, ${GBFORM.laenge(w).toFixed(0)} m lang) endet im Gras bei ${p.map(v => v.toFixed(1))}`, i);
+        if (!an)
+          sag(
+            'ende',
+            `ein Weg (${(b * 1).toFixed(1)} m breit, ${GBFORM.laenge(w).toFixed(0)} m lang) endet im Gras bei ${p.map(v => v.toFixed(1))}`,
+            i
+          );
       }
     });
     // ---------------- the terrace at the door ----------------
@@ -255,16 +282,29 @@ export const ENTWPRUEF = (() => {
       best = 0;
     if (o.L) {
       const L = o.L;
-      for (let k = 0; k < L.n; k++) if (L.inn[k] && !L.blk[k] && L.dG[k] > 1 && L.dBau[k] > 0.6 && L.ab[k] > best && (!L.imGarten || L.imGarten[k])) best = L.ab[k];
+      for (let k = 0; k < L.n; k++)
+        if (L.inn[k] && !L.blk[k] && L.dG[k] > 1 && L.dBau[k] > 0.6 && L.ab[k] > best && (!L.imGarten || L.imGarten[k]))
+          best = L.ab[k];
       U.forEach(u => u && sitz(u.it, o.dinge) && (abend = Math.max(abend, L.at(L.ab, u.it.x, u.it.y))));
-      if (abend < Math.min(2.2, best * 0.6)) sag('abend', `der beste Sitzplatz hat ${abend.toFixed(1)} Stunden Abendsonne, möglich sind ${best.toFixed(1)}`);
+      if (abend < Math.min(2.2, best * 0.6))
+        sag('abend', `der beste Sitzplatz hat ${abend.toFixed(1)} Stunden Abendsonne, möglich sind ${best.toFixed(1)}`);
     }
     // ---------------- level ground ----------------
     if (o.hoehe)
       U.forEach((u, i) => {
-        if (!u || BODEN.has(u.it.typ) || WEG.has(u.it.typ) || (WEICH.has(u.it.typ) && !TEICH.has(u.it.typ) && u.it.typ !== 'gemuese')) return;
+        if (
+          !u ||
+          BODEN.has(u.it.typ) ||
+          WEG.has(u.it.typ) ||
+          (WEICH.has(u.it.typ) && !TEICH.has(u.it.typ) && u.it.typ !== 'gemuese')
+        )
+          return;
         // (lines follow the ground, an arch has four posts, and a lantern is too small to stand askew)
-        if (/^(zaun|mauer|hecke|sichtschutz|trockenmauer|rosenbogen)/.test(u.it.typ) || Math.max(u.B.foot.hx, u.B.foot.hy) < 0.45) return;
+        if (
+          /^(zaun|mauer|hecke|sichtschutz|trockenmauer|rosenbogen)/.test(u.it.typ) ||
+          Math.max(u.B.foot.hx, u.B.foot.hy) < 0.45
+        )
+          return;
         const Z = u.P.map(p => o.hoehe(p[0], p[1])),
           h = Math.max(...Z) - Math.min(...Z);
         if (h > 0.16) sag('eben', `${u.it.typ} (${u.it.st}) steht schief: ${(h * 100).toFixed(0)} cm Unterschied`, i);

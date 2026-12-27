@@ -228,10 +228,7 @@ function zufall(saat) {
   const drin = (P, x, y) => {
       let c = false;
       for (let i = 0, j = P.length - 1; i < P.length; j = i++)
-        if (
-          P[i][1] > y !== P[j][1] > y &&
-          x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]
-        )
+        if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0])
           c = !c;
       return c;
     },
@@ -315,7 +312,12 @@ function zufall(saat) {
       x = von(-w * 0.6, w * 0.6),
       y = von(-h * 0.8, 0),
       U = Array.from({ length: 9 }, (_, i) => [cm(x + r * Math.cos(i * 0.698)), cm(y + r * 0.8 * Math.sin(i * 0.698))]); // prettier-ignore
-    if (U.every(q => innen(...q) && kante(P, ...q) > 1 && H.every(Q => !drin(Q, ...q) && kante(Q, ...q) > 1.5)) && bestand.every(d => d.typ !== 'baum' || Math.hypot(d.x - x, d.y - y) > r + 1.2) && bestand.every(d => d.typ !== 'weg' || Math.abs(d.linie[0][0] - x) > r + 1)) // prettier-ignore
+    if (
+      U.every(q => innen(...q) && kante(P, ...q) > 1 && H.every(Q => !drin(Q, ...q) && kante(Q, ...q) > 1.5)) &&
+      bestand.every(d => d.typ !== 'baum' || Math.hypot(d.x - x, d.y - y) > r + 1.2) &&
+      bestand.every(d => d.typ !== 'weg' || Math.abs(d.linie[0][0] - x) > r + 1)
+    )
+      // prettier-ignore
       bestand.push({ id: 'wasser1', typ: 'wasser', art: 'teich', umriss: U });
   }
   // the whole turned by any angle, on a slope or not

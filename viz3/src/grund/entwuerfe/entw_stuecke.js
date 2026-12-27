@@ -8,7 +8,27 @@
 // X: what gb_ideen_natur.js hands to its own parts, with its ways (weg, zweig) and the loose things of gb_ideen_natur3.js (X.Z3).
 import { GBFORM } from '../../gbau/gb_form.js';
 export const ENTWSTUECKE = X => {
-  const { N, F, clamp, r1, n360, de, weit, richt, kompass, inP, satz, platz, ziel, legForm, passtForm, umwelt, weg, haltFrei, BIT } = X,
+  const {
+      N,
+      F,
+      clamp,
+      r1,
+      n360,
+      de,
+      weit,
+      richt,
+      kompass,
+      inP,
+      satz,
+      platz,
+      ziel,
+      legForm,
+      passtForm,
+      umwelt,
+      weg,
+      haltFrei,
+      BIT,
+    } = X,
     { ding, rundplatz, nimm } = X.Z3,
     r2 = p => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
   // what one finds on the terrace and at the end of the main path of each garden: the garden's own hand, also where its large pieces have no room
@@ -76,7 +96,7 @@ export const ENTWSTUECKE = X => {
       alle = [...H.wege, ...H.hof];
     for (const q of alle)
       if ((q.L ? N.randD(q.L, tor[0], tor[1], true) - q.b / 2 : N.aussen(q.poly, tor[0], tor[1])) < 1.7) an.add(q);
-    for (let n = -1; n !== an.size; ) {
+    for (let n = -1; n !== an.size;) {
       n = an.size;
       for (const q of alle) if (!an.has(q) && [...an].some(z => nah(z, q))) an.add(q);
     }
@@ -105,7 +125,17 @@ export const ENTWSTUECKE = X => {
     for (let b = 0; b < E.length; b++)
       for (const k of E[b] || []) {
         if (D[k] < b * 0.5 - 1e-6) continue;
-        for (const [q, w] of [[1, 0.5], [-1, 0.5], [L.nx, 0.5], [-L.nx, 0.5], [L.nx + 1, 0.707], [L.nx - 1, 0.707], [1 - L.nx, 0.707], [-1 - L.nx, 0.707]]) { // prettier-ignore
+        for (const [q, w] of [
+          [1, 0.5],
+          [-1, 0.5],
+          [L.nx, 0.5],
+          [-L.nx, 0.5],
+          [L.nx + 1, 0.707],
+          [L.nx - 1, 0.707],
+          [1 - L.nx, 0.707],
+          [-1 - L.nx, 0.707],
+        ]) {
+          // prettier-ignore
           const z = k + q,
             d = D[k] + w;
           if (z < 0 || z >= L.n || !L.inn[z] || L.blk[z] & zu || d >= D[z] - 1e-6) continue;
@@ -303,7 +333,12 @@ export const ENTWSTUECKE = X => {
     if (!da) da = setze(['gartenstuhl', 'holzstuhl'], stelle(0.7, 0.7, wand), R.az);
     if (dazu) {
       const m = nimm([dazu]) && X.DINGE.byId.get(dazu).mass;
-      if (m) setze([dazu], stelle(m[0] + 0.1, m[2] + 0.1, (s, v) => Math.abs(s) - 0.6 * v), R.az);
+      if (m)
+        setze(
+          [dazu],
+          stelle(m[0] + 0.1, m[2] + 0.1, (s, v) => Math.abs(s) - 0.6 * v),
+          R.az
+        );
     }
     T.sitz = da;
     if (da) {
@@ -376,7 +411,8 @@ export const ENTWSTUECKE = X => {
         if (dazu)
           for (const a of [110, 250, 130, 230, 90, 270]) {
             const u = richt(her + a);
-            if (ding(W, [dazu], m[0] + u[0] * (r + 0.1), m[1] + u[1] * (r + 0.1), m, { st: 'endplatz', spiel: 0.6 })) break;
+            if (ding(W, [dazu], m[0] + u[0] * (r + 0.1), m[1] + u[1] * (r + 0.1), m, { st: 'endplatz', spiel: 0.6 }))
+              break;
           }
         W.stuecke.push('endplatz');
         W.ende = { e, m, r, bank: b, ab: L.at(L.ab, m[0], m[1]), d: D[L.idx(c.x, c.y)] };
@@ -480,7 +516,14 @@ export const ENTWSTUECKE = X => {
         },
         A = alt.filter(k => H.an.has(k)),
         lt = g([T ? vorn(T) : [torIn(W)]], Z.m);
-      if (A.length && g(A.map(k => k.L), Z.m) < 0.55 * lt) {
+      if (
+        A.length &&
+        g(
+          A.map(k => k.L),
+          Z.m
+        ) <
+          0.55 * lt
+      ) {
         mitAlt();
         X.zweig(W, Z.m, { hof: Z.e.poly, art: 'haupt', b, max: 70, st: 'haupt' });
       } else hauptweg(W, E, b, T, Z);
@@ -647,7 +690,17 @@ export const ENTWSTUECKE = X => {
     // damp beds along the shore, a gap between them for the view
     let m2 = 0;
     const halb = S ? ((Math.atan2(S.r + 0.7, weit(rand(S.a), m)) * 180) / Math.PI) * 1.05 : 0;
-    for (const [von, bis] of S ? [[S.a + halb, S.a + halb + 95], [S.a - halb - 95, S.a - halb], [S.a + 150, S.a + 215]] : [[20, 110], [200, 290]]) // prettier-ignore
+    for (const [von, bis] of S
+      ? [
+          [S.a + halb, S.a + halb + 95],
+          [S.a - halb - 95, S.a - halb],
+          [S.a + 150, S.a + 215],
+        ]
+      : [
+          [20, 110],
+          [200, 290],
+        ])
+      // prettier-ignore
       for (const [f, tief] of [[1, 1.5], [0.8, 1.3], [0.6, 1.1]]) { // prettier-ignore
         const mi = (von + bis) / 2,
           h = ((bis - von) / 2) * f,
@@ -715,7 +768,13 @@ export const ENTWSTUECKE = X => {
         // (beside the way, its long side along it)
         const v = H ? N.bei(H.L, F.laenge(H.L) / 2).v : [0, 1],
           az = n360(kompass([0, 0], v)),
-          e = X.setz(W, typ, typ === 'sandkasten' ? { w: 1.4, d: 1.4 } : {}, { az: [az, n360(az + 90)], schritt: 0.5, nimm: 1, nahOk: 0.3, wert }, st);
+          e = X.setz(
+            W,
+            typ,
+            typ === 'sandkasten' ? { w: 1.4, d: 1.4 } : {},
+            { az: [az, n360(az + 90)], schritt: 0.5, nimm: 1, nahOk: 0.3, wert },
+            st
+          );
         if (e) da.push([e.cx, e.cy]);
         continue;
       }
@@ -772,7 +831,13 @@ export const ENTWSTUECKE = X => {
     satz(W, 6, `${gelegt.length === 1 ? 'Ein Beet zieht' : `${gelegt.length} Beete ziehen`} sich in weichen Wellen an der Grenze entlang (${de(m2, 0)} m²), die Mitte bleibt frei: So wirkt der Garten breiter, als er ist.`); // prettier-ignore
     return true;
   }
-  const NAME = { kies: 'Kiesweg', splitt: 'Splittweg', mulch: 'Weg aus Rindenmulch', platten: 'Weg aus Naturstein', bohlen: 'Bohlenweg' };
+  const NAME = {
+    kies: 'Kiesweg',
+    splitt: 'Splittweg',
+    mulch: 'Weg aus Rindenmulch',
+    platten: 'Weg aus Naturstein',
+    bohlen: 'Bohlenweg',
+  };
   const wegSatz = W =>
     W.wege && W.wege.length && W.wege[0].st === 'haupt'
       ? `Ein ${NAME[W.organ.weg.belag] || 'Weg'} schwingt ${W.terrasse ? 'von der Terrasse' : 'vom Tor'} durch den Garten bis zur Bank am Ende, schmalere Wege zweigen zu Türen und Plätzen ab (neu: ${W.wegLang} m).`
@@ -785,5 +850,20 @@ export const ENTWSTUECKE = X => {
   };
   void GBFORM;
   void r1;
-  return { heute, fern, terrasse, endplatz, zugang, rueckgrat, quellen, suche, ab, tueren, wegSatz, torIn, kleinListe, STUECK };
+  return {
+    heute,
+    fern,
+    terrasse,
+    endplatz,
+    zugang,
+    rueckgrat,
+    quellen,
+    suche,
+    ab,
+    tueren,
+    wegSatz,
+    torIn,
+    kleinListe,
+    STUECK,
+  };
 };

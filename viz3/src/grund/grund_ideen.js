@@ -122,5 +122,6 @@ export function ideenOrt(p, S = ortVon(p)) {
     belag: ENTWLAGE.belag(p),
     wege: ENTWLAGE.wege(p),
     boden: ENTWLAGE.boden(p),
+    land: (p.ort || {}).bundesland || '',
   };
 }

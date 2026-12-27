@@ -7,7 +7,20 @@ import { ENTWHANG } from './entw_hang.js';
 import { ENTWLAGE } from './entw_lage.js';
 import { ENTWPRUEF } from './entw_pruef.js';
 export const ENTWWAHL = (() => {
-  const SCHWER = { haus: 20, grenze: 20, berater: 12, terrasse: 8, weg: 8, baum: 6, leer: 6, teich: 5, abend: 4, eben: 3, belag: 2, ende: 2 },
+  const SCHWER = {
+      haus: 20,
+      grenze: 20,
+      berater: 12,
+      terrasse: 8,
+      weg: 8,
+      baum: 6,
+      leer: 6,
+      teich: 5,
+      abend: 4,
+      eben: 3,
+      belag: 2,
+      ende: 2,
+    },
     MAL = 4, // drawings at most
     ZEIT = 6000; // ms after which no new one is begun
   const last = u => u.fehler.reduce((s, f) => s + (SCHWER[f.art] || 5), 0);
@@ -30,7 +43,11 @@ export const ENTWWAHL = (() => {
       if (f.pflanze >= 0) pfl.add(f.pflanze);
       else if (!it) continue;
       else if (f.art === 'ende' || f.art === 'belag') weg.add(f.i);
-      else if ((f.art === 'eben' || f.art === 'berater' || f.art === 'baum') && it.st !== 'terrasse' && it.st !== 'endplatz') {
+      else if (
+        (f.art === 'eben' || f.art === 'berater' || f.art === 'baum') &&
+        it.st !== 'terrasse' &&
+        it.st !== 'endplatz'
+      ) {
         const B = X.bau(it.typ, it.o);
         if (it.typ === 'ding' || (B && B.facts.klein)) weg.add(f.i);
       }
