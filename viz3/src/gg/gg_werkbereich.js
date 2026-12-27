@@ -371,7 +371,13 @@ export const GGWB = (() => {
     // (what an earlier workshop has changed and this one does not touch goes back)
     E.keys = [...new Set([...Object.keys(E.best), ...((e && e.best) || [])])].filter(k => (e && (e.best || []).includes(k)) || JSON.stringify(E.best[k]) !== JSON.stringify((G.best || {})[k])); // prettier-ignore
     const Z = FWERKST.umriss(W).map(r => eck(r)),
-      R = platzMachen(meine, Z),
+      // (V53: what it sets up in the yard needs its place too: a bench stepped aside into the smoking box)
+      hof = E.items
+        .filter(it => !/^(platten|werkschuppen)$/.test(it.typ) && !it.wand)
+        .map(it => GBVOR.umriss(it))
+        .filter(u => u && !u.fl && !Z.some(z => u.P.every(p => GBREGELN.inP(p, z))))
+        .map(u => u.P),
+      R = platzMachen(meine, [...Z, ...hof]),
       pfl = pflanzen(),
       stoert = pfl.filter(q => Z.some(z => GBREGELN.inP([q.x, q.y], z)));
     Object.assign(E, { bleibt: R.bleibt, um: R.um, weg: R.weg, pfl: pfl.filter(q => !stoert.includes(q)), pflWeg: stoert }); // prettier-ignore
