@@ -172,7 +172,7 @@ export const BAULINIE = (() => {
       f = Z.ton && Z.ton.map((v, i) => v / eigen[i]);
     hinein(
       N,
-      K.P,
+      Z.form === 'schnitt' ? K.P.map(p => (p.t === 'netz' && p.m.startsWith('ln_laub:') ? T.saumlaub(p) : p)) : K.P,
       m => {
         if (m.startsWith('weg_')) return null;
         const [k, art] = m.split(':');

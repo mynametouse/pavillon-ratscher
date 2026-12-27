@@ -20,9 +20,10 @@ Ansehen: `…/planer/probe/klima.html` (ein öffentlicher Garten je Land, `?ort=
 | `passt.js` `PASST` | Pflanze gegen Ort: Frost, Sommer, Blüte, Licht, Boden, pH, Wasser, Hitze, jeder Grund mit Satz |
 | `arten_neu.js` `ARTENNEU` | 60 neue Arten in der ganzen Form von `pflanzen.json`; `mehr[id]`: giftig, heimisch, invasiv, trocken, hitze, `modell` |
 | `arten_mehr.js` `ARTENMEHR` | nur Standortwerte für Arten, die der 3D-Garten zeichnen kann, `pflanzen.json` aber nicht kennt (17 von 58) |
-| `recht.js` `RECHT` | Grenzabstände und Genehmigung je Land; Daten in `recht_pflanzen.js`, `recht_bauten.js` |
+| `recht.js` `RECHT` | Grenzabstände und Genehmigung je Land; Daten in `recht_pflanzen.js`, `recht_bauten.js`. Zahlen zum Rechnen: `hecke(land, h)`, `grenzbau(land)`, `nichtAnGrenze(…)`, `frei(land, ding, {…})` |
+| `ortsrecht.js` `ORTSRECHT` | was der Berater im 3D-Garten sagt: liest `GRUNDSTUECK.ort.bundesland` bei jedem Aufruf (Hecke, Bau an der Grenze, Genehmigung, Pflanzdaten des Landes); im Ausland kein deutsches Recht |
 
-`arten_neu.js` und `recht_*.js` sind groß (99, 64, 34 kB; gepackt 26, 12, 8): erst laden, wenn jemand Pflanzen oder Hinweise sehen will (`await import(…)`).
+`arten_neu.js` und `recht_*.js` sind groß (100, 70, 44 kB; gepackt 26, 13, 10): erst laden, wenn jemand Pflanzen oder Hinweise sehen will (`await import(…)`).
 
 ## Wie genau ist das?
 
@@ -36,9 +37,9 @@ Ansehen: `…/planer/probe/klima.html` (ein öffentlicher Garten je Land, `?ort=
 
 ## Recht: was geprüft ist, was fehlt
 
-Grenzabstände für Pflanzen: 15 Länder aus Gesetz oder Broschüre des Ministeriums (Saarland: Merkblätter zweier Gemeinden). Bremen, Hamburg und Mecklenburg-Vorpommern haben kein Nachbarrechtsgesetz. **Schleswig-Holstein ist offen** (`m: null`, `art: 'offen'`).
-Bauten: vollständig NW, NI, SN, BY, TH; Lücken in BW, HE, ST, HB, HH, BE, BB, MV, RP, SH, SL. Was fehlt, sagt „noch nicht geprüft, bitte beim Bauamt fragen“; `unsicher` im Datensatz sagt, warum. Nie eine Zahl raten.
-In `RECHT.regeln` steht für Länder ohne Zahl `abstand_m: 0`: Der Berater schweigt dann, statt Falsches zu sagen.
+Grenzabstände für Pflanzen: alle 16 Länder aus Gesetz oder Broschüre des Ministeriums (Saarland: Merkblätter zweier Gemeinden). Bremen, Hamburg und Mecklenburg-Vorpommern haben kein Nachbarrechtsgesetz (`kein: true`, `m: 0`); in Schleswig-Holstein zählt ein Drittel der Höhe (`anteil`).
+Bauten: Gartenhaus, Garage und Abstandsflächen für alle 16 Länder. Offen sind in Hamburg Terrassendach, Zaun, Mauer, Pool, Aufschüttung und Pergola, im Saarland das Terrassendach; dort steht „noch nicht geprüft, bitte beim Bauamt fragen“. Nie eine Zahl raten.
+Wo die amtliche Seite vom Programm nicht lesbar war, stammt die Zahl aus einer Abschrift (gesetze.co, haufe.de); die Quelle sagt es dann: „Abschrift (nicht amtlich)“. `unsicher` im Datensatz heißt: nicht am ganzen Gesetzestext geprüft, der Satz sagt es dazu.
 
 ## Quellen
 
@@ -57,11 +58,12 @@ In `RECHT.regeln` steht für Länder ohne Zahl `abstand_m: 0`: Der Berater schwe
 - Der Ort geht nur auf zwei Nachkommastellen (etwa 1 km) an die Dienste. `hoehe: 0` heißt „unbekannt“: Dann nimmt der Dienst seine eigene Höhe.
 - **SoilGrids macht Pause:** Laut [ISRIC](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) ist die REST-Schnittstelle abgeschaltet, ohne Termin. `BODEN.vorschlag` gibt dann `null`; die drei Fragen gehen immer. Städte sind dort weiße Flecken, deshalb fragt es bis zu zweimal daneben.
 - Open-Meteo antwortet bei zu vielen Anfragen je Minute mit 429; `NETZ` wartet und versucht es einmal neu, danach kommt die Karte (`geschaetzt: true`, `hinweis`).
-- `gplan_rules.js` schreibt „nach Thüringer Nachbarrecht“ fest in den Satz: Wer `RECHT.regeln` einsetzt, muss die Worte mit `regeln.name` ersetzen.
+- **Im 3D-Garten** hängt das Recht an der Naht `viz3/planer/naht_klima.py`: Sie ersetzt die Thüringer Sätze in `gbau/gb_regeln.js`, `gb_linie.js`, `gb_masse.js`, `gb_zonen.js`, `gb_assistent.js`, `gb_ideen*.js`, `gplan/gplan.js`, `gplan_rules.js` und gibt dem Helfer der Ideen (`grund/grund_ideen.js`) das Bundesland mit.
+- Wo ein Land den Abstand nach der Höhe staffelt, bekommt die Pflanze in den Daten eine eigene Kategorie wie `baum-stark-cm833` (nur Kleinbuchstaben, Ziffern, Striche: sonst lehnt `gplan_schema.js` die Daten ab).
 
 ## Testen
 
 ```bash
 node --no-warnings --test viz3/test/unit/planer_klima*.test.mjs
-bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_klima
+bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_klima planer_klima_3d  # die Probeseite; der Berater im 3D-Garten in Bayern
 ```

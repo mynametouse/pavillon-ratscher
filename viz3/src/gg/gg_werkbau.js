@@ -342,7 +342,7 @@ export const GGWBAU = (() => {
     return true;
   };
   // what the planner has set for the workshop
-  const KGI = { 'ws-trockenregal': 48, 'fert-oeltisch': 70, 'ws-leimtisch': 65, 'fert-leimplatz': 60, 'fert-schleifbank': 70, 'fert-raeucherkiste': 40, 'fert-palette': 90, 'ws-packtisch': 45, holzofen: 95, holzkiste: 25, 'regal-stahl': 38, 'regal-faecher': 30, werkzeugwand: 18, besen: 1, stehleiter: 9, wanduhr: 1 }; // prettier-ignore
+  const KGI = { 'ws-trockenregal': 48, 'fert-oeltisch': 70, 'ws-leimtisch': 65, 'fert-leimplatz': 60, 'fert-schleifbank': 70, 'fert-raeucherkiste': 40, 'fert-palette': 90, 'ws-packtisch': 45, holzofen: 95, holzkiste: 25, 'regal-stahl': 38, 'regal-faecher': 30, werkzeugwand: 18, besen: 1, stehleiter: 9, wanduhr: 1, ledleiste: 2.2, wandleuchte: 1.1 }; // prettier-ignore
   const NEU = { von: null, M: new Map() },
     klein = it => !/^(werkschuppen|platten)$/.test(it.typ);
   // its models are fetched one after the other: the pieces are taken when they are all there, from the finished workshop as it is shown (at most `sek` seconds)
@@ -436,6 +436,7 @@ export const GGWBAU = (() => {
         GGVOR.tor(an);
       },
       haken: Object.assign(haken, {
+        strahler: stufe !== 'einrichten', // V53: … then the lamps of the hall burn already
         boden,
         hindernis: () => [
           ...GGSCHAU.hindernis(o.id || null, o.haus, { x: P.t[0], y: P.t[1] }, new Set(o.offen ? [...o.offen, 'garage'] : [])), // prettier-ignore
@@ -698,9 +699,9 @@ export const GGWBAU = (() => {
         P = mitte(FWERKST.umriss(E.W)),
         // (what stands at its new place in the garden of this stage and has not come yet)
         zeig = L => an => GB3D.jahrSicht(an ? new Set(L.map(e => e.it.id)) : null),
-        neu = 'Ofen, Tische und Regale stehen vorn auf der freien Platte bereit.';
+        neu = 'Ofen, Leuchten, Tische und Regale stehen vorn auf der freien Platte bereit.';
       if (k === 'strom') {
-        if (Q.ofen.length) F = [umraeumen(k, 'ofen', 'Ofen aufstellen', Q.ofen, P, { offen: hallen, waende, zeig: zeig(Q.ofen), vorher: () => lasse('neu', stehend(Q.rest), [Q.umriss]), texte: OFEN })]; // prettier-ignore
+        if (Q.ofen.length) F = [umraeumen(k, 'ofen', 'Ofen und Licht', Q.ofen, P, { offen: hallen, waende, zeig: zeig(Q.ofen), vorher: () => lasse('neu', stehend(Q.rest), [Q.umriss]), texte: Object.assign({ klein: leuchten(E.licht, alt) }, OFEN) })]; // prettier-ignore
       } else {
         const T = [...Q.um, ...Q.weg];
         if (T.length) F.push(umraeumen(k, 'maschinen', 'Maschinen hineinrollen', T, P, { offen: hallen, waende, zeig: zeig(Q.rest), vorher: () => lasse('neu', stehend(Q.rest), [Q.umriss]), nachher: () => Q.weg.length && lasse('alt', Q.weg.map(e => ({ p: e.teil.netze, P: e.nach }))) })); // prettier-ignore
@@ -717,6 +718,31 @@ export const GGWBAU = (() => {
   const OFEN = {
     schwer: { titel: 'Ofen hineinrollen', was: 'Ein Blech auf den Boden, darauf den Ofen. Das Rohr geht doppelwandig durch die Wand, der Schornsteinfeger nimmt es ab, bevor das erste Feuer brennt.', achten: 'Vierzig Zentimeter Abstand zu allem, was brennt, vor der Tür fünfzig.', fehler: 'Den Ofen vor der Abnahme anheizen.', sicher: 'Einer schiebt, einer hält oben dagegen.', werkzeug: ['Rollbrett', 'Wasserwaage', 'Bohrkrone'], material: ['Bodenblech', 'Ofenrohr', 'Wanddurchführung'] }, // prettier-ignore
     tragen: { titel: 'Holzkiste daneben', was: 'Die Kiste für das Brennholz und die Reste aus der Werkstatt kommt in Griffweite.', achten: 'Neben den Ofen, nicht davor.', fehler: 'Geräucherte und geölte Reste verheizen.', werkzeug: [], material: [] }, // prettier-ignore
+  };
+  // V53: the lamps (fert/fert_licht.js) – the last thing in this stage, so that there is light for the next one
+  const leuchten = (L = [], alt) => {
+    const n = L.filter(q => q.art === 'leiste').length,
+      ZAHL = ['', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
+    return {
+      titel: 'Leuchten einhängen',
+      was: `${
+        alt
+          ? `In der Garage kommt ${n === 1 ? 'eine LED-Leiste über den Tisch' : 'über jeden Tisch eine LED-Leiste'}, unter dem Anbau hängt schon der Strahler.`
+          : `Über jeden Platz kommt eine LED-Leiste, zusammen ${ZAHL[n] || n}, und neben das Tor eine Lampe für draußen.`
+      } Zwei Haken in Sparren oder Schalung, an Draht einhängen, Stecker in den Verteiler.`,
+      achten:
+        'Längs über den Tisch, nicht hinter den Rücken: Sonst liegt der eigene Schatten auf dem Brett.' +
+        (alt ? '' : ' Über der Schleifbank hängt sie 25 cm tiefer, dort braucht man das meiste Licht.'),
+      fehler: 'Eine einzige helle Lampe in der Mitte. Dann steht man an jedem Platz vor dem Licht.',
+      sicher:
+        'Über Säge und Fräse flimmerfreie Leuchten nehmen. In flimmerndem Licht kann ein laufendes Blatt aussehen, als stünde es.',
+      werkzeug: ['Stehleiter', 'Akkuschrauber'],
+      material: [
+        n === 1 ? 'LED-Leiste, 36 W' : `${n} LED-Leisten, 36 W`,
+        `${2 * n} Schraubhaken, Draht`,
+        'Verlängerung',
+      ],
+    };
   };
   // machines, benches, shelves: a step for each handful, the heavy ones roll
   function umraeumen(stufe, id, name, L, P, o) {
