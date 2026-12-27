@@ -65,8 +65,14 @@ export const GAERTEN = (() => {
         mein = id && (await ABLAGE.lies(id));
       if (!r || lauf !== Z.gast || ab.signal.aborted) return;
       for (const d of wurzel.querySelectorAll('dialog.gp-gast')) d.close();
-      const zu = () => d.close(),
-        geh = q => () => (d.close(), oeffne(q)),
+      // the address is short again once one has decided: loading the page anew does not ask twice (but it leaves alone a link that has come meanwhile)
+      let hash = location.hash;
+      const kurz = () => {
+          if (hash && location.hash === hash) history.replaceState(history.state, '', location.pathname + location.search); // prettier-ignore
+          hash = '';
+        },
+        zu = () => (kurz(), d.close()),
+        geh = q => () => (zu(), oeffne(q)),
         nicht = knopf(T('Nicht jetzt'), { tu: 'nicht', onclick: zu });
       let L;
       if (!p)
@@ -90,8 +96,7 @@ export const GAERTEN = (() => {
       const tasten = L.pop(),
         d = fenster(...L, E('div', { class: 'gp-tasten' }, ...tasten));
       d.classList.add('gp-gast');
-      // (the address is short again; loading the page anew does not ask twice)
-      d.addEventListener('close', () => history.replaceState(history.state, '', location.pathname + location.search));
+      d.addEventListener('close', kurz);
       tasten[tasten.length - 1].focus();
     }
     async function fruehere(k) {
@@ -368,11 +373,13 @@ export const GAERTEN = (() => {
     window.addEventListener('focus', komm, o);
     window.addEventListener('pageshow', e => e.persisted && komm(), o); // („back“ shows the page as it was)
     const still = ABLAGE.hoer(() => !Z.nenne && zeichne());
-    const da = holeBeispiele().then(L => {
+    const erst = komm();
+    erst.then(empfange);
+    const da = holeBeispiele().then(async L => {
       Z.bsp = L.filter(Boolean);
+      await erst;
       return zeichne();
     });
-    komm().then(empfange);
     return {
       da, // everything is shown for the first time
       zeichne,
