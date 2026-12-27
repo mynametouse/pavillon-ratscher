@@ -552,7 +552,7 @@ export const FUNDE = (() => {
       else if (d.typ === 'weg') Z1.push(auswahl('belag', 'Belag', F.ARTEN.weg, 'weiß ich nicht'));
       else if (d.typ === 'haus') Z1.push(auswahl('dach', 'Dach', F.ARTEN.dach, d.dach && d.dach !== 'unbekannt' ? '' : 'weiß ich nicht')); // prettier-ignore
       const M = { krone: d.typ === 'baum' ? 'Krone' : 'Breite', hoehe: 'Höhe', breite: 'Breite', traufe: 'Wand', first: 'First' }; // prettier-ignore
-      for (const k in F.REGLER[d.typ]) Z1.push(regler(k, M[k]));
+      for (const k in F.REGLER[d.typ]) if (k !== 'breite' || d.linie) Z1.push(regler(k, M[k])); // (a yard-like way is an outline: it has no one width)
       const unsicher = F.unsicher(d);
       return [
         h('div', { class: 'gp-fu-titel' }, h('b', {}, unsicher ? T('{was}?', { was: titel(d) }) : titel(d)),

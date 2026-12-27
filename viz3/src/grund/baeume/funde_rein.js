@@ -3,7 +3,7 @@
 // sets it by hand. Here is the list behind the page, without page and map; funde.js shows it. A thing is one of grund_schema.js; it is never changed in place – every
 // step makes new ones, so that undoing is only putting the old list back. sicher < 0.5: „nicht sicher“; confirmed or touched by hand: sicher 1.
 //   FUNDEREIN.neu(paket) → Z
-//     Z.dinge                    what stands on the property      .aussen   what the photo shows beyond the border (to look at only)     .entfernt [{ typ, x, y }]
+//     Z.dinge                    what stands on the property      .aussen   what the photo shows and the maps know beyond the border (to look at only)     .entfernt [{ typ, x, y }]
 //     Z.finde(list)              the finder's things put in: nothing twice, nothing that was taken away, what is confirmed stays as it is
 //     Z.ding(id) .offen() .naechstes([x, y]) → id of the nearest uncertain one | null     .zaehle() → { haus, baum …, offen }
 //     Z.ja(id) .weg(id) .alle('ja' | 'weg') .setze(thing) → id .aendere(id, { art, hoehe, krone … }) .ersetze(id, thing)
@@ -23,6 +23,7 @@ import { GBBESTREIN } from '../../gbau/gb_bestand_rein.js';
 export const FUNDEREIN = (() => {
   const SICHER = 0.5, // from here on a thing counts as found
     RAND = 1, // m: a trunk that far beyond the border still counts as the property's (the photo is not that exact)
+    NAHE = 45, // m: neighbours farther away are not drawn
     zahl = Number.isFinite,
     r2 = GRUND.r2,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -346,6 +347,13 @@ export const FUNDEREIN = (() => {
       mitDing = (id, d) => ({ dinge: stand.dinge.map(q => (q.id === id ? { ...d, id } : q)) }),
       offen = () => stand.dinge.filter(unsicher);
 
+    // what the maps know around the property, as far as one sees it beside the border
+    const U = paket.umgebung || {},
+      bekannt = [
+        ...(U.haeuser || []).map(h => ({ typ: 'haus', grundriss: h.grundriss })),
+        ...(U.baeume || []).map(b => ({ typ: 'baum', x: b[0], y: b[1], krone: b[2] })),
+      ].filter(d => weit({ typ: 'flaeche', umriss: G }, mitte(d)) < NAHE);
+
     // ---------------- the finder's list ----------------
     function finde(liste) {
       // what an earlier look at the photo suggested and nobody touched makes room for this one
@@ -554,6 +562,8 @@ export const FUNDEREIN = (() => {
       n.offen = offen().length;
       return n;
     }
+    const vergeben = f => stand.dinge.some(d => pflanze(d) && gleicherBaum(d, f)),
+      draussen = () => aussen.filter(f => !pflanze(f) || !vergeben(f));
     function alsPaket() {
       const P = { ...paket, bestand: stand.dinge.filter(d => !unsicher(d)) },
         O = offen();
@@ -562,16 +572,18 @@ export const FUNDEREIN = (() => {
       if (stand.entfernt.length) P.entfernt = stand.entfernt;
       else delete P.entfernt;
       // the neighbours' trees cast their shadows, too: those that are sure go along unasked
-      const da = ((paket.umgebung && paket.umgebung.baeume) || []).slice(),
+      // (one that stands on the list, right on the border or set by hand, is not a neighbour's as well)
+      const vorher = (paket.umgebung && paket.umgebung.baeume) || [],
+        da = vorher.filter(b => !vergeben({ x: b[0], y: b[1], krone: b[2] })),
         n0 = da.length;
-      for (const f of aussen) {
+      for (const f of draussen()) {
         if (!pflanze(f) || unsicher(f)) continue;
         if (da.some(b => gleicherBaum({ x: b[0], y: b[1], krone: b[2] }, f))) continue;
         const z = [r2(f.x), r2(f.y), r1(f.krone), r1(f.hoehe ?? hoehe(f.typ, f.krone, f.art))];
         if (f.art || f.typ === 'strauch') z.push(f.art || 'strauch');
         da.push(z);
       }
-      if (da.length > n0) P.umgebung = { radius: 15, ...paket.umgebung, baeume: da };
+      if (da.length > n0 || n0 < vorher.length) P.umgebung = { radius: 15, ...paket.umgebung, baeume: da };
       return P;
     }
 
@@ -618,7 +630,11 @@ export const FUNDEREIN = (() => {
         return stand.entfernt;
       },
       get aussen() {
-        return aussen;
+        const D = draussen();
+        return [
+          ...D,
+          ...bekannt.filter(d => !pflanze(d) || (!vergeben(d) && !D.some(f => pflanze(f) && gleicherBaum(f, d)))),
+        ];
       },
     };
     return Z;

@@ -163,6 +163,33 @@ test('the packet: sure things in bestand, open ones apart, neighbours’ trees i
   assert.equal(F.neu(r).offen().length, 2);
 });
 
+test('a neighbour’s tree set by hand is there once: on the list, not in umgebung, too', () => {
+  const Z = F.neu(paket({ umgebung: { radius: 120, baeume: [[-24, 3, 6, 9], [40, 0, 5, 7]] } })); // prettier-ignore
+  Z.finde(funde());
+  const aussen = () => Z.aussen.filter(d => d.typ === 'baum').length;
+  assert.equal(aussen(), 4, 'two from the photo, two from the maps');
+  Z.setze({ typ: 'baum', x: 22.4, y: 0.3, krone: 6.5 });
+  Z.setze({ typ: 'baum', x: -24.2, y: 3.1, krone: 6 });
+  assert.equal(aussen(), 2, 'nothing pale under it');
+  const P = heil(Z.paket());
+  assert.equal(P.bestand.filter(d => d.quelle === 'hand').length, 2);
+  assert.deepEqual(P.umgebung.baeume, [[40, 0, 5, 7]]);
+  // … taken back: the neighbour’s again
+  Z.zurueck();
+  Z.zurueck();
+  assert.equal(heil(Z.paket()).umgebung.baeume.length, 3);
+});
+
+test('beyond the border one sees what the maps know there, near by, and no tree twice', () => {
+  const haus = x => ({ grundriss: [[x, 0], [x + 9, 0], [x + 9, 8], [x, 8]], traufe: 4, first: 7 }); // prettier-ignore
+  const Z = F.neu(paket({ umgebung: { radius: 120, haeuser: [haus(20), haus(90)], baeume: [[21.7, 0.2, 6, 9], [-20, 3, 4, 5], [100, 3, 4, 5]] } })); // prettier-ignore
+  Z.finde(funde());
+  const A = Z.aussen;
+  assert.deepEqual(A.map(d => d.typ).sort(), ['baum', 'baum', 'baum', 'haus']);
+  assert.equal(heil(Z.paket()).umgebung.haeuser.length, 2, 'in the packet all of them stay');
+  assert.equal(Z.treffer(24, 4, 0.3).length, 0, 'not to be chosen');
+});
+
 test('by hand: a tree, a hedge, a shed – sure at once, from hand', () => {
   const Z = F.neu(paket());
   const b = Z.setze({ typ: 'baum', x: 1.23456, y: -10, krone: 5 });
