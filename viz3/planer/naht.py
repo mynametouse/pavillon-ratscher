@@ -8,6 +8,8 @@ stands here – and when a file of the other garden changes under a patch, the p
   DAZU   modules of the planner's own (viz3/src/grund/): { name: the module it comes after }
   TEXT   { file: [(what stands there – exactly once –, what stands there instead) or (from this, up to before that – None: to the end –, what stands there instead), …] }
   SEITE  the same for the page (viz3/shell/*.html)
+  WORTE  [(files, regular expression, what stands there instead) …]   words of the other garden in the sentences of the kept modules
+  LAZY   programs beside the page (viz3/src/lazy/): bundled from the same copy into …/planer/lazy/
 """
 RAUS = [
     # the village, the town, the road, the games: not of any garden
@@ -190,6 +192,30 @@ for (const [k, v] of Object.entries({
         ('      paths: PATHS,\n', '      paths: S0.wege,\n'),
         ('      brook: (x, y) => Math.abs(STREAM.across(x, y)),\n      ditch: STREAM.WT,', '      brook: S0.wasser,\n      ditch: 0,'),
     ],
+    # where the garden lies on the earth: sun, moon, weather
+    'gplan/gplan_sun.js': [
+        ('  const LAT = 50.4991,\n    LON = 10.7692,\n', '  const hier = () => (globalThis.GRUNDSTUECK || { ort: { lat: 51, lon: 10 } }).ort,\n'),
+        ('lst = (gmst(jd) + LON) % 360,', 'lst = (gmst(jd) + hier().lon) % 360,'),
+        ('la = LAT * D2R;', 'la = hier().lat * D2R;'),
+        ('    LAT,\n    LON,\n', '    get LAT() {\n      return hier().lat;\n    },\n    get LON() {\n      return hier().lon;\n    },\n'),
+    ],
+    'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort });')],
+    'time/daynight.js': [('  const LAT = 50.4705,\n    LON = 10.7801,', '  const LAT = window.GRUNDSTUECK.ort.lat,\n    LON = window.GRUNDSTUECK.ort.lon,')],
+    'gg/gg_wochenende_rein.js': [('    LAT = 50.47, // the garden, as the weather module has it (wetter/wx_data.js)\n    LON = 10.78,', '    LAT = (globalThis.GRUNDSTUECK || { ort: { lat: 51 } }).ort.lat,\n    LON = (globalThis.GRUNDSTUECK || { ort: { lon: 10 } }).ort.lon,')],
+    # (the weather service learns the place to a tenth of a degree, about ten kilometres: nobody has to know which garden)
+    'wetter/wx_data.js': [('  const LAT = 50.4705,\n    LON = 10.7801;', '  const grob = v => Math.round(v * 10) / 10,\n    LAT = grob((globalThis.GRUNDSTUECK || { ort: { lat: 51 } }).ort.lat),\n    LON = grob((globalThis.GRUNDSTUECK || { ort: { lon: 10 } }).ort.lon);')],
+    # whole gardens at a click: laid onto the plot of the packet
+    'gg/gg_ideen.js': [
+        ("import { GBIDEEN } from '../gbau/gb_ideen.js';\n", "import { GBIDEEN } from '../gbau/gb_ideen.js';\nimport { ideenOrt } from '../grund/grund_ideen.js';\n"),
+        ('  function lies0(key) {\n', '  // natur-ideen: the ground as it is in the draft that is shown', '  function lies0(key) {\n    S0K = key;\n    return (S0 = ideenOrt(window.GRUNDSTUECK, window.SITE));\n  }\n'),
+    ],
+    'gg/gg_fertig.js': [
+        # (what a garden costs is said once it has been drawn for this plot)
+        ('      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : g.etwa;\n', '      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : [];\n    if (!da) return g.kurz;\n'),
+    ],
+    'gbau/gb_ideen.js': [
+        ("      ['bungalow', 'am Bungalow'],\n", '    ];\n    const used', "      ...(L.site.buildings || []).map(b => [b.key, (b.g === 'f' ? 'an der ' : 'am ') + b.name]),\n"),
+    ],
 }
 SEITE = {
     # the picture while it loads is one of the other garden: the plain colours behind it do
@@ -197,3 +223,9 @@ SEITE = {
 }
 # parts of the page the planner does without: the pictures, the film and the panoramas of the other garden
 SEITE_OHNE = ['panel_pano.html', 'panel_film.html', 'panel_gallery.html', 'notes.html']
+WORTE = [
+    ('gbau/gb_ideen*.js', r'm vom Bungalow', 'm vom Haus'),
+    ('gbau/gb_ideen_gaerten.js', r"^    hier: '.*',$", "    hier: '',"),
+    ('gg/gg_fertig.js', r'title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben\. ', 'title="'),
+]
+LAZY = ['entwurf', 'stauden', 'roboter']
