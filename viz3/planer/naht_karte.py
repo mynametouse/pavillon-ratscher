@@ -8,6 +8,7 @@ TEXT = {
           vec2 goIn = step( vec2( 0.0 ), gou ) * step( gou, vec2( 1.0 ) );   // (beyond the picture its edge would be drawn on and on)
           float gKeep = 1.0 - texture2D( uGeoTex, gou ).a * goIn.x * goIn.y;
 ''')],
+    # how far one can step back: until the whole property and the street round it are seen, however large it is (the other garden: 70 m from above, a plan of 170 m)
     'gg/gg_luftbild.js': [
         ("import { GGORD } from './gg_ordnung.js';\n", "import { GGORD } from './gg_ordnung.js';\nimport { LUFTWELT } from '../grund/welt/luftbild.js';\n"),
         ('  const X0 = -64,\n    X1 = 64,\n    Y0 = -60,\n    Y1 = 68;\n', '  const { x0: X0, x1: X1, y0: Y0, y1: Y1 } = LUFTWELT.kasten;\n'),
@@ -54,7 +55,21 @@ TEXT = {
     # (a property may be longer than the other garden)
     'garden/site_lage.js': [('      P.length <= 200 &&\n', '      P.length <= 2000 &&\n'), ('Math.abs(v) < 150)', 'Math.abs(v) < 1500)')],
     # the houses of the packet are things of today (grund/welt/haeuser.js): chosen like one, one card each on the shelf „Heute“, those next door none
-    'gg/gg_rahmen.js': [("      if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);", "      if (b) waehle(window.HEUTE.has(b.key) ? 'heute' : 'bestand', b.key);")],
+    # and the frame shows this property when it shows all of it (there stood the box of the other garden; the plan and the bird's eye: naht_pruefer.py)
+    'gg/gg_rahmen.js': [
+        ('  function planRahmen() {\n', '''  const grund = () => {
+    const g = (window.GBLAGE && window.GBLAGE.garten) || window.GRUNDSTUECK.grenze;
+    return [0, 1].map(k => g.map(p => p[k])).map(L => [Math.min(...L), Math.max(...L)]);
+  };
+  function planRahmen() {
+'''),
+        ('  const GANZ = [...LAGE.nach(2, -4), 1, 68, 38, LAGE.az(250)];\n', '''  const GANZ = (([a, b], [c, d]) => {
+    const x = (a + b) / 2,
+      y = (c + d) / 2;
+    return [x, y, (KERN.ground(x, y) || 0) + 1, Math.max(68, 1.55 * Math.max(b - a, d - c)), 38, 250];
+  })(...grund());
+'''),
+       ("      if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);", "      if (b) waehle(window.HEUTE.has(b.key) ? 'heute' : 'bestand', b.key);")],
     'gg/gg_bibliothek.js': [
         ('        if (seen.has(b.key)) continue;\n', '        if (seen.has(b.key) || b.nachbar || window.HEUTE.has(b.key)) continue;\n'),
         ("gruppe: nb ? 'Nachbarn' : 'Kleines von heute',", "gruppe: nb ? 'Nachbarn' : d.art === 'haus' ? 'Gebäude' : 'Kleines von heute',"),

@@ -3,6 +3,7 @@
 //   BAUHAUS.netz(haus, H) → bag (bau_netz.js)
 //   BAUHAUS.angebaut(haus, H) → the sides of its outline that touch another house at least as high as its eaves: no overhang, no gutter, no window there
 //   BAUHAUS.offen(haus) → true for a roof on posts: one walks through
+//   BAUHAUS.stadt(packet) → true where the houses stand as close as in an old town
 //   BAUHAUS.fuss(haus, H) → the height all heights of the house count from (traufe, first, flaechen): the ground in the middle of its outline
 import { BAUNETZ } from './bau_netz.js';
 import { BAUDACH } from './bau_dach.js';
@@ -62,10 +63,16 @@ export const BAUHAUS = (() => {
         return { P, hoch, K: [Math.min(...x) - 1, Math.max(...x) + 1, Math.min(...y) - 1, Math.max(...y) + 1] };
       });
       A.n = (p.bestand || []).length;
+      // built up as densely as an old town: a quarter of the ground and more is under roofs (a suburb: a tenth)
+      const M = A.map(h => mitte(h.P)),
+        m = [0, 1].map(k => M.reduce((s, q) => s + q[k], 0) / (M.length || 1)),
+        r = Math.max(0, ...M.map(q => Math.hypot(q[0] - m[0], q[1] - m[1]))) + 8;
+      A.stadt = A.length > 24 && A.reduce((s, h) => s + BAULOOK.inhalt(h.P), 0) > 0.25 * Math.PI * r * r;
       alle.set(p, A);
     }
     return A;
   }
+  const stadt = p => !!p && haeuser(p).stadt;
   function angebaut(d, H, P = rein(d.grundriss)) {
     if (!H.paket) return [];
     const x = P.map(q => q[0]),
@@ -168,7 +175,7 @@ export const BAUHAUS = (() => {
   function netz(d, H) {
     const N = BAUNETZ.neu(),
       P = rein(d.grundriss),
-      L = BAULOOK.von({ ...d, grundriss: P }, { land: H.land, fern: !!H.fern }),
+      L = BAULOOK.von({ ...d, grundriss: P }, { land: H.land, fern: !!H.fern, stadt: stadt(H.paket) }),
       z0 = fuss(d, H),
       an = angebaut(d, H, P),
       D = BAUDACH.neu({ ...d, grundriss: P, angebaut: an }, L);
@@ -197,7 +204,8 @@ export const BAUHAUS = (() => {
       }
     const W = BAUWAND.baue(N, { ...wand, P, oben: D.oben, angebaut: an });
     N.daten.tueren = tueren(W, z0);
+    if (W.O.some(o => o.schaufenster)) N.daten.laden = true;
     return N;
   }
-  return { netz, fuss, offen, angebaut, rein, mitte, STOFFE };
+  return { netz, fuss, offen, stadt, angebaut, rein, mitte, STOFFE };
 })();

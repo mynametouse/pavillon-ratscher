@@ -15,6 +15,7 @@ with lib.browser() as b:
         w = s['warten']; ck(f'{name}: the first picture waits for at most {g["warten"]} MB', w['mb'] <= g['warten'], f"{w['mb']} MB: " + ', '.join(f'{k} {n}' for k, n in w['groesste'][:16]))
         ck(f'{name}: at most {g["programme"]} shader programs for the first picture', s['programme'] <= g['programme'], str(s['programme']))
         ck(f'{name}: at most {g["karte"]} MB of pictures on the graphics card', s['karteGanz']['texturen'] <= g['karte'], str(s['karteGanz']['texturen']))
+        ck(f'{name}: the ground is painted with at most 70000 single strokes and no blur over the whole sheet', s['striche'] <= 70000 and s['weich'] <= 5, str([s['striche'], s['weich']]))
         for k, o in m['orte'].items(): ck(f'{name}, {k}: at most {g["aufrufe"]} draw calls and {g["dreiecke"]} million triangles a picture', o and o['aufrufe'] <= g['aufrufe'] and o['dreiecke'] <= g['dreiecke'] * 1e6, str(o and [o['aufrufe'], o['dreiecke']]))
         # what came after the first picture is there: no surface that is seen still wears a stand-in
         ohne = pg.evaluate("""() => { const L = new Set(); GAME.scene.traverseVisible(o => { for (const m of o.material ? [o.material].flat() : []) for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {

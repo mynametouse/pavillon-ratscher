@@ -228,6 +228,76 @@ test('uses in words and codes of the official data', () => {
   assert.equal(a('Wohngebäude', { grundriss: rechteck(24, 12), traufe: 9 }), 'mehrfamilienhaus');
 });
 
+test('trade and industry: a hall is a hall, but a tall house is a house, and in an old town every steep roof is one', () => {
+  const a = (o, stadt) => BAULOOK.art({ grundriss: rechteck(12, 12), traufe: 5.6, first: 10.5, dach: 'sattel', funktion: 'gewerbe', ...o }, stadt); // prettier-ignore
+  assert.equal(a({ traufe: 9, first: 15 }), 'wohnhaus');
+  assert.equal(a({ traufe: 9.2, first: 15, grundriss: rechteck(18, 14) }), 'mehrfamilienhaus');
+  assert.equal(a({ traufe: 9, first: 9, dach: 'flach' }), 'wohnhaus');
+  assert.equal(a({ grundriss: rechteck(8, 9) }), 'wohnhaus', 'narrow and tall: no barn');
+  assert.equal(a({}), 'scheune', 'in a village');
+  assert.equal(a({}, true), 'wohnhaus', 'in a town');
+  assert.equal(a({ grundriss: rechteck(8, 9), traufe: 3.2, first: 6.4 }, true), 'scheune', 'low, in a yard');
+  for (const stadt of [false, true]) {
+    const gross = stadt ? 'oeffentlich' : 'gewerbe'; // (a department store, a bank)
+    assert.equal(a({ funktion: 'Lagerhalle', traufe: 9 }, stadt), 'gewerbe');
+    assert.equal(a({ grundriss: rechteck(40, 20), traufe: 6, first: 6, dach: 'flach' }, stadt), gross);
+    assert.equal(a({ grundriss: rechteck(40, 20), traufe: 6, first: 8.2 }, stadt), gross, 'a flat pitch over a hall');
+    assert.equal(a({ grundriss: rechteck(60, 40), traufe: 9, first: 9, dach: 'flach' }, stadt), gross);
+    assert.equal(
+      a({ grundriss: rechteck(40, 20), traufe: 4, first: 4, dach: 'flach' }, stadt),
+      'gewerbe',
+      'low: a market'
+    );
+    assert.equal(a({ grundriss: rechteck(6, 4), traufe: 2.4, first: 2.4, dach: 'flach' }, stadt), 'schuppen');
+  }
+});
+
+test('an old town is old: most of its steep roofs stand on old houses, in the timber-framing states every fourth or so is timber-framed', () => {
+  const zahl = (land, stadt) => {
+    const L = Array.from({ length: 300 }, (_, i) => BAULOOK.von({ grundriss: rechteck(10, 11, i * 17, 3), traufe: 7.4, first: 13, dach: 'sattel', funktion: i % 2 ? 'wohnhaus' : 'gewerbe' }, { land, stadt })); // prettier-ignore
+    return [L.filter(l => l.alter === 'alt').length / 300, L.filter(l => l.fachwerk).length / 300];
+  };
+  const [alt, fach] = zahl('ST', true);
+  assert.ok(alt > 0.75, `old: ${alt.toFixed(2)}`);
+  assert.ok(fach > 0.2 && fach < 0.5, `timber-framed: ${fach.toFixed(2)}`);
+  assert.ok(zahl('ST', false)[1] < fach / 2, 'fewer in a suburb');
+  assert.equal(zahl('SH', true)[1], 0, 'none where nobody built so');
+});
+
+test('a large state has two faces: brick in the north of Lower Saxony, timber framing at the Harz; Muensterland is brick, Siegerland is not', () => {
+  const zahl = ort => {
+    const L = Array.from({ length: 300 }, (_, i) => BAULOOK.von({ grundriss: rechteck(10, 11, i * 17, 3), traufe: 7.4, first: 13, dach: 'sattel', funktion: 'wohnhaus' }, { land: BAULOOK.land(ort), stadt: true })); // prettier-ignore
+    return {
+      klinker: L.filter(l => l.wand.stoff === 'klinker').length / 300,
+      fach: L.filter(l => l.fachwerk).length / 300,
+    };
+  };
+  const nord = zahl({ lat: 53.2, lon: 8.2, bundesland: 'NI' }),
+    harz = zahl({ lat: 51.9, lon: 10.4, bundesland: 'NI' }),
+    muenster = zahl({ lat: 51.96, lon: 7.6, bundesland: 'NW' }),
+    siegen = zahl({ lat: 50.9, lon: 8.0, bundesland: 'NW' });
+  assert.ok(
+    nord.klinker > 0.4 && harz.klinker < 0.15,
+    `brick: ${nord.klinker} in the north, ${harz.klinker} at the Harz`
+  );
+  assert.ok(harz.fach > 0.3 && nord.fach < 0.12, `timber: ${harz.fach} at the Harz, ${nord.fach} in the north`);
+  assert.ok(muenster.klinker > 0.4 && siegen.klinker < 0.15 && siegen.fach > 0.3, JSON.stringify([muenster, siegen]));
+  assert.equal(BAULOOK.land({ lat: 0, lon: 0, bundesland: 'NI' }), 'NI', 'no place known: the state alone');
+  assert.equal(BAULOOK.land(null), '');
+});
+
+test('a department store in an old town is no factory hall: no painted sheet metal on walls and roofs', () => {
+  for (let i = 0; i < 60; i++) {
+    const d = { grundriss: rechteck(28, 30, i * 41, 5), traufe: 9, first: i % 2 ? 9 : 15, dach: i % 2 ? 'flach' : 'sattel', funktion: 'gewerbe' }, // prettier-ignore
+      L = BAULOOK.von(d, { stadt: true });
+    assert.notEqual(L.wand.stoff, 'blech');
+    assert.notEqual(L.dach.stoff, 'blech');
+    assert.ok(L.fenster.h > 1.2, 'windows of a house, no strip under the roof');
+    assert.equal(BAULOOK.von(d).art, 'gewerbe', 'at the edge of the town it is a hall');
+    assert.equal(BAULOOK.art({ ...d, funktion: 'lagerhalle' }, true), 'gewerbe', 'and so is what calls itself one');
+  }
+});
+
 test('brick walls are as calm as brick is in a photo: brown red, some nearly grey, never signal red', () => {
   const srgb = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055),
     W = [];
@@ -239,4 +309,16 @@ test('brick walls are as calm as brick is in a photo: brown red, some nearly gre
   assert.ok(W.length > 100, `${W.length} of 300`);
   assert.ok(Math.max(...satt) <= 0.5, `most colourful: ${Math.max(...satt).toFixed(2)}`);
   assert.ok(Math.min(...satt) < 0.32, `calmest: ${Math.min(...satt).toFixed(2)}`);
+});
+
+test('a hall of sheet metal may be red, but weathered: no wall in the neighbourhood shouts', () => {
+  const srgb = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+  let laut = 0;
+  for (const funktion of ['Gebäude für Wirtschaft oder Gewerbe', 'Scheune', 'Garage', 'Wohnhaus'])
+    for (const land of ['TH', 'NI', 'BY'])
+      for (let i = 0; i < 120; i++) {
+        const c = BAULOOK.von({ grundriss: rechteck(24, 14, i * 17, 3), traufe: 5.5, first: 6.5, funktion }, { land }).wand.farbe.map(srgb); // prettier-ignore
+        laut = Math.max(laut, c[0] > c[1] ? 1 - c[2] / c[0] : 0);
+      }
+  assert.ok(laut <= 0.52, `most colourful: ${laut.toFixed(2)}`);
 });

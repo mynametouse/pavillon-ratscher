@@ -16,6 +16,10 @@ planer_worte
 planer_bau3d
 planer_baeume
 planer_daten
-planer_karte_3d
 planer_klima
+planer_karte_3d:foto
 planer_tempo
+planer_klima_3d
+planer_pruefer
+planer_karte_3d:ohne,haus
+planer_karte_3d:anders,gross
