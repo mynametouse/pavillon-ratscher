@@ -111,6 +111,7 @@ export const FOTOBUEHNE = (() => {
     const m = s.querySelector('.gg-tbk-mini');
     if (m)
       m.addEventListener('pointerdown', () => {
+        B.alt = true;
         B.genau = 0; // (shown by hand: what the phone said does not count any more)
         B.w = { ...B.w, fern: 0, genau: 0 };
         ortWort();

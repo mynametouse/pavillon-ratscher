@@ -26,10 +26,19 @@ const TEXT = `
 .gp-fo-l .gp-fo-andere{flex:none;padding:4px 0 4px 8px;border:0;background:none;color:var(--ti2);font:400 12.5px/1.3 var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gp-fo-l .gp-fo-andere:hover{color:var(--ti)}
 .gp-fo-genau{fill:rgba(47,111,179,.16);stroke:#2f6fb3;stroke-width:1.2;pointer-events:none}
+/* before and after as one picture: the button in the head, three small sheets under it */
+.gg-tbk .gg-tbk-kopf .gp-fo-bild{flex:none;background:#f0c98d;color:#2d2b26;font-weight:600}
+.gg-tbk .gg-tbk-kopf .gp-fo-bild:is(:hover,.on){background:#fff}
+.gp-fo-schale{position:absolute;z-index:6;top:58px;right:14px;display:flex;align-items:flex-end;gap:6px;padding:14px;border-radius:14px;background:rgba(43,40,34,.97);color:#f3efe4;box-shadow:0 10px 34px rgba(0,0,0,.45);font:400 14px/1.3 var(--f-body)}
+.gp-fo-schale button{display:flex;flex-direction:column;align-items:center;gap:9px;padding:8px;border:0;border-radius:10px;background:none;color:inherit;font:500 13.5px/1.2 var(--f-body);cursor:pointer}
+.gp-fo-schale button:is(:hover,:focus-visible){outline:0;background:rgba(255,255,255,.14)}
+.gp-fo-schale canvas{display:block;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 /* the garden while a photo is held over it, the window with the photos */
 .gp-fo-ziel{position:absolute;z-index:40;inset:14px;display:grid;place-content:center;border:3px dashed #ffb52e;border-radius:18px;background:rgba(24,22,17,.34);pointer-events:none}
 .gp-fo-ziel[hidden]{display:none}
 .gp-fo-ziel b{padding:12px 24px;border-radius:999px;background:#ffb52e;color:#231d10;font:700 20px/1.2 var(--f-display)}
+/* (four tabs beside a long name) */
+.gg-reiter:has([data-reiter="foto"]) button{padding:0 7px}
 #gpfotos p{margin:12px 0 0}
 #gpfotos .gp-fo-leise{color:var(--muted);font-size:12.5px}
 .gp-fo-ab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:68px;border:2px dashed var(--line);border-radius:12px;background:none;color:var(--ink);cursor:pointer}

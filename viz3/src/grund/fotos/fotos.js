@@ -16,6 +16,7 @@ import { T } from '../grund_text.js';
 import { FOTOEXIF } from './foto_exif.js';
 import { FOTOLAGE } from './foto_lage.js';
 import { FOTOBUEHNE } from './foto_buehne.js';
+import { FOTOBILD } from './foto_bild.js';
 export const FOTOS = (() => {
   const TB = GGTAGEBUCH,
     R = GGTBREIN,
@@ -142,11 +143,17 @@ export const FOTOS = (() => {
   }
   // opened from the garden, not from the book: its buttons lead back here
   FOTOBUEHNE.kopf = o => {
+    const S = GGTBBLICK.S;
+    FOTOBILD.knopf(S.q.kopf);
     if (TB.an) return;
-    const S = GGTBBLICK.S,
-      zu = S.q.kopf.querySelector('[data-tbk="zu"]');
+    const zu = S.q.kopf.querySelector('[data-tbk="zu"]');
     if (zu) zu.lastChild.textContent = T('Garten');
     const id = () => o.fotos[S.i].id;
+    const { zu: schluss } = o;
+    o.zu = () => {
+      if (schluss) schluss();
+      zeige(true); // (there it lies from now on)
+    };
     o.ausrichten = i => richte(o.fotos[i].id);
     o.neu = () => {
       const s = platz(id());
