@@ -26,8 +26,8 @@ with lib.browser() as b:
     ruhig = lambda: pg.wait_for_function("FOTOBUEHNE.B.an && !FOTOBUEHNE.B.alt && !GGTBBLICK.S.flug && !!FOTOBUEHNE.B.sig")
     kamera = lambda: E("(({ x, y, yaw, pitch }) => ({ x, y, yaw, pitch }))(GGTBBLICK.S.k)")
     def daneben(k): return ((k['x'] - W['x']) ** 2 + (k['y'] - W['y']) ** 2) ** .5, abs((k['yaw'] - W['yaw'] + 180) % 360 - 180)
-    # the camera of the photo: from where a visitor of this garden stands first
-    W = E("(() => { const { pos: [x, y], yaw } = SITE.start; return { x, y, z: KERN.ground(x, y) + 1.6, yaw, pitch: -3, roll: 0, fov: 52 }; })()")
+    # the camera of the photo: a place of its own on this example, in front of the house (where a visitor starts may change)
+    W = E("(() => { const [x, y, yaw] = [-11.29, -26.59, 0]; return { x, y, z: KERN.ground(x, y) + 1.6, yaw, pitch: -3, roll: 0, fov: 52 }; })()")
     E("GBAU.view('3d')"); foto = "(k => GGTBBLICK.modellbild(k, 4 / 3, 1600).split(',')[1])"
     E(foto, W); pg.wait_for_timeout(2500); J = E(foto, W) # (near trees come in full)
     handy = dict(x=W['x'] + 3.1, y=W['y'] - 2.2, genau=4.7, richtung=W['yaw'] + 9, b35=26, zeit='2027:06:01 17:10:00', w=1600, h=1200)
