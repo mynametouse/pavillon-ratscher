@@ -1,6 +1,7 @@
 // ===================== planer: a small map of its own (KARTE) =====================
 // Web Mercator on one canvas, no library: tiles of pictures, drag, wheel to the pointer, a calm flight to a place; on top layers that draw and take the mouse.
-//   KARTE.baue(el, { ort: { lon, lat } | [lon, lat], zoom, modus: 'luftbild' | 'karte' }) → karte        zoom as everywhere on the web: 19 is about 19 cm a pixel here
+//   KARTE.baue(el, { ort: { lon, lat } | [lon, lat], zoom, modus: 'luftbild' | 'karte', lagen: [more layers of tiles, as LUFTBILD.lagen() gives them] }) → karte
+//       zoom as everywhere on the web: 19 is about 19 cm a pixel here
 //   karte.aufBild([lon, lat]) → [px, py]   .vomBild([px, py]) → [lon, lat]     CSS pixels from the map's upper left corner
 //   karte.zeige(lon, lat, zoom, { sofort })   .passe([w, s, o, n], { rand, hoechstens, sofort })   .ort() → { lon, lat, zoom }   .meterProPx() → real metres
 //   karte.schicht({ male(ctx, karte, t) → true: draw again, maus(ev, karte) → true: used up }) → { weg(), neu() }
@@ -9,6 +10,9 @@
 //   karte.hoer('bewegt' | 'ruht' | 'klick' | 'zeiger' | 'stoerung' | 'modus', fn) → weg()     klick: { lonlat, px, e }, a press without a drag that no layer used up
 //   karte.modus('luftbild' | 'karte')   .bild({ ort, kasten: [w, s, o, n] in metres around ort, mProPx, infrarot })  the photo as pixels (luftbild.js)
 //   karte.welt([lon, lat]) → [0 … 1, 0 … 1]   .ausWelt([u, v]) → [px, py]     for layers with many points: the first once, the second every time
+//   karte.platz([x0, y0, x1, y1], immer) → bool      while drawing: is this box still free of writing? Then it is taken. immer: taken in any case
+//   karte.nadel([lon, lat] | null) → where the needle stands: „this is what you looked for“; without an argument it only tells
+//   karte.schalter(text, titel, tu) → button      a switch beside „Luftbild | Karte“, in a box of its own (parentNode); who asked for it keeps aria-pressed right
 //   karte.el  .neu()  .weg()
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
@@ -22,8 +26,10 @@ export const KARTE = (() => {
 .gk:focus,.gk:focus-visible{outline:none}
 .gk:focus-visible:not(.maus)::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #f4c542;pointer-events:none}
 .gk-knoepfe{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.gk-reihe{display:flex;gap:10px}
 .gk-seg{display:flex;border-radius:9px;overflow:hidden;background:#fbf8f0;box-shadow:0 1px 5px #0005}
 .gk-seg.auf{flex-direction:column}
+.gk-seg[hidden]{display:none}
 .gk-seg button{border:0;background:transparent;color:#23301f;font:500 13px/1 inherit;font-family:inherit;min-height:34px;padding:0 13px;cursor:pointer}
 .gk-seg.auf button{width:36px;height:36px;padding:0;font-size:20px;line-height:1}
 .gk-seg button+button{border-left:1px solid #d9d3c3}
@@ -97,7 +103,7 @@ export const KARTE = (() => {
     const sag = (name, was) => ohren[name] && [...ohren[name]].forEach(fn => fn(was));
 
     // ---------------- tiles ----------------
-    const lagen = LUFTBILD.lagen(),
+    const lagen = [...LUFTBILD.lagen(), ...(o.lagen || [])],
       vorrat = new Map(), // key → { bilder: [Image], offen, da, fehlt, t0, zuletzt }
       warte = [];
     const laufend = {}; // layer → pictures on their way. Each has its own places: a photo service that hangs must not hold up the map below it
@@ -149,7 +155,7 @@ export const KARTE = (() => {
         if (!gut) b.src = '';
         laufend[lage]--;
         k.offen--;
-        if (gut) k.bilder[i] = b;
+        if (gut) k.bilder[i] = k.L.faerbe ? k.L.faerbe(b) : b;
         else k.schlecht = (k.schlecht || 0) + 1;
         if (!k.offen) {
           k.da = k.bilder.some(Boolean);
@@ -164,6 +170,7 @@ export const KARTE = (() => {
       if (q.still && W.performance.now() < q.wieder) return void W.setTimeout(ende, 0, false);
       if (!q.gut && !q.uhr) q.uhr = W.setTimeout(() => !q.gut && !q.still && !tot && sag('stoerung', { lage, quelle: a.quelle, langsam: true }), 6000); // prettier-ignore
       b.decoding = 'async';
+      if (k.L.lesbar) b.crossOrigin = 'anonymous';
       b.onload = () => (b.decode ? b.decode().then(() => ende(true)).catch(() => ende(b.naturalWidth > 0)) : ende(true)); // prettier-ignore
       b.onerror = () => ende(false);
       uhr = W.setTimeout(() => ende(false), GEDULD);
@@ -213,7 +220,7 @@ export const KARTE = (() => {
     function maleKachel(k, qx, qy, q, x0, y0, x1, y1) {
       for (const b of k.bilder)
         if (b) {
-          const n = b.naturalWidth;
+          const n = b.naturalWidth || b.width;
           g.drawImage(b, qx * n, qy * n, q * n, q * n, x0, y0, x1 - x0, y1 - y0);
         }
     }
@@ -336,6 +343,8 @@ export const KARTE = (() => {
       if (sicht[0].id === 'grundkarte' && z < 11 && !deckend(sicht[0])) maleLaender();
       for (const L of sicht) weiter = maleLage(L, t, holen) || weiter;
       pumpe();
+      schrift.length = 0;
+      if (nadel) maleNadel(aufBild(nadel));
       for (const s of schichten) {
         g.save();
         try {
@@ -347,6 +356,35 @@ export const KARTE = (() => {
       raeumAuf();
       if (weiter) neu();
       else vor = 0;
+    }
+    const schrift = []; // boxes of this frame with writing in them
+    function platz(k, immer) {
+      if (!immer && schrift.some(q => q[0] < k[2] && k[0] < q[2] && q[1] < k[3] && k[1] < q[3])) return false;
+      schrift.push(k);
+      return true;
+    }
+    let nadel = null;
+    function maleNadel([x, y]) {
+      g.save();
+      g.beginPath();
+      g.ellipse(x, y, 5, 2.2, 0, 0, 7);
+      g.fillStyle = 'rgba(20,28,16,.45)';
+      g.fill();
+      g.beginPath();
+      g.moveTo(x, y);
+      g.bezierCurveTo(x - 3, y - 9, x - 11, y - 13, x - 11, y - 22);
+      g.arc(x, y - 22, 11, Math.PI, 0);
+      g.bezierCurveTo(x + 11, y - 13, x + 3, y - 9, x, y);
+      g.fillStyle = '#2f4a2b';
+      g.fill();
+      g.lineWidth = 2;
+      g.strokeStyle = '#fff';
+      g.stroke();
+      g.beginPath();
+      g.arc(x, y - 22, 4, 0, 7);
+      g.fillStyle = '#ffd24a';
+      g.fill();
+      g.restore();
     }
     function neu() {
       if (!rahmenId && !tot) rahmenId = W.requestAnimationFrame(rahmen);
@@ -616,7 +654,8 @@ export const KARTE = (() => {
       b.addEventListener('click', tu);
       return b;
     };
-    const wahl = mach('div', 'gk-seg', knoepfe),
+    const reihe = mach('div', 'gk-reihe', knoepfe),
+      wahl = mach('div', 'gk-seg', reihe),
       wahlen = {
         luftbild: knopf(wahl, T('Luftbild'), '', () => setzModus('luftbild')),
         karte: knopf(wahl, T('Karte'), '', () => setzModus('karte')),
@@ -666,10 +705,15 @@ export const KARTE = (() => {
       if (tat) knopf(hinweis, tat, '', tu);
     }
     hoer('stoerung', s => {
-      if (s.lage === 'grundkarte') return;
+      if (s.lage !== 'luftbild') return;
       if (s.gut) sagHinweis('');
       else if (s.langsam) sagHinweis(LUFTBILD.langsam(s.quelle));
-      else sagHinweis(LUFTBILD.ausfall(s.quelle), T('Nochmal versuchen'), () => (sagHinweis(''), nochmal()));
+      else
+        LUFTBILD.finde(s.quelle).then(anders => {
+          if (tot) return;
+          if (anders) return void (sagHinweis(''), nochmal());
+          sagHinweis(LUFTBILD.ausfall(s.quelle), T('Nochmal versuchen'), () => (sagHinweis(''), nochmal()));
+        });
     });
     function setzModus(neuer) {
       if (neuer === undefined) return modus;
@@ -721,6 +765,16 @@ export const KARTE = (() => {
       nochmal,
       quelle,
       hinweis: sagHinweis,
+      platz,
+      nadel(p) {
+        if (p !== undefined) ((nadel = p), neu());
+        return nadel;
+      },
+      schalter(text, titel, tu) {
+        const s = mach('div', 'gk-seg');
+        reihe.insertBefore(s, reihe.firstChild);
+        return knopf(s, text, titel, tu);
+      },
       modus: setzModus,
       bild: w => LUFTBILD.bild(w),
       schicht(s) {

@@ -227,7 +227,8 @@ export const MUSTER = (() => {
     // ---- the buildings: root → one block → one tile
     const [E0, N0] = GRUNDGEO.merc(10.45, 51.1),
       H0 = 573.385,
-      zuMerc = p => [...GRUNDGEO.merc(...GRUNDGEO.grad(wo, p[0], p[1])), p[2]],
+      // (the service stretches heights by 1.62, and a house's nought is the lowest ground along its walls)
+      zuMerc = p => [...GRUNDGEO.merc(...GRUNDGEO.grad(wo, p[0], p[1])), 1.62 * p[2]],
       koerperM = haeuser.map(h => {
         const K = koerper(h);
         return { kennung: h.kennung, zweck: h.zweck, dach: K.dach.map(F => F.map(zuMerc)), wand: K.wand.map(F => F.map(zuMerc)) }; // prettier-ignore
@@ -307,7 +308,7 @@ export const MUSTER = (() => {
       if ((m = /bm_web_de_3857\/(\d+)\/(\d+)\/(\d+)\.pbf$/.exec(url)))
         return antwort(vektor(...m.slice(1).map(Number)));
       if ((m = /mapterhorn\.com\/(\d+)\/(\d+)\/(\d+)\.webp$/.exec(url))) return antwort(await boden(...m.slice(1).map(Number), 512)); // prettier-ignore
-      if (/overpass/.test(url)) return antwort(osm());
+      if (/api.interpreter$/.test(url)) return antwort(osm());
       return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
     }
     return { ort: { lat, lon, land: 'DE', bundesland: 'BB' }, grenze, haeuser, baeume, hoehe, bach, holen, aus };

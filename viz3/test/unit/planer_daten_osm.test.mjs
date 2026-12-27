@@ -174,6 +174,17 @@ test('hedges, fences, walls: height and make, guesses marked', () => {
   const g = eins(strecke(L, { barrier: 'hedge' }));
   assert.deepEqual([g.hoehe, g.hoeheGeschaetzt], [1.7, true]);
   assert.equal(eins(ring(F, { barrier: 'hedge' })).linie.length, 5, 'rundherum, geschlossen');
+  // ten metres are no hedge and no wall (Karlsaue, Kassel): the usual width, and it says so
+  for (const [barrier, width, breite, geraten] of [
+    ['hedge', '10', 1, true],
+    ['hedge', '2.5', 2.5, undefined],
+    ['wall', '10', 0.35, true],
+    ['wall', '0.6', 0.6, undefined],
+    ['city_wall', '4', 4, undefined],
+  ]) {
+    const d = eins(strecke(L, { barrier, width }));
+    assert.deepEqual([d.breite, d.breiteGeschaetzt], [breite, geraten], barrier + ' ' + width);
+  }
   for (const [tags, typ, art, hoehe] of [
     [{ barrier: 'fence', fence_type: 'chain_link', height: '1.5' }, 'zaun', 'draht', 1.5],
     [{ barrier: 'fence', fence_type: 'picket' }, 'zaun', 'latten', 1.2],
@@ -346,11 +357,24 @@ test('houses: outline, use, height, storeys, roof; a court is a hole', () => {
     [{ building: 'shed', 'roof:shape': 'skillion' }, 'schuppen', 'pult'],
     [{ building: 'barn', 'roof:shape': 'half-hipped' }, 'scheune', 'krueppelwalm'],
     [{ building: 'greenhouse' }, 'gewaechshaus', undefined],
+    [{ building: 'office' }, 'buero', undefined],
+    [{ building: 'roof' }, 'ueberdachung', undefined],
   ]) {
     const [d] = lies(ring(F, tags)).haeuser;
     assert.deepEqual([d.funktion, d.dach], [funktion, dach], JSON.stringify(tags));
     assert.ok(GRUND.DACH.includes(d.dach) || d.dach === undefined);
   }
+  // where the ridge runs: across the way the water runs off. The low side of a pent roof lies to its right
+  for (const [tags, az] of [
+    [{ 'roof:shape': 'gabled', 'roof:direction': '100' }, 10],
+    [{ 'roof:shape': 'hipped', 'roof:direction': 'SE' }, 45],
+    [{ 'roof:shape': 'skillion', 'roof:direction': 'S' }, 90],
+    [{ 'roof:shape': 'skillion', 'roof:direction': 'hoch' }, undefined],
+    [{ 'roof:direction': '100' }, undefined],
+  ])
+    assert.equal(lies(ring(F, { building: 'house', ...tags })).haeuser[0].az, az, JSON.stringify(tags));
+  const [q] = lies(ring(F, { building: 'house', 'roof:shape': 'gabled', 'roof:orientation': 'across', 'roof:height': '3 m' })).haeuser; // prettier-ignore
+  assert.deepEqual([q.quer, q.dachhoehe], [true, 3]);
   const [hof] = lies(
     multi([teil('outer', [...F, F[0]]), teil('inner', [...kiste(-24, -36, 8, 8), [-24, -36]])], { building: 'school' })
   ).haeuser;
@@ -366,7 +390,7 @@ test('unknown values are counted, nothing throws, nothing of people is kept', ()
     strecke(L, { highway: 'footway', surface: 'lava', width: 'schmal' }),
     strecke(L, { barrier: 'force_field' }),
     strecke(L, { waterway: 'lavafall' }),
-    ring(F, { building: 'castle', 'roof:shape': 'spiral', height: 'hoch' }),
+    ring(F, { building: 'spaceship', 'roof:shape': 'spiral', height: 'hoch' }),
     ring(F, { natural: 'water', water: 'plasma' }),
     { type: 'way', id: 1, tags: { highway: 'path' } },
     { type: 'way', id: 2, geometry: [null, { lat: 'x' }], tags: { building: 'yes' } },
@@ -386,7 +410,7 @@ test('unknown values are counted, nothing throws, nothing of people is kept', ()
     'surface=lava': 1,
     'barrier=force_field': 1,
     'waterway=lavafall': 1,
-    'building=castle': 1,
+    'building=spaceship': 1,
     'roof:shape=spiral': 1,
     'water=plasma': 1,
     'genus=erfundus': 1,
@@ -409,9 +433,17 @@ test('unknown values are counted, nothing throws, nothing of people is kept', ()
 const muster = antwort([strecke(L, { highway: 'residential' }), ring(F, { building: 'yes' })]);
 // a net that writes down what it is asked: what(url) gives the answer or throws
 const falsch = was => {
-  const fragen = [];
-  return { fragen, hole: async (url, art, o) => (fragen.push({ url, art, o }), was(url, fragen.length)) };
+  const fragen = [],
+    pausen = [];
+  return {
+    fragen,
+    pausen,
+    hole: async (url, art, o) => (fragen.push({ url, art, o }), was(url, fragen.length)),
+    pause: async ms => void pausen.push(ms),
+  };
 };
+// the two servers that websites may ask (the big one at overpass-api.de is for mappers only)
+const ZWEI = ['https://overpass.private.coffee/api/interpreter', 'https://ovp.dresel.systems/api/interpreter'];
 
 test('one request that holds the box around the place; the source is named', async () => {
   const netz = falsch(() => muster),
@@ -419,11 +451,12 @@ test('one request that holds the box around the place; the source is named', asy
     r = await OSM.hole({ ort }, { netz, radius: 80, meldung: (...a) => gemeldet.push(a) });
   assert.equal(netz.fragen.length, 1);
   const { url, art, o } = netz.fragen[0];
-  assert.deepEqual([url, art, o.versuche], ['https://overpass.kumi.systems/api/interpreter', 'json', 1]);
+  assert.deepEqual([url, art, o.versuche], [ZWEI[0], 'json', 1]);
   assert.equal(o.kopf['Content-Type'], 'application/x-www-form-urlencoded');
   assert.ok(o.koerper.startsWith('data=') && !/[\s"&]/.test(o.koerper.slice(5)));
   const q = decodeURIComponent(o.koerper.slice(5));
-  assert.match(q, /^\[out:json\]\[timeout:20\]/);
+  // (a busy server lets in what asks for little)
+  assert.match(q, /^\[out:json\]\[timeout:20\]\[maxsize:\d{8}\];/);
   assert.match(q, /out geom/);
   assert.equal(q.match(/out geom/g).length, 1);
   // 90 m to each side
@@ -470,10 +503,10 @@ test('the second server steps in: after an error, an empty answer, a time-out th
       r = await OSM.hole({ ort }, { netz });
     assert.deepEqual(
       netz.fragen.map(f => f.url),
-      ['https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter']
+      ZWEI
     );
     assert.equal(netz.fragen[0].o.koerper, netz.fragen[1].o.koerper);
-    assert.deepEqual([r.dinge.length, r.hinweise], [1, []]);
+    assert.deepEqual([r.dinge.length, r.hinweise, netz.pausen], [1, [], []]);
   }
   // a remark that is no error is not one
   const netz = falsch(() => ({ ...muster, remark: 'Welcome' }));
@@ -481,12 +514,29 @@ test('the second server steps in: after an error, an empty answer, a time-out th
   assert.equal(netz.fragen.length, 1);
 });
 
-test('both down: empty lists and one friendly sentence; giving up is passed on', async () => {
+test('both busy: they are left alone for a while, then asked again', async () => {
+  const gemeldet = [],
+    netz = falsch((url, n) => {
+      if (n < 6) throw new NETZ.Fehler('status', 'overpass', n % 2 ? 504 : 429);
+      return muster;
+    }),
+    r = await OSM.hole({ ort }, { netz, meldung: t => gemeldet.push(t) });
+  assert.deepEqual(
+    netz.fragen.map(f => f.url),
+    [...ZWEI, ...ZWEI, ...ZWEI]
+  );
+  assert.equal(netz.pausen.length, 2);
+  assert.ok(netz.pausen.every(ms => ms >= 10000 && ms <= 20000)); // „Please wait 10 seconds before you send another request.“
+  assert.deepEqual([r.dinge.length, r.hinweise], [1, []]);
+  assert.ok(new Set(gemeldet).size >= 3, gemeldet.join(' | ')); // and one is told what one is waiting for
+});
+
+test('both down for good: empty lists and one friendly sentence; giving up is passed on', async () => {
   const netz = falsch(() => {
       throw new NETZ.Fehler('netz', 'overpass');
     }),
     r = await OSM.hole({ ort }, { netz });
-  assert.equal(netz.fragen.length, 2);
+  assert.equal(netz.fragen.length, 6);
   assert.deepEqual([r.dinge, r.haeuser, r.unbekannt, r.quelle], [[], [], {}, null]);
   assert.equal(r.hinweise.length, 1);
   assert.match(r.hinweise[0], /^[A-ZÄÖÜ].*OpenStreetMap.*\.$/);

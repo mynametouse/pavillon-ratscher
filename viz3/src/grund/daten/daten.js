@@ -1,10 +1,11 @@
 // ===================== planer: everything the open services know about a property, in one go (DATEN, pure) =====================
 // Asks for houses (haeuser.js), the ground (gelaende.js), the official map (basemap.js) and OpenStreetMap (osm.js) at the same time, puts the finds together (misch.js)
 // and gives them back in the form of the packet (grund_schema.js). Any source may fail: the others stay, a sentence in hinweise says what is missing. docs/planer/daten.md
-//   await DATEN.hole({ ort: { lat, lon }, grenze }, { radius = 120, meldung(text, share 0 … 1), abbruch: AbortSignal, holen = fetch, entziffere, stand: '2026-12-27' })
+//   await DATEN.hole({ ort: { lat, lon }, grenze }, { radius = 120, meldung(text, share 0 … 1), zwischen(result), abbruch: AbortSignal, holen = fetch, entziffere, stand: '2026-12-27' })
 //     → { gelaende | null, hoehe | null (m above the sea at the origin, for ort.hoehe), bestand, umgebung, quellen, hinweise: [German],
-//         adressen: [{ x, y, strasse, hausnummer, ort }], messung: { ms, anfragen, bytes, teile: { haeuser: ms … }, unbekannt } }
+//         adressen: [{ x, y, strasse, hausnummer, ort }], offen: [], messung: { ms, anfragen, bytes, teile: { haeuser: ms … }, unbekannt } }
 //     throws only when given up: NETZ.Fehler with art 'abbruch'
+//     zwischen: OpenStreetMap is often busy for up to a minute. When all the others are there first, it is called once with what there is (offen: ['osm']).
 //   DATEN.paket({ id, name, ort, grenze }, result) → the packet, as GRUND.lies wants it         DATEN.groesse(packet) → bytes as text
 // radius counts from the origin; a larger property gets more: 40 m beyond its furthest corner.
 import { GRUND } from '../grund_schema.js';
@@ -14,6 +15,7 @@ import { HAEUSER } from './haeuser.js';
 import { MISCH } from './misch.js';
 import { NETZ } from './netz.js';
 import { OSM } from './osm.js';
+import { PASSEND } from './passend.js';
 export const DATEN = (() => {
   const VOLL = 380000, // a packet stays below this (bytes)
     // how much of the bar each source has
@@ -27,33 +29,26 @@ export const DATEN = (() => {
   const { inhalt, r2 } = GRUND,
     groesse = p => JSON.stringify(p).length;
 
-  // a building the map knows only as an outline with a height: the usual roof for its size
-  function ausUmriss(u) {
-    const a = Math.abs(inhalt(u.grundriss)),
-      h = u.hoehe > 1.5 ? u.hoehe : a < 60 ? 2.8 : 7,
-      klein = a < 60 && h < 4.5,
-      dach = klein || a > 600 ? 'flach' : 'unbekannt';
-    return {
+  // a building the map knows only as an outline. (Its height there is a rough class: 3, 6, 9, 18 m)
+  const ausUmriss = u => ({
+    ...PASSEND.haus({
       typ: 'haus',
       grundriss: u.grundriss,
       ...(u.loecher ? { loecher: u.loecher } : {}),
-      traufe: r2(dach === 'flach' ? h : Math.max(2.2, h * 0.62)),
-      first: r2(h),
-      dach,
-      funktion: HAEUSER.funktion(u.funktion) || (a < 14 ? 'schuppen' : klein ? 'garage' : 'haus'),
-      dachGeschaetzt: true,
-      ...(u.hoehe > 1.5 ? {} : { hoeheGeschaetzt: true }),
-      quelle: 'basemap',
-      sicher: 0.6,
-    };
-  }
+      hoehe: u.hoehe,
+      funktion: HAEUSER.funktion(u.funktion) || undefined,
+    }),
+    hoeheGeschaetzt: true,
+    quelle: 'basemap',
+    sicher: 0.6,
+  });
 
   async function hole({ ort, grenze }, o = {}) {
-    const { radius = 120, meldung = () => {}, abbruch, holen, entziffere, stand } = o,
+    const { radius = 120, meldung = () => {}, zwischen, abbruch, holen, entziffere, pause, stand } = o,
       t0 = performance.now(),
       weit = Math.max(...grenze.map(p => Math.hypot(p[0], p[1]))),
       R = Math.round(Math.max(radius, weit + 40)),
-      netz = o.netz || NETZ.mach({ holen, abbruch, entziffere }),
+      netz = o.netz || NETZ.mach({ holen, abbruch, entziffere, ...(pause ? { pause } : {}) }),
       stufe = { haeuser: 0, gelaende: 0, karte: 0, osm: 0 },
       teile = {},
       hinweise = [];
@@ -74,49 +69,61 @@ export const DATEN = (() => {
         hinweise.push(FEHLT[name]);
         return {};
       } finally {
-        teile[name] = Math.round(performance.now() - t);
+        teile[name] = Math.max(1, Math.round(performance.now() - t));
         stufe[name] = 1;
         sag(name)('', 1);
       }
     }
-    const [H, G, K, O] = await Promise.all([
+    // what is there, put together; offen: what is still under way
+    function fuege(H, G, K, O, offen) {
+      // (the map's outlines are full of detail but have no roof: they only fill the gaps)
+      const { bestand, umgebung } = MISCH.zusammen(
+        { grenze, radius: R },
+        {
+          haeuser: [...(H.haeuser || []), ...(K.umrisse || []).map(ausUmriss), ...(O.haeuser || []).map(PASSEND.haus)],
+          listen: [K.dinge || [], O.dinge || []],
+        }
+      );
+      const boden = G.gelaende ? GRUND.hoehe({ gelaende: G.gelaende }) : () => 0;
+      bestand.forEach(
+        (d, i) => (bestand[i] = d.typ === 'haus' ? PASSEND.aufBoden(d, boden) : PASSEND.amHang(d, boden))
+      );
+      umgebung.linien = umgebung.linien.map(d => PASSEND.amHang(d, boden));
+      // what stands around needs its true faces only where its kind of roof does not tell them
+      umgebung.haeuser = umgebung.haeuser.map(({ kennung, neigung, ...h }) => {
+        if (h.flaechen && HAEUSER.einfach(h)) delete h.flaechen;
+        return PASSEND.aufBoden(h, boden);
+      });
+      return schlank({
+        gelaende: G.gelaende || null,
+        hoehe: G.hoehe ?? null,
+        bestand,
+        umgebung,
+        quellen: [H, G, K, O]
+          .map(r => r.quelle)
+          .filter(q => q && (q !== K.quelle || (K.dinge || []).length || (K.umrisse || []).length)),
+        hinweise: [...new Set(hinweise)],
+        adressen: K.adressen || [],
+        offen,
+        messung: {
+          ms: Math.round(performance.now() - t0),
+          ...netz.zahl,
+          teile: { ...teile },
+          unbekannt: { ...(K.unbekannt || {}), ...(O.unbekannt || {}) },
+        },
+      });
+    }
+    const osm = teil('osm', p => OSM.hole({ ort }, p));
+    osm.catch(() => {}); // (given up: the others throw first)
+    const [H, G, K] = await Promise.all([
       teil('haeuser', p => HAEUSER.hole({ ort, grenze }, p)),
       teil('gelaende', p => GELAENDE.hole({ ort, grenze }, p)),
       teil('karte', p => BASEMAP.hole({ ort }, p)),
-      teil('osm', p => OSM.hole({ ort }, p)),
     ]);
-    // (the map's outlines are full of detail but have no roof: they only fill the gaps)
-    const { bestand, umgebung } = MISCH.zusammen(
-      { grenze, radius: R },
-      {
-        haeuser: [...(H.haeuser || []), ...(K.umrisse || []).map(ausUmriss), ...(O.haeuser || [])],
-        listen: [K.dinge || [], O.dinge || []],
-      }
-    );
-    // what stands around needs its true faces only where its kind of roof does not tell them
-    umgebung.haeuser = umgebung.haeuser.map(({ kennung, neigung, ...h }) => {
-      if (h.flaechen && HAEUSER.einfach(h)) delete h.flaechen;
-      return h;
-    });
-    const quellen = [H, G, K, O]
-      .map(r => r.quelle)
-      .filter(q => q && (q !== K.quelle || (K.dinge || []).length || (K.umrisse || []).length));
+    if (zwischen && !teile.osm) zwischen(fuege(H, G, K, {}, ['osm']));
+    const O = await osm;
     meldung('Fertig', 1);
-    return schlank({
-      gelaende: G.gelaende || null,
-      hoehe: G.hoehe ?? null,
-      bestand,
-      umgebung,
-      quellen,
-      hinweise: [...new Set(hinweise)],
-      adressen: K.adressen || [],
-      messung: {
-        ms: Math.round(performance.now() - t0),
-        ...netz.zahl,
-        teile,
-        unbekannt: { ...(K.unbekannt || {}), ...(O.unbekannt || {}) },
-      },
-    });
+    return fuege(H, G, K, O, []);
   }
   // too much for one packet: first the roofs far away get simple, then the trees at the rim go
   function schlank(r) {

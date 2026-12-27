@@ -1,11 +1,17 @@
 // ===================== planer, map: the official parcels (FLUR; pure but for the requests) =====================
-// Every state keeps its land register map (ALKIS) and gives the parcels away, except Bavaria. One request for a small box brings them with number and area.
-//   FLUR.LAND['TH'] → { url, typ, … } | undefined (none there)              FLUR.adresse('TH', [e0, n0, e1, n1] in UTM metres) → URL
+// Every state keeps its land register map (ALKIS) and gives the parcels away; Bavaria only a picture of them. One request for a small box brings them with number and area.
+//   FLUR.LAND['TH'] → { url, typ, … }, ['BY'] → { bild, ebene, … }           FLUR.adresse('TH', [e0, n0, e1, n1] in UTM metres) → URL
 //   FLUR.lies(text, 'TH') → [{ id, nummer, gemarkung, gemeinde, flur, flaeche, teile: [{ aussen: [[lon, lat] …], innen: [ring …] }] }]      throws when it is an error message
-//   FLUR.sammler({ holen }) → { zeige([w, s, o, n], ['TH']), flaechen: Map, bei(lon, lat), hoer(fn), stand('TH'), nochmal() }      asks box by box, each box once
+//   FLUR.sammler({ holen, pixel }) → { zeige([w, s, o, n], ['TH']), flaechen: Map, bei(lon, lat), hoer(fn), stand('TH'), nochmal() }      asks box by box, each box once
+//       await .hole([lon, lat], ['BY']): the one at this place, read off the picture where there is nothing else (ablesen.js; then f.gelesen, no number, no official area)
+//   FLUR.lage() → a layer of tiles for KARTE.baue: the lines where there is only the picture of them; .an = false hides it
+//   FLUR.toleranz(land) → metres that two neighbours' common corner may lie apart (UMRISS.vereinige)
 // What is said about a parcel here is its number, its area and its place, nothing about people or houses. Where the addresses are from: docs/planer/karte.md
 import { GRUNDGEO } from '../grund_geo.js';
+import { ABLESEN } from './ablesen.js';
+import { ABTAST } from './abtasten.js';
 import { LAND } from './laender.js';
+import { LUFTBILD } from './luftbild.js';
 export const FLUR = (() => {
   const JAHR = new Date().getFullYear(),
     BY20 = { lizenz: 'dl-de/by-2-0', link: 'https://www.govdata.de/dl-de/by-2-0' },
@@ -15,6 +21,7 @@ export const FLUR = (() => {
   // json: answers in GeoJSON, longitude first; grad: the box in degrees, too; srs: names the system the way this service wants it ('urn': only behind the box)
   const L = {
     BW: { url: 'https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS', typ: 'nora:v_al_flurstueck', json: true, von: `© LGL-BW (${JAHR})`, ...BY20 }, // prettier-ignore
+    BY: { bild: 'https://geoservices.bayern.de/od/wms/alkis/v1/parzellarkarte', ebene: 'by_alkis_parzellarkarte_farbe', linien: 'by_alkis_parzellarkarte_umr_schwarz', von: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', ...CCBY }, // prettier-ignore
     BE: { url: 'https://gdi.berlin.de/services/wfs/alkis_flurstuecke', typ: 'alkis_flurstuecke:flurstuecke', json: true, grad: true, von: 'Geoportal Berlin / ALKIS', ...ZERO }, // prettier-ignore
     BB: { url: 'https://isk.geobasis-bb.de/ows/alkis_vereinf_wfs', typ: AVE, srs: 'urn', von: '© GeoBasis-DE/LGB', ...BY20 }, // prettier-ignore
     HB: { url: 'https://opendata.lgln.niedersachsen.de/doorman/noauth/alkishb_wfs_sf', typ: 'adv:AX_Flurstueck', von: `Landesamt GeoInformation Bremen ${JAHR}`, ...CCBY }, // prettier-ignore
@@ -164,7 +171,14 @@ export const FLUR = (() => {
   const teilBei = (f, lon, lat) => f.teile.find(t => drinRing(t.aussen, lon, lat) && !t.innen.some(r => drinRing(r, lon, lat))) || null; // prettier-ignore
 
   // ---------------- box by box, each once ----------------
-  function sammler({ holen = (...a) => fetch(...a), feld = 240, gleichzeitig = 3, geduld = 20000, mehr = 24 } = {}) {
+  function sammler({
+    holen = (...a) => fetch(...a),
+    pixel = LUFTBILD.pixel,
+    feld = 240,
+    gleichzeitig = 3,
+    geduld = 20000,
+    mehr = 24,
+  } = {}) {
     const flaechen = new Map(),
       kaesten = new Map(), // 'TH/2602/23315' → 'wartet' | 'laedt' | 'da' | { wieder }
       stand = {}, // state → { gut, schlecht, fehler }
@@ -175,7 +189,7 @@ export const FLUR = (() => {
     function zeige([w, s, o, n], laender) {
       const neu = [];
       for (const land of laender) {
-        if (!L[land]) continue;
+        if (!L[land] || L[land].bild) continue;
         const z = LAND.zone(land),
           E = [[w, s], [o, s], [w, n], [o, n]].map(p => GRUNDGEO.utm(p[0], p[1], z)), // prettier-ignore
           a0 = Math.floor(Math.min(...E.map(p => p[0])) / feld),
@@ -231,6 +245,31 @@ export const FLUR = (() => {
         pumpe();
       }
     }
+    async function hole([lon, lat], laender) {
+      const d = 0.00002;
+      zeige([lon - d, lat - d, lon + d, lat + d], laender);
+      const land = laender.find(l => L[l] && L[l].bild);
+      if (!land || bei(lon, lat)) return;
+      const S = (stand[land] = stand[land] || { gut: 0, schlecht: 0, fehler: '' });
+      laufend++;
+      sag({ laedt: true });
+      try {
+        const r = await ABLESEN.lies(L[land], lon, lat, pixel);
+        if (r.ring) {
+          const m = r.ring.reduce((a, p) => [a[0] + p[0] / r.ring.length, a[1] + p[1] / r.ring.length], [0, 0]),
+            id = `${land} ${m[0].toFixed(5)} ${m[1].toFixed(5)}`;
+          flaechen.set(id, { id, land, gelesen: true, nummer: '', gemarkung: '', gemeinde: '', flur: '', flaeche: null, teile: [{ aussen: r.ring, innen: [] }] }); // prettier-ignore
+        }
+        Object.assign(S, { gut: S.gut + 1, schlecht: 0, fehler: '' });
+      } catch (e) {
+        S.schlecht++;
+        S.fehler = (e && e.message) || 'Fehler';
+      } finally {
+        laufend--;
+        sag({ land, stand: S, laedt: laufend + warte.length > 0 });
+        pumpe();
+      }
+    }
     function bei(lon, lat) {
       let best = null;
       for (const f of flaechen.values()) {
@@ -242,6 +281,7 @@ export const FLUR = (() => {
     }
     return {
       zeige,
+      hole,
       flaechen,
       bei,
       laedt: () => laufend + warte.length > 0,
@@ -253,6 +293,54 @@ export const FLUR = (() => {
       },
     };
   }
-  const quelle = land => L[land] && { was: 'Flurstücke (ALKIS)', von: L[land].von, lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
-  return { LAND: L, adresse, lies, nummerAus, teilBei, sammler, quelle, MAX };
+  // (for the packet: the licences want it said that the data was worked on – turned into metres, joined, dragged)
+  const quelle = land => L[land] && { was: L[land].bild ? 'Grenze, abgelesen von der Parzellarkarte' : 'Flurstücke (ALKIS)', von: L[land].von + ' (Daten bearbeitet)', lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
+  // the picture of the lines, over the photo; white with a dark edge, as the parcels of the other states are drawn
+  function lage() {
+    const HALB = Math.PI * 6378137;
+    const l = {
+      id: 'parzellen',
+      an: true,
+      rang: 2,
+      kachel: 512,
+      von: 16,
+      bis: 19,
+      dicht: false,
+      deckt: zoom => (l.an && zoom >= 16.8 ? 1 : 0),
+      adressen(z, x, y) {
+        const g = (2 * HALB) / 2 ** z,
+          w = x * g - HALB,
+          n = HALB - y * g,
+          land = LAND.bei(...GRUNDGEO.kachelGrad(z, x + 0.5, y + 0.5), 0.6).find(k => L[k].bild);
+        return land ? [{ quelle: land + ' Parzellen', url: ABLESEN.adresse(L[land], [w, n - g, w + g, n], [512, 512], true) }] : []; // prettier-ignore
+      },
+      quellen: () => [], // (named by the page together with the other parcels)
+      lesbar: true, // (its pixels are read)
+      faerbe(bild) {
+        const b = new OffscreenCanvas(bild.naturalWidth, bild.naturalHeight),
+          p = b.getContext('2d', { willReadFrequently: true });
+        p.drawImage(bild, 0, 0);
+        const d = p.getImageData(0, 0, b.width, b.height);
+        ABTAST.nurLinien(d.data, b.width, b.height);
+        p.putImageData(d, 0, 0);
+        const male = (farbe, f) => {
+          const c = new OffscreenCanvas(b.width, b.height),
+            g = c.getContext('2d');
+          f(g);
+          g.globalCompositeOperation = 'source-in';
+          g.fillStyle = farbe;
+          g.fillRect(0, 0, c.width, c.height);
+          return c;
+        };
+        const rand = male('rgba(20,28,16,.4)', g => [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([x, y]) => g.drawImage(b, x, y))), // prettier-ignore
+          strich = male('rgba(255,255,255,.9)', g => g.drawImage(b, 0, 0));
+        rand.getContext('2d').globalCompositeOperation = 'source-over';
+        rand.getContext('2d').drawImage(strich, 0, 0);
+        return rand;
+      },
+    };
+    return l;
+  }
+  const toleranz = land => (L[land] && L[land].bild ? 0.3 : 0.03);
+  return { LAND: L, adresse, lies, nummerAus, teilBei, sammler, quelle, lage, toleranz, MAX };
 })();

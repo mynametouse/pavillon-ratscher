@@ -1,2 +1,5 @@
-# Browser-Tests von planer/teilen (Paket F): laufen bei jedem Push auf diesen Zweig (.github/workflows/planer.yml)
+# Browser-Tests von planer/teilen (Paket F und „nichts vom anderen Garten ist zu sehen“): laufen bei jedem Push auf diesen Zweig (.github/workflows/planer.yml)
+# (planer_teilen_netz fragt die echten Dienste und misst die Länge der Links, zuletzt am 27.12.2026: bei Bedarf für einen Push hier eintragen)
 planer_teilen
+#website
+planer_worte

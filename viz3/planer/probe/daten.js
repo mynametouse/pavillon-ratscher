@@ -16,15 +16,15 @@ const ORTE = {
   bb: ['Park Sanssouci, Potsdam', 52.4037, 13.0386],
   hb: ['Bürgerpark Bremen', 53.0893, 8.8189],
   hh: ['Jenischpark Hamburg', 53.5531, 9.8655],
-  he: ['Karlsaue Kassel', 51.3056, 9.4987],
-  mv: ['Schlossgarten Schwerin', 53.6228, 11.4192],
-  ni: ['Herrenhäuser Gärten Hannover', 52.3916, 9.6976],
+  he: ['Karlsaue Kassel, an der Orangerie', 51.309, 9.501],
+  mv: ['Burggarten Schwerin', 53.6238, 11.4197],
+  ni: ['Herrenhäuser Gärten Hannover', 52.3899, 9.6976],
   nw: ['Schlosspark Brühl', 50.8277, 6.9087],
   rp: ['Palastgarten Trier', 49.7521, 6.6437],
-  sl: ['Schlossgarten Saarbrücken', 49.2312, 6.9906],
+  sl: ['Schlossgarten Saarbrücken', 49.2302, 6.9915],
   sn: ['Zwinger Dresden', 51.0531, 13.7338],
-  st: ['Schlosspark Wörlitz', 51.8437, 12.4206],
-  sh: ['Schlossgarten Eutin', 54.1374, 10.6183],
+  st: ['Schlosspark Wörlitz', 51.8449, 12.4212],
+  sh: ['Schlossgarten Eutin', 54.1365, 10.6212],
   th: ['Park an der Ilm, Weimar', 50.9776, 11.3353],
 };
 const F = {
@@ -223,7 +223,7 @@ function berichte(p, r) {
   const M = r.messung;
   tafel(T('So lange hat es gedauert'), [
     [T('Zusammen'), T('{s} s', { s: Math.round(M.ms / 100) / 10 })],
-    ...Object.entries({ haeuser: 'Häuser', gelaende: 'Gelände', karte: 'Amtliche Karte', osm: 'OpenStreetMap' }).map(([k, n]) => [T(n), T('{s} s', { s: Math.round(M.teile[k] / 100) / 10 })]),
+    ...Object.entries({ haeuser: 'Häuser', gelaende: 'Gelände', karte: 'Amtliche Karte', osm: 'OpenStreetMap' }).map(([k, n]) => [T(n), M.teile[k] ? T('{s} s', { s: Math.round(M.teile[k] / 100) / 10 }) : T('kommt noch')]),
     [T('Geladen'), T('{m} MB, {n} Anfragen', { m: Math.round(M.bytes / 1e5) / 10, n: M.anfragen })],
     [T('Paket'), T('{k} kB', { k: Math.round(DATEN.groesse(p) / 1000) })],
   ]); // prettier-ignore
@@ -254,26 +254,32 @@ async function zeige(k) {
     m = k === 'muster' && MUSTER.ort({ lat, lon }),
     grenze = m ? m.grenze : GRENZE,
     ort = { lat, lon, land: 'DE' };
-  try {
-    const r = await DATEN.hole(
-      { ort, grenze },
-      {
-        radius,
-        abbruch: ich.signal,
-        ...(m ? { holen: m.holen } : {}),
-        meldung(t, a) {
-          if (lauf !== ich) return;
-          balken.style.width = Math.round(a * 100) + '%';
-          if (t) sagt.textContent = T(t);
-        },
-      }
-    );
+  const stelle = r => {
     const L = GRUND.lies(DATEN.paket({ id: 'probe', name: o[0], ort, grenze }, r));
     if (!L.paket) throw new Error(L.fehler.join(' '));
+    liste.textContent = '';
     male(L.paket, radius);
     berichte(L.paket, r);
     window.PROBE = { paket: L.paket, ergebnis: r, hinweise: L.hinweise };
     onresize = () => male(L.paket, radius);
+  };
+  try {
+    stelle(
+      await DATEN.hole(
+        { ort, grenze },
+        {
+          radius,
+          abbruch: ich.signal,
+          ...(m ? { holen: m.holen } : {}),
+          zwischen: r => lauf === ich && stelle(r),
+          meldung(t, a) {
+            if (lauf !== ich) return;
+            balken.style.width = Math.round(a * 100) + '%';
+            if (t) sagt.textContent = T(t);
+          },
+        }
+      )
+    );
   } catch (e) {
     if (e.art === 'abbruch') return;
     sagt.textContent = T('Das hat nicht geklappt. Bitte noch einmal versuchen.');
