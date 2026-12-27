@@ -90,6 +90,24 @@ export const BAUHAUS = (() => {
       return n >= 2 ? [i] : [];
     });
   }
+  // where one goes in and out: the middle of each door on the wall, at the height of its sill, and the way it looks (0 north, 90 east) – the front door first
+  const TUER = { tuer: 0, terrasse: 1, bretter: 2, tor: 3 };
+  function tueren(E, z0) {
+    return E.O.filter(o => o.art in TUER)
+      .sort((a, b) => TUER[a.art] - TUER[b.art] || (b.wand === E.haustuer) - (a.wand === E.haustuer) || a.z0 - b.z0)
+      .map(o => {
+        const w = E.W[o.wand],
+          t = (o.t0 + o.t1) / 2;
+        return {
+          x: w.a[0] + w.d[0] * t,
+          y: w.a[1] + w.d[1] * t,
+          z: z0 + o.z0,
+          az: ((Math.atan2(w.n[0], w.n[1]) * 180) / Math.PI + 360) % 360,
+          breite: o.t1 - o.t0,
+          art: o.art,
+        };
+      });
+  }
   function netz(d, H) {
     const N = BAUNETZ.neu(),
       P = rein(d.grundriss),
@@ -98,7 +116,7 @@ export const BAUHAUS = (() => {
       an = angebaut(d, H, P),
       D = BAUDACH.neu({ ...d, grundriss: P, angebaut: an }, L);
     D.male(N, { z0, fein: H.fein, boden: H.hoehe });
-    BAUWAND.baue(N, {
+    const W = BAUWAND.baue(N, {
       P,
       boden: H.hoehe,
       z0,
@@ -108,7 +126,9 @@ export const BAUHAUS = (() => {
       look: L,
       fein: H.fein,
       angebaut: an,
+      paket: H.paket,
     });
+    N.daten = { fuss: z0, tueren: tueren(W, z0), geschaetzt: BAULOOK.HINWEIS };
     return N;
   }
   return { netz, fuss, angebaut, rein, mitte, STOFFE };
