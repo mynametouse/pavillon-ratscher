@@ -27,7 +27,7 @@ Ansehen: `…/planer/probe/klima.html` (ein öffentlicher Garten je Land, `?ort=
 
 `arten_neu.js` und `recht_*.js` sind groß (100, 70, 44 kB; gepackt 26, 13, 10). Der 3D-Garten braucht sie alle; eine andere Seite lädt sie erst, wenn jemand Pflanzen oder Hinweise sehen will (`await import(…)`).
 
-**Im 3D-Garten** (`naht_klima.py`): Klima aus `paket.klima`, sonst aus der eingebauten Karte; im Ausland fragt das Regal Open-Meteo einmal und merkt sich die Antwort (`gp-<id>-klima-v1`). Boden aus `paket.boden` oder aus den drei Fragen (`gp-<id>-boden-v1`, geht mit dem Garten in Datei und Link). Was niemand weiß, wird nicht beurteilt. Das Licht gehört zur Stelle, nicht zum Garten: darüber spricht nur der Berater, wenn die Pflanze steht.
+**Im 3D-Garten** (`naht_klima.py`): Klima aus `paket.klima`, sonst aus der eingebauten Karte; im Ausland fragt das Regal Open-Meteo einmal und merkt sich die Antwort (`gp-<id>-klima-v1`). Boden aus `paket.boden` oder aus den drei Fragen (`gp-<id>-boden-v1`, bleibt beim Garten und in seiner Datei; in den Link kommt es erst, wenn `boden-v1` in `ABLAGE.WICHTIG` steht). Was niemand weiß, wird nicht beurteilt. Das Licht gehört zur Stelle, nicht zum Garten: darüber spricht nur der Berater, wenn die Pflanze steht.
 
 ## Wie genau ist das?
 
