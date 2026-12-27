@@ -2,9 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GRUND } from '../../src/grund/grund_schema.js';
+import { GBFORM } from '../../src/gbau/gb_form.js';
 import { DATEN } from '../../src/grund/daten/daten.js';
 import { MUSTER } from '../../src/grund/daten/muster.js';
 import { NETZ } from '../../src/grund/daten/netz.js';
+import { PASSEND } from '../../src/grund/daten/passend.js';
 
 const ORT = { lat: 52.4042, lon: 13.0385 };
 const nah = (a, b, tol, was) => assert.ok(Math.abs(a - b) <= tol, `${was}: ${a} statt ${b} (± ${tol})`);
@@ -45,7 +47,8 @@ test('a whole place: houses, ground, ways, water, hedge, trees – each once, an
       hier = p.ort.hoehe + H(...mitte(f.grundriss));
     nah(hier + f.first, tief + d.first, 0.2, d.kennung + ' ridge');
     nah(hier + f.traufe, tief + d.traufe, 0.2, d.kennung + ' eaves');
-    if (f.flaechen) nah(hier + Math.max(...f.flaechen.flat().map(q => q[2])), tief + d.first, 0.2, d.kennung + ' faces');
+    if (f.flaechen)
+      nah(hier + Math.max(...f.flaechen.flat().map(q => q[2])), tief + d.first, 0.2, d.kennung + ' faces');
   }
   // the ground as it was made up
   const h = GRUND.hoehe(g.paket);
@@ -132,4 +135,80 @@ test('a second try, a time-out, an address asked once', async () => {
     art: 'inhalt',
   });
   assert.equal(await NETZ.mach({ holen: async () => antwort(404, '') }).hole('https://a.b/c'), null);
+});
+
+test('a house known only by its outline: the usual one of its size, and it says what was guessed', () => {
+  const kasten = (w, d) => [[0, 0], [w, 0], [w, d], [0, d]]; // prettier-ignore
+  // two floors and a gable: the eaves above the second floor, the ridge as high as its pitch makes it
+  const a = PASSEND.haus({
+    typ: 'haus',
+    grundriss: kasten(12, 9),
+    dach: 'sattel',
+    geschosse: 2,
+    funktion: 'wohnhaus',
+    quelle: 'osm',
+  });
+  nah(a.traufe, 6, 0.3, 'eaves');
+  nah(a.first - a.traufe, 4.5 * Math.tan((40 * Math.PI) / 180), 0.1, 'rise');
+  assert.deepEqual([a.hoeheGeschaetzt, a.dachGeschaetzt, a.funktionGeschaetzt], [true, undefined, undefined]);
+  // somebody measured it: the top counts, the eaves follow from the roof
+  const b = PASSEND.haus({ typ: 'haus', grundriss: kasten(12, 9), dach: 'walm', hoehe: 8.4, quelle: 'osm' });
+  assert.equal(b.first, 8.4);
+  assert.ok(b.traufe > 4.4 && b.traufe < 6, 'eaves of a measured house: ' + b.traufe);
+  assert.deepEqual([b.hoeheGeschaetzt, b.funktion, b.funktionGeschaetzt], [undefined, 'haus', true]);
+  // … or its roof as well
+  assert.equal(
+    PASSEND.haus({ typ: 'haus', grundriss: kasten(12, 9), dach: 'walm', hoehe: 8.4, dachhoehe: 2.4 }).traufe,
+    6
+  );
+  // the ridge runs the long way, unless somebody says otherwise
+  assert.deepEqual([a.az, b.az], [90, 90]);
+  assert.equal(PASSEND.haus({ typ: 'haus', grundriss: kasten(12, 9), dach: 'sattel', quer: true }).az, 0);
+  assert.equal(PASSEND.haus({ typ: 'haus', grundriss: kasten(12, 9), dach: 'sattel', az: 17 }).az, 17);
+  // nothing known: a garage, a shed, a house, a hall
+  const c = [[6, 3], [3, 2.5], [11, 9], [60, 30]].map(q => PASSEND.haus({ typ: 'haus', grundriss: kasten(...q) })); // prettier-ignore
+  assert.deepEqual(c.map(h => [h.funktion, h.dach]), [['garage', 'flach'], ['schuppen', 'pult'], ['haus', 'unbekannt'], ['haus', 'flach']]); // prettier-ignore
+  for (const h of c)
+    assert.ok(
+      h.hoeheGeschaetzt && h.dachGeschaetzt && h.funktionGeschaetzt && h.traufe >= 2 && h.first >= h.traufe,
+      JSON.stringify(h)
+    );
+  // a canopy is a roof on posts, however wide
+  const d = PASSEND.haus({ typ: 'haus', grundriss: kasten(20, 9), funktion: 'ueberdachung' });
+  assert.deepEqual([d.dach, d.first < 4.5], ['flach', true]);
+  for (const h of [a, b, ...c, d]) assert.deepEqual(GRUND.lies({ ...GRUND.leer({ ort: ORT, grenze: kasten(80, 60) }), bestand: [{ ...h, id: 'haus1' }] }).hinweise, []); // prettier-ignore
+});
+
+test('a house around a court: its roof leaves the court open', () => {
+  const kiste = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], // prettier-ignore
+    h = PASSEND.haus({ typ: 'haus', grundriss: kiste(-20, -15, 20, 15), loecher: [kiste(-12, -8, -4, 8), kiste(4, -8, 12, 8)], hoehe: 9 }); // prettier-ignore
+  assert.equal(h.dach, 'flach');
+  const F = h.flaechen.map(f => f.map(q => q.slice(0, 2)));
+  nah(
+    F.reduce((s, f) => s + Math.abs(GRUND.inhalt(f)), 0),
+    40 * 30 - 2 * 8 * 16,
+    0.5,
+    'roof'
+  );
+  assert.ok(h.flaechen.flat().every(q => q[2] === 9));
+  for (const [x, y, da] of [[-8, 0, false], [8, 5, false], [0, 0, true], [-16, 0, true], [8, 12, true]]) assert.equal(F.some(f => GBFORM.drin(f, x, y)), da, x + ' ' + y); // prettier-ignore
+});
+
+test('a wall that holds a slope ends a little above the upper ground', () => {
+  // terraces: 2 m down at y = 0, all else level. The ground is known every metre: the step is a ramp of two metres
+  const stufe = (x, y) => (y > 1 ? 2 : y < -1 ? 0 : 1 + y),
+    linie = [[-20, 0], [20, 0]]; // prettier-ignore
+  const a = PASSEND.amHang({ typ: 'mauer', art: 'stuetzmauer', linie, hoehe: 2, breite: 0.4 }, stufe);
+  nah(a.hoehe + stufe(0, -0.2), 2.12, 0.03, 'top');
+  // the map only says „a wall“ and nobody knows how high: the ground shows what it is there for
+  const b = PASSEND.amHang({ typ: 'mauer', linie, hoehe: 1.2, hoeheGeschaetzt: true, breite: 0.4 }, stufe);
+  assert.deepEqual([b.art, b.hoehe], ['stuetzmauer', a.hoehe]);
+  // a wall somebody measured stays, and so does one on an even slope
+  const c = { typ: 'mauer', linie, hoehe: 3, breite: 0.4 },
+    d = { typ: 'mauer', linie, hoehe: 1.2, hoeheGeschaetzt: true, breite: 0.4 };
+  assert.equal(PASSEND.amHang(c, stufe), c);
+  assert.equal(
+    PASSEND.amHang(d, (x, y) => 0.4 * y),
+    d
+  );
 });
