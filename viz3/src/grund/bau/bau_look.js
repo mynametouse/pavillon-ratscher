@@ -155,6 +155,7 @@ export const BAULOOK = (() => {
     const L = {
       art: a,
       saat: s,
+      solar: d.solar === true,
       alter: alt ? 'alt' : 'neu',
       wand: { stoff: 'putz', farbe: r[1] < G.hell ? eins(HELL, r[2]) : eins(PASTEL, r[2]) },
       sockel: {

@@ -349,7 +349,7 @@ test('where the finest zoom is missing a coarser one steps in, and it is said wh
   assert.equal(r.hinweise.length, 1);
   assert.match(r.hinweise[0], /grob.* 12 m/);
   assert.ok(r.gelaende.fern);
-  hoechstens(abweichung(r.gelaende, r.hoehe, PARK, abseits(25)).max, 0.5, 'Stufe 12, daneben (m):');
+  hoechstens(abweichung(r.gelaende, r.hoehe, PARK, abseits(25)).max, 1, 'Stufe 12, daneben (m):'); // (smoothed: see „ground seen from space“)
   // the tile of zoom 16 is there but its east holds nothing: there zoom 15 steps in. When no zoom knows more, it is said that heights are guessed
   const loch = (z, x, y) => {
     const { w, h, data } = kachel(PARK, z, x, y, 512, 90),
@@ -381,6 +381,23 @@ test('where the finest zoom is missing a coarser one steps in, and it is said wh
   hoechstens(abweichung(s.gelaende, s.hoehe, ECKE).max, 1.2, 'das vierte (m):');
 });
 
+test('ground seen from space every 30 m: a house or trees beside the garden do not tilt it, a slope stays', async () => {
+  // 4 % up to the north, and in the east something 9 m high and 44 m wide
+  const hier = (lon, lat) => {
+      const [x, y] = GRUNDGEO.meter(PARK, lon, lat);
+      return 40 + 0.04 * y + (Math.hypot(x - 30, y) < 22 ? 9 : 0);
+    },
+    bild = (z, x, y) => {
+      if (z > 12) return null;
+      const Z = new Float64Array(512 * 512).map((_, k) => Math.round(2 * hier(...GRUNDGEO.kachelGrad(z, x + ((k % 512) + 0.5) / 512, y + (Math.floor(k / 512) + 0.5) / 512))) / 2); // prettier-ignore
+      return { w: 512, h: 512, data: GELAENDE.kodiere(Z, 512, 512, 0.5).data };
+    },
+    r = await GELAENDE.hole({ ort: PARK, grenze: garten(30, 40) }, { netz: netz(PARK, bild) }),
+    H = GRUND.hoehe({ gelaende: r.gelaende });
+  nah((H(0, 18) - H(0, -18)) / 36, 0.04, 0.012, 'to the north');
+  nah((H(13, 0) - H(-13, 0)) / 26, 0, 0.03, 'to the east');
+});
+
 test('Mapterhorn cannot be reached or has nothing: the second source, and it is said', async () => {
   const grenze = garten(30, 40);
   for (const [antwort, wort, fragen] of [
@@ -394,10 +411,10 @@ test('Mapterhorn cannot be reached or has nothing: the second source, and it is 
     assert.equal(r.quelle.link, 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md');
     assert.equal(r.hinweise.length, 1);
     assert.match(r.hinweise[0], wort);
-    hoechstens(abweichung(r.gelaende, r.hoehe, PARK, abseits(12)).max, 0.3, 'daneben (m):');
+    hoechstens(abweichung(r.gelaende, r.hoehe, PARK, abseits(12)).max, 1, 'daneben (m):');
     assert.equal(r.gelaende.fern.nx, 81);
     hoechstens(N.fragen.filter(u => /mapterhorn/.test(u)).length, fragen, 'vergebliche Fragen:');
-    assert.deepEqual(zoom(N.fragen.filter(u => /aws/.test(u))), [14]);
+    assert.deepEqual(zoom(N.fragen.filter(u => /aws/.test(u))), [13]);
   }
 });
 

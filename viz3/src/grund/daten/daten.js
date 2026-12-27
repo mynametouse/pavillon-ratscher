@@ -7,6 +7,8 @@
 //     throws only when given up: NETZ.Fehler with art 'abbruch'
 //     zwischen: OpenStreetMap is often busy for up to a minute. When all the others are there first, it is called once with what there is (offen: ['osm']). Not abroad:
 //     there the houses come from OpenStreetMap, too, and the official services of Germany are not asked.
+//     daecher: true asks the official 3D houses, too (LoD2: the true roofs). Their licence („3D-Beta“, 2.3) wants them used with the service only and never stored: whoever
+//     keeps, saves or shares the result leaves it out. Then the houses are the outlines of the open map (CC BY 4.0) with the roof usual for their size.
 //   DATEN.paket({ id, name, ort, grenze }, result) → the packet, as GRUND.lies wants it         DATEN.groesse(packet) → bytes as text
 // radius counts from the origin; a larger property gets more: 40 m beyond its furthest corner.
 import { GRUND } from '../grund_schema.js';
@@ -47,7 +49,7 @@ export const DATEN = (() => {
   });
 
   async function hole({ ort, grenze }, o = {}) {
-    const { radius = 120, meldung = () => {}, zwischen, abbruch, holen, entziffere, pause, stand } = o,
+    const { radius = 120, meldung = () => {}, zwischen, abbruch, holen, entziffere, pause, stand, daecher = false } = o,
       t0 = performance.now(),
       weit = Math.max(...grenze.map(p => Math.hypot(p[0], p[1]))),
       R = Math.round(Math.max(radius, weit + 40)),
@@ -127,7 +129,7 @@ export const DATEN = (() => {
     const osm = teil('osm', p => OSM.hole({ ort }, { ...p, haeuser: !amtlich }));
     osm.catch(() => {}); // (given up: the others throw first)
     const [H, G, K] = await Promise.all([
-      teil('haeuser', amtlich ? p => HAEUSER.hole({ ort, grenze }, p) : nichts),
+      teil('haeuser', amtlich && daecher ? p => HAEUSER.hole({ ort, grenze }, p) : nichts),
       teil('gelaende', p => GELAENDE.hole({ ort, grenze }, p)),
       teil('karte', amtlich ? p => BASEMAP.hole({ ort }, p) : nichts),
     ]);

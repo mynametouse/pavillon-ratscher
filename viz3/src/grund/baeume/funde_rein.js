@@ -407,6 +407,14 @@ export const FUNDEREIN = (() => {
     }
 
     // ---------------- the finder's list ----------------
+    // nobody wants to say yes or no thirty times: of the doubtful finds the likeliest and largest stay, some more on a larger property
+    function wenige(D) {
+      const viele = clamp(Math.round(GRUND.inhalt(G) / 100), 8, 20),
+        gross = d => (pflanze(d) ? d.krone : GBFORM.laenge(d.linie) / 2),
+        wert = d => d.sicher * (0.5 + Math.min(1, gross(d) / 6)),
+        Q = D.filter(d => d.quelle === 'luftbild' && unsicher(d) && (pflanze(d) || d.linie)).sort((a, b) => wert(b) - wert(a)); // prettier-ignore
+      for (const d of Q.slice(viele)) D.splice(D.indexOf(d), 1);
+    }
     function finde(liste) {
       // what an earlier look at the photo suggested and nobody touched makes room for this one
       const D = stand.dinge.filter(d => d.quelle !== 'luftbild' || d.sicher === 1);
@@ -438,6 +446,7 @@ export const FUNDEREIN = (() => {
         if (o.quelle === 'luftbild' && o.hoehe) o.geschaetzt = true;
         D.push(benannt(o));
       }
+      wenige(D);
       stand = { ...stand, dinge: D };
       aussen = nachbarn;
       hin = [];
@@ -505,6 +514,8 @@ export const FUNDEREIN = (() => {
         if ('first' in werte && d.traufe > d.first) d.traufe = d.first;
         if (d.dach === 'flach' && 'dach' in werte && d.traufe) d.first = d.traufe;
         delete d.flaechen;
+        // (and daten/frisch.js, which fetches the measured roofs whenever the garden is opened, leaves it alone)
+        d.geaendert = true;
       }
       tu(mitDing(id, { ...d, sicher: 1 }));
     }
