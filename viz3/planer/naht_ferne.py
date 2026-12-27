@@ -8,8 +8,8 @@ TEXT = {
   'float fogFactor = 1.0 - exp( - fogDensity * vFogDepth );'
 );
 scene.fog = new THREE.FogExp2(0xe4dccd, 3.4e-5);"""),
-        # beyond the near ground lies grund/ferne/ferne.js (?noferne: the plain ring)
-        ('for (const geo of [GELAENDE.netz(), GELAENDE.ring()]) {', "for (const geo of QS.has('noferne') ? [GELAENDE.netz(), GELAENDE.ring()] : [GELAENDE.netz()]) {"),
+        # beyond the near ground lies grund/ferne/ferne.js (only with ?ferne, for now: the plain ring)
+        ('for (const geo of [GELAENDE.netz(), GELAENDE.ring()]) {', "for (const geo of QS.has('ferne') ? [GELAENDE.netz()] : [GELAENDE.netz(), GELAENDE.ring()]) {"),
         # the last metres of the near ground run out into the picture the far land wears, along a crooked line – not on the property. In a slot of its own: uGeoTex is the aerial photo's (welt/luftboden.js)
         ('  uGeoTex: { value: null },\n', '  uGeoTex: { value: null },\n  uFernT: { value: null },\n  uFernK: { value: 0 },\n'),
         ("'uniform sampler2D uMask, uGravN, uGeoTex; ", "'uniform sampler2D uMask, uGravN, uGeoTex, uFernT; uniform float uFernK; "),
