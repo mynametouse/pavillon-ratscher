@@ -77,24 +77,27 @@ export const BAUHAUT = (() => {
   };
   const STOFFE = {
     ziegel: bild({ tex: 'rooftiles', kachel: [2.6, 2.6], relief: 1.2, bunt: 0.75 }),
-    schiefer: bild({ tex: 'slate', kachel: [1.3, 1.3], rau: 0.8, bunt: 0.3, relief: 1.4 }),
+    dachschiefer: bild({ tex: 'slate', kachel: [1.3, 1.3], rau: 0.8, bunt: 0.3, relief: 1.4 }),
     eternit: bild({ tex: 'fibrecement', kachel: [1.8, 1.8], bunt: 0.6 }),
-    blech: bild({ tex: 'roofmetal', kachel: [1.12, 1.12], rau: 0.55, metall: 0.25, bunt: 0.2 }),
+    dachblech: bild({ tex: 'roofmetal', kachel: [1.12, 1.12], rau: 0.55, metall: 0.25, bunt: 0.2 }),
     wellblech: bild({ tex: 'corrugated', kachel: [1.8, 1.8], rau: 0.7, metall: 0.2, bunt: 0.8 }),
     bitumen: bild({ tex: 'asphalt', kachel: [2.5, 2.5], relief: 0.6, bunt: 0 }),
-    kies: bild({ tex: 'gravel', kachel: [1.6, 1.6], bunt: 0.5 }),
+    dachkies: bild({ tex: 'gravel', kachel: [1.6, 1.6], bunt: 0.5 }),
     dachholz: bild({ tex: 'paintwood', kachel: [1.8, 1.8], rau: 0.9, bunt: 0.3 }),
     zink: { farbe: '#ffffff', rau: 0.42, metall: 0.55, glanz: 1 },
     kamin: klinker,
     dachglas: glas,
   };
-  const WIE = { ziegel: '#8c4a31', schiefer: '#3c4046', eternit: '#7a766e', blech: '#757c7f', wellblech: '#8b8d8c', bitumen: '#57575a', kies: '#8f8c84' }; // prettier-ignore
+  // (slate and sheet stand on walls, too, gravel lies on ways: the roof's own have names of their own)
+  const WIRD = { schiefer: 'dachschiefer', blech: 'dachblech', kies: 'dachkies' },
+    stoffVon = L => (STOFFE[WIRD[L.dach.stoff] || L.dach.stoff] ? WIRD[L.dach.stoff] || L.dach.stoff : 'ziegel');
+  const WIE = { ziegel: '#8c4a31', dachschiefer: '#3c4046', eternit: '#7a766e', dachblech: '#757c7f', wellblech: '#8b8d8c', bitumen: '#57575a', dachkies: '#8f8c84' }; // prettier-ignore
   const ZINK = farbe('#8d9496'),
     DUNKEL = farbe('#34373a'),
     GLAS = farbe('#2b3942');
   function hautfarbe(L) {
     const f = L.dach.farbe;
-    return !f || min(...f) > 0.88 ? farbe(WIE[L.dach.stoff] || '#8a6a58') : f; // (white: as the material is by itself)
+    return !f || min(...f) > 0.88 ? farbe(WIE[stoffVon(L)] || '#8a6a58') : f; // (white: as the material is by itself)
   }
   const heller = (f, k) => [f[0] * k, f[1] * k, f[2] * k];
 
@@ -135,14 +138,15 @@ export const BAUHAUT = (() => {
     const z = p => [p[0], p[1], p[2] + z0],
       W = wuerfel((L.saat || 1) ^ 0x5bd1e995),
       ton = hautfarbe(L),
-      haut = STOFFE[L.dach.stoff] ? L.dach.stoff : 'ziegel',
+      haut = stoffVon(L),
       holz = L.holz || farbe('#5a4634'),
       dick = D.dicke;
     // ---------------- the skin ----------------
     for (const f of D.mit) {
       const n = eins([-f.e[0], -f.e[1], 1]),
         flachF = hypot(f.e[0], f.e[1]) < 0.06,
-        stoff = flachF && !D.neben && haut !== 'bitumen' && haut !== 'blech' ? (fein ? 'kies' : 'bitumen') : haut,
+        stoff =
+          flachF && !D.neben && haut !== 'bitumen' && haut !== 'dachblech' ? (fein ? 'dachkies' : 'bitumen') : haut,
         f0 = stoff === haut ? ton : farbe(WIE[stoff]);
       if (!fein) {
         N.vieleck(stoff, f.P.map(z), { farbe: heller(f0, 0.95 + 0.1 * h2(f.i, L.saat % 97)) });
@@ -419,7 +423,7 @@ export const BAUHAUT = (() => {
 
   // ---------------- ridge and hips: half-round tiles, each lying over the next ----------------
   function firste(N, D, z0, haut, ton) {
-    const rund = haut === 'ziegel' || haut === 'eternit' || haut === 'schiefer',
+    const rund = haut === 'ziegel' || haut === 'eternit' || haut === 'dachschiefer',
       n = 6,
       f1 = heller(ton, 0.92);
     const Z = zuege(D, ['first', 'grat'], 'egal'),
@@ -549,7 +553,7 @@ export const BAUHAUT = (() => {
       oben = max(D.first, ...E.map(p => p[2])) + (D.flach ? 0.9 : 0.55 + 0.35 * W()),
       art = W(),
       dunkel = L.dach.stoff === 'schiefer' || (L.dach.stoff === 'ziegel' && art < 0.16),
-      stoff = fein ? (dunkel ? 'schiefer' : art < 0.62 ? 'kamin' : 'putz') : 'dachholz',
+      stoff = fein ? (dunkel ? 'dachschiefer' : art < 0.62 ? 'kamin' : 'putz') : 'dachholz',
       f = dunkel ? farbe('#54585d') : art < 0.62 ? farbe(['#8d4a35', '#a0573f', '#7c4030'][floor(W() * 3)]) : farbe('#cbc3b4'), // prettier-ignore
       mitte = (x, y) => [M[0], M[1], (x + y) / 2 + z0];
     belegt.push([M[0], M[1], 1.1]);
