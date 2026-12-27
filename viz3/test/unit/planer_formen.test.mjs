@@ -1,0 +1,274 @@
+// earthworks: what a level area, its banks, a hollow, a mound and a retaining wall make of the ground, and how much earth that is (src/grund/formen/formen_rein.js)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
+import { FORMENREIN as F } from '../../src/grund/formen/formen_rein.js';
+
+const RE = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], // prettier-ignore
+  hang = x => 0.1 * x, // the land rises 10 cm a metre to the east
+  nah = (a, b, q, was = '') => assert.ok(Math.abs(a - b) <= q, `${was} ${a} statt ${b} (± ${q})`),
+  eben = (o = {}) => Object.assign({ art: 'eben', P: RE(-3, -2, 3, 2), z: 0, n: 2 }, o);
+
+test('a level area is level up to its edge', () => {
+  const K = F.kette([eben()], hang);
+  for (const [x, y] of [[0, 0], [-2.99, 1.99], [2.99, -1.99], [1.2, 0.7]]) assert.equal(K.hoehe(x, y), 0); // prettier-ignore
+});
+test('beyond the edge a bank runs 1 : n to the ground, nowhere steeper', () => {
+  for (const n of [1.5, 2, 3]) {
+    const K = F.kette([eben({ n })], hang);
+    let steil = 0,
+      tief = 0;
+    for (let x = -8; x < 8; x += 0.05) {
+      steil = Math.max(steil, Math.abs(K.hoehe(x + 0.05, 0) - K.hoehe(x, 0)) / 0.05);
+      if (x < -3) tief = Math.max(tief, K.hoehe(x, 0) - hang(x));
+    }
+    assert.ok(steil <= 1 / n + 1e-9, `1 : ${n} – ${steil}`);
+    assert.ok(tief > 0.2, 'filled on the valley side');
+  }
+});
+test('where the banks have run out nothing changes', () => {
+  const K = F.kette([eben()], hang);
+  for (const [x, y] of [[-5, 0], [5, 0], [0, 4], [0, -4], [40, 40], [-4.5, -3.5]]) assert.equal(K.hoehe(x, y), hang(x)); // prettier-ignore
+});
+test('there is no step anywhere between a level area and its banks', () => {
+  const K = F.kette([eben()], (x, y) => 0.1 * x + 0.04 * Math.sin(2 * y));
+  for (let x = -6; x < 6; x += 0.11)
+    for (let y = -5; y < 5; y += 0.01)
+      assert.ok(Math.abs(K.hoehe(x, y + 0.01) - K.hoehe(x, y)) < 0.012, `${x} ${y}`);
+});
+test('a wall on the valley side: the ground outside stays as it was', () => {
+  const K = F.kette([eben({ tal: 'mauer' })], hang);
+  assert.equal(K.hoehe(-3.1, 0), hang(-3.1));
+  assert.equal(K.hoehe(-2.95, 0), 0);
+  assert.ok(K.hoehe(3.2, 0) < hang(3.2) - 0.1, 'the hill side keeps its bank');
+});
+test('a wall on the hill side: the ground behind it stays as it was', () => {
+  const K = F.kette([eben({ berg: 'mauer' })], hang);
+  assert.equal(K.hoehe(3.1, 0), hang(3.1));
+  assert.ok(K.hoehe(-3.2, 0) > hang(-3.2) + 0.1, 'the valley side keeps its bank');
+});
+test('a surface with a fall runs down that way, its banks begin at its own edge', () => {
+  const K = F.kette([eben({ gef: [0, -0.02] })], () => 0);
+  nah(K.hoehe(0, 1.9), -0.038, 1e-9);
+  nah(K.hoehe(0, -1.9), 0.038, 1e-9);
+  nah(K.hoehe(0, -2.02), 0.04, 0.002);
+});
+test('the balanced height: as much earth is taken away as is put on', () => {
+  for (const grund of [hang, (x, y) => 0.02 * x * x + 0.1 * y, (x, y) => (x > 1 ? 0.8 : 0) + 0.05 * y]) {
+    const K = F.kette([eben({ z: undefined })], grund),
+      { ab, auf } = K.bilanz(0);
+    assert.ok(ab > 0.3, 'something is moved');
+    nah(ab, auf, 0.02 * ab, 'Aushub und Auftrag');
+  }
+});
+test('on an even slope the balanced height is the one in the middle, and it can be set higher and lower from there', () => {
+  nah(F.kette([eben({ z: undefined })], hang).werke[0].z, 0, 0.005);
+  nah(F.kette([eben({ z: undefined, dz: 0.4 })], hang).werke[0].z, 0.4, 0.005);
+});
+test('as high as the ground above, as low as the ground below', () => {
+  const oben = F.kette([eben({ z: undefined, stufe: 'oben' })], hang),
+    unten = F.kette([eben({ z: undefined, stufe: 'unten' })], hang);
+  nah(oben.werke[0].z, 0.3, 0.005);
+  nah(unten.werke[0].z, -0.3, 0.005);
+  assert.ok(oben.bilanz(0).ab < 0.02 && unten.bilanz(0).auf < 0.02);
+});
+test('the earth is counted right: half a metre deep between walls, 6 × 4 m', () => {
+  const B = F.kette([eben({ z: -0.5, berg: 'mauer' })], () => 0).bilanz(0);
+  nah(B.ab, 12, 0.12);
+  assert.equal(B.auf, 0);
+  nah(B.tief, 0.5, 1e-6);
+  nah(B.flaeche, 24, 0.4);
+});
+test('banks are earth too: the same pit with banks 1 : 2 gives more', () => {
+  const ab = F.kette([eben({ z: -0.5, n: 2 })], () => 0).bilanz(0).ab;
+  // the prism round it: 20 m of edge × 0.5 × 1 m / 2, and the corners, each a quarter of a cone
+  nah(ab, 12 + 5 + (Math.PI * 0.5) / 3, 0.8);
+});
+test('one work after another: the second acts on what the first one left', () => {
+  const zwei = [eben({ z: -0.5, berg: 'mauer' }), eben({ P: RE(-1, -1, 1, 1), z: -0.8, berg: 'mauer' })],
+    K = F.kette(zwei, () => 0);
+  assert.deepEqual([K.hoehe(0, 0), K.hoehe(2, 0), K.hoehe(4, 0)], [-0.8, -0.5, 0]);
+  nah(K.bilanz(1).ab, 4 * 0.3, 0.05, 'only what the second one takes');
+  nah(K.bilanz().ab, 12 + 1.2, 0.2, 'both together');
+  assert.deepEqual([K.nach(0)(0, 0), K.nach(1)(0, 0), K.nach(2)(0, 0)], [0, -0.5, -0.8]);
+});
+test('a hollow for the rain has a level bottom, however the land falls, and says how much water it holds', () => {
+  const K = F.kette([{ art: 'mulde', P: RE(-4, -3, 4, 3), tief: 0.4, n: 3, sohle: 'eben' }], x => 0.03 * x),
+    z = K.hoehe(0, 0);
+  nah(z, -0.12 - 0.4, 0.01, 'below the lowest point of its edge');
+  nah(K.hoehe(-1, 0.5), z, 1e-6);
+  nah(K.hoehe(1, -0.5), z, 1e-6);
+  for (const [x, y] of [[-4.05, 0], [4.05, 0], [0, 3.05]]) assert.equal(K.hoehe(x, y), 0.03 * x); // prettier-ignore
+  const { ab, wasser } = K.bilanz(0);
+  assert.ok(wasser > 6 && wasser < 0.4 * 48 && wasser < ab, `${wasser} m³ water, ${ab} m³ earth`);
+});
+test('a soft hollow follows the slope and its sides are no steeper than asked', () => {
+  const K = F.kette([{ art: 'mulde', P: RE(-4, -3, 4, 3), tief: 0.4, n: 3 }], x => 0.03 * x);
+  nah(K.hoehe(0, 0), -0.4, 1e-6);
+  let steil = 0;
+  for (let y = -3.2; y < 3.2; y += 0.05) steil = Math.max(steil, Math.abs(K.hoehe(0, y + 0.05) - K.hoehe(0, y)) / 0.05);
+  assert.ok(steil <= 1 / 3 + 1e-6 && steil > 0.25, String(steil));
+});
+test('a mound is ground as well: its own heights are laid on what is there', () => {
+  const K = F.kette([{ art: 'huegel', kasten: [-2, 2, -2, 2], auf: (x, y) => Math.max(0, 1 - Math.hypot(x, y) / 2) }], hang);
+  nah(K.hoehe(0, 0), 1, 1e-9);
+  nah(K.hoehe(1, 0), 0.1 + 0.5, 1e-9);
+  assert.equal(K.hoehe(3, 0), hang(3));
+  nah(K.bilanz(0).auf, (Math.PI * 4) / 3, 0.05);
+});
+test('a slope steeper than the bank: the bank ends within twelve metres instead of running on for ever', () => {
+  const K = F.kette([eben({ n: 3 })], x => 0.5 * x),
+    [x0] = K.werke[0].kasten;
+  assert.ok(x0 >= -3 - 13 && x0 < -3 - 8);
+  nah(K.hoehe(-3 - 12.5, 0), 0.5 * -15.5, 1e-9);
+  assert.equal(K.werke[0].endlos, true);
+  assert.equal(F.kette([eben()], hang).werke[0].endlos, false);
+});
+
+// ---------------- the retaining wall ----------------
+test('a wall stands where there is a step, as high as the step', () => {
+  const K = F.kette([eben({ tal: 'mauer', dick: 0.4 })], hang),
+    [L, ...mehr] = K.mauern(0);
+  assert.equal(mehr.length, 0, 'one wall, not pieces');
+  assert.equal(L.seite, 'tal');
+  // from corner to corner on the low side, running out along the two flanks
+  const tief = L.p.filter(q => q[0] < -2.99);
+  assert.ok(tief.length > 5);
+  for (const [, , fuss, kopf] of tief) (nah(kopf, 0, 1e-6), nah(fuss, -0.34, 0.021));
+  assert.ok(L.p.every(q => q[0] < 0), 'none on the hill side');
+  nah(L.hoch, 0.34, 0.03);
+  assert.ok(L.p[0][3] - L.p[0][2] < 0.15 && L.p.at(-1)[3] - L.p.at(-1)[2] < 0.15, 'it runs out low');
+});
+test('a wall on the hill side carries the ground behind it', () => {
+  const K = F.kette([eben({ berg: 'mauer', dick: 0.4 })], hang),
+    [L] = K.mauern(0);
+  assert.equal(L.seite, 'berg');
+  for (const [x, , fuss, kopf] of L.p) {
+    nah(fuss, 0, 1e-6);
+    assert.ok(kopf >= hang(x + 0.39), 'no earth looks over it');
+  }
+});
+test('walls on all sides of a pit are one closed wall', () => {
+  const [L, ...mehr] = F.kette([eben({ z: -0.5, berg: 'mauer' })], () => 0).mauern(0);
+  assert.equal(mehr.length, 0);
+  assert.equal(L.zu, true);
+});
+test('banks only: no wall', () => assert.deepEqual(F.kette([eben()], hang).mauern(0), []));
+
+// ---------------- what is drawn ----------------
+const NETZ = GELAENDEREIN.netz((x, y) => 0.1 * x + 0.2 * Math.sin(y / 3), 60, 1.5);
+// the height of a triangle of a net under a point, the highest where several lie there
+function gezeichnet({ pos, ix }, x, y) {
+  let z = NaN;
+  for (let t = 0; t < ix.length; t += 3) {
+    const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]].map(i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]),
+      d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]),
+      u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d,
+      v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
+    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) z = Number.isNaN(z) ? u * a[2] + v * b[2] + (1 - u - v) * c[2] : Math.max(z, u * a[2] + v * b[2] + (1 - u - v) * c[2]);
+  }
+  return z;
+}
+const flaeche = ({ pos, ix }) => {
+  let A = 0;
+  for (let t = 0; t < ix.length; t += 3) {
+    const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3],
+      q = ((pos[b] - pos[a]) * (pos[c + 1] - pos[a + 1]) - (pos[b + 1] - pos[a + 1]) * (pos[c] - pos[a])) / 2;
+    assert.ok(q > 0, 'every triangle looks up');
+    A += q;
+  }
+  return A;
+};
+for (const [was, o] of [['banks', {}], ['walls', { tal: 'mauer', berg: 'mauer' }]]) // prettier-ignore
+  test(`the patch takes the place of the cells it covers, without a gap (${was})`, () => {
+    const E = [eben(Object.assign({ z: 0.1 }, o))],
+      B = F.flicken(NETZ, F.kette(E, NETZ.hoehe));
+    assert.ok(B.zellen.length > 8);
+    nah(flaeche(B), B.zellen.length * 2.25, 0.001);
+    nah(flaeche(B) + flaeche({ pos: NETZ.pos, ix: B.rest }), 3600, 0.01);
+  });
+test('what one stands on is what is drawn, on the patch and beside it', () => {
+  const K = F.kette([eben({ z: 0.1, tal: 'mauer' })], NETZ.hoehe),
+    B = F.flicken(NETZ, K);
+  for (let i = 0; i < 60; i++) {
+    const x = -7 + ((i * 0.618) % 1) * 14,
+      y = -6 + ((i * 0.3247) % 1) * 12,
+      z = gezeichnet(B, x, y);
+    nah(B.hoehe(x, y), Number.isNaN(z) ? NETZ.hoehe(x, y) : z, 1e-4, `${x} ${y}`);
+    nah(B.hoehe(x, y), K.hoehe(x, y), 0.03, `${x} ${y}`);
+  }
+});
+test('at a wall the drawn ground is level right up to it and untouched right behind it', () => {
+  const B = F.flicken(NETZ, F.kette([eben({ z: 0.1, tal: 'mauer' })], NETZ.hoehe));
+  for (const y of [-1.7, -0.33, 0.9]) {
+    nah(gezeichnet(B, -2.99, y), 0.1, 1e-4);
+    nah(gezeichnet(B, -3.06, y), NETZ.hoehe(-3.06, y), 0.002);
+  }
+});
+test('beside the work the patch is shaded like the ground round it, on the level like a level', () => {
+  const n = [],
+    K = F.kette([eben({ z: 0.1 })], NETZ.hoehe),
+    hangt = (x, y) => [0.1, Math.cos(y / 3) / 15],
+    B = F.flicken(NETZ, K, { neigung: hangt });
+  for (let i = 0; i < B.pos.length / 3; i++) {
+    const [x, y] = [B.pos[i * 3], B.pos[i * 3 + 1]],
+      N = [B.nrm[i * 3], B.nrm[i * 3 + 1], B.nrm[i * 3 + 2]];
+    nah(Math.hypot(...N), 1, 1e-5);
+    if (Math.abs(x) < 2.5 && Math.abs(y) < 1.5) (nah(N[2], 1, 1e-6), n.push(i));
+    else if (Math.abs(K.hoehe(x, y) - NETZ.hoehe(x, y)) < 1e-6 && Math.hypot(Math.max(0, Math.abs(x) - 3), Math.max(0, Math.abs(y) - 2)) > 3) (nah(-N[0] / N[2], hangt(x, y)[0], 1e-4), nah(-N[1] / N[2], hangt(x, y)[1], 1e-4));
+  }
+  assert.ok(n.length > 100);
+});
+test('nothing planned: nothing drawn, the net stays whole', () => {
+  const B = F.flicken(NETZ, F.kette([], NETZ.hoehe));
+  assert.equal(B.zellen.length, 0);
+  assert.equal(B.rest.length, NETZ.ix.length);
+  assert.equal(B.hoehe(1.3, 2.2), NETZ.hoehe(1.3, 2.2));
+});
+
+// ---------------- the planned things of a draft ----------------
+const DING = (typ, o = {}, r = {}) => Object.assign({ id: 7, typ, x: 10, y: 5, az: 90, o }, r),
+  F64 = { p: [[-3, -2, 1], [3, -2, 1], [3, 2, 1], [-3, 2, 1]], zu: true }; // prettier-ignore
+test('a draft: its earthworks work, everything else in it is passed over', () => {
+  const K = F.aus([DING('gartenbank', { w: 1.5 }), DING('boden-eben', { f: F64 }), DING('beet-frei', { f: F64 })], hang);
+  assert.equal(K.werke.length, 1);
+  assert.equal(K.werke[0].id, 7);
+  nah(K.hoehe(10, 5), 1, 0.005);
+  nah(K.hoehe(12.9, 5), 1, 0.005);
+  assert.equal(K.hoehe(0, 0), 0);
+});
+test('the thing is turned: its area turns with it', () => {
+  const K = F.aus([DING('boden-eben', { f: F64, rand: 'mauer' }, { az: 0 })], hang);
+  nah(K.hoehe(10, 7.9), 1, 0.005);
+  nah(K.hoehe(12.5, 5), 1.25, 1e-9);
+});
+test('what is chosen reaches the ground: edge, bank and height', () => {
+  const w = o => F.aus([DING('boden-eben', Object.assign({ f: F64 }, o))], hang).werke[0];
+  assert.deepEqual([w({}).tal, w({}).berg, w({}).n], ['boeschung', 'boeschung', 2]);
+  assert.deepEqual([w({ rand: 'mauer' }).tal, w({ rand: 'mauer' }).berg], ['mauer', 'mauer']);
+  assert.deepEqual([w({ rand: 'mauer-unten' }).tal, w({ rand: 'mauer-unten' }).berg], ['mauer', 'boeschung']);
+  assert.deepEqual([w({ rand: 'mauer-oben' }).tal, w({ rand: 'mauer-oben' }).berg], ['boeschung', 'mauer']);
+  assert.deepEqual([w({ boesch: 'steil' }).n, w({ boesch: 'flach' }).n], [1.5, 3]);
+  nah(w({ stufe: 'oben', h: 0.2 }).z, 1.5, 0.005);
+});
+test('two in a hundred down the hill, so that the rain runs off', () => {
+  const K = F.aus([DING('boden-eben', { f: F64, fall: 'zwei' })], hang);
+  nah(K.hoehe(12, 5) - K.hoehe(8, 5), 0.08, 0.001);
+  nah(K.hoehe(10, 6) - K.hoehe(10, 4), 0, 0.001);
+});
+test('an area that keeps the slope only loses its bumps', () => {
+  const K = F.aus([DING('boden-eben', { f: F64, fall: 'hang' })], (x, y) => 0.1 * x + 0.05 * Math.sin(5 * x) * Math.cos(4 * y));
+  for (const [x, y] of [[8, 4], [10, 5], [12.4, 6.6]]) nah(K.hoehe(x, y), 0.1 * x, 0.03); // prettier-ignore
+});
+test('a mound of the draft lies on the slope; two that run into one another are not piled up', () => {
+  const o = { f: { p: [[-3, 0], [0, -2.5], [3, 0], [0, 2.5]], zu: true }, h: 0.5 }, // prettier-ignore
+    eins = F.aus([DING('huegel-frei', o)], hang),
+    zwei = F.aus([DING('huegel-frei', o), DING('huegel-frei', o, { id: 8 })], hang);
+  assert.ok(eins.hoehe(10, 5) > 1.3);
+  nah(zwei.hoehe(10, 5), eins.hoehe(10, 5), 1e-9);
+  assert.equal(eins.hoehe(14, 5), 1.4000000000000001);
+});
+test('a form that is none, a thing without options: nothing breaks', () => {
+  for (const o of [undefined, {}, { f: null }, { f: { p: [[0, 0]], zu: true } }, { f: F64, h: 'x', rand: 5, boesch: null, stufe: {} }]) // prettier-ignore
+    assert.ok(Number.isFinite(F.aus([DING('boden-eben', o), DING('boden-mulde', o), DING('huegel-frei', o)], hang).hoehe(10, 5)));
+});
