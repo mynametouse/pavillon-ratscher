@@ -210,4 +210,29 @@ test('solar panels only where the packet says there are some', () => {
     if (glas(i, { solar: true }) > 20) mit++;
   }
   assert.ok(mit > 50, String(mit));
+
+test('the houses of trade in an old town: plaster, brick or timber under tiles, shop windows towards the street', () => {
+  // nine rows of eight houses, a street between every two rows; the official list calls each of them a building for trade and industry
+  const haeuser = [];
+  for (let r = 0; r < 9; r++)
+    for (let k = 0; k < 8; k++) {
+      const x = k * 11 - 44 + (r % 2) * 1.5,
+        y = r * 14 + (r >> 1) * 7 - 70;
+      haeuser.push({ typ: 'haus', grundriss: [[x, y], [x + 10.5, y], [x + 10.5, y + 13], [x, y + 13]], traufe: 5.8, first: 10.6, dach: 'sattel', az: 0, funktion: 'gewerbe', quelle: 'lod2' }); // prettier-ignore
+    }
+  const wege = Array.from({ length: 5 }, (_, i) => ({ typ: 'weg', linie: [[-60, i * 35 - 73.5], [60, i * 35 - 73.5]], breite: 6, belag: 'asphalt' })), // prettier-ignore
+    paket = { bestand: [], umgebung: { haeuser, wege } },
+    dorf = { bestand: [], umgebung: { haeuser: haeuser.filter((_, i) => i % 9 === 0), wege } };
+  assert.equal(BAUHAUS.stadt(paket), true);
+  assert.equal(BAUHAUS.stadt(dorf), false);
+  let laden = 0;
+  for (const d of haeuser) {
+    const N = BAUHAUS.netz(d, { hoehe: () => 0, land: 'NI', paket, fein: false, fern: true });
+    assert.ok(!N.teile.has('blech'), 'no sheet metal');
+    if (N.daten.laden) laden++;
+  }
+  assert.ok(laden > 72 * 0.35 && laden < 72 * 0.9, `${laden} of 72 have shop windows`);
+  assert.ok(
+    !BAUHAUS.netz(haeuser[0], { hoehe: () => 0, land: 'NI', paket: dorf, fein: false, fern: true }).daten.laden
+  );
 });
