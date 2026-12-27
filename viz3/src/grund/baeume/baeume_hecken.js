@@ -5,10 +5,10 @@
 //   HECKEN.suche(F, T, az) → [{ p: [[x, y], [x, y]] in pixels of 0.2 … m → metres from the north-west corner, breite, s, f }]
 import { RASTER } from './baeume_raster.js';
 export const HECKEN = (() => {
-  const { halb, weich, wert } = RASTER,
+  const { halb, weich, wert, anteil } = RASTER,
     clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
     rampe = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
-  const MARKEN = ['Laub Mitte', 'Laub gegen Seiten', 'Laub gegen bessere Seite', 'grün Mitte', 'grün gegen Seiten', 'dunkel Schattenseite', 'dunkel Sonnenseite', 'Licht gegen Sonnenseite', 'rauh', 'durchgehend', 'Länge', 'Breite', 'gleich breit', 'dunkel Mitte', 'Laub satt', 'rauh satt', 'sehr breit', 'aus Kronen', 'ganz im Schatten']; // prettier-ignore
+  const MARKEN = ['Laub Mitte', 'Laub gegen Seiten', 'Laub gegen bessere Seite', 'grün Mitte', 'grün gegen Seiten', 'dunkel Schattenseite', 'dunkel Sonnenseite', 'Licht gegen Sonnenseite', 'rauh', 'durchgehend', 'Länge', 'Breite', 'gleich breit', 'dunkel Mitte', 'Laub satt', 'rauh satt', 'sehr breit', 'aus Kronen', 'ganz im Schatten', 'heller als Rasen']; // prettier-ignore
   const Q = 0.3; // step across, metres
   function lage(F, T, az) {
     let P = { w: F.w, h: F.h, m: F.m, T, G: F.gruen, S: F.dunkel, L: F.hell, R: F.rauh, D: F.dach };
@@ -25,6 +25,11 @@ export const HECKEN = (() => {
     P.e = Math.sin(az);
     P.n = -Math.cos(az);
     P.ref = F.ref;
+    // the photo's own lawn: green, smooth and not in the shade
+    const l = [];
+    for (let i = 0; i < P.L.length; i += 3)
+      if (P.R[i] < 0.045 && P.G[i] > 0.03 && P.L[i] > 0.5 * F.ref && P.D[i] < 0.1) l.push(P.L[i] / F.ref);
+    P.rasen = l.length > 0.003 * P.L.length ? anteil(l, 0.5) : 1.1;
     return P;
   }
   // the mean look across a line from a to b (metres, x east, y south): rows of offsets −3.6 … 3.6 m; positive: the side the shadows fall to
@@ -123,7 +128,29 @@ export const HECKEN = (() => {
     f[16] = rampe(2.7, 3.9, f[11]);
     f[17] = kronen ? ausKronen(a, b, f[11], kronen) : 0;
     f[18] = rampe(0.6, 0.9, f[13]);
-    return { f, v, breite: (2 * h + 1) * Q, versatz: (c - N) * Q, pr };
+    f[19] = clamp(schnitt(L, i, j) - P.rasen, -0.6, 0.6);
+    return { f, v, breite: (2 * h + 1) * Q, versatz: (c - N) * Q, i, j, pr };
+  }
+  // both rims of a band, across it: where light and green change most, the nearer to where the leaves seem to end the better (those are smeared half a metre outwards)
+  let RAND = { licht: 1.5, gruen: 4, laub: 0.3, ein: 0.8, breit: 1.6 };
+  function raender(pr, i, j) {
+    const { T, G, L } = pr.A,
+      kante = (soll, von, bis) => {
+        let s = 1e-6 * soll,
+          g = 1e-6;
+        for (let k = von; k < bis; k++) {
+          if (k < 0 || k > 2 * N - 1) continue;
+          const e = RAND.licht * Math.abs(L[k + 1] - L[k]) + RAND.gruen * Math.abs(G[k + 1] - G[k]) + RAND.laub * Math.abs(T[k + 1] - T[k]), // prettier-ignore
+            v = e * e * Math.exp(-((k + 0.5 - soll) ** 2) / (2 * RAND.breit ** 2));
+          s += v * (k + 0.5);
+          g += v;
+        }
+        return s / g;
+      },
+      m = (i + j) >> 1,
+      a = kante(i - 0.5 + RAND.ein, i - 3, m),
+      b = kante(j + 0.5 - RAND.ein, m, j + 3);
+    return { breite: clamp((b - a) * Q, 0.5, 4), versatz: ((a + b) / 2 - (i + j) / 2) * Q };
   }
   // how much of a line lies in crowns that are much wider than the band: then it is a row of trees
   function ausKronen(a, b, breite, kronen) {
@@ -141,7 +168,7 @@ export const HECKEN = (() => {
     }
     return s;
   }
-  let GEWICHT = [0.569, 1.688, 3.932, 0.841, 4.439, 2.925, 0.467, 0.954, -0.903, 2.357, 2.013, -0.321, -0.7, -3.61, -1.304, 1.399, -1.895, -2.468, -1.227, -9.029]; // prettier-ignore
+  let GEWICHT = [-0.97, 2.216, 3.88, -0.367, 4.52, 0.797, -0.436, 0.84, -1.173, 1.157, 1.783, -0.761, -1.205, -2.085, -1.145, 0.002, -1.077, -1.592, -0.733, -2.869, -3.499]; // prettier-ignore
   const sicher = f => {
     let z = GEWICHT[f.length];
     for (let i = 0; i < f.length; i++) z += GEWICHT[i] * f[i];
@@ -291,7 +318,11 @@ export const HECKEN = (() => {
       if (dach > 0.25) continue;
       const e = marken(P, a, b, o.kronen);
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2.2 * e.breite) continue; // (as long as wide: a crown)
-      da.push({ a, b, breite: e.breite, f: e.f, s: sicher(e.f), k: c.k });
+      // (its place and width as one sees them)
+      const r = raender(e.pr, e.i, e.j),
+        d = e.versatz + r.versatz,
+        an = p => [p[0] + e.pr.nx * d, p[1] + e.pr.ny * d];
+      da.push({ a: an(a), b: an(b), breite: r.breite, f: e.f, s: sicher(e.f), k: c.k });
     }
     if (o.alle) return da;
     // the surest first: what runs mostly beside or on a surer one is the same hedge, what lies mostly in crowns is a row of trees
@@ -302,7 +333,7 @@ export const HECKEN = (() => {
       for (let k = 0; k < 12; k++) {
         const x = h.a[0] + ((h.b[0] - h.a[0]) * (k + 0.5)) / 12,
           y = h.a[1] + ((h.b[1] - h.a[1]) * (k + 0.5)) / 12;
-        if (aus.some(q => abst(q.a, q.b, x, y) < Math.max(1.5, 0.45 * (q.breite + h.breite)))) zu++;
+        if (aus.some(q => abst(q.a, q.b, x, y) < Math.max(1.5, 0.45 * (q.breite + h.breite + 0.9)))) zu++;
       }
       if (zu < 7) aus.push(h);
     }
@@ -361,6 +392,6 @@ export const HECKEN = (() => {
     }
     return Z;
   }
-  const setze = g => (GEWICHT = g);
+  const setze = (g, r) => ((GEWICHT = g || GEWICHT), (RAND = { ...RAND, ...r }));
   return { suche, verbinde, MARKEN, setze, sicher, abst };
 })();

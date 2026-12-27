@@ -15,6 +15,7 @@
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { GRUND } from '../grund_schema.js';
+import { T } from '../grund_text.js';
 export const GELAENDE = (() => {
   // in the order they are asked. px: pixels per tile, fein … grob: the finest and the coarsest zoom worth asking for
   const DIENSTE = [
@@ -25,7 +26,7 @@ export const GELAENDE = (() => {
       grob: 12,
       quelle: {
         was: 'Gelände',
-        von: 'Mapterhorn, Geländemodelle der Bundesländer',
+        von: '© Mapterhorn, offene Geländemodelle der Länder',
         lizenz: 'offene Daten, je Land (siehe Link)',
         stand: '',
         link: 'https://mapterhorn.com/attribution',
@@ -291,7 +292,7 @@ export const GELAENDE = (() => {
       stumm = false; // (did a service not answer?)
     const sag = v => {
       anteil = Math.max(anteil, v);
-      if (meldung) meldung('Gelände laden', anteil);
+      if (meldung) meldung(T('Gelände laden'), anteil);
     };
     // a tile, read – null: there is none – false: the service does not answer, or with something else
     async function kachel(D, url) {
@@ -317,19 +318,18 @@ export const GELAENDE = (() => {
         stumm = stumm || N === false;
         continue;
       }
-      const grob = D.raster || (N.stellen > 0.01 && Math.round(N.pixel)),
-        was = stumm
-          ? 'Das genaue Gelände ist gerade nicht zu erreichen. Dieses hier ist grob'
-          : D.raster || N.stellen > 0.9
-            ? 'Für diesen Ort gibt es das Gelände nur grob'
-            : 'Ein Teil des Geländes ist nur grob bekannt';
+      const grob = D.raster || (N.stellen > 0.01 && Math.round(N.pixel));
       if (grob)
         hinweise.push(
-          `${was} (etwa alle ${grob} m ein Punkt), kleine Hänge und Stufen fehlen.${stumm ? ' Versuch es später noch einmal.' : ''}`
+          stumm
+            ? T('Das genaue Gelände ist gerade nicht zu erreichen. Dieses hier ist grob (etwa alle {n} m ein Punkt), kleine Hänge und Stufen fehlen. Versuch es später noch einmal.', { n: grob }) // prettier-ignore
+            : D.raster || N.stellen > 0.9
+              ? T('Für diesen Ort gibt es das Gelände nur grob (etwa alle {n} m ein Punkt), kleine Hänge und Stufen fehlen.', { n: grob }) // prettier-ignore
+              : T('Ein Teil des Geländes ist nur grob bekannt (etwa alle {n} m ein Punkt), kleine Hänge und Stufen fehlen.', { n: grob }) // prettier-ignore
         );
       if (N.luecken > 0.01)
-        hinweise.push('Für einen Teil des Geländes fehlen die Höhen, sie sind aus der Umgebung geschätzt.');
-      if (!F) hinweise.push('Das Gelände der weiteren Umgebung war nicht zu bekommen, sie bleibt erst einmal eben.');
+        hinweise.push(T('Für einen Teil des Geländes fehlen die Höhen, sie sind aus der Umgebung geschätzt.'));
+      if (!F) hinweise.push(T('Das Gelände der weiteren Umgebung war nicht zu bekommen, sie bleibt erst einmal eben.'));
       // the origin is what the packet itself says about it: it need not be a point of the field, nor lie on the property
       const gelaende = { ...nah, z: N.H };
       if (F) gelaende.fern = { ...weit, z: F.H };
@@ -343,8 +343,10 @@ export const GELAENDE = (() => {
     sag(1);
     hinweise.push(
       stumm
-        ? 'Das Gelände ist gerade nicht zu bekommen, dein Garten bleibt erst einmal eben. Versuch es später noch einmal.'
-        : 'Für diesen Ort gibt es keine Höhen, dein Garten bleibt erst einmal eben.'
+        ? T(
+            'Das Gelände ist gerade nicht zu bekommen, dein Garten bleibt erst einmal eben. Versuch es später noch einmal.'
+          )
+        : T('Für diesen Ort gibt es keine Höhen, dein Garten bleibt erst einmal eben.')
     );
     return { gelaende: null, hoehe: null, quelle: null, hinweise };
   }

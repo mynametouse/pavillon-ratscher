@@ -1,0 +1,4 @@
+# natur-v53d: V53, letzte Runde. Die Läufe 52155450609, 52159139561 und 52161265280 haben den Rest geprüft. Seither anders: Was die Werkstatt im Hof aufstellt, bekommt seinen Platz (gg/gg_werkbereich.js hof)
+natur_werk
+natur_vor
+natur_werklicht:halle

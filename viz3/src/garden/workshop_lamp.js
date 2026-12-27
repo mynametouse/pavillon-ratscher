@@ -7,7 +7,7 @@ import { P } from '../game/walkable.js';
 import { SFX } from '../game/play.js';
 import { DN } from '../time/daynight.js';
 import { SAW_PH } from './workshop.js';
-const WLAMP = (() => {
+export const WLAMP = (() => {
   const Bw = window.BUILD && BUILD.werkstatt,
     g = new THREE.Group();
   g.name = 'wlamp';
@@ -63,7 +63,7 @@ const WLAMP = (() => {
   }
   const LP = [V(-3.1, -39.3, 1.95), V(-1.5, -38.72, 2.3)]; // the light's place per phase: today under the floodlight, from phase 1 in the hall
   let lph = -1;
-  const S = { on: false, k: 0, away: 0 },
+  const S = { on: false, k: 0, away: 0, wach: false },
     wp = new THREE.Vector3();
   // v25-werkstatt: the lean-to taken down in a draft – the floodlight hangs in the workshop planned instead (o: { x, y, z, a } as the workshop was built,
   // werk/platz.js says where); without one (false) there is none; null: from its rafter, as today
@@ -90,9 +90,10 @@ const WLAMP = (() => {
     light.getWorldPosition(wp);
     const near =
       typeof P !== 'undefined' && P.mode === 'walk' && Math.hypot(P.x - wp.x, P.y + wp.z) < 6.6 && P.feet < 3;
-    if (near) S.away = 0;
+    if (near || S.wach)
+      S.away = 0; // (V53: wach – somebody looks at the workshop or a film plays in it: gg/gg_werk_licht.js)
     else S.away += dt;
-    const want = dark && (near || (S.on && S.away < 20)) && !(ph === 0 && FL.o === false);
+    const want = dark && (near || S.wach || (S.on && S.away < 20)) && !(ph === 0 && FL.o === false);
     if (want !== S.on) {
       S.on = want;
       if (want && window.SFX && SFX.click) SFX.click();

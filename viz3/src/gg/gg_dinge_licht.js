@@ -5,9 +5,11 @@ import { GGHILF as H } from './gg_dinge_hilf.js';
 const D = 'draussen',
   L = 'laube',
   G = 'glas',
-  S = 'sauna';
+  S = 'sauna',
+  U = 'schuppen';
 const WARM = 0xffc070,
-  KERZE = 0xffa850;
+  KERZE = 0xffa850,
+  ARBEIT = 0xfff0dc; // V53: neutral white, 4000 K
 // a tuft of grass at a foot, so that a post stands in the lawn and not on it
 const buesche = (K, x, y, R, n = 9, r = 0.05) =>
   H.halme(K, 'halmgruen', [x, y, 0], r, n, 0.07, 0.16, R, { n0: 48, n1: 84 });
@@ -23,6 +25,9 @@ export const GGD_LICHT = {
     milch: { c: 0xefece2, r: 0.38, glow: 0xffdca8, kraft: 1.0 },
     // the glass of a string's bulb: amber, white only in its middle (the halo before it) – brighter it would be a white disc at dusk
     birnenglas: { c: 0xf0dcb8, r: 0.25, glow: 0xffa54c, kraft: 0.62 },
+    ledwanne: { c: 0xb4b9bc, r: 0.5 },
+    ledglas: { c: 0xf4f5f1, r: 0.35, glow: 0xfff3e4, kraft: 1.15 }, // V53
+    stahlgelb: { c: 0xd9a521, r: 0.45, me: 0.1 },
     milchkugel: { c: 0xefece2, r: 0.38, glow: 0xffc284, kraft: 0.34 }, // (a large one is not white all over: the lamp in it is a halo of its own)
     docht: { c: 0x1a1512, r: 1 },
     erdreich: { c: 0x443a30, r: 1 }, // (greyer than the soil in pots: warm light makes brown red)
@@ -224,8 +229,72 @@ export const GGD_LICHT = {
       such: 'Bogen Eingang Hochzeit Fest Tor Lichterkette Efeu',
       preis: 110,
     },
+    // V53: light to work by (fert/fert_licht.js says where they hang in a hall)
+    {
+      id: 'ledleiste',
+      name: 'LED-Leiste für die Werkstatt',
+      text: 'Feuchtraumleuchte, 1,20 m lang, 36 Watt, neutralweiß, dicht gegen Staub. Unter Sparren oder Decke geschraubt.',
+      kat: 'licht',
+      bau: 'ledleiste',
+      mass: [1.27, 0.16, 0.1],
+      passt: [L, G, U, D],
+      daemmer: true,
+      nutzen: [{ art: 'licht', at: [0, 0, 0], farbe: ARBEIT, weite: 6, staerke: 2.6 }],
+      such: 'Werkstatt Röhre Neonröhre Arbeitslicht Halle Garage Deckenleuchte Feuchtraumleuchte',
+      preis: 25,
+    },
+    {
+      id: 'baustrahler',
+      name: 'Baustrahler auf Stativ',
+      text: 'Zwei LED-Fluter auf drei Beinen, zusammen 60 Watt. Für Abende, an denen noch gebaut wird.',
+      kat: 'licht',
+      bau: 'baustrahler',
+      mass: [0.8, 1.83, 0.72],
+      passt: [D, G],
+      daemmer: true,
+      nutzen: [{ art: 'licht', at: [0, 0.4, 1.6], farbe: ARBEIT, weite: 9, staerke: 3 }],
+      such: 'Baulicht Fluter Strahler Arbeitslicht Baustelle Stativ Scheinwerfer',
+      preis: 55,
+    },
   ],
   bau: {
+    // a tub of grey plastic, its milky cover held by clips, two straps up to the rafter
+    ledleiste: K => {
+      K.box('ledwanne', -0.635, 0.635, -0.05, 0.05, 0.045, 0.088, { r: 0.008 });
+      K.box('ledglas', -0.62, 0.62, -0.043, 0.043, 0, 0.046, { r: 0.012, gl: true });
+      for (const x of [-0.5, -0.17, 0.17, 0.5]) for (const y of [-1, 1]) K.box('zink', x - 0.009, x + 0.009, y * 0.0505 - 0.0025, y * 0.0505 + 0.0025, 0.026, 0.066); // prettier-ignore
+      for (const x of [-0.42, 0.42]) {
+        K.box('zink', x - 0.012, x + 0.012, -0.052, 0.052, 0.088, 0.0905);
+        K.rund('zink', [x, 0, 0.09], [x, 0, 0.158], 0.0035, { seg: 6 });
+        K.box('zink', x - 0.02, x + 0.02, -0.018, 0.018, 0.156, 0.16);
+      }
+      K.hof([0, 0, -0.02], 0.7, { k: 0.16, stumm: true });
+      for (const x of [-0.34, 0.34]) K.lampe([x, 0, -0.03], { cd: 12, weite: 4, gr: 0.42, farbe: ARBEIT });
+    },
+    // three legs, a pole that telescopes, a crossbar with two flat floodlights looking down a little to the front
+    baustrahler: K => {
+      const top = 1.62;
+      K.rund('ledwanne', [0, 0, 0.52], [0, 0, top], 0.016, { seg: 10 });
+      K.rund('zink', [0, 0, 0.3], [0, 0, 1.0], 0.02, { seg: 10 });
+      for (let i = 0; i < 3; i++) {
+        const w = ((i * 120 + 90) * Math.PI) / 180,
+          x = Math.cos(w),
+          y = Math.sin(w);
+        K.rund('zink', [x * 0.02, y * 0.02, 0.86], [x * 0.4, y * 0.4, 0.012], 0.0105, { seg: 7 });
+        K.rund('zink', [0, 0, 0.34], [x * 0.215, y * 0.215, 0.43], 0.007, { seg: 6 });
+        K.kugel('gummi', [x * 0.4, y * 0.4, 0.014], 0.016, { seg: [8, 5] });
+      }
+      K.rund('zink', [-0.36, 0, top], [0.36, 0, top], 0.012, { seg: 8 });
+      for (const x of [-0.27, 0.27]) {
+        const k = [['x', -28, [x, 0.02, top + 0.11]]];
+        K.box('stahlgelb', x - 0.13, x + 0.13, -0.012, 0.022, top + 0.02, top + 0.2, { r: 0.008, kipp: k });
+        K.box('ledglas', x - 0.115, x + 0.115, 0.021, 0.026, top + 0.035, top + 0.185, { gl: true, kipp: k });
+        for (let i = 0; i < 5; i++) K.box('ledwanne', x - 0.1, x + 0.1, -0.026, -0.012, top + 0.045 + i * 0.03, top + 0.052 + i * 0.03, { kipp: k }); // prettier-ignore
+        K.hof([x, 0.09, top + 0.1], 0.5, { k: 0.4, stumm: true });
+      }
+      K.rohr('gummi', [[0.12, -0.02, top + 0.03], [0.05, -0.04, top - 0.12], [0.025, -0.03, 1.1], [0.03, -0.05, 0.5], [0.05, -0.07, 0.14], [0.1, -0.12, 0.024], [0.17, -0.18, 0.014], [0.24, -0.24, 0.013], [0.3, -0.3, 0.013]], 0.0055, { seg: 30, rad: 6 }); // prettier-ignore
+      K.lampe([0, 0.55, top - 0.1], { cd: 44, weite: 13, gr: 0.5, farbe: ARBEIT });
+    },
     // the plate screwed to the wall, an arm that curls, the lantern free on its ring
     wandlaterne: K => {
       const E = 'schmiede',
