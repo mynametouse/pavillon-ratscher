@@ -32,7 +32,7 @@ const ORTE = {
 document.head.appendChild(document.createElement('style')).textContent = `
   :root { color-scheme: light }
   * { box-sizing: border-box }
-  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 312px minmax(0, 1fr) 316px; background: #f4f3ec; color: #23301f; font: 14px/1.42 system-ui, "Segoe UI", Roboto, sans-serif }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 340px minmax(0, 1fr) 316px; background: #f4f3ec; color: #23301f; font: 14px/1.42 system-ui, "Segoe UI", Roboto, sans-serif }
   body > * { padding: 14px 16px; overflow: auto; min-width: 0 } main { background: #fbfaf5; border: solid #d9d6c8; border-width: 0 1px }
   h1 { font-size: 18px; margin: 0 0 8px } h2 { font-size: 13px; margin: 14px 0 5px } p { margin: 0 0 5px }
   select, button { font: inherit; padding: 5px 8px; border: 1px solid #b9b6a6; border-radius: 6px; background: #fff; color: inherit } select { width: 100% } button { cursor: pointer }
