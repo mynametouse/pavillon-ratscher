@@ -28,7 +28,7 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ### Als Nächstes (Straßen-Chat)
 
-Alle Punkte aus Falkos Nachrichten vom 27.12. (9:35, 11:00) sind umgesetzt. Offen und mit ihm abzusprechen: die drei langen Filme neu rechnen (sie zeigen die Werkstatt noch am alten Platz), die Website ausmisten (1,8 GB, `vorschau/` und `welt-test/`), zwei kleine Bäume des Luftbilds von 2024 bei Zeichnung (−13,35 | −36,2) und (−7,5 | −35,4). In `gg/gg_neu.js` steht ab V54 eine Zeile ohne Versionsnummer, damit die Naht des Planer-Chats hält.
+Alles aus Falkos Nachrichten vom 27.12. (9:35, 11:00) ist im Planer umgesetzt. **Angefangen für V54** auf `feat/natur-v54` (b397021c8, zwei Kleinigkeiten, hier geprüft): die Zeile ohne Nummer in `gg/gg_neu.js`, und „Abend“ leuchtet auch dann, wenn etwas anderes die Uhr auf den Abend gestellt hat. Offen und mit ihm abzusprechen: der lange Film „Die Werkstatt“ (Punkt 4), die Website ausmisten (1,8 GB, `vorschau/` und `welt-test/`), zwei kleine Bäume des Luftbilds von 2024 bei Zeichnung (−13,35 | −36,2) und (−7,5 | −35,4). Die Zeile in `gg/gg_neu.js` braucht die Naht des Planer-Chats.
 
 **Seit dem 27.12.2026 arbeitet ein zweites Claude-Konto mit:** Der Planer-Chat baut den Gartenplaner für jedes Grundstück unter `/planer/` (`docs/planer/START.md`). Vor jedem Push auch `docs/planer/an-ratscher.md` auf `src` lesen, Nachrichten an ihn nach `docs/planer/an-planer.md`.
 
@@ -38,7 +38,7 @@ Was danach am nächsten liegt (Falkos Reihenfolge zählt, nicht diese):
 1. **Das 40er Band auf der Trommel probieren** (15 bis 40 €): Davon hängt ab, ob sich die Brücke zum Planen lohnt. Hält es, was gerechnet ist, reicht der Tisch für Rille und Kanten. Zeiten danach in `fert/fert_wege.js` und `fert/fert_handfraes.js` (`GRIFF`) eintragen.
 2. **Brille und Gehörschutz auch an den anderen lauten Maschinen** (Blockbandsäge, Tischkreissäge, Trommel, Kantenfräse an der Bank): bisher nur am Fräsplatz, wie dort über `leute[i].nach` (`gg/gg_fs_handfraes.js`, „what he wears“).
 3. **V45 nachziehen:** Beim Einrichten der Halle fährt die Kamera manchmal kurz durch einen Balken (`gg/gg_schau_kern.js` `kamera()`, Fall `D.held`). Im engen „Klein anfangen“ läuft beim Aufstellen der Garage einmal jemand durch etwas hindurch (`natur_aufbau:umzug`, Schritt „Binder und Pfetten“).
-4. **Die drei langen Filme** (V47) zeigen die Werkstatt noch am alten Platz. Neu rechnen dauert Stunden; Falko fragen.
+4. **Der lange Film „Die Werkstatt“** (V47, `?film=werkstatt`) ist überholt: Werkstatt am alten Platz, Zweige in der Garage (Anfang, 2:49 bis 3:29, Schluss), Hallenplan mit den alten vier Schritten (3:30), alter Anschaffungsplan (3:39). In „Garten“ und „Genießen“ steht sie nur im Hintergrund am alten Platz. Die Bilder rechnet GitHub (`tools/film/`, 15 bis 60 Minuten je Runde), Stimme und Musik bleiben; Falko ist gefragt (27.12., abends).
 5. **Leute kommen und gehen** auch im Film „Vom Block zum Brett“; der Rollwagen wird sichtbar be- und entladen.
 6. **Sieben Sätze mehr für Hans** (die Namen der fünf Werkstätten, die Fräse, „von oben“, Planen und Rille am Fräsplatz): Texte stehen in `pavillon-steuer/werkzeuge/strassen-chat/film/v48/saetze.md`, rund 350 Zeichen vom freien Kontingent.
 7. **„Ein Tag bei euch“** unter Genießen, danach die Ebenen und Rechner aus den 44 Vorschlägen (Doc im Claude-Projekt „Garten“).
