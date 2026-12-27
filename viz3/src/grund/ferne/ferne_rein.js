@@ -98,7 +98,13 @@ export const FERNEREIN = (() => {
       const h = lese(f),
         halb = min(-f.x0, -f.y0, f.x0 + (f.nx - 1) * f.schritt, f.y0 + (f.ny - 1) * f.schritt),
         davor = L[i - 1],
-        d = i ? versatz((x, y) => davor.h(x, y) + davor.d, h, [0.8, 0.86, 0.92].map(q => q * davor.halb)) : versatz(P, h);
+        d = i
+          ? versatz(
+              (x, y) => davor.h(x, y) + davor.d,
+              h,
+              [0.8, 0.86, 0.92].map(q => q * davor.halb)
+            )
+          : versatz(P, h);
       L.push({ h, d, halb });
     });
     // out of the fields alone
@@ -247,12 +253,24 @@ export const FERNEREIN = (() => {
   };
 
   // ---------------- what covers the land ----------------
-  const NAMEN = 'acker wiese laubwald nadelwald mischwald gehoelz garten siedlung industrie wasser strasse weg obst wein moor fels sand dach gruen platz eis'.split(' '),
+  const NAMEN =
+      'acker wiese laubwald nadelwald mischwald gehoelz garten siedlung industrie wasser strasse weg obst wein moor fels sand dach gruen platz eis'.split(
+        ' '
+      ),
     K = Object.fromEntries(NAMEN.map((n, i) => [n, i])),
-    WALD = new Set([K.laubwald, K.nadelwald, K.mischwald, K.gehoelz]);
+    WALD = new Set([K.laubwald, K.nadelwald, K.mischwald, K.gehoelz]),
+    WEGE = new Set([K.strasse, K.weg, K.platz]);
   function bild(n, halb) {
     const N = n * n;
-    return { n, halb, m: (2 * halb) / n, k: new Uint8Array(N), v: new Uint8Array(N), t: new Uint8Array(N).fill(128), s: new Uint8Array(N) };
+    return {
+      n,
+      halb,
+      m: (2 * halb) / n,
+      k: new Uint8Array(N),
+      v: new Uint8Array(N),
+      t: new Uint8Array(N).fill(128),
+      s: new Uint8Array(N),
+    };
   }
   // the points whose middle lies inside an odd number of the rings
   function flaeche(B, ringe, id, v = 0) {
@@ -307,7 +325,10 @@ export const FERNEREIN = (() => {
       for (let q = 0; q <= z; q++) {
         const x = floor((ax + ((bx - ax) * q) / z + halb) / m),
           y = floor((ay + ((by - ay) * q) / z + halb) / m);
-        if (x >= 0 && y >= 0 && x < n && y < n && s[y * n + x] < g) s[y * n + x] = g;
+        if (x < 0 || y < 0 || x >= n || y >= n) continue;
+        if (!WEGE.has(id))
+          breite > 0.55 * m && (B.k[y * n + x] = id); // (a brook, a strip of bushes: there or not)
+        else if (s[y * n + x] < g) s[y * n + x] = g;
       }
     }
   }
@@ -333,7 +354,17 @@ export const FERNEREIN = (() => {
       g = FN && FN(x, y);
     let a = wuerfel(i, j, 3) * PI;
     if (g && hypot(g[0], g[1]) > 0.025) a = Math.atan2(g[1], g[0]) + PI / 2 + 0.3 * (wuerfel(i, j, 4) - 0.5);
-    f = { x, y, c: Math.cos(a), s: Math.sin(a), b: FG * (62 + 120 * wuerfel(i, j, 5) ** 1.6), l: FG * (210 + 330 * wuerfel(i, j, 6)), p: 6 * wuerfel(i, j, 7), i, j };
+    f = {
+      x,
+      y,
+      c: Math.cos(a),
+      s: Math.sin(a),
+      b: FG * (62 + 120 * wuerfel(i, j, 5) ** 1.6),
+      l: FG * (210 + 330 * wuerfel(i, j, 6)),
+      p: 6 * wuerfel(i, j, 7),
+      i,
+      j,
+    };
     FL.set(key, f);
     return f;
   }
@@ -357,13 +388,18 @@ export const FERNEREIN = (() => {
       j = floor(q + 0.36 * Math.sin(q * 2.3 + f.p)),
       i = floor(u / f.l + wuerfel(j, f.i, f.j));
     FERG.quer = v;
-    FERG.id = (Math.imul(f.i, 73856093) ^ Math.imul(f.j, 19349663) ^ Math.imul(j, 83492791) ^ Math.imul(i, 29423)) >>> 0;
+    FERG.id =
+      (Math.imul(f.i, 73856093) ^ Math.imul(f.j, 19349663) ^ Math.imul(j, 83492791) ^ Math.imul(i, 29423)) >>> 0;
     return FERG;
   }
   const flur = (x, y) => flurAn(x, y).id;
 
   // ---------------- the crops, and how the land looks on a day ----------------
-  const FRUECHTE = Object.entries(BWARTEN.feldfruechte).map(([id, F]) => ({ id, F, anteil: F.anteil.thueringen || 0.005 })),
+  const FRUECHTE = Object.entries(BWARTEN.feldfruechte).map(([id, F]) => ({
+      id,
+      F,
+      anteil: F.anteil.thueringen || 0.005,
+    })),
     SUMME = FRUECHTE.reduce((s, f) => s + f.anteil, 0),
     // 256 lots, each a crop
     LOS = (() => {
@@ -384,24 +420,24 @@ export const FERNEREIN = (() => {
     hell = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
   // the kinds of a class in summer; what the year does to them: gras | laub | nichts
   const ARTEN = {
-      wiese: ['gras', '#73894a #7d9050 #6b8344 #8a9759 #788c4d #828f55 #6f8747 #979f62'],
+      wiese: ['gras', '#6f8557 #788b5b #688051 #828f60 #73875a #7b8b5e #6b8353 #8b9668'],
       laubwald: ['laub', '#4c6334 #54693a #465d31 #5a7040 #4f6636 #61753f #435a30 #586b39'],
       nadelwald: ['nichts', '#35492e #3a4f32 #30442b #3f5435 #374b30 #2d4029 #425638 #34472d'],
       mischwald: ['halb', '#4b6234 #374b2f #546939 #32462c #465c33 #3c5134 #5a6f3f #2f432a'],
       gehoelz: ['laub', '#566d3c #627745 #4d6437 #6b7d4b #5a713f #667a47 #50673a #71824f'],
-      garten: ['gras', '#7a8f4f #657e42 #87985c #5a7340 #8b8f63 #728849 #93a066 #6a7c46'],
+      garten: ['gras', '#6e8358 #64794f #778a5f #5d724b #7f8764 #6a8055 #828f69 #667a52'],
       siedlung: ['dorf', '#7a8f4f #8f5b45 #6d8045 #8b8782 #5a7340 #7a5143 #a09b92 #6b6966'],
       industrie: ['nichts', '#a19f99 #8d8b87 #b5b3ad #7f7e7a #c3c1bb #97958f #868a6d #a9a6a0'],
       wasser: ['nichts', '#3c5058 #3c5058 #3c5058 #3c5058 #3c5058 #3c5058 #3c5058 #3c5058'],
       strasse: ['nichts', '#7f7e7a #7f7e7a #7f7e7a #7f7e7a #7f7e7a #7f7e7a #7f7e7a #7f7e7a'],
       weg: ['nichts', '#a5987c #a5987c #a5987c #a5987c #a5987c #a5987c #a5987c #a5987c'],
-      obst: ['gras', '#768b4c #5c7540 #7e9152 #53693a #73884a #627a44 #829456 #586f3d'],
+      obst: ['gras', '#6e8456 #60764c #778a5c #586e47 #6c8255 #637a4f #7b8c60 #5c7249'],
       wein: ['gras', '#7b8a50 #6a7c45 #8a9159 #75854c #6f8048 #85905a #7a8850 #8e9560'],
       moor: ['gras', '#83874f #787f4b #8d8b56 #6e7846 #85854f #908c5a #7a7e4a #6a7343'],
       fels: ['nichts', '#a5a198 #97938a #b0aca3 #8c897f #9c9a8c #aba89f #918f84 #b5b2aa'],
       sand: ['nichts', '#b5a88a #ab9f83 #bdb193 #a4987d #b0a487 #b9ad90 #a89c80 #c0b598'],
       dach: ['nichts', '#985a44 #7d5243 #6b6865 #8a5f4c #a3654c #5b5957 #8f8b85 #74503f'],
-      gruen: ['gras', '#728a49 #6a8344 #7b904f #627c40 #768c4b #5b753d #809353 #6e8646'],
+      gruen: ['gras', '#6c8158 #677d54 #72865c #637a51 #6e8359 #60774f #768960 #697f56'],
       platz: ['nichts', '#98958e #8d8a84 #a3a099 #87847e #9a978f #928f88 #a8a59e #8a8781'],
       eis: ['nichts', '#e6ecf0 #dfe6eb #ecf1f4 #d8e0e6 #e3e9ee #eaeff2 #dde4ea #f0f4f6'],
     },
@@ -436,7 +472,11 @@ export const FERNEREIN = (() => {
       L.split(' ').forEach((h, v) => {
         const c = hex(h);
         const gruen = art === 'dorf' && c[1] > c[0] * 1.02;
-        setze(K[n], v, art === 'gras' || gruen ? gras(c) : art === 'laub' || (art === 'halb' && v % 2 === 0) ? laub(c, v) : c);
+        setze(
+          K[n],
+          v,
+          art === 'gras' || gruen ? gras(c) : art === 'laub' || (art === 'halb' && v % 2 === 0) ? laub(c, v) : c
+        );
       });
     const AB = BWARTEN.ackerboden;
     FRUECHTE.forEach(({ F }, v) => {
@@ -461,7 +501,10 @@ export const FERNEREIN = (() => {
     const N = 256,
       Z = 38, // trees along an edge
       g = N / Z,
-      P = Array.from({ length: Z * Z }, (_, i) => [((i % Z) + 0.15 + 0.7 * wuerfel(i, 41)) * g, (floor(i / Z) + 0.15 + 0.7 * wuerfel(i, 42)) * g]),
+      P = Array.from({ length: Z * Z }, (_, i) => [
+        ((i % Z) + 0.15 + 0.7 * wuerfel(i, 41)) * g,
+        (floor(i / Z) + 0.15 + 0.7 * wuerfel(i, 42)) * g,
+      ]),
       hell = new Uint8Array(N * N),
       art = new Uint8Array(N * N);
     for (let y = 0, k = 0; y < N; y++)
@@ -482,7 +525,12 @@ export const FERNEREIN = (() => {
           }
         // dark between the crowns, the side to the south a little brighter
         const spalt = min(1, (Math.sqrt(b) - Math.sqrt(a)) / 2.4);
-        hell[k] = 128 * (0.62 + 0.42 * spalt + 0.05 * ((P[wer][1] + g * Z * (abs(P[wer][1] - y) > N / 2 ? (y > N / 2 ? 1 : -1) : 0) - y) / g)) * (0.86 + 0.28 * wuerfel(wer, 43));
+        hell[k] =
+          128 *
+          (0.62 +
+            0.42 * spalt +
+            0.05 * ((P[wer][1] + g * Z * (abs(P[wer][1] - y) > N / 2 ? (y > N / 2 ? 1 : -1) : 0) - y) / g)) *
+          (0.86 + 0.28 * wuerfel(wer, 43));
         art[k] = floor(wuerfel(wer, 44) * 256);
       }
     return { hell, art };
@@ -501,7 +549,8 @@ export const FERNEREIN = (() => {
           const f = flurAn(x, y),
             h = f.id,
             los = wuerfel(h, 11);
-          let ton = 118 + 20 * wuerfel(h, 12) + 22 * (rausch(x / 57, y / 57) - 0.5) + 14 * (rausch(x / 19 + 40, y / 19) - 0.5);
+          let ton =
+            118 + 20 * wuerfel(h, 12) + 22 * (rausch(x / 57, y / 57) - 0.5) + 14 * (rausch(x / 19 + 40, y / 19) - 0.5);
           const w = kiste && x > kiste[0] && x < kiste[1] && y > kiste[2] && y < kiste[3] ? 0 : wiesen;
           if (c === K.acker && los >= w) {
             v[i] = LOS[floor(((los - w) / (1 - w)) * 255.99)];
@@ -524,7 +573,9 @@ export const FERNEREIN = (() => {
         else {
           // beds, lawns, trees and yards beside each other; from further off a point is one of them
           const e = c === K.siedlung || c === K.garten ? 8.5 : 17,
-            z = nahe ? 0.62 * rausch(x / e, y / e) + 0.38 * rausch(x / 3.1 + 7, y / 3.1) : wuerfel(floor(x / max(m, 9)), floor(y / max(m, 9)), 31);
+            z = nahe
+              ? 0.62 * rausch(x / e, y / e) + 0.38 * rausch(x / 3.1 + 7, y / 3.1)
+              : wuerfel(floor(x / max(m, 9)), floor(y / max(m, 9)), 31);
           v[i] = floor(z * 97) & 7;
           t[i] = 128 + 24 * (rausch(x / 6, y / 6) - 0.5) + 10 * (rausch(x / 41, y / 41) - 0.5);
         }
@@ -576,5 +627,29 @@ export const FERNEREIN = (() => {
     return P;
   }
 
-  return { K, NAMEN, WALD, FRUECHTE, lese, versatz, hoehen, kruemmung, netz, netzen, bild, flaeche, linie, flur, streue, raine, wildnis, stelle, male, farbe, wuerfel, rausch, zu };
+  return {
+    K,
+    NAMEN,
+    WALD,
+    FRUECHTE,
+    lese,
+    versatz,
+    hoehen,
+    kruemmung,
+    netz,
+    netzen,
+    bild,
+    flaeche,
+    linie,
+    flur,
+    streue,
+    raine,
+    wildnis,
+    stelle,
+    male,
+    farbe,
+    wuerfel,
+    rausch,
+    zu,
+  };
 })();

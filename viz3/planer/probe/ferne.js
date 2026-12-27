@@ -46,12 +46,22 @@ drei.className = 'drei';
     land = await miss('holen', () => FERNEDATEN.hole(ort, { netz }));
   if (!land) throw Error(T('Kein Dienst antwortet.'));
   const h = FERNEREIN.hoehen({ nah: () => NaN, felder: land.hoehen });
-  FERNEREIN.stelle({ neigung: (x, y) => [(h(x + 60, y) - h(x - 60, y)) / 120, (h(x, y + 60) - h(x, y - 60)) / 120], gross: +q.get('gross') || 1 });
-  for (const [n, halb] of [[1024, 512], [1024, 2560], [1024, 16384]]) { // prettier-ignore
+  FERNEREIN.stelle({
+    neigung: (x, y) => [(h(x + 60, y) - h(x - 60, y)) / 120, (h(x, y + 60) - h(x, y - 60)) / 120],
+    gross: +q.get('gross') || 1,
+  });
+  for (const [n, halb] of [
+    [1024, 512],
+    [1024, 2560],
+    [1024, 16384],
+  ]) {
+    // prettier-ignore
     const B = FERNEREIN.bild(n, halb),
       s = (2 * halb) / n;
     await miss(`legen ${halb}`, () => ganz(FERNEDATEN.lege(B, land, { hoehe: h, nn: +q.get('nn') || o[3] || 200 })));
-    await miss(`streuen ${halb}`, () => ganz(FERNEREIN.streue(B, { wiesen: land.wiesen, kiste: halb < 3000 ? land.kiste : null })));
+    await miss(`streuen ${halb}`, () =>
+      ganz(FERNEREIN.streue(B, { wiesen: land.wiesen, kiste: halb < 3000 ? land.kiste : null }))
+    );
     const P = await miss(`malen ${halb}`, () => ganz(FERNEREIN.male(B, tag))),
       c = el('canvas', drei),
       g = c.getContext('2d'),
@@ -63,7 +73,10 @@ drei.className = 'drei';
           x = (i + 0.5) * s - halb,
           y = halb - (j + 0.5) * s,
           d = Math.max(20, s * 2),
-          l = Math.max(0.55, Math.min(1.45, 1 + (1.6 * (h(x + d, y) - h(x - d, y) - h(x, y + d) + h(x, y - d))) / (2 * d)));
+          l = Math.max(
+            0.55,
+            Math.min(1.45, 1 + (1.6 * (h(x + d, y) - h(x - d, y) - h(x, y + d) + h(x, y - d))) / (2 * d))
+          );
         for (let k = 0; k < 3; k++) I.data[b + k] = P[a + k] * (l || 1);
         I.data[b + 3] = 255;
       }

@@ -32,18 +32,24 @@ const DINGE = [
   ['Siedlungsflaeche', 'flaeche', { klasse: 'Siedlungsfläche' }, [[5000, -1000], [6500, -1000], [6500, 800], [5000, 800]]],
   ['Gebaeudeflaeche', 'flaeche', { klasse: 'Wohngebäude', hoehe: 9 }, [[200, -210], [212, -210], [212, -200], [200, -200]]],
   ['Verkehrslinie', 'linie', { klasse: 'Kreisstraße' }, [[-900, -400], [900, -420]]],
+  ['Gebaeudeflaeche', 'flaeche', { klasse: 'Kirche' }, [[-160, -210], [-148, -210], [-148, -186], [-160, -186]]],
+  ['Vegetationslinie', 'linie', { klasse: 'Baumreihe, Laubholz' }, [[-300, -350], [300, -350]]],
+  ['Vegetationslinie', 'linie', { klasse: 'Hecke' }, [[-300, 300], [-100, 300]]],
+  ['Vegetationspunkt', 'punkt', { klasse: 'Nadelbaum' }, [[0, 400]]],
 ]; // prettier-ignore
-const FEIN = new Set(['Nadelholz', 'Grünland', 'Wohngebäude', 'Kreisstraße']);
+const FEIN = new Set(['Nadelholz', 'Grünland', 'Wohngebäude', 'Kreisstraße']),
+  NUR13 = new Set(['Kirche', 'Baumreihe, Laubholz', 'Hecke', 'Nadelbaum']); // (only the finest tiles have them)
 function karte(z, x, y) {
   const E = {};
   for (const [ebene, art, werte, P] of DINGE) {
     if (z < 11 && FEIN.has(werte.klasse)) continue;
     if (z > 11 && werte.klasse === 'Siedlungsfläche') continue;
+    if (z < 13 && NUR13.has(werte.klasse)) continue;
     const Q = P.map(([a, b]) => {
       const [u, v] = GRUNDGEO.kachel(z, ...GRUNDGEO.grad(ORT, a, b));
       return [(u - x) * 4096, (v - y) * 4096];
     });
-    (E[ebene] = E[ebene] || { umfang: 4096, dinge: [] }).dinge.push({ art, werte, geo: art === 'flaeche' ? [{ aussen: Q, loecher: [] }] : [Q] });
+    (E[ebene] = E[ebene] || { umfang: 4096, dinge: [] }).dinge.push({ art, werte, geo: art === 'flaeche' ? [{ aussen: Q, loecher: [] }] : art === 'punkt' ? Q : [Q] });
   }
   return MVT.schreib(E);
 }
@@ -64,7 +70,7 @@ const ALLES = dienst(),
 
 test('a few tiles are enough, from the two known services', () => {
   const G = ALLES.gefragt;
-  assert.ok(G.length <= 26, `${G.length} Kacheln`);
+  assert.ok(G.length <= 30, `${G.length} Kacheln`);
   assert.equal(new Set(G).size, G.length);
   assert.ok(G.every(u => /^https:\/\/(tiles\.mapterhorn\.com|sgx\.geodatenzentrum\.de)\//.test(u)));
 });
@@ -100,6 +106,21 @@ test('woods, lakes, villages, meadows, roads and roofs lie where the map has the
   assert.equal(an(N, 0, -410), K.strasse);
   assert.equal(an(N, 0, -300), K.acker);
   assert.ok(LAND.wiesen > 0.004 && LAND.wiesen < 0.02);
+});
+test('of the nearest kilometre it knows every house, how high and what it is, and the rows of trees', () => {
+  const { nah: N, reihen } = LAND,
+    H = [...N.art].flatMap((a, i) => (a === F.K.dach ? [{ hoch: N.hoch[i], was: N.namen[N.was[i]] }] : []));
+  assert.deepEqual(H.sort((a, b) => a.hoch - b.hoch), [{ hoch: 0, was: 'Kirche' }, { hoch: 9, was: 'Wohngebäude' }]); // prettier-ignore
+  assert.deepEqual(reihen.map(r => r.art).sort(), ['hecke', 'laub', 'nadel']);
+  const laub = reihen.find(r => r.art === 'laub').P,
+    eins = reihen.find(r => r.art === 'nadel').P;
+  assert.ok(laub.every(([x, y]) => Math.abs(y + 350) < 1.5 && Math.abs(x) < 302));
+  assert.ok(eins.length === 1 && Math.hypot(eins[0][0], eins[0][1] - 400) < 1.5);
+  // the finest picture shows what the finest tiles have
+  const B = F.bild(1024, 512);
+  ganz(D.lege(B, LAND));
+  assert.equal(an(B, -154, -198), F.K.dach);
+  assert.equal(an(B, 0, -300), F.K.acker);
 });
 test('what the packet itself knows lies on top, near the garden', () => {
   const N = F.bild(1024, 512),
@@ -141,4 +162,9 @@ test('giving up is passed on', async () => {
   const ac = new AbortController();
   ac.abort();
   await assert.rejects(D.hole(ORT, { netz: NETZ.mach({ holen: async () => new Response('x'), abbruch: ac.signal }) }), e => e.art === 'abbruch');
+});
+test('where nothing at all is known the picture is open land', () => {
+  const B = F.bild(64, 512);
+  ganz(D.lege(B, { hoehen: [], grob: null, fein: null, nah: null }));
+  assert.ok(B.k.every(c => c === F.K.acker));
 });

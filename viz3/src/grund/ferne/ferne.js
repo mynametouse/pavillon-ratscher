@@ -3,6 +3,7 @@
 // there on the day of the garden (ferne_daten.js: out of the open maps, once, then kept in gp-ferne; ferne_muster.js: invented, for the invented gardens). The near ground
 // fades into the same picture over its last 18 m (GEOGU, garden/env.js), so no seam shows. Woods stand as high as they are, haze lies over the distance. docs/planer/ferne.md
 //   FERNE.on, .ready, .art ('echt' | 'erfunden' | 'leer')      FERNE.fertig   Promise: it stands      FERNE.hoehe(x, y)   its heights
+//   What stands on it one by one: ferne_koerper.js (FERNE.S.land, .bilder; FERNE.nach(generator), .ruhe(): long work in short pieces)
 //   FERNE.stand()   { art, dreiecke, aufrufe, ms, tag, geladen: { anfragen, bytes } } (tests, docs)                     ?noferne   as before: a plain ring
 import * as THREE from 'three';
 import { QS, scene } from '../../core/head.js';
@@ -10,17 +11,33 @@ import { ANISO, markDirty, patchSV } from '../../core/assets.js';
 import { FIELD_GLSL, FIELDU, GEOGU } from '../../garden/env.js';
 import { LAUBJAHR } from '../../garden/laub_jahr.js';
 import { ROADS } from '../../world/roads.js';
+import { BAUDACH } from '../bau/bau_dach.js';
 import { GELAENDE } from '../welt/gelaende.js';
 import { NETZ } from '../daten/netz.js';
 import { FERNEREIN } from './ferne_rein.js';
 import { FERNEDATEN } from './ferne_daten.js';
+import { FERNEDINGE } from './ferne_dinge.js';
 import { FERNELAGER } from './ferne_lager.js';
+import { FERNEMUSTER } from './ferne_muster.js';
 export const FERNE = (() => {
   const P = window.GRUNDSTUECK,
-    { K, WALD, rausch } = FERNEREIN,
+    { K } = FERNEREIN,
     // the pictures, one inside the other: points along an edge, half that edge in metres
     STUFEN = [[1024, 512], [1024, 2560], [1024, 16384]], // prettier-ignore
-    S = { on: !QS.has('noferne'), ready: false, art: '', err: '', ms: {}, tag: 0, will: 0, malt: false, bilder: [], netze: [], zahl: null, hoehe: GELAENDE.hoehe };
+    S = {
+      on: !QS.has('noferne'),
+      ready: false,
+      art: '',
+      err: '',
+      ms: {},
+      tag: 0,
+      will: 0,
+      malt: null,
+      bilder: [],
+      netze: [],
+      zahl: null,
+      hoehe: GELAENDE.hoehe,
+    };
   // the fields are large where they were thrown together after the war, small in the south (geschätzt)
   const GROSS = { BB: 2.2, MV: 2.4, ST: 2.3, SN: 1.8, TH: 1.9, SH: 1.5, NI: 1.35, BY: 0.85, BW: 0.8 };
 
@@ -64,7 +81,10 @@ export const FERNE = (() => {
       Object.assign(sh.uniforms, U, FIELDU);
       sh.vertexShader =
         'attribute float hub; varying vec3 vFern;\n' +
-        sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFern = vec3( position.xy, hub );');
+        sh.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\n vFern = vec3( position.xy, hub );'
+        );
       sh.fragmentShader =
         ROADS.shader(sh) +
         FIELD_GLSL +
@@ -80,6 +100,8 @@ export const FERNE = (() => {
           fWas = 1.0 - smoothstep( 0.1, 0.32, c.a );
           float w = smoothstep( 0.6, 0.9, c.a ), hoch = smoothstep( 0.8, 3.0, vFern.z );
           // the edge of a wood: leaves down to the ground, whatever lies in front of it
+          // (lower than the trees that stand there one by one: in their shade)
+          c.rgb *= 1.0 - 0.45 * hoch * w * ( 1.0 - smoothstep( 520.0, 700.0, length( p ) ) );
           c.rgb = mix( c.rgb, uFW * ( 0.75 + 0.5 * jgN( vec2( dot( p, vec2( 0.8, 0.6 ) ) * 0.21, vFern.z * 0.3 ) ) ), hoch * ( 1.0 - w ) );
           c.rgb = landDetail( p, c.rgb, length( vViewPosition ) );
           c.rgb *= 1.0 - uCloudK * cloudSh( p );
@@ -122,9 +144,10 @@ export const FERNE = (() => {
   // ---------- its colours, for the day of the garden ----------
   // the crops' calendar is that of a place at 450 m: lower down the year is ahead
   const dort = d => d + Math.max(-12, Math.min(12, (450 - (P.ort.hoehe ?? 200)) * 0.03));
-  async function male() {
-    if (S.malt || !S.bilder.length) return;
-    S.malt = true;
+  // (whoever asks while it paints waits for the same picture)
+  const male = () => (S.malt = S.malt || malen().finally(() => (S.malt = null)));
+  async function malen() {
+    if (S.bilder.length < STUFEN.length) return;
     while (S.tag !== S.will) {
       const d = S.will,
         T = [];
@@ -153,7 +176,6 @@ export const FERNE = (() => {
       GEOGU.uGeoTex.value = U.uF0.value;
       markDirty();
     }
-    S.malt = false;
   }
   LAUBJAHR.folge(d => {
     S.will = d;
@@ -161,23 +183,14 @@ export const FERNE = (() => {
     return false;
   });
 
-  // ---------- how high things stand out there (metres above the ground) ----------
-  const HOCH = { [K.laubwald]: 21, [K.nadelwald]: 24, [K.mischwald]: 22, [K.gehoelz]: 8 };
-  function hub(x, y, breit) {
-    const r = Math.max(Math.abs(x), Math.abs(y)),
-      B = S.bilder[r < 480 ? 0 : r < 2450 ? 1 : 2];
-    if (r > 16300) return 0;
-    let s = 0,
-      n = 0;
-    const d = Math.min(0.3 * breit, 60);
-    for (const [a, b] of [[0, 0], [d, d], [-d, d], [-d, -d], [d, -d]]) { // prettier-ignore
-      const i = Math.floor((x + a + B.halb) / B.m),
-        j = Math.floor((y + b + B.halb) / B.m),
-        h = HOCH[B.k[j * B.n + i]];
-      if (h) ((s += h), n++);
-    }
-    if (n < 3) return 0;
-    return (s / n) * (0.8 + 0.34 * rausch(x / 26, y / 26) + 0.14 * rausch(x / 9, y / 9));
+  // near by: not on the property, not where a tree of the packet stands
+  function frei() {
+    const U = P.umgebung || {},
+      bekannt = (P.bestand || []).filter(d => d.typ === 'baum' || d.typ === 'strauch').map(d => [d.x, d.y]).concat(U.baeume || []), // prettier-ignore
+      drin = (x, y) => BAUDACH.innen(P.grenze, x, y);
+    return (x, y) =>
+      Math.max(Math.abs(x), Math.abs(y)) > 160 ||
+      !(drin(x, y) || drin(x + 2, y) || drin(x - 2, y) || drin(x, y + 2) || drin(x, y - 2) || bekannt.some(b => Math.hypot(b[0] - x, b[1] - y) < 4)); // prettier-ignore
   }
 
   // ---------- all of it ----------
@@ -196,13 +209,29 @@ export const FERNE = (() => {
         S.bilder.push(B);
       }
     });
-    const T = await miss('netz', () => nach(FERNEREIN.netzen({ hoehe: h, hub })));
+    // what stands on it tree by tree (ferne_koerper.js draws it), and its shade
+    S.baeume = await miss('baeume', () =>
+      nach(
+        FERNEDINGE.baeume({
+          bilder: S.bilder.slice(0, 2),
+          reihen: L.reihen,
+          hoehe: h,
+          frei: frei(),
+          land: P.ort.bundesland,
+        })
+      )
+    );
+    FERNEDINGE.schatten(S.bilder.slice(0, 2), S.baeume);
+    const T = await miss('netz', () =>
+      nach(FERNEREIN.netzen({ hoehe: h, hub: FERNEDINGE.krone({ bilder: S.bilder }) }))
+    );
     await miss('farben', male);
     const alt = S.netze;
     S.netze = T.map(netzAus);
     S.dreiecke = T.reduce((s, q) => s + q.ix.length / 3, 0);
     weg(alt);
     S.hoehe = h;
+    S.land = L;
     // the last 18 m of the near ground fade into the same picture
     GEOGU.uGeoAB.value.set(1, 0);
     GEOGU.uGeoBox.value.set(STUFEN[0][1], STUFEN[0][1], 1 / (2 * STUFEN[0][1]));
@@ -217,8 +246,9 @@ export const FERNE = (() => {
     erfunden = (P.quellen || []).some(q => /^erfunden/i.test(q.von || ''));
   async function los() {
     let L = null;
-    if (!erfunden) {
-      L = await FERNELAGER.lies(id);
+    if (erfunden) L = await miss('erfinden', () => FERNEMUSTER.mach(P));
+    else {
+      L = await FERNELAGER.lies(id, FERNEDATEN.V);
       if (!L) {
         const netz = NETZ.mach({ zeit: 15000 });
         L = await miss('holen', () => FERNEDATEN.hole(P.ort, { netz, atem: ruhe }));
@@ -255,7 +285,18 @@ export const FERNE = (() => {
       return S.quellen;
     },
     hoehe: (x, y) => S.hoehe(x, y),
-    stand: () => ({ art: S.art, ready: S.ready, err: S.err, dreiecke: S.dreiecke, aufrufe: S.netze.length, ms: S.ms, tag: S.tag, geladen: S.zahl && { ...S.zahl } }),
+    nach,
+    ruhe,
+    stand: () => ({
+      art: S.art,
+      ready: S.ready,
+      err: S.err,
+      dreiecke: S.dreiecke,
+      aufrufe: S.netze.length,
+      ms: S.ms,
+      tag: S.tag,
+      geladen: S.zahl && { ...S.zahl },
+    }),
     S,
   };
 })();

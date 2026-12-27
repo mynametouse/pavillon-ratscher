@@ -1,5 +1,5 @@
 """The seam of the package „ferne“ (docs/planer/ferne.md): the land from the near ground to the horizon. Added to planer/naht.py, whose lines come first."""
-DAZU = {'grund/ferne/ferne.js': 'garden/boden_jahr.js'}
+DAZU = {'grund/ferne/ferne.js': 'garden/boden_jahr.js', 'grund/ferne/ferne_koerper.js': 'grund/welt/haeuser.js'}
 TEXT = {
     'garden/env.js': [
         # haze that grows evenly with the way through the air, as over the other garden's land (world/ratscher.js): time/daynight.js and foto/luft.js know what to do with it
@@ -18,8 +18,8 @@ scene.fog = new THREE.FogExp2(0xe4dccd, 3.4e-5);"""),
         ('vec3 landDetail( vec2 p, vec3 c, float d ) { return c; } vec3 landHi', 'vec3 landHi'),
         ('uJahr.rgb, 0.8 * w * g ); }\n', """uJahr.rgb, 0.8 * w * g ); }
     vec3 landDetail( vec2 p, vec3 c, float d ) { float aa = length( fwidth( p ) );
-      return c * ( 1.0 + 0.24 * ( jgN( p * 0.23 + 3.7 ) - 0.5 ) * ( 1.0 - smoothstep( 1.5, 5.0, aa ) ) + 0.3 * ( jgN( p * 0.9 ) - 0.5 ) * ( 1.0 - smoothstep( 0.4, 1.4, aa ) )
-        + 0.3 * ( jgN( p * 3.1 + 1.3 ) - 0.5 ) * ( 1.0 - smoothstep( 0.12, 0.4, aa ) ) ); }
+      return c * ( 1.0 + 0.12 * ( jgN( p * 0.23 + 3.7 ) - 0.5 ) * ( 1.0 - smoothstep( 1.5, 5.0, aa ) ) + 0.14 * ( jgN( p * 0.9 ) - 0.5 ) * ( 1.0 - smoothstep( 0.4, 1.4, aa ) )
+        + 0.18 * ( jgN( p * 3.1 + 1.3 ) - 0.5 ) * ( 1.0 - smoothstep( 0.12, 0.4, aa ) ) ); }
 """),
     ],
 }
