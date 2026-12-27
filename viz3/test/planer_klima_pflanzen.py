@@ -50,7 +50,10 @@ with lib.browser() as b:
     neu = E("GPLAN.data.db.list.slice(-60).map(p => p.id)")
     E("L => L.forEach((id, i) => GPLAN.add(id, -9 + (i % 10) * 2, -9 + Math.floor(i / 10) * 3))", neu); E("GBAU.view('3d')"); pg.wait_for_timeout(2500)
     ck('all sixty stand in the garden', E('GPLAN.items ? GPLAN.items.length : GPLAN.state.items.length') >= 61, E('Object.keys(GPLAN).join(" ")')[:600])
-    t = E("(document.querySelector('#ggeig .gp-pa-s, .gg-eig .gp-pa-s, .gp-pa-s') || {}).textContent || ''"); ck('the card of the chosen plant tells whether it suits', t.startswith('Passt hier'), t)
+    KARTE = "((document.querySelector('#ggeig .gp-pa-s, .gg-eig .gp-pa-s, .gp-pa-s') || {}).textContent || '')"
+    try: pg.wait_for_function(KARTE + ".startsWith('Passt hier')", timeout=60000) # (with sixty new plants to draw a slow computer shows the card of the rosemary for a while)
+    except Exception: pass
+    t = E(KARTE); ck('the card of the chosen plant tells whether it suits', t.startswith('Passt hier'), t)
     pg.screenshot(path=os.path.join(OUT, 'garten.png'))
     ck('the guard had nothing to stop', E('GP_WACHE.verstoesse.length') == 0)
     ctx.close()

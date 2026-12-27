@@ -106,6 +106,8 @@ with lib.browser() as b:
         # a hut on the slope: one click makes its place level, it goes along with the hut and back
         hu = pg.evaluate("GBAU.add('laube', 7, -15, { az: 180, o: {} })"); pg.evaluate(f'GBAU.select({hu})'); pg.wait_for_timeout(500)
         ST = f"(() => {{ const p = GBAU.state.items.find(q => q.typ === 'boden-eben'), h = GBAU.state.items.find(q => q.id === {hu}), F = GB3D.LIVE.get({hu}).B.foot; return {{ knopf: document.querySelector('#ggeig [data-platz]') ? document.querySelector('#ggeig .gp-platz').innerText : '', platz: p ? [p.x, p.y, p.az] : null, fall: +(KERN.ground(h.x + 1, h.y + 1) - KERN.ground(h.x - 1, h.y - 1)).toFixed(3), steht: +(GB3D.LIVE.get({hu}).group.position.y - KERN.ground(h.x, h.y)).toFixed(3), sel: GBAU.ui.sel }}; }})()"
+        try: pg.wait_for_function("document.querySelector('#ggeig [data-platz]')", timeout=30000) # (a slow computer is still drawing the hut)
+        except Exception: pass
         s0 = pg.evaluate(ST); ck('a hut on a slope says how much the ground falls there', re.search(r'fällt hier um \d+ cm', s0['knopf']) and s0['platz'] is None and abs(s0['fall']) > 0.12, j(s0))
         pg.dispatch_event('#ggeig [data-platz]', 'click'); pg.wait_for_timeout(700); s1 = pg.evaluate(ST)
         ck('one click: its place is level, it stands on it and stays chosen', s1['fall'] == 0 and s1['platz'] == [7, -15, 180] and abs(s1['steht']) < 0.01 and s1['sel'] == hu and s1['knopf'] == '', j(s1))
