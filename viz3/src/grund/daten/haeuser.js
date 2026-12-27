@@ -26,7 +26,8 @@ import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 export const HAEUSER = (() => {
   const WURZEL = 'https://sgx.geodatenzentrum.de/gdz_basemapde_3d_gebaeude/lod2_3857_null.json',
-    QUELLE = { was: 'Häuser und Dächer', von: '© GeoBasis-DE / BKG', lizenz: 'CC BY 4.0', link: 'https://basemap.de/produkte-und-dienste/3d/' }; // prettier-ignore
+    // (a licence of its own, for testing: the data may be used with the service only and must not be kept – docs/planer/daten.md)
+    QUELLE = { was: 'Häuser und Dächer', von: '© GeoBasis-DE/BKG', lizenz: 'Testlizenz basemap.de 3D-Beta', link: 'https://basemap.de/data/produkte/3d/lizenzen/lizenz_basemapde_3D-Beta.pdf' }; // prettier-ignore
   const { inhalt, r2 } = GRUND,
     { drin, kasten } = GBFORM,
     GRAD = 180 / Math.PI,
@@ -929,7 +930,7 @@ export const HAEUSER = (() => {
     }
     haeuser.sort((a, b) => (a.kennung < b.kennung ? -1 : 1));
     const jahr = String(stand || new Date().getFullYear()).slice(0, 4);
-    return { haeuser, quelle: haeuser.length ? { ...QUELLE, von: `${QUELLE.von} (${jahr})`, stand: jahr } : null, hinweise }; // prettier-ignore
+    return { haeuser, quelle: haeuser.length ? { ...QUELLE, von: `${QUELLE.von} ${jahr} (Daten verändert)`, stand: jahr } : null, hinweise }; // prettier-ignore
   }
   return { hole, suche, b3dm, form, formen, funktion, nachGroesse, ehrlich, einfach, dachflaechen, WURZEL };
 })();

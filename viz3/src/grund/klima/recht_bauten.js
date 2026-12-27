@@ -1,7 +1,8 @@
 // ===================== planer: what may be built without a permit, and how near to the boundary, state by state (RECHTBAUTEN, data) =====================
 // In our own words after the building codes of the states; read on the date in quellen (stand). A number that is not there was not found: recht.js then says so and
 // sends to the building office, it never guesses. docs/planer/klima.md
-//   abstandsflaeche: faktor × height of the wall, at least min (m)     grenzbau: a low building may stand at the boundary: wand, laenge, gesamt (m)
+//   abstandsflaeche: faktor × height of the wall, at least min (m)     grenzbau: a low building may stand at the boundary: wand, laenge, gesamt (m), raum (m³), wandflaeche (m²)
+//   ohne: only without these („aufenthalt“ a room to live in, „feuer“ a stove)
 //   schuppen: raum (m³) or flaeche (m²) without a permit, aussen (m³) outside the village     garage, pavillon, gewaechshaus: flaeche, raum     terrassendach: flaeche, tiefe
 //   zaun, mauer: hoehe     becken: raum     aufschuettung: hoehe, flaeche         t text, p paragraph, q source, unsicher: what is not certain
 /* prettier-ignore */
@@ -9,8 +10,8 @@ export const RECHTBAUTEN = {
   BW: {
     gesetz: 'LBO', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 2.5, t: 'Gebäude halten 0,4 × Wandhöhe Abstand zur Grenze, mindestens 2,5 m; vor Wänden bis 5 m Breite genügen 2 m.', p: '§ 5 Abs. 7 LBO', q: 'p5' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 15, t: 'An der Grenze zulässig: Gebäude ohne Aufenthaltsräume bis 3 m Wandhöhe und 25 m² Wandfläche, je Grenze 9 m, zusammen 15 m.', p: '§ 6 Abs. 1 LBO', q: 'p6' },
-    schuppen: { raum: 40, aussen: 20, t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume, Toiletten und Feuerstätten bis 40 m³ Brutto-Rauminhalt, im Außenbereich bis 20 m³.', p: 'Anhang zu § 50 Abs. 1 Nr. 1 Buchst. a LBO', q: 'anhang' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 15, wandflaeche: 25, ohne: ['aufenthalt'], t: 'An der Grenze zulässig: Gebäude ohne Aufenthaltsräume bis 3 m Wandhöhe und 25 m² Wandfläche, je Grenze 9 m, zusammen 15 m.', p: '§ 6 Abs. 1 LBO', q: 'p6' },
+    schuppen: { raum: 40, aussen: 20, ohne: ['aufenthalt', 'feuer'], t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume, Toiletten und Feuerstätten bis 40 m³ Brutto-Rauminhalt, im Außenbereich bis 20 m³.', p: 'Anhang zu § 50 Abs. 1 Nr. 1 Buchst. a LBO', q: 'anhang' },
     garage: { wand: 3, flaeche: 50, t: 'Garagen und Carports bis 50 m² Grundfläche und 3 m mittlere Wandhöhe ohne Genehmigung, nicht im Außenbereich.', p: 'Anhang zu § 50 Abs. 1 Nr. 1 Buchst. b LBO', q: 'anhang' },
     terrassendach: { flaeche: 30, t: 'Terrassenüberdachungen bis 30 m² Grundfläche ohne Genehmigung, nicht im Außenbereich.', p: 'Anhang zu § 50 Abs. 1 Nr. 1 Buchst. l LBO', q: 'anhang' },
     zaun: { t: 'Einfriedungen brauchen keine Genehmigung, außer im Außenbereich; eine Höhe nennt das Gesetz nicht.', p: 'Anhang zu § 50 Abs. 1 Nr. 7 Buchst. a LBO', q: 'anhang' },
@@ -29,7 +30,7 @@ export const RECHTBAUTEN = {
   BY: {
     gesetz: 'BayBO', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 H Abstand, mindestens 3 m; in Städten über 250 000 Einwohnern gilt oft die volle Wandhöhe.', p: 'Art. 6 Abs. 5 und 5a BayBO', q: 'bauo6' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 15, t: 'An der Grenze zulässig sind Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe und 9 m Länge je Grenze, auf dem Grundstück zusammen höchstens 15 m.', p: 'Art. 6 Abs. 7 Nr. 1 BayBO', q: 'bauo6' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 15, ohne: ['aufenthalt', 'feuer'], t: 'An der Grenze zulässig sind Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe und 9 m Länge je Grenze, auf dem Grundstück zusammen höchstens 15 m.', p: 'Art. 6 Abs. 7 Nr. 1 BayBO', q: 'bauo6' },
     schuppen: { raum: 75, aussen: 20, t: 'Ohne Genehmigung: Gebäude bis 75 m³ Brutto-Rauminhalt, nicht im Außenbereich; dort nur bis 20 m³ ohne Aufenthaltsräume, Toiletten und Feuerstätten.', p: 'Art. 57 Abs. 1 Nr. 1 Buchst. a BayBO', q: 'bauo57' },
     garage: { flaeche: 50, t: 'Garagen und überdachte Stellplätze bis 50 m² ohne Genehmigung, nicht im Außenbereich.', p: 'Art. 57 Abs. 1 Nr. 1 Buchst. b BayBO', q: 'bauo57' },
     terrassendach: { flaeche: 30, t: 'Terrassenüberdachungen bis 30 m² Fläche ohne Genehmigung.', p: 'Art. 57 Abs. 1 Nr. 1 Buchst. g BayBO', q: 'bauo57' },
@@ -45,7 +46,7 @@ export const RECHTBAUTEN = {
   BE: {
     gesetz: 'BauO Bln', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 H Abstand, mindestens 3 m; bei Gebäudeklassen 1 und 2 mit höchstens drei Geschossen genügen 3 m.', p: '§ 6 Abs. 5 BauO Bln', q: 'synopse' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 15, t: 'In den Abstandsflächen und an der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, Dachneigung höchstens 45°, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 8 BauO Bln', q: 'synopse' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 15, ohne: ['aufenthalt', 'feuer'], t: 'In den Abstandsflächen und an der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, Dachneigung höchstens 45°, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 8 BauO Bln', q: 'synopse' },
     schuppen: { flaeche: 10, t: 'Ohne Genehmigung: eingeschossige Gebäude bis 10 m² Brutto-Grundfläche, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 1 Buchst. a BauO Bln', q: 'p61' },
     garage: { wand: 3, flaeche: 50, t: 'Garagen und Carports bis 50 m² Grundfläche und 3 m mittlere Wandhöhe ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 1 Buchst. b BauO Bln', q: 'p61' },
     terrassendach: { flaeche: 30, tiefe: 3, t: 'Terrassenüberdachungen bis 30 m² Fläche und 3 m Tiefe ohne Genehmigung.', p: '§ 61 Abs. 1 Nr. 1 Buchst. g BauO Bln', q: 'p61' },
@@ -61,8 +62,8 @@ export const RECHTBAUTEN = {
   BB: {
     gesetz: 'BbgBO', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 × Wandhöhe Abstand zur Grenze, mindestens 3 m.', p: '§ 6 Abs. 5 BbgBO', q: 'p6' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 15, t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 8 BbgBO', q: 'p6' },
-    schuppen: { raum: 75, t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume, Toiletten und Feuerstätten bis 75 m³ Brutto-Rauminhalt, nicht im Außenbereich.', p: '§ 61 Abs. 2 Nr. 1 Buchst. a BbgBO', q: 'p61' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 15, ohne: ['aufenthalt', 'feuer'], t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 8 BbgBO', q: 'p6' },
+    schuppen: { raum: 75, ohne: ['aufenthalt', 'feuer'], t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume, Toiletten und Feuerstätten bis 75 m³ Brutto-Rauminhalt, nicht im Außenbereich.', p: '§ 61 Abs. 2 Nr. 1 Buchst. a BbgBO', q: 'p61' },
     gewaechshaus: { raum: 50, t: 'Gewächshäuser bis 50 m³ Brutto-Rauminhalt ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 2 Nr. 1 Buchst. f BbgBO', q: 'p61' },
     garage: { wand: 3, flaeche: 50, t: 'Garagen und Carports bis 50 m² Grundfläche je Grundstück und 3 m mittlere Wandhöhe ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 2 Nr. 1 Buchst. d BbgBO', q: 'p61' },
     terrassendach: { flaeche: 30, tiefe: 4, t: 'Terrassenüberdachungen bis 30 m² Fläche und 4 m Tiefe ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 2 Nr. 1 Buchst. k BbgBO', q: 'p61' },
@@ -83,7 +84,7 @@ export const RECHTBAUTEN = {
     becken: { raum: 100, t: 'Schwimmbecken bis 100 m³ Beckeninhalt ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 10 Buchst. a BremLBO', q: 'p61' },
     zaun: { hoehe: 2, t: 'Mauern, Stützmauern und Einfriedungen bis 2 m Höhe ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 7 Buchst. a BremLBO', q: 'p61' },
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 H Abstand, mindestens 3 m.', p: '§ 6 Abs. 6 BremLBO', q: 'bauo' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 18, t: 'An die Grenze dürfen Garagen, Carports, Stellplätze und Gebäude ohne Aufenthaltsräume oder Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze höchstens 9 m, auf dem Grundstück zusammen höchstens 18 m.', p: '§ 6 Abs. 8 BremLBO', q: 'bauo' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 18, ohne: ['aufenthalt', 'feuer'], t: 'An die Grenze dürfen Garagen, Carports, Stellplätze und Gebäude ohne Aufenthaltsräume oder Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze höchstens 9 m, auf dem Grundstück zusammen höchstens 18 m.', p: '§ 6 Abs. 8 BremLBO', q: 'bauo' },
     terrassendach: { flaeche: 30, tiefe: 3.5, t: 'Terrassen mit Überdachung bis 30 m² Grundfläche und 3,5 m Tiefe ohne Genehmigung.', p: '§ 61 Abs. 1 Nr. 1 Buchst. h BremLBO', q: 'p61' },
     aufschuettung: { flaeche: 50, hoehe: 2, t: 'Aufschüttungen und Abgrabungen bis 2 m Höhe und 50 m² Grundfläche ohne Genehmigung, im Außenbereich bis 300 m².', p: '§ 61 Abs. 1 Nr. 9 BremLBO', q: 'p61' },
     pergola: { t: 'Eine Pergola ohne Dach zählt zu den unbedeutenden Anlagen und braucht keine Genehmigung.', p: '§ 61 Abs. 1 Nr. 15 Buchst. e BremLBO', q: 'p61' },
@@ -94,10 +95,10 @@ export const RECHTBAUTEN = {
   },
   HH: {
     gesetz: 'HBauO 2025', stand: '2026-12-27',
-    schuppen: { raum: 30, t: 'Ohne Genehmigung: eingeschossige Gebäude ohne Aufenthaltsräume bis 30 m³ Brutto-Rauminhalt je Haus, nicht im Außenbereich.', p: 'Anlage zu § 61 Abschnitt I Nr. 1 Buchst. a HBauO', q: 'anlage' },
+    schuppen: { raum: 30, ohne: ['aufenthalt'], t: 'Ohne Genehmigung: eingeschossige Gebäude ohne Aufenthaltsräume bis 30 m³ Brutto-Rauminhalt je Haus, nicht im Außenbereich.', p: 'Anlage zu § 61 Abschnitt I Nr. 1 Buchst. a HBauO', q: 'anlage' },
     garage: { wand: 3, flaeche: 50, t: 'Garagen und Carports bis 50 m² Grundfläche und 3 m mittlere Wandhöhe ohne Genehmigung, nicht im Außenbereich.', p: 'Anlage zu § 61 Abschnitt I Nr. 1 Buchst. b HBauO', q: 'anlage' },
     abstandsflaeche: { faktor: 0.4, min: 2.5, t: 'Gebäude halten 0,4 × Wandhöhe Abstand zur Grenze, mindestens 2,5 m.', p: '§ 6 Abs. 5 HBauO', q: 'p6' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 15, t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 8 HBauO', q: 'p6' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 15, ohne: ['aufenthalt', 'feuer'], t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 8 HBauO', q: 'p6' },
     quellen: {
       bauo: { titel: 'Hamburgische Bauordnung vom 06.01.2025 (Neuerlass, anzuwenden seit 01.01.2026), nichtamtliche Lesefassung; spätere Änderungen nicht geprüft', url: 'https://www.hamburg.de/resource/blob/1120174/a1f3778eb712e7a95605fbc6872df915/hamburgische-bauordnung-hbauo-2025-nichtamtliche-lesefassung-data.pdf', herausgeber: 'Freie und Hansestadt Hamburg', stand: '2026-12-27' },
       anlage: { titel: 'Hamburgische Bauordnung (HBauO 2025), Anlage zu § 61 Verfahrensfreie Vorhaben (Gesetzestext, Abschrift)', url: 'https://www.haufe.de/id/norm/hamburgische-bauordnung-anlage-HI16758318.html', herausgeber: 'Haufe (nicht amtlich)', stand: '2026-12-27' },
@@ -107,8 +108,8 @@ export const RECHTBAUTEN = {
   HE: {
     gesetz: 'HBO 2018', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 2.5, t: 'Gebäude halten 0,4 × Wandhöhe Abstand zur Grenze, mindestens 2,5 m.', p: '§ 6 Abs. 5 HBO', q: 'p6' },
-    grenzbau: { wand: 3, gesamt: 15, t: 'An der Grenze zulässig: Garagen mit Abstellraum und kleine Abstellgebäude bis 3 m mittlere Wandhöhe und 25 m² Wandfläche je Grenze, zusammen 15 m lang; sonst mindestens 1 m Abstand.', p: '§ 6 Abs. 10 HBO', q: 'p6' },
-    schuppen: { raum: 30, t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume bis 30 m³ Brutto-Rauminhalt.', p: 'Anlage zu § 63 Nr. 1.1 HBO', q: 'anlage' },
+    grenzbau: { wand: 3, gesamt: 15, wandflaeche: 25, ohne: ['aufenthalt'], t: 'An der Grenze zulässig: Garagen mit Abstellraum und kleine Abstellgebäude bis 3 m mittlere Wandhöhe und 25 m² Wandfläche je Grenze, zusammen 15 m lang; sonst mindestens 1 m Abstand.', p: '§ 6 Abs. 10 HBO', q: 'p6' },
+    schuppen: { raum: 30, ohne: ['aufenthalt'], t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume bis 30 m³ Brutto-Rauminhalt.', p: 'Anlage zu § 63 Nr. 1.1 HBO', q: 'anlage' },
     garage: { flaeche: 50, t: 'Garagen und Abstellgebäude bis 50 m² Grundfläche ohne Genehmigung.', p: 'Anlage zu § 63 Nr. 1.2 HBO', q: 'anlage' },
     terrassendach: { t: 'Terrassenüberdachungen an Häusern der Gebäudeklassen 1 bis 3 ohne Genehmigung, unter den Bedingungen der Anlage.', p: 'Anlage zu § 63 Nr. 1.13 HBO', q: 'anlage' },
     zaun: { hoehe: 2, t: 'Einfriedungen und Sichtschutzwände bis 2 m Höhe ohne Genehmigung.', p: 'Anlage zu § 63 Nr. 7.1 HBO', q: 'anlage' },
@@ -124,9 +125,9 @@ export const RECHTBAUTEN = {
   MV: {
     gesetz: 'LBauO M-V', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0, min: 3, t: 'Gebäude der Gebäudeklassen 1 bis 3 halten 3 m Abstand zur Grenze.', p: '§ 6 Abs. 5 Nr. 1 LBauO M-V', q: 'p6' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 15, t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 8 LBauO M-V', q: 'p6' },
-    schuppen: { wand: 3, flaeche: 40, t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume und Feuerstätten bis 40 m² Brutto-Grundfläche und 3 m mittlere Wandhöhe, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 1 Buchst. b LBauO M-V', q: 'p61' },
-    garage: { wand: 3, flaeche: 40, t: 'Garagen zählen zu den Gebäuden ohne Aufenthaltsräume: bis 40 m² Grundfläche und 3 m mittlere Wandhöhe ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 1 Buchst. b LBauO M-V', q: 'p61' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 15, ohne: ['aufenthalt', 'feuer'], t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 8 LBauO M-V', q: 'p6' },
+    schuppen: { wand: 3, flaeche: 40, ohne: ['aufenthalt', 'feuer'], t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume und Feuerstätten bis 40 m² Brutto-Grundfläche und 3 m mittlere Wandhöhe, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 1 Buchst. b LBauO M-V', q: 'p61' },
+    garage: { wand: 3, flaeche: 40, ohne: ['aufenthalt'], t: 'Garagen zählen zu den Gebäuden ohne Aufenthaltsräume: bis 40 m² Grundfläche und 3 m mittlere Wandhöhe ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 1 Buchst. b LBauO M-V', q: 'p61' },
     terrassendach: { flaeche: 40, t: 'Terrassenüberdachungen bis 40 m² Fläche ohne Genehmigung.', p: '§ 61 Abs. 1 Nr. 1 Buchst. g LBauO M-V', q: 'p61' },
     zaun: { hoehe: 2, t: 'Mauern und Einfriedungen bis 2 m Höhe ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 7 Buchst. a LBauO M-V', q: 'p61' },
     becken: { raum: 100, t: 'Schwimmbecken bis 100 m³ Beckeninhalt ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 10 Buchst. a LBauO M-V', q: 'p61' },
@@ -141,8 +142,8 @@ export const RECHTBAUTEN = {
   NI: {
     gesetz: 'NBauO', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 H Abstand zur Grenze, mindestens 3 m (in Gewerbe- und Industriegebieten weniger).', p: '§ 5 Abs. 2 NBauO', q: 'faq' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 15, t: 'Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m Höhe dürfen an die Grenze oder bis auf 1 m heran, je Grenze auf höchstens 9 m, auf dem ganzen Grundstück höchstens 15 m.', p: '§ 5 Abs. 8 Sätze 4 und 5 NBauO', q: 'helmstedt', unsicher: 'Der Gesetzestext der geltenden Fassung von § 5 Abs. 8 war nicht abrufbar. 9 m und 15 m stehen im Merkblatt des Landkreises und in den älteren Gesetzesfassungen (bis 2023), 3 m Höhe nur so in den älteren Fassungen und dem Merkblatt.' },
-    schuppen: { raum: 75, aussen: 40, t: 'Ohne Baugenehmigung: Gebäude ohne Aufenthaltsräume, Toiletten und Feuerstätten bis 75 m³ Brutto-Rauminhalt, im Außenbereich bis 40 m³.', p: 'Anhang NBauO Nr. 1.1', q: 'bauo' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 15, ohne: ['aufenthalt', 'feuer'], t: 'Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m Höhe dürfen an die Grenze oder bis auf 1 m heran, je Grenze auf höchstens 9 m, auf dem ganzen Grundstück höchstens 15 m.', p: '§ 5 Abs. 8 Sätze 4 und 5 NBauO', q: 'helmstedt', unsicher: 'Der Gesetzestext der geltenden Fassung von § 5 Abs. 8 war nicht abrufbar. 9 m und 15 m stehen im Merkblatt des Landkreises und in den älteren Gesetzesfassungen (bis 2023), 3 m Höhe nur so in den älteren Fassungen und dem Merkblatt.' },
+    schuppen: { raum: 75, aussen: 40, ohne: ['aufenthalt', 'feuer'], t: 'Ohne Baugenehmigung: Gebäude ohne Aufenthaltsräume, Toiletten und Feuerstätten bis 75 m³ Brutto-Rauminhalt, im Außenbereich bis 40 m³.', p: 'Anhang NBauO Nr. 1.1', q: 'bauo' },
     garage: { wand: 3, flaeche: 60, t: 'Garagen und Carports bis zusammen 60 m² Grundfläche je Grundstück und 3 m Höhe ohne Genehmigung, nicht im Außenbereich.', p: 'Anhang NBauO Nr. 1.2', q: 'anhang' },
     terrassendach: { flaeche: 40, t: 'Terrassenüberdachungen bis 40 m² Grundfläche brauchen keine Baugenehmigung; eine Höchsttiefe nennt der Anhang nicht. Abstände zur Grenze gelten trotzdem.', p: 'Anhang NBauO Nr. 1.8', q: 'bauo' },
     zaun: { hoehe: 2, t: 'Einfriedungen bis 2 m Höhe ohne Genehmigung.', p: 'Anhang NBauO Nr. 6.1', q: 'anhang' },
@@ -160,8 +161,8 @@ export const RECHTBAUTEN = {
   NW: {
     gesetz: 'BauO NRW 2018', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 H Abstand, mindestens 3 m; bei Wohnhäusern bis drei Geschosse (Gebäudeklasse 1 und 2) genügen 3 m, in Gewerbegebieten weniger.', p: '§ 6 Abs. 5 BauO NRW 2018', q: 'synopse' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 18, t: 'Ohne Abstand an die Grenze dürfen Garagen (auch mit Abstellraum) und Gebäude bis 30 m³ ohne Aufenthaltsräume, jeweils bis 3 m mittlere Wandhöhe; je Nachbargrenze höchstens 9 m, auf dem Grundstück zusammen höchstens 18 m.', p: '§ 6 Abs. 8 BauO NRW 2018', q: 'synopse' },
-    schuppen: { raum: 75, t: 'Ohne Baugenehmigung: Gebäude bis 75 m³ Brutto-Rauminhalt ohne Aufenthaltsräume, Ställe, Toiletten oder Feuerstätten; im Außenbereich nur für land- oder forstwirtschaftliche Betriebe. An der Grenze gilt die kleinere 30-m³-Regel.', p: '§ 62 Abs. 1 Satz 1 Nr. 1 Buchst. a BauO NRW 2018', q: 'bornheim' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 18, raum: 30, ohne: ['aufenthalt'], t: 'Ohne Abstand an die Grenze dürfen Garagen (auch mit Abstellraum) und Gebäude bis 30 m³ ohne Aufenthaltsräume, jeweils bis 3 m mittlere Wandhöhe; je Nachbargrenze höchstens 9 m, auf dem Grundstück zusammen höchstens 18 m.', p: '§ 6 Abs. 8 BauO NRW 2018', q: 'synopse' },
+    schuppen: { raum: 75, ohne: ['aufenthalt', 'feuer'], t: 'Ohne Baugenehmigung: Gebäude bis 75 m³ Brutto-Rauminhalt ohne Aufenthaltsräume, Ställe, Toiletten oder Feuerstätten; im Außenbereich nur für land- oder forstwirtschaftliche Betriebe. An der Grenze gilt die kleinere 30-m³-Regel.', p: '§ 62 Abs. 1 Satz 1 Nr. 1 Buchst. a BauO NRW 2018', q: 'bornheim' },
     garage: { wand: 3, flaeche: 50, t: 'Garagen und überdachte Stellplätze (Carports) sind seit 01.09.2026 ohne Genehmigung bis 50 m² Brutto-Grundfläche und 3 m mittlere Wandhöhe, nicht im Außenbereich.', p: '§ 62 Abs. 1 Satz 1 Nr. 1 Buchst. b BauO NRW 2018', q: 'aend2026' },
     terrassendach: { flaeche: 30, tiefe: 4.5, t: 'Terrassenüberdachungen bis 30 m² Fläche und 4,50 m Tiefe brauchen keine Baugenehmigung.', p: '§ 62 Abs. 1 Satz 1 Nr. 1 Buchst. g BauO NRW 2018', q: 'bornheim' },
     zaun: { hoehe: 2, t: 'Mauern, Stützmauern und Einfriedungen bis 2 m Höhe sind ohne Genehmigung, nicht im Außenbereich; Bebauungsplan und Nachbarrecht können weniger erlauben.', p: '§ 62 Abs. 1 Satz 1 Nr. 7 Buchst. a BauO NRW 2018', q: 'bornheim' },
@@ -177,8 +178,8 @@ export const RECHTBAUTEN = {
   RP: {
     gesetz: 'LBauO', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 × Wandhöhe Abstand zur Grenze, mindestens 3 m.', p: '§ 8 Abs. 6 LBauO', q: 'p8' },
-    grenzbau: { wand: 3.2, laenge: 12, gesamt: 18, t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3,2 m mittlere Wandhöhe, je Grenze 12 m, je Grundstück zusammen 18 m.', p: '§ 8 LBauO', q: 'p8' },
-    schuppen: { raum: 50, aussen: 10, t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume, Toiletten und Feuerstätten bis 50 m³ umbauten Raum, im Außenbereich bis 10 m³.', p: '§ 62 Abs. 1 Nr. 1 Buchst. a LBauO', q: 'p62' },
+    grenzbau: { wand: 3.2, laenge: 12, gesamt: 18, ohne: ['aufenthalt', 'feuer'], t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3,2 m mittlere Wandhöhe, je Grenze 12 m, je Grundstück zusammen 18 m.', p: '§ 8 LBauO', q: 'p8' },
+    schuppen: { raum: 50, aussen: 10, ohne: ['aufenthalt', 'feuer'], t: 'Ohne Genehmigung: Gebäude ohne Aufenthaltsräume, Toiletten und Feuerstätten bis 50 m³ umbauten Raum, im Außenbereich bis 10 m³.', p: '§ 62 Abs. 1 Nr. 1 Buchst. a LBauO', q: 'p62' },
     garage: { wand: 3.2, flaeche: 50, t: 'Garagen und Carports bis 50 m² Grundfläche und 3,2 m mittlere Wandhöhe ohne Genehmigung.', p: '§ 62 Abs. 1 Nr. 1 Buchst. f LBauO', q: 'p62' },
     terrassendach: { raum: 50, t: 'Überdachungen ebenerdiger Terrassen bis 50 m³ umbauten Raum an Wohnhäusern ohne Genehmigung, nicht im Außenbereich.', p: '§ 62 Abs. 2 Nr. 2 LBauO', q: 'p62' },
     zaun: { t: 'Einfriedungen brauchen keine Genehmigung; geschlossene über 2 m Höhe müssen aber Abstand zur Grenze halten.', p: '§ 62 Abs. 1 Nr. 6 Buchst. a und § 8 Abs. 7 LBauO', q: 'p62' },
@@ -201,7 +202,7 @@ export const RECHTBAUTEN = {
     aufschuettung: { flaeche: 36, hoehe: 2, t: 'Aufschüttungen und Abgrabungen bis 2 m Höhe und 36 m² Grundfläche ohne Genehmigung, im Außenbereich bis 300 m².', p: '§ 61 Abs. 1 Nr. 12 Buchst. h LBO', q: 'abschrift' },
     pergola: { t: 'Pergolen gehören zur Gartenausstattung und brauchen keine Genehmigung.', p: '§ 61 Abs. 1 Nr. 8 Buchst. a LBO', q: 'abschrift' },
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 × Wandhöhe Abstand zur Grenze, mindestens 3 m.', p: '§ 7 Abs. 5 LBO', q: 'p7' },
-    grenzbau: { wand: 3, laenge: 12, gesamt: 15, t: 'An der Grenze zulässig: Garagen, Nebengebäude bis 30 m³ und Gewächshäuser bis 3 m mittlere Wandhöhe, je Grenze 12 m, je Grundstück zusammen 15 m; sonst mindestens 1 m Abstand.', p: '§ 8 Abs. 2 LBO', q: 'p8' },
+    grenzbau: { wand: 3, laenge: 12, gesamt: 15, raum: 30, ohne: ['aufenthalt'], t: 'An der Grenze zulässig: Garagen, Nebengebäude bis 30 m³ und Gewächshäuser bis 3 m mittlere Wandhöhe, je Grenze 12 m, je Grundstück zusammen 15 m; sonst mindestens 1 m Abstand.', p: '§ 8 Abs. 2 LBO', q: 'p8' },
     quellen: {
       abschrift: { titel: 'Landesbauordnung Saarland (LBO), § 61 Verfahrensfreie Vorhaben (Gesetzestext, Abschrift)', url: 'https://gesetze.co/SL/LBO/61', herausgeber: 'gesetze.co (nicht amtlich)', stand: '2026-12-27' },
       p7: { titel: 'Landesbauordnung Saarland (LBO), § 7 Abstandsflächen (Gesetzestext, Abschrift)', url: 'https://gesetze.co/SL/LBO/7', herausgeber: 'gesetze.co (nicht amtlich)', stand: '2026-12-27' },
@@ -211,7 +212,7 @@ export const RECHTBAUTEN = {
   SN: {
     gesetz: 'SächsBO', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 H Abstand, mindestens 3 m; bei Wohngebäuden der Gebäudeklassen 1 und 2 mit höchstens drei Geschossen genügen 3 m.', p: '§ 6 Abs. 5 SächsBO', q: 'bauo' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 15, t: 'An der Grenze zulässig: Garagen mit Abstellraum und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück insgesamt 15 m.', p: '§ 6 Abs. 8 SächsBO', q: 'bauo' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 15, ohne: ['aufenthalt', 'feuer'], t: 'An der Grenze zulässig: Garagen mit Abstellraum und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück insgesamt 15 m.', p: '§ 6 Abs. 8 SächsBO', q: 'bauo' },
     schuppen: { raum: 75, t: 'Ohne Genehmigung: Gebäude bis 75 m³ Brutto-Rauminhalt, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 1 Buchst. a SächsBO', q: 'p61' },
     garage: { wand: 3, flaeche: 50, t: 'Garagen, überdachte Stellplätze (Carports) und Fahrradabstellplätze bis 3 m mittlere Wandhöhe und 50 m² Brutto-Grundfläche je Grundstück ohne Genehmigung, nicht im Außenbereich.', p: '§ 61 Abs. 1 Nr. 1 Buchst. b SächsBO', q: 'bauo' },
     terrassendach: { flaeche: 30, tiefe: 3, t: 'Terrassenüberdachungen bis 30 m² Fläche und 3 m Tiefe ohne Genehmigung.', p: '§ 61 Abs. 1 Nr. 1 Buchst. g SächsBO', q: 'bauo' },
@@ -227,7 +228,7 @@ export const RECHTBAUTEN = {
   ST: {
     gesetz: 'BauO LSA', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 × Wandhöhe Abstand zur Grenze, mindestens 3 m.', p: '§ 6 Abs. 5 BauO LSA', q: 'p6' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 15, t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 9 BauO LSA', q: 'p6' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 15, ohne: ['aufenthalt', 'feuer'], t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 15 m.', p: '§ 6 Abs. 9 BauO LSA', q: 'p6' },
     schuppen: { flaeche: 10, t: 'Ohne Genehmigung: eingeschossige Gebäude bis 10 m² Grundfläche, nicht im Außenbereich.', p: '§ 60 Abs. 1 Nr. 1 Buchst. a BauO LSA', q: 'p60' },
     garage: { wand: 3, flaeche: 50, t: 'Garagen und Carports bis 50 m² Grundfläche und 3 m mittlere Wandhöhe ohne Genehmigung, nicht im Außenbereich.', p: '§ 60 Abs. 1 Nr. 1 Buchst. b BauO LSA', q: 'p60' },
     terrassendach: { flaeche: 30, t: 'Terrassenüberdachungen bis 30 m² Fläche ohne Genehmigung.', p: '§ 60 Abs. 1 Nr. 1 Buchst. i BauO LSA', q: 'p60' },
@@ -244,8 +245,8 @@ export const RECHTBAUTEN = {
   SH: {
     gesetz: 'LBO Schleswig-Holstein', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 × Wandhöhe Abstand zur Grenze, mindestens 3 m.', p: '§ 6 Abs. 5 LBO', q: 'p6' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 18, t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 18 m.', p: '§ 6 Abs. 8 LBO', q: 'p6' },
-    schuppen: { raum: 30, aussen: 10, t: 'Ohne Baugenehmigung: Gebäude ohne Aufenthaltsraum, Toilette und Feuerstätte bis 30 m³ Brutto-Rauminhalt, im Außenbereich nur bis 10 m³.', p: '§ 61 Abs. 1 Nr. 1 Buchst. a LBO', q: 'vorhaben' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 18, ohne: ['aufenthalt', 'feuer'], t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 18 m.', p: '§ 6 Abs. 8 LBO', q: 'p6' },
+    schuppen: { raum: 30, aussen: 10, ohne: ['aufenthalt', 'feuer'], t: 'Ohne Baugenehmigung: Gebäude ohne Aufenthaltsraum, Toilette und Feuerstätte bis 30 m³ Brutto-Rauminhalt, im Außenbereich nur bis 10 m³.', p: '§ 61 Abs. 1 Nr. 1 Buchst. a LBO', q: 'vorhaben' },
     garage: { wand: 3, flaeche: 50, t: 'Notwendige Garagen und Carports bis 50 m² Grundfläche und 3 m mittlere Wandhöhe ohne Genehmigung.', p: '§ 61 Abs. 1 Nr. 1 Buchst. b LBO', q: 'p61' },
     terrassendach: { flaeche: 30, tiefe: 3, t: 'Überdachungen ebenerdiger Terrassen sind ohne Genehmigung bis 30 m² Fläche und 3 m Tiefe; mit Seitenwänden gilt das nicht mehr.', p: '§ 61 Abs. 1 Nr. 1 LBO', q: 'vorhaben' },
     zaun: { hoehe: 2, t: 'Mauern und geschlossene Einfriedungen bis 2 m Höhe sind ohne Genehmigung, nicht im Außenbereich; der Bebauungsplan kann weniger erlauben.', p: '§ 61 Abs. 1 Nr. 7 Buchst. a LBO', q: 'neben' },
@@ -262,7 +263,7 @@ export const RECHTBAUTEN = {
   TH: {
     gesetz: 'ThürBO 2024', stand: '2026-12-27',
     abstandsflaeche: { faktor: 0.4, min: 3, t: 'Gebäude halten 0,4 × Wandhöhe Abstand zur Grenze, mindestens 3 m.', p: '§ 6 Abs. 5 ThürBO', q: 'p6' },
-    grenzbau: { wand: 3, laenge: 9, gesamt: 18, t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 18 m.', p: '§ 6 Abs. 7 ThürBO', q: 'p6' },
+    grenzbau: { wand: 3, laenge: 9, gesamt: 18, ohne: ['aufenthalt', 'feuer'], t: 'An der Grenze zulässig: Garagen und Gebäude ohne Aufenthaltsräume und Feuerstätten bis 3 m mittlere Wandhöhe, je Grenze 9 m, je Grundstück zusammen 18 m.', p: '§ 6 Abs. 7 ThürBO', q: 'p6' },
     schuppen: { flaeche: 30, t: 'Ohne Genehmigung: eingeschossige Gebäude bis 30 m² Grundfläche, nicht im Außenbereich.', p: '§ 63 Abs. 1 Nr. 1 Buchst. a ThürBO', q: 'abschrift' },
     garage: { wand: 3, flaeche: 60, t: 'Garagen, Carports und Fahrradunterstände bis 60 m² Grundfläche und 3 m mittlere Wandhöhe ohne Genehmigung, nicht im Außenbereich.', p: '§ 63 Abs. 1 Nr. 1 ThürBO', q: 'abschrift' },
     terrassendach: { flaeche: 30, tiefe: 4, t: 'Terrassenüberdachungen bis 30 m² Fläche und 4 m Tiefe ohne Genehmigung.', p: '§ 63 Abs. 1 Nr. 1 ThürBO', q: 'abschrift' },

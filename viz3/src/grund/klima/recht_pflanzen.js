@@ -1,8 +1,9 @@
 // ===================== planer: how far a plant stays off the boundary, state by state (RECHTPFLANZEN, data) =====================
 // In our own words after the neighbour laws of the states and the leaflets of their ministries; read on the date in quellen (stand). Rules for the reader: recht.js,
 // what is checked: docs/planer/klima.md.   A line: m the distance in metres, p the paragraph, t the text, q the source,
-//   stufen [[up to this height, distance] …, [null, …]] or anteil { ab, faktor } (above that height a share of it) where the law goes by the height, unsicher: what is not certain
-//   kein: the state has no such law
+//   stufen [[up to this height, distance] …, [null, …]], anteil { ab, faktor } (above that height a share of it) or mehr { ab, m } (above that height the surplus on top of m) where the law
+//   goes by the height, unsicher: what is not certain
+//   kein: the state has no such law      heckeSeite: a hedge is measured from its side, not its middle      doppelt: twice the distance beside farmland and the like
 /* prettier-ignore */
 export const RECHTPFLANZEN = {
   BW: {
@@ -20,10 +21,10 @@ export const RECHTPFLANZEN = {
       brombeere: { m: 0.5, p: '§ 16 Abs. 1 Nr. 1 Buchst. a NRG', t: 'Beerenobststräucher bis 1,8 m Höhe.', q: 'broschuere', stufen: [[1.8, 0.5], [4, 2], [null, 3]] },
       beerenobst: { m: 0.5, p: '§ 16 Abs. 1 Nr. 1 Buchst. a NRG', t: 'Beerenobststräucher und -stämme bis 1,8 m Höhe.', q: 'broschuere', stufen: [[1.8, 0.5], [4, 2], [null, 3]] },
       rebstock: { m: 2, p: '§ 16 Abs. 1 Nr. 1 und 2 NRG', t: 'Rebstöcke außerhalb eines Weinbergs: 0,5 m bis 1,8 m Höhe, höher 2 m (in Innerortslage 1 m).', q: 'broschuere', stufen: [[1.8, 0.5], [4, 2], [null, 3]], unsicher: 'Die amtlichen Zusammenfassungen ordnen die Höhengrenze 1,80 m verschieden zu (ganze Nr. 1 oder nur Buchst. b); hier vorsichtig für die ganze Nr. 1 angesetzt.' },
-      'hecke-bis-1m': { m: 0.5, p: '§ 12 NRG', t: 'Hecken bis 1 m: 0,5 m bis 1,8 m Höhe, darüber zuzüglich der Mehrhöhe. In Innerortslage gilt bis 1,8 m Höhe kein Abstand.', q: 'broschuere', stufen: [[1.8, 0.5], [2, 0.7], [2.5, 1.2], [3, 1.7], [3.5, 2.2], [4, 2.7], [5, 3.7], [null, 4.7]] },
-      'hecke-bis-1-5m': { m: 0.5, p: '§ 12 NRG', t: 'Hecken bis 1,5 m: 0,5 m bis 1,8 m Höhe, darüber zuzüglich der Mehrhöhe. In Innerortslage gilt bis 1,8 m Höhe kein Abstand.', q: 'broschuere', stufen: [[1.8, 0.5], [2, 0.7], [2.5, 1.2], [3, 1.7], [3.5, 2.2], [4, 2.7], [5, 3.7], [null, 4.7]] },
-      'hecke-bis-2m': { m: 0.7, p: '§ 12 NRG', t: 'Hecken bis 2 m: 0,5 m bis 1,8 m Höhe, darüber zuzüglich der Mehrhöhe. In Innerortslage gilt bis 1,8 m Höhe kein Abstand.', q: 'broschuere', stufen: [[1.8, 0.5], [2, 0.7], [2.5, 1.2], [3, 1.7], [3.5, 2.2], [4, 2.7], [5, 3.7], [null, 4.7]] },
-      'hecke-ueber-2m': { m: 1.2, p: '§ 12 NRG', t: 'Hecken über 2 m: 0,5 m bis 1,8 m Höhe, darüber zuzüglich der Mehrhöhe. In Innerortslage gilt bis 1,8 m Höhe kein Abstand.', q: 'broschuere', stufen: [[1.8, 0.5], [2, 0.7], [2.5, 1.2], [3, 1.7], [3.5, 2.2], [4, 2.7], [5, 3.7], [null, 4.7]] },
+      'hecke-bis-1m': { m: 0.5, p: '§ 12 NRG', t: 'Hecken bis 1 m: 0,5 m bis 1,8 m Höhe, darüber zuzüglich der Mehrhöhe. In Innerortslage gilt bis 1,8 m Höhe kein Abstand.', q: 'broschuere', mehr: { ab: 1.8, m: 0.5 } },
+      'hecke-bis-1-5m': { m: 0.5, p: '§ 12 NRG', t: 'Hecken bis 1,5 m: 0,5 m bis 1,8 m Höhe, darüber zuzüglich der Mehrhöhe. In Innerortslage gilt bis 1,8 m Höhe kein Abstand.', q: 'broschuere', mehr: { ab: 1.8, m: 0.5 } },
+      'hecke-bis-2m': { m: 0.7, p: '§ 12 NRG', t: 'Hecken bis 2 m: 0,5 m bis 1,8 m Höhe, darüber zuzüglich der Mehrhöhe. In Innerortslage gilt bis 1,8 m Höhe kein Abstand.', q: 'broschuere', mehr: { ab: 1.8, m: 0.5 } },
+      'hecke-ueber-2m': { m: 1.2, p: '§ 12 NRG', t: 'Hecken über 2 m: 0,5 m bis 1,8 m Höhe, darüber zuzüglich der Mehrhöhe. In Innerortslage gilt bis 1,8 m Höhe kein Abstand.', q: 'broschuere', mehr: { ab: 1.8, m: 0.5 } },
       'spalier-pergola': { m: 0.5, p: '§ 13 NRG', t: 'Spaliere wie Hecken: 0,5 m bis 1,8 m Höhe, darüber zuzüglich der Mehrhöhe; in Innerortslage bis 1,8 m kein Abstand.', q: 'broschuere', stufen: [[1.8, 0.5], [2, 0.7], [2.5, 1.2], [3, 1.7], [3.5, 2.2], [4, 2.7], [5, 3.7], [null, 4.7]] },
       krautig: { m: 0, p: '§§ 12–18 NRG (nicht erfasst)', t: 'Stauden, Kräuter und andere nicht verholzende Pflanzen sind nicht erfasst.', q: 'broschuere' },
     },
@@ -100,7 +101,7 @@ export const RECHTPFLANZEN = {
     },
   },
   BB: {
-    name: 'Brandenburg', gesetz: 'BbgNRG', stand: '2026-12-27',
+    name: 'Brandenburg', gesetz: 'BbgNRG', stand: '2026-12-27', heckeSeite: true, doppelt: true,
     messung: 'Gemessen wird waagerecht und rechtwinklig zur Grenze; bei Bäumen ab Stammmitte am Austritt aus dem Boden, bei Sträuchern und Hecken ab dem der Grenze nächsten äußersten Teil, auch oberhalb des Bodens (§ 37 Abs. 1 BbgNRG).',
     grenz: {
       'baum-sehr-stark': { m: 4, p: '§ 37 Abs. 1 Satz 1 Nr. 2 BbgNRG', t: 'Sonstige Bäume (keine Obstbäume) über 2 m regelmäßiger Wuchshöhe: 4 m.', q: 'gesetz', stufen: [[2, 0], [null, 4]] },
@@ -149,7 +150,7 @@ export const RECHTPFLANZEN = {
     },
   },
   HE: {
-    name: 'Hessen', gesetz: 'HNRG', stand: '2026-12-27',
+    name: 'Hessen', gesetz: 'HNRG', stand: '2026-12-27', doppelt: true,
     messung: 'Gemessen wird von der Mitte des Stammes bis zur Grenzlinie, dort wo die Pflanze aus dem Boden tritt (§ 41 HNRG).',
     grenz: {
       'baum-sehr-stark': { m: 4, p: '§ 38 Nr. 1 Buchst. a HNRG', t: 'Sehr stark wachsende Allee- und Parkbäume, z. B. Linden, Platane, Rosskastanie, Rotbuche, Stieleiche, Eschenahorn, Atlas- und Libanonzeder, Douglasie, Eibe, österreichische Schwarzkiefer.', q: 'broschuere' },
@@ -222,7 +223,7 @@ export const RECHTPFLANZEN = {
     },
   },
   NW: {
-    name: 'Nordrhein-Westfalen', gesetz: 'NachbG NRW', stand: '2026-12-27',
+    name: 'Nordrhein-Westfalen', gesetz: 'NachbG NRW', stand: '2026-12-27', heckeSeite: true, doppelt: true,
     messung: 'Gemessen wird waagerecht und rechtwinklig zur Grenze, von der Mitte des Stammes, Strauches oder Rebstocks an der Austrittsstelle aus dem Boden; bei Hecken von der Seitenfläche (§ 46 NachbG NRW).',
     grenz: {
       'baum-sehr-stark': { m: 4, p: '§ 41 Abs. 1 Nr. 1 Buchst. a NachbG NRW', t: 'Stark wachsende Bäume (außer Obst), namentlich Rotbuche, Linde, Platane, Rosskastanie, Stieleiche und Pappel: 4 m.', q: 'gesetz' },
@@ -253,7 +254,7 @@ export const RECHTPFLANZEN = {
     },
   },
   RP: {
-    name: 'Rheinland-Pfalz', gesetz: 'LNRG', stand: '2026-12-27',
+    name: 'Rheinland-Pfalz', gesetz: 'LNRG', stand: '2026-12-27', doppelt: true,
     messung: 'Gemessen wird von der Mitte des Stammes, bei Hecken von der Mitte der Pflanze, bis zur Grenzlinie, dort wo die Pflanze aus dem Boden tritt (§ 47 LNRG).',
     grenz: {
       'baum-sehr-stark': { m: 4, p: '§ 44 Nr. 1 Buchst. a LNRG', t: 'Sehr stark wachsende Bäume (außer Obst), z. B. Bergahorn, Sommerlinde, Pappeln, Platane, Rosskastanie, Stieleiche, Douglasie, Fichte, Schwarzkiefer, Atlaszeder.', q: 'broschuere' },
@@ -270,7 +271,7 @@ export const RECHTPFLANZEN = {
       'hecke-bis-1m': { m: 0.25, p: '§ 45 LNRG', t: 'Hecken bis 1 m Höhe.', q: 'broschuere' },
       'hecke-bis-1-5m': { m: 0.5, p: '§ 45 LNRG', t: 'Hecken bis 1,5 m Höhe.', q: 'broschuere' },
       'hecke-bis-2m': { m: 0.75, p: '§ 45 LNRG', t: 'Hecken bis 2 m Höhe.', q: 'broschuere' },
-      'hecke-ueber-2m': { m: 1.25, p: '§ 45 LNRG', t: 'Hecken über 2 m Höhe: 0,75 m zuzüglich der Höhe über 2 m (bei 2,5 m Höhe also 1,25 m).', q: 'broschuere', stufen: [[2, 0.75], [2.5, 1.25], [3, 1.75], [3.5, 2.25], [4, 2.75], [5, 3.75], [null, 4.75]] },
+      'hecke-ueber-2m': { m: 1.25, p: '§ 45 LNRG', t: 'Hecken über 2 m Höhe: 0,75 m zuzüglich der Höhe über 2 m (bei 2,5 m Höhe also 1,25 m).', q: 'broschuere', mehr: { ab: 2, m: 0.75 } },
       'spalier-pergola': { m: 0.5, p: '§ 50 LNRG', t: 'Spaliere und Pergolen: 0,5 m; über 2 m Höhe vergrößert sich der Abstand entsprechend.', q: 'broschuere', unsicher: 'Nur durch eine Abfrage der Broschüre belegt; bitte am Gesetzestext prüfen.' },
       krautig: { m: 0, p: '§§ 44, 45 LNRG (nicht erfasst)', t: 'Stauden, Kräuter und andere nicht verholzende Pflanzen sind nicht erfasst.', q: 'broschuere' },
     },
@@ -285,7 +286,7 @@ export const RECHTPFLANZEN = {
     },
   },
   SL: {
-    name: 'Saarland', gesetz: 'Saarländisches Nachbarrechtsgesetz', stand: '2026-12-27',
+    name: 'Saarland', gesetz: 'Saarländisches Nachbarrechtsgesetz', stand: '2026-12-27', doppelt: true,
     messung: 'Gemessen wird von der Mitte des Stammes, Strauches oder der Hecke bis zur Grenzlinie, dort wo die Pflanze aus dem Boden tritt.',
     grenz: {
       'baum-sehr-stark': { m: 4, p: '§§ 48 ff. Saarl. Nachbarrechtsgesetz', t: 'Sehr stark wachsende Bäume, z. B. Bergahorn, Sommerlinde, Pappeln, Platane, Rosskastanie, Stieleiche, Fichte.', q: 'eppelborn' },
@@ -381,7 +382,7 @@ export const RECHTPFLANZEN = {
     },
   },
   SH: {
-    name: 'Schleswig-Holstein', gesetz: 'NachbG Schl.-H.', stand: '2026-12-27',
+    name: 'Schleswig-Holstein', gesetz: 'NachbG Schl.-H.', stand: '2026-12-27', heckeSeite: true,
     messung: 'Gemessen wird waagerecht und rechtwinklig zur Grenze, für jeden Teil der Pflanze: Ein Ast in 3 m Höhe braucht 1 m Abstand (§ 37 Abs. 1 NachbG Schl.-H.).',
     grenz: {
       'baum-sehr-stark': { m: 6.67, p: '§ 37 Abs. 1 NachbG Schl.-H.', t: 'Sehr stark wachsende Bäume: bis 1,2 m Höhe kein Abstand, darüber für jeden Teil mindestens ein Drittel seiner Höhe.', q: 'gesetz', anteil: { ab: 1.2, faktor: 0.3333 } },
@@ -412,7 +413,7 @@ export const RECHTPFLANZEN = {
     },
   },
   TH: {
-    name: 'Thüringen', gesetz: 'ThürNRG', stand: '2026-12-27',
+    name: 'Thüringen', gesetz: 'ThürNRG', stand: '2026-12-27', doppelt: true,
     messung: 'Gemessen wird von der Mitte des Stammes, Strauches, der Hecke oder des Rebstocks bis zur Grenzlinie, und zwar dort, wo die Pflanze aus dem Boden austritt (§ 47 ThürNRG).',
     grenz: {
       'baum-sehr-stark': { m: 4, p: '§ 44 Nr. 1 Buchst. a ThürNRG', t: 'Sehr stark wachsende Bäume (außer Obstbäumen), z. B. Bergahorn, Linden, Pappeln, Platane, Rosskastanie, Rotbuche, Stieleiche, Esche, Douglasie, Fichte, Kiefern, Tannen, Atlaszeder.', q: 'gesetz' },
@@ -429,7 +430,7 @@ export const RECHTPFLANZEN = {
       'hecke-bis-1m': { m: 0.25, p: '§ 45 Abs. 1 Nr. 1 ThürNRG', t: 'Hecke bis 1 m Höhe (geschnittene oder sonst als Hecke gezogene Pflanzung).', q: 'gesetz' },
       'hecke-bis-1-5m': { m: 0.5, p: '§ 45 Abs. 1 Nr. 2 ThürNRG', t: 'Hecke bis 1,5 m Höhe.', q: 'gesetz' },
       'hecke-bis-2m': { m: 0.75, p: '§ 45 Abs. 1 Nr. 3 ThürNRG', t: 'Hecke bis 2 m Höhe.', q: 'gesetz' },
-      'hecke-ueber-2m': { m: 1.25, p: '§ 45 Abs. 1 Nr. 4 ThürNRG', t: 'Hecke über 2 m: 0,75 m zuzüglich des Maßes, um das die Hecke höher als 2 m ist (2,5 m hoch: 1,25 m; 3 m hoch: 1,75 m).', q: 'gesetz', stufen: [[2, 0.75], [2.5, 1.25], [3, 1.75], [4, 2.75], [5, 3.75], [6, 4.75], [null, 6.75]], unsicher: 'Das Gesetz gibt eine Formel (Höhe minus 1,25 m); die Stufen runden auf den nächsten Schritt auf, die letzte gilt nur bis 8 m Höhe.' },
+      'hecke-ueber-2m': { m: 1.25, p: '§ 45 Abs. 1 Nr. 4 ThürNRG', t: 'Hecke über 2 m: 0,75 m zuzüglich des Maßes, um das die Hecke höher als 2 m ist (2,5 m hoch: 1,25 m; 3 m hoch: 1,75 m).', q: 'gesetz', mehr: { ab: 2, m: 0.75 }, unsicher: 'Das Gesetz gibt eine Formel (Höhe minus 1,25 m); die Stufen runden auf den nächsten Schritt auf, die letzte gilt nur bis 8 m Höhe.' },
       'spalier-pergola': { m: 0.5, p: '§ 50 Abs. 1 ThürNRG', t: 'Spaliervorrichtung oder Pergola bis 2 m Höhe; darüber wächst der Abstand um das Maß, um das sie höher als 2 m ist.', q: 'gesetz' },
       krautig: { m: 0, p: '§§ 44, 45 ThürNRG (nicht erfasst)', t: 'Krautige Pflanzen: nicht erfasst, das Gesetz nennt Bäume, Sträucher, Rebstöcke, Hecken und Spaliere.', q: 'gesetz' },
     },

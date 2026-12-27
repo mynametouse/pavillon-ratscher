@@ -78,7 +78,13 @@ function funde(el, karte, paket, o) {
       fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig({ ...F.paket(), name: paket.name })))], // prettier-ignore
     });
   }
-  const fehlt = r => (r.hinweise || []).join(' ');
+  // what is missing, in one sentence: the service's own, or of several only what they would have brought
+  const BRINGT = [[/Häuser|Gebäude/, 'Häuser'], [/Gelände|Höhen/, 'Gelände'], [/amtlichen? Karte/, 'Häuser, Wege und Straßen'], [/OpenStreetMap/, 'OpenStreetMap']]; // prettier-ignore
+  function fehlt(r) {
+    const H = r.hinweise || [],
+      W = BRINGT.filter(([m]) => H.some(s => m.test(s))).map(q => T(q[1]));
+    return W.length < 2 ? H[0] || '' : T('Gerade nicht vollständig zu bekommen: {was}. Du kannst trotzdem weitermachen.', { was: W.join(', ') }); // prettier-ignore
+  }
   if ((paket.bestand || []).length || (paket.umgebung && (paket.umgebung.haeuser || []).length)) zeige(paket);
   else
     DATEN.hole(
