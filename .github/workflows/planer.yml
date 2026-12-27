@@ -39,6 +39,11 @@ jobs:
     name: Seite im Browser
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # the main branch shares its tests among four machines (a third of the waiting for the same work), a helper's branch takes one
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ${{ github.ref == 'refs/heads/planer/haupt' && fromJSON('[1, 2, 3, 4]') || fromJSON('[1]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,12 +75,19 @@ jobs:
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Browser-Tests
-        run: python viz3/test/run.py --serve $(sed 's/#.*//' "${{ steps.welche.outputs.datei }}")
+        run: |
+          T=$(sed 's/#.*//' "${{ steps.welche.outputs.datei }}" | awk 'NF { if (k++ % n == i) print $1 }' n=${{ strategy.job-total }} i=${{ strategy.job-index }})
+          [ -n "$T" ] || exit 0
+          set +e +o pipefail
+          python viz3/test/run.py --serve $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
+          # what failed as a note on the run (the logs cannot be read from everywhere)
+          grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed 's/^/::error title=Browser-Test::/'
+          exit $s
       - name: Bilder und Protokolle aufheben
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: out
+          name: out-${{ matrix.teil }}
           path: out/
           if-no-files-found: ignore
           retention-days: 3

@@ -236,6 +236,8 @@ for (const [k, v] of Object.entries({
         ('    LAT,\n    LON,\n', '    get LAT() {\n      return hier().lat;\n    },\n    get LON() {\n      return hier().lon;\n    },\n'),
     ],
     'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort });')],
+    # … and so do the two pictures of the smallest things (seen from less than three metres)
+    'render/nah.js': [('      lade();\n    });', '      (function los() {\n        if (window.PAV_LOADED) lade();\n        else setTimeout(los, 300);\n      })();\n    });')],
     # the walking figure comes when the garden stands there, too
     'game/avatar.js': [
         ('      setTimeout(\n        () =>\n          setKind(A.kind).then(() => {\n            if (A.ready) setView3(CAM3.want, true);\n          }),\n        900\n      )\n',
@@ -339,15 +341,7 @@ SEITE = {
 }
 # parts of the page the planner does without: the pictures, the film and the panoramas of the other garden
 SEITE_OHNE = ['panel_pano.html', 'panel_film.html', 'panel_gallery.html', 'notes.html']
-WORTE = [
-    ('gbau/gb_ideen*.js', r'm vom Bungalow', 'm vom Haus'),
-    ('gbau/gb_ideen_gaerten.js', r"^    hier: '.*',$", "    hier: '',"),
-    ('gbau/gb_ideen_daten.js', r'Werkhof Klingenholz|Klingenholz-Hof', 'Werkhof'),
-    # what is put right in the garden of today goes with the garden, there is no website to publish it on
-    ('gg/gg_bestand.js', r'Für andere Geräte: den Planstand veröffentlichen\. ', 'Für ein anderes Gerät oder für Freunde: '),
-    ('gg/gg_bestand.js', r'title="Öffnet „Teilen“: Planstand für alle veröffentlichen"', 'title="Den ganzen Garten als Link oder als Datei verschicken"'),
-    ('gg/gg_fertig.js', r'title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben\. ', 'title="'),
-]
+WORTE = []  # naht_worte.py
 LAZY = ['entwurf', 'stauden', 'roboter']
 
 # the packages' own lists, after these and in the order of their names
