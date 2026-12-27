@@ -11,6 +11,7 @@
 //   userData of a thing: { id, typ, … }; of a house also { fuss: the height its own heights count from, tueren: [{ x, y, z, az: heading outwards, breite, art }], geschaetzt }
 // The property stands in three's axes as everywhere in the planner: x east, y up, z south – a point (x, y, z) of the packet is (x, z, −y).
 import { GRUND } from '../grund_schema.js';
+import { BAULOOK } from './bau_look.js';
 import { BAUNETZ } from './bau_netz.js';
 import { BAUSTOFF } from './bau_stoff.js';
 export const BAUSCHICHT = (() => {
@@ -78,7 +79,7 @@ export const BAUSCHICHT = (() => {
         dinge = new Map(),
         H = {
           hoehe,
-          land: (paket.ort && paket.ort.bundesland) || '',
+          land: BAULOOK.land(paket.ort),
           paket,
           fein,
           bett: o.bett,

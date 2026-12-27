@@ -1,7 +1,7 @@
 // ===================== bau3d: how a house looks (BAULOOK, pure) =====================
 // Of a house in the official data only outline, heights and use are known. What it looks like is invented here: fitting to its use, its size and the part of the country, and always
 // the same for the same house (seed: its place). Whoever shows a house says so (BAULOOK.HINWEIS).
-//   BAULOOK.von(haus, { land: 'TH', fern }) → L
+//   BAULOOK.von(haus, { land: BAULOOK.land(packet.ort), fern, stadt: it stands in an old town }) → L
 //     { art, saat, wand: { stoff, farbe }, sockel: { stoff, farbe, hoehe }, dach: { stoff, farbe }, holz: colour of boards and soffit, rahmen, tuer, laeden (null: none): colours,
 //       geschoss: height of a storey, eg: floor of the ground floor above the ground, fenster: { b, h, bruestung, achse }, kamin: true | false, ueberstand: [eaves, verge],
 //       giebel: null | { stoff, farbe }: the gable above the eaves, faschen: null | colour, sprossen: 0 none, 1 a cross, 2 two bars, alter: 'alt' | 'neu', rollladen, bank: colour of the
@@ -36,7 +36,7 @@ export const BAULOOK = (() => {
       [0.8, 0.81, 0.8],
       [0.52, 0.6, 0.52],
       [0.72, 0.68, 0.62],
-      [0.58, 0.26, 0.2],
+      [0.5, 0.3, 0.26],
       [0.45, 0.5, 0.55],
     ].map(c => ton(c, 0.85)),
     // roofs as they look from the street
@@ -64,7 +64,23 @@ export const BAULOOK = (() => {
     SL: { klinker: 0.04, rot: 0.55, hell: 0.6, schiefer: 0.1, laeden: 0.25 },
     BW: { fachwerk: 0.13, klinker: 0.02, rot: 0.75, hell: 0.72, laeden: 0.42, holz: 0.18 },
     BY: { fachwerk: 0.05, klinker: 0.01, rot: 0.8, hell: 0.85, laeden: 0.4, holz: 0.38 },
+    // parts of large states that look unlike the rest: Harz and Weser hills; Muensterland and Lower Rhine; Sauerland and Siegerland; Franconia
+    'NI-S': { fachwerk: 0.2, klinker: 0.08, rot: 0.6, hell: 0.35, schiefer: 0.14, giebel: 0.2 },
+    'NW-N': { fachwerk: 0.05, klinker: 0.62, rot: 0.55, hell: 0.6 },
+    'NW-S': { fachwerk: 0.18, klinker: 0.04, rot: 0.15, hell: 0.75, schiefer: 0.4, giebel: 0.3 },
+    'BY-N': { fachwerk: 0.15, klinker: 0.02, rot: 0.85, hell: 0.55, laeden: 0.3, holz: 0.06 },
   };
+  // the state of a place, or the part of it
+  function land(ort) {
+    const l = (ort && ort.bundesland) || '',
+      { lat, lon } = ort || {};
+    if (!lat || !lon) return l;
+    if (l === 'NI' && lat < 52.2) return 'NI-S';
+    if (l === 'NW' && (lat > 51.65 || lon < 6.9)) return lon > 8.7 ? l : 'NW-N';
+    if (l === 'NW' && lat < 51.45 && lon > 7.3) return 'NW-S';
+    if (l === 'BY' && lat > 49.1) return 'BY-N';
+    return l;
+  }
   const inhalt = P => {
     let s = 0;
     for (let i = 0; i < P.length; i++) {
@@ -110,7 +126,10 @@ export const BAULOOK = (() => {
     [/schule|kinder|bildung|verwaltung|büro|buero$|rathaus|(ö|oe)ffentlich|kranken|klinik|sozial|kultur|feuerwehr|bahnhof|schwimm|sporthalle|schloss|burg|turm|school|office|civic|public|hospital|3[0-3]\d\d/, 'oeffentlich'], // prettier-ignore
     [/gewerbe|wirtschaft|industrie|halle|lager|werkstatt|handel|geschäft|fabrik|industrial|warehouse|retail|commercial|2\d{3}/, 'gewerbe'], // prettier-ignore
   ];
-  function art(d) {
+  const LADEN_WORT = /gewerbe|wirtschaft|handel|gesch(ä|ae)ft|^laden|gast|retail|commercial/i;
+  const HALLE = /halle|lager|werkstatt|fabrik|industr|parkhaus|parkdeck|tiefgarage|warehouse/;
+  // stadt: it stands in an old town (BAUHAUS.stadt)
+  function art(d, stadt = false) {
     const w = String(d.funktion || d.nutzung || '')
         .toLowerCase()
         .replace(/^31001_/, ''),
@@ -128,9 +147,16 @@ export const BAULOOK = (() => {
       else if (F > 520 || (F > 260 && t < 3.6 && d.dach === 'flach')) a = 'gewerbe';
       else a = 'wohnhaus';
     }
-    // (many a list calls everything beside the house a building for trade and industry)
-    const klein = F < 14 || (F < 30 && t < 2.45) ? 'schuppen' : F < 48 && t < 3.3 ? 'garage' : F < 130 && d.first - t > 1.5 ? 'scheune' : ''; // prettier-ignore
-    if (a === 'gewerbe' && F < 130 && klein) a = klein;
+    // many a list calls everything that is no dwelling a building for trade and industry: a shed, a barn, and half of an old town
+    if (a === 'gewerbe') {
+      const steil = d.dach !== 'flach' && d.first - t > 0.2 * Math.sqrt(F),
+        halle = HALLE.test(w);
+      if (F < 14 || (F < 30 && t < 2.45)) a = 'schuppen';
+      else if (F < 48 && t < 3.3) a = 'garage';
+      else if (!halle && F < 700 && (t > 7.2 || (steil && t > 4.4 && (stadt || F < 130)))) a = 'wohnhaus';
+      else if (!halle && F < 700 && (steil || (F < 130 && d.first - t > 1.5))) a = 'scheune';
+      else if (!halle && stadt && t > 4.4) a = 'oeffentlich'; // (a department store, a bank)
+    }
     if (/^laden|^tankstelle/.test(w)) a = w[0] === 't' && t > 3.9 ? 'dach' : F > 260 ? 'gewerbe' : 'wohnhaus';
     if (a === 'schuppen' && F > 95) a = 'scheune';
     if (a === 'scheune' && F < 20 && t < 3) a = 'schuppen';
@@ -141,17 +167,17 @@ export const BAULOOK = (() => {
   }
 
   // ---------------- the look ----------------
-  function von(d, { land = '', fern = false } = {}) {
+  function von(d, { land = '', fern = false, stadt = false } = {}) {
     const s = saat(d),
       z = zufall(s),
-      r = Array.from({ length: 24 }, z), // (a fixed row: a new use of chance takes a new place and leaves the others as they are)
+      r = Array.from({ length: 25 }, z), // (a fixed row: a new use of chance takes a new place and leaves the others as they are)
       eins = (L, k) => L[Math.min(L.length - 1, Math.floor(k * L.length))],
       G = { klinker: 0.08, rot: 0.6, hell: 0.45, schiefer: 0, giebel: 0, laeden: 0.06, holz: 0, ...(LAND[land] || {}) },
-      a = art(d),
+      a = art(d, stadt),
       F = d.grundriss ? inhalt(d.grundriss) : 90,
       t = d.traufe || 3,
       steil = d.first && d.first - t > 1.6 && d.dach !== 'flach',
-      alt = a === 'wohnhaus' ? r[0] < (steil ? 0.5 : 0.12) : r[0] < 0.4;
+      alt = r[0] < (stadt && steil ? 0.85 : a !== 'wohnhaus' ? 0.4 : steil ? 0.5 : 0.12);
     const L = {
       art: a,
       saat: s,
@@ -192,7 +218,8 @@ export const BAULOOK = (() => {
         L.fenster = { b: 0.95, h: 1.35, bruestung: 0.85, achse: 2.55 + r[14] * 0.45 };
         L.sprossen = r[15] < 0.62 ? 1 : 2;
         L.sockel.hoehe = L.eg = r[16] < 0.5 ? 0.6 : 0.42;
-        if (L.wand.stoff === 'putz' && a === 'wohnhaus' && r[22] < (G.fachwerk || 0) * 2) {
+        const darf = a === 'wohnhaus' || (stadt && steil && F < 300);
+        if (L.wand.stoff === 'putz' && darf && r[22] < (G.fachwerk || 0) * (stadt ? 3.2 : 2)) {
           L.fachwerk = {
             farbe: f(eins(['#4a3527', '#3b2c22', '#6a2f26', '#5a4030'], r[23])),
             ab: t > 4.6 && r[21] < 0.5 ? 1 : 0,
@@ -310,9 +337,12 @@ export const BAULOOK = (() => {
       L.ueberstand = [0.05, 0.05];
     }
     if (a === 'schuppen' || a === 'scheune') L.bank = (L.eck || L.rahmen).map(v => v * 0.9);
+    // a house of trade: shop windows on the ground floor
+    if (/^(wohn|mehr|oeff)/.test(a) && LADEN_WORT.test(d.funktion || '') && t > 4.4 && r[24] < 0.7)
+      L.schaufenster = true;
     if (fern) L.fern = true;
     return L;
   }
   const HINWEIS = 'Farben, Fenster und Türen sind geschätzt. Die amtlichen Daten kennen nur Umriss, Höhe und Dachform.';
-  return { von, art, saat, zufall, inhalt, HINWEIS, LAND };
+  return { von, art, land, saat, zufall, inhalt, HINWEIS, LAND };
 })();
