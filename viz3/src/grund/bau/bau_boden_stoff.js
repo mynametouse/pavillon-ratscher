@@ -211,7 +211,8 @@ float waH( vec2 p ) { return boN( p * vec2( 1.1, 2.6 ) - vec2( uUhr * 0.35, 0.0 
     platten: { mach: fest({ tex: 'concrete', kachel: [2, 2], farbe: '#e9e4da', fleck: 0.1, relief: 0.8, stein: 0.22, verband: [0.55, 0.4, 0.004], mehr: `diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.4, 0.36 ), 0.42 );` }) }, // prettier-ignore
     bord: { mach: fest({ tex: 'concrete', kachel: [2, 2], farbe: '#ffffff', fleck: 0.12, mehr: 'diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.5 ), 0.5 );' }) }, // prettier-ignore
     bohlen: { mach: fest({ tex: 'deck', kachel: [1, 1], fleck: 0.14 }) },
-    bachstein: { mach: fest({ tex: 'concrete', kachel: [0.9, 0.9], farbe: '#e6e8ea', fleck: 0.12, relief: 1.4 }) },
+    // (the plaster of the houses is there already; the grain of the stone is reckoned)
+    bachstein: { mach: fest({ tex: 'plaster_ext', kachel: [0.9, 0.9], fleck: 0.2, relief: 1.4, mehr: `diffuseColor.rgb *= vec3( 0.39, 0.375, 0.285 ) * mix( 0.62, 1.42, 0.6 * boN( q * 23.0 ) + 0.4 * boN( boA * q * 61.0 ) );` }) }, // prettier-ignore
     wasser: { mach: wasser, schatten: false, zuletzt: 1 },
     gras: { mach: gras, schatten: false },
   };

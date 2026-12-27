@@ -1,6 +1,6 @@
 // ===================== planer: what OpenStreetMap knows around a place (OSM, pure) =====================
 // One question to Overpass, everything in it at once: ways, water, hedges, fences, walls, trees, areas, houses, in the form of the packet (grund_schema.js).
-//   await OSM.hole({ ort: { lat, lon } }, { netz: NETZ.mach(…), radius = 120, meldung(text, share 0 … 1) })
+//   await OSM.hole({ ort: { lat, lon } }, { netz: NETZ.mach(…), radius = 120, meldung(text, share 0 … 1), haeuser = false (true: nobody else has them, so say so) })
 //       → { dinge: [weg, wasser, hecke, zaun, mauer, baum, strauch, flaeche …], haeuser: [haus …], quelle: { was, von, lizenz, stand, link }, hinweise, unbekannt }
 //       Both servers are often busy: they are asked in three rounds, so this may take a minute (DATEN shows the rest meanwhile). Then: empty lists, quelle null, one
 //       sentence in hinweise. Giving up (NETZ.Fehler, art 'abbruch') is passed on.
@@ -18,6 +18,7 @@
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { GRUND } from '../grund_schema.js';
+import { T } from '../grund_text.js';
 import { MISCH } from './misch.js';
 export const OSM = (() => {
   // servers that websites may ask (the big one, overpass-api.de, is for mappers only: https://wiki.openstreetmap.org/wiki/Overpass_API, read 27.12.2026)
@@ -209,6 +210,13 @@ export const OSM = (() => {
     const m = /(\d+(?:[.,]\d+)?)\s*(cm|mm|km|ft|')?/.exec(v || ''),
       x = m ? parseFloat(m[1].replace(',', '.')) * ({ cm: 0.01, mm: 0.001, km: 1000, ft: 0.3048, "'": 0.3048 }[m[2]] || 1) : NaN; // prettier-ignore
     return x >= min && x <= max ? r2(x) : undefined;
+  }
+
+  // „135“ or „SE“ → degrees from north
+  function himmel(v) {
+    const s = String(v ?? '').trim(),
+      k = 'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ').indexOf(s.toUpperCase());
+    return k >= 0 ? k * 22.5 : /^\d+(\.\d+)?$/.test(s) && +s <= 360 ? +s % 360 : undefined;
   }
 
   // ---------------- the question ----------------
@@ -474,7 +482,7 @@ export const OSM = (() => {
       const typ = wort(SCHRANKE, 'barrier', t.barrier);
       if (!typ || drinnen(t)) return;
       const [hoehe, mh] = oder(meter(t.height, 0.1, 30), typ === 'hecke' ? 1.7 : 1.2, 'hoeheGeschaetzt'),
-        gemessen = meter(t.width, 0.05, 20);
+        gemessen = meter(t.width, 0.05, typ === 'hecke' ? 6 : t.barrier === 'city_wall' ? 8 : 3); // (wider: a slip of whoever drew it)
       if (typ === 'hecke') {
         const mehr = { hoehe, ...mh, art: art(t) };
         if (e.type === 'relation' || t.area === 'yes') {
@@ -511,8 +519,13 @@ export const OSM = (() => {
           hoehe: meter(t.height, 1, 250),
           geschosse: meter(t['building:levels'], 0.5, 80),
           dach: wort(DACH, 'roof:shape', t['roof:shape']),
+          dachhoehe: meter(t['roof:height'], 0.2, 60),
+          quer: t['roof:orientation'] === 'across' || undefined,
         },
-        L = umrisse(e).map(ganz).filter(g => g.umriss.length > 2 && GBFORM.inhalt(g.umriss) > 1 && innen(...GBFORM.mitte(g.umriss)) >= 0); // prettier-ignore
+        // the way the water runs off: straight across the ridge
+        ab = himmel(t['roof:direction']);
+      if (ab !== undefined && mehr.dach) mehr.az = mehr.dach === 'pult' ? (ab + 270) % 360 : (ab + 90) % 180;
+      const L = umrisse(e).map(ganz).filter(g => g.umriss.length > 2 && GBFORM.inhalt(g.umriss) > 1 && innen(...GBFORM.mitte(g.umriss)) >= 0); // prettier-ignore
       for (const { umriss, loecher } of L) {
         const h = { typ: 'haus', grundriss: umriss, loecher, ...mehr, quelle: 'osm', sicher: 0.9 };
         for (const k in h) if (h[k] === undefined) delete h[k];
@@ -556,7 +569,7 @@ export const OSM = (() => {
 
   // ---------------- asking ----------------
   const gut = a => !!a && Array.isArray(a.elements) && !/error|timed out/i.test(a.remark || '');
-  async function hole({ ort }, { netz, radius = 120, meldung = () => {} } = {}) {
+  async function hole({ ort }, { netz, radius = 120, haeuser = false, meldung = () => {} } = {}) {
     const o = {
       koerper: 'data=' + encodeURIComponent(frage(ort, radius)),
       kopf: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -569,11 +582,11 @@ export const OSM = (() => {
     for (let runde = 0; !gut(antwort); runde++) {
       if (runde) {
         if (runde > WARTE.length || performance.now() - t0 > 60000) break;
-        meldung('OpenStreetMap ist gerade voll, gleich versuche ich es noch einmal …', runde * SERVER.length * rufe);
+        meldung(T('OpenStreetMap ist gerade voll, gleich versuche ich es noch einmal …'), runde * SERVER.length * rufe);
         await netz.pause(WARTE[runde - 1]);
       }
       for (const [i, url] of SERVER.entries()) {
-        meldung(i || runde ? 'Das dauert etwas länger, ich versuche es noch einmal …' : 'Bäume, Hecken und Wege suchen …', (runde * SERVER.length + i) * rufe); // prettier-ignore
+        meldung(i || runde ? T('Das dauert etwas länger, ich versuche es noch einmal …') : T('Bäume, Hecken und Wege suchen …'), (runde * SERVER.length + i) * rufe); // prettier-ignore
         try {
           antwort = await netz.hole(url, 'json', o);
         } catch (e) {
@@ -583,10 +596,15 @@ export const OSM = (() => {
         if (gut(antwort)) break;
       }
     }
-    meldung('Bäume, Hecken und Wege: fertig', 1);
-    if (gut(antwort)) return lies(antwort, ort, radius);
-    const hinweis =
-      'Bäume, Hecken, Zäune und Wege aus OpenStreetMap ließen sich gerade nicht laden: Versuch es später noch einmal oder zeichne sie selbst ein.';
+    meldung(T('Bäume, Hecken und Wege: fertig'), 1);
+    if (gut(antwort)) {
+      const r = lies(antwort, ort, radius);
+      if (haeuser) r.quelle.was = 'Häuser, ' + r.quelle.was;
+      return r;
+    }
+    const hinweis = haeuser
+      ? T('Häuser, Bäume, Hecken, Zäune und Wege aus OpenStreetMap ließen sich gerade nicht laden: Versuch es später noch einmal oder zeichne sie selbst ein.') // prettier-ignore
+      : T('Bäume, Hecken, Zäune und Wege aus OpenStreetMap ließen sich gerade nicht laden: Versuch es später noch einmal oder zeichne sie selbst ein.'); // prettier-ignore
     return { dinge: [], haeuser: [], quelle: null, hinweise: [hinweis], unbekannt: {} };
   }
   return { hole, frage, lies };

@@ -1,5 +1,6 @@
 // probe: what the open services know about a place, as a plan from above: …/planer/probe/daten.html        docs/planer/daten.md
-//   ?ort=th     one of the public places below (a state's letters)      ?lat=…&lon=…   any place      ?ort=muster   a made-up one, without any network      &radius=120
+//   ?ort=th     one of the public places below (a state's letters, or a town abroad)      ?lat=…&lon=…   any place      ?ort=muster   a made-up one, without any network
+//   &radius=120
 // window.PROBE = { paket, ergebnis } once it is done (window.PROBE_FERTIG), window.PROBE.fehler when it is not
 import { GRUND } from '../../src/grund/grund_schema.js';
 import { T } from '../../src/grund/grund_text.js';
@@ -16,16 +17,25 @@ const ORTE = {
   bb: ['Park Sanssouci, Potsdam', 52.4037, 13.0386],
   hb: ['Bürgerpark Bremen', 53.0893, 8.8189],
   hh: ['Jenischpark Hamburg', 53.5531, 9.8655],
-  he: ['Karlsaue Kassel', 51.3056, 9.4987],
-  mv: ['Schlossgarten Schwerin', 53.6228, 11.4192],
-  ni: ['Herrenhäuser Gärten Hannover', 52.3916, 9.6976],
+  he: ['Karlsaue Kassel, an der Orangerie', 51.309, 9.501],
+  mv: ['Burggarten Schwerin', 53.6238, 11.4197],
+  ni: ['Herrenhäuser Gärten Hannover', 52.3899, 9.6976],
   nw: ['Schlosspark Brühl', 50.8277, 6.9087],
   rp: ['Palastgarten Trier', 49.7521, 6.6437],
-  sl: ['Schlossgarten Saarbrücken', 49.2312, 6.9906],
+  sl: ['Schlossgarten Saarbrücken', 49.2302, 6.9915],
   sn: ['Zwinger Dresden', 51.0531, 13.7338],
-  st: ['Schlosspark Wörlitz', 51.8437, 12.4206],
-  sh: ['Schlossgarten Eutin', 54.1374, 10.6183],
+  st: ['Schlosspark Wörlitz', 51.8449, 12.4212],
+  sh: ['Schlossgarten Eutin', 54.1365, 10.6212],
   th: ['Park an der Ilm, Weimar', 50.9776, 11.3353],
+  // abroad: next door, at the Mediterranean, overseas, south of the equator (land: whose it is)
+  wien: ['Schlosspark Schönbrunn, Wien', 48.1831, 16.3108, 'AT'],
+  zuerich: ['Rieterpark, Zürich', 47.3589, 8.5297, 'CH'],
+  rom: ['Villa Borghese, Rom', 41.9142, 12.4922, 'IT'],
+  athen: ['Nationalgarten, Athen', 37.9732, 23.7376, 'GR'],
+  granada: ['Generalife, Granada', 37.1769, -3.5857, 'ES'],
+  newyork: ['Central Park, New York', 40.7812, -73.9665, 'US'],
+  kapstadt: ['Botanischer Garten Kirstenbosch, Kapstadt', -33.9877, 18.4326, 'ZA'],
+  sydney: ['Botanischer Garten, Sydney', -33.8642, 151.2166, 'AU'],
 };
 const F = {
   haus: [178, 92, 66], nachbar: [188, 160, 142], baum: '#4f7f42', strauch: '#7aa35c', hecke: '#3c6636', zaun: '#7d6a4c', mauer: '#8a8780', wasser: '#5d95b8', grenze: '#c0392b',
@@ -253,7 +263,7 @@ async function zeige(k) {
     radius = Math.min(300, +q.get('radius') || 120),
     m = k === 'muster' && MUSTER.ort({ lat, lon }),
     grenze = m ? m.grenze : GRENZE,
-    ort = { lat, lon, land: 'DE' };
+    ort = { lat, lon, land: o[3] || 'DE' };
   const stelle = r => {
     const L = GRUND.lies(DATEN.paket({ id: 'probe', name: o[0], ort, grenze }, r));
     if (!L.paket) throw new Error(L.fehler.join(' '));

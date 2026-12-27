@@ -5,89 +5,55 @@
 //     → { gelaende | null, hoehe | null (m above the sea at the origin, for ort.hoehe), bestand, umgebung, quellen, hinweise: [German],
 //         adressen: [{ x, y, strasse, hausnummer, ort }], offen: [], messung: { ms, anfragen, bytes, teile: { haeuser: ms … }, unbekannt } }
 //     throws only when given up: NETZ.Fehler with art 'abbruch'
-//     zwischen: OpenStreetMap is often busy for up to a minute. When all the others are there first, it is called once with what there is (offen: ['osm']).
+//     zwischen: OpenStreetMap is often busy for up to a minute. When all the others are there first, it is called once with what there is (offen: ['osm']). Not abroad:
+//     there the houses come from OpenStreetMap, too, and the official services of Germany are not asked.
 //   DATEN.paket({ id, name, ort, grenze }, result) → the packet, as GRUND.lies wants it         DATEN.groesse(packet) → bytes as text
 // radius counts from the origin; a larger property gets more: 40 m beyond its furthest corner.
 import { GRUND } from '../grund_schema.js';
+import { T } from '../grund_text.js';
+import { LAND } from '../karte/laender.js';
 import { BASEMAP } from './basemap.js';
 import { GELAENDE } from './gelaende.js';
 import { HAEUSER } from './haeuser.js';
 import { MISCH } from './misch.js';
 import { NETZ } from './netz.js';
 import { OSM } from './osm.js';
+import { PASSEND } from './passend.js';
 export const DATEN = (() => {
   const VOLL = 380000, // a packet stays below this (bytes)
     // how much of the bar each source has
     ANTEIL = { haeuser: 0.35, gelaende: 0.25, karte: 0.2, osm: 0.2 },
     FEHLT = {
-      haeuser: 'Die Häuser ließen sich nicht lesen.',
-      gelaende: 'Das Gelände ließ sich nicht lesen. Der Garten ist vorerst eben.',
-      karte: 'Die amtliche Karte ließ sich nicht lesen.',
-      osm: 'OpenStreetMap ließ sich nicht lesen.',
+      haeuser: () => T('Die Häuser ließen sich nicht lesen.'),
+      gelaende: () => T('Das Gelände ließ sich nicht lesen. Der Garten ist vorerst eben.'),
+      karte: () => T('Die amtliche Karte ließ sich nicht lesen.'),
+      osm: () => T('OpenStreetMap ließ sich nicht lesen.'),
     };
   const { inhalt, r2 } = GRUND,
     groesse = p => JSON.stringify(p).length;
 
-  // a building the map knows only as an outline: the usual roof for its size. (Its height there is a rough class: 3, 6, 9, 18 m)
-  function ausUmriss(u) {
-    const a = Math.abs(inhalt(u.grundriss)),
-      h = u.hoehe > 1.5 ? u.hoehe : a < 60 ? 2.8 : 7,
-      klein = a < 60 && h < 4.2,
-      dach = klein || a > 600 ? 'flach' : 'unbekannt';
-    return {
+  // a building the map knows only as an outline. (Its height there is a rough class: 3, 6, 9, 18 m)
+  const ausUmriss = u => ({
+    ...PASSEND.haus({
       typ: 'haus',
       grundriss: u.grundriss,
       ...(u.loecher ? { loecher: u.loecher } : {}),
-      traufe: r2(dach === 'flach' ? h : Math.max(2.2, h * 0.62)),
-      first: r2(h),
-      dach,
-      ...zweck(HAEUSER.funktion(u.funktion), a, h),
-      dachGeschaetzt: true,
-      hoeheGeschaetzt: true,
-      quelle: 'basemap',
-      sicher: 0.6,
-    };
-  }
-  const zweck = (w, a, h) => (w ? { funktion: w } : { funktion: HAEUSER.nachGroesse(a, h), funktionGeschaetzt: true });
-  const ausOsm = h => ({ ...h, ...(h.funktion ? {} : zweck('', Math.abs(inhalt(h.grundriss)), h.hoehe || 3)) });
-
-  // The sources count a house's heights from the lowest ground along its walls, the packet from the ground in its middle (where whoever draws it puts it down).
-  // hoehe(x, y): the ground of the packet
-  function aufBoden(h, hoehe) {
-    const G = h.grundriss,
-      [x, y] = schwerpunkt(G);
-    let tief = hoehe(x, y);
-    G.forEach((a, i) => {
-      const b = G[(i + 1) % G.length],
-        n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2) || 1;
-      for (let k = 0; k < n; k++) tief = Math.min(tief, hoehe(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n));
-    }); // prettier-ignore
-    const d = hoehe(x, y) - tief;
-    if (d < 0.02) return h;
-    const o = { ...h };
-    for (const k of ['traufe', 'first', 'hoehe']) if (o[k] !== undefined) o[k] = r2(Math.max(0.6, o[k] - d));
-    if (o.flaechen) o.flaechen = o.flaechen.map(F => F.map(p => [p[0], p[1], r2(p[2] - d)]));
-    return o;
-  }
-  function schwerpunkt(P) {
-    let f = 0,
-      x = 0,
-      y = 0;
-    P.forEach((a, i) => {
-      const b = P[(i + 1) % P.length],
-        k = a[0] * b[1] - b[0] * a[1];
-      f += k;
-      x += (a[0] + b[0]) * k;
-      y += (a[1] + b[1]) * k;
-    });
-    return f ? [x / (3 * f), y / (3 * f)] : P[0];
-  }
+      hoehe: u.hoehe,
+      funktion: HAEUSER.funktion(u.funktion) || undefined,
+    }),
+    hoeheGeschaetzt: true,
+    quelle: 'basemap',
+    sicher: 0.6,
+  });
 
   async function hole({ ort, grenze }, o = {}) {
     const { radius = 120, meldung = () => {}, zwischen, abbruch, holen, entziffere, pause, stand } = o,
       t0 = performance.now(),
       weit = Math.max(...grenze.map(p => Math.hypot(p[0], p[1]))),
       R = Math.round(Math.max(radius, weit + 40)),
+      // the official services end at the German border (its outline is coarse: near it both sides are asked)
+      amtlich = LAND.bei(ort.lon, ort.lat, 2).length > 0,
+      nichts = async () => ({}),
       netz = o.netz || NETZ.mach({ holen, abbruch, entziffere, ...(pause ? { pause } : {}) }),
       stufe = { haeuser: 0, gelaende: 0, karte: 0, osm: 0 },
       teile = {},
@@ -106,7 +72,7 @@ export const DATEN = (() => {
       } catch (e) {
         if (e.art === 'abbruch') throw e;
         console.warn('DATEN', name, e);
-        hinweise.push(FEHLT[name]);
+        hinweise.push(FEHLT[name]());
         return {};
       } finally {
         teile[name] = Math.max(1, Math.round(performance.now() - t));
@@ -120,16 +86,24 @@ export const DATEN = (() => {
       const { bestand, umgebung } = MISCH.zusammen(
         { grenze, radius: R },
         {
-          haeuser: [...(H.haeuser || []), ...(K.umrisse || []).map(ausUmriss), ...(O.haeuser || []).map(ausOsm)],
+          haeuser: [...(H.haeuser || []), ...(K.umrisse || []).map(ausUmriss), ...(O.haeuser || []).map(PASSEND.haus)],
           listen: [K.dinge || [], O.dinge || []],
         }
       );
+      const alle = [...bestand.filter(d => d.typ === 'haus'), ...umgebung.haeuser],
+        ohne = alle.filter(h => h.quelle === 'osm' && h.hoeheGeschaetzt && !h.geschosse).length;
+      if (!amtlich && ohne)
+        hinweise.push(T('Bei {n} von {alle} Häusern steht in OpenStreetMap keine Höhe, sie ist nach der Größe geschätzt.', { n: ohne, alle: alle.length })); // prettier-ignore
       const boden = G.gelaende ? GRUND.hoehe({ gelaende: G.gelaende }) : () => 0;
-      bestand.forEach((d, i) => d.typ === 'haus' && (bestand[i] = aufBoden(d, boden)));
+      const wasser = [...umgebung.wasser, ...bestand.filter(d => d.typ === 'wasser')],
+        mauern = [...umgebung.linien, ...bestand].filter(d => d.typ === 'mauer' && d.linie),
+        sitzt = d => PASSEND.gefasst(PASSEND.amWasser(PASSEND.amHang(d, boden), wasser), mauern, grenze);
+      bestand.forEach((d, i) => (bestand[i] = d.typ === 'haus' ? PASSEND.aufBoden(d, boden) : sitzt(d)));
+      for (const k of ['linien', 'wasser']) umgebung[k] = umgebung[k].map(sitzt);
       // what stands around needs its true faces only where its kind of roof does not tell them
       umgebung.haeuser = umgebung.haeuser.map(({ kennung, neigung, ...h }) => {
         if (h.flaechen && HAEUSER.einfach(h)) delete h.flaechen;
-        return aufBoden(h, boden);
+        return PASSEND.aufBoden(h, boden);
       });
       return schlank({
         gelaende: G.gelaende || null,
@@ -150,16 +124,16 @@ export const DATEN = (() => {
         },
       });
     }
-    const osm = teil('osm', p => OSM.hole({ ort }, p));
+    const osm = teil('osm', p => OSM.hole({ ort }, { ...p, haeuser: !amtlich }));
     osm.catch(() => {}); // (given up: the others throw first)
     const [H, G, K] = await Promise.all([
-      teil('haeuser', p => HAEUSER.hole({ ort, grenze }, p)),
+      teil('haeuser', amtlich ? p => HAEUSER.hole({ ort, grenze }, p) : nichts),
       teil('gelaende', p => GELAENDE.hole({ ort, grenze }, p)),
-      teil('karte', p => BASEMAP.hole({ ort }, p)),
+      teil('karte', amtlich ? p => BASEMAP.hole({ ort }, p) : nichts),
     ]);
-    if (zwischen && !teile.osm) zwischen(fuege(H, G, K, {}, ['osm']));
+    if (zwischen && amtlich && !teile.osm) zwischen(fuege(H, G, K, {}, ['osm']));
     const O = await osm;
-    meldung('Fertig', 1);
+    meldung(T('Fertig'), 1);
     return fuege(H, G, K, O, []);
   }
   // too much for one packet: first the roofs far away get simple, then the trees at the rim go
