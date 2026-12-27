@@ -6,7 +6,8 @@
 //         quelle, hinweise: [German] }                  trouble never throws, only giving up (error.art 'abbruch') does
 //   HAEUSER.suche(netz, url, [w, e, s, n]) → [{ url, null: [x, y, z] }]     the tiles that touch a square of Web Mercator, and what their points count from
 //   HAEUSER.b3dm(bytes) → { pos, index, batch, tafel, mitte }    one tile read (glTF: x east, y up, z south)
-//   HAEUSER.form(dach, wand) → { grundriss, loecher?, traufe, first, dach, az, neigung, flaechen } | null        triangles [[x, y, z] × 3] of one building
+//   HAEUSER.formen(dach, wand) → [{ grundriss, loecher?, traufe, first, dach, az, neigung, flaechen } …]        triangles [[x, y, z] × 3] of one building, which may stand
+//     in several pieces, the largest first        HAEUSER.form(dach, wand) → the first of them | null
 //   HAEUSER.funktion('31001_2463' | 'Garage') → 'garage'     '' not known     null: no house (a wall, a bridge)
 //   HAEUSER.ehrlich(haus, funktion) → the same house, or with less in it: heights and roofs that only fill a gap in the model are marked or go
 //   HAEUSER.dachflaechen(haus) → its flaechen, or the faces its kind of roof makes on four corners, or null         HAEUSER.einfach(haus): would the latter do as well?
@@ -22,6 +23,7 @@
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { GRUND } from '../grund_schema.js';
+import { T } from '../grund_text.js';
 export const HAEUSER = (() => {
   const WURZEL = 'https://sgx.geodatenzentrum.de/gdz_basemapde_3d_gebaeude/lod2_3857_null.json',
     QUELLE = { was: 'Häuser und Dächer', von: '© GeoBasis-DE / BKG', lizenz: 'CC BY 4.0', link: 'https://basemap.de/produkte-und-dienste/3d/' }; // prettier-ignore
@@ -271,26 +273,39 @@ export const HAEUSER = (() => {
       }
     return ringe;
   }
-  // corners on a straight side go
+  // corners on a straight side go: one after the other, the least of them first, as long as nothing that stood there is further away than tol
   function gerade(R, tol) {
-    let L = R.slice();
-    for (let mal = 0; mal < 3; mal++) {
-      const n = L.length;
-      if (n < 4) break;
-      const M = L.filter((p, i) => {
-        const a = L[(i + n - 1) % n],
-          b = L[(i + 1) % n],
+    const n = R.length,
+      vor = R.map((_, i) => (i + n - 1) % n),
+      nach = R.map((_, i) => (i + 1) % n),
+      weg = i => {
+        const a = R[vor[i]],
+          b = R[nach[i]],
           u = [b[0] - a[0], b[1] - a[1], (b[2] || 0) - (a[2] || 0)],
-          v = [p[0] - a[0], p[1] - a[1], (p[2] || 0) - (a[2] || 0)],
-          l = Math.hypot(...u),
-          t = l ? Math.max(0, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (l * l))) : 0;
-        // (every second one at most in one go, or a slow bend would vanish)
-        return (i % 2 && n > 6 && mal === 0) || Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t) > tol;
-      });
-      if (M.length < 3 || M.length === n) break;
-      L = M;
+          l2 = u[0] ** 2 + u[1] ** 2 + u[2] ** 2;
+        let w = 0;
+        for (let k = (vor[i] + 1) % n; k !== nach[i]; k = (k + 1) % n) {
+          const v = [R[k][0] - a[0], R[k][1] - a[1], (R[k][2] || 0) - (a[2] || 0)],
+            t = l2 ? Math.max(0, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / l2)) : 0;
+          w = Math.max(w, Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t));
+          if (w > tol) break;
+        }
+        return w;
+      },
+      w = R.map((_, i) => weg(i)),
+      da = R.map(() => true);
+    for (let rest = n; rest > 3; rest--) {
+      let i = -1;
+      for (let k = 0; k < n; k++) if (da[k] && w[k] <= tol && (i < 0 || w[k] < w[i])) i = k;
+      if (i < 0) break;
+      const [a, b] = [vor[i], nach[i]];
+      da[i] = false;
+      nach[a] = b;
+      vor[b] = a;
+      w[a] = weg(a);
+      w[b] = weg(b);
     }
-    return L;
+    return R.filter((_, i) => da[i]);
   }
   // nearly right angles become right ones: along the building's own two directions the sides are laid on common lines. P is changed
   function richte(P, ringe) {
@@ -397,6 +412,24 @@ export const HAEUSER = (() => {
     }
     return out;
   }
+  // a face that lies under others all over
+  function verdeckt(e, alle, P3) {
+    const hoeher = alle.filter(o => o !== e && o.oben > e.unten + 0.1),
+      z = (t, x, y) => {
+        const [a, b, c] = t.map(i => P3[i]),
+          n = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]),
+          u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / n,
+          v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / n;
+        return u >= 0 && v >= 0 && u + v <= 1 ? a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]) : -1e9;
+      };
+    return e.dreiecke.every(t =>
+      [[1, 1, 1], [8, 1, 1], [1, 8, 1], [1, 1, 8]].every(w => {
+        const [x, y] = [0, 1].map(k => t.reduce((s, i, j) => s + P3[i][k] * w[j], 0) / (w[0] + w[1] + w[2])),
+          hier = z(t, x, y);
+        return hoeher.some(o => o.dreiecke.some(d => z(d, x, y) > hier + 0.1));
+      })
+    ); // prettier-ignore
+  }
   const zwischen = (a, b) => Math.abs(((a - b + 540) % 360) - 180); // the angle between two headings
 
   // what kind of roof the faces make. → { dach, az, traufe, first, neigung }
@@ -468,67 +501,184 @@ export const HAEUSER = (() => {
     return { ...R0, dach: 'sattel' };
   }
 
-  function form(dach, wand) {
-    if (!dach.length) return null;
-    const alle = [...dach, ...wand];
+  // What one sees of the triangles from above. In their plan a side with a triangle to its left and one to its right lies inside; the others are cut where they cross, and those
+  // pieces with roof on one side only are the edge. → pairs of point numbers. N: triangles as point numbers, S: the collection the points come from
+  function saum(N, S) {
+    const P = S.P,
+      seiten = new Map(),
+      quer = (a, b, c) => (P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[c][0] - P[a][0]) * (P[b][1] - P[a][1]);
+    for (const w of N)
+      for (let k = 0; k < 3; k++) {
+        let [a, b] = [w[k], w[(k + 1) % 3]];
+        if (a > b) [a, b] = [b, a];
+        const s = seiten.get(a + ' ' + b) || [a, b, false, false];
+        s[quer(a, b, w[(k + 2) % 3]) > 0 ? 2 : 3] = true;
+        seiten.set(a + ' ' + b, s);
+      }
+    const K = [...seiten.values()].filter(s => !(s[2] && s[3])).map(s => ({ a: s[0], b: s[1], auf: [] })),
+      punkte = [...new Set(K.flatMap(k => [k.a, k.b]))];
+    for (const k of K) {
+      const A = P[k.a],
+        B = P[k.b],
+        d = [B[0] - A[0], B[1] - A[1]],
+        l2 = d[0] ** 2 + d[1] ** 2;
+      k.box = [Math.min(A[0], B[0]), Math.max(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[1], B[1])];
+      for (const c of punkte) {
+        if (c === k.a || c === k.b) continue;
+        const t = ((P[c][0] - A[0]) * d[0] + (P[c][1] - A[1]) * d[1]) / l2;
+        if (t > 0 && t < 1 && Math.hypot(A[0] + d[0] * t - P[c][0], A[1] + d[1] * t - P[c][1]) < NAH / 2)
+          k.auf.push([t, c]);
+      }
+    }
+    K.forEach((k, i) => {
+      for (let j = i + 1; j < K.length; j++) {
+        const m = K[j];
+        if (k.box[0] > m.box[1] || k.box[1] < m.box[0] || k.box[2] > m.box[3] || k.box[3] < m.box[2]) continue;
+        const [A, B, C, D] = [P[k.a], P[k.b], P[m.a], P[m.b]],
+          u = [B[0] - A[0], B[1] - A[1]],
+          v = [D[0] - C[0], D[1] - C[1]],
+          n = u[0] * v[1] - u[1] * v[0];
+        if (Math.abs(n) < 1e-9) continue;
+        const s = ((C[0] - A[0]) * v[1] - (C[1] - A[1]) * v[0]) / n,
+          t = ((C[0] - A[0]) * u[1] - (C[1] - A[1]) * u[0]) / n;
+        if (s <= 0 || s >= 1 || t <= 0 || t >= 1) continue;
+        const c = S.nimm([A[0] + u[0] * s, A[1] + u[1] * s]);
+        if (c !== k.a && c !== k.b) k.auf.push([s, c]);
+        if (c !== m.a && c !== m.b) m.auf.push([t, c]);
+      }
+    });
+    const da = (x, y) =>
+        N.some(w => {
+          const [a, b, c] = w.map(i => P[i]),
+            s = (p, q) => (q[0] - p[0]) * (y - p[1]) - (x - p[0]) * (q[1] - p[1]),
+            [d, e, f] = [s(a, b), s(b, c), s(c, a)];
+          return (d >= 0 && e >= 0 && f >= 0) || (d <= 0 && e <= 0 && f <= 0);
+        }),
+      out = new Map();
+    for (const k of K) {
+      let v = k.a;
+      for (const [, c] of [...k.auf.sort((p, q) => p[0] - q[0]), [1, k.b]]) {
+        if (c === v) continue;
+        const l = Math.hypot(P[c][0] - P[v][0], P[c][1] - P[v][1]),
+          m = [(P[c][0] + P[v][0]) / 2, (P[c][1] + P[v][1]) / 2],
+          n = [(P[v][1] - P[c][1]) / l, (P[c][0] - P[v][0]) / l],
+          // (a crack of a hand's breadth between two parts is none)
+          neben = s => [0.25 * NAH, 0.9 * NAH, 2 * NAH].some(w => da(m[0] + s * w * n[0], m[1] + s * w * n[1]));
+        if (neben(1) !== neben(-1)) out.set(v < c ? v + ' ' + c : c + ' ' + v, [v, c]);
+        v = c;
+      }
+    }
+    // where the roof is all splinters an end may stay loose: joined to the next one
+    const grad = new Map();
+    for (const e of out.values()) for (const i of e) grad.set(i, (grad.get(i) || 0) + 1);
+    const lose = [...grad].filter(g => g[1] % 2).map(g => g[0]);
+    while (lose.length > 1) {
+      let best = [2];
+      for (let i = 0; i < lose.length; i++)
+        for (let j = i + 1; j < lose.length; j++) {
+          const d = Math.hypot(P[lose[i]][0] - P[lose[j]][0], P[lose[i]][1] - P[lose[j]][1]);
+          if (d < best[0]) best = [d, i, j];
+        }
+      if (best.length < 3) break;
+      const [b] = lose.splice(best[2], 1),
+        [c] = lose.splice(best[1], 1),
+        name = b < c ? b + ' ' + c : c + ' ' + b;
+      if (!out.delete(name)) out.set(name, [b, c]);
+    }
+    return [...out.values()];
+  }
+  // rings → the pieces they bound: [{ ringe: [outline, court …], a: m² }], the largest first
+  function stuecke(ringe, P) {
+    const L = (ringe || [])
+        .map(R => ({ R, F: R.map(i => P[i]) }))
+        .map(r => ({ ...r, a: Math.abs(inhalt(r.F)) }))
+        .filter(r => r.a > 0.3)
+        .sort((a, b) => b.a - a.a),
+      aussen = [];
+    for (const r of L) {
+      const [p, q] = r.F,
+        um = L.filter(o => o.a > r.a && drin(o.F, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2));
+      if (um.length % 2) {
+        const o = aussen.filter(x => um.includes(x.r)).pop();
+        if (o) (o.ringe.push(r.R), (o.a -= r.a));
+      } else aussen.push({ r, ringe: [r.R], a: r.a });
+    }
+    return aussen.map(({ ringe, a }) => ({ ringe, a }));
+  }
+
+  const form = (dach, wand) => formen(dach, wand)[0] || null;
+  function formen(dach, wand) {
     let boden = 1e9;
-    for (const t of alle) for (const p of t) boden = Math.min(boden, p[2]);
+    for (const t of [...dach, ...wand]) for (const p of t) boden = Math.min(boden, p[2]);
+    // A roof as low as the ground is none: courts and passages are told so. What looks down is the underside of a part that sticks out
+    const eben = t => ((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1])) / 2,
+      summe = L => L.reduce((s, t) => s + Math.abs(eben(t)), 0);
+    dach = dach.filter(t => Math.abs(eben(t)) > 0.002 && Math.max(t[0][2], t[1][2], t[2][2]) > boden + 0.5);
+    const rauf = dach.filter(t => eben(t) > 0);
+    if (summe(rauf) > 0.5 * summe(dach)) dach = rauf;
+    const ganz = summe(dach);
+    if (ganz < 0.5) return [];
     // plan first, then the heights over each place
     const S = sammler(NAH, 2),
       nr = t => t.map(p => S.nimm(p)),
       dachP = dach.map(nr),
-      wandP = wand.map(nr),
-      P = S.P;
-    const unten = wand.flatMap((t, i) => {
-      const w = wandP[i],
-        L = [];
-      for (let k = 0; k < 3; k++) {
-        const j = (k + 1) % 3;
-        if (t[k][2] < boden + 0.15 && t[j][2] < boden + 0.15 && w[k] !== w[j]) L.push([w[k], w[j]]);
+      P = S.P,
+      unten = wand.flatMap(t => {
+        const w = nr(t),
+          L = [];
+        for (let k = 0; k < 3; k++) {
+          const j = (k + 1) % 3;
+          if (t[k][2] < boden + 0.15 && t[j][2] < boden + 0.15 && w[k] !== w[j]) L.push([w[k], w[j]]);
+        }
+        return L;
+      }),
+      // the edge as the feet of the walls tell it, or the roof when it lies in one layer, or – part above part – what one sees from above
+      passt = T => T.length && Math.abs(T.reduce((s, t) => s + t.a, 0) - ganz) < 0.04 * ganz + 0.3;
+    let T = stuecke(umrisse(unten, P), P),
+      schichten = false;
+    if (!passt(T)) {
+      const wege = [
+        () => umrisse(dachP.flatMap(w => [[w[0], w[1]], [w[1], w[2]], [w[2], w[0]]]), P), // prettier-ignore
+        () => {
+          const N = dachP.filter(w => w[0] !== w[1] && w[1] !== w[2] && w[2] !== w[0]);
+          return umrisse(saum(N, S), P);
+        },
+      ];
+      const D = stuecke(wege[0](), P);
+      if (passt(D)) T = D;
+      else {
+        const O = stuecke(wege[1](), P);
+        schichten = O.length > 0;
+        T = schichten ? O : T.length ? T : D;
       }
-      return L;
-    });
-    const plan = (t, w) => Math.abs((P[w[1]][0] - P[w[0]][0]) * (P[w[2]][1] - P[w[0]][1]) - (P[w[2]][0] - P[w[0]][0]) * (P[w[1]][1] - P[w[0]][1])) / 2; // prettier-ignore
-    const dachPlan = dach.reduce((s, t, i) => s + plan(t, dachP[i]), 0);
-    if (dachPlan < 0.5) return null;
-    const flaecheVon = R => inhalt(R.map(i => P[i])),
-      // outline and holes out of rings; how much of the roof they explain
-      deute = ringe => {
-        if (!ringe || !ringe.length) return null;
-        const L = ringe
-          .map(R => ({ R, a: Math.abs(flaecheVon(R)) }))
-          .filter(r => r.a > 0.3)
-          .sort((a, b) => b.a - a.a);
-        if (!L.length) return null;
-        const A = L[0].R.map(i => P[i]),
-          loch = L.slice(1).filter(r => {
-            const m = P[r.R[0]],
-              n = P[r.R[1]];
-            return drin(A, (m[0] + n[0]) / 2, (m[1] + n[1]) / 2);
-          }),
-          a = L[0].a - loch.reduce((s, r) => s + r.a, 0);
-        return { ringe: [L[0].R, ...loch.map(r => r.R)], a };
-      },
-      ausWand = deute(umrisse(unten, P)),
-      passt = d => d && Math.abs(d.a - dachPlan) < 0.04 * dachPlan + 0.3;
-    let U = ausWand;
-    if (!passt(U)) {
-      const ausDach = deute(
-        umrisse(
-          dachP.flatMap((w, i) => (plan(dach[i], w) > 0.002 ? [[w[0], w[1]], [w[1], w[2]], [w[2], w[0]]] : [])), // prettier-ignore
-          P
-        )
-      );
-      if (passt(ausDach) || !U) U = ausDach || U;
     }
-    if (!U) return null;
-    richte(P, U.ringe);
+    if (!T.length) return [];
+    richte(P, T.flatMap(t => t.ringe)); // prettier-ignore
+    const F = T.map(t => t.ringe.map(R => R.map(i => P[i])));
+    return T.flatMap((t, k) => {
+      if (k && t.a < 2) return [];
+      // the triangles over this piece
+      const hier = dach
+        .map((d, i) => i)
+        .filter(i => {
+          if (T.length === 1) return true;
+          const w = dachP[i],
+            m = [0, 1].map(j => (P[w[0]][j] + P[w[1]][j] + P[w[2]][j]) / 3);
+          return drin(F[k][0], ...m) && !F[k].slice(1).some(l => drin(l, ...m));
+        });
+      const f = eins(t, hier.map(i => dach[i]), hier.map(i => dachP[i]), P, boden, schichten); // prettier-ignore
+      return f ? [f] : [];
+    });
+  }
+  // one piece: U its rings, dach its triangles, dachP the same as point numbers in the plan P
+  function eins(U, dach, dachP, P, boden, schichten) {
     // the roof's corners: the place in plan and the height there
     const S3 = sammler(NAH, 3),
       tri = dach
         .map((t, i) => t.map((p, k) => S3.nimm([P[dachP[i][k]][0], P[dachP[i][k]][1], p[2] - boden])))
         .filter(t => t[0] !== t[1] && t[1] !== t[2] && t[2] !== t[0]),
-      E = ebenen(tri, S3.P);
+      alle = ebenen(tri, S3.P),
+      E = schichten ? alle.filter(e => !verdeckt(e, alle, S3.P)) : alle;
     if (!E.length) return null;
     const flaechen = [];
     for (const e of E) {
@@ -731,17 +881,17 @@ export const HAEUSER = (() => {
   }
   async function hole({ ort }, { netz, radius = 120, meldung = () => {}, stand } = {}) {
     const hinweise = [],
-      leer = satz => ({ haeuser: [], quelle: null, hinweise: [satz] });
+      leer = () => ({ haeuser: [], quelle: null, hinweise: [T('Die amtlichen Häuser waren gerade nicht zu bekommen. Du kannst sie später noch einmal laden oder selbst zeichnen.')] }); // prettier-ignore
     const [e, n] = GRUNDGEO.merc(ort.lon, ort.lat),
       r = radius * GRUNDGEO.streckung(ort.lat),
       q = [e - r, e + r, n - r, n + r];
     let K;
     try {
-      meldung('Häuser suchen', 0.1);
+      meldung(T('Häuser suchen'), 0.1);
       K = await suche(netz, WURZEL, q);
     } catch (f) {
       if (f.art === 'abbruch') throw f;
-      return leer('Die amtlichen Häuser waren gerade nicht zu bekommen. Du kannst sie später noch einmal laden oder selbst zeichnen.'); // prettier-ignore
+      return leer();
     }
     const nach = new Map();
     let fertig = 0,
@@ -755,31 +905,31 @@ export const HAEUSER = (() => {
           if (f.art === 'abbruch') throw f;
           schlecht++;
         }
-        meldung('Häuser laden', 0.2 + (0.7 * ++fertig) / K.length);
+        meldung(T('Häuser laden'), 0.2 + (0.7 * ++fertig) / K.length);
       })
     );
-    if (schlecht && schlecht === K.length) return leer('Die amtlichen Häuser waren gerade nicht zu bekommen. Du kannst sie später noch einmal laden oder selbst zeichnen.'); // prettier-ignore
-    if (schlecht) hinweise.push('Ein Teil der Häuser fehlt noch, weil der Dienst nicht alles geliefert hat.');
+    if (schlecht && schlecht === K.length) return leer();
+    if (schlecht) hinweise.push(T('Ein Teil der Häuser fehlt noch, weil der Dienst nicht alles geliefert hat.'));
     const haeuser = [];
     for (const H of nach.values()) {
-      const f = form(H.dach, H.wand);
-      if (!f) continue;
-      const a = Math.abs(inhalt(f.grundriss));
-      if (a < 1 || f.first < 0.8) continue;
       const w = funktion(H.zweck);
       if (w === null) continue;
-      haeuser.push({
-        typ: 'haus',
-        ...ehrlich(f, w),
-        ...(w ? { funktion: w } : { funktion: nachGroesse(a, f.first), funktionGeschaetzt: true }),
-        kennung: H.kennung,
-        quelle: 'lod2',
-        sicher: 0.95,
-      });
+      for (const f of formen(H.dach, H.wand)) {
+        const a = Math.abs(inhalt(f.grundriss));
+        if (a < 1 || f.first < 0.8) continue;
+        haeuser.push({
+          typ: 'haus',
+          ...ehrlich(f, w),
+          ...(w ? { funktion: w } : { funktion: nachGroesse(a, f.first), funktionGeschaetzt: true }),
+          kennung: H.kennung,
+          quelle: 'lod2',
+          sicher: 0.95,
+        });
+      }
     }
     haeuser.sort((a, b) => (a.kennung < b.kennung ? -1 : 1));
     const jahr = String(stand || new Date().getFullYear()).slice(0, 4);
     return { haeuser, quelle: haeuser.length ? { ...QUELLE, von: `${QUELLE.von} (${jahr})`, stand: jahr } : null, hinweise }; // prettier-ignore
   }
-  return { hole, suche, b3dm, form, funktion, nachGroesse, ehrlich, einfach, dachflaechen, WURZEL };
+  return { hole, suche, b3dm, form, formen, funktion, nachGroesse, ehrlich, einfach, dachflaechen, WURZEL };
 })();

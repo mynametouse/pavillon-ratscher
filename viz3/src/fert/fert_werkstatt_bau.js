@@ -10,7 +10,7 @@ export const FWBAU = (() => {
   const REIHE = ['platz', 'abbau', 'boden', 'garage', 'halle', 'strom', 'einrichten'];
   const PLATZ = 'Gras kurz mähen, Schnur spannen, Ecken mit Pflöcken abstecken. Lose Dinge wegtragen.',
     GARAGE = 'Leer räumen, Dach und Wände Blech für Blech abschrauben und nummerieren, hinten auf Gehwegplatten wieder aufstellen. Die Betonplatte im Garten ist danach frei.', // prettier-ignore
-    OFEN = 'Ofen auf ein Blech, Rohr durch die Wand, vom Schornsteinfeger abnehmen lassen. Der Stromerzeuger bleibt draußen, drinnen hängt ein Verteiler.'; // prettier-ignore
+    OFEN = 'Ofen auf ein Blech, Rohr durch die Wand, vom Schornsteinfeger abnehmen lassen. Der Stromerzeuger bleibt draußen, drinnen hängt ein Verteiler. Zuletzt kommt über jeden Platz eine Leuchte.'; // prettier-ignore
   // [id, name, text, days, people]
   function umzug() {
     return [
@@ -23,7 +23,7 @@ export const FWBAU = (() => {
         2,
       ],
       ['garage', 'Garage umsetzen', GARAGE, 3, 4],
-      ['strom', 'Ofen und Strom', OFEN, 0.5, 2],
+      ['strom', 'Ofen, Strom, Licht', OFEN, 0.5, 2],
       ['einrichten', 'Einrichten', 'Öltisch, Laser und Trockenregal in die Garage, Schleifbank und Packtisch dazu. Regale und Werkzeugwände zum Schluss.', 1, 2], // prettier-ignore
     ];
   }
@@ -37,7 +37,7 @@ export const FWBAU = (() => {
       ['boden', 'Boden und Fundamente', 'Löcher für die Pfosten, 80 cm tief. Splitt auf Vlies, darauf ein Weg aus Gehwegplatten für den Rollwagen.', Math.max(2, Math.round(g / 22)), 2], // prettier-ignore
       ['garage', 'Garage umsetzen', GARAGE, 3, 4],
       ['halle', W.bau[0].name + ' aufstellen', 'Pfosten einbetonieren, Pfetten und Sparren, dann das Dach. ' + (zu ? 'Zuletzt Wände, Fenster und Schiebetor.' : 'Zuletzt die Bretter an der Rückwand.'), Math.max(3, W.tage.bau - 6), 2], // prettier-ignore
-      ['strom', 'Ofen und Strom', OFEN, 1, 2],
+      ['strom', 'Ofen, Strom, Licht', OFEN, 1, 2],
       ['einrichten', 'Einrichten', (fraese ? 'Säge und Tische an ihren Platz, dann die Fräse.' : 'Säge, Schleifer und Tische an ihren Platz. Der Platz für die Fräse bleibt frei.') + ' Regale und Werkzeugwände zum Schluss, damit alles nah an seiner Hand hängt.', 1.5, 2], // prettier-ignore
     ];
   }
@@ -64,8 +64,8 @@ export const FWBAU = (() => {
       teil(it) {
         if (it.typ === 'platten') return nach('boden');
         if (it.typ === 'werkschuppen') return nach('halle');
-        if (it.typ === 'ding' && /^(holzofen|holzkiste)$/.test(((it.o || {}).moebel || [{}])[0].d))
-          return nach('strom');
+        // (V53: … and the lamps: who furnishes it sees what he does)
+        if (it.typ === 'ding' && (it.was === 'Licht' || /^(holzofen|holzkiste)$/.test(((it.o || {}).moebel || [{}])[0].d))) return nach('strom'); // prettier-ignore
         return nach('einrichten');
       },
     };

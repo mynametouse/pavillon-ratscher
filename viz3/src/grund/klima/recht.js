@@ -6,7 +6,7 @@
 //             'pavillon', 'pergola' (without a roof), 'terrassendach', 'zaun', 'mauer', 'becken', 'aufschuettung', or a type of the planner's catalogue ('laube', 'sauna', 'stabmatte' …: RECHT.kind)
 //       abstand: to the boundary, a plant from the middle of its stem, a building from its wall      aussen: true outside the village
 //       art: 'zu-nah', 'genehmigung' (needs a permit), 'regel', 'offen' (not known here), and last 'vorbehalt'.   [] for things nobody has rules for
-//   RECHT.abstand('HE', 'baum-stark', { hoehe }) → { m, text, paragraf, link, von, unsicher, kein?, offen? } | null      m: null when it is open
+//   RECHT.abstand('HE', 'baum-stark', { hoehe }) → { m, text, paragraf, link, von, unsicher, kein? } | null      kein: the state has no such law
 //   RECHT.regeln('HE') → the state's rules in the form of regeln.json (gplan_schema.js), so that the garden's adviser works with them; null for an unknown state
 //   RECHT.fakten('HE') → [{ id, text, paragraf, link, jahre? }] deadlines, farmland, exceptions      RECHT.LAENDER   RECHT.kind(typ)
 import { T } from '../grund_text.js';
@@ -36,7 +36,6 @@ export const RECHT = (() => {
     const L = P[land];
     if (!L) return null;
     if (L.kein) return { m: 0, kein: true, unsicher: '', ...satz(L, L.kein) };
-    if (L.offen) return { m: null, offen: true, unsicher: '', ...satz(L, L.offen) };
     const g = L.grenz[id];
     return g ? { m: meter(g, hoehe), unsicher: g.unsicher || '', ...satz(L, g) } : null;
   }
@@ -58,7 +57,7 @@ export const RECHT = (() => {
       w = { name, wo: in_(L), Wo: gross(in_(L)), m: a && a.m, d },
       dazu = a && a.unsicher ? ' ' + T('Das ist noch nicht ganz am Gesetzestext geprüft.') : '';
     if (!a) return [];
-    if (a.kein || a.offen) return [{ ...a, art: a.kein ? 'regel' : 'offen' }, vorbehalt(L)].map(auf);
+    if (a.kein) return [{ ...a, art: 'regel' }, vorbehalt(L)].map(auf);
     const H = [];
     if (!a.m)
       H.push({
@@ -192,7 +191,7 @@ export const RECHT = (() => {
     const L = P[land];
     if (!L) return null;
     const erste = Object.keys(L.quellen)[0],
-      ohne = L.kein || L.offen,
+      ohne = L.kein,
       quellen = {};
     for (const [k, q] of Object.entries(L.quellen))
       quellen[k] = { titel: q.titel, url: q.url, herausgeber: q.herausgeber, abgerufen: q.stand };

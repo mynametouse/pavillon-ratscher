@@ -97,7 +97,8 @@ if 'seite' in teile:
         pg.wait_for_selector('[data-neu=x]', timeout=30000); zeit('loaded, the welcome stands there'); tu('Willkommen', '[data-neu=x]', muss=False)
         # ---- in the garden: on foot, „Genießen“ and back ----
         tu('zu Fuß', '[data-v=fuss]', 500, muss=False); tu('Genießen', '[data-bereich=geniessen]', 1200, muss=False); tu('Garten', '[data-bereich=garten]', 300, muss=False); zeit('on foot, „Genießen“')
-        E("GBAU.view('plan')"); pg.wait_for_timeout(300); E("window.FREEZE = true"); zeit('plan')  # (the picture rests: only the windows count here)
+        # (the picture rests from here on, only the windows count – but not before the plan is there: on foot the shelves are folded away, and nothing unfolds them in a frozen garden)
+        E("GBAU.view('plan')"); pg.wait_for_function("document.body.dataset.ggv === 'plan' && !document.querySelector('#ggbib').classList.contains('zu')", timeout=30000); pg.wait_for_timeout(300); E("window.FREEZE = true"); zeit('plan')
         # ---- the shelves: every group, every card with kinds, the search ----
         faecher = E("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(e => e.dataset.fach)"); gruppen = 0
         for f in faecher:
