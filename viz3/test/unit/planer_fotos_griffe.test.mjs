@@ -66,6 +66,40 @@ test('what stands behind a house cannot be seen, what stands before it can', () 
   assert.equal(zu(vorn[0], vorn[1], 0), true, 'its near corner');
   assert.equal(zu(hinten[0], hinten[1], 0), false, 'its far corner');
 });
+test('what a tree hides is not offered while something else can be seen', () => {
+  // the line of sight to a place comes this near to a trunk, or goes through a crown
+  const verdeckt = (g, k, p) =>
+    g.paket.bestand.some(b => {
+      if (b.typ !== 'baum') return false;
+      const d = [p[0] - k.x, p[1] - k.y],
+        l = Math.hypot(...d),
+        t = ((b.x - k.x) * d[0] + (b.y - k.y) * d[1]) / l ** 2,
+        weg = Math.hypot(k.x + d[0] * t - b.x, k.y + d[1] * t - b.y),
+        z = k.z + (p[2] - k.z) * t - g.hoehe(b.x, b.y);
+      if (t * l < 0.5 || t * l > l - 0.6 || z > b.hoehe) return false;
+      return weg < 0.2 || (weg < b.krone * 0.42 && z > b.hoehe * 0.35);
+    });
+  let n = 0;
+  const zu = [];
+  for (const g of GAERTEN) {
+    const { pos, yaw } = g.site.start;
+    for (const dx of [-4, 0, 3, 6])
+      for (const dy of [-2, 0, 4])
+        for (const dw of [-12, 0, 9]) {
+          const k = von(g, pos[0] + dx, pos[1] + dy, yaw + dw),
+            W = g.S.waehle(k, A),
+            offen = g.S.stellen.filter(q => {
+              const b = K.bild(k, A, q.p);
+              return b[2] > 1.5 && b[2] < 60 && b[0] > 0.06 && b[0] < 0.94 && b[1] > 0.06 && b[1] < 0.94 && g.S.frei(k, q.p) && !verdeckt(g, k, q.p); // prettier-ignore
+            });
+          if (offen.length < 8) continue; // (enough to choose from)
+          n++;
+          for (const q of W) if (verdeckt(g, k, q.p)) zu.push(`${g.n} ${dx} ${dy} ${dw}: ${q.was} ${q.id}`);
+        }
+  }
+  assert.ok(n > 40, 'views with enough to choose from: ' + n);
+  assert.deepEqual(zu, []);
+});
 test('one that is not in the photo gives way to another, and those already laid down stay', () => {
   const g = GAERTEN[1],
     { pos, yaw } = g.site.start,

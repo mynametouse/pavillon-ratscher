@@ -132,16 +132,18 @@ export const FOTOGRIFFE = (() => {
       }
       return true;
     }
-    // through the crown of a tree: perhaps to be seen, perhaps not
+    // behind a trunk or through the crown of a tree: perhaps to be seen, perhaps not
     const laub = (k, q) => {
       const dx = q[0] - k.x,
         dy = q[1] - k.y,
         n = dx * dx + dy * dy || 1;
       return kronen.some(([x, y, krone, h]) => {
-        const t = ((x - k.x) * dx + (y - k.y) * dy) / n;
-        if (t < 0.02 || t > 0.98 || hypot(k.x + dx * t - x, k.y + dy * t - y) > krone * 0.45) return false;
-        const z = k.z + (q[2] - k.z) * t - hoehe(x, y);
-        return z > h * 0.3 && z < h;
+        const t = ((x - k.x) * dx + (y - k.y) * dy) / n,
+          l = Math.sqrt(n);
+        if (t * l < 0.4 || (1 - t) * l < 0.5) return false;
+        const weg = hypot(k.x + dx * t - x, k.y + dy * t - y),
+          z = k.z + (q[2] - k.z) * t - hoehe(x, y);
+        return z < h && (weg < 0.25 || (weg < krone * 0.45 && z > h * 0.3));
       });
     };
 
@@ -153,7 +155,8 @@ export const FOTOGRIFFE = (() => {
         },
         weg = (p, q) => hypot(p.x - q.x, p.y - q.y),
         fest = halt.map(sieh),
-        M = [];
+        M = [],
+        hinterBaum = [];
       const K = stellen
         .filter(q => !(ohne && ohne.has(q.id)))
         .map(q => ({ q, r: q.rang, ...sieh(q.p) }))
@@ -163,8 +166,8 @@ export const FOTOGRIFFE = (() => {
       for (const c of K) {
         if (M.length > 25) break;
         if (M.some(m => weg(m, c) < NAH / 3) || !frei(k, c.q.p)) continue;
-        if (laub(k, c.q.p)) c.r -= 0.45;
-        M.push(c);
+        if (!laub(k, c.q.p)) M.push(c);
+        else if (hinterBaum.length < 12) hinterBaum.push({ ...c, r: c.r - 0.45 });
       }
       // easy to recognize, far apart, not in one line; one of them near, it says best where one stood
       const wert = T => {
@@ -189,7 +192,12 @@ export const FOTOGRIFFE = (() => {
         }
         for (let j = i; j < M.length; j++) probier([...T, M[j]], j + 1, m);
       };
-      for (let m = min(n, M.length); m > 0 && best.w < 0; m--) probier([], 0, m);
+      // (what a tree may hide: only where nothing else is left)
+      if (M.length >= n) probier([], 0, n);
+      if (best.w < 0) {
+        M.push(...hinterBaum);
+        for (let m = min(n, M.length); m > 0 && best.w < 0; m--) probier([], 0, m);
+      }
       return best.T.map(c => c.q);
     }
     return { stellen, frei, waehle };
