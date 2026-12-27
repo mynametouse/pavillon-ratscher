@@ -51,7 +51,7 @@ with lib.browser() as b:
     # --- both views from above
     E("GG.waehle && GG.waehle(null)"); R = E(RAHMEN)
     ck('the bird’s view shows the whole garden beside the library, and it fills the picture', min(R['x'] + R['y']) > -12 and R['fuellt'] > 0.6, json.dumps(R))
-    E("document.querySelector('[data-v=plan]').click()"); pg.wait_for_timeout(3000); R = E(RAHMEN); lib.page_shot(pg, OUT, 'plan')
+    E("document.querySelector('[data-v=plan]').click()"); pg.wait_for_function("document.body.dataset.ggv === 'plan' && !GGANSICHT.fliegt", timeout=30000); pg.wait_for_timeout(800); R = E(RAHMEN); lib.page_shot(pg, OUT, 'plan')
     ck('the plan does, too', min(R['x'] + R['y']) > -4 and R['fuellt'] > 0.7, json.dumps(R))
 
     # --- „Laufwege“: the ways of this garden

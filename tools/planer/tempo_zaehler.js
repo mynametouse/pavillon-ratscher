@@ -38,7 +38,7 @@
     });
   }
   // ---- what lies on the card: every texture, render target, buffer with its bytes
-  const Z = (window.TEMPO = { leer: O.leer, programme: 0, aufrufe: 0, dreiecke: 0 }),
+  const Z = (window.TEMPO = { leer: O.leer, programme: 0, aufrufe: 0, dreiecke: 0, striche: 0, weich: 0 }),
     TEX = new Map(), // texture → { L: Map(target|level → bytes), w, h, d, fmt }
     PUF = new Map(),
     RB = new Map(),
@@ -211,6 +211,30 @@
         .slice(0, 14)
         .map(t => [`${t.r.w}×${t.r.h}${t.r.d > 1 ? '×' + t.r.d : ''}`, mb(t.b)]),
     };
+  };
+  // pictures the page paints itself: rectangles one by one, and how many megapixels go through a blur (it works on all that is not clipped away)
+  const C2 = CanvasRenderingContext2D.prototype,
+    rechteck = C2.fillRect;
+  C2.fillRect = function (...a) {
+    Z.striche++;
+    return rechteck.apply(this, a);
+  };
+  for (const n of ['fill', 'stroke', 'drawImage']) {
+    const f = C2[n];
+    C2[n] = function (...a) {
+      if (this.filter && this.filter !== 'none' && !this.eng) Z.weich += (this.canvas.width * this.canvas.height) / 1e6;
+      return f.apply(this, a);
+    };
+  }
+  const klemme = C2.clip,
+    frei = C2.restore;
+  C2.clip = function (...a) {
+    this.eng = true;
+    return klemme.apply(this, a);
+  };
+  C2.restore = function () {
+    this.eng = false;
+    return frei.call(this);
   };
   Z.ziele = () => {
     const q = ZIELE;

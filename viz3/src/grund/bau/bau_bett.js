@@ -2,9 +2,10 @@
 // The big program lays its ground as a net of squares (grund/welt/gelaende_rein.js). Where water runs its squares are cut finer and pressed down to the bed, with the picture of the
 // ground on them as before; what is drawn and what one stands on stays the same net.
 //   BAUBETT.netz(G, paket) → N    G: { weite, schritt, n, pos, uv, ix, hoehe(x, y) }; N: the same with beds, { nor } and { roh(x, y): the land before the brook }; without water: G
-//   BAUBETT.nass(paket) → true    there is open water that has a bed (a basin has walls of its own)
+//   BAUBETT.nass(paket) → true    there is open water that has a bed       BAUBETT.da(paket) → true   there is any (a basin has walls of its own: its hole is cut out of the net)
 //   The water itself, its stones and the sedge on its banks: BAUBODEN.netz(d, { …, hoehe: N.roh, bett: 'fremd' })
 import { BAUBODEN } from './bau_boden.js';
+import { BAUGITTER } from './bau_boden_gitter.js';
 import { GBFORM } from '../../gbau/gb_form.js';
 export const BAUBETT = (() => {
   const { min, max, floor, ceil, hypot } = Math,
@@ -13,15 +14,17 @@ export const BAUBETT = (() => {
     ...(paket.bestand || []).filter(d => d.typ === 'wasser'),
     ...((paket.umgebung && paket.umgebung.wasser) || []),
   ];
+  const da = paket => wasser(paket).some(d => d.linie || d.umriss);
   const nass = paket => wasser(paket).some(d => d.linie || (d.umriss && d.art !== 'becken'));
 
-  function netz(G, paket) {
-    if (!nass(paket)) return G;
+  function netz(G, paket0) {
+    if (!da(paket0)) return G;
+    const paket = BAUBODEN.ganz({ ...paket0, umgebung: paket0.umgebung || {} });
     const { n, schritt: s, weite, hoehe: roh } = G,
       halb = weite / 2,
       f = s / T,
       nf = n * T, // points of the fine lattice: 0 … nf either way
-      { L, T: teiche } = BAUBODEN.laeufe({ ...paket, umgebung: paket.umgebung || {} }, roh),
+      { L, T: teiche } = BAUBODEN.laeufe(paket, roh),
       ort = i => -halb + i * f,
       // the nearest water of a lattice point: [metres from the middle of the brook, height]
       Q = new Map(),
@@ -96,8 +99,41 @@ export const BAUBETT = (() => {
       }
       return v;
     };
-    const IX = [];
-    for (let k = 0; k < n * n; k++) if (!fein.has(k)) for (let i = 0; i < 6; i++) IX.push(G.ix[k * 6 + i]);
+    // the squares a basin lies in: their triangles without it; its corners are points of their own (in IX −1, −2 … until all others are counted)
+    const IX = [],
+      eck = [],
+      LOCH = new Map(),
+      platz = v => min(n - 1, max(0, floor((v + halb) / s))),
+      lage = i => {
+        const [a, b] = i < m * m ? [(i % m) * T, floor(i / m) * T] : mehr[i - m * m];
+        return [ort(a), ort(b), hoch(a, b)];
+      };
+    for (const D of BAUBODEN.becken(paket)) {
+      const [x, y] = [D.map(p => p[0]), D.map(p => p[1])];
+      for (let b = platz(min(...y)); b <= platz(max(...y)); b++)
+        for (let a = platz(min(...x)); a <= platz(max(...x)); a++)
+          LOCH.set(b * n + a, [...(LOCH.get(b * n + a) || []), D]);
+    }
+    function drei(k, ...E) {
+      const L = LOCH.get(k);
+      if (!L) return IX.push(...E);
+      const [A, B, C] = E.map(lage),
+        D = [A, B, C].map(p => p.slice(0, 2)),
+        S = L.reduce((R, Q) => R.flatMap(q => BAUGITTER.ohne(q, Q)), [D]);
+      if (S.length === 1 && S[0] === D) return IX.push(...E);
+      const [ux, uy, vx, vy] = [B[0] - A[0], B[1] - A[1], C[0] - A[0], C[1] - A[1]],
+        det = ux * vy - vx * uy;
+      for (const q of S) {
+        const I = q.map(([x, y]) => {
+          const [dx, dy] = [x - A[0], y - A[1]];
+          return -eck.push([x, y, A[2] + ((dx * vy - vx * dy) * (B[2] - A[2]) + (ux * dy - dx * uy) * (C[2] - A[2])) / det]); // prettier-ignore
+        });
+        for (let i = 1; i < I.length - 1; i++) IX.push(I[0], I[i], I[i + 1]);
+      }
+    }
+    for (let k = 0; k < n * n; k++)
+      if (!fein.has(k))
+        for (let i = 0; i < 6; i += 3) drei(k, G.ix[k * 6 + i], G.ix[k * 6 + i + 1], G.ix[k * 6 + i + 2]);
     for (const [k, H] of fein) {
       const a0 = (k % n) * T,
         b0 = floor(k / n) * T;
@@ -105,10 +141,12 @@ export const BAUBETT = (() => {
       for (let j = 0; j < T; j++)
         for (let i = 0; i < T; i++) {
           const [c, d, a, b] = [punkt(a0 + i, b0 + j), punkt(a0 + i + 1, b0 + j), punkt(a0 + i, b0 + j + 1), punkt(a0 + i + 1, b0 + j + 1)]; // prettier-ignore
-          IX.push(c, d, b, c, b, a);
+          drei(k, c, d, b);
+          drei(k, c, b, a);
         }
     }
-    const N = m * m + mehr.length,
+    const M = m * m + mehr.length,
+      N = M + eck.length,
       pos = new Float32Array(N * 3),
       uv = new Float32Array(N * 2),
       nor = new Float32Array(N * 3);
@@ -122,6 +160,10 @@ export const BAUBETT = (() => {
     mehr.forEach(([i, j], k) => {
       pos.set([ort(i), ort(j), hoch(i, j)], (m * m + k) * 3);
       uv.set([i / nf, j / nf], (m * m + k) * 2);
+    });
+    eck.forEach(([x, y, z], k) => {
+      pos.set([x, y, z], (M + k) * 3);
+      uv.set([(x + halb) / weite, (y + halb) / weite], (M + k) * 2);
     });
     // the normals: of the slope there, taken from the net itself (a square's width on the land, a hand's breadth in the bed)
     const hoehe = (x, y) => {
@@ -155,7 +197,7 @@ export const BAUBETT = (() => {
         l = hypot(zx, zy, 1);
       nor.set([-zx / l, -zy / l, 1 / l], i * 3);
     }
-    return { ...G, pos, uv, nor, ix: new Uint32Array(IX), hoehe, roh };
+    return { ...G, pos, uv, nor, ix: Uint32Array.from(IX, i => (i < 0 ? M - 1 - i : i)), hoehe, roh };
   }
-  return { netz, nass };
+  return { netz, nass, da };
 })();
