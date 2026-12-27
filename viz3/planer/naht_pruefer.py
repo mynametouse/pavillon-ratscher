@@ -134,6 +134,29 @@ export const TOPMAX = '''),
         ('      let n = 0;\n      const t = setInterval(() => {\n        if (!GG.on || ++n > 60) return clearInterval(t);\n',
          "      let n = 0,\n        schon = false;\n      addEventListener('pointerdown', () => (schon = true), { once: true, capture: true });\n      const t = setInterval(() => {\n        if (!GG.on || schon || ++n > 60) return clearInterval(t);\n"),
     ],
+    # „Genießen“ from above: not at the gate, which looks at the street and the wall of the house, but in the garden, with what is planned before one's eyes
+    'gg/gg_geniessen.js': [('      A = GGRUNDREIN.ankommen(W, { weg: HEREIN }),\n      k = A.kam(1),\n      q = GGANSICHT.platz(k.p[0], k.p[1]),\n      p = q && q.ok ? [q.x, q.y] : [k.p[0], k.p[1]],\n', '''      A = window.SITE.start,
+      N = W.dinge.filter(d => !d.heute),
+      c = [0, 1].map(k => N.map(d => (k ? d.y : d.x)).sort((a, b) => a - b)[N.length >> 1]), // the middle of what is planned
+      fern = N.length ? Math.hypot(A.pos[0] - c[0], A.pos[1] - c[1]) : 0,
+      o = fern > 13 ? c.map((v, k) => v + ((A.pos[k] - v) * 9) / fern) : A.pos,
+      q = GGANSICHT.platz(o[0], o[1]),
+      p = q && q.ok ? [q.x, q.y] : o,
+'''), ('yaw: R.blick(p, R.kompass(k.p, k.b), D, zu) };', 'yaw: R.blick(p, N.length ? (Math.atan2(c[0] - p[0], c[1] - p[1]) * 180) / Math.PI : A.yaw, D, zu) };')],
+    # a garage there may be or not, a word about a key nobody has asked for; a group with one table in it
+    'gg/gg_ideen.js': [
+        ("}. ${idee.best && idee.best.garage ? 'Die Platte der Garage bleibt.' : 'Die Garage bleibt auf ihrer Platte.'}`;", '}.`;'),
+        ("'Stichwörter genügen (Sauna, Gemüse, Kinder, wenig Arbeit …) – mit KI-Schlüssel gehen nur der Wunsch und die Namen aus dem Katalog hinaus.'", "'Stichwörter genügen, zum Beispiel: Sauna, Gemüse, Kinder, wenig Arbeit.'"),
+    ],
+    'gg/gg_ordnung.js': [("'ws-packtisch': 'technik/fertigung',", "'ws-packtisch': 'technik/werkstatt',")],
+    # „Winter“ at ten past five showed the dark: who asks for a season and for no hour sees it by day
+    'gg/gg_sonne.js': [('    setzeTag(GPSONNE.naechster(Z.heute.e0 + Math.floor(Z.heute.t / 1440), J.m, J.d));\n    Z.zeit = k;\n', '''    setzeTag(GPSONNE.naechster(Z.heute.e0 + Math.floor(Z.heute.t / 1440), J.m, J.d));
+    const d = new Date(epochTag() * 864e5),
+      L = GPSONNE.lauf({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }),
+      h = (((CLOCK.t % 1440) + 1440) % 1440) / 60;
+    if (!Z.stunde && L.set !== null && L.rise !== null && (h > L.set - 1 || h < L.rise + 1)) setzeStunde(13);
+    Z.zeit = k;
+''')],
     'gbau/gb_modus.js': [
         ('        .filter(d => d && !d.weg && !d.fehlt && d.r)\n', "        .filter(d => d && !d.weg && !d.fehlt && d.r && d.art !== 'haus')\n"),
         # on a phone (the plain interface: modus/modus.js) one sees the whole garden first, the catalogue waits behind its arrow
@@ -183,6 +206,7 @@ SEITE = {
               <dt>Es ruckelt?</dt><dd>„Einstellungen“, „Grafik“: „Qualität“ auf „schnell“ stellen.</dd>
             </dl></div></section>
           <button type="button" class="mtut" id="tutbtn2">"""),
+        ('<span>Spielzeit</span>', '<span>Uhr</span>'),
         ('<section class="msec" aria-label="Steuerung"><h3>Steuerung</h3>', '<section class="msec" aria-label="Zu Fuß"><h3>Zu Fuß</h3>'),
     ],
     # while the garden loads: its own plan (planer/laden.js), not the blurred beginning of a photo of the other garden that never gets sharp; the old bar („Modellansicht“,
