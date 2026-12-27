@@ -27,15 +27,18 @@ async function vomRegal(id) {
     await RAUM.raeum(id);
     RAUM.vor(p);
   }
-  // … and goes back onto the shelf: every quarter of a minute when something is different, and when the page is left
+  // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
+  // come too late, the room is still there and the newer of the two holds (RAUM.vor)
   let stand = p.entwurf ? p.entwurf.stand : 0;
-  const sichere = () => {
+  const sichere = async () => {
     const e = window.PAV_LOADED && RAUM.nach(id);
     if (!e || e.stand === stand) return;
+    const alt = stand;
     stand = e.stand;
-    ABLAGE.schreib({ ...p, entwurf: e });
+    if ((await ABLAGE.schreib({ ...p, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
+    else if (stand === e.stand) stand = alt; // (once more at the next look)
   };
-  setInterval(sichere, 15000);
+  setInterval(sichere, 3000);
   addEventListener('pagehide', sichere);
   document.addEventListener('visibilitychange', () => document.hidden && sichere());
   return p;
