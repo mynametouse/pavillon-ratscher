@@ -34,7 +34,7 @@ Falko, 27.12.2026, 9:35: „Auch Licht bzw. leuchten im dunkeln und beim bauen a
   Schleifbank und Ölplatz 25 cm tiefer. Dazu eine Lampe außen neben dem Tor, auf der Seite, zu der der Flügel nicht läuft. Acht bis neun Leisten und 300 bis 336 W je Halle, eine oder zwei in der Garage bei „Klein anfangen“.
 - **Gerechnet nach der Regel für Arbeitsstätten** (ASR A3.4, Anhang 1, Nr. 23 „Holzbe- und -verarbeitung“): Maschinen 500 lx, Leimen und Hobelbank 300, Gattersäge 200, Schleifen und Lackieren 750. `FLICHT.hell()` sagt für jeden Platz, wie hell es in 90 cm Höhe ist; der Test verlangt überall
   den Wert der Regel. Licht von Wänden und Dach ist nicht mitgerechnet, es wird also eher heller.
-- **Wann sie brennen** (`gg/gg_werk_licht.js` GGWLICHT): nach Sonnenuntergang, solange jemand hineinschaut (Bereich „Werkstatt“, Filme) oder näher als acht Meter ist, danach noch zwanzig Sekunden, wie mit Bewegungsmelder. Die Lichtplatten im Dach leuchten mit. Der Strahler unter
+- **Wann sie brennen** (`gg/gg_werk_licht.js` GGWLICHT): nach Sonnenuntergang, solange jemand hineinschaut (Bereich „Werkstatt“, Filme) oder näher als acht Meter an einer von ihnen ist, danach noch zwanzig Sekunden, wie mit Bewegungsmelder. Alle Leuchten einer Halle hängen an einem Schalter: Wer am Tor ankommt, hat Licht bis nach hinten. Die Lichtplatten im Dach leuchten mit. Der Strahler unter
   dem Unterstand von heute folgt derselben Regel (`WLAMP.S.wach`).
 - **Knopf „Abend“** in der Leiste mit den Ansichten und in jedem Aufbaufilm: derselbe Tag nach Sonnenuntergang, noch einmal gedrückt die Uhrzeit von vorher (`gg/gg_schau_licht.js` GGSLICHT.abend, `heim()` beim Schließen).
 - **Baustrahler:** Wird im Dunkeln gebaut, stehen zwei LED-Fluter auf Stativ neben der Baustelle (`gg/gg_schau_licht_rein.js` GGSLREIN, rein): an zwei gegenüberliegenden Ecken, zwei Meter daneben, auf freiem Boden, nicht im Gebüsch, ohne Haus dazwischen, nicht auf einem Stapel und
@@ -46,7 +46,7 @@ Falko, 27.12.2026, 9:35: „Auch Licht bzw. leuchten im dunkeln und beim bauen a
 Von oben ohne Balken wären die Leuchten im Weg: Ihr Körper wird dann nicht gezeichnet, das Licht bleibt (`koerper()`). Dafür müssen `visible` und die Ebene ihrer Teile aus sein, die Gruppe aber sichtbar bleiben: Eine Lampe, deren Gruppe unsichtbar ist, gibt kein Licht
 (`gg_dinge_schein.js`), und das Bündel der geplanten Dinge fragt nur nach `visible` (`gbau/gb_buendel.js`). Kein neues Shader-Programm für die Dachplatten; die acht bis vierzehn Plätze für kleine Lichter (`core/assets.js` NAHLICHT) reichen, weil Leisten nur brennen, wenn jemand da ist.
 
-Prüfungen: `viz3/test/unit/fert_licht.test.mjs`, `viz3/test/unit/gg_schau_licht.test.mjs`, `viz3/test/natur_werklicht.py` (`halle`, `bau`).
+Prüfungen: `viz3/test/unit/fert_licht.test.mjs`, `viz3/test/unit/gg_schau_licht.test.mjs`, `viz3/test/natur_werklicht.py` (`halle`, `fuss`, `bau`).
 
 ## Ein Werkstattmodus von oben (V52)
 

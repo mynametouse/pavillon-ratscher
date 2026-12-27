@@ -1,13 +1,14 @@
 # V53 (Falko, 27.12.2026, 9:35: „Auch Licht bzw. leuchten im dunkeln und beim bauen am abend wir bisher nicht relevant genutzt“): the workshop and every building site after dark.
 #   halle  the switch „Abend“ in the area „Werkstatt“: every place under its lamp (fert/fert_licht.js), the clear sheets of the roof glow, from above without beams the lamps shine and are not in
 #          the way; the drawing and the power page say so; the lamps are hung in the stage with stove and power; day again when the area is closed
+#   fuss   one's own hall at night, on foot: one switch for all its lamps, as with a motion sensor
 #   bau    whatever is built after dark: two floodlights beside it (gg/gg_schau_licht.js), on free ground, gone by day and at the end; in the garden's own films too
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9331 --serve natur_werklicht[:halle|bau]
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9331 --serve natur_werklicht[:halle|fuss|bau]
 import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
-ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['halle', 'bau']
+ARG = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a] or ['halle', 'fuss', 'bau']
 OUT = lib.out('natur_werklicht')
 ck = lib.Checks('natur_werklicht')
 
@@ -57,6 +58,15 @@ with lib.browser() as b:
         E("GGSCHAU.B.zu(GGSCHAU.B.N - 1); GGSCHAU.B.tf = GGSCHAU.B.D.dauer * 0.8; 0"); steps(10); seite('leuchten-haengen.jpg')
         E("GGSCHAU.ende(); 0"); bis("!GGWB.S.film", 30); klick('#ggwb [data-wba="zu"]'); warte(0.4, 10); r = J(UHR)
         ck('closed, it is the time it was before', not r[1] and abs(r[0] - t0[0]) < 30, json.dumps([t0, r]))
+
+    if 'fuss' in ARG:
+        # ---- one's own hall at night: nobody there, dark; who comes to the gate has light to the far end, and it goes out again behind him ----
+        E("GGWB.oeffne(); 0"); steps(3); zeig('lang', 'schnell'); warte(0.4, 20); klick('#ggwb [data-wba="nimm"]'); warte(0.3, 10); klick('#ggwb [data-wba="zu"]'); warte(0.3, 10); E("GGSLICHT.abend(true); 0"); warte(0.8, 20); leer = J(AN)
+        E("GG.ansicht('fuss'); 0"); steps(6)
+        def hin(x, y, n): E(f"(q => Object.assign(GAME.P, {{ x: q[0], y: q[1], yaw: LAGE.az(180), pitch: 0 }}))(LAGE.nach({x}, {y})); 0"); steps(n); return J(AN)
+        r = [J("GAME.P.mode"), leer, hin(-5, -12, 470), hin(-5, -28.5, 20), hin(-5, -12, 40), hin(-5, -12, 450)]
+        ck('one’s own hall at night: dark, all nine on when one comes to the gate, still on when one goes, dark again after twenty seconds', r == ['walk', 0, 0, 9, 9, 0], json.dumps(r))
+        t = E("document.body.innerText"); ck('nobody speaks of lamps in a pavilion that does not stand', 'Im Pavillon gehen die Lampen an' not in t)
 
     if 'bau' in ARG:
         # ---- the hall is built in the evening ----

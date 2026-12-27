@@ -2,6 +2,7 @@
 # (gg_schau), die Fertigung, Lampen drinnen und draußen, „Was ist neu?“, das Mitbauen
 natur_werklicht:halle
 natur_werklicht:bau
+natur_werklicht:fuss
 natur_werk
 natur_vor
 natur_werkstatt

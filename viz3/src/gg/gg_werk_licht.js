@@ -23,13 +23,29 @@ export const GGWLICHT = (() => {
     return !!((w.GGWB && w.GGWB.an) || (w.GGFBLOCK && w.GGFBLOCK.S.an) || (w.GGFRAESE && w.GGFRAESE.S.an) || (w.GGRUNDGANG && w.GGRUNDGANG.an && w.GGRUNDGANG.werk)); // prettier-ignore
   }
   const istLeiste = it => it.typ === 'ding' && !!it.o && (it.o.moebel || []).some(m => m.d === 'ledleiste');
-  const LETZT = new Map(); // thing → when somebody was last near it
+  // lamps less than six metres from each other hang on one switch: who comes in at the gate has light to the far end
+  let KREIS = new Map(); // thing → the first one of its circuit
+  function kreise(L) {
+    KREIS = new Map();
+    for (const a of L) {
+      if (KREIS.has(a.id)) continue;
+      KREIS.set(a.id, a.id);
+      const offen = [a];
+      while (offen.length) {
+        const q = offen.pop();
+        for (const b of L)
+          if (!KREIS.has(b.id) && Math.hypot(b.x - q.x, b.y - q.y) < 6) {
+            KREIS.set(b.id, a.id);
+            offen.push(b);
+          }
+      }
+    }
+  }
+  const LETZT = new Map(); // circuit → when somebody was last near one of its lamps
   let uhr = 0;
   function soll(it) {
     if (!ABEND.drin) return false;
-    if (schaut()) return true;
-    if (P.mode === 'walk' && P.feet < 6 && Math.hypot(P.x - it.x, P.y - it.y) < NAH) LETZT.set(it.id, uhr);
-    return uhr - (LETZT.get(it.id) ?? -99) < 20;
+    return schaut() || uhr - (LETZT.get(KREIS.get(it.id)) ?? -99) < 20;
   }
   GGNUTZEN.arbeitslicht(soll);
   // looked at from above, without beams, the batten itself is not drawn, but it shines (a thing whose group is out of sight gives no light: gg/gg_dinge_schein.js) – so its single parts are
@@ -134,15 +150,16 @@ export const GGWLICHT = (() => {
       }
       return N;
     };
-    for (const e of L)
-      if (istLeiste(e.it)) {
-        draht(e, daecher);
-        koerper(e, !(window.GGWOBEN && window.GGWOBEN.ohneBalken));
-      }
+    const leisten = L.filter(e => istLeiste(e.it));
+    kreise(leisten.map(e => e.it));
+    if (P.mode === 'walk' && P.feet < 6) for (const { it } of leisten) if (Math.hypot(P.x - it.x, P.y - it.y) < NAH) LETZT.set(KREIS.get(it.id), uhr); // prettier-ignore
+    for (const e of leisten) {
+      draht(e, daecher);
+      koerper(e, !(window.GGWOBEN && window.GGWOBEN.ohneBalken));
+    }
     let k = 0;
     if (ABEND.drin) {
-      const leisten = L.filter(e => istLeiste(e.it) && soll(e.it));
-      S.an = leisten.length > 0;
+      S.an = leisten.some(e => soll(e.it));
       if (S.an) k = ABEND.haus;
     } else S.an = false;
     if (k === 0 && S.k === 0) return;
