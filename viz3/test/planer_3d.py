@@ -30,6 +30,9 @@ with lib.browser() as b:
         pg.evaluate("GAME.go('garten')"); pg.wait_for_timeout(1200); pg.screenshot(path=os.path.join(OUT, name + '-fuss.png'))
         fuss = pg.evaluate("(P => ({ x: P.x, y: P.y, z: P.feet, soll: KERN.ground(P.x, P.y) }))(GAME.P)")
         ck(f'{name}: on foot one stands on the ground of the packet', abs(fuss['z'] - fuss['soll']) < 0.05, json.dumps(fuss))
+        # what is written on the plan: this garden's own houses, nobody's name from elsewhere
+        pg.evaluate("GBAU.view('plan')"); pg.wait_for_timeout(700); schild = pg.evaluate("[...document.querySelectorAll('#topsvg text')].map(e => e.textContent)"); pg.evaluate("GBAU.view('3d')")
+        ck(f'{name}: the plan names the houses of this garden only', any(s in ('Haus', 'Schuppen', 'Garage') for s in schild) and not set(schild) & {'Hubert', 'Ronald', 'Pavillon', 'Platte'} and ('Garage' in schild) == ('garage' in json.dumps(paket['bestand'])), json.dumps(schild, ensure_ascii=False)[:300])
         # the houses: one group of its own for each, those round about together; nobody walks through a wall
         soll = sorted(d['id'] for d in paket['bestand'] if d['typ'] in ('haus', 'mauer'))
         ck(f'{name}: every house and every wall of the packet stands there', pg.evaluate("window.HAEUSER ? [...HAEUSER.dinge.keys()].sort() : []") == soll, json.dumps(soll))
@@ -48,6 +51,8 @@ with lib.browser() as b:
         wo = pg.evaluate("[GAME.P.x, GAME.P.y, document.body.dataset.ggg || document.body.dataset.gggenuss || '']"); A = pg.evaluate('SITE.ankunft && SITE.ankunft.tor') or [1e6, 1e6]
         ck(f'{name}: „Genießen“ begins behind the gate', ((wo[0] - A[0]) ** 2 + (wo[1] - A[1]) ** 2) ** 0.5 < 14, json.dumps([wo, A]))
         pg.screenshot(path=os.path.join(OUT, name + '-genuss.png'))
+        if name == 'hang':
+            m = pg.evaluate('perfTest()'); print(m); ck('the performance test measures this garden: its views, how long and how much was loaded', all(w in m for w in ('Vogelblick', 'Zu Fuß', 'Plan ', 'Geladen in', 'MB')) and 'Ratscher' not in m, m[:300])
         ck(f'{name}: the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0, pg.evaluate('JSON.stringify(GP_WACHE.verstoesse)')[:300])
         lager = pg.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('gp-')))")
         ck(f'{name}: only the planner\'s own names in the store', lager == '[["pav-probe","Ratscher"]]', lager[:300])

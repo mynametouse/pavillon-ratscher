@@ -5,6 +5,7 @@ import { GRUND } from '../src/grund/grund_schema.js';
 import { ortVon } from '../src/grund/grund_ort.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
+import { TEILFENSTER } from '../src/grund/ablage/teilen_fenster.js';
 import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
 const zeige = s => {
@@ -14,6 +15,12 @@ const zeige = s => {
   l.textContent = s;
 };
 window.PAV_T0 = performance.now();
+// (how long it took, for the performance test: naht.py render/perf.js)
+const uhr = setInterval(() => {
+  if (!window.PAV_LOADED) return;
+  window.PLANER_LADEZEIT = performance.now();
+  clearInterval(uhr);
+}, 100);
 window.addEventListener('error', e => {
   if (window.PAV_LOADED || /ResizeObserver|^Script error/i.test(e.message || '')) return;
   zeige('Der Garten konnte nicht geladen werden (' + (e.message || 'Fehler') + ').');
@@ -27,6 +34,8 @@ async function vomRegal(id) {
     await RAUM.raeum(id);
     RAUM.vor(p);
   }
+  // „Teilen“ (src/grund/ersatz/gg/gg_teilen.js, world/siteplan.js): the garden as it is at that moment
+  window.PLANER_TEILEN = () => TEILFENSTER.zeig({ ...p, entwurf: RAUM.nach(id) || p.entwurf });
   // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
   // come too late, the room is still there and the newer of the two holds (RAUM.vor)
   let stand = p.entwurf ? p.entwurf.stand : 0;

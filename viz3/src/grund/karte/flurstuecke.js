@@ -253,6 +253,7 @@ export const FLUR = (() => {
       },
     };
   }
-  const quelle = land => L[land] && { was: 'Flurstücke (ALKIS)', von: L[land].von, lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
+  // (for the packet: the licences want it said that the data was worked on – turned into metres, joined, dragged)
+  const quelle = land => L[land] && { was: 'Flurstücke (ALKIS)', von: L[land].von + ' (Daten bearbeitet)', lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
   return { LAND: L, adresse, lies, nummerAus, teilBei, sammler, quelle, MAX };
 })();
