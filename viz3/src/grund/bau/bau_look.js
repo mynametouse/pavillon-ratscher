@@ -7,7 +7,8 @@
 //       giebel: null | { stoff, farbe }: the gable above the eaves, faschen: null | colour, sprossen: 0 none, 1 a cross, 2 two bars, alter: 'alt' | 'neu', rollladen, bank: colour of the
 //       window sills, tor: colour of a gate, eck: null | colour of the corner boards, fachwerk: null | { farbe, ab: 0 from the ground, 1 from the first floor } }
 //   colours are linear [r, g, b] as they shall be seen in white light (the materials take the mean of their picture out, bau_wand.js)
-//   BAULOOK.art(haus) → 'wohnhaus' | 'mehrfamilienhaus' | 'garage' | 'schuppen' | 'scheune' | 'gewerbe' | 'oeffentlich' | 'kirche' | 'gewaechshaus'
+//   BAULOOK.art(haus) → 'wohnhaus' | 'mehrfamilienhaus' | 'garage' | 'schuppen' | 'scheune' | 'gewerbe' | 'oeffentlich' | 'kirche' | 'gewaechshaus' | 'technik' (a hut of the power or
+//     water works) | 'dach' (a roof on posts, open all round)
 //   BAULOOK.zufall(saat) → () → 0 … 1, always the same row     BAULOOK.saat(haus)
 // The colours of plaster, boards and sheet are those of today's village (world/village.js: PASTEL, BOARDS, SHEET).
 import { BAUNETZ } from './bau_netz.js';
@@ -93,14 +94,20 @@ export const BAULOOK = (() => {
 
   // ---------------- what kind of house: the words and codes of the official data (ALKIS 31001_…) and of OpenStreetMap, else the size ----------------
   const ART = [
+    [/(ü|ue)berdach|carport|unterstand|canopy|\broof\b/, 'dach'],
+    [/parkhaus|parkdeck|tiefgarage/, 'gewerbe'],
     [/gew(ä|ae)chshaus|treibhaus|greenhouse|glasshouse|274\d/, 'gewaechshaus'],
     [/garage|carport|parken|parkhaus|246\d/, 'garage'],
-    [/schuppen|gartenhaus|gartenhütte|laube|geräte|wochenend|shed|\bhut\b|cabin|2723|131[23]/, 'schuppen'],
+    [/schuppen|gartenhaus|gartenhütte|h(ü|ue)tte|laube|geräte|wochenend|shed|\bhut\b|cabin|2723|131[23]/, 'schuppen'],
+    [/technik|trafo|umspann|pumpwerk|transformer|substation|\bservice\b/, 'technik'],
     [/kirche|kapelle|gottes|religi|church|chapel|304\d/, 'kirche'],
     [/scheune|stall|landwirt|land- und forst|forstwirt|barn|stable|cowshed|farm_auxiliary|sty\b|27\d\d/, 'scheune'],
     [/mehrfamilien|geschosswohn|wohnblock|wohnheim|apartments|dormitory|1020/, 'mehrfamilienhaus'],
-    [/wohn|house|detached|residential|terrace|bungalow|\bfarm\b|1[012]\d\d/, 'wohnhaus'],
-    [/schule|kinder|bildung|verwaltung|büro|rathaus|öffentlich|kranken|sozial|kultur|feuerwehr|school|office|civic|public|hospital|3[0-3]\d\d/, 'oeffentlich'], // prettier-ignore
+    [
+      /wohn|bauernhaus|forsthaus|ferienhaus|gasthaus|house|detached|residential|terrace|bungalow|\bfarm\b|1[012]\d\d/,
+      'wohnhaus',
+    ],
+    [/schule|kinder|bildung|verwaltung|büro|buero$|rathaus|(ö|oe)ffentlich|kranken|klinik|sozial|kultur|feuerwehr|bahnhof|schwimm|sporthalle|schloss|burg|turm|school|office|civic|public|hospital|3[0-3]\d\d/, 'oeffentlich'], // prettier-ignore
     [/gewerbe|wirtschaft|industrie|halle|lager|werkstatt|handel|geschäft|fabrik|industrial|warehouse|retail|commercial|2\d{3}/, 'gewerbe'], // prettier-ignore
   ];
   function art(d) {
@@ -121,6 +128,13 @@ export const BAULOOK = (() => {
       else if (F > 520 || (F > 260 && t < 3.6 && d.dach === 'flach')) a = 'gewerbe';
       else a = 'wohnhaus';
     }
+    // (many a list calls everything beside the house a building for trade and industry)
+    const klein = F < 14 || (F < 30 && t < 2.45) ? 'schuppen' : F < 48 && t < 3.3 ? 'garage' : F < 130 && d.first - t > 1.5 ? 'scheune' : ''; // prettier-ignore
+    if (a === 'gewerbe' && F < 130 && klein) a = klein;
+    if (/^laden|^tankstelle/.test(w)) a = w[0] === 't' && t > 3.9 ? 'dach' : F > 260 ? 'gewerbe' : 'wohnhaus';
+    if (a === 'schuppen' && F > 95) a = 'scheune';
+    if (a === 'scheune' && F < 20 && t < 3) a = 'schuppen';
+    if (a === 'technik' && F > 120) a = 'gewerbe';
     if (a === 'wohnhaus' && F < 16 && t < 3) a = 'schuppen';
     if (a === 'wohnhaus' && ((t > 8.2 && F > 150) || (t > 5.2 && F > 330))) a = 'mehrfamilienhaus';
     return a;
@@ -215,6 +229,22 @@ export const BAULOOK = (() => {
       L.fenster = { b: 0.8, h: 0.6, bruestung: 1.35, achse: 3 };
       L.ueberstand = [0.25, 0.15];
       if (d.dach === 'flach') L.dach = { stoff: 'bitumen', farbe: f('#5d5c5a') };
+    } else if (a === 'technik') {
+      L.wand = { stoff: 'putz', farbe: eins(HELL, r[2]).map(v => v * 0.9) };
+      L.sockel = { stoff: 'putz', farbe: f('#83817c'), hoehe: 0.3 };
+      L.eg = 0.12;
+      L.kamin = false;
+      L.tuer = L.tor = f(r[8] < 0.5 ? '#6b7278' : '#4a5a4e');
+      L.ueberstand = [0.2, 0.12];
+      if (d.dach === 'flach') L.dach = { stoff: 'bitumen', farbe: f('#5d5c5a') };
+    } else if (a === 'dach') {
+      L.wand = r[1] < 0.75 ? { stoff: 'holz', farbe: eins(BRETT, r[2]) } : { stoff: 'lack', farbe: f('#9a9ea0') };
+      if (/^tankstelle/i.test(d.funktion || '')) L.wand = { stoff: 'lack', farbe: f('#c9cbca') };
+      L.sockel.hoehe = L.eg = 0;
+      L.kamin = false;
+      L.holz = L.wand.farbe.map(v => v * 0.9);
+      L.ueberstand = [0.3, 0.2];
+      if (d.dach === 'flach' || !steil) L.dach = { stoff: 'bitumen', farbe: f('#5d5c5a') };
     } else if (a === 'schuppen') {
       L.wand = r[1] < 0.86 ? { stoff: 'holz', farbe: eins(BRETT, r[2]) } : L.wand;
       L.eck = L.wand.stoff === 'holz' ? L.wand.farbe.map(v => Math.min(0.8, v * (r[3] < 0.5 ? 0.7 : 1.5))) : null;
@@ -259,6 +289,7 @@ export const BAULOOK = (() => {
       L.geschoss = 3.4;
       L.eg = L.sockel.hoehe = 0.45;
       if (r[11] < G.klinker) L.wand = { stoff: 'klinker', farbe: eins(KLINKER, r[12]) };
+      if (/burg|turm/i.test(d.funktion || '')) L.wand = { stoff: 'stein', farbe: f('#a3957c') };
       L.laeden = null;
     } else if (a === 'kirche') {
       L.wand = r[11] < G.klinker * 1.2 ? { stoff: 'klinker', farbe: eins(KLINKER, r[12]) } : { stoff: 'putz', farbe: PASTEL[9] }; // prettier-ignore

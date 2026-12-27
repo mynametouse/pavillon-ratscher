@@ -18,7 +18,8 @@ import { HAUSREIN } from './haus_rein.js';
 export const HAEUSER = (() => {
   const P = window.GRUNDSTUECK,
     S = BAUFEST.stoffe({ THREE, basis: BASE, nachher: m => patchSV(m) }),
-    B = BAUFEST.baue(P, { THREE, S, hoehe: GELAENDE.hoehe, nur: ['haus', 'mauer'] }),
+    tor = window.SITE.ankunft && window.SITE.ankunft.tor,
+    B = BAUFEST.baue(P, { THREE, S, hoehe: GELAENDE.hoehe, nur: ['haus', 'mauer'], oeffnungen: tor ? [[...tor, 1.2]] : [] }), // prettier-ignore
     boden = q => GELAENDE.hoehe(q[0], q[1]);
   scene.add(B.gruppe);
   S.fertig().then(() => markDirty(true));
@@ -65,7 +66,8 @@ export const HAEUSER = (() => {
     });
   }
   for (const d of P.bestand)
-    if (d.typ === 'mauer') COL.push(...HAUSREIN.mauer(d.linie, d.breite || 0.3, boden, d.hoehe || 1));
+    if (d.typ === 'mauer')
+      for (const L of B.stuecke(d)) COL.push(...HAUSREIN.mauer(L, d.breite || 0.3, boden, d.hoehe || 1));
   rebuildGrids();
   // in the evening the lamps behind the windows
   let alt = -1,

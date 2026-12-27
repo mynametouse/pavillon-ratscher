@@ -1,4 +1,4 @@
-# the aerial photo in the 3D garden of any property („Vergleichen: Luftbild“, gg/gg_luftbild.js through planer/naht.py, src/grund/welt/luftbild.js): a property of one's own from the made-up map,
+# the aerial photo in the 3D garden of any property („Vergleichen: Luftbild“, gg/gg_luftbild.js through planer/naht_karte.py, src/grund/welt/luftbild.js): a property of one's own from the made-up map,
 # opened in 3D. The photo is asked for when it is wanted and not before; it lies where it belongs, its source beside it; the border is put right against it and stays so; no photo: a sentence.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_karte_3d       (needs the website's files in viz3/dist)
 import sys, os, json, urllib.parse

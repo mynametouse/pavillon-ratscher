@@ -2,7 +2,7 @@
 // Boxes for the list of colliders (core/geo.js COL, game/walkable.js collide): [x0, x1, y0, y1, z0, z1, what, from phase, until phase, { cx, cy, c, s }] – each in a frame
 // of its own, turned about its middle.
 //   HAUSREIN.waende(foot, z0, z1)                 one per side of the footprint, either way round
-//   HAUSREIN.mauer(line, width, boden, height)    one per piece of a wall that follows the ground; boden([x, y]) → its height
+//   HAUSREIN.mauer(line, width, boden, height, what)   one per piece of a wall (a hedge, a fence) that follows the ground; boden([x, y]) → its height
 //   HAUSREIN.umfasst(foot) → { c, az, hx, hy }    the box round a footprint, along its longest wall (core/geo.js rectCorners): what one takes hold of to move the house
 export const HAUSREIN = (() => {
   const DICK = 0.16, // half a house wall and a bit, so that a shoulder does not stick in it
@@ -13,10 +13,10 @@ export const HAUSREIN = (() => {
     return [-l / 2 - ENDE, l / 2 + ENDE, -halb, halb, z0, z1, was, null, null, dreh];
   }
   const waende = (F, z0, z1) => F.map((a, i) => kasten(a, F[(i + 1) % F.length], DICK, z0, z1, 'haus'));
-  const mauer = (L, breite, boden, hoehe) =>
+  const mauer = (L, breite, boden, hoehe, was = 'mauer') =>
     L.slice(1).map((b, i) => {
       const z = [boden(L[i]), boden(b)];
-      return kasten(L[i], b, breite / 2, Math.min(...z) - 0.3, Math.max(...z) + hoehe, 'mauer');
+      return kasten(L[i], b, breite / 2, Math.min(...z) - 0.3, Math.max(...z) + hoehe, was);
     });
   function umfasst(F) {
     let l = 0,

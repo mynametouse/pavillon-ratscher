@@ -10,7 +10,11 @@ stands here – and when a file of the other garden changes under a patch, the p
   SEITE  the same for the page (viz3/shell/*.html)
   WORTE  [(files, regular expression, what stands there instead) …]   words of the other garden in the sentences of the kept modules
   LAZY   programs beside the page (viz3/src/lazy/): bundled from the same copy into …/planer/lazy/
+
+A package that needs places of its own (docs/planer/AUFTRAEGE.md) keeps them in a file beside this one, naht_<package>.py, with the same names; they are added at the end.
 """
+import glob, importlib.util, os
+
 RAUS = [
     # the village, the town, the road, the games: not of any garden
     r'(fert|zombie|grenzland|strategie|zukunft|verkehr|world|welt|laeden|dorf|einkauf|drinnen|strassen|bus|amt|schleusingen|schleusingen-ansicht|handy|haeuser|dinge)/',
@@ -21,8 +25,8 @@ RAUS = [
     # today's things of the other garden, built by hand
     r'garden/(details_|carport|holzhaus|greenhouse|bungalow|washhouse|stil|atelier|places|stream|workshop|garage|nachbarn_echt|hof_|ronald|baum_jung|heute_moebel)',
     r'garden/(garten_heute|dorf_jahr|dinge_jahr|boden_alt)',
-    # proposals drawn for that one garden
-    r'gg/gg_vor\.js', r'gbau/gb_vor(_daten)?\.js',
+    # proposals drawn for that one garden, and its aerial photo under the plan
+    r'gg/gg_(vor|luftbild)\.js', r'gbau/gb_vor(_daten)?\.js',
 ]
 BLEIBT = [
     r'pavilion/house_base\.js', r'npc/npc_real\.js', r'werk/mod_', r'gg/gg_werkzeug\.js', r'world/siteplan\.js',
@@ -33,15 +37,49 @@ DAZU = {
     'grund/welt/boden_bild.js': 'grund/welt/gelaende.js',
     'grund/welt/wuchs.js': 'grund/welt/boden_bild.js',
     'grund/welt/haeuser.js': 'time/abend.js',
-    'grund/welt/luftbild.js': 'grund/welt/haeuser.js',
+    'grund/welt/linien.js': 'grund/welt/haeuser.js',
+    'grund/welt/bilder.js': 'boot/report.js',
 }
 TEXT = {
     # a frame of its own between the drawing and the garden is a matter of the other garden: here world = garden (metres east and north of the packet's place)
     'core/gartenrahmen.js': [("an = wahl ? wahl === 'echt' : normal;", 'an = false;')],
+    # the photos of a material wait until something made of it is seen (grund/welt/bilder.js); what is drawn into canvases and what shaders take by themselves comes at once
+    'core/assets.js': [
+        ('export function texFile(file, srgb, img) {\n', 'export const VORRAT = new Set(); // photos that wait: { tex, hol(manager) }\nexport function texFile(file, srgb, img, spaeter) {\n'),
+        ('  if (texCache[key]) return texCache[key];\n', '  if (texCache[key]) {\n    if (!spaeter && texCache[key].hol) texCache[key].hol();\n    return texCache[key];\n  }\n'),
+        ('  } else rec.tex = TXL.load(BASE + file, done, undefined, fail);\n', '''  } else if (spaeter) {
+    rec.tex = new THREE.Texture();
+    VORRAT.add(rec);
+    rec.hol = (manager = LM) => {
+      rec.hol = null;
+      VORRAT.delete(rec);
+      return new Promise(fertig =>
+        new THREE.ImageLoader(manager).setCrossOrigin('anonymous').load(
+          BASE + file,
+          im => {
+            rec.tex.image = im;
+            rec.tex.needsUpdate = true;
+            done();
+            fertig();
+          },
+          undefined,
+          () => (fail(), fertig())
+        )
+      );
+    };
+  } else rec.tex = TXL.load(BASE + file, done, undefined, fail);
+'''),
+        ('export function texUse(file, srgb, rep, rot = 0) {\n  const rec = texFile(file, srgb);\n', 'export function texUse(file, srgb, rep, rot = 0, spaeter = false) {\n  const rec = texFile(file, srgb, false, spaeter);\n'),
+        ("true, rep, rot),\n    n = texUse(", "true, rep, rot, true),\n    n = texUse("),
+        ("|| 'jpg'}`, false, rep, rot),\n    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot);", "|| 'jpg'}`, false, rep, rot, true),\n    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot, true);"),
+    ],
     # the fences of today are those of the packet
     'garden/fences.js': [
         ('export const FENCE_DEFAULT = (() => {', 'export const FENCES_DEFAULT = ', 'export const FENCE_SUED = null;\n'),
         ('[FENCE_DEFAULT, FENCE_SUED].filter(Boolean);', 'window.SITE.zaeune.map(f => ({ ...f, builtin: true }));'),
+        # the list and what works on it stay (plan, ideas, photo); what stands there is built by grund/welt/linien.js
+        ('  const posts = [],\n    boxes = [],\n    postMat', '  FENCES.push(f);\n  return f;', '  if (window.LINIEN) LINIEN.zaun(f);\n'),
+        ('  scene.remove(f.group);\n  f.group.traverse', '  scene.remove(f.group);\n  if (window.LINIEN) LINIEN.zaunWeg(f);\n  f.group.traverse'),
     ],
     # the places to jump to: the model from outside, the plan, the garden (from where the packet has its longest view); none in a pavilion
     'game/player.js': [
@@ -125,25 +163,11 @@ for (const [k, v] of Object.entries({
         ('z: -0.078 * s,', 'z: GELAENDE.hoehe(x, y) - 0.078 * s,'),
         ('if (KIND_OF[t[4]]) return addTreeInst(KIND_OF[t[4]], x, y, h, r, t[5], i);', 'if (KIND_OF[t[4]] || TREES[t[4]]) return addTreeInst(KIND_OF[t[4]] || t[4], x, y, h, r, t[5], i);'),
         ('function hedges() {\n  bankBushes();', '// distant ring: cheap crown blobs', """function hedges() {
-  // a hedge of the packet: a shrub every 80 cm to 1.2 m along its line, as high and as wide as it is
+  // the shrubs of the packet (its hedges: grund/welt/linien.js)
   const P = window.GRUNDSTUECK,
     L = [...P.bestand, ...((P.umgebung && P.umgebung.linien) || [])];
   for (const d of L) {
     if (d.typ === 'strauch') strauch(rnd(), d.x, d.y, d.hoehe || Math.max(0.8, d.krone * 0.9), d.krone / 2);
-    if (d.typ !== 'hecke') continue;
-    const h = d.hoehe || 1.6,
-      b = (d.breite || 0.9) / 2,
-      weit = Math.max(0.8, Math.min(1.3, b * 1.6));
-    for (let i = 1; i < d.linie.length; i++) {
-      const [a, e] = [d.linie[i - 1], d.linie[i]],
-        l = Math.hypot(e[0] - a[0], e[1] - a[1]),
-        n = Math.max(1, Math.round(l / weit));
-      for (let k = 0; k < n; k++) {
-        const t = (k + 0.5) / n;
-        strauch(rnd(), a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t, h * rr(0.94, 1.04), Math.max(b, weit * 0.62));
-        HEC++;
-      }
-    }
   }
   window.HECKEN = { vor: HEC, nach: HEC, fill: 0 };
 }
@@ -236,8 +260,6 @@ for (const [k, v] of Object.entries({
         ('title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;', 'title="Zurück zu deinen Gärten – das Geplante ist gesichert">Meine Gärten</button>`;'),
         ("else if (a === 'ende') GBAU.exit();", "else if (a === 'ende') location.href = './';"),
         ('title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)"', 'title="Menü: Meine Gärten, Einstellungen, Hilfe (Esc)"'),
-        # a house of the packet is a thing of today (grund/welt/haeuser.js): chosen like one, it can be moved
-        ("      if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);", "      if (b) waehle(window.HEUTE.has(b.key) ? 'heute' : 'bestand', b.key);"),
     ],
     # one welcome, with what every garden can do; no news from the workshop
     'gg/gg_neu.js': [
@@ -271,59 +293,6 @@ for (const [k, v] of Object.entries({
     'gg/gg_fertig.js': [
         # (what a garden costs is said once it has been drawn for this plot)
         ('      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : g.etwa;\n', '      [preis, licht] = da ? [da.idee.kosten.alles, GBIDBLICK.lichter(da.idee)] : [];\n    if (!da) return g.kurz;\n'),
-    ],
-    # „Vergleichen: Luftbild“: the photo of this property from its state's service, once it is asked for (grund/welt/luftbild.js), and what of the packet lies in the picture
-    'gg/gg_luftbild.js': [
-        ("import { GGORD } from './gg_ordnung.js';\n", "import { GGORD } from './gg_ordnung.js';\nimport { LUFTWELT } from '../grund/welt/luftbild.js';\n"),
-        ('  const X0 = -64,\n    X1 = 64,\n    Y0 = -60,\n    Y1 = 68;\n', '  const { x0: X0, x1: X1, y0: Y0, y1: Y1 } = LUFTWELT.kasten;\n'),
-        ("    el.onload = () => {\n      U.da = true;\n      neuZeichnen();\n    };\n    el.src = BASE + 'luftbild/garten.jpg';\n", ''),
-        ('    else stage.appendChild(el);\n    U.bild = el;\n    return el;\n  }\n', '''    else stage.appendChild(el);
-    U.bild = el;
-    holeFoto();
-    return el;
-  }
-  function holeFoto() {
-    LUFTWELT.lade(U.bild, da => {
-      U.da = da;
-      if (!da && U.bild) U.bild.style.display = 'none';
-      panel();
-      neuZeichnen();
-      const G = rahmen();
-      if (da && G && G.neu) G.neu();
-    });
-  }
-'''),
-        ('  function linien() {\n', '  const punkte = (L, pr) =>', '  const linien = () => LUFTWELT.linien;\n'),
-        ("    for (const l of Z.bach) zug(l, 'gg-luft-bach');\n", "    for (const l of Z.bach) zug(l, 'gg-luft-bach');\n    for (const H of Z.nb) poly(H, 'gg-luft-nb');\n"),
-        ("    poly(rectCorners(LAGE.kasten([0, 4, 0, 4])), 'gg-luft-haus');\n", "    for (const H of LUFTWELT.haeuser()) poly(H, 'gg-luft-haus');\n"),
-        ("      if (!d.weg && !d.fest) poly(", "      if (!d.weg && !d.fest && d.art !== 'haus') poly("),
-        ('  function garagenWort(gp) {\n', '  const ECKEN = {', '  function garagenWort() {}\n'),
-        ("        if (a === 'lage') lage();\n", "        if (a === 'nochmal') holeFoto();\n"),
-        ('      key = [LAGE.an, U.was,', '      key = [LUFTWELT.nr, U.was,'),
-        ("'Die Grenze, wie sie nach Luftbild und Zeichnung vorgegeben ist'", "'Die Grenze, wie du sie auf der Karte festgelegt hast'"),
-        ('<label class="gg-luft-regler" title=', '<div class="gg-luft-was"', '${LUFTWELT.regler(U.mix)}` +\n      `'),
-        ('      (LAGE.an\n        ? `', "      '</div>' +\n", '      LUFTWELT.quellzeile() +\n'),
-        ('    if (x - w / 2 < X0 ||', '    if (!LUFTWELT.url || x - w / 2 < X0 ||'),
-        # (the whole border on the shelf's cards, of a long and narrow property, too)
-        ('      w0 = zaun ? 30 : Math.min(X1 - X0,', "      f = v => v.toFixed(2),\n      art = zaun", '''      breit = k => 1.25 * (Math.max(...P.map(p => p[k])) - Math.min(...P.map(p => p[k]))),
-      w0 = zaun ? 30 : Math.max(breit(0), breit(1) / 0.62),
-      h = w0 * 0.62,
-      drin = (m, a, b, s) => (s > b - a ? (a + b) / 2 : Math.min(Math.max(m, a + s / 2), b - s / 2)),
-      x = drin(mitte(0), X0, X1, w0),
-      y = drin(mitte(1), Y0, Y1, h),
-'''),
-        ('<image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/><polygon', '${LUFTWELT.grund()}<polygon'),
-        ('<image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/>${L.map(', '${LUFTWELT.grund()}${L.map('),
-    ],
-    # (a property may be longer than the other garden)
-    'garden/site_lage.js': [('      P.length <= 200 &&\n', '      P.length <= 2000 &&\n'), ('Math.abs(v) < 150)', 'Math.abs(v) < 1500)')],
-    'gg/gg_bibliothek.js': [
-        # the houses of the packet are things of today (grund/welt/haeuser.js): one card each, those next door none
-        ('        if (seen.has(b.key)) continue;\n', '        if (seen.has(b.key) || b.nachbar || window.HEUTE.has(b.key)) continue;\n'),
-        ("gruppe: nb ? 'Nachbarn' : 'Kleines von heute',", "gruppe: nb ? 'Nachbarn' : d.art === 'haus' ? 'Gebäude' : 'Kleines von heute',"),
-        ('<img src="${esc(BASE)}luftbild/garten.jpg" alt="" loading="lazy" decoding="async">', '''${window.GGLUFT.linienBild('grenze').replace('<svg ', '<svg style="display:block;width:100%;height:96px" ')}'''),
-        ("          bild: BASE + 'luftbild/garten.jpg',\n          zeile: 'auf dem Luftbild',", "          bild: window.GGLUFT.linienBild('baum'),\n          zeile: 'auf dem Luftbild',"),
-        ("window.GGLUFT.linienBild(was) || BASE + 'luftbild/garten.jpg'", "window.GGLUFT.linienBild(was) || window.GGLUFT.linienBild('grenze')"),
     ],
     'gbau/gb_ideen.js': [
         ("      ['bungalow', 'am Bungalow'],\n", '    ];\n    const used', "      ...(L.site.buildings || []).map(b => [b.key, (b.g === 'f' ? 'an der ' : 'am ') + b.name]),\n"),
@@ -362,3 +331,12 @@ WORTE = [
     ('gg/gg_fertig.js', r'title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben\. ', 'title="'),
 ]
 LAZY = ['entwurf', 'stauden', 'roboter']
+
+# the packages' own lists, after these and in the order of their names
+for _p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'naht_*.py'))):
+    _s = importlib.util.spec_from_file_location(os.path.basename(_p)[:-3], _p); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
+    for _n in ('RAUS', 'BLEIBT', 'SEITE_OHNE', 'WORTE', 'LAZY'): globals()[_n].extend(getattr(_m, _n, []))
+    for _n in ('TEXT', 'SEITE'):
+        for _f, _l in getattr(_m, _n, {}).items(): globals()[_n].setdefault(_f, []).extend(_l)
+    for _f, _nach in getattr(_m, 'DAZU', {}).items():
+        if DAZU.setdefault(_f, _nach) != _nach: raise SystemExit(f'{_s.name}.py: {_f} comes after {DAZU[_f]} already')

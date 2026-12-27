@@ -1,6 +1,6 @@
 // ===================== planer: the aerial photo under the plan of any property (LUFTWELT) =====================
 // „Vergleichen: Luftbild“ (gg/gg_luftbild.js) lays the photo of the other garden under the plan; here it is the photo of this property, from its state's service (grund/karte/luftbild.js) –
-// asked for when somebody wants to see it, never before. When none comes a sentence says so, and what stands can be put right on the plan all the same. (planer/naht.py: where it is asked)
+// asked for when somebody wants to see it, never before. When none comes a sentence says so, and what stands can be put right on the plan all the same. (planer/naht_karte.py: where it is asked)
 //   LUFTWELT.kasten   { x0, x1, y0, y1 } the piece of the ground, metres        .linien   what of the packet is drawn over it (luftbild_rein.js)        .haeuser()   the outlines of
 //                     its houses where they stand now
 //   LUFTWELT.lade(img, fertig)   the photo into an <img>; fertig(true | false) when it is there or none comes, false once at the beginning
