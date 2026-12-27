@@ -117,22 +117,10 @@ satz('gplan/gplan_shop.js',
 AMT = 'das Bauamt des Landkreises Hildburghausen'
 for d in ('gbau/gb_modus.js', 'gg/gg_rahmen.js', 'gg/gg_gartenplan.js'): satz(d, (AMT, 'dein Bauamt'))
 satz('gbau/gb_regeln.js',
-     ('Thüringer Bauordnung § 63 Abs. 1 Nr. 1 a; Baugesetzbuch § 35', 'Bauordnung deines Bundeslands; Baugesetzbuch § 35'),
-     ('Thüringer Bauordnung § 6 Abs. 5 und 7', 'Musterbauordnung § 6; dein Bundesland kann abweichen'),
      ('Wasserhaushaltsgesetz § 38; Thüringer Wassergesetz § 29', 'Wasserhaushaltsgesetz § 38; Wassergesetz deines Bundeslands'),
      ('Thüringer Feuerungsverordnung; ', 'Feuerungsverordnung deines Bundeslands; '),
      ('Der Randstreifen ist im Außenbereich 10 m breit (im Ort 5 m): dort', 'Der Randstreifen ist meist 5 m breit, außerhalb des Orts je nach Bundesland auch 10 m: dort'),
-     ('Im Gewässerrandstreifen (im Außenbereich 10 m, im Ort 5 m) darf', 'Im Gewässerrandstreifen (meist 5 m, je nach Bundesland auch 10 m) darf'),
-     (' im Außenbereich voraussichtlich eine Genehmigung.', ' vielleicht eine Genehmigung.'),
-     ('Verfahrensfrei sind eingeschossige Gebäude bis 30 m² Grundfläche nur außerhalb des Außenbereichs. Der Garten ist kein Baugrundstück: dort ist Neues nur ausnahmsweise zulässig, Umbau von Bestehendem eher. Vor dem Bauen beim Bauamt des Landkreises Hildburghausen nachfragen – eine Bauvoranfrage klärt es verbindlich',
-      'Kleine eingeschossige Gebäude sind im Ort bis zu einer bestimmten Größe verfahrensfrei. Wie groß sie sein dürfen, steht in der Bauordnung deines Bundeslands. Außerhalb des Orts (Außenbereich) ist Neues nur ausnahmsweise zulässig. Vor dem Bauen beim Bauamt nachfragen – eine Bauvoranfrage klärt es verbindlich'),
-     ('Pergolen und Terrassen gelten als unbedeutende Anlagen und sind verfahrensfrei.', 'Pergolen und Terrassen sind meist verfahrensfrei.'),
-     ('Thüringer Bauordnung § 63 Abs. 1 Nr. 15 e; die übrigen', 'Musterbauordnung § 61 Abs. 1 Nr. 15 e; dein Bundesland kann abweichen. Die übrigen'))
-# the distances of hedges to the boundary are worked out after one state's law; which one is said, and that others differ
-HECKE = ('Thüringer Nachbarrechtsgesetz § 45 Abs. 1: Hecken', 'Gerechnet nach dem Thüringer Nachbarrechtsgesetz (§ 45), in deinem Bundesland können andere Abstände gelten: Hecken')
-satz('gbau/gb_regeln.js', HECKE, (' m von der Grenze – nötig sind ${dz(need)} m.', ' m von der Grenze – als Anhalt gelten ${dz(need)} m.'), ('das reicht (nötig ${dz(need)} m)', 'das reicht meist (Anhalt ${dz(need)} m)'))
-satz('gbau/gb_linie.js', HECKE, (' m von der Grenze – nötig sind ${komma(need)} m.', ' m von der Grenze – als Anhalt gelten ${komma(need)} m.'), ('das reicht (nötig ${komma(need)} m)', 'das reicht meist (Anhalt ${komma(need)} m)'))
-satz('gplan/gplan_rules.js', (' m bis zur Grenze – nach Thüringer Nachbarrecht mindestens ', ' m bis zur Grenze – nach dem Nachbarrecht in Thüringen mindestens '), ("g.text +\n              ' (' +", "'In deinem Bundesland können andere Abstände gelten. ' +\n              g.text +\n              ' (' +"))
+     ('Im Gewässerrandstreifen (im Außenbereich 10 m, im Ort 5 m) darf', 'Im Gewässerrandstreifen (meist 5 m, je nach Bundesland auch 10 m) darf'))
 satz('gbau/gb_gelaende.js', ('Thüringer Bauordnung § 38 (Umwehrungen)', 'Musterbauordnung § 38 (Umwehrungen); dein Bundesland kann strenger sein'))
 satz('gbau/gb_frei_statik.js', ('Thüringer Bauordnung: Umwehrung ab 1 m Absturzhöhe (Hinweis', 'Musterbauordnung § 38: Umwehrung ab 1 m Absturzhöhe, dein Bundesland kann strenger sein (Hinweis'))
 for d in ('gbau/gb_haus_schaefer.js', 'gbau/gb_haus_jurte.js'): satz(d, ('(Thüringer Bauordnung § 2 Abs. 1)', '(Bauordnungen der Länder, meist § 2 Abs. 1)'))
