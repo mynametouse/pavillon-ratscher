@@ -1,10 +1,10 @@
 // ===================== planer: the official buildings with their roofs (HAEUSER, pure) =====================
-// basemap.de 3D buildings of the BKG (LoD2 of all states) as 3D Tiles: triangles of roofs and walls, which building each belongs to and what it is for. Out of them:
+// basemap.de 3D buildings of the BKG (LoD2 of all states) as b3dm tiles: triangles of roofs and walls, which building each belongs to and what it is for. Out of them:
 // an outline, the heights of eaves and ridge, the kind of roof and the roof's true faces, in metres around ort.
 //   await HAEUSER.hole({ ort: { lat, lon }, grenze? }, { netz: NETZ.mach(…), radius = 120, meldung(text, 0 … 1), stand })
 //     → { haeuser: [{ typ: 'haus', grundriss, loecher?, traufe, first, dach, az, flaechen: [[[x, y, z above the ground] …] …], neigung, funktion, kennung, quelle: 'lod2', sicher }],
 //         quelle, hinweise: [German] }                  trouble never throws, only giving up (error.art 'abbruch') does
-//   HAEUSER.suche(netz, url, [w, e, s, n]) → [{ url, M }]        the tiles that touch a square of Web Mercator, M: from the tile's own frame into it
+//   HAEUSER.suche(netz, url, [w, e, s, n]) → [{ url, null: [x, y, z] }]     the tiles that touch a square of Web Mercator, and what their points count from
 //   HAEUSER.b3dm(bytes) → { pos, index, batch, tafel, mitte }    one tile read (glTF: x east, y up, z south)
 //   HAEUSER.form(dach, wand) → { grundriss, loecher?, traufe, first, dach, az, neigung, flaechen } | null        triangles [[x, y, z] × 3] of one building
 //   HAEUSER.funktion('31001_2463' | 'Garage') → 'garage'
@@ -27,7 +27,32 @@ export const HAEUSER = (() => {
     NAH = 0.07, // points nearer than this (m) are one
     EBEN = 0.1; // so far (m) a point may lie off the plane of its face
 
-  // ================ 3D Tiles: which files hold the place ================
+  // ================ which files hold the place ================
+  // the service lists its tiles in a short form of its own (made by pg2b3dm), not the one of the 3D Tiles standard:
+  //   the root:  { root: { box: [x, y, half width, half height, z], children: [{ box: [x, y, half width, half height, z, 'folder/block.json'] } …] } }
+  //   a block:   { root: { children: [{ b: [dx, dy, 'number'] } …] } }      a tile's middle, counted from the root's, its file: tiles/number.b3dm beside the block
+  const HALB = 1000, // half a tile, in units of Web Mercator
+    UEBER = 90; // so far a house may reach over the edge of its tile
+  async function suche(netz, url, [w, e, s, n]) {
+    const j = await netz.hole(url, 'json', { zeit: 30000 }),
+      [x0, y0, , , z0] = j.root.box,
+      trifft = (x, y, b, h) => x + b >= w && x - b <= e && y + h >= s && y - h <= n,
+      out = [];
+    await Promise.all(
+      j.root.children
+        .filter(c => trifft(c.box[0], c.box[1], c.box[2] + UEBER, c.box[3] + UEBER))
+        .map(async c => {
+          const u = new URL(c.box[5], url).href,
+            B = await netz.hole(u, 'json', { zeit: 30000 });
+          for (const { b } of (B && B.root.children) || [])
+            if (trifft(x0 + b[0], y0 + b[1], HALB + UEBER, HALB + UEBER))
+              out.push({ url: new URL(`tiles/${b[2]}.b3dm`, u).href, null: [x0, y0, z0] });
+        })
+    );
+    return out;
+  }
+
+  // ================ one tile: b3dm around a glTF ================
   const EINS = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; // 4 × 4, column by column
   function mal(A, B) {
     const C = new Array(16);
@@ -39,62 +64,7 @@ export const HAEUSER = (() => {
       }
     return C;
   }
-  const trage = (M, x, y, z, w = 1) => [
-    M[0] * x + M[4] * y + M[8] * z + M[12] * w,
-    M[1] * x + M[5] * y + M[9] * z + M[13] * w,
-    M[2] * x + M[6] * y + M[10] * z + M[14] * w,
-  ];
-  // [w, e, s, n] of a tile's volume; null: not told, so it may be anywhere
-  function flaeche(V, M) {
-    if (V && V.box) {
-      const b = V.box,
-        m = trage(M, b[0], b[1], b[2]),
-        h = [0, 0];
-      for (const k of [3, 6, 9]) trage(M, b[k], b[k + 1], b[k + 2], 0).slice(0, 2).forEach((v, i) => (h[i] += Math.abs(v))); // prettier-ignore
-      return [m[0] - h[0], m[0] + h[0], m[1] - h[1], m[1] + h[1]];
-    }
-    if (V && V.sphere) {
-      const [x, y, z, r] = V.sphere,
-        m = trage(M, x, y, z),
-        k = r * Math.hypot(M[0], M[1], M[2]);
-      return [m[0] - k, m[0] + k, m[1] - k, m[1] + k];
-    }
-    if (V && V.region) {
-      const [w, s, e, n] = V.region.map(v => v * GRAD),
-        a = GRUNDGEO.merc(w, s),
-        b = GRUNDGEO.merc(e, n);
-      return [a[0], b[0], a[1], b[1]];
-    }
-    return null;
-  }
-  async function suche(netz, url, q) {
-    const out = [];
-    let erste;
-    async function gehe(t, basis, M0) {
-      const M = t.transform ? mal(M0, t.transform) : M0,
-        f = flaeche(t.boundingVolume, M);
-      if (f && (f[0] > q[1] || f[1] < q[0] || f[2] > q[3] || f[3] < q[2])) return;
-      const kinder = t.children || [],
-        inhalte = [t.content, ...(t.contents || [])].filter(Boolean);
-      // (a coarse tile that finer ones replace is not wanted)
-      if (!kinder.length || String(t.refine).toUpperCase() === 'ADD' || !t.refine)
-        for (const c of inhalte) {
-          const u = new URL(c.uri || c.url, basis).href;
-          if (/\.json(\?|$)/i.test(u)) await lade(u, M);
-          else if (!kinder.length || String(t.refine).toUpperCase() === 'ADD') out.push({ url: u, M });
-        }
-      await Promise.all(kinder.map(k => gehe(k, basis, M)));
-    }
-    async function lade(u, M) {
-      const j = await netz.hole(u, 'json');
-      if (!erste) erste = j;
-      if (j && j.root) await gehe(j.root, u, M);
-    }
-    await lade(url, EINS);
-    return out;
-  }
-
-  // ================ one tile: b3dm around a glTF ================
+  const trage = (M, x, y, z) => [0, 1, 2].map(k => M[k] * x + M[4 + k] * y + M[8 + k] * z + M[12 + k]);
   const ART = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, // prettier-ignore
     TEILER = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 },
     WEITE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
@@ -673,17 +643,16 @@ export const HAEUSER = (() => {
   }
 
   // ================ the whole ================
-  // one tile's triangles, sorted by building; q: [w, e, s, n] in Web Mercator, only what touches it
-  function sortiere(K, M, ort, q, nach) {
+  // one tile's triangles, sorted by building; N: what its points count from, q: [w, e, s, n], both in Web Mercator; only what touches q
+  function sortiere(K, N, ort, q, nach) {
     const { pos, index, batch, tafel, mitte } = K,
-      T = trage(M, ...mitte, 0),
       spalte = n => tafel[Object.keys(tafel).find(k => k.toLowerCase().replace(/[^a-z]/g, '') === n)] || [],
       kennung = spalte('gmlid'),
       zweck = spalte('gebaeudefunktion'),
       seite = spalte('surface'),
       punkt = new Map(),
       // (glTF: y up, z south)
-      welt = i => trage(M, pos[3 * i], -pos[3 * i + 2], pos[3 * i + 1]).map((v, k) => v + T[k]);
+      welt = i => [N[0] + mitte[0] + pos[3 * i], N[1] + mitte[1] - pos[3 * i + 2], N[2] + mitte[2] + pos[3 * i + 1]];
     const meter = i => {
       let p = punkt.get(i);
       if (!p) {
@@ -738,7 +707,7 @@ export const HAEUSER = (() => {
       K.map(async k => {
         try {
           const b = await netz.hole(k.url, 'bytes', { zeit: 40000 });
-          if (b) sortiere(b3dm(b), k.M, ort, q, nach);
+          if (b) sortiere(b3dm(b), k.null, ort, q, nach);
         } catch (f) {
           if (f.art === 'abbruch') throw f;
           schlecht++;

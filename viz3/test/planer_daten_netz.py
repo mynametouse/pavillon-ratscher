@@ -26,7 +26,7 @@ LIES = """(() => { const P = window.PROBE; if (!P) return { fehler: 'nichts' }; 
     wasser: z(U.wasser.map(w => w.art)), linien: z(U.linien.map(l => l.quelle + ':' + l.typ)), flaechen: z(U.flaechen.map(f => f.art)), hoehe: p.ort.hoehe, relief: p.gelaende ? Math.max(...p.gelaende.z) - Math.min(...p.gelaende.z) : null,
     adressen: r.adressen.length, quellen: r.quellen.map(q => q.von + ' ' + q.stand), hinweise: [...hinweise, ...r.hinweise], ungueltig: hinweise.length, kB: Math.round(JSON.stringify(p).length / 1000), messung: r.messung }; })()"""
 # how the buildings' files are built, in a few words: names, kinds and the first values of each list
-BAU = """async url => { const kurz = (v, t) => Array.isArray(v) ? '[' + v.length + ': ' + v.slice(0, t ? 2 : 6).map(x => kurz(x, t + 1)).join(', ') + ']'
+BAU = """async url => { const kurz = (v, t) => Array.isArray(v) ? '[' + v.length + ': ' + v.slice(0, v.length > 12 ? 2 : 12).map(x => kurz(x, t + 1)).join(', ') + ']'
     : v && typeof v === 'object' ? '{' + Object.entries(v).slice(0, 12).map(([k, x]) => k + ': ' + kurz(x, t + 1)).join(', ') + '}' : JSON.stringify(v);
   const r = await fetch(url); if (!r.ok) return r.status + ' ' + url; const j = await r.json(); return [kurz(j, 0).slice(0, 2600), (JSON.stringify(j).match(/[^"]*(external|tiles)[^"]*\\.(json|b3dm|glb)/) || [''])[0]]; }"""
 with lib.browser() as b:

@@ -233,40 +233,17 @@ export const MUSTER = (() => {
         return { kennung: h.kennung, zweck: h.zweck, dach: K.dach.map(F => F.map(zuMerc)), wand: K.wand.map(F => F.map(zuMerc)) }; // prettier-ignore
       }),
       [em, nm] = GRUNDGEO.merc(lon, lat),
-      kiste = (dx, dy, b, h) => ({ box: [dx, dy, 0, b, 0, 0, 0, h, 0, 0, 0, 600] }),
-      T0 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, E0, N0, H0, 1],
-      S = 'https://sgx.geodatenzentrum.de/gdz_basemapde_3d_gebaeude/';
+      dx = 1000 + 2000 * Math.floor((em - E0) / 2000), // (the tiles stand on a grid of 2000)
+      dy = 1000 + 2000 * Math.floor((nm - N0) / 2000),
+      S = 'https://sgx.geodatenzentrum.de/gdz_basemapde_3d_gebaeude/',
+      asset = { generator: 'pg2b3dm', version: '1.0' },
+      block = (x, y, name) => ({ box: [E0 + x, N0 + y, 50000, 50000, H0, 'lod2_3857_null_data/' + name], g: 500 }),
+      tafel = b => ({ g: 0, root: { children: b.map(q => ({ b: q })), refine: 'Replace', box: [0, 0, 50000, 50000, H0], g: 500 }, asset }); // prettier-ignore
     const fest = {
       [S + 'lod2_3857_null.json']: () =>
-        json({
-          asset: { version: '1.0' },
-          geometricError: 1000,
-          root: {
-            transform: T0,
-            boundingVolume: kiste(0, 0, 700000, 900000),
-            refine: 'ADD',
-            geometricError: 1000,
-            children: [
-              { boundingVolume: kiste(em - E0, nm - N0, 9000, 9000), geometricError: 10, content: { uri: 'muster/block.json' } },
-              { boundingVolume: kiste(em - E0 + 90000, nm - N0, 9000, 9000), geometricError: 10, content: { uri: 'muster/fern.json' } },
-            ],
-          },
-        }), // prettier-ignore
-      [S + 'muster/block.json']: () =>
-        json({
-          asset: { version: '1.0' },
-          geometricError: 10,
-          root: {
-            boundingVolume: kiste(em - E0, nm - N0, 9000, 9000),
-            geometricError: 10,
-            refine: 'ADD',
-            children: [
-              { boundingVolume: kiste(em - E0, nm - N0, 800, 800), geometricError: 0, content: { uri: 'tiles/1.b3dm' } },
-              { boundingVolume: kiste(em - E0 + 3000, nm - N0, 800, 800), geometricError: 0, content: { uri: 'tiles/2.b3dm' } },
-            ],
-          },
-        }), // prettier-ignore
-      [S + 'muster/tiles/1.b3dm']: () => b3dm(koerperM, [E0, N0, H0]),
+        json({ g: 500, root: { children: [block(dx, dy, 'red_external_1.json'), block(dx + 200000, dy, 'red_external_2.json')], refine: 'Add', box: [E0, N0, 600000, 700000, H0], g: 500 }, asset }), // prettier-ignore
+      [S + 'lod2_3857_null_data/red_external_1.json']: () => json(tafel([[dx, dy, '17'], [dx + 6000, dy, '18']])), // prettier-ignore
+      [S + 'lod2_3857_null_data/tiles/17.b3dm']: () => b3dm(koerperM, [E0, N0, H0]),
     };
 
     // ---- the official map: one layer per kind
