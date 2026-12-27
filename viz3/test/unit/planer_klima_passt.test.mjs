@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { PASST } from '../../src/grund/klima/passt.js';
 
-const alle = JSON.parse(fs.readFileSync(new URL('../../extra/pflanzen/dist/gartenplaner/pflanzen.json', import.meta.url), 'utf8')).arten,
+const alle = JSON.parse(
+    fs.readFileSync(new URL('../../extra/pflanzen/dist/gartenplaner/pflanzen.json', import.meta.url), 'utf8')
+  ).arten,
   P = id => alle.find(p => p.id === id);
 const klima = (o = {}) => ({ zone: '7b', tmin: -13.4, frostfrei: ['04-22', '10-20'], spaet: '05-08', regen: [40, 35, 45, 45, 65, 70, 80, 70, 50, 45, 45, 45], sonne: Array(12).fill(4.5), heiss: 8, ...o }), // prettier-ignore
   mild = klima({ zone: '8b', tmin: -8, frostfrei: ['04-05', '11-05'], spaet: '04-22' }),
@@ -131,7 +133,10 @@ test('what is not known is left out, not guessed', () => {
   assert.equal(r.passt, 'ja');
   assert.equal(r.gruende.length, 0);
   assert.match(r.warum, /fehlen|weiß/);
-  assert.equal(PASST.pflanze(P('apfel-topaz'), { klima: klima() }).gruende.some(g => g.was === 'licht'), false);
+  assert.equal(
+    PASST.pflanze(P('apfel-topaz'), { klima: klima() }).gruende.some(g => g.was === 'licht'),
+    false
+  );
   assert.throws(() => PASST.pflanze(null, ort()), TypeError);
 });
 
@@ -152,10 +157,48 @@ test('the list: what suits comes first, with the reason', () => {
   assert.equal(L.length, alle.length);
   const rang = { ja: 0, knapp: 1, nein: 2 };
   for (let i = 1; i < L.length; i++) assert.ok(rang[L[i - 1].passt] <= rang[L[i].passt]);
-  assert.ok(L.filter(p => p.passt === 'ja').length > 60, 'a common garden suits most of them: ' + L.filter(p => p.passt === 'ja').length);
+  assert.ok(
+    L.filter(p => p.passt === 'ja').length > 60,
+    'a common garden suits most of them: ' + L.filter(p => p.passt === 'ja').length
+  );
   assert.ok(L[0].id && L[0].name && L[0].warum);
   assert.equal(L.find(p => p.id === 'kulturheidelbeere').passt, 'nein');
   const nur = PASST.liste(alle, ort({ licht: 'schatten' }), { nur: 'ja' });
   assert.ok(nur.length > 5 && nur.every(p => p.passt === 'ja'));
   assert.ok(nur.some(p => p.id === 'funkie'));
+});
+
+test('south of the equator the blossom and the summer are half a year later', () => {
+  const nord = {
+      zone: '7b',
+      tmin: -14,
+      frostfrei: ['04-28', '10-12'],
+      spaet: '05-14',
+      regen: [80, 80, 80, 80, 20, 20, 20, 20, 80, 80, 80, 80],
+      sonne: Array(12).fill(5),
+      heiss: 5,
+    },
+    sued = {
+      ...nord,
+      frostfrei: ['10-28', '04-12'],
+      spaet: '11-14',
+      regen: [20, 20, 80, 80, 80, 80, 80, 80, 80, 80, 20, 20],
+    },
+    pfirsich = {
+      id: 'x',
+      name: 'X',
+      schicht: 'baum',
+      frosthaerte_c: -25,
+      bluete: { monate: [4, 4], spaetfrost: 'hoch' },
+      boden: { feuchte: ['feucht'] },
+    },
+    tomate = { id: 'y', name: 'Y', schicht: 'kraut', lebensdauer_j: 1, frosthaerte_c: 1, boden: {} },
+    lies = (p, k) => Object.fromEntries(PASST.pflanze(p, { klima: k }).gruende.map(g => [g.was, g])),
+    N = lies(pfirsich, nord),
+    S = lies(pfirsich, sued);
+  assert.match(N.bluete.text, /April/);
+  assert.match(S.bluete.text, /Oktober/);
+  assert.deepEqual([S.wasser.passt, S.wasser.text], [N.wasser.passt, N.wasser.text]);
+  assert.notEqual(N.wasser.passt, 'ja');
+  assert.equal(lies(tomate, sued).sommer.passt, lies(tomate, nord).sommer.passt);
 });

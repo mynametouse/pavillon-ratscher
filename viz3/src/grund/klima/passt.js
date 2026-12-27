@@ -43,7 +43,7 @@ export const PASST = (() => {
         : T('Verträgt nur bis {hart}, hier werden es im Winter {hier}.', w),
     };
   }
-  const tage = k => KLIMA.tag(k.frostfrei[1]) - KLIMA.tag(k.frostfrei[0]),
+  const tage = KLIMA.frei,
     BODEN = 7; // days: on clear nights the ground freezes while the air two metres up does not (a guess, on the safe side)
   function sommer(p, k) {
     if (!kurz(p) || !k.frostfrei) return null;
@@ -59,8 +59,8 @@ export const PASST = (() => {
     if (kurz(p) || !b || !b.monate || !k.frostfrei || !(b.spaetfrost in { hoch: 1, mittel: 1 })) return null;
     const m = b.monate[0],
       grenze = KLIMA.tag(String(m).padStart(2, '0') + '-01') + (b.spaetfrost === 'hoch' ? 20 : 36);
-    if (m > 6 || m < (b.spaetfrost === 'hoch' ? 3 : 4) || KLIMA.tag(k.frostfrei[0]) <= grenze) return null;
-    return { passt: 'knapp', text: T('Die Blüte im {monat} kann hier erfrieren: an eine warme Hauswand setzen oder bei Frost abdecken.', { monat: KLIMA.monat(m) }) }; // prettier-ignore
+    if (m > 6 || m < (b.spaetfrost === 'hoch' ? 3 : 4) || KLIMA.tag(KLIMA.nord(k).frostfrei[0]) <= grenze) return null;
+    return { passt: 'knapp', text: T('Die Blüte im {monat} kann hier erfrieren: an eine warme Hauswand setzen oder bei Frost abdecken.', { monat: KLIMA.monat(KLIMA.sued(k) ? ((m + 5) % 12) + 1 : m) }) }; // prettier-ignore
   }
   function hell(p, l) {
     if (!Array.isArray(p.licht) || !p.licht.length) return null;
@@ -114,7 +114,10 @@ export const PASST = (() => {
   const NASS = { trocken: 0, frisch: 1, feucht: 2, nass: 3 },
     HAELT = { sand: -60, lehm: 0, schluff: 20, ton: 20 };
   function feucht(k, b) {
-    const mm = k.regen.slice(4, 8).reduce((a, c) => a + c, 0) + ((b && HAELT[b.art]) || 0);
+    const mm =
+      KLIMA.nord(k)
+        .regen.slice(4, 8)
+        .reduce((a, c) => a + c, 0) + ((b && HAELT[b.art]) || 0);
     return mm < 230 ? 0 : mm > 400 && b && b.art === 'ton' ? 2 : 1;
   }
   function wasser(p, k, b) {
