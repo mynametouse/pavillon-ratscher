@@ -279,6 +279,8 @@ function neuZwei() {
   K.punkt.hidden = g.wahl < 0;
   zwei.weiter.disabled = !g.zu || g.kreuzt;
 }
+// a name somebody may change later goes into a field: in the language of the page (docs/planer/englisch.md)
+const hier = t => (window.SPRACHE ? window.SPRACHE.u(t) : t);
 async function fertig() {
   const k = grenze.kasten();
   if (!k) return;
@@ -293,7 +295,7 @@ async function fertig() {
     land = (w && w.bundesland) || nah[0];
     if (w && w.ort) S.ort = S.ort || w.ort;
   }
-  S.name = S.name || (S.ort ? T('Garten in {ort}', { ort: S.ort }) : T('Mein Garten'));
+  S.name = S.name || hier(S.ort ? T('Garten in {ort}', { ort: S.ort }) : T('Mein Garten'));
   // (the day of the photo is known by now, as a rule; a slow service is not waited for)
   if (land) await Promise.race([LUFTBILD.tag(land, { lon, lat }), new Promise(ok => setTimeout(ok, 1500))]);
   const r = grenze.paket({ id: S.id, name: S.name, bundesland: land, quellen: [land && LUFTBILD.quelle(land, { lon, lat })].filter(Boolean) }); // prettier-ignore
@@ -320,7 +322,7 @@ function schritt4() {
 function uebersicht(titel, text) {
   const p = S.paket,
     f = GRUND.inhalt(p.grenze),
-    name = el('input', { type: 'text', maxlength: '80', value: p.name, oninput: e => ((S.name = p.name = e.target.value.trim() || T('Mein Garten')), merke()) }); // prettier-ignore
+    name = el('input', { type: 'text', maxlength: '80', value: p.name, oninput: e => ((S.name = p.name = e.target.value.trim() || hier(T('Mein Garten'))), merke()) }); // prettier-ignore
   rolle.replaceChildren(
     el('h1', {}, titel),
     el('dl', { class: 'masse' }, el('div', {}, el('dt', {}, T('Fläche')), el('dd', {}, zahl(f), el('small', {}, ' m²'))), el('div', {}, el('dt', {}, T('Umfang')), el('dd', {}, zahl(GRUND.umfang(p.grenze)), el('small', {}, ' m')))), // prettier-ignore

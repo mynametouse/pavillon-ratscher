@@ -29,3 +29,6 @@ planer_ferne:ohne
 planer_teilen
 planer_bau3d
 planer_klima_pflanzen
+planer_entwuerfe
+planer_englisch
+planer_englisch_3d:weg
