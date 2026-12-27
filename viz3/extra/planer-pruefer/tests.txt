@@ -1,0 +1,3 @@
+# Browser-Test von planer/pruefer (Paket M): läuft bei jedem Push auf diesen Zweig (.github/workflows/planer.yml)
+#website
+planer_pruefer
