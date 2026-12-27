@@ -56,7 +56,7 @@ test('without a name the shape decides, always the same for the same tree, and t
 
 test('every kind named in the three examples is known by its name', () => {
   const dir = new URL('../../planer/beispiele/', import.meta.url);
-  for (const f of readdirSync(dir))
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.json')))
     for (const d of JSON.parse(readFileSync(new URL(f, dir), 'utf8')).bestand)
       if (['baum', 'strauch'].includes(d.typ)) assert.ok(B.vonName(d.art), f + ' ' + d.art);
 });
