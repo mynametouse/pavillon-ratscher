@@ -1,6 +1,6 @@
-// planer: the small page (…/planer/index.html): choose the place, take or draw the border, look at what was found. Bundled by bauen.sh; the packet: src/grund/grund_schema.js
+// planer: a new property (…/planer/neu.html): choose the place, take or draw the border, look at what was found. Bundled by bauen.sh; the packet: src/grund/grund_schema.js
 // The map and everything on it: src/grund/karte/ (docs/planer/karte.md). What comes after the border: weiter.js.
-//   …/planer/#ort=52.4042,13.0385,18   opens there
+//   …/planer/neu.html#ort=52.4042,13.0385,18   opens there
 import './stil.css';
 import { SAVE } from '../src/core/save.js';
 import { GRUND } from '../src/grund/grund_schema.js';
@@ -151,7 +151,8 @@ function schritt1() {
     el('h1', {}, T('Wo liegt dein Garten?')),
     el('p', {}, T('Gib den Ort oder die Adresse ein und drück Enter. Dann siehst du dein Grundstück von oben.')),
     el('p', { class: 'leise' }, T('Du kannst auch in der Karte suchen: Ziehen verschiebt sie, das Mausrad holt sie näher. Koordinaten gehen ebenso, zum Beispiel 50,9787 11,0328.')), // prettier-ignore
-    el('ul', { class: 'proben' }, el('li', {}, T('Zum Ausprobieren:')), ...PROBEN.map(p => el('li', {}, el('button', { type: 'button', onclick: () => hin(p) }, p.name)))) // prettier-ignore
+    el('ul', { class: 'proben' }, el('li', {}, T('Zum Ausprobieren:')), ...PROBEN.map(p => el('li', {}, el('button', { type: 'button', onclick: () => hin(p) }, p.name)))), // prettier-ignore
+    el('p', { class: 'leise' }, T('Die Suche fragt OpenStreetMap, die Bilder kommen von den Ämtern der Länder. Deine Grenze bleibt in diesem Browser.')) // prettier-ignore
   );
   unten.replaceChildren();
 }
