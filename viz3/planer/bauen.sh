@@ -2,6 +2,7 @@
 # bauen.sh <target folder>: writes the finished pages of the general garden planner (docs/planer/START.md) into the folder.
 # Called by .github/workflows/planer-live.yml (…/planer/ of the website) and planer.yml (viz3/dist/planer/ for the tests).
 #   index.html                the small page (choose the place, draw the border …): its program is start.js, bundled with everything it imports
+#   garten.html               the garden in 3D (bauen3d.py); needs the website's page one folder up for the lists of its pictures and models
 #   probe/<name>.html         one page per probe/<name>.js: a part of the planner by itself, to try and to test (probe/probe.html is the page around it)
 # <script src="wache.js"></script> stands in every page as its very first script and is put into the page itself here (viz3/planer/wache.js)
 set -euo pipefail
@@ -37,4 +38,6 @@ for f in "$hier"/probe/*.js; do
   rm "$ziel/probe/.$n.html"
 done
 cp -r "$hier/beispiele" "$ziel/beispiele"
+# the 3D garden: garten.html and its program (naht.py: what it takes from the other garden's)
+if [ -f "$ziel/../index.html" ]; then python3 "$hier/bauen3d.py" "$ziel"; else echo "planer: garten.html left out – no page of the website at $ziel/../index.html (tests.txt: #website)"; fi
 echo "planer: $(find "$ziel" -type f | wc -l) files, $(du -sk "$ziel" | cut -f1) kB → $ziel"
