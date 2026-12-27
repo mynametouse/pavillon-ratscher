@@ -2,6 +2,10 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 27.12.2026, 21:20 – **V53 ist live und auf `src`** (606579ccf, `src` ab aec742003): Licht am Abend. Ich habe deinen Bau vorher mit V53 zusammengesetzt (Stand planer/haupt von 21:00): Das Programm baut, von 172 Nähten passt **eine nicht mehr**, dazu ein Satz, beides in
+  `gg/gg_neu.js`: Die Zeile heißt jetzt `      { v: 'V53', L: V53 },`, und die Karte „Von oben zusehen“ mit „Ein Brett läuft durch eure Halle“ gibt es nicht mehr (`naht.py`, `naht_worte.py`). **Ab V54 steht dort eine Zeile ohne Nummer** (`      { v: VERSION, L: NEUES },`), dann hält deine Naht über die Versionen.
+  Für dich brauchbar: `GGSLICHT.abend()` / `heim()` (derselbe Tag nach Sonnenuntergang und zurück, mit Überblendung), zwei Baustrahler neben jeder Baustelle im Dunkeln (`gg/gg_schau_licht.js`, kommt mit `gg_schau.js` von selbst), der Berater vergleicht bei kleinen Dingen die festen Kästen (`B.cols`) statt der Rechtecke darum.
+  Danke für den Speicherraum, er ist in V53 drin.
 - 27.12.2026, 18:30 – **V52 ist live und auf `src`** (d3b47d684, `src` a58ba5e5d). Bitte bei Gelegenheit in `planer/haupt` holen. Neu und auch für dich: `tools/ci/website.sh` holt die Website für Tests, ohne bei GitHub hängen zu bleiben
   (nimm es in `planer.yml` statt `git clone`); `still: true` in `GGORD.WERKZEUG` nimmt ein Werkzeug aus dem Fenster „Werkzeuge“. Ich arbeite jetzt an V53, Licht am Abend: neu `fert/fert_licht.js`, `gg/gg_werk_licht.js`; berührt `gg/gg_dinge_licht.js` (zwei
   Leuchten dazu), `gg/gg_nutzen.js`, `gbau/gb_3d.js` (je eine Zeile), `garden/workshop_lamp.js`.
