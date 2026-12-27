@@ -41,6 +41,12 @@ def aus(datei, *namen):
     return [raum[n] for n in namen]
 
 
+def schlicht(b):
+    """A WebP without the colour profile the browser puts in (sRGB, as without it): only the picture's own part."""
+    i = b.index(b'VP8 ', 12); teil = b[i:i + 8 + int.from_bytes(b[i + 4:i + 8], 'little')]; teil += b'\0' * (len(teil) & 1)
+    return b'RIFF' + (4 + len(teil)).to_bytes(4, 'little') + b'WEBP' + teil
+
+
 NAH, SICHT, HELP = aus('natur_szenen.py', 'NAH', 'SICHT', 'HELP')
 HELP2 = r"""window.PBILD = {
   // the picture as it stands, small: WebP, as good as it gets below 36 kB; and how much it shows (a plain or black one: nothing)
@@ -61,7 +67,7 @@ HELP2 = r"""window.PBILD = {
   // things whose old picture showed more than the thing, in the flat garden: strings of lights at dusk before the house, through the apple tree's crown; others on the lawn
   ding(n) { const k = n.replace('lichterkette-frei-', ''); if (k === n) { GBAU.add(n, -1, -7, {}); return; }
     GGZEICHNEN.neu('lichterkette-frei', k === 'baum' ? [[-9.2, -9.6], [-5.9, -8.6]] : [[-3.4, 2.6], [1.4, 2.6]], { kette: k }, { b: 0.2 }); },
-  dingBlick(n) { if (!/^lichterkette/.test(n)) return GAME.orbit(152, 24, 5.4, [-1, -7, 0.75]); const b = /-baum$/.test(n) ? [-5.2, -13.2, 332, 20] : [-1, -1.1, 0, 15]; GAME.view(b[0], b[1], KERN.ground(b[0], b[1]) + 1.6, b[2], b[3], 52); },
+  dingBlick(n) { if (!/^lichterkette/.test(n)) return GAME.orbit(152, 24, 5.4, [-1, -7, 0.75]); const b = /-baum$/.test(n) ? [-7.6, -4.6, 180, 12] : [-1, -1.1, 0, 15]; GAME.view(b[0], b[1], KERN.ground(b[0], b[1]) + 1.6, b[2], b[3], 52); },
 }; 0"""
 
 
@@ -106,7 +112,7 @@ def garten(b, port, name, L, ordner):
         E('window.DN && DN.active && DN.update(true)'); schritte(2)
 
     def foto(datei):
-        E('PBILD.gras()'); schritte(2); u, streu = json.loads(E(f'PBILD.foto({B}, {H})')); d = base64.b64decode(u.split(',')[1])
+        E('PBILD.gras()'); schritte(2); u, streu = json.loads(E(f'PBILD.foto({B}, {H})')); d = schlicht(base64.b64decode(u.split(',')[1]))
         if streu < 9: fehler.append(f'{datei}: shows nothing ({streu:.0f})'); return
         with open(os.path.join(ordner, datei + '.webp'), 'wb') as f: f.write(d)
         print(f'  {time.time() - t0:5.0f} s  {datei}  {len(d) // 1024} kB', flush=True)

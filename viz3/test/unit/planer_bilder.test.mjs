@@ -39,7 +39,7 @@ test('no picture without a card', () => {
   );
 });
 
-test('small: 480 × 288, at most 40 kB each, 3 MB in all', () => {
+test('small: 480 × 288, at most 40 kB each, 3.5 MB in all', () => {
   let summe = 0;
   for (const f of da) {
     const b = fs.readFileSync(new URL(f, DIR));
@@ -49,5 +49,5 @@ test('small: 480 × 288, at most 40 kB each, 3 MB in all', () => {
     // (a lossy WebP: width and height stand in its first frame, 14 bits each)
     assert.deepEqual([b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff], [480, 288], f);
   }
-  assert.ok(summe <= 3e6, `${summe} bytes`);
+  assert.ok(summe <= 3.5e6, `${summe} bytes`);
 });

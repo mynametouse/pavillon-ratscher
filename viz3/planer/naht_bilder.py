@@ -19,7 +19,8 @@ TEXT = {
         ("((typeof window !== 'undefined' && window.ASSET_BASE) || '') + `gbau/szenen/${id}-${wann}.jpg`", f'`{DIR}ecke-${{id}}-${{wann}}.webp`'),
         ("'insel-apfel insel-nuss", "'insel-bach insel-apfel insel-nuss"),
     ],
-    'gg/gg_neu.js': [('`${BASE}gaerten/${g.id}-abend.jpg`', f'`{DIR}${{g.id}}-abend.webp`')],
+    # (the tile stands for all of them: the one with the fire and the light in the window)
+    'gg/gg_neu.js': [('`${BASE}gaerten/${g.id}-abend.jpg`', f"'{DIR}abendgarten-abend.webp'")],
     'gbau/gb_bilder.js': [
         ('  const S = { st:', f"  const EIGEN = new Set({['bau-' + k for k in EIGEN]}),\n    FREMD = /{FREMD}/;\n  const S = {{ st:"),
         ('if (KEY_RE.test(k) &&', 'if (KEY_RE.test(k) && !FREMD.test(k) &&'),
