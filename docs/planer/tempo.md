@@ -18,6 +18,8 @@ Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Re
 - **Ein Foto, ein Programm.** Zahlen eines Stoffs (Mittel, Kraft, Buntheit) sind Uniforms, nie Text im Shader: `FOTO.kleide(m, …)` für alles mit Foto, `FOTO.abend(m, u, art)` für Glas und Zimmer. Jedes eigene Programm kostet auf Windows rund 450 ms.
 - **Vor dem ersten Bild nur Farben.** Relief und Glanz sind bis dahin ein neutraler Punkt (`FEIN`), Bodenfotos, Blüten und Beetbilder kommen, wenn das Netz frei ist: `NACHHER.dann(f)`.
 - **Was später kommt, ruckelt nicht.** `HOCH.nimm(textur, bild)` packt neben der Seite aus und schickt ein Bild je Einzelbild hoch, und nur, was gerade jemand trägt. Bilder, die nur ein Shader kennt, in `HOCH.IMMER`.
+- **Bäume wachsen erst, wenn einer im Garten steht** (`BAUMSPAET`): wer nur durch alle Arten in `TREES` geht, fragt vorher `K.spaeter`.
+- **Große Leinwände:** ein Weichzeichner arbeitet auf dem ganzen Bogen, darum `BODENMALEN.nah(g, punkte, rand)` davor; Körnung als Kachel, nicht als hunderttausend Flecken.
 - Neuer Stoff im Haus: `texUse(datei, farbe, kachel, dreh, true)` (letztes Wort: darf warten), nicht `TXL.load`.
 
 ## Fallen
@@ -30,8 +32,9 @@ Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Re
 
 | | vorher | jetzt |
 |---|---|---|
-| MB, auf die das erste Bild wartet | 23,5 | 12,2 |
+| MB, auf die das erste Bild wartet | 23,5 | 10,8 |
 | Programme beim ersten Bild (Weimar, 108 Häuser) | 51 | 41 |
+| Rechenzeit der Module (dieser Rechner) | 1,7 s | 1,1 s |
 | Aufrufe / Dreiecke aus der Luft | 40 / 0,22 Mio. | gleich |
 
 Offen: große Programmteile erst bei Bedarf (`garten.js` ist mit 4,2 MB der größte Brocken), kleineres Himmelslicht (1,5 MB).

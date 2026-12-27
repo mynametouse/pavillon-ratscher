@@ -196,7 +196,8 @@ export const BAUWAND = (() => {
           S.q(s, [x, u, g + (i % 2 ? 0.035 : 0)], [x + k, u, g + (i % 2 ? 0 : 0.035)], [x + k, w, g + (i % 2 ? 0 : 0.035)], [x, w, g + (i % 2 ? 0.035 : 0)], mit(stoffe, an * (i % 2 ? 0.5 : 0.62))); // prettier-ignore
         }
       };
-    if (o.art === 'keller' || L.art === 'schuppen' || L.art === 'scheune' || L.art === 'garage') return;
+    if (o.art === 'keller' || o.schaufenster || L.art === 'schuppen' || L.art === 'scheune' || L.art === 'garage')
+      return;
     if (art < 0.42) {
       const v = b * (0.16 + 0.1 * z());
       falten(t0 - 0.03, t0 + v, za - 0.05, zb + 0.05);
@@ -244,7 +245,7 @@ export const BAUWAND = (() => {
       tuer = o.art === 'terrasse';
     // a roller shutter in its rails, now and then half way down
     let oberkante = z1;
-    if (L.rollladen && o.art !== 'keller' && z1 - z0 > 0.7) {
+    if (L.rollladen && o.art !== 'keller' && !o.schaufenster && z1 - z0 > 0.7) {
       const zu = o.roll || 0,
         r = max(0.07, h * zu);
       oberkante = z1 - r;
@@ -658,7 +659,7 @@ export const BAUWAND = (() => {
       return S.vorn('glas', t0 + 0.2, t1 - 0.2, z0 + (z1 - z0) * 0.55, z1 - 0.15, D - 0.016, LAMPE);
     }
     const r = b < 0.8 ? 0.07 : 0.09,
-      n = b > 1.9 ? 3 : b > 0.92 ? 2 : 1,
+      n = o.fluegel || (b > 1.9 ? 3 : b > 0.92 ? 2 : 1),
       yo = z1 - r - (L.rollladen && o.roll ? (z1 - z0) * o.roll : 0),
       k = (b - r) / n,
       h = 0.75 + ((t0 * 7.3 + z0 * 3.1 + (L.saat % 97) / 97) % 1) * 0.9, // (each pane mirrors a little more or less: curtains, a window ajar)

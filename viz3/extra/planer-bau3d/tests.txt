@@ -1,4 +1,4 @@
 # pictures and models of the website are needed
 #website
 planer_bau3d
-planer_bau3d_netz:quedlinburg+,goslar+,weimar,bruehl
+planer_bau3d_netz:goslar,weimar,bruehl
