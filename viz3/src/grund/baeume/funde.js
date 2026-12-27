@@ -280,9 +280,10 @@ export const FUNDE = (() => {
       }
     }
     // ✓ and ✕ beside the chosen thing: above it if there is room, those of a line beside its middle
+    // (none with a tool in the hand: the next thing may have to go right there)
     function rundknoepfe(g, L, d) {
       knoepfe = [];
-      if (zieh && zieh.bewegt) return;
+      if (werkzeug || (zieh && zieh.bewegt)) return;
       const K = F.kasten(d),
         a = L.auf(K[0], K[3]),
         b = L.auf(K[1], K[2]),
@@ -677,7 +678,7 @@ export const FUNDE = (() => {
       let k = null;
       try {
         k = bild && BAEUME.krone ? BAEUME.krone(bild, p[0], p[1], { typ }) : null;
-      } catch (e) {
+      } catch {
         k = null;
       }
       const usual = F.groesse(typ).k;
@@ -764,13 +765,20 @@ export const FUNDE = (() => {
         const a = fangen(z.p, L);
         strich = [a.p];
         z.gerade = true;
+        waehle(null);
       }
       if (d) mitziehen();
       ebene.neu();
     }
     function hochUnd(ev, p, L) {
-      const z = zieh;
+      let z = zieh;
       zieh = null;
+      if (z.d && werkzeug && !z.bewegt && z.d.typ !== 'haus') {
+        // a click on a handle of what was set just now is one for the next thing
+        Z.lasse(true);
+        z = { teil: linig(werkzeug) ? 'strich' : 'setzen' };
+        if (z.teil === 'setzen') geist = geistBei(p, L);
+      }
       if (z.teil === 'knopf') {
         const k = knopfBei(ev.px);
         if (k && k.was === z.was) entscheide(z.was);
@@ -796,7 +804,8 @@ export const FUNDE = (() => {
         }
         const l = strich && strich[strich.length - 1];
         if (l && Math.hypot(l[0] - q[0], l[1] - q[1]) * L.mass < 9) return strich.length > 1 ? beende() : undefined;
-        (strich = strich || []).push(q);
+        if (!strich) ((strich = []), (wahl = null));
+        strich.push(q);
         return neu();
       }
       Z.lasse();
@@ -808,21 +817,25 @@ export const FUNDE = (() => {
       }
       neu();
     }
-    let warteGeist = 0;
+    let warteGeist = 0,
+      pause = 0;
     function schwebe(ev, p, L) {
       if (werkzeug) {
         const g = knopfBei(ev.px) ? null : !strich && griffBei(p, L);
         zeigerForm(g ? FORM[g.teil] : '');
         if (linig(werkzeug)) geist = fangen(p, L);
-        else if (g) geist = null;
+        else if (g) warteGeist = geist = void clearTimeout(warteGeist);
         else {
-          // reading a crown out of the photo takes a moment: once per picture at most, for the place where the pointer is then
+          // reading a crown out of the photo takes a moment: for the place where the pointer is then, and never more than a quarter of the time
           if (!warteGeist)
-            warteGeist = requestAnimationFrame(() => {
+            warteGeist = setTimeout(() => {
               warteGeist = 0;
-              if (!aus && werkzeug && !linig(werkzeug) && !zieh && zeiger)
-                ((geist = geistBei(zeiger, lage())), ebene.neu());
-            });
+              if (aus || !werkzeug || linig(werkzeug) || zieh || !zeiger) return;
+              const t = performance.now();
+              geist = geistBei(zeiger, lage());
+              pause = Math.min(400, 3 * (performance.now() - t));
+              ebene.neu();
+            }, pause);
           return;
         }
         ebene.neu();
@@ -965,7 +978,7 @@ export const FUNDE = (() => {
       zustand: () => ({ wahl, werkzeug, sucht, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
       weg() {
         aus = true;
-        cancelAnimationFrame(warteGeist);
+        clearTimeout(warteGeist);
         document.removeEventListener('keydown', tasten);
         ebene.weg();
         zeigerForm(' ');
