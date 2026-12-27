@@ -143,7 +143,7 @@ export const UMRISS = (() => {
     });
     if (R.some(Q => Q.length < 3)) return null;
     // cut every side at the corners that lie on it
-    const K = new Map(); // 'a>b' → parcel
+    const K = new Map(); // 'a>b' → the parcels that run along there, mostly one (a side with a jog of centimetres in it may run to and fro)
     R.forEach((Q, r) =>
       Q.forEach((a, i) => {
         const b = Q[(i + 1) % Q.length],
@@ -160,29 +160,33 @@ export const UMRISS = (() => {
           if (f.d <= tol && f.t > 0 && f.t < 1) Z.push([f.t, k]);
         });
         const W = [a, ...Z.sort((p, q) => p[0] - q[0]).map(q => q[1]), b];
-        for (let j = 0; j < W.length - 1; j++) K.set(W[j] + '>' + W[j + 1], r);
+        for (let j = 0; j < W.length - 1; j++) {
+          const s = W[j] + '>' + W[j + 1];
+          if (K.has(s)) K.get(s).push(r);
+          else K.set(s, [r]);
+        }
       })
     );
     // who lies beside whom
     const gruppe = R.map((_, i) => i),
       wurzel = i => (gruppe[i] === i ? i : (gruppe[i] = wurzel(gruppe[i])));
-    const innen = [];
-    for (const [s, r] of K) {
+    for (const [s, L] of K) {
       const [a, b] = s.split('>'),
-        g = K.get(b + '>' + a);
-      if (g === undefined) continue;
-      innen.push(s);
-      gruppe[wurzel(r)] = wurzel(g);
+        G2 = K.get(b + '>' + a);
+      // (what runs there and what runs back go away in pairs)
+      while (G2 && L.length && G2.length) gruppe[wurzel(L.pop())] = wurzel(G2.pop());
     }
-    for (const s of innen) K.delete(s);
     const teile = R.map((_, i) => (wurzel(i) === wurzel(0) ? 0 : 1)),
       raus = new Map();
-    for (const [s, r] of K) {
-      if (teile[r]) continue;
-      const [a, b] = s.split('>').map(Number);
-      if (!raus.has(a)) raus.set(a, []);
-      raus.get(a).push(b);
-    }
+    let zahl = 0;
+    for (const [s, L] of K)
+      for (const r of L) {
+        if (teile[r]) continue;
+        const [a, b] = s.split('>').map(Number);
+        if (!raus.has(a)) raus.set(a, []);
+        raus.get(a).push(b);
+        zahl++;
+      }
     // walk along what is left; where two ways lead on: the sharpest turn to the left stays with the same parcel
     const Z = [];
     for (const start of raus.keys())
@@ -190,7 +194,7 @@ export const UMRISS = (() => {
         const Q = [start];
         let a = start,
           b = raus.get(start).pop(),
-          wache = K.size + 5;
+          wache = zahl + 5;
         while (b !== start && wache-- > 0) {
           Q.push(b);
           const N = raus.get(b);
@@ -214,7 +218,7 @@ export const UMRISS = (() => {
       }
     Z.sort((p, q) => flaeche(q) - flaeche(p));
     if (!Z.length || flaeche(Z[0]) <= 0) return null;
-    const ring = glatt(Z[0]);
+    const ring = glatt(Z[0], tol / 2);
     if (GBFORM.kreuzt(ring)) return null;
     return { ring, loecher: Z.slice(1).filter(P => flaeche(P) < -0.5), teile };
   }

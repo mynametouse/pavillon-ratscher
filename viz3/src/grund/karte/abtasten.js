@@ -1,15 +1,158 @@
-// ===================== planer, map: read a parcel off a picture of lines (ABTAST, pure) =====================
-// Bavaria gives its land register away only as a picture of thin lines. Whoever clicks into one of the areas means the area: it is filled like in a paint program, its edge followed,
-// and straight sides are laid through it, each in the middle of its line. That is as good as the picture (10 cm a pixel), not as good as the register: say so wherever it is used.
-//   ABTAST.maske(rgba, hell) → Uint8Array, 1 where a line is       hell: also what is light but opaque counts (coloured lines on nothing)
-//   ABTAST.flaeche(maske, b, h, [x, y]) → { ring: [[x, y] …] in pixels, corners of pixels are whole numbers, pixel } | { grund: 'linie' | 'rand' | 'klein' }
-//       'rand': the area runs out of the picture (ask for a larger one)      'linie': nothing but line there
+// ===================== planer, map: read a parcel off a map that is only a picture (ABTAST, pure) =====================
+// Bavaria gives its land register away as a coloured map: black lines of one pixel round parcels and round houses, houses grey or red, gardens pink or green, streets white. Whoever
+// clicks into it means the property: the area between the lines, together with the houses that stand on its border. Its edge is followed, straight sides are laid through it, each in the
+// middle of its line. That is as good as the picture (10 cm a pixel), not as good as the register: say so wherever it is used.
+//   ABTAST.parzelle(rgba, b, h, [x, y]) → { ring: [[x, y] …] in pixels, corners of pixels are whole numbers } | { grund: 'rand' | 'linie' }
+//       'rand': it runs out of the picture (ask for a larger one)      'linie': nothing but line there
+//   ABTAST.nurLinien(rgba, b, h)      the version with lines alone, without its writing (the data itself is changed)
 import { GBFORM } from '../../gbau/gb_form.js';
 export const ABTAST = (() => {
-  function maske(d, hell = false) {
-    const M = new Uint8Array(d.length / 4);
-    for (let i = 0, k = 0; k < M.length; i += 4, k++) if (d[i + 3] > 96 && (hell || d[i] + d[i + 1] + d[i + 2] < 560)) M[k] = 1; // prettier-ignore
-    return M;
+  const LINIE = 1,
+    HAUS = 2,
+    WEISS = 3;
+  // the colours of houses on that map: dwellings, sheds and garages, public buildings
+  const HAEUSER = [[178, 178, 178], [229, 229, 229], [244, 132, 127]]; // prettier-ignore
+  function klassen(d) {
+    const K = new Uint8Array(d.length / 4);
+    for (let i = 0, k = 0; k < K.length; i += 4, k++) {
+      const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+      if (d[i + 3] < 128 || (r > 250 && g > 250 && b > 250)) K[k] = WEISS;
+      else if (r + g + b < 240) K[k] = LINIE;
+      else if (HAEUSER.some(q => Math.abs(q[0] - r) + Math.abs(q[1] - g) + Math.abs(q[2] - b) < 9)) K[k] = HAUS;
+    }
+    return K;
+  }
+  // what hangs together between the lines gets one number → { L: number per pixel (0: line), A: number → { n, haus, weiss, rand, duenn } }
+  function gebiete(K, b, h) {
+    const L = new Int32Array(b * h),
+      S = new Int32Array(b * h),
+      A = [null];
+    for (let k0 = 0; k0 < K.length; k0++) {
+      if (L[k0] || K[k0] === LINIE) continue;
+      const nr = A.length;
+      let z = 0,
+        n = 0,
+        haus = 0,
+        weiss = 0,
+        kante = 0,
+        rand = false;
+      S[z++] = k0;
+      L[k0] = nr;
+      while (z) {
+        const k = S[--z],
+          x = k % b;
+        n++;
+        if (K[k] === HAUS) haus++;
+        else if (K[k] === WEISS) weiss++;
+        if (x === 0 || x === b - 1 || k < b || k >= b * (h - 1)) rand = true;
+        for (const q of [x > 0 ? k - 1 : -1, x < b - 1 ? k + 1 : -1, k - b, k + b < b * h ? k + b : -1]) {
+          if (q < 0 || K[q] === LINIE) kante++;
+          else if (!L[q]) ((L[q] = nr), (S[z++] = q));
+        }
+      }
+      // (between two lines that nearly touch there is a strip of a pixel or two: that is still line)
+      A.push({ n, haus: haus > n / 2, weiss: weiss > n / 2, rand, duenn: n / (kante / 2 || 1) < 2.5 });
+    }
+    return { L, A };
+  }
+  // how long is the line that two areas have in common → Map 'number > number' → pixels
+  function nachbarn(L, A, b, h) {
+    const N = new Map();
+    const reihe = (k0, schritt, lang) => {
+      let vor = 0,
+        luecke = 0;
+      for (let i = 0, k = k0; i < lang; i++, k += schritt) {
+        const l = L[k];
+        if (!l || A[l].duenn) {
+          luecke++;
+          continue;
+        }
+        if (vor && l !== vor && luecke <= 6)
+          for (const s of [vor + '>' + l, l + '>' + vor]) N.set(s, (N.get(s) || 0) + 1);
+        vor = l;
+        luecke = 0;
+      }
+    };
+    for (let y = 0; y < h; y++) reihe(y * b, 1, b);
+    for (let x = 0; x < b; x++) reihe(x, b, h);
+    return N;
+  }
+  function parzelle(d, b, h, [px, py], { tol = 1.4, klein = 300 } = {}) {
+    const x0 = Math.floor(px),
+      y0 = Math.floor(py);
+    if (!(x0 >= 0 && y0 >= 0 && x0 < b && y0 < h)) return { grund: 'rand' };
+    const K = klassen(d),
+      { L, A } = gebiete(K, b, h),
+      gross = k => L[k] > 0 && !A[L[k]].duenn && A[L[k]].n >= klein;
+    // clicked onto a line, a number, a tiny box: the nearest real area is meant
+    let ich = 0,
+      weit = 14.5;
+    for (let j = -14; j <= 14; j++)
+      for (let i = -14; i <= 14; i++) {
+        const x = x0 + i,
+          y = y0 + j,
+          e = Math.hypot(i, j);
+        if (e < weit && x >= 0 && y >= 0 && x < b && y < h && gross(y * b + x)) ((weit = e), (ich = L[y * b + x]));
+      }
+    if (!ich) return { grund: 'linie' };
+    // whose is a house? It belongs to the ground it has the longest border with; a street counts half, so that a row of houses goes with its gardens
+    const N = nachbarn(L, A, b, h),
+      beide = new Map(); // number → [[number, pixels] …]
+    for (const [s, n] of N) {
+      const [p, q] = s.split('>').map(Number);
+      if (!beide.has(p)) beide.set(p, []);
+      beide.get(p).push([q, n]);
+    }
+    const wem = new Map();
+    function besitzer(l) {
+      if (wem.has(l)) return wem.get(l);
+      wem.set(l, 0);
+      const B = beide.get(l) || [],
+        groesste = (M, gewicht) =>
+          M.reduce((m, [q, n]) => (n * gewicht(q) > m[1] ? [q, n * gewicht(q)] : m), [0, 0])[0];
+      let g = groesste(B.filter(([q]) => !A[q].haus), q => (A[q].weiss ? 0.5 : 1)); // prettier-ignore
+      // (a part of a house with no ground of its own goes with the part beside it)
+      if (!g) g = groesste(B, () => 1) && besitzer(groesste(B, () => 1));
+      wem.set(l, g);
+      return g;
+    }
+    if (A[ich].haus) {
+      const g = besitzer(ich);
+      if (g && !(A[g].weiss && A[g].rand)) ich = g;
+    }
+    const mein = new Set([ich]);
+    if (!A[ich].haus) A.forEach((a, l) => a && a.haus && !a.duenn && besitzer(l) === ich && mein.add(l));
+    if ([...mein].some(l => A[l].rand)) return { grund: 'rand' };
+    const F = new Uint8Array(b * h);
+    for (let k = 0; k < F.length; k++) if (mein.has(L[k])) F[k] = 1;
+    // the lines inside it – between garden and house, letters, dashes – have it on both sides
+    const DIR = [1, b, b + 1, b - 1],
+      frei = k => !L[k] || A[L[k]].duenn,
+      dazu = [];
+    for (let k = 0; k < F.length; k++) {
+      if (F[k] || !frei(k)) continue;
+      const x = k % b;
+      if (x < 6 || x > b - 7 || k < 6 * b || k >= b * (h - 6)) continue;
+      for (const s of DIR) {
+        let p = 1,
+          q = 1;
+        while (p < 5 && !F[k + p * s] && frei(k + p * s)) p++;
+        while (q < 5 && !F[k - q * s] && frei(k - q * s)) q++;
+        if (F[k + p * s] && F[k - q * s] && p + q <= 6) {
+          dazu.push(k);
+          break;
+        }
+      }
+    }
+    for (const k of dazu) F[k] = 1;
+    // what lies inside and does not reach the outside belongs to it
+    const randK = [];
+    for (let i = 0; i < b; i++) randK.push(i, (h - 1) * b + i);
+    for (let j = 0; j < h; j++) randK.push(j * b, j * b + b - 1);
+    const A0 = fuelle(b, h, randK, k => !F[k]);
+    for (let k = 0; k < F.length; k++) F[k] = A0[k] ? 0 : 1;
+    const ring = umriss(F, K, b, h, tol);
+    return ring ? { ring } : { grund: 'linie' };
   }
   // fill from a list of starting pixels over everything that frei(k) allows → Uint8Array
   function fuelle(b, h, start, frei) {
@@ -89,41 +232,12 @@ export const ABTAST = (() => {
     }
     return [...behalten].sort((p, q) => p - q);
   }
-  function flaeche(M, b, h, [px, py], { tol = 1.4, klein = 60 } = {}) {
-    let x = Math.floor(px),
-      y = Math.floor(py);
-    if (!(x >= 0 && y >= 0 && x < b && y < h)) return { grund: 'rand' };
-    // clicked onto a line or a number: the nearest free pixel is meant
-    if (M[y * b + x]) {
-      let d = 12.5,
-        gut = null;
-      for (let j = -12; j <= 12; j++)
-        for (let i = -12; i <= 12; i++) {
-          const e = Math.hypot(i, j);
-          if (e < d && x + i >= 0 && y + j >= 0 && x + i < b && y + j < h && !M[(y + j) * b + x + i]) ((d = e), (gut = [x + i, y + j])); // prettier-ignore
-        }
-      if (!gut) return { grund: 'linie' };
-      [x, y] = gut;
-    }
-    const F = fuelle(b, h, [y * b + x], k => !M[k]);
-    let pixel = 0;
-    for (let i = 0; i < b; i++) if (F[i] || F[(h - 1) * b + i]) return { grund: 'rand' };
-    for (let j = 0; j < h; j++) if (F[j * b] || F[j * b + b - 1]) return { grund: 'rand' };
-    for (const v of F) pixel += v;
-    // what lies inside and is not connected to the outside (numbers, houses drawn into it) belongs to it
-    const randK = [];
-    for (let i = 0; i < b; i++) randK.push(i, (h - 1) * b + i);
-    for (let j = 0; j < h; j++) randK.push(j * b, j * b + b - 1);
-    const A = fuelle(b, h, randK, k => !F[k]);
-    for (let k = 0; k < F.length; k++) F[k] = A[k] ? 0 : 1;
-    let voll = 0;
-    for (const v of F) voll += v;
-    if (voll < klein) return { grund: 'klein' };
+  // the outline of an area as straight sides, each in the middle of the line that is drawn there
+  function umriss(F, K, b, h, tol) {
     const R = umrunde(F, b, h),
       n = R.length,
       E = ecken(R, tol);
-    if (E.length < 3) return { grund: 'klein' };
-    // a straight line through every side, moved out into the middle of the drawn one
+    if (E.length < 3) return null;
     const G = E.map((i, s) => {
       const j0 = E[(s + 1) % E.length],
         j = j0 <= i ? j0 + n : j0,
@@ -167,7 +281,7 @@ export const ABTAST = (() => {
         for (let w = 0.25; w < 9; w += 0.5) {
           const X = Math.floor(p[0] + aussen[0] * w),
             Y = Math.floor(p[1] + aussen[1] * w);
-          if (X < 0 || Y < 0 || X >= b || Y >= h || !M[Y * b + X]) break;
+          if (X < 0 || Y < 0 || X >= b || Y >= h || K[Y * b + X] !== LINIE) break;
           t = w + 0.25;
         }
         D.push(t);
@@ -206,7 +320,35 @@ export const ABTAST = (() => {
       const t = (ecke[0] - g.m[0]) * g.d[0] + (ecke[1] - g.m[1]) * g.d[1];
       return [g.m[0] + g.d[0] * t, g.m[1] + g.d[1] * t];
     });
-    return { ring, pixel };
+    return ring;
   }
-  return { maske, flaeche, umrunde, ecken };
+  // the map of lines alone (black on nothing), to be laid over the photo: its writing, symbols and dashes are taken out, what hangs together over more than `lang` pixels stays
+  function nurLinien(d, b, h, lang = 34) {
+    const n = b * h,
+      da = new Uint8Array(n),
+      S = [];
+    for (let k = 0; k < n; k++) da[k] = d[k * 4 + 3] > 96 ? 1 : 0;
+    for (let k0 = 0; k0 < n; k0++) {
+      if (da[k0] !== 1) continue;
+      const M = [k0];
+      let [x0, x1, y0, y1] = [b, 0, h, 0];
+      da[k0] = 2;
+      S.push(k0);
+      while (S.length) {
+        const k = S.pop(),
+          x = k % b,
+          y = (k - x) / b;
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+        for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++)
+          for (let i = Math.max(0, x - 1); i <= Math.min(b - 1, x + 1); i++)
+            if (da[j * b + i] === 1) ((da[j * b + i] = 2), S.push(j * b + i), M.push(j * b + i));
+      }
+      if (Math.max(x1 - x0, y1 - y0) < lang) for (const k of M) da[k] = 0;
+    }
+    for (let k = 0; k < n; k++) d[k * 4 + 3] = da[k] ? 255 : 0;
+  }
+  return { parzelle, nurLinien };
 })();
