@@ -77,6 +77,10 @@ TEXT = {
         ('export const TOPMAX = ', '''const WEITE = (F => Math.hypot(...[0, 1].map(k => Math.max(...F.map(q => q[k])) - Math.min(...F.map(q => q[k])))))(window.SITE.garden);
 export const TOPMAX = '''),
     ],
+    # „Zu Fuß“ for the first time: before the own house (grund/pruefer/erster_blick.js), not two metres east and six south of the packet's origin, whatever stands there
+    'game/walkable.js': [
+        ('  x: 2,\n  y: -6,\n  feet: 0,\n  vz: 0,\n  yaw: 0,\n', '  x: window.SITE.start.pos[0],\n  y: window.SITE.start.pos[1],\n  feet: 0,\n  vz: 0,\n  yaw: window.SITE.start.yaw,\n'),
+    ],
     'gg/gg_rahmen.js': [
         ('      bx = [-14, 18],\n      by = [-46, 40],\n      vw = Math.max(160, W - L - R),', '''      [bx, by] = [0, 1].map(k => {
         const F = window.SITE.garden.map(q => q[k]);
@@ -130,10 +134,57 @@ export const TOPMAX = '''),
         ('      let n = 0;\n      const t = setInterval(() => {\n        if (!GG.on || ++n > 60) return clearInterval(t);\n',
          "      let n = 0,\n        schon = false;\n      addEventListener('pointerdown', () => (schon = true), { once: true, capture: true });\n      const t = setInterval(() => {\n        if (!GG.on || schon || ++n > 60) return clearInterval(t);\n"),
     ],
-    'gbau/gb_modus.js': [('        .filter(d => d && !d.weg && !d.fehlt && d.r)\n', "        .filter(d => d && !d.weg && !d.fehlt && d.r && d.art !== 'haus')\n")],
+    'gbau/gb_modus.js': [
+        ('        .filter(d => d && !d.weg && !d.fehlt && d.r)\n', "        .filter(d => d && !d.weg && !d.fehlt && d.r && d.art !== 'haus')\n"),
+        # on a phone (the plain interface: modus/modus.js) one sees the whole garden first, the catalogue waits behind its arrow
+        ('    U.el = el;\n    return el;\n', "    U.el = el;\n    if (innerWidth < 720) el.querySelector('[data-gb=\"fold\"]').click();\n    return el;\n"),
+        ('  function view(v) {\n    const s = sel(),\n', '''  // the whole garden, its long side into the depth of the picture (the workplace frames it itself: gg/gg_ansicht_rein.js)
+  function ganz() {
+    const [x, y] = [0, 1].map(k => [Math.min(...window.SITE.garden.map(q => q[k])), Math.max(...window.SITE.garden.map(q => q[k]))]),
+      lang = y[1] - y[0] > x[1] - x[0],
+      [quer, tief] = lang ? [x[1] - x[0], y[1] - y[0]] : [y[1] - y[0], x[1] - x[0]],
+      m = [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2],
+      hoch = 0.82 / 1.1; // the picture is 0.82 × the distance high (44.6°)
+    P.tgt = [...m, KERN.ground(m[0], m[1]) + 1];
+    P.az = lang ? 200 : 290;
+    P.el = 50;
+    P.r = 0.32 * tief + Math.max((quer * stage.clientHeight) / stage.clientWidth, 0.77 * tief) / hoch;
+  }
+  function view(v) {
+    const s = sel(),
+'''),
+        ('      else if (fo) P.az = fo.az - 90 + 28;\n', '      else if (fo) P.az = fo.az - 90 + 28;\n      else ganz();\n'),
+    ],
+    'modus/modus.js': [("W.GBAU.enter(W.GG && W.GG.kommt && W.GG.kommt() ? '3d' : 'plan');", "W.GBAU.enter(W.innerWidth < 720 || (W.GG && W.GG.kommt && W.GG.kommt()) ? '3d' : 'plan');")],
 }
 
 SEITE = {
+    # „Hilfe“ in the menu begins with what somebody new wants to know; the keys of the view one is in stand behind the „?“ at the bottom (gg/gg_rahmen.js)
+    'menu.html': [
+        ('Esc oder M: zurück ins Spiel', 'Esc oder M: zurück in den Garten'),
+        ('Gehen, umschauen, benutzen', 'So planst du, gut zu wissen, Tasten'),
+        ('          <button type="button" class="mtut" id="tutbtn2">', """          <section class="msec" aria-label="So planst du"><h3>So planst du</h3>
+            <div class="mhelp"><dl>
+              <dt>Umschauen</dt><dd>Unten: „Plan“ von oben, „Vogelblick“ schräg, „Zu Fuß“ mittendrin. Hinter dem „?“ stehen die Tasten dazu.</dd>
+              <dt>Schnell anfangen</dt><dd>Links bei „Gärten“ und „Ecken“: eine Karte anklicken, und alles steht. Gefällt es dir nicht, nimmt <kbd>Strg</kbd> <kbd>Z</kbd> es zurück.</dd>
+              <dt>Selbst setzen</dt><dd>Links aussuchen, dann in den Garten klicken. Ziehen verschiebt, <kbd>R</kbd> dreht, <kbd>Entf</kbd> löscht.</dd>
+              <dt>Zeichnen</dt><dd>Wege, Beete, Hecken und Zäune mit gedrückter Maus ziehen, oder Punkt für Punkt klicken und am Ende doppelt.</dd>
+              <dt>Prüfen</dt><dd>Oben steht, was es kostet und was der Berater dazu sagt. „Werkzeuge“ zeigt Sonne, Laufwege, Blüte und den Garten in zwanzig Jahren.</dd>
+              <dt>Abend und Winter</dt><dd>Oben auf Tag und Uhrzeit klicken.</dd>
+              <dt>Vergleichen</dt><dd>Das Plus neben den Entwürfen legt einen zweiten an. So probierst du etwas aus und verlierst nichts.</dd>
+              <dt>Drucken</dt><dd>„Plan &amp; Listen“: der Plan mit Maßen, Material, Pflanzen und Einkauf.</dd>
+            </dl></div></section>
+          <section class="msec" aria-label="Gut zu wissen"><h3>Gut zu wissen</h3>
+            <div class="mhelp"><dl>
+              <dt>Gespeichert?</dt><dd>Ja, von selbst, aber nur in diesem Browser. „Garten teilen“ beim Plus neben den Entwürfen macht einen Link oder eine Datei daraus, für andere und für dein zweites Gerät.</dd>
+              <dt>Wie genau?</dt><dd>Grenze, Häuser und Gelände kommen von den Ämtern, die Bäume aus dem Luftbild. Fenster, Türen und Farben sind angenommen. Miss nach, bevor du baust.</dd>
+              <dt>Etwas steht falsch?</dt><dd>„Werkzeuge“, „Luftbild“: Haus, Baum oder Zaun an den richtigen Platz ziehen.</dd>
+              <dt>Darf ich das bauen?</dt><dd>Der Berater nennt Regeln deines Landes als Hinweis. Sicher weiß es deine Gemeinde.</dd>
+              <dt>Es ruckelt?</dt><dd>„Einstellungen“, „Grafik“: „Qualität“ auf „schnell“ stellen.</dd>
+            </dl></div></section>
+          <button type="button" class="mtut" id="tutbtn2">"""),
+        ('<section class="msec" aria-label="Steuerung"><h3>Steuerung</h3>', '<section class="msec" aria-label="Zu Fuß"><h3>Zu Fuß</h3>'),
+    ],
     # while the garden loads: its own plan (planer/laden.js), not the blurred beginning of a photo of the other garden that never gets sharp; the old bar („Modellansicht“,
     # „Phase 30 von 30“, „Losgehen“) does not flash up before the garden mode is there; the log of the start only offers itself when it takes long
     'header.html': [('#menu a.mresume { display: block;', """#ladebild { background: #e3e6d8; color: #23241f }
