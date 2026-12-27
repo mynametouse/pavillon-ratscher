@@ -30,6 +30,24 @@ with lib.browser() as b:
         pg.evaluate("GAME.go('garten')"); pg.wait_for_timeout(1200); pg.screenshot(path=os.path.join(OUT, name + '-fuss.png'))
         fuss = pg.evaluate("(P => ({ x: P.x, y: P.y, z: P.feet, soll: KERN.ground(P.x, P.y) }))(GAME.P)")
         ck(f'{name}: on foot one stands on the ground of the packet', abs(fuss['z'] - fuss['soll']) < 0.05, json.dumps(fuss))
+        # the houses: one group of its own for each, those round about together; nobody walks through a wall
+        soll = sorted(d['id'] for d in paket['bestand'] if d['typ'] in ('haus', 'mauer'))
+        ck(f'{name}: every house and every wall of the packet stands there', pg.evaluate("window.HAEUSER ? [...HAEUSER.dinge.keys()].sort() : []") == soll, json.dumps(soll))
+        ck(f'{name}: the houses round about stand there', pg.evaluate("!!(window.HAEUSER && HAEUSER.umgebung && HAEUSER.umgebung.children.length)"))
+        durch = pg.evaluate("""() => GRUNDSTUECK.bestand.filter(d => d.typ === 'haus').concat(GRUNDSTUECK.umgebung.haeuser.slice(0, 2).map((d, i) => ({ ...d, id: 'n' + i }))).map(d => {
+          const F = d.grundriss, S = F.map((a, i) => [a, F[(i + 1) % F.length]]).sort((p, q) => Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) - Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]))[0],
+            m = [(S[0][0] + S[1][0]) / 2, (S[0][1] + S[1][1]) / 2], c = F.reduce((s, q) => [s[0] + q[0] / F.length, s[1] + q[1] / F.length], [0, 0]),
+            l = Math.hypot(c[0] - m[0], c[1] - m[1]), n = [(c[0] - m[0]) / l, (c[1] - m[1]) / l], P = GAME.P;
+          P.x = m[0] - n[0] * 1.2; P.y = m[1] - n[1] * 1.2; P.feet = KERN.ground(P.x, P.y); P.yaw = Math.atan2(n[0], n[1]) * 180 / Math.PI;
+          GAME.sim(1, 0, 0, 3);
+          return { id: d.id, tief: +((P.x - m[0]) * n[0] + (P.y - m[1]) * n[1]).toFixed(2) };
+        })""")
+        ck(f'{name}: nobody walks through a wall', all(q['tief'] < 0 for q in durch), json.dumps(durch))
+        # „Genießen“: in at the gate, into this garden, with the sound on
+        pg.locator('[data-bereich=geniessen]').first.dispatch_event('click'); pg.wait_for_timeout(2500)
+        wo = pg.evaluate("[GAME.P.x, GAME.P.y, document.body.dataset.ggg || document.body.dataset.gggenuss || '']"); A = pg.evaluate('SITE.ankunft && SITE.ankunft.tor') or [1e6, 1e6]
+        ck(f'{name}: „Genießen“ begins behind the gate', ((wo[0] - A[0]) ** 2 + (wo[1] - A[1]) ** 2) ** 0.5 < 14, json.dumps([wo, A]))
+        pg.screenshot(path=os.path.join(OUT, name + '-genuss.png'))
         ck(f'{name}: the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0, pg.evaluate('JSON.stringify(GP_WACHE.verstoesse)')[:300])
         lager = pg.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('gp-')))")
         ck(f'{name}: only the planner\'s own names in the store', lager == '[["pav-probe","Ratscher"]]', lager[:300])

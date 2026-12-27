@@ -46,6 +46,13 @@ async function beispiel(b) {
   window.PAV_RAUM = 'gp-beispiel-' + b.replace(/[^a-z-]/g, '');
   return r.text();
 }
+// the welcome of the first garden is enough: the others do not greet again (gg/gg_neu.js keeps that per garden, this name for all of them)
+function einmalWillkommen() {
+  const alle = 'gp-willkommen',
+    k = window.PAV_RAUM + '-gg-neu-v1';
+  if (localStorage.getItem(alle) && !localStorage.getItem(k)) localStorage.setItem(k, localStorage.getItem(alle));
+  addEventListener('pagehide', () => localStorage.getItem(k) && localStorage.setItem(alle, localStorage.getItem(k)));
+}
 const id = Q.get('g');
 (id ? vomRegal(id) : beispiel(Q.get('beispiel') || 'eben'))
   .then(t => {
@@ -54,6 +61,9 @@ const id = Q.get('g');
     window.GRUNDSTUECK = r.paket;
     window.SITE = ortVon(r.paket);
     document.title = r.paket.name;
+    const n = document.getElementById('gp-name');
+    if (n) n.textContent = r.paket.name;
+    einmalWillkommen();
     const s = document.createElement('script');
     s.type = 'module';
     s.src = window.PLANER_PROGRAMM;
