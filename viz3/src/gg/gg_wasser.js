@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { cam, stage } from '../core/head.js';
 import { markDirty, plain } from '../core/assets.js';
 import { KERN } from '../core/kern.js';
+import { SAVE } from '../core/save.js';
 import { P } from '../game/walkable.js';
 import { PLAY, SFX } from '../game/play.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -431,7 +432,7 @@ export const GGWASSER = (() => {
   // ---------------------------------------------------------------- „So arbeitet es“ in the properties ----------------------------------------------------------------
   // Numbers and short sentences for the chosen device; at the filter wall also what stays in the water after its stages, and the laboratory's numbers typed
   // in once for the whole garden (kept in this browser).
-  const KEY = 'pav-vs-labor';
+  const KEY = SAVE.name('pav-vs-labor');
   let labor;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function lab() {

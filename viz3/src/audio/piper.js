@@ -118,7 +118,7 @@ export const PIPER = (() => {
   for (const [k, v] of Object.entries(S.over)) if (typeof v !== 'string' || !parse(v)) delete S.over[k];
   const save = () => SAVE.set(KS, S);
 
-  const CACHE = 'pav-piper-v1';
+  const CACHE = SAVE.name('pav-piper-v1'); // (the worker keeps the models in it: told by its own name)
   const mobile =
     /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -207,7 +207,7 @@ export const PIPER = (() => {
   const wait = new Map();
   function worker() {
     if (W) return W;
-    W = new Worker(new URL('lazy/piper.js', document.baseURI).href, { type: 'module' });
+    W = new Worker(new URL('lazy/piper.js', document.baseURI).href, { type: 'module', name: CACHE });
     W.onmessage = e => {
       const m = e.data || {};
       if (m.op === 'progress') {

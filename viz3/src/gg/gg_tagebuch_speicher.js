@@ -9,9 +9,10 @@
 //   L.bild(id, klein?)                       → Promise<Blob | null>
 //   L.offen() · L.nachholen()                how much is only in memory · try to write it again
 //   L.frisch()                               read again what another tab may have written · L.platz() → { benutzt, frei } in bytes
+import { SAVE } from '../core/save.js';
 import { GGTBREIN } from './gg_tagebuch_rein.js';
 export const GGTBSPEICHER = (() => {
-  const NAME = 'pav-tagebuch',
+  const NAME = SAVE.name('pav-tagebuch'),
     LAGER = ['eintraege', 'standpunkte', 'bilder'],
     FRIST = 30 * 864e5;
   function mach(o = {}) {

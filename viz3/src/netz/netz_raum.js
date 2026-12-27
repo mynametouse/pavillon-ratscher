@@ -6,6 +6,7 @@
 //   T.id · T.peers (Set) · T.on(kind, fn(data, from)) · T.send(kind, data, to?) · T.onJoin = id => … · T.onLeave = id => … · T.start() · T.leave()
 // Later steps only change what is passed here: NETZRAUM.ice (an RTCConfiguration with TURN servers) and NETZRAUM.turn (Trystero's
 // turnConfig) go into every room; a server of our own would be one more way next to these two.
+import { SAVE } from '../core/save.js';
 export const NETZRAUM = (() => {
   const S = { ice: null, turn: null, opened: 0, err: null };
   // two windows of one browser: a BroadcastChannel, with a hello so each knows the others
@@ -13,7 +14,7 @@ export const NETZRAUM = (() => {
     const handlers = {},
       peers = new Set(),
       id = 'p' + Math.random().toString(36).slice(2, 10),
-      bc = new BroadcastChannel(app + '-' + code);
+      bc = new BroadcastChannel(SAVE.name(app + '-' + code));
     const T = { id, peers, handlers, onJoin: null, onLeave: null, lokal: true };
     T.on = (k, f) => (handlers[k] = f);
     bc.onmessage = ev => {
