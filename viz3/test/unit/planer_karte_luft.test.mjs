@@ -29,6 +29,52 @@ test('the piece of the photo: square, the whole border with room round it, as sh
   assert.ok((gross.x1 - gross.x0) / gross.mProPx <= 2000, 'no service has to draw more than 2000 pixels a side');
 });
 
+test('the land round it: at least the near ground, 60 m beyond the border, never more than 1600 pixels a side', () => {
+  for (const n of ['eben', 'hang', 'l-form']) {
+    const p = paket(n),
+      K = LUFTREIN.umland(p.grenze);
+    assert.equal(K.x1 - K.x0, 240, n);
+    assert.equal(K.y1 - K.y0, 240, n);
+    assert.ok(p.grenze.every(q => drin(K, q, 60)), n); // prettier-ignore
+    assert.equal(Math.round(240 / K.mProPx), 1600);
+  }
+  const gross = [[-300, -80], [420, -80], [420, 90], [-300, 90]], // prettier-ignore
+    G = LUFTREIN.umland(gross);
+  assert.ok(gross.every(q => drin(G, q, 60)));
+  assert.equal(Math.round((G.x1 - G.x0) / G.mProPx), 1600);
+});
+
+test('dark and bright photos: halfway to the same light, never far off, whatever the picture is', () => {
+  const grau = (v, n = 4000) => Uint8ClampedArray.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 255 : v)),
+    L = v => LUFTREIN.licht(grau(v));
+  assert.ok(Math.abs(L(96) - 1) < 0.1, 'the photo of Thuringia it was looked at with stays as it is: ' + L(96));
+  assert.ok(L(56) > L(96) && L(96) > L(145) && L(145) > L(180));
+  assert.ok(L(145) > 0.6 && L(145) < 0.9);
+  // what one sees stays in the same order: a dark photo is still the darker one
+  const hell = v => L(v) * (v / 255) ** 2.2;
+  assert.ok(hell(56) < hell(96) && hell(96) < hell(145));
+  for (const v of [0, 3, 255]) assert.ok(L(v) >= 0.55 && L(v) <= 1.4, v + ': ' + L(v));
+  // a few white roofs in it change nothing
+  const d = grau(96);
+  for (let i = 0; i < d.length / 8; i += 4) d[i] = d[i + 1] = d[i + 2] = 255;
+  assert.ok(Math.abs(LUFTREIN.licht(d) - L(96)) < 0.02);
+});
+
+test('the photo as the ground: first row south, its fourth channel says where it counts, nowhere without a picture', () => {
+  // two columns, three rows, from the north: red green / blue white / black grey
+  const P = [[200, 0, 0], [0, 200, 0], [0, 0, 200], [255, 255, 255], [0, 0, 0], [90, 90, 90]], // prettier-ignore
+    d = Uint8ClampedArray.from(P.flatMap(p => [...p, 255])),
+    m = Uint8ClampedArray.from([255, 100, 0, 255, 255, 40].flatMap(v => [v, v, v, 255])),
+    t = LUFTREIN.wende(d, 2, 3),
+    zeile = j => [...t.subarray(j * 8, j * 8 + 8)];
+  LUFTREIN.deckt(t, m, 2, 3);
+  assert.deepEqual([0, 1, 2].map(zeile), [[0, 0, 0, 0, 90, 90, 90, 40], [0, 0, 200, 0, 255, 255, 255, 0], [200, 0, 0, 255, 0, 200, 0, 100]]); // prettier-ignore
+  // another border: the same picture, covered anew
+  LUFTREIN.deckt(t, m.map(v => 255 - v), 2, 3);
+  assert.deepEqual(zeile(1).slice(0, 4), [0, 0, 200, 255]);
+  assert.deepEqual([...d.slice(0, 4)], [200, 0, 0, 255], 'the photo itself stays as it is');
+});
+
 test('whose photo: the state of the packet first, near a border the neighbour, too; the picture lies where the piece lies', () => {
   const p = paket('hang'),
     K = LUFTREIN.kasten(p.grenze),

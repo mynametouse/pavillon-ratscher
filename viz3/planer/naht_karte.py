@@ -1,8 +1,13 @@
 """The places of package A (karte) in the seam (how it works: naht.py, bauen3d.py): the aerial photo of the property under the plan, its houses as things of today."""
 # „Vergleichen: Luftbild“ stays, with the photo of this property from its state's service, once it is asked for (grund/welt/luftbild.js)
 BLEIBT = [r'gg/gg_luftbild\.js']
-DAZU = {'grund/welt/luftbild.js': 'grund/welt/haeuser.js'}
+DAZU = {'grund/welt/luftbild.js': 'grund/welt/haeuser.js', 'grund/welt/luftboden.js': 'grund/welt/luftbild.js'}
 TEXT = {
+    # the real land round the property: where the photo counts says its fourth channel (grund/welt/luftboden.js), not the zone and the track of the other garden
+    'garden/env.js': [('          float gKeep = max( 1.0 - smoothstep( 0.0, 18.0, gdz )', '          if ( uGeoMap > 0.5 ) gKeep = gMsk.g;', '''          vec2 gou = vec2( uGeoAB.x * gW.x - uGeoAB.y * gW.y + uGeoBox.x, uGeoAB.y * gW.x + uGeoAB.x * gW.y + uGeoBox.y ) * uGeoBox.z;
+          vec2 goIn = step( vec2( 0.0 ), gou ) * step( gou, vec2( 1.0 ) );   // (beyond the picture its edge would be drawn on and on)
+          float gKeep = 1.0 - texture2D( uGeoTex, gou ).a * goIn.x * goIn.y;
+''')],
     'gg/gg_luftbild.js': [
         ("import { GGORD } from './gg_ordnung.js';\n", "import { GGORD } from './gg_ordnung.js';\nimport { LUFTWELT } from '../grund/welt/luftbild.js';\n"),
         ('  const X0 = -64,\n    X1 = 64,\n    Y0 = -60,\n    Y1 = 68;\n', '  const { x0: X0, x1: X1, y0: Y0, y1: Y1 } = LUFTWELT.kasten;\n'),
