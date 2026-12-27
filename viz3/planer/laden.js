@@ -5,6 +5,7 @@ import { GRUND } from '../src/grund/grund_schema.js';
 import { ortVon } from '../src/grund/grund_ort.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
+import { RISS } from '../src/grund/ablage/ablage_riss.js';
 import { TEILFENSTER } from '../src/grund/ablage/teilen_fenster.js';
 import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
@@ -21,6 +22,14 @@ const uhr = setInterval(() => {
   window.PLANER_LADEZEIT = performance.now();
   clearInterval(uhr);
 }, 100);
+// the bar of the plain view („Modellansicht“, „Losgehen“) stays away until the garden mode is there – where that does not come (a phone), until a moment after the start
+document.documentElement.classList.add('gp-laedt');
+let offen = 0;
+const vorhang = setInterval(() => {
+  if (!document.body.dataset.gg && !(window.PAV_LOADED && ++offen > 30)) return;
+  document.documentElement.classList.remove('gp-laedt');
+  clearInterval(vorhang);
+}, 200);
 window.addEventListener('error', e => {
   if (window.PAV_LOADED || /ResizeObserver|^Script error/i.test(e.message || '')) return;
   zeige('Der Garten konnte nicht geladen werden (' + (e.message || 'Fehler') + ').');
@@ -65,6 +74,15 @@ function einmalWillkommen() {
   if (localStorage.getItem(alle) && !localStorage.getItem(k)) localStorage.setItem(k, localStorage.getItem(alle));
   addEventListener('pagehide', () => localStorage.getItem(k) && localStorage.setItem(alle, localStorage.getItem(k)));
 }
+// what one looks at until the garden stands there: its plan (the sentence and the bar lie below it)
+function riss(p) {
+  const el = document.getElementById('ladebild');
+  if (!el) return;
+  const i = new Image();
+  i.alt = '';
+  i.src = RISS.bild(RISS.svg(p, { b: Math.max(320, el.clientWidth), h: Math.max(180, el.clientHeight - 130) }));
+  el.prepend(i);
+}
 const id = Q.get('g');
 (id ? vomRegal(id) : beispiel(Q.get('beispiel') || 'eben'))
   .then(t => {
@@ -75,6 +93,7 @@ const id = Q.get('g');
     document.title = r.paket.name;
     const n = document.getElementById('gp-name');
     if (n) n.textContent = r.paket.name;
+    riss(r.paket);
     einmalWillkommen();
     const s = document.createElement('script');
     s.type = 'module';
