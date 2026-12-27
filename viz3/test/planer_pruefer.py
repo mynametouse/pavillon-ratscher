@@ -1,6 +1,7 @@
 # what somebody new stumbled over in the 3D garden (viz3/planer/naht_pruefer.py, laden.js; docs/planer/pruefer.md), on the invented garden on the slope: while it loads one
 # sees its plan and no bar of the plain view, the welcome does not interrupt who has begun, both views from above show all of the garden and not much more, a lamp hangs on
-# the wall of its own house, the hints speak of „dem Haus“ and say nothing twice, „Laufwege“ finds the ways of this garden.
+# the wall of its own house, the hints speak of „dem Haus“ and say nothing twice, „Laufwege“ finds the ways of this garden; the first walk begins before
+# the own house, the menu has a short help. Then the shelf (the name of a garden opens it) and a phone, where the whole garden is seen before the catalogue.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_pruefer
 import sys, os, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +44,9 @@ with lib.browser() as b:
     ck('who has begun is not interrupted by the welcome', offen or not E("!!GGNEU.offen"), f'open before the press: {offen}')
     E("GGNEU.offen && document.querySelector('[data-neu=x]')?.click()")
 
+    Z = E("[GAME.P.x - SITE.start.pos[0], GAME.P.y - SITE.start.pos[1], GAME.P.yaw - SITE.start.yaw].map(Math.abs)")
+    ck('the walker waits where the first walk begins (grund/pruefer/erster_blick.js)', max(Z) < 0.5, json.dumps(Z))
+
     # --- while it loaded
     F = E("(F => ({ ...F, alt: [...F.alt] }))(LADEFILM)")
     ck('while it loads one sees the plan of the property', F['n'] > 5 and F['bild'] >= 0.6 * F['n'], json.dumps(F))
@@ -84,5 +88,29 @@ with lib.browser() as b:
     E("""() => { const F = WAND, m = [(F.a[0] + F.b[0]) / 2 - F.n[0] * 2.5, (F.a[1] + F.b[1]) / 2 - F.n[1] * 2.5]; GBAU.add('gartenbank', m[0], m[1]); GAME.step(0.05); }""")
     pg.wait_for_timeout(900); H = [h for h in E("GG.hinweise().map(h => h.text)") if 'Haus' in h or 'Hier steht heute' in h]
     ck('a bench in the house: „… mit dem Haus“, once', len(H) == 1 and 'dem Haus' in H[0], json.dumps(H, ensure_ascii=False))
+
+    # --- the short help; on foot for the first time
+    E("window.FREEZE = false; document.querySelector('#ggtop [data-gg=menu]').click()"); pg.wait_for_timeout(500)
+    hilfe = E("(document.querySelector('#menu [data-go=hilfe]').click(), document.querySelector('#menu [data-page=hilfe]').innerText)")
+    ck('the menu’s help begins with how one plans and what is good to know', all(w in hilfe for w in ('Schnell anfangen', 'Gespeichert?', 'Darf ich das bauen?')) and 'Einführung' not in hilfe, hilfe[:160])
+    E("document.querySelector('#menu [data-mclose]').click(); document.querySelector('[data-v=fuss]').click()"); pg.wait_for_timeout(3500); lib.page_shot(pg, OUT, 'fuss')
+    Z = E("""() => { const F = GRUNDSTUECK.bestand.find(q => q.typ === 'haus').grundriss, m = [0, 1].map(k => F.reduce((s, q) => s + q[k], 0) / F.length), P = GAME.P;
+      return { mode: P.mode, weg: Math.hypot(m[0] - P.x, m[1] - P.y), neben: Math.abs((Math.atan2(m[0] - P.x, m[1] - P.y) * 180 / Math.PI - P.yaw + 900) % 360 - 180) }; }""")
+    ck('on foot one stands before the own house, which is in the picture', Z['mode'] == 'walk' and Z['weg'] < 30 and Z['neben'] < 40, json.dumps(Z))
     ck('no error on the way', not errs, json.dumps(errs[:5], ensure_ascii=False)); ctx.close()
+
+    # --- the shelf: an example is a garden of one's own as soon as it is opened, and its name opens it again
+    ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page(); pg.route('**/garten-*.js', lambda r: r.abort())
+    pg.goto(f'http://localhost:{port}/planer/'); pg.get_by_text('Garten am Hang').first.click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); da = pg.url
+    pg.goto(f'http://localhost:{port}/planer/'); pg.locator('.gp-blatt .gp-name').first.click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000)
+    ck('the name of a garden on the shelf opens it', pg.url == da, pg.url); ctx.close()
+
+    # --- a phone
+    ctx = b.new_context(viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True); ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
+    ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
+    pg = ctx.new_page(); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='commit')
+    pg.wait_for_function("window.PAV_LOADED && window.GBAU && GBAU.on", timeout=180000); pg.wait_for_timeout(3000); lib.page_shot(pg, OUT, 'handy')
+    Z = pg.evaluate("""() => { const P = SITE.garden.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(q[0], q[1]), -q[1]).project(GAME.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
+      return { zu: document.getElementById('gbau').classList.contains('folded'), mode: GAME.P.mode, drin: P.filter(q => q[0] > -30 && q[0] < innerWidth + 30 && q[1] > 60 && q[1] < innerHeight).length / P.length }; }""")
+    ck('on a phone one sees the garden first, all of it, not the catalogue', Z['zu'] and Z['mode'] == 'orbit' and Z['drin'] > 0.8, json.dumps(Z)); ctx.close()
 ck.done()

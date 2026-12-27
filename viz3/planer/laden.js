@@ -7,6 +7,7 @@ import { FRISCH } from '../src/grund/daten/frisch.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { RISS } from '../src/grund/ablage/ablage_riss.js';
+import { ersterBlick } from '../src/grund/pruefer/erster_blick.js';
 import { TEILFENSTER } from '../src/grund/ablage/teilen_fenster.js';
 import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
@@ -101,6 +102,7 @@ const id = Q.get('g');
   .then(p => {
     window.GRUNDSTUECK = p;
     window.SITE = ortVon(p);
+    window.SITE.start = ersterBlick(p, window.SITE);
     const s = document.createElement('script');
     s.type = 'module';
     s.src = window.PLANER_PROGRAMM;
