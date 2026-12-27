@@ -1,0 +1,47 @@
+// ===================== planer: what the packet's ways, areas and waters look like from above (BODENBILD) =====================
+// Painted into the picture of the near ground (garden/env.js, 240 m round the origin): the picture gets the colour, the mask says „no grass here“ (its red channel) – the
+// shader lays a fine grain over it. Of the property itself and of the surroundings alike.
+//   BODENBILD.male(g, toPx, mass)     the colours         BODENBILD.maske(g, toPx, mass)   the mask        mass: pixels per metre
+//   BODENBILD.FARBE                   { surface: colour }  (grass, meadow and lawn have none: the ground's own shader draws them)
+export const BODENBILD = (() => {
+  const P = window.GRUNDSTUECK,
+    U = P.umgebung || {};
+  const FARBE = {
+    asphalt: '#777672', beton: '#a5a29a', pflaster: '#9c958b', platten: '#b5ada0', kies: '#c4baa6', schotter: '#b3ab9b', erde: '#8d7650', holz: '#9b7f5a',
+    terrasse: '#b5ada0', hof: '#a09a90', parkplatz: '#83827e', sand: '#d8c79c', beet: '#6a5238', acker: '#9b8656', wald: '#4d5c36', wasser: '#55665c',
+  }; // prettier-ignore
+  const weich = { acker: 1, wald: 1, wiese: 1 }; // painted, but things grow there
+  const DINGE = [
+    ...(U.flaechen || []).map(d => ({ ...d, typ: 'flaeche' })),
+    ...(U.wasser || []).map(d => ({ ...d, typ: 'wasser' })),
+    ...(U.wege || []).map(d => ({ ...d, typ: 'weg' })),
+    ...P.bestand.filter(d => d.typ === 'flaeche' || d.typ === 'wasser' || d.typ === 'weg'),
+  ].map(d => ({ d, art: d.typ === 'weg' ? d.belag || 'kies' : d.typ === 'wasser' ? 'wasser' : d.art }));
+  const BREIT = { weg: 1.2, wasser: 1 };
+  function zug(g, toPx, L, zu) {
+    g.beginPath();
+    L.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...toPx(q[0], q[1])));
+    if (zu) g.closePath();
+  }
+  function alle(g, toPx, mass, farbe) {
+    g.lineCap = 'butt';
+    g.lineJoin = 'round';
+    for (const { d, art } of DINGE) {
+      const f = farbe(art);
+      if (!f) continue;
+      g.fillStyle = g.strokeStyle = f;
+      if (d.umriss) {
+        zug(g, toPx, d.umriss, true);
+        g.fill();
+      } else {
+        g.lineWidth = (d.breite || BREIT[d.typ] || 1) * mass;
+        zug(g, toPx, d.linie, false);
+        g.stroke();
+      }
+    }
+  }
+  const male = (g, toPx, mass) => alle(g, toPx, mass, a => FARBE[a]);
+  // red: bare; green stays (near detail)
+  const maske = (g, toPx, mass) => alle(g, toPx, mass, a => (FARBE[a] && !weich[a] ? 'rgb(255,255,0)' : null));
+  return { FARBE, male, maske, DINGE };
+})();
