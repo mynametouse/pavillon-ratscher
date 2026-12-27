@@ -3,6 +3,9 @@
 // Then window.GRUNDSTUECK = the packet, window.SITE = what the program calls the site, and the program (window.PLANER_PROGRAMM) follows.
 import { GRUND } from '../src/grund/grund_schema.js';
 import { ortVon } from '../src/grund/grund_ort.js';
+import { ABLAGE } from '../src/grund/ablage/ablage.js';
+import { RAUM } from '../src/grund/ablage/raum.js';
+import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
 const zeige = s => {
   const l = document.getElementById('loading');
@@ -15,22 +18,46 @@ window.addEventListener('error', e => {
   if (window.PAV_LOADED || /ResizeObserver|^Script error/i.test(e.message || '')) return;
   zeige('Der Garten konnte nicht geladen werden (' + (e.message || 'Fehler') + ').');
 });
-async function hole() {
-  const b = Q.get('beispiel') || 'eben',
-    r = await fetch(`beispiele/${b.replace(/[^a-z-]/g, '')}.json`);
-  if (!r.ok) throw Error('Dieses Beispiel gibt es nicht.');
+// a garden of the shelf (src/grund/ablage/): what was planned in it lies in a room of its own in the small store, gp-<id>-…
+async function vomRegal(id) {
+  const p = await ABLAGE.lies(id);
+  if (!p) throw Error(T('Diesen Garten gibt es in diesem Browser nicht.'));
+  window.PAV_RAUM = 'gp-' + id;
+  if (RAUM.vor(p).grund === 'voll') {
+    await RAUM.raeum(id);
+    RAUM.vor(p);
+  }
+  // … and goes back onto the shelf: every quarter of a minute when something is different, and when the page is left
+  let stand = p.entwurf ? p.entwurf.stand : 0;
+  const sichere = () => {
+    const e = window.PAV_LOADED && RAUM.nach(id);
+    if (!e || e.stand === stand) return;
+    stand = e.stand;
+    ABLAGE.schreib({ ...p, entwurf: e });
+  };
+  setInterval(sichere, 15000);
+  addEventListener('pagehide', sichere);
+  document.addEventListener('visibilitychange', () => document.hidden && sichere());
+  return p;
+}
+async function beispiel(b) {
+  const r = await fetch(`beispiele/${b.replace(/[^a-z-]/g, '')}.json`);
+  if (!r.ok) throw Error(T('Dieses Beispiel gibt es nicht.'));
+  window.PAV_RAUM = 'gp-beispiel-' + b.replace(/[^a-z-]/g, '');
   return r.text();
 }
-hole()
+const id = Q.get('g');
+(id ? vomRegal(id) : beispiel(Q.get('beispiel') || 'eben'))
   .then(t => {
     const r = GRUND.lies(t);
     if (!r.paket) throw Error(r.fehler.join(' '));
     window.GRUNDSTUECK = r.paket;
     window.SITE = ortVon(r.paket);
+    document.title = r.paket.name;
     const s = document.createElement('script');
     s.type = 'module';
     s.src = window.PLANER_PROGRAMM;
-    s.onerror = () => zeige('Das Programm konnte nicht geladen werden.');
+    s.onerror = () => zeige(T('Das Programm konnte nicht geladen werden.'));
     document.body.append(s);
   })
   .catch(e => zeige(e.message));
