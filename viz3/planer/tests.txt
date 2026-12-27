@@ -1,0 +1,2 @@
+# Browser-Tests des allgemeinen Gartenplaners: ein Name je Zeile (viz3/test/<name>.py, Teile nach einem Doppelpunkt), sie laufen bei jedem Push auf planer/**
+planer_start
