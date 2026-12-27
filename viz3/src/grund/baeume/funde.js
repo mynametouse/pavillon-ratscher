@@ -891,6 +891,7 @@ export const FUNDE = (() => {
       if (t && t.closest && t.closest('textarea, select, [contenteditable], input:not([type=range])')) return;
       const strg = e.ctrlKey || e.metaKey,
         fertig = () => e.preventDefault();
+      if (zieh && e.key !== 'Escape') return; // (one thing at a time)
       if (strg && e.key.toLowerCase() === 'z') return (fertig(), schritt(e.shiftKey ? 1 : -1));
       if (strg && e.key.toLowerCase() === 'y') return (fertig(), schritt(1));
       if (strg || e.altKey) return;
@@ -903,8 +904,12 @@ export const FUNDE = (() => {
         if (strich) (fertig(), schritt(-1));
         else if (wahl) (fertig(), entscheide('weg'));
       } else if (e.key === 'Escape') {
-        if (zieh && zieh.d) (Z.lasse(true), (zieh = null), neu());
-        else if (strich) ((strich = null), neu());
+        if (zieh) {
+          // … in the middle of a drag: as it was before it
+          if (zieh.d) Z.lasse(true);
+          zieh = strich = geist = null;
+          neu();
+        } else if (strich) ((strich = null), neu());
         else if (werkzeug) nimm(null);
         else if (wahl) waehle(null);
         else return;
@@ -956,8 +961,9 @@ export const FUNDE = (() => {
           D = await (o.finde || BAEUME.finde)(bild, { infrarot: cir, monat: o.monat || monat(bild.stand), grenze: G, haeuser }); // prettier-ignore
         if (aus) return;
         Z.finde(D);
-        if (bild.quelle && typeof bild.quelle === 'object')
-          quelle = { ...bild.quelle, was: bild.quelle.was || 'Luftbild' };
+        const q = bild.quelle;
+        if (q)
+          quelle = typeof q === 'object' ? { ...q, was: q.was || 'Luftbild' } : { was: 'Luftbild', von: String(q) };
       } catch (e) {
         if (aus) return;
         ausfall = T('Das Luftbild ließ sich nicht lesen. Setz Bäume, Hecken und Wege einfach selbst.');
@@ -981,7 +987,6 @@ export const FUNDE = (() => {
         clearTimeout(warteGeist);
         document.removeEventListener('keydown', tasten);
         ebene.weg();
-        zeigerForm(' ');
         karte.el.style.cursor = '';
         el.replaceChildren();
       },
