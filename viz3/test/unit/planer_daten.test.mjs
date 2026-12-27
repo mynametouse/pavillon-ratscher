@@ -84,10 +84,14 @@ test('what goes into a garden that is kept: nobody asks for the official 3D hous
     gefragt = [],
     r = await hole(m, { daecher: undefined, holen: (u, o) => (gefragt.push(String(u)), m.holen(u, o)) }),
     H = [...r.bestand.filter(d => d.typ === 'haus'), ...r.umgebung.haeuser];
-  assert.deepEqual(gefragt.filter(u => /lod2|3d_gebaeude/.test(u)), []);
+  assert.deepEqual(
+    gefragt.filter(u => /lod2|3d_gebaeude/.test(u)),
+    []
+  );
   assert.ok(H.length >= 7, String(H.length));
   assert.ok(r.bestand.some(d => d.typ === 'haus'));
-  for (const h of H) assert.ok(h.quelle !== 'lod2' && h.traufe > 1 && h.first >= h.traufe && h.dach, JSON.stringify(h).slice(0, 200));
+  for (const h of H)
+    assert.ok(h.quelle !== 'lod2' && h.traufe > 1 && h.first >= h.traufe && h.dach, JSON.stringify(h).slice(0, 200));
   assert.ok(!r.quellen.some(q => /3D/.test(q.was + q.link)), JSON.stringify(r.quellen));
   assert.deepEqual(r.hinweise, []);
 });

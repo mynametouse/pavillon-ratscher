@@ -342,7 +342,12 @@ export const WANDPLAN = (() => {
           else if (L.art !== 'scheune') continue;
         } else if (wohnen && w !== haustuer && w !== garten && blind < 0.3 && X.length > 1)
           X = X.length > 2 ? X.filter((_, k) => k !== floor(X.length / 2)) : [w.l / 2];
-        for (let k = 0; k < (klein ? 1 : Z.length); k++) {
+        // a shop: large panes down to the knee, on the side of its door and towards the street
+        const laden = L.schaufenster && Z.length > 1 && (w === haustuer || dot(w.n, A.strasse) > 0.7);
+        if (laden)
+          for (const m of raster(w, 1.9, 2.5, 0.45))
+            setze(w, { art: 'fenster', t0: m - 0.95, t1: m + 0.95, z0: max(eg + 0.4, w.boden(m, -0.3) + 0.35), z1: eg + 2.3, licht: z() < 0.5, schaufenster: true, fluegel: 1, sprossen: 0, roll: 0 }); // prettier-ignore
+        for (let k = laden ? 1 : 0; k < (klein ? 1 : Z.length); k++) {
           let u = Z[k] + FF.bruestung;
           const k2 = Z[k] + 0.4 > traufe - 1.7 && w.hoch > traufe + 0.8; // under the roof
           let hw = FF.h;

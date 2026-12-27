@@ -154,6 +154,8 @@ def route(ctx, aus=()):
             gefragt.append(('parzellen', u))
             if 'flur' in aus: return r.fulfill(status=503, body='', headers=CORS)
             return r.fulfill(status=200, body=linienbild(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']), 'farbe' in q['LAYERS']), content_type='image/png', headers=CORS)
+        if q.get('REQUEST') == 'GetFeatureInfo':
+            gefragt.append(('tag', u)); return r.fulfill(status=200, body='<xml version="1.0" encoding="UTF-8">\n_featuremember_$#$Name=32_664_5649$#$Titel=n/a$#$Erstellung=02.05.2024$#$Publikation=2024-11$#$Bezug=bDOM\n', content_type='text/plain', headers=CORS)
         if q.get('REQUEST') == 'GetCapabilities':
             gefragt.append(('auskunft', u)); return r.fulfill(status=200, body=ANDERS, content_type='text/xml', headers=CORS) if 'luftbild-anders' in aus else r.fulfill(status=503, body='', headers=CORS)
         if q.get('REQUEST') == 'GetMap':
