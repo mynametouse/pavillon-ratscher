@@ -5,6 +5,7 @@
 //   PASSEND.aufBoden(haus, hoehe) → the same house, its heights counted from the ground in its middle instead of the lowest ground along its walls
 //   PASSEND.amHang(mauer, hoehe) → a wall that holds a slope, no higher than the ground it holds; any other wall as it was
 //   PASSEND.amWasser(mauer, waters) → a wall around a basin, as high as its rim is; any other as it was
+//   PASSEND.gefasst(water, walls, grenze) → a pond with a wall all around, as the basin it is; any other as it was
 // hoehe(x, y): the ground of the packet, GRUND.hoehe(paket)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
@@ -153,5 +154,24 @@ export const PASSEND = (() => {
     return P.filter(am).length > 0.8 * P.length ? { ...d, hoehe: 0.45 } : d;
   }
 
-  return { haus, aufBoden, amHang, amWasser };
+  // water with a wall along its whole rim is a basin, whatever the map calls it (where the border cuts it there is no rim)
+  function gefasst(d, mauern, grenze) {
+    if (d.typ !== 'wasser' || !d.umriss || (d.art && d.art !== 'teich' && d.art !== 'see')) return d;
+    let rand = 0,
+      wand = 0;
+    d.umriss.forEach((a, i) => {
+      const b = d.umriss[(i + 1) % d.umriss.length],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = Math.max(1, Math.round(l / 2));
+      for (let k = 0; k < n; k++) {
+        const p = [0, 1].map(c => a[c] + ((b[c] - a[c]) * (k + 0.5)) / n);
+        if (grenze.length > 2 && Math.abs(GBFORM.abstand(grenze, p[0], p[1])) < 0.1) continue;
+        rand += l / n;
+        if (mauern.some(w => w.linie.some((q, j) => j && GBFORM.fuss(p, w.linie[j - 1], q).d < 1.2))) wand += l / n;
+      }
+    });
+    return wand > 0.8 * rand ? { ...d, art: 'becken' } : d;
+  }
+
+  return { haus, aufBoden, amHang, amWasser, gefasst };
 })();
