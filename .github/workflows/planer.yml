@@ -47,11 +47,10 @@ jobs:
           python-version: '3.12'
       - name: Website als Vorrat an Bildern und Modellen
         run: |
-          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
-          cd "$RUNNER_TEMP/site"
-          git sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/'
-          git checkout -q
-          cd "$GITHUB_WORKSPACE"; mkdir -p viz3/dist
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/'
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
+          mkdir -p viz3/dist
           (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
       - name: Werkzeuge
         run: |
