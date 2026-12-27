@@ -3,7 +3,7 @@
 //   .matte .gitter .bretter .weide (N, Z, P, H, k)            welded mesh panels, wrought iron, boards, posts with wires
 //   .ziegel .beton .putz .gabione (N, Z, P, H, k)             walls in level steps on a slope
 //   .schlicht(N, typ, Z, P, H)                                anything seen from far: a few triangles a metre, a picture for the rest
-//   .mauergrund(P, b, hoehe) → (x, y) → z   .erdstreifen(N, P, b, hoehe)   .weg(P)   .jahr(art, day) → { farbe, alpha, da }   .STOFFE
+//   .mauergrund(P, b, hoehe) → (x, y) → z   .erdstreifen(N, P, b, hoehe)   .fuss(N, stoff, P, b, hoehe, { uv, farbe })   .weg(P)   .jahr(art, day) → { farbe, alpha, da }   .STOFFE
 //   Z: as BAULINIE.sorte(d) says (hoehe, breite, art …), P: the line [[x, y, corner?] …], k: a seed
 import { GBLINIE } from '../../gbau/gb_linie.js';
 import { BAUNETZ } from './bau_netz.js';
@@ -59,13 +59,31 @@ export const BAULINTEILE = (() => {
       return quer(q[0], q[1], q[2], q[3]);
     };
   }
+  // the foot of a cut hedge: its dark body from two hands above the ground down into it, on both sides and round the ends
+  function fuss(N, stoff, P, b, hoehe, { uv, farbe: f }) {
+    const W = weg(P),
+      r = b / 2 - 0.07,
+      n = max(1, ceil(W.G / 0.9)),
+      ort = (i, s) => {
+        const q = W.at(0.06 + ((W.G - 0.12) * i) / n);
+        return [q.x + q.nx * s * r, q.y + q.ny * s * r];
+      },
+      R = [];
+    for (let i = 0; i <= n; i++) R.push(ort(i, -1));
+    for (let i = n; i >= 0; i--) R.push(ort(i, 1));
+    R.forEach((a, i) => {
+      const c = R[(i + 1) % R.length],
+        [za, zc] = [hoehe(...a), hoehe(...c)];
+      N.viereck(stoff, [...a, za - 0.3], [...c, zc - 0.3], [...c, zc + 0.24], [...a, za + 0.24], { uv: [uv, uv, uv, uv], farbe: f }); // prettier-ignore
+    });
+  }
   // the bare earth a hedge stands in: a little dome whose edges dip into the ground
   function erdstreifen(N, P, b, hoehe) {
     const W = weg(P),
       n = max(1, ceil(W.G / 0.7)),
       t = N.teil('linie-erde'),
       k = t.pos.length / 3,
-      R = [-0.54, -0.34, 0, 0.34, 0.54],
+      R = [-0.5, -0.32, 0, 0.32, 0.5],
       Z = [-0.05, 0.025, 0.05, 0.025, -0.05];
     for (let i = 0; i <= n; i++) {
       const q = W.at((W.G * i) / n);
@@ -76,7 +94,7 @@ export const BAULINTEILE = (() => {
         t.pos.push(x, y, hoehe(x, y) + Z[j]);
         t.nor.push(q.nx * r * 0.4, q.ny * r * 0.4, 0.95);
         t.uv.push(x, y);
-        t.col.push(0.5, 0.47, 0.42);
+        t.col.push(0.13, 0.15, 0.11); // (the picture is of orange needles)
       });
     }
     for (let i = 0; i < n; i++)
@@ -588,12 +606,13 @@ export const BAULINTEILE = (() => {
     if (je) t.repeat.set(1 / je[0], 1 / je[1]);
     return t;
   }
-  // a skin of leaves whose corners all look the same way would shine as one body: a fifth of the highlight is left (gb_linie_bild.js)
+  // a skin of leaves whose corners all look the same way would shine as one body: a fifth of the highlight is left (gb_linie_bild.js). And its shady side is not black: leaves let
+  // light through and look up to the sky one by one, which the one direction of the skin does not know
   function matt(m) {
     m.onBeforeCompile = sh => {
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <lights_fragment_end>',
-        '#include <lights_fragment_end>\n  reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.2;'
+        '#include <lights_fragment_end>\n  reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.2; reflectedLight.indirectDiffuse *= 2.2;'
       );
     };
     m.customProgramCacheKey = () => 'linienblatt';
@@ -928,5 +947,5 @@ export const BAULINTEILE = (() => {
       },
     },
   };
-  return { STOFFE, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, heckenkoerper, kistenzaun, erdstreifen, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
+  return { STOFFE, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, heckenkoerper, kistenzaun, erdstreifen, fuss, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
 })();

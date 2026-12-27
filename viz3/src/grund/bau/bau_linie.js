@@ -3,10 +3,12 @@
 // what the packet's word means (art: hainbuche, draht, trocken …), what stands in for a missing size, and everything is laid on the ground. What the makers do not have (welded mesh
 // panels, boards, wrought iron, wire and posts, brick, concrete, plaster, gabions) and what stands in the surroundings, seen from far (H.fein false), is made in bau_linie_teile.js.
 //   BAULINIE.netz({ typ: 'hecke' | 'zaun' | 'mauer', linie, breite?, hoehe?, art? }, H) → bag (bau_netz.js)
+//   BAULINIE.stuecke(d, H) → [line …]: what stands of it where ways, gates and houses leave it open (bau_luecke.js; for those who stop a walker at it)
 //   BAULINIE.sorte(d) → { art, form, hoehe, breite, … }: how a thing is read       BAULINIE.STOFFE: its materials
 import { GBLINIE } from '../../gbau/gb_linie.js';
 import { BAUNETZ } from './bau_netz.js';
 import { BAULINTEILE as T } from './bau_linie_teile.js';
+import { BAULUECKE } from './bau_luecke.js';
 export const BAULINIE = (() => {
   const { farbe } = BAUNETZ,
     { max, min, hypot, abs, atan2, PI } = Math;
@@ -14,14 +16,14 @@ export const BAULINIE = (() => {
   // ---------------------------------------------------------------- the words of the packet ----------------------------------------------------------------
   // form: the maker's kind, blatt: which leaves (STOFFE linie-blatt:…), zelle: 1 – the picture's lower row (needles, sprays), ton: their colour, h, b: when nothing is said
   const HECKE = {
-    hainbuche: { form: 'schnitt', blatt: 'hb', ton: [1.24, 1.42, 1], h: 1.8, b: 0.8 },
-    buche: { form: 'schnitt', blatt: 'hb', ton: [1.12, 1.24, 0.9], h: 1.8, b: 0.8 },
+    hainbuche: { form: 'schnitt', blatt: 'hb', ton: [1.15, 1.17, 2], h: 1.8, b: 0.8 },
+    buche: { form: 'schnitt', blatt: 'hb', ton: [1.06, 1.06, 1.8], h: 1.8, b: 0.8 },
     blutbuche: { form: 'schnitt', blatt: 'hb', ton: [1.25, 0.5, 0.95], h: 1.8, b: 0.8 },
-    liguster: { form: 'schnitt', blatt: 'lg', ton: [0.98, 1.2, 0.9], h: 1.6, b: 0.7 },
-    thuja: { form: 'schnitt', blatt: 'ig', zelle: 1, ton: [1.2, 1.78, 0.95], h: 2, b: 0.9 },
+    liguster: { form: 'schnitt', blatt: 'lg', ton: [0.95, 1.03, 1.8], h: 1.6, b: 0.7 },
+    thuja: { form: 'schnitt', blatt: 'ig', zelle: 1, ton: [1.1, 1.4, 1.7], h: 2, b: 0.9 },
     eibe: { form: 'schnitt', blatt: 'ig', zelle: 1, ton: [0.78, 1.2, 0.86], h: 1.8, b: 0.8 },
-    kirschlorbeer: { form: 'schnitt', blatt: 'ig', ton: [1.1, 1.4, 0.72], h: 1.8, b: 1 },
-    feldahorn: { form: 'schnitt', blatt: 'fa', ton: [1.3, 1.45, 0.85], h: 1.8, b: 0.9 },
+    kirschlorbeer: { form: 'schnitt', blatt: 'ig', ton: [1.03, 1.17, 1.45], h: 1.8, b: 1 },
+    feldahorn: { form: 'schnitt', blatt: 'fa', ton: [1.18, 1.21, 1.75], h: 1.8, b: 0.9 },
     buchs: { form: 'buchs', blatt: 'ig', zelle: 1, ton: [1, 1.62, 1.08], h: 0.4, b: 0.35 },
     wild: { form: 'wild', h: 2, b: 1.8 },
     benjes: { form: 'benjes', h: 1.05, b: 0.9 },
@@ -180,6 +182,15 @@ export const BAULINIE = (() => {
       },
       H.hoehe
     );
+    // the maker's dark body ends a hand above the ground: light would fall through under it
+    const kern = Z.form !== 'wild' && K.P.find(p => p.t === 'netz' && p.m.startsWith('ln_kern:'));
+    if (kern) {
+      const art = kern.m.split(':')[1];
+      T.fuss(N, f ? `linie-blatt:${Z.blatt}` : `linie-blatt:${art}`, P, Z.breite, H.hoehe, {
+        uv: [kern.uv[0], kern.uv[1] + (f ? schub : 0)],
+        farbe: [0, 1, 2].map(i => 0.2 * (Z.ton || eigen)[i]),
+      });
+    }
     T.erdstreifen(N, P, Z.breite * (Z.form === 'wild' ? 0.7 : 1), H.hoehe);
   }
   function zaun(N, d, Z, P, H) {
@@ -195,10 +206,13 @@ export const BAULINIE = (() => {
       hinein(N, K.P, m => ({ ln_holz: ['linie-holz'], ln_rinde: ['linie-rinde'], zaunpf: ['linie-stahl', gruen], maschen: ['linie-maschen', gruen] })[m], H.hoehe); // prettier-ignore
     });
   }
-  function mauer(N, d, Z, P, H) {
+  // (tor: the one opening in it, [middle, width] – the maker counts the stones of the whole wall and cuts them as fine as so many may be)
+  function mauer(N, d, Z, P, H, tor) {
     const K = werkbank(),
-      z = T.mauergrund(P, Z.breite, H.hoehe);
-    GBLINIE.SORTEN.klein['mauer-frei'](K, {}, { mauer: Z.form, stein: Z.stein, wuchs: lang(P) > 14 ? 'ohne' : 'etwas', h: Z.hoehe, f: { p: P, b: Z.breite } }, {}); // prettier-ignore
+      z = T.mauergrund(P, Z.breite, H.hoehe),
+      o = { mauer: Z.form, stein: Z.stein, wuchs: lang(d.linie) > 14 ? 'ohne' : 'etwas', h: Z.hoehe, f: { p: P, b: Z.breite } }; // prettier-ignore
+    if (tor) Object.assign(o, { tor: tor[0], torw: tor[1] });
+    GBLINIE.SORTEN.klein['mauer-frei'](K, {}, o, {});
     hinein(N, K.P, m => (m === 'ln_stein' ? ['linie-stein'] : m === 'ln_laub:ef' ? ['linie-blatt:ef'] : null), z);
   }
 
@@ -254,21 +268,32 @@ export const BAULINIE = (() => {
     return M.has(d.id);
   }
 
+  const stuecke = (d, H) => BAULUECKE.stuecke(zug(d.linie), d, H);
   function netz(d, H) {
     const N = BAUNETZ.neu(),
       Z = sorte(d),
-      P = zug(d.linie),
-      k = saat(d);
-    if (!H.fein) T.schlicht(N, d.typ, Z, P, H, k);
-    else if (knapp(d, H)) {
-      if (d.typ === 'hecke') {
-        T.heckenkoerper(N, Z, P, H, true);
-        T.erdstreifen(N, P, Z.breite, H.hoehe);
-      } else if (d.typ === 'zaun' && Z.form !== 'weidenzaun') T.kistenzaun(N, Z, P, H, k);
-      else T.schlicht(N, d.typ, Z, P, H, k);
-    } else if (Z.teil) T[Z.teil](N, Z, P, H, k);
-    else ({ hecke, zaun, mauer })[d.typ](N, d, Z, P, H);
+      k = saat(d),
+      schlank = H.fein && knapp(d, H);
+    if (d.typ === 'mauer' && Z.form && H.fein && !schlank) {
+      const P = zug(d.linie),
+        L = BAULUECKE.spannen(P, d, H),
+        [a, b] = L[0] || [];
+      if (L.length === 1 && a >= 0.8 && lang(P) - b >= 0.8) {
+        mauer(N, d, Z, P, H, [(a + b) / 2, b - a]);
+        return N;
+      }
+    }
+    for (const P of stuecke(d, H))
+      if (!H.fein) T.schlicht(N, d.typ, Z, P, H, k);
+      else if (schlank) {
+        if (d.typ === 'hecke') {
+          T.heckenkoerper(N, Z, P, H, true);
+          T.erdstreifen(N, P, Z.breite, H.hoehe);
+        } else if (d.typ === 'zaun' && Z.form !== 'weidenzaun') T.kistenzaun(N, Z, P, H, k);
+        else T.schlicht(N, d.typ, Z, P, H, k);
+      } else if (Z.teil) T[Z.teil](N, Z, P, H, k);
+      else ({ hecke, zaun, mauer })[d.typ](N, d, Z, P, H);
     return N;
   }
-  return { netz, sorte, zug, lang, STOFFE: T.STOFFE, HECKE, ZAUN, MAUER };
+  return { netz, stuecke, sorte, zug, lang, STOFFE: T.STOFFE, HECKE, ZAUN, MAUER };
 })();

@@ -223,7 +223,7 @@ function berichte(p, r) {
   const M = r.messung;
   tafel(T('So lange hat es gedauert'), [
     [T('Zusammen'), T('{s} s', { s: Math.round(M.ms / 100) / 10 })],
-    ...Object.entries({ haeuser: 'Häuser', gelaende: 'Gelände', karte: 'Amtliche Karte', osm: 'OpenStreetMap' }).map(([k, n]) => [T(n), T('{s} s', { s: Math.round(M.teile[k] / 100) / 10 })]),
+    ...Object.entries({ haeuser: 'Häuser', gelaende: 'Gelände', karte: 'Amtliche Karte', osm: 'OpenStreetMap' }).map(([k, n]) => [T(n), M.teile[k] ? T('{s} s', { s: Math.round(M.teile[k] / 100) / 10 }) : T('kommt noch')]),
     [T('Geladen'), T('{m} MB, {n} Anfragen', { m: Math.round(M.bytes / 1e5) / 10, n: M.anfragen })],
     [T('Paket'), T('{k} kB', { k: Math.round(DATEN.groesse(p) / 1000) })],
   ]); // prettier-ignore
@@ -254,26 +254,32 @@ async function zeige(k) {
     m = k === 'muster' && MUSTER.ort({ lat, lon }),
     grenze = m ? m.grenze : GRENZE,
     ort = { lat, lon, land: 'DE' };
-  try {
-    const r = await DATEN.hole(
-      { ort, grenze },
-      {
-        radius,
-        abbruch: ich.signal,
-        ...(m ? { holen: m.holen } : {}),
-        meldung(t, a) {
-          if (lauf !== ich) return;
-          balken.style.width = Math.round(a * 100) + '%';
-          if (t) sagt.textContent = T(t);
-        },
-      }
-    );
+  const stelle = r => {
     const L = GRUND.lies(DATEN.paket({ id: 'probe', name: o[0], ort, grenze }, r));
     if (!L.paket) throw new Error(L.fehler.join(' '));
+    liste.textContent = '';
     male(L.paket, radius);
     berichte(L.paket, r);
     window.PROBE = { paket: L.paket, ergebnis: r, hinweise: L.hinweise };
     onresize = () => male(L.paket, radius);
+  };
+  try {
+    stelle(
+      await DATEN.hole(
+        { ort, grenze },
+        {
+          radius,
+          abbruch: ich.signal,
+          ...(m ? { holen: m.holen } : {}),
+          zwischen: r => lauf === ich && stelle(r),
+          meldung(t, a) {
+            if (lauf !== ich) return;
+            balken.style.width = Math.round(a * 100) + '%';
+            if (t) sagt.textContent = T(t);
+          },
+        }
+      )
+    );
   } catch (e) {
     if (e.art === 'abbruch') return;
     sagt.textContent = T('Das hat nicht geklappt. Bitte noch einmal versuchen.');
