@@ -96,6 +96,10 @@ with lib.browser() as b:
       return { drin: j, weg: Math.hypot(-3 - q.x, -15.5 - q.y), neben: Math.abs((zu - q.yaw + 900) % 360 - 180) }; }""")
     ck('„Genießen“ begins in the garden, a few steps before what is planned, looking at it', Z['drin'] and 2 < Z['weg'] < 16 and Z['neben'] < 50, json.dumps(Z))
 
+    # --- „Winter“, and no hour named: by day
+    h = E("() => { GGSONNE.jahreszeit('sommer'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 17.5 * 60; GGSONNE.jahreszeit('winter'); const h = (CLOCK.t % 1440) / 60; GGSONNE.heute && GGSONNE.heute(); return h; }")
+    ck('winter is shown by day', 10 <= h <= 15, str(h))
+
     # --- the short help
     E("window.FREEZE = false; document.querySelector('#ggtop [data-gg=menu]').click()"); pg.wait_for_timeout(500)
     hilfe = E("(document.querySelector('#menu [data-go=hilfe]').click(), document.querySelector('#menu [data-page=hilfe]').innerText)")

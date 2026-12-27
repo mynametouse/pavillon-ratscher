@@ -149,6 +149,14 @@ export const TOPMAX = '''),
         ("'Stichwörter genügen (Sauna, Gemüse, Kinder, wenig Arbeit …) – mit KI-Schlüssel gehen nur der Wunsch und die Namen aus dem Katalog hinaus.'", "'Stichwörter genügen, zum Beispiel: Sauna, Gemüse, Kinder, wenig Arbeit.'"),
     ],
     'gg/gg_ordnung.js': [("'ws-packtisch': 'technik/fertigung',", "'ws-packtisch': 'technik/werkstatt',")],
+    # „Winter“ at ten past five showed the dark: who asks for a season and for no hour sees it by day
+    'gg/gg_sonne.js': [('    setzeTag(GPSONNE.naechster(Z.heute.e0 + Math.floor(Z.heute.t / 1440), J.m, J.d));\n    Z.zeit = k;\n', '''    setzeTag(GPSONNE.naechster(Z.heute.e0 + Math.floor(Z.heute.t / 1440), J.m, J.d));
+    const d = new Date(epochTag() * 864e5),
+      L = GPSONNE.lauf({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }),
+      h = (((CLOCK.t % 1440) + 1440) % 1440) / 60;
+    if (!Z.stunde && L.set !== null && L.rise !== null && (h > L.set - 1 || h < L.rise + 1)) setzeStunde(13);
+    Z.zeit = k;
+''')],
     'gbau/gb_modus.js': [
         ('        .filter(d => d && !d.weg && !d.fehlt && d.r)\n', "        .filter(d => d && !d.weg && !d.fehlt && d.r && d.art !== 'haus')\n"),
         # on a phone (the plain interface: modus/modus.js) one sees the whole garden first, the catalogue waits behind its arrow

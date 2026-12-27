@@ -19,6 +19,7 @@ wächst um 70 MB je Sekunde und das Bild steht. Das ist kein Fehler des Planers.
 | Bei „Meine Gärten“ tat ein Klick auf den Namen nichts | nur das Bild war ein Knopf | der Name öffnet den Garten |
 | Wer einen Link auf dem Handy öffnete, sah zuerst den Katalog | die alte Ansicht beginnt im Plan mit offener Liste | der ganze Garten von oben, der Katalog wartet hinter dem Pfeil |
 | „Genießen“ begann an der Hauswand mit Blick auf die Straße | Ankunft am Tor des anderen Gartens | mitten im Garten, ein paar Schritte vor dem Geplanten, mit Blick darauf |
+| „Winter“ im Fenster „Jahreszeit und Licht“ zeigte Dunkelheit, weil die Uhr auf 17:10 stand | nur der Tag wurde gestellt | wer keine Stunde gewählt hat, sieht die Jahreszeit bei Tag (13 Uhr) |
 | Im Menü stand unter „Hilfe“ nur die Steuerung | | „So planst du“ und „Gut zu wissen“ stehen davor (`naht_pruefer.py`, `SEITE['menu.html']`) |
 
 ## Orte, vom Suchfeld bis in den 3D-Garten (27.12.2026, Rechner ohne Grafikkarte)
