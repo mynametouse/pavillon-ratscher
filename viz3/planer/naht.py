@@ -240,6 +240,17 @@ for (const [k, v] of Object.entries({
         ('const neu = nr === NEUESTE,', 'const neu = false,'),
         ("da = kennt(),\n      NEU = LISTEN[nr].L;", "da = false,\n      NEU = LISTEN[nr].L;"),
     ],
+    # the performance test: this garden's views, and how long and how much was loaded
+    'render/perf.js': [
+        ("    ['Modell', 'modell'],\n", "  ];\n  const rows = [];", "    ['Vogelblick', 'modell'],\n    ['Zu Fuß', 'garten'],\n    ['Plan', 'draufsicht'],\n"),
+        ("    `Leistungstest Pavillon Ratscher (Variante ${VARIANT === 'A' ? 'Turm' : 'Leiter'})`,", '''    'Leistungstest Gartenplaner',
+    `Geladen in ${((window.PLANER_LADEZEIT || 0) / 1000).toFixed(1)} s · ${(performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation')).reduce((s, e) => s + (e.transferSize || 0), 0) / 1e6).toFixed(1)} MB über das Netz`,'''),
+    ],
+    # nobody's goats graze next door
+    'gplan/gplan_rules.js': [
+        ("        fact(\n          db,\n          /ziege|verbiss/,\n          'Die Ziegen beim Nachbarn und Rehe oder Hasen schälen Rinde und fressen junge Triebe.'\n        ),", "        'Rehe und Hasen schälen Rinde und fressen junge Triebe.',"),
+    ],
+    'gplan/gplan_model.js': [("'Verbissschutz (Ziegen, Rehe, Hasen)'", "'Verbissschutz (Rehe, Hasen)'")],
     'gg/gg_ideen.js': [
         ("import { GBIDEEN } from '../gbau/gb_ideen.js';\n", "import { GBIDEEN } from '../gbau/gb_ideen.js';\nimport { ideenOrt } from '../grund/grund_ideen.js';\n"),
         ('  function lies0(key) {\n', '  // natur-ideen: the ground as it is in the draft that is shown', '  function lies0(key) {\n    S0K = key;\n    return (S0 = ideenOrt(window.HAEUSER.mitTueren(), window.SITE));\n  }\n'),
@@ -270,7 +281,11 @@ SEITE = {
         ('                <dt>Leiste unten</dt>', '              </dl>', ''),
     ],
     # the picture while it loads is one of the other garden: the plain colours behind it do
-    'panel_3d.html': [('      <img src="laden/garten.webp" alt="" fetchpriority="high" onerror="this.remove()">\n', '')],
+    'panel_3d.html': [
+        ('      <img src="laden/garten.webp" alt="" fetchpriority="high" onerror="this.remove()">\n', ''),
+        ('Das Modell geht von selbst durch sechs Ansichten und dreht sich dabei. Danach kannst du das Ergebnis kopieren und mir schicken.', 'Der Garten geht von selbst durch drei Ansichten und dreht sich dabei. Danach kannst du das Ergebnis kopieren.'),
+        ('<small>Entwurfsstudie, vereinfacht</small>', ''),
+    ],
 }
 # parts of the page the planner does without: the pictures, the film and the panoramas of the other garden
 SEITE_OHNE = ['panel_pano.html', 'panel_film.html', 'panel_gallery.html', 'notes.html']

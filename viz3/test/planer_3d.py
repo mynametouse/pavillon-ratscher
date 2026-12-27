@@ -48,6 +48,8 @@ with lib.browser() as b:
         wo = pg.evaluate("[GAME.P.x, GAME.P.y, document.body.dataset.ggg || document.body.dataset.gggenuss || '']"); A = pg.evaluate('SITE.ankunft && SITE.ankunft.tor') or [1e6, 1e6]
         ck(f'{name}: „Genießen“ begins behind the gate', ((wo[0] - A[0]) ** 2 + (wo[1] - A[1]) ** 2) ** 0.5 < 14, json.dumps([wo, A]))
         pg.screenshot(path=os.path.join(OUT, name + '-genuss.png'))
+        if name == 'hang':
+            m = pg.evaluate('perfTest()'); print(m); ck('the performance test measures this garden: its views, how long and how much was loaded', all(w in m for w in ('Vogelblick', 'Zu Fuß', 'Plan ', 'Geladen in', 'MB')) and 'Ratscher' not in m, m[:300])
         ck(f'{name}: the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0, pg.evaluate('JSON.stringify(GP_WACHE.verstoesse)')[:300])
         lager = pg.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('gp-')))")
         ck(f'{name}: only the planner\'s own names in the store', lager == '[["pav-probe","Ratscher"]]', lager[:300])

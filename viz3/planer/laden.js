@@ -14,6 +14,12 @@ const zeige = s => {
   l.textContent = s;
 };
 window.PAV_T0 = performance.now();
+// (how long it took, for the performance test: naht.py render/perf.js)
+const uhr = setInterval(() => {
+  if (!window.PAV_LOADED) return;
+  window.PLANER_LADEZEIT = performance.now();
+  clearInterval(uhr);
+}, 100);
 window.addEventListener('error', e => {
   if (window.PAV_LOADED || /ResizeObserver|^Script error/i.test(e.message || '')) return;
   zeige('Der Garten konnte nicht geladen werden (' + (e.message || 'Fehler') + ').');
