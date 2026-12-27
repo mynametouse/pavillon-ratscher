@@ -1,12 +1,619 @@
 // ===================== bau3d: ways, water, areas and the ground itself (BAUBODEN, pure) =====================
+//   BAUBODEN.gelaende(paket, { hoehe, bett })   bag of the land: fine on the property, ever wider triangles to the horizon; the beds of brooks and ponds are cut out of it
+//   BAUBODEN.netz(thing, H)   bag of a weg { linie | umriss, breite, belag }, wasser { linie | umriss, breite, art } or flaeche { umriss, art }
+//     H = { hoehe(x, y), paket, fein, fern, bett: false – somebody else draws the ground, without beds: water lies on it }
+//   BAUBODEN.hoehe(paket, hoehe) → (x, y) → height with the beds
+// Everything lies on the triangles of the land (bau_boden_gitter.js), a few centimetres above, in an order of its own (LAGE). Loose things (gravel, soil, forest floor) carry in their
+// colour: tone, metres inside the edge, – ; their edge frays in the shader (bau_boden_stoff.js).
 import { BAUNETZ } from './bau_netz.js';
+import { BAUGITTER } from './bau_boden_gitter.js';
+import { BAUZUG } from './bau_boden_zug.js';
+import { BODENSTOFFE } from './bau_boden_stoff.js';
+import { GBFORM } from '../../gbau/gb_form.js';
 export const BAUBODEN = (() => {
-  const STOFFE = {};
+  const { min, max, abs, hypot, sin, cos, round, ceil, floor, PI } = Math,
+    f = BAUNETZ.farbe,
+    rnd = GBFORM.rnd,
+    STOFFE = BODENSTOFFE;
+  // how high above the land things lie (m): so that two that cross do not flicker
+  const LAGE = { wiese: 0.012, rasen: 0.014, wald: 0.016, acker: 0.018, sand: 0.02, beet: 0.03, gras: 0.02, erde: 0.024, kies: 0.03, asphalt: 0.036, hof: 0.04, pflaster: 0.044, platten: 0.048, holz: 0.06 }; // prettier-ignore
+
+  // ---------------- laying something on the land ----------------
+  // Q: a convex outline (counter-clockwise); o: { ab: height above the land, uv(x, y) (none: metres of the site), farbe: [r, g, b] | (x, y) → [r, g, b], hoch: a level instead of the land }
+  function lege(N, G, stoff, Q, o) {
+    if (!Q || Q.length < 3) return;
+    const t = N.teil(stoff),
+      fa = o.farbe || [1, 1, 1],
+      jede = typeof fa === 'function';
+    G.auf(Q, (P, z) => {
+      const k = t.pos.length / 3;
+      for (const p of P) {
+        const n = G.normale(p[0], p[1]),
+          w = o.uv ? o.uv(p[0], p[1]) : p,
+          c = jede ? fa(p[0], p[1]) : fa;
+        t.pos.push(p[0], p[1], z(p[0], p[1]) + (o.ab || 0));
+        t.nor.push(n[0], n[1], n[2]);
+        t.uv.push(w[0], w[1]);
+        t.col.push(c[0], c[1], c[2]);
+      }
+      for (let i = 1; i < P.length - 1; i++) t.idx.push(k, k + i, k + i + 1);
+    });
+  }
+  const ccw = P => (BAUGITTER.flaeche(P) < 0 ? P.slice().reverse() : P);
+  const dreiecke = P => {
+    const T = GBFORM.dreiecke(P),
+      R = [];
+    for (let i = 0; i < T.length; i += 3) R.push([P[T[i]], P[T[i + 1]], P[T[i + 2]]]);
+    return R;
+  };
+  // a cross-section [[d, dz] …] drawn along a line: d to the left, dz above the land there (o.hoch: a height for all of it instead)
+  function zieh(N, G, stoff, Z, profil, o = {}) {
+    const q = o.auf ?? null; // the height is taken at this distance from the line (none: under each point itself)
+    for (let i = 0; i + 1 < Z.length; i++) {
+      const E = [Z[i], Z[i + 1]].map(z => {
+        const h = o.hoch ? o.hoch(z) : q === null ? null : G.hoch(...BAUZUG.an(z, q));
+        return profil.map(([d, dz]) => {
+          const p = BAUZUG.an(z, d);
+          return [p[0], p[1], (h === null ? G.hoch(p[0], p[1]) : h) + dz];
+        });
+      });
+      let w = 0;
+      for (let j = 0; j + 1 < profil.length; j++) {
+        const b = hypot(profil[j + 1][0] - profil[j][0], profil[j + 1][1] - profil[j][1]);
+        N.viereck(stoff, E[0][j], E[1][j], E[1][j + 1], E[0][j + 1], {
+          farbe: o.farben ? o.farben[j] : o.farbe,
+          uv: [[Z[i].s, w], [Z[i + 1].s, w], [Z[i + 1].s, w + b], [Z[i].s, w + b]], // prettier-ignore
+        });
+        w += b;
+      }
+    }
+  }
+
+  // ---------------- loose: gravel, soil, sand, forest floor … ----------------
+  // an outline with a fraying edge: a ring in which the distance from the edge grows, and the middle
+  function lose(N, G, stoff, P0, o = {}) {
+    const P = ccw(BAUZUG.rein(P0, true)),
+      ton = o.ton ?? 1;
+    let saum = o.saum || 0.4,
+      I = null;
+    for (; saum > 0.05 && !I; saum *= 0.6) {
+      I = BAUZUG.einzug(P, saum);
+      if (I) break;
+    }
+    if (!I) {
+      for (const D of dreiecke(P)) lege(N, G, stoff, D, { ab: o.ab, farbe: [ton, 0.3, 0] });
+      return;
+    }
+    const n = P.length;
+    for (let i = 0; i < n; i++) {
+      const a = P[i],
+        b = P[(i + 1) % n],
+        l = BAUZUG.weg(a, b) || 1;
+      lege(N, G, stoff, [a, b, I[(i + 1) % n], I[i]], {
+        ab: o.ab,
+        farbe: (x, y) => [ton, max(0, ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / l), 0],
+      });
+    }
+    for (const D of dreiecke(I)) lege(N, G, stoff, D, { ab: o.ab, farbe: [ton, saum, 1] });
+  }
+  // the outline of a way in loose material: rounded ends
+  function bandUmriss(L, b) {
+    const Z = BAUZUG.zug(L),
+      h = b / 2,
+      r = Z.map(z => BAUZUG.an(z, -h)),
+      l = Z.map(z => BAUZUG.an(z, h)).reverse();
+    const kappe = (p, q) => {
+      const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2],
+        R = [];
+      for (let k = 1; k < 5; k++) {
+        const w = (PI * k) / 5,
+          c = cos(w),
+          s = 0.55 * sin(w);
+        R.push([m[0] + (p[0] - m[0]) * c - (p[1] - m[1]) * s, m[1] + (p[1] - m[1]) * c + (p[0] - m[0]) * s]);
+      }
+      return R;
+    };
+    return [...r, ...kappe(r[r.length - 1], l[0]), ...l, ...kappe(l[l.length - 1], r[0])];
+  }
+
+  // ---------------- firm: asphalt, paving, slabs, boards ----------------
+  // where the picture of an area lies: along its longest side, whole rows between that side and the opposite one
+  function richtung(P) {
+    let b = 0,
+      t = [1, 0],
+      o = P[0];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i],
+        c = P[(i + 1) % P.length],
+        l = BAUZUG.weg(a, c);
+      if (l > b + 0.01) {
+        b = l;
+        t = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+        o = a;
+      }
+    }
+    return (x, y) => [(x - o[0]) * t[0] + (y - o[1]) * t[1], (y - o[1]) * t[0] - (x - o[0]) * t[1]];
+  }
+  const GRAU = [1, 1, 1],
+    BORD = f('#b9b5ab'),
+    KANTE = f('#a5a096');
+  // the rows of paving of a picture `reihe` metres high fit the width: factor on v
+  const passend = (breite, reihe) => {
+    const n = max(1, round(breite / reihe));
+    return (n * reihe) / breite;
+  };
+  const REIHE = { pflaster: 0.105, platten: 0.2917, asphalt: 0, holz: 0.1111 };
+
+  // slabs one by one (fein): rows across the way, in half bond, each with its own tone and its own place in the picture; joints underneath
+  function plattenWeg(N, G, Z, b, ab, k0) {
+    const lang = Z[Z.length - 1].s,
+      reihe = 0.4,
+      nr = max(1, round(lang / reihe)),
+      r = lang / nr,
+      nq = max(1, round(b / 0.55)),
+      w = b / nq,
+      fu = 0.004;
+    let i = 0;
+    const ort = (s, d) => {
+      while (i < Z.length - 2 && s > Z[i + 1].s) i++;
+      while (i > 0 && s < Z[i].s) i--;
+      const u = (s - Z[i].s) / (Z[i + 1].s - Z[i].s || 1),
+        a = BAUZUG.an(Z[i], d),
+        c = BAUZUG.an(Z[i + 1], d);
+      return [a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u];
+    };
+    for (let j = 0; j < nr; j++) {
+      const K = j % 2 ? [0, ...Array.from({ length: nq }, (_, q) => (q + 0.5) * w), b] : Array.from({ length: nq + 1 }, (_, q) => q * w); // prettier-ignore
+      for (let q = 0; q + 1 < K.length; q++)
+        platte(N, G, [ort(j * r + fu, K[q] - b / 2 + fu), ort((j + 1) * r - fu, K[q] - b / 2 + fu), ort((j + 1) * r - fu, K[q + 1] - b / 2 - fu), ort(j * r + fu, K[q + 1] - b / 2 - fu)], ab, k0 + j * 17 + q); // prettier-ignore
+    }
+  }
+  function platte(N, G, Q, ab, k, hoch) {
+    const t = 0.8 + 0.34 * rnd(k, 3),
+      w = 0.06 * (rnd(k, 5) - 0.5),
+      u = rnd(k, 7) * 9,
+      v = rnd(k, 9) * 9,
+      kipp = hoch === undefined ? 0.004 : 0.0015;
+    N.vieleck(
+      'platten',
+      Q.map((p, i) => [p[0], p[1], (hoch ?? G.hoch(p[0], p[1])) + ab + kipp * (rnd(k, 11 + (i % 4)) - 0.5)]),
+      { farbe: [t * (1 + w), t, t * (1 - w)], uv: Q.map(p => [p[0] + u, p[1] + v]) }
+    );
+  }
+  const FUGE = [0.17, 0.15, 0.12];
+
+  function fest(N, G, L, b, belag, H, k0) {
+    const uneben = G.schritt < 3,
+      Z = BAUZUG.zug(L),
+      h = b / 2,
+      ab = LAGE[belag] || 0.04,
+      n = Z.length - 1;
+    const eng = H.fein && !H.fern;
+    if (belag === 'platten' && eng) {
+      const D = BAUZUG.zug(BAUZUG.dicht(L, 2));
+      for (let i = 0; i < n; i++) lege(N, G, 'platten', BAUZUG.stueck(Z, i, -h, h), { ab: ab - 0.012, farbe: FUGE });
+      plattenWeg(N, G, D, b, ab, k0);
+      zieh(N, G, 'platten', D, [[h, ab - 0.002], [h, -0.06]], { farbe: [0.62, 0.6, 0.56] }); // prettier-ignore
+      zieh(N, G, 'platten', D, [[-h, -0.06], [-h, ab - 0.002]], { farbe: [0.62, 0.6, 0.56] }); // prettier-ignore
+      return;
+    }
+    const stoff = belag === 'platten' ? 'pflaster-gross' : belag,
+      q = REIHE[belag] ? passend(b, REIHE[belag]) : 0;
+    for (let i = 0; i < n; i++) {
+      const ort = BAUZUG.lage(Z, i);
+      lege(N, G, stoff, BAUZUG.stueck(Z, i, -h, h), {
+        ab,
+        farbe: GRAU,
+        // asphalt in metres of the site (no seam at a bend), everything laid by hand along the way
+        uv: q
+          ? (x, y) => {
+              const [s, d] = ort(x, y);
+              return belag === 'holz' ? [(d + h) * q, s] : [s, (d + h) * q];
+            }
+          : null,
+      });
+    }
+    // kerbs of a road, edging stones of a paved way
+    const D = BAUZUG.zug(BAUZUG.dicht(L, uneben || !H.fern ? 2 : 6)),
+      bord = belag === 'asphalt' && b >= 3 ? [0.13, 0.1] : belag === 'pflaster' || belag === 'asphalt' ? [0.07, ab + 0.012] : null; // prettier-ignore
+    if (bord && (eng || b >= 3)) {
+      const [w, z] = bord;
+      zieh(N, G, 'bord', D, [[h - 0.004, 0], [h, z], [h + w, z], [h + w, -0.08]], { farbe: b >= 3 ? BORD : KANTE, auf: h }); // prettier-ignore
+      zieh(N, G, 'bord', D, [[-h - w, -0.08], [-h - w, z], [-h, z], [-h + 0.004, 0]], { farbe: b >= 3 ? BORD : KANTE, auf: -h }); // prettier-ignore
+    } else if (belag === 'holz') {
+      zieh(N, G, 'holz', D, [[h, ab], [h, -0.05]], { farbe: [0.7, 0.7, 0.7] }); // prettier-ignore
+      zieh(N, G, 'holz', D, [[-h, -0.05], [-h, ab]], { farbe: [0.7, 0.7, 0.7] }); // prettier-ignore
+    }
+  }
+  function festFlaeche(N, G, P0, belag, H, k0) {
+    const P = ccw(BAUZUG.rein(P0, true)),
+      ab = LAGE[belag] || 0.04,
+      R = richtung(P),
+      q = REIHE[belag] ? 1 : 0,
+      stoff = belag === 'platten' ? 'pflaster-gross' : belag;
+    for (const D of dreiecke(P)) lege(N, G, stoff, D, { ab, uv: q ? (x, y) => (belag === 'holz' ? R(x, y).reverse() : R(x, y)) : null }); // prettier-ignore
+    if (H.fern) return;
+    const D = BAUZUG.zug(BAUZUG.dicht(P, 2, true), true),
+      w = 0.08,
+      z = ab + 0.012;
+    zieh(N, G, 'bord', D, [[-w, -0.08], [-w, z], [0, z], [0.004, 0]], { farbe: KANTE, auf: 0 }); // prettier-ignore
+  }
+
+  // a terrace: level, of slabs, with an edge that goes down into the ground
+  function terrasse(N, G, P0, H, k0) {
+    const P = ccw(BAUZUG.rein(P0, true)),
+      R = BAUZUG.dicht(P, 1, true).map(p => G.hoch(p[0], p[1])).sort((a, b) => a - b), // prettier-ignore
+      oben = R[floor(0.85 * (R.length - 1))] + 0.07;
+    // the frame along the longest side
+    const r = richtung(P),
+      U = P.map(p => r(p[0], p[1])),
+      K = [min(...U.map(p => p[0])), max(...U.map(p => p[0])), min(...U.map(p => p[1])), max(...U.map(p => p[1]))],
+      o = r(0, 0),
+      ex = r(1, 0),
+      t = [ex[0] - o[0], -(ex[1] - o[1])],
+      her = (u, v) => [(u - o[0]) * t[0] - (v - o[1]) * t[1], (u - o[0]) * t[1] + (v - o[1]) * t[0]];
+    const a = passend(K[3] - K[2], 0.5),
+      rv = 0.5 / a,
+      ru = 0.5 / passend(K[1] - K[0], 0.5),
+      fu = 0.004;
+    N.vieleck('platten', P.map(p => [p[0], p[1], oben - 0.01]), { farbe: FUGE }); // prettier-ignore
+    let k = k0;
+    if (!H.fern)
+      for (let j = 0, v = K[2]; v < K[3] - 0.02; v += rv, j++)
+        for (let u = K[0] - (j % 2 ? ru / 2 : 0); u < K[1] - 0.02; u += ru) {
+          k++;
+          const Q = [her(u + fu, v + fu), her(u + ru - fu, v + fu), her(u + ru - fu, v + rv - fu), her(u + fu, v + rv - fu)]; // prettier-ignore
+          let S = P;
+          for (let i = 0; i < 4 && S.length > 2; i++) {
+            const c = Q[i],
+              d = Q[(i + 1) % 4];
+            S = BAUGITTER.schnitt(S, p => (d[0] - c[0]) * (p[1] - c[1]) - (d[1] - c[1]) * (p[0] - c[0]));
+          }
+          if (S.length > 2 && BAUGITTER.flaeche(S) > 0.004) platte(N, G, S, 0, k, oben);
+        }
+    const D = BAUZUG.zug(BAUZUG.dicht(P, 2, true), true);
+    for (let i = 0; i + 1 < D.length; i++) {
+      const [c, d] = [D[i + 1].p, D[i].p],
+        zc = min(G.hoch(c[0], c[1]), oben - 0.05) - 0.15,
+        zd = min(G.hoch(d[0], d[1]), oben - 0.05) - 0.15;
+      N.viereck('platten', [d[0], d[1], zd], [c[0], c[1], zc], [c[0], c[1], oben], [d[0], d[1], oben], { farbe: [0.6, 0.58, 0.54] }); // prettier-ignore
+    }
+  }
+
+  // ---------------- water ----------------
+  const UFER = 0.65, // width of a bank
+    WTON = f('#ffffff');
+  // the course of a brook: rounded, dense; how wide and deep it is there (it begins and ends narrow), the level of its water
+  function bachlauf(d, G) {
+    const b = d.breite || (d.art === 'graben' ? 0.6 : d.art === 'fluss' ? 8 : 1.5),
+      L = BAUZUG.dicht(BAUZUG.rund(d.linie, max(3, 2 * b)), G.schritt < 3 ? 1 : 2.5),
+      Z = BAUZUG.zug(L),
+      u = min(UFER, 0.25 + 0.4 * b),
+      lang = Z[Z.length - 1].s;
+    for (const z of Z) {
+      const e = min(1, 0.12 + min(z.s, lang - z.s) / max(1.5, b));
+      z.b = (b / 2) * e;
+      z.u = u * (0.4 + 0.6 * e);
+      const [l, r] = [z.b + z.u, -z.b - z.u].map(q => G.hoch(...BAUZUG.an(z, q)));
+      z.roh = min(G.hoch(z.p[0], z.p[1]) - 0.04, min(l, r) - (d.art === 'graben' ? 0.3 : 0.24) * e);
+      z.tief = (d.art === 'fluss' ? 0.9 : 0.28) * e;
+    }
+    // smooth: the mean of the neighbours, a brook does not jump
+    const w = 4;
+    Z.forEach((z, i) => {
+      let s = 0,
+        n = 0;
+      for (let k = max(0, i - w); k <= min(Z.length - 1, i + w); k++) ((s += Z[k].roh), n++);
+      z.wl = min(s / n, z.roh + 0.06);
+    });
+    return Z;
+  }
+  const bachStueck = (Z, i, k0, k1) => {
+    const at = (z, k) => BAUZUG.an(z, (z.b + z.u) * k),
+      Q = [at(Z[i], k0), at(Z[i + 1], k0), at(Z[i + 1], k1), at(Z[i], k1)];
+    return BAUGITTER.flaeche(Q) > 1e-6 ? Q : null;
+  };
+  function teichrand(d, G) {
+    const P = ccw(BAUZUG.rein(d.umriss, true)),
+      R = BAUZUG.dicht(P, 1, true).map(p => G.hoch(p[0], p[1]));
+    return { P, wl: min(...R) - (d.art === 'becken' ? 0.12 : 0.14) };
+  }
+  const steil = d => d.art === 'becken';
+  // what is cut out of the land: convex outlines
+  function loecher(paket, G) {
+    const R = [],
+      U = paket.umgebung || {};
+    for (const d of [...(paket.bestand || []).filter(q => q.typ === 'wasser'), ...(U.wasser || [])]) {
+      if (d.linie) {
+        const Z = bachlauf(d, G);
+        for (let i = 0; i + 1 < Z.length; i++) {
+          const Q = bachStueck(Z, i, -1, 1);
+          if (Q) R.push(Q);
+        }
+      } else if (d.umriss) for (const D of dreiecke(ccw(BAUZUG.rein(d.umriss, true)))) R.push(D);
+    }
+    return R;
+  }
+
+  function wasser(N, G, d, H) {
+    const eng = H.fein && !H.fern;
+    if (d.linie) {
+      const Z = bachlauf(d, G),
+        lang = Z[Z.length - 1].s;
+      if (H.bett === false) {
+        for (let i = 0; i + 1 < Z.length; i++) {
+          const ort = BAUZUG.lage(Z, i),
+            k = Z[i].b / (Z[i].b + Z[i].u);
+          lege(N, G, 'wasser', bachStueck(Z, i, -k, k), { ab: 0.05, uv: ort, farbe: [1, 1, 1] });
+        }
+        return;
+      }
+      for (let i = 0; i + 1 < Z.length; i++) {
+        const E = [Z[i], Z[i + 1]].map(z => {
+          const r = z.b + z.u,
+            rand = [-r, r].map(q => G.hoch(...BAUZUG.an(z, q))),
+            q = (d, h) => {
+              const p = BAUZUG.an(z, d);
+              return [p[0], p[1], h];
+            },
+            welle = [-1, 1].map(s => 1 + 0.16 * GBFORM.welle(z.s, 3 + s)); // the water's edge is not drawn with a ruler
+          return {
+            boden: [
+              q(-r - 0.1, rand[0] - 0.035),
+              q(-r, rand[0] - 0.002),
+              q(-z.b - 0.55 * z.u, z.wl + 0.62 * (rand[0] - z.wl)),
+              q(-z.b * welle[0], z.wl),
+              q(-z.b * 0.55, z.wl - z.tief * 0.8),
+              q(z.b * 0.45, z.wl - z.tief),
+              q(z.b * welle[1], z.wl),
+              q(z.b + 0.55 * z.u, z.wl + 0.62 * (rand[1] - z.wl)),
+              q(r, rand[1] - 0.002),
+              q(r + 0.1, rand[1] - 0.035),
+            ],
+            wasser: [q(-z.b - 0.12 * z.u, z.wl), q(-z.b * 0.6, z.wl), q(z.b * 0.6, z.wl), q(z.b + 0.12 * z.u, z.wl)],
+            s: z.s,
+          };
+        });
+        const STOFF = ['wiese', 'wiese', 'wiese', 'bett', 'bett', 'bett', 'wiese', 'wiese', 'wiese'],
+          TON = [[1, 1, 1], [0.94, 0.95, 0.92], [0.7, 0.72, 0.66], [0.9, 0.5, 0], [0.75, 0.5, 0], [0.9, 0.5, 0], [0.7, 0.72, 0.66], [0.94, 0.95, 0.92], [1, 1, 1]]; // prettier-ignore
+        for (let j = 0; j < 9; j++) {
+          const Q = [E[0].boden[j], E[1].boden[j], E[1].boden[j + 1], E[0].boden[j + 1]];
+          N.viereck(STOFF[j], ...Q, { farbe: TON[j], uv: Q });
+        }
+        const tief = [0, 1, 1, 0];
+        for (let j = 0; j < 3; j++) {
+          const Q = [E[0].wasser[j], E[1].wasser[j], E[1].wasser[j + 1], E[0].wasser[j + 1]],
+            v = [-1, -0.6, 0.6, 1];
+          N.viereck('wasser', ...Q, {
+            n: [0, 0, 1],
+            uv: [[E[0].s, v[j]], [E[1].s, v[j]], [E[1].s, v[j + 1]], [E[0].s, v[j + 1]]], // prettier-ignore
+            farbe: [tief[j], tief[j], tief[j + 1], tief[j + 1]].map(t => [t, 1, 1]),
+          });
+        }
+      }
+      if (eng) steine(N, Z, lang, G);
+      return;
+    }
+    const { P, wl } = teichrand(d, G);
+    if (H.bett === false) {
+      for (const D of dreiecke(P)) lege(N, G, 'wasser', D, { ab: 0.05, farbe: [1, 1, 1] });
+      return;
+    }
+    const D = BAUZUG.dicht(P, 1, true),
+      n = D.length,
+      ringe = steil(d) ? [[0, null, 0], [0.02, -1.2, 0]] : [[0, null, 0], [0.35, 0.02, 0], [0.9, -0.35, 1], [1.8, -0.7, 1]]; // prettier-ignore
+    let vor = null;
+    for (const [ein, z] of ringe) {
+      const Q = ein ? BAUZUG.einzug(D, ein) : D;
+      if (!Q) break;
+      const R = Q.map(p => [p[0], p[1], z === null ? G.hoch(p[0], p[1]) - 0.004 : wl + z]);
+      if (vor)
+        for (let i = 0; i < n; i++) {
+          const k = (i + 1) % n,
+            S = [vor[i], vor[k], R[k], R[i]];
+          N.viereck(steil(d) ? 'bord' : z > 0 ? 'wiese' : 'bett', ...S, steil(d) ? { farbe: f('#cfd6d4') } : { uv: S, farbe: z > 0 ? [0.85, 0.87, 0.8] : [0.8, 0.5, 0] }); // prettier-ignore
+        }
+      vor = R;
+    }
+    N.vieleck(steil(d) ? 'bord' : 'bett', vor, steil(d) ? { farbe: f('#cfd6d4') } : { uv: vor, farbe: [0.7, 0.5, 0] });
+    // the water: shallow at its edge
+    const I = BAUZUG.einzug(D, 0.9);
+    if (I && !steil(d)) {
+      for (let i = 0; i < n; i++) {
+        const k = (i + 1) % n;
+        N.viereck('wasser', [...D[i], wl], [...D[k], wl], [...I[k], wl], [...I[i], wl], { farbe: [[0, 1, 1], [0, 1, 1], [1, 1, 1], [1, 1, 1]] }); // prettier-ignore
+      }
+      N.vieleck('wasser', I.map(p => [...p, wl]), { farbe: [1, 1, 1] }); // prettier-ignore
+    } else N.vieleck('wasser', P.map(p => [...p, wl]), { farbe: steil(d) ? [0.55, 0.2, 1] : [1, 1, 1] }); // prettier-ignore
+    if (steil(d) && !H.fern) {
+      const R = BAUZUG.zug(BAUZUG.dicht(P, 2, true), true);
+      zieh(N, G, 'bord', R, [[-0.35, -0.05], [-0.35, 0.05], [0.03, 0.05], [0.03, -0.12]], { farbe: BORD, auf: 0 }); // prettier-ignore
+    }
+  }
+  // stones in and beside the brook: flattened, turned, half sunk
+  function steine(N, Z, lang, G) {
+    const n = min(420, ceil(lang * 3.2));
+    for (let k = 0; k < n; k++) {
+      const s = rnd(k, 21) * lang,
+        i = max(0, Z.findIndex(z => z.s > s) - 1),
+        z = Z[i],
+        sg = rnd(k, 22) < 0.5 ? -1 : 1,
+        r = 0.05 + 0.2 * rnd(k, 23) ** 3 + 0.05 * rnd(k, 24),
+        d = sg * z.b * (rnd(k, 25) < 0.25 ? rnd(k, 26) * 0.8 : 0.82 + 0.4 * rnd(k, 27)),
+        p = BAUZUG.an(z, d);
+      if (min(s, lang - s) < 0.4) continue;
+      stein(N, [p[0], p[1], z.wl + (abs(d) > z.b ? 0.02 : -0.03) - 0.15 * r], r, k);
+    }
+  }
+  const STEIN = (() => {
+    // a ball of three rings
+    const P = [[0, 0, 1]];
+    for (const [w, h] of [[0.75, 0.66], [1, 0], [0.7, -0.6]]) for (let i = 0; i < 7; i++) P.push([w * cos((2 * PI * (i + (h === 0 ? 0.5 : 0))) / 7), w * sin((2 * PI * (i + (h === 0 ? 0.5 : 0))) / 7), h]); // prettier-ignore
+    const T = [];
+    for (let i = 0; i < 7; i++) {
+      const j = (i + 1) % 7;
+      T.push(
+        [0, 1 + i, 1 + j],
+        [1 + i, 8 + i, 1 + j],
+        [1 + j, 8 + i, 8 + j],
+        [8 + i, 15 + j, 8 + j],
+        [8 + i, 15 + i, 15 + j]
+      );
+    }
+    return { P, T };
+  })();
+  function stein(N, m, r, k) {
+    const a = rnd(k, 31) * 6.283,
+      fx = r * (0.8 + 0.5 * rnd(k, 32)),
+      fy = r * (0.7 + 0.4 * rnd(k, 33)),
+      fz = r * (0.45 + 0.3 * rnd(k, 34)),
+      t = N.teil('stein'),
+      g = 0.55 + 0.6 * rnd(k, 35),
+      w = 0.1 * (rnd(k, 36) - 0.4),
+      o = t.pos.length / 3,
+      Q = STEIN.P.map((p, i) => {
+        const q = 0.82 + 0.36 * rnd(k * 31 + i, 37),
+          x = p[0] * fx * q,
+          y = p[1] * fy * q;
+        return [m[0] + x * cos(a) - y * sin(a), m[1] + x * sin(a) + y * cos(a), m[2] + p[2] * fz * q];
+      });
+    Q.forEach((p, i) => {
+      const n = BAUNETZ.eins([(p[0] - m[0]) / fx, (p[1] - m[1]) / fy, (p[2] - m[2]) / fz]),
+        nass = p[2] < m[2] + 0.1 * r ? 0.55 : 1; // wet and dark at the foot
+      t.pos.push(...p);
+      t.nor.push(...n);
+      t.uv.push(p[0] + p[2] + k, p[1] - p[2]);
+      t.col.push(g * (1 + w) * nass, g * nass, g * (1 - w) * nass);
+    });
+    for (const d of STEIN.T) t.idx.push(...d.map(i => o + i));
+  }
+
+  // ---------------- one thing ----------------
+  const BELAG = { asphalt: 'asphalt', pflaster: 'pflaster', platten: 'platten', kies: 'kies', erde: 'erde', gras: 'gras', holz: 'holz', schotter: 'splitt', splitt: 'splitt', sand: 'sand', beton: 'asphalt', mulch: 'mulch' }; // prettier-ignore
+  const FLAECHE = { beet: ['erde', 0.12], acker: ['acker', 0.5], wald: ['wald', 0.9], sand: ['sand', 0.25] };
+  const zahl = d => {
+    const p = (d.linie || d.umriss)[0];
+    return abs(round(p[0] * 71 + p[1] * 131)) % 9973;
+  };
   function netz(d, H) {
-    return BAUNETZ.neu();
+    const N = BAUNETZ.neu(),
+      G = BAUGITTER.neu(H.paket || {}, H.hoehe),
+      k = zahl(d);
+    if (d.typ === 'wasser') wasser(N, G, d, H);
+    else if (d.typ === 'weg') {
+      const belag = BELAG[d.belag] || ((d.breite || 1) >= 3 ? 'asphalt' : 'kies'),
+        lo = ['kies', 'splitt', 'erde', 'sand', 'mulch', 'gras'].includes(belag);
+      if (d.umriss) {
+        if (lo) lose(N, G, belag, d.umriss, { ab: LAGE[belag] ?? 0.03, saum: 0.35 });
+        else festFlaeche(N, G, d.umriss, belag, H, k);
+      } else {
+        const b = d.breite || (belag === 'asphalt' ? 5 : 1.2),
+          L = belag === 'platten' || belag === 'holz' ? BAUZUG.rein(d.linie) : BAUZUG.rund(d.linie, lo ? 2.5 + b : max(2, 1.4 * b)); // prettier-ignore
+        if (L.length < 2) return N;
+        if (lo) lose(N, G, belag, bandUmriss(L, b + 0.16), { ab: LAGE[belag] ?? 0.03, saum: min(0.35, b * 0.36) });
+        else fest(N, G, L, b, belag, H, k);
+      }
+    } else if (d.typ === 'flaeche') {
+      const P = ccw(BAUZUG.rein(d.umriss, true));
+      if (P.length < 3) return N;
+      if (d.art === 'terrasse') terrasse(N, G, P, H, k);
+      else if (d.art === 'hof') festFlaeche(N, G, P, 'pflaster', H, k);
+      else if (d.art === 'parkplatz') festFlaeche(N, G, P, 'asphalt', H, k);
+      else if (FLAECHE[d.art])
+        lose(N, G, FLAECHE[d.art][0], P, { ab: LAGE[d.art] ?? 0.02, saum: FLAECHE[d.art][1] + 0.25 });
+      else lose(N, G, 'gras', P, { ab: LAGE[d.art] ?? 0.012, saum: 0.5, ton: d.art === 'wiese' ? 0.93 : 1.08 });
+    }
+    return N;
   }
+
+  // ---------------- the land ----------------
   function gelaende(paket, H) {
-    return BAUNETZ.neu();
+    const N = BAUNETZ.neu(),
+      G = BAUGITTER.neu(paket, H.hoehe),
+      t = N.teil('wiese'),
+      nx = G.nx,
+      voll = new Map(),
+      ecke = new Int32Array(nx * G.ny).fill(-1);
+    if (H.bett !== false)
+      loecher(paket, G).forEach(Q => {
+        G.auf(Q, (P, z, i, j) => {
+          const c = j * nx + i;
+          if (!voll.has(c)) voll.set(c, new Set());
+          voll.get(c).add(Q);
+        });
+      });
+    const punkt = (x, y, z) => {
+      const n = G.normale(x, y);
+      t.pos.push(x, y, z);
+      t.nor.push(n[0], n[1], n[2]);
+      t.uv.push(x, y);
+      t.col.push(1, 1, 1);
+      return t.pos.length / 3 - 1;
+    };
+    const eck = (i, j) => {
+      const n = j * nx + i;
+      if (ecke[n] < 0) ecke[n] = punkt(G.X[i], G.Y[j], G.Z[n]);
+      return ecke[n];
+    };
+    for (let j = 0; j + 1 < G.ny; j++)
+      for (let i = 0; i < nx - 1; i++) {
+        const loch = voll.get(j * nx + i);
+        if (!loch) {
+          const a = eck(i, j),
+            b = eck(i + 1, j),
+            c = eck(i + 1, j + 1),
+            d = eck(i, j + 1);
+          if (G.ac(i, j)) t.idx.push(a, b, c, a, c, d);
+          else t.idx.push(a, b, d, b, c, d);
+          continue;
+        }
+        G.auf(
+          [
+            [G.X[i], G.Y[j]],
+            [G.X[i + 1], G.Y[j]],
+            [G.X[i + 1], G.Y[j + 1]],
+            [G.X[i], G.Y[j + 1]],
+          ],
+          (P, z) => {
+            // prettier-ignore
+            let S = [P];
+            for (const Q of loch) S = S.flatMap(s => BAUGITTER.ohne(s, Q));
+            for (const s of S) {
+              const E = s.map(p => punkt(p[0], p[1], z(p[0], p[1])));
+              for (let m = 1; m < E.length - 1; m++) t.idx.push(E[0], E[m], E[m + 1]);
+            }
+          }
+        );
+      }
+    return N;
   }
-  return { netz, gelaende, STOFFE };
+
+  // the height with the beds, for whoever stands in the water
+  function hoehe(paket, h) {
+    const G = BAUGITTER.neu(paket, h),
+      U = paket.umgebung || {},
+      W = [...(paket.bestand || []).filter(q => q.typ === 'wasser'), ...(U.wasser || [])],
+      L = W.filter(d => d.linie).map(d => bachlauf(d, G)),
+      T = W.filter(d => !d.linie && d.umriss).map(d => teichrand(d, G));
+    return (x, y) => {
+      const z = h(x, y);
+      for (const Z of L)
+        for (let i = 0; i + 1 < Z.length; i++) {
+          const a = Z[i],
+            dx = Z[i + 1].p[0] - a.p[0],
+            dy = Z[i + 1].p[1] - a.p[1],
+            t = ((x - a.p[0]) * dx + (y - a.p[1]) * dy) / (dx * dx + dy * dy || 1);
+          if (t < 0 || t > 1) continue;
+          const q = hypot(x - a.p[0] - dx * t, y - a.p[1] - dy * t);
+          if (q >= a.b + a.u) continue;
+          return q < a.b ? a.wl - a.tief * (1 - (q / a.b) ** 2) : a.wl + ((z - a.wl) * (q - a.b)) / a.u;
+        }
+      for (const t of T) {
+        const q = GBFORM.abstand(t.P, x, y);
+        if (q > 0) return q < 0.35 ? z + ((t.wl - z) * q) / 0.35 : max(t.wl - 0.7, t.wl - 0.6 * (q - 0.35));
+      }
+      return z;
+    };
+  }
+  return { netz, gelaende, hoehe, gitter: BAUGITTER.neu, STOFFE, LAGE };
 })();
