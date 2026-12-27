@@ -31,7 +31,10 @@ test('opened again, the houses have their true roofs, under their old names', as
   }
   const gut = q => q.umgebung.haeuser.filter(h => h.quelle === 'lod2').length;
   assert.ok(gut(p) >= gut(echt) - 1 && gut(p) > 0, `${gut(p)} von ${gut(echt)}`);
-  assert.ok(p.quellen.some(q => /3D/.test(q.was + q.von + q.link)), JSON.stringify(p.quellen));
+  assert.ok(
+    p.quellen.some(q => /3D/.test(q.was + q.von + q.link)),
+    JSON.stringify(p.quellen)
+  );
   assert.deepEqual(GRUND.lies(p).fehler, []);
   // what is kept knows nothing of it
   assert.equal(JSON.stringify(behalten), vorher);

@@ -3,6 +3,7 @@
 // Then window.GRUNDSTUECK = the packet, window.SITE = what the program calls the site, and the program (window.PLANER_PROGRAMM) follows.
 import { GRUND } from '../src/grund/grund_schema.js';
 import { ortVon } from '../src/grund/grund_ort.js';
+import { FRISCH } from '../src/grund/daten/frisch.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { RISS } from '../src/grund/ablage/ablage_riss.js';
@@ -88,13 +89,18 @@ const id = Q.get('g');
   .then(t => {
     const r = GRUND.lies(t);
     if (!r.paket) throw Error(r.fehler.join(' '));
-    window.GRUNDSTUECK = r.paket;
-    window.SITE = ortVon(r.paket);
     document.title = r.paket.name;
     const n = document.getElementById('gp-name');
     if (n) n.textContent = r.paket.name;
     riss(r.paket);
     einmalWillkommen();
+    // the program is on its way while the true roofs are asked for (they may be shown but not kept: what is on the shelf stays as it is)
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: window.PLANER_PROGRAMM })); // prettier-ignore
+    return FRISCH.hole(r.paket);
+  })
+  .then(p => {
+    window.GRUNDSTUECK = p;
+    window.SITE = ortVon(p);
     const s = document.createElement('script');
     s.type = 'module';
     s.src = window.PLANER_PROGRAMM;
