@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { $, cam, QS, scene, stage, V } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { KERN } from '../core/kern.js';
+import { SAVE } from '../core/save.js';
 import { floorAt, P } from '../game/walkable.js';
 import { PLAY } from '../game/play.js';
 import { AVATAR } from '../game/avatar.js';
@@ -58,7 +59,7 @@ export const ZNETZ = (() => {
     T.on = (k, f) => (handlers[k] = f);
     if (lokal) {
       const id = 'p' + Math.random().toString(36).slice(2, 9),
-        bc = new BroadcastChannel('pav-zombie-' + code);
+        bc = new BroadcastChannel(SAVE.name('pav-zombie-' + code));
       T.id = id;
       bc.onmessage = ev => {
         const m = ev.data;

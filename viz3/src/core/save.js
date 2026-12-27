@@ -7,6 +7,7 @@
 //   SAVE.get(K) → value or default · SAVE.set(K, v) → true if kept · SAVE.del(K) · SAVE.once('pav-v17') → true on the first visit only
 //   SAVE.folge(K, fn) → fn when another window of this browser has written K (v25-haerte)
 //   SAVE.ehe(fn) → fn(K) as soon as it has: this one still has what stood here before, and can keep it (v25-haerte)
+//   SAVE.raum → '' or 'gp' · SAVE.name('pav-x') → the real name in the browser's store (planer, below); everything else here speaks the names pav-…
 // Kinds: 'json' (any JSON value), 'text' (a string), 'num' (a finite number), 'flag' ('1' = true). The stored format is the same as before
 // SAVE existed (plain JSON or plain text), so saved states of earlier versions keep working.
 /**
@@ -21,6 +22,20 @@
  */
 /** type-checked (// @ts-check above; tools/check/tsconfig.json, run by tools/check.sh) */
 export const SAVE = (() => {
+  // planer: two pages of one address share this browser's stores: Falko's own garden (names pav-…) and the general garden planner (…/planer/), which sets
+  // window.PAV_RAUM = 'gp' before the app loads and keeps everything under gp-…. The app goes on saying pav-…; only here the names become the real ones.
+  // No room: they are the real ones. Whoever has to use a store without SAVE (a database, a cache, a channel) asks SAVE.name for its name.
+  /** @type {string} */
+  const raum = (typeof window !== 'undefined' && window.PAV_RAUM) || '';
+  /** @type {(k: string) => string} */
+  const name = k => (raum ? raum + '-' + String(k).replace(/^pav-/, '') : k);
+  /** @type {(n: string) => string | null} the way back; null: a name of the other page */
+  const logisch = n => {
+    if (!raum) return n;
+    if (!n.startsWith(raum + '-')) return null;
+    const k = n.slice(raum.length + 1);
+    return REG.has(k) ? k : 'pav-' + k;
+  };
   /** @type {Map<string, SaveSpec>} */
   const REG = new Map();
   /** @type {{ key: string, what: string, msg: string }[]} */
@@ -31,8 +46,8 @@ export const SAVE = (() => {
   let ls = null;
   try {
     ls = window.localStorage;
-    ls.setItem('__pav_probe', '1');
-    ls.removeItem('__pav_probe');
+    ls.setItem(name('__pav_probe'), '1');
+    ls.removeItem(name('__pav_probe'));
   } catch (e) {
     ls = null;
   }
@@ -48,7 +63,7 @@ export const SAVE = (() => {
     // written in this visit: the value as written – also when the browser refused to keep it (storage full), so the page carries on with it
     if (mem.has(key)) return mem.get(key);
     try {
-      if (ls) return ls.getItem(key);
+      if (ls) return ls.getItem(name(key));
     } catch (e) {
       note(key, 'read', e);
     }
@@ -83,16 +98,17 @@ export const SAVE = (() => {
   if (typeof document !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('storage', e => {
       // (a key taken away elsewhere stays here: nothing is lost by another window's clearing up)
-      if (!e.key || e.newValue == null || mem.get(e.key) === e.newValue) return;
-      mem.delete(e.key);
-      if (!FOLGT.has(e.key)) return;
+      const key = e.key && logisch(e.key);
+      if (!key || e.newValue == null || mem.get(key) === e.newValue) return;
+      mem.delete(key);
+      if (!FOLGT.has(key)) return;
       for (const f of EHE)
         try {
-          f(e.key);
+          f(key);
         } catch (x) {
-          note(e.key, 'follow', x);
+          note(key, 'follow', x);
         }
-      fremd.add(e.key);
+      fremd.add(key);
       if (document.hidden) return;
       clearTimeout(fremdT);
       fremdT = setTimeout(liesFremdes, 150);
@@ -107,7 +123,7 @@ export const SAVE = (() => {
     mem.set(key, s);
     try {
       if (ls) {
-        ls.setItem(key, s);
+        ls.setItem(name(key), s);
         return true;
       }
     } catch (e) {
@@ -119,7 +135,7 @@ export const SAVE = (() => {
   function rawDel(key) {
     mem.delete(key);
     try {
-      if (ls) ls.removeItem(key);
+      if (ls) ls.removeItem(name(key));
     } catch (e) {
       note(key, 'delete', e);
     }
@@ -157,8 +173,8 @@ export const SAVE = (() => {
       note(k, 'broken value ignored', e); // the default instead of an exception – the page starts anyway
       // v25-haerte: … and is kept beside it: what this version cannot read, a newer one may
       try {
-        if (ls && s.kind === 'json' && ls.getItem(k + '~alt') !== txt)
-          ls.setItem(k + '~alt', /** @type {string} */ (txt));
+        const alt = name(k + '~alt');
+        if (ls && s.kind === 'json' && ls.getItem(alt) !== txt) ls.setItem(alt, /** @type {string} */ (txt));
       } catch (e2) {}
       return clone(s.def);
     }
@@ -195,6 +211,8 @@ export const SAVE = (() => {
     return true;
   }
   return {
+    raum,
+    name,
     key,
     get,
     set,
@@ -215,7 +233,7 @@ export const SAVE = (() => {
     },
   };
 })();
-window.SAVE = SAVE;
+if (typeof window !== 'undefined') window.SAVE = SAVE; // (no window: a module that asks for a name, loaded by a unit test)
 // ---- the saved keys of the app (owner, kind, default); checks for the shape, details stay with the owner module ----
 {
   const obj = v => v === null || (typeof v === 'object' && !Array.isArray(v));

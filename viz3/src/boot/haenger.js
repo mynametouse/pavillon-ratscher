@@ -81,7 +81,7 @@ export const HAENGER = (() => {
     let bc = null;
     if (window.BroadcastChannel)
       safe(() => {
-        bc = new BroadcastChannel('pav-tab');
+        bc = new BroadcastChannel(SAVE.name('pav-tab'));
         bc.onmessage = m => {
           if (!m.data || m.data.ich === S.ich) return;
           if (m.data.frage) return bc.postMessage({ ich: S.ich });

@@ -41,7 +41,7 @@ export const SITELAGE = (() => {
     };
   let fix = {};
   try {
-    const st = JSON.parse(window.localStorage.getItem('pav-site') || 'null'); // (read only; core/save.js keeps it)
+    const st = JSON.parse(window.localStorage.getItem(window.SAVE.name('pav-site')) || 'null'); // (read only; core/save.js keeps it)
     fix = lies(st && st.heute && st.heute.grenze);
   } catch (e) {}
   const grenze = () => {

@@ -13,7 +13,7 @@
 import * as ort from 'onnxruntime-web/wasm';
 
 const BASE = new URL('../piper/', import.meta.url).href;
-const CACHE = 'pav-piper-v1';
+const CACHE = self.name || 'pav-piper-v1'; // (audio/piper.js starts the worker under the cache's name: the planner's page has its own)
 // every WebAssembly memory made here (ONNX Runtime, the phonemizer) – what the voices cost in memory
 // (weak references: a phonemizer instance that was replaced must be free to go)
 const MEMS = new Set();
