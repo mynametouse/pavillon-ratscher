@@ -4,9 +4,10 @@ export const GAERTENSTIL = `
 .gp-gaerten{--p:var(--paper,#eceee8);--t:var(--ink,#23241f);--l:var(--muted,#5f635a);--r:var(--line,#c9cdc1);--f:var(--gg-feld,#f6f7f3);--a:var(--larch,#9b6a3a);
  position:relative;box-sizing:border-box;max-width:1240px;margin:0 auto;padding:22px 28px 18px;color:var(--t);font:400 14px/1.45 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif)}
 .gp-ueber{display:contents}
-.gp-ueber .gp-meldung{z-index:2147483000}
+.gp-ueber .gp-meldung{z-index:2147483000;bottom:84px}
 .gp-gaerten *{box-sizing:border-box}
-.gp-gaerten h2,.gp-gaerten h3,.gp-gaerten p{margin:0}
+.gp-gaerten h2,.gp-gaerten h3,.gp-gaerten p{margin:0;letter-spacing:normal;text-transform:none}
+.gp-gaerten p{font-family:inherit;line-height:inherit}
 .gp-gaerten button{font:inherit;color:inherit;cursor:pointer}
 .gp-gaerten :is(button,input,a):focus-visible{outline:2px solid var(--a);outline-offset:2px}
 .gp-kopf{display:flex;align-items:center;gap:10px;margin-bottom:16px}
