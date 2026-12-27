@@ -179,6 +179,16 @@ with lib.browser() as b:
     n = len([1 for a, u in G if a == 'karte' and '/19/' in u]); ck('a photo that hangs: the map comes all the same', n >= 12, n)
     pg.wait_for_selector('.gk-hinweis:not([hidden])', timeout=9000); ck('… and it is said', 'lässt auf sich warten' in pg.inner_text('.gk-hinweis'), pg.inner_text('.gk-hinweis'))
     G.los(); ctx.close()
+    # a photo service that wants to be asked another way (its layer has a new name, no Web Mercator): it is asked what it has, once, and the photo comes
+    ctx, pg, G = seite(b, aus=('luftbild-anders',))
+    pg.goto(URL + '#ort=50.9836,11.0276,18.8', wait_until='domcontentloaded'); da = 0
+    for _ in range(40):
+        pg.wait_for_timeout(250); da = len([1 for a, u in G if a == 'luftbild' and 'LAYERS=dop20_neu&' in u])
+        if da >= 6: break
+    ruhe(pg); bild(pg, '12-anders'); ck('a photo service that wants to be asked another way is asked what it has, once', [a for a, _ in G].count('auskunft') == 1 and da >= 6, [a for a, _ in G].count('auskunft'))
+    ck('… and the photo is there, no complaint', pg.locator('.gk-hinweis').is_hidden() and pg.evaluate('PLANER.karte.fertig()'), pg.evaluate("document.querySelector('.gk-hinweis').textContent"))
+    r = pg.evaluate("PLANER.karte.bild({ ort: { lat: 50.9836, lon: 11.0276 }, kasten: [-20, -20, 20, 20], mProPx: 0.2 }).then(r => [r.land, r.data.width, ...r.data.data.slice(0, 3)])"); ck('… as pixels, too', r[:2] == ['TH', 200] and 90 < r[2] < 115, r)
+    ctx.close()
     # the page that asks every service once
     ctx, pg, G = seite(b)
     pg.goto(f'http://localhost:{port}/planer/probe/karte.html', wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=60000); bild(pg, '11-dienste')
