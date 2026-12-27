@@ -3,14 +3,16 @@
 // each of them speaks for leaves, for a crown, for a hedge, and arithmetic. How well it does, and how the weights were fitted: docs/planer/baeume.md.
 //   BAEUME.finde(bild, o) → [{ typ: 'baum' | 'strauch', x, y, krone, hoehe, sicher, quelle: 'luftbild' } | { typ: 'hecke', linie, breite, hoehe, sicher, quelle }]
 //      bild: { data: ImageData, x0, y0, mProPx } as karte.bild() gives it (x0, y0: the north-west corner in metres of the property, first row north)
-//      o: { infrarot: ImageData of the same size (red channel: near infrared, green: red) | null, haeuser: [{ grundriss }], grenze, schatten: degrees the shadows fall to, if known }
+//      o: { infrarot: ImageData of the same size (red channel: near infrared, green: red) | null, haeuser: [{ grundriss }], grenze, schatten: degrees the shadows fall to, if known,
+//           monat: 1 … 12, when it was flown, if known }
 //      sicher 0 … 1: about how often such a find is right; under 0.5 the page draws it dashed. hoehe is a guess from the crown.
+//      The list has the property kahl: true if the trees are bare on that photo: then only evergreens can be sure.
 //   BAEUME.krone(bild, x, y, { typ }) → { x, y, krone, hoehe } | null     the crown under a click, a few milliseconds (after finde() on the same photo at once)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { RASTER } from './baeume_raster.js';
 import { HECKEN } from './baeume_hecken.js';
 export const BAEUME = (() => {
-  const { weich, mittel, streuung, halb, wert, anteil } = RASTER,
+  const { weich, mittel, streuung, halb, wert, versetzt, anteil } = RASTER,
     clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
     stufe = (a, b, v) => {
       const t = clamp((v - a) / (b - a), 0, 1);
@@ -45,19 +47,62 @@ export const BAEUME = (() => {
     }
     return A;
   }
+  // what air and camera did to the colours, to be taken back: haze lifts the shadows (each channel's darkest two per thousand should be nearly black), and exposure is told by the
+  // photo's own sunlit green. The states' photos differ in both by far more than leaves differ from lawn.
+  // haze … teil: that share, at most so much, what is left of it, at most this part of the median · gruen, hier: what counts as sunlit green · d0, d1: between them light turns dark
+  let FARBE = { haze: 0.002, hoechst: 75, rest: 10, teil: 0.6, gruen: 0.03, hier: 0.5, d0: 0.35, d1: 0.65 };
+  function ausgleich(data) {
+    const D = data.data,
+      n = D.length / 4,
+      st = 4 * (2 * Math.floor(n / 160000) + 1), // (every pixel, every third, …)
+      H = [0, 1, 2].map(() => new Uint32Array(256)),
+      q = (h, t, ab = 0) => {
+        let s = 0,
+          sum = 0;
+        for (let i = ab; i < h.length; i++) sum += h[i];
+        for (let i = ab; i < h.length; i++) if ((s += h[i]) >= t * sum) return i;
+        return h.length - 1;
+      };
+    for (let i = 0; i < D.length; i += st) (H[0][D[i]]++, H[1][D[i + 1]]++, H[2][D[i + 2]]++);
+    const d = H.map(h => Math.max(0, Math.min(q(h, FARBE.haze), FARBE.hoechst, FARBE.teil * q(h, 0.5)) - FARBE.rest)),
+      A = new Uint32Array(256),
+      V = new Uint32Array(256);
+    for (let i = 0; i < D.length; i += st) {
+      const r = Math.max(0, D[i] - d[0]),
+        g = Math.max(0, D[i + 1] - d[1]),
+        b = Math.max(0, D[i + 2] - d[2]);
+      A[(0.299 * r + 0.587 * g + 0.114 * b) | 0]++;
+    }
+    const mitte = q(A, 0.5);
+    let gruene = 0;
+    for (let i = 0; i < D.length; i += st) {
+      const r = Math.max(0, D[i] - d[0]),
+        g = Math.max(0, D[i + 1] - d[1]),
+        b = Math.max(0, D[i + 2] - d[2]),
+        l = 0.299 * r + 0.587 * g + 0.114 * b;
+      if ((2 * g - r - b) / (r + g + b + 24) > FARBE.gruen && l > FARBE.hier * mitte) (V[l | 0]++, gruene++);
+    }
+    // (hardly any green: a square. Leaves are about half as bright as its gravel)
+    const teil = Math.min(1, (gruene * st) / (4 * n) / 0.06),
+      hell = teil * (gruene ? q(V, 0.5) : 0) + (1 - teil) * 0.6 * mitte;
+    return { d, f: 90 / Math.max(20, hell), gruene: (gruene * st) / (4 * n) };
+  }
   function felder(bild, o = {}) {
     const { width: w, height: h, data: D } = bild.data,
       m = bild.mProPx,
       n = w * h,
+      A = o.farbe || ausgleich(bild.data),
+      f = A.f,
+      [dr, dg, db] = A.d,
       L = new Float32Array(n),
       r = new Float32Array(n),
       g = new Float32Array(n),
       b = new Float32Array(n);
     for (let i = 0, k = 0; i < n; i++, k += 4) {
-      r[i] = D[k];
-      g[i] = D[k + 1];
-      b[i] = D[k + 2];
-      L[i] = 0.299 * D[k] + 0.587 * D[k + 1] + 0.114 * D[k + 2];
+      r[i] = Math.max(0, D[k] - dr) * f;
+      g[i] = Math.max(0, D[k + 1] - dg) * f;
+      b[i] = Math.max(0, D[k + 2] - db) * f;
+      L[i] = 0.299 * r[i] + 0.587 * g[i] + 0.114 * b[i];
     }
     const R = weich(r, w, h, 0.3 / m),
       G = weich(g, w, h, 0.3 / m),
@@ -69,6 +114,9 @@ export const BAEUME = (() => {
       gruen[i] = (2 * G[i] - R[i] - B[i]) / s;
       blau[i] = (B[i] - R[i]) / s;
     }
+    // near infrared, where a state has it: what is dark in it is no plant (green roofs, painted benches, water), what is bright in it is one, red leaves too. Lawn and leaves look
+    // the same in it, so it does not take the place of the green
+    let tot = null;
     if (o.infrarot && o.infrarot.width === w && o.infrarot.height === h) {
       const C = o.infrarot.data;
       for (let i = 0; i < n; i++) {
@@ -77,9 +125,15 @@ export const BAEUME = (() => {
       }
       const N = weich(r, w, h, 0.3 / m),
         E = weich(g, w, h, 0.3 / m);
-      for (let i = 0; i < n; i++) gruen[i] = 0.45 * ((N[i] - E[i]) / (N[i] + E[i] + 16) - 0.06);
+      tot = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const v = (N[i] - E[i]) / (N[i] + E[i] + 16),
+          hier = stufe(20, 45, L[i]);
+        tot[i] = hier * (1 - stufe(0, 0.12, v));
+        gruen[i] = Math.max(gruen[i], hier * Math.min(0.08, 0.3 * (v - 0.15)));
+      }
     }
-    const ref = anteil(L, 0.5),
+    const ref = 90,
       M = weich(L, w, h, 0.8 / m),
       hell = weich(L, w, h, 0.3 / m),
       rauh = koernung(L, w, h, 0.55 / m),
@@ -87,11 +141,12 @@ export const BAEUME = (() => {
       T = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       rauh[i] /= M[i] + 12;
-      dunkel[i] = 1 - stufe(0.5 * ref, 0.68 * ref, hell[i]);
+      dunkel[i] = 1 - stufe(FARBE.d0 * ref, FARBE.d1 * ref, hell[i]);
       T[i] = stufe(0.0, 0.1, gruen[i]) * stufe(0.03, 0.09, rauh[i]) * (1 - 0.8 * dunkel[i]);
     }
-    const F = { w, h, m, x0: bild.x0, y0: bild.y0, L, hell, gruen, blau, rauh, dunkel, T, ref };
+    const F = { w, h, m, x0: bild.x0, y0: bild.y0, L, hell, gruen, blau, rauh, dunkel, T, ref, farbe: A };
     F.dach = daecher(F, o.haeuser || []);
+    if (tot) F.tot = tot;
     return F;
   }
   // the roofs of the known houses, 1 inside, 0 a good half metre outside (eaves)
@@ -124,12 +179,12 @@ export const BAEUME = (() => {
   }
 
   // ---------------- what speaks for leaves that stand up ----------------
-  // eleven marks of a place itself, six of the side the shadows fall to
-  const MERKMALE = ['gruen', 'gruen weit', 'rauh', 'rauh weit', 'hell', 'hell weit', 'dunkel', 'dunkel dahinter 1', 'dunkel dahinter 2', 'dunkel dahinter 4', 'dunkel davor 2', 'Schattenseite dunkler', 'blau', 'laub', 'laub weit', 'laub dunkler', 'laub Schatten']; // prettier-ignore
-  const ORT = [0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15],
+  // twelve marks of a place itself, six of the side the shadows fall to
+  const MERKMALE = ['gruen', 'gruen weit', 'rauh', 'rauh weit', 'hell', 'hell weit', 'dunkel', 'dunkel dahinter 1', 'dunkel dahinter 2', 'dunkel dahinter 4', 'dunkel davor 2', 'Schattenseite dunkler', 'blau', 'laub', 'laub weit', 'laub dunkler', 'laub Schatten', 'blau weit']; // prettier-ignore
+  const ORT = [0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 17],
     RICHTUNG = [7, 8, 9, 10, 11, 16];
-  // the weights of those marks (the last one: a constant), fitted to hand-marked public parks and gardens in Thuringia and to the invented gardens
-  let GEWICHT = [1.5326, -1.1639, -1.576, 3.2616, -1.4392, -0.799, 0.6462, 0.9393, -1.2317, 0.8505, -0.9389, 2.008, -0.4139, 0.7709, 3.8693, -4.9087, 3.6127, -0.889]; // prettier-ignore
+  // the weights of those marks (the last one: a constant), fitted to 33 hand-marked patches from nine states, most of them public parks, and to the invented gardens
+  let GEWICHT = [1.017, -0.974, -0.754, 2.482, -1.147, -2.462, 0.379, -0.156, -0.658, 0.875, -1.729, 1.146, 0.03, 0.763, 2.389, -5.279, 1.982, -1.174, 0.084]; // prettier-ignore
   // the marks of a place (once for a photo); M: also as fields of their own, for fitting
   function vomOrt(F, M) {
     if (F.z && !M) return;
@@ -138,6 +193,7 @@ export const BAEUME = (() => {
       gw = weich(F.gruen, w, h, 1.2 / m),
       rw = weich(F.rauh, w, h, 1.2 / m),
       hw = weich(F.hell, w, h, 1.2 / m),
+      bw = weich(F.blau, w, h, 1.5 / m),
       v = new Float32Array(ORT.length),
       z = new Float32Array(n);
     F.dw = weich(F.dunkel, w, h, 0.5 / m);
@@ -157,12 +213,15 @@ export const BAEUME = (() => {
       v[8] = gr * stufe(0.02, 0.09, F.rauh[i]);
       v[9] = stufe(0, 0.09, gw[i]) * stufe(0.02, 0.09, rw[i]);
       v[10] = gr * clamp(1 - F.hell[i] / F.ref, -0.3, 0.6);
+      v[11] = bw[i] * 10;
       let s = GEWICHT[MERKMALE.length];
-      for (let q = 0; q < 11; q++) s += GEWICHT[ORT[q]] * v[q];
+      for (let q = 0; q < ORT.length; q++) s += GEWICHT[ORT[q]] * v[q];
       z[i] = s;
-      if (M) for (let q = 0; q < 11; q++) M[ORT[q]][i] = v[q];
+      if (M) for (let q = 0; q < ORT.length; q++) M[ORT[q]][i] = v[q];
     }
     F.z = z;
+    F.gw = gw;
+    F.rw = rw;
   }
   // how likely every pixel is leaves that stand up, if the shadows fall towards az
   function laub(F, az, M) {
@@ -171,23 +230,16 @@ export const BAEUME = (() => {
       e = Math.sin(az) / m,
       s = -Math.cos(az) / m,
       G = RICHTUNG.map(q => GEWICHT[q]),
-      T = new Float32Array(w * h);
-    for (let j = 0, i = 0; j < h; j++)
-      for (let x = 0; x < w; x++, i++) {
-        const d2 = wert(dw, w, h, x + e * 2, j + s * 2),
-          v0 = wert(dw, w, h, x + e, j + s),
-          v2 = wert(dw, w, h, x + e * 4, j + s * 4),
-          v3 = wert(dw, w, h, x - e * 2, j - s * 2),
-          v4 = clamp(
-            (wert(h1, w, h, x - e * 0.8, j - s * 0.8) - wert(h1, w, h, x + e * 0.8, j + s * 0.8)) / F.ref,
-            -1,
-            1
-          ),
-          v5 = gr[i] * d2,
-          y = z[i] + G[0] * v0 + G[1] * d2 + G[2] * v2 + G[3] * v3 + G[4] * v4 + G[5] * v5;
-        T[i] = (1 - 0.85 * F.dach[i]) / (1 + Math.exp(-y)); // (a house is no tree)
-        if (M) [v0, d2, v2, v3, v4, v5].forEach((v, q) => (M[RICHTUNG[q]][i] = v));
-      }
+      T = new Float32Array(w * h),
+      [D1, D2, D4, V2] = [1, 2, 4, -2].map(d => versetzt(dw, w, h, e * d, s * d)), // dark 1, 2, 4 m behind, 2 m before
+      [H0, H1] = [-0.8, 0.8].map(d => versetzt(h1, w, h, e * d, s * d));
+    for (let i = 0; i < T.length; i++) {
+      const v4 = clamp((H0[i] - H1[i]) / F.ref, -1, 1),
+        v5 = gr[i] * D2[i],
+        y = z[i] + G[0] * D1[i] + G[1] * D2[i] + G[2] * D4[i] + G[3] * V2[i] + G[4] * v4 + G[5] * v5;
+      T[i] = (1 - 0.85 * (F.tot && F.tot[i] > F.dach[i] ? F.tot[i] : F.dach[i])) / (1 + Math.exp(-y)); // (a house is no tree)
+      if (M) [D1[i], D2[i], D4[i], V2[i], v4, v5].forEach((v, q) => (M[RICHTUNG[q]][i] = v));
+    }
     return T;
   }
   function merkmale(F, az) {
@@ -197,49 +249,48 @@ export const BAEUME = (() => {
   }
 
   // ---------------- where the shadows fall ----------------
-  // the direction (radians, 0 north, clockwise). Two things tell it: how sure the crowns look when the shadow is supposed there (tried in seven directions, at 80 cm, in 110 m around
-  // the plot), and on which side of leaves and known roofs it is dark. Photos are flown around noon, so the shadows point roughly north: that much is taken for granted
+  // the direction (radians, 0 north, clockwise), told by the crowns: on which side of each it is dark (close by and a little further), and whether it is brighter on the other, all
+  // round in 24 directions, at 40 cm, in 110 m around the plot. Crowns are looked for as if the shadows fell a little west and a little east of north (photos are flown around
+  // noon), then once more with the clearer answer of the two. On 37 photos (12 of them invented) 9° off on average, about what an eye can tell
+  const RI = { nah: 1, fern: 0.6, innen: 2, nord: 0.05 };
   function schatten(F, mitte) {
-    const W0 = 110,
-      G = klein(F, 2, mitte || [F.x0 + (F.w * F.m) / 2, F.y0 - (F.h * F.m) / 2], W0),
-      { w: W, h: H, m } = G,
-      S = G.dunkel.map((v, i) => v * (1 - G.dach[i])),
-      P = [];
-    for (let grad = -75; grad <= 75; grad += 25) {
-      const az = grad * GRAD,
-        e = Math.sin(az),
-        n = Math.cos(az),
-        T = laub(G, az);
-      let s = 0,
-        g = 0,
-        k = 0;
-      for (const c of runde(G, T, az, 1.5)) k += c.s * c.s * Math.sqrt(c.r);
-      for (const [C, L, x] of [
-        [G.T, [1.6, 2.4, 3.2, 4.8], 0.3],
-        [G.dach, [4, 6, 8, 10], 0.5],
-      ])
-        for (const d of L) {
-          const u = Math.round((e * d) / m),
-            v = -Math.round((n * d) / m),
-            R = Math.max(Math.abs(u), Math.abs(v));
-          for (let j = R; j < H - R; j++)
-            for (let i = R; i < W - R; i++) {
-              const t = C[j * W + i];
-              if (t < x) continue;
-              s += t * (S[(j + v) * W + i + u] - S[(j - v) * W + i - u]);
-              g += t;
-            }
+    const G = klein(F, F.m < 0.3 ? 1 : 0, mitte || [F.x0 + (F.w * F.m) / 2, F.y0 - (F.h * F.m) / 2], 110),
+      { w, h, m } = G,
+      N = 24,
+      S = weich(G.dunkel.map((v, i) => v * (1 - G.dach[i])), w, h, 0.5 / m), // prettier-ignore
+      L = weich(G.hell, w, h, 0.5 / m);
+    const blick = az => {
+      const A = new Float32Array(N), // dark close by, further off, brighter on that side
+        B = new Float32Array(N),
+        C = new Float32Array(N);
+      let g = 1e-6;
+      for (const c of runde(G, laub(G, az), az, 0.9)) {
+        const v = c.s * Math.sqrt(c.r);
+        g += v;
+        for (let t = 0; t < N; t++) {
+          const e = Math.sin((t * 2 * Math.PI) / N) * c.r,
+            s = -Math.cos((t * 2 * Math.PI) / N) * c.r,
+            an = (D, k) => wert(D, w, h, (c.x + e * k) / m - 0.5, (c.y + s * k) / m - 0.5);
+          A[t] += (v * (an(S, 1.3) + an(S, 1.6))) / 2;
+          B[t] += v * an(S, 2.2);
+          C[t] += v * clamp((an(L, -0.55) - an(L, 0)) / F.ref, -0.6, 0.6);
         }
-      P.push([grad, k, g ? s / g : 0]);
-    }
-    const mk = Math.max(1e-6, ...P.map(q => q[1])),
-      mc = Math.max(1e-6, ...P.map(q => Math.abs(q[2]))),
-      V = P.map(([g, k, c]) => k / mk + (0.15 * c) / mc - 0.7 * (g / 90) ** 2),
-      i = V.indexOf(Math.max(...V));
-    // (between the seven: the top of the parabola through three of them)
-    let grad = P[i][0];
-    if (i > 0 && i < V.length - 1) grad += clamp((12.5 * (V[i + 1] - V[i - 1])) / (2 * V[i] - V[i - 1] - V[i + 1] || 1), -12.5, 12.5); // prettier-ignore
-    return { az: grad * GRAD, grad, P: P.map((q, i) => [q[0], V[i]]) };
+      }
+      const V = Array.from(A, (_, t) => {
+          const u = (t + N / 2) % N,
+            z = t > N / 2 ? t - N : t;
+          return (RI.nah * (A[t] - A[u] / 2) + RI.fern * (B[t] - B[u] / 2) + RI.innen * (C[t] - C[u])) / g - RI.nord * ((z * 15) / 90) ** 2; // prettier-ignore
+        }),
+        v = Math.max(...V),
+        i = V.indexOf(v),
+        l = V[(i + N - 1) % N],
+        r = V[(i + 1) % N];
+      // (between the 24: the top of the parabola through three of them)
+      return { v, grad: 15 * ((i > N / 2 ? i - N : i) + clamp((r - l) / (2 * (2 * v - l - r) || 1), -0.5, 0.5)) };
+    };
+    const [a, b] = [-20, 20].map(g => blick(g * GRAD)),
+      { grad } = blick((a.v >= b.v ? a : b).grad * GRAD);
+    return { az: grad * GRAD, grad };
   }
   // the same fields with half (a quarter …) as many pixels each way, of a square around a place
   function klein(F, mal, mitte, breit) {
@@ -248,7 +299,8 @@ export const BAEUME = (() => {
       w = Math.min(F.w - i0, Math.round(breit / F.m)),
       h = Math.min(F.h - j0, Math.round(breit / F.m)),
       G = { m: F.m * 2 ** mal, ref: F.ref };
-    for (const k of ['gruen', 'blau', 'rauh', 'hell', 'dunkel', 'dach', 'T']) {
+    for (const k of ['gruen', 'blau', 'rauh', 'hell', 'dunkel', 'dach', 'T', 'tot']) {
+      if (!F[k]) continue;
       const a = new Float32Array(w * h);
       for (let j = 0; j < h; j++) a.set(F[k].subarray((j0 + j) * F.w + i0, (j0 + j) * F.w + i0 + w), j * w);
       let q = { a, w, h };
@@ -287,12 +339,13 @@ export const BAEUME = (() => {
         Lk = weich(P.L, w, h, Math.max(0.3, 0.15 * q)),
         K = new Float32Array(w * h),
         ds = 1.35 * q,
+        Sb = versetzt(Sw, w, h, e * ds, nn * ds),
         rand = Math.max(1, Math.round(0.35 * q));
       for (let j = 1; j < h - 1; j++)
         for (let i = 1; i < w - 1; i++) {
           const k = j * w + i;
           if (Ti[k] < 0.22) continue;
-          K[k] = Ti[k] + 1.5 * (Ti[k] - To[k]) + (0.6 * (Li[k] - Lo[k])) / (Lo[k] + 15) + 0.25 * wert(Sw, w, h, i + e * ds, j + nn * ds); // prettier-ignore
+          K[k] = Ti[k] + 1.5 * (Ti[k] - To[k]) + (0.6 * (Li[k] - Lo[k])) / (Lo[k] + 15) + 0.25 * Sb[k]; // prettier-ignore
         }
       for (let j = rand; j < h - rand; j++)
         for (let i = rand; i < w - rand; i++) {
@@ -335,7 +388,7 @@ export const BAEUME = (() => {
     }
     return aus;
   }
-  let RUNDGEWICHT = [3.497, 2.099, 3.036, 1.987, 0.54, 1.699, -3.143, -2.038, 2.914, 3.058, 2.532, 1.587, -0.01, 1.398, -11.001]; // prettier-ignore
+  let RUNDGEWICHT = [3.474, 1.921, -0.286, 1.157, 0.786, 0.651, -1.672, -2.719, 3.618, 2.259, 2.399, 1.885, -0.085, 1.554, -10.763]; // prettier-ignore
   function runde(F, T, az, ab) {
     const aus = kandidaten(F, T, az, ab),
       n = RUND.length;
@@ -425,6 +478,42 @@ export const BAEUME = (() => {
     return { ...c, x, y, r };
   }
 
+  // ---------------- a photo without leaves ----------------
+  // Some states fly in March, when the trees are bare. Then the grainy places of a photo (twigs) are brown, or at least much less green than its own lawn. The month decides when it
+  // is known: November to March bare, May to October not
+  function kahl(F, monat) {
+    if (!F.z) vomOrt(F);
+    const G = [],
+      B = [],
+      W = [];
+    let n = 0;
+    for (let i = 0; i < F.rw.length; i += 7) {
+      if (F.dach[i] > 0.3) continue;
+      n++;
+      if (F.rw[i] > 0.06 && F.h1[i] < 1.45 * F.ref) (G.push(F.gw[i]), B.push(F.blau[i]));
+      else if (F.rw[i] < 0.03 && F.h1[i] > 0.45 * F.ref && F.gw[i] > 0.03) W.push(F.gw[i]);
+    }
+    const g = anteil(G, 0.75),
+      b = anteil(B, 0.5),
+      w = W.length > 0.02 * n ? anteil(W, 0.5) : 0,
+      teil = G.length / (n || 1),
+      sieht = teil > 0.08 && b < -0.02 && (g < 0.055 || g < 0.4 * w);
+    return { kahl: monat ? monat > 10 || monat < 4 || (monat === 4 && sieht) : sieht, g, b, w, teil };
+  }
+  // what is green and darker than the lawn on such a photo is an evergreen
+  function immergruen(F, x, y, r) {
+    let g = 0,
+      l = 0;
+    for (const [c, d] of STRAHL)
+      for (const t of [0.25, 0.55]) {
+        const u = (x + c * r * t) / F.m - 0.5,
+          v = (y + d * r * t) / F.m - 0.5;
+        g += wert(F.gruen, F.w, F.h, u, v) / 48;
+        l += wert(F.hell, F.w, F.h, u, v) / 48;
+      }
+    return g > 0.045 && l < 0.85 * F.ref;
+  }
+
   const hoehe = r => r2(2.4 * r + 1), // (a guess: garden trees are a little higher than wide)
     MERK = new WeakMap(); // photo → what finde() computed, for krone()
   function finde(bild, o = {}) {
@@ -445,10 +534,21 @@ export const BAEUME = (() => {
         if (nah > 5) h.s = 1 / (1 + ((1 - h.s) / h.s) * Math.exp(-0.8));
       }
     const Z = HECKEN.verbinde(H.filter(h => h.s >= 0.5)).concat(HECKEN.verbinde(H.filter(h => h.s < 0.5))),
-      inHecke = c => Z.some(h => h.s >= 0.4 && 2 * c.r < 2 * h.breite + 1 && h.p.some((q, i) => i && HECKEN.abst(h.p[i - 1], q, c.x, c.y) < h.breite / 2 + 0.5)); // prettier-ignore
+      inHecke = c => Z.some(h => h.s >= 0.4 && c.r < h.breite + 0.9 && h.p.some((q, i) => i && HECKEN.abst(h.p[i - 1], q, c.x, c.y) < h.breite / 2 + 0.75)); // prettier-ignore
     K = K.filter(c => !inHecke(c));
+    const winter = kahl(F, o.monat).kahl;
+    if (winter) {
+      // sure is only what is green there now
+      for (const c of K) if (!immergruen(F, c.x, c.y, c.r)) c.s = Math.min(c.s, 0.4);
+      for (const h of Z) {
+        const [a, b] = h.p,
+          n = [0.15, 0.3, 0.5, 0.7, 0.85].filter(t => immergruen(F, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, h.breite / 2)).length; // prettier-ignore
+        if (n < 4) h.s = Math.min(h.s, 0.4);
+      }
+    }
     MERK.set(bild.data, { F, T, K });
     const aus = [];
+    if (winter) aus.kahl = true;
     for (const c of K) {
       const x = bild.x0 + c.x,
         y = bild.y0 - c.y;
@@ -491,12 +591,8 @@ export const BAEUME = (() => {
           h = Math.min(n, H),
           A = new Uint8ClampedArray(w * h * 4);
         for (let j = 0; j < h; j++) A.set(D.subarray(((j0 + j) * W + i0) * 4, ((j0 + j) * W + i0 + w) * 4), j * w * 4);
-        const f = felder({
-          data: { width: w, height: h, data: A },
-          x0: bild.x0 + i0 * m,
-          y0: bild.y0 - j0 * m,
-          mProPx: m,
-        });
+        q.farbe = q.farbe || ausgleich(bild.data);
+        const f = felder({ data: { width: w, height: h, data: A }, x0: bild.x0 + i0 * m, y0: bild.y0 - j0 * m, mProPx: m }, { farbe: q.farbe }); // prettier-ignore
         t = { x, y, F: f, T: laub(f, o.schatten !== undefined ? o.schatten * GRAD : 0) };
         q.teile.push(t);
         if (q.teile.length > 12) q.teile.shift();
@@ -552,6 +648,23 @@ export const BAEUME = (() => {
     if (o.laub) GEWICHT = o.laub;
     if (o.rund) RUNDGEWICHT = o.rund;
     if (o.rand) RAND = { ...RAND, ...o.rand };
+    if (o.farbe) FARBE = { ...FARBE, ...o.farbe };
   };
-  return { finde, krone, felder, laub, merkmale, MERKMALE, schatten, kandidaten, RUND, runde, anpassen, setze, GBFORM };
+  return {
+    finde,
+    krone,
+    ausgleich,
+    kahl,
+    felder,
+    laub,
+    merkmale,
+    MERKMALE,
+    schatten,
+    kandidaten,
+    RUND,
+    runde,
+    anpassen,
+    setze,
+    GBFORM,
+  };
 })();

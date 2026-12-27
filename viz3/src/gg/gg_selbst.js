@@ -906,7 +906,8 @@ export const GGSELBST = (() => {
     const mit = L.querySelector('[data-s="selbst"]');
     if (mit) {
       mit.classList.remove('acc');
-      mit.textContent = 'Zu Fuß mitbauen';
+      mit.innerHTML = 'Zu Fuß<span>&nbsp;mitbauen</span>'; // (V53: the second word only where there is room)
+      mit.setAttribute('aria-label', 'Zu Fuß mitbauen');
     }
   });
   KERN.on('schau:ende', () => S && ende({ sofort: true }));

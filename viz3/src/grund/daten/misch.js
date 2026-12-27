@@ -581,5 +581,5 @@ export const MISCH = (() => {
       umgebung: U,
     };
   }
-  return { zusammen, schnitt, teile };
+  return { zusammen, schnitt, teile, gemeinsam, groesse };
 })();

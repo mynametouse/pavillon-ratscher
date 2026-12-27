@@ -34,6 +34,8 @@
 .wb-ofen{fill:#7d3b2a}
 .wb-moebel{fill:#a98c5e;stroke:#fff;stroke-opacity:.6}
 .wb-moebel.haengt{fill:#6d7f8c}
+.wb-schein{fill:#ffd98a;fill-opacity:.34}
+.wb-leuchte{fill:#fff6df;stroke:#8a6a1f;stroke-width:1.2}
 .wb-ort{cursor:pointer}
 .wb-ort:hover .fv-ort{fill-opacity:.42}
 .wb-ort.an .fv-ort{fill-opacity:.5;stroke:var(--ink);stroke-width:2}
@@ -185,6 +187,8 @@ body[data-ggwb="1"] [data-gg="hinweise"],body[data-ggwb="1"] [data-gg="kosten"]{
 /* the bar over the picture, and the names at the machines */
 #ggwbs{position:absolute;z-index:6;left:404px;right:12px;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 #ggwbs>div{pointer-events:auto}
+/* (beside the drawing, not over it) */
+#p-3d:has(>#ggwb.breit:not([hidden]))>#ggwbs{left:min(684px,calc(100vw - 24px))}
 /* (from where one looks is said there: the planner's own bar would say it twice) */
 body[data-ggwb="1"]:has(#ggwbs:not([hidden])) #gghebel{visibility:hidden}
 #ggwbs[hidden]{display:none}

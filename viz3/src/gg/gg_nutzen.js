@@ -64,6 +64,7 @@ export const GGNUTZEN = (() => {
   }
   // (v26: the evening of all lights, time/abend.js)
   const nacht = () => ABEND.nacht;
+  let ARBEIT = null; // V53: when a lamp to work by burns: gg/gg_werk_licht.js says so (thing) → true
   const name = n => {
     const d = n.d ? GBINNEN.ding(n.d) : null;
     return d ? d.name : '';
@@ -480,6 +481,7 @@ export const GGNUTZEN = (() => {
     if (innen(id)) GLAMPS.push(rec);
     LAMPEN.set(key, lp);
     const aid = 'gginnen:' + id + ':' + k;
+    if (n.d === 'ledleiste') return aid; // V53: it has a sensor, nobody switches it (gg/gg_werk_licht.js)
     KERN.act({
       id: aid,
       r: 1.3,
@@ -630,7 +632,7 @@ export const GGNUTZEN = (() => {
         // natur-aussen: in the evening the lights of the garden burn, candles, lanterns and torches too (GGABEND.alle: the switch in the menu)
         // natur-innen: in a room the light one has chosen for its evenings (o.il): which lamps burn by themselves, how bright
         LI = innen(lp.id) ? GGINNENRAUM.lampe(lp, L) : null,
-        want = lp.hand ? lp.hand.an : LI ? LI.an && nah : GGABEND.an && GGABEND.dran(L.it.x, L.it.y); // v25-erleben: dran
+        want = lp.hand ? lp.hand.an : LI ? LI.an && nah : lp.n.d === 'ledleiste' && ARBEIT ? ARBEIT(L.it) : GGABEND.an && GGABEND.dran(L.it.x, L.it.y); // prettier-ignore
       if (LI) {
         const v = +((lp.n.staerke || 1) * (lp.elektrisch ? 3.2 : 2.4) * (lp.hand ? Math.max(1, LI.k) : LI.k)).toFixed(
           2
@@ -651,6 +653,7 @@ export const GGNUTZEN = (() => {
     LAMPEN,
     schalte,
     nacht,
+    arbeitslicht: f => (ARBEIT = f),
     // the lamps of a building: [{ key, i, an, elektrisch }]
     lampen: id =>
       [...LAMPEN.values()]

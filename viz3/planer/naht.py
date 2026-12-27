@@ -290,7 +290,7 @@ for (const [k, v] of Object.entries({
       bild: () => GGSZBILD.url('abendbank', 'tag'),
       hin: () => document.querySelector('[data-bereich="geniessen"]').click(),
 '''),
-        ("      { v: 'V52', L: V52 },\n", ''),
+        ("      { v: 'V53', L: V53 },\n", ''),  # (from V54 on: { v: VERSION, L: NEUES })
         ('const neu = nr === NEUESTE,', 'const neu = false,'),
         ("da = kennt(),\n      NEU = LISTEN[nr].L;", "da = false,\n      NEU = LISTEN[nr].L;"),
     ],

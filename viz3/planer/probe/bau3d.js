@@ -45,7 +45,7 @@ async function hole(k) {
     m = k === 'muster' && MUSTER.ort({ lat, lon }),
     grenze = m ? m.grenze : [[-17, -27], [16, -29], [18.5, 24], [-14, 26]], // prettier-ignore
     ort = { lat, lon, land: 'DE' },
-    r = await DATEN.hole({ ort, grenze }, { radius: 120, meldung: (t, a) => (sagt.textContent = t ? `${T(t)} ${Math.round(a * 100)} %` : ''), ...(m ? { holen: m.holen } : {}) }); // prettier-ignore
+    r = await DATEN.hole({ ort, grenze }, { radius: 120, daecher: true, meldung: (t, a) => (sagt.textContent = t ? `${T(t)} ${Math.round(a * 100)} %` : ''), ...(m ? { holen: m.holen } : {}) }); // prettier-ignore
   sagt.textContent = r.hinweise.join(' ');
   return GRUND.lies(DATEN.paket({ id: 'probe', name, ort, grenze }, r));
 }

@@ -12,6 +12,11 @@ OUT = lib.out('planer_bau3d'); ck = lib.Checks('planer_bau3d'); errs = []; fehlt
 BILD = """(() => { const c = PROBE.S.R.domElement, z = document.createElement('canvas'); z.width = 320; z.height = 160; const g = z.getContext('2d'); PROBE.S.male(); g.drawImage(c, 0, 0, 320, 160);
   const d = g.getImageData(0, 0, 320, 160).data; let warm = 0, m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) { if (d[i] > 190 && d[i] > d[i + 2] * 1.35 && d[i + 1] > d[i + 2]) warm++; for (let k = 0; k < 3; k++) m[k] += d[i + k] / (d.length / 4); }
   return { warm, m: m.map(Math.round) }; })()"""
+# pixels that change when only the depth gets coarser: the big program looks from 0.1 m to 12 km, far away its smallest step is as deep as a window frame
+TIEFE = """(() => { const { S } = PROBE, K = S.kamera, G = S.R.getContext(), w = G.drawingBufferWidth, h = G.drawingBufferHeight, alt = [K.near, K.far], r = {};
+  const nimm = near => { K.near = near; K.far = 12000; K.updateProjectionMatrix(); S.R.render(S.scene, K); const a = new Uint8Array(w * h * 4); G.readPixels(0, 0, w, h, G.RGBA, G.UNSIGNED_BYTE, a); return a; };
+  for (const weit of [180, 300]) { S.blick({ az: 200, el: 22, weit }); const a = nimm(3), b = nimm(0.1); r[weit] = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) r[weit]++; }
+  [K.near, K.far] = alt; K.updateProjectionMatrix(); return r; })()"""
 with lib.browser() as b:
     pg = b.new_page(viewport={'width': 1280, 'height': 631})
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' or 'unbekannt' in m.text or 'fehlt' in m.text else None)
@@ -39,5 +44,6 @@ with lib.browser() as b:
         H = pg.evaluate("(P => ({ soll: P.bestand.filter(d => d.typ === 'haus').map(d => [d.id, d.first]), flaechen: [...P.bestand, ...P.umgebung.haeuser].filter(d => d.flaechen).length }))(PROBE.paket)")
         ist = pg.evaluate("Object.fromEntries([...PROBE.B.dinge].filter(([, o]) => o.userData.typ === 'haus').map(([k, o]) => [k, new PROBE.THREE.Box3().setFromObject(o).max.y - o.userData.fuss]))")
         ck('… its houses are as high as the services say', H['flaechen'] >= 3 and all(k in ist and f - 0.2 < ist[k] < f + 2.2 for k, f in H['soll']), json.dumps([H, ist]))
+        t = pg.evaluate(TIEFE); print('muster, pixels that depend on the depth', json.dumps(t)); ck('… the windows of far houses do not flicker at the depth of the big program', all(v <= 45 for v in t.values()), json.dumps(t))
     ck('nothing is missing', not fehlt, json.dumps(fehlt[:6]))
     ck.errors(errs); ck.done()
