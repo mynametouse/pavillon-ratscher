@@ -29,7 +29,8 @@ test('the triangles of the land follow the measured ground, few where it is flat
       G = BAUGITTER.neu(paket, H.hoehe),
       K = G.kasten;
     let m = 0;
-    for (let x = K[0] + 13; x < K[1] - 13; x += 0.7) for (let y = K[2] + 13; y < K[3] - 13; y += 0.7) m = Math.max(m, Math.abs(G.hoch(x, y) - H.hoehe(x, y)));
+    for (let x = K[0] + 13; x < K[1] - 13; x += 0.7)
+      for (let y = K[2] + 13; y < K[3] - 13; y += 0.7) m = Math.max(m, Math.abs(G.hoch(x, y) - H.hoehe(x, y)));
     assert.ok(m < 0.06, `${b}: ${m.toFixed(3)} m beside the ground`);
     assert.ok((G.nx - 1) * (G.ny - 1) * 2 <= 40000);
   }
@@ -47,7 +48,9 @@ test('what lies on the land is cut along its triangles: nothing pokes through, n
   });
   assert.ok(Math.abs(s - BAUGITTER.flaeche(Q)) < 1e-6);
   // the road: every corner of its asphalt the same few centimetres above the land, the triangles look up
-  const t = BAUBODEN.netz({ ...paket.umgebung.wege[0], typ: 'weg' }, { ...H, fein: false, fern: true }).teile.get('asphalt');
+  const t = BAUBODEN.netz({ ...paket.umgebung.wege[0], typ: 'weg' }, { ...H, fein: false, fern: true }).teile.get(
+    'asphalt'
+  );
   for (const p of ecken(t)) assert.ok(Math.abs(p[2] - G.hoch(p[0], p[1]) - BAUBODEN.LAGE.strasse) < 1e-6);
   for (let i = 0; i < t.idx.length; i += 3) {
     const [a, b, c] = dreieck(t, i);
@@ -111,7 +114,11 @@ test('every kind of way, water and area gives finite triangles, also on the slop
       const N = BAUBODEN.netz(d, h),
         name = `${d.typ} ${d.belag || d.art}`;
       // (far out the land is meadow already: a meadow of its own would only cost triangles)
-      assert.equal(N.zahl() > 0, !(h.fern && d.typ === 'flaeche' && ['rasen', 'wiese', undefined].includes(d.art)), name);
+      assert.equal(
+        N.zahl() > 0,
+        !(h.fern && d.typ === 'flaeche' && ['rasen', 'wiese', undefined].includes(d.art)),
+        name
+      );
       for (const [stoff, t] of N.teile) {
         assert.ok(BAUBODEN.STOFFE[stoff], `${name}: ${stoff} is no material`);
         assert.ok([...t.pos, ...t.nor, ...t.uv, ...t.col].every(Number.isFinite), name);
@@ -130,10 +137,44 @@ test('where ways meet: the lesser one ends at the edge of the road, no kerb runs
   const yMax = Math.max(...ecken(BAUBODEN.netz(pfad, H).teile.get('pflaster')).map(p => p[1]));
   assert.ok(yMax > 17.5 && yMax < 18.2, `the path ends at y = ${yMax.toFixed(2)}, the road's edge lies at 17.5`);
   const kerbs = (d, f) => ecken(BAUBODEN.netz(d, H).teile.get('bord')).filter(f).length;
-  assert.equal(kerbs(strasse, p => Math.abs(p[0]) < 1.9 && p[1] > 22), 0, 'kerb across the side road');
-  assert.equal(kerbs(strasse, p => Math.abs(p[0] - 20) < 0.9 && p[1] < 18), 0, 'kerb across the path');
-  assert.equal(kerbs(seite, p => p[1] < 22.4), 0, 'kerb of the side road in the middle of the road');
+  assert.equal(
+    kerbs(strasse, p => Math.abs(p[0]) < 1.9 && p[1] > 22),
+    0,
+    'kerb across the side road'
+  );
+  assert.equal(
+    kerbs(strasse, p => Math.abs(p[0] - 20) < 0.9 && p[1] < 18),
+    0,
+    'kerb across the path'
+  );
+  assert.equal(
+    kerbs(seite, p => p[1] < 22.4),
+    0,
+    'kerb of the side road in the middle of the road'
+  );
   assert.ok(kerbs(strasse, p => p[0] > 30) > 0);
+});
+
+test('a way over a brook: the brook runs through a pipe there, the land goes on under the way', () => {
+  const bach = { typ: 'wasser', art: 'bach', breite: 1.6, linie: [[-20, -10], [0, -8], [20, -10]] }, // prettier-ignore
+    pfad = { typ: 'weg', belag: 'kies', breite: 1.2, linie: [[2, -20], [2, 4]] }, // prettier-ignore
+    entlang = { typ: 'weg', belag: 'kies', breite: 1.2, linie: [[-20, -7.6], [-2, -5.8]] }, // prettier-ignore
+    p = wege => ({ grenze: E.eben.paket.grenze, bestand: [bach, ...wege] }),
+    h = () => 0,
+    land = wege => inhalt2(BAUBODEN.gelaende(p(wege), { hoehe: h, paket: p(wege), ferne: false }).teile.get('wiese')),
+    wasser = wege => ecken(BAUBODEN.netz(bach, { hoehe: h, paket: p(wege) }).teile.get('wasser')).map(q => q[0]),
+    frei = land([]);
+  // (the way with half a metre beside it, across a brook 2.9 m wide from bank to bank)
+  const mehr = land([pfad]) - frei;
+  assert.ok(mehr > 2.4 * 2.2 && mehr < 2.4 * 3.4, `${mehr.toFixed(2)} m² of land over the pipe`);
+  assert.equal(wasser([pfad]).filter(x => Math.abs(x - 2) < 1).length, 0, 'water under the way');
+  const mauer = BAUBODEN.netz(bach, { hoehe: h, paket: p([pfad]) }).teile.get('bord');
+  assert.ok(mauer && Math.max(...ecken(mauer).map(q => q[2])) < 0.12);
+  const tief = BAUBODEN.hoehe(p([pfad]), h);
+  assert.ok(tief(2, -8.2) === 0 && tief(8, -8.8) < -0.3);
+  // a way along the bank changes nothing
+  assert.ok(Math.abs(land([entlang]) - frei) < 1e-6);
+  assert.ok(!BAUBODEN.netz(bach, { hoehe: h, paket: p([entlang]) }).teile.get('bord'));
 });
 
 test('the ground of an example stays within its budget', () => {
@@ -142,7 +183,8 @@ test('the ground of an example stays within its budget', () => {
       stoffe = new Set(),
       alle = [BAUBODEN.gelaende(paket, H)];
     for (const d of paket.bestand) if (['weg', 'wasser', 'flaeche'].includes(d.typ)) alle.push(BAUBODEN.netz(d, H));
-    for (const d of paket.umgebung.wege) alle.push(BAUBODEN.netz({ ...d, typ: 'weg' }, { ...H, fein: false, fern: true }));
+    for (const d of paket.umgebung.wege)
+      alle.push(BAUBODEN.netz({ ...d, typ: 'weg' }, { ...H, fein: false, fern: true }));
     let z = 0,
       rufe = 0;
     for (const N of alle) ((z += N.zahl()), (rufe += N.teile.size), [...N.teile.keys()].forEach(s => stoffe.add(s)));

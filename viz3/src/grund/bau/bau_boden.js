@@ -128,8 +128,10 @@ export const BAUBODEN = (() => {
     belagVon = d => BELAG[d.belag] || ((d.breite || 1) >= 3 ? 'asphalt' : 'kies'),
     rang = d => breit(d) + (belagVon(d) === 'asphalt' ? 100 : 0);
   function andere(d, H) {
-    const p = H.paket || {};
-    let A = WEGE.get(p);
+    const p = H.paket || {},
+      stand = JSON.stringify((p.bestand || []).filter(q => q.typ === 'weg').map(q => [q.linie, q.breite, q.belag])), // (they can be changed, those around cannot)
+      alt = WEGE.get(p);
+    let A = alt && alt.stand === stand ? alt.A : null;
     if (!A) {
       const U = p.umgebung || {};
       A = [...(p.bestand || []).filter(q => q.typ === 'weg'), ...(U.wege || [])]
@@ -141,7 +143,7 @@ export const BAUBODEN = (() => {
           K = GBFORM.kasten(L);
           return { linie: q.linie, L, h: b / 2, r: rang(q), K: [K[0] - b, K[1] + b, K[2] - b, K[3] + b] };
         });
-      if (p.umgebung || p.bestand) WEGE.set(p, A);
+      if (p.umgebung || p.bestand) WEGE.set(p, { A, stand });
     }
     const K = GBFORM.kasten(d.linie);
     return A.filter(q => q.linie !== d.linie && q.K[0] < K[1] && q.K[1] > K[0] && q.K[2] < K[3] && q.K[3] > K[2]);
@@ -159,7 +161,12 @@ export const BAUBODEN = (() => {
   function stuecke(Z, innen) {
     const R = [];
     let S = [];
-    const mitte = (a, b, u) => ({ p: [0, 1].map(k => a.p[k] + (b.p[k] - a.p[k]) * u), m: [0, 1].map(k => a.m[k] + (b.m[k] - a.m[k]) * u), s: a.s + (b.s - a.s) * u }); // prettier-ignore
+    const mitte = (a, b, u) => {
+      const R = {};
+      for (const k in a)
+        R[k] = Array.isArray(a[k]) ? a[k].map((v, i) => v + (b[k][i] - v) * u) : a[k] + (b[k] - a[k]) * u;
+      return R;
+    };
     for (let i = 0; i < Z.length; i++) {
       const z = Z[i],
         ein = innen(z);
@@ -320,6 +327,7 @@ export const BAUBODEN = (() => {
       const [l, r] = [z.b + z.u, -z.b - z.u].map(q => G.hoch(...BAUZUG.an(z, q)));
       z.roh = min(G.hoch(z.p[0], z.p[1]) - 0.04, min(l, r) - (d.art === 'graben' ? 0.3 : 0.24) * e);
       z.tief = (d.art === 'fluss' ? 0.9 : 0.28) * e;
+      z.ende = z.s === 0 || z.s === lang ? 1 : 0;
     }
     // smooth: the mean of the neighbours, a brook does not jump
     const w = 4;
@@ -330,6 +338,54 @@ export const BAUBODEN = (() => {
       z.wl = min(s / n, z.roh + 0.06);
     });
     return Z;
+  }
+  // the pieces of a brook in the open: where a way crosses it, it runs through a pipe (a river does not – it would need a bridge)
+  function offen(d, G, paket) {
+    const Z = bachlauf(d, G),
+      R = [];
+    if (d.art === 'fluss' || d.breite > 4) return [Z];
+    for (const q of andere(d, { paket }))
+      for (let i = 0; i + 1 < Z.length; i++)
+        for (let k = 0; k + 1 < q.L.length; k++) {
+          const a = Z[i].p,
+            c = q.L[k],
+            [dx, dy] = [Z[i + 1].p[0] - a[0], Z[i + 1].p[1] - a[1]],
+            [ex, ey] = [q.L[k + 1][0] - c[0], q.L[k + 1][1] - c[1]],
+            n = dx * ey - dy * ex,
+            t = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / n,
+            v = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / n;
+          if (!(t >= 0 && t < 1 && v >= 0 && v <= 1)) continue;
+          const si = abs(n) / (hypot(dx, dy) * hypot(ex, ey)),
+            h = (q.h + 0.6 + (Z[i].b + Z[i].u) * Math.sqrt(max(0, 1 - si * si))) / max(0.35, si), // (askew: longer)
+            s = Z[i].s + t * (Z[i + 1].s - Z[i].s);
+          R.push([s - h, s + h]);
+        }
+    return R.length ? stuecke(Z, z => R.some(r => z.s > r[0] && z.s < r[1])) : [Z];
+  }
+  // the mouth of such a pipe: a low wall across the brook with a dark arch; sg: 1 the brook comes out, -1 it goes in
+  function muendung(N, G, z, sg) {
+    const r = z.b + z.u + 0.12,
+      oben = max(...[-r, r].map(q => G.hoch(...BAUZUG.an(z, q)))) + 0.07,
+      unten = z.wl - z.tief - 0.15,
+      l = hypot(z.m[0], z.m[1]) || 1,
+      q = (d, h, t) => {
+        const p = BAUZUG.an(z, d * sg);
+        return [p[0] + (sg * z.m[1] * t) / l, p[1] - (sg * z.m[0] * t) / l, h];
+      },
+      w = -0.24,
+      o = { farbe: KANTE };
+    N.viereck('bord', q(-r, unten, 0), q(r, unten, 0), q(r, oben, 0), q(-r, oben, 0), o);
+    N.viereck('bord', q(-r, oben, 0), q(r, oben, 0), q(r, oben, w), q(-r, oben, w), o);
+    N.viereck('bord', q(r, unten, w), q(-r, unten, w), q(-r, oben, w), q(r, oben, w), o);
+    N.viereck('bord', q(-r, unten, w), q(-r, unten, 0), q(-r, oben, 0), q(-r, oben, w), o);
+    N.viereck('bord', q(r, unten, 0), q(r, unten, w), q(r, oben, w), q(r, oben, 0), o);
+    const a = min(0.8 * z.b, 0.7),
+      h = max(0.05, min(a, oben - z.wl - 0.1)),
+      hoch = x => z.wl + h * Math.sqrt(1 - x * x);
+    for (let k = 0; k < 6; k++) {
+      const [x, y] = [k, k + 1].map(i => -0.98 + (1.96 * i) / 6);
+      N.viereck('bord', q(x * a, z.wl - 0.05, 0.012), q(y * a, z.wl - 0.05, 0.012), q(y * a, hoch(y), 0.012), q(x * a, hoch(x), 0.012), { farbe: [0.03, 0.03, 0.03] }); // prettier-ignore
+    }
   }
   const bachStueck = (Z, i, k0, k1) => {
     const at = (z, k) => BAUZUG.an(z, (z.b + z.u) * k),
@@ -349,11 +405,11 @@ export const BAUBODEN = (() => {
       U = paket.umgebung || {};
     for (const d of [...(paket.bestand || []).filter(q => q.typ === 'wasser'), ...(U.wasser || [])]) {
       if (d.linie) {
-        const Z = bachlauf(d, G);
-        for (let i = 0; i + 1 < Z.length; i++) {
-          const Q = bachStueck(Z, i, -1, 1);
-          if (Q) R.push(Q);
-        }
+        for (const Z of offen(d, G, paket))
+          for (let i = 0; i + 1 < Z.length; i++) {
+            const Q = bachStueck(Z, i, -1, 1);
+            if (Q) R.push(Q);
+          }
       } else if (d.umriss) for (const D of dreiecke(teichrand(d, G).P)) R.push(D);
     }
     return R;
@@ -362,75 +418,104 @@ export const BAUBODEN = (() => {
   function wasser(N, G, d, H) {
     const eng = H.fein && !H.fern;
     if (d.linie) {
-      const Z = bachlauf(d, G),
-        lang = Z[Z.length - 1].s;
-      if (H.bett === false) {
-        for (let i = 0; i + 1 < Z.length; i++) {
-          const ort = BAUZUG.lage(Z, i),
-            k = Z[i].b / (Z[i].b + Z[i].u);
-          lege(N, G, 'wasser', bachStueck(Z, i, -k, k), { ab: 0.05, uv: ort, farbe: [1, 1, 1] });
-        }
-        return;
-      }
+      const T = offen(d, G, H.paket || {});
+      T.forEach((Z, k) => bach(N, G, d, H, Z, k));
+      return;
+    }
+    teich(N, G, d, H, eng);
+  }
+  // a piece of a brook (the k-th)
+  function bach(N, G, d, H, Z, nr) {
+    const eng = H.fein && !H.fern;
+    if (H.bett === false) {
       for (let i = 0; i + 1 < Z.length; i++) {
-        const E = [Z[i], Z[i + 1]].map(z => {
-          const r = z.b + z.u,
-            rand = [-r, r].map(q => G.hoch(...BAUZUG.an(z, q))),
-            q = (d, h) => {
-              const p = BAUZUG.an(z, d);
-              return [p[0], p[1], h];
-            },
-            welle = [-1, 1].map(s => 1 + 0.16 * GBFORM.welle(z.s, 3 + s)); // the water's edge is not drawn with a ruler
-          return {
-            boden: [
-              q(-r - 0.1, rand[0] - 0.035),
-              q(-r, rand[0] - 0.002),
-              q(-z.b - 0.55 * z.u, z.wl + 0.62 * (rand[0] - z.wl)),
-              q(-z.b * welle[0], z.wl),
-              q(-z.b * 0.55, z.wl - z.tief * 0.8),
-              q(z.b * 0.45, z.wl - z.tief),
-              q(z.b * welle[1], z.wl),
-              q(z.b + 0.55 * z.u, z.wl + 0.62 * (rand[1] - z.wl)),
-              q(r, rand[1] - 0.002),
-              q(r + 0.1, rand[1] - 0.035),
-            ],
-            wasser: [q(-z.b - 0.12 * z.u, z.wl), q(-z.b * 0.6, z.wl), q(z.b * 0.6, z.wl), q(z.b + 0.12 * z.u, z.wl)],
-            s: z.s,
-          };
-        });
-        const STOFF = ['wiese', 'wiese', 'wiese', 'bett', 'bett', 'bett', 'wiese', 'wiese', 'wiese'],
-          TON = [[1, 1, 1], [0.94, 0.95, 0.92], [0.7, 0.72, 0.66], [0.9, 0.5, 0], [0.75, 0.5, 0], [0.9, 0.5, 0], [0.7, 0.72, 0.66], [0.94, 0.95, 0.92], [1, 1, 1]]; // prettier-ignore
-        for (let j = 0; j < 9; j++) {
-          const Q = [E[0].boden[j], E[1].boden[j], E[1].boden[j + 1], E[0].boden[j + 1]];
-          N.viereck(STOFF[j], ...Q, { farbe: TON[j], uv: Q });
-        }
-        const flach = d.art === 'fluss' ? 1 : 0.72, // a brook is shallow: its gravel shows through
-          tief = [0, flach, flach, 0];
-        for (let j = 0; j < 3; j++) {
-          const Q = [E[0].wasser[j], E[1].wasser[j], E[1].wasser[j + 1], E[0].wasser[j + 1]],
-            v = [-1, -0.6, 0.6, 1];
-          N.viereck('wasser', ...Q, {
-            n: [0, 0, 1],
-            uv: [[E[0].s, v[j]], [E[1].s, v[j]], [E[1].s, v[j + 1]], [E[0].s, v[j + 1]]], // prettier-ignore
-            farbe: [tief[j], tief[j], tief[j + 1], tief[j + 1]].map(t => [t, 1, 1]),
-          });
-        }
-      }
-      if (eng) {
-        steine(N, Z, lang);
-        const L = [];
-        for (let i = 2; i < Z.length - 2; i++)
-          for (const sg of [-1, 1])
-            for (let k = 0; k < 2; k++) {
-              const d = Z[i].b + Z[i].u * (0.12 + 0.6 * rnd(i * 4 + k, 81 + sg)),
-                p = BAUZUG.an(Z[i], sg * d),
-                e = (d - Z[i].b) / Z[i].u;
-              L.push([p[0] + 0.5 * (rnd(i * 4 + k, 84) - 0.5), p[1] + 0.3 * (rnd(i * 4 + k, 85) - 0.5), Z[i].wl + (G.hoch(p[0], p[1]) - Z[i].wl) * min(1, 1.15 * e)]); // prettier-ignore
-            }
-        BODENGRUEN.ufer(N, L);
+        const ort = BAUZUG.lage(Z, i),
+          k = Z[i].b / (Z[i].b + Z[i].u);
+        lege(N, G, 'wasser', bachStueck(Z, i, -k, k), { ab: 0.05, uv: ort, farbe: [1, 1, 1] });
       }
       return;
     }
+    const quer = z => {
+      const r = z.b + z.u,
+        rand = [-r, r].map(q => G.hoch(...BAUZUG.an(z, q))),
+        q = (d, h) => {
+          const p = BAUZUG.an(z, d);
+          return [p[0], p[1], h];
+        },
+        welle = [-1, 1].map(s => 1 + 0.16 * GBFORM.welle(z.s, 3 + s)); // the water's edge is not drawn with a ruler
+      return {
+        boden: [
+          q(-r - 0.1, rand[0] - 0.035),
+          q(-r, rand[0] - 0.002),
+          q(-z.b - 0.55 * z.u, z.wl + 0.62 * (rand[0] - z.wl)),
+          q(-z.b * welle[0], z.wl),
+          q(-z.b * 0.55, z.wl - z.tief * 0.8),
+          q(z.b * 0.45, z.wl - z.tief),
+          q(z.b * welle[1], z.wl),
+          q(z.b + 0.55 * z.u, z.wl + 0.62 * (rand[1] - z.wl)),
+          q(r, rand[1] - 0.002),
+          q(r + 0.1, rand[1] - 0.035),
+        ],
+        wasser: [q(-z.b - 0.12 * z.u, z.wl), q(-z.b * 0.6, z.wl), q(z.b * 0.6, z.wl), q(z.b + 0.12 * z.u, z.wl)],
+        s: z.s,
+      };
+    };
+    for (let i = 0; i + 1 < Z.length; i++) {
+      const E = [quer(Z[i]), quer(Z[i + 1])];
+      const STOFF = ['wiese', 'wiese', 'wiese', 'bett', 'bett', 'bett', 'wiese', 'wiese', 'wiese'],
+          TON = [[1, 1, 1], [0.94, 0.95, 0.92], [0.7, 0.72, 0.66], [0.9, 0.5, 0], [0.75, 0.5, 0], [0.9, 0.5, 0], [0.7, 0.72, 0.66], [0.94, 0.95, 0.92], [1, 1, 1]]; // prettier-ignore
+      for (let j = 0; j < 9; j++) {
+        const Q = [E[0].boden[j], E[1].boden[j], E[1].boden[j + 1], E[0].boden[j + 1]];
+        N.viereck(STOFF[j], ...Q, { farbe: TON[j], uv: Q });
+      }
+      const flach = d.art === 'fluss' ? 1 : 0.72, // a brook is shallow: its gravel shows through
+        tief = [0, flach, flach, 0];
+      for (let j = 0; j < 3; j++) {
+        const Q = [E[0].wasser[j], E[1].wasser[j], E[1].wasser[j + 1], E[0].wasser[j + 1]],
+          v = [-1, -0.6, 0.6, 1];
+        N.viereck('wasser', ...Q, {
+          n: [0, 0, 1],
+          uv: [[E[0].s, v[j]], [E[1].s, v[j]], [E[1].s, v[j + 1]], [E[0].s, v[j + 1]]], // prettier-ignore
+          farbe: [tief[j], tief[j], tief[j + 1], tief[j + 1]].map(t => [t, 1, 1]),
+        });
+      }
+    }
+    // where it begins and ends: a little bank; at a pipe: its mouth
+    for (const [z, sg] of [
+      [Z[0], 1],
+      [Z[Z.length - 1], -1],
+    ]) {
+      if (z.ende !== 1) {
+        muendung(N, G, z, sg);
+        continue;
+      }
+      const B = quer(z).boden.slice(1, -1),
+        O = B.map(p => [p[0], p[1], G.hoch(p[0], p[1])]);
+      for (let j = 0; j + 1 < B.length; j++) {
+        const Q = [B[j], B[j + 1], O[j + 1], O[j]];
+        if (sg < 0) Q.reverse();
+        N.viereck('wiese', ...Q, {
+          uv: Q,
+          farbe: [0.72, 0.74, 0.68],
+          n: BAUNETZ.eins([sg * z.m[1], -sg * z.m[0], 1.2]),
+        });
+      }
+    }
+    if (eng) {
+      steine(N, Z, nr);
+      const L = [];
+      for (let i = 2; i < Z.length - 2; i++)
+        for (const sg of [-1, 1])
+          for (let k = 0; k < 2; k++) {
+            const d = Z[i].b + Z[i].u * (0.12 + 0.6 * rnd(i * 4 + k, 81 + sg)),
+              p = BAUZUG.an(Z[i], sg * d),
+              e = (d - Z[i].b) / Z[i].u;
+            L.push([p[0] + 0.5 * (rnd(i * 4 + k, 84) - 0.5), p[1] + 0.3 * (rnd(i * 4 + k, 85) - 0.5), Z[i].wl + (G.hoch(p[0], p[1]) - Z[i].wl) * min(1, 1.15 * e)]); // prettier-ignore
+          }
+      BODENGRUEN.ufer(N, L);
+    }
+  }
+  function teich(N, G, d, H, eng) {
     const { P, wl } = teichrand(d, G);
     if (H.bett === false) {
       for (const D of dreiecke(P)) lege(N, G, 'wasser', D, { ab: 0.05, farbe: [1, 1, 1] });
@@ -479,11 +564,13 @@ export const BAUBODEN = (() => {
     }
   }
   // stones in and beside the brook: flattened, turned, half sunk
-  function steine(N, Z, lang) {
-    const n = min(420, ceil(lang * 3.2));
+  function steine(N, Z, nr) {
+    const s0 = Z[0].s,
+      lang = Z[Z.length - 1].s - s0,
+      n = min(420, ceil(lang * 3.2));
     for (let k = 0; k < n; k++) {
-      const s = rnd(k, 21) * lang,
-        i = max(0, Z.findIndex(z => z.s > s) - 1),
+      const s = rnd(k, 21 + 100 * nr) * lang,
+        i = max(0, Z.findIndex(z => z.s > s0 + s) - 1),
         z = Z[i],
         sg = rnd(k, 22) < 0.5 ? -1 : 1,
         r = 0.05 + 0.2 * rnd(k, 23) ** 3 + 0.05 * rnd(k, 24),
@@ -711,7 +798,7 @@ export const BAUBODEN = (() => {
     const G = BAUGITTER.neu(paket, h),
       U = paket.umgebung || {},
       W = [...(paket.bestand || []).filter(q => q.typ === 'wasser'), ...(U.wasser || [])],
-      L = W.filter(d => d.linie).map(d => bachlauf(d, G)),
+      L = W.filter(d => d.linie).flatMap(d => offen(d, G, paket)),
       T = W.filter(d => !d.linie && d.umriss).map(d => teichrand(d, G));
     return (x, y) => {
       const z = h(x, y);
