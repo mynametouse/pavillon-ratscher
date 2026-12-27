@@ -4,7 +4,7 @@
 import sys, os, json, math, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
-port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus']
+port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus', 'gross']
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
 def seite(b, aus=()):
@@ -121,4 +121,17 @@ with lib.browser() as b:
         t = [x.strip() for x in pg.locator('#ggbib .gg-card b').all_inner_texts()]; ck('the shelf „Heute“ has each building once, none of the neighbours', t.count('Haus') == 1 and t.count('Garage') == 1 and not any('Nachbarhaus' in x for x in t), t)
         r = pg.evaluate("[...document.querySelectorAll('#ggbib svg')].filter(s => s.querySelector('polygon[stroke=\\'#ffe9a0\\']')).map(s => { const a = s.getBoundingClientRect(), b = s.querySelector('polygon').getBoundingClientRect(); return [b.x - a.x, b.y - a.y, a.right - b.right, a.bottom - b.bottom].map(Math.round); })")
         ck('the small plans of the shelf show the whole border', len(r) >= 2 and all(min(q) > 0 for q in r), r); G.los(); ctx.close()
+    if 'gross' in nur:
+        # a property as large as a park: the whole of it is seen in the plan and from above, and one can step back until the streets round it are seen
+        ctx, pg, G = seite(b); pg.goto(f'http://localhost:{port}/planer/neu.html#ort=50.9836,11.0276,18.8'); pg.wait_for_function('window.PLANER && PLANER.karte.fertig() && !PLANER.sammler.laedt()', timeout=20000)
+        pg.evaluate("PLANER.grenze.setze({ P: [[-90, -50], [80, -60], [95, 45], [-85, 60]], zu: true, S: [], hand: true, o: { lat: 50.9836, lon: 11.0276 } })"); pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3')
+        pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); garten(pg, pg.url + '&gg'); u = umland(pg)
+        ECKE = """(() => { SITEPLAN.ground({ clientX: 9, clientY: 9 }); GAME.cam.updateMatrixWorld(); return GBLAGE.garten.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(q[0], q[1]) || 0, -q[1]).project(GAME.cam); return [+v.x.toFixed(2), +v.y.toFixed(2)]; }); })()"""
+        drin = lambda E: all(abs(x) < 1 and abs(y) < 1 for x, y in E)
+        pg.evaluate("GG.ansicht('vogel', { ganz: true })"); pg.wait_for_function("GAME.P.mode === 'orbit' && !GGANSICHT.fliegt", timeout=30000); pg.wait_for_timeout(900); E = pg.evaluate(ECKE); bild(pg, '9-gross-oben'); ck('the whole of a large property is seen from above', drin(E), E)
+        pg.evaluate("GG.ansicht('plan', { ganz: true })"); im_plan(pg); E = pg.evaluate(ECKE); bild(pg, '9-gross-plan'); ck('… and in the plan', drin(E), E)
+        pg.evaluate("GG.ansicht('vogel', { ganz: true })"); pg.wait_for_function("GAME.P.mode === 'orbit' && !GGANSICHT.fliegt", timeout=30000); pg.wait_for_timeout(500); pg.mouse.move(700, 330)
+        for _ in range(12): pg.mouse.wheel(0, 400); pg.wait_for_timeout(60)
+        pg.wait_for_timeout(600); r = pg.evaluate('GAME.P.r'); bild(pg, '9-gross-weit'); ck('the wheel steps back until the land round it is seen', r > 250, r); g = pg.evaluate("GBLAGE.garten.map(p => [p[0] * 1.15, p[1] * 1.3]).map(p => LUFTBODEN.farbe(...p))")
+        ck('its photo reaches beyond it on every side', u['da'] and all(f and f[3] > 240 for f in g), [u, g]); G.los(); ctx.close()
 ck('the photo of the other garden is never loaded', not fremd, fremd); ck.errors(errs); ck.done()

@@ -8,6 +8,20 @@ TEXT = {
           vec2 goIn = step( vec2( 0.0 ), gou ) * step( gou, vec2( 1.0 ) );   // (beyond the picture its edge would be drawn on and on)
           float gKeep = 1.0 - texture2D( uGeoTex, gou ).a * goIn.x * goIn.y;
 ''')],
+    # how far one can step back: until the whole property and the street round it are seen, however large it is (the other garden: 70 m from above, a plan of 170 m)
+    'game/camera.js': [
+        ("export const TOPMAX = () => (window.RATSCHER && LATE.RATSCHER.ready ? 9000 : 170);", """const GROSS = [0, 1].map(k => window.GRUNDSTUECK.grenze.map(p => p[k])).reduce((m, L) => Math.max(m, Math.max(...L) - Math.min(...L)), 0);
+export const TOPMAX = () => Math.max(240, 1.4 * GROSS);"""),
+        ("export const ORBMAX = () => (window.RATSCHER && LATE.RATSCHER.ready ? 420 : 70);", "export const ORBMAX = () => Math.max(170, 2.2 * GROSS);"),
+    ],
+    # „the whole garden“ means all of it
+    'gg/gg_ansicht_rein.js': [
+        ('(g.w + 4) / Math.max(160, W - R.l - R.r)) * 1.04,\n        168 / Math.max(1, H)\n', '(g.w + 4) / Math.max(160, W - R.l - R.r)) * (1.04 + Math.min(0.2, Math.max(0, Math.max(g.w, g.h) - 50) / 250)),\n        Math.max(168, 1.4 * Math.max(g.w, g.h)) / Math.max(1, H)\n'), # (a large one leaves no room by itself for the bars above and below)
+        ('  const R_GANZ = 68,\n', '  const weitGanz = g => Math.max(R_GANZ, 1.55 * Math.max(g.w, g.h));\n  const R_GANZ = 68,\n'),
+        ('Math.min(c.topmax || 170, 170)),', 'c.topmax || 170),'),
+        ('0.85 * Math.min(c.orbmax, R_GANZ),', '0.85 * Math.min(c.orbmax, weitGanz(c.garten)),'),
+        ('      r: Math.min(rmax, R_GANZ),\n', '      r: Math.min(rmax, weitGanz(g)),\n'),
+    ],
     'gg/gg_luftbild.js': [
         ("import { GGORD } from './gg_ordnung.js';\n", "import { GGORD } from './gg_ordnung.js';\nimport { LUFTWELT } from '../grund/welt/luftbild.js';\n"),
         ('  const X0 = -64,\n    X1 = 64,\n    Y0 = -60,\n    Y1 = 68;\n', '  const { x0: X0, x1: X1, y0: Y0, y1: Y1 } = LUFTWELT.kasten;\n'),
@@ -54,7 +68,23 @@ TEXT = {
     # (a property may be longer than the other garden)
     'garden/site_lage.js': [('      P.length <= 200 &&\n', '      P.length <= 2000 &&\n'), ('Math.abs(v) < 150)', 'Math.abs(v) < 1500)')],
     # the houses of the packet are things of today (grund/welt/haeuser.js): chosen like one, one card each on the shelf „Heute“, those next door none
-    'gg/gg_rahmen.js': [("      if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);", "      if (b) waehle(window.HEUTE.has(b.key) ? 'heute' : 'bestand', b.key);")],
+    # and the frame shows this property when it shows all of it (there stood the box of the other garden)
+    'gg/gg_rahmen.js': [
+        ('      bx = [-14, 18],\n      by = [-46, 40],\n', '      [bx, by] = grund().map(([a, b]) => [a - 2, b + 2]),\n'),
+        ('  function planRahmen() {\n', '''  const grund = () => {
+    const g = (window.GBLAGE && window.GBLAGE.garten) || window.GRUNDSTUECK.grenze;
+    return [0, 1].map(k => g.map(p => p[k])).map(L => [Math.min(...L), Math.max(...L)]);
+  };
+  function planRahmen() {
+'''),
+        ('((bx[1] - bx[0]) * H) / vw) * 1.04, 168);', '((bx[1] - bx[0]) * H) / vw) * 1.04, 3000); // (the camera has its own limit)'),
+        ('  const GANZ = [...LAGE.nach(2, -4), 1, 68, 38, LAGE.az(250)];\n', '''  const GANZ = (([a, b], [c, d]) => {
+    const x = (a + b) / 2,
+      y = (c + d) / 2;
+    return [x, y, (KERN.ground(x, y) || 0) + 1, Math.max(68, 1.55 * Math.max(b - a, d - c)), 38, 250];
+  })(...grund());
+'''),
+       ("      if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);", "      if (b) waehle(window.HEUTE.has(b.key) ? 'heute' : 'bestand', b.key);")],
     'gg/gg_bibliothek.js': [
         ('        if (seen.has(b.key)) continue;\n', '        if (seen.has(b.key) || b.nachbar || window.HEUTE.has(b.key)) continue;\n'),
         ("gruppe: nb ? 'Nachbarn' : 'Kleines von heute',", "gruppe: nb ? 'Nachbarn' : d.art === 'haus' ? 'Gebäude' : 'Kleines von heute',"),

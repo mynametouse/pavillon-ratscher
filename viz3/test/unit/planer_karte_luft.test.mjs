@@ -70,7 +70,12 @@ test('the photo as the ground: first row south, its fourth channel says where it
   LUFTREIN.deckt(t, m, 2, 3);
   assert.deepEqual([0, 1, 2].map(zeile), [[0, 0, 0, 0, 90, 90, 90, 40], [0, 0, 200, 0, 255, 255, 255, 0], [200, 0, 0, 255, 0, 200, 0, 100]]); // prettier-ignore
   // another border: the same picture, covered anew
-  LUFTREIN.deckt(t, m.map(v => 255 - v), 2, 3);
+  LUFTREIN.deckt(
+    t,
+    m.map(v => 255 - v),
+    2,
+    3
+  );
   assert.deepEqual(zeile(1).slice(0, 4), [0, 0, 200, 255]);
   assert.deepEqual([...d.slice(0, 4)], [200, 0, 0, 255], 'the photo itself stays as it is');
 });
