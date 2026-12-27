@@ -100,7 +100,7 @@ with lib.browser() as b:
     Z = E('''async () => { const alt = Object.getOwnPropertyDescriptor(GGFERTIG, 'stand'), warte = ms => new Promise(q => setTimeout(q, ms)), W = [], lock = Element.prototype.requestPointerLock; let l = 'x';
       Element.prototype.requestPointerLock = function () {}; Object.defineProperty(GGFERTIG, 'stand', { configurable: true, get: () => ({ laeuft: l }) });
       GGGENUSS.start(); await warte(400); W.push(GGGENUSS.an); l = null; await warte(700); W.push(GGGENUSS.an); GGGENUSS.ende();
-      l = 'x'; GGGENUSS.start(); window.dispatchEvent(new Event('pointerdown')); l = null; await warte(700); W.push(GGGENUSS.an); GGGENUSS.ende();
+      l = 'x'; GGGENUSS.start(); document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); l = null; await warte(700); W.push(GGGENUSS.an); GGGENUSS.ende();
       Object.defineProperty(GGFERTIG, 'stand', alt); Element.prototype.requestPointerLock = lock; return W; }''')
     ck('„Genießen“ waits for a garden still being laid', Z == [False, True, False], json.dumps(Z))
 
