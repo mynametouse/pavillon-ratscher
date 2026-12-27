@@ -1,5 +1,6 @@
 // probe: what stands on a property and around it in three dimensions (src/grund/bau/). …/planer/probe/bau3d.html?b=hang&licht=abendsonne&tag=290&az=200&el=20&weit=40
-//   b: one of beispiele/   licht: tag, abendsonne, daemmerung, nacht   tag: day of the year   az, el, weit, x, y, z: where the camera stands and looks
+//   b: one of beispiele/   ort: one of the public places below, with its real houses, ground and trees (docs/planer/daten.md); ort=muster: a made-up one, without any network
+//   licht: tag, abendsonne, daemmerung, nacht   tag: day of the year   az, el, weit, x, y, z: where the camera stands and looks
 //   nur: comma list of kinds to draw (haus, baum, …, umgebung, gelaende) – to look at one thing   schatten=0
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
@@ -8,9 +9,21 @@ import { T } from '../../src/grund/grund_text.js';
 import { BAU } from '../../src/grund/bau/bau.js';
 import { BAUBODEN } from '../../src/grund/bau/bau_boden.js';
 import { BUEHNE } from '../../src/grund/bau/bau_buehne.js';
+import { DATEN } from '../../src/grund/daten/daten.js';
+import { MUSTER } from '../../src/grund/daten/muster.js';
 const Q = new URLSearchParams(location.search),
   zahl = (k, v) => (Q.has(k) && Number.isFinite(+Q.get(k)) ? +Q.get(k) : v),
   NAMEN = { eben: T('Ebenes Land'), hang: T('Am Hang'), 'l-form': T('Um die Ecke') },
+  // squares and palace gardens: nobody's home
+  ORTE = {
+    muster: [T('Erfundener Ort'), 52.4042, 13.0385],
+    weimar: ['Weimar, Markt', 50.9794, 11.3298],
+    quedlinburg: ['Quedlinburg, Markt', 51.7893, 11.1425],
+    goslar: ['Goslar, Marktplatz', 51.9061, 10.4291],
+    schwerin: ['Schwerin, Schlossgarten', 53.6228, 11.4192],
+    bruehl: ['Brühl, Schlosspark', 50.8277, 6.9087],
+    muenchen: ['München, Hofgarten', 48.1431, 11.5797],
+  },
   LICHTER = { tag: T('Tag'), abendsonne: T('Abendsonne'), daemmerung: T('Dämmerung'), nacht: T('Nacht') };
 const wo = document.body.appendChild(document.createElement('div'));
 wo.style.cssText = 'position:fixed;inset:0';
@@ -26,9 +39,21 @@ let B = null,
   kreis = 0;
 const nur = Q.get('nur') && Q.get('nur').split(',');
 
+// the packet of a public place, from the open services (or from the made-up place, which answers like them)
+async function hole(k) {
+  const [name, lat, lon] = ORTE[k],
+    m = k === 'muster' && MUSTER.ort({ lat, lon }),
+    grenze = m ? m.grenze : [[-17, -27], [16, -29], [18.5, 24], [-14, 26]], // prettier-ignore
+    ort = { lat, lon, land: 'DE' },
+    r = await DATEN.hole({ ort, grenze }, { radius: 120, meldung: (t, a) => (sagt.textContent = t ? `${T(t)} ${Math.round(a * 100)} %` : ''), ...(m ? { holen: m.holen } : {}) }); // prettier-ignore
+  sagt.textContent = r.hinweise.join(' ');
+  return GRUND.lies(DATEN.paket({ id: 'probe', name, ort, grenze }, r));
+}
 async function zeige(b) {
   welches = b.replace(/[^a-z-]/g, '');
-  const r = GRUND.lies(await (await fetch(`../beispiele/${welches}.json`)).text());
+  const r = ORTE[welches]
+    ? await hole(welches)
+    : GRUND.lies(await (await fetch(`../beispiele/${welches}.json`)).text());
   if (!r.paket) throw new Error(r.fehler.join(' '));
   P = r.paket;
   if (B) B.weg();
@@ -109,6 +134,17 @@ const knopf = (t, f) => {
   return b;
 };
 for (const k in NAMEN) knopf(NAMEN[k], () => zeige(k));
+const wahl = leiste.appendChild(document.createElement('select')),
+  sagt = document.body.appendChild(document.createElement('div'));
+wahl.style.cssText =
+  'min-height:44px;padding:0 10px;border:0;border-radius:10px;background:#fffc;color:#23301f;font:inherit';
+sagt.style.cssText =
+  'position:fixed;left:12px;bottom:12px;padding:6px 10px;border-radius:8px;background:#fffc;color:#23301f;font:14px/1.4 system-ui,sans-serif';
+wahl.add(new Option(T('Echter Ort …'), ''));
+for (const k in ORTE) wahl.add(new Option(ORTE[k][0], k));
+wahl.onchange = () =>
+  wahl.value &&
+  zeige(wahl.value).catch(() => (sagt.textContent = T('Das hat nicht geklappt. Bitte noch einmal versuchen.')));
 for (const k in LICHTER) knopf(LICHTER[k], () => S.licht(k));
 knopf(T('Rundgang'), () => {
   kreis = kreis ? 0 : 1;
@@ -122,7 +158,7 @@ knopf(T('Rundgang'), () => {
 const jahr = leiste.appendChild(document.createElement('input'));
 Object.assign(jahr, { type: 'range', min: 1, max: 365, value: zahl('tag', 172), title: T('Tag im Jahr') });
 jahr.oninput = () => (stoffe.zeit({ tag: +jahr.value }), S.neu(true));
-if (Q.get('leiste') === '0') leiste.style.display = 'none';
+if (Q.get('leiste') === '0') leiste.style.display = sagt.style.display = 'none';
 
 // ---------------- for the tests ----------------
 window.PROBE = {
@@ -133,16 +169,24 @@ window.PROBE = {
   get B() {
     return B;
   },
+  get paket() {
+    return P;
+  },
   bild() {
     S.male();
     const i = S.R.info;
-    return { rufe: i.render.calls, dreiecke: i.render.triangles, texturen: i.memory.textures, geometrien: i.memory.geometries };
+    return {
+      rufe: i.render.calls,
+      dreiecke: i.render.triangles,
+      texturen: i.memory.textures,
+      geometrien: i.memory.geometries,
+    };
   },
 };
 if (Q.get('still') === '1') S.still = true;
 S.groesse();
 await S.licht(LICHTER[Q.get('licht')] ? Q.get('licht') : 'tag');
-await zeige(NAMEN[Q.get('b')] ? Q.get('b') : 'eben');
+await zeige(ORTE[Q.get('ort')] ? Q.get('ort') : NAMEN[Q.get('b')] ? Q.get('b') : 'eben');
 await stoffe.fertig();
 S.male();
 window.PROBE_FERTIG = true;

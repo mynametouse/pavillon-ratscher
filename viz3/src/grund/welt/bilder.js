@@ -12,7 +12,8 @@ export const BILDER = (() => {
     KARTEN = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap', 'alphaMap', 'bumpMap'],
     ZUGLEICH = 4;
   let laeuft = 0,
-    acc = 0;
+    acc = 0,
+    himmel = false;
   function gesucht() {
     const L = new Set();
     if (!VORRAT.size) return L;
@@ -31,8 +32,12 @@ export const BILDER = (() => {
   jetzt(LM); // the last module but the start itself: everything that stands from the beginning is in the scene
   whenLoaded(() => jetzt());
   KERN.tick(dt => {
-    if (!VORRAT.size || !window.PAV_LOADED || (acc += dt) < 0.4) return;
+    if (!window.PAV_LOADED || (acc += dt) < 0.4) return;
     acc = 0;
+    if (!himmel && !VORRAT.size && window.DN) {
+      himmel = true;
+      DN.update(true); // and last the sky of the next hours
+    }
     jetzt();
     for (const r of [...VORRAT].slice(0, ZUGLEICH - laeuft)) {
       laeuft++;

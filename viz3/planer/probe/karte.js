@@ -35,7 +35,7 @@ const F = new URLSearchParams(location.search),
     return e;
   },
   zeit = t0 => T('{s} s', { s: Math.round((performance.now() - t0) / 100) / 10 }),
-  grund = e => String((e && (e.grund || e.message)) || e).slice(0, 90);
+  grund = e => String((e && (e.grund || e.message)) || e).slice(0, 170);
 document.head.append(E('style', { textContent: `
   body { height: auto; padding: 22px 28px 40px; box-sizing: border-box }
   h1 { font-size: 22px; margin: 0 0 4px } p { margin: 0 0 14px; max-width: 70ch }
@@ -81,9 +81,18 @@ async function frage(land) {
     sag = (td, gut, t) => ((td.className = gut ? 'ja' : 'nein'), (td.textContent = t));
   koerper.append(E('tr', {}, E('td', {}, E('b', { textContent: LAND.NAME[land] }), E('br'), name), E('td', {}, c), bild, rot, flur)); // prettier-ignore
   const [x, y] = GRUNDGEO.kachel(18, lon, lat),
-    kachel = LUFTBILD.lagen()[1].adressen(18, Math.floor(x), Math.floor(y)).pop();
+    kachel = () => LUFTBILD.lagen()[1].adressen(18, Math.floor(x), Math.floor(y)).pop().url;
   let t0 = performance.now();
-  A.kachel = (await bildLaden(kachel.url)) || 'FEHLT';
+  A.kachel = (await bildLaden(kachel())) || 'FEHLT';
+  // (the service answers, but not with a picture: what it says, what it has, and whether that helps)
+  if (A.kachel === 'FEHLT') {
+    A.antwort = await LUFTBILD.pixel(kachel(), 512, 512).then(() => 'ein Bild', e => grund(e)); // prettier-ignore
+    if (await LUFTBILD.finde(land)) {
+      A.anders = Object.values(LUFTBILD.LAND[land].weg).join(' ');
+      t0 = performance.now();
+      A.kachel = (await bildLaden(kachel())) || 'FEHLT';
+    }
+  }
   if (A.kachel !== 'FEHLT') A.kachel += ' ' + zeit(t0);
   for (const infrarot of [false, true]) {
     const td = infrarot ? rot : bild,

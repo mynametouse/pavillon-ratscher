@@ -1,0 +1,126 @@
+// planer bau3d: the bed of a brook in a land that somebody else draws (src/grund/bau/bau_bett.js) – what is drawn is what one stands on, no cracks, water between bed and bank
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { GRUND } from '../../src/grund/grund_schema.js';
+import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
+import { BAUBETT } from '../../src/grund/bau/bau_bett.js';
+import { BAUBODEN } from '../../src/grund/bau/bau_boden.js';
+
+const schief = (x, y) => 0.05 * x + 0.02 * y,
+  bach = { id: 'b', typ: 'wasser', art: 'bach', linie: [[-25, -8], [-6, -5], [4, 3], [25, 6]], breite: 1.6 }, // prettier-ignore
+  weg = { id: 'w', typ: 'weg', linie: [[-14, -20], [-14, 10]], breite: 1.4, belag: 'kies' }, // prettier-ignore
+  teich = { id: 't', typ: 'wasser', art: 'teich', umriss: [[8, -14], [15, -15], [17, -9], [10, -7]] }, // prettier-ignore
+  paket = (...bestand) => ({ ort: {}, grenze: [[-20, -20], [20, -20], [20, 20], [-20, 20]], bestand, umgebung: {} }), // prettier-ignore
+  land = (h = schief) => GELAENDEREIN.netz(h, 60, 1.5);
+// the triangles of a net by squares of 3 m, to find the one over a point
+function finder(N) {
+  const M = new Map(),
+    p = i => [N.pos[i * 3], N.pos[i * 3 + 1], N.pos[i * 3 + 2]];
+  for (let i = 0; i < N.ix.length; i += 3) {
+    const T = [p(N.ix[i]), p(N.ix[i + 1]), p(N.ix[i + 2])],
+      x = T.map(q => Math.floor(q[0] / 3)),
+      y = T.map(q => Math.floor(q[1] / 3));
+    for (let a = Math.min(...x); a <= Math.max(...x); a++)
+      for (let b = Math.min(...y); b <= Math.max(...y); b++) {
+        const k = a + ',' + b;
+        if (!M.has(k)) M.set(k, []);
+        M.get(k).push(T);
+      }
+  }
+  return (x, y) => {
+    const Z = [];
+    for (const [a, b, c] of M.get(Math.floor(x / 3) + ',' + Math.floor(y / 3)) || []) {
+      const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]),
+        u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d,
+        v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
+      if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) Z.push(u * a[2] + v * b[2] + (1 - u - v) * c[2]);
+    }
+    return Z;
+  };
+}
+test('a land without water stays as it is', () => {
+  const G = land();
+  assert.equal(BAUBETT.netz(G, paket(weg)), G);
+  assert.equal(BAUBETT.nass(paket(weg)), false);
+  assert.equal(BAUBETT.nass(paket(bach)), true);
+});
+test('the brook has a bed: deep in the middle, the land untouched a few metres away', () => {
+  const G = land(),
+    N = BAUBETT.netz(G, paket(bach, teich));
+  assert.ok(G.hoehe(-6, -5) - N.hoehe(-6, -5) > 0.35, 'deep: ' + (G.hoehe(-6, -5) - N.hoehe(-6, -5)));
+  assert.ok(G.hoehe(12.5, -11) - N.hoehe(12.5, -11) > 0.5, 'the pond');
+  for (const [x, y] of [[-6, 2], [4, 9], [0, -9], [20, 20], [-29, 29]]) assert.ok(Math.abs(G.hoehe(x, y) - N.hoehe(x, y)) < 1e-4, `${x} ${y}`); // prettier-ignore
+  assert.equal(N.n, G.n);
+  assert.equal(N.schritt, G.schritt);
+  assert.equal(N.roh(-6, -5), G.hoehe(-6, -5));
+});
+test('what is drawn is what one stands on, everywhere exactly once, without a crack', () => {
+  const N = BAUBETT.netz(land(), paket(bach, teich, weg)),
+    F = finder(N);
+  let k = 0;
+  for (let i = 0; i < 4000; i++) {
+    const x = -29.5 + 59 * ((i * 0.754877666) % 1),
+      y = -29.5 + 59 * ((i * 0.569840291) % 1),
+      Z = F(x, y);
+    assert.ok(Z.length >= 1, `covered at ${x} ${y}`);
+    for (const z of Z) assert.ok(Math.abs(z - N.hoehe(x, y)) < 2e-3, `${x} ${y}: ${z} ${N.hoehe(x, y)}`);
+    k = Math.max(k, Math.abs(N.hoehe(x + 1e-4, y) - N.hoehe(x, y)));
+  }
+  assert.ok(k < 1e-3, 'no jump');
+  assert.equal(N.uv.length / 2, N.pos.length / 3);
+  assert.equal(N.nor.length, N.pos.length);
+  for (let i = 0; i < N.nor.length; i += 3) {
+    assert.ok(Math.abs(Math.hypot(N.nor[i], N.nor[i + 1], N.nor[i + 2]) - 1) < 1e-3 && N.nor[i + 2] > 0.2);
+  }
+  for (let i = 0; i < N.uv.length / 2; i += 7) assert.ok(Math.abs(N.uv[i * 2] - (N.pos[i * 3] / 60 + 0.5)) < 1e-5);
+});
+test('the water lies in its bed: above the bottom, below the banks; the land is not drawn a second time', () => {
+  const P = paket(bach, teich, weg),
+    G = land(),
+    N = BAUBETT.netz(G, P);
+  for (const d of [bach, teich]) {
+    const B = BAUBODEN.netz(d, { hoehe: G.hoehe, paket: P, fein: true, bett: 'fremd' }),
+      t = B.teile.get('wasser');
+    assert.ok(!B.teile.has('wiese') && !B.teile.has('bett'), 'neither bank nor bed');
+    assert.ok(B.teile.has('halm') && B.teile.has('bachstein'), 'sedge and stones');
+    let tief = 0;
+    for (let i = 0; i < t.idx.length; i += 3) {
+      const q = [0, 1, 2].map(a => [0, 1, 2].reduce((s, c) => s + t.pos[t.idx[i + c] * 3 + a], 0) / 3);
+      assert.ok(q[2] < G.hoehe(q[0], q[1]) - 0.035, 'below the land');
+      if (q[2] > N.hoehe(q[0], q[1]) + 0.1) tief++;
+    }
+    assert.ok(tief > 5, 'water over the bed: ' + tief);
+    // sedge stands on the bank, it neither hovers nor drowns
+    const h = B.teile.get('halm');
+    let ab = 0,
+      n = 0;
+    for (let i = 0; i < h.pos.length / 3; i++) {
+      if (h.uv[i * 2 + 1] !== 0 || h.col[i * 3] > 0.1) continue; // (only the foot of a blade)
+      const e = h.pos[i * 3 + 2] - N.hoehe(h.pos[i * 3], h.pos[i * 3 + 1]);
+      if (Math.abs(e) > 0.08) ab++;
+      n++;
+    }
+    assert.ok(ab < n * 0.2, `${d.id}: ${ab} of ${n} blades off the ground`);
+  }
+});
+test('where a way crosses it, the brook runs through a pipe: the land goes on above it', () => {
+  const G = land(),
+    N = BAUBETT.netz(G, paket(bach, weg));
+  // (the crossing: x = −14)
+  let y = -8 + (11 / 19) * 3;
+  assert.ok(G.hoehe(-14, y) - N.hoehe(-14, y) < 0.02);
+  y = -8 + (15.5 / 19) * 3;
+  assert.ok(G.hoehe(-9.5, y) - N.hoehe(-9.5, y) > 0.3);
+});
+test('the examples stay light', () => {
+  for (const b of ['eben', 'hang', 'l-form']) {
+    const p = GRUND.lies(readFileSync(new URL(`../../planer/beispiele/${b}.json`, import.meta.url), 'utf8')).paket,
+      G = GELAENDEREIN.netz(GRUND.hoehe(p), 240, 1.5),
+      t = performance.now(),
+      N = BAUBETT.netz(G, p),
+      ms = performance.now() - t;
+    assert.ok(N.ix.length / 3 < 110000, b + ': ' + N.ix.length / 3);
+    assert.ok(ms < 900, b + ': ' + ms);
+  }
+});
