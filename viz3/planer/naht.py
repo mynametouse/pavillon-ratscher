@@ -236,7 +236,27 @@ for (const [k, v] of Object.entries({
         ('    LAT,\n    LON,\n', '    get LAT() {\n      return hier().lat;\n    },\n    get LON() {\n      return hier().lon;\n    },\n'),
     ],
     'lazy/entwurf.js': [('  if (o.site) site = o.site;', '  if (o.site) (site = o.site), (globalThis.GRUNDSTUECK = { ort: o.site.ort });')],
-    'time/daynight.js': [('  const LAT = 50.4705,\n    LON = 10.7801,', '  const LAT = window.GRUNDSTUECK.ort.lat,\n    LON = window.GRUNDSTUECK.ort.lon,')],
+    # … and so do the two pictures of the smallest things (seen from less than three metres)
+    'render/nah.js': [('      lade();\n    });', '      (function los() {\n        if (window.PAV_LOADED) lade();\n        else setTimeout(los, 300);\n      })();\n    });')],
+    # the walking figure comes when the garden stands there, too
+    'game/avatar.js': [
+        ('      setTimeout(\n        () =>\n          setKind(A.kind).then(() => {\n            if (A.ready) setView3(CAM3.want, true);\n          }),\n        900\n      )\n',
+         '      setTimeout(function los() {\n        if (!window.PAV_LOADED) return setTimeout(los, 300);\n        setKind(A.kind).then(() => {\n          if (A.ready) setView3(CAM3.want, true);\n        });\n      }, 900)\n'),
+    ],
+    # a garden opens in the light of the afternoon (gg/gg_tageslicht.js finds its finest hour), not at half past seven with the sun behind the trees
+    'time/clock.js': [('const S = { t: 7 * 60 + 30, rate:', 'const S = { t: 15 * 60 + 10, rate:')],
+    'time/daynight.js': [
+        ('  const LAT = 50.4705,\n    LON = 10.7801,', '  const LAT = window.GRUNDSTUECK.ort.lat,\n    LON = window.GRUNDSTUECK.ort.lon,'),
+        # the sky of the next hours is fetched ahead, but not before the garden stands there (grund/welt/bilder.js asks for it then)
+        ('    if (nx) skyLoad(nx);', '    if (nx && window.PAV_LOADED) skyLoad(nx);'),
+        ('    if (nx) envLoad(nx);', '    if (nx && window.PAV_LOADED) envLoad(nx);'),
+        ('      tb = b ? skyLoad(b) : null;', '      tb = b && (window.PAV_LOADED || L.kTex > 0.5) ? skyLoad(b) : null;'),
+        ('      rb = b ? envLoad(b) : null;', '      rb = b && (window.PAV_LOADED || L.kTex > 0.5) ? envLoad(b) : null;'),
+    ],
+    # the crops' picture only where there are fields
+    'bewuchs/bw_blume.js': [
+        ("      img('acker.png'),", "      ((window.GRUNDSTUECK.umgebung || {}).flaechen || []).some(d => d.art === 'acker') ? img('acker.png') : null,"),
+    ],
     'gg/gg_wochenende_rein.js': [('    LAT = 50.47, // the garden, as the weather module has it (wetter/wx_data.js)\n    LON = 10.78,', '    LAT = (globalThis.GRUNDSTUECK || { ort: { lat: 51 } }).ort.lat,\n    LON = (globalThis.GRUNDSTUECK || { ort: { lon: 10 } }).ort.lon,')],
     # (the weather service learns the place to a tenth of a degree, about ten kilometres: nobody has to know which garden)
     'wetter/wx_data.js': [('  const LAT = 50.4705,\n    LON = 10.7801;', '  const grob = v => Math.round(v * 10) / 10,\n    LAT = grob((globalThis.GRUNDSTUECK || { ort: { lat: 51 } }).ort.lat),\n    LON = grob((globalThis.GRUNDSTUECK || { ort: { lon: 10 } }).ort.lon);')],
@@ -321,15 +341,7 @@ SEITE = {
 }
 # parts of the page the planner does without: the pictures, the film and the panoramas of the other garden
 SEITE_OHNE = ['panel_pano.html', 'panel_film.html', 'panel_gallery.html', 'notes.html']
-WORTE = [
-    ('gbau/gb_ideen*.js', r'm vom Bungalow', 'm vom Haus'),
-    ('gbau/gb_ideen_gaerten.js', r"^    hier: '.*',$", "    hier: '',"),
-    ('gbau/gb_ideen_daten.js', r'Werkhof Klingenholz|Klingenholz-Hof', 'Werkhof'),
-    # what is put right in the garden of today goes with the garden, there is no website to publish it on
-    ('gg/gg_bestand.js', r'Für andere Geräte: den Planstand veröffentlichen\. ', 'Für ein anderes Gerät oder für Freunde: '),
-    ('gg/gg_bestand.js', r'title="Öffnet „Teilen“: Planstand für alle veröffentlichen"', 'title="Den ganzen Garten als Link oder als Datei verschicken"'),
-    ('gg/gg_fertig.js', r'title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben\. ', 'title="'),
-]
+WORTE = []  # naht_worte.py
 LAZY = ['entwurf', 'stauden', 'roboter']
 
 # the packages' own lists, after these and in the order of their names
