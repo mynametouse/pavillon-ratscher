@@ -1397,8 +1397,12 @@ export const GBINNEN = (() => {
         preis: T0.id === 'ding' && liste[0] ? liste.reduce((s, e) => s + ((ding(e.d) || {}).preis || 0), 0) : undefined,
         // natur-aussen: … and hangs on the wall of a house (a lamp, a wreath)
         offen: (T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && ding(liste[0].d).fest) || undefined, // natur-szenen
+        // (V53: … or over one's head: a lamp under the rafters is in no table's way)
         haengt:
-          T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && !!(ding(liste[0].d).wand && ding(liste[0].d).hoch),
+          T0.id === 'ding' &&
+          !!liste[0] &&
+          !!ding(liste[0].d) &&
+          (!!(ding(liste[0].d).wand && ding(liste[0].d).hoch) || liste.every(e => (e.z || 0) >= 1.9)),
         // natur-aussen: … was put on the lawn: the grass is short below it, not trodden to the ground – that only round a fire (gb_3d.js bare)
         frisch:
           T0.id === 'ding' &&

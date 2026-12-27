@@ -12,7 +12,15 @@ import { BAUWAND } from '../../src/grund/bau/bau_wand.js';
 import { BAULOOK } from '../../src/grund/bau/bau_look.js';
 import { WANDPLAN } from '../../src/grund/bau/bau_wand_plan.js';
 const lade = b => GRUND.lies(readFileSync(new URL(`../../planer/beispiele/${b}.json`, import.meta.url), 'utf8')).paket;
-const MACHER = { haus: BAUHAUS, hecke: BAULINIE, zaun: BAULINIE, mauer: BAULINIE, weg: BAUBODEN, wasser: BAUBODEN, flaeche: BAUBODEN };
+const MACHER = {
+  haus: BAUHAUS,
+  hecke: BAULINIE,
+  zaun: BAULINIE,
+  mauer: BAULINIE,
+  weg: BAUBODEN,
+  wasser: BAUBODEN,
+  flaeche: BAUBODEN,
+};
 const gesund = (N, wer) => {
   for (const [s, t] of N.teile) {
     const n = t.pos.length / 3;
@@ -20,7 +28,10 @@ const gesund = (N, wer) => {
     assert.equal(t.nor.length, 3 * n, `${wer}/${s}: normals`);
     assert.equal(t.uv.length, 2 * n, `${wer}/${s}: uv`);
     assert.equal(t.col.length, 3 * n, `${wer}/${s}: colours`);
-    assert.ok(t.idx.every(i => i >= 0 && i < n), `${wer}/${s}: corners`);
+    assert.ok(
+      t.idx.every(i => i >= 0 && i < n),
+      `${wer}/${s}: corners`
+    );
   }
 };
 for (const b of ['eben', 'hang', 'l-form'])
@@ -38,7 +49,11 @@ for (const b of ['eben', 'hang', 'l-form'])
       assert.ok(N.zahl() > 0, `${d.id}: something to see`);
       summe += N.zahl();
     }
-    for (const [k, typ] of [['haeuser', 'haus'], ['wege', 'weg']]) // prettier-ignore
+    for (const [k, typ] of [
+      ['haeuser', 'haus'],
+      ['wege', 'weg'],
+    ])
+      // prettier-ignore
       for (const d of p.umgebung[k] || []) alles.dazu(MACHER[typ].netz({ ...d, typ }, { ...H, fein: false, fern: true }));
     gesund(alles, `${b} around`);
     assert.ok(alles.teile.size <= 14, `materials of the surroundings: ${[...alles.teile.keys()]}`);
@@ -60,18 +75,25 @@ test('a house says where its doors are', () => {
           y = t.y + Math.cos((t.az * Math.PI) / 180) * 0.5;
         let innen = false;
         for (let i = 0, j = P.length - 1; i < P.length; j = i++)
-          if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) innen = !innen;
+          if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0])
+            innen = !innen;
         assert.ok(ab < 0.01 && !innen, `${b} ${d.id}: ${JSON.stringify(t)}`);
       }
       if (d.funktion === 'wohnhaus') assert.equal(D.tueren[0].art, 'tuer', 'the front door comes first');
     }
   }
 });
-test('every material has a name of its own: no maker takes the place of another one\'s', () => {
+test("every material has a name of its own: no maker takes the place of another one's", () => {
   const wer = {};
-  for (const [k, T] of Object.entries({ dach: BAUDACH.STOFFE, wand: BAUWAND.STOFFE, linie: BAULINIE.STOFFE, boden: BAUBODEN.STOFFE }))
-    for (const n in T) (wer[n] ||= []).push(k);
-  assert.deepEqual(Object.entries(wer).filter(([, L]) => L.length > 1), []);
+  for (const [k, T] of Object.entries({
+    dach: BAUDACH.STOFFE,
+    wand: BAUWAND.STOFFE,
+    linie: BAULINIE.STOFFE,
+    boden: BAUBODEN.STOFFE,
+  }))
+    for (const n in T) (wer[n] ||= []).push([k, T[n]]);
+  // (the very same entry in two tables is one material: the soil of the beds under a hedge)
+  assert.deepEqual(Object.entries(wer).filter(([, L]) => L.some(q => q[1] !== L[0][1])).map(([n, L]) => [n, L.map(q => q[0])]), []); // prettier-ignore
 });
 // how much wall (m², upright faces) a bag has between two heights
 const wand = (N, von, bis, wo = () => true) => {
@@ -103,9 +125,24 @@ test('a canopy stands on posts, open on all sides, without a door', () => {
 });
 test('a house round a courtyard: walls towards the yard, no roof over it', () => {
   // 20 × 20 m, a yard of 8 × 8 m, four single pitches falling outwards
-  const a = [[0, 0], [20, 0], [20, 20], [0, 20]], b = [[6, 6], [14, 6], [14, 14], [6, 14]], // prettier-ignore
+  const a = [
+      [0, 0],
+      [20, 0],
+      [20, 20],
+      [0, 20],
+    ],
+    b = [[6, 6], [14, 6], [14, 14], [6, 14]], // prettier-ignore
     flaechen = a.map((p, i) => { const q = a[(i + 1) % 4], s = b[(i + 1) % 4], r = b[i]; return [[...p, 5], [...q, 5], [...s, 8], [...r, 8]]; }), // prettier-ignore
-    d = { typ: 'haus', grundriss: a, loecher: [[...b].reverse()], traufe: 5, first: 8, dach: 'unbekannt', flaechen, funktion: 'wohnhaus' };
+    d = {
+      typ: 'haus',
+      grundriss: a,
+      loecher: [[...b].reverse()],
+      traufe: 5,
+      first: 8,
+      dach: 'unbekannt',
+      flaechen,
+      funktion: 'wohnhaus',
+    };
   for (const fein of [true, false])
     for (const ringe of [d, { ...d, loecher: [b] }]) {
       const N = BAUHAUS.netz(ringe, { ...EBEN, fein });
@@ -156,4 +193,21 @@ test('under a flat roof the windows end below its skin, not up in the parapet; a
   }
   const O = offen(haus('technik', 3, 2.6, 2.6));
   assert.deepEqual(O.map(o => o.art), ['bretter']); // prettier-ignore
+});
+
+// a chimney or a roof window more is a guess nobody minds; solar panels on a real roof that has none are a false statement
+test('solar panels only where the packet says there are some', () => {
+  // (chance follows the outline: every house stands somewhere else)
+  const glas = (i, mehr) => {
+    const x = 7 * i,
+      d = { typ: 'haus', grundriss: [[x, 0], [x + 12, 0], [x + 12, 9], [x, 9]], traufe: 4, first: 8.2, dach: 'sattel', az: 90, funktion: 'wohnhaus', ...mehr }, // prettier-ignore
+      t = BAUHAUS.netz(d, { ...EBEN, fein: true }).teile.get('dachglas');
+    return t ? t.idx.length / 6 : 0;
+  };
+  let mit = 0;
+  for (let i = 0; i < 60; i++) {
+    assert.ok(glas(i) <= 3, `house ${i}: ${glas(i)} panes`); // (three roof windows at most)
+    if (glas(i, { solar: true }) > 20) mit++;
+  }
+  assert.ok(mit > 50, String(mit));
 });
