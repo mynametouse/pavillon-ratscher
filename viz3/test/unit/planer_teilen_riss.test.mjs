@@ -1,0 +1,106 @@
+// planer: the small plan of a garden for its card (src/grund/ablage/ablage_riss.js): pure text (SVG), true to scale, north up, nothing of the packet's words in it
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GRUND } from '../../src/grund/grund_schema.js';
+import { RISS } from '../../src/grund/ablage/ablage_riss.js';
+
+const bsp = n =>
+    GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${n}.json`, import.meta.url), 'utf8')).paket,
+  viereck = (x, y, w, d) => [
+    [x, y],
+    [x + w, y],
+    [x + w, y + d],
+    [x, y + d],
+  ],
+  leer = (o = {}) => ({ ...GRUND.leer({ ort: { lat: 52, lon: 13 }, grenze: viereck(0, 0, 40, 20) }), ...o }),
+  // the points of the path with a class
+  punkte = (svg, art) => {
+    const m = svg.match(new RegExp(`<path data-t="${art}"[^>]* d="([^"]*)"`));
+    return m ? [...m[1].matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(q => [+q[1], +q[2]]) : null;
+  };
+
+test('the three examples: a drawing of the asked size, the whole border inside it, nothing broken', () => {
+  for (const n of ['eben', 'hang', 'l-form']) {
+    const p = bsp(n),
+      s = RISS.svg(p, { b: 300, h: 200 });
+    assert.match(s, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 300 200"/);
+    assert.ok(!/NaN|undefined|Infinity/.test(s), n);
+    const G = punkte(s, 'grenze');
+    assert.equal(G.length, p.grenze.length);
+    assert.ok(
+      G.every(([x, y]) => x >= 8 && x <= 292 && y >= 8 && y <= 192),
+      JSON.stringify(G)
+    );
+    assert.ok(s.length < 9000, `${n}: ${s.length} letters`);
+  }
+});
+
+test('true to scale, north is up', () => {
+  const s = RISS.svg(leer(), { b: 300, h: 200 }),
+    [a, b, c] = punkte(s, 'grenze'); // south west, south east, north east
+  assert.ok(b[0] > a[0] && Math.abs(b[1] - a[1]) < 0.11, 'east is right');
+  assert.ok(c[1] < b[1] && Math.abs(c[0] - b[0]) < 0.11, 'north is up');
+  assert.ok(Math.abs((b[0] - a[0]) / (b[1] - c[1]) - 2) < 0.02, '40 × 20 m stay two to one');
+});
+
+test('houses, trees, hedges, ways and water are in it, the surroundings pale, far away things left out', () => {
+  const s = RISS.svg(
+    leer({
+      bestand: [
+        { id: 'a', typ: 'haus', grundriss: viereck(4, 4, 8, 6), dach: 'sattel', az: 90, traufe: 3, first: 6 },
+        { id: 'b', typ: 'baum', x: 30, y: 10, krone: 6 },
+        { id: 'c', typ: 'hecke', linie: [[0, 19], [40, 19]], breite: 1 }, // prettier-ignore
+        { id: 'd', typ: 'weg', umriss: viereck(15, 0, 2, 20) },
+        { id: 'e', typ: 'wasser', linie: [[20, 0], [22, 20]], breite: 1.5 }, // prettier-ignore
+      ],
+      umgebung: {
+        radius: 100,
+        haeuser: [
+          { typ: 'haus', grundriss: viereck(-9, 2, 8, 8) },
+          { typ: 'haus', grundriss: viereck(400, 2, 8, 8) },
+        ],
+        baeume: [[43, 10, 4, 6]],
+      },
+    }),
+    { b: 300, h: 200 }
+  );
+  for (const art of ['haus', 'baum', 'hecke', 'weg', 'wasser', 'nachbar', 'nachbarbaum'])
+    assert.match(s, new RegExp(`data-t="${art}"`), art);
+  assert.equal(punkte(s, 'nachbar').length, 4, 'the house 400 m away costs nothing');
+});
+
+test('a scale one can read: a round number of metres, as long as it says', () => {
+  for (const [w, d] of [
+    [8, 6],
+    [40, 20],
+    [260, 90],
+    [900, 700],
+  ]) {
+    const s = RISS.svg(leer({ grenze: viereck(0, 0, w, d) }), { b: 300, h: 200 }),
+      [, m] = s.match(/<text[^>]*>(\d+) m<\/text>/),
+      B = punkte(s, 'massstab'),
+      G = punkte(s, 'grenze'),
+      jeMeter = (G[1][0] - G[0][0]) / w;
+    assert.ok([1, 2, 5, 10, 20, 50, 100, 200, 500].includes(+m), m);
+    const lang = Math.max(...B.map(q => q[0])) - Math.min(...B.map(q => q[0]));
+    assert.ok(Math.abs(lang / jeMeter - m) < 0.03 * m + 0.2, `${lang} px für ${m} m`);
+    assert.ok(lang > 18 && lang < 110, lang + ' px');
+  }
+});
+
+test('words of a stranger never get into it', () => {
+  const p = leer({
+    name: '<script>alert(1)</script>"',
+    bestand: [{ id: '"><x', typ: 'baum', x: 3, y: 3, krone: 3, art: '"><script>' }],
+  });
+  assert.ok(!/script|alert|<x/.test(RISS.svg(p)));
+});
+
+test('a whole neighbourhood stays small enough to be kept with every garden', () => {
+  const haeuser = [];
+  for (let i = 0; i < 160; i++)
+    haeuser.push({ typ: 'haus', grundriss: viereck(-60 + (i % 16) * 9, -40 + Math.floor(i / 16) * 9, 7, 6) });
+  const s = RISS.svg(leer({ umgebung: { radius: 120, haeuser } }));
+  assert.ok(s.length < 12000, s.length + ' letters');
+});
