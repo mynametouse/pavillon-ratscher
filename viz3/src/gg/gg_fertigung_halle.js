@@ -151,11 +151,22 @@ export const GGFHALLE = (() => {
       hallen = (GBAU.state.items || []).filter(it => it.typ === 'werkschuppen' && nah(it.x, it.y));
     if (G && nah(G.x, G.y) && !hallen.some(it => hypot(it.x - G.x, it.y - G.y) < 0.5)) for (const w of WPREIN.waende(G)) dazu(w, w.w, w.d); // prettier-ignore
     for (const it of hallen) duenn(it, FWERKST.seiten(GBKAT.opts(it.typ, it.o)));
+    // V52 (Falko, 27.12.2026: „teilweise überlappen sich … auch immernoch maschinen bzw. der rollwaren und die maschinen“): the shelves, the stove, the ladder along the walls of a
+    // workshop do not step aside like a bench on the lawn: no cart waits in them, nobody walks through them
+    const raeume = hallen.map(it => [it, ...mass(it)]);
+    if (GARAGE.frei && BUILD.garage && BUILD.garage.jetzt && BUILD.garage.jetzt()) raeume.push([{ x: BUILD.garage.jetzt()[0].c[0], y: BUILD.garage.jetzt()[0].c[1], az: BUILD.garage.jetzt()[0].az }, 4, 4]); // prettier-ignore
+    if (G) raeume.push([G, G.w + 0.6, G.d + 0.6]);
+    for (const it of GBAU.state.items || []) {
+      if (it.typ !== 'ding' || belegt.has('g:' + it.id) || !nah(it.x, it.y) || !it.o || !it.o.moebel || (it.o.moebel[0] || {}).z > 0.5) continue; // prettier-ignore
+      const da = raeume.some(([q, w, d]) => (p => abs(p[0]) < w / 2 + 0.1 && abs(p[1]) < d / 2 + 0.1)(WPREIN.lokal(q, it.x, it.y))); // prettier-ignore
+      if (da) dazu(it, it.o.w, it.o.d);
+    }
     // (today's benches and the generator; the draft's small things step aside, a hall does not)
     for (const e of WPLATZ.liste()) if (e.heute && !e.weg && !belegt.has(e.key) && nah(e.x, e.y)) dazu(e, e.w, e.d);
     for (const it of GBAU.state.items || []) {
       const m = !FLACH.test(it.typ) && !DACH.test(it.typ) && !belegt.has('g:' + it.id) && nah(it.x, it.y) && mass(it);
-      if (m && m[0] * m[1] >= 14) dazu(it, m[0], m[1]);
+      // (V52: a machine this story has no use for – the smoking box while light boards are made – stands there all the same)
+      if (m && (m[0] * m[1] >= 14 || /^(fert|ws)-/.test(it.typ))) dazu(it, m[0], m[1]);
     }
     return L.filter(e => !(abs(e.x) < 0.9 && abs(e.y) < 0.6));
   }
@@ -763,7 +774,7 @@ export const GGFHALLE = (() => {
     L.flatMap(({ r }) => [0, h].flatMap(z => [[r[0], r[2], z], [r[1], r[2], z], [r[1], r[3], z], [r[0], r[3], z]])); // prettier-ignore
   // V52 (Falko, 27.12.2026: „… ähnlich wie jetzt bei GTA 2 oder bei den Sims, zuschauen zu können, wie das Ganze dann abläuft“): from above over all of it, the yard at the lower edge.
   // It leans to where the work is, the nearer one is the more. OB: turned (az), raised (el), how near (nah, 1: all of it in the picture) – by the mouse of whoever looks
-  const OB = { az: 0, el: 62, nah: 0.94 };
+  const OB = { az: 0, el: 62, nah: 1 };
   function oben(H, asp = 1.78, wo = null, fov = 38) {
     const k = [asp.toFixed(2), OB.az.toFixed(1), OB.el.toFixed(1)].join();
     if (!H.von || H.von.k !== k) {

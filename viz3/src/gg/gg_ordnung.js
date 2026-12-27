@@ -683,7 +683,7 @@ export const GGORD = (() => {
       r: 40,
       still: true,
       name: 'Werkstatt',
-      satz: 'Von oben einrichten, zusehen, was sich lohnt',
+      satz: 'Von oben einrichten und zusehen',
       such: 'fraese cnc fertigung brett automatisch maschine schneidebrett stirnholz eiche einrichten halle hallenplan stirnholzbretter produktion kosten',
       bild: '<path d="M2.4 13.4h11.2M3.6 13.4V4.2h8.8v9.2"/><path d="M6.6 4.2v3h2.8v-3M8 7.2v2.3"/><path d="M5.4 11.2h5.2v2.2H5.4z"/>',
     },

@@ -723,7 +723,7 @@ export const GGFBLOCK = (() => {
       else if (was === 'platten') steht(was, f && (park.platten || f.nach), 0);
       else if (was === 'bretter')
         // (packed boxes stand on it flat: its rods are taken out for them)
-        steht(was, f ? f.nach : S0[L[0]].fahrt.von, f ? f.n - anDerMaschine(S0[i], f.n) : 0, S0[i].szene === 'arm_packen' ? 'fein' : f ? f.zu : 'roh'); // prettier-ignore
+        steht(was, f ? f.nach : S0[L[0]].fahrt.von, f ? max(0, f.n - anDerMaschine(S0[i], f.n)) : 0, S0[i].szene === 'arm_packen' ? 'fein' : f ? f.zu : 'roh'); // prettier-ignore
       // (it waits before the table at the rails, there it brings the block; the scenes „rahmenpresse“ and „hubtisch“ have it themselves)
       else if (!f) steht(was, S0[i].szene !== 'rahmenpresse' && S.halle.plan.ort.vortisch.wagen, 0);
       else steht(was, !S.E.has('hub') && (park.block || S.abseits), 0);
@@ -2106,6 +2106,8 @@ export const GGFBLOCK = (() => {
         const steht = [];
         geleimt ||= a === 'leim';
         if (geleimt && imWeg) steht.push(...imWeg);
+        // (V52: until then the little table and the rack stand where the scene has them)
+        else if (lose) for (const q of lose) steht.push({ ...am([...im(l, (q[0] + q[1]) / 2, (q[2] + q[3]) / 2), l.az]), w: q[1] - q[0], d: q[3] - q[2] }); // prettier-ignore
         // (the drying rack waits before the cabinet)
         if (s && s.szene === 'schrank') steht.push({ ...am([...im(O[b], 0, 1.05), O[b].az]), w: 0.66, d: 1.3 });
         // (glued right before the rails two people carry it over)
@@ -2114,6 +2116,8 @@ export const GGFBLOCK = (() => {
       },
       // somebody fetches the cart for the block (at the press the scene itself shows that)
       holt: () => (S.nah || l.szene === 'rahmenpresse' ? null : weg('vortisch', O.aus ? 'aus' : 'leim', 'block')),
+      // (V52: the trolley for the boards, once the lift table has brought the block)
+      wagen: () => (G.plan.park && G.plan.park.bretter ? weg('park:bretter', 'saege', 'bretter') : null),
       richte: GGFWAGEN.richte,
       dauer: f => GGFWAGEN.dauer(f),
       ueber: GGFHALLE.worte(H),

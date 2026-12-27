@@ -144,8 +144,17 @@ export const FSTELL = (() => {
     if (!(aussen ? in_([A.hof]) || (q.id === 'rauch' && !q.M.some(r => A.dach.some(k => ueber(r, k) > 0))) : in_(R))) return { grund: 'raum', e: 99 }; // prettier-ignore
     if (q.M.some(r => A.waende.some(w => ueber(r, w) > 0.09))) return { grund: 'wand', e: 99 };
     if (q.M.some(r => A.tore.some(t => ueber(r, t) > 0.05))) return { grund: 'tor', e: 99 };
+    // (how far the floor one works on goes on behind a wall: whoever sawed there stood in it)
     let e = 0;
-    for (const r of q.P) for (const w of A.waende) e += 3 * max(0, ueber(r, w));
+    for (const r of q.P)
+      for (const w of A.waende) {
+        if (ueber(r, w) <= 0) continue;
+        const i = w[1] - w[0] < w[3] - w[2] ? 0 : 2,
+          k = 2 - i,
+          vor = q.M[0][i] + q.M[0][i + 1] < w[i] + w[i + 1],
+          tief = vor ? r[i + 1] - w[i] : w[i + 1] - r[i];
+        e += 3 * max(0, min(tief, r[k + 1] - w[k], w[k + 1] - r[k]));
+      }
     return { e };
   }
   const ENG = 0.6; // so much of the floor beside each other is still bearable

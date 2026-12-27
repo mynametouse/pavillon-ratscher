@@ -92,7 +92,7 @@ with lib.browser() as b:
 
     def film(r):
         if not J('GGFERTIGUNG.zustand().an'):
-            lib.werkzeug(pg, 'fertigung', timeout=120000)
+            E('GGFERTIGUNG.zeige(true); 0')  # (V52: the sheet „Alle Zahlen“ of the area „Werkstatt“)
             steps(4)
         E("document.querySelector('#ggfertigung [data-akt=\"block\"]').click(); 0")
         warte('GGFBLOCK.S.an', 90)

@@ -42,7 +42,8 @@ with lib.browser() as b:
         E(f"(() => {{ const s = GGFRAESE.S.prog.schritte.find(q => q.id === {json.dumps(sid)}); GGFRAESE.springe(s.t0 + s.t * {u}); GGFRAESE.tempo({tempo}); GGFRAESE.lauf(true); }})()"); steps(n, dt)
     def oeffne():
         if E("!!(window.GGFBLOCK && GGFBLOCK.S.an)"): E("GGFBLOCK.zu(); 0"); warte(0.8, 8) # (a film that still runs is put away first: over it there is no menu)
-        if not J("GGFERTIGUNG.zustand().an"): lib.werkzeug(pg, 'fertigung', timeout=120000); steps(2); warte(0.3, 4)
+        # (V52: the sheet is „Alle Zahlen“ in the area „Werkstatt“; the way there, over the bar and the page „Kaufen, bauen“: natur_werk)
+        if not J("GGFERTIGUNG.zustand().an"): E("GGFERTIGUNG.zeige(true); 0"); steps(2); warte(0.3, 4)
     def fertig(n=4):
         """V42: „Die Werkstatt wird aufgebaut …“ a piece at a time; here all of it at once"""
         E("GGFBLOCK.S.an && GGFBLOCK.fertig(); 0"); steps(n)
@@ -51,7 +52,7 @@ with lib.browser() as b:
         p0 = E("GAME.R.info.programs.length"); n0 = J("GBAU.state.items.length")
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
         except Exception: print('note: the figure is not loaded yet', flush=True)
-        oeffne(); ck('one click on „Fertigung“ opens the sheet', J("GGFERTIGUNG.zustand().an") and E("document.getElementById('ggfertigung').getClientRects().length > 0")); seite('blatt')
+        oeffne(); ck('the sheet with all the numbers opens', J("GGFERTIGUNG.zustand().an") and E("document.getElementById('ggfertigung').getClientRects().length > 0")); seite('blatt')
         # (V29, Falko, 24.12.2026: it stands where it was put; if it is not set up yet one reads so)
         n0 = J("GBAU.state.items.length"); a = E("GGFERTIGUNG.fraese() === false && !GGFRAESE.S.an"); t = E("document.body.innerText"); ck('no router yet: it says so, nothing appears by itself', a and J("GBAU.state.items.length") == n0 and 'Die Fräse steht noch nicht im Garten' in t, str(a))
         klick('#ggfertigung [data-akt="stelle"]'); warte(0.8, 8)
@@ -522,7 +523,7 @@ with lib.browser() as b:
         # (the big board, whatever a part before this one left: the middle one is too thin for the pads of the arm, FZELLE.kann)
         E("Object.assign(GGFKETTE.Z.B, { l: 498, b: 300, h: 35, holz: 'eiche', gravur: '', rille: true, unten: 'schweizer' }); GGFKETTE.merke(); 0"); n0 = J("GBAU.state.items.length")
         for st in ('halb', 'zelle', 'linie'):
-            oeffne(); klick(f'#ggfertigung [data-stufe="{st}"]'); t0 = time.time(); klick('#ggfertigung [data-akt="einrichten"]'); print('      set in', round(time.time() - t0, 1), 's', flush=True)
+            oeffne(); klick(f'#ggfertigung [data-stufe="{st}"]'); t0 = time.time(); E("GGFERTIGUNG.einrichten(); 0"); print('      set in', round(time.time() - t0, 1), 's', flush=True)
             for _ in range(8): steps(8); time.sleep(0.15)
             s = J("GGFPLATZ.steht()"); n = J("GBAU.state.items.length"); print('     ', st, json.dumps(s), n - n0, flush=True); ck(f'{st}: it stands, the one before is gone', bool(s) and s['stufe'] == st and n - n0 == len(s['keys']), json.dumps([s, n0, n])); ck(f'{st}: the way of the wood lies on the floor', E("!!GGFPLATZ.band"))
             eng = J("WPLATZ.pruefe().filter(w => w.key.startsWith('g:')).map(w => w.text)"); print('      eng', json.dumps(eng, ensure_ascii=False)[:600], 'hints', json.dumps(J("(GG.hinweise ? (Array.isArray(GG.hinweise()) ? GG.hinweise().map(h => h.text || h.t || String(h)) : []) : [])"), ensure_ascii=False)[:900], flush=True); seite('ein_' + st); q = J("(e => [e.scrollWidth, e.clientWidth])(document.querySelector('#ggfertigung .ff-knoepfe'))"); ck(f'{st}: no button is cut off', q[0] <= q[1], json.dumps(q))
@@ -533,7 +534,7 @@ with lib.browser() as b:
             print('      film', json.dumps(f), flush=True); ck(f'{st}: the film finds every thing where it has it itself', not f['ohne'] and not f['weit'] and f['wagen'], json.dumps(f)); ck(f'{st}: what must stay dry stands under a roof', not f['nass'], json.dumps(f['nass']))
             E("(() => { const P = GAME.P; GG.schau(P.tgt[0], P.tgt[1], P.tgt[2] - 0.1, 6.6, 15); })()"); steps(10); warte(0.3, 5); bild('ein_' + st + '_nah')
             # through the hall with the wood: stop by stop, back to the sheet
-            m0 = E("document.querySelector('#ggfertigung .ff-gross b').textContent"); klick('#ggfertigung [data-akt="folgen"]'); steps(10); W = J("({ an: GGFWEG.S.an, L: GGFWEG.S.L.map(h => [h.typ, h.name, Math.round(h.m * 10) / 10, h.w]), blatt: GGFERTIGUNG.zustand().an })"); print('      stops', json.dumps(W, ensure_ascii=False), flush=True); ck(f'{st}: the walk along the machines starts at the panels', W['an'] and not W['blatt'] and len(W['L']) >= 5 and W['L'][0][0] == 'ws-plattenwagen' and not any('Gravur' in h[1] for h in W['L']), json.dumps(W, ensure_ascii=False))  # (V37: no stop at the laser, nobody has ordered a name)
+            m0 = E("document.querySelector('#ggfertigung .ff-gross b').textContent"); E("GGFERTIGUNG.folgen(); 0"); steps(10); W = J("({ an: GGFWEG.S.an, L: GGFWEG.S.L.map(h => [h.typ, h.name, Math.round(h.m * 10) / 10, h.w]), blatt: GGFERTIGUNG.zustand().an })"); print('      stops', json.dumps(W, ensure_ascii=False), flush=True); ck(f'{st}: the walk along the machines starts at the panels', W['an'] and not W['blatt'] and len(W['L']) >= 5 and W['L'][0][0] == 'ws-plattenwagen' and not any('Gravur' in h[1] for h in W['L']), json.dumps(W, ensure_ascii=False))  # (V37: no stop at the laser, nobody has ordered a name)
             zuviel = []
             for i, h in enumerate(W['L']):
                 E(f"GGFWEG.geh({i}); 0"); steps(40, 0.1); o = J(f"GGFWEG.S.O[{i}].zu"); t = E("document.querySelector('#ggfweg .ggf-schluss').innerText"); zuviel += [h[0]] if o > 0.2 or not t.strip() else []; seite(f'weg_{st}_{i + 1:02d}') if st == 'zelle' or i in (1, 3, 5) else None

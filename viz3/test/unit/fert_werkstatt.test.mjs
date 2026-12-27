@@ -130,6 +130,25 @@ test('der Rollwagen wartet auf derselben Seite der Wand wie sein Platz', () => {
       for (const r of FWERKST.waende(c.W)) assert.ok(!quert([a[0], a[2]], [(m[0] + m[1]) / 2, (m[2] + m[3]) / 2], r), `${c.name}: ${o.id}, der Wagen steht hinter einer Wand`); // prettier-ignore
     }
 });
+test('V52: wer arbeitet, steht in keiner Wand; kein Wagen wartet in etwas anderem', () => {
+  const karre = w => (w[2] % 180 === 90 ? [w[0] - 0.55, w[0] + 0.55, w[1] - 0.32, w[1] + 0.32] : [w[0] - 0.32, w[0] + 0.32, w[1] - 0.55, w[1] + 0.55]), // prettier-ignore
+    n360 = a => ((a % 360) + 360) % 360,
+    steht = s => {
+      const quer = Math.abs((n360(s.az || 0) % 180) - 90) < 45;
+      return quer ? [s.x - s.d / 2, s.x + s.d / 2, s.y - s.w / 2, s.y + s.w / 2] : [s.x - s.w / 2, s.x + s.w / 2, s.y - s.d / 2, s.y + s.d / 2]; // prettier-ignore
+    };
+  for (const c of FAELLE) {
+    const L = FWERKST.lageVon(c.W, c.st);
+    for (const id of new Set(c.F.map(f => f.ort)))
+      if (L[id])
+        for (const S of FWERKST.szenen(id, c.F))
+          for (const w of FWERKST.waende(c.W)) assert.ok(ueber(FWERKST.lege(S.leute, L[id], L[id][2]), w) < 0.06, `${c.name}: ${id}, da arbeitet jemand in der Wand`); // prettier-ignore
+    const { plan: P } = FWERKST.plan(c.W, c.st, wegeVon(c.st), c.F),
+      M = P.L.flatMap(e => e.moebel.map(r => [e.id, r])).concat(P.sperr.map(s => ['Möbel oder Wand', steht(s)])),
+      wagen = P.L.filter(e => !e.aussen).map(e => [e.id, e.wagen]).concat(Object.entries(P.park).filter(e => e[1]).map(e => ['Ecke ' + e[0], e[1]])); // prettier-ignore
+    for (const [id, w] of wagen) for (const [q, r] of M) assert.ok(ueber(karre([w[0], w[1], n360(w[2])]), r) < 0.04, `${c.name}: der Wagen von ${id} steht in ${q}`); // prettier-ignore
+  }
+});
 test('jeder Weg der Geschichte ist frei', () => {
   for (const c of FAELLE) {
     const P = FWERKST.plan(c.W, c.st, wegeVon(c.st), c.F);

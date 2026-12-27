@@ -458,7 +458,10 @@ export const GGWB = (() => {
     st = st || S.st;
     if (st === 'eigen' && !M.an) st = 'heute';
     Object.assign(S, { id, st, seite: 'blatt', baut: true, etappe: -1, spielt: false, ort: '' });
-    if (neu) Object.assign(S, { vor: [], karte: '', zeichnung: false });
+    if (neu) {
+      Object.assign(S, { vor: [], karte: '', zeichnung: false });
+      if (GGWOBEN.S.sel) GGWOBEN.waehle('');
+    }
     if (FWERKST.finde(id) && M.zuletzt !== id) ((M.zuletzt = id), merke());
     if (GGANSICHT.vorher) GGANSICHT.vorher(false);
     // (the ticks and the numbers answer at once, the hall a moment later)
@@ -1305,7 +1308,7 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
     Object.assign(S, { schritt: k, spielt: false, ort: '' });
     if (k !== 'einrichten') Object.assign(S, { karte: '', zeichnung: false });
     // (into it from above where one furnishes it, back over the yard for the hall itself; what one has chosen in between stays)
-    if (k === 'einrichten' && !S.auf) sicht('oben');
+    if ((k === 'einrichten' || k === 'zusehen') && !S.auf) sicht('oben');
     else if (k === 'halle' && war !== 'halle') sicht('hof');
     else offen();
     render();

@@ -907,8 +907,9 @@ export const GG = (() => {
       fest.push({
         id: 'werkstatt',
         name: 'Werkstatt',
-        satz: 'Auswählen, einrichten, aufbauen und darin arbeiten',
-        such: 'halle schuppen scheune hallenplan maschinen garage umsetzen bretter klingenholz',
+        satz: 'Von oben einrichten, zusehen, einkaufen und bauen',
+        // (V52: the tool of the same name is still, its words belong to this one)
+        such: 'schuppen scheune maschinen garage umsetzen bretter klingenholz ' + (GGORD.WERKZEUG.fertigung || {}).such,
         bild: ic('holz', 18),
         tu: () => window.GGWB.oeffne(),
       });
@@ -942,15 +943,17 @@ export const GG = (() => {
         tu: () => window.GGNEU.zeige(),
       });
     return [
-      ...werkzeuge().map(w => ({
-        id: w.id,
-        name: w.voll || w.name,
-        satz: w.satz,
-        text: w.satz,
-        such: w.such,
-        bild: zeichen(w),
-        tu: () => tue(w.id),
-      })),
+      ...werkzeuge()
+        .filter(w => !(GGORD.WERKZEUG[w.id] || {}).still)
+        .map(w => ({
+          id: w.id,
+          name: w.voll || w.name,
+          satz: w.satz,
+          text: w.satz,
+          such: w.such,
+          bild: zeichen(w),
+          tu: () => tue(w.id),
+        })),
       ...fest.map(f => Object.assign({ text: f.satz }, f)),
     ];
   }

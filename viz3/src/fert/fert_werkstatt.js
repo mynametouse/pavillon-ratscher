@@ -288,6 +288,8 @@ export const FWERKST = (() => {
       const [x, y] = R.rein(p[0], p[1]);
       fest[k] = { x, y, az: n360(p[2] - M[2]) };
     }
+    // (V52: the shelves, the wood, the ladder: no cart waits in them, none is pushed through them – Falko, 27.12.2026: „teilweise überlappen sich … der rollwagen und die maschinen“)
+    for (const m of moebel(W, st, F)) if (m.z < 0.5 && !/^(ofen|schrank)$/.test(m.bei)) sperr.push(klotz(R, M, m.r));
     const E = FHALLE.plan(F, { stufe: st, fest, sperr }),
       Z = [];
     let a = null,
@@ -362,7 +364,7 @@ export const FWERKST = (() => {
   }
   // ---------------------------------------------------------------- along the walls ----------------------------------------------------------------
   // What a workshop needs beside its machines goes to the walls and under the roof, so that the floor stays free. Each piece takes the free stretch of wall nearest to where it is used:
-  // [thing of the library, breadth, depth, height above the floor, near which place, in which room, what it is for]
+  // [thing of the library, breadth, depth, height above the floor, near which place, in which room, what it is for, turned by]
   const STUECKE = [
     ['holzofen', 0.7, 0.7, 0, 'ofen', '', 'Kleiner Ofen für die kalten Monate, davor Blech am Boden'],
     ['holzkiste', 0.6, 0.45, 0, 'ofen', '', 'Eigene Abschnitte zum Heizen'],
@@ -372,7 +374,8 @@ export const FWERKST = (() => {
     ['werkzeugwand', 1.2, 0.1, 1.15, 'saege', '', 'Zwingen und Spanngurte neben dem Leimtisch'],
     ['regal-faecher', 1.1, 0.4, 0, 'ende', '', 'Kartons, Papier, Pflegesets und Etiketten'],
     ['besen', 0.5, 0.3, 0, 'ende', '', 'Besen und Schaufel'],
-    ['stehleiter', 0.55, 1, 0, 'platten', '', 'Leiter für das Lager unter dem Dach'],
+    // (V52: along the wall – a metre into the room it stood in the way of the cart)
+    ['stehleiter', 1, 0.55, 0, 'platten', '', 'Leiter für das Lager unter dem Dach', 90],
     ['wanduhr', 0.35, 0.08, 2.0, 'ende', '', 'Uhr: Leim, Räuchern und Öl haben ihre Zeiten'],
   ];
   const trifft = (a, b, g = 0) => a[0] < b[1] + g && a[1] > b[0] - g && a[2] < b[3] + g && a[3] > b[2] - g;
@@ -416,9 +419,15 @@ export const FWERKST = (() => {
       for (const S of szenen(id, F)) {
         for (const r of S.moebel) M.push(lege(r, p, p[2]));
         for (const r of S.frei) frei.push(lege(r, p, p[2]));
+        // (V52: and where its cart waits, at the gluing place the large one for the panels)
+        if (S.wagen) {
+          const [x, y, az] = S.wagen,
+            [hx, hy] = id === 'platten' || id === 'leim' ? [0.4, 0.66] : [0.3, 0.55];
+          frei.push(lege(az % 180 === 90 ? [x - hy, x + hy, y - hx, y + hx] : [x - hx, x + hx, y - hy, y + hy], p, p[2])); // prettier-ignore
+        }
       }
     }
-    for (const k of ['trocken']) if (L[k]) M.push(lege(FUSS[k], L[k], L[k][2]));
+    for (const k of ['trocken', 'schrank', 'ofen']) if (L[k]) M.push(lege(FUSS[k], L[k], L[k][2]));
     // (V50: a machine of today that no board of this story needs stands there all the same)
     for (const k of ['trommel', 'kreis'])
       if (L[k] && !F.some(f => f.ort === k)) for (const r of szenen(k, [])[0].moebel) M.push(lege(r, L[k], L[k][2]));
@@ -429,7 +438,7 @@ export const FWERKST = (() => {
       }
     frei.push(lege([-1.25, 1.25, 0.8, 3.1], W.garage, W.garage[2]));
     const out = [];
-    for (const [d, b, t, z, bei, , text] of STUECKE) {
+    for (const [d, b, t, z, bei, , text, quer = 0] of STUECKE) {
       const p = L[bei];
       if (!p) continue;
       let best = null;
@@ -453,7 +462,7 @@ export const FWERKST = (() => {
           }
         }
       if (!best) continue;
-      out.push({ d, x: r2(best.x), y: r2(best.y), w: best.w, z, r: best.r, text, bei });
+      out.push({ d, x: r2(best.x), y: r2(best.y), w: (best.w + quer) % 360, z, r: best.r, text, bei });
     }
     return out;
   }
