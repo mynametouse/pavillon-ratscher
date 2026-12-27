@@ -72,7 +72,8 @@ export const TEILEN = (() => {
   // an object that came in → its gardens, checked
   function pruefe(j) {
     if (j && j.art === 'pavillon-ratscher-entwurf')
-      return nichts(T('Das ist ein Entwurf für den Garten bei Ratscher. Er lässt sich nur dort öffnen.'));
+      // (what the drafts' window of the 3D page saves, gg/gg_datei.js)
+      return nichts(T('In dieser Datei stecken einzelne Entwürfe, kein ganzer Garten. Öffne den Garten, zu dem sie gehören, und lade sie dort bei den Entwürfen mit „Aus Datei laden“.')); // prettier-ignore
     const viele = !!j && j.art === ALLE && Array.isArray(j.gaerten),
       pakete = [],
       fehler = [],
