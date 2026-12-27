@@ -42,3 +42,4 @@ Bei `az: 0` zeigt die eigene x-Achse nach Norden, `az: 90` liegt wie gezeichnet.
 ## Prüfen
 
 `node --test viz3/test/unit/planer_formen*.test.mjs` und `planer_formen.py` (`hang` 2 Minuten, `plan` 1 Minute, `l-form` 40 Sekunden).
+Bilder nimmt der Test nur über `lib.page_shot` auf: GitHub hält Seitenbilder manchmal länger als 30 Sekunden zurück, mit `pg.screenshot` bricht dann der ganze Test ab.

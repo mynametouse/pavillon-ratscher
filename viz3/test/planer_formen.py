@@ -8,6 +8,9 @@ port = sys.argv[1]
 nur = sys.argv[2:] or ['hang', 'plan', 'l-form']
 OUT = lib.out('planer_formen'); ck = lib.Checks('planer_formen'); errs = []
 j = lambda v: json.dumps(v, ensure_ascii=False)
+# what stopped the test stands in the note on the run, too: its log cannot be fetched from everywhere
+def stopp(art, e, tb): print('FAIL stopped:', ' '.join(str(e).split())[:200] or art.__name__, flush=True); sys.__excepthook__(art, e, tb)
+sys.excepthook = stopp
 RECHT = lambda b, t: f"{{ p: [[{-b / 2}, {-t / 2}, 1], [{b / 2}, {-t / 2}, 1], [{b / 2}, {t / 2}, 1], [{-b / 2}, {t / 2}, 1]], zu: true }}"
 # what every place asks for: the ground now, how much it was raised, how high a tree's first piece stands over its own ground
 HILFE = """window.PF = {
@@ -31,7 +34,7 @@ def auf(b, name):
     print(name, 'loaded in', round(time.time() - t0, 1), 's'); return ctx, pg
 def bild(pg, name, x, y):
     pg.evaluate(f"(() => {{ GBAU.select(null); GBAU.view('3d'); GG.ansicht('vogel', {{ x: {x}, y: {y}, sofort: true }}); }})()"); pg.wait_for_timeout(1500)
-    pg.screenshot(path=os.path.join(OUT, name + '.png'))
+    lib.page_shot(pg, OUT, name)  # (GitHub sometimes holds a picture back: no reason to stop)
 with lib.browser() as b:
     if 'hang' in nur:
         ctx, pg = auf(b, 'hang')
@@ -98,7 +101,7 @@ with lib.browser() as b:
           return { text: s.innerText, bild: [...s.querySelectorAll('svg.gp-schnitt path')].map(p => p.getAttribute('class')), links: [...s.querySelectorAll('a')].map(a => [a.href, a.target, a.rel]), oben: r.top, breit: P.scrollWidth - P.clientWidth, laut: s.scrollWidth - s.clientWidth }; })()""")
         ck('its properties show the cut through the slope, what is dug and filled, how high the wall gets', E and set(E['bild']) >= {'erde', 'auf', 'vor', 'nach'} and re.search(r'm³', E['text']) and re.search(r'Mauer.*m hoch', E['text']) and E['oben'] < 631 and E['breit'] <= 0 and E['laut'] <= 0, j(E))
         ck('a wall over 1 m: a hint with its source', E and any('bauministerkonferenz.de' in l[0] and l[1] == '_blank' and 'noopener' in l[2] for l in E['links']), j(E and E['links']))
-        pg.screenshot(path=os.path.join(OUT, 'plan.png'))
+        lib.page_shot(pg, OUT, 'plan')
         mu = pg.evaluate(f"GBAU.add('boden-mulde', -3, -18, {{ az: 0, o: {{ f: {RECHT(5, 3)}, h: 0.4 }} }})"); pg.evaluate(f'GBAU.select({mu})'); pg.wait_for_timeout(500); w = pg.evaluate("document.querySelector('#ggeig .gp-erd')?.innerText || ''")
         ck('a hollow says how much water it holds and what roof that is', re.search(r'Liter', w) and re.search(r'm² Dach', w), w)
         kosten = pg.evaluate("(document.querySelector('#ggeig')?.innerText.match(/([\\d.]+) € gekauft/) || [0, '0'])[1]"); ck('soil that is carted away costs something', int(kosten.replace('.', '')) > 50, kosten)
