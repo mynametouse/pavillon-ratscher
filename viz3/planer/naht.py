@@ -10,7 +10,11 @@ stands here – and when a file of the other garden changes under a patch, the p
   SEITE  the same for the page (viz3/shell/*.html)
   WORTE  [(files, regular expression, what stands there instead) …]   words of the other garden in the sentences of the kept modules
   LAZY   programs beside the page (viz3/src/lazy/): bundled from the same copy into …/planer/lazy/
+
+A package that needs places of its own (docs/planer/AUFTRAEGE.md) keeps them in a file beside this one, naht_<package>.py, with the same names; they are added at the end.
 """
+import glob, importlib.util, os
+
 RAUS = [
     # the village, the town, the road, the games: not of any garden
     r'(fert|zombie|grenzland|strategie|zukunft|verkehr|world|welt|laeden|dorf|einkauf|drinnen|strassen|bus|amt|schleusingen|schleusingen-ansicht|handy|haeuser|dinge)/',
@@ -327,3 +331,12 @@ WORTE = [
     ('gg/gg_fertig.js', r'title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben\. ', 'title="'),
 ]
 LAZY = ['entwurf', 'stauden', 'roboter']
+
+# the packages' own lists, after these and in the order of their names
+for _p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'naht_*.py'))):
+    _s = importlib.util.spec_from_file_location(os.path.basename(_p)[:-3], _p); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
+    for _n in ('RAUS', 'BLEIBT', 'SEITE_OHNE', 'WORTE', 'LAZY'): globals()[_n].extend(getattr(_m, _n, []))
+    for _n in ('TEXT', 'SEITE'):
+        for _f, _l in getattr(_m, _n, {}).items(): globals()[_n].setdefault(_f, []).extend(_l)
+    for _f, _nach in getattr(_m, 'DAZU', {}).items():
+        if DAZU.setdefault(_f, _nach) != _nach: raise SystemExit(f'{_s.name}.py: {_f} comes after {DAZU[_f]} already')
