@@ -89,7 +89,7 @@ export const STANDORTREGAL = (() => {
     let h = `<p><b>${T('Was wächst hier?')}</b>${klima ? ' ' + esc(klima) : ''}</p>`;
     h += fund
       ? `<p><b>${esc(fund.name)}.</b> ${esc(fund.text)} ${esc(fund.tun)}</p>`
-      : `<p>${boden ? esc(boden) : T('Drei Fragen, und ich weiß, was dein Boden mag.')} ${knopf('boden', boden ? T('Boden prüfen') : T('Boden bestimmen'))}</p>`;
+      : `<p>${boden ? esc(boden) : T('Drei kurze Fragen, dann weiß ich, was auf deinem Boden wächst.')} ${knopf('boden', boden ? T('Boden prüfen') : T('Boden bestimmen'))}</p>`;
     return `<div class="gp-so">${h}${zeile}</div>`;
   }
   function klick(t) {
