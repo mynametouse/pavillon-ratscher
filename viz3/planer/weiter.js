@@ -9,6 +9,7 @@ import { DATEN } from '../src/grund/daten/daten.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
+import { KLIMA } from '../src/grund/klima/klima.js';
 
 async function hinein(paket) {
   const r = await ABLAGE.schreib(paket);
@@ -29,22 +30,40 @@ function funde(el, karte, paket, o) {
   let F = null, // the step itself, as soon as there is something to show
     stand = paket,
     geht = false,
-    aus = false;
+    aus = false,
+    rest = null, // the slowest service, while the step is shown already: a promise that never fails
+    wartet = false;
 
+  // two lists of sources, each source once
+  const samt = (A, B) => [...(A || []), ...(B || [])].filter((q, i, Q) => Q.findIndex(a => a.was === q.was && a.von === q.von) === i); // prettier-ignore
   // what the services said, in the packet of the border: its own sources stay
   function mit(r) {
-    const p = DATEN.paket({ id: paket.id, name: paket.name, ort: paket.ort, grenze: paket.grenze }, r),
-      Q = [...(paket.quellen || []), ...(p.quellen || [])];
-    p.quellen = Q.filter((q, i) => Q.findIndex(a => a.was === q.was && a.von === q.von) === i);
+    const p = DATEN.paket({ id: paket.id, name: paket.name, ort: paket.ort, grenze: paket.grenze }, r);
+    p.quellen = samt(paket.quellen, p.quellen);
     const l = GRUND.lies(p);
     if (!l.paket) console.warn('planer: packet of the services:', l.fehler);
     return l.paket || paket;
   }
+  // the climate of the place comes beside the houses (Open-Meteo); without it the built-in map speaks (KLIMA.schaetze)
+  let klima = null;
+  KLIMA.hole(paket.ort, { abbruch: stopp.signal })
+    .then(k => (klima = k))
+    .catch(() => {});
+  const benannt = p => ({ ...(klima ? KLIMA.trageEin(p, klima) : p), name: paket.name });
   async function los(p) {
     if (geht) return;
+    // (somebody goes on before the ways and fences are there: a few seconds are waited for them, a second click goes at once)
+    if (rest && !wartet) {
+      wartet = true;
+      F.notiz(T('Einen Augenblick, Wege und Zäune kommen noch. Ein zweiter Klick öffnet sofort.'), true);
+      await Promise.race([rest, new Promise(ok => setTimeout(ok, 10000))]);
+      if (aus || geht) return;
+      const q = F.paket();
+      p = { ...q, quellen: samt(q.quellen, p.quellen) };
+    }
     geht = true;
     stopp.abort();
-    const satz = await o.hinein({ ...p, name: paket.name });
+    const satz = await o.hinein(benannt(p));
     geht = false;
     if (satz) F ? F.notiz(satz) : (zeile.textContent = satz);
   }
@@ -75,7 +94,7 @@ function funde(el, karte, paket, o) {
       foto,
       weiter: PASST,
       fertig: los,
-      fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig({ ...F.paket(), name: paket.name })))], // prettier-ignore
+      fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
     });
   }
   // what is missing, in one sentence: the service's own, or of several only what they would have brought
@@ -86,8 +105,8 @@ function funde(el, karte, paket, o) {
     return W.length < 2 ? H[0] || '' : T('Gerade nicht vollständig zu bekommen: {was}. Du kannst trotzdem weitermachen.', { was: W.join(', ') }); // prettier-ignore
   }
   if ((paket.bestand || []).length || (paket.umgebung && (paket.umgebung.haeuser || []).length)) zeige(paket);
-  else
-    DATEN.hole(
+  else {
+    const alles = DATEN.hole(
       { ort: paket.ort, grenze: paket.grenze },
       {
         radius: 120,
@@ -100,6 +119,7 @@ function funde(el, karte, paket, o) {
         zwischen(r) {
           if (aus) return;
           zeige(mit(r));
+          rest = alles;
           F.notiz([fehlt(r), T('Bäume, Hecken und Zäune aus OpenStreetMap kommen gleich dazu.')].join(' ').trim(), true); // prettier-ignore
         },
       }
@@ -113,7 +133,9 @@ function funde(el, karte, paket, o) {
         if (aus || geht) return;
         if (!F) zeige(paket);
         F.notiz(e && e.art === 'abbruch' ? '' : T('Häuser und Gelände ließen sich nicht holen. Du kannst trotzdem weitermachen.')); // prettier-ignore
-      });
+      })
+      .finally(() => (rest = null));
+  }
 
   return {
     paket: () => (F ? F.paket() : stand),

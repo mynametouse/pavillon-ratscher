@@ -7,13 +7,17 @@ import { KLIMA } from '../../src/grund/klima/klima.js';
 const nah = (a, b, tol, was) => assert.ok(Math.abs(a - b) <= tol, `${was || ''} ${a} statt ${b} (± ${tol})`);
 const TAG = 864e5;
 // thirty made-up years: the last cold night on day L, the first on day F, the coldest of each winter K, 2 mm of rain every day, 16 h of sun in June
-function antwort({ L = 100, F = 300, K = -10, heiss = 0, elevation = 200 } = {}) {
+// (sued: the same weather half a year later)
+function antwort({ L = 100, F = 300, K = -10, heiss = 0, elevation = 200, sued = false } = {}) {
   const d = { time: [], temperature_2m_min: [], temperature_2m_max: [], precipitation_sum: [], sunshine_duration: [] };
   for (let t = Date.UTC(1996, 0, 1); t <= Date.UTC(2025, 11, 31); t += TAG) {
     const a = new Date(t),
       s = a.toISOString().slice(0, 10),
-      m = a.getUTCMonth(),
-      n = Math.round((Date.UTC(2001, m, m === 1 && a.getUTCDate() === 29 ? 28 : a.getUTCDate()) - Date.UTC(2001, 0, 1)) / TAG) + 1;
+      m = (a.getUTCMonth() + (sued ? 6 : 0)) % 12,
+      n =
+        Math.round(
+          (Date.UTC(2001, m, m === 1 ? Math.min(28, a.getUTCDate()) : a.getUTCDate()) - Date.UTC(2001, 0, 1)) / TAG
+        ) + 1;
     d.time.push(s);
     d.temperature_2m_min.push(n === 20 ? K : n === L ? 1 : n === F ? 1.5 : n < L || n > F ? 0 : 12);
     d.temperature_2m_max.push(n > 200 && n <= 200 + heiss ? 31 : 20);
@@ -22,7 +26,10 @@ function antwort({ L = 100, F = 300, K = -10, heiss = 0, elevation = 200 } = {})
   }
   return { latitude: 50, longitude: 10, elevation, daily: d };
 }
-const gibt = (j, status = 200) => async () => new Response(JSON.stringify(j), { status });
+const gibt =
+  (j, status = 200) =>
+  async () =>
+    new Response(JSON.stringify(j), { status });
 
 test('the hardiness zone from the mean coldest night', () => {
   for (const [t, z] of [
@@ -70,7 +77,11 @@ test('the built-in map knows Germany: within a few degrees and days of the weath
 test('sunshine in Germany is what the weather service measured', () => {
   const k = KLIMA.schaetze({ lat: 52.38, lon: 13.06, hoehe: 81 }), // Potsdam and Berlin: 1736 h a year, 7.67 h a day in June, 1.33 in December
     t = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  nah(k.sonne.reduce((a, s, m) => a + s * t[m], 0), 1736, 80);
+  nah(
+    k.sonne.reduce((a, s, m) => a + s * t[m], 0),
+    1736,
+    80
+  );
   nah(k.sonne[5], 7.7, 0.5);
   nah(k.sonne[11], 1.3, 0.35);
 });
@@ -95,7 +106,7 @@ test('one single question to the service, and only for the place to about a kilo
   const urls = [];
   await KLIMA.hole(
     { lat: 50.97634, lon: 11.33487, hoehe: 213.7 },
-    { holen: async u => (urls.push(String(u)), new Response(JSON.stringify(antwort()))) },
+    { holen: async u => (urls.push(String(u)), new Response(JSON.stringify(antwort()))) }
   );
   assert.equal(urls.length, 1);
   const u = new URL(urls[0]);
@@ -108,7 +119,10 @@ test('one single question to the service, and only for the place to about a kilo
 });
 
 test('thirty years of days become a climate (abroad: the service alone, set right by what it is off)', async () => {
-  const k = await KLIMA.hole({ lat: 46.5, lon: 2.5, hoehe: 200 }, { holen: gibt(antwort({ L: 100, F: 300, K: -10, heiss: 3 })) });
+  const k = await KLIMA.hole(
+    { lat: 46.5, lon: 2.5, hoehe: 200 },
+    { holen: gibt(antwort({ L: 100, F: 300, K: -10, heiss: 3 })) }
+  );
   nah(k.tmin, -11.1, 0.05);
   assert.equal(k.zone, '8a');
   nah(KLIMA.tag(k.frostfrei[0]), 100, 1);
@@ -157,7 +171,10 @@ test('without network, with an error or nonsense: the built-in map, and it says 
 test('giving up is passed on', async () => {
   const ac = new AbortController();
   ac.abort();
-  await assert.rejects(KLIMA.hole({ lat: 51, lon: 11, hoehe: 200 }, { holen: gibt(antwort()), abbruch: ac.signal }), e => e.art === 'abbruch');
+  await assert.rejects(
+    KLIMA.hole({ lat: 51, lon: 11, hoehe: 200 }, { holen: gibt(antwort()), abbruch: ac.signal }),
+    e => e.art === 'abbruch'
+  );
 });
 
 test('days and dates', () => {
@@ -169,11 +186,31 @@ test('days and dates', () => {
 });
 
 test('what it means, in plain sentences', () => {
-  const S = KLIMA.saetze({ zone: '7b', tmin: -13.4, frostfrei: ['04-28', '10-14'], spaet: '05-12', regen: Array(12).fill(50), sonne: Array(12).fill(4), heiss: 8 });
-  assert.ok(S.some(s => /7b/.test(s) && /−13/.test(s)), S.join('\n'));
-  assert.ok(S.some(s => /28\. April/.test(s) && /14\. Oktober/.test(s)), S.join('\n'));
-  assert.ok(S.some(s => /12\. Mai/.test(s)), S.join('\n'));
-  assert.ok(S.some(s => /600 (mm|Liter)/.test(s)), S.join('\n'));
+  const S = KLIMA.saetze({
+    zone: '7b',
+    tmin: -13.4,
+    frostfrei: ['04-28', '10-14'],
+    spaet: '05-12',
+    regen: Array(12).fill(50),
+    sonne: Array(12).fill(4),
+    heiss: 8,
+  });
+  assert.ok(
+    S.some(s => /7b/.test(s) && /−13/.test(s)),
+    S.join('\n')
+  );
+  assert.ok(
+    S.some(s => /28\. April/.test(s) && /14\. Oktober/.test(s)),
+    S.join('\n')
+  );
+  assert.ok(
+    S.some(s => /12\. Mai/.test(s)),
+    S.join('\n')
+  );
+  assert.ok(
+    S.some(s => /600 (mm|Liter)/.test(s)),
+    S.join('\n')
+  );
   assert.ok(S.every(s => !/undefined|NaN|\{/.test(s)));
 });
 
@@ -188,4 +225,34 @@ test('into the packet: climate and its sources, once', () => {
   assert.equal(b.klima.quellen, undefined);
   assert.equal(b.quellen.filter(q => q.was === 'Klima').length, k.quellen.length);
   assert.equal(b.quellen[0].was, 'Häuser');
+});
+
+test('south of the equator it is winter in July', async () => {
+  const w = { L: 118, F: 285, K: -9 },
+    n = await KLIMA.hole({ lat: 45, lon: -75, hoehe: 100 }, { holen: gibt(antwort(w)) }),
+    s = await KLIMA.hole({ lat: -45, lon: 170, hoehe: 100 }, { holen: gibt(antwort({ ...w, sued: true })) });
+  assert.deepEqual([s.tmin, s.zone, s.kalt, s.heiss], [n.tmin, n.zone, n.kalt, n.heiss]);
+  assert.deepEqual(n.frostfrei.map(d => d.slice(0, 2)), ['04', '10']); // prettier-ignore
+  assert.deepEqual(s.frostfrei.map(d => d.slice(0, 2)), ['10', '04']); // prettier-ignore
+  assert.deepEqual(s.frostfrei.map(d => d.slice(3)), n.frostfrei.map(d => d.slice(3))); // prettier-ignore
+  assert.equal(s.spaet.slice(0, 2), '10');
+  assert.ok(Math.abs(KLIMA.frei(s) - KLIMA.frei(n)) <= 3, `${KLIMA.frei(s)} ${KLIMA.frei(n)}`);
+  assert.deepEqual(KLIMA.nord(s).frostfrei, n.frostfrei);
+  assert.deepEqual([KLIMA.nord(n), KLIMA.sued(n), KLIMA.sued(s)], [n, false, true]);
+  assert.equal(Math.max(...n.sonne), n.sonne[5]);
+  assert.equal(s.sonne[11], n.sonne[5]);
+  assert.match(KLIMA.saetze(s)[1], /Oktober.*April/);
+});
+
+test('where it does not freeze nobody speaks of the last frost', async () => {
+  for (const sued of [false, true]) {
+    const k = await KLIMA.hole(
+        { lat: sued ? -33.9 : 28, lon: 151, hoehe: 20 },
+        { holen: gibt(antwort({ L: 0, F: 400, K: 7, sued })) }
+      ),
+      t = KLIMA.saetze(k).join(' ');
+    assert.ok(KLIMA.frei(k) >= 360, KLIMA.frei(k));
+    assert.match(t, /Hier friert es fast nie/);
+    assert.doesNotMatch(t, /letzte Frost|friert es nur noch/);
+  }
 });

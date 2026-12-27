@@ -154,6 +154,9 @@ def seite(js):
     if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
     skript = lambda s: '<script>\n' + s.replace('</script', '<\\/script') + '\n</script>'
     kopf = '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">' + skript(lies(os.path.join(HIER, 'wache.js')) + "\nwindow.ASSET_BASE='../';window.EZ_TREE_BASE='../tree/';window.PLANER=true;")
+    # (the second language, if there is one: viz3/extra/planer-englisch/bauen.mjs; right behind the guard)
+    englisch = os.path.join(ziel, 'sprache', 'kopf-3d.html')
+    if os.path.exists(englisch): kopf = kopf.replace('</script>', '</script>' + lies(englisch), 1)
     kopf += '</head><body>'
     ende_ = skript(listen()) + skript('window.PLANER_PROGRAMM=%s;' % json.dumps(js)) + skript(lies(lader))
     if t.count('<!--SCRIPTS-->') != 1: ende('shell: <!--SCRIPTS--> has to stand there once')

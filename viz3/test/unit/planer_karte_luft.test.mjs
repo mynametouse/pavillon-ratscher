@@ -151,3 +151,52 @@ test('the box a house is taken hold of by: along its longest wall, round all its
     assert.ok(Math.abs(4 * B.hx * B.hy - 12 * 9) < 1e-6);
   }
 });
+
+// a made-up photo: what lies there (light thrown back, linear), a share of it in the shade, seen through haze
+function foto(dinge, dunst = [0, 0, 0]) {
+  const rund = v => Math.round(255 * Math.min(1, v) ** (1 / 2.2)),
+    d = new Uint8ClampedArray(dinge.reduce((n, q) => n + q.n, 0) * 4);
+  let k = 0;
+  for (const { n, farbe, licht = 1 } of dinge) for (let i = 0; i < n; i++, k += 4) d.set([...farbe.map((v, c) => rund(v * licht * (0.9 + 0.2 * ((i * 7) % 10) / 10) + dunst[c])), 255], k); // prettier-ignore
+  return d;
+}
+const WIESE = [0.1, 0.16, 0.05],
+  STRASSE = [0.3, 0.3, 0.3],
+  mittel = (d, von, n) => [0, 1, 2].map(c => { let s = 0; for (let i = von; i < von + n; i++) s += d[i * 4 + c]; return s / n; }); // prettier-ignore
+
+test('the haze over a photo goes: shade is green again, the road grey, the meadow in the sun stays a meadow', () => {
+  const dinge = [
+      { n: 3000, farbe: WIESE },
+      { n: 1000, farbe: STRASSE },
+      { n: 2000, farbe: WIESE, licht: 0.12 },
+    ],
+    klar = foto(dinge),
+    d = foto(dinge, [0.006, 0.024, 0.052]), // (as over Weimar)
+    vorher = mittel(d, 4000, 2000);
+  assert.ok(vorher[2] > vorher[1] * 1.1, 'blue shade before: ' + vorher);
+  assert.ok(LUFTREIN.dunst(d) > 0.9);
+  const [wiese, strasse, schatten] = [mittel(d, 0, 3000), mittel(d, 3000, 1000), mittel(d, 4000, 2000)];
+  assert.ok(schatten[2] < schatten[1] && schatten[0] < schatten[1], 'the shade is green: ' + schatten);
+  assert.ok(Math.max(...strasse) - Math.min(...strasse) < 22, 'the road is grey: ' + strasse);
+  assert.ok(wiese[1] > wiese[0] && wiese[0] > wiese[2], 'the meadow is a meadow: ' + wiese);
+  // as light as before, on the whole
+  const hell = q => 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2];
+  assert.ok(Math.abs(hell(wiese) - hell(mittel(foto(dinge, [0.006, 0.024, 0.052]), 0, 3000))) < 16);
+  assert.ok(klar.length === d.length && d[3] === 255);
+});
+test('a photo without haze is left as it is, also one of nothing but a meadow in the sun', () => {
+  for (const dinge of [
+    [
+      { n: 3000, farbe: WIESE },
+      { n: 900, farbe: WIESE, licht: 0.1 },
+    ],
+    [{ n: 3000, farbe: WIESE }],
+  ]) {
+    // prettier-ignore
+    const d = foto(dinge),
+      vorher = d.slice();
+    assert.equal(LUFTREIN.dunst(d), 0);
+    assert.deepEqual(d, vorher);
+  }
+  assert.equal(LUFTREIN.dunst(new Uint8ClampedArray(0)), 0);
+});

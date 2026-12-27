@@ -130,16 +130,27 @@ function hin(t, knopf) {
     if (!t.haus || !FLUR.LAND[t.bundesland] || grenze.art() !== 'klick' || !unberuehrt()) return;
     if (grenze.stand().P.length) grenze.leere();
     geraten = [t.lon, t.lat];
+    ganz = true;
     grenze.nimm(...geraten);
   });
 }
 // no border yet, or only the one that was guessed from an address: the next address may guess anew
-let geraten = null;
+let geraten = null,
+  ganz = false; // the guess is on its way: when it is there, all of it is shown
 function unberuehrt() {
   const { P, S: teile, hand } = grenze.stand();
   if (!P.length) return true;
   const b = geraten && sammler.bei(...geraten);
   return !!b && !hand && teile.length === 1 && teile[0].id === b.f.id;
+}
+
+// a parcel larger than the picture (a castle's garden): step back until its whole border is seen, never nearer
+function ganzImBild() {
+  const [w, s, o, n] = grenze.kasten(),
+    [x0, y0] = karte.aufBild([w, n]),
+    [x1, y1] = karte.aufBild([o, s]),
+    r = karte.el.getBoundingClientRect();
+  if (Math.min(x0, y0, r.width - x1, r.height - y1) < 20) karte.passe([w, s, o, n], { rand: 70, hoechstens: karte.ort().zoom });
 }
 
 // ---------------- the four steps ----------------
@@ -268,6 +279,8 @@ function neuZwei() {
   K.punkt.hidden = g.wahl < 0;
   zwei.weiter.disabled = !g.zu || g.kreuzt;
 }
+// a name somebody may change later goes into a field: in the language of the page (docs/planer/englisch.md)
+const hier = t => (window.SPRACHE ? window.SPRACHE.u(t) : t);
 async function fertig() {
   const k = grenze.kasten();
   if (!k) return;
@@ -282,7 +295,7 @@ async function fertig() {
     land = (w && w.bundesland) || nah[0];
     if (w && w.ort) S.ort = S.ort || w.ort;
   }
-  S.name = S.name || (S.ort ? T('Garten in {ort}', { ort: S.ort }) : T('Mein Garten'));
+  S.name = S.name || hier(S.ort ? T('Garten in {ort}', { ort: S.ort }) : T('Mein Garten'));
   // (the day of the photo is known by now, as a rule; a slow service is not waited for)
   if (land) await Promise.race([LUFTBILD.tag(land, { lon, lat }), new Promise(ok => setTimeout(ok, 1500))]);
   const r = grenze.paket({ id: S.id, name: S.name, bundesland: land, quellen: [land && LUFTBILD.quelle(land, { lon, lat })].filter(Boolean) }); // prettier-ignore
@@ -309,7 +322,7 @@ function schritt4() {
 function uebersicht(titel, text) {
   const p = S.paket,
     f = GRUND.inhalt(p.grenze),
-    name = el('input', { type: 'text', maxlength: '80', value: p.name, oninput: e => ((S.name = p.name = e.target.value.trim() || T('Mein Garten')), merke()) }); // prettier-ignore
+    name = el('input', { type: 'text', maxlength: '80', value: p.name, oninput: e => ((S.name = p.name = e.target.value.trim() || hier(T('Mein Garten'))), merke()) }); // prettier-ignore
   rolle.replaceChildren(
     el('h1', {}, titel),
     el('dl', { class: 'masse' }, el('div', {}, el('dt', {}, T('Fläche')), el('dd', {}, zahl(f), el('small', {}, ' m²'))), el('div', {}, el('dt', {}, T('Umfang')), el('dd', {}, zahl(GRUND.umfang(p.grenze)), el('small', {}, ' m')))), // prettier-ignore
@@ -348,6 +361,10 @@ function speichere() {
 // ---------------- everything together ----------------
 grenze.hoer(() => {
   neuZwei();
+  if (ganz && grenze.stand().P.length) {
+    ganz = false;
+    if (unberuehrt()) ganzImBild();
+  }
   if (grenze.stand().P.length) karte.nadel(null);
   const q = [...new Set([...grenze.stand().S.map(f => f.land), ...[...sammler.flaechen.values()].slice(-1).map(f => f.land)])]; // prettier-ignore
   karte.quelle('flur', q.filter(l => FLUR.LAND[l]).map(l => ({ text: T('Flurstücke {von}', { von: `${FLUR.LAND[l].von}, ${FLUR.LAND[l].lizenz}` }), link: FLUR.LAND[l].link }))); // prettier-ignore

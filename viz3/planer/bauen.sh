@@ -21,13 +21,18 @@ wache, seite, programm, ziel = sys.argv[1:]
 h = open(seite, encoding='utf8').read()
 a = '<script src="wache.js"></script>'
 if h.count(a) != 1 or h.index(a) != h.index('<script'): sys.exit(f'{seite}: {a} has to stand there once, before every other script')
-h = h.replace(a, '<script>\n' + open(wache, encoding='utf8').read().replace('</script', '<\\/script') + '</script>')
+# (the second language, if there is one: viz3/extra/planer-englisch/bauen.mjs)
+kopf, tief = os.path.join(os.environ.get('SPRACHE', ''), 'kopf.html'), '../' if os.path.basename(os.path.dirname(ziel)) == 'probe' else ''
+kopf = open(kopf, encoding='utf8').read().replace('"sprache/', f'"{tief}sprache/') if os.path.exists(kopf) else ''
+h = h.replace(a, '<script>\n' + open(wache, encoding='utf8').read().replace('</script', '<\\/script') + '</script>' + kopf)
 for q, wie in ((programm, 'src'), (programm.replace('.js', '.css'), 'href')):
     f = os.path.join(os.path.dirname(ziel), q)
     if os.path.exists(f): h = h.replace(f'{wie}="{q}"', f'{wie}="{q}?v={hashlib.sha1(open(f, "rb").read()).hexdigest()[:8]}"')
 open(ziel, 'w', encoding='utf8').write(h)
 P
 }
+# the second language: its tables and the small program for the head of every page
+if [ -f extra/planer-englisch/bauen.mjs ]; then node --no-warnings extra/planer-englisch/bauen.mjs "$ziel"; export SPRACHE="$ziel/sprache"; fi
 buendel planer/gaerten.js "$ziel/gaerten.js"
 seite "$hier/index.html" gaerten.js "$ziel/index.html"
 buendel planer/start.js "$ziel/start.js"
@@ -44,4 +49,5 @@ done
 cp -r "$hier/beispiele" "$ziel/beispiele"
 # the 3D garden: garten.html and its program (naht.py: what it takes from the other garden's)
 if [ -f "$ziel/../index.html" ]; then python3 "$hier/bauen3d.py" "$ziel"; else echo "planer: garten.html left out – no page of the website at $ziel/../index.html (tests.txt: #website)"; fi
+rm -f "$ziel"/sprache/kopf*.html
 echo "planer: $(find "$ziel" -type f | wc -l) files, $(du -sk "$ziel" | cut -f1) kB → $ziel"

@@ -1,8 +1,14 @@
 """What package D (docs/planer/klima.md) adds to the seam of naht.py: the adviser speaks the law of the state the garden lies in (src/grund/klima/ortsrecht.js) –
-hedges, buildings near the boundary, permits, trees. The other garden's sentences and numbers for Thuringia go; its keys and levels stay, the plan's colours and the ideas know them."""
+hedges, buildings near the boundary, permits, trees. The other garden's sentences and numbers for Thuringia go; its keys and levels stay, the plan's colours and the ideas know them.
+And the plants are seen from this place (standort.js, standort_regal.js): sixty more of them, what suits first, frost and soil of the garden instead of the valley's."""
 
 
-def dazu(erste, was="import { ORTSRECHT } from '../grund/klima/ortsrecht.js';\n"):
+RECHT = "import { ORTSRECHT } from '../grund/klima/ortsrecht.js';\n"
+ORT = "import { STANDORT } from '../grund/klima/standort.js';\n"
+REGAL = "import { STANDORTREGAL } from '../grund/klima/standort_regal.js';\n"
+
+
+def dazu(erste, was=RECHT):
     # behind the first import of the file
     return (erste, erste + was)
 
@@ -71,16 +77,38 @@ TEXT = {
         ('{ innen: 1.1, welle: 0.45,', '{ innen: Math.max(1.1, ORTSRECHT.heckenplatz(1.5, 0.7) + 0.1), welle: 0.45,'),
         ('recht: 1.02 }', 'recht: ORTSRECHT.heckenplatz(1.5, 0.7) }'),
     ],
-    # (the program beside the page knows the garden's place from here)
-    'grund/grund_ideen.js': [('ort: { lat: p.ort.lat, lon: p.ort.lon },', 'ort: { lat: p.ort.lat, lon: p.ort.lon, bundesland: p.ort.bundesland },')],
+    # (the program beside the page knows the garden's place and soil from here)
+    'grund/grund_ideen.js': [('ort: { lat: p.ort.lat, lon: p.ort.lon },', 'ort: { lat: p.ort.lat, lon: p.ort.lon, hoehe: p.ort.hoehe, bundesland: p.ort.bundesland, boden: p.boden },')],
     # the plants: their distances are the state's
     'gplan/gplan.js': [
-        dazu("import { SAVE } from '../core/save.js';\n"),
-        ('      D.roh = { pflanzen, regeln, gilden };', '      D.roh = regeln ? ORTSRECHT.daten({ pflanzen, regeln, gilden }) : { pflanzen, regeln, gilden };'),
+        dazu("import { SAVE } from '../core/save.js';\n", RECHT + ORT + REGAL),
+        ('      D.roh = { pflanzen, regeln, gilden };', '      D.roh = STANDORT.daten({ pflanzen, regeln, gilden });\n      if (regeln) D.roh = ORTSRECHT.daten(D.roh);'),
+        # the card of a chosen plant: does it suit the place?
+        ("      '<div class=\"gp-row\">' +\n      (pl || it.sch\n", "      STANDORTREGAL.karte(p, W) +\n      '<div class=\"gp-row\">' +\n      (pl || it.sch\n"),
+        ('    changed,\n', '    changed,\n    recheck,\n'),
+    ],
+    'gg/gg_eigenschaften.js': [
+        dazu("import { $ } from '../core/head.js';\n", REGAL),
+        ('      if (!I.hinweise.length)\n', '      h += STANDORTREGAL.karte(GPLAN.data.db.byId.get(it.id), I.hinweise);\n      if (!I.hinweise.length)\n'),
+    ],
+    # the shelf of plants: climate and soil above it, what suits first, a sign on every card
+    'gg/gg_bibliothek.js': [
+        dazu("import { BASE } from '../core/head.js';\n", REGAL),
+        ('    for (const layer of M.LAYERS)\n      for (const p of db.list) {\n        if (p.schicht !== layer) continue;\n        const F = M.finalSize(p),\n',
+         '    for (const p of STANDORTREGAL.liste(M.LAYERS.flatMap(l => db.list.filter(q => q.schicht === l)))) {\n        const layer = p.schicht,\n          F = M.finalSize(p),\n'),
+        ("          text: [p.art, p.text].filter(Boolean).join(' – '),\n", "          text: [p.art, p.text, STANDORTREGAL.satz(p)].filter(Boolean).join(' – '),\n          zeichen: STANDORTREGAL.zeichen(p),\n"),
+        ("    kopf: () => (GPLAN.ready ? '' : '<p class=\"gg-leise\">Die Pflanzen", "    klick: t => STANDORTREGAL.klick(t),\n    kopf: () => (GPLAN.ready ? STANDORTREGAL.kopf(() => GG.neu(), GG.bibliothek.gruppe) : '<p class=\"gg-leise\">Die Pflanzen"),
+        ("${e.steht ? '<i class=\"gg-da\">steht schon da</i>' : ''}", "${e.steht ? '<i class=\"gg-da\">steht schon da</i>' : e.zeichen || ''}"),
     ],
     'gplan/gplan_rules.js': [
-        dazu("import { GPMODEL as M } from './gplan_model.js';\n"),
+        dazu("import { GPMODEL as M } from './gplan_model.js';\n", RECHT + ORT),
         ("              ' m bis zur Grenze – nach Thüringer Nachbarrecht mindestens ' +\n", "              ' m bis zur Grenze – ' +\n              ORTSRECHT.wo() +\n              ' mindestens ' +\n"),
+        # frost and soil are the place's; what nobody knows is not spoken of
+        ('    const frostWhy = fact(\n', '    const frostWhy = STANDORT.frostsatz() || fact(\n'),
+        ('      if (bl && bl.monate && bl.monate[0] <= 4', '      if (bl && bl.monate && STANDORT.frostblueht(p) && bl.monate[0] <= 4'),
+        ('      // soil (estimated): kind, pH, moisture\n', '    if (frueh.length) {\n', '    }\n    for (const r of STANDORT.rat([...byPlant.values()])) add(...r);\n'),
+        ('        (okSoil && okPh ? ', '        (STANDORT.bodenwort(p) || (okSoil && okPh ? '),
+        (") +\n        ' (mag ' +\n", ")) +\n        ' (mag ' +\n"),
     ],
     'gplan/gp_bluete.js': [('GROSS.has(p.nachbarrecht)', "GROSS.has(String(p.nachbarrecht).replace(/-cm\\d+$/, ''))")],
 }

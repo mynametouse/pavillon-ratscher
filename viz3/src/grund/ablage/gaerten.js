@@ -269,7 +269,8 @@ export const GAERTEN = (() => {
         E(
           'div',
           { class: 'gp-unter' },
-          E('div', { class: 'gp-name', title: k.name }, k.name),
+          // the name opens it, too (for the mouse: the picture above is the button)
+          E('div', { class: 'gp-name', title: k.name, style: 'cursor:pointer', onclick: () => zeige(k) }, k.name),
           E(
             'div',
             { class: 'gp-daten' },
