@@ -30,7 +30,7 @@ export const BAULOOK = (() => {
       [0.96, 0.92, 0.85],
     ].map(c => ton(c)),
     HELL = [PASTEL[4], PASTEL[9], PASTEL[4], PASTEL[0], PASTEL[9], PASTEL[5], PASTEL[4], PASTEL[1]],
-    KLINKER = ['#8e4733', '#7c3b2c', '#96513a', '#6f3a30', '#a0603f', '#5d3a34'].map(h => f(h)),
+    KLINKER = ['#8f5c4b', '#7d5043', '#9b6a55', '#6f4c44', '#a5775c', '#63504b'].map(h => f(h)),
     BRETT = ['#857a6e', '#73604a', '#948c80', '#5f4a38', '#6b5b4d'].map(h => f(h)),
     BLECH = [
       [0.8, 0.81, 0.8],

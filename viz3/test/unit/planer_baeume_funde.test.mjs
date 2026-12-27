@@ -382,3 +382,13 @@ test('a hedge round a corner keeps its width there', () => {
   ]);
   assert.equal(F.streifen([[0, 0], [5, 0]], 2).length, 4); // prettier-ignore
 });
+
+test('thirty doubtful finds: only the likeliest are asked about, sure ones all stay', () => {
+  const Z = F.neu(paket()),
+    L = Array.from({ length: 30 }, (_, i) => ({ typ: 'baum', x: -12 + (i % 6) * 5, y: -8 + Math.floor(i / 6) * 4, krone: 1.5, hoehe: 4, sicher: 0.2 + i / 100, quelle: 'luftbild' }));
+  Z.finde([...L, { typ: 'baum', x: 0, y: 11, krone: 4, hoehe: 6, sicher: 0.9, quelle: 'luftbild' }]);
+  const n = Z.offen().length;
+  assert.ok(n >= 8 && n <= 20, String(n));
+  assert.ok(Math.min(...Z.offen().map(d => d.sicher)) > 0.3);
+  assert.ok(Z.dinge.some(d => d.krone === 4 && d.sicher === 0.9));
+});

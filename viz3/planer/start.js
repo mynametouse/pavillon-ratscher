@@ -148,6 +148,7 @@ let teil = null; // the step of somebody else that is showing
 function zeig(n) {
   if (teil && teil.weg) teil.weg();
   teil = null;
+  rolle.classList.remove('voll');
   S.schritt = n;
   tafel.dataset.schritt = n;
   kasten.hidden = n > 2;
@@ -292,16 +293,18 @@ async function fertig() {
 
 function schritt3() {
   karte.passe(grenze.kasten(), { rand: 70, hoechstens: 20 });
-  if (WEITER.funde) {
-    grenze.an(false); // (that step shows the border itself)
-    unten.replaceChildren();
-    teil = WEITER.funde(rolle, karte, S.paket, { fertig: p => ((S.paket = p), zeig(4)), zurueck: () => zeig(2) });
-    return;
-  }
-  uebersicht(T('Dein Grundstück'), T('Du kannst es jetzt in 3D öffnen, fertige Gärten darauf legen und hindurchgehen. Haus, Bäume und Gelände findet der Planer bald von selbst, daran wird gerade gebaut.')); // prettier-ignore
+  unten.replaceChildren();
+  rolle.classList.add('voll');
+  teil = WEITER.funde(rolle, karte, S.paket, {
+    zeichnet: () => grenze.an(false), // (that step shows the border itself)
+    hinein: p => ((S.paket = p), WEITER.hinein(p)),
+    fertig: p => ((S.paket = p), zeig(4)),
+    zurueck: () => zeig(2),
+  });
 }
 function schritt4() {
-  schritt3();
+  karte.passe(grenze.kasten(), { rand: 70, hoechstens: 20 });
+  uebersicht(T('Dein Garten'), T('Gib ihm einen Namen. Dann geht es hinein: du kannst hindurchgehen, planen und fertige Gärten darauf legen.')); // prettier-ignore
 }
 function uebersicht(titel, text) {
   const p = S.paket,
@@ -327,7 +330,7 @@ function uebersicht(titel, text) {
     sagt,
     auf,
     el('button', { type: 'button', class: 'neben', onclick: speichere }, T('Als Datei speichern')),
-    el('button', { type: 'button', class: 'neben', onclick: () => zeig(2) }, T('Grenze noch einmal ändern'))
+    el('button', { type: 'button', class: 'neben', onclick: () => zeig(3) }, T('Zurück zum Gefundenen'))
   );
 }
 const BEISPIELE = [
@@ -365,4 +368,19 @@ addEventListener('hashchange', () => {
 zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
 if (!('ontouchstart' in window)) feld.focus();
 // for tests and for looking into it
-window.PLANER = { S, karte, namen, grenze, sammler, zeig, LUFTBILD, FLUR, SUCHE, LAND, GRUNDGEO };
+window.PLANER = {
+  S,
+  karte,
+  namen,
+  grenze,
+  sammler,
+  zeig,
+  get teil() {
+    return teil;
+  },
+  LUFTBILD,
+  FLUR,
+  SUCHE,
+  LAND,
+  GRUNDGEO,
+};

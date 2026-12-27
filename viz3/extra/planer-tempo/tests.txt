@@ -1,0 +1,4 @@
+# planer/tempo: the browser tests of this branch (viz3/test/planer_tempo.py); „#website“ fetches the website's pictures and models first
+#website
+planer_tempo
+planer_3d:hang

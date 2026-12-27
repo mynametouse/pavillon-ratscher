@@ -102,12 +102,16 @@ with lib.browser() as b:
     ck('… with the day of the photo', [q['stand'] for q in p['quellen'] if q['was'] == 'Luftbild'] == ['2024-05-02'], json.dumps(p['quellen'], ensure_ascii=False))
     ck('… with state, sources and licences', p['ort']['bundesland'] == 'TH' and {'Flurstücke (ALKIS)', 'Luftbild'} <= {q['was'] for q in p['quellen']} and all(q['lizenz'] and q['link'] for q in p['quellen']), json.dumps(p['quellen'], ensure_ascii=False))
     ck('it has a name', p['name'] == 'Garten in Musterdorf', p['name'])
+    # (step 3 is docs/planer/baeume.md; behind it the name and the file)
+    pg.wait_for_function('PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000)
+    pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.wait_for_function('PLANER.S.schritt === 4'); p = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)')); ck('the border is the same behind step 3', p['grenze'] == g and p['name'] == 'Garten in Musterdorf')
     with pg.expect_download() as d: pg.get_by_role('button', name='Als Datei speichern').click()
     datei = json.load(open(d.value.path(), encoding='utf8')); ck('saved as a file', datei == p and d.value.suggested_filename == 'Garten-in-Musterdorf.garten.json', d.value.suggested_filename)
     ck('nothing of the other garden touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0 and not pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('pav-')).length"))
     pg.wait_for_timeout(500); pg.reload(wait_until='load'); ruhe(pg); s2 = stand(pg)
     ck('the border is still there after loading the page again', len(s2['S']) == 2 and nah(s2['flaeche'], 1632, 1.2) and pg.evaluate('PLANER.S.schritt') == 2)
-    ck('no other address was asked', not [u for a, u in G if a == 'fremd'], json.dumps([u for a, u in G if a == 'fremd'][:4]))
+    daten = ('https://sgx.geodatenzentrum.de/', 'https://tiles.mapterhorn.com/', 'https://s3.amazonaws.com/elevation-tiles-prod/', 'https://overpass.private.coffee/', 'https://ovp.dresel.systems/')   # (what step 3 asks: docs/planer/daten.md)
+    f = [u for a, u in G if a == 'fremd' and not u.startswith(daten)]; ck('no other address was asked', not f, json.dumps(f[:4]))
     ctx.close()
 
     # ---------------- drawing ----------------
