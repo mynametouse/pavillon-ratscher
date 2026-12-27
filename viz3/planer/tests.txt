@@ -16,3 +16,5 @@ planer_worte
 planer_bau3d
 planer_baeume
 planer_daten
+planer_karte_3d
+planer_klima
