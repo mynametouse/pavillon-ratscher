@@ -1,7 +1,7 @@
 // ===================== planer: the trees and houses that stand on the far land (FERNEKOERPER) =====================
 // Up to 700 m the woods, gardens and rows are trees one by one – cards out of pictures of the garden's own tree kinds (garden/baum_karte.js), eight nets whatever their number –
 // and the houses walls and roofs with windows (ferne_dinge.js says where); beyond that ferne.js paints them. Built when the garden stands, a little at a time.
-//   FERNEKOERPER.fertig   Promise      FERNEKOERPER.stand()   { baeume, haeuser, dreiecke, aufrufe, ms, err } (tests)
+//   FERNEKOERPER.fertig   Promise      FERNEKOERPER.stand()   { baeume, haeuser, dreiecke, aufrufe, ms, err, nacht: 0 … 1 the lamps behind the windows } (tests)
 import * as THREE from 'three';
 import { R, scene } from '../../core/head.js';
 import { GI, markDirty, patchSV, SV, whenLoaded } from '../../core/assets.js';
@@ -239,7 +239,7 @@ export const FERNEKOERPER = (() => {
           vec2 q = fract( vFen.xy ), w = fwidth( vFen.xy ) * 0.7, a = smoothstep( vec2( 0.3, 0.32 ) - w, vec2( 0.3, 0.32 ) + w, q ) * ( 1.0 - smoothstep( vec2( 0.68, 0.8 ) - w, vec2( 0.68, 0.8 ) + w, q ) );
           float f = mix( a.x * a.y, 0.17, smoothstep( 0.35, 0.9, max( w.x, w.y ) ) );
           diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.045, 0.055, 0.065 ), 0.85 * f );
-          fHell = f * step( fract( sin( dot( floor( vFen.xy ), vec2( 12.99, 78.23 ) ) + vFen.w * 91.7 ) * 43758.5 ), 0.34 );
+          fHell = f * step( fract( sin( dot( floor( vFen.xy ), vec2( 12.99, 78.23 ) ) + floor( vFen.w * 1009.0 + 0.5 ) * 0.173 ) * 43758.5 ), 0.34 );
         }`
           )
           .replace(
@@ -326,6 +326,7 @@ export const FERNEKOERPER = (() => {
       aufrufe: S.aufrufe,
       ms: S.ms,
       err: S.err,
+      nacht: NACHT.value,
     }),
     S,
     A,

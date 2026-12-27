@@ -272,6 +272,7 @@ export const FERNEMUSTER = (() => {
     function je(x, y) {
       const r = max(abs(x), abs(y));
       if (r < 124) return K.gruen;
+      if (r < 128 + 90 * rausch(x / 80 + 9, y / 80 + 4)) return K.wiese; // (no straight line where the near ground ends)
       let ort = 9;
       for (const d of RUND.get(floor(x / GR) * 1000 + floor(y / GR)) || [])
         ort = min(ort, hypot(d.x - x, d.y - y) / (d.r * (0.8 + 0.45 * rausch(x / 85 + 60, y / 85))));

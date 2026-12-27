@@ -1,6 +1,6 @@
 # Landschaft bis zum Horizont (`planer/ferne`)
 
-Das nahe Gelände (240 × 240 m) endet nicht mehr im Leeren: Von seinem Rand an liegt ein Netz mit den echten Höhen bis 15 km, bemalt mit dem, was dort liegt und steht. Bis 700 m stehen Bäume einzeln, bis 900 m Häuser als Körper.
+Das nahe Gelände (240 × 240 m) endet nicht mehr im Leeren: Von seinem Rand an liegt ein Netz mit den echten Höhen bis 15 km, bemalt mit dem, was dort liegt und steht. Bis 640 m stehen Bäume einzeln, an Waldrändern bis 1,1 km, bis 900 m Häuser als Körper, abends mit Licht in den Fenstern. Der Vogelblick geht dafür bis 420 m zurück (vorher 70 m).
 `?noferne` zeigt den alten Ring, `…/planer/probe/ferne.html?ort=weimar&tag=150` die gemalten Bilder von oben.
 
 ## Woher

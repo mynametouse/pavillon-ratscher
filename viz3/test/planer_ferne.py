@@ -36,7 +36,7 @@ def seite(b, tot=False):
 def garten(pg, name):
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg'); pg.wait_for_function('window.PAV_LOADED && window.FERNE && (FERNE.ready || FERNE.stand().err)', timeout=120000)
     pg.evaluate('FERNEKOERPER.fertig'); return pg.evaluate('({ f: FERNE.stand(), k: FERNEKOERPER.stand(), q: FERNE.quellen.length })')
-def bild(pg, name, w): pg.evaluate("w => { GAME.view(w[0], w[1], KERN.ground(w[0], w[1]) + w[2], w[3], w[4], 60); GAME.shot(); }", w); pg.screenshot(path=os.path.join(OUT, name + '.png'))
+def bild(pg, name, w): pg.evaluate("w => { GAME.view(w[0], w[1], KERN.ground(w[0], w[1]) + w[2], w[3], w[4], 60); }", w); lib.shot(pg, OUT, name)
 with lib.browser() as b:
     if 'echt' in nur:
         ctx, pg, G = seite(b); s = garten(pg, 'fern'); n = len(G); bild(pg, 'echt', [0, 0, 40, 270, -8])
@@ -46,11 +46,13 @@ with lib.browser() as b:
         ck('fewer than 32 tiles', 8 < n < 32, n); h = pg.evaluate('[-3000, 0, 3000].map(x => FERNE.hoehe(x, 0))'); ck('the ridge stands where it is, as high as it is', abs(h[0] - h[1] - 120) < 4 and abs(h[2] - h[1]) < 3, h)
         e = pg.evaluate("Math.max(...Array.from({ length: 200 }, (_, i) => { const t = -119 + 238 * i / 199; return Math.max(...[[t, 120], [t, -120], [120, t], [-120, t]].map(([x, y]) => Math.abs(FERNE.hoehe(x, y) - KERN.terrain(x, y)))); }))"); ck('no step at the edge of the near ground', e < 0.02, e)
         a = pg.evaluate('FERNEKOERPER.A.key'); pg.evaluate('LAUBJAHR.setze(15)'); pg.wait_for_function('FERNE.S.tag === 15', timeout=30000); k = pg.evaluate('FERNEKOERPER.A.key'); ck('in January the woods are bare', 'kahl' in k and 'kahl' not in a, [a, k]); bild(pg, 'winter', [0, 0, 40, 270, -8])
+        pg.evaluate("CLOCK.setRate('stop'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 30; 0"); pg.wait_for_function('FERNEKOERPER.stand().nacht > 0.5', timeout=30000); ck('in the evening there is light in the village', True)
         ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length") == 0 and pg.evaluate('GP_WACHE.verstoesse.length') == 0)
         s = garten(pg, 'fern'); ck('opened again it asks nobody: the land lies in the browser', len(G) == n and s['f']['art'] == 'echt' and s['k']['haeuser'] >= 90, [n, len(G), s['f']]); ctx.close()
     if 'ohne' in nur:
         ctx, pg, G = seite(b, tot=True); s = garten(pg, 'fern'); ck('no service answers: level land round the garden, no error', s['f']['art'] == 'leer' and s['f']['ready'] and not s['f']['err'] and not s['k']['err'] and s['q'] == 0, json.dumps(s)); ctx.close()
     if 'beispiel' in nur:
         ctx, pg, G = seite(b); s = garten(pg, 'hang'); bild(pg, 'hang', [-60, -60, 50, 30, -12])
+        pg.evaluate("GBAU.view('3d'); 0"); pg.wait_for_timeout(1500); pg.evaluate('GAME.P.r = 400; 0'); pg.mouse.move(640, 250); pg.mouse.wheel(0, 900); pg.wait_for_timeout(900); r = pg.evaluate('GAME.P.r'); ck('the bird’s-eye view steps back until the village is in it', 300 < r <= 420, r)
         ck('an invented garden lies in an invented land', s['f']['art'] == 'erfunden' and not s['f']['err'] and not s['k']['err'] and s['q'] == 0 and s['k']['haeuser'] > 40 and s['k']['baeume'] > 1000, json.dumps(s)); ck('… and nobody is asked', not G, G); ctx.close()
 ck.errors(errs); ck.done()
