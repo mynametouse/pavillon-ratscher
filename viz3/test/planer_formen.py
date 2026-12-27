@@ -1,16 +1,33 @@
 # the ground of a property is shaped (viz3/src/grund/formen): a level area, a hollow and a mound change the ground itself, everything on it goes along, a step back brings
 # the land back, each draft has its own.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_formen        one garden only: planer_formen:hang
-import sys, os, json, time, re
+import sys, os, json, time, re, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
+from playwright.sync_api import Page
 port = sys.argv[1]
 nur = sys.argv[2:] or ['hang', 'plan', 'l-form']
 OUT = lib.out('planer_formen'); ck = lib.Checks('planer_formen'); errs = []
 j = lambda v: json.dumps(v, ensure_ascii=False)
-# what stopped the test stands in the note on the run, too: its log cannot be fetched from everywhere
-def stopp(art, e, tb): print('FAIL stopped:', ' '.join(str(e).split())[:200] or art.__name__, flush=True); sys.__excepthook__(art, e, tb)
+# the log cannot be fetched from everywhere: what stopped the test, and on GitHub which steps took longer than three seconds, stand in a note on the run
+lang = []; steal = lambda: [int(v) for v in open('/proc/stat').readline().split()[1:9]]; st0 = steal()
+def uhr(name):
+    alt = getattr(Page, name)
+    def neu(self, *a, **k):
+        t = time.time()
+        try: return alt(self, *a, **k)
+        finally:
+            d = time.time() - t; z = [f.lineno for f in traceback.extract_stack() if f.filename == os.path.abspath(__file__) and f.name != 'neu']
+            if d > 3: lang.append(f'{z[-1] if z else 0} {name} {d:.0f}')
+    setattr(Page, name, neu)
+def notiz():
+    d = [b - a for a, b in zip(st0, steal())]; m = [l.split(':')[1].strip() for l in open('/proc/cpuinfo') if l.startswith('model name')]
+    text = f"{len(m)} x {m[0] if m else '?'}, taken by others {round(100 * d[7] / max(1, sum(d)))} %, idle {round(100 * d[3] / max(1, sum(d)))} %; line, step, seconds: " + ', '.join(lang); print('note', text, flush=True)
+    if os.environ.get('GITHUB_ACTIONS'):
+        with open(f'/proc/{os.getppid()}/fd/1', 'w') as f: f.write('::notice title=planer_formen::' + text[:3500] + '\n')
+def stopp(art, e, tb): print('FAIL stopped:', ' '.join(str(e).split())[:200] or art.__name__, flush=True); notiz(); sys.__excepthook__(art, e, tb)
 sys.excepthook = stopp
+for n in ('evaluate', 'screenshot', 'reload', 'goto', 'wait_for_function', 'dispatch_event'): uhr(n)
 RECHT = lambda b, t: f"{{ p: [[{-b / 2}, {-t / 2}, 1], [{b / 2}, {-t / 2}, 1], [{b / 2}, {t / 2}, 1], [{-b / 2}, {t / 2}, 1]], zu: true }}"
 # what every place asks for: the ground now, how much it was raised, how high a tree's first piece stands over its own ground
 HILFE = """window.PF = {
@@ -26,7 +43,7 @@ HILFE = """window.PF = {
   netz() { const f = []; let S = HAEUSER.dinge.values().next().value; while (S.parent) S = S.parent; S.traverse(o => o.isMesh && /^gelaende/.test(o.name) && f.push([o.name, o.visible, o.geometry.index.count / 3])); return f; },
 }"""
 def auf(b, name):
-    ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page(); errs.clear()
+    ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = ctx.new_page(); errs.clear(); pg.set_default_timeout(150000)
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' else None)
     t0 = time.time(); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg', wait_until='load')
     pg.wait_for_function('window.PAV_LOADED', timeout=120000)
@@ -34,7 +51,8 @@ def auf(b, name):
     print(name, 'loaded in', round(time.time() - t0, 1), 's'); return ctx, pg
 def bild(pg, name, x, y):
     pg.evaluate(f"(() => {{ GBAU.select(null); GBAU.view('3d'); GG.ansicht('vogel', {{ x: {x}, y: {y}, sofort: true }}); }})()"); pg.wait_for_timeout(1500)
-    lib.page_shot(pg, OUT, name)  # (GitHub sometimes holds a picture back: no reason to stop)
+    lang.append(name + ' ' + str(pg.evaluate("new Promise(r => { const t = performance.now(); let n = 0; const f = () => ++n > 4 ? r(Math.round((performance.now() - t) / 4)) : requestAnimationFrame(f); requestAnimationFrame(f); })")) + ' ms a frame')
+    lib.page_shot(pg, OUT, name, timeout=150000)  # (GitHub sometimes holds a picture back: no reason to stop)
 with lib.browser() as b:
     if 'hang' in nur:
         ctx, pg = auf(b, 'hang')
@@ -134,4 +152,4 @@ with lib.browser() as b:
         for _ in range(3): pg.evaluate('GBAU.undo()')
         z = pg.evaluate(mess); ck('three steps back everything stands as before', z == vor, j([z, vor]))
         ck('the guard had nothing to stop', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ck.errors(errs, ['404']); ctx.close()
-ck.done()
+notiz(); ck.done()
