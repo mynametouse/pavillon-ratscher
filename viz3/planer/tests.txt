@@ -2,3 +2,7 @@
 # Auf planer/<thema> läuft stattdessen viz3/extra/planer-<thema>/tests.txt, wenn es die Datei gibt. Eine Zeile „#website“ holt vorher Bilder und Modelle der Website (langsamer).
 planer_start
 planer_paket
+#website
+planer_3d:eben
+planer_3d:hang
+planer_3d:l-form
