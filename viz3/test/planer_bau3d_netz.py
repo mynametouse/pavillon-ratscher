@@ -43,7 +43,7 @@ with lib.browser() as b:
         r = pg.evaluate(LIES); notiz(o, json.dumps(r, ensure_ascii=False)); pg.screenshot(path=os.path.join(OUT, o + '.png'))
         if packen:
             # what the houses need, nothing else: outlines, faces, heights, the ground – the nearest first, as many as fit into eight pieces
-            t = json.loads(pg.evaluate("(({ v, ort, grenze, gelaende, bestand, umgebung: U }) => { const w = d => Math.min(...d.grundriss.map(p => Math.hypot(...p))); return JSON.stringify({ v, id: 'ort', name: 'Ort', ort: { lat: 0, lon: 0, land: ort.land }, grenze, gelaende: { ...gelaende, fern: undefined }, bestand: bestand.filter(d => d.typ === 'haus'), umgebung: { haeuser: [...U.haeuser].sort((a, b) => w(a) - w(b)) } }); })(PROBE.paket)"))
+            t = json.loads(pg.evaluate("(({ v, ort, grenze, gelaende, bestand, umgebung: U }) => { const w = d => Math.min(...d.grundriss.map(p => Math.hypot(...p))); return JSON.stringify({ v, id: 'ort', name: 'Ort', ort: { lat: +ort.lat.toFixed(1), lon: +ort.lon.toFixed(1), land: ort.land, bundesland: ort.bundesland }, grenze, gelaende: { ...gelaende, fern: undefined }, bestand: bestand.filter(d => d.typ === 'haus'), umgebung: { haeuser: [...U.haeuser].sort((a, b) => w(a) - w(b)) } }); })(PROBE.paket)"))
             H = t['umgebung']['haeuser']
             while True:
                 q = base64.b64encode(lzma.compress(json.dumps(t, ensure_ascii=False, separators=(',', ':')).encode(), format=lzma.FORMAT_ALONE, preset=9 | lzma.PRESET_EXTREME)).decode()

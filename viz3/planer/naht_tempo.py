@@ -85,6 +85,13 @@ TEXT = {
     'garden/env.js': [
         ("import { DETAIL } from '../core/detail.js';\n", "import { DETAIL } from '../core/detail.js';\nimport { HOCH } from '../grund/tempo/hoch.js';\n"),
         ('    sh.uniforms.tDet = { value: DETAIL.tex };\n', '    sh.uniforms.tDet = DETAIL.U;\n'),
+        # its two sheets (grund/tempo/boden_malen.js): the grain is a tile, the garden's soft edge is reckoned round the garden only
+        ("import { LAGE } from '../core/gartenrahmen.js';\n", "import { LAGE } from '../core/gartenrahmen.js';\nimport { BODENMALEN } from '../grund/tempo/boden_malen.js';\n"),
+        ("  g.globalAlpha = 0.4; // natur-boden: (seen from above", "  g.fillStyle = '#829a58';\n  // natur-boden: no lawn ends along a ruler", "  BODENMALEN.korn(g, p, '#71834d');\n"),
+        ("runs out over a metre and a half\n  g.filter = ", "runs out over a metre and a half\n  BODENMALEN.nah(g, STREAM.GARTEN.map(q => toPx(q[0], q[1])), (p / GSZ) * 3);\n  g.filter = "),
+        ("  g.fill();\n  g.filter = 'none';\n", "  g.fill();\n  g.restore();\n"),
+        ("  g.filter = 'blur(' + (p / GSZ) * 0.8 + 'px)';\n  g.fillStyle = 'rgb(0,255,0)';\n", "  BODENMALEN.nah(g, STREAM.GARTEN.map(q => toPx(q[0], q[1])), (p / GSZ) * 3);\n  g.filter = 'blur(' + (p / GSZ) * 0.8 + 'px)';\n  g.fillStyle = 'rgb(0,255,0)';\n"),
+        ("  g.fill();\n  g.filter = 'blur(' + Math.max(1,", "  g.fill();\n  g.restore();\n  g.filter = 'blur(' + Math.max(1,"),
         # … and so do the relief and the shine of the lawn and the gravel
         ("texUse(texFileOf('lawn', 'nrm'), false, rep).t", "texUse(texFileOf('lawn', 'nrm'), false, rep, 0, true).t"),
         ("texUse(texFileOf('lawn', 'orm'), false, rep).t", "texUse(texFileOf('lawn', 'orm'), false, rep, 0, true).t"),
@@ -96,6 +103,22 @@ TEXT = {
         ('  if (MODELS.grass2)\n', '  if (MODELS.grass2 && tufts.length)\n'),
         ("  if (MODELS.fern) instanceVariants(", "  if (MODELS.fern && ferns.length) instanceVariants("),
         ('  if (MODELS.dandelion)\n', '  if (MODELS.dandelion && dand.length)\n'),
+    ],
+    # the ways' soft edge: painted at half the size and laid over the sheet twice as large, instead of a blur over nine million pixels
+    'grund/welt/boden_bild.js': [
+        ('    c.width = g.canvas.width;\n    c.height = g.canvas.height;\n', '    c.width = g.canvas.width / 2;\n    c.height = g.canvas.height / 2;\n'),
+        ("    alle(c.getContext('2d', { willReadFrequently: true }), toPx, mass, kahl, 0.4);\n    g.drawImage(c, 0, 0);\n", "    const k = c.getContext('2d', { willReadFrequently: true });\n    k.scale(0.5, 0.5);\n    alle(k, toPx, mass, kahl, 0.4);\n    g.save();\n    g.filter = 'none';\n    g.drawImage(c, 0, 0, g.canvas.width, g.canvas.height);\n    g.restore();\n"),
+    ],
+    # a kind of tree is grown when the garden has one of it (grund/tempo/baum_spaet.js); one grown later takes the day's leaves then
+    'garden/trees.js': [
+        ("import { LAGE } from '../core/gartenrahmen.js';\n", "import { LAGE } from '../core/gartenrahmen.js';\nimport { BAUMSPAET } from '../grund/tempo/baum_spaet.js';\n"),
+        ('      TREES[k.key] = buildTreeKind(k);\n', '      TREES[k.key] = BAUMSPAET.huelle(k, buildTreeKind);\n'),
+    ],
+    'wetter/wx_wind.js': [('  for (const K of Object.values(TREES)) leaf(K && K.leaf);\n', '  for (const K of Object.values(TREES)) if (!K.spaeter) leaf(K.leaf);\n')],
+    'garden/laub_jahr.js': [
+        ("import { TREEG, TREES } from './trees.js';\n", "import { TREEG, TREES } from './trees.js';\nimport { BAUMSPAET } from '../grund/tempo/baum_spaet.js';\n"),
+        ('    for (const k of Object.keys(TREES)) {\n      const K = TREES[k];\n      if (!K || !K.leaf || !LAUBREIN.ARTEN[k]) continue;\n', '    const eine = k => {\n      const K = TREES[k];\n      if (K.spaeter || !K.leaf || !LAUBREIN.ARTEN[k]) return;\n'),
+        ('      ART.set(k, A);\n      nach.set(K.leaf, A);\n    }\n', '      ART.set(k, A);\n      nach.set(K.leaf, A);\n    };\n    for (const k of Object.keys(TREES)) eine(k);\n    BAUMSPAET.folge(k => (eine(k), setze()));\n'),
     ],
     # the drawings of the bed plants: a garden with beds asks for them when they are laid out, every other one when the network is free
     'gbau/gb_karten.js': [

@@ -94,7 +94,7 @@ def start(pg, netz, dist, port):
     pg.wait_for_function('window.PAV_LOADED', timeout=300000, polling=50); bis = [u for u in netz if f':{port}/' in u]
     s = {'sek': round(pg.evaluate('performance.now()') / 1000, 1)}
     s['arbeit'] = pg.evaluate("Math.round(LADEZEIT.S.lang.reduce((q, l) => q + l[1], 0))")
-    s['programme'] = pg.evaluate('GAME.R.info.programs.length'); s['karte'] = pg.evaluate('TEMPO.speicher()')
+    s['programme'] = pg.evaluate('GAME.R.info.programs.length'); s['karte'] = pg.evaluate('TEMPO.speicher()'); s['striche'], s['weich'] = pg.evaluate('[TEMPO.striche, Math.round(TEMPO.weich)]')
     pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=60000)
     w = pg.evaluate('LADEZEIT.werte(900)')
     W = {u: wiegt(dist, u, port) for u in bis}; A = collections.defaultdict(lambda: [0, 0])
