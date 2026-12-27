@@ -192,8 +192,8 @@ export const FVORSCHLAG = (() => {
       eur: eur.map(r10),
       satz:
         (reicht
-          ? `Euer Stromerzeuger gibt ${zahl(Q)}, das reicht.`
-          : `Euer Stromerzeuger gibt ${zahl(Q)}: ${wer[0]} und ${wer[wer.length - 1]} nacheinander.`) +
+          ? `${wer.join(' und ')} ziehen zusammen ${zahl(summe)} kW. Euer Stromerzeuger gibt ${zahl(Q)}, das reicht.`
+          : `Euer Stromerzeuger gibt ${zahl(Q)} kW: ${wer[0]} und ${wer[wer.length - 1]} nacheinander.`) +
         (volt400 ? ' Für die Leimstation ein zweiter mit 400 Volt.' : ''),
       braucht: fest ? `Verteiler und ${m} m Erdkabel` : 'Kabeltrommel, wie heute',
     };

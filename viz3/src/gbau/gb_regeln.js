@@ -119,6 +119,11 @@ export const GBREGELN = (() => {
         if (segX(A[i], A[(i + 1) % A.length], Bp[j], Bp[(j + 1) % Bp.length])) return true;
     return false;
   }
+  // V53: two small things stand in each other only where both are solid (B.cols, what one bumps into): a sanding bench with its vacuum beside it leaves a corner free, and what merely
+  // touches stands next to it
+  const solide = q => (q.B.cols && q.B.cols.length ? q.B.cols : [[...wallRect(q.B), 0, 2]]);
+  const ineinander = (a, b, e = 0.02) =>
+    solide(a).some(p => solide(b).some(q => p[4] < q[5] - e && q[4] < p[5] - e && overlap(corners(a, [p[0] + e, p[1] - e, p[2] + e, p[3] - e]), corners(b, [q[0] + e, q[1] - e, q[2] + e, q[3] - e])))); // prettier-ignore
   // echt-bauen: the polygon A lies wholly inside P – also where P has a corner pointing inwards: then all corners of A may be inside while
   // an edge of it runs over the foreign ground between them
   function ganzIn(A, P) {
@@ -794,7 +799,7 @@ export const GBREGELN = (() => {
         if (anbauWerk(it, other, foot, of)) continue; // v25-werkstatt
         if (typeOf(other) === 'werkschuppen' && imRaum(it, foot, of)) continue; // v44-werk
         if (typeOf(it) === 'werkschuppen' && imRaum(other, of, foot)) continue;
-        if (overlap(foot, of))
+        if (overlap(foot, of) && !(f.klein && other.B.facts.klein && !ineinander(it, other)))
           add(
             it.id,
             'warn',

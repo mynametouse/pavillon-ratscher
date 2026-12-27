@@ -3,9 +3,10 @@
 // die Aufbewahrung läuft, wo Material lagert und all das. Auch Verbrauchsmaterialien, wo was sinnvoll trocknet, wie die Wände genutzt werden können, die Decken und so weiter“
 // Turned as one stands before it: the yard with the gate is below, the hedge in the south above, the garage of the long hall at the left. Classes fv-… as the five plans of V42 (css/gg_fertigung_vorschlag.css), wb-… beside them (css/gg_werkbereich.css).
 //   FWBILD.svg(W, stage, Q, moebel, { ebene, ort })   Q: FWERKST.plan      ebene: 'weg' the way of the wood | 'lager' what hangs and is stored | 'strom' power, air, heat      ort: the chosen place
-//   FWBILD.liste(W, stage, F, moebel, ebene)          [{ nr, ort, name, text }] the lines beside it
+//   FWBILD.liste(W, stage, F, moebel, ebene, licht)   [{ nr, ort, name, text }] the lines beside it       licht: its lamps (fert/fert_licht.js), here and in o of svg
 import { FHALLE } from './fert_halle.js';
 import { FWERKST } from './fert_werkstatt.js';
+import { FLICHT } from './fert_licht.js';
 export const FWBILD = (() => {
   const { min, max, round, hypot, atan2, PI } = Math,
     f1 = v => (Math.round(v * 10) / 10).toString();
@@ -40,7 +41,7 @@ export const FWBILD = (() => {
       ],
       [
         'Über dem Gang',
-        'Lichtleisten hell und blendfrei, eine je drei Meter. Verlängerung und Druckluft hängen von oben, nichts liegt am Boden.',
+        'Verlängerung und Druckluft hängen von oben, nichts liegt am Boden. So stolpert niemand mit einem Block im Arm.',
       ],
     ],
     LUFT = [
@@ -59,7 +60,7 @@ export const FWBILD = (() => {
     for (const f of F) if (L[f.ort] && !O.includes(f.ort)) O.push(f.ort);
     return O;
   };
-  function liste(W, st, F, moebel, ebene) {
+  function liste(W, st, F, moebel, ebene, licht = []) {
     if (ebene === 'weg') {
       const O = orte(W, st, F),
         T = O.includes('fraesplatz') ? Object.assign({}, TUN, TUN_P) : TUN;
@@ -76,9 +77,19 @@ export const FWBILD = (() => {
         ...DECKE.map(([name, text]) => ({ nr: '', ort: '', name, text })),
       ];
     }
-    return LUFT.map(([name, text, ort], i) => ({ nr: i + 1, ort, name, text }));
+    return [...LUFT.map(([name, text, ort], i) => ({ nr: i + 1, ort, name, text })), ...leuchten(W, st, F, licht)];
   }
-  function svg(W, st, Q, moebel, { ebene = 'weg', ort = '' } = {}) {
+  // V53: the lamps, and how bright they make the place that asks for most
+  function leuchten(W, st, F, licht) {
+    const n = licht.filter(q => q.art === 'leiste').length;
+    if (!n) return [];
+    const H = FLICHT.hell(W, FWERKST.lageVon(W, st), F, FWERKST.szenen, licht).sort((a, b) => b.soll - a.soll || a.lux - b.lux)[0]; // prettier-ignore
+    const leiste = n === 1 ? 'eine LED-Leiste mit' : W.alt ? `${n} LED-Leisten zu je` : `eine LED-Leiste, zusammen ${n} zu je`,
+      satz = `${W.alt ? 'In der Garage' : 'Über jedem Platz'} ${leiste} ${FLICHT.LEISTE.w} Watt${licht.some(q => q.art === 'aussen') ? ', dazu eine Lampe außen am Tor' : ''}.`; // prettier-ignore
+    return [{ nr: '', ort: '', name: 'Leuchten', text: satz + (H ? ` ${ORTE[H.ort] || 'Dort'} sind es rund ${round(H.lux / 10) * 10} Lux, verlangt werden ${H.soll}.` : '') }]; // prettier-ignore
+  }
+  const ORTE = { bank: 'An der Schleifbank', oel: 'Am Ölplatz', kreis: 'An der Kreissäge', trommel: 'Am Trommelschleifer', fraesplatz: 'Am Fräsplatz', fraese: 'An der Fräse', gravur: 'Am Laser' }; // prettier-ignore
+  function svg(W, st, Q, moebel, { ebene = 'weg', ort = '', licht = [] } = {}) {
     const L = FWERKST.lageVon(W, st),
       U = FWERKST.umriss(W),
       E = orte(W, st, Q.F),
@@ -149,7 +160,17 @@ export const FWBILD = (() => {
         const M = moebel.filter(m => !/^holzofen$/.test(m.d));
         M.forEach((m, i) => nummer((m.r[0] + m.r[1]) / 2, (m.r[2] + m.r[3]) / 2, i + 1, false));
         if (L.trocken) nummer(L.trocken[0], L.trocken[1], M.length + 1, ort === 'trocken');
-      } else N.forEach((q, i) => q.ort && L[q.ort] && nummer(L[q.ort][0], L[q.ort][1], i + 1, false));
+      } else {
+        for (const q of licht) {
+          const x = X(q.x),
+            y = Y(q.y);
+          Z.push(`<circle class="wb-schein" cx="${f1(x)}" cy="${f1(y)}" r="${q.art === 'leiste' ? 44 : 26}"/>`);
+          if (q.art === 'leiste')
+            Z.push(`<rect class="wb-leuchte" x="${f1(x - 28)}" y="${f1(y - 3)}" width="56" height="6" rx="2"${q.w ? ` transform="rotate(${q.w} ${f1(x)} ${f1(y)})"` : ''}/>`); // prettier-ignore
+          else Z.push(`<circle class="wb-leuchte" cx="${f1(x)}" cy="${f1(y)}" r="4.5"/>`);
+        }
+        N.forEach((q, i) => q.ort && L[q.ort] && nummer(L[q.ort][0], L[q.ort][1], i + 1, false));
+      }
     }
     function nummer(x, y, n, an) {
       Z.push(`<circle class="fv-nr${an ? ' an' : ''}" cx="${f1(X(x))}" cy="${f1(Y(y))}" r="9.5"/>`);
