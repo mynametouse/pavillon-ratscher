@@ -1,0 +1,179 @@
+// ===================== planer: earthworks as things of a draft (ERDE, pure) =====================
+// A level area and a hollow are planned like a bed: drawn with the mouse, moved, copied, undone, each draft its own (gbau/gb_mehr.js gathers this file). They have no
+// body: the ground itself takes their shape (formen_rein.js, formen_boden.js). What that moves on this very land is not known here; formen_boden.js writes it into the
+// thing before it is built (o.erd = miss(…)), so the list, the costs and the walls follow from the options alone, like everything else of a thing.
+//   ERDE.typen, .klein               for gb_mehr.js
+//   ERDE.miss(chain, i, thing)       what work i of a chain (formen_rein.js) comes to: { ab, auf (m³), tief, hoch (m), m2, z (m over the land in the middle), wasser (m³), endlos,
+//                                    mauer: [{ seite, zu, hoch, lang, p: [[x, y, foot, top] …] }] in the thing's own frame, heights from its own level }
+//   ERDE.rein(erd)                   the same read from a plan: numbers only, or undefined
+import { GBFORM } from '../../gbau/gb_form.js';
+export const ERDE = (() => {
+  const { max, round, abs } = Math,
+    r2 = v => round(v * 100) / 100 || 0,
+    // small amounts to ten litres, large ones to a hundred
+    rm = v => (abs(v) < 3 ? r2(v) : round(v * 10) / 10),
+    LOCKER = 1.25; // dug soil takes a quarter more room (gbau/gb_gelaende.js MASS.AUF)
+  // ---------------- the measures ----------------
+  function miss(K, i, it) {
+    const W = K.werke[i],
+      B = K.bilanz(i),
+      e = { ab: rm(B.ab), auf: rm(B.auf), tief: r2(B.tief), hoch: r2(B.hoch), m2: round(B.flaeche), mauer: [] };
+    if (W.art === 'mulde') e.wasser = rm(B.wasser);
+    if (W.art === 'eben') {
+      const z = W.stand(it.x, it.y);
+      e.z = r2(z - K.grund(it.x, it.y));
+      if (W.endlos) e.endlos = true;
+      e.mauer = K.mauern(i).map(M => ({
+        seite: M.seite,
+        zu: M.zu,
+        hoch: r2(M.hoch),
+        lang: r2(M.lang),
+        p: GBFORM.eigen(it, M.p).map(([x, y, a, b]) => [r2(x), r2(y), r2(a - z), r2(b - z)]),
+      }));
+    }
+    return e;
+  }
+  const zahl = (v, m = 1e4) => Number.isFinite(v) && abs(v) <= m;
+  function rein(e) {
+    if (!e || typeof e !== 'object' || !['ab', 'auf', 'tief', 'hoch', 'm2'].every(k => zahl(e[k]))) return undefined;
+    const r = { ab: e.ab, auf: e.auf, tief: e.tief, hoch: e.hoch, m2: e.m2, mauer: [] };
+    if (zahl(e.wasser)) r.wasser = e.wasser;
+    if (zahl(e.z)) r.z = e.z;
+    if (e.endlos === true) r.endlos = true;
+    for (const M of Array.isArray(e.mauer) ? e.mauer.slice(0, 40) : []) {
+      if (!M || (M.seite !== 'tal' && M.seite !== 'berg') || !Array.isArray(M.p)) continue;
+      const p = M.p.filter(q => Array.isArray(q) && q.length === 4 && q.every(v => zahl(v, 200))).slice(0, 600);
+      if (p.length > 1) r.mauer.push({ seite: M.seite, zu: M.zu === true, hoch: zahl(M.hoch) ? M.hoch : 0, lang: zahl(M.lang) ? M.lang : 0, p });
+    }
+    return r;
+  }
+
+  // ---------------- the catalogue ----------------
+  const opt = (id, name, text) => ({ id, name, text }),
+    wahl = (k, name, def, L, mehr) => Object.assign({ k, name, def, opt: L }, mehr);
+  const RAND = [
+      opt('boeschung', 'Böschung', 'ringsum sanft geneigt, das Gras läuft darüber'),
+      opt('mauer-unten', 'Mauer unten', 'Stützmauer zum Tal, zum Hang eine Böschung'),
+      opt('mauer-oben', 'Mauer oben', 'in den Hang gegraben, eine Mauer hält ihn'),
+      opt('mauer', 'Mauer rundum', 'wo eine Stufe entsteht, steht eine Mauer'),
+    ],
+    STUFE = [
+      opt('aus', 'Ausgleich', 'oben abtragen, unten auffüllen: nichts muss weg, nichts muss her'),
+      opt('oben', 'Wie oben', 'so hoch wie der höchste Boden darunter, nur auffüllen'),
+      opt('unten', 'Wie unten', 'so tief wie der tiefste Boden darunter, nur abtragen'),
+    ],
+    BOESCH = [
+      opt('steil', '1 : 1,5', 'steil, nur bepflanzt'),
+      opt('mittel', '1 : 2', 'hält mit Gras, Mähen ist mühsam'),
+      opt('flach', '1 : 3', 'flach, gut zu mähen'),
+    ],
+    FALL = [
+      opt('null', 'Waagerecht', 'wie eine Tischplatte'),
+      opt('zwei', '2 % Gefälle', 'das Regenwasser läuft zum Tal ab'),
+      opt('hang', 'Wie der Hang', 'die Neigung bleibt, nur Buckel und Löcher gehen'),
+    ],
+    SOHLE = [
+      opt('eben', 'Waagerecht', 'das Regenwasser steht überall gleich hoch'),
+      opt('weich', 'Wie der Hang', 'sanft vertieft, die Neigung bleibt'),
+    ];
+  const ecken = (w, d) => ({ p: [[-w / 2, -d / 2, 1], [w / 2, -d / 2, 1], [w / 2, d / 2, 1], [-w / 2, d / 2, 1]].map(q => [r2(q[0]), r2(q[1]), 1]), zu: true }); // prettier-ignore
+  const typen = (H, KLEIN) =>
+    [
+      {
+        id: 'boden-eben',
+        name: 'Ebene Fläche',
+        text: 'Macht den Hang eben: oben wird abgetragen, unten aufgefüllt. Terrasse, Laube oder Wiese stehen danach gerade. Der Rand läuft als Böschung aus oder steht als Stützmauer.',
+        w: 6,
+        d: 4,
+        h: 0,
+        lim: { w: [1, 60], d: [1, 60], h: [-3, 3] },
+        hWort: 'Höher / tiefer',
+        form: r => ecken(r.w, r.d),
+        wahl: [
+          wahl('rand', 'Rand', 'boeschung', RAND),
+          wahl('stufe', 'Höhe', 'aus', STUFE),
+          wahl('boesch', 'Böschung', 'mittel', BOESCH, { wenn: o => o.rand !== 'mauer' }),
+          wahl('fall', 'Fläche', 'null', FALL),
+        ],
+        karten: [
+          ['boeschung', 'Ebene Fläche mit Böschung', { rand: 'boeschung' }],
+          ['mauer-unten', 'Ebene Fläche mit Mauer zum Tal', { rand: 'mauer-unten' }],
+          ['mauer-oben', 'Ebene Fläche, in den Hang gegraben', { rand: 'mauer-oben' }],
+          ['mauer', 'Ebene Fläche mit Mauer rundum', { rand: 'mauer' }],
+        ].map(([id, name, o]) => ({ id, name, text: RAND.find(e => e.id === id).text, o })),
+        zeichen: { fuell: '#c9d6a4' },
+      },
+      {
+        id: 'boden-mulde',
+        name: 'Mulde',
+        text: 'Eine flache Senke, über die man noch gehen kann. Als Regenmulde sammelt sie das Wasser vom Dach und lässt es versickern.',
+        w: 5,
+        d: 3,
+        h: 0.3,
+        lim: { w: [1.5, 40], d: [1.5, 40], h: [0.1, 1.5] },
+        hWort: 'Tiefe',
+        form: (r, saat = 0) => ({ p: GBFORM.rund(r.w, r.d, 21 + saat, { wellig: 0.1 }), zu: true }),
+        wahl: [
+          wahl('sohle', 'Sohle', 'eben', SOHLE),
+          wahl('boesch', 'Rand', 'flach', BOESCH),
+        ],
+        karten: [
+          { id: 'eben', name: 'Regenmulde', text: 'Regenwasser vom Dach versickert hier', o: { sohle: 'eben' } },
+          { id: 'weich', name: 'Sanfte Mulde', text: 'bringt Bewegung in den Rasen', o: { sohle: 'weich' } },
+        ],
+        zeichen: { fuell: '#b7c9a0' },
+      },
+    ].map(E => ({
+      id: E.id,
+      name: E.name,
+      gruppe: 'Gelände',
+      kind: 'klein',
+      fl: true,
+      frei: 'flaeche',
+      erde: true,
+      text: E.text,
+      hWort: E.hWort,
+      def: Object.assign(H({ w: E.w, d: E.d, h: E.h, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: E.id, regen: false }), Object.fromEntries(E.wahl.map(e => [e.k, e.def]))),
+      gr: [],
+      lim: E.lim,
+      fest: KLEIN,
+      wahl: E.wahl,
+      karten: E.karten,
+      zeichen: E.zeichen,
+      form: E.form,
+      passe(r, o) {
+        const e = rein(o.erd);
+        if (e) r.erd = e;
+        else delete r.erd;
+      },
+    }));
+
+  // ---------------- what the list says; the ground is formen_boden.js's ----------------
+  function erdliste(K, e) {
+    const uebrig = rm(e.ab - e.auf);
+    if (e.ab > 0.02) K.fl('Garten', 'Boden abtragen und seitlich lagern, den Mutterboden getrennt', e.ab, 'm³');
+    if (e.auf > 0.02) K.fl('Garten', 'Boden in Lagen von 20 cm auffüllen und verdichten', e.auf, 'm³');
+    // a tenth more or less settles by itself
+    if (uebrig > max(0.1, 0.1 * e.ab)) K.fl('Garten', 'Boden abfahren (lose gemessen)', rm(uebrig * LOCKER), 'm³');
+    if (-uebrig > max(0.1, 0.1 * e.auf)) K.fl('Garten', 'Füllboden anliefern (lose gemessen)', rm(-uebrig * LOCKER), 'm³');
+  }
+  function eben(K, T0, o, B) {
+    const e = o.erd;
+    if (e) erdliste(K, e);
+    B.name = { boeschung: 'Ebene Fläche', 'mauer-unten': 'Ebene Fläche mit Mauer', 'mauer-oben': 'Ebene Fläche im Hang', mauer: 'Ebene Fläche mit Mauern' }[o.rand];
+    B.bare = false;
+    B.top = 0.3;
+    B.info = { erd: e || null };
+    return B;
+  }
+  function mulde(K, T0, o, B) {
+    const e = o.erd;
+    if (e) erdliste(K, e);
+    B.name = o.sohle === 'eben' ? 'Regenmulde' : 'Mulde';
+    B.bare = false;
+    B.top = 0.3;
+    B.info = { erd: e || null };
+    return B;
+  }
+  return { typen, klein: { 'boden-eben': eben, 'boden-mulde': mulde }, miss, rein };
+})();

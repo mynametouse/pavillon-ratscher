@@ -1,0 +1,111 @@
+"""Seam list of the package „formen“ (shaping the ground, docs/planer/formen.md): see naht.py for what the names mean."""
+
+DAZU = {
+    'grund/formen/formen_boden.js': 'grund/welt/gelaende.js',
+    'grund/formen/formen_mit.js': 'grund/welt/linien.js',
+}
+TEXT = {
+    # level areas and hollows are things of the catalogue
+    'gbau/gb_mehr.js': [
+        ("import { TIERE2 } from './gb_mehr_tierchen.js';", "import { ERDE } from '../grund/formen/formen_typen.js';\nimport { TIERE2 } from './gb_mehr_tierchen.js';"),
+        ('  L.push(TIERE2);', '  L.push(ERDE);\n  L.push(TIERE2);'),
+    ],
+    # the ground takes its shape before anything is laid on it
+    'gbau/gb_3d.js': [
+        ("import { GBKAT } from './gb_katalog.js';", "import { FORMEN } from '../grund/formen/formen_boden.js';\nimport { GBKAT } from './gb_katalog.js';"),
+        ('    let changed = gestiegen;\n', '    let changed = gestiegen;\n    if (FORMEN.setze(items)) changed = HUB = true;\n'),
+        ('    hidden = !v;\n', '    hidden = !v;\n    if (FORMEN.zeige(!hidden)) HUB = true;\n'),
+        ('    if (hidden) return 0;\n    let n = 0;\n', '    if (hidden) return 0;\n    if (FORMEN.ohne(jahrWeg)) HUB = true;\n    heben();\n    let n = 0;\n'),
+        ("    L.gz = it.typ === 'huegel-frei' ? GBHUEGEL3D.unter(it) : boden(it);", '    L.gz = FORMEN.stand(it) ?? boden(it);'),
+        # a mound is the ground itself here: its skin shows only while it is carried about
+        ('      m.receiveShadow = !glass && !wire;\n', "      m.receiveShadow = !glass && !wire;\n      if (e.m === 'hg_haut') m.visible = false;\n"),
+    ],
+    'gbau/gb_huegel_3d.js': [
+        ("    if (L.it.typ !== 'huegel-frei') return false;", "    if (window.FORMEN || L.it.typ !== 'huegel-frei') return false; // (the mounds of the planner: grund/formen)"),
+    ],
+    'gbau/gb_modus.js': [
+        ('<label>Höhe</label><span><input type="number" data-num="h"', '<label>${T.hWort || \'Höhe\'}</label><span><input type="number" data-num="h"'),
+    ],
+    # … on the shelves: a group of their own beside fences and walls
+    'gg/gg_ordnung.js': [
+        ("      grenzen: 'Zaun, Hecke, Mauer',\n    },", "      grenzen: 'Zaun, Hecke, Mauer',\n      boden: 'Boden formen',\n    },"),
+    ],
+    'gg/gg_familie.js': [
+        ("    [\n      'huegel',\n      'Hügel',\n      'wege/grenzen',", "    [\n      'ebene',\n      'Ebene Fläche',\n      'wege/boden',\n      'Der Hang wird eben, für Terrasse, Laube, Wiese',\n      'boden-eben:boeschung boden-eben:mauer-unten boden-eben:mauer-oben boden-eben:mauer',\n    ],\n    ['mulde', 'Mulde', 'wege/boden', 'Sammelt den Regen vom Dach', 'boden-mulde:eben boden-mulde:weich'],\n    [\n      'huegel',\n      'Hügel',\n      'wege/boden',"),
+        ("      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',", "      'huegel-frei:rasen=Rasen|huegel-frei:wiese=Blüten|huegel-frei:beet=Stauden',\n      'boden-eben:boeschung=Mit Böschung|boden-eben:mauer-unten=Mauer zum Tal|boden-eben:mauer-oben=In den Hang|boden-eben:mauer=Mauer rundum',\n      'boden-mulde:eben=Regenmulde|boden-mulde:weich=Sanft',"),
+    ],
+    # hedges of the packet are built again as its walls are
+    'grund/welt/linien.js': [
+        ('  return { dinge: B.dinge, umgebung: B.umgebung, zaun, zaunWeg };', '  return { dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, zaun, zaunWeg };'),
+    ],
+    # the trees of the packet stand on the land: put elsewhere they go up and down with it, made larger they grow from their foot, and a shaped ground takes them along
+    'gbau/gb_bestand.js': [
+        ('      o = BAUM0[idx] || null;\n    for (const [im, i] of R.inst) {\n', '''      o = BAUM0[idx] || null,
+      // the land under its foot as it was built, the ground under its foot now (grund/formen)
+      z0 = o && window.FORMEN ? window.FORMEN.grund(o[0], o[1]) : 0,
+      hub = o && window.FORMEN && !NEUM.has(idx) ? window.FORMEN.hoehe(o[0] + (d ? d[0] : 0), o[1] + (d ? d[1] : 0)) - z0 : 0;
+    for (const [im, i] of R.inst) {
+'''),
+        ("        e[13] *= f[1];\n", '        e[13] = z0 + (e[13] - z0) * f[1];\n'),
+        ("        if (NEUM.has(idx)) e[13] = GBBAUMART.boden(e[12], -e[14]) - 0.03; // v27-arten: up and down the slopes\n      }\n", "        if (NEUM.has(idx)) e[13] = GBBAUMART.boden(e[12], -e[14]) - 0.03; // v27-arten: up and down the slopes\n      }\n      e[13] += hub;\n"),
+        ('      if (!c0) C0.set(idx, (c0 = e.slice(0, 4)));\n', '      if (!c0) C0.set(idx, (c0 = e.slice(0, 6)));\n'),
+        ('      e[3] = my + rad + dy;\n      sperre(e, 7, weg);\n', '''      e[3] = my + rad + dy;
+      if (!NEUM.has(idx) && window.FORMEN && c0.length > 4) {
+        e[4] = c0[4] + hub;
+        e[5] = c0[5] + hub;
+      }
+      sperre(e, 7, weg);
+'''),
+        ('  function baumSetzen(idx, weg) {\n', '''  // the ground was shaped in these boxes: the trees there go along
+  function nachForm(K) {
+    const drin = (x, y) => K.some(k => x > k[0] - 0.5 && x < k[1] + 0.5 && y > k[2] - 0.5 && y < k[3] + 0.5);
+    for (const idx of window.BAUMREG ? [...window.BAUMREG.keys()] : []) {
+      const t = NEUM.has(idx) ? NEUB.get(idx) : null,
+        o = BAUM0[idx],
+        d = RUECK.get(idx) || [0, 0];
+      if (t && drin(t.x, t.y)) neuStellen(idx, t);
+      else if (!t && o && drin(o[0] + d[0], o[1] + d[1])) baumZeigen(idx);
+    }
+    kugeln();
+    rebuildGrids();
+  }
+  function baumSetzen(idx, weg) {
+'''),
+        ('    luft, // natur-innen\n    grund,\n', '    luft, // natur-innen\n    nachForm,\n    grund,\n'),
+    ],
+    'gbau/gb_strauch.js': [
+        ('      NULL.copy(M[k]);\n', '      NULL.copy(M[k]);\n      if (window.FORMEN) NULL.elements[13] += window.FORMEN.hub(NULL.elements[12], -NULL.elements[14]);\n'),
+        ('      if (s.phase === undefined) s.phase = c[7] ?? null;\n', '''      if (s.phase === undefined) s.phase = c[7] ?? null;
+      if (window.FORMEN) {
+        if (!s.z0) s.z0 = [c[4], c[5]];
+        const h = window.FORMEN.hub((c[0] + c[1]) / 2, (c[2] + c[3]) / 2);
+        c[4] = s.z0[0] + h;
+        c[5] = s.z0[1] + h;
+      }
+'''),
+        ('  return { setze, erde, weg:', '''  // the ground was shaped in these boxes: the shrubs there go along
+  function nachForm(K) {
+    for (const s of STRAUCHREG) if (K.some(k => s.x > k[0] - 0.5 && s.x < k[1] + 0.5 && s.y > k[2] - 0.5 && s.y < k[3] + 0.5)) zeig(s, !AUS.has(s));
+    markDirty(true);
+  }
+  return { setze, erde, nachForm, weg:'''),
+    ],
+    # leaves, petals and apples under the trees are laid down again
+    'garden/baum_boden.js': [
+        ('  return {\n    jetzt: () => ({\n      doy: S.tag,', '''  function neu() {
+    const da = Object.keys(S.netze);
+    if (!da.length) return;
+    for (const n of da) {
+      S.netze[n].im.removeFromParent();
+      S.netze[n].im.dispose();
+      delete S.netze[n];
+    }
+    for (const n of Object.keys(BAU)) BAU[n].da = false;
+    setze(S.tag);
+  }
+  return {
+    neu,
+    jetzt: () => ({
+      doy: S.tag,'''),
+    ],
+}

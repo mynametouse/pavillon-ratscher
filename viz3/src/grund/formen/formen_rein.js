@@ -1,8 +1,9 @@
 // ===================== planer: shaping the ground of a property (FORMENREIN, pure) =====================
 // Site metres (x east, y north), heights in metres. An earthwork takes the ground as it is and gives another one; several work one after another, each on what the
 // earlier ones left. Between the edge of a level area and the land round it lies a bank 1 : n, or a retaining wall; how much earth that moves is counted from the same heights.
-//   FORMENREIN.aus(things, ground)     the earthworks among the planned things of a draft { id, typ, x, y, az, o } → like kette()
-//   FORMENREIN.kette(works, ground)    { hoehe(x, y, s), nach(i) → heights after the first i works, werke, bilanz(i) , mauern(i) }       ground: (x, y) → z
+//   FORMENREIN.aus(things, ground, o)     the earthworks among the planned things of a draft { id, typ, x, y, az, o } → like kette()
+//   FORMENREIN.kette(works, ground, o)    { hoehe(x, y, s), nach(i) → heights after the first i works, werke, bilanz(i), mauern(i) }       ground: (x, y) → z
+//     o.bleibt: outlines under which nothing changes (the houses)
 //     a work: { art: 'eben', P outline, z | stufe 'aus' | 'oben' | 'unten' and dz, n bank 1 : n, tal, berg: 'mauer' | 'boeschung', gef: [dz/dx, dz/dy], dick: the wall's thickness }
 //             { art: 'mulde', P, tief, n, sohle: 'eben' | 'weich' }     { art: 'huegel', kasten, auf(x, y) }
 //     bilanz(i) { ab, auf (m³ taken away, put on), tief, hoch (m), flaeche (m²), wasser (m³ a hollow holds) } of work i, without i of all together
@@ -241,8 +242,11 @@ export const FORMENREIN = (() => {
   }
 
   // ---------------- one after another ----------------
-  function kette(L, grund) {
-    const werke = [];
+  function kette(L, grund, o = {}) {
+    const werke = [],
+      fest = (o.bleibt || []).filter(P => P && P.length > 2).map(P => ({ R: rand(schlank(P)), K: GBFORM.kasten(P) })),
+      // s: the drawn step at a house lies that far inside its wall
+      imHaus = (x, y, s) => fest.some(({ R, K }) => x > K[0] && x < K[1] && y > K[2] && y < K[3] && R.an(x, y) > s);
     // the heights after the first i works. Mounds that run into one another are one land, the higher one shows
     const nach =
       i =>
@@ -256,7 +260,7 @@ export const FORMENREIN = (() => {
           if (W.art === 'huegel') h = max(h, b + max(0, W.auf(x, y)));
           else b = h = W.nach(x, y, h, s);
         }
-        return h;
+        return i && fest.length && imHaus(x, y, s) ? grund(x, y) : h;
       };
     for (const E of L) werke.push(E.art === 'eben' ? eben(E, nach(werke.length)) : E.art === 'mulde' ? mulde(E, nach(werke.length)) : Object.assign({}, E));
     const hoehe = nach(werke.length),
@@ -284,7 +288,7 @@ export const FORMENREIN = (() => {
       };
       // … along a wall, where the height jumps, finer
       raster(K, q, (x, y) => {
-        if (!M.some(W => abs(W.R.an(x, y)) < q)) return punkt(x, y, 1);
+        if (!M.some(W => abs(W.R.an(x, y)) < q) && !fest.some(({ R }) => abs(R.an(x, y)) < q)) return punkt(x, y, 1);
         for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) punkt(x + ((a + 0.5) / 4 - 0.5) * q, y + ((b + 0.5) / 4 - 0.5) * q, 1 / 16);
       });
       const A = ((K[1] - K[0]) / max(1, ceil((K[1] - K[0]) / q))) * ((K[3] - K[2]) / max(1, ceil((K[3] - K[2]) / q)));
@@ -315,6 +319,7 @@ export const FORMENREIN = (() => {
       const S = Q.map(([x, y, u, v]) => {
         const z = W.stand(x, y),
           p = vor(x + u * dick, y + v * dick);
+        if (fest.length && imHaus(x + (u * dick) / 2, y + (v * dick) / 2, 0)) return null;
         if (W.tal === 'mauer' && p < z - SPUR) return { seite: 'tal', p: [x, y, p, z] };
         if (W.berg === 'mauer' && p > z + SPUR) return { seite: 'berg', p: [x, y, z, p + 0.05] };
         return null;
@@ -340,7 +345,9 @@ export const FORMENREIN = (() => {
       for (let j = zu ? 0 : 1; j < p.length; j++) lang += hypot(p[j][0] - p[(j + p.length - 1) % p.length][0], p[j][1] - p[(j + p.length - 1) % p.length][1]);
       return { seite, p, zu, lang, hoch: max(...p.map(q => q[3] - q[2])) };
     }
-    return { hoehe, nach, werke, bilanz, mauern, grund };
+    // where the ground may jump: [{ R: an outline, s: how far outside of it the drawn step lies }]
+    const kanten = [...werke.filter(mauer).map(W => ({ R: W.R, s: SAUM })), ...fest.map(({ R }) => ({ R, s: -SAUM }))];
+    return { hoehe, nach, werke, bilanz, mauern, grund, kanten };
   }
 
   // ---------------- what is drawn ----------------
@@ -406,7 +413,7 @@ export const FORMENREIN = (() => {
       ix = [],
       I = new Int32Array(nx * ny).fill(-1),
       schnitt = new Uint8Array(nx * ny),
-      M = K.werke.filter(W => W.art === 'eben' && (W.tal === 'mauer' || W.berg === 'mauer')),
+      M = K.kanten,
       innen = (x, y) => K.werke.some(W => W.R && W.R.an(x, y) > -SAUM);
     // the slope at a place: that of the shaped ground where it was shaped, that of the net beside it. Across a wall the smaller of the two sides counts
     const diff = (l, m, r, h) => {
@@ -452,7 +459,7 @@ export const FORMENREIN = (() => {
     }
     function teile(T, w) {
       if (w === M.length) return stueck(T);
-      const f = T.map(p => M[w].R.an(p[0], p[1]) + SAUM),
+      const f = T.map(p => M[w].R.an(p[0], p[1]) + M[w].s),
         i = [0, 1, 2].find(a => f[a] > 0 !== f[(a + 1) % 3] > 0 && f[a] > 0 !== f[(a + 2) % 3] > 0);
       if (i === undefined) return teile(T, w + 1);
       const [a, b, c] = [T[i], T[(i + 1) % 3], T[(i + 2) % 3]],
@@ -471,7 +478,7 @@ export const FORMENREIN = (() => {
         for (let a = k; a < k + F; a++) {
           const mx = X(a + 0.5),
             my = Y(b + 0.5);
-          if (M.some(W => abs(W.R.an(mx, my) + SAUM) < q * 0.75)) {
+          if (M.some(W => abs(W.R.an(mx, my) + W.s) < q * 0.75)) {
             schnitt[b * nx + a] = 1;
             const [c, d, e, g] = [[X(a), Y(b)], [X(a + 1), Y(b)], [X(a), Y(b + 1)], [X(a + 1), Y(b + 1)]]; // prettier-ignore
             teile([c, d, g], 0);
@@ -544,6 +551,6 @@ export const FORMENREIN = (() => {
   }
   const TYPEN = new Set(['boden-eben', 'boden-mulde', 'huegel-frei']),
     ist = it => !!it && TYPEN.has(it.typ),
-    aus = (dinge, grund) => kette(dinge.filter(ist).map(werk).filter(Boolean), grund);
+    aus = (dinge, grund, o) => kette(dinge.filter(ist).map(werk).filter(Boolean), grund, o);
   return { aus, kette, flicken, werk, ist, rand, dicht, SAUM, WEIT };
 })();

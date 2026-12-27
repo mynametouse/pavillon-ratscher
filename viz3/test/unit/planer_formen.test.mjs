@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
 import { FORMENREIN as F } from '../../src/grund/formen/formen_rein.js';
+import { ERDE } from '../../src/grund/formen/formen_typen.js';
 
 const RE = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], // prettier-ignore
   hang = x => 0.1 * x, // the land rises 10 cm a metre to the east
@@ -271,4 +272,75 @@ test('a mound of the draft lies on the slope; two that run into one another are 
 test('a form that is none, a thing without options: nothing breaks', () => {
   for (const o of [undefined, {}, { f: null }, { f: { p: [[0, 0]], zu: true } }, { f: F64, h: 'x', rand: 5, boesch: null, stufe: {} }]) // prettier-ignore
     assert.ok(Number.isFinite(F.aus([DING('boden-eben', o), DING('boden-mulde', o), DING('huegel-frei', o)], hang).hoehe(10, 5)));
+});
+
+// ---------------- what stands there already ----------------
+test('under a house the land stays as it is, whatever is shaped round it', () => {
+  const haus = RE(-1, 0, 2, 6),
+    K = F.kette([eben({ z: 0.6, tal: 'mauer' })], hang, { bleibt: [haus] });
+  assert.equal(K.hoehe(0, 1), hang(0));
+  assert.equal(K.hoehe(0, -1), 0.6);
+  const ohne = F.kette([eben({ z: 0.6, tal: 'mauer' })], hang).bilanz(0).auf,
+    mit = K.bilanz(0).auf;
+  nah(ohne - mit, 3 * 2 * 0.6 - 0.05 * 3 * 2, 0.15, 'the part under the house is nobody\'s work');
+});
+test('no wall is built through a house', () => {
+  const [L, ...mehr] = F.kette([eben({ z: -0.5, berg: 'mauer' })], () => 0, { bleibt: [RE(-2, 1.9, 2, 8)] }).mauern(0);
+  assert.equal(mehr.length, 0);
+  assert.equal(L.zu, false);
+  assert.ok(L.p.every(([x, y]) => y < 1.99 || Math.abs(x) > 1.6));
+});
+test('at a house the ground outside is drawn shaped right up to its wall', () => {
+  const B = F.flicken(NETZ, F.kette([eben({ z: 0.6 })], NETZ.hoehe, { bleibt: [RE(-1, 0.07, 1, 6)] }));
+  nah(gezeichnet(B, 0.3, 0.06), 0.6, 1e-4);
+  nah(gezeichnet(B, 0.3, 0.3), NETZ.hoehe(0.3, 0.3), 0.005);
+});
+
+// ---------------- the things of the catalogue ----------------
+const H = d => Object.assign({ dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', regen: false }, d),
+  TYPEN = ERDE.typen(H, []),
+  bau = (typ, o) => {
+    const T = TYPEN.find(t => t.id === typ),
+      r = Object.assign({}, T.def, o);
+    if (!r.f) r.f = T.form(r);
+    T.passe(r, o || {});
+    const K = { P: [], L: [], fl: (kat, bez, menge, einheit) => K.L.push([bez, menge, einheit]), col() {}, phase() {}, teil() {} };
+    return { B: ERDE.klein[typ](K, T, r, { zf: 0, zE: r.h }), K, r, T };
+  };
+test('every kind stands in the garden with one click: an outline, choices with a default, cards that choose something', () => {
+  assert.deepEqual(TYPEN.map(t => t.id), ['boden-eben', 'boden-mulde']);
+  for (const T of TYPEN) {
+    assert.equal(T.frei, 'flaeche');
+    assert.ok(F.ist({ typ: T.id }), T.id);
+    for (const e of T.wahl) assert.ok(e.opt.some(q => q.id === T.def[e.k]), `${T.id} ${e.k}`);
+    for (const k of T.karten) for (const [a, v] of Object.entries(k.o)) if (a !== 'h') assert.ok(T.wahl.find(e => e.k === a).opt.some(q => q.id === v), `${k.id} ${a}`);
+    const w = F.werk({ id: 1, typ: T.id, x: 0, y: 0, az: 90, o: Object.assign({}, T.def, { f: T.form(T.def) }) });
+    assert.ok(w && w.P.length >= 4);
+  }
+});
+test('what a work moves is written into its thing, in its own frame, to the centimetre', () => {
+  const it = DING('boden-eben', { f: F64, rand: 'mauer-unten' }, { az: 0 }),
+    K = F.aus([it], x => 0.1 * x),
+    e = ERDE.miss(K, 0, it);
+  assert.ok(e.ab > 0.5 && Math.abs(e.ab - e.auf) < 0.2 * e.ab, JSON.stringify(e));
+  assert.equal(e.mauer.length, 1);
+  // the valley is to the west: in the frame of a thing turned to the north that is its left side, +y
+  assert.ok(e.mauer[0].p.some(([x, y]) => y > 1.9 && Math.abs(x) < 2));
+  for (const [, , fuss, kopf] of e.mauer[0].p) assert.ok(Math.abs(kopf) < 0.02 && fuss < 0, 'heights from its own level');
+  assert.equal(JSON.stringify(e).includes('000000'), false);
+  assert.deepEqual(ERDE.rein(JSON.parse(JSON.stringify(e))), e, 'and is the same again when a plan is read');
+});
+test('what comes from outside is cleaned: no measure, no text, no endless list gets into a plan', () => {
+  assert.equal(ERDE.rein(null), undefined);
+  assert.equal(ERDE.rein({ ab: 'x' }), undefined);
+  const e = ERDE.rein({ ab: 1, auf: 2, tief: 0.5, hoch: 0.5, m2: 10, mauer: [{ seite: '<b>', p: [[1, 2, 3, 4], ['a', 1, 1, 1]] }], mehr: '<script>' });
+  assert.equal(e.mehr, undefined);
+  assert.equal(e.mauer.length, 0);
+});
+test('the list says what earth is moved, what is left over or missing', () => {
+  const L = o => bau('boden-eben', { erd: Object.assign({ ab: 0, auf: 0, tief: 0, hoch: 0, m2: 30, mauer: [] }, o) }).K.L.map(q => q[0] + ' ' + q[1]);
+  assert.ok(L({ ab: 4, auf: 4 }).some(t => /^Boden abtragen .* 4$/.test(t)));
+  assert.ok(!L({ ab: 4, auf: 4 }).some(t => /abfahren|anliefern/.test(t)));
+  assert.ok(L({ ab: 6, auf: 1 }).some(t => /^Boden abfahren.* 6.3$/.test(t)), 'five more than needed, loose a quarter more: ' + L({ ab: 6, auf: 1 }).join(' | '));
+  assert.ok(L({ ab: 1, auf: 6 }).some(t => /^Füllboden/.test(t)));
 });
