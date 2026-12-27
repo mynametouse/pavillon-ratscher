@@ -46,6 +46,7 @@ export const HAEUSER = (() => {
       V = new THREE.Vector3();
     Object.defineProperty(BUILD, d.id, {
       value: {
+        root: R, // (its walls and roofs: where a solar panel leans or lies, vs/vs_strom_orte.js)
         get dx() {
           return R.position.x;
         },
