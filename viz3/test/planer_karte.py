@@ -110,7 +110,7 @@ with lib.browser() as b:
     ck('nothing of the other garden touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0 and not pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('pav-')).length"))
     pg.wait_for_timeout(500); pg.reload(wait_until='load'); ruhe(pg); s2 = stand(pg)
     ck('the border is still there after loading the page again', len(s2['S']) == 2 and nah(s2['flaeche'], 1632, 1.2) and pg.evaluate('PLANER.S.schritt') == 2)
-    daten = ('https://sgx.geodatenzentrum.de/', 'https://tiles.mapterhorn.com/', 'https://s3.amazonaws.com/elevation-tiles-prod/', 'https://overpass.private.coffee/', 'https://ovp.dresel.systems/')   # (what step 3 asks: docs/planer/daten.md)
+    daten = ('https://sgx.geodatenzentrum.de/', 'https://tiles.mapterhorn.com/', 'https://s3.amazonaws.com/elevation-tiles-prod/', 'https://overpass.private.coffee/', 'https://ovp.dresel.systems/', 'https://archive-api.open-meteo.com/')   # (what step 3 asks: docs/planer/daten.md, klima.md)
     f = [u for a, u in G if a == 'fremd' and not u.startswith(daten)]; ck('no other address was asked', not f, json.dumps(f[:4]))
     ctx.close()
 

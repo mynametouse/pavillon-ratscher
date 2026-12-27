@@ -82,6 +82,8 @@ jobs:
           python viz3/test/run.py --serve $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
           # what failed as a note on the run (the logs cannot be read from everywhere)
           grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed 's/^/::error title=Browser-Test::/'
+          # … and the end of its log below, for whoever reads this one (the files above it cannot be fetched from everywhere)
+          grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | awk '{ print $2 }' | while read -r t; do f="out/run/$(echo "$t" | tr ':,' '_-').log"; echo "===== $f"; tail -n 40 "$f" | cut -c1-600; done
           exit $s
       - name: Bilder und Protokolle aufheben
         if: always()
