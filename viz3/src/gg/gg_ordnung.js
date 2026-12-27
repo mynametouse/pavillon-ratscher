@@ -926,6 +926,8 @@ export const GGORD = (() => {
     stamm,
     abstand,
     werkzeug,
+    // (V52: a tool that has its place at the top – the workshop – is not said a second time in the window and in the search)
+    still: id => !!(WERKZEUG[id] || {}).still,
   };
 })();
 if (typeof window !== 'undefined') window.GGORD = GGORD;

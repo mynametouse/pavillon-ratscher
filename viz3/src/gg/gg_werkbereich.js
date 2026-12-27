@@ -1140,6 +1140,12 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
   // from where one looks, what is taken off, what is chosen: over the picture, at its lower edge
   function macheLeiste() {
     if (S.leiste) return S.leiste;
+    // (another size of the window: the hall fills it again)
+    let uhr = 0;
+    addEventListener('resize', () => {
+      clearTimeout(uhr);
+      uhr = setTimeout(() => S.an && !S.film && S.auf && S.blick === 'oben' && sicht('oben'), 250);
+    });
     const e = (S.leiste = document.createElement('div'));
     e.id = 'ggwbs';
     e.hidden = true;

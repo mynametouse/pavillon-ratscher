@@ -944,7 +944,7 @@ export const GG = (() => {
       });
     return [
       ...werkzeuge()
-        .filter(w => !(GGORD.WERKZEUG[w.id] || {}).still)
+        .filter(w => !GGORD.still(w.id))
         .map(w => ({
           id: w.id,
           name: w.voll || w.name,

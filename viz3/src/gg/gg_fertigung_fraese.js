@@ -1141,6 +1141,9 @@ export const GGFRAESE = (() => {
   function kameraWahl(k) {
     if (k === 'ganz') FREI = WAND = SICHT.ganz = null;
     S.kam = k;
+    // (V52: he who works beside it is shown by the workshop's film, from above or from near as this one)
+    const B = window.GGFBLOCK;
+    if (B && B.S.ruht) B.S.kam = k === 'oben' ? k : B.S.kam === 'oben' ? 'auto' : B.S.kam;
     nebenWeg();
     leiste(true);
     KERN.emit('fertigung:kamera', { kam: k });

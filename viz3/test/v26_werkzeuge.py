@@ -1,5 +1,5 @@
 # v26-praxis: ten tools instead of twenty (gg/gg_ordnung.js WERKZEUG and REITER, gg/gg_reiter.js) on a laptop, 1280 × 631, with the real mouse:
-#   the window „Werkzeuge“ shows ten names in three columns, the parts of a tool under it, nothing cut off · every tool with parts: its name opens the part shown last, a click on
+#   the window „Werkzeuge“ shows nine names in three columns, the parts of a tool under it, nothing cut off · every tool with parts: its name opens the part shown last, a click on
 #   a tab changes to the neighbour, one window at a time, the same head and × , the same place and size · Esc closes · every name of before still leads there (GG.tue) · the search
 #   finds the words of before · „Heute“ and the key V · „Arbeiten“: a month by a click · „Plan & Listen“ leads to „Gartenjahr“ and has no calendar of its own.
 # What needs no page is tested without one: viz3/test/unit/v26_werkzeuge.test.mjs. That no window lies on another: natur_menue:fenster.
@@ -79,7 +79,7 @@ with lib.browser() as b:
           return { namen: Z.map(z => z.querySelector('b').textContent), spalten: [...e.querySelectorAll('.gg-wz h5')].map(h => h.textContent), teile: T.map(t => t.textContent), wo: [r.left, r.top, r.right, r.bottom].map(Math.round), rollt: e.scrollHeight > e.clientHeight + 1,
             raus: [...Z, ...T].filter(q => R(q).right > r.right || R(q).bottom > r.bottom || q.scrollWidth > q.clientWidth + 1).map(q => q.textContent), hoch: T.map(t => Math.round(R(t).height)) }; })()""")
         bild('01_werkzeuge')
-        ck('ten names in three columns, the parts below their tool, nothing cut off and nothing to roll', len(w['namen']) == 10 and len(set(w['namen'])) == 10 and w['spalten'] == ['Ansehen', 'Prüfen', 'Machen'] and len(w['teile']) == 23
+        ck('nine names in three columns (V52: the workshop has its door at the top), the parts below their tool, nothing cut off and nothing to roll', len(w['namen']) == 9 and len(set(w['namen'])) == 9 and 'Werkstatt' not in w['namen'] and w['spalten'] == ['Ansehen', 'Prüfen', 'Machen'] and len(w['teile']) == 23
            and not w['raus'] and not w['rollt'] and w['wo'][3] < H - 60, json.dumps(w, ensure_ascii=False)[:700])
         pg.keyboard.press('Escape'); ruhe(2)
 
