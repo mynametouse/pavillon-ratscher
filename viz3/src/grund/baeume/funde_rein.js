@@ -13,7 +13,7 @@
 //     Z.seite([x, y], tol) → [a, b] the side of the border there | null         .winkel(x, y) → degrees: along the nearest wall or side
 //     Z.paket() → the packet with all of it: sure things in bestand, open ones in offen, what was taken away in entfernt, the neighbours' trees in umgebung
 //   One thing → another one:  .verschoben(d, dx, dy) .mitKrone(d, k) .mitPunkt(d, i, p) .punktDazu(d, k, p) .punktWeg(d, i) .mitEcke(d, i, p) .gedreht(d, degrees)
-//   .schuppen(x, y, w, d, winkel)  .griff(d, x, y, tol, dreh) → { teil: 'krone' | 'mitte' | 'punkt' | 'neu' | 'ecke' | 'dreh', i? } | null  .mitte(d) .kasten(d) .drehGriff(d, m)
+//   .schuppen(x, y, w, d, winkel)  .griff(d, x, y, tol, dreh) → { teil: 'krone' | 'mitte' | 'punkt' | 'neu' | 'ecke' | 'dreh', i? } | null  .mitte(d) .quer(d) .kasten(d) .drehGriff(d, m)
 //   geschaetzt: true on a plant or hedge: its height is only an estimate (from crown, kind or shadow); a height set by hand takes it away
 //   .ARTEN (the kinds to choose from)  .REGLER (from, to, step of every measure)  .baumart(art) → that kind's name in GBBESTREIN.ARTEN | null  .groesse(typ, art) → { h, k } usual height and crown  .hoehe(typ, krone, art): estimated
 import { GRUND } from '../grund_schema.js';
@@ -128,6 +128,16 @@ export const FUNDEREIN = (() => {
   function mitte(d) {
     if (d.x !== undefined) return [d.x, d.y];
     return zu(d) ? GBFORM.mitte(zug(d)) : auf(d.linie, GBFORM.laenge(d.linie) / 2);
+  }
+  // across a line at its middle: a direction of length 1 that points up (north), along the page to the right where the line runs up and down
+  function quer(d) {
+    const L = d.linie,
+      s = GBFORM.laenge(L) / 2,
+      a = auf(L, s * 0.98),
+      b = auf(L, s * 1.02),
+      l = abst(a, b) || 1,
+      n = [(a[1] - b[1]) / l, (b[0] - a[0]) / l];
+    return n[1] < -1e-6 || (Math.abs(n[1]) <= 1e-6 && n[0] < 0) ? [-n[0], -n[1]] : n;
   }
   // [x0, x1, y0, y1] with its width
   function kasten(d) {
@@ -379,6 +389,7 @@ export const FUNDEREIN = (() => {
       aussen = nachbarn;
       hin = [];
       her = [];
+      if (anfang) anfang = stand; // (somebody is dragging something right now)
       return Z;
     }
 
@@ -623,6 +634,7 @@ export const FUNDEREIN = (() => {
     neu,
     unsicher,
     mitte,
+    quer,
     kasten,
     baumart,
     groesse,

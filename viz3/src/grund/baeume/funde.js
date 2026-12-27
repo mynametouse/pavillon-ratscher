@@ -15,6 +15,8 @@ import { FUNDESTIL } from './funde_stil.js';
 import { BAEUME } from './baeume_finde.js';
 export const FUNDE = (() => {
   const UM = 15, // m around the border that are looked at, too
+    WARTE = 25, // s: a photo that is not there by then does not come any more (the infrared one, which is only a help: ROT)
+    ROT = 6,
     HALO = 'rgba(16,18,12,.6)',
     GELB = '#ffd24a',
     FARBE = { haus: '#ffffff', baum: '#d3f5a4', strauch: '#eaf7b0', hecke: '#9be886', zaun: '#ffdca6', mauer: '#dedbd0', weg: '#f3deb0', wasser: '#86d6ff', flaeche: '#efe6c8' }, // prettier-ignore
@@ -83,6 +85,7 @@ export const FUNDE = (() => {
       bild = o.bild || null,
       quelle = null,
       sucht = true,
+      erste = true, // no search has begun yet
       ausfall = '',
       durch = false, // the uncertain ones were gone through
       knoepfe = [], // the round buttons beside the chosen thing, as drawn: { was, x, y }
@@ -276,19 +279,32 @@ export const FUNDE = (() => {
         for (const q of P) punkt(L.auf(...q));
       }
     }
-    // ✓ and ✕ beside the chosen thing, above it if there is room
+    // ✓ and ✕ beside the chosen thing: above it if there is room, those of a line beside its middle
     function rundknoepfe(g, L, d) {
       knoepfe = [];
       if (zieh && zieh.bewegt) return;
       const K = F.kasten(d),
         a = L.auf(K[0], K[3]),
         b = L.auf(K[1], K[2]),
-        W = d.sicher === 1 ? ['weg'] : ['ja', 'weg'],
-        dreh = F.formbar(d) ? L.auf(...F.drehGriff(d, 24 / L.mass))[1] : 1e9,
-        ueberIhm = dreh < Math.min(a[1], b[1]) ? 58 : 27,
-        y0 = Math.min(a[1], b[1]) - ueberIhm,
-        y = y0 > 20 ? y0 : Math.min(hoch() - 20, Math.max(a[1], b[1]) + 27),
-        m = Math.max(24, Math.min(breit() - 24, (a[0] + b[0]) / 2));
+        W = d.sicher === 1 ? ['weg'] : ['ja', 'weg'];
+      let m = (a[0] + b[0]) / 2,
+        y;
+      if (d.linie) {
+        const q = F.mitte(d),
+          n = F.quer(d),
+          p = L.auf(...q),
+          t = L.auf(q[0] + n[0], q[1] + n[1]),
+          u = [(t[0] - p[0]) / L.mass, (t[1] - p[1]) / L.mass],
+          weit = ((d.breite || 0) / 2) * L.mass + 10 + Math.abs(u[0]) * (W.length > 1 ? 34 : 15) + Math.abs(u[1]) * 15;
+        m = p[0] + u[0] * weit;
+        y = p[1] + u[1] * weit;
+      } else {
+        const dreh = F.formbar(d) ? L.auf(...F.drehGriff(d, 24 / L.mass))[1] : 1e9;
+        y = Math.min(a[1], b[1]) - (dreh < Math.min(a[1], b[1]) ? 58 : 27);
+        if (y < 20) y = Math.max(a[1], b[1]) + 27;
+      }
+      m = Math.max(38, Math.min(breit() - 38, m));
+      y = Math.max(20, Math.min(hoch() - 20, y));
       W.forEach((was, i) => {
         const x = m + (i - (W.length - 1) / 2) * 38;
         knoepfe.push({ was, x, y });
@@ -358,11 +374,7 @@ export const FUNDE = (() => {
       } else {
         knoepfe = [];
         const u = ueber && !werkzeug && !zieh && Z.ding(ueber);
-        if (u) {
-          const K = F.kasten(u),
-            a = L.auf((K[0] + K[1]) / 2, K[3]);
-          schild(g, a[0], a[1] - 15, beschreibe(u), true);
-        }
+        if (u) schild(g, ...ueberDing(L, u, 15), beschreibe(u), true);
       }
     }
     function maleStrich(g, L) {
@@ -393,9 +405,13 @@ export const FUNDE = (() => {
       linie(g, GELB, 2, zieh ? null : [6, 4]);
       if (zieh && zieh.bewegt) massSchild(g, L, geist.d);
     }
-    function massSchild(g, L, d) {
+    // where the words about a thing stand: above it, those about a line above the pointer
+    function ueberDing(L, d, hoeher) {
       const K = F.kasten(d),
-        a = L.auf((K[0] + K[1]) / 2, K[3]);
+        a = d.linie && zeiger ? L.auf(...zeiger) : L.auf((K[0] + K[1]) / 2, K[3]);
+      return [a[0], a[1] - hoeher - (d.linie ? 8 : 0)];
+    }
+    function massSchild(g, L, d) {
       let t = '';
       if (d.krone) t = T('Krone {n} m', { n: d.krone });
       else if (d.linie) t = T('{n} m', { n: Math.round(GBFORM.laenge(d.linie) * 10) / 10 });
@@ -404,7 +420,7 @@ export const FUNDE = (() => {
           s = i => Math.round(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) * 10) / 10;
         t = T('{a} × {b} m', { a: s(0), b: s(1) });
       }
-      schild(g, a[0], a[1] - 18, t, true);
+      schild(g, ...ueberDing(L, d, 18), t, true);
     }
 
     // ---------------- words ----------------
@@ -553,7 +569,7 @@ export const FUNDE = (() => {
       if (sucht) return [h('div', { class: 'gp-fu-such', role: 'status' }, h('i'), h('span', {}, T('Ich suche Bäume und Hecken …')))]; // prettier-ignore
       const d = wahl && Z.ding(wahl);
       if (d) return eigenschaften(d);
-      if (ausfall) return [h('p', {}, ausfall)];
+      if (ausfall) return [h('p', {}, ausfall), knopf('nochmal', T('Noch einmal versuchen'), '', suche)];
       if (n.offen)
         return [
           h('div', { class: 'gp-fu-frage' }, h('i', { 'aria-hidden': 'true' }, '?'),
@@ -894,7 +910,18 @@ export const FUNDE = (() => {
     // ---------------- looking at the photo ----------------
     const atem = () => new Promise(r => setTimeout(r, 40)), // (the page shows what it is doing before it is busy)
       monat = s => +(/^\d{4}-(\d\d)/.exec(String(s || '')) || [])[1] || undefined;
+    const hoechstens = (p, s) => Promise.race([p, new Promise(r => setTimeout(r, s * 1000, null))]);
+    const hole = async frage1 => {
+      try {
+        return await karte.bild(frage1);
+      } catch (e) {
+        console.info('planer: no photo:', String((e && e.message) || e));
+        return null;
+      }
+    };
     async function suche() {
+      if (sucht && !erste) return;
+      erste = false;
       sucht = true;
       ausfall = '';
       neu();
@@ -904,18 +931,22 @@ export const FUNDE = (() => {
           kasten: [K[0] - UM, K[2] - UM, K[1] + UM, K[3] + UM],
           // 20 cm is what the states photograph; a very large property is looked at more coarsely
           mProPx: Math.max(0.2, Math.max(K[1] - K[0], K[3] - K[2]) / 1500),
-        };
+        },
+        rot = o.bild ? null : hole({ ...frage1, infrarot: true });
       try {
-        bild = o.bild || (await karte.bild(frage1));
+        bild = o.bild || (await hoechstens(hole(frage1), WARTE));
         if (!bild) throw new Error('no picture');
-        const cir = bild.infrarot || (o.bild ? null : await Promise.resolve(karte.bild({ ...frage1, infrarot: true })).catch(() => null)); // prettier-ignore
+        const cir = bild.infrarot || (rot && (await hoechstens(rot, ROT)));
         await atem();
         if (aus) return;
-        const haeuser = [...Z.dinge, ...((paket.umgebung && paket.umgebung.haeuser) || [])].filter(d => d.grundriss);
-        Z.finde((o.finde || BAEUME.finde)(bild, { infrarot: cir, monat: o.monat || monat(bild.stand), grenze: G, haeuser })); // prettier-ignore
+        const haeuser = [...Z.dinge, ...((paket.umgebung && paket.umgebung.haeuser) || [])].filter(d => d.grundriss),
+          D = await (o.finde || BAEUME.finde)(bild, { infrarot: cir, monat: o.monat || monat(bild.stand), grenze: G, haeuser }); // prettier-ignore
+        if (aus) return;
+        Z.finde(D);
         if (bild.quelle && typeof bild.quelle === 'object')
           quelle = { ...bild.quelle, was: bild.quelle.was || 'Luftbild' };
       } catch (e) {
+        if (aus) return;
         ausfall = T('Das Luftbild ließ sich nicht lesen. Setz Bäume, Hecken und Wege einfach selbst.');
         console.info('planer: no photo to look at:', String((e && e.message) || e));
       }

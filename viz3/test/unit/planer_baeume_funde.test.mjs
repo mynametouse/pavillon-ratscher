@@ -247,6 +247,31 @@ test('a drag is one step; a step that changes nothing is none', () => {
   assert.equal(Z.kann.zurueck, false);
 });
 
+test('a search that ends in the middle of a drag: undoing takes back the drag, not what was found', () => {
+  const Z = F.neu(paket());
+  const id = Z.setze({ typ: 'baum', x: 6, y: -14, krone: 3 }),
+    d = Z.ding(id);
+  Z.fasse();
+  Z.ersetze(id, F.verschoben(d, 1, 0));
+  Z.finde(funde());
+  Z.ersetze(id, F.verschoben(d, 2, 0));
+  assert.equal(Z.lasse(), true);
+  const n = Z.dinge.length;
+  Z.zurueck();
+  assert.equal(Z.dinge.length, n);
+  assert.equal(Z.kann.zurueck, false);
+});
+
+test('beside a line: the direction across it at its middle, and never downwards', () => {
+  const q = L => F.quer({ typ: 'hecke', linie: L, breite: 1 });
+  nah(q([[0, 0], [10, 0]])[1], 1, 1e-9); // prettier-ignore
+  nah(q([[10, 0], [0, 0]])[1], 1, 1e-9); // prettier-ignore
+  assert.deepEqual(q([[0, 0], [0, 10]]).map(v => Math.round(v * 1e6) / 1e6 + 0), [1, 0]); // prettier-ignore
+  const s = q([[0, 0], [10, 10], [10, 11]]); // prettier-ignore
+  nah(s[0], -Math.SQRT1_2, 1e-9);
+  nah(s[1], Math.SQRT1_2, 1e-9);
+});
+
 test('a kind chosen: the height follows, unless it was set by hand; a roof changed is no longer the measured one', () => {
   const Z = F.neu(paket());
   const id = Z.setze({ typ: 'baum', x: 0, y: -10, krone: 5 });
