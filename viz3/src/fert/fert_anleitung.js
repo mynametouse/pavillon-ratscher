@@ -558,7 +558,7 @@ export const FANLEIT = (() => {
       aufbau: [
         'Zwei Schienen genau parallel zum Tisch aufschrauben, eine davor, eine dahinter.',
         'Die Brücke so hoch setzen, dass sie 3 mm über dem dicksten Rohling läuft.',
-        'Eine Fräse ab 2.000 Watt mit 12-mm-Spannzange nehmen, dazu einen Planfräser mit 50 mm. Auf dem Schaft muss „MAN“ stehen, nur dann ist er für die Hand zugelassen.',
+        'Eure große Oberfräse nehmen. Für einen Planfräser mit 50 mm braucht sie rund 2.000 Watt und eine 12-mm-Spannzange: Das steht auf dem Typenschild. Auf dem Schaft des Fräsers muss „MAN“ stehen, nur dann ist er für die Hand zugelassen.',
         'Den Tiefenanschlag auf zwei Stufen stellen: eine für die Oberseite, eine für die fertige Dicke.',
         'Ein Reststück planen, wenden, noch einmal planen und an allen vier Ecken messen.',
       ],

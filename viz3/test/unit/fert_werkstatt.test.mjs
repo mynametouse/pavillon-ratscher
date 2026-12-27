@@ -130,11 +130,41 @@ test('der Rollwagen wartet auf derselben Seite der Wand wie sein Platz', () => {
       for (const r of FWERKST.waende(c.W)) assert.ok(!quert([a[0], a[2]], [(m[0] + m[1]) / 2, (m[2] + m[3]) / 2], r), `${c.name}: ${o.id}, der Wagen steht hinter einer Wand`); // prettier-ignore
     }
 });
+test('V52: wer arbeitet, steht in keiner Wand; kein Wagen wartet in etwas anderem', () => {
+  const karre = w => (w[2] % 180 === 90 ? [w[0] - 0.55, w[0] + 0.55, w[1] - 0.32, w[1] + 0.32] : [w[0] - 0.32, w[0] + 0.32, w[1] - 0.55, w[1] + 0.55]), // prettier-ignore
+    n360 = a => ((a % 360) + 360) % 360,
+    steht = s => {
+      const quer = Math.abs((n360(s.az || 0) % 180) - 90) < 45;
+      return quer ? [s.x - s.d / 2, s.x + s.d / 2, s.y - s.w / 2, s.y + s.w / 2] : [s.x - s.w / 2, s.x + s.w / 2, s.y - s.d / 2, s.y + s.d / 2]; // prettier-ignore
+    };
+  for (const c of FAELLE) {
+    const L = FWERKST.lageVon(c.W, c.st);
+    for (const id of new Set(c.F.map(f => f.ort)))
+      if (L[id])
+        for (const S of FWERKST.szenen(id, c.F))
+          for (const w of FWERKST.waende(c.W)) assert.ok(ueber(FWERKST.lege(S.leute, L[id], L[id][2]), w) < 0.06, `${c.name}: ${id}, da arbeitet jemand in der Wand`); // prettier-ignore
+    const { plan: P } = FWERKST.plan(c.W, c.st, wegeVon(c.st), c.F),
+      M = P.L.flatMap(e => e.moebel.map(r => [e.id, r])).concat(P.sperr.map(s => ['Möbel oder Wand', steht(s)])),
+      wagen = P.L.filter(e => !e.aussen).map(e => [e.id, e.wagen]).concat(Object.entries(P.park).filter(e => e[1]).map(e => ['Ecke ' + e[0], e[1]])); // prettier-ignore
+    for (const [id, w] of wagen) for (const [q, r] of M) assert.ok(ueber(karre([w[0], w[1], n360(w[2])]), r) < 0.04, `${c.name}: der Wagen von ${id} steht in ${q}`); // prettier-ignore
+  }
+});
 test('jeder Weg der Geschichte ist frei', () => {
   for (const c of FAELLE) {
     const P = FWERKST.plan(c.W, c.st, wegeVon(c.st), c.F);
     assert.ok(P.wege.length >= 7, `${c.name}: ${P.wege.length} Wege`);
     for (const w of P.wege) assert.ok(w.frei, `${c.name}: ${w.von} → ${w.nach} ist verstellt`);
+    // (V52: and with some room to spare: however the grid of the search lies – in the garden it lies differently, with every tree it knows)
+    for (const [i, j] of [[0, 0], [1, 2], [2, 1]]) {
+      const q = Object.assign({}, P.plan, { sperr: [...P.plan.sperr, { x: -20 - i * 0.04, y: -8.5 - j * 0.04, w: 0.1, d: 0.1, az: 0 }] }); // prettier-ignore
+      let a = null;
+      for (const f of c.F) {
+        if (!q.ort[f.ort] || q.ort[f.ort].aussen) continue;
+        const z = a && a !== f.ort && FHALLE.weg(q, a, f.ort);
+        assert.ok(!z || z.frei, `${c.name}: ${a} → ${f.ort} geht nur eben so`);
+        a = f.ort;
+      }
+    }
     assert.ok(P.m < 130, `${c.name}: ${P.m.toFixed(0)} m`);
   }
 });
@@ -242,4 +272,28 @@ test('1000 Bretter im Jahr zu zweit: heute rund 90 Tage, mit Fräse rund 30', ()
   const t = st => FWERKST.ziel(FABLAUF.rechne({ B, wege: wegeVon(st) }).m, 1000, 2).tage;
   assert.ok(t('heute') > 75 && t('heute') < 105, t('heute'));
   assert.ok(t('halb') > 22 && t('halb') < 40, t('halb'));
+});
+test('V52: wie weit der kleine Ofen reicht – ungedämmt ein gutes Dutzend Grad, gedämmt auch bei Frost', () => {
+  for (const W of FWERKST.LISTE) {
+    const w = FWERKST.waerme(W, 'heute');
+    assert.ok(w && w.grad >= 10 && w.grad <= 22 && w.gradD > 40 && w.eur[0] >= 400 && w.eur[1] <= 2500, JSON.stringify(w));
+    assert.equal(w.raum, /umzug|scheune/.test(W.id) ? 'Garage' : 'Halle', W.id);
+  }
+});
+test('V52: auch was gerade niemand braucht, steht in nichts anderem; am Ofen liegt kein Karton', () => {
+  const FUSS = { ofen: [-0.35, 0.35, -0.35, 0.35], schrank: [-0.55, 0.55, -0.25, 0.25], trocken: [-0.6, 0.6, -0.3, 0.3] };
+  for (const c of FAELLE) {
+    const L = FWERKST.lageVon(c.W, c.st),
+      O = orte(c),
+      fuss = Object.keys(FUSS)
+        .filter(k => L[k])
+        .map(k => [k, FWERKST.lege(FUSS[k], L[k], L[k][2])]),
+      M = [...O.flatMap(o => o.M.map(r => [o.id, r])), ...fuss, ...FWERKST.waende(c.W).map(r => ['Wand', r])];
+    for (const k of ['trommel', 'kreis'])
+      if (L[k] && !O.some(o => o.id === k))
+        for (const q of FWERKST.szenen(k, [])[0].moebel) for (const [n, r] of M) assert.ok(ueber(FWERKST.lege(q, L[k], L[k][2]), r) < 0.02, `${c.name}: ${k} steht in ${n}`); // prettier-ignore
+    const ofen = fuss.find(f => f[0] === 'ofen'),
+      packen = O.find(o => o.id === 'ende');
+    if (ofen && packen) for (const r of packen.M) assert.ok(ueber(ofen[1], r) < -0.55, `${c.name}: der Karton liegt ${(-ueber(ofen[1], r)).toFixed(2)} m neben dem Ofen`); // prettier-ignore
+  }
 });

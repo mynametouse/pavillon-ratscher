@@ -676,13 +676,15 @@ export const GGORD = (() => {
       teile: ['pflege', 'versorgung'],
       bild: '<path d="M3 13C3 6.5 7 3 13.5 2.5 13.5 9.5 10 13 5.5 13 4.5 13 3.8 12.7 3.3 12.2"/><path d="M2.5 14.2C4 10.5 6.5 8 10 6"/>',
     },
-    // v25-fertigung
+    // v25-fertigung; V52 (Falko, 27.12.2026: „Dann habe ich aber auch nochmal bei Werkzeuge, wo diese ganzen anderen Modi stehen … das ist ziemlich durcheinander“): one door to the
+    // workshop, at the top beside „Garten“. The search still finds it by all its words, the window „Werkzeuge“ does not say it a second time (still)
     fertigung: {
       s: 'machen',
       r: 40,
-      name: 'Fertigung',
-      satz: 'Stirnholzbretter, fast von selbst',
-      such: 'fraese cnc werkstatt brett automatisch maschine schneidebrett stirnholz eiche',
+      still: true,
+      name: 'Werkstatt',
+      satz: 'Von oben einrichten und zusehen',
+      such: 'fraese cnc fertigung brett automatisch maschine schneidebrett stirnholz eiche einrichten halle hallenplan stirnholzbretter produktion kosten',
       bild: '<path d="M2.4 13.4h11.2M3.6 13.4V4.2h8.8v9.2"/><path d="M6.6 4.2v3h2.8v-3M8 7.2v2.3"/><path d="M5.4 11.2h5.2v2.2H5.4z"/>',
     },
   };
@@ -865,8 +867,9 @@ export const GGORD = (() => {
         `<button type="button" role="tab" data-reiter="${k}" aria-selected="${k === id}" title="${REITER[k].satz}">${REITER[k].name}</button>`
     ).join('')}</span>`;
   }
-  const kopf = (id, zu, dazu = '') =>
-    `<header class="gg-kopf">${reiter(id)}<span class="gg-kopf-d">${dazu}</span><button type="button" class="gg-sq sm gg-kopf-x" ${zu} title="Schließen (Esc)" aria-label="Schließen">${KREUZ}</button></header>`;
+  // (name: what it is called where its tool has another name)
+  const kopf = (id, zu, dazu = '', name = '') =>
+    `<header class="gg-kopf">${name ? `<b>${name}</b>` : reiter(id)}<span class="gg-kopf-d">${dazu}</span><button type="button" class="gg-sq sm gg-kopf-x" ${zu} title="Schließen (Esc)" aria-label="Schließen">${KREUZ}</button></header>`;
   // the buttons that stay in the bar itself (the season, with the clock)
   const LEISTE = new Set(['jahreszeit']);
   // the picture on the tile of a group: a card one recognizes it by at 86 px width (else the first card that has a picture)
@@ -923,6 +926,8 @@ export const GGORD = (() => {
     stamm,
     abstand,
     werkzeug,
+    // (V52: a tool that has its place at the top – the workshop – is not said a second time in the window and in the search)
+    still: id => !!(WERKZEUG[id] || {}).still,
   };
 })();
 if (typeof window !== 'undefined') window.GGORD = GGORD;

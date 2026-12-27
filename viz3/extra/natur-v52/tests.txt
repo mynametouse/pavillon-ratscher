@@ -1,0 +1,13 @@
+# natur-v52: ein Werkstattmodus von oben. Letzte Runde vor dem Livegang. (Lauf 52130944882 vom 27.12.2026 hat die Liste von natur-v52a geprüft, Lauf 52132189198 v26_werkzeuge und v27_menue, Lauf
+# 52135416639 natur_aufbau, natur_film_werk, natur_einfuehrung, natur_vor und natur_werkstatt. Hier steht, was dort rot war und jetzt geheilt ist, was neue Bilder hat und was wegen der Zeitgrenze nicht drankam.)
+natur_werk
+natur_ordnung
+natur_vor
+natur_fertigung:kette
+natur_fertigung:einrichten
+natur_fertigung:fraese
+natur_gaerten:abendgarten,rosenbogen
+natur_gaerten:bachgarten,waldrandgarten
+natur_gaerten:haengematte,familiengarten
+natur_gaerten:bienenwiese,tafelgarten
+natur_gaerten:sternengarten,duftgarten,waldgarten

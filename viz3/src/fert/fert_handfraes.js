@@ -397,8 +397,14 @@ export const FHANDF = (() => {
     { id: 'zweite', fuer: 'platz', was: 'Kleine Oberfräse für die Rille, 8-mm-Schaft', eur: [60, 121] },
     { id: 'acryl', fuer: 'platz', was: 'Breite Platte aus Acryl, 33 × 33 cm, und Kopierhülse 30 mm', eur: [20, 40] },
     { id: 'kehl', fuer: 'platz', was: 'Hohlkehlfräser für die Rille', eur: [15, 40] },
-    { id: 'bruecke', fuer: 'bruecke', was: 'Fräsbrücke mit Führung in beide Richtungen', eur: [157, 300] },
-    { id: 'grosse', fuer: 'bruecke', was: 'Große Oberfräse, ab 2.000 Watt, Spannzange 12 mm', eur: [185, 350] },
+    // (V52: a jig with two bars and a large router stand in the shop already: Falko, 27.12.2026; sold ready-made it would be 157 to 300 €, the router 185 to 350)
+    { id: 'bruecke', fuer: 'bruecke', was: 'Zwei Schienen und eine neue Grundplatte, die Stangen eurer Fräsvorrichtung bleiben', eur: [15, 40] }, // prettier-ignore
+    {
+      id: 'grosse',
+      fuer: 'bruecke',
+      was: 'Eure große Oberfräse, dazu eine Spannzange für 12 mm, falls sie fehlt',
+      eur: [0, 30],
+    },
     { id: 'planer', fuer: 'bruecke', was: 'Planfräser 50 mm, für Handvorschub zugelassen', eur: [60, 180] },
     { id: 'dritte', fuer: 'schraege', was: 'Zweite kleine Oberfräse für die Schweizer Kante', eur: [60, 121] },
     { id: 'faser', fuer: 'schraege', was: 'Fasenfräser 45°, 44 mm, mit Kugellager', eur: [45, 70] },

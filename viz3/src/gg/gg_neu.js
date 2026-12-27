@@ -58,39 +58,40 @@ export const GGNEU = (() => {
   const lang = id => ({ bild: () => BASE + 'film/lang_' + id + '.jpg', hin: () => window.GGEIN.film(id) }),
     idee = id => () => BASE + 'film/idee_' + id + '.jpg';
   // V50 (Falko, 26.12.2026, 20:55: „Anstatt jetzt für über 7.000 € diese Fräse zu kaufen … gibt es doch auch solche … manuellen Fräsvorrichtungen“; 21:03: „… achte genaustens auf Details“):
-  // the table on which one leads the routers by hand comes first; the films of V48 (Falko, 11:06: „… gibt es eine Möglichkeit das direkt im Spiel ohne weitere Credits zu erstellen“) stay
-  const V50 = [
-    {
-      name: 'Fräsplatz von Hand',
-      satz: 'Ein Tisch statt der großen Fräse: jeder Handgriff zum Zusehen',
-      bild: idee('platz'),
-      hin: () => {
-        window.GGFKETTE.Z.stufe = 'fraesplatz';
-        window.GGFKETTE.merke();
-        window.GGFERTIGUNG.zeige(true);
-      },
-    },
-    {
-      name: 'Ein Film von eurem Garten',
-      satz: 'Eine Minute mit Stimme und Musik, als Datei zum Verschicken',
-      bild: idee('selbst'),
-      hin: () => window.GGRUNDGANG.start(),
-    },
-    {
-      name: 'Ein Film von eurer Werkstatt',
-      satz: 'Vom Leimen bis zum fertigen Brett, in eurer eigenen Halle',
-      bild: idee('werk'),
-      hin: () => window.GGWB.rundgang(),
-    },
+  // the table on which one leads the routers by hand has its own page in the area „Werkstatt“ since V52
+  const FILME = [
     { name: 'Film: Den Garten planen', satz: 'Von der Wiese bis zum Waldgarten, gut vier Minuten', ...lang('garten') },
     { name: 'Film: Die Werkstatt', satz: 'Jeder Handgriff von heute, und wie es schneller geht', ...lang('werkstatt') },
     { name: 'Film: Genießen', satz: 'Ernten, kochen, ausruhen und ein Abend am Feuer', ...lang('geniessen') },
   ];
+  // V52 (Falko, 27.12.2026, 11:00: „… ich möchte die Werkstatt von oben sehen, und zwar mit offenem Dach … mit Häkchen bestimmen, welche Maschinen aktiviert sind … ähnlich wie jetzt bei GTA 2 oder
+  // bei den Sims, zuschauen zu können“)
+  const V52 = [
+    {
+      name: 'Die Werkstatt von oben',
+      satz: 'Haken setzen, Maschinen umstellen, sofort sehen, was es bringt',
+      bild: idee('oben'),
+      hin: () => window.GGWB.oeffne('einrichten'),
+    },
+    {
+      name: 'Von oben zusehen',
+      satz: 'Ein Brett läuft durch eure Halle, vom Leimen bis zum Paket',
+      bild: idee('zusehen'),
+      hin: () => window.GGWB.oeffne('zusehen'),
+    },
+    {
+      name: 'Fräsplatz von Hand',
+      satz: 'Klemmen, Aufbau, eure Fräsen: mit Zeichnung, Plan und Links',
+      bild: idee('platz'),
+      hin: () => window.GGWB.oeffne('einrichten', 'fraesplatz'),
+    },
+    ...FILME,
+  ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
-  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V50 and its name.
+  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V52 and its name.
   const LISTEN = [
-      { v: 'V50', L: KANN },
-      { v: 'V50', L: V50 },
+      { v: 'V52', L: KANN },
+      { v: 'V52', L: V52 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown

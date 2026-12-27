@@ -196,6 +196,15 @@ export const WSTUECK = (() => {
     WORKS.ansehen(!!ab); // (the tarpaulins too)
     zeigen();
   }
+  // V52: … and the wood under it, rafters, battens, plates: cut out of the building's nets the first time somebody wants to look past them
+  let gebaelk;
+  function balken(ab) {
+    if (!ab && !gebaelk) return;
+    if (gebaelk === undefined)
+      gebaelk = window.WLOESEN.heraus(Bw().root, { kasten: [[-6.4, 2, -41.4, -37, 1.9, 3.4]], stoff: WORKS.T0.bau.holz }, Bw().pivot); // prettier-ignore
+    if (gebaelk) gebaelk.visible = !ab;
+    markDirty(true);
+  }
   // gbau/gb_bestand.js wegSetzen asks this for the workshop (B.nurHaus)
   function haus(weg) {
     const B = Bw();
@@ -344,6 +353,7 @@ export const WSTUECK = (() => {
     grund,
     dach,
     dachAb: () => T.dach,
+    balken,
     haus,
     leihe,
     netze, // v45-aufbau: what the lean-to itself is made of (gg/gg_werkbau.js takes it apart)

@@ -1,0 +1,4 @@
+# natur-v52c: V52, der Nachzügler. (Lauf 52139260353 vom 27.12.2026 prüft die Liste von natur-v52; hier steht nur, was danach noch geändert wurde: der Bereich „Werkstatt“ hat einen sichtbaren
+# Weg zu den anderen Hallen, und der letzte Teil seines Tests geht ihn.)
+natur_werk
+natur_einfuehrung

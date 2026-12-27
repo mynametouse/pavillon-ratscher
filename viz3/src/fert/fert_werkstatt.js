@@ -9,6 +9,7 @@
 //                              (planner type werkschuppen), alt: today's lean-to stays, this far from its place, hof: the yard one works in, garage: [middle x, y, where its gate looks],
 //                              boden: slabs [[x0, x1, y0, y1] …], blick: from where one sees it best (heading), nur: 'a' (no room for the router), lage: { a: with today's machines, b: with the router } }]
 //   FWERKST.STUFEN           [{ id, name, gruppe: 'a' | 'b', lage?, satz }] the equipment, the first stages of FABLAUF and the ideas
+//   FWERKST.mit(W, { bau, lage })   the same workshop with more roofs and places of its own
 //   FWERKST.finde(id)        .stufe(id)        .geht(W, stage) has it room for this equipment        .unterstand(W) today's lean-to where it stands then, or null
 //   FWERKST.seiten(options)  the walls of one hall in its own frame, front to +y        .GARAGE the same of today's garage        .pfosten(options) its posts [x, y]
 //   FWERKST.waende(W)        its walls as thin rectangles, the gates left open        .raeume(W) → { halle, garage, dach … } inner rectangles        .durch(W) its hall opens into the garage
@@ -162,6 +163,8 @@ export const FWERKST = (() => {
   const BY = new Map(LISTE.map(W => [W.id, W])),
     SBY = new Map(STUFEN.map(s => [s.id, s]));
   const W_ = W => (typeof W === 'string' ? BY.get(W) : W);
+  // V52: the ticks of one's own (fert/fert_baukasten.js), as good as a stage; gruppe: with the router or without (gg/gg_werkbereich.js sets it)
+  const EIGEN = { id: 'eigen', name: 'Eigene Auswahl', gruppe: 'a', satz: 'So, wie ihr sie angehakt habt.' };
   // ---------------------------------------------------------------- walls and rooms ----------------------------------------------------------------
   const PS = 0.12; // a post
   // the field its sliding gate fills, along the front (gbau/gb_mehr_werkbau.js: between two posts, a little to the right of the middle)
@@ -243,6 +246,11 @@ export const FWERKST = (() => {
     W = W_(W);
     return (s.lage && W.lage[s.lage]) || W.lage[s.gruppe] || W.lage.a;
   };
+  // V52: the same workshop with more roofs and with places of its own (fert/fert_aufstellen.js): all that takes a workshop takes this one too
+  const mit = (W, { bau = [], lage = null } = {}) => {
+    W = W_(W);
+    return Object.assign({}, W, bau.length && { bau: [...W.bau, ...bau] }, lage && { lage: { a: lage, b: lage, i: lage, p: lage }, nur: null }); // prettier-ignore
+  };
   // from the drawing into the frame of the mill and back (there az says where a front looks, 0: +y)
   function rahmen(M) {
     const a = M[2] * D2R,
@@ -280,6 +288,8 @@ export const FWERKST = (() => {
       const [x, y] = R.rein(p[0], p[1]);
       fest[k] = { x, y, az: n360(p[2] - M[2]) };
     }
+    // (V52: the shelves, the wood, the ladder: no cart waits in them, none is pushed through them – Falko, 27.12.2026: „teilweise überlappen sich … der rollwagen und die maschinen“)
+    for (const m of moebel(W, st, F)) if (m.z < 0.5 && !/^(ofen|schrank)$/.test(m.bei)) sperr.push(klotz(R, M, m.r));
     const E = FHALLE.plan(F, { stufe: st, fest, sperr }),
       Z = [];
     let a = null,
@@ -314,7 +324,14 @@ export const FWERKST = (() => {
     if (!W.alt) {
       for (const [k, key] of Object.entries(HEUTE)) heute[key] = L[k] ? L[k].slice() : null;
       for (const k of FORT) heute[k] = null;
-    } else heute['h:kram'] = null;
+    } else {
+      heute['h:kram'] = null;
+      // (V52: one that is not ticked goes, one that has been moved stands there)
+      const alt = (BY.get(W.id) || W).lage.a;
+      for (const [k, key] of Object.entries(HEUTE))
+        if (!L[k]) heute[key] = null;
+        else if (alt[k] && String(alt[k]) !== String(L[k])) heute[key] = L[k].slice();
+    }
     // (what is given no place stays where it is: the wood behind the hall at the fence)
     for (const k of ['aggregat', 'karre']) if (L[k]) heute['h:ws-' + k] = L[k].slice();
     // every place of the story as things of the planner (the table fert/fert_platz.js, the same the film finds them by)
@@ -327,10 +344,10 @@ export const FWERKST = (() => {
       da.add(f.ort);
       for (const e of E) {
         const q = FPLATZ.da({ x: p[0], y: p[1], az: p[2] }, e);
-        D.push({ typ: e.typ, x: r2(q.x), y: r2(q.y), w: r2(n360(q.az)), o: Object.assign({}, e.o), was: FHALLE.ORT[f.ort].n }); // prettier-ignore
+        D.push({ typ: e.typ, x: r2(q.x), y: r2(q.y), w: r2(n360(q.az)), o: Object.assign({}, e.o), was: FHALLE.ORT[f.ort].n, ort: f.ort }); // prettier-ignore
       }
     }
-    if (L.trocken) D.push({ typ: 'ws-trockenregal', x: L.trocken[0], y: L.trocken[1], w: L.trocken[2], o: { boeden: '12' }, was: 'Trockenregal' }); // prettier-ignore
+    if (L.trocken) D.push({ typ: 'ws-trockenregal', x: L.trocken[0], y: L.trocken[1], w: L.trocken[2], o: { boeden: '12' }, was: 'Trockenregal', ort: 'trocken' }); // prettier-ignore
     return { dinge: D, heute, garage: W.garage, neben: W.neben || NEBEN };
   }
   // v51: the mower and its two cans stand outside at a wall of the cleared garage: where in its own frame (0 … 4, its gate at y 4; garden/garage.js GARAGE.neben)
@@ -347,7 +364,7 @@ export const FWERKST = (() => {
   }
   // ---------------------------------------------------------------- along the walls ----------------------------------------------------------------
   // What a workshop needs beside its machines goes to the walls and under the roof, so that the floor stays free. Each piece takes the free stretch of wall nearest to where it is used:
-  // [thing of the library, breadth, depth, height above the floor, near which place, in which room, what it is for]
+  // [thing of the library, breadth, depth, height above the floor, near which place, in which room, what it is for, turned by]
   const STUECKE = [
     ['holzofen', 0.7, 0.7, 0, 'ofen', '', 'Kleiner Ofen für die kalten Monate, davor Blech am Boden'],
     ['holzkiste', 0.6, 0.45, 0, 'ofen', '', 'Eigene Abschnitte zum Heizen'],
@@ -357,7 +374,8 @@ export const FWERKST = (() => {
     ['werkzeugwand', 1.2, 0.1, 1.15, 'saege', '', 'Zwingen und Spanngurte neben dem Leimtisch'],
     ['regal-faecher', 1.1, 0.4, 0, 'ende', '', 'Kartons, Papier, Pflegesets und Etiketten'],
     ['besen', 0.5, 0.3, 0, 'ende', '', 'Besen und Schaufel'],
-    ['stehleiter', 0.55, 1, 0, 'platten', '', 'Leiter für das Lager unter dem Dach'],
+    // (V52: along the wall – a metre into the room it stood in the way of the cart)
+    ['stehleiter', 1, 0.55, 0, 'platten', '', 'Leiter für das Lager unter dem Dach', 90],
     ['wanduhr', 0.35, 0.08, 2.0, 'ende', '', 'Uhr: Leim, Räuchern und Öl haben ihre Zeiten'],
   ];
   const trifft = (a, b, g = 0) => a[0] < b[1] + g && a[1] > b[0] - g && a[2] < b[3] + g && a[3] > b[2] - g;
@@ -379,9 +397,12 @@ export const FWERKST = (() => {
     return L.filter(w => hypot(w[2] - w[0], w[3] - w[1]) > 0.7);
   }
   // the scenes the story F plays at the place id (none of its own: the film's)
+  const szenenNamen = (id, F) => [...new Set(F.filter(f => f.ort === id).map(f => (f.weg ? f.szene + ':' + f.weg : f.szene)))]; // prettier-ignore
   function szenen(id, F) {
     const O = FHALLE.ORT[id],
-      S = [...new Set(F.filter(f => f.ort === id).map(f => (f.weg ? f.szene + ':' + f.weg : f.szene)))].map(k => O.szenen[k]).filter(Boolean); // prettier-ignore
+      S = szenenNamen(id, F)
+        .map(k => O.szenen[k])
+        .filter(Boolean);
     return S.length ? S : [Object.values(O.szenen)[0]];
   }
   const orteVon = F => [...new Set(F.map(f => f.ort).filter(id => FHALLE.ORT[id]))];
@@ -398,9 +419,15 @@ export const FWERKST = (() => {
       for (const S of szenen(id, F)) {
         for (const r of S.moebel) M.push(lege(r, p, p[2]));
         for (const r of S.frei) frei.push(lege(r, p, p[2]));
+        // (V52: and where its cart waits, at the gluing place the large one for the panels)
+        if (S.wagen) {
+          const [x, y, az] = S.wagen,
+            [hx, hy] = id === 'platten' || id === 'leim' ? [0.4, 0.66] : [0.3, 0.55];
+          frei.push(lege(az % 180 === 90 ? [x - hy, x + hy, y - hx, y + hx] : [x - hx, x + hx, y - hy, y + hy], p, p[2])); // prettier-ignore
+        }
       }
     }
-    for (const k of ['trocken']) if (L[k]) M.push(lege(FUSS[k], L[k], L[k][2]));
+    for (const k of ['trocken', 'schrank', 'ofen']) if (L[k]) M.push(lege(FUSS[k], L[k], L[k][2]));
     // (V50: a machine of today that no board of this story needs stands there all the same)
     for (const k of ['trommel', 'kreis'])
       if (L[k] && !F.some(f => f.ort === k)) for (const r of szenen(k, [])[0].moebel) M.push(lege(r, L[k], L[k][2]));
@@ -411,7 +438,7 @@ export const FWERKST = (() => {
       }
     frei.push(lege([-1.25, 1.25, 0.8, 3.1], W.garage, W.garage[2]));
     const out = [];
-    for (const [d, b, t, z, bei, , text] of STUECKE) {
+    for (const [d, b, t, z, bei, , text, quer = 0] of STUECKE) {
       const p = L[bei];
       if (!p) continue;
       let best = null;
@@ -435,14 +462,32 @@ export const FWERKST = (() => {
           }
         }
       if (!best) continue;
-      out.push({ d, x: r2(best.x), y: r2(best.y), w: best.w, z, r: best.r, text, bei });
+      out.push({ d, x: r2(best.x), y: r2(best.y), w: (best.w + quer) % 360, z, r: best.r, text, bei });
     }
     return out;
+  }
+  // ---------------------------------------------------------------- warm in winter ----------------------------------------------------------------
+  // V52 (Falko, 27.12.2026: „… luftoffen, wodurch die warme Luft des Werkstattofens verfliegen würde“): tight it is since V51 – and how far does the little stove reach? The room it stands in
+  // loses so many watts for every degree: boards of 20 mm 3.1 W/m²K (1 / (0.17 + 0.02 / 0.13)), the bare sheets of the garage 5.9; with 6 cm of mineral wool or wood fibre 0.5. The air
+  // changes once an hour, insulated half as often (assumed). OFEN: what such a stove gives, 6 kW (assumed)
+  const OFEN = 6000;
+  function waerme(W, st) {
+    W = W_(W);
+    const o = lageVon(W, st).ofen;
+    if (!o) return null;
+    const b = W.bau.find(q => (r => o[0] > r[0] && o[0] < r[1] && o[1] > r[2] && o[1] < r[3])(lege([-q.o.w / 2, q.o.w / 2, -q.o.d / 2, q.o.d / 2], q.m, q.w))), // prettier-ignore
+      [w, d, h, u] = b ? [b.o.w, b.o.d, b.o.h, 3.1] : [4, 4, 2.2, 5.9],
+      m2 = 2 * (w + d) * h + w * d,
+      luft = w * d * h * 0.34,
+      wk = m2 * u + luft,
+      wkD = m2 * 0.5 + luft / 2;
+    // (6 cm between the studs, a foil and thin boards before it: 9 to 14 € a square metre, estimated)
+    return { raum: b ? 'Halle' : 'Garage', m2: round(m2), wk: round(wk), grad: round(OFEN / wk), gradD: round(OFEN / wkD), eur: [round((m2 * 9) / 50) * 50, round((m2 * 14) / 50) * 50] }; // prettier-ignore
   }
   // ---------------------------------------------------------------- what a goal takes ----------------------------------------------------------------
   function ziel(minuten, bretter, leute = 2) {
     const h = (minuten * bretter) / 60;
     return { stunden: round(h), tage: ceil(h / 8 / max(1, leute) - 1e-9) };
   }
-  return { LISTE, STUFEN, HEUTE, GARAGE, seiten, pfosten, finde: id => BY.get(id) || null, stufe: id => SBY.get(id) || STUFEN[0], geht, lageVon, unterstand, waende, raeume, umriss, durch, maeher, torFeld, plan, sachen, szenen, moebel, flaechen, ziel, lege }; // prettier-ignore
+  return { LISTE, STUFEN, HEUTE, GARAGE, waerme, seiten, pfosten, mit, finde: id => BY.get(id) || null, stufe: id => (id === 'eigen' ? EIGEN : SBY.get(id) || STUFEN[0]), geht, lageVon, unterstand, waende, raeume, umriss, durch, maeher, torFeld, plan, sachen, szenen, szenenNamen, moebel, flaechen, ziel, lege }; // prettier-ignore
 })();

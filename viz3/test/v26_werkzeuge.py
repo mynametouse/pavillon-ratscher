@@ -1,5 +1,5 @@
 # v26-praxis: ten tools instead of twenty (gg/gg_ordnung.js WERKZEUG and REITER, gg/gg_reiter.js) on a laptop, 1280 × 631, with the real mouse:
-#   the window „Werkzeuge“ shows ten names in three columns, the parts of a tool under it, nothing cut off · every tool with parts: its name opens the part shown last, a click on
+#   the window „Werkzeuge“ shows nine names in three columns, the parts of a tool under it, nothing cut off · every tool with parts: its name opens the part shown last, a click on
 #   a tab changes to the neighbour, one window at a time, the same head and × , the same place and size · Esc closes · every name of before still leads there (GG.tue) · the search
 #   finds the words of before · „Heute“ and the key V · „Arbeiten“: a month by a click · „Plan & Listen“ leads to „Gartenjahr“ and has no calendar of its own.
 # What needs no page is tested without one: viz3/test/unit/v26_werkzeuge.test.mjs. That no window lies on another: natur_menue:fenster.
@@ -14,7 +14,7 @@ OUT = lib.out('v26_werkzeuge')
 ck = lib.Checks('v26_werkzeuge')
 W, H = 1280, 631
 EL = {'entwurf': 'ggreiter', 'vorher': 'ggreiter', 'luftbild': 'ggluft', 'gaeste': 'gggaeste', 'sonne': 'ggsonne', 'zonen': 'ggreiter', 'pfade': 'ggpfade', 'bluete': 'ggbluete', 'arbeiten': 'ggarbeiten',
-      'ernte': 'ggernte', 'wochenende': 'ggwochenende', 'projekte': 'ggproj', 'tagebuch': 'ggtb', 'pflege': 'ggpflege', 'versorgung': 'ggvs', 'fertigung': 'ggfertigung', 'jahre': 'ggjahre',
+      'ernte': 'ggernte', 'wochenende': 'ggwochenende', 'projekte': 'ggproj', 'tagebuch': 'ggtb', 'pflege': 'ggpflege', 'versorgung': 'ggvs', 'fertigung': 'ggwb', 'jahre': 'ggjahre',
       'miteinander': 'ggwaldgarten', 'essen': 'ggwaldgarten', 'tiere': 'ggwaldgarten', 'aufbau': 'ggwaldgarten'}  # (v27-fenster: „Waldgarten“, one window for its four tabs)
 # the head of every window that can be seen: its name, its tabs, its ×, where the window stands; what sticks out of the head
 KOPF = """(() => { const L = []; for (const id of %s) { const e = document.getElementById(id); if (!e || e.hidden || !e.getClientRects().length) continue;
@@ -79,7 +79,7 @@ with lib.browser() as b:
           return { namen: Z.map(z => z.querySelector('b').textContent), spalten: [...e.querySelectorAll('.gg-wz h5')].map(h => h.textContent), teile: T.map(t => t.textContent), wo: [r.left, r.top, r.right, r.bottom].map(Math.round), rollt: e.scrollHeight > e.clientHeight + 1,
             raus: [...Z, ...T].filter(q => R(q).right > r.right || R(q).bottom > r.bottom || q.scrollWidth > q.clientWidth + 1).map(q => q.textContent), hoch: T.map(t => Math.round(R(t).height)) }; })()""")
         bild('01_werkzeuge')
-        ck('ten names in three columns, the parts below their tool, nothing cut off and nothing to roll', len(w['namen']) == 10 and len(set(w['namen'])) == 10 and w['spalten'] == ['Ansehen', 'Prüfen', 'Machen'] and len(w['teile']) == 23
+        ck('nine names in three columns (V52: the workshop has its door at the top), the parts below their tool, nothing cut off and nothing to roll', len(w['namen']) == 9 and len(set(w['namen'])) == 9 and 'Werkstatt' not in w['namen'] and w['spalten'] == ['Ansehen', 'Prüfen', 'Machen'] and len(w['teile']) == 23
            and not w['raus'] and not w['rollt'] and w['wo'][3] < H - 60, json.dumps(w, ensure_ascii=False)[:700])
         pg.keyboard.press('Escape'); ruhe(2)
 
@@ -107,12 +107,10 @@ with lib.browser() as b:
             n = 0
             while n < 4 and J(KOPF): pg.keyboard.press('Escape'); n += 1; lande()
             if J(KOPF) or n > 2 or E("!!HUD.open"): rot.append([g, 'Esc', n]); E("HUD.setMenu && HUD.setMenu(false)")
-        # the tools of one window: the same head without tabs (v27-fenster: „Jahre“ belongs to „Zeitraffer“ now and is opened above by that name)
-        for t in ('fertigung',):
-            frei(); menue(); pg.click(f'#ggpop [data-w="{t}"], #ggpop [data-knopf="{t}"]'); lande(); K = J(KOPF)
-            if [k['id'] for k in K] != [EL[t]] or K[0]['name'] != J(f"GGORD.WERKZEUG['{t}'].name"): rot.append([t, 'shows', K]); continue
-            koepfe.append(K[0]); bild(f'1_{t}'); pg.keyboard.press('Escape'); lande()
-            if J(KOPF): rot.append([t, 'Esc'])
+        # V52 (Falko, 27.12.2026: „Dann habe ich aber auch nochmal bei Werkzeuge, wo diese ganzen anderen Modi stehen … das ist ziemlich durcheinander“): the workshop has one door, at the
+        # top beside „Garten“; the search still finds it by the words of before
+        frei(); menue(); n = E("document.querySelectorAll('#ggpop [data-w=\"fertigung\"], #ggpop [data-gruppe=\"fertigung\"]').length"); such = J("GG.funktionen().filter(f => /stirnholzbretter/.test(f.such || '')).map(f => f.name)"); pg.keyboard.press('Escape'); lande()
+        if n or such != ['Werkstatt']: rot.append(['fertigung', n, such])
         ck('a click on the name opens a tool, on a tab its neighbour; one window at a time, the tab marked, Esc closes', not rot, json.dumps(rot, ensure_ascii=False)[:900])
         for g, s in stellen.items(): print('places', g, json.dumps(s), flush=True)
         schief = [[k['id'], k.get('raus'), k.get('zeilen'), k.get('schrift')] for k in koepfe if k['id'] != 'ggtb' and (not k.get('x') or k.get('raus') or k.get('zeilen', 0) > 60 or k.get('schrift') != '16px')]
@@ -141,7 +139,7 @@ with lib.browser() as b:
         for i in ('rundgang', 'vorher', 'jahre', 'bluete', 'verweilen', 'musik', 'gaeste', 'messen', 'zonen', 'sonne', 'pfade', 'luftbild', 'projekte', 'wochenende', 'versorgung', 'pflege', 'ernte', 'fertigung', 'tagebuch', 'miteinander', 'essen', 'tiere', 'aufbau'):
             E(f"GG.tue('{i}')"); lande()
             if not E(f"GG.werkzeugAn('{i}')"): weg.append(i)
-            frei()
+            E("GGWB.an && GGWB.zu(); 0"); frei()
         ck('every name of before still leads there', not weg, json.dumps(weg))
 
         # ---- „Heute“: one click, the key V, the panel says where one is

@@ -21,7 +21,6 @@ import { GGFBRETT } from './gg_fertigung_brett.js';
 import { GGFWEG } from './gg_fertigung_weg.js';
 import { GGFBLOCK } from './gg_fertigung_block.js';
 import { GGFLAUF } from './gg_fertigung_lauf.js';
-import { GGFVOR } from './gg_fertigung_vorschlag.js';
 import { GGORD } from './gg_ordnung.js';
 export const GGFERTIGUNG = (() => {
   const K = GGFKETTE,
@@ -47,7 +46,10 @@ export const GGFERTIGUNG = (() => {
     if (U.an) zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
-    return imBild(it, () => FBLENDE(() => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B, mass: K.Z.messen }, o))));
+    const los = () => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B, mass: K.Z.messen }, o));
+    // (V52: seen from above the picture stays the same one)
+    if (o.oben) return los();
+    return imBild(it, () => FBLENDE(los));
   }
   function stelle(o = {}) {
     const id = GGFPLATZ.fraese(),
@@ -86,6 +88,7 @@ export const GGFERTIGUNG = (() => {
                 zahlen: K.Z.zahlen,
                 tempo: K.Z.tempo,
                 gut: K.Z.gut || 1,
+                neben: !K.E().zusehen, // (V52: at the router one works on meanwhile, unless one wants to watch)
                 fraese,
                 stelle,
                 steht: () => !!meine('fert-fraese'),
@@ -143,7 +146,7 @@ export const GGFERTIGUNG = (() => {
     e.className = 'gg-fenster';
     e.dataset.platz = 'links';
     e.hidden = true;
-    e.setAttribute('aria-label', 'Fertigung');
+    e.setAttribute('aria-label', 'Werkstatt: alle Zahlen');
     ((bib && bib.parentNode) || ($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(e);
     e.addEventListener('click', ev => {
       const b = ev.target.closest('[data-akt]'),
@@ -154,8 +157,8 @@ export const GGFERTIGUNG = (() => {
       if (akt === 'block') return void block();
       if (akt === 'seh') return void block(K.seh(b.dataset.seh)); // (a step of the staircase, right where one sees it: gg/gg_fertigung_treppe.js)
       if (akt === 'messblatt') return void GGFBRETT.seite(FMESSEN.blatt(K.E()));
+      if (akt === 'werkstatt') return void ((her = ''), zeige(false), window.GGWB.oeffne('einrichten'));
       if (akt === 'einrichten') return void einrichten();
-      if (akt === 'vorschlaege') return void GGFVOR.zeige(true);
       if (akt === 'folgen') return void folgen();
       if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
       if (GGFLAUF.klick(ev, neu) || GGFBRETT.klick(ev) || K.klick(ev)) neu();
@@ -195,13 +198,9 @@ export const GGFERTIGUNG = (() => {
             k
           )
         );
-    e.innerHTML = `${GGORD.kopf('fertigung', 'data-akt="zu"')}
+    e.innerHTML = `${GGORD.kopf('fertigung', 'data-akt="zu"', '', 'Alle Zahlen')}
 <div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true, fraese: !!meine('fert-fraese'), lauf: GGFLAUF.falte })}</div>`;
-    // V42: where one chooses the stage one sees all five side by side
-    e.querySelector('.ff-stufen').insertAdjacentHTML(
-      'afterend',
-      '<button type="button" class="ff-link fv-auf" data-akt="vorschlaege">Fünf Werkstätten vergleichen: Grundriss, Dach und Kosten</button>'
-    );
+    // (V42 had a second choice of workshops here, V25 an „Einrichten“ of its own: since V52 both are at one place only, gg/gg_werkbereich.js)
     e.querySelector('.gg-inhalt').scrollTop = y;
     GGFBRETT.an(U.an && !!e.querySelector('.ffb'));
     if (wer) {
@@ -229,7 +228,11 @@ export const GGFERTIGUNG = (() => {
     };
     wartet = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(tu, { timeout: 4000 }) : tu()), 500);
   }
-  function zeige(v = !U.an) {
+  // (from the area „Werkstatt“ one gets here, and back there: the way back stands at the top)
+  let her = '';
+  function zeige(v = !U.an, von = '') {
+    const zurueck = !v && U.an && her;
+    her = v ? von : '';
     U.an = !!v;
     neu();
     U.el.hidden = !U.an;
@@ -244,11 +247,12 @@ export const GGFERTIGUNG = (() => {
     vorbau();
     const R = rahmen();
     if (R && R.neu) R.neu();
+    if (zurueck && window.GGWB && !window.GGWB.an) window.GGWB.oeffne(zurueck);
   }
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;
     if (GG.werkzeug)
-      GG.werkzeug({ id: 'fertigung', name: 'Fertigung', order: 40, an: () => U.an, schalte: v => zeige(v) });
+      GG.werkzeug({ id: 'fertigung', name: 'Werkstatt', order: 40, an: () => window.GGWB.an, schalte: v => (v ? window.GGWB.oeffne() : window.GGWB.zu()) }); // prettier-ignore
     if (GG.taste) {
       GG.taste('escape', () => (GGFRAESE.zu(), true), { wenn: () => GGFRAESE.S.an, fenster: 'ggfraese' });
       GG.taste('escape', () => (GGFWEG.zu(), true), { wenn: () => GGFWEG.S.an, fenster: 'ggfweg' });
@@ -258,7 +262,7 @@ export const GGFERTIGUNG = (() => {
     if (GG.melde) {
       GG.melde({
         id: 'ggfertigung',
-        name: 'Fertigung',
+        name: 'Alle Zahlen',
         platz: 'links',
         el: () => U.el,
         offen: () => U.an,
@@ -314,12 +318,12 @@ export const GGFERTIGUNG = (() => {
     id: 'fertigung',
     r: 2.6,
     prio: -0.4,
-    label: () => (v => (v ? (v.id ? 'Der Fräse zusehen' : 'Fertigung planen: Bretter fast von selbst') : null))(vor()),
+    label: () => (v => (v ? (v.id ? 'Der Fräse zusehen' : 'Werkstatt einrichten und zusehen') : null))(vor()),
     pos: () => (v => (v ? [v.x, v.y, P.feet + 1.1] : [0, 0, -99]))(vor()),
     run: () => {
       const v = vor();
       if (v && v.id) fraese();
-      else zeige(true);
+      else window.GGWB.oeffne();
     },
   });
   KERN.on('gbau:modus', () => {

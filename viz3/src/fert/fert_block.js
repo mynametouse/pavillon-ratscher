@@ -372,6 +372,14 @@ export const FBLOCK = (() => {
     for (const [i, s] of S.entries()) {
       bringe(o.ort(s), s, i - 1, s.kap);
       s.ort = ort;
+      // V52 (Falko, 27.12.2026: „teilweise überlappen sich … der rollwagen und die maschinen“): where the lift table brings the block, there is no room for the trolley before the rails yet:
+      // it waits in its corner and is fetched when the block stands
+      const w = i && S[i - 1].szene === 'hubtisch' && s.szene !== 'hubtisch' && o.wagen && o.wagen();
+      if (w) {
+        const q = { kap: s.kap, id: 'fahrt-' + ++nr, d: 0, min: 0.3, text: 'Den Rollwagen an die Säge holen', tun: 'Bis der Block stand, wäre er im Weg gewesen. Gleich kommen die Rohlinge darauf.', fahrt: Object.assign({ was: 'bretter', zu: 'roh', n: 0, a: 'park:bretter', b: 'saege' }, w), ort }; // prettier-ignore
+        T.push(q);
+        R.push(q);
+      }
       R.push(s);
       if (i === halt) {
         bringe('fraese', null, i, 'fraesen');

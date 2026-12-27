@@ -120,14 +120,15 @@ with lib.browser() as b:
     ck('all drafts taken: it still works, and what was tried goes', voll == 8 and n == len(a['items']) + 1 and z['items'] == a['items'] and z['cur'] == a['cur'], json.dumps([voll, n, z['cur'], len(z['items'])]))
     E("for (const k of GBAU.ALLE) if (k !== GBAU.state.entw.cur) GBAU.draftClear(k); GG.neu(); 0"); steps(6)
 
-    # ---- the workshop: chosen, its plan, seen being built; only lent ----
+    # ---- the workshop: chosen, furnished from above, where one watches; only lent ----
     E("GGEIN.zu(); GGEIN.lerne('werkstatt'); 0"); lauf(ruhe, 5); da = []
-    for i in range(3):
+    for i in range(5):
         da.append(schritt()); E("GGEIN.vormachen(); 0"); echt(f"GGEIN.S.i > {i}")
-    da.append(schritt()); ck('area, choice and plan go through', da == ['bereich', 'wahl', 'plan', 'aufbau'] and J("GGWB.S.id") == 'giebel', json.dumps(da)); steps(6); bild('hallenplan')
-    E("GGEIN.vormachen(); 0"); ok = echt("GGWBAU.an"); lauf('false', 0.6); t = E("document.querySelector('#ggein footer').innerText"); ck('the building is seen, one goes on when one likes', ok and 'Weiter' in t and schritt() == 'aufbau', t); bild('aufbau')
-    klick('#ggein [data-ge="weiter"]'); echt("GGWB.S.E && !GGWB.S.baut && !GGWBAU.an"); ck('the film of the building is over then', not J("GGWBAU.an") and schritt() == 'arbeiten', str(schritt()))
-    E("GGEIN.vormachen(); 0"); lauf("!GGEIN.S.tut", 10); klick('#ggein [data-ge="weiter"]'); steps(3); ck('the last word: only lent', schritt() == 'ende' and 'geliehen' in satz(), satz()[:80])
+        if i == 3: steps(6); bild('haken')
+    # (V52: from above into the real hall, a tick, a machine moved)
+    da.append(schritt()); ck('area, choice, from above, a tick and a machine moved go through', da == ['bereich', 'wahl', 'einrichten', 'haken', 'umstellen', 'zusehen'] and J("GGWB.S.id") == 'giebel', json.dumps(da)); steps(6); bild('umstellen')
+    r = J("({ st: GGWB.S.st, an: GGWB.S.E.an.includes('walze'), hand: Object.keys(GGWB.merk.hand.giebel || {}), blick: GGWB.S.blick })"); ck('… the roller is ticked, the machine stands somewhere else, one still looks in from above', r['st'] == 'eigen' and r['an'] and len(r['hand']) == 1 and r['blick'] == 'oben', json.dumps(r))
+    E("GGEIN.vormachen(); 0"); lauf("!GGEIN.S.tut", 10); ck('the page that shows a board being made', J("GGWB.S.schritt") == 'zusehen' and schritt() == 'zusehen'); klick('#ggein [data-ge="weiter"]'); steps(3); ck('the last word: only lent', schritt() == 'ende' and 'geliehen' in satz(), satz()[:80])
     klick('#ggein [data-ge="werkzu"]'); lauf("!GGWB.S.an", 10); lauf(ruhe, 6); steps(10); z = stand(); ck('closed: the garden is as it was', z['items'] == vor['items'] and z['cur'] == vor['cur'], json.dumps(z)[:200])
 
     # ---- enjoying it: the card stays where everything else is gone ----
