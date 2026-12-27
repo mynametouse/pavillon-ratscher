@@ -4,7 +4,9 @@
 //     funktionGeschaetzt)
 //   PASSEND.aufBoden(haus, hoehe) → the same house, its heights counted from the ground in its middle instead of the lowest ground along its walls
 //   PASSEND.amHang(mauer, hoehe) → a wall that holds a slope, no higher than the ground it holds; any other wall as it was
+//   PASSEND.amWasser(mauer, waters) → a wall around a basin, as high as its rim is; any other as it was
 // hoehe(x, y): the ground of the packet, GRUND.hoehe(paket)
+import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
 import { HAEUSER } from './haeuser.js';
 import { MISCH } from './misch.js';
@@ -143,5 +145,13 @@ export const PASSEND = (() => {
     return { ...d, art: 'stuetzmauer', hoehe: r2(grenzen(mitte(hoch) + UEBERSTAND, 0.25, 12)), hoeheGeschaetzt: true };
   }
 
-  return { haus, aufBoden, amHang };
+  // the wall that runs around a basin: its rim, as high as one sits on it. wasser: the waters of the place
+  function amWasser(d, wasser) {
+    if (d.typ !== 'mauer' || !d.linie || !d.hoeheGeschaetzt) return d;
+    const am = p => wasser.some(w => w.umriss && Math.abs(GBFORM.abstand(w.umriss, p[0], p[1])) < 1.2),
+      P = d.linie.flatMap((a, i) => (i ? [a, [0, 1].map(k => (a[k] + d.linie[i - 1][k]) / 2)] : [a]));
+    return P.filter(am).length > 0.8 * P.length ? { ...d, hoehe: 0.45 } : d;
+  }
+
+  return { haus, aufBoden, amHang, amWasser };
 })();

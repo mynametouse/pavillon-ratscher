@@ -22,8 +22,8 @@ export const MUSTER = (() => {
       dach = [],
       // the height of the roof over the edge of the house, for the walls
       rand = { hinten: [], vorn: [], links: [], rechts: [] };
-    if (art === 'flach') dach.push([p(-A, -B, first), p(A, -B, first), p(A, B, first), p(-A, B, first)]);
-    else if (art === 'pult') dach.push([p(-A, -B, first), p(A, -B, first), p(A, B, traufe), p(-A, B, traufe)]);
+    if (art === 'flach') dach.push([p(-A, B, first), p(A, B, first), p(A, -B, first), p(-A, -B, first)]);
+    else if (art === 'pult') dach.push([p(-A, B, traufe), p(A, B, traufe), p(A, -B, first), p(-A, -B, first)]);
     else if (art === 'sattel') {
       dach.push([p(-A, B, traufe), p(A, B, traufe), p(A, 0, first), p(-A, 0, first)]);
       dach.push([p(A, -B, traufe), p(-A, -B, traufe), p(-A, 0, first), p(A, 0, first)]);
