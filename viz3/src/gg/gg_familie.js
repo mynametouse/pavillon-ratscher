@@ -159,7 +159,7 @@ export const GGFAM = (() => {
       'Wegeleuchte',
       'dinge/licht',
       'Wenig Licht, dort wo man geht',
-      'wegleuchten leuchtkugeln leuchtgraeser bodenstrahler fackeln lichterbogen stammlampe',
+      'wegleuchten leuchtkugeln leuchtgraeser bodenstrahler baustrahler fackeln lichterbogen stammlampe',
     ],
     [
       'kerzen',
@@ -173,7 +173,7 @@ export const GGFAM = (() => {
       'Lampe',
       'dinge/licht',
       'Für drinnen: an der Decke, am Tisch, an der Wand',
-      'haengelampe papierlampe korblampe glaslampe stehlampe tischlampe wandlampe wandleuchte werkstattlampe saunalampe',
+      'haengelampe papierlampe korblampe glaslampe stehlampe tischlampe wandlampe wandleuchte ledleiste werkstattlampe saunalampe',
     ],
     // ---------------------------------------------------------------- fire and kitchen ----------------------------------------------------------------
     [
@@ -591,9 +591,9 @@ export const GGFAM = (() => {
       'pflanztisch=Zum Pflanzen|schreibtisch=Zum Schreiben|wandklapptisch=Klappbar',
       'lichterkette-frei:birnen=Birnen|lichterkette-frei:punkte=Feine Punkte|lichterkette-frei:lampions=Lampions|lichterkette-frei:laternen=Laternen|lichterkette-frei:baum=Im Baum|lichterkette-frei:laub=Mit Rosen|lichterkette-pfosten=An Pfosten|lichterkette=Zwei Bögen',
       'laterne=Holz|sturmlaterne=Sturmlaterne|laternen-gruppe=Drei Stück|laterne-haken=Am Haken|wandlaterne=An der Wand|petroleumlampe=Petroleum|sz-rotlicht=Rotes Licht',
-      'wegleuchten=Drei Stück|leuchtkugeln=Kugeln|leuchtgraeser=Gräser|bodenstrahler=Strahler|fackeln=Fackeln|lichterbogen=Weidenbogen|stammlampe=Aus dem Stamm',
+      'wegleuchten=Drei Stück|leuchtkugeln=Kugeln|leuchtgraeser=Gräser|bodenstrahler=Strahler|baustrahler=Baustrahler|fackeln=Fackeln|lichterbogen=Weidenbogen|stammlampe=Aus dem Stamm',
       'glaeser-licht=Einmachgläser|kerze=Im Leuchter|windlichter=Drei im Glas|kerzenkranz=Kranz|lichterglas=Lichterglas|wasserschale=Schwimmend',
-      'papierlampe=Papier|korblampe=Korb|glaslampe=Glas|wandlampe=Mit Gelenkarm|wandleuchte=An der Wand|werkstattlampe=Werkstatt|saunalampe=Sauna',
+      'papierlampe=Papier|korblampe=Korb|glaslampe=Glas|wandlampe=Mit Gelenkarm|wandleuchte=An der Wand|ledleiste=LED-Leiste|werkstattlampe=Werkstatt|saunalampe=Sauna',
       'feuerstelle=Steinring|feuerschale=Schale|feuerkorb=Korb|lagerfeuer=Lagerfeuer|schwedenfeuer=Schwedenfeuer|kesselfeuer=Mit Kessel',
       'grill=Klinker|d/grill=Kugelgrill|steingrill=Naturstein',
       'hirnkueche=Gerade|hirnkueche-ecke=Über Eck|hirnkueche-bogen=Im Bogen|kuechenmodul=Ein Modul',

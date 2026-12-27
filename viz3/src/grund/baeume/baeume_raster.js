@@ -5,23 +5,37 @@
 //   RASTER.streuung(a, w, h, r)         standard deviation in the same window
 //   RASTER.halb(a, w, h) → { a, w, h }  half as many pixels each way
 //   RASTER.wert(a, w, h, x, y)          between four pixels, outside: the rim
+//   RASTER.versetzt(a, w, h, dx, dy)    the whole field seen (dx, dy) pixels further, as wert() would for each
 //   RASTER.anteil(a, q)                 the value a share q of the field lies below (from every n-th pixel)
 //   RASTER.flecken(maske, w, h) → { nr: Int32Array, n, groesse }   connected areas (four neighbours), numbered from 1
 export const RASTER = (() => {
-  // a running mean along the rows, then along the columns
+  // a running mean along the rows, then along the columns (aus may be a itself; the rims have fewer to average)
+  let ZW = new Float32Array(0);
   function mittel(a, w, h, r, aus) {
-    if (r < 1) return aus ? (aus.set(a), aus) : Float32Array.from(a);
-    const t = new Float32Array(w * h),
-      o = aus || new Float32Array(w * h);
+    if (r < 1) return aus ? (aus !== a && aus.set(a), aus) : Float32Array.from(a);
+    if (ZW.length < w * h) ZW = new Float32Array(w * h);
+    const t = ZW,
+      o = aus || new Float32Array(w * h),
+      teil = 1 / (2 * r + 1),
+      l = Math.min(w, r + 1),
+      g = Math.max(l, w - r);
     for (let j = 0; j < h; j++) {
       const z = j * w;
       let s = 0,
-        n = 0;
-      for (let i = 0; i < Math.min(r, w); i++) ((s += a[z + i]), n++);
-      for (let i = 0; i < w; i++) {
+        n = 0,
+        i = 0;
+      for (; i < Math.min(r, w); i++) ((s += a[z + i]), n++);
+      for (i = 0; i < l; i++) {
         if (i + r < w) ((s += a[z + i + r]), n++);
-        if (i - r - 1 >= 0) ((s -= a[z + i - r - 1]), n--);
         t[z + i] = s / n;
+      }
+      for (; i < g; i++) {
+        s += a[z + i + r] - a[z + i - r - 1];
+        t[z + i] = s * teil;
+      }
+      for (; i < w; i++) {
+        s -= a[z + i - r - 1];
+        t[z + i] = s / --n;
       }
     }
     const S = new Float64Array(w);
@@ -31,14 +45,23 @@ export const RASTER = (() => {
       for (let i = 0; i < w; i++) S[i] += t[j * w + i];
     }
     for (let j = 0; j < h; j++) {
-      const z = j * w;
+      const z = j * w,
+        q = (j + r) * w,
+        p = (j - r - 1) * w;
+      if (j + r < h && p >= 0) {
+        for (let i = 0; i < w; i++) {
+          S[i] += t[q + i] - t[p + i];
+          o[z + i] = S[i] * teil;
+        }
+        continue;
+      }
       if (j + r < h) {
         n++;
-        for (let i = 0, q = (j + r) * w; i < w; i++) S[i] += t[q + i];
+        for (let i = 0; i < w; i++) S[i] += t[q + i];
       }
-      if (j - r - 1 >= 0) {
+      if (p >= 0) {
         n--;
-        for (let i = 0, q = (j - r - 1) * w; i < w; i++) S[i] -= t[q + i];
+        for (let i = 0; i < w; i++) S[i] -= t[p + i];
       }
       for (let i = 0; i < w; i++) o[z + i] = S[i] / n;
     }
@@ -64,8 +87,8 @@ export const RASTER = (() => {
     if (u % 2 === 0) u--;
     u = Math.max(1, u);
     const m = Math.round((soll - 3 * u * u - 12 * u - 9) / (-4 * u - 4));
-    let o = a;
-    for (let i = 0; i < 3; i++) o = mittel(o, w, h, ((i < m ? u : u + 2) - 1) / 2);
+    const o = new Float32Array(w * h);
+    for (let i = 0; i < 3; i++) mittel(i ? o : a, w, h, ((i < m ? u : u + 2) - 1) / 2, o);
     return o;
   }
   function streuung(a, w, h, r) {
@@ -96,6 +119,27 @@ export const RASTER = (() => {
       v = y - j,
       k = j * w + i;
     return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + w] * (1 - u) + a[k + w + 1] * u) * v;
+  }
+  function versetzt(a, w, h, dx, dy) {
+    const o = new Float32Array(w * h),
+      ix = Math.floor(dx),
+      iy = Math.floor(dy),
+      u = dx - ix,
+      v = dy - iy,
+      in_ = (k, n) => (k < 0 ? 0 : k > n - 1 ? n - 1 : k),
+      A = new Int32Array(w),
+      B = new Int32Array(w),
+      p = (1 - u) * (1 - v),
+      q = u * (1 - v),
+      r = (1 - u) * v,
+      s = u * v;
+    for (let i = 0; i < w; i++) ((A[i] = in_(i + ix, w)), (B[i] = in_(i + ix + 1, w)));
+    for (let j = 0, k = 0; j < h; j++) {
+      const y = in_(j + iy, h) * w,
+        z = in_(j + iy + 1, h) * w;
+      for (let i = 0; i < w; i++, k++) o[k] = a[y + A[i]] * p + a[y + B[i]] * q + a[z + A[i]] * r + a[z + B[i]] * s;
+    }
+    return o;
   }
   function anteil(a, q, maske) {
     const n = Math.max(1, Math.floor(a.length / 20000)),
@@ -128,5 +172,5 @@ export const RASTER = (() => {
     }
     return { nr, n, groesse };
   }
-  return { mittel, weich, streuung, halb, wert, anteil, flecken };
+  return { mittel, weich, streuung, halb, wert, versetzt, anteil, flecken };
 })();

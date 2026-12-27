@@ -12,6 +12,7 @@
 // 'abbruch') does.
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
+import { T } from '../grund_text.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { MVT } from './mvt.js';
 export const BASEMAP = (() => {
@@ -587,7 +588,7 @@ export const BASEMAP = (() => {
     for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) K.push({ X, Y });
     let fertig = 0,
       fehlt = 0;
-    const sag = () => meldung('Ich hole die amtliche Karte …', fertig / K.length);
+    const sag = () => meldung(T('Ich hole die amtliche Karte …'), fertig / K.length);
     sag();
     await Promise.all(
       K.map(async k => {
@@ -603,12 +604,13 @@ export const BASEMAP = (() => {
       })
     );
     const da = K.filter(k => k.ebenen),
-      selbst = 'Wege, Hecken und Zäune kannst du selbst einzeichnen.',
       hinweise = [];
-    if (fehlt === K.length) hinweise.push(`Die amtliche Karte ist gerade nicht erreichbar. ${selbst}`);
+    if (fehlt === K.length)
+      hinweise.push(T('Die amtliche Karte ist gerade nicht erreichbar. Wege, Hecken und Zäune kannst du selbst einzeichnen.')); // prettier-ignore
     else if (fehlt)
-      hinweise.push('Ein Teil der amtlichen Karte fehlt gerade. Was dort liegt, kannst du selbst einzeichnen.');
-    else if (!da.length) hinweise.push(`Für diesen Ort gibt es keine amtliche Karte. ${selbst}`);
+      hinweise.push(T('Ein Teil der amtlichen Karte fehlt gerade. Was dort liegt, kannst du selbst einzeichnen.'));
+    else if (!da.length)
+      hinweise.push(T('Für diesen Ort gibt es keine amtliche Karte. Wege, Hecken und Zäune kannst du selbst einzeichnen.')); // prettier-ignore
     return {
       ...lies(ort, R, da),
       quelle: {
