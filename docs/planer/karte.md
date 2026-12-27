@@ -51,7 +51,8 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 | ST | **kein Bild** | – | – | ja | keine Antwort |
 
 - „Keine Antwort“: 25 s ohne Reaktion. Diese Dienste sperren offenbar Rechenzentren; zu Hause antworten sie.
-- Sachsen-Anhalt schickt statt des Bildes einen Text. Seitdem fragt der Planer den Dienst selbst (`auskunft.js`). Ob das reicht, zeigt nur ein Aufruf von zu Hause: `…/planer/probe/karte.html?nur=ST` druckt `antwort` und `anders`.
+- Sachsen-Anhalt antwortet auch zu Hause mit 200, aber ohne Bild und ohne lesbaren Text (27.12.2026, 23:06 Uhr UTC). Von GitHub und vom Chat-Rechner trennt der Dienst die Verbindung, prüfen lässt er sich also nur beim Menschen.
+- Darum probiert `LUFTBILD.finde` bei jedem Dienst, der kein Bild schickt, der Reihe nach: wie bisher, als PNG (so fragt die Luftbildliste der OSM-Editoren diesen Dienst), so wie seine Beschreibung sagt (`auskunft.js`), dann dasselbe an der zweiten Adresse (`auch:`, hier der INSPIRE-Dienst des Landes, dl-de/by-2-0, Vermerk „LVermGeo LSA“). Ein einfarbiges Bild zählt nicht. Hilft nichts, bleibt die Karte mit dem Satz „antwortet gerade nicht“. `…/planer/probe/karte.html?nur=ST` druckt unter `wege`, was jeder Versuch gebracht hat.
 - Hessen: `robots.txt` schließt automatische Abrufe aus, deshalb fragt kein Test dort. Im Browser des Nutzers wird der Dienst ganz normal benutzt.
 - Flächen aus den Diensten weichen im Mittel 0,1 bis 0,3 % von der amtlichen ab (einzelne Orte bis 3 %).
 - Grundkarte: basemap.de (BKG, CC BY 4.0), bis Zoom 19, erst y, dann x. Sie liegt unter jedem Luftbild und bleibt, wenn eines ausfällt.
@@ -76,4 +77,4 @@ Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und vo
 
 ## Offen
 
-Luftbild von Sachsen-Anhalt (wartet auf einen Aufruf von zu Hause) · Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · 3D-Gras jenseits der Grenze nach dem Foto (Straße, Dach, Wiese).
+Luftbild von Sachsen-Anhalt (kommt es jetzt? wartet auf einen Aufruf von zu Hause) · Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · 3D-Gras jenseits der Grenze nach dem Foto (Straße, Dach, Wiese).
