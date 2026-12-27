@@ -1,0 +1,521 @@
+// The three invented properties of the general garden planner (viz3/planer/beispiele/*.json): flat, on a slope, L-shaped. Nobody lives there: the gardens are made up, only their
+// coordinates lie in public parks, so that sun and climate fit.   node tools/planer/beispiele.mjs
+import fs from "node:fs";
+import { GRUND } from "../../viz3/src/grund/grund_schema.js";
+const ZIEL = new URL("../../viz3/planer/beispiele/", import.meta.url);
+const gitter = (x0, y0, schritt, nx, ny, h) => {
+  const z = [];
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++)
+      z.push(Math.round(h(x0 + i * schritt, y0 + j * schritt) * 100));
+  return { x0, y0, schritt, nx, ny, z };
+};
+const kasten = (x, y, w, d, az = 0) => {
+  const a = (-az * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  return [
+    [-w / 2, -d / 2],
+    [w / 2, -d / 2],
+    [w / 2, d / 2],
+    [-w / 2, d / 2],
+  ].map((p) => [
+    GRUND.r2(x + p[0] * c - p[1] * s),
+    GRUND.r2(y + p[0] * s + p[1] * c),
+  ]);
+};
+const ERFUNDEN = [
+  {
+    was: "Grundstück, Häuser, Bäume",
+    von: "erfunden für Tests",
+    lizenz: "frei",
+    stand: "2026-12-27",
+    link: "",
+  },
+];
+const haus = (id, o) => ({ id, typ: "haus", dach: "sattel", sicher: 1, ...o });
+const baum = (id, x, y, krone, hoehe, art) => ({
+  id,
+  typ: "baum",
+  x,
+  y,
+  krone,
+  hoehe,
+  art,
+});
+
+// 1. flat land: a plot of 24 × 40 m behind a house in a row of houses
+const ebenH = (x, y) => 0.05 * Math.sin(x / 19) + 0.04 * Math.cos(y / 23);
+const eben = {
+  v: 1,
+  id: "beispiel-eben",
+  name: "Garten auf ebenem Land",
+  ort: {
+    lat: 52.4042,
+    lon: 13.0385,
+    land: "DE",
+    bundesland: "BB",
+    hoehe: 35,
+    zeitzone: "Europe/Berlin",
+  },
+  grenze: [
+    [-12, -20],
+    [12.4, -20.3],
+    [12.1, 20],
+    [-11.8, 20.4],
+  ],
+  gelaende: {
+    ...gitter(-32, -40, 1, 65, 81, ebenH),
+    fern: gitter(
+      -300,
+      -300,
+      20,
+      31,
+      31,
+      (x, y) => ebenH(x, y) + 0.9 * Math.sin(x / 170) * Math.cos(y / 140),
+    ),
+  },
+  bestand: [
+    haus("haus1", {
+      grundriss: kasten(-1, 12.2, 10.5, 8.6),
+      traufe: 4.6,
+      first: 8.4,
+      az: 90,
+      funktion: "wohnhaus",
+    }),
+    haus("haus2", {
+      grundriss: kasten(8.6, -16.4, 4, 3),
+      traufe: 2.2,
+      first: 2.9,
+      dach: "pult",
+      az: 90,
+      funktion: "schuppen",
+    }),
+    baum("baum1", -7.5, -9, 6.4, 6.8, "apfel"),
+    baum("baum2", 6.8, -6.5, 4.2, 5.2, "kirsche"),
+    baum("baum3", -8.4, -16.2, 9, 13, "birke"),
+    {
+      id: "hecke1",
+      typ: "hecke",
+      linie: [
+        [-11.6, -19.6],
+        [-11.4, 6],
+      ],
+      breite: 0.8,
+      hoehe: 1.8,
+      art: "hainbuche",
+    },
+    {
+      id: "zaun1",
+      typ: "zaun",
+      linie: [
+        [-12, -20],
+        [12.4, -20.3],
+        [12.2, 6],
+      ],
+      hoehe: 1.2,
+      art: "draht",
+    },
+    {
+      id: "weg1",
+      typ: "weg",
+      linie: [
+        [5.6, 19.8],
+        [5.6, 6.5],
+        [7.4, -14.5],
+      ],
+      breite: 1.1,
+      belag: "platten",
+    },
+    {
+      id: "flaeche1",
+      typ: "flaeche",
+      art: "terrasse",
+      umriss: kasten(-1, 5.9, 7, 3.6),
+    },
+  ],
+  umgebung: {
+    radius: 120,
+    haeuser: [-58, -31, 28, 55]
+      .map((x, i) => ({
+        grundriss: kasten(x, 12.4 + (i % 2), 10, 9),
+        traufe: 4.4 + 0.3 * i,
+        first: 8.2 + 0.2 * i,
+        dach: i === 2 ? "walm" : "sattel",
+        az: 90,
+        funktion: "wohnhaus",
+      }))
+      .concat(
+        [-44, -14, 18, 49].map((x, i) => ({
+          grundriss: kasten(x, 47, 11, 9),
+          traufe: 4.8,
+          first: 8.6 + 0.2 * i,
+          dach: "sattel",
+          az: 90,
+          funktion: "wohnhaus",
+        })),
+      ),
+    baeume: [
+      [-25, -8, 7, 9],
+      [-38, -15, 9, 12],
+      [22, -14, 6, 7],
+      [37, -4, 8, 10],
+      [44, -18, 10, 14],
+      [-20, 58, 9, 12],
+      [8, 60, 7, 9],
+      [-3, -34, 11, 15],
+      [14, -38, 9, 12],
+    ],
+    wege: [
+      {
+        linie: [
+          [-120, 29],
+          [0, 28],
+          [120, 28.6],
+        ],
+        breite: 5.5,
+        belag: "asphalt",
+      },
+    ],
+  },
+  boden: { art: "sand", ph: 6 },
+  quellen: ERFUNDEN,
+};
+
+// 2. on a slope: it falls 7 m from the street in the north to a brook in the south
+const hangH = (x, y) =>
+  0.145 * y +
+  0.018 * x +
+  0.35 * Math.sin((x + y) / 14) -
+  1.1 * Math.exp(-(((y + 31.5 + 0.06 * x) / 2.1) ** 2));
+const hang = {
+  v: 1,
+  id: "beispiel-hang",
+  name: "Garten am Hang",
+  ort: {
+    lat: 50.9762,
+    lon: 11.3338,
+    land: "DE",
+    bundesland: "TH",
+    hoehe: 214,
+    zeitzone: "Europe/Berlin",
+  },
+  grenze: [
+    [-13, -29],
+    [4, -30.5],
+    [15.5, -28],
+    [17, -3],
+    [14.2, 22.5],
+    [-9.5, 24.5],
+    [-15.2, 3],
+  ],
+  gelaende: {
+    ...gitter(-36, -52, 1, 74, 98, hangH),
+    fern: gitter(
+      -400,
+      -400,
+      20,
+      41,
+      41,
+      (x, y) =>
+        hangH(x * 0.7, Math.max(-60, Math.min(160, y))) +
+        2.5 * Math.sin(x / 120),
+    ),
+  },
+  bestand: [
+    haus("haus1", {
+      grundriss: kasten(2.5, 14.5, 9.4, 8, 6),
+      traufe: 3.4,
+      first: 7.6,
+      az: 96,
+      funktion: "wohnhaus",
+    }),
+    haus("haus2", {
+      grundriss: kasten(-9, 6.4, 3.2, 5, 6),
+      traufe: 2.3,
+      first: 3.4,
+      az: 6,
+      funktion: "garage",
+    }),
+    baum("baum1", -7.5, -8, 7.5, 7.5, "apfel"),
+    baum("baum2", 7.5, -13, 6.2, 6.5, "birne"),
+    baum("baum3", 11.2, -22.5, 10.5, 16, "erle"),
+    baum("baum4", -9.8, -23.5, 8, 13, "weide"),
+    {
+      id: "mauer1",
+      typ: "mauer",
+      linie: [
+        [-10, 1.4],
+        [-2, 0.4],
+        [6, 1],
+        [13, 2.4],
+      ],
+      breite: 0.45,
+      hoehe: 0.9,
+      art: "trocken",
+    },
+    {
+      id: "wasser1",
+      typ: "wasser",
+      art: "bach",
+      linie: [
+        [-36, -29.4],
+        [-12, -30.8],
+        [6, -31.9],
+        [37, -33.7],
+      ],
+      breite: 1.4,
+    },
+    {
+      id: "hecke1",
+      typ: "hecke",
+      linie: [
+        [-9.2, 23.8],
+        [-4.2, 23.4],
+      ],
+      breite: 0.9,
+      hoehe: 1.5,
+      art: "liguster",
+    },
+    {
+      id: "weg1",
+      typ: "weg",
+      linie: [
+        [8.8, 22.6],
+        [8.6, 9],
+        [4, 3.4],
+        [-1.5, -6],
+        [2.5, -19],
+        [0, -28],
+      ],
+      breite: 1,
+      belag: "kies",
+    },
+  ],
+  umgebung: {
+    radius: 150,
+    haeuser: [
+      [-34, 18, 9, 11, 0],
+      [38, 15, 10, 8, 95],
+      [-22, 52, 12, 9, 88],
+      [14, 55, 9, 8, 92],
+      [52, 49, 11, 9, 85],
+    ].map(([x, y, w, d, az], i) => ({
+      grundriss: kasten(x, y, w, d, 4),
+      traufe: 3.6 + 0.2 * i,
+      first: 7.8 + 0.2 * i,
+      dach: "sattel",
+      az,
+      funktion: "wohnhaus",
+    })),
+    baeume: [
+      [-28, -36, 9, 14],
+      [-19, -38, 10, 15],
+      [20, -39, 9, 13],
+      [31, -41, 11, 17],
+      [-31, -6, 7, 8],
+      [29, -10, 6, 7],
+      [34, -18, 7, 8],
+      [-48, -58, 12, 19],
+      [-10, -62, 13, 20],
+      [24, -66, 12, 18],
+    ],
+    wege: [
+      {
+        linie: [
+          [-150, 31],
+          [-20, 30],
+          [30, 28.5],
+          [150, 24],
+        ],
+        breite: 4.5,
+        belag: "asphalt",
+      },
+    ],
+  },
+  boden: { art: "lehm", ph: 7 },
+  quellen: ERFUNDEN,
+};
+
+// 3. L-shaped: behind an old farmhouse round the corner of a barn
+const lH = (x, y) => 0.02 * x + 0.12 * Math.sin(x / 11) * Math.cos(y / 13);
+const lform = {
+  v: 1,
+  id: "beispiel-l-form",
+  name: "Garten um die Ecke",
+  ort: {
+    lat: 48.1524,
+    lon: 11.5925,
+    land: "DE",
+    bundesland: "BY",
+    hoehe: 507,
+    zeitzone: "Europe/Berlin",
+  },
+  grenze: [
+    [-18, -14],
+    [14, -14.6],
+    [14.4, 1.2],
+    [-2.2, 1.6],
+    [-2, 19],
+    [-17.4, 19.2],
+  ],
+  gelaende: {
+    ...gitter(-38, -35, 1, 73, 75, lH),
+    fern: gitter(
+      -300,
+      -300,
+      20,
+      31,
+      31,
+      (x, y) =>
+        lH(Math.max(-60, Math.min(60, x)), y / 3) + 1.2 * Math.sin(y / 150),
+    ),
+  },
+  bestand: [
+    haus("haus1", {
+      grundriss: [
+        [-16.6, 9.4],
+        [-4.4, 9.2],
+        [-4.3, 17.6],
+        [-16.4, 17.9],
+      ],
+      traufe: 3.2,
+      first: 8.1,
+      dach: "krueppelwalm",
+      az: 91,
+      funktion: "wohnhaus",
+    }),
+    haus("haus2", {
+      grundriss: kasten(11, -11.4, 3, 2.4),
+      traufe: 2.1,
+      first: 2.7,
+      az: 0,
+      funktion: "schuppen",
+    }),
+    baum("baum1", -11.5, -6.5, 8.6, 9.5, "walnuss"),
+    baum("baum2", 4.5, -8.2, 4.6, 5, "pflaume"),
+    baum("baum3", 8.8, -4.6, 3.8, 4.4, "apfel"),
+    {
+      id: "strauch1",
+      typ: "strauch",
+      x: -15.6,
+      y: 2.4,
+      krone: 2.4,
+      hoehe: 2.6,
+      art: "flieder",
+    },
+    {
+      id: "hecke1",
+      typ: "hecke",
+      linie: [
+        [-17.6, -13.6],
+        [13.6, -14.2],
+      ],
+      breite: 0.9,
+      hoehe: 1.7,
+      art: "thuja",
+    },
+    {
+      id: "zaun1",
+      typ: "zaun",
+      linie: [
+        [14, -14.4],
+        [14.3, 1],
+        [-2, 1.4],
+      ],
+      hoehe: 1.1,
+      art: "latten",
+    },
+    {
+      id: "flaeche1",
+      typ: "flaeche",
+      art: "hof",
+      umriss: [
+        [-17.2, 4.6],
+        [-4.2, 4.4],
+        [-4.3, 9],
+        [-17, 9.2],
+      ],
+    },
+  ],
+  umgebung: {
+    radius: 120,
+    haeuser: [
+      {
+        grundriss: [
+          [0, 3],
+          [12, 2.8],
+          [12.3, 18.4],
+          [0.2, 18.8],
+        ],
+        traufe: 4.4,
+        first: 9.8,
+        dach: "sattel",
+        az: 0,
+        funktion: "scheune",
+      },
+      {
+        grundriss: kasten(-32, 10, 10, 13, 3),
+        traufe: 3.8,
+        first: 8.6,
+        dach: "sattel",
+        az: 3,
+        funktion: "wohnhaus",
+      },
+      {
+        grundriss: kasten(30, 8, 12, 9, -4),
+        traufe: 4,
+        first: 8,
+        dach: "walm",
+        az: 86,
+        funktion: "wohnhaus",
+      },
+      {
+        grundriss: kasten(-8, -36, 9, 9, 8),
+        traufe: 5.6,
+        first: 8.9,
+        dach: "zelt",
+        funktion: "wohnhaus",
+      },
+    ],
+    baeume: [
+      [-27, -14, 8, 10],
+      [24, -16, 9, 12],
+      [-30, -28, 10, 14],
+      [10, -30, 6, 7],
+      [38, -24, 12, 17],
+    ],
+    wege: [
+      {
+        linie: [
+          [-120, 26],
+          [0, 24.6],
+          [120, 25.4],
+        ],
+        breite: 5,
+        belag: "asphalt",
+      },
+    ],
+  },
+  boden: { art: "lehm", ph: 7.4 },
+  quellen: ERFUNDEN,
+};
+fs.mkdirSync(ZIEL, { recursive: true });
+for (const [name, p] of Object.entries({ eben, hang, "l-form": lform })) {
+  const r = GRUND.lies(p);
+  if (r.fehler.length || r.hinweise.length)
+    throw new Error(name + ": " + [...r.fehler, ...r.hinweise].join(" · "));
+  fs.writeFileSync(
+    new URL(name + ".json", ZIEL),
+    JSON.stringify(r.paket) + "\n",
+  );
+  console.log(
+    name,
+    Math.round(GRUND.inhalt(r.paket.grenze)),
+    "m²",
+    r.paket.bestand.length,
+    "Dinge",
+    JSON.stringify(r.paket).length >> 10,
+    "kB",
+  );
+}

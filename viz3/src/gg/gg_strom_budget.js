@@ -1,10 +1,11 @@
 // ===================== natur-strom 17: „Was darf es kosten?“ in the power line of the tool „Versorgung“ (GGSBUDGET) =====================
 // The same picture as for the water (gg/gg_wasser_budget.js; its buttons carry data-sb, there data-wb): four levels, a slider, a sum typed in; how far it reaches month by month; the range of prices, one's own hours;
 // what is in it, the next step; „Was wäre, wenn …“: six cases worked out hour by hour; „Einbauen“. The sums: vs/vs_strom_budget.js.
+import { SAVE } from '../core/save.js';
 import { VSSBUDGET as R } from '../vs/vs_strom_budget.js';
 import { GGVS } from './gg_versorgung.js';
 export const GGSBUDGET = (() => {
-  const KEY = 'pav-vs-strom-eur',
+  const KEY = SAVE.name('pav-vs-strom-eur'),
     S = { auf: false, eur: null, wenn: false };
   try {
     const v = +localStorage.getItem(KEY);

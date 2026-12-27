@@ -1,6 +1,8 @@
 # The general garden planner (docs/planer/START.md; built in Falko's second Claude account): checks for every push to planer/** – the quick checks,
 # its own unit tests (viz3/test/unit/planer_*.test.mjs) and the browser tests of viz3/planer/tests.txt on the page as it will be published, below
 # the website's own files. Kept small on purpose: both accounts share GitHub's twenty machines. Nothing is published from here (planer-live.yml).
+# On planer/<thema> the browser tests are those of viz3/extra/planer-<thema>/tests.txt, if there is such a file (same form); the website is only fetched
+# where a line „#website“ in it asks for the pictures and models.
 # Changes to common code go to kern/planer instead (Prüfen, Prüfpaket).
 name: Planer
 
@@ -45,23 +47,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Website als Vorrat an Bildern und Modellen
+      - name: Welche Tests
+        id: welche
         run: |
-          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
-          cd "$RUNNER_TEMP/site"
-          git sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/'
-          git checkout -q
-          cd "$GITHUB_WORKSPACE"; mkdir -p viz3/dist
+          T="viz3/extra/planer-${GITHUB_REF_NAME#planer/}/tests.txt"; [ -f "$T" ] || T=viz3/planer/tests.txt
+          echo "datei=$T" >> "$GITHUB_OUTPUT"
+          if grep -q '^#website' "$T"; then echo "website=ja" >> "$GITHUB_OUTPUT"; fi
+      - name: Website als Vorrat an Bildern und Modellen
+        if: steps.welche.outputs.website == 'ja'
+        run: |
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/'
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
+          mkdir -p viz3/dist
           (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
       - name: Werkzeuge
         run: |
+          mkdir -p viz3/dist
           npm ci --prefix viz3 --no-audit --no-fund
           pip install playwright
           timeout 300 python -m playwright install chromium
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Browser-Tests
-        run: python viz3/test/run.py --serve $(sed 's/#.*//' viz3/planer/tests.txt)
+        run: python viz3/test/run.py --serve $(sed 's/#.*//' "${{ steps.welche.outputs.datei }}")
       - name: Bilder und Protokolle aufheben
         if: always()
         uses: actions/upload-artifact@v4

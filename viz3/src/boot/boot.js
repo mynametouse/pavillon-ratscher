@@ -269,7 +269,7 @@ const sayLoading = t => {
 const softHint = () => {
   if (!window.GLINFO || !GLINFO.soft || OFFLINE) return;
   try {
-    if (sessionStorage.getItem('pav-soft') === '1') return;
+    if (sessionStorage.getItem(SAVE.name('pav-soft')) === '1') return;
   } catch (e) {}
   let frei = 0;
   const iv = setInterval(() => {
@@ -277,7 +277,7 @@ const softHint = () => {
     if (frei < 5) return;
     clearInterval(iv);
     try {
-      sessionStorage.setItem('pav-soft', '1');
+      sessionStorage.setItem(SAVE.name('pav-soft'), '1');
     } catch (e) {}
     toast(
       'Dieser Browser zeichnet ohne Grafikkarte (Software-Grafik' +

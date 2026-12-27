@@ -1,10 +1,11 @@
 // ===================== natur-wasser: „Was darf es kosten?“ in the water line of the tool „Versorgung“ (GGWBUDGET) =====================
 // Four levels, a slider, a sum typed in; one sentence with the range of prices, the hours, what it costs a year; what is in it; the next step and what it
 // brings; „Was wäre, wenn …“: six cases worked out hour by hour; „Einbauen“ puts what is missing into the draft in one step. The sums: vs/vs_wasser_budget.js.
+import { SAVE } from '../core/save.js';
 import { VSWBUDGET as R } from '../vs/vs_wasser_budget.js';
 import { GGVS } from './gg_versorgung.js';
 export const GGWBUDGET = (() => {
-  const KEY = 'pav-vs-wasser-eur',
+  const KEY = SAVE.name('pav-vs-wasser-eur'),
     S = { auf: false, eur: null, wenn: false, was: false };
   try {
     const v = +localStorage.getItem(KEY);

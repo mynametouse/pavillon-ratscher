@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# bauen.sh <target folder>: writes the finished pages of the general garden planner (docs/planer/START.md) into the folder.
+# Called by .github/workflows/planer-live.yml (…/planer/ of the website) and planer.yml (viz3/dist/planer/ for the tests).
+#   index.html                the small page (choose the place, draw the border …): its program is start.js, bundled with everything it imports
+#   probe/<name>.html         one page per probe/<name>.js: a part of the planner by itself, to try and to test (probe/probe.html is the page around it)
+# <script src="wache.js"></script> stands in every page as its very first script and is put into the page itself here (viz3/planer/wache.js)
+set -euo pipefail
+hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ziel="${1:?target folder missing}"
+mkdir -p "$ziel"
+ziel="$(cd "$ziel" && pwd)"
+find "$ziel" -mindepth 1 -delete
+cd "$hier/.."
+buendel() { npx --yes esbuild@0.24.0 "$1" --bundle --minify --format=esm --target=es2022 --charset=utf8 --log-level=warning --outfile="$2"; }
+seite() { # page, its program (as the page names it), target: the guard inside the page, the program by a name that changes with its content
+  python3 - "$hier/wache.js" "$1" "$2" "$3" <<'P'
+import sys, hashlib, os, re
+wache, seite, programm, ziel = sys.argv[1:]
+h = open(seite, encoding='utf8').read()
+a = '<script src="wache.js"></script>'
+if h.count(a) != 1 or h.index(a) != h.index('<script'): sys.exit(f'{seite}: {a} has to stand there once, before every other script')
+h = h.replace(a, '<script>\n' + open(wache, encoding='utf8').read().replace('</script', '<\\/script') + '</script>')
+p = os.path.join(os.path.dirname(ziel), programm)
+if programm in h: h = h.replace(f'src="{programm}"', f'src="{programm}?v={hashlib.sha1(open(p, "rb").read()).hexdigest()[:8]}"')
+open(ziel, 'w', encoding='utf8').write(h)
+P
+}
+buendel planer/start.js "$ziel/start.js"
+seite "$hier/index.html" start.js "$ziel/index.html"
+for f in "$hier"/probe/*.js; do
+  [ -e "$f" ] || continue
+  n="$(basename "$f" .js)"
+  mkdir -p "$ziel/probe"
+  buendel "planer/probe/$n.js" "$ziel/probe/$n.js"
+  sed "s/PROBE/$n/g" "$hier/probe/probe.html" > "$ziel/probe/.$n.html"
+  seite "$ziel/probe/.$n.html" "$n.js" "$ziel/probe/$n.html"
+  rm "$ziel/probe/.$n.html"
+done
+cp -r "$hier/beispiele" "$ziel/beispiele"
+echo "planer: $(find "$ziel" -type f | wc -l) files, $(du -sk "$ziel" | cut -f1) kB → $ziel"
