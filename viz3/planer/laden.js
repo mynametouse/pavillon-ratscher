@@ -1,0 +1,76 @@
+// planer: before the program of the 3D garden starts (…/planer/garten.html): reads the packet of the property and puts it where the program finds it.
+//   ?beispiel=eben|hang|l-form   one of the invented ones (beispiele/)          ?g=<id>   a garden kept in this browser
+// Then window.GRUNDSTUECK = the packet, window.SITE = what the program calls the site, and the program (window.PLANER_PROGRAMM) follows.
+import { GRUND } from '../src/grund/grund_schema.js';
+import { ortVon } from '../src/grund/grund_ort.js';
+import { ABLAGE } from '../src/grund/ablage/ablage.js';
+import { RAUM } from '../src/grund/ablage/raum.js';
+import { T } from '../src/grund/grund_text.js';
+const Q = new URLSearchParams(location.search);
+const zeige = s => {
+  const l = document.getElementById('loading');
+  if (!l) return;
+  l.hidden = false;
+  l.textContent = s;
+};
+window.PAV_T0 = performance.now();
+window.addEventListener('error', e => {
+  if (window.PAV_LOADED || /ResizeObserver|^Script error/i.test(e.message || '')) return;
+  zeige('Der Garten konnte nicht geladen werden (' + (e.message || 'Fehler') + ').');
+});
+// a garden of the shelf (src/grund/ablage/): what was planned in it lies in a room of its own in the small store, gp-<id>-…
+async function vomRegal(id) {
+  const p = await ABLAGE.lies(id);
+  if (!p) throw Error(T('Diesen Garten gibt es in diesem Browser nicht.'));
+  window.PAV_RAUM = 'gp-' + id;
+  if (RAUM.vor(p).grund === 'voll') {
+    await RAUM.raeum(id);
+    RAUM.vor(p);
+  }
+  // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
+  // come too late, the room is still there and the newer of the two holds (RAUM.vor)
+  let stand = p.entwurf ? p.entwurf.stand : 0;
+  const sichere = async () => {
+    const e = window.PAV_LOADED && RAUM.nach(id);
+    if (!e || e.stand === stand) return;
+    const alt = stand;
+    stand = e.stand;
+    if ((await ABLAGE.schreib({ ...p, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
+    else if (stand === e.stand) stand = alt; // (once more at the next look)
+  };
+  setInterval(sichere, 3000);
+  addEventListener('pagehide', sichere);
+  document.addEventListener('visibilitychange', () => document.hidden && sichere());
+  return p;
+}
+async function beispiel(b) {
+  const r = await fetch(`beispiele/${b.replace(/[^a-z-]/g, '')}.json`);
+  if (!r.ok) throw Error(T('Dieses Beispiel gibt es nicht.'));
+  window.PAV_RAUM = 'gp-beispiel-' + b.replace(/[^a-z-]/g, '');
+  return r.text();
+}
+// the welcome of the first garden is enough: the others do not greet again (gg/gg_neu.js keeps that per garden, this name for all of them)
+function einmalWillkommen() {
+  const alle = 'gp-willkommen',
+    k = window.PAV_RAUM + '-gg-neu-v1';
+  if (localStorage.getItem(alle) && !localStorage.getItem(k)) localStorage.setItem(k, localStorage.getItem(alle));
+  addEventListener('pagehide', () => localStorage.getItem(k) && localStorage.setItem(alle, localStorage.getItem(k)));
+}
+const id = Q.get('g');
+(id ? vomRegal(id) : beispiel(Q.get('beispiel') || 'eben'))
+  .then(t => {
+    const r = GRUND.lies(t);
+    if (!r.paket) throw Error(r.fehler.join(' '));
+    window.GRUNDSTUECK = r.paket;
+    window.SITE = ortVon(r.paket);
+    document.title = r.paket.name;
+    const n = document.getElementById('gp-name');
+    if (n) n.textContent = r.paket.name;
+    einmalWillkommen();
+    const s = document.createElement('script');
+    s.type = 'module';
+    s.src = window.PLANER_PROGRAMM;
+    s.onerror = () => zeige(T('Das Programm konnte nicht geladen werden.'));
+    document.body.append(s);
+  })
+  .catch(e => zeige(e.message));

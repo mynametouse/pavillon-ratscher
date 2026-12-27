@@ -1,3 +1,347 @@
-// planer: the small page (…/planer/index.html): choose the place, take or draw the border, look at what was found. Bundled by bauen.sh; the packet: src/grund/grund_schema.js
+// planer: a new property (…/planer/neu.html): choose the place, take or draw the border, look at what was found. Bundled by bauen.sh; the packet: src/grund/grund_schema.js
+// The map and everything on it: src/grund/karte/ (docs/planer/karte.md). What comes after the border: weiter.js.
+//   …/planer/neu.html#ort=52.4042,13.0385,18   opens there
+import './stil.css';
+import { SAVE } from '../src/core/save.js';
+import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
+import { KARTE } from '../src/grund/karte/karte.js';
+import { LAND } from '../src/grund/karte/laender.js';
+import { LUFTBILD } from '../src/grund/karte/luftbild.js';
+import { SUCHE } from '../src/grund/karte/suche.js';
+import { FLUR } from '../src/grund/karte/flurstuecke.js';
+import { GRENZE } from '../src/grund/karte/grenze.js';
+import { WEITER } from './weiter.js';
+
 document.title = T('Gartenplaner für dein Grundstück');
+const $ = id => document.getElementById(id);
+// a little helper instead of a library: el('p', { class: 'leise' }, 'text', child …)
+function el(name, eig = {}, ...kinder) {
+  const e = document.createElement(name);
+  for (const [k, v] of Object.entries(eig)) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, '');
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  e.append(...kinder.filter(k => k != null && k !== false));
+  return e;
+}
+
+// ---------------- what is kept between two visits: where the person was and the border as far as it is ----------------
+const MERK = SAVE.key('pav-karte-v1', { owner: 'planer', kind: 'json', def: null, check: s => !!s && s.v === 1 });
+const alt = SAVE.get(MERK) || {};
+const S = {
+  schritt: 1,
+  ort: '',
+  bundesland: null,
+  name: alt.name || '',
+  id: alt.id || 'g' + Date.now().toString(36),
+  paket: null,
+};
+S.ort = alt.ortName || '';
+
+const ausHash = () => {
+  const m = location.hash.match(/ort=(-?[\d.]+),(-?[\d.]+)(?:,([\d.]+))?/);
+  return m && { ort: [+m[2], +m[1]], zoom: +(m[3] || 18) };
+};
+const hash = ausHash();
+const anfang = hash
+  ? hash
+  : alt.karte
+    ? { ort: [alt.karte.lon, alt.karte.lat], zoom: alt.karte.zoom }
+    : { ort: [10.35, 51.1], zoom: 5.9 };
+const karte = KARTE.baue($('bild'), anfang),
+  sammler = FLUR.sammler(),
+  grenze = GRENZE.baue(karte, { sammler, start: !hash && alt.grenze && alt.grenze.P ? alt.grenze : null });
+const NAH = GRENZE.AB_FLUR; // from here on a single property can be seen
+let sichern = 0,
+  eigene = false; // has there been a border on this visit? (a link to a place must not wipe out the one kept from last time)
+function merke() {
+  clearTimeout(sichern);
+  sichern = setTimeout(() => {
+    const g = grenze.stand();
+    eigene = eigene || g.P.length > 0;
+    SAVE.set(MERK, { v: 1, id: S.id, name: S.name, ortName: S.ort, karte: karte.ort(), grenze: g.P.length ? { o: g.o, P: g.P, zu: g.zu, S: g.S, hand: g.hand, art: g.art } : (!eigene && alt.grenze) || null }); // prettier-ignore
+  }, 400);
+}
+
+// ---------------- the panel ----------------
+const tafel = $('tafel');
+const feld = el('input', { type: 'text', name: 'q', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: T('Ort oder Adresse'), 'aria-label': T('Ort, Adresse oder Koordinaten') }), // prettier-ignore
+  treffer = el('ul', { class: 'treffer' }),
+  sucheSagt = el('p', { class: 'meldung', hidden: true, role: 'status' }),
+  suchKnopf = el('button', { type: 'submit' }, T('Suchen')),
+  kasten = el('div', { class: 'suche' }, el('form', { role: 'search', onsubmit: e => (e.preventDefault(), suche()) }, feld, suchKnopf), sucheSagt, treffer), // prettier-ignore
+  rolle = el('div', { class: 'rolle' }),
+  unten = el('div', { class: 'unten' });
+tafel.append(kasten, rolle, unten);
+const sag = (wo, text, rot) => {
+  wo.hidden = !text;
+  wo.textContent = text || '';
+  wo.classList.toggle('rot', !!rot);
+};
+let suchLauf = 0;
+async function suche() {
+  const q = feld.value.trim(),
+    lauf = ++suchLauf;
+  if (!q) return feld.focus();
+  sag(sucheSagt, '');
+  treffer.replaceChildren();
+  suchKnopf.disabled = true;
+  suchKnopf.textContent = T('Sucht …');
+  try {
+    const L = await SUCHE.finde(q);
+    if (lauf !== suchLauf) return;
+    if (!L.length) return sag(sucheSagt, T('Dazu finde ich in Deutschland nichts. Prüf die Schreibweise, oder versuch es nur mit dem Ort.')); // prettier-ignore
+    if (L[0].art !== 'koordinaten') karte.quelle('suche', [SUCHE.QUELLE]);
+    treffer.hidden = false;
+    treffer.replaceChildren(
+      ...L.map(
+        t =>
+        el('li', {}, el('button', { type: 'button', onclick: e => hin(t, e.currentTarget) }, el('b', {}, t.name), el('small', {}, t.dazu))) // prettier-ignore
+      )
+    );
+    hin(L[0], treffer.querySelector('button'));
+  } catch (e) {
+    if (lauf === suchLauf) sag(sucheSagt, e.message);
+  } finally {
+    if (lauf === suchLauf) {
+      suchKnopf.disabled = false;
+      suchKnopf.textContent = T('Suchen');
+    }
+  }
+}
+function hin(t, knopf) {
+  treffer.querySelectorAll('[aria-current]').forEach(b => b.removeAttribute('aria-current'));
+  if (knopf) knopf.setAttribute('aria-current', 'true');
+  S.ort = t.ort || '';
+  S.bundesland = t.bundesland;
+  if (!LAND.bei(t.lon, t.lat, 1).length) sag(sucheSagt, T('Dieser Ort liegt nicht in Deutschland. Luftbild und Grenzen gibt es hier noch nicht.')); // prettier-ignore
+  if (karte.modus() === 'karte') karte.modus('luftbild');
+  karte.zeige(t.lon, t.lat, t.zoom).then(() => {
+    if (S.schritt > 2) return;
+    zeig(karte.ort().zoom >= NAH ? 2 : 1);
+    // an address with its house number lies on its parcel: that one is taken as a first guess, one click takes it away again
+    if (t.haus && FLUR.LAND[t.bundesland] && !grenze.stand().P.length && grenze.art() === 'klick') grenze.nimm(t.lon, t.lat); // prettier-ignore
+  });
+}
+
+// ---------------- the four steps ----------------
+const NAMEN = [T('Wo?'), T('Welches Grundstück?'), T('Das habe ich gefunden'), T('Hineingehen')];
+let teil = null; // the step of somebody else that is showing
+function zeig(n) {
+  if (teil && teil.weg) teil.weg();
+  teil = null;
+  S.schritt = n;
+  tafel.dataset.schritt = n;
+  kasten.hidden = n > 2;
+  grenze.an(n === 2 || (n > 2 && 'zeigen'));
+  $('schritte').replaceChildren(
+    ...NAMEN.map((t, i) => {
+      const da = i + 1 === n,
+        offen = i + 1 < n || (i === 1 && n === 1);
+      return el('li', { class: i + 1 < n ? 'fertig' : null }, el('button', { type: 'button', 'aria-current': da ? 'step' : null, disabled: !offen && !da, onclick: () => i + 1 !== S.schritt && zeig(i + 1) }, el('i', {}, String(i + 1)), el('span', {}, t))); // prettier-ignore
+    })
+  );
+  rolle.scrollTop = 0;
+  ({ 1: schritt1, 2: schritt2, 3: schritt3, 4: schritt4 })[n]();
+}
+function schritt1() {
+  rolle.replaceChildren(
+    el('h1', {}, T('Wo liegt dein Garten?')),
+    el('p', {}, T('Gib den Ort oder die Adresse ein und drück Enter. Dann siehst du dein Grundstück von oben.')),
+    el('p', { class: 'leise' }, T('Du kannst auch in der Karte suchen: Ziehen verschiebt sie, das Mausrad holt sie näher. Koordinaten gehen ebenso, zum Beispiel 50,9787 11,0328.')), // prettier-ignore
+    el('ul', { class: 'proben' }, el('li', {}, T('Zum Ausprobieren:')), ...PROBEN.map(p => el('li', {}, el('button', { type: 'button', onclick: () => hin(p) }, p.name)))), // prettier-ignore
+    el('p', { class: 'leise' }, T('Die Suche fragt OpenStreetMap, die Bilder kommen von den Ämtern der Länder. Deine Grenze bleibt in diesem Browser.')) // prettier-ignore
+  );
+  unten.replaceChildren();
+}
+// public places to try it with
+const PROBEN = [
+  { name: T('Park Sanssouci in Potsdam'), ort: 'Potsdam', bundesland: 'BB', lat: 52.4036, lon: 13.0386, zoom: 17.6 },
+  { name: T('Großer Garten in Dresden'), ort: 'Dresden', bundesland: 'SN', lat: 51.0379, lon: 13.763, zoom: 17.6 },
+  { name: T('Park an der Ilm in Weimar'), ort: 'Weimar', bundesland: 'TH', lat: 50.9737, lon: 11.3358, zoom: 17.6 },
+];
+
+// step 2: the border. The panel is built once and then only changes its numbers, so that nothing jumps while a point is being dragged
+let zwei = null;
+const zahl = v => T('{v}', { v: v < 100 ? Math.round(v * 10) / 10 : Math.round(v) });
+function schritt2() {
+  const satz = el('p', {}),
+    meldung = el('p', { class: 'meldung', hidden: true, role: 'status' }),
+    flaeche = el('dd', {}),
+    umfang = el('dd', {}),
+    amtlich = el('p', { class: 'leise' }),
+    masse = el('dl', { class: 'masse' }, el('div', {}, el('dt', {}, T('Fläche')), flaeche), el('div', {}, el('dt', {}, T('Umfang')), umfang)), // prettier-ignore
+    stuecke = el('ul', { class: 'stuecke' }),
+    knopf = (text, tu) => el('button', { type: 'button', onclick: tu }, text),
+    K = {
+      klick: knopf(T('Anklicken'), () => grenze.art('klick')),
+      zeichnen: knopf(T('Selbst zeichnen'), () => grenze.art('zeichnen')),
+      zurueck: knopf(T('Rückgängig'), () => grenze.zurueck()),
+      vor: knopf(T('Wiederholen'), () => grenze.vor()),
+      punkt: knopf(T('Punkt löschen'), () => grenze.loesche()),
+      neu: knopf(T('Neu anfangen'), () => grenze.leere()),
+    },
+    weiter = el('button', { type: 'button', class: 'haupt', onclick: fertig }, T('Das ist mein Grundstück'));
+  rolle.replaceChildren(
+    el('h1', {}, T('Welches Grundstück ist es?')),
+    el('div', { class: 'wahl', role: 'group', 'aria-label': T('Wie willst du die Grenze festlegen?') }, K.klick, K.zeichnen), // prettier-ignore
+    satz,
+    meldung,
+    masse,
+    amtlich,
+    stuecke,
+    el('div', { class: 'werkzeug' }, K.zurueck, K.vor, K.punkt, K.neu)
+  );
+  unten.replaceChildren(weiter);
+  let weg = 0;
+  grenze.sag = text => {
+    sag(meldung, text);
+    clearTimeout(weg);
+    weg = setTimeout(() => sag(meldung, ''), 9000);
+  };
+  zwei = { satz, meldung, flaeche, umfang, amtlich, masse, stuecke, K, weiter, vorS: null };
+  neuZwei();
+}
+function neuZwei() {
+  if (S.schritt !== 2 || !zwei) return;
+  const g = grenze.stand(),
+    { K } = zwei,
+    w = karte.ort(),
+    laender = LAND.bei(w.lon, w.lat, 0.3),
+    ohne = laender.length > 0 && !FLUR.LAND[laender[0]],
+    stumm = laender.length > 0 && !ohne && (sammler.stand(laender[0]) || {}).schlecht >= 2;
+  K.klick.setAttribute('aria-pressed', String(g.art === 'klick'));
+  K.zeichnen.setAttribute('aria-pressed', String(g.art === 'zeichnen'));
+  let s;
+  if (g.kreuzt) s = T('Die roten Seiten kreuzen sich. Zieh einen ihrer Punkte weg, dann stimmt die Fläche wieder.');
+  else if (g.zu)
+    s = g.art === 'klick' ? T('Gehört noch ein Flurstück dazu? Klick es an. Ein zweiter Klick nimmt es wieder weg. Punkte und Seiten der Grenze lassen sich ziehen.') : T('Zieh Punkte oder Seiten, bis alles passt. Das Plus auf einer Seite setzt einen neuen Punkt, ein Rechtsklick löscht einen.'); // prettier-ignore
+  else if (g.wartet) s = T('Das Flurstück wird geholt …');
+  else if (g.art === 'klick') {
+    if (ohne)
+      s = T('{land} gibt die Grenzen der Flurstücke nicht frei. Zeichne deine Grenze selbst, das geht genauso gut.', { land: LAND.NAME[laender[0]] }); // prettier-ignore
+    else if (stumm)
+      s = T('Die amtlichen Grenzen {in} antworten gerade nicht. Zeichne deine Grenze selbst, oder versuch es später noch einmal.', { in: LAND.IN[laender[0]] }); // prettier-ignore
+    else if (w.zoom < NAH)
+      s = T('Zoom näher heran, bis die Grenzen der Flurstücke erscheinen. Dann klick auf dein Grundstück.'); // prettier-ignore
+    else if (g.laedt) s = T('Die amtlichen Grenzen kommen gleich. Dann klick auf dein Grundstück.');
+    else s = T('Klick auf dein Grundstück. Gehören mehrere Flurstücke dazu, klick sie nacheinander an.');
+  } else if (!g.P.length) s = T('Klick die Ecken deines Grundstücks der Reihe nach an.');
+  else if (g.P.length < 3) s = T('Weiter mit der nächsten Ecke. Ab der dritten kannst du die Grenze schließen.');
+  else s = T('Weiter bis zur letzten Ecke. Ein Klick auf den ersten Punkt schließt die Grenze, Enter auch.');
+  if (zwei.satz.textContent !== s) zwei.satz.textContent = s;
+  treffer.hidden = g.P.length > 0; // (found: the room is needed for the numbers)
+  zwei.masse.hidden = zwei.amtlich.hidden = !g.P.length;
+  zwei.masse.style.display = g.P.length ? '' : 'none';
+  zwei.flaeche.replaceChildren(g.zu && !g.kreuzt ? zahl(g.flaeche) : '–', el('small', {}, ' m²'));
+  zwei.umfang.replaceChildren(zahl(g.umfang), el('small', {}, ' m'));
+  const summe = g.S.length && g.S.every(q => q.flaeche) ? g.S.reduce((a, q) => a + q.flaeche, 0) : 0;
+  zwei.amtlich.textContent = summe && !g.hand ? T('Amtlich eingetragen: {f} m²', { f: summe }) : '';
+  if (zwei.vorS !== g.S) {
+    zwei.vorS = g.S;
+    const weg = T('Dieses Flurstück gehört nicht dazu');
+    zwei.stuecke.replaceChildren(...g.S.map((q, i) => el('li', {}, el('span', {}, T('Flurstück {n}', { n: q.nummer || '?' }) + (q.gemarkung ? ', ' + q.gemarkung : '')), el('button', { type: 'button', title: weg, 'aria-label': weg, onclick: () => grenze.nimmWeg(i) }, '×')))); // prettier-ignore
+  }
+  K.zurueck.disabled = !g.kannZurueck;
+  K.vor.disabled = !g.kannVor;
+  K.neu.disabled = !g.P.length;
+  K.punkt.hidden = g.wahl < 0;
+  zwei.weiter.disabled = !g.zu || g.kreuzt;
+}
+async function fertig() {
+  const k = grenze.kasten();
+  if (!k) return;
+  const lon = (k[0] + k[2]) / 2,
+    lat = (k[1] + k[3]) / 2,
+    nah = LAND.bei(lon, lat, 1.5),
+    g = grenze.stand();
+  // near a border of two states the coarse outlines do not know for sure: the parcel does, else OpenStreetMap is asked
+  let land = (g.S[0] && g.S[0].land) || (nah.length === 1 && nah[0]) || null;
+  if (!land && nah.length) {
+    const w = await SUCHE.wo(lat, lon);
+    land = (w && w.bundesland) || nah[0];
+    if (w && w.ort) S.ort = S.ort || w.ort;
+  }
+  S.name = S.name || (S.ort ? T('Garten in {ort}', { ort: S.ort }) : T('Mein Garten'));
+  const r = grenze.paket({ id: S.id, name: S.name, bundesland: land, quellen: [land && LUFTBILD.quelle(land)].filter(Boolean) }); // prettier-ignore
+  if (!r || !r.paket) return grenze.sag((r && r.fehler[0]) || T('Die Grenze ist noch nicht geschlossen.'));
+  S.paket = r.paket;
+  zeig(3);
+}
+
+function schritt3() {
+  karte.passe(grenze.kasten(), { rand: 70, hoechstens: 20 });
+  if (WEITER.funde) {
+    grenze.an(false); // (that step shows the border itself)
+    unten.replaceChildren();
+    teil = WEITER.funde(rolle, karte, S.paket, { fertig: p => ((S.paket = p), zeig(4)), zurueck: () => zeig(2) });
+    return;
+  }
+  uebersicht(T('Dein Grundstück'), T('Du kannst es jetzt in 3D öffnen, fertige Gärten darauf legen und hindurchgehen. Haus, Bäume und Gelände findet der Planer bald von selbst, daran wird gerade gebaut.')); // prettier-ignore
+}
+function schritt4() {
+  schritt3();
+}
+function uebersicht(titel, text) {
+  const p = S.paket,
+    f = GRUND.inhalt(p.grenze),
+    name = el('input', { type: 'text', maxlength: '80', value: p.name, oninput: e => ((S.name = p.name = e.target.value.trim() || T('Mein Garten')), merke()) }); // prettier-ignore
+  rolle.replaceChildren(
+    el('h1', {}, titel),
+    el('dl', { class: 'masse' }, el('div', {}, el('dt', {}, T('Fläche')), el('dd', {}, zahl(f), el('small', {}, ' m²'))), el('div', {}, el('dt', {}, T('Umfang')), el('dd', {}, zahl(GRUND.umfang(p.grenze)), el('small', {}, ' m')))), // prettier-ignore
+    el('label', { class: 'namen' }, T('Name'), name),
+    el('p', {}, text),
+    el('p', { class: 'spaeter' }, T('Gärten zum Ansehen:'), ' ', ...BEISPIELE.flatMap(([b, n], i) => [i ? ' · ' : '', el('a', { href: 'garten.html?beispiel=' + b }, n)])) // prettier-ignore
+  );
+  const auf = el('button', { type: 'button', class: 'haupt', onclick: hinein }, T('In 3D öffnen')),
+    sagt = el('p', { class: 'meldung', hidden: true, role: 'status' });
+  async function hinein() {
+    auf.disabled = true;
+    const w = await WEITER.hinein(p);
+    if (!w) return;
+    auf.disabled = false;
+    sag(sagt, w);
+  }
+  unten.replaceChildren(
+    sagt,
+    auf,
+    el('button', { type: 'button', class: 'neben', onclick: speichere }, T('Als Datei speichern')),
+    el('button', { type: 'button', class: 'neben', onclick: () => zeig(2) }, T('Grenze noch einmal ändern'))
+  );
+}
+const BEISPIELE = [
+  ['eben', T('eben und sandig')],
+  ['hang', T('am Hang')],
+  ['l-form', T('um die Ecke')],
+];
+// the packet as a file, as it is
+function speichere() {
+  const p = S.paket,
+    a = el('a', { download: (p.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-') || 'Garten') + '.garten.json', href: URL.createObjectURL(new Blob([JSON.stringify(p, null, 1)], { type: 'application/json' })) }); // prettier-ignore
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+}
+// ---------------- everything together ----------------
+grenze.hoer(() => {
+  neuZwei();
+  const q = [...new Set([...grenze.stand().S.map(f => f.land), ...[...sammler.flaechen.values()].slice(-1).map(f => f.land)])]; // prettier-ignore
+  karte.quelle('flur', q.filter(l => FLUR.LAND[l]).map(l => ({ text: T('Flurstücke {von}', { von: `${FLUR.LAND[l].von}, ${FLUR.LAND[l].lizenz}` }), link: FLUR.LAND[l].link }))); // prettier-ignore
+  merke();
+});
+karte.hoer('ruht', w => {
+  // near enough to see a single property: the second question. Far away again without a border: back to the first
+  if (S.schritt === 1 && w.zoom >= NAH) zeig(2);
+  else if (S.schritt === 2 && w.zoom < 13 && !grenze.stand().P.length) zeig(1);
+  else neuZwei();
+  merke();
+});
+addEventListener('hashchange', () => {
+  const h = ausHash();
+  if (h) karte.zeige(h.ort[0], h.ort[1], h.zoom).then(() => S.schritt < 3 && zeig(karte.ort().zoom >= NAH ? 2 : 1));
+});
+zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);
+if (!('ontouchstart' in window)) feld.focus();
+// for tests and for looking into it
+window.PLANER = { S, karte, grenze, sammler, zeig, LUFTBILD, FLUR, SUCHE, LAND };

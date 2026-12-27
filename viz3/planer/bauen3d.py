@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""bauen3d.py <target folder>: the 3D garden of any property (…/planer/garten.html), called by bauen.sh.
+
+The program is the other garden's (viz3/src), seen through planer/naht.py: a copy of the modules, without what belongs to that garden, with the stand-ins of
+src/grund/ersatz/ and a few changed lines, bundled like the main page. viz3/src itself is only read. Pictures, models and sounds come from one folder up (window.ASSET_BASE),
+their lists (window.TEXMAN …) out of the page that lies there, so they always fit what is really there.
+    garten.html         the page: guard, loader (planer/laden.js: reads the packet, then starts the program), the parts of viz3/shell it needs
+    garten-<hash>.js    the program
+"""
+import ast, glob, hashlib, json, os, re, shutil, subprocess, sys
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+VIZ = os.path.dirname(HIER)
+SRC = os.path.join(VIZ, 'src')
+sys.path.insert(0, HIER)
+import naht
+
+ziel = os.path.abspath(sys.argv[1])
+schnell = '--schnell' in sys.argv  # without --minify: for looking for a mistake
+BAU = os.path.join(VIZ, 'node_modules', '.pav', 'planer')  # (below node_modules: git leaves it out, and the packages are found from there)
+
+
+def lies(p):
+    with open(p, encoding='utf8') as f:
+        return f.read()
+
+
+def ende(t):
+    sys.exit('planer/bauen3d.py: ' + t)
+
+
+# ---- three.js with the small corrections of the main page: the very function of viz3/build.py (a script, so it is taken out by its name) ----
+def drei(src):
+    baum = ast.parse(lies(os.path.join(VIZ, 'build.py')))
+    f = [k for k in baum.body if isinstance(k, ast.FunctionDef) and k.name == 'three_ohne_doppelte']
+    if len(f) != 1: ende('viz3/build.py has no three_ohne_doppelte any more')
+    raum = {'H': VIZ, 'os': os, 'sys': sys, 'hashlib': hashlib}
+    exec(compile(ast.Module(f, []), 'build.py', 'exec'), raum)
+    return [a.replace(os.path.join(VIZ, 'src') + os.sep, src + os.sep) for a in raum['three_ohne_doppelte']()]
+
+
+# ---- which modules, in which order ----
+def module():
+    raus = [re.compile(x) for x in naht.RAUS]
+    bleibt = [re.compile(x) for x in naht.BLEIBT]
+    alle = [z.split('#', 1)[0].strip() for z in lies(os.path.join(SRC, 'modules.txt')).split('\n')]
+    alle = [z for z in alle if z]
+    ersatz = {os.path.relpath(f, os.path.join(SRC, 'grund', 'ersatz')).replace(os.sep, '/') for f in glob.glob(os.path.join(SRC, 'grund', 'ersatz', '**', '*.js'), recursive=True)}
+    fremd = ersatz - set(alle)
+    if fremd: ende('src/grund/ersatz has a stand-in for a module that is no longer in modules.txt: ' + ', '.join(sorted(fremd)))
+    L = [m for m in alle if m in ersatz or any(r.match(m) for r in bleibt) or not any(r.match(m) for r in raus)]
+    for m, nach in naht.DAZU.items():
+        if not os.path.exists(os.path.join(SRC, m)): ende(f'naht.py DAZU: {m} does not exist')
+        if nach is None: L.insert(0, m); continue
+        if nach not in L: ende(f'naht.py DAZU: {m} is to come after {nach}, which is not there')
+        L.insert(L.index(nach) + 1, m)
+    return L, ersatz
+
+
+# ---- a text with its changes: each place exactly once, otherwise the build stops ----
+# (what stands there, what stands there instead)   or   (from this, up to before that, what stands there instead)
+def aendere(name, text, liste):
+    for q in liste:
+        a = q[0]
+        n = text.count(a)
+        if n != 1: ende(f'naht.py: {name}: stands there {n} times instead of once: {a[:120]!r}')
+        i = text.index(a)
+        j = i + len(a)
+        if len(q) == 3:
+            j = text.find(q[1], j) if q[1] is not None else len(text)
+            if j < 0: ende(f'naht.py: {name}: no {q[1][:120]!r} after {a[:80]!r}')
+        text = text[:i] + q[-1] + text[j:]
+    return text
+
+
+def programm():
+    L, ersatz = module()
+    shutil.rmtree(BAU, ignore_errors=True)
+    os.makedirs(BAU)
+    src = os.path.join(BAU, 'src')
+    shutil.copytree(SRC, src, ignore=lambda d, N: [n for n in N if n == 'ersatz' or n == '_main.js'])
+    for m in ersatz: shutil.copy2(os.path.join(SRC, 'grund', 'ersatz', m), os.path.join(src, m))
+    for f, liste in naht.TEXT.items():
+        p = os.path.join(src, f)
+        if not os.path.exists(p): ende(f'naht.py TEXT: {f} does not exist')
+        t = aendere(f, lies(p), liste)
+        with open(p, 'w', encoding='utf8') as g: g.write(t)
+    # words of the other garden in the sentences: in the named files, at least once each
+    for muster, was, wort in naht.WORTE:
+        n = 0
+        for f in sorted(glob.glob(os.path.join(src, muster))):
+            t, k = re.subn(was, wort, lies(f), flags=re.M)
+            if k:
+                n += k
+                with open(f, 'w', encoding='utf8') as g: g.write(t)
+        if not n: ende(f'naht.py WORTE: nowhere in {muster}: {was}')
+    # what is left out must not come back by an import: then its file is missing and esbuild says who asks for it
+    drin = set(L)
+    for m in [z.split('#', 1)[0].strip() for z in lies(os.path.join(SRC, 'modules.txt')).split('\n')]:
+        if m and m not in drin: os.remove(os.path.join(src, m))
+    # programs that run beside the page: made of the same copy, by a name that changes with their content
+    for n in naht.LAZY:
+        roh = os.path.join(BAU, 'lazy', n + '.js')
+        r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(src, 'lazy', n + '.js'), '--bundle', '--minify', '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + roh, *drei(src)], cwd=BAU, capture_output=True, text=True)
+        if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
+        name = f'{n}-{hashlib.sha1(open(roh, "rb").read()).hexdigest()[:8]}.js'
+        os.makedirs(os.path.join(ziel, 'lazy'), exist_ok=True)
+        shutil.copy2(roh, os.path.join(ziel, 'lazy', name))
+        a, wer = f"new URL('lazy/{n}.js', new URL(BASE, document.baseURI))", []
+        for m in L:
+            t = lies(os.path.join(src, m))
+            if a in t:
+                wer.append(m)
+                with open(os.path.join(src, m), 'w', encoding='utf8') as g: g.write(t.replace(a, f"new URL('lazy/{name}', document.baseURI)"))
+        if len(wer) != 1: ende(f'naht.py LAZY: {n} is asked for by {wer or "nobody"}')
+    with open(os.path.join(src, '_main.js'), 'w', encoding='utf8') as g:
+        g.write(''.join("import './%s';\nimport 'data:text/javascript,window.PAVZ&&PAVZ(%%22%s%%22)';\n" % (m, m) for m in L))
+    aus = os.path.join(BAU, 'garten.js')
+    cmd = ['npx', '--yes', 'esbuild@0.24.0', os.path.join(src, '_main.js'), '--bundle', '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--log-limit=40', '--outfile=' + aus]
+    cmd += drei(src)
+    if not schnell: cmd.append('--minify')
+    r = subprocess.run(cmd, cwd=BAU, capture_output=True, text=True)
+    if r.returncode or r.stderr.strip():
+        print((r.stdout + r.stderr)[:12000], file=sys.stderr)
+        if r.returncode: sys.exit(1)
+    return aus, L
+
+
+# ---- the lists of pictures, models and sounds: from the page one folder up ----
+def listen():
+    p = os.path.join(ziel, '..', 'index.html')
+    if not os.path.exists(p): ende('there is no page one folder up (…/index.html): it holds the lists of the pictures and models')
+    h = lies(p)
+    aus = {}
+    for n in ('TEXMAN', 'TEX2MAN', 'HDRIMAN', 'MODELMAN', 'SNDMAN', 'SKYMAN', 'CHARMAN', 'PLAYERMAN', 'PAV_BUILD'):
+        m = re.search(r'^window\.%s=(.*);$' % n, h, re.M)
+        if not m: ende(f'the page one folder up has no window.{n}')
+        aus[n] = m.group(1)
+    leer = {'SVMAN': 'null', 'SVMAN_B': 'null', 'VOICEMAN': '{"lines":[]}', 'VOICEX': '{"voices":{},"lines":[]}', 'PANOMAN': '{}', 'GIMAN_A': 'null', 'GIMAN_B': 'null', 'MUSICMAN': '[]', 'GEOMAN': '{}'}
+    aus.update(leer)
+    return ''.join(f'window.{k}={v};\n' for k, v in aus.items())
+
+
+def seite(js):
+    namen = [z.split('#', 1)[0].strip() for z in lies(os.path.join(VIZ, 'shell', 'parts.txt')).split('\n')]
+    t = ''
+    for n in namen:
+        if not n or n in naht.SEITE_OHNE: continue
+        eigen = os.path.join(HIER, 'schale', n)
+        t += aendere('shell/' + n, lies(eigen if os.path.exists(eigen) else os.path.join(VIZ, 'shell', n)), naht.SEITE.get(n, []))
+    t = t.replace('<!--CREDITS-->', '')
+    lader = os.path.join(BAU, 'laden.js')
+    r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'laden.js'), '--bundle', '--minify', '--format=iife', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + lader], cwd=VIZ, capture_output=True, text=True)
+    if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
+    skript = lambda s: '<script>\n' + s.replace('</script', '<\\/script') + '\n</script>'
+    kopf = '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">' + skript(lies(os.path.join(HIER, 'wache.js')) + "\nwindow.ASSET_BASE='../';window.EZ_TREE_BASE='../tree/';window.PLANER=true;")
+    kopf += '</head><body>'
+    ende_ = skript(listen()) + skript('window.PLANER_PROGRAMM=%s;' % json.dumps(js)) + skript(lies(lader))
+    if t.count('<!--SCRIPTS-->') != 1: ende('shell: <!--SCRIPTS--> has to stand there once')
+    return kopf + t.replace('<!--SCRIPTS-->', ende_) + '</body></html>'
+
+
+if __name__ == '__main__':
+    p, L = programm()
+    b = open(p, 'rb').read()
+    js = 'garten-%s.js' % hashlib.sha1(b).hexdigest()[:8]
+    shutil.copy2(p, os.path.join(ziel, js))
+    with open(os.path.join(ziel, 'garten.html'), 'w', encoding='utf8') as g: g.write(seite(js))
+    print(f'planer: garten.html with {len(L)} modules, {len(b) // 1024} kB')

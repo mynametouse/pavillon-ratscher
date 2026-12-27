@@ -1,0 +1,145 @@
+# the general garden planner: „Meine Gärten“ in a real browser (src/grund/ablage/, …/planer/probe/teilen.html): the browser's own database, the list with its plans, renaming,
+# copying, the bin, earlier states, files out and in, the program's room per garden, a full store and a window that keeps nothing. Nothing of Falko's garden is touched
+# (window.GP_WACHE stays empty).
+#   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_teilen          LANGSAM=6 …: as on a computer six times as slow
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+port = sys.argv[1]
+OUT = lib.out('planer_teilen'); ck = lib.Checks('planer_teilen'); errs = []; fehlt = []
+URL = f'http://localhost:{port}/planer/probe/teilen.html'
+
+def seite(b, init=None, **kw):
+    cx = b.new_context(viewport={'width': 1280, 'height': 631}, accept_downloads=True, **kw)
+    pg = cx.new_page(); pg.set_default_timeout(8000)
+    pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
+    pg.on('response', lambda r: fehlt.append(f'{r.status} {r.url}') if r.status >= 400 and 'favicon' not in r.url else None)
+    if init: pg.add_init_script(init)
+    if os.environ.get('LANGSAM'): cx.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate', {'rate': float(os.environ['LANGSAM'])})
+    return pg
+
+def auf(pg, url=URL):
+    pg.goto(url, wait_until='load'); pg.wait_for_function('window.PROBE_FERTIG', timeout=15000)
+
+namen = lambda pg: pg.eval_on_selector_all('.gp-blatt .gp-name', 'L => L.map(e => e.textContent)')
+def menue(pg, name, tu):
+    pg.locator('.gp-blatt', has=pg.locator('.gp-name', has_text=name)).first.locator('.gp-mehr').click()
+    pg.click(f'.gp-menue [data-tu={tu}]')
+
+with lib.browser() as b:
+    pg = seite(b); auf(pg)
+    # ---------------- the first visit ----------------
+    ck('the first visit: no garden yet, a way to a new one, three examples with their plans',
+       pg.locator('.gp-blatt').count() == 0 and pg.locator('.gp-neu').is_visible() and pg.locator('.gp-beispiel img').count() == 3)
+    ck('the plans are drawn', pg.evaluate("[...document.querySelectorAll('.gp-beispiel img')].every(i => i.complete && i.naturalWidth > 100)"))
+    ck('nothing to roll at 1280 × 631', pg.evaluate("document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight + 1"),
+       pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]"))
+    pg.screenshot(path=os.path.join(OUT, '1-erster-besuch.png'))
+    pg.click('.gp-neu'); ck('„Neuer Garten“ calls neu()', pg.evaluate('PROBE.neu') == 1)
+    # ---------------- an example opened, planned in, kept ----------------
+    for n in ('hang', 'eben', 'l-form'):
+        pg.click(f'.gp-beispiel[data-b={n}] .gp-auf'); pg.wait_for_function(f"PROBE.offen && PROBE.offen.name && PROBE.b === undefined")
+        pg.evaluate('PROBE.gespeichert')
+    pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 3")
+    ck('an example opened is a garden of one’s own', pg.evaluate("PROBE.offen.id.startsWith('g-')") and namen(pg)[0] == 'Garten um die Ecke', json.dumps(namen(pg)))
+    auf(pg)
+    ck('they are still there after loading the page again', sorted(namen(pg)) == ['Garten am Hang', 'Garten auf ebenem Land', 'Garten um die Ecke'], json.dumps(namen(pg)))
+    ck('with three gardens still nothing to roll', pg.evaluate("document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight + 1"),
+       pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]"))
+    pg.screenshot(path=os.path.join(OUT, '2-meine-gaerten.png'))
+    pg.locator('.gp-blatt', has_text='Garten am Hang').locator('.gp-auf').click(); pg.wait_for_function("PROBE.offen && PROBE.offen.name === 'Garten am Hang'")
+    ck('a click opens the garden as it was kept', pg.evaluate("PROBE.offen.bestand.length > 8 && PROBE.offen.gelaende.z.length === 7252"))
+    # ---------------- a name, a copy ----------------
+    menue(pg, 'Garten am Hang', 'nenne'); pg.keyboard.type('Omas Garten <b>'); pg.keyboard.press('Enter')
+    pg.wait_for_function("[...document.querySelectorAll('.gp-name')].some(e => e.textContent === 'Omas Garten <b>')")
+    ck('renamed; what looks like markup is only text', 'Omas Garten <b>' in namen(pg) and pg.locator('.gp-name b').count() == 0, json.dumps(namen(pg)))
+    menue(pg, 'Omas Garten', 'nenne'); pg.keyboard.type('verworfen'); pg.keyboard.press('Escape')
+    ck('Escape leaves the name', 'Omas Garten <b>' in namen(pg) and 'verworfen' not in ' '.join(namen(pg)), json.dumps(namen(pg)))
+    menue(pg, 'Omas Garten', 'kopiere'); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 4")
+    ck('a copy beside it', 'Omas Garten <b> (Kopie)' in namen(pg), json.dumps(namen(pg)))
+    pg.locator('.gp-blatt').first.locator('.gp-mehr').click(); pg.screenshot(path=os.path.join(OUT, '3-menue.png'))
+    ck('the menu can be used from the keyboard', pg.evaluate("document.activeElement.closest('.gp-menue') !== null"))
+    pg.keyboard.press('Escape'); ck('Escape closes it', pg.locator('.gp-menue').count() == 0 and pg.evaluate("document.activeElement.classList.contains('gp-mehr')"))
+    # ---------------- the bin ----------------
+    menue(pg, '(Kopie)', 'weg'); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 3")
+    ck('thrown away, and it is said', 'gelöscht' in pg.inner_text('.gp-meldung'), pg.inner_text('.gp-meldung'))
+    pg.screenshot(path=os.path.join(OUT, '4-geloescht.png'))
+    pg.click('.gp-meldung button'); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 4")
+    ck('taken back with one click', 'Omas Garten <b> (Kopie)' in namen(pg))
+    menue(pg, '(Kopie)', 'weg'); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 3"); auf(pg)
+    pg.click('[data-tu=korb]'); ck('later it still lies in the bin', '(Kopie)' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]'))
+    pg.click('dialog[open] [data-hole]'); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 4")
+    ck('… and comes back from there', pg.locator('[data-tu=korb]').count() == 0 and pg.locator('dialog[open]').count() == 0)
+    # ---------------- as a file, and in again ----------------
+    menue(pg, 'Garten um die Ecke', 'teile'); pg.wait_for_selector('dialog[open]'); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(OUT, '5-teilen.png'))
+    with pg.expect_download() as d: pg.click('dialog[open] [data-tu=datei]')
+    f = os.path.join(OUT, d.value.suggested_filename); d.value.save_as(f); j = json.load(open(f, encoding='utf8'))
+    ck('a file with a name one recognises', os.path.basename(f) == 'Garten-um-die-Ecke.garten.json' and j['name'] == 'Garten um die Ecke' and len(j['bestand']) > 5, os.path.basename(f))
+    pg.keyboard.press('Escape')
+    pg.set_input_files('.gp-gaerten input[type=file]', f); pg.wait_for_selector('.gp-meldung')
+    ck('the very same garden is not taken in twice', 'schon' in pg.inner_text('.gp-meldung') and pg.locator('.gp-blatt').count() == 4, pg.inner_text('.gp-meldung'))
+    j['name'] = 'Von <img src=x onerror=window.BOESE=1> Freunden'; json.dump(j, open(f, 'w', encoding='utf8'))
+    pg.set_input_files('.gp-gaerten input[type=file]', f); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 5")
+    pg.wait_for_timeout(200)
+    ck('a garden from somebody else comes in beside the others, its words are only words', pg.evaluate('window.BOESE') is None and any('Freunden' in n for n in namen(pg)), json.dumps(namen(pg)))
+    open(f, 'w').write('kein garten'); pg.set_input_files('.gp-gaerten input[type=file]', f)
+    pg.wait_for_function("/keine Garten-Datei/.test(document.querySelector('.gp-meldung').textContent)")
+    ck('what is no garden is said', pg.locator('.gp-blatt').count() == 5)
+    with pg.expect_download() as d: pg.click('[data-tu=alle]')
+    d.value.save_as(f); j = json.load(open(f, encoding='utf8')); ck('all gardens in one file', len(j['gaerten']) == 5 and d.value.suggested_filename.startswith('Meine-Gaerten-'), d.value.suggested_filename)
+    ck('nothing of the other garden was touched', pg.evaluate('GP_WACHE.verstoesse.length') == 0, json.dumps(pg.evaluate('GP_WACHE.verstoesse')))
+    # ---------------- many gardens: the page rolls, never sideways ----------------
+    ck('five gardens: nothing to roll sideways', pg.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    pg.context.close()
+
+    # ---------------- earlier states: the clock runs on ----------------
+    pg = seite(b); pg.clock.install(time='2026-12-20T10:00:00'); auf(pg)
+    pg.click('.gp-beispiel[data-b=eben] .gp-auf'); pg.wait_for_function('PROBE.offen'); pg.evaluate('PROBE.gespeichert')
+    for i in range(3):
+        pg.clock.fast_forward('26:00:00')
+        pg.evaluate("i => { PROBE.offen.bestand.pop(); PROBE.offen.name = 'Tag ' + (i + 2); return PROBE.schreib(); }", i)
+    pg.wait_for_function("document.querySelector('.gp-blatt .gp-name') && document.querySelector('.gp-blatt .gp-name').textContent === 'Tag 4'")
+    menue(pg, 'Tag 4', 'staende'); pg.wait_for_selector('dialog[open] [data-stand]')
+    ck('the states of the days before', pg.locator('dialog[open] [data-stand]').count() == 3 and 'gestern' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]')[:300])
+    pg.clock.run_for(400); pg.screenshot(path=os.path.join(OUT, '6-staende.png'))
+    pg.locator('dialog[open] [data-stand]').last.click(); pg.wait_for_function("document.querySelector('.gp-blatt .gp-name').textContent === 'Garten auf ebenem Land'")
+    ck('one of them is back', True)
+    menue(pg, 'Garten auf ebenem Land', 'staende'); pg.wait_for_selector('dialog[open] [data-stand]')
+    ck('… and what was there is among them now', 'Tag 4' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]')[:300])
+    pg.context.close()
+
+    # ---------------- the program's own store, garden by garden (raum.js), with three windows ----------------
+    pg = seite(b); auf(pg)
+    ids = pg.evaluate('''async () => { const L = [];
+      for (const n of ['eben', 'hang']) { const p = await (await fetch('../beispiele/' + n + '.json')).json(); p.entwurf = { v: 1, stand: Date.now(), lager: { 'gbau-v1': '{"n": "' + n + '"}', tier: 'hoch' } }; await PROBE.ABLAGE.schreib(p); L.push(p.id); }
+      return L; }''')
+    betritt = "async id => { const r = PROBE.RAUM.vor(await PROBE.ABLAGE.lies(id)); await new Promise(ja => setTimeout(ja, 100)); return r; }"
+    zwei = pg.context.new_page(); auf(zwei); r2 = zwei.evaluate(betritt, ids[1])
+    drei = pg.context.new_page(); auf(drei); r3 = drei.evaluate(betritt, ids[0])
+    lager = lambda i: pg.evaluate("v => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith(v)).map(k => [k.slice(v.length), localStorage.getItem(k)]))", f'gp-{ids[i]}-')
+    ck('the plan of each garden lies in its own room before the program starts', r2['neu'] and r3['neu'] and lager(0) == {'gbau-v1': '{"n": "eben"}', 'tier': 'hoch'} and lager(1)['gbau-v1'] == '{"n": "hang"}', json.dumps([lager(0), lager(1)]))
+    ck('… and is read back word for word', drei.evaluate("async id => JSON.stringify(PROBE.RAUM.nach(id)) === JSON.stringify((await PROBE.ABLAGE.lies(id)).entwurf)", ids[0]))
+    drei.evaluate("id => localStorage.setItem('gp-' + id + '-gbau-v1', '\"zuletzt\"')", ids[0]); drei.close(); pg.wait_for_timeout(200)
+    n = pg.evaluate("PROBE.RAUM.mach({ jetzt: () => Date.now() + 2 * 60e3 }).raeum('')")
+    ck('making room: the closed garden goes, first kept as it was left; the one open in another window stays',
+       n == 1 and lager(0) == {} and len(lager(1)) == 2 and pg.evaluate("async id => (await PROBE.ABLAGE.lies(id)).entwurf.lager['gbau-v1']", ids[0]) == '"zuletzt"', json.dumps([n, lager(0), lager(1)]))
+    ck('no name of the other garden in the store', pg.evaluate("Object.keys(localStorage).every(k => k.startsWith('gp-')) && !GP_WACHE.verstoesse.length"), pg.evaluate("Object.keys(localStorage)"))
+    pg.context.close()
+
+    # ---------------- the store is full ----------------
+    pg = seite(b, "window.VOLL = false; { const alt = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function () { if (window.VOLL) throw new DOMException('voll', 'QuotaExceededError'); return alt.apply(this, arguments); }; }")
+    auf(pg); pg.evaluate('VOLL = true'); pg.click('.gp-beispiel[data-b=eben] .gp-auf'); pg.wait_for_selector('.gp-hinweis')
+    ck('a full store: said, with a way out, and the garden is there for this visit', 'voll' in pg.inner_text('.gp-hinweis') and pg.locator('.gp-blatt').count() == 1 and pg.locator('.gp-hinweis button').is_visible(), pg.inner_text('.gp-hinweis'))
+    pg.screenshot(path=os.path.join(OUT, '7-voll.png'))
+    pg.evaluate("VOLL = false"); pg.evaluate("PROBE.ABLAGE.nachholen()"); pg.wait_for_function("!document.querySelector('.gp-hinweis')")
+    auf(pg); ck('room again: it is kept after all', pg.locator('.gp-blatt').count() == 1)
+    pg.context.close()
+
+    # ---------------- a window that keeps nothing ----------------
+    pg = seite(b, "IDBFactory.prototype.open = () => { throw new DOMException('verboten', 'SecurityError'); };"); auf(pg)
+    ck('a browser that keeps nothing says so before one plans', 'privat' in pg.inner_text('.gp-hinweis'), pg.inner_text('.gp-hinweis'))
+    pg.click('.gp-beispiel[data-b=hang] .gp-auf'); pg.wait_for_function("document.querySelectorAll('.gp-blatt').length === 1")
+    ck('and works for this visit', namen(pg) == ['Garten am Hang'], json.dumps(namen(pg)))
+    pg.context.close()
+    ck('nothing is missing', not fehlt, json.dumps(fehlt[:6]))
+    ck.errors(errs); ck.done()

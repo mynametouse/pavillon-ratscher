@@ -37,6 +37,7 @@ jobs:
         run: |
           if [ -f viz3/package-lock.json ]; then npm ci --prefix viz3 --no-audit --no-fund; fi
           bash viz3/planer/bauen.sh "$RUNNER_TEMP/site/planer"
+          test -s "$RUNNER_TEMP/site/planer/garten.html"
       - name: Hochladen
         run: |
           cd "$RUNNER_TEMP/site"
