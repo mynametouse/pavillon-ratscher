@@ -7,7 +7,8 @@ import { MUSTER } from '../../src/grund/daten/muster.js';
 import { NETZ } from '../../src/grund/daten/netz.js';
 
 const ORT = { lat: 52.4042, lon: 13.0385 };
-const hole = (m, o = {}) => DATEN.hole({ ort: m.ort, grenze: m.grenze }, { holen: m.holen, entziffere: MUSTER.entziffere, stand: '2026-12-27', ...o }); // prettier-ignore
+const nah = (a, b, tol, was) => assert.ok(Math.abs(a - b) <= tol, `${was}: ${a} statt ${b} (± ${tol})`);
+const hole = (m, o = {}) => DATEN.hole({ ort: m.ort, grenze: m.grenze }, { holen: m.holen, entziffere: MUSTER.entziffere, pause: async () => {}, stand: '2026-12-27', ...o }); // prettier-ignore
 
 test('a whole place: houses, ground, ways, water, hedge, trees – each once, and the packet is sound', async () => {
   const m = MUSTER.ort(ORT),
@@ -35,6 +36,17 @@ test('a whole place: houses, ground, ways, water, hedge, trees – each once, an
   assert.equal(haus.dach, 'sattel');
   assert.ok(haus.flaechen.length === 2);
   assert.ok(r.umgebung.haeuser.every(h => h.quelle === 'lod2' && !h.kennung));
+  // heights count from the ground in the middle of a house, wherever the source counts from: here the lowest ground along its walls
+  const H = GRUND.hoehe(g.paket),
+    mitte = P => [0, 1].map(k => P.reduce((s, q) => s + q[k], 0) / P.length);
+  for (const d of m.haeuser) {
+    const f = [...g.paket.bestand.filter(b => b.typ === 'haus'), ...g.paket.umgebung.haeuser].find(b => Math.hypot(mitte(b.grundriss)[0] - d.x, mitte(b.grundriss)[1] - d.y) < 0.5), // prettier-ignore
+      tief = Math.min(...f.grundriss.map(q => m.hoehe(...q))),
+      hier = p.ort.hoehe + H(...mitte(f.grundriss));
+    nah(hier + f.first, tief + d.first, 0.2, d.kennung + ' ridge');
+    nah(hier + f.traufe, tief + d.traufe, 0.2, d.kennung + ' eaves');
+    if (f.flaechen) nah(hier + Math.max(...f.flaechen.flat().map(q => q[2])), tief + d.first, 0.2, d.kennung + ' faces');
+  }
   // the ground as it was made up
   const h = GRUND.hoehe(g.paket);
   for (const [x, y] of [[0, 0], [10, -20], [-12, 20], [100, 90]]) assert.ok(Math.abs(p.ort.hoehe + h(x, y) - m.hoehe(x, y)) < 0.25, `${x} ${y}`); // prettier-ignore
@@ -51,26 +63,48 @@ test('a whole place: houses, ground, ways, water, hedge, trees – each once, an
 for (const [host, was] of [
   ['sgx.geodatenzentrum.de', r => r.gelaende && !r.umgebung.haeuser.some(h => h.quelle === 'lod2') && r.bestand.some(d => d.typ === 'baum')], // prettier-ignore
   ['tiles.mapterhorn.com', r => !r.gelaende && r.bestand.some(d => d.typ === 'haus')],
-  ['overpass.kumi.systems', r => r.bestand.some(d => d.typ === 'baum')], // (the second server answers)
+  ['overpass.private.coffee', r => r.bestand.some(d => d.typ === 'baum')], // (the second server answers)
 ])
   test(`${host} is down: the rest is there, with a sentence`, async () => {
     const m = MUSTER.ort(ORT);
     m.aus.add(host);
     const r = await hole(m);
     assert.ok(was(r), JSON.stringify(r.hinweise));
-    if (host !== 'overpass.kumi.systems') assert.ok(r.hinweise.length >= 1);
+    if (host !== 'overpass.private.coffee') assert.ok(r.hinweise.length >= 1);
     const g = GRUND.lies(DATEN.paket({ id: 'x', name: 'x', ort: m.ort, grenze: m.grenze }, r));
     assert.deepEqual([...g.fehler, ...g.hinweise], []);
   });
 
 test('nothing answers at all: an empty property, sentences, no throw', async () => {
   const m = MUSTER.ort(ORT),
-    r = await DATEN.hole({ ort: m.ort, grenze: m.grenze }, { netz: NETZ.mach({ versuche: 1, holen: async () => { throw new TypeError('Failed to fetch'); } }) }); // prettier-ignore
+    r = await DATEN.hole({ ort: m.ort, grenze: m.grenze }, { netz: NETZ.mach({ versuche: 1, pause: async () => {}, holen: async () => { throw new TypeError('Failed to fetch'); } }) }); // prettier-ignore
   assert.equal(r.gelaende, null);
   assert.deepEqual(r.bestand, []);
   assert.equal(r.quellen.length, 0);
   assert.ok(r.hinweise.length >= 3);
   assert.deepEqual(GRUND.lies(DATEN.paket({ id: 'x', name: 'x', ort: m.ort, grenze: m.grenze }, r)).fehler, []);
+});
+
+test('a slow OpenStreetMap: the rest is shown meanwhile, and in the end it is the same as always', async () => {
+  const m = MUSTER.ort(ORT),
+    ganz = await hole(MUSTER.ort(ORT)),
+    schon = [];
+  let los;
+  const frei = new Promise(r => (los = r)),
+    p = hole(m, { holen: async (u, o) => (/overpass|ovp/.test(u) && (await frei), m.holen(u, o)), zwischen: r => (schon.push(r), los()) }), // prettier-ignore
+    r = await p;
+  assert.equal(schon.length, 1);
+  const [z] = schon;
+  assert.deepEqual([z.offen, r.offen, ganz.offen], [['osm'], [], []]);
+  assert.deepEqual(z.hinweise, []);
+  assert.equal(z.quellen.length, 3);
+  assert.ok(z.gelaende && z.bestand.filter(d => d.typ === 'haus').length === 2);
+  assert.ok(z.bestand.length < r.bestand.length);
+  assert.deepEqual(GRUND.lies(DATEN.paket({ id: 'x', name: 'x', ort: m.ort, grenze: m.grenze }, z)).hinweise, []);
+  // (putting it together twice leaves no traces)
+  for (const k of ['bestand', 'umgebung', 'quellen', 'gelaende']) assert.deepEqual(r[k], ganz[k], k);
+  // nothing slow, nothing in between
+  await hole(MUSTER.ort(ORT), { zwischen: () => assert.fail('OpenStreetMap was there first') });
 });
 
 test('given up in the middle: it stops and says so', async () => {

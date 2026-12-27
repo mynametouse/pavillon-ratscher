@@ -7,11 +7,15 @@
 //   HAEUSER.suche(netz, url, [w, e, s, n]) → [{ url, null: [x, y, z] }]     the tiles that touch a square of Web Mercator, and what their points count from
 //   HAEUSER.b3dm(bytes) → { pos, index, batch, tafel, mitte }    one tile read (glTF: x east, y up, z south)
 //   HAEUSER.form(dach, wand) → { grundriss, loecher?, traufe, first, dach, az, neigung, flaechen } | null        triangles [[x, y, z] × 3] of one building
-//   HAEUSER.funktion('31001_2463' | 'Garage') → 'garage'
+//   HAEUSER.funktion('31001_2463' | 'Garage') → 'garage'     '' not known     null: no house (a wall, a bridge)
+//   HAEUSER.ehrlich(haus, funktion) → the same house, or with less in it: heights and roofs that only fill a gap in the model are marked or go
 //   HAEUSER.dachflaechen(haus) → its flaechen, or the faces its kind of roof makes on four corners, or null         HAEUSER.einfach(haus): would the latter do as well?
 // az: where the ridge points (0 north, clockwise, below 180). A single pitch (pult) tells more: it falls to the right of az, so az goes up to 360.
+// Heights count from the lowest ground along the walls (that is where the official model puts a building's 0); daten.js turns them to the ground in the house's middle.
 // Pitfalls:
-// – Web Mercator stretches x and y by 1 / cos(latitude), heights not. „null“ in the address: every building stands on 0 and has to be put on the ground.
+// – Web Mercator stretches x and y by 1 / cos(latitude), and this service stretches the heights as well: by 1.62 wherever it is (HOCH). „null“ in the address: every
+//   building stands on 0.
+// – Not every height was measured: ehrlich() marks those that stand for „nobody knows“.
 // – The points are 32 bit numbers up to 700 km from their origin: they jump by 4 cm. So what nearly meets is joined, what is nearly a right angle becomes one, and
 //   a roof's faces are grown by their distance to a common plane, not by the direction of small triangles.
 // – A building of several parts has walls inside: seen from both sides, they are left out of the outline.
@@ -24,28 +28,40 @@ export const HAEUSER = (() => {
   const { inhalt, r2 } = GRUND,
     { drin, kasten } = GBFORM,
     GRAD = 180 / Math.PI,
+    HOCH = 1.62, // how much too high all is here. Found on 27.12.2026 against the same houses in the service's variant on the terrain (lod2_4326_dgm5): 1100 in four states, ± 1 cm
     NAH = 0.07, // points nearer than this (m) are one
     EBEN = 0.1; // so far (m) a point may lie off the plane of its face
 
   // ================ which files hold the place ================
   // the service lists its tiles in a short form of its own (made by pg2b3dm), not the one of the 3D Tiles standard:
-  //   the root:  { root: { box: [x, y, half width, half height, z], children: [{ box: [x, y, half width, half height, z, 'folder/block.json'] } …] } }
-  //   a block:   { root: { children: [{ b: [dx, dy, 'number'] } …] } }      a tile's middle, counted from the root's, its file: tiles/number.b3dm beside the block
-  const HALB = 1000, // half a tile, in units of Web Mercator
-    UEBER = 90; // so far a house may reach over the edge of its tile
+  //   the root:  { root: { box: [x, y, …, …, z], children: [{ box: [x, y, width, height, z, 'folder/block.json'] } …] } }     strips of the country, eight or more tiles
+  //              wide; width and height tell how far the middles of their tiles reach
+  //   a block:   { root: { children: [{ b: [dx, dy, 'number'] } …] } }      a tile's middle, counted from the root's; its file: tiles/number.b3dm beside the block
+  const UEBER = 40, // a house lies in the tile that holds its middle: so far (units of Web Mercator) it is looked for beyond the edge
+    BREIT = 2000; // a tile is not wider than this (they are 1000 now)
+  // half a tile: the middles above each other are one tile apart
+  function halb(K) {
+    let s = BREIT;
+    for (let i = 1; i < K.length; i++)
+      if (K[i].b[0] === K[i - 1].b[0]) s = Math.min(s, Math.max(1, Math.abs(K[i].b[1] - K[i - 1].b[1])));
+    return s / 2;
+  }
   async function suche(netz, url, [w, e, s, n]) {
     const j = await netz.hole(url, 'json', { zeit: 30000 }),
       [x0, y0, , , z0] = j.root.box,
       trifft = (x, y, b, h) => x + b >= w && x - b <= e && y + h >= s && y - h <= n,
+      rand = BREIT / 2 + UEBER,
       out = [];
     await Promise.all(
       j.root.children
-        .filter(c => trifft(c.box[0], c.box[1], c.box[2] + UEBER, c.box[3] + UEBER))
+        .filter(c => trifft(c.box[0], c.box[1], c.box[2] / 2 + rand, c.box[3] / 2 + rand))
         .map(async c => {
           const u = new URL(c.box[5], url).href,
-            B = await netz.hole(u, 'json', { zeit: 30000 });
-          for (const { b } of (B && B.root.children) || [])
-            if (trifft(x0 + b[0], y0 + b[1], HALB + UEBER, HALB + UEBER))
+            B = await netz.hole(u, 'json', { zeit: 30000 }),
+            K = (B && B.root.children) || [],
+            r = halb(K) + UEBER;
+          for (const { b } of K)
+            if (trifft(x0 + b[0], y0 + b[1], r, r))
               out.push({ url: new URL(`tiles/${b[2]}.b3dm`, u).href, null: [x0, y0, z0] });
         })
     );
@@ -541,6 +557,11 @@ export const HAEUSER = (() => {
       if (Math.hypot(K[1] - K[0], K[3] - K[2]) < 0.14 * Math.hypot(B[1] - B[0], B[3] - B[2])) D.dach = 'zelt';
     }
     delete D.spitzen;
+    // a dome or a spire of many faces: only the lowest ring of them meets the wall
+    if (D.dach === 'zelt' && E.length > 6) {
+      const Z = U.ringe[0].map(i => Math.min(...S3.P.filter(q => Math.hypot(q[0] - P[i][0], q[1] - P[i][1]) < NAH).map(q => q[2]))).filter(z => z < 1e9); // prettier-ignore
+      if (Z.length) D.traufe = Z.reduce((s, z) => s + z, 0) / Z.length;
+    }
     const o = {
       grundriss: grund[0].map(p => [r2(p[0]), r2(p[1])]),
       traufe: r2(D.traufe),
@@ -555,15 +576,21 @@ export const HAEUSER = (() => {
   }
 
   // ================ what a building is for ================
-  // the official list (ALKIS, Gebäudefunktion 31001) in a few plain words: the longest beginning of the number counts
-  const ZWECK = Object.entries({
-    1: 'wohnhaus', 11: 'wohnhaus', 1122: 'bueroHaus', 12: 'bauernhaus', 1222: 'bauernhaus', 1223: 'forsthaus', 13: 'ferienhaus', 1313: 'gartenhaus',
-    2: 'gewerbe', 202: 'buero', 205: 'laden', 207: 'gasthaus', 208: 'gasthaus', 21: 'halle', 212: 'werkstatt', 213: 'tankstelle', 214: 'halle', 22: 'technik', 23: 'gewerbe',
-    24: 'technik', 246: 'garage', 2461: 'parkhaus', 2462: 'parkhaus', 25: 'technik', 26: 'technik', 27: 'scheune', 2723: 'schuppen', 2724: 'stall', 2726: 'scheune', 2728: 'halle', 273: 'stall',
-    274: 'gewaechshaus',
-    3: 'oeffentlich', 302: 'schule', 303: 'oeffentlich', 3031: 'schloss', 3038: 'burg', 304: 'kirche', 305: 'klinik', 306: 'oeffentlich', 3065: 'kindergarten', 307: 'oeffentlich', 3073: 'feuerwehr',
-    308: 'kapelle', 309: 'bahnhof', 32: 'sporthalle', 322: 'schwimmbad', 326: 'stall', 328: 'huette', 5: 'turm',
-  }).sort((a, b) => b[0].length - a[0].length); // prettier-ignore
+  // the official lists (ALKIS) in a few plain words: the longest beginning of the number counts. 31001 are the buildings; the others are structures that the 3D model has,
+  // too, always with walls down to the ground. null: nothing one would call a house (walls, bridges, weirs)
+  const ZWECK = {
+    31001: { 1: 'wohnhaus', 102: 'wohnheim', 122: 'bauernhaus', 1223: 'forsthaus', 13: 'ferienhaus', 1310: 'gartenhaus', 1313: 'gartenhaus',
+      2: 'gewerbe', 202: 'buero', 203: 'buero', 204: 'buero', 205: 'laden', 207: 'gasthaus', 208: 'gasthaus', 209: 'oeffentlich', 21: 'halle', 212: 'werkstatt', 213: 'tankstelle', 216: 'buero',
+      221: 'muehle', 23: 'wohnhaus', 24: 'technik', 2422: 'halle', 2431: 'halle', 2441: 'halle', 2444: 'schuppen', 246: 'garage', 2461: 'parkhaus', 2462: 'parkhaus', 2464: 'halle',
+      25: 'technik', 26: 'technik', 27: 'scheune', 2723: 'schuppen', 2724: 'stall', 2727: 'stall', 2728: 'halle', 273: 'huette', 274: 'gewaechshaus',
+      3: 'oeffentlich', 302: 'schule', 3031: 'schloss', 3038: 'burg', 304: 'kirche', 3043: 'kapelle', 3044: 'oeffentlich', 305: 'klinik', 3065: 'kindergarten', 3072: 'feuerwehr', 308: 'kapelle',
+      309: 'bahnhof', 3211: 'sporthalle', 322: 'schwimmbad', 3264: 'stall', 3272: 'gewaechshaus', 3273: 'gewaechshaus', 3281: 'huette' },
+    51001: { 1: 'turm', 9: 'turm' },
+    51002: { 1: 'technik', 1290: 'schornstein' },
+    51003: { 1: 'silo', 9: 'silo' },
+    51006: { 1: null, 143: 'tribuene' },
+    51009: { 1: null, 1610: 'ueberdachung', 1611: 'carport' },
+  }; // prettier-ignore
   const WORTE = [
     [/gew(ä|ae)chshaus|treibhaus/, 'gewaechshaus'],
     [/tiefgarage|parkhaus|parkdeck/, 'parkhaus'],
@@ -590,11 +617,13 @@ export const HAEUSER = (() => {
     [/trafo|umspann|pump|versorgung/, 'technik'],
   ];
   function funktion(v) {
-    const s = String(v ?? '').trim();
-    const nr = (/(?:^|_)(\d{4})\b/.exec(s) || [])[1];
+    const s = String(v ?? '').trim(),
+      [, art = '31001', nr] = /^(?:(\d{5})_)?(\d{4})$/.exec(s) || [];
     if (nr) {
-      const z = ZWECK.find(q => nr.startsWith(q[0]));
-      return z ? z[1] : '';
+      const L = ZWECK[art];
+      if (!L) return null;
+      for (let k = nr; k; k = k.slice(0, -1)) if (L[k] !== undefined) return L[k];
+      return '';
     }
     const w = WORTE.find(q => q[0].test(s.toLowerCase()));
     return w ? w[1] : '';
@@ -642,6 +671,20 @@ export const HAEUSER = (() => {
     return h.flaechen.flat().every(p => P.some(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.5));
   }
 
+  // ================ what was never measured ================
+  // the surveyors' rule (https://bayernlabs.bayern.de/mam/ldbv/dateien/lod2_kundeninformation.pdf): without data a building is a box of 9 m, under 25 m² of 3 m. And the top of
+  // a canopy that is higher than any canopy is the roof of the house above it, which the laser hit instead
+  const KISTE = [9, 3];
+  function ehrlich(h, zweck) {
+    const a = Math.abs(inhalt(h.grundriss)),
+      { flaechen, traufe, first, neigung, ...o } = h;
+    if (/^(ueberdachung|carport)$/.test(zweck) && a < 40 && first > 4) return { ...o, dach: 'flach', az: 0, traufe: 2.6, first: 2.6, hoeheGeschaetzt: true }; // prettier-ignore
+    if (h.dach !== 'flach' || Math.abs(first - KISTE[+(a < 25)]) > 0.015) return h;
+    return a < 25 ? { ...h, hoeheGeschaetzt: true, dachGeschaetzt: true } : { ...o, dach: 'unbekannt', hoeheGeschaetzt: true, dachGeschaetzt: true }; // prettier-ignore
+  }
+  // what it is for when nobody says: by its size
+  const nachGroesse = (a, hoch) => (a < 14 ? 'schuppen' : a < 60 && hoch < 4.2 ? 'garage' : 'haus');
+
   // ================ the whole ================
   // one tile's triangles, sorted by building; N: what its points count from, q: [w, e, s, n], both in Web Mercator; only what touches q
   function sortiere(K, N, ort, q, nach) {
@@ -652,7 +695,7 @@ export const HAEUSER = (() => {
       seite = spalte('surface'),
       punkt = new Map(),
       // (glTF: y up, z south)
-      welt = i => [N[0] + mitte[0] + pos[3 * i], N[1] + mitte[1] - pos[3 * i + 2], N[2] + mitte[2] + pos[3 * i + 1]];
+      welt = i => [N[0] + mitte[0] + pos[3 * i], N[1] + mitte[1] - pos[3 * i + 2], (N[2] + mitte[2] + pos[3 * i + 1]) / HOCH]; // prettier-ignore
     const meter = i => {
       let p = punkt.get(i);
       if (!p) {
@@ -724,10 +767,11 @@ export const HAEUSER = (() => {
       const a = Math.abs(inhalt(f.grundriss));
       if (a < 1 || f.first < 0.8) continue;
       const w = funktion(H.zweck);
+      if (w === null) continue;
       haeuser.push({
         typ: 'haus',
-        ...f,
-        ...(w ? { funktion: w } : { funktion: a < 14 ? 'schuppen' : a < 60 && f.first < 4.5 ? 'garage' : 'haus', funktionGeschaetzt: true }), // prettier-ignore
+        ...ehrlich(f, w),
+        ...(w ? { funktion: w } : { funktion: nachGroesse(a, f.first), funktionGeschaetzt: true }),
         kennung: H.kennung,
         quelle: 'lod2',
         sicher: 0.95,
@@ -737,5 +781,5 @@ export const HAEUSER = (() => {
     const jahr = String(stand || new Date().getFullYear()).slice(0, 4);
     return { haeuser, quelle: haeuser.length ? { ...QUELLE, von: `${QUELLE.von} (${jahr})`, stand: jahr } : null, hinweise }; // prettier-ignore
   }
-  return { hole, suche, b3dm, form, funktion, einfach, dachflaechen, WURZEL };
+  return { hole, suche, b3dm, form, funktion, nachGroesse, ehrlich, einfach, dachflaechen, WURZEL };
 })();
