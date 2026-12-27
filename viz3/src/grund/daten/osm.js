@@ -2,7 +2,8 @@
 // One question to Overpass, everything in it at once: ways, water, hedges, fences, walls, trees, areas, houses, in the form of the packet (grund_schema.js).
 //   await OSM.hole({ ort: { lat, lon } }, { netz: NETZ.mach(…), radius = 120, meldung(text, share 0 … 1) })
 //       → { dinge: [weg, wasser, hecke, zaun, mauer, baum, strauch, flaeche …], haeuser: [haus …], quelle: { was, von, lizenz, stand, link }, hinweise, unbekannt }
-//       both servers down: empty lists, quelle null, one sentence in hinweise. Giving up (NETZ.Fehler, art 'abbruch') is passed on.
+//       Both servers are often busy: they are asked in three rounds, so this may take a minute (DATEN shows the rest meanwhile). Then: empty lists, quelle null, one
+//       sentence in hinweise. Giving up (NETZ.Fehler, art 'abbruch') is passed on.
 //   OSM.frage(ort, radius) → the question        OSM.lies(answer, ort, radius) → the same as hole, without a net
 // Metres around ort, to the cm; lines and areas are cut to the square of radius + 10 m (one line may become two), houses stay whole and count by their middle.
 // Every thing: quelle 'osm', sicher 0 … 1. Holes of an area or a house: loecher. What OSM does not say is a usual value with a mark beside it: breiteGeschaetzt,
@@ -19,7 +20,9 @@ import { GRUNDGEO } from '../grund_geo.js';
 import { GRUND } from '../grund_schema.js';
 import { MISCH } from './misch.js';
 export const OSM = (() => {
-  const SERVER = ['https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter'],
+  // servers that websites may ask (the big one, overpass-api.de, is for mappers only: https://wiki.openstreetmap.org/wiki/Overpass_API, read 27.12.2026)
+  const SERVER = ['https://overpass.private.coffee/api/interpreter', 'https://ovp.dresel.systems/api/interpreter'],
+    WARTE = [10000, 15000], // both busy: so long (ms) until the next round – they ask for ten seconds
     QUELLE = { was: 'Bäume, Hecken, Zäune, Wege', von: '© OpenStreetMap-Mitwirkende', lizenz: 'ODbL 1.0' },
     LINK = 'https://www.openstreetmap.org/copyright';
   const { laenge, abstand, duenn } = GBFORM,
@@ -114,21 +117,43 @@ export const OSM = (() => {
       mauer: 'wall city_wall retaining_wall',
       '': 'kerb gate lift_gate swing_gate sliding_gate hampshire_gate kissing_gate entrance bollard block chain log stile ditch cable_barrier cycle_barrier jersey_barrier handrail rope debris yes',
     }),
-    // building: use
+    // building: use, in the words of the official buildings (haeuser.js)
     HAUS = um({
-      wohnhaus: 'house detached semidetached_house terrace residential apartments bungalow dormitory farm',
+      wohnhaus: 'house detached semidetached_house terrace residential apartments bungalow semi villa',
+      wohnheim: 'dormitory',
+      bauernhaus: 'farm',
+      ferienhaus: 'static_caravan',
+      gartenhaus: 'allotment_house summer_house',
       garage: 'garage garages',
+      parkhaus: 'parking',
       carport: 'carport',
-      schuppen: 'shed hut cabin',
+      schuppen: 'shed boathouse outbuilding',
+      huette: 'hut cabin',
       gewaechshaus: 'greenhouse',
       scheune: 'barn farm_auxiliary',
-      stall: 'stable cowshed sty',
-      kirche: 'church chapel cathedral mosque synagogue',
-      schule: 'school kindergarten university college',
-      gewerbe: 'commercial retail office supermarket kiosk hotel',
-      halle: 'industrial warehouse hangar sports_hall',
+      stall: 'stable cowshed sty livestock',
+      kirche: 'church cathedral mosque synagogue temple monastery',
+      kapelle: 'chapel',
+      schule: 'school university college',
+      kindergarten: 'kindergarten',
+      klinik: 'hospital',
+      oeffentlich: 'public civic government museum',
+      feuerwehr: 'fire_station',
+      bahnhof: 'train_station',
+      schloss: 'palace castle',
+      gewerbe: 'commercial',
+      buero: 'office',
+      laden: 'retail supermarket kiosk',
+      gasthaus: 'hotel',
+      halle: 'industrial warehouse hangar manufacture',
+      sporthalle: 'sports_hall sports_centre',
+      technik: 'service transformer_tower',
+      turm: 'tower water_tower bell_tower',
+      schornstein: 'chimney',
+      silo: 'silo storage_tank',
+      tribuene: 'grandstand',
       ueberdachung: 'roof',
-      '': 'yes public civic hospital train_station service transformer_tower ruins',
+      '': 'yes ruins',
     }),
     KEIN_HAUS = ['no', 'construction', 'proposed', 'demolished', 'razed'],
     DACH = um({
@@ -196,7 +221,8 @@ export const OSM = (() => {
       M = 'rel[type=multipolygon]',
       grund = ['natural', 'landuse', 'leisure', 'amenity'].map(k => aus(k, FLAECHE[k].keys()));
     return [
-      '[out:json][timeout:20];',
+      // (a server that is busy lets in what needs at most half of what it has left: 64 MB are plenty for a few gardens, unsaid it would be 512)
+      '[out:json][timeout:20][maxsize:67108864];',
       `is_in(${(+ort.lat).toFixed(6)},${(+ort.lon).toFixed(6)})->.h;`,
       '(',
       `node[natural~"^(tree|shrub)$"]${B};`,
@@ -538,15 +564,24 @@ export const OSM = (() => {
       versuche: 1,
     };
     let antwort = null;
-    for (const [i, url] of SERVER.entries()) {
-      meldung(i ? 'Das dauert etwas länger, ich versuche es noch einmal …' : 'Bäume, Hecken und Wege suchen …', i / 2);
-      try {
-        antwort = await netz.hole(url, 'json', o);
-      } catch (e) {
-        if (e && e.art === 'abbruch') throw e;
-        antwort = null;
+    const t0 = performance.now(),
+      rufe = 1 / (SERVER.length * (WARTE.length + 1));
+    for (let runde = 0; !gut(antwort); runde++) {
+      if (runde) {
+        if (runde > WARTE.length || performance.now() - t0 > 60000) break;
+        meldung('OpenStreetMap ist gerade voll, gleich versuche ich es noch einmal …', runde * SERVER.length * rufe);
+        await netz.pause(WARTE[runde - 1]);
       }
-      if (gut(antwort)) break;
+      for (const [i, url] of SERVER.entries()) {
+        meldung(i || runde ? 'Das dauert etwas länger, ich versuche es noch einmal …' : 'Bäume, Hecken und Wege suchen …', (runde * SERVER.length + i) * rufe); // prettier-ignore
+        try {
+          antwort = await netz.hole(url, 'json', o);
+        } catch (e) {
+          if (e && e.art === 'abbruch') throw e;
+          antwort = null;
+        }
+        if (gut(antwort)) break;
+      }
     }
     meldung('Bäume, Hecken und Wege: fertig', 1);
     if (gut(antwort)) return lies(antwort, ort, radius);

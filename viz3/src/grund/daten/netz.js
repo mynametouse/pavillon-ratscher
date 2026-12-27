@@ -1,11 +1,12 @@
 // ===================== planer: asking the open services (NETZ, pure but for the decoding of pictures) =====================
 // Every loader in daten/ asks through one of these, so that time-outs, a second try, giving up and the count of bytes are the same everywhere, and tests hand in
 // their own answers (holen). docs/planer/daten.md
-//   const netz = NETZ.mach({ holen = fetch, abbruch: AbortSignal, zeit = 20000 (ms), versuche = 2, entziffere })
+//   const netz = NETZ.mach({ holen = fetch, abbruch: AbortSignal, zeit = 20000 (ms), versuche = 2, entziffere, pause })
 //   await netz.hole(url, 'json' | 'text' | 'bytes' | 'bild', { koerper, kopf, zeit, versuche })
 //       → object, string, Uint8Array, { w, h, data: RGBA, first row north }     null: the service says there is nothing (404, 204, 410)
 //       throws NETZ.Fehler { art: 'abbruch' | 'zeit' | 'netz' | 'status' | 'inhalt', status, dienst (its host) }
 //   netz.zahl { anfragen, bytes }     the same address is asked once: a second call gets the first answer
+//   await netz.pause(ms)              ends early (art 'abbruch') when all is given up; pause: another way to wait, for tests
 export const NETZ = (() => {
   class Fehler extends Error {
     constructor(art, dienst, status, was) {
@@ -31,15 +32,23 @@ export const NETZ = (() => {
     b.close();
     return { w: d.width, h: d.height, data: d.data };
   }
-  function mach({ holen, abbruch, zeit = 20000, versuche = 2, entziffere = bildImBrowser } = {}) {
+  const warte = (ms, abbruch) =>
+    new Promise((gut, weg) => {
+      const t = setTimeout(gut, ms);
+      if (abbruch) abbruch.addEventListener('abort', () => (clearTimeout(t), weg(new Fehler('abbruch', 'daten'))), { once: true }); // prettier-ignore
+    });
+  function mach({
+    holen,
+    abbruch,
+    zeit = 20000,
+    versuche = 2,
+    entziffere = bildImBrowser,
+    pause = ms => warte(ms, abbruch),
+  } = {}) {
+    // prettier-ignore
     const frage = holen || ((u, o) => fetch(u, o)),
       zahl = { anfragen: 0, bytes: 0 },
       da = new Map();
-    const pause = ms =>
-      new Promise((gut, weg) => {
-        const t = setTimeout(gut, ms);
-        if (abbruch) abbruch.addEventListener('abort', () => (clearTimeout(t), weg(new Fehler('abbruch', 'daten'))), { once: true }); // prettier-ignore
-      });
     async function einmal(url, art, o) {
       const dienst = host(url);
       if (abbruch && abbruch.aborted) throw new Fehler('abbruch', dienst);
@@ -94,7 +103,7 @@ export const NETZ = (() => {
       }
       return da.get(k);
     }
-    return { hole, zahl };
+    return { hole, pause, zahl };
   }
   return { mach, Fehler, host };
 })();

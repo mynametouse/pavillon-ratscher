@@ -106,6 +106,23 @@ test('the faces out of the kind of roof: the same roof again', () => {
   assert.equal(HAEUSER.dachflaechen({ dach: 'unbekannt', grundriss: [[0, 0], [1, 0], [1, 1], [0, 1]], traufe: 3, first: 5, az: 0 }), null); // prettier-ignore
 });
 
+test('a dome: its eaves are where it meets the wall', () => {
+  // twelve sides, three rings of faces that get flatter
+  const R = [[6, 9], [5, 11.5], [3, 13], [0, 13.6]], // [radius, height]
+    P = (r, z, k) => [r * Math.cos((k * Math.PI) / 6) + 3, r * Math.sin((k * Math.PI) / 6) - 4, z],
+    dach = [],
+    wand = [];
+  for (let k = 0; k < 12; k++) {
+    for (let i = 0; i < 3; i++) dach.push([P(...R[i], k), P(...R[i], k + 1), P(...R[i + 1], k + 1), ...(i < 2 ? [P(...R[i + 1], k)] : [])]); // prettier-ignore
+    wand.push([P(6, 0, k), P(6, 0, k + 1), P(6, 9, k + 1), P(6, 9, k)]);
+  }
+  const f = HAEUSER.form(dreiecke(dach), dreiecke(wand));
+  assert.equal(f.dach, 'zelt');
+  assert.equal(f.grundriss.length, 12);
+  nah(f.traufe, 9, 0.1, 'eaves');
+  nah(f.first, 13.6, 0.1, 'top');
+});
+
 test('no walls told: the outline comes from the roof', () => {
   const K = MUSTER.koerper({ ...HAUS, art: 'walm', az: 31 }),
     f = HAEUSER.form(dreiecke(K.dach), []);
@@ -116,15 +133,35 @@ test('no walls told: the outline comes from the roof', () => {
 
 test('what a building is for: numbers of the official list and words', () => {
   for (const [v, w] of [
+    ['31001_1000', 'wohnhaus'],
     ['31001_1010', 'wohnhaus'],
+    ['31001_1122', 'wohnhaus'], // (with offices)
+    ['31001_1221', 'bauernhaus'],
+    ['31001_1310', 'gartenhaus'], // („Gebäude zur Freizeitgestaltung“: the huts of allotments)
+    ['31001_1313', 'gartenhaus'],
+    ['31001_2020', 'buero'],
+    ['31001_2310', 'wohnhaus'], // (a shop with flats above it)
+    ['31001_2460', 'garage'],
+    ['31001_2461', 'parkhaus'],
     ['31001_2463', 'garage'],
     ['31001_2721', 'scheune'],
     ['31001_2723', 'schuppen'],
-    ['31001_3041', 'kirche'],
-    ['31001_1313', 'gartenhaus'],
     ['31001_2740', 'gewaechshaus'],
-    ['2461', 'parkhaus'],
+    ['31001_3021', 'schule'],
+    ['31001_3041', 'kirche'],
+    ['31001_3043', 'kapelle'],
+    ['31001_3072', 'feuerwehr'],
+    ['31001_3073', 'oeffentlich'], // (barracks)
     ['31001_9998', ''],
+    // structures that are no buildings have lists of their own, with the same numbers for other things
+    ['51009_1610', 'ueberdachung'],
+    ['51009_1611', 'carport'],
+    ['51001_1003', 'turm'],
+    ['51002_1290', 'schornstein'],
+    ['51009_1700', null], // a wall,
+    ['53001_1800', null], // a bridge,
+    ['53009_2050', null], // a weir: no house
+    ['2461', 'parkhaus'],
     ['Garage', 'garage'],
     ['Wohnhaus', 'wohnhaus'],
     ['Land- und forstwirtschaftliches Betriebsgebäude', 'scheune'],
@@ -132,6 +169,49 @@ test('what a building is for: numbers of the official list and words', () => {
     [undefined, ''],
   ])
     assert.equal(HAEUSER.funktion(v), w, String(v));
+});
+
+// the list of the tiles in the service's own form: strips of the country eight tiles wide, whose boxes tell how far the tiles' middles reach; neighbours share a column
+const liste = (schritt = 1000) => {
+  const S = 'https://haus.test/a/',
+    streifen = (x0, nr) => {
+      const K = [];
+      for (let x = 0; x <= 8; x++) for (let y = -3; y <= 3; y++) if (x !== (nr === 1 ? 8 : 0) || Math.abs(y % 2) === nr - 1) K.push({ b: [x0 + x * schritt, y * schritt, `${nr}${x}${y + 3}`] }); // prettier-ignore
+      return K;
+    },
+    L = { 'liste.json': { root: { box: [5e5, 6e6, 7e5, 8e5, 573], children: [1, 2].map(nr => ({ box: [5e5 + (nr === 1 ? 4 : 12) * schritt, 6e6, 8 * schritt, 6 * schritt, 573, `daten/${nr}.json`] })) } }, 'daten/1.json': { root: { children: streifen(0, 1) } }, 'daten/2.json': { root: { children: streifen(8 * schritt, 2) } } }, // prettier-ignore
+    fragen = [];
+  const holen = async u => (fragen.push(u.replace(S, '')), { ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode(JSON.stringify(L[u.replace(S, '')])).buffer }); // prettier-ignore
+  return {
+    fragen,
+    such: async (x, y, r) => (await HAEUSER.suche(NETZ.mach({ holen }), S + 'liste.json', [5e5 + x - r, 5e5 + x + r, 6e6 + y - r, 6e6 + y + r])).map(k => k.url.replace(/.*tiles.(\d+).b3dm/, '$1')).sort(), // prettier-ignore
+  };
+};
+test('which files hold a place: its own tile, the next one near an edge, four at a corner, nothing more', async () => {
+  for (const schritt of [1000, 2000]) {
+    const L = liste(schritt),
+      k = schritt / 1000;
+    assert.deepEqual(await L.such(3000 * k, 1000 * k, 200), ['134'], 'in the middle');
+    assert.deepEqual(L.fragen, ['liste.json', 'daten/1.json']);
+    assert.deepEqual(await L.such(3000 * k + 400 * k, 1000 * k, 200 * k), ['134', '144'], 'near the edge');
+    assert.deepEqual(await L.such(3500 * k, 1500 * k, 60), ['134', '135', '144', '145'], 'at a corner');
+    // the column between two strips is shared out between them
+    assert.deepEqual(await L.such(8000 * k, 0, 700 * k), ['172', '173', '174', '183', '202', '204', '212', '213', '214'], 'between two strips'); // prettier-ignore
+    assert.deepEqual(await L.such(60000, 0, 200), [], 'nobody there');
+  }
+});
+
+test('what the model only made up: canopies as high as the eaves above them, new houses of nine metres', () => {
+  const flach = (w, d, h) => baue({ art: 'flach', w, d, traufe: h, first: h, az: 20, x: 5, y: 5 }),
+    zahl = f => [f.dach, f.traufe, f.first, !!f.flaechen, !!f.hoeheGeschaetzt, !!f.dachGeschaetzt];
+  // a canopy of 3 × 4 m with its top at 8.7 m: what was measured was the roof of the house above it
+  assert.deepEqual(zahl(HAEUSER.ehrlich(flach(3, 4, 8.7), 'ueberdachung')), ['flach', 2.6, 2.6, false, true, false]);
+  assert.deepEqual(zahl(HAEUSER.ehrlich(flach(3, 4, 2.9), 'ueberdachung')), ['flach', 2.9, 2.9, true, false, false]);
+  assert.deepEqual(zahl(HAEUSER.ehrlich(flach(20, 30, 8.7), 'ueberdachung')), ['flach', 8.7, 8.7, true, false, false]);
+  // without a measurement the surveyors put up a box: 3 m under 25 m², else 9 m
+  assert.deepEqual(zahl(HAEUSER.ehrlich(flach(10, 9, 9), 'wohnhaus')), ['unbekannt', undefined, undefined, false, true, true]); // prettier-ignore
+  assert.deepEqual(zahl(HAEUSER.ehrlich(flach(4, 5, 3), 'schuppen')), ['flach', 3, 3, true, true, true]);
+  assert.deepEqual(zahl(HAEUSER.ehrlich(flach(10, 9, 8.4), 'wohnhaus')), ['flach', 8.4, 8.4, true, false, false]);
 });
 
 const ORT = { lat: 52.4042, lon: 13.0385 };
