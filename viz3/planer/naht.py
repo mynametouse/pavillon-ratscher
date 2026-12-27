@@ -33,14 +33,49 @@ DAZU = {
     'grund/welt/boden_bild.js': 'grund/welt/gelaende.js',
     'grund/welt/wuchs.js': 'grund/welt/boden_bild.js',
     'grund/welt/haeuser.js': 'time/abend.js',
+    'grund/welt/linien.js': 'grund/welt/haeuser.js',
+    'grund/welt/bilder.js': 'boot/report.js',
 }
 TEXT = {
     # a frame of its own between the drawing and the garden is a matter of the other garden: here world = garden (metres east and north of the packet's place)
     'core/gartenrahmen.js': [("an = wahl ? wahl === 'echt' : normal;", 'an = false;')],
+    # the photos of a material wait until something made of it is seen (grund/welt/bilder.js); what is drawn into canvases and what shaders take by themselves comes at once
+    'core/assets.js': [
+        ('export function texFile(file, srgb, img) {\n', 'export const VORRAT = new Set(); // photos that wait: { tex, hol(manager) }\nexport function texFile(file, srgb, img, spaeter) {\n'),
+        ('  if (texCache[key]) return texCache[key];\n', '  if (texCache[key]) {\n    if (!spaeter && texCache[key].hol) texCache[key].hol();\n    return texCache[key];\n  }\n'),
+        ('  } else rec.tex = TXL.load(BASE + file, done, undefined, fail);\n', '''  } else if (spaeter) {
+    rec.tex = new THREE.Texture();
+    VORRAT.add(rec);
+    rec.hol = (manager = LM) => {
+      rec.hol = null;
+      VORRAT.delete(rec);
+      return new Promise(fertig =>
+        new THREE.ImageLoader(manager).setCrossOrigin('anonymous').load(
+          BASE + file,
+          im => {
+            rec.tex.image = im;
+            rec.tex.needsUpdate = true;
+            done();
+            fertig();
+          },
+          undefined,
+          () => (fail(), fertig())
+        )
+      );
+    };
+  } else rec.tex = TXL.load(BASE + file, done, undefined, fail);
+'''),
+        ('export function texUse(file, srgb, rep, rot = 0) {\n  const rec = texFile(file, srgb);\n', 'export function texUse(file, srgb, rep, rot = 0, spaeter = false) {\n  const rec = texFile(file, srgb, false, spaeter);\n'),
+        ("true, rep, rot),\n    n = texUse(", "true, rep, rot, true),\n    n = texUse("),
+        ("|| 'jpg'}`, false, rep, rot),\n    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot);", "|| 'jpg'}`, false, rep, rot, true),\n    r = texUse(`tex/${name}_orm.${ex.orm || 'jpg'}`, false, rep, rot, true);"),
+    ],
     # the fences of today are those of the packet
     'garden/fences.js': [
         ('export const FENCE_DEFAULT = (() => {', 'export const FENCES_DEFAULT = ', 'export const FENCE_SUED = null;\n'),
         ('[FENCE_DEFAULT, FENCE_SUED].filter(Boolean);', 'window.SITE.zaeune.map(f => ({ ...f, builtin: true }));'),
+        # the list and what works on it stay (plan, ideas, photo); what stands there is built by grund/welt/linien.js
+        ('  const posts = [],\n    boxes = [],\n    postMat', '  FENCES.push(f);\n  return f;', '  if (window.LINIEN) LINIEN.zaun(f);\n'),
+        ('  scene.remove(f.group);\n  f.group.traverse', '  scene.remove(f.group);\n  if (window.LINIEN) LINIEN.zaunWeg(f);\n  f.group.traverse'),
     ],
     # the places to jump to: the model from outside, the plan, the garden (from where the packet has its longest view); none in a pavilion
     'game/player.js': [
@@ -124,25 +159,11 @@ for (const [k, v] of Object.entries({
         ('z: -0.078 * s,', 'z: GELAENDE.hoehe(x, y) - 0.078 * s,'),
         ('if (KIND_OF[t[4]]) return addTreeInst(KIND_OF[t[4]], x, y, h, r, t[5], i);', 'if (KIND_OF[t[4]] || TREES[t[4]]) return addTreeInst(KIND_OF[t[4]] || t[4], x, y, h, r, t[5], i);'),
         ('function hedges() {\n  bankBushes();', '// distant ring: cheap crown blobs', """function hedges() {
-  // a hedge of the packet: a shrub every 80 cm to 1.2 m along its line, as high and as wide as it is
+  // the shrubs of the packet (its hedges: grund/welt/linien.js)
   const P = window.GRUNDSTUECK,
     L = [...P.bestand, ...((P.umgebung && P.umgebung.linien) || [])];
   for (const d of L) {
     if (d.typ === 'strauch') strauch(rnd(), d.x, d.y, d.hoehe || Math.max(0.8, d.krone * 0.9), d.krone / 2);
-    if (d.typ !== 'hecke') continue;
-    const h = d.hoehe || 1.6,
-      b = (d.breite || 0.9) / 2,
-      weit = Math.max(0.8, Math.min(1.3, b * 1.6));
-    for (let i = 1; i < d.linie.length; i++) {
-      const [a, e] = [d.linie[i - 1], d.linie[i]],
-        l = Math.hypot(e[0] - a[0], e[1] - a[1]),
-        n = Math.max(1, Math.round(l / weit));
-      for (let k = 0; k < n; k++) {
-        const t = (k + 0.5) / n;
-        strauch(rnd(), a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t, h * rr(0.94, 1.04), Math.max(b, weit * 0.62));
-        HEC++;
-      }
-    }
   }
   window.HECKEN = { vor: HEC, nach: HEC, fill: 0 };
 }

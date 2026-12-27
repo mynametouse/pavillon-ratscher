@@ -1,11 +1,17 @@
 # the 3D garden of any property (viz3/planer/bauen3d.py, naht.py): each invented garden starts without an error, shows its own border, ground and things, and
 # nothing of the other garden – neither in its store nor on the screen.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_3d        one garden only: planer_3d:hang
-import sys, os, json, re, time
+import sys, os, json, re, time, gzip
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
 nur = sys.argv[2:] or ['eben', 'hang', 'l-form']
+DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+def wiegt(url):
+    # what a file weighs on the way: GitHub's pages send text packed
+    p = os.path.join(DIST, url.split(f':{port}/', 1)[-1].split('?')[0].split('#')[0])
+    if not os.path.isfile(p): return 0
+    return len(gzip.compress(open(p, 'rb').read(), 6)) if p.rsplit('.', 1)[-1] in ('js', 'json', 'html', 'css', 'svg') else os.path.getsize(p)
 OUT = lib.out('planer_3d'); ck = lib.Checks('planer_3d'); errs = []; fehlt = []; menge = {}
 with lib.browser() as b:
     for name in nur:
@@ -20,9 +26,11 @@ with lib.browser() as b:
         paket = json.loads(pg.request.get(f'http://localhost:{port}/planer/beispiele/{name}.json').text())
         t0 = time.time()
         pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg', wait_until='load')
-        pg.wait_for_function('window.PAV_LOADED', timeout=120000); dauer = time.time() - t0
+        pg.wait_for_function('window.PAV_LOADED', timeout=120000); dauer = time.time() - t0; bis = list(menge)
         pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000); pg.wait_for_timeout(1500)
-        print(name, 'loaded in', round(dauer, 1), 's,', round(sum(menge.values()) / 1e6, 1), 'MB in', len(menge), 'requests')
+        last = {u: wiegt(u) for u in bis}; mb = sum(last.values()) / 1e6
+        print(name, 'loaded in', round(dauer, 1), 's,', round(mb, 1), 'MB in', len(bis), 'files, later', len(menge) - len(bis), 'more')
+        ck(f'{name}: at most 25 MB until one stands in the garden', mb <= 25, f'{mb:.1f} MB: ' + ', '.join(f"{u.split('/', 3)[-1][:40]} {n / 1e6:.1f}" for u, n in sorted(last.items(), key=lambda q: -q[1])[:12]))
         ck(f'{name}: nothing is missing', not fehlt, json.dumps(fehlt[:6]))
         ck(f'{name}: the border of the packet is the border of the garden', pg.evaluate('JSON.stringify(SITE.garden)') == json.dumps(paket['grenze'], separators=(',', ':')) or pg.evaluate('JSON.stringify(SITE.garden)') == pg.evaluate('g => JSON.stringify(g)', paket['grenze']))
         pg.screenshot(path=os.path.join(OUT, name + '-plan.png'))
@@ -37,6 +45,20 @@ with lib.browser() as b:
         soll = sorted(d['id'] for d in paket['bestand'] if d['typ'] in ('haus', 'mauer'))
         ck(f'{name}: every house and every wall of the packet stands there', pg.evaluate("window.HAEUSER ? [...HAEUSER.dinge.keys()].sort() : []") == soll, json.dumps(soll))
         ck(f'{name}: the houses round about stand there', pg.evaluate("!!(window.HAEUSER && HAEUSER.umgebung && HAEUSER.umgebung.children.length)"))
+        # fences and hedges: built along the lines of the packet. A fence stays one of the garden's list, so the plan, the ideas and the photo know it – and put right it is built again
+        zaun = sorted(d['id'] for d in paket['bestand'] if d['typ'] == 'zaun'); hecke = [d['id'] for d in paket['bestand'] if d['typ'] == 'hecke']
+        ck(f'{name}: every fence and every hedge stands there', pg.evaluate("window.LINIEN ? [...LINIEN.dinge.keys()].sort() : []") == sorted(zaun + hecke), json.dumps(sorted(zaun + hecke)))
+        ck(f'{name}: the plan knows the fences', pg.evaluate("FENCES.map(f => f.id).sort()") == zaun)
+        if zaun:
+            q = pg.evaluate("""() => {
+              const L = SITEPLAN.zaeune(), id = FENCES[0].id, setze = F => SITEPLAN.applySite({ ...SITEPLAN.siteState(), fences: F }),
+                west = () => { const G = window.LINIEN && LINIEN.dinge.get(id); return G ? Math.min(...G.children.map(m => (m.geometry.computeBoundingBox(), m.geometry.boundingBox.min.x))) : null; },
+                halt = () => GAME.COL.filter(c => c[6] === 'fence' && c[5] > c[4]).length;
+              const r = [west(), halt()];
+              setze(L.map((f, i) => (i ? f : { ...f, pts: f.pts.map(p => [p[0] + 2, p[1]]) }))); r.push(west(), halt());
+              setze(L.slice(1)); r.push(west(), halt()); setze(L); return [...r, west(), halt()];
+            }""")
+            ck(f'{name}: a fence that is moved stands where it was put, one taken away is gone', q[0] is not None and q[1] > 0 and abs(q[2] - q[0] - 2) < 0.3 and q[3] == q[1] and q[4:6] == [None, 0] and abs(q[6] - q[0]) < 0.3 and q[7] == q[1], json.dumps(q))
         durch = pg.evaluate("""() => GRUNDSTUECK.bestand.filter(d => d.typ === 'haus').concat(GRUNDSTUECK.umgebung.haeuser.slice(0, 2).map((d, i) => ({ ...d, id: 'n' + i }))).map(d => {
           const F = d.grundriss, S = F.map((a, i) => [a, F[(i + 1) % F.length]]).sort((p, q) => Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) - Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]))[0],
             m = [(S[0][0] + S[1][0]) / 2, (S[0][1] + S[1][1]) / 2], c = F.reduce((s, q) => [s[0] + q[0] / F.length, s[1] + q[1] / F.length], [0, 0]),
