@@ -44,6 +44,7 @@ with lib.browser() as b:
         r = J(f"({{ uhr: {UHR}, an: {AN}, platten: {PLATTEN}, felder: GGABEND.S.felder, knopf: document.querySelector('#ggwbs [data-wba=\"abend\"]').getAttribute('aria-pressed') }})")
         ck('„Abend“: the same day after dark, all of them burn, the clear sheets of the roof glow', r['uhr'][1] and r['uhr'][0] // 1440 == t0[0] // 1440 and r['an'] == 9 and min(r['platten']) > 0.3 and r['felder'] >= 4 and r['knopf'] == 'true', json.dumps(r))
         r = J(f"{LEISTEN}.map(e => {{ let n = 0, da = 0; e.group.traverse(o => {{ if (o.isMesh) {{ n++; if (o.visible && o.layers.mask) da++; }} }}); return [n, da]; }})")
+        E("GGSLICHT.abend(false); 0"); warte(0.4, 14); a = E("document.querySelector('#ggwbs [data-wba=\"abend\"]').getAttribute('aria-pressed')"); E("GGSLICHT.abend(true); 0"); warte(0.8, 40); ck('whoever sets the clock, the switch shows it', a == 'false' and E("document.querySelector('#ggwbs [data-wba=\"abend\"]').getAttribute('aria-pressed')") == 'true', a)
         ck('from above without beams they shine, but they are not in the way', len(r) == 9 and all(q[0] > 1 and q[1] == 0 for q in r), json.dumps(r)); seite('von-oben.jpg')
         klick('#ggwbs [data-wba="balken"]'); warte(0.4, 12); r = J(f"{LEISTEN}.map(e => {{ let da = 0; e.group.traverse(o => {{ if (o.isMesh && o.visible && o.layers.mask) da++; }}); return da; }})")
         ck('with the beams they are there again', all(q >= 2 for q in r), json.dumps(r)); klick('#ggwbs [data-wba="balken"]')

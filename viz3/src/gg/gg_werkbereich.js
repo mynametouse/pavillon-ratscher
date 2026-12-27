@@ -1412,8 +1412,13 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
     if (G) G.neu();
     return true;
   }
+  let dunkel = null; // (V54: the chip „Abend“ follows the clock, whoever has set it)
   KERN.tick(dt => {
     if (!S.an) return;
+    if (dunkel !== ABEND.nacht) {
+      dunkel = ABEND.nacht;
+      leiste();
+    }
     if (S.film && !filmAn()) {
       // (it opens with a short fade: only what ran before can have ended)
       S.wart = (S.wart || 0) + dt;
