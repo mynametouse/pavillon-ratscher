@@ -246,10 +246,10 @@ export const GGD_LICHT = {
     {
       id: 'baustrahler',
       name: 'Baustrahler auf Stativ',
-      text: 'Zwei LED-Fluter auf drei Beinen, zusammen 60 Watt. Macht einen Platz hell, wenn es beim Bauen dunkel wird; läuft an der Powerstation.',
+      text: 'Zwei LED-Fluter auf drei Beinen, zusammen 60 Watt. Für Abende, an denen noch gebaut wird.',
       kat: 'licht',
       bau: 'baustrahler',
-      mass: [0.86, 1.86, 0.8],
+      mass: [0.8, 1.83, 0.72],
       passt: [D, G],
       daemmer: true,
       nutzen: [{ art: 'licht', at: [0, 0.4, 1.6], farbe: ARBEIT, weite: 9, staerke: 3 }],
@@ -292,7 +292,7 @@ export const GGD_LICHT = {
         for (let i = 0; i < 5; i++) K.box('ledwanne', x - 0.1, x + 0.1, -0.026, -0.012, top + 0.045 + i * 0.03, top + 0.052 + i * 0.03, { kipp: k }); // prettier-ignore
         K.hof([x, 0.09, top + 0.1], 0.5, { k: 0.4, stumm: true });
       }
-      K.rohr('gummi', [[0.12, -0.02, top + 0.03], [0.05, -0.04, top - 0.12], [0.025, -0.03, 1.1], [0.03, -0.05, 0.5], [0.12, -0.14, 0.03], [0.3, -0.3, 0.01]], 0.0055, { seg: 30, rad: 6 }); // prettier-ignore
+      K.rohr('gummi', [[0.12, -0.02, top + 0.03], [0.05, -0.04, top - 0.12], [0.025, -0.03, 1.1], [0.03, -0.05, 0.5], [0.05, -0.07, 0.14], [0.1, -0.12, 0.024], [0.17, -0.18, 0.014], [0.24, -0.24, 0.013], [0.3, -0.3, 0.013]], 0.0055, { seg: 30, rad: 6 }); // prettier-ignore
       K.lampe([0, 0.55, top - 0.1], { cd: 44, weite: 13, gr: 0.5, farbe: ARBEIT });
     },
     // the plate screwed to the wall, an arm that curls, the lantern free on its ring
