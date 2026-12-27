@@ -18,3 +18,4 @@ planer_baeume
 planer_daten
 planer_karte_3d
 planer_klima
+planer_tempo
