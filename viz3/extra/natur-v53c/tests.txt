@@ -1,0 +1,6 @@
+# natur-v53c: V53, letzte Runde. Lauf 52155450609 hat die Liste von natur-v53 geprüft, Lauf 52159139561 die von natur-v53b. Seither anders: Der Berater sieht bei kleinen Dingen nach, was wirklich fest ist
+# (gbau/gb_regeln.js ineinander), statt nach dem Rechteck darum
+natur_werk
+garten_rahmen
+garten_klar
+garten_ideen

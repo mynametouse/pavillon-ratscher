@@ -261,7 +261,7 @@ for (const [name, ort] of Object.entries({ 'in the park': PARK, 'on the corner o
     assert.equal(N.fragen.length, ort === ECKE ? 8 : 3);
     assert.deepEqual(r.quelle, {
       was: 'Gelände',
-      von: 'Mapterhorn, Geländemodelle der Bundesländer',
+      von: '© Mapterhorn, offene Geländemodelle der Länder',
       lizenz: 'offene Daten, je Land (siehe Link)',
       stand: '',
       link: 'https://mapterhorn.com/attribution',
@@ -408,7 +408,7 @@ test('one tile fails, or only the far ones: the rest is not lost', async () => {
     { ort: ECKE, grenze },
     { netz: netz(ECKE, (z, x, y) => (z === 16 && x === 35143 && y === 21527 ? aus('zeit') : 1)) }
   );
-  assert.match(r.quelle.von, /^Mapterhorn/);
+  assert.match(r.quelle.von, /^© Mapterhorn/);
   assert.deepEqual(r.hinweise, []);
   hoechstens(abweichung(r.gelaende, r.hoehe, ECKE, abseits(3)).max, 0.08, 'daneben (m):');
   // the far ones fail: the garden stands, and it is said

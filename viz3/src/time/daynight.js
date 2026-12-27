@@ -9,7 +9,7 @@ import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
 import { $, R, scene, V } from '../core/head.js';
 import { GI, markDirty, SHADOWN } from '../core/assets.js';
-import { phase } from '../core/geo.js';
+import { phase, PHN } from '../core/geo.js';
 import { glowMat } from '../pavilion/interior.js';
 import { FIELDU, hemi, placeSun, setSunDir, sky, skyLoad, skyMat, skyU, sun, sunC } from '../garden/env.js';
 import { envLoad, giApply, GIMIX } from '../render/render.js';
@@ -1011,10 +1011,14 @@ export const DN = (() => {
     const s = S.cur;
     if (S.hint || !s || s.sunEl > -2 || S.mode !== 'auto' || !(typeof P !== 'undefined' && P.mode === 'walk')) return;
     if (document.body.dataset.gggaeste) return; // natur-gaeste: not in the middle of a party, whose clock is not the game's
+    if (window.GG && window.GG.on) return; // V53: … nor in the planner, where one has chosen the hour oneself
     S.hint = true;
     save();
     toast(
-      'Die Sonne ist untergegangen. Im Pavillon gehen die Lampen an, die Werkstatt hat Licht mit Bewegungsmelder. Schlafen: auf das Tagesbett legen – oder über die Uhr oben rechts bis morgen warten.',
+      // (V53: the pavilion with its day bed is only one idea: today there is none)
+      (window.PHASE ?? 99) >= PHN.egFrame
+        ? 'Die Sonne ist untergegangen. Im Pavillon gehen die Lampen an, die Werkstatt hat Licht mit Bewegungsmelder. Schlafen: auf das Tagesbett legen – oder über die Uhr oben rechts bis morgen warten.'
+        : 'Die Sonne ist untergegangen. Im Garten gehen die Lichter an, die Werkstatt hat Licht mit Bewegungsmelder. Über die Uhr oben rechts kannst du bis morgen früh warten.',
       9000
     );
   }

@@ -193,7 +193,11 @@ const REIHE = [
   mit = (bestand, mehr = {}) => ({ ...H(), paket: { ort: {}, bestand, umgebung: {} }, ...mehr });
 const WEG = { id: 'w', typ: 'weg', linie: [[8, -6], [8, 6]], breite: 1.2 }; // prettier-ignore
 test('a cut hedge is closed down to the ground on both sides: no light falls through under it', () => {
-  for (const [art, h] of [['hainbuche', eben], ['liguster', hang], ['thuja', eben]]) {
+  for (const [art, h] of [
+    ['hainbuche', eben],
+    ['liguster', hang],
+    ['thuja', eben],
+  ]) {
     const d = { id: 'h', typ: 'hecke', art, linie: [[0, 0], [6, 0]], hoehe: 1.8, breite: 0.8 }, // prettier-ignore
       N = L.netz(d, H(h)),
       t = [...N.teile].find(([k]) => k.startsWith('linie-blatt'))[1];
@@ -214,8 +218,56 @@ test('a cut hedge is closed down to the ground on both sides: no light falls thr
         }
   }
 });
+test('the leaves of a cut hedge reach the ground, and its dark body stands back behind them', () => {
+  for (const [art, h] of [
+    ['hainbuche', eben],
+    ['liguster', hang],
+    ['thuja', eben],
+  ]) {
+    const N = L.netz({ id: 'h', typ: 'hecke', art, linie: [[0, 0], [6, 0]], hoehe: 1.8, breite: 0.8 }, H(h)), // prettier-ignore
+      t = [...N.teile].find(([k]) => k.startsWith('linie-blatt'))[1],
+      E = ecken({ teile: new Map([['b', t]]) }, h);
+    let laub = 0;
+    for (let i = 0; i < t.idx.length; i += 3) {
+      const D = [0, 1, 2].map(k => t.idx[i + k]),
+        ueber = D.reduce((s, k) => s + E[k].ueber / 3, 0),
+        hell = Math.max(...D.map(k => t.col[k * 3 + 1]));
+      if (hell > 0.35 && ueber > 0.02 && ueber < 0.2) laub++;
+      // the body, where it meets the ground: at least a hand and a half behind the leaves
+      if (hell <= 0.35 && ueber < 0.02) for (const k of D) if (E[k].ueber < 0.02) assert.ok(Math.abs(E[k].y) < 0.26, `${art}: body at ${E[k].y.toFixed(2)}`); // prettier-ignore
+    }
+    assert.ok(laub > 15 * 6, `${art}: ${laub} pieces of leaves near the ground on 6 m`);
+  }
+});
+test('the earth a hedge stands in is that of the beds and frays into the lawn: no edge cut with a ruler', () => {
+  for (const h of [eben, hang])
+    for (const lang of [0.5, 6]) {
+      const N = L.netz({ id: 'h', typ: 'hecke', art: 'hainbuche', linie: [[0, 0], [lang, 0]], hoehe: 1.8, breite: 0.8 }, H(h)), // prettier-ignore
+        t = N.teile.get('erde');
+      assert.ok(t, 'the soil of the beds');
+      const E = ecken({ teile: new Map([['erde', t]]) }, h).map((e, i) => ({ ...e, saum: t.col[i * 3 + 1] })),
+        breit = Math.max(...E.map(e => Math.abs(e.y)));
+      assert.ok(breit > 0.45 && breit < 0.65, `a little wider than the hedge: ${breit.toFixed(2)}`);
+      // (the second number of its colour is the way to its edge: at 0 nothing is left of it, from 0.3 m on it is closed)
+      for (const e of E) {
+        assert.ok(e.ueber > 0.01 && e.ueber < 0.07, `on the ground, not in it: ${e.ueber.toFixed(3)}`);
+        const rand = Math.min(breit - Math.abs(e.y), e.x + 0.2, lang + 0.2 - e.x);
+        assert.ok(e.saum >= 0 && e.saum <= rand + 0.09, `${e.x.toFixed(2)}/${e.y.toFixed(2)}: ${e.saum}`);
+      }
+      assert.ok(Math.max(...E.map(e => e.saum)) > 0.3, 'closed in the middle');
+    }
+});
 test('a way that crosses a fence, a hedge or a wall has an opening there', () => {
-  for (const [typ, art] of [['zaun', 'draht'], ['zaun', 'latten'], ['zaun', 'stabmatte'], ['hecke', 'hainbuche'], ['hecke', 'wild'], ['mauer', 'trocken'], ['mauer', 'putz']]) // prettier-ignore
+  for (const [typ, art] of [
+    ['zaun', 'draht'],
+    ['zaun', 'latten'],
+    ['zaun', 'stabmatte'],
+    ['hecke', 'hainbuche'],
+    ['hecke', 'wild'],
+    ['mauer', 'trocken'],
+    ['mauer', 'putz'],
+  ])
+    // prettier-ignore
     for (const fein of [true, false]) {
       const d = { id: 'd', typ, art, linie: REIHE },
         N = L.netz(d, mit([d, WEG], { fein })),

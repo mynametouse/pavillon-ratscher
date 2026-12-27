@@ -18,11 +18,17 @@ export const WANDSTOFF = (() => {
     concrete: [0.201, 0.17, 0.116],
   };
   // o.kraft: how strongly the picture's light and dark shows (1: as photographed, 0: a plain colour)     o.grau: only its brightness counts (a red sheet painted in another colour)
+  // o.plus: further properties of the material
   const bild = (tex, kachel, o = {}) => ({
     tex,
     kachel,
     mach(S, THREE) {
-      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rau ?? 1, metalness: o.metall ?? 0 }),
+      const m = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: o.rau ?? 1,
+          metalness: o.metall ?? 0,
+          ...(o.plus || {}),
+        }),
         M = MITTEL[tex],
         k = (o.kraft ?? 1).toFixed(3);
       m.map = S.gelegt(S.datei(tex, 0), { farbe: true }, kachel, o.dreh);
@@ -149,19 +155,22 @@ export const WANDSTOFF = (() => {
 
   // (pushed back by its own slope: a side seen edge-on, thinner than a pixel, must not show through the wall in front of it)
   const HINTEN = { polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 1 };
+  // Beams, frames and panes lie one on the other a finger before the wall. The big program looks from 0.1 m to 12 km: at 200 m one step of its depth is 2.4 cm, and they would
+  // flicker. So each lies some steps nearer – steps only: near by they are nothing, and a share of the slope would let what is seen edge-on shine through a wall.
+  const VORN = n => ({ polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -n });
   const STOFFE = {
     putz: bild('plaster_ext', [2, 2], { relief: 0.7, kraft: 0.45 }),
-    holz: bild('weatherwood', [1.5, 1.5], { grau: true, kraft: 0.8 }),
+    holz: bild('weatherwood', [1.5, 1.5], { grau: true, kraft: 0.8, plus: VORN(2) }),
     schiefer: bild('slate', [2.3, 2.3], { relief: 1.2 }),
     blech: bild('boxprofile', [2, 2], { grau: true, rau: 0.75 }),
     stein: bild('flagstone', [1.5, 1.5], { relief: 1.4, kraft: 0.8 }),
     klinker: { mach: klinker },
-    lack: { rau: 0.5 },
+    lack: { rau: 0.5, plus: VORN(4) },
     // a pane as one opaque surface: dark, mirrors the sky (about 16 % straight on)
     glas: {
       schatten: false,
       mach: (S, THREE) =>
-        glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(0.18, 0.205, 0.23), roughness: 0.06, metalness: 0.55, envMapIntensity: 1.1 }), 0.9), // prettier-ignore
+        glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(0.18, 0.205, 0.23), roughness: 0.06, metalness: 0.55, envMapIntensity: 1.1, ...VORN(8) }), 0.9), // prettier-ignore
     },
     // (it casts a shadow: no sunbeam comes in at one window and out at the other)
     zimmer: {
