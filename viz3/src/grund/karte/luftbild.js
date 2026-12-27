@@ -107,6 +107,7 @@ export const LUFTBILD = (() => {
     ];
   }
   const ausfall = land => T('Das Luftbild {in} antwortet gerade nicht. Solange siehst du die Karte.', { in: LAND.IN[land] || 'hier' }); // prettier-ignore
+  const langsam = land => T('Das Luftbild {in} lässt auf sich warten. Solange siehst du die Karte.', { in: LAND.IN[land] || 'hier' }); // prettier-ignore
   const quelle = land =>
     L[land] && {
       was: 'Luftbild',
@@ -174,5 +175,5 @@ export const LUFTBILD = (() => {
     f.grund = grund;
     throw f;
   }
-  return { LAND: L, BASIS, AB, adresse, lagen, quelle, ausfall, bild, leer, text };
+  return { LAND: L, BASIS, AB, adresse, lagen, quelle, ausfall, langsam, bild, leer, text };
 })();

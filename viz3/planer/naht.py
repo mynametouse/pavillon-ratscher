@@ -21,6 +21,8 @@ RAUS = [
     # today's things of the other garden, built by hand
     r'garden/(details_|carport|holzhaus|greenhouse|bungalow|washhouse|stil|atelier|places|stream|workshop|garage|nachbarn_echt|hof_|ronald|baum_jung|heute_moebel)',
     r'garden/(garten_heute|dorf_jahr|dinge_jahr|boden_alt)',
+    # proposals drawn for that one garden, and its aerial photo under the plan
+    r'gg/gg_(vor|luftbild)\.js', r'gbau/gb_vor(_daten)?\.js',
 ]
 BLEIBT = [
     r'pavilion/house_base\.js', r'npc/npc_real\.js', r'werk/mod_', r'gg/gg_werkzeug\.js', r'world/siteplan\.js',
@@ -30,6 +32,7 @@ DAZU = {
     'grund/welt/gelaende.js': 'garden/stream_geo.js',
     'grund/welt/boden_bild.js': 'grund/welt/gelaende.js',
     'grund/welt/wuchs.js': 'grund/welt/boden_bild.js',
+    'grund/welt/haeuser.js': 'time/abend.js',
 }
 TEXT = {
     # a frame of its own between the drawing and the garden is a matter of the other garden: here world = garden (metres east and north of the packet's place)
@@ -83,6 +86,7 @@ for (const [k, v] of Object.entries({
     'audio/audio.js': [
         ("    if (P.mode !== 'walk' || P.feet >= G.zC) return false;", '    return eg || og || tw || KERN.inside(P.x, P.y, P.feet);', "    if (P.mode !== 'walk') return false;\n"),
         ('return eg || og || tw || KERN.inside(P.x, P.y, P.feet);', 'return KERN.inside(P.x, P.y, P.feet);'),
+        ('    const [px, py] = ORT.pav(),\n      ds = Math.hypot(px - G.STV[0], py - G.STV[1]);', '    if (!greeted && ', ''),
     ],
     # the ground: the heights and the picture of the packet instead of the other garden's meadows, tracks, pasture, lake and houses
     'garden/env.js': [
@@ -205,9 +209,43 @@ for (const [k, v] of Object.entries({
     # (the weather service learns the place to a tenth of a degree, about ten kilometres: nobody has to know which garden)
     'wetter/wx_data.js': [('  const LAT = 50.4705,\n    LON = 10.7801;', '  const grob = v => Math.round(v * 10) / 10,\n    LAT = grob((globalThis.GRUNDSTUECK || { ort: { lat: 51 } }).ort.lat),\n    LON = grob((globalThis.GRUNDSTUECK || { ort: { lon: 10 } }).ort.lon);')],
     # whole gardens at a click: laid onto the plot of the packet
+    # „Genießen“ begins at the gate of the packet, not at the bridge over the brook
+    'gg/gg_rundgang.js': [
+        ('    const e = STREAM.bridgeGardenEnd,\n', '    W.tor = [e[0], e[1]];', '    const { vor, tor: e, weg: hinein } = window.SITE.ankunft;\n'),
+        ('    const weg = best ? best.L : (T.paths && T.paths[0]) || null;', '    const weg = best ? best.L : hinein;'),
+    ],
+    # one may walk round the whole property
+    'game/walkable.js': [
+        ('  const r = Math.hypot(P.x - 2, P.y - 2);\n', '}', '''  const { mitte: M, umkreis: U } = window.SITE,
+    r = Math.hypot(P.x - M[0], P.y - M[1]);
+  if (r > U) {
+    P.x = M[0] + ((P.x - M[0]) * U) / r;
+    P.y = M[1] + ((P.y - M[1]) * U) / r;
+  '''),
+    ],
+    # the last button of the bar leads back to the shelf (what was planned is kept: planer/laden.js)
+    'gg/gg_rahmen.js': [
+        ('title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;', 'title="Zurück zu deinen Gärten – das Geplante ist gesichert">Meine Gärten</button>`;'),
+        ("else if (a === 'ende') GBAU.exit();", "else if (a === 'ende') location.href = './';"),
+        ('title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)"', 'title="Menü: Meine Gärten, Einstellungen, Hilfe (Esc)"'),
+    ],
+    # one welcome, with what every garden can do; no news from the workshop
+    'gg/gg_neu.js': [
+        ("      name: 'Werkstatt und Fräse',", '    },\n  ];', '''      name: 'Hindurchgehen',
+      satz: 'Zu Fuß durch den eigenen Garten, bei Tag und am Abend',
+      bild: () => GGSZBILD.url('abendbank', 'tag'),
+      hin: () => document.querySelector('[data-bereich="geniessen"]').click(),
+'''),
+        ("      { v: 'V52', L: V52 },\n", ''),
+        ('const neu = nr === NEUESTE,', 'const neu = false,'),
+        ("da = kennt(),\n      NEU = LISTEN[nr].L;", "da = false,\n      NEU = LISTEN[nr].L;"),
+    ],
     'gg/gg_ideen.js': [
         ("import { GBIDEEN } from '../gbau/gb_ideen.js';\n", "import { GBIDEEN } from '../gbau/gb_ideen.js';\nimport { ideenOrt } from '../grund/grund_ideen.js';\n"),
-        ('  function lies0(key) {\n', '  // natur-ideen: the ground as it is in the draft that is shown', '  function lies0(key) {\n    S0K = key;\n    return (S0 = ideenOrt(window.GRUNDSTUECK, window.SITE));\n  }\n'),
+        ('  function lies0(key) {\n', '  // natur-ideen: the ground as it is in the draft that is shown', '  function lies0(key) {\n    S0K = key;\n    return (S0 = ideenOrt(window.HAEUSER.mitTueren(), window.SITE));\n  }\n'),
+        # which of the other garden's buildings may give way, and its pavilion
+        ('      `<div class="gg-row gg-ideen-bestand"', '      falt(\n        \'ideen:eigen\',', ''),
+        ('    out.push(pavillon());\n', ''),
     ],
     'gg/gg_fertig.js': [
         # (what a garden costs is said once it has been drawn for this plot)
@@ -218,6 +256,19 @@ for (const [k, v] of Object.entries({
     ],
 }
 SEITE = {
+    'menu.html': [
+        ('<button type="button" class="mresume" data-mclose>Weiter</button>', '<button type="button" class="mresume" data-mclose>Weiter</button>\n          <a class="mresume" href="./">Meine Gärten</a>'),
+        ('Ton, Spielfigur, Spielzeit, Grafik, KI&#8209;Gespräche', 'Ton, Uhr, Ansicht, Grafik'),
+        ('Einführung, Steuerung, wenn etwas klemmt', 'Gehen, umschauen, benutzen'),
+        ('aria-label="Spiel"><h3>Spiel</h3>', 'aria-label="Zu Fuß"><h3>Zu Fuß</h3>'),
+        ('                <dt>Grünes Feld</dt>', '                <dt><kbd>Leertaste</kbd></dt><dd>springen</dd>', ''),
+        ('                <dt><kbd>1</kbd>–<kbd>8</kbd></dt>', '                <dt>Uhr oben rechts</dt>', ''),
+        ('Tempo, Warten, Datum; nachts aufs Tagesbett legen: Schlafen bis 7 Uhr', 'Tempo, Tageszeit, Datum'),
+        ('                <dt>Fahren</dt><dd><kbd>E</kbd> einsteigen', '                <dt><kbd>Esc</kbd> / <kbd>M</kbd></dt>', ''),
+        (' · <kbd>Bild ↑</kbd><kbd>Bild ↓</kbd> Bauphase</dd>', '</dd>'),
+        ('                <dt>Planen</dt><dd>Möbel ziehen', '              </dl>', ''),
+        ('                <dt>Leiste unten</dt>', '              </dl>', ''),
+    ],
     # the picture while it loads is one of the other garden: the plain colours behind it do
     'panel_3d.html': [('      <img src="laden/garten.webp" alt="" fetchpriority="high" onerror="this.remove()">\n', '')],
 }
@@ -226,6 +277,7 @@ SEITE_OHNE = ['panel_pano.html', 'panel_film.html', 'panel_gallery.html', 'notes
 WORTE = [
     ('gbau/gb_ideen*.js', r'm vom Bungalow', 'm vom Haus'),
     ('gbau/gb_ideen_gaerten.js', r"^    hier: '.*',$", "    hier: '',"),
+    ('gbau/gb_ideen_daten.js', r'Werkhof Klingenholz|Klingenholz-Hof', 'Werkhof'),
     ('gg/gg_fertig.js', r'title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben\. ', 'title="'),
 ]
 LAZY = ['entwurf', 'stauden', 'roboter']
