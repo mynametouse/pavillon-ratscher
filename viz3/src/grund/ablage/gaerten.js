@@ -243,11 +243,15 @@ export const GAERTEN = (() => {
       const alt = wurzel.querySelector(`.gp-blatt[data-id="${CSS.escape(k.id)}"] .gp-unter`);
       if (!alt) return;
       Z.nenne = k.id;
-      const fertig = async ja => {
+      const fertig = ja => {
         if (Z.nenne !== k.id) return;
         Z.nenne = '';
-        const name = feld.value.trim();
-        if (ja && name && name !== k.name) await ABLAGE.nenne(k.id, name);
+        const name = feld.value.trim(),
+          neu = ja && name && name !== k.name;
+        // (at once, not when the shelf has answered)
+        if (neu) alt.querySelector('.gp-name').textContent = name;
+        feld.parentNode.replaceWith(alt);
+        if (neu) ABLAGE.nenne(k.id, name);
         else zeichne();
       };
       const feld = E('input', {

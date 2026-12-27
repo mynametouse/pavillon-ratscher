@@ -285,3 +285,19 @@ test('many changes in one go: only the last one is worked off, all of them hear 
   assert.equal((await A.lies('g-eins')).name, 'Zug 29');
   assert.ok(mal <= 3, mal + ' mal geschrieben');
 });
+
+test('sound, windows and hints are kept, but the garden is no other one because of them', async () => {
+  const { A, U } = regal(),
+    e = lager => ({ v: 1, stand: U.t, lager }),
+    p = garten({ entwurf: e({ 'gbau-v1': 'a', sound: '1' }) });
+  await A.schreib(p);
+  const [vorher] = await A.liste();
+  U.t += STD;
+  assert.equal((await A.schreib({ ...p, entwurf: e({ sound: '0', 'gbau-v1': 'a' }) })).ok, true);
+  assert.deepEqual(await A.liste(), [vorher]);
+  assert.equal((await A.lies('g-eins')).entwurf.lager.sound, '0');
+  assert.equal(await A.habe({ ...p, id: 'g-x', entwurf: { v: 1, stand: 5, lager: { 'gbau-v1': 'a' } } }), 'g-eins');
+  await A.schreib({ ...p, entwurf: e({ sound: '0', 'gbau-v1': 'b' }) });
+  const [k] = await A.liste();
+  assert.deepEqual([k.geaendert, k.staende], [U.t, 1]);
+});

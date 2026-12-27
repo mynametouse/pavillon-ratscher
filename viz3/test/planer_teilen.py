@@ -1,6 +1,7 @@
 # the general garden planner: „Meine Gärten“ in a real browser (src/grund/ablage/, …/planer/probe/teilen.html): the browser's own database, the list with its plans, renaming,
-# copying, the bin, earlier states, files out and in, a full store and a window that keeps nothing. Nothing of Falko's garden is touched (window.GP_WACHE stays empty).
-#   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_teilen
+# copying, the bin, earlier states, files out and in, the program's room per garden, a full store and a window that keeps nothing. Nothing of Falko's garden is touched
+# (window.GP_WACHE stays empty).
+#   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_teilen          LANGSAM=6 …: as on a computer six times as slow
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -14,6 +15,7 @@ def seite(b, init=None, **kw):
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
     pg.on('response', lambda r: fehlt.append(f'{r.status} {r.url}') if r.status >= 400 and 'favicon' not in r.url else None)
     if init: pg.add_init_script(init)
+    if os.environ.get('LANGSAM'): cx.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate', {'rate': float(os.environ['LANGSAM'])})
     return pg
 
 def auf(pg, url=URL):
@@ -104,6 +106,24 @@ with lib.browser() as b:
     ck('one of them is back', True)
     menue(pg, 'Garten auf ebenem Land', 'staende'); pg.wait_for_selector('dialog[open] [data-stand]')
     ck('… and what was there is among them now', 'Tag 4' in pg.inner_text('dialog[open]'), pg.inner_text('dialog[open]')[:300])
+    pg.context.close()
+
+    # ---------------- the program's own store, garden by garden (raum.js), with three windows ----------------
+    pg = seite(b); auf(pg)
+    ids = pg.evaluate('''async () => { const L = [];
+      for (const n of ['eben', 'hang']) { const p = await (await fetch('../beispiele/' + n + '.json')).json(); p.entwurf = { v: 1, stand: Date.now(), lager: { 'gbau-v1': '{"n": "' + n + '"}', tier: 'hoch' } }; await PROBE.ABLAGE.schreib(p); L.push(p.id); }
+      return L; }''')
+    betritt = "async id => { const r = PROBE.RAUM.vor(await PROBE.ABLAGE.lies(id)); await new Promise(ja => setTimeout(ja, 100)); return r; }"
+    zwei = pg.context.new_page(); auf(zwei); r2 = zwei.evaluate(betritt, ids[1])
+    drei = pg.context.new_page(); auf(drei); r3 = drei.evaluate(betritt, ids[0])
+    lager = lambda i: pg.evaluate("v => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith(v)).map(k => [k.slice(v.length), localStorage.getItem(k)]))", f'gp-{ids[i]}-')
+    ck('the plan of each garden lies in its own room before the program starts', r2['neu'] and r3['neu'] and lager(0) == {'gbau-v1': '{"n": "eben"}', 'tier': 'hoch'} and lager(1)['gbau-v1'] == '{"n": "hang"}', json.dumps([lager(0), lager(1)]))
+    ck('… and is read back word for word', drei.evaluate("async id => JSON.stringify(PROBE.RAUM.nach(id)) === JSON.stringify((await PROBE.ABLAGE.lies(id)).entwurf)", ids[0]))
+    drei.evaluate("id => localStorage.setItem('gp-' + id + '-gbau-v1', '\"zuletzt\"')", ids[0]); drei.close(); pg.wait_for_timeout(200)
+    n = pg.evaluate("PROBE.RAUM.mach({ jetzt: () => Date.now() + 2 * 60e3 }).raeum('')")
+    ck('making room: the closed garden goes, first kept as it was left; the one open in another window stays',
+       n == 1 and lager(0) == {} and len(lager(1)) == 2 and pg.evaluate("async id => (await PROBE.ABLAGE.lies(id)).entwurf.lager['gbau-v1']", ids[0]) == '"zuletzt"', json.dumps([n, lager(0), lager(1)]))
+    ck('no name of the other garden in the store', pg.evaluate("Object.keys(localStorage).every(k => k.startsWith('gp-')) && !GP_WACHE.verstoesse.length"), pg.evaluate("Object.keys(localStorage)"))
     pg.context.close()
 
     # ---------------- the store is full ----------------

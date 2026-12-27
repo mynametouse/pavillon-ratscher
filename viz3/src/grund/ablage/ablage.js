@@ -10,6 +10,7 @@
 //   await ABLAGE.staende(id)          → [{ t, name, flaeche, bild }]   the youngest first          .stand(id, t) → { ok, paket }: that one again; today's is kept instead
 //   await ABLAGE.zustand()            → { art: 'browser' | 'fluechtig', offen, text }   text: a sentence for the person, '' when all is well
 //   ABLAGE.nachholen()  .hoer(fn) → stop  .neueId()
+//   ABLAGE.WICHTIG                    the names in paket.entwurf.lager (raum.js) that make up the garden; the others – sound, windows, hints – are kept, but change nothing about it
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { RISS } from './ablage_riss.js';
@@ -18,7 +19,8 @@ export const ABLAGE = (() => {
     LAGER = ['karten', 'pakete', 'staende'],
     STAENDE = 5,
     PAUSE = 10 * 60e3, // so long one plans on before the state before is kept
-    FRIST = 30 * 864e5; // in the bin
+    FRIST = 30 * 864e5, // in the bin
+    WICHTIG = ['gbau-v1', 'gplan-v1', 'site', 'gbumbau-heute-v1', 'pfade-v1', 'gg-zonen-v2', 'vs-v1', 'vs-wasser-eur', 'vs-strom-eur', 'gg-geld-v1', 'gg-vor-v1', 'pflege-v1', 'stil-v1']; // prettier-ignore
   const kopie = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))),
     neueId = () => 'g-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
   // a short sign for a text: the same text, the same sign (53 bits, after cyrb53 – public domain)
@@ -35,8 +37,10 @@ export const ABLAGE = (() => {
     return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
   }
 
-  // … and for what a garden is, whatever its name on the shelf
-  const inhalt = p => abdruck(JSON.stringify({ ...p, id: '' }));
+  // … for all of a packet, and for what the garden is: whatever its name on the shelf, whatever else the program keeps for it
+  const ganz = p => abdruck(JSON.stringify(p)),
+    inhalt = ({ entwurf: e, ...p }) =>
+      abdruck(JSON.stringify({ ...p, id: '', e: e && e.lager ? WICHTIG.map(n => e.lager[n] ?? null) : e }));
 
   // ---------------- where things lie: the browser's database, or only the memory ----------------
   // bereit()   may one write here (else it throws)          alle(store) → [value …]          lies(store, id) → value
@@ -205,8 +209,15 @@ export const ABLAGE = (() => {
     async function einlegen(t, p, merken) {
       const z = jetzt(),
         alt = await t.lies('karten', p.id),
-        zeichen = inhalt(p);
-      if (alt && !alt.weg && alt.zeichen === zeichen) return alt;
+        zeichen = inhalt(p),
+        alles = ganz(p);
+      if (alt && !alt.weg && alt.zeichen === zeichen) {
+        if (alt.alles === alles) return alt;
+        // (only what does not make the garden: kept without a word)
+        t.setz('karten', { ...alt, alles });
+        t.setz('pakete', { id: p.id, paket: p });
+        return alt;
+      }
       const k = {
         id: p.id,
         name: p.name,
@@ -217,6 +228,7 @@ export const ABLAGE = (() => {
         gemerkt: alt ? alt.gemerkt : z,
         staende: alt ? alt.staende : 0,
         zeichen,
+        alles,
         bild: RISS.svg(p),
       };
       if (alt && (merken || z - alt.gemerkt >= PAUSE || bekannt.get(p.id) !== alt.zeichen)) {
@@ -320,7 +332,7 @@ export const ABLAGE = (() => {
       await reihe;
       return L.alle('karten');
     };
-    const fein = ({ zeichen, gemerkt, ...k }) => k;
+    const fein = ({ zeichen, alles, gemerkt, ...k }) => k;
     async function liste() {
       const K = (await karten()).filter(k => !k.weg && !nurHier.has(k.id)).map(fein);
       for (const h of nurHier.values()) K.push({ ...h.karte });
@@ -424,12 +436,15 @@ export const ABLAGE = (() => {
         t.setz('staende', S);
         bekannt.set(id, alt.zeichen);
         t.setz('karten', { ...alt, gemerkt: jetzt(), staende: S.L.length });
-        const k = await einlegen(t, { ...q.paket, id }, false);
+        // (its plan is newer than what the program's room holds now, or it would not be put back there: raum.js)
+        const e = vorher.paket.entwurf;
+        paket = { ...q.paket, id };
+        if (paket.entwurf || e) paket.entwurf = { v: 1, lager: {}, ...paket.entwurf, stand: Math.max(jetzt(), ((e && e.stand) || 0) + 1) }; // prettier-ignore
+        const k = await einlegen(t, paket, false);
         bekannt.set(id, k.zeichen);
-        paket = q.paket;
         return true;
       });
-      return { ok: r.ok, paket: r.ok ? GRUND.lies({ ...paket, id }).paket : null };
+      return { ok: r.ok, paket: r.ok ? GRUND.lies(paket).paket : null };
     }
     async function zustand() {
       await karten();
@@ -460,5 +475,5 @@ export const ABLAGE = (() => {
       neueId,
     };
   }
-  return { mach, imSpeicher, NAME, ...mach() };
+  return { mach, imSpeicher, NAME, WICHTIG, abdruck, ...mach() };
 })();

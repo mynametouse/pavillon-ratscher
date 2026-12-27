@@ -6,6 +6,7 @@
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { ABLAGE } from './ablage.js';
+import { RAUM } from './raum.js';
 export const TEILEN = (() => {
   const ALLE = 'gaerten', // the art of a file with several gardens
     MAX = 40e6, // letters of a file one reads at all
@@ -16,19 +17,52 @@ export const TEILEN = (() => {
     const s = t.replace(/</g, '‹').replace(/>/g, '›');
     return s.search(STEUER) < 0 ? s : s.replace(STEUER, ' ').replace(/ {2,}/g, ' ').trim();
   };
+  // … where it may end up within quotation marks: none of those, nothing that reads as a sign written out, no address that does something
+  const FEST = { '"': '”', "'": '’', '`': '‘' },
+    festes = t => {
+      const s = wort(t)
+        .replace(/["'`]/g, c => FEST[c])
+        .replace(/&(?=#|\w+;)/g, '＆');
+      return /^\W*(javascript|vbscript|data\s*:\s*text)\s*[:/]/i.test(s) ? '' : s;
+    };
   // a value without anything that could do harm: texts are texts, an address is one of the web or none, no key that reaches behind an object
-  function sauber(v, tief = 0) {
-    if (typeof v === 'string') return wort(v);
+  function sauber(v, w = wort, tief = 0) {
+    if (typeof v === 'string') return w(v);
     if (!v || typeof v !== 'object') return v;
     if (tief > TIEF) throw new Error('zu tief');
-    if (Array.isArray(v)) return v.map(e => (typeof e === 'number' ? e : sauber(e, tief + 1)));
+    if (Array.isArray(v)) return v.map(e => (typeof e === 'number' ? e : sauber(e, w, tief + 1)));
     const o = {};
     for (const k of Object.keys(v)) {
       if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-      const e = sauber(v[k], tief + 1);
-      o[wort(k)] = /^(link|url|href)$/i.test(k) && typeof e === 'string' && !/^https?:\/\//i.test(e) ? '' : e;
+      const e = sauber(v[k], w, tief + 1);
+      o[w(k)] = /^(link|url|href)$/i.test(k) && typeof e === 'string' && !/^https?:\/\//i.test(e) ? '' : e;
     }
     return o;
+  }
+  // the plan (raum.js): texts the program reads from its own store and trusts, most of them JSON inside. Each is taken apart, cleaned and put together again; one's own stays word
+  // for word as it was. Only plain names, and none that is a key to something
+  function plan(e) {
+    if (!e || typeof e !== 'object' || !e.lager || typeof e.lager !== 'object') return undefined;
+    const lager = {};
+    for (const [n, t] of Object.entries(e.lager)) {
+      if (typeof t !== 'string' || !RAUM.erlaubt(n)) continue;
+      let v;
+      try {
+        v = JSON.parse(t);
+      } catch (x) {
+        lager[n] = festes(t);
+        continue;
+      }
+      const rein = JSON.stringify(sauber(v, festes));
+      lager[n] = rein === JSON.stringify(v) ? t : rein;
+    }
+    return { v: 1, stand: Number.isFinite(e.stand) ? e.stand : 1, lager };
+  }
+  function garten(roh) {
+    if (!roh || typeof roh !== 'object') return null;
+    const { entwurf, ...p } = roh,
+      e = plan(entwurf);
+    return e ? { ...sauber(p), entwurf: e } : sauber(p);
   }
   const nichts = (...fehler) => ({ paket: null, pakete: [], fehler, hinweise: [] });
   // an object that came in → its gardens, checked
@@ -39,7 +73,11 @@ export const TEILEN = (() => {
       pakete = [],
       fehler = [],
       hinweise = [];
-    for (const e of viele ? j.gaerten : [j]) {
+    for (const roh of viele ? j.gaerten : [j]) {
+      let e = null;
+      try {
+        e = garten(roh);
+      } catch (x) {} // (nested beyond all reason)
       const r = GRUND.lies(e);
       if (r.paket) {
         r.paket.id = ABLAGE.neueId();
@@ -55,7 +93,7 @@ export const TEILEN = (() => {
   function lies(text) {
     let j = null;
     try {
-      j = sauber(JSON.parse(text));
+      j = JSON.parse(text);
     } catch (e) {}
     return pruefe(j);
   }
@@ -89,7 +127,13 @@ export const TEILEN = (() => {
       .replace(/[^A-Za-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 60);
-  function alsDatei(p) {
+  // (keys to other services never leave, should one ever have got into a packet)
+  function heraus(p) {
+    if (!p.entwurf || !p.entwurf.lager) return p;
+    return { ...p, entwurf: { ...p.entwurf, lager: Object.fromEntries(Object.entries(p.entwurf.lager).filter(([n]) => RAUM.erlaubt(n))) } }; // prettier-ignore
+  }
+  function alsDatei(q) {
+    const p = Array.isArray(q) ? q.map(heraus) : heraus(q);
     if (!Array.isArray(p)) return { name: (dateiname(p.name) || 'Garten') + '.garten.json', text: objekt(p) + '\n' };
     const d = new Date(),
       zwei = n => String(n).padStart(2, '0'),
