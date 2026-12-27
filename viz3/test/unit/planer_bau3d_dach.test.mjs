@@ -259,8 +259,9 @@ test('the skin faces outwards and carries the picture level, in metres', () => {
   let oben = 0;
   for (let i = 0; i < t.idx.length; i += 3) {
     const [a, b, c] = [0, 1, 2].map(k => t.pos.slice(t.idx[i + k] * 3, t.idx[i + k] * 3 + 3)),
-      n = BAUNETZ.kreuz(BAUNETZ.minus(b, a), BAUNETZ.minus(c, a));
-    if (n[2] > 0) oben += Math.hypot(...n) / 2;
+      n = BAUNETZ.kreuz(BAUNETZ.minus(b, a), BAUNETZ.minus(c, a)),
+      drauf = d.flaechen.some(f => [a, b, c].every(p => Math.abs(f.e[0] * p[0] + f.e[1] * p[1] + f.e[2] - p[2]) < 1e-6)); // (not the ridge's cap)
+    if (n[2] > 0 && drauf) oben += Math.hypot(...n) / 2;
   }
   // both slopes with their overhangs: 10.6 × 9 / cos 45°
   nah(oben, 10.6 * 9 * Math.SQRT2, 0.5, 'Dachhaut');

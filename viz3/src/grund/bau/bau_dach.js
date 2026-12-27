@@ -508,7 +508,8 @@ export const BAUDACH = (() => {
           if (abs(za - a[2]) < FAST * (echt ? 3 : 1) && abs(zb - b[2]) < FAST * (echt ? 3 : 1)) {
             const sg = -(G.e[0] * n[0] + G.e[1] * n[1]);
             G.K[g.r] = k;
-            if (abs(sf + sg) < (echt ? 0.03 : 1e-4)) k.art = 'glatt';
+            if (abs(sf + sg) < (echt ? 0.03 : 1e-4) || max(f.m, G.m) < 0.1)
+              k.art = 'glatt'; // (or two flat ones)
             else if (sf + sg < 0) k.art = flachK ? (sf < 0.02 && sg < 0.02 ? 'first' : 'knick') : 'grat';
             else k.art = flachK && !(sf > 0.02 && sg > 0.02) ? 'knick' : 'kehle';
           } else if (za + zb > a[2] + b[2]) k.art = 'anschluss';

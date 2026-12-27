@@ -50,6 +50,31 @@ export const BAUHAUT = (() => {
       return m;
     },
   };
+  // glass on the roof; a window whose uv.x lies beyond 500 is a lit room in the evening
+  const glas = {
+    mach(S, THREE) {
+      const m = new THREE.MeshStandardMaterial({
+          roughness: 0.06,
+          metalness: 0.1,
+          envMapIntensity: 1.4,
+          vertexColors: true,
+        }),
+        u = { value: 0 };
+      m.defines = { USE_UV: '' };
+      m.onBeforeCompile = sh => {
+        sh.uniforms.uAbend = u;
+        sh.fragmentShader =
+          'uniform float uAbend;\n' +
+          sh.fragmentShader.replace(
+            '#include <emissivemap_fragment>',
+            'if ( vUv.x > 500.0 ) totalEmissiveRadiance += uAbend * vec3( 1.0, 0.56, 0.24 ) * ( 0.8 + 0.5 * vUv.y );'
+          );
+      };
+      m.customProgramCacheKey = () => 'bau-dachglas';
+      S.beiZeit(z => (u.value = z.nacht || 0));
+      return m;
+    },
+  };
   const STOFFE = {
     ziegel: bild({ tex: 'rooftiles', kachel: [2.6, 2.6], relief: 1.2, bunt: 0.75 }),
     schiefer: bild({ tex: 'slate', kachel: [1.3, 1.3], rau: 0.8, bunt: 0.3, relief: 1.4 }),
@@ -61,7 +86,7 @@ export const BAUHAUT = (() => {
     dachholz: bild({ tex: 'paintwood', kachel: [1.8, 1.8], rau: 0.9, bunt: 0.3 }),
     zink: { farbe: '#ffffff', rau: 0.42, metall: 0.55, glanz: 1 },
     kamin: klinker,
-    dachglas: { farbe: '#ffffff', rau: 0.06, metall: 0.1, glanz: 1.4 },
+    dachglas: glas,
   };
   const WIE = { ziegel: '#8c4a31', schiefer: '#3c4046', eternit: '#7a766e', blech: '#757c7f', wellblech: '#8b8d8c', bitumen: '#57575a', kies: '#8f8c84' }; // prettier-ignore
   const ZINK = farbe('#8d9496'),
@@ -202,6 +227,7 @@ export const BAUHAUT = (() => {
       kehlen(N, D, z0);
       if (D.dicke > 0.1 && !D.flach && W() < 0.62) sparren(N, D, z0, holz);
     }
+    if (!fein) einfach(N, D, z0, haut, ton, boden);
     const belegt = [];
     if (L.kamin && !D.neben) kamin(N, D, L, z0, fein, W, belegt);
     if (fein && !D.neben) fenster(N, D, L, z0, W, belegt);
@@ -352,6 +378,44 @@ export const BAUHAUT = (() => {
       c = P[(i + 1) % P.length];
     return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0;
   };
+
+  // ---------------- the same for houses further away: a few faces each ----------------
+  function einfach(N, D, z0, haut, ton, boden) {
+    for (const s of zuege(D, ['first', 'grat'], 'egal')) {
+      const t = eins(minus(s.b, s.a)),
+        q = eins([t[1], -t[0], 0]),
+        auf = kreuz(q, t),
+        [a, b] = [s.a, s.b].map(p => plus([p[0], p[1], p[2] + z0], auf, 0.07));
+      for (const w of [-1, 1])
+        vier(N, haut, [a, b, plus(plus(b, q, 0.13 * w), auf, -0.13), plus(plus(a, q, 0.13 * w), auf, -0.13)], plus(auf, q, w), { farbe: heller(ton, 0.82) }); // prettier-ignore
+    }
+    if (D.neben) return;
+    const P = D.grundriss,
+      grau = farbe('#7f8587');
+    let rohre = 0;
+    for (const s of zuege(D, ['traufe'])) {
+      const t = eins(minus(s.b, s.a)),
+        o = [t[1], -t[0], 0];
+      if (abs(t[2]) > 0.06 || hypot(...minus(s.b, s.a)) < 2) continue;
+      const [a, b] = [s.a, s.b].map(p => [p[0], p[1], p[2] + z0 - 0.03]),
+        [c, d] = [a, b].map(p => plus(p, o, 0.12));
+      vier(N, 'dachholz', [hoch(c, -0.08), hoch(d, -0.08), hoch(d, 0.01), hoch(c, 0.01)], o, { farbe: grau });
+      vier(N, 'dachholz', [a, b, hoch(d, -0.02), hoch(c, -0.02)], [0, 0, 1], { farbe: heller(grau, 0.45) });
+      for (const k of s.K) {
+        if (k.seite < 0 || !boden || rohre > 1) continue;
+        const e = P[k.seite];
+        if (min(hypot(k.a[0] - e[0], k.a[1] - e[1]), hypot(k.b[0] - e[0], k.b[1] - e[1])) > 0.3 || !gewoelbt(P, k.seite)) continue; // prettier-ignore
+        const w = plus([e[0], e[1], 0], t, 0.25),
+          m = plus(w, o, 0.05),
+          u = boden(m[0], m[1]) - 0.1,
+          h = a[2] - 0.35;
+        if (h < u + 1) continue;
+        rohre++;
+        for (const x of [-1, 1])
+          vier(N, 'dachholz', [[...plus(w, t, 0.05 * x).slice(0, 2), u], [...m.slice(0, 2), u], [...m.slice(0, 2), h], [...plus(w, t, 0.05 * x).slice(0, 2), h]], plus(o, t, x), { farbe: grau }); // prettier-ignore
+      }
+    }
+  }
 
   // ---------------- ridge and hips: half-round tiles, each lying over the next ----------------
   function firste(N, D, z0, haut, ton) {
@@ -582,8 +646,13 @@ export const BAUHAUT = (() => {
       const m = [M[0], M[1], M[2] + z0];
       N.kasten('zink', plus(m, Q.n, 0.012), mal(Q.U, a + 0.1), mal(Q.V, b + 0.1), mal(Q.n, 0.012), { farbe: DUNKEL, ohne: 'C-' }); // prettier-ignore
       N.kasten('zink', plus(m, Q.n, 0.045), mal(Q.U, a), mal(Q.V, b), mal(Q.n, 0.045), { farbe: DUNKEL, ohne: 'C-' });
-      const g = plus(m, Q.n, 0.092);
-      N.viereck('dachglas', plus(plus(g, Q.U, -a + 0.06), Q.V, -b + 0.08), plus(plus(g, Q.U, a - 0.06), Q.V, -b + 0.08), plus(plus(g, Q.U, a - 0.06), Q.V, b - 0.08), plus(plus(g, Q.U, -a + 0.06), Q.V, b - 0.08), { farbe: GLAS }); // prettier-ignore
+      const g = plus(m, Q.n, 0.092),
+        u = W() < 0.45 ? 1000 : 0, // (a lit room)
+        E = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; // prettier-ignore
+      N.viereck('dachglas', ...E.map(([x, y]) => plus(plus(g, Q.U, x * (a - 0.06)), Q.V, y * (b - 0.08))), {
+        farbe: GLAS,
+        uv: E.map(([x, y]) => [u + x, y > 0 ? 1 : 0]),
+      });
     }
   }
   return { male, STOFFE, vier, rausch };
