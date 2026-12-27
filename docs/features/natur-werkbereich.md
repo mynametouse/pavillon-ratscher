@@ -3,28 +3,59 @@
 Falko, 25.12.2026, 13:06: „… ich glaube, es wäre sinnvoll, wenn es für den Werkstattplan und den Aufbau der Werkstatt und Optimierung der Werkstatt sozusagen extra Bereich gäbe, wo ich meine Werkstatt Stück für Stück
 aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebniskonzept … mit … stimmiger Steuerung und klaren Funktionen, die gemeinsam gut integriert sind.“ Der ganze Wortlaut: `docs/plans/auftraege/werkstatt-bereich.md`.
 
-## Was man sieht
+## Was man sieht (V52)
 
-- **Oben in der Leiste stehen jetzt drei Bereiche: Garten · Werkstatt · Genießen.** Der Knopf „Garten genießen“ unten ist dafür weg. Die Regeln dahinter: `docs/plans/erlebnis.md`.
-- **1 Auswählen:** fünf fertige Werkstätten, alle hinten am Südrand, die Garage gehört immer dazu. Ein Klick stellt sie in den eigenen Garten, geliehen: gespeichert wird erst mit „Das ist unsere Werkstatt“. Dazu Ausstattung (Heute,
-  Schneller, seit V49 Ideen, seit V50 Fräsplatz von Hand, Mit Fräse), das Ziel (Bretter im Jahr, wie viele Leute, welche Größe), fünf Blicke, „So ist es heute“, Kosten zum Bauen und für Geräte, Minuten und Kosten je Brett, was im Weg ist.
-- **2 Hallenplan:** der Grundriss so herum, wie man davor steht (Hof unten, Hecke oben). Drei Ebenen: Weg des Holzes mit Nummern, Lager und Wände, Strom Luft Wärme. Ein Klick auf einen Platz fliegt hin; Dach und Wände sind solange ab.
-- **3 Aufbauen:** sechs oder sieben Etappen mit Tagen und Leuten, einzeln oder im Schnelldurchlauf; seit V45 mit Menschen, von Anfang bis Ende (`docs/features/natur-aufbau.md`).
-- **4 Arbeiten:** „Vom Block zum Brett“ spielt an den Maschinen dieser Halle, die Wege gehen durch die Tore. Tafel: Minuten, Kosten, Arbeitstage im Jahr für jede Ausstattung.
-- **Eigene Stände** lassen sich speichern und wieder aufstellen, auch mit allem, was man seither darin verschoben hat.
+- **Oben in der Leiste stehen drei Bereiche: Garten · Werkstatt · Genießen.** Das ist die einzige Tür zur Werkstatt; der Eintrag „Fertigung“ unter „Werkzeuge“ ist darin aufgegangen (`GGORD.WERKZEUG.fertigung.still`), die Suche findet ihn weiter.
+- **Halle:** fünf fertige Werkstätten, alle hinten am Südzaun, die Garage gehört immer dazu. Ein Klick stellt sie in den eigenen Garten, geliehen: gespeichert wird erst mit „Das ist unsere Werkstatt“.
+- **Einrichten:** von oben in die echte Halle, ohne Dach, Wände und Balken. Ein Haken für jede Maschine und jeden Kniff, daneben was er spart und kostet, unten sofort die Summe. Maschinen lassen sich ziehen und drehen (R), Strg+Z nimmt zurück.
+  Hinter dem i steht die Seite einer Maschine: Zeichnungen, Bauarten zur Wahl, Aufbauen, Benutzen, Achten, Bauplan, Links zum Kaufen. „Als Zeichnung“ ist der Hallenplan von früher.
+- **Zusehen:** „Von oben zusehen“ (die ganze Halle, Minuten und Euro laufen mit), „Aus der Nähe“ (jeder Handgriff), „Als kurzer Film“. Darunter, wohin die Minuten gehen, und die beiden Spuren neben der Portalfräse.
+- **Kaufen, bauen:** was noch fehlt, wann es bezahlt ist, „Haben wir“; Halle und Garage mit Ofen und Dämmung; „So wird gebaut“ mit den Etappen und dem Aufbaufilm (`docs/features/natur-aufbau.md`); Strom; alle Ausstattungen im Vergleich. „Alle Zahlen im
+  Einzelnen“ öffnet das Blatt der Fertigung und führt zurück.
 
 | Werkstatt | Halle | Bauen (eigenes Holz und gebraucht … alles neu) | Mit Fräse |
 |---|---|---|---|
-| Klein anfangen | Unterstand bleibt am Südzaun, die Garage kommt daneben, Hof davor | 850 … 2.400 € | nein, zu eng |
-| Offene Scheune | 9,5 × 5,5 m, vorn und seitlich offen | 3.600 … 8.200 € | ja |
-| L-Form mit Hof | 9 × 5,5 m und Hofdach 5,4 × 4 m | 8.200 … 14.900 € | ja |
-| Halle mit Giebeldach | 10 × 5,5 m | 6.300 … 12.500 € | ja |
-| Lange Halle | 11 × 5,5 m | 6.300 … 12.700 € | ja |
+| Klein anfangen | Unterstand bleibt am Südzaun, die Garage kommt daneben, Hof davor | 850 … 2.350 € | nein, zu eng |
+| Offene Scheune | 9,5 × 5,5 m, vorn und seitlich offen | 3.650 … 8.200 € | ja |
+| L-Form mit Hof | 9 × 5,5 m und Hofdach 5,4 × 4 m | 7.500 … 16.000 € | ja |
+| Halle mit Giebeldach | 10 × 5,5 m | 6.700 … 15.100 € | ja |
+| Lange Halle | 11 × 5,5 m | 6.800 … 15.500 € | ja |
 
-Gerechnet mit der Preisliste des Planers, dazu Garage umsetzen (390 bis 1.060 €), Boden, Ofen, Regale, Verteiler. Die Geräte stehen extra: Schneller 850 bis 1.830 €, Mit Fräse 8.600 bis 10.900 €. Falkos Grenze sind 10.000 € ohne
-Maschinen; mit eigenem Holz bleiben alle darunter, ganz neu gekauft nicht.
+Gerechnet mit der Preisliste des Planers, Garage umsetzen, Boden, Ofen, Regale und Verteiler eingeschlossen. Geräte extra: Schneller 575 bis 1.175 €, Ideen 670 bis 1.445 €, Fräsplatz von Hand 960 bis 2.010 €, Mit Fräse 8.080 bis 9.840 €. Falkos Grenze
+sind 10.000 € ohne Maschinen; mit eigenem Holz bleiben alle darunter, ganz neu gekauft nicht.
 
-1.000 Bretter im Jahr (40 × 25 cm, zu zweit, acht Stunden am Tag): heute rund 90 Arbeitstage, Schneller 50, Ideen 40, Mit Fräse 30. Gerechnet mit den Zeiten der Fertigung, nicht gemessen.
+Ein Brett 40 × 25 cm, zu zweit: heute 88 Minuten und 64 €, Schneller 47 und 43 €, Ideen 40 und 40 €, Fräsplatz 41 und 40 €, Mit Fräse 28 und 36 €. Gerechnet, nicht gemessen.
+
+## Ein Werkstattmodus von oben (V52)
+
+Falko, 27.12.2026, 11:00: „… ich möchte die Werkstatt von oben sehen, und zwar mit offenem Dach und auch ohne diese Balken dazwischen … Und wenn ich auf Einrichten klicke … möchte ich mit Häkchen bestimmen, welche Maschinen aktiviert sind … Dann möchte
+ich sehen, was das jeweils auch kostet und was es an Zeit spart … Dann möchte ich die Maschinen auch umstellen können … nicht nur in so einem abstrakten Hallenplan, sondern sozusagen mit der echten simulierten Werkstatt von oben … wenn der Platz nicht
+reicht … Da muss gegebenenfalls ein Anbau eben drüber, damit die Maschinen nicht nass werden … während die automatische Fräse zum Beispiel läuft, der Mensch natürlich in der Zeit was anderes machen kann … für jeden Arbeitsschritt noch mehr Details … sowohl
+als Text, aber auch als Beispiel Zeichnung … Link zum Einkaufen oder Plan zum selber bauen … Jetzt habe ich gerade unendlich viele Menüs … das ist ziemlich durcheinander … ähnlich wie jetzt bei GTA 2 oder bei den Sims, zuschauen zu können“.
+
+| Datei | Aufgabe |
+|---|---|
+| `fert/fert_baukasten.js` (FBK) | Haken → Wege der Fertigung: was ein Baustein mitbringt, was er allein spart und kostet (`wirkung`), was gekauft werden muss (`kauf`), welche Haken gerade nichts tun (`nutzt`) |
+| `fert/fert_aufstellen.js` (FSTELL) | Wo eine Maschine stehen darf und wo der nächste freie Platz ist (Wand, Tor, Ofen, Platz zum Arbeiten), was im Hof nass wird, welche Dächer dort helfen (`anbauten`, `mitDach`) |
+| `fert/fert_varianten.js`, `fert_lexikon.js`, `fert_skizze.js` | Bauarten je Maschine, die Seite dazu (Worum, Aufbauen, Benutzen, Achten, Plan, Kaufen), vierzehn Zeichnungen |
+| `gg/gg_werk_oben.js` (GGWOBEN) | Der Blick von oben: Balken und Wände ab, Namen, Greifen, Ziehen, Drehen, warum etwas nicht passt |
+| `gg/gg_werk_einrichten.js`, `gg_werk_kaufen.js` | Die Seiten „Einrichten“, „Zusehen“ und „Kaufen, bauen“ |
+| `gg/gg_werkbereich.js` (GGWB) | Der Bereich: was man sieht, was gemerkt wird, Dächer dazu, Kronen über der Halle ausblenden |
+
+**Neben der Fräse weiterarbeiten.** `gg_fs_fraese.js` lässt ihn einlegen und starten, dann geht er zur Schleifbank und schleift das Brett davor (`GGFBLOCK.neben`), kommt zum Wenden und Entnehmen zurück und macht drüben weiter, wo er aufgehört hat. Von
+oben sieht man beides zugleich, aus der Nähe schneidet der Film zu ihm, solange die Fräse nur Seiten und Flächen fährt.
+
+**Nichts steht mehr ineinander.** 9:35: „teilweise überlappen sich in den filmen auch immernoch maschinen bzw. der rollwaren und die maschinen ungünstig“. Ein Prüflauf über alle Hallen und Ausstattungen verglich die wirklichen Umrisse von Wagen, Maschinen,
+Regalen und Menschen in jedem Schritt des Films. Seitdem gilt, und die Tests verlangen es:
+
+- Regale, Ofen, Holzkiste und Leiter sind Hindernisse für Wagen und Wege, im Plan (`fert_werkstatt.js` `plan`) und im Film (`gg_fertigung_halle.js` `umfeld`), ebenso Maschinen, die ein Brett gerade nicht braucht.
+- Kein Wagen wartet in etwas anderem; mit dem Hubtisch wartet der Rollwagen in seiner Ecke und wird erst geholt, wenn der Block steht (`FBLOCK.fahrten` `wagen`).
+- Wer arbeitet, steht in keiner Wand: Kreissäge in der Halle mit Giebeldach und bei „Ideen“ in der Langen Halle gedreht.
+- Jeder Weg geht auch dann, wenn das Suchgitter anders liegt (im echten Garten liegt es anders als im Test). Zwischen Karton und Ofen bleibt über ein halber Meter.
+- Neue Plätze: `pavillon-steuer/werkzeuge/strassen-chat/aufstellung/suche2.mjs` sucht sie nach denselben Regeln.
+
+**Strom und Wärme.** „Reichen die solar module mit welcher power station?“ steht jetzt als Antwort zuerst in „Strom“, danach je Maschine Leistung, Benzin und die kleinste Powerstation. `FWERKST.waerme` schätzt, wie weit der kleine Ofen reicht (rund 12 Grad
+in der Langen Halle, mit 6 cm Dämmung auch bei Frost).
 
 ## Der Platz am Südzaun und dichte Hallen (V51)
 

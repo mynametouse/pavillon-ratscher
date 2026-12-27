@@ -21,7 +21,6 @@ import { GGFBRETT } from './gg_fertigung_brett.js';
 import { GGFWEG } from './gg_fertigung_weg.js';
 import { GGFBLOCK } from './gg_fertigung_block.js';
 import { GGFLAUF } from './gg_fertigung_lauf.js';
-import { GGFVOR } from './gg_fertigung_vorschlag.js';
 import { GGORD } from './gg_ordnung.js';
 export const GGFERTIGUNG = (() => {
   const K = GGFKETTE,
@@ -160,7 +159,6 @@ export const GGFERTIGUNG = (() => {
       if (akt === 'messblatt') return void GGFBRETT.seite(FMESSEN.blatt(K.E()));
       if (akt === 'werkstatt') return void ((her = ''), zeige(false), window.GGWB.oeffne('einrichten'));
       if (akt === 'einrichten') return void einrichten();
-      if (akt === 'vorschlaege') return void GGFVOR.zeige(true);
       if (akt === 'folgen') return void folgen();
       if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
       if (GGFLAUF.klick(ev, neu) || GGFBRETT.klick(ev) || K.klick(ev)) neu();

@@ -568,26 +568,6 @@ with lib.browser() as b:
         pg.keyboard.press('Control+z'); steps(5); ck('one step back: only the roof goes', J("GBAU.state.items.length") == n1, str(J("GBAU.state.items.length"))); pg.keyboard.press('Control+z'); steps(5); ck('… and the two machines', J("GBAU.state.items.length") == n0, str(J("GBAU.state.items.length")))
         if E("!!(window.GG && GG.ansicht)"): E("GG.waehle(null); GG.ansicht('vogel'); 0"); warte(0.8, 10)
 
-    # ---- V42: five complete workshops to choose from ----
-    def vorschlag():
-        n0 = J("GBAU.state.items.length"); oeffne(); klick('#ggfertigung [data-akt="vorschlaege"]'); t0 = time.time()
-        for _ in range(60):
-            warte(0.25, 1)
-            if E("GGFVOR.S.V.size") == 5: break
-        print('      five plans in', round(time.time() - t0, 1), 's', flush=True); warte(0.3, 3)
-        k = J("[...document.querySelectorAll('#ggfvor [data-fv]')].map(q => q.innerText.replace(/\\s+/g, ' '))"); print('     ', json.dumps(k, ensure_ascii=False), flush=True); ck('five workshops, each with its minutes and its sum', len(k) == 5 and all('€' in q and '…' not in q for q in k), json.dumps(k, ensure_ascii=False))
-        for st in ('heute', 'schnell', 'halb', 'zelle', 'linie'):
-            klick(f'#ggfvor [data-fv="{st}"]'); warte(0.2, 2); seite('vorschlag_' + st)
-            m = J("(() => { const e = document.querySelector('#ggfvor'), i = e.querySelector('.gg-inhalt'), s = e.querySelector('.fv-plan').getBoundingClientRect(), V = GGFVOR.S.V.get(GGFVOR.S.id); return { an: e.querySelector('[data-fv][aria-pressed=\"true\"]').dataset.fv, quer: [i.scrollWidth, i.clientWidth], bild: [s.width, s.height].map(Math.round), rechts: e.querySelector('.fv-rechts').offsetHeight, hoch: i.clientHeight, namen: e.querySelectorAll('.fv-name').length, orte: V.plan.L.filter(q => !q.aussen).length, offen: V.dach.mussOffen, summe: V.eur.alles, dach: V.dach.L.map(q => [q.w, q.d]), rahmen: [V.plan.w, V.plan.d] }; })()"); print('     ', json.dumps(m, ensure_ascii=False), flush=True)
-            ck(f'{st}: its plan with every place, nothing cut off, all that must be is dry', m['an'] == st and m['quer'][0] <= m['quer'][1] and m['namen'] >= m['orte'] and m['bild'][1] <= 330 and m['rechts'] <= m['hoch'] + 60 and not m['offen'], json.dumps(m, ensure_ascii=False))
-        a = J("GGFVOR.S.V.get('halb').eur.alles[0]"); klick('#ggfvor [data-fvd="plane"]'); warte(0.2, 2); b1 = J("GGFVOR.S.V.get('halb').eur.alles[0]"); seite('vorschlag_plane'); ck('tarpaulins to begin with cost less than a roof', b1 < a, json.dumps([a, b1])); klick('#ggfvor [data-fvd="noetig"]')
-        klick('#ggfvor [data-fv="schnell"]'); klick('#ggfvor [data-akt="garten"]')
-        for _ in range(8): steps(8); time.sleep(0.15)
-        q = J("({ steht: GGFPLATZ.steht(), zu: !GGFVOR.S.an, blatt: GGFERTIGUNG.zustand().an, stufe: GGFKETTE.Z.stufe })"); seite('vorschlag_garten'); ck('… and into the garden with it', q['zu'] and q['blatt'] and q['stufe'] == 'schnell' and bool(q['steht']) and q['steht']['stufe'] == 'schnell' and J("GBAU.state.items.length") - n0 == len(q['steht']['keys']), json.dumps(q))
-        klick('#ggfertigung [data-akt="weg"]'); warte(0.3, 5); ck('put away again', J("GBAU.state.items.length") == n0, str(J("GBAU.state.items.length")))
-        klick('#ggfertigung [data-akt="vorschlaege"]'); warte(0.6, 3); pg.keyboard.press('Escape'); warte(0.2, 2); ck('Esc closes the window alone', not E("GGFVOR.S.an") and J("GGFERTIGUNG.zustand().an"), '')
-        klick('#ggfertigung [data-akt="vorschlaege"]'); warte(0.8, 4); klick('#ggfvor [data-fv="heute"]'); warte(0.3, 2); klick('#ggfvor [data-akt="film"]'); warte(1.2, 10); fertig(); f = J("({ an: GGFBLOCK.S.an, zu: !GGFVOR.S.an, stufe: GGFKETTE.Z.stufe })"); seite('vorschlag_film'); ck('… and into the film of that stage', f['an'] and f['zu'] and f['stufe'] == 'heute', json.dumps(f)); E("GGFBLOCK.zu(); 0"); warte(0.8, 8)
-
     # ---- the board designed: the board itself hangs in the picture and follows the finger ----
     def brett():
         oeffne()
@@ -616,7 +596,7 @@ with lib.browser() as b:
         klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:block"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="nimm:498x300x35"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
-        teil('kette', kette); teil('ideen', ideen); teil('platz', platz); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('vorschlag', vorschlag); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
+        teil('kette', kette); teil('ideen', ideen); teil('platz', platz); teil('strom', strom); teil('aufbau', aufbau); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block, False); teil('block_a', block_a); teil('block_b', block_b); teil('block_c', block_c); teil('hand', hand); teil('zusehen', zusehen, False); teil('zusehen_a', zusehen_a); teil('zusehen_b', zusehen_b); teil('zusehen_c', zusehen_c); teil('durch', durch)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

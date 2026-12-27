@@ -775,7 +775,6 @@ gg/gg_fertigung_heute.js    # v39 the two at today's gluing table, at the box an
 gg/gg_fertigung_wagen.js      # v42 somebody brings the wood to the next place: pushed, braked, set down, seen from beside (GGFWAGEN)
 gg/gg_fertigung_block.js    # v28 from the panels to the smoked board: gluing, sawing blank by blank, the box, the oil – to watch (GGFBLOCK)
 gg/gg_fertigung_weg.js      # v25-fertigung following the wood through the hall: stop by stop, minutes, what the piece looks like now (GGFWEG)
-gg/gg_fertigung_vorschlag.js # v42 the window „Werkstatt-Vorschläge“: five complete workshops, ground plan, roof, floor, power, costs; into the film or the garden
 gg/gg_fertigung.js          # v25-fertigung the tool „Fertigung“: minutes per board, stages, the router (GGFERTIGUNG)
 gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
 gg/gg_budget.js             # natur-budget „Budget“ in the properties: four levels, a slider, any sum; the building follows while it is drawn (GGBUDGET)

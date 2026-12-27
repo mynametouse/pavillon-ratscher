@@ -96,7 +96,9 @@ with lib.browser() as b:
         for _ in range(2 if p2 != p1 else 1): pg.keyboard.press('Control+z'); steps(2); ruhe()
         ck('… Strg+Z: where it was', wo(W) == p0, json.dumps([p0, wo(W)]))
         g = ziehe(J(f"GGWOBEN.punkt('{W}')"), J("GGWOBEN.punkt('saege')")); ck('into another one it does not go: it says why and goes back', bool(g) and wo(W) == p0, json.dumps([g, p0, wo(W)], ensure_ascii=False))
-    # more than the hall takes: it says so, and a roof beside it keeps them dry
+    # more than the hall takes: it says so, and a roof beside it keeps them dry. In the hall with the gable, which is full after a tick or two however its machines stand
+    # (the long hall takes nine of them after one has been pushed aside)
+    E("GGWB.zeige('giebel', 'fraesplatz'); 0"); da('giebel', 'fraesplatz'); ruhe(); steps(6)
     voll = []
     for id in ('tisch', 'staub', 'gross', 'tauch', 'fraese', 'plattenwagen', 'regal', 'hub', 'walze'):
         if J("GGWB.S.E.P.nass.length") or not J(f"!!document.querySelector('#ggwb [data-wean=\"{id}\"]')"): continue
@@ -104,6 +106,7 @@ with lib.browser() as b:
     r = J("({ nass: GGWB.S.E.P.nass, t: (document.querySelector('#ggwb .we-warnt') || {}).innerText || '', dach: [...document.querySelectorAll('#ggwb [data-wed]')].map(b => b.dataset.wed), eur: GGWB.S.E.eur.alles })"); ck('it is full: what has no room stands outside, one reads so and is offered a roof', len(r['nass']) > 0 and 'nass' in r['t'] and len(r['dach']) >= 2, json.dumps([voll, r], ensure_ascii=False)); seite('voll.png')
     if r['dach']:
         klick('#ggwb [data-wed="%s"]' % r['dach'][0]); steps(2); ruhe(); q = J("({ nass: GGWB.S.E.P.nass, dach: GGWB.S.E.dach, eur: GGWB.S.E.eur.alles, hallen: GBAU.state.items.filter(i => i.typ === 'werkschuppen').length })"); ck('the roof beside the hall: it stands there, it costs, less gets wet', q['dach'] == r['dach'][:1] and q['hallen'] == 2 and q['eur'][1] > r['eur'][1] and len(q['nass']) < len(r['nass']), json.dumps([r['eur'], q], ensure_ascii=False))
+    E("GGWB.zeige('lang', 'eigen'); 0"); da('lang', 'eigen'); ruhe(); steps(6)
     # the page of one machine: what the clamps are, how it is built up, makes to choose from, where to buy, a plan to build it
     klick('#ggwb [data-wei="fraesplatz"]'); steps(4); r = J("(e => ({ svg: e.querySelectorAll('figure svg').length, wahl: e.querySelectorAll('[data-wevr]').length, links: [...e.querySelectorAll('.we-kauf a')].map(a => a.href), t: e.innerText }))(document.querySelector('#ggwb .gg-inhalt'))"); ck('its page: drawings, clamps to choose from, building it up, using it, a plan, where to buy', r['svg'] >= 2 and r['wahl'] >= 6 and len(r['links']) >= 3 and all(u.startswith('https://') for u in r['links']) and all(w in r['t'].upper() for w in ('AUFBAUEN', 'BENUTZEN', 'ACHTEN', 'SELBST BAUEN', 'KAUFEN')), json.dumps([r['svg'], r['wahl'], r['links']])[:600]); seite('fraesplatz.png')
     v = J("[...document.querySelectorAll('#ggwb [data-wevr]')].filter(e => !e.checked).map(e => e.dataset.wevr)")[0]; E(f"document.querySelector('#ggwb [data-wevr=\"{v}\"]').click(); 0"); steps(3); ck('another make is chosen with one click', J(f"document.querySelector('#ggwb [data-wevr=\"{v}\"]').checked"), v); klick('#ggwb header [data-wba="haken"]'); steps(3); ck('… and back to the ticks', J("document.querySelectorAll('#ggwb [data-wean]').length") >= 24)
