@@ -16,14 +16,14 @@ export const BAULINIE = (() => {
   // ---------------------------------------------------------------- the words of the packet ----------------------------------------------------------------
   // form: the maker's kind, blatt: which leaves (STOFFE linie-blatt:…), zelle: 1 – the picture's lower row (needles, sprays), ton: their colour, h, b: when nothing is said
   const HECKE = {
-    hainbuche: { form: 'schnitt', blatt: 'hb', ton: [1.18, 1.25, 1], h: 1.8, b: 0.8 },
-    buche: { form: 'schnitt', blatt: 'hb', ton: [1.08, 1.12, 0.9], h: 1.8, b: 0.8 },
+    hainbuche: { form: 'schnitt', blatt: 'hb', ton: [1.15, 1.17, 2], h: 1.8, b: 0.8 },
+    buche: { form: 'schnitt', blatt: 'hb', ton: [1.06, 1.06, 1.8], h: 1.8, b: 0.8 },
     blutbuche: { form: 'schnitt', blatt: 'hb', ton: [1.25, 0.5, 0.95], h: 1.8, b: 0.8 },
-    liguster: { form: 'schnitt', blatt: 'lg', ton: [0.95, 1.08, 0.92], h: 1.6, b: 0.7 },
-    thuja: { form: 'schnitt', blatt: 'ig', zelle: 1, ton: [1.12, 1.5, 0.95], h: 2, b: 0.9 },
+    liguster: { form: 'schnitt', blatt: 'lg', ton: [0.95, 1.03, 1.8], h: 1.6, b: 0.7 },
+    thuja: { form: 'schnitt', blatt: 'ig', zelle: 1, ton: [1.1, 1.4, 1.7], h: 2, b: 0.9 },
     eibe: { form: 'schnitt', blatt: 'ig', zelle: 1, ton: [0.78, 1.2, 0.86], h: 1.8, b: 0.8 },
-    kirschlorbeer: { form: 'schnitt', blatt: 'ig', ton: [1.05, 1.25, 0.76], h: 1.8, b: 1 },
-    feldahorn: { form: 'schnitt', blatt: 'fa', ton: [1.2, 1.28, 0.88], h: 1.8, b: 0.9 },
+    kirschlorbeer: { form: 'schnitt', blatt: 'ig', ton: [1.03, 1.17, 1.45], h: 1.8, b: 1 },
+    feldahorn: { form: 'schnitt', blatt: 'fa', ton: [1.18, 1.21, 1.75], h: 1.8, b: 0.9 },
     buchs: { form: 'buchs', blatt: 'ig', zelle: 1, ton: [1, 1.62, 1.08], h: 0.4, b: 0.35 },
     wild: { form: 'wild', h: 2, b: 1.8 },
     benjes: { form: 'benjes', h: 1.05, b: 0.9 },
@@ -182,6 +182,15 @@ export const BAULINIE = (() => {
       },
       H.hoehe
     );
+    // the maker's dark body ends a hand above the ground: light would fall through under it
+    const kern = Z.form !== 'wild' && K.P.find(p => p.t === 'netz' && p.m.startsWith('ln_kern:'));
+    if (kern) {
+      const art = kern.m.split(':')[1];
+      T.fuss(N, f ? `linie-blatt:${Z.blatt}` : `linie-blatt:${art}`, P, Z.breite, H.hoehe, {
+        uv: [kern.uv[0], kern.uv[1] + (f ? schub : 0)],
+        farbe: [0, 1, 2].map(i => 0.2 * (Z.ton || eigen)[i]),
+      });
+    }
     T.erdstreifen(N, P, Z.breite * (Z.form === 'wild' ? 0.7 : 1), H.hoehe);
   }
   function zaun(N, d, Z, P, H) {
