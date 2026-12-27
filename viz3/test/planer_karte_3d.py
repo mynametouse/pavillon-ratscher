@@ -4,7 +4,7 @@
 import sys, os, json, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
-port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'haus']
+port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'anders', 'haus']
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
 def seite(b, aus=()):
@@ -56,6 +56,11 @@ with lib.browser() as b:
         a = len(fotos(G)); garten(pg, f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg'); pg.evaluate("GGLUFT.oeffne('baum')"); im_plan(pg); pg.wait_for_selector('.gg-luft-satz', timeout=15000); pg.wait_for_timeout(500); bild(pg, '5-erfunden')
         ck('an invented garden has no photo and says so', 'erfunden' in pg.locator('.gg-luft-satz').inner_text() and len(fotos(G)) == a and pg.locator('[data-luft=nochmal]').count() == 0, pg.locator('#ggluft').inner_text())
         ck('its houses, those next door, its ways and its brook are drawn over the plan', all(pg.locator('#topsvg .gg-luft-' + k).count() for k in ('haus', 'nb', 'weg', 'bach', 'baum'))); G.los(); ctx.close()
+    if 'anders' in nur:
+        # the service wants to be asked another way and says so (grund/karte/auskunft.js): the photo comes, where it belongs
+        ctx, pg, G = seite(b, aus=('luftbild-anders',)); eigen(pg); pg.get_by_role('button', name='In 3D öffnen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); garten(pg, pg.url + '&gg'); n = len(fotos(G))
+        pg.evaluate("GGLUFT.oeffne('dinge')"); im_plan(pg); pg.wait_for_function('GGLUFT.zustand().zeigt', timeout=30000); pg.wait_for_timeout(600); F = fotos(G)[n:]; e = pg.evaluate(ECKEN); bild(pg, '8-anders')
+        ck('a service that wants to be asked another way: the photo comes all the same, where it belongs', len(F) == 2 and 'CRS=EPSG:4326' in F[1] and max(e) < 0.6, [F, e]); G.los(); ctx.close()
     if 'haus' in nur:
         # the houses of the packet are things of today: put right on the photo's plan, moved, turned and taken away in a draft
         ctx, pg, G = seite(b); garten(pg, f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg'); pg.evaluate("GGLUFT.oeffne('dinge')"); im_plan(pg); pg.wait_for_timeout(700)

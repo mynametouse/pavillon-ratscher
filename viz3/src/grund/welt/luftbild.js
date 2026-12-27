@@ -45,7 +45,8 @@ export const LUFTWELT = (() => {
       // (a service that does not let itself be read: its picture can still be shown)
       if (e && e.name === 'TimeoutError') return false;
     }
-    if (!(await zeigt(el, url)) || (url !== q.url && leer(el))) return false;
+    if (!(await zeigt(el, url))) return false;
+    if (url !== q.url && leer(el)) return null; // (nothing of this state lies here)
     Object.assign(U, { url, land: q.land });
     return true;
   }
@@ -57,11 +58,12 @@ export const LUFTWELT = (() => {
         fertig(da);
       };
     if (U.url) return void neu(await zeigt(el, U.url), '');
-    const A = erfunden ? [] : LUFTBILD.ausschnitt({ ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx });
+    const wo = { ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx },
+      A = erfunden ? [] : LUFTBILD.ausschnitt(wo);
     if (!A.length)
       return neu(false, erfunden ? T('Dieser Garten ist erfunden, darum gibt es kein Luftbild von ihm.') : T('Luftbilder gibt es bisher nur für Deutschland.')); // prettier-ignore
     neu(false, T('Das Luftbild wird geholt …'));
-    for (const q of A) if (await versuch(el, q)) return neu(true, '');
+    if (await LUFTBILD.reihum(wo, {}, q => versuch(el, q))) return neu(true, '');
     neu(false, T('Das Luftbild {in} antwortet gerade nicht.', { in: LAND.IN[A[0].land] }), true);
   }
   // (BUILD: grund/welt/haeuser.js – a house may have been put right, moved or taken away)

@@ -6,9 +6,12 @@
 //   LUFTBILD.ausschnitt({ ort, kasten, mProPx }) → [{ land, url, b, h, quelle } …]   who may have a photo of this piece, best first ([] abroad): addresses for an <img>
 //   LUFTBILD.bild({ ort, kasten: [w, s, o, n] metres around ort, mProPx, infrarot }, { holen }) → { data: ImageData, x0, y0, mProPx, land, quelle } | null (no infrared there)
 //       x0, y0: the north west corner of the first pixel, first row north, true metres (GRUNDGEO.meter). Throws an Error with a German sentence when the photo does not come.
+//   LUFTBILD.reihum({ ort, kasten, mProPx }, wie, tu) → what tu(piece) made of the first photo that came, or null        (each state in turn, see there)
+//   LUFTBILD.finde('ST', { holen }) → true when its service has said how else it wants to be asked (auskunft.js): every address is that way from then on. One question a visit.
 // Where the addresses are from and what was tested: docs/planer/karte.md
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
+import { AUSKUNFT } from './auskunft.js';
 import { LAND } from './laender.js';
 export const LUFTBILD = (() => {
   const JAHR = new Date().getFullYear(),
@@ -45,21 +48,38 @@ export const LUFTBILD = (() => {
   function adresse(land, kasten, [b, h], { png = false, infrarot = false } = {}) {
     const q = L[land],
       I = infrarot && q.infrarot,
+      { ebene = q.ebene, crs = 'EPSG:3857', format = 'image/jpeg' } = q.weg || {},
+      grad = /4326|84$/.test(crs) && [GRUNDGEO.mercGrad(kasten[0], kasten[1]), GRUNDGEO.mercGrad(kasten[2], kasten[3])],
+      B = !grad ? kasten : grad.flatMap(([lon, lat]) => (crs === 'CRS:84' ? [lon, lat] : [lat, lon])),
       p = {
         SERVICE: 'WMS',
         VERSION: '1.3.0',
         REQUEST: 'GetMap',
-        LAYERS: I ? I.ebene : q.ebene,
-        STYLES: I ? '' : q.stil || q.ebene.replace(/[^,]/g, ''),
-        CRS: 'EPSG:3857',
-        BBOX: kasten.map(v => v.toFixed(3)).join(','),
+        LAYERS: I ? I.ebene : ebene,
+        STYLES: I ? '' : q.stil || ebene.replace(/[^,]/g, ''),
+        CRS: crs,
+        BBOX: B.map(v => v.toFixed(grad ? 9 : 3)).join(','),
         WIDTH: b,
         HEIGHT: h,
-        FORMAT: png ? 'image/png' : 'image/jpeg',
+        FORMAT: png ? 'image/png' : format,
       };
     if (png) p.TRANSPARENT = 'TRUE';
     return ((I && I.url) || q.url) + '?' + Object.entries(p).map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%2C/g, ',').replace(/%3A/g, ':').replace(/%2F/g, '/')).join('&'); // prettier-ignore
   }
+  // the service answers, but not with a picture: what does it have? (true: ask again, the addresses are other ones now)
+  const gefragt = {};
+  async function frage(land, holen) {
+    try {
+      const r = await holen(L[land].url + '?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities', { signal: AbortSignal.timeout(20000) }), // prettier-ignore
+        W = r.ok && AUSKUNFT.weg(L[land], AUSKUNFT.lies(await r.text()));
+      if (W) L[land].weg = W;
+      return !!W;
+    } catch (e) {
+      return false;
+    }
+  }
+  const finde = (land, { holen = (...a) => fetch(...a) } = {}) =>
+    (gefragt[land] = gefragt[land] || frage(land, holen).finally(() => (gefragt[land] = Promise.resolve(false))));
   const text = q => `${q.von}, ${q.lizenz}`;
 
   // ---------------- the layers of the map ----------------
@@ -140,7 +160,7 @@ export const LUFTBILD = (() => {
       const r = await holen(url, { signal: stopp.signal });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const roh = await r.blob();
-      if (!/^image\//.test(roh.type)) throw new Error('kein Bild');
+      if (!/^image\//.test(roh.type)) throw new Error('kein Bild: ' + (await roh.text()).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)); // prettier-ignore
       const bmp = await createImageBitmap(roh, { colorSpaceConversion: 'none' }),
         g = new OffscreenCanvas(b, h).getContext('2d', { willReadFrequently: true });
       g.drawImage(bmp, 0, 0, b, h);
@@ -162,26 +182,52 @@ export const LUFTBILD = (() => {
       .sort((a, c) => vorn(a) - vorn(c))
       .map(land => ({ land, url: adresse(land, [...sw, ...no], [b, h], wie), b, h, quelle: quelle(land) }));
   }
-  async function bild({ ort, kasten, mProPx = 0.2, infrarot = false }, wie) {
-    const A = ausschnitt({ ort, kasten, mProPx }, { infrarot });
-    if (!A.length) throw new Error(T('Luftbilder gibt es hier nur für Deutschland.'));
-    let grund = '';
-    for (const { land, url, b, h, quelle } of A) {
-      if (infrarot && !L[land].infrarot) {
-        if (land === A[0].land) return null;
-        continue;
+  // tu(piece of ausschnitt) → something true: the photo came; null: this state has none here; anything else: it did not come – then its service is asked what it has, and it is tried once more
+  async function reihum(wo, wie, tu) {
+    for (const { land } of ausschnitt(wo, wie))
+      for (let i = 0; i < 2 && (!i || (await finde(land, wie))); i++) {
+        const r = await tu(ausschnitt(wo, wie).find(q => q.land === land));
+        if (r) return r;
+        if (r === null) break;
       }
+    return null;
+  }
+  async function bild({ ort, kasten, mProPx = 0.2, infrarot = false }, wie) {
+    const wo = { ort, kasten, mProPx },
+      A = ausschnitt(wo);
+    if (!A.length) throw new Error(T('Luftbilder gibt es hier nur für Deutschland.'));
+    if (infrarot && !L[A[0].land].infrarot) return null;
+    let grund = '';
+    const da = await reihum(wo, { ...wie, infrarot }, async ({ land, url, b, h, quelle }) => {
+      if (infrarot && !L[land].infrarot) return null;
       try {
         const data = await pixel(url, b, h, wie);
-        if (leer(data.data)) throw new Error('leer');
+        if (leer(data.data)) return ((grund = grund || 'leer'), null);
         return { data, x0: kasten[0], y0: kasten[3], mProPx, land, quelle, stand: L[land].stand };
       } catch (e) {
         grund = grund || (e && e.message) || 'Fehler';
       }
-    }
+    });
+    if (da) return da;
     const f = new Error(T('Das Luftbild {in} lässt sich gerade nicht auswerten.', { in: LAND.IN[A[0].land] }));
     f.grund = grund;
     throw f;
   }
-  return { LAND: L, BASIS, AB, adresse, ausschnitt, lagen, quelle, ausfall, langsam, bild, pixel, leer, text };
+  return {
+    LAND: L,
+    BASIS,
+    AB,
+    adresse,
+    ausschnitt,
+    reihum,
+    lagen,
+    quelle,
+    ausfall,
+    langsam,
+    finde,
+    bild,
+    pixel,
+    leer,
+    text,
+  };
 })();
