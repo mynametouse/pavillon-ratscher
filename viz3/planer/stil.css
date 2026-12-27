@@ -56,7 +56,7 @@ p { margin: 0 0 10px }
 .meldung { margin: 10px 0 0; padding: 9px 12px; border-left: 4px solid #e2a21d; background: #fff4d6; border-radius: 6px; font-size: 14px }
 .meldung[hidden] { display: none }
 .meldung.rot { border-color: var(--rot); background: #fbe6e2 }
-.proben { list-style: none; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--linie) }
+.proben { list-style: none; margin: 14px 0 12px; padding: 12px 0; border-block: 1px solid var(--linie) }
 .proben li:first-child { color: var(--leise); font-size: 13.5px; margin-bottom: 4px }
 .proben button { border: 0; background: none; padding: 5px 0; text-align: left; color: var(--gruen); text-decoration: underline; text-decoration-color: #2f4a2b55; text-underline-offset: 3px }
 .proben button:hover { text-decoration-color: currentColor }

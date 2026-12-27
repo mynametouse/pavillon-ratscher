@@ -6,6 +6,8 @@
 //   haeuser  { key, name, g, h, gen, foot, nachbar } as the adviser takes buildings (gplan/gplan.js site()): the property's own and the neighbours' near its border
 //   wege     the lines of its ways          wasser(x, y)   metres to the nearest bank (0: in the water)
 //   start    where the visitor stands first: { pos, yaw (degrees, 0 north, clockwise), weit: how far the view goes (m) }
+//   ankunft  how one comes in: { vor: a step outside, tor: the gate, weg: the line one follows from there }
+//   mitte, umkreis   the middle of the property and how far from it one may walk (m)
 //   baumVon  for each tree the id of its thing in the packet (null: one of the surroundings)
 const ART = {
   apfel: 'apple', birne: 'cherry', kirsche: 'cherry', pflaume: 'cherry', zwetschge: 'cherry', quitte: 'apple', mirabelle: 'cherry',
@@ -36,19 +38,24 @@ const zurKante = (P, x, y, zu = true) => {
   }
   return m;
 };
-export function startVon(p) {
+// room for a person at a place: off the border, the walls, trunks, hedges and the water
+function freiVon(p) {
   const P = p.grenze,
     haus = p.bestand.filter(d => d.typ === 'haus').map(d => d.grundriss),
     nass = p.bestand.filter(d => d.typ === 'wasser' && d.umriss).map(d => d.umriss),
     voll = p.bestand.filter(d => d.typ === 'baum' || d.typ === 'strauch'),
-    band = p.bestand.filter(d => d.typ === 'hecke' || d.typ === 'mauer' || (d.typ === 'wasser' && d.linie)),
-    // room for a person: off the border, the walls, trunks, hedges and the water
-    frei = (x, y, r) =>
-      drin(P, x, y) &&
-      zurKante(P, x, y) > r &&
-      [...haus, ...nass].every(H => !drin(H, x, y) && zurKante(H, x, y) > r) &&
-      voll.every(d => Math.hypot(d.x - x, d.y - y) > (d.typ === 'strauch' ? d.krone / 2 : 0.4) + r) &&
-      band.every(d => zurKante(d.linie, x, y, false) > (d.breite || 0.6) / 2 + r),
+    band = p.bestand.filter(d => d.typ === 'hecke' || d.typ === 'mauer' || (d.typ === 'wasser' && d.linie));
+  return (x, y, r) =>
+    drin(P, x, y) &&
+    zurKante(P, x, y) > r &&
+    [...haus, ...nass].every(H => !drin(H, x, y) && zurKante(H, x, y) > r) &&
+    voll.every(d => Math.hypot(d.x - x, d.y - y) > (d.typ === 'strauch' ? d.krone / 2 : 0.4) + r) &&
+    band.every(d => zurKante(d.linie, x, y, false) > (d.breite || 0.6) / 2 + r);
+}
+const strahl = w => [Math.sin((w * Math.PI) / 180), Math.cos((w * Math.PI) / 180)];
+export function startVon(p) {
+  const P = p.grenze,
+    frei = freiVon(p),
     X = P.map(q => q[0]),
     Y = P.map(q => q[1]),
     [x0, x1, y0, y1] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)],
@@ -58,14 +65,126 @@ export function startVon(p) {
   let best = null;
   for (const [x, y] of K)
     for (let w = 0; w < 360; w += 15) {
-      const sx = Math.sin((w * Math.PI) / 180),
-        sy = Math.cos((w * Math.PI) / 180);
+      const [sx, sy] = strahl(w);
       let d = 1;
       while (d < 45 && frei(x + sx * d, y + sy * d, 0.3)) d++;
-      if (!best || d > best.weit)
-        best = { pos: [Math.round(x * 100) / 100, Math.round(y * 100) / 100], yaw: w, weit: d };
+      if (!best || d > best.weit) best = { pos: paar([x, y]), yaw: w, weit: d };
     }
   return best || { pos: [P[0][0], P[0][1]], yaw: 0, weit: 0 };
+}
+// ---------------- lines ----------------
+const r2 = v => Math.round(v * 100) / 100;
+export const paar = p => [r2(p[0]), r2(p[1])];
+// the nearest place on a line (zu: closed)
+export const naechste = (p, L, zu) => {
+  let m = { d: Infinity, q: null };
+  for (let i = zu ? 0 : 1; i < L.length; i++) {
+    const a = L[(i + L.length - 1) % L.length],
+      b = L[i],
+      ux = b[0] - a[0],
+      uy = b[1] - a[1],
+      t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / (ux * ux + uy * uy || 1))),
+      q = [a[0] + ux * t, a[1] + uy * t],
+      d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (d < m.d) m = { d, q };
+  }
+  return m;
+};
+// a point every s metres along a line
+export function schritte(L, s) {
+  const out = [];
+  for (let i = 1; i < L.length; i++) {
+    const [a, b] = [L[i - 1], L[i]],
+      n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / s));
+    for (let k = 0; k < n; k++)
+      out.push([a[0] + ((b[0] - a[0]) * (k + 0.5)) / n, a[1] + ((b[1] - a[1]) * (k + 0.5)) / n]);
+  }
+  return out;
+}
+const kasten = P => {
+  const X = P.map(q => q[0]),
+    Y = P.map(q => q[1]);
+  return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)];
+};
+// ---------------- the street, the gate and the way in ----------------
+// the nearest way of the surroundings, a point every 8 m, as far as it lies near
+export function strasseVon(p) {
+  const K = kasten(p.grenze),
+    m = [(K[0] + K[1]) / 2, (K[2] + K[3]) / 2],
+    W = ((p.umgebung && p.umgebung.wege) || [])
+      .filter(w => w.linie && w.linie.length > 1)
+      .map(w => ({ w, d: naechste(m, w.linie).d }))
+      .sort((a, b) => a.d - b.d);
+  return W.length
+    ? schritte(W[0].w.linie, 8)
+        .filter(q => q[0] > K[0] - 40 && q[0] < K[1] + 40 && q[1] > K[2] - 40 && q[1] < K[3] + 40)
+        .map(paar)
+    : [];
+}
+// the gate: that of a fence, else where a way of the garden meets the border, else the place of the border nearest to the street
+export function torVon(p, S, strasse = strasseVon(p)) {
+  const P = p.grenze;
+  let tor = null;
+  for (const z of S.zaeune)
+    if (!tor && z.gate != null) {
+      let s = z.gate;
+      for (let i = 1; i < z.pts.length && !tor; i++) {
+        const [a, b] = [z.pts[i - 1], z.pts[i]],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (s <= l) tor = [a[0] + ((b[0] - a[0]) * s) / l, a[1] + ((b[1] - a[1]) * s) / l];
+        s -= l;
+      }
+    }
+  if (!tor)
+    for (const L of S.wege) for (const q of [L[0], L[L.length - 1]]) if (!tor && naechste(q, P, true).d < 1.2) tor = q;
+  if (!tor) {
+    let m = Infinity;
+    for (const q of schritte([...P, P[0]], 1)) {
+      const d = strasse.length ? Math.min(...strasse.map(s => Math.hypot(s[0] - q[0], s[1] - q[1]))) : -q[1];
+      if (d < m) ((m = d), (tor = q));
+    }
+  }
+  return paar(naechste(tor, P, true).q);
+}
+// how one comes in: a step outside the gate, the gate, and on along the way that begins there – without one towards the longest free view from the gate
+function ankunftVon(p, S) {
+  const P = p.grenze,
+    tor = torVon(p, S),
+    frei = freiVon(p),
+    lang = L => L.reduce((s, q, i) => s + (i ? Math.hypot(q[0] - L[i - 1][0], q[1] - L[i - 1][1]) : 0), 0);
+  let vor = null,
+    weg = null;
+  for (let w = 0; w < 360; w += 15) {
+    const [sx, sy] = strahl(w),
+      q = [tor[0] + sx * 1.7, tor[1] + sy * 1.7],
+      d = drin(P, ...q) ? -1 : zurKante(P, ...q);
+    if (!vor || d > vor.d) vor = { d, q: paar(q) };
+  }
+  for (const L of S.wege)
+    for (const M of [L, L.slice().reverse()])
+      if (
+        Math.hypot(M[0][0] - tor[0], M[0][1] - tor[1]) < 3 &&
+        drin(P, ...M[M.length - 1]) &&
+        lang([tor, ...M]) >= 8 &&
+        (!weg || lang(M) > lang(weg))
+      )
+        weg = M.map(paar);
+  if (!weg) {
+    let best = null;
+    for (let w = 0; w < 360; w += 7.5) {
+      const [sx, sy] = strahl(w);
+      let d = 1.5;
+      while (d < 20 && frei(tor[0] + sx * d, tor[1] + sy * d, 0.3)) d += 0.5;
+      if (d >= 9 && (!best || d > best.d)) best = { d, sx, sy };
+    }
+    if (best) weg = [1.5, best.d - 0.5].map(d => paar([tor[0] + best.sx * d, tor[1] + best.sy * d]));
+  }
+  if (!weg) {
+    const { pos, yaw, weit } = S.start,
+      [sx, sy] = strahl(yaw);
+    weg = [pos, paar([pos[0] + sx * Math.max(1, weit - 1), pos[1] + sy * Math.max(1, weit - 1)])];
+  }
+  return { vor: vor.q, tor, weg };
 }
 // ---------------- the buildings, with a name for the adviser's sentences ----------------
 const HAUS = {
@@ -124,7 +243,9 @@ export function ortVon(p) {
   };
   for (const d of p.bestand) if (d.typ === 'baum') dazu(d.x, d.y, d.krone, d.hoehe, d.art, d.id);
   for (const [x, y, krone, hoehe, art] of (p.umgebung && p.umgebung.baeume) || []) dazu(x, y, krone, hoehe, art, null);
-  return {
+  const K = kasten(p.grenze),
+    mitte = paar([(K[0] + K[1]) / 2, (K[2] + K[3]) / 2]);
+  const S = {
     garden: p.grenze.map(q => [q[0], q[1]]),
     trees,
     baumVon,
@@ -132,6 +253,11 @@ export function ortVon(p) {
     wege: p.bestand.filter(d => d.typ === 'weg' && d.linie).map(d => d.linie.map(q => [q[0], q[1]])),
     wasser: wasserVon(p),
     start: startVon(p),
+    mitte,
+    umkreis: Math.min(
+      112,
+      Math.max(60, Math.max(...p.grenze.map(q => Math.hypot(q[0] - mitte[0], q[1] - mitte[1]))) + 30)
+    ),
     neigh: [],
     garage: null,
     path: [
@@ -148,4 +274,6 @@ export function ortVon(p) {
         gate: Number.isFinite(d.tor) ? d.tor : null,
       })),
   };
+  S.ankunft = ankunftVon(p, S);
+  return S;
 }

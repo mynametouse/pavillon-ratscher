@@ -27,15 +27,18 @@ async function vomRegal(id) {
     await RAUM.raeum(id);
     RAUM.vor(p);
   }
-  // … and goes back onto the shelf: every quarter of a minute when something is different, and when the page is left
+  // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
+  // come too late, the room is still there and the newer of the two holds (RAUM.vor)
   let stand = p.entwurf ? p.entwurf.stand : 0;
-  const sichere = () => {
+  const sichere = async () => {
     const e = window.PAV_LOADED && RAUM.nach(id);
     if (!e || e.stand === stand) return;
+    const alt = stand;
     stand = e.stand;
-    ABLAGE.schreib({ ...p, entwurf: e });
+    if ((await ABLAGE.schreib({ ...p, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
+    else if (stand === e.stand) stand = alt; // (once more at the next look)
   };
-  setInterval(sichere, 15000);
+  setInterval(sichere, 3000);
   addEventListener('pagehide', sichere);
   document.addEventListener('visibilitychange', () => document.hidden && sichere());
   return p;
@@ -46,6 +49,13 @@ async function beispiel(b) {
   window.PAV_RAUM = 'gp-beispiel-' + b.replace(/[^a-z-]/g, '');
   return r.text();
 }
+// the welcome of the first garden is enough: the others do not greet again (gg/gg_neu.js keeps that per garden, this name for all of them)
+function einmalWillkommen() {
+  const alle = 'gp-willkommen',
+    k = window.PAV_RAUM + '-gg-neu-v1';
+  if (localStorage.getItem(alle) && !localStorage.getItem(k)) localStorage.setItem(k, localStorage.getItem(alle));
+  addEventListener('pagehide', () => localStorage.getItem(k) && localStorage.setItem(alle, localStorage.getItem(k)));
+}
 const id = Q.get('g');
 (id ? vomRegal(id) : beispiel(Q.get('beispiel') || 'eben'))
   .then(t => {
@@ -54,6 +64,9 @@ const id = Q.get('g');
     window.GRUNDSTUECK = r.paket;
     window.SITE = ortVon(r.paket);
     document.title = r.paket.name;
+    const n = document.getElementById('gp-name');
+    if (n) n.textContent = r.paket.name;
+    einmalWillkommen();
     const s = document.createElement('script');
     s.type = 'module';
     s.src = window.PLANER_PROGRAMM;

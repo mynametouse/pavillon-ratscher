@@ -1,0 +1,287 @@
+// ===================== bau3d: how a house looks (BAULOOK, pure) =====================
+// Of a house in the official data only outline, heights and use are known. What it looks like is invented here: fitting to its use, its size and the part of the country, and always
+// the same for the same house (seed: its place). Whoever shows a house says so (BAULOOK.HINWEIS).
+//   BAULOOK.von(haus, { land: 'TH', fern }) → L
+//     { art, saat, wand: { stoff, farbe }, sockel: { stoff, farbe, hoehe }, dach: { stoff, farbe }, holz: colour of boards and soffit, rahmen, tuer, laeden (null: none): colours,
+//       geschoss: height of a storey, eg: floor of the ground floor above the ground, fenster: { b, h, bruestung, achse }, kamin: true | false, ueberstand: [eaves, verge],
+//       giebel: null | { stoff, farbe }: the gable above the eaves, faschen: null | colour, sprossen: 0 none, 1 a cross, 2 two bars, alter: 'alt' | 'neu', rollladen, bank: colour of the
+//       window sills, tor: colour of a gate, eck: null | colour of the corner boards, fachwerk: null | { farbe, ab: 0 from the ground, 1 from the first floor } }
+//   colours are linear [r, g, b] as they shall be seen in white light (the materials take the mean of their picture out, bau_wand.js)
+//   BAULOOK.art(haus) → 'wohnhaus' | 'mehrfamilienhaus' | 'garage' | 'schuppen' | 'scheune' | 'gewerbe' | 'oeffentlich' | 'kirche' | 'gewaechshaus'
+//   BAULOOK.zufall(saat) → () → 0 … 1, always the same row     BAULOOK.saat(haus)
+// The colours of plaster, boards and sheet are those of today's village (world/village.js: PASTEL, BOARDS, SHEET).
+import { BAUNETZ } from './bau_netz.js';
+export const BAULOOK = (() => {
+  const lin = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
+    // a colour as in a photo (sRGB 0 … 1) → its albedo: a white wall in the sun throws back four fifths
+    ton = (c, k = 0.82) => c.map(v => lin(v) * k),
+    f = (h, k = 1) => BAUNETZ.farbe(h).map(v => v * k);
+  const PASTEL = [
+      [0.93, 0.89, 0.78],
+      [0.93, 0.84, 0.56],
+      [0.92, 0.77, 0.63],
+      [0.8, 0.88, 0.76],
+      [0.95, 0.94, 0.91],
+      [0.84, 0.83, 0.8],
+      [0.93, 0.81, 0.77],
+      [0.87, 0.76, 0.53],
+      [0.87, 0.9, 0.86],
+      [0.96, 0.92, 0.85],
+    ].map(c => ton(c)),
+    HELL = [PASTEL[4], PASTEL[9], PASTEL[4], PASTEL[0], PASTEL[9], PASTEL[5], PASTEL[4], PASTEL[1]],
+    KLINKER = ['#8e4733', '#7c3b2c', '#96513a', '#6f3a30', '#a0603f', '#5d3a34'].map(h => f(h)),
+    BRETT = ['#857a6e', '#73604a', '#948c80', '#5f4a38', '#6b5b4d'].map(h => f(h)),
+    BLECH = [
+      [0.8, 0.81, 0.8],
+      [0.52, 0.6, 0.52],
+      [0.72, 0.68, 0.62],
+      [0.58, 0.26, 0.2],
+      [0.45, 0.5, 0.55],
+    ].map(c => ton(c, 0.85)),
+    // roofs as they look from the street
+    ROT = ['#8f4a34', '#9a5238', '#83412f', '#a35f43'].map(h => f(h)),
+    BRAUN = ['#6b473a', '#5e4238', '#74503f'].map(h => f(h)),
+    GRAU = ['#4c4d50', '#57585a', '#434549'].map(h => f(h)),
+    SCHIEFER = f('#4a4e54'),
+    TUER = ['#5b4330', '#6e2f27', '#2f4a3c', '#e8e6df', '#44505c', '#7a5a3a', '#3a3d41'].map(h => f(h)),
+    LADEN = ['#3f5a46', '#6b3f2c', '#59708a', '#7b2f2a', '#5f6f5a', '#8a6a48'].map(h => f(h));
+  // how often: brick walls, white plaster, slate (roof and gable), shutters, wood on the upper wall, red roofs (else brown and grey)
+  const LAND = {
+    SH: { klinker: 0.75, rot: 0.55, hell: 0.5 },
+    HH: { klinker: 0.6, rot: 0.5, hell: 0.6 },
+    HB: { klinker: 0.7, rot: 0.6, hell: 0.5 },
+    NI: { fachwerk: 0.1, klinker: 0.62, rot: 0.65, hell: 0.45 },
+    NW: { fachwerk: 0.1, klinker: 0.38, rot: 0.3, hell: 0.65, schiefer: 0.12 },
+    MV: { klinker: 0.3, rot: 0.7, hell: 0.35 },
+    BB: { klinker: 0.1, rot: 0.62, hell: 0.3 },
+    BE: { klinker: 0.08, rot: 0.6, hell: 0.4 },
+    ST: { fachwerk: 0.14, klinker: 0.12, rot: 0.68, hell: 0.25 },
+    SN: { fachwerk: 0.07, klinker: 0.04, rot: 0.5, hell: 0.3, schiefer: 0.2 },
+    TH: { fachwerk: 0.16, klinker: 0.03, rot: 0.55, hell: 0.25, schiefer: 0.28, giebel: 0.3 },
+    HE: { fachwerk: 0.24, klinker: 0.04, rot: 0.62, hell: 0.5, schiefer: 0.12, laeden: 0.2 },
+    RP: { fachwerk: 0.14, klinker: 0.05, rot: 0.45, hell: 0.6, schiefer: 0.3, laeden: 0.2 },
+    SL: { klinker: 0.04, rot: 0.55, hell: 0.6, schiefer: 0.1, laeden: 0.25 },
+    BW: { fachwerk: 0.13, klinker: 0.02, rot: 0.75, hell: 0.72, laeden: 0.42, holz: 0.18 },
+    BY: { fachwerk: 0.05, klinker: 0.01, rot: 0.8, hell: 0.85, laeden: 0.4, holz: 0.38 },
+  };
+  const inhalt = P => {
+    let s = 0;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i],
+        b = P[(i + 1) % P.length];
+      s += a[0] * b[1] - b[0] * a[1];
+    }
+    return Math.abs(s / 2);
+  };
+  // the same house keeps its look whichever corner its outline begins with: the seed is its middle on a half-metre grid
+  const saat = d => {
+    const P = d.grundriss || [[d.x || 0, d.y || 0]];
+    let x = 0,
+      y = 0;
+    for (const p of P) ((x += p[0] / P.length), (y += p[1] / P.length));
+    return (Math.imul(Math.round(x * 2) + 7919, 374761393) ^ Math.imul(Math.round(y * 2) + 104729, 668265263)) >>> 0;
+  };
+  function zufall(s) {
+    let a = s >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------------- what kind of house: the words and codes of the official data (ALKIS 31001_…) and of OpenStreetMap, else the size ----------------
+  const ART = [
+    [/gew(ä|ae)chshaus|treibhaus|greenhouse|glasshouse|274\d/, 'gewaechshaus'],
+    [/garage|carport|parken|parkhaus|246\d/, 'garage'],
+    [/schuppen|gartenhaus|gartenhütte|laube|geräte|wochenend|shed|\bhut\b|cabin|2723|131[23]/, 'schuppen'],
+    [/kirche|kapelle|gottes|religi|church|chapel|304\d/, 'kirche'],
+    [/scheune|stall|landwirt|land- und forst|forstwirt|barn|stable|cowshed|farm_auxiliary|sty\b|27\d\d/, 'scheune'],
+    [/mehrfamilien|geschosswohn|wohnblock|wohnheim|apartments|dormitory|1020/, 'mehrfamilienhaus'],
+    [/wohn|house|detached|residential|terrace|bungalow|\bfarm\b|1[012]\d\d/, 'wohnhaus'],
+    [/schule|kinder|bildung|verwaltung|büro|rathaus|öffentlich|kranken|sozial|kultur|feuerwehr|school|office|civic|public|hospital|3[0-3]\d\d/, 'oeffentlich'], // prettier-ignore
+    [/gewerbe|wirtschaft|industrie|halle|lager|werkstatt|handel|geschäft|fabrik|industrial|warehouse|retail|commercial|2\d{3}/, 'gewerbe'], // prettier-ignore
+  ];
+  function art(d) {
+    const w = String(d.funktion || d.nutzung || '')
+        .toLowerCase()
+        .replace(/^31001_/, ''),
+      F = d.grundriss ? inhalt(d.grundriss) : 90,
+      t = d.traufe || 3;
+    let a = '';
+    for (const [r, n] of ART)
+      if (r.test(w)) {
+        a = n;
+        break;
+      }
+    if (!a) {
+      if (F < 13 || (F < 30 && t < 2.45)) a = 'schuppen';
+      else if (F < 48 && t < 3.3) a = 'garage';
+      else if (F > 520 || (F > 260 && t < 3.6 && d.dach === 'flach')) a = 'gewerbe';
+      else a = 'wohnhaus';
+    }
+    if (a === 'wohnhaus' && F < 16 && t < 3) a = 'schuppen';
+    if (a === 'wohnhaus' && ((t > 8.2 && F > 150) || (t > 5.2 && F > 330))) a = 'mehrfamilienhaus';
+    return a;
+  }
+
+  // ---------------- the look ----------------
+  function von(d, { land = '', fern = false } = {}) {
+    const s = saat(d),
+      z = zufall(s),
+      r = Array.from({ length: 24 }, z), // (a fixed row: a new use of chance takes a new place and leaves the others as they are)
+      eins = (L, k) => L[Math.min(L.length - 1, Math.floor(k * L.length))],
+      G = { klinker: 0.08, rot: 0.6, hell: 0.45, schiefer: 0, giebel: 0, laeden: 0.06, holz: 0, ...(LAND[land] || {}) },
+      a = art(d),
+      F = d.grundriss ? inhalt(d.grundriss) : 90,
+      t = d.traufe || 3,
+      steil = d.first && d.first - t > 1.6 && d.dach !== 'flach',
+      alt = a === 'wohnhaus' ? r[0] < (steil ? 0.5 : 0.12) : r[0] < 0.4;
+    const L = {
+      art: a,
+      saat: s,
+      alter: alt ? 'alt' : 'neu',
+      wand: { stoff: 'putz', farbe: r[1] < G.hell ? eins(HELL, r[2]) : eins(PASTEL, r[2]) },
+      sockel: {
+        stoff: 'putz',
+        farbe: f(eins(['#8d8880', '#7d7a75', '#9a917f', '#6f6c69', '#87796a'], r[3])),
+        hoehe: 0.35,
+      },
+      dach: { stoff: 'ziegel', farbe: r[4] < G.rot ? eins(ROT, r[5]) : r[4] < G.rot + (1 - G.rot) * 0.5 ? eins(BRAUN, r[5]) : eins(GRAU, r[5]) }, // prettier-ignore
+      holz: f(eins(['#5a4634', '#6a5644', '#e9e6de', '#4b3c30', '#8a6f55'], r[6])),
+      rahmen: f(r[7] < 0.8 ? '#eceae4' : r[7] < 0.9 ? '#5a4232' : '#3b3f43'),
+      tuer: eins(TUER, r[8]),
+      laeden: null,
+      faschen: null,
+      giebel: null,
+      eck: null,
+      fachwerk: null,
+      bank: f(r[9] < 0.55 ? '#b9b8b3' : '#8f8a82'),
+      tor: f(eins(['#e6e4dd', '#8b8f92', '#5c4a3b', '#4f5459', '#7d6248'], r[10])),
+      geschoss: 2.75,
+      eg: 0.35,
+      sprossen: 0,
+      rollladen: false,
+      fenster: { b: 1.0, h: 1.3, bruestung: 0.88, achse: 2.8 },
+      kamin: true,
+      ueberstand: [0.5, 0.3],
+    };
+    if (a === 'wohnhaus' || a === 'mehrfamilienhaus') {
+      if (r[11] < G.klinker) {
+        L.wand = { stoff: 'klinker', farbe: eins(KLINKER, r[12]) };
+        L.sockel = { stoff: 'klinker', farbe: L.wand.farbe.map(v => v * 0.72), hoehe: 0.3 };
+        L.bank = L.wand.farbe.map(v => v * 0.8);
+      }
+      if (r[13] < (G.schiefer || 0)) L.dach = { stoff: 'schiefer', farbe: SCHIEFER };
+      if (alt) {
+        L.fenster = { b: 0.95, h: 1.35, bruestung: 0.85, achse: 2.55 + r[14] * 0.45 };
+        L.sprossen = r[15] < 0.62 ? 1 : 2;
+        L.sockel.hoehe = L.eg = r[16] < 0.5 ? 0.6 : 0.42;
+        if (L.wand.stoff === 'putz' && a === 'wohnhaus' && r[22] < (G.fachwerk || 0) * 2) {
+          L.fachwerk = {
+            farbe: f(eins(['#4a3527', '#3b2c22', '#6a2f26', '#5a4030'], r[23])),
+            ab: t > 4.6 && r[21] < 0.5 ? 1 : 0,
+          };
+          L.wand.farbe = eins([PASTEL[4], PASTEL[9], PASTEL[0]], r[2]);
+          L.sockel.stoff = 'stein';
+        } else if (L.wand.stoff === 'putz') {
+          if (r[17] < (G.laeden || 0) * 1.6) L.laeden = eins(LADEN, r[18]);
+          else if (r[17] < 0.62) L.faschen = L.wand.farbe.map(v => v * 0.55 + 0.42);
+          if (r[19] < 0.45) L.sockel.stoff = 'stein';
+        }
+      } else {
+        L.fenster = { b: 1.2, h: 1.3, bruestung: 0.88, achse: 3.1 + r[14] * 0.5 };
+        L.rollladen = true;
+        L.ueberstand = [0.55, 0.35];
+        if (L.wand.stoff === 'putz' && r[17] < (G.laeden || 0) * 0.6) L.laeden = eins(LADEN, r[18]);
+      }
+      if (steil && L.wand.stoff !== 'klinker' && !L.fachwerk) {
+        if (r[20] < (G.giebel || 0)) L.giebel = { stoff: 'schiefer', farbe: SCHIEFER };
+        else if (r[20] < (G.giebel || 0) + (G.holz || 0)) L.giebel = { stoff: 'holz', farbe: eins(BRETT, r[21]) };
+        else if (r[20] > 0.92) L.giebel = { stoff: 'holz', farbe: eins(BRETT, r[21]) };
+      }
+      if (t < 2.75) L.eg = L.sockel.hoehe = Math.max(0.12, Math.min(L.eg, t - 2.35));
+      if (a === 'mehrfamilienhaus') {
+        L.fenster = { b: 1.25, h: 1.35, bruestung: 0.85, achse: 3.2 + r[14] * 0.5 };
+        L.eg = L.sockel.hoehe = t > 5 ? 0.75 : L.eg;
+        L.geschoss = 2.8;
+        L.laeden = null;
+      }
+    } else if (a === 'garage') {
+      L.eg = 0.08;
+      L.sockel.hoehe = 0.12;
+      L.kamin = false;
+      L.fenster = { b: 0.8, h: 0.6, bruestung: 1.35, achse: 3 };
+      L.ueberstand = [0.25, 0.15];
+      if (d.dach === 'flach') L.dach = { stoff: 'bitumen', farbe: f('#5d5c5a') };
+    } else if (a === 'schuppen') {
+      L.wand = r[1] < 0.86 ? { stoff: 'holz', farbe: eins(BRETT, r[2]) } : L.wand;
+      L.eck = L.wand.stoff === 'holz' ? L.wand.farbe.map(v => Math.min(0.8, v * (r[3] < 0.5 ? 0.7 : 1.5))) : null;
+      L.sockel = { stoff: 'putz', farbe: f('#8d8880'), hoehe: 0.06 };
+      L.eg = 0.06;
+      L.kamin = false;
+      L.rahmen = f(r[7] < 0.6 ? '#eceae4' : '#5a4232');
+      L.tuer = L.wand.farbe.map(v => v * 0.86);
+      L.tor = L.tuer;
+      L.sprossen = 1;
+      L.fenster = { b: 0.7, h: 0.65, bruestung: 1.05, achse: 2.4 };
+      L.ueberstand = [0.22, 0.18];
+      if (d.dach === 'pult' || d.dach === 'flach' || t < 2.4)
+        L.dach = r[4] < 0.55 ? { stoff: 'bitumen', farbe: f('#54534f') } : r[4] < 0.8 ? { stoff: 'eternit', farbe: f('#807b74') } : L.dach; // prettier-ignore
+    } else if (a === 'scheune') {
+      L.wand = r[1] < 0.5 ? { stoff: 'holz', farbe: eins(BRETT, r[2]) } : r[1] < 0.5 + 0.3 + G.klinker ? { stoff: 'klinker', farbe: eins(KLINKER, r[2]) } : { stoff: 'putz', farbe: eins(PASTEL, r[2]).map(v => v * 0.8) }; // prettier-ignore
+      L.sockel = { stoff: 'stein', farbe: f('#94846c'), hoehe: 0.5 };
+      L.eg = 0.05;
+      L.kamin = false;
+      L.giebel = L.wand.stoff === 'holz' ? null : r[20] < 0.6 ? { stoff: 'holz', farbe: eins(BRETT, r[21]) } : null;
+      L.eck = L.wand.stoff === 'holz' ? L.wand.farbe.map(v => v * 0.8) : null;
+      L.rahmen = f('#5a4b3c');
+      L.tor = eins(BRETT, r[10]).map(v => v * 0.8);
+      L.tuer = L.tor;
+      L.sprossen = 1;
+      L.fenster = { b: 0.8, h: 0.6, bruestung: 1.5, achse: 3.6 };
+      if (r[4] > 0.7) L.dach = { stoff: 'eternit', farbe: f('#8a857d') };
+    } else if (a === 'gewerbe') {
+      L.wand = r[1] < 0.62 ? { stoff: 'blech', farbe: eins(BLECH, r[2]) } : { stoff: 'putz', farbe: eins(HELL, r[2]) };
+      L.sockel = { stoff: 'putz', farbe: f('#83817c'), hoehe: 0.4 };
+      L.eg = 0.1;
+      L.kamin = false;
+      L.geschoss = F > 400 ? 3.6 : 3.2;
+      L.rahmen = f(r[7] < 0.6 ? '#dfe0de' : '#4a5055');
+      L.tuer = f('#5a6167');
+      L.tor = f(eins(['#d8d9d6', '#8b9298', '#3f5a78', '#c9c5ba'], r[10]));
+      L.fenster = { b: 2.2, h: 1.0, bruestung: 1.35, achse: 4.8 };
+      L.dach = d.dach === 'flach' || !steil ? { stoff: 'bitumen', farbe: f('#66645f') } : { stoff: 'blech', farbe: eins(BLECH, r[5]) }; // prettier-ignore
+      L.ueberstand = [0.15, 0.1];
+    } else if (a === 'oeffentlich') {
+      L.fenster = { b: 1.5, h: 1.7, bruestung: 0.85, achse: 2.9 };
+      L.geschoss = 3.4;
+      L.eg = L.sockel.hoehe = 0.45;
+      if (r[11] < G.klinker) L.wand = { stoff: 'klinker', farbe: eins(KLINKER, r[12]) };
+      L.laeden = null;
+    } else if (a === 'kirche') {
+      L.wand = r[11] < G.klinker * 1.2 ? { stoff: 'klinker', farbe: eins(KLINKER, r[12]) } : { stoff: 'putz', farbe: PASTEL[9] }; // prettier-ignore
+      L.sockel = { stoff: 'stein', farbe: f('#94846c'), hoehe: 0.8 };
+      L.fenster = { b: 1.1, h: 3.4, bruestung: 1.8, achse: 4.2 };
+      L.geschoss = 8;
+      L.eg = 0.3;
+      L.sprossen = 2;
+      L.kamin = false;
+      L.rahmen = f('#54504a');
+      L.tuer = f('#4b382a');
+    } else if (a === 'gewaechshaus') {
+      L.wand = { stoff: 'glas', farbe: [1, 1, 1] };
+      L.dach = { stoff: 'glas', farbe: [1, 1, 1] };
+      L.sockel.hoehe = 0.2;
+      L.eg = 0.05;
+      L.kamin = false;
+      L.ueberstand = [0.05, 0.05];
+    }
+    if (a === 'schuppen' || a === 'scheune') L.bank = (L.eck || L.rahmen).map(v => v * 0.9);
+    if (fern) L.fern = true;
+    return L;
+  }
+  const HINWEIS = 'Farben, Fenster und Türen sind geschätzt. Die amtlichen Daten kennen nur Umriss, Höhe und Dachform.';
+  return { von, art, saat, zufall, inhalt, HINWEIS, LAND };
+})();
