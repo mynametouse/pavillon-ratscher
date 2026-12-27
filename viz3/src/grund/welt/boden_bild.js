@@ -42,6 +42,17 @@ export const BODENBILD = (() => {
   }
   const male = (g, toPx, mass) => alle(g, toPx, mass, a => FARBE[a]);
   // red: bare; green stays (near detail)
-  const maske = (g, toPx, mass) => alle(g, toPx, mass, a => (FARBE[a] && !weich[a] ? 'rgb(255,255,0)' : null));
+  const kahl = a => (FARBE[a] && !weich[a] ? 'rgb(255,255,0)' : null);
+  // the sheet's filter (env.js: the soft edge) goes over the whole sheet with every single shape – a village has a hundred of them, and that took twelve
+  // seconds. So all shapes first go onto a sheet of their own, and that one through the filter
+  function maske(g, toPx, mass) {
+    if (!g.filter || g.filter === 'none') return alle(g, toPx, mass, kahl);
+    const c = document.createElement('canvas');
+    c.width = g.canvas.width;
+    c.height = g.canvas.height;
+    alle(c.getContext('2d', { willReadFrequently: true }), toPx, mass, kahl);
+    g.drawImage(c, 0, 0);
+    c.width = c.height = 1; // gives its memory back
+  }
   return { FARBE, male, maske, DINGE };
 })();
