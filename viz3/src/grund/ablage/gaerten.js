@@ -11,6 +11,7 @@ import { T } from '../grund_text.js';
 import { GGSTAENDEREIN } from '../../gg/gg_staende_rein.js'; // „gestern, 21:14“
 import { ABLAGE } from './ablage.js';
 import { RISS } from './ablage_riss.js';
+import { RAUM } from './raum.js';
 import { TEILEN } from './teilen.js';
 import { TEILFENSTER } from './teilen_fenster.js';
 import { GPFENSTER } from './gaerten_fenster.js';
@@ -359,13 +360,19 @@ export const GAERTEN = (() => {
     window.addEventListener('dragleave', e => !e.relatedTarget && wurzel.classList.remove('gp-zieht'), o);
     window.addEventListener('drop', e => hatDatei(e) && (e.preventDefault(), wurzel.classList.remove('gp-zieht'), nimm([...e.dataTransfer.files])), o); // prettier-ignore
     window.addEventListener('hashchange', empfange, o);
-    window.addEventListener('focus', () => !Z.nenne && !menueZu && zeichne(), o);
+    // (first what was planned last in 3D and has not reached the shelf: raum.js)
+    const komm = async () => {
+      await RAUM.heim().catch(() => 0);
+      if (!Z.nenne && !menueZu) await zeichne();
+    };
+    window.addEventListener('focus', komm, o);
+    window.addEventListener('pageshow', e => e.persisted && komm(), o); // („back“ shows the page as it was)
     const still = ABLAGE.hoer(() => !Z.nenne && zeichne());
     const da = holeBeispiele().then(L => {
       Z.bsp = L.filter(Boolean);
       return zeichne();
     });
-    zeichne().then(empfange);
+    komm().then(empfange);
     return {
       da, // everything is shown for the first time
       zeichne,

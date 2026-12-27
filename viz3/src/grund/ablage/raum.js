@@ -4,6 +4,8 @@
 //   entwurf: { v: 1, stand: ms, lager: { '<name without pav- and room, gbau-v1>': '<the text as it lies there>', … } }
 //   RAUM.vor(paket)           → { ok, neu, grund: '' | 'voll' | 'weg' }   before the program starts, without waiting: the packet's plan goes into the room if it is the newer one
 //   RAUM.nach(id)             → entwurf | null (nothing there)            what lies in the room now; `stand` is a new one only when something is different
+//   await RAUM.heim()         → how many. A garden left in a hurry: the browser ends a page before the shelf has written. What lies in the rooms and is newer goes onto the
+//                               shelf now („Meine Gärten“ does that when it is shown, gaerten.js); the rooms stay
 //   await RAUM.raeum(ausser)  → how many went. The small store holds about 5 MB for all pages of this address: the rooms of other gardens go, once the shelf (ablage.js) has
 //                               what is in them. One that is open in another window stays, and one no garden belongs to stays for thirty days
 //   RAUM.nie(name)            what never gets into a packet: keys to other services
@@ -107,24 +109,33 @@ export const RAUM = (() => {
       } catch (e) {}
       return { v: 1, stand, lager: o };
     }
+    const alle = S => namen(S).filter(k => k.startsWith(MARKE)).map(k => k.slice(MARKE.length)); // prettier-ignore
+    // what lies in the room and is newer than the shelf's goes onto the shelf → 'da': it was there already | 'neu' | '' (no such garden, or it could not be written)
+    async function bringe(id) {
+      const p = await ablage.lies(id),
+        e = p && nach(id);
+      if (!p) return '';
+      if (!e || (p.entwurf && p.entwurf.stand >= e.stand)) return 'da';
+      return (await ablage.schreib({ ...p, entwurf: e })).ok ? 'neu' : '';
+    }
+    async function heim() {
+      const S = lager();
+      let n = 0;
+      for (const id of S ? alle(S) : []) if ((await bringe(id)) === 'neu') n++;
+      return n;
+    }
     async function raeum(ausser = '') {
       const S = lager();
       if (!S || (await ablage.zustand()).art !== 'browser') return 0;
       const fest = new Set((await ablage.liste()).filter(k => !k.nurHier).map(k => k.id));
       let n = 0;
-      for (const id of namen(S)
-        .filter(k => k.startsWith(MARKE))
-        .map(k => k.slice(MARKE.length))) {
-        // prettier-ignore
+      for (const id of alle(S)) {
         const auf = await offene(),
           m = marke(S, id) || { stand: 0, t: 0 },
           still = jetzt() - (m.t || 0);
         if (id === ausser || (auf && auf.has(id)) || still < (auf ? RUHE : TAG)) continue;
         if (fest.has(id)) {
-          const p = await ablage.lies(id),
-            e = nach(id);
-          // (planned, and the window was closed before the shelf had it)
-          if (!p || (!(p.entwurf && p.entwurf.stand >= e.stand) && !(await ablage.schreib({ ...p, entwurf: e })).ok)) continue; // prettier-ignore
+          if (!(await bringe(id))) continue;
         } else if (still < 30 * TAG) continue;
         for (const [k] of drin(S, id)) if (!GEHEIM.test(k)) S.removeItem(`gp-${id}-${k}`);
         S.removeItem(MARKE + id);
@@ -132,7 +143,7 @@ export const RAUM = (() => {
       }
       return n;
     }
-    return { vor, nach, raeum };
+    return { vor, nach, heim, raeum };
   }
   return { mach, nie, erlaubt, ...mach() };
 })();

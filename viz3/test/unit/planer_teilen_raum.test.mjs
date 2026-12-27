@@ -137,6 +137,48 @@ test('no room in the store: all of it or nothing, and it is said', () => {
   assert.equal(zu.nach('g-eins'), null);
 });
 
+test('left before the shelf had it: the first page brings home what was planned last; the room stays', async () => {
+  const { S, R, U, A } = haus();
+  await A.schreib(garten('g-eins', LAGER, 1000));
+  await A.schreib(garten('g-drei', LAGER, 1000));
+  await A.schreib(garten('g-weg', LAGER, 1000));
+  for (const id of ['g-eins', 'g-drei', 'g-weg']) R.vor(await A.lies(id)); // (all three open in some window: nothing is taken away from them)
+  assert.equal(await R.heim(), 0);
+  S.setItem('gp-g-eins-gbau-v1', '"zuletzt"');
+  S.setItem('gp-g-weg-gbau-v1', '"zuletzt"');
+  await A.weg('g-weg');
+  U.t += 5000;
+  assert.equal(await R.heim(), 1);
+  assert.equal((await A.lies('g-eins')).entwurf.lager['gbau-v1'], '"zuletzt"');
+  assert.deepEqual((await A.liste()).map(k => [k.id, k.geaendert - Date.UTC(2026, 11, 27, 18)]), [['g-eins', 5000], ['g-drei', 0]]); // prettier-ignore
+  assert.deepEqual(raum(S, 'g-eins'), { ...LAGER, 'gbau-v1': '"zuletzt"' });
+  assert.equal(await A.lies('g-weg'), null, 'thrown away stays thrown away');
+  U.t += 5000;
+  assert.equal(await R.heim(), 0);
+});
+
+test('… but an earlier state one has just taken back is not covered up again', async () => {
+  const { S, R, U, A } = haus();
+  await A.schreib(garten('g-eins', LAGER, 1000));
+  R.vor(await A.lies('g-eins'));
+  U.t += 11 * 60e3;
+  S.setItem('gp-g-eins-gbau-v1', '"verplant"');
+  await R.heim();
+  U.t += 5000;
+  const [s] = await A.staende('g-eins');
+  assert.ok((await A.stand('g-eins', s.t)).ok);
+  U.t += 5000;
+  assert.equal(await R.heim(), 0);
+  assert.equal((await A.lies('g-eins')).entwurf.lager['gbau-v1'], LAGER['gbau-v1']);
+});
+
+test('nothing to bring home, no store at all: quiet', async () => {
+  const { R } = haus();
+  assert.equal(await R.heim(), 0);
+  const zu = RAUM.mach({ speicher: () => { throw new Error('zu'); }, ablage: ABLAGE.mach({ lager: ABLAGE.imSpeicher() }) }); // prettier-ignore
+  assert.equal(await zu.heim(), 0);
+});
+
 test('making room: other gardens’ rooms go when the shelf has everything; what it has not yet is kept there first', async () => {
   const { S, R, A, U } = haus();
   for (const id of ['g-a', 'g-b', 'g-c', 'g-hier']) {

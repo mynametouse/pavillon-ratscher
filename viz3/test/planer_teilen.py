@@ -173,6 +173,7 @@ with lib.browser() as b:
     ck('the plan of each garden lies in its own room before the program starts', r2['neu'] and r3['neu'] and lager(0) == {'gbau-v1': '{"n": "eben"}', 'tier': 'hoch'} and lager(1)['gbau-v1'] == '{"n": "hang"}', json.dumps([lager(0), lager(1)]))
     ck('… and is read back word for word', drei.evaluate("async id => JSON.stringify(PROBE.RAUM.nach(id)) === JSON.stringify((await PROBE.ABLAGE.lies(id)).entwurf)", ids[0]))
     drei.evaluate("id => localStorage.setItem('gp-' + id + '-gbau-v1', '\"zuletzt\"')", ids[0]); drei.close(); pg.wait_for_timeout(200)
+    zeig = pg.context.new_page(); auf(zeig); ck('left in a hurry: „Meine Gärten“ brings home what was planned last', zeig.evaluate("async id => (await PROBE.ABLAGE.lies(id)).entwurf.lager['gbau-v1']", ids[0]) == '"zuletzt"'); zeig.close()
     n = pg.evaluate("PROBE.RAUM.mach({ jetzt: () => Date.now() + 2 * 60e3 }).raeum('')")
     ck('making room: the closed garden goes, first kept as it was left; the one open in another window stays',
        n == 1 and lager(0) == {} and len(lager(1)) == 2 and pg.evaluate("async id => (await PROBE.ABLAGE.lies(id)).entwurf.lager['gbau-v1']", ids[0]) == '"zuletzt"', json.dumps([n, lager(0), lager(1)]))

@@ -42,24 +42,27 @@ export const TEILFENSTER = (() => {
         kopiere.remove();
         feld.select();
       }
-      // (whoever opens his own link to see what it does has this garden already)
-      ABLAGE.merke(p, TEILEN.ausLink(link).paket);
       if (!kopiert) return;
       d.close();
       W.melde(T('Der Link zu „{name}“ ist kopiert. Füg ihn in eine Nachricht ein.', { name: p.name }));
     }
     // (the window first: packing a large garden takes a moment)
     setTimeout(() => {
-      let r = null;
+      let r = null,
+        q = null;
       try {
         r = TEILEN.alsLink(p);
+        // (read before it is given away: no link that does not open)
+        q = r.passt && TEILEN.ausLink(r.link).paket;
       } catch (e) {
         console.warn('teilen', e);
       }
-      if (!r || !r.passt) {
-        sag.textContent = T('Dieser Garten ist zu groß für einen Link. Schick ihn als Datei.');
+      if (!q) {
+        sag.textContent = r && !r.passt ? T('Dieser Garten ist zu groß für einen Link. Schick ihn als Datei.') : T('Dieser Garten ließ sich nicht in einen Link packen. Schick ihn als Datei.'); // prettier-ignore
         return kopiere.remove();
       }
+      // (whoever opens his own link to see what it does has this garden already)
+      ABLAGE.merke(p, q);
       const dazu = r.weggelassen.slice();
       if (r.laenge > TEILEN.KURZ) dazu.push(T('Er ist {n} Zeichen lang. Passt er nicht in eine Nachricht, schick lieber die Datei.', { n: r.laenge })); // prettier-ignore
       if (dazu.length) sag.append(' ' + dazu.join(' '));
