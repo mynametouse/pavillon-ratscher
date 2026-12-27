@@ -404,7 +404,7 @@ export const SPRACHE = (() => {
   }
   const PLATZ = '[data-sprache],.kopf,.gp-kopf', // (a place somebody has made for it: the switch comes instead, with the class named there; the head of neu.html, of „Meine Gärten“)
     STIL =
-      '.gp-sprache:not(.mresume){flex:none;margin-left:auto;padding:5px 11px;border:1px solid;border-color:color-mix(in srgb,currentColor 38%,transparent);border-radius:8px;background:none;color:inherit;font:550 13.5px/1.3 system-ui,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:nowrap}.gp-sprache:not(.mresume):hover{border-color:currentColor}.gp-sprache:disabled{opacity:.5;cursor:progress}';
+      '.gp-sprache:not(.mresume){flex:none;margin-left:auto;padding:5px 11px;border:1px solid;border-color:color-mix(in srgb,currentColor 38%,transparent);border-radius:8px;background:none;color:inherit;font:550 13.5px/1.3 system-ui,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:nowrap}.gp-sprache:not(.mresume):hover{border-color:currentColor}.gp-sprache:disabled{opacity:.5;cursor:progress}#menu .gp-sprache.mresume{margin-top:8px;background:none;color:inherit;border:1px solid currentColor}';
   function stelle() {
     for (const p of document.querySelectorAll(PLATZ)) {
       if (!p.matches('[data-sprache]')) p.querySelector('.gp-sprache') || p.append(knopf());
@@ -454,6 +454,7 @@ export const SPRACHE = (() => {
       return an;
     },
     u: s => (an ? u(s) : s),
+    leise: s => (an ? u.leise(s) : s), // (the same, without noting what has no English: the search)
     rest: s => u.rest(s),
   };
 })();

@@ -56,7 +56,11 @@ export function sammle() {
     }
     for (const m of L) nimm(saetzeAus(lies(path.join(KOPIE, m)), m));
   }
-  for (const [ordner, n] of [['pflanzen', 'pflanzen'], ['pflanzen', 'regeln'], ['pflanzen', 'gilden'], ['waldgarten', 'waldgarten']]) nimm(saetzeAusDaten(JSON.parse(lies(path.join(VIZ, 'extra', ordner, 'dist/gartenplaner', n + '.json'))), n + '.json'));
+  // (the plant data as the planner reads them: naht_worte.py makes their sentences general while they are loaded)
+  const g = path.join(KOPIE, 'gplan/gplan.js'),
+    w = fs.existsSync(g) && lies(g).match(/JSON\.parse\((\[\[[\s\S]*?\]\])\s*\.reduce\(/),
+    allgemein = t => (w ? Function('return ' + w[1])() : []).reduce((t, [a, b]) => t.split(a).join(b), t);
+  for (const [ordner, n] of [['pflanzen', 'pflanzen'], ['pflanzen', 'regeln'], ['pflanzen', 'gilden'], ['waldgarten', 'waldgarten']]) nimm(saetzeAusDaten(JSON.parse(allgemein(lies(path.join(VIZ, 'extra', ordner, 'dist/gartenplaner', n + '.json')))), n + '.json'));
   return S;
 }
 export const sichtbar = de => !technik(de);

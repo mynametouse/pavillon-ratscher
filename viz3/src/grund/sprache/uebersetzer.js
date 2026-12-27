@@ -125,9 +125,11 @@ export const UEBERSETZER = (() => {
     sehr: 'very', // prettier-ignore
   };
   const TRENNER = [[' · ', ' · '], [' | ', ' | '], [': ', ': '], [' – ', ' – '], [' — ', ' — '], [' → ', ' → '], ['; ', '; '], [' + ', ' + '], [' = ', ' = '], [', ', ', ', 1], [' und ', ' and ', 1], [' oder ', ' or ', 1], [' × ', ' × ', 1], [' / ', ' / '], [' & ', ' & ', 1], [' &amp; ', ' &amp; ', 1]]; // prettier-ignore
-  const SATZ = /(?<=\p{L}[.!?…]["“”»)]?|\d[!?]|\)[.!?]) (?=["„»(]?[\p{Lu}\d])/u,
+  const SATZ = /(?<=\p{L}[.!?…]["“”»)]?|\d[!?]|(?:\d{3}|,\d+)\.|\)[.!?]) (?=["„»(]?[\p{Lu}\d])/u,
     KURZ =
-      /(?:^|[ (])(?:Abs|Art|Kap|Buchst|gem|lt|bes|usw|z\. ?B|ca|bzw|Nr|St|Dr|Abb|S|u\. ?a|d\. ?h|ggf|inkl|zzgl|max|min|Std|Min|Mio|evtl|vgl|sog|bot|var|subsp|cv)\.$/;
+      /(?:^|[ (‚„“‘])(?:[zduosiv]|Abs|Art|Kap|Buchst|gem|lt|bes|usw|z\. ?B|ca|bzw|Nr|St|Dr|Abb|S|u\. ?a|d\. ?h|ggf|inkl|zzgl|max|min|Std|Min|Mio|evtl|vgl|sog|bot|var|subsp|cv)\.$/;
+  // („1 Stück“ and „2 Stück“ are the same word, piece and pieces are not)
+  const EINZAHL = /^( (?:more )?(?:piece|set|window|post|rafter|beam|joist|frame|length|panel|litre|metre|step|part|helper|error|sausage|character))s\b/; // prettier-ignore
   // a text sentence by sentence (the tables hold single sentences: viz3/extra/planer-englisch/saetze.mjs)
   function saetze(s) {
     const S = s.split(SATZ);
@@ -217,14 +219,21 @@ export const UEBERSETZER = (() => {
       return n;
     }
 
-    const GEDAECHTNIS = new Map();
+    // what has been found is kept, with the depth it was looked for at if that cut the search short (from further up more can be found)
+    // (and no text may hold up the page: after so many searches the rest of it stays as it is)
+    const GEDAECHTNIS = new Map(),
+      GENUG = 8000;
+    let schnitte = 0,
+      arbeit = 0;
     function hole(s, tiefe) {
       const k = GEDAECHTNIS.get(s);
-      if (k) return k;
-      const r = suche(s, tiefe);
+      if (k && k.ab <= tiefe) return ((schnitte += k.ab ? 1 : 0), k.q);
+      const vor = schnitte,
+        q = suche(s, tiefe);
+      if (arbeit > GENUG) return q;
       if (GEDAECHTNIS.size > 6000) GEDAECHTNIS.clear();
-      GEDAECHTNIS.set(s, r);
-      return r;
+      GEDAECHTNIS.set(s, { q, ab: schnitte > vor ? tiefe : 0 });
+      return q;
     }
     // → { t: the English text, r: how much German is left in it }
     function suche(s, tiefe) {
@@ -236,7 +245,8 @@ export const UEBERSETZER = (() => {
       if (nurMonat(z)) return { t: s[0] === z[0] && /\p{Lu}/u.test(s[0]) ? gross(monate(z)) : monate(z), r: 0 };
       let best = { t: z, r: rest(z) };
       if (!best.r) return best;
-      if (tiefe > 7 || s.length > 60000) return best;
+      if (tiefe > 7 || ++arbeit > GENUG) return (schnitte++, best);
+      if (s.length > 60000) return best;
       const kurz = s.length < 4000; // (a list as long as a book: only its parts)
       const nimm = q => {
         if (q && (q.r < best.r || (q.r === best.r && best.roh))) best = q;
@@ -274,10 +284,12 @@ export const UEBERSETZER = (() => {
           if (!eigen) r += q.r;
           if (p.uhr.includes(n) && /^\d{1,2}$/.test(W[n].t)) W[n].t += ':00';
         });
-        let en = '';
+        let en = '',
+          eins = false;
         p.en.split(/\{(\w+)\}/).forEach((t, i) => {
-          if (i % 2 === 0) return void (en += t);
+          if (i % 2 === 0) return void (en += eins ? t.replace(EINZAHL, '$1') : t);
           const w = W[t];
+          eins = w?.t === '1';
           if (!w) return void (en += `{${t}}`);
           const vorn = /^(?:<\w+>|[“"'(])*$/.test(en) || /[.!?:·] (?:<\w+>|[“"'(])*$/.test(en);
           en += vorn ? (/^\p{Lu}/u.test(s) ? gross(w.t) : w.t) : /<\w+>$/.test(en) ? w.t : klein(w.t, w.de); // (a word in marks is the name of a button: as it stands there)
@@ -302,6 +314,12 @@ export const UEBERSETZER = (() => {
         const q = hole(m[2].trim(), tiefe + 1),
           k = m[1] === '(' ? ['(', ')'] : ['“', '”'];
         if (nimm({ t: k[0] + q.t + k[1], r: q.r })) return best;
+      }
+      // a dash or a plus in front of a line
+      m = s.match(/^([-–•+*▸→✓✱○] )(.+)$/s);
+      if (m) {
+        const q = hole(m[2], tiefe + 1);
+        return { t: m[1] + q.t, r: q.r };
       }
       // 4. sentence by sentence
       const S = saetze(s);
@@ -347,8 +365,9 @@ export const UEBERSETZER = (() => {
         const Q = s.split('/').map(q => hole(q, tiefe + 1));
         if (Q.every(q => q.r < 1) && nimm({ t: Q.map((q, i) => (i ? klein(q.t, '') : q.t)).join('/'), r: Q.reduce((a, q) => a + q.r, 0) })) return best; // prettier-ignore
       }
-      m = s.match(/^(.+?) \(([^()]+)\)(.*)$/s);
-      if (m) {
+      for (const re of [/^(.+) \(([^()]+)\)(.*)$/s, /^(.+?) \(([^()]+)\)(.*)$/s]) {
+        m = s.match(re);
+        if (!m) break;
         const A = [m[1], m[2], m[3].trim()].map(q => hole(q, tiefe + 1));
         if (nimm({ t: `${A[0].t} (${A[1].t})${m[3].startsWith(' ') ? ' ' : ''}${A[2].t}`, r: A[0].r + A[1].r + A[2].r })) return best; // prettier-ignore
       }
@@ -389,14 +408,16 @@ export const UEBERSETZER = (() => {
     const mache = (text, still) => {
       const roh = String(text);
       if (!/[\p{L}\d]/u.test(roh)) return roh;
-      const s = glatt(roh),
-        q = hole(s, 0);
-      // several lines (a list in <pre>): line by line, and in them what stands in columns
-      if (/\S\s*\n\s*\S/.test(roh)) {
+      const s = glatt(roh);
+      arbeit = 0;
+      // several lines (a list in <pre>): line by line, and in them what stands in columns, unless the whole of it says more
+      if (/\S\s*\n\s*\S/.test(roh) && !GENAU.has(s)) {
         const Z = roh.split(/(\s*\n\s*|\t| {2,})/),
           r = Z.reduce((a, z, i) => a + (i % 2 ? 0 : hole(glatt(z), 0).r), 0);
-        if (r <= q.r) return Z.map((z, i) => (i % 2 ? z : mache(z, still))).join('');
+        arbeit = 0;
+        if (!r || s.length > 4000 || r <= hole(s, 0).r) return Z.map((z, i) => (i % 2 ? z : mache(z, still))).join('');
       }
+      const q = hole(s, 0);
       if (offen && !still && q.r >= 1) offen.add(s);
       if (q.t === s) return roh;
       const m = roh.match(/^(\s*)[\s\S]*?(\s*)$/);

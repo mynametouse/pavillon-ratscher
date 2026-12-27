@@ -46,6 +46,11 @@ with lib.browser() as b:
         for f in E("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(e => e.dataset.fach)"):
             tu('shelf ' + f, f'#ggbib .gg-regale [data-fach={f}]'); bild(pg, 'shelf-' + f); sicht.append(('shelf ' + f, pg.inner_text('#ggbib')))
             for g in E("[...document.querySelectorAll('#ggbib .gg-liste [data-gruppe]')].map(e => e.dataset.gruppe)"): tu(f'shelf {f}, {g}', f'#ggbib .gg-liste [data-gruppe="{g}"]', 40); sicht.append((f'shelf {f}, {g}', pg.inner_text('#ggbib')))
+        # the search: things, plants and tools are found by their English names, the German ones still count
+        for q, soll in (('bench', 'bench'), ('apple tree', 'apple'), ('Greenhouse', 'greenhouse'), ('hedgehog', 'hedgehog'), ('measure', 'measure'), ('Bank', 'bench')):
+            E('q => GG.bibliothek.suche(q)', q); pg.wait_for_timeout(250); L = E("[...document.querySelectorAll('#ggbib .gg-liste .gg-card, #ggbib .gg-liste .gg-fk')].slice(0, 6).map(e => e.innerText.toLowerCase())")
+            ck(f'the search finds “{q}”', any(soll in z for z in L), str(L)[:200])
+        merk('search'); bild(pg, 'search'); E("GG.bibliothek.suche('')"); pg.wait_for_timeout(200)
         # a few things and plants, chosen: the window with facts, choices, hints
         for typ in ('gartenbank', 'laube', 'pergola', 'hochbeet', 'weg-frei', 'teich-frei', 'zaun-frei', 'feuerstelle', 'wassertank', 'saunahaus'):
             E("typ => { const T = GBKAT.TYPEN.map(t => t.id); if (!T.includes(typ)) return; GBAU.mehrere(add => add({ typ, x: 0, y: 2, az: 180, o: {} })); const L = GBAU.state.items; GG.waehle('bau', L[L.length - 1].id); }", typ)

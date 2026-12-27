@@ -975,6 +975,7 @@
 "In Reihe addieren sich die Volt, nebeneinander die Ampere.": "In series the volts add up, side by side the amps.",
 "Was besser ist, bestimmt der Eingang des Geräts.": "Which is better depends on the unit's input.",
 "Speicher": "Battery",
+"{0} kWh, nutzbar {1}": "{0} kWh, usable {1}",
 "Dauerleistung": "Continuous power",
 "Kurz beim Anlaufen": "Briefly on start-up",
 "Eigenverbrauch": "Own consumption",
@@ -2144,6 +2145,7 @@
 "Uran": "Uranium",
 "Arsen": "Arsenic",
 "Blei": "Lead",
+"pH-Wert": "pH value",
 "bakterien": "bacteria",
 "nitrat": "nitrate",
 "uran": "uranium",
@@ -3197,6 +3199,7 @@
 "hier leeren": "empty here",
 "Probe": "Sample",
 "Wasser ansehen": "Look at the water",
+"WASSER": "WATER",
 "belegt": "taken",
 "Haus daneben": "House next door",
 "Dach zu tief: {0}": "Roof too low: {0}",
@@ -3231,7 +3234,8 @@
 "den Winter": "winter",
 "{0} kWh im Jahr, {1} im Dezember · Schatten nimmt {2} %": "{0} kWh a year, {1} in December · shade takes {2} %",
 "{0} kWh im Jahr, {1} im Dezember": "{0} kWh a year, {1} in December",
-"Gerechnet mit der Sonne jeder Stunde im Jahr, den Häusern, den Bäumen mit und ohne Laub und dem Wetter der Jahre 1991 bis 2020. Im Winter zählt vor allem freier Himmel nach Süden: Die Sonne steht mittags nur 16 Grad hoch.": "Calculated using the sun for every hour of the year, the houses, the trees with and without leaves, and the weather from 1991 to 2020. In winter what counts most is open sky to the south: at midday the sun is only 16 degrees high.",
+"Gerechnet mit der Sonne jeder Stunde im Jahr, den Häusern, den Bäumen mit und ohne Laub und dem Wetter der Jahre 1991 bis 2020.": "Worked out with the sun of every hour of the year, the buildings, the trees with and without leaves and the weather of the years 1991 to 2020.",
+"Im Winter zählt vor allem freier Himmel nach Süden: Die Sonne steht mittags nur 16 Grad hoch.": "In winter, open sky to the south matters most: at noon the sun is only 16 degrees high.",
 "<b>{0}</b> kWh im Jahr": "<b>{0}</b> kWh a year",
 "<b>{0}</b> im Dezember": "<b>{0}</b> in December",
 "{0}, {1}° geneigt, schaut nach {2}. Schatten nimmt {3} %. Im Dezember nimmt die Reihe davor {4} %. Ab {5} m Abstand stehen beide in der Sonne.": "{0}, tilted at {1}°, facing {2}. Shade takes {3} %. In December the row in front takes {4} %. From a spacing of {5} m both are in the sun.",
@@ -3413,5 +3417,6 @@
 "Es reicht nur für {0}. Module abfegen und sparen.": "There is only enough for {0}. Brush off the panels and save power.",
 "Die Station von heute trägt allein über die Nächte, bis der neue da ist.": "Today's power station carries you through the nights on its own until the new one arrives.",
 "Tagsüber läuft alles direkt von der Sonne, abends trägt die Station von heute: zusammen {0}.": "By day everything runs straight from the sun, in the evening today's power station takes over: {0} in all.",
-"Ohne Akku gibt es nur Strom, solange die Sonne scheint: {0}.": "Without a battery there is only power while the sun shines: {0}."
+"Ohne Akku gibt es nur Strom, solange die Sonne scheint: {0}.": "Without a battery there is only power while the sun shines: {0}.",
+"Gerechnet mit der Sonne jeder Stunde im Jahr, den Häusern, den Bäumen mit und ohne Laub und dem Wetter der Jahre 1991 bis 2020. Im Winter zählt vor allem freier Himmel nach Süden: Die Sonne steht mittags nur 16 Grad hoch.": "Calculated using the sun for every hour of the year, the houses, the trees with and without leaves, and the weather from 1991 to 2020. In winter what counts most is open sky to the south: at midday the sun is only 16 degrees high."
 }

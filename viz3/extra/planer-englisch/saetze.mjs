@@ -28,7 +28,7 @@ export function segmente(html) {
     // marks around the whole of it, or with nothing in them, are no part of the sentence
     for (let alt = ''; alt !== t; ) {
       alt = t;
-      t = t.replace(/<(\w+)>\s*<\/\1>/g, '').trim();
+      t = glatt(t.replace(/<(\w+)>\s*<\/\1>/g, ''));
       const m = t.match(/^<(\w+)>((?:(?!<\1>|<\/\1>).)*)<\/\1>$/s);
       if (m) t = m[2].trim();
       t = t.replace(/^<\/\w+>|<\w+>$/g, '').trim();

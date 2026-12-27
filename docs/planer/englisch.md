@@ -10,9 +10,9 @@ Niemand muss dafür etwas an seinen Dateien ändern. Der deutsche Satz ist der S
 |---|---|
 | `sprache/uebersetzer.js` UEBERSETZER | rein: Text → Englisch. Ganzer Satz, Satz mit Lücken, sonst zerlegt (Sätze, Punkte, Kommas, „und“, Artikel); Zahlen, Datum, Uhrzeit, Euro englisch |
 | `sprache/sprache.js` SPRACHE | die Schicht: Texte, `title`, `placeholder` …, Auswahllisten, Schrift in Bildern (canvas), Rückfragen, Druckfenster, Textdateien, Zwischenablage; der Knopf |
-| `sprache/en/*.json` | die Tabellen, ein Satz je Zeile, in der Reihenfolge des Programms (`klein`: die kleinen Seiten) |
+| `sprache/en/*.json` | die Tabellen, ein Satz je Zeile, in der Reihenfolge des Programms (`klein`: die kleinen Seiten, `klima`: Boden, Wetter, Baurecht; `woerter`: von Hand, was das Programm aus Stücken zusammensetzt) |
 | `viz3/extra/planer-englisch/` | Werkzeuge: `sammeln.mjs` (welche Sätze gibt es, welche fehlen), `einpflegen.mjs` (Übersetztes aufnehmen), `bauen.mjs` (vom Bauen gerufen), `ohne.json` (sieht niemand) |
-| `viz3/planer/naht_englisch.py` | Platz für den Knopf im Menü des 3D-Gartens |
+| `viz3/planer/naht_englisch.py` | Platz für den Knopf im Menü des 3D-Gartens; die Suche der Bibliothek kennt auf Englisch auch die englischen Namen |
 
 ## Neue Sätze nachziehen
 
@@ -24,7 +24,7 @@ node --no-warnings viz3/extra/planer-englisch/sammeln.mjs --teile /tmp/blatt  # 
 node --no-warnings viz3/extra/planer-englisch/einpflegen.mjs /tmp/blatt       # prüft Lücken und Marken, sortiert ein
 ```
 
-Einzelnes von Hand: `einpflegen.mjs datei.json` mit `{ "Deutsch": "English" }`. Ein Satz ohne Englisch bleibt auf Deutsch stehen und liegt in `SPRACHE.offen`. Britische Schreibweise, einfach und freundlich, Pflanzen mit dem üblichen britischen Namen.
+Einzelnes von Hand: `einpflegen.mjs datei.json` mit `{ "Deutsch": "English" }`; steht der Satz so nicht im Programm, kommt er in `woerter.json`. `einpflegen.mjs --ordne` wirft weg, was es im Programm nicht mehr gibt. Ein Satz ohne Englisch bleibt auf Deutsch stehen und liegt in `SPRACHE.offen`. Britische Schreibweise, einfach und freundlich, Pflanzen mit dem üblichen britischen Namen.
 
 ## Für andere Pakete
 

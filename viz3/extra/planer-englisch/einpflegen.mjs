@@ -10,10 +10,11 @@ import { UEBERSETZER } from '../../src/grund/sprache/uebersetzer.js';
 import { sammle, tabelle, OHNE, EN, ohne } from './sammeln.mjs';
 
 // which table a sentence goes to: the small pages have a table of their own, it is loaded there alone
-export const TAFELN = ['klein', 'garten', 'gg', 'gbau', 'gplan', 'vs', 'pflege', 'tiere', 'daten', 'woerter'];
+export const TAFELN = ['klein', 'garten', 'gg', 'gbau', 'gplan', 'vs', 'pflege', 'tiere', 'klima', 'daten', 'woerter'];
 export const tafel = q => {
   if (!q || !q.wo.length) return 'woerter';
-  if (q.wo.some(w => /^(?:planer|grund)\//.test(w))) return 'klein';
+  if (q.wo.some(w => /^(?:planer|grund\/(?!klima\/))/.test(w))) return 'klein';
+  if (q.wo[0].startsWith('grund/klima/')) return 'klima'; // (only the 3D garden speaks of the climate)
   const o = q.wo[0].split('/')[0];
   return /\.json$/.test(o) ? 'daten' : TAFELN.includes(o) ? o : 'garten';
 };
@@ -25,9 +26,12 @@ export const fehler = (de, en) =>
   !en.trim() ? 'empty' : !gleich(de, en, GAP) ? 'gaps differ' : !gleich(de, en, MARKE) ? 'marks differ' : /[\t\n]/.test(en) ? 'line break' : '';
 
 export function schreib(T, S, weg) {
+  // (what the program puts together piece by piece, found on the way through the garden, stands in woerter.json; what it does not say any more stays where it is until --ordne)
   const J = Object.fromEntries(TAFELN.map(t => [t, []])),
+    wo = q => { for (const t of TAFELN) if (HER[t] && q in HER[t]) return t; return 'woerter'; },
+    HER = Object.fromEntries(TAFELN.map(t => [t, fs.existsSync(path.join(EN, t + '.json')) && JSON.parse(fs.readFileSync(path.join(EN, t + '.json'), 'utf8'))])),
     reihe = de => (S.get(de) || { reihe: 1e9 }).reihe;
-  for (const de of Object.keys(T).sort((a, b) => reihe(a) - reihe(b) || (a < b ? -1 : 1))) J[tafel(S.get(de))].push(de);
+  for (const de of Object.keys(T).sort((a, b) => reihe(a) - reihe(b) || (a < b ? -1 : 1))) J[S.has(de) ? tafel(S.get(de)) : wo(de)].push(de);
   fs.mkdirSync(EN, { recursive: true });
   for (const t of TAFELN) {
     const p = path.join(EN, t + '.json');
@@ -68,6 +72,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           else (T[k] = en.trim()), weg.delete(de), neu++;
         }
       }
-  } else for (const de of Object.keys(T)) S.has(de) || /^\S+$/.test(de) || delete T[de];
+  } else {
+    if (S.size < 20000) throw Error('build the 3D garden first (viz3/planer/bauen.sh): the program is not there to compare with');
+    const eigen = JSON.parse(fs.readFileSync(path.join(EN, 'woerter.json'), 'utf8'));
+    for (const de of Object.keys(T)) S.has(de) || /^\S+$/.test(de) || de in eigen || delete T[de];
+  }
   console.log(`${neu} lines taken in, ${schlecht} left out\n${schreib(T, S, weg)}`);
 }
