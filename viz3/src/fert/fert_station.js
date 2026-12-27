@@ -10,6 +10,9 @@
 //                                                          it (Falko, 25.12.2026, 0:17: „Ich werde mir ja wohl nicht 2 Greifarme holen, sondern einen mit unterschiedlichen Greifern“), so
 //                                                          such a scene is told in o.vor { kopf, dock } what the arm's scene before it has left (null: it is the first), and each of its steps
 //                                                          has that as `vor`
+//                                                          viele: V50 – several steps of the chain are done at one place and the board never leaves it (the routing place worked by hand):
+//                                                          x.schritt of a line says which of them it shows, o.wege which ones are done there; one visit shows them all.  beispiel: the ways of
+//                                                          such a scene on the workbench
 //   FSTATION.fuer(schritt, weg)                            → that scene or null
 //   FSTATION.folge(schritt, B, wege, min, o)               → its steps for the story: { kap, id: 'laser:brennen', szene, teil, schritt, d, min, text, tun, hand, warten }, or null
 //   FSTATION.kette(S, zu, B, wege, min, dazu, o)           the steps S of the story (zu(id): which step of the chain each belongs to), those with a scene of their own replaced by it, and
@@ -22,15 +25,18 @@ export const FSTATION = (() => {
     return d;
   }
   const fuer = (schritt, weg) => L.find(d => d.von.includes(schritt) && d.wege.includes(weg)) || null;
-  // min: minutes a board of this step (all of it lies on what hands do, a wait has its own)
+  // min: minutes a board of this step (all of it lies on what hands do, a wait has its own); a function of the step where one place does several
   function folge(schritt, B, wege, min = 0, o = {}) {
     const D = fuer(schritt, wege[schritt]);
     if (!D) return null;
-    const S = D.schritte0(B, wege[schritt], o),
-      hand = S.reduce((n, s) => n + (s[4] && s[4].warten ? 0 : s[1]), 0) || 1;
+    const S = D.schritte0(B, wege[schritt], D.viele ? Object.assign({}, o, { wege }) : o),
+      von = x => (x && x.schritt) || schritt,
+      je = k => (typeof min === 'function' ? min(k) || 0 : k === schritt ? min : 0),
+      hand = {};
+    for (const [, d, , , x] of S) if (!(x && x.warten)) hand[von(x)] = (hand[von(x)] || 0) + d;
     return S.map(([teil, d, text, tun, x = {}]) =>
       Object.assign(
-        { kap: D.kap, id: D.id + ':' + teil, szene: D.id, teil, schritt, d, min: x.warten ? 0 : (min * d) / hand, text, tun, hand: !x.warten }, // prettier-ignore
+        { kap: D.kap, id: D.id + ':' + teil, szene: D.id, teil, schritt, d, min: x.warten ? 0 : (je(von(x)) * d) / hand[von(x)], text, tun, hand: !x.warten }, // prettier-ignore
         x
       )
     );
@@ -40,6 +46,7 @@ export const FSTATION = (() => {
   function kette(S, zu, B, wege, min, dazu = [], o = {}) {
     const R = [],
       ort = new Map(),
+      war = new Map(), // the last step of the visit to a place that does several
       mal = {};
     let vor = null,
       arm = null; // how the arm was left
@@ -47,7 +54,7 @@ export const FSTATION = (() => {
       const beide = k === 'planen-o' && D.von.includes('planen-u') ? min('planen-u') || 0 : 0, // (one scene shows both faces)
         n = (mal[D.id] = (mal[D.id] || 0) + 1),
         mit = D.kopf !== undefined || D.dock !== undefined,
-        F = folge(k, B, wege, (min(k) || 0) + beide, mit ? Object.assign({}, o, { vor: arm }) : o);
+        F = folge(k, B, wege, D.viele ? min : (min(k) || 0) + beide, mit ? Object.assign({}, o, { vor: arm }) : o);
       if (mit) {
         for (const s of F) s.vor = arm;
         arm = { kopf: D.kopf, dock: D.dock };
@@ -64,7 +71,12 @@ export const FSTATION = (() => {
         vor = null;
         continue;
       }
+      if (D.viele && war.has(D)) {
+        ort.set(s.id, war.get(D));
+        continue;
+      }
       if (!vor || vor.D !== D) vor = { D, s: rein(k, D) };
+      if (D.viele) war.set(D, vor.s);
       ort.set(s.id, vor.s);
     }
     for (const k of dazu) {

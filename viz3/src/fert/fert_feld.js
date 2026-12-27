@@ -4,7 +4,8 @@
 // board's sides stand from the start, the grid's outermost lines run along them, bent round the corners; what the blank has outside them is fert/fert_rand.js.
 // V28: its faces come from the band of the sawmill, wavy across the way the band went.
 // Millimetres; the frame of the board: x along it, y across, z up from the lower side of the blank.
-//   const F = FFELD.neu(B)              B: FBRETT.ok(…)
+//   const F = FFELD.neu(B, o)           B: FBRETT.ok(…); o (may be left out): fein – so many millimetres from line to line where the wood is plain, eben – both faces have been planed
+//                                       elsewhere, it has its thickness
 //   F.schnitt(seite, W, a, b)           cutter W from a to b [x, y, z] in the place's frame of that side (z from the table) → volume taken in mm³
 //   F.netz()                            { pos, nor, uv, col, idx } in metres, three's frame, z = 0 the blank's lower side at the start
 //   F.frisch(fn)                        writes what changed into the net; fn(i0, n) for every run of corners written
@@ -76,14 +77,15 @@ export const FFELD = (() => {
       lang = s < bogen ? r - q * sin(w) : r + s - bogen;
     return a <= b ? [tief, lang, cos(w), sin(w)] : [lang, tief, sin(w), cos(w)];
   }
-  function neu(B) {
-    const R = FBRETT.roh(B),
+  function neu(B, o = {}) {
+    const R0 = FBRETT.roh(B),
+      R = o.eben ? Object.assign({}, R0, { h: B.h, dicke: B.h, oben: 0, unter: 0, naht: R0.naht - R0.unter }) : R0,
       T = R.dicke, // how thick it is when the upper side is done
       FL = R.naht, // where the two sheets meet on the board's side
       quer = FBRETT.lagen(B).quer,
       // (across the band's way the waves need a line every centimetre)
-      LX = linien(B.l / 2, B, null, quer ? 12 : 9),
-      LY = linien(B.b / 2, B, null, quer ? 9 : 12),
+      LX = linien(B.l / 2, B, null, o.fein || (quer ? 12 : 9)),
+      LY = linien(B.b / 2, B, null, o.fein || (quer ? 9 : 12)),
       nx = LX.length,
       ny = LY.length,
       N = nx * ny,
@@ -113,6 +115,11 @@ export const FFELD = (() => {
         NX[v] = (x < 0 ? -1 : 1) * q[2];
         NY[v] = (y < 0 ? -1 : 1) * q[3];
         flA[v] = mm(X, i) * mm(Y, j);
+        if (o.eben) {
+          Z.A[v] = Z.B[v] = T;
+          ZUST.A[v] = ZUST.B[v] = 1;
+          continue;
+        }
         // as the band left it: waves across its way, a little askew, now deeper, now flatter
         const p = quer ? y : x,
           q2 = quer ? x : y;

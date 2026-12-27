@@ -32,7 +32,14 @@ with lib.browser() as b:
             pg.wait_for_timeout(60)
         return False
     def bild(name): lib.page_shot(pg, OUT, name)
-    def klick(s): pg.locator(s).first.click(timeout=20000, force=True)
+    def klick(s):
+        # (the card glides to what it speaks of: a click beside it was a click into the garden – only what stands still is hit)
+        b = pg.locator(s).first; r = None
+        for _ in range(60):
+            a, r = r, b.bounding_box()
+            if a and a == r: break
+            pg.wait_for_timeout(50)
+        b.click(timeout=20000, force=True)
     schritt = lambda: J("GGEIN.S.L[GGEIN.S.i] && GGEIN.S.L[GGEIN.S.i].id")
     satz = lambda: E("(document.querySelector('#ge-s') || {}).textContent || ''")
     ruhe = "!GGEIN.S.flug && !document.body.dataset.ggFlug"
@@ -152,8 +159,8 @@ with lib.browser() as b:
     ck('an area has a film of its own', r['an'] and r['film'] == 'werkstatt' and 'filme/werkstatt.mp4' in r['src'] and r['lang'] and 'Wholesome' in r['dank'] and 'elevenlabs.io' in r['dank'], json.dumps(r))
     E("GGEINFILM.ende(); 0"); pg.wait_for_timeout(300); t = E("document.querySelector('#ggfilm .gf-ende').innerText"); ck('after it one tries it, or sees the next one', all(w in t for w in ('Selbst probieren', 'Garten planen', 'Genießen')) and 'Film: Werkstatt' not in t, t[:200])
     pg.keyboard.press('Escape'); steps(2); ck('Esc: back in the window again', not J("GGEINFILM.an") and J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
-    # „Was ist neu?“ names them, and the ideas for the boards
-    E("GGNEU.zeige(); 0"); steps(3); t = E("(document.querySelector('#ggneu') || document.body).innerText"); bild('neu'); ck('„Was ist neu?“ has the three films and the ideas', t.count('Film: ') >= 3 and 'Neue Ideen' in t, t[:260]); E("GGNEU.zu(); 0")
+    # „Was ist neu?“ names them, first the table on which one leads the routers by hand (V50)
+    E("GGNEU.zeige(); 0"); steps(3); t = E("(document.querySelector('#ggneu') || document.body).innerText"); bild('neu'); ck('„Was ist neu?“ has the routing place and the three films', t.count('Film: ') >= 3 and 'Fräsplatz von Hand' in t, t[:260]); E("GGNEU.zu(); 0")
 
     # ---- a stroke that begins on a bar marks none of its words ----
     p = mitte('#ggbib'); pg.mouse.move(p[0], p[1] + 200); pg.mouse.down(); pg.mouse.move(700, 300, steps=6); pg.mouse.up(); steps(2); t = E("String(getSelection())"); ck('a stroke that begins on a bar marks none of its words', not t.strip(), t[:80])

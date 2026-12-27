@@ -102,14 +102,14 @@ test('the machine: every net sound, light enough for the laptop, in the catalogu
 test('the chain: every step has its ways, every stage names one of them, machines exist', () => {
   assert.equal(FABLAUF.SCHRITTE.length, 18);
   for (const s of FABLAUF.SCHRITTE) {
-    assert.ok(s.wege.length >= (s.id === 'platten' ? 2 : 3) && s.wege.length <= 6, s.id);
+    assert.ok(s.wege.length >= (s.id === 'platten' ? 2 : 3) && s.wege.length <= 7, s.id);
     assert.equal(new Set(s.wege.map(w => w.k)).size, s.wege.length, s.id);
     for (const w of s.wege) {
       assert.ok(w.f && w.n && ['hand', 'hilfe', 'maschine', 'auto'].includes(w.art), s.id + ' ' + w.k);
       for (const [typ] of w.mit) assert.ok(FABLAUF.masch(typ) && GBKAT.typ(typ), s.id + ' ' + w.k + ' needs ' + typ);
     }
   }
-  for (const z of FABLAUF.STUFEN)
+  for (const z of [...FABLAUF.STUFEN, ...FABLAUF.NEBEN])
     for (const s of FABLAUF.SCHRITTE)
       assert.ok(
         s.wege.some(w => w.k === z.wege[s.id]),
@@ -125,7 +125,7 @@ test('the chain: every step has its ways, every stage names one of them, machine
   );
   // what cannot be bought says so, and only the stage of the future is built on it
   const neu = z => FABLAUF.SCHRITTE.filter(s => s.wege.find(w => w.k === z.wege[s.id]).neu).map(s => s.id);
-  for (const z of FABLAUF.STUFEN) z.zukunft ? assert.ok(neu(z).length > 5) : assert.deepEqual(neu(z), [], z.id);
+  for (const z of [...FABLAUF.STUFEN, FABLAUF.PLATZ]) z.zukunft ? assert.ok(neu(z).length > 5) : assert.deepEqual(neu(z), [], z.id); // prettier-ignore
 });
 test('the reckoning says what the shop would say: not the router is the limit but places, days and hands', () => {
   const [heute, schnell, halb, zelle, linie] = FABLAUF.STUFEN.map(z => FABLAUF.stufe(z.id));

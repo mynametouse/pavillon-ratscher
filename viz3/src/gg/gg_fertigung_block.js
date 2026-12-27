@@ -1276,7 +1276,20 @@ export const GGFBLOCK = (() => {
         g.visible = false;
         R.engWagen.push(g);
       }
-    GGFHALLE.sicht(S.halle, [v(K.pos)], [v(K.ziel), ...koepfe()]);
+    const A = [v(K.pos)],
+      Z = [v(K.ziel), ...koepfe()];
+    if (!W.s.fahrt || S.kam === 'hand') return GGFHALLE.sicht(S.halle, A, Z);
+    // V50: on a trip the eye goes along: also what will stand between them later in this shot is out of the way from its first picture on (the garage in the small workshop came in between)
+    const klar = (a, b) => GGFHALLE.klar(S.halle, a, b),
+      nr = GGFWAGEN.blick(R.W, W.u, klar)[3],
+      ZZ = [Z];
+    for (let u = W.u + 0.08; u <= 1; u += 0.08) {
+      const [p, z, , n] = GGFWAGEN.blick(R.W, u, klar);
+      if (n !== nr) break;
+      A.push(p);
+      ZZ.push([z, [z[0], z[1], z[2] + 0.72]]);
+    }
+    GGFHALLE.sicht(S.halle, A, ZZ);
   }
   function soll() {
     const s = W.s,
@@ -1980,7 +1993,7 @@ export const GGFBLOCK = (() => {
   // The ground plan of this way beside the mill, the trips between its places. Falko, 25.12.2026, 0:23: „… wenn ich die Geräte umstelle, dann müssen sich natürlich auch die Wege ändern“
   function halle(ortP, A) {
     const fraese = A.fraese && steht(),
-      st = [...FABLAUF.STUFEN, FABLAUF.IDEE].find(q => Object.keys(q.wege).every(k => q.wege[k] === S.wege[k])),
+      st = [...FABLAUF.STUFEN, ...FABLAUF.NEBEN].find(q => Object.keys(q.wege).every(k => q.wege[k] === S.wege[k])),
       G = GGFHALLE.grundriss(ortP, A, S.wege, { stufe: o0.stufe || (st ? st.id : ''), platz: GGFWERK.platz, fraese }),
       H = (S.halle = GGFHALLE.bau(ortP, G)),
       O = G.plan.ort;
@@ -2035,7 +2048,7 @@ export const GGFBLOCK = (() => {
     if (S.an || S.ruht) schliesse();
     o0 = o;
     const B = (S.B = FBRETT.ok(o.B || {})),
-      we = (S.wege = o.wege || FABLAUF.STUFEN[0].wege),
+      we = (S.wege = FABLAUF.passend(o.wege || FABLAUF.STUFEN[0].wege)),
       plan =
         FABLAUF.weg(
           FABLAUF.SCHRITTE.find(q => q.id === 'saegen'),

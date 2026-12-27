@@ -6,7 +6,7 @@ import { FBRETT } from '../../src/fert/fert_brett.js';
 import { FHANDW } from '../../src/fert/fert_hand.js';
 import { FSTATION } from '../../src/fert/fert_station.js';
 import { FWEGE } from '../../src/fert/fert_wege.js';
-for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'idee'])
+for (const n of ['leim', 'saege', 'tisch', 'oel', 'laser', 'packen', 'arm', 'idee', 'handfraes'])
   await import(`../../src/fert/fert_st_${n}.js`);
 // ways the film shows with pictures of its own (gg/gg_fertigung_block.js, gg_fertigung_hand.js), the router's (gg/gg_fertigung_fraese.js), and those still to come
 const FILM = {
@@ -20,9 +20,9 @@ const FILM = {
   kante: ['kantenfraese'],
   wenden: ['hand', 'anschlag', 'arm'],
   schweizer: ['blatt', 'serie'],
-  schleifen: ['hand', 'trommel'],
+  schleifen: ['hand', 'trommel', 'fein'],
   waessern: ['schwamm', 'spitzen'],
-  fein: ['hand', 'kurz'],
+  fein: ['hand', 'kurz', 'eins240'],
   raeuchern: ['kiste'],
   oelen: ['lappen'],
 };
@@ -54,8 +54,8 @@ test('every scene is well told: parts of a few seconds, words for each, a chapte
       }
     }
 });
-test('five stages, each a whole story up to the parcel', () => {
-  for (const q of FWEGE.STUFEN) {
+test('every stage is a whole story up to the parcel, the two beside the row as well', () => {
+  for (const q of [...FWEGE.STUFEN, ...FWEGE.NEBEN]) {
     const we = q.wege,
       A = FBLOCK.ablauf(B, { rauch: true, presse: we.leimen === 'zwingen' ? 'zwingen' : 'rahmen', fraese: we['planen-o'] === 'cnc', hand: FHANDW.schritte(B, we, () => 1), wege: we, min: () => 1 }), // prettier-ignore
       ids = A.schritte.map(s => s.id);

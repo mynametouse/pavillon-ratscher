@@ -24,8 +24,16 @@ import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FABLAUF = (() => {
   const { max, min, floor, ceil, round } = Math;
   const TAG = 1440;
-  const { SCHRITTE, BEI, GRUPPEN, STUFEN, IDEE, TIPPS, IDEEN, NEU, ANFANG, stand } = FWEGE;
-  const stufeVon = id => (id === IDEE.id ? IDEE : STUFEN.find(s => s.id === id)) || null;
+  const { SCHRITTE, BEI, GRUPPEN, STUFEN, IDEE, PLATZ, NEBEN, TIPPS, IDEEN, NEU, ANFANG, stand } = FWEGE;
+  const stufeVon = id => NEBEN.find(s => s.id === id) || STUFEN.find(s => s.id === id) || null;
+  // V50: what goes together only. Both faces are planed in one go under the bridge of the routing place: one of them there, the other one, too. And after it the drums take its lanes away with 120
+  // and 150 – a pass with 120 alone belongs to planing on the drum
+  const passend = w => {
+    if (w['planen-o'] !== 'bruecke' && w['planen-u'] !== 'bruecke') return w;
+    const o = Object.assign({}, w, { 'planen-o': 'bruecke', 'planen-u': 'bruecke' });
+    if (o.schleifen === 'trommel') o.schleifen = 'fein';
+    return o;
+  };
   const NACH = new Map(SCHRITTE.map(s => [s.id, s]));
   const FRAES = SCHRITTE.filter(s => s.wege.some(q => q.cnc)).map(s => s.id); // what the router's one program does
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
@@ -147,14 +155,19 @@ export const FABLAUF = (() => {
   const runden = (s, B) => (s.runden ? s.runden(B) : 1);
   // so many times as long as estimated a step takes them, whichever way they do it (fert/fert_messen.js). What a machine does by itself has its own pace
   const tempo = (E, s, W) => (W.cnc || W.art === 'auto' ? 1 : (E.tempo && E.tempo[s.id]) || 1);
-  function je(s, W, B, M = mass(B, Object.assign({}, W.plan, { laden: B.laden })), R = REICHT) {
+  // wege: all the ways – where several steps are done at one place they share its grips (W.genau, V50)
+  function je(s, W, B, M = mass(B, Object.assign({}, W.plan, { laden: B.laden })), R = REICHT, wege = null) {
     const f = wieviel(s, W, M),
       um = runden(s, B),
       fix = W.fix || 0,
-      t = tempo(B, s, W);
+      t = tempo(B, s, W),
+      G = (W.genau && W.genau(B, wege || { [s.id]: W.k })) || {
+        m: (fix * (1 + um)) / 2 + (W.m - fix) * f * um,
+        a: W.a * (s.je === 'stueck' ? 1 : f * um),
+      };
     return {
-      m: t * ((fix * (1 + um)) / 2 + (W.m - fix) * f * um + (W.block || 0) / M.n + (s.plus ? s.plus(B, W, M) : 0)),
-      a: t * W.a * (s.je === 'stueck' ? 1 : f * um),
+      m: t * (G.m + (W.block || 0) / M.n + (s.plus ? s.plus(B, W, M) : 0)),
+      a: t * G.a,
       e: (t * W.r * (trommel(s, W) ? M.plan : 1)) / M.n, // setting up, shared by the boards of the block
       w: W.w,
       p: W.p * (W.ganz ? M.n : 1),
@@ -168,7 +181,7 @@ export const FABLAUF = (() => {
       T = max(1, E.stunden || VOR.stunden) * 60,
       Z = E.zahlen || {},
       magazin = E.magazin || VOR.magazin,
-      wege = Object.assign({}, STUFEN[0].wege, E.wege || {}),
+      wege = passend(Object.assign({}, STUFEN[0].wege, E.wege || {})),
       reicht = Object.assign({}, REICHT, E.reicht),
       // (the router's program is made for a blank 3 mm thicker)
       M = mass(
@@ -187,7 +200,7 @@ export const FABLAUF = (() => {
     for (const s of SCHRITTE) {
       const W = weg(s, wege[s.id]),
         da = !s.wenn || s.wenn(B),
-        q = je(s, W, B, M, reicht),
+        q = je(s, W, B, M, reicht, wege),
         t = tempo(E, s, W),
         z = {
           id: s.id,
@@ -238,10 +251,10 @@ export const FABLAUF = (() => {
           S[id].m = 0;
         }
     }
-    // what goes quicker only after the router or the drum sander takes as long as by hand without it
+    // what goes quicker only after the router, the drum sander, or once the drums have made it smooth, takes as long as by hand without it
     for (const id of ['schleifen', 'fein']) {
       const n = S[id].W.nach;
-      if (n && !(n === 'cnc' ? cnc : TROMMEL.includes(S['planen-o'].weg))) S[id].m = eigen(id, 'hand', 'm', je(NACH.get(id), weg(NACH.get(id), 'hand'), B, M).m * tempo(E, NACH.get(id), S[id].W)); // prettier-ignore
+      if (n && !(n === 'cnc' ? cnc : n === 'fein' ? S.schleifen.weg === 'fein' : TROMMEL.includes(S['planen-o'].weg))) S[id].m = eigen(id, 'hand', 'm', je(NACH.get(id), weg(NACH.get(id), 'hand'), B, M).m * tempo(E, NACH.get(id), S[id].W)); // prettier-ignore
     }
     // V47: the sides were sanded and the corners rounded while it was still one block: of what one sands at every board (a third of it goes round the edges, `schliff`) that is left out
     // with 120, and half of it with the finer grits; „von Hand nur die Kanten“ is hardly anything then
@@ -253,7 +266,7 @@ export const FABLAUF = (() => {
         const z = S[id],
           W = z.W;
         if (Z[schluessel(id, W.k, 'm')] != null || W.art === 'auto' || W.k === 'breitband' || !z.da) continue;
-        const rand = W.k === 'trommel' && id === 'schleifen' ? 0.6 * M.schliff : 0.35 * M.umfang * teil;
+        const rand = /^(trommel|fein)$/.test(W.k) && id === 'schleifen' ? 0.6 * M.schliff : 0.35 * M.umfang * teil;
         z.m = max((W.fix || 0) * z.t, z.m - (W.m - (W.fix || 0)) * rand * z.t);
       }
     // setting up: all blanks of a block go through a step one after the other, so it is done once for a block – or once more for every further day the step takes
@@ -342,7 +355,7 @@ export const FABLAUF = (() => {
       kwh = kraft.kwh;
     // (the router's own cutters: planing goes with the faces, the rest with the way round)
     const teile = { leim: 0, oel: 0, schleif: 0, schnitt: cnc ? (0.9 * (M.flaeche + M.umfang)) / 2 : 0, karton: 0, set: SET.flasche + SET.oel + reicht.tuch }; // prettier-ignore
-    for (const z of schritte) teile[TEIL[z.id] || 'schnitt'] += z.vb;
+    for (const z of schritte) teile[(z.weg !== 'bruecke' && TEIL[z.id]) || 'schnitt'] += z.vb;
     const L = maschinen(wege, B),
       eur = [0, 0];
     for (const q of L) if (regale[q.typ]) q.n = regale[q.typ];
@@ -446,7 +459,9 @@ export const FABLAUF = (() => {
       const n = q.n - (da.get(key(q)) || 0),
         X = masch(q.typ);
       if (n <= 0 || !X) continue;
-      const p = X.technik(q.o).preis;
+      // (what is added to a thing that is there costs only the difference)
+      const alt = X.zubau && von.maschinen.find(v => v.typ === q.typ),
+        p = X.technik(q.o).preis.map((v, i) => (alt ? max(0, v - X.technik(alt.o).preis[i]) : v));
       L.push({ typ: q.typ, name: X.name, n, eur: [p[0] * n, p[1] * n] });
       eur[0] += p[0] * n;
       eur[1] += p[1] * n;
@@ -560,7 +575,10 @@ export const FABLAUF = (() => {
     GRUPPEN,
     STUFEN,
     IDEE,
+    PLATZ,
+    NEBEN,
     stufeVon,
+    passend,
     TIPPS,
     IDEEN,
     NEU,

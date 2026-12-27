@@ -1,5 +1,6 @@
 // ===================== V44: where everything stands in the ready-made workshops (LAGEN, found by a search and written here, pure) =====================
-// Of each workshop two layouts: a with the machines of today, b with the router; i: what of a stands elsewhere for the ideas (V49: six boards side by side on the bench). [x, y, where its front looks] in the garden's drawing; the names of the places are those of the film
+// Of each workshop two layouts: a with the machines of today, b with the router; i: what of a stands elsewhere for the ideas (V49: six boards side by side on the bench),
+// p: for the routing place worked by hand (V50: it stands near the mill and the drum sander, a metre from the stove at least; the table saw is only parked). [x, y, where its front looks] in the garden's drawing; the names of the places are those of the film
 // (fert/fert_halle.js), beside them the drying shelf, the cupboard, the stove, the generator, the wood and the trolley. Whoever moves one of them: viz3/test/unit/fert_werkstatt.test.mjs
 // walks every way of the story and says what stands in it.
 export const LAGEN = {
@@ -23,6 +24,7 @@ export const LAGEN = {
       karre: [3.95, -32.3, 0],
     },
     i: { bank: [-9.4, -34.15, 90] },
+    p: { fraesplatz: [-10.05, -29.45, 180] },
   },
   scheune: {
     a: {
@@ -60,6 +62,7 @@ export const LAGEN = {
       karre: [3.95, -32.05, 0],
     },
     i: { bank: [-1.6, -33.7, 180] },
+    p: { kreis: [-10, -35.6, 90], fraesplatz: [-6, -33, 90] },
   },
   ell: {
     a: {
@@ -99,6 +102,7 @@ export const LAGEN = {
       karre: [-2.3, -33.65, 90],
     },
     i: { bank: [-4.5, -31.1, 180] },
+    p: { fraesplatz: [-7.75, -37.2, 0] },
   },
   giebel: {
     a: {
@@ -138,6 +142,7 @@ export const LAGEN = {
       karre: [3.95, -32.05, 0],
     },
     i: { bank: [-6.25, -33.2, 90] },
+    p: { kreis: [-10.35, -37.2, 0], ofen: [-10.35, -35.2, 90], fraesplatz: [-2.35, -32.8, 180] },
   },
   lang: {
     a: {
@@ -177,5 +182,6 @@ export const LAGEN = {
       karre: [3.95, -32.05, 0],
     },
     i: { trommel: [-2.45, -36.95, 90], kreis: [-1.4, -32.9, 0] },
+    p: { kreis: [-11.35, -33.6, 0], ofen: [-9.95, -32.8, 180], fraesplatz: [-2.35, -32.8, 180] },
   },
 };

@@ -604,11 +604,13 @@ export const GGFHALLE = (() => {
   };
   // v44-werk: a planned hall has its walls and its roof off while one watches (gg/gg_werkstatt.js oeffneDach). A post or the open gate right before the eye, or between it and the work: then
   // posts, rafters and gate go as well, as long as the shot lasts. lok: a place of the film in the frame of the hall, w, d: its sides, D: its posts [x, y, radius]
+  // (V50: an eye that goes along with a trolley has aims of its own at every spot of its way: then ziele[i] are those of augen[i])
+  const bei = (Z, i) => (Z.length && Array.isArray(Z[0][0]) ? Z[i] : Z);
   function pfostenDavor(lok, w, d, D, augen, ziele) {
     const innen = (p, r) => abs(p[0]) < w / 2 - r && abs(p[1]) < d / 2 - r;
-    return augen.some(a => {
+    return augen.some((a, i) => {
       const e = lok(a);
-      return ziele.some(z => {
+      return bei(ziele, i).some(z => {
         const t = lok(z),
           dx = t[0] - e[0],
           dy = t[1] - e[1],
@@ -676,12 +678,12 @@ export const GGFHALLE = (() => {
       const lok = q => [...WPREIN.lokal(it, ...WPREIN.welt(H.P, q[0], q[1])), q[2]],
         z0 = min(...(o.moebel && o.moebel.length ? o.moebel : [{}]).map(m => m.z || 0)),
         K = [o.w / 2 + 0.08, o.d / 2 + 0.08, z0 - 0.08, z0 + o.h + 0.08];
-      L.group.visible = !augen.some(a => {
+      L.group.visible = !augen.some((a, i) => {
         const e = lok(a),
           // (V49: … and so does a shelf right beside the eye that fills a side of the picture)
           c = [clamp(e[0], -K[0], K[0]) - e[0], clamp(e[1], -K[1], K[1]) - e[1]],
           eng = K[3] > e[2] - 0.5 && hypot(c[0], c[1]) < 0.9;
-        return ziele.some(z => {
+        return bei(ziele, i).some(z => {
           const t = lok(z),
             v = [t[0] - e[0], t[1] - e[1]],
             w = hypot(v[0], v[1]) || 1,
@@ -700,11 +702,12 @@ export const GGFHALLE = (() => {
     H.weg.clear();
     for (const B of H.da.values()) {
       let zu = false;
-      for (const auge of B.box.isEmpty() ? [] : augen) {
+      // (walls, posts and shelves step aside for the whole trip, a machine only where it is in the way at once: nothing shall be gone that was there a moment ago)
+      for (const auge of B.box.isEmpty() ? [] : bei(ziele, 0) === ziele ? augen : augen.slice(0, 1)) {
         ort(...auge, _a);
         // (the eye among its things)
         zu = zu || (trifft(B.box, _a, _a, 0.3) < 2 && B.G.children.some(m => nahe(m.geometry, _a, 0.3)));
-        for (const z of ziele) {
+        for (const z of bei(ziele, 0)) {
           if (zu) break;
           ort(...z, _b);
           // (half a metre before the aim: what one looks at stands on something)

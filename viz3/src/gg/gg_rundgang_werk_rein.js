@@ -42,12 +42,14 @@ export const GGRUNDWERKREIN = (() => {
       ],
     ],
     ['Fräsen', ['fraese', 0, 7, 10, [['w-fraese', 0.8]]]],
+    // V50: the routing place one works by hand: the bridge over the board, the frame round the groove
+    ['Planfräsen', ['handfraes:planen', 0.32, 5.4, 1.2, [], null, 1.9]],
     [
       'Planschleifen',
       ['trommel-o', 0.1, 5, 1.2, [['w-trommel', 0.7]], (w, da) => da.has('saeumen')],
       ['trommel-o', 0.1, 4.6, 1.2, [['w-reihe', 0.7]]],
     ],
-    ['Saftrille', ['rille', 0.1, 4.6, 1.6, [], null, 1.6]],
+    ['Saftrille', ['rille', 0.1, 4.6, 1.6, [], null, 1.6], ['handfraes:rille', 0.24, 5, 1.2, [], null, 1.8]],
     [
       'Feinschliff',
       ['feld:bahnen', 0.12, 5.6, 1.2, [['w-feld', 0.8]]],

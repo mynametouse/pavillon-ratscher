@@ -53,10 +53,18 @@ function neu(id, B0 = {}) {
         B0,
       ),
     ),
-    wege = Object.fromEntries(D.von.map((k) => [k, B0.weg || D.wege[0]])),
+    // (a place that does several steps says itself which ways it means; B0.wege: some of them otherwise)
+    wege = D.beispiel
+      ? Object.assign({}, D.beispiel, B0.wege)
+      : Object.fromEntries(D.von.map((k) => [k, B0.weg || D.wege[0]])),
     S = { B, wege };
   H = GGFSTAT.bau(G0, null, S);
-  const L = FSTATION.folge(D.von[0], B, wege, 5);
+  const L = FSTATION.folge(
+    D.von.find((k) => D.wege.includes(wege[k])),
+    B,
+    wege,
+    5,
+  );
   let t = 0;
   for (const s of L) ((s.t0 = t), (t += s.d));
   for (const f of FIG) (f.traegt(null), (f.g.visible = false));
@@ -158,13 +166,18 @@ const STAT = {
   pruef(id) {
     const D = FSTATION.L.find((d) => d.id === id),
       R = [];
-    for (const weg of D.wege)
+    // (a place that does several steps: with all of them, and with some of them done elsewhere)
+    const AUS = { "planen-o": "-", "planen-u": "-" },
+      FAELLE = !D.beispiel
+        ? D.wege.map((weg) => ({ weg }))
+        : [{}, { wege: AUS }, { wege: { ...AUS, schweizer: "-" } }, { wege: { ...AUS, rille: "-", kante: "-" } }, { wege: { rille: "-", kante: "-", schweizer: "-" } }, { unten: "fase" }]; // prettier-ignore
+    for (const fall of FAELLE)
       for (const [name, B] of Object.entries({
         klein: { l: 348, b: 200, h: 30 },
         mittel: { l: 398, b: 250, h: 30 },
         gross: { l: 498, b: 300, h: 35 },
       })) {
-        const Q = neu(id, Object.assign({ weg }, B)),
+        const Q = neu(id, Object.assign({}, fall, B)),
           seit = [0, 0],
           war = [null, null],
           schlecht = {},
@@ -210,7 +223,7 @@ const STAT = {
             (o.isInstancedMesh ? o.count : 1);
         });
         R.push({
-          weg,
+          weg: fall.weg || JSON.stringify(fall),
           name,
           s: Q.t,
           haende: schlecht,

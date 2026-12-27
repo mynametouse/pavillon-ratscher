@@ -163,7 +163,7 @@ export const FBLOCK = (() => {
     ['packen', 'Packen'],
   ];
   // which step of the chain (fert/fert_wege.js) a step of the film belongs to
-  const ZU = { teilen: 'platten', platten: 'platten', trocknen: 'leimen', ausrichten: 'leimen', auflegen: 'leimen', pressen: 'leimen', hobeln: 'format', rundum: 'format', vnut: 'kante', saeumen: 'format', 'trommel-o': 'planen-o', 'trommel-u': 'planen-u', fase: 'kante', rille: 'rille', schweizer: 'schweizer', g120: 'schleifen', wasser: 'waessern', trocken: 'waessern', k150: 'fein', k240: 'fein', k320: 'fein', kiste: 'raeuchern', schale: 'raeuchern', zu: 'raeuchern', nacht: 'raeuchern', auf: 'raeuchern', heraus: 'raeuchern', oelen: 'oelen', fertig: 'oelen' }; // prettier-ignore
+  const ZU = { teilen: 'platten', platten: 'platten', trocknen: 'leimen', ausrichten: 'leimen', auflegen: 'leimen', pressen: 'leimen', hobeln: 'format', rundum: 'format', vnut: 'kante', saeumen: 'format', 'trommel-o': 'planen-o', 'trommel-u': 'planen-u', 'fein-o': 'schleifen', 'fein-u': 'schleifen', fase: 'kante', rille: 'rille', schweizer: 'schweizer', g120: 'schleifen', wasser: 'waessern', trocken: 'waessern', k150: 'fein', k240: 'fein', k320: 'fein', kiste: 'raeuchern', schale: 'raeuchern', zu: 'raeuchern', nacht: 'raeuchern', auf: 'raeuchern', heraus: 'raeuchern', oelen: 'oelen', fertig: 'oelen' }; // prettier-ignore
   const zu = (id, wege = {}) =>
     ZU[id] ||
     (/^leim-/.test(id) || (id === 'loesen' && /^(presse|warm)$/.test(wege.leimen)) // (out of the press of a machine the block comes in the same scene)
@@ -306,7 +306,7 @@ export const FBLOCK = (() => {
   }
   // ---------------------------------------------------------------- from place to place ----------------------------------------------------------------
   // Falko, 25.12.2026, 0:17: „… es muss mit richtigen Werkzeugprozessen und so weiter von einer Prozessstelle zur nächsten kommen.“
-  const ZUM = { platten: 'zu den Platten', leim: 'zum Leimtisch', saege: 'zur Säge', trommel: 'zum Trommelschleifer', kreis: 'zur Tischkreissäge', format: 'zur Formatkreissäge', breitband: 'zum Breitbandschleifer', fraese: 'zur Fräse', fraestisch: 'zum Frästisch', hobelbank: 'zur Hobelbank', bank: 'zur Schleifbank', wasser: 'zum Wässern', rauch: 'zum Räuchern', oel: 'zum Ölen', gravur: 'zur Gravur', kamera: 'zur Kamera', ende: 'zum Packtisch', arm: 'zum Greifarm', tischler: 'zum Tischler' }; // prettier-ignore
+  const ZUM = { platten: 'zu den Platten', leim: 'zum Leimtisch', saege: 'zur Säge', trommel: 'zum Trommelschleifer', kreis: 'zur Tischkreissäge', format: 'zur Formatkreissäge', breitband: 'zum Breitbandschleifer', fraese: 'zur Fräse', fraestisch: 'zum Frästisch', fraesplatz: 'zum Fräsplatz', hobelbank: 'zur Hobelbank', bank: 'zur Schleifbank', wasser: 'zum Wässern', rauch: 'zum Räuchern', oel: 'zum Ölen', gravur: 'zur Gravur', kamera: 'zur Kamera', ende: 'zum Packtisch', arm: 'zum Greifarm', tischler: 'zum Tischler' }; // prettier-ignore
   // what the scene at that place is: a cabinet is no box
   const GENAU = { schrank: 'zum Räucherschrank', grossekiste: 'zur Räucherkiste', kiste: 'zur Räucherkiste', tauchbad: 'zum Tauchbad', leisten: 'zum Öltisch', oelregal: 'zum Öltisch', nebel: 'zur Wässerhaube', brennstempel: 'zum Brennstempel', laser: 'zum Laser', laser4: 'zum Laser', leimgeraet: 'zum Leimtisch', rahmenpresse: 'zur Presse', leimstation: 'zur Leimstation' }; // prettier-ignore
   const GLATT = /^(planen|format|rille|kante|schweizer|schleifen|fein)/;
@@ -323,7 +323,7 @@ export const FBLOCK = (() => {
       else if (z === 'rauch') continue;
       // (what stood there for one and a half hours is dry again)
       else if (k === 'waessern') z = s.id === 'trocken' || s.teil === 'trocken' ? 'fein' : 'nass';
-      else if (GLATT.test(k)) z = 'fein';
+      else if (GLATT.test(k) && !s.roh) z = 'fein';
     }
     return z;
   }

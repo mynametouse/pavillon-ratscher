@@ -72,6 +72,8 @@ export const FHALLE = (() => {
     blockrund: { k: [-60, 70, -78, 33], l: [-36, 46, 54, 62], h: 113, m: [[-60, 60, -45, 45, 100], [28, 75, -120, -60, 60]], f: [[-62, 72, 45, 100]], w: [-150, 115, 90], b: [[-102, -106, 170, 2, 6, 89], [-128, 46, 128, 0, 19, 89]] }, // prettier-ignore
     vnut: { k: [-60, 60, -66, 33], l: [-20, 40, 54, 62], h: 113, m: [[-60, 60, -45, 45, 100]], f: [[-50, 72, 45, 100]], w: [-150, 115, 90], b: [[98, -80, 168, -10, 8, 90], [-78, -92, 162, 14, 4, 88]] }, // prettier-ignore
     feld: { k: [-81, 81, -130, 43], l: [-60, 70, 62, 70], h: 98, m: [[-81, 81, -43, 43, 92], [28, 75, -130, -72, 60]], f: [[-80, 92, 43, 108]], w: [-150, 100, 90], b: [[-115, -100, 189, 6, 8, 81], [95, -95, 164, 0, 10, 85], [150, -30, 160, 45, 16, 84]] }, // prettier-ignore
+    // ---- V50: the routing place worked by hand; its cameras look over its back edge ----
+    handfraes: { k: [-83, 92, -41, 61], l: [-64, 58, 54, 134], h: 199, m: [[-73, 92, -38, 45, 95], [-68, -60, -41, -34, 199]], f: [[-92, 88, 45, 95], [-92, -25, 95, 165]], w: [-120, 115, 0], b: [[80, -86, 152, 2, 5, 95], [112, -120, 182, 0, 10, 98], [132, 10, 168, 2, -2, 97], [-162, -92, 172, -40, 24, 92], [125, -85, 195, -42, 62, 95], [-62, -118, 175, 26, 24, 96]] }, // prettier-ignore
     // ---- the film's own places (with the slab beside the rails, the folded sheet beside the drum sander) ----
     'film:leim': { k: [-60, 60, -160, 50], l: [-60, 60, -78, 78], h: 100, m: [[-55, 55, -45, 45, 100], [-40, 40, -160, -114, 70], [-155, -90, -150, -48, 40], [-95, -65, 5, 40, 45]], f: [[-62, 80, 45, 105], [-88, 80, -112, -45]], w: [-150, 115, 90], b: [[215, 85, 180, 90, 20, 120]] }, // prettier-ignore
     'film:saege': { k: [-80, 80, -135, 75], l: [-180, 90, -178, 174], h: 160, m: [[-80, 80, -45, 45, 60], [20, 80, -70, 75, 160], [-50, 20, -135, -95, 80], [-320, -205, -50, 50, 60], [-91, -33, -192, -144, 5]], f: [[-205, -80, -62, 62], [-205, 100, 45, 125], [-125, 20, -95, -45]], w: [-125, -135, 0], b: [[-210, 275, 145, -130, 155, 120], [25, 215, 170, -45, 95, 115], [-275, 160, 160, -165, 75, 100], [-190, 155, 140, -105, 40, 100]] }, // prettier-ignore
@@ -112,6 +114,8 @@ export const FHALLE = (() => {
     ],
     fraese: ['Portalfräse', 'fert-fraese', { dach: 'muss', strom: 3.4 }, ['film:fraese', 'film:fraesearm']],
     fraestisch: ['Frästisch', 'fert-fraestisch', { dach: 'soll', strom: 1.8, leicht: true }, ['fraestisch', 'fraeskante']], // prettier-ignore
+    // (never two of its machines at once: the large router and the vacuum)
+    fraesplatz: ['Fräsplatz', 'fert-fraesplatz', { dach: 'muss', strom: 3.4 }, ['handfraes']],
     hobelbank: ['Hobelbank', 'ws-hobelbank', { dach: 'soll', strom: 0 }, ['hobel', 'feile']],
     bank: ['Schleifbank', 'fert-schleifbank', { dach: 'soll', strom: 1.4 }, ['film:bank', 'nachschleifen', 'feingang', 'schiene', 'feld']], // prettier-ignore
     wasser: ['Wässerplatz', 'fert-waesserhaube', { dach: 'soll', strom: 0, nass: true, leicht: true }, ['spruehen', 'nebel']], // prettier-ignore
@@ -407,7 +411,7 @@ export const FHALLE = (() => {
     for (const b of t.RB) if (Q.some(q => q !== t && q !== t.arm && t !== q.arm && q.RM.some(r => verdeckt(b, r)))) n++;
     return n / t.RB.length;
   }
-  const STAUB = ['bank', 'arm', 'breitband', 'trommel', 'format', 'fraestisch'],
+  const STAUB = ['bank', 'arm', 'breitband', 'trommel', 'format', 'fraestisch', 'fraesplatz'],
     mitte = t => {
       const K = huelle(t.RM);
       return [(K[0] + K[1]) / 2, (K[2] + K[3]) / 2];

@@ -27,6 +27,7 @@ export const FPLAN = (() => {
     fraese: 'Fräse',
     'planen-o': 'Planschleifen',
     'planen-u': 'Planschleifen',
+    fraesplatz: 'Fräsplatz',
     format: 'Besäumen',
     kante: 'Kanten',
     rille: 'Saftrille',
@@ -47,13 +48,15 @@ export const FPLAN = (() => {
     if (id === 'saegen') return { ort: 'saege', gross: true, serie: true, paar: true, ganz: true };
     if (id === 'hobel') return { serie: true };
     if (id === 'fraese') return { ort: 'fraese', gross: true, frei: true };
+    // (V50: the routing place worked by hand; board after board goes through all that is done there)
+    if (k === 'bruecke' || (k === 'platz' && /^(rille|kante|schweizer)$/.test(id))) return { ort: 'fraesplatz', gross: true }; // prettier-ignore
     if (/^planen/.test(id))
       return k === 'lohn'
         ? { serie: true, frei: true }
         : k === 'breitband'
           ? { ort: 'breitband', gross: true }
           : { ort: 'trommel', gross: true, serie: k !== 'trommel', paar: k !== 'trommel' };
-    if (k === 'trommel') return { ort: 'trommel', gross: true, serie: true };
+    if (k === 'trommel' || (k === 'fein' && id === 'schleifen')) return { ort: 'trommel', gross: true, serie: true, paar: k === 'fein' }; // prettier-ignore
     if (k === 'breitband') return { ort: 'breitband', gross: true };
     if (k === 'arm' || k === 'kamera') return { ort: 'arm', frei: true };
     if (id === 'format') return { ort: k === 'schiene' ? 'handsaege' : k === 'format' ? 'format' : 'kreissaege', gross: true }; // prettier-ignore
@@ -65,7 +68,7 @@ export const FPLAN = (() => {
     return {};
   }
   // who likes to do what: one stays with the machines, the other at the bench
-  const MASCHINE = new Set(['hobel', 'saegen', 'fraese', 'planen-o', 'planen-u', 'format', 'schweizer']);
+  const MASCHINE = new Set(['hobel', 'saegen', 'fraese', 'fraesplatz', 'planen-o', 'planen-u', 'format', 'schweizer']);
   // ---------------------------------------------------------------- what is to be done with a block ----------------------------------------------------------------
   function aufgaben(R, o) {
     const n = R.block.n,
@@ -75,7 +78,10 @@ export const FPLAN = (() => {
       if (m > 0.01 || a > 0.01)
         A.push(Object.assign({ id, name: NAME[id], g: x.g, m, a, r, w: 0, p: 0 }, art(id, x.k), x));
     };
-    for (const id of FOLGE) {
+    // (V50: what is planed under the bridge of the routing place has been trimmed before)
+    const vorne = S['planen-o'].weg === 'bruecke' ? ['format'] : [],
+      nach = FOLGE.indexOf('planen-o');
+    for (const id of [...FOLGE.slice(0, nach), ...vorne, ...FOLGE.slice(nach).filter(q => !vorne.includes(q))]) {
       if (id === 'hobel') {
         // planing the block before the saw stands in the chain as a way of trimming the boards
         // (V47: its corners and a groove for every cut, too)
@@ -102,6 +108,16 @@ export const FPLAN = (() => {
       // room to dry: a whole block at a time, unless one has said how many (a box has its size)
       const p = !z.w ? 0 : id !== 'raeuchern' && z.p === z.W.p ? max(z.p, n) : z.p;
       dazu(id, z.m, z.a, z.r, { k: z.weg, g: z.g, w: z.w, p });
+    }
+    // V50: at the routing place a board stays until all is done that is done there: one piece of work, not five
+    const P = A.filter(q => q.ort === 'fraesplatz');
+    if (P.length) {
+      const e = P[0];
+      for (const q of P.slice(1)) {
+        for (const k of ['m', 'a', 'r']) e[k] += q[k];
+        A.splice(A.indexOf(q), 1);
+      }
+      Object.assign(e, { id: 'fraesplatz', name: NAME.fraesplatz });
     }
     const L = A.find(q => q.id === 'leimen'),
       T = A.filter(q => q.ort === 'trommel' && q.serie);

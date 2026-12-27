@@ -159,8 +159,8 @@ shot/step/P/cam/R/scene/setView3`, `window.FOVX`, `KERN.ground`, `CLOCK.t`, `DN.
 - **Der Unit-Test ist streng** (wie im Auftrag): ein neuer Katalog-Eintrag ohne Bild lässt `tools/check.sh` scheitern, mit dem Befehl in
   der Meldung.
 - Keine Versionsnummern an den Adressen: GitHub Pages lässt Bilder nach zehn Minuten neu prüfen.
-- **Budget aller Bilder 16 MB** (Falko, 18.12.2026: „auf 8 mb oder Zukunftfähiger anheben“; `MAX_ALLE` in `bilder.py` und der Unit-Test). Platz für rund 600 Bilder,
-  am 18.12. sind es 305 mit 7,5 MB. Die Summe ist keine Ladezeit: die Bibliothek lädt nur die Bilder der sichtbaren Karten. Davor 5, dann 6 MB statt 3 MB: der Auftrag nannte 3 MB für die 95 Einträge von Katalog und Planer; die 8 Gebäude von heute
+- **Budget aller Bilder 20 MB** (Falko, 18.12.2026: „auf 8 mb oder Zukunftfähiger anheben“, damals 16 MB; `MAX_ALLE` in `bilder.py` und der Unit-Test). Platz für rund 900 Bilder,
+  am 18.12. waren es 305 mit 7,5 MB, mit V50 746 mit 16,0 MB. Die Summe ist keine Ladezeit: die Bibliothek lädt nur die Bilder der sichtbaren Karten. Davor 5, dann 6 MB statt 3 MB: der Auftrag nannte 3 MB für die 95 Einträge von Katalog und Planer; die 8 Gebäude von heute
   und die 100 Möbel kamen auf Wunsch des Leads dazu. Jedes Bild bleibt unter 30 kB, die Bibliothek lädt nur die Bilder der sichtbaren
   Karten.
 - **Möbel auf Dielen, nicht auf der Wiese** (Lead, 9.12.): Boden 1 m über dem Gelände statt eines eigenen Studio-Bildes – derselbe
@@ -177,7 +177,7 @@ Die 103 Bilder von Katalog, Planer und Bestand zusammen 2,37 MB; mit den Möbeln
 ## Testen
 
 - `node --test viz3/test/unit/garten_bilder.test.mjs` (in `tools/check.sh`): jeder Eintrag aus `gb_katalog.js`, `pflanzen.json`,
-  `gilden.json`, jedes Gebäude von heute und jedes Ding aus `gg_dinge_daten.js` hat ein Bild, 400 × 300, 3–30 kB, zusammen unter 16 MB; kein Bild ohne Eintrag; `index.json` = die Dateien; `GBBILD` mit
+  `gilden.json`, jedes Gebäude von heute und jedes Ding aus `gg_dinge_daten.js` hat ein Bild, 400 × 300, 3–30 kB, zusammen unter 20 MB; kein Bild ohne Eintrag; `index.json` = die Dateien; `GBBILD` mit
   nachgestelltem `fetch` (nichts beim Laden, Index einmal, Adressen, `fehlt`, kaputter Index, offline).
 - `bash tools/browser_lock.sh python3 viz3/test/run.py --port 9071 --serve garten_bilder` (CI: `viz3/extra/garten-bilder/tests.txt`).
 

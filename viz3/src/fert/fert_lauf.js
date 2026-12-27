@@ -22,6 +22,7 @@ export const FLAUF = (() => {
     trommel: ['ws-breitband', 'ws-trommelschleifer'],
     kreis: ['ws-formatsaege', 'ws-tischkreissaege'],
     fraese: ['fert-fraese'],
+    fraesplatz: ['fert-fraesplatz'],
     rauch: ['fert-raeucherkiste'],
   };
   // benches: these are made for one thing …
@@ -35,6 +36,7 @@ export const FLAUF = (() => {
     trommel: 'Trommelschleifer',
     kreis: 'Tischkreissäge',
     fraese: 'Fräse',
+    fraesplatz: 'Fräsplatz',
     bank: 'Fräsen von Hand',
     schliff: 'Schleifen',
     rauch: 'Räuchern',
@@ -47,12 +49,13 @@ export const FLAUF = (() => {
     if (id === 'leimen' || id === 'hobel') return 'leim';
     if (id === 'saegen') return 'saege';
     if (z && z.W.cnc) return 'fraese';
+    if (k === 'bruecke' || (k === 'platz' && /^(rille|kante|schweizer)$/.test(id))) return 'fraesplatz'; // (V50)
     if (/^planen/.test(id)) return k === 'lohn' ? null : 'trommel';
     if (id === 'format') return k === 'hobel' || k === 'fein' ? null : k === 'schiene' ? 'bank' : 'kreis';
     if (id === 'schweizer') return k === 'hobel' ? 'bank' : 'kreis';
     if (id === 'kante' && k === 'vnut') return null; // (V47: with the block, before the saw)
     if (id === 'kante' || id === 'rille') return 'bank';
-    if (id === 'schleifen' || id === 'fein') return k === 'trommel' || k === 'breitband' ? 'trommel' : 'schliff';
+    if (id === 'schleifen' || id === 'fein') return /^(trommel|breitband)$/.test(k) || (k === 'fein' && id === 'schleifen') ? 'trommel' : 'schliff'; // prettier-ignore
     if (id === 'waessern') return 'schliff';
     if (id === 'raeuchern') return 'rauch';
     if (id === 'oelen') return 'oel';
@@ -61,8 +64,10 @@ export const FLAUF = (() => {
   const FOLGE = ['leimen', 'saegen', 'planen-o', 'planen-u', 'format', 'kante', 'rille', 'schweizer', 'schleifen', 'waessern', 'fein', 'raeuchern', 'oelen', 'gravur', 'kontrolle', 'verpacken']; // prettier-ignore
   // the way through the workshop as a list of stations, one after the other
   function folge(R) {
-    const F = ['lager'];
-    for (const id of FOLGE) {
+    const F = ['lager'],
+      // (V50: what is planed under the bridge has been trimmed before)
+      L = R.S['planen-o'] && R.S['planen-o'].weg === 'bruecke' ? [...FOLGE.slice(0, 2), 'format', ...FOLGE.slice(2).filter(q => q !== 'format')] : FOLGE; // prettier-ignore
+    for (const id of L) {
       const z = R.S[id];
       if (!z || !z.da) continue;
       const w = wo(id, z, R.cnc);

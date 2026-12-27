@@ -7,6 +7,7 @@
 // Pressure, open time and moisture of the wood after the data sheets of common D3 glues, dust after DGUV Information 209-044, oily cloths after DGUV FBFHB-004, distances at the table saw
 // after BG BAU B 265, ammonia after the safety sheet of a 25 % solution (all read 25.12.2026). Prices of parts: about, December 2026, partly estimated.
 import { FPRESSE } from './fert_presse.js';
+import { FHANDF } from './fert_handfraes.js';
 export const FANLEIT = (() => {
   const { round, floor, min } = Math;
   const STAUB = 'Staub von Eiche und Buche kann Krebs auslösen: absaugen und eine Maske FFP2 tragen.',
@@ -310,6 +311,28 @@ export const FANLEIT = (() => {
         ],
       },
     },
+    // V50: Falko's own thought (26.12.2026, 20:55)
+    glatt: {
+      worum:
+        'Eure Idee: Nach dem Planen läuft jedes Brett noch einmal durch die Trommel, vorn mit 120, hinten mit 150. Von Hand bleiben nur Kanten und Rille, und nach dem Wässern reicht ein Gang mit 240.',
+      aufbau: [
+        'Ein 120er Band auf die vordere, ein 150er auf die hintere Walze ziehen.',
+        'Vor und hinter die Maschine einen Tisch stellen, so hoch wie ihr Einzug.',
+        'Mit einem Reststück die Höhe suchen: Die Walze berührt es gerade eben.',
+      ],
+      benutzen: [
+        'Rille und Kanten sind schon gefräst. Alle Bretter hintereinander, je Seite drei ganz dünne Durchgänge.',
+        'Kanten, Schräge und Rille von Hand mit 150 glätten.',
+        'Wässern und anderthalb Stunden trocknen lassen.',
+        'Einmal mit 240 über alles, die Rille nicht vergessen.',
+      ],
+      achten: [
+        'Feines Korn brennt im Hirnholz schnell. Riecht es verbrannt: weniger zustellen, Band sauber machen.',
+        'Gerade Linien der Trommel sieht man oft erst nach dem Öl. Vorher mit der Lampe flach darüber leuchten.',
+        'Erst ein Brett bis nach dem Öl fertig machen, dann den ganzen Block.',
+        STAUB,
+      ],
+    },
     band: {
       worum:
         'Ein frisches Band läuft gerade und lässt feine Spuren. Dann reicht es, die Rohlinge anderthalb Millimeter dicker zu sägen als das fertige Brett, und die Trommel hat ein Viertel weniger zu tun.',
@@ -494,6 +517,63 @@ export const FANLEIT = (() => {
         'Eine angetrocknete Walze macht Streifen. In den Pausen feucht halten.',
         'Lohnt sich erst mit dem Pressrahmen: Bis zehn Zwingen sitzen, ist der Leim schon alt.',
         'Holz mit mehr als 12 Prozent Feuchte erst trocknen lassen.',
+      ],
+    },
+    // V50 (Falko, 26.12.2026, 21:03: „… achte genaustens auf Details und Umsetzbarkeit und jegliche Zwischenschritte“): what the scene shows grip by grip, in words
+    fraesplatz: {
+      worum:
+        'Das Brett liegt fest in einer Ecke, bis Rille und Kanten gefräst sind, und wird einmal gewendet. Ein Rahmen führt die zweite Fräse in der Rille, eure Kantenfräse läuft mit ihrem Kugellager am Holz entlang. Eine Brücke zum Planen könnt ihr später dazubauen.',
+      aufbau: [
+        'Einen schweren Tisch bauen, 1,60 × 0,70 m und 84 cm hoch. Er darf sich beim Fräsen nicht rühren.',
+        'Hinten und links je einen Anschlag im rechten Winkel aufschrauben, nur 2 cm hoch, damit jeder Fräser darüber weggeht.',
+        'Für jede Brettgröße zwei Löcher für die Spannhebel bohren und kennzeichnen. Unter dünnere Bretter kommt eine Unterlage: So liegt jede Oberseite gleich hoch, und keine Fräse wird verstellt.',
+        'Für jede Größe einen Rahmen sägen, der mit vier Leisten über das Brett fällt. Die zweite Fräse bekommt eine breite Platte aus Acryl, damit sie nie kippt.',
+        'Schlauch und Kabel von oben über einen Galgen führen. Vor euren Sauger kommt ein Fass für die Späne.',
+        'An einem Reststück die Tiefen einstellen und danach nicht mehr anfassen.',
+      ],
+      benutzen: [
+        'Tisch abfegen, das geplante Brett in die Ecke drücken. Kippelt es, kommt ein dünner Keil darunter, erst dann wird gespannt.',
+        'Rahmen auflegen, die Fräse laufen lassen, dann eintauchen. Zwei Runden im Uhrzeigersinn, die zweite auf volle Tiefe.',
+        'Ausschalten, warten, bis der Fräser steht, dann den Rahmen abnehmen.',
+        'Mit der Kantenfräse außen herum, gegen den Uhrzeigersinn.',
+        'Spannhebel auf, abfegen, wenden und wieder in dieselbe Ecke. Ein Span darunter, und das Brett liegt schief. Jetzt die untere Kante.',
+        'Für die Schweizer Kante geht es an die Tischkreissäge, oder mit einer dritten Fräse auf einen Klotz mit Gummimatte.',
+      ],
+      achten: [
+        'An den Ecken steht eine Fräse nur zu einem Viertel auf dem Brett: immer innen drücken.',
+        'In den Ecken der Rille nicht stehen bleiben, dort brennt das Holz.',
+        'Beide Hände an die Griffe. Vor jedem Fräserwechsel den Stecker ziehen, Brille und Gehörschutz auf.',
+        'Zum Fräsen von Hand gehört ein Sauger der Staubklasse M. ' + STAUB,
+      ],
+      // (what one buys and what one makes for the bare place, each at the middle of its price)
+      bauen: {
+        was: 'Tisch, Ecke, Rahmen für drei Größen, dazu die zweite Fräse',
+        std: 10,
+        teile: FHANDF.TEILE.filter(t => t.fuer === 'platz').map(t => [t.was, round((t.eur[0] + t.eur[1]) / 2)]),
+      },
+    },
+    bruecke: {
+      worum:
+        'Zwei Winkel liegen quer über dem Brett und fahren auf Schienen, dazwischen gleitet eine große Fräse. So wird das Brett plan, ohne den Tisch zu verlassen. Probiert vorher ein 40er Band auf der vorderen Walze: Reicht das, braucht ihr keine Brücke.',
+      aufbau: [
+        'Zwei Schienen genau parallel zum Tisch aufschrauben, eine davor, eine dahinter.',
+        'Die Brücke so hoch setzen, dass sie 3 mm über dem dicksten Rohling läuft.',
+        'Eine Fräse ab 2.000 Watt mit 12-mm-Spannzange nehmen, dazu einen Planfräser mit 50 mm. Auf dem Schaft muss „MAN“ stehen, nur dann ist er für die Hand zugelassen.',
+        'Den Tiefenanschlag auf zwei Stufen stellen: eine für die Oberseite, eine für die fertige Dicke.',
+        'Ein Reststück planen, wenden, noch einmal planen und an allen vier Ecken messen.',
+      ],
+      benutzen: [
+        'Zuerst rundum die Kante brechen, sonst reißt der Planfräser am Rand Holz aus.',
+        'Die erste Bahn 5 mm über den Rand hinaus, dann Bahn neben Bahn, jede 4 cm weiter. Nie mehr als 1,5 mm tief.',
+        'Die Brücke nach rechts schieben, dort wartet sie. Jetzt kommen Rille und obere Kante.',
+        'Abfegen, wenden, wieder erst die Kante brechen, dann auf Dicke planen.',
+      ],
+      achten: [
+        'Die Fräse auf rund 12.000 Umdrehungen herunterregeln, ein so großer Fräser ist außen sonst zu schnell.',
+        'Stumpfe Schneiden verbrennen das Hirnholz: vor jedem Block ansehen, Schrauben nachziehen.',
+        'Erst loslassen, wenn der Fräser steht. Beide Hände bleiben an den Griffen.',
+        'Große Fräse und Sauger an zwei Steckdosen des Stromerzeugers anschließen.',
+        'Ein Brett macht mehrere Liter Späne: das Fass vor dem Sauger rechtzeitig leeren.',
       ],
     },
     fraese: {

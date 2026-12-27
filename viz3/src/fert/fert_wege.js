@@ -6,6 +6,7 @@
 //   FWEGE.TIPPS      what makes it quicker with what is there: { id, name, wege, eur, wie, ohne: its ways when it is switched off (else today's) }
 //                    (zugabe among the ways is a measure, no step: so many millimetres the blanks are sawn thicker than the board, 3 today)
 //   FWEGE.IDEEN .IDEE  four ideas beyond them, reckoned only (V47), and the stage that has them all
+//   FWEGE.PLATZ        the stage „Fräsplatz von Hand“ (V50): „Schneller“ and one table on which every edge, groove and face is routed by hand      .NEBEN  both stages beside the row of STUFEN
 //   FWEGE.NEU        what a new machine or somebody else would take over: { id, name, wege, eur?, je: the price in words }
 //   FWEGE.stand(ids) these proposals are there by now: today's stage is reckoned with them      .ANFANG   today's ways without any of them
 // What is used up reckons with prices of December 2026: a blade for the table saw 43 € (1500 m, assumed), a carton in the size of the board 1 to 1.20, a litre of ammonia water 14.
@@ -14,6 +15,7 @@
 // Every number of a way is ASSUMED – for the block of the middle board (14 panels, 40 × 80 cm), for a board of 50 × 30 × 3,5 cm in everything after it –, for
 // one person with some practice; four hours under pressure and a night in the box are Falko's.
 import { FBLOCK } from './fert_block.js';
+import { FHANDF } from './fert_handfraes.js';
 import { FPLATTE } from './fert_platten.js';
 export const FWEGE = (() => {
   const TAG = 1440;
@@ -25,10 +27,18 @@ export const FWEGE = (() => {
   //      block: minutes once for a whole block, by all who lend a hand; ganz: its places hold blocks, not boards; plan: what it changes at the block (FBLOCK.plan)
   //      fix: so many of the minutes m are the same for every board, however small it is – taking it up, laying it on, a new disc (V37; Falko, 24.12.2026, 20:04: „Rechne akkurat“);
   //      only the rest grows with what `je` says. Where two are needed both of them count
+  //      genau: V50 – (B, all the ways) → { m, a } of this board, counted grip by grip (m, fix, a then only say how it is for a board of 50 × 30 × 3,5 cm), or null
   //      auch: it takes in these other ways of the same step      da: goes with the machines that are there today, at most some timber, a tool or a jig; nach: only after 'cnc' (the router) or 'trommel' (the drum sander)
   const w = (k, art, n, x) =>
     Object.assign({ k, art, n, m: 0, a: 0, r: 0, w: 0, p: 0, kw: 0, mit: [], eur: [0, 0], vb: 0 }, x);
   const CNC = (n, f, r = 0) => w('cnc', 'maschine', n, { cnc: true, r, mit: [['fert-fraese', {}]], f });
+  // ---- V50 (Falko, 26.12.2026, 20:55: „… manuelle Fräsvorrichtungen, wo ich die Fräse selbst über den Frästisch in x, y und ggf. auch Z Richtung fahre“): fert/fert_handfraes.js
+  // counts the seconds of every grip. What the steps share – laying in, the hose – goes to the first of them that is done there
+  const griffe = teil => (B, wege) => {
+      const z = FHANDF.zeit(B, FHANDF.was(wege))[teil];
+      return z && z.m ? { m: z.m, a: z.a } : null;
+    },
+    AMPLATZ = o => [['fert-fraesplatz', o]];
   const plan = seite => [
     // (V31, Falko, 24.12.2026, 14:06: the blanks have „so ganz leichte Sägerillen … und sind nicht immer ganz plan“, so they go under the drums „normalerweise mit zwei 80er
     // Schleifbändern … Es dauert aber“)
@@ -86,6 +96,18 @@ export const FWEGE = (() => {
       vb: 0.7,
       mit: [['ws-breitband', {}]],
       f: 'braucht 400 Volt und viel Druckluft',
+    }),
+    // (the cutter bears a few hundred boards until its plates are turned: a tenth of a euro a side, assumed; setting up: clamps into their holes, the sheet, both depths on a piece left over)
+    w('bruecke', 'hilfe', 'Fräsplatz: Brücke auf Schienen, Bahn neben Bahn', {
+      m: seite ? 2.81 : 2.85,
+      fix: seite ? 0.98 : 1.02,
+      a: 2.15,
+      r: seite ? 0 : 6,
+      kw: 1.9,
+      vb: 0.1,
+      genau: griffe(seite ? 'planU' : 'plan'),
+      mit: AMPLATZ({ bruecke: 'ja' }),
+      f: 'erst die Kante brechen, sonst reißt das Hirnholz am Rand aus',
     }),
     // (once a day: switch on, open the air, the reference run, look at the tools)
     CNC('Portalfräse, Planfräser' + (seite ? ', zweite Seite' : ''), 'Rohling muss satt aufliegen', seite ? 0 : 6),
@@ -341,6 +363,17 @@ export const FWEGE = (() => {
           vb: 0.2,
           f: 'man sieht nicht, was der Fräser macht',
         }),
+        w('platz', 'hilfe', 'Fräsplatz: Rahmen auflegen, zweite Fräse darauf', {
+          m: 3.05,
+          fix: 0.39,
+          a: 2.5,
+          r: 2,
+          kw: 1.6,
+          vb: 0.2,
+          genau: griffe('rille'),
+          mit: AMPLATZ({}),
+          f: 'die Fräse nie auf dem Rahmen stehen lassen, wenn sie noch läuft',
+        }),
         CNC('Portalfräse, Hohlkehlfräser', 'nur mit gespanntem Brett'),
       ],
     },
@@ -384,6 +417,17 @@ export const FWEGE = (() => {
           eur: [25, 60],
           neu: 'Versuch',
           f: 'das Band muss durch die Mitte der Nut laufen: Teilung und Sägeschnitt vorher an einem Reststück prüfen',
+        }),
+        w('platz', 'hilfe', 'Kantenfräse am Fräsplatz, das Brett liegt schon fest', {
+          m: 2.87,
+          fix: 0.48,
+          a: 2.56,
+          r: 1,
+          kw: 0.6,
+          vb: 0.2,
+          genau: griffe('kante'),
+          mit: AMPLATZ({}),
+          f: 'gegen den Uhrzeiger führen, sonst reißt sich die Fräse los',
         }),
         CNC('Portalfräse, Fase oder Rundung', 'im Hirnholz reißt die Ecke, wenn der Fräser stumpf ist'),
       ],
@@ -449,6 +493,17 @@ export const FWEGE = (() => {
           mit: [['ws-tischkreissaege', {}]],
           f: 'die Lade braucht zwei Griffe, die Hände bleiben vom Blatt weg',
         }),
+        w('platz', 'hilfe', 'Fräsplatz: auf dem Klotz, Fasenfräser in mehreren Runden', {
+          m: 4.3,
+          fix: 0.95,
+          a: 3.74,
+          r: 2,
+          kw: 1.6,
+          vb: 0.25,
+          genau: griffe('schraeg'),
+          mit: AMPLATZ({ schraege: 'ja' }),
+          f: 'an den Ecken liegt nur ein Viertel der Fräse auf: innen drücken, nicht außen',
+        }),
         CNC('Portalfräse, Fasenfräser in mehreren Runden', 'die Fase zeigt jeden Höhenfehler'),
       ],
     },
@@ -480,6 +535,17 @@ export const FWEGE = (() => {
           band: 0.18,
           eur: [0, 0],
           f: 'die geraden Riefen der Trommel nimmt erst das 150er ganz weg',
+        }),
+        // (V50: once the router has planed them the drums only take its lanes away: three thin passes a side, one feeds, one takes off, all boards one behind the other. The belts stay on)
+        w('fein', 'hilfe', 'Trommel mit 120 und 150, von Hand nur Kanten und Rille', {
+          m: 3.4,
+          fix: 1,
+          a: 1.6,
+          r: 3,
+          kw: 2.6,
+          band: 0.2,
+          mit: [['ws-trommelschleifer', {}]],
+          f: 'dünne Durchgänge: Feines Korn brennt im Hirnholz schnell',
         }),
         w('zwei', 'hilfe', 'Exzenterschleifer nach der Fräse, 120er', {
           m: 5.5,
@@ -597,6 +663,15 @@ export const FWEGE = (() => {
           eur: [10, 30],
           neu: 'Versuch',
           f: 'alle sechs gleich dick und fest im Rahmen, sonst wandert eins unter dem Schleifer',
+        }),
+        w('eins240', 'hilfe', 'Ein Gang mit 240, wenn die Trommel bis 150 ging', {
+          m: 7,
+          fix: 1.7,
+          a: 5.3,
+          kw: 1.4,
+          scheiben: 0.23,
+          nach: 'fein',
+          f: 'Rille und Schräge nicht vergessen',
         }),
         w('eins', 'hilfe', 'Nach der Fräse ein Gang mit 180', {
           m: 8.5,
@@ -1009,6 +1084,17 @@ export const FWEGE = (() => {
       ohne: { fein: 'kurz' },
       wie: 'Sechs Bretter dicht an dicht in einen Rahmen aus Leisten, darunter eine Antirutschmatte. Der Schleifer läuft über alle hinweg, wie über eine Tischplatte, und kippt an keiner Kante. Es klappt, wenn man die Fugen nicht mehr spürt. Liegt eins höher, bekommt es Mulden.',
     },
+    // V50 (Falko, 26.12.2026, 20:55: „danach wässern und dann in den Trommelschleifer auf 150 und 240 schleifen, und die Seiten mit der Hand“). The other way to the same end as the frame
+    // for six boards, so it is not in the stage of the ideas (solo)
+    {
+      id: 'glatt',
+      solo: true,
+      eur: [15, 40],
+      name: 'Feinschliff auf der Trommel',
+      wege: { schleifen: 'fein', fein: 'eins240' },
+      ohne: { schleifen: 'trommel', fein: 'kurz' },
+      wie: 'Vorn ein 120er, hinten ein 150er Band, je Seite drei ganz dünne Durchgänge. Von Hand bleiben Kanten und Rille, und nach dem Wässern reicht ein Gang mit 240. Es klappt, wenn man nach dem Öl keine geraden Linien sieht. Brennt das feine Band, weniger zustellen.',
+    },
   ];
   const SCHNELL = Object.assign({}, HEUTE, ...TIPPS.map(t => t.wege));
   const IDEE = {
@@ -1016,9 +1102,20 @@ export const FWEGE = (() => {
     name: 'Neue Ideen',
     kurz: 'Ideen', // (on its button: six of them in one row)
     satz: 'Dieselben Maschinen, noch einmal weitergedacht: Seiten, Ecken und Kanten werden am ganzen Block fertig, sechs Bretter liegen als eine Fläche unter dem Schleifer. Gerechnet, noch nicht gemessen.',
-    wege: Object.assign({}, SCHNELL, ...IDEEN.map(t => t.wege)),
+    wege: Object.assign({}, SCHNELL, ...IDEEN.filter(t => !t.solo).map(t => t.wege)),
   };
   const FRAESE = Object.assign({}, mitCnc, { wenden: 'anschlag', schleifen: 'zwei', fein: 'eins' });
+  // ---- V50 (Falko, 26.12.2026, 20:55 and 21:03): the router one leads by hand, instead of the one that goes by itself. The stage has all of it, as he thought it out: face, groove, edges
+  // on one table, then the drum up to 150, water, 240 once. What there is to buy comes one by one (NEU): the table with groove and edges first, the bridge only if a coarse belt will not do
+  const ALLES = { 'planen-o': 'bruecke', 'planen-u': 'bruecke', rille: 'platz', kante: 'platz', schweizer: 'platz', schleifen: 'fein', fein: 'eins240' }, // prettier-ignore
+    KLEIN = FHANDF.preis({ bruecke: 'nein', schraege: 'nein' });
+  const PLATZ = {
+    id: 'fraesplatz',
+    name: 'Fräsplatz von Hand',
+    kurz: 'Fräsplatz',
+    satz: 'Ein Tisch statt vier Plätzen: Kante, Fläche, Rille und Schweizer Kante, ohne dass das Brett ihn verlässt. Ihr führt die Fräsen selbst. Jeder Handgriff ist gezählt, ausprobiert ist es noch nicht.',
+    wege: Object.assign({}, SCHNELL, ALLES),
+  };
   // ---- what a new machine would take over, on top of the ways one has now
   const NEU = [
     {
@@ -1026,6 +1123,21 @@ export const FWEGE = (() => {
       name: 'Portalfräse mit Werkzeugwechsler',
       wege: FRAESE,
       wie: 'Sie besäumt, plant beide Seiten, zieht Rille und Kanten und wechselt ihre Werkzeuge selbst. Ihr legt den Rohling an den Anschlag, tippt die Maße ein und wendet einmal.',
+    },
+    {
+      id: 'fraesplatz',
+      eur: KLEIN,
+      name: 'Fräsplatz von Hand',
+      wege: { rille: 'platz', kante: 'platz' },
+      wie: 'Zwei Anschläge bilden eine feste Ecke, zwei Spannhebel drücken das Brett hinein. Ein Rahmen führt die zweite Fräse in der Rille, eure Kantenfräse läuft außen herum. Kein Ausrichten, keine Zwingen.',
+    },
+    {
+      id: 'bruecke',
+      eur: FHANDF.preis({ bruecke: 'ja', schraege: 'nein' }).map((v, i) => v - KLEIN[i]),
+      name: 'Fräsbrücke zum Planen',
+      wege: { 'planen-o': 'bruecke', 'planen-u': 'bruecke' },
+      ohne: { rille: 'platz', kante: 'platz' },
+      wie: 'Eine Brücke auf zwei Schienen führt eine große Fräse Bahn neben Bahn über das Brett. Es bleibt dafür in seiner Ecke liegen und wird nur einmal gewendet.',
     },
     {
       id: 'lohn',
@@ -1145,9 +1257,11 @@ export const FWEGE = (() => {
     const offen = L => L.filter(t => !Object.keys(t.wege).some(k => neu.has(k))).map(t => t.wege);
     // (an idea that is there by now is not taken back by the proposal it goes beyond)
     STUFEN[1].wege = Object.assign({}, STUFEN[0].wege, ...offen(TIPPS), ...offen(hat.filter(t => IDEEN.includes(t)))); // prettier-ignore
-    IDEE.wege = Object.assign({}, STUFEN[1].wege, ...offen(IDEEN));
+    IDEE.wege = Object.assign({}, STUFEN[1].wege, ...offen(IDEEN.filter(t => !t.solo)));
+    // (where the big router stands already nothing is left for it)
+    PLATZ.wege = Object.assign({}, STUFEN[1].wege, STUFEN[0].wege['planen-o'] === 'cnc' ? null : ALLES);
     return STUFEN[0].wege;
   }
-  return { SCHRITTE, BEI, GRUPPEN, STUFEN, IDEE, TIPPS, IDEEN, NEU, ANFANG: HEUTE, stand, mitCnc };
+  return { SCHRITTE, BEI, GRUPPEN, STUFEN, IDEE, PLATZ, NEBEN: [IDEE, PLATZ], TIPPS, IDEEN, NEU, ANFANG: HEUTE, stand, mitCnc }; // prettier-ignore
 })();
 if (typeof window !== 'undefined') window.FWEGE = FWEGE;
