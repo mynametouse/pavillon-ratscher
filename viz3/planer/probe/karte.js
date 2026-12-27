@@ -103,11 +103,16 @@ async function frage(land) {
       sag(td, !infrarot && A.kachel !== 'FEHLT', !infrarot && A.kachel !== 'FEHLT' ? T('nur zum Ansehen') : T('keine Antwort')); // prettier-ignore
     }
   }
-  if (!FLUR.LAND[land]) {
-    flur.textContent = T('gibt es nicht');
+  t0 = performance.now();
+  if (FLUR.LAND[land].bild) {
+    // (only a picture of the lines: is the area round this place readable?)
+    const S = FLUR.sammler();
+    await S.hole([lon, lat], [land]);
+    const b = S.bei(lon, lat);
+    A.flurstuecke = S.stand(land).schlecht ? 'FEHLT ' + S.stand(land).fehler : b ? `abgelesen, ${b.t.aussen.length} Ecken, ${zeit(t0)}` : 'nichts abzulesen ' + zeit(t0); // prettier-ignore
+    sag(flur, !S.stand(land).schlecht, b ? T('abgelesen in {t}', { t: zeit(t0) }) : T('ja, als Bild'));
     return;
   }
-  t0 = performance.now();
   const [e, n] = GRUNDGEO.utm(lon, lat, LAND.zone(land)),
     stopp = new AbortController(),
     uhr = setTimeout(() => stopp.abort(), 25000);

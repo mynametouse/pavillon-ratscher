@@ -286,6 +286,54 @@ test('many changes in one go: only the last one is worked off, all of them hear 
   assert.ok(mal <= 3, mal + ' mal geschrieben');
 });
 
+test('a garden that came by a link and was planned in since: one has it, but not as it came', async () => {
+  const { A, U } = regal(),
+    kam = garten({ id: 'g-kam' });
+  await A.schreib({ ...kam });
+  U.t += STD;
+  await A.schreib({ ...kam, name: 'Jetzt meiner' });
+  await A.schreib({ ...kam, name: 'Noch einmal' });
+  assert.equal(await A.habe({ ...kam, id: 'g-neu' }), 'g-kam');
+  assert.equal(await A.habe({ ...kam, id: 'g-neu' }, true), null);
+  assert.equal(await A.habe({ ...kam, id: 'g-neu', name: 'Noch einmal' }, true), 'g-kam');
+  const { id } = await A.kopiere('g-kam');
+  assert.equal(await A.habe({ ...kam }), 'g-kam', 'not the copy ' + id);
+});
+
+test('one’s own garden is known again by what a link tells of it, a little simpler than it is', async () => {
+  const { A, U } = regal(),
+    p = garten({ id: 'g-mein' }),
+    q = { ...garten({ id: 'g-neu' }), grenze: p.grenze.map(e => e.map(Math.round)) };
+  await A.schreib({ ...p });
+  assert.equal(await A.habe(q), null);
+  await A.merke(p, q);
+  assert.deepEqual([await A.habe(q), await A.habe(q, true)], ['g-mein', 'g-mein']);
+  U.t += STD;
+  await A.schreib({ ...p, name: 'Weiter geplant' });
+  assert.deepEqual([await A.habe(q), await A.habe(q, true)], ['g-mein', null]);
+  // (shared from the 3D page before the last change was on the shelf)
+  const neu = { ...p, name: 'Noch weiter' };
+  await A.merke(neu, { ...q, name: 'Noch weiter' });
+  await A.schreib(neu);
+  assert.equal(await A.habe({ ...q, name: 'Noch weiter' }, true), 'g-mein');
+  await A.merke(garten({ id: 'g-gibt-es-nicht' }), q);
+  assert.ok(Object.keys((await A.liste())[0]).every(k => !/^(von|zeichen|alles|gemerkt)$/.test(k)));
+});
+
+test('gardens kept by the first version of the shelf stay what they are', async () => {
+  const { A, U, lager } = regal();
+  await A.schreib(garten());
+  await lager.tue(async t => {
+    const { von: _, ...k } = await t.lies('karten', 'g-eins');
+    t.setz('karten', k);
+  });
+  U.t += STD;
+  assert.equal((await A.schreib(garten({ name: 'Weiter' }))).ok, true);
+  assert.equal(await A.habe(garten({ id: 'g-x', name: 'Weiter' })), 'g-eins');
+  await A.merke(garten({ name: 'Weiter' }), garten({ name: 'Einfacher' }));
+  assert.equal(await A.habe(garten({ name: 'Einfacher' })), 'g-eins');
+});
+
 test('sound, windows and hints are kept, but the garden is no other one because of them', async () => {
   const { A, U } = regal(),
     e = lager => ({ v: 1, stand: U.t, lager }),

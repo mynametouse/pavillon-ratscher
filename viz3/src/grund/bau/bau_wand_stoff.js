@@ -163,8 +163,8 @@ export const WANDSTOFF = (() => {
       mach: (S, THREE) =>
         glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(0.18, 0.205, 0.23), roughness: 0.06, metalness: 0.55, envMapIntensity: 1.1 }), 0.9), // prettier-ignore
     },
+    // (it casts a shadow: no sunbeam comes in at one window and out at the other)
     zimmer: {
-      schatten: false,
       mach: (S, THREE) => glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35, ...HINTEN }), 3.8, true), // prettier-ignore
     },
     scheibe: {

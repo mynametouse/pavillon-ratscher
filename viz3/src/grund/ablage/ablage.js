@@ -5,7 +5,8 @@
 //   await ABLAGE.schreib(paket)       → { ok, id, grund: '' | 'paket' | 'voll' | 'fehler', text }   call it after every change; a new garden gets its name here (paket.id)
 //   await ABLAGE.lies(id)             → paket | null (a copy)
 //   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier? }]   the newest first
-//   await ABLAGE.habe(paket)          → the id of this very garden, if it is here already | null
+//   await ABLAGE.habe(paket, nurSo)   → the id of this very garden, if it is here already, planned in since it came or not (nurSo: only as it came) | null
+//   await ABLAGE.merke(paket, q)      a link tells of this garden as q, a little simpler than it is: habe(q) finds it, too
 //   await ABLAGE.nenne(id, name)  .kopiere(id)  .weg(id)  .hole(id) (back from the bin)  .geloescht() → like liste(), with weg: since when
 //   await ABLAGE.staende(id)          → [{ t, name, flaeche, bild }]   the youngest first          .stand(id, t) → { ok, paket }: that one again; today's is kept instead
 //   await ABLAGE.zustand()            → { art: 'browser' | 'fluechtig', offen, text }   text: a sentence for the person, '' when all is well
@@ -229,6 +230,7 @@ export const ABLAGE = (() => {
         staende: alt ? alt.staende : 0,
         zeichen,
         alles,
+        von: alt ? alt.von || {} : { [zeichen]: zeichen }, // signs by which it is known again → its own at that time
         bild: RISS.svg(p),
       };
       if (alt && (merken || z - alt.gemerkt >= PAUSE || bekannt.get(p.id) !== alt.zeichen)) {
@@ -332,7 +334,7 @@ export const ABLAGE = (() => {
       await reihe;
       return L.alle('karten');
     };
-    const fein = ({ zeichen, alles, gemerkt, ...k }) => k;
+    const fein = ({ zeichen, alles, von, gemerkt, ...k }) => k;
     async function liste() {
       const K = (await karten()).filter(k => !k.weg && !nurHier.has(k.id)).map(fein);
       for (const h of nurHier.values()) K.push({ ...h.karte });
@@ -354,10 +356,12 @@ export const ABLAGE = (() => {
       return GRUND.lies(q.paket).paket;
     }
     // this very garden, already here under some name → its id | null
-    async function habe(paket) {
+    async function habe(paket, nurSo) {
       const { paket: p } = GRUND.lies(paket),
         z = p && inhalt(p),
-        k = z && (await karten()).find(q => !q.weg && q.zeichen === z);
+        K = z ? (await karten()).filter(q => !q.weg) : [],
+        damals = q => (q.von || {})[z],
+        k = K.find(q => q.zeichen === z || damals(q) === q.zeichen) || (!nurSo && K.find(damals));
       return k ? k.id : null;
     }
     async function staende(id) {
@@ -397,6 +401,14 @@ export const ABLAGE = (() => {
         return !!k;
       });
     }
+    // (nothing one sees of it: nobody is told)
+    const merke = (paket, q) =>
+      wandle(async t => {
+        const p = GRUND.lies(paket).paket,
+          r = GRUND.lies(q).paket,
+          k = p && r && (await t.lies('karten', p.id));
+        if (k) t.setz('karten', { ...k, von: Object.fromEntries([...Object.entries(k.von || {}).slice(-9), [inhalt(r), inhalt(p)]]) }); // prettier-ignore
+      });
     const hole = id =>
       wandle(async t => {
         const k = await t.lies('karten', id);
@@ -462,6 +474,7 @@ export const ABLAGE = (() => {
       lies,
       liste,
       habe,
+      merke,
       nenne,
       kopiere,
       weg,
