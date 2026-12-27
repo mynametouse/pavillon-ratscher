@@ -17,7 +17,7 @@ const drin = (P, x, y) => {
     if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
   return c;
 };
-const L = BAULOOK.von({ grundriss: R(0, 0, 10, 8), funktion: 'wohnhaus' }, { land: 'TH' });
+const L = { ...BAULOOK.von({ grundriss: R(0, 0, 10, 8), funktion: 'wohnhaus' }, { land: 'TH' }), ueberstand: [0.5, 0.3] };
 const dach = (o, l = L) => D.neu({ traufe: 4, first: 8, az: 90, ...o }, l);
 // the volume under the faces
 const rauminhalt = d =>
