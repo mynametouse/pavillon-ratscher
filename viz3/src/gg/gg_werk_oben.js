@@ -363,12 +363,12 @@ export const GGWOBEN = (() => {
       v = V(x, y, boden(x, y) + 0.7).project(cam);
     return [R.left + ((v.x + 1) / 2) * R.width, R.top + ((1 - v.y) / 2) * R.height];
   }
-  function daneben(id) {
+  function daneben(id, von = 0.7) {
     const p = S.an && S.o.L[id],
       r = p && ohne(id);
-    for (let l = 0.7; p && l < 2.4; l += 0.3)
-      for (let a = 0; a < 8; a++) {
-        const d = [r2(sin((a * PI) / 4) * l), r2(cos((a * PI) / 4) * l)];
+    for (let l = von; p && l < 3; l += 0.3)
+      for (let a = 0; a < 16; a++) {
+        const d = [r2(sin((a * PI) / 8) * l), r2(cos((a * PI) / 8) * l)];
         if (!FSTELL.prueft(S.o.A, r, id, [p[0] + d[0], p[1] + d[1], p[2]])) return d;
       }
     return null;

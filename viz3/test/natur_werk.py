@@ -25,7 +25,7 @@ with lib.browser() as b:
         u = E(f"""(() => {{ GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), H = Math.min(c.height, Math.round(c.width * {h} / {w})) * {nah}, W = Math.min(c.width, Math.round(H * {w} / {h})); k.width = {w}; k.height = {h};
           const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, (c.width - W) / 2, (c.height - H) * (0.55 - 0.7 * (1 - {nah})), W, H, 0, 0, {w}, {h}); return k.toDataURL('image/jpeg', {q}); }})()""")
         d = base64.b64decode(u.split(',', 1)[1]); os.makedirs(os.path.dirname(os.path.join(OUT, name)), exist_ok=True); open(os.path.join(OUT, name), 'wb').write(d); return len(d)
-    def seite(name): pg.screenshot(path=os.path.join(OUT, name), timeout=120000)
+    def seite(name): E("GAME.shot(); 0"); pg.screenshot(path=os.path.join(OUT, name), timeout=120000)
     def da(id, st): pg.wait_for_function(f"GGWB.S.id === '{id}' && GGWB.S.st === '{st}' && GGWB.S.E && !GGWB.S.baut", timeout=120000)
     def zeig(id, st='heute'): E(f"GGWB.zeige('{id}', '{st}'); 0"); da(id, st)
     # the draft as it is kept (while something is shown the planner's own state is lent)
@@ -86,13 +86,15 @@ with lib.browser() as b:
     m1, ok = haken('fraesplatz'); r = J("({ st: GGWB.S.st, an: GGWB.S.E.an.includes('fraesplatz'), da: GBAU.state.items.filter(i => i.typ === 'fert-fraesplatz').length, nass: GGWB.S.E.P.nass, eng: GGWB.S.E.P.stoesst, zu: GGWB.S.E.plan.wege.filter(w => !w.frei).length })")
     ck('a tick: the numbers change at once, a moment later the machine stands in the hall, dry, every way free', ok and m1 != m0 and '€' in m1[2] and r['st'] == 'eigen' and r['an'] and r['da'] == 1 and not r['nass'] and not r['eng'] and not r['zu'], json.dumps([m0, m1, r], ensure_ascii=False))
     # pushed with the mouse, turned with R, one step back with Strg+Z; not into another one
-    W = next((k for k in ('bank', 'trommel', 'kreis', 'fraesplatz', 'ende', 'wasser') if J(f"!!GGWOBEN.daneben('{k}')")), None); wo = lambda k: J(f"GGWB.S.E.P.L['{k}']")
+    W = next((k for k in ('bank', 'kreis', 'ende', 'trommel', 'fraesplatz', 'platten') if J(f"!!GGWOBEN.daneben('{k}')")), None); wo = lambda k: J(f"GGWB.S.E.P.L['{k}']")
     def ziehe(von, nach):
         pg.mouse.move(*von); steps(1); pg.mouse.down(); steps(1); pg.mouse.move((von[0] + nach[0]) / 2, (von[1] + nach[1]) / 2); steps(2); pg.mouse.move(*nach); steps(3); g = J("GGWOBEN.S.zug && GGWOBEN.S.zug.grund"); pg.mouse.up(); steps(2); ruhe(); return g
     ck('one of them has room to be pushed', bool(W), str(W))
     if W:
         a = J(f"GGWOBEN.punkt('{W}')"); d = J(f"GGWOBEN.daneben('{W}')"); c = J(f"GGWOBEN.punkt('{W}', {json.dumps(d)})"); p0 = wo(W); ziehe(a, c); p1 = wo(W); ck(f'{W}: pushed with the mouse it stands where it was let go', p1[:2] != p0[:2] and abs(p1[0] - p0[0] - d[0]) < 0.3 and abs(p1[1] - p0[1] - d[1]) < 0.3, json.dumps([p0, d, p1]))
-        pg.keyboard.press('r'); steps(2); ruhe(); p2 = wo(W); ck('… it is still chosen: R turns it', p2[2] != p1[2], json.dumps([p1, p2])); pg.keyboard.press('Control+z'); steps(2); ruhe(); pg.keyboard.press('Control+z'); steps(2); ruhe(); ck('… Strg+Z twice: where it was', wo(W) == p0, json.dumps([p0, wo(W)]))
+        pg.keyboard.press('r'); steps(2); ruhe(); p2 = wo(W); t = E("(document.getElementById('toast') || {}).innerText || ''"); ck('… it is still chosen: R turns it, or says why not', p2[2] != p1[2] or 'Gedreht passt es hier nicht' in t, json.dumps([p1, p2, t], ensure_ascii=False))
+        for _ in range(2 if p2 != p1 else 1): pg.keyboard.press('Control+z'); steps(2); ruhe()
+        ck('… Strg+Z: where it was', wo(W) == p0, json.dumps([p0, wo(W)]))
         g = ziehe(J(f"GGWOBEN.punkt('{W}')"), J("GGWOBEN.punkt('saege')")); ck('into another one it does not go: it says why and goes back', bool(g) and wo(W) == p0, json.dumps([g, p0, wo(W)], ensure_ascii=False))
     # more than the hall takes: it says so, and a roof beside it keeps them dry
     voll = []
@@ -117,8 +119,8 @@ with lib.browser() as b:
         return E("document.querySelector('#ggwb .gg-inhalt').innerText")
     klick('#ggwb [data-wbst="schnell"]'); da('lang', 'schnell'); klick('#ggwb [data-wbk="kaufen"]'); steps(4); t = falt('einkauf'); r = J("({ hat: document.querySelectorAll('#ggwb [data-wehat]').length, ziel: !!document.querySelector('#wb-ziel') })"); ck('what is still to buy, each with its price and when it is paid; the boards of a year', r['hat'] >= 6 and r['ziel'] and 'Arbeitstage' in t and 'bezahlt nach' in t, t[:500])
     k0 = ziel()[2]; h = J("document.querySelector('#ggwb [data-wehat]').dataset.wehat"); klick('#ggwb [data-wehat]'); steps(4); ruhe(); k1 = ziel()[2]; ck('„Haben wir“: it is no longer to be bought', k1 != k0 or J(f"GGFKETTE.Z.hat.includes('{h}')"), json.dumps([h, k0, k1], ensure_ascii=False)); E(f"GGFKETTE.habe('{h}', false); GGWB.schritt('kaufen'); 0"); steps(4)
-    t = falt('strom'); ck('power: does the sun suffice, with which station, what every machine draws', all(w in t for w in ('Reicht die Sonne?', 'Powerstation', 'kW', 'Blockbandsäge')), t[-900:]); t = falt('halle'); ck('the hall: what it costs', 'Halle' in t and '€' in t); falt('vergleich'); ck('all equipments side by side', J("document.querySelectorAll('#ggwb .wb-tafel thead th').length") >= 6); seite('kaufen.png')
-    klick('#ggwb [data-wba="einzeln"]'); warte(0.4, 4); r = J("GGFERTIGUNG.zustand().an"); E("document.querySelector('#ggfertigung [data-akt=\"zu\"]').click(); 0"); warte(0.3, 6); ck('„Alle Zahlen im Einzelnen“ opens the sheet, and from there one gets back', r and not J("GGFERTIGUNG.zustand().an") and J("GGWB.an && !document.querySelector('#ggwb').hidden && GGWB.S.schritt === 'kaufen'"), json.dumps(r))
+    t = falt('strom'); ck('power: does the sun suffice, with which station, what every machine draws', all(w in t for w in ('Reicht die Sonne?', 'Powerstation', 'kW', 'Blockbandsäge')), t[-900:]); t = falt('halle'); ck('the hall: what it costs, how far the stove reaches', 'Halle' in t and '€' in t and 'Dämmung' in t); falt('vergleich'); ck('all equipments side by side', J("document.querySelectorAll('#ggwb .wb-tafel thead th').length") >= 6); seite('kaufen.png')
+    klick('#ggwb [data-wba="einzeln"]'); warte(0.4, 4); r = J("GGFERTIGUNG.zustand().an"); E("document.querySelector('#ggfertigung [data-akt=\"zu\"]').click(); 0"); warte(0.3, 6); da('lang', 'schnell'); ck('„Alle Zahlen im Einzelnen“ opens the sheet, and from there one gets back to what one had chosen', r and not J("GGFERTIGUNG.zustand().an") and J("GGWB.an && !document.querySelector('#ggwb').hidden && GGWB.S.schritt === 'kaufen' && GGWB.S.st === 'schnell'"), json.dumps(r))
     klick('#ggwb [data-wbk="einrichten"]'); steps(2); klick('#ggwb [data-wbst="heute"]'); da('lang', 'heute'); klick('#ggwb [data-wbk="kaufen"]'); steps(3); falt('bauen'); L = []
     for i in range(J("document.querySelectorAll('#ggwb .wb-etappen li').length")): klick(f'#ggwb [data-wbs="{i}"]'); steps(4); L.append(J("({ n: GBAU.state.items.filter(i => i.typ !== 'ding' || !/garten/.test(JSON.stringify(i.o))).length, unter: !BUILD.werkstatt.weg, frei: GARAGE.frei, halle: GBAU.state.items.some(i => i.typ === 'werkschuppen') })"))
     ck('built in seven stages: first the lean-to still stands, then the garage moves, then the hall, at last everything is there', len(L) == 7 and L[0]['unter'] and not L[1]['unter'] and not L[2]['frei'] and L[3]['frei'] and not L[3]['halle'] and L[4]['halle'] and L[6]['n'] > L[4]['n'], json.dumps(L)); foto('bauen.jpg')

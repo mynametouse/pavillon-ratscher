@@ -466,10 +466,28 @@ export const FWERKST = (() => {
     }
     return out;
   }
+  // ---------------------------------------------------------------- warm in winter ----------------------------------------------------------------
+  // V52 (Falko, 27.12.2026: „… luftoffen, wodurch die warme Luft des Werkstattofens verfliegen würde“): tight it is since V51 – and how far does the little stove reach? The room it stands in
+  // loses so many watts for every degree: boards of 20 mm 3.1 W/m²K (1 / (0.17 + 0.02 / 0.13)), the bare sheets of the garage 5.9; with 6 cm of mineral wool or wood fibre 0.5. The air
+  // changes once an hour, insulated half as often (assumed). OFEN: what such a stove gives, 6 kW (assumed)
+  const OFEN = 6000;
+  function waerme(W, st) {
+    W = W_(W);
+    const o = lageVon(W, st).ofen;
+    if (!o) return null;
+    const b = W.bau.find(q => (r => o[0] > r[0] && o[0] < r[1] && o[1] > r[2] && o[1] < r[3])(lege([-q.o.w / 2, q.o.w / 2, -q.o.d / 2, q.o.d / 2], q.m, q.w))), // prettier-ignore
+      [w, d, h, u] = b ? [b.o.w, b.o.d, b.o.h, 3.1] : [4, 4, 2.2, 5.9],
+      m2 = 2 * (w + d) * h + w * d,
+      luft = w * d * h * 0.34,
+      wk = m2 * u + luft,
+      wkD = m2 * 0.5 + luft / 2;
+    // (6 cm between the studs, a foil and thin boards before it: 9 to 14 € a square metre, estimated)
+    return { raum: b ? 'Halle' : 'Garage', m2: round(m2), wk: round(wk), grad: round(OFEN / wk), gradD: round(OFEN / wkD), eur: [round((m2 * 9) / 50) * 50, round((m2 * 14) / 50) * 50] }; // prettier-ignore
+  }
   // ---------------------------------------------------------------- what a goal takes ----------------------------------------------------------------
   function ziel(minuten, bretter, leute = 2) {
     const h = (minuten * bretter) / 60;
     return { stunden: round(h), tage: ceil(h / 8 / max(1, leute) - 1e-9) };
   }
-  return { LISTE, STUFEN, HEUTE, GARAGE, seiten, pfosten, mit, finde: id => BY.get(id) || null, stufe: id => (id === 'eigen' ? EIGEN : SBY.get(id) || STUFEN[0]), geht, lageVon, unterstand, waende, raeume, umriss, durch, maeher, torFeld, plan, sachen, szenen, szenenNamen, moebel, flaechen, ziel, lege }; // prettier-ignore
+  return { LISTE, STUFEN, HEUTE, GARAGE, waerme, seiten, pfosten, mit, finde: id => BY.get(id) || null, stufe: id => (id === 'eigen' ? EIGEN : SBY.get(id) || STUFEN[0]), geht, lageVon, unterstand, waende, raeume, umriss, durch, maeher, torFeld, plan, sachen, szenen, szenenNamen, moebel, flaechen, ziel, lege }; // prettier-ignore
 })();

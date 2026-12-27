@@ -1,7 +1,8 @@
-# natur-v52: ein Werkstattmodus von oben. (Die erste Runde, Lauf 52130944882 vom 27.12.2026, liegt in natur-v52a; hier steht, was den neuen Bereich selbst bedient.)
+# natur-v52: ein Werkstattmodus von oben. (Die erste Runde, Lauf 52130944882 vom 27.12.2026, liegt in natur-v52a. Lauf 52132189198 hat v26_werkzeuge und v27_menue geprüft; seitdem stehen die
+# Maschinen in zwei Hallen anders, und der Bereich merkt sich, was man angesehen hat.)
 natur_werk
 natur_aufbau
 natur_film_werk
 natur_einfuehrung
-v27_menue
-v26_werkzeuge
+natur_vor
+natur_werkstatt

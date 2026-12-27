@@ -7,6 +7,7 @@
 //   GGWKAUF.html(E, o)       o: GGWEIN's and { falt: open folds, werte: Map id → worth, ziel, M, bauen(), vergleich(), spanne }        .naechste(E, o)  what would be worth most now
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FBK } from '../fert/fert_baukasten.js';
+import { FWERKST } from '../fert/fert_werkstatt.js';
 import { GGFSTROM } from './gg_fertigung_strom.js';
 export const GGWKAUF = (() => {
   const { round, max } = Math,
@@ -86,7 +87,7 @@ export const GGWKAUF = (() => {
 <div class="wb-zwei"><button type="button" class="gg-btn" data-wba="film" title="Jeder Handgriff aus der Nähe, vom Leimen bis zum Paket">Aus der Nähe</button><button type="button" class="gg-btn" data-wba="rundgang" title="Eine Minute mit Stimme. Lässt sich als Datei sichern und verschicken">Als kurzer Film</button></div>
 ${S ? `<h5 class="gg-mono">Ihr und die Fräse</h5>${spuren(J)}<p class="wb-unter">${esc(dazu)}</p>` : ''}
 <h5 class="gg-mono">Minuten je Brett</h5>${balken(E)}<p class="wb-unter">Der helle Balken ist heute.</p>
-<dl class="gv-daten"><dt>Am Tag</dt><dd>${zahl(J.proTag)} Bretter<small>${J.klemmt.art === 'mensch' ? 'Mehr schaffen zwei Hände nicht.' : J.klemmt.cnc ? 'Mehr schafft die Fräse nicht.' : `Mehr geht nicht durch: ${esc(J.klemmt.name)}.`}</small></dd><dt>Bis zum Paket</dt><dd>${zahl(J.tage)} Tage<small>Warten: ${esc(warten.join(', '))}.</small></dd></dl>
+<dl class="gv-daten"><dt>Am Tag</dt><dd>${zahl(Math.floor(J.proTag + 1e-9))} Bretter<small>${J.klemmt.art === 'mensch' ? 'Mehr schaffen zwei Hände nicht.' : J.klemmt.cnc ? 'Mehr schafft die Fräse nicht.' : `Mehr geht nicht durch: ${esc(J.klemmt.name)}.`}</small></dd><dt>Bis zum Paket</dt><dd>${zahl(J.tage)} Tage<small>Warten: ${esc(warten.join(', '))}.</small></dd></dl>
 <h5 class="gg-mono">Welches Brett</h5><div class="wb-ziel">${brett}</div><div class="wz-extra">${an('rille', B.rille, 'Saftrille')}${an('schweizer', B.unten === 'schweizer', 'Schweizer Kante')}${an('rauch', B.holz === 'raeucher', 'geräuchert')}${an('gravur', !!B.gravur, 'Gravur')}</div>
 <div class="we-fuss"><button type="button" class="gg-btn sm" data-wba="einzeln" title="Jeder Schritt mit Minuten, Kosten und euren eigenen Zahlen">Alle Zahlen im Einzelnen</button></div>`; // prettier-ignore
   }
@@ -109,6 +110,13 @@ ${S ? `<h5 class="gg-mono">Ihr und die Fräse</h5>${spuren(J)}<p class="wb-unter
     return `${L.length ? `<ul class="wk-l">${L.map(zeile).join('')}<li class="sum"><span>Zusammen</span><b class="wk-p">${o.spanne(K.eur)}</b><i></i></li></ul>` : '<p class="wb-unter">Für diese Haken müsst ihr nichts kaufen.</p>'}
 ${N.length ? `<h5 class="gg-mono">Lohnt sich als Nächstes</h5><ul class="wk-l">${N.map(q => `<li><button type="button" class="wk-n" data-wei="${q.b.id}"><b>${esc(q.b.name)}</b><small>spart ${zahl(q.w.m, q.w.m < 9.5 ? 1 : 0)} min je Brett${q.w.kauf[1] ? `, bezahlt nach ${zahl(max(1, round(q.ab)))}` : ''}</small></button><b class="wk-p">${q.w.kauf[1] ? o.spanne(q.w.kauf) : 'nichts'}</b><button type="button" class="gg-btn sm" data-weum="${q.b.id}">Anhaken</button></li>`).join('')}</ul>` : ''}`; // prettier-ignore
   }
+  // V52: how far the little stove reaches
+  function warm(E) {
+    const w = FWERKST.waerme(E.W, E.st);
+    if (!w) return '';
+    return `<p class="wb-unter">Im Winter macht der kleine Ofen die ${w.raum} rund ${w.grad} Grad wärmer als draußen. Leim bindet erst ab etwa 10 Grad gut ab, bei Frost wird es also knapp. Mit 6 cm Dämmung in Wänden und Dach, ${o0(w.eur)}, reicht derselbe Ofen auch dann, mit viel weniger Holz. Beides geschätzt.</p>`; // prettier-ignore
+  }
+  const o0 = e => `rund ${e[0].toLocaleString('de-DE')} bis ${e[1].toLocaleString('de-DE')} €`;
   function html(E, o) {
     const K = FBK.kauf(E.an, o.hat, o.var),
       D = E.eur,
@@ -120,7 +128,7 @@ ${N.length ? `<h5 class="gg-mono">Lohnt sich als Nächstes</h5><ul class="wk-l">
     const tage = max(1, Math.ceil((E.J.m * ziel) / 60 / 8 / max(1, o.M.leute) - 1e-9));
     return `${o.ziel}<p class="wb-tage"><b>${zahl(tage)}</b> Arbeitstage im Jahr${jahr >= 50 ? `, ${zahl(round(jahr / 50) * 50)} € weniger als wie heute` : ''}</p>
 ${auf('einkauf', 'Einkauf', K.L.length ? o.spanne(K.eur) : 'nichts', () => einkauf(E, o))}
-${auf('halle', 'Halle und Garage', o.spanne(D.alles), () => `<p class="wb-unter">Der kleine Wert mit eigenem Holz und gebraucht gekauft, der große alles neu. Boden, Ofen, Regale, Strom und das Umsetzen der Garage sind drin.</p><ul class="wk-l"><li><span>Halle, Boden, Garage umsetzen</span><b class="wk-p">${o.spanne(D.bau)}</b><i></i></li><li><span>Ofen, Regale, Verteiler</span><b class="wk-p">${o.spanne(D.ein)}</b><i></i></li>${E.dach.length ? E.daecher.filter(a => E.dach.includes(a.id)).map(a => `<li><span>davon ${esc(a.name)}</span><b class="wk-p">${o.spanne(a.eur)}</b><i></i></li>`).join('') : ''}</ul>`)}
+${auf('halle', 'Halle und Garage', o.spanne(D.alles), () => `<p class="wb-unter">Der kleine Wert mit eigenem Holz und gebraucht gekauft, der große alles neu. Boden, Ofen, Regale, Strom und das Umsetzen der Garage sind drin.</p><ul class="wk-l"><li><span>Halle, Boden, Garage umsetzen</span><b class="wk-p">${o.spanne(D.bau)}</b><i></i></li><li><span>Ofen, Regale, Verteiler</span><b class="wk-p">${o.spanne(D.ein)}</b><i></i></li>${E.dach.length ? E.daecher.filter(a => E.dach.includes(a.id)).map(a => `<li><span>davon ${esc(a.name)}</span><b class="wk-p">${o.spanne(a.eur)}</b><i></i></li>`).join('') : ''}</ul>${warm(E)}`)}
 ${auf('bauen', 'So wird gebaut', E.W.alt ? 'in sechs Schritten' : 'in sieben Schritten', o.bauen)}
 ${auf('strom', 'Strom: Benzin oder Sonne', GGFSTROM.wert(E.J), () => `<div class="ff">${GGFSTROM.html(E.J)}</div>`)}
 ${auf('vergleich', 'Alle Ausstattungen im Vergleich', '', o.vergleich)}

@@ -359,9 +359,11 @@ export const GGEINLEKTION = (() => {
       weiter: () => 'Weiter',
       fertig: c => WB().S.vor.length > c.n && !WB().S.baut,
       async tu(H) {
+        // (one that has room to go: a good step, else a small one)
         const O = window.GGWOBEN,
-          id = ['kreis', 'bank', 'ende', 'platten'].find(k => O.daneben(k)),
-          d = id && O.daneben(id);
+          L = [0.7, 0.3].flatMap(von => ['kreis', 'bank', 'ende', 'trommel', 'platten', 'trocken', 'oel', 'gravur', 'schrank'].map(k => [k, von])), // prettier-ignore
+          [id, von] = L.find(q => O.daneben(...q)) || [],
+          d = id && O.daneben(id, von);
         if (!d) return;
         await H.zieh([{ p: O.punkt(id) }, { p: O.punkt(id, d) }], 1.6);
         await H.bis(() => !WB().S.baut, 30);

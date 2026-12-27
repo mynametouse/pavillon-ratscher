@@ -462,7 +462,8 @@ export const GGWB = (() => {
       Object.assign(S, { vor: [], karte: '', zeichnung: false });
       if (GGWOBEN.S.sel) GGWOBEN.waehle('');
     }
-    if (FWERKST.finde(id) && M.zuletzt !== id) ((M.zuletzt = id), merke());
+    if (FWERKST.finde(id) && (M.zuletzt !== id || M.stufe !== st))
+      (Object.assign(M, { zuletzt: id, stufe: st }), merke());
     if (GGANSICHT.vorher) GGANSICHT.vorher(false);
     // (the ticks and the numbers answer at once, the hall a moment later)
     if (S.E && !neu && !S.E.fest) {
@@ -665,7 +666,7 @@ export const GGWB = (() => {
   function zeigeOben() {
     const E = S.E;
     if (S.an && S.baut && !S.film && S.schritt === 'einrichten' && !S.zeichnung && GGWOBEN.warte()) return;
-    if (!(S.an && E && E.Q && !S.film && !S.baut && S.etappe < 0 && S.schritt === 'einrichten' && !S.zeichnung && P.mode !== 'walk')) return void GGWOBEN.weg(); // prettier-ignore
+    if (!(S.an && E && E.Q && !S.film && !S.baut && S.etappe < 0 && S.schritt === 'einrichten' && S.auf && !S.zeichnung && P.mode !== 'walk')) return void GGWOBEN.weg(); // prettier-ignore
     const [m0, m1] = mitteVon(E);
     GGWOBEN.namen(M.namen);
     GGWOBEN.zeige({
@@ -1104,7 +1105,7 @@ ${S.etappe >= 0 ? '<button type="button" class="gg-btn gv-heute" data-wba="ferti
     const L = [...FWERKST.STUFEN.map(s => ({ id: s.id, name: s.name, J: FABLAUF.rechne(aufgabe(stufeWege(s.id))) })), ...(S.st === 'eigen' ? [{ id: 'eigen', name: 'Eigene', J: S.E.J }] : [])], // prettier-ignore
       reihe = (n, f) => `<tr><th>${n}</th>${L.map(q => `<td${q.id === S.st ? ' class="an"' : ''}>${f(q.J)}</td>`).join('')}</tr>`; // prettier-ignore
     return `<table class="wb-tafel"><thead><tr><th></th>${L.map(q => `<th${q.id === S.st ? ' class="an"' : ''}>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>
-${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl(J.kosten.alles) + ' €')}${reihe('Bretter am Tag', J => zahl(J.proTag))}${reihe('Tage im Jahr', J => zahl(FWERKST.ziel(J.m, M.ziel, M.leute).tage))}</tbody></table>
+${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl(J.kosten.alles) + ' €')}${reihe('Bretter am Tag', J => zahl(Math.floor(J.proTag + 1e-9)))}${reihe('Tage im Jahr', J => zahl(FWERKST.ziel(J.m, M.ziel, M.leute).tage))}</tbody></table>
 <p class="wb-unter">Gerechnet für ein Brett ${brett().nenn} cm, mit ${zahl(K.Z.satz)} € je Stunde für eure Zeit. ${zahl(M.ziel)} Bretter im Jahr, ${M.leute === 1 ? 'allein' : M.leute === 2 ? 'zu zweit' : 'zu dritt'}.</p>`; // prettier-ignore
   }
   const zusehen = () => (S.E ? GGWKAUF.zusehen(S.E, { brett: brettWahl(), B: K.Z.B }) : LEER);
@@ -1172,7 +1173,7 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
         .filter(q => ['oben', 'schraeg', 'hof', 'fuss'].includes(q.id))
         .sort((a, c) => ['oben', 'schraeg', 'hof', 'fuss'].indexOf(a.id) - ['oben', 'schraeg', 'hof', 'fuss'].indexOf(c.id))
         .map(q => `<button type="button" class="gg-chip sm${q.id === S.blick ? ' on' : ''}" data-wbb="${q.id}" aria-pressed="${q.id === S.blick}" title="${esc(q.titel || q.name)}">${esc(q.name)}</button>`)
-        .join('')}</span><i></i>${knopf('dach', 'Dach', !S.auf, S.auf ? 'Dach und Wände wieder zeigen' : 'Dach und Wände abnehmen')}${S.auf ? knopf('balken', 'Balken', M.balken, M.balken ? 'Balken über den Köpfen ausblenden' : 'Pfetten und Sparren zeigen') : ''}${S.schritt === 'einrichten' ? knopf('namen', 'Namen', M.namen, 'Namen an den Maschinen') : ''}</div>`; // prettier-ignore
+        .join('')}</span><i></i>${knopf('dach', 'Dach', !S.auf, S.auf ? 'Dach und Wände wieder zeigen' : 'Dach und Wände abnehmen')}${S.auf ? knopf('balken', 'Balken', M.balken, M.balken ? 'Balken über den Köpfen ausblenden' : 'Pfetten und Sparren zeigen') : ''}${S.schritt === 'einrichten' && S.auf ? knopf('namen', 'Namen', M.namen, 'Namen an den Maschinen') : ''}</div>`; // prettier-ignore
     if (h !== LEISTE) LEISTE = e.innerHTML = h;
   }
   let HTML = '';
@@ -1283,7 +1284,7 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
         dach: () => ((S.auf = !S.auf), offen(), render()),
         balken: () => ((M.balken = !M.balken), merke(), offen(), render()),
         namen: () => ((M.namen = !M.namen), merke(), zeigeOben(), render()),
-        einzeln: () => window.GGFERTIGUNG && (inKette(S.E), window.GGFERTIGUNG.zeige(true, S.schritt)),
+        einzeln: () => window.GGFERTIGUNG && (inKette(S.E), (S.wieder = { id: S.id, st: S.st }), window.GGFERTIGUNG.zeige(true, S.schritt)), // prettier-ignore
       }[a];
     if (T) T();
   }
@@ -1351,14 +1352,21 @@ ${reihe('Minuten je Brett', J => zahl(J.m))}${reihe('Kosten je Brett', J => zahl
       if (P.mode === 'top') G.ansicht('vogel', { ganz: true });
       zeigeGrund();
       document.body.dataset.ggwb = '1';
+      // (back from „Alle Zahlen“: as one has left it, also what is not taken over yet)
+      const w = S.wieder;
+      S.wieder = null;
+      if (w && FWERKST.finde(w.id)) {
+        S.schritt = FRUEHER[k] || k || 'einrichten';
+        zeige(w.id, w.st).then(() => schritt(S.schritt));
+      }
       // (what stands there already is what one wants to furnish)
-      if (e) {
+      else if (e) {
         hol(e);
         S.schritt = 'einrichten';
         zeige(e.id, e.st).then(() => k && schritt(k) && stein && karte(stein));
       } else if (k && FRUEHER[k] !== 'halle' && k !== 'halle') {
         S.schritt = FRUEHER[k] || k;
-        zeige(FWERKST.finde(M.zuletzt) ? M.zuletzt : 'lang', M.an ? 'eigen' : 'heute').then(() => schritt(k) && stein && karte(stein)); // prettier-ignore
+        zeige(FWERKST.finde(M.zuletzt) ? M.zuletzt : 'lang', M.stufe === 'eigen' ? (M.an ? 'eigen' : 'heute') : FWERKST.STUFEN.some(s => s.id === M.stufe) ? M.stufe : 'heute').then(() => schritt(k) && stein && karte(stein)); // prettier-ignore
       }
     } else if (k && schritt(k) && stein) karte(stein);
     render();
