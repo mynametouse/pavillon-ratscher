@@ -45,7 +45,7 @@ def sag(titel, zeilen):
     except OSError as e: print('note no notice', e)
 with lib.browser() as b:
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True); pg = ctx.new_page()
-    pg.goto(f'http://localhost:{port}/planer/index.html', wait_until='load'); pg.wait_for_timeout(4000)
+    pg.goto(f'http://localhost:{port}/planer/neu.html', wait_until='load'); pg.wait_for_timeout(4000)
     grund = pg.evaluate("new Promise(ok => { const b = new Image(); b.onload = () => ok(b.naturalWidth + ' px'); b.onerror = () => ok('Fehler'); b.src = PLANER.LUFTBILD.BASIS.url(17, 70263, 42953); setTimeout(() => ok('keine Antwort'), 20000); })")
     suche = pg.evaluate("PLANER.SUCHE.finde('Schloss Sanssouci, Potsdam').then(L => L.slice(0, 2).map(t => t.name + ' (' + t.dazu + ')').join(' | ') || 'nichts', e => 'FEHLT ' + e.grund)")
     E = pg.evaluate('L => Promise.all(L.map(' + JS + '))', [[k, *v] for k, v in ORTE.items()])

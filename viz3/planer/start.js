@@ -279,15 +279,10 @@ function schritt3() {
     teil = WEITER.funde(rolle, karte, S.paket, { fertig: p => ((S.paket = p), zeig(4)), zurueck: () => zeig(2) });
     return;
   }
-  uebersicht(T('Dein Grundstück ist gemerkt'), T('Bald sucht der Planer hier Häuser, Bäume, Hecken und Wege. Daran wird gerade gebaut. Deine Grenze bleibt in diesem Browser gespeichert.')); // prettier-ignore
+  uebersicht(T('Dein Grundstück'), T('Du kannst es jetzt in 3D öffnen, fertige Gärten darauf legen und hindurchgehen. Haus, Bäume und Gelände findet der Planer bald von selbst, daran wird gerade gebaut.')); // prettier-ignore
 }
 function schritt4() {
-  if (WEITER.hinein) {
-    unten.replaceChildren();
-    teil = WEITER.hinein(rolle, karte, S.paket, { zurueck: () => zeig(3) });
-    return;
-  }
-  uebersicht(T('Bald geht es hier hinein'), T('Dann steht dein Garten in 3D vor dir. Daran wird gerade gebaut.'));
+  schritt3();
 }
 function uebersicht(titel, text) {
   const p = S.paket,
@@ -298,10 +293,21 @@ function uebersicht(titel, text) {
     el('dl', { class: 'masse' }, el('div', {}, el('dt', {}, T('Fläche')), el('dd', {}, zahl(f), el('small', {}, ' m²'))), el('div', {}, el('dt', {}, T('Umfang')), el('dd', {}, zahl(GRUND.umfang(p.grenze)), el('small', {}, ' m')))), // prettier-ignore
     el('label', { class: 'namen' }, T('Name'), name),
     el('p', {}, text),
-    el('p', { class: 'spaeter' }, T('So sieht es später in 3D aus:'), ' ', ...BEISPIELE.flatMap(([b, n], i) => [i ? ' · ' : '', el('a', { href: 'garten.html?beispiel=' + b }, n)])) // prettier-ignore
+    el('p', { class: 'spaeter' }, T('Gärten zum Ansehen:'), ' ', ...BEISPIELE.flatMap(([b, n], i) => [i ? ' · ' : '', el('a', { href: 'garten.html?beispiel=' + b }, n)])) // prettier-ignore
   );
+  const auf = el('button', { type: 'button', class: 'haupt', onclick: hinein }, T('In 3D öffnen')),
+    sagt = el('p', { class: 'meldung', hidden: true, role: 'status' });
+  async function hinein() {
+    auf.disabled = true;
+    const w = await WEITER.hinein(p);
+    if (!w) return;
+    auf.disabled = false;
+    sag(sagt, w);
+  }
   unten.replaceChildren(
-    el('button', { type: 'button', class: 'haupt', onclick: speichere }, T('Als Datei speichern')),
+    sagt,
+    auf,
+    el('button', { type: 'button', class: 'neben', onclick: speichere }, T('Als Datei speichern')),
     el('button', { type: 'button', class: 'neben', onclick: () => zeig(2) }, T('Grenze noch einmal ändern'))
   );
 }
