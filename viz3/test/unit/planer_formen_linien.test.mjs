@@ -1,0 +1,79 @@
+// contour lines, the cut through the ground, and what is said about an earthwork (src/grund/formen/formen_linien.js)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FORMENLINIEN as L } from '../../src/grund/formen/formen_linien.js';
+import { FORMENREIN as F } from '../../src/grund/formen/formen_rein.js';
+
+const nah = (a, b, q, was = '') => assert.ok(Math.abs(a - b) <= q, `${was} ${a} statt ${b} (± ${q})`),
+  F64 = { p: [[-3, -2, 1], [3, -2, 1], [3, 2, 1], [-3, 2, 1]], zu: true }, // prettier-ignore
+  hang = (x, y) => 0.2 * y,
+  ding = (o, typ = 'boden-eben') => ({ id: 1, typ, x: 0, y: 0, az: 90, o: { f: F64, ...o } });
+
+test('on an even slope the contour lines run straight across it, as far apart as they should', () => {
+  const Q = L.hoehenlinien(hang, [-10, 10, -10, 10], { schritt: 1, stufe: 0.5 });
+  assert.deepEqual(Q.map(q => q.z).sort((a, b) => a - b), [-1.5, -1, -0.5, 0, 0.5, 1, 1.5]); // prettier-ignore
+  for (const q of Q) {
+    assert.ok(Math.abs(q.P[0][0] - q.P[q.P.length - 1][0]) > 19.9, 'from edge to edge in one piece');
+    for (const [, y] of q.P) nah(y, q.z / 0.2, 1e-6);
+    assert.ok(q.P.length < 4, 'a straight line needs no points in between');
+  }
+});
+test('round a hill they are closed, one inside the other', () => {
+  const Q = L.hoehenlinien((x, y) => 2 - 0.02 * (x * x + y * y), [-9.7, 9.7, -9.7, 9.7], {
+    schritt: 0.5,
+    stufe: 0.5,
+  }).filter(q => q.z > 0.5);
+  assert.equal(Q.length, 2);
+  for (const q of Q) {
+    assert.ok(q.zu);
+    const r = Math.sqrt((2 - q.z) / 0.02);
+    for (const [x, y] of q.P) nah(Math.hypot(x, y), r, 0.05);
+  }
+});
+test('the step between two lines follows how much the land rises: never a jungle, never nothing', () => {
+  for (const [hoch, stufe] of [[0.3, 0.1], [1.2, 0.1], [2.5, 0.25], [6, 0.5], [12, 1], [40, 5]]) assert.equal(L.stufe(hoch), stufe, String(hoch)); // prettier-ignore
+});
+test('every fifth line is a strong one with its height, at a level garden there is none', () => {
+  const Q = L.hoehenlinien(hang, [-10, 10, -10, 10], { schritt: 1, stufe: 0.1 });
+  assert.deepEqual(Q.filter(q => q.haupt).map(q => q.z).sort((a, b) => a - b), [-1.5, -1, -0.5, 0, 0.5, 1, 1.5]); // prettier-ignore
+  assert.equal(L.hoehenlinien(() => 0.03, [-10, 10, -10, 10], { schritt: 1, stufe: 0.1 }).length, 0);
+});
+test('the cut runs down the hill through the middle and shows the land before and after', () => {
+  const K = F.aus([ding({})], hang),
+    S = L.schnitt(K, 0);
+  nah(S.a[0], S.b[0], 0.01, 'straight down the slope');
+  const mitte = S.q.filter(q => Math.abs(q.s - S.lang / 2) < 1.5);
+  assert.ok(mitte.length > 10);
+  for (const q of mitte) nah(q.nach, K.werke[0].z, 0.01);
+  nah(S.q[0].vor, S.q[0].nach, 1e-3, 'it begins where nothing changes');
+  nah(S.q[S.q.length - 1].vor, S.q[S.q.length - 1].nach, 1e-3);
+  assert.ok(Math.max(...S.q.map(q => q.nach - q.vor)) > 0.3 && Math.min(...S.q.map(q => q.nach - q.vor)) < -0.3);
+});
+test('at a wall the cut jumps, it does not lean', () => {
+  const S = L.schnitt(F.aus([ding({ rand: 'mauer' })], hang), 0);
+  let sprung = 0;
+  for (let i = 1; i < S.q.length; i++)
+    if (Math.abs(S.q[i].nach - S.q[i - 1].nach) > 0.3) (nah(S.q[i].s, S.q[i - 1].s, 0.012), sprung++);
+  assert.equal(sprung, 2);
+});
+test('the picture of the cut: earth taken away and put on, both heights in words', () => {
+  const s = L.bild(L.schnitt(F.aus([ding({})], hang), 0), { b: 260 });
+  assert.ok(/^<svg[^>]*viewBox="0 0 260 /.test(s) && s.endsWith('</svg>'));
+  assert.ok(s.includes('class="ab"') && s.includes('class="auf"') && !/NaN|undefined|Infinity/.test(s));
+});
+const saetze = (o, r = {}, typ) => {
+  const K = F.aus([ding(o, typ)], r.hang || hang);
+  return L.hinweise(K, 0, { grenze: r.grenze || [[-50, -50], [50, -50], [50, 50], [-50, 50]], baeume: r.baeume || [], haeuser: r.haeuser || [] }); // prettier-ignore
+};
+test('nothing to say about a small level area in the middle of the garden', () =>
+  assert.deepEqual(saetze({ boesch: 'flach' }), []));
+test('it says when the bank runs over the boundary, when it never ends, when a wall is high', () => {
+  assert.deepEqual(saetze({}, { grenze: [[-50, -2.3], [50, -2.3], [50, 50], [-50, 50]] }).map(q => q.id), ['grenze']); // prettier-ignore
+  assert.deepEqual(saetze({ boesch: 'flach' }, { hang: (x, y) => 0.45 * y }).map(q => q.id), ['endlos']); // prettier-ignore
+  assert.deepEqual(saetze({ rand: 'mauer', stufe: 'oben' }, { hang: (x, y) => 0.45 * y }).map(q => q.id), ['mauer']); // prettier-ignore
+});
+test('it says when roots are dug up or buried, when is dug beside a house', () => {
+  assert.deepEqual(saetze({}, { baeume: [{ x: 0, y: 2, r: 2 }] }).map(q => q.id), ['wurzeln']); // prettier-ignore
+  assert.deepEqual(saetze({}, { baeume: [{ x: 0, y: 12, r: 2 }] }), []);
+  assert.deepEqual(saetze({ stufe: 'unten' }, { haeuser: [[[-3, 2.4], [3, 2.4], [3, 8], [-3, 8]]] }).map(q => q.id), ['haus']); // prettier-ignore
+});
