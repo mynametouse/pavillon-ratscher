@@ -321,15 +321,7 @@ SEITE = {
 }
 # parts of the page the planner does without: the pictures, the film and the panoramas of the other garden
 SEITE_OHNE = ['panel_pano.html', 'panel_film.html', 'panel_gallery.html', 'notes.html']
-WORTE = [
-    ('gbau/gb_ideen*.js', r'm vom Bungalow', 'm vom Haus'),
-    ('gbau/gb_ideen_gaerten.js', r"^    hier: '.*',$", "    hier: '',"),
-    ('gbau/gb_ideen_daten.js', r'Werkhof Klingenholz|Klingenholz-Hof', 'Werkhof'),
-    # what is put right in the garden of today goes with the garden, there is no website to publish it on
-    ('gg/gg_bestand.js', r'Für andere Geräte: den Planstand veröffentlichen\. ', 'Für ein anderes Gerät oder für Freunde: '),
-    ('gg/gg_bestand.js', r'title="Öffnet „Teilen“: Planstand für alle veröffentlichen"', 'title="Den ganzen Garten als Link oder als Datei verschicken"'),
-    ('gg/gg_fertig.js', r'title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben\. ', 'title="'),
-]
+WORTE = []  # naht_worte.py
 LAZY = ['entwurf', 'stauden', 'roboter']
 
 # the packages' own lists, after these and in the order of their names
