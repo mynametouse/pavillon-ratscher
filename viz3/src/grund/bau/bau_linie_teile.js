@@ -3,7 +3,7 @@
 //   .matte .gitter .bretter .weide (N, Z, P, H, k)            welded mesh panels, wrought iron, boards, posts with wires
 //   .ziegel .beton .putz .gabione (N, Z, P, H, k)             walls in level steps on a slope
 //   .schlicht(N, typ, Z, P, H)                                anything seen from far: a few triangles a metre, a picture for the rest
-//   .mauergrund(P, b, hoehe) → (x, y) → z   .erdstreifen(N, P, b, hoehe)   .weg(P)   .jahr(art, day) → { farbe, alpha, da }   .STOFFE
+//   .mauergrund(P, b, hoehe) → (x, y) → z   .erdstreifen(N, P, b, hoehe)   .fuss(N, stoff, P, b, hoehe, { uv, farbe })   .weg(P)   .jahr(art, day) → { farbe, alpha, da }   .STOFFE
 //   Z: as BAULINIE.sorte(d) says (hoehe, breite, art …), P: the line [[x, y, corner?] …], k: a seed
 import { GBLINIE } from '../../gbau/gb_linie.js';
 import { BAUNETZ } from './bau_netz.js';
@@ -58,6 +58,24 @@ export const BAULINTEILE = (() => {
       hint = q[4];
       return quer(q[0], q[1], q[2], q[3]);
     };
+  }
+  // the foot of a cut hedge: its dark body from two hands above the ground down into it, on both sides and round the ends
+  function fuss(N, stoff, P, b, hoehe, { uv, farbe: f }) {
+    const W = weg(P),
+      r = b / 2 - 0.07,
+      n = max(1, ceil(W.G / 0.9)),
+      ort = (i, s) => {
+        const q = W.at(0.06 + ((W.G - 0.12) * i) / n);
+        return [q.x + q.nx * s * r, q.y + q.ny * s * r];
+      },
+      R = [];
+    for (let i = 0; i <= n; i++) R.push(ort(i, -1));
+    for (let i = n; i >= 0; i--) R.push(ort(i, 1));
+    R.forEach((a, i) => {
+      const c = R[(i + 1) % R.length],
+        [za, zc] = [hoehe(...a), hoehe(...c)];
+      N.viereck(stoff, [...a, za - 0.3], [...c, zc - 0.3], [...c, zc + 0.24], [...a, za + 0.24], { uv: [uv, uv, uv, uv], farbe: f }); // prettier-ignore
+    });
   }
   // the bare earth a hedge stands in: a little dome whose edges dip into the ground
   function erdstreifen(N, P, b, hoehe) {
@@ -929,5 +947,5 @@ export const BAULINTEILE = (() => {
       },
     },
   };
-  return { STOFFE, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, heckenkoerper, kistenzaun, erdstreifen, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
+  return { STOFFE, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, heckenkoerper, kistenzaun, erdstreifen, fuss, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
 })();
