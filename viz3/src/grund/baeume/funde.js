@@ -109,6 +109,7 @@ export const FUNDE = (() => {
       sucht = true,
       erste = true, // no search has begun yet
       ausfall = '',
+      kahl = false, // the finder saw trees without leaves on the photo
       durch = false, // the uncertain ones were gone through
       knoepfe = [], // the round buttons beside the chosen thing, as drawn: { was, x, y }
       aus = false;
@@ -588,7 +589,7 @@ export const FUNDE = (() => {
       return [
         h('div', { class: 'gp-fu-titel' }, h('b', {}, unsicher ? T('{was}?', { was: titel(d) }) : titel(d)),
           h('small', {}, unsicher ? T('nicht sicher') + (offen > 1 ? ' · ' + T('{n} offen', { n: offen }) : '') : d.sicher === 1 && d.quelle !== 'hand' ? '✓ ' + T('bestätigt') : '')), // prettier-ignore
-        h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), d.geschaetzt && ' ' + T('Höhe geschätzt.')), // prettier-ignore
+        h('p', { class: 'gp-fu-herkunft' }, T(HER[d.quelle] || 'Aus den Karten.'), d.geschaetzt && ' ' + T('Höhe geschätzt.'), d.typ === 'haus' && d.quelle === 'basemap' && !d.geaendert && ' ' + T('Das echte Dach kommt beim Öffnen in 3D dazu.')), // prettier-ignore
         ...Z1,
         h('div', { class: 'gp-fu-r' },
           d.sicher !== 1 && knopf('ja', T('Stimmt'), 'ja', () => entscheide('ja'), '⏎'),
@@ -619,11 +620,10 @@ export const FUNDE = (() => {
     // when the photo was taken: what came later is not on it, and before May a broadleaved tree has no leaves to be seen by
     const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']; // prettier-ignore
     function stand() {
-      const [, jahr, mon] = /^(\d{4})(?:-(\d\d))?/.exec(String((bild && bild.stand) || '')) || [];
-      if (!jahr) return null;
-      const wann = mon ? `${T(MONATE[mon - 1])}\u00a0${jahr}` : jahr,
-        kahl = mon && (+mon < 5 || +mon > 10);
-      return h('p', { class: 'gp-fu-herkunft' }, kahl ? T('Luftbild vom {wann}: Laubbäume sind da kahl, schau genau hin.', { wann }) : T('Luftbild vom {wann}. Was danach kam, fehlt darauf.', { wann })); // prettier-ignore
+      const [, jahr, mon] = /^(\d{4})(?:-(\d\d))?/.exec(String((bild && bild.stand) || '')) || [],
+        wann = mon ? `${T(MONATE[mon - 1])}\u00a0${jahr}` : jahr;
+      if (!jahr && !kahl) return null;
+      return h('p', { class: 'gp-fu-herkunft' }, !jahr ? T('Auf dem Luftbild sind die Laubbäume kahl, schau genau hin.') : kahl ? T('Luftbild vom {wann}: Laubbäume sind da kahl, schau genau hin.', { wann }) : T('Luftbild vom {wann}. Was danach kam, fehlt darauf.', { wann })); // prettier-ignore
     }
     function neu() {
       if (aus) return;
@@ -976,6 +976,7 @@ export const FUNDE = (() => {
           D = await (o.finde || BAEUME.finde)(bild, { infrarot: cir, monat: o.monat || monat(bild.stand), grenze: G, haeuser }); // prettier-ignore
         if (aus) return;
         Z.finde(D);
+        kahl = !!(D && D.kahl);
         const q = bild.quelle;
         if (q)
           quelle = typeof q === 'object' ? { ...q, was: q.was || 'Luftbild' } : { was: 'Luftbild', von: String(q) };

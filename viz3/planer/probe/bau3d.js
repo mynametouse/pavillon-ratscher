@@ -16,13 +16,13 @@ const Q = new URLSearchParams(location.search),
   NAMEN = { eben: T('Ebenes Land'), hang: T('Am Hang'), 'l-form': T('Um die Ecke') },
   // squares and palace gardens: nobody's home
   ORTE = {
-    muster: [T('Erfundener Ort'), 52.4042, 13.0385],
-    weimar: ['Weimar, Markt', 50.9794, 11.3298],
-    quedlinburg: ['Quedlinburg, Markt', 51.7893, 11.1425],
-    goslar: ['Goslar, Marktplatz', 51.9061, 10.4291],
-    schwerin: ['Schwerin, Schlossgarten', 53.6228, 11.4192],
-    bruehl: ['Brühl, Schlosspark', 50.8277, 6.9087],
-    muenchen: ['München, Hofgarten', 48.1431, 11.5797],
+    muster: [T('Erfundener Ort'), 52.4042, 13.0385, 'BB'],
+    weimar: ['Weimar, Markt', 50.9794, 11.3298, 'TH'],
+    quedlinburg: ['Quedlinburg, Markt', 51.7893, 11.1425, 'ST'],
+    goslar: ['Goslar, Marktplatz', 51.9061, 10.4291, 'NI'],
+    schwerin: ['Schwerin, Schlossgarten', 53.6228, 11.4192, 'MV'],
+    bruehl: ['Brühl, Schlosspark', 50.8277, 6.9087, 'NW'],
+    muenchen: ['München, Hofgarten', 48.1431, 11.5797, 'BY'],
   },
   LICHTER = { tag: T('Tag'), abendsonne: T('Abendsonne'), daemmerung: T('Dämmerung'), nacht: T('Nacht') };
 const wo = document.body.appendChild(document.createElement('div'));
@@ -41,11 +41,11 @@ const nur = Q.get('nur') && Q.get('nur').split(',');
 
 // the packet of a public place, from the open services (or from the made-up place, which answers like them)
 async function hole(k) {
-  const [name, lat, lon] = ORTE[k],
+  const [name, lat, lon, bundesland] = ORTE[k],
     m = k === 'muster' && MUSTER.ort({ lat, lon }),
     grenze = m ? m.grenze : [[-17, -27], [16, -29], [18.5, 24], [-14, 26]], // prettier-ignore
-    ort = { lat, lon, land: 'DE' },
-    r = await DATEN.hole({ ort, grenze }, { radius: 120, meldung: (t, a) => (sagt.textContent = t ? `${T(t)} ${Math.round(a * 100)} %` : ''), ...(m ? { holen: m.holen } : {}) }); // prettier-ignore
+    ort = { lat, lon, land: 'DE', bundesland },
+    r = await DATEN.hole({ ort, grenze }, { radius: 120, daecher: true, meldung: (t, a) => (sagt.textContent = t ? `${T(t)} ${Math.round(a * 100)} %` : ''), ...(m ? { holen: m.holen } : {}) }); // prettier-ignore
   sagt.textContent = r.hinweise.join(' ');
   return GRUND.lies(DATEN.paket({ id: 'probe', name, ort, grenze }, r));
 }

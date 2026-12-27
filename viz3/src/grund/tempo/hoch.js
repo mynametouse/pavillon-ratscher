@@ -1,0 +1,121 @@
+// ===================== tempo: what comes after the first picture, and how it goes up to the graphics card (NACHHER, HOCH) =====================
+//   NACHHER.dann(f)      f runs when no file is waited for any more (from then on the network is free: the page makes its shader programs)
+//   HOCH.nimm(texture, image, dann)      a photo is there. Before the first picture a colour is simply put in; later – and relief and shine always – it waits its turn: if
+//        something in sight wears it, it is unpacked beside the page and goes up by itself, one a frame, so nobody notices; if not, it goes up when it is first drawn
+//   HOCH.getragen() → Set(textures)      worn by what the scene shows; IMMER: those only a shader knows (a uniform), seen all the time
+//   HOCH.schichten(files, size) → Promise(texture)      photos of one size as the layers of one array, unpacked beside the page and sent up one a frame
+import * as THREE from 'three';
+import { R, scene } from '../../core/head.js';
+import { LADEBILDER } from '../../boot/laden_bilder.js';
+import { LADETAKT } from '../../boot/laden_takt.js';
+import { FEIN } from './fein.js';
+export const NACHHER = { los: false, L: [] };
+NACHHER.dann = f => (NACHHER.los ? f() : NACHHER.L.push(f));
+NACHHER.jetzt = () => {
+  NACHHER.los = true;
+  for (const f of NACHHER.L.splice(0)) f();
+};
+export const HOCH = (() => {
+  const S = { n: 0, wartet: 0 },
+    W = [],
+    IMMER = new Set(),
+    KARTEN = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap', 'alphaMap', 'bumpMap'];
+  let laeuft = false;
+  function getragen() {
+    const L = new Set(IMMER);
+    scene.traverseVisible(o => {
+      if (o.material)
+        for (const m of Array.isArray(o.material) ? o.material : [o.material])
+          for (const k of KARTEN) if (m && m[k]) L.add(m[k]);
+    });
+    return L;
+  }
+  const hinein = (t, im, dann) => {
+    if (FEIN.wartet(t)) FEIN.da(t, im);
+    else {
+      t.image = im;
+      t.needsUpdate = true;
+    }
+    dann();
+  };
+  function nimm(t, im, dann = () => {}) {
+    if (!window.PAV_LOADED && !FEIN.wartet(t)) return void hinein(t, im, dann);
+    W.push([t, im, dann]);
+    S.wartet = W.length;
+    if (!laeuft) los();
+  }
+  async function los() {
+    laeuft = true;
+    while (!window.PAV_LOADED) await LADETAKT.warte(60);
+    let G = null,
+      bis = 0;
+    while (W.length) {
+      const [t, im, dann] = W.shift();
+      if (performance.now() > bis) {
+        G = getragen();
+        bis = performance.now() + 500;
+      }
+      const L = [...G].filter(q => q.source === t.source);
+      if (!L.length) hinein(t, im, dann);
+      else {
+        const x = { image: im, source: { data: im }, flipY: t.flipY, premultiplyAlpha: t.premultiplyAlpha };
+        try {
+          await LADEBILDER.reihe([x])(0, () => {
+            hinein(t, im, dann);
+            t.source.data = x.source.data; // (unpacked)
+            try {
+              for (const q of L) R.initTexture(q);
+            } finally {
+              t.source.data = im;
+            }
+            S.n++;
+          });
+        } catch (e) {
+          console.warn('HOCH', e);
+        }
+        await LADETAKT.bild();
+      }
+      S.wartet = W.length;
+    }
+    laeuft = false;
+  }
+  async function schichten(files, n) {
+    const gl = R.getContext(),
+      A = gl.TEXTURE_2D_ARRAY,
+      holen = files.map(f =>
+        (f ? fetch(f).then(r => (r.ok ? r.blob() : null)) : Promise.resolve(null)).catch(() => null)
+      ),
+      t = new THREE.DataArrayTexture(null, n, n, files.length);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy());
+    t.source.dataReady = false; // (its place on the card only: the layers follow here)
+    t.needsUpdate = true;
+    await Promise.all(holen);
+    while (!window.PAV_LOADED) await LADETAKT.warte(60);
+    R.initTexture(t);
+    const auf = () => R.state.bindTexture(A, R.properties.get(t).__webglTexture);
+    for (const [i, h] of holen.entries()) {
+      const b = await h,
+        bm = b && (await createImageBitmap(b, { resizeWidth: n, resizeHeight: n, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => null)); // prettier-ignore
+      auf();
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      // (a photo that is missing: a grey, which the shaders take for „no detail“)
+      gl.texSubImage3D(A, 0, 0, 0, i, n, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, bm || new Uint8Array(n * n * 4).fill(128));
+      if (bm) bm.close();
+      S.n++;
+      await LADETAKT.bild();
+    }
+    auf();
+    gl.generateMipmap(A);
+    R.state.unbindTexture();
+    return t;
+  }
+  return { S, IMMER, getragen, nimm, schichten };
+})();
+window.HOCH = HOCH;

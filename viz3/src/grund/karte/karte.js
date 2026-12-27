@@ -432,6 +432,7 @@ export const KARTE = (() => {
         ruhe = W.setTimeout(() => {
           if (tot) return;
           fuss();
+          wannWar();
           sag('ruht', ort());
           neu();
         }, 220);
@@ -691,6 +692,12 @@ export const KARTE = (() => {
         a.rel = 'noopener';
         a.textContent = q.text;
       });
+    }
+    // near enough to see a single property: when was this photo taken?
+    function wannWar() {
+      const o = ort(),
+        [land] = modus === 'luftbild' && o.zoom >= 17 ? LAND.bei(o.lon, o.lat, 0.5) : [];
+      if (land && !LUFTBILD.quelle(land, o).stand) LUFTBILD.tag(land, o).then(d => d && !tot && fuss());
     }
     function quelle(name, L) {
       if (L && L.length) extra.set(name, L);

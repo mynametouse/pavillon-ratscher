@@ -5,4 +5,6 @@ planer_karte
 planer_karte_3d:foto
 planer_karte_3d:ohne
 planer_karte_3d:haus
+planer_karte_3d:anders
+planer_karte_3d:gross
 planer_karte_dienste

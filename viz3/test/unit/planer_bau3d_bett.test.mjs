@@ -6,6 +6,7 @@ import { GRUND } from '../../src/grund/grund_schema.js';
 import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
 import { BAUBETT } from '../../src/grund/bau/bau_bett.js';
 import { BAUBODEN } from '../../src/grund/bau/bau_boden.js';
+import { GBFORM } from '../../src/gbau/gb_form.js';
 
 const schief = (x, y) => 0.05 * x + 0.02 * y,
   bach = { id: 'b', typ: 'wasser', art: 'bach', linie: [[-25, -8], [-6, -5], [4, 3], [25, 6]], breite: 1.6 }, // prettier-ignore
@@ -123,4 +124,54 @@ test('the examples stay light', () => {
     assert.ok(N.ix.length / 3 < 110000, b + ': ' + N.ix.length / 3);
     assert.ok(ms < 900, b + ': ' + ms);
   }
+});
+
+const rund = (r, n = 40) => Array.from({ length: n }, (_, i) => [r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n)]), // prettier-ignore
+  inhalt = P => Math.abs(P.reduce((s, p, i) => s + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0) / 2); // prettier-ignore
+
+test('a pond the border cuts lies twice in the packet and is one water: its bank runs round the whole, none across', () => {
+  const ganz = { typ: 'wasser', art: 'teich', umriss: rund(6) },
+    stueck = { id: 's', typ: 'wasser', art: 'teich', umriss: rund(6).filter(p => p[0] <= 0) },
+    fern = { typ: 'wasser', art: 'teich', umriss: rund(4).map(p => [p[0] + 40, p[1]]) },
+    P = { ...paket(stueck, teich, weg), umgebung: { wasser: [fern, ganz] } },
+    E = BAUBODEN.ganz(P);
+  assert.deepEqual(
+    E.bestand.map(d => d.id),
+    ['s', 't', 'w']
+  );
+  assert.deepEqual(E.bestand[0].umriss, ganz.umriss);
+  assert.deepEqual(E.umgebung.wasser, [fern]);
+  assert.equal(E.bestand[1], teich);
+  assert.equal(P.bestand[0], stueck, 'the packet itself stays as it is');
+  // two pieces of one water: the second is part of the first
+  const zwei = BAUBODEN.ganz({
+    ...P,
+    bestand: [stueck, { ...stueck, id: 's2', umriss: rund(6).filter(p => p[0] > 2) }],
+  });
+  assert.deepEqual(
+    zwei.bestand.map(d => d.id),
+    ['s']
+  );
+  const nichts = paket(stueck, weg);
+  assert.equal(BAUBODEN.ganz(nichts), nichts);
+});
+
+test('a basin is cut out of the land along its walls, and only there', () => {
+  const becken = { id: 'p', typ: 'wasser', art: 'becken', umriss: [[-9, 3], [-2, 5], [-4, 11], [-10, 9]] }, // prettier-ignore
+    G = land(),
+    N = BAUBETT.netz(G, paket(becken, bach)),
+    p = i => [N.pos[i * 3], N.pos[i * 3 + 1], N.pos[i * 3 + 2]];
+  assert.equal(BAUBETT.nass(paket(becken)), false, 'no bed');
+  assert.equal(BAUBETT.da(paket(becken)), true, 'but water');
+  let summe = 0;
+  for (let i = 0; i < N.ix.length; i += 3) {
+    const T = [0, 1, 2].map(k => p(N.ix[i + k])),
+      m = [0, 1].map(k => (T[0][k] + T[1][k] + T[2][k]) / 3);
+    summe += inhalt(T);
+    assert.ok(GBFORM.abstand(becken.umriss, ...m) < 1e-6, `land inside the basin at ${m}`);
+    for (const q of T) if (Math.hypot(q[0] + 6, q[1] - 7) < 5.5) assert.ok(Math.abs(q[2] - schief(q[0], q[1])) < 1e-5);
+  }
+  assert.ok(Math.abs(summe - (3600 - inhalt(becken.umriss))) < 0.01, `${summe}`);
+  assert.ok(N.nor.every(Number.isFinite) && N.uv.every(v => v >= 0 && v <= 1) && N.nor.length === N.pos.length);
+  assert.equal(N.hoehe(-6, 7), G.hoehe(-6, 7), 'nobody falls into it');
 });

@@ -400,6 +400,26 @@ export const BAUBODEN = (() => {
     return { P, wl: min(...R) - (d.art === 'becken' ? 0.12 : 0.14) };
   }
   const steil = d => d.art === 'becken';
+  // A pond the border cuts lies twice in the packet: what of it is on the property in bestand, its whole outline in umgebung. It is one water with one level, and the border is no
+  // bank: the piece takes the whole outline (of two pieces the first), round about it is left out.
+  function ganz(paket) {
+    const B = paket.bestand || [],
+      U = paket.umgebung || {},
+      fern = [],
+      statt = new Map();
+    for (const w of U.wasser || []) {
+      const L = w.umriss ? B.filter(d => d.typ === 'wasser' && d.umriss && !statt.has(d) && d.umriss.every(p => GBFORM.abstand(w.umriss, p[0], p[1]) > -0.3)) : []; // prettier-ignore
+      L.forEach((d, i) => statt.set(d, i ? null : { ...d, umriss: w.umriss }));
+      if (!L.length) fern.push(w);
+    }
+    if (!statt.size) return paket;
+    return { ...paket, bestand: B.map(d => (statt.has(d) ? statt.get(d) : d)).filter(Boolean), umgebung: { ...U, wasser: fern } }; // prettier-ignore
+  }
+  // the basins of a packet as convex pieces: they have walls of their own, their hole is cut out of the land
+  const becken = paket =>
+    [...(paket.bestand || []).filter(q => q.typ === 'wasser'), ...((paket.umgebung || {}).wasser || [])]
+      .filter(d => !d.linie && d.umriss && steil(d))
+      .flatMap(d => dreiecke(ccw(BAUZUG.rein(d.umriss, true))));
   // what is cut out of the land: convex outlines
   function loecher(paket, G) {
     const R = [],
@@ -560,14 +580,18 @@ export const BAUBODEN = (() => {
       N.vieleck('wasser', I.map(p => [...p, wl]), { farbe: [1, 1, 1] }); // prettier-ignore
     } else N.vieleck('wasser', P.map(p => [...p, wl]), { farbe: steil(d) ? [0.55, 0.2, 1] : [1, 1, 1] }); // prettier-ignore
     if (eng && !steil(d)) {
-      const L = [],
+      // (of a lake only the bank near the property)
+      const B = H.paket && H.paket.grenze,
+        nah = p => !B || GBFORM.abstand(B, p[0], p[1]) > -12,
+        L = [],
         ort = (x, y, p, t) => [x, y, (H.bett === 'fremd' ? teichhoehe(G.hoch(x, y), GBFORM.abstand(P, x, y), wl) : G.hoch(p[0], p[1])) - t]; // prettier-ignore
       D.forEach((p, i) => {
-        if (rnd(i, 86) < 0.75) L.push(ort(p[0] + 0.2 * (rnd(i, 87) - 0.5), p[1] + 0.2 * (rnd(i, 88) - 0.5), p, 0.03));
+        if (nah(p) && rnd(i, 86) < 0.75)
+          L.push(ort(p[0] + 0.2 * (rnd(i, 87) - 0.5), p[1] + 0.2 * (rnd(i, 88) - 0.5), p, 0.03));
       });
       BODENGRUEN.ufer(N, L);
       D.forEach((p, i) => {
-        for (let k = 0; k < 3; k++) stein(N, ort(p[0] + 0.5 * (rnd(i * 3 + k, 89) - 0.5), p[1] + 0.5 * (rnd(i * 3 + k, 90) - 0.5), p, 0.04), 0.07 + 0.13 * rnd(i * 3 + k, 91), i * 3 + k); // prettier-ignore
+        for (let k = 0; k < 3 && nah(p); k++) stein(N, ort(p[0] + 0.5 * (rnd(i * 3 + k, 89) - 0.5), p[1] + 0.5 * (rnd(i * 3 + k, 90) - 0.5), p, 0.04), 0.07 + 0.13 * rnd(i * 3 + k, 91), i * 3 + k); // prettier-ignore
       });
     }
     if (steil(d) && !H.fern) {
@@ -676,8 +700,9 @@ export const BAUBODEN = (() => {
   }
 
   // ---------------- the land ----------------
-  function gelaende(paket, H) {
+  function gelaende(paket0, H) {
     const N = BAUNETZ.neu(),
+      paket = ganz(paket0),
       G = BAUGITTER.neu(paket, H.hoehe),
       t = N.teil('wiese'),
       nx = G.nx,
@@ -826,7 +851,7 @@ export const BAUBODEN = (() => {
   }
   // the height with the beds, for whoever stands in the water
   function hoehe(paket, h) {
-    const { L, T } = laeufe(paket, h);
+    const { L, T } = laeufe(ganz(paket), h);
     return (x, y) => {
       const z = h(x, y);
       for (const Z of L)
@@ -847,5 +872,5 @@ export const BAUBODEN = (() => {
       return z;
     };
   }
-  return { netz, gelaende, hoehe, laeufe, bachhoehe, teichhoehe, gitter: BAUGITTER.neu, STOFFE, LAGE };
+  return { netz, gelaende, hoehe, ganz, becken, laeufe, bachhoehe, teichhoehe, gitter: BAUGITTER.neu, STOFFE, LAGE };
 })();

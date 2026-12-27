@@ -1,0 +1,40 @@
+# Paket H: flüssig auf einem Büro-Laptop
+
+Ordner `viz3/src/grund/tempo/`, Änderungen am Programm in `viz3/planer/naht_tempo.py`. Tests: `viz3/test/planer_tempo.py` (Grenzen je Garten: `hang` und das erfundene Dorf `dorf`), `viz3/test/unit/planer_tempo_*.test.mjs`.
+
+## Messen
+
+```sh
+bash viz3/planer/bauen.sh viz3/dist/planer
+bash tools/browser_lock.sh python3 tools/planer/tempo.py hang dorf --aus out/planer_tempo/jetzt.json      # eine halbe Minute je Garten
+bash tools/browser_lock.sh python3 tools/planer/tempo.py hang --gegen out/planer_tempo/jetzt.json         # danach: vorher → jetzt
+#  --programme  Programme und Bilder auf der Karte mit Namen      --bilder ordner --nurbilder  dieselben Orte gezeichnet      --dist ordner  ein anderer Bau
+```
+
+Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Rechenzeit je Modul. Gezeichnet wird dabei nichts, die Karte gibt sich als die des Laptops aus. „waits for“ sind die MB, auf die das erste Bild wartet.
+
+## Was gilt
+
+- **Ein Foto, ein Programm.** Zahlen eines Stoffs (Mittel, Kraft, Buntheit) sind Uniforms, nie Text im Shader: `FOTO.kleide(m, …)` für alles mit Foto, `FOTO.abend(m, u, art)` für Glas und Zimmer. Jedes eigene Programm kostet auf Windows rund 450 ms.
+- **Vor dem ersten Bild nur Farben.** Relief und Glanz sind bis dahin ein neutraler Punkt (`FEIN`), Bodenfotos, Blüten und Beetbilder kommen, wenn das Netz frei ist: `NACHHER.dann(f)`.
+- **Was später kommt, ruckelt nicht.** `HOCH.nimm(textur, bild)` packt neben der Seite aus und schickt ein Bild je Einzelbild hoch, und nur, was gerade jemand trägt. Bilder, die nur ein Shader kennt, in `HOCH.IMMER`.
+- **Bäume wachsen erst, wenn einer im Garten steht** (`BAUMSPAET`): wer nur durch alle Arten in `TREES` geht, fragt vorher `K.spaeter`.
+- **Große Leinwände:** ein Weichzeichner arbeitet auf dem ganzen Bogen, darum `BODENMALEN.nah(g, punkte, rand)` davor; Körnung als Kachel, nicht als hunderttausend Flecken.
+- Neuer Stoff im Haus: `texUse(datei, farbe, kachel, dreh, true)` (letztes Wort: darf warten), nicht `TXL.load`.
+
+## Fallen
+
+- three behält die erste Größe einer Textur: vor dem Tausch `dispose()`, für alle Kopien (`FEIN.da`). Gleiche Quelle mit anderer Anisotropie liegt zweimal auf der Karte.
+- Farben bekommen keinen Platzhalter: der Code fragt an mehreren Stellen `map.image`, ob das Foto da ist.
+- `FARBBUENDEL` legt nur Stoffe ohne eigenes Programm zusammen; Lack und Zink deshalb nicht umbauen.
+
+## Stand 27.12.2026 (Hang)
+
+| | vorher | jetzt |
+|---|---|---|
+| MB, auf die das erste Bild wartet | 23,5 | 10,8 |
+| Programme beim ersten Bild (Weimar, 108 Häuser) | 51 | 41 |
+| Rechenzeit der Module (dieser Rechner) | 1,7 s | 1,1 s |
+| Aufrufe / Dreiecke aus der Luft | 40 / 0,22 Mio. | gleich |
+
+Offen: große Programmteile erst bei Bedarf (`garten.js` ist mit 4,2 MB der größte Brocken), kleineres Himmelslicht (1,5 MB).

@@ -36,7 +36,7 @@ Ein Macher ist eine reine Funktion `netz(ding, H) → Sack | null`; `H = { hoehe
 | `bau_linie.js`, `bau_linie_teile.js` | rein: Hecken, Zäune, Mauern (aus `gbau/gb_linie*.js`), Blatt für Blatt |
 | `bau_luecke.js` BAULUECKE | rein: wo eine Linie offen bleibt (Weg, Bach, Haus, Tor) |
 | `bau_boden*.js` BAUBODEN | rein: Gelände, Wege, Wasser, Flächen, Beete, Uferpflanzen |
-| `bau_bett.js` BAUBETT | rein: Betten von Bach und Teich in einem Gelände, das jemand anders zeichnet (`GELAENDEREIN.netz` → dasselbe Netz mit feinen Feldern am Wasser) |
+| `bau_bett.js` BAUBETT | rein: Betten von Bach und Teich in einem Gelände, das jemand anders zeichnet (`GELAENDEREIN.netz` → dasselbe Netz mit feinen Feldern am Wasser); Becken schneidet es als Loch heraus |
 | `bau_baum*.js` BAUBAUM | Bäume und Sträucher aus dem Baum-Baukasten des heutigen Planers |
 | `bau_stoff.js`, `*_stoff.js` | Stoffname → Material (jeder Macher bringt seine Tafel `STOFFE` mit) |
 | `bau_buehne.js` BUEHNE | Himmel, Sonne, Bildlicht, Kamera für die Probe-Seite |
@@ -44,7 +44,8 @@ Ein Macher ist eine reine Funktion `netz(ding, H) → Sack | null`; `H = { hoehe
 ## Was echt ist und was geschätzt
 
 Echt: Umriss, Traufe, First, Dachform, Dachflächen, Innenhöfe, Zweck – aus den Daten (`docs/planer/daten.md`). Geschätzt, aber bei jedem Aufruf gleich: Fenster, Türen, Farben,
-Dachüberstand, Schornstein, Rinne. Fehlt die Dachform, steht `geschaetzt` in den `userData`.
+Dachüberstand, Schornstein, Rinne. Fehlt die Dachform, steht `geschaetzt` in den `userData`. Die Wahl folgt der Gegend (`BAULOOK.land(ort)`: Bundesland, in NI, NW und BY auch
+der Landesteil) und der Dichte: Wo Häuser wie in einer Altstadt stehen (`BAUHAUS.stadt`, über ein Viertel überbaut), sind sie meist alt, und „Gewerbe“ sind Häuser mit Schaufenstern.
 
 ## Zahlen (Probe-Seite, 27.12.2026)
 
@@ -63,11 +64,14 @@ Alle drei Beispiele unter 150 Zeichenaufrufen und 400 000 Dreiecken; ein Haus de
 - **`garden/trees.js`** lässt sich nicht einbinden (es pflanzt den anderen Garten); `eztree/textures.js` liest seinen Pfad nur einmal.
 - **Bäume** sind `InstancedMesh`, auch ein einzelner; geteilte Formen tragen `userData.geteilt` und werden von `weg()` nicht gelöscht.
 - **Trockenmauern** mit genau einer Öffnung bekommen sie vom Mauer-Macher selbst: Kurze Stücke haben feinere Steine und kosten mehr Dreiecke.
+- **Ferne Fenster** flimmern, wenn Scheibe und Wand näher liegen als ein Tiefenschritt (z² / (near · 2²⁴): 2,4 cm auf 200 m): `VORN(n)` in `bau_wand_stoff.js` zieht sie vor.
+- **Wasser an der Grenze** steht zweimal im Paket (Stück in `bestand`, ganzer Umriss in `umgebung`): `BAUBODEN.ganz(paket)` macht ein Wasser daraus, sonst liegt ein Ufer quer darin.
 - **Nach einer Änderung** an Weg oder Wasser: `paket.bestand` ändern, `neu(id, d)`, dann das Gelände neu (die Öffnungen und das Bett hängen daran).
 
 ## Fehlt
 
-Tore in den Öffnungen, Brücken über Flüsse, Gauben ohne echte Dachflächen, Wände aus echten Fassadendaten.
+Tore in den Öffnungen, Brücken über Flüsse, Gauben ohne echte Dachflächen, Wände aus echten Fassadendaten. Springt ein echtes Dach
+an der Traufe, kann die Wand daneben darüber ragen (Dianatempel im Hofgarten München).
 
 ## Testen
 
@@ -75,3 +79,6 @@ Tore in den Öffnungen, Brücken über Flüsse, Gauben ohne echte Dachflächen, 
 node --no-warnings --test viz3/test/unit/planer_bau3d*.test.mjs
 bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_bau3d
 ```
+
+Echte Orte: `viz3/extra/planer-bau3d/tests.txt` nennt sie (`planer_bau3d_netz:goslar+,weimar`). Der Lauf auf GitHub lädt sie, prüft jedes Haus und schreibt das Ergebnis als Notiz an den
+Lauf; mit `+` legt er das Paket gepackt dazu (`python3 viz3/test/planer_bau3d_netz.py aus <notizen.json>` packt es aus). In den großen Planer kommt alles über `viz3/planer/naht_bau3d.py`.

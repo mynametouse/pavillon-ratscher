@@ -1,7 +1,7 @@
 // ===================== bau3d: what lies on a roof (BAUHAUT, pure) =====================
 // Puts the faces of a roof (bau_dach.js) into a bag of triangles: tiles, underside, boards, gutters and downpipes, ridge, hips, valleys, chimney, roof windows, parapet.
 //   BAUHAUT.male(N, D, haus, look, { z0, fein, boden(x, y) })
-// What nobody measured (chimney, roof windows, solar panels, where the downpipes run) follows from look.saat and is always the same for the same house.
+// What nobody measured (chimney, roof windows, where the downpipes run) follows from look.saat and is always the same for the same house.
 import { BAUNETZ } from './bau_netz.js';
 export const BAUHAUT = (() => {
   const { abs, min, max, hypot, sin, cos, floor, ceil, round, exp, PI } = Math,
@@ -588,7 +588,7 @@ export const BAUHAUT = (() => {
     }
   }
 
-  // ---------------- windows in the roof, now and then solar panels ----------------
+  // ---------------- windows in the roof, solar panels ----------------
   function fenster(N, D, L, z0, W, belegt) {
     const wohnen = !/scheune|kirche|gewerbe|halle|turm|garage|schuppen/.test(String(L.art));
     const F = D.flaechen
@@ -618,8 +618,9 @@ export const BAUHAUT = (() => {
       return { n, U, V, u0: min(...u), u1: max(...u), v0: min(...v), v1: max(...v), c: punkt(f.P[0], n) };
     };
     const an = (Q, u, v) => plus(plus(mal(Q.U, u), Q.V, v), Q.n, Q.c);
-    // solar panels on the side that sees the sun, on one house in nine
-    if (W() < 0.11) {
+    // solar panels on the side that sees the sun – nobody guesses them: they stand on a roof when the packet says so
+    W(); // (a fixed row of chance: the windows stay where they were)
+    if (L.solar) {
       const f = F.find(g => g.e[1] > 0.3 * g.m) || null; // it falls to the south
       if (f) {
         const Q = lage(f),

@@ -63,7 +63,11 @@ export const LUFTWELT = (() => {
     if (!A.length)
       return neu(false, erfunden ? T('Dieser Garten ist erfunden, darum gibt es kein Luftbild von ihm.') : T('Luftbilder gibt es bisher nur für Deutschland.')); // prettier-ignore
     neu(false, T('Das Luftbild wird geholt …'));
-    if (await LUFTBILD.reihum(wo, {}, q => versuch(el, q))) return neu(true, '');
+    if (await LUFTBILD.reihum(wo, {}, q => versuch(el, q))) {
+      neu(true, '');
+      if (await LUFTBILD.tag(U.land, P.ort)) neu(true, ''); // (the bar says when it was taken)
+      return;
+    }
     neu(false, T('Das Luftbild {in} antwortet gerade nicht.', { in: LAND.IN[A[0].land] }), true);
   }
   // (BUILD: grund/welt/haeuser.js – a house may have been put right, moved or taken away)
@@ -78,8 +82,8 @@ export const LUFTWELT = (() => {
         (U.nochmal ? `<button type="button" class="gg-btn sm" data-luft="nochmal">${T('Noch einmal')}</button>` : '')
       : `<label class="gg-luft-regler"><span>${T('Modell')}</span><input type="range" min="0" max="100" step="5" value="${mix}" data-luft-mix aria-label="${T('Wie stark das Luftbild zu sehen ist')}"><span>${T('Foto')}</span></label>`; // prettier-ignore
   function quellzeile() {
-    const q = U.url && LUFTBILD.quelle(U.land);
-    return q ? `<small><a href="${esc(q.link)}" target="_blank" rel="noopener" style="color:inherit">${esc(T('Luftbild {von}', { von: q.von + ', ' + q.lizenz }))}</a></small>` : ''; // prettier-ignore
+    const q = U.url && LUFTBILD.quelle(U.land, P.ort);
+    return q ? `<small><a href="${esc(q.link)}" target="_blank" rel="noopener" style="color:inherit">${esc(LUFTBILD.name(q))}</a></small>` : ''; // prettier-ignore
   }
   function grund() {
     const b = K.x1 - K.x0,
