@@ -259,3 +259,6 @@ test('a month with its year, whatever stands around it', () => {
   assert.equal(u('Luftbild März 2024 © GDI-Th, CC BY 4.0'), 'Aerial photo March 2024 © GDI-Th, CC BY 4.0');
   assert.deepEqual([...offen], []);
 });
+test('no space in front of the per cent sign, wherever the sentence comes from', () => {
+  assert.equal(mit({ 'Verlust {0} % im Jahr': 'Loss {0} % a year' })('Verlust 2,4 % im Jahr'), 'Loss 2.4% a year');
+});

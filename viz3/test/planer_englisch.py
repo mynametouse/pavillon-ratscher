@@ -64,6 +64,8 @@ FAELLE = """async tafel => {
   R.deutsch = [vorher.innerHTML, p.textContent, m.innerHTML, k.title, i1.placeholder, i2.value, sel.selectedOptions[0].text, abseits.textContent, document.title, document.documentElement.lang, s.textContent];
   const d = await neu('<p>Terrasse</p>'); R.bleibtDeutsch = d.textContent; R.frageDeutsch = (confirm('Wirklich löschen?'), gefragt[1]);
   S.zeige('en'); await ruhe(); R.wiederEnglisch = [m.firstChild.textContent, d.textContent];
+  // a plot in the United States: feet and dollars, in German metres and euros as ever
+  window.GRUNDSTUECK = { ort: { land: 'US' } }; const us = await neu('<p title="Zaun 2,4 m">Zaun: 2,4 m, 3.420 €</p>'); R.fuss = us.innerHTML; S.zeige('de'); await ruhe(); R.meter = us.innerHTML; delete window.GRUNDSTUECK;
   return R;
 }"""
 
@@ -85,6 +87,7 @@ with lib.browser() as b:
         gleich('half a table: half the text', 'halb', 'terrace, Dachfenster'); gleich('the second table makes it whole', 'ganz', 'terrace, roof window')
         gleich('back to German: as the program left it', 'deutsch', ['<p title="Ort suchen">Terrasse</p>', 'Ort suchen', '<p>Noch <b class="n">7</b> Steine bis zum <i>Zaun</i>.</p>', 'Zaun', 'Ort suchen', 'Weiter', 'Kies', 'Zaun', 'Mein Plan', 'de', 'Noch 3 Steine'])
         gleich('what comes now stays German', 'bleibtDeutsch', 'Terrasse'); gleich('… and so do the questions', 'frageDeutsch', 'Wirklich löschen?'); gleich('and English again', 'wiederEnglisch', ['To the fence: 7 more stones.', 'terrace'])
+        gleich('a plot in the States: feet and dollars', 'fuss', '<p title="fence 7′10″">fence: 7′10″, $3,660</p>'); gleich('… in German metres and euros', 'meter', '<p title="Zaun 2,4 m">Zaun: 2,4 m, 3.420 €</p>')
         bild(pg, 'schicht'); ctx.close()
     if 'schalter' in nur:
         ctx, pg = seite(b); pg.goto(f'http://localhost:{port}/planer/'); pg.wait_for_selector('.gp-beispiel', timeout=20000); pg.wait_for_timeout(300); bild(pg, 'schalter-de')

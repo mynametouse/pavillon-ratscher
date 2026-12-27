@@ -432,7 +432,10 @@ export const UEBERSETZER = (() => {
       if (offen && !still && q.r >= 1) offen.add(s);
       if (q.t === s) return roh;
       const m = roh.match(/^(\s*)[\s\S]*?(\s*)$/);
-      return m[1] + (q.t.includes('1 ') ? q.t.replace(EINZAHL, '$1') : q.t) + m[2];
+      let t = q.t;
+      if (t.includes('1 ')) t = t.replace(EINZAHL, '$1');
+      if (t.includes(' %')) t = t.replace(RE.prozent, '$1%');
+      return m[1] + t + m[2];
     };
     const u = text => mache(text);
     u.leise = text => mache(text, true); // (the same, but what has no English is not noted)
