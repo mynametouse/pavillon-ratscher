@@ -69,8 +69,9 @@ export const BAUSCHICHT = (() => {
       const m = MACHER[FACH[d.typ]];
       return m && m.netz ? m.netz(d, H) : null;
     };
-    function baue(paket, o) {
+    function baue(paket0, o) {
       const { THREE } = o,
+        paket = MACHER.boden ? MACHER.boden.ganz(paket0) : paket0,
         S = o.S || (o.stoff ? { stoff: o.stoff, eintrag: () => null, beiZeit() {} } : stoffe(o)),
         hoehe = o.hoehe || GRUND.hoehe(paket),
         fein = o.fein !== false,
