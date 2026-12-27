@@ -5,6 +5,7 @@
 //   FUNDEREIN.neu(paket) → Z
 //     Z.dinge                    what stands on the property      .aussen   what the photo shows and the maps know beyond the border (to look at only)     .entfernt [{ typ, x, y }]
 //     Z.finde(list)              the finder's things put in: nothing twice, nothing that was taken away, what is confirmed stays as it is
+//     Z.dazu(paket2)             what a slow service brings later: new things only, nothing twice, nothing that was taken away; undoing does not take it out again
 //     Z.ding(id) .offen() .naechstes([x, y]) → id of the nearest uncertain one | null     .zaehle() → { haus, baum …, offen }
 //     Z.ja(id) .weg(id) .alle('ja' | 'weg') .setze(thing) → id .aendere(id, { art, hoehe, krone … }) .ersetze(id, thing)
 //     Z.andersrum(id)            a tree becomes a shrub, a shrub a tree      .hier({ x, y, krone }) → id of the plant that stands there already | null
@@ -310,7 +311,8 @@ export const FUNDEREIN = (() => {
   }
 
   // ---------------- the list ----------------
-  function neu(paket) {
+  function neu(paket0) {
+    let paket = paket0;
     const G = paket.grenze,
       ids = new Set();
     let nr = 0;
@@ -365,29 +367,63 @@ export const FUNDEREIN = (() => {
       offen = () => stand.dinge.filter(unsicher);
 
     // what the maps know around the property, as far as one sees it beside the border
-    const U = paket.umgebung || {},
-      bekannt = [
-        ...(U.haeuser || []).map(h => ({ typ: 'haus', grundriss: h.grundriss })),
-        ...(U.baeume || []).map(b => ({ typ: 'baum', x: b[0], y: b[1], krone: b[2] })),
-      ].filter(d => weit({ typ: 'flaeche', umriss: G }, mitte(d)) < NAHE);
-
-    // ---------------- the finder's list ----------------
-    function finde(liste) {
-      // what an earlier look at the photo suggested and nobody touched makes room for this one
-      const D = stand.dinge.filter(d => d.quelle !== 'luftbild' || d.sicher === 1);
-      const weg = d =>
+    const umher = U =>
+        [
+          ...(U.haeuser || []).map(h => ({ typ: 'haus', grundriss: h.grundriss })),
+          ...(U.baeume || []).map(b => ({ typ: 'baum', x: b[0], y: b[1], krone: b[2] })),
+        ].filter(d => weit({ typ: 'flaeche', umriss: G }, mitte(d)) < NAHE),
+      // taken away once: it does not come back by itself
+      warWeg = d =>
         stand.entfernt.some(
           e =>
             (pflanze(d) ? pflanze(e) : e.typ === d.typ) &&
             weit(d, [e.x, e.y]) < 0.3 &&
             abst(mitte(d), [e.x, e.y]) < Math.max(1.2, pflanze(d) ? 0.3 * d.krone : 3)
         );
+    let bekannt = umher(paket.umgebung || {});
+    function dazu(spaeter) {
+      const D = stand.dinge,
+        neue = [];
+      for (const roh of spaeter.bestand || []) {
+        const f = roh && roh.quelle === 'osm' && heil(roh);
+        if (!f || warWeg(f)) continue;
+        const da = [...D, ...neue].some(d =>
+          pflanze(f)
+            ? (pflanze(d) && gleicherBaum(d, f)) || (d.typ === 'hecke' && f.krone < 3 * (d.breite || 1) && weit(d, [f.x, f.y]) < 0.3)
+            : d.typ === f.typ && (f.typ === 'hecke' ? gleicheHecke(f, d) : abst(mitte(d), mitte(f)) < 1 || (f.typ === 'haus' && weit(d, mitte(f)) <= 0))
+        ); // prettier-ignore
+        if (da) continue;
+        delete f.id;
+        neue.push(benannt(f));
+      }
+      const mit = z => ({ ...z, dinge: [...z.dinge, ...neue] });
+      stand = mit(stand);
+      hin = hin.map(mit);
+      her = her.map(mit);
+      if (anfang) anfang = mit(anfang);
+      paket = { ...paket, umgebung: spaeter.umgebung || paket.umgebung, quellen: spaeter.quellen || paket.quellen, gelaende: paket.gelaende || spaeter.gelaende }; // prettier-ignore
+      bekannt = umher(paket.umgebung || {});
+      return neue.length;
+    }
+
+    // ---------------- the finder's list ----------------
+    // nobody wants to say yes or no thirty times: of the doubtful finds the likeliest and largest stay, some more on a larger property
+    function wenige(D) {
+      const viele = clamp(Math.round(GRUND.inhalt(G) / 100), 8, 20),
+        gross = d => (pflanze(d) ? d.krone : GBFORM.laenge(d.linie) / 2),
+        wert = d => d.sicher * (0.5 + Math.min(1, gross(d) / 6)),
+        Q = D.filter(d => d.quelle === 'luftbild' && unsicher(d) && (pflanze(d) || d.linie)).sort((a, b) => wert(b) - wert(a)); // prettier-ignore
+      for (const d of Q.slice(viele)) D.splice(D.indexOf(d), 1);
+    }
+    function finde(liste) {
+      // what an earlier look at the photo suggested and nobody touched makes room for this one
+      const D = stand.dinge.filter(d => d.quelle !== 'luftbild' || d.sicher === 1);
       const nachbarn = [];
       // (the surest first: of two that are the same, that one stays; hedges before bushes, which may be part of them)
       const L = (liste || []).map(heil).filter(Boolean);
       L.sort((a, b) => (b.typ === 'hecke') - (a.typ === 'hecke') || (b.sicher ?? 1) - (a.sicher ?? 1));
       for (const f of L) {
-        if (weg(f)) continue;
+        if (warWeg(f)) continue;
         if (!drinnen(G, f)) {
           nachbarn.push(f);
           continue;
@@ -410,6 +446,7 @@ export const FUNDEREIN = (() => {
         if (o.quelle === 'luftbild' && o.hoehe) o.geschaetzt = true;
         D.push(benannt(o));
       }
+      wenige(D);
       stand = { ...stand, dinge: D };
       aussen = nachbarn;
       hin = [];
@@ -606,6 +643,7 @@ export const FUNDEREIN = (() => {
 
     const Z = {
       finde,
+      dazu,
       ding,
       offen,
       naechstes,

@@ -451,13 +451,15 @@ export const GGWOBEN = (() => {
   // what hangs on a wall hangs in the air without it, and before what stands behind it
   const haengt = it =>
     it.typ === 'ding' && !!it.o && (it.o.moebel || []).length > 0 && it.o.moebel.every(m => m.z > 0.35);
+  // (V53: a lamp under the rafters keeps shining, gg/gg_werk_licht.js takes only its body away)
+  const leuchtet = it => haengt(it) && it.o.moebel.some(m => m.d === 'ledleiste');
   function balken(weg, wer = 'bereich') {
     if (weg) OHNE.add(wer);
     else OHNE.delete(wer);
     if (BALKEN === OHNE.size > 0 && !weg) return;
     BALKEN = OHNE.size > 0;
     for (const e of GB3D.LIVE.values())
-      if (haengt(e.it)) e.group.visible = !BALKEN;
+      if (haengt(e.it) && !leuchtet(e.it)) e.group.visible = !BALKEN;
       else if (e.it.typ === 'werkschuppen') {
         for (const me of e.group.children)
           if (me.isMesh && hoehe(me)) {
