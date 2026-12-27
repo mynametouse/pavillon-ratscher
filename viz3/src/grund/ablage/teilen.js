@@ -2,11 +2,15 @@
 // Without an account and without a server: the file is the packet itself (grund_schema.js) as text, the link carries it behind the # of the address, a part no browser sends.
 // What comes in may come from anybody. It is data and never trusted: bounded, cleaned of markup, hidden signs and addresses that do something, then checked by GRUND.lies.
 //   TEILEN.alsDatei(paket | [paket …]) → { name: 'Garten-am-Hang.garten.json', text }        TEILEN.lade(datei) → the browser saves it (needs the page)
+//   TEILEN.alsLink(paket, { basis }) → { link, laenge, passt (else: the file), weggelassen: [German] }        basis: the address of the page that opens it (none: this one)
+//   TEILEN.ausLink(location.hash | text) → null: no garden in it | { paket | null, fehler, hinweise }          teilen_schlank.js what is told, teilen_packen.js how
 //   await TEILEN.ausDatei(file | text) → { paket: the first | null, pakete, fehler: [German], hinweise: [German] }     each with a new name for the shelf (paket.id)
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { ABLAGE } from './ablage.js';
 import { RAUM } from './raum.js';
+import { PACKEN } from './teilen_packen.js';
+import { SCHLANK } from './teilen_schlank.js';
 export const TEILEN = (() => {
   const ALLE = 'gaerten', // the art of a file with several gardens
     MAX = 40e6, // letters of a file one reads at all
@@ -165,5 +169,35 @@ export const TEILEN = (() => {
     }
     return lies(t);
   }
-  return { alsDatei, ausDatei, lade, sauber, pruefe };
+  // ---------------- the link: …/planer/#garten=1.<letters>, 1 the way of packing ----------------
+  function alsLink(p, { basis = location.href.replace(/[?#].*$/, '').replace(/(index|garten)\.html$/, '') } = {}) {
+    let r;
+    for (const S of SCHLANK.STUFEN) {
+      const { kurz, weg } = SCHLANK.mach(p, S),
+        link = `${basis}#garten=1.${PACKEN.buchstaben(PACKEN.klein(kurz))}`;
+      r = { link, laenge: link.length, passt: link.length <= S.bis, weggelassen: weg };
+      if (r.passt) break;
+    }
+    return r;
+  }
+  const LINK = /#garten(?:=|%3D)(\d+)\.([\w-]*)/i;
+  function ausLink(text) {
+    const t = String(text || ''),
+      nein = s => ({ paket: null, fehler: [s], hinweise: [] });
+    if (!LINK.test(t)) return null;
+    // as it stands there; or broken into lines by a mail program
+    for (const s of [t, t.replace(/\s+/g, '')]) {
+      const [, v, b] = LINK.exec(s);
+      if (v !== '1')
+        return nein(T('Dieser Link stammt aus einer neueren Fassung des Planers. Bitte die Seite neu laden.'));
+      try {
+        const { paket, fehler, hinweise } = pruefe(SCHLANK.zurueck(PACKEN.gross(PACKEN.bytes(b))));
+        return { paket, fehler, hinweise };
+      } catch (e) {}
+    }
+    return nein(
+      T('Der Link ist nicht vollständig angekommen. Lass ihn dir noch einmal schicken, oder den Garten als Datei.')
+    );
+  }
+  return { alsDatei, ausDatei, lade, alsLink, ausLink, sauber, pruefe };
 })();
