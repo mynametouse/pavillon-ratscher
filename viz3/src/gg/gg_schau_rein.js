@@ -1410,7 +1410,8 @@ export const GGSCHREIN = (() => {
             ];
         let p = [clamp(q[0], rand[0], rand[1]), clamp(q[1], rand[2], rand[3])];
         if (!freiBei(F, p[0], p[1]) || belegt.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) < 0.55)) {
-          const z = freieZelle(F, p[0], p[1], 20);
+          // (v51: however large what lies there is – the wood of the old lean-to is five metres deep, and two of them began their day in the middle of it)
+          const z = freieZelle(F, p[0], p[1], Math.max(G.nx, G.ny));
           if (z >= 0) p = mitteVon(G, z);
         }
         belegt.push(p);
