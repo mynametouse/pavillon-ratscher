@@ -1,4 +1,4 @@
-# Übergabe – Stand und offene Punkte (26.12.2026, 19:31, V49)
+# Übergabe – Stand und offene Punkte (27.12.2026, 02:00, V50)
 
 Für jede neue Sitzung. Erster Satz an sie: „Lies docs/UEBERGABE.md und mach mit den offenen Punkten weiter.“ Danach `docs/WORKFLOW.md` (bauen, testen, veröffentlichen),
 `docs/PARALLEL.md` auf `src` (wer arbeitet gerade woran) und nur das, was dein Thema braucht: `docs/features/<thema>.md`, `docs/ARCHITECTURE.md` (Modulkarte).
@@ -14,6 +14,7 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ## Stand
 
+- **27.12.2026, 02:00: V50 – der Fräsplatz von Hand** (Straßen-Chat): ein Tisch, auf dem das Brett bleibt, bis alles gefräst ist, statt der großen Fräse. Stufe in der Fertigung, Ausstattung mit Wahl (Brücke, dritte Fräse), Platz in allen fünf Werkstätten, Film mit jedem Handgriff (`docs/features/natur-fertigung.md`, V50). Gezählt 41 statt 88 Minuten je mittlerem Brett, nicht probiert.
 - **26.12.2026, 19:31: V49 – die Stufe „Ideen“ in jeder Werkstatt, genauer hingeschaut** (Straßen-Chat): Im Bereich „Werkstatt“ gibt es die Ausstattung „Ideen“ (40 statt 88 Minuten je Brett, gerechnet; `docs/features/natur-werkbereich.md`). Jede Werkstatt und jeder fertige Garten wurde einmal ganz angesehen; behoben ist der Leim auf dem falschen Tisch (`FPLATZ.suche`), die Garage vor dem Öltisch (`GARAGE.gestell`), Leute ohne Kopf, Zweige vor der Linse (`docs/features/natur-film.md`, „Nebenbei behoben (V49)“).
 - **26.12.2026, 16:28: V48 – ein Film vom eigenen Garten und von der eigenen Werkstatt** (Straßen-Chat): Der Rundgang spricht (Hans, 65 fertige Sätze) und wird auf Knopfdruck eine MP4-Datei, mit Stimme, nur Musik oder ohne Ton; im Bereich „Werkstatt“ zeigt „Als Film ansehen“ jede Halle vom Leimen bis zum fertigen Brett (`docs/features/natur-film.md`). Der Berater sagt eine Sache nur einmal, Äste enden vor Häusern (`gg/gg_kronen.js`). Neue Sätze für Hans: `tools/film/rundgang_ton.py`, nur aus dem freien Monatskontingent von ElevenLabs.
 - **26.12.2026, 11:49: V47 – drei Filme je Bereich und neue Ideen für schnellere Bretter** (Straßen-Chat): „Den Garten planen“, „Die Werkstatt“, „Genießen“, je rund vier Minuten mit Stimme, Kapiteln und Text (`?film=garten|werkstatt|geniessen`; `docs/features/natur-filme.md`). Die Filme liegen auf dem Zweig `filme`, der Livegang holt sie. In der Fertigung die Stufe „Ideen“: 40 statt 88 Minuten je Brett, gerechnet (`docs/features/natur-fertigung.md`, V47).
@@ -21,18 +22,19 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 - **25.12.2026, 21:30: V45 – beim Aufbau der Werkstatt zusehen** (Straßen-Chat): der ganze Aufbau mit Menschen, vom Abstecken über den Umzug der Garage bis zum letzten Regal (`docs/features/natur-aufbau.md`).
 - **25.12.2026, 18:36: V44 – der Bereich „Werkstatt“** (Straßen-Chat): oben drei Bereiche Garten, Werkstatt, Genießen; fünf fertige Werkstätten am Südrand mit der Garage als Raum, Hallenplan, Aufbau in Etappen, der Film spielt in dieser Halle (`docs/features/natur-werkbereich.md`, Leitlinie für das Erlebnis: `docs/plans/erlebnis.md`).
 - **25.12.2026: V43 – „Vorschläge“ im Garten sehen** (`docs/features/natur-vorschlaege.md`), **V42 – die Werkstatt als Ort**: feste Plätze, Rollwagen, Wege, fünf Stufen, Anschaffungsplan (`docs/features/natur-fertigung.md`), **V41 und V40 – „Garten genießen“**, Korb, Kochen (`docs/features/natur-geniessen.md`).
-- **24.12.2026: V28 bis V39 – die Fertigung als digitaler Zwilling**: der Weg von heute vom Block zum Brett, jede Station mit Menschen, Kosten je Größe aus echten Preisen, Strom, Einkauf (`docs/features/natur-fertigung*.md`).
 
-### Nichts in Arbeit seit 26.12.2026, 19:31
+### Nichts in Arbeit seit 27.12.2026, 02:00
 
 Nichts liegt halb fertig. Was am nächsten liegt (Falkos Reihenfolge zählt, nicht diese):
 
 0. **Die neuen Ideen an einem echten Block messen:** Die Stufe „Ideen“ ist gerechnet (heute 88 Minuten und 64 € je mittlerem Brett, mit den Ideen 40 Minuten und 40 €). Wenn Falko Zeiten nennt, in `fert/fert_ablauf.js` und `fert/fert_wege.js` eintragen. Offen sind auch seine Antworten: wie oft sie im Jahr dort sind, Stundensatz 15 oder 25 €, gute Bretter je Block, Benzin je Block, Zwingen je Block, höchste Sägehöhe. Die Rechnung: `pavillon-steuer/werkzeuge/strassen-chat/film/brett/`.
-1. **V45 nachziehen:** Beim Einrichten der Halle fährt die Kamera manchmal kurz durch einen Balken (`gg/gg_schau_kern.js` `kamera()`, Fall `D.held`). Im engen „Klein anfangen“ läuft beim Aufstellen der Garage einmal jemand durch etwas hindurch (`natur_aufbau:umzug`, Schritt „Binder und Pfetten“).
-2. **Plätze direkt im Hallenplan verschieben** und sofort sehen, was es an Wegen und Minuten bringt.
-3. **Leute kommen und gehen** auch im Film „Vom Block zum Brett“; der Rollwagen wird sichtbar be- und entladen.
-4. **Fünf Sätze mehr für Hans** (die Namen der fünf Werkstätten, die Fräse, „von oben“): Texte stehen in `pavillon-steuer/werkzeuge/strassen-chat/film/v48/saetze.md`, rund 350 Zeichen vom freien Kontingent.
-5. **„Ein Tag bei euch“** unter Genießen, danach die Ebenen und Rechner aus den 44 Vorschlägen (Doc im Claude-Projekt „Garten“).
+1. **Das 40er Band auf der Trommel probieren** (15 bis 40 €): Davon hängt ab, ob sich die Brücke zum Planen lohnt. Hält es, was gerechnet ist, reicht der Tisch für Rille und Kanten. Zeiten danach in `fert/fert_wege.js` und `fert/fert_handfraes.js` (`GRIFF`) eintragen.
+2. **Brille und Gehörschutz auch an den anderen lauten Maschinen** (Blockbandsäge, Tischkreissäge, Trommel, Kantenfräse an der Bank): bisher nur am Fräsplatz, wie dort über `leute[i].nach` (`gg/gg_fs_handfraes.js`, „what he wears“).
+3. **V45 nachziehen:** Beim Einrichten der Halle fährt die Kamera manchmal kurz durch einen Balken (`gg/gg_schau_kern.js` `kamera()`, Fall `D.held`). Im engen „Klein anfangen“ läuft beim Aufstellen der Garage einmal jemand durch etwas hindurch (`natur_aufbau:umzug`, Schritt „Binder und Pfetten“).
+4. **Plätze direkt im Hallenplan verschieben** und sofort sehen, was es an Wegen und Minuten bringt.
+5. **Leute kommen und gehen** auch im Film „Vom Block zum Brett“; der Rollwagen wird sichtbar be- und entladen.
+6. **Sieben Sätze mehr für Hans** (die Namen der fünf Werkstätten, die Fräse, „von oben“, Planen und Rille am Fräsplatz): Texte stehen in `pavillon-steuer/werkzeuge/strassen-chat/film/v48/saetze.md`, rund 350 Zeichen vom freien Kontingent.
+7. **„Ein Tag bei euch“** unter Genießen, danach die Ebenen und Rechner aus den 44 Vorschlägen (Doc im Claude-Projekt „Garten“).
 
 (Oben kommt je Livegang eine Zeile dazu, unten fällt die älteste weg; alles Weitere in `docs/CHANGELOG.md`.)
 
