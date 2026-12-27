@@ -39,6 +39,7 @@ with lib.browser() as b:
     ck('typing alone asks nothing', not [1 for a, u in G if a == 'suche'])
     pg.keyboard.press('Enter'); pg.wait_for_function('PLANER.S.schritt === 2', timeout=20000); ruhe(pg); bild(pg, '2-luftbild')
     ck('one request to the search', len([1 for a, u in G if a == 'suche']) == 1)
+    ck('a needle marks what was found', pg.evaluate('PLANER.karte.nadel()') == [11.0276, 50.9836])
     ck('two hits, readable', pg.locator('.treffer button').count() == 2 and pg.evaluate("getComputedStyle(document.querySelector('.treffer b')).color") != 'rgb(255, 255, 255)')
     o = pg.evaluate('PLANER.karte.ort()')
     ck('the map is there', nah(o['lat'], 50.9836, 1e-4) and nah(o['lon'], 11.0276, 1e-4) and o['zoom'] > 17, json.dumps(o))
@@ -63,6 +64,7 @@ with lib.browser() as b:
     a = F[0]; teilt = lambda p, q: sum(1 for x in p['R'] if any(math.hypot(x[0] - y[0], x[1] - y[1]) < 1e-7 for y in q['R']))
     nb = next(f for f in F[1:] if teilt(a, f) == 2)
     klick(pg, px(pg, *a['m'])); s = stand(pg)
+    ck('… until there is a border', pg.evaluate('PLANER.karte.nadel()') is None)
     ck('a click takes a parcel', len(s['S']) == 1 and s['zu'] and len(s['P']) == 4 and nah(s['flaeche'], 816, 0.6), json.dumps([len(s['P']), s['flaeche']]))
     pg.mouse.move(*px(pg, *nb['m'])); pg.wait_for_timeout(120); bild(pg, '3-angeklickt')
     klick(pg, px(pg, *nb['m'])); s = stand(pg)
@@ -132,6 +134,22 @@ with lib.browser() as b:
         for q in P: klick(pg, [q[0] + 4, q[1] - 3])
         s = stand(pg); l = math.hypot(s['P'][1][0] - s['P'][0][0], s['P'][1][1] - s['P'][0][1]); ck('points snap to official corners', nah(l, 24, 0.02) or nah(l, 34, 0.02), l)
     else: ck('points snap to official corners', False, 'no parcel there')
+    ctx.close()
+
+    # ---------------- Bavaria: only a picture of the parcels, read off by click ----------------
+    ctx, pg, G = seite(b); pg.goto(URL + '#ort=48.14305,11.58010,18.8', wait_until='load'); ruhe(pg); bild(pg, '9c-bayern')
+    ck('Bavaria: the lines come as a picture, and it is said', len([1 for a, u in G if a == 'parzellen']) >= 2 and 'Kartenbild' in sagt(pg), sagt(pg)[:260])
+    M0 = json.loads(pg.evaluate('JSON.stringify(PLANER.karte.vomBild([460, 300]))')); e, n = M.utm(*M0, 32)
+    i, j = math.floor(e / M.BX), math.floor(n / M.BY); x0, y0 = i * M.BX, j * M.BY   # (the block of parcels there)
+    wo = lambda x, y: px(pg, *pg.evaluate('p => PLANER.GRUNDGEO.utmGrad(p[0], p[1], 32)', [x, y]))
+    klick(pg, wo(x0 + 12, y0 + 12)); pg.wait_for_function('PLANER.grenze.stand().S.length === 1', timeout=20000); s = stand(pg)
+    ck('a click reads one off the picture', s['zu'] and len(s['P']) == 4 and nah(s['flaeche'], 816, 6) and s['S'][0].get('gelesen'), json.dumps([len(s['P']), s['flaeche']]))
+    klick(pg, wo(x0 + 36, y0 + 14)); pg.wait_for_function('PLANER.grenze.stand().S.length === 2', timeout=20000); ruhe(pg); s = stand(pg); bild(pg, '9d-bayern-zwei')
+    ck('its neighbour joins', len(s['P']) == 4 and nah(s['flaeche'], 1632, 10), json.dumps([len(s['P']), s['flaeche']]))
+    t = sagt(pg); ck('nothing official is claimed', 'Amtlich' not in t and 'abgelesen' in t and '?' not in t.replace('Grundstück ist es?', '').replace('dazu?', '').replace('Wo?', ''), t)
+    klick(pg, wo(x0 + 36, y0 + 20)); s = stand(pg); ck('a second click takes it away again', len(s['S']) == 1)
+    pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3'); ruhe(pg); q = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket.quellen)'))
+    ck('the packet says so, too', any('abgelesen' in a['was'] and 'Bayerische Vermessungsverwaltung' in a['von'] for a in q), json.dumps(q, ensure_ascii=False))
     ctx.close()
 
     # ---------------- an address with its house number ----------------

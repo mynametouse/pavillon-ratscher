@@ -13,6 +13,11 @@ def png(w, h, zeilen):
     def teil(art, d): return struct.pack('>I', len(d)) + art + d + struct.pack('>I', zlib.crc32(art + d))
     return b'\x89PNG\r\n\x1a\n' + teil(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + teil(b'IDAT', zlib.compress(b''.join(b'\0' + z for z in zeilen), 1)) + teil(b'IEND', b'')
 
+def pnga(w, h, d):
+    """RGBA out of one bytearray"""
+    def teil(art, d): return struct.pack('>I', len(d)) + art + d + struct.pack('>I', zlib.crc32(art + d))
+    return b'\x89PNG\r\n\x1a\n' + teil(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + teil(b'IDAT', zlib.compress(b''.join(b'\0' + bytes(d[j * w * 4:(j + 1) * w * 4]) for j in range(h)), 1)) + teil(b'IEND', b'')
+
 # UTM zone 32/33, good to a centimetre near by (Krüger, order 3), for the parcels
 def utm(lon, lat, zone):
     f = 1 / 298.257223563; n = f / (2 - f); A = R / (1 + n) * (1 + n * n / 4 + n ** 4 / 64); e = 2 * math.sqrt(n) / (1 + n)
@@ -39,6 +44,22 @@ def gml(land, zone, box, viele):
     P = parzellen(*box)[:viele]
     m = ''.join(f'''<wfs:member><Flurstueck gml:id="F{int(x)}_{int(y)}"><flstkennz>{land}9999{j:03d}{z:05d}____{int(x) % 100:02d}</flstkennz><land>Musterland</land><gemarkung>Musterdorf</gemarkung><flur>{j:03d}</flur><flstnrzae>{z}</flstnrzae><gemeinde>Musterdorf</gemeinde><geometrie><gml:MultiSurface srsName="urn:ogc:def:crs:EPSG::258{zone}"><gml:surfaceMember><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>{x} {y} {x + B} {y} {x + B} {y + H} {x} {y + H} {x} {y}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></gml:surfaceMember></gml:MultiSurface></geometrie><flaeche>{B * H}</flaeche></Flurstueck></wfs:member>''' for z, j, x, y in P)
     return f'<?xml version="1.0" encoding="utf-8"?><wfs:FeatureCollection numberMatched="unknown" numberReturned="{len(P)}" xmlns="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:wfs="http://www.opengis.net/wfs/2.0">{m}</wfs:FeatureCollection>'
+
+# Bavaria's way: only a picture of the parcels, black lines of one pixel on pink, or on nothing (box in EPSG:3857)
+def linienbild(w, s, o, n, b, h, farbe, zone=32):
+    grad = lambda mx, my: (math.degrees(mx / R), math.degrees(math.atan(math.sinh(my / R))))
+    p0, p1, p2 = utm(*grad(w, n), zone), utm(*grad(o, n), zone), utm(*grad(w, s), zone); d = bytearray(bytes((252, 224, 224, 255) if farbe else (0, 0, 0, 0)) * (b * h))
+    a, c, e, f = p1[0] - p0[0], p2[0] - p0[0], p1[1] - p0[1], p2[1] - p0[1]; det = a * f - c * e
+    def px(x, y): x, y = x - p0[0], y - p0[1]; return (f * x - c * y) / det * b, (a * y - e * x) / det * h
+    def linie(q, r):
+        quer = abs(r[1] - q[1]) > abs(r[0] - q[0]); (u0, v0), (u1, v1) = sorted(((q[1], q[0]), (r[1], r[0])) if quer else (q, r)); k = (v1 - v0) / (u1 - u0); U, V = (h, b) if quer else (b, h)
+        for u in range(max(0, int(u0)), min(U, int(u1) + 1)):
+            m = v0 + (u + 0.5 - u0) * k
+            if 0 <= m < V: i = ((u * b + int(m)) if quer else (int(m) * b + u)) * 4; d[i:i + 4] = b'\0\0\0\xff'
+    for _, _, x, y in parzellen(min(p0[0], p2[0]) - 9, min(p1[1], p2[1]) - 9, max(p1[0], p0[0]) + 9, max(p0[1], p1[1]) + 9):
+        E = [px(x, y), px(x + B, y), px(x + B, y + H), px(x, y + H)]
+        for i in range(4): linie(E[i], E[(i + 1) % 4])
+    return pnga(b, h, d)
 
 # a photo of it: ground in soft stripes along the metres, so that a shifted or stretched picture is seen at once. Colour of the state first
 def foto(w, s, o, n, b, h, farbe=(96, 124, 72)):
@@ -124,6 +145,10 @@ def route(ctx, aus=()):
             for k, L in HAEUSER.items():
                 if k in q.get('Q', '').lower(): return r.fulfill(status=200, body=json.dumps(L), content_type='application/json', headers=CORS)
             return r.fulfill(status=200, body=json.dumps(ORTE if 'muster' in q.get('Q', '').lower() else []), content_type='application/json', headers=CORS)
+        if q.get('REQUEST') == 'GetMap' and 'parzellarkarte' in p.path:
+            gefragt.append(('parzellen', u))
+            if 'flur' in aus: return r.fulfill(status=503, body='', headers=CORS)
+            return r.fulfill(status=200, body=linienbild(*map(float, q['BBOX'].split(',')), int(q['WIDTH']), int(q['HEIGHT']), 'farbe' in q['LAYERS']), content_type='image/png', headers=CORS)
         if q.get('REQUEST') == 'GetMap':
             gefragt.append(('luftbild', u))
             if 'luftbild-haengt' in aus: gefragt.offen.append(r); return

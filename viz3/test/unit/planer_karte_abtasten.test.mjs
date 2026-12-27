@@ -1,77 +1,133 @@
-// Reading a parcel off a picture of thin lines (src/grund/karte/abtasten.js), as Bavaria's parcel map is one. Pure, in node: the pictures are drawn here, with soft edges
+// Reading a parcel off a coloured map (src/grund/karte/abtasten.js), as Bavaria's parcel map is one: black lines of one pixel round parcels and round houses, houses grey, gardens
+// pink, streets white. Pure, in node: the maps are drawn here, 10 cm a pixel, nothing of them is real
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ABTAST } from '../../src/grund/karte/abtasten.js';
 
-const nah = (a, b, tol, was) => assert.ok(Math.abs(a - b) <= tol, `${was || ''} ${a} statt ${b} (± ${tol})`);
-const B = 300,
-  H = 260;
-function abstand(p, a, b) {
-  const dx = b[0] - a[0],
-    dy = b[1] - a[1],
-    t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
-}
-// closed lines (or open ones: { offen: [...] }), black on nothing, so many pixels wide
-function zeichne(ringe, dick) {
-  const d = new Uint8ClampedArray(B * H * 4);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < B; x++) {
-      let e = 1e9;
-      for (const R of ringe) {
-        const P = R.offen || R;
-        for (let i = 0; i < P.length - (R.offen ? 1 : 0); i++)
-          e = Math.min(e, abstand([x + 0.5, y + 0.5], P[i], P[(i + 1) % P.length]));
+const B = 700,
+  H = 560,
+  GARTEN = [252, 224, 224],
+  HAUS = [178, 178, 178],
+  GARAGE = [229, 229, 229],
+  WEG = [255, 255, 255];
+// the way the service draws: areas first, then every outline in black, one pixel wide, no soft edges
+function karte(flaechen, extra = () => {}) {
+  const d = new Uint8ClampedArray(B * H * 4).fill(255),
+    setz = (x, y, f) => {
+      if (x >= 0 && y >= 0 && x < B && y < H) d.set(f, (y * B + x) * 4);
+    };
+  for (const [P, f] of flaechen)
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < B; x++) {
+        let in_ = false;
+        for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+          if (P[i][1] > y + 0.5 !== P[j][1] > y + 0.5 && x + 0.5 < ((P[j][0] - P[i][0]) * (y + 0.5 - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) in_ = !in_; // prettier-ignore
+        if (in_) setz(x, y, f);
       }
-      d[(y * B + x) * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, dick / 2 + 0.5 - e)));
-    }
-  return ABTAST.maske(d);
+  const strich = (a, b) => {
+    const n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])));
+    for (let i = 0; i <= n; i++) setz(Math.floor(a[0] + ((b[0] - a[0]) * i) / (n || 1)), Math.floor(a[1] + ((b[1] - a[1]) * i) / (n || 1)), [0, 0, 0]); // prettier-ignore
+  };
+  for (const [P] of flaechen) P.forEach((p, i) => strich(p, P[(i + 1) % P.length]));
+  extra(strich);
+  return d;
 }
+// a block turned by 7 degrees: metres / 10 → pixels
+const W = (7 * Math.PI) / 180,
+  dreh = P => P.map(([x, y]) => [350 + (x - 350) * Math.cos(W) - (y - 280) * Math.sin(W), 280 + (x - 350) * Math.sin(W) + (y - 280) * Math.cos(W)]); // prettier-ignore
+const eck = (x0, y0, x1, y1) => dreh([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]); // prettier-ignore
+const wo = (x, y) => dreh([[x, y]])[0];
 const inhalt = P => Math.abs(P.reduce((s, p, i) => s + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0) / 2); // prettier-ignore
-// how far the outline lies beside the true one, on average
-const daneben = (P, R) => Math.abs(inhalt(P) - inhalt(R)) / P.reduce((s, p, i) => s + Math.hypot(p[0] - P[(i + 1) % P.length][0], p[1] - P[(i + 1) % P.length][1]), 0); // prettier-ignore
-const weiteste = (P, R) => Math.max(...P.map(p => Math.min(...R.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])))));
+const umfang = P => P.reduce((s, p, i) => s + Math.hypot(p[0] - P[(i + 1) % P.length][0], p[1] - P[(i + 1) % P.length][1]), 0); // prettier-ignore
+function gleich(r, P, was) {
+  assert.ok(r.ring, `${was}: ${r.grund}`);
+  assert.equal(r.ring.length, P.length, `${was}: ${r.ring.length} Ecken`);
+  const weit = Math.max(...P.map(p => Math.min(...r.ring.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])))));
+  assert.ok(weit < 1.6, `${was}: eine Ecke ${weit.toFixed(2)} px daneben`);
+  assert.ok(Math.abs(inhalt(P) - inhalt(r.ring)) / umfang(P) < 0.6, `${was}: ${inhalt(r.ring)} statt ${inhalt(P)}`);
+}
+const MEIN = eck(230, 120, 470, 440),
+  LINKS = eck(20, 120, 230, 440),
+  RECHTS = eck(470, 120, 680, 440),
+  BLOCK = [[LINKS, GARTEN], [MEIN, GARTEN], [RECHTS, GARTEN]]; // prettier-ignore
 
-test('the area clicked into comes back with its corners, in the middle of the lines', () => {
-  const formen = {
-    gerade: [[[50, 50], [250, 50], [250, 200], [50, 200]], [150, 120]],
-    gedreht: [[[60.3, 40.7], [255.2, 88.1], [210.6, 230.4], [33.9, 190.2]], [90, 180]],
-    ecke: [[[40, 40], [260, 60], [250, 150], [150, 141], [142, 230], [24, 220]], [90, 180]],
-    spitz: [[[30, 30], [270, 60], [60, 90]], [90, 60]],
-  }; // prettier-ignore
-  for (const [name, [P, klick]] of Object.entries(formen))
-    for (const dick of [1.6, 2.5]) {
-      const r = ABTAST.flaeche(zeichne([P], dick), B, H, klick);
-      assert.ok(r.ring, `${name} ${dick}: ${r.grund}`);
-      assert.equal(r.ring.length, P.length, `${name} ${dick}: Ecken`);
-      assert.ok(weiteste(P, r.ring) < 1.2, `${name} ${dick}: ${weiteste(P, r.ring)}`);
-      assert.ok(daneben(P, r.ring) < 0.25, `${name} ${dick}: ${daneben(P, r.ring)}`);
-    }
+test('a garden with a house in it comes back with its corners, wherever one clicks', () => {
+  const d = karte([...BLOCK, [eck(300, 180, 400, 270), HAUS], [eck(520, 200, 610, 280), HAUS]]);
+  gleich(ABTAST.parzelle(d, B, H, wo(260, 400)), MEIN, 'garden');
+  gleich(ABTAST.parzelle(d, B, H, wo(350, 220)), MEIN, 'house');
+  assert.equal(ABTAST.parzelle(d, B, H, wo(230, 300)).ring.length, 4, 'on the line itself: one of the two beside it');
 });
 
-test('a house or a number drawn into it makes no hole, a neighbour stays out', () => {
-  const P = [[40, 40], [200, 40], [200, 220], [40, 220]], // prettier-ignore
-    haus = [[80, 80], [120, 80], [120, 110], [80, 110]], // prettier-ignore
-    nachbar = [[200, 40], [280, 40], [280, 220], [200, 220]]; // prettier-ignore
-  const r = ABTAST.flaeche(zeichne([P, haus, nachbar], 2), B, H, [60, 200]);
-  assert.equal(r.ring.length, 4);
-  nah(inhalt(r.ring) / inhalt(P), 1, 0.004);
-  // a click on a line or on a number is meant for the area beside it
-  assert.equal(ABTAST.flaeche(zeichne([P, { offen: [[100, 150], [108, 150]] }], 2), B, H, [104, 150]).ring.length, 4); // prettier-ignore
+test('a garage on the border belongs to the garden that lies round it, the one of the neighbour does not', () => {
+  const d = karte([...BLOCK, [eck(230, 300, 290, 360), GARAGE], [eck(470, 200, 530, 270), GARAGE], [eck(320, 160, 420, 240), HAUS]]); // prettier-ignore
+  gleich(ABTAST.parzelle(d, B, H, wo(260, 420)), MEIN, 'garden');
+  gleich(ABTAST.parzelle(d, B, H, wo(260, 330)), MEIN, 'garage');
+  gleich(ABTAST.parzelle(d, B, H, wo(650, 420)), RECHTS, 'right');
+  gleich(ABTAST.parzelle(d, B, H, wo(500, 230)), RECHTS, 'garage of the right one');
+});
+
+test('garages side by side: each goes to its own side; an annex goes with its house', () => {
+  const d = karte([...BLOCK, [eck(170, 120, 230, 190), GARAGE], [eck(230, 120, 290, 190), GARAGE], [eck(380, 200, 470, 300), HAUS], [eck(430, 300, 470, 340), GARAGE]]); // prettier-ignore
+  gleich(ABTAST.parzelle(d, B, H, wo(300, 420)), MEIN, 'mine');
+  gleich(ABTAST.parzelle(d, B, H, wo(60, 420)), LINKS, 'left');
+  gleich(ABTAST.parzelle(d, B, H, wo(600, 420)), RECHTS, 'right');
+});
+
+test('a row of houses at the street: the garden behind brings its own house, not the ones beside it, not the street', () => {
+  const reihe = [80, 160, 240, 320, 400, 480].flatMap(x => [[eck(x, 200, x + 80, 300), HAUS], [eck(x, 300, x + 80, 460), GARTEN]]); // prettier-ignore
+  const d = karte([[eck(-200, 60, 900, 200), WEG], ...reihe]);
+  gleich(ABTAST.parzelle(d, B, H, wo(280, 400)), eck(240, 200, 320, 460), 'garden');
+  gleich(ABTAST.parzelle(d, B, H, wo(280, 250)), eck(240, 200, 320, 460), 'house');
+});
+
+test('writing, symbols and dashes on the map change nothing', () => {
+  const d = karte([...BLOCK, [eck(300, 180, 400, 270), HAUS]], strich => {
+    const kreuz = (x, y) => (strich(wo(x, y), wo(x + 8, y)), strich(wo(x + 4, y - 5), wo(x + 4, y + 6))); // prettier-ignore
+    kreuz(340, 330);
+    kreuz(231, 390); // (a letter that touches the border)
+    for (let y = 280; y < 430; y += 9) strich(wo(420, y), wo(420, y + 5));
+    for (let x = 231; x < 290; x += 9) strich(wo(x, 350), wo(x + 5, 350)); // (a dashed line that begins at the border)
+  });
+  gleich(ABTAST.parzelle(d, B, H, wo(260, 420)), MEIN, 'garden');
+});
+
+test('a corner that goes inward stays one corner', () => {
+  const P = dreh([[230, 120], [470, 120], [470, 440], [360, 440], [360, 300], [230, 300]]), // prettier-ignore
+    d = karte([[P, GARTEN], [eck(230, 300, 360, 440), GARTEN], [eck(300, 240, 360, 300), GARAGE]]); // prettier-ignore
+  gleich(ABTAST.parzelle(d, B, H, wo(400, 200)), P, 'L');
+});
+
+test('it says why there is nothing: it runs out of the picture, or there is only line', () => {
+  const d = karte([...BLOCK, [eck(300, 180, 400, 270), HAUS]]);
+  assert.equal(ABTAST.parzelle(d, B, H, [350, 20]).grund, 'rand');
+  assert.equal(ABTAST.parzelle(d, B, H, [-5, 20]).grund, 'rand');
+  assert.equal(ABTAST.parzelle(new Uint8ClampedArray(B * H * 4), B, H, [350, 280]).grund, 'rand');
+  assert.equal(ABTAST.parzelle(new Uint8ClampedArray(B * H * 4).map((_, i) => (i % 4 === 3 ? 255 : 0)), B, H, [350, 280]).grund, 'linie'); // prettier-ignore
+  // a tiny box is not meant, what lies round it is
+  const k = karte([...BLOCK, [eck(300, 200, 306, 206), GARTEN]]);
+  gleich(ABTAST.parzelle(k, B, H, wo(303, 203)), MEIN, 'box');
+});
+
+test('of the map of lines only the lines are shown over the photo, not its writing', () => {
+  const d = new Uint8ClampedArray(B * H * 4),
+    strich = (x0, y0, x1, y1) => {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let i = 0; i <= n; i++) d[(Math.round(y0 + ((y1 - y0) * i) / n) * B + Math.round(x0 + ((x1 - x0) * i) / n)) * 4 + 3] = 255; // prettier-ignore
+    },
+    da = (x, y) => d[(y * B + x) * 4 + 3];
+  strich(100, 100, 400, 130);
+  strich(400, 130, 380, 400);
+  strich(200, 200, 208, 200); // (a letter)
+  strich(204, 200, 204, 211);
+  strich(0, 300, 60, 310); // (a line that runs out of the picture)
+  d[(205 * B + 210) * 4 + 3] = 60; // (its soft edge)
+  ABTAST.nurLinien(d, B, H);
+  assert.deepEqual([da(100, 100), da(400, 130), da(380, 400), da(30, 305), da(204, 200), da(204, 205), da(210, 205)], [255, 255, 255, 255, 0, 0, 0]); // prettier-ignore
 });
 
 test('an arc stays an arc', () => {
-  const P = [...Array(14)].map((_, i) => [150 + 110 * Math.cos((Math.PI * i) / 13), 60 + 130 * Math.sin((Math.PI * i) / 13)]); // prettier-ignore
-  const r = ABTAST.flaeche(zeichne([P], 2), B, H, [150, 120]);
-  nah(inhalt(r.ring) / inhalt(P), 1, 0.01);
-  assert.ok(r.ring.length >= 7 && r.ring.length <= 20, String(r.ring.length));
-});
-
-test('it says why there is nothing: open to the edge, only line, too small', () => {
-  const offen = zeichne([{ offen: [[40, 40], [200, 40], [200, 220]] }], 2); // prettier-ignore
-  assert.equal(ABTAST.flaeche(offen, B, H, [150, 100]).grund, 'rand');
-  assert.equal(ABTAST.flaeche(offen, B, H, [-5, 100]).grund, 'rand');
-  assert.equal(ABTAST.flaeche(new Uint8Array(B * H).fill(1), B, H, [150, 100]).grund, 'linie');
-  const klein = zeichne([[[100, 100], [107, 100], [107, 107], [100, 107]]], 2); // prettier-ignore
-  assert.equal(ABTAST.flaeche(klein, B, H, [103, 103]).grund, 'klein');
+  const P = [...Array(14)].map((_, i) => [350 + 220 * Math.cos((Math.PI * i) / 13), 120 + 260 * Math.sin((Math.PI * i) / 13)]), // prettier-ignore
+    r = ABTAST.parzelle(karte([[P, GARTEN]]), B, H, [350, 250]);
+  assert.ok(Math.abs(inhalt(P) - inhalt(r.ring)) / umfang(P) < 0.6);
+  assert.ok(r.ring.length >= 10 && r.ring.length <= 20, String(r.ring.length));
 });

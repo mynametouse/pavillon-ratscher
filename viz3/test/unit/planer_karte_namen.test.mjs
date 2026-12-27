@@ -73,6 +73,13 @@ test('a street name lies along its street, is never upside down and comes again 
   nah(k.winkel, 0, 0.06);
 });
 
+test('the same name does not stand beside itself: a square has it on all its sides', () => {
+  const messe = t => t.length * 7,
+    seiten = [[[100, 100], [300, 100]], [[300, 110], [300, 290]], [[300, 300], [100, 300]], [[100, 290], [100, 110]]]; // prettier-ignore
+  const L = NAMEN.setze({ nummern: [], strassen: [...seiten.map(P => ({ text: 'Markt', P })), { text: 'Gasse', P: [[100, 80], [300, 80]] }] }, w => w, 400, 400, { messe }); // prettier-ignore
+  assert.deepEqual(L.map(q => q.text).sort(), ['Gasse', 'Markt']); // prettier-ignore
+});
+
 test('nothing covers anything: names first, then as many numbers as there is room for', () => {
   const messe = t => t.length * 7,
     nummern = [...Array(30)].map((_, i) => ({ text: String(i + 1), w: [20 + i * 9, 60] }));

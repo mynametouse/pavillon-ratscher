@@ -134,20 +134,22 @@ export const GRENZE = (() => {
         k = f.id + '#' + f.teile.indexOf(t),
         da = s.S.findIndex(q => q.k === k);
       if (da >= 0) return nimmWeg(da); // (clicked again)
-      const neu = { k, id: f.id, nummer: f.nummer, gemarkung: f.gemarkung, flaeche: f.teile.length > 1 ? null : f.flaeche, land: f.land, ring }; // prettier-ignore
+      const neu = { k, id: f.id, nummer: f.nummer, gemarkung: f.gemarkung, flaeche: f.teile.length > 1 ? null : f.flaeche, land: f.land, ring, ...(f.gelesen ? { gelesen: true } : {}) }; // prettier-ignore
       if (!s.P.length || !s.zu) return setz({ o, P: UMRISS.glatt(ring), zu: true, S: [neu], hand: false });
-      const v = UMRISS.vereinige(s.hand ? [s.P, ring] : [...s.S.map(q => q.ring), ring]);
+      const v = vereinige(s.hand ? [s.P, ring] : [...s.S.map(q => q.ring), ring], [...s.S, neu]);
       if (!v) return G.sag(T('Dieses Flurstück lässt sich nicht anfügen. Zieh die Punkte der Grenze dorthin, wo sie hinsollen.')); // prettier-ignore
       if (v.teile.some(Boolean)) return G.sag(T('Dieses Flurstück grenzt nicht an deines. Nimm zuerst das dazwischen dazu.')); // prettier-ignore
       setz({ o, P: v.ring, zu: true, S: [...s.S, neu], hand: s.hand, loecher: v.loecher.length });
     }
+    // (what was read off a picture fits together less exactly)
+    const vereinige = (ringe, teile) => UMRISS.vereinige(ringe, Math.max(...teile.map(q => FLUR.toleranz(q.land))));
     // a parcel goes: the border is put together anew from the others
     function nimmWeg(i) {
       const s = S(),
         rest = s.S.filter((_, k) => k !== i);
       if (!rest.length) return setz(LEER);
       if (s.hand) return G.sag(T('Du hast die Grenze schon von Hand geändert. Mit „Rückgängig“ gehst du Schritt für Schritt zurück.')); // prettier-ignore
-      const v = UMRISS.vereinige(rest.map(q => q.ring));
+      const v = vereinige(rest.map(q => q.ring), rest); // prettier-ignore
       if (!v || v.teile.some(Boolean)) return G.sag(T('Ohne dieses Flurstück hängt der Rest nicht mehr zusammen.'));
       setz({ o: s.o, P: v.ring, zu: true, S: rest, hand: false, loecher: v.loecher.length });
     }
@@ -169,14 +171,14 @@ export const GRENZE = (() => {
       if (b) return nimm(b);
       if (!sammler) return;
       const laender = LAND.bei(ll[0], ll[1], 0.8).slice(0, 2);
-      if (!laender.some(l => FLUR.LAND[l])) return G.sag(laender.length ? T('{land} gibt die Grenzen nicht frei. Zeichne sie selbst, Punkt für Punkt.', { land: LAND.NAME[laender[0]] }) : T('Flurstücke gibt es hier nur für Deutschland. Zeichne die Grenze selbst.')); // prettier-ignore
+      if (!laender.length) return G.sag(T('Flurstücke gibt es hier nur für Deutschland. Zeichne die Grenze selbst.'));
+      const nichts = () => G.sag((FLUR.LAND[laender[0]] || {}).bild ? T('Hier lässt sich keine Fläche ablesen. Klick mitten hinein, oder zeichne die Grenze selbst.') : T('Hier gibt es kein Flurstück.')); // prettier-ignore
       // not there yet: ask for it, and take it as soon as it comes
-      const d = 0.00002;
-      wartetAuf = { ll, laender, bis: Date.now() + 25000 };
-      sammler.zeige([ll[0] - d, ll[1] - d, ll[0] + d, ll[1] + d], laender);
+      wartetAuf = { ll, laender, nichts, bis: Date.now() + 25000 };
+      sammler.hole(ll, laender);
       if (!sammler.laedt()) {
         wartetAuf = null;
-        G.sag(T('Hier gibt es kein Flurstück.'));
+        nichts();
       } else if (zoom < AB_FLUR) sagAllen();
     }
     const abFlur = sammler
@@ -187,9 +189,12 @@ export const GRENZE = (() => {
               wartetAuf = null;
               nimm(b);
             } else if (!sammler.laedt() || Date.now() > wartetAuf.bis) {
-              const l = wartetAuf.laender.find(q => (sammler.stand(q) || {}).schlecht);
+              const l = wartetAuf.laender.find(q => (sammler.stand(q) || {}).schlecht),
+                { nichts } = wartetAuf;
               wartetAuf = null;
-              G.sag(l ? T('Die amtlichen Grenzen {in} antworten gerade nicht. Versuch es gleich noch einmal, oder zeichne selbst.', { in: LAND.IN[l] }) : T('Hier gibt es kein Flurstück.')); // prettier-ignore
+              if (l)
+                G.sag(T('Die amtlichen Grenzen {in} antworten gerade nicht. Versuch es gleich noch einmal, oder zeichne selbst.', { in: LAND.IN[l] })); // prettier-ignore
+              else nichts();
             }
           }
           sagAllen();
@@ -393,11 +398,15 @@ export const GRENZE = (() => {
           m = schwerpunkt(t.aussen),
           p = karte.ausWelt(karte.welt(m));
         if (p[0] < a[0] || p[0] > b[0]) continue;
+        // (beside the names of the streets and the numbers of the houses: a little higher or lower, or not at all)
+        const w = g.measureText(f.nummer).width / 2 + 3,
+          y = [0, -16, 16].map(d => p[1] + d).find(v => v > a[1] + 7 && v < b[1] - 7 && karte.platz([p[0] - w, v - 7, p[0] + w, v + 7])); // prettier-ignore
+        if (y === undefined) continue;
         g.lineWidth = 3;
         g.strokeStyle = 'rgba(20,28,16,.7)';
-        g.strokeText(f.nummer, p[0], p[1]);
+        g.strokeText(f.nummer, p[0], y);
         g.fillStyle = '#fff';
-        g.fillText(f.nummer, p[0], p[1]);
+        g.fillText(f.nummer, p[0], y);
       }
     }
     const mitten = new WeakMap();

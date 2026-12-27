@@ -1,4 +1,3 @@
 # planer/karte: find a place, photo, border (viz3/test/planer_karte.py); the real services once by themselves, only on this branch, never a reason to fail
 planer_karte
 planer_karte_dienste
-planer_karte_frage

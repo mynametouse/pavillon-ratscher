@@ -63,11 +63,11 @@ test('which state: public places, and near a border both', () => {
 
 test('every state has a photo with source and licence, every parcel service too', () => {
   assert.deepEqual(Object.keys(LUFTBILD.LAND).sort(), Object.keys(LAND.NAME).sort());
-  assert.deepEqual(Object.keys(FLUR.LAND).sort(), Object.keys(LAND.NAME).filter(k => k !== 'BY').sort()); // prettier-ignore
+  assert.deepEqual(Object.keys(FLUR.LAND).sort(), Object.keys(LAND.NAME).sort());
   for (const [k, q] of [...Object.entries(LUFTBILD.LAND), ...Object.entries(FLUR.LAND)]) {
-    assert.match(q.url, /^https:\/\/[^?]+$/, k);
+    assert.match(q.url || q.bild, /^https:\/\/[^?]+$/, k);
     assert.ok(q.von && q.lizenz, k);
-    assert.doesNotMatch(q.url, /key|token|google/i, k);
+    assert.doesNotMatch(q.url || q.bild, /key|token|google/i, k);
   }
   for (const k in LAND.NAME) assert.match(LUFTBILD.quelle(k).link, /^https:/, k);
 });
@@ -205,6 +205,20 @@ test('parcels side by side become one border', () => {
   assert.deepEqual(UMRISS.vereinige([r(0, 0, 10, 10), r(30, 0, 10, 10)]).teile, [0, 1]);
   assert.deepEqual(UMRISS.vereinige([r(0, 0, 10, 10), r(10, 10, 10, 10)]).teile, [0, 1]);
   assert.equal(UMRISS.vereinige([[[0, 0], [1, 1]]]), null); // prettier-ignore
+});
+
+test('a jog of some centimetres in a side, as the registers have them, does not keep parcels apart', () => {
+  // (a corner that is not quite the next one, but lies on the sides beside it)
+  for (let j = 0.02; j < 0.07; j += 0.0015)
+    for (const s of [0, 0.006, 0.012, -0.006]) {
+      const a = [[0, 0], [8, 0], [8 - s, j], [16, j], [16, 10], [0, 10]], // prettier-ignore
+        b = [[0, 0], [0, -10], [16, -10], [16, j], [8 - s, j], [8, 0]], // prettier-ignore
+        allein = UMRISS.vereinige([a]),
+        v = UMRISS.vereinige([a, b]);
+      assert.ok(allein, `allein ${j} ${s}`);
+      assert.ok(v && !v.teile.some(Boolean) && !v.loecher.length, `zusammen ${j} ${s}`);
+      nah(UMRISS.flaeche(v.ring), 320, 0.2);
+    }
 });
 
 test('drawing: crossings, snapping, right angles, sides, undo', () => {
