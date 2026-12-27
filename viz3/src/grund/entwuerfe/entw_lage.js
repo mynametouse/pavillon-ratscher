@@ -103,7 +103,7 @@ export const ENTWLAGE = (() => {
     };
     const wert = d => {
       const h = von.get(d.key),
-        t = Math.min(99, ...T.map(b => (GBFORM.drin(b.P, d.ax, d.ay) ? 0 : GBFORM.abstand(b.P, d.ax, d.ay))));
+        t = Math.min(99, ...T.map(b => (GBFORM.drin(b.P, d.ax, d.ay) ? 0 : -GBFORM.abstand(b.P, d.ax, d.ay))));
       return (
         1000 * (h ? rang(h) : 9) -
         (h ? Math.min(9, gross(h) / 40) : 0) * 20 +
@@ -149,7 +149,7 @@ export const ENTWLAGE = (() => {
             t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1)));
           d = Math.min(d, Math.max(0, Math.hypot(x - a[0] - t * ux, y - a[1] - t * uy) - q.b));
         }
-      for (const P of U) d = Math.min(d, GBFORM.drin(P, x, y) ? 0 : GBFORM.abstand(P, x, y));
+      for (const P of U) d = Math.min(d, Math.max(0, -GBFORM.abstand(P, x, y)));
       return d;
     };
   }

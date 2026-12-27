@@ -56,4 +56,6 @@ test('a brook is near where a brook runs; a pond is none', () => {
   assert.ok(ENTWLAGE.bach(p)(-6, -8) > 1000, 'the pond');
   assert.equal(ENTWLAGE.bach({ ...p, umgebung: { ...p.umgebung, wasser: [b] } })(0, 5), 4);
   assert.equal(ENTWLAGE.bach({ ...p, bestand: [...p.bestand, b] })(0, 10.5), 0);
+  const fluss = { id: 'w8', typ: 'wasser', art: 'fluss', umriss: [[-30, 30], [30, 30], [30, 40], [-30, 40]] }; // prettier-ignore
+  assert.equal(ENTWLAGE.bach({ ...p, bestand: [fluss] })(0, 22), 8);
 });

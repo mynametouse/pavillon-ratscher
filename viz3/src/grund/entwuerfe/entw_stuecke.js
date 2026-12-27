@@ -440,6 +440,9 @@ export const ENTWSTUECKE = X => {
     heute(W);
     fern(W);
     terrasse(W);
+    // the way in keeps its room before the large pieces come
+    const r = herein(W, umwelt(W), 0.9);
+    if (r) haltFrei(W, { L: r, b: 0.9 });
   }
   // where a new way may begin: [{ L, b }] ways, [{ P }] edges of hard ground, the gate
   function quellen(W) {
@@ -484,6 +487,27 @@ export const ENTWSTUECKE = X => {
       if (q < d) ((d = q), (v = k));
     }
     return v;
+  }
+  // the line of the way in: from the gate or what hangs on it to the terrace, or to a point of the main path; null where the terrace hangs on it already
+  function herein(W, E, b, an) {
+    const H = heute(W),
+      T = W.terrasse;
+    if (!T) return null;
+    if ([...H.an].some(q => q === T.e || (q.L ? N.gleich(q.L, 0.5).some(p => N.aussen(T.P, p[0], p[1]) < q.b / 2 + 0.7) : N.nahe(q.poly, T.P, 0.7)))) return null; // prettier-ignore
+    const S = T.P.map(p => T.R.von(p)[0]),
+      von = [...[...H.an].map(q => (q.L ? N.gleich(q.L, 0.4) : N.gleich([...q.poly, q.poly[0]], 0.4))), [torIn(W)]],
+      ziele = [T.R.p((Math.min(...S) + Math.max(...S)) / 2, 1.4)];
+    if (an) for (const s of [0.2, 0.4, 0.6, 0.8]) ziele.push(N.bei(an.L, F.laenge(an.L) * s).p);
+    let r = null;
+    for (const p of ziele) {
+      const q = (r ? N.suche : suche)(E, von, p, { b: Math.min(b, 1.2), pfad: 0.3 });
+      if (q && (!r || F.laenge(q) < F.laenge(r) - 0.5)) r = q;
+    }
+    if (!r) return null;
+    // (it ends at the edge of the terrace, not under its table)
+    const i = r.findIndex(p => N.aussen(T.P, p[0], p[1]) < -0.35);
+    if (i > 0) r = r.slice(0, i + 1);
+    return F.laenge(r) > 1.2 ? r : null;
   }
   function rueckgrat(W) {
     const L = W.L,
@@ -530,26 +554,16 @@ export const ENTWSTUECKE = X => {
     }
     // … and one comes in: from the gate, or a way of today that hangs on it, to the terrace or the main path that begins there – whichever is nearer
     W.torAn = true;
-    const verbunden = [...H.an].some(q => T && (q === T.e || (q.L ? N.gleich(q.L, 0.5).some(p => N.aussen(T.P, p[0], p[1]) < q.b / 2 + 0.7) : N.nahe(q.poly, T.P, 0.7)))); // prettier-ignore
-    if (T && !verbunden) {
-      const E2 = umwelt(W),
-        bz = Math.min(b, 1.2),
-        von = [...[...H.an].map(q => (q.L ? N.gleich(q.L, 0.4) : N.gleich([...q.poly, q.poly[0]], 0.4))), [torIn(W)]],
-        an = W.wege.find(k => k.st === 'haupt' && !k.von),
-        ziele = [T.R.p((Math.min(...T.P.map(p => T.R.von(p)[0])) + Math.max(...T.P.map(p => T.R.von(p)[0]))) / 2, 1.4)];
-      if (an) for (const s of [0.2, 0.4, 0.6, 0.8]) ziele.push(N.bei(an.L, F.laenge(an.L) * s).p);
-      let r = null;
-      for (const p of ziele) {
-        const q = (r ? N.suche : suche)(E2, von, p, { b: bz, pfad: 0.3 });
-        if (q && (!r || F.laenge(q) < F.laenge(r) - 0.5)) r = q;
-      }
-      // (it ends at the edge of the terrace, not under its table)
-      const i = r ? r.findIndex(p => N.aussen(T.P, p[0], p[1]) < -0.35) : -1;
-      if (i > 0) r = r.slice(0, i + 1);
-      if (r && F.laenge(r) > 1.2) {
-        const k = N.kurs(E2, r, { b: bz, weit: 0.35, welle: 8, ruhe: 30, k: Math.floor(W.R() * 999) });
-        if (k) weg(W, k, 'haupt', 'zuweg');
-      }
+    const r = herein(
+      W,
+      umwelt(W),
+      b,
+      W.wege.find(k => k.st === 'haupt' && !k.von)
+    );
+    if (r) {
+      const bz = Math.min(b, 1.2),
+        k = N.kurs(umwelt(W), r, { b: bz, weit: 0.35, welle: 8, ruhe: 30, k: Math.floor(W.R() * 999) });
+      if (k) weg(W, k, 'haupt', 'zuweg');
     }
     mitAlt();
     // (the first way is the garden's main one: beds and arches ask for it)
@@ -635,8 +649,37 @@ export const ENTWSTUECKE = X => {
     weg(W, k, 'haupt', 'haupt');
     return true;
   }
+  // a bench where the sun is longest in the evening, if no seat of the garden has it
+  function abendbank(W) {
+    const L = W.L,
+      D = fern(W),
+      sitz = it =>
+        it.typ === 'ding' &&
+        it.o.moebel &&
+        /bank|sessel|liege|stuhl|tisch|garnitur|tafel|matte|sofa/.test(it.o.moebel[0].d),
+      hat = Math.max(0, ...W.items.filter(sitz).map(it => L.at(L.ab, it.x, it.y))),
+      K = [];
+    let best = 0;
+    for (let k = 0; k < L.n; k++)
+      if (D[k] < 1e9 && !L.blk[k] && L.dG[k] > 1 && L.dBau[k] > 0.8) (K.push(k), (best = Math.max(best, L.ab[k])));
+    if (hat >= Math.min(2.4, best * 0.66)) return;
+    K.sort((a, b) => L.ab[b] - L.ab[a] || L.ruhe[b] - L.ruhe[a]);
+    for (let i = 0; i < K.length && L.ab[K[i]] > best * 0.75; i += 3) {
+      const p = [L.cx(K[i]), L.cy(K[i])];
+      if (
+        ding(W, [(ENDE[W.gestalt] || [])[0] || 'sz-gartenbank', 'stammbank', 'bank'], p[0], p[1], 285, {
+          st: 'abendbank',
+          spiel: 0.5,
+        })
+      ) {
+        satz(W, 5.4, `Eine Bank steht dort, wo die Sonne im Juni am Abend noch ${de(L.ab[K[i]], 0)} Stunden scheint.`);
+        return;
+      }
+    }
+  }
   // a way to every door that has none; the gate of a garage has its drive or none
   function tueren(W) {
+    abendbank(W);
     for (const d of W.L.site.doors || []) {
       if (d.art === 'tor') continue;
       const v = [d.x - d.ax, d.y - d.ay],

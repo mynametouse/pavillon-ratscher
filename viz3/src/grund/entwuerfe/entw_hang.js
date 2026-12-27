@@ -49,7 +49,8 @@ export const ENTWHANG = (() => {
     if (!site.boden) return [];
     const hoehe = ENTWLAGE.hoehe(site),
       out = [],
-      flaechen = [];
+      flaechen = [],
+      hoch = []; // how high each of them lies
     // P: what has to stand level, d: how much more ground it gets, tuer: the height it shall have (the ground before the door)
     const dazu = (P, d, eckig, tuer) => {
       const f = spanne(P, hoehe);
@@ -68,30 +69,32 @@ export const ENTWHANG = (() => {
         }
         return p;
       });
-      const K = F.kasten(Q),
+      // how high its edge gets at most, and how far a bank of grass would reach from there: not into a house, over the border or into another level place
+      const H = Q.map(p => hoehe(p[0], p[1])),
+        z = tuer === undefined ? H.reduce((s, v) => s + v, 0) / H.length : tuer,
+        tief = Math.max(...H.map(v => Math.abs(v - z))),
+        reicht = 1.5 * tief + 0.2,
         eng =
-          site.buildings.some(b => {
-            const B = F.kasten(b.foot);
-            return B[0] < K[1] + 1.2 && B[1] > K[0] - 1.2 && B[2] < K[3] + 1.2 && B[3] > K[2] - 1.2;
-          }) || Q.some(p => F.abstand(site.boundary, p[0], p[1]) < 1.2),
+          tief > 0.55 ||
+          site.buildings.some(b => GBNATUR.nahe(Q, b.foot, reicht + 0.3)) ||
+          flaechen.some((A, i) => GBNATUR.nahe(Q, A, Math.max(tief, Math.abs(z - hoch[i])) * 1.5 + 0.2)) ||
+          Q.some(p => F.abstand(site.boundary, p[0], p[1]) < reicht),
         e = F.legen(
           Q.map(p => (eckig ? [r2(p[0]), r2(p[1]), 1] : [r2(p[0]), r2(p[1])])),
           { zu: true, az: 90 }
         );
       if (!e) return;
       flaechen.push(Q);
+      hoch.push(z);
       // the terrace lies where the steps of the door end; elsewhere as much is cut as filled
-      const hier =
-        tuer === undefined
-          ? { h: 0, stufe: 'aus' }
-          : { h: r2(tuer - Math.min(...Q.map(p => hoehe(p[0], p[1])))), stufe: 'unten' };
+      const hier = tuer === undefined ? { h: 0, stufe: 'aus' } : { h: r2(tuer - Math.min(...H)), stufe: 'unten' };
       // a small step is a bank of grass, a high one or one without room a dry wall
       out.push({
         typ: 'boden-eben',
         x: e.x,
         y: e.y,
         az: e.az,
-        o: { ...e.o, ...hier, rand: f / 2 > 0.55 || eng ? 'mauer' : 'boeschung', boesch: 'steil' },
+        o: { ...e.o, ...hier, rand: eng ? 'mauer' : 'boeschung', boesch: 'steil' },
         st: 'boden',
       });
     };
@@ -114,7 +117,7 @@ export const ENTWHANG = (() => {
       return P.filter((p, i) => i % n === 0);
     };
     const innen = (P, A) => P.every(p => GBREGELN.inP(p, A)),
-      nah = (P, A) => P.some(p => GBREGELN.inP(p, A) || F.abstand(A, p[0], p[1]) < 0.9),
+      nah = (P, A) => P.some(p => F.abstand(A, p[0], p[1]) > -0.9),
       tuer = (site.doors || [])[0];
     // the places first, the one at the door before the others, then the largest: with what stands round their edge they are one level place
     const plaetze = U.filter(u => u && u.flach).sort(
@@ -154,9 +157,18 @@ export const ENTWHANG = (() => {
   }
   function mit(E, hoehe) {
     const L = [];
-    const h = (x, y, bis = L.length) => {
-      for (let i = bis - 1; i >= 0; i--) if (GBREGELN.inP([x, y], L[i].P)) return L[i].z;
-      return hoehe(x, y);
+    // (one after the other, as they are laid: level inside, outside a bank of 1 : 1.5 down or up to the ground)
+    const h = (x, y) => {
+      let v = hoehe(x, y);
+      for (const q of L) {
+        if (x < q.K[0] || x > q.K[1] || y < q.K[2] || y > q.K[3]) continue;
+        if (GBREGELN.inP([x, y], q.P)) v = q.z;
+        else if (q.bank) {
+          const d = -F.abstand(q.P, x, y) / 1.5; // (outside it is negative)
+          v = Math.min(q.z + d, Math.max(q.z - d, v));
+        }
+      }
+      return v;
     };
     for (const e of E) {
       const P = F.welt(e, F.umriss(e.o.f, { q: 0.3 })),
@@ -172,7 +184,13 @@ export const ENTWHANG = (() => {
             n++;
             u = Math.min(u, v);
           }
-      L.push({ P, z: (n ? (e.o.stufe === 'unten' ? u : s / n) : hoehe(e.x, e.y)) + (e.o.h || 0) });
+      const w = e.o.rand === 'boeschung' ? 3 : 0;
+      L.push({
+        P,
+        K: [K[0] - w, K[1] + w, K[2] - w, K[3] + w],
+        bank: w > 0,
+        z: (n ? (e.o.stufe === 'unten' ? u : s / n) : hoehe(e.x, e.y)) + (e.o.h || 0),
+      });
     }
     return (x, y) => h(x, y);
   }
