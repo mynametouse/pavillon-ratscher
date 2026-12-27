@@ -4,7 +4,10 @@
 //     funktionGeschaetzt)
 //   PASSEND.aufBoden(haus, hoehe) → the same house, its heights counted from the ground in its middle instead of the lowest ground along its walls
 //   PASSEND.amHang(mauer, hoehe) → a wall that holds a slope, no higher than the ground it holds; any other wall as it was
+//   PASSEND.amWasser(mauer, waters) → a wall around a basin, as high as its rim is; any other as it was
+//   PASSEND.gefasst(water, walls, grenze) → a pond with a wall all around, as the basin it is; any other as it was
 // hoehe(x, y): the ground of the packet, GRUND.hoehe(paket)
+import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
 import { HAEUSER } from './haeuser.js';
 import { MISCH } from './misch.js';
@@ -143,5 +146,32 @@ export const PASSEND = (() => {
     return { ...d, art: 'stuetzmauer', hoehe: r2(grenzen(mitte(hoch) + UEBERSTAND, 0.25, 12)), hoeheGeschaetzt: true };
   }
 
-  return { haus, aufBoden, amHang };
+  // the wall that runs around a basin: its rim, as high as one sits on it. wasser: the waters of the place
+  function amWasser(d, wasser) {
+    if (d.typ !== 'mauer' || !d.linie || !d.hoeheGeschaetzt) return d;
+    const am = p => wasser.some(w => w.umriss && Math.abs(GBFORM.abstand(w.umriss, p[0], p[1])) < 1.2),
+      P = d.linie.flatMap((a, i) => (i ? [a, [0, 1].map(k => (a[k] + d.linie[i - 1][k]) / 2)] : [a]));
+    return P.filter(am).length > 0.8 * P.length ? { ...d, hoehe: 0.45 } : d;
+  }
+
+  // water with a wall along its whole rim is a basin, whatever the map calls it (where the border cuts it there is no rim)
+  function gefasst(d, mauern, grenze) {
+    if (d.typ !== 'wasser' || !d.umriss || (d.art && d.art !== 'teich' && d.art !== 'see')) return d;
+    let rand = 0,
+      wand = 0;
+    d.umriss.forEach((a, i) => {
+      const b = d.umriss[(i + 1) % d.umriss.length],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = Math.max(1, Math.round(l / 2));
+      for (let k = 0; k < n; k++) {
+        const p = [0, 1].map(c => a[c] + ((b[c] - a[c]) * (k + 0.5)) / n);
+        if (grenze.length > 2 && Math.abs(GBFORM.abstand(grenze, p[0], p[1])) < 0.1) continue;
+        rand += l / n;
+        if (mauern.some(w => w.linie.some((q, j) => j && GBFORM.fuss(p, w.linie[j - 1], q).d < 1.2))) wand += l / n;
+      }
+    });
+    return wand > 0.8 * rand ? { ...d, art: 'becken' } : d;
+  }
+
+  return { haus, aufBoden, amHang, amWasser, gefasst };
 })();

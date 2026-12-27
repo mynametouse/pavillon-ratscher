@@ -21,6 +21,7 @@ import { NPCS } from '../npc/npc.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { TREES } from '../garden/trees.js';
 import { BAUMLICHT } from '../garden/baum_licht.js';
+import { ABEND } from '../time/abend.js'; // V53
 import { GPLAN } from '../gplan/gplan.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
@@ -31,6 +32,7 @@ import { GGLOCH } from './gg_loch.js';
 import { GGSCHBUCH } from './gg_schau_buch.js';
 import { GGSCHKERN } from './gg_schau_kern.js';
 import { GGSCHUI } from './gg_schau_ui.js';
+import { GGSLICHT } from './gg_schau_licht.js'; // V53
 import { GBTRUPP } from '../gbau/gb_trupp.js';
 import { GGTRUPP } from './gg_schau_trupp.js'; // natur-trupp
 import { GGMAHD } from './gg_schau_mahd.js'; // natur-trupp
@@ -366,6 +368,9 @@ export const GGSCHAU = (() => {
       az: it.az,
       z: L2.gz,
     });
+    // V53: two floodlights beside it when it is dark (haken.strahler false: there is light already)
+    if (L2.haken && L2.haken.strahler === false) GGSLICHT.aus(true);
+    else safe(() => GGSLICHT.an(S.B));
     safe(() => GGMAHD.an(S.B, (GPLAN.site() || {}).boundary, kahl)); // natur-trupp: nobody builds knee-deep in the meadow
     S.name = L2.B.facts.name || W.name;
     S.host = host;
@@ -377,6 +382,7 @@ export const GGSCHAU = (() => {
         selbst: window.GGMIT && !L2.kette ? () => wechsle('selbst') : null,
         trupp: truppVon(W),
         kette: L2.kette || null, // v45-aufbau: one of several films, see gg/gg_werkbau.js
+        abend: { an: () => ABEND.nacht, um: () => GGSLICHT.abend() }, // V53
       });
       S.B.zu(o.schritt | 0);
     }
@@ -451,6 +457,7 @@ export const GGSCHAU = (() => {
     for (const f of S.aus.splice(0)) f();
     if (S.ui) S.ui.weg();
     S.ui = null;
+    safe(() => GGSLICHT.aus(o.still)); // V53 (before the stage clears away what hangs in it)
     if (B) safe(() => B.ende());
     safe(() => GGMAHD.aus()); // natur-trupp
     BAUMLICHT.BLICK.value.w = 0; // v45-aufbau
@@ -485,6 +492,7 @@ export const GGSCHAU = (() => {
       }
       if (window.GG && GG.on) GG.neu();
     }
+    if (!o.still && !(window.GGWB && window.GGWB.an)) GGSLICHT.heim(); // V53
     markDirty(true);
     return true;
   }

@@ -128,6 +128,52 @@ test('a dome: its eaves are where it meets the wall', () => {
   nah(f.first, 13.6, 0.1, 'top');
 });
 
+// a box of its own from z0 to z1: { dach: its top, boden: its underside, wand }
+const block = (x0, y0, x1, y1, z0, z1) => {
+  const E = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; // prettier-ignore
+  return {
+    dach: [E.map(p => [...p, z1])],
+    boden: [E.map(p => [...p, z0]).reverse()],
+    wand: E.map((p, i) => [[...p, z0], [...E[(i + 1) % 4], z0], [...E[(i + 1) % 4], z1], [...p, z1]]), // prettier-ignore
+  };
+};
+const aus = (...T) => HAEUSER.formen(dreiecke(T.flatMap(t => [...t.dach, ...(t.boden || [])])), dreiecke(T.flatMap(t => t.wand))); // prettier-ignore
+
+test('one part upon another, and sticking out: the outline is what one sees from above, undersides are no roofs', () => {
+  const unten = { ...block(0, 0, 20, 12, 0, 5), boden: [] };
+  const [f, ...mehr] = aus(unten, block(4, 2, 12, 10, 5, 12));
+  assert.equal(mehr.length, 0);
+  assert.equal(f.grundriss.length, 4);
+  nah(GRUND.inhalt(f.grundriss), 240, 0.5);
+  assert.deepEqual(f.flaechen.map(F => Math.round(F[0][2])).sort(), [12, 5]);
+  // three metres beyond the lower wall, crossing its side (Zwinger, Dresden)
+  const [g] = aus(unten, block(14, 2, 23, 10, 5, 12));
+  nah(GRUND.inhalt(g.grundriss), 240 + 24, 0.5, 'with the part that sticks out');
+  assert.equal(g.grundriss.length, 8, JSON.stringify(g.grundriss));
+  assert.deepEqual(g.flaechen.map(F => Math.round(F[0][2])).sort(), [12, 5]);
+  // the whole lower roof under a higher one is not there for anybody
+  const [h] = aus(unten, block(-1, -1, 21, 13, 7, 9));
+  nah(GRUND.inhalt(h.grundriss), 22 * 14, 0.5);
+  assert.deepEqual(h.flaechen.map(F => F[0][2]), [9]); // prettier-ignore
+});
+
+test('a court is open, also when the model gives it a roof on the ground', () => {
+  const [f] = aus(...[[0, 0, 30, 6], [0, 24, 30, 30], [0, 6, 6, 24], [24, 6, 30, 24]].map(q => ({ ...block(...q, 0, 8), boden: [] })), { dach: [[[6, 6, 0], [24, 6, 0], [24, 24, 0], [6, 24, 0]]], wand: [] }); // prettier-ignore
+  nah(GRUND.inhalt(f.grundriss), 900, 1);
+  assert.equal(f.loecher.length, 1);
+  assert.ok(f.flaechen.every(F => F.every(q => q[2] > 7)));
+  // nothing but ground: no house
+  assert.deepEqual(aus({ dach: [[[0, 0, 0], [5, 0, 0], [5, 5, 0.2], [0, 5, 0.2]]], wand: [] }), []); // prettier-ignore
+});
+
+test('two towers of one building are two houses', () => {
+  const K = [MUSTER.koerper({ art: 'zelt', w: 6, d: 6, traufe: 14, first: 18, az: 10, x: 0, y: 0 }), MUSTER.koerper({ art: 'sattel', w: 14, d: 8, traufe: 5, first: 9, az: 40, x: 25, y: 4 })], // prettier-ignore
+    F = HAEUSER.formen(dreiecke(K.flatMap(k => k.dach)), dreiecke(K.flatMap(k => k.wand)));
+  assert.deepEqual(F.map(f => [f.dach, f.grundriss.length]).sort(), [['sattel', 4], ['zelt', 4]]); // prettier-ignore
+  nah(F.find(f => f.dach === 'sattel').first, 9, 0.1);
+  nah(F.find(f => f.dach === 'zelt').first, 18, 0.1);
+});
+
 test('no walls told: the outline comes from the roof', () => {
   const K = MUSTER.koerper({ ...HAUS, art: 'walm', az: 31 }),
     f = HAEUSER.form(dreiecke(K.dach), []);

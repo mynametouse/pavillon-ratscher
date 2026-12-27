@@ -15,16 +15,38 @@ aufbauen kann und optimieren kann.“ 14:34: „… ein stimmiges Gesamterlebnis
 
 | Werkstatt | Halle | Bauen (eigenes Holz und gebraucht … alles neu) | Mit Fräse |
 |---|---|---|---|
-| Klein anfangen | Unterstand bleibt am Südzaun, die Garage kommt daneben, Hof davor | 850 … 2.350 € | nein, zu eng |
-| Offene Scheune | 9,5 × 5,5 m, vorn und seitlich offen | 3.650 … 8.200 € | ja |
-| L-Form mit Hof | 9 × 5,5 m und Hofdach 5,4 × 4 m | 7.500 … 16.000 € | ja |
-| Halle mit Giebeldach | 10 × 5,5 m | 6.700 … 15.100 € | ja |
-| Lange Halle | 11 × 5,5 m | 6.800 … 15.500 € | ja |
+| Klein anfangen | Unterstand bleibt am Südzaun, die Garage kommt daneben, Hof davor | 790 … 2.210 € | nein, zu eng |
+| Offene Scheune | 9,5 × 5,5 m, vorn und seitlich offen | 3.750 … 8.500 € | ja |
+| L-Form mit Hof | 9 × 5,5 m und Hofdach 5,4 × 4 m | 7.650 … 16.300 € | ja |
+| Halle mit Giebeldach | 10 × 5,5 m | 6.850 … 15.400 € | ja |
+| Lange Halle | 11 × 5,5 m | 6.950 … 15.800 € | ja |
 
-Gerechnet mit der Preisliste des Planers, Garage umsetzen, Boden, Ofen, Regale und Verteiler eingeschlossen. Geräte extra: Schneller 575 bis 1.175 €, Ideen 670 bis 1.445 €, Fräsplatz von Hand 960 bis 2.010 €, Mit Fräse 8.080 bis 9.840 €. Falkos Grenze
+Gerechnet mit der Preisliste des Planers, Garage umsetzen, Boden, Ofen, Regale, Leuchten und Verteiler eingeschlossen. Geräte extra: Schneller 575 bis 1.175 €, Ideen 670 bis 1.445 €, Fräsplatz von Hand 960 bis 2.010 €, Mit Fräse 8.080 bis 9.840 €. Falkos Grenze
 sind 10.000 € ohne Maschinen; mit eigenem Holz bleiben alle darunter, ganz neu gekauft nicht.
 
 Ein Brett 40 × 25 cm, zu zweit: heute 88 Minuten und 64 €, Schneller 47 und 43 €, Ideen 40 und 40 €, Fräsplatz 41 und 40 €, Mit Fräse 28 und 36 €. Gerechnet, nicht gemessen.
+
+## Licht (V53)
+
+Falko, 27.12.2026, 9:35: „Auch Licht bzw. leuchten im dunkeln und beim bauen am abend wir bisher nicht relevant genutzt.“ Von Oktober bis März ist es dunkel, bevor der Arbeitstag zu Ende ist.
+
+- **Jede Halle hat Leuchten** (`fert/fert_licht.js` FLICHT, rein): über jedem Platz, an dem gearbeitet wird, eine LED-Leiste (Feuchtraumleuchte 1,20 m, 36 W, 4.300 lm, 15 bis 25 €), längs über dem Tisch, an zwei Drähten von Sparren oder Schalung; über
+  Schleifbank und Ölplatz 25 cm tiefer. Dazu eine Lampe außen neben dem Tor, auf der Seite, zu der der Flügel nicht läuft. Acht bis neun Leisten und 300 bis 336 W je Halle, eine oder zwei in der Garage bei „Klein anfangen“.
+- **Gerechnet nach der Regel für Arbeitsstätten** (ASR A3.4, Anhang 1, Nr. 23 „Holzbe- und -verarbeitung“): Maschinen 500 lx, Leimen und Hobelbank 300, Gattersäge 200, Schleifen und Lackieren 750. `FLICHT.hell()` sagt für jeden Platz, wie hell es in 90 cm Höhe ist; der Test verlangt überall
+  den Wert der Regel. Licht von Wänden und Dach ist nicht mitgerechnet, es wird also eher heller.
+- **Wann sie brennen** (`gg/gg_werk_licht.js` GGWLICHT): nach Sonnenuntergang, solange jemand hineinschaut (Bereich „Werkstatt“, Filme) oder näher als acht Meter an einer von ihnen ist, danach noch zwanzig Sekunden, wie mit Bewegungsmelder. Alle Leuchten einer Halle hängen an einem Schalter: Wer am Tor ankommt, hat Licht bis nach hinten. Die Lichtplatten im Dach leuchten mit. Der Strahler unter
+  dem Unterstand von heute folgt derselben Regel (`WLAMP.S.wach`).
+- **Knopf „Abend“** in der Leiste mit den Ansichten und in jedem Aufbaufilm: derselbe Tag nach Sonnenuntergang, noch einmal gedrückt die Uhrzeit von vorher (`gg/gg_schau_licht.js` GGSLICHT.abend, `heim()` beim Schließen).
+- **Baustrahler:** Wird im Dunkeln gebaut, stehen zwei LED-Fluter auf Stativ neben der Baustelle (`gg/gg_schau_licht_rein.js` GGSLREIN, rein): an zwei gegenüberliegenden Ecken, zwei Meter daneben, auf freiem Boden, nicht im Gebüsch, ohne Haus dazwischen, nicht auf einem Stapel und
+  nicht dort, wo jemand wartet. Ihre Plätze bleiben vom ersten Schritt an frei, auch am Tag. Geht ein Film in den nächsten über, bleiben sie stehen. Das gilt für alles, was im Garten gebaut wird, nicht nur für die Werkstatt.
+- **Beim Aufbau:** Etappe 6 heißt „Ofen, Strom, Licht“, ihr letzter Schritt „Leuchten einhängen“ mit Hinweisen zu Schatten und zum Flimmern an laufenden Blättern. In der letzten Etappe wird bei Licht eingerichtet.
+- **Im Plan:** „Als Zeichnung“ → „Strom, Licht, Wärme“ zeigt jede Leuchte und sagt, wie viel Lux der anspruchsvollste Platz bekommt; „Kaufen, bauen“ → „Strom“ rechnet das Licht dazu (336 W, an einem Winterabend rund 1 kWh); der Preis steckt in „Halle und Garage“.
+- **In der Bibliothek** unter „Licht“: „LED-Leiste für die Werkstatt“ und „Baustrahler auf Stativ“.
+
+Von oben ohne Balken wären die Leuchten im Weg: Ihr Körper wird dann nicht gezeichnet, das Licht bleibt (`koerper()`). Dafür müssen `visible` und die Ebene ihrer Teile aus sein, die Gruppe aber sichtbar bleiben: Eine Lampe, deren Gruppe unsichtbar ist, gibt kein Licht
+(`gg_dinge_schein.js`), und das Bündel der geplanten Dinge fragt nur nach `visible` (`gbau/gb_buendel.js`). Kein neues Shader-Programm für die Dachplatten; die acht bis vierzehn Plätze für kleine Lichter (`core/assets.js` NAHLICHT) reichen, weil Leisten nur brennen, wenn jemand da ist.
+
+Prüfungen: `viz3/test/unit/fert_licht.test.mjs`, `viz3/test/unit/gg_schau_licht.test.mjs`, `viz3/test/natur_werklicht.py` (`halle`, `fuss`, `bau`).
 
 ## Ein Werkstattmodus von oben (V52)
 
