@@ -1,7 +1,8 @@
-# „nothing of the other garden is to be seen“, the words: no name of the people, the houses, the village, the nursery of the garden this program was first made for, and nobody
+# „nothing of the other garden is to be seen“: none of its pictures, and no name of the people, the houses, the village, the nursery of the garden this program was first made for, and nobody
 # called „ihr“ – (dateien) in what the build made: the program, its side programs, the page, (seite) in everything a visitor can open: the shelves with all their groups, the
 # search, the menu, every tool with every tab, „Plan & Listen“ with what it prints, the hints, the windows of the things, on foot. An observer reads every text, title,
-# aria-label, placeholder and alt from the first moment on, also what is there for a second only. The rules that make the words general: viz3/planer/naht_worte.py.
+# aria-label, placeholder and alt from the first moment on, also what is there for a second only. The rules that make the words general: viz3/planer/naht_worte.py; the pictures:
+# viz3/planer/naht_bilder.py, tools/planer/bilder.py.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_worte        one part only: planer_worte:dateien   planer_worte:seite
 import sys, os, json, re, time, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,6 +10,7 @@ import lib
 port = sys.argv[1]
 teile = sys.argv[2:] or ['dateien', 'seite']
 OUT = lib.out('planer_worte'); ck = lib.Checks('planer_worte')
+sys.excepthook = lambda art, e, tb: (print(f'FAIL ran through: {art.__name__} {e}'.replace('\n', ' '), flush=True), sys.__excepthook__(art, e, tb))  # (so that run.py says why)
 PLANER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'planer')
 NAMEN = r'Falko|Sarah|Christoph|Ronald|Hubert|Hasso|Bungalow|Holzhaus(?!en)|Waschhaus|Wohnwagen|Atelier|Klingenholz|Ratscher|Hildburghausen|Schleusing|Kammbach|Veßra|Auenlehm|Pavillon Ratscher'
 VERB = 'habt|seid|könnt|wollt|macht|schafft|braucht|kommt|geht|wisst|steht|schaut|müsst|dürft|sollt|kennt|seht|nehmt|baut|plant|bekommt|findet|messt|wart|hattet'
@@ -24,6 +26,8 @@ ERLAUBT = [
     (r'Bekommt ihr Futter', 'the cat'),
     (r'Spielfigur \(m Falko, f Sarah, c Christoph\)', 'the note to a key in the store, in the program of the start page, which shows it nowhere'),
 ]
+# what the website has of the other garden: its ready gardens and corners, its films, its photo from above, its rooms, its houses and its brook
+BILDER = r'^(gaerten|gbau/szenen|film|luftbild|modus|laden|vor|pano|img)/|^gbau/bilder/(bestand-|heute-(?!jung-|pflanzloecher)|bau-(ufer|lichterkette)-|bau-vs-(modul|zentrale)|vorlage-bach-)'
 # nobody sees comments, nor the list that makes the sentences of the plant data general while they are read (naht_worte.py DATEN)
 UNSICHTBAR = [r'<!--.*?-->', r'/\*.*?\*/', r'(?m)^[ \t]*//[^\n]*$', r'\[\["nicht in der Kammbach.*?\]\]\.reduce']
 
@@ -47,18 +51,19 @@ if 'dateien' in teile:
         ck(f'{n}: no word of the other garden', not L, f'{len(L)}: {L[0][:140]}' if L else '')
 
 SEHER = """(() => {
-  const RE = new RegExp(%s), GUT = %s.map(q => new RegExp(q)), E = new Map(), AT = ['title', 'aria-label', 'placeholder', 'alt', 'data-tip'];
+  const RE = new RegExp(%s), GUT = %s.map(q => new RegExp(q)), E = new Map(), B = new Set(), AT = ['title', 'aria-label', 'placeholder', 'alt', 'data-tip'];
   let wo = 'beim Laden', n = 0;
   const lies = (s, art) => { n++; if (s && RE.test(s) && !E.has(s) && !GUT.some(g => g.test(s))) E.set(s, wo + ' · ' + art); };
   const geh = k => {
     if (k.nodeType === 3) { const p = k.parentNode; if (k.data.trim() && !(p && /^(SCRIPT|STYLE)$/i.test(p.nodeName))) lies(k.data, 'Text'); return; }
     if (![1, 9, 11].includes(k.nodeType) || /^(SCRIPT|STYLE)$/i.test(k.nodeName)) return;
     if (k.nodeType === 1) for (const a of AT) if (k.hasAttribute(a)) lies(k.getAttribute(a), a);
+    if (k.nodeName === 'IMG' && k.src) B.add(k.src);
     for (const q of k.childNodes) geh(q);
   };
-  new MutationObserver(L => { for (const m of L) { if (m.type === 'childList') m.addedNodes.forEach(geh); else if (m.type === 'attributes') lies(m.target.getAttribute(m.attributeName), m.attributeName); else geh(m.target); } })
-    .observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: AT });
-  window.SEHER = { wo: s => { wo = s; n = 0; }, n: () => n, alles: () => { geh(document); lies(document.title, 'Titel'); return [...E].map(([s, w]) => [w, s.trim().slice(0, 300)]); }, geh };
+  new MutationObserver(L => { for (const m of L) { if (m.type === 'childList') m.addedNodes.forEach(geh); else if (m.attributeName === 'src') geh(m.target); else if (m.type === 'attributes') lies(m.target.getAttribute(m.attributeName), m.attributeName); else geh(m.target); } })
+    .observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...AT, 'src'] });
+  window.SEHER = { bilder: () => [...B].filter(b => !/^(data|blob):/.test(b)), wo: s => { wo = s; n = 0; }, n: () => n, alles: () => { geh(document); lies(document.title, 'Titel'); return [...E].map(([s, w]) => [w, s.trim().slice(0, 300)]); }, geh };
 })()""" % (json.dumps(WORT), json.dumps([p for p, _ in ERLAUBT]))
 
 if 'seite' in teile:
@@ -66,6 +71,8 @@ if 'seite' in teile:
         ctx = b.new_context(viewport={'width': 1280, 'height': 631}); fenster = []; errs = []
         # as a visitor sees it, who is no test: with the welcome, the menu of the mode; nothing leaves this machine
         ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })"); ctx.add_init_script(SEHER)
+        # (GitHub's browser gives a page without a graphics card hardly a frame, and the shelves are drawn with one: by the clock here)
+        ctx.add_init_script("window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 16); window.cancelAnimationFrame = clearTimeout")
         ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
         pg = ctx.new_page(); ctx.on('page', lambda p: fenster.append(p))
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
@@ -95,6 +102,7 @@ if 'seite' in teile:
         faecher = E("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(e => e.dataset.fach)"); gruppen = 0
         for f in faecher:
             tu('Regal ' + f, f'#ggbib .gg-regale [data-fach={f}]', 60)
+            if f == 'gaerten': pg.wait_for_function('window.GGIDEEN && GGIDEEN.regal.stileFertig', timeout=60000)  # (the styles are drawn one after the other)
             for g in E("[...document.querySelectorAll('#ggbib .gg-liste [data-gruppe]')].map(e => e.dataset.gruppe)"):
                 gruppen += 1; tu(f'Regal {f}, {g}', f'#ggbib .gg-liste [data-gruppe="{g}"]', 30, muss=False)
                 E("document.querySelectorAll('#ggbib .gg-liste [data-arten]').forEach((e, i) => i < 3 && e.click())")
@@ -158,6 +166,10 @@ if 'seite' in teile:
         L = E('SEHER.alles()')
         for w, s in L: print('   ', w, '…', s)
         ck('in all of this: no word of the other garden, nobody called „ihr“', not L, f'{len(L)}: {L[0][0]} … {L[0][1][:120]}' if L else ''); ck('everything that was clicked opened', not leer, json.dumps(leer, ensure_ascii=False)[:400])
+        # the pictures by their names in the page, loaded or not
+        bilder = [u.split('?')[0].split('/', 3)[-1] for u in E('SEHER.bilder()')]; fremd = sorted(b for b in bilder if re.search(BILDER, b)); eigen = [b for b in bilder if b.startswith('planer/beispiele/bilder/')]
+        weg = [b for b in bilder if not os.path.exists(os.path.join(PLANER, '..', b))]
+        ck('no picture of the other garden, the planner’s own instead', not fremd and len(eigen) >= 100, json.dumps([len(bilder), len(eigen), len(fremd), fremd[:12]])); ck('no picture is missing', not weg, json.dumps(weg[:8]))
         ck('the guard had nothing to stop', E('GP_WACHE.verstoesse.length') == 0, E('JSON.stringify(GP_WACHE.verstoesse)')[:300]); ck.errors(errs)
         print('took', round(time.time() - t0), 's'); ctx.close()
 ck.done()
