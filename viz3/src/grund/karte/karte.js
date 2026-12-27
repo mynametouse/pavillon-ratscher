@@ -100,9 +100,9 @@ export const KARTE = (() => {
     const lagen = LUFTBILD.lagen(),
       vorrat = new Map(), // key → { bilder: [Image], offen, da, fehlt, t0, zuletzt }
       warte = [];
-    let laufend = 0;
-    const GLEICHZEITIG = 8,
-      GEDULD = 20000;
+    const laufend = {}; // layer → pictures on their way. Each has its own places: a photo service that hangs must not hold up the map below it
+    const GLEICHZEITIG = 6,
+      GEDULD = 15000;
     const schluessel = (L, tz, x, y) => `${L.id}/${tz}/${x}/${y}`;
     // one tile: made of one picture, or of several where two states meet
     function kachel(L, tz, x, y, holen) {
@@ -130,20 +130,24 @@ export const KARTE = (() => {
           warte.splice(i, 1);
         }
       warte.sort((a, b) => a.L.rang - b.L.rang || Math.hypot(a.x - m[0], a.y - m[1]) - Math.hypot(b.x - m[0], b.y - m[1])); // prettier-ignore
-      while (laufend < GLEICHZEITIG && warte.length) {
-        const k = warte.shift();
-        k.A.forEach((a, i) => lade(k, a, i));
+      for (let i = 0; i < warte.length; i++) {
+        const k = warte[i];
+        if ((laufend[k.L.id] || 0) >= GLEICHZEITIG) continue;
+        warte.splice(i--, 1);
+        k.A.forEach((a, j) => lade(k, a, j));
       }
     }
     function lade(k, a, i) {
-      laufend++;
+      const lage = k.L.id,
+        q = quelleVon(a.quelle);
+      laufend[lage] = (laufend[lage] || 0) + 1;
       const b = new W.Image();
       let uhr = 0;
       const ende = gut => {
         W.clearTimeout(uhr);
         b.onload = b.onerror = null;
         if (!gut) b.src = '';
-        laufend--;
+        laufend[lage]--;
         k.offen--;
         if (gut) k.bilder[i] = b;
         else k.schlecht = (k.schlecht || 0) + 1;
@@ -156,6 +160,9 @@ export const KARTE = (() => {
         pumpe();
         neu();
       };
+      // (it has not answered a moment ago: not asked again at once, the map below shows meanwhile)
+      if (q.still && W.performance.now() < q.wieder) return void W.setTimeout(ende, 0, false);
+      if (!q.gut && !q.uhr) q.uhr = W.setTimeout(() => !q.gut && !q.still && !tot && sag('stoerung', { lage, quelle: a.quelle, langsam: true }), 6000); // prettier-ignore
       b.decoding = 'async';
       b.onload = () => (b.decode ? b.decode().then(() => ende(true)).catch(() => ende(b.naturalWidth > 0)) : ende(true)); // prettier-ignore
       b.onerror = () => ende(false);
@@ -163,21 +170,23 @@ export const KARTE = (() => {
       b.src = a.url;
     }
     // a source that fails again and again is said (once), a success takes it back
-    const zustand = {};
+    const zustand = {}; // source → { schlecht: failures in a row, still: given up for now, wieder: until when, gut: it has answered once, uhr }
+    const quelleVon = quelle => (zustand[quelle] = zustand[quelle] || { schlecht: 0, still: false, wieder: 0, gut: false, uhr: 0 }); // prettier-ignore
     function merke(L, quelle, gut) {
-      const q = (zustand[quelle] = zustand[quelle] || { schlecht: 0, still: false });
+      const q = quelleVon(quelle);
       if (gut) {
-        if (q.still) sag('stoerung', { lage: L.id, quelle, gut: true });
-        q.schlecht = 0;
-        q.still = false;
-      } else if (++q.schlecht >= 3 && !q.still) {
+        if (q.still || !q.gut) sag('stoerung', { lage: L.id, quelle, gut: true });
+        W.clearTimeout(q.uhr);
+        Object.assign(q, { schlecht: 0, still: false, gut: true });
+      } else if (++q.schlecht >= 3) {
+        if (!q.still) sag('stoerung', { lage: L.id, quelle, gut: false });
+        if (!q.still || W.performance.now() > q.wieder) q.wieder = W.performance.now() + 45000;
         q.still = true;
-        sag('stoerung', { lage: L.id, quelle, gut: false });
       }
     }
     function nochmal() {
       for (const [s, k] of vorrat) if (k.fehlt) vorrat.delete(s);
-      for (const q in zustand) zustand[q] = { schlecht: 0, still: false };
+      for (const q in zustand) (W.clearTimeout(zustand[q].uhr), delete zustand[q]);
       neu();
     }
     function raeumAuf() {
@@ -659,6 +668,7 @@ export const KARTE = (() => {
     hoer('stoerung', s => {
       if (s.lage === 'grundkarte') return;
       if (s.gut) sagHinweis('');
+      else if (s.langsam) sagHinweis(LUFTBILD.langsam(s.quelle));
       else sagHinweis(LUFTBILD.ausfall(s.quelle), T('Nochmal versuchen'), () => (sagHinweis(''), nochmal()));
     });
     function setzModus(neuer) {
@@ -727,7 +737,7 @@ export const KARTE = (() => {
         };
       },
       // for tests: it stands still, and nothing is on its way any more
-      fertig: () => !flug && !schwung && Math.abs(zZiel - z) < 0.002 && !laufend && !warte.length && !rahmenId,
+      fertig: () => !flug && !schwung && Math.abs(zZiel - z) < 0.002 && !Object.values(laufend).some(Boolean) && !warte.length && !rahmenId, // prettier-ignore
       weg() {
         tot = true;
         W.clearTimeout(ruhe);
