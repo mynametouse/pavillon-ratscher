@@ -2,6 +2,8 @@
 
 Eigene Dateien: `viz3/planer/naht_pruefer.py` (was im 3D-Garten zu ändern war), `viz3/test/planer_pruefer.py` (ein Test, eine Seite, etwa 35 s).
 So wird geprüft: `garten.html?beispiel=hang` wie ein Besucher (ohne `?gg`, `navigator.webdriver` aus), Fenster 1280 × 631, Maus und Tastatur.
+„Genießen“ fängt die Maus: Ein Testbrowser ohne Fenster schickt sich dann selbst über 100.000 Mausereignisse je Sekunde, auch auf einer leeren Seite, der Speicher
+wächst um 70 MB je Sekunde und das Bild steht. Das ist kein Fehler des Planers. Vorher `Element.prototype.requestPointerLock = function () {}` setzen.
 
 ## Gefunden und behoben
 
@@ -16,6 +18,7 @@ So wird geprüft: `garten.html?beispiel=hang` wie ein Besucher (ohne `?gg`, `nav
 | „Zu Fuß“ begann irgendwo, auch mitten in einem Haus | fester Punkt des anderen Gartens | etwa elf Meter vor dem eigenen Haus, Sonne im Rücken (`src/grund/pruefer/erster_blick.js`); vor einem Schloss weiter weg |
 | Bei „Meine Gärten“ tat ein Klick auf den Namen nichts | nur das Bild war ein Knopf | der Name öffnet den Garten |
 | Wer einen Link auf dem Handy öffnete, sah zuerst den Katalog | die alte Ansicht beginnt im Plan mit offener Liste | der ganze Garten von oben, der Katalog wartet hinter dem Pfeil |
+| „Genießen“ begann an der Hauswand mit Blick auf die Straße | Ankunft am Tor des anderen Gartens | mitten im Garten, ein paar Schritte vor dem Geplanten, mit Blick darauf |
 | Im Menü stand unter „Hilfe“ nur die Steuerung | | „So planst du“ und „Gut zu wissen“ stehen davor (`naht_pruefer.py`, `SEITE['menu.html']`) |
 
 ## Orte, vom Suchfeld bis in den 3D-Garten (27.12.2026, Rechner ohne Grafikkarte)
