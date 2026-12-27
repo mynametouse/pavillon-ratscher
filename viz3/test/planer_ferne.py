@@ -1,7 +1,7 @@
 # the land beyond the near ground (src/grund/ferne/, docs/planer/ferne.md) in the 3D garden: out of made-up services for a place that is real for the planner, kept in the browser, dressed for the
 # season; without the services; invented for the examples.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ferne:echt       (needs the website's files in viz3/dist)
-import sys, os, json, math
+import sys, os, json, math, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 port = sys.argv[1]; nur = sys.argv[2:] or ['echt', 'ohne', 'beispiel']
@@ -23,6 +23,10 @@ def karte(z, x, y):
     S = [(3, eck(200, 600, -300, 300), {'klasse': 'Wohnbaufläche'})]
     H = [(3, eck(220 + 40 * i, 230 + 40 * i, -280 + 45 * j, -267 + 45 * j), {'klasse': 'Wohngebäude', 'hoehe': '9'}) for i in range(9) for j in range(12)] if z > 11 else []
     return M.ebene('Vegetationsflaeche', W) + M.ebene('Siedlungsflaeche', S) + (M.ebene('Gebaeudeflaeche', H) if H else b'') + M.ebene('Hintergrund', [(3, [(0, 0), (4096, 0), (4096, 4096), (0, 4096)], {'land': 'BE'})])
+def foto(r):
+    """the aerial photo of the state: squares in two reds (a picture of one colour counts as none)"""
+    q = {k.upper(): v[0] for k, v in urllib.parse.parse_qs(r.request.url.split('?')[1]).items()}; w, h = int(q.get('WIDTH', 0)), int(q.get('HEIGHT', 0))
+    r.fulfill(status=200, body=M.foto(0, 0, 240, 240, w, h, (190, 80, 70)), content_type='image/png', headers={'access-control-allow-origin': '*'}) if w else r.fulfill(status=503, body='', headers={'access-control-allow-origin': '*'})
 def seite(b, tot=False):
     ctx = b.new_context(viewport={'width': 1280, 'height': 631}, bypass_csp=True); G = []
     def dienst(r):
@@ -32,11 +36,22 @@ def seite(b, tot=False):
     P = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/beispiele/eben.json'))); P['ort'].update(lat=LAT, lon=LON, hoehe=35, bundesland='BE'); P['quellen'] = [{'was': 'Test', 'von': 'Test', 'lizenz': '', 'stand': '', 'link': ''}]
     ctx.route('**/planer/beispiele/fern.json', lambda r: r.fulfill(status=200, body=json.dumps(P), content_type='application/json'))
     for s in ('tiles.mapterhorn.com', 'sgx.geodatenzentrum.de'): ctx.route(f'https://{s}/**', dienst)
+    for s in ('gdi.berlin.de', 'isk.geobasis-bb.de'): ctx.route(f'https://{s}/**', (lambda r: r.abort()) if tot else foto)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); return ctx, pg, G
 def garten(pg, name):
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={name}&gg'); pg.wait_for_function('window.PAV_LOADED && window.FERNE && (FERNE.ready || FERNE.stand().err)', timeout=120000)
     pg.evaluate('FERNEKOERPER.fertig'); return pg.evaluate('({ f: FERNE.stand(), k: FERNEKOERPER.stand(), q: FERNE.quellen.length })')
 def bild(pg, name, w): pg.evaluate("w => { GAME.view(w[0], w[1], KERN.ground(w[0], w[1]) + w[2], w[3], w[4], 60); }", w); lib.shot(pg, OUT, name)
+# the colour of the ground round some places, seen from straight above, without the trees and houses of the far land
+FARBEN = """([o, P]) => { for (const m of FERNEKOERPER.S.netze) m.visible = false; GAME.view(o[0], o[1], KERN.terrain(o[0], o[1]) + o[2], 0, -89.9, 60); GAME.shot(); const c = document.querySelector('#stage canvas'), g = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }).getContext('2d'); g.drawImage(c, 0, 0);
+  for (const m of FERNEKOERPER.S.netze) m.visible = true; return P.map(([x, y]) => { const v = new THREE.Vector3(x, KERN.terrain(x, y), -y).project(GAME.cam), d = g.getImageData((v.x + 1) / 2 * c.width - 4, (1 - v.y) / 2 * c.height - 4, 8, 8).data, s = [0, 0, 0]; for (let i = 0; i < 256; i++) if (i % 4 < 3) s[i % 4] += d[i] / 64; return s.map(Math.round); }); }"""
+weit = lambda a, b: max(abs(p - q) for p, q in zip(a, b))
+def kante(pg):
+    """how much the colour jumps over the last and the first metre at the near ground's edge: (half of the places less than, three quarters less than)"""
+    d = []
+    for e in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        P = [(e[0] * r + e[1] * t, e[1] * r + e[0] * t) for t in range(-66, 67, 6) for r in (119, 121)]; F = pg.evaluate(FARBEN, [[e[0] * 120, e[1] * 120, 130], P]); d += [weit(F[i], F[i + 1]) for i in range(0, len(F), 2)]
+    d.sort(); return d[len(d) // 2], d[len(d) * 3 // 4]
 with lib.browser() as b:
     if 'echt' in nur:
         ctx, pg, G = seite(b); s = garten(pg, 'fern'); n = len(G); bild(pg, 'echt', [0, 0, 40, 270, -8])
@@ -45,8 +60,9 @@ with lib.browser() as b:
         ck('no more than 30 draw calls for all of it', 0 < s['f']['aufrufe'] + s['k']['aufrufe'] <= 30, s)
         ck('fewer than 32 tiles', 8 < n < 32, n); h = pg.evaluate('[-3000, 0, 3000].map(x => FERNE.hoehe(x, 0))'); ck('the ridge stands where it is, as high as it is', abs(h[0] - h[1] - 120) < 4 and abs(h[2] - h[1]) < 3, h)
         e = pg.evaluate("Math.max(...Array.from({ length: 200 }, (_, i) => { const t = -119 + 238 * i / 199; return Math.max(...[[t, 120], [t, -120], [120, t], [-120, t]].map(([x, y]) => Math.abs(FERNE.hoehe(x, y) - KERN.terrain(x, y)))); }))"); ck('no step at the edge of the near ground', e < 0.02, e)
-        a = pg.evaluate('FERNEKOERPER.A.key'); pg.evaluate('LAUBJAHR.setze(15)'); pg.wait_for_function('FERNE.S.tag === 15', timeout=30000); k = pg.evaluate('FERNEKOERPER.A.key'); ck('in January the woods are bare', 'kahl' in k and 'kahl' not in a, [a, k]); bild(pg, 'winter', [0, 0, 40, 270, -8])
-        pg.evaluate("CLOCK.setRate('stop'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 30; 0"); pg.wait_for_function('FERNEKOERPER.stand().nacht > 0.5', timeout=30000); ck('in the evening there is light in the village', True)
+        pg.wait_for_function('LUFTBODEN.zustand().fertig', timeout=40000); P = [(x, y) for x in (-58, 58) for y in (-40, -20, 0, 20, 40)]; rot = lambda: sum(r > g + 25 for r, g, _ in pg.evaluate(FARBEN, [[0, 0, 80], P])); ck('the state’s aerial photo lies on the near ground', rot() >= 7, pg.evaluate(FARBEN, [[0, 0, 80], P])); k = kante(pg); ck('no line where the near ground ends', k[0] < 6 and k[1] < 12, k)
+        a = pg.evaluate('FERNEKOERPER.A.key'); pg.evaluate('LAUBJAHR.setze(15)'); pg.wait_for_function('FERNE.S.tag === 15', timeout=30000); k = pg.evaluate('FERNEKOERPER.A.key'); ck('in January the woods are bare', 'kahl' in k and 'kahl' not in a, [a, k]); ck('… and the photo still lies there', rot() >= 7, pg.evaluate(FARBEN, [[0, 0, 80], P])); bild(pg, 'winter', [0, 0, 40, 270, -8])
+        pg.evaluate("CLOCK.setRate('stop'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 30; 0"); pg.wait_for_function('FERNEKOERPER.stand().nacht > 0.5', timeout=30000); ck('in the evening there is light in the village', True); ok, g = lib.check_gl(pg); ck('no program with more than 16 textures', ok, g)
         ck('nothing of the other garden in the store', pg.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('gp-')).length") == 0 and pg.evaluate('GP_WACHE.verstoesse.length') == 0)
         s = garten(pg, 'fern'); ck('opened again it asks nobody: the land lies in the browser', len(G) == n and s['f']['art'] == 'echt' and s['k']['haeuser'] >= 90, [n, len(G), s['f']]); ctx.close()
     if 'ohne' in nur:
@@ -54,5 +70,7 @@ with lib.browser() as b:
     if 'beispiel' in nur:
         ctx, pg, G = seite(b); s = garten(pg, 'hang'); bild(pg, 'hang', [-60, -60, 50, 30, -12])
         pg.evaluate("GBAU.view('3d'); 0"); pg.wait_for_timeout(1500); pg.evaluate('GAME.P.r = 400; 0'); pg.mouse.move(640, 250); pg.mouse.wheel(0, 900); pg.wait_for_timeout(900); r = pg.evaluate('GAME.P.r'); ck('the bird’s-eye view steps back until the village is in it', 300 < r <= 420, r)
+        k = kante(pg); ck('no line where the near ground ends', k[0] < 6 and k[1] < 12, k); pg.evaluate("CLOCK.setRate('stop'); 0")
+        P = [(x, y) for x in range(-12, 13, 4) for y in range(-12, 13, 4)]; v = pg.evaluate(FARBEN, [[0, 0, 40], P]); pg.evaluate('LUFTBODEN.an(false)'); n = pg.evaluate(FARBEN, [[0, 0, 40], P]); ck('the far land is not mixed into the ground of the garden', sorted(map(weit, v, n))[24] < 4, [v[:4], n[:4]])
         ck('an invented garden lies in an invented land', s['f']['art'] == 'erfunden' and not s['f']['err'] and not s['k']['err'] and s['q'] == 0 and s['k']['haeuser'] > 40 and s['k']['baeume'] > 1000, json.dumps(s)); ck('… and nobody is asked', not G, G); ctx.close()
 ck.errors(errs); ck.done()

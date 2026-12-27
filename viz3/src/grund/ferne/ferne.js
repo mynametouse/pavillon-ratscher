@@ -1,7 +1,7 @@
 // ===================== planer: the land beyond the near ground, to the horizon (FERNE) =====================
 // The near ground ends 120 m from the garden's middle. From its edge on one net with the real heights reaches to 15 km (ferne_rein.js), painted with what grows and stands
 // there on the day of the garden (ferne_daten.js: out of the open maps, once, then kept in gp-ferne; ferne_muster.js: invented, for the invented gardens). The near ground
-// fades into the same picture over its last 18 m (GEOGU, garden/env.js), so no seam shows. Woods stand as high as they are, haze lies over the distance. docs/planer/ferne.md
+// runs out into the same picture (GEOGU.uFernT, planer/naht_ferne.py), so no seam shows. Woods stand as high as they are, haze lies over the distance. docs/planer/ferne.md
 //   FERNE.on, .ready, .art ('echt' | 'erfunden' | 'leer')      FERNE.fertig   Promise: it stands      FERNE.hoehe(x, y)   its heights
 //   What stands on it one by one: ferne_koerper.js (FERNE.S.land, .bilder; FERNE.nach(generator), .ruhe(): long work in short pieces)
 //   FERNE.stand()   { art, dreiecke, aufrufe, ms, tag, geladen: { anfragen, bytes } } (tests, docs)                     ?noferne   as before: a plain ring
@@ -173,7 +173,7 @@ export const FERNE = (() => {
       const w = [0, 1, 2, 3, 4, 5, 6, 7].map(v => FERNEREIN.farbe(K.mischwald, v, dort(d)));
       U.uFW.value.setRGB(...[0, 1, 2].map(k => w.reduce((a, c) => a + c[k], 0) / 8 / 255), THREE.SRGBColorSpace);
       S.tag = d;
-      GEOGU.uGeoTex.value = U.uF0.value;
+      GEOGU.uFernT.value = U.uF0.value;
       markDirty();
     }
   }
@@ -232,13 +232,9 @@ export const FERNE = (() => {
     weg(alt);
     S.hoehe = h;
     S.land = L;
-    // the last 18 m of the near ground fade into the same picture
-    GEOGU.uGeoAB.value.set(1, 0);
-    GEOGU.uGeoBox.value.set(STUFEN[0][1], STUFEN[0][1], 1 / (2 * STUFEN[0][1]));
-    GEOGU.uGeoZone.value.set(-99, 99, -99, 99);
-    GEOGU.uGeoPath.value.set(1e5, 1e5, 0, 1);
-    GEOGU.uGeoTex.value = U.uF0.value;
-    GEOGU.uGeoOn.value = 1;
+    // the last metres of the near ground run out into the same picture (planer/naht_ferne.py)
+    GEOGU.uFernT.value = U.uF0.value;
+    GEOGU.uFernK.value = 1 / (2 * STUFEN[0][1]);
     S.ready = true;
     markDirty(true);
   }

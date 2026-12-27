@@ -10,6 +10,14 @@ TEXT = {
 scene.fog = new THREE.FogExp2(0xe4dccd, 3.4e-5);"""),
         # beyond the near ground lies grund/ferne/ferne.js (?noferne: the plain ring)
         ('for (const geo of [GELAENDE.netz(), GELAENDE.ring()]) {', "for (const geo of QS.has('noferne') ? [GELAENDE.netz(), GELAENDE.ring()] : [GELAENDE.netz()]) {"),
+        # the last metres of the near ground run out into the picture the far land wears, along a crooked line – not on the property. In a slot of its own: uGeoTex is the aerial photo's (welt/luftboden.js)
+        ('  uGeoTex: { value: null },\n', '  uGeoTex: { value: null },\n  uFernT: { value: null },\n  uFernK: { value: 0 },\n'),
+        ("'uniform sampler2D uMask, uGravN, uGeoTex; ", "'uniform sampler2D uMask, uGravN, uGeoTex, uFernT; uniform float uFernK; "),
+        ('// V16b: roads and paths, also the modelled field path and its connector\n', """// V16b: roads and paths, also the modelled field path and its connector
+        if ( uFernK > 0.0 ) { vec3 fc = texture2D( uFernT, gW * uFernK + 0.5 ).rgb; float fr = 120.0 - max( abs( gW.x ), abs( gW.y ) );   // (metres to the edge)
+          fc *= mix( vec3( 1.0 ), vec3( 1.1, 1.04, 0.74 ), clamp( ( fc.g - fc.r ) * 16.0 + 0.1, 0.0, 1.0 ) );   // (as geoAlbN)
+          gCol = mix( gCol, landDetail( gW, fc, length( vViewPosition ) ), ( 1.0 - gMsk.g ) * ( 1.0 - smoothstep( 2.0, 24.0, fr * ( 0.45 + 1.1 * jgN( gW * 0.07 ) ) ) ) ); }
+"""),
     ],
     # one sees as far as there is land
     'game/camera.js': [
