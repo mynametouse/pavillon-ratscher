@@ -266,6 +266,17 @@ test('the skin faces outwards and carries the picture level, in metres', () => {
   nah(oben, 10.6 * 9 * Math.SQRT2, 0.5, 'Dachhaut');
 });
 
+test('a terrace: no overhang into the neighbour, only over a lower garage', () => {
+  const haus = (id, x, o = {}) => ({ id, typ: 'haus', grundriss: R(x, 0, x + 7, 9), traufe: 5.5, first: 9, dach: 'sattel', az: 90, ...o }), // prettier-ignore
+    paket = { bestand: [haus('a', 0), haus('b', 7)], umgebung: { haeuser: [{ ...haus('', 14), grundriss: R(14, 0, 17, 6), traufe: 2.4, first: 2.6, dach: 'flach' }] } }, // prettier-ignore
+    H = { hoehe: () => 0, land: 'NW', paket, fein: true };
+  assert.deepEqual(BAUHAUS.angebaut(paket.bestand[0], H), [1]);
+  assert.deepEqual(BAUHAUS.angebaut(paket.bestand[1], H), [3]);
+  const [u, o] = BAUHAUS.netz(paket.bestand[1], H).grenzen();
+  assert.ok(u[0] > 7 - 0.13, `Überstand in den Nachbarn: ${u[0]}`); // (the end of a gutter, 3 cm)
+  assert.ok(o[0] > 14.25);
+});
+
 test('the three examples and all their neighbours', () => {
   for (const b of ['eben', 'hang', 'l-form']) {
     const p = GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${b}.json`, import.meta.url), 'utf8')).paket,

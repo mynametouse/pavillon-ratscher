@@ -79,7 +79,7 @@ export const BAUDACH = (() => {
           c = P[Q[(i + 2) % Q.length]];
         return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) >= -1e-9;
       });
-    for (let neu = true; neu; ) {
+    for (let neu = true; neu;) {
       neu = false;
       for (let i = 0; i < T.length && !neu; i++)
         for (let j = i + 1; j < T.length && !neu; j++)
@@ -326,8 +326,7 @@ export const BAUDACH = (() => {
             });
           } else if (seiten === 1 && ueber(p) > 0) {
             // it sticks out at one side: its roof runs in under the other one's as far as its middle
-            const mitte =
-                k < 2 ? diff(um(G.U[p[1]].h), G.U[p[0]].h) : diff(um(G.V[p[3]].h), G.V[p[2]].h), // > 0 in the lower half
+            const mitte = k < 2 ? diff(um(G.U[p[1]].h), G.U[p[0]].h) : diff(um(G.V[p[3]].h), G.V[p[2]].h), // > 0 in the lower half
               H = [k % 2 ? um(mitte) : mitte],
               quer = k >= 2; // its ridge runs the way it sticks out
             fluegel(r, quer, [k % 2 === 1 ? false : true, k % 2 === 1 ? true : false], H);

@@ -51,7 +51,7 @@ export const BAUHAUT = (() => {
     },
   };
   const STOFFE = {
-    ziegel: bild({ tex: 'rooftiles', kachel: [2.6, 2.6], relief: 1.1 }),
+    ziegel: bild({ tex: 'rooftiles', kachel: [2.6, 2.6], relief: 1.2, bunt: 0.75 }),
     schiefer: bild({ tex: 'slate', kachel: [2.3, 2.3], rau: 0.75, bunt: 0.3 }),
     eternit: bild({ tex: 'fibrecement', kachel: [1.8, 1.8], bunt: 0.6 }),
     blech: bild({ tex: 'roofmetal', kachel: [1.12, 1.12], rau: 0.55, metall: 0.25, bunt: 0.2 }),
@@ -63,7 +63,7 @@ export const BAUHAUT = (() => {
     kamin: klinker,
     dachglas: { farbe: '#ffffff', rau: 0.06, metall: 0.1, glanz: 1.4 },
   };
-  const WIE = { ziegel: '#9a5a3f', schiefer: '#50545a', eternit: '#7a766e', blech: '#8a9092', wellblech: '#8b8d8c', bitumen: '#57575a', kies: '#8f8c84' }; // prettier-ignore
+  const WIE = { ziegel: '#8c4a31', schiefer: '#50545a', eternit: '#7a766e', blech: '#8a9092', wellblech: '#8b8d8c', bitumen: '#57575a', kies: '#8f8c84' }; // prettier-ignore
   const ZINK = farbe('#8d9496'),
     DUNKEL = farbe('#34373a'),
     GLAS = farbe('#2b3942');
@@ -150,7 +150,9 @@ export const BAUHAUT = (() => {
                   n,
                   farbe: Z.map(q => {
                     const k =
-                      (0.86 + 0.2 * rausch(q[0] * 0.42 + f.i * 7.3, q[1] * 0.42) + 0.1 * rausch(q[0] * 1.6, q[1] * 1.6)) *
+                      (0.86 +
+                        0.2 * rausch(q[0] * 0.42 + f.i * 7.3, q[1] * 0.42) +
+                        0.1 * rausch(q[0] * 1.6, q[1] * 1.6)) *
                       (flachF ? 1 : 1 - 0.24 * exp(-(q[1] - unten) / 0.45));
                     return [f0[0] * k, f0[1] * (k + 0.012), f0[2] * k];
                   }),
@@ -239,7 +241,7 @@ export const BAUHAUT = (() => {
         if (!arten.includes(k.art) || (k.g >= 0 && k.f !== f.i) || k.zu) return;
         S.push({ a, b: f.P[(i + 1) % f.P.length], k, f: f.i, K: [k] });
       });
-    for (let neu = true; neu; ) {
+    for (let neu = true; neu;) {
       neu = false;
       for (let i = 0; i < S.length && !neu; i++)
         for (let j = 0; j < S.length && !neu; j++) {
@@ -291,7 +293,10 @@ export const BAUHAUT = (() => {
       }
       // the rolled front rim, the ends, the straps that carry it
       N.rohr('zink', [plus(A, o, R), plus(B, o, R)], 0.009, { n: 5, farbe: ZINK });
-      for (const [M, w] of [[A, -1], [B, 1]]) {
+      for (const [M, w] of [
+        [A, -1],
+        [B, 1],
+      ]) {
         const q = ring(M, R),
           c = mal(t, w);
         for (let i = 1; i < n; i++) {
@@ -302,7 +307,7 @@ export const BAUHAUT = (() => {
       }
       const zahl = max(2, ceil(l / 0.9));
       for (let i = 0; i <= zahl; i++) {
-        const M = plus(A, minus(B, A), (0.04 + (0.92 * i) / zahl)),
+        const M = plus(A, minus(B, A), 0.04 + (0.92 * i) / zahl),
           q = ring(M, R + 0.004),
           b2 = mal(t, 0.014);
         for (let j = 0; j < n; j += 1)
@@ -315,7 +320,11 @@ export const BAUHAUT = (() => {
         if (k.seite < 0) continue;
         const p = P[k.seite],
           q = P[(k.seite + 1) % P.length];
-        for (const [e, w] of [[p, 1], [q, -1]]) // prettier-ignore
+        for (const [e, w] of [
+          [p, 1],
+          [q, -1],
+        ])
+          // prettier-ignore
           if (min(hypot(k.a[0] - e[0], k.a[1] - e[1]), hypot(k.b[0] - e[0], k.b[1] - e[1])) < 0.3 && gewoelbt(P, w > 0 ? k.seite : (k.seite + 1) % P.length)) // prettier-ignore
             ecken.push({ e, w, tief: boden(e[0], e[1]) });
       }
@@ -396,9 +405,9 @@ export const BAUHAUT = (() => {
           l = hypot(b[0] - a[0], b[1] - a[1]);
         if (l < 0.3) return;
         const n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l],
-          m = 0.13,
+          m = 0.1,
           an = p => [p[0] + n[0] * m, p[1] + n[1] * m, p[2] + (f.e[0] * n[0] + f.e[1] * n[1]) * m];
-        N.viereck('zink', ...[a, b, an(b), an(a)].map(p => [p[0], p[1], p[2] + z0 + 0.012]), { farbe: heller(ZINK, 0.8) }); // prettier-ignore
+        N.viereck('zink', ...[a, b, an(b), an(a)].map(p => [p[0], p[1], p[2] + z0 + 0.012]), { farbe: heller(ZINK, 0.62) }); // prettier-ignore
       });
   }
   // ---------------- the ends of the rafters under the eaves ----------------
@@ -406,6 +415,7 @@ export const BAUHAUT = (() => {
     for (const s of zuege(D, ['traufe'])) {
       const l = hypot(...minus(s.b, s.a)),
         f = D.flaechen[s.f],
+        Q = D.mit[s.f].P,
         t = eins(minus(s.b, s.a)),
         n = [-t[1], t[0], 0],
         m = f.e[0] * n[0] + f.e[1] * n[1],
@@ -416,8 +426,14 @@ export const BAUHAUT = (() => {
         quer = kreuz(t, rein),
         zahl = max(2, round(l / 0.78));
       for (let i = 0; i <= zahl; i++) {
-        const p = plus(s.a, minus(s.b, s.a), (0.02 + (0.96 * i) / zahl)),
-          M = plus(plus([p[0], p[1], p[2] + z0 - D.dicke], rein, lang / 2 + 0.05), quer, -0.05);
+        const p = plus(s.a, minus(s.b, s.a), 0.02 + (0.96 * i) / zahl);
+        if (
+          ![-0.2, 0.2].every(q =>
+            D.innen(Q, p[0] + t[0] * q + n[0] * (weit + 0.2), p[1] + t[1] * q + n[1] * (weit + 0.2))
+          )
+        )
+          continue; // (not through a hip) prettier-ignore
+        const M = plus(plus([p[0], p[1], p[2] + z0 - D.dicke], rein, lang / 2 + 0.05), quer, -0.05);
         N.kasten('dachholz', M, mal(rein, lang / 2), mal(t, 0.04), mal(quer, 0.06), { farbe: heller(holz, 0.9), ohne: 'A+ C+', u: quer }); // prettier-ignore
       }
     }
@@ -425,7 +441,10 @@ export const BAUHAUT = (() => {
 
   // ---------------- chimney ----------------
   function kamin(N, D, L, z0, fein, W, belegt) {
-    const F = D.kanten.filter(k => k.art === 'first').sort((a, b) => b.l - a.l)[0];
+    const F = zuege(D, ['first'], 'egal')
+        .map(q => ({ a: q.a, b: q.b, l: hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) }))
+        .sort((a, b) => b.l + 3 * b.a[2] - a.l - 3 * a.a[2])[0],
+      H = D.kanten.filter(k => k.art === 'hochkante').sort((a, b) => b.l - a.l)[0];
     let M, t;
     const w = W(),
       seite = W() < 0.5 ? -1 : 1,
@@ -436,6 +455,10 @@ export const BAUHAUT = (() => {
       const s = F.l * (0.24 + 0.2 * w) * 1,
         o = W() < 0.5 ? s : F.l - s;
       M = [F.a[0] + t[0] * o - t[1] * seite * (b + 0.24), F.a[1] + t[1] * o + t[0] * seite * (b + 0.24)];
+    } else if (H && H.l > 1.5) {
+      t = eins([H.b[0] - H.a[0], H.b[1] - H.a[1], 0]);
+      const o = H.l * (0.2 + 0.6 * w);
+      M = [H.a[0] + t[0] * o - t[1] * 0.7, H.a[1] + t[1] * o + t[0] * 0.7];
     } else {
       const P = D.grundriss,
         i = P.reduce((q, _, k) => (hypot(P[(k + 1) % P.length][0] - P[k][0], P[(k + 1) % P.length][1] - P[k][1]) > hypot(P[(q + 1) % P.length][0] - P[q][0], P[(q + 1) % P.length][1] - P[q][1]) ? k : q), 0), // prettier-ignore
@@ -495,7 +518,13 @@ export const BAUHAUT = (() => {
       .slice(0, 3);
     if (!wohnen || !F.length) return;
     const passt = (f, M, U, V, a, b, luft) => {
-      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { // prettier-ignore
+      for (const [x, y] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        // prettier-ignore
         const p = plus(plus(M, U, x * (a + luft)), V, y * (b + luft));
         if (!D.innen(f.P, p[0], p[1])) return false;
         if (abs(D.hoehe(p[0], p[1]) - p[2]) > 0.02) return false; // (something stands above it: a dormer)
@@ -516,15 +545,17 @@ export const BAUHAUT = (() => {
       if (f) {
         const Q = lage(f),
           nu = min(9, floor((Q.u1 - Q.u0 - 1.6) / 1.06)),
-          nv = min(3, floor((Q.v1 - Q.v0 - 1.4) / 1.74));
+          nv = min(3, floor((Q.v1 - Q.v0 - 1.4) / 1.74)),
+          neu = [];
         for (let i = 0; i < nu; i++)
           for (let j = 0; j < nv; j++) {
             const M = an(Q, (Q.u0 + Q.u1) / 2 + (i - (nu - 1) / 2) * 1.06, Q.v1 - 1.5 - j * 1.74);
             if (!passt(f, M, Q.U, Q.V, 0.51, 0.85, 0.25)) continue;
             const m = [M[0], M[1], M[2] + z0];
             N.kasten('dachglas', plus(m, Q.n, 0.11), mal(Q.U, 0.51), mal(Q.V, 0.85), mal(Q.n, 0.02), { farbe: farbe('#1b2433'), ohne: 'C-' }); // prettier-ignore
-            belegt.push([M[0], M[1], 0.9]);
+            neu.push([M[0], M[1], 0.9]);
           }
+        belegt.push(...neu);
       }
     }
     const zahl = 1 + floor(W() * 2.4);
