@@ -7,6 +7,8 @@ import { BAUHAUS } from '../../src/grund/bau/bau_haus.js';
 import { BAULINIE } from '../../src/grund/bau/bau_linie.js';
 import { BAUBODEN } from '../../src/grund/bau/bau_boden.js';
 import { BAUNETZ } from '../../src/grund/bau/bau_netz.js';
+import { BAUDACH } from '../../src/grund/bau/bau_dach.js';
+import { BAUWAND } from '../../src/grund/bau/bau_wand.js';
 const lade = b => GRUND.lies(readFileSync(new URL(`../../planer/beispiele/${b}.json`, import.meta.url), 'utf8')).paket;
 const MACHER = { haus: BAUHAUS, hecke: BAULINIE, zaun: BAULINIE, mauer: BAULINIE, weg: BAUBODEN, wasser: BAUBODEN, flaeche: BAUBODEN };
 const gesund = (N, wer) => {
@@ -62,4 +64,10 @@ test('a house says where its doors are', () => {
       if (d.funktion === 'wohnhaus') assert.equal(D.tueren[0].art, 'tuer', 'the front door comes first');
     }
   }
+});
+test('every material has a name of its own: no maker takes the place of another one\'s', () => {
+  const wer = {};
+  for (const [k, T] of Object.entries({ dach: BAUDACH.STOFFE, wand: BAUWAND.STOFFE, linie: BAULINIE.STOFFE, boden: BAUBODEN.STOFFE }))
+    for (const n in T) (wer[n] ||= []).push(k);
+  assert.deepEqual(Object.entries(wer).filter(([, L]) => L.length > 1), []);
 });
