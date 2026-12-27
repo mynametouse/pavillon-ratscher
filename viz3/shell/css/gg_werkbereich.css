@@ -34,6 +34,8 @@
 .wb-ofen{fill:#7d3b2a}
 .wb-moebel{fill:#a98c5e;stroke:#fff;stroke-opacity:.6}
 .wb-moebel.haengt{fill:#6d7f8c}
+.wb-schein{fill:#ffd98a;fill-opacity:.34}
+.wb-leuchte{fill:#fff6df;stroke:#8a6a1f;stroke-width:1.2}
 .wb-ort{cursor:pointer}
 .wb-ort:hover .fv-ort{fill-opacity:.42}
 .wb-ort.an .fv-ort{fill-opacity:.5;stroke:var(--ink);stroke-width:2}

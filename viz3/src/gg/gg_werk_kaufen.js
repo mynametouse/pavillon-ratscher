@@ -8,6 +8,7 @@
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FBK } from '../fert/fert_baukasten.js';
 import { FWERKST } from '../fert/fert_werkstatt.js';
+import { FLICHT } from '../fert/fert_licht.js';
 import { GGFSTROM } from './gg_fertigung_strom.js';
 export const GGWKAUF = (() => {
   const { round, max } = Math,
@@ -117,6 +118,11 @@ ${N.length ? `<h5 class="gg-mono">Lohnt sich als Nächstes</h5><ul class="wk-l">
     return `<p class="wb-unter">Im Winter macht der kleine Ofen die ${w.raum} rund ${w.grad} Grad wärmer als draußen. Leim bindet erst ab etwa 10 Grad gut ab, bei Frost wird es also knapp. Mit 6 cm Dämmung in Wänden und Dach, ${o0(w.eur)}, reicht derselbe Ofen auch dann, mit viel weniger Holz. Beides geschätzt.</p>`; // prettier-ignore
   }
   const o0 = e => `rund ${e[0].toLocaleString('de-DE')} bis ${e[1].toLocaleString('de-DE')} €`;
+  // V53: what the lamps draw on a winter's evening
+  const licht = (L = []) => {
+    const w = FLICHT.watt(L);
+    return L.length ? `<p class="wb-unter">Dazu das Licht: ${L.length} Leuchten mit zusammen ${zahl(w)} Watt. Drei Stunden an einem Winterabend sind rund ${zahl((w * 3) / 1000, 1)} kWh.</p>` : ''; // prettier-ignore
+  };
   function html(E, o) {
     const K = FBK.kauf(E.an, o.hat, o.var),
       D = E.eur,
@@ -128,9 +134,9 @@ ${N.length ? `<h5 class="gg-mono">Lohnt sich als Nächstes</h5><ul class="wk-l">
     const tage = max(1, Math.ceil((E.J.m * ziel) / 60 / 8 / max(1, o.M.leute) - 1e-9));
     return `${o.ziel}<p class="wb-tage"><b>${zahl(tage)}</b> Arbeitstage im Jahr${jahr >= 50 ? `, ${zahl(round(jahr / 50) * 50)} € weniger als wie heute` : ''}</p>
 ${auf('einkauf', 'Einkauf', K.L.length ? o.spanne(K.eur) : 'nichts', () => einkauf(E, o))}
-${auf('halle', 'Halle und Garage', o.spanne(D.alles), () => `<p class="wb-unter">Der kleine Wert mit eigenem Holz und gebraucht gekauft, der große alles neu. Boden, Ofen, Regale, Strom und das Umsetzen der Garage sind drin.</p><ul class="wk-l"><li><span>Halle, Boden, Garage umsetzen</span><b class="wk-p">${o.spanne(D.bau)}</b><i></i></li><li><span>Ofen, Regale, Verteiler</span><b class="wk-p">${o.spanne(D.ein)}</b><i></i></li>${E.dach.length ? E.daecher.filter(a => E.dach.includes(a.id)).map(a => `<li><span>davon ${esc(a.name)}</span><b class="wk-p">${o.spanne(a.eur)}</b><i></i></li>`).join('') : ''}</ul>${warm(E)}`)}
+${auf('halle', 'Halle und Garage', o.spanne(D.alles), () => `<p class="wb-unter">Der kleine Wert mit eigenem Holz und gebraucht gekauft, der große alles neu. Boden, Ofen, Regale, Strom und das Umsetzen der Garage sind drin.</p><ul class="wk-l"><li><span>Halle, Boden, Garage umsetzen</span><b class="wk-p">${o.spanne(D.bau)}</b><i></i></li><li><span>Ofen, Regale, Licht, Verteiler</span><b class="wk-p">${o.spanne(D.ein)}</b><i></i></li>${E.dach.length ? E.daecher.filter(a => E.dach.includes(a.id)).map(a => `<li><span>davon ${esc(a.name)}</span><b class="wk-p">${o.spanne(a.eur)}</b><i></i></li>`).join('') : ''}</ul>${warm(E)}`)}
 ${auf('bauen', 'So wird gebaut', E.W.alt ? 'in sechs Schritten' : 'in sieben Schritten', o.bauen)}
-${auf('strom', 'Strom: Benzin oder Sonne', GGFSTROM.wert(E.J), () => `<div class="ff">${GGFSTROM.html(E.J)}</div>`)}
+${auf('strom', 'Strom: Benzin oder Sonne', GGFSTROM.wert(E.J), () => `${licht(E.licht)}<div class="ff">${GGFSTROM.html(E.J)}</div>`)}
 ${auf('vergleich', 'Alle Ausstattungen im Vergleich', '', o.vergleich)}
 <div class="we-fuss"><button type="button" class="gg-btn sm" data-wba="einzeln" title="Jeder Schritt mit Minuten, Kosten und euren eigenen Zahlen">Alle Zahlen im Einzelnen</button></div>`; // prettier-ignore
   }

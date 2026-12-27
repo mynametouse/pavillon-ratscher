@@ -149,6 +149,9 @@ export const GGSCHUI = (() => {
         : '') + // v45-aufbau
       `<span class="gg-schau-nr"></span><span class="gg-schau-uhr" title="So weit wäre man dann (angenommen)" hidden></span>` +
       `<span class="gg-schau-tempo" role="group" aria-label="Tempo">${[1, 2, 4].map(k => `<button type="button" data-t="${k}" aria-pressed="${k === 1}">${k}×</button>`).join('')}</span>` +
+      (o.abend
+        ? '<button type="button" class="gg-chip" data-s="abend" aria-pressed="false" title="Nach Sonnenuntergang weiterbauen, die Baustrahler brennen">Abend</button>'
+        : '') + // V53
       '<span class="gg-schau-luecke"></span>' +
       `<button type="button" class="gg-chip" data-s="kamera" aria-pressed="true" title="Die Kamera geht mit. Ziehen oder das Mausrad gibt dir den Blick, ein Klick hier gibt ihn zurück.">${ic('kamera', 14)}<span>Kamera folgt</span></button>` +
       (o.selbst
@@ -231,6 +234,7 @@ export const GGSCHUI = (() => {
       kamK.setAttribute('aria-pressed', B.folgt ? 'true' : 'false');
       for (const b of el.querySelectorAll('[data-t]'))
         b.setAttribute('aria-pressed', +b.dataset.t === B.tempoK ? 'true' : 'false');
+      if (o.abend) q('[data-s="abend"]').setAttribute('aria-pressed', o.abend.an() ? 'true' : 'false'); // V53
     }
     let balkenAlt = '';
     function balken() {
@@ -334,7 +338,10 @@ export const GGSCHUI = (() => {
         B.spiel(true);
       } else if (s === 'karte') karteAuf();
       else if (s === 'kamera') B.folge();
-      else if (s === 'selbst') o.selbst && o.selbst();
+      else if (s === 'abend') {
+        o.abend.um();
+        knoepfe();
+      } else if (s === 'selbst') o.selbst && o.selbst();
       else if (s === 'ende') o.ende && o.ende();
       if (e.detail > 0 && document.activeElement === b) b.blur();
     });
