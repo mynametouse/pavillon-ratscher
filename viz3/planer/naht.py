@@ -45,6 +45,8 @@ TEXT = {
     'core/gartenrahmen.js': [("an = wahl ? wahl === 'echt' : normal;", 'an = false;')],
     # the photos of a material wait until something made of it is seen (grund/welt/bilder.js); what is drawn into canvases and what shaders take by themselves comes at once
     'core/assets.js': [
+        # the pictures as they are on the published page, on a test server too: the compressed ones are more than twice as heavy on the way (?tex2=1 to compare)
+        (r"  S.dflt = TEX2_LIVE || /\/vorschau\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);", '  S.dflt = TEX2_LIVE;'),
         ('export function texFile(file, srgb, img) {\n', 'export const VORRAT = new Set(); // photos that wait: { tex, hol(manager) }\nexport function texFile(file, srgb, img, spaeter) {\n'),
         ('  if (texCache[key]) return texCache[key];\n', '  if (texCache[key]) {\n    if (!spaeter && texCache[key].hol) texCache[key].hol();\n    return texCache[key];\n  }\n'),
         ('  } else rec.tex = TXL.load(BASE + file, done, undefined, fail);\n', '''  } else if (spaeter) {
