@@ -12,7 +12,12 @@ scene.fog = new THREE.FogExp2(0xe4dccd, 3.4e-5);"""),
         ('for (const geo of [GELAENDE.netz(), GELAENDE.ring()]) {', "for (const geo of QS.has('noferne') ? [GELAENDE.netz(), GELAENDE.ring()] : [GELAENDE.netz()]) {"),
     ],
     # one sees as far as there is land
-    'game/camera.js': [('(window.RATSCHER && LATE.RATSCHER.ready ? 30000 : 12000)', '(window.FERNE && window.FERNE.on ? 40000 : 12000)')],
+    'game/camera.js': [
+        ('(window.RATSCHER && LATE.RATSCHER.ready ? 30000 : 12000)', '(window.FERNE && window.FERNE.on ? 40000 : 12000)'),
+        # the bird's-eye view steps back until the village is in it, and never into a hill (the rest of the line is naht_pruefer.py's)
+        ('export const ORBMAX = () => (', 'export const ORBMAX = () => window.FERNE && window.FERNE.on ? 420 : ('),
+        ('gz = window.RATSCHER && LATE.RATSCHER.ready ? KERN.terrain(ox, oy) + 3 : 0.6;', 'gz = window.FERNE && window.FERNE.on ? window.FERNE.hoehe(ox, oy) + Math.min(4, 0.6 + 0.03 * P.r) : 0.6;'),
+    ],
     # the grain of meadow and field from near by: the near ground's edge and the far land wear the same
     'world/roads.js': [
         ('vec3 landDetail( vec2 p, vec3 c, float d ) { return c; } vec3 landHi', 'vec3 landHi'),

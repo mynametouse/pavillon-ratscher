@@ -226,3 +226,12 @@ test('under a tree it is darker than beside it, whatever the class', () => {
   assert.equal(t(B[0], 208, 100), 128);
   assert.ok(t(B[1], 200, 100) < 128);
 });
+
+test('the edge of a wood a kilometre away is still trees, its inside and the gardens there are not', () => {
+  const L = liste(baeume(land(B => (flaeche(B, [eck(800, 1300, -200, 200)], K.laubwald), flaeche(B, [eck(-1300, -800, -200, 200)], K.garten))))),
+    rand = L.filter(b => b.x < 830);
+  assert.ok(rand.length > 30, String(rand.length));
+  assert.equal(L.filter(b => b.x > 815 && b.x < 1050 && Math.abs(b.y) < 180).length, 0);
+  assert.equal(L.filter(b => b.x < 0).length, 0);
+  assert.ok(L.every(b => Math.hypot(b.x, b.y) < 1120));
+});
