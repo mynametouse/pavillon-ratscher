@@ -93,17 +93,23 @@ if 'seite' in teile:
             return n
 
         pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang', wait_until='load')
-        pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=120000)
+        pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=120000, polling=200)
         pg.wait_for_selector('[data-neu=x]', timeout=30000); zeit('loaded, the welcome stands there'); tu('Willkommen', '[data-neu=x]', muss=False)
         # ---- in the garden: on foot, „Genießen“ and back ----
         tu('zu Fuß', '[data-v=fuss]', 500, muss=False); tu('Genießen', '[data-bereich=geniessen]', 1200, muss=False); tu('Garten', '[data-bereich=garten]', 300, muss=False); zeit('on foot, „Genießen“')
         # (the picture rests from here on, only the windows count – but not before the plan is there: on foot the shelves are folded away, and nothing unfolds them in a frozen garden)
-        E("GBAU.view('plan')"); pg.wait_for_function("document.body.dataset.ggv === 'plan' && !document.querySelector('#ggbib').classList.contains('zu')", timeout=30000); pg.wait_for_timeout(300); E("window.FREEZE = true"); zeit('plan')
+        E("GBAU.view('plan')"); pg.wait_for_function("document.body.dataset.ggv === 'plan' && !document.querySelector('#ggbib').classList.contains('zu')", timeout=30000, polling=200); pg.wait_for_timeout(300); E("window.FREEZE = true"); zeit('plan')
         # ---- the shelves: every group, every card with kinds, the search ----
+        # (the library starts to draw its own gardens once it is touched; the clicks below are only events)
+        E("document.querySelector('#ggbib').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
         faecher = E("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(e => e.dataset.fach)"); gruppen = 0
         for f in faecher:
             tu('Regal ' + f, f'#ggbib .gg-regale [data-fach={f}]', 60)
-            if f == 'gaerten': pg.wait_for_function('window.GGIDEEN && GGIDEEN.regal.stileFertig', timeout=60000)  # (the styles are drawn one after the other)
+            if f == 'gaerten':  # (the styles are drawn one after the other)
+                for _ in range(30):
+                    if E('!!(window.GGIDEEN && GGIDEEN.regal.stileFertig)'): break
+                    pg.wait_for_timeout(1000)
+                else: ck('the styles are drawn', False, E('JSON.stringify([document.body.dataset.ggv, GG.bibliothek.fachId, GG.bibliothek.regalId, GG.bibliothek.offen, GGIDEEN.regal, document.querySelectorAll("#ggbib .gg-liste .gg-card").length])')[:280])
             for g in E("[...document.querySelectorAll('#ggbib .gg-liste [data-gruppe]')].map(e => e.dataset.gruppe)"):
                 gruppen += 1; tu(f'Regal {f}, {g}', f'#ggbib .gg-liste [data-gruppe="{g}"]', 30, muss=False)
                 E("document.querySelectorAll('#ggbib .gg-liste [data-arten]').forEach((e, i) => i < 3 && e.click())")
