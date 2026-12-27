@@ -173,7 +173,8 @@ test('what it costs: the bare table, what is added to it, and never twice', () =
     klein = preis('nein', 'nein'),
     alles = preis('ja', 'ja');
   assert.deepEqual(T.technik({}).preis, klein, 'bought bare');
-  assert.ok(klein[0] > 150 && klein[1] < 600 && alles[0] > 500 && alles[1] < 1700, `${klein} ${alles}`);
+  // (V52: the bars of the bridge and the large router stand in the shop already)
+  assert.ok(klein[0] > 150 && klein[1] < 600 && alles[0] > klein[0] + 120 && alles[1] < 1100, `${klein} ${alles}`);
   for (const i of [0, 1]) assert.ok(Math.abs(alles[i] - klein[i] - (preis('ja', 'nein')[i] - klein[i]) - (preis('nein', 'ja')[i] - klein[i])) < 1e-9); // prettier-ignore
   const B = brett('mittel'),
     J = w => FABLAUF.rechne({ B, wege: w }),

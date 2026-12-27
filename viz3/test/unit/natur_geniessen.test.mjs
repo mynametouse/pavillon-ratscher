@@ -12,7 +12,7 @@ test('what belongs to planning is never offered, what one uses is', () => {
     ['gginnen:waehle', 'Regal versetzen · drehen · entfernen'],
     ['gbfrei:auf', 'Im Baukasten ändern'],
     ['ggmasse:band', 'Maßband anlegen'],
-    ['fertigung', 'Fertigung planen: Bretter fast von selbst'],
+    ['fertigung', 'Werkstatt einrichten und zusehen'],
     ['vsm:4', 'Messen · Powerstation'],
     ['ggtb:hier', 'Fotos von hier ansehen'],
     ['gplan:here', 'Quitte hier setzen'],

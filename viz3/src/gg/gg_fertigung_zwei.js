@@ -12,6 +12,7 @@
 //                                 tut: 'holen' | 'setzen': he bends for e, low as it is, his feet stay; 'wartet': stands; else he walks as it is said. eilt: a time lapse
 //                                 nach(f): once his pose of this picture is worked out (what he wears on his head)
 //                                 hand: { L, R } free hands, each null or { p, f, n, art, r, oben } in the frame of G (gg/gg_hand.js F.frei): the body bends after them, he stands or walks
+//   GGFZWEI.wo(i)                 where the one (0) or the other (1) stands by now: [x, y, z, heading] of the site
 //   GGFZWEI.neu()                 the story has jumped: at the next picture they stand there afresh
 //   GGFZWEI.aus()                 gone, nothing in the hands
 import * as THREE from 'three';
@@ -290,6 +291,7 @@ export const GGFZWEI = (() => {
     }
     return true;
   }
+  const wo = i => ORT[i].p.slice();
   // one has jumped to another moment: they begin there afresh, nothing of what they held before is left
   function neu() {
     for (const f of leute())
@@ -316,6 +318,7 @@ export const GGFZWEI = (() => {
     zwinge,
     presse,
     arbeit,
+    wo,
     neu,
     aus,
     WER,

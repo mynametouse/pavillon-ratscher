@@ -1,4 +1,4 @@
-# Übergabe – Stand und offene Punkte (27.12.2026, 14:46, V51)
+# Übergabe – Stand und offene Punkte (27.12.2026, 18:27, V52)
 
 Für jede neue Sitzung. Erster Satz an sie: „Lies docs/UEBERGABE.md und mach mit den offenen Punkten weiter.“ Danach `docs/WORKFLOW.md` (bauen, testen, veröffentlichen),
 `docs/PARALLEL.md` auf `src` (wer arbeitet gerade woran) und nur das, was dein Thema braucht: `docs/features/<thema>.md`, `docs/ARCHITECTURE.md` (Modulkarte).
@@ -14,6 +14,7 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ## Stand
 
+- **27.12.2026, 18:27: V52 – die Werkstatt von oben** (Straßen-Chat): ein Bereich mit vier Seiten (Halle, Einrichten, Zusehen, Kaufen und bauen) statt drei Menüs; Haken für 36 Maschinen und Kniffe mit Minuten, Euro und Einkauf; Maschinen in der echten Halle ziehen; Dach im Hof, wenn der Platz nicht reicht; eine Seite je Maschine; Film von oben; neben der Fräse wird weitergeschliffen. Kein Wagen steht mehr in Regal, Ofen oder Maschine, die Regeln prüfen die Einheitentests (`docs/features/natur-werkbereich.md`).
 - **27.12.2026, 14:46: V51 – die heutige Werkstatt am richtigen Platz** (Straßen-Chat): Sie steht am Südzaun, zwölf Meter weiter hinten als bisher, und ist samt ihren Maschinen in jeder Ansicht zu sehen (`BUILD.werkstatt`, `gbau/gb_rahmen.js` rechnet gespeicherte Entwürfe um). Hallen und Garage schließen dicht aneinander (`sr: 'durch'`, `best.garage.dock`). Fertige Gärten und Stile neu gewählt und fotografiert (`docs/features/natur-werkbereich.md`).
 - **27.12.2026, 02:00: V50 – der Fräsplatz von Hand** (Straßen-Chat): ein Tisch, auf dem das Brett bleibt, bis alles gefräst ist, statt der großen Fräse. Stufe in der Fertigung, Ausstattung mit Wahl (Brücke, dritte Fräse), Platz in allen fünf Werkstätten, Film mit jedem Handgriff (`docs/features/natur-fertigung.md`, V50). Gezählt 41 statt 88 Minuten je mittlerem Brett, nicht probiert.
 - **26.12.2026, 19:31: V49 – die Stufe „Ideen“ in jeder Werkstatt, genauer hingeschaut** (Straßen-Chat): Im Bereich „Werkstatt“ gibt es die Ausstattung „Ideen“ (40 statt 88 Minuten je Brett, gerechnet; `docs/features/natur-werkbereich.md`). Jede Werkstatt und jeder fertige Garten wurde einmal ganz angesehen; behoben ist der Leim auf dem falschen Tisch (`FPLATZ.suche`), die Garage vor dem Öltisch (`GARAGE.gestell`), Leute ohne Kopf, Zweige vor der Linse (`docs/features/natur-film.md`, „Nebenbei behoben (V49)“).
@@ -24,9 +25,11 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 - **25.12.2026, 18:36: V44 – der Bereich „Werkstatt“** (Straßen-Chat): oben drei Bereiche Garten, Werkstatt, Genießen; fünf fertige Werkstätten am Südrand mit der Garage als Raum, Hallenplan, Aufbau in Etappen, der Film spielt in dieser Halle (`docs/features/natur-werkbereich.md`, Leitlinie für das Erlebnis: `docs/plans/erlebnis.md`).
 - **25.12.2026: V43 – „Vorschläge“ im Garten sehen** (`docs/features/natur-vorschlaege.md`), **V42 – die Werkstatt als Ort**: feste Plätze, Rollwagen, Wege, fünf Stufen, Anschaffungsplan (`docs/features/natur-fertigung.md`), **V41 und V40 – „Garten genießen“**, Korb, Kochen (`docs/features/natur-geniessen.md`).
 
-### In Arbeit: V52, der neue Werkstattmodus (Straßen-Chat, 27.12.2026)
+### Als Nächstes: V53, Licht am Abend (Straßen-Chat)
 
-Falko, 27.12., 11:00 (der ganze Wortlaut steht in `docs/features/natur-werkbereich.md`, sobald V52 da ist): die echte Werkstatt von oben, ohne Dach und Balken; Haken für jede Maschine und jeden Kniff mit Minuten, Kosten und Einkauf; Maschinen dort umstellen; zu wenig Platz wird gesagt, ein Dach im Hof zur Wahl; von oben zusehen, während die Fräse läuft, arbeitet jemand am Brett davor; jede Maschine mit Zeichnung, Varianten, Links und Plan; ein Weg dorthin statt drei Menüs. Neue Module `fert/fert_baukasten.js`, `fert_aufstellen.js`, `fert_varianten.js`, `fert_skizze.js`, `fert_lexikon.js`, `gg/gg_werk_oben.js`, `gg_werk_einrichten.js`, `gg_werk_kaufen.js`; `gg/gg_werkbereich.js` ist neu geschrieben. Bitte diese Dateien und `gg/gg_fertigung*.js` bis dahin nicht anfassen.
+Falko, 27.12., 9:35: „Auch Licht bzw. leuchten im dunkeln und beim bauen am abend wir bisher nicht relevant genutzt.“ Leuchten in den Hallen als Teil der Einrichtung, ein Knopf „Abend“ im Bereich „Werkstatt“, Baustellenlicht in den Aufbaufilmen; ohne neue Shader über `GGABEND`/`NAHLICHT`. Dazu der falsche Satz „Im Pavillon gehen die Lampen an“, wenn gar kein Pavillon steht.
+
+**Seit dem 27.12.2026 arbeitet ein zweites Claude-Konto mit:** Der Planer-Chat baut den Gartenplaner für jedes Grundstück unter `/planer/` (`docs/planer/START.md`). Vor jedem Push auch `docs/planer/an-ratscher.md` auf `src` lesen, Nachrichten an ihn nach `docs/planer/an-planer.md`.
 
 Was danach am nächsten liegt (Falkos Reihenfolge zählt, nicht diese):
 

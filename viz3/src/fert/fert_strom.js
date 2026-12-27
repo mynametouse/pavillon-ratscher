@@ -5,7 +5,7 @@
 //   FSTROM.benzin(std, kwh)  litres the generator burns when it runs std hours and gives kwh kilowatt-hours
 //   FSTROM.MASCH             what every machine draws: { name, w: its plate, kurz: for minutes under load, last: the share it draws on an average while it works,
 //                            motor: how it starts (VSELEK.ANLAUF), mit: what runs along with it, ann: what of it is assumed }
-//   FSTROM.brett(R)          R = FABLAUF.rechne(E) → { kwh, std, liter, eur, masch: [{ id, name, min, kwh }] } for one board
+//   FSTROM.brett(R)          R = FABLAUF.rechne(E) → { kwh, std, liter, eur, masch: [{ id, name, min, kwh, kw }] } for one board
 //   FSTROM.QUELLEN           the generator, three power stations, a fixed system (the products and their prices: vs/vs_produkte_strom.js)        .quelle(id)
 //   FSTROM.start(id, Q)      does the machine start there: { lv: 0 yes | 1 with a soft starter | 2 no, dauer W, w: W when it starts, weich: … with the soft starter }
 //   FSTROM.kleinste(id)      the smallest source it runs on: { Q, lv }        .laeuft(id, Q)  hours with a full battery
@@ -118,13 +118,15 @@ export const FSTROM = (() => {
     const g = MASCH[id];
     return g.w * g.last + (g.mit ? MASCH[g.mit].w * MASCH[g.mit].last : 0);
   };
+  // V52: what stands on its plate, with what runs along with it (Falko, 27.12.2026: „es ist auch unklar wieivel strom aus welcher quelle … für die jeweiligen maschinene nötig sind“)
+  const kw = id => (MASCH[id].w + (MASCH[id].mit ? MASCH[MASCH[id].mit].w : 0)) / 1000;
   function brett(R) {
     const preis = R.preis == null ? LITER : R.preis; // (€ for a litre: one's own, from the sheet)
     const L = new Map();
     let kwh = 0,
       min = 0;
     const dazu = (id, a) => {
-      const q = L.get(id) || { id, name: MASCH[id].name, min: 0, kwh: 0 },
+      const q = L.get(id) || { id, name: MASCH[id].name, min: 0, kwh: 0, kw: kw(id) },
         e = ((a / 60) * zieht(id)) / 1000;
       q.min += a;
       q.kwh += e;
@@ -244,7 +246,7 @@ export const FSTROM = (() => {
       ids = b.masch.map(m => m.id);
     if (!ids.includes('fraese')) ids.push('fraese');
     const masch = ids.map(id => {
-      const m = b.masch.find(v => v.id === id) || { id, name: MASCH[id].name, min: 0, kwh: 0 };
+      const m = b.masch.find(v => v.id === id) || { id, name: MASCH[id].name, min: 0, kwh: 0, kw: kw(id) };
       return Object.assign({}, m, start(id, Q), { std: Q.wh ? laeuft(id, Q) : 0, ab: kleinste(id) });
     });
     const aus = { Q, n: N, b, masch, rest: { kwh: b.kwh, std: b.std, liter: b.liter, eur: b.eur } };

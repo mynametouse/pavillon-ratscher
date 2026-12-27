@@ -78,7 +78,7 @@ export const FHALLE = (() => {
     'film:leim': { k: [-60, 60, -160, 50], l: [-60, 60, -78, 78], h: 100, m: [[-55, 55, -45, 45, 100], [-40, 40, -160, -114, 70], [-155, -90, -150, -48, 40], [-95, -65, 5, 40, 45]], f: [[-62, 80, 45, 105], [-88, 80, -112, -45]], w: [-150, 115, 90], b: [[215, 85, 180, 90, 20, 120]] }, // prettier-ignore
     'film:saege': { k: [-80, 80, -135, 75], l: [-180, 90, -178, 174], h: 160, m: [[-80, 80, -45, 45, 60], [20, 80, -70, 75, 160], [-50, 20, -135, -95, 80], [-320, -205, -50, 50, 60], [-91, -33, -192, -144, 5]], f: [[-205, -80, -62, 62], [-205, 100, 45, 125], [-125, 20, -95, -45]], w: [-125, -135, 0], b: [[-210, 275, 145, -130, 155, 120], [25, 215, 170, -45, 95, 115], [-275, 160, 160, -165, 75, 100], [-190, 155, 140, -105, 40, 100]] }, // prettier-ignore
     'film:trommel': { k: [-60, 65, -68, 68], l: [-44, 7, -94, 94], h: 135, m: [[-60, 65, -68, 68, 135], [-151, -97, -19, 23, 10]], f: [[-60, 50, 68, 150], [-60, 50, -150, -68], [-115, -60, -110, 110], [-260, -60, 50, 240]], w: [-120, 180, 0] }, // prettier-ignore
-    'film:kreis': { k: [-42, 42, -44, 44], l: [-23, 0, 58, 100], h: 108, m: [[-42, 42, -44, 44, 108]], f: [[-60, 45, 44, 140], [-45, 45, -100, -44]], w: [-170, -60, 90] }, // prettier-ignore
+    'film:kreis': { k: [-42, 42, -44, 44], l: [-23, 0, 58, 100], h: 108, m: [[-42, 42, -44, 44, 108], [-46, 0, 44, 62, 90]], f: [[-60, 45, 44, 140], [-45, 45, -100, -44]], w: [-170, -60, 90] }, // prettier-ignore
     'film:bank': { k: [-60, 75, -110, 35], l: [-15, 16, 59, 109], h: 95, m: [[-60, 60, -35, 35, 95], [28, 75, -110, -50, 60]], f: [[-62, 46, 35, 125]], w: [115, 100, 90], b: [[-95, -80, 165, 0, 20, 110], [-60, -60, 145, 20, 50, 85], [-100, -5, 130, 45, 35, 95], [-50, 90, 185, 10, -5, 85]] }, // prettier-ignore
     'film:rauch': { k: [-64, 125, -35, 45], l: [-40, 62, 66, 141], h: 90, m: [[-64, 64, -35, 35, 74], [72, 125, -12, 44, 85]], f: [[-68, 88, 35, 165]], w: [60, 185, 90], b: [[-130, -100, 170, -25, -15, 105], [195, 100, 110, 60, 55, 60], [-75, -100, 160, -5, 25, 120], [-45, 155, 90, -5, 20, 45], [-5, 155, 90, 0, 15, 45]] }, // prettier-ignore
     'film:fraese': { k: [-125, 72, -55, 65], l: [-60, 60, 60, 140], h: 160, m: [[-55, 55, -55, 55, 160], [38, 72, 30, 65, 130], [-125, -60, 5, 60, 80]], f: [[-62, 62, 55, 145]], w: [-118, 110, 90] }, // prettier-ignore
@@ -1235,7 +1235,12 @@ export const FHALLE = (() => {
         hx = M[was].w / 2 + 0.06,
         hy = M[was].l / 2 + 0.06,
         L = [];
-      for (let x = K[0] - 2.2; x < 0.2; x += 0.2)
+      // (V52: a workshop that is furnished has its free corners on the other side of the mill, too)
+      for (
+        let x = K[0] - 2.2;
+        x < (p.L.every(e => e.fest || e.aussen || e.id === 'saege') ? K[1] + 1.4 : 0.2);
+        x += 0.2
+      )
         for (let y = min(-2.6, K[2] - 1.2); y < K[3] + 1.4; y += 0.2)
           for (const quer of [0, 1]) {
             const k = quer ? [x - hy, x + hy, y - hx, y + hx] : [x - hx, x + hx, y - hy, y + hy],
@@ -1243,25 +1248,31 @@ export const FHALLE = (() => {
               r = min(1.5, raus * 1.5);
             L.push([r, k, [r2(x), r2(y), quer ? 90 : 0], r]);
           }
-      for (const [q, v] of ziel) {
-        const d = feld(H, q, 0.42);
-        for (const e of L) e[0] += d(e[2]) * 0.45 * v;
+      // (V52: between two machines only just as broad as the cart: then a rougher guess – what really goes is asked below)
+      for (const radius of [0.42, 0.3]) {
+        const Z2 = ziel.map(([q, v]) => [feld(H, q, radius), v]);
+        for (const e of L) e[0] = e[3] + Z2.reduce((n, [d, v]) => n + d(e[2]) * 0.45 * v, 0);
+        if (L.some(e => e[0] < Infinity)) break;
       }
       L.sort((a, b) => a[0] - b[0]);
       // (the nearest first, every other one farther off from those that were no good: the first one where he gets round everywhere)
       const gut = [];
-      for (const [c, k, W, r] of L) {
-        if (gut.length > 5 || c === Infinity || (gut.length && c > min(...gut.map(q => q.c)))) break;
-        if (gut.some(q => hypot(q.W[0] - W[0], q.W[1] - W[1]) < 0.3 + 0.4 * gut.length)) continue;
-        if (R.some(q => trifft(k, q, 0)) || frei.some(q => trifft(k, q, 0)) || da.some(q => trifft(k, q, 0.05)))
-          continue;
-        if (spur.some(q => q[0] > k[0] - 0.42 && q[0] < k[1] + 0.42 && q[1] > k[2] - 0.42 && q[1] < k[3] + 0.42))
-          continue;
-        if (B.some(b => verdeckt(b, [...k, M[was].h]))) continue;
-        const hier = a => (a.startsWith('park') ? W : p.ort[a].wagen),
-          T = Z.map(([a, b]) => suche(p, hier(a), hier(b), was, { H }));
-        gut.push({ c: T.reduce((n, w, i) => n + 3 * teuer(w) + w.m * 0.45 * Z[i][2], r), W, k, T });
-        if (T.every(w => w.mann) && gut[gut.length - 1].c < c + 1) break;
+      // (V52: in a full workshop a corner that a lens looks over or somebody passes closely is better than none)
+      for (const luft of [0.42, 0.12]) {
+        if (gut.length) break;
+        for (const [c, k, W, r] of L) {
+          if (gut.length > 5 || c === Infinity || (gut.length && c > min(...gut.map(q => q.c)))) break;
+          if (gut.some(q => hypot(q.W[0] - W[0], q.W[1] - W[1]) < 0.3 + 0.4 * gut.length)) continue;
+          if (R.some(q => trifft(k, q, 0)) || frei.some(q => trifft(k, q, 0)) || da.some(q => trifft(k, q, 0.05)))
+            continue;
+          if (spur.some(q => q[0] > k[0] - luft && q[0] < k[1] + luft && q[1] > k[2] - luft && q[1] < k[3] + luft))
+            continue;
+          if (luft > 0.4 && B.some(b => verdeckt(b, [...k, M[was].h]))) continue;
+          const hier = a => (a.startsWith('park') ? W : p.ort[a].wagen),
+            T = Z.map(([a, b]) => suche(p, hier(a), hier(b), was, { H }));
+          gut.push({ c: T.reduce((n, w, i) => n + 3 * teuer(w) + w.m * 0.45 * Z[i][2], r), W, k, T });
+          if (T.every(w => w.mann) && gut[gut.length - 1].c < c + 1) break;
+        }
       }
       gut.sort((a, b) => a.c - b.c);
       p.park[was] = gut.length ? gut[0].W : null;
@@ -1272,6 +1283,11 @@ export const FHALLE = (() => {
   }
   // what of the others stands between an eye and what it looks at, both in the frame of the saw: ids        (gg/gg_fertigung_station.js asks before it takes a shot)
   const sicht = (p, id, auge, ziel) => p.L.filter(e => e.id !== id && e.moebel.some(r => verdeckt([...auge, ...ziel], r))).map(e => e.id); // prettier-ignore
-  return { ORT, ortVon, folge, plan, weg, sicht, TISCH, HEUTE, STUFEN: Object.keys(VON_HAND) };
+  // V52: on foot from one place to another, round everything that stands there, and round the rectangles dazu → [[x, y] …]
+  const zuFuss = (p, a, b, dazu = []) => {
+    const H = dazu.length ? mitR([...hindernisse(p).R, ...dazu]) : hindernisse(p);
+    return pfad(H, a, b, 0.3) || pfad(H, a, b, 0.2) || [a, b];
+  };
+  return { ORT, ortVon, folge, plan, weg, zuFuss, sicht, TISCH, HEUTE, STUFEN: Object.keys(VON_HAND) };
 })();
 if (typeof window !== 'undefined') window.FHALLE = FHALLE;

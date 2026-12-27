@@ -19,6 +19,10 @@ with lib.browser() as b:
     J = lambda js: json.loads(E('JSON.stringify(' + js + ')') or 'null')
     def steps(n=4, dt=0.05): E(f"(() => {{ for (let i = 0; i < {n}; i++) GAME.step({dt}); }})()")
     def klick(s): pg.locator(s).first.click(timeout=20000, force=True)
+    def bauen():
+        """V52: the stages are the fold „So wird gebaut“ of the page „Kaufen, bauen“"""
+        klick('#ggwb [data-wbk="kaufen"]'); steps(3)
+        if E("document.querySelector('#ggwb [data-wbf=\"bauen\"]').getAttribute('aria-expanded')") != 'true': klick('#ggwb [data-wbf="bauen"]'); steps(3)
     def foto(name):
         d = base64.b64decode(E("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.8); })()").split(',', 1)[1]); open(os.path.join(OUT, name), 'wb').write(d)
     def warte_auf(js, n=200):
@@ -33,7 +37,7 @@ with lib.browser() as b:
     window.__film = () => GGWBAU.S.filme[GGWBAU.S.k] || {}; 0""")
     steps(6); vorher = J("__fort()")
     E("GGWB.oeffne(); 0"); steps(4); E(f"GGWB.zeige('{FORM}', 'schnell'); 0"); pg.wait_for_function(f"GGWB.S.id === '{FORM}' && GGWB.S.E && !GGWB.S.baut", timeout=120000); steps(6)
-    klick('#ggwb [data-wbk="bauen"]'); steps(4); ck('„Aufbauen“ offers to watch all of it, one stage alone, or the quick way through', J("[!!document.querySelector('[data-wba=\"baufilm\"]'), document.querySelectorAll('#ggwb [data-wbz]').length, !!document.querySelector('[data-wba=\"spiel\"]')]") == [True, J("document.querySelectorAll('#ggwb .wb-etappen li').length"), True])
+    bauen(); ck('„So wird gebaut“ offers to watch all of it, one stage alone, or the quick way through', J("[!!document.querySelector('[data-wba=\"baufilm\"]'), document.querySelectorAll('#ggwb [data-wbz]').length, !!document.querySelector('[data-wba=\"spiel\"]')]") == [True, J("document.querySelectorAll('#ggwb .wb-etappen li').length"), True])
     fertig = J("GBAU.state.items.map(i => i.id).sort()"); weg0 = len(J("__fort()"))  # (the lean-to that is gone in this workshop)
     reihe = J("[...document.querySelectorAll('#ggwb .wb-etappen b')].map(e => e.textContent)")
 
@@ -69,7 +73,7 @@ with lib.browser() as b:
     ck('at the end the workshop stands there as planned, and nothing of the films is left', r['da'] == fertig and not r['rest'] and len(r['fort']) == weg0 and not r['tag'] and r['etappe'] == -1 and not r['buehne'], json.dumps(r)[:600])
 
     # ---- one stage alone, broken off in the middle ----
-    klick('#ggwb [data-wbk="bauen"]'); steps(3); i = J("GGWB.S.E ? [...document.querySelectorAll('#ggwb .wb-etappen b')].findIndex(e => /Garage umsetzen/.test(e.textContent)) : -1")
+    bauen(); i = J("GGWB.S.E ? [...document.querySelectorAll('#ggwb .wb-etappen b')].findIndex(e => /Garage umsetzen/.test(e.textContent)) : -1")
     klick(f'#ggwb [data-wbz="{i}"]'); ck('one stage can be watched alone', warte_auf("GGWBAU.an && GGSCHAU.an") and J("__film().stufe") == 'garage', json.dumps(J("__film().id || null")))
     E("GGSCHAU.B.zu(1); 0"); steps(6); pg.keyboard.press('Escape'); warte_auf("!GGWBAU.an && !GGWB.S.film", 60); steps(4)
     r = J("({ an: GGSCHAU.an, rest: GGWBAU.REST.size, fort: __fort().length, wb: GGWB.an, zu: document.querySelector('#ggwb').hidden, garage: GARAGE.alt.visible })")

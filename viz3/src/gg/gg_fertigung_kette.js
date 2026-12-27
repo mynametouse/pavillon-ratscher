@@ -74,6 +74,15 @@ export const GGFKETTE = (() => {
       Z.wege.zugabe = [1.5, 2].includes(v.wege.zugabe) ? v.wege.zugabe : 3;
     }
     if (Z.stufe === 'eigen' && !Z.wege) Z.stufe = 'halb';
+    if (obj(v.dazu)) {
+      const zahlOk = x => Number.isFinite(x) && x >= -30 && x <= 600,
+        q = v.dazu;
+      Z.dazu = {
+        mehr: obj(q.mehr) ? Object.fromEntries(Object.entries(q.mehr).filter(([, x]) => zahlOk(x))) : {},
+        klein: obj(q.klein) && zahlOk(q.klein.mal) && q.klein.mal >= 1 && zahlOk(q.klein.hand) ? { mal: q.klein.mal, hand: q.klein.hand } : null, // prettier-ignore
+        zusehen: !!q.zusehen,
+      };
+    }
     const zahl = (x, a, b, d) => (Number.isFinite(+x) ? max(a, min(b, +x)) : d);
     Z.stunden = zahl(v.stunden, 1, 12, STD.stunden);
     Z.satz = zahl(v.satz, 0, 200, STD.satz);
@@ -122,10 +131,12 @@ export const GGFKETTE = (() => {
   // (V47: the ideas are a stage of their own between the quicker one and the router, V50: so is the routing place one works by hand)
   const ALLE = () => [...A.STUFEN.slice(0, 2), ...A.NEBEN, ...A.STUFEN.slice(2)];
   const wege = () => A.passend(Z.stufe === 'eigen' ? Z.wege : A.stufeVon(Z.stufe).wege);
-  const E = (w = wege()) => ({
+  const E = w => ({
+    // (V52: the makes chosen in the area „Werkstatt“ belong to one's own ways: gg/gg_werkbereich.js inKette)
+    ...(Z.stufe === 'eigen' && (!w || w === Z.wege) ? Z.dazu : null),
     B: Z.B,
     mass: Z.messen,
-    wege: w,
+    wege: w || wege(),
     stunden: Z.stunden,
     satz: Z.satz,
     liter: Z.liter,
@@ -587,7 +598,7 @@ ${verbrauch(block)}
 ${teile.wahl || ''}${preise(J)}
 <p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
 ${J.nein ? `<p class="gg-leise">${esc(armSatz(J))}</p>` : ''}
-<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : J.cnc ? `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>` : ''}</div>
+<div class="ff-knoepfe">${teile.block ? '<button type="button" class="gg-btn acc" data-akt="block">Vom Block zum Brett</button>' : ''}<button type="button" class="gg-btn${teile.block ? '' : ' acc'}" data-akt="${teile.fraese ? 'fraese">Der Fräse zusehen' : 'stelle" title="Sie steht noch nicht im Garten">Fräse aufstellen'}</button><button type="button" class="gg-btn" data-akt="werkstatt" title="Halle, Maschinen und Kniffe, in der Werkstatt von oben">Von oben einrichten</button></div>
 ${teile.steht || ''}
 ${kette(J)}
 ${GGFTREPPE.html(KK, R)}
@@ -616,6 +627,7 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     else {
       Z.stufe = 'eigen';
       Z.wege = w;
+      Z.dazu = null;
     }
     merke();
   }
@@ -798,7 +810,10 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     return q.ab ? { ab: q.ab } : {};
   }
   const KK = { Z, F, E, wege, setzeWege, merke, fuelle, de, eur, esc };
+  // V52: „Haben wir“ from the area „Werkstatt“: from now on it is part of today, or not any more
+  const habe = (id, ja = true) => GGFTREPPE.klick(ja ? { habe: id } : { nicht: id }, KK);
   return {
+    habe,
     waehle,
     seh,
     Z,

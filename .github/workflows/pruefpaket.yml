@@ -44,10 +44,10 @@ jobs:
       - name: Website als Asset-Basis (Branch gh-pages, Vorschau wenn vorhanden)
         run: |
           # sparse: only the preview (or the site without preview and world tiles) – the full branch is ~400 MB (welt-test/, 23.10.2026)
-          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
           if git -C "$RUNNER_TEMP/site" cat-file -e HEAD:vorschau/index.html 2>/dev/null; then git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/vorschau/' '/tex2/'; B="$RUNNER_TEMP/site/vorschau"
           else git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'; B="$RUNNER_TEMP/site"; fi
-          git -C "$RUNNER_TEMP/site" checkout -q
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           mkdir -p viz3/dist
           (cd "$B" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
           # KTX2 textures (texturen-ktx2.yml): only at the site root, the preview loads them from there
@@ -104,10 +104,10 @@ jobs:
       - name: Website als Asset-Basis (Branch gh-pages, Vorschau wenn vorhanden)
         run: |
           # sparse: only the preview (or the site without preview and world tiles) – the full branch is ~400 MB (welt-test/, 23.10.2026)
-          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
           if git -C "$RUNNER_TEMP/site" cat-file -e HEAD:vorschau/index.html 2>/dev/null; then git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/vorschau/' '/tex2/'; B="$RUNNER_TEMP/site/vorschau"
           else git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'; B="$RUNNER_TEMP/site"; fi
-          git -C "$RUNNER_TEMP/site" checkout -q
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           mkdir -p viz3/dist
           (cd "$B" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
           # KTX2 textures (texturen-ktx2.yml): only at the site root, the preview loads them from there
@@ -223,10 +223,10 @@ jobs:
       - name: Website als Asset-Basis
         run: |
           # sparse: only the preview (or the site without preview and world tiles) – the full branch is ~400 MB (welt-test/, 23.10.2026)
-          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
           if git -C "$RUNNER_TEMP/site" cat-file -e HEAD:vorschau/index.html 2>/dev/null; then git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/vorschau/' '/tex2/'; B="$RUNNER_TEMP/site/vorschau"
           else git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'; B="$RUNNER_TEMP/site"; fi
-          git -C "$RUNNER_TEMP/site" checkout -q
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           mkdir -p viz3/dist
           (cd "$B" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
           # KTX2 textures (texturen-ktx2.yml): only at the site root, the preview loads them from there
@@ -257,10 +257,10 @@ jobs:
       - name: Gelände der Website (Vorschau wenn vorhanden)
         run: |
           # sparse: only the preview (or the site without preview and world tiles) – the full branch is ~400 MB (welt-test/, 23.10.2026)
-          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
           if git -C "$RUNNER_TEMP/site" cat-file -e HEAD:vorschau/index.html 2>/dev/null; then git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/vorschau/'; B="$RUNNER_TEMP/site/vorschau"
           else git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'; B="$RUNNER_TEMP/site"; fi
-          git -C "$RUNNER_TEMP/site" checkout -q
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           echo "GEO=$B/geo" >> "$GITHUB_ENV"
       - name: Wellen je km messen
         run: |

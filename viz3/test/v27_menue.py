@@ -219,12 +219,12 @@ with lib.browser() as b:
             if E("document.querySelector('#ggneu-t').textContent") != 'Was ist neu?': pg.click('#ggneu [data-neu=w]'); settle(3)
             lib.until(pg, "[...document.querySelectorAll('#ggneu img')].every(i => i.complete)", 60)
             n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || (c.querySelector('svg image') ? 999 : 0)]) })"); bild('09_was_ist_neu')
-            ck('„Was ist neu?“ names it, every card has its picture', n['v'] >= 'V44' and any(k[0] == 'Die Werkstatt' for k in n['k']) and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']), json.dumps(n, ensure_ascii=False))
-            pg.click('#ggneu .gg-neu-e:has-text("Die Werkstatt")'); settle(4)
+            ck('„Was ist neu?“ names it, every card has its picture', n['v'] >= 'V52' and any(k[0] == 'Die Werkstatt von oben' for k in n['k']) and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']), json.dumps(n, ensure_ascii=False))
+            pg.click('#ggneu .gg-neu-e:has-text("Die Werkstatt von oben")'); settle(4)
             for _ in range(60):
-                if E("!!window.GGWB && GGWB.an && document.querySelectorAll('#ggwb .gv-karte').length === 5"): break
+                if E("!!window.GGWB && GGWB.an && GGWB.S.E && !GGWB.S.baut && document.querySelectorAll('#ggwb [data-wean]').length > 20"): break
                 settle(2); time.sleep(0.12)
-            ck('and its first card leads there: the area „Werkstatt“ with its five workshops', E("GGWB.an && document.querySelectorAll('#ggwb .gv-karte').length === 5 && !document.querySelector('#ggneu:not([hidden])')"), json.dumps(J("[GGWB.an, document.querySelectorAll('#ggwb .gv-karte').length]")))
+            ck('and its first card leads there: into the workshop from above, with a tick for every machine', E("GGWB.an && GGWB.S.schritt === 'einrichten' && GGWOBEN.S.an && document.querySelectorAll('#ggwb [data-wean]').length > 20 && !document.querySelector('#ggneu:not([hidden])')"), json.dumps(J("[GGWB.an, GGWB.S.schritt, document.querySelectorAll('#ggwb [data-wean]').length]")))
             E("GGWB.zu()"); settle(2)
 
         import traceback
