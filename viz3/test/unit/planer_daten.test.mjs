@@ -10,7 +10,7 @@ import { PASSEND } from '../../src/grund/daten/passend.js';
 
 const ORT = { lat: 52.4042, lon: 13.0385 };
 const nah = (a, b, tol, was) => assert.ok(Math.abs(a - b) <= tol, `${was}: ${a} statt ${b} (± ${tol})`);
-const hole = (m, o = {}) => DATEN.hole({ ort: m.ort, grenze: m.grenze }, { holen: m.holen, entziffere: MUSTER.entziffere, pause: async () => {}, stand: '2026-12-27', ...o }); // prettier-ignore
+const hole = (m, o = {}) => DATEN.hole({ ort: m.ort, grenze: m.grenze }, { daecher: true, holen: m.holen, entziffere: MUSTER.entziffere, pause: async () => {}, stand: '2026-12-27', ...o }); // prettier-ignore
 
 test('a whole place: houses, ground, ways, water, hedge, trees – each once, and the packet is sound', async () => {
   const m = MUSTER.ort(ORT),
@@ -77,6 +77,20 @@ for (const [host, was] of [
     const g = GRUND.lies(DATEN.paket({ id: 'x', name: 'x', ort: m.ort, grenze: m.grenze }, r));
     assert.deepEqual([...g.fehler, ...g.hinweise], []);
   });
+
+// The licence of the official 3D houses („3D-Beta“, 2.3): only together with the service, never stored. What a garden is made of comes from sources that may be kept
+test('what goes into a garden that is kept: nobody asks for the official 3D houses, the open map has the outlines', async () => {
+  const m = MUSTER.ort(ORT),
+    gefragt = [],
+    r = await hole(m, { daecher: undefined, holen: (u, o) => (gefragt.push(String(u)), m.holen(u, o)) }),
+    H = [...r.bestand.filter(d => d.typ === 'haus'), ...r.umgebung.haeuser];
+  assert.deepEqual(gefragt.filter(u => /lod2|3d_gebaeude/.test(u)), []);
+  assert.ok(H.length >= 7, String(H.length));
+  assert.ok(r.bestand.some(d => d.typ === 'haus'));
+  for (const h of H) assert.ok(h.quelle !== 'lod2' && h.traufe > 1 && h.first >= h.traufe && h.dach, JSON.stringify(h).slice(0, 200));
+  assert.ok(!r.quellen.some(q => /3D/.test(q.was + q.link)), JSON.stringify(r.quellen));
+  assert.deepEqual(r.hinweise, []);
+});
 
 test('nothing answers at all: an empty property, sentences, no throw', async () => {
   const m = MUSTER.ort(ORT),
