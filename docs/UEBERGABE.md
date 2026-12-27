@@ -1,4 +1,4 @@
-# Übergabe – Stand und offene Punkte (27.12.2026, 18:27, V52)
+# Übergabe – Stand und offene Punkte (27.12.2026, 21:12, V53)
 
 Für jede neue Sitzung. Erster Satz an sie: „Lies docs/UEBERGABE.md und mach mit den offenen Punkten weiter.“ Danach `docs/WORKFLOW.md` (bauen, testen, veröffentlichen),
 `docs/PARALLEL.md` auf `src` (wer arbeitet gerade woran) und nur das, was dein Thema braucht: `docs/features/<thema>.md`, `docs/ARCHITECTURE.md` (Modulkarte).
@@ -14,6 +14,7 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 
 ## Stand
 
+- **27.12.2026, 21:12: V53 – Licht** (Straßen-Chat): über jedem Platz einer Halle eine LED-Leiste, gerechnet nach ASR A3.4 (`fert/fert_licht.js`), an einem Schalter, der merkt, ob jemand da ist (`gg/gg_werk_licht.js`); zwei Baustrahler neben allem, was im Dunkeln gebaut wird, und der Knopf „Abend“ (`gg/gg_schau_licht.js`); der Berater vergleicht bei kleinen Dingen, was wirklich fest ist (`gb_regeln.js` `ineinander`), und meldet in keiner Halle mehr falschen Alarm. Doku: `docs/features/natur-werkbereich.md`, „Licht (V53)“.
 - **27.12.2026, 18:27: V52 – die Werkstatt von oben** (Straßen-Chat): ein Bereich mit vier Seiten (Halle, Einrichten, Zusehen, Kaufen und bauen) statt drei Menüs; Haken für 36 Maschinen und Kniffe mit Minuten, Euro und Einkauf; Maschinen in der echten Halle ziehen; Dach im Hof, wenn der Platz nicht reicht; eine Seite je Maschine; Film von oben; neben der Fräse wird weitergeschliffen. Kein Wagen steht mehr in Regal, Ofen oder Maschine, die Regeln prüfen die Einheitentests (`docs/features/natur-werkbereich.md`).
 - **27.12.2026, 14:46: V51 – die heutige Werkstatt am richtigen Platz** (Straßen-Chat): Sie steht am Südzaun, zwölf Meter weiter hinten als bisher, und ist samt ihren Maschinen in jeder Ansicht zu sehen (`BUILD.werkstatt`, `gbau/gb_rahmen.js` rechnet gespeicherte Entwürfe um). Hallen und Garage schließen dicht aneinander (`sr: 'durch'`, `best.garage.dock`). Fertige Gärten und Stile neu gewählt und fotografiert (`docs/features/natur-werkbereich.md`).
 - **27.12.2026, 02:00: V50 – der Fräsplatz von Hand** (Straßen-Chat): ein Tisch, auf dem das Brett bleibt, bis alles gefräst ist, statt der großen Fräse. Stufe in der Fertigung, Ausstattung mit Wahl (Brücke, dritte Fräse), Platz in allen fünf Werkstätten, Film mit jedem Handgriff (`docs/features/natur-fertigung.md`, V50). Gezählt 41 statt 88 Minuten je mittlerem Brett, nicht probiert.
@@ -25,9 +26,9 @@ Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei
 - **25.12.2026, 18:36: V44 – der Bereich „Werkstatt“** (Straßen-Chat): oben drei Bereiche Garten, Werkstatt, Genießen; fünf fertige Werkstätten am Südrand mit der Garage als Raum, Hallenplan, Aufbau in Etappen, der Film spielt in dieser Halle (`docs/features/natur-werkbereich.md`, Leitlinie für das Erlebnis: `docs/plans/erlebnis.md`).
 - **25.12.2026: V43 – „Vorschläge“ im Garten sehen** (`docs/features/natur-vorschlaege.md`), **V42 – die Werkstatt als Ort**: feste Plätze, Rollwagen, Wege, fünf Stufen, Anschaffungsplan (`docs/features/natur-fertigung.md`), **V41 und V40 – „Garten genießen“**, Korb, Kochen (`docs/features/natur-geniessen.md`).
 
-### Als Nächstes: V53, Licht am Abend (Straßen-Chat)
+### Als Nächstes (Straßen-Chat)
 
-Falko, 27.12., 9:35: „Auch Licht bzw. leuchten im dunkeln und beim bauen am abend wir bisher nicht relevant genutzt.“ Leuchten in den Hallen als Teil der Einrichtung, ein Knopf „Abend“ im Bereich „Werkstatt“, Baustellenlicht in den Aufbaufilmen; ohne neue Shader über `GGABEND`/`NAHLICHT`. Dazu der falsche Satz „Im Pavillon gehen die Lampen an“, wenn gar kein Pavillon steht.
+Alles aus Falkos Nachrichten vom 27.12. (9:35, 11:00) ist im Planer umgesetzt. **Angefangen für V54** auf `feat/natur-v54` (b397021c8, zwei Kleinigkeiten, hier geprüft): die Zeile ohne Nummer in `gg/gg_neu.js`, und „Abend“ leuchtet auch dann, wenn etwas anderes die Uhr auf den Abend gestellt hat. Offen und mit ihm abzusprechen: der lange Film „Die Werkstatt“ (Punkt 4), die Website ausmisten (1,8 GB, `vorschau/` und `welt-test/`), zwei kleine Bäume des Luftbilds von 2024 bei Zeichnung (−13,35 | −36,2) und (−7,5 | −35,4). Die Zeile in `gg/gg_neu.js` braucht die Naht des Planer-Chats.
 
 **Seit dem 27.12.2026 arbeitet ein zweites Claude-Konto mit:** Der Planer-Chat baut den Gartenplaner für jedes Grundstück unter `/planer/` (`docs/planer/START.md`). Vor jedem Push auch `docs/planer/an-ratscher.md` auf `src` lesen, Nachrichten an ihn nach `docs/planer/an-planer.md`.
 
@@ -37,7 +38,7 @@ Was danach am nächsten liegt (Falkos Reihenfolge zählt, nicht diese):
 1. **Das 40er Band auf der Trommel probieren** (15 bis 40 €): Davon hängt ab, ob sich die Brücke zum Planen lohnt. Hält es, was gerechnet ist, reicht der Tisch für Rille und Kanten. Zeiten danach in `fert/fert_wege.js` und `fert/fert_handfraes.js` (`GRIFF`) eintragen.
 2. **Brille und Gehörschutz auch an den anderen lauten Maschinen** (Blockbandsäge, Tischkreissäge, Trommel, Kantenfräse an der Bank): bisher nur am Fräsplatz, wie dort über `leute[i].nach` (`gg/gg_fs_handfraes.js`, „what he wears“).
 3. **V45 nachziehen:** Beim Einrichten der Halle fährt die Kamera manchmal kurz durch einen Balken (`gg/gg_schau_kern.js` `kamera()`, Fall `D.held`). Im engen „Klein anfangen“ läuft beim Aufstellen der Garage einmal jemand durch etwas hindurch (`natur_aufbau:umzug`, Schritt „Binder und Pfetten“).
-4. **Die drei langen Filme** (V47) zeigen die Werkstatt noch am alten Platz. Neu rechnen dauert Stunden; Falko fragen.
+4. **Der lange Film „Die Werkstatt“** (V47, `?film=werkstatt`) ist überholt: Werkstatt am alten Platz, Zweige in der Garage (Anfang, 2:49 bis 3:29, Schluss), Hallenplan mit den alten vier Schritten (3:30), alter Anschaffungsplan (3:39), und Hans sagt bei 3:44 „Die Fräse lohnt sich ab knapp sechzig Brettern im Monat“; seit V50 sind es gut hundert (`FKAUF.plan`, `schwelle` 103 beim mittleren Brett). Dieser Satz braucht eine neue Aufnahme (freies Kontingent). In „Garten“ und „Genießen“ steht sie nur im Hintergrund am alten Platz. Die Bilder rechnet GitHub (`tools/film/`, 15 bis 60 Minuten je Runde), der Rest der Stimme und die Musik bleiben; Falko ist gefragt (27.12., abends).
 5. **Leute kommen und gehen** auch im Film „Vom Block zum Brett“; der Rollwagen wird sichtbar be- und entladen.
 6. **Sieben Sätze mehr für Hans** (die Namen der fünf Werkstätten, die Fräse, „von oben“, Planen und Rille am Fräsplatz): Texte stehen in `pavillon-steuer/werkzeuge/strassen-chat/film/v48/saetze.md`, rund 350 Zeichen vom freien Kontingent.
 7. **„Ein Tag bei euch“** unter Genießen, danach die Ebenen und Rechner aus den 44 Vorschlägen (Doc im Claude-Projekt „Garten“).

@@ -1197,6 +1197,7 @@ export const GGSCHKERN = (() => {
       hilfen,
       zeigePerson,
       loecher,
+      HIND, // V53: the site lights stand where nothing is before them
       griffTakt,
       sitzt,
       melde,

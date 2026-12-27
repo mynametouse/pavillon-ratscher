@@ -66,18 +66,22 @@ export const GGNEU = (() => {
   ];
   // V52 (Falko, 27.12.2026, 11:00: „… ich möchte die Werkstatt von oben sehen, und zwar mit offenem Dach … mit Häkchen bestimmen, welche Maschinen aktiviert sind … ähnlich wie jetzt bei GTA 2 oder
   // bei den Sims, zuschauen zu können“)
-  const V52 = [
+  // V53 (Falko, 27.12.2026, 9:35: „Auch Licht bzw. leuchten im dunkeln und beim bauen am abend wir bisher nicht relevant genutzt“)
+  const V53 = [
+    {
+      name: 'Abends in der Werkstatt',
+      satz: 'Leuchten über jedem Platz, Strahler auf der Baustelle',
+      bild: idee('abend'),
+      hin: () => {
+        window.GGWB.oeffne('einrichten');
+        window.GGSLICHT.abend(true);
+      },
+    },
     {
       name: 'Die Werkstatt von oben',
       satz: 'Haken setzen, Maschinen umstellen, sofort sehen, was es bringt',
       bild: idee('oben'),
       hin: () => window.GGWB.oeffne('einrichten'),
-    },
-    {
-      name: 'Von oben zusehen',
-      satz: 'Ein Brett läuft durch eure Halle, vom Leimen bis zum Paket',
-      bild: idee('zusehen'),
-      hin: () => window.GGWB.oeffne('zusehen'),
     },
     {
       name: 'Fräsplatz von Hand',
@@ -88,10 +92,10 @@ export const GGNEU = (() => {
     ...FILME,
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
-  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V52 and its name.
+  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V53 and its name.
   const LISTEN = [
-      { v: 'V52', L: KANN },
-      { v: 'V52', L: V52 },
+      { v: 'V53', L: KANN },
+      { v: 'V53', L: V53 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown

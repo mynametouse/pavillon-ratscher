@@ -1,0 +1,32 @@
+# natur-v53: Licht – Leuchten in jeder Halle, Baustrahler neben allem, was im Dunkeln gebaut wird, Knopf „Abend“. Neu: natur_werklicht. Dazu, was dieselben Teile benutzt: der Bereich „Werkstatt“, die Aufbaufilme
+# (gg_schau), die Fertigung, Lampen drinnen und draußen, „Was ist neu?“, das Mitbauen
+natur_werklicht:halle
+natur_werklicht:bau
+natur_werklicht:fuss
+natur_werk
+natur_vor
+natur_werkstatt
+werkstatt_heute
+natur_fertigung:kette
+natur_fertigung:einrichten
+natur_fertigung:aufbau
+natur_fertigung:strom
+natur_fertigung:zusehen_a
+natur_fertigung:block_a
+natur_fertigung:hand
+natur_film_werk
+garten_schau
+garten_umbau
+garten_rahmen
+garten_heft
+natur_trupp
+natur_aufbau
+natur_hand
+natur_aussen
+natur_innen
+natur_ordnung
+natur_einfuehrung
+natur_menue:fenster
+natur_geniessen
+natur_ideen
+v27_menue

@@ -1,0 +1,8 @@
+# natur-v53b: V53, letzte Runde. (Lauf 52155450609 vom 27.12.2026 hat die Liste von natur-v53 geprüft.) Hier steht, was dort rot war und jetzt geheilt ist – der Berater hielt die Leuchten für Möbel – und was seither neu ist:
+# ein Schalter für alle Leuchten einer Halle
+natur_werk
+natur_werklicht:halle
+natur_werklicht:fuss
+natur_werklicht:bau
+natur_vor
+natur_fertigung:einrichten
