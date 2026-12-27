@@ -1,9 +1,11 @@
 // ===================== planer: the aerial photo under the plan of any property (LUFTWELT) =====================
 // „Vergleichen: Luftbild“ (gg/gg_luftbild.js) lays the photo of the other garden under the plan; here it is the photo of this property, from its state's service (grund/karte/luftbild.js) –
 // asked for when somebody wants to see it, never before. When none comes a sentence says so, and what stands can be put right on the plan all the same. (planer/naht.py: where it is asked)
-//   LUFTWELT.kasten   { x0, x1, y0, y1 } the piece of the ground, metres        .linien   what of the packet is drawn over it (luftbild_rein.js)
+//   LUFTWELT.kasten   { x0, x1, y0, y1 } the piece of the ground, metres        .linien   what of the packet is drawn over it (luftbild_rein.js)        .haeuser()   the outlines of
+//                     its houses where they stand now
 //   LUFTWELT.lade(img, fertig)   the photo into an <img>; fertig(true | false) when it is there or none comes, false once at the beginning
 //   .url   '' until it is there      .nr   grows with every news      .regler(mix)  .quellzeile()   words for the tool's bar      .grund()   what lies under a card's lines (svg, metres from x0, y1)
+import { BUILD } from '../../core/geo.js';
 import { T } from '../grund_text.js';
 import { LAND } from '../karte/laender.js';
 import { LUFTBILD } from '../karte/luftbild.js';
@@ -62,6 +64,12 @@ export const LUFTWELT = (() => {
     for (const q of A) if (await versuch(el, q)) return neu(true, '');
     neu(false, T('Das Luftbild {in} antwortet gerade nicht.', { in: LAND.IN[A[0].land] }), true);
   }
+  // (BUILD: grund/welt/haeuser.js – a house may have been put right, moved or taken away)
+  const haeuser = () =>
+    Z.haus.flatMap(({ id, foot }) => {
+      const b = BUILD[id];
+      return !b ? [foot] : b.weg ? [] : [foot.map(q => b.tf(q[0], q[1]))];
+    });
   const regler = mix =>
     U.satz
       ? `<p class="gg-luft-satz">${esc(U.satz)}</p>` +
@@ -75,11 +83,12 @@ export const LUFTWELT = (() => {
     const b = K.x1 - K.x0,
       form = (L, art) => (L.length ? `<path d="${L.map(P => 'M' + P.map(p => (p[0] - K.x0).toFixed(1) + ' ' + (K.y1 - p[1]).toFixed(1)).join('L') + 'Z').join('')}" ${art}/>` : ''); // prettier-ignore
     if (U.url) return `<image href="${esc(U.url)}" width="${b}" height="${b}" preserveAspectRatio="none"/>`;
-    return `<rect width="${b}" height="${b}" fill="#93a56f"/>${form(Z.nb, 'fill="#c3bfb2"')}${form(Z.haus, 'fill="#efe9dc"')}`; // prettier-ignore
+    return `<rect width="${b}" height="${b}" fill="#93a56f"/>${form(Z.nb, 'fill="#c3bfb2"')}${form(haeuser(), 'fill="#efe9dc"')}`; // prettier-ignore
   }
   return {
     kasten: K,
     linien: Z,
+    haeuser,
     lade,
     regler,
     quellzeile,

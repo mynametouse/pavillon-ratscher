@@ -236,6 +236,8 @@ for (const [k, v] of Object.entries({
         ('title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;', 'title="Zurück zu deinen Gärten – das Geplante ist gesichert">Meine Gärten</button>`;'),
         ("else if (a === 'ende') GBAU.exit();", "else if (a === 'ende') location.href = './';"),
         ('title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)"', 'title="Menü: Meine Gärten, Einstellungen, Hilfe (Esc)"'),
+        # a house of the packet is a thing of today (grund/welt/haeuser.js): chosen like one, it can be moved
+        ("      if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);", "      if (b) waehle(window.HEUTE.has(b.key) ? 'heute' : 'bestand', b.key);"),
     ],
     # one welcome, with what every garden can do; no news from the workshop
     'gg/gg_neu.js': [
@@ -293,7 +295,8 @@ for (const [k, v] of Object.entries({
 '''),
         ('  function linien() {\n', '  const punkte = (L, pr) =>', '  const linien = () => LUFTWELT.linien;\n'),
         ("    for (const l of Z.bach) zug(l, 'gg-luft-bach');\n", "    for (const l of Z.bach) zug(l, 'gg-luft-bach');\n    for (const H of Z.nb) poly(H, 'gg-luft-nb');\n"),
-        ("    poly(rectCorners(LAGE.kasten([0, 4, 0, 4])), 'gg-luft-haus');\n", "    for (const H of Z.haus) poly(H, 'gg-luft-haus');\n"),
+        ("    poly(rectCorners(LAGE.kasten([0, 4, 0, 4])), 'gg-luft-haus');\n", "    for (const H of LUFTWELT.haeuser()) poly(H, 'gg-luft-haus');\n"),
+        ("      if (!d.weg && !d.fest) poly(", "      if (!d.weg && !d.fest && d.art !== 'haus') poly("),
         ('  function garagenWort(gp) {\n', '  const ECKEN = {', '  function garagenWort() {}\n'),
         ("        if (a === 'lage') lage();\n", "        if (a === 'nochmal') holeFoto();\n"),
         ('      key = [LAGE.an, U.was,', '      key = [LUFTWELT.nr, U.was,'),
@@ -301,12 +304,23 @@ for (const [k, v] of Object.entries({
         ('<label class="gg-luft-regler" title=', '<div class="gg-luft-was"', '${LUFTWELT.regler(U.mix)}` +\n      `'),
         ('      (LAGE.an\n        ? `', "      '</div>' +\n", '      LUFTWELT.quellzeile() +\n'),
         ('    if (x - w / 2 < X0 ||', '    if (!LUFTWELT.url || x - w / 2 < X0 ||'),
+        # (the whole border on the shelf's cards, of a long and narrow property, too)
+        ('      w0 = zaun ? 30 : Math.min(X1 - X0,', "      f = v => v.toFixed(2),\n      art = zaun", '''      breit = k => 1.25 * (Math.max(...P.map(p => p[k])) - Math.min(...P.map(p => p[k]))),
+      w0 = zaun ? 30 : Math.max(breit(0), breit(1) / 0.62),
+      h = w0 * 0.62,
+      drin = (m, a, b, s) => (s > b - a ? (a + b) / 2 : Math.min(Math.max(m, a + s / 2), b - s / 2)),
+      x = drin(mitte(0), X0, X1, w0),
+      y = drin(mitte(1), Y0, Y1, h),
+'''),
         ('<image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/><polygon', '${LUFTWELT.grund()}<polygon'),
         ('<image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/>${L.map(', '${LUFTWELT.grund()}${L.map('),
     ],
     # (a property may be longer than the other garden)
     'garden/site_lage.js': [('      P.length <= 200 &&\n', '      P.length <= 2000 &&\n'), ('Math.abs(v) < 150)', 'Math.abs(v) < 1500)')],
     'gg/gg_bibliothek.js': [
+        # the houses of the packet are things of today (grund/welt/haeuser.js): one card each, those next door none
+        ('        if (seen.has(b.key)) continue;\n', '        if (seen.has(b.key) || b.nachbar || window.HEUTE.has(b.key)) continue;\n'),
+        ("gruppe: nb ? 'Nachbarn' : 'Kleines von heute',", "gruppe: nb ? 'Nachbarn' : d.art === 'haus' ? 'Gebäude' : 'Kleines von heute',"),
         ('<img src="${esc(BASE)}luftbild/garten.jpg" alt="" loading="lazy" decoding="async">', '''${window.GGLUFT.linienBild('grenze').replace('<svg ', '<svg style="display:block;width:100%;height:96px" ')}'''),
         ("          bild: BASE + 'luftbild/garten.jpg',\n          zeile: 'auf dem Luftbild',", "          bild: window.GGLUFT.linienBild('baum'),\n          zeile: 'auf dem Luftbild',"),
         ("window.GGLUFT.linienBild(was) || BASE + 'luftbild/garten.jpg'", "window.GGLUFT.linienBild(was) || window.GGLUFT.linienBild('grenze')"),

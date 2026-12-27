@@ -4,7 +4,7 @@
 import sys, os, json, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
-port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne']
+port = sys.argv[1]; nur = sys.argv[2:] or ['foto', 'ohne', 'haus']
 OUT = lib.out('planer_karte_3d'); ck = lib.Checks('planer_karte_3d'); errs = []; fremd = []
 def bild(pg, name): pg.screenshot(path=os.path.join(OUT, name + '.png'))
 def seite(b, aus=()):
@@ -17,7 +17,7 @@ def eigen(pg):
     pg.mouse.click(820, 330); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000); pg.get_by_role('button', name='Das ist mein Grundstück').click(); pg.wait_for_function('PLANER.S.schritt === 3')
     return pg.evaluate("(async () => { const r = await PLANER.sichern(); return r; })()") if pg.evaluate('!!PLANER.sichern') else None
 fotos = lambda G: [u for art, u in G if art == 'luftbild']
-im_plan = lambda pg: pg.wait_for_function("GAME.P.mode === 'top' && !(window.GGANSICHT && GGANSICHT.fliegt)", timeout=30000)
+im_plan = lambda pg: pg.wait_for_function("""(() => { const P = GAME.P, k = [P.mode, P.tx, P.ty, P.th].join(); if (P.mode !== 'top' || (window.GGANSICHT && GGANSICHT.fliegt) || window.__plan?.k !== k) window.__plan = { k, t: performance.now() }; return performance.now() - window.__plan.t > 400; })()""", timeout=30000) # (the plan stands still)
 # the picture's corners against the ground: SITEPLAN.ground of a corner on the page is that corner in the world
 ECKEN = """(() => { const K = LUFTWELT.kasten, i = document.querySelector('.gg-luft-bild'), m = new DOMMatrix(getComputedStyle(i).transform), s = document.querySelector('#stage').getBoundingClientRect(), w = i.naturalWidth, h = i.naturalHeight;
   return [[0, 0, K.x0, K.y1], [w, 0, K.x1, K.y1], [0, h, K.x0, K.y0], [w, h, K.x1, K.y0]].map(([u, v, x, y]) => { const p = m.transformPoint(new DOMPoint(u, v)), g = SITEPLAN.ground({ clientX: s.left + p.x, clientY: s.top + p.y }); return +Math.hypot(g[0] - x, g[1] - y).toFixed(2); }); })()"""
@@ -56,4 +56,29 @@ with lib.browser() as b:
         a = len(fotos(G)); garten(pg, f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg'); pg.evaluate("GGLUFT.oeffne('baum')"); im_plan(pg); pg.wait_for_selector('.gg-luft-satz', timeout=15000); pg.wait_for_timeout(500); bild(pg, '5-erfunden')
         ck('an invented garden has no photo and says so', 'erfunden' in pg.locator('.gg-luft-satz').inner_text() and len(fotos(G)) == a and pg.locator('[data-luft=nochmal]').count() == 0, pg.locator('#ggluft').inner_text())
         ck('its houses, those next door, its ways and its brook are drawn over the plan', all(pg.locator('#topsvg .gg-luft-' + k).count() for k in ('haus', 'nb', 'weg', 'bach', 'baum'))); G.los(); ctx.close()
+    if 'haus' in nur:
+        # the houses of the packet are things of today: put right on the photo's plan, moved, turned and taken away in a draft
+        ctx, pg, G = seite(b); garten(pg, f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg'); pg.evaluate("GGLUFT.oeffne('dinge')"); im_plan(pg); pg.wait_for_timeout(700)
+        D = pg.evaluate("GBBEST.dinge().map(d => [d.key, d.name, d.art])"); ck('both houses of the garden are things of today', len(D) == 2 and all(a == 'haus' for _, _, a in D), D)
+        FUSS = "k => GPLAN.site().buildings.find(b => b.key === k)?.foot.map(p => p.map(v => +v.toFixed(2)))"
+        ORT = "k => { const r = GBBEST.ding('h:' + k).r.c, S = document.querySelector('#stage canvas').getBoundingClientRect(); GAME.cam.updateMatrixWorld(); const p = new THREE.Vector3(r[0], KERN.ground(r[0], r[1]) || 0, -r[1]).project(GAME.cam); return [S.left + (p.x + 1) / 2 * S.width, S.top + (1 - p.y) / 2 * S.height]; }"
+        k = [k for k, n, a in D if n == 'Garage'][0][2:]; f0 = pg.evaluate(FUSS, k); p = pg.evaluate(ORT, k); wpp = pg.evaluate('SITEPLAN.wpp()')
+        ck('its walls stand where the packet has them', max(abs(a - b) for q, r in zip(sorted(f0), sorted(pg.evaluate("k => GRUNDSTUECK.bestand.find(d => d.id === k).grundriss", k))) for a, b in zip(q, r)) < .02, f0)
+        pg.mouse.click(*p); pg.wait_for_timeout(500); ck('a click on it chooses it', pg.evaluate("GG.sel && GG.sel.art + ':' + GG.sel.id") == 'heute:' + k, pg.evaluate('JSON.stringify(GG.sel)')); p = pg.evaluate(ORT, k); wpp = pg.evaluate('SITEPLAN.wpp()')
+        pg.mouse.move(*p); pg.wait_for_timeout(100); pg.mouse.down(); pg.mouse.move(p[0] + 3 / wpp, p[1] - 2 / wpp, steps=8); pg.wait_for_timeout(100); pg.mouse.up(); pg.wait_for_timeout(700); f1 = pg.evaluate(FUSS, k); bild(pg, '6-haus-gezogen')
+        d = [[round(b - a, 2) for a, b in zip(q, r)] for q, r in zip(f0, f1)]; ck('dragged on the plan it stands three metres further east and two north, for the adviser, too', all(abs(x - 3) < .3 and abs(y - 2) < .3 for x, y in d), d)
+        U = pg.evaluate("[...document.querySelectorAll('#topsvg .gg-luft-haus, #topsvg .gg-luft-ding')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })"); p = pg.evaluate(ORT, k)
+        ck('each house has one outline, that of the garage goes along with it', len(U) == 2 and sum(max(abs(u[0] - p[0]), abs(u[1] - p[1])) < 4 for u in U) == 1, [U, p])
+        ck('… in the garden of today, not in the draft', pg.evaluate("k => !!SITEPLAN.siteState().heute?.ding?.[k] && !GBBEST.aend('h:' + k)", k), pg.evaluate("JSON.stringify(SITEPLAN.siteState().heute || null)"))
+        w = pg.evaluate("k => { const H = HEUTE.get(k), v = new THREE.Vector3(); H.root.updateMatrixWorld(true); let n = 0; H.root.traverse(o => o.isMesh && n++); return [n, H.col[1] - H.col[0], GAME.COL.slice(...H.col).every(c => c[9])]; }", k); ck('its walls stop a walker at the new place', w[0] > 0 and w[1] >= 4 and w[2], w)
+        pg.keyboard.press('Control+z'); pg.wait_for_timeout(500); ck('one step of „Rückgängig“ takes it back', pg.evaluate(FUSS, k) == f0, pg.evaluate(FUSS, k))
+        # without the photo: the draft's
+        pg.evaluate("GGLUFT.zeige(false)"); pg.wait_for_timeout(400); pg.evaluate("k => GBAU.bestand('h:' + k, { dx: -2, dy: 0, da: 15 })", k); pg.wait_for_timeout(500); f2 = pg.evaluate(FUSS, k); ck('moved and turned in the draft', f2 != f0 and bool(pg.evaluate("k => GBBEST.aend('h:' + k)", k)), f2)
+        pg.evaluate("k => GBAU.bestand('h:' + k, { weg: true })", k); pg.wait_for_timeout(500); ck('taken away in the draft: the adviser no longer counts it', pg.evaluate(FUSS, k) is None and not pg.evaluate("k => HEUTE.get(k).root.visible", k))
+        pg.evaluate("k => GBAU.bestand('h:' + k, null)", k); pg.wait_for_timeout(400); ck('… and back', pg.evaluate(FUSS, k) == f0)
+        # the shelf „Heute“ names each building once
+        pg.evaluate("GG.ansicht('vogel')"); pg.evaluate("GG.bibliothek.zeige('bestand', 'Gebäude')"); pg.wait_for_timeout(1500); bild(pg, '7-regal-haeuser')
+        t = [x.strip() for x in pg.locator('#ggbib .gg-card b').all_inner_texts()]; ck('the shelf „Heute“ has each building once, none of the neighbours', t.count('Haus') == 1 and t.count('Garage') == 1 and not any('Nachbarhaus' in x for x in t), t)
+        r = pg.evaluate("[...document.querySelectorAll('#ggbib svg')].filter(s => s.querySelector('polygon[stroke=\\'#ffe9a0\\']')).map(s => { const a = s.getBoundingClientRect(), b = s.querySelector('polygon').getBoundingClientRect(); return [b.x - a.x, b.y - a.y, a.right - b.right, a.bottom - b.bottom].map(Math.round); })")
+        ck('the small plans of the shelf show the whole border', len(r) >= 2 and all(min(q) > 0 for q in r), r); G.los(); ctx.close()
 ck('the photo of the other garden is never loaded', not fremd, fremd); ck.errors(errs); ck.done()

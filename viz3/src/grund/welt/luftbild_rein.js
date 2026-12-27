@@ -1,6 +1,6 @@
 // ===================== planer: the aerial photo in the 3D garden – which piece of the ground, and what is drawn over it (LUFTREIN, pure) =====================
 //   LUFTREIN.kasten(grenze) → { x0, x1, y0, y1, mProPx }   a square with the border and room round it, whole metres
-//   LUFTREIN.linien(paket, kasten) → { haus: [outline …], nb: [… next door], weg: [line …], bach: [line …] }   ways and water by both their edges
+//   LUFTREIN.linien(paket, kasten) → { haus: [{ id, foot }], nb: [outline … next door], weg: [line …], bach: [line …] }   ways and water by both their edges
 import { GBFORM } from '../../gbau/gb_form.js';
 export const LUFTREIN = (() => {
   const RAND = 25, // so much is seen round the border (m)
@@ -24,7 +24,7 @@ export const LUFTREIN = (() => {
           return [B.l, B.r];
         }).filter(hier);
     return {
-      haus: von('haus').map(d => d.grundriss),
+      haus: von('haus').map(d => ({ id: d.id, foot: d.grundriss })),
       nb: (U.haeuser || []).map(d => d.grundriss).filter(hier),
       weg: kanten([...von('weg'), ...(U.wege || [])]),
       bach: kanten([...von('wasser'), ...(U.wasser || [])]),

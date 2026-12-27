@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 import { LUFTBILD } from '../../src/grund/karte/luftbild.js';
+import { HAUSREIN } from '../../src/grund/welt/haus_rein.js';
 import { LUFTREIN } from '../../src/grund/welt/luftbild_rein.js';
 
 const paket = n => JSON.parse(fs.readFileSync(new URL(`../../planer/beispiele/${n}.json`, import.meta.url), 'utf8'));
@@ -58,7 +59,8 @@ test('what of the packet is drawn over the photo: houses, those next door, both 
     K = LUFTREIN.kasten(p.grenze),
     Z = LUFTREIN.linien(p, K);
   assert.equal(Z.haus.length, p.bestand.filter(d => d.typ === 'haus').length);
-  assert.deepEqual(Z.haus[0], p.bestand.find(d => d.typ === 'haus').grundriss);
+  const haus = p.bestand.find(d => d.typ === 'haus');
+  assert.deepEqual(Z.haus[0], { id: haus.id, foot: haus.grundriss });
   assert.ok(Z.nb.length > 0 && Z.nb.length <= p.umgebung.haeuser.length);
   assert.ok(Z.nb.every(H => H.some(q => drin(K, q))));
   // the brook of the garden: two banks, as far apart as it is wide
@@ -72,4 +74,29 @@ test('what of the packet is drawn over the photo: houses, those next door, both 
   // a house of another village is not drawn
   const fern = { ...p, umgebung: { ...p.umgebung, haeuser: [{ grundriss: [[900, 900], [910, 900], [910, 910]] }] } }; // prettier-ignore
   assert.equal(LUFTREIN.linien(fern, K).nb.length, 0);
+});
+
+test('the box a house is taken hold of by: along its longest wall, round all its corners', () => {
+  // (as core/geo.js rectCorners draws it: x along the heading az, y to its left)
+  const ecken = r => {
+    const a = (r.az * Math.PI) / 180,
+      u = [Math.sin(a), Math.cos(a)],
+      v = [-Math.cos(a), Math.sin(a)];
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [0, 1].map(k => r.c[k] + u[k] * r.hx * i + v[k] * r.hy * j)); // prettier-ignore
+  };
+  const dreh = (F, w) =>
+    F.map(([x, y]) => [30 + x * Math.cos(w) - y * Math.sin(w), -12 + x * Math.sin(w) + y * Math.cos(w)]);
+  for (const w of [0, 0.3, 1.2, 2.5]) {
+    const F = dreh([[0, 0], [11, 0], [11, 7], [0, 7]], w), // prettier-ignore
+      E = ecken(HAUSREIN.umfasst(F));
+    for (const p of F)
+      assert.ok(
+        E.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6),
+        `${w}: ${p}`
+      );
+    // an L: the box of its outer corners
+    const L = dreh([[0, 0], [12, 0], [12, 5], [5, 5], [5, 9], [0, 9]], w), // prettier-ignore
+      B = HAUSREIN.umfasst(L);
+    assert.ok(Math.abs(4 * B.hx * B.hy - 12 * 9) < 1e-6);
+  }
 });
