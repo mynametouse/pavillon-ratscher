@@ -4,12 +4,13 @@ Das Programm bleibt deutsch: Es denkt, vergleicht und speichert deutsch. In Engl
 Niemand muss dafür etwas an seinen Dateien ändern. Der deutsche Satz ist der Schlüssel, Lücken heißen `{0}` oder wie in `T('…')`.
 
 - **Umschalten:** Knopf „English“ im Kopf der kleinen Seiten und im Menü (☰) des 3D-Gartens, ohne Neuladen, hin und zurück. Oder `?sprache=en`. Gemerkt unter `gp-sprache`. Ohne Wahl gilt immer Deutsch, egal was der Browser spricht.
-- **Deutsch kostet nichts:** 18 kB Programm im Kopf jeder Seite, keine Tabelle, kein Beobachter. Englisch lädt eine kleine Tabelle (12 kB gepackt), der 3D-Garten dazu eine große (rund 700 kB gepackt).
+- **Deutsch kostet nichts:** rund 25 kB Programm im Kopf jeder Seite, keine Tabelle, kein Beobachter. Englisch lädt eine kleine Tabelle (15 kB gepackt), der 3D-Garten dazu eine große (rund 1 MB gepackt).
 
 | Datei | Aufgabe |
 |---|---|
 | `sprache/uebersetzer.js` UEBERSETZER | rein: Text → Englisch. Ganzer Satz, Satz mit Lücken, sonst zerlegt (Sätze, Punkte, Kommas, „und“, Artikel); Zahlen, Datum, Uhrzeit, Euro englisch |
 | `sprache/sprache.js` SPRACHE | die Schicht: Texte, `title`, `placeholder` …, Auswahllisten, Schrift in Bildern (canvas), Rückfragen, Druckfenster, Textdateien, Zwischenablage; der Knopf |
+| `sprache/masse.js` MASSE | rein: Maße und Währung nach dem Land des Grundstücks (`GRUNDSTUECK.ort.land`), nur auf Englisch: USA in Fuß, Zoll, Gallonen, Pfund, °F und Dollar; Pfund, Franken, Kronen … nur der Preis. Eingabefelder bleiben in Metern und Euro |
 | `sprache/en/*.json` | die Tabellen, ein Satz je Zeile, in der Reihenfolge des Programms (`klein`: die kleinen Seiten, `klima`: Boden, Wetter, Baurecht; `woerter`: von Hand, was das Programm aus Stücken zusammensetzt) |
 | `viz3/extra/planer-englisch/` | Werkzeuge: `sammeln.mjs` (welche Sätze gibt es, welche fehlen), `einpflegen.mjs` (Übersetztes aufnehmen), `bauen.mjs` (vom Bauen gerufen), `ohne.json` (sieht niemand) |
 | `viz3/planer/naht_englisch.py` | Platz für den Knopf im Menü des 3D-Gartens; die Suche der Bibliothek kennt auf Englisch auch die englischen Namen |
@@ -44,4 +45,6 @@ bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_englisch plan
 
 ## Fehlt
 
-Eigene Maße und Währung für Länder außerhalb Deutschlands (heute Meter und Euro), Stimmen (sprechen deutsch).
+- Stimmen: Sie sprechen deutsch.
+- Die Wechselkurse in `masse.js` sind die Referenzkurse der EZB vom 18.12.2026 und stehen fest im Programm; neben den Preisen steht der Kurs mit Tag. Die Preise selbst sind Richtwerte für Deutschland.
+- Der Assistent setzt heute immer `land: 'DE'` (`grund/karte/grenze.js`). Sobald er das Land eines Grundstücks im Ausland einträgt, gelten dort dessen Maße und Währung von selbst.

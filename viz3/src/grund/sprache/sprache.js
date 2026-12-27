@@ -5,6 +5,7 @@
 //   SPRACHE.schalte('en' | 'de')   .an   .u(text)   .offen: texts of the screen nobody has translated yet (for the tests)        window event „sprache“ after every change
 // Not translated: scripts, what somebody writes (textarea, contenteditable, the content of fields) and everything below translate="no".
 import { UEBERSETZER } from './uebersetzer.js';
+import { MASSE } from './masse.js';
 
 export const SPRACHE = (() => {
   // marks that belong to a sentence (the same list: viz3/extra/planer-englisch/saetze.mjs)
@@ -24,6 +25,15 @@ export const SPRACHE = (() => {
     WERT = new WeakMap(), // element → { attribute: { de, en } }
     HER = new Map(), // English → the German it was made of (a program that reads a text from the page and writes it back)
     SEHER = new Map(); // document → its watcher
+
+  // measures and money of the country the plot lies in (masse.js; the packet of the plot comes after the first texts)
+  let land,
+    um = null;
+  const dort = s => {
+    const l = window.GRUNDSTUECK?.ort?.land;
+    if (l !== land) um = MASSE.baue((land = l));
+    return um ? um(s) : s;
+  };
 
   const gesperrt = el => !!(el && el.closest && el.closest(SPERRE));
   // (<span> is one when text stands right beside it, and as the cap of a key)
@@ -344,7 +354,8 @@ export const SPRACHE = (() => {
   // the tables: the first one is enough to begin with, the rest comes behind it
   function tafel(T) {
     offen.clear();
-    u = UEBERSETZER.baue(T, { offen });
+    const q = UEBERSETZER.baue(T, { offen });
+    u = Object.assign(s => dort(q(s)), q, { leise: s => dort(q.leise(s)) });
     // (what the smaller table has left half German begins anew)
     if (an)
       for (const [d, s] of SEHER) {
