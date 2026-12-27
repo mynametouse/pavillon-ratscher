@@ -362,3 +362,23 @@ test('every kind of choice is known and has a measure', () => {
   for (const a of ['apfel', 'kirsche', 'birke', 'birne', 'erle', 'weide', 'walnuss', 'pflaume'])
     assert.ok(alle.has(a), a);
 });
+
+test('a hedge round a corner keeps its width there', () => {
+  const P = F.streifen(
+    [
+      [0, 0],
+      [10, 0],
+      [10, 8],
+    ],
+    1
+  );
+  assert.deepEqual(P, [
+    [0, -0.5],
+    [10.5, -0.5],
+    [10.5, 8],
+    [9.5, 8],
+    [9.5, 0.5],
+    [0, 0.5],
+  ]);
+  assert.equal(F.streifen([[0, 0], [5, 0]], 2).length, 4); // prettier-ignore
+});

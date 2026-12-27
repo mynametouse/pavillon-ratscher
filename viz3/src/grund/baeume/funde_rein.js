@@ -14,6 +14,7 @@
 //     Z.paket() → the packet with all of it: sure things in bestand, open ones in offen, what was taken away in entfernt, the neighbours' trees in umgebung
 //   One thing → another one:  .verschoben(d, dx, dy) .mitKrone(d, k) .mitPunkt(d, i, p) .punktDazu(d, k, p) .punktWeg(d, i) .mitEcke(d, i, p) .gedreht(d, degrees)
 //   .schuppen(x, y, w, d, winkel)  .griff(d, x, y, tol, dreh) → { teil: 'krone' | 'mitte' | 'punkt' | 'neu' | 'ecke' | 'dreh', i? } | null  .mitte(d) .quer(d) .kasten(d) .drehGriff(d, m)
+//   .streifen(line, width) → the outline of a hedge or way with square corners (GBFORM.band is made for soft curves)
 //   geschaetzt: true on a plant or hedge: its height is only an estimate (from crown, kind or shadow); a height set by hand takes it away
 //   .ARTEN (the kinds to choose from)  .REGLER (from, to, step of every measure)  .baumart(art) → that kind's name in GBBESTREIN.ARTEN | null  .groesse(typ, art) → { h, k } usual height and crown  .hoehe(typ, krone, art): estimated
 import { GRUND } from '../grund_schema.js';
@@ -31,6 +32,22 @@ export const FUNDEREIN = (() => {
     p2 = p => [r2(p[0]), r2(p[1])],
     pflanze = d => d.typ === 'baum' || d.typ === 'strauch',
     unsicher = d => d.sicher !== undefined && d.sicher < SICHER;
+
+  // both edges of a line b wide, meeting in a point at every corner (at a very sharp one cut off)
+  function streifen(L, b) {
+    const N = L.slice(1).map((q, i) => {
+        const l = abst(L[i], q) || 1;
+        return [-(q[1] - L[i][1]) / l, (q[0] - L[i][0]) / l];
+      }),
+      h = b / 2,
+      V = L.map((_, i) => {
+        const a = N[Math.max(0, i - 1)],
+          c = N[Math.min(N.length - 1, i)],
+          k = h / Math.max(0.3, 1 + a[0] * c[0] + a[1] * c[1]);
+        return [(a[0] + c[0]) * k, (a[1] + c[1]) * k];
+      });
+    return [...L.map((p, i) => [p[0] - V[i][0], p[1] - V[i][1]]), ...L.map((p, i) => [p[0] + V[i][0], p[1] + V[i][1]]).reverse()]; // prettier-ignore
+  }
 
   // ---------------- kinds ----------------
   // the packet names them in German; today's planner has some of them under older names (gb_bestand_rein.js: how large each usually grows)
@@ -652,6 +669,7 @@ export const FUNDEREIN = (() => {
     mitte,
     quer,
     kasten,
+    streifen,
     baumart,
     groesse,
     hoehe,

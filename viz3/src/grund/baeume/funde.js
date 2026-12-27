@@ -148,7 +148,7 @@ export const FUNDE = (() => {
     const umrisse = new WeakMap(); // the outline of a band (a thing never changes in place)
     function band(d) {
       let P = umrisse.get(d);
-      if (!P) umrisse.set(d, (P = GBFORM.band(d.linie, Math.max(0.15, d.breite || 0.15)).P));
+      if (!P) umrisse.set(d, (P = F.streifen(d.linie, Math.max(0.15, d.breite || 0.15))));
       return P;
     }
     const pfad = (g, L, P, zu = true) => {
