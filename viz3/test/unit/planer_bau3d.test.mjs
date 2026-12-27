@@ -210,6 +210,7 @@ test('solar panels only where the packet says there are some', () => {
     if (glas(i, { solar: true }) > 20) mit++;
   }
   assert.ok(mit > 50, String(mit));
+});
 
 test('the houses of trade in an old town: plaster, brick or timber under tiles, shop windows towards the street', () => {
   // nine rows of eight houses, a street between every two rows; the official list calls each of them a building for trade and industry
