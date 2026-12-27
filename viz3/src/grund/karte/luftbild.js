@@ -131,10 +131,25 @@ export const LUFTBILD = (() => {
     }
     return gleich > zahl * 0.985;
   }
-  async function bild(
-    { ort, kasten, mProPx = 0.2, infrarot = false },
-    { holen = (...a) => fetch(...a), geduld = 25000 } = {}
-  ) {
+  // a picture of a service, read (the service has to allow it: CORS) → ImageData
+  async function pixel(url, b, h, { holen = (...a) => fetch(...a), geduld = 25000 } = {}) {
+    const stopp = new AbortController(),
+      uhr = setTimeout(() => stopp.abort(), geduld);
+    try {
+      const r = await holen(url, { signal: stopp.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const roh = await r.blob();
+      if (!/^image\//.test(roh.type)) throw new Error('kein Bild');
+      const bmp = await createImageBitmap(roh, { colorSpaceConversion: 'none' }),
+        g = new OffscreenCanvas(b, h).getContext('2d', { willReadFrequently: true });
+      g.drawImage(bmp, 0, 0, b, h);
+      bmp.close();
+      return g.getImageData(0, 0, b, h);
+    } finally {
+      clearTimeout(uhr);
+    }
+  }
+  async function bild({ ort, kasten, mProPx = 0.2, infrarot = false }, wie) {
     const [w, s, o, n] = kasten,
       b = Math.round((o - w) / mProPx),
       h = Math.round((n - s) / mProPx);
@@ -150,30 +165,17 @@ export const LUFTBILD = (() => {
         if (land === A[0]) return null;
         continue;
       }
-      const stopp = new AbortController(),
-        uhr = setTimeout(() => stopp.abort(), geduld);
       try {
-        const r = await holen(adresse(land, [...sw, ...no], [b, h], { infrarot }), { signal: stopp.signal });
-        if (!r.ok) throw new Error(String(r.status));
-        const roh = await r.blob();
-        if (!/^image\//.test(roh.type)) throw new Error('kein Bild');
-        const bmp = await createImageBitmap(roh, { colorSpaceConversion: 'none' }),
-          c = new OffscreenCanvas(b, h),
-          g = c.getContext('2d', { willReadFrequently: true });
-        g.drawImage(bmp, 0, 0, b, h);
-        bmp.close();
-        const data = g.getImageData(0, 0, b, h);
+        const data = await pixel(adresse(land, [...sw, ...no], [b, h], { infrarot }), b, h, wie);
         if (leer(data.data)) throw new Error('leer');
         return { data, x0: w, y0: n, mProPx, land, quelle: quelle(land), stand: L[land].stand };
       } catch (e) {
         grund = grund || (e && e.message) || 'Fehler';
-      } finally {
-        clearTimeout(uhr);
       }
     }
     const f = new Error(T('Das Luftbild {in} lässt sich gerade nicht auswerten.', { in: LAND.IN[A[0]] }));
     f.grund = grund;
     throw f;
   }
-  return { LAND: L, BASIS, AB, adresse, lagen, quelle, ausfall, langsam, bild, leer, text };
+  return { LAND: L, BASIS, AB, adresse, lagen, quelle, ausfall, langsam, bild, pixel, leer, text };
 })();
